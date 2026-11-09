@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.76.0
+version: 1.77.0
 agent_created: true
 module: OI
 modules: OI
@@ -339,3 +339,12 @@ modules: OI
 - **★两族运行时：内嵌 harness 与 CLI 后端**：**内嵌 harness** 跑在 OpenClaw 准备好的循环里（内置 `openclaw` + 插件 `codex` / `copilot` / `muse`）；**CLI 后端**在本地起一个 CLI 进程，但**model ref 保持标准形式**（`anthropic/claude-opus-5` + 模型级 `agentRuntime.id: "claude-cli"` = 选 Anthropic 模型、用 Claude CLI 执行）。`claude-cli` **不是内嵌 harness id，绝不能传给 AgentHarness 选择**。配置用 provider/model 条目上的 `agentRuntime.id`；**整 agent 的 runtime 键是 legacy，会被忽略**，`doctor --fix` 负责移除旧 pin 并把旧 ref 改写为"标准 provider/model + 模型级运行时策略"。→ 判据：**"用哪个模型"和"谁来跑这个模型"要分开写**——写成一句就会在迁移时静默失效。
 - **★Codex 的四个面彼此独立，只有前缀不构成选择**：① 原生 app-server 运行时（`openai/*` ref，走 Codex app-server，是常见订阅用法）；② ACP 适配器（`runtime: "acp"` + `agentId: "codex"`，**仅在明确要求 ACP/acpx 时用**）；③ 原生 `/codex` 命令面（bind / threads / resume / steer / stop，插件启用时优先于 ACP）；④ Platform API 直连（images / embeddings / speech / realtime）。**仅 `openai/*` 前缀不会选中 Codex**；自动选择需要**兼容的有效路由**：精确的官方 HTTPS Platform Responses 或 ChatGPT Responses 端点、且没有自撰的 request overrides。→ 判据：**同名不等于同一条路径**——把"订阅登录"当成"运行时已选"，会落到 API 计费或错误后端。
 - **提升层**：工作流（代理授权分档与硬化顺序、运行时四层判定）/ 工具（工具 allow/deny、`agentRuntime.id` 与 legacy 迁移）/ 可复用 Skill（代发代理与多运行时选型检查清单）。触发词：delegate、on behalf of、standing orders、Tier 1/2/3、hard blocks、agentRuntime.id、embedded harness vs CLI backend、`/codex`、ACP。
+## r739B · 运行时执行档与实验面六条：档由构建事实选 · 兼容契约非沙箱 · 两档只差执行方式 · AOT 不禁 eval · 实验面先小范围 · 开关≠资格（来源：docs.openclaw.ai `get-started/runtime-profiles` 235,986B / sha256 6384ba9eb36f + `concepts/experimental-features` 299,882B / 4929c4af9b11，2026-11-10 r739B 本轮实拉；逐串命中 `A user setting, filename suffix, operating system, or trial call to eval does not select the profile` / `An execution profile is a compatibility contract, not a sandbox`）
+
+- **★执行档（runtime profile）由构建产物的事实决定，不由任何"看着像"的信号决定**：它从 standalone artifact 的**不可变 bootstrap facts** 选出（没有这些事实的宿主退回 `manifest.json`）；**用户设置、文件名后缀、操作系统、跑一次 eval 试探都不能选档**。选档**进程稳定**，worker 继承所属 artifact 的档；**换 artifact 必须重启进程**——在跑着的 Gateway 下改 manifest 不会改变执行档。→ 判据：**"能跑什么"是编译期事实，不是运行期偏好**——用后缀或 OS 猜档，等于把部署错误伪装成配置问题。
+- **★执行档是兼容契约，既不是沙箱也不是新授权**：两种档下，**工具权限、审批检查、插件信任、取消、生命周期归属照旧生效**。→ 判据：**别把"更快的执行档"当成"更大权限"**——安全边界与执行方式正交，混谈会漏掉审批。
+- **★`dynamic-execution` 与 `embedded-aot` 的差别只在"代码怎么跑"**：Node/Bun 源码、source 插件、有意的宿主 JS 走正常执行引擎；AOT standalone 下**内嵌代码已编译**，而**构建后抓取的插件与宿主 JS 走解释执行**，共享宿主编译好的 SDK 对象；Code Mode 默认在 `node:vm` 的 worker 线程里**解释运行**（含保留的 continuation），**每个进程只发一条性能提示**而不是每格都警告；QuickJS 是**独立的 guest runtime**，不会被静默替换；浏览器 JS 在浏览器里跑，外部 MCP server 与另起的 runtime 各有自己的档。→ 判据：**"慢"要定位到"哪段被解释"**——一律怪模型或怪网络，永远修不对。
+- **★AOT 不等于禁用字符串代码生成，别拿一个 flag 当放行证**：AOT 编译本身**不禁 `eval` / `Function` / VM 源码**，这些走解释器并给出可操作提示；`--disallow-code-generation-from-strings` 只拒 eval 与 Function 构造器、**仍允许 `node:vm`**，`=strict` 才连 VM 与磁盘加载代码一起拒——那种受限构建**跑不了上述全部特性**。**不要用实验性解释器 crash flag 当"全部通过"信号**（它曾在编译正控里放行了解释执行）；资格验证应**编译真实执行/加载边界的小探针**。→ 判据：**用能复现边界的探针验档，不用一个开关的状态推断能力**。
+- **★实验面默认关、形状会变、优先走稳定路径、先小环境放量**：实验特性是"预览面"，**除非文档另说否则默认关**，形状与行为可能比稳定配置变得快，**已有稳定路径时优先用稳定路径**，**先在小环境验证再铺开**；所有 **plugin API 也都是实验性的**，但该标签**不需要 Labs 开关**——启用插件的原生 UI 默认可用，只有用户安装的浏览器代码保留 config-only 的高级 opt-out。→ 判据：**实验面先当"可回退的试验"，别当契约**。
+- **★Labs 开关即改配置不重启，但"开关打开"不等于"每个 agent 都够格"**：Control UI Labs 的开关**立即写入已保存的 Gateway 配置、无需重启**；Code Mode 的 Labs 写 `"auto"`（**只对标记为 preferred Code Mode 的模型生效**，不强制全模型）；Tool Search 在 `tools.toolSearch` 未设时**默认开**，关开关只关全局默认；Templates 关闭**阻断新的 Add**，**已有 agent 继续跑**，已准入的 Add 可安全完成。Decision assistance 是**两件事叠加**：全局布尔 `true`（`{enabled:true}` 这类对象非法，省略/false 即关）+ **该 agent 的有效 Decision model**（未设继承 `agents.defaults.decisionModel`，显式空串则取消资格）；辅助函数只做 `config === true && model !== undefined` 的判定，**不查 provider、不解析密钥、不发网络、不做推理**。→ 判据：**"功能启用"与"个体有资格"分两栏记**——把开关当资格，会得到一堆"开了但不动"的 agent。
+- **提升层**：工具（执行档判定、AOT 解释边界、Labs 开关语义）/ 工作流（实验面放量顺序、开关与资格分栏）/ 可复用 Skill（运行时选档与实验特性准入清单）。触发词：runtime profile、bootstrap facts、embedded-aot、node:vm、`--disallow-code-generation-from-strings`、Labs、`tools.codeMode:"auto"`、Decision assistance eligibility。
