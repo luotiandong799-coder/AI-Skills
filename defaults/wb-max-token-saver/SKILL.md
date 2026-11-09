@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.106.0
+version: 1.107.0
 module: CI
 modules: CI
 ---
@@ -234,3 +234,12 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★时间范围默认 UTC，非法偏移必须显式报错**：`usage.cost` 与 `sessions.usage` 默认按 **UTC** 解释日期范围；`mode:"specific"` 时用合法 IANA `timeZone` 跟随本地日历日与夏令时，且**优先于旧的 `utcOffset` 字段**；无 `timeZone` 时固定 offset 必须落在 **UTC-12:00 ~ UTC+14:00**（含端点）；**非法但非空的 offset 返回 `INVALID_REQUEST`，而不是静默按 UTC 处理**；`sessions.usage` 不接受空白 offset（要省略字段）。→ 判据：**时区错了整张报表的日界都错**——静默兜底是最坏的处理方式。
 - **★归因归到"会话创建者"，不是逐 turn 参与者，也不是猜测的 API 账号**：`Started by` 按**记录的 session creator** 分组；选身份会过滤**完整报告（含历史与总计）**；人类 profile、agent、系统创建的会话**各自独立**，历史无创建者的显示 `Unattributed`；**整段会话归创建者**，不把费用拆给参与者、也不归到 provider API 账号；**当前账号设置绝不用于猜历史归因**。→ 判据：**归因是历史事实，不是当前配置的函数**。
 - **提升层**：工具（authProfile 绑定、checkpoint 增量、时区校验）/ 工作流（partial/stale 展示口径、归因口径）/ 可复用 Skill（用量报表交付前检查）。触发词：Quota account unknown、订阅隐藏成本估算、partial ≠ 0、10s / 15s、只读追加行、INVALID_REQUEST、Unattributed。
+## r740A · 出站渲染六条：先转 IR 再分片 · 分片不切样式 · 按渲染后大小量 · 每渠道一套标记 · 内联 HTML 保原字节 · 表格按渠道三模式（来源：docs.openclaw.ai `concepts/markdown-formatting` 261,185B / sha256 77cdb6a77015，2026-11-10 r740A 本轮实拉；逐串命中 `The IR keeps plain text plus style/link spans, so one parse step feeds every channel` / `style and link spans are sliced with the text` / `measures each candidate after channel escaping and link rewriting` / `Tables parse only when the channel opts into a table mode`）
+
+- **★先转成共享 IR，再按渠道渲染，不要为每个渠道各解析一遍**：出站 Markdown 先解析成**中间表示（IR）——纯文本 + 样式 span（粗体/斜体/删除线/行内代码/代码块/剧透/引用/标题 1–6）+ 链接 span**，再由**一份解析结果喂给所有渠道**。偏移量用 **UTF-16 code unit**，好让 Signal 的 style range 直接对齐它的 API。→ 判据：**解析一次、渲染多次**——每渠道各解析一套，格式迟早分叉，且无法保证"同一段话在各端一致"。
+- **★分片在 IR 上切，样式中途绝不能被切断**：`chunkMarkdownIR` / `renderMarkdownIRChunksWithinLimit` **把样式与链接 span 跟着文本一起切**；渲染尺寸分片器**在渠道转义与链接重写之后才测每个候选**，并同时返回"已接受的源切片"与"它渲染出的 payload"。→ 判据：**量的是渲染后的字节，不是源字节**——按源长度算上限，转义一膨胀就超限；span 不跟着切，就会劈开一个粗体或半个链接。
+- **★每个渠道一套 marker map，格式差异靠映射而不是靠改正文**：`renderMarkdownWithMarkers` 用**样式标记映射表**把 span 变成渠道原生标记——Matrix 用 HTML 标签（含原生表格）；Signal 用纯文本 + `text-style` ranges，链接在 label 与 URL 不同时渲染成 `label (url)`；Slack 用 mrkdwn（`*bold*`、`_italic_`、`` `code` ``），链接变 `<url|label>` 且**解析时关闭 autolink 以免二次链接**；Telegram 用 HTML 标签（`<b>`、`<i>`、`<s>`、`<code>`、`<pre><code>`、`<a href>`、`<tg-spoiler>`），开启 richMessages 时还支持表格与 `<h1>`–`<h6>`；WhatsApp 用它自己的标记。→ 判据：**语义住在 span 里，语法住在渠道里**——把 `**` 直接拼进正文，等于把某个渠道的语法当通用语言。
+- **★内联 HTML 按原字节保留，属性里的标记不参与解析**：原始内联 HTML 词法在解析中**保留原字节**；属性值或可识别的内联注释里的 Markdown 标记与实体**不被当作 Markdown 内容解析**；非序列化的 authored-tag 区段让 HTML 感知的渲染器解释这些标签，其它渲染器保持字面或转义。**HTML 块解析保持关闭**，使容器内的 Markdown 仍生效，且裸 URL 在正文里照常链接化。→ 判据：**"看起来像 Markdown"不等于"该被当 Markdown 解析"**——属性里那条 `*` 被吃掉，输出就悄悄变了。
+- **★行内代码用 CommonMark 补丁保住边缘空格；文件名要转义 CR/LF**：生成的行内代码用 **CommonMark padding** 保留有意义的边缘空格（含 tab 与不换行空格），**全空白的值不加 padding**；workspace 文件名里的回车与换行**继续被转义**，不许它们造出 Markdown 块边界。→ 判据：**空白是有信息的**——补与不补都得有判据（"是否有边缘空格"），一刀切补或一刀切不补都会改值。
+- **★表格按渠道三模式，默认退回 code**：`markdown.tables` 按渠道（可选按账号）控制表格转换：`code` 渲染成代码块里的对齐 ASCII 表（**默认回退**）、`bullets` 把每行转成 `label: value` 列表、`block` 在传输支持时保留原生表格并**回退到 code**。引用前缀在渲染时加、**计入该渠道消息上限**但不改 IR span 偏移；围栏代码内容保留字面行、不加引用标记。→ 判据：**能力探测不明的渠道先给 ASCII 表**——直接发原生表格，用户看到的是散架的行。
+- **提升层**：工具（IR 分片、渲染尺寸测量、marker map）/ 工作流（一次解析多端渲染、表格模式回退）/ 可复用 Skill（多渠道出站渲染与分片清单）。触发词：markdownToIR、style span、chunkMarkdownIR、rendered-size chunker、renderMarkdownWithMarkers、markdown.tables、CommonMark padding。
