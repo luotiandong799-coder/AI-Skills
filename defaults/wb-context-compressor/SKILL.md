@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.897.0
+version: 3.898.0
 module: CI
 modules: CI
 ---
@@ -4783,3 +4783,10 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★预算判定由宿主自估，引擎自报的 `estimatedTokens` 不参与决策**：运行时对每一个外发请求（**含第一个**）都先检查；若该请求延续当前 run 里一个**已测前缀**，就把估算锚定到那次 provider usage 并只计追加内容，否则重新估算实际 system prompt + messages + tools；超宿主 prompt budget 的请求进入 recovery。原文明确 `The engine's estimatedTokens does not control this decision`。→ 判据：**引擎报的是估计，宿主算的才是账**；把自报值当闸门，等于让被管理方给自己定配额。
 - **★给子代理准备共享上下文要带回滚句柄，轻启动路径要能被跳过**：`prepareSubagentSpawn` 在子 run 启动前收到父/子 session key、`contextMode`（`isolated` / `fork`）、可用 transcript 与可选 TTL；**若它返回 rollback handle，spawn 在准备成功之后失败时宿主会回调它**；`onSubagentEnded` 负责子会话结束或被清扫时清理。请求 `lightContext` 且解析为 `contextMode="isolated"` 的原生子代理**故意跳过该钩子**，只从轻量 bootstrap 上下文启动。→ 判据：**准备动作必须可撤销**（否则失败的 spawn 会留下半成品共享态）；"轻启动"要有一条绕过钩子的明确路径，不能靠引擎自觉。
 - **提升层**：工作流（上下文装配与生命周期）/ 工具（引擎契约与失败处置）/ 可复用 Skill（压缩权威与钩子写法）。触发词：四生命周期点、checkpoint 重放、memory-flush 永远关闭压缩、失败隔离三档、estimatedTokens 不算账、prepareSubagentSpawn 回滚、lightContext 跳过钩子。
+## r733A · 压缩的三条边界：磁盘不等于窗口 · 工具已结算才允许续跑 · 摘要超时走确定性兜底且不排队回退（来源：docs.openclaw.ai `concepts/compaction` 331,075B / sha256 16dc09b6dc61，2026-11-09 r733A 本轮实拉；逐串命中 `Compaction only changes what the model sees on the next turn` / `does not replay completed actions` / `withholds the incomplete candidate and its tool calls until the finish reason is known` / `commits that compaction without a summary instead of ending the turn` / `A timed-out summary does not move to the model fallback chain`）
+
+- **★压缩只改"模型下一轮看到什么"，磁盘上的全量历史不动**：`The full conversation history stays on disk. Compaction only changes what the model sees on the next turn.`——压缩加载的是"当前完整上下文"：最近的 reset 或压缩边界、其保留消息与前一份摘要、以及其后的历史；边界之前的过期历史**留在磁盘且不再被加载**，即使 daily reset 或 `/new` 复用同一个 session ID 也一样；普通轮次的"历史水合字节上限"**不裁剪压缩输入**（只受摘要器自身预算约束）。→ 判据：**"压缩"与"删除"是两件事**——把压缩当删除会去重建本该留档的历史；反过来"磁盘还在"也不能当成"模型还看得见"。
+- **★provider 在工具调用完成后拒绝请求时，可以从已记录结果续跑，但不重放已完成的动作**：内建运行时会压缩并继续，**保持同一模型与账号**、保留原始请求、**不重放已完成动作**；这条恢复要求**工具结果已结算**——挂起的工具、待审批、取消、以及"故意结束本轮"的工具都走各自常规处理。若 Gateway 重启打断了这次续跑，恢复仍保留已接受输入，**即使压缩已把它摘要掉**。→ 判据：**恢复的正确单位是"工具结果"不是"整轮"**——结果没结算就压缩续跑，等于把一个未完成的动作记账成完成。
+- **★流式响应在"完成原因未知"前要扣住不完整候选**：`OpenClaw withholds the incomplete candidate and its tool calls until the finish reason is known`；这个缓冲是**有界**的，超界会恢复普通流式并保留正常结果；显式输出上限的请求保持原行为。→ 判据：**流式下的半个工具调用是最危险的状态**——先扣住再判定，别让"看起来像结束"的截断流触发执行。
+- **★自动压缩的摘要超时走"确定性兜底提交"，并且不排进模型回退链**：条件同时成立——本轮仍活跃、摘要 deadline 已过（或 provider 返 408/504）、没有更早的摘要可复用 → **无摘要提交这次压缩而不是结束本轮**：保留同样的最近消息逐字（含完整 tool calls 与 results）、pending 请求、split turn 的原请求，把前一份摘要继续带下去，并注明移除了多少条旧消息；回复继续，下一轮不再等同一份摘要。日志写 `[compaction-diag] fallback ... reason=timeout summary=deterministic`，**不加聊天提示**。关键取舍写在原文：**超时的摘要不进模型回退链**，因为每多一个模型就多一个完整超时窗口；Stop 与 run 超时**总是取消**恢复。→ 判据：**兜底要"可预测地降级"而不是"换模型再赌一次"**——超时是延迟问题，换模型只把延迟翻倍。
+- **提升层**：工作流（压缩边界与恢复条件）/ 工具（流式扣留与超时兜底）/ 可复用 Skill（压缩策略写法）。触发词：磁盘不等于窗口、已结算工具结果、不重放已完成动作、不完整候选、确定性兜底、超时不进回退链。
