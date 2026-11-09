@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.77.0
+version: 1.78.0
 agent_created: true
 module: OI
 modules: OI
@@ -348,3 +348,12 @@ modules: OI
 - **★实验面默认关、形状会变、优先走稳定路径、先小环境放量**：实验特性是"预览面"，**除非文档另说否则默认关**，形状与行为可能比稳定配置变得快，**已有稳定路径时优先用稳定路径**，**先在小环境验证再铺开**；所有 **plugin API 也都是实验性的**，但该标签**不需要 Labs 开关**——启用插件的原生 UI 默认可用，只有用户安装的浏览器代码保留 config-only 的高级 opt-out。→ 判据：**实验面先当"可回退的试验"，别当契约**。
 - **★Labs 开关即改配置不重启，但"开关打开"不等于"每个 agent 都够格"**：Control UI Labs 的开关**立即写入已保存的 Gateway 配置、无需重启**；Code Mode 的 Labs 写 `"auto"`（**只对标记为 preferred Code Mode 的模型生效**，不强制全模型）；Tool Search 在 `tools.toolSearch` 未设时**默认开**，关开关只关全局默认；Templates 关闭**阻断新的 Add**，**已有 agent 继续跑**，已准入的 Add 可安全完成。Decision assistance 是**两件事叠加**：全局布尔 `true`（`{enabled:true}` 这类对象非法，省略/false 即关）+ **该 agent 的有效 Decision model**（未设继承 `agents.defaults.decisionModel`，显式空串则取消资格）；辅助函数只做 `config === true && model !== undefined` 的判定，**不查 provider、不解析密钥、不发网络、不做推理**。→ 判据：**"功能启用"与"个体有资格"分两栏记**——把开关当资格，会得到一堆"开了但不动"的 agent。
 - **提升层**：工具（执行档判定、AOT 解释边界、Labs 开关语义）/ 工作流（实验面放量顺序、开关与资格分栏）/ 可复用 Skill（运行时选档与实验特性准入清单）。触发词：runtime profile、bootstrap facts、embedded-aot、node:vm、`--disallow-code-generation-from-strings`、Labs、`tools.codeMode:"auto"`、Decision assistance eligibility。
+## r740B · Agent 绑定路由与在场视图六条：只选人不授权 · 先配账号再绑 · 回退链与显式选择 · 按具体度优先 · ACP 走身份契约 · presence 是快照不是事实源（来源：docs.openclaw.ai `concepts/agent-bindings` 250,175B / sha256 8a67759fef4e + `concepts/presence` 288,732B / 5bd34b35cc24，2026-11-10 r740B 本轮实拉；逐串命中 `Bindings only pick the agent` / `a binding is consulted only after the channel has already accepted the message` / `Precedence is by specificity` / `Use the channel's stable peer ID, not a display name` / `best-effort view of`）
+
+- **★绑定只负责"选哪个 agent"，既不建账号也不授权**：agent binding 为**一片流量**指定 `agentId`，匹配 channel 的事实（账号、peer、guild、team、Discord 角色），命中的 agent 拥有该会话；**binding 只在渠道已通过自身 pairing / allowlist / account 规则接受消息之后才被咨询**。→ 判据：**路由与准入是两道门**——指望用 binding 放行消息，等于把门禁写进了路由表。
+- **★先配好渠道账号再绑定；绑到渠道不接受的账号等于空操作**：需要一个稳定切分时才上 binding（**一渠道账号一 agent**、支持邮箱进支持 workspace、单条 DM 或群进专家 agent、某个 guild/team/role 与账号其余部分分开走）。→ 判据：**配置顺序是"账号 → 绑定"**——反过来只会得到一条永不命中的规则。
+- **★无匹配要有回退链，多 agent 下必须显式报错而不是猜**：没有 binding 命中时，路由可用**调用方提供的 owner → 配置或保留的默认 owner → 唯一配置的 agent**；多 agent 环境下三者都没有，则报 **`AGENT_SELECTION_REQUIRED`** 并要求补一条 binding。旧配置里的 `default: true` 标记与 `agents.ownership: "explicit"` **不能并存**，Doctor 迁移动把该所有权搬进显式 binding 与服务目标**并保留既有显式选择**。→ 判据：**"选不出来"要报错，不要落到第一个 agent**——静默兜底会把私聊路由给错的角色。
+- **★匹配按具体度优先，同层按配置顺序，窄规则必须写在前面**：每条 binding 必填 `agentId` 与 `match.channel`；`accountId` 省略时**只匹配该渠道的默认账号**，`"*"` 是**显式全渠道兜底**；`peer` 用 `direct` / `group` / `channel` 且**用渠道稳定 peer ID，不用显示名**；`guildId` / `teamId` 限定群空间；`roles` 是 Discord 角色 ID，**与 guild 约束一起评估**；`session.dmScope` 可覆盖匹配到的私聊作用域，`session.groupScope` 可覆盖为 `main` 或 `per-group`。优先级**按具体度**：具体会话与群空间匹配胜过账号与渠道兜底；**同层按配置顺序先者胜**。→ 判据：**规则表要能画出"具体度阶梯"**——靠"大概会先匹配"写配置，迟早被一条宽兜底吃掉。
+- **★ACP 绑定走会话身份契约，不吃普通路由优先级**：顶层 `bindings` 也接受 `type: "acp"` 条目用于持久 ACP 会话，但**必须给具体 `match.peer.id`**，并遵循 ACP 会话身份契约而不是普通路由的优先级规则。→ 判据：**特殊通道有自己的路由语义**——把 ACP 当普通渠道排优先级，会得到"看起来配了但不生效"。
+- **★reload 模式决定生效方式；presence 是 best-effort 快照，不是权威名录**：默认 **hybrid** reload 模式下有效的 binding 变更**自动生效**；`gateway.reload.mode: off` 时**必须重启 Gateway**。验证走 `openclaw agents list --bindings` 与 `openclaw channels status --probe`。presence 是 **Gateway 自身 + 用户可见客户端**的**轻量 best-effort 视图**：`presence` 工具与 `presence.query` RPC 是同读模型，`action` 取 `list`（默认）/`person`（`me`、person ID 或无歧义显示名）/`device`（需 `deviceId`），`include` 可选 `devices`/`network`/`location`，`limit` 1–100 默认 50，**截断结果会被标注**。→ 判据：**"现在谁在线"是观测不是名单**——把 presence 当授权表或当"人一定在"的证据，错在把快照当状态。
+- **提升层**：工作流（绑定分层与回退链、具体度优先、reload 语义）/ 工具（binding 匹配字段、presence 查询参数）/ 可复用 Skill（多 agent 路由与在场查询清单）。触发词：agent binding、AGENT_SELECTION_REQUIRED、match.peer、`"*"` 兜底、dmScope/groupScope、ACP binding、presence.query、best-effort。
