@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.331.0
+version: 3.332.0
 agent_created: true
 module: EI
 modules: EI
@@ -5044,3 +5044,12 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **`HOOK.md` 元数据有硬契约，旧版块会静默失效**：handler 发现顺序 `handler.ts` → `handler.js` → `index.ts` → `index.js` 取第一个；`export` 指定导出名（默认 `default`）；`events` 至少一条才注册；`requires.bins / anyBins / env / config` 分别要求「全部在 PATH」「至少一个」「非空值」「配置路径为真」；`always` 只绕过二进制/环境/配置要求，**不绕过 OS 与启用策略**。最坑的是 **pre-July-2026 的 `metadata.clawdbot` 已不再读取**——只改块名不合并，旧块里的事件声明与 requirements 会被**静默忽略**。→ 判据：**升级老钩子必须迁 `openclaw` 块**，并回读 `hooks info` 确认事件数。
 
 - **提升层**：工具（钩子生命周期与元数据契约）/ 工作流（信任审查、观测与拦截分层、投递生产者核对）/ 可复用 Skill（钩子上线前检查单）。
+## r732A · 工具目录的检索面五条判据：先缩描述再省名字 · 不可信描述不入前缀 · 展示面不是授权 · 压缩未必更省 · 诊断有界不泄密（来源：docs.openclaw.ai `tools/tool-search` 322,120B / sha256 5fbb980a883d，2026-11-09 r732A 本轮实拉；逐串命中 `descriptions shorten before tool names are omitted` / `every authorized catalog entry remains searchable and callable` / `Their untrusted names and descriptions are not copied into the system prompt` / `These are presentation controls, not authorization` / `Compaction is not always cheaper` / `Diagnostics are bounded, and invalid arguments still fail before the target tool executes` / `points back to the skill’s complete instructions`）
+
+- **★上下文紧张时先缩描述、再省名字，被省掉名字的工具仍必须可搜可调**：能力目录随活动模型窗口缩放，`descriptions shorten before tool names are omitted`；即使名字被压掉，`every authorized catalog entry remains searchable and callable`。→ 判据：**降级不许删条目**——删一条就是静默减一项能力，模型连"系统里有这件工具"都不知道，比描述变短危险得多；tool_search / tool_describe 两道动作要始终在。
+- **★不可信的第三方工具名与描述不复制进系统提示，只留紧凑描述符**：`Their untrusted names and descriptions are not copied into the system prompt`；模型先搜紧凑描述符、对选中的那一个 `tool_describe` 拿完整 schema，再经 OpenClaw 执行。→ 判据：**延迟加载同时是注入面收缩**——MCP / 客户端工具的 description 不再常驻前缀，工具描述注入的落点被拿掉；但"可发现"不等于"已授权"，执行仍回原策略链。
+- **★include / exclude 是展示面，不是授权面**：`These are presentation controls, not authorization`——allow/deny、sandbox、provider、session 限制都在目录选择**之前**生效；selectors 不能启用一个已被显式关闭的 Tool Search，也不引入"工具数超过多少才启用"的阈值。选择器语义：单条内字段 **AND**、列表间 **OR**、排除恒优先；`name` 匹配注册名（trim + 小写 + 别名归一，如 bash→exec），只支持 `*`，无正则、无 `group:*` 展开。→ 判据：**"目录里没有"与"没有权限"是两件事**，反过来"目录里能搜到"也不代表"这次能调"。
+- **★压缩未必更省：小目录会多出 schema 开销，额外的 discovery 轮会吃掉初始节省**：`Compaction is not always cheaper: small catalogs can gain schema overhead, and additional discovery turns can offset initial payload savings`；原文给的处置是直接关掉（`tools.toolSearch: false`）而不是硬扛。→ 判据：**是否延迟加载按"工具数 × 命中集中度"算账**——工具少或每次几乎都用同一批，直接暴露更省；判据不成立时，省下的是首包、赔进去的是轮次。
+- **★无效参数诊断要"够定位、不够泄密"**：错误里带**有界的期望签名**（能渲染时）+ 被拒字段的实际类型 + 短标量预览（能看出 `"10"` 与 `10` 这类序列化错误）；敏感字段与注册密钥打码，任意文本与容器内容不外泄；`Diagnostics are bounded, and invalid arguments still fail before the target tool executes`。→ 判据：**诊断在"执行前失败"这条线上**，既不能为了让模型自修而回吐入参全文，也不能只报一句 invalid arguments。
+- **★把技能名误当工具 ID 时，错误要指回技能说明而不是送进工具搜索**：`the error points back to the skill’s complete instructions instead of sending the model through tool search`。→ 判据：**错误信息负责"指回正确品类"**——skill 与 tool 是两套加载路径，指错门会让模型在错误的目录里反复搜一个根本不在其中的名字。
+- **提升层**：工具（目录降级与授权分层）/ 工作流（延迟加载的取舍与诊断契约）/ 可复用 Skill（工具面收敛写法）。触发词：能力目录随窗口缩放、先缩描述再省名字、不可信描述不入前缀、展示面不是授权、压缩未必更省、诊断有界、skill 名误当 tool id。

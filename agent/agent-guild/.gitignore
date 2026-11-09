@@ -1,7 +1,0 @@
-.DS_Store
-*.swp
-*.bak
-__pycache__/
-node_modules/
-.venv/
-*.log
