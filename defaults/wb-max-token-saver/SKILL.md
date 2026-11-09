@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.105.0
+version: 1.106.0
 module: CI
 modules: CI
 ---
@@ -225,3 +225,12 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★压缩未必更省：小目录会多出 schema 开销，额外的 discovery 轮会吃掉初始节省**：`Compaction is not always cheaper: small catalogs can gain schema overhead, and additional discovery turns can offset initial payload savings`；原文的处置是直接关掉延迟加载，而不是硬扛。→ 判据：**按"工具数 × 命中集中度"算总账**——工具少、每次几乎都用同一批，直接暴露更省；判断不成立时，省的是首包、赔的是轮次与延迟。
 - **★升级式深召回要按"问题形态 + 规则召回强度"门控，不按"有记忆库就查"**：默认 `escalate` 模式只在**消息问的是过去**、**且规则化记忆通道没有命中强可信触发**时，才跑那个阻塞的 recall 子代理；普通回复不付这笔调用。原文同时给出能力边界：扁平检索在直接事实匹配上最强，在**时间性与跨会话**问题上更弱（LongMemEval, arXiv:2410.10813），而 PrefEval 显示偏好相邻的提醒有价值。→ 判据：**昂贵检索要写成"条件升级"**——两个条件（形态 + 置信不足）同时成立才付阻塞代价；把"深召回"设成默认路径，等于每轮都为少数难问题买单。
 - **提升层**：工具（常驻面与缓存前缀）/ 工作流（检索升级门控）/ 可复用 Skill（工具面与记忆面的成本写法）。触发词：缓存稳定前缀、schema 双份常驻、压缩未必更省、escalate 双条件、preference-adjacent reminders。
+## r735C · 用量与配额的五条记账纪律：未知归属不猜 · 订阅口径保守 · partial 不是 0 也不是账单 · 增量重投影 · 时区非法就报错（来源：docs.openclaw.ai `concepts/usage-tracking` 337,891B / sha256 e88882472f86，2026-11-10 r735C 本轮实拉；逐串命中 `show Quota account unknown instead of guessing` / `keeps token-cost estimates hidden when the session provider has a subscription credential` / `Partial totals are not complete billing totals` / `reads only the appended rows` / `returns INVALID_REQUEST instead of silently using UTC`）
+
+- **★配额归属宁可显示 unknown，也不许猜**：`usage.authProfileId` 是**账号归属**，不是凭证、也不是新的选号设置；聊天输入区把配额事实**绑定到会话所选的那个 auth profile**，**绝不绑定"该 provider 的第一次响应"**；自动选号、无归属测量、互相冲突的测量一律显示 `Quota account unknown`；模型选择器与账号摘要**不借用**别的账号测到的套餐名。→ 判据：**"不知道是谁的额度"是一个合法状态**——猜一个填上去，用户会按错误额度做预算。
+- **★订阅与 API-key 双凭证时，显示口径必须偏保守**：未知配额账号**不把订阅计费改成按 token 计费**；会话 provider 有订阅凭证时，**即使自动选号或配额数据不可用也隐藏 token 成本估算**；在用量记录能把每个 run 归属到具体凭证之前，同时持有订阅与 API-key 的 provider **保持订阅显示**。→ 判据：**计费口径错了比不显示更糟**——多显示一个"估算成本"会让人误判真实账单。
+- **★partial 既不是 0，也不是完整账单**：冷缓存还没有任何用量数据时显示**加载占位**而不是零总额；会话总额最多等 **10 秒**，超时显示"最后已知"并标 `stale`，无缓存显示 `Session n/a`；`/usage cost` 明确警告 Today / Last 30d **可能不完整**（缓存正在刷新、部分、或过期）；会话报告有 **15 秒**数据读取预算，超时保留**部分报告**并提示缩小日期范围或选会话；**partial totals 不是完整计费总额**。→ 判据：**"暂时不知道"与"零"必须视觉可分**——把未加载画成 0，用户会以为这个月没花钱。
+- **★用量是可重建投影：增量读、按条件重扫，transcript 始终是事实源**：投影在**已提交**的 transcript 变更之后维护；append 之后**复用 checkpoint 的 size / event count，只读追加的行**；transcript 被重写或缺 checkpoint 才**全量重算**；定价变更（新构建或模型目录更新）**只重扫"有 turn 没记录 cost"的会话**，已全部记录 cost 的会话保留投影；后台回填在**每 10 秒扫描或每 50 个 transcript** 后让出（大 transcript 或首次盘点可更久）；详细报告保留**精确时间戳边界与浮点加法的记录顺序**。→ 判据：**缓存可以丢，事实源不能丢**——投影坏了能重建，transcript 被改写就无法对账。
+- **★时间范围默认 UTC，非法偏移必须显式报错**：`usage.cost` 与 `sessions.usage` 默认按 **UTC** 解释日期范围；`mode:"specific"` 时用合法 IANA `timeZone` 跟随本地日历日与夏令时，且**优先于旧的 `utcOffset` 字段**；无 `timeZone` 时固定 offset 必须落在 **UTC-12:00 ~ UTC+14:00**（含端点）；**非法但非空的 offset 返回 `INVALID_REQUEST`，而不是静默按 UTC 处理**；`sessions.usage` 不接受空白 offset（要省略字段）。→ 判据：**时区错了整张报表的日界都错**——静默兜底是最坏的处理方式。
+- **★归因归到"会话创建者"，不是逐 turn 参与者，也不是猜测的 API 账号**：`Started by` 按**记录的 session creator** 分组；选身份会过滤**完整报告（含历史与总计）**；人类 profile、agent、系统创建的会话**各自独立**，历史无创建者的显示 `Unattributed`；**整段会话归创建者**，不把费用拆给参与者、也不归到 provider API 账号；**当前账号设置绝不用于猜历史归因**。→ 判据：**归因是历史事实，不是当前配置的函数**。
+- **提升层**：工具（authProfile 绑定、checkpoint 增量、时区校验）/ 工作流（partial/stale 展示口径、归因口径）/ 可复用 Skill（用量报表交付前检查）。触发词：Quota account unknown、订阅隐藏成本估算、partial ≠ 0、10s / 15s、只读追加行、INVALID_REQUEST、Unattributed。
