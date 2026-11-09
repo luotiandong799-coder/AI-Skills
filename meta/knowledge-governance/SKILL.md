@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.7.0
+version: 1.8.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -254,3 +254,11 @@ modules: MI,KI
 - **★会话 ID 精确且区分大小写，缩写不会匹配更长的 ID**：`Session IDs are exact and case-sensitive; an abbreviation does not select a longer ID`——且必须显式指定 agent，才知道改的是哪个 store。→ 判据：删除类命令**先列全量会话再选精确 ID**，不要凭记忆敲前缀；删错 store 比删错条目更难恢复。
 - **★检索分数是"引擎本地排名"，不能跨引擎比较，也不能当作质量指标**：`Search uses engine-local text ranking, so scores and ordering can differ from SQLite`；PostgreSQL 需要 `unaccent`（文本检索）、`pg_trgm`（三元分词）、`vector`（语义检索）；显式 `memory.search.provider: "none"` 得到**纯关键词检索**，`memory status` 报为 `fts-only`。→ 判据：**把分数当"相关性真值"去设阈值，会随引擎漂移**——门控应基于"取回后是否命中事实"，不是原始分值；换引擎后旧阈值必须重标。
 - **提升层**：工具（血缘、dry-run、精确 ID）/ 工作流（准入与遗忘的分工）/ 可复用 Skill（记忆生命周期写法）。触发词：source-session lineage、admission 与 forget、dry-run 先看边界、精确会话 ID、fts-only、分数不可跨引擎比。
+## r734C · Dreaming 记忆固化的五条治理判据：三阶段写入边界 · 结构污点门 · 重写四校验与 preimage · 回忆不得再学习 · 日记不是提升源（来源：docs.openclaw.ai `concepts/dreaming` 303,298B / sha256 4ad72b220801，2026-11-10 r734C 本轮实拉；`concepts/commitments` 已 301 跳转 `/automation#retired-inferred-commitments`，按已退役不再落地。逐串命中 `light -> REM -> deep` / `structural taint gate, not a score penalty` / `the previous MEMORY.md is stored in SQLite-backed plugin state` / `recalled snippets cannot be learned again as new memory` / `without turning the Dream Diary into a promotion source`）
+
+- **★三阶段只有最后一段能落盘，前面的阶段"整理得再多也不算数"**：`light → REM → deep` 是固定实现阶段（不是用户可配模式）；Light 只读近期短期 recall、日常记忆文件、会话转录，去重并暂存候选行、记 reinforcement，**永不写 `MEMORY.md`**；REM 只产出主题与反思摘要、记 REM reinforcement，**永不写**；Deep 才用加权打分过**三道同时通过**的门（`minScore` + `minRecallCount` + `minUniqueQueries`）并落盘。→ 判据：**中间阶段的产出是"候选与信号"，不是记忆**——把 Light/REM 的东西当结论引用，就是跳过门。
+- **★污点门是结构性的，不是扣分**：进 consolidation prompt 之前先剔除索引血缘为 `untrusted` 或 `system` 的候选——**分数再高也进不去**；合规候选必须带来源、会话类型、观察时间、可选 supersession key、日常笔记来源引用。模型返回的是**操作决策（add / merge / supersede）**，**不是替换用正文**；写入器用候选自己的**有界、带来源条目**去应用这些决策。→ 判据：**让模型"决定怎么改"，不让模型"直接写新记忆"**——后者会把不可信来源洗成自有措辞。
+- **★接受一次重写要过四道校验，且改前必存 preimage**：①既有条目在 `phases.deep.maxPriorEntryLossFraction` 允许范围内保留；②每个被提升候选都带 `Source: path#Lx-Ly` 引用；③不超过 `MEMORY.md` 的 bootstrap 安全文件预算；④能被解析成预期结构。**文件变更前，旧 `MEMORY.md` 先存进 SQLite 插件状态**；模型不可用或重写校验失败时，回退到原来的 append-only 提升路径。→ 判据：**"可回滚"要落在磁盘上的 preimage，不是一句"我会小心"**；四条校验缺一条，重写就变成不可审计的覆盖。
+- **★被回忆出来的片段不得再被学成新记忆（记忆回环）**：转录摄取只收**交互会话**，cron / heartbeat / subagent / unknown 一律不进持久候选；转录文本**在摄取前不做 secret 掩码**；**运行期标记的 recalled context 会被移除**，防止"检索出来的旧结论"在下一轮被当成新观察再次固化；每条 transcript 扫描时检查新鲜度，后追加内容仍可被摄取。→ 判据：**记忆系统必须能区分"我看到的"和"我记起的"**——不区分就会自我强化，越检索越确信。
+- **★Dream Diary 只做叙事与差异，不能当提升源；空扫描要记账但不建文件**：`DREAMS.md` 记录每轮 Light/REM/成功 Deep 的短日记与 added/merged/superseded 计数及 diff 高亮，**明确不作为 promotion 来源**；deep 报告只按拒绝类别给计数，**不复制被拒片段或来源标识**；候选在最终 apply 检查时发生变化，只给一般变更原因，不臆测原因；**空 sweep 只把完成写进插件状态，不创建 memory 或 dreaming 文件**，因此**不能算完成新工作区首次运行设置**。→ 判据：**诊断产物与事实源必须物理分开**——日记一旦能反哺，拒绝记录就成了后门。
+- **提升层**：工具（preimage、四校验、打分三门）/ 工作流（三阶段写入边界、摄取资格、空扫描语义）/ 可复用 Skill（记忆固化检查清单）。触发词：light/REM/deep、minUniqueQueries、结构污点门、maxPriorEntryLossFraction、recalled 不得再学习、DREAMS.md 非提升源。
