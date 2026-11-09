@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.74.0
+version: 1.75.0
 agent_created: true
 module: OI
 modules: OI
@@ -322,3 +322,11 @@ modules: OI
 - **★工具计划是"提交即承诺"，插话只在调用之间生效**：assistant 消息里的 tool calls 是一份**已提交的计划**。**顺序模式**：第一个可执行调用**不检查 steering 直接启动**；**某个调用一旦开始**，之后每个调用前都检查（包括异步解析、校验、pre-exec hook 之后）；运行中的调用结束后若已有等待的 steer，**未启动的顺序尾段被跳过**。**并行模式**：一批调用一起准备、一起启动，**不设 steering 检查点**，等待的 steer **绝不跳过整个并行批**。每个被跳过的调用都必须拿到**配对的 tool start/end 事件 + 合成结果**（`Skipped to process an incoming message.`，按 assistant 源顺序，UI 标 Skipped）；整批 settle 后、在 stop hooks 或下一次模型调用之前检查 steering，并把**抽干的 steer 原文追加在 tool results 之后、下一次 LLM 调用之前**。→ 判据：**"计划一旦发出就不能凭空作废"**——跳过必须留配对结果，否则模型会以为工具跑过。
 - **★内部更新（含 subagent 完成报告）走同一个 steering 边界，且可以不出现在聊天里**：这类更新可以**对聊天隐藏、也不进用户消息队列**，但它们同样在工具边界被处理——所以**"某个工具被跳过"并不代表有用户消息在等**。→ 判据：**subagent 的完成报告是"输入"，不是"用户发言"**——把它当作用户消息引用、或据此宣称用户插话了，都是误读。
 - **提升层**：工作流（并行瓶颈判断、lane 契约、coordinator 三类上报）/ 工具（steering 提交点与合成结果）/ 可复用 Skill（多 lane 编排检查清单）。触发词： scarce-resource、Owns / Does not own、Chat budget、Handoff 四段式、parallel batch 无 checkpoint、Skipped to process、subagent 报告不是用户消息。
+## r737A · 会话控制器与身份四层：谁能用会话 · 四种身份不混 · 捕获操作不重找后继 · 选人≠授权 · 四类事实分开（来源：docs.openclaw.ai `concepts/session-controller` 285,185B / sha256 8e83e6e9f2db + `concepts/session-tool` 371,187B / 5348987e7ebd，2026-11-10 r737A 本轮实拉；逐串命中 `owner of which turn may use a session next` / `Never rediscover a successor by session key` / `Selecting Bob does not establish that Bob requested or approved the action` / `A guest's continuation stays that guest`）
+
+- **★会话控制器是"下一个 turn 谁能用这个会话"的所有者，而不是又一个调度器**：它只协调**已接受的输入、当前 turn、准入屏障**；它**不替代**运行时执行权、数据库写栅栏、进程级并发上限。实现上它扩展 reply-operation owner，Gateway / 渠道 / direct-native / 维护 / 生命周期适配器**共用同一个 owner**，不新增 session 调度器。→ 判据：**"谁能跑"和"跑得对不对"是两件事**——控制器管前者，执行权与写栅栏各自仍归原主。
+- **★四种身份必须分开记：logical key / stored incarnation / reply operation / backend attempt**：`reset` 可以替换 stored session；`retry` 可以替换 backend，但**不新开一个 user turn**；alias 可以指向同一个 stored session；**physical store scope** 参与选择，所以不同 store 里相同的 logical key 彼此独立。**延迟取消、插话、完成的目标是"捕获的那个 operation / attempt"，不能在早期 operation 结束时按 session key 重新找后继**；即使没有 Gateway 重启，**generation 校验仍必要**——旧回调可能活过 reset、权限变更或替换。→ 判据：**按 key 找回来的是"同名的人"，不是"原来那个人"**——不校验代次就会把结果交给错误的后继。
+- **★只按 key 的模糊查询绝不任意选一个**：一个 logical key 对应多个物理存储时必须靠 store scope 消歧；全局 lane 与 capacity group 仍负责跨会话并发，**per-session native command lane 不再参与选 turn**；数据库与 worker-placement owner 仍要在生效前自校验其权威声明，全局容量一直持有到实际执行结算。→ 判据：**歧义查询要报错，不要"挑一个看起来对的"**——猜错存储等于把状态写到别人会话里。
+- **★会话工具的 `user` 参数回答的是"以谁的身份做"，不是"这条消息是谁说的"**：`sessions_list` / `sessions_history` / `sessions_search` / `session_status` / `sessions_send` / `sessions_create` / `sessions_spawn` 都接受可选 `user`（已准入参与者的 `requester_profile.id`）；**省略**则沿用当前执行的**原始请求者**（哪怕之后另一个人 steer 过该 turn）。显式选择用的是**该参与者自己的权限**，未知或已吊销的参与者被拒；新执行还要求该人的认证 requester facts 与当前目的地策略。→ 判据：**"替谁办事"要显式带上身份，不能靠上下文猜**。
+- **★"选了 Bob"不等于"Bob 请求或批准了"——四类事实永远分开**：消息作者、执行权限、发起 agent、实际审批响应是四个独立事实。子会话**不继承父的参与者名单**，native delegation 保留原始请求者；系统续跑（exec 完成、subagent 交接、Goal turn）保留**原调用者**的当前权限与策略；**guest 的 continuation 仍是 guest**，绝不继承会话 owner 的权限；无人有权限时（含重启恢复这类无归属宿主事件），必须**由人先恢复工作**才能再选 user；cron 保留自己的权限规则。→ 判据：**"谁发起"不能升级成"谁批准"**——把三者混成一个人，是最典型的越权路径。
+- **提升层**：工作流（会话身份与准入判定、按捕获操作取消/插话）/ 工具（`user` 参数与权限复核）/ 可复用 Skill（多会话编排检查清单）。触发词：session controller、incarnation、generation check、requester_profile、选人≠授权、guest continuation。
