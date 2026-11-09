@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.10.0
+version: 1.11.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -279,3 +279,13 @@ modules: MI,KI
 - **★共享默认与个人覆盖是两层，个人只覆盖"偏好冲突"，不覆盖项目规则与安全策略**：workspace 根的 `USER.md` 是**共享默认**；个人偏好在 `users/<canonical-profile-id>/USER.md`。每个会话**只选一个** personal 文件：**先取分配的人类 owner，没有则回退到已认证的人类 creator**（agent/系统分配不阻止 creator 回退）；外部聊天 turn **先加载共享、再加载个人**，个人文件是**补充**而非替换——可以覆盖冲突的用户偏好，**不能覆盖项目规则或安全策略**。→ 判据：**越靠"个人"的层，权限越小**——个人偏好压过团队规则，团队就没法协作。
 - **★写入目标由"请求者是谁"决定，不由会话 owner / 任务目录 / 模型给的 profile id 决定**：`personal_instructions` 工具读写**请求者自己**的文件，保存前**按加载时的内容哈希校验版本**（别人改过就保留草稿、reload 再存）；**没有 live authenticated requester 的匿名或自主运行不能用**；内容必须落在 **4,000 字符** bootstrap 预算内，**不放 secret**，远程托管工作区**显式报错**而不是写到另一个 Gateway 本地文件。多用户 Gateway 只有**≥2 个不同且未合并的 person profile** 才开放个人文件（shared Owner 不算一个人），花名册变更后要重连 Control UI 刷新能力，服务端每次读写都重查策略。→ 判据：**"写谁的文件"必须由身份决定，不能由上下文里的字符串决定**——模型能填 profile id 的地方就是越权入口。
 - **提升层**：模型（三角色与 typed answer、概率不可互换）/ 工具（decision_evaluate opt-in、personal_instructions 哈希校验）/ 工作流（USER.md 两层覆盖、写入身份判定）/ 可复用 Skill（用户模型治理检查清单）。触发词：decisionModel、utilityModel、typed answer、reranker 不做 rubric、USER.md 4000、owner→creator 回退、请求者身份。
+## r737B · 记忆检索与溯源六条：检索器不可跨引擎比 · 上限先作用域后截断 · 别名优先级 · 标题块归属 · 三类溯源记录 · 溯源不是全量覆盖（来源：docs.openclaw.ai `concepts/memory-search` 281,717B / sha256 a8e84c6afe1f + `concepts/memory-provenance` 274,953B / 07093a958ec9，2026-11-10 r737B 本轮实拉；逐串命中 `scores and ordering can differ from SQLite` / `If several are supplied, maxResults takes precedence` / `excludes matching sessions from future dreaming ingestion` / `does not count the repeated claim as extra evidence`）
+
+- **★混合检索的分数不可跨引擎解释**：`memory_search` 用 embedding、关键词或两者混合召回；**文本排序是引擎本地实现**，所以分数与顺序**可能与 SQLite 不同**。PostgreSQL 侧文本用原生全文排序，语义检索先用**二值草图预选**再用**float32 投影上的精确 cosine 重排**；小候选集走精确搜索；混合检索保持同样的向量/文本权重，但**PG 的文本分不是 SQLite 的 BM25 分**。→ 判据：**"这条 0.83 分"只在同一个引擎里可读**——换存储就把阈值当绝对标准，等于换了一把尺还沿用旧刻度。
+- **★上限是"先作用域、后截断"，不是先取满再过滤**：来源与所选 agent 的 scope **先限制候选**，再套结果上限；语义检索还会按 embedding 模型过滤。PG 查询硬上限：**≤4,096 UTF-16 单元、≤128 个词、≤200 条命中、单条 snippet ≤700 字符**，超限**在检索前**报可执行错误。→ 判据：**过滤必须在取数之前**——取满 200 条再按权限删，会把真正该出的结果挤掉。
+- **★结果数参数有三层别名且"优先级高的非法值直接拒，不回退"**：`maxResults` > `max_results` > `limit`，与参数顺序无关；**只校验被选中的那个**，优先级更高的值非法时**直接报错，不会退到合法别名**；对外 schema 仍只暴露 `maxResults`。→ 判据：**宽松回退会掩盖调用方的错误**——它以为设了 100，实际用了别的值。
+- **★Markdown 分块时"纯标题块"并入其后的内容块**：否则短标题会单独占掉一个检索位；并入后仍保留章节上下文与来源行号。**末尾无后续内容的标题仍可被搜到**；已因超长被切开的标题保留碎片；**自带召回注解的标题保持独立**（保住 project scope、triggers、importance），curated 条目内的标题样碎片跟随该条目的注解作用域。升级后内建索引在下次搜索或同步时**自动重建一次**，无需 `--force`，也无需改 schema；重建未完成时关键词检索仍可用。→ 判据：**"能搜到"与"占一个结果位"是两件事**——标题只该提供上下文，不该抢名额。
+- **★嵌入端点要按位置分档：本地回环串行、远端默认四路**：托管 local / Ollama / 回环地址上的 OpenAI-compatible 端点在**关闭批量索引**时**一次只索引一个文件**，以限制交互搜索与后台建索引争抢的积压；其它端点默认 **4 个索引任务**。EmbeddingGemma 会自动套训练时的 task prefix（查询与文档各一套），升级后旧的无前缀索引重建一次并**不复用旧缓存**；若曾在代理层手工加过前缀，必须移除以免叠加。部分 OpenAI-compatible 端点要求**非对称 `input_type`**（查询 `"query"`、文档 `"document"` / `"passage"`）。→ 判据：**同一段文本，按"查询"还是按"文档"编码，结果不同**——两边标签必须配对。
+- **★三类溯源记录用途不同，且溯源不是全量覆盖**：**chunk provenance**（索引块粒度，索引时由分类代码写，用于信任门与召回表述）/ **entry origins**（条目粒度，由会话摄取、回填、整合写，用于按源会话找派生条目）/ **curated-write records**（记忆文件粒度，由写入观察者写，用于清理时定位要复核的文件）。梦境整合合并或取代条目时，**在模型调用之外的代码里把父条目的 origins 转移给存活条目**；文件替换可能"替换成功、随后报错"，这种**发布不确定**的情况要**保留替换条目的 origins**，让后续 `memory forget` 仍能命中，且**不把不确定替换当成追加去自动重试**。回填合并同一主张时**保留每一个来源 origin，但不把重复主张算作额外证据**。覆盖并不完整：手写笔记、直接 agent 编辑、早于血缘追踪的条目可能没有 origins，报告里的 `untargetableEntryKeys` 只列"所选 agent 库里没有 origins 的晋升标记"，**不是全部未追踪文本**。→ 判据：**"删得掉"取决于"当时记没记"**——把溯源当全覆盖，清理报告就会给出虚假的完整性。
+
+- **提升层**：工具（检索硬上限与别名优先级、分块归属、索引并发档）/ 工作流（跨引擎分数解读、三类溯源与不确定替换）/ 可复用 Skill（记忆检索与清理检查清单）。触发词：memory_search、maxResults 优先级、heading-only chunk、input_type、chunk provenance / entry origins / curated-write、untargetableEntryKeys。
