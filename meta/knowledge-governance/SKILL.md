@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.11.0
+version: 1.12.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -289,3 +289,12 @@ modules: MI,KI
 - **★三类溯源记录用途不同，且溯源不是全量覆盖**：**chunk provenance**（索引块粒度，索引时由分类代码写，用于信任门与召回表述）/ **entry origins**（条目粒度，由会话摄取、回填、整合写，用于按源会话找派生条目）/ **curated-write records**（记忆文件粒度，由写入观察者写，用于清理时定位要复核的文件）。梦境整合合并或取代条目时，**在模型调用之外的代码里把父条目的 origins 转移给存活条目**；文件替换可能"替换成功、随后报错"，这种**发布不确定**的情况要**保留替换条目的 origins**，让后续 `memory forget` 仍能命中，且**不把不确定替换当成追加去自动重试**。回填合并同一主张时**保留每一个来源 origin，但不把重复主张算作额外证据**。覆盖并不完整：手写笔记、直接 agent 编辑、早于血缘追踪的条目可能没有 origins，报告里的 `untargetableEntryKeys` 只列"所选 agent 库里没有 origins 的晋升标记"，**不是全部未追踪文本**。→ 判据：**"删得掉"取决于"当时记没记"**——把溯源当全覆盖，清理报告就会给出虚假的完整性。
 
 - **提升层**：工具（检索硬上限与别名优先级、分块归属、索引并发档）/ 工作流（跨引擎分数解读、三类溯源与不确定替换）/ 可复用 Skill（记忆检索与清理检查清单）。触发词：memory_search、maxResults 优先级、heading-only chunk、input_type、chunk provenance / entry origins / curated-write、untargetableEntryKeys。
+## r738B · 梦境整合与内建记忆引擎六条：三阶段只末段落盘 · 三重门 + 活文件复水 · 结构污点门 · 空扫不算首跑 · 独立只读查询进程 · 部分结果只降级不冷却（来源：docs.openclaw.ai `concepts/dreaming` 303,298B / sha256 4ad72b220801 + `concepts/memory-builtin` 303,486B / 2148f6d5d122，2026-11-10 r738B 本轮实拉；逐串命中 `Never writes to MEMORY.md` / `minScore, minRecallCount, minUniqueQueries must all pass` / `removes candidates whose indexed provenance is untrusted or system` / `An empty sweep records completion ... without creating memory or dreaming files`）
+
+- **★三阶段 light → REM → deep，前两段绝不写 MEMORY.md**：light 只排序、暂存近期材料，写 `## Light Sleep` 块并记录强化信号；REM 只做主题与反思摘要，写 `## REM Sleep` 块并记录 REM 强化信号；**两者都不写长期记忆**。deep 才打分并晋升，写 `## Deep Sleep` 到 `DREAMS.md`（可选 `memory/dreaming/deep/YYYY-MM-DD.md`）。→ 判据：**"整理过"不等于"记住了"**——把中间态当长期写入，会让噪声直接污染档案。
+- **★deep 的入口是三重大门，写入前还要用活文件复水**：候选必须**同时通过** `minScore`、`minRecallCount`、`minUniqueQueries` 三道阈值；写之前从**当前 daily 文件重新取片段**，**过期或已删除的片段直接跳过**；模型返回的是**操作决定（add / merge / supersede）而不是替换性记忆正文**，由 memory writer 把决定应用到现有文件；模型不可用或重写校验失败时**回退到 append-only 路径**。→ 判据：**决定与正文分离**——让模型直接产出整篇记忆，等于把校验权也交出去了。
+- **★结构污点门在提示构建前生效，不是扣分**：consolidation 之前，`memory-core` 会**移除 indexed provenance 为 `untrusted` 或 `system` 的候选**——这是**结构性排除**，不是给低分；合格候选要带 origin、session kind、观察时间、可选 supersession key、daily-note 来源引用。只有**交互式会话**可进入持久候选摄取，**cron / heartbeat / subagent / unknown 会话一律不进**；运行期标记为"已召回"的上下文会**先移除**，避免召回片段被当作新记忆再学一遍。→ 判据：**污染源要在进模型前拦，不要指望打分把它压下去**。
+- **★空扫只记"完成"，不创建任何文件，也不算新工作区首跑完成**：一次没有产出的 sweep 只在 plugin state 记完成，**不创建 memory 或 dreaming 文件**，因此**不会完成新 workspace 的 first-run setup**；已有 daily notes 仍可接收受管的 phase 块更新。晋升条目会带尾部召回元数据：**最多 3 个概念触发短语**（`<!-- trigger: ... -->`）与**有界 importance 1–10**；已有注解条目**除非显式 merge/supersede，否则逐字节保留**。→ 判据：**"什么都没发生"要留痕，但不能伪造出产物**——空文件会让"首跑"永远判为已完成。
+- **★向量查询跑在独立只读进程，取消即终止且不在 Gateway 线程重试**：`sqlite-vec` 原生查询在**单独只读进程**里跑，慢查询不阻塞 Gateway 事件循环；**取消搜索就终止该查询进程**，且**不会在 Gateway 线程上重试这条原生查询**。每个数据库复用进程，**最多同时两个进程**，空闲 **30 分钟**或别的库需要容量时退休；**每次查询重开数据库**，保证已提交更新与被替换的索引可见。→ 判据：**查询隔离是稳定性手段**——把重查询放回主循环，等于用一个慢 SQL 拖垮整个网关。
+- **★超时降级为"部分结果"，且部分结果不触发全库冷却**：语义检索撞上 **30 秒**工具截止时，如果 memory files 的关键词匹配已就绪，`memory_search` **返回这些匹配并附 partial-result warning**；**会话 transcript 命中需要重新做可见性检查，因此被排除在超时恢复之外**；**一次部分响应不会把整个记忆库打进超时冷却**；agent 没有最终回复时，兜底警告要写明**超时时长**与**是否有部分结果**。检索召回元数据在候选检索**之后**读，确保已遗忘的块被排除。→ 判据：**"慢"要降级成"少给但给对"，不是整库熔断**。
+- **提升层**：工作流（三阶段边界、三重门、污点门、空扫语义）/ 工具（独立只读查询进程、部分结果降级）/ 可复用 Skill（记忆整合与检索降级检查清单）。触发词：Light Sleep / REM Sleep / Deep Sleep、minScore + minRecallCount + minUniqueQueries、untrusted provenance、empty sweep、sqlite-vec 2 进程 / 30 分钟、partial-result warning。
