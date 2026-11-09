@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.8.0
+version: 1.9.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -262,3 +262,11 @@ modules: MI,KI
 - **★被回忆出来的片段不得再被学成新记忆（记忆回环）**：转录摄取只收**交互会话**，cron / heartbeat / subagent / unknown 一律不进持久候选；转录文本**在摄取前不做 secret 掩码**；**运行期标记的 recalled context 会被移除**，防止"检索出来的旧结论"在下一轮被当成新观察再次固化；每条 transcript 扫描时检查新鲜度，后追加内容仍可被摄取。→ 判据：**记忆系统必须能区分"我看到的"和"我记起的"**——不区分就会自我强化，越检索越确信。
 - **★Dream Diary 只做叙事与差异，不能当提升源；空扫描要记账但不建文件**：`DREAMS.md` 记录每轮 Light/REM/成功 Deep 的短日记与 added/merged/superseded 计数及 diff 高亮，**明确不作为 promotion 来源**；deep 报告只按拒绝类别给计数，**不复制被拒片段或来源标识**；候选在最终 apply 检查时发生变化，只给一般变更原因，不臆测原因；**空 sweep 只把完成写进插件状态，不创建 memory 或 dreaming 文件**，因此**不能算完成新工作区首次运行设置**。→ 判据：**诊断产物与事实源必须物理分开**——日记一旦能反哺，拒绝记录就成了后门。
 - **提升层**：工具（preimage、四校验、打分三门）/ 工作流（三阶段写入边界、摄取资格、空扫描语义）/ 可复用 Skill（记忆固化检查清单）。触发词：light/REM/deep、minUniqueQueries、结构污点门、maxPriorEntryLossFraction、recalled 不得再学习、DREAMS.md 非提升源。
+## r735B · 事件型意图的五条记忆契约：三层意图分流 · 保守三元默认 · 规则式预筛 · 显式生命周期 · 权限与超时边界（来源：docs.openclaw.ai `concepts/standing-intents` 244,607B / sha256 9aebc24540ac，2026-11-10 r735B 本轮实拉；逐串命中 `prospective memory` / `Matching scans at most 256 scoped candidates per turn` / `Terms written in CJK ... match as literal substrings` / `A fired intent becomes armed again only after its cooldown` / `its late completion cannot consume a fire`）
+
+- **★意图分三层，选错层就是选错工具**：**时间型**（"周五 9 点提醒我"）→ 定时任务；**事件型**（"当 Alice 提到发布时，问一下回滚负责人"）→ standing intent（前馈记忆：记住"触发器出现时该做什么"，**不排时钟工作**）；**志向型**（"这个季度改进发布清单"）→ 带**显式 review date** 的 Markdown（MEMORY.md / 项目笔记），既不是时钟任务也不是事件触发器。→ 判据：**"什么时候做"与"发生什么时做"是两种记忆**——把后者塞进 cron，只会在错误时间提醒；把前者写成 Markdown，则永远不会触发。
+- **★默认参数刻意保守，边界值直接拒绝而不是夹取**：`cooldown: 24h`、`maxFires: 3`、`expiry: 90 天`；`maxFires` 必须为正整数，`cooldownSeconds` 允许为 0；**小数、负数、非数字字符串一律 integer type error**，不做静默四舍五入。→ 判据：**触发器是"会说话的配置"**——自动纠错会让用户以为设了 100 次、实际 1 次。
+- **★匹配是纯规则式 FTS 预筛，匹配路径里没有模型调用**：候选先按小写 + **NFC 归一化**（不改存储描述与注入文本）；拉丁文本按**整词 token** 命中，**CJK（汉字/平假名/片假名/韩文）按字面子串**命中——因为 FTS 分词器会把无空格中文句切成一个 token；触发条件是一个 trigger entry 里的**每个 term 都命中**；命中后再在**同一个同步事务**里复核 channel scope、sender scope、expiry、cooldown、fire budget；每轮**最多扫 256 个候选**，噪触发器不能拖慢回复路径，CJK 字面候选在索引扫描之后共享同一上限。→ 判据：**"先便宜地筛，再贵地确认"**——拿模型做触发器匹配，等于每次对话都为每条意图付一次推理费。
+- **★命中后的生命周期是显式的三态迁移，而不是布尔开关**：命中即 `fire_count++`、记 `last_fired_at`，进入 cooldown；cooldown 结束才重新 armed；**预算耗尽 → done**；**过期 → expired**；命中时给主回复注入一段**有界隐藏上下文块**（含创建日期与一句指令）。维护只在下一个已知 deadline 跑（创建/修改会刷新 deadline），**没有活跃意图时不轮询数据库**；重启后处理逾期 deadline。→ 判据：**"已触发"不等于"还能再触发"**——三态写清楚，才不会重复轰炸或静默失效。
+- **★权限边界：能创建的人与能查看/取消的人不是同一批，且超时不得扣一次触发**：创建要求**已认证频道 + 发送者身份**，且发送者在 `commands.ownerAllowFrom` 内；已认证的管理员与本地 CLI 只能**查看和取消**、**不能创建**；默认 scope 是当前频道 + 发送者，即使显式 `anywhere`/`anyone` 也**仍需要创建者身份**（后续无发送者的频道 turn 无法安全执行"无主"授权）；会话 scope 用**频道原生 chat id**，不是路由 session key 或 topic 后缀。另外：prompt hook 匹配等待数据库准入时**超时**，其迟到的完成**不能消耗一次 fire**。→ 判据：**"谁能写"必须比"谁能读"更严**；而"超时"是基础设施故障，不该记在用户的预算账上。
+- **提升层**：工具（FTS 预筛与 CJK 子串、三态、200/256 上限）/ 工作流（三层意图分流、权限与 scp）/ 可复用 Skill（事件型触发检查清单）。触发词：standing intent、prospective memory、cooldown 24h / maxFires 3 / 90 天、CJK 字面子串、256 候选、迟到不扣 fire。
