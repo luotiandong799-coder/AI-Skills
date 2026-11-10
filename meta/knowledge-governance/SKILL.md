@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.13.0
+version: 1.14.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -307,3 +307,12 @@ modules: MI,KI
 - **★隐私模型是硬边界：只用假数据，绝不打真账号真状态**：场景只用**假用户、假偏好、假秘密**与套件自建的**临时 QA gateway workspace**；**不得读写真实的用户记忆、会话、凭据、launch agents、全局配置或 live gateway 状态**；产物留在既有的 QA 产物目录并按测试输出处理；脱敏检查用**假标记**，让失败本身可以安全查看、可以贴进 issue。→ 判据：**"评测"不是"碰生产"的许可**——一次真账号跑测，就把基准变成了事故。
 - **★扩展顺序：先加 case 并声明它证明哪个 ID，稳定够了再考虑加面**：新用例放 `qa/scenarios/personal/` 下的 `.yaml`，**显式声明它证明的精确 primary coverage ID**，属本基准时把该语义 ID 加进 taxonomy profile；每个 case 保持**小、本地、可复现于 mock provider、只聚焦一个行为**；目录里案例还不足够稳定前，**不要新增 runner、插件、依赖、live transport 或 model judge**；后续候选是"脱敏轨迹导出检查"与"本地插件工作流检查"。→ 判据：**先扩场景库，后扩工具面**——顺序颠倒，就是给还没定型的评测加杠杆。
 - **提升层**：可复用 Skill（个人助理 QA 场景清单与准入门槛）/ 工作流（单一覆盖源、锁 profile/provider/并发、假数据边界）/ 工具（私有 QA CLI 的 profile 与 scenario 参数）。触发词：personal-agent benchmark pack、qa/scenarios/personal、taxonomy coverage ID、mock-openai、OPENCLAW_ENABLE_PRIVATE_QA_CLI、no-fake-progress、redaction。
+## r742A · 记忆索引重分块与"遗忘"执行流程六条：注解标题独立 · 升级自动重建 · 报告字段各管一段 · 预览不落盘 · 先停写入者 · 失败留部分清理（来源：docs.openclaw.ai `concepts/memory-search` 281,762B / sha256 5e448540d54b + `concepts/memory-provenance` 274,998B / 8e342278fd01，2026-11-10 r742A 本轮实拉，与 §r737B 分块归属 / §r733C 遗忘边界增量合并——那两条给判据，本条给"改版后与删之前的执行顺序"）
+
+- **★带召回注解的标题不并入后续内容，它自己就是一块**：`heading-only chunk` 并入后一块的规则**只对普通标题成立**；**带自己 recall annotations 的标题保持独立**，以保留它的 **project scope、triggers 与 importance**；反过来，**curated entry 内部"看起来像标题"的片段仍留在该条目的注解作用域里**（不因为长得像标题就被拆出去单独成块）。→ 判据：**分块跟随"注解归属"，不跟随"排版长相"**——按 `#` 号切，会把一条带作用域的策展条目切散。
+- **★索引改版后自动重建一次，不用手动 force，也别把重建期当故障**：升级后**既有内置索引会在下一次正常搜索或同步时自动重建一次**以套用新分块规则，**不需要改配置、也不需要 `memory index --force`**；文件与库表结构都不变，**重建没能立刻完成时关键词检索仍然可用**。→ 判据：**"检索质量暂时降级"与"索引坏了"是两件事**——先看关键词是否还能出结果，再谈修。
+- **★dry-run 报告要按字段分开读，有两栏本来就不是"剩余清单"**：`sessionResolutions` 用来看**实际选中的是不是想要的那些会话**；`entryKeys` 与 `mixedLineageEntryKeys` 用来看**哪些是整条目移除**；`artifacts` 列出**受影响的 store**；而 **`curatedWrites` 与 `untargetableEntryKeys` 要单独看——两者都不是"将保留下来哪些数据"的完整清单**。→ 判据：**别把报告的空白当"没剩下"**——报告只覆盖它扫得到的那部分。
+- **★预览不保存成删除计划，也没有二次确认**：`memory forget` **不加 `--dry-run` 就立即删**，**没有额外的确认提示、也没有 `--apply` 开关**；**预览是从当前状态即时算出来的，不会被保存为一份待执行的计划**。→ 判据：**"我看过预览"不等于"我批准了这份计划"**——中间任何写入都会让预览过期，执行前必须重算。
+- **★执行前先停"不共享锁"的写入者，执行后再跑一次预览**：敏感清理期间要**暂停直接的 agent 编辑与外部写入者**——它们**不共享该记忆插件的 mutation lock**，会在清理过程中重新写回；清理跑完**再跑一遍预览**，检查还有没有可归因的残留。→ 判据：**锁只保护它自己那一侧**——只停自家进程，外部写入者照样把刚删的写回来。
+- **★失败会留下部分清理：先修错误、再重跑、然后复查，且不要手删证据**：删除失败时**先解决报出的存储或文件系统错误**，**重跑同一条命令**，完成后再用 `--dry-run` 复查；**一次失败可能已经留下部分清理**；purge **在依赖产物清完之前会保留 corpus 与 origin 证据——不要为了"清掉报错"手动删这些证据**。另：会话 ID **精确且大小写敏感**，缩写不会选中更长的 ID，且必须显式给 `--agent` 才知道在改哪个 store。→ 判据：**删到一半失败时，"再删一次"之前要先知道已经删掉了什么**。
+- **提升层**：工具（分块归属、自动重建、dry-run 报告字段、精确 ID）/ 工作流（清理前停写入者、失败后复跑顺序）/ 可复用 Skill（记忆索引改版与遗忘执行清单）。触发词：recall annotations 独立块、curated entry 注解作用域、indexes rebuild once、memory index --force 不需要、sessionResolutions、mixedLineageEntryKeys、untargetableEntryKeys、mutation lock、corpus/origin 证据保留。
