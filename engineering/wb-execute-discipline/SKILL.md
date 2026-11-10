@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.351.0
+version: 3.352.0
 agent_created: true
 module: EI
 modules: EI
@@ -5226,3 +5226,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★防环只作用于 bot 对，不误伤人与单 bot**：它**不影响人类消息、单 bot 部署、自身消息过滤，以及未超预算的 bot 回复**；bot 消息仍可作为对话上下文可见，**与"是否准入该 turn"是两件事**。→ 判据：**限流要写在"谁跟谁"上**——写宽了会把正常对话一起掐断。
 - **★配置优先级由窄到宽，共享基线只做兜底**：`channels.<channel>.<room>.botLoopProtection` → `channels.<channel>.accounts.<account>.botLoopProtection` → `channels.<channel>.botLoopProtection` → `channels.defaults.botLoopProtection` → 内置默认，**逐键层叠（key by key）**；Feishu 刻意只用共享基线。**只有明确允许 bot-to-bot 长对话时才设 `enabled: false`**。→ 判据：**先设共享基线，再按房间/账号收窄**——反过来会把例外写成全局。
 - **提升层**：工作流（常驻授权四字段、注入位置自检）/ 工具（botLoopProtection 三层配置）/ 可复用 Skill（"写了没人读=没写""防环按对计"两条判据）。触发词：standing orders、AGENTS.md、contextInjection、botLoopProtection、maxEventsPerWindow、cooldownSeconds。
+## r752B · 接入准入与凭据状态七条：配对是显式批准 · 批准只管 DM · open 看通配符 · 组不单独授权 · 状态分桶 · 过期≠未登录 · 整卡结论不外推到单条凭据（来源：docs.openclaw.ai `channels/pairing` 278,966B / sha256 2a3e86cdf50b + `channels/access-groups` 261,491B / sha256 e6538f0aea7f + `auth-credential-semantics` 341,863B / sha256 ac6737c766c4，2026-11-10 r752B 本轮实拉；逐串命中 `their message is not processed until you approve` / `Approval grants direct-message access only` / `only when the effective DM allowlist includes` / `A group grants nothing by itself` / `Credentials rejected` / `rate_limit` / `OAuth access-token expiry is separate from sign-in health`）
+
+- **★DM 准入走"显式配对"，不是"先回再说"**：未知发送者拿到**短码**，**消息在你批准前不会被处理**。码是 **8 位大写、剔除 `0O1I` 易混字符**，**1 小时过期**；**每个渠道账号最多 3 条待批请求**，超出的直接忽略直到过期或有一条被批准；bot **只在新请求创建时发配对消息**（约每小时一次/发送者）。→ 判据：**准入默认拒绝、批准才放行**——先对话后审批等于没有门槛。
+- **★批准的范围就是 DM，不含群**：从 Control UI 的 `Settings → Channels → DM access requests` 审批（队列会合并各渠道账号的待批）；**批准只授予直聊访问，不授予群访问**；对话框还提供两个显式选项：**批准后通知请求者**、**把该发送者设为第一个 command owner**（仅当当前没有 command owner 且你有 admin 权限时出现）。→ 判据：**每批准一次都写清"批的是哪一档"**——DM 与群的准入分开记。
+- **★`open` 的语义由通配符决定，配对库不能偷偷放宽**：`dmPolicy: "open"` **只有在有效 DM allowlist 含 `"*"` 时才是真公开**；若已存状态是 `open` 但 `allowFrom` 是具体名单，**运行时仍只放行那些发送者**，**配对库里的批准不会扩大 `open` 的口子**。→ 判据：**"策略名"不等于"实际放行集"**——判定公开性要去读生效的 allowlist。
+- **★access group 是"命名名单"，本身不授权**：在 `accessGroups` 定义一次，用 `accessGroup:<name>` 在多个渠道 allowlist 里引用；**组本身不授予任何东西，只在被引用的 allowlist 字段处生效**；`members` 里 `"*"` 是**所有引用该组的渠道共享**的条目，其余按渠道 ID 匹配。→ 判据：**"信任同一个人"要写成一组、多处引用**——复制名单迟早不一致。
+- **★凭据/检查结果按桶分类，别把"限流"当"掉登录"**：状态桶为 `ok` / `auth` / `rate_limit` / `billing` / `timeout` / `format` / `unknown`；**服务商报的配额耗尽与临时限流属于用量/连接结果，不是注销或重新登录的指令**。→ 判据：**先分桶再给动作**——桶错了，恢复动作一定错。
+- **★OAuth access token 过期 ≠ 登录失效**：卡片上的 "Access token expires in / expired" 只描述**短时 token**，不代表保存的登录失效；**`Ready` 需要 ready 的 catalog 结果**，没有该证据时，账号即便只报 token 过期也只是 `Credentials configured`。缺 OAuth 凭据显示 **`Sign in again`**；**刷新标记但结果未被区分**时显示 **`Sign-in unavailable`**（不宣称需要重新登录）；**服务商认证拒绝显示 `Credentials rejected`，且优先于过期信息**。→ 判据：**"过期""不可用""被拒"是三种结论**——合成一句"请重新登录"会掩盖真实原因。
+- **★整卡结论不外推到单条凭据**：卡片的整卡结果**不指出是哪条凭据被拒**，所以**不能据此改变无关账号的恢复建议**；静态 token 过期保留其警告；**外部托管的凭据保持"外部托管"标识**，不因"别的工具在管"就判为健康。→ 判据：**汇总态只用于看板，不用于定责**——要动某条凭据，先定位到那条。
+- **提升层**：模型（准入与状态语义）/ 工作流（审批范围与 allowlist 生效判定）/ 工具（配对队列、accessGroups、状态桶）/ 可复用 Skill（"策略名≠放行集""过期/不可用/被拒三分"两条判据）。触发词：dmPolicy、pairing code、accessGroups、accessGroup:、Credentials rejected、Sign-in unavailable。
