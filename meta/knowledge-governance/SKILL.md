@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.17.0
+version: 1.18.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -343,3 +343,12 @@ modules: MI,KI
 - **★适用判据三连：持久、可搜、连续性比确定性更重要**：适合**会话持久且面向用户、agent 有可搜的长期记忆、连续性与个性化比"提示的原始确定性"更重要**（稳定偏好、反复出现的习惯、应该自然浮现的长期上下文）；**不适合自动化、内部 worker、一次性 API 任务，以及任何"隐藏的个性化会让人意外"的场合**。→ 判据：**先问"这里个性化会不会吓到人"**——会，就别开。
 - **★两条 targeting 路径，任一条件不满足就整轮不跑且主回复不受影响**：① **Remember across conversations** 自动 targeting 那些**有效设置 `memory.search.rememberAcrossConversations` 已开启**的 agent，**但只对私聊或持久的显式 UI 会话**；② **Advanced Active Memory** targeting `plugins.entries.active-memory.config.agents` 里列出的 agent，并叠加插件的 chat type 与 chat id 控制。两条都要求**插件已启用 + 会话合格可交互且持久**；**会话级 `/active-memory off` 会同时暂停两条路径**；**任一条件失败，该轮就不跑 Active Memory，主回复不受影响**。→ 判据：**开关是"与"关系不是"或"关系**——排查时逐个条件过，不要因为开了插件就假设它一定在跑。
 - **提升层**：模型（四分支流水线的输入质量）/ 工作流（运行边界表、typed delivery 跳过、targeting 条件逐一核对）/ 可复用 Skill（何时该开记忆增强的判断清单）。触发词：strong trusted match、NONE、headless one-shot、typed delivery origin、/active-memory off、targeting。
+## r746A · 召回子 agent 的预算与可观测六条：最小够用档 · 4000 字符共享预算 · 档位语义表 · 会话开关不改全局 · 诊断行当后续追加 · 陈旧状态先清且缺失≠成功（来源：docs.openclaw.ai `concepts/active-memory/tuning` 247,518B / sha256 8fab6b5be115 + `concepts/active-memory/session-controls` 235,996B / sha256 93c93e9d0b96，2026-11-10 r746A 本轮实拉；逐串命中 `All modes share a 4,000-character budget` / `its beginning and end are kept with a middle-omission marker` / `The workspace directory is`（该串出现在页面尾部说明）/ `status=policy-disabled` / `An absent status line does not mean that recall succeeded`）
+
+- **★选"还能答好追问的最小档"，超时随档位长大**：`config.queryMode` 控制子 agent 看到多少对话——**`message` 只送最新一条用户消息**（最快、最偏向稳定偏好召回；`timeoutMs` 起于 **3000–5000ms**）/ **`recent` 送最新消息 + 一小段最近对话尾**（速度与会话根基的平衡；起于 **15000ms**）/ **`full` 在共享预算内全部历史可选**（需要更多历史时用；**15000ms 或更高**，视上下文大小）。→ 判据：**先挑最小档，答不好追问再升档**——默认开 full 等于每次召回都付最贵的上下文成本。
+- **★所有档共享 4000 字符预算，当前消息优先且截断要打标记**：**三种模式共用 4,000 字符（UTF-16 code units）的装配预算**；**当前消息优先：能放下就原样保留，剩余空间放最新的可入选历史；更旧的历史先被略去，只有部分历史放得下时打显式标记**；**若当前消息本身就超预算，保留其开头与结尾并加"中段省略"标记**。**这个上限只约束召回子 agent，答题模型仍收到原始请求**。→ 判据：**预算只加在"辅助通道"上**——给召回子 agent 设限而不是给主请求设限，主回答才不会因为省 token 而失真。
+- **★promptStyle 是六档"积极度"刻度，不是文风**：`balanced`（`recent` 模式的通用默认）/ `strict`（**最不积极**、把邻近上下文渗漏降到最低）/ `contextual`（**最利连续性**、历史权重更高）/ `recall-heavy`（**更软但仍可信的匹配也浮出**）/ `precision-heavy`（严格保精度）/ `preference-only`（只回偏好类记忆）。→ 判据：**按"错召回与漏召回哪个更贵"选档**——频繁被无关记忆打断选 strict，老是漏掉用户说过的偏好选 recall-heavy。
+- **★会话级开关只改本会话，全局形式有前置权限且写法要留后路**：`/active-memory status|off|on` **只影响当前会话**，不改 `config.enabled`、不改某个 agent 的 `rememberAcrossConversations`、也不动其它全局配置；要全会议暂停/恢复用 **`--global` 形式（需 owner 或 operator.admin）**，它**只写 `plugins.entries.active-memory.config.enabled`，而保留 `plugins.entries.active-memory.enabled` 为开**，这样之后还能用命令把它重新打开。→ 判据：**"总开关"与"能力开关"分两层写**——把插件本体关掉，连开回来的入口都没了。
+- **★诊断用两条会话开关，且必须作为"后续"追加**：`/verbose on` 追加状态行 `🧩 Active Memory: status=ok elapsed=842ms query=recent summary=34 chars`；`/trace on` 追加调试摘要 `🔎 Active Memory Debug: ...`；**两者都以 follow-up 形式追加在正常回复之后，避免渠道客户端闪出一个前置气泡**。→ 判据：**诊断信息不要抢在主回复前面**——前置气泡会让人以为回答已经开始。
+- **★陈旧状态先清、缺失状态不等于成功**：**一个合格且被允许用记忆的轮次会在 preflight 之前清掉上一条 Active Memory 状态**，所以一条 `status=policy-disabled` 之类的旧状态会消失，**即使该轮有意跳过召回、或 preflight 没跑完**；**反过来，状态行缺失不代表召回成功**。要看原始隐藏前缀用 `/trace raw`，在 **Model Input (User Role)** 块里可见 `<active_memory_plugin>` 包裹内容。**阻塞子 agent 的 transcript 默认是临时的，运行结束即删除**。→ 判据：**"没有报错"不等于"做对了"**——用状态行判成功，缺行只能记"未知"。
+- **提升层**：模型（召回上下文预算与档位）/ 工具（诊断开关、状态行读取）/ 可复用 Skill（预算分配与截断标记的通用写法）。触发词：queryMode、4,000-character budget、promptStyle、/verbose、/trace raw、policy-disabled。
