@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.340.0
+version: 3.341.0
 agent_created: true
 module: EI
 modules: EI
@@ -5121,3 +5121,12 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★原始时间与归一化时间双轨保留**：工具载荷**保留 provider 原生时间戳**，同时**始终附带 `timestampMs` / `timestampUtc`**；这一面**不可配置**。→ 判据：**归一化是附加，不是替换**——覆盖原始值，排障时连"对方到底报的几点"都查不到。
 - **★时钟呈现跟随操作系统与 locale，不要再造 12/24 小时开关**：时钟渲染**遵循宿主 OS 与 locale 偏好**，**没有独立的 12 小时或 24 小时配置项**。→ 判据：**已经被系统表达过的偏好，别在应用层再开一个开关**——两个开关必然打架。
 - **提升层**：模型（Temporal Context 与"今天"的判断）/ 工具（`session_status`、`timestampUtc`、`userTimezone`）/ 工作流（三面分工、跨日更新保前缀缓存、zone 一处解析多处复用）/ 可复用 Skill（时间口径检查清单）。触发词：Temporal Context、prefix-cache、live clock、session_status、userTimezone、timestampUtc、12/24 小时。
+## r745C · 验收证据与报告的五条门禁：四问报告 · 三件套落盘 · parity 保留每格判定 · 显式错误标志优先于关键词 · 日志哨兵只进失败步骤（来源：docs.openclaw.ai `concepts/qa-e2e-automation/qa-reporting` 256,190B / sha256 2dc52b492333 + `concepts/qa-e2e-automation` 240,930B / sha256 c811b91b2a86，2026-11-10 r745C 本轮实拉；逐串命中 `What worked` / `qa-evidence.json` / `Runtime and transport failures override passing or skipped outcomes` / `Explicit tool-result error flags take precedence over keywords` / `Gateway log sentinel findings` / `qa coverage --match`）
+
+- **★报告只答四问，别写成过程回放**：一份验收报告该回答的是 **什么通了（what worked）/ 什么失败了 / 什么仍被阻塞 / 哪些后续场景值得加**。→ 判据：**报告不是日志的翻译**——把"跑了哪些命令"当结论，读者拿不到可决策的信息。
+- **★每次 suite 跑固定落三件套，证据自己要能被导入**：每次 `qa suite` 运行都写顶层 **`qa-evidence.json` / `qa-suite-summary.json` / `qa-suite-report.md`** 三件产物；声明 `execution.kind: vitest|playwright` 的场景跑对应测试路径**并写每场景日志**；声明 `script` 的场景由 **evidence producer** 自己写 `qa-evidence.json`，suite **把其条目导入自己的产物，且 artifact 路径相对 producer 的那份解析**。→ 判据：**证据文件的路径基准要写在产物里**——相对谁解析说不清，证据搬到别处就全断链。
+- **★parity 要保留每一格的原始判定，不要被汇总抹平**：运行时轴 parity 报告**保留每个 runtime 记录的 pass / fail / skip**；**runtime 与 transport 失败覆盖 pass 或 skip 结果**；**受控的工具错误仍可判 pass**；**已知 harness gap 的 skip，可在配对的 runtime 通过时让场景通过，但被跳过的格仍标 `skip`**；**意外 skip 与两个 runtime 都 skip 仍判 parity 失败**；**缺失的捕获标 `missing`**。→ 判据：**汇总只能加总，不能改写**——把 skip 洗成 pass，等于把"没验过"当成"验过了"。
+- **★显式错误标志优先于文本关键词**：**显式的 tool-result 错误标志优先于返回文本里的关键词**，错误结果块仍算失败；**没有错误标志的结果才走文本错误检测**——所以**一次成功的文件读取即使正文里出现"failed"这类词，也不会丢掉它的成功工具覆盖凭证**。→ 判据：**先看结构化标志，再看自然语言**——顺序反了，日志里的"failed"会把所有成功都判死。
+- **★失败步骤附日志哨兵发现，但场景级判定不被日志文本污染**：流程场景失败时，**失败步骤的详情同时列出该场景期间记录的 Gateway 日志哨兵发现**（例如某个 wait 超时背后那条 `channel final reply failed`）；**场景级详情保持不变，因此 parity 分类永不依赖那段日志文本**；**QA Gateway 子进程意外退出要连同最近 Gateway 日志报出 exit code 与 signal**，**主动关闭与替换不算 runtime 失败**。→ 判据：**诊断信息挂在最细的那一层**——挂到场景层，判定就会随日志措辞漂移。
+- **★选场景用覆盖查询，别凭印象挑**：`qa coverage --match <query>` 会搜**场景元数据 / 文档引用 / 代码引用 / 覆盖 ID / 插件 / provider 需求**，打印出可复制的 `qa suite --scenario ...` 目标；**生成的命令保留声明的 channel-driver 需求，并把不同 driver 需求的场景分开**。→ 判据：**先用覆盖查询定位"这次改的东西被哪个场景证明"，再跑**——凭印象挑场景，跑了一堆却没有一条证明你改的行为。
+- **提升层**：工作流（报告四问、证据三件套）/ 工具（coverage 查询、错误标志优先级）/ 可复用 Skill（验收门禁的判定不可被汇总与日志改写）。触发词：qa-evidence.json、parity、missing、skip、coverage --match、sentinel。
