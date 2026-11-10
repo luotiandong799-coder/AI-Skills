@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.79.0
+version: 1.80.0
 agent_created: true
 module: OI
 modules: OI
@@ -366,3 +366,12 @@ modules: OI
 - **★召回 helper 的转录排除在记忆索引与搜索之外，识别即排除、清索引不重建**：召回 helper 转录属于**内部工作上下文**，**被排除在内置记忆索引与搜索之外**；既有已索引的 helper **一旦能被 session ID、记录的 key 或插件归属识别，就立即排除**，其陈旧索引记录**被清理但不触发强制重建**；**普通对话即使引用了召回 prompt，仍保留被记忆搜索的资格**。→ 判据：**排除要按"身份"不按"内容像不像"**——靠文本相似度过滤，会把正常讨论记忆机制的用户对话一起误杀。
 - **★超时能救"已完成但有延迟"的摘要，救不了真失败**：清理跨过召回截止时间时，**基于记忆结果完成的摘要仍可作为 `timeout_partial` 恢复**（配合临时转录可用）；但**失败的运行、失败的清理、不可用的记忆结果都没有这个资格**；恢复出的摘要**不缓存、也不写入 session 的 debug 行**。隐身会话的 recall helper 留在**同一个私有 session store**，跑完即删，**即使 `persistTranscripts` 开启也绝不导出转录产物**。→ 判据：**"慢完成"与"没完成"要分开**——把失败也算进超时恢复，等于给错误结论发了一张合格证。
 - **提升层**：工具（thinking/fastMode/promptAppend/toolsAllow/persistTranscripts 配置项）/ 工作流（阻塞路径延迟预算、helper 排除与索引清理、超时恢复边界）/ 可复用 Skill（记忆召回子 agent 配置清单）。触发词：active memory、blocking memory sub-agent、config.thinking、fastMode、fastAutoOnSeconds、promptAppend、promptOverride、persistTranscripts、timeout_partial、recall helper。
+## r743B · 会话归属与公开边界六条：归属是易用性不是安全边界 · 三层归属各管一段 · 发布权锚在创建者 · 四档可见性都不产生公开链接 · 公开访问的排除清单 · 管理员权限不转移归属（来源：docs.openclaw.ai `concepts/multi-user` 335,247B / sha256 7f087d4d81ed，2026-11-10 r743B 本轮实拉；逐串命中 `not security boundaries` / `Every session carries up to three layers of attribution` / `Sharing and visibility authority stays anchored on the creator` / `None of those settings creates a public link` / `tool-result text, reasoning, file downloads, hidden messages, and internal metadata remain excluded` / `It does not transfer the job's creator attribution`）
+
+- **★归属与可见性是易用性，不是安全边界**：**能操作一个 agent 的人，就能让它做这个 agent 能做的任何事**——会话归属、侧栏可见性、presence 指示都只是**易用性功能**；如果要求"互相不能看会话、工具、凭据、文件"，**必须给他们各自的 agent，或各自的网关/主机信任域**，别指望 owner 头像与过滤器提供隔离。→ 判据：**凡是"让人看清楚"的机制，都别拿来当"不让人看见"的机制**——这两件事的失败后果差一个量级。
+- **★三层归属各自管一段，别用一个字段表达三件事**：**Creator（不可变）**——新会话在创建路径能证明是谁发起时记一个 **write-once `createdActor`**，人类创建者保留来源（已验证网关 profile / 渠道发送者 / 未知历史），**只有 profile 创建者可获得隐式创建者权限（含 profile 合并）**，匹配到的渠道 ID、agent ID、系统 ID 都不等于识别出这个人；**Owner（可指派）**——当前负责的人或 agent，像 GitHub issue 的 assignee，默认是 creator，可随时改派并**记录谁在何时改派**，侧栏头像、owner 过滤、People 排序都跟 owner 走；**Participants（历史）**——认证的人、渠道发送者、把输入投到该会话的请求 agent，**会话自身的 agent 与被动旁观者永不记录**，**新身份准入每会话上限 32 条**（修复可保留更大的既有历史），参与记录**后台尽力而为、不拖慢轮次**。→ 判据：**"谁建的""谁负责""谁参与过"是三个问题**——塞进一个 owner 字段，改派一次就把历史抹了。
+- **★分享与可见性权限锚在创建者，改 owner 不转移发布权**：**Sharing and visibility authority stays anchored on the creator**，即使 owner 换人也不跟着走。→ 判据：**授权要绑"来源"而不是"当前负责人"**——否则一次正常交接就等于一次权限传递。
+- **★四档可见性都只对登录者生效，任何一档都不产生公开链接**：`Shared` / `Read-only` / `Suggest` / `Draft` 管的是**已登录的人**；**这些设置没有一个会创建公开链接**。**公开访问必须由会话创建者或网关管理员显式开启**，`Log in` 回到同一线程并按该人既有权限；**改派 owner 不转移发布权**；关闭公开访问即停止匿名读，重新开启后**同一个普通 URL 又可读**；**先前撤销的 token 链接永久失效**，**已下载的副本无法召回**。→ 判据：**"内部可见"与"互联网可读"必须两个开关**——把可见性下拉框当分享按钮，是最常见的越权路径。
+- **★公开访问有明确排除清单，且它只覆盖"对话面"**：开启后，任何拿到**普通线程 URL** 的人可匿名读**现有与未来的对话文本、共享图片、已保存的内嵌 widget、工具步骤摘要**；而**工具结果文本、推理过程、文件下载、隐藏消息、内部元数据仍然排除**。→ 判据：**公开前先问"这条通道会不会漏出推理与工具原文"**——摘要可公开不等于证据可公开。
+- **★管理员能管别人的会话，但不继承归属与执行策略**：持 `operator.admin` 的已认证控制台管理员**可以在该网关上以对话方式管理任何自动化会话**（含由别的渠道或别人创建的任务），这份权限来自**被准入的管理员轮次**，不靠渠道身份与网关 profile 匹配；但它**不转移任务的创建者归属，也不改变其已排定的执行策略**；agent 用 `sessions_create` 建会话时**归属规则与可见的 `sessions_spawn` 一致**，开篇消息标明 agent 是作者，**agent 发起的执行单独记 invoker，与被代表的人分开**。→ 判据：**"能操作"和"算谁的"必须分开记**——把管理员操作记成创建者行为，审计就失真了。
+- **提升层**：工作流（三层归属、发布权锚点、管理员越权边界）/ 工具（`createdActor`、`sessions_create`/`sessions_spawn` 归属、公开访问开关与排除项）/ 可复用 Skill（会话共享与归属检查清单）。触发词：multi-user、createdActor、owner assignee、participant 32、public access、tool-result excluded、operator.admin、sessions_create、invoker。
