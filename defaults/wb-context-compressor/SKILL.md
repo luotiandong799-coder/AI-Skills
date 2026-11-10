@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.909.0
+version: 3.910.0
 module: CI
 modules: CI
 ---
@@ -4891,3 +4891,13 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★开关有两个作用域，且"关功能"不能"关掉开关"**：**会话级** `/active-memory status|off|on` 只影响当前会话，**不动** `plugins.entries.active-memory.config.enabled`、也不动 agent 的 `memory.search.rememberAcrossConversations`；**全局** `--global`（需 owner 或 operator.admin）写 `plugins.entries.active-memory.config.enabled`，但**保留** `plugins.entries.active-memory.enabled` 为开，**好让命令之后还能把记忆开回来**。→ 判据：**任何 kill switch 都要留一条重新启用的通道**——把插件整体禁掉，等于把钥匙锁在门里。
 - **★阻塞式子 agent 的 transcript 默认是临时的，run 结束即删除**：想留必须显式开 transcript persistence。→ 判据：**上下文里的中间态默认不落盘**——需要复盘证据时，先确认持久化开了，再去查文件。
 - **提升层**：模型（注入层与不可信定位）/ 工具（status/trace 两级诊断、双作用域开关）/ 工作流（诊断后置、中间态持久化策略）/ 可复用 Skill（"缺席不等于成功"判据）。触发词：active_memory_plugin、/trace raw、/verbose、policy-disabled、--global、transcript persistence。
+## r752C · 群聊上下文与激活七条：提我才醒 · 群准入默认拒 · 每群独立会话 · 只注未触发的 pending · 归因走信封与不可信块 · 先解包再判 @ · 首轮注入激活指引（来源：docs.openclaw.ai `channels/group-messages` 250,273B / sha256 235cf1aa9a0e，2026-11-10 r752C 本轮实拉；逐串命中 `a real WhatsApp @-mention` / `Default is allowlist (blocked until you add senders)` / `agent:<agentId>:whatsapp:group:<jid>` / `pending-only` / `[Chat messages since your last reply - for context]` / `wrappers are unwrapped before extracting text/mentions` / `Activation: trigger-only`）
+
+- **★群聊默认"提我才醒"，@ 的判定有四种合法形态**：激活模式 **`mention`（默认）** 与 **`always`**；`mention` 下认：**真实 @ 提及**、**配置的正则**、**带分隔的 `@<number>` / `@+<number>` 且含机器人完整号码位**、**引用回复机器人的消息**（共享号码自聊场景除外）。`always` 则**每条准入消息都唤醒且默认必须回复**。→ 判据：**门控要按"平台实际能表达的形式"列全**——只认一种 @，换个客户端就漏。
+- **★群准入默认是"拒"**：设了 `groups` 就**只放行列出的群 JID**（`"*"` 才全放）；`groupPolicy` 三档 `open|disabled|allowlist`，**默认 `allowlist`——在你加发送者之前一律拦**。→ 判据：**准入的默认值必须是拒绝**，默认放行等于把选择权交给陌生人。
+- **★每群一条独立会话键，指令只在群内生效**：键形如 `agent:<agentId>:whatsapp:group:<jid>`（非默认账号再加 `:thread:whatsapp-account-<accountId>`）；`/verbose`、`/trace`、`/think high` 这类**以独立消息发送的指令只作用于该群**，**个人 DM 状态不受影响**。→ 判据：**会话隔离靠键，不靠"记得别串"**——同一 brain 两个场景必须两把键。
+- **★上下文只注入"未触发运行的 pending 消息"，且跑完即清**：默认 **50 条**未触发消息加前缀 **`[Chat messages since your last reply - for context]`**，**触发本次的那一行**放在 **`[Current message - respond to this]`** 下；**跑完清空 pending 窗口**，**已在会话里的消息不再重复注入**。→ 判据：**"背景"与"要回的那句"必须显式分块**——混成一段，模型分不清该回谁。
+- **★发送者归因随信封走，身份信息进"不可信元数据块"**：每条群消息信封带发送者标签（如 `[WhatsApp <groupJid> <timestamp>] Alice (+447700900123): text`）；**发送者身份、群主题与成员放在 untrusted conversation-metadata 块**里，与指令域分开。→ 判据：**谁说的要可归因，但"谁说的"不能被当指令执行**。
+- **★阅后即焚/一次性查看要先解包再判 @**：包装层**在抽取文本与提及前先解开**，**包在里面的 @ 仍然能触发**。→ 判据：**门控要作用在"解包后的真实内容"上**——否则包一层就能绕过，或者被包装吞掉正常唤醒。
+- **★群系统提示在首轮与激活变更后注入，群聊交付指引常驻**：群会话**第一轮**、以及**任何一次 `/activation` 改模式之后**，系统提示注入激活说明（`Activation: trigger-only ...` / `Activation: always-on ...`，并含"点名具体发送者"）；**持久的群聊交付指引始终包含**。→ 判据：**模式变了就重述一次规则**——只在开场说一次，切模式后行为会漂。
+- **提升层**：模型（群聊上下文模型）/ 工作流（pending 注入与清窗）/ 工具（群 allowlist、per-group session key）/ 可复用 Skill（"默认拒""背景与待回分块"两条判据）。触发词：groupPolicy、mentionPatterns、group:<jid>、pending-only、untrusted conversation-metadata。
