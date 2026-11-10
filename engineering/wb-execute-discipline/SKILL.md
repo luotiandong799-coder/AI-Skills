@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.364.0
+version: 3.365.0
 agent_created: true
 module: EI
 modules: EI
@@ -5359,3 +5359,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★参数错误诊断是"有界但精确"的**：OpenClaw 自有工具参数非法时，会给出**有界的期望输入签名 + 被拒字段的实际类型**，**短标量预览能暴露序列化错误**（例如把数字写成 `"10"`），**敏感字段与已注册密钥脱敏**，**校验在目标工具执行之前失败**。→ 判据：**先读"期望签名 vs 实际类型"**——多数调用失败是类型/引号问题，不是工具坏了。
 - **★把技能名当工具 ID 用，错误必须指回技能说明**：若调用把**已被加载的技能名**误认成工具 ID，报错会**指回该技能的完整说明**，而不是把模型再赶去 tool search；同时**延迟目录会省略已经直接暴露的工具**，但它们**仍可被搜到**（发现能返回完整 schema，且不重复原生指引）。→ 判据：**两套命名空间要能互相指路**——报错信息本身就是最便宜的路由修复。
 - **提升层**：工具（frontmatter 命名、watcher 刷新、安装面三开关、Tool Search 默认）/ 模型（description 是路由信号、错误诊断读法）/ 工作流（技能新建后 `/new` 或重启校验）/ 可复用 Skill（"能装 ≠ 允许装"、"报错即路由修复"）。触发词：frontmatter name、skills list、allowUploadedArchives、toolSearch、tool_describe。
+## r757C · 三层循环守卫、会话通信偏好与进度卡写入契约七条：窄熔断关不掉 · 滚窗不含操作员 · send/receive 三态 · 偏好作用域 · plan 上限 · 不编百分比 · updatePlan 优先（来源：docs.openclaw.ai `tools/loop-detection` 263,681B / sha256 327466d3b694、`gateway/config-agents/sessions` 269,852B / 95287b4d9cf1、`tools/progress-card` 292,711B / 447f1375bcf2，2026-11-11 r757C 本轮实拉；逐串命中 `independent of tools.loopDetection, including an explicit enabled: false` / `not operator polling through Gateway tools.invoke or HTTP /tools/invoke` / `omitted values default to always` / `Changes apply to new admissions, not already accepted messages` / `up to 50 ordered steps` / `never invent percentages` / `still removes progress_card from the run entirely`）
+
+- **★"三次同错"是独立窄闸，显式关 loopDetection 也关不掉它**：同工具 + 同参数 + 同错误结果连续三次 → 屏蔽该动作、只给一次恢复机会；未改动的重试**在执行前被拦**并以有界诊断收轮。它**独立于 `tools.loopDetection`，包括 `enabled: false`**；而另两层才受开关控制——**滚动历史检测默认关**，**post-compaction 守卫在 `enabled` 未被显式设为 false 时就启用**（每次压缩重试后布防，窗口内再现同一 `(tool, args, result)` 三元组即中止）。→ 判据：**"我关了循环检测怎么还被拦"不是配置失效**——最小安全闸不可关闭，这正是设计意图。
+- **★滚动窗口只记 agent-run 的调用，不记操作员轮询**：`tools.invoke` / HTTP `/tools/invoke` 这类**人工轮询不进滚窗**，它们**照常走自己的授权、工具策略与 hooks**。→ 判据：**循环判定只针对"agent 自己在打转"**——把人的重复查询算进去会误杀正常运维。
+- **★会话间通信是两个方向的独立三态**：`session.communication.send` 与 `.receive` 各取 `always` / `ask` / `never`，**缺省都是 `always`**；`ask` 要**人在发/收之前做决定**（收方也要人批准才作为新的 peer 输入）；`always` **仍受既有访问限制约束**。→ 判据：**"能发≠该发"**——默认宽松，收紧要显式写。
+- **★通信偏好的作用域与降级纪律**：改动**只对新准入生效，已接受的消息不回滚**；默认值变化**不覆盖已存在的显式 override**，要回默认必须 `Reset`（清掉 override）；`Reset` 保留会话其余设置，新建的显式子会话与 fork 继承它，**被委派的工作仍受父级限制，接管既有会话不会替换其设置**。这些偏好**不替代 `tools.sessions.visibility`、人工共享与渠道侧 `sendPolicy`**；**降级到不支持该键的旧版前必须先删掉新配置并恢复旧限制**。→ 判据：**配置降级是有顺序的**：先撤键、再回落，否则旧版静默不执行这些偏好。
+- **★进度卡的写入契约有硬上限**：`plan` **最多 50 个有序步骤**，每步 `step` 非空、状态取 `pending`/`in_progress`/`completed`，**至多一个 `in_progress`**；`markdown` 是简短叙事（发生了什么/卡在哪/下一步），**不要在 markdown 里重复 plan**。→ 判据：**"两个都写"要分工**——步骤给结构，叙事给判断，重复就是噪音。
+- **★进度必须可核，绝不编百分比**：批量且总数已知时用**带 `aria-label` 的前导进度条**（写明测的是什么、已观测的 completed/total），**不得凭空给百分比**；纯顺序工作才用清单。进度卡提醒**只加在非 main、非子代理会话**，且要求**已配 web/iOS/Android/macOS 渲染器、且该 run 不是用 utility model**；**纯渠道部署（如只有 WhatsApp）不会收到提醒**。→ 判据：**进度是观测量不是估计量**——写 `12/30` 而不是 "40%"。
+- **★提醒不覆盖工具策略**：`tools.updatePlan: false` 或匹配的 `tools.deny` 条目会**把 `progress_card` 整个从该 run 移除**——有提醒也不会因此获得工具。→ 判据：**策略是硬边界，提示只是建议**；发现"提醒在但调用失败"先查 deny。
+- **提升层**：工具（三层守卫的开关关系、滚窗排除操作员、progress_card 上限与移除）/ 模型（进度用观测量而非估计量、markdown 与 plan 分工）/ 工作流（session.communication 三态与只对新准入生效）/ 可复用 Skill（配置降级先撤键）。触发词：loopDetection、post-compaction guard、session.communication、progress_card、updatePlan。
