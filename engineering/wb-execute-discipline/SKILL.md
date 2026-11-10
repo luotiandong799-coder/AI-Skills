@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.359.0
+version: 3.360.0
 agent_created: true
 module: EI
 modules: EI
@@ -5307,3 +5307,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★执行层查四项，缺一项都可能静默不跑**：**`hooks.internal.enabled` 总开关** / **具名选择（configured-name selection）** / **该 hook 的 `hookKey` 条目** / **reload mode**。→ 判据：**"ready" 报告不能越过总开关，也不能越过名字选择**——白名单外的东西 ready 了也不会执行。
 - **★"ready" 也不代表"另一个 agent 的 workspace 被加载了"**：报告是**按目标 host / profile / agent** 说的；换 agent 就是换 workspace。→ 判据：**核对 agent 再核对状态**——否则会在一台你没在看的 workspace 上找问题。
 - **提升层**：工具（`hooks list --json` / `hooks info` / `--verbose`、blockedReason）/ 工作流（三态分段排查）/ 可复用 Skill（"目录在不等于 hook 在""ready 不等于生效"）。触发词：HOOK.md、handler、blockedReason、hookKey、reload mode、managedHooksDir。
+## r756A · 多账号渠道的准入与 bot 互搏七条：默认不互听 · mentions 只限房间 · 房间级覆盖 · 自环防护独立 · "bot" 无原生标记 · 账号策略不串号 · 配置写入与显示名匹配默认关（来源：docs.openclaw.ai `channels/matrix/access-control` 243,832B / sha256 0ee1d992d907、`channels/msteams/access-control` 255,853B / 2d4af248ebce、`channels/feishu` 251,142B / 8376bde7d533，2026-11-10 r756A 本轮实拉；逐串命中 `By default, Matrix messages from other configured OpenClaw Matrix accounts are ignored` / `allowBots: "mentions" accepts those messages only when they visibly mention this bot in rooms; DMs are still allowed regardless` / `Matrix has no native bot flag` / `revoking a sender from one account does not change a sibling account` / `configWrites: false` / `requires the effective account allowlist to contain "*"` / `OpenClaw disables direct name matching by default`）
+
+- **★同一网关上的多个渠道账号默认"互听不见"**：Matrix 里**来自其它已配置 OpenClaw Matrix 账号的消息默认被忽略**，要互发必须显式 `allowBots`（`true` 或 `"mentions"`）。→ 判据：**"我另一个号发的它没反应"是默认行为**，不是故障；先看 allowBots 再看日志。
+- **★`mentions` 档是"房间内要 @、私聊无条件"的不对称规则**：`allowBots: "mentions"` 只在**房间里明显提及本 bot**时才接受，**DM 依然无条件放行**。→ 判据：**"按房间收窄"不等于"全场景收窄"**——想连私聊一起管，必须另配房间/账号级策略。
+- **★房间级覆盖账号级**：`groups.<room>.allowBots` 可以**对单个房间覆盖账号级设置**；bot 互发消息沿用共享的 **bot loop protection**，配置顺序是 `channels.defaults.botLoopProtection` → 账号级 `channels.matrix.botLoopProtection` → 房间级 `groups.<room>.botLoopProtection` 逐层覆盖。→ 判据：**收窄粒度做到房间**——共享房间里开 bot 互发，必须同时给严格房间白名单 + 提及要求。
+- **★"自己发给自己"的防护独立于 allowBots**：即便开了互听，OpenClaw **仍会忽略同一 Matrix 用户 ID 的消息**以免自回复环。→ 判据：**两道闸分开测**——allowBots 管"别的号"，ID 相同管"我自己"。
+- **★Matrix 没有原生 bot 标记，"bot 发的"是个网关内定义**：OpenClaw 把 "bot-authored" 定义为**"由本网关另一个已配置 Matrix 账号发出"**——**不在本网关配置里的外部 bot，就只是个普通发送者**，走常规准入而非 allowBots。→ 判据：**"能互听"只覆盖自家号**，别指望拿它过滤外部机器人。
+- **★账号级策略彼此隔离，撤权不外溢**：Teams 中通过选定账号做的策略变更**只作用于该账号**，**从一个账号撤掉某发送者不会影响兄弟账号**；`allowFrom` 应用**稳定 AAD 对象 ID 或静态发送者访问组**（如 `accessGroup:core-team`），`open` 仍需生效账号名单里含 `"*"`。→ 判据：**多账号 = 多套独立授权**——"我在 A 号封了他"不代表 B 号也封。
+- **★两个"默认关闭"的写入面要显式确认**：Teams 默认允许由 `/config set|unset` 触发**配置写入**（需 `commands.config: true`），不想被改就显式 `channels.msteams.configWrites: false`；**显示名/UPN 匹配默认被禁用**，要靠 `channels.msteams.dangerouslyAllowNameMatching: true` 才开。→ 判据：**名字会变，ID 不会**——准入只认稳定 ID；"dangerously" 前缀就是提醒你别开。
+- **提升层**：工具（allowBots 三态、configWrites、nameMatching 开关）/ 模型（"bot" 是网关内定义、账号策略隔离）/ 工作流（三层 botLoopProtection 覆盖）/ 可复用 Skill（"多账号=多套授权"）。触发词：allowBots、botLoopProtection、configWrites、dangerouslyAllowNameMatching、AAD object ID。
