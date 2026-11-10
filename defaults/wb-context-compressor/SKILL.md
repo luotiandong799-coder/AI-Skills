@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.910.0
+version: 3.911.0
 module: CI
 modules: CI
 ---
@@ -4901,3 +4901,13 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★阅后即焚/一次性查看要先解包再判 @**：包装层**在抽取文本与提及前先解开**，**包在里面的 @ 仍然能触发**。→ 判据：**门控要作用在"解包后的真实内容"上**——否则包一层就能绕过，或者被包装吞掉正常唤醒。
 - **★群系统提示在首轮与激活变更后注入，群聊交付指引常驻**：群会话**第一轮**、以及**任何一次 `/activation` 改模式之后**，系统提示注入激活说明（`Activation: trigger-only ...` / `Activation: always-on ...`，并含"点名具体发送者"）；**持久的群聊交付指引始终包含**。→ 判据：**模式变了就重述一次规则**——只在开场说一次，切模式后行为会漂。
 - **提升层**：模型（群聊上下文模型）/ 工作流（pending 注入与清窗）/ 工具（群 allowlist、per-group session key）/ 可复用 Skill（"默认拒""背景与待回分块"两条判据）。触发词：groupPolicy、mentionPatterns、group:<jid>、pending-only、untrusted conversation-metadata。
+## r753C · 静默上下文与广播群七条：背景可读不可说 · room_event + message_tool 组合 · mention gating 会先吞掉历史 · message 工具是最低前提 · 严格可见投递 · 用"调不调工具"代替 NO_REPLY · 能力按渠道声明 · 多人同群要限轮（来源：docs.openclaw.ai `channels/ambient-room-events` 271,345B / sha256 ed22d9f939ad + `channels/broadcast-groups` 347,734B / sha256 636332aa2831，2026-11-10 r753C 本轮实拉；逐串命中 `process unmentioned group or channel chatter as quiet context` / `the room stays silent unless the agent explicitly calls the message tool` / `unmentionedInbound: "room_event"` / `requireMention: true drops unmentioned messages before routing` / `posting requires message(action=send)` / `never needs the old prompt pattern of answering NO_REPLY` / `bounded number of follow-up rounds`）
+
+- **★背景可以"读进上下文"，但不允许"顺口回"**：静默上下文模式把**未点名的群聊内容当作安静背景处理**，agent **可以更新记忆与会话状态**，但**房间保持沉默，除非它显式调用 `message` 工具**。→ 判据：**"看见了"不等于"该说话"**——把发声动作从"文本输出"改成"显式工具调用"。
+- **★组合键是 `unmentionedInbound: "room_event"` + `visibleReplies: "message_tool"`，再关该房间的 mention gating**：配套 `historyLimit`（示例 50）给背景容量；房间**仍须通过 `groupPolicy`、房间 allowlist、发送者 allowlist**——静默模式**不放宽准入**。→ 判据：**三个开关各管一件事**：背景进不进（room_event）、怎么发声（message_tool）、谁被拒（allowlist）。
+- **★两个前置条件会让静默模式"静默失效"，且没有报错**：① **`requireMention: true` 会在路由之前丢弃未提及消息** → 它们**根本不会变成 room event**，agent **完全没有房间 backlog**，只能看到点它的消息；② **agent 必须持有 `message` 工具**（它在 `messaging` profile 里，`minimal` 与 `coding` 不含）。→ 判据：**"看不到最近房间历史"先查 mention gating，再查工具面**——这两处错了，配置看起来全对但行为为零。
+- **★可见投递是"严格"的：必须 `message(action=send)`**：静默模式用严格可见投递，**发帖必须走 message 工具的动作**，不能靠"最终回复文本自动贴到房间"（那是 `visibleReplies: "automatic"` 的语义）。→ 判据：**一个房间只能选一种投递语义**——混用会出现"有时自动贴、有时不贴"。
+- **★用"调不调工具"表达沉默，替掉"回答 NO_REPLY"的老模式**：静默模式下 agent **不再需要"整条 final 写 NO_REPLY"** 这类提示词约定——**说不说话由是否调用 message 决定**。→ 判据：**把"行为开关"从文本标记迁移到工具调用**：标记靠模型自觉，工具调用有明确副作用可观测。
+- **★能力按渠道声明，不假设全渠道支持**：目前支持 **Discord guild 频道、Slack 频道与私有频道、Slack 多人 DM、Telegram 群/超级群**；**其他群渠道保持原群行为**，除非其渠道页明确写了支持。→ 判据：**新能力先查"支持清单"**——在未声明的渠道上配同一组键，得到的是旧行为而非静默上下文。
+- **★一条入站消息可驱动多个 agent 各自会话，但后续轮次要限数**：广播组按 `<channel>:<peerId>` 配参与者，**每个 agent 跑在自己的会话里**；channel-qualified 条目**可按 mention 选人**，并**允许有限（bounded）后续轮次**让 agent 在同伴回复上继续；qualified 条目下**任一配置参与者被显式 mention 即可满足房间的 mention 门**。→ 判据：**多人同群必须给"互相追"设上限**——不限轮次，两个 agent 会无限对话。
+- **提升层**：模型（背景 vs 发声的分离）/ 工具（room_event、message_tool、profile 工具面）/ 工作流（准入不放宽、有限轮次）/ 可复用 Skill（"静默失效两查""用工具调用替文本标记"两条判据）。触发词：ambient room events、unmentionedInbound、visibleReplies、message(action=send)、broadcast-groups。
