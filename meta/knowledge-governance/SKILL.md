@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.18.0
+version: 1.19.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -352,3 +352,12 @@ modules: MI,KI
 - **★诊断用两条会话开关，且必须作为"后续"追加**：`/verbose on` 追加状态行 `🧩 Active Memory: status=ok elapsed=842ms query=recent summary=34 chars`；`/trace on` 追加调试摘要 `🔎 Active Memory Debug: ...`；**两者都以 follow-up 形式追加在正常回复之后，避免渠道客户端闪出一个前置气泡**。→ 判据：**诊断信息不要抢在主回复前面**——前置气泡会让人以为回答已经开始。
 - **★陈旧状态先清、缺失状态不等于成功**：**一个合格且被允许用记忆的轮次会在 preflight 之前清掉上一条 Active Memory 状态**，所以一条 `status=policy-disabled` 之类的旧状态会消失，**即使该轮有意跳过召回、或 preflight 没跑完**；**反过来，状态行缺失不代表召回成功**。要看原始隐藏前缀用 `/trace raw`，在 **Model Input (User Role)** 块里可见 `<active_memory_plugin>` 包裹内容。**阻塞子 agent 的 transcript 默认是临时的，运行结束即删除**。→ 判据：**"没有报错"不等于"做对了"**——用状态行判成功，缺行只能记"未知"。
 - **提升层**：模型（召回上下文预算与档位）/ 工具（诊断开关、状态行读取）/ 可复用 Skill（预算分配与截断标记的通用写法）。触发词：queryMode、4,000-character budget、promptStyle、/verbose、/trace raw、policy-disabled。
+## r747A · 跨会话召回的开关与固定隐私边界六条：按 agent 开关 · 默认条件 · 排除当前会话 · 四条硬边界 · 不扩权也不合并 · 失败用隐藏注记（来源：docs.openclaw.ai `concepts/active-memory/enabling` 240,051B / sha256 622ead4e04e6，2026-11-10 r747A 本轮实拉；逐串命中 `rememberAcrossConversations` / `global session.dmScope must be unset or "main"` / `Excludes the conversation already being answered` / `The privacy boundary is fixed` / `does not widen tools.sessions.visibility` / `adds a short hidden outcome note`）
+
+- **★跨会话召回是"按 agent 开的开关"，不是全局功能**：给个人或完全可信的 agent 开**有界跨会话召回**，只需要一个 per-agent 设置 `memory.search.rememberAcrossConversations: true`；开启后 OpenClaw **索引该 agent 的会话转录，并在合格的私聊回复前跑一次 Active Memory 检索 pass**。→ 判据：**能力按主体授予**——单个 agent 的信任级别，不该被一个全局开关一刀切。
+- **★默认值有前提，且显式值永远优先**：该设置**在个人安装上默认开**，前提是全局 `session.dmScope` **未设置或为 `"main"`，且没有任何 binding 覆盖 `session.dmScope`**；**任何已配置的 DM 隔离都会让它默认关**；**显式 `true` 或 `false` 永远胜出**。→ 判据：**默认值是推导出来的，不是固定常量**——判断"开没开"要连前提一起看。
+- **★召回范围排除"正在回答的这一段"**：检索 pass **可从同一 agent 的其他私聊里读相关转录片段**，但**排除当前正在被回答的这段对话**。→ 判据：**自我召回是纯噪声**——不排除当前会话，等于把用户刚说的话再喂一遍。
+- **★隐私边界是四条写死的规则，不随配置漂移**：①**私聊直聊与持久化的显式 UI 会话之间可以互召回**；②**群组与频道既不是召回来源、也不是召回目的地**；③**别的 agent 的转录永不入选**；④**未知或归档的、缺少足够会话元数据的转录被拒绝**。→ 判据：**边界要能一句话说清"谁能读谁"**——说不清的边界，配置一多就会漏。
+- **★授权只扩"读什么"，不扩"权限有多大"，也不合并数据**：这条路径**不合并转录、不改会话 key 或投递路由、不扩大 `tools.sessions.visibility`、也不授予更宽的 `sessions_*` 工具权限**；**共享工作区记忆（`MEMORY.md` 与 `memory/*.md`）保持原有行为**。→ 判据：**读权限与操作权限分开授予**——能看见不等于能改动。
+- **★召回没跑或跑不完时，用"隐藏结果注记"替代内容**：Active Memory 必须保持开启；检索会给合格回复增加一个有界的阻塞步骤；**一次有意的"无意图跳过"或"搜索不可用"，会加一条简短的隐藏结果注记而不是召回内容**——让主模型知道"召回没跑或没跑完"，**又不暴露 provider 错误**；超时与空结果保持原有行为；内置 provider 支持这条受保护的转录召回路径，其它 provider 保持自身召回行为但**不会自动获得私聊转录授权**，`openclaw doctor` 会报出不支持的 provider 或缺失 `memory_search` 工具。→ 判据：**降级要留下"我降级了"的信号**——静默跳过会让模型把"没召回"当成"没有相关记忆"。
+- **提升层**：模型（召回范围与自我排除）/ 工具（per-agent 开关、doctor 自检）/ 可复用 Skill（隐私边界与授权范围的写法）。触发词：rememberAcrossConversations、dmScope、Active Memory retrieval pass、sessions.visibility、hidden outcome note。
