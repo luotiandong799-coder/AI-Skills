@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.15.0
+version: 1.16.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -325,3 +325,12 @@ modules: MI,KI
 - **★运行期永不创建存储标记，空挂载点不能静默变本地存储**：**运行期操作永不创建这个标记文件**——**一个空挂载点绝不能悄悄变成系统盘上的存储**。→ 判据：**"看起来能写"是最危险的假成功**——盘没挂上时，写入会落到本地，等盘挂回来才发现数据分了两处。
 - **★位置是可选的，命名规则是硬约束**：整个 `storage` 或 `storage.locations` 可省略（**省略即不定义任何位置**）；每个位置 key 必须匹配 `[a-z0-9][a-z0-9-]{0,62}`——**1–63 个字符，只允许小写字母、数字与连字符，且首字符必须是字母或数字**；引用 bundled provider 会按**正常插件策略**启用其 owner 插件，**显式 disable 仍然生效**。→ 判据：**配置里"可选"的段落与"必填"的字段要分开记**——把可选段落当默认存在，会把"没配"误读成"已配好"。
 - **提升层**：工具（`storage init` / `storage test` / `storage list --json`、`OPENCLAW_STORAGE_PASSPHRASE`、key 命名）/ 工作流（位置≠备份、先建目录再 init、init 后闭环验证）/ 可复用 Skill（技能库与产物备份落地检查清单）。触发词：storage locations、openclaw-storage.json、passphrase、storage init、write/read/delete、empty mountpoint、1–63 lowercase。
+## r744C · 记忆召回的授权三段与诊断六条：toolsAllow 是上限不是授权 · 只有部分工具也能降级跑 · 召回失败不阻断主回复 · 非空工具输出即召回证据 · 通配符与核心工具被静默过滤 · 两条独立路径按首个失败条件定位（来源：docs.openclaw.ai `concepts/active-memory/memory-tools` 245,601B / sha256 0bd15d9436c4 + `concepts/active-memory/troubleshooting` 238,144B / sha256 95e2ddf474a4，2026-11-10 r744C 本轮实拉；逐串命中 `A valid, non-empty explicit config.toolsAllow list` / `toolsAllow is a limit, not a permission grant` / `recall can still run with that smaller set` / `skips recall for that turn and the main reply continues` / `non-empty model-visible tool output counts as recall evidence` / `silently filtered out before the hidden sub-agent starts` / `The first failed condition identifies the next thing to check`）
+
+- **★召回工具的选择是三段式，优先级明确**：① **显式且非空的 `config.toolsAllow` 列表**；② **所选记忆 provider 的 `recallToolNames` 能力声明**；③ **内置兜底**（内置记忆为 `["memory_search","memory_get"]`，LanceDB 为 `["memory_recall"]`）。→ 判据：**"用户显式配了"永远压过"provider 自称会什么"**——反过来会让换 provider 悄悄改变检索面。
+- **★`toolsAllow` 是上限不是授权**：启动召回前，这些名字要**先过父 agent 的最终工具策略**；插件**可以注册父 agent 所选 profile 排除的工具**；要放宽限制必须用**显式 `tools.alsoAllow`**，而且**这些授权同时让父 agent 直接拿到这些工具，不是"只给召回用"的权限**；**显式 deny 与 provider / agent / 沙箱限制仍然生效**，**父轮次的工具权限一过期，召回就不能继续**。→ 判据：**"允许召回用"和"允许 agent 用"必须当成同一件事算权限**——以为只开给子流程，就是漏权限。
+- **★配置工具只剩一部分时照样降级跑，一个都不剩就跳过该轮召回**：**只允许部分配置工具时，召回仍可用那个更小的集合运行**（例如 Lossless Claw 的工具被排除后，`memory_search` 仍可用）；**若一个都不可用、或子 agent 运行失败，该轮直接跳过召回，主回复不带记忆上下文继续**。→ 判据：**记忆是增强不是前置条件**——召回挂了还把回答卡住，等于拿可选能力换核心可用性。
+- **★自定义召回工具：非空的模型可见输出就算召回证据**：对自定义召回工具，**非空的、模型可见的工具输出就计为召回证据**，**除非结构化结果字段明确报告空结果或失败**。→ 判据：**证据判定要看"结构化字段"而不是"读起来像没有"**——模型觉得空，不等于工具说空。
+- **★只接受具体记忆工具名，通配符与核心工具被静默过滤**：`toolsAllow` **只接受具体的记忆工具名**；**通配符、`group:*` 条目、以及核心 agent 工具（`read` / `exec` / `message` / `web_search` 等）会在隐藏子 agent 启动前被静默剔除**。→ 判据：**"静默过滤"是最难查的那类配置错误**——配了不生效且不报错，只能靠显式核对生效集合。
+- **★"触发召回"与"跨会话记得"是两条路径，诊断按第一个失败条件往下查**：两条路径**互相独立**，`Remember across conversations` 可以在 agent 不在 `config.agents` 里时仍然开启，会话暂停也不改这些配置；排查用 `/active-memory status` 看会话开关与两项设置；调试日志给出 **`lane-1 skipped reason=...`**，**第一个失败条件就是下一个要查的东西**——`missing-agent` / `agent-not-configured` → 查该轮 agent 身份与 `config.agents`；`missing-session-key` → 原生召回需要持久会话；`no-recall-tools` → provider 没声明触发工具；`recall-tool-not-allowed` → 查父 agent 工具策略；`not-private-destination` → 要直聊或显式私密会话；`chat-id-not-allowed` → 查 `allowedChatIds` / `deniedChatIds`；命中太吵就收紧 `maxSummaryChars`。→ 判据：**按"第一处断点"修，不要把所有开关一起拨**——多处同时改，下次故障就分不清是谁修好的。
+- **提升层**：工具（`toolsAllow` / `tools.alsoAllow` / `recallToolNames` / `/active-memory status`）/ 工作流（三段优先级、降级与跳过策略、按首个失败条件诊断）/ 可复用 Skill（记忆召回配置与排障清单）。触发词：toolsAllow、recallToolNames、alsoAllow、lane-1 skipped、not-private-destination、maxSummaryChars。
