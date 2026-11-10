@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.361.0
+version: 3.362.0
 agent_created: true
 module: EI
 modules: EI
@@ -5327,3 +5327,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★事件订阅清单要按症状查，且"订了"不等于"会自动做"**：群不回 → 先确认 bot 已入群、已 @、`groupPolicy` 非 `disabled`；**收不到消息** → 确认 bot 已在开放平台发布/审核、事件订阅含 **`im.message.receive_v1`**、用的是**持久连接（WebSocket）**、权限 scope 齐全、`gateway status` 正常；会议自动加入还要订阅 **`vc.bot.meeting_invited_v1`**，而**该事件只负责"送达"，自动加入默认关闭**（全局 `vcAutoJoin: true` 或按账号覆盖）。→ 判据：**"订阅"是管道，"开启"是行为**——两件事都要做。
 - **★发送者名单与会话目标名单是两套字段，混用会静默不生效**：iMessage 里 `allowFrom` 只收**发送者标识**（handle 或静态发送者访问组 `accessGroup:<name>`）；群会话目标（`chat_id:*`、`chat_guid:*`、`chat_identifier:*`）走 **`groupAllowFrom`**，而数字型 `chat_id` 的注册键走 `channels.imessage.groups`。→ 判据：**"谁"与"哪"分开配**——把人写进 `groupAllowFrom` 或把群 ID 写进 `allowFrom`，都不会报错，只会不生效。
 - **提升层**：工具（groupPolicy/requireMention/pairing CLI/vcAutoJoin）/ 工作流（按症状的事件订阅清单）/ 可复用 Skill（"disabled 优先于明细""通配是门槛不是结论""谁与哪分开配"）。触发词：groupPolicy、requireMention、pairing approve、im.message.receive_v1、groupAllowFrom。
+## r756C · 准入策略的生效时机与身份归一七条：只对新准入生效 · 已准入保留捕获值 · 重载分两类 · bot handle 即身份 · open+星号=公开 · 顶层是安全边界 · 空 allowlist 被校验拒（来源：docs.openclaw.ai `channels/telegram/access-control` 260,825B / sha256 22da0c1e883a、`clawhub` 254,237B / 2720387ee1b6，2026-11-10 r756C 本轮实拉；逐串命中 `apply to new admissions without reconnecting Telegram` / `An already admitted turn keeps its captured settings` / `still refresh the channel` / `the bot handle itself is never "someone else."` / `does not make that account public unless the merged effective allowlist still contains an explicit wildcard` / `blocks all DMs and is rejected by config validation` / `that resolution is best-effort and requires a Telegram bot token`）
+
+- **★改准入策略不必重连渠道，但只对"新准入"生效**：`dmPolicy`/`allowFrom`/`groupAllowFrom`/`groupPolicy` 的改动**无需重连 Telegram 即对新准入生效**（通道根与 `accounts.<id>` 两级都一样），**已经准入的那一轮仍持有它当时捕获的设置**。→ 判据：**"我改了他还是能发"可能不是没生效，而是"他是老准入户"**——想立刻掐断要靠撤权而非改策略。
+- **★两类变更的重载代价不同，别一概重启**：**账号增删、token、transport 设置、原生命令注册**仍会刷新整个渠道；而准入策略类改动不需要。→ 判据：**先分清"改的是身份还是改的是名单"**——改名单等下一轮，改身份要接受一次刷新。
+- **★群里的 `@bot handle` 就是"在叫我"，不是"别人"**：群与论坛话题里，**显式提及配置的 bot handle** 会寻址到被选中的那个 agent，**即便 agent 的 persona 名与 Telegram 用户名不同**；群静默策略管的是无关流量，**handle 本身永远不算"别人"**。→ 判据：**判断"是不是在叫我"只看 handle，不看显示名**。
+- **★`open` + `allowFrom: ["*"]` 等于"谁猜到这个用户名谁就能指挥它"**：原文直言适用于**故意公开且工具被严格限制**的 bot；**单人用途应使用 `allowlist` + 数字 user ID**。→ 判据：**公开 = 把工具面一起公开**——权限没收窄时别开 open。
+- **★顶层 `allowFrom` 是安全边界，子账号的 `"*"` 抬不平它**：多账号配置里**顶层的收窄名单是安全边界**，**账号级 `allowFrom: ["*"]` 不会让该账号变公开，除非合并后的"生效名单"仍含显式通配**。→ 判据：**"合并后生效"才是生效**——想放开必须动顶层，动子账号无效。
+- **★空名单是配置错误，不是"全拦"**：`dmPolicy: "allowlist"` 配**空的 `allowFrom`** 会**阻断全部私聊且被配置校验直接拒绝**。→ 判据：**校验期就报错比运行期静默好**——看到这条报错别去查网络。
+- **★身份要归一成数字 ID，历史 `@username` 只能尽力迁移**：`allowFrom` **接受数字 Telegram user ID**，`telegram:`/`tg:` 前缀会被归一化；老配置里的 `@username` 条目用 `openclaw doctor --fix` 解析成数字 ID，**该解析是 best-effort 且需要 Telegram bot token**；配对存储里的名单文件也能被 `doctor --fix` 回收到 `channels.telegram.allowFrom`（典型是"`allowlist` 却还没有显式 ID"）。→ 判据：**用户名可变、ID 不可变**——迁移后人工复核一遍，别把 best-effort 当保证。
+- **提升层**：工具（dmPolicy 四档与校验、doctor --fix 迁移）/ 模型（"已准入 turn"持有捕获设置、handle 即身份）/ 工作流（改名单 vs 改身份两类重载）/ 可复用 Skill（"合并后生效才算生效"）。触发词：new admissions、captured settings、bot handle、effective allowlist、doctor --fix。
