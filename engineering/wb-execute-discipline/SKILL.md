@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.357.0
+version: 3.358.0
 agent_created: true
 module: EI
 modules: EI
@@ -5287,3 +5287,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★A2A 给每个可信 peer 单独 bearer token**：`peers.<name>.token` 用环境变量注入（如 `${A2A_HERMES_TOKEN}`），**每个 peer 一把**，别共用一把。→ 判据：**撤一个 peer 只废一把钥匙**。
 - **★Agent Card 是公开、免鉴权可取的，暴露面要主动限量**：`/.well-known/agent-card.json`（旧客户端用 `/.well-known/agent.json`）**无需认证即可取**，里面**给每个对外 agent 列一条 skill**；用 `channels.a2a.exposeAgents` 限定 id 数组，**不设或留空则全部 agent 都会出现在公开卡上**。→ 判据：**"公开可读"的元数据默认全量外泄**——上线前先把 exposeAgents 收窄。
 - **提升层**：工具（hooks 配置矩阵、A2A token/exposeAgents）/ 工作流（validate→restart→logs）/ 可复用 Skill（"一个令牌一个面""公开卡默认全量，先收窄"）。触发词：allowedAgentIds、allowRequestSessionKey、exposeAgents、agent-card.json、hooks.internal。
+## r755B · 渠道准入判定七条：DM 四档 · 账号继承只到通道根 · 显示名不算身份 · relay 是断言 · 权限随链接失效 · 动作组默认收窄 · bot 用独立号（来源：docs.openclaw.ai `channels/discord/access-control` 285,317B / sha256 a4a1f1f90a0e、`channels/slack/access-control` 278,321B / 62ae145d7d0e、`channels/signal` 355,465B / 435dddd7bf40，2026-11-10 r755B 本轮实拉；逐串命中 `pairing (default) / allowlist (requires at least one allowFrom sender) / open (requires allowFrom to include "*") / disabled` / `Named accounts do not inherit channels.discord.accounts.default.allowFrom` / `Display names never establish identity` / `Relay events remain asserted` / `Unlinking, removing administrator access, or restarting the channel invalidates that turn` / `channels: disabled` / `makes it ignore your own messages (loop protection)`）
+
+- **★DM 准入是四档枚举，不是布尔**：`pairing`（**默认**，陌生人被拦或提示配对）/ `allowlist`（**必须至少有 1 个 `allowFrom` 发送者**，否则等于空名单）/ `open`（**必须在 `allowFrom` 里含 `"*"`**）/ `disabled`。**非 open 时未知用户一律被拦**。→ 判据：**"开放"要显式写 `*`**，漏写就是默认拦截而非默认放开。
+- **★多账号的继承边界要背下来**：省略账号级 `dmPolicy`/`groupPolicy` 时**继承通道根**；**显式账号策略优先**；两级都没设时默认仍是 `pairing` 与 `allowlist`。`accounts.default.allowFrom` **只作用于 default 账号**；**具名账号在自身与 legacy 都未设时会继承通道根 `allowFrom`，但绝不继承 `accounts.default.allowFrom`**；单账号下 `allowFrom` 优先于 legacy `dm.allowFrom`。→ 判据：**"默认账号的名单"不是全局名单**——复制粘贴权限最容易在这里出错。
+- **★显示名永远不构成身份**：**只有**直接 Socket Mode 事件与通过 Slack signing-secret 校验的 HTTP Request URL 才带**已验证的原生用户 ID**（含 `team:<team-id>:user:<user-id>` 形式）。→ 判据：**按人名放行 = 按可改的字符串放行**，必须按 ID。
+- **★经 relay 来的事件是"断言"而非"验证"**：relay 事件保持 asserted 状态，因为 **Gateway 认证的是 relay 对端，而不是 Slack 发送者**；**由应用可控的消息元数据推导出的 sender ID 同样只是 asserted**。→ 判据：**断言级身份不能直接给特权**。
+- **★特权动作绑定在"链接 + 角色 + 渠道生命周期"上，会随时失效**：已验证发送者若绑定到活跃用户档案，OpenClaw 会在每轮 host 生成的会话信息里带上该档案主 ID 与当前显示名；**有 `operator.admin` 权限的已链接档案可要求"把本会话分配给我"**，agent 用 `sessions` 工具的 `assign_owner` 执行，且**每次特权动作前都复查原始链接、角色与渠道生命周期**。**取消链接、移除管理员权限、或重启渠道都会让该 turn 失效**，须恢复后重新发起；**该工具始终仅限 owner**——普通成员被链接只解决"你是谁"，不授予分配权。→ 判据：**授权是"每次复查"的，不是"登录一次就长期有效"**。
+- **★动作组默认是收窄的，别假设"能发消息就能建频道"**：Slack 动作按 `channels.slack.actions.*` 分组控制，当前默认 **`channels` 组 disabled**，而 `messages`/`reactions`/`pins`/`memberInfo`/`emojiList` 默认 enabled。→ 判据：**"能说话"默认不等于"能改结构"**——结构类动作要单独开。
+- **★同一个号既当人又当 bot 会自吞消息，用独立 bot 号**：把 bot 跑在**个人 Signal 账号**上会让它**忽略你自己的消息（loop protection）**；要"我发它回"必须用**单独的 bot 号码**。→ 判据：**自聊测试失败先看是不是同一个号**，别去查消息管道。
+- **提升层**：工具（dmPolicy 四档、actions 分组默认）/ 模型（身份 vs 断言的分层）/ 工作流（继承边界、特权每次复查）/ 可复用 Skill（"开放要写 `*`""显示名不算身份""登录一次不等于长期有效"）。触发词：dmPolicy、accounts.default.allowFrom、assign_owner、loop protection。
