@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.78.0
+version: 1.79.0
 agent_created: true
 module: OI
 modules: OI
@@ -357,3 +357,12 @@ modules: OI
 - **★ACP 绑定走会话身份契约，不吃普通路由优先级**：顶层 `bindings` 也接受 `type: "acp"` 条目用于持久 ACP 会话，但**必须给具体 `match.peer.id`**，并遵循 ACP 会话身份契约而不是普通路由的优先级规则。→ 判据：**特殊通道有自己的路由语义**——把 ACP 当普通渠道排优先级，会得到"看起来配了但不生效"。
 - **★reload 模式决定生效方式；presence 是 best-effort 快照，不是权威名录**：默认 **hybrid** reload 模式下有效的 binding 变更**自动生效**；`gateway.reload.mode: off` 时**必须重启 Gateway**。验证走 `openclaw agents list --bindings` 与 `openclaw channels status --probe`。presence 是 **Gateway 自身 + 用户可见客户端**的**轻量 best-effort 视图**：`presence` 工具与 `presence.query` RPC 是同读模型，`action` 取 `list`（默认）/`person`（`me`、person ID 或无歧义显示名）/`device`（需 `deviceId`），`include` 可选 `devices`/`network`/`location`，`limit` 1–100 默认 50，**截断结果会被标注**。→ 判据：**"现在谁在线"是观测不是名单**——把 presence 当授权表或当"人一定在"的证据，错在把快照当状态。
 - **提升层**：工作流（绑定分层与回退链、具体度优先、reload 语义）/ 工具（binding 匹配字段、presence 查询参数）/ 可复用 Skill（多 agent 路由与在场查询清单）。触发词：agent binding、AGENT_SELECTION_REQUIRED、match.peer、`"*"` 兜底、dmScope/groupScope、ACP binding、presence.query、best-effort。
+## r741C · 阻塞式记忆子 agent 六条：默认关思考 · fastMode 只管它 · 追加而非替换 · 转录默认不留 · helper 排除索引 · 超时可恢复但失败不可（来源：docs.openclaw.ai `concepts/active-memory/advanced-options` 239,434B / sha256 5cd37405c1ae，2026-11-10 r741C 本轮实拉；逐串命中 `config.thinking` default `"off"` / `overrides fast mode only for the blocking memory sub-agent` / `adds operator instructions after the default prompt and before the conversation context` / `removes the temporary sub-agent session rows after the run finishes` / `excluded from built-in memory indexing and search` / `can still be recovered as timeout_partial`）
+
+- **★召回子 agent 站在回复路径上，思考默认关**：`config.thinking` 覆盖**子 agent 的思考等级**，默认 **`"off"`**——因为 active memory 跑在**回复路径**里，多出来的思考时间**直接变成用户可见延迟**；要开就显式设（如 `"medium"`），别指望它继承主 agent。→ 判据：**阻塞路径上的子 agent，默认必须是最低延迟档**——"想得更仔细"在这里的代价是用户等。
+- **★fastMode 只覆盖那个阻塞子 agent，不是全局开关**：`config.fastMode` 取 `true` / `false` / `"auto"`，**只对阻塞记忆子 agent 生效**；**不设就继承正常 agent、session、model 的默认**；`"auto"` 用**召回模型自己的 `fastAutoOnSeconds` 阈值**判定。→ 判据：**"临时提速"要能限定作用域**——一个为单次调用设的开关，不该顺手改掉全局策略。
+- **★加指令用 append 不用 override；append 的位置在默认 prompt 之后、会话上下文之前**：`promptAppend` 把运营指令**插在默认 prompt 之后、会话上下文之前**，适合**配自定义 `toolsAllow`** 给非核心记忆插件指定工具顺序或查询形态（如 `"Prefer stable long-term preferences over one-off events."`）；`promptOverride` **整体替换默认 prompt**（会话上下文仍随后追加），**除非刻意测试另一套召回契约，否则不推荐**——默认 prompt 是被调到**只返回 `NONE` 或一条紧凑用户事实**的形态。→ 判据：**能加就不要换**——换掉默认 prompt 等于放弃它调好的输出契约，主模型收到的就不再是"事实或空"。
+- **★转录默认不留：跑完删临时子会话行，也不生成 JSONL**：阻塞子 agent 的运行时转录存在 agent 的 SQLite 里；**默认在运行结束后删除临时子会话行，且不创建 JSONL 文件**；`persistTranscripts` **只控制调试导出**，改了才落产物。→ 判据：**"内部工作痕迹"默认不落盘**——调试要留证据时再显式开，别让每次召回都在磁盘上留一份。
+- **★召回 helper 的转录排除在记忆索引与搜索之外，识别即排除、清索引不重建**：召回 helper 转录属于**内部工作上下文**，**被排除在内置记忆索引与搜索之外**；既有已索引的 helper **一旦能被 session ID、记录的 key 或插件归属识别，就立即排除**，其陈旧索引记录**被清理但不触发强制重建**；**普通对话即使引用了召回 prompt，仍保留被记忆搜索的资格**。→ 判据：**排除要按"身份"不按"内容像不像"**——靠文本相似度过滤，会把正常讨论记忆机制的用户对话一起误杀。
+- **★超时能救"已完成但有延迟"的摘要，救不了真失败**：清理跨过召回截止时间时，**基于记忆结果完成的摘要仍可作为 `timeout_partial` 恢复**（配合临时转录可用）；但**失败的运行、失败的清理、不可用的记忆结果都没有这个资格**；恢复出的摘要**不缓存、也不写入 session 的 debug 行**。隐身会话的 recall helper 留在**同一个私有 session store**，跑完即删，**即使 `persistTranscripts` 开启也绝不导出转录产物**。→ 判据：**"慢完成"与"没完成"要分开**——把失败也算进超时恢复，等于给错误结论发了一张合格证。
+- **提升层**：工具（thinking/fastMode/promptAppend/toolsAllow/persistTranscripts 配置项）/ 工作流（阻塞路径延迟预算、helper 排除与索引清理、超时恢复边界）/ 可复用 Skill（记忆召回子 agent 配置清单）。触发词：active memory、blocking memory sub-agent、config.thinking、fastMode、fastAutoOnSeconds、promptAppend、promptOverride、persistTranscripts、timeout_partial、recall helper。
