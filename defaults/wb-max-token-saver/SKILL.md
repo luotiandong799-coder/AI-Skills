@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.107.0
+version: 1.108.0
 module: CI
 modules: CI
 ---
@@ -243,3 +243,12 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★行内代码用 CommonMark 补丁保住边缘空格；文件名要转义 CR/LF**：生成的行内代码用 **CommonMark padding** 保留有意义的边缘空格（含 tab 与不换行空格），**全空白的值不加 padding**；workspace 文件名里的回车与换行**继续被转义**，不许它们造出 Markdown 块边界。→ 判据：**空白是有信息的**——补与不补都得有判据（"是否有边缘空格"），一刀切补或一刀切不补都会改值。
 - **★表格按渠道三模式，默认退回 code**：`markdown.tables` 按渠道（可选按账号）控制表格转换：`code` 渲染成代码块里的对齐 ASCII 表（**默认回退**）、`bullets` 把每行转成 `label: value` 列表、`block` 在传输支持时保留原生表格并**回退到 code**。引用前缀在渲染时加、**计入该渠道消息上限**但不改 IR span 偏移；围栏代码内容保留字面行、不加引用标记。→ 判据：**能力探测不明的渠道先给 ASCII 表**——直接发原生表格，用户看到的是散架的行。
 - **提升层**：工具（IR 分片、渲染尺寸测量、marker map）/ 工作流（一次解析多端渲染、表格模式回退）/ 可复用 Skill（多渠道出站渲染与分片清单）。触发词：markdownToIR、style span、chunkMarkdownIR、rendered-size chunker、renderMarkdownWithMarkers、markdown.tables、CommonMark padding。
+## r742C · 重试与用量记账六条：按请求不按流程 · 信封是每请求的 · 半个超时就交棒 · 连续故障预算 · 只有成功才重置 · 用量回退与归一（来源：docs.openclaw.ai `concepts/retry` 270,455B / sha256 7d6d51f3b314 + `concepts/usage-tracking` 337,936B / 83d2fd06ed3b，2026-11-10 r742C 本轮实拉，与 §r735C 用量记账增量合并——那条管"归属与口径"，本条管"重试花掉的成本与缺数据时怎么补"）
+
+- **★重试的三个目标是分开的三件事**：**按 HTTP 请求重试，不按多步流程重试**（`Retry per HTTP request, not per multi-step flow`）；**只重试当前步骤以保住顺序**；**避免重放那些会产生重复副作用的操作**。→ 判据：**一个流程失败不等于每一步都该重来**——整段重跑既乱序又可能重复下单。
+- **★默认值是"每请求信封"，不是全局策略**：尝试 **3 次**、抖动 **0.1（10%）**、最小延迟 **400ms**（Telegram 及无覆盖渠道）/ **500ms**（Discord 发送与 REST）、封顶 **30000ms**（共享信封与 Discord 发送）/ **300000ms**（Discord REST）。这些只作用于**单请求**；Discord Gateway 的 WebSocket 重连是**另一套**（最多 50 次、2000ms→30000ms 指数退避、**无抖动**）。→ 判据：**别拿一个退避参数套所有通道**——把 WS 重连当 HTTP 请求重试，会把连接层抖动放大成流量尖峰。
+- **★有 replay-safe fallback 时，"半个超时就交棒"**：默认嵌入式 provider 重试**在花掉有界 run 超时的一半之后就不再准入重试（含首次请求在内）**，把剩下的机会留给 fallback，好在 cron 或 run deadline 前换条路；**在飞请求保留自己的超时**，所以剩余 fallback 时间不保证。显式 `retry.provider.maxRetries`、provider/会话请求超时、native harness、最终候选、以及**没有 fallback 的 run 维持各自原策略**；output-limit 的续写不变。→ 判据：**重试预算要为"换路"留口子**——把时间全花在同一个失败模型上，fallback 再快也来不及。
+- **★连续故障有三档预算，别只记"重试 N 次"**：rate limit 每次连续故障通常允许**最多 16 次总尝试（15 次重试）**；**组织级 TPM 耗尽且有合格 replay-safe fallback 时，15 秒恢复窗口内最多 2 次同模型重试，然后转 fallback**（无 fallback 则保留更长预算）；其他瞬时故障在 **90 秒窗口内允许 8 次重试**。→ 判据：**"还能不能重试"取决于故障类型与有没有备选**——一个数字管三种故障，必然要么浪费要么过早放弃。
+- **★只有"完成的成功响应"才重置预算**：一次**完成的成功模型响应**会重置重试计数、退避与故障窗口，所以故障之间夹着有效的模型工作不会把后面的恢复额度耗光；**partial stream、失败响应、仅有工具活动都不重置**；外层恢复循环的 guard **同样只在成功响应后重置**，per-attempt 超时与独立整轮 deadline 不变。退避**从约 1 秒起指数增长带抖动**，rate limit 封顶 **60s**、其他瞬时 **30s**；provider 给的 `retry-after` / `retry-after-ms` / "try again in …" / Google `RetryInfo.retryDelay` 是**下限**，更长以它为准；**用户取消与独立整轮 deadline 仍会停止恢复**。429 无显式时间时用**耗尽 bucket 的重置时间**（`x-ratelimit-reset-*` / `anthropic-ratelimit-*-reset`），显式 header 或错误文本里的提示**优先于**整桶重填时间。→ 判据：**"重置"要绑定一个可验证的完成事件**——把"有输出"当成功，重试预算会被半截流偷偷吃掉。
+- **★token 数据缺失时回退转录，非零实时值永远优先；配额统一说"还剩百分之几"**：会话级 `/status` 与 `session_status` 在实时快照缺 token/model 数据时**回退到该会话的 transcript 日志**——补 token/cache 计数、可恢复当前 runtime 的模型标签，并在会话元数据缺失或更小时（`totalTokensFresh !== true`、为 0、或低于转录推算值）**优先取更大的 prompt 导向总量**；**非零实时值永远压过回退值**。配额侧：人读输出**一律归一化为 `X% left`**，无论 provider 报的是已用、剩余还是原始计数；**没有可重置窗口的 provider 显示其摘要文本**（如余额）；畸形数字**被忽略但不隐藏同组仍有效的窗口**；provider usage **缓存 60 秒**，`models.usage.cacheTtlMs` 可改、设 `0` 关闭复用。→ 判据：**展示口径要能跨 provider 比**——"已用 30%"和"剩 70%"混在一张表里，用户没法做判断。
+- **提升层**：工具（重试信封参数、fallback 准入、transcript 回退、`cacheTtlMs`）/ 工作流（按请求重试与保序、连续故障三档、成功才算重置）/ 可复用 Skill（重试与用量口径检查清单）。触发词：Retry per HTTP request、jitter、half the bounded run timeout、replay-safe fallback、16 attempts、15-second recovery window、90-second window、totalTokensFresh、X% left、cacheTtlMs。
