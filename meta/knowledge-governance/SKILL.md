@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.19.0
+version: 1.20.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -361,3 +361,13 @@ modules: MI,KI
 - **★授权只扩"读什么"，不扩"权限有多大"，也不合并数据**：这条路径**不合并转录、不改会话 key 或投递路由、不扩大 `tools.sessions.visibility`、也不授予更宽的 `sessions_*` 工具权限**；**共享工作区记忆（`MEMORY.md` 与 `memory/*.md`）保持原有行为**。→ 判据：**读权限与操作权限分开授予**——能看见不等于能改动。
 - **★召回没跑或跑不完时，用"隐藏结果注记"替代内容**：Active Memory 必须保持开启；检索会给合格回复增加一个有界的阻塞步骤；**一次有意的"无意图跳过"或"搜索不可用"，会加一条简短的隐藏结果注记而不是召回内容**——让主模型知道"召回没跑或没跑完"，**又不暴露 provider 错误**；超时与空结果保持原有行为；内置 provider 支持这条受保护的转录召回路径，其它 provider 保持自身召回行为但**不会自动获得私聊转录授权**，`openclaw doctor` 会报出不支持的 provider 或缺失 `memory_search` 工具。→ 判据：**降级要留下"我降级了"的信号**——静默跳过会让模型把"没召回"当成"没有相关记忆"。
 - **提升层**：模型（召回范围与自我排除）/ 工具（per-agent 开关、doctor 自检）/ 可复用 Skill（隐私边界与授权范围的写法）。触发词：rememberAcrossConversations、dmScope、Active Memory retrieval pass、sessions.visibility、hidden outcome note。
+## r749C · 外部记忆插件与检索边界七条：跨会话外部记忆 · 快/慢两档工具 · 问答深度分档 · 父为子观察者 · 密钥归属 · 先草图后精排 · 召回窗口不承诺全量（来源：docs.openclaw.ai `concepts/memory-honcho` 251,507B / sha256 cef5f648f594 + `concepts/memory-search` 281,762B / sha256 5e448540d54b，2026-11-10 r749C 本轮实拉；逐串命中 `persists conversations to a dedicated service` / `Data retrieval (fast, no LLM call)` / `depth='quick'` / `parents added as observers` / `issued by Honcho, not by OpenClaw` / `binary sketches` / `does not promise complete recall`）
+
+- **★外部记忆插件的价值是"跨会话"，不是"再存一份 Markdown"**：Honcho 把**每轮对话持久化到专用服务**，并逐步建立 **user 模型**（偏好、事实、沟通风格）与 **agent 模型**（人格、学到的行为），于是上下文能**跨会话重置、压缩、切通道**延续；**语义检索覆盖过去会话里的 observations，而不只是当前会话**。→ 判据：**换会话就忘的东西，不该叫长期记忆**——工作区 Markdown 只是其中一种后端。
+- **★工具面分"快检索"与"慢问答"两档，别用贵的顶便宜的**：**无需 LLM 的快速档**有 `honcho_context`（跨会话的用户表示）/ `honcho_search_conclusions`（结论语义检索）/ `honcho_search_messages`（跨会话找消息，可按发送者、日期过滤）/ `honcho_session`（当前会话历史与摘要）；**LLM 档**只有 `honcho_ask`。→ 判据：**能检索就别问答**——问答要起一次模型，成本和延迟都高一个量级。
+- **★问答要按"深度"分档，事实与综合分开**：`honcho_ask` 的 `depth='quick'` 用于**取事实**，`'thorough'` 用于**综合**。→ 判据：**问事实用 quick**，用 thorough 是把综合的价钱花在查表上。
+- **★多 agent 场景下"父自动成为子的观察者"**：父 agent 会**自动跟踪它 spawn 的子**，并被**加为子会话的 observer**——不需要手工把上下文抄给父。→ 判据：**层级记忆要沿 spawn 关系自动继承**，靠人工汇总必然漏。
+- **★密钥归属要说清：Honcho 的 key 由 Honcho 发，只有托管 API 才需要**：装插件走 `openclaw plugins install @honcho-ai/openclaw-honcho` → `openclaw honcho setup` → `openclaw gateway --force`；setup 会提示 API 凭证、写配置，并**可选迁移已有工作区记忆文件**；**这个 key 由 Honcho 签发、不是 OpenClaw 的**，**只在用 `api.honcho.dev` 托管服务时需要**，**自托管部署没有 key 要填**、也无外部依赖。→ 判据：**把"谁的密钥、哪套部署要它"写进接入文档**，否则用户会拿着 OpenClaw 的 key 去填别人的服务。
+- **★语义检索是"先草图后精排"，不是一把算到底**：PostgreSQL 侧**先用 binary sketches 预选候选**，再**按精确 cosine 距离在一份派生的 float32 向量投影上重排**；**候选 ID 范围很小时走精确检索**。→ 判据：**大候选集用近似预选 + 精确重排**，小集合直接用精确——两档都上近似是白费。
+- **★转录召回有窗口，别把"查到 200 条"当"查全了"**：记忆转录召回保留**既有的 200 候选窗口**，之后做**会话可见性检查**；它**不承诺窗口之外的完整召回**，也**不承诺 SQL 级的会话权限过滤**。→ 判据：**召回上限要写在结论里**——把有界窗口说成"全库检索"，是最容易骗过自己的失真。
+- **提升层**：工具（外部记忆插件、快/慢工具面、检索两段式）/ 工作流（密钥与部署归属、父观察子）/ 可复用 Skill（"能检索就别问答""召回有窗口"两条判据）。触发词：Honcho、honcho_ask、depth quick/thorough、binary sketch、200 候选窗口。
