@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.912.0
+version: 3.913.0
 module: CI
 modules: CI
 ---
@@ -4921,3 +4921,10 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★线程把"允许的根帖文本"作为线程上下文保留**：频道与群的线程后续会把**许可的根帖文本**留在上下文里，**即使 transcript 被驱逐或压缩，原始主题仍然可用**。→ 判据：**主题句要钉在线程上下文里**，不能只躺在会被压掉的历史里。
 - **★初始历史默认只取 20 条，预算先于完整**：新线程会话首拉 20 条，**0 关闭**；超出部分不自动灌。→ 判据：**先给"够判断"的量**，需要更早的消息再按需取——一次性全拉是成本陷阱。
 - **提升层**：模型（会话归属与线程语义）/ 工具（session key、thread 配置三档）/ 工作流（根帖播种、按需取历史）/ 可复用 Skill（"显示成线程≠换会话""主题句钉上下文"）。触发词：threadTs、historyScope、inheritParent、initialHistoryLimit、root seed。
+## r762A · Skill 包形态与运行时声明的完整边界：一个文件夹、两份忽略、两处元数据、一份严格导入（来源：docs.openclaw.ai `clawhub/skill-format` 273,299B / sha256 a7c1840c5a57，2026-11-11 r762A 本轮实拉；逐串命中 `The web GitHub importer is stricter than local publish/sync` / `keeps the routable slug and catalog display name separate` / `requires.env` / `A top-level scalar such as env:`）
+
+- **★skill 就是一个文件夹，发布边界由两份忽略文件决定**：必需 `SKILL.md`（也接受 `skill.md`，legacy `skills.md` 仍可）；可选**任意支持用的普通文件**、`.clawhubignore`（legacy `.clawdhubignore`，发布用忽略规则）、`.gitignore`（**同样生效**）。本地安装元数据写在 `<skill>/.clawhub/origin.json`（legacy `.clawdhub`），workdir 安装状态写在 `<workdir>/.clawhub/lock.json`。→ 判据：**"本地能跑"不等于"发布形态干净"**——忽略文件决定哪些文件进包。
+- **★GitHub 网页导入比本地发布更严，四个"不导入"要先知道**：网页 importer **只发现公共、非 fork、且属于登录账号** 的仓库里的 `SKILL.md`（或 legacy `skills.md`）——**不导入私有仓、fork、归档/禁用仓、第三方公共仓**。→ 判据：**"我的 skill 在 GitHub 上，所以能导入"缺三个前提**：公开、非 fork、账号自有。
+- **★slug 与显示名分开存，长名只做视觉缩短**：可移植 Agent Skills 的 `name` **应与父目录同名**、用 **1–64 位小写字母/数字/连字符**；但 **ClawHub 把可路由的 slug 与目录显示名分开保存**，所以**其他客户端的既有名字仍可发布、不会被静默改写**，列表页**只是视觉缩短长名、不改存储名**。→ 判据：**"改名"在注册表里是有代价的动作**——存储名不动，展示层才可变。
+- **★运行时需求写进 `metadata.openclaw`，`requires.env` 与 `envVars` 分工明确**：`requires.env`（string[]）是**运行前必须存在的环境变量**；`requires.bins` 是**都必须装上的 CLI**；`requires.anyBins` 是**至少有一个**；`requires.config` 是**要读的配置文件路径**；`primaryEnv` 是主凭据变量；需要**逐变量元数据（含可选变量 `required: false` 与说明）就用 `envVars`**；另有 `always`（true 则无需显式安装即常驻）、`skillKey`（覆盖调用键）、`emoji`、`homepage`、`os`（如 `["macos"]`/`["linux"]`）、`install`。别名有 `metadata.clawdbot` / `metadata.clawdis`；**当完全没有结构化元数据块（`metadata.openclaw`/`clawdbot`/`clawdis` 或顶层 `clawdis`）时，顶层标量 `env: TODOIST_API_KEY` 被视为"一个必需变量"**。→ 判据：**新写的 skill 用 `metadata.openclaw.requires.env`**，单变量讨好式写法只用于兼容老包。
+- **提升层**：可复用 Skill（打包形态、导入前提、命名与运行时声明）。触发词：skill-format、.clawhubignore、origin.json、requires.env、envVars、primaryEnv、slug 与显示名。
