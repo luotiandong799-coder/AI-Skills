@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.348.0
+version: 3.349.0
 agent_created: true
 module: EI
 modules: EI
@@ -5196,3 +5196,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★同一个产品名下有四个独立 surface，前缀选不出运行时**：**native Codex app-server runtime** 用 `openai/*` model refs；**Codex OAuth profiles** 只是存订阅认证；**ACP adapter** 是 `runtime: "acp"` + `agentId: "codex"`；**`/codex` 聊天控制命令**（bind / threads / resume / steer / stop）是另一套。**`openai/*` 前缀本身不选 Codex**；自动选择 Codex 需要"compatible effective route"——精确的官方 HTTPS Platform Responses 或 ChatGPT Responses 端点，且**没有自写 request overrides**。→ 判据：**能跑通不代表选对了 surface**——四套入口的失败模式各不相同，排障前先确认自己在哪一套。
 - **★换运行时必须带迁移路径，且迁移要保住认证路线**：bundled Codex CLI backend **在 v2026.5.14 已被移除**；legacy `codex-cli/*` model refs 由 doctor 修到同一条 `openai/<model>` Codex app-server 路线，**doctor 会在旧 model ref 曾隐含它的地方补 provider/model-scoped `agentRuntime.id: "codex"`**，从而保住 Codex auth route。→ 判据：**迁移脚本的验收标准是"认证还通"**，不是"配置看起来新"。
 - **提升层**：工具（四层配置面与 doctor 迁移）/ 工作流（跨运行时先定主状态与工具归属）/ 可复用 Skill（"前缀不等于运行时""选择挂在模型上"两条判据）。触发词：agentRuntime.id、embedded harness、CLI backend、transcript mirror、Codex surface、legacy runtime pin。
+## r751A · 出站 Markdown 的 IR 契约七条：一次解析喂所有渠道 · 分块切在 IR 上 · 限长按渲染后尺寸量 · 偏移用 UTF-16 · 表格按渠道 opt-in · HTML 原文保真 · 代码padding 与 CR/LF 转义（来源：docs.openclaw.ai `concepts/markdown-formatting` 261,230B / sha256 311c20ac4594，2026-11-10 r751A 本轮实拉；逐串命中 `markdownToIR` / `measures each candidate after channel escaping and link rewriting` / `Offsets are UTF-16 code units` / `Tables parse only when the channel opts into a table mode` / `Raw inline HTML lexemes retain their original bytes` / `All-space values stay unpadded`）
+
+- **★出站 Markdown 先转成共享中间表示（IR），一次解析喂所有渠道**：解析结果为**纯文本 + 样式 span（bold/italic/strikethrough/code/code block/spoiler/blockquote/heading 1-6）+ 链接 span**；再按渠道渲染成各自的标记。→ 判据：**解析只做一次、渲染才分渠道**——每个渠道各写一套 Markdown 解析，迟早出现"同一个消息在不同渠道排版不一样"。
+- **★分块作用在 IR 上，span 跟着文本一起切**：chunk 时 **style 与 link span 随文本切片**，所以**切块永远不会把格式从中间截断**（不会出现半边加粗）。→ 判据：**先结构后分块**——先切字符串再补标记，必然产出未闭合标记。
+- **★限长必须按"渲染后尺寸"算，不按源文本长度算**：渲染尺寸分块器会对每个候选**先做渠道转义、再做链接重写，然后测渲染后的长度**，返回"被接受的源片段 + 它的渲染载荷"。→ 判据：**同一个源片段在不同渠道的渲染长度不同**——用源长度当上限，到了 Telegram/Signal 才超限。
+- **★偏移单位是 UTF-16 code unit，不是字符数**：这样 **Signal 的 text-style range 能直接对齐它的 API**。→ 判据：**跨语言（emoji、代理对）切块前先确认偏移单位**——按"字符"数算，emoji 一多就错位。
+- **★表格是否解析由渠道 opt-in 决定**：只有渠道开启 table mode 才解析表格，否则不解析。→ 判据：**能力差异要在解析层声明，不要在渲染层兜底**——给不支持的渠道硬渲染表格，只会变成一堆竖线。
+- **★原始内联 HTML 保真，但容器里的 Markdown 不能被它吃掉**：raw inline HTML 词素**解析时保留原始字节**；**属性值或已识别内联注释里的 Markdown 标记不作 Markdown 解析**；**HTML block 解析保持关闭**，这样容器内部的 Markdown 仍然生效，容器正文里的裸 URL 也保持正常链接化。→ 判据：**"保留原文"和"继续解析"是两件事**——关错一个，要么 HTML 被改写，要么容器内的内容全变纯文本。
+- **★生成的行内代码用 CommonMark padding 保住边缘空格，全空格值不加 padding；文件名继续转义 CR/LF**：行内代码里首尾有意义的空格（含 tab、non-breaking space）用 padding 保留；**全空格的值不加 padding**；工作区文件名**继续把回车/换行转义**，避免制造 Markdown 块边界。→ 判据：**空白字符也是内容**——padding 用错会把"有意义的空格"变成"格式";CR/LF 不转义，一个文件名就能把消息劈成两块。
+- **提升层**：工具（IR 解析/分块/渲染三段）/ 工作流（跨渠道出站格式化）/ 可复用 Skill（"按渲染后尺寸计量""偏移单位先确认"两条判据）。触发词：markdownToIR、chunkMarkdownIR、style span、table mode、UTF-16 code unit、CommonMark padding。
