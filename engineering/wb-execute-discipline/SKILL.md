@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.344.0
+version: 3.345.0
 agent_created: true
 module: EI
 modules: EI
@@ -5157,3 +5157,12 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★凭证来源与角色是两个参数，角色只在 convex 下生效**：`--credential-source` 默认 **共享环境（Buzz 为 `file` 且需凭证文件）**；现有 lane 用 **`env`** 或 **`convex`**；Buzz 在给了 `--credential-file` 时用本地文件，否则交给 `OPENCLAW_QA_CREDENTIAL_SOURCE` 与共享环境来源；`--credential-role <maintainer|ci>` **CI 下默认 `ci`、其它情况 `maintainer`，且只在 `--credential-source convex` 时使用**。→ 判据：**凭证的"从哪来"和"以什么身份用"要分开传**——混成一个开关，CI 与本地就会互相污染。
 - **★个别 lane 会覆盖默认，失败码语义对所有 lane 一致**：**Telegram 把 `--credential-source` 固定为 `convex`**——它的 Test Server userbot 凭证**无法通过共享环境的凭证模式提供**；**每条 lane 只要有场景失败就以非零退出**，`--allow-failures` 写产物但不返回失败码。→ 判据：**覆盖要写在文档里、失败码要全 lane 统一**——前者防误配，后者让 CI 只有一个判据。
 - **提升层**：工具（CLI 契约与默认值）/ 工作流（产物目录、凭证来源与角色）/ 可复用 Skill（统一入口 + 插件注册的写法）。触发词：--output-dir、--repo-root、--sut-account、--credential-source、--credential-role、--allow-failures。
+## r748A · 双层账号 QA 的证据分级与租约清理六条：读回证明什么/不证明什么 · scope 而非管理员特权 · 清理顺序与回执 · opt-in 默认不改普通路径 · readiness 校验租约真实身份 · 原生写只一次（来源：docs.openclaw.ai `concepts/qa-e2e-automation/slack-qa` 280,042B / sha256 12194348a18c + `concepts/qa-e2e-automation/whatsapp-and-credentials` 250,881B / sha256 75551fb5fe74，2026-11-10 r748A 本轮实拉；逐串命中 `Neither proves client rendering` / `Bot OAuth scopes, not workspace-admin privileges` / `final Gateway write receipts` / `Explicit flags or credential environment settings take precedence` / `Readiness checks the actual lease's identities` / `Native writes run once`）
+
+- **★两种证据各自证明一段，别把"读回成功"当成"功能可用"**：**读回存储的 message/file/reaction 状态证明的是原生状态**；**SUT 的相关回复证明的是 Gateway 入站与投递**；**两者都不证明客户端渲染、人类 slash 命令、按钮点击、Agent View 或人类输入**——这些结论必须走人工客户端流程。→ 判据：**每类证据只能背它自己那段**——用服务端读回宣称"客户端体验正常"，是把证据用超了。
+- **★授权看 OAuth scope，不看工作区管理员特权**：这些 fixture 操作由 **bot OAuth scopes 授权，而非 workspace-admin 特权**；**缺一个 scope 只阻塞对应操作与完整生命周期证明，不阻塞基础文本流**；已装好的实例需要**应用所有者补齐 scope 并重装应用**后再跑；**runner 不会为了拿到通过结果去授予权限或轮换凭证**。→ 判据：**测试工具不许自己提权**——能提权的 runner 迟早会把"环境不对"跑成"通过"。
+- **★清理有固定顺序，且断言失败也要清**：先**在进程关闭后抓最终 Gateway 写回执**，再**只移除自有 fixture**，最后**释放 lease**；私有 `<scenario-id>-slack-e2e.json` 回执**区分 accepted writes、stored state 与 incomplete cleanup**；`agentE2e: true` 时还要把 driver roots、其捕获的 SUT 回复与独立进度消息一并清掉——**即使某个场景断言失败**；capture 读取要**取得当前数据库 admission**，以免 Gateway 重启让最终清理失效。→ 判据：**清理要"先取证再删"**——先删后取证，剩下的只有"我删过"这句话。
+- **★opt-in 模式有自己的默认，且不得改动普通路径**：`--doctor` 与 `--scenario-file` 这类 opt-in 模式**在内存里发现凭证，默认 Convex、CI 角色与 `mock-openai`**；**显式 flag 或凭证环境变量优先**；**普通 `qa slack` 的默认保持不变**；`--scenario-file` **可重复**，用于完整自定义 YAML 流（须声明 `execution.channel: slack` 与 `execution.config.agentE2e: true`）；**原生写只跑一次，正数 `retryCount` 被拒绝**。→ 判据：**新增便捷模式要"只加分支不改默认"**——顺手改了默认，等于给所有老用法做了静默迁移。
+- **★readiness 校验的是"这个租约的真实身份"，不是配置里写的身份**：readiness 检查**实际 lease 的身份、共享工作区、频道访问、Gateway 连接与 advertised scopes**；完整生命周期还额外需要 driver 的 `reactions:read` / `reactions:write` / `files:read` / `files:write`。→ 判据：**预检要读运行时事实**——读配置只能证明"我以为连的是谁"。
+- **★两条通道两种角色，写路径也要分开**：**driver 走 Web API 调用，只有 SUT 拥有 Socket Mode**；WhatsApp 侧则是**driver 账号由 harness 控制、SUT 账号由子进程 Gateway 经内置插件启动**，group 场景需 `OPENCLAW_QA_WHATSAPP_GROUP_JID` 才启用。→ 判据：**驱动与被测必须两个身份**——同一个账号既发又收，测不出投递。
+- **提升层**：工作流（证据分级、清理顺序、readiness）/ 工具（scope、opt-in flag、单次原生写）/ 可复用 Skill（"证据只背自己那段"的写法）。触发词：readback、Bot OAuth scopes、write receipts、incomplete cleanup、agentE2e、Socket Mode。
