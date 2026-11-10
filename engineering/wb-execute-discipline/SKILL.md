@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.358.0
+version: 3.359.0
 agent_created: true
 module: EI
 modules: EI
@@ -5297,3 +5297,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★动作组默认是收窄的，别假设"能发消息就能建频道"**：Slack 动作按 `channels.slack.actions.*` 分组控制，当前默认 **`channels` 组 disabled**，而 `messages`/`reactions`/`pins`/`memberInfo`/`emojiList` 默认 enabled。→ 判据：**"能说话"默认不等于"能改结构"**——结构类动作要单独开。
 - **★同一个号既当人又当 bot 会自吞消息，用独立 bot 号**：把 bot 跑在**个人 Signal 账号**上会让它**忽略你自己的消息（loop protection）**；要"我发它回"必须用**单独的 bot 号码**。→ 判据：**自聊测试失败先看是不是同一个号**，别去查消息管道。
 - **提升层**：工具（dmPolicy 四档、actions 分组默认）/ 模型（身份 vs 断言的分层）/ 工作流（继承边界、特权每次复查）/ 可复用 Skill（"开放要写 `*`""显示名不算身份""登录一次不等于长期有效"）。触发词：dmPolicy、accounts.default.allowFrom、assign_owner、loop protection。
+## r755C · Hook 三态排查七条：没发现 / 不合格 / 没执行分开查 · HOOK.md 加 handler 才算一个 · pack 只列直接目录 · workspace 不许覆盖内置 · 未声明事件不可加载 · ready 不越过开关 · ready 不等于本 agent 已加载（来源：docs.openclaw.ai `automation/hooks/troubleshooting` 233,332B / sha256 70597d3d7aca，2026-11-10 r755C 本轮实拉；逐串命中 `Hook not discovered` / `Each hook needs HOOK.md and one supported handler file; a metadata file alone is insufficient` / `nested packs and collections are not followed` / `A workspace hook cannot override a bundled or managed hook` / `A hook with no declared events is not loadable` / `A ready report does not override the master switch` / `does not mean another agent's workspace was loaded`）
+
+- **★hook 不工作先分三态，三态的检查点完全不同**：**没被发现（not discovered）** / **不合格（not eligible）** / **没执行（not executing）**。→ 判据：**"没反应"不是一种故障**——先确定它停在哪一态，再谈修法；乱查配置是最费时的路径。
+- **★发现层：一个 hook = `HOOK.md` + 一个受支持的 handler 文件**：**只有元数据文件不算一个 hook**；集合目录**只检查直接子项**；显式额外路径或链接根**本身可以是 hook 也可以是 pack**。→ 判据：**"目录在"不等于"hook 在"**——缺 handler 文件就是没被发现。
+- **★pack 层：`openclaw.hooks` 必须直接列出 hook 目录**：**嵌套的 pack 与集合不会被跟进**；**被拒条目不会导致其未列出的子项被扫描**。→ 判据：**pack 是清单不是递归**——想加载的多深就写多深。
+- **★覆盖方向是单向的：workspace hook 不能覆盖 bundled 或 managed hook**：发现层还要去 **Gateway 日志**看**重名与包含告警**，并用 `hooks list --json` 核对**你查的是不是目标 host / profile / agent**（看 `workspaceDir` 与 `managedHooksDir`）。→ 判据：**同名不是覆盖，是并存或忽略**——别以为本地改了就能盖住内置行为。
+- **★合格层：workspace hook 默认禁用，且"无事件声明"不可加载**：用 `hooks info <name>` 与 `hooks list --verbose` 看 **`blockedReason`**、**Gateway 的 `PATH` 上缺的可执行文件**、环境变量、配置路径、操作系统；**一个没有声明事件的 hook 不可加载**；**报告通过 requirements 并不证明它的模块能 import 成功**。→ 判据：**"装好了"与"能用"是两件事**——requirements 过了还要看 import。
+- **★执行层查四项，缺一项都可能静默不跑**：**`hooks.internal.enabled` 总开关** / **具名选择（configured-name selection）** / **该 hook 的 `hookKey` 条目** / **reload mode**。→ 判据：**"ready" 报告不能越过总开关，也不能越过名字选择**——白名单外的东西 ready 了也不会执行。
+- **★"ready" 也不代表"另一个 agent 的 workspace 被加载了"**：报告是**按目标 host / profile / agent** 说的；换 agent 就是换 workspace。→ 判据：**核对 agent 再核对状态**——否则会在一台你没在看的 workspace 上找问题。
+- **提升层**：工具（`hooks list --json` / `hooks info` / `--verbose`、blockedReason）/ 工作流（三态分段排查）/ 可复用 Skill（"目录在不等于 hook 在""ready 不等于生效"）。触发词：HOOK.md、handler、blockedReason、hookKey、reload mode、managedHooksDir。
