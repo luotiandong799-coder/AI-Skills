@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.14.0
+version: 1.15.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -316,3 +316,12 @@ modules: MI,KI
 - **★执行前先停"不共享锁"的写入者，执行后再跑一次预览**：敏感清理期间要**暂停直接的 agent 编辑与外部写入者**——它们**不共享该记忆插件的 mutation lock**，会在清理过程中重新写回；清理跑完**再跑一遍预览**，检查还有没有可归因的残留。→ 判据：**锁只保护它自己那一侧**——只停自家进程，外部写入者照样把刚删的写回来。
 - **★失败会留下部分清理：先修错误、再重跑、然后复查，且不要手删证据**：删除失败时**先解决报出的存储或文件系统错误**，**重跑同一条命令**，完成后再用 `--dry-run` 复查；**一次失败可能已经留下部分清理**；purge **在依赖产物清完之前会保留 corpus 与 origin 证据——不要为了"清掉报错"手动删这些证据**。另：会话 ID **精确且大小写敏感**，缩写不会选中更长的 ID，且必须显式给 `--agent` 才知道在改哪个 store。→ 判据：**删到一半失败时，"再删一次"之前要先知道已经删掉了什么**。
 - **提升层**：工具（分块归属、自动重建、dry-run 报告字段、精确 ID）/ 工作流（清理前停写入者、失败后复跑顺序）/ 可复用 Skill（记忆索引改版与遗忘执行清单）。触发词：recall annotations 独立块、curated entry 注解作用域、indexes rebuild once、memory index --force 不需要、sessionResolutions、mixedLineageEntryKeys、untargetableEntryKeys、mutation lock、corpus/origin 证据保留。
+## r743C · 产物落盘位置与备份六条：位置只是目的地 · 配了不等于备份 · 根目录永不代建 · 口令要可恢复 · init 后必须跑写读删 · 空挂载点不得静默变存储（来源：docs.openclaw.ai `concepts/storage-locations` 249,840B / sha256 8766a9fa130a，2026-11-10 r743C 本轮实拉；逐串命中 `Configuring a location does not schedule a backup or move existing data` / `OpenClaw never creates the configured root directory` / `keep a recoverable copy of its value in your secret manager` / `verify a write/read/delete cycle` / `Running init again with the same encryption settings and passphrase is safe` / `an empty mountpoint must not silently become storage on the system disk`）
+
+- **★"配了一个存储位置"只是命名了一个目的地，不等于备份**：storage location **只命名产物去向**；**core storage 管位置身份、加密与健康检查**，provider 只负责搬对象，**每个消费者自己决定存什么、留多久**；**配置一个位置既不会排备份、也不会搬动既有数据**。→ 判据：**"有地方存"与"存进去了"是两件事**——把位置当备份策略，是备份体系里最常见的空档。
+- **★落盘目录先由人建好，工具永不代建根目录**：内置 `filesystem` provider 支持**已有目录**（含外置盘、挂载的网络文件系统）；用配置前要**先挂好盘、在盘上建好目标目录**——**OpenClaw 从不创建被配置的根目录**；路径用**运行 CLI 或 Gateway 的那个进程视角下的绝对路径**。→ 判据：**让工具创建根目录，等于让它替你决定盘符**——空路径被自动建成目录，数据就悄悄落到了系统盘。
+- **★口令从环境读，并且必须在密钥管理器里留可恢复副本**：`OPENCLAW_STORAGE_PASSPHRASE` 设在**该进程的环境里**，同时在密钥管理器保留**一份可恢复的副本**。→ 判据：**只存在进程环境里的口令，进程一没就等于数据丢了**——能恢复才叫加密，不能恢复只是自毁。
+- **★初始化是显式一步，之后必须跑一遍写/读/删**：先 `openclaw storage init <name>`，再 `openclaw storage test <name>` **验证一次写-读-删闭环**，再 `openclaw storage list --json` 确认；**初始化会在位置根写下 `openclaw-storage.json`**，**用相同加密设置与口令重复 init 是安全的**。→ 判据：**"初始化成功"不等于"能读回来"**——只测写入不测删除，权限问题会在第一次清理时才暴露。
+- **★运行期永不创建存储标记，空挂载点不能静默变本地存储**：**运行期操作永不创建这个标记文件**——**一个空挂载点绝不能悄悄变成系统盘上的存储**。→ 判据：**"看起来能写"是最危险的假成功**——盘没挂上时，写入会落到本地，等盘挂回来才发现数据分了两处。
+- **★位置是可选的，命名规则是硬约束**：整个 `storage` 或 `storage.locations` 可省略（**省略即不定义任何位置**）；每个位置 key 必须匹配 `[a-z0-9][a-z0-9-]{0,62}`——**1–63 个字符，只允许小写字母、数字与连字符，且首字符必须是字母或数字**；引用 bundled provider 会按**正常插件策略**启用其 owner 插件，**显式 disable 仍然生效**。→ 判据：**配置里"可选"的段落与"必填"的字段要分开记**——把可选段落当默认存在，会把"没配"误读成"已配好"。
+- **提升层**：工具（`storage init` / `storage test` / `storage list --json`、`OPENCLAW_STORAGE_PASSPHRASE`、key 命名）/ 工作流（位置≠备份、先建目录再 init、init 后闭环验证）/ 可复用 Skill（技能库与产物备份落地检查清单）。触发词：storage locations、openclaw-storage.json、passphrase、storage init、write/read/delete、empty mountpoint、1–63 lowercase。
