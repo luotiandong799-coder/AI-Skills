@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.21.0
+version: 1.22.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -381,3 +381,13 @@ modules: MI,KI
 - **★按会话类型设门：cron / heartbeat / sub-agent 不产出长期记忆候选**：这些会话**可以写任务产物，但产出的东西一律不具备晋升资格**；理由很硬——生产审计发现绝大多数自动捕获的记忆是**运行时指令的复述、心跳噪声、召回反馈回环**。→ 判据：**定时与后台会话是"执行者"，不是"记忆作者"**——不然系统会自己给自己灌噪声。
 - **★污点按 turn 传播，而不只按片段标注；声明覆盖就是缺口**：当一个**工具结果声明自己是网络来源**（web fetch、浏览器读取、搜索结果），**这一轮剩余部分全部被标记为 tainted**——该结果之后产生的每条 assistant 消息都带污点，记忆分类把它按 `untrusted` 处理，**即使在 owner 的 turn 里也一样**；**污点在下一条用户消息到达时清除**。缺口是：**只有声明了网络来源的工具才参与**——本地文件读取这类未声明的工具不会污染 turn，其派生文本仍按正常 turn 派生来源（owner turn 里记 `agent`）。→ 判据：**跨片段传播比逐条标注更防得住拼装攻击**，但**没声明来源的工具就是这条防线的盲区**——接入工具时把"是否声明网络来源"当成必填项审查。
 - **提升层**：模型（来源分类与污点语义）/ 工具（五层注入面、后台 curation pass）/ 工作流（晋升门控、会话类型门）/ 可复用 Skill（"写入是难点""默认值即授权"两条判据）。触发词：LongMemEval、curated core、episodic、origin class、session-kind gating、tainted turn。
+## r751B · 会话归属与公开访问边界七条：能操作=全部权限 · 管理员权不转移归属 · 可见≠公开 · 公开读什么要逐项列 · 三层归属 · 发布权不随 owner · 身份不等同授权且准入有界（来源：docs.openclaw.ai `concepts/multi-user` 335,556B / sha256 e9a2475a6d93，2026-11-10 r751B 本轮实拉；逐串命中 `are usability features, not security boundaries` / `does not transfer the job's creator attribution` / `None of those settings creates a public link` / `New-identity admission is bounded at 32 records per session`）
+
+- **★"谁能操作 agent"就是"谁能让它做任何它能做的事"**：会话所有权、侧边栏可见性、presence 指示都是**可用性功能，不是安全边界**；如果一批人之间不能互相看到会话、工具、凭证、文件，正确做法是**给他们各自独立的 agent，或各自独立的 gateway/host 信任边界**，**不要指望 owner 头像或过滤器做隔离**。→ 判据：**权限只能靠边界隔，不能靠 UI 标注隔**——把"归属"当权限，就是把锁画在门上。
+- **★管理员权限来自"被接纳的管理员 turn"，且不转移归属**：带 `operator.admin` 的 Control UI 管理员可以**用对话方式管理该 Gateway 上的任何自动化**，包括**别的渠道、别的人**创建的任务；这份权限**来自被接纳的管理员 turn**，**不需要把渠道身份匹配到 Gateway profile**；同时它**不转移任务的创建者归属，也不改变排期执行策略**。→ 判据：**"能改"与"算谁的"必须分开记账**——管理员代改后，创建者仍是原创建者。
+- **★可见性不等于公开：四个会话可见档位都不产生公开链接**：`Shared` / `Read-only` / `Suggest` / `Draft` 只控制**已登录用户**；**公开访问必须由会话创建者或 Gateway 管理员显式开启**。→ 判据：**"改了共享设置"不等于"发布了"**——把两者混为一谈，是数据外泄最常见的路径。
+- **★公开读的范围要逐项列清：能读什么、明确不读什么**：开启 public access 后，任何拿到**普通 thread URL** 的人**无需登录**即可读**已有与未来的对话文本、共享图片、已保存的内联组件、工具步骤摘要**；而**工具结果正文、推理过程、文件下载、隐藏消息、内部元数据仍然排除**。→ 判据：**公开范围按"字段清单"定义**，不按"整个会话"定义。
+- **★三层归属：creator 不可变、owner 可指派、participants 是历史**：**Creator** 是**写一次（write-once `createdActor`）**，只在创建路径**能证明是谁**时记录（已验证的 Gateway profile、渠道发送者、或未知的历史归属）；**只有 profile 创建者能获得隐式 creator 访问权**（含已验证的 profile 合并），**匹配的渠道 ID、agent ID、system ID 都不等于"那个人"**。**Owner** 是**当前责任人**（类似 GitHub assignee），默认等于 creator、可随时改派，**改派会记录谁在何时改的**，侧边栏头像、owner 过滤器、People 排序都跟随当前 owner。**Participants** 是**历史**：被接纳的输入指向该会话的已认证用户、渠道发送者、发起请求的 agent；**会话自己的 agent 和被动观看者永不记录**。→ 判据：**"谁建的 / 谁负责 / 谁参与过"是三个字段**——合成一个"会话主人"，改派一次就全乱。
+- **★发布权锚在 creator，不随 owner 走**：改派 owner **不转移发布权**；关闭 public access 会**停止匿名读**，再次开启后**同一个普通 URL 又可读**；**已撤销的 token 链接保持无效**，**已下载的副本无法召回**。→ 判据：**"撤销访问"只能管住入口，管不住副本**——公开前先想清楚哪些内容一旦出去就收不回。
+- **★身份不等于显示名，也不等于授权；准入还有硬上限**：已认证的 Gateway profile、OpenClaw agent、远程发送者**即使 ID 相同也保持为不同主体**；渠道插件**能证明时**才提供远程身份域与标识类型，否则**保留为"未解析观测"**——**绝不从发送者 ID、本地账号标签或 UUID 形状去猜 profile**。正常准入上限是**每个逻辑会话 32 个身份**；**已存在的身份在到达上限后仍可继续贡献**；**修复流程保留已积累的更大历史，而不是丢弃**。参与记录是**后台 best-effort**，**永不拖慢 turn**；活动报告报告**归属会话**（已验证创建或已指派责任），**不把"会话最近活动"当成"某人最后一次输入"**。→ 判据：**猜测身份=猜错授权**；**截断的结果要标"不完整"**，别包装成全量。
+- **提升层**：模型（归属与授权分离）/ 工具（public access 开关、owner 指派）/ 工作流（会话公开前字段清单核验）/ 可复用 Skill（"能改≠算谁的""可见≠公开"两条判据）。触发词：createdActor、owner、participants、Public access、operator.admin、32 identities。
