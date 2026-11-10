@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.360.0
+version: 3.361.0
 agent_created: true
 module: EI
 modules: EI
@@ -5317,3 +5317,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★账号级策略彼此隔离，撤权不外溢**：Teams 中通过选定账号做的策略变更**只作用于该账号**，**从一个账号撤掉某发送者不会影响兄弟账号**；`allowFrom` 应用**稳定 AAD 对象 ID 或静态发送者访问组**（如 `accessGroup:core-team`），`open` 仍需生效账号名单里含 `"*"`。→ 判据：**多账号 = 多套独立授权**——"我在 A 号封了他"不代表 B 号也封。
 - **★两个"默认关闭"的写入面要显式确认**：Teams 默认允许由 `/config set|unset` 触发**配置写入**（需 `commands.config: true`），不想被改就显式 `channels.msteams.configWrites: false`；**显示名/UPN 匹配默认被禁用**，要靠 `channels.msteams.dangerouslyAllowNameMatching: true` 才开。→ 判据：**名字会变，ID 不会**——准入只认稳定 ID；"dangerously" 前缀就是提醒你别开。
 - **提升层**：工具（allowBots 三态、configWrites、nameMatching 开关）/ 模型（"bot" 是网关内定义、账号策略隔离）/ 工作流（三层 botLoopProtection 覆盖）/ 可复用 Skill（"多账号=多套授权"）。触发词：allowBots、botLoopProtection、configWrites、dangerouslyAllowNameMatching、AAD object ID。
+## r756B · 渠道准入配置七条：三字段分工 · disabled 硬关不可被群条目覆盖 · open 仍可收窄 · 默认 @ 与 open 联动 · 配对码可自助 · 事件订阅≠自动加入 · 发送者名单与会话目标名单分开（来源：docs.openclaw.ai `channels/feishu/access-control` 267,199B / sha256 3e58db92fcd5、`channels/feishu/troubleshooting` 238,905B / 623c895f5382、`channels/imessage/access-control` 261,030B / 5f8b503516c2，2026-11-10 r756B 本轮实拉；逐串命中 `disabled (Disable all group messages; explicit groups.<chat_id> entries do not override this)` / `Non-wildcard entries still narrow access` / `Default: @mention required, except when the effective group policy is "open"` / `openclaw pairing approve feishu <CODE>` / `Subscribing to vc.bot.meeting_invited_v1 only delivers the event. Automatic joins are default-off` / `Use channels.imessage.groupAllowFrom for chat targets such as chat_id:*`）
+
+- **★三个字段各管一摊，别互相代替**：`dmPolicy` 管**谁能私聊**、`groupPolicy` 管**在哪些群回应**、`requireMention` 管**要不要 @**。→ 判据：**"群不回"先分是"群不在名单"还是"没 @ 它"**——这两条是不同字段，改错字段等于没改。
+- **★`groupPolicy: "disabled"` 是硬关，群级条目也翻不过来**：Feishu 明确 **"`disabled` 关闭所有群消息，显式 `groups.<chat_id>` 条目不能覆盖它"**。→ 判据：**"disabled 优先于明细"**——与某些渠道"房间级可以覆盖账号级"（如 r756A 的 Matrix `allowBots`）方向相反，**别把上一家的覆盖规则搬到这一家**。
+- **★`open` 不等于"全放开"，通配是门槛而不是结论**：`open` 的配置校验**要求 `allowFrom` 含 `"*"`**，但**非通配条目依然会收窄访问**。→ 判据：**`"*"` 是通行证，具体条目是过滤器**——写了 `"*"` 再加两个人，实际只放这两个人。
+- **★默认"要 @"与 `open` 联动**：`requireMention` **默认要求 @ 提及**，**但当生效的群策略是 `open` 时不要求**。→ 判据：**改 groupPolicy 会顺带改触发条件**——从 allowlist 切 open 后，"必须 @"的假设失效，可能变成每条群消息都回。
+- **★配对是可自助的 CLI 流程，不是"等管理员"**：`pairing` 档下未知用户会**收到配对码**，用 `openclaw pairing list feishu` 查看、`openclaw pairing approve feishu <CODE>` 批准。→ 判据：**"陌生人发消息没反应"先看有没有待批配对**——把流程写进 SOP 比反复猜权限快。
+- **★事件订阅清单要按症状查，且"订了"不等于"会自动做"**：群不回 → 先确认 bot 已入群、已 @、`groupPolicy` 非 `disabled`；**收不到消息** → 确认 bot 已在开放平台发布/审核、事件订阅含 **`im.message.receive_v1`**、用的是**持久连接（WebSocket）**、权限 scope 齐全、`gateway status` 正常；会议自动加入还要订阅 **`vc.bot.meeting_invited_v1`**，而**该事件只负责"送达"，自动加入默认关闭**（全局 `vcAutoJoin: true` 或按账号覆盖）。→ 判据：**"订阅"是管道，"开启"是行为**——两件事都要做。
+- **★发送者名单与会话目标名单是两套字段，混用会静默不生效**：iMessage 里 `allowFrom` 只收**发送者标识**（handle 或静态发送者访问组 `accessGroup:<name>`）；群会话目标（`chat_id:*`、`chat_guid:*`、`chat_identifier:*`）走 **`groupAllowFrom`**，而数字型 `chat_id` 的注册键走 `channels.imessage.groups`。→ 判据：**"谁"与"哪"分开配**——把人写进 `groupAllowFrom` 或把群 ID 写进 `allowFrom`，都不会报错，只会不生效。
+- **提升层**：工具（groupPolicy/requireMention/pairing CLI/vcAutoJoin）/ 工作流（按症状的事件订阅清单）/ 可复用 Skill（"disabled 优先于明细""通配是门槛不是结论""谁与哪分开配"）。触发词：groupPolicy、requireMention、pairing approve、im.message.receive_v1、groupAllowFrom。
