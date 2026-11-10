@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.16.0
+version: 1.17.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -334,3 +334,12 @@ modules: MI,KI
 - **★只接受具体记忆工具名，通配符与核心工具被静默过滤**：`toolsAllow` **只接受具体的记忆工具名**；**通配符、`group:*` 条目、以及核心 agent 工具（`read` / `exec` / `message` / `web_search` 等）会在隐藏子 agent 启动前被静默剔除**。→ 判据：**"静默过滤"是最难查的那类配置错误**——配了不生效且不报错，只能靠显式核对生效集合。
 - **★"触发召回"与"跨会话记得"是两条路径，诊断按第一个失败条件往下查**：两条路径**互相独立**，`Remember across conversations` 可以在 agent 不在 `config.agents` 里时仍然开启，会话暂停也不改这些配置；排查用 `/active-memory status` 看会话开关与两项设置；调试日志给出 **`lane-1 skipped reason=...`**，**第一个失败条件就是下一个要查的东西**——`missing-agent` / `agent-not-configured` → 查该轮 agent 身份与 `config.agents`；`missing-session-key` → 原生召回需要持久会话；`no-recall-tools` → provider 没声明触发工具；`recall-tool-not-allowed` → 查父 agent 工具策略；`not-private-destination` → 要直聊或显式私密会话；`chat-id-not-allowed` → 查 `allowedChatIds` / `deniedChatIds`；命中太吵就收紧 `maxSummaryChars`。→ 判据：**按"第一处断点"修，不要把所有开关一起拨**——多处同时改，下次故障就分不清是谁修好的。
 - **提升层**：工具（`toolsAllow` / `tools.alsoAllow` / `recallToolNames` / `/active-memory status`）/ 工作流（三段优先级、降级与跳过策略、按首个失败条件诊断）/ 可复用 Skill（记忆召回配置与排障清单）。触发词：toolsAllow、recallToolNames、alsoAllow、lane-1 skipped、not-private-destination、maxSummaryChars。
+## r745A · 记忆召回的四分支与运行边界六条：强匹配置接注入 · 弱匹配先判意图 · NONE 就干净返回 · 只在持久人机会话跑 · 跨会话投递与子任务按来源跳过 · 两条 targeting 任一处不满足即整体不跑（来源：docs.openclaw.ai `concepts/active-memory/how-it-works` 242,179B / sha256 291170978129 + `concepts/active-memory/configuration` 239,831B / sha256 9509b4e9f912，2026-11-10 r745A 本轮实拉；逐串命中 `strong trusted match` / `weak or empty` / `returns NONE and the main reply proceeds without extra context` / `Headless one-shot runs` / `typed delivery origin to skip recall` / `If any condition fails, active memory does not run for that turn`）
+
+- **★召回是一条四分支流水线，不是"搜一下"**：用户消息进来先过**规则触发召回**——**强可信匹配**就**直接注入有界隐藏上下文**；**弱或空**才进入**召回意图判定**——**无意向**则**只注入有界的召回结果说明**，**有意向**才拉起**深召回子 agent**；子 agent 返回**相关摘要**则注入、返回 **NONE** 则走主回复、**不可用**则只写一条固定有界的结果说明。→ 判据：**"没查到"与"没打算查"要分开处置**——把两者混成一个空结果，日志里就永远分不清是配置问题还是本来就无需记忆。
+- **★弱关联时子 agent 就该返回 NONE，主回复不带额外上下文继续**：深召回子 agent **只能调配置好的记忆召回工具**；**当查询与可用记忆之间的联系很弱，它返回 `NONE`，主回复不带额外上下文照常进行**。→ 判据：**宁可不注入，也不要硬凑一段"可能相关"的记忆**——噪声记忆比没有记忆更伤输出。
+- **★运行边界是一张白名单表：只跑"持久且面向人"的会话**：Control UI / web chat 持久会话（任一激活路径命中该 agent）、同一持久聊天路径上的其它交互式渠道会话 → **跑**；**headless 一次性运行、heartbeat/后台运行、通用内部 `agent-command` 路径、子 agent / 内部 helper 执行 → 一律不跑**。→ 判据：**个性化只属于"有人在等回答"的场景**——后台批处理里注入记忆，等于用不确定的上下文污染可复现的任务。
+- **★跨会话消息与子任务完成投递，即使落在可见会话也按"投递来源"跳过**：**inter-session 消息与子任务完成投递不跑 Active Memory，即便它们到达的是一个可见会话**——系统用它们的 **typed delivery origin** 来跳过召回；**同一会话里后续的人类消息仍按常规 targeting 与会话规则可选**。→ 判据：**判断依据是"谁发的"，不是"发到哪"**——只看目的地，机器投递就会被当成人话去做个性化。
+- **★适用判据三连：持久、可搜、连续性比确定性更重要**：适合**会话持久且面向用户、agent 有可搜的长期记忆、连续性与个性化比"提示的原始确定性"更重要**（稳定偏好、反复出现的习惯、应该自然浮现的长期上下文）；**不适合自动化、内部 worker、一次性 API 任务，以及任何"隐藏的个性化会让人意外"的场合**。→ 判据：**先问"这里个性化会不会吓到人"**——会，就别开。
+- **★两条 targeting 路径，任一条件不满足就整轮不跑且主回复不受影响**：① **Remember across conversations** 自动 targeting 那些**有效设置 `memory.search.rememberAcrossConversations` 已开启**的 agent，**但只对私聊或持久的显式 UI 会话**；② **Advanced Active Memory** targeting `plugins.entries.active-memory.config.agents` 里列出的 agent，并叠加插件的 chat type 与 chat id 控制。两条都要求**插件已启用 + 会话合格可交互且持久**；**会话级 `/active-memory off` 会同时暂停两条路径**；**任一条件失败，该轮就不跑 Active Memory，主回复不受影响**。→ 判据：**开关是"与"关系不是"或"关系**——排查时逐个条件过，不要因为开了插件就假设它一定在跑。
+- **提升层**：模型（四分支流水线的输入质量）/ 工作流（运行边界表、typed delivery 跳过、targeting 条件逐一核对）/ 可复用 Skill（何时该开记忆增强的判断清单）。触发词：strong trusted match、NONE、headless one-shot、typed delivery origin、/active-memory off、targeting。
