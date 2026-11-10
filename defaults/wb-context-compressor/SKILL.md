@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.902.0
+version: 3.903.0
 module: CI
 modules: CI
 ---
@@ -4826,3 +4826,12 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★自托管省掉 key，托管 API 的 key 属于服务方**：Honcho 可**完全本地自托管**，也可走 `api.honcho.dev` 托管；自托管把 `baseUrl` 指到本地（如 `http://localhost:8000`）并**省略 `apiKey`**，托管则需要 Honcho 签发的 key（**不是 OpenClaw 发的**）。配置住在 `plugins.entries["openclaw-honcho"].config`（`apiKey` / `workspaceId` / `baseUrl`）。→ 判据：**"要不要外发"先于"好不好用"**——数据不出本地时，连 key 都不该存在。
 - **★多 agent 用"父作观察者"接通，不靠复制记忆**：父 agent **自动追踪它 spawn 的子 agent**，并被加为**子会话的 observer**；跨会话能力覆盖 session reset、compaction 与渠道切换三种断点。→ 判据：**父子共享走观测关系而不是同步拷贝**——拷贝一份记忆给子 agent，两份就开始各自漂移。
 - **提升层**：工具（记忆检索四工具与 ask depth、插件配置项）/ 工作流（前置注入、非破坏迁移、自托管选型）/ 可复用 Skill（外部记忆服务接入清单）。触发词：honcho_context、honcho_search_conclusions、honcho_search_messages、honcho_ask depth、before_prompt_build、openclaw honcho setup、baseUrl 自托管、observer。
+## r742B · 事件型常驻意图六条：三层分流 · 规则预筛不走模型 · CJK 走字面 · 越界一次事务复核 · 256 扫描上限 · 保守默认与所有者权限（来源：docs.openclaw.ai `concepts/standing-intents` 244,652B / sha256 dfd193f52b33，2026-11-10 r742B 本轮实拉；逐串命中 `Standing intents are prospective memory` / `No model call occurs in the matching path` / `Terms written in CJK ... match as literal substrings` / `at most 256 scoped candidates per turn` / `cooldown: 24 hours` / `calls without owner authority are denied`）
+
+- **★先按"靠什么触发"分三层，别把愿景塞进触发器**：**时间型**进计划任务（"周五 9 点提醒我"）；**事件型**进 standing intent（"Alice 提到 launch 时问 rollback"）；**愿景型**（"这个季度改进发布清单"）只能写进 `MEMORY.md`／项目笔记等**带明确 review date 的 Markdown**——它**既不是时钟任务、也不是事件触发器**。→ 判据：**"想让它发生"和"等它发生"是两种东西**——把愿望配成事件触发器，只会等来一次永远不触发的等待。
+- **★匹配路径全程不调模型，是规则式 FTS 关键词预筛**：每轮对 armed intents 做**基于规则的 FTS 关键词预筛**；比较文本**转小写并做 NFC 归一化**，但**不改存储的描述、也不改注入的文本**。→ 判据：**能在回复路径上不做模型调用的判断，就不要做**——每次都为"这句话算不算触发"跑一次模型，延迟与成本都白花。
+- **★英文按整 token、CJK 按字面子串**：触发词作为**该轮的一个完整 token**出现才算命中；**中文/日文/韩文（Han、Hiragana、Katakana、Hangul）按字面子串匹配**——因为 FTS 分词器会把**没有空格的中文句子切成一个 token**，按 token 匹配等于永远不中。→ 判据：**分词器的边界就是匹配规则的边界**——多语言场景要显式补一条"字面回退"，别假设分词对每种语言都成立。
+- **★触发要"整条 trigger entry 全中"，越界条件在一次同步事务里复核**：候选**只有在某个 configured trigger entry 里的全部 term 都匹配时才触发**；随后**在同一次同步事务里**对权威 SQLite 行复核**渠道作用域、发送者作用域、过期、冷却与剩余触发预算**。→ 判据：**命中判定与权限判定必须同一个事务**——先判命中、稍后再查过期，中间的状态变化会让不该响的响。
+- **★每轮最多扫 256 个候选，CJK 的字面扫描共享这个上限**：每轮**最多扫 256 个 scoped 候选**，防止噪音触发集拖住回复路径；**含 CJK 的轮次在索引扫描后再扫字面候选，并与前者共享该上限**——已存在的词匹配优先。→ 判据：**给"可能很多"的匹配路径设硬上限**——不设，一条脏触发器就能让每轮回复变慢。
+- **★默认值故意保守，权限只给"所有者"**：默认 **冷却 24 小时、最多触发 3 次、90 天过期**；`maxFires` 必须为正、`cooldownSeconds` 可为 0，**分数、负数、非数字串一律按 integer type error 拒绝**。权限上它是 **owner-directed**：`intent` 工具定义**跨轮常驻但无 owner 权限的调用被拒**；Gateway/Control UI 管理员与本地 CLI **只能查看与取消**，**创建必须有已认证的渠道 + 发送者身份**，缺一就拒绝并要求回到已认证的会话里重试；作用域用**渠道原生 chat identifier**（创建与匹配同源），不用 routing session key 或 topic 后缀；即使写 `anywhere`/`anyone`，仍要求创建者身份——匹配钩子无法在后续轮次安全地执行"无发送者的 owner principal"。命中后主回复收到的是一段**有界隐藏上下文块**（`Standing intent (created …): …`）。→ 判据：**默认频率与默认权限都要"宁少勿多"**——事件触发器最容易变成骚扰源。
+- **提升层**：工具（`intent` 工具参数、FTS 预筛、256 上限、作用域标识）/ 工作流（三层意图分流、权限与复核顺序）/ 可复用 Skill（事件型提醒与常驻意图设计清单）。触发词：standing intent、prospective memory、三层意图、FTS 预筛、NFC 归一化、CJK 字面匹配、maxFires、cooldownSeconds、ownerAllowFrom、anywhere/anyone。
