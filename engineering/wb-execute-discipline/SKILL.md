@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.350.0
+version: 3.351.0
 agent_created: true
 module: EI
 modules: EI
@@ -5216,3 +5216,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★诊断产物默认按"可分享"标准产出：留状态、去原文**：share-safe diagnostics **保留有用的状态信息，同时省略原始个人内容**。→ 判据：**诊断包默认会被转发**——生成时就要按"会给别人看"的标准裁剪。
 - **★失败恢复要报部分状态，并守住重试边界**：失败时**报告部分完成状态**，**把重试边界写清楚**（哪些可重试、哪些已生效不可重放）；运行侧还需源码 checkout（`pnpm openclaw` 是 workspace 脚本不是发布 CLI）与 `OPENCLAW_ENABLE_PRIVATE_QA_CLI=1` 才暴露 `qa` 命令组，`--scenario` 可缩小范围，**场景文件与 taxonomy 顺序不影响成员与执行顺序**。→ 判据：**"失败"要带已完成清单**——只报失败会诱发重复执行。
 - **提升层**：工作流（个人场景验收与状态报告）/ 工具（QA 场景包与 `--scenario`）/ 可复用 Skill（三态、无假进度、可分享诊断三条判据）。触发词：personal-agent profile、pending/blocked/done、proof-backed、share-safe diagnostics、approval denial。
+## r752A · 常驻授权与 bot 对防环七条：program 四字段 · 指令必须落在自动注入清单里 · exec 入口仍注入 · 双向同一对 · 滑动窗口+冷却 · 只治 bot 对 · 配置由窄到宽（来源：docs.openclaw.ai `automation/standing-orders` 277,477B / sha256 f80a9c204ddc + `channels/bot-loop-protection` 250,832B / sha256 4a5092d77cb4，2026-11-10 r752A 本轮实拉；逐串命中 `permanent operating authority` / `only escalate if something looks wrong` / `the workspace bootstrap automatically injects` / `A to B and B to A count as the same pair` / `maxEventsPerWindow` / `cooldownSeconds` / `channels.defaults.botLoopProtection`）
+
+- **★常驻授权（standing order）替代"每次重新提示"**：把重复工作写成 **program**，agent 在**明确边界内自治执行**——惯例工作按时发生，**人只在异常与审批时介入**；没有常驻授权时，人就是瓶颈，例行工作会被忘或拖延。→ 判据：**每周都要说一遍的事，就该写成一次授权**。
+- **★program 必须四字段齐全：scope / trigger / approval gate / escalation**：**scope**=被授权做什么；**trigger**=何时执行（排期、事件或条件）；**approval gate**=什么必须先人工签字；**escalation**=何时停下求助。→ 判据：**只有 trigger 没有 escalation，就是无限自治**——四字段缺一，边界就漏一面。
+- **★指令必须放在"每会话自动注入"的文件里，否则等于不存在**：推荐直接写进 `AGENTS.md`（每会话自动注入）；更大的配置可放 `standing-orders.md` 并在 `AGENTS.md` 里引用。bootstrap 自动注入的是**固定清单**（`AGENTS.md` / `SOUL.md` / `IDENTITY.md` / `USER.md` / `BOOTSTRAP.md` / `MEMORY.md`），**子目录里的任意文件不会被注入**。→ 判据：**写了没人读=没写**——先问"这条指令靠什么机制进入上下文"。
+- **★临时入口（CI/脚本）也不等于"没有上下文"**：`openclaw agent exec` 会**跳过创建 workspace bootstrap 文件**，但**仍然默认注入已存在的 `AGENTS.md`**（其中就包含常驻授权）；要彻底关掉嵌入运行时的自动注入，才设 `agents.defaults.contextInjection: "never"`（可按 agent 覆盖）。→ 判据：**"临时跑一次"仍会带着常驻规则**——别以为 exec 是干净房间。
+- **★两个 bot 互相回话要有"滑动窗口 + 冷却"的配对限流**：内置默认 **20 events / 60s 窗口**，超预算后**冷却 60s** 内抑制该对；**A→B 与 B→A 算同一对**（双向共享同一预算），**低于预算的慢速交流仍可继续**。→ 判据：**防环要按"对"计，不按"条"计**——单向计数永远拦不住 ping-pong。
+- **★防环只作用于 bot 对，不误伤人与单 bot**：它**不影响人类消息、单 bot 部署、自身消息过滤，以及未超预算的 bot 回复**；bot 消息仍可作为对话上下文可见，**与"是否准入该 turn"是两件事**。→ 判据：**限流要写在"谁跟谁"上**——写宽了会把正常对话一起掐断。
+- **★配置优先级由窄到宽，共享基线只做兜底**：`channels.<channel>.<room>.botLoopProtection` → `channels.<channel>.accounts.<account>.botLoopProtection` → `channels.<channel>.botLoopProtection` → `channels.defaults.botLoopProtection` → 内置默认，**逐键层叠（key by key）**；Feishu 刻意只用共享基线。**只有明确允许 bot-to-bot 长对话时才设 `enabled: false`**。→ 判据：**先设共享基线，再按房间/账号收窄**——反过来会把例外写成全局。
+- **提升层**：工作流（常驻授权四字段、注入位置自检）/ 工具（botLoopProtection 三层配置）/ 可复用 Skill（"写了没人读=没写""防环按对计"两条判据）。触发词：standing orders、AGENTS.md、contextInjection、botLoopProtection、maxEventsPerWindow、cooldownSeconds。
