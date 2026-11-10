@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.356.0
+version: 3.357.0
 agent_created: true
 module: EI
 modules: EI
@@ -5277,3 +5277,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★`cron: queue drain delayed` 是存储问题，不是调度问题**：含义是**已排队的 run 无法被激活**（例如存储写失败）；**Gateway 仍在跑、请求仍留在队列**——按附带错误修存储；**手动 run 会把存储错误直接报给调用方**。→ 判据：**"排了但没动" 分两种**：没到点 vs 激活失败，后者永远先查存储。
 - **★"自己消失的任务"要查自动禁用原因**：用 `automations list --all` 找**被禁用的任务**，用 `doctor` 看**记录下来的 auto-disable 原因**（含**一次性任务执行终局失败**），**修因再跑**。→ 判据：**任务不会无声消失**——它留下了原因，只是没人去读。
 - **提升层**：工具（命令阶梯、doctor --fix 分区选择）/ 工作流（空目标与 trigger 的创建前校验）/ 可复用 Skill（"全部不跑查开关""排了没动查存储""消失查 auto-disable"）。触发词：automations runs --limit、OPENCLAW_SKIP_CRON、doctor --fix、queue drain delayed。
+## r755A · 外部触发面七条：webhook 默认关 · 专用令牌 · 三步加载 · 点名启用优于广发现 · master 不放宽白名单 · A2A 每 peer 独立令牌 · Agent Card 公开要限量（来源：docs.openclaw.ai `automation/cron-jobs/webhooks` 268,096B / sha256 b240fe6fd36a、`automation/hooks/configuration` 248,663B / 58d2c964ec33、`channels/a2a` 273,131B / c547c39a8520，2026-11-10 r755A 本轮实拉；逐串命中 `They are disabled by default` / `Use a token dedicated to hooks, not the Gateway auth token or password` / `openclaw config validate` / `Enabled names form an allowlist; enabled: true on the master does not broaden it` / `External agents discover the gateway through a public Agent Card` / `exposeAgents`）
+
+- **★入站 webhook 默认关闭，而且与另两套东西不是一回事**：Gateway HTTP hook 让外部服务**唤醒 agent 或提交一个 agent turn**，**默认禁用**；它**既不同于内部事件 hook（HOOK.md handler）**，**也不同于出站自动化 webhook 投递**——后者是 OpenClaw 往外送。→ 判据：**"谁调谁"先定方向**，把三套当一套是最常见的排查跑偏。
+- **★hook 用专用令牌，别复用 Gateway 认证令牌或密码**：配一个**长的随机值**，只给 hooks 用。→ 判据：**一个令牌只承担一个面**——复用等于把入站触发面的泄露半径放大到整个网关。
+- **★入站 hook 要"Gateway 在跑 + agent 能完成普通 turn"才可测**：改完配置按 **`config validate` → `gateway restart` → `logs --follow`** 三步走（前台跑 Gateway 就重启该进程）。先验证再重启再看日志，顺序不能反。→ 判据：**先验证配置，再重启**——反了就是用一次重启赌一个语法错误。
+- **★内部 hook 要"点名启用"，不要开广发现**：`hooks.internal.enabled: false` 是**总关**；给出具名条目（如 `command-logger`/`session-memory`）时，**这些名字构成白名单**，且 **master 上的 `enabled: true` 不会放宽这个白名单**——一个条目只要没写 `enabled: false` 就贡献它的名字。→ 判据：**"开了总开关"不等于"开了全部"**，白名单才是实际生效面。
+- **★master 为 true 且没有具名条目、也没有安装记录 = 开放式发现**：此时 Gateway 会去**发现所有合格 hook**；反之**没有总开关、也没有具名条目/额外目录/tracked 安装时，Gateway 直接跳过目录 hook 加载**。→ 判据：**"没配"与"全开"是两种状态**——想要可预测就写名字。
+- **★A2A 给每个可信 peer 单独 bearer token**：`peers.<name>.token` 用环境变量注入（如 `${A2A_HERMES_TOKEN}`），**每个 peer 一把**，别共用一把。→ 判据：**撤一个 peer 只废一把钥匙**。
+- **★Agent Card 是公开、免鉴权可取的，暴露面要主动限量**：`/.well-known/agent-card.json`（旧客户端用 `/.well-known/agent.json`）**无需认证即可取**，里面**给每个对外 agent 列一条 skill**；用 `channels.a2a.exposeAgents` 限定 id 数组，**不设或留空则全部 agent 都会出现在公开卡上**。→ 判据：**"公开可读"的元数据默认全量外泄**——上线前先把 exposeAgents 收窄。
+- **提升层**：工具（hooks 配置矩阵、A2A token/exposeAgents）/ 工作流（validate→restart→logs）/ 可复用 Skill（"一个令牌一个面""公开卡默认全量，先收窄"）。触发词：allowedAgentIds、allowRequestSessionKey、exposeAgents、agent-card.json、hooks.internal。
