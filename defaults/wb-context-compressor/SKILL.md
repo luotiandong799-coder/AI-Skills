@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.911.0
+version: 3.912.0
 module: CI
 modules: CI
 ---
@@ -4911,3 +4911,13 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★能力按渠道声明，不假设全渠道支持**：目前支持 **Discord guild 频道、Slack 频道与私有频道、Slack 多人 DM、Telegram 群/超级群**；**其他群渠道保持原群行为**，除非其渠道页明确写了支持。→ 判据：**新能力先查"支持清单"**——在未声明的渠道上配同一组键，得到的是旧行为而非静默上下文。
 - **★一条入站消息可驱动多个 agent 各自会话，但后续轮次要限数**：广播组按 `<channel>:<peerId>` 配参与者，**每个 agent 跑在自己的会话里**；channel-qualified 条目**可按 mention 选人**，并**允许有限（bounded）后续轮次**让 agent 在同伴回复上继续；qualified 条目下**任一配置参与者被显式 mention 即可满足房间的 mention 门**。→ 判据：**多人同群必须给"互相追"设上限**——不限轮次，两个 agent 会无限对话。
 - **提升层**：模型（背景 vs 发声的分离）/ 工具（room_event、message_tool、profile 工具面）/ 工作流（准入不放宽、有限轮次）/ 可复用 Skill（"静默失效两查""用工具调用替文本标记"两条判据）。触发词：ambient room events、unmentionedInbound、visibleReplies、message(action=send)、broadcast-groups。
+## r754B · 会话键与线程上下文七条：按消息来源分型 · 频道键固定形态 · 线程用父 thread_ts · 根帖播种 · 历史三档 · 根帖文本抗压缩 · 初始取 20（来源：docs.openclaw.ai `channels/slack/threads-and-sessions` 249,170B / sha256 899ade7a449b，2026-11-10 r754B 本轮实拉；逐串命中 `DMs route as direct; channels as channel; MPIMs as group` / `agent:<agentId>:slack:channel:<channelId>:thread:<rootTs>` / `seeds an eligible top-level channel root` / `thread.inheritParent default is false` / `retain permitted root text as thread context`）
+
+- **★会话按"消息从哪来"分型，不按内容分**：**DM 走 `direct`、频道走 `channel`、多人 DM 走 `group`**；默认 `session.dmScope=main` 时，**普通 DM 收敛到 agent 主会话**，而 **Agent View 根与既有 Assistant View 线程**保持为独立的 `:thread:<threadTs>` 会话。→ 判据：**先定会话归属，再谈上下文**——会话键错了，后面压不压都白搭。
+- **★频道会话键是固定形态**：`agent:<agentId>:<channel>:channel:<channelId>`；**线程回复在该键后追加 `:thread:<threadTs>`，并且用父线程的 `thread_ts`**（不是本条回复的时间戳）。→ 判据：**线程归属看"父帖"**，拿回复自身 ID 当键会把一条线程拆成一堆会话。
+- **★顶层频道消息留在"每频道会话"上，不会因为开了回复串就换会话**：即便 `replyToMode` 非 `off`，普通顶层消息仍归频道会话；**频道/MPIM/Agent View/Assistant View 的线程回复才用 `:thread:` 后缀**，普通 DM 的回复线程只是 UI 呈现、仍落在 DM 基础会话。→ 判据：**"显示成线程" ≠ "换成会话"**。
+- **★根帖播种：预计会开出可见线程时，先把根帖播进线程会话**：对该类根帖预先种到 `...:thread:<rootTs>`，让**根帖与后续回复共用一个会话**；触发条件包括 `app_mention` 事件、显式 bot/mention 模式命中、以及 `requireMention: false` 且 `replyToMode` 非 `off` 的频道。→ 判据：**共享会话要靠"预置"**，等回复来了才建就丢根帖。
+- **★线程历史三档要显式设**：`thread.historyScope` 默认 **`thread`**、`thread.inheritParent` 默认 **`false`**、`thread.initialHistoryLimit` 控制新线程会话**首次拉多少条（默认 20，设 0 关闭）**，并且**还受 `historyLimit` 上限约束**。→ 判据：**"继承父频道历史"默认是关的**——想带上文就显式开，别假设。
+- **★线程把"允许的根帖文本"作为线程上下文保留**：频道与群的线程后续会把**许可的根帖文本**留在上下文里，**即使 transcript 被驱逐或压缩，原始主题仍然可用**。→ 判据：**主题句要钉在线程上下文里**，不能只躺在会被压掉的历史里。
+- **★初始历史默认只取 20 条，预算先于完整**：新线程会话首拉 20 条，**0 关闭**；超出部分不自动灌。→ 判据：**先给"够判断"的量**，需要更早的消息再按需取——一次性全拉是成本陷阱。
+- **提升层**：模型（会话归属与线程语义）/ 工具（session key、thread 配置三档）/ 工作流（根帖播种、按需取历史）/ 可复用 Skill（"显示成线程≠换会话""主题句钉上下文"）。触发词：threadTs、historyScope、inheritParent、initialHistoryLimit、root seed。
