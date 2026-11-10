@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.903.0
+version: 3.904.0
 module: CI
 modules: CI
 ---
@@ -4835,3 +4835,12 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★每轮最多扫 256 个候选，CJK 的字面扫描共享这个上限**：每轮**最多扫 256 个 scoped 候选**，防止噪音触发集拖住回复路径；**含 CJK 的轮次在索引扫描后再扫字面候选，并与前者共享该上限**——已存在的词匹配优先。→ 判据：**给"可能很多"的匹配路径设硬上限**——不设，一条脏触发器就能让每轮回复变慢。
 - **★默认值故意保守，权限只给"所有者"**：默认 **冷却 24 小时、最多触发 3 次、90 天过期**；`maxFires` 必须为正、`cooldownSeconds` 可为 0，**分数、负数、非数字串一律按 integer type error 拒绝**。权限上它是 **owner-directed**：`intent` 工具定义**跨轮常驻但无 owner 权限的调用被拒**；Gateway/Control UI 管理员与本地 CLI **只能查看与取消**，**创建必须有已认证的渠道 + 发送者身份**，缺一就拒绝并要求回到已认证的会话里重试；作用域用**渠道原生 chat identifier**（创建与匹配同源），不用 routing session key 或 topic 后缀；即使写 `anywhere`/`anyone`，仍要求创建者身份——匹配钩子无法在后续轮次安全地执行"无发送者的 owner principal"。命中后主回复收到的是一段**有界隐藏上下文块**（`Standing intent (created …): …`）。→ 判据：**默认频率与默认权限都要"宁少勿多"**——事件触发器最容易变成骚扰源。
 - **提升层**：工具（`intent` 工具参数、FTS 预筛、256 上限、作用域标识）/ 工作流（三层意图分流、权限与复核顺序）/ 可复用 Skill（事件型提醒与常驻意图设计清单）。触发词：standing intent、prospective memory、三层意图、FTS 预筛、NFC 归一化、CJK 字面匹配、maxFires、cooldownSeconds、ownerAllowFrom、anywhere/anyone。
+## r744A · 工作区注入文件与首轮装配六条：workspace 是唯一 cwd 不是沙箱 · 六文件各管一段 · 注入有裁剪与缺失标记 · BOOTSTRAP 只给全新工作区 · 已 attest 的工作区拒绝静默重建 · 旧侧车文件运行期不读（来源：docs.openclaw.ai `concepts/agent` 253,396B / sha256 72938dd1c316，2026-11-10 r744A 本轮实拉；逐串命中 `only working directory` / `Bootstrap files (injected)` / `Blank files are skipped` / `only created for a brand new workspace` / `startup refuses to silently reseed` / `Runtime does not read those files`）
+
+- **★工作区是唯一的 cwd，不是沙箱**：每个 agent 用**一个 workspace 目录**（`agents.defaults.workspace`，或按 agent 的 `agents.entries.*.workspace`）作为工具与上下文的**唯一工作目录**；只有当 `agents.defaults.sandbox` 开启时，**非主会话**才能用 `agents.defaults.sandbox.workspaceRoot` 下的**每会话工作区**覆盖它。→ 判据：**"在这个目录里干活"与"只能在这个目录里干活"是两句话**——不启沙箱时绝对路径照样能出圈。
+- **★六个注入文件各管一段，别混成一个"人设文件"**：`AGENTS.md`（操作指令 + 记忆）/ `SOUL.md`（人设、边界、语气）/ `IDENTITY.md`（名字、气质、emoji）/ `USER.md`（用户画像与称呼偏好）/ `BOOTSTRAP.md`（一次性的首次运行仪式，完成后删除）/ `MEMORY.md`（长期记忆根文件，存在才注入）。→ 判据：**"怎么做事""像谁""对谁说话"分开写**——混在一份里，改语气就会顺手改掉操作规程。
+- **★注入是有条件的：空文件跳过、大文件裁剪留标记、缺失文件只注入一行**：新会话**第一轮**把这些文件内容注入**系统提示的 Project Context**；`MEMORY.md` **只在工作区根存在时注入**；**空文件跳过**；**大文件被裁剪/截断并留标记**（要看全文去读文件）；**除 `MEMORY.md` 外缺失的文件，只注入一行 "missing file" 标记**，`openclaw setup` 会为它生成安全默认模板。→ 判据：**沉默与"没有"是两回事**——缺文件不留标记，模型会以为那条约束不存在。
+- **★`BOOTSTRAP.md` 只对"全新工作区"创建，删了不重建**：只有在**没有任何其它 bootstrap 文件**的全新工作区里才创建它；**待办期间一直留在 Project Context**；首次仪式由**系统提示里的 bootstrap 指引**承担，**不是把文件复制进 user message**；完成仪式后删除，**后续重启不会再创建**。→ 判据：**一次性流程要用"状态"控制，不要用"文件存在"控制**——文件被误删就等于流程被跳过。
+- **★已 attest 的工作区消失或被清空时，启动拒绝静默重建**：工作区被观测过后，setup 状态与 **attestation** 存进共享 SQLite（`~/.openclaw/state/openclaw.sqlite`）；**若一个近期已 attest 的工作区消失或被清空，启动会拒绝静默重建 `BOOTSTRAP.md`**——要么**恢复工作区**，要么做**整盘 onboard reset**，让工作区与它的数据库状态**一起清掉**。→ 判据：**"文件没了"要先当成事故，不要当成首次运行**——自动重建会把数据丢失伪装成新装。
+- **★旧版侧车文件运行期不读，迁移必须"校验→导入→校验后删源"**：早期版本用 workspace JSON 与 `.attested` 侧车文件，**运行期不读这些文件**；用 `openclaw doctor --fix` **校验它们、把状态导入 SQLite、并在导入行核对无误后逐个删除来源**。→ 判据：**迁移的删除动作放在验证之后**——先删源再导入，等于用不可回滚的方式赌一次解析成功。
+- **提升层**：模型（首轮装配与缺失标记影响行为边界）/ 工具（workspace 配置、`openclaw setup`、`doctor --fix`）/ 工作流（bootstrap 六文件分工、attestation 与 reset 处置）/ 可复用 Skill（工作区初始化与迁移检查清单）。触发词：workspace cwd、bootstrap files、Project Context、BOOTSTRAP.md、attestation、openclaw.sqlite、doctor --fix。
