@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.28.0
+version: 1.29.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -430,3 +430,10 @@ modules: MI,KI
 - **★SecretRef 只允许这三个字段，超字段要"报告移除 + 保留原件"**：`SecretRefs contain exactly those three fields`；若老的无 provider 引用（在已注册配置凭据或 auth profile 里）**还带其他字段**，Doctor **报告这些字段的移除，并在备份或源归档里保留原始 config / auth 行，之后才写当前格式**；**注册凭据路径之外的 opaque 值保持不动**；**新 SDK auth 写入在改动存储或发布状态之前就先拒绝扩展输入**——要留元数据就**单独存**，并显式调用 `coerceSecretRef` 选当前格式。校验：`provider` 匹配 `^[a-z][a-z0-9_-]{0,63}$`；env 的 `id` 匹配 `^[A-Z][A-Z0-9_]{0,127}$`；file 的 `id` 是**绝对 JSON pointer**（`/...`）或 `singleValue` 下的字面量 `value`；其他别名与所有 `file`/`exec` 引用**都要求同 `source` 的已注册 `secrets.providers` 条目**；**改某源默认不会重写显式引用——改完后仍写 `default` 的引用必须匹配同源已注册 provider，否则解析失败**。→ 判据：**"顺手多塞一个字段"会被当成迁移事件处理**——敏感引用是窄契约，元数据另存。
 - **★只读 scope 里有"窄自作用例外"，改资料不等于给权限**：`operator.read` 或 `operator.sessions.read`（含其隐含的 write/admin）允许**已认证的人改自己的显示名、头像、credit 偏好**；**仅会话 scope 下头像下载限于该人自己的 profile**；**改别人的 profile、分配角色、绑定身份别名、合并 profile 仍需 `operator.admin`**；原文强调这些编辑**不授予一般写访问**。同理个人 GitHub 连接管理也是另一条**窄自作用例外**（`users.github.*`）。→ 判据：**"能改自己头像"与"能改别人资料"是两件事**——自作用例外的边界是人自己，不是"读写同源"。
 - **提升层**：工具（SecretRef 解析与校验语法）/ 模型（默认与显式引用的分离、自作用例外不扩权）/ 可复用 Skill（"窄契约 + 元数据另存"的迁移写法）。触发词：SecretRef、secrets.defaults、auth-profile 默认、coerceSecretRef、doctor --fix 备份、self-scoped exception。
+## r761C · 心跳迁移到普通 automation job：先落库验证再删旧配置、删了不复活（来源：docs.openclaw.ai `gateway/heartbeat` 267,704B / sha256 b0eb8726b672，2026-11-11 r761C 本轮实拉；逐串命中 `canonical jobs have been persisted and verified` / `A one-time provisioning receipt survives job deletion` / `resolve that problem and rerun Doctor rather than deleting the configuration or scratch manually`）
+
+- **★监控迁移的正解是"转成可编辑 job"，先持久化验证再退役旧输入**：heartbeat 监控现在走**普通 automation job**；`openclaw doctor --fix` 把每个既有 monitor 转成**可编辑 job**，**保留 identity、run history、scratch 字节与 revision（含删除 tombstone）、disabled 或 auto-disabled 状态、调度锚点与 pending scheduling slots**；同时转换 legacy `heartbeat-task:*` job，并**导入受支持的 `HEARTBEAT.md` 内容与 task block**，之后才退役旧输入；**只有在 canonical job 已持久化并验证之后，Doctor 才移除 legacy `agents.defaults.heartbeat`、`agents.entries.*.heartbeat` 与特殊 channel heartbeat 可见性配置**。→ 判据：**迁移的提交点在"新落库+验证通过"之后，不在"转换开始"**——顺序反了就是不可回滚的数据丢失。
+- **★迁移被阻塞时点名剩余输入，不许手删配置或 scratch**：如果转换被阻塞，**诊断会点名剩余的那个输入**；**解决该问题再重跑 Doctor，而不是手动删配置或删 scratch**。→ 判据：**"清干净重来"在迁移里等于销毁证据**——阻塞项是待修项，不是待删项。
+- **★迁移后编辑不会被覆盖，删掉的 monitor 不会复活**：迁移之后**就在普通 job 上改**；**重复跑 Doctor、配置重载、Gateway 重启都不会覆盖你的 job 编辑，也不会重建已删 monitor**；**一次性 provisioning receipt 在 job 被删除后仍存活**，所以**删除默认 monitor 是永久选择**。→ 判据：**"下次 doctor 会不会把我删的又装回来"是可以回答的**——默认不复活；这条要写进迁移说明，否则用户不敢删。
+- **★原文件先归档再移除，跨盘另留私有副本；重建了只报路径不读内容**：导入的 `HEARTBEAT.md` 字节在**原文件被移除之前**归档到 state 目录的 `backups/heartbeat-migration/`；**workspace 与 state 目录在不同文件系统时**，Doctor 还会在**原位置旁的私有 `HEARTBEAT.md.doctor-archived.*` 目录**保留原件（**通过已打开的文件描述符写入仍可在这里恢复**）；**迁移完成后被重建的文件会被保留并由路径上报——不读其内容、不跟随符号链接**，即使无法安全导入也如此；它**不阻塞 Doctor、不影响更新准入，也不覆盖 operator 自己的 job**。→ 判据：**归档要在删除之前，且要覆盖"跨盘"与"重建"两个边角**——只做同盘 rename 的迁移，换机器就丢原件。
+- **提升层**：工作流（迁移顺序与阻塞处置）/ 可复用 Skill（"新落库验证→再删旧输入"的迁移模板）。触发词：heartbeat migration、automation job、HEARTBEAT.md 归档、provisioning receipt、doctor --fix。
