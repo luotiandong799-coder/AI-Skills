@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.915.0
+version: 3.916.0
 module: CI
 modules: CI
 ---
@@ -4942,3 +4942,9 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★发现语义：任意层级出现 SKILL.md 即算，找到即止；名字不来自目录**：OpenClaw **在配置根下任意位置发现 SKILL.md**（**最深 6 层**），**分组布局可共存同名**（`skills/research/SKILL.md` 与 `skills/personal/research/SKILL.md` **都被发现为 `research`**），且**发现到 SKILL.md 就终止该目录下的遍历**；**目录路径只用于组织**——**技能名与 slash 命令来自 frontmatter 的 `name`（缺省才用目录名）**，**agent allowlist 也按这个 name 匹配**；**非法技能文件报错并跳过，同级合法文件照常加载**。→ 判据：**按目录名判断"装没装、叫什么"会错**；同名不同源时按前一条谱系判胜者。
 - **★碰撞要分级报，且"没变就不重复报"**：每次发现**为每个胜/负的 discovery root 与 source kind 报一条摘要**——**技能数 + 最多 3 个示例名**；**workspace / project 技能覆盖 bundled、managed-worktree 技能覆盖 project checkout 记为 warning**，**其他碰撞为 informational**；**内容完全相同的碰撞保持静默**；**未变的 root-pair 摘要在刷新或切换执行 workspace / agent-only catalog 时不重复报**，只有**内容、声明元数据或碰撞成员变化**才更新摘要；**优先级本身不变**。→ 判据：**把"覆盖"当故障去救会白忙**——它是设计好的覆盖，warning 只是让你知道谁盖了谁。
 - **提升层**：工具（加载谱系与发现规则）/ 工作流（源 host 与执行 workspace 的排查顺序）/ 可复用 Skill（本仓库自身的目录与命名纪律）。触发词：8 级加载谱系、workshop-skills、workspace-skill://、6 层发现、frontmatter name、碰撞分级。
+## r763B · MCP 服务端指引的 2,000 字符共享预算与 instructionsHint（来源：docs.openclaw.ai `tools/mcp` 279,490B / sha256 08d5dbaa81ca，2026-11-11 r763B 本轮实拉；逐串命中 `keeps at most the first 2,000 characters per server` / `load the server guidance with tool_describe`）
+
+- **★服务端用法指引进上下文时有 2,000 字符硬预算，且三条通道共享同一段截断文本**：MCP server 在初始化时发布的 **usage instructions** 会随可用工具一起交给 agent——**直连工具把它写进 system prompt**；**被 Tool Search 或 Code Mode 延后的工具通过 discovery 提供**；为限制 prompt 成本，**每个 server 最多保留前 2,000 字符，需要时后接截断标记**，**system prompt / Tool Search / Code Mode 共用这段被截文本**；**native Claude CLI loopback 连接仍收到完整指引**（它不走这条预算）。→ 判据：**"指引没生效"先查它是不是被延后了**——延后工具的指引不在 system prompt 里。
+- **★延后工具读不到指引时，`instructionsHint` 是显式信号**：**若 discovery 里出现 `instructionsHint`，必须在调用工具前用 `tool_describe`（或 Code Mode handle 的 `describe()`）把 server 指引加载进来**；不先 describe 就调，等于在缺用法约束的情况下调用。→ 判据：**看到 hint 就是"先去读说明书"**，不是提示可忽略的提示。
+- **★连接不等于放权；反向桥接是另一条命令**：server 定义在 `mcp.servers`，**它暴露的工具仍走同一套 tool-profile 与 tool-policy**——**连一个 server 不会绕过策略**；会话级 server/tool denial 由**实际 runtime 在下一回合开始前执行**（内置会话读进程内 MCP catalog，native harness 可能贡献它 thread-owned 的 catalog）；`--include 'search,read_*'` 之类只暴露部分工具。**要把 OpenClaw 的渠道会话暴露给别的 MCP 客户端，用 `openclaw mcp serve`**，不是这条连接路径。→ 判据：**"接上了"≠"能调了"**——还有 profile、policy、会话 denial 三层。
+- **提升层**：工具（MCP 指引预算）/ 工作流（describe 前置）。触发词：2,000 characters per server、instructionsHint、tool_describe、mcp serve。
