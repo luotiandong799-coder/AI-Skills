@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.26.0
+version: 1.27.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -418,3 +418,9 @@ modules: MI,KI
 - **★三种切换语义全是"改名/移动"，没有一次是复制**：**Share this store** = 给该 agent 现有的隔离 store **命名**并加入别的 agent——**是改名不是复制**，已在别的命名 store 里的 agent 会**切过来**；**Use shared store** = 把 agent 移到既有命名 store，**当前 store 里的东西既不迁移也不合并**；**Use own store** = 回到它先前的隔离 store，或回到一个**首次使用时才新建的空 store**，**不从共享 store 复制、也不删除任何东西**；当 agent 共享了自己的隔离 store，**那个 store 就变成命名 store；它之后若选回自己的 store，会拿到一个全新的空 store——没有隐藏私有副本**。这些变更需 **`operator.admin`**。→ 判据：**"切过去再切回来数据总还在"是错的**——共享后再切回，等于换了一块新盘。
 - **★会话的跨 partition 访问只有一条通道，而且默认不给**：**默认群/频道会话只读写自己的 conversation partition**；**owner 可以从 `Settings → Stores & sharing → Conversation access` 单独授予某个会话读其 agent 私有 partition 的权限**（同样需 `operator.admin`）。→ 判据：**"群里问一句就能读到主账号的记忆"默认不成立**——跨 partition 是逐会话显式授权的，不是群级默认。
 - **提升层**：工具（重复归属与 unassigned 语义）/ 模型（首次授权才创建、绝不重建空壳）/ 工作流（三种切换都不复制、会话授权逐条给）/ 可复用 Skill（"没有隐藏私有副本"这条判据）。触发词：effective store、unassigned、Use own store、Share this store、Conversation access、operator.admin。
+## r761A · Doctor 的三条诊断纪律：只报问题 · 归属不可证就不动 · 清理不确定就保留 findings（来源：docs.openclaw.ai `gateway/doctor/checks` 244,779B / sha256 d85889ec8582，2026-11-11 r761A 本轮实拉；逐串命中 `Problem-only skill and plugin notes` / `status shape cannot prove ownership` / `If subprocess cleanup cannot be confirmed, Doctor retains the server findings` / `Doctor defers MCP connections and records each enabled server with a follow-up command`）
+
+- **★诊断默认"只报问题"，但正常清单必须另有入口**：Doctor 对 skill 与 plugin **只输出问题项**，**健康的库存留给 `openclaw skills check` 与 `openclaw plugins list`**。→ 判据：**"Doctor 没报我"不等于"我的技能/插件都正常"**——报告只覆盖异常，覆盖完整要靠另一条可查的清单；把"无输出"读成"全绿"，是漏检最常见的样子。
+- **★状态形状证明不了归属时，只能报不能改**：对"LAN 绑定 Gateway 遗留的默认 HTTPS Tailscale Serve 路由"，**Doctor 不改这些路由，因为 status 形状无法证明 ownership**；确认确实 stale 之后，**只清它的根 handler 并手动配置受管的 loopback 入口**；退役的命名 Service 配置会在受管入口关闭时被移除，直到 operator 选定设备路由；自定义外部路由只给人工指引。→ 判据：**"看起来没人用"不是"可以删"**——能证明归属才动手，否则出报告加人工指引。
+- **★清理不能确认时，保留 findings 并追加 cleanup 诊断**：运行期工具 schema 检查**遇到失败的 MCP server 会继续跑完剩余检查**；**子进程清理无法确认时，Doctor 保留该 server 的 findings 并额外加一条 cleanup 诊断**，要求先 inspect/stop 受影响的 MCP 进程再重跑；**更新期间 Doctor 推迟 MCP 连接**，逐个记录已启用 server 与后续命令，**核心工具 schema 仍照常检查**，更新后用 `openclaw doctor --lint --only core/doctor/runtime-tool-schemas` 单独看 MCP 工具。→ 判据：**"清理不了"要变成"多一条诊断 + 明确的下一步命令"**——静默跳过，等于下次还在同一个状态上重跑。
+- **提升层**：工作流（诊断只报问题+正常清单分离、更新期分批检查）/ 模型（归属与清理证据不足的处理原则）/ 可复用 Skill（"不可证就不改""不可确认就保留证据"两条判据）。触发词：doctor checks、problem-only、ownership 不可证、MCP cleanup 诊断、defer MCP connections、runtime-tool-schemas。
