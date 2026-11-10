@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.30.0
+version: 1.31.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -443,3 +443,8 @@ modules: MI,KI
 - **★跑之前先 dryRun，跑之后按 cursor 续页**：`knowledge_relink` 在调用者有权限的分区里跑，**需要 writes 已启用**；**先 `dryRun: true`**——只报各类结果的计数与**每类最多 10 个例子**、不发布；`limit`（1–500，默认 100）限定一次检查多少条未链接 claim；用**相同 `dryRun` 值**跟着 `nextCursor` 直到 `null`；`include: "all"`（**仅 dry run**）列出**所有**当前既无链接页也无 source page 的 claim（不论哪个工具存的，供人工复核）——**relink 只链 remember 存的那些，其余只给人看**。→ 判据：**批量写操作的标准动作是"dry→读计数与样例→再实跑"**。
 - **★定时维护趟次的失效语义：不排期 ≠ 插件坏了**：默认每日 **03:30** 在 **Gateway 主机时区**跑，走**插件服务调度器**，因此**不出现在 OpenClaw automations**；`schedule` 是**五字段 cron**（分/时/日/月/周），按**配置时区的本地民用时**；**夏令时前跳**时——**被跳过的那一天不会丢掉次日匹配的午夜槽位**，而**不存在的本地时刻直接跳过**；**非法 schedule 或时区不会禁用插件**：只是**这一趟不排期**、记一条 warning，`Settings → Maintenance` 显示该错误。每趟**按 500 claim 一页**遍历**每个 store 与其中每个会话分区**；**不存在或未就绪的 store 跳过且绝不创建**；**一个 store 失败不阻断其他 store**；**插件重载或 store 重新分配会结束当前趟**；下一槽位与上次结果落在 `<state dir>/knowledge/registry.sqlite`；**Gateway 停机期间错过的槽位在下次启动 60 秒后补跑**；**两趟永不并发**；每趟记一条摘要日志，**任一 store 失败则记为 warning**；`operator.read` 及以上可在 `operatorRead` 为 true 时读同一份状态。→ 判据：**"没跑"要分清是没排上、时区错、还是插件停了**——三种表现不同，故障单别写成一种。
 - **提升层**：工具（relink 三级判定与 request ID）/ 工作流（dry→实跑→cursor 续页；补跑与不并发的运维预期）/ 可复用 Skill（无模型补链的写法）。触发词：knowledge_relink、subject_hint、ambiguous、dryRun、nextCursor、maintenance schedule。
+## r762B · 审计状态与风险等级是两个轴：要问"该怎么办"也要问"有多大权"（来源：docs.openclaw.ai `clawhub/security-audits` 274,311B / sha256 571529897a7f，2026-11-11 r762B 本轮实拉；逐串命中 `Risk level asks: "How much power is here?"` / `Audit status asks: "What should I do with this result?"` / `Audits are strong safety signals, but they are not a guarantee`）
+
+- **★审计状态回答"该怎么办"，风险等级回答"有多大权"，两轴不可互替**：**Audit status**——`Pass`（未发现 low 以上的问题）/ `Review`（先读 findings，**仍可能是合法发布**）/ `Warn`（存在高影响关注或警告信号，格外小心）/ `Malicious`（**不要安装**）/ `Pending`（审计未完成）/ `Error`（审计没跑成）。**Risk level** 描述的是**"按预期使用时的爆炸半径"**：`Low` 少量敏感权限或用户影响 / `Medium` 有实义权限（如账号访问、改数据）/ `High` 高影响权限、严重 findings 或恶意信号。原文举例：一个**发布类** skill 可能显示 `Review` + `Medium`——**这不代表恶意**，而是**目的相符但握有实义账号权限**。→ 判据：**只看 Pass 就装 = 只回答了一个轴**；两个轴一起读，才知道"能不能装"和"装完要盯什么"。
+- **★Pass 是安全信号不是安全保证，装前要过六项清单**：审计结果**不能保证无风险**（原文 `not a guarantee that a release is risk-free`），对**能发布内容、改数据、跑命令、读文件、访问生产系统**的工具尤其不能用 Pass 顶替判断。装前逐项看：① 审计整体状态；② 风险等级；③ 列出的 findings；④ **所需凭据、权限或环境变量**；⑤ owner / 来源 / 版本 / changelog / 下载量 / 星标等信任信号；⑥ findings 的"是什么"与"为什么被标记"。→ 判据：**"它要什么权限"比"它评了几级"更该先读**——权限清单决定爆炸半径的落点。
+- **提升层**：模型（两轴判断框架）/ 可复用 Skill（安装前六项清单）。触发词：audit status、risk level、Review + Medium、Pass 不是保证、findings。
