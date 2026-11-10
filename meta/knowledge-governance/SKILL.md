@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.20.0
+version: 1.21.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -371,3 +371,13 @@ modules: MI,KI
 - **★语义检索是"先草图后精排"，不是一把算到底**：PostgreSQL 侧**先用 binary sketches 预选候选**，再**按精确 cosine 距离在一份派生的 float32 向量投影上重排**；**候选 ID 范围很小时走精确检索**。→ 判据：**大候选集用近似预选 + 精确重排**，小集合直接用精确——两档都上近似是白费。
 - **★转录召回有窗口，别把"查到 200 条"当"查全了"**：记忆转录召回保留**既有的 200 候选窗口**，之后做**会话可见性检查**；它**不承诺窗口之外的完整召回**，也**不承诺 SQL 级的会话权限过滤**。→ 判据：**召回上限要写在结论里**——把有界窗口说成"全库检索"，是最容易骗过自己的失真。
 - **提升层**：工具（外部记忆插件、快/慢工具面、检索两段式）/ 工作流（密钥与部署归属、父观察子）/ 可复用 Skill（"能检索就别问答""召回有窗口"两条判据）。触发词：Honcho、honcho_ask、depth quick/thorough、binary sketch、200 候选窗口。
+## r750C · 记忆分层与写入边界七条：写入是难点 · 五层注入时机 · 常驻与按需分开 · 晋升只走门控 · 来源封闭集永不默认 owner · 会话类型门 · 污点按 turn 传播（来源：docs.openclaw.ai `concepts/memory-architecture` 300,507B / sha256 d1284190d1ee + `concepts/memory-builtin` 303,531B / sha256 8bf1fe723ac5，2026-11-10 r750C 本轮实拉；逐串命中 `Writing is the hard part` / `LongMemEval, arXiv:2410.10813` / `Nothing crosses from episodic to curated without passing the promotion gates` / `It is never defaulted to` / `Session-kind gating` / `the rest of that turn is marked tainted`）
+
+- **★"写什么"比"怎么索引"重要，所以整理必须离开繁忙的回复路径**：原文把 "Writing is the hard part" 列为五条设计原则之一，并引 **LongMemEval（arXiv:2410.10813）** 的结论——**笔记文件的检索效果足以和重得多的设计竞争，真正拖垮记忆系统的是不可靠的"写入时整理"**；因此 OpenClaw 把 curation **从回复路径挪进一个专门的后台 pass**。→ 判据：**记忆系统的瓶颈在写入侧**——索引做得再花，垃圾进就是垃圾出。
+- **★五层记忆，每层的"谁写、什么时候注入"都不同**：**Instructions**（AGENTS.md 与工作区指令文件）**只由人写、会话开始永远注入**；**Curated core**（MEMORY.md / USER.md）由 dreaming 整合或用户直接要求写、**会话开始时按预算注入且要求 provenance 合格**；**Episodic**（`memory/YYYY-MM-DD.md`、会话转录）由 agent 工作中、memory flush、transcript capture 写、**召回时才注入，不在会话开始加载**；**Prospective**（standing intents 的 SQLite 与 cron）由 intent 工具与定时任务写、**只在触发时注入**；**Review**（DREAMS.md、dreaming 报告）**从不注入，只给人读**。→ 判据：**"这条记忆该在什么时候出现"要在建层时就定**——把 review 层也塞进上下文，等于把草稿本当档案柜。
+- **★curated 与 episodic 的边界是整套系统最要紧的一条线**：curated 文件**小、provenance 合格时通常已在上下文里、只通过带门控的整合写入**；episodic 文件**大、append 友好、只经搜索工具或 Active Memory 检索，不在会话开始加载**；**episodic 里的任何东西都不能绕过 promotion gates 升进 curated**。→ 判据：**大而全的日志不许自动"毕业"成常驻记忆**——毕业要走门，不走检索。
+- **★晋升靠门控，不靠"被搜到很多次"**：一条内容能不能进长期记忆，由**资格/分数/阈值/匹配/生命周期这些固定代码规则**判定；模型判断只在**确实需要语言判断的地方**介入，且**始终被固定规则圈在边界内**。→ 判据：**"出现频率"是信号不是通行证**——把热度当晋升标准，噪声会自己把自己升上去。
+- **★来源是封闭集，且**永不默认成 owner**：origin class 只有四个——`owner`（owner 在可信渠道亲手写的）、`agent`（agent 从 owner 内容派生的）、`untrusted`（网页/工具输出/群聊非 owner 参与者等外部内容派生的）、`system`（heartbeat prompt、cron preamble 等运行时指令）；分类保守——**判不出来源时，外部派生一律 `untrusted`、含运行时指令一律 `system`，绝不默认 `owner`**。另外还有 session kind（interactive / cron / heartbeat / sub-agent）与 observed timestamp + supersession key（用来让新观察**取代**旧事实而不是并存）。→ 判据：**默认值是最强的权限授予**——"不知道就算自己人"是记忆投毒最常见的入口。
+- **★按会话类型设门：cron / heartbeat / sub-agent 不产出长期记忆候选**：这些会话**可以写任务产物，但产出的东西一律不具备晋升资格**；理由很硬——生产审计发现绝大多数自动捕获的记忆是**运行时指令的复述、心跳噪声、召回反馈回环**。→ 判据：**定时与后台会话是"执行者"，不是"记忆作者"**——不然系统会自己给自己灌噪声。
+- **★污点按 turn 传播，而不只按片段标注；声明覆盖就是缺口**：当一个**工具结果声明自己是网络来源**（web fetch、浏览器读取、搜索结果），**这一轮剩余部分全部被标记为 tainted**——该结果之后产生的每条 assistant 消息都带污点，记忆分类把它按 `untrusted` 处理，**即使在 owner 的 turn 里也一样**；**污点在下一条用户消息到达时清除**。缺口是：**只有声明了网络来源的工具才参与**——本地文件读取这类未声明的工具不会污染 turn，其派生文本仍按正常 turn 派生来源（owner turn 里记 `agent`）。→ 判据：**跨片段传播比逐条标注更防得住拼装攻击**，但**没声明来源的工具就是这条防线的盲区**——接入工具时把"是否声明网络来源"当成必填项审查。
+- **提升层**：模型（来源分类与污点语义）/ 工具（五层注入面、后台 curation pass）/ 工作流（晋升门控、会话类型门）/ 可复用 Skill（"写入是难点""默认值即授权"两条判据）。触发词：LongMemEval、curated core、episodic、origin class、session-kind gating、tainted turn。
