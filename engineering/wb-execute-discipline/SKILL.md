@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.345.0
+version: 3.346.0
 agent_created: true
 module: EI
 modules: EI
@@ -5166,3 +5166,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★readiness 校验的是"这个租约的真实身份"，不是配置里写的身份**：readiness 检查**实际 lease 的身份、共享工作区、频道访问、Gateway 连接与 advertised scopes**；完整生命周期还额外需要 driver 的 `reactions:read` / `reactions:write` / `files:read` / `files:write`。→ 判据：**预检要读运行时事实**——读配置只能证明"我以为连的是谁"。
 - **★两条通道两种角色，写路径也要分开**：**driver 走 Web API 调用，只有 SUT 拥有 Socket Mode**；WhatsApp 侧则是**driver 账号由 harness 控制、SUT 账号由子进程 Gateway 经内置插件启动**，group 场景需 `OPENCLAW_QA_WHATSAPP_GROUP_JID` 才启用。→ 判据：**驱动与被测必须两个身份**——同一个账号既发又收，测不出投递。
 - **提升层**：工作流（证据分级、清理顺序、readiness）/ 工具（scope、opt-in flag、单次原生写）/ 可复用 Skill（"证据只背自己那段"的写法）。触发词：readback、Bot OAuth scopes、write receipts、incomplete cleanup、agentE2e、Socket Mode。
+## r748C · 执行边界与队列准入七条：工作区是默认目录不是沙箱 · 隔离必须显式开 · worktree 白名单靠注册不靠 .git · 状态目录与工作区分家 · 派生规则与"共享根≠分配" · 有界抢先不饿死 · 排队消息不改运行中 turn 的读一致性（来源：docs.openclaw.ai `concepts/agent-workspace` 285,628B / sha256 7fe2e2b4a963 + `concepts/queue` 306,606B / sha256 1a7fb2c3787f，2026-11-10 r748C 本轮实拉；逐串命中 `default cwd, not a hard sandbox` / `copied .git file alone grants no access` / `Naming a shared root does not assign it to an agent` / `bounded head start` / `running turns are never preempted` / `queueDepth=0`）
+
+- **★工作区是"默认当前目录"，不是沙箱**：工具按工作区解析相对路径，但**绝对路径仍能到达宿主机其它位置**，除非启用 sandboxing；要隔离就显式配 `agents.defaults.sandbox`（可 per-agent）。→ 判据：**"默认目录"和"边界"是两件事**——把默认当成限制，等于没限制。
+- **★沙箱开着也要看 `workspaceAccess`**：启用沙箱且 `workspaceAccess` 不是 `"rw"` 时，工具运行在 **`~/.openclaw/sandboxes` 下的沙箱工作区**，不是你宿主的工作区；**容器沙箱挂载保持自己的边界**。→ 判据：**验边界要验"实际在哪个路径跑"**，不是验开关有没有打开。
+- **★Git 工作树的访问权靠"当前注册"，复制一个 `.git` 不授予任何权限**：宿主侧文件工具**允许工作区仓库已注册的 Git linked worktree**；**每次写都检查当前注册并解析文件系统别名**；**只复制一个 `.git` 文件拿不到访问权**；其它仓库与 Git 元数据都在范围之外。→ 判据：**工作树白名单是运行时查表，不是文件布局推断**。
+- **★工作区与状态目录职责分离，且路径有解析优先级**：`~/.openclaw/` 存**配置、凭证、会话**，工作区只放工作文件；默认位置 `~/.openclaw/workspace`，`OPENCLAW_PROFILE` 非 default 时变 `~/.openclaw-<profile>/workspace`，**`OPENCLAW_WORKSPACE_DIR` 覆盖前两者**；非默认 `OPENCLAW_STATE_DIR` 时默认工作区为 `<state-dir>/workspace`（含定时维护与初始 `main` 条目）。→ 判据：**先算清"这个 agent 的目录到底是哪条规则给的"**——多规则叠加时不推演，就会写到别处。
+- **★多 agent 的默认工作区按规则派生，命名共享根不等于分配**：显式多 agent 名册里，**未写 `workspace` 的条目**用 `<agents.defaults.workspace>/<agentId>`（若该根已配置），否则 `<state-dir>/workspace-<agentId>`；**光把某个共享根命名出来，不会把它分配给任何 agent**。→ 判据：**"我给它起了名"不等于"它归它"**——归属要有显式赋值。
+- **★队列是 lane-aware FIFO，优先级只有"有界抢先"**：每个 lane 用可配并发上限排空（未配置 lane 默认 1；`main` 用 `max(8, 可用 CPU 并行度*4)`；普通子 agent 每 spawn 会话默认 8；Swarm collector 每 group 默认 32）；**前台最多抢先正常任务 15s、后台最多 30s**，超过之后新到的前台**不能一直越过旧任务**；**正在跑的 turn 永不被抢占**。→ 判据：**优先级要有上限，否则低优先级任务会被饿死**——饿死的队列表面"没报错"，实际永不执行。
+- **★排队消息不改运行中 turn 的读一致性，但改写/压缩/删除/换分支会**：入站消息**可在其 turn 进邮箱前持久化**；**运行中的 turn 读的是一致 transcript 前缀**，后来排队的消息**不会让这次读取失效**；**但 rewrite、compaction、deletion、branch 变更仍会使其失效**；**排队的回复与进度更新保留其提交请求的授权**，另一个 turn 完成**不会让该排队请求失效**；**`queueDepth=0` 也可能在等**——session mailbox 深度与全局 lane 占用是两个计数。→ 判据：**"在队列里"和"在 mailbox 里"要分开计数**；把两者当一个数看，会误判"没排队"。
+- **提升层**：工作流（边界验证、归属赋值、队列诊断）/ 工具（sandbox/workspaceAccess、worktree 注册、lane 上限）/ 可复用 Skill（"默认≠边界""注册≠文件布局"两条判据）。触发词：default cwd、workspaceAccess、linked worktree、OPENCLAW_WORKSPACE_DIR、lane-aware FIFO、queueDepth。
