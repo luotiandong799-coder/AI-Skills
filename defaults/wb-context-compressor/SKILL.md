@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.916.0
+version: 3.917.0
 module: CI
 modules: CI
 ---
@@ -4948,3 +4948,9 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★延后工具读不到指引时，`instructionsHint` 是显式信号**：**若 discovery 里出现 `instructionsHint`，必须在调用工具前用 `tool_describe`（或 Code Mode handle 的 `describe()`）把 server 指引加载进来**；不先 describe 就调，等于在缺用法约束的情况下调用。→ 判据：**看到 hint 就是"先去读说明书"**，不是提示可忽略的提示。
 - **★连接不等于放权；反向桥接是另一条命令**：server 定义在 `mcp.servers`，**它暴露的工具仍走同一套 tool-profile 与 tool-policy**——**连一个 server 不会绕过策略**；会话级 server/tool denial 由**实际 runtime 在下一回合开始前执行**（内置会话读进程内 MCP catalog，native harness 可能贡献它 thread-owned 的 catalog）；`--include 'search,read_*'` 之类只暴露部分工具。**要把 OpenClaw 的渠道会话暴露给别的 MCP 客户端，用 `openclaw mcp serve`**，不是这条连接路径。→ 判据：**"接上了"≠"能调了"**——还有 profile、policy、会话 denial 三层。
 - **提升层**：工具（MCP 指引预算）/ 工作流（describe 前置）。触发词：2,000 characters per server、instructionsHint、tool_describe、mcp serve。
+## r768A · 上下文引擎拿到的是"可写副本"，投影靠返回值与 epoch；自持消息库用不透明游标追平宿主（来源：docs.openclaw.ai `plugins/architecture-internals/context-engines` 245,330B / sha256 49dd97f4b70b，2026-11-11 本轮实拉）
+
+- **★引擎改的是副本，只有"返回"才进入模型上下文**：上下文引擎插件通过 `api.registerContextEngine(id, factory)` 注册，再用 `plugins.slots.contextEngine` 选定当前引擎，**接管 ingest / assemble / compaction 三段会话上下文编排**。关键所有权：**传给注册引擎的消息输入是"可写的隔离副本"**——引擎可以在 `assemble()`、`afterTurn()`、`ingest()`、`ingestBatch()`、`commitTurn()` 里改嵌套内容，**但不会改动宿主保留的 transcript**；**只有在 `assemble()` 里把这些消息返回出去，这些编辑才成为模型上下文**。另一条同步性约束：**宿主要在调用非 legacy 引擎的 `assemble()` 之前，完成已注册的异步 memory prompt 准备**；`buildMemorySystemPromptAddition(...)` **保持同步，并在 `assemble()` 活跃期间读那份不可变的 run 快照**——**必须把传入的工具与引用上下文原样透传，这份快照才不会跨 run 边界**。→ 判据：**"我改过了"不等于"模型看到了"**——没返回的编辑只存在于副本里；**改副本是安全动作，返回才是生效动作**。
+- **★持久后端线程用 `thread_bootstrap` 投影，靠 epoch 决定何时失效**：当活跃 harness 有持久后端线程时，`assemble()` 可以返回 `contextProjection`；**legacy 的逐回合投影则不要返回它**。返回 `{ mode: "thread_bootstrap", epoch }` 表示**这段组装好的上下文只注入后端线程一次、之后一直复用，直到 epoch 变化**；**引擎自己的语义上下文改变后（例如引擎自有的一次压缩）必须换 epoch**。宿主**可能在线程引导投影里保留工具调用元数据、输入形状与工具结果，好让新线程保持工具连续性**；**但工具结果的文本不做 secret-masking**。→ 判据：**epoch 是"这段上下文还有效吗"的开关**——语义变了不换 epoch，等于把旧上下文当新上下文继续喂；**投影里带着工具结果，就等于带着可能未脱敏的内容**。
+- **★自持消息库的引擎要用"不透明游标 + reset-window"追平宿主，而不是自己数偏移**：保留自己消息存储的引擎，用 `openclaw/plugin-sdk/context-engine-transcript-runtime` 的 `readSessionTranscriptVisibleMessageDelta(...)` **跟随宿主的 transcript**；**把返回的不透明 cursor 持久化为引擎的 watermark**，这样**每次 bootstrap 只读新增条目**；**并传 `start: "reset-window"`，让一次全新的排空从最近一次同会话 reset 开始**。→ 判据：**cursor 是 watermark 不是 offset**——别自己算索引、也别假设它可解析；**reset 之后从最新 reset 点开始排空，不是从头重放整段历史**。
+- **提升层**：工具（`registerContextEngine` 的副本/返回语义、`thread_bootstrap` 投影）/ 工作流（epoch 变更时机、bootstrap 增量读）/ 可复用 Skill（"改了副本≠生效""cursor 是 watermark 不是 offset"）。触发词：registerContextEngine、contextProjection、thread_bootstrap、reset-window。
