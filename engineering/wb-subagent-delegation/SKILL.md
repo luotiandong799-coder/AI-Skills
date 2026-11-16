@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.80.0
+version: 1.81.0
 agent_created: true
 module: OI
 modules: OI
@@ -375,3 +375,8 @@ modules: OI
 - **★公开访问有明确排除清单，且它只覆盖"对话面"**：开启后，任何拿到**普通线程 URL** 的人可匿名读**现有与未来的对话文本、共享图片、已保存的内嵌 widget、工具步骤摘要**；而**工具结果文本、推理过程、文件下载、隐藏消息、内部元数据仍然排除**。→ 判据：**公开前先问"这条通道会不会漏出推理与工具原文"**——摘要可公开不等于证据可公开。
 - **★管理员能管别人的会话，但不继承归属与执行策略**：持 `operator.admin` 的已认证控制台管理员**可以在该网关上以对话方式管理任何自动化会话**（含由别的渠道或别人创建的任务），这份权限来自**被准入的管理员轮次**，不靠渠道身份与网关 profile 匹配；但它**不转移任务的创建者归属，也不改变其已排定的执行策略**；agent 用 `sessions_create` 建会话时**归属规则与可见的 `sessions_spawn` 一致**，开篇消息标明 agent 是作者，**agent 发起的执行单独记 invoker，与被代表的人分开**。→ 判据：**"能操作"和"算谁的"必须分开记**——把管理员操作记成创建者行为，审计就失真了。
 - **提升层**：工作流（三层归属、发布权锚点、管理员越权边界）/ 工具（`createdActor`、`sessions_create`/`sessions_spawn` 归属、公开访问开关与排除项）/ 可复用 Skill（会话共享与归属检查清单）。触发词：multi-user、createdActor、owner assignee、participant 32、public access、tool-result excluded、operator.admin、sessions_create、invoker。
+
+## 输出上限是承重设计：不设返回量与形态，subagent 只是把垃圾搬了个地方（来源：automater.ai《Context Engineering Playbook》2026-08-19 + LangChain《Context Engineering with Deep Agents》2026-10-14 实拉，r899A）
+- **必须先在 subagent 契约里写清"返回什么形态、多少字"**（例：最多 300 词，只给相关文件 + 行号 + 一段机制说明，禁止 dump 文件全文）。返回 4,000 字的 subagent 并未隔离噪声，只是把噪声平移进主上下文。
+- **适用判据看子问题性质**：有界、可独立回答、不需要逐步影响主线推理的（"找出所有 import 这个废弃函数的文件"）适合外包；需要沿用主线多轮上下文的（"根据我们讨论过的一切判断这笔退款该不该批"）不适合——拆出去等于丢掉它需要的上下文。
+- **判据**：写不出输出上限，说明这个子问题还没被界定成可交付物，就先别拆。**提升层**：工具（subagent 契约）。
