@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.111.0
+version: 1.112.0
 module: CI
 modules: CI
 ---
@@ -271,3 +271,7 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## 大脚本别读进上下文：先 `--help` 当黑盒跑（来源：skills.sh `anthropics/skills`·webapp-testing，2026-11-16 实拉 `a65e8c922645`）
 - 技能自带 helper（如管服务生命周期的 `with_server.py`）**存在意义就是被直接调用**；规则是**先 `--help` 再运行，绝不先读源码**——这类脚本通常很大，读进来就是几千 token 的污染。
 - 只有"跑过、确认需要定制"时才允许读源码；`--help` 是第一入口，源码是最后手段。
+
+## 参考文件切小 + 正文写清"何时读它"（来源：agentskills.io `specification` + `best-practices`，2026-11-17 实拉 `1133b01f5993` / `242ed0f56504`）
+- `references/` 按用途切：详细参考 `REFERENCE.md`、表单模板 `FORMS.md`、领域文件分主题；**文件越小，按需加载时耗的上下文越少**。
+- 引用必须带触发条件：**"API 返回非 200 就读 references/api-errors.md"** 优于 "详见 references/"——后者要么全读（白烧）要么不读（漏约束）。
