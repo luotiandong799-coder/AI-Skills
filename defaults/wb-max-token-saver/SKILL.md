@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.109.0
+version: 1.110.0
 module: CI
 modules: CI
 ---
@@ -261,3 +261,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★闸门按"组织身份"合并账号，一分钟过期，且不跨进程**：当**显式组织头或观察到的 provider 错误指向同一组织**时，账号共享一个闸门；在那之前**凭据各自独立**，**没有账号身份的请求无法被协调**。状态在内存里，**在最后一次 retry floor 之后一分钟过期**；**成功的流量不会延长恢复节奏**。它**不协调其它 Gateway 进程**，也不覆盖 native harness 传输（如 Codex app-server）——那些保留自己的传输与重试策略。新的 turn 在有后续合格候选时**绕开处于闸门中的模型**；若所有合格候选都饱和，则让**最早可重试的那个**进入共享闸门。→ 判据：**"同一个组织"要靠可验证的身份判定，不靠看起来像**——按 provider 名合并，会把不同账单的账号绑在一起。
 - **★输出上限是独立故障，最多续写一次**：**输出 token 上限与瞬时 provider 故障是两回事**：嵌入式运行时对**被截断的 Responses 工具调用**、或**仍需回答的空 length stop**，**最多允许一次续写**——记一条 output-limit notice，**续在已保存的 transcript 上**，保留已完成动作；**第二次触顶就把未完成的结果交出来**。**raw 模型运行与 `promptMode: "none"` 因为带不了这段历史，直接暴露输出上限而不重放原请求**。→ 判据：**"截断"和"故障"要分开处理**——把截断当故障重试，会把半截回答变成重复劳动。
 - **提升层**：工具（两段式切换参数、TPM 闸门、`Retry-After` 优先级、续写一次）/ 工作流（候选计费口径、同模型恢复顺序、交互优先级与 sticky 会话）/ 可复用 Skill（失败切换成本核算与限流排队清单）。触发词：auth-profile rotation、model fallback、unknown model skips credentials、discarded candidate cost、total cost unknown、bounded same-model recovery、TPM admission gate、100–250 ms jitter、output-limit continuation。
+
+## 节省必须能指向一次有对照的实测：费率≠体量、相关≠因果、无对照写未知（来源：skills.sh `juliusbrussee/caveman`·caveman-stats / caveman-learn，2026-11-16 实拉 `48590115ed7f` `bbff73b6ab18`）
+- **只打印工具给的原文，不自行计算/重算/重新取整**；**savings 无对照一律记为未知**——不得从输出计数、缓存读数或当前模式推断省下的 token/百分比/金额。
+- **`cache_efficiency` 是费率不是体量，永不与其它项相加**；**会话"无 commit 占比"是相关性观察，要连 caveat 读出，不许说成"没 commit 就是浪费"**；**子代理花费仅作可见性，不许转成"少派子代理"的建议**。
+- **跨宿主不混用**（A 宿主的转写不能当 B 宿主的用量）。
+- 判据：任何"省了/提升 X%"都必须指向一次有对照的实测；没测出来写"未知"比给漂亮数字更有用。
