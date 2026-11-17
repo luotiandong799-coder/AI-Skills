@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.121.0
+version: 1.122.0
 module: CI
 modules: CI
 ---
@@ -310,3 +310,7 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## 技能文本 >500 行就加层，不加字数（来源：`anthropics/skills`·skill-creator，2026-11-17 实拉 dcd4803e61e9）
 - 三级加载：description 常驻 → 正文按需 → 参考文件按需；超 300 行的参考文件加目录。
 - 判据：写不下不是去删，是去加一层索引并写清"什么时候读它"。
+
+## 排清单必须带强度分档和一条首选（来源：`mattpocock/skills`·improve-codebase-architecture，2026-11-17 实拉 35b03a3db61e）
+- 三档：Strong / Worth exploring / Speculative，末尾写"先做哪个、为什么"。
+- 判据：只列不排＝把判断成本原样退回给对方。
