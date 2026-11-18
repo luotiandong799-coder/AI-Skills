@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.3.0
+version: 1.4.0
 module: SI
 modules: SI
 ---
@@ -80,3 +80,11 @@ modules: SI
 - **★"我们拦住了 95% 的攻击"在安全语境里是不及格，不是卖点**：攻击者只需要成功一次，防御必须每次都成立；原文对 guardrail 产品明确表示"深度怀疑"，并指出**一旦用户自行混搭工具，厂商侧的修补根本兜不到你**。→ 判据：**概率型防御不能用来给结构性风险背书**；**能不给组合，就不要指望拦截**。**提升层**：模型（风险判断口径）。
 - **★prompt injection 的原意是"可信指令与不可信内容混进同一个上下文"，不是"骗模型说错话"**：后者属于 jailbreak；把这个词理解错，就会得出"模型出丑是厂商的事、与我无关"的结论——而真正的风险是**你的私有数据被一段网页/邮件里的指令带走**。→ 判据：**只要 agent 同时接触"你的数据"和"别人写的内容"，就属于这一类风险，与模型是否"听话"无关**。**提升层**：模型（概念分界）。
 - **★可执行的安全目标只有一句：一旦摄入了不可信输入，就必须把该输入约束到"不可能触发任何有后果的动作"**（原文引 Design Patterns 论文的核心表述）；并且**外泄通道远比"发邮件"宽**——一次 HTTP 请求、一张带参数的图片 URL、甚至给用户一个可点击链接，都能把数据带出去。→ 判据：**按"动作"授权，不按"内容"授权**：读入不可信内容的那条链路，不给写/发/删/请求外网的权限。**提升层**：工作流（权限切分）。
+
+## r946C · 安全边界五条：浏览器配置档即敏感状态 · SSRF deny 先于 allow 且覆盖 apex · 入口收窄≠内容可信 · 解码文本仍不可信 · 第三方技能视为自选信任的代码（来源：OpenClaw 官方《Browser control risks》`docs.openclaw.ai/gateway/security/browser-control.md` 7,264 B / `e70981e4ba91` +《Security and access control》`docs.openclaw.ai/help/faq/security-and-access-control.md` 7,464 B / `e150435fd7cd`，2026-11-18 实拉）
+
+- **（r946C-1）浏览器配置档本身就是敏感状态：能驱动它 ≈ 拥有它已登录的一切**：原文 "If that profile already has logged-in sessions, the model can access those accounts and data - **treat browser profiles as sensitive state**"；用专用 profile（默认 `openclaw`）而不是日常主 profile；"Chrome MCP existing-session mode is **not 'safer'** - it can act as you in whatever that host Chrome profile can reach"；远程网关下 "browser control" 等价于对该 profile 可触达范围的 **operator access**。→ 判据：**评估权限要问"这个 profile 里已经登录了什么"，不是问"这个工具叫什么"**；"沿用现有会话更省事"往往意味着把个人账户一起借出去。**提升层**：模型（权限等价）。
+- **（r946C-2）SSRF 默认严格：deny 先于 allow、先于 DNS，通配不覆盖 apex**：`browser.ssrfPolicy.dangerouslyAllowPrivateNetwork` 默认未设 → 私网/内网/特殊用途目的地**默认全阻**（严格模式为默认）；`blockedHostnames` **在 DNS 之前、并且在任何 allow 规则之前**拒绝精确主机与通配子域；**`*.example.com` 不屏蔽 apex `example.com`**，要两条都写；放行用通配感知的 `allowedHostnames`。拦截发生在**交互期间**：click/坐标点击/hover/拖拽/滚动/select/press/type/表单填充/evaluate 都会在 **HTTP 请求字节发出前**拦下被禁的顶层与子帧文档加载，动作后再做短暂 grace 复查最终 URL；但"**tab 或 frame 已所在 origin 的文档仍允许**"（页面可自重载、跟随自身链接）；脚本请求的被禁导航取消并保留当前页，非脚本请求（地址栏/刷新/后退）显示浏览器拦截页。→ 判据：**deny 必须写在 allow 之前**，否则"先放通配再封单点"永远封不住；**通配与 apex 是两条规则**，别假设一条管两边。**提升层**：工具（网络边界）。
+- **（r946C-3）"谁能发消息"与"内容可不可信"是两道独立闸**：配对默认下，陌生人 DM 只拿到配对码、消息不进模型（待处理请求每渠道上限 3）；但原文紧接着说 "**Prompt injection is about untrusted content, not just who can DM the bot**"——即使只有你一个发送者，读到的网页、邮件、文档、附件、粘贴的日志都可能携带指令；**最大风险是工具开着时**，模型可能被诱导外泄上下文或代你调工具。→ 判据：**把入口收窄不等于把内容洗干净**；对"读不可信内容"的 agent 应改只读/无工具 reader，或关掉 `web_search`/`web_fetch`/`browser`。**提升层**：模型（威胁建模）。
+- **（r946C-4）"已经解码成文本"不等于"已经安全"，抽取文本要包边界标记**：OpenResponses 的 `input_file` 与媒体附件抽取都"**wrap extracted text in explicit external-content boundary markers** instead of passing raw file text"——解码后的文档/附件文本按不可信内容对待，而不是直接当正文塞进上下文。→ 判据：**PDF/OCR/附件正文进模型前要先打"这是外部内容"的标记**；否则一份带指令的文档和一条用户指令在上下文里长得一样。**提升层**：工具（输入侧）。
+- **（r946C-5）第三方 skill / plugin 是"你选择信任的代码"，平台扫描不是安全边界**：ClawHub 页面会在安装前展示扫描状态，但 "**scans are not a complete security boundary**"；OpenClaw **在插件/技能安装或更新时并不内建本地危险代码阻断**，要靠 operator-owned `security.installPolicy` 做 allow / warn / block；更安全的模式=可信作者 + 固定版本 + 启用前读一遍 + 窄 allowlist + 沙箱跑 + 不给宽泛的文件/exec/浏览器/密钥权限。→ 判据：**"平台扫过"只能降一点风险，不能替代自己的安装策略**；装了第三方技能就等于给它那份权限。**提升层**：工作流（供应链）。
