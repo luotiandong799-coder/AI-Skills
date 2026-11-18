@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。
 module: DI
 modules: DI,TI
-version: "1.4.0"
+version: "1.5.0"
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -159,6 +159,13 @@ version: "1.4.0"
 - **r715C-3 权重脱离量表无意义；swing 式诱导与多利益相关方聚合前提**：墨尔本 CEBRA 逐字 `criteria weights, taken on their own, are meaningless`、`weights and performance scales must be aligned`；权重反映的是**该准则上备选的实际取值范围**（Edwards & Barron 1994 逐字 `weights reflect the range of the attribute (criterion) being weighted, as well as its importance`），改量表必须同步改权重，否则只重标定评分尺度就能翻盘（`the final ranking of options can be sensitive to changes in the performance scoring scales`）。Dyer 1990 p.256 诱导法：先告知决策者各准则**实际变动区间**，再问「从最差到最好这一整段变化」相对另一准则同等变化的重要度（SMART/swing 思路），而非抽象问「哪个更重要」。多利益相关方在未定义指标尺度时各按心中不同量表给权重，`any aggregation of these individual weights into group weights rather meaningless`。改用**绝对标度**（高/中/低，Saaty 1987 absolute scale）可使排名不随选项集变化。⇒ 判据：与 §四硬护栏「权重必须由用户确认」互补——那条管**谁来定**，本条管**定之前必须先固定 0/1 端点含义**；报加权结论时附「量表端点定义」，跨方比较先统一量表。
 
 **提升层**：可复用 Skill（多方案权衡）/ 工作流（结论稳健性声明）。触发词：rank reversal、秩反转、total rank reversal、IIA、Luce-Raiffa axiom 7、Belton & Gear、Dyer 1990、Distributive/Ideal 合成模式、absolute scale、权重与量表对齐、swing weighting、量表端点、组权重不可聚合、选项集扰动复核。
+
+## 十二、二阶决策四条：三时间尺度 · 后果表 · 生态响应 · 一阶负二阶正（来源：Farnam Street《Second-Order Thinking: What Smart People Use to Outperform》`fs.blog/second-order-thinking/`，2026-11-18 实拉，112,897 B / hash `56d49e3074a9`）
+
+- **（r940C-1）"然后呢？"要配三个时间尺度一起问，而不是问一次就收**：原文的落地动作是"**Always ask yourself, 'And then what?'**"再叠加"**Think across time — 10 分钟 / 10 个月 / 10 年分别长什么样**"。→ 判据：**只写即时后果的方案，就是一阶思维**；把同一决策在三个尺度上各写一行，能立刻暴露"短期好看、中期反噬"的选项。**提升层**：模型（决策推演）。
+- **（r940C-2）把后果拆成 1 阶 / 2 阶 / 3 阶写成表，才叫推演**：原文建议"**create templates with 1st, 2nd, and 3rd order consequences**——写下决策与各级后果，**定期回看以校准判断**"。→ 判据：**能写成三列表的才叫推演，只存在脑子里的叫感觉**；回看这一列是校准器——它把"我当时以为"和"实际发生"对上，长期才有一阶/二阶的判断力。**提升层**：可复用 Skill（决策模板）。
+- **（r940C-3）二阶效应大多来自"别人对你的动作做出反应"，要按生态逐方问**：原文点名四类回应者——**员工、竞争者、供应商、监管者**，并提醒"**答案常常是几乎无影响，但你要在看清楚一阶与二阶之后再决定**"。→ 判据：**凡是"别人也会跟着调整"的决策，效应会被对冲**（你降价、对手也降，份额不变、利润全掉）；不问生态响应就做二阶推演，等于默认世界静止。**提升层**：工作流（决策评审）。
+- **（r940C-4）"一阶为负、二阶为正"的机会最容易被筛掉**：原文："**A lot of extraordinary things in life are the result of things that are first-order negative, second order positive**"——即时没回报不等于错，只意味着**按一阶思考的人不会去做，竞争更少**。→ 判据：**用"是否立刻见效"筛机会，会系统性错过二阶为正的选项**；评估这类决策要把"短期难看"从否决理由里摘出来，单独记为成本。**提升层**：模型（机会评估口径）。
 
 ## 十一、来源（2026-11-08 r715C 实拉，逐串核验）
 
