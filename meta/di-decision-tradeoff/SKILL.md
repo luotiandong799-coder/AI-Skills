@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。
 module: DI
 modules: DI,TI
-version: "1.5.0"
+version: "1.6.0"
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -173,3 +173,11 @@ version: "1.5.0"
 - `www.sciencedirect.com/science/article/abs/pii/S0377221799000405` —《On the relativity of relative measures》：Distributive vs Ideal 两模式逐字、Saaty 1994 要求显式选择、Tversky 等「反转本应发生」、Vargas 1997 乘法合成反例。
 - `cebra.unimelb.edu.au/__data/assets/pdf_file/0011/2220887/0607_0610.pdf` —《Uses and Misuses of MCDA》：权重脱离量表无意义、Edwards&Barron 原句、Dyer p.252/p.256 诱导法、多方聚合前提、绝对标度。
 - `edisciplinas.usp.br/pluginfile.php/8024038/mod_resource/content/2/Paper%202.Remarks-on-the-analytic-hierarchy-process.pdf` — Dyer《Remarks on the AHP》：A4 稀释 8/18→9/12 的数值例、hierarchic composition 失效、supermatrix 175 次比较的成本量级。
+
+## r944C · 取舍五条：能力档位要列成"档位→禁用项"表 · 收敛要降档留证 · 取不到不退回更宽 · 控制面默认 deny · 污点后看授权归属（来源：OpenClaw 官方《Workspace access》`docs.openclaw.ai/gateway/sandboxing/workspace-access.md` 37,627 B / `5152b8945597` +《Tool and agent permissions》`docs.openclaw.ai/gateway/security/tool-permissions.md` 17,172 B / `b48a92a7b0d3`，2026-11-18 实拉）
+
+- **（r944C-1）访问档位要写成"档位 → 具体禁用项"的表，不要只写形容词**：`agents.defaults.sandbox.workspaceAccess` 三档——`none`（**默认**，只在隔离的沙箱工作区读写，agent 工作区**不暴露**）/ `ro`（agent 工作区**只读挂载**在 `/agent`，并且**同时禁用 `write`/`edit`/`apply_patch`**）/ `rw`（读写挂载在 `/workspace`）。→ 判据：**"只读"必须落到工具层**——只把挂载改成 ro、却留着写工具，等于给了一条绕过路径；做取舍时把每个档位对应的**禁用项**一次列清，比写"低/中/高权限"可执行得多。**提升层**：工作流（决策表）。
+- **（r944C-2）收敛用"降档 + 留证"，比硬拒或偷放都强**：对 **role-required sandbox**，OpenClaw 把配置的 `rw` **上限压到 `ro`**，并记一条 `agent/sandbox` **警告**；guest 保留自己的独立沙箱工作区，共享工作区只以只读挂载出现；`none`/`ro` 不变，没有 role-required sandbox 的会话仍按配置执行。→ 判据：**降档要说得出"谁被降、降到哪、依据哪条"**；静默放行与直接失败都不如"降档+可查的警告"，前者埋洞、后者挡住可用性。**提升层**：工作流（策略落地）。
+- **（r944C-3）取不到就报不可用，绝不退回更宽的范围**：`none` 档下，Files 的列表/搜索/预览/下载都走该会话的**私有沙箱工作区**（含普通非编码聊天产出的文件），原文明确："**An unavailable private workspace never falls back to the shared agent workspace**"；查看他人的共享会话时用**那会话**的工作区、不切到查看者自己的沙箱；**仅"会话可见"不构成**让沙箱读者去浏览无沙箱宿主工作区的授权。→ 判据：**"取不到就退回更宽处"是权限设计里最常见的洞**——失败路径必须指向"更窄或报错"，不能指向"更宽"。**提升层**：模型（安全默认）。
+- **（r944C-4）控制面工具默认 deny，按危险面而非功能强弱排序**：`gateway` **owner-only**（读配置可能暴露密钥与主机拓扑，能触发更新/重启/清理，清理会**永久移除回滚副本**）；`cron` 建的任务**在原聊天/任务结束后继续跑**；原文对"任何处理不可信内容的 agent 或面"给出**默认拒绝清单**：`gateway`、`cron`、`sessions_spawn`、`sessions_send`。→ 判据：**评估一个能力要不要开，先问"错一次的影响面多大、是否持续"**——持久型（cron）、拓扑型（gateway）、跨会话写入型（sessions_send）天然该默认关；"这功能很强所以留着"是反了的判断顺序。**提升层**：工具（默认权限）。
+- **（r944C-5）网络读取会打污点，但"谁在授权"决定它是否剥夺权限**：网络工具结果会把**当前轮**标记为 tainted，**污点跨重试保留**；但它**不自动移除被明确归属的 owner 的活权限**——例如 owner 让 agent 查一个 GitHub 主页，查完仍可继续分配角色；而**继承来的 operator 权限、没有明确 owner 归属**仍受网络污点否决，并只能保留更窄的工具集。授权在执行前**重新校验**，撤销仍然即时生效。→ 判据：**同一条污点规则，对不同授权来源给不同结论**——明确归属的人可带污点继续，匿名继承的不能；折中要写清"谁可以、凭什么、什么时候失效"，别用"读过外网就一律锁死"敷衍。**提升层**：模型（授权归属）。
