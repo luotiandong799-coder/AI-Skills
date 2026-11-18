@@ -3,6 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
+version: 1.1.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -62,3 +63,10 @@ modules: EI,VI
 - microservices.io/patterns/data/saga.html（Saga 模式原文：编排 vs 合唱、补偿）
 - adevguide.com/backend/distributed-systems/saga-pattern（编排 / 合唱 / 补偿 / 幂等、可靠实现）
 - theaugmenteddev.com/blog/saga-pattern-distributed-transactions-microservices（持久化状态 / 幂等 / 超时、何时用）
+
+## 十、错误处理与资源上限四条（r939B · 来源：n8n 官方《Handle errors gracefully》`docs.n8n.io/flow-logic/error-handling/` 510,635 B / hash `11b8c4046552`；OWASP《LLM10:2025 Unbounded Consumption》`genai.owasp.org/llmrisk/llm102025-unbounded-consumption/` 375,830 B / hash `2f01a936b797`；2026-11-18 实拉）
+
+- **（r939B-1）错误处理要外挂成独立的"错误工作流"，不要堆在主流程里**：n8n 的做法是每个工作流在 Settings 里指定一个 error workflow，**执行失败时由平台触发它**（必须以 `Error Trigger` 为第一个节点），并且**同一个 handler 可以被多个工作流复用**。→ 判据：**在主流程内写清理逻辑，等于假设"流程失败时它自己还跑得动"**——恰恰是失败最严重时这段代码也跑不完；把失败处理放到框架级钩子上，才不依赖主流程存活。**提升层**：工作流。
+- **（r939B-2）错误上下文字段有"结构性缺席"，告警模板必须容忍**：`execution.id` 与 `execution.url` 只有在执行被存库时才存在；更关键的是——**如果报错的是触发器节点本身，主流程根本没有执行**，此时这些字段不存在，信息从 `execution{}` 挪到 `trigger{}`；`execution.retryOf` 只在"这次是失败重试"时出现。→ 判据：**最该报警的场景（入口就挂了、还没拿到 id）恰好是字段最缺的场景**；告警模板要把缺失当正常分支处理，并用 `retryOf` 识别重试链、避免重复告警与重复补偿。**提升层**：工具（告警/可观测设计）。
+- **（r939B-3）"故意失败"是受支持的运维动作，错误路径要能主动演练**：n8n 提供 `Stop And Error` 节点，按自定义条件强制让执行失败，从而触发错误工作流。→ 判据：**错误分支不能只靠真实故障来验证**——真实故障不可控、不可复现、往往还带着副作用；用合成失败定期演练 handler（含告警是否发出、补偿是否执行、状态是否落盘）。**提升层**：工作流（故障演练）。
+- **（r939B-4）把"无界消耗"当可靠性问题：四类典型形态是变长输入洪泛、按次计费下的"钱包拒绝服务"（Denial of Wallet）、持续超出窗口的输入溢出、高资源查询**：它们共同的特征是**系统"能跑"但会被拖垮或烧钱**，与崩溃式故障不同，监控里常表现为延迟升高和账单上涨而不是报错。→ 判据：**每个执行入口设三类硬上限——输入长度、单次成本（token / 调用次数）、并发速率**；到顶直接拒绝并报可读原因，不要排队硬扛。**提升层**：工具（资源配额）。
