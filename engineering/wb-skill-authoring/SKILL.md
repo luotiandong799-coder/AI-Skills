@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.320.0
+version: 1.321.0
 module: KI
 modules: KI
 ---
@@ -571,3 +571,10 @@ modules: KI
 - **参考文档为检索而写**：Business Context → Entity Grain（一行代表什么）→ Standard Hygiene Filter → Dimensions（同一概念在不同表里怎么改名）→ Key Tables（Grain / Scope 与排除 / Usage：何时用·何时别用·join 键·必需过滤）→ Gotchas（错误答案模式）→ Common Query Patterns → Cross-References。**写显式路由触发词（"IF 关于 X…DO NOT 用于 Y"），不写会过期的 recipes。**
 - **防腐化是工程问题**：skill md 与模型代码同 repo，改模型的 PR 就是改文档的同一个 PR；用 code-review hook 拦"改了模型没动 skill"的 PR（实测量化后约 90% 模型 PR 带 skill 变更）；**定期 prune 脚手架**（模型变强后旧补偿成死重）。实测离线准确率一个月从 ~95% 漂到 ~65% 才被当工程问题处理。
 - **验证回路写成 skill**：四类可编码回路——`/verify` 构建运行、独立 code review、CI 上跑同一套本地检查、**按 repo 内 markdown spec 校验改动并尝试修复**；评分类用**独立 grader agent 按 rubric 打分，失败自动返工**。验证 skill 必须写"合格长什么样 + 不合格改哪里（file:line）"，只写"请检查一下"不构成回路。
+
+## 技能质量评测四条：快照对照 · 先跑再写断言 · 证据与盲评 · 断言模式诊断（来源：Agent Skills 官方《Evaluating skill output quality》`agentskills.io/skill-creation/evaluating-skills`，2026-11-18 实拉，250,184 B / hash `c9b082b4d775`）
+
+- **（r941B-1）对照组必须是一份"改前快照"，不是"当前版本"**：原文的操作是 `cp -r <skill-path> <workspace>/skill-snapshot/`，把 **baseline 指向快照**，产出存 `old_skill/outputs/` 而不是 `without_skill/`。→ 判据：**边改边比 = 拿改后的自己当对照组**；不先冻结一份旧版，后面所有"提升"都可能是改动的回声。**提升层**：工作流（评测设计）。
+- **（r941B-2）断言要在看到第一轮输出之后再写，且只写"可判"的**：原文理由很直白——"**you often don't know what 'good' looks like until the skill has run**"；好断言 = 可程序验证（输出是合法 JSON）、可观察（柱状图有轴标签）、可计数（至少 3 条建议）；坏断言 = "输出很好"（无法评分）与"必须出现某句原话"（正确但换措辞就判失败）。**不适合断言的（文风、视觉、手感）交给人工评审，不要硬凑成 pass/fail**。→ 判据：**先写断言＝先入为主地定义了好**，容易把技能优化成"通过断言"而不是"解决任务"。**提升层**：可复用 Skill（评测用例设计）。
+- **（r941B-3）PASS 必须带证据；整体质量用盲评补断言判不到的部分**：评分要"quote or reference the output, not just state an opinion"，并且**不给"benefit of the doubt"**——标题写着 Summary 但只有一句空话就是 FAIL（"the label is there but the substance isn't"）；机械项（合法 JSON / 行数 / 文件尺寸）**用脚本判，比模型判可靠且可跨轮复用**；两版比较用 **blind comparison**：不告诉评审哪个版本是新的，让它按自己的 rubric 打组织、格式、可用性、完成度。→ 判据：**断言覆盖"你想到要查的"，盲评覆盖"你没想到但读者能感觉到的"**。**提升层**：模型（评分口径）。
+- **（r941B-4）看聚合前先做断言模式诊断：永远通过的要删、永远失败的要修、只在有技能时通过的才是价值、跨次不稳是歧义**：①**两配置都恒过的断言不提供信息**，只会抬高 with-skill 通过率 → 删或换；②**两配置都恒失**说明断言坏了 / 用例太难 / 查错了东西 → 先修再用；③**只有 with-skill 通过**的断言就是技能的真实增量，要回头看清"是哪条指令或脚本起了作用"；④同一用例时过时不过（高 stddev）**可能是指令歧义**，补例子比调参有用。另有一条尺度提醒：**2–3 个用例、每个只跑一次时，别看标准差**，只看原始通过数与 delta。→ 判据：**delta = 技能买到的通过率 vs 付出的时间/token**（"+13 秒换 +50 个百分点"通常值，"token 翻倍换 2 个百分点"通常不值）。**提升层**：工作流（结果解读）。
