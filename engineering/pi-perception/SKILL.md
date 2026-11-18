@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.1.0
+version: 1.2.0
 module: PI
 modules: PI
 ---
@@ -48,3 +48,11 @@ modules: PI
 - theneuralbase.com（no_speech_prob / 0.65 / 50+ / configurable）
 - pixldata / aicassindra / gitcode / transcribeall（交叉验证）
 - 本会话实测：沙箱桌面虚拟化（2026-11-08 雒天栋交付事故复盘）
+
+## r945A · 感知管线五条：先描述后路由 · 预算三件套与首个附件 · 合规即原样 · MIME 强弱证据序 · 自述与机读分栏（来源：OpenClaw 官方《Media understanding》`docs.openclaw.ai/nodes/media-understanding.md` 30,941 B / `96ddae49c9a2` +《Image and media support》`docs.openclaw.ai/nodes/images.md` 8,735 B / `eb0bfa21be3b`，2026-11-18 实拉）
+
+- **（r945A-1）先描述、后路由：媒体要在回复管线之前压成短文本，让命令解析跑文字而不是跑原始字节**：原文 "OpenClaw can summarize inbound media (image/audio/video) **before the reply pipeline runs**, so command parsing and routing work off **short text instead of raw bytes**"。在托管回复路径里，**成功描述过的图片以文本表示、不再作为原生图像重复附加**；而"失败、禁用或未选中的图片"仍可走正常原生投递——**理解出错不阻塞回复**。→ 判据：**感知结果要就地降维成文本进决策链，同时保留原生回退**；把原始字节一路带到决策层，既贵又让路由不可控。**提升层**：工作流。
+- **（r945A-2）预算要写成"字节 / 字符 / 时间"三件套，默认只取第一个附件**：默认额度——`maxBytes` **图片 10MB、音频 20MB、视频 50MB**；`maxChars` **图片/视频 500**（音频不设）；`timeoutSeconds` **图片音频 60s、视频 120s**；`attachments` 默认 `{mode:"first", maxAttachments:1}`；`concurrency` 默认 2。选模型按"**尺寸 → 能力 → 鉴权**"三个条件挑第一个可用条目，**报错/超时/超 maxBytes 就顺延下一条**。→ 判据：**没有三个预算的感知配置等于没有配置**；"多附件全处理"应当是显式选择，不能是默认。**提升层**：工具。
+- **（r945A-3）图片优化："合规就别动，不合规才梯度降"**：出站图片先塞进 `channels.whatsapp.mediaMaxMb`（默认 50MB）；**不透明图重压成 JPEG，边长从 2048px 起阶梯下降**；**带透明度的保 PNG**；源本身已是可接受的 JPEG/PNG/WebP 且"字节与边长都在预算内"，**原字节保持不变、不重压**；GIF 与动画 WebP **保原字节**；**超字节上限或模型显式尺寸上限的图直接拒绝，不压成单帧**。→ 判据：**重编码是有损的，先测是否合规，合规就原样**；"把动图压成一张静帧"是静默丢信息，宁可失败也不许悄悄发生。**提升层**：工具。
+- **（r945A-4）MIME 判定要有优先级，弱证据不许推翻强证据**：顺序是"**嗅探魔数 → 扩展名 → 响应头**"，并且"**a generic sniffed container (`application/octet-stream`, `zip`) never overrides a more specific extension mapping**（例如 XLSX vs ZIP）"。→ 判据：**判定链里每一级都要能"让位"**：嗅探出泛容器时，具体的扩展名映射优先——否则一张表格会被当成压缩包解析，后续全部感知结果作废。**提升层**：工具（感知入口）。
+- **（r945A-5）用户自述与机器描述必须分栏存：caption 进块内叫 `User text:`，音频另设 `{{Transcript}}`**：媒体理解产出 `[Image]`/`[Audio]`/`[Video]` 块；**音频同时设置 `{{Transcript}}`**，命令解析**先看 caption、没有才用转录**；**caption 作为 `User text:` 保留在块内**；图片/视频描述也保留 caption 供命令解析。→ 判据：**"他说的"与"模型看出来的"要能分开引用**；一旦合并成一段自然语言，后面再也无法区分谁给的证据、谁在做推断。**提升层**：模型（证据分层）。
