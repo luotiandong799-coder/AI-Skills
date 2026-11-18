@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存（prompt caching）命中率、多 agent 上下文隔离与缓存税、把必须每次成立的约束放进确定性 hook 而非 advisory context、以及"上下文够不够/会不会静默丢规则"的判断时使用。是 13 模块中 CI 的载体。
-version: 1.3.0
+version: 1.4.0
 module: CI
 modules: CI
 ---
@@ -57,3 +57,11 @@ modules: CI
 - **（r942C-2）快照必须自带版本与完整性，缓存复用按"表示等价"判而不是按 ID 判**：一个不可变快照要带 target binding、db incarnation、transcript version、leaf/append cursor、admission fence、local revision，并**记录 byte/event 计数与 completeness**；原文特别提醒"**entry-ID equality alone does not establish equivalence after projection, redaction, or rewrite**"——raw 视图与 model 视图只有在**表示一致**时才能共享同一份 payload。→ 判据：**"同一条记录的 ID 没变"不等于"内容还能复用"**；脱敏、投影、改写之后，缓存必须重新判定。**提升层**：模型（缓存安全）。
 - **（r942C-3）分页读要逐页释放，续页绑定分支与版本，不跟随最新活跃分支**：原文要求"**Release each page before acquiring the next rather than accumulating the entire transcript**"，且"**Do not hold a SQLite transaction across provider, plugin, or other asynchronous work**"；续页的 continuation **绑定 target/branch/version/next position**，版本一变后一页就要拒绝；只有 `complete: true` 才算选择结束。另外两条容易踩的语义：**缺上下文或 owner 被撤，绝不能返回"空成功读"**；结果必须区分 completed / exact-entry absence / version conflict / owner loss / cancellation / oversized-event refusal。→ 判据：**边读边攒 = 把有界变成无界**；把"没读到"当"没有"是最危险的假绿。**提升层**：工具（读取契约）。
 - **（r942C-4）提交与发布分离：先发布有界替换再通知观察者，失败的写不重放**：committed append / suffix replacement / navigation / rewrite **必须先发布有界替换，再通知观察者**；写失败保留旧快照；**提交成功但发布失败走既有 committed-write 错误路径，永不重放**；"**an uncertain or completed write must be reconciled through its receipt, never retried as a fresh mutation**"。→ 判据：**"写完"与"别人看到写完"是两件事**，中间失败要按 receipt 对账，而不是再写一遍——这正是"重试导致重复写"的根因。**提升层**：工作流（写路径可靠性）。
+
+## r946B · 上下文注入五条：双预算与 USER.md 硬顶 · 续轮跳过的前提 · cwd 与工作区可分离但需脱沙箱 · 技能白名单四态 · 额度归属宁缺勿猜（来源：OpenClaw 官方《Configuration — agent workspace and bootstrap》`docs.openclaw.ai/gateway/config-agents/workspace-and-bootstrap.md` 12,899 B / `5aeb04f2acd9` +《Usage tracking》`docs.openclaw.ai/concepts/usage-tracking.md` 31,390 B / `e7958e1a3cff`，2026-11-18 实拉）
+
+- **（r946B-1）注入预算要分"单文件"与"总量"两层，且用户画像文件有不可上调的硬顶**：`bootstrapMaxChars` 是**每文件**上限，默认 20000；`bootstrapTotalMaxChars` 是**所有引导文件合计**上限，默认 60000；例外是 `USER.md` **固定 4000 字符上限**——这个设置"can only **lower** it for `USER.md`, **never raise**"。→ 判据：**单文件上限与总量上限必须各设一道**（只设总量会让某个文件吃光预算）；**用户画像必须比工程引导文件更短且不可放宽**，否则"档案"会挤掉真正干活的规则。**提升层**：工作流。
+- **（r946B-2）"跳过重复注入"必须有前提：上一轮成功且已投递过**：`contextInjection` 默认 `always`；`continuation-skip` 只在"**eligible continuation turns after a successful turn that delivered workspace context**"跳过 bootstrap 重注入；**失败、中止、轻量、cron、heartbeat 轮都不记录完成**，不可读文件**下一轮重试**；**待完成的全量 bootstrap 与压缩后重试仍走正常上下文解析**。→ 判据：**省 token 的判据是"确认到过"，不是"看起来像连续"**；把失败轮当成"已完成"会让规则悄悄缺一整段。**提升层**：工作流（token 与正确性的折中）。
+- **（r946B-3）"代码在哪跑"与"身份/记忆在哪住"可以分离，但分离要以放开沙箱为代价**：`agents.defaults.cwd` 让工具跑在已有仓库，而 `AGENTS.md`/`SOUL.md` 与记忆仍留在受管工作区；解析优先级 **session-spawned cwd > `agents.entries.*.cwd` > `agents.defaults.cwd` > 工作区**；相对路径相对 Gateway 进程工作目录解析；**"A distinct working directory requires an unsandboxed run; sandboxed runs reject it"**；两目录不同时系统提示要写明各自角色，**交付物留在工作目录**。→ 判据：**cwd 分离是取舍不是免费项**——要隔离代码库就得放弃该轮沙箱；两个目录角色不明时，产物会写错地方。**提升层**：工具。
+- **（r946B-4）技能白名单是四态语义："继承 / 替换 / 清空 / 不限制"，不是叠加**：省略 `agents.defaults.skills` = 默认不限制；省略 `entries.*.skills` = **继承默认**；非空 `entries.*.skills` = **该 agent 的最终集合，不与默认合并**；`[]` = **没有技能**（显式清空）。→ 判据：**把"子集"当"叠加"会让权限越配越大**；配置评审时逐条问"这条是继承、替换还是清空"。**提升层**：工具（权限面）。
+- **（r946B-5）额度显示宁可标"未知"，也不能借用别的账户的数字**：`usage.authProfileId` 只是**测量归属**、不是新账户选择；额度事实绑到**本会话选中的 auth profile**，"**never to the first response for a provider**"；自动选账户、无归属测量、账户测量冲突时显示 **`Quota account unknown` 而不是猜**；模型选择器与账户摘要**不借用别的账户测出的套餐名**；订阅凭据下**隐藏 token 成本估算**，直到每次运行都能归属到凭据。→ 判据：**"这个数字是谁的"答不出就写 unknown**；借错账户的额度比没有额度更危险。**提升层**：模型（数据归属）。
