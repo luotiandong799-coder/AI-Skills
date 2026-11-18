@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。当任务涉及事实声称、外部来源引用、数据/计算结果核对、代码或文件改动验收、或"判断任务是否真正完成"时调用。落实独立性原则与来源分级，识别未经证实的结论，给出"真/误导/夸大/缺证据/假"评级。注意：EI 的 CCS 验"执行过"，VI 验"对不对"——二者互补不重复。
 module: VI
 modules: VI,EI
-version: "1.5.0"
+version: "1.6.0"
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -151,3 +151,11 @@ version: "1.5.0"
 - **（r948A-3）上传与引用是两步，中间失败会留孤儿原件**：`knowledge_attach_file` 要 **filePath + 观察到的 sha256 + 新 request UUID + filename + attribution + 观察到的 expectedVaultId**，只接受宿主工作区内**常规文件**（pinned 时限 `fsPolicy.root`），**拒绝符号链接/硬链接**、沙箱路径与 operator 动作，也不授予任意 Gateway 文件访问；`knowledge_attach` 按 **≤48 KiB 解码**顺序分块，分块 journal 进 `state.sqlite`，重试比对 **offset / hash / size / final flag / metadata**——**分块大小限的是一次调用不是文件**；最终块安装完整原件且**不覆盖已有文件**；**上传不发布页面**，要再用 `knowledge_save_page` 的 `attachments` 追加（revision 检查仍生效）；**失败或丢弃的页面保存不删已上传原件，也没有自动附件 GC**。→ 判据：**"已落库"≠"已引用"**；孤儿原件要靠显式盘点，不能指望系统回收。**提升层**：工具。
 - **（r948A-4）证据集迁移是"换表示"，不是"清证据"**：`knowledge_reconcile_evidence` 需要精确 **vault / ontology fingerprint / revision / hash / request UUID / reason**；先读整页 + Timeline + annotations + 相关原文段落；先 `dryRun: true` 选 `compact` 或 `expanded`（只改表示形态时省略 `evidence`），**预览不发布任何东西**，看字节与关联计数；要替换 active 页的支持集，必须给出**审阅过的完整 evidence 集合**，**历史 Timeline 语句与当前 State 都要保住**，annotation 证据自动跟随；原文明确 **"不要因为正文不再提到某来源就删它"**；应用时 `dryRun:false` + 同一套当前前置条件，正文、无关元数据、源文件、描述符、其他记录、旧修订**全部保留**；claim/relationship 的支持关系走 corrections / annotate，**不走这个工具**；**没有自动批量迁移、引文裁剪或来源删除**。→ 判据：**证据迁移的默认是"换形态、留全集"**；裁剪与删除永远显式且不可批量。**提升层**：工作流。
 - **（r948A-5）读取有响应预算，但身份字段永不裁、省略必须可枚举**：列表行只给 **id + revision + 哈希前 16 位**，而这已够用作写栅栏——`expectedHash` 接受完整哈希或**≥16 位小写前缀**，更短直接拒；`knowledge_record` 的 `maxChars` 默认 **12,000** 只压缩正文，**身份与元数据永不裁**；`includeEvidence` 给定位器+短摘录共 **4,000 字符**，`evidenceOffset` 每响应 **20 条**；**跨块要比较 hash，记录变了就重头读**，**绝不用不完整正文替换整页**；为塞进预算而略掉的证据在 **`omitted`** 里点名。→ 判据：**分页读的完整性靠 hash 校验，不靠"读到末尾"**；"省略了什么"必须能列出来，否则等于悄悄改内容。**提升层**：工具。
+
+## r954A · 审查证据五条：审查器必须在同一沙箱且自身只读 · 审查者不拿宿主上下文 · findings 即完成且不许换引擎 · 补丁要写成可判定前置条件 · 本地检查≠线上健康（来源：OpenClaw 官方《Auto Review》`docs.openclaw.ai/tools/autoreview.md` 5,954 B / `65b745f8159f`、《apply_patch tool》4,785 B / `d57de7c8f067`、《Inspect and diagnose plugins》11,107 B / `3fb180e7262b`，2026-11-19 实拉）
+
+- **（r954A-1）审查器必须跑在"被审对象的同一沙箱"里，而且它自身必须只读**：`autoreview` 由 helper 在**调用会话的沙箱内**捕获并复核仓库改动，评审器经**受限的 `openclaw agent exec`** 运行，完整输出回传给同一 helper 做校验。资格审查很硬：**仓库本地的同名 `autoreview` skill 不合格**（必须是当前官方包，装在 `~/.agents/skills` 或受管安装/技能库，且自定义 state 目录下 `~/.agents/skills` 不被发现）；**SSH 沙箱的文件上传不算只读挂载**；**用 mounts/tmpfs 覆盖该包也视为不可用**；**原包不能通过 guest 工作区或挂载可写，可写的 original 或 copy 别名都取消资格**（安装器符号链接可接受，前提是目标在宿主或只读）。→ 判据：**审查结论的可信度来自"审查器自己没被改"，不是来自它自称在审**。**提升层**：工具/工作流。
+- **（r954A-2）审查者拿不到宿主上下文，这是设计不是缺陷**：评审器得到**空私有工作区、无宿主工具、无选中 skills、无注入的 workspace 上下文**，provider 凭证留在宿主；**沙箱输出无法提供宿主配置、凭证、可执行路径或运行时授权**；也不允许用宿主 Git 操作替代沙箱里 staged/unstaged/untracked 的真实状态。→ 判据：**审查者的信息面越小，结论越可复用**；把宿主环境递给它，等于让被审对象替自己作证。**提升层**：工作流。
+- **（r954A-3）"有 findings"是完成，任何执行异常都不许换引擎、不许静默截断**：**findings 就是一个已完成的审查**；`failed / interrupted / oversized / mismatched / incomplete` **一律是 error，且绝不触发另一个引擎**；报告与状态超过 **8 MiB** 显式失败并给"拆分审查"诊断，**findings 与保留的 provider/pass 报告绝不被静默截断**；超时是**每 pass** 的限制，整体受发起轮次的生命周期与 Stop/权限撤销约束。→ 判据：**"换个模型再审一遍"不是补证，是把第一次审查作废**；要么拿到有效报告，要么如实报 error。**提升层**：模型/工作流。
+- **（r954A-4）补丁要写成"可判定的前置条件"，别只写内容差异**：`*** Add File:` 与非自身的 `*** Move to:` **要求目标路径不存在**——要替换就**在同一次补丁里先 delete 再加/移**；`*** Move to:` 必须紧跟在它的 `*** Update File:` 头行之后；`*** End of File` 标记该 hunk **跑到文件末尾**（仅 EOF 追加时用）；工作区内**更新可以跟随目录别名**，但**新增与移动到新文件拒绝别名父目录**，删除末级符号链接只删链接本身，经别名 move 到同一文件按原地更新处理。→ 判据：**"改错文件"多数不是内容写错，是存在性/路径前提没写成条件**。**提升层**：工具/工作流。
+- **（r954A-5）"本地检查通过"不等于"线上健康"，三种诊断的证据强度不同**：`plugins inspect` 默认**不 import 运行时**，只报元数据快照（`enabled/disabled/error` 是快照标签，不是"模块已加载"）；加 `--runtime` 才加载模块，且结果标 `inspectionScope: "cli"`——**只代表这个 CLI 进程的加载**，**不代表 Gateway**；Gateway 状态要另查 `plugins.list` RPC（JSON 里另存 `gatewayRuntime`，不可用为 `null`）。`plugins doctor` 加载模块但**不激活、也不查询运行中的 Gateway**，通过后仍须 `openclaw health` 看运行时隔离与回退。→ 判据：**配置检查 / 本地模块加载 / 线上运行时是三层证据，任何一层都不能替另一层背书**；报告"已通过"时必须写明是哪一层通过。**提升层**：工具/工作流。
