@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 1.3.0
+version: 1.4.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -86,3 +86,11 @@ version: 1.3.0
 - **（r948C-3）并行批次没有 steering 检查点，等待的 steer 永不跳过并行批次**：parallel 模式**一起准备、一起启动、无检查点**；steering 只在**任一批次 settle 之后**、在 stop hooks 或下一次模型调用之前检查，然后把**排空的 steer 消息原样**追加在工具结果之后、下一次 LLM 调用之前。→ 判据：**并行批次是不可中断单元**——要 steer 就得等这一批结束；把"并行"当"随时可插队"会写出错误的取消语义。**提升层**：工作流。
 - **（r948C-4）"有 skipped 工具"不等于"用户在插话"**：子代理完成报告等**内部更新**走同一条 steering 边界，且**可以不出现在聊天记录里**、不进用户消息队列；所以 skipped 的正确解释是"有入站更新在等"。→ 判据：**排障时先确认入站源是用户还是内部事件**，别把内部回调误报成用户在打断。**提升层**：工作流（排障）。
 - **（r948C-5）重放的门槛是"证明未消费"，不是"等够超时"**：调用方显式要求投递期限、且运行时**证明**已移除确切那条排队消息时，该输入才**回到 followup 的原始队列位置**；**已被活动 run 接受的更年轻 steer 留在原地、不重放**；**超时但没有撤回证明则不可重放**（运行时可能仍会消费）——原生 Codex 的确认超时同理；拒绝日志保留 owner 的 `reason` 与闭合的 `runtimeReason`（如 `tool_boundary_timeout` 表示期限到时工具仍在跑，`transcript_commit_timeout` 表示无活动工具却缺回执）。→ 判据：**"超时就重发"是重复执行的头号来源**；只有拿到"已移除"的证据才允许重放。**提升层**：工具（幂等/重放）。
+
+## r952A · 可靠性五条：重试单位是单请求 · 只有成功才清零预算 · 服务端时间优先 · 可重试看"瞬时证据"不看状态码 · 重启恢复不是重放（来源：OpenClaw 官方《Retry policy》`docs.openclaw.ai/concepts/retry.md` 18,582 B / `99683ac179a9`、《Health checks》42,420 B / `22bd18e3c7fc`、《Restart recovery》55,215 B / `73acd68c8329`，2026-11-19 实拉）
+
+- **（r952A-1）重试的单位是"单个 HTTP 请求"，不是"多步流程"**：三条硬目标——**per request 重试**、**只重试当前步以保序**、**避免重复会产生副作用的操作**。默认封套：**3 次尝试、10% jitter、最小延迟 400ms（Discord 500ms）、上限 30s（Discord REST 300s）**；Discord 的 WS 重连**是另一套**：**最多 50 次、指数退避 2s→30s、无 jitter**。→ 判据：**"整条流程重跑一遍"是最贵的错**——它把已成功的步骤再执行一次，副作用也重来一遍。**提升层**：工作流。
+- **（r952A-2）恢复预算只在"一次完整成功"后清零，工具活动不算数**：有 replay-safe fallback 时，**一花掉一半有界 run timeout（含首个请求）就停止再接纳重试**，把机会留给 fallback；连续限流中断通常**最多 16 次总尝试（15 次重试）**；共享组织 TPM 耗尽且有合格 fallback → **15 秒窗口内最多 2 次同模型重试后切 fallback**；其他瞬时失败 **90 秒窗口内 8 次重试**。退避约 1s 起、指数 + jitter、**限流封顶 60s / 其他瞬时 30s**。**只有"完成的成功模型响应"才重置 retry 计数、退避与中断窗口**——partial stream、失败响应、**纯工具活动都不重置**；外层恢复循环守卫同样只在成功后清零。→ 判据：**"它刚才还在调工具"不是恢复成功的证据**；把进展当成功会提前耗尽预算，真正的故障来时就无退避可用。**提升层**：模型/工作流。
+- **（r952A-3）服务端给的"什么时候再来"优先于自己算的退避**：`retry-after`、`retry-after-ms`、错误文本里的 "Please try again in …" / "retry in …"、Google `RetryInfo.retryDelay` 都会被采信；**429 没有显式时间时，用桶的重置时间**（OpenAI `x-ratelimit-reset-*` 的 token/project-token/request 桶，Anthropic `anthropic-ratelimit-*-reset` 的 request/token 桶）；**显式头 / 文本提示 / RetryInfo 又优先于 full-refill 时间**；**可用配额与非 429 响应不引入 quota-reset 等待**。provider 给的下限更长时仍被尊重（受 `retry.provider.maxRetryDelayMs` 约束）。→ 判据：**服务端已经告诉你几点回来，就别拿自己的指数曲线覆盖它**；自算退避只在没有信号时才是默认。**提升层**：工具/工作流。
+- **（r952A-4）可重试的判据是"有没有瞬时证据"，不是状态码区间**：**billing 失败、认证错误、provider 明确拒绝不进瞬时重试预算**；**空 error body 不会让永久 HTTP 客户端错误变成可重试**——**无 body 的 400/422 直接暴露、不静默重发**；反过来，**带可识别瞬时证据的 client error 仍走恢复**。**空成功响应**走**单独的 response-repair 重试**，不属于这套预算。→ 判据：**"4xx 一律不重试 / 5xx 一律重试"两条都是错的**；判据是证据，不是分类。**提升层**：模型/工作流。
+- **（r952A-5）重启恢复不是重放：靠转录重新决策，并且必须重新校验"谁有权继续"**：优雅停止/重启会记录哪些会话在 working/waiting 后立即中止，下次启动给**被中断的根执行一条普通 system input**，让它**自己 inspect 当前状态再继续**——**不重建、不 replay 旧执行**；已记录的 **yield 等待**在唤醒源存活时保持 parked，源丢了产生**可见失败**。恢复前**重新校验原请求者的认证来源与当前会话访问**：**共享会话的 owner 或别的参与者不能顶替**，来源被撤/不可用则**恢复失败而不是换人**。留下 managed workspace 时恢复输入等 owner 准备完成，setup 脚本要**恢复调用者当前的管理员权限**；标记持久到 resumed turn 被 admit，准备期间再重启仍可恢复。`OPENCLAW_GATEWAY_RESTART_RESUME_SCOPE` 令牌：**只有同 token 的标记才恢复**，换 token → 标记清除、排队输入不执行、计 `scope-changed`（防止"故意停掉的工作"被下次启动再跑一遍）。**崩溃/SIGKILL 写不了标记**，只能靠 boot ledger 的精确起止识别 orphan；**文件、外部动作、工具效果可能已经变了，重跑前必须先查**。→ 判据：**恢复=带转录重新决策 + 重新授权**；把恢复做成 replay，会把"已经生效的副作用"再做一遍。**提升层**：工作流。
