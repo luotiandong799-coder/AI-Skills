@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.2.0
+version: 1.3.0
 module: PI
 modules: PI
 ---
@@ -56,3 +56,11 @@ modules: PI
 - **（r945A-3）图片优化："合规就别动，不合规才梯度降"**：出站图片先塞进 `channels.whatsapp.mediaMaxMb`（默认 50MB）；**不透明图重压成 JPEG，边长从 2048px 起阶梯下降**；**带透明度的保 PNG**；源本身已是可接受的 JPEG/PNG/WebP 且"字节与边长都在预算内"，**原字节保持不变、不重压**；GIF 与动画 WebP **保原字节**；**超字节上限或模型显式尺寸上限的图直接拒绝，不压成单帧**。→ 判据：**重编码是有损的，先测是否合规，合规就原样**；"把动图压成一张静帧"是静默丢信息，宁可失败也不许悄悄发生。**提升层**：工具。
 - **（r945A-4）MIME 判定要有优先级，弱证据不许推翻强证据**：顺序是"**嗅探魔数 → 扩展名 → 响应头**"，并且"**a generic sniffed container (`application/octet-stream`, `zip`) never overrides a more specific extension mapping**（例如 XLSX vs ZIP）"。→ 判据：**判定链里每一级都要能"让位"**：嗅探出泛容器时，具体的扩展名映射优先——否则一张表格会被当成压缩包解析，后续全部感知结果作废。**提升层**：工具（感知入口）。
 - **（r945A-5）用户自述与机器描述必须分栏存：caption 进块内叫 `User text:`，音频另设 `{{Transcript}}`**：媒体理解产出 `[Image]`/`[Audio]`/`[Video]` 块；**音频同时设置 `{{Transcript}}`**，命令解析**先看 caption、没有才用转录**；**caption 作为 `User text:` 保留在块内**；图片/视频描述也保留 caption 供命令解析。→ 判据：**"他说的"与"模型看出来的"要能分开引用**；一旦合并成一段自然语言，后面再也无法区分谁给的证据、谁在做推断。**提升层**：模型（证据分层）。
+
+## r951C · 感知管线五条：去重键含路由 · 防抖是启发式不是保证 · ack≠交出 · 解析体与生成体分开 · 批量摄入是一次原子快照（来源：OpenClaw 官方《Messages》`docs.openclaw.ai/concepts/messages.md` 23,546 B / `c3003430f8e4`、《Knowledge ingestion workflows》10,495 B / `7880b3704582`，2026-11-19 实拉）
+
+- **（r951C-1）入站去重键必须包含"哪条路由"**：频道重连后会重投同一条消息，去重缓存按 **agent scope + 频道路由（channel + peer + account + thread）+ message id** 三元组建键，命中就不再触发第二次 run；条目 **20 分钟**或**跟踪到 5000 条**先到者过期。→ 判据：**只拿 message id 去重，会把不同群/不同账号下的同 id 消息当成重复丢掉**；去重键的粒度=你愿意接受"被合并"的最小单元。**提升层**：工具/工作流。
+- **（r951C-2）防抖是"安静窗口启发式"，不是"消息一定齐了"的保证**：按 **channel + conversation** 作用域批量、**用最新一条做回复线程与 ID**；**只对纯文本生效**，媒体/附件**立即 flush**；**控制命令（stop/abort/status）绕过防抖立即派发**；`byChannel.<name>` 优先于全局 `debounceMs`，设 `0` 关突发批处理。Telegram 普通文本默认 **300ms** 安静窗；**≥4000 字符的非转发文本允许最多 1500ms 等待续写**，长短可同批、**不要求消息 ID 连续**，且这条长粘贴组装**在普通批处理关闭后仍生效**。**改配置不会重排已挂起的批**，只影响新入站；后续消息可在**原最大截止内**更新空闲延迟。→ 判据：**"等 2 秒攒齐"这句话本身就是错的**；要按"安静窗口 + 最大截止"描述，并把命令与媒体排除在外。**提升层**：模型/工作流。
+- **（r951C-3）adopt 之后所有权不转移：ack 只表示收到**：消息一旦被 adopt，**派发归 Gateway 直到完成**——即使 webhook 请求或持久 ingress 已返回 ack。会话**归 gateway 所有而不是客户端**：直聊坍缩到 agent 主会话键、群/频道各自成键、存储与转录都在 gateway 主机；多设备可映射同一会话但**历史不会完整回同步到每个客户端**（长对话用一个主设备避免上下文分叉），Control UI / TUI 显示 gateway 转录才是真源。若 live transcript 更新发布失败，**已保存消息保留并记 warn，失败通知不自动重放**。→ 判据：**"已确认"与"已完成"两回事**；拿 ack 当完成会让重试重复干活。**提升层**：工作流。
+- **（r951C-4）解析用"干净体"，生成用"完整提示体"，两者不能混**：入站上下文有多层文本字段，优先序 **`BodyForAgent`（模型看到的当前轮）→ `BodyForCommands`（指令/命令解析用的干净文本）→ `CommandBody` → `RawBody` → `Body`（可能含 channel envelope 与历史包裹）**。历史用两个标记包裹 `[Chat messages since your last reply - for context]` 与 `[Current message - respond to this]`，**标记是运行时上下文、不改保存的用户消息**；**指令剥离只作用于当前消息段，历史保持完整**；非直聊当前消息**前缀发送者标签**；历史缓冲**只含未触发 run 的待处理消息**（被 mention 门挡住的也在），**不含已在转录里的**。群历史长度用 `messages.groupChat.historyLimit` 或按频道覆盖（`0` 关闭）。→ 判据：**拿带 envelope 的 Body 去解析命令会误触发**；解析体与生成体必须显式分开。**提升层**：模型/工具。
+- **（r951C-5）批量摄入是"一次授权快照 + 一条 journal"，不进半成品**：`knowledge_publish_batch` 一次发布 **1–25 项、≤1 MiB**，作为**一条 journaled mutation**：所有项**对同一份授权快照统一校验**、整体接受进同一条 journal；**文件顺序安装，但永不暴露部分目录**。item key **1–40 字符、小写字母开头、只允许小写字母/数字/`_`/`-`**；用 `@key` 引用另一项、正文里用 `[[@key|label]]` 建链；**重复 key/重复目标/缺失引用在保存前整体拒绝**；**页超预算则整批 `rejected`（连 claim 一起不存）**，要改提交单 claim 或用 `knowledge_remember`。不确定结果时**同 UUID + 同 payload 重试**，`knowledge_resume` 处理全部项；**批被接受或冲突时不存在逐项成功**。源变更检查用 `source:{provider,key,sha256}`（sha256 是原始字节）：`unchanged` 直接返回旧 receipt、**不应用新 payload**；`changed` 要显式对账并带 `expectedPreviousRequestId`；**`missing` 不等于"从未摄入过"**（可能只是没在上次范围内）。→ 判据：**"部分成功"是最难恢复的状态**，宁整批拒绝也不要半套目录；`missing` 是未知不是否定。**提升层**：工作流/工具。
