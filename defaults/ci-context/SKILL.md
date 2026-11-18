@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存（prompt caching）命中率、多 agent 上下文隔离与缓存税、把必须每次成立的约束放进确定性 hook 而非 advisory context、以及"上下文够不够/会不会静默丢规则"的判断时使用。是 13 模块中 CI 的载体。
-version: 1.5.0
+version: 1.6.0
 module: CI
 modules: CI
 ---
@@ -73,3 +73,11 @@ modules: CI
 - **（r948B-3）四种身份拿不到索引，且读失败必须静默降级**：**未授权的会话 audience、沙箱会话、没有 host memory authority 的会话、没有 provisioned store 的 agent 都不给索引**；授予或撤销读权限**在会话下一轮才生效**；**读失败就省略索引，且永不阻断本轮**。→ 判据：**增强上下文是可选件**——失败要等于"没有"，不能等于"报错停轮"；权限变更要接受"下一轮生效"的延迟，别在同一轮里反复重试。**提升层**：工具。
 - **（r948B-4）保存纪律三档：用户原话存、进度不存、agent 推断不进 claim**：prompt 要求**任务点名的每个实体各搜一次再规划**，不只搜第一个；在**最终回复前**用一次 `knowledge_remember`（新 `requestId` + `items`）保存"任务结束后用户仍想知道"的东西——决定、偏好、纠正、承诺、明确的记住要求、最终结果；**措辞不得比支撑摘录更宽**；**用户原话优先，agent 观察只在它是"最终结果"时才存**；**通往结果的进度（步骤、中间结果、常规等待、"截至"快照）不存**，但**用户陈述的约束与阻塞要存**；agent 自己的结论写进页面的 **analysis**，`knowledge_remember` **永不存 agent 推断**；替换与矛盾走 `knowledge-correct`，不并行建新 claim。→ 判据：**"过程"和"结论"分栏存**；把步骤当记忆写，会让以后每轮都捞到一堆过期中间态。**提升层**：工作流。
 - **（r948B-5）自动注入只认 owner 批准的摘要，关键词命中永不作为注入源**：`knowledge_recall` 给一条精确 active 记录设 **`summary`（1–500 字符）+ ≤20 `triggers` + `importance`（1–10）+ ≤20 `projects`**；要求写已开启且是 **owner-private audience**（或带 read-and-save 授权的会话），**operator、浏览器、其他会话 audience 不能批准**；**`assertion_origin` 为 `source` 或 `agent_inference` 的 claim 不能批准**（外部或推断文本不算 owner-approved 上下文）；`approved_by: owner-private` 与 `approved_at` **由服务写，调用方不能设**；**纠正不继承批准，替换件必须重新批**；**关键词搜索永远不是注入上下文的可信来源**。→ 判据：**"能搜到"与"能注入"是两种信任级**——检索命中是证据，注入是授权。**提升层**：工具（信任分级）。
+
+## r952B · 上下文治理五条：压缩双锚 · 超时看进展不看总时长 · 先落盘再压且质量门重试封顶 · 关自动≠不压缩 · mailbox 深度与 lane 占用是两个数（来源：OpenClaw 官方《Configuration — heartbeat, compaction, streaming》`docs.openclaw.ai/gateway/config-agents/heartbeat-compaction-and-streaming.md` 16,139 B / `e57fe945c16b`、《Command queue》31,344 B / `c7283da46802`，2026-11-19 实拉）
+
+- **（r952B-1）压缩要设两个锚：保留多少"最近原文"和保留几轮**：`keepRecentTokens` 是**保留最近转录尾部逐字原文的切点预算**（默认 20000，本配置示例 50000）、`recentTurnsPreserve` 保留最近轮数（默认 3）、`maxSummaryChars` 是**持久摘要上限**（默认 16000，允许 1000–200000，按 agent 可覆盖）；摘要之后追加的那条**确定性记录自带 ≤6000 字符预算，不占摘要上限**。→ 判据：**只调"摘要压多短"而不设原文锚点，压掉的正好是当前任务还在用的细节**；两个锚要一起设。**提升层**：工作流/模型。
+- **（r952B-2）压缩超时是"无进展窗口"，不是总时长**：`timeoutSeconds`（默认 180）算的是**多久没有进展**——**每次请求开始、每个流式输出 token（文本/推理/工具调用增量，keepalive 不算）都会刷新窗口**，所以"慢但一直在出字"能跑完，**完全静默的才在窗口后被中止**；整次压缩**最多 10 个窗口（默认 30 分钟）后停**，即使仍在流。插件拥有的压缩**默认只给一个窗口**，除非引擎在 `info.acceptedHostParams` 里显式声明 `"onProgress"` 并通过回调报进度，才享同样的 10 窗口上限。→ 判据：**拿总时长当压缩超时，会把正常的长摘要砍在半截**；该杀的是静默，不是慢。**提升层**：工具/工作流。
+- **（r952B-3）压缩前先落盘，压缩后过质量门，重试只给一次**：`memoryFlush` 在压缩前把记忆落地（`softThresholdTokens` 默认 6000、`forceFlushTranscriptBytes` 默认 2mb 触发强制 flush）；`mode: "safeguard"` 开启**摘要质量审计 + 最近轮保留**；`qualityGuard { enabled: true, maxRetries: 1 }` —— **质量门只重试一次**；`identifierPolicy: "strict"` 保标识符；`postCompactionSections: ["Session Startup", "Red Lines"]` 在压缩后**重放关键段落**。→ 判据：**压缩是"唯一副本的最后一次机会"，落盘必须发生在压缩之前**；质量门重试不封顶会陷入"越改越偏"的循环。**提升层**：工作流。
+- **（r952B-4）`enabled:false` 关的只是"阈值触发的自动压缩"，不是"所有压缩"**：关掉后，**preflight 路径、溢出恢复路径、手动 `/compact` 仍然可用**；而且超过 `maxActiveTranscriptBytes`（默认 20mb）时 preflight 会先动手。→ 判据：**"我关了自动压缩"≠"它不会被压缩"**；开关必须写清它管哪条路径，否则用户会在溢出时被无声截断。**提升层**：工具/工作流。
+- **（r952B-5）"队列深度"与"能不能马上跑"是两个计数**：lane-aware FIFO 每条 lane 有并发上限（未配置 lane 默认 1，`main` = `max(8, CPU 并行 × 4)`，普通子代理队列每个 spawning session 8，Swarm collector 每组 32）；**优先级只给有界领先**——前台最多超普通 15 秒、超后台 30 秒，**过了就不能一直插队**，**运行中的轮次永不被抢占**；CLI/embedded/Codex 都进同一个 **session controller mailbox**，选择器**在全局容量与后端准备之前**先给物理会话一个 turn。因此**一个会话可以 `queueDepth=0` 却仍在等**——**mailbox 深度和全局 lane 占用是两套计数**（`queueAhead` 记的是入队时积压，不是准入顺序预测）。→ 判据：**"前面没人"不代表"下一个就是我"**；排障要看 lane 容量、holder 身份与 mailbox 两个面。**提升层**：工具/工作流。
