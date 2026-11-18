@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。当任务完成或失败后需要沉淀经验、比较预期与实际、做根因分析、总结可复用规则时调用。提供 verification-discipline / handoff-protocol / engineering-economy 等方法论、无责复盘仪式、复盘准入触发器、行动项可验收动词门与三类关闭态，产出复盘报告。RI 可提议修改 Skills/提示词/规则/工作流，但未经授权不得直接改系统核心配置。
 module: RI
 modules: RI,EI
-version: "1.3.0"
+version: "1.4.0"
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -213,3 +213,11 @@ incident.io 逐字归纳（"How actions die"）：
 - pmmilestone.com/encyclopedia/post-incident-review（时间线先用 logs/chat/pager 重建再讨论、行动项上限 5 vs 27、owner+due date 进日常 tracker、near miss 同等价值、场外主持、5 工作日内、"Repeat incidents are review failures"、读旧报告；WebFetch 全文逐字）
 - blog.stackademic.com/your-incident-postmortem-process-is-probably-making-your-team-worse-heres-the-data-3092c9005ad2（交叉佐证：repeat incident rate >30% = 产出文档非学习、行业 35–50%、凭记忆重建时间线 / 根因停在症状 / 行动项无人认领四坏味道；WebSearch 结果全文）
 - 判非：r706C 的 SRE/incident.io 七源（准入触发器 / 三分 / 动词门 / 四死法 / 三态关闭 / soak time）不重复；本节只补「组织级有效性度量 + 语言门 + 替换测试」三维。豆包自留地 WB 0 落地。
+
+## r944B · 复盘证据留存五条：事件流不是状态快照 · 压缩损失有配额 · 调用与结果成对不可劈 · "没改"要显式声明 · 截断的输出不算摘要（来源：OpenClaw 官方《Session state on disk》`docs.openclaw.ai/reference/session-management-compaction/store.md` 5,821 B / `cce6e290d088` +《Compaction》`docs.openclaw.ai/concepts/compaction.md` 42,384 B / `260742ba2280`，2026-11-18 实拉）
+
+- **（r944B-1）复盘要读 append-only 事件流，不要读可变的"当前状态"**：持久化分两层——①**session rows**：`sessionKey -> SessionEntry` 的 key/value 映射，装当前 session id、最后活动、开关、token 计数，**可变**；②**transcript events**：**append-only、树结构**（每条有 `id` + `parentId`），存对话、工具调用与压缩摘要，**用于重建后续轮次的模型上下文**。压缩摘要与 token 测量**直接留在转录里，不另存 checkpoint 或快照副本**。→ 判据：**状态会被覆盖，事件不会**——要复盘"当时到底发生了什么"，只能读事件流；而"不另存副本"是有意的取舍：**单一真源，避免两份历史互相打脸**。**提升层**：工作流（证据存储）。
+- **（r944B-2）压缩的损失是有配额的，用户说的话优先于工具输出**：内置压缩一次请求摘要旧历史；每次请求输入上限 **160,000 字符（约 40k token）**（摘要模型窗口更小则更低），装不下时按固定顺序填：**最新消息逐字，占一半预算** → **较早的用户消息（承载 ask / decision / correction），占四分之一，每条裁到 2,000 字符、尽量均匀铺开** → **最旧消息，占十分之一** → **其余消息均匀抽样，每条裁到 6,000 字符**。每个缺口都**标注"漏掉了多少条"**，并明确要求摘要器**不许猜被漏内容、必须保留上一版摘要的事实**。→ 判据：**"留什么"是可以设计的**——用户的指令与修正比工具噪音值钱；复盘时看到摘要没写某段，不等于没发生，**缺口计数就是可追溯性的把手**。**提升层**：工作流（上下文预算）。
+- **（r944B-3）"调用 + 结果"是一个证据单位，切分点不许劈开**：压缩选切点时，**assistant 的 tool call 与对应 `toolResult` 成对保留**；切点落在工具块内部就把边界移开，保证配对完整、当前未摘要的尾部也完整。普通长工具结果按 **2,000 字符投影**（**保留首尾**，让终端退出码这类结论活下来）；历史超上限时，较旧的工具结果降到 **500 字符**投影。→ 判据：**只有调用没有结果的记录，既不能证明做成了、也不能证明没做成**；归档与复盘都要按"一对"存，别只留摘要里那句"跑过了"。**提升层**：工具（证据原子性）。
+- **（r944B-4）"没改"必须由工具结果显式声明，不能从错误推断**：压缩与分支摘要**只在对应工具结果明确报告 `changed: false` 时**才省略该文件的修改元数据；同一路径更早的修改仍照记；**结果缺失、或错误但没有该显式结论，一律保守处理**——原文："**an error alone does not prove that no file changed**"。→ 判据：**"没有证据表明改了" ≠ "没改"**，只有显式的否定证据才配用来消掉风险项；把报错当"无事发生"是最常见的假阴性。**提升层**：模型（证据推断）。
+- **（r944B-5）被截断的摘要不算摘要，宁可保留原文**：内置摘要会**拒绝被模型输出 token 上限截断的响应，即使里面已经有摘要文本**；`mode: "default"` 下自动压缩对无效输出**重试一次**，手动压缩**直接报失败、不重试**；若无有效摘要，**原始历史留在上下文里、不写压缩条目**；分支导航同样拒绝截断摘要且不改当前分支。→ 判据：**"看起来像摘要"不是交付标准**——完整性检查（是否被截断／是否有可见正文）必须前置；产出不合格就回退到未压缩状态，而不是带病替换。**提升层**：模型（输出校验）。
