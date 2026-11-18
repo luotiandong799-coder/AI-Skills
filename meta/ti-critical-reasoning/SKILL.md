@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
 description: 因果推理与批判性思考（Thinking Intelligence）。当任务需要区分"相关"与"因果"、评估方案真实贡献、做反事实推演（"若当初换方案会怎样"）、识别 LLM 关联机误判因果时调用。基于 Pearl 因果阶梯、do-calculus、结构因果模型（SCM/DAG）、后门/前门调整。本技能是 TI 载体，补齐关联式推理的因果盲区。
-version: 1.3.0
+version: 1.4.0
 module: TI
 modules: TI,EI
 ---
@@ -122,3 +122,10 @@ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到�
 - www-cdn.anthropic.com/b9ca6db27f02a9ddf0d4fdb51b26432c99a27be0.pdf · assets.anthropic.com/m/71876fabef0f0ed4/original/reasoning_models_paper.pdf（论文 PDF 摘要逐字）
 - arxiv.org/abs/2507.11473（Korbak et al., v1 2025-07-15 / v2 2025-12-07；WebFetch 一手摘要）
 - arxiv.org/abs/2503.11926 · cdn.openai.com/pdf/34f2ada6-870f-4c26-9790-fd8def56387f/CoT_Monitoring.pdf（Baker et al., OpenAI；WebSearch 一手摘要逐字）
+
+## 十一、能力圈四条：边界重于面积 · 自信衰减慢于能力 · 强项不迁移 · 窄圈是设计而非缺陷（来源：Farnam Street《Mastering Success: Navigating Within Your Circle of Competence》`fs.blog/circle-of-competence/`，2026-11-18 实拉，115,236 B / hash `ee31e2f7713d`）
+
+- **（r941C-1）圈的大小不重要，"知道自己在接近边界"才重要**：原文一句判据——"**The size of that circle is not important. What is important is knowing when you are approaching the perimeter.**"；跨过边界时**优势不是变小，而是转移给别人**（"it transfers to other people"）。→ 判据：**判断"我在不在圈内"的可执行问法是"这件事我凭什么比对手强"**——答不出具体凭据，就已在边界外；面积可以慢慢长，边界必须随时可感知。**提升层**：模型（能力自评口径）。
+- **（r941C-2）越过边界时，自信的衰减比能力的衰减慢**：原文："**confidence does not diminish as fast as competence**"，因此圈外最大的风险是"**what you don't see**"——不是判断错，而是根本没意识到有这一层。→ 判据：**在陌生领域用"自信度 vs 实际错误率"的相关性自查**，而不是用感觉自查；越是"觉得稳"的陌生判断越要外置验证（找人复核 / 找反例 / 先小样本试）。**提升层**：模型（校准）。
+- **（r941C-3）能力不跨域迁移；极端强项常伴随极端弱项**：原文用国际象棋大师下厨房作反例，并直言"**extreme skills in one area create extreme weaknesses in others**"。→ 判据：**不要拿 A 领域的战绩当 B 领域的资质**；换域时把"过往成功"降级为"学习速度可能更快"，不能当"判断更准"用。**提升层**：模型（归因）。
+- **（r941C-4）窄圈是聚焦设计，不是缺陷——边界要用"我不做什么"来写**：Mrs. B 只懂现金、家具、地产，不碰股票（"She wouldn't buy 100 shares of GM if it was at 50 cents"），原文的结论是"**Her rigid devotion to that area allowed her to focus**"，窄反而让她越过 handicap 做到极致。→ 判据：**能列出一份"明确不做"的清单，才算真正拥有边界**；把资源集中在自己有优势的赛道上，比"什么都懂一点"更容易形成复利。**提升层**：工作流（范围决策）。
