@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 1.2.0
+version: 1.3.0
 module: SI
 modules: SI,EI
 ---
@@ -132,3 +132,11 @@ modules: SI,EI
 - **（r942A-2）白名单语义：`allow` 一旦非空＝默认全拒；黑名单只挡名字不挡后果**：原文明确"If `allow` is non-empty, everything else is treated as blocked"，且"**Tool policy filters tool availability by name; it does not inspect side effects inside `exec`**"。→ 判据：**允许 `exec` 却 deny `write`/`edit`/`apply_patch`，不会让 shell 变只读**——要做只读 agent，必须同时 deny `group:runtime`（`exec`/`process`/`code_execution`）**并**用沙箱文件策略或独立 host 边界兜底。**只读是边界属性，不是工具清单属性**。**提升层**：模型（权限推理）。
 - **（r942A-3）挂载即授权：bind 会穿透沙箱文件系统，默认还是读写**：原文"`docker.binds` _pierces_ the sandbox filesystem…**Default is read-write if you omit the mode**; prefer `:ro` for source/secrets"；`scope: "shared"` 会**忽略按 agent 的 binds**；绑定 `/var/run/docker.sock` "**effectively hands host control to the sandbox**"。→ 判据：**每加一个 bind 就当发一次权限**——能 `:ro` 就 `:ro`，能不加就不加；共享 scope 下别指望 per-agent 挂载生效。旁证一条实现细节：源路径会**先在规范化路径校验、再按最深已存在祖先解析后二次校验**，所以符号链接父目录逃逸不能绕过 allowed-root —— 这也是"路径校验要做两次"的通用做法。**提升层**：工具（沙箱配置）。
 - **（r942A-4）沙箱模式要与会话拓扑对齐，否则会"以为在主会话其实在牢里"**：`sandbox.mode` 有三值——`off`（除 role 要求外跑宿主机）、`non-main`（**只有非主会话**进沙箱，群/频道键都不算 main，原文称这是"common surprise"）、`all`（全进）。→ 判据：**上线前先问"这个入口的会话键算不算 main"**；把群/频道当主会话配权限，会得到"配置看着对、实际全被拦"的结果。**提升层**：工作流（部署校验）。
+
+## r950A · 安全自检五条：审计模式要写明 · 默认单操作者信任模型 · 入口令牌与主密钥分离 · 限制可能被上层覆盖 · 网络/发现面与扫描边界（来源：OpenClaw 官方《Security CLI》`docs.openclaw.ai/cli/security.md` 10,569 B / `4501a69f1e81`，2026-11-19 实拉）
+
+- **（r950A-1）"审计通过"必须写清用哪种模式**：plain `security audit` 只走**冷配置/文件系统/只读路径**，**不发现、不加载插件运行时安全收集器**（所以例行审计不会拉起每个已装插件的 runtime）；`--deep` 才加最佳努力的 live Gateway 检查与**插件自带审计收集器**（显式内部调用方在已有合适 runtime scope 时也可选用）。另有 `runtime.node_security_patch` 只报告**跑审计的那个 Node** 低于建议补丁级（24.22.1/26.12.1），**不阻断运行/更新**、不适用 Bun；若 Gateway 跑在别的可执行文件下，那条本地发现**不是远端 Gateway 的运行时清单**。→ 判据：**"过了审计"要带模式与范围**；冷路径过关不等于插件运行时安全。**提升层**：工具/工作流。
+- **（r950A-2）默认信任模型是"个人助理·单操作者"，不是敌对多租户隔离**：多人共享主会话会告警，建议 `session.dmScope="per-channel-peer"`（多账号渠道用 `per-account-channel-peer`）；`session.groupScope="main"`（或绑定覆盖）会把群/频道房间**并进主会话**，房内每个成员共享同一上下文，**只该给可信房间**；`multi_user_heuristic` 在开放 DM/群策略、配置了群目标、通配发送者规则等"疑似共享入口"时触发。真要共享用户：**全会话沙箱 + 文件系统限定工作区 + 个人身份/凭据不放在该运行时**。跨 agent 会话可达且 `agentToAgent.allow` 为空时也告警，某 agent 被沙箱/有工具限制/有共享入口信号时严重度从 info 升 **warn**。→ 判据：**"共享"是显式降权动作**；默认假设只有一个人，多人接入就得自己补隔离。**提升层**：模型/工作流（信任边界）。
+- **（r950A-3）入口令牌必须与主密钥分离**：启动日志会非致命告警、审计会标记 `hooks.token` **复用了 Gateway 共享密钥**（`gateway.auth.token` / `OPENCLAW_GATEWAY_TOKEN`、`gateway.auth.password` / `OPENCLAW_GATEWAY_PASSWORD`）；此外还会告警 token 过短、`hooks.path="/"`、`defaultSessionKey` 未设、`allowedAgentIds` 不受限、允许请求覆盖 `sessionKey`、覆盖开了却没设 `allowedSessionKeyPrefixes`。修法：`doctor --fix` 轮换已持久化的复用 token，再更新外部发送方。→ 判据：**复用主密钥 = 把外部入口升格成主凭据**；入口 token 要能单独吊销。**提升层**：工具。
+- **（r950A-4）"我设了限制"要验证是否被上层覆盖，deny 写错形式等于没写**：沙箱 Docker 配了但 **sandbox mode 关**；`gateway.nodes.commands.deny` 用模式串/未知条目**无效**——匹配是**精确 node 命令名**，不做 shell 文本过滤；allow 显式开启危险 node 命令；全局 `tools.profile="minimal"` 被 **agent 级 profile 覆盖**；写/编辑工具关了但 `exec` 仍可用且**没有约束性沙箱文件系统边界**；开放 DM/群暴露运行时/文件系统工具而无沙箱/工作区守卫；已装插件工具在宽松策略下可达（含用 `tools.alsoAllow: ["group:plugins"]` **拓宽**限制性 profile）。→ 判据：**限制要看"生效后的有效策略"而不是"配置文件里写过"**。**提升层**：工作流（配置核查）。
+- **（r950A-5）网络/发现面三项与扫描边界**：`gateway.allowRealIpFallback=true` 在代理配置错误时构成 **header 伪造风险**；`discovery.mdns.mode="full"` 会经 **mDNS TXT 记录泄露元数据**；`gateway.auth.mode="none"` 会让 Gateway HTTP API（`/tools/invoke` 及启用的 `/v1/*`）**无共享密钥即可达**。插件/渠道侧：npm 安装记录**未 pin、缺 integrity、与已装版本漂移**会告警；渠道白名单依赖**可变名称/邮箱/tag** 而非稳定 ID 会告警。扫描边界：**超单文件字节上限的文件被跳过**（含读取时正在增长的文件），读取期间文件变化则报 **scan failure**，须在编辑结束后重跑；`dangerous`/`dangerously` 前缀是显式 **break-glass 覆盖**，启用本身**不构成漏洞报告**，单独归到 `config.insecure_or_dangerous_flags`。→ 判据：**"没报问题"也可能是"没扫到"**；报告要带上被跳过的范围。**提升层**：工具。
