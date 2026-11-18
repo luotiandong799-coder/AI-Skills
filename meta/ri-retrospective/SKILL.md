@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。当任务完成或失败后需要沉淀经验、比较预期与实际、做根因分析、总结可复用规则时调用。提供 verification-discipline / handoff-protocol / engineering-economy 等方法论、无责复盘仪式、复盘准入触发器、行动项可验收动词门与三类关闭态，产出复盘报告。RI 可提议修改 Skills/提示词/规则/工作流，但未经授权不得直接改系统核心配置。
 module: RI
 modules: RI,EI
-version: "1.5.0"
+version: "1.6.0"
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -229,3 +229,11 @@ incident.io 逐字归纳（"How actions die"）：
 - **（r949B-3）"同一次执行"与"同一关联"是两回事，多匹配绝不静默取一**：每个被准入的外层轮次有独立的 **`executionId`**，**`contextId`** 标识其不可变证据记录，而 **`runId` 只是可能被共享的会话/路由/恢复关联**；`--run --explain` 用来发现留存的执行，单命中直接解析，**多命中返回 `ambiguous`、最多列 50 个候选并要求显式选择**——原文明确 **"绝不静默选第一个或最新的执行"**。→ 判据：**按 runId 归因会把他人的执行证据算进本次复盘**；每条结论必须绑 executionId。**提升层**：工作流（证据归因）。
 - **（r949B-4）每个字段都有四态，禁止从会话键/设备/显示名/共享凭据推断"是谁"**：字段取值为 **`present` / `absent` / `unknown` / `unsupported`**；CLI **不从 session key、device id、display name 或共享凭据推断用户**；直连本地运行显示 **`local-cli` ingress、invoker absent、coverage `unattributed`**，其准入回执是 **`not-applicable`**（因为没有证明做过身份感知策略/授权评估）；渠道入口的 **`unknown` 表示"受支持集成未能提供有效证据"，永不表示 allowed**，**`unsupported` 只留给"有名字但没有权威入口集成"的路径**；插件提供的发送者或结构化复制出来的解析结果**都不能把这两态升级**。→ 判据：**复盘里的"不知道"必须保持不知道**；把 unknown 折叠成 allowed/denied 是最常见的伪结论。**提升层**：工具。
 - **（r949B-5）`enforced` 要不可变绑定精确匹配；"动作发生"与"授权成立"分两栏**：`enforced` 要求审批的**不可变 owner-local 绑定**与所选 **context + execution + run 精确一致**；缺失/畸形/不匹配分别报 `operator_approval_execution_link_missing` / `_malformed` / `_mismatch`，coverage 记 **unknown**、且不给 grant 引用；检查器**绝不从 runId、会话元数据、时间戳或留存执行数量重建绑定**。投递回执分层：`message_queued`（队列接管）→ `message_platform_started`（渠道适配器开始发送）→ `message_delivered`（拿到可见投递标识），失败分 `_queue` / `_platform_send` / `unknown` 阶段，另有 `message_suppressed_*`（钩子或归一化器有意不产出）；**传输进度不算授权**，成功也**不会把先前的 gate 升级成"已授权"**。→ 判据：**"发出去了"≠"被允许发"**；复盘结论里动作、授权、证据覆盖各占一栏。**提升层**：工作流。
+
+## r953A · 回滚复盘五条：三处版本一致 · 降级不回退迁移 · 恢复点按"代"成套 · 备份须 WAL-aware · 恢复终点是验证通过（来源：OpenClaw 官方《Rollback and recovery》`docs.openclaw.ai/install/updating/rollback-and-recovery.md` 32,185 B / `245eeffaf725`、《Gateway and service recovery》`docs.openclaw.ai/cli/doctor/recovery.md` 18,523 B / `3a36f238106d`，2026-11-19 实拉）
+
+- **（r953A-1）复盘升级事故，先证明"我改的是我以为的那个东西"：三处版本必须分别核**：`openclaw --version` **只报 CLI 版本**；`openclaw status --json` 里要把 `update.root` 与 `gatewayService.layout.packageRootReal` 对比，`entrypointReal` 是服务真正跑的二进制，`installationDrift` 解释不一致；运行时还要单独核 `node -p "process.execPath + ' ' + process.version"`——**服务可能选了跟你 shell 不同的 Node**。→ 判据：**包路径、入口、运行时是三件事**，只对版本号会漏掉"CLI 升了、服务还指着旧安装"这类事故。**提升层**：工作流。
+- **（r953A-2）降级只换代码，不回退状态——迁移是单向的**：降包**不会**撤销 config 或数据库迁移；state 一旦迁到旧版不支持的格式，**受支持的恢复只有"用匹配版本的已验证升级前备份还原"**；`OPENCLAW_ALLOW_OLDER_BINARY_DESTRUCTIVE_ACTIONS=1` 只用于有意的 CLI 恢复动作，**不逆转迁移、不绕过兼容检查**，服务启动也会忽略它；**不要改 schema 标记、不要重建已退役表来骗过校验**。→ 判据：复盘里必须把**代码回滚**和**数据回滚**分成两件事写，否则"我回滚了怎么还坏"会反复出现。**提升层**：模型/工作流。
+- **（r953A-3）一个恢复点是"一代"成套的，跨代混搭是最隐蔽的损坏源**：完整恢复点必须同时覆盖 **①匹配的包版本/源码修订与构建运行时 ②`openclaw.json`（含 `meta.lastTouchedVersion`）③`state/openclaw.sqlite` 与每个 agent 的 `openclaw-agent.sqlite`（含配到默认布局之外的库）④该安装需要的 workspace、凭证与保留原件**，而且**必须来自同一备份代**；**不许**把"升级前的 config / 共享库"和"升级后的 per-agent 库"拼在一起（反向也不行）；`auth-profiles.json.sqlite-import.*.bak` 之类是**迁移输入或恢复产物，不是活的凭证库**——只还原这些 JSON 而没有配套的 per-agent 库，凭证状态并没有回来。→ 判据：**每一件都"看起来对"不代表它们属于同一天**；混代还原会把两代的不变量拼成第三种状态。**提升层**：工作流。
+- **（r953A-4）备份要 WAL-aware，还原要离线，单文件拷贝是备份幻觉**：用 `openclaw backup create --verify` 产出**已验证、感知 WAL**的归档；**绝不只拷主 `.sqlite`**——已提交的数据可能还在 `-wal` 里；还原时用**已验证的合并库、离线**进行，**不要**把它与另一代的 `-wal` / `-shm` 混用。→ 判据：**"文件在"和"数据在"是两回事**；复盘时若只核对了文件大小/存在性，等于没验备份。**提升层**：工具/工作流。
+- **（r953A-5）恢复的终点是"验证通过"，不是"起来了"**：恢复期间先在 Gateway 环境设 `OPENCLAW_NO_AUTO_UPDATE=1`，**防止 auto-updater 立刻把新版又装回来**；恢复后按顺序核 `openclaw --version` → `openclaw health` → `openclaw gateway status --deep --json` → `openclaw doctor --lint --json` → `openclaw update cleanup --dry-run`，**全过才算恢复完成**。原文明确：**"进程在跑"或"端口有人监听"不等于就绪**（running process or owned listener alone does not mean ready）；readiness 预算耗尽时服务保持运行但**必须告警"未验证就绪"**，而**无法确认所有权的还原要记为"恢复待定"，不能声称已安全重启**。→ 判据：**把"能连上"当"修好了"是复盘里最常见的假阳性**；恢复状态只有"已验证"和"未验证"两档。**提升层**：工作流。
