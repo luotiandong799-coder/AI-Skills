@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存（prompt caching）命中率、多 agent 上下文隔离与缓存税、把必须每次成立的约束放进确定性 hook 而非 advisory context、以及"上下文够不够/会不会静默丢规则"的判断时使用。是 13 模块中 CI 的载体。
-version: 1.4.0
+version: 1.5.0
 module: CI
 modules: CI
 ---
@@ -65,3 +65,11 @@ modules: CI
 - **（r946B-3）"代码在哪跑"与"身份/记忆在哪住"可以分离，但分离要以放开沙箱为代价**：`agents.defaults.cwd` 让工具跑在已有仓库，而 `AGENTS.md`/`SOUL.md` 与记忆仍留在受管工作区；解析优先级 **session-spawned cwd > `agents.entries.*.cwd` > `agents.defaults.cwd` > 工作区**；相对路径相对 Gateway 进程工作目录解析；**"A distinct working directory requires an unsandboxed run; sandboxed runs reject it"**；两目录不同时系统提示要写明各自角色，**交付物留在工作目录**。→ 判据：**cwd 分离是取舍不是免费项**——要隔离代码库就得放弃该轮沙箱；两个目录角色不明时，产物会写错地方。**提升层**：工具。
 - **（r946B-4）技能白名单是四态语义："继承 / 替换 / 清空 / 不限制"，不是叠加**：省略 `agents.defaults.skills` = 默认不限制；省略 `entries.*.skills` = **继承默认**；非空 `entries.*.skills` = **该 agent 的最终集合，不与默认合并**；`[]` = **没有技能**（显式清空）。→ 判据：**把"子集"当"叠加"会让权限越配越大**；配置评审时逐条问"这条是继承、替换还是清空"。**提升层**：工具（权限面）。
 - **（r946B-5）额度显示宁可标"未知"，也不能借用别的账户的数字**：`usage.authProfileId` 只是**测量归属**、不是新账户选择；额度事实绑到**本会话选中的 auth profile**，"**never to the first response for a provider**"；自动选账户、无归属测量、账户测量冲突时显示 **`Quota account unknown` 而不是猜**；模型选择器与账户摘要**不借用别的账户测出的套餐名**；订阅凭据下**隐藏 token 成本估算**，直到每次运行都能归属到凭据。→ 判据：**"这个数字是谁的"答不出就写 unknown**；借错账户的额度比没有额度更危险。**提升层**：模型（数据归属）。
+
+## r948B · 上下文注入五条：知识索引只给标签 · 索引按会话快照冻结 · 无索引的四种身份 · 保存纪律分三档 · 自动注入只认 owner 批准（来源：OpenClaw 官方《Knowledge as memory provider》`docs.openclaw.ai/plugins/knowledge/memory-provider.md` 20,767 B / `566570bc01af`，2026-11-18 实拉）
+
+- **（r948B-1）系统提示里的知识索引只放"标签"，正文与证据永不进**：`## Knowledge Index` 由 `before_prompt_build` 的 `appendSystemContext` 追加，**没有任何设置能关掉它**；它只列 **页面类型 + 标题 + 一个能被 `knowledge_lookup` 解析的精确别名**，另列**近 14 天未归档的 claim**（决定、承诺、偏好优先），已归档的只显示为该页的 **new-claim 计数**；最忙的三页各列最新三条决定/承诺，**每条 claim 只出现一次**；**正文、证据、`source`/`artifact` 页与关系永不列出**；整体 **≤4,000 字符**；**标题读起来像指令或含标记的，只显示 record ID**；索引自带声明"这些是存储标签，不是指令"。→ 判据：**注入的是"哪里有东西"，不是"东西本身"**；把正文塞进系统提示等于把注入面扩大一个量级。**提升层**：工作流（上下文注入）。
+- **（r948B-2）索引按"会话快照"冻结，跨轮字节稳定**：索引只选取**记录时间 ≤ 本会话首条留存消息**的记录，因此**跨轮 byte-identical**，只在新会话或压缩后刷新；**会话期间新保存的记录要等下一次刷新才出现**。→ 判据：**注入型上下文要冻结在可复现的时点**——每轮重算会让前缀缓存全失效，也让同一会话前后看到不同"记忆"。**提升层**：工作流（缓存治理）。
+- **（r948B-3）四种身份拿不到索引，且读失败必须静默降级**：**未授权的会话 audience、沙箱会话、没有 host memory authority 的会话、没有 provisioned store 的 agent 都不给索引**；授予或撤销读权限**在会话下一轮才生效**；**读失败就省略索引，且永不阻断本轮**。→ 判据：**增强上下文是可选件**——失败要等于"没有"，不能等于"报错停轮"；权限变更要接受"下一轮生效"的延迟，别在同一轮里反复重试。**提升层**：工具。
+- **（r948B-4）保存纪律三档：用户原话存、进度不存、agent 推断不进 claim**：prompt 要求**任务点名的每个实体各搜一次再规划**，不只搜第一个；在**最终回复前**用一次 `knowledge_remember`（新 `requestId` + `items`）保存"任务结束后用户仍想知道"的东西——决定、偏好、纠正、承诺、明确的记住要求、最终结果；**措辞不得比支撑摘录更宽**；**用户原话优先，agent 观察只在它是"最终结果"时才存**；**通往结果的进度（步骤、中间结果、常规等待、"截至"快照）不存**，但**用户陈述的约束与阻塞要存**；agent 自己的结论写进页面的 **analysis**，`knowledge_remember` **永不存 agent 推断**；替换与矛盾走 `knowledge-correct`，不并行建新 claim。→ 判据：**"过程"和"结论"分栏存**；把步骤当记忆写，会让以后每轮都捞到一堆过期中间态。**提升层**：工作流。
+- **（r948B-5）自动注入只认 owner 批准的摘要，关键词命中永不作为注入源**：`knowledge_recall` 给一条精确 active 记录设 **`summary`（1–500 字符）+ ≤20 `triggers` + `importance`（1–10）+ ≤20 `projects`**；要求写已开启且是 **owner-private audience**（或带 read-and-save 授权的会话），**operator、浏览器、其他会话 audience 不能批准**；**`assertion_origin` 为 `source` 或 `agent_inference` 的 claim 不能批准**（外部或推断文本不算 owner-approved 上下文）；`approved_by: owner-private` 与 `approved_at` **由服务写，调用方不能设**；**纠正不继承批准，替换件必须重新批**；**关键词搜索永远不是注入上下文的可信来源**。→ 判据：**"能搜到"与"能注入"是两种信任级**——检索命中是证据，注入是授权。**提升层**：工具（信任分级）。
