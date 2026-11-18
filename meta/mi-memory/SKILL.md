@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 1.3.0
+version: 1.4.0
 module: MI
 modules: MI,AI
 ---
@@ -68,3 +68,11 @@ modules: MI,AI
 - **（r943B-2）个人偏好是叠加层，冲突时压共享偏好但不压规则与安全**：加载顺序是**共享文件先、个人文件后**，个人的"补充而非替换"共享文件；**它能覆盖冲突的共享用户偏好，不能覆盖项目规则或安全策略**。缺文件或缺合格人类身份 → **只用共享默认**；**子代理会话根本不加载 personal USER.md**（原文："delegated tasks never receive a personal USER.md"），cron 隔离会话同理；长会话里文件变更**从后续轮次才生效**，reassign 也是下一轮生效。→ 判据：**个人化只作用于"面向人的持久会话"**——把偏好灌进后台任务或子代理，既越权也会造成"隐藏的个人化"意外。**提升层**：工作流（个性化作用域）。
 - **（r943B-3）改偏好要带版本/内容哈希（CAS），写目标只认"当前登录的人"**：保存前**先读当前文件并带其内容哈希**；另一编辑器改过就"留草稿、重载再存"；对宿主侧独立编辑器的冲突检测是**尽力而为**，所以要**避免 UI 与宿主进程同时改同一文件**。写目标的选择被三重锁死：**编辑器永远用当前登录者、不是当前聊天所有者**；**session owner、任务目录、模型给的 profile ID 都不能决定写哪个文件**；多用户下共享 owner 登录会改到共享 owner 的文件。另有硬约束：个人指令必须塞进 **4,000 字符 bootstrap 预算**（更低的配置预算与既有 provenance 校验仍然生效）、**不得存密钥**、远程托管的 workspace **明确报错而不是写本地文件**。→ 判据：**偏好写入＝带版本条件的写＋身份绑定的目标**，两者缺一就会写出"看起来成功、其实覆盖了别人"的结果。**提升层**：工具（写入契约）。
 - **（r943B-4）`toolsAllow` 是上限不是授权，实际权限＝父级最终策略的交集**：召回工具的选择顺序是 ①显式 `config.toolsAllow` ②所选 memory provider 的 `recallToolNames` ③内置回退（built-in: `memory_search`/`memory_get`；LanceDB: `memory_recall`）。关键一句："**`toolsAllow` is a limit, not a permission grant**"——启动前这些名字还要**过父 agent 已定稿的 tool policy**；插件可以注册被父 profile 排除的工具，要扩就用 `tools.alsoAllow`，而**它同时给父 agent 开了这些工具，不是"仅召回"权限**；**通配符、`group:*`、核心 agent 工具（`read`/`exec`/`message`/`web_search`）会被静默过滤掉**。降级语义也明确：配置的工具只有一部分可用时**用更小的集合继续跑**；全不可用或子代理失败 → **跳过本轮召回、主回复照常继续**。→ 判据：**"给子代理列了哪些工具"只是愿望单**，真实能力要按交集算；能力缺失按"降级继续"处理，不按"整轮失败"处理。**提升层**：工具（权限交集）。
+
+## r947C · 记忆运维五条：可用性三态 · 未探测是独立状态 · 索引准入按内容 · 增量复用要全参数一致 · 降级只发生在选择期（来源：OpenClaw 官方《Memory CLI》`docs.openclaw.ai/cli/memory.md` 40,952 B / `68727e07d432` +《Active Memory troubleshooting》`docs.openclaw.ai/concepts/active-memory/troubleshooting.md` 6,317 B / `2445659de565`，2026-11-18 实拉）
+
+- **（r947C-1）"关掉 / 没命中 / 后端坏了"是三种状态，读结果字段前必须先判**：`--json` 下 `search`、`promote`、`promote-explain`、`rem-harness`、`rem-backfill`、`session-backfill` 会在真正干活**之前**先报后端不可用——**disabled 返回 `{"agentId":"main","status":"disabled"}` 且退出码 0**（"没开记忆"是正常态，不是错误）；后端获取失败返回标准 `{"ok":false,"error":{"type":"cli_error","message":"..."}}` 并**退出码 1**；**已启用但没命中仍是 `{"results":[]}` 且退出 0**。→ 判据：**空数组不等于失败、退出 0 不等于查到了**——三种态各写一栏，别合并成"没结果"。**提升层**：工具。
+- **（r947C-2）默认 status 不探测；"没检查过"要作为独立状态报出来**：plain `memory status` 保持快、**跳过 provider 调用**，完整持久索引只显示 `indexed (unprobed)`，未知向量/语义状态意味着**根本没查**；`--deep` 才初始化 provider 并核对模型与向量维度；Control UI 的 Test 结果被 Gateway **复用 30 秒**，过期后显示 `No recent check` 表示"需要重测"**而不是"embedding 坏了"**；CLI `--deep` 在独立进程跑，**不刷新** Gateway 的 readiness 缓存。→ 判据：**把"未探测"写成第三态**（可用 / 不可用 / 未验证）；把"没测"报成"坏了"会引出一整轮无效排障。**提升层**：工作流。
+- **（r947C-3）索引准入按"内容是否全是系统生成"，且排除可逆**：会话资格**排除解析后内容完全由系统生成的未索引 transcript**（与索引器准入规则一致），这类 transcript **不会让 status 变 dirty**，之后出现用户内容又**重新变合格**；Active Memory 的 recall、dreaming 叙事、cron、heartbeat transcript 排除索引（含保留的压缩叙事归档）；被 `memory forget` 选中的会话**持续排除**；`--force` 只**移除这些组的陈旧索引记录**，**不重新索引其保留 transcript**。→ 判据：**噪音用内容判据排除，不用会话类型一刀切**；排除必须是"单向闸门"——能自动恢复合格，不能自动恢复索引。**提升层**：工具。
+- **（r947C-4）增量索引可复用未变块，但复用要"输入与向量空间全一致"**：同一文件的已发布索引可复用未变 chunk，**即使行号位移、甚至 embedding 缓存被关闭**；复用要求 **provider 设置、模型、输入格式、向量维度**全部匹配；**冲突的已发布向量不参与复用**（重新嵌入）。→ 判据：**缓存复用的合法性来自"同一向量空间"，不是"文件改动不大"**；换 provider 或换模型后旧块一律作废。**提升层**：工具。
+- **（r947C-5）降级只发生在"provider 选择期"，选定后运行期失败不自动回退**：`memory.search.provider` 未设时默认 **OpenAI embeddings**；配的 provider 跑不起来时 `memory_search` 可能降级为 **lexical-only 检索**；但**provider 已被选定后的运行时失败不会自动回退**——要回退必须显式配 `memory.search.fallback`，且**只允许一个**备选；另有两层独立事实：`plugins inspect --runtime --json` 只证明**注册**，`config.toolsAllow` 在受限 profile 下也不构成授权（真正可用是它与父 agent 有效工具的**交集**）。→ 判据：**"注册了 / 在白名单里 / 实际能调"是三件事**；降级是启动时的一次性决定，不能当运行期保险。**提升层**：工具（授权与降级）。
