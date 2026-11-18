@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 1.1.0
+version: 1.2.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -70,3 +70,11 @@ version: 1.1.0
 - **（r939B-2）错误上下文字段有"结构性缺席"，告警模板必须容忍**：`execution.id` 与 `execution.url` 只有在执行被存库时才存在；更关键的是——**如果报错的是触发器节点本身，主流程根本没有执行**，此时这些字段不存在，信息从 `execution{}` 挪到 `trigger{}`；`execution.retryOf` 只在"这次是失败重试"时出现。→ 判据：**最该报警的场景（入口就挂了、还没拿到 id）恰好是字段最缺的场景**；告警模板要把缺失当正常分支处理，并用 `retryOf` 识别重试链、避免重复告警与重复补偿。**提升层**：工具（告警/可观测设计）。
 - **（r939B-3）"故意失败"是受支持的运维动作，错误路径要能主动演练**：n8n 提供 `Stop And Error` 节点，按自定义条件强制让执行失败，从而触发错误工作流。→ 判据：**错误分支不能只靠真实故障来验证**——真实故障不可控、不可复现、往往还带着副作用；用合成失败定期演练 handler（含告警是否发出、补偿是否执行、状态是否落盘）。**提升层**：工作流（故障演练）。
 - **（r939B-4）把"无界消耗"当可靠性问题：四类典型形态是变长输入洪泛、按次计费下的"钱包拒绝服务"（Denial of Wallet）、持续超出窗口的输入溢出、高资源查询**：它们共同的特征是**系统"能跑"但会被拖垮或烧钱**，与崩溃式故障不同，监控里常表现为延迟升高和账单上涨而不是报错。→ 判据：**每个执行入口设三类硬上限——输入长度、单次成本（token / 调用次数）、并发速率**；到顶直接拒绝并报可读原因，不要排队硬扛。**提升层**：工具（资源配额）。
+
+## r946A · 执行边界五条：超时层叠选取 · 超时须回失败让轮次继续 · 完成靠带身份终态 · 超时不等于对方停止 · 证明落在拥有者边界并记成本（来源：OpenClaw 官方《Codex timeouts and turn settlement》`docs.openclaw.ai/plugins/codex-harness-reference/timeouts.md` 9,785 B / `cc3133972230` +《Writing and adding tests》`docs.openclaw.ai/help/testing/writing-tests.md` 5,977 B / `37056fbd1ad4`，2026-11-18 实拉）
+
+- **（r946A-1）超时是"越具体越优先"的层叠，顶层默认只是兜底，且交付余量不计在预算内**：动态工具调用按顺序取第一个可用预算——**per-call `timeoutMs`** → per-call `timeoutSeconds` **另加 30000ms 的 setup 与 completion** → `image_generate` 用 mediaModels 配置 → 未配则 **120s 图片默认** → `view_image` 用所选图像模型 `timeoutSeconds` 或 **60s** → `message` 固定 **600s 外预算**（覆盖投递与同键对账）→ 动态工具默认 **90s**；普通动态工具封顶 **600000ms**；`agents_wait` 另加 30s；app-server watchdog 在工具预算之外**再加 30000ms 让结果回传 Codex**。→ 判据：**别用一个全局超时管所有工具**——外层超时必须 ≥ 内层预算 + 交付余量，否则内层还在跑外层先杀。**提升层**：工作流。
+- **（r946A-2）超时的正确终态是"明确失败 + 上游可继续"，不是把会话挂成 processing**：原文 "On timeout, OpenClaw aborts the tool signal where supported and returns a **failed dynamic-tool response** to Codex so **the turn can continue instead of leaving the session in `processing`**"；同时"these wait budgets **never preserve approval authority** after the requesting run or tool closes"——超时/关闭后不再持有审批权。→ 判据：**超时必须产出可消费的失败结果并释放授权**；静默挂起会让整轮既没结果也没终态。**提升层**：工具。
+- **（r946A-3）"看起来完成"不算完成，收尾只认带身份的终态事件**：普通轮次等 `turn/completed` 且必须匹配**精确的 thread 与 turn 身份**，或权威失败/取消；"Silence, completed tool output, and a **completed-looking assistant message do not prove** that the turn has finished"；失败时保留部分输出，但**不把超时或丢客户端升级成成功**；`agents.defaults.timeoutSeconds` 是**每次尝试一个 elapsed 预算**（默认 48h），**进度不重置预算**（长工具执行期间也不重置）。→ 判据：**完成 = 身份匹配的终态事件**；"它不吭声了""输出看着齐了"都是弱信号；预算按墙钟流逝算，别以为有进展就续命。**提升层**：模型（完成判定）。
+- **（r946A-4）超时与断连只证明"我不知道"，不证明对方停了；重试要能共享在途请求**：会话目录读超时后，后续 poll 可在**同一连接、同一源与查询**上共享那个 pending 原生请求（"The earlier caller stays failed"）；连接关闭让当前等待者失败、之后可独立重连；原文明确 "**Neither a local timeout nor a lost connection proves that native work stopped**"；连续两次本地源失败才进**有界退避**（5s 起、翻倍、封顶 60s，成功或配置重载清零），退避不取消原生工作也不改单次预算。→ 判据：**把超时写成"结果未知"而不是"没执行"**；写操作尤其要"先查再重试"，避免把还在跑的工作再提交一遍。**提升层**：工具。
+- **（r946A-5）"测过了"要落在拥有该行为的边界，并同时报成本**：在**生产拥有者边界**上用固定外部 I/O 夹具 + 独立期望值证明调用方可见的契约；优先聚焦集成测试与独立单元契约，**少 mock 内部决策、少整机启动**；回归必须**在原缺陷上失败**（红的是缺陷不是夹具），并报告不可用的基证；成本闸门——每文件目标 **<5s**，**>30s 必须解释为何没有更便宜层级能证明**，PR 新增测试 **≤400 行免记录**、超出要写 allocation 记录；**注入时钟，不加真实 timer/sleep/polling**；异步 E2E 等**产生的状态**，不等**动作返回**。→ 判据：**验收要能回答三个问题：测的哪个边界、原缺陷会不会真红、花了多少秒**。**提升层**：工作流（验收）。
