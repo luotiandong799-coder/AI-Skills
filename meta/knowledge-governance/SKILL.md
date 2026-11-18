@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.33.0
+version: 1.34.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -462,3 +462,11 @@ modules: MI,KI
 - **（r943C-2）目录是"权限投影"，不是全量清单——未授权的东西连名字都不该出现**：每轮规划时按固定顺序构建目录：解析 agent/profile/sandbox/session 的**生效 tool policy** → 列 OpenClaw 与插件工具 → 列 MCP → 加 client 工具 → 应用 include/exclude → 生成**按政策过滤的能力目录**放进缓存稳定的系统提示前缀。原文细则：**MCP 与 client 的名字/描述不复制进 system prompt**（默认模式只把 MCP 的短净化描述放进 `tool_search` 自己的描述里）；**direct-only 工具保持可见但不入目录**、仍可被搜到完整 schema。→ 判据：**索引必须先从权限算起**——先列全量再事后拦截，等于把能力边界泄漏给了模型；"不可见但可搜"和"不可见也不可搜"要按政策明确分开。**提升层**：工具（权限投影）。
 - **（r943C-3）参数错误要给"有界可纠错回执"，并在校验阶段就失败**：非法参数会带上**可渲染的期望输入签名**、**被拒字段收到的实际类型**，以及**短的标量预览**（例如能看出 `"10"` 是字符串而非数字 `10`）；**敏感字段与已注册密钥脱敏**，任意文本与容器内容一律不给；诊断**有界**，并且**在校验阶段失败、目标工具绝不执行**。→ 判据：**错误信息也是知识**——要足以自纠（签名＋类型＋最小样本），又不能变成泄漏面（脱敏＋截断）；"先跑再说"在参数层就该被挡住。**提升层**：模型（错误契约）。
 - **（r943C-4）知识组装有四个固定时点，别混在一个步骤里**：上下文引擎在每次模型运行参与四个生命周期点——**ingest**（新消息入库/索引）、**assemble**（每轮返回预算内的有序消息，可附 `systemPromptAddition`）、**compact**（窗口满或 `/compact` 时摘要旧历史）、**afterTurn**（持久化、触发后台压缩、更新索引），另有可选 `maintain()` 做**安全重写**；`turnMaintenanceMode: "background"` 可把它变成延迟工作而不阻塞回复。→ 判据：**索引、检索、压缩、注入是四个不同职责**——混成一个"整理上下文"的动作，就没法做增量索引、也没法让压缩不阻塞回答；此外"接受后台维护"不等于"清理已完成"（异步工作要能被 join）。**提升层**：工作流（组装时序）。
+
+## r947B · 知识库治理五条：页面预算按拓扑分级 · 写权限三处分权 · 备份三件套 · 重试绑定 payload · 合页是重定向不是揉文本（来源：OpenClaw 官方《Knowledge》`docs.openclaw.ai/plugins/knowledge.md` 22,024 B / `fd1bcb5abde3` +《Knowledge corrections and merges》`docs.openclaw.ai/plugins/knowledge/corrections.md` 7,950 B / `f6d819ce2f76`，2026-11-18 实拉）
+
+- **（r947B-1）页面预算是"按链接拓扑分级"的，超了就地拒写，但 claim 不受限**：page body 的预算按"一两次默认读取"大小设定；`pageBudgets.hubPercentile` 默认 **90**——链接度（link-degree）达到该百分位的页面被判为 **hub**，拿到**更小的正文预算**；会超预算的写入 "**save nothing** and explain how to split the page"（不是截断保存）；**claims are never limited**。→ 判据：**高被引页面要更短、细节下沉成 claim**——被读得最多的页最该克制篇幅；截断保存比拒写更危险，因为它悄悄丢内容。**提升层**：工作流。
+- **（r947B-2）写入即生效无审批步；"能读"不等于"能写"，关写要关三处**：`published` receipt 只表示**文件已写**，原文 "Saved records are immediately available. **There is no approval or acceptance step**"；Control UI **只读**，改记录只能让 agent 在新会话执行；operator 的 `operator.read` **不能**保存知识，改 store 归属需 `operator.admin`；`writesEnabled: false` 时**写工具拒绝、内存提示里省略保存指引、且不再提供 flush 计划**。→ 判据：**只关写工具不等于关写**——提示里还在教它保存、还有 flush 计划，模型仍会尝试；三处一起关。**提升层**：工具（权限）。
+- **（r947B-3）备份是三件套；只备 Markdown 或 Git 不算备份**：必须一起备 `registry.sqlite`（store 身份、agent 绑定、维护排期）+ 每个 store 的 `state.sqlite`（journal、历史、搜索索引、Git 队列、**持久 guard 表**）+ `vault/`（Markdown 记录、证据、本地 `.git`）；**恢复或过期的 active Markdown 不能清除 guard**，withdrawal 优先于 supersession；只恢复 Markdown/Git **无法为已不存在的记录重建 guard**。→ 判据：**"文档还在"不等于"知识库状态还在"**——"这条被撤回过""这条被取代过"记在 SQLite 里，恢复文档会把废结论复活。**提升层**：工作流。
+- **（r947B-4）丢响应后的重试必须同 ID 同 payload；冲突保留三方并阻断读**：重复**完全相同**的 request 与 payload，或用 `knowledge_resume` 继续已接受的请求；**同 ID 换 payload 会被拒**；冲突时保留 **proposed / original / displaced** 三份材料，并**阻断读直到复核**，resume 绝不覆盖冲突编辑。→ 判据：**幂等键要绑 payload 指纹**，否则"重试"就变成"改写"；冲突不能自动择一，先冻结读再让人看。**提升层**：工具。
+- **（r947B-5）合页是"重定向 + 补缺"，不是把两页正文揉在一起**：`knowledge_merge` 后 absorbed 页**留盘**标 `lifecycle: merged` / `merged_into`，所有引用在**读时解析**到 survivor（不改写引用记录）；survivor 只吸收自己缺的标题、别名、标签、证据与字段，**自己的值优先、冲突上报**；**正文永不自动合并**（要合并必须显式提供 `body`，且同样受页面预算约束）；新写入若引用被合并页面会被拒并返回 survivor ID；链最多 **8 跳**，环/死胡同/超长链无效且相关记录被隐藏；`mergeCandidates` 只按**命名空间身份别名（强）**或**归一化精确标题（弱）**出候选，原文明确 "**never merge on name similarity alone**"。→ 判据：**合并的默认动作是改指向、补缺失、报冲突**；把正文揉起来是不可逆的内容损失。**提升层**：工作流。
