@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.31.0
+version: 1.32.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -448,3 +448,10 @@ modules: MI,KI
 - **★审计状态回答"该怎么办"，风险等级回答"有多大权"，两轴不可互替**：**Audit status**——`Pass`（未发现 low 以上的问题）/ `Review`（先读 findings，**仍可能是合法发布**）/ `Warn`（存在高影响关注或警告信号，格外小心）/ `Malicious`（**不要安装**）/ `Pending`（审计未完成）/ `Error`（审计没跑成）。**Risk level** 描述的是**"按预期使用时的爆炸半径"**：`Low` 少量敏感权限或用户影响 / `Medium` 有实义权限（如账号访问、改数据）/ `High` 高影响权限、严重 findings 或恶意信号。原文举例：一个**发布类** skill 可能显示 `Review` + `Medium`——**这不代表恶意**，而是**目的相符但握有实义账号权限**。→ 判据：**只看 Pass 就装 = 只回答了一个轴**；两个轴一起读，才知道"能不能装"和"装完要盯什么"。
 - **★Pass 是安全信号不是安全保证，装前要过六项清单**：审计结果**不能保证无风险**（原文 `not a guarantee that a release is risk-free`），对**能发布内容、改数据、跑命令、读文件、访问生产系统**的工具尤其不能用 Pass 顶替判断。装前逐项看：① 审计整体状态；② 风险等级；③ 列出的 findings；④ **所需凭据、权限或环境变量**；⑤ owner / 来源 / 版本 / changelog / 下载量 / 星标等信任信号；⑥ findings 的"是什么"与"为什么被标记"。→ 判据：**"它要什么权限"比"它评了几级"更该先读**——权限清单决定爆炸半径的落点。
 - **提升层**：模型（两轴判断框架）/ 可复用 Skill（安装前六项清单）。触发词：audit status、risk level、Review + Medium、Pass 不是保证、findings。
+
+## r937A · 四点增量：**RAG 的入场阈值是 20 万 token、分块先补上下文再嵌入、评测用 1−recall@20、重排走 150→20 两段**（来源：Anthropic Engineering《Introducing Contextual Retrieval》2024-09-19，`anthropic.com/engineering/contextual-retrieval`，2026-11-18 实拉，正文 203,794 B / hash `7d1220439182`）
+
+- **★知识库小于 20 万 token（约 500 页）就不要上 RAG，整库塞进 prompt 配 prompt caching 更简单也更准**：原文给的阈值是 **200,000 tokens**；配缓存后延迟降 **>2 倍**、成本降 **最多 90%**。→ 判据：**先量库再选架构**——**上检索是有成本的（分块丢上下文、召回失败、维护索引），小库上 RAG 是负优化**。与本模块 §混合检索 的分工：那条管"要检的时候怎么检"，本条管"**该不该检**"。**提升层**：工作流（检索架构选型）。
+- **★分块不能切完就嵌入：每一块要先补一段"它属于哪份文档、哪一章、在讲什么"的上下文，再拿去做嵌入与 BM25 索引**：原文举的例子最典型——块里只有"公司本季度营收环比增长 3%"，**没说是哪家公司、哪个季度**，于是问题"ACME 2023 Q2 营收增长多少"永远召不到它。补上下文后：contextual embeddings 让 top-20 召回失败率降 **35%**，再加 contextual BM25 降 **49%**。成本可算：800 词块 / 8k 文档 / 100 词上下文的设定下，一次性生成上下文化块约 **$1.02 / 百万文档 token**（靠 prompt caching 摊薄）。→ 判据：**块的自解释性比块的大小更重要**；**先问"这一块单独拿出来，还知道它在说什么吗"**。**提升层**：模型（上下文补全）+ 工作流（索引构建）。
+- **★检索质量要用 `1 − recall@20` 量，不用"看着还行"**：指标定义是**top-20 块里没捞到相关文档的比例**，并在**每个 embedding 组合上分别跑**（原文跨代码库/小说/arXiv/科学论文四域验证，结论是"上下文化在每个组合上都有提升"）。三档数字可直接当基准：**contextual embeddings −35% 失败率 → 加 BM25 −49% → 再加 rerank −67%**。→ 判据：**没有失败率指标就没有调优方向**；**只看几个好例子，会把"大多数查询召不到"这件事完全藏起来**。**提升层**：工作流（检索评测）。
+- **★重排是两段式：先粗召 top-150，再让 reranker 逐块打分取 top-20 进 prompt**：粗召阶段宁可多（150），重排阶段才收窄（20）——**"给模型看的少"和"检索时捞的多"是两件事**，前者省 token 与延迟，后者保召回。→ 判据：**重排的价值来自"候选池足够宽"**；候选只给 20 条再重排，等于没有重排。**提升层**：工具（检索参数）。
