@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
 description: 因果推理与批判性思考（Thinking Intelligence）。当任务需要区分"相关"与"因果"、评估方案真实贡献、做反事实推演（"若当初换方案会怎样"）、识别 LLM 关联机误判因果时调用。基于 Pearl 因果阶梯、do-calculus、结构因果模型（SCM/DAG）、后门/前门调整。本技能是 TI 载体，补齐关联式推理的因果盲区。
-version: 1.6.0
+version: 1.7.0
 module: TI
 modules: TI,EI
 ---
@@ -145,3 +145,11 @@ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到�
 - **（r949C-3）重试保留全部观测，但有效计数按"整次 attempt"选取，禁止跨次拼接**：重试**保留原始观测与工件**，**selected attempt 决定有效报告计数与覆盖**，gallery 仍保留可检查的行；**选择作用于整个 attempt，不允许把不同 attempt 的通过行拼起来**；外层重试会改变其留存子 bundle **是否计入有效证据**，但**不改写子 bundle 的本地选择与原始行**；独立诊断保持独立。→ 判据：**"这次过了"必须限定在哪一次尝试**；跨次拼通过行等于伪造一次全绿。**提升层**：工作流。
 - **（r949C-4）证明要求是"一个绑定回执满足一个 alternative"，事实不可拼凑；无证据≠失败**：`proofRequirements` 带具名 owner、acceptance reference、required/advisory、retry policy 与**身份 alternatives**；**必须由一个绑定回执满足某个 alternative**，**不能把不相关观测的事实组合起来**；`selected-attempt` 排除非活动外层 attempt 及其子 bundle，`all-recorded-attempts` 保留其断言；**required 的缺失或不完整断言 = 未合格**；**冲突的 pass/fail 两个都保留**；**已知身份不匹配 = stale，缺身份或 proof class 错 = 证据不足（不是"产品失败"）**；**声明缺失、为空或仅 advisory → 结论 `UNKNOWN`**；advisory 只作诊断。→ 判据：**"无证据"只能推出"未证明"**；把它写成"失败"是伪造结论。**提升层**：模型（推理）/工作流。
 - **（r949C-5）覆盖报告是发现工具，不是门禁替代；判定要"声明＋身份＋回执＋单次通过"齐备**：`qa coverage` 列出全部 active taxonomy coverage ID（含未映射与仅 secondary 的条目），**catalog mapping 不等于一次运行**；`--evidence` 只读不改，且不能与 `--tools`/`--summary`/`--match` 组合；qualification 是 **report-only**，需要**显式 required 声明 + 匹配的 taxonomy identity + 声明自带的回执与重试校验 + 某一个终态通过 attempt 里的完整通过断言**，**外层 attempt 也必须通过**，**不同 attempt 的通过行不能互补缺口**；gap 与 `UNKNOWN` **不改变分数、发布要求、退出码或渲染输入门**。→ 判据：**"覆盖率看起来很高"不构成放行理由**；放行要能指到那一次、那一条断言。**提升层**：工具（质量门）。
+
+## r952C · 证据判分五条：修完必须用同一检测器复验 · 严重度与处置优先级是两个字段 · 无法复用旧校验≠损坏 · 校验凭证有作用域 · 借用他人结论要同一物理文件（来源：OpenClaw 官方《Structured health check contract》`docs.openclaw.ai/cli/doctor/health-contract.md` 4,739 B / `a69fdb245c39`、《Integrity, troubleshooting, and recovery》121,961 B / `5bc7bcd7628f`，2026-11-19 实拉）
+
+- **（r952C-1）检测与修复分离，而且"修完必须用同一个检测器复验"**：结构化健康检查契约是 `detect(ctx, scope?) -> HealthFinding[]` + 可选 `repair(ctx, findings) -> HealthRepairResult`：**`detect()` 供只读 lint**，**`repair()` 只在显式 fix/repair 下才跑**；repair 返回 `repaired | skipped | failed`（省略 status 视为 repaired），**skipped/failed 要报原因并跳过该 check 的验证**；**修复成功后 doctor 会重新跑 `detect()` 并限定到被修的 findings——如果 finding 还在，报"修复警告"，不当作完成**。→ 判据：**"我改了"不是"它好了"**；换个检测器复验等于自己给自己出题。**提升层**：工作流。
+- **（r952C-2）严重度与处置优先级是两个独立字段，不许从文案里猜**：finding 同时带 `severity: info | warning | error` 与 `category: fix-now | recommended | historical`，**category 与 severity 相互独立**；**category 必须在产出该 check 的地方设置，不得对自由文本分类**；无 category 时 **warning/error 需要处理、info 只是建议**；**`historical` 描述的是留存证据，不是当前就绪状态**。→ 判据：**让模型读 message 猜优先级，等于把判分权交给措辞**；"历史遗留"不能算进"现在有没有问题"。**提升层**：模型/工具。
+- **（r952C-3）"没法复用上次校验"不等于"这次坏了"**：任何被拒绝的 clean-close seal 只触发**有界准入（bounded admission）**，而且**拒绝原因只是诊断信息，不是损坏证据**；冷开无 seal → 走有界头/模式准入，把全量校验留给启动或显式验证；**缺失或不匹配的 dead-owner provenance 同样不构成损坏**。反过来，**seal 也永远不能覆盖已记录的损坏拒绝**（包括隔离库的格式检查）。→ 判据：**未知 → 重验，不是未知 → 判坏**；这两条常被合并成一个错误结论。**提升层**：模型/工作流。
+- **（r952C-4）校验凭证有作用域：换文件、换版本、换策略、超期都作废**：seal 只在 JSON 可解析、checksum 匹配，且 **device / inode / 稳定 birthtime / 字节大小 / 纳秒 mtime / schema identity 全部与当前库一致**时才被接受；这些元数据取自 **owner 持有 fd 的 `fstat`，不是数据库查询**；**WAL 与 rollback-journal 必须缺席或为空**；**accepted verification 不得超过 7 天**（clean close 与 seal 复用**不推进**该时间戳）。身份还记录 SQLite 版本、source ID 与编译选项、Node/Bun 运行时版本、schema 版本与准入策略修订，**只把 `COMPILER=...` 排除在编译选项比较之外**。→ 判据：**"这条结论验证过"必须带有效期与主体**；把一次性验证当永久事实，是过期结论最常见的来源。**提升层**：模型/工作流。
+- **（r952C-5）借用别人的准入结论，要"同一物理文件 + 活租约 + 完整 provenance"三条同时成立**：另一个进程可复用 Gateway 已完成的准入，但必须**持有精确路径的租约、已完成准入、PID 与启动时间仍匹配、provenance 相同（host / boot / platform / build / inode，Linux 还绑 PID namespace）**；**别名、未完成准入、缺 provenance 一律不能借用**（只能走有界准入）；**借用方自己没验过这个文件，所以若它最后关闭，不得写 seal，要把验证留给下一个开启者**。→ 判据：**"别人验过了"只在同一文件、同一次开机、同一份身份下才算证据**；否则那是传闻，不是证据。**提升层**：模型/工作流。
