@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.155.0
+version: 1.156.0
 module: VI
 modules: VI
 ---
@@ -273,3 +273,10 @@ modules: VI
 
 ## r711B 下沉条目（1 点，KB-only：误判经济学＝指标从失败成本选+混淆矩阵早做+错误分析六步闭环+晋升门槛 fail closed+迭代台账槽位）（原文在 references/knowledge-base.md）
 ## r712C 下沉条目（1 点，KB-only：评审独立性靠"各自定稿再汇总"的流程 + 同源即相关误差要披露 + 校准需金标准集与 FNR/FPR/balanced accuracy + 无法核验的写 unverified 不许称独立）（原文在 references/knowledge-base.md）
+
+## 十八、自检/健康检查的四条契约：探测与修复分权 · 修完必须复检 · 优先级在产出点定 · 不可读不等于干净（来源：OpenClaw 官方《Structured health check contract》`docs.openclaw.ai/cli/doctor/health-contract`，2026-11-18 实拉，237,642 B / hash `aafe2be28bc3`）
+
+- **（r941A-1）探测（detect）与修复（repair）必须是两个入口，读路径不许顺手改状态**：原文的契约是 `detect(ctx, scope?) -> HealthFinding[]` 只服务于 `doctor --lint`；`repair?(ctx, findings)` **可选**，只在 `--fix` / `--repair` 下运行。并且明确设计意图——repair 结果可带 `diffs`（配置/文件改动）与 `effects`（服务、进程、包、状态等副作用），**这样"修复能力"可以长到 `--fix --dry-run`，而不必把 mutation planning 塞进 detect()**。→ 判据：**只读检查一旦能改状态，"检查结果"就不再可信**（同一次运行里前后环境已不同）；把改动的规划留在 repair 层，才谈得上 dry-run 与可审计。**提升层**：工作流（检查/修复分权）。
+- **（r941A-2）"已修复"不是结论，修复后的**定向复检**才是**：修复成功后 doctor **重新运行 `detect()`，范围限定在被修复的那批 finding 上**；如果该 finding 仍然存在，doctor 报的是**repair warning（修复告警）**，而不是把这次改动算作完成。→ 判据：**修复动作返回成功 ≠ 问题消失**——返回的是"我改了"，复检才回答"改对没有"；把两者混成一个状态，就会出现"日志说修好了、故障还在"。**提升层**：可复用 Skill（验证闭环）。
+- **（r941A-3）优先级必须在**产出检查的那一侧**给出，不许下游从自由文本里猜**：finding 的字段里 `severity`（info / warning / error）与 `category`（fix-now / recommended / historical）是**两条独立轴**；原文明确"**Set category at the producing check. Do not classify free-form message text.**"，且缺省语义要写死——无 category 时 warning/error 需要处理、info 算建议；**historical 表示"保留的证据"，不代表当前就绪**。→ 判据：**让下游按 message 文本做 NLP 分类，是把判定责任推给最不了解上下文的一方**；分类要跟着 finding 一起产出。**提升层**：工具（结果结构）。
+- **（r941A-4）"没查到"必须自报为不完整，不可读的存储不是干净的证据**：模型引用清点返回 `references` 之外还有 **`warnings`（扫描不完整的告警）**，原文一句判据是"**an unreadable store is not evidence of a clean migration**"；同理，不可读的克隆产出 **skipped-inspection warning**，但**不中断其余检查**。→ 判据：**假绿比红更危险**——"扫描器读不到"与"扫描器读到没有"必须分成两种结论；正确做法是**局部跳过 + 全局继续 + 把跳过记成 finding**，而不是整体失败，也不是静默通过。**提升层**：模型（证据强度判断）。
