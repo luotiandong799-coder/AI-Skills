@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.85.0
+version: 1.86.0
 agent_created: true
 module: OI
 modules: OI
@@ -407,3 +407,11 @@ modules: OI
 - **（r947A-3）"并发"是三本账，调大一个不会调大另一个**：`maxConcurrent` 管**每个直接 spawning/controller 会话的普通子 agent 并发**（默认 8，独立 session 不共享该预算）；`maxChildrenPerAgent` 是**每会话活跃子任务的准入上限**（默认 5），原文 "**raising `maxConcurrent` does not raise this limit**"；swarm collector 子任务走**独立 lane**、用 `tools.swarm.maxConcurrent`（默认 32，1–1000），另有 `maxChildrenPerGroup` **50 活跃** / `maxTotalPerGroup` **200 生命周期**两道准入。→ 判据：**报告"还能不能再派"之前，先分清问的是启动速率、活跃数量还是生命周期总量**。**提升层**：工具（调度）。
 - **（r947A-4）三个默认值会悄悄决定行为：继承模型、无超时、60 分钟归档**：`model` 省略时子 agent **继承调用方模型**；`runTimeoutSeconds` 默认 **0 = 没有超时**（文档里的 `900` 只是常见 opt-in，不是内建默认）；`announceTimeoutMs` 默认 120000，且**瞬时重试会让总等待超过单个 timeout**；`archiveAfterMinutes` 默认 60，0 关闭。→ 判据：**"没设"等于"选了默认"**——不设超时就是允许它一直跑；**示例值不能当默认值读**。**提升层**：工作流。
 - **（r947A-5）会话可见性四档，"默认全开"是真全开；沙箱另有一道 clamp**：`self`=仅当前会话键；`tree`=当前 + 自己 spawn 的子会话（且当 caller 是主会话时含同 agent 全部会话）；`agent`=同 agent id 的所有会话（**可能包含其他用户**）；`all`=**Gateway 上任何会话，含其他 agent 与其他用户的 transcript**——而这就是默认值。跨 agent 另受 `tools.agentToAgent`（默认开启、`allow` 为空即不限制）管；sandboxed session 且 `sessionToolsVisibility="spawned"`（默认）时，**即使 caller 是 main 或 visibility=all 也只能看 spawned**。→ 判据：**权限评估按"最坏默认"算**：先收窄到 `self`/`tree` 再按需放开，别假设"默认应该是保守的"。**提升层**：工具（权限）。
+
+## r953C · 派活拓扑五条：新建会话≠派子代理 · 上次运行结局≠任务完成 · 六个布尔分开问 · 清单纯活视图 · 归档要保守组合（来源：OpenClaw 官方《Session tools》`docs.openclaw.ai/concepts/session-tool.md` 64,143 B / `f3e8f5165f9c`、《Session controller》28,118 B / `6337dab38567`，2026-11-19 实拉）
+
+- **（r953C-1）"起个会话"和"派个子代理"是两种关系，等错事件会空等**：`sessions_create` 只在用户**明确要求**开始/创建一个会话或任务时用（含"新起一个任务"）——建出来的是**普通、持久、用户可独立回来 steer 的可见会话**，**不是受监督的子代理，不给调用方发完成事件，也不要 yield 去等它**；它可带 `message`（立刻开首轮）或省略（建空会话），结果给 `sessionKey`/`sessionId`/`runStarted`/`runId`，**若创建成功但启动失败会带 `runError` 且会话仍存在——先查看再重试创建**。真正的委托助手用 `sessions_spawn`（**默认隐藏**，`visible: true` 留给用户需要回访/接管的受监督工作）；`suggest_task` 只**记录一张卡片、不启动任何东西**，直到用户接受——**"请你开始做"不是建议请求**。边界：`sessions_create` 与 `visible: true` 的 spawn 权限相同，**新会话继承创建轮次的沙箱要求、工具策略与权限模式，绝不会比创建它的那一轮更宽松**。→ 判据：**"它归谁管、完成事件发给谁"决定用哪个工具**，不是看哪个名字顺眼。**提升层**：工具/工作流。
+- **（r953C-2）清单里的 `status` 是"上一次运行结局"，不是"任务完成了"**：`queued`/`running` 表示当前有工作，`done`/`failed`/`timeout`/`killed` 描述**最近一次运行的结果**；原文明确：**run outcome 不确立整体任务已完成，也不证明会话不可用**。对未完成的工作，**先读 `sessions_history`，再考虑用 `sessions_send` 续（`mode: "followup"` 开新轮 / `"steer"` 引导在跑的那轮），之后才决定是否 spawn 一个替代**；而且**"它出现在列表里"不保证发送会被接受**（访问与消息准入规则仍要过）。→ 判据：**先续后建**；把 `done` 读成"活干完了"会漏掉没做完的部分，直接 spawn 替代则会让同一件活有两份。**提升层**：工作流。
+- **（r953C-3）"它到底在什么状态"要问六个独立问题，不能用一个布尔代替**：**slot owned**（别的轮次拿不到这个槽）/ **admissible**（槽与相关变更、后继屏障都允许开工）/ **execution active**（有具体后端在跑）/ **injectable**（该后端在其当前权限下接受这条输入）/ **abortable**（这个确切的操作仍接受所请求的取消源）/ **settled**（归属的投递、持久化与清理都已完成）。配套两条：**请求取消 ≠ 取消完成**（Stop 在持久化、命令钩子、必要清理、排队输入取消通知、子级清理后才确认，但不等原始准备与生产者返回），**释放调度槽 ≠ 旧写入者都已落定**；另外**排队中的请求不得因为有个可见 run ID 就显示成正在执行，也不得继承活动运行的超时**。→ 判据：**一个布尔回答六个问题，至少四个会答错**。**提升层**：工具/工作流。
+- **（r953C-4）会话清单是"活视图"不是快照，翻页要按契约读**：每次响应**最多 200 行**并把这个上限写进 `limitApplied`；**`count` 是本次返回行数，不是清单总量**；`hasMore` 为真时把 `nextOffset` 当 `offset` 传且**过滤器保持一致**；**空页仍可能有后续**；单次调用受**五个内部分页与 64 KiB 序列化结果**约束，`truncationReason` 会标明是 `scan-limit` 还是 `byte-limit`（字节截断从第一行被省略处续）；分页期间并发更新/置顶/改归属/归档会让行在页间移动，**要按 agent/key/session ID 去重，需要完整清单就从 offset 0 重来**；**续页不是访问授权**，每次调用都重新做访问校验；元数据行仍超 64 KiB 会**显式失败**而不是悄悄丢身份。→ 判据：**把一页当全集，会得到"少了一半子代理"的假结论**。**提升层**：工具/工作流。
+- **（r953C-5）归档/清理要保守组合判据，不用标题与"PR 提过"当证据**：想保守清理，应把 **`hasBoard: false`** 与 `updatedAt`、置顶/归档状态、可见父子链、当前运行状态**组合**起来看；**确认工作真做完**要通过允许的 history/search 查，**PR 是否合并要到源头核**——**标题或 PR 提及本身不是证明**；**必须保留** running/queued 会话、活动后代、待处理输入与归属不明的工作；清单行与 `activeOnly` 只是观察值、**不是归档的原子前置条件**，归档前要**重新取候选与活动工作**，并用列表给的 `sessionId` 作 `expectedSessionId`，**防止过期 key 打到被替换的新会话**；这些元数据**不授予归档权限**。→ 判据：**删除是不可逆的，判据必须是多字段交叉 + 现场复核**。**提升层**：工作流。
