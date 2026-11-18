@@ -3,7 +3,7 @@ name: meta/pdi-forecasting
 description: 预测与概率判断（Predictive Intelligence）。当需要估计"某事件会不会发生/何时发生/量级多大"、给结论配概率、做情景推演、或要求"押个概率/预测一下/评估可能性"时调用。提供超预测五步法（精化问题→参考类基率→内部视角微调→贝叶斯小步更新→Brier 记分闭环）、费米拆解、范围敏感性、预测版 Pre-Mortem、0.1–0.9 校准带。输出带概率与依据的可结算判断，绝不把它当行动决策或专业建议。
 module: PDI
 modules: PDI,TI,DI
-version: "1.3.0"
+version: "1.4.0"
 ---
 
 # PDI · 预测与概率判断（Predictive Intelligence）
@@ -146,3 +146,10 @@ Brier 分数只是一个数，分解才知道**错在哪**，避免修错方向�
 - lifeofresearch.com/preprints/133/files/136/calibrated-is-not-informative.pdf（预印本；binned ECE 有偏、Roelofs 2022 等质量箱/去偏、Kumar 2019、Nixon 2019 排名随度量变、Blasiok 2023 ECE 非连续、分布漂移 Ovadia 2019；WebSearch 结果全文，逐串命中）
 - metricgate.com/blogs/predictive-uncertainty-calibration-methods/（交叉佐证：ECE/MCE/Brier 三者并用、子群漂移 overall ECE 0.01 可藏 0.15、Platt/isotonic 不改 AUC、堆叠校准两次会劣化；WebSearch 结果全文）
 - 判非：`ECE` 全库 46 命中经词边界复核仅 6 文件且为 `recent` 等子串噪声；`vi-fact-verification` L96、`00_AI智慧进化研究主线` 的 AUROC/ECE、`wb-agent-evaluation` KB 的 isotonic vs temperature scaling 均属不同命题；`sharpness` / `温度缩放` 命中在豆包自留地 KB（上下文卫生 / 评测阈值诊断），WB 0 落地。
+
+## r939C · 预警工程四条：结构化 finding · severity 与 category 正交 · detect/repair 分离 · 修复后定向复检（来源：OpenClaw 官方《Structured health check contract》`docs.openclaw.ai/cli/doctor/health-contract`，2026-11-18 实拉，237,642 B / hash `aafe2be28bc3`；同站 `automation/cron-jobs/troubleshooting` 253,694 B / `01b595589fbe` 为旁证，无新增独立点）
+
+- **（r939C-1）预警项要产出结构化 finding，而不是一段自由文本**：一条 finding 至少带 `checkId`（**稳定 id**，供跳过 / 只跑 / CI 白名单使用）、`severity`（info / warning / error）、`message`（人话问题陈述）、`path` / `line` / `column`（位置）、`fixHint`（下一步具体动作，没有动作要明说）、`category`、`docsUrl`。→ 判据：**没有稳定 id 的告警无法被抑制、去重、加白名单**；它最终只会变成"每天一屏看不懂的报错"，然后被无视。**提升层**：可复用 Skill（告警契约）。
+- **（r939C-2）`severity` 与 `category` 是两根正交的轴：一个是"多严重"，一个是"该多快处理"**：category 取值 `fix-now` / `recommended` / `historical`，且原文明确要求**由产生检查的地方标注，不允许对自由文本事后分类**；缺省时 warning/error 视为需要关注、info 视为建议；`historical` 表示"留存的证据"，**不代表当前是否可用**。→ 判据：**严重 ≠ 紧急**；把历史证据混进"待修列表"会让优先级系统失效。**提升层**：模型（优先级判定）。
+- **（r939C-3）巡检与修复必须拆成两个入口：`detect()` 只在只读巡检（`--lint`）跑，`repair()` 只在显式 `--fix` / `--repair` 跑**：repair 上下文可以带 `dryRun` / `diff`，返回结构化的 `diffs`（配置/文件改动）与 `effects`（服务、进程、包、状态等副作用）。→ 判据：**巡检不许顺手改状态**——"发现问题"的进程与"动手修"的进程分开，才可能做到"先看清楚再动手"，也才可能支持演练与回滚。**提升层**：工作流（巡检/修复分层）。
+- **（r939C-4）修完必须复检，且只复检被修的那几条**：repair 返回 `repaired` / `skipped` / `failed`（省略视为 repaired），skipped/failed 要给出原因并跳过该检查的验证；**成功修复后，doctor 会重跑 `detect()`，范围限定在刚修的那些 finding 上**——如果问题还在，报的是"修复警告"，而不是当成已完成。→ 判据：**"动作执行了" ≠ "问题解决了"**；缺这一步，预警系统会持续累积"以为修好了"的假阴性。**提升层**：工具（验证闭环）。
