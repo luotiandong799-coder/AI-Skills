@@ -3,7 +3,7 @@ name: meta/pdi-forecasting
 description: 预测与概率判断（Predictive Intelligence）。当需要估计"某事件会不会发生/何时发生/量级多大"、给结论配概率、做情景推演、或要求"押个概率/预测一下/评估可能性"时调用。提供超预测五步法（精化问题→参考类基率→内部视角微调→贝叶斯小步更新→Brier 记分闭环）、费米拆解、范围敏感性、预测版 Pre-Mortem、0.1–0.9 校准带。输出带概率与依据的可结算判断，绝不把它当行动决策或专业建议。
 module: PDI
 modules: PDI,TI,DI
-version: "1.4.0"
+version: "1.5.0"
 ---
 
 # PDI · 预测与概率判断（Predictive Intelligence）
@@ -153,3 +153,11 @@ Brier 分数只是一个数，分解才知道**错在哪**，避免修错方向�
 - **（r939C-2）`severity` 与 `category` 是两根正交的轴：一个是"多严重"，一个是"该多快处理"**：category 取值 `fix-now` / `recommended` / `historical`，且原文明确要求**由产生检查的地方标注，不允许对自由文本事后分类**；缺省时 warning/error 视为需要关注、info 视为建议；`historical` 表示"留存的证据"，**不代表当前是否可用**。→ 判据：**严重 ≠ 紧急**；把历史证据混进"待修列表"会让优先级系统失效。**提升层**：模型（优先级判定）。
 - **（r939C-3）巡检与修复必须拆成两个入口：`detect()` 只在只读巡检（`--lint`）跑，`repair()` 只在显式 `--fix` / `--repair` 跑**：repair 上下文可以带 `dryRun` / `diff`，返回结构化的 `diffs`（配置/文件改动）与 `effects`（服务、进程、包、状态等副作用）。→ 判据：**巡检不许顺手改状态**——"发现问题"的进程与"动手修"的进程分开，才可能做到"先看清楚再动手"，也才可能支持演练与回滚。**提升层**：工作流（巡检/修复分层）。
 - **（r939C-4）修完必须复检，且只复检被修的那几条**：repair 返回 `repaired` / `skipped` / `failed`（省略视为 repaired），skipped/failed 要给出原因并跳过该检查的验证；**成功修复后，doctor 会重跑 `detect()`，范围限定在刚修的那些 finding 上**——如果问题还在，报的是"修复警告"，而不是当成已完成。→ 判据：**"动作执行了" ≠ "问题解决了"**；缺这一步，预警系统会持续累积"以为修好了"的假阴性。**提升层**：工具（验证闭环）。
+
+## r945C · 容量预测五条：额度按"面/键/并发"建模 · 错误形状决定可预测性 · 只算错的不算对的 · 优先级只是有界抢跑 · 合并看准入生命周期（来源：OpenClaw 官方《Rate limiting》`docs.openclaw.ai/gateway/security/rate-limiting.md` 13,490 B / `327af7244423` +《Command queue》`docs.openclaw.ai/concepts/queue.md` 31,190 B / `b3d7e7378044`，2026-11-18 实拉）
+
+- **（r945C-1）容量预测先把"面 → 额度 → 键 → 可否配置"列成表**：各面独立、各有各的键——未认证 WS 握手 **128 个并发槽/客户端 IP**（"a concurrent handshake budget, **not** a requests-per-minute limit"）；失败鉴权 **10 次/60s → 锁 5 分钟**（键是 IP + 凭据类别）；Webhook `/hooks` **20 次/60s → 锁 60s**；控制面写 RPC **30 次/60s/每方法**（键是方法+设备+IP）；ACP 会话创建 **120/10s**（键是 translator 实例）；重启 **30s 冷却**（键是进程）。→ 判据：**把并发预算当速率预算算，预测必错**；建模前先回答"它数的是并发还是每分钟"。**提升层**：工作流（预测建模）。
+- **（r945C-2）能不能预测"多久恢复"，取决于错误里有没有可算的量**：超握手预算返回 **HTTP 503 `Too many unauthenticated sockets`，且不带 `Retry-After`**；而鉴权锁返回 `AUTH_RATE_LIMITED` + `retryAfterMs`（示例 297000）+ `recommendedNextStep: "wait_then_retry"`。→ 判据：**有 `retryAfterMs` 的可以给出明确时间，没有的只能给退避+错峰方案**；对无 `Retry-After` 的 503 编一个等待秒数就是编造。**提升层**：模型（预测精度）。
+- **（r945C-3）只算"错的"不算"对的"，而豁免要按路径逐条核**：只有**错凭据**消耗预算——缺失凭据（根本没带 token）与成功鉴权都不算；成功鉴权一般重置该凭据类计数，但**device token 成功不会清掉 shared-secret 的失败**（反之亦然）；环回默认豁免，但**带浏览器 `Origin` 的 WS 路径上环回豁免永远关闭**（"a malicious page in a local browser is still an untrusted client"），且从环回地址来时按**页面 origin** 记失败。→ 判据：**预测攻击面要问"哪条路径没有豁免"**；"本机所以安全"在带 Origin 的请求上不成立。**提升层**：模型（边界假设）。
+- **（r945C-4）优先级只给"有界抢跑"，且两个队列计数不可混用**：lane-aware FIFO 每条 lane 有并发上限（未配置默认 1；`main` 用 `max(8, CPU 并行度*4)`；普通子代理每个父会话 8；Swarm collector 每组 32）；优先级是**有界领先**——前台最多超前正常任务 **15s**、后台 **30s**，超过之后"newer foreground arrivals cannot keep passing the older work"；**运行中的轮次从不被抢占**；`queueAhead` 记的是**入队时积压、不是准入顺序预测**；会话可以 `queueDepth=0` 却仍在等——**会话信箱深度与全局 lane 占用是两个计数**。→ 判据：**估完成时间 = 积压 + 并发上限 + 有界抢跑**，把优先级当无限插队必然低估；报"没在排队"之前先确认用的是哪个计数。**提升层**：工作流（延迟预测）。
+- **（r945C-5）合并/丢弃策略要显式，且"能不能合"取决于准入生命周期是否独占**：默认 `mode: "steer"`、`allowCollaborativeSteering: true`、steer/followup/collect 有 **500ms debounce**、`cap: 20`、`drop: "summarize"`；`collect` 只能把**共享路由、授权、执行设置且没有独立独占准入生命周期**的消息合并成**一个** followup 轮；而**durable ingress 渠道（Discord、Telegram）上 `collect` 退化为 `followup`**——每条消息独占准入生命周期，"so one source cannot commit before another rejects a combined turn"。→ 判据：**独占生命周期的批次不许合**，硬合会出现"一半已提交、一半被拒"；预测吞吐也要按**退化后的真实行为**算，而不是按配置字面。**提升层**：工具（策略参数）。
