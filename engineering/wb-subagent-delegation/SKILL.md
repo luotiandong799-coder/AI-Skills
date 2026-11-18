@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.83.0
+version: 1.84.0
 agent_created: true
 module: OI
 modules: OI
@@ -392,3 +392,10 @@ modules: OI
 - **★并行度不由 agent 数量决定，而由"失败点能不能被独立切开"决定；切不开时要用 known-good oracle 造出独立性**：几百个独立失败的测试可以一人一个，但"编译 Linux 内核"是**一个巨任务**——16 个 agent 会全部撞同一个 bug、互相覆盖改动，等于没并行；解法是**用 GCC 当在线 oracle，随机只用 Claude 编译器编一部分文件**（内核起得来就说明问题不在这一子集），让每个 agent 修不同文件的不同 bug，最后再用 **delta debugging** 找"单独能过、一起挂"的文件对。→ 判据：**"So 拆任务"之前先问"每个子任务能否独立判定失败"**；不能独立判定就先去造 oracle 或切片工具，否则加人只会增加冲突。**提升层**：模型（并行任务分解）。
 - **★测试与日志是写给 agent 看的，不是写给人看的：要治"上下文污染"和"时间盲"两个模型缺陷**：harness **最多打印几行**，细节全部写日志文件；日志要求**一行内含 `ERROR` + 原因**（这样 `grep` 一次就能定位）；预先算好聚合统计省得模型自己算；进度只低频打印；并提供 `--fast` **只跑 1% / 10% 的确定性随机子样本**（**同一 agent 每次抽样相同，不同 VM 之间随机**）——既覆盖全部文件，又能精确识别回归，还避免模型把几小时耗在跑测试上。→ 判据：**给 agent 的反馈必须"信息密度高、体积小、可 grep、可复现"**；**长任务里"慢反馈"本身就是一种失败模式**。**提升层**：工具（测试/日志 harness 设计）。
 - **★并发要配"职能专门化"，不是同质 agent 一起冲**：原文在解决主问题之外，另派 agent 分别做**重复代码合并、编译器自身性能、生成代码质量、以 Rust 开发者视角批判设计、文档维护**——LLM 写代码天然重复造轮子，**"去重"必须有人专职做**。→ 判据：**先分工再并发**；分工按**职能**（质量/性能/文档/架构评审）而不是按**流程步骤**。**提升层**：可复用 Skill（团队角色清单）。
+
+## r942B · 子代理的四条运行期事实：深度决定权限 · 认证按 agent 不按会话 · 记忆谱系要"现行" · 未结束≠还活着（来源：OpenClaw 官方《Nested sub-agents and authentication》`docs.openclaw.ai/tools/subagents/nesting.md` 8,682 B / `f36a3a4b12aa` +《Sub-agent concurrency, recovery, and stopping》`docs.openclaw.ai/tools/subagents/operations.md` 19,224 B / `cd865b25ecf5`，2026-11-18 实拉）
+
+- **（r942B-1）深度上限不只是一个数字，它同时决定"这一层还有没有编排权"**：`maxSpawnDepth` 默认 5（范围 1–5），到边界的那一层就是 **Leaf**；原文写明——**低于边界的 Orchestrator 拿 `sessions_spawn`/`subagents`/`sessions_list`/`sessions_history`，到边界的 Leaf 递归编排工具全部收走**，且"**current depth policy is authoritative**"，改上限后**存量会话会动态获得或失去**这些工具。另有 `maxChildrenPerAgent`（默认 5）限制**单个会话的活跃子数量**，防单点 fan-out。→ 判据：**"能派活"是层级权限而不是能力**；设计编排树时先定"叶子在第几层"，再谈并发——把叶子当编排者用，会在边界处静默失去 spawn 能力。**提升层**：工具（编排权限）。
+- **（r942B-2）子代理的认证按 agent id 解析，不按会话类型；而且"共享凭据"没有隔离开关**：子会话键是 `agent:<id>:subagent:<uuid>`，本地 auth overlay 从**该 agent 的 agentDir** 加载，共享 profiles 只作 **fallback**，冲突时 agent profile 覆盖；原文明确"**There is no setting that isolates an agent's auth from the shared profiles**"，且**子代理不继承父级选中的账号**。→ 判据：**别假设"我派出去的孩子用的是我的账号"**；需要账号隔离时只能靠 agent 划分，不能靠会话划分。**提升层**：模型（身份边界）。
+- **（r942B-3）记忆可见性靠"谱系货币"校验，父级一 reset 子级立刻失去继承权**：spawn 会记录 `spawnedBy`、`spawnedBySessionId`、`parentSessionLifecycleRevision`、`spawnedBySenderIsOwner`——原文强调这些是 **host-owned facts，不是工具参数**，也不接受 `sessions.patch` 写入，**owner 标记绝不从子级自我声明的启动权限推断**。使用时每一跳父级都要按**当前 incarnation 与 lifecycle** 校验；父 reset 后子仍可创建，但**记忆访问会拒绝陈旧谱系**，需要从当前父会话重新 spawn；缺完整谱系戳的旧子"**receive no inherited memory audience**"。→ 判据：**记忆权限是父级发给子级的、可失效的凭证，不是子级自带的属性**；"跨代拿记忆"必须先证明链路现行，否则按无权限处理。**提升层**：工具（记忆授权）。
+- **（r942B-4）`endedAt` 缺失不等于进程还活着；落盘元数据也不构成执行所有权**：原文两句判据——"**does not treat `endedAt` absence as permanent proof that a sub-agent is still alive**"，且只有**能验证当前执行 owner 或精确排队预留**时，未结束的运行才继续计数；"**Persisted metadata alone does not establish that ownership in another process**"。其余未结束运行在**陈旧窗口**（2 小时，或配置的 run timeout 加一小段宽限，取更长者）后不再计入 active/pending。→ 判据：**判断"还在跑"必须有活证据（owner/预留），不能靠记录里的状态字段**；这直接决定并发名额要不要回收——把陈旧记录当活任务，会永久少一个槽。**提升层**：工作流（活性判定）。
