@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: "1.7.0"
+version: "1.8.0"
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。
 license: MIT
 metadata:
@@ -278,3 +278,11 @@ modules: AI
 - **（r945B-3）改写前留前置像，改写失败要能降级而不是空转**：接受一次 `MEMORY.md` 改写前，把 **rewrite preimages 存进 SQLite 插件状态**；模型不可用或改写**校验失败**时，**回退到旧的 append-only 晋升路径**；deep 报告只给"为什么没晋升"的**分类计数**，"without copying rejected snippets or source identifiers"——拒绝原因可统计、不搬原文。→ 判据：**任何持久层的自我改写都要能回滚**；失败路径必须指向"还能用旧办法"，不是"这轮白跑"。**提升层**：工作流。
 - **（r945B-4）学习前要先断开自反馈环，且只从"交互会话"里学**：转录摄入**只接受交互式会话**，cron、heartbeat、subagent 与 unknown 会话一律不进持久候选；并且 **runtime 标记的 recalled context 会被移除**——"so recalled snippets cannot be learned again as new memory"。→ 判据：**把回忆出来的旧结论当新证据再学一遍，会让记忆自我确认、越学越偏**；学习入口要有"这些内容是不是我自己刚说过的"过滤。**提升层**：模型（学习边界）。
 - **（r945B-5）来源链分三档记录，"遗忘"按精确 ID 定位**：三种记录各管一段——**chunk provenance**（索引块级，分类码在索引时写，用于信任门控与回忆框架）/ **entry origins**（被跟踪条目级，由 session ingestion、backfill、consolidation 写，用来找"哪些条目来自这个会话"）/ **curated-write records**（记忆文件级，用于清除时定位文件）；session ID **精确且区分大小写，缩写不会匹配更长的 ID**；`--dry-run` 的预览**按当前状态实时计算、不保存成删除计划**；删除失败可能留部分清理，**语料与来源证据要保留到依赖工件清完，不许手工删证据来消错**。→ 判据：**"删得准"是记忆系统的硬指标**——没有来源链就只能整库清；预览不落盘所以每次都要重算，拿旧计划当许可是错的。**提升层**：工具（可追溯与删除）。
+
+## r951A · 并行编排五条：程序即编排 · 三种预算互不替代 · collector 是另一种契约 · 观测不等于验证 · 取消要查残留（来源：OpenClaw 官方《Swarm》`docs.openclaw.ai/tools/swarm.md` 29,652 B / `fd87e094973f`，2026-11-19 实拉）
+
+- **（r951A-1）编排就是程序，失败语义要自己设计**：Swarm 从 Code Mode 脚本 fan-out 子代理，用 `Promise.all` / `while` / `if` 做控制流，**无图 DSL、无独立 workflow 格式**。并行取结果用 `Promise.allSettled`：**保留已完成的部分结果**、把失败车道留在结果里一起交给合成步骤，合成自己也失败时仍返回已收结果；`Promise.all` 则是**首败即拒、其余结果拿不回来**。子代理失败/被杀/超时/schema 不合法 → 抛出 `name:"SwarmAgentError"` 的错误（`runId`/`status`/`message` 指认是哪条车道），**没有全局构造器，只能读被捕获错误的字段**。→ 判据：**"失败要保留已完成的"是编排设计的一部分**；顺手 `Promise.all` 或"整批重跑"都会把已完成的工作再花一遍钱。**提升层**：工作流/模型。
+- **（r951A-2）并发 / 存活 / 总量是三种预算，调一个不涨另两个**：`maxConcurrent`（默认 32）只限**同时运行**的 collector，超出的按提交顺序 FIFO 排队；`maxChildrenPerGroup`（50）限组内**存活**子代理；`maxTotalPerGroup`（200）是**失控 spawn 的后备闸**（组生命周期内总数）。原文明确：**调高 `maxConcurrent` 只增模型与 Gateway 资源占用，不会提高另外两个上限**；每个运行中的子代理要预算**一条模型流 + 一个 Code Mode worker isolate**。collector **不占父会话的子代理预算**（`maxChildrenPerAgent` 默认 5、`maxConcurrent` 默认 8），走自己的组通道。→ 判据：**排并行前先问"我卡的是同时在跑、还是在跑过的总数"**；把三者合成一个"并发数"会在长任务上要么浪费要么失控。**提升层**：工作流。
+- **（r951A-3）collector 与普通子代理是两种契约，别按同一种等**：`collect:true` 的 collector **不发完成通知、不能被 steer**，结果**必须显式 drain**（Code Mode 里 `agents.run` 内部等，低层工具流要 `sessions_spawn` + `agents_wait` 都被允许）；`agents_wait` 单次接 **1–1000 个 runId**，`awaitResults:true` 与 `timeoutSeconds` **互斥**，且让**运行时**等注册完成事件而不是模型反复轮询；普通调用仍是"首完成 + 超时"语义。collector 在会话转录里可见但**没有 sidebar 行**，其活动与未读失败仍计入父会话的注意力提示。→ 判据：**"谁在等结果"要写清**——运行时等就别让模型轮询，模型轮询就别再挂运行时等待。**提升层**：工具/工作流。
+- **（r951A-4）观测面板不等于完成证据**：Swarm 进度卡片显示排队/运行/完成/**失败或停止**计数，但**汇总不把失败、超时、取消分开报**；**子代理有结果不代表父轮次已产出综合**（卡片是子结果，不是父的综合确认）；计数来自保留的 collector 记录，**重载页面或清理子会话不会让数字变小**，但会随 collector 保留策略过期——**不是永久执行档案**。原生客户端把 killed 与 timed-out 都呈现为 failed。→ 判据：**结果交付要回到 run 级凭据（runId/status/最终文本）**，不要拿 UI 绿灯当验收。**提升层**：模型/工作流。
+- **（r951A-5）取消是级联的，且会残留**：Stop 父 run 会**级联取消**其 collector 子代理及嵌套后代；能阻止选定排队子代理在兄弟停止时启动，**不取消无关父轮次的工作**；**Stop 超时或报告后代取消失败时，要用 `subagents action:"list"` 查剩余并重试**——**"父已停"不证明每个子代理都停了**；父**正常完成 / yield / 超时**时，已接受的子代理保持独立，要直接取消子任务。嵌套 collector **不建议**（组上限、预算、可观测性都假设扁平组），需要强制扁平时设 `agents.defaults.subagents.maxSpawnDepth: 1`。→ 判据：**取消要报"已确认停哪些、还剩哪些"**，别用父状态推断子树状态。**提升层**：工作流（任务治理）。
