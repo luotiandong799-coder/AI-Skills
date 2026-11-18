@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存（prompt caching）命中率、多 agent 上下文隔离与缓存税、把必须每次成立的约束放进确定性 hook 而非 advisory context、以及"上下文够不够/会不会静默丢规则"的判断时使用。是 13 模块中 CI 的载体。
-version: 1.6.0
+version: 1.7.0
 module: CI
 modules: CI
 ---
@@ -81,3 +81,11 @@ modules: CI
 - **（r952B-3）压缩前先落盘，压缩后过质量门，重试只给一次**：`memoryFlush` 在压缩前把记忆落地（`softThresholdTokens` 默认 6000、`forceFlushTranscriptBytes` 默认 2mb 触发强制 flush）；`mode: "safeguard"` 开启**摘要质量审计 + 最近轮保留**；`qualityGuard { enabled: true, maxRetries: 1 }` —— **质量门只重试一次**；`identifierPolicy: "strict"` 保标识符；`postCompactionSections: ["Session Startup", "Red Lines"]` 在压缩后**重放关键段落**。→ 判据：**压缩是"唯一副本的最后一次机会"，落盘必须发生在压缩之前**；质量门重试不封顶会陷入"越改越偏"的循环。**提升层**：工作流。
 - **（r952B-4）`enabled:false` 关的只是"阈值触发的自动压缩"，不是"所有压缩"**：关掉后，**preflight 路径、溢出恢复路径、手动 `/compact` 仍然可用**；而且超过 `maxActiveTranscriptBytes`（默认 20mb）时 preflight 会先动手。→ 判据：**"我关了自动压缩"≠"它不会被压缩"**；开关必须写清它管哪条路径，否则用户会在溢出时被无声截断。**提升层**：工具/工作流。
 - **（r952B-5）"队列深度"与"能不能马上跑"是两个计数**：lane-aware FIFO 每条 lane 有并发上限（未配置 lane 默认 1，`main` = `max(8, CPU 并行 × 4)`，普通子代理队列每个 spawning session 8，Swarm collector 每组 32）；**优先级只给有界领先**——前台最多超普通 15 秒、超后台 30 秒，**过了就不能一直插队**，**运行中的轮次永不被抢占**；CLI/embedded/Codex 都进同一个 **session controller mailbox**，选择器**在全局容量与后端准备之前**先给物理会话一个 turn。因此**一个会话可以 `queueDepth=0` 却仍在等**——**mailbox 深度和全局 lane 占用是两套计数**（`queueAhead` 记的是入队时积压，不是准入顺序预测）。→ 判据：**"前面没人"不代表"下一个就是我"**；排障要看 lane 容量、holder 身份与 mailbox 两个面。**提升层**：工具/工作流。
+
+## r955A · 工具面压缩五条：压缩不一定更便宜 · 有界索引要有序降级 · 降级不许悄悄换面 · 跨 cell 靠显式保存 · 采样预览不是契约（来源：OpenClaw 官方《Code Mode》`docs.openclaw.ai/tools/code-mode.md` 14,851 B / `2a90aee40e74`、《Code Mode quickstart》`/tools/code-mode/quickstart.md` 14,140 B / `54a9821f4879`、《Tool Search》`/tools/tool-search.md` 34,335 B / `53666796673d`，2026-11-19 实拉）
+
+- **（r955A-1）工具面压缩有两种形态，且"压缩不一定更便宜"**：①**代码即编排**（Code Mode）——模型只看见 `exec`、`wait` 和少数"结构化结果过不了 JSON-only guest bridge"的 direct-only 工具，其余全部藏在 guest 程序里做 async 全局函数，靠 `catalog.search(...)` 找句柄；②**结构化检索**（Tool Search）——模型看见一个有界目录 + `tool_search` / `tool_describe` / `dispatch_action`。原文明确：**"Compaction is not always cheaper"**——小目录会多付 schema 开销，额外的发现轮次也可能抵消首轮省下的 payload。→ 判据：**小目录、模型写不好短程序 → 直接暴露**；大目录、需要搜索/组合/多工具编排 → 才压缩；把"上压缩"当默认优化是反的。**提升层**：模型/工作流。
+- **（r955A-2）压缩后的索引必须是"有界且降级有序"，不是随机截断**：Code Mode 的 quick index 只给**最终可调用名 + 紧凑入参提示 +（可信工具声明了的话）紧凑输出提示**，省略描述、完整 schema、MCP 条目与溢出条目；入参提示会**保留整数与数值下界**（如 `offset?: number /* integer, >= 1 */`）；**预算溢出时只留必填参数，每一层对象以 `...` 结尾**，必填类型还要进一步缩写；**核心文件与 shell 工具签名永远排在最前**，其次才是声明了输出的工具——所以目录增长不会把核心工具的参数名挤没。Tool Search 的目录也一样：**按上下文窗口缩放，空间紧张时先缩短描述、再省掉工具名**，但**每个授权条目仍然可搜索、可调用**。另外索引挂在**稳定的 prompt 前缀**上，**目录变化不改写 `exec` 的 schema**。→ 判据：**压缩要有优先级顺序**（核心签名 > 必填参数 > 可选参数 > 描述），并保住"任何条目仍可达"。**提升层**：工具/工作流。
+- **（r955A-3）降级不许悄悄改变模型可见的工具面**：Code Mode 打开但选中的执行器不可用，**run 直接失败，不静默回退到"全量直接暴露工具"**。`wait` 只在外层 Code Mode 结果给出 `status: "waiting"` 时才用它的**顶层 `runId`** 恢复；一个已完成的 cell 返回的后台 shell 操作带的是**它自己的 `sessionId`**，那**不是 Code Mode run id**，要用启用的进程控制工具另开一个 `exec` 去 poll。→ 判据：**两个 ID 不在同一层，混用会 poll 错对象**；**降级等于换策略，必须显式失败让人看见**。**提升层**：工具。
+- **（r955A-4）跨 cell 无状态：变量不继承，状态靠显式存/取**：每个 `exec` 起**全新 JavaScript 上下文**，变量与函数**不跨 cell**（`wait` 恢复的是**同一个** cell）；跨轮/跨重启要用 `await store(key, value)` 与 `await load(key)` 存小 JSON。输出超预算时自动存成 `{truncated: true, reference: {id, bytes, count, shape, preview, previewTruncated}}`，下一次用 `results.load(id)` 取回。→ 判据：**"上一格算过的变量还在"是错觉**；要复用就先落成显式句柄。**提升层**：工具/工作流。
+- **（r955A-5）采样预览看起来像 schema，但它不是契约**：`preview` 带的 `shape` 只是**采样观察**（最多 128 个节点、5 层、取首/中/末项，会标出异质值），**不是 schema，也不构成校验保证**；quick-index 行尾 `-> ?` 表示**输出形状未知**，此时首个 `exec` 必须**把最后那个 async 调用原样返回，或先保存成有界预览**，**不得在同一程序里把未知值喂给猜测字段的逻辑**——先看原始值/预览，再另起一个 `exec` 做依赖式组合。反过来，**已声明输出的工具可以在同一格内直接 select/call/transform**，不要为"看一眼"多花一个 `exec`。→ 判据：**声明输出 vs 采样预览 vs 形状未知**，是三档不同的可信度。**提升层**：模型/工具。
