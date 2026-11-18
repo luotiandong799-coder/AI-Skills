@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.2.0
+version: 1.3.0
 module: SI
 modules: SI
 ---
@@ -73,3 +73,10 @@ modules: SI
 - arxiv.org/abs/2506.08837（六模式论文，WebFetch 一手摘要；v1 2025-06-10 / v3 2025-06-27）
 - github.com/google-research/camel-prompt-injection（官方 README，WebFetch 一手逐字：research artifact / 不维护）
 - safeguard.sh/resources/blog/six-design-patterns-for-prompt-injection-resistant-agents · nhimg.org/secure-agent-design-patterns-guide · aitalk.it/en/prompt-injection-camel-en（二手交叉：六模式命名、Bob 反例、2.8× token、Rule of Two；均未冒充一手）
+
+## r938B · 四点增量：**"致命三要素"组合判据（私有数据 + 不可信内容 + 对外通信）、guardrail 的 95% 在安全语境等于不及格、injection ≠ jailbreak 的概念分界、不可信输入摄入后必须约束到"无法触发有后果动作"**（来源：Simon Willison《The lethal trifecta for AI agents》2025-06-16，`simonwillison.net/2025/Jun/16/the-lethal-trifecta/`，2026-11-18 实拉，27,842 B / hash `6f7e8e0f5cc1`）
+
+- **★要看的不是"某个工具危不危险"，而是"三个能力是否同时出现在同一个 agent 身上"：①能读私有数据 ②能接触到攻击者可控的不可信内容 ③能对外通信（外泄通道）**：三项各自都是常见功能（读文件 / 读网页邮件 / 发请求），**任意单拎一项都不构成这条攻击链，三者凑齐才成立**；原文点名 MCP 的本质风险就是"鼓励你把不同来源的工具混搭"，于是**混搭的人自己造出了三要素**。→ 判据：**给 agent 装工具/技能前，先填一张三列清单（能读什么私有数据 / 会摄入谁写的内容 / 能往哪里发东西），三列都非空即红色**。**提升层**：可复用 Skill（工具组合自检表）。
+- **★"我们拦住了 95% 的攻击"在安全语境里是不及格，不是卖点**：攻击者只需要成功一次，防御必须每次都成立；原文对 guardrail 产品明确表示"深度怀疑"，并指出**一旦用户自行混搭工具，厂商侧的修补根本兜不到你**。→ 判据：**概率型防御不能用来给结构性风险背书**；**能不给组合，就不要指望拦截**。**提升层**：模型（风险判断口径）。
+- **★prompt injection 的原意是"可信指令与不可信内容混进同一个上下文"，不是"骗模型说错话"**：后者属于 jailbreak；把这个词理解错，就会得出"模型出丑是厂商的事、与我无关"的结论——而真正的风险是**你的私有数据被一段网页/邮件里的指令带走**。→ 判据：**只要 agent 同时接触"你的数据"和"别人写的内容"，就属于这一类风险，与模型是否"听话"无关**。**提升层**：模型（概念分界）。
+- **★可执行的安全目标只有一句：一旦摄入了不可信输入，就必须把该输入约束到"不可能触发任何有后果的动作"**（原文引 Design Patterns 论文的核心表述）；并且**外泄通道远比"发邮件"宽**——一次 HTTP 请求、一张带参数的图片 URL、甚至给用户一个可点击链接，都能把数据带出去。→ 判据：**按"动作"授权，不按"内容"授权**：读入不可信内容的那条链路，不给写/发/删/请求外网的权限。**提升层**：工作流（权限切分）。
