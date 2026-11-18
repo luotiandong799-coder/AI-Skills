@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.32.0
+version: 1.33.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -455,3 +455,10 @@ modules: MI,KI
 - **★分块不能切完就嵌入：每一块要先补一段"它属于哪份文档、哪一章、在讲什么"的上下文，再拿去做嵌入与 BM25 索引**：原文举的例子最典型——块里只有"公司本季度营收环比增长 3%"，**没说是哪家公司、哪个季度**，于是问题"ACME 2023 Q2 营收增长多少"永远召不到它。补上下文后：contextual embeddings 让 top-20 召回失败率降 **35%**，再加 contextual BM25 降 **49%**。成本可算：800 词块 / 8k 文档 / 100 词上下文的设定下，一次性生成上下文化块约 **$1.02 / 百万文档 token**（靠 prompt caching 摊薄）。→ 判据：**块的自解释性比块的大小更重要**；**先问"这一块单独拿出来，还知道它在说什么吗"**。**提升层**：模型（上下文补全）+ 工作流（索引构建）。
 - **★检索质量要用 `1 − recall@20` 量，不用"看着还行"**：指标定义是**top-20 块里没捞到相关文档的比例**，并在**每个 embedding 组合上分别跑**（原文跨代码库/小说/arXiv/科学论文四域验证，结论是"上下文化在每个组合上都有提升"）。三档数字可直接当基准：**contextual embeddings −35% 失败率 → 加 BM25 −49% → 再加 rerank −67%**。→ 判据：**没有失败率指标就没有调优方向**；**只看几个好例子，会把"大多数查询召不到"这件事完全藏起来**。**提升层**：工作流（检索评测）。
 - **★重排是两段式：先粗召 top-150，再让 reranker 逐块打分取 top-20 进 prompt**：粗召阶段宁可多（150），重排阶段才收窄（20）——**"给模型看的少"和"检索时捞的多"是两件事**，前者省 token 与延迟，后者保召回。→ 判据：**重排的价值来自"候选池足够宽"**；候选只给 20 条再重排，等于没有重排。**提升层**：工具（检索参数）。
+
+## r943C · 能力目录四条：索引与正文分离 · 目录是权限投影 · 错误回执要有界 · 组装有四个时点（来源：OpenClaw 官方《Tool Search》`docs.openclaw.ai/tools/tool-search.md` 34,335 B / `53666796673d` +《Context engine》`docs.openclaw.ai/concepts/context-engine.md` 32,176 B / `b870f945ae17`，2026-11-18 实拉）
+
+- **（r943C-1）索引给"名字 + 短描述"，正文按需 describe/call；空间不够先压描述不删条目**：Tool Search 把大工具目录挡在 prompt 之外，模型拿到的是**有界的能力目录**加 `tool_search`/`tool_describe`/`dispatch_action` 三个控制面；目录**随活动模型的上下文窗口缩放**，空间紧张时"**descriptions shorten before tool names are omitted**"，而且"**every authorized catalog entry remains searchable and callable**"，需要精确 schema 时再 describe 单个。→ 判据：**知识库的索引层就该是"短描述 + 可发现"，不是全量正文**；空间不足时的正确降级顺序是"压描述 → 再谈别的"，**删条目等于永久放弃可发现性**。**提升层**：工作流（渐进披露）。
+- **（r943C-2）目录是"权限投影"，不是全量清单——未授权的东西连名字都不该出现**：每轮规划时按固定顺序构建目录：解析 agent/profile/sandbox/session 的**生效 tool policy** → 列 OpenClaw 与插件工具 → 列 MCP → 加 client 工具 → 应用 include/exclude → 生成**按政策过滤的能力目录**放进缓存稳定的系统提示前缀。原文细则：**MCP 与 client 的名字/描述不复制进 system prompt**（默认模式只把 MCP 的短净化描述放进 `tool_search` 自己的描述里）；**direct-only 工具保持可见但不入目录**、仍可被搜到完整 schema。→ 判据：**索引必须先从权限算起**——先列全量再事后拦截，等于把能力边界泄漏给了模型；"不可见但可搜"和"不可见也不可搜"要按政策明确分开。**提升层**：工具（权限投影）。
+- **（r943C-3）参数错误要给"有界可纠错回执"，并在校验阶段就失败**：非法参数会带上**可渲染的期望输入签名**、**被拒字段收到的实际类型**，以及**短的标量预览**（例如能看出 `"10"` 是字符串而非数字 `10`）；**敏感字段与已注册密钥脱敏**，任意文本与容器内容一律不给；诊断**有界**，并且**在校验阶段失败、目标工具绝不执行**。→ 判据：**错误信息也是知识**——要足以自纠（签名＋类型＋最小样本），又不能变成泄漏面（脱敏＋截断）；"先跑再说"在参数层就该被挡住。**提升层**：模型（错误契约）。
+- **（r943C-4）知识组装有四个固定时点，别混在一个步骤里**：上下文引擎在每次模型运行参与四个生命周期点——**ingest**（新消息入库/索引）、**assemble**（每轮返回预算内的有序消息，可附 `systemPromptAddition`）、**compact**（窗口满或 `/compact` 时摘要旧历史）、**afterTurn**（持久化、触发后台压缩、更新索引），另有可选 `maintain()` 做**安全重写**；`turnMaintenanceMode: "background"` 可把它变成延迟工作而不阻塞回复。→ 判据：**索引、检索、压缩、注入是四个不同职责**——混成一个"整理上下文"的动作，就没法做增量索引、也没法让压缩不阻塞回答；此外"接受后台维护"不等于"清理已完成"（异步工作要能被 join）。**提升层**：工作流（组装时序）。
