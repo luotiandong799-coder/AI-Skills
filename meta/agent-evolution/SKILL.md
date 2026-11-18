@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: "1.5.0"
+version: "1.6.0"
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。
 license: MIT
 metadata:
@@ -263,3 +263,10 @@ modules: AI
 - www.dataexpertise.in/multi-armed-bandits-online-learning-thompson-sampling-explore-exploit/（2026-10 前后；ε-greedy 均匀探索浪费、UCB1 公式 `sqrt(2 log t / n_k)`、`O(K log T)`、A/B=ε=0.5 固定分配、FTRL/Vowpal Wabbit 在线学习；WebFetch 全文逐字）
 - www.vitorsousa.com/blog/contextual-bandits-math（2025-11-15；regret 界表 ε O(T^2/3) / UCB O(√(T log T)) / TS O(√T) / LinUCB O(d√(T log T))、10,000 轮 10000/464/130/100、partial feedback 反事实不可观测、`R(T)=o(T)` 次线性、Lai-Robbins Ω(log T) 下界、LinUCB α=0.1–2.0；WebFetch 全文逐字）
 - 判非：`UCB` / `LinUCB` / `epsilon-greedy` / `部分反馈` / `延迟奖励` 全库词边界 0 命中；`bandit` 命中均在豆包自留地 `defaults/wb-context-compressor/references/knowledge-base.md`（测试时算力缩放 / shadow-first bandit），与 regret 理论、探索预算分配无关，不重复；`Thompson` 命中仅为同 KB 的路由实验，不同维度。豆包自留地 WB 0 落地。
+
+## 十七、自适应任务执行体的四条边界：收窄继承 · `*` 是跟随不是快照 · 按"要不要判断"选执行体 · 空≠缺（来源：OpenClaw 官方《Automation payloads》`docs.openclaw.ai/automation/cron-jobs/payloads`，2026-11-18 实拉，347,720 B / hash `b10be7fc87bf`）
+
+- **（r940B-1）agent 自己创建的任务，能力清单只能"收窄继承"，不能扩宽**：请求有限工具集时，**上限被截到"创建它的那一轮"可用的工具**；更要紧的是落地方式——**若请求的名字/组/模式匹配不到任何已捕获工具，任务创建直接失败并回显该条目，而不是保存一份残缺列表**（部分可用也不存）。→ 判据：**自我扩张必须以"创建时能力"为天花板**；一份"看起来像策略"的残缺清单，比没有清单更危险，因为它会被后续运行当成完整授权。**提升层**：可复用 Skill（能力边界）。
+- **（r940B-2）`*` 的语义是"每轮跟随所属会话的当前策略"，不是"创建时快照"**：不显式给工具清单时存 `*`，每次运行使用 owner session **当下**的策略（含 group / agent / sandbox / runtime 限制）；显式清单则不随会话演化。→ 判据：**继承有两种形态——快照与动态跟随——必须在存的时候就想清楚**；默认跟随意味着**会话后来放宽权限，历史任务会连带被放宽**；对定时/后台任务，快照通常更安全，跟随即时生效更容易被滥用。**提升层**：工具（权限模型）。
+- **（r940B-3）执行体分四类，按"这一步要不要模型判断"选，而不是一律走 agent**：`system event` 是主会话里的普通轮次、`agent message` 是模型驱动的 agent turn、`command` 是在宿主上跑 shell/进程**不发生模型调用**、`script` 是无头 code-mode 脚本、用所属 agent 的工具但只经它声明的 MCP server 触达。→ 判据：**能用确定性执行体就不用模型**——模型只留给"需要判断"的步骤，省的是成本，更是不确定性（同一输入两次跑出不同结果）。**提升层**：工作流。
+- **（r940B-4）"空"与"缺"必须分开：显式为空才跳过，缺失仍然运行**：`--skip-if-scratch-empty` 的判据原文写得很细——**scratch 显式为空时跳过该轮，scratch 缺失时仍然运行**（另有 `--no-skip-if-scratch-empty` 关闭）。→ 判据：**空值 ≠ 无值**；把"没初始化"当成"空"会静默跳过本该执行的任务，而且跳过是**无声的**——不报错、不留记录，只在很久以后发现某段该有的产出不存在。**提升层**：工具（判空语义）。
