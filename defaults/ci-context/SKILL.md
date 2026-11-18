@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存（prompt caching）命中率、多 agent 上下文隔离与缓存税、把必须每次成立的约束放进确定性 hook 而非 advisory context、以及"上下文够不够/会不会静默丢规则"的判断时使用。是 13 模块中 CI 的载体。
-version: 1.2.0
+version: 1.3.0
 module: CI
 modules: CI
 ---
@@ -50,3 +50,10 @@ modules: CI
 - **（r939A-2）工具集膨胀是上下文工程最常见的失败模式，判据是"人能不能说清该用哪个"**：功能覆盖过宽、工具之间决策点模糊，会让 agent 在"选工具"上耗掉注意力；原文给的硬判据是——**"如果人类工程师都无法确定某场景该用哪个工具，就不能指望 agent 做得更好"**。配套纪律：**few-shot 不堆一长串边角案例，而是给一组少量、多样、典型的规范示例**（"示例是值一千个词的那张图"）。→ 判据：**工具数量不是能力，是决策成本**；每加一个工具先问它是否制造了新的歧义。**提升层**：工具（工具面设计）。
 - **（r939A-3）"即时检索"取代"预先塞满"：上下文里只留轻量标识符（文件路径 / 查询 / 链接），真要用时再靠工具加载**：Claude Code 就是写定向查询、存结果、用 `head`/`tail` 分析大库，**从不把整个数据对象装进上下文**；更关键的是**引用本身的元数据就是信号**——同名文件在 `tests/` 还是 `src/core_logic/` 含义不同，目录层级、命名约定、时间戳都在告诉 agent"这份信息该怎么用"。由此得到**渐进式披露**：文件大小暗示复杂度、命名暗示用途、时间戳代理相关性，agent 一层层拼出理解，只把必要部分留在工作记忆里。混合策略是正解：稳定前缀（如 `CLAUDE.md`）直接入上下文换速度，`glob`/`grep` 留给运行时探索。代价是**运行时探索比预取慢**，且没有好的工具与启发式会白烧上下文。→ 判据：**优先"给地址"而不是"给内容"**。**提升层**：工作流（检索策略）。
 - **（r939A-4）长任务三种上下文技术要按任务形状选，不是叠着用**：①**压缩（compaction）**——把接近窗口上限的对话摘要后重开新窗口，保留**架构决策、未解 bug、实现细节**，丢掉冗余工具输出，并带上**最近访问的 5 个文件**；调优顺序是**先把召回拉满（确保不漏关键细节），再迭代精度（删多余）**，最轻的压缩手段是**清理工具调用结果**（历史深处的原始返回没人再需要）。②**结构化笔记**——把进度写进窗口外的文件（`NOTES.md`、待办清单），重置后读回自己的笔记继续，适合有清晰里程碑的迭代开发。③**子 agent 架构**——每个子 agent 可能烧掉几万 token 探索，**只回 1000–2000 token 的浓缩摘要**，主 agent 只留高层计划。→ 判据：**要来回多轮选压缩，有里程碑选笔记，要并行探索选子 agent**。**提升层**：可复用 Skill（长任务上下文选型）。
+
+## r942C · 工作集四条：历史只租不搬 · 等价按表示判 · 分页逐页释放 · 提交与发布分离（来源：OpenClaw 官方《Session transcript working sets》`docs.openclaw.ai/reference/session-management-compaction/resident-history.md`，2026-11-18 实拉，14,311 B / hash `a0966d392c91`）
+
+- **（r942C-1）活跃会话只保留"当前上下文 + 有界导航事实"，历史是租来的不是搬进来的**：原文判据——"**Acquiring older history for an operation must not install complete history into the live manager**"；任意历史查询的结果是 **operation-owned**，"**never become a second manager cache**"。→ 判据：**读历史要像"借书"——用完即还，不得在会话里再建一份全量副本**；这正好解释了为什么"多查一次历史"会让窗口反而更满：真正的成本不在查询，在查询结果被当缓存留下。**提升层**：工作流（长任务上下文）。
+- **（r942C-2）快照必须自带版本与完整性，缓存复用按"表示等价"判而不是按 ID 判**：一个不可变快照要带 target binding、db incarnation、transcript version、leaf/append cursor、admission fence、local revision，并**记录 byte/event 计数与 completeness**；原文特别提醒"**entry-ID equality alone does not establish equivalence after projection, redaction, or rewrite**"——raw 视图与 model 视图只有在**表示一致**时才能共享同一份 payload。→ 判据：**"同一条记录的 ID 没变"不等于"内容还能复用"**；脱敏、投影、改写之后，缓存必须重新判定。**提升层**：模型（缓存安全）。
+- **（r942C-3）分页读要逐页释放，续页绑定分支与版本，不跟随最新活跃分支**：原文要求"**Release each page before acquiring the next rather than accumulating the entire transcript**"，且"**Do not hold a SQLite transaction across provider, plugin, or other asynchronous work**"；续页的 continuation **绑定 target/branch/version/next position**，版本一变后一页就要拒绝；只有 `complete: true` 才算选择结束。另外两条容易踩的语义：**缺上下文或 owner 被撤，绝不能返回"空成功读"**；结果必须区分 completed / exact-entry absence / version conflict / owner loss / cancellation / oversized-event refusal。→ 判据：**边读边攒 = 把有界变成无界**；把"没读到"当"没有"是最危险的假绿。**提升层**：工具（读取契约）。
+- **（r942C-4）提交与发布分离：先发布有界替换再通知观察者，失败的写不重放**：committed append / suffix replacement / navigation / rewrite **必须先发布有界替换，再通知观察者**；写失败保留旧快照；**提交成功但发布失败走既有 committed-write 错误路径，永不重放**；"**an uncertain or completed write must be reconciled through its receipt, never retried as a fresh mutation**"。→ 判据：**"写完"与"别人看到写完"是两件事**，中间失败要按 receipt 对账，而不是再写一遍——这正是"重试导致重复写"的根因。**提升层**：工作流（写路径可靠性）。
