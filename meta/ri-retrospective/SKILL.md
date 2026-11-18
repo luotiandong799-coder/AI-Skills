@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。当任务完成或失败后需要沉淀经验、比较预期与实际、做根因分析、总结可复用规则时调用。提供 verification-discipline / handoff-protocol / engineering-economy 等方法论、无责复盘仪式、复盘准入触发器、行动项可验收动词门与三类关闭态，产出复盘报告。RI 可提议修改 Skills/提示词/规则/工作流，但未经授权不得直接改系统核心配置。
 module: RI
 modules: RI,EI
-version: "1.4.0"
+version: "1.5.0"
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -221,3 +221,11 @@ incident.io 逐字归纳（"How actions die"）：
 - **（r944B-3）"调用 + 结果"是一个证据单位，切分点不许劈开**：压缩选切点时，**assistant 的 tool call 与对应 `toolResult` 成对保留**；切点落在工具块内部就把边界移开，保证配对完整、当前未摘要的尾部也完整。普通长工具结果按 **2,000 字符投影**（**保留首尾**，让终端退出码这类结论活下来）；历史超上限时，较旧的工具结果降到 **500 字符**投影。→ 判据：**只有调用没有结果的记录，既不能证明做成了、也不能证明没做成**；归档与复盘都要按"一对"存，别只留摘要里那句"跑过了"。**提升层**：工具（证据原子性）。
 - **（r944B-4）"没改"必须由工具结果显式声明，不能从错误推断**：压缩与分支摘要**只在对应工具结果明确报告 `changed: false` 时**才省略该文件的修改元数据；同一路径更早的修改仍照记；**结果缺失、或错误但没有该显式结论，一律保守处理**——原文："**an error alone does not prove that no file changed**"。→ 判据：**"没有证据表明改了" ≠ "没改"**，只有显式的否定证据才配用来消掉风险项；把报错当"无事发生"是最常见的假阴性。**提升层**：模型（证据推断）。
 - **（r944B-5）被截断的摘要不算摘要，宁可保留原文**：内置摘要会**拒绝被模型输出 token 上限截断的响应，即使里面已经有摘要文本**；`mode: "default"` 下自动压缩对无效输出**重试一次**，手动压缩**直接报失败、不重试**；若无有效摘要，**原始历史留在上下文里、不写压缩条目**；分支导航同样拒绝截断摘要且不改当前分支。→ 判据：**"看起来像摘要"不是交付标准**——完整性检查（是否被截断／是否有可见正文）必须前置；产出不合格就回退到未压缩状态，而不是带病替换。**提升层**：模型（输出校验）。
+
+## r949B · 复盘证据五条：账本无内容≠可公开 · 采集开关须事发前开 · 执行≠关联 · 四态字段与 unknown≠allowed · 动作发生≠授权成立（来源：OpenClaw 官方《Audit records》`docs.openclaw.ai/cli/audit.md` 21,411 B / `8f7ce1635ae3`，2026-11-18 实拉）
+
+- **（r949B-1）审计账本只存元数据，但"不含内容"不等于"可公开"**：账本记录 **identity、ordering、provenance、action、status 与归一化 outcome codes**，**永不存内容**，消息标识只以**装机本地密钥化假名**出现；但它**与对话转录分离**，导出仍属**敏感运维元数据**——agent/session/run id、时间、渠道、结果、稳定 HMAC 引用**可以互相串联**，必须用与其他运维记录同级的访问控制与保留策略。→ 判据：**复盘材料的敏感度按"可关联性"判，不按"有没有正文"判**。**提升层**：工作流（证据治理）。
+- **（r949B-2）采集开关决定"能不能复盘"，而且只能事前开、不回填**：run 与 tool 活动记录**默认开**，**execution identity 在新装与升级后默认关**（须显式 `logging.audit.executionIdentity true`，且依赖 `logging.audit.enabled`），**message 记录也单独默认关**（设 `direct`/`all`）；这些开关**无需重启**，但**只影响后续事件、不回填历史**，已有记录保留 **30 天**；`openclaw agent exec` **默认删掉临时 state 目录**——它的审计证据随隔离运行一起被丢弃，要留必须显式 `--state-dir`。→ 判据：**"事后想查"必须在"事前已开"**；复盘设计的第一问是"当时有没有采"。**提升层**：工作流。
+- **（r949B-3）"同一次执行"与"同一关联"是两回事，多匹配绝不静默取一**：每个被准入的外层轮次有独立的 **`executionId`**，**`contextId`** 标识其不可变证据记录，而 **`runId` 只是可能被共享的会话/路由/恢复关联**；`--run --explain` 用来发现留存的执行，单命中直接解析，**多命中返回 `ambiguous`、最多列 50 个候选并要求显式选择**——原文明确 **"绝不静默选第一个或最新的执行"**。→ 判据：**按 runId 归因会把他人的执行证据算进本次复盘**；每条结论必须绑 executionId。**提升层**：工作流（证据归因）。
+- **（r949B-4）每个字段都有四态，禁止从会话键/设备/显示名/共享凭据推断"是谁"**：字段取值为 **`present` / `absent` / `unknown` / `unsupported`**；CLI **不从 session key、device id、display name 或共享凭据推断用户**；直连本地运行显示 **`local-cli` ingress、invoker absent、coverage `unattributed`**，其准入回执是 **`not-applicable`**（因为没有证明做过身份感知策略/授权评估）；渠道入口的 **`unknown` 表示"受支持集成未能提供有效证据"，永不表示 allowed**，**`unsupported` 只留给"有名字但没有权威入口集成"的路径**；插件提供的发送者或结构化复制出来的解析结果**都不能把这两态升级**。→ 判据：**复盘里的"不知道"必须保持不知道**；把 unknown 折叠成 allowed/denied 是最常见的伪结论。**提升层**：工具。
+- **（r949B-5）`enforced` 要不可变绑定精确匹配；"动作发生"与"授权成立"分两栏**：`enforced` 要求审批的**不可变 owner-local 绑定**与所选 **context + execution + run 精确一致**；缺失/畸形/不匹配分别报 `operator_approval_execution_link_missing` / `_malformed` / `_mismatch`，coverage 记 **unknown**、且不给 grant 引用；检查器**绝不从 runId、会话元数据、时间戳或留存执行数量重建绑定**。投递回执分层：`message_queued`（队列接管）→ `message_platform_started`（渠道适配器开始发送）→ `message_delivered`（拿到可见投递标识），失败分 `_queue` / `_platform_send` / `unknown` 阶段，另有 `message_suppressed_*`（钩子或归一化器有意不产出）；**传输进度不算授权**，成功也**不会把先前的 gate 升级成"已授权"**。→ 判据：**"发出去了"≠"被允许发"**；复盘结论里动作、授权、证据覆盖各占一栏。**提升层**：工作流。
