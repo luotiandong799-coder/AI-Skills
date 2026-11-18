@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
 description: 因果推理与批判性思考（Thinking Intelligence）。当任务需要区分"相关"与"因果"、评估方案真实贡献、做反事实推演（"若当初换方案会怎样"）、识别 LLM 关联机误判因果时调用。基于 Pearl 因果阶梯、do-calculus、结构因果模型（SCM/DAG）、后门/前门调整。本技能是 TI 载体，补齐关联式推理的因果盲区。
-version: 1.5.0
+version: 1.6.0
 module: TI
 modules: TI,EI
 ---
@@ -137,3 +137,11 @@ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到�
 - **（r944A-3）放数据进 prompt 要同时给"边界"与"消毒"，只做一件等于交出结构**：OpenResponses 的 `input_file` 文本"**is still injected as untrusted external content**"，块上带 `>>` **边界标记** + `Source: External` 元数据；同时 OpenClaw 会**剥离自托管模型常见的 chat-template 特殊 token 字面量**（Qwen/ChatML、Llama、Gemma、Mistral、Phi、GPT-OSS 的 role/turn token）——理由是这些后端可能把字面 `\u003c|im_start|\u003e` 之类当成结构 token，于是一段来自网页/邮件/文件的内容就能**伪造出 assistant/system 角色边界**。→ 判据：**边界标记负责"让模型知道这是数据"，消毒负责"让数据不能改结构"**；两条缺一条，注入就只剩模型自觉。**提升层**：工具（输入侧消毒）。
 - **（r944A-4）提示词分三层渲染 + 两个注入位：稳定前缀在缓存线之上、动态后缀在之下；允许改的只有具名段**：`buildAgentSystemPrompt` 是**纯渲染器**、不直接读全局配置；`buildConfiguredAgentSystemPrompt` 只叠加配置型开关（owner 展示、TTS、模型别名、引用模式、委派模式）；运行时适配器负责收集**活事实**（工具、沙箱状态、渠道能力、上下文文件、provider 贡献）再调门面。provider 侧只能：**替换三个具名核心段**（`interaction_style` / `tool_call_style` / `execution_bias`）、注入**缓存线之上的 stablePrefix**、注入**缓存线之下的 dynamicSuffix**——不能整段替换宿主提示词。→ 判据：**"可定制"要落在具名段与稳定/动态位上**；否则改一句话就整段失效、缓存全破。渲染器与事实收集分离，才能让"导出/调试看到的提示词"与线上一致。**提升层**：工作流（提示架构）。
 - **（r944A-5）"查了没结果"不等于"不存在"——空快照必须带作用域**：运行时上下文里，**每个当前快照取代同族同域的旧快照**；而"**An empty snapshot reports no items for its scope and time; it does not prove unqueried work is absent, establish global inactivity, or show whether earlier work ran**"。→ 判据：**空结果只能当"该域该时刻为空"用，不能升级成全局结论**；引用空结果时必须带"查了哪个域、什么时间"，否则就是把"没查"说成"没有"——这是最常见的一类伪证据。**提升层**：模型（证据边界）。
+
+## r949C · 证据判分五条：null≠通过 · 结构化标志优先于关键词 · 重试按整次选取不可拼接 · 证明须单回执绑定 · 覆盖报告不等于门禁（来源：OpenClaw 官方《QA reporting》`docs.openclaw.ai/concepts/qa-e2e-automation/qa-reporting.md` 11,924 B / `2c3c924f95f3`，2026-11-18 实拉）
+
+- **（r949C-1）"没记录"是缺证据，不是通过**：schema v3 里每个计划场景实例有独立身份，**`null` 结果表示"没有记录到结果"，不是 pass**；缺失捕获单列为 **`missing`**；就绪 QA Gateway 子进程的**意外退出**要连同退出码与信号、近期日志一起报，而**有意关闭与替换要和运行时失败分开**；`known-harness-gap` 的 skip 可以在配对运行时通过时让场景仍算通过，但**被跳过的格子仍标 `skip`**；**意外 skip 与两端都 skip 仍判 parity 失败**。→ 判据：**报告里的空白要显式成"缺证据"**；把空白读成通过，是把沉默当证词。**提升层**：工作流（证据判读）。
+- **（r949C-2）结构化错误标志优先于文本关键词，避免关键词误判**：**显式 tool-result error flag 优先于返回文本里的关键词**，有 error flag 的结果块**仍是失败**；只有**没有 error flag** 的结果才保留基于文本的错误检测——所以**一次成功的文件读取里出现 "failed" 字样，不会丢掉它的成功回执**；运行时与传输失败**覆盖** pass/skip 结果，而**受控的 tool error 仍可为 pass**。→ 判据：**先看结构化信号，再读自然语言**；顺序反了就会被正文措辞带跑。**提升层**：模型/工作流（判读）。
+- **（r949C-3）重试保留全部观测，但有效计数按"整次 attempt"选取，禁止跨次拼接**：重试**保留原始观测与工件**，**selected attempt 决定有效报告计数与覆盖**，gallery 仍保留可检查的行；**选择作用于整个 attempt，不允许把不同 attempt 的通过行拼起来**；外层重试会改变其留存子 bundle **是否计入有效证据**，但**不改写子 bundle 的本地选择与原始行**；独立诊断保持独立。→ 判据：**"这次过了"必须限定在哪一次尝试**；跨次拼通过行等于伪造一次全绿。**提升层**：工作流。
+- **（r949C-4）证明要求是"一个绑定回执满足一个 alternative"，事实不可拼凑；无证据≠失败**：`proofRequirements` 带具名 owner、acceptance reference、required/advisory、retry policy 与**身份 alternatives**；**必须由一个绑定回执满足某个 alternative**，**不能把不相关观测的事实组合起来**；`selected-attempt` 排除非活动外层 attempt 及其子 bundle，`all-recorded-attempts` 保留其断言；**required 的缺失或不完整断言 = 未合格**；**冲突的 pass/fail 两个都保留**；**已知身份不匹配 = stale，缺身份或 proof class 错 = 证据不足（不是"产品失败"）**；**声明缺失、为空或仅 advisory → 结论 `UNKNOWN`**；advisory 只作诊断。→ 判据：**"无证据"只能推出"未证明"**；把它写成"失败"是伪造结论。**提升层**：模型（推理）/工作流。
+- **（r949C-5）覆盖报告是发现工具，不是门禁替代；判定要"声明＋身份＋回执＋单次通过"齐备**：`qa coverage` 列出全部 active taxonomy coverage ID（含未映射与仅 secondary 的条目），**catalog mapping 不等于一次运行**；`--evidence` 只读不改，且不能与 `--tools`/`--summary`/`--match` 组合；qualification 是 **report-only**，需要**显式 required 声明 + 匹配的 taxonomy identity + 声明自带的回执与重试校验 + 某一个终态通过 attempt 里的完整通过断言**，**外层 attempt 也必须通过**，**不同 attempt 的通过行不能互补缺口**；gap 与 `UNKNOWN` **不改变分数、发布要求、退出码或渲染输入门**。→ 判据：**"覆盖率看起来很高"不构成放行理由**；放行要能指到那一次、那一条断言。**提升层**：工具（质量门）。
