@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 1.1.0
+version: 1.2.0
 module: SI
 modules: SI,EI
 ---
@@ -125,3 +125,10 @@ modules: SI,EI
 - icoa2026.au/assets/downloads/icoa-training-material.pdf（inference flow 第四维 / LLM01–LLM10 v2.0 / STRIDE-AI）
 - eliteai.tools/agent-skills/threat-model-1（STRIDE 六问 / severity-likelihood-residual / Bannerman 三要素 / OWASP v2025.1）
 - github.com/aiocean/claude-plugins（OWASP LLM Top10 v1.0→v2.0 演变 + ATLAS/NIST 关系，交叉）
+
+## 十二、管控三分层与"只读"的真实边界（来源：OpenClaw 官方《Sandbox vs tool policy vs elevated》`docs.openclaw.ai/gateway/sandbox-vs-tool-policy-vs-elevated.md`，2026-11-18 实拉，9,792 B / hash `c1869071ba2d`）
+
+- **（r942A-1）"跑在哪"、"能用什么"、"要不要提权"是三件不同的事，拒绝要先定位到层**：原文把控制分成 **Sandbox**（`agents.*.sandbox.*`，决定工具**在哪执行**：沙箱后端还是宿主机）、**Tool policy**（`tools.*`，决定**哪些工具可被调用**）、**Elevated**（`tools.elevated.*`，只是 **exec 的逃生门**）。判断顺序写得很清楚：`deny` 永远优先；`allow` 非空时其余一律视为封禁；**tool policy 是硬停，`/exec` 不能覆盖被 deny 的 `exec`**；**elevated 不授予新工具、不能覆盖 tool allow/deny**，也**绕不过 role 要求的强制沙箱**。→ 判据：遇到"工具被拦"先跑 `sandbox explain` 看**生效的 mode / 生效策略 / 门禁**再改配置——**调错层是最常见的白改**（改沙箱不解决 deny，改 allow 不解决 role-required）。**提升层**：工具（权限配置）。
+- **（r942A-2）白名单语义：`allow` 一旦非空＝默认全拒；黑名单只挡名字不挡后果**：原文明确"If `allow` is non-empty, everything else is treated as blocked"，且"**Tool policy filters tool availability by name; it does not inspect side effects inside `exec`**"。→ 判据：**允许 `exec` 却 deny `write`/`edit`/`apply_patch`，不会让 shell 变只读**——要做只读 agent，必须同时 deny `group:runtime`（`exec`/`process`/`code_execution`）**并**用沙箱文件策略或独立 host 边界兜底。**只读是边界属性，不是工具清单属性**。**提升层**：模型（权限推理）。
+- **（r942A-3）挂载即授权：bind 会穿透沙箱文件系统，默认还是读写**：原文"`docker.binds` _pierces_ the sandbox filesystem…**Default is read-write if you omit the mode**; prefer `:ro` for source/secrets"；`scope: "shared"` 会**忽略按 agent 的 binds**；绑定 `/var/run/docker.sock` "**effectively hands host control to the sandbox**"。→ 判据：**每加一个 bind 就当发一次权限**——能 `:ro` 就 `:ro`，能不加就不加；共享 scope 下别指望 per-agent 挂载生效。旁证一条实现细节：源路径会**先在规范化路径校验、再按最深已存在祖先解析后二次校验**，所以符号链接父目录逃逸不能绕过 allowed-root —— 这也是"路径校验要做两次"的通用做法。**提升层**：工具（沙箱配置）。
+- **（r942A-4）沙箱模式要与会话拓扑对齐，否则会"以为在主会话其实在牢里"**：`sandbox.mode` 有三值——`off`（除 role 要求外跑宿主机）、`non-main`（**只有非主会话**进沙箱，群/频道键都不算 main，原文称这是"common surprise"）、`all`（全进）。→ 判据：**上线前先问"这个入口的会话键算不算 main"**；把群/频道当主会话配权限，会得到"配置看着对、实际全被拦"的结果。**提升层**：工作流（部署校验）。
