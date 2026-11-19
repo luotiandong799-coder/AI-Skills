@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.0.0
+version: 3.1.0
 module: SI
 modules: SI,EI
 ---
@@ -290,3 +290,23 @@ modules: SI,EI
 - **（r976C-4）SSRF 默认收紧，只按精确主机开口**：`dangerouslyAllowPrivateNetwork` 默认 false；只按**精确 hostname 或 IP** 往 `allowedHostnames` 加例外；`198.18.0.0/15`（RFC2544 基准段）与 `fc00::/7`（IPv6 ULA）要给受信 fake-IP 代理用时才显式 opt-in；重定向处复检，不是只查首个 URL；出站带 Chrome-like UA 与 `Accept-Language`。
 - **（r976C-5）工具面随“有没有可用 provider”裁剪，且“缺配置”与“被拒绝”要分开报**：没有配置 managed provider 时，`web_search` 会从 agent 工具清单（含 Tool Search 与 Code Mode 目录）整体消失；没有 native search 的回合只收到一条简短设置提示。但**显式禁用或策略拒绝**不产生“缺配置”提示——把拒绝误报成没配，会让人去改根本不需要改的配置。
 - **（r976C-6）`Configured` 只表示“有凭据/有设置”，不是健康检查；登录失效只报“去哪登”，不报身份**：provider 显示 Configured 不证明它接受该凭据或可达；Test search 走该 provider 的正常账号限额与计费，且只证明这个服务本身好——native search 跑在模型/harness 内，要验证那条路由得用 Test in chat 真发一轮。provider 通过模型 auth profile 登录且无法刷新时，错误 message 点名 provider 与该怎么重登（私有聊天或 Control UI 发 `/login <provider>`，或 `openclaw models auth login --provider <p>`），但**省略 profile id 与账号**；Search 页同步报该 provider 登录过期/缺失。
+
+## r977B · 沙箱工作区边界六条：三档可见性 · 绝对路径要验同源 · 托管身份显式 opt-in · 可信 Git 配置视图 · git add 才是准入 · 凭据不出宿主
+
+- **（r977B-1）`workspaceAccess` 只有三档，且 role-required 把 `rw` 降成 `ro`**：`none`（默认）只给 `~/.openclaw/sandboxes` 下的隔离工作区、完全不暴露 agent 工作区；`ro` 把工作区只读挂到 `/agent` 并**同时禁用 `write`/`edit`/`apply_patch`**；`rw` 挂到 `/workspace`。role-required 沙箱把配置的 `rw` 封顶为 `ro` 并记 `agent/sandbox` 警告——访客各持独立工作区、共享 agent 工作区只能只读；`none`/`ro` 不变。Files 浏览器跟随这条边界：`none` 下列表/搜索/预览/下载全走该会话私有沙箱工作区，**私有工作区不可用时不回落到共享 agent 工作区**；共享会话按被查看会话的工作区解析，不切到查看者自己的沙箱；仅有 session 可见性**不足以**让 sandbox-required 读者浏览未沙箱的共享宿主工作区。
+  提升层：工具/权限（把"能看见什么"写成三档默认值 + 单向收紧，避免 rw 语义被 role 绕过）。
+
+- **（r977B-2）聊天里的绝对路径引用不是"给了路径就给访问"，必须验同一份文件背书**：识别到的引用可用本地沙箱工作区挂载下的绝对路径（含自定义 container workdir），但预览与下载要经**发送会话的已准入工作区**解析，并校验其既有 Docker/Podman 运行时暴露的是同一份文件背书；嵌套 bind、容器内专属挂载、无关宿主路径都不构成额外授权。`ro` 下 `/agent` 才是被准入的 agent 工作区，私有 container workdir 是另一个来源、不与它互为别名；托管项目引用读实时私有 checkout、用校验过的文件描述符，可能与沙箱内写入并发读到半成品；原运行时或其命名空间映射不可用时，绝对别名可以失败，而工作区相对引用仍可读；**读取永不新建沙箱、也不重建已消失的历史映射**。
+  提升层：工具（把路径校验从"字符串匹配"改成"同一 backing + 已准入工作区"的实证校验）。
+
+- **（r977B-3）agent 托管的 GitHub 身份默认不进沙箱，opt-in 也只是只读挂载**：默认排除；`tools.github.allowInSandbox: true` 才注入，挂载 `/openclaw/github` + `GH_CONFIG_DIR`，用同一托管 token 与作者身份，容器需装 `gh`。**只读只防改 profile，不防读凭据**；`openclaw security audit` 对每个 opt-in agent 告警、要逐条解释；`scope:"shared"` 直接拒绝注入并告警指名该 agent（共享容器里身份会串）。role-required 沙箱按每 creator 隔离、支持 opt-in，其他 backend 拒绝 provisioning。判断"沙箱里有没有身份"要同时看 agent 级 opt-in、scope 与 backend 三处，任一不满足都没有。
+  提升层：工具/权限（给"凭据进沙箱"设显式 opt-in、只读、按 scope 拒绝三道闸）。
+
+- **（r977B-4）Git 配置在备料时是"命令级可信视图"，filter 程序不能在 Gateway 上执行**：私有 checkout 只含选定 commit，不含宿主共享 Git 配置、credential helper、其他分支、被 `.worktreeinclude` 选中的 ignored 文件；访客备料**不跑仓库的宿主 setup 脚本**。source-only 的 checkout/snapshot/restore 走命令级 trusted Git 配置视图，仓库级、worktree 级、全局与 include 的 filter 程序都不得在 Gateway 上执行——**即使配置在备料等待期间被改**；私有 checkout 打包用同一配置边界，且**不惰性补拉缺失对象**，源不完整就走可信宿主流程补齐后重试。
+  提升层：工具/工作流（把"用户可控的 Git 配置"降级为不可执行的数据，堵住 filter 型代码执行）。
+
+- **（r977B-5）准入边界是宿主 `git add`，改 ignore 规则本身不放进任何文件**：初始非 ignored 源路径在访客执行前就准入并留存在 projection 绑定里；之后宿主新建的路径只有被 host 暂存进索引（`git add`）才进入既有投影——**只改 ignore 规则不构成准入**，新 provision 的文件也不算；已准入的源改动与访客新建文件继续 reconcile（含 ignored 报告与附件）。反过来"ignore 规则也不等于可丢弃"：作者产出的文件不因被 ignore 就变成可弃。结果捕获只把 checkout 根下 `dist/` 与 `.cache/openclaw-bun/` 的新 ignored 构建产物排除，依据访客 `.gitignore` + 可信宿主仓库的 `.git/info/exclude` 与全局 excludes；tracked 文件与**此前已准入/已接受的精确路径**在 ignore 变更后仍受保护；持久报告与截图要放在可弃目录之外，`.artifacts/` 常规输出仍可供已保存消息引用。
+  提升层：工作流（把"文件能否被带走/被丢弃"从目录约定改成索引准入 + 精确路径白名单）。
+
+- **（r977B-6）私有 checkout 默认"无凭据 + blobless + 浅历史"，凭据与对象库留在宿主**：新私有 checkout 是浅快照；GitHub.com 项目用**无凭据 HTTPS `origin`** 与匹配的 HTTPS 仓库 URL（带/不带 `.git`）默认 `blob:none`——历史到达但历史文件内容按需取；这些默认在从保留依赖模板新建 checkout 时重新施加（含老模板）。宿主对象库与凭据都在沙箱外，私有仓库访问仍走既有授权发布流程。agent Git wrapper 对这些 blobless 仓库同样把 GitHub fork URL fetch 默认成 `blob:none`（HTTPS、`git@github.com:o/r`、`ssh://git@github.com/o/r`），并记 promisor 以便后续 checkout/diff 取 fork 独有内容；显式 `--filter`/`--no-filter` 保留。独立 projection 的单 remote fetch 另默认 `--depth=64`（含隐式 origin 与显式 blob filter），显式 `--depth`/`--deepen`/`--shallow-since`/`--shallow-exclude`/`--unshallow`/`--update-shallow` 优先；固定深度是有意的——单 `--deepen` 仍可能拉下老 fork 的整个祖先。
+  提升层：工作流/工具（用"浅 + 无凭据 origin + 按需取 blob"把默认下载面收窄，同时给出需要完整祖先时的显式升级路径）。
