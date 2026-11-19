@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: "2.1.0"
+version: "2.2.0"
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。
 license: MIT
 metadata:
@@ -313,3 +313,12 @@ modules: AI
 - **（r967C-4）声音与操作规则分家：`AGENTS.md` 管怎么做，`SOUL.md` 管怎么说、站什么立场**：**人格不是放任马虎的理由：把操作规则留在 `AGENTS.md`，把声音、立场与风格留在 `SOUL.md`**。→ 判据：**两个文件混写，会让"必须这样做"和"听起来像这样"互相稀释**。**提升层**：工作流/模型。
 - **（r967C-5）语气要适配房间：共享频道、公开回复、客户界面里，锐利可以、惹人烦不行**：**若 agent 工作在共享频道、公开回复或客户界面，要确保语气仍适配该场合**；原文：**Sharp is good. Annoying is not.**。→ 判据：**同一个人格在不同受众面前要有不同的收敛点**；把私下互怼的语气搬到客户面前，是人格配置越界，不是"有个性"。**提升层**：模型/工作流。
 - **（r967C-6）用一份固定的七条改写清单重写人格，而不是凭感觉调参**：原文给的可复用 prompt 骨架：**① 现在你有观点，而且是强观点，别用"这要看情况"给一切打太极；② 删掉每条听起来像企业手册的规则，能出现在员工手册里的就不属于这里；③ 加一条"永远不要以 Great question、I'd be happy to help 或 Absolutely 开头，直接回答"；④ 简洁是强制项：一句话能答完就给一句话；⑤ 幽默允许但不强求，来自真正聪明的自然机智；⑥ 可以当面指出问题——我要做蠢事就说，魅力优先于刻薄但不涂糖；⑦ 脏话在该出现时允许，不硬塞不滥用**，并在文末逐字加一句 **"Be the assistant you'd actually want to talk to at 2am. Not a corporate drone. Not a sycophant. Just... good."**。→ 判据：**人格调优要可复算**；把这七条当基线，每次改动都能对照"哪条被削弱了"。**提升层**：模型/工作流。
+
+## r969C2 · 技能创作与发布六条：名字定身份 · 目录可分组 · 改完要新会话 · 个人技能走库服务 · 学习型技能可回滚 · 发布按 owner 角色（来源：OpenClaw 官方《Creating skills》`docs.openclaw.ai/tools/creating-skills` 9,810 B / `207f884ccb4f`，2026-11-19 实拉）
+
+- **（r969C2-1）技能身份由 frontmatter `name` 决定，不由目录路径决定；目录可分组，调用仍按名字**：**技能是含 `SKILL.md`（YAML frontmatter + Markdown 指令）的目录；`name` 用 lowercase 字母、数字与连字符；目录名与 frontmatter `name` 对齐，但允许放子目录做归类——技能仍以 `SKILL.md` 的 frontmatter 命名，而非文件夹路径**（如 `skills/personal/hello-world` 仍叫 `hello-world`，以 `/skill hello-world` 或 `/hello-world` 调用）。→ 判据：**"挪了目录"不该改变触发名**；靠路径推导技能的加载器，会在归类时静默改名。**提升层**：可复用 Skill/工具。
+- **（r969C2-2）技能改了要新会话才生效：watcher 默认监控，禁用或续用旧会话时 `/new` 或重启 gateway**：**OpenClaw 默认监控技能根下的 `SKILL.md`；若 watcher 被禁用或你是在续用既有会话，要开新会话（聊天里 `/new` 或 `openclaw gateway restart`），agent 才会收到刷新后的技能清单**；改完可用 `openclaw skills list` 核对，或用 `openclaw agent --message "…"` 起一轮验证；显式调用用 `/skill <name>`。→ 判据：**"我改了文件但它还是旧行为"先查会话世代**；watcher 只管文件，不管已加载的快照。**提升层**：工具/工作流。
+- **（r969C2-3）共享 Gateway 上的个人技能走"插件 → 技能 → 我的技能"，保存的是 revision 与激活结果，不写宿主 shell**：**要让技能跟随你的登录画像、而不是归属某个 agent 工作区时，用 Plugins → Skills → My skills 创建或导入 `SKILL.md` 包，然后审阅保存的 revision 与激活结果；不需要宿主 shell 访问，也不需要改共享 Gateway 设置的权限**；**也可以让 agent 代建/改进个人技能：它的 `skill_library` 工具使用 Gateway 授权的库服务，不直接写受管 revision 目录；结果会给出已发布的 revision，并说明会话何时能用它——要显式要求"在当前会话使用新 revision"或"与团队共享"**；**单管理员默认仍是上面的工作区流程；同一操作者的额外频道身份不会把个人安装变成团队安装**。→ 判据：**个人技能是"跟着人"，工作区技能是"跟着 agent"**；把两者混用会导致换设备就丢技能。**提升层**：工作流/可复用 Skill。
+- **（r969C2-4）学习型技能立即生效但保留旧版本，因此任何改动都可撤销；治理命令是 list/changes/show/archive/restore**：**agent 通过 Skill Workshop 写自己的技能；这些学到的技能立即生效并保留此前版本，所以任何改动都能被撤销**；治理面：`openclaw skills workshop list`、`changes --limit N`、`show <name>`、`archive <name> --reason "…"`、`restore <name>`。→ 判据：**"可回滚"必须与"立即生效"同时成立**；只留版本不提供 restore 路径，等于没有回滚。**提升层**：可复用 Skill/工作流。
+- **（r969C2-5）发布归属按 owner 角色判：个人 owner 或你有 publisher 权限的组织；owner/admin/publisher 三种角色都能发布**：**owner 是 ClawHub 发布者 handle（如 `@alice` 或 `@your-org`）；账号有个人 owner；组织 owner 可含 `owner`、`admin`、`publisher` 三种角色的成员，三种角色都能发布；要选个人 owner 或你有 publisher 访问权的组织**；**发布前核对 `name`、`description` 与 `metadata.openclaw` 门控字段**。→ 判据：**"我是组织成员"不等于"我能发布"**；发布权限是角色，不是成员身份。**提升层**：工作流/治理。
+- **（r969C2-6）目录即所有权：Workshop 所有的技能严格等于"位于该 agent 目录内的技能"；bundled / ClawHub 安装 / 插件提供的技能不归 Workshop 管**：**技能的归属按目录判定：一个技能当且仅当位于该 agent 的目录内时才由 Workshop 拥有；bundled、ClawHub 安装与插件提供的技能属于其他所有者**；**因此改动它们应走各自来源（重装、插件更新、发布新版本），而不是在工作区里就地改副本**。→ 判据：**先问"这个技能归谁所有"，再决定改哪一层**：自有→工作区就地改并开新会话；bundled/安装/插件→改来源或提 issue，本地副本改动只作临时试验、必须在报告里标注"将在来源更新时被覆盖"。**提升层**：可复用 Skill/治理。
