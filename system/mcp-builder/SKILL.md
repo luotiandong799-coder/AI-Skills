@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.7.0
+version: 1.8.0
 module: OI
 modules: OI
 ---
@@ -339,3 +339,12 @@ Load these resources as needed during development:
 - **（r973C-4）`before_model_request` 对所有插件默认关（含捆绑插件），还需 `plugins.entries.*.hooks.allowModelRequest: true`；没有它注册被忽略、插件只报一条点名该 key 的警告**：**`before_model_request` 对每个插件默认关闭，捆绑插件也包括在内；它还需要 `plugins.entries.*.hooks.allowModelRequest: true`；没有它，注册被忽略，插件报告一条点名该 key 的警告**。→ 判据：**高风险 hook 的默认值必须写"关"且报出缺哪个键**；默认开，等于给每个插件一个模型请求拦截位。**提升层**：治理/工具。
 - **（r973C-5）无痕会话不派发 `llm_input`/`llm_output` 观察；其 `agent_end` 仍收到运行身份、成功与时长供清理与结算，但 `messages` 为空、无 `error` 文本、无 `skillsUsed`/`modelIterations`；策略、供应商、审批与显式调用的工具 hook 仍活跃**：**无痕会话不派发 `llm_input` 或 `llm_output` 观察；其 `agent_end` hook 仍收到运行身份、成功与时长供清理与结算，但收到空 `messages`、无 `error` 文本、无 `skillsUsed` 或 `modelIterations`**；**策略、供应商、审批与显式调用的工具 hook 仍活跃；该边界不沙箱化插件，也不关闭原生 harness 遥测**。→ 判据：**隐私模式要"留结算、去内容"**；一刀切关闭所有 hook，清理与计费就断。**提升层**：治理/工作流。
 - **（r973C-6）注册门不是沙箱：hook 注册不绕过插件加载规则（`plugins.enabled`/`allow`/`deny` 仍生效）；这些是具体注册门，不是对每个能看消息数据的 hook 的通用过滤；只装你信任的插件；类型化 handler 收 `(event, ctx)`，`ctx.agentId`/`sessionKey`/`runId` 在许多 hook 上可选、可能缺失，注册**不**自动限定到某 agent 或会话，需要时在 handler 里自己检查上下文**：**hook 注册不绕过插件加载规则；插件必须被加载并启用；`plugins.enabled`、`plugins.allow` 与 `plugins.deny` 仍生效；改插件代码后运行 `openclaw plugins reload `；默认 hybrid 重载模式下，hook 策略变更热重载既有插件运行时**；**这些是具体注册门，不是沙箱，也不是对每个能看见消息数据的 hook 的通用过滤；只安装你信任的插件**；**类型化 handler 收到 `(event, ctx)`；`ctx.agentId`、`ctx.sessionKey`、`ctx.runId` 这类字段在许多 hook 上可选，可能因发出路径而缺失；一个注册不会自动限定到一个 agent 或会话——需要时在 handler 里检查上下文**。→ 判据：**注册不等于隔离，也不等于带上下文**；把 ctx 字段当必有，多会话下就会串台。**提升层**：治理/工具。
+
+## r976B · MCP 事件接入六条：绑定先于订阅 · 源退役单向 · 2xx 只算收讫 · 回放上限要承认 · 载荷是数据不是指令 · 凭据绑定不回退（来源：OpenClaw 官方《MCP Events》`docs.openclaw.ai/automation/mcp-events.md` 10,660 B / `f8d4b8854666`，2026-11-20 实拉）
+
+- **（r976B-1）回调绑定与签名秘密必须在订阅之前准备好**：服务器可能在返回 subscription ID 之前先发签名验证 challenge，所以 OpenClaw 先备好 callback 绑定与 per-subscription HMAC secret 再订阅；验证只确认回调可达、**绝不**启动 agent。订阅是有限租约，OpenClaw 在服务器的 `refreshBefore` 截止前用既有 Gateway 调度器 + 最后一次持久化 cursor 刷新——协议维护**不调用模型**；`cron.triggers.enabled:false` 会同时暂停事件准入与既有触发面，但**不丢弃**已接收事件；订阅状态跨重启存活，发起它的聊天回合或 app 视图不拥有生命周期。
+- **（r976B-2）事件源退役是单向的，重新启用不复活旧回调**：暂停/移除/替换源后，旧源代不再产生新事件运行，迟到请求也不能把它重新激活；远程 unsubscribe 必须用**原来的** event name、arguments 与 callback URL；清理若无法确认当前凭据权威则 fail closed，靠有限远程租约兜住孤儿；重新启用自动化**不**恢复上一代的回调。判据：换源 = 新代，不要指望开关一次就接上旧订阅。
+- **（r976B-3）`2xx` 只确认持久收讫，不确认模型跑完或已投递**：验签针对**精确请求体**、校验签名时间戳与源绑定，先把事件落盘再返回 2xx；一请求一事件、≤256 KiB。重复 event ID 的去重**只限同一源绑定**，不抑制别的 server/subscription；handoff 到 run 时转移 ingress claim 并记 automation receipt。转移**前**重启恢复可重试准入；转移**后**由 run receipt 拥有完成或中断，OpenClaw **不**自动重跑可能有副作用的运行来掩盖不确定结果。
+- **（r976B-4）背压与保留边界要分开记**：`maxPendingEvents` 默认 10,000，满时**拒新而不驱逐**已接收工作；pending 与 claimed 事件**永不**被保留策略驱逐；完成/失败的 ingress 记录走共享的 30 天 / 每账号 20,000 条保留上限，去重能力也被这段历史界定；退役的订阅秘密在远程清理后或有限租约清理窗口后被移除。
+- **（r976B-5）事件载荷是数据，签名不给它授权**：事件参数必须满足服务器的 `inputSchema`，投递数据必须满足 `payloadSchema`；事件名、描述、schema 都来自服务器，**不是**可信的授权事实；签名只证明来源，**不**把载荷文本变成可信指令、也不授予额外工具。外部评论/文档优先 `sessionTarget:"isolated"` + `delivery:{mode:"none"}`（结果留在运行历史），要发再配常规投递目的地。
+- **（r976B-6）凭据绑定按 owner 走，绝不回退到共享 operator**：requester-scoped 连接保留其认证 owner；不可用或被撤销的 requester 连接**不**降级用共享 operator 凭据；intake 与排队 dispatch 都经凭据 owner 复验。token 刷新保持绑定，断开/重连是**新的授权生命周期**、不复活旧回调；凭据存储临时故障返回可重试响应并保留排队工作。自定义 resolver 必须给出 live authorization observation，只给 URL+headers 不够；远端撤销只有 provider 报告或认证请求观察到被拒才可检测。

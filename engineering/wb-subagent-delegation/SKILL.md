@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.96.0
+version: 1.97.0
 agent_created: true
 module: OI
 modules: OI
@@ -505,3 +505,12 @@ modules: OI
 - **（r975B-4）幂等靠"已验证的发送"抑制，而不是靠人去记**：一次**已验证匹配**的 `message` 工具发送会**抑制自动重发**（但不抑制会话结果）；新提交的可见结果刷新目的地的 idle freshness，使闲置窗口内的回复仍保留被调度的那个问题；而**重放同一结果、静默运行、失败或不确定投递都不刷**；渠道原生载荷若无可文本投影则**不带会话条目发送并记警告**；频道确认投递但会话写入失败时，投递仍算成功、运行记"结果未加入会话"警告**。→ 判据：**幂等键要落在"已验证的那次发送"上**；没有幂等判断，重试与工具发送会各发一遍。**提升层**：工具/工作流。
 - **（r975B-5）目的消失必须可见：失败要有原因、有告警、有下一步**：创建会话被删除时投递**显式失败**——运行记 not-delivered 状态与原因、Gateway 记警告、配置了失败告警目的地则通知；修复路径是**重建作业或配置显式外部目的地**；显式外部目的地遇到新会话或重置**不中断投递**（结果进该聊天当前会话）；隐式 creator-bound 投递按 key 指创建会话，改消息/切分支/`/new`/每日或闲置重置**继续投递**到该会话当前转写；取消**不打断**目的地正在进行的回合**。→ 判据：**静默丢弃是最差失败形态**；显式 not-delivered＋原因，才能让人知道该重建作业。**提升层**：工作流/治理。
 - **（r975B-6）每个对外 webhook 走严格 SSRF 守卫，绕开要写"精确豁免"**：所有出站自动化 webhook 走严格 SSRF 守卫；**loopback、私网/内网、link-local 及其他特殊用途目标默认拒绝**，覆盖主投递、完成与失败目的地、失败告警 webhook；只对可信接收方按**精确 hostname 或 IP** 加 `webhookSsrfPolicy.allowedHostnames` 豁免；`dangerouslyAllowPrivateNetwork: true` **仅当**所有已配置 webhook 都可达可信私网服务时才用；不设策略即保持严格**。→ 判据：**"允许一个地址"必须写成一个地址**；用网段或通配放开，SSRF 守卫形同虚设。**提升层**：治理/工具。
+
+## r976B · 入站路由与作用域六条：前缀只作选择提示 · DM 默认并主会话 · 外部 DM 用派生运行键 · groupScope 只改共享上下文 · 主会话路由钉住 · 守卫路径不建路由壳（来源：OpenClaw 官方《Channel routing》`docs.openclaw.ai/channels/channel-routing.md` 10,961 B / `a254ecbe1021`，2026-11-20 实拉）
+
+- **（r976B-1）回复路由是固定规则，模型不选通道；provider 前缀只在“未定通道”时算提示**：`telegram:`/`tg:` 这类前缀只在选中通道为 `last` 或仍无法解析、且已加载插件声明了该前缀时才用于选通道；一旦调用者已显式选好通道，前缀必须与该通道一致——像“用 WhatsApp 投递到 `telegram:123`”这种跨通道组合会在插件归一化之前就失败。`channel:`/`user:`/`room:`/`thread:` 等只是所选通道语法内的种类前缀，本身不选 provider。
+- **（r976B-2）DM 默认全部并进 main 会话，分桶是可选项**：默认 `session.dmScope:"main"`，所有渠道的私聊共享一个 main session；要按人/按渠道/按账号隔离就改 `per-peer`、`per-channel-peer`、`per-account-channel-peer`，binding 还能用 `bindings[].session.dmScope` 对匹配到的 peer 覆写全局值。
+- **（r976B-3）DM 历史可以共享，但沙箱与工具策略必须用“派生的按账号私聊运行键”**：即使私聊转写与 main 共享，外部渠道来的私聊也走派生的 per-account direct-chat runtime key——目的是**不让渠道来源的消息被当成“本地主会话运行”**来放行。判据：共享的是上下文，不是权限面。
+- **（r976B-4）`groupScope` 默认按群隔离，设成 main 只改共享上下文**：默认 `per-group` 时群=`agent:<id>:<channel>:group:<id>`、频道/房间=`...:channel:<id>`；设 `session.groupScope:"main"` 才把非私聊 peer 全并进该 agent 的主会话，也可用 binding 覆写选定房间（binding 优先于全局）。这只改共享上下文，mention gating 与回复仍用原群/原频道。
+- **（r976B-5）`dmScope:"main"` 下要把主会话路由钉住，防非 owner 私聊覆写 `lastRoute`**：当 `allowFrom` 恰好有一个非通配项、该条目能归一化成该渠道的确定 sender ID、而这条入站私聊的发送者**不匹配**该 pinned owner 时，OpenClaw 仍写入站会话元数据，但**跳过**更新 main session 的 `lastRoute`。判据：共享会话不等于共享“回谁那儿”。
+- **（r976B-6）守卫路径可以更新元数据，但不能“看见消息就建会话壳”；失败回执也不改路由**：插件可把入站记录标 `createIfMissing:false`，此时只更新既有会话的元数据与 `lastRoute`，**不**因为观察到一条消息就创建 route-only 会话条目。发送回执报失败/抑制/dry run 时，会话已存路由与投递转写**都不变**；确认的部分发送可以建立路由，但请求内容不会被镜像成“已完整送达”。
