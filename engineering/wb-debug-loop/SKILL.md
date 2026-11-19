@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.374.0
+version: 1.375.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -517,3 +517,12 @@ modules: RI,TI
 - 判据：**测试里每出现一个 `sleep`，要么能说出它在等什么条件，要么能说出它在测什么节拍**；两者都说不出就是猜。
 - 与 §超时分层 分工：那条管"超时设多长/怎么分层"，本条管"**为什么不该用固定延时替代条件**"。
 - 触发词：condition-based waiting、waitFor、flaky、arbitrary delay、poll 10ms、无超时、红绿
+
+## r964C2 · 钩子三类故障的排障阶梯：没被发现 / 不合格 / 不执行，各有独立证据位（来源：OpenClaw 官方《Hook troubleshooting》`docs.openclaw.ai/automation/hooks/troubleshooting` 2,683 B / `a608d36509d2`，2026-11-19 实拉）
+
+- **（r964C2-1）"没被发现"先核对报告里的两个目录，再确认你看的是不是同一台主机/配置/agent**：用 **`openclaw hooks list --json`** 检查报告里的 **`workspaceDir` 与 `managedHooksDir`**，**确认你在查的是预期的主机、profile 与 agent**；**每个钩子需要 `HOOK.md` 加一个受支持的 handler 文件——只有元数据文件不够**；**收集位置只检查直接子级**，显式的额外路径或链接根可以本身就是一个钩子或包。对包，**确认 `openclaw.hooks` 直接列出预期的钩子目录——嵌套的包与集合不会跟进，被拒的条目也不会导致去扫未列出的子项**。→ 判据：**先证明"被扫到了"，再谈"为什么不跑"**；路径与主机对不上时，后面的排查全是无效功。**提升层**：工具/工作流。
+- **（r964C2-2）"不合格"要看 `blockedReason`，且依赖检查通过不等于模块导入成功**：用 **`openclaw hooks info <hook>`** 与 **`openclaw hooks list --verbose`** 看 **`blockedReason`**；检查 **Gateway `PATH` 上缺失的二进制、环境、配置路径与操作系统**；**工作区钩子在显式启用之前是禁用的**；**没有声明任何事件的钩子不可加载**；关键边界：**报告可以通过依赖要求，却不证明它的模块能成功 import**。→ 判据：**"依赖齐了"与"能加载"是两道门**；把 requirements 通过当可运行，会在最后一米翻车。**提升层**：工具。
+- **（r964C2-3）"不执行"要分四层查：总开关、名字选择、`hookKey`、重载模式**：检查 **`hooks.internal.enabled`**、**配置里的名字选择**、**钩子的 `hookKey` 条目**与**重载模式**；**一份 `ready` 报告不会越过总开关或名字选择，也不代表别的 agent 的工作区被加载过**；日志用 **`openclaw logs --follow`**，找 **import/export 错误、边界失败、未知事件警告或 `Hook error [<name>: …]`**。→ 判据：**"配置说 ready"不是"运行时在跑"**；总开关与名字选择是两道独立闸门。**提升层**：工具/工作流。
+- **（r964C2-4）复现要用"确切事件 + 专属标记"，普通聊天文本不会触发命令事件**：**触发那个确切的 event 再验证一个钩子专属的标记或产物**；原文点名的三个误判：**普通聊天文本不会触发 `command:new`**、**`/stop` 不会发送钩子回复**、**元数据订阅不会凭空造出一个自定义触发器**。→ 判据：**用"我以为会触发"的事件去测，测出来的是错觉**。**提升层**：工作流。
+- **（r964C2-5）标记出现但聊天没回复：问题在 producer 与路由，不在启用状态**：**如果标记出现了但聊天回复没出现，去查 producer 与路由（Reply delivery 一节），而不只是查 enablement**。相邻的归属规则：**工作区钩子不能覆盖 bundled 或 managed 钩子**；**重复名与包含关系警告要看 Gateway 日志**。→ 判据：**"钩子跑了"与"回复发出来了"是两个阶段**；在启用层反复调，永远修不好投递。**提升层**：工作流/工具。
+- **（r964C2-6）`session-memory` 这类后台写入要给时间，并去解析后的工作区看结果**：**对 `session-memory`，要允许后台写入完成，并检查解析后的 agent 工作区，而不是假定默认工作区**。配套的排障顺序可固化为四问：**目录对不对（workspaceDir/managedHooksDir）→ 依赖与启用对不对（blockedReason/事件声明）→ 运行时闸门对不对（enabled/名字/hookKey/reload）→ 阶段对不对（触发标记 vs 回复投递）**。→ 判据：**异步写入的验证要等落盘，不要读一个还没写完的位置**。**提升层**：工作流/工具。
