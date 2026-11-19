@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.98.0
+version: 1.99.0
 agent_created: true
 module: OI
 modules: OI
@@ -534,3 +534,13 @@ modules: OI
 
 - **（r977C-6）完成回合只回放"已捕获的请求者策略"，不重新授予工具**：完成回合保留请求者会话的工具定义与目录，**由回放的策略把关调用**——被拒工具在该回合报"不可用"；若请求者本身是子代理，其继承限制仍生效。Claude CLI 后端的自动完成回合保持同一捕获策略，工具只经 **OpenClaw 策略过滤后的 MCP 面**到达 CLI，**原生 CLI 工具在该回合禁用**、每条继承 deny 仍生效；其他 CLI 后端、node 托管的 Claude CLI 会话与 settle 批次**不恢复**请求者工具；仅消息工具的回复保留其来源绑定的 `message` 授权。撤掉目标 grant 或 `allowAgents` 准入后，后续准备恢复原上限，并拒绝依赖该 grant 的保留动作（已生效的副作用不回滚）。
   提升层：工具/权限（"完成回执"是数据通道，不是权限升级通道）。
+
+## r979B · 完成投递六条：显式免投递 · NO_REPLY 不算结果 · 投递事实去重 · waiting/consumed 状态机 · 先落稿再调模型 · 无重试阶梯但区分永久拒绝（来源：docs.openclaw.ai `tools/subagents/announce` 277,078 B / `2c67e4b32bb3`，2026-11-20 r979B 本轮实拉）
+
+- **★"不要单独播报"是一个显式开关，不是靠模型自觉**：以 `expectsCompletionMessage: false` 派生的 run **完全跳过 completion delivery**，run registry 把它的投递记为 **not required**；子任务的完成结果**直接交给 requester**，**投递不要求子任务再生成一段播报**。→ 判据：**"它会自己汇报"不能当契约**——免播报必须由派生参数决定，注册表要留下 not required 的记录。
+- **★精确 `NO_REPLY` 或空输出都填不上"缺结果"的坑**：子代理**必须返回有意义的结果或具体阻塞**；**精确的 `NO_REPLY` 响应或没有输出，不能满足缺失的子结果**，会触发**正常的 missing-answer recovery**；**保留了完成记录但没有可见结果**时，交给 requester 的是 **`(no output)`**——**多条子结果合并收集时也一样**。→ 判据：**把"沉默"当成功是投递漏洞**——空与 NO_REPLY 必须走缺答恢复，而不是静默结案。
+- **★去重靠"完成记录 + 源消息投递事实"，不靠静默令牌**：**重复投递由已记录的完成事实与源消息投递事实抑制**；**子代理与内部父级复审轮不使用 silent token 去重**。→ 判据：**"发过没发过"必须可查**——去重键要落在持久记录上，而不是某次调用里的临时标记。
+- **★等待态是四元组：waiting + continuation runId + blockingRunId + consumed 事实**：完成在等 requester 时，投递记录带 **`requesterDelivery.state: "waiting"`**、已分配的 **continuation `runId`**，以及**另一个 requester 轮占用邮箱时的 `blockingRunId`**；**pending handoff 没有终态的非投递处置**；transcript owner **提交输入后立刻记 `state: "consumed"` 与消费它的 run，且在 requester source 结算之前**；注册表读者**直接用这条已存事实**；**普通 requester run 结束或后续 follow-up 接管，都不会丢弃等待中的结果**。→ 判据：**"父轮结束了就作废"是丢结果的主因**——状态必须由 registry 事实推进，不由进程生命周期推断。
+- **★先把子结果 commit 进 requester transcript，再调模型**：requester 的 completion turn **在调用模型之前**就把子结果提交到 requester transcript；**已提交的结果永不再派发**；若该轮随后在回答前失败（如 provider 不可用），**结果仍算已投递**：该轮在聊天里显示自己的错误，**下一轮从 transcript 读到结果**；若已回答但答复没到渠道，或该轮因记录在案的原因结束，**保留该结果**；**未确认的渠道发送在 requester 消费后仍是 ambiguous**。→ 判据：**"调用成功才算投递"会重复劳动**——落稿是投递点，模型失败不该重派子结果。
+- **★没有重试阶梯、没有次数上限、没有过期，但永久拒绝要冻结**：**派发前取消、worker 超时、preparation 失效等可重试拒绝**会让 wake **保持 pending 并带最后一次错误**，sweeper 会再次唤醒；**没有 attempt limit、retry ladder 或 expiry**；**永久拒绝会扣留结果并带该错误**，结果**仍在子会话可读且不再派发**；requester 绑到**被移除的 managed worktree**属永久拒绝，**必须先显式恢复 worktree**；**移除进行中属暂时态，wake 保持 pending**；普通完成投递维持既有 frozen-result 重试策略与投递身份，**不新起 requester-settle 尝试**。→ 判据：**"无限重试"和"一次失败即终局"都错**——要按可重试/永久拒绝分类，且永久拒绝要可读可审计。
+- **提升层**：工作流（完成投递状态机）/ 工具（registry 投递事实）/ 可复用 Skill（子代理结果回收契约）。触发词：expectsCompletionMessage:false、NO_REPLY、missing-answer recovery、(no output)、requesterDelivery waiting、blockingRunId、committed before model、no attempt limit、permanent refusal。
