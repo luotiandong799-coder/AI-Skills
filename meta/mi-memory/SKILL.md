@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.4.0
+version: 2.5.0
 module: MI
 modules: MI,AI
 ---
@@ -164,3 +164,13 @@ modules: MI,AI
 - **（r976A-4）压缩前的记忆冲洗用会话私有副本**：压缩前跑一个静默回合提醒把重要上下文写进耐久记忆（默认开启，`agents.defaults.compaction.memoryFlush.enabled:false` 关闭）；它用会话的私有副本，家务消息即使被中断也永不进后续用户回合，而写入照常保存。模型服务不报 usage 时按活跃会话估算上下文压力，保证检查点仍能跑，但估算**不**替代 provider 报的 token 计入会话状态。Memory Core 的文件冲洗要求可写工作区——只读或 `workspaceAccess:none` 的沙箱会话不执行文件写。
 - **（r976A-5）wiki 是旁挂编译层，不夺 recall/promotion/dreaming 主权**：`memory-wiki` 把耐久知识编译成固定页结构的 vault（结构化 claim + evidence、矛盾与时效跟踪、看板、编译摘要、`wiki_status/search/get/apply/lint`），但**不替换**活动记忆插件——召回、晋升、dreaming 仍归活动插件。只有当你要"可审阅、可 lint 的知识库"而不是"一堆原始笔记"时才加它，不要把它当第二套检索源并行查。
 - **（r976A-6）派生数据重置与存储生命周期错误要分开处置**：`openclaw memory reset` 只清明派生数据（索引文本、向量及其源行），保留记忆文件、会话与已准入的搜索 schema，随后 `openclaw memory index` 重建；忘记时索引文本与向量随源行一起删。`memory_search` 报 storage scope closed 是插件存储生命周期故障（`openclaw plugins reload memory-core` 或重启 Gateway 后重试），**不是** embedding provider 错误；向量能力缺失报 `DATABASE_SEARCH_CAPABILITY_UNAVAILABLE` 并给下一步，关键字-only 模式显式设 `memory.search.provider:"none"`。
+
+## r980B · 记忆删除的执行时序六条（来源：docs.openclaw.ai `concepts/memory-provenance` 278,099B / 0e03abb1b2be，2026-11-20 r980B 本轮实拉；与 §r957A 血缘三粒度合并，本节落执行侧 dry-run、并发与保留证据）
+
+- **★删除要指定 agent 与精确会话 ID，先 dry-run 再真删**：用**显式 agent** 才知道改哪个 store；先 `openclaw memory forget --agent <id> --session <id-or-key> --dry-run --json` **列出选中会话**，**Session ID 精确且大小写敏感**，缩写不会匹配更长的 ID；确认选择正确后**用同一命令去掉 `--dry-run`**。→ 判据：**"按名字/前缀删"不存在**；选错一个字符就删错一个会话。
+- **★计划是"按当前状态现算"，不是存下来的删除清单**：选中范围与报告字段都**从当前状态计算**，不落盘成可复用的删除计划；**敏感清理期间暂停直接 agent 编辑与外部写入方**（它们**不共享记忆插件的 mutation lock**），**清理后再次跑 preview** 复核。→ 判据：**拿几天前的清单执行** = 删到不该删的新数据。
+- **★删除失败要按报错修存储，别手删证据来"清错"**：删除失败时**解决报告里的存储/文件系统错误后重跑**；**purge 会保留 corpus 与 origin 证据直到依赖产物清理完**，**不得为了消掉报错而手工删除这些证据**。→ 判据：**证据先于干净**；先删证据会让后续清理失去定位依据。
+- **★可选范围不是"全部数据"的清单**：报告**不是完整数据清单**——插件命令与删除行为可能不同，**原始会话转录、每次自由编辑、以及记忆 store 之外的副本**都不在扫描范围。→ 判据：**"跑完 forget 就干净了"是误读**；对外承诺前要逐项说明覆盖不到什么。
+- **★血缘在代码里跟着数据走：合并转移、备份按引用裁剪、历史不过期**：entry origins 在 **SQLite** 里把条目 key 绑到 agent 与源会话；**consolidation 把父条目们的 origins 转移给存活条目**，这段逻辑**跑在模型调用周围的代码里**（共享工作区的参与 agent 也一样，**模型不拥有 origin 行**）；**备份轮转只在活条目、保留的 preimage、日记摘录与索引快照都不再引用时**才裁剪 origins；**日记历史没有自动过期**，长修订史会让 origin 集持续增长；**backfill 合并同一断言时保留每一个来源**。→ 判据：**"删了原会话，血缘就断了"不成立**——合并与备份都会让血缘继续挂着。
+- **★发布不确定时保留替换件的血缘，别按"旧件还在"推断**：文件替换**可能先成功、随后才报错**；这种情况下**或发布不确定时，consolidation 保留替换件的 lineage**；被替换条目的 origins 在**保留的重写 preimage 仍引用其 promotion marker** 期间继续存在。→ 判据：**"写入报错 = 没写进去"不成立**，血缘要按"可能已发布"处理。
+- **提升层**：工具（forget 的 dry-run 与精确选择）/ 工作流（清理期并发与证据保留）/ 可复用 Skill（删除范围的如实说明）。触发词：--dry-run --json、case-sensitive、mutation lock、corpus and origin evidence、diary history has no automatic expiry。
