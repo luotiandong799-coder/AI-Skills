@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.460.0
+version: 2.461.0
 agent_created: true
 module: VI
 modules: VI
@@ -545,3 +545,12 @@ modules: VI
 - **★未跑 / 省略 / 延后一律不许报成通过**：跨 OS 安装升级 lane 在 beta / stable / full 验证里都是必需的，清单记录其**真实结论**，失败即阻断；诊断产物必须保留，**绝不把 failed / omitted / deferred 的 lane 写成 passed**。→ 判据：验收表里每一行只能取「通过 / 失败 / 未跑」三值，缺项就显式写缺项。
 - **★证据的来源等级必须存在正文之外，且污染随内容传播**：每个索引片段的 origin class（owner / agent / untrusted / system）**存在散文之外**——被召回的文字**无法自我提升信任等级**，分类也**永不默认 owner**；回合内一旦出现网络来源的工具结果，此后同一回合的所有助手消息都被标 tainted、按 untrusted 归档；自动会话摄取的排除项（cron / heartbeat / subagent）只是入口过滤，不阻止有权限的工具直接写文件。→ 判据：**来源可信度是元数据字段，不是正文里的一句自述**；验收引用外部内容时，先看它属于哪一类，再看它说了什么。
 - **提升层**：工作流（失败分类与阻断判据、证据时间点与未跑标注）/ 工具（证据预算与来源等级元数据）/ 可复用 Skill（验收证据清单）
+
+## r969B · 运行终态与证据六条：交付回执才算送达 · 写入用 owner claim 围栏 · 重建时让出准入再重试一次 · 超长请求"留头尾挂附件" · 文本化工具调用只能走原生纠正一次 · 畸形调用续跑须有"未执行"证据（来源：OpenClaw 官方《Agent loop》`docs.openclaw.ai/concepts/agent-loop` 50,469 B / `bd6dd153adc1`，2026-11-19 实拉）
+
+- **（r969B-1）交付要有 `terminalReceipt.sourceReplyDelivered` 才算送达；展示历史镜像不算证据**：**`agent.wait` 等 `runId` 的终态并返回 `{ status: ok|error|timeout, startedAt, endedAt, error? }`**；**Gateway RPC 运行还会等终态重放载荷发布，因此终态等待结果之后的重复请求可重放该结果**；**等待结果同时携带该 run 的 `terminalReply`，以及可用时的 `terminalReceipt`；`sourceReplyDelivered: true` 的回执确认一个最终回复已到达外部源会话；A2A 通告消费该事实，而不是把展示历史镜像当送达证据**。→ 判据：**"我发了"必须落到源会话回执上**；用自己这边的历史记录证明对方收到，是把发送当送达。**提升层**：工具/工作流。
+- **（r969B-2）流式前先落 durable `activeWriterRunId`，每次转写写入都在同一事务里校验 `expectedWriterRunId`**：**开跑记录持久的 `activeWriterRunId` claim；每次转写追加或重写都提供 `expectedWriterRunId`，同步的提交事务校验它仍匹配活动 claim**；**因此被取代的 run 无法提交过期的转写数据**；**SQLite writer 队列按 agent 排序变更，Gateway 状态目录锁阻止另一个 Gateway 或 `openclaw agent --local` 进程同时拥有同一状态目录**。→ 判据：**并发写的正确性靠"提交时再验一次 owner"，不靠"开始时记个变量"**；只验开始会漏掉运行中被取代。**提升层**：工具/工作流。
+- **（r969B-3）转写投影重建若在准入后才发现：先让出全局容量等待，再回队重试一次，所有权与取消语义不变**：**转写投影重建通常在全局准入之前完成；若 hydration 在准入后发现重建仍在进行，该轮在等待时释放全局容量，完成后重新入队并重试 hydration 一次**；**其会话与 writer 所有权保持不变，取消仍能终止等待**。→ 判据：**"等"会占着容量是设计缺陷**；正确的等待是让出名额再回来。**提升层**：工作流/工具。
+- **（r969B-4）超长当前请求留头尾、用标记替中段；能读文件就落 `current-request.txt` 并给路径与指令，否则只截断中段**：**Codex 运行时每轮最多接受 1,048,576 字符文本；当前请求超限时，模型看到请求的开头与结尾（保留其指令与不可信内容标记），中段用标记代替**；**当该 run 可读同主机文件时，完整请求保存为名为 `current-request.txt` 的入站附件，模型收到其路径与"回答前先搜索或读取"的指令；否则（沙箱、远程工作区或无 `read` 工具）只截断中段**；**转写保留完整原始请求，Gateway 记 `current input oversize: chars=… budget=… action=attached|cut`**；**较小的模型可能不可靠地找到只在附件里的事实**。→ 判据：**截断不能截掉指令头与不可信标记**；把安全标记留在中段等于删掉护栏。**提升层**：模型/工具。
+- **（r969B-5）模型把完整工具调用打成文本：只能请求一次原生纠正，识别不等于授权执行，重复文本调用必须可见失败**：**若模型把完整工具调用打印成文本（包括调用一个可用的延迟工具），内置 runner 在重放安全时可请求一次原生纠正**；**识别并不授权把延迟调用当作文本执行**——**模型必须通过原生工具接口重新发出它（Tool Search 的 `tools` 模式下为 `dispatch_action`）；重复的文本调用会产生一个可见失败，而不是静默报告成功**。→ 判据：**"看起来它想调用工具"不是执行许可**；静默成功是最坏的假阳性。**提升层**：模型/工作流。
+- **（r969B-6）provider 拒绝畸形工具调用时可续跑一次，但每个失败都必须带"执行从未开始"的宿主证据且结果已先于被拒响应**：**当 provider 在分发前拒绝一个畸形工具调用，内置 runner 可从当前转写继续一次（在先前的工具都已落定之后）**；**当每个失败都携带"执行从未开始"的宿主证据、且其结果已位于当前轮被拒响应之前时，先前失败的工具有不阻断该续跑**；**可能已产生副作用、未完成的工具与异步工作仍然阻断它；该续跑不重放原始任务，也不增加重试预算**。→ 判据：**"失败"分两种：没开始 vs 不知道有没有开始**；后者续跑等于赌没有副作用。**提升层**：工作流/工具。
