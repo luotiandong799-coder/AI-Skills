@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.5.0
+version: 1.6.0
 module: OI
 modules: OI
 ---
@@ -321,3 +321,12 @@ Load these resources as needed during development:
 - 原文：`tools.profile` sets a base allowlist before `tools.allow`/`tools.deny`；**"Full selects tools; it does not grant Full Access execution permissions. The chat Execution permissions menu controls what available tools may do in that session."**；且「A catalog entry does not mean a tool or plugin is configured, connected, or authorized in the current session」。
 - 判据：① 配置工具权限时要对账**三个面**：入口面（工具在不在目录里）、调用面（profile/allow/deny 让不让调）、**执行权面**（这一 session 有没有被授权真的执行）；② profile 拉到 full 只是把**能力集**开满，**执行权**仍由另一套菜单/策略控制——把两者当一个开关，会出现"工具能调但执行被拒"或误以为"开 full 就全放行"；③ 目录里有 ≠ 已配置/已连接/已授权，验收时必须分别探活；④ 自研 MCP/工具网关：把 profile（能力集）与 execution grant（执行权）做成**两个独立字段并分开审计**，不允许一个开关同时代表两者。
 - 提升层：工具。触发词：tool profile、Full Access、执行权限、能力集与授权分离、allowlist、catalog vs authorized。
+
+## r971B2 · MCP 接入六条：服务器指引有 2,000 字符封顶 · 保存定义不等于可达 · 失败期保留旧目录但不给执行权 · 指数退避与"轮次不等重试" · OAuth 失败等凭证变更不等计时 · 工具过滤与会话级否认（来源：OpenClaw 官方《Connect MCP servers》`docs.openclaw.ai/tools/mcp` 17,047 B / `662adc188c18`，2026-11-19 实拉）
+
+- **（r971B2-1）MCP 服务器自带的用法指引随工具下发，但嵌入提示按"每服务器前 2,000 字符"封顶并加截断标记；被 Tool Search/Code Mode 延迟的工具经 `instructionsHint` 去 `tool_describe`/`describe()` 取**：**当服务器在初始化时发布用法指引，嵌入 agent 会在可用工具旁收到它们；直接工具把它含进系统提示；被 Tool Search 或 Code Mode 延迟的工具通过发现提供它；若发现显示 `instructionsHint`，先用 `tool_describe` 或 Code Mode 句柄的 `describe()` 加载服务器指引再调工具**；**为限制嵌入提示成本，OpenClaw 每个服务器最多保留前 2,000 字符，需要时后接截断标记；系统提示、Tool Search 与 Code Mode 共享这段封顶文本；原生 Claude CLI 回环连接仍收到完整指引**。→ 判据：**第三方文档进提示要有预算与截断标记**；不封顶的服务器指引会悄悄吃掉上下文。**提升层**：工具/工作流。
+- **（r971B2-2）"保存了定义"不证明任何可达性——用 `mcp doctor --probe` 实测；热重载时改动/删除的服务器立即退役，未变的保连接与缓存工具（含进行中的运行）**：**服务器保存后要验证它真能应答：`openclaw mcp doctor --probe`**；**保存定义对可达性毫无证明，检查才能证明**；**开启 Gateway 热重载后，改动或删除的服务器立即退役，下一轮的发现使用新定义；未变的服务器保留连接与缓存工具，包括已在进行的运行；请求者登录工具在运行时替换后的下一条消息刷新**。→ 判据：**配置正确 ≠ 服务可用**；只校验 schema 不探测，故障会在第一次调用时才暴露。**提升层**：工具/工作流。
+- **（r971B2-3）连接断了先保住"上次成功列出的工具"，但保留的 schema 不授予执行权；成功列举才替换目录（含被服务器删掉的工具）**：**若已连接服务器退出或其连接必须替换，OpenClaw 在恢复后台运行时，把上次成功列出的工具与实用件保留在会话的模型侧目录里；连接诊断与工具调用错误仍报告不可用；保留的 schema 不授予执行权；一次成功列举会替换目录，包括服务器已删除的工具；显式配置变更、删除与插件重载立即退役改动过的运行时；未变服务器保有其目录**。→ 判据：**"还在清单里"不等于"还能调"**；保留目录是为了让模型知道能力存在，不是为了让它以为能跑。**提升层**：工具/工作流。
+- **（r971B2-4）重试用指数退避 30 秒起、翻倍到 10 分钟；运行时可在其 5 秒目录节奏上再试一次（换新连接）；**轮次永不等重试**，恢复在后台，下一边界可用；失败态按"服务器配置 + 请求者"作用并跨会话清理存活**：**内置 MCP 客户端启不动服务器时，以指数退避重试：30 秒、翻倍到 10 分钟；遇到首次失败的运行时可在其常规 5 秒目录节奏上重试一次，退役失败连接后用新连接**；**某服务器配置与请求者的首次连接仍等有界初始化与目录列举；启动失败后，轮次永不等重试：恢复在后台跑，恢复的工具在下一边界可用；若该次恢复也失败，同样适用指数退避；失败态跨普通会话清理存活，并作用于服务器配置与请求者**；**有效工具清单在失败持续期间每服务器保留一条不可用通告，带该运行时的下次重试时间与一次可达性检查作为下一步；恢复会移除通告且不新增聊天或转录消息；每次失败重试只记一次日志，跳过的运行不重复告警；成功连接、配置发布或显式 MCP 重载会清空退避**。→ 判据：**重试必须与用户轮次解耦**；让轮次等重试，用户会为别人的故障付延迟。**提升层**：工具/工作流。
+- **（r971B2-5）原生 OAuth 授权失败等"凭证变更"而不是计时器：跨会话记住、只记一次日志、隐藏工具但保留登录指引；换人改凭证不清除**：**原生 OAuth 授权失败会等凭证变更而不是计时器；Gateway 跨会话记住该失败、只记一次日志，并隐藏该服务器的工具，同时在目录诊断中保留登录指引；登录、更新该凭证、改服务器配置或显式重载 MCP 允许重新发现；其他人的凭证变更不会清除该失败；用 `openclaw mcp status --verbose` 或 `openclaw mcp doctor <server>` 查授权状态与登录指引**。→ 判据：**可恢复的失败要绑定"什么事件能修好它"**；拿定时重试去修授权，只会刷日志。**提升层**：工具/治理。
+- **（r971B2-6）工具过滤是 include 模式 glob；会话级与全局启用都写"全局服务器定义"，会话策略是独立层；会话级的服务器/工具否认在下一轮开始前由运行时强制执行；配置校验拒绝同时带 command 与 URL**：**远程 Streamable HTTP 服务器可以只暴露部分工具：`--include 'search,read_*'`**；**从编辑器加服务器时，选 **This session** 为仅本会话启用、**Everywhere** 为全局启用；两种范围都保存一份全局服务器定义，会话策略是每会话层**；**在活跃对话里打开 **+ → Plugins → Tool access** 可查看或否认该会话的单个工具；该视图跟随会话的实际运行时所有者；会话的服务器与工具否认在下一轮开始前由任一运行时强制执行**；**一个启用的服务器需要 command（stdio）或 URL（SSE/Streamable HTTP）之一；配置校验拒绝同时包含两者的定义**。→ 判据：**"能连"与"能用哪些"要分两层配**；只按全局放开，会话级的临时收紧就没有着力点。**提升层**：治理/工具。
