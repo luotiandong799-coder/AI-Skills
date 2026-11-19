@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.90.0
+version: 1.91.0
 agent_created: true
 module: OI
 modules: OI
@@ -451,3 +451,12 @@ modules: OI
 - **（r964B-4）`dmScope: main` 折叠的是会话历史，运行键必须按账号派生**：**`session.dmScope` 控制私信折叠**：`main`（默认）共享一个主会话，`per-peer`/`per-channel-peer`/`per-account-channel-peer` 让私信分居；**路由 binding 可通过 `bindings[].session.dmScope` 覆盖其匹配 peer 的作用域**；但**即使私信历史与主会话共享，sandbox 与工具策略使用按账号派生的私信运行键**——**这样来自频道的消息不会被当成本地主会话的运行**。→ 判据：**共享上下文 ≠ 共享权限**；把"同一个会话"读成"同一套沙箱"，是权限边界最常见的塌陷。**提升层**：模型/工具。
 - **（r964B-5）`groupScope: main` 只改共享上下文，mention 门禁与回复仍走来路**：设 `session.groupScope: "main"` 会把所有非私信 peer 路由进 agent 主会话，或用 `bindings[].session.groupScope` 对选定房间覆盖，**binding 覆盖优先于全局值**；原文明确其边界：**这只改变共享上下文；mention 门禁与回复仍使用来源群或频道**。→ 判据：**"上下文合并"不能顺手把"投递归属"也合并**。**提升层**：工作流/模型。
 - **（r964B-6）主 DM 路由钉 owner：单条非通配白名单 + 不匹配发送者时跳过 lastRoute 更新**：当 `session.dmScope` 是 `main` 时私信可能共享一个主会话；**为防止非 owner 私信覆盖会话的 `lastRoute`，OpenClaw 会在三条同时成立时从 `allowFrom` 推出一个钉住的 owner**：**`allowFrom` 恰好只有一条非通配条目**、**该条目能被归一化成该频道的具体发送者 ID**、**入站私信发送者与该钉住 owner 不匹配**；**在这种不匹配情形下，OpenClaw 仍记录入站会话元数据，但跳过更新主会话的 `lastRoute`**。相邻机制：**频道插件可把入站会话记录标成 `createIfMissing: false`**，用于"守卫路径不得新建 OpenClaw 会话"——**该模式下可以更新既有会话的元数据与 `lastRoute`，但不会仅因为观察到一条消息就创建一个只含路由的会话条目**。→ 判据：**默认收件人只能由"唯一且可归一化"的证据推出**；多条目白名单推不出 owner，就不要钉。**提升层**：工具/模型。
+
+## r965A2 · 双 bot 防环六条：参与者对为键 · 滑动窗口预算 · 冷却期整对压制 · 最近优先的配置优先级 · 论坛全主题共享预算 · 内部轮次另算上限（来源：OpenClaw 官方《Bot loop protection》`docs.openclaw.ai/channels/bot-loop-protection` 7,037 B / `b0a16dbb0540`，2026-11-19 实拉）
+
+- **（r965A2-1）防环的键是"账号/作用域 + 会话 + 发送 bot + 接收 bot"，且双向算同一对**：`Pair loop protection` 约束两个 bot 身份之间的快速往返；**由核心入站回复运行器执行**：**每个支持的频道把入站事件映射成通用事实——账号或作用域、会话 id、发送方 bot id、接收方 bot id**；**核心双向跟踪参与者对（A→B 与 B→A 计作同一对）**，套滑动窗口预算，超预算后**在冷却期内压制这一对**。不影响的四类：**人类写的消息、单 bot 部署、自我消息过滤、仍在预算内的 bot 回复**。→ 判据：**防环必须按"对"计数**；按发送方计数，两个 bot 会各自在预算里合法地互相点燃。**提升层**：工具/模型。
+- **（r965A2-2）默认参数是 20 次 / 60 秒窗口 / 60 秒冷却，且这是滑动窗口不是固定周期**：内置默认 **`enabled: true`、`maxEventsPerWindow: 20`、`windowSeconds: 60`、`cooldownSeconds: 60`**；**因为是滑动窗口速率守卫，慢于预算的往返可以继续**。→ 判据：**"慢" 与 "停" 是两种策略**；固定周期限流会把健康的低频对话也掐掉。**提升层**：工具/工作流。
+- **（r965A2-3）配置优先级最近者胜，逐键层叠**：支持频道在共享默认之上**逐键**叠加，优先级（最窄优先）：**① `channels.<channel>.<conversation>.botLoopProtection`（频道支持按会话覆盖时）② `channels.<channel>.accounts.<account>.botLoopProtection` ③ `channels.<channel>.botLoopProtection` ④ `channels.defaults.botLoopProtection` ⑤ 内置默认**。→ 判据：**覆盖是"按键合并"而不是"整块替换"**；整块替换会让只想调冷却的人把预算也重置掉。**提升层**：工具/工作流。
+- **（r965A2-4）论坛类会话：一对 bot 共享全主题预算，换主题不能重置**：**Telegram 一个预算覆盖论坛聊天的所有主题**——**一对 bot 不能靠换主题重置预算，冷却也会压住这一对在该聊天其他主题的轮次**；**每个被丢弃的轮次向 Gateway 日志写一行 `telegram: bot-loop protection dropped message ...`**。相关边界：**Telegram 没有 `allowBots`**，bot 消息与人类走同一套 `allowFrom`/`groupAllowFrom`/`groupPolicy` 检查；**以聊天名义发出的消息不带 bot 作者**——匿名群管、关联频道转发、无 bot `from` 的频道帖从不计数；**只在频道发帖的两个 bot 因此不受这个守卫约束**。→ 判据：**预算的作用域要覆盖"可被用来绕开它的那个维度"**。**提升层**：工具/模型。
+- **（r965A2-5）不支持可靠 bot 身份的频道，不要假装有守卫**：**没有可靠入站 bot 身份的频道继续用常规的自我消息与访问策略过滤；在能同时识别这一对的两个参与者之前，不应选择加入这个守卫**。→ 判据：**守卫的前提是"能识别两个端点"**；端点识别不全的守卫只会给出虚假的安全感。**提升层**：工具/模型。
+- **（r965A2-6）内部 agent 群轮次另有一套预算：4 轮 / 32 参与者轮，且不数物理消息**：**Agent group 线程（broadcast groups）用独立的协调器预算**：**合格 `broadcast` 条目最多次 4 轮、32 个参与者轮**；**`maxRounds` 含初始轮**，**`maxTurns` 计已启动的 agent 运行，槽位在并行启动前预留**；**任一参与者通过、任一上限到达、或取消，都停止后续轮次**；**一个参与者轮可通过分块、预览、消息工具发送产生多条物理消息——协调器不数这些消息**；**它的内存预算按频道、账号、会话、线程、根消息划定，Gateway 重启后不能续**；**内部续跑用不同身份，普通入站去重不会压掉它们，也不改传输层的对守卫阈值、不替代频道的 bot 准入与自我消息策略**。→ 判据：**"轮次上限" 与 "消息上限" 是两个量**；把分块消息计入轮次，会让长回复提前截断。**提升层**：工具/工作流。
