@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.138.8
+version: 1.138.9
 module: CI
 modules: CI
 ---
@@ -434,3 +434,12 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **精修第二遍只做减法**：不加新图形、不加新滤镜、不加新层级；直觉想"再画一个新东西"时停手，改问"怎么让已经有的更像成品"。
 - **边界优先于创意**：所有元素在画布内、不重叠、留安全边距；出画与压字是执行失误，不是风格。
 - **省话写法**：先给一句运动名 + 三条视觉规则（空间/色/字），比写十行版式描述更短也更能被正确执行。
+
+## r959B · 上下文与成本口径六条：工具结果上限随窗口分档并受 30% 份额护栏 · 图像先降采样再发 · 分母未知就不猜 · meter 用上次 run 的预算 · 小写 memory.md 永不注入 · 压缩后 AGENTS 摘要须显式 opt-in（来源：OpenClaw 官方《Token use and costs》`docs.openclaw.ai/reference/token-use.md` 18,754 B / `3bd7d02549fd`，2026-11-19 实拉；本文件 §r728C 已覆盖"中断不计/total≠窗口/分档费率"，本轮只取未覆盖的分档上限、降采样、分母、meter、注入例外、压缩 opt-in）
+
+- **（r959B-1）单条工具结果上限随有效窗口分档，另有"30% 窗口"的运行时份额护栏，字符预算还是加权估计**：实时工具结果 cap 由**有效模型上下文窗口**推导——**低于 100K tokens 用 16,000 字符，100K+ 用 32,000，200K+ 用 64,000**；运行时 context-share guard 再叠加一道：**单条工具结果不得超过上下文窗口的 30%**。而且这些文本预算用的是**保守的加权字符估算，不只是 UTF-16 长度**——**Tangut、契丹小字、女书与其它补充 CJK 脚本同权：每码点 16 个 budget 字符（约 4 个估算 token）**；这不改 provider 报的 token 用量。→ 判据：**工具结果预算按"窗口比例 + 单一工具份额"两级设**，只设一个绝对字节数，换大窗口就浪费、换小窗口就截断。**提升层**：工具/工作流。
+- **（r959B-2）图片在发给 provider 之前先降采样，默认 1200px**：OpenClaw 会**先缩放转录与工具图片**再调 provider，`agents.defaults.imageMaxDimensionPx` **默认 1200**：调低省 vision token 与负载体积，调高保留更多细节（OCR/UI 密集截图需要）。→ 判据：**"看不清再加分辨率"是成本开关，不是画质偏好**；无脑原图直传等于用 token 买用不上的像素。**提升层**：工具。
+- **（r959B-3）上下文分母未知时显示 `?`/null，绝不借通用窗口或别的模型容量**：status、`/context` 报告与会话列表**用选中模型被发现的能力 + 配置上限**；**若当前元数据与匹配的已验证预算都没有，分母就是 `?`（会话列表 JSON 里是 `null`）**——报告**不拿通用回退窗口或另一个模型的容量来填**。对**可选窗口**的模型，`/status` 与 `session_status` 用**选中的窗口或目录默认窗口**，**不是模型更大的标量容量**；活跃回退模型同理，**更小的运行时 cap 优先**。→ 判据：**"不知道"要显示成不知道**；编一个分母会让所有占用百分比都变成假精确。**提升层**：工具/可复用 Skill。
+- **（r959B-4）上下文仪表用"上次 run 的 prompt budget"，跨模型或 cap 变更后先退回"Context window"**：Control UI 的 context meter **在上次 run 的 prompt budget 仍匹配选中模型与有效 cap 时**才用它；这个 budget **预留了运行时压缩储备**，标签明确写 **Prompt budget (last run)**——**它是估计值，越过它可能触发工具结果削减或压缩**。**一旦模型或上下文 cap 改变，meter 显示 Context window，直到新的 run 给出匹配估计**；**若选中模型容量未知，meter 干脆不显示占用**，而不是借 agent 默认模型的容量（provider plan 的可用额度仍显示）。**陈旧 token 总数保持"近似"且不触发上下文告警**。→ 判据：**估计值必须自带标签与失效条件**；把"上次的预算"当"本次的硬上限"，会在换模型后误判爆窗。**提升层**：工具/工作流。
+- **（r959B-5）引导注入有明确的例外集：小写 `memory.md` 永不注入，日常记忆走工具，`/new` 才有一次性 startup 块**：常规 bootstrap 注入 `AGENTS.md`/`SOUL.md`/`IDENTITY.md`/`USER.md`/`BOOTSTRAP.md`/`MEMORY.md`（存在时）。例外四条：**小写根 `memory.md` 永不注入**——它只是 `openclaw doctor --fix` 的**遗留修复输入**，会被迁移进 `MEMORY.md`；**`memory/*.md` 日常文件不属于常规 bootstrap**，普通回合只经 memory 工具按需读取；**reset/startup 模型运行可用 `agents.defaults.startupContext` 一次性前置最近的 daily memory**（只对首轮）；**native Codex 在该工作区有 memory 工具时不下发原始 `MEMORY.md`**，只给 parent-local 请求指令里的小指针、按需调工具——**工具被禁用、memory search 不可用、或活跃工作区与 agent 记忆工作区不同时，回退到常规有界注入**。→ 判据：**"记忆文件"与"注入内容"不是一回事**；把日常笔记塞进每次 prompt，等于用固定成本买偶尔才用的信息。**提升层**：工作流/工具。
+- **（r959B-6）压缩后回填 AGENTS.md 摘要必须显式 opt-in，且另有字符上限**：**post-compaction 的 `AGENTS.md` 摘要需要显式开启 `agents.defaults.compaction.postCompactionSections`** 才会发生；回填量另受 `agents.defaults.contextLimits.postCompactionMaxChars` 限制（与 `memoryGetMaxChars` 同属运行时片段预算，**独立于 bootstrap 上限、startup 上限、skills prompt 上限**）。插件要追加别的上下文走 `before_prompt_build`。→ 判据：**压缩后的"规则回填"要按开关 + 预算两件套配**；默认开或默认大，都会让压缩省下的空间被规则摘要吃回去。**提升层**：工具/工作流。
