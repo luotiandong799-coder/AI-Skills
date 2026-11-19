@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.1.0
+version: 3.2.0
 module: SI
 modules: SI,EI
 ---
@@ -310,3 +310,13 @@ modules: SI,EI
 
 - **（r977B-6）私有 checkout 默认"无凭据 + blobless + 浅历史"，凭据与对象库留在宿主**：新私有 checkout 是浅快照；GitHub.com 项目用**无凭据 HTTPS `origin`** 与匹配的 HTTPS 仓库 URL（带/不带 `.git`）默认 `blob:none`——历史到达但历史文件内容按需取；这些默认在从保留依赖模板新建 checkout 时重新施加（含老模板）。宿主对象库与凭据都在沙箱外，私有仓库访问仍走既有授权发布流程。agent Git wrapper 对这些 blobless 仓库同样把 GitHub fork URL fetch 默认成 `blob:none`（HTTPS、`git@github.com:o/r`、`ssh://git@github.com/o/r`），并记 promisor 以便后续 checkout/diff 取 fork 独有内容；显式 `--filter`/`--no-filter` 保留。独立 projection 的单 remote fetch 另默认 `--depth=64`（含隐式 origin 与显式 blob filter），显式 `--depth`/`--deepen`/`--shallow-since`/`--shallow-exclude`/`--unshallow`/`--update-shallow` 优先；固定深度是有意的——单 `--deepen` 仍可能拉下老 fork 的整个祖先。
   提升层：工作流/工具（用"浅 + 无凭据 origin + 按需取 blob"把默认下载面收窄，同时给出需要完整祖先时的显式升级路径）。
+
+## r978C · 权限请求契约六条：提示字段有字符上限 · severity 与可选决定集 · 超时 2 分钟封顶 10 分钟 · scope 只展示不授权且超界即省 · 七种决定一律 blocking · 参数快照在批准后才应用（来源：docs.openclaw.ai `plugins/plugin-permission-requests` 281,439 B / `99db4a0b226a`，2026-11-20 r978C 本轮实拉）
+
+- **★审批提示是"给人做决定"的界面，字段各自有硬上限且不许泄密**：`title` 要短、面向动作，Gateway **上限 80 字符**；`description` 要具体且有界，**上限 512 字符**；两者都要写清**动作、目标、风险**，但**不得包含密钥、token 或不该出现在聊天审批面的私有载荷**。→ 判据：**提示写得越长越安全是错觉**——把凭据塞进 description，等于给审批界面开了一个泄露出口。
+- **★severity 默认 warning，critical 只留给"错判就毁数据/毁生产"的动作用**：省略时 `severity` 为 `"warning"`；只有**错决策可能造成生产损坏或数据丢失**的动作才用 `"critical"`。`allowedDecisions` 省略时默认 **`["allow-once", "allow-always", "deny"]`**；**持久信任对该动作不安全时，只给 `["allow-once", "deny"]`**。→ 判据：**"永远允许"是一个策略决定，不是 UI 默认**——不需要长期信任的动作不该出现那个按钮。
+- **★超时默认 2 分钟，硬顶 10 分钟，请求写多大都一样**：`timeoutMs` **默认 120000（2 分钟）**，并且**无论请求值多大都封顶 600000（10 分钟）**。→ 判据：**等待审批的时间要能被运行预算解释**——把超时设成"永不超时"，会让一次挂起的审批吃掉整轮。
+- **★scope 是"帮审阅者看懂"的类型化展示，不是授权，也不是决定依据**：`requireApproval.scope` 类型化、可选、**仅展示**——它帮助审阅者理解动作，但**永不授予权限、也不改变审批决定**；事实由**声明该审批的插件提供**，**渠道永不从内容推断 scope**。接收者预览**最多 5 个身份**；所有字符串展示前**消毒并有界**：目标与接收者身份 **≤128 字符**、支付金额 **≤40**、币种 **≤12**；**消毒超界就整段省略 scope，但保留正常审批提示**。→ 判据：**"展示字段"一旦参与判定就变成提权面**——scope 写什么都不能改变 allow/deny。
+- **★七种非明确允许的决定全部 blocking，`allow-always` 只有实现持久化才真持久**：Gateway 创建带 `plugin: ID` 的 pending approval 并投到可用审批面；`allow` 继续当前调用并把决定交给插件；`deny` 以被拒工具结果阻断；**超时阻断**；**取消（run 中止）阻断**；**没有可用审批路由也阻断**；**只有请求中确切允许的 `allow-once`/`allow-always` 才放行**，**未知、畸形、不匹配、缺失、超时一律阻断**；`allow-always` **只有在请求插件或运行时实现了持久化时才持久**。→ 判据：**审批的默认结果必须是"不放行"**——把"没答"当"同意"，等于把审批做成装饰。
+- **★参数覆盖在请求时快照、批准后才应用，低位钩子只能拦不能改**：如果钩子同时返回 `params`，OpenClaw 在**请求审批时快照基础参数与这些覆盖值**，**只在批准成功后才应用覆盖**；**更低优先级的钩子仍可 block，但不能改写被 pending 审批覆盖的参数**。`allowedDecisions` 只限制展示的按钮与命令，**Gateway 会拒绝请求未提供的决定**。→ 判据：**"批的是哪一份参数"必须有快照**——批准后还能被后来的钩子改写，等于批了 A 执行了 B。
+- **提升层**：工具（审批契约字段、scope 消毒）/ 工作流（决定语义与参数快照）/ 可复用 Skill（审批提示设计清单）。触发词：title 80、description 512、severity critical、allowedDecisions、timeoutMs 120000/600000、scope display-only、allow-always durable。
