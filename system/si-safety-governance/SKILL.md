@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.4.0
+version: 3.5.0
 module: SI
 modules: SI,EI
 ---
@@ -340,3 +340,13 @@ modules: SI,EI
 - **★受信目录要最小，包装器要解析到内层可执行文件**：safe bin **必须从受信二进制目录解析**（系统默认 + 显式配置），默认目录**刻意最小**；**透明 dispatch 包装器按内层可执行路径判定**而不是包装器路径；**shell 多路复用器**按同一原则处理。→ 判据：**放行 `/usr/bin/env`、包装脚本等于放行任意程序**；判定对象必须是最终被 exec 的那个文件。
 - **★macOS 伴生审批里，含 shell 控制符的原文按 allowlist miss 处理**：**原始 shell 文本含 shell 控制或（特定）字符时，除非 shell 二进制本身在 allowlist，否则视为未命中**。→ 判据：**审批端点的解析差异本身是绕过面**；宁可落到人工审批，也不要在两个解析器之间赌一致。
 - **提升层**：工具（safe-bin 判定形状与受信目录）/ 工作流（参数结构优先、拒绝 shell 语法糖）/ 可复用 Skill（自动放行清单的最小化复核）。触发词：stream filters、no host filesystem existence checks、file-existence oracle、unknown flags、command substitution、dispatch wrappers、allowlist miss。
+
+## r981A · 只读审查沙箱的绑定与生命周期六条（来源：docs.openclaw.ai `tools/autoreview` 241,837B / sha256 0df445489353，2026-11-20 r981A 本轮实拉；逐串命中 `A repository-local skill does not qualify` / `Mounts or tmpfs overlays that replace the selected package also make` / `writable aliases of either the original or copied package disqualify it` / `The reviewer gets an empty` / `no host Git operation substitutes for the sandbox's staged, unstaged, or untracked state` / `No model substitution after reviewer execution fails`）
+
+- **审查包必须是"受保护只读"的那一份，仓库内技能不算**：工具要求沙箱内提供**受保护、只读的选中包副本**——**仓库本地 skill 不合格**；**能通过 guest workspace 或挂载写成可写的原包/副本不合格**；**替换选中包的挂载或 tmpfs overlay 不合格**；**能解析到可写别名的符号链接不合格**（规范目标本身是宿主独占或只读的符号链接才可用）。→ 判据：**"能读到"不等于"读到的是可信的那一份"**——审查器读的包一旦可被待审代码改写，审查结论自动作废。
+- **审查者拿空工作区、无宿主工具、无技能、无注入上下文，凭证留在宿主**：reviewer 只得到**它要审的那点内容**；**provider 凭证不出宿主**；**沙箱产物不能提供宿主配置、凭证、可执行路径或运行时授权**。
+- **宿主 Git 不能替沙箱记账**：**没有任何宿主侧 Git 操作可以替代沙箱自己的 staged / unstaged / untracked 状态**——审查对象必须是沙箱里的真实状态。
+- **整段调用的生命周期跟随发起轮次，不走通用工具超时**：在 Codex 下**整次调用沿用发起 run 的执行生命周期**（准备、每个 pass、报告完成全覆盖），**不被 90 秒通用工具默认或 600 秒上限截断**；**无上限的发起 run 保持无上限**（嵌入式运行按默认 48 小时 agent 预算给活性余量），**Stop 与权限撤销仍可取消**；显式 timeout 只限**每个 reviewer 进程从启动到退出**，准备与结果投递回到父生命周期。
+- **模型与审查参数归 helper 所有，调用方只给目标与显式覆盖**：**model / thinking / severity / prompt / pass 规划 / 超时默认值都由已安装的 helper 拥有**；**明确禁止的模型覆盖被拒绝**；**允许列表为空是错误**；**reviewer 执行失败后不做模型替换**——换模型补审=把第一次审查的证明作废。
+- **"有 findings"才算完成；失败绝不换引擎**：`failed / interrupted / oversized / mismatched / incomplete` 一律 error；**报告 + 状态上限 8 MiB**，超出给"拆分审查"诊断且**不静默截断**；**并发调用各自持有独立的交换与结果**。
+→ **提升层**：工具（审查执行器）/ 工作流（评审信任链）。触发词：autoreview、只读审查包、writable alias、空工作区、no host tools、宿主 Git 不替代、90 秒不适用、48 小时 allowance、helper 拥参数、无模型替换、split-review。

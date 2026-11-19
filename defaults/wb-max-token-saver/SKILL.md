@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.143.0
+version: 1.144.0
 module: CI
 modules: CI
 ---
@@ -488,3 +488,13 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★基准必须同源，否则省下来的数字不可比**：比较两轮要**同 source revision、同任务、同模型、同有效 reasoning effort、同 tool mode、同验证范围**，并以**实际生效的设置**为准；统计**完整任务**——含失败命令、后续模型请求、被省略输出的恢复；**缓存输入单列，不并入总量**。→ 判据：**"小输出 = 省钱"是伪等式**：省了工具输出却多跑两轮模型，净成本可能更高。
 - **★失败面与短输出对照不能从基准里剔掉**：要验证 agent **仍能诊断失败**、**exit code 保持完整**；测试类命令可能被**通用 reducer 顶替**专用 reducer，需检查**实际选中的 reducer**；判断压缩后的诊断是否够用时**保留 raw 输出对照**。→ 判据：**只测成功路径的压缩率，会把排障能力悄悄压没**。
 - **提升层**：工具（reducer 集成边界与缓存记账）/ 工作流（压缩收益的同源基准与失败面验证）/ 可复用 Skill（"装了≠生效、看交付体"的核查清单）。触发词：safe-inventory policy、128 distinct selected working directories、delivered output、same source revision、exit codes remain intact、Code Mode envelope。
+
+## r981A · 前缀缓存的血缘与钉住六条（来源：docs.openclaw.ai `reference/prompt-caching` 410,690B / sha256 eb248524cb0a，2026-11-20 r981A 本轮实拉；逐串命中 `Changing the model always starts a different cache lineage` / `can also invalidate reuse even when the prompt and model stay the same` / `does not necessarily delete the provider's older cache entry` / `the absence of telemetry does not mean the provider processed every token again` / `never rewrites that definition` / `Actual compaction or reset starts a new prompt series`）
+
+- **换模型=换血缘，换思考档位也可能换血缘**：缓存复用取决于 provider 请求配置而非仅 prompt 文本——**改模型永远开一条新血缘**；**改 thinking / reasoning 等级即使 prompt 与模型不变也可能让复用失效**（Anthropic 文档同样把 thinking budget / effort / mode 列为失效条件）。→ 判据：**"我们没改提示词"不是缓存一定命中的理由**——档位也是请求配置。这条修正了"改 effort 不使缓存失效"的单面说法：**OpenAI Responses 路径能保留原 effort 并追加 turn-scoped 控制，不代表所有 provider 都如此**；跨供应商不要把一条结论当通则。
+- **要缓存连续就在建会话时定好模型与档位，中途改就重开会话**：规划中的变更→**新会话**，不要在长会话里换档位再期待命中。
+- **失效≠删除**：复用失效只是**下一次请求 miss**，**不一定在正常过期前清掉 provider 侧旧缓存条目**——别把"我改了前缀"当成"旧缓存已销毁"的成本/隐私结论。
+- **没计数器不等于全量重算**：provider 不提供 cache 计数时**命中率是未知**，不能读成"它把每个 token 都重算了一遍"；有实时非零值就用实时值，没有才回退 transcript 里最后一条 usage。
+- **工具定义是"钉住的字节"，刷新不重写它**：会话建立时捕获的能力与动作 schema 会在 checkpoint 里留存，**后续发现或重连只通过工具结果报告当前能力，从不改写定义**；只有真实的配置 / 技能 / 工具刷新才生效，**per-turn 的 prompt-hook 限制只门控执行、不冻结工具集**。
+- **压缩或重置才开新 prompt 系列，权限变更不必换系统提示**：真正发生的 compaction / reset 开新系列；**权限变更通过执行门与历史内指令即时生效，不需要替换早先的 system prompt**——想靠"重写系统提示"来改权限，等于顺手把整段前缀缓存打掉。
+→ **提升层**：工具（缓存工程）/ 工作流（会话选型）。触发词：cache lineage、缓存血缘、换档位失效、thinking 失效缓存、失效不等于删除、无计数器未知、live 值优先、工具定义钉住、prompt 系列、权限变更不换系统提示。
