@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.0.0
+version: 1.1.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -63,3 +63,14 @@ version: 1.0.0
 ## 七、判据
 
 **每条清理建议都必须同时具备：具体路径 + 可逆路径（废纸篓优先）+ 明确授权。** 三者缺一，就只能作为候选列出，不能执行。
+
+## r981B · 会话库维护的物理预算与删除时序七条（来源：docs.openclaw.ai `reference/session-management-compaction/maintenance` 286,883B / sha256 1c54cdf0eea1，2026-11-20 r981B 本轮实拉；逐串命中 `enforcement uses physical bytes` / `It never estimates row JSON sizes` / `This is a cleanup budget, not a guaranteed physical ceiling` / `in the same transaction that removes` / `remains in SQLite for retry` / `at most 128 outstanding claims` / `A second recovery within five minutes is report-only`）
+
+- **预算按物理字节算，绝不按行 JSON 估**：计量口径是**每 agent 的 SQLite 主文件 + WAL + 会话目录内被计入的文件**，**从不估算行 JSON 大小、也不从总量里减逻辑行大小**；并且明确**这是清理预算、不是物理上限**——受保护历史与暂不可回收的页会让实际占用高于目标值。→ 判据：**"我删了 1000 行应该腾出 X MB"是假账**——物理页、WAL 与索引投影都占空间。
+- **先 dry-run 看政策，再动手**：维护入口能**只报告年龄/数量/磁盘预算三类政策命中而不执行**；零值解析为默认值，负数非法。
+- **reset 是"开新窗口"不是"删旧行"**：重置边界**开一个新的历史窗口而不删旧 transcript 行**；session rollover 推进 live 映射后，**旧的 SQLite session / transcript / trajectory / search 行仍在**，普通列表只显示 live 映射；保留的重置历史**受磁盘预算约束，而不是受归档老化策略约束**（后者只管归档产物）。
+- **删除必须"同事务存档 + 派生文件读回"才算成功**：显式删除在**移除会话行的同一个事务里**写入并校验压缩 transcript 存档，然后**发布、sync、读回**派生文件才报成功（有 zstd 时）；**导出失败则存档留在 SQLite 待重试**，**创建无关新会话不会替它重试、也不因此失败**——修好文件错误后**重跑删除**才把保留的存档发出去。
+- **归档/对账有租约与退出语义**：归档准入**最多 128 个未结 claim**；对账任务**三分钟请求退休**，**FIFO 槽位、数据库租约与临时文件归 worker 所有直到进程真正退出**；**五秒后仍未退休、且跑在受验证的原生服务里**才可请求"新进程重启"；**五分钟内第二次恢复只做报告**；非托管/不支持的部署**永远只报告**；报过载时**先让在途任务跑完再重试**。
+- **保护清单是分类的，不是"都别删"**：pinned 会话、活跃或已准入的工作、model-locked 会话、以及**durable 外部会话指针（群会话、线程域会话）受保护**；**合成运行时条目（cron / hooks / heartbeat / ACP / sub-agents）可被淘汰**——唯一例外是**子代理 run 仍在跑或完成结果仍欠发起方**，**在发起方结算前一直受保护**（即使子代理自身清理已完成）。
+- **回收顺序有层级，删前要复核身份**：先回收可 checkpoint 的库空间 → 再按最旧优先删保留的重置/删除归档 → 仍超预算才按最旧优先**永久删除"归档原因是 cleanup"的会话**；manual / legacy / age-retention / stale-dashboard / recovery 归档**保护每一个历史世代**；**删除时重新校验 entry 身份与准入引用、每删一个重新测物理占用、到线即停**；WAL 先尝试截断，被读阻塞则等 PASSIVE checkpoint 把已观察帧刷进主库后才继续，**部分 checkpoint 则推迟清理**。
+→ **提升层**：工具（会话库运维）/ 工作流（清理预算与恢复）。触发词：物理字节预算、WAL 计入、dry-run 政策、reset 不删行、同事务存档、读回校验、128 claim、三分钟退休、五分钟只报告、子代理欠完成保护、cleanup 归档才可永久删。

@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.462.0
+version: 2.463.0
 agent_created: true
 module: VI
 modules: VI
@@ -574,3 +574,12 @@ modules: VI
 
 - **（r977C-6）入站表格：只认原生 table 块，转成"分隔符安全 TSV"，日期缺回退文本才补 ISO UTC**：Slack 客户端把粘贴的表格内容作为 legacy `table` 块放在顶层 blocks 或 attachments；OpenClaw 把其单元格渲染成**分隔符安全 TSV**供实时 agent 输入、线程上下文与 `read` 动作使用；**普通附件里只接纳原生 table 块**，link-unfurl 与其他非转发附件文本仍排除。富文本日期保留 Slack 给的 fallback 文本；该文本缺失或空白时，把合法 Unix 秒渲染成 ISO UTC（如 `2023-11-14T22:13:20.000Z`），**不猜查看者时区或相对日期**。
   提升层：工具/输出校验（入站结构化数据要有确定的序列化与缺失值策略）。
+
+## r981B · 轨迹导出的私密投递与一次批准五条（来源：docs.openclaw.ai `tools/trajectory` 268,409B / sha256 3dffd243f8da，2026-11-20 r981B 本轮实拉；逐串命中 `Approve the export once` / `do not use allow-all` / `sends the approval prompt and export result to the owner privately` / `The room receives only a status notice` / `Earlier CLI turns are not backfilled`）
+
+- **导出=一次性批准，绝不给 allow-all**：轨迹包可能含 prompt、模型消息、工具 schema 与结果、运行时事件、**本地路径**，所以导出**必须走 exec 审批**；**按需批准一次这一份导出**，**不要用"允许全部"**把整类命令长期放开。
+- **群里导出只把结果发所有者，房间只收状态**：群聊场景下**审批提示与导出结果私发给 owner**，**房间只收到一条状态通知**，且这条通知要能区分**已确认 / 待处理 / 已抑制的私密投递**——**细节不回群**。
+- **导出是 owner 命令，双重校验**：**发起人要过常规命令授权 + 该频道的 owner 校验**；不是 owner 就没有这条导出通道。
+- **包内是脱敏后的活跃分支，不是全量历史**：包按**活跃 session 分支重建**（用户消息、助手消息、工具调用与结果、压缩、模型事件），带 schema 标记的 JSONL；**早期 CLI 轮次不回填**——所以**"包里没有"可能只是"不在活跃分支/不在回填范围"**，不能当"没发生过"。
+- **导出即诊断证据，落盘位置与清单要可复述**：默认落 `.openclaw/trajectory-exports/openclaw-trajectory-<session>-<timestamp>/`，可传相对目录覆盖；包内附**schema 版本、源文件、事件计数与生成文件清单**，**未捕获到某类运行数据的文件会被省略**（省略≠异常）。
+→ **提升层**：工具（诊断产出）/ 工作流（私密投递与审批）。触发词：trajectory 导出、一次性批准、no allow-all、owner 私发、房间只收状态、活跃分支、不回填、事件清单。
