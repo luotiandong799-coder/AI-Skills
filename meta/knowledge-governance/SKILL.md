@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.48.0
+version: 1.49.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -594,3 +594,13 @@ modules: MI,KI
 - **★描述符身份 = 规范化 JSON 的 SHA-256，同字节不同来源算两份**：哈希算的是**规范描述符 JSON**；**路径、内容哈希、来源归因三者都参与**，所以**相同字节来自不同来源仍是不同来源**；**被改动或脱敏的字节需要新描述符**；**摘要在分区授权之后才解析**，它是**身份不是访问凭证**；**只复制记录不会复制其来源**；**删除引用永不删除描述符或原件**；描述符 sidecar 要与原件、记录历史一起备份。→ 判据：**"内容一样"不等于"同一份证据"**——丢了来源归因，审计链就断了。
 - **★原件存储分两条路，替换证据集要"完整集合 + 精确栅栏"**：**非媒体原件 <100 MiB 提交进 store 的 Git**；**媒体原件留在 vault、不进自动 Git 快照**，但其引用仍在记录历史里；**没有云存储后端**，所以 vault 必须整体备份。替换活动页的证据集需要**精确 vault、ontology 指纹、revision、hash、request UUID 与理由**；先读**完整页面、Timeline、注释与相关源段落**；回执只给**字节与关联计数**，**预览不发布任何东西**；历史 Timeline 陈述的支撑要一起保留。→ 判据：**"换掉证据"是一次带栅栏的集合替换**，不是往列表里再塞一条。
 - **提升层**：工具（描述符、流式登记、48 KiB 分块）/ 工作流（上传→追加→发布、替换集合校验）/ 可复用 Skill（证据留存与引用检查清单）。触发词：immutable descriptor、descriptor ID、bounded chunks、48 KiB、regular files only、upload is not publish、canonical descriptor JSON、100 MiB。
+
+## r979A · 会话发布边界六条：只读目录 · 组名精确且人员按规范身份 · 五类会话永不发布 · 撤权追及在途读取 · 专用非主身份失败即闭 · 边缘令牌不等于授权（来源：docs.openclaw.ai `plugins/session-share` 282,665 B / `471ba90a3bf9`，2026-11-20 r979A 本轮实拉）
+
+- **★共享出去的是只读目录，不是"在源机器上再跑一个 agent"**：Session Share **默认禁用**，发布的是**只读目录**；源操作者选择要发布的**会话组**，并可**按人收窄**；源机上的 **node host 读取这些会话并以配对设备身份连到接收方 Gateway**。→ 判据：**"共享会话=共享执行权"是越界**——发布通道只能读，不能成为第二执行入口。
+- **★组名必须精确匹配，人员选择只认规范身份，记一次提及不算**：组名**与会话分类精确匹配**；人员选择器匹配**规范的人类所有者**（仅在无 owner 时才认 trusted creator）**或 profile 参与者**；**仅被记录为 mention 从不合格**；合并后的 profile ID 视为同一人；**姓名、邮箱、GitHub 登录名、Activity 短链 ID、远端归因 ID、未限定渠道的发送者 ID 都不能选人**；**未知 profile ID 什么也不发布**。→ 判据：**"按名字近似匹配"会误发布**——发布过滤必须走规范化身份，不能走显示名。
+- **★五类会话即使落在选中组里也永不发布**：**子代理、隐身会话、草稿、从其他会话目录 adopt 来的行**永远不发布；**带 spawn 血缘的命名或恢复会话**同样排除；**用户自建的 fork 仍可发布**。→ 判据：**"组内即发布"漏掉了派生会话**——派生与临时态必须先被排除，再谈组匹配。
+- **★撤权追及新读与在途读，但已读文本不回收**：改变筛选、移除会话匹配的组或人员，会**撤销新的与在途的 transcript 读取**；**已经读到文本的接收方可能保留该文本**。→ 判据：**"撤权=内容回收"是做不到的承诺**——撤权只能止住后续读取，泄露面按"已读即已出"评估。
+- **★接收方必须用专用、非主设备身份，失败即闭，绝不回退主身份或缓存令牌**：凭据用 **SecretRefs 且只留在接收方 Gateway**；应**预置一个专用、命名、非主设备身份**，并用源侧既有配对 owner **批准它的精确 singleton publication-read token**；**宽泛 operator token 即使只申请发布范围也被拒**；**不复用人类操作者设备身份**；**缺失身份即失败关闭**——该功能**不创建身份、配对请求或凭据，也从不回退到主身份或缓存 operator token**。→ 判据：**"找不到专用身份就用默认的"是提权后门**——身份选择必须显式且失败关闭。
+- **★Cloudflare 服务令牌只放行边缘连接，不授权会话访问；两层都要过**：接收方可发起**出站 WSS** 连到源 Gateway（不新增监听或隧道），设备读取同时匹配组与规范人员的会话，**请求不能改这些筛选**；**Cloudflare service token 只在边缘接纳 WSS，不授予 OpenClaw 会话访问**，**两层都必须成功**；更改源 URL、身份选择器、凭据引用或其 provider 配置会**使该出站连接退役直到服务重启**；无关配置重载不会；断连/重连**使在途回复失效**；控制台面板可见时**每 5 秒刷新一次，同时只跑一个读**。→ 判据：**"边缘通了就等于能读"是错误归因**——网络准入与数据授权是两层，必须分别验证。
+- **提升层**：工具（发布筛选、专用身份）/ 工作流（撤权与在途读处理）/ 可复用 Skill（共享目录的授权与撤回清单）。触发词：Session Share、canonical owner、profile participant、subagents/incognito/drafts/adopted、revokes in-flight、non-primary device identity、fail closed、Cloudflare service token。

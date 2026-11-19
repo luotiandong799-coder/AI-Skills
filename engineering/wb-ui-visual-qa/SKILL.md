@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -128,3 +128,13 @@ modules: VI
 - 反模式：不等 networkidle 就 `page.locator('button')`；把整份测试脚本读进上下文再照抄；用坐标点击代替语义选择器。
 - **提升层**：工具（浏览器自动化）+ 工作流（前端验证）。
 - 触发词：networkidle、侦察后动作、reconnaissance-then-action、with_server.py、黑盒脚本、--help 先跑、动态页选择器
+
+## r979A · 看板列表与局部更新六条：游标 + revision 增量 · 空串≠清除 · 只改外观不覆盖并发列编辑 · 预览纯文本 400 字 · 默认板与含卡板不可删 · 分页前先算全域过滤（来源：docs.openclaw.ai `plugins/workboard` 388,565 B / `3500a692793e`，2026-11-20 r979A 本轮实拉）
+
+- **★分页一律 100 条 + 游标，增量查询另有 revision**：`workboard.cards.list` **最多返回 100 张卡**，`claim` 令牌做脱敏；有 `nextCursor` 时把它给的 **`{position, createdAt, id}`** 原样作为 `after` 传回并保持同一组筛选，**最后一页不再带 `nextCursor`**。首页返回 `revision`；用**同样的查询 + `{sinceRevision: revision}`** 可拿到 **`{unchanged: true, revision}`** 表示没变；**`sinceRevision` 不适用于续页**。→ 判据：**"再查一遍全量"是浪费**——增量令牌只对首查有效，续页必须仍走游标。
+- **★局部更新里「省略 / null / 空串」都等于保留，真要清必须走显式清除数组**：`workboard.boards.upsert` 中**省略 `icon` 或 `color`、传 `null`、传空字符串都会保留现值**（对旧客户端也一样）；要清除必须传 **`clearAppearance: ["icon","color"]`**（或只列要清的那个）；**被列进数组的字段即使同请求还带了替代值也会被清掉**；`clearAppearance` **只能含 `"icon"`/`"color"`，空数组不产生任何变化**；不支持的旧 Gateway 不实现这个重置。→ 判据：**"传空串表示清空"是危险的想当然**——它在这套 API 里是 no-op，清空语义必须显式声明。
+- **★对话框只保存它改过的字段，不拿整份表单覆盖别人刚改的列**：只保存名称、图标或颜色时，**已保存的列保持不变，包括对话打开期间另一名操作者做的列编辑**；列标签、颜色、描述、顺序与兜底列由 Board agent 改规则；**保存名称/图标/颜色不改列**。→ 判据：**"保存=提交整张表单"会造成静默回滚**——并发编辑必须按字段合并，不能按快照覆盖。
+- **★卡片预览先净化再截断：纯文本、去 Markdown/HTML、留链接文字、压空白、400 字符**：消息预览是**纯文本**——**去掉 Markdown 格式与 HTML，保留链接标签文字，折叠空白**，然后按 **400 字符上限**截断；磁贴最多链接 **4 个 PR**，顺序为 **open → draft → merged → closed**，多出的只显示计数。→ 判据：**"直接渲染原文再 CSS 截断"会漏出格式与标签**——预览要在文本层净化，不是视觉层遮住。
+- **★删除有硬边界：默认板与仍含卡的板不能删，且必须写权限 + 命名确认**：删除要**确认并点名看板**，且**需要写权限**；**默认板与仍含卡的板不可删除**；删除当前打开的板会**回到 Workboard 根页**；**板的 kind 永久**，要另一类只能新建，既有板保持 Cards 类型。→ 判据：**"删了再建"会丢结构**——kind 不可逆，删除前必须把"有没有卡"当作守卫条件。
+- **★分页发生在过滤之后：人员筛选先作用在完整授权会话集，再分页**：`Load more sessions` **按每页 100 条**扩展视图，界面显示**已加载数与匹配总数**；**人员筛选先作用于完整的已授权会话总体，再分页**；**agent 筛选只收窄已加载视图，不改变已保存的看板范围**。→ 判据：**"先分页再过滤"会漏人**——过滤必须在数据库层、分页之前完成。
+- **提升层**：工具（游标/增量令牌/显式清除）/ 工作流（并发编辑按字段合并）/ 可复用 Skill（列表页与局部更新契约清单）。触发词：nextCursor、sinceRevision、clearAppearance、400-character、open draft merged closed、pages of 100、default board、kind permanent。
