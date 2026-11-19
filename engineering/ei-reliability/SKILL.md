@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 1.9.0
+version: 2.0.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -140,3 +140,12 @@ version: 1.9.0
 - **（r962C-4）同一事件内串行（家族先、精确后、组内按注册），不同事件之间不串行**：**同一事件的 handler 顺序执行：family listeners 先，exact listeners 后，组内按注册顺序**；dispatcher **await 每个 handler、捕获并记录抛出的错误、然后继续后面的 handler**；**目录 hooks 没有 priority 选项**。同时明确：**这不串行化不同事件**——**消息通知、补丁通知与自动 reset 可以与其它事件和 agent 处理重叠**。→ 判据：**"顺序"只在单个事件内成立**；跨事件假设有序，会在并发下得到间歇性错序。**提升层**：工作流。
 - **（r962C-5）没有任何保证：无通用超时、无取消信号、无持久队列、无自动重试、无 exactly-once**：原文逐条否定：**没有通用 handler 超时、没有取消信号、没有持久事件队列、没有自动重试、没有 exactly-once 保证**；**重启或进程退出会丢在飞的工作**。要求：**副作用短且有界**——属于该 handler 的活要 await、**网络调用设超时、限制数据量、把操作设计成可重复**，让重试不产生重复效果；**别用 `void doHeavyWork(event)` 当通用解法**——那段工作**逃出了 handler 的等待与错误边界，可能活得比它的 session 或进程更久**；**需要持久 job 生命周期就用自有它生命周期的 automation 或 service**；**长命 timer、watcher、socket、client 属于有显式 shutdown 生命周期的 plugin service，不属于请求/事件 handler**。→ 判据：**"事件"是通知，不是任务队列**；把后台活塞进 handler，等于用一次进程重启丢掉它。**提升层**：工作流/可复用 Skill。
 - **（r962C-6）内部钩子是可信代码、不是沙箱：它拿 Gateway 的文件系统/网络/环境权限**：**Internal hooks 是 trusted code，不被沙箱隔离**——**它们以 Gateway 进程的文件系统、网络与环境访问权限运行**；**启用前要审代码，尤其来自工作区或下载包的代码**。数据面纪律：**尽早过滤无关事件**；**不要记录消息正文、整份配置对象或凭据**——消息与会话数据可能是私密的；**只保留副作用所需的最小数据、保护输出文件、设置保留期**；**尝试完不打算留这些记录就关掉该 hook**。→ 判据：**"装个钩子"等于给一段代码 Gateway 级权限**；按装插件而不是按写配置来审。**提升层**：模型/工具。
+
+## r963C · 钩子执行契约六条：六种 kind 六套语义 · 观察并发且忽略返回值 · 同步钩子忽略 Promise · 超时参数只界 await · 分档失败策略 · 配置优先级三级覆盖（来源：OpenClaw 官方《Hook reference》`docs.openclaw.ai/plugins/hooks/reference` 25,807 B / `aaed8d536830`，2026-11-19 实拉）
+
+- **（r963C-1）六种 kind 是六套执行语义，不是六种命名**：**Modify** 顺序执行、结果按各钩子契约合并，**返回改写通常不改变传给后续 handler 的事件**；**Claim** 顺序执行、**第一个 `{ handled: true }` 胜出并跳过其余**；**Gate** 顺序执行、**block 终止后续**；**Observe** **并发执行、返回值被忽略**，emitter 可 await 完成也可 fire-and-forget；**Sync modify/gate** 同步、按优先级、**每个 handler 看到最新的消息，Promise 被忽略并记警告**；**Evaluate** 技能评估器并发跑、产出各自归因的结果。→ 判据：**先确定 kind 再写逻辑**；把 Observe 当 Gate 用，等于写了一段永远不会生效的检查。**提升层**：工具/可复用 Skill。
+- **（r963C-2）优先级不串行化观察副作用；fire-and-forget 不是持久队列**：**优先级不会串行化 observation 的副作用**；**fire-and-forget 事件可以与后续事件重叠**；**回调不是持久事件队列**；**要贡献修改就显式返回，不要依赖就地改**。→ 判据：**"我按顺序注册了"只保证调用顺序，不保证副作用顺序**。**提升层**：工作流。
+- **（r963C-3）触发资格由宿主在调用前执行，且"缺省即不限"**：**`eligibleTriggers` 只用于 `before_agent_reply`**，把宿主派发限制在 `cron`、`heartbeat`、`user` 中的一个或多个——**注册成 `["heartbeat","cron"]` 的钩子对用户轮不生效，包括恢复的用户轮**；**`eligibleDispatchKinds` 只用于 `reply_dispatch`**，限 `agent`/`acp`/两者；**省略、空、畸形或部分未知的列表保持"不限"**，**缺失或未知的 dispatch 上下文同样保持合格**；其它 kind 不接受这些选项。→ 判据：**过滤条件写错方向，会静默地让钩子在不该跑的轮次跑或不跑**。**提升层**：工具/工作流。
+- **（r963C-4）超时只界"一次异步 await"，不取消 handler 也不打断同步 JS**：**`timeoutMs` 是 per-handler 的异步 await 预算**；**到期按该钩子的失败策略处理，但它不取消 handler、也不取消它的副作用**；**超时的 handler promise 会继续跑，因为钩子回调拿不到超时归属的取消信号**；`before_tool_call` 可能拿到工具调用的 `ctx.abortSignal`，**但钩子超时到期并不会 abort 它**；**钩子派发可以在插件工作仍在进行时释放它的 Gateway 准入**；**超时也无法中断同步 JavaScript**。→ 判据：**"超时了"不等于"停了"**；需要真取消就必须自己有生命周期。**提升层**：工作流/可复用 Skill。
+- **（r963C-5）失败策略按钩子分四档，别假设"出错就拦"**：**`before_agent_run`、`before_tool_call`、`before_install` 默认 15 s，抛错或超时 → 阻断 run / 工具调用 / 安装**；**`before_model_request` 默认 10 s → 让模型请求失败，原始负载不发送**；**`before_channel_ingress` 默认 15 s → 拒绝持久入库且不记录策略异常内容**；**`before_agent_finalize`、`before_prompt_build`、`message_sending`、`reply_payload_sending`、`resolve_exec_env` 默认 15 s → 记录并跳过失败 handler，保留其它成功结果**；**`agent_end`、`before_compaction`、`after_compaction`、`skill_changed` 默认 30 s → 记录并继续**；**`channel_pairing_requested` 2 s、`gateway_stop` 5 s → 记录并继续**；**其它异步钩子（含 claim）默认无 runner 超时**；**`tool_result_persist`、`before_message_write` 没有异步超时，同步错误记日志、失败结果被忽略**。判据：**安全要求必须落在"出错即阻断"的 gate 上**；指望一个"记录并跳过"的观察/投递钩子在失败时拒绝操作，是错位的期待。**提升层**：工具/模型。
+- **（r963C-6）预算配置三级覆盖：per-hook > 全局 timeoutMs > 插件自报**：运维可不改插件代码设预算——**`hooks.timeouts.<hook>` 覆盖 `hooks.timeoutMs`，后者覆盖插件里 `api.on(..., { timeoutMs })` 的值**；**两个运维字段只接受正整数、上限 600000 ms**；**已知慢的钩子用 per-hook 覆盖，别让一个插件在所有钩子上都拿到更长预算**。另有两条身份规则：**`matcher` 是非空的标准工具 id 列表，省略才匹配全部工具**，**空列表、通配、空白与 provider 专属别名都无效**；**`registrationId` 是一个插件内单次注册的稳定身份**（技能评估器拿它当 `evaluatorId`，否则用插件 id）。→ 判据：**预算要按钩子给，不要按插件给**；一个慢钩子换来全局放宽，是所有钩子一起变慢。**提升层**：工具/工作流。
