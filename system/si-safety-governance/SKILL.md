@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 2.0.0
+version: 2.1.0
 module: SI
 modules: SI,EI
 ---
@@ -200,3 +200,12 @@ modules: SI,EI
 - **（r965B-4）引用了不存在的组等于没人被授权；`dmPolicy:"open"` 也不等于公开**：**缺失的组名不授予任何访问**——`allowFrom` 里有 `accessGroup:operators` 而 `accessGroups.operators` 不存在时，**该条目授权零人**；**`dmPolicy: "open"` 仍然要求有效 DM 白名单里有 `"*"`**——**引用一个访问组不等于公开访问**。→ 判据：**"配置看起来有" ≠ "授权真的在"**；空组是静默拒绝，不会报错。**提升层**：模型/工具。
 - **（r965B-5）动态受众（`discord.channelAudience`）在授权时解析，解析失败即零授权**：`type: "discord.channelAudience"` 表示**"允许当前能看到该 guild 频道的 Discord DM 发送者"**——**OpenClaw 在授权时通过 Discord 解析发送者，并应用 Discord 的 `ViewChannel` 权限规则**；`membership` 可选、默认 `canViewChannel`。**失败行为**：**Discord 返回 `Missing Access`、发送者无法解析为 guild 成员、或频道属于另一个 guild 时，该访问组不授予任何访问**；运行前提是 **bot 能访问该 guild 与频道，且已开启 Server Members Intent**。→ 判据：**动态名单的默认失败方向必须是"拒绝"**；解析失败给通过，等于把外部权限系统变成后门。**提升层**：工具/模型。
 - **（r965B-6）排障五问按"引用→类型→键→语法→外部权限"顺序，改完配置跑 doctor**：发送者本该匹配却被拦时：**① 确认 allowlist 字段里有精确的 `accessGroup:<name>` 引用 ② 确认 `accessGroups.<name>.type` 正确 ③ 确认发送者 id 列在匹配的频道键下、或在 `"*"` 下 ④ 确认条目用的是该频道的常规白名单语法 ⑤ 动态受众再确认 bot 能看到频道且开了 Server Members Intent**；**编辑访问控制配置后跑 `openclaw doctor`**——它会在运行时之前抓住多数非法白名单与策略组合。诊断接口：**`resolveAccessGroupAllowFromState` 报告 referenced / matched / missing / unsupported / failed 五类组状态**，只在兼容路径才用 `expandAllowFromWithAccessGroups` 展平成数组。→ 判据：**逐层收敛，而不是一把改配置**。**提升层**：工作流/工具。
+
+## r967A · 沙箱治理六条：创建者角色要求不可绕过 · 按聊天豁免要 CAS · 换模式前先停运行 · 豁免随聊天持久但不继承分叉 · 按 profile 划隔离边界 · 目录发现分页且不回落宿主机（来源：OpenClaw 官方《Modes, scope, and backend》`docs.openclaw.ai/gateway/sandboxing/modes-scope-and-backend` 10,189 B / `256d466d1c93` +《What gets sandboxed》1,573 B / `705fa754c118`，2026-11-19 实拉）
+
+- **（r967A-1）把某个命名角色的 `sandbox` 策略设为 `"required"`，该角色新建的会话无论 agent 模式如何都必须进沙箱，且这条要求对会话不可变**：原文：**给命名 operator 角色的 `sandbox` 策略设 `"required"`，该角色新建的会话就进沙箱，不管 agent mode 是什么**；**创建者要求对会话不可变**；**后端不可用时执行被阻断，提权执行或 Gateway/node 宿主覆盖都不能绕开它**；默认 `"inherit"` 保留原有 agent 模式行为。对照：**`mode: off` 只是关掉 agent 级沙箱，创建者角色要求沙箱的会话仍会跑在沙箱里**。→ 判据：**"全局关掉了"不等于"这个会话不设防"**；判断某会话是否隔离要看创建者角色，而不是只看全局 mode。**提升层**：模型/工作流。
+- **（r967A-2）管理员可按单个聊天豁免沙箱，但必须带期望值做 CAS，且创建者要求永远优先**：**管理员可通过 `sessions.patch` 传 `sandboxMode: "off"` 让一个空闲聊天退出已配置的沙箱，不动 agent 或全局配置**；`sandboxMode: null` 清除该选择并恢复配置策略；**两种变更都要求 `operator.admin` 与对目标会话的既有访问权**；**创建者角色要求（`sandbox: "required"`）不可变且总是优先——即使管理员也不能把该会话豁免出去**；**竞态安全的更新要带 `expectedSessionId`、`expectedLifecycleRevision`、`expectedSandboxMode`（`null` 表示无覆盖）**，**期望值过期则拒绝变更，而不是改到已被替换的聊天或覆盖别人的选择**。→ 判据：**"能改"和"能安全地改"是两件事**；没有期望值的豁免是一个能把别人的会话改坏的写。**提升层**：工具/模型。
+- **（r967A-3）改沙箱模式前必须先停掉活跃运行，Gateway 提交前会再查一次，绝不在运行中的 turn 底下换隔离层**：原文：**改沙箱模式前要停掉任何活跃运行；Gateway 在提交前再次检查，且绝不在运行中的 turn 之下改动containment**；**该选择随聊天跨重启与 reset 保留**；**新分叉的聊天不继承豁免**；**在同一聊天恢复检查点则保留它**；**清除覆盖不会删除沙箱容器、也不影响其他聊天**；**不支持该偏好的旧版本按已配置的沙箱策略执行**。→ 判据：**隔离层级是运行期不变量**；运行中改它等于让同一 turn 的前后步骤跑在两个不同世界。**提升层**：工作流/工具。
+- **（r967A-4）`session` 作用域下 `/new` 与 `/reset` 只重置会话上下文，不销毁容器；要换容器得显式 `sandbox recreate`**：**普通 `session` 作用域里，`/new` 与 `/reset` 在同一 session key 下重置对话上下文——它们不移除已有容器或它的沙箱工作区**，**下一轮可以继续复用两者**；**要替换容器就用 `openclaw sandbox recreate --session "<key>"`（key 取自 `openclaw sandbox list`），宿主侧工作区文件保留**；**受管项目会话则在 reset 时退役其运行时**。→ 判据：**"重置对话"与"重置环境"是两个开关**；以为 reset 会清干净，就会把上一轮的残留带进新任务。**提升层**：工具/工作流。
+- **（r967A-5）`required` 沙箱按 Gateway profile 划隔离边界：同一 profile 复用环境，不同访客各自独立**：**有可信 Gateway-profile 创建者的 required 沙箱，用该 profile 作为隔离边界**；**同一 agent 上不同 guest 得到各自独立的环境与工作区，不论配置的 scope 是什么**；**同一 profile 创建的会话复用其既有环境与工作区，即使 scope 配成 `session`，这种复用也不会重键那些路径**；**频道、未知及其他非 profile 创建者则按解析后的会话各自获得独立 required 沙箱**；**匹配的裸 ID 不能复用某 profile 的资源**；**required 沙箱与只读工作区上限始终生效，后端失败绝不回落到宿主执行**。→ 判据：**隔离单元的键是"身份"，不是"会话"**；拿会话 ID 当身份键，会让人与人之间串环境。**提升层**：模型/工具。
+- **（r967A-6）目录发现不是"读文件系统"：`ls` 只返回整名并带游标分页，自定义后端没有该能力时直接隐藏 `ls`、不回落宿主**：**目录发现用 `ls` 且不授予 shell 执行**；**它返回完整的、JSON 引号包裹的文件名，并在还有下一页时给一个文件名游标**；**用同一目录与返回的 `after` 值续页**；**每页适配所选模型的工具结果预算，且不返回被截断的半截文件名**；**自定义后端可提供 `SandboxFsBridge.readDirectory({ filePath, cwd, signal })`，从它被允许的文件系统根返回 `{ name, isDirectory }` 条目**；**该方法对旧插件是可选的：缺失时 `ls` 被隐藏，OpenClaw 不会回落到读取宿主文件系统**。→ 判据：**"能列目录"必须由沙箱能力证明**；用宿主读来兜底，等于沙箱开了个后门。**提升层**：工具/模型。
