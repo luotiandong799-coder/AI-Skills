@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.3.0
+version: 2.4.0
 module: MI
 modules: MI,AI
 ---
@@ -155,3 +155,12 @@ modules: MI,AI
 - **（r974B-4）子代理生命周期钩子是可选的，但准备失败必须能回滚：`prepare` 收到 parent/child session key、`contextMode`（`isolated` 或 `fork`）、可用转写 id/文件与可选 TTL；若 `prepare` 成功后 spawn 失败，OpenClaw 调用它返回的 rollback handle；请求 `lightContext` 且解析为 `isolated` 的原生子代理**有意跳过**该钩子，让子代理从轻量 bootstrap 起步而非引擎托管的前置状态**：**OpenClaw 调用两个可选子代理生命周期钩子；准备钩子在子运行开始前准备共享上下文状态，收到 parent/child session key、`contextMode`（`isolated` 或 `fork`）、可用转写 id/文件与可选 TTL；若它返回 rollback handle，OpenClaw 在准备成功后 spawn 失败时调用它；请求 `lightContext` 且解析为 `contextMode="isolated"` 的原生子代理会有意跳过该钩子，使子代理从轻量 bootstrap 上下文起步，不带上下文引擎托管的前置状态**。→ 判据：**有前置准备就必须有对应的撤销**；只 prepare 不 rollback，失败 spawn 会留下孤儿状态。**提升层**：工作流/工具。
 - **（r974B-5）"接受后台维护"不等于"清理已完成"：排队中的预算压缩接受后台维护时，会把已准备的运行时保活穿过维护、合并重跑与引擎销毁；`acceptance` 不代表 cleanup 结束；引擎方法与其 `dispose()` 要**返回异步工作**，让宿主在释放资源前 join；一个逻辑回合在被销毁前仍保留其受管供应注册表——该注册表从另一次检查复制过运行时引擎时，其记录的 donor 依赖可让引擎在使用方检查退役后仍可用；退役供应注册表仍拒绝新逻辑回合，既有引擎工作保留其物理资源直到清理完成；原始注册保持调用方拥有的生命周期**：**当排队预算压缩接受后台维护时，它会让已准备的运行时穿过维护、合并重跑与引擎销毁；接受并不表示清理已完成；从引擎方法与 `dispose()` 返回异步工作，让宿主在释放其资源前加入**；**一个逻辑回合在被销毁前仍保留其受管供应注册表；当该注册表从另一次检查复制了运行时引擎，其记录的 donor 依赖可让引擎在使用方检查退役后仍可用；退役供应注册表仍拒绝新逻辑回合；既有引擎工作保留其物理资源直到清理完成；原始注册保持调用方拥有的生命周期**。→ 判据：**"收下了"与"收干净了"要分两个状态**；把接受当完成，资源释放就早了一步。**提升层**：上下文/工具。
 - **（r974B-6）容量未知就写未知，不借默认：`/context` 与 `openclaw sessions list` 在目录元数据不可用、且所选模型与运行时仍匹配时，可复用**上一次已验证的模型预算**；一次合格回合会刷新该值；当前模型元数据与已配置限额优先；通用回退窗口与可移除上限**不**被存为已验证预算；状态、上下文报告与会话列表用所选模型已发现的容量与配置限额，两者都没有时分母是 `?`（会话列表 JSON 里为 `null`），报告**不**用通用窗口或另一个模型的容量顶替；可选窗口模型用所选窗口或目录默认窗口，而非更大的标量容量；Control UI 上下文表用上次运行的提示预算（仍匹配所选模型与有效上限时），否则显示 **Context window** 直到新运行给出匹配估计；所选模型容量未知时表**省略**上下文用量，而不是借用 agent 默认模型容量；陈旧 token 总数仍为近似且不触发上下文告警**：**`/context` 与 `openclaw sessions list` 在目录元数据不可用、且所选模型与运行时仍匹配时，可复用上一次已验证的模型预算；一次合格回合会刷新该值；当前模型元数据与已配置限额优先；通用回退窗口与可移除上限不会被保存为已验证的模型预算**；**状态、上下文报告与会话列表使用所选模型已发现的容量与配置限额；若两者都没有当前元数据或匹配的已验证预算，分母是 `?`（会话列表 JSON 中为 `null`）；报告不替换为通用窗口或另一个模型的容量**。→ 判据：**不知道分母就显示问号**；借默认窗口，所有占用率都是假精确。**提升层**：工具/上下文。
+
+## r976A · 记忆装载检疫与检索三段链六条：可疑来源装载期即排除 · 自动回忆 1 秒预算 · 转写检索三段链 · 压缩前私有副本冲洗 · wiki 只做旁挂编译层 · 派生数据重置与生命周期错误分流（来源：OpenClaw 官方《Memory overview》`docs.openclaw.ai/concepts/memory.md` 22,255 B / `bf6cd4fdbcb6`，2026-11-20 实拉）
+
+- **（r976A-1）可疑来源的记忆文件在装载期就排除，不是装载后再判**：没有 memory search 插件做来源分类时，用工作区 provenance 记录；被记为 untrusted、或远程文件缺有效读取源身份的 `MEMORY.md`/`USER.md`/`users/<id>/USER.md` 一律不进自动记忆上下文。Gateway 每个被排除文件与进程记一条警告（`excluding MEMORY.md from automatic memory context: memory provenance is untrusted`），`openclaw doctor` 逐条列出被排除文件与其**最后一次 tracked write** 的时间与会话——记录只留最新一次，所以报告可能指向比隔离那次更晚的会话，取证时不能把"最后写入会话"直接当投毒来源。
+- **（r976A-2）自动项目回忆有 1 秒硬预算，超时就空手继续**：预算含 provider 启动与清理；到期则该回合不带项目候选继续，Gateway 记 `project memory recall skipped` 并附原因、迟到结果直接丢弃；预算**不**取消后台存储工作，读操作沿用当前回合已有权限。冷或忙的 store 因此可连续几个回合都没有自动回忆——这不是故障，显式检索走 memory 工具自身的生命周期。
+- **（r976A-3）会话转写检索是三段链，行号不通用**：会话索引开启时 `memory_search` 可返回 transcript 命中，但它的 `sessions/...jsonl` 路径只是搜索引用、`memory_get` 读不了；正确链路是 `sessions_search`（带 snippet 里可辨识的原文，可选把 `sessionKey` 限到该 transcript ID）→ 拿 `sessionKey`/`messageId`/`sessionId` → `sessions_history` 取有界、脱敏的片段，且每个请求独立校验会话可见性。记忆搜索的行号**不是**会话历史的偏移。索引排除 exec 完成唤醒与 lost-process 通知（含命令输出尾），普通用户消息与助手回复仍可索引，重索引时才移除先前写入的输出。
+- **（r976A-4）压缩前的记忆冲洗用会话私有副本**：压缩前跑一个静默回合提醒把重要上下文写进耐久记忆（默认开启，`agents.defaults.compaction.memoryFlush.enabled:false` 关闭）；它用会话的私有副本，家务消息即使被中断也永不进后续用户回合，而写入照常保存。模型服务不报 usage 时按活跃会话估算上下文压力，保证检查点仍能跑，但估算**不**替代 provider 报的 token 计入会话状态。Memory Core 的文件冲洗要求可写工作区——只读或 `workspaceAccess:none` 的沙箱会话不执行文件写。
+- **（r976A-5）wiki 是旁挂编译层，不夺 recall/promotion/dreaming 主权**：`memory-wiki` 把耐久知识编译成固定页结构的 vault（结构化 claim + evidence、矛盾与时效跟踪、看板、编译摘要、`wiki_status/search/get/apply/lint`），但**不替换**活动记忆插件——召回、晋升、dreaming 仍归活动插件。只有当你要"可审阅、可 lint 的知识库"而不是"一堆原始笔记"时才加它，不要把它当第二套检索源并行查。
+- **（r976A-6）派生数据重置与存储生命周期错误要分开处置**：`openclaw memory reset` 只清明派生数据（索引文本、向量及其源行），保留记忆文件、会话与已准入的搜索 schema，随后 `openclaw memory index` 重建；忘记时索引文本与向量随源行一起删。`memory_search` 报 storage scope closed 是插件存储生命周期故障（`openclaw plugins reload memory-core` 或重启 Gateway 后重试），**不是** embedding provider 错误；向量能力缺失报 `DATABASE_SEARCH_CAPABILITY_UNAVAILABLE` 并给下一步，关键字-only 模式显式设 `memory.search.provider:"none"`。
