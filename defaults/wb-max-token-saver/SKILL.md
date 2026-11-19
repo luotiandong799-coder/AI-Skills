@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.142.0
+version: 1.143.0
 module: CI
 modules: CI
 ---
@@ -479,3 +479,12 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **（r976C-4）截断落盘要能区分“有部分正文”与“只是元数据被砍”**：超限内容写入私有临时文件并返回 `spill:{path, chars, truncated?}`；`truncated` **只在**该文件确实含部分源内容时才出现——只砍元数据不建 spill。判据：看到 spill 才说明正文被截，别把元数据截断误判成正文丢失。
 - **（r976C-5）缓存与取消的边界是“取消即失败”，不是“有缓存就给”**：结果缓存 15 分钟（可配）；`cacheTtlMinutes:0` 同时绕过读与写的缓存，正值只限制**本次请求**复用、旧条目仍按原截止过期；取消发生在抓取、回退处理或连接清理时，调用被**拒绝**而不是返回成功、也不写缓存；已取消的调用即使有缓存结果也拒绝；provider 忽略取消时 core 拒收迟到结果；Readability 抽取一旦进了 worker 就按既有 HTML 限制跑完、迟到结果丢弃。
 - **（r976C-6）下载/截断有硬顶，重定向要复检**：`maxCharsCap` 是 `maxChars` 参数硬顶（默认 20,000）；`maxResponseBytes` 默认 750,000（可配 32,000–10,000,000）先截下载；`maxRedirects` 默认 3 且每个重定向都重新做私网/主机检查；`timeoutSeconds` 默认 30。判据：调大 `maxChars` 别指望超过 `maxCharsCap`，先看这两个顶。
+
+## r980A · 工具输出压缩的可验证性六条（来源：docs.openclaw.ai `tools/tokenjuice` 249,677B / 99c7cb908ebf，2026-11-20 r980A 本轮实拉）
+
+- **★装上压缩插件 ≠ 输出真被压缩，验证要看"交付给 agent 的那份结果"**：native codex-rs 的 shell 结果原样保留；Code Mode 里只有内层 OpenClaw shell 结果在序列化给 JS 调用方之前过中间件，**外层 JS 结果不变**（可能装着文件内容、schema 或多个工具的结果），不能把外层信封当成 shell 输出一起压缩。检查插件配置、插件 inspection 都不算证据，`Check the output delivered to the agent, not only plugin inspection`；短输出与精确整文件读取**会刻意保持原样**。→ 判据：**"我开了 reducer"不是省 token 的证据**，拿不到被压缩后的交付体就别宣称收益。
+- **★安全清单是"按命令形状"分档，不是一刀切**：精确整文件内容读取**保持 raw**；独立的仓库盘点类命令**可压缩**；**不安全的混合命令序列保持 raw**；且压缩层**不改 shell 输入、不重跑命令、不改 exit code**。→ 判据：**压缩只动"可以丢细节而不丢判断"的输出**；把带副作用的混合序列塞进 reducer，等于拿可复现性换 token。
+- **★规则缓存按"选中的工作目录"记账，128 个不同目录后释放**：Tokenjuice 在结果用过 **128 个不同 selected working directories** 后释放编译规则缓存；**被忽略的 fallback 目录不计入**；释放后活跃项目在下一个合格结果上重载规则；**规则选择始终按命令的 cwd**。→ 判据：**多 worktree 并行时缓存会周期性掉温**，这是有界内存的设计而不是故障；把"某次变慢"当归因于 reducer 失效会查错方向。
+- **★基准必须同源，否则省下来的数字不可比**：比较两轮要**同 source revision、同任务、同模型、同有效 reasoning effort、同 tool mode、同验证范围**，并以**实际生效的设置**为准；统计**完整任务**——含失败命令、后续模型请求、被省略输出的恢复；**缓存输入单列，不并入总量**。→ 判据：**"小输出 = 省钱"是伪等式**：省了工具输出却多跑两轮模型，净成本可能更高。
+- **★失败面与短输出对照不能从基准里剔掉**：要验证 agent **仍能诊断失败**、**exit code 保持完整**；测试类命令可能被**通用 reducer 顶替**专用 reducer，需检查**实际选中的 reducer**；判断压缩后的诊断是否够用时**保留 raw 输出对照**。→ 判据：**只测成功路径的压缩率，会把排障能力悄悄压没**。
+- **提升层**：工具（reducer 集成边界与缓存记账）/ 工作流（压缩收益的同源基准与失败面验证）/ 可复用 Skill（"装了≠生效、看交付体"的核查清单）。触发词：safe-inventory policy、128 distinct selected working directories、delivered output、same source revision、exit codes remain intact、Code Mode envelope。

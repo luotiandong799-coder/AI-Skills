@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.328.0
+version: 1.329.0
 module: KI
 modules: KI
 ---
@@ -640,3 +640,13 @@ modules: KI
 - **（r975C-4）撤销本身可撤销：恢复前先存当前副本**：后台评审改动技能后，说 `undo` 即由 agent 用 `skill_workshop` 恢复上一版；也可按通知上的 **Undo**、Control UI 的 **Learned** 行、或 `/learn undo <review-id>` 一次撤销**该次评审**的全部改动（每个技能恢复到该评审首次改动前的那版，评审新建的技能则归档）；**再次按下只报"已撤销过"**；`openclaw skills workshop restore <skill> [--version]` 在替换前**先保存当前副本**，所以撤销可被再撤销；刚新建、没有上一版的技能只能归档**。→ 判据：**回滚必须自身可回滚**；覆盖式恢复一旦恢复错版本，就没有回头路。**提升层**：工具/治理。
 - **（r975C-5）学到的技能绕过 allowlist，想隐藏只能归档**：learned skills 属于单个 agent 且**对它始终可见**，**绕过** `agents.defaults.skills` 与 `agents.entries.<id>.skills` 这两个 allowlist；要隐藏只能**归档**；关掉 `plugins.entries.skill-workshop.enabled`（或 `plugins.enabled:false`、或 allow 列表不含 `skill-workshop`）就**停止把已学技能装进 prompt**；自己写的技能（workspace/project/managed/ClawHub/plugin/bundled）**不是** Workshop 技能，要改去它源头改**。→ 判据：**"自动学的"与"手工写的"是两套生命周期**；用 allowlist 管理自动技能，会得到一个绕不过去的黑箱。**提升层**：治理。
 - **（r975C-6）改动只对新会话生效：跑着的会话保留它启动时的那份快照**：改过的技能**在新会话**加载；**运行中的会话保持它开始时拿到的技能快照**；同理草稿模式（`autonomous.mode:"propose"`）下后台评审**不改任何技能**，只存完整拟稿 `SKILL.md`＋理由，草稿**不播报、不加载**，每 agent 最多 **50** 份、满 50 则不再存新草稿，清理与瘦身**只在 `auto` 模式跑**。→ 判据：**"生效时机"要显式写在契约里**；不声明快照语义，改完技能却发现当轮行为没变，就会误判改动失败。**提升层**：工作流/治理。
+
+## r980A · 后台学习审查的调度与改动预算六条（来源：docs.openclaw.ai `tools/self-learning` 261,522B / 77a8907c2a7d，2026-11-20 r980A 本轮实拉；与 §r721C/r723C 触发计数、审查预算合并，本节补调度时序、缓存前缀与改动预算）
+
+- **★排队有"静默窗口"，不是一达标就跑**：达到 10 次迭代后 review 入队，**通常在无 agent 或 reply 活动 30 秒后启动**；同会话后续活动**best-effort 重启这段等待**；**前台回复从不等待 review**，**其他会话的活动也不会阻止它**。→ 判据：**学习不能抢前台**；把 review 当同步步骤会拖慢用户正等的那一轮。
+- **★取消与"不重放"是两条独立规则**：失败或被中断的 review **不重放**，后续合格轮只能**排入新证据**；**重置会话或改权限会取消 review**；改动技能前还要校验**原始 transcript anchor 仍有效**（锚点失效就不改）。另外**只读/查看已学技能不会额外排队** review。→ 判据：**"上次学了一半"不能自动续**；用过期锚点改技能，会把错误结论钉进技能。
+- **★review 是复用缓存前缀的会话分叉，不是新的一次冷启动**：它 fork 已完成轮次的对话，**发送该会话自己的请求**（system prompt、工具定义、prompt-cache key、thinking 设置与历史），**再追加一条 review 指令**，让 provider 直接命中该会话的**缓存前缀**；沿用**前台 provider / model / auth profile / output limit**，并可跑到 agent run timeout。→ 判据：**后台学习最贵的不是思考而是重新灌上下文**；不复用前缀的"每小时复盘"会按倍成本烧输入。
+- **★隔离靠"私有会话 + 关掉重试与 fallback"**：review 跑在**私有会话，永不出现在 transcript**；**禁用模型 fallback 与瞬时 provider 重试**；它是**内部系统工作而非新用户轮**，**user-only 的 reply 钩子（含 Advisor 准入）不执行**，也**绝不重跑用户任务**。→ 判据：**学习失败就该失败**；让它 fallback 到另一个模型继续，会把一次性错误扩散成技能改动。
+- **★一次 review 最多改一处，先列后改**：每次 review **只做一次变更**：先列出已学技能，再**要么锐化该任务类技能里被这次教训改到的那一步，要么在无人覆盖时新建一个聚焦技能**；**不相关的任务类另立技能，而不是在旧技能里加分支**。→ 判据：**一次改十处 = 无法归因**；改动越小，撤销与验证越干净。
+- **★同类技能合并时只留"停之前看得见有效"的步骤，并设事实准入线**：两个技能覆盖**同一任务类**时合并，**保留存活者**，且**只保留停止前可见有效的步骤**；**不吸收**环境相关或瞬时故障、负面断言、以及**只对单次请求成立的细节**（某产品、订单、菜单、日期）。→ 判据：**"这次这么修好了"多半是环境巧合**；把一次性事实写进技能，下个任务就会踩空。
+- **提升层**：可复用 Skill（review 调度、缓存前缀复用、单次改动预算）/ 工作流（取消与不重放、合并同类与事实准入）。触发词：30 seconds with no agent or reply run、not replayed、private session、cached prefix、at most one change、merge、visibly worked。
