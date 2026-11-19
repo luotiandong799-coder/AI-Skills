@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.49.0
+version: 1.50.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -604,3 +604,13 @@ modules: MI,KI
 - **★接收方必须用专用、非主设备身份，失败即闭，绝不回退主身份或缓存令牌**：凭据用 **SecretRefs 且只留在接收方 Gateway**；应**预置一个专用、命名、非主设备身份**，并用源侧既有配对 owner **批准它的精确 singleton publication-read token**；**宽泛 operator token 即使只申请发布范围也被拒**；**不复用人类操作者设备身份**；**缺失身份即失败关闭**——该功能**不创建身份、配对请求或凭据，也从不回退到主身份或缓存 operator token**。→ 判据：**"找不到专用身份就用默认的"是提权后门**——身份选择必须显式且失败关闭。
 - **★Cloudflare 服务令牌只放行边缘连接，不授权会话访问；两层都要过**：接收方可发起**出站 WSS** 连到源 Gateway（不新增监听或隧道），设备读取同时匹配组与规范人员的会话，**请求不能改这些筛选**；**Cloudflare service token 只在边缘接纳 WSS，不授予 OpenClaw 会话访问**，**两层都必须成功**；更改源 URL、身份选择器、凭据引用或其 provider 配置会**使该出站连接退役直到服务重启**；无关配置重载不会；断连/重连**使在途回复失效**；控制台面板可见时**每 5 秒刷新一次，同时只跑一个读**。→ 判据：**"边缘通了就等于能读"是错误归因**——网络准入与数据授权是两层，必须分别验证。
 - **提升层**：工具（发布筛选、专用身份）/ 工作流（撤权与在途读处理）/ 可复用 Skill（共享目录的授权与撤回清单）。触发词：Session Share、canonical owner、profile participant、subagents/incognito/drafts/adopted、revokes in-flight、non-primary device identity、fail closed、Cloudflare service token。
+
+## r980C · 会话检索的可见性与配额六条（来源：docs.openclaw.ai `concepts/session-search` 250,566B / 0457b6f3de03，2026-11-20 r980C 本轮实拉；与 §r959A/r962B 检索契约互补，本节管"查历史会话"的边界）
+
+- **★检索的是"可见历史"，且先按可见性过滤再套结果上限**：工具搜的是**用户在可见历史会话里的 user/assistant 文本**，结果给**会话键、时间戳、角色与短摘录**；**落在调用者有效可见范围外的结果在应用条数上限之前就被移除**。沙箱 agent 仍限于**自己派生**的会话（仅当 spawned-session visibility 开启）；**隐身会话始终排除**；把可见性收窄**不会**让已经缓存的结果继续可见。→ 判据：**"搜到了"必须仍然"有权看"**；先截断后过滤等于把无权内容当命中数占位。
+- **★跨 agent 检索默认开、但由可见性规则管**：Gateway 上**允许非沙箱调用者跨 agent 搜会话（含其他用户的对话）**，**跨 agent 访问默认开启**并受可见性规则约束；可用规则**限制 agent 对**，但**请求者自己的原生子代理与 ACP 子会话仍可达**。**按 peer 的 DM 路由只分离会话上下文，不限制 session-tool 的可见性**。→ 判据：**"私聊=隔离"是误判**；DM 路由不是权限边界。
+- **★摘要保留原文，包括凭据——输出侧不做秘密掩码**：摘录**保留 transcript 原文，包括凭据**；结果只受**条数、摘录长度与 32 KiB 总预算**约束。→ 判据：**别把会话搜索当脱敏通道**；要脱敏得在展示层自己做，工具不会替你遮。
+- **★配额是硬的：查询 ≤4,096 UTF-16、最多 25 条、每条摘录 300 单元 + 省略号、总预算 32 KiB**：查询**必须含文本**；**查询词是字面文本，标点不会变成数据库查询语法**；大 transcript 窗口可能**返回更少消息**以守住源字节上限，但**跳转到指定消息仍保留该条**，方向性历史游标**能跨越大消息而不跳过、也不谎报历史到头**。→ 判据：**"搜不全"先看配额与字节预算**，不是索引坏了。
+- **★重置边界要显式选**：不带参数的返回**最新 reset 相对尾部**；显式请求**包含 reset 前保留历史**；**显式指定当前视图**时，**reset 前保留的行仍按当前视图行为**并可能带上 reset 后的轮次；**显式打开当前视图之外的活跃路径行，会打开它原来那个已关闭区间**。→ 判据：**"reset 之后搜不到老内容"通常是没显式要**；反过来，把 reset 前历史当当前上下文会重放已结束的会话。
+- **★缺失或越界就是空，不猜也不跨会话**：SQLite transcript 历史里，**缺失或不在路径上的消息返回空历史**，而不是去邻接区猜；**不属于所选 session key 的消息被拒绝**；这些规则在**无 Gateway 的本地嵌入式模式同样适用**。→ 判据：**"返回空"是一个结论**；顺着空结果换 key 硬凑，会把别人的会话拼进来。
+- **提升层**：工具（session_search 的过滤顺序与配额）/ 工作流（reset 边界与跨 agent 可见性）/ 可复用 Skill（"查到≠有权看、摘要不脱敏"的核查口径）。触发词：visibility rules before result limits、cross-agent access on by default、4,096 UTF-16、at most 25 hits、300 UTF-16、32 KiB、reset-relative tail。

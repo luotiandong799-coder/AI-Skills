@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.3.0
+version: 3.4.0
 module: SI
 modules: SI,EI
 ---
@@ -330,3 +330,13 @@ modules: SI,EI
 - **★以频道名义发的帖子不算 bot 作者，因此不受该守卫约束**：**以 chat 名义发送的消息不署名 bot 作者**，因此**匿名 group admin、linked-channel 转发、没有 bot 作者的 channel post 从不计数**；**两个只以频道名义发帖的 bot 因此不受此护栏约束**；**无法可靠暴露入站 bot 身份的渠道应继续用常规 self-message 与访问策略过滤，不应 opt in**。→ 判据：**"看起来像 bot 就计数"会误判**——护栏只能建立在可验证的双侧身份事实上。
 - **★预算数的是"参与者轮次"不是物理消息；内部续轮有独立身份且不改阈值**：一个参与者轮次可能通过**分块、预览或 message-tool 发送产生多条物理消息**，**协调器不把这些消息计入预算**；**其内存预算按 channel/account/conversation/thread 作用域**；**内部续轮有独立身份**，所以**普通入站去重不会抑制它们**，它们**也不改变传输对守卫的阈值**，更**不替代渠道的 bot 准入与 self-message 策略**——来自平台的 bot 消息仍应保留这些保护。→ 判据：**"按消息条数计数"会让长回复自己触发限流**——计数单位必须是轮次，且续轮不能被误当外部入站。
 - **提升层**：工具（环路护栏参数）/ 工作流（多渠道优先级与作用域）/ 可复用 Skill（bot 互联的防环配置清单）。触发词：botLoopProtection、maxEventsPerWindow 20、windowSeconds 60、cooldownSeconds 60、both directions same pair、narrowest override、Telegram forum topics、channel-identity posts。
+
+## r980C · safe-bin 参数校验的边界六条（来源：docs.openclaw.ai `tools/exec-approvals-advanced` 322,436B / d988c862b235，2026-11-20 r980C 本轮实拉；与 §r963B 工具策略钩子、§r974A 主机执行审批互补，本节管自动放行的判定形状）
+
+- **★safe bin 是"窄快路"，只服务流过滤器**：位置参数文件与路径样 token 使它们**只能操作传入流**；把它当通用自动放行是误用——**要执行子命令、读文件的场景应写显式 allowlist 并保留审批提示**。→ 判据：**"这个 bin 在默认安全名单里"不等于"它可以读任意文件"**。
+- **★校验只看参数结构，绝不查文件是否存在**：判定**只依赖参数结构、不做宿主文件系统存在性检查**，以避免**通过 allow/deny 差异形成文件存在性 oracle**；**面向文件的选项对默认 safe bin 一律拒绝**；**长选项必须被识别**（**未知 flag 与歧义缩写都拒绝**）；默认 bin 的**已知只读布尔 flag 接受**，**未知短 flag 拒绝并落到配置的审批策略**。→ 判据：**"能不能跑"应由参数语法决定**；用"文件在不在"当判据，本身就是在泄信息。
+- **★有状态语义的命令禁止进 safe bin**：**会加载模块或启动文件的命令永远不能当 safe bin**，因为其语义无法被参数结构约束；**要用就走显式 allowlist 或审批提示**。→ 判据：**"它看起来只读"不算**；能改行为的启动文件会把快路变成后门。
+- **★重定向与命令替换在 allowlist 模式一律拒绝**：**重定向不受支持**；**命令替换（含双引号内）在 allowlist 解析期就拒绝**，改单引号或数组才安全；**在复合/数组值上带下标的写法也拒绝**（bash 会求值）；**未键控数组仍允许**；**前导环境变量赋值**另行处理。→ 判据：**"参数看着无害"要连 shell 语法一起看**；一个 `$(...)` 就能把白名单命令换成任意命令。
+- **★受信目录要最小，包装器要解析到内层可执行文件**：safe bin **必须从受信二进制目录解析**（系统默认 + 显式配置），默认目录**刻意最小**；**透明 dispatch 包装器按内层可执行路径判定**而不是包装器路径；**shell 多路复用器**按同一原则处理。→ 判据：**放行 `/usr/bin/env`、包装脚本等于放行任意程序**；判定对象必须是最终被 exec 的那个文件。
+- **★macOS 伴生审批里，含 shell 控制符的原文按 allowlist miss 处理**：**原始 shell 文本含 shell 控制或（特定）字符时，除非 shell 二进制本身在 allowlist，否则视为未命中**。→ 判据：**审批端点的解析差异本身是绕过面**；宁可落到人工审批，也不要在两个解析器之间赌一致。
+- **提升层**：工具（safe-bin 判定形状与受信目录）/ 工作流（参数结构优先、拒绝 shell 语法糖）/ 可复用 Skill（自动放行清单的最小化复核）。触发词：stream filters、no host filesystem existence checks、file-existence oracle、unknown flags、command substitution、dispatch wrappers、allowlist miss。
