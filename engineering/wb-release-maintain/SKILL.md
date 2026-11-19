@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.269.0
+version: 1.270.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -579,3 +579,13 @@ modules: EI
 - **★工具拆分只授予"原本就有的动作的交集"**：没有 `meta.migrations.skillLibraryToolSplit: true` 时，Doctor 在**任何列了 `skill_workshop` 却没覆盖 `skill_library` 的工具策略**里补上 `skill_library`；若 `tools.gatewayPolicy` 原本允许 `skill_workshop`，则给 `skill_library` **`skill_workshop` 动作与 personal-library 动作的交集**——**绝不授予缺失或仅 Workshop 动作表里没有的权限**。Doctor 随后记 marker；普通配置写入也可记 marker，但**只延伸上一份文件以来未变的策略**；marker 一旦存在，**不再为这次拆分工改工具策略**。→ 判据：**迁移不得成为提权通道**——"新增一个工具名"要按动作集取交集，不能整份复制。
 - **★插件策略迁移要用 marker 锁一次性，且不碰 `plugins.enabled`**：在配置记下 `meta.migrations.skillWorkshopPlugin: true` 之前，运行时与校验**持续忽略旧的 `plugins.entries.skill-workshop`（含旧设置）与 `plugins.deny` 里的同名 id**，校验提示 Doctor 会移除它们；Doctor（含 update 期间）删除旧策略并记 marker；**该年代的非空 `plugins.allow` 从未治理过 Workshop，所以 Doctor 把 `skill-workshop` 加进去**，老用户继续可用；**Doctor 从不改 `plugins.enabled`**。旧 entry/deny 仍被忽略时，**改 `plugins` 的配置写入被拒**并提示先 `openclaw doctor --fix` 再重试；迁移完成后，独占 `plugins.allow` 不含它、或 `enabled:false`，会让学到的技能**不加载**，Doctor 的 Workshop 健康检查会对这两个开关告警。→ 判据：**"默认开启"的组件在迁移期最容易被旧策略静默关掉**——用 marker 记录一次性迁移，比每次启动重新猜状态可靠。
 - **提升层**：工作流（迁移顺序与发布门）/ 工具（Doctor 修复、marker、备份流程）/ 可复用 Skill（配置迁移检查清单）。触发词：known migrations before removing unrecognized keys、private config copies、retired key read rejection、A2UI backup、inert HTML source previews、skillLibraryToolSplit、skillWorkshopPlugin marker。
+
+## r978B · 降级与回滚六条：状态越界只能还原备份 · 服务拒绝新配置要换新二进制 · 上一包与迁移原件分账 · 删不掉的备份不算失败 · 启动器比对字段 · 预检"未验证"不等于没运行（来源：docs.openclaw.ai `install/updating/rollback-and-recovery` 303,599 B / `6fd7609c324f`，2026-11-20 r978B 本轮实拉）
+
+- **★状态一旦迁移到旧版不支持的格式，唯一受支持的恢复是"还原已验证的预更新备份"**：升级完成并核对**会话历史**之后，才能退役恢复原件或做数据库迁移；**一旦状态已迁移到旧版本支持的格式之外**，受支持的恢复就是**用匹配版本还原一份已验证的预更新备份**。**不要重建已退役的表，也不要改 schema 标记来绕过校验**；**数字 schema 版本相同也不代表可降级**（旧修订可能仍要求那张已退役的表）；已有库保留旧表与行也**不足以证明**降级兼容。→ 判据：**"版本号对得上"不是兼容性证据**——降级判据是"旧版能读这份状态"，不是"schema 数字相等"。
+- **★旧服务拒绝新配置时，正确动作是换新二进制或从新装重装服务，不是改配置迁就**：当旧 Gateway 服务拒绝**新版写出的配置**时，跑**更新的 OpenClaw 二进制**，或用**那个新安装重装服务**；注意 **systemd 环境或 unit drop-in 里设置的值**也会影响服务。**覆盖开关只用于有意的 CLI 恢复动作**，它**不反向迁移、也不绕过数据库兼容检查**。→ 判据：**"把配置改回旧格式"会把一次版本问题变成两份不一致的状态**——先让运行者升级，再谈配置。
+- **★上一版包与迁移原件是两本账，清理不等于备份**：更新器在激活期间**保留上一版包**，**恢复失败、无法证明安装可用时继续保留**；**已验证健康的更新会退役它自己的迁移恢复原件与原始状态捕获**；**清理不管理包或 Git 运行时备份**；**保留的迁移原件不是一份完整的预更新备份**。→ 判据：**"有回滚包"≠"有可还原的数据"**——包回滚与状态还原必须分别核对。
+- **★删不掉旧包备份仍然算成功，但必须点名那个备份**：一次**已验证的更新**若无法删除**过时的包备份**，**仍然成功**，但会给一条**点名该备份**的警告；这包括**切到包安装时被挪到一边的、指向 dev checkout 的 npm link**；按提示安全移除该链接。**备份链接被替换或不可读、备份目录被另一个写者替换**，仍然**失败**。→ 判据：**"清理失败"与"更新失败"要分开**——把可清理项升级成失败，会让健康更新反复回滚。
+- **★启动器备份的比对字段是类型/目标/所有权/模式/内容**：启动器备份**比较链接类型与目标，另在可保留时比较所有权**；**符号链接权限位不阻塞更新**；支持时**复制 macOS 链接模式**；**普通文件启动器仍要求模式与内容匹配**；备份校验失败时，报告**点名不同的字段与保留的失败副本**供检查后再重试。→ 判据：**"链接能打开"不算备份有效**——软链与普通文件的校验条件不同，按同一套比会漏。
+- **★预检里的"未解决服务路径"是未验证，不是"没有 Gateway 在跑"**：预检诊断会给出**更新安装与二进制、检测到的运行时、以及被检查时的服务安装**；**服务路径未解决意味着无法验证**，不是没有 Gateway；**服务管理器不可用只给警告并跳过自动重启**；**所有权拒绝必须先解决报告的不匹配再重试**；安装路径不同要先**对齐入口点**再考虑重装；**改 shell 的 Node 不会更新服务定义**，要通过目标安装的绝对启动器重试。→ 判据：**"查不到"要报"未验证"**——把它当成"不存在"，会让排障朝错方向重装。
+- **提升层**：工作流（降级判据与还原顺序）/ 工具（预检字段、启动器备份比对）/ 可复用 Skill（升级回滚检查清单）。触发词：restore verified pre-update backup、schema marker bypass、newer binary、previous package、npm link、launcher backup compare、service path unresolved。
