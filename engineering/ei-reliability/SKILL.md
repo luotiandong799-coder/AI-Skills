@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 1.8.0
+version: 1.9.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -129,3 +129,14 @@ version: 1.8.0
 - **（r961C-4）批量修复先 `dryRun`，再按同一 dryRun 值追 `nextCursor` 到 `null`**：`knowledge_relink` 在调用者授权分区内运行，**需要写入已启用**；`dryRun: true` **只报计数与每类最多 10 个样例、不发布**——原文要求**先跑它**；`limit` **1–500，默认 100**，约束单次检查多少条未链接 claim；续跑要**用同一个 `dryRun` 值跟 `nextCursor` 直到它为 `null`**；`include: "all"`（仅 dry run）**列出所有既无链接页也无 source page 的当前 claim，不管它是哪个工具存的**——但 **relink 只链 remembered claims，其余是留给人/agent 复核的**。→ 判据：**"预览—分批—收尾"三步要成套**；只给 dryRun 不给 cursor，等于逼用户一次跑全量。**提升层**：工具/可复用 Skill。
 - **（r961C-5）排期用主机时区的本地民用时间，跳变与非法配置都有明确行为**：这一趟**默认开，每天 Gateway 主机时区 03:30**；它走**插件服务调度器**，所以**不出现在 automations 列表**；`schedule` 是**五字段 cron**（分/时/日/月/周）。规则细节：**春季前跳那天被跳过的午夜槽，不会丢弃次日匹配的槽**；**配置的时刻在前跳中不存在时就被跳过**；**非法 schedule 或时区不会禁用插件**——只是**不排期 + 记一条警告 + Settings → Maintenance 显示该错误**。→ 判据：**时区跳变要当成常态而不是异常**；写成"每天 03:30 一定执行"，一年会至少错一次。**提升层**：工具/工作流。
 - **（r961C-6）运行边界：按 store/分区逐页、坏 store 不阻断其它、绝不同时跑两趟、停机错过会补跑**：每趟**遍历每个 store 及其每个会话分区，一页 500 条 claim**；**尚不存在或未就绪的 store 被跳过且绝不创建**；**一个 store 失败不阻断其它 store**；**插件重载或 store 重新分配会结束当前这趟**。**下一槽位与上次结果持久化在 `<state>/knowledge/registry.sqlite`**；**若某槽位在 Gateway 停机期间过去，下一趟在启动后 60 秒补跑**；**两趟绝不并发**。状态面：Settings → Maintenance 显示排期、下次、上次与每 store 计数；**有 `operator.read` 及以上、且 `operatorRead` 为真**的运维者可读同一份数据；每趟**只记一行汇总，任一 store 失败就升级为警告**。另有一条清晰分工：**维护只跑 relink、从不启动 agent 回合**；解析不了的 claim 交给单独的 agent 复核流程（默认每周日 03:45 或按需每晚 03:45，排在 03:30 之后），**会话分区不参与复核**。→ 判据：**常设任务的失败要"局部化 + 可补跑 + 不并发"**；一条坏数据让整趟停摆，是维护任务最常见的退化方式。**提升层**：工作流/可复用 Skill。
+
+## r962C · 事件钩子六条：三档"可用"分开 · 重载先备后换 · 本地/远程与 agent 作用域 · 同事件串行不同事件不串 · 无超时无队列无 exactly-once · 钩子是可信代码非沙箱（来源：OpenClaw 官方《Hooks》`docs.openclaw.ai/automation/hooks` 12,613 B / `245f4ddb0db8`，2026-11-19 实拉）
+
+- **（r962C-1）"可用"要拆成三档：满足要求 / 配置启用 / 已加载，CLI 只证明前两档**：**Requirements satisfied**（该 hook 的 OS、二进制、环境、配置要求在检查主机上通过）/ **Enabled by config**（per-hook 或来源策略允许，**工作区 hook 需显式 opt-in**，bundled 与 managed 在大范围发现开启时不需要那个 per-hook 开关）/ **Loaded**（运行中的 Gateway 选中它、import 了 handler、注册了事件，还需要总开关与配置的名字选择都允许）。**CLI 的 `ready`、`eligible`、`loadable` 只描述前两项加非空事件列表**——**不证明 Gateway 导入过 handler、不证明全局选择包含它、不证明它的事件触发过**。**验证要落到真实副作用或 hook 专属日志**：跑 `command-logger` 后到 `<state>/logs/commands.log` 里找那条带 `"action":"new"`/`"reset"`、时间与 `sessionKey` 的 JSON 行——**这证明 handler 跑过，而 `openclaw hooks check` 单独不证明**。→ 判据：**"装上了"和"跑了"之间隔着三层**；把 CLI 的 ready 当运行证明，是自动化排障里最常见的假阳性。**提升层**：工具/工作流。
+- **（r962C-2）热重载是"先全部备好再一起替换"，失败就保留旧的一组，且不回放 startup**：**配置重载会先把选中的 handler 准备好，再一起替换**；**某个选中 handler 加载失败时，旧 handler 继续生效**；**已经在跑的事件用它原来的 handler 跑完，后续事件用新选择**；**重载不会回放 `gateway:startup`**。→ 判据：**热更新的安全边界是"旧配置仍在服务"**；逐个替换会在中途出现"一半旧一半新"的混合状态。**提升层**：工作流/工具。
+- **（r962C-3）作用域三条：查清单可回退、改配置只改本地、`--agent` 只选工作区不是隔离注册表**：`hooks list`/`info`/`check` 请求的是**所选 Gateway 的清单**；**隐式本地 Gateway 在不可用或缺少 report 方法时可以回退到本地发现**；**配置了远程 Gateway 或显式 `OPENCLAW_GATEWAY_URL` 时不回退到本机的 hooks**。`hooks enable`/`disable` **永远检查并修改本地配置，不通过 RPC 改远程 Gateway**——要在目标主机上跑。`--agent
+` **选的是要检查的工作区，不是隔离的 hook registry**；保存的 `hooks.internal.entries.
+` **是全局的**；Gateway **只从它选中的工作区把目录 hooks 加载进进程级 registry**，**不会因为你检查过某个 agent 就加载所有 agent 的 `hooks/` 目录**；**要只对某个 agent 生效，handler 必须自己过滤事件的 agent 或 session**。→ 判据：**"检查范围"和"生效范围"是两件事**；把 `--agent` 当开关，会让一次检查意外改变全局行为。**提升层**：工具/可复用 Skill。
+- **（r962C-4）同一事件内串行（家族先、精确后、组内按注册），不同事件之间不串行**：**同一事件的 handler 顺序执行：family listeners 先，exact listeners 后，组内按注册顺序**；dispatcher **await 每个 handler、捕获并记录抛出的错误、然后继续后面的 handler**；**目录 hooks 没有 priority 选项**。同时明确：**这不串行化不同事件**——**消息通知、补丁通知与自动 reset 可以与其它事件和 agent 处理重叠**。→ 判据：**"顺序"只在单个事件内成立**；跨事件假设有序，会在并发下得到间歇性错序。**提升层**：工作流。
+- **（r962C-5）没有任何保证：无通用超时、无取消信号、无持久队列、无自动重试、无 exactly-once**：原文逐条否定：**没有通用 handler 超时、没有取消信号、没有持久事件队列、没有自动重试、没有 exactly-once 保证**；**重启或进程退出会丢在飞的工作**。要求：**副作用短且有界**——属于该 handler 的活要 await、**网络调用设超时、限制数据量、把操作设计成可重复**，让重试不产生重复效果；**别用 `void doHeavyWork(event)` 当通用解法**——那段工作**逃出了 handler 的等待与错误边界，可能活得比它的 session 或进程更久**；**需要持久 job 生命周期就用自有它生命周期的 automation 或 service**；**长命 timer、watcher、socket、client 属于有显式 shutdown 生命周期的 plugin service，不属于请求/事件 handler**。→ 判据：**"事件"是通知，不是任务队列**；把后台活塞进 handler，等于用一次进程重启丢掉它。**提升层**：工作流/可复用 Skill。
+- **（r962C-6）内部钩子是可信代码、不是沙箱：它拿 Gateway 的文件系统/网络/环境权限**：**Internal hooks 是 trusted code，不被沙箱隔离**——**它们以 Gateway 进程的文件系统、网络与环境访问权限运行**；**启用前要审代码，尤其来自工作区或下载包的代码**。数据面纪律：**尽早过滤无关事件**；**不要记录消息正文、整份配置对象或凭据**——消息与会话数据可能是私密的；**只保留副作用所需的最小数据、保护输出文件、设置保留期**；**尝试完不打算留这些记录就关掉该 hook**。→ 判据：**"装个钩子"等于给一段代码 Gateway 级权限**；按装插件而不是按写配置来审。**提升层**：模型/工具。
