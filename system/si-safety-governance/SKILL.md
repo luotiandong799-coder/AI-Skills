@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.2.0
+version: 3.3.0
 module: SI
 modules: SI,EI
 ---
@@ -320,3 +320,13 @@ modules: SI,EI
 - **★七种非明确允许的决定全部 blocking，`allow-always` 只有实现持久化才真持久**：Gateway 创建带 `plugin: ID` 的 pending approval 并投到可用审批面；`allow` 继续当前调用并把决定交给插件；`deny` 以被拒工具结果阻断；**超时阻断**；**取消（run 中止）阻断**；**没有可用审批路由也阻断**；**只有请求中确切允许的 `allow-once`/`allow-always` 才放行**，**未知、畸形、不匹配、缺失、超时一律阻断**；`allow-always` **只有在请求插件或运行时实现了持久化时才持久**。→ 判据：**审批的默认结果必须是"不放行"**——把"没答"当"同意"，等于把审批做成装饰。
 - **★参数覆盖在请求时快照、批准后才应用，低位钩子只能拦不能改**：如果钩子同时返回 `params`，OpenClaw 在**请求审批时快照基础参数与这些覆盖值**，**只在批准成功后才应用覆盖**；**更低优先级的钩子仍可 block，但不能改写被 pending 审批覆盖的参数**。`allowedDecisions` 只限制展示的按钮与命令，**Gateway 会拒绝请求未提供的决定**。→ 判据：**"批的是哪一份参数"必须有快照**——批准后还能被后来的钩子改写，等于批了 A 执行了 B。
 - **提升层**：工具（审批契约字段、scope 消毒）/ 工作流（决定语义与参数快照）/ 可复用 Skill（审批提示设计清单）。触发词：title 80、description 512、severity critical、allowedDecisions、timeoutMs 120000/600000、scope display-only、allow-always durable。
+
+## r979C · Bot 环路防护六条：双侧同对计数 · 20/60s 预算 + 60s 冷却 · 只限 bot 对 · 最窄覆盖优先 · 匿名频道帖不计数 · 物理消息不计入预算（来源：docs.openclaw.ai `channels/bot-loop-protection` 253,925 B / `e5c7c0f354fa`，2026-11-20 r979C 本轮实拉）
+
+- **★bot 消息走与人相同的准入检查；显式拒绝仍然优先**：支持该能力的渠道**可以接受其他 bot 写的消息**，**按与人类相同的 sender 检查准入**；Discord/Mattermost/Slack **默认在常规 mention 与访问规则下接受**；**显式 deny 仍会关闭 bot 触发的轮次**；**bot 消息即使未被准入为轮次，也可以作为会话上下文可见**。→ 判据：**"是 bot 就一律拒"与"是 bot 就一律收"都过头**——准入与上下文可见性要分开。
+- **★配对环路按"双向同一对"算，滑窗超预算后进入冷却抑制**：该守卫是**滑动窗口速率护栏**，因此**低于预算的慢速往返可以继续**；由**核心 inbound reply runner** 执行；每个渠道把入站事件映射为通用事实：**account/scope、conversation id、sender bot id、receiver bot id**；核心**按两个方向跟踪同一对（A→B 与 B→A 算同一对）**，应用滑窗预算，**超预算后在冷却期抑制该对**。→ 判据：**"只数单向"会被乒乓穿透**——环路计数必须以对为单位、双向合并。
+- **★默认 20 条 / 60 秒窗 / 60 秒冷却；人类消息、单 bot、自消息过滤与预算内回复都不受影响**：内建默认 **`enabled: true`、`maxEventsPerWindow: 20`、`windowSeconds: 60`、`cooldownSeconds: 60`**；该守卫**不影响人类撰写的消息、单 bot 部署、自消息过滤，以及仍在预算内的 bot 回复**。→ 判据：**"开了防护就会误伤正常对话"是误判**——默认参数只针对 bot 对的高速往返。
+- **★覆盖按最窄优先逐键合并；Feishu 只用共享基线，Telegram 全论坛共用一个预算**：支持渠道**在共享默认之上逐键叠加自己的配置**，优先级**最窄优先**；**Feishu 有意只用共享基线**；**Telegram 一个预算覆盖同一 forum chat 的所有 topic**，所以**一对不能靠换 topic 重置预算**，**冷却也会在该 chat 其他 topic 里扣住这对的轮次**；**每个被丢弃的轮次都会写一条记录**。→ 判据：**"换个房间就清零"是绕过口**——预算的作用域必须覆盖可切换的容器。
+- **★以频道名义发的帖子不算 bot 作者，因此不受该守卫约束**：**以 chat 名义发送的消息不署名 bot 作者**，因此**匿名 group admin、linked-channel 转发、没有 bot 作者的 channel post 从不计数**；**两个只以频道名义发帖的 bot 因此不受此护栏约束**；**无法可靠暴露入站 bot 身份的渠道应继续用常规 self-message 与访问策略过滤，不应 opt in**。→ 判据：**"看起来像 bot 就计数"会误判**——护栏只能建立在可验证的双侧身份事实上。
+- **★预算数的是"参与者轮次"不是物理消息；内部续轮有独立身份且不改阈值**：一个参与者轮次可能通过**分块、预览或 message-tool 发送产生多条物理消息**，**协调器不把这些消息计入预算**；**其内存预算按 channel/account/conversation/thread 作用域**；**内部续轮有独立身份**，所以**普通入站去重不会抑制它们**，它们**也不改变传输对守卫的阈值**，更**不替代渠道的 bot 准入与 self-message 策略**——来自平台的 bot 消息仍应保留这些保护。→ 判据：**"按消息条数计数"会让长回复自己触发限流**——计数单位必须是轮次，且续轮不能被误当外部入站。
+- **提升层**：工具（环路护栏参数）/ 工作流（多渠道优先级与作用域）/ 可复用 Skill（bot 互联的防环配置清单）。触发词：botLoopProtection、maxEventsPerWindow 20、windowSeconds 60、cooldownSeconds 60、both directions same pair、narrowest override、Telegram forum topics、channel-identity posts。
