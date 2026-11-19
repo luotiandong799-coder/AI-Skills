@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 1.7.0
+version: 1.8.0
 module: SI
 modules: SI,EI
 ---
@@ -173,3 +173,12 @@ modules: SI,EI
 - **（r963A-4）`cleanedBody` 是"准备好的运行提示"，不是发送者原文**：示例里匹配的是**一个独有标记**，而不是假设该字段只含用户原文——**`cleanedBody` 可能包含频道上下文**；typed handler 收到 `(event, ctx)`，**`ctx.agentId`、`ctx.sessionKey`、`ctx.runId` 在许多钩子上是可选的、可能缺失**；**注册不会自动限定到某个 agent 或会话，需要时在 handler 里自己检查上下文**；插件配置要从注册闭包里的 `api.pluginConfig` 读，**typed hooks 没有统一的 `event.context.pluginConfig`**（那是 internal `api.registerHook` 的事件契约）。→ 判据：**"清洗后的正文"仍可能夹带系统拼装的内容**，用它做判定要匹配独有特征。**提升层**：模型/工具。
 - **（r963A-5）入口变换必须 fail-closed，且必须早于持久化**：注册 `before_channel_ingress` 前先检查 **`api.runtime.capabilities?.includes("channel-ingress-transform-v1")`**——**需要"入库前隐私处理"的插件必须在宿主不支持时拒绝工作，并确认 handler 真的注册上了**，因为**handler 缺失或被权限挡掉并不会保护入口**。执行语义：**event 是 provider 的原始传输值，不是归一化的聊天消息**，要在策略插件里校验形状、通过 `api.runtime.config.current()` 读当前设置，返回 `{ event: replacement }`（**返回 `void` 或省略 `event` 就保留前值**）；**更高优先级的 handler 先跑，每个 handler 拿到"最新替换值的隔离副本"，返回后不得再改保留值**；**错误、超时（默认 15 秒）、取消、插件授权失效都会拒绝入库，绝不回落到保存原始事件**；**错误诊断省略策略异常内容，因为它可能含私密负载**；`signal` 要传进策略 I/O 并给自己的活设界；**这个钩子不改写已有队列行，也不在已清洗行被认领时重跑**，且**它跑在 `inbound_claim`、`message_received` 与 transcript 钩子之前——后者保护不了原始持久负载**。→ 判据：**隐私清洗只有"入库前 + 失败即拒收"才是真保护**。**提升层**：工具/工作流。
 - **（r963A-6）两个信任边界：worker 自报的 systemPrompt 不可信；异步 handler 的结果会被丢弃**：**Gateway 无法验证宿主本地系统提示的字节，一个有 bug 或被攻破的 worker 可以谎报 `systemPrompt`**——**插件不得把该字段当信任边界或用它证明 worker 行为**；**要求最终系统上下文的策略必须拒绝缺失 `systemPrompt` 的旧 worker，或改用更新过的 worker/受支持的本地 runner**；**`before_agent_run` 也不能当 Codex 或 Copilot 的输入门**（原生工具、转录与压缩边界各不相同）。另一条执行边界：**持久化改写必须同步返回 `{ message }`，`async` handler 的结果会被忽略**；**超时只结束宿主的 await，不结束插件工作**——要传 abort signal 并自己限界；合并规则也分两种：**`message_sending` 用最后返回的内容，`reply_payload_sending` 把每次更新后的负载继续往后传**。→ 判据：**"它自己说的"不算证据，"我等到它返回"也不算它停了**。**提升层**：模型/工具。
+
+## r963B · 工具策略钩子六条：block 是终局 · params 各看原始副本 · 审批冻结参数快照 · 设备身份会被移除 · trigger 只是元数据 · 缺字段按未证明处理（来源：OpenClaw 官方《Tool call policy hooks》`docs.openclaw.ai/plugins/hooks/tool-policy` 17,236 B / `b1c8e903083c`，2026-11-19 实拉）
+
+- **（r963B-1）`block: true` 是终局并跳过更低优先级；`block: false` 等于没有决定**：typed 生命周期 gate 的裁决语义：**`block: true` 终止流程并跳过更低优先级的 handler**；**`block: false` 被当作"没有决定"而不是"放行"**。→ 判据：**"显式放行"和"没表态"必须同义化**；把 `false` 当批准用，会让低优先级策略失去发言权。**提升层**：工具/可复用 Skill。
+- **（r963B-2）参数改写是"各看原始副本、最后返回者胜"，不是流水线叠加**：返回 `params` 改写宿主拥有的工具参数；**每个 handler 看到的是原始事件的隔离副本，而不是前一个 handler 改写后的结果**；**在被请求审批之前，最后返回的 `params` 生效**。→ 判据：**多钩子改同一参数是"覆盖"不是"合并"**；想让两个策略叠加，必须显式合并后返回。**提升层**：工具。
+- **（r963B-3）第一个 `requireApproval` 胜出并冻结参数快照：后到的只能 block，不能改被批准的参数**：**第一个 `requireApproval` 生效，其 plugin id 由宿主盖章**；它**冻结所选参数快照**——**后续 handler 可以 block，但不能改已批准的参数**；**更低优先级的 `block: true` 仍可在高优先级已请求审批之后阻断**；`requireApproval` 会**暂停 agent run 并通过插件审批询问用户**，`/approve` 同时能批 exec 与插件审批；`onResolution` 收到 `allow-once`/`allow-always`/`deny`/`timeout`/`cancelled`。→ 判据：**审批的对象必须是"那一刻的具体参数"**；批准后再让人改参数，等于批了一份没看过的命令。**提升层**：工具/模型。
+- **（r963B-4）`derivedPaths` 是尽力而为的提示，可能不全也可能多算**：`event.derivedPaths` 对 `apply_patch` 这类知名工具信封给出**宿主推导的目标路径提示**，但**这些路径可能不完整，也可能超出工具实际会碰的范围（例如输入畸形或不完整时）**。→ 判据：**路径策略不能只靠推导值做唯一判据**；把它当权威清单，会在畸形输入下漏拦或多拦。**提升层**：工具。
+- **（r963B-5）设备身份是"证明过才算"，一旦被别的设备转向就丢弃**：`ctx.requester` 是宿主推导的发起者，可含 `channel`、`accountId`、`senderId`、`senderIsOwner`、provider 原生 `roleIds`，以及 `deviceId`——**后者是 Gateway 校验签名之后、发送该轮的配对设备，绝不是请求参数或客户端名字**；**一旦另一台设备或无设备来源把输入 steer 进这个 run，`deviceId` 就被丢弃**；**`ctx.trigger`（`user`/`cron`/`memory`）只是元数据，永不授予 owner 身份、也不覆盖 requester 校验**，producer 没提供时该字段缺失；**其它工具钩子不会自动获得这个字段**。→ 判据：**缺字段要按"未证明"处理**；设备白名单的默认分支必须是拒绝，而不是"没有 deviceId 就放过"。**提升层**：模型/工具。
+- **（r963B-6）授权判断要求字段时必须拒绝，而不是用缺失字段当默认放行**：原文两处明说：**缺失字段是"未证明"，不是"错误保证"——策略需要这些字段时就拒绝该动作**；设备策略示例也把注释写成"**Absent means unproven：无设备客户端、系统 run、或被别的设备 steer 过的 run**"，并落到 `block: true`。另一半边界：**原生工具中继的契约更窄**——**Codex 原生工具只对 shell 或 `apply_patch` 的 `command` 以及 MCP 参数（在大小、深度、数字精度限制内）应用改写，其它改写一律 block**；**`before_tool_call` 不需要会话访问 opt-in**。→ 判据：**"拿不到证据"与"证据说明没问题"必须走相反分支**。**提升层**：模型/工具。
