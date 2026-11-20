@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.23.0
+version: 2.25.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -340,3 +340,20 @@ version: 2.23.0
 - **（r988B-3）恢复输入留在转录里但对 Control UI 聊天流隐藏；继续的答复作为独立回合可见**：定时自动化保留自己的 cron owner，关停不会把中断的那次变成 operator resume 请求或权限错误提示，重试与下一跳归调度器。→ 判据：**内部恢复指令不进用户视野，用户只看到"又答了一段"**；把系统注入文案展示给用户，会被误读成对话内容。
 
 - **提升层**：工作流（关停预算与恢复可见性）/ 工具（不可取消 provider 的边界）。触发词：abort-settle two seconds、terminal partial reply、ignores cancellation、retained until closed、hidden from chat feed、cron owner retained。
+
+## r988C · 状态目录单 owner 协议：先拿所有权再绑端口 · 年龄不撤销活 owner · 不可验即拒绝 · 清理保留 owner 与投影（来源：docs.openclaw.ai `gateway/gateway-lock` 272,255B / sha256 fb963043a70b，2026-11-20 r988C 本轮重新实拉；逐串命中 `Only one gateway process should own a state directory` / `Startup establishes state ownership before publishing compatibility metadata and binding its listener` / `waits up to five minutes` / `checks ordinary contention every 250 ms` / `An unverifiable owner remains protected regardless of heartbeat age` / `Age alone never revokes a live owner` / `A dead process or a verified changed process start identity permits recovery` / `Destructive cleanup preserves the process owner and compatibility projection` / `Cleanup refuses redirected database or runtime-lock paths`）
+
+- **（r988C-1）所有权在"发布兼容元数据 + 绑定监听端口"之前就建立**：每个 server 启动都走同一准入（含容器引导起的临时 Gateway）；托管 server 复用 run loop 的 owner 负责重启交接，关闭一代不释放 owner。→ 判据：**先拿锁再对外声称能服务**——反过来会出现"端口已开、状态被别人改"的窗口。
+- **（r988C-2）等待有界、检查有节奏：最多 5 分钟，普通争用每 250 ms 复查；不可验证的 owner 无论心跳多老都受保护，必须人工在其停止后恢复；年龄本身永不撤销活 owner**：回收只认"进程已死"或"进程启动身份已变"。→ 判据：**超时是"报错退出"，不是"抢锁"**；把超时当租约到期，等于给双写开门。
+- **（r988C-3）平台差异要落到证据上**：macOS 用硬件身份摘要 + boot 身份证明前 owner 已停（主机名变了也能判）；Linux 因 machine ID 可克隆/跨启动变化，仍按 PID 命名空间验；无法确认进程身份就停掉记录持有者再重试，**不要在它可能还活着时删锁**。→ 判据：**恢复判据必须是"证明已死"，不是"看起来像死"**。
+- **（r988C-4）销毁式清理保留 process owner 与兼容投影，新启动仍被挡到原生资源结算完；清理拒绝被重定向的库/锁路径**（删内部 symlink 可能在原文件仍锁着时选中新 owner）；整个状态根的别名仍支持。→ 判据：**清理不能顺手把归属一起清掉**；先解析真实目录再删。
+
+- **提升层**：工具（进程独占与锁协议）/ 工作流（崩溃恢复判据）。触发词：state ownership before bind、5-minute wait、250ms contention、unverifiable owner、age never revokes、machine digest、refuse redirected lock path。
+
+## r988C · 云工作机生命周期：释放要确认、清理失败可见并重试、快照按仓库复用但 setup 变更需冷建（来源：docs.openclaw.ai `gateway/cloud-workers` 291,445B / sha256 2b4125ba8b1c，2026-11-20 r988C 本轮重新实拉；逐串命中 `Cleanup failures remain visible on the environment and are retried by the Gateway` / `the environment stays until release is confirmed, and charges can continue during that interval` / `Providers without early cleanup acceptance keep Stop waiting for confirmed release` / `Forks refresh the checkout and top up the current runtime before enrollment` / `Runtime updates alone do not invalidate repository snapshots; changed setup recipes or machine settings can require a cold build`）
+
+- **（r988C-1）"已停止"以释放被确认为准，不以关闭会话为准**：provider 不接受提前清理时，Stop 会一直等到确认释放；环境保留期间可能继续计费；清理失败保持可见并由 Gateway 重试。→ 判据：**报"已清理"前先拿到 release confirmed**，否则把计费与残留资源一起报成成功。
+- **（r988C-2）后续会话可领养同仓库的就绪 worker 或 fork 兼容快照；fork 会刷新 checkout 并补齐当前运行时后再入册**：运行时更新不使仓库快照失效，但 **setup recipe 或机器设置变化可能需要冷建**。→ 判据：**失效判据绑"配方与机器设置"，不绑"运行时版本"**；把运行时升级当冷建条件会白重建，反之会用到旧配方产物。
+- **（r988C-3）会话来源决定要不要 checkout**：仅 GitHub 仓库的会话不需要 Gateway checkout；从 Gateway checkout 起的会话保留本地未发布内容；空工作区用共享运行时镜像而不是仓库快照。→ 判据：**先问"这份工作依赖本地未提交内容吗"**，再决定镜像/快照路线。
+
+- **提升层**：工作流（资源释放与复用判据）/ 工具（快照失效条件）。触发词：release confirmed、cleanup retried、charges continue、fork refresh checkout、setup recipe cold build。
