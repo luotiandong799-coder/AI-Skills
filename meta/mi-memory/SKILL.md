@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.13.0
+version: 2.14.0
 module: MI
 modules: MI,AI
 ---
@@ -227,3 +227,8 @@ modules: MI,AI
 
 - **★记忆是三层不是一个开关，且 API 入口默认全关**：`memory.enabled+storage` 块给三层——**会话历史**（单 thread 的轮次）、**observational memory**（把长会话压缩成滚动观察以塞进上下文，默认开、可配 observer/reflector 模型与 token 阈值）、**episodic memory**（跨会话、按 memory owner 归属，**默认关**，要显式 enabled+embedding 凭据，配 topK/maxEntriesPerRun）。**UI 每次保存都写这个块，`create_agent` API 不写**——官方 live 验证：API 建的 Agent 同一会话里刚说过"最爱 teal"转头就忘。→ 判据：**同一配置双入口写出不一致=静默失忆**（与 ed r994C 双入口执法同族，这条是"入口少写默认块"形态）；API 建 Agent 后必须回读 memory 块断言存在。**记忆不是数据库**：要被查询的业务记录（订单/工单/偏好表）给 Data Table 工具，不塞记忆。**提升层**：工具（三层开关/入口差异）/ 工作流（建后回读断言）。
 - **★会话键决定记忆归属：project 级键先到先得，跨面会话永不互通**：Message-an-Agent 的 session id 形如 `workflow:project-<projectId>:<sessionKey>`——**不含 agentId**，键属于**第一个用它的 Agent**；同键调同一 Agent=续会话（官方跨两工作流 live 验证），同键调**不同 Agent 直接报错**。裸平台用户 id 作键只能服务一个 Agent，多 Agent 必须**按 Agent 加前缀**（`support-<id>`/`billing-<id>`），键上限 **74 字符**。episodic 归属按面分：channel=平台用户（事实跟人走、不跟别人走）、scheduled=任务、workflow 调用=会话本身。**channel 原生会话与 workflow 调用会话永不互通**——同一 Slack thread 的 ts 作键也是两段独立记忆；要跨面连续，放弃原生 channel，用平台触发器建壳工作流走 Message-an-Agent。无键=每次调用一次性会话；channel `/new` 或空闲超时重置会 bump 代数后缀（#1/#2）。→ 判据：**设计会话键前先画"谁共享记忆"矩阵**——键的作用域（project/agent/user）与记忆 owner 是两回事，混用即串忆或断忆。**提升层**：工具（键格式/归属表）/ 工作流（跨面壳工作流模式）。
+
+## r995C · 知识文件是 grep 不是 RAG：选型规则与即时生效；向量库只读与接入前实查（来源：github.com/n8n-io/skills `n8n-agents-official/references/KNOWLEDGE.md` 2,477B `d6f1274ddcf1`，2026-11-20 r995C 全文实读；grep 知识选型 0 命中；embedding 模型须匹配=cc 280①/cc 3056 已覆盖不重复；只读+实查验收为新）
+
+- **★知识文件≠RAG：精确词小语料用 grep 工具，措辞多变的大语料才用向量**：Knowledge files 的读取是**沙箱内 grep 式工具**（find_file 按名/search_text 正则/read_file），**不是语义检索**——适合政策/手册/价目表/FAQ/CSV 这类**能按精确词命中**的文本；措辞变化大、精确匹配会漏的大语料才配 vector store（search_<name>，每次 top4）。配套纪律：instructions 必须告诉 Agent**文件是什么、回答前先搜、引用原文小节**（"Policies are in the knowledge files; search them before answering any policy question and quote the section"）；**文件名是检索面**（find_file 按名工作），起名要可搜索。类型限 csv/md/pdf(须有文本层，扫描件无可搜内容)/txt，10MB/文件、1.5GB/Agent。**知识文件不版本化：上传即改 live Agent**（与 r995B 渠道不版本化同族）——内容更新也是生产变更。→ 判据：**先问"答案能否按精确词命中"再选检索形态**——给价目表上 RAG 是花哨的降级；上传知识文件按生产变更对待。**提升层**：工具（grep vs 向量边界）/ 工作流（选型+先搜后答指令）。
+- **★向量库对 Agent 只读，接入前用一次真实查询验证引用**：Agent 只能 search 不能写 store——**填充走工作流**（vector store 节点），读写路径分离；`useWhen` 就是 search 工具的 description（触发面写法同 r995B useWhen）。官方明示**未验证** n8n 自家向量节点填充的库能否被 Agent 正常读（metadata/文本列布局问题）——**依赖前先跑一次 call_agent 真查询，断言答案引用了真实内容**，不能凭"配置完成"承诺可用（与 r995A verify≠validate 同族：这条是检索内容面的端到端断言）。embedding 模型须与填充一致（cc 280①/3056 已覆盖）。→ 判据：**"索引建好了"≠"检索能用"**——验收落在答案引用真实内容，不是配置字段齐全。**提升层**：工具（只读契约）/ 工作流（接入前实查断言）。
