@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.15.0
+version: 3.16.0
 module: SI
 modules: SI,EI
 ---
@@ -430,3 +430,13 @@ modules: SI,EI
 - **（r989B-4）`dispatch` 日志只证明"已准入"**：要另找同 `runId` 的 `hook agent run completed` 与转录才算处理完成；**准入后模型失败不重放、解析失败不重试（同样字节重试不会成功）**；崩溃可能留下去重 claim，**明确不承诺 exactly-once**。→ 判据：**"收到"与"处理完"分开记账**；把准入当日志完成，会把静默丢件报成成功。
 
 - **提升层**：治理（外部输入边界）/ 工具（探针与日志判据）。触发词：isolated session per message、48-hour internal date、sender-bound token、never expands allowlist、follow this link probe、admission not delivery、no exactly-once。
+
+## r990A · 护栏检查的三种方法与"未验证 ≠ 通过"（来源：docs.langflow.org `guardrails` 50,116B / b197d5f6ae22，2026-11-20 r990A 本轮实拉，version 1.13.x；逐串命中 `Rules only` / `Semantic categories without an AI verdict are reported as unverified` / `cannot override a rule block` / `All outputs share one cached verdict` / `Block When a Check Fails to Run` / `sanitize` / `1 - threshold`）
+
+- **（r990A-1）三种检查方法的能力边界必须显式选，默认不是唯一解**：`AI`（默认，逐类别模型检查 + 既有越狱/注入启发式，**首个违规即停**）/ `Rules + AI`（先跑已知模式，规则没拦住时把启用的语义类别**合并成一次模型调用**）/ `Rules only`（不调模型，即使接了模型也不用）。→ 判据：**方法决定"查得多细"与"要不要花模型调用"**，选错方法等于换了一套检测器，不是调参。
+- **（r990A-2）`Rules only` 下的语义类别是"未验证"，不是"安全"**：没有 AI 判定的类别会被标成 `unverified` 上报；离线/零成本换来的正是这块空白。→ 判据：**unverified 必须单独计数并进报告**；把它并进 passed，等于用"没检查"证明"没问题"。
+- **（r990A-3）规则与模型分权：模型只能加分，不能推翻规则拦截**：`Rules + AI` 下模型**可以抬高规则的风险分，但不能覆盖规则给出的 block**；所有输出**共享同一份缓存判定**，同时接 Pass / Fail / Result 三路不会多出模型调用。→ 判据：**确定性规则是硬闸，模型是放大器**；反过来让模型否决规则，护栏就变成可被话术绕过的软建议。
+- **（r990A-4）双阈值 + 失败即拦：review 与 block 之间按动作处置，检查没跑起来默认拦**：命中分数在 review 阈值与 block 阈值之间的，按 `block`（默认，原样送 Fail）/ `sanitize`（**只在确定性复检通过后才放行**；无法安全删除的 span、不支持的类别、无法定位的模型命中一律拦）/ `pass_through`（显式放行）处置；`Block When a Check Fails to Run` **默认开启**，规则+AI 里不完整或畸形的模型判定也算失败；关掉才回落规则结果并记录 `unverified` 类别。→ 判据：**失败要 fail-closed**；把"检查出错"当"检查通过"，是护栏最常见的静默洞。
+- **（r990A-5）阈值显示是反向的，改方法要回归**：界面显示的 strictness 是 `1 - threshold`（存储的阻断阈值 0.75 显示为 0.25）；**合并多个类别不保证与逐类单独检查得到相同决策**，换检查方法或类别组合后必须用同一批样本重跑对比。→ 判据：**读数先换算，组合先回归**；把显示值当存储值，会把门槛调到反方向。
+
+- **提升层**：工具（检查方法选择与阈值语义）/ 工作流（未验证项单独计数、方法变更回归）。触发词：guardrails、Rules only、Rules + AI、unverified、cannot override a rule block、cached verdict、review threshold、block threshold、sanitize、pass_through、fail-closed、strictness = 1 - threshold。

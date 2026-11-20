@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.53.0
+version: 1.54.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -642,3 +642,13 @@ modules: MI,KI
 - **（r984B-3）审计报告与持久图是两件事：图跨周可查，报告只解释"这批边怎么来的"**：图谱落在 `graphify-out/graph.json`，**跨会话保留，几周后再问不必重读全部原文**；另出一份人读的 `GRAPH_REPORT.md`（god nodes、意外连接、建议问题）与可交互 HTML。→ 判据：**"上次那份结论"要能指到持久图里的节点/边**，而不是重新跑一遍；报告是入口，图才是资产。
 
 - **提升层**：可复用 Skill（知识图谱的边契约）/ 工作流（先看类型再引用）。触发词：EXTRACTED、INFERRED、AMBIGUOUS、found vs invented、explicit in source、reasonable inference、deep mode only adds INFERRED、persistent graph.json、GRAPH_REPORT。
+
+## r990A · 知识库评测三件套：金问题钉期望块 · 坏例按两类根因分叉 · 三档检索深度实测选默认（来源：docs.dify.ai `en/cloud/use-dify/knowledge-base/test-and-tune` 162,073B / e0a77c2901a6 + `.../retrieval-settings` 160,686B / a4c952f6e6ea，2026-11-20 r990A 本轮实拉；逐串命中 `Keep golden question` / `choose whether all of them or any one of them has to return` / `Stale` / `Paused` / `Make bad case` / `Retrieval miss` / `Low score` / `Promote` / `pick the one that returns the right chunks most consistently`）
+
+- **（r990A-1）金问题要钉"期望块 + 通过口径"，不能只钉问题**：把运行结果里正确的那些留成 golden question 时，同时**勾选必须返回的 chunk**，并选定**全部命中或任一命中**才算通过；之后每次改设置或换模型，跑一次评测复核它们是否仍然全过。→ 判据：**"问题答对了"不可复现，"这几个块必须回来"才可复现**；只存问答对，评测会随措辞漂移。
+- **（r990A-2）金问题三种失效状态各有各的处置，评测跳过 ≠ 通过**：`Draft`（还没选期望块）、`Stale`（期望块已不存在，例如原文档重传或同步删掉了那段）、`Paused`（块所属文档被禁用）——**评测会跳过这三种**；Stale 要重选块，Paused 要启用文档才恢复计数。→ 判据：**跳过原因要写进评测报告**；把 skipped 混进 passed，等于用空集证明召回率。
+- **（r990A-3）坏例按两类根因分叉修，别一律调参**：`Retrieval miss`（块根本没召回）**先看文档是怎么被索引的**，索引没问题再放宽搜索——更深的检索深度、更高的 top K、更低的 score threshold，并承认**放宽同时会带回更多无关块**；`Low score`（召回但排太低）是 rerank 模型的活，**换 reranker 而不是继续扩召回**。修完 `Replay` 复跑，对了再 `Promote` 成金问题，不修就显式 `Ignore` 关闭。→ 判据：**"没召回"和"排太低"改的是两个旋钮**；混着调永远不知道是哪一步起效。
+- **（r990A-4）三档检索深度用同一批真实问法各跑一遍再定默认**：Fast = 语义 + 关键词匹配，直问够用，先从这里起步；Deep = 网撒更宽并沿知识图谱从问题走到相关主题的块，适合答案跨主题而 Fast 一直漏；Research = 把复杂问题拆成子问题分头广搜，再用章节标题与摘要决定读哪几段，最慢最费 token，只给"要多次搜索才能答"的问题。**选"最稳定返回正确块"的那档做默认，而不是默认上最深档**。→ 判据：**深度是成本项，默认档要由实测一致性决定**。
+- **（r990A-5）换模型的成本不对称：换推理模型不重建索引，换 embedding 要重算全量向量**：改系统推理模型**不花 token 也不动已索引产物**（旧文档保留上一模型建的结构，要重建得逐文档点 `Re-index`）；改 embedding 模型会**为每个文档重新生成向量并消耗 token**。→ 判据：**变更前先分清"重建索引"与"重建向量"**；把 embedding 当可随便换的配置项，会一次性烧掉全库预算。
+
+- **提升层**：工作流（评测驱动调优三件套）/ 工具（金问题口径、坏例分类、检索深度档位）。触发词：golden question、期望块、all-or-any、Draft/Stale/Paused、bad case、Retrieval miss、Low score、replay、promote、Fast/Deep/Research、retrieval depth、top K、score threshold、re-index、embedding 重算。
