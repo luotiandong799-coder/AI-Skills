@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.927.0
+version: 3.928.0
 agent_created: true
 module: EI
 modules: EI
@@ -9226,3 +9226,13 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **（r988B-3）"推断出的 Full Access"要求宿主上确实存在无限制执行路径，且没有未计入的限制性策略**：不可用工具的设置、远端节点、导出的工具目录、请求的原生 Full Access 都不构成该权限；相关执行钩子仍可收紧它，无关工具的钩子不作数。→ 判据：**权限推断要能列出"没有任何一项在限制"的证据**，而不是"我没看到限制"。
 
 - **提升层**：治理（审批绑定与绕过面）/ 工具（执行身份校验）。触发词：command-segment binding、re-check before launch、real-path vs content hash、login shell wrapper、implicit startup files、inferred Full Access。
+
+## r989C · 定时检查的输出纪律：无更新回 NO_REPLY、只报需处理的变化、迁移必须幂等且不扩权、scratch 是改修订不是调度器（来源：docs.openclaw.ai `gateway/heartbeat` 270,858B / sha256 f2fe73602a80，2026-11-20 r989C 本轮重新实拉；逐串命中 `Report only changes that need attention; otherwise reply NO_REPLY` / `Repeating Doctor keeps both originals and succeeds` / `Explicitly unset scratch stays unset` / `Doctor does not expand the allowlist` / `Scratch writes are revision-guarded` / `Scratch is not a scheduler` / `no_change suppresses automatic delivery; execution errors remain failures` / `does not need an extra final-answer model request`）
+
+- **（r989C-1）定时检查的默认输出是"没有输出"**：无可见更新返回 `NO_REPLY`；`no_change` **只抑制自动投递，执行错误仍是失败**；一次完成的检查**不需要额外的最终答复模型请求**。→ 判据：**"静默"要作为一种显式结果，而不是靠模型自觉少说话**；把静默当失败会让每次巡检都变成告警。
+- **（r989C-2）只报"需要处理的变化"**：巡检提示词写成"检查 X，只报需要注意的变化，否则 NO_REPLY"，把注意力预算留给真正的异常。→ 判据：**巡检的价值在信噪比**；每次都说"一切正常"等于没有巡检。
+- **（r989C-3）迁移要幂等、要保留原件、要显式遵守 unset**：旧格式与新格式并存时**保留两份原件、打印提示并完成转换**；**重复执行仍是成功**；**显式置空的配置保持置空**，不因迁移被"补默认"。→ 判据：**迁移脚本跑第二遍必须与第一遍同结果**；顺手补默认值等于偷偷改用户意图。
+- **（r989C-4）迁移不扩权，超范围要报告而不是绕过**：心跳模型覆盖若落在 agent 的 modelPolicy 之外，**丢弃该 job 的覆盖并报告受影响 agent/job/model 与默认值**，**不扩 allowlist**；要换模型就改 job 或先改策略。→ 判据：**迁移不得成为提权通道**；"为了让旧配置继续跑"而放宽策略，是最隐蔽的越权。
+- **（r989C-5）scratch 有修订守卫、只属于本 job，且它不是调度器**：写入用 `--expected-revision` 钉住已知修订；运行时 agent 只能读写自己的 scratch、**不获得其他 job 的访问**；**循环任务要放进独立 automation job，不能塞进一个 block**。→ 判据：**共享状态要带版本前提，职责要单一**；把调度塞进状态文件，重启后就没人再触发。
+
+- **提升层**：工作流（定时任务输出与迁移）/ 工具（修订守卫）。触发词：NO_REPLY、no_change suppresses delivery、report only changes、idempotent migration、explicitly unset、does not expand allowlist、expected-revision、not a scheduler。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.26.0
+version: 2.28.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -366,3 +366,19 @@ version: 2.26.0
 - **（r989A-4）宽限有界**：慢启动期恢复仍等同一个 channel-startup barrier，**60 秒监视宽限到期不提前拉起 provider**；重连有 2 分钟宽限期（`healthState: "reconnect-grace"` 不算整体失败）；但**活着的 PID 不构成无限宽限**。→ 判据：**宽限是给"正在收敛"的窗口，不是给"还没死"的借口"**。
 
 - **提升层**：工作流（健康判读）/ 工具（三态状态词）。触发词：separate failure domains、inbound admission、no signal never broken、verdict cleared by next attempt、startup barrier、60-second grace、living PID。
+
+## r989C · 远端沙箱的"真源"只能有一个：mirror 全程持锁、remote 只播一次种，外部编辑在锁外就不算数（来源：docs.openclaw.ai `gateway/openshell` 324,506B / sha256 e568632bd2d5，2026-11-20 r989C 本轮重新实拉；逐串命中 `keeps the local workspace as the source of truth` / `Before exec, OpenClaw syncs the local workspace into the sandbox. After, OpenClaw syncs the remote workspace back to local` / `The lock covers the complete upload, command, and download` / `External editors and other Gateway processes do not participate in that lock` / `A remote workspace that already holds content is never re-seeded` / `Editing files on the host outside OpenClaw after the initial seed is invisible to the remote sandbox`）
+
+- **（r989C-1）mirror 模式=本地是唯一真源，但代价是每一轮 exec 都要"上传→执行→下载"**：命令与文件工具共用一个按 workspace 的锁，**锁覆盖完整的上传+命令+下载**（或完整的读/改+同步），**多个 backend handle 共享同一个锁**；**工作目录预检会在返回前释放锁，所以被放弃的检查不会堵住后续工具**。→ 判据：**"锁一段"要锁整段**；只锁命令不锁同步，下载会覆盖别人刚写的本地改动。
+- **（r989C-2）锁外的写者不存在**：外部编辑器与其他 Gateway 进程**不参与这把锁**——**镜像命令跑着时改本地工作区，下载可能把这些外部改动顶掉**。→ 判据：**有锁就要说明"谁不在锁里"**；默认所有写者都守规矩，是最常见的丢改动方式。
+- **（r989C-3）remote 模式=远端是真源，只播一次种**：沙箱创建后首次使用**从本地播一次**；Gateway 在其前重启，则下次使用发现远端仍空会补播；**远端已有内容永不重播**；此后读写编辑直接发生在远端、**不反向同步**；**首次播种后在宿主上绕过 OpenClaw 改文件，对远端永久不可见**，要 `sandbox recreate` 重新播种。→ 判据：**"播过种"要能被检测**（空=未播，非空=不再播），否则重启就会把远端覆盖成旧本地状态。
+
+- **提升层**：工具（沙箱同步）/ 工作流（真源判据）。触发词：local source of truth、upload-command-download lock、external editors outside lock、never re-seeded、host edits invisible、recreate。
+
+## r989C · bot 对互回限流：按"身份对"计数、滑动窗口 + 冷却、核心层强制、人类消息不受影响（来源：docs.openclaw.ai `channels/bot-loop-protection` 253,986B / sha256 abd372641476，2026-11-20 r989C 本轮重新实拉；逐串命中 `Pair loop protection bounds rapid exchanges between two bot identities` / `It is a sliding-window rate guard, so slower exchanges below the budget can continue` / `The guard is enforced by the core inbound reply runner` / `A to B and B to A count as the same pair` / `suppresses the pair during a cooldown after the budget is exceeded` / `does not affect human-authored messages`）
+
+- **（r989C-1）限流键是"两个 bot 身份的配对"，方向合并**：`A→B` 与 `B→A` 算同一对；按滑动窗口计事件数，超预算后对该对**冷却抑制**；**慢于预算的交流仍可继续**（不是永久熔断）。→ 判据：**防循环要按键计数，不按单条消息计数**；只拦单条，两个 bot 会一直礼貌地互相感谢下去。
+- **（r989C-2）闸门放在核心入站回复执行器，不是每个渠道各写一套**：各渠道只把入站事件映射成通用事实（账号/scope、会话 id、发送 bot id、接收 bot id），**共享默认之上按 key 覆盖**（Discord 按账号/频道/bot 对，Feishu 只保留共享基线）。→ 判据：**反循环是平台级不变量**；交给渠道自己实现，漏一个渠道就漏一类死循环。
+- **（r989C-3）作用面要写清"不影响谁"**：**人类消息、单 bot 部署、自发消息过滤、以及未超预算的 bot 回复都不受影响**；bot 消息仍可作为会话上下文可见，**与"是否允许它触发一轮"分开**。→ 判据：**限流只拦"互回"，不拦"可见"**；把可见性一起掐掉，会丢掉本该保留的上下文。
+
+- **提升层**：工作流（多 agent 互回防护）/ 工具（配对键与冷却）。触发词：pair loop protection、same pair、sliding window、cooldown、core inbound reply runner、human messages unaffected。
