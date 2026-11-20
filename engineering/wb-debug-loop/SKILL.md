@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.381.0
+version: 1.382.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -577,3 +577,11 @@ modules: RI,TI
 - **（r991C-3）能力缺口有官方逃生口**：没有专用节点的功能走 LangChain Code 节点直接写 JS——平台封装不全时不必等平台更新。→ 判据：**封装平台要预留代码逃生口**；选平台时把"有没有这个口"当选型条件。
 
 - **提升层**：工具（追踪环境契约）/ 工作流（chain/agent 选型、调试同步化）。触发词：memory only on agent、chain no memory、LANGCHAIN_TRACING_V2、CALLBACKS_BACKGROUND、trace delay、default project、LangChain Code node。
+
+## r992C · 错误通道三条增量：测试期全静默 · 自定义错误流不去重 · AI 调试最小数据面（来源：pipedream.com/docs `workflows/building-workflows/errors.md` 9,472B / 2215959e4d49，2026-11-20 r992C 本轮 .md 实拉；对既有 §通知抑制键三元组（r436B，同页早期版本）做增量合并——那条只管邮件去重键，本条补通道语义与 AI 调试数据面，增量 ≥50%；逐串命中 `any unhandled errors will not raise errors as emails, nor are they forwarded to error listeners` / `Duplicate errors do trigger duplicate error events on custom workflows` / `The error code, message, and stack trace` / `does not contain the event data that triggered your workflow` / `We explicitly do not send the event data`）
+
+- **（r992C-1）测试态的错误对所有通知通道静默**：编辑/测试期的未处理错误**既不发邮件也不进 `$error` 事件流**——通知只在已部署工作流吃到 live 事件报错时产生。→ 判据：**"测试时没收到告警"是设计不是故障**；反过来，验证告警链路必须用 live 触发造错，测试通过证明不了通知通。
+- **（r992C-2）去重只在系统邮件侧，自定义错误流每条都发**：系统邮件按 error×workflow×24h 去重，但**订阅全局 `$error` 流的自定义工作流会收到每一条重复错误**。→ 判据：**接原始错误流就要自带去重**——把系统邮件的"安静"误当成流的语义，高频故障会把自定义处理流打爆；两条通道各自的去重责任要写明。
+- **（r992C-3）AI 调试给最小数据面：代码+堆栈+静态配置，永不给触发数据**：Debug with AI 只发送错误码/消息/堆栈、该步代码、**步骤配置里的静态输入**（如 URL、导出名）；**明确不发触发工作流的事件数据**及账号其他信息。→ 判据：**给 AI 排障的数据面按"复现逻辑所需"裁剪，不按"现场全量"打包**——事件数据常含 PII/业务秘密，而定位代码缺陷多数时候用不到它；静态配置与动态载荷要分成两个泄露面。
+
+- **提升层**：工作流（告警链路验证、流侧去重）/ 工具（AI 调试数据面裁剪）。触发词：test mode silent、live-only notifications、$error stream no dedup、Debug with AI minimal data、static config vs event payload。

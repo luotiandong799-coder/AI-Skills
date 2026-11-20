@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.28.0
+version: 2.29.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -382,3 +382,11 @@ version: 2.28.0
 - **（r989C-3）作用面要写清"不影响谁"**：**人类消息、单 bot 部署、自发消息过滤、以及未超预算的 bot 回复都不受影响**；bot 消息仍可作为会话上下文可见，**与"是否允许它触发一轮"分开**。→ 判据：**限流只拦"互回"，不拦"可见"**；把可见性一起掐掉，会丢掉本该保留的上下文。
 
 - **提升层**：工作流（多 agent 互回防护）/ 工具（配对键与冷却）。触发词：pair loop protection、same pair、sliding window、cooldown、core inbound reply runner、human messages unaffected。
+
+## r992C · 事件驱动工作流的执行控制：并发=1 消序防静默竞态 · 固定窗口节流≠等间隔 · limit=0 即暂停 · 队列有界溢出即丢（来源：pipedream.com/docs `workflows/building-workflows/settings/concurrency-and-throttling.md` 8,443B / 12f539281fd8，2026-11-20 r992C 本轮 .md 实拉；与 r971A2/r972B 道级并发预算分工——那些管 agent 队列配额归属，本条管事件→工作流的执行形态；逐串命中 `no guarantee that they will execute in the order` / `one event can overwrite data from another event` / `no error will be thrown` / `fixed window throttling` / `This doesn't mean that executions will occur 5 seconds apart` / `set the limit to 0` / `events will be lost` / `Since event-driven workflows are stateless, you can't manage the rate of execution from within your workflow code`）
+
+- **（r992C-1）默认并行=无顺序保证，写同一目标的竞态不报错**：两事件并发写 Google Sheets 会写同一行，**一条数据覆盖另一条且不抛任何错**；把并发限到 **1 worker** 即串行按到达序处理，未处理事件排队。→ 判据：**"没报错"不能证明并发安全**——共享写目标的流程要么显式串行，要么写入端自带幂等/行级隔离；静默覆盖型竞态只能靠执行形态预防，事后无迹可查。
+- **（r992C-2）节流是固定窗口不是匀速间隔，且必须放在代码外**：限"每 5 秒 1 次"指**固定 5 秒时间盒内至多 1 次**，不保证两次执行相隔 5 秒；事件驱动工作流是无状态的，**速率控制无法写在工作流代码里**，只能由平台执行控制承担。→ 判据：**别把窗口节流当 sleep 用**——需要严格间隔的场景固定窗口满足不了；在无状态执行体内部自旋限速是结构错误。
+- **（r992C-3）limit=0 是暂停开关；队列有界，溢出即丢且有通知**：把节流 limit 设 0 可**暂停队列消费**（不是删工作流）；默认每工作流队列上限 100 事件，**超出的事件直接丢失**，出错误+邮件（付费可扩到 10,000）。→ 判据：**暂停用限流归零，不用停用**；**"进了队列"不等于"会被处理"**——串行化+突发流量=队列溢出丢件，容量与到达速率要一起算。
+
+- **提升层**：工作流（执行形态选型）/ 工具（并发/节流/队列三控制）。触发词：concurrency 1 serialized、silent overwrite race、fixed window not spacing、stateless cannot self-throttle、limit 0 pause、event queue full drops。

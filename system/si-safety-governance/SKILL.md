@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.18.0
+version: 3.19.0
 module: SI
 modules: SI,EI
 ---
@@ -456,3 +456,11 @@ modules: SI,EI
 - **（r992B-3）秘密永不进 AI，描述可以进但描述里不许藏秘密**：凭据 secret 从不发给模型；模型可读**凭据描述**用于在同类型凭据间选择（生产/测试账号），选不清就问人；**描述会进模型上下文，所以 API key/密码/token 不许写进描述**；新凭据在标准凭据界面或浏览器直填录入，不经聊天。→ 判据：**"能进模型的字段"要按泄露面审计**——描述这类辅助字段最容易被当成安全区顺手塞秘密。
 
 - **提升层**：工具（逐消息鉴权、同答防枚举）/ 工作流（凭据描述审计）。触发词：per-message permission check、lose access stops reading、same answer as missing、existence oracle、secrets never to AI、credential descriptions audited。
+
+## r992C · 工作流平台的两个默认面：HTTP 触发默认公开 · 持久化面=你的返回/日志面（来源：pipedream.com/docs `workflows/security-best-practices.md` 6,845B / eef01b3abf25，2026-11-20 r992C 本轮 .md 实拉；与 si 404 签名信任链分工——那条管验签+持久接受，本条管默认暴露面与数据落盘面；逐串命中 `HTTP triggers are public by default, and require no authorization or token to invoke` / `Pipedream only stores data returned from or logged in steps` / `Variables stored in memory that aren't logged or returned from steps are not included` / `removing any logs or step exports` / `you can audit the code for any triggers or actions`）
+
+- **（r992C-1）HTTP 触发器默认无鉴权公开，授权要显式加**：平台 HTTP 触发默认**任何人可调、无需 token**；要限制调用方必须显式配置授权，第三方 webhook 用平台验签动作。→ 判据：**"能跑通"的 webhook 端点默认是全网开放的写入口**——上线检查清单必须含"触发器鉴权已配置"，默认值不能当安全基线。
+- **（r992C-2）平台只持久化"步骤返回或打日志"的数据，内存变量不落盘**：事件数据、console 输出、step exports、错误堆栈里的数据会被留存；**只在内存里用完即弃的变量不进平台日志**。→ 判据：**数据最小化的杠杆在代码出口不在平台设置**——敏感字段处理完不要 return、不要 console.log、不要放进会进堆栈的对象；删一行 export 就是删一处留存。
+- **（r992C-3）预构建组件是跑在你流程里的代码，可审可改**：平台预置 trigger/action 不是黑盒服务，**其代码在你工作流内执行、可全量审计与修改**（含确认它真的替你验了 webhook 签名、删多余日志）。→ 判据：**"官方组件"不豁免审计**——信任声明（如"已验签"）要落到源码行；供应链审计的对象包括平台自带件。
+
+- **提升层**：工作流（上线鉴权检查、出口裁剪）/ 可复用 Skill（组件审计清单）。触发词：public by default HTTP trigger、only stores returned or logged、in-memory not persisted、trim exports、audit prebuilt components。
