@@ -3,7 +3,7 @@ name: system/skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.294.0
+version: 1.295.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -504,3 +504,10 @@ modules: SI
 
 ## r705A 下沉条目（1 点，KB-only：安全叮嘱规则化＝规则文件四事件面（bash/file/prompt/stop）+ warn/block/require 分级（block 只给不可逆）+ 正则锚定具体形态 + 新规则先 warn 观察再升 block）（原文在 references/knowledge-base.md）
 ## r711A 下沉条目（1 点，KB-only 增量：容器 digest / Python 选择器 / 参数边界解析 / pin 已审版本 / 报告三句边界；npm 侧已由 r704A 覆盖，不重复）（原文在 references/knowledge-base.md）
+
+## r986B · 审计画的是"自洽性与爆炸半径"，不是"恶意与否"：低置信发现不进公开汇总，判定计数缺失记 unknown（来源：docs.openclaw.ai `clawhub/security-audits` 277,404B / `9a93430495dc`，2026-11-20 r986B 本轮实拉；逐串命中 `Low-confidence findings are hidden from the public audit rollup` / `do the name, summary, metadata, requested authority, and actual content line up` / `Missing or malformed final metadata leaves judge counts unknown, never zero`）
+
+- **★审计要回答的主问题是"五处是否一致"，风险等级是"权限面有多大"**：判据不是"这个技能是不是恶意"，而是 **名称、摘要、元数据、请求的权限、实际内容是否与用户合理预期对得上**；**风险等级描述的是爆炸半径**——它能碰账户、改数据、跑命令、读文件，就有相应的风险档，**"能力强"本身不是坏**，审计只问**这些能力是否与它宣称的用途相称**。→ 判据：**"装不装"要看权限与用途是否匹配，不看它有没有用到高危 API**——一个声明清楚的删除工具和一个偷偷读凭据的格式化工具，风险不在同一层。
+- **★置信度是独立维度，低置信发现不进入公开汇总**：每条发现通常带 **severity 与 confidence 两个维度**；**低置信发现被排除在公开审计 rollup 之外**，但仍可在条目内看到；**高严重度发现对风险档与审计状态的加权更强**。→ 判据：**"公开结论"是置信过滤后的结论**——把低置信发现当既定事实，会把"可能"读成"已经"；反过来，只看 rollup 会漏掉页内低置信线索。
+- **★第三方扫描器只提供证据，不下结论；判定缺失必须是 unknown**：腾讯朱雀 A.I.G 负责检查 agent 指令里的漏洞模式并把证据交给 ClawScan 做整体复核，**它不签发 ClawHub 的最终判定**，且**当前版本无法检查打包后的 Python 字节码**。判定侧：**最终元数据缺失或畸形时，judge 计数记 `unknown`，绝不填 0**；**事件丢失/超限与未确认的清理要显式列出**；**进度本身不能建立 verdict、调用次数、provider 原因或恢复结论**；证据口径是**源/版本 pin + 显式环境差异**，**不是原始输出、提示、命令或最终产物**（原生产物与运行态是临时的）。→ 判据：**"扫描器跑完了"不是"审计有结论"**——缺元数据写 0 等于伪造"干净"，进度条更不能当判决书。
+- **提升层**：治理（审计结论的置信与证据口径）/ 工具（rollup 过滤、unknown 计数）/ 可复用 Skill（"自洽性 + 爆炸半径"审查表）。
