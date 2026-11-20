@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.46.0
+version: 2.47.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -483,3 +483,7 @@ version: 2.46.0
 - **★限额不对称是设计不是遗漏**：流式**读入无上限**（特性目的就是搬超过 cap 的文件去外部服务）；**写入存储有上限且引擎缓冲**（AP_MAX_FILE_SIZE_MB：Cloud 10MB/self-host 默认 25MB，字节边流边计数，越限即中止且发生在任何上传之前；写入声明真实 Content-Length 所以可重试）。→ 判据：**同一资源的读/写限额要分开问**——"支持流式"不回答"能写多大"；写路径的"边流边计数+先中止后上传"是限额执行的正确形态（不是传完再判超）。
 - **★size 是尽力而为的元数据，两种情况必丢**：源不报 Content-Length → size undefined；**响应被压缩（gzip/br/deflate）→ size 被主动丢弃**（解压后长度≠宣告长度）。不得依赖 size，优先用不需要长度的目的端模式。→ 判据：**"文件大小"在流式链路上是可选信息**——凡按 size 分支的代码必须覆盖 undefined；压缩与 Content-Length 语义冲突是协议事实，不是 bug。
 - **提升层**：工具（流式传输可靠性）/ 工作流（重试与验签验收面）。触发词：流 body retries=0、form-data 也是流、重试复用序列化 body、截断 body、part 可重试整体不可、源 Readable 一次性、失败须重取源、流式 multipart 跳过验签、性能优化移除安全面、读无上限写有上限、边流边计数先中止后上传、size 尽力而为、压缩丢弃 Content-Length。
+
+## r1007A · 登录换 token 型 API 的服务端缓存契约：每动作前登录=自造 429，提前续期窗要钳到半寿命（来源：activepieces 官方文档 `build-pieces/piece-reference/authentication.md` 7,555B `cb97634c1e05`，2026-11-21 r1007A 一手实拉逐串命中 `this login happens before every action and can trigger 429 rate limit errors` / `renewed up to 15 minutes before it expires (clamped to half the token lifetime for short-lived tokens)` / `defaultExpiresIn: 3300` / `refresh is opt-in` / `the same flat auth object as validate`；全库 refresh.generate/defaultExpiresIn/3300/提前续期 0 命中）
+- **★短寿命 token 的登录调用必须缓存复用，续期窗=到期前 15 分钟且钳到半寿命**：某些 API 要先 login 换短寿命 token，若不缓存则**每个 action 前都登录一次，直接触发第三方 429 限流**——限流不是业务量打出来的，是认证模式自造的。ap 的解法是可选 `refresh` 回调：`generate` 登录一次→服务端缓存 token→注入每个 action/trigger 的 `context.auth.access_token`；**自动续期窗=到期前最多 15 分钟，短寿命 token 钳到寿命一半**（寿命 10 分钟则提前 5 分钟续，不是 15）；API 不返回 `expires_in` 时用 `defaultExpiresIn`（默认 3300s=55min，给 1h token 留 5min 余量）。判据：**接入登录型 API 先问"token 谁缓存、何时续"**——每调用一登录=把认证面变成限流面；续期窗固定值在短寿命 token 上会"刚拿到就过期"，必须按寿命比例钳制；`refresh` 是 opt-in，不声明的 piece 行为不变（增量机制不破坏存量）。**提升层**：工具（token 缓存契约）/ 工作流（限流排障先查认证模式）。触发词：login 换 token、每 action 前登录 429、refresh.generate、服务端缓存 access_token、提前 15 分钟续期、钳到半寿命、defaultExpiresIn 3300、expires_in 缺省、opt-in 不破坏存量。
+- **回调入参形状契约**：`generate` 收到与 `validate` 相同的**扁平 auth 对象**（`auth.baseUrl`/`auth.username`），不是 connection value 包装层——同一 auth 面两个回调入参形状一致，别按"连接对象"取字段。判据：**写回调前先核对入参是扁平还是包装**，取错层=undefined 静默失败。
