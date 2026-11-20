@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.29.0
+version: 1.30.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -626,3 +626,9 @@ modules: EI
 - **★地板抬升会让旧宿主静默绝育**：所有新 piece 声明 minimumSupportedRelease ≥0.82.0（随最新 piece-context 版本引入的地板）——**低于 0.82.0 的 self-hosted 实例收不到任何新发布的 piece 与 bug 修复**，且不报错（registry 过滤后返回空集）。Cloud 恒最新版无此问题。→ 判据：**"没有更新"可能是"被兼容过滤掉了"**——排查插件不更新先比对宿主版本与生态地板，不是先查网络；生态地板抬升是 breaking 事件，要对 self-hosted 用户显式公告。
 - **★钉定的消费侧契约**：加步骤时记录当时的精确 piece 版本（如 0.5.3），钉住直到人改；升级入口在 builder 步骤版本对话框，**跨 minor/major 边界时对话框告警**。→ 判据：**锁版本是默认态、升级是显式动作、跨界要告警**——三件缺一件都会让"依赖静默漂移"或"升级无感知风险"发生；与 debug r349C（pd 重放跑最新代码）对照：执行面钉版与重放面跑最新是两种语义，取证要分清。
 - **提升层**：工作流（插件分发治理）/ 可复用 Skill（兼容过滤+钉定+告警三件套）。触发词：piece 即 npm 包、分发与宿主解耦、OFFICIAL_AUTO 每小时、custom private 永不自动同步、minimumSupportedRelease、maximumSupportedRelease、registry 侧过滤、同步含丢弃、本地版本集=应答函数、0.82.0 地板静默绝育、没有更新=被过滤、步骤钉精确版本、永不自动升级、跨 minor major 告警。
+
+## r1006C · 发布失败语义与开关联动：失败不是回滚——旧版本在线也关掉 · 发布默认开启可被环境变量反转（来源：activepieces 官方文档 `flows/publishing-flows.md` 2,082B `00714533eb20`，2026-11-21 r1006C 一手实拉逐串命中 `The flow stays off until a publish succeeds, also when an older version was live before` / `AP_ENABLE_FLOW_ON_PUBLISH` / `the new version replaces the old one on the same trigger, so a webhook flow keeps its URL` / `a call to its webhook answers 404 and starts no run`；与 ed980 发布显式动作+敏感审查门分工——那条管发布闸与权限，本条补失败语义与开关耦合，增量>60%）
+- **★发布失败把 flow 关掉，即使旧版本本来在线**：trigger 拒绝设置（如非法 cron）时 builder 显示 Publish failed 及 app 报告的原因，**flow 保持 off 直到某次发布成功——哪怕之前有旧版本在跑**。→ 判据：**发布失败有两种语义，必须问清是哪种**——"失败回滚保留旧版"（av r983C-8 原子证据发布）vs"失败即停服"（本条）；把后者当前者，会在一次坏发布后以为线上还在跑旧版，实际 webhook 已 404。发布验收必须含"坏配置发布后旧版本状态"断言。
+- **★发布与开关的耦合可被环境变量反转**：默认发布同时开启 flow；self-hosted 设 `AP_ENABLE_FLOW_ON_PUBLISH=false` 后**发布反而关闭 flow**，要用开关另行打开。从未发布的 flow 没有可运行版本，开关禁用直到首次发布。→ 判据：**"发布=上线"不是普适等式**——同一动作在不同部署配置下语义相反；交接/运维文档要写明本实例的发布-开关耦合方向，排障"发布了怎么没跑"先查该环境变量。
+- **★同 trigger 替换保 URL，off 态 webhook 404**：已在线 flow 的新版本在**同一 trigger 上替换旧版**，webhook flow 保留原 URL（外部集成不用改回调地址）；flow 关闭时忽略 trigger——webhook 调用回 **404 且不产生 run**。→ 判据：**webhook URL 的稳定性绑定 trigger 身份而非 flow 版本**——换版本不换 URL 是设计承诺；"webhook 突然 404"先查 flow 开关状态与发布是否失败（上两条），不是查 URL 拼写。
+- **提升层**：工作流（发布治理）/ 可复用 Skill（失败语义两型+开关耦合验收）。触发词：发布失败即停服非回滚、旧版本在线也关掉、Publish failed 原因、坏发布后旧版状态断言、AP_ENABLE_FLOW_ON_PUBLISH 反转、发布反而关闭、从未发布开关禁用、同 trigger 替换保 webhook URL、off 态 webhook 404 无 run、发布-开关耦合方向写进交接。
