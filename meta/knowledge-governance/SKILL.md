@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.52.0
+version: 1.53.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -632,3 +632,13 @@ modules: MI,KI
 - **（r982C-1）agent 复盘必须跑在"没有 Control UI 的会话"里，并由 owner 的直接会话开新对话发出那条 prompt；automation 由该对话创建，每轮换新会话；会话被 reset/removed 就失去访问**：与确定性 relink 分离的 **agent review**（Scribe consolidation）会**编辑私有知识**，所以它的 automation **必须在一个不带 Control UI 的会话里运行**，并**在 owner 的直接会话里新开一个对话、发送 Scribes 页会发送的那条 prompt**；**是这条对话创建了 automation**，之后**每轮都在全新会话里跑**；**scribe 的会话一旦被 reset 或移除，它就失去访问权，必须从新会话重新启动**。→ 判据：**权限是会话属性**——"有 automation 在跑"不等于"它还有权限改知识"；把配置抄到另一个会话，等于换了个没有授权的作者。**提升层**：工作流/治理。
 - **（r982C-2）合并的默认结果是"不改变"：只有破引用与被更新 claim 推翻的事实才动；重构或拆页必须在报告里写明理由，且不得丢引用**：若页面**State 已是最新、章节也符合其类型**，默认只做**破引用修复**或**被更新 claim 推翻的事实更正**；**重构、拆页需要报告里点名理由**；有日期的段落与手写 Timeline 要**撤入 State、claims 与 source note**，**不丢任何一条引用**；每轮处理未链残留、**最多撤 10 条手写 Timeline、最多复盘 5 页**，进度记在 checkpoint note 上。→ 判据：**知识库整理的价值在"少改"**——改动必须自带理由与上限，否则"整理"就是批量重写。**提升层**：可复用 Skill/工作流。
 - **触发词**：agent review、Scribe consolidation、session without Control UI、owner direct chat、conversation creates the automation、fresh session、loses access、default result is no change、broken citation、newer claim contradicts、restructuring needs a reason、retire Timelines into State、up to 10 Timelines、up to 5 pages、checkpoint note。
+
+## r984B · 知识图的每条边都要说自己"是抄来的还是猜的"（来源：GitHub `safishamsi/graphify` 仓库 `skills/graphify/skill.md` 43,126B / `0a3c5561e75e`，2026-11-20 r984B 本轮实拉；逐串命中 `every edge is tagged EXTRACTED, INFERRED, or AMBIGUOUS` / `You know what was found vs invented` / `EXTRACTED: relationship explicit in source (import, call, citation, "see §3.2")` / `INFERRED: reasonable inference (shared data structure, implied dependency)` / `--mode deep` 只增加 INFERRED 边；与 §r961B/r962B 的字段与引用契约分工——那边管读写契约，本条管"边的可信类型"）
+
+- **（r984B-1）边只有三种来源类型，缺一类就把"猜的"混进"找到的"**：每条边必须标 **`EXTRACTED`（关系在源里显式存在：import、call、citation、"见 §3.2"）/ `INFERRED`（合理推断：共享数据结构、隐含依赖）/ `AMBIGUOUS`（两边都站不住）**；工具的原话是"你能分清哪些是找到的、哪些是编出来的"。→ 判据：**图谱/知识库不带边类型，就等于把推断当事实用**；查询、引用与对外结论只能优先吃 `EXTRACTED`，`INFERRED` 要显式标注，`AMBIGUOUS` 不进结论。
+
+- **（r984B-2）"更深"只能加推断边，不能偷偷改抽取标准**：`--mode deep` 的语义是**更彻底地抽取、产生更丰富的 `INFERRED` 边**，不是把推断升级成显式。→ 判据：**调深模式要跟着涨"推断"的计数**；如果深模式下 `EXTRACTED` 也暴涨，说明抽取器在编关系。
+
+- **（r984B-3）审计报告与持久图是两件事：图跨周可查，报告只解释"这批边怎么来的"**：图谱落在 `graphify-out/graph.json`，**跨会话保留，几周后再问不必重读全部原文**；另出一份人读的 `GRAPH_REPORT.md`（god nodes、意外连接、建议问题）与可交互 HTML。→ 判据：**"上次那份结论"要能指到持久图里的节点/边**，而不是重新跑一遍；报告是入口，图才是资产。
+
+- **提升层**：可复用 Skill（知识图谱的边契约）/ 工作流（先看类型再引用）。触发词：EXTRACTED、INFERRED、AMBIGUOUS、found vs invented、explicit in source、reasonable inference、deep mode only adds INFERRED、persistent graph.json、GRAPH_REPORT。

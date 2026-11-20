@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.146.0
+version: 1.147.0
 module: CI
 modules: CI
 ---
@@ -518,3 +518,13 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **（r984A-3）缺配置要给安装提示，被策略禁掉不给——两种"没有"必须说不同的话**：当**没有任何托管 provider 被配置**时，该搜索工具会**从 agent 的工具清单里整体省略（包括 Tool Search 与 Code Mode 目录）**，并在没有原生搜索的轮次里给一条**简短的配置提示**；而**显式禁用或策略拒绝的搜索不产生"缺配置"提示**——因为它不是配错了，是不许用。**新的工具上下文会拿到已完成的配置，已经在用的工具则在执行那一刻读当前凭据**。→ 判据：**"提示我配 key"只能是配置缺失的信号**；策略拒绝却提示配置，会把人引去改错的地方。工具清单里"少了一个工具"有时是**配置缺**、有时是**策略拒**，先分清再动手。
 
 - **提升层**：工具（能力状态语义与提示分流）/ 工作流（排障顺序：状态→测试→调用路径）。触发词：effective search route、native search、managed provider、disabled、unavailable、credential present is not reachable、provider test bills the account、does not prove the harness used it、tool omitted from catalog、setup hint only when unconfigured、policy-denied no hint、credentials read at execution time。
+
+## r984B · 大活先跑"免费的确定性那段"再花钱：两段抽取 + 增量重抽 + 按预算截答（来源：同上 `skills/graphify/skill.md` 43,126B / `0a3c5561e75e`，2026-11-20 r984B 本轮实拉；逐串命中 `structural extraction (deterministic, free) then semantic extraction (Claude, costs tokens)` / `--update` 只重抽新增或变更文件 / `--cluster-only` 只重跑聚类 / `budget aware output: rank by relevance, cut at budget (~4 chars/token)` / `default 2000`；与 §r804A 嵌入缓存分工——那条管"别重嵌没变的文本"，本条管"整条流水线的成本段位"）
+
+- **（r984B-4）抽取拆两段：结构抽取免费且确定性，语义抽取才计费**：先用 AST 做**结构抽取（确定性、零成本）**，再让模型做**语义抽取（花 token）**；代码文件先跑 AST，之后才进语义段。→ 判据：**"上模型之前能不能先算出来"**——import/调用/引用这类关系不需要模型；把它们先抽干，语义段只补模型才看得出的部分，等于把最贵的一步缩到最小。
+
+- **（r984B-5）三种重跑档位要分清：`--update` 只重抽新增/变更文件、`--cluster-only` 只重跑聚类、全量才重抽一切**：增量档靠内容哈希判断哪些文件变了；只改聚类参数时**不重抽边**。→ 判据：**"改了个聚类参数就把全部文件重抽一遍"是纯浪费**；重跑前先问"变的是内容还是视图"。
+
+- **（r984B-6）检索结果按 token 预算截断，并告诉调用方怎么要更多**：输出**按相关性排序、到预算就切**（约 **4 字符/token** 估算），**默认 2,000**，可用 `--budget N` 调大；被截断时在文末给出提示（"truncated at ~N token budget - use --budget N for more"），而不是静默截。→ 判据：**截断必须自带"如何取全"的出口**；只截不提示，会让下一轮把"没返回"当成"不存在"。
+
+- **提升层**：工具（成本分段与增量重跑）/ 工作流（按预算取答并留出口）。触发词：structural extraction deterministic free、semantic extraction costs tokens、AST first、--update only changed、--cluster-only、budget aware output、4 chars per token、default 2000、truncated notice。
