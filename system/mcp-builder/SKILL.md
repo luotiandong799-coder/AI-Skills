@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.30.0
+version: 1.31.0
 module: OI
 modules: OI
 ---
@@ -468,3 +468,9 @@ Load these resources as needed during development:
 - **★oauth_app_id 是 app→官方 OAuth client 的发现桥：从 app 元数据拿 oauth_app_id，再调 Retrieve OAuth client 取 client_id/redirect_uri**：app.oauth_app_id（nullable）=该 app 的 PD 官方 client ID（无 OAuth 或无官方 client 则 null）。判据：**要自定义授权页/注册 redirect_uri 时不必盲搜 client**——app 元数据直接给 oauth_app_id 桥接过去；与 mcp r1000A oauthAppId 注入分工：那条管"往连接流里注入哪个 client"，本条管"从 app 发现官方 client ID"；null 意味着该 app 无官方 client（须自建 BYOA client 或走 keys）。
 - **★scope_profiles 是平台固定三档 enum（read_only/read_write/admin）+每档带实际 upstream scopes 数组；连接时把档名传回 oauth_scope_profile 参数**：app.scope_profiles（required 数组，未定义则空）每项 {name: enum, scopes: string[]}；name 是固定三值不是自定义字符串。判据：**"按用途分档"落到平台是固定三档**（ed r568C 概念→本条具体 enum）；选档后把 name 作为 oauth_scope_profile 传回 OAuth 流启动，平台按该档的 scopes 数组请求授权；空数组=该 app 不支持分档只能全量 scopes；与 si r1002A 渐进授权衔接：profile 是请求侧分档，allow_progressive_scopes 是授予侧可少授，两者正交。
 - **★null≠absent：scopes/additional_scopes/scope_labels 为 null=app 不用 OAuth 或无官方 client；字段整个缺席=app 被嵌入另一资源（如 account）——读元数据先分清"没有"与"没给"**：官方描述区分 null（语义性无）与 absent（上下文性省略）。判据：**"字段没返回"不一定是"app 无 OAuth"**——嵌入在 account 里的 app 对象省略这些字段，要取全量元数据须单独 retrieve-app；把 absent 当 null 会误判 app 认证类型；与 si r1001C 用量 null≠0 同构：**缺省语义要按字段逐个核，不能统一当"无"**。**提升层**：工具（app 元数据 schema）/ 工作流（连接流选型+client 发现+缺省语义判读）。触发词：auth_type keys oauth none、id 仅 OAuth、name_slug 通用标识、oauth_app_id 发现桥、Retrieve OAuth client、scope_profiles read_only read_write admin 固定 enum、oauth_scope_profile 传回、空数组不支持分档、null vs absent、嵌入 account 省略字段、retrieve-app 取全量。
+
+## MCP 服务器双 URL 作用域隔离：platform URL 跨项目+ap_set_project_context 选项目 vs project URL 单项目钉死，MCP Tool 触发器只在 project URL 暴露（r1003C，来源：Activepieces 官方《MCP Server》mcp/overview.md 5130B a9c4cfe4bc56 2026-11-21 实拉，全库 0 命中——ed639 管凭据永不返回/ap_setup_guide，本条管"连接 URL 的作用域隔离与工具暴露面"；与 §Connect token 作用域 r1002A 分工——那条管 token 级 app 钉扎，本条管 MCP 服务器 URL 级项目钉扎）
+- **两种 URL 两种作用域**：①`https://instance/mcp/platform`——**到达你能打开的每个项目**，客户端用 `ap_set_project_context` 选当前项目（一次连接可切换多项目）；②`https://instance/mcp`——**只连一个项目**，sign-in 页问连哪个项目（连接即钉死单项目）。**判据：MCP 连接的作用域由 URL 路径决定不是由 token 决定**——platform URL=多项目会话（需显式 set context 切换），project URL=单项目隔离（登录时选定）；给 AI 客户端配 MCP 时，要单项目隔离用 /mcp，要跨项目操作用 /mcp/platform 并理解 ap_set_project_context 是切换闸。
+- **MCP Tool 触发器的 flow 只在 project URL 暴露为工具**：原文"Flows that start with the MCP Tool trigger show up as tools only on this project URL"。**判据：自定义工具暴露面绑定单项目 URL**——把 flow 变成 MCP 工具（MCP Tool 触发器）后，它只在 /mcp（project URL）可见，不在 /mcp/platform 跨项目面；要让 AI 客户端调到自定义 flow 工具，必须连 project URL 而非 platform URL。这是工具发现面的作用域约束，配错 URL 会"工具不存在"。
+- **每次调用跑在一个项目里带你的角色**：原文"each call runs in one project with your role there: the project chosen at sign-in for /mcp, or the one selected with ap_set_project_context for /mcp/platform"。**判据：MCP 调用不是全局权限是项目级角色**——platform URL 下 ap_set_project_context 选的项目决定该次调用的角色权限；切项目=切权限上下文，别以为 platform 连接是超级权限。
+- **提升层**：工具 / 工作流（MCP 连接作用域治理）。触发词：mcp/platform 跨项目、mcp 单项目、ap_set_project_context 选项目、sign-in 问连哪个项目、MCP Tool 触发器只在 project URL 暴露、自定义 flow 工具发现面、URL 路径决定作用域、每次调用项目级角色、切项目切权限、配错 URL 工具不存在。

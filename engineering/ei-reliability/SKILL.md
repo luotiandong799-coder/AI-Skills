@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.41.0
+version: 2.42.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -452,3 +452,9 @@ version: 2.41.0
 - **嵌套扇出经 callable flow 无界**：批 body 不能直接放另一个 Process in Batches（平台拒绝），但**可以调用一个自身含批处理的 flow**→再次扇出；每步 10000 顶只管单步的批，**跨层总量无界**；重试外层 flow 按深度×宽度乘倍重执行。**判据： per-step 限额不等于 per-tree 限额**——递归扇出要自己设总量闸，平台只挡直接嵌套不挡间接递归。
 - **批日志可能先于父过期**：retention 从每个 run 自身最后写入算，父最后写→正常偏差分钟级（30 天窗口），批暂停在 approval 时偏差可达天级；过期批显示"Logs no longer available"。 wedged 批把父 parked paused 至 paused-run timeout（默认 30 天）而非一小时内浮现，救济=取消父（paused 可取消）。
 - **提升层**：工作流 / 工具（扇出可靠性）。触发词：重试重跑已成功批、99 批副作用重演、扇出爆炸半径全列表、运行中批不可停、取消传播边界、嵌套 approval 不可取消、Continue on Failure 超时幽灵写、timedOut stillRunning、barrierId 追查、绿色 run 不等于完成、告警去重 flow version、批静默父 24h、嵌套扇出无界、callable flow 递归、per-step 不等于 per-tree、批日志先过期、wedged 批 parked 30 天。
+
+## 暂停流保留期的项目级覆盖与钳位：executionDataRetentionDays 须落在 [paused-timeout, instance-retention] 区间，null 回退，变量变更后清理时重新钳位（r1003C，来源：Activepieces 官方《Limits》install/reference/limits.md 8337B 931340ed6374 Execution 段 2026-11-21 实拉，与 §两个保留期不是独立旋钮 release-maintain205 分工——那条管"AP_PAUSED_FLOW_TIMEOUT_DAYS 不能大于 AP_EXECUTION_DATA_RETENTION_DAYS 的耦合约束"，本条管"项目级 retention 覆盖的区间钳位/null 回退/动态重钳"，增量>40%）
+- **项目级 retention 覆盖须落在区间内**：平台管理员可在 update-project 端点设 `executionDataRetentionDays` 缩短单个项目的执行数据保留窗；值**必须在 AP_PAUSED_FLOW_TIMEOUT_DAYS（下界）与 AP_EXECUTION_DATA_RETENTION_DAYS（上界）之间**——下界理由"更短的窗会删掉仍暂停的 run 恢复所需的数据"，上界理由"instance 值是天花板"。要更宽范围须先升 instance 值。**判据：项目级覆盖不是自由值是被两侧钳位的区间**——缩短 retention 不能短到暂停流恢复所需数据被删（paused≤retention 耦合的项目级体现），也不能超 instance 天花板；设覆盖前先确认区间，越界即无效。
+- **null 回退到 instance 值**：原文"null reverts the project to the instance-wide value"。**判据：清除项目覆盖用 null 不是删字段**——与 r1003A override oauth_app_id null 清除同构（写侧 null=主动回退/清除），设 null 让项目回到实例级 retention。
+- **变量变更后覆盖在清理时重新钳位**：原文"If either variable changes after an override was saved, the override is clamped back into the new bounds at cleanup time"。**判据：覆盖值不是存下就永久有效，是动态钳位**——管理员改了 AP_PAUSED_FLOW_TIMEOUT_DAYS 或 AP_EXECUTION_DATA_RETENTION_DAYS 后，已存的项目覆盖会在 cleanup 时被钳回新区间；"我设了 20 天怎么变成 15 天"=instance 变量变了触发重钳，不是 bug。审计 retention 漂移要查 instance 变量变更史。
+- **提升层**：工作流 / 工具（暂停流恢复可靠性）。触发词：executionDataRetentionDays、项目级 retention 覆盖、区间钳位、下界 paused-timeout、上界 instance-retention、null 回退 instance、变量变更清理时重钳、覆盖动态钳位、retention 漂移查变量变更史、暂停流恢复数据不被删、update-project 端点。

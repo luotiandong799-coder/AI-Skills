@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.41.0
+version: 3.42.0
 module: SI
 modules: SI,EI
 ---
@@ -587,3 +587,8 @@ modules: SI,EI
 - **project 变量覆盖 workspace 同名变量**：原文"Project variables override workspace variables. When the same variable is defined at both the workspace and project levels (for example, process.env.BASE_DOMAIN), the project variable takes precedence"。**判据：配置 precedence 是 project>workspace（窄覆盖宽）**——同名变量不是"冲突报错"而是"窄作用域静默胜出"；调试"为什么 BASE_DOMAIN 不是预期值"要先查 project 级有没有同名覆盖，别只看 workspace 级。与 app override 的"父 workspace 兜底"（r1003A：project 找不到查 workspace）方向相反——override 是宽兜底窄，变量是窄覆盖宽，两套 precedence 别混。
 - **workspace 级环境变量全员可见，敏感变量须定义在 project 级+配访问控制**：原文"Environment variables defined at the global workspace level are accessible to all workspace members and workflows within the workspace. To restrict access to sensitive variables or secrets, define them at the project-level and configure access controls"。**判据：秘密的作用域默认是宽的，收窄要主动**——把 secret 放 workspace 级=全 workspace 成员与 workflow 可读；敏感值必须下沉 project 级并配访问控制（多成员限制属 Business plan 企业面，但"秘密放窄作用域"原则对个人用户同样适用：别把 token 放全局共享层）。
 - **提升层**：工具 / 工作流（配置作用域治理）。触发词：project 变量覆盖 workspace、process.env.BASE_DOMAIN、窄覆盖宽 precedence、变量调试先查 project 级、区别 override 父兜底、workspace 变量全员可见、敏感变量下沉 project、秘密作用域默认宽、收窄要主动、token 别放全局共享层。
+
+## MCP 工具四级组开关与平台天花板：View 恒开/Edit/Publish-run/Delete 分组可关，项目不能重开平台已关的工具（r1003C，来源：Activepieces 官方《MCP Server》mcp/overview.md 5130B a9c4cfe4bc56 Tools 段 2026-11-21 实拉，全库 0 命中——与 §工具白名单/最小权限偏好分工：那条管"白名单理念"，本条管"四级组的具体分层+平台>项目的不可逆天花板"；与 mcp 双 URL r1003C 分工：那条管连接作用域，本条管工具面权限分层）
+- **四组工具按破坏性分层，View 恒开**：①**View**（看 flows/runs/tables/connections/pieces，含对 action/trigger 目录的语义搜索）——**Always on 不可关**；②**Edit flows**（建/改名/复制 flow、编辑草稿）；③**Publish and run**（发布/测试/运行 flow 与 action、改 table）；④**Delete**（永久删 flow/table/field/record）。每项目可在 MCP 页 Tools tab 逐组开关。**判据：工具权限按破坏性递进分组，读恒开写可关**——View 恒开保证可观测性不被误关（关掉读=盲操作），Delete 独立成组让"永久删除"能单独禁；给 AI 客户端配 MCP 时按任务最小化开组（只读分析开 View，自动建流开 View+Edit，全自动开 View+Edit+Publish，Delete 默认关）。
+- **平台天花板不可被项目突破**：原文"A platform admin can switch tools off for every project under Platform Admin → MCP Server. A project cannot switch on a tool that the platform switched off"。**判据：平台级禁用是硬天花板，项目级只能再收窄不能放宽**——平台关 Delete 后任何项目都开不了 Delete；这是层级权限的 fail-closed 设计（上层 deny 恒赢，与 OpenClaw 工具策略 deny 恒赢同构）。审计"为什么这个项目开不了某工具"先查平台级开关，别在项目级反复试。Piece actions 另在 piece sets 控制（第三层）。
+- **提升层**：工具 / 治理（MCP 工具面权限分层）。触发词：MCP 四级组、View 恒开、Edit flows、Publish and run、Delete 独立组、按破坏性分层、读恒开写可关、平台天花板、项目不能重开平台已关、platform admin 全局禁、上层 deny 恒赢、piece sets 第三层、最小化开组、Delete 默认关。
