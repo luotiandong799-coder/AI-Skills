@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.472.0
+version: 2.473.0
 agent_created: true
 module: VI
 modules: VI
@@ -642,3 +642,11 @@ modules: VI
 ## r998A · 创建后认证四查与 secret-shaped 字符串扫描（来源：github.com/n8n-io/skills `n8n-credentials-and-security-official/references/HTTP_REQUEST_WITH_AUTH.md` 5,025B `44e172134c1f`，2026-11-20 r998A 一手 raw 实拉全文实读；与 r997A "token 进参数面=审计失败" 增量合并——那条管概念判定，本条管可操作四步清单+secret-shaped 启发式；secret-shaped/32 字符扫描全库 0 命中）
 
 - **★create/update 后必跑 get_workflow_details 四查，任一失败=认证在请求发出前已错配**：①`parameters.authentication` 已设（**不是 'none'**）②`parameters.genericAuthType` 与凭据类型匹配③`credentials.<type>.id` 与 `.name` 匹配预期凭据④**parameters 里无 secret-shaped 字符串**——无 Bearer 前缀、无 token 前缀、**credentials 引用之外无 32+ 字符随机串**。判据：**"创建成功"不证明认证配置对**——四查是发布前的确定性门禁，不是运行后看 401 才反推；secret-shaped 启发式（32+ 随机串/已知前缀）把"明文 token 漏进参数面"从人工审计变成可机检断言。与 r997A"凭据只走 credentials 面、参数面出现 token 即审计失败"衔接：那条定原则，本条给四步操作清单与扫描启发式；与 si r998A 认证类型误用衔接：那条管选对类型，本条管选完后验证落对。**提升层**：工作流（发布前认证门禁）/ 工具（secret-shaped 机检断言）。触发词：创建后四查、get_workflow_details、authentication 非 none、genericAuthType 匹配、credentials id name 匹配、secret-shaped 扫描、Bearer 前缀 token 前缀、32 字符随机串、参数面明文机检、请求发出前已错配。
+
+## r1006A · webhook 验签工程五件套：t+raw_body 拼接 · 恒定时间比较 · 时间戳回放窗 · raw body 保真 · 双层 URL 优先级（来源：pipedream 官方文档 `connect/webhooks.md` 7,853B `1d5c058e8e64`，2026-11-21 r1006A 一手实拉逐串命中 `t=1616000000,v1=` / `{timestamp}.{raw_body}` / `crypto.timingSafeEqual` / `hmac.compare_digest` / `MAX_AGE_SECONDS = 300` / `express.raw` / `trigger-level URL takes precedence` / `User credentials are not included in the webhook payload`；与 §r531B provider 特定 HMAC（管"算法按家定"）与 §一次性披露密钥（管"创建时归档"）分工——本条补验签实现层五件套，0 命中增量）
+- **★签名载荷是"时间戳.原始 body"拼接，不是 body 本身**：`x-pd-signature` 头格式 `t=<unix秒>,v1=<hex>`；被签载荷 = `{timestamp}.{raw_body}`，HMAC-SHA256 后 hex。验签端必须先从头里拆出 t 再拼回载荷——**只对 body 算 HMAC 永远对不上**。→ 判据：**验签代码的第一核对项是"被签字符串的精确构造"**（拼接顺序/分隔符/时间戳单位），不是算法名；provider 文档里这行构造式必须逐字抄进实现注释。
+- **★比较必须恒定时间**：Node `crypto.timingSafeEqual(Buffer.from(received,'hex'),Buffer.from(expected,'hex'))`、Python `hmac.compare_digest`——普通 `==` 逐字节短路会泄露时序侧信道。→ 判据：**验签比较函数是安全面不是风格面**；code review 见到 `sig == expected` 直接打回。
+- **★验签通过≠可接受：还要过回放窗**：用头里的 t 与当前时间差比对，超过约 300 秒（5 分钟）拒绝——签名合法但过期的请求是重放攻击。→ 判据：**验签验收用例必须含"合法签名+过期时间戳"**，只测"改 body 被拒"漏掉整类重放；窗宽是双方约定要写进集成台账。
+- **★raw body 保真是前提**：Express 用 `express.raw({type:'application/json'})`、Flask 用 `request.get_data(as_text=True)`——框架默认 JSON 解析再 stringify 会改键序/空白，HMAC 立刻失配。→ 判据：**"验签失败"排障第一问是"中间件是否动过 body"**，不是密钥错没错；验签路由必须挂在 body-parser 之前或用 raw 通道。
+- **★投递面两条结构事实**：①trigger 级 webhook_url 与 project 级默认 URL 同时存在时 **trigger 级优先**（且 project 级按 environment 各配一份）；②connection webhook（CONNECTION_SUCCESS/CONNECTION_ERROR）**载荷不含凭据**——拿 account.id 走 Retrieve Account 端点另取，webhook 只是通知不是数据通道。→ 判据：**"事件到了"与"数据到了"是两回事**——通知类 webhook 按 id 回查是设计而非缺陷；排查"没收到事件"先核双层 URL 谁生效。
+- **提升层**：工具（webhook 验签实现）/ 工作流（集成验收用例）。触发词：t=,v1= 头格式、timestamp.raw_body 拼接、timingSafeEqual、compare_digest、恒定时间比较、300 秒回放窗、合法签名过期拒绝、express.raw、get_data、body-parser 动 body 验签失配、trigger 级优先 project 级、connection webhook 无凭据、按 id 回查。

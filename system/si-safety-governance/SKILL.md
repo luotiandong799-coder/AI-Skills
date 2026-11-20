@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.46.0
+version: 3.47.0
 module: SI
 modules: SI,EI
 ---
@@ -617,3 +617,11 @@ modules: SI,EI
 - **v3 legacy 只认第一个 tag，且 tag 按 set-key 匹配**：v3 token piecesTags 数组**只有首个 tag 生效**，匹配方式是"找 key 等于该 tag 名的 piece set"——tags 机制实质已变成 set-key 别名，多 tag 并集是错觉。判据： legacy 集成迁移时不要假设多 tag 叠加过滤；新建一律 v4 pieceSet。
 - **赋值时机与 key 生成**：每次 embedding SDK 使用该 token，就把对应 set 赋给/同步到 token 的项目（v3 是按 tag 同步 pieces）；piece set 的 key 留空则按 name 自动生成。set 可细到 piece 内哪些 action/trigger 可见。
 - **提升层**：治理 / 工具。触发词：pieceSet key 未匹配回退默认集、白名单静默失效、断言 set 真被赋值、v3 首 tag 生效、tag 按 set-key 匹配、多 tag 并集错觉、SDK 每次用 token 赋值 set、key 留空按 name 生成、action/trigger 级可见性。
+
+## r1006A · 配置抽象层治理五条：命名间接层换底零编辑 · 删除必须给迁移目标 · 隐藏≠停用 · 被引用对象不可删 · 可见性跟随授权范围（来源：activepieces 官方文档 `admin-guide/guides/ai-tiers.md` 5,974B `916bf53cd422`，2026-11-21 r1006A 一手实拉逐串命中 `When you swap the model behind a tier, every flow and agent that uses the tier moves with it. Nothing needs to be edited` / `pick a tier under Move them to` / `Hiding specific models only changes the picker. Flows and agents that already use a specific model keep running` / `A key that a tier uses can't be deleted` / `Preview as project` / `moves behind them`；治理模式通用可迁移，非模型路由部署方向）
+- **★命名间接层：消费者引用抽象名而非具体底层对象，换底全量传播零编辑**：builder 选的是具名 tier（Expert/Everyday）不是裸 model id；换掉 tier 背后的模型，所有引用该 tier 的 flow/agent 自动跟着走，一处不用改。→ 判据：**"改一处配置要编辑 N 个消费者"= 缺间接层**；凡是被多方引用的可替换资源（模型/凭据/端点/模板），治理面先问"消费者引用的是名字还是实体"。
+- **★删除必须给迁移目标，删最后一个的代价要显式**：删 tier 时强制选 "Move them to" 的承接 tier，所有引用自动迁移；若被删的是 default/fast 角色，承接者继承角色。**允许删最后一个不给承接**——但后果显式：仍在引用它的东西停止工作直到有人重新选，且此前被隐藏的具体模型重新对 builder 可见（保证还有东西可选）。→ 判据：**删除治理三问：引用迁去哪/角色谁继承/删空了兜底是什么**；"允许删空"必须配"删空后用户仍有路可走"的兜底，否则是静默断服。
+- **★隐藏只改选择器，不改运行实例**：Hidden 开关只让 builder 在 picker 里看不到具体模型，**已在用该模型的 flow/agent 继续跑**。→ 判据：**可见性治理与执行治理是两个开关**——"我把它藏了"不等于"它停了"；要停用必须另有执行面动作，验收分别断言 picker 不含 + 运行实例状态。与 si r1005C pieceSet 静默回退同族：配置面的"看不见"从来不自动等于"不生效"。
+- **★被引用对象不可删（引用完整性前置守卫）**：tier 在用的 key 不能删、也不能从该 key 的模型列表里移除 tier 的模型——必须先改 tier。→ 判据：**删除守卫放在被引用方**（key 侧拒绝）而不是只靠引用方自觉；比"删了之后引用方报错"便宜一个数量级。
+- **★可见性跟随授权范围且要可预览**：tier 只在"主模型的 key 服务该 project"时对该 project 提供；fallback 的 key 不服务该 project 则在该 project 被跳过——卡面显式警告 "Not available in 1 project"/"Fallback ... is skipped in 2 projects"，并提供 **Preview as project** 按项目预览实际可见集。健康感知的排序：Active 状态的 key 先试，Out of credits/Key rejected/Unreachable 的降级排后（失败供应商降位而非移除，健康的 fallback 可先于主模型重试服务请求）。→ 判据：**全局配置×项目授权=每项目实际生效集不同**，治理 UI 必须给"以某项目视角预览"而不是让管理员心算交集；供应商故障用降位表达，恢复后自动回位，不用人工摘除再挂回。
+- **提升层**：治理（配置抽象层生命周期）/ 可复用 Skill（间接层+迁移式删除+双开关分离模式）。触发词：命名间接层、换底零编辑、Move them to、删除迁移目标、角色继承、删空兜底重显隐藏项、隐藏≠停用、picker 与执行两开关、被引用 key 不可删、引用完整性前置守卫、Preview as project、fallback 跨项目跳过、健康感知降位非移除。

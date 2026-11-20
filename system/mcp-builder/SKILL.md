@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.34.0
+version: 1.35.0
 module: OI
 modules: OI
 ---
@@ -501,3 +501,9 @@ Load these resources as needed during development:
 - **两层校验各管一段**：平台侧 validate_step_config 在配置期做字段级 dry-run（不改 flow）；piece 侧 `propsValidation.validateZod(propsValue, {…zod schema…})` 在 **run() 内部执行期**再验一次，可带自定义错误消息（如 z.number().min(0).max(10, 'Sweetness level must be between 0 and 10.')）。判据：**配置期校验通过≠执行期输入合法**——动态输入/上游步骤产出的值绕过配置期检查，执行期校验是最后一道。
 - **版本地板门**：Zod 校验要求 piece 的 `minimumSupportedRelease ≥ 0.36.1`，低于此版本**校验静默不工作**（不报错、不提示）。判据：**能力有版本地板时，"写了校验代码"不等于"校验在跑"**——验收要在目标最低版本上实测非法输入被拒，而不是只看代码里有没有 schema；与 ei r1004A"平台会自动处理要问发生在哪一步"同族：声明的能力要核对生效前提。
 - **提升层**：工具 / 可复用 Skill。触发词：validateZod 运行时校验、propsValidation、run 内再验、配置期 vs 执行期两层、minimumSupportedRelease 版本地板、0.36.1、校验静默不生效、自定义错误消息、最低版本实测非法输入。
+
+## r1006A · embedded SDK connect 契约：connectionName=externalId 的 upsert 语义 · undefined=用户取消 · 双版本地板与 0.45.0 breaking 线（来源：activepieces 官方文档 `embedding/embed-connections.md` 3,214B `121feb0bd4e3`，2026-11-21 r1006A 一手实拉逐串命中 `"connectionName" is the externalId of the connection` / `We kept the same parameter name for backward compatibility` / `you must upgrade your instance to >= 0.45.0` / `connection is undefined if the user closes the dialog` / `name is the externalId`；与 r1005B embeddable MCP 双轨分工——那条管 MCP token 授权，本条管连接创建对话框契约，同 embed 族不同面）
+- **★connectionName 不是显示名而是 externalId，传了就是 upsert**：connect({pieceName, connectionName?}) 里 connectionName 即连接的 externalId（连接表悬停可取）；提供时创建/更新都用它作 externalId 兼显示名——**同名再 connect 是更新不是新建**。参数名保留 connectionName 纯为向后兼容（<0.35.1 升级不受影响），语义已变名未变。→ 判据：**"名字像显示字段的参数先查是不是稳定键"**——把 connectionName 当人类标签随手传，会静默覆盖既有连接；与 mcp r1005A labelKey/dynamicKey（标识与展示分离）互为镜像：那条是展示键不干扰引用，本条是展示形参数实为引用键。
+- **★返回契约三态要分开处理**：promise resolve `{connection?:{id,name}}`——成功时 name 是 externalId 不是内部 id（内部 id 另在 id 字段）；**用户关掉对话框没创建 → connection 为 undefined**，这是取消不是失败，不该走错误分支也不该重试弹窗。→ 判据：**嵌入式对话框的验收用例必须含"用户中途关闭"**；把 undefined 当异常处理会给取消的用户弹错误提示。
+- **★版本地板双线 + 一条 breaking 线**：功能需 instance ≥0.34.5 且 SDK ≥0.3.2；**instance <0.45.0 时"创建后返回 externalId"与"按 externalId 重连指定连接"两个能力不可用**，要用必须升 instance ≥0.45.0。→ 判据：**embed 能力的版本地板要按"能力×版本"列矩阵**不是单一最低版本——同一 connect 方法在 0.34.5 能弹窗、在 0.45.0 才回 externalId；验收在声明的最低版本实测每个声明能力（与 mcp r1005B validateZod 0.36.1 版本地板同族）。另 newWindow:{width,height,top,left} 可选把对话框从整页 iframe 换成新窗口——弹出形态是参数不是部署选择。
+- **提升层**：工具（embed SDK 连接契约）/ 工作流（三态验收+版本能力矩阵）。触发词：connectionName=externalId、upsert 同名覆盖、参数名向后兼容语义已变、connection undefined=取消非失败、name 是 externalId 非内部 id、0.34.5/0.3.2 双地板、0.45.0 breaking 线、externalId 返回与重连、newWindow vs iframe、能力×版本矩阵验收。
