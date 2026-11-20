@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.42.0
+version: 2.43.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -458,3 +458,8 @@ version: 2.42.0
 - **null 回退到 instance 值**：原文"null reverts the project to the instance-wide value"。**判据：清除项目覆盖用 null 不是删字段**——与 r1003A override oauth_app_id null 清除同构（写侧 null=主动回退/清除），设 null 让项目回到实例级 retention。
 - **变量变更后覆盖在清理时重新钳位**：原文"If either variable changes after an override was saved, the override is clamped back into the new bounds at cleanup time"。**判据：覆盖值不是存下就永久有效，是动态钳位**——管理员改了 AP_PAUSED_FLOW_TIMEOUT_DAYS 或 AP_EXECUTION_DATA_RETENTION_DAYS 后，已存的项目覆盖会在 cleanup 时被钳回新区间；"我设了 20 天怎么变成 15 天"=instance 变量变了触发重钳，不是 bug。审计 retention 漂移要查 instance 变量变更史。
 - **提升层**：工作流 / 工具（暂停流恢复可靠性）。触发词：executionDataRetentionDays、项目级 retention 覆盖、区间钳位、下界 paused-timeout、上界 instance-retention、null 回退 instance、变量变更清理时重钳、覆盖动态钳位、retention 漂移查变量变更史、暂停流恢复数据不被删、update-project 端点。
+
+## r1004A · tool search 部署三面：扩展先于迁移、开关 off=不注册、降级 mode 每响应可观测（来源：activepieces 官方文档 `mcp/tool-search.md` 4,159B `f7b5b1e4fd1d`，2026-11-21 r1004A 一手实拉逐串命中 `Run CREATE EXTENSION IF NOT EXISTS vector; ... before the first start` / `creates the extension at startup ... but only after the migrations, so that alone does not create the index` / `the flag is read live, so flipping it does not require a restart` / `not registered on the MCP server` / `Every response includes the active mode, so a degraded instance is always detectable from the client side`；与 cc r613B 分工——那条管空结果语义/双模式存在/human-only 排除，本条管部署顺序/注册语义/降级可观测三个新机制面，增量>40%）
+- **★依赖扩展的初始化顺序是硬约束：启动期自动补救赶不上迁移期检查**：pgvector 扩展必须在**数据库迁移跑之前**手工 `CREATE EXTENSION IF NOT EXISTS vector;`——建搜索索引的迁移发现扩展缺失就**跳过索引**；服务器启动时虽会自动建扩展（如官方 pgvector 镜像），但那发生在**迁移之后**，所以"镜像自带扩展"不等于"索引建好了"。判据：**"平台会自动处理"要问自动处理发生在哪一步**——初始化顺序错位的自动补救等于没有；升级加功能时同样要先补扩展再跑迁移。
+- **★功能开关的 off 语义是"不注册"不是"注册后报错"，且开关实时读取**：`AP_TOOL_SEARCH_ENABLED=false` 时 ap_search_actions/ap_search_triggers **根本不出现在 MCP 工具清单里**（不是调用时返回错误）；flag **实时读取、翻转无需重启**。判据：**"工具调用报 unknown tool"先查功能开关**——工具缺席与工具故障是两种诊断路径；实时开关意味着可以在线切换验证，不必安排重启窗口。
+- **★降级必须客户端可观测：每个响应带 active mode 字段**：无 embedding key 或 embedding 调用失败→回落 keyword 模式**而不是失败**，且**每个响应都带 `"mode"` 字段**——降级实例从客户端侧永远可检测。判据：**静默降级=质量漂移不可见**——降级可以接受，但降级状态必须随响应暴露，让调用方能区分"语义没匹配"与"根本没走语义"；与 cc r613B 空结果语义衔接：空结果+mode=semantic 才是"真没有"，空结果+mode=keyword 只说明词面没命中。**提升层**：工具（部署顺序与开关语义）/ 工作流（降级可观测验收）。触发词：pgvector 先于迁移、CREATE EXTENSION 迁移前、启动自动建扩展太晚、索引被跳过、AP_TOOL_SEARCH_ENABLED、off 不注册、flag 实时读无需重启、mode 字段每响应、keyword 降级可检测、空结果要配 mode 读。
