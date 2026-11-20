@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.962.0
+version: 3.963.0
 module: CI
 modules: CI
 ---
@@ -5218,3 +5218,8 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **（r992B-3）学惯例用聚合计数，不用全量读取**：节点类型计数是独立开关——**只报"多少个工作流用了某类节点"，从不报参数值**；助手由此知道"你 10 个工作流全用 Slack 节点"，但**要真正模仿配置惯例时才完整读一个工作流**。→ 判据：**惯例发现走聚合，细节模仿走单样本**；为学命名习惯读全部工作流，是把统计问题做成了全量扫描，还顺带暴露了所有参数。
 
 - **提升层**：工作流（环境注入协议）/ 工具（指针+ID 回源、聚合计数）。触发词：pointers not contents、bounded initial summary、per-message delta、pruned entry continues、counts never values、read one in full。
+
+## r1002A · 执行预算隔离与计时边界：短 Delay 内联执行计入 timeout（cc2127"暂停不计时"的例外）+ 循环每轮累积→子流逐项三重预算独立（memory/timeout/log 各刷新）+ Stream CSV 内存=batch 非文件 + Code step 独立小限额（来源：Activepieces 官方文档 `flows/managing-memory.md` 16,275B `98282a996488`，2026-11-21 r1002A 一手实拉逐串命中 `a Delay For of 10 seconds or less, or a Delay Until a minute or less away, runs inside the flow, so that time counts` / `keeps the results of every round in memory until the flow finishes` / `Each item now runs in its own flow, with its own memory` / `The memory it uses depends on the Rows per batch setting, not on the size of the file` / `Code steps can have a smaller memory limit of their own, about 128 MB` / `Each value can be at most 512 KB`；与 cc2127/debug-loop204"暂停不计时"增量合并补边界例外，与 cc1149 子流并发分工——那条管并发数依据，本条管预算隔离机制）
+
+- **★"暂停不计时"有短延迟例外：Delay For ≤10s 或 Delay Until ≤1min 在 flow 内联执行，这段时间计入 timeout**：cc2127 与 debug-loop204 的"Wait/Delay 暂停不计入 run timeout"要补边界——**极短延迟不走挂起路径而是内联跑**，所以计时。判据：**"我加了 Delay 怎么还超时"先看延迟长度**——≤10s/≤1min 的 Delay 是执行时间不是暂停时间；长延迟才挂起不计时；设计"用短 Delay 错峰"时要把这段时间算进执行预算。
+- **★循环是内存累积器：每轮输出都留到 flow 结束——逐项子流把三重预算（memory/timeout/log）全部刷新**：主 flow 循环 N 轮= N 份输出同时驻留；**Callable Flow 触发器 + Call Flow 动作**让每项独立 run（自己的内存/自己的 10min/自己的运行历史），主 flow 只留轻量调用；要回结果开 **Wait for Response** + 子流 **Return Response**（等待时间不计主 flow timeout）。**Stream CSV to Subflows** 按批读文件送子流，**内存取决于 Rows per batch（默认 100）而非文件大小**——超大文件给 URL 不给内容（步骤间传文件受 10MB 单步限）。配套纪律：**传文件不传内容**（转文本体积翻数倍）；**Code step 有独立小限额（约 128MB）先于主 flow 爆**——只返回下游需要的；**Storage 只存 ≤512KB 小值（游标/计数/日期），列表记录进 Tables**；子流计入项目并发限额，大循环会排队（见 Managing Queues）。判据：**"循环跑着跑着挂了"不是单项太大是累积**——逐项隔离才是结构解，调大限额只是推迟；**批大小是内存旋钮**，文件大小不是；**三重预算独立刷新**是子流隔离的完整收益，只算内存不算 timeout/log 会漏判。**提升层**：工作流（预算隔离结构）/ 可复用 Skill（循环→子流改造模式）。触发词：短 Delay 内联计时、10 秒 1 分钟例外、循环每轮累积、Callable Flow、Call Flow、Wait for Response、Return Response、逐项三重预算、Stream CSV to Subflows、Rows per batch 定内存、传文件不传内容、Code step 128MB 独立限额、Storage 512KB 小值、Tables 存列表、子流并发排队。

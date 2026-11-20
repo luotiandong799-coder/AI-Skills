@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.38.0
+version: 2.39.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -432,3 +432,7 @@ version: 2.38.0
 
 - **★平台对 webhook 投递维护四态降级梯子：happy→penalty→life_support→deactivated，连续失败会把你的端点逐级降级直到停投**：WebhookWithSigningKey 返回 `delivery_state`（schema 自述"当前出站投递生命周期与有界诊断证据"）：**state 四值枚举 happy/penalty/life_support/deactivated**、`since`（当前状态起始 epoch 秒，可 null）、`last_error`、`consecutive_failures`（连续失败计数）、`sheds` 等诊断字段；另有 `active` 旗标与 `delivery_backend`（enum jvm/valkey，投递后端实现）。判据：**"webhook 没来"有两个故障域**——你的接收端坏了（验签/超时/5xx）vs 平台已把你降级停投（deactivated）；只翻自己的接收日志永远看不到第二个域，**排障第一步是取 webhook 对象读 delivery_state+last_error+consecutive_failures**：happy 但没收到→查网络/路由；penalty/life_support→接收端在间歇失败，平台在退避，修接收端质量；deactivated→平台已停投，修好接收端后须显式恢复而不是干等。**提升层**：工具（delivery_state 四态观测面）/ 工作流（投递故障两域分诊）。
 - **★诊断证据是"有界"的：平台只保留 last_error/consecutive_failures/since 等摘要，不留完整投递历史——观测要在状态窗口内取证**：schema 明示 bounded diagnostic evidence——没有逐次投递日志可回放，只有当前状态+最近错误+计数。判据：**有界诊断意味着"事后复盘"能力有限**——接收端自己必须留完整的入站请求日志（含验签结果与响应码），平台侧状态只用于定位"现在处于哪一档"；since 字段给出状态持续时长，是判断"间歇抖动 vs 持续恶化"的直接证据。**提升层**：可复用 Skill（"平台诊断有界，自留证据无限"的观测分工）。触发词：delivery_state happy penalty life_support deactivated、四态降级梯子、consecutive_failures last_error since sheds、bounded diagnostic evidence、active delivery_backend jvm valkey、没收到事件先查投递状态、deactivated 停投须显式恢复、接收端自留完整日志、两域分诊。
+
+## r1002A · 执行失败三态分诊：Memory Limit Exceeded / Log Size Exceeded / Timeout 状态相似病因不同修法不同——不自动重试、不改重跑必同样失败、测试样本≠真实数据（来源：Activepieces 官方文档 `flows/managing-memory.md` 16,275B `98282a996488`，2026-11-21 r1002A 一手 .md 实拉逐串命中 `Memory Limit Exceeded` / `Log Size Exceeded` / `Timeout` 三态对照表 / `The run is marked as failed. Fix the flow first, then retry` / `A retry without changes usually fails the same way` / `Tests usually use a small sample`；三态分诊全库 0 命中——mts132 只管 log 25MB 截断机制，ed6953 是 PD 平台限额不同域；与 ei r1001C webhook 四态分工：那条管投递生命周期，本条管单次执行失败归因）
+
+- **★三种"跑挂了"状态是三条不同的修复路径，别当一种"资源不够"处理**：①**Memory Limit Exceeded**=工作空间不够（大文件/长列表/多轮循环）→修数据量与结构；②**Log Size Exceeded**=运行历史存不下（每步输入输出合计超限，Cloud 25MB）→修产出量（少返回/传文件不传内容），**flow 本身可能跑完了只是记录被拒**；③**Timeout**=干活时间超限（Cloud 10min）→修速度（分页/拆流/找慢步骤）。判据：**先看状态码再开药**——"加内存"治不了 Log Size（那是历史预算不是工作预算），"少打日志"治不了 Memory（那是数据不是记录）；**失败不自动重试**，平台标记 failed 等人修——**不改就重跑=确定性再失败**，重试只在修复后有意义；**"测试时好好的"是样本偏差不是偶发**——测试用小样本、真实数据（整月订单/大附件）大得多，验收必须用真实量级数据跑一遍；自托管错误消息里的数字就是真实限额（可与 Cloud 不同），别拿 Cloud 数值猜自托管。**提升层**：工具（失败状态语义）/ 工作流（分诊→修复→真实量级复测）。触发词：Memory Limit Exceeded、Log Size Exceeded、Timeout 三态、状态相似病因不同、工作预算 vs 历史预算、不自动重试、不改重跑同样失败、测试小样本偏差、真实量级验收、错误消息数字即真实限额。

@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.37.0
+version: 3.38.0
 module: SI
 modules: SI,EI
 ---
@@ -559,3 +559,7 @@ modules: SI,EI
 
 - **★删除半径是三档不是两档：apn_ 单账户 → app 级批删（全用户）→ external-user 连带（全资源）；中档最易被低估**：①单删=DELETE /accounts/{apn_...}，一个用户的一个账户。②**app 级批删=DELETE /v1/connect/{project_id}/apps/{app_id}/accounts，删除该项目环境下所有用户的该 app 全部连接账户**，返回 204 无清单无确认——不是"删我的账户"而是"删全租户的该集成"。③删用户=连带其全部账户与已部署资源（si480 已覆盖）。判据：**"按 app 清理"是租户级操作**——它的爆炸半径横跨全部端用户，适用于"下线某集成/换 OAuth client 全员重连"这类管理员决策，绝不适用于单用户排障；调用前必须先 list 确认影响面，204 不告诉你删了多少。**提升层**：工具（三档删除端点）/ 可复用 Skill（"批删端点先数影响面再扣扳机"）。
 - **★x-pd-environment 头决定删除作用域：development/production 各一套账户，删错环境=白删或误删**：三档删除都带 x-pd-environment 头（enum development/production），**只删指定环境的账户**。判据：**环境头是删除谓词的一部分**——排障时人在 development 测试、脚本却默认 production（或反之），删除"成功"但目标账户还在/生产账户没了；任何删除操作把环境值与目标账户所在环境显式核对后再发（衔接 si475 环境凭据分区：分区不仅隔离凭据也隔离删除半径）。**提升层**：工作流（删除前环境核对纪律）。触发词：删除半径三档、deleteByApp 全用户批删、DELETE apps app_id accounts 204、无清单无确认先 list、下线集成换 client 全员重连、x-pd-environment 删除谓词、development production 各一套、删错环境白删误删、si475 分区隔离删除半径。
+
+## r1002A · 渐进授权 allow_progressive_scopes：端用户可只授功能必需 scopes、可选 scopes 成常态缺口——实授预检从"偶发"升为"默认工序"（来源：pipedream 官方文档 `connect/api-reference/create-connect-token.md` 9,816B `fc1bc1ef01dc`，2026-11-21 r1002A 一手 .md 实拉逐串命中 `allow_progressive_scopes` / `end users may authorize a subset of the app's OAuth scopes` / `only the app's functional scopes (needed for the post-OAuth test request) are enforced` / `Defaults to false`；allow_progressive_scopes 全库 0 命中——cc progressive disclosure 命中均指上下文渐进披露无关；与 si r1001B authorized_scopes 实授预检增量合并：那条管"实授≠请求要预检"，本条管"平台提供让用户少授的开关+功能/可选 scopes 二分"）
+
+- **★allow_progressive_scopes=true 时授权门槛降到"功能必需"：只有 post-OAuth 测试请求所需的 functional scopes 被强制，其余可选——连接成功率换权限完整度**：CreateTokenOpts 布尔字段，**默认 false**（全量 scopes 才让连）。开 true 后端用户可只授子集，平台只强制 functional scopes（连接后测试请求要用的那组），additional/可选 scopes 用户可跳过。判据：**"连上了"≠"权限齐了"**——渐进授权让 authorized_scopes 缺口从偶发变常态，si r1001B 的调用前实授预检从"建议"升为"默认工序"；**功能 scopes 是平台定义的最低可用集**，不是开发者自选——别把"测试请求能过"当"业务操作能跑"；开关是 token 级（每次发 token 可不同），同一 app 不同用户可有不同授权完整度，权限逻辑必须按账户实授清单走而不是按 app 配置假设。**提升层**：工具（渐进授权契约）/ 工作流（实授预检默认化）。触发词：allow_progressive_scopes、渐进授权、functional scopes 强制、post-OAuth 测试请求、可选 scopes 子集、默认 false、连接成功≠权限完整、token 级开关、按账户实授不按 app 假设。
