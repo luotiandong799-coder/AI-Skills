@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.45.0
+version: 2.46.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -475,3 +475,11 @@ version: 2.45.0
 - **knowledge 侧 embedding 供给三级链**：管理员在 AI Center→Capabilities→Embeddings 显式配置；未配置则**回退复用 chat key**（仅当该 provider 支持 embeddings：OpenAI/Google/Azure/OpenRouter）；仍不支持则**回退 AI credits 计费**。判据：**"未配置"≠"不可用"也≠"免费"**——静默回退链可能把能力成本悄悄换到另一个计费面；上线前问"这个功能实际用哪把 key、谁付费"。
 - **同平台两功能缺 embedding 行为不同，验收要分开问**：tool-search 降级 keyword 且每响应带 mode（客户端可观测）；knowledge 不降级而是走 provider 回退链（能力保住但计费来源变）。不能拿一个功能的降级行为推断全平台——每个依赖 embedding 的功能单独核对缺失时的行为与成本归属。
 - **提升层**：工具 / 工作流。触发词：embedding 三级回退、chat key 复用 embeddings、OpenRouter 支持嵌入、AI credits 静默计费、未配置不等于不可用、能力成本换计费面、knowledge 与 tool-search 降级行为不同、每功能单独核对缺失行为。
+
+## r1006B · 一次性流改变三个契约：重试退化 · 验签跳过 · 限额不对称（来源：activepieces 官方文档 `build-pieces/piece-reference/large-file-streaming.md` 11,414B `2a4434237d16`，2026-11-21 r1006B 一手实拉逐串命中 `runs its retries setting as 0` / `Individual parts retry, the whole transfer doesn't` / `Streamed multipart webhook uploads therefore skip signature verification` / `Reading a streamed input is not capped` / `it is also dropped when the response is compressed`；全库 0 命中，与 ed2953 大文件引用流式一句概念分工——那条管传引用，本条管流式化的可靠性代价）
+- **★流 body 的请求重试被强制归零**：httpClient 的重试循环复用首次尝试前序列化的 body，而流是一次性的——重试会重放已排空的流、发出截断 body。所以 **body 为 Readable（含 form-data，它也是流式）的请求，retries 设置按 0 执行**，适用于所有经 httpClient 发流的 piece 不只文件 action。要真重试就得改为缓冲 body。→ 判据：**"配置了 retries=3"不等于"会重试 3 次"**——重试能力取决于 body 可否重读，验收要用可观测的重试计数而非配置值；流式与可重试是二选一，选流式就接受了零重试。
+- **★部分可重试≠整体可重试**：multipart 上传器把每个 ~5MB part 先缓冲再发，瞬时错误可重放该 part；但源 Readable 只能读一次，**整个传输没有重试**——流排空后失败的 action 不能对同一流重跑，必须重新取源。→ 判据：**恢复粒度要按"可重读的最小单元"划**：part 级可重放是上传器给的，源级重取是调用方的责任；失败恢复路径必须含"重新获取源"而不是"重跑 action"。
+- **★流式 multipart webhook 跳过验签**：对上传文件验 HMAC 需要 raw bytes 全量在内存——恰是流式要避免的。所以**流式 multipart 上传的 webhook 不验签**；JSON/XML/form/text body 不受影响。→ 判据：**性能优化会静默移除安全面**——"上了流式"要连带问"哪些校验因此失效"，验签与流式在大文件上传上不可兼得，要么缓冲验签要么换传输层信任（mTLS/私有通道），不能默认两者都在。
+- **★限额不对称是设计不是遗漏**：流式**读入无上限**（特性目的就是搬超过 cap 的文件去外部服务）；**写入存储有上限且引擎缓冲**（AP_MAX_FILE_SIZE_MB：Cloud 10MB/self-host 默认 25MB，字节边流边计数，越限即中止且发生在任何上传之前；写入声明真实 Content-Length 所以可重试）。→ 判据：**同一资源的读/写限额要分开问**——"支持流式"不回答"能写多大"；写路径的"边流边计数+先中止后上传"是限额执行的正确形态（不是传完再判超）。
+- **★size 是尽力而为的元数据，两种情况必丢**：源不报 Content-Length → size undefined；**响应被压缩（gzip/br/deflate）→ size 被主动丢弃**（解压后长度≠宣告长度）。不得依赖 size，优先用不需要长度的目的端模式。→ 判据：**"文件大小"在流式链路上是可选信息**——凡按 size 分支的代码必须覆盖 undefined；压缩与 Content-Length 语义冲突是协议事实，不是 bug。
+- **提升层**：工具（流式传输可靠性）/ 工作流（重试与验签验收面）。触发词：流 body retries=0、form-data 也是流、重试复用序列化 body、截断 body、part 可重试整体不可、源 Readable 一次性、失败须重取源、流式 multipart 跳过验签、性能优化移除安全面、读无上限写有上限、边流边计数先中止后上传、size 尽力而为、压缩丢弃 Content-Length。

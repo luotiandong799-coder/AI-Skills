@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.28.0
+version: 1.29.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -619,3 +619,10 @@ modules: EI
 - **MINOR/PATCH（非 breaking）清单**：新增 action/trigger；**加可选 prop**；**给输出加属性**；不改公共面的 bug 修（PATCH）。
 - **拇指规则**：**任何删除都是 breaking，任何必填新增都是 breaking，其余都不是**。两条反直觉点要钉死：① 删"可选"prop 也 breaking——下游可能正在用它，可选≠没人用；② 给输出"加"属性非 breaking——消费方按已知键取值，多出的键不破坏既有引用（与 mcp r1005A 输出展示契约同族：输出面 additive 安全、输入面 required 危险）。判据：**升版号前按清单逐类对照，不凭"感觉兼容"**——模糊时往高 bump（与 ed3461 同纪律）。
 - **提升层**：工作流 / 可复用 Skill。触发词：piece semver 分类、任何删除 breaking、可选 prop 删除也 breaking、必填新增 breaking、输出加属性非 breaking、输出删属性 breaking、行为变更 breaking、改名改类型 breaking、拇指规则、升版逐类对照、模糊往高 bump。
+
+## r1006B · piece 分发与版本钉定：registry 按 server 版本过滤并丢弃不返回项 · 步骤钉精确版本永不自动升级（来源：activepieces 官方文档 `install/architecture/piece-syncing.md` 3,186B `89771c405659`，2026-11-21 r1006B 一手实拉逐串命中 `No server upgrade is needed for new pieces` / `Each step is pinned to an exact version` / `discards the piece versions that the registry didn't return` / `minimumSupportedRelease ≥ 0.82.0` / `AP_PIECES_SYNC_MODE` / `OFFICIAL_AUTO`；与 mcp r1005B validateZod 版本地板分工——那条管 piece 内部运行时校验生效地板，本条管 catalog 分发过滤与消费侧钉定；与 rm r1005C semver 分类分工——那条管作者侧 bump 规则，本条管分发与消费侧）
+- **★插件即 npm 包 → 分发与宿主升级解耦**：pieces 是标准 npm 包，两个推论——新 piece 不需要升级 server（sync job 自己拉新版）；每个步骤钉精确版本（flow 永不自动升级，版本 bump 必须人在 builder 里显式做）。三种打包三渠道：official（云 registry，自动同步）/custom（npm registry，平台级 scope，管理员装）/private（.tgz 上传，管理员装）——**sync job 永不碰 custom/private**。`AP_PIECES_SYNC_MODE=OFFICIAL_AUTO` 每小时对账。→ 判据：**"插件更新"与"平台更新"是两条独立流水线**——把插件分发绑在宿主发版上会让生态更新速度受限于宿主；自动同步只该覆盖官方渠道，用户自装内容永不被自动动。
+- **★兼容性过滤在 registry 侧，且同步含丢弃语义**：每个 piece 声明 minimumSupportedRelease（可选 maximumSupportedRelease）；同步四步——实例上报自己的 release → registry **只返回能在该 release 上工作的版本** → 实例安装新返回的版本 → **实例丢弃 registry 没返回的版本**。范围外的 piece 既不进 builder 列表也不被 registry 服务。→ 判据：**兼容矩阵的执行点在分发侧不在安装侧**——"装上了但跑不了"被前置消灭；同步不只是"加新"还含"删不合"，本地版本集是 registry 应答的函数而非历史累积。与 rm r557C pin 冲突上界 breaking 面衔接：maximumSupportedRelease 就是那个上界的分发侧执行。
+- **★地板抬升会让旧宿主静默绝育**：所有新 piece 声明 minimumSupportedRelease ≥0.82.0（随最新 piece-context 版本引入的地板）——**低于 0.82.0 的 self-hosted 实例收不到任何新发布的 piece 与 bug 修复**，且不报错（registry 过滤后返回空集）。Cloud 恒最新版无此问题。→ 判据：**"没有更新"可能是"被兼容过滤掉了"**——排查插件不更新先比对宿主版本与生态地板，不是先查网络；生态地板抬升是 breaking 事件，要对 self-hosted 用户显式公告。
+- **★钉定的消费侧契约**：加步骤时记录当时的精确 piece 版本（如 0.5.3），钉住直到人改；升级入口在 builder 步骤版本对话框，**跨 minor/major 边界时对话框告警**。→ 判据：**锁版本是默认态、升级是显式动作、跨界要告警**——三件缺一件都会让"依赖静默漂移"或"升级无感知风险"发生；与 debug r349C（pd 重放跑最新代码）对照：执行面钉版与重放面跑最新是两种语义，取证要分清。
+- **提升层**：工作流（插件分发治理）/ 可复用 Skill（兼容过滤+钉定+告警三件套）。触发词：piece 即 npm 包、分发与宿主解耦、OFFICIAL_AUTO 每小时、custom private 永不自动同步、minimumSupportedRelease、maximumSupportedRelease、registry 侧过滤、同步含丢弃、本地版本集=应答函数、0.82.0 地板静默绝育、没有更新=被过滤、步骤钉精确版本、永不自动升级、跨 minor major 告警。

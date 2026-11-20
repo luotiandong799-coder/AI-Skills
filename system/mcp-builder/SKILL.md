@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.35.0
+version: 1.36.0
 module: OI
 modules: OI
 ---
@@ -507,3 +507,9 @@ Load these resources as needed during development:
 - **★返回契约三态要分开处理**：promise resolve `{connection?:{id,name}}`——成功时 name 是 externalId 不是内部 id（内部 id 另在 id 字段）；**用户关掉对话框没创建 → connection 为 undefined**，这是取消不是失败，不该走错误分支也不该重试弹窗。→ 判据：**嵌入式对话框的验收用例必须含"用户中途关闭"**；把 undefined 当异常处理会给取消的用户弹错误提示。
 - **★版本地板双线 + 一条 breaking 线**：功能需 instance ≥0.34.5 且 SDK ≥0.3.2；**instance <0.45.0 时"创建后返回 externalId"与"按 externalId 重连指定连接"两个能力不可用**，要用必须升 instance ≥0.45.0。→ 判据：**embed 能力的版本地板要按"能力×版本"列矩阵**不是单一最低版本——同一 connect 方法在 0.34.5 能弹窗、在 0.45.0 才回 externalId；验收在声明的最低版本实测每个声明能力（与 mcp r1005B validateZod 0.36.1 版本地板同族）。另 newWindow:{width,height,top,left} 可选把对话框从整页 iframe 换成新窗口——弹出形态是参数不是部署选择。
 - **提升层**：工具（embed SDK 连接契约）/ 工作流（三态验收+版本能力矩阵）。触发词：connectionName=externalId、upsert 同名覆盖、参数名向后兼容语义已变、connection undefined=取消非失败、name 是 externalId 非内部 id、0.34.5/0.3.2 双地板、0.45.0 breaking 线、externalId 返回与重连、newWindow vs iframe、能力×版本矩阵验收。
+
+## r1006B · MCP 工具面错误与缺授权自愈契约：isError+attribution 三源 · 响应内嵌 Connect URL · 可选三参数（来源：pipedream 官方文档 `connect/mcp/developers.md` 11,064B `ad340b3a1ef8`，2026-11-21 r1006B 一手实拉逐串命中 `isError: true` / `attribution field` / `the server will return a URL in the tool call response` / `x-pd-account-id` / `x-pd-oauth-app-id` / `x-pd-registry` / `public | private | all`；与 mcp427 四维必填 header 分工——那条管必填四维，本条补错误通道+自愈+可选三维，0 命中增量）
+- **★工具执行错误走结果通道不走协议通道，且带来源归因**：tool call 失败返回 `isError:true` 的结果（按 MCP spec），让 LLM 看见错误自行决定如何回应，而不是抛协议级错误中断会话；error 对象带 **attribution 字段**分类错误起源——工具代码/上游 API/网络层。→ 判据：**MCP server 的错误设计两问：LLM 能不能看见（结果通道 vs 协议通道）、能不能归因（attribution 三源）**——无归因的错误让模型把上游限流当成自己参数错，重试方向全错；与 mcp r977A-2（outputSchema 只校验成功、错误通道不堵）衔接：错误通道不仅要通，还要带结构化归因。
+- **★缺授权在工具响应内自愈，零实现**：用户没有该 tool call 所需的已连接账户时，server 直接在 tool call 响应里返回 Connect URL（`https://pipedream.com/_static/connect.html?token=ctok_...&connectLink=true&app={appSlug}`）——授权流程由 MCP server 自动处理，集成方无需实现任何授权分支。→ 判据：**"缺凭据"可以设计成工具的可恢复输出而非前置失败**——把授权链接作为结果的一部分交给 LLM/用户，比在调用前检查授权清单的实现成本低一个量级；自建 MCP server 可借鉴此形状（错误结果内嵌恢复动作入口）。
+- **★可选三参数收窄工具面与身份**：必填四维之外——`x-pd-account-id`（钉定具体已连账户 apn_，多账户同 app 时消歧）、`x-pd-oauth-app-id`（钉定具体 OAuth app oa_，自带客户端时用）、`x-pd-registry`（public/private/all，控制暴露公共注册表还是工作区自定义工具）。全部参数 **header 或 query param 双通道等价**（MCP inspector 调试走 query：`?externalUserId=...&app=...`）。传输层 SSE 与 streamable HTTP **动态双支持无需配置**。→ 判据：**多账户/多 OAuth app/自定义工具三个消歧维度都是可选参数**——不传时平台默认选择，行为不确定时先查这三个维度有没有钉定；调试工具连不上先试 query 通道排除 header 转发问题。
+- **提升层**：工具（MCP 错误与授权契约）/ 可复用 Skill（错误结果内嵌恢复入口模式）。触发词：isError true 结果通道、attribution 三源归因、工具代码/上游 API/网络层、缺授权响应内嵌 Connect URL、ctok connectLink、零实现授权自愈、x-pd-account-id 钉账户、x-pd-oauth-app-id 钉 OAuth app、x-pd-registry public private all、header query 双通道、inspector query 调试、SSE streamable HTTP 动态双支持。
