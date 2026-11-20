@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.0.1
+version: 2.1.0
 agent_created: true
 module: OI
 modules: OI
@@ -560,3 +560,12 @@ modules: OI
 - **★交接是一个五步事务：持久意图 → 冻结子 run id → 推进批次世代 → 清旧 requester-turn 绑定 → 保留完成结果并安排应兑付批次**：原文顺序：**persist yield intent, freeze the child run IDs, advance the batch generation, and clear the old requester-turn binding**；随后**保留已捕获的完成结果并安排欠下的批次**，并且**单个 announcement 不得另起一条竞争性续跑**（`Individual announcements must not start a competing continuation`）。→ 判据：**“谁该被恢复”由批次世代说了算，不由最后到达的通知说了算**——让每个完成通知各自去续跑，等于同一任务被复活多次。
 - **★栅栏在写入提交前必须重校验，继任者拿自己的栅栏**：在把一个已让出的 requester 再准入一轮之前，恢复方会把**已结束执行的 fence 移交**给当前**持久子批次**；**批次在写入提交前重新校验**；**缺失或已被收养的批次、无关的 run fence、未完成的恢复或投递工作仍被栅栏挡住**；随后**继任者获得自己的执行 fence**，所以它完成时不会误吞后续用户输入。→ 判据：**“换人接手”要先换栅栏再放行**——只改指针不重校验，旧执行的迟到结果会写进新批次。
 - **提升层**：工作流（让出/恢复事务顺序）/ 工具（批次世代与执行栅栏）/ 可复用 Skill（子代理交接检查表）。
+
+## r992A · 子代理四契约：只有已发布可被委派 · 路由靠"何时该用我"描述 · 并行上限显式 · 行为不对先修指令（来源：docs.n8n.io `build/build-and-manage-agents.md` 18,841B / 6b36d625fe75，2026-11-20 r992A 本轮 .md 实拉；与 r736C lane 契约分工——那条管协调者三阶段与五瓶颈，本条管委派对象的准入与路由；逐串命中 `pick a published agent from your project` / `When should this agent be used?` / `maximum number of sub-agents that run in parallel` / `refine the instructions first before adding more tools`）
+
+- **（r992A-1）委派对象必须是已发布版本，草稿不可被委派**：子代理只能从**项目里已发布的 agent** 里选——草稿再怎么改都不影响在跑的委派链。→ 判据：**委派链钉在发布快照上**；允许委派草稿等于让上游编辑随时改变下游行为。
+- **（r992A-2）路由契约是一段"何时该用我"的自然语言描述**：添加子代理时必填 **"When should this agent be used?"**——主 agent 靠这段描述决定何时委派，而不是靠名字或工具清单猜。→ 判据：**委派路由的质量=触发场景描述的质量**；子代理接不到活或接错活，先改这段描述。
+- **（r992A-3）子代理并行上限是显式设置项**：agent 设置里可定**同时运行的子代理最大数**。→ 判据：**扇出要有闸门**；不设上限的委派树在宽任务上会指数放大成本与限流风险。
+- **（r992A-4）agent 行为不对，先精修指令再加工具**：官方排障顺序——**指令写具体（角色/语气/边界/偏好工具），行为不符先改指令，而不是先堆更多工具**。→ 判据：**工具是能力，指令是决策**；决策错了加能力只会错得更快。与 r991A 动作元数据修法互补：那条管"工具被用错"，本条管"agent 整体行为偏"。
+
+- **提升层**：工作流（委派准入与路由）/ 工具（并行上限）。触发词：published-only sub-agent、When should this agent be used、max parallel sub-agents、instructions before tools。

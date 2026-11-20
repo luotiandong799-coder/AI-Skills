@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.16.0
+version: 3.17.0
 module: SI
 modules: SI,EI
 ---
@@ -440,3 +440,11 @@ modules: SI,EI
 - **（r990A-5）阈值显示是反向的，改方法要回归**：界面显示的 strictness 是 `1 - threshold`（存储的阻断阈值 0.75 显示为 0.25）；**合并多个类别不保证与逐类单独检查得到相同决策**，换检查方法或类别组合后必须用同一批样本重跑对比。→ 判据：**读数先换算，组合先回归**；把显示值当存储值，会把门槛调到反方向。
 
 - **提升层**：工具（检查方法选择与阈值语义）/ 工作流（未验证项单独计数、方法变更回归）。触发词：guardrails、Rules only、Rules + AI、unverified、cannot override a rule block、cached verdict、review threshold、block threshold、sanitize、pass_through、fail-closed、strictness = 1 - threshold。
+
+## r992A · 实例级 MCP 的曝光与客户端权限契约：两级开关 · 权限冻结在连接时 · 曝光不按客户端分（来源：docs.n8n.io `connect/connect-to-n8n-mcp-server.md` 26,120B / 820f9ff45843 + `build/build-and-manage-agents.md` 18,841B / 6b36d625fe75，2026-11-20 r992A 本轮 .md 实拉；逐串命中 `enable MCP at the instance level and then enable each workflow individually` / `only returns previews, not full workflow data` / `You can't restrict specific workflows to specific clients` / `only has the permissions you granted it when it connected` / `it must reconnect and sign in again` / `disabling disconnects every connected client`）
+
+- **（r992A-1）曝光是两级开关，搜索是唯一例外且只给预览**：实例级启用 MCP 后**还要逐工作流启用**才暴露；`search_workflows` 例外——能搜到当前用户有权看的**全部**工作流，但**只返回预览不返回完整数据**。→ 判据：**"能搜到"≠"能调用"**；审计暴露面时要把"元数据可见"与"执行可达"分开数。
+- **（r992A-2）曝光不按客户端分，权限却按客户端冻结**：所有已连接客户端看到**同一份**已启用工作流清单，**不能把某个工作流限定给某个客户端**；但每个客户端**只有连接那一刻授予的权限集**（如只读不可跑），撤销立即断连、须重连重登才能恢复。→ 判据：**隔离靠用户可见性与授权集，不靠"给不同客户端配不同清单"**——后者在这个模型里根本不存在；想收紧只能收权限或收曝光。
+- **（r992A-3）能力面升级不自动扩权：老客户端要重连才拿到新工具**：平台新增 agent 管理工具后，**此前连接的 MCP 客户端必须重连**才能获得新权限；关闭实例级 MCP 则**一次性断开并撤销所有客户端**。→ 判据：**授权集是连接时快照**；"服务端上了新功能客户端就能用"是错误假设，反过来这也是防权限静默膨胀的护栏。
+
+- **提升层**：工具（MCP 曝光与授权模型）/ 工作流（暴露面审计口径）。触发词：instance-level MCP、per-workflow enable、search previews only、not client-scoped、permissions frozen at connect、revoke disconnects、reconnect for new tools。
