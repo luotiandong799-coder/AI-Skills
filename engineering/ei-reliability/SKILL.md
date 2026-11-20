@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.37.0
+version: 2.38.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -427,3 +427,8 @@ version: 2.37.0
 ## r998A · 限流处理组合：错误出口→Wait(Retry-After) 回环与一次性脚本豁免规则（来源：github.com/n8n-io/skills `n8n-credentials-and-security-official/references/FINDING_API_DOCS.md` 4,724B `71274bdc8e91`，2026-11-20 r998A 一手 raw 实拉全文实读；与 r994A retryOnFail 无过滤增量合并——那条管内置开关能力边界与 IF httpCode 组合，本条管 Wait 节点延迟回环与调度/一次性分治；Wait Retry-After 回环全库 0 命中）
 
 - **★限流处理两组合+一次性豁免规则：错误出口接 Wait(delay=Retry-After) 回环，或 retryOnFail；一次性脚本可忽略限流、调度/生产不可**：发现阶段先找文档限流 rate（如"100 req/min"）、429 响应的 `Retry-After` 头、`X-RateLimit-Remaining`/`X-RateLimit-Reset` 头。处理组合：**①HTTP Request 错误出口→Wait 节点（delay=`Retry-After`）→loop back**（服务端告诉等多久就等多久）；②或 HTTP Request 的 `retryOnFail` 参数（无差别重试，见 r994A 能力边界）。**分治规则：one-off scripts can ignore rate limits；scheduled/production workflows can't**——一次性脚本忽略限流是可接受豁免，调度/生产工作流必须处理。判据：**限流处理看运行形态不看"能不能跑通"**——一次性跑通≠生产可跑；Wait(Retry-After) 把服务端信号变成确定性延迟，比自算退避更准（与 r952A-3"服务端给的什么时候再来优先于自算退避"同理念在低代码平台的落地形状）；与 r994A 衔接：那条管 retryOnFail 无过滤需 IF 组合，本条管 Wait 延迟回环组合与豁免边界。**提升层**：工具（限流处理组合）/ 工作流（运行形态分治）。触发词：错误出口 Wait Retry-After 回环、retryOnFail 替代、X-RateLimit-Remaining Reset、一次性脚本可忽略限流、调度生产不可、运行形态分治、服务端信号变确定性延迟。
+
+## r1001C · webhook 投递侧四态生命周期：happy/penalty/life_support/deactivated 降级梯子+有界诊断证据——"没收到事件"先查平台投递状态而不是只翻自己的接收日志（来源：pipedream 官方文档 `connect/api-reference/regenerate-webhook-signing-key.md` 8,397B `056380ec49df` WebhookWithSigningKey/WebhookDeliveryState schema，2026-11-21 r1001C 一手实拉逐串命中 `Current outbound delivery lifecycle and bounded diagnostic evidence` / state enum `happy`/`penalty`/`life_support`/`deactivated` / `consecutive_failures` / `delivery_backend: jvm|valkey`；life_support/penalty 投递语义全库 0 命中——cc1876 是记忆衰减 penalty 域不同；signing_key_set/regenerate 披露面已被 av253-256 r529C 覆盖不重复落，本条增量=投递健康状态机；与 si536 分工：那条管入站验签真实性，本条管出站投递健康）
+
+- **★平台对 webhook 投递维护四态降级梯子：happy→penalty→life_support→deactivated，连续失败会把你的端点逐级降级直到停投**：WebhookWithSigningKey 返回 `delivery_state`（schema 自述"当前出站投递生命周期与有界诊断证据"）：**state 四值枚举 happy/penalty/life_support/deactivated**、`since`（当前状态起始 epoch 秒，可 null）、`last_error`、`consecutive_failures`（连续失败计数）、`sheds` 等诊断字段；另有 `active` 旗标与 `delivery_backend`（enum jvm/valkey，投递后端实现）。判据：**"webhook 没来"有两个故障域**——你的接收端坏了（验签/超时/5xx）vs 平台已把你降级停投（deactivated）；只翻自己的接收日志永远看不到第二个域，**排障第一步是取 webhook 对象读 delivery_state+last_error+consecutive_failures**：happy 但没收到→查网络/路由；penalty/life_support→接收端在间歇失败，平台在退避，修接收端质量；deactivated→平台已停投，修好接收端后须显式恢复而不是干等。**提升层**：工具（delivery_state 四态观测面）/ 工作流（投递故障两域分诊）。
+- **★诊断证据是"有界"的：平台只保留 last_error/consecutive_failures/since 等摘要，不留完整投递历史——观测要在状态窗口内取证**：schema 明示 bounded diagnostic evidence——没有逐次投递日志可回放，只有当前状态+最近错误+计数。判据：**有界诊断意味着"事后复盘"能力有限**——接收端自己必须留完整的入站请求日志（含验签结果与响应码），平台侧状态只用于定位"现在处于哪一档"；since 字段给出状态持续时长，是判断"间歇抖动 vs 持续恶化"的直接证据。**提升层**：可复用 Skill（"平台诊断有界，自留证据无限"的观测分工）。触发词：delivery_state happy penalty life_support deactivated、四态降级梯子、consecutive_failures last_error since sheds、bounded diagnostic evidence、active delivery_backend jvm valkey、没收到事件先查投递状态、deactivated 停投须显式恢复、接收端自留完整日志、两域分诊。
