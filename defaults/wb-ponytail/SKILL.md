@@ -2,7 +2,7 @@
 name: wb-ponytail
 description: >-
   写代码 / 实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性、修 bug 涉及编码时自动应用：先判断是否真需要、是否已有现成方案、能否用标准库 / 平台原生 / 已装依赖解决，最后才写最简可用代码。非代码任务（写作、文档、研究、数据分析）不套用；生成类视觉任务（生图/视频/网页）转 `wb-visual-gen`。触发词：少写代码、别造轮子、有没有现成的、能力基线、环境支持吗、这个能删吗、为什么会有这个、留着没用吧、别乱改别的、改动范围、你怎么理解成这样、顺手改一下、agent 架构、别上复杂编排、单一 agent、要不要拆子agent、内建工具还是 MCP、工具白名单、省了多少、收益数字、没有基线就别给数、装了没调用、下载不等于安装、资产清点、不欠改、半迁移状态、复用托底、工具重叠、选错工具、开关三态、默认值覆盖、只读声明、误拒比弱答案更糟、缺席构成语义、修好就是删掉、不改默认除非测量、no-op、本轮用不上、能力协商、能力清单会过期、一个服务一个专职通道。、先跑切片、子代理用什么模型、后台没工具、编排一层、最小架构优先、框架 boilerplate 技术债、确定性条件优先、语义路由闭域、场景枚举即出口、路由要不要用模型、能描述就别编程、默认声明式、例外清单要穷举、不确定就从声明式开始、标识与文案分离、改文案不丢数据、可见性互斥、跨档比较、选择偏差、同难度对照、不设参数、默认值不是中性、推理强度、换模型重置、模型专属档位、off不可用、默认就是off、推理要花钱
-version: 1.100.0
+version: 1.101.0
 module: CI
 modules: CI
 ---
@@ -347,3 +347,8 @@ modules: CI
 - **（r974C2-4）名字取声明、不取路径：技能名与斜杠命令来自 `name` frontmatter，缺失才回退目录名；文件夹只作组织，allowlist 也按 `name` 匹配——所以"改目录名"不是重命名技能的可靠做法**：**文件夹路径仅用于组织；技能名与斜杠命令来自 `name` frontmatter 字段（缺失时为目录名）；agent allowlist 也按这个 `name` 匹配**。→ 判据：**身份字段写死，组织字段随意**；靠路径当身份，重构目录就断引用。**提升层**：工具/治理。
 - **（r974C2-5）嵌套工作区保持嵌套：选中的嵌套工作区不会向上走到父仓库去发现技能；只有把该 worktree 选为 agent 工作区，它的技能才获得主优先级**：**一个被选中的嵌套工作区保持嵌套：发现不会向上走到其父仓库；配置的 agent 工作区仍是主技能源，即使会话在 worktree 中执行；只有把该 worktree 选为 agent 的工作区，才会让它的技能获得主优先级**。→ 判据：**作用域边界不靠"就近推断"**；向上找，会把父项目未审的技能带进来。**提升层**：工具/治理。
 - **（r974C2-6）从仓库安装不等于把它升格为全局源：装 OpenClaw 自某仓库，**不**使该仓库的 `.agents/skills/` 成为全局捆绑技能源；同理 Codex CLI 的 `$CODEX_HOME/skills` 不是 OpenClaw 技能根，要用 `openclaw migrate plan codex` 盘点再 `openclaw migrate codex` 拷入工作区**：**从仓库安装 OpenClaw 不会使该仓库的 `.agents/skills/` 成为全局捆绑技能源**；**Codex CLI 的原生 `$CODEX_HOME/skills` 目录不是 OpenClaw 技能根；用 `openclaw migrate plan codex` 盘点这些技能，再用 `openclaw migrate codex` 把它们拷进 OpenClaw 工作区**。→ 判据：**"装了这个"不等于"继承它的所有目录"**；默认继承，第三方仓库就成了隐式技能源。**提升层**：工具/治理。
+
+## r1004C · 条件 vs agent 的语言判据 + 结构化输出最少字段（来源：activepieces 官方文档 `agents/in-flows.md` 2,591B `eed87faa2098`，2026-11-21 r1004C 一手实拉逐串命中 `If you can write the rule in one sentence without saying "depends", it's a condition, not an agent` / `Ask for the fewest fields the next step needs. Every extra field is one more thing to get wrong` / `A flow can only run it once it's published`；与 §确定性条件优先/路由要不要用模型分工——那条管理念，本条给可操作的语言判据与输出最小化，全库"depends 判据/fewest fields"0 命中）
+- **★"一句话写得出且不含 depends"=条件不是 agent**：判定某步该用确定性条件还是 agent 的**语言测试**——如果你能用一句话写出规则、且句子里不需要说"depends（看情况）"，那它就是**条件**（IF/路由），不该上 agent；一旦规则要"看情况"才说得清，才是 agent 的语义判断面。判据：**确定性条件优先有了可操作判据**——别把"能写死的规则"交给模型概率执行；"depends"是语义不确定性的语言信号，出现它才考虑 agent；与 §场景枚举即出口衔接：能枚举场景=能写条件=不用 agent。
+- **★结构化输出只要下一步需要的最少字段**：agent 返回 prose 难以分支（措辞每次漂移），要结构化字段（如 category/urgency/needs_human）供下游路由；但**只 ask 下一步真正需要的最少字段——每多一个字段就多一个出错点**。判据：**输出字段最小化是可靠性纪律**——不是"字段越全越好"，多余字段增加模型出错面与校验负担；按下游实际消费反推字段集，与 §工具返回值长什么样/接口最小化同族。
+- **★Run Agent 步骤只跑 published 版**：flow 里的 Run Agent 步骤用 agent 的 instructions/tools/model（AI Model 留空）；草稿 agent 虽列出但**须 publish 后 flow 才能跑**，编辑经 publish 才到达 flow（与 ed r846C publish 传播一致）。判据：**flow 消费的是发布态不是编辑态**——测试草稿绿≠flow 行为，改 agent 要 publish 才影响下游 flow。**提升层**：工作流（条件/agent 选型与输出最小化）/ 可复用 Skill（语言判据）。触发词：一句话不含 depends 是条件、condition not agent、确定性条件语言判据、depends 语义信号、结构化输出最少字段、fewest fields、每多字段多出错点、按下游消费反推字段、prose 难分支措辞漂移、Run Agent published 版、AI Model 留空、草稿须 publish flow 才跑。
