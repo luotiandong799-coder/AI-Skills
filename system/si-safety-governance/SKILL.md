@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.20.0
+version: 3.21.0
 module: SI
 modules: SI,EI
 ---
@@ -469,3 +469,8 @@ modules: SI,EI
 
 - **★两层身份分离：应用层用开发者 client-credentials OAuth 拿 access token，用户层靠每请求必填的 external_user_id 头绑定其已连账户——开发者令牌本身不代表任何用户授权**：远程 MCP 的每个 HTTP 请求必须带四个身份头：project-id（账户存储归属项目）、environment（development|production 二选一）、external-user-id（调用方系统里的用户 ID）、app-slug（目标集成）；可选 account-id 把调用钉到具体已连账户、oauth-app-id 钉到具体 OAuth 应用。判据：**"拿到服务器 token=能替所有用户干活"是越权模型**——token 只证明应用身份，替谁干活由每请求的用户绑定决定；**environment 是必填项不是默认值**，开发态连接不会漏进生产态。**提升层**：工具（多租户身份契约）/ 安全（应用身份与用户授权分离）。
 - **★工具注册表可见性是请求级过滤参数（public|private|all），自定义工具发布到工作区即可进 MCP——私有扩展与公共目录同一入口不同可见域**：x-pd-registry 头选择本次连接暴露公共注册表、私有注册表还是全部；自定义工具发布进工作区后经同一 MCP 服务器可用。判据：**"接了 MCP=暴露全部公共工具"不必要**——可见域按请求收窄；**私有工具与公共工具走同一契约**，审计面不因来源不同而分裂（呼应 r992C 组件可全量审计）。**提升层**：工具（曝光过滤）/ 工作流（私有扩展治理）。触发词：双身份模型、client-credentials、external_user_id、四必填头、project-id、environment 隔离、account-id 钉扎、registry 可见性、public private all、开发者令牌不代表用户授权。
+
+## r993B · 环境隔离的操作语义：环境在凭据发放时刻定死、开发态全功能但有硬约束、生产态解除的是约束不是功能（来源：pipedream 官方文档 `connect/managed-auth/environments.md` 3,308B / a56578b3b849，2026-11-20 r993B 一手实拉逐串命中 `Connected accounts and credentials stored in one environment remain separate` / `Maximum of 10 external users` / `Must be signed in to pipedream.com` / `You specify the environment when creating a new Connect token` / `production doesn't have any user limits`；对 r993A §双身份模型 environment 必填的增量合并——那条管"环境是必填头"，本条管环境何时绑定、两态各差什么）
+
+- **★环境不是运行时可切换的视图，是凭据的存储分区：环境在创建 Connect token 那一刻指定，用户连接成功后凭据就落进那个环境——换环境=重新走连接，不是改个参数**：判据：**"把 environment 从 development 改成 production 就能上线"= 错**——生产环境里还没有任何用户凭据，要重新发 token 重新连接；测试凭据天然不会漏进生产（分区隔离而非过滤隔离）。**提升层**：工具（凭据分区）/ 安全（环境绑定时刻）。
+- **★开发态=全功能+硬约束（≤10 个外部用户、连接账户须同浏览器已登录平台、仅限本人测试）；生产态解除的是约束不是功能——两态功能面相同，差的是边界值与身份要求**：dev 在任何套餐可用全部 Connect 功能，但 external_user_id 上限 10（超了要先删旧用户）、连接时必须在同一浏览器登录 pipedream.com、明确禁止给真实终端用户用；production 无用户上限、不要求终端用户登录平台。判据：**"免费开发态够用了就拿来服务真实用户"违反的不仅是配额还有身份模型**——dev 的"同浏览器已登录"假设只有开发者本人成立；**功能全开+边界收紧是试用态的正确设计**，比功能阉割版更能测出真实集成问题。**提升层**：工作流（试用态治理）/ 可复用 Skill（"两态差边界不差功能"）。触发词：环境凭据分区、Connect token 时刻绑定、换环境重连接、dev 10 用户上限、同浏览器登录、仅限本人测试、生产解除约束非功能、边界值试用态。

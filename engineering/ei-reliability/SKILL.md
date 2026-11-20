@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.29.0
+version: 2.30.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -390,3 +390,8 @@ version: 2.29.0
 - **（r992C-3）limit=0 是暂停开关；队列有界，溢出即丢且有通知**：把节流 limit 设 0 可**暂停队列消费**（不是删工作流）；默认每工作流队列上限 100 事件，**超出的事件直接丢失**，出错误+邮件（付费可扩到 10,000）。→ 判据：**暂停用限流归零，不用停用**；**"进了队列"不等于"会被处理"**——串行化+突发流量=队列溢出丢件，容量与到达速率要一起算。
 
 - **提升层**：工作流（执行形态选型）/ 工具（并发/节流/队列三控制）。触发词：concurrency 1 serialized、silent overwrite race、fixed window not spacing、stateless cannot self-throttle、limit 0 pause、event queue full drops。
+
+## r993B · 并行块让队列控制失效的 Beta 警告 / 合并面只有各分支最后一步 / 分支名是数据契约键（来源：pipedream 官方文档 `control-flow/parallel.md` 4,976B / 30922a556c8e，2026-11-20 r993B 一手实拉逐串命中 `Workflow queue settings (concurrency, execution rate) may not work as expected with workflows using the parallel operator` / `Only the exports from the last step of each executed branch are included` / `each key corresponding to a branch name` / `the order in which rules are defined will not affect the path of execution`；对 r992C §并发=1 消序的关键增量——那条管"并发=1 防竞态"，本条管"这个开关在并行块下可能根本不生效"；与 cc r642A §并行分支必须聚合分工——那条管 Make 手动聚合，本条管自动合并块的可见面边界）
+
+- **★"并发=1 防竞态"有一个失效前提：工作流用了 Parallel 块时，队列设置（并发数、执行速率）可能不按预期工作（官方 Beta 限制）——限流开关不是全形态生效的**：判据：**配置了并发=1 不等于真串行**——控制流结构（并行块）可能绕过队列层；上线前要按"实际执行形态"验证限流是否生效（造两个并发事件看是否重叠），而不是看配置面板写了什么；与 r992C 并发=1 条目合并使用：先设串行，再验形态。**提升层**：工具（限流生效面）/ 工作流（限流验证）。
+- **★自动合并块的可见面只有"每个已执行分支的最后一步 exports"，中间步骤的产出在父流不可见；合并对象以分支 nameslug 为键——改分支名=改下游数据契约**：Parallel 块 End 相位导出一个 JSON 对象，键=分支名 slug，值=该分支最后一步的 exports；分支可设 always/conditional/never（禁用）；与 Switch/IfElse 不同，规则定义顺序不影响执行路径（所有匹配分支都跑）。判据：**"分支里算过的中间值父流能用"= 错**——要在分支末尾显式 re-export；**重命名分支不是美化是破坏性变更**——下游按旧键取值会静默拿空；测试 Start 相位可预览哪些分支会执行、End 相位可预览合并对象。**提升层**：工作流（并行数据契约）/ 可复用 Skill（"分支名是接口不是注释"）。触发词：Parallel 块队列失效、并发设置不生效、Beta 限制、限流按形态验证、最后一步 exports、中间产出不可见、nameslug 键、改分支名破坏契约、Start/End 相位预览、顺序无关全匹配。

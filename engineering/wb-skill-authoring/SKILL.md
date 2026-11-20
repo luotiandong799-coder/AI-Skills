@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.331.0
+version: 1.332.0
 module: KI
 modules: KI
 ---
@@ -666,3 +666,8 @@ modules: KI
 - **（r991A-4）工具级审批不加分支节点，且决定要持久化**：对单个工具开 `Requires approval`（如 Git commit），agent 尝试调用时 run 暂停等人选 Approve/Reject，**画布上不需要加分支**；**决定存进 chat history，重载会话显示已解决的决定而不是再问一遍**。→ 判据：**审批是工具属性不是流程结构**；审批结果若不持久化，重连一次就把人再烦一次。
 
 - **提升层**：工具（动作级开关与元数据）/ 工作流（误用排障顺序、审批持久化）。触发词：tool actions、Edit Tool Actions、Enabled/Description/Slug、disable unnecessary actions、fixed values、Requires approval per tool、decision stored in chat history。
+
+## r993B · 技能包分发=内容与激活分离：markdown 平台无关、激活是宿主相关包装，无钩子宿主用 AGENTS.md 片段补激活；高影响调用前把匹配技能拉回上下文（来源：github.com/n8n-io/skills README 8,943B / bdc35ae5dff7，2026-11-20 r993B 一手 raw 实拉逐串命中 `The skills are just markdown, the work is wrapping them so they activate in those harnesses` / `Plain skill installs don't include those reminders, so the snippet is what cues your agent` / `PreToolUse hooks pull matching skills back into context before high-impact MCP calls` / `SessionStart hook ... loads the protocol on every session` / `always-on rule`；与 cc r642A §技能触发预算分工——那条管描述预算分配，本条管分发的激活适配层；与 cc 2927 §hooks 三结合分工——那条管规则必然执行，本条管技能内容的按需回注）
+
+- **★技能包的可移植部分是内容（纯 markdown），不可移植部分是激活（每个宿主一套包装）：原生 hooks（SessionStart 载入路由技能）/ always-on rule / 无钩子宿主的 AGENTS.md 指令片段，三态适配同一份内容**：n8n 官方技能包 14 能力技能+1 元技能+50 余参考文档全是 markdown；Claude Code/Codex 用 SessionStart hook 每次会话载入元技能路由，Antigravity 用常驻 rule，纯 `npx skills add` 安装不带任何提醒——官方明确要求在 AGENTS.md 加一段"做 n8n 任务先加载 using-n8n-skills-official 元技能再按其路由行动"的片段补激活。判据：**"装上了=会触发"= 错**——安装只落文件，激活要单独验收；给无钩子宿主分发技能必须附带激活指令片段，否则技能是死文档；跨平台贡献的难点不在内容在包装（官方原话：work is wrapping them so they activate）。**提升层**：可复用 Skill（分发架构）/ 工作流（激活验收）。
+- **★PreToolUse 钩子在高影响 MCP 调用前把匹配技能"拉回"上下文——技能不是会话开头读一次就完，关键时刻要回注**：路由技能负责选，PreToolUse 钩子负责在执行高风险工具调用前把对应能力技能重新注入（Codex 侧还有 PostToolUse 提醒）；参考文档按 frontmatter 声明按需加载。判据：**长会话里开头加载的技能会被稀释/挤出**——高影响动作前的强制回注比"开头读过"可靠；这与"规则用 hooks 保证"同构但对象不同：那条保证规则执行，这条保证知识在场。**提升层**：工具（钩子回注）/ 工作流（高影响调用前置）。触发词：内容与激活分离、markdown 平台无关、激活包装、三态适配、AGENTS.md 激活片段、装上不等于会触发、PreToolUse 回注、高影响调用前拉回技能、知识在场、SessionStart 路由、常驻 rule。
