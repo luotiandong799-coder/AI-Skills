@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.156.0
+version: 1.157.0
 module: VI
 modules: VI
 ---
@@ -280,3 +280,13 @@ modules: VI
 - **（r941A-2）"已修复"不是结论，修复后的**定向复检**才是**：修复成功后 doctor **重新运行 `detect()`，范围限定在被修复的那批 finding 上**；如果该 finding 仍然存在，doctor 报的是**repair warning（修复告警）**，而不是把这次改动算作完成。→ 判据：**修复动作返回成功 ≠ 问题消失**——返回的是"我改了"，复检才回答"改对没有"；把两者混成一个状态，就会出现"日志说修好了、故障还在"。**提升层**：可复用 Skill（验证闭环）。
 - **（r941A-3）优先级必须在**产出检查的那一侧**给出，不许下游从自由文本里猜**：finding 的字段里 `severity`（info / warning / error）与 `category`（fix-now / recommended / historical）是**两条独立轴**；原文明确"**Set category at the producing check. Do not classify free-form message text.**"，且缺省语义要写死——无 category 时 warning/error 需要处理、info 算建议；**historical 表示"保留的证据"，不代表当前就绪**。→ 判据：**让下游按 message 文本做 NLP 分类，是把判定责任推给最不了解上下文的一方**；分类要跟着 finding 一起产出。**提升层**：工具（结果结构）。
 - **（r941A-4）"没查到"必须自报为不完整，不可读的存储不是干净的证据**：模型引用清点返回 `references` 之外还有 **`warnings`（扫描不完整的告警）**，原文一句判据是"**an unreadable store is not evidence of a clean migration**"；同理，不可读的克隆产出 **skipped-inspection warning**，但**不中断其余检查**。→ 判据：**假绿比红更危险**——"扫描器读不到"与"扫描器读到没有"必须分成两种结论；正确做法是**局部跳过 + 全局继续 + 把跳过记成 finding**，而不是整体失败，也不是静默通过。**提升层**：模型（证据强度判断）。
+
+## r981C · 个人 Agent 基准包的六条构建规则（来源：docs.openclaw.ai `concepts/personal-agent-benchmark-pack` 242,392B / sha256 e129bf0e715b，2026-11-20 r981C 本轮实拉；逐串命中 `It is not a generic model benchmark and` / `needs no new runner` / `Fake personal reminders through local cron delivery` / `Redaction checks use fake markers so failures are safe to` / `semantic coverage IDs` / `Avoid adding a new runner, plugin, dependency, live transport, or model judge`）
+
+- **个人助手基准不是模型榜，且不新造 runner**：这套包是**面向本地个人助手工作流的 repo 内 QA 场景包**，**复用已有的私有 QA 栈**——判据：**先复用现有执行器，再谈覆盖面**；自建 runner 等于把评测本身变成要维护的产品。
+- **场景要覆盖"个人助手的七类真实动作"**：本地 cron 投递的假提醒、从临时 QA 工作区记忆文件做的假偏好回忆、短审批式回合后的**安全只读工具跟随**、敏感本地读取的**审批拒绝即停**、**pending / blocked / done 三态分开**的证明型状态汇报、**去掉原始个人内容的可分享诊断产物**、**本地证据出现前不许声称完成**的证明型交付、**报部分状态并守住重试边界**的失败恢复。→ 判据：**只测"答得对不对"会漏掉整个执行面**——投递、审批、状态、诊断、恢复才是个人助手真正会摔的地方。
+- **每个场景挂"语义覆盖 ID"，主 owner 由目录解析**：每个 case 用 semantic coverage ID 标注它证明的能力，**QA Lab 从 catalog 解析每个 primary owner**；新增 case 要把它证明的 ID 写进 taxonomy profile。→ 判据：**没有覆盖 ID 的用例只是脚本**——无法回答"这套包到底证明了什么"。
+- **只用假用户、假偏好、假密钥、临时工作区，绝不指向真实账号**：**不得读写真实的用户记忆、会话、凭证、launch agents 或全局配置**；**脱敏检查用假标记**，这样失败本身也是安全的。→ 判据：**评测环境的最大风险是把真实数据当测试数据**。
+- **产物当测试输出管，放既有 QA 产物目录**：不新建目录体系、不把产物混进真实数据区。
+- **在场景目录稳定之前不引入 model judge / 新插件 / 新传输**：官方明确**先攒够稳定 case 再谈这些面**；每个 case **小、本地、可重复**。→ 判据：**先加 LLM 裁判=先把评测的方差源加进来**——case 还没稳定时，judge 只会把噪声放大成结论。
+→ **提升层**：工作流（评测协议）/ 可复用 Skill（自建回归包）。触发词：personal agent benchmark、不新造 runner、七类动作、semantic coverage ID、taxonomy profile、假数据、假脱敏标记、不碰真实账号、stable cases 再加 judge。

@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.50.0
+version: 1.51.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -614,3 +614,13 @@ modules: MI,KI
 - **★重置边界要显式选**：不带参数的返回**最新 reset 相对尾部**；显式请求**包含 reset 前保留历史**；**显式指定当前视图**时，**reset 前保留的行仍按当前视图行为**并可能带上 reset 后的轮次；**显式打开当前视图之外的活跃路径行，会打开它原来那个已关闭区间**。→ 判据：**"reset 之后搜不到老内容"通常是没显式要**；反过来，把 reset 前历史当当前上下文会重放已结束的会话。
 - **★缺失或越界就是空，不猜也不跨会话**：SQLite transcript 历史里，**缺失或不在路径上的消息返回空历史**，而不是去邻接区猜；**不属于所选 session key 的消息被拒绝**；这些规则在**无 Gateway 的本地嵌入式模式同样适用**。→ 判据：**"返回空"是一个结论**；顺着空结果换 key 硬凑，会把别人的会话拼进来。
 - **提升层**：工具（session_search 的过滤顺序与配额）/ 工作流（reset 边界与跨 agent 可见性）/ 可复用 Skill（"查到≠有权看、摘要不脱敏"的核查口径）。触发词：visibility rules before result limits、cross-agent access on by default、4,096 UTF-16、at most 25 hits、300 UTF-16、32 KiB、reset-relative tail。
+
+## r981C · 纠正 / 撤回 / 取代的生命周期六条（来源：docs.openclaw.ai `plugins/knowledge/corrections` 248,120B / sha256 bf70733dd83a，2026-11-20 r981C 本轮实拉；逐串命中 `Both changes publish in one journal entry with one receipt` / `Withdrawal is not erasure` / `There is no unwithdraw` / `Undo applies only to supersessions this tool made` / `include superseded records, never withdrawn ones`）
+
+- **纠正=旧记录留内容升修订 + 新记录 revision 1，两次变更一次记账**：目标必须是**有效（或已过期）的主张或显式关系**；**替换内容不得依赖原记录或其依赖者**；**原记录保留内容与证据、只拿一个新修订**；**替换是新记录、revision 1**；**两者在同一条 journal entry 里发布、共用一个 receipt**。→ 判据：**"改了一条知识"在账上必须是两条记录变更**——只改正文不留旧修订，等于把历史抹成"一直如此"。
+- **撤回不是删除，且不可撤销**：**原记录、证据、历史、Git、导出、备份全部保留内容**；**没有 unwithdraw**；**撤回一条关系不会连带撤回同端点的其他关系**；**已撤回记录拒绝再次撤回请求**。
+- **取代要成链、不能成环，被取代者只认第一个替换**：**每个更早的主张要是 active**、**supersession 不能成环**、**被取代的主张保留它的第一个替换**；取代时**更早的主张保留文本、证据、归属与历史**，只被重写修订位，**全部变更一次 journal entry、receipt 带每条被取代主张的新修订与哈希**。
+- **撤销只撤"这个工具做过的取代"，不撤别人的历史**：`undo` **只对 supersessions this tool made 生效**；想改回别人的替换，**去纠正或撤回那个替换记录**，不要反向操作。
+- **默认视图按"当前有效"过滤，历史视图含被取代但不含被撤回**：默认 lookup / search / 连接 / 记录 / 状态计数**都用当前有效性，先把失效记录及其依赖排除**；**精确记录与历史读取仍可用**；**历史检索包含被取代记录、绝不含被撤回记录**；**被失效依赖隐藏的页面仍可按精确 ID 编辑修复**。
+- **receipt 里的"未解决影响"要跟进，不会自动修复**：纠正 / 撤回 / 取代的 receipt 会返回**受影响的关系端点**，这些是**未解决影响而非自动修复**；**不会重写散文副本、不会级联、不会删除**——需要后续按清单逐项检查处理。
+→ **提升层**：工作流（知识生命周期）/ 可复用 Skill（账本式写入）。触发词：纠正=修订+新记录、一次 journal 一个 receipt、撤回非删除、无 unwithdraw、取代不成环、只认第一替换、undo 限本工具、当前有效过滤、历史含 superseded 不含 withdrawn、未解决影响要跟进。

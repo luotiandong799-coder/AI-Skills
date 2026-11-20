@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.144.0
+version: 1.145.0
 module: CI
 modules: CI
 ---
@@ -498,3 +498,13 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **工具定义是"钉住的字节"，刷新不重写它**：会话建立时捕获的能力与动作 schema 会在 checkpoint 里留存，**后续发现或重连只通过工具结果报告当前能力，从不改写定义**；只有真实的配置 / 技能 / 工具刷新才生效，**per-turn 的 prompt-hook 限制只门控执行、不冻结工具集**。
 - **压缩或重置才开新 prompt 系列，权限变更不必换系统提示**：真正发生的 compaction / reset 开新系列；**权限变更通过执行门与历史内指令即时生效，不需要替换早先的 system prompt**——想靠"重写系统提示"来改权限，等于顺手把整段前缀缓存打掉。
 → **提升层**：工具（缓存工程）/ 工作流（会话选型）。触发词：cache lineage、缓存血缘、换档位失效、thinking 失效缓存、失效不等于删除、无计数器未知、live 值优先、工具定义钉住、prompt 系列、权限变更不换系统提示。
+
+## r981C · Token 记账的四类隐形开销六条（来源：docs.openclaw.ai `reference/token-use` 285,060B / sha256 97f657453f0f，2026-11-20 r981C 本轮实拉；逐串命中 `Provider wrappers or safety headers (not visible, but still counted)` / `caps a single tool result at 30% of the` / `16 budget characters (about four estimated tokens) per code point` / `Large provider windows are not enabled automatically when they materially` / `Skills list (metadata only`）
+
+- **看不见的也计数**：provider wrapper、安全头这类**模型看不到但确实进上下文**的内容照样占额度。→ 判据：**"我只发了三句话"不能解释账单项**——先扣掉系统提示、工具 schema、包装层。
+- **单条工具结果有独立上限：占上下文份额约 30%**：运行时 context-share guard **把单个工具结果封顶在上下文的 30%**，工具结果上限又由**有效模型上下文**推导。→ 判据：**一条巨长输出就能吃掉三分之一预算**——大结果先裁再进，别指望总量还宽裕。
+- **稀有文字按码点加权，估的不是 UTF-16 长度**：预算用**保守加权字符估算**——Tangut / Khitan Small Script / Nushu 与其他补充 CJK 一样按**每码点 16 预算字符（约 4 token）**计；**这不会改 provider 报的 usage**。→ 判据：**"字符数很小"在生僻字/古文/少数民族文字文本里会严重低估**；估预算要按脚本加权，别用 strlen。
+- **大窗口不自动开**：**当大 provider 窗口会实质改变成本或延迟时，系统不自动启用它**（例如 GPT-5.5/5.6 的 token 总窗口默认只开较小的活跃输出额度，且 OpenAI 对长上下文另行加价）。→ 判据：**"窗口有 1M 就以为能用 1M"**——默认活跃额度、输出额度与长上下文定价是三件事。
+- **图像先降采样再进 transcript / 工具载荷**：降低 vision token 与载荷体积是**默认动作**，不是可选项。
+- **技能只放元数据、指令按需加载；大注入文件会被截断并留指针**：系统提示里技能列表**只有 metadata**，指令按 `skills` 工具按需读；**大注入文件超限即截断**，只留**记忆指针**，常规回合走 memory 工具按需取（工具被禁 / 记忆检索不可用 / 工作区不匹配时回落到有界 turn-context 路径）。
+→ **提升层**：工具（token 记账）/ 工作流（预算估算）。触发词：隐形开销、wrapper 也计数、单结果 30%、加权字符、16 预算字符、生僻字低估、大窗口不自动开、图像降采样、技能只放元数据、记忆指针。
