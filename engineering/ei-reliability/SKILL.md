@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.11.0
+version: 2.12.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -249,3 +249,11 @@ version: 2.11.0
 - **★SDK 自带重试要和本层预算分家，必要时夺回控制权**：带内部重试的 Stainless 系 SDK（Anthropic/OpenAI）可从可重试响应（408/409/429/5xx）拿到 `retry-after-ms`/`retry-after`；**当等待超过 60 秒，OpenClaw 注入 `x-should-retry: false` 让 SDK 尽快交回控制权**，可用 `OPENCLAW_SDK_RETRY_MAX_WAIT_SECONDS` 覆盖，设 `0/false/off/none/disabled` 则让 SDK 遵守长 `Retry-After`。native harness 的内部重试**与本层续跑预算相互独立**；ChatGPT 传输对 `websocket_connection_limit_reached` **单独重连一次**，那不算 SSE 响应重试。→ 判据：**两套重试叠加会把"等 5 分钟"变成"等 10 分钟"**——外层必须能用一个头把控制权拿回来。
 - **★Telegram 洪泛预算是 5 分钟，且"被拒的最终回复"不许丢**：reply/delete/reaction 被 flood control 扣住时，**5 分钟重试预算从第一次尝试起算，含排队与等 Telegram 响应的时间**；**下一次 flood 等待会越过预算就停止等待**，已在飞的尝试仍可在 5 分钟后完成。**被这样拒掉的最终回复不丢**：留在投递队列里稍后重发、直到队列重试上限，且**不发"请再问一次"的提示**；**被拆分的回复在遇到被拒的那一段就停**。HTML/Markdown 解析错误不重试，第一次就回退纯文本；删除若发现"已经不在了"，**只有此前尝试以丢失响应失败过**才算完成。→ 判据：**"发不出去"与"没发"是两种状态**——前者要留在队列里，后者才能报失败。
 - **提升层**：工具（退化检测、尾随排水、SDK 重试头）/ 工作流（断流分类与续跑、洪泛预算与队列保留）/ 可复用 Skill（传输级恢复检查清单）。触发词：4 KiB trailing whitespace、degenerate_output、64 KiB drain、bodyless 400/422、malformed SSE、event-frame end、x-should-retry、five-minute flood budget。
+
+## r983C · 派发前校验、失败不静默重跑、已接受轮次要核账——CLI 投递的三条边界
+
+（来源：docs.openclaw.ai `tools/agent-send` 258,567 B / `0e50c47df7e2`，2026-11-20 r983C 本轮实拉；与 §r982A 结果未知三步分工——那处管"工具结果未知时怎么办"，本条管"投递前拦什么、失败后能不能自己重跑、接受了但没回怎么办"）
+
+- **（r983C-1）输入在派发之前校验完，别让网关替人擦屁股**：消息正文从**UTF-8 文件**读入，读时**剥掉可选 BOM 但保留多行**；**非法 UTF-8、空提示、超过 4 MiB 的输入在 dispatch 之前就被拒**。→ 判据：**空消息/坏编码/超大载荷是调用方的错，不该走到网关再失败**——先自检形状，再谈重试。
+- **（r983C-2）CLI 绝不静默重跑同一轮**：握手瞬时失败可以重试，但**网关超时或连接关闭时命令以 stderr 提示失败，绝不自作主张再发一次 turn**；因为**网关可能已经把这一轮接受了并在继续跑**——重跑等于同一任务做两遍，副作用翻倍。→ 判据：**"没看到回复"≠"没执行"**；投递类失败先查现场（会话里有没有这轮），再决定补发。
+- **（r983C-3）"已接受"要单独核账，不能用连接状态代替执行状态**：失败后必须**验证网关是否已经跑完这一轮**，会话隔离（provider 自有 session 与主会话分开）让"看起来没发生"和"其实发生了"在同一面上同形。**提升层**：工具（输入门禁与不重跑契约）/ 工作流（失败后先核账）。触发词：agent-send、UTF-8 file body、strip optional BOM、invalid UTF-8 rejected、empty prompt、4 MiB、never silently reruns、gateway may still finish、verify state、provider-owned session。

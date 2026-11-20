@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.464.0
+version: 2.465.0
 agent_created: true
 module: VI
 modules: VI
@@ -590,3 +590,10 @@ modules: VI
 
 - **（r983A-3）"真实素材"有归属纪律：从开放图库选的照片只能当"行业/材质参考"或明确标注的临时替代，不得冒充客户自己的房间、员工或产品**；署名收进**页脚一条可展开的 credit 行**，不在每张图下堆说明；真实品牌图标与真实产品 UI 要落在本地 SVG/HTML 片段，不用近似图标糊过去。机检清单要同时抓**占位文本与编造的门牌号**——两类都是"看起来完成、其实在骗人"的默认失败。→ 判据：**素材可信度是交付物的一部分**：图库照片用对了是参考，用错了是虚假陈述；文案 linter 抓占位与编造事实，比人眼复核可靠。**提升层**：工作流/工具。
 - **触发词**：licensed stand-ins、not the client's own、credit line in footer、placeholder text lint、invented street numbers、contrast drop、section-height drift、empty visuals、broken shaders、1440/1024/768/390 四档真浏览器检查。
+
+## r983C · 视觉与交互验证要拿"已知坏基线"对照：证据集原子发布、失败保留上一完整集、并发不共目录
+
+（来源：docs.openclaw.ai `concepts/mantis` 322,866 B / `a49f546c415d`，2026-11-20 r983C 本轮实拉；与 §r699A 机检清零分工——那处管"页面这一轮修掉几条 FAIL"，本条管"怎么证明这次改动真的改善了，且证据本身可信"）
+
+- **（r983C-7）对照不是"看着更好"，是"拿已知坏的 baseline 跑同一场景"**：场景同时跑**已知坏基线 ref 与候选 ref**，比较结果决定通过与否；命令**在对比未通过时以非零码退出**——"跑了但没变化"不允许算成功。聚焦型 lane 可只证候选对**固定响应 mock**，其余走真传输。→ 判据：**没有基线的"已修复"只是观感**；基线不坏，比较就没有信息量。
+- **（r983C-8）证据集要原子发布，失败回滚保留上一份完整集**：把**固定几件证据**作为一个整体发布；**发布失败时回滚，上一份完整证据集不被破坏**，下游继续读稳定路径；**证据没写全不算发布成功**。**并发命令必须各自用独立输出目录**——同一共享输出目录的发布**不做串行化**；**逃出仓库的路径一律拒绝**；无关的既有顶层文件要保留。→ 判据：**"证据在目录里"不等于"证据是完整的这一版"**：半份证据比没有证据更误导；把并发写同一目录当"也能跑"，等于互相覆盖还看不出来。**提升层**：工作流 / 可复用 Skill。触发词：Mantis、known-bad baseline、candidate ref、fixed-response mock、non-zero exit on failed comparison、atomic evidence publication、rollback preserves previous complete set、distinct output dir per concurrent command、repo-escaping paths rejected。
