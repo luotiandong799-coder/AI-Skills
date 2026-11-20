@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.29.0
+version: 3.30.0
 module: SI
 modules: SI,EI
 ---
@@ -515,3 +515,7 @@ modules: SI,EI
 - **★单参 newCredential('Label') 是占位符：n8n 自动绑定该类型最近编辑的凭据，用户有多个同类型凭据时静默选错**——正确工序：先 `list_credentials({type})`，唯一匹配→创建时双参 `newCredential('Label','credId')` 或 update_workflow 的 setNodeCredential 按 ID 绑定；多个匹配→**问用户选哪个**，不猜。判据：**"绑上了凭据"不证明绑对了**——错选的症状是调用打到别人的账号/项目，且无错误信号；与 r997A"authentication:none 静默忽略"同族：认证面的失败默认静默。**提升层**：工具（按 ID 绑定契约）/ 工作流（多匹配问人）。
 - **★用户把密钥粘贴进聊天=该密钥已泄露，反应协议四步不软化**：①token 已传输给 LLM 提供商、可能持久在聊天历史/transcript/缓存层——**明确告知用户"新凭据设好后立即轮换，按已泄露处理"**②即使临时也不放进文本字段——**Set 节点硬编码 token 再用 {{$json.token}} 引用="多绕几步的文本字段"**，伪装不改变泄露面③先 list_credentials 找现有匹配绑定并告知用了哪个；没有→告诉用户去 UI 创建**确切类型名**（"create a credential of type <exact type name>"——不说类型名=用户选错类型、认证困惑失败）④凭据创建是 UI-only（MCP 不暴露创建），**不接受"先把 secret 发我稍后配置"**。判据：**泄露判定看传输路径不看意图**——"只是为了配置"不豁免；与 ed 5408 互补：那条管不主动索取，这条管已被动收到。**提升层**：工作流（反应协议）/ 可复用 Skill（Set 伪装识别）。
 - **★秘密存储面三陷阱：$vars 不是保险箱、$env 在表达式里直接抛、入站鉴权不走 IF**：①`$vars.X` 存 secret=**静态不加密、导出泄露、无轮换**——只适合非敏感配置；secret 一律走凭据系统（httpBearerAuth/httpHeaderAuth/httpCustomAuth/原生类型）②`$env.X` 在表达式/自定义认证里**运行时抛错**，不是可用的读取路径③入站 webhook 鉴权用**触发器的 authentication 字段**，不是对 $vars.token 做 IF 比较。配套：SDK 代码硬编码 `headers:{Authorization:'Bearer xxx'}` 与文本字段同泄露面→用 newCredential()；原生节点存在时用 HTTP Request 替代=丢失 OAuth 自动刷新与原生错误处理。凭据系统模型：静态加密存 DB、节点按 ID 引用、**导出工作流泄露的是引用不是秘密**——这是"secret 永不进工作流 JSON"的机制保证。判据：**"值不在明文参数里"不等于安全**——$vars/Set/SDK 硬编码都是绕过凭据系统的旁路，逐条堵死。**提升层**：工具（存储面边界）/ 工作流（旁路审计）。触发词：单参占位符、最近编辑静默错选、list_credentials 先行、多匹配问人、粘贴即泄露、轮换不软化、Set 节点伪装、UI-only 创建、确切类型名、$vars 不加密、$env 运行时抛、触发器 authentication 字段、SDK 硬编码同泄露、导出泄引用不泄秘密。
+
+## r997C · 破坏性包装器 dry-run+逐次 opt-in · 工具输出只返 ID 不返凭据值 · 副作用必须进名字（来源：github.com/n8n-io/skills `n8n-extending-mcp-official/SKILL.md` 8,719B `592090c7718c`，2026-11-20 r997C 全文实读；dry-run 包装器/工具输出凭据 0 命中；与 r996C 错误体四类禁入互补——那条管 API 错误响应出口，本条管工具正常输出出口与破坏性操作面）
+
+- **★破坏性/批量包装器三件必配：dry-run 模式+逐次强 opt-in+输出只返标识不返秘密**：①做 bulk 或破坏性操作（archive/delete）的包装器**必须有 dry-run 模式**——列出目标但不执行，让调用方先看清 blast radius；②**每次调用强显式 opt-in**，一个 bug 不至于触碰大量工作流；③**包装器返回凭据的 IDs/names/types，永不返回 secret 值**——工具输出是泄露面：token 经工具结果进 agent 上下文/日志/transcript，与"错误体禁入 token"（r996C）是同一纪律的两个出口。配套：**有副作用的工具不在名字/描述里声明=agent 以为是读、结果发了真消息写了真数据**——副作用显式命名（Tool: send Slack message），case-1 只读是更安全默认。判据：**"工具能跑"不证明"工具安全"**——破坏性面要 dry-run 预览、输出面要标识化、语义面要副作用声明；三者都是设计期义务不是运行期祈祷。**提升层**：工具（dry-run/输出契约）/ 工作流（破坏性操作护栏）。触发词：dry-run 列目标、逐次 opt-in、blast radius、返回 ID 不返值、工具输出泄露面、副作用进名字、以为是读结果真发、只读默认。

@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.158.0
+version: 1.159.0
 module: VI
 modules: VI
 ---
@@ -297,3 +297,8 @@ modules: VI
 - **（r991B-2）评测入口与生产入口必须产出同构数据，否则测的不是上线的那条路**：工作流里已有生产触发器再加评测触发器时，官方做法——**先执行生产触发器复制其 JSON 输出格式 → 评测触发器后接 Set 节点（JSON 模式粘贴该格式、字符串整体替换并加 `.toJsonString()`）→ 两条分支汇入一个 No-op → 后续流程只引用 No-op 输出**。→ 判据：**评测数据要过"格式对齐"这一关**；评测触发器直连业务节点，测的是另一条数据路径，上线后行为可能完全不同。
 
 - **提升层**：工作流（评测噪声治理与入口同构）。触发词：metric noise、duplicate rows、smooth variations、evaluation trigger、reshape to match、toJsonString、No-op merge、same data format。
+
+## r997C · PASS 须具体证据不给疑点利益：标题在实质不在=FAIL · timing 数据从完成通知立即保存（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/evaluating-skills.mdx 16,755B `20e53ee90859`，2026-11-20 r997C 全文实读；no-benefit-of-doubt/label-vs-substance 0 命中；与 cc 1065 逐断言 PASS/FAIL+证据引用增量——那条管证据要可引用，本条管证据的充分性门槛与疑点利益禁止；workspace/快照基线/delta 解读已被本文件 r76-79 与 sa r941B-4 覆盖不重复）
+
+- **★PASS 要求具体证据，不给疑点利益（benefit of the doubt）——标签在而实质不在=FAIL**：断言说"includes a summary"，输出有个标题叫"Summary"下面只有一句含糊话→**FAIL**（label 在 substance 不在）。证据要引用/参考输出本身而非陈述意见（"Found chart.png (45KB) in outputs"可核对，"看起来有图"不可）。**评分时同时复审断言本身**：太易（无论技能质量恒过）/太难（输出好也恒失）/不可验证（无法从输出单独检查）→下轮修。机械可查断言（valid JSON/正确行数/文件存在与尺寸）用验证脚本——比 LLM 判断可靠且跨迭代复用；风格/视觉设计/"feels right"类难分解为 pass/fail 的质量留给人审，不硬塞断言。判据：**"给了 PASS"要能答"证据是哪一行输出"**——答不出=疑点利益=评分通胀；与 av"PASS 前先证伪"衔接：那条管要不要证伪，本条管 PASS 的证据充分性门槛。**提升层**：工作流（评分纪律）/ 可复用 Skill（断言复审）。
+- **★timing 数据（total_tokens/duration_ms）从任务完成通知里立即保存——它不持久化在别处**：支持子代理的环境里，任务完成通知带 total_tokens 与 duration_ms，**收到即存 timing.json**，错过就没了（不是事后能查的字段）。这是成本对照（delta=技能买到的通过率 vs 付出的时间/token）的数据源——与 r76-79"收益必须配成本"衔接：那条管成本要量化，本条管量化数据的捕获时机是易失的。判据：**易失遥测要在事件到达时落盘**——"跑完再统一收集"对不持久化的字段是空话。**提升层**：工具（遥测捕获）/ 工作流（落盘时机）。触发词：PASS 具体证据、不给疑点利益、标题在实质不在 FAIL、证据引用输出、复审断言太易太难不可验证、机械断言脚本、风格留人审、timing 立即保存、完成通知 total_tokens duration_ms、不持久化别处、易失遥测落盘。
