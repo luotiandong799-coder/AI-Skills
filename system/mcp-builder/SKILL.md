@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.33.0
+version: 1.34.0
 module: OI
 modules: OI
 ---
@@ -489,3 +489,15 @@ Load these resources as needed during development:
 - **labelKey 只改看不改引**：对 UUID/slug 键对象（`dynamicKey:true`）或记录数组（listItems），用 `labelKey` 指向**每个条目内部**的属性做展示名（支持嵌套路径如 `profile.fullName`）；插入的表达式仍引用不透明键 `step_1['boards']['3f2504e0-...']`——**外部系统改名，既有自动化永不因此断链**。判据：**引用用稳定不透明键、展示用人类标签，两层永不互相替代**（与 r1004A 输入侧"恒传 value 不传 label"同构，本条是输出侧）。
 - **顶层数组与回退**：action 返回顶层数组时 fields 描述**单个 item** 并应用于每个元素；`itemLabel` 模板（如 `'{key}: {fields.summary}'`）按 item 解析 `{dotPath}` 占位符；label 解析为空回退 `Item N`；插入表达式仍是索引 `step_1[0]`。labelKey 只作用于展开字段列表视图，表格视图表头取自属性键。
 - **提升层**：工具 / 可复用 Skill。触发词：outputSchema 展示契约、展示与引用分离、expression path never affected、labelKey 条目内属性、dynamicKey UUID 展示名、改名不断链、稳定不透明键、itemLabel 模板 dotPath、顶层数组 fields 描述单 item、空标签回退 Item N、format 枚举、value 路径覆写、表格视图表头取键。
+
+## r1005B · embeddable MCP 双轨授权与三级票据寿命：quick token vs OAuth refresh、authRequestId 10 分钟、redirect 手动读（来源：activepieces 官方文档 `embedding/embeddable-mcp.md` 7,672B `b3b4022be169`，2026-11-21 r1005B 一手实拉逐串命中 `generateMcpToken` / `works for 15 minutes` / `authRequestId only lasts 10 minutes` / `redirect: 'manual'` / `The access_token works for 15 minutes; the refresh_token gets you new ones and can be turned off anytime` / `Use the same redirect_uri everywhere`；与 av r542A 分工——那条管"15 分钟票被 2 小时回合复用"寿命匹配事故，本条管嵌入场景双轨选型与完整授权工序；与 cc1640 OWASP PKCE 理念分工——那条管理念清单，本条管具体 API 形状，增量>60%）
+- **双轨选型判据**：你的 app 自己持 MCP 客户端且用户已经 SDK 登录→`generateMcpToken()` 前端直取（复用 embed session，无 app 注册/无 PKCE/无弹窗），token 按 embed JWT 的 externalProjectId 限定到该用户项目、15 分钟寿命、到期再调一次；独立第三方 app 要长期可撤销访问→走 OAuth 全流程（返回 refresh_token）。判据：**"谁持客户端、要不要可撤销"决定走哪轨**——给已登录嵌入用户上完整 OAuth 是多余摩擦，给第三方发 quick token 则丢了撤销能力。
+- **三级票据寿命阶梯**：authRequestId **10 分钟**（弹窗展示前才生成）→ access_token **15 分钟** → refresh_token 长期但**可随时 revoke 关停**。每级寿命匹配其消费场景：请求 id 只活到弹窗点击、访问票只活一轮工具调用窗口、刷新票才是长期授权载体。
+- **/authorize 是重定向不是数据接口**：`fetch(..., {redirect:'manual'})` 读 Location 头里的 authRequestId，**不要跟随重定向**；PKCE S256（45 随机字节 base64url verifier→sha256 challenge）；register/authorize/token 三处 **redirect_uri 必须完全一致**否则拒绝；client_name 是弹窗里用户看到的身份（省略显示"Unknown app"）——**授权弹窗的应用名是信任面不是装饰**。
+- **撤销与自管**：`/revoke` 传 token 即断开该 AI 访问；`activepieces.mcpSettings()` 让用户在你的 app 内自看连接、自开关工具。Cursor/Claude Desktop 是用户自装自连的工具，不走此弹窗——embeddable MCP 只服务"你的 app 替用户跑的 AI"。
+- **提升层**：工具 / 工作流。触发词：embeddable MCP 双轨、generateMcpToken 15 分钟、externalProjectId 限定、quick token vs OAuth refresh、authRequestId 10 分钟、redirect manual 读 Location、PKCE S256 45 字节、redirect_uri 三处一致、client_name 弹窗身份、revoke 断开、mcpSettings 用户自管、嵌入用户不上完整 OAuth。
+
+## r1005B · piece 运行时校验层与版本地板门：validateZod 在 run 内、minimumSupportedRelease 不够则校验静默不生效（来源：activepieces 官方文档 `build-pieces/piece-reference/properties-validation.md` 2,817B `2dd9a124db53`，2026-11-21 r1005B 一手实拉逐串命中 `propsValidation.validateZod` / `minimumSupportedRelease is set to at least 0.36.1 for the validation to work`；全库 validateZod/minimumSupportedRelease/propsValidation 0 命中；与 mcp r1004A validate_step_config 分工——那条管平台侧配置 dry-run，本条管 piece 内部运行时校验层）
+- **两层校验各管一段**：平台侧 validate_step_config 在配置期做字段级 dry-run（不改 flow）；piece 侧 `propsValidation.validateZod(propsValue, {…zod schema…})` 在 **run() 内部执行期**再验一次，可带自定义错误消息（如 z.number().min(0).max(10, 'Sweetness level must be between 0 and 10.')）。判据：**配置期校验通过≠执行期输入合法**——动态输入/上游步骤产出的值绕过配置期检查，执行期校验是最后一道。
+- **版本地板门**：Zod 校验要求 piece 的 `minimumSupportedRelease ≥ 0.36.1`，低于此版本**校验静默不工作**（不报错、不提示）。判据：**能力有版本地板时，"写了校验代码"不等于"校验在跑"**——验收要在目标最低版本上实测非法输入被拒，而不是只看代码里有没有 schema；与 ei r1004A"平台会自动处理要问发生在哪一步"同族：声明的能力要核对生效前提。
+- **提升层**：工具 / 可复用 Skill。触发词：validateZod 运行时校验、propsValidation、run 内再验、配置期 vs 执行期两层、minimumSupportedRelease 版本地板、0.36.1、校验静默不生效、自定义错误消息、最低版本实测非法输入。

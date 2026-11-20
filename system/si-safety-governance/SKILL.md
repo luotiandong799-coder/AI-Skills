@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.44.0
+version: 3.45.0
 module: SI
 modules: SI,EI
 ---
@@ -605,3 +605,9 @@ modules: SI,EI
 
 ## r1004C · project plan 治理 API：piece 白名单 ALLOWED+pieces[]、全局共享连接、并发 null 语义、命名约束（来源：activepieces 官方文档 `endpoints/projects/update.md` 6,192B `8151e2994f11`，2026-11-21 r1004C 一手实拉逐串命中 `piecesFilterType enum NONE ALLOWED` / `pieces array` / `globalConnectionExternalIds` / `maxConcurrentJobs anyOf integer exclusiveMinimum 0 ... null` / `displayName pattern ^[^./]+$` / `type enum TEAM PERSONAL`；与 r1003C"piece sets 第三层"分工——那条管 MCP 工具四级组+平台天花板并提及 piece sets 存在，本条补 project plan 的具体治理 API 机制，增量>40%）
 - **★项目治理面在 update-project 的 plan 与字段里，不只 MCP 工具开关**：①**piece 白名单**——`plan.piecesFilterType`=NONE（不限）/ALLOWED（白名单）+`plan.pieces[]`（允许的 piece 列表）——这是 r1003C"piece sets 第三层"的**项目级具体 API**：ALLOWED 时只有 pieces[] 里的 piece 可用，项目级再收窄工具面；②**全局共享连接**——`globalConnectionExternalIds[]` 把指定连接设为项目内全局共享（跨 flow 复用同一账户）；③**并发 null 语义**——`maxConcurrentJobs` 是 integer>0 或 **null**，null=用平台 plan 默认（不是 0=禁止）；④**命名约束**——`displayName` pattern `^[^./]+$`（**禁含点与斜杠**）；⑤`type`=TEAM/PERSONAL、`releasesEnabled`（发布开关）、`poolId`（并发池归属）。判据：**项目级治理要查 plan 字段不只查 MCP 开关**——piece 白名单（ALLOWED+pieces）/全局连接/并发 null 语义都在 update-project；maxConcurrentJobs=null 是"用默认"不是"无并发"，与 si r1003B 变量 precedence/null 语义同族（null 的含义按字段逐个核）；displayName 禁点斜杠是输入校验硬约束。**提升层**：治理（项目 plan API）/ 工具（字段语义）。触发词：update-project plan、piecesFilterType NONE ALLOWED、pieces 白名单数组、piece sets 第三层具体 API、globalConnectionExternalIds 全局共享连接、maxConcurrentJobs null 平台默认非 0、integer exclusiveMinimum 0、displayName 禁点斜杠 ^[^./]+$、type TEAM PERSONAL、releasesEnabled、poolId 并发池归属。
+
+## r1005B · project release 治理：三源发布、新连接是占位符须重连、push 只推 published、选择性变更集（来源：activepieces 官方文档 `admin-guide/guides/project-releases.md` 9,204B `9df6cebf48bd`，2026-11-21 r1005B 一手实拉逐串命中 `New connections created during a release are placeholders and need to be reconnected with valid credentials after the release is applied` / `You can only push published flows to git` / `Check or uncheck the flows you want to include`；全库 release 占位连接/Push Everything 0 命中；与 si r1004B agent 迁移分工——那条管跨项目迁移引用治理，本条管环境晋升发布面）
+- **凭据不跨环境**：release（Staging→Production）同步 flows/connections/tables，但**新建连接只是占位符，应用后必须用有效凭据重新连接**——连接的结构（名字/引用）跨环境，凭据值不跨。判据：**环境晋升后"flow 都在"≠"能跑"**——验收清单必须含"每个新连接已重连"，否则发布成功但运行即挂；这是安全设计（凭据不出源环境）不是缺陷。
+- **三源发布模型**：Git（拉仓库变更）/ Project（跨项目复制）/ Rollback（恢复上一 release 状态）——回滚是一等发布源而非事故操作。Git release 审阅对话框按类型列变更（flows 新增/更新/删除、connections 新增/改名、tables 新增/更新/删除），**可勾选/取消单个 flow 组成选择性变更集**，命名+描述后应用。
+- **push 面只含 published**：Push Everything 与单件 push 都**只推已发布 flow**——草稿不进 Git。判据：Git 里的 flow 集合=已发布面快照，拿仓库当全量备份会漏掉所有草稿；与 ed r846C publish 传播分工——那条管发布对引用的影响，本条管发布对版本控制可见面的过滤。
+- **提升层**：治理 / 工作流。触发词：release 三源 Git Project Rollback、新连接占位符重连、凭据不跨环境、环境晋升验收含重连、选择性变更集勾选、Push Everything 只推 published、草稿不进 Git、回滚一等发布源、Environments 先启用。

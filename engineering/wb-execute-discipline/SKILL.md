@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.963.0
+version: 3.964.0
 agent_created: true
 module: EI
 modules: EI
@@ -9446,3 +9446,9 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **DELAY 请求级硬顶**：`resumeDateTime` 受 `AP_PAUSED_FLOW_TIMEOUT_DAYS` 硬顶，请求更长延迟直接抛 `PausedFlowTimeoutError`（请求级拒绝，不是静默钳位）。与 ei r1003C retention 钳位 / r1004B 累计计时分工：那两条管配置面与计时面，本条管 API 请求面。
 - **V0 废弃治理**：旧 `ctx.run.pause({pauseMetadata})` + `ctx.generateResumeUrl` 已标 Deprecated，但**为在途 paused runs 保留向后兼容**，新 action 必须用两钩子。判据：**废弃期限绑"在途状态排空"而非发布日**——直接删旧 API=把存量暂停 run 变成孤儿。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：waitpoint 两钩子、createWaitpoint waitForWaitpoint、action 返回后才 PAUSED、同一 action 两次调用、executionType 分支、resumePayload 三字段、DELAY payload 空、buildResumeUrl queryParams 透传、sync true 同步恢复响应、responseToSend 即时回执再暂停、回执与处理分离、PausedFlowTimeoutError 请求级拒绝、V0 pause 废弃保在途、废弃绑排空不绑发布日。
+
+## r1005B · polling trigger 重发布钩子矩阵与 isRepublish 检查点守卫位置（来源：activepieces 官方文档 `build-pieces/piece-reference/triggers/polling-trigger.md` 5,793B `91ebd2d78dd2`，2026-11-21 r1005B 一手实拉逐串命中 `onDisable and onEnable are not called, the trigger's store is untouched` / `context.isRepublish set to true` / `put this check before the helper call` / `DedupeStrategy.TIMEBASED` / `DedupeStrategy.LAST_ITEM`；与 ed r565A⑤ 分工——那条管"复发布丢 checkpoint"事故概念，本条管 ap 四态钩子矩阵与守卫位置，增量>70%；与 ed273 pd dedup 分工——那条管 pd unique/greatest/last，本条管 ap 两策略）
+- **重发布四态钩子矩阵**：① trigger 完全未变（同 piece/同版本/同 trigger/同 inputs）→ **onDisable/onEnable 都不调、store 不动、调度不变**，重发布窗口的事件由下次 poll 照常拾取；② 升级 piece 版本但 inputs 不变→跳过旧版 onDisable、新版 onEnable 带 `context.isRepublish=true`（存储态仍有效时据此保 checkpoint；onEnable 建的外部资源要复用——id 存 store，升级时按 id 复用而非重建）；③ 换 trigger 或改 inputs→两钩子都跑、无 isRepublish、从头开始；④ 关再开→同样从头——**这是 stored state 坏掉（如 sync token 过期）时的官方重置路径**。
+- **isRepublish 守卫必须在 helper 调用之前**：自管状态的 trigger 在 onEnable 开头 `if (context.isRepublish && !isNil(await context.store.get('_seenIds'))) return;`；若还调 pollingHelper.onEnable 并存快照，**守卫必须放在 helper 调用前**——republish 时 helper 仍会拉 items，放在其后存的快照会替换掉你想保的那份。判据：**"保检查点"的守卫位置由副作用顺序决定**——守卫放在产生覆盖性写入的调用之后=守卫形同虚设。
+- **两种去重策略选型**：TIMEBASED（items 返回 epochMilliSeconds，库按时间戳判新，lastFetchEpochMS 传入）vs LAST_ITEM（items 返回 id，库按最后 id 判新）；On Enable 存最后时间戳/最新 id，run 每 5 分钟，test 建议只返回最近 5 条。判据：源有时间戳用 TIMEBASED、只有单调 id 用 LAST_ITEM——与 ed273"有内置去重就别写自定义"同纪律，ap 侧内置即此两策略。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：republish 四态矩阵、trigger 未变 store 不动、isRepublish true 保 checkpoint、外部资源按 id 复用、关再开重置坏状态、sync token 过期重置、守卫先于 helper、快照覆盖检查点、DedupeStrategy TIMEBASED LAST_ITEM、epochMilliSeconds、lastFetchEpochMS、test 限 5 条。
