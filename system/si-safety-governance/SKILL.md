@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.11.0
+version: 3.12.0
 module: SI
 modules: SI,EI
 ---
@@ -398,3 +398,10 @@ modules: SI,EI
 - **★审批默认只能收紧，不能放宽配置侧的安全档**：原文写 **`defaults: approvals can only tighten config-derived security/ask, never`**（放宽）。→ 判据：**人工审批是单向阀**——它可以在配置之上再加限制，但不能成为绕过配置下限的后门；把“人工批了”当放宽理由，等于让审批面变成策略旁路。
 - **判据（合并）**：**审批对象要细到“哪份字节、哪一轮、哪个上下文”**；**绑不住就不签**；**批了不等于跑了，没跑不等于关了**。
 - **提升层**：治理（授权对象与失效边界）/ 工具（文件操作数绑定与拒绝签发）/ 工作流（批准与执行分列记账）。
+
+## r987C · MCP 事件订阅的信任边界：签名 webhook + 持久接受 + 不新增调度器 + 实验性 profile 有明确不支持清单（来源：docs.openclaw.ai `automation/mcp-events` 263,593B / `3804375325c2`，2026-11-20 r987C 本轮实拉；逐串命中 `The MCP server filters changes and sends signed webhooks` / `OpenClaw durably accepts them` / `Events do not introduce another scheduler` / `Polling, push streams, and the draft’s gap and terminated webhook notifications are not part of this profile`）
+
+- **★事件接入的信任链是“服务端筛选 + 签名 webhook + 本地持久接受”**：MCP 事件把远端 MCP 服务器接到 automations：**由 MCP 服务器筛选变更并发送签名 webhook**，**OpenClaw 持久接受它们**，然后执行该 automation **既有**的指令、工具策略、投递与历史。→ 判据：**签名验的是“来源与完整性”，持久接受验的是“丢了能补”**——两者缺一，要么能伪造事件，要么一次网络抖动就丢任务。
+- **★事件不引入第二个调度器，也不要求 MCP App 视图常开**：原文 **`Events do not introduce another scheduler or require an MCP App view to remain open`**——事件复用 automation 的既有执行/投递/历史，不另起一套排期，也不把“前端页面开着”当成运行前提。→ 判据：**接入事件先问“它复用谁的调度与账本”**——每来一种事件就新建一套定时/重试/投递，最后没人说得清任务到底跑没跑。
+- **★实验性 profile 要写明“不支持什么”：polling、push 流、gap/terminated 通知都不在范围内**：该集成是 **MCP protocol 2026-07-28** 的 **OpenAI webhook profile**：`server/discover`、`events/list`、`events/subscribe`、`events/unsubscribe`（走 Streamable HTTP），复用既有 MCP 连接与认证；原文明确 **这是对实验性规范的有版本集成，不宣称支持每一个草案 Events 特性**：**polling、push 流，以及草案里的 gap 与 terminated webhook 通知都不属于该 profile**；**遗留的 MCP 工具连接保持原有握手**。→ 判据：**“支持事件”要按清单验收**——不含 gap 通知，就意味着断流不会被自动告知，必须另有补偿检查。
+- **提升层**：治理（外部事件信任链与能力边界）/ 工作流（复用既有 automation 账本）/ 可复用 Skill（MCP 事件接入验收单）。

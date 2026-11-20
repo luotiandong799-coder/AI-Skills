@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.19.0
+version: 2.21.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -308,3 +308,17 @@ version: 2.19.0
 - **★就绪代不可变，且复用发布时的校验结论；发布前还要在 builder 停之后验一次安装输出**：原文 **`Ready sandbox generations are immutable and reuse their publication-time validation`**；**安装输出仍在 builder 停止之后、发布之前被校验**。→ 判据：**“校验过”要绑定到具体那一代**——代不可变，所以旧校验结论可以复用；但校验必须发生在构建进程退出之后，否则验的是“还在写”的中间态。
 - **★后台预热不刷新前台使用的新鲜度**：**`Background preparation does not renew foreground-use recency`**——预热跑过不等于这个仓库“刚被前台用过”；淘汰/保留排序仍按真正的前台使用。→ 判据：**预热与使用要分开记账**——把后台准备算成前台活跃，会把真正该留的仓库挤出去。
 - **提升层**：工具（代、Git 对象增量、锁文件级重装）/ 工作流（发布前校验时序）/ 可复用 Skill（沙箱模板构建检查表）。
+
+## r987C · 后台服务槽位：从准入就占位、永不挤掉旧进程、停止无法确认就如实保留（来源：docs.openclaw.ai `gateway/background-process` 357,722B / `b551c7d433a5`，2026-11-20 r987C 本轮实拉；逐串命中 `One session can run at most 16 services, and the Gateway at most 64` / `A start holds its slot from admission until it is running` / `OpenClaw never stops an older process to make room` / `A process whose stop OpenClaw cannot confirm ... stays tracked, and the result says so`）
+
+- **★服务是有配额的：每会话 16、每 Gateway 64；槽位从“准入”就占住，防止并发启动穿透上限**：**一个会话最多跑 16 个服务，一个 Gateway 最多 64 个**；**一次 start 从准入起就持有它的槽位，直到真正运行**，所以**并发启动不能一起越过上限**。→ 判据：**限流要在“准入时”扣，不是在“起来后”扣**——先查可用再启动，两个并发请求会同时看到“还有空位”。
+- **★容量不足时宁可启动失败，也不挤掉旧进程；前台留下的进程被跟踪但不占额度**：**OpenClaw 永不为了腾位置去停一个更老的进程**；**前台命令留下的进程始终被跟踪，但不计入上限，也不会因容量被停**；**启动失败会返还操作系统错误并释放 worker 清理，即使一个进程都没起来**。→ 判据：**“自动腾位置”是危险默认**——被挤掉的可能是别人正在跑的任务；要腾位置只能由人显式决定。
+- **★停止无法确认时保持跟踪并明说，不假装停成功**：**如果 OpenClaw 无法确认某进程已停（例如信号被拒），该进程仍留在跟踪表里，结果会如实说明**；**重置、新建、删除或归档会话会停掉它**（因为之后没人管理它）；**隐藏子代理结束时，它的服务与残留进程一并停止**（要从父会话启动才能留）。→ 判据：**“停不掉”必须是一条可见的结论**——把未确认的停止写成成功，后面会出现“幽灵进程”占着端口却查不到归属。
+- **提升层**：工具（槽位准入、进程归属与跟踪）/ 工作流（会话生命周期与子代理收尾）/ 可复用 Skill（后台服务容量检查表）。
+
+## r987C · 命令“完成”的边界：root 退出 + 250ms 排空，双 fork 逃逸不可见（来源：docs.openclaw.ai `gateway/background-process` 357,722B / `b551c7d433a5`，2026-11-20 r987C 本轮实拉；逐串命中 `completes when its root command exits, after up to 250 ms to drain output` / `Later descendant output is discarded` / `a process that leaves the command’s process group` / `Only a one-shot run leaves them running when it exits, and it prints them`）
+
+- **★普通非 PTY 命令的完成点是“root 命令退出 + 最多 250ms 排空”，之后的后代输出被丢弃**：Linux/macOS 上 Gateway 托管的普通非 PTY exec，**在它的 root 命令退出时即算完成，之后最多 250 毫秒用于排空输出**；**更晚的后代输出会被丢弃**。→ 判据：**“命令结束”不等于“所有后代都安静了”**——要留后代的输出，就得显式重定向到文件；把完成当“输出齐了”，会周期性丢日志尾巴。
+- **★故意留活的进程会被转成后台会话并给 PID/session；一次性 run 退出时留下它们并打印**：每个“命令故意留下”的进程及其后代**各自成为一个后台会话，工具结果给出进程 ID 与会话 ID**；**OpenClaw 按进程身份停它**，进程退出后 5 秒内检查并丢弃会话；**只有一次性 run 在退出时保留它们并打印出来**，其余场景在会话重置/删除/归档、隐藏子代理结束或 Gateway 停止时停掉。→ 判据：**“留下”必须变成“有主的会话”**——没有 PID 与会话 ID 的孤儿进程，既停不掉也查不清。
+- **★macOS 上 double fork 逃出进程组就完全不可见：不跟踪、重启也不停**：**在 macOS，一个离开命令进程组（double fork）的进程对 OpenClaw 不可见：不被跟踪，且会话重置、子代理结束、Gateway 停止后仍在跑**；原文建议**需要最终输出时就留在 shell 前台跑**。→ 判据：**“我托管了它”不覆盖所有派生物**——对会自去进程组的程序，要么放前台，要么接受“它不受管”的事实并写进验收。
+- **提升层**：工具（完成判定与进程句柄）/ 工作流（长任务放前台或重定向）/ 可复用 Skill（后台执行验收清单）。
