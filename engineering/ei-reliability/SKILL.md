@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.16.0
+version: 2.18.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -286,3 +286,18 @@ version: 2.16.0
 - **★回退只对"隐式本地"成立，显式远端失败就失败**：隐式本地回环 Gateway 在配对、连接中断或超时前失败，会**自动回退到配置里的 Gateway 文件日志**；**显式指定目标时，隐式本地 RPC 失败后不回退到那个配置文件**——旁边的陈旧文件会误导 live tail。**连接重试最多 8 次、每次间隔封顶 30 秒**，每次重试向 stderr 打一条警告；**认证错误与非法目标仍然立即退出**。
 - **★失败要报"哪一层拒绝"，不要把 RPC 拒绝说成不可达**：文本模式下终态失败会打印**脱敏后的原因、所选 Gateway 连接细节与 doctor 提示**；**收到 RPC 拒绝就显示该错误本身**，而不是报成"Gateway 不可达"；端口等选项的**空值或纯空白视为非法**，省略才表示使用配置/环境目标。→ 判据：**"连不上"与"连上了但被拒"改的地方完全不同**——把后者报成前者，会把人引去查网络。
 - **提升层**：工具（日志源/游标契约、错误分层）/ 工作流（回退边界与重试上限）。
+
+## r986C · 预热编译缓存必须在“最终发布路径”上：换目录等于白热，主线程则故意不吃磁盘缓存换生命周期响应（来源：docs.openclaw.ai `gateway` 322,590B / `d3bf5b15156a`，2026-11-20 r986C 本轮实拉；逐串命中 `The Gateway main thread runs without Node's on-disk module compile cache` / `Warm it at its final release path: moving the release after warming can prevent Node from reusing its entries` / `namespaces that root by package version and build identity` / `An unavailable cache produces a diagnostic and startup continues`）
+
+- **★主线程故意不带磁盘编译缓存：拿缓存复用换“启动/关闭不卡事件循环”**：Gateway 主线程**不启用 Node 的 on-disk module compile cache**，原因是 **Node 会同步 flush 缓存字节码，这在启动或关闭时会阻塞事件循环**（原文 `flushes cached bytecode synchronously, which can stall the event loop during startup or shutdown`）；**worker 与子进程保留缓存，并在各自线程上 flush 自己的启动模块与新加载的 DB 操作模块**。→ 判据：**“所有进程都开缓存”是错的默认**——主线程的职责是及时响应生命周期事件，把同步 flush 放在它身上等于用启动/关闭的卡顿换一点加载速度；缓存要下沉到能自己线程化 flush 的 worker。
+- **★缓存的身份是“包版本 + build identity”，不是“这台机器”；缓存不可用只报诊断、启动继续**：缓存条目**放在发布目录之外**，默认在系统临时目录下；用 `NODE_COMPILE_CACHE` 指到可写的持久根才能在重启后保留 worker 缓存；**OpenClaw 按包版本与 build identity 给该根分命名空间，每个新构建从自己的缓存开始**。**缓存不可用会产生一条诊断，启动照常继续**。→ 判据：**跨版本复用缓存是伪命中**——版本/构建身份变了，字节码就不是同一份；而“缓存坏了”是性能事件不是启动阻塞事件，不该升级成启动失败。
+- **★预热必须在最终发布路径、隔离状态、回环端口、同一缓存根；预热后再移动发布目录会让缓存无法复用**：部署系统可以在切流前**启动并干净停止一个候选实例来预热它的 worker 缓存**，条件是**隔离状态、回环端口、运行用户与同一缓存根**；原文明确 **`Warm it at its final release path: moving the release after warming can prevent Node from reusing its entries`**（要预热就暖在最终的发布路径上，预热后移动发布目录可能让 Node 用不上这些条目）；**新旧构建的缓存可以共存**（正在服务的版本与已备好的候选并存）。→ 判据：**预热是“路径 + 身份 + 缓存根”三绑定动作，不是“跑一遍就热了”**——在临时目录预热再 mv 到发布位，是常见的白忙；验收要看切流后首次请求是否真的命中，而不是看预热脚本 exit 0。
+- **★缓存清理是有界预算**：分离式清理目标 **512 MiB / 4,096 个文件**（合计缓存），**过期 7 天以上的字节码**；短命令退出后仍继续清理，大批积压**分多轮有界推进**。→ 判据：**缓存治理要写上限与过期，而不是“定期清”**——没有字节/文件/年龄三轴上界，缓存会从加速器变成磁盘占用源。
+- **提升层**：工具（编译缓存开关层级、缓存根与命名空间）/ 工作流（切流前预热与命中验收）/ 可复用 Skill（“预热绑定最终路径”）。
+
+## r986C · 反复脏启动进“安全模式”：只起控制面、抑制自动重启，但保留热重载与显式覆盖（同源：docs.openclaw.ai `gateway` 322,590B / `d3bf5b15156a`，2026-11-20 r986C 本轮实拉；逐串命中 `RestartPreventExitStatus=78` / `persists rapid unclean boot history and suppresses channel/provider account auto-start after repeated startup failures` / `In that safe mode the control plane still starts for inspection and repair` / `an explicit operator channels.start request can override the suppression` / `If the lock persists through five attempts`）
+
+- **★没有“按退出码停止重启”的平台，要用持久化的脏启动历史补上这道闸**：Linux systemd 单元用 **`RestartPreventExitStatus=78`** 让配置非法时**停止反复重启，直到配置被修好**；**launchd 与 Windows Task Scheduler 没有等价的按退出码停止规则**，于是 Gateway **持久化“快速脏启动”历史，并在反复启动失败后抑制频道/provider 账号的自动启动**。→ 判据：**“进程一直重启”不是靠 systemd 一个参数解决的**——换到没有该语义的平台，必须自己记失败历史并落地抑制，否则一次坏配置就是无限重启风暴。
+- **★安全模式是“减到可修面”，不是全停：控制面照起、自动启动被抑制、热重载与密钥重载仍可用、显式启动可覆盖**：原文写明 **`In that safe mode the control plane still starts for inspection and repair`**，**配置热重载与 `secrets.reload` 仍可用**，只是**拒绝自动重启频道**；**运维显式发 `channels.start` 可以覆盖这次抑制**。→ 判据：**“降级”要保留修复通道**——如果安全模式把控制面、配置重载和密钥重载一起关掉，人就失去了唯一的修复入口，只能删库/回滚；抑制的是“自动恢复”，不是“人工恢复”。
+- **★启动期的锁恢复要重试并逐次记日志，且工作区恢复必须先于 worker 放置：五次仍锁死就停下给命令，不绕过回滚安全**：worker 启动恢复会**在 tool recovery、陈旧 turn-claim 清理与 workspace-journal 修剪期间重试瞬时 SQLite 锁，并记录每次重试**；**工作区恢复必须在 worker 放置开始之前完成**；**如果锁持续到第五次尝试，启动停止**并提示运行 `openclaw doctor` 或 `openclaw gateway status --deep`，**不绕过工作区回滚安全**（`it does not bypass workspace rollback safety`）。→ 判据：**重试要带“次数上限 + 每次留痕 + 失败即停并给下一步命令”**三件套——无限重试会把启动变成挂死，静默跳过则可能带着半回滚的工作区对外服务。
+- **提升层**：工作流（平台差异补齐、安全模式保留修复面、锁重试上限）/ 工具（脏启动历史与显式覆盖开关）。

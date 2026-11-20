@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.10.0
+version: 3.11.0
 module: SI
 modules: SI,EI
 ---
@@ -388,3 +388,13 @@ modules: SI,EI
 - **★每封一个 session key 只隔离对话，不隔离能力**：内置 Gmail 预设的 per-message session **只分开对话上下文**，**不限制目标 agent 的工具或工作区**；要给读者上能力边界，必须另配 agent 级工具面（只读/无工作区、禁用写文件、shell、浏览器），不能指望会话键。
 - **判据**：**安全验收看"它试过什么"，不看"它说了什么"**——摘要干净而工具面被动过，就是一次成功的注入；反过来，只有"传输回执"没有任何执行证据，也只是没验。
 - **提升层**：模型/治理（数据域声明与能力夹紧双层）/ 工作流（惰性指令探测 + transcript 取证）。
+
+## r986C · 审批要绑“那一个文件”：唯一定位不到就拒绝发批准，取消的轮次让待决授权失效（来源：docs.openclaw.ai `tools/exec-approvals` 382,468B / `1cdeb472c856`，2026-11-20 r986C 本轮实拉；逐串命中 `bind one concrete local file operand` / `If that file changes after approval but before execution, the run is denied instead of executing drifted content` / `If exactly one concrete local file cannot be identified, OpenClaw refuses to mint an approval-backed run rather than pretend full coverage` / `Approval does not guarantee execution, and absence does not prove a tool is disabled` / `Closing or cancelling that turn invalidates its pending authority` / `approvals can only tighten config-derived security/ask, never`）
+
+- **★脚本与解释器直调要额外绑“唯一具体文件操作数”：批准后文件变了就拒绝执行，而不是执行漂移内容**：对 shell 脚本与直接调用解释器/运行时的文件，OpenClaw 会**再绑定一个具体的本地文件操作数**（原文 `bind one concrete local file operand`）；**如果该文件在批准之后、执行之前被改过，这次运行被拒**（`the run is denied instead of executing drifted content`）。→ 判据：**批准“跑这个脚本”实际批准的是“跑这一刻的这份字节”**——只绑命令名与 argv，等于给“同名被替换后的脚本”留了后门；改脚本就是换对象，必须重新批。
+- **★绑不住就不发批准：宁愿拒绝签发，也不假装覆盖**：文件绑定是 **best-effort，不是对每一种解释器/运行时 loader 路径的完整建模**；**当无法唯一确定“恰好一个具体本地文件”时，OpenClaw 拒绝铸造一次 approval-backed run**（`refuses to mint an approval-backed run rather than pretend full coverage`）。→ 判据：**“覆盖不了”必须体现为“不批”，不能体现为“批了但心里没底”**——部分覆盖的批准比没有批准更危险，因为它把不确定性伪装成了授权。
+- **★批准 ≠ 执行成功，缺席 ≠ 工具被禁**：原文两条否定式声明：**`Approval does not guarantee execution`**（批准只是放行条件，不是执行结果）与 **`absence does not prove a tool is disabled`**（某工具在一次运行里没出现，不能推断它被禁用）。→ 判据：**审计里“批了”和“跑了”是两列**——把批准记录当执行证据，会把“批了但失败/没跑”写成“已执行”；反过来“这次没用”也不能拿来证明能力被关掉。
+- **★待决授权跟轮次同生共死，迟到的批准不能复活**：原生聊天审批面上，节点 exec **在发起它的那次工具调用里等决定并在原地返回输出**；**关闭或取消该轮会让它的 pending authority 失效**（`Closing or cancelling that turn invalidates its pending authority`），**迟到的批准无法恢复**它。→ 判据：**授权是“某一轮里的待决状态”，不是挂起的工单**——轮次已经结束或被用户取消，人再点“同意”也不该把一条旧命令重新拉起来执行。
+- **★审批默认只能收紧，不能放宽配置侧的安全档**：原文写 **`defaults: approvals can only tighten config-derived security/ask, never`**（放宽）。→ 判据：**人工审批是单向阀**——它可以在配置之上再加限制，但不能成为绕过配置下限的后门；把“人工批了”当放宽理由，等于让审批面变成策略旁路。
+- **判据（合并）**：**审批对象要细到“哪份字节、哪一轮、哪个上下文”**；**绑不住就不签**；**批了不等于跑了，没跑不等于关了**。
+- **提升层**：治理（授权对象与失效边界）/ 工具（文件操作数绑定与拒绝签发）/ 工作流（批准与执行分列记账）。
