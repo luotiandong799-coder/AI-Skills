@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.380.0
+version: 1.381.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -569,3 +569,11 @@ modules: RI,TI
 - **（r991A-3）错身份的停止调用返回成功但什么都没停**：Chatflow 停止必须带发起 run 的同一 user；**换别的 user，调用照样返回 success，但 run 不会被停**。→ 判据：**"调用成功"≠"动作生效"**——身份不匹配的操作要用状态回读验证（run 是否真的终态），不能拿 HTTP 成功当停止证明；这是比报错更危险的静默 no-op。
 
 - **提升层**：工具（表单 API 身份契约）/ 工作流（停止后回读状态）。触发词：form_token 404、Initiator、resolved_default_values、default.type constant/variable、deprecated selector、stop returns success but nothing stops、同一 user。
+
+## r991C · chain 节点没有记忆 · LangSmith 追踪的环境变量契约与异步延迟（来源：docs.n8n.io `build/integrate-ai/langchain-in-n8n.md` 13,316B / dce631f3a152，2026-11-20 r991C 本轮 .md 实拉；逐串命中 `Memory sub-nodes only attach to the AI Agent root node` / `none of n8n's chain nodes support memory` / `LANGCHAIN_CALLBACKS_BACKGROUND` / `Traces can arrive with a short delay` / `Set it to false for synchronous uploads when you're debugging`）
+
+- **（r991C-1）要引用先前消息就必须用 agent，chain 一律无记忆**：n8n 的 LangChain 映射里**记忆子节点只能挂在 AI Agent 根节点上**，所有 chain 节点（Basic LLM / QA / Summarization）都不支持记忆、不能引用会话里更早的消息。→ 判据：**"需要会话上下文"是 chain→agent 的硬切换条件**；在 chain 上折腾多轮对话是结构性死路，不是配置问题。
+- **（r991C-2）追踪上传默认异步，调试时要显式改同步**：接 LangSmith 走五个环境变量（ENDPOINT / TRACING_V2=true / API_KEY / PROJECT 可选 / CALLBACKS_BACKGROUND）；**默认异步上传所以 trace 会晚到**，调试时把 `LANGCHAIN_CALLBACKS_BACKGROUND=false` 改同步；**项目名不设则首条 trace 自动建 `default` 项目**，之后全部进它。→ 判据：**"trace 没出现"先分清是没发还是没到**；拿异步延迟当丢数据，会误修采集端。
+- **（r991C-3）能力缺口有官方逃生口**：没有专用节点的功能走 LangChain Code 节点直接写 JS——平台封装不全时不必等平台更新。→ 判据：**封装平台要预留代码逃生口**；选平台时把"有没有这个口"当选型条件。
+
+- **提升层**：工具（追踪环境契约）/ 工作流（chain/agent 选型、调试同步化）。触发词：memory only on agent、chain no memory、LANGCHAIN_TRACING_V2、CALLBACKS_BACKGROUND、trace delay、default project、LangChain Code node。

@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.931.0
+version: 3.932.0
 agent_created: true
 module: EI
 modules: EI
@@ -9263,3 +9263,18 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **（r991B-2）求助路由要带上下文并补齐联络信息**：该工具调用第二个工作流——先检查用户是否留了邮箱，没有就追问，有就把问题发到人工支持频道。→ 判据：**升级给人的那一刻要带全"人需要什么"**（原始问题 + 回联方式），否则人接到求助还得从头问一遍。
 
 - **提升层**：可复用 Skill（弃答工具模式）/ 工作流（人工兜底路由）。触发词：dont_know_tool、human fallback、not very confident、ask a human、escalation with contact info。
+
+## r991C · 内置工具与 MCP 的选型矩阵：钉死操作选内置 · 开放动作面选 MCP · 曝光三模式（来源：docs.n8n.io `build/integrate-ai/mcp-servers.md` 4,783B / ff7b3610587f，2026-11-20 r991C 本轮 .md 实拉；逐串命中 `You know which action the agent needs and want it tightly scoped` / `The agent needs a range of actions, or you don't know in advance` / `all, a selected list, or all except a selected list` / `more context per call`）
+
+- **（r991C-1）已知动作选内置工具，未知/多动作选 MCP——差别是"谁做决策"**：内置节点=**固定一个操作 + 钉死你想钉的参数，模型只填你留开的字段**；MCP=**模型自己选调用哪个工具并给全部参数**，换来灵活性，代价是控制力下降 + **每次调用进更多上下文**。→ 判据：**先问"我是否已经知道该做哪个动作"**——知道就内置（紧约束），不知道才 MCP（宽动作面）；把已知动作也交给 MCP，是白付上下文税还放大出错面。
+- **（r991C-2）MCP 工具曝光有三模式，白名单不是唯一形态**：`Tools to include` 支持 **全部 / 只选清单 / 全部但排除清单**——"这个 server 大部分工具都有用、只有两三个危险"时用排除式，比逐个勾选更不易漏。→ 判据：**按"危险面大小"选白名单或黑名单**；危险工具占少数用排除式，占多数用准入式。
+- **（r991C-3）注册表是活的，静态清单会过期**：官方明示 registry 列表常变，**要在面板里浏览当前列表而不是依赖文档里的静态清单**；不在注册表里的 server 走 MCP Client 手动连接（URL + 凭据）。→ 判据：**能力清单以运行时枚举为准**；照文档清单做容量规划，会低估或高估可用面。
+
+- **提升层**：工具（工具形态选型与曝光模式）/ 工作流（控制力与灵活性的权衡）。触发词：built-in vs MCP、tightly scoped、tools to include、all except、context per call、registry changes often、MCP Client manual。
+
+## r991C · 审批卡的 $tool 契约与拒绝协议：审阅者看到的必须是 AI 将要用的实值 · 系统提示必须声明审批设置（来源：docs.n8n.io `build/integrate-ai/ai-examples/human-in-the-loop-for-tools.md` 9,569B / ee0619e3ed4d，2026-11-20 r991C 本轮 .md 实拉；与 r791B 分工——那条管审批挂点与通道分离，本条收该页新增的卡面构造与提示词契约；逐串命中 `$tool.name` / `$tool.parameters` / `includes any fields ... configured with $fromAI()` / `include the tool setup and human review steps in your system prompt`）
+
+- **（r991C-1）审批消息用 `$tool` 变量构造，且 `$tool.parameters` 是解析后的实值**：`$tool.name` 是画布上的节点名，`$tool.parameters` 是 AI 本次要用的参数——**包括所有 `$fromAI()` 字段解析后的值**；官方示例直接 `JSON.stringify($tool.parameters, null, 2)` 进消息。→ 判据：**人批准的是"实值"不是"表达式"**；卡面若显示 `$fromAI('amount')` 而不是解析出的数字，审批就是盲签。
+- **（r991C-2）系统提示必须声明哪些工具有审批门、被拒后怎么办**：官方警告级要求——把工具设置与人审步骤写进 system prompt，**agent 才能正确理解拒绝并优雅响应**（而不是把 Deny 当故障反复重试或绕路）。→ 判据：**拒绝是协议的一部分**；只建审批门不写拒绝协议，agent 会在被拒后做出未定义行为。
+
+- **提升层**：工具（$tool 卡面契约）/ 工作流（拒绝协议进提示词）。触发词：$tool.name、$tool.parameters、resolved fromAI values、JSON.stringify parameters、system prompt declares review、denied gracefully。
