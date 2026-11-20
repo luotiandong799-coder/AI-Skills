@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.47.0
+version: 2.48.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -487,3 +487,8 @@ version: 2.47.0
 ## r1007A · 登录换 token 型 API 的服务端缓存契约：每动作前登录=自造 429，提前续期窗要钳到半寿命（来源：activepieces 官方文档 `build-pieces/piece-reference/authentication.md` 7,555B `cb97634c1e05`，2026-11-21 r1007A 一手实拉逐串命中 `this login happens before every action and can trigger 429 rate limit errors` / `renewed up to 15 minutes before it expires (clamped to half the token lifetime for short-lived tokens)` / `defaultExpiresIn: 3300` / `refresh is opt-in` / `the same flat auth object as validate`；全库 refresh.generate/defaultExpiresIn/3300/提前续期 0 命中）
 - **★短寿命 token 的登录调用必须缓存复用，续期窗=到期前 15 分钟且钳到半寿命**：某些 API 要先 login 换短寿命 token，若不缓存则**每个 action 前都登录一次，直接触发第三方 429 限流**——限流不是业务量打出来的，是认证模式自造的。ap 的解法是可选 `refresh` 回调：`generate` 登录一次→服务端缓存 token→注入每个 action/trigger 的 `context.auth.access_token`；**自动续期窗=到期前最多 15 分钟，短寿命 token 钳到寿命一半**（寿命 10 分钟则提前 5 分钟续，不是 15）；API 不返回 `expires_in` 时用 `defaultExpiresIn`（默认 3300s=55min，给 1h token 留 5min 余量）。判据：**接入登录型 API 先问"token 谁缓存、何时续"**——每调用一登录=把认证面变成限流面；续期窗固定值在短寿命 token 上会"刚拿到就过期"，必须按寿命比例钳制；`refresh` 是 opt-in，不声明的 piece 行为不变（增量机制不破坏存量）。**提升层**：工具（token 缓存契约）/ 工作流（限流排障先查认证模式）。触发词：login 换 token、每 action 前登录 429、refresh.generate、服务端缓存 access_token、提前 15 分钟续期、钳到半寿命、defaultExpiresIn 3300、expires_in 缺省、opt-in 不破坏存量。
 - **回调入参形状契约**：`generate` 收到与 `validate` 相同的**扁平 auth 对象**（`auth.baseUrl`/`auth.username`），不是 connection value 包装层——同一 auth 面两个回调入参形状一致，别按"连接对象"取字段。判据：**写回调前先核对入参是扁平还是包装**，取错层=undefined 静默失败。
+
+## r1007B · 同步 webhook 响应码契约与 KV 存储全量读写机制：500=失败 408=没产出响应、inline 阈值护 Redis、store 无 offload（来源：activepieces 官方文档 `install/reference/limits.md` 8,337B `931340ed6374` Webhooks 与 Key/value storage 段，2026-11-21 r1007B 一手实拉逐串命中 `a run that fails answers straight away with HTTP 500` / `HTTP 408 is returned only when the run never produced a response at all within the timeout` / `offloaded from Redis to file storage to protect Redis memory` / `stored directly in Postgres (jsonb) ... not offloaded` / `read and written in full on each access`；该源 Files 段=cc r1003C、Execution 保留期段=ei r1003C 已覆盖不重复落，本条管 Webhooks+KV 两段 0 命中增量；与 cc r1002A 分工——那条管 Storage 512KB 小值纪律，本条补机制层）
+- **★同步 webhook（/sync）的 500 与 408 是两种失败语义，排障方向相反**：run **失败→立即 HTTP 500**（不等超时）；**408 只在超时窗内从未产出任何响应时返回**——两种情形：flow 还在跑（真超时）、或 flow 跑完了但**没有 Return Response 步骤**（配置缺失，不是慢）。判据：**收到 408 先查"有没有 Return Response"再查"是不是太慢"**——把配置缺失当性能问题调优是白费；同步响应超时 Cloud 30s（AP_WEBHOOK_TIMEOUT_SECONDS）。
+- **★payload 按 inline 阈值分流护 Redis，大载荷走文件存储**：入站 payload 超 inline 阈值（Cloud 1024KB/self-hosted 默认 512KB，AP_WEBHOOK_PAYLOAD_INLINE_THRESHOLD_KB）从 Redis offload 到文件存储，小载荷留 inline 走最快路径；入站上限 Cloud 5MB/self 25MB。判据：**热路径存储（Redis）只放小载荷**——阈值是内存保护闸不是性能开关。
+- **★KV store 是 jsonb 直存 Postgres：无对象存储 offload、每次访问全量读写**：与文件/运行日志（可 offload）不同，store 值**直接进数据库 jsonb**，每个值都计入数据库体积，**每次读写都是全量**（没有部分读）；key≤128 字符（不可配）、value≤512KB（AP_MAX_STORE_ENTRY_VALUE_SIZE_KB）。MB 级载荷用 Tables 或步骤间传文件。判据：**"能存"不等于"该存"**——全量读写意味着大 value 的每次访问都是整块 IO，游标/计数/日期才配进 store（cc r1002A 纪律的机制依据）。**提升层**：工具（响应码与存储契约）/ 工作流（408 排障顺序、KV 选型）。触发词：/sync 500 立即失败、408 从未产出响应、Return Response 缺失非慢、AP_WEBHOOK_TIMEOUT_SECONDS 30、inline 阈值 1024/512、Redis offload 文件存储、AP_MAX_WEBHOOK_PAYLOAD_SIZE_MB、store jsonb 直存、无 offload、全量读写、key 128、value 512KB、MB 级进 Tables。

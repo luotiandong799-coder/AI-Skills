@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.47.0
+version: 3.48.0
 module: SI
 modules: SI,EI
 ---
@@ -625,3 +625,8 @@ modules: SI,EI
 - **★被引用对象不可删（引用完整性前置守卫）**：tier 在用的 key 不能删、也不能从该 key 的模型列表里移除 tier 的模型——必须先改 tier。→ 判据：**删除守卫放在被引用方**（key 侧拒绝）而不是只靠引用方自觉；比"删了之后引用方报错"便宜一个数量级。
 - **★可见性跟随授权范围且要可预览**：tier 只在"主模型的 key 服务该 project"时对该 project 提供；fallback 的 key 不服务该 project 则在该 project 被跳过——卡面显式警告 "Not available in 1 project"/"Fallback ... is skipped in 2 projects"，并提供 **Preview as project** 按项目预览实际可见集。健康感知的排序：Active 状态的 key 先试，Out of credits/Key rejected/Unreachable 的降级排后（失败供应商降位而非移除，健康的 fallback 可先于主模型重试服务请求）。→ 判据：**全局配置×项目授权=每项目实际生效集不同**，治理 UI 必须给"以某项目视角预览"而不是让管理员心算交集；供应商故障用降位表达，恢复后自动回位，不用人工摘除再挂回。
 - **提升层**：治理（配置抽象层生命周期）/ 可复用 Skill（间接层+迁移式删除+双开关分离模式）。触发词：命名间接层、换底零编辑、Move them to、删除迁移目标、角色继承、删空兜底重显隐藏项、隐藏≠停用、picker 与执行两开关、被引用 key 不可删、引用完整性前置守卫、Preview as project、fallback 跨项目跳过、健康感知降位非移除。
+
+## r1007B · 并发治理层级：plan 天花板+排队非失败+项目只降不升+self-hosted 默认不执法+worker 并发 1 的内存等价（来源：activepieces 官方文档 `install/reference/limits.md` 8,337B `931340ed6374` Concurrent runs 与 Execution 段，2026-11-21 r1007B 一手实拉逐串命中 `A run that arrives while the project is at its limit is not lost or failed. It waits in a queue` / `can lower the limit but never raise it above what the plan allows` / `Enforcement is off by default` / `about 300 MB of the budget is overhead for a warm process`；与 si r1004C 分工——那条管并发池 claim 成对与 maxConcurrentJobs null 语义，本条管 plan 天花板/排队语义/执法默认/内存等价，增量>40% 合并保留；与 cc1456 分工——那条管崩溃恢复双保证，本条补预算等价）
+- **★超限 run 排队不失败，并发天花板按 plan 分层且项目只能再收窄**：Cloud 每项目并发 Free 5/Plus 10/Team 20/Enterprise 30（共享机器防单项目挤占他人容量）；**到达上限的 run 不丢不失败，进队列等空位自动开跑**——突发触发只是分批消化，不是错误。项目级覆盖**只能降不能升过 plan 上限**（与 r1003C 平台天花板同族：上层 ceiling 恒赢）。判据：**"触发没反应"先查队列不是查失败**——排队是设计行为，burst 场景启动延迟≠故障。
+- **★self-hosted 并发执法默认关**：`AP_PROJECT_RATE_LIMITER_ENABLED` 默认 **false**（不限并发），开启后所有项目用单一 `AP_DEFAULT_CONCURRENT_JOBS_LIMIT`（默认 5）——plan 分层不适用。判据：**自托管"没限流"是默认态不是配置丢失**；要限流须显式开执法开关，且开的是全局单值不是按项目分层。
+- **★worker 并发=1 时容器内存帽就是单 flow 内存预算，warm 进程吃掉约 300MB**：推荐 AP_WORKER_CONCURRENCY=1（生产设置），此时 1GB 容器帽=该 flow 的内存上限；**约 300MB 是加载了 pieces 的 warm 进程固定开销**——实际可用约 700MB；耗尽则该 worker 被 OOM-kill、job 重新入队（cc1456 双保证的预算侧）。更大/更长流程拆多 flow（webhook 互调/更小批次，cc r1002A 结构解）。判据：**内存预算要扣掉 runtime 固定开销再算业务可用**——按容器帽全额规划业务数据会在 warm 开销上翻车。**提升层**：治理（并发层级与执法默认）/ 工作流（排队判读、内存预算扣开销）。触发词：plan 并发 5/10/20/30、超限排队非失败、burst 分批消化、项目只降不升、AP_PROJECT_RATE_LIMITER_ENABLED 默认 false、AP_DEFAULT_CONCURRENT_JOBS_LIMIT 5、self-hosted 无 plan、worker 并发 1、1GB 容器帽=flow 预算、300MB warm 开销、OOM requeue、拆 flow。
