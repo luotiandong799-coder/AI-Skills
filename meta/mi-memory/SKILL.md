@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.7.0
+version: 2.8.0
 module: MI
 modules: MI,AI
 ---
@@ -186,3 +186,11 @@ modules: MI,AI
 - **★readiness 是"状态可查"，不是"嵌入已建好"**：就绪检查（含 provider 健康）**可能在该请求初始化 embeddings 之前就报 ready**，**完整索引或空索引都可以是 ready**；只有 **dirty / incomplete / unverified / 已知降级** 才产生警告。**Gateway 对该结果复用 30 秒（跨页面刷新也复用）**，**重载页面不会重新探测**——所以它证明的是"这次检查没报错"，**不是"embeddings 没失败"**。→ 判据：**"显示 ready"要问"它初始化到哪一步"**——把 ready 当语义检索可用，会在第一次真正查询时才暴露问题。
 - **★空语料是成功的空操作，不是错误**：索引一个空 corpus 时命令**报告解析到的工作区路径与"没有索引任何内容"并正常结束**。**整份内容都由系统生成的 transcript 不参与索引**（与索引器准入规则一致），且**不会让状态保持 dirty**；**之后出现用户内容即变为合格**。**repair 会保留已记录的 recall 日期（含与 UTC 不同的本地日期），只有在完全没有记录时才用最后 recall 时间补一天**。→ 判据：**"0 条索引"有两种：空语料（成功）与索引器读不到（失败）**——混淆两者会让一次正常的空跑被当成故障，或让真故障被当成"没内容"。
 - **提升层**：工具（就绪语义分层、索引准入）/ 工作流（空跑与失败的区分）。
+
+## r987A · 记忆清理要“现算预览 + 独占锁”：外部写入者不共享锁，报错前可能已改成功（来源：docs.openclaw.ai `concepts/memory-provenance` 278,099B / `0ac5662c9ddb`，2026-11-20 r987A 本轮实拉；r957A 已覆盖“按会话/参与者/来源删、混血缘整条删”，本节点只收清理执行的增量；逐串命中 `computed from current state, not saved as a deletion plan` / `they do not share the memory plugin's mutation lock` / `Run the preview again afterward to check for` / `The purge keeps corpus and origin evidence until dependent artifacts` / `A file replacement can succeed before a later file error is reported`）
+
+- **★删除预览必须“从当前状态现算”，不能存成计划再执行**：原文 **`computed from current state, not saved as a deletion plan`**——预览是当下状态的投影，不是一份可以先存下来、过一会儿照着删的清单；**敏感清理后要再跑一次预览**核对。→ 判据：**预览的有效期等于“零”，它是对当前状态的查询，不是待执行工单**——拿几小时前的预览去删，删的是当时的集合，不是现在的集合。
+- **★清理期间要暂停直接编辑与外部写入者：它们不共享 memory 插件的 mutation lock**：原文明确 **`Pause direct agent edits and external writers during a sensitive cleanup; they do not share the memory plugin's mutation lock`**。→ 判据：**“我有锁”只保护走这个插件的路径**——另一个进程/另一个 agent 直接改文件时不受这把锁约束；不暂停它们，清理期间的新写入会落在“已清/未清”之间的灰区。
+- **★“报错”不等于“没改成”：文件替换可能先成功、后报错**：原文 **`A file replacement can succeed before a later file error is reported`**——替换已经落盘，后续步骤才抛错。→ 判据：**失败后先核对实际状态再决定重试**，不要按“报错=未生效”直接重放；这会二次覆盖或重复删除。
+- **★purge 的收尾条件是有依赖：语料与来源证据要留到依赖工件清完**：**`The purge keeps corpus and origin evidence until dependent artifacts`**——先清依赖工件，语料与来源证据才可回收；**按会话 forget 也不等于抹除全部**（原文 `Neither is a general erasure`：不删原始转录、不覆盖每次自由编辑、不处理副本）。→ 判据：**删除是有向图，不是一堆文件**——先删下游引用再删上游证据，否则中间态会有“引用悬空”。
+- **提升层**：工具（预览现算、独占锁范围）/ 工作流（敏感清理的暂停与复核）/ 可复用 Skill（记忆删除检查表）。

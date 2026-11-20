@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.0.0
+version: 2.0.1
 agent_created: true
 module: OI
 modules: OI
@@ -553,3 +553,10 @@ modules: OI
 - **（r983B-6）深度策略是"当前权威"，改上限会追溯改变既有会话的能力**：递归深度上限调低后，**已存在的会话会失去递归编排工具**（调高则获得）——所以"改个配置"不是只影响新任务，它当场改写老会话能做什么；改之前先想清楚在跑的会话还需不需要编排。
 - **（r983B-7）原地全量重置要连带取消未完成的 native 子代理**：该会话下未完成的子代理（含已 yield 的、以及完成回调请求方与控制器不同的）都会被取消；**取消不完整时重置必须先报失败再清空对话**，让人去看剩余任务并重试；子代理转录与无关会话保留。**显式取消编排者会级联到全部后代**。→ 判据：**"重置了但子代理还在跑"是状态分裂**：清对话前先确认取消收干净，收不干净就失败退出，不要带着残留继续。**提升层**：工作流 / 可复用 Skill。
 - **触发词**：subagent nesting、sender policy snapshot、senderless child、operator resume、new external channel re-resolve、role/control scope in session metadata、depth policy authoritative、retroactive tool gain/loss、in-place reset cancels children、yielded children、cancel incomplete reports failure、explicit orchestrator cancel cascades。
+
+## r987A · 让出后的栅栏移交：停新 steering、冻结子批次、写入前重校验（来源：docs.openclaw.ai `concepts/subagent-yield-handoff` 282,152B / `edafc5cdebf9`，2026-11-20 r987A 本轮实拉；126/295 行已覆盖“让出传完成所有权不传授权”“续跑沿用 spawn 时 requester 策略”，本节点只收交接过程的编排增量；逐串命中 `An accepted yield stops new steering immediately` / `Persist yield intent, freeze the child run IDs, advance the batch generation, and clear the old requester-turn binding` / `The batch is revalidated before the write commits`）
+
+- **★让出被接受的那一刻就停新 steering，但同一条模型响应里的工具调用要先结算**：原文 **`An accepted yield stops new steering immediately`**；**同一模型响应中的工具调用会先各自结算再结束这次执行**（每个调用保留自己的结果）；**stop、超时与权限撤销仍可在结算过程中取消这些调用**。→ 判据：**“让出”不是“立刻掐断”**——它是先关门（不再接新 steering）、再把手上这批调用结完；把让出当硬中断会留下“有调用无结果”的账。
+- **★交接是一个五步事务：持久意图 → 冻结子 run id → 推进批次世代 → 清旧 requester-turn 绑定 → 保留完成结果并安排应兑付批次**：原文顺序：**persist yield intent, freeze the child run IDs, advance the batch generation, and clear the old requester-turn binding**；随后**保留已捕获的完成结果并安排欠下的批次**，并且**单个 announcement 不得另起一条竞争性续跑**（`Individual announcements must not start a competing continuation`）。→ 判据：**“谁该被恢复”由批次世代说了算，不由最后到达的通知说了算**——让每个完成通知各自去续跑，等于同一任务被复活多次。
+- **★栅栏在写入提交前必须重校验，继任者拿自己的栅栏**：在把一个已让出的 requester 再准入一轮之前，恢复方会把**已结束执行的 fence 移交**给当前**持久子批次**；**批次在写入提交前重新校验**；**缺失或已被收养的批次、无关的 run fence、未完成的恢复或投递工作仍被栅栏挡住**；随后**继任者获得自己的执行 fence**，所以它完成时不会误吞后续用户输入。→ 判据：**“换人接手”要先换栅栏再放行**——只改指针不重校验，旧执行的迟到结果会写进新批次。
+- **提升层**：工作流（让出/恢复事务顺序）/ 工具（批次世代与执行栅栏）/ 可复用 Skill（子代理交接检查表）。
