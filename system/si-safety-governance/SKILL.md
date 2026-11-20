@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.38.0
+version: 3.39.0
 module: SI
 modules: SI,EI
 ---
@@ -563,3 +563,7 @@ modules: SI,EI
 ## r1002A · 渐进授权 allow_progressive_scopes：端用户可只授功能必需 scopes、可选 scopes 成常态缺口——实授预检从"偶发"升为"默认工序"（来源：pipedream 官方文档 `connect/api-reference/create-connect-token.md` 9,816B `fc1bc1ef01dc`，2026-11-21 r1002A 一手 .md 实拉逐串命中 `allow_progressive_scopes` / `end users may authorize a subset of the app's OAuth scopes` / `only the app's functional scopes (needed for the post-OAuth test request) are enforced` / `Defaults to false`；allow_progressive_scopes 全库 0 命中——cc progressive disclosure 命中均指上下文渐进披露无关；与 si r1001B authorized_scopes 实授预检增量合并：那条管"实授≠请求要预检"，本条管"平台提供让用户少授的开关+功能/可选 scopes 二分"）
 
 - **★allow_progressive_scopes=true 时授权门槛降到"功能必需"：只有 post-OAuth 测试请求所需的 functional scopes 被强制，其余可选——连接成功率换权限完整度**：CreateTokenOpts 布尔字段，**默认 false**（全量 scopes 才让连）。开 true 后端用户可只授子集，平台只强制 functional scopes（连接后测试请求要用的那组），additional/可选 scopes 用户可跳过。判据：**"连上了"≠"权限齐了"**——渐进授权让 authorized_scopes 缺口从偶发变常态，si r1001B 的调用前实授预检从"建议"升为"默认工序"；**功能 scopes 是平台定义的最低可用集**，不是开发者自选——别把"测试请求能过"当"业务操作能跑"；开关是 token 级（每次发 token 可不同），同一 app 不同用户可有不同授权完整度，权限逻辑必须按账户实授清单走而不是按 app 配置假设。**提升层**：工具（渐进授权契约）/ 工作流（实授预检默认化）。触发词：allow_progressive_scopes、渐进授权、functional scopes 强制、post-OAuth 测试请求、可选 scopes 子集、默认 false、连接成功≠权限完整、token 级开关、按账户实授不按 app 假设。
+
+## r1002B · webhook_signing_key 条件披露：deploy 响应仅在 OAuth 认证+供给 webhook_url 时返回签名密钥——浏览器 token 拿不到，验签密钥是服务端专属资产（来源：pipedream 官方文档 `connect/api-reference/deploy-trigger.md` 44,763B `3d5faf271db9`，2026-11-21 r1002B 一手实拉逐串命中 `webhook_signing_key ... Only returned for OAuth-authenticated requests when webhook_url is supplied`；webhook_signing_key 全库 0 命中——si536 管 x-pd-signature 验签算法面，av253-256 管 project 级 signing_key_set 存在≠可得，本条管 deploy 级密钥的条件披露面，三者互补不重复）
+
+- **★签名密钥披露双条件：OAuth 认证（服务端）AND 请求供给了 webhook_url——缺任一不返回**：DeployedComponent.webhook_signing_key（nullable）仅在两条件同时满足时出现在 deploy 响应。判据：**验签密钥是服务端专属资产**——浏览器 Connect token 部署的触发器拿不到 signing key，验签只能在服务端做（与 si r1001A 七个服务端专属 scope 同构：密钥面天然排除客户端）；**没传 webhook_url 就没有密钥**——用 workflow_id 消费事件的部署不返回 signing key（事件走平台内部通道不经外部 webhook，无需验签）；密钥在 deploy 响应一次性给出，**当时不存后续要回读须走 retrieve/regenerate 面**（衔接 av253-256 披露纪律：存在≠可得）；与 si536 分工：那条管"拿到密钥后怎么验"（x-pd-signature/恒时比较/raw body/300s），本条管"什么条件下才拿得到"。**提升层**：工具（密钥披露契约）/ 工作流（验签架构必须服务端）。触发词：webhook_signing_key 条件披露、OAuth only、webhook_url 供给才返回、浏览器 token 拿不到、workflow_id 消费无密钥、deploy 响应一次性、验签服务端专属、si536 衔接。
