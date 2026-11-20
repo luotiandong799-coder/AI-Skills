@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.19.0
+version: 3.20.0
 module: SI
 modules: SI,EI
 ---
@@ -464,3 +464,8 @@ modules: SI,EI
 - **（r992C-3）预构建组件是跑在你流程里的代码，可审可改**：平台预置 trigger/action 不是黑盒服务，**其代码在你工作流内执行、可全量审计与修改**（含确认它真的替你验了 webhook 签名、删多余日志）。→ 判据：**"官方组件"不豁免审计**——信任声明（如"已验签"）要落到源码行；供应链审计的对象包括平台自带件。
 
 - **提升层**：工作流（上线鉴权检查、出口裁剪）/ 可复用 Skill（组件审计清单）。触发词：public by default HTTP trigger、only stores returned or logged、in-memory not persisted、trim exports、audit prebuilt components。
+
+## r993A · 多租户 MCP 的双身份模型：开发者令牌≠用户授权，每请求四必填头绑定终端用户，环境隔离与注册表可见性都是请求级参数（来源：pipedream 官方文档 `connect/mcp/developers.md` 11,064B / ad340b3a1ef8，2026-11-20 r993A 一手实拉逐串命中 `client credential OAuth` / `x-pd-external-user-id` / `Requests made for that user ID are coupled to that end user and their connected accounts` / `development | production` / `x-pd-registry public|private|all`；与 mcp-builder r976B-6 分工——那条管凭据 owner 不回退，本条管两层身份架构本身）
+
+- **★两层身份分离：应用层用开发者 client-credentials OAuth 拿 access token，用户层靠每请求必填的 external_user_id 头绑定其已连账户——开发者令牌本身不代表任何用户授权**：远程 MCP 的每个 HTTP 请求必须带四个身份头：project-id（账户存储归属项目）、environment（development|production 二选一）、external-user-id（调用方系统里的用户 ID）、app-slug（目标集成）；可选 account-id 把调用钉到具体已连账户、oauth-app-id 钉到具体 OAuth 应用。判据：**"拿到服务器 token=能替所有用户干活"是越权模型**——token 只证明应用身份，替谁干活由每请求的用户绑定决定；**environment 是必填项不是默认值**，开发态连接不会漏进生产态。**提升层**：工具（多租户身份契约）/ 安全（应用身份与用户授权分离）。
+- **★工具注册表可见性是请求级过滤参数（public|private|all），自定义工具发布到工作区即可进 MCP——私有扩展与公共目录同一入口不同可见域**：x-pd-registry 头选择本次连接暴露公共注册表、私有注册表还是全部；自定义工具发布进工作区后经同一 MCP 服务器可用。判据：**"接了 MCP=暴露全部公共工具"不必要**——可见域按请求收窄；**私有工具与公共工具走同一契约**，审计面不因来源不同而分裂（呼应 r992C 组件可全量审计）。**提升层**：工具（曝光过滤）/ 工作流（私有扩展治理）。触发词：双身份模型、client-credentials、external_user_id、四必填头、project-id、environment 隔离、account-id 钉扎、registry 可见性、public private all、开发者令牌不代表用户授权。

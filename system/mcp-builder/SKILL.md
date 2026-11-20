@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.9.0
+version: 1.10.0
 module: OI
 modules: OI
 ---
@@ -362,3 +362,8 @@ Load these resources as needed during development:
 - **（r977A-5）stdio 的 stderr 每连接只报一行、绝不把服务器输出抄进普通日志（可能含消息文本/工具内容），但关机时仍排空**：**由 OpenClaw 内置 MCP 客户端启动的 server，调试日志每次连接只报一次 stderr 活动：`bundle-mcp: <server>: stderr output omitted`**；**服务器输出不会被复制进普通日志，因为它可能含消息文本或工具内容**；**stderr 在关机时仍会被排空**；**启动与连接失败保留其正常诊断；显式 SDK stderr 收集器与其返回的失败尾部不变**。→ 判据：**"日志里看不到服务器 stderr"不是丢了，是被刻意挡在日志外**——要排障就显式开收集器，别把原始 stderr 放进可被检索的日志。**提升层**：工具/治理。
 
 - **（r977A-6）OAuth：401 只报 `authentication refused (401)` 与 server 名、正文与头值脱敏；共享令牌可并发复用但刷新/挑战/登录/登出走独占流租约；"Authentication saved" 只证明凭据落在 Gateway 上**：**Streamable HTTP server 以 HTTP 401 拒绝初始化时，启动日志与 catalog 诊断报 `authentication refused (401)` 并带已配置的 server 名；正文与 header 值保持脱敏，诊断不暴露服务器原始错误**。**设 `auth:"oauth"` 加所需 `oauth` 元数据；管理员可在 Settings→MCP 为启用且使用共享原生 OAuth 凭据的 HTTP server 点 Sign in**。**共享同一份原生 OAuth 凭据的 agent 可以并发复用一份新鲜的已存 access token；但 token 刷新、授权挑战、登录与登出仍走该凭据的独占 flow lease——过期或被拒的 token 可能要等另一次刷新，既有租约等待上限不变**。**"Authentication saved" 只表示凭据保存在发起登录时选中的那个 Gateway 上，不证明 server 可达或工具可用**；**切换所选 Gateway/agent 会关闭对话框；Gateway 重启会结束未完成的浏览器登录，但不会移除已存凭据**。**浏览器登录要求 Settings 在 Gateway 自己的 HTTPS 地址（含 operator 管理的反向代理或 Tailscale Serve）、其本地回环地址或已发布的 Tailscale 地址上；另托管的 UI 收不到 Gateway 的回调**。**已有 auth-profile 映射或按请求者身份的 server 走该账号的登录路径，Settings 不会为它另建第二份凭据**；**卸载插件会移除其 server 的已存登录，重装即为登出态；同名同 URL 的 `mcp.servers` 条目保留凭据**。**`openclaw mcp reload` 只刷新当前 CLI 进程拥有的运行时；跑在别处的 Gateway 或 agent 要各自 reload、发布配置或重启**。→ 判据：**"登录成功"与"能用"要分开说**——一个是凭据落盘，一个是可达且工具正常；**"改了配置没生效"先问改的是哪个进程的运行时**。**提升层**：工具/治理。
+
+## r993A · 工具结果面的自修复契约：缺凭据返回授权链接而不是报错、错误归因字段把"谁来修"结构化（来源：pipedream 官方文档 `connect/mcp/developers.md` 11,064B / ad340b3a1ef8，2026-11-20 r993A 一手实拉逐串命中 `the server will return a URL in the tool call response` / `connect.html?token=ctok_` / `no additional implementation required` / `isError: true` / `attribution field` / `in the tool's code, the upstream API, or the network layer`；与 r159-B §握手是契约分工——那条管 isError 两层错误模型，本条管结果内嵌自修复入口与归因分流的增量）
+
+- **★缺凭据不是失败终态：工具结果里直接返回一条限时授权 URL（Connect Link），用户在浏览器完成 OAuth 后重试即可——开发者零授权流实现**：当某次工具调用所需的用户账户未连接时，服务器不抛协议错误，而是在工具调用响应里返回 `https://…/connect.html?token=ctok_…&connectLink=true&app={appSlug}` 形态的授权链接；用户点开完成连接后该工具即可用。托管授权把授权流搭建、token 存储与刷新全部从开发者侧移走。判据：**"缺凭据=报错让用户找管理员"是把可自修复态当终态**——正确形态是结果里带修复入口；**授权 URL 是短时效派生 token（ctok_）不是长期凭据**，与 r844A"配对码放派生凭证"同构。**提升层**：工具（错误结果契约）/ 可复用 Skill（"失败结果要带下一步动作"）。
+- **★错误归因（attribution）字段把错误来源结构化三分：工具代码 / 上游 API / 网络层——调用方按来源选动作而不是猜**（对 r159-B"工具错误自带恢复信息"的增量合并）：isError:true 的结果里附 error 对象带 attribution 字段，分类错误发生在哪里；工具代码错→改参数或报开发者，上游 API 错→看配额/服务状态，网络错→可重试。判据：**"哪里不对"要落成机器可分流的枚举字段**——自由文本错误描述让模型每次重新推断"该重试还是该改参"；归因枚举把重试决策变成查表。**提升层**：工具（错误契约）/ 工作流（按归因分流重试）。触发词：Connect Link、ctok、缺凭据返回授权 URL、结果内嵌修复入口、零授权流实现、托管授权、attribution、错误归因三分、工具代码/上游 API/网络层、按来源选动作。

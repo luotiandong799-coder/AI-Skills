@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.147.0
+version: 1.148.0
 module: CI
 modules: CI
 ---
@@ -528,3 +528,7 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **（r984B-6）检索结果按 token 预算截断，并告诉调用方怎么要更多**：输出**按相关性排序、到预算就切**（约 **4 字符/token** 估算），**默认 2,000**，可用 `--budget N` 调大；被截断时在文末给出提示（"truncated at ~N token budget - use --budget N for more"），而不是静默截。→ 判据：**截断必须自带"如何取全"的出口**；只截不提示，会让下一轮把"没返回"当成"不存在"。
 
 - **提升层**：工具（成本分段与增量重跑）/ 工作流（按预算取答并留出口）。触发词：structural extraction deterministic free、semantic extraction costs tokens、AST first、--update only changed、--cluster-only、budget aware output、4 chars per token、default 2000、truncated notice。
+
+## r993A · 工具名长度预算要算上服务器名前缀：客户端限的是"全名"，长服务器名吃掉每个工具的额度（来源：pipedream 官方文档 `connect/mcp/users.md` 5,411B / dbd35bb09b3d，2026-11-20 r993A 一手实拉逐串命中 `recommends a 128-character limit for tool names, but each client can define its own limit` / `Tool names include the MCP server name you choose` / `"My Pipedream Automation MCP Server" adds 34 characters to every tool name, while "PD" only adds 2`；对 r972A-3 §名字白名单 ≤128 的增量合并——那条管目录侧名字清洗上限，本条管客户端侧全名构成与预算分配）
+
+- **★MCP 工具在客户端呈现的名字=服务器名前缀+工具名，128 字符只是规范建议、各客户端上限自定——服务器命名是全体工具的共享预算**：给服务器起名"My Pipedream Automation MCP Server"给每个工具名加 34 字符，起名"PD"只加 2；遇到工具名超长报错，第一动作是缩短服务器名而不是改工具名。判据：**"工具名没超 128 为什么被拒"先算前缀**——长度校验发生在拼接后的全名上；**服务器名要按"乘以工具数"的总成本起**，短名是零成本优化。**提升层**：工具（命名预算）/ 工作流（MCP 接入排障）。触发词：工具名全名、服务器名前缀、128 建议非硬限、客户端各自上限、缩短服务器名、前缀乘工具数。
