@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.28.0
+version: 3.29.0
 module: SI
 modules: SI,EI
 ---
@@ -509,3 +509,9 @@ modules: SI,EI
 
 - **★n8n 把 {{...}} 表达式替换进查询文本发生在参数绑定之前——{{ $json.email }} 写进 SQL 字符串就是注入面，不是绑定值**：`query: "=SELECT * FROM users WHERE email = '{{ $json.email }}'"` 时 `$json.email = "x'; DROP TABLE users; --"` 直接成为 SQL 的一部分。正确形态：`query: 'SELECT ... WHERE email = $1'` + `options.queryReplacement: '={{ $json.email }}'`——值经 pg_promise 参数绑定，永不触碰 SQL 文本。queryReplacement 接受逗号分隔列表或表达式（每段=一个参数，按 $1,$2,... 引用；`=` 前缀只是表达式模式标记）。**n8n MySQL 节点尽管 MySQL 原生用 `?`，同样用 $1,$2+queryReplacement**（节点向驱动归一化）；Mongo 用对象过滤器。判据：**任何把用户输入放进查询字符串的模式都是 critical 注入漏洞**——与 r996C"错误体禁入 SQL"互补：那条管出口不泄 SQL，这条管入口不拼 SQL。**提升层**：工具（绑定参数契约）/ 工作流（查询构造纪律）。
 - **★HTTP Request 认证三模式各有静默失败面：设了 credentials 但 authentication:'none' → 凭据被静默忽略**；token 写进 headerParameters/queryParameters/bodyParameters 而不是 credentials → **明文进入工作流 JSON**（导出/分享/版本库全泄露）；服务已有 predefinedCredentialType 时用 genericCredentialType = 放弃已接好的 OAuth 流程与刷新处理。三模式：none / predefinedCredentialType（内置服务优先）/ genericCredentialType（header/basic/OAuth2/query/custom，仅无原生节点的服务）。判据：**"请求成功了"不证明认证配置对**——none+credentials 组合可能恰好打到公开端点；凭据只走 credentials 面，参数面出现 token 即审计失败。**提升层**：工具（认证模式选择）/ 工作流（明文 token 审计）。触发词：表达式先于绑定、queryReplacement、$1 $2 占位、MySQL 节点非问号、DROP TABLE 注入、authentication none 静默忽略、token 进参数面明文、predefined 优先 generic、凭据只走 credentials。
+
+## r997B · 凭据按 ID 绑定防静默错选 · 用户粘贴密钥=已泄露的反应协议 · 秘密存储面三陷阱（来源：github.com/n8n-io/skills `n8n-credentials-and-security-official/SKILL.md` 6,734B `2c5b662db098`，2026-11-20 r997B 全文实读，该技能首次发现首次实拉；newCredential/list_credentials 0 命中；粘贴密钥与 ed 5408"凭据不走 ask_user"/ed 5844"先收口再轮换"增量合并——那两条管主动不索取与事故顺序，本条管用户已粘贴后的反应协议+Set 节点伪装识别）
+
+- **★单参 newCredential('Label') 是占位符：n8n 自动绑定该类型最近编辑的凭据，用户有多个同类型凭据时静默选错**——正确工序：先 `list_credentials({type})`，唯一匹配→创建时双参 `newCredential('Label','credId')` 或 update_workflow 的 setNodeCredential 按 ID 绑定；多个匹配→**问用户选哪个**，不猜。判据：**"绑上了凭据"不证明绑对了**——错选的症状是调用打到别人的账号/项目，且无错误信号；与 r997A"authentication:none 静默忽略"同族：认证面的失败默认静默。**提升层**：工具（按 ID 绑定契约）/ 工作流（多匹配问人）。
+- **★用户把密钥粘贴进聊天=该密钥已泄露，反应协议四步不软化**：①token 已传输给 LLM 提供商、可能持久在聊天历史/transcript/缓存层——**明确告知用户"新凭据设好后立即轮换，按已泄露处理"**②即使临时也不放进文本字段——**Set 节点硬编码 token 再用 {{$json.token}} 引用="多绕几步的文本字段"**，伪装不改变泄露面③先 list_credentials 找现有匹配绑定并告知用了哪个；没有→告诉用户去 UI 创建**确切类型名**（"create a credential of type <exact type name>"——不说类型名=用户选错类型、认证困惑失败）④凭据创建是 UI-only（MCP 不暴露创建），**不接受"先把 secret 发我稍后配置"**。判据：**泄露判定看传输路径不看意图**——"只是为了配置"不豁免；与 ed 5408 互补：那条管不主动索取，这条管已被动收到。**提升层**：工作流（反应协议）/ 可复用 Skill（Set 伪装识别）。
+- **★秘密存储面三陷阱：$vars 不是保险箱、$env 在表达式里直接抛、入站鉴权不走 IF**：①`$vars.X` 存 secret=**静态不加密、导出泄露、无轮换**——只适合非敏感配置；secret 一律走凭据系统（httpBearerAuth/httpHeaderAuth/httpCustomAuth/原生类型）②`$env.X` 在表达式/自定义认证里**运行时抛错**，不是可用的读取路径③入站 webhook 鉴权用**触发器的 authentication 字段**，不是对 $vars.token 做 IF 比较。配套：SDK 代码硬编码 `headers:{Authorization:'Bearer xxx'}` 与文本字段同泄露面→用 newCredential()；原生节点存在时用 HTTP Request 替代=丢失 OAuth 自动刷新与原生错误处理。凭据系统模型：静态加密存 DB、节点按 ID 引用、**导出工作流泄露的是引用不是秘密**——这是"secret 永不进工作流 JSON"的机制保证。判据：**"值不在明文参数里"不等于安全**——$vars/Set/SDK 硬编码都是绕过凭据系统的旁路，逐条堵死。**提升层**：工具（存储面边界）/ 工作流（旁路审计）。触发词：单参占位符、最近编辑静默错选、list_credentials 先行、多匹配问人、粘贴即泄露、轮换不软化、Set 节点伪装、UI-only 创建、确切类型名、$vars 不加密、$env 运行时抛、触发器 authentication 字段、SDK 硬编码同泄露、导出泄引用不泄秘密。

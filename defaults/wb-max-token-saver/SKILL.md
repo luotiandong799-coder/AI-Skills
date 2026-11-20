@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.148.0
+version: 1.149.0
 module: CI
 modules: CI
 ---
@@ -532,3 +532,7 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## r993A · 工具名长度预算要算上服务器名前缀：客户端限的是"全名"，长服务器名吃掉每个工具的额度（来源：pipedream 官方文档 `connect/mcp/users.md` 5,411B / dbd35bb09b3d，2026-11-20 r993A 一手实拉逐串命中 `recommends a 128-character limit for tool names, but each client can define its own limit` / `Tool names include the MCP server name you choose` / `"My Pipedream Automation MCP Server" adds 34 characters to every tool name, while "PD" only adds 2`；对 r972A-3 §名字白名单 ≤128 的增量合并——那条管目录侧名字清洗上限，本条管客户端侧全名构成与预算分配）
 
 - **★MCP 工具在客户端呈现的名字=服务器名前缀+工具名，128 字符只是规范建议、各客户端上限自定——服务器命名是全体工具的共享预算**：给服务器起名"My Pipedream Automation MCP Server"给每个工具名加 34 字符，起名"PD"只加 2；遇到工具名超长报错，第一动作是缩短服务器名而不是改工具名。判据：**"工具名没超 128 为什么被拒"先算前缀**——长度校验发生在拼接后的全名上；**服务器名要按"乘以工具数"的总成本起**，短名是零成本优化。**提升层**：工具（命名预算）/ 工作流（MCP 接入排障）。触发词：工具名全名、服务器名前缀、128 建议非硬限、客户端各自上限、缩短服务器名、前缀乘工具数。
+
+## r997B · 双序列化器双语境：紧凑 JSON 进提示词，pretty JSON 给人读（来源：github.com/n8n-io/skills `n8n-expressions-official/SKILL.md` 21,281B `62659f76ca5a`，2026-11-20 r997B 全文实读；mts 内 toJsonString/紧凑/pretty 0 命中；agent-evaluation r991B-2 用过 .toJsonString() 但只管评测格式对齐，本条收其 token 纪律本体；与 av r996B"存储格式≠接口格式"互补——那条管跨边界形状，本条管序列化器按读者选择）
+
+- **★同一份数据进不同语境用不同序列化器，选错直接烧 token 或毁可读性**：①**`.toJsonString()`（紧凑）→ AI 提示词**的正典序列化器——更小、更省 token、在 prompt 模板里更易扫读；②**`JSON.stringify(value, null, 2)`（pretty）→ 人读场景**的正典——邮件正文/Slack 消息/调试输出。**pretty-print 进 LLM 提示词=浪费 token+ clutter 模型上下文**（缩进与换行对模型无语义增益）；紧凑 JSON 进邮件=人不可读。判据：**序列化器按读者选，不按习惯选**——"JSON.stringify 一把梭"在提示词路径上是持续的 token 税；数据进 prompt 前过一遍"这是给模型还是给人"的判别。与本套件"输出贵 5 倍故言简意赅"同族：那条管输出长度，本条管输入侧数据嵌入的格式税。**提升层**：工具（序列化器选择）/ 工作流（prompt 数据嵌入纪律）。触发词：toJsonString 紧凑、stringify null 2 pretty、提示词用紧凑、人读用 pretty、缩进换行无语义增益、格式税、按读者选序列化器。

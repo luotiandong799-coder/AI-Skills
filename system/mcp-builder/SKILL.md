@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.18.0
+version: 1.19.0
 module: OI
 modules: OI
 ---
@@ -406,3 +406,8 @@ Load these resources as needed during development:
 ## r997A · Execute Workflow Trigger 输入契约三档：schema-defined 默认（来源：github.com/n8n-io/skills `n8n-node-configuration-official/references/TRIGGER_NODES.md` 1,793B `0118bcb7d047`，2026-11-20 r997A 全文实读；inputSource 全库 0 命中；与 r996B 工具侧 Define Below 互补——那条管调用方参数定义，本条管被调方触发器输入契约）
 
 - **★子工作流触发器的 inputSource 判别器选三种输入契约之一，schema-defined 是默认**：①**Schema-defined**（逐输入列 name+type）=最强契约、自文档化，除非输入真自由形态或需 binary passthrough 否则一律选它 ②**JSON example**（贴示例对象、n8n 推断 schema）=次选 ③**Passthrough**（全盘接受父工作流数据）=最弱契约，仅自由形态/binary 场景。**schema 就是 API**：输入输出同时写进工作流 description（与 r996B"契约进 description Inputs/Returns 段"两侧呼应）。判据：**passthrough 把契约验证推迟到运行时深处**——上游改一个字段名，下游在第三个节点才炸；schema-defined 在边界就拒。**提升层**：工具（inputSource 三档）/ 可复用 Skill（子工作流边界契约）。触发词：inputSource、schema-defined 默认、JSON example 推断、passthrough 仅自由形态、schema 即 API、边界拒绝。
+
+## r997B · N+1 子工作流按输入契约拆分 · ={{}} 类型包装是类型契约的执行件（来源：github.com/n8n-io/skills `n8n-subworkflows-official/references/SUBWORKFLOW_PATTERNS.md` 6,032B `cf01a0b10fe2` + `n8n-expressions-official/SKILL.md` 21,281B `62659f76ca5a`，2026-11-20 r997B 全文实读；N+1 拆分/互斥 forcing function 0 命中，与 r996C"两前门变体"增量——那条是同一子工作流两个工具前门（参数接线不同），本条是不同输入契约拆成 N 个外层子工作流+共享核心；={} 类型包装 0 命中）
+
+- **★输入契约真正不同的多路径→N+1 子工作流拆分：N 个外层各管一种契约，1 个共享下游核心管公共工作**：forcing function=**passthrough 与 Define Below 在一个触发器上互斥**（passthrough 是 binary 必需、也是零输入子工作流必需——Define Below 至少要一个字段；Define Below 是 typed 输入必需）。典型三案：binary vs 非 binary 输入（正典）/同步 vs 异步不同返回契约/每路径不同认证方案。**body 里出现"按到达的输入形状分支"的顶层 IF/Switch=两个子工作流想分家的接缝**。反射性错误（passthrough 最宽容+内部 flag 分支+忍受 typed 输入丢失）的三重代价：无法暴露为干净 agent 工具（passthrough 没有 fromAi schema）、body 形状分支累积（"A 案这字段有值 B 案为空"）、第三种输入形状到来时只能加更多分支。**正确形态**：每个外层做输入专属预处理（校验/拉取/归一化/哈希/提取），以归一化形状调共享核心；**核心单一 typed 输入契约、不知道哪个外层调了它**。例：Process Paper from External ID（Define Below arxivId）与 from Uploaded PDF（Passthrough，binary 哈希成合成 ID）都调 Summarize and Store Paper（Define Below 归一化字段）。泛化：**任何能力同时有 pull 路径（按 ID 查）与 push 路径（数据已在手含 binary）就适用**。判据：**契约分叉在边界拆分，不在 body 里分支**——与 r996C 两前门互补：那条是同一契约的参数变体（逻辑不复制），本条是契约本身不同（外壳分家核心共享）。**提升层**：可复用 Skill（N+1 模式）/ 工作流（接缝识别）。
+- **★={ ... } 包装是类型契约的执行件：没有 = 前缀，接收方拿到的是字符串字面量**：`foo: '={{ 100 }}'`→number、`'={{ true }}'`→boolean、`'={{ {"valid":true} }}'`→object、`'={{ ["a","b"] }}'`→array、`'={{ $("Source").item.json.payload }}'`→保持源值类型。**类型要紧的位置**：Set/Edit Fields 的 Object/Array 类型列、HTTP Request JSON body 参数、子工作流 typed workflowInputs.values[type]、agent 工具参数——任何接收方校验类型的地方；缺包装=传字符串，接收方要么强转要么报错。判据：**"schema 说是 object"与"线上真是 object"之间隔着 = 前缀**——typed 契约（r996B Define Below/r997A inputSource schema-defined）的最后一公里是表达式模式标记；验收要断言接收方实际类型不是配置意图。**提升层**：工具（类型包装契约）/ 工作流（类型断言）。触发词：N+1 拆分、passthrough Define Below 互斥、body IF 是接缝、反射性 passthrough 三重代价、共享核心不知道调用方、pull push 双路径、外层预处理归一化、= 前缀表达式模式、字符串字面量陷阱、typed workflowInputs、agent 工具参数类型、接收方实际类型断言。

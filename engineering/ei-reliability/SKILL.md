@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.35.0
+version: 2.36.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -419,3 +419,7 @@ version: 2.35.0
 
 - **★Schedule Trigger 时区是工作流级设置不是 per-rule 字段：rule 内没有 timezone，必须显式设 Workflow Settings→Timezone**——否则 DST 转换与实例迁移造成定时漂移；cron 5 字段与 6 字段（含秒）都合法（UI 提示 6、占位符 5）；"每周一 9 点"类需求用 field:'weeks' 简单模式比 cron 清晰。**实例重启可能恰好错过调度时刻**（调度用实例时钟）→ 业务关键调度两件套：①幂等设计（多跑几次=同一结果）②**工作流启动时做漏跑检测**——比对上次成功运行时刻与预期时刻表，缺了就补跑。判据：**"配了 cron"不等于"每个时刻都跑了"**——重启/迁移是静默漏跑源，补跑逻辑要内建在流程开头而不是靠人发现。与 agent-guild"暂停期漏触发不补跑"互补：那条是平台事实（不补），这条是设计义务（自己补）。**提升层**：工作流（漏跑检测+幂等）/ 工具（时区显式设置）。
 - **★事务原子性边界=一个 executeQuery 节点的一次调用，跨 n8n 节点没有事务**：Postgres/MySQL `options.queryBatching:'transaction'`（默认 'single'，另有 'independently'）让该节点本次运行执行的全部查询走同一 BEGIN/COMMIT，任一失败全回滚；典型形态=多输入项各驱动一条查询、单节点原子执行。**想要跨节点原子性→重设计而非找开关**：把必须同生共死的写收进同一个 executeQuery 节点（多 SQL 分号分隔或每输入项一条），上游预计算全部 lookup/校验/派生值，事务节点只收 ready-to-write 数据——**非事务工作留在外面，事务工作向内坍缩**。Supabase 节点包 PostgREST，REST 层无事务→原子多步写改用 Postgres 节点直连同一库；**直连绕过 RLS**（service_role/anon 区分消失，查询见全部行）——性能升级的同时安全面变了，要显式认领。判据：**"两个节点都成功"不是原子性**——中间失败留下半套写入；原子性需求出现时先问"能不能收进一个节点"。**提升层**：工作流（原子性向内坍缩）/ 工具（queryBatching 三值/直连 RLS 边界）。触发词：时区工作流级、rule 无 timezone、cron 5/6 字段、重启漏跑、启动补跑检测、幂等多跑同果、queryBatching transaction、单节点 BEGIN COMMIT、跨节点无事务、向内坍缩、预计算上游、Supabase REST 无事务、直连绕过 RLS。
+
+## r997B · fire-and-forget 并行分发的完成追踪契约：先建行再分发，崩溃靠超时帽兜底（来源：github.com/n8n-io/skills `n8n-subworkflows-official/references/SUBWORKFLOW_PATTERNS.md` 6,032B `cf01a0b10fe2`，2026-11-20 r997B 全文实读；waitForSubWorkflow/完成追踪表 0 命中；与 ei r961A/r963C openclaw hook fire-and-forget 语义不同平台不同轴——那两条管钩子等待语义，本条管子工作流并行分发+完成追踪；与 ed r996B reset 轮询终止衔接——那条管轮询退出条件，本条管被轮询的状态行从哪来）
+
+- **★mode:'each' + waitForSubWorkflow:false 是 n8n 唯一真并发子工作流执行——代价是调用方不知道任何一项何时/是否完成，必须配独立完成追踪机制**：契约四步①**Stage：分发前**按 run ID+per-job sub-key 每任务插一行 status='inProgress'（先建行再分发——分发后建行有窗口期丢任务）②Dispatch：Execute Workflow mode:'each'+waitForSubWorkflow:false，N 项并行，调用方立即继续③每个子工作流干完活**更新自己那行**（completed/error+输出）④Poll：循环 Get 本 run 全部行→全终态→退出聚合；否则查运行时间帽→超限→**剩余行标 'timeout'** 退出；未超→Wait 回环。**子工作流崩溃没更新行→polling 看到 inProgress 超过时间帽→按超时处理**——崩溃不需要被感知，只需要被兜底。**mode 判别**：'all'（默认）=1 次执行见全部 N 项、'each'=N 次执行各见 1 项——body 正常逐项处理时两者等价；**body 假设"恰好一项"**（per-run 聚合/"这就是要操作的那个客户"/每输入只触发一次的最终写入）时必须 'each'，'all' 会让假设静默破裂。**配得上的场景**：单项耗时长（LLM/大媒体/慢 API，串行要小时级）+任务独立+可接受最终一致（polling 加延迟）；**配不上**：单项秒级（默认逐项迭代更简单）/任务互相依赖（顺序 mode:'each'+waitForSubWorkflow:true）/严格顺序要求（并行放弃顺序）。判据：**fire-and-forget 的"forget"只是调用方不等，不是系统不记**——没有完成追踪表的并行分发=把崩溃与挂起变成永久黑洞；与 r996B reset 轮询合起来是完整配方：那边管退出条件，这边管状态行生命周期。**提升层**：工作流（分发-追踪契约）/ 工具（mode/waitForSubWorkflow 语义）。触发词：唯一真并发、waitForSubWorkflow false、先建行再分发、inProgress 行、更新自己那行、全终态退出、时间帽标 timeout、崩溃靠超时兜底、mode all each 判别、body 假设恰好一项、秒级任务不配并行、依赖任务顺序执行、最终一致代价。
