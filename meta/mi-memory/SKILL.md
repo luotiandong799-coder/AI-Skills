@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.11.0
+version: 2.12.0
 module: MI
 modules: MI,AI
 ---
@@ -216,3 +216,9 @@ modules: MI,AI
 - **（r992B-2）自动捕获本身是可治理的权限项**：实例管理员可用 **"Save preferences from chat"** 权限整体关掉聊天自动存偏好；每次回复还能查看**本次实际应用了哪些偏好**。→ 判据：**捕获入口与应用清单都要可审计**——前者防"不该记的记了"，后者防"记了却没生效/生效了却不知道"。
 
 - **提升层**：工作流（偏好捕获与回执）/ 工具（捕获权限闸、应用清单）。触发词：lasting rule trigger、auto-save preference、visible card edit/scope/remove、Save preferences from chat、applied preferences per reply。
+
+## r993C · 领域偏好的存储路由与写契约：平台侧偏好库跨工具可见、harness 记忆只放自己的操作笔记；error=未知不是没有、无确认写入须同 turn 报告原文（来源：github.com/n8n-io/skills `skills/using-n8n-skills-official/SKILL.md` 27,614B / 3b8251dbc938，2026-11-20 r993C 一手 raw 实拉逐串命中 `n8n preferences belong in n8n, not in harness memory` / `read by the n8n assistant and every AI tool on the instance` / `An error in the result means preferences are unknown, not absent` / `an exact duplicate is refused, and a near-duplicate should be an update` / `Saves immediately with no confirmation step, so report the exact text saved plus the settings link` / `follow the user and say which preference you set aside`；对 r992B §聊天偏好自动毕业的增量合并——那条管捕获与可见卡片，本条管存哪里、写入契约与冲突处理）
+
+- **★偏好按作用域路由存储：关于"用户在这个平台怎么工作"的持久偏好存平台侧偏好库（实例上所有 AI 工具共读），harness 记忆只放 agent 自己的操作笔记——存错地方=其他工具永远看不见**：n8n 偏好库三 scope：instance（管理员设、全员）、user（调用者、跨项目）、project（单团队项目）；改动前先 get_user_preferences 读一次并全程应用，用户说改了才重读。判据：**"记下来了"要问"记在谁能读到的地方"**——领域偏好进 harness 记忆是本会话私有，平台偏好库才是跨工具单一事实源；用户明确要求存自己上下文文件时照办（覆盖链见 sa r993C）。**提升层**：工具（存储路由）/ 工作流（先读后改）。
+- **★偏好读取的 error 是"未知"不是"没有"：读失败时不得按"无偏好"开工**：结果里带 error 说明偏好状态未知（实例旧/灰度未开/缺 aiPreference _scope），正确动作是问用户，而不是当空集继续。判据：**读取失败≠空结果**——把 unknown 当 absent 会静默违反用户已存的约定（与 ed"把失败当空结果"同族，这条是偏好面的具体化）。**提升层**：工具（三态读取）。
+- **★无确认步骤的偏好写入要配"同 turn 报告原文+管理链接"：只存用户明说的工作方式（禁推断、禁一次性任务指令），精确重复被拒、近似重复应转 update，撤销只覆盖 AI 写入的 user 级**：save 立即生效无确认→必须同一轮报告存了什么原文+设置链接；undo 拒绝设置页写的/project/instance 级（去设置页删）；保存的偏好与当前指令冲突→跟当前指令并声明搁置了哪条。判据：**免确认写入的对价是即时透明**；**偏好冲突不是二选一沉默执行，是跟随当前+显式声明**。**提升层**：工具（写契约）/ 工作流（冲突声明）。触发词：偏好存储路由、平台偏好库、harness 记忆边界、三 scope、error 未知非没有、先读后改、精确重复拒绝、近似转 update、同 turn 报告原文、undo 边界、冲突跟随当前声明搁置。
