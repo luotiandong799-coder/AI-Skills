@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.145.0
+version: 1.146.0
 module: CI
 modules: CI
 ---
@@ -508,3 +508,13 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **图像先降采样再进 transcript / 工具载荷**：降低 vision token 与载荷体积是**默认动作**，不是可选项。
 - **技能只放元数据、指令按需加载；大注入文件会被截断并留指针**：系统提示里技能列表**只有 metadata**，指令按 `skills` 工具按需读；**大注入文件超限即截断**，只留**记忆指针**，常规回合走 memory 工具按需取（工具被禁 / 记忆检索不可用 / 工作区不匹配时回落到有界 turn-context 路径）。
 → **提升层**：工具（token 记账）/ 工作流（预算估算）。触发词：隐形开销、wrapper 也计数、单结果 30%、加权字符、16 预算字符、生僻字低估、大窗口不自动开、图像降采样、技能只放元数据、记忆指针。
+
+## r984A · 搜索工具的"可用"是三件事：开着、配好、真能用（来源：docs.openclaw.ai `tools/web` 363,318B / `63932d727fbf`，2026-11-20 r984A 本轮实拉；逐串命中 `separates whether search is enabled from whether a provider is configured and working` / `It does not prove that the provider accepts the credential or is reachable` / `configuration presence is not a health check` / `Explicitly disabled or policy-denied search does not produce a missing-configuration hint` / `continue to read current credentials at execution time`；与 §r976C 分工——那条管搜索结果的预算/缓存/闭合形状，本条管"搜索能力到底在不在"的状态语义）
+
+- **（r984A-1）搜索结果的有效路由有四种，别把"开着"当成"能用"**：选择 agent 与模型后可看到**实际生效的搜索路由**——**原生搜索（native search）/ 托管 provider / disabled / unavailable**。原文明确把三件事分开：**搜索是否启用**、**provider 是否已配置**、**provider 是否真的在工作**。→ 判据：**"我开了搜索"只回答第一问**；要让 agent 真能搜，得看它的有效路由落在四档里的哪一档，`unavailable` 与 `disabled` 是两种不同的病。
+
+- **（r984A-2）凭据在场不等于健康，provider 测试也只证明"那个服务"能跑**：配置里"有凭据或配置信息"只能说明**信息在场**，**不证明 provider 接受这个凭据、也不证明它可达**；测试命令是**按该 provider 的正常账户限额与计费**真发一次查询并给延迟，**它检查的是这个服务本身，不证明某个外部 harness 用过它**（原生搜索跑在模型或 harness 内部）。配置无效或不可用的 provider **保留它自己的诊断**，而不是被笼统归成"没配"。→ 判据：**"配了 key 为什么还搜不到"**——先跑 provider 测试拿真实延迟/错误，别拿配置文件当证据；**"测试过了为什么 agent 还没搜"**——测试证明服务，不证明调用路径。
+
+- **（r984A-3）缺配置要给安装提示，被策略禁掉不给——两种"没有"必须说不同的话**：当**没有任何托管 provider 被配置**时，该搜索工具会**从 agent 的工具清单里整体省略（包括 Tool Search 与 Code Mode 目录）**，并在没有原生搜索的轮次里给一条**简短的配置提示**；而**显式禁用或策略拒绝的搜索不产生"缺配置"提示**——因为它不是配错了，是不许用。**新的工具上下文会拿到已完成的配置，已经在用的工具则在执行那一刻读当前凭据**。→ 判据：**"提示我配 key"只能是配置缺失的信号**；策略拒绝却提示配置，会把人引去改错的地方。工具清单里"少了一个工具"有时是**配置缺**、有时是**策略拒**，先分清再动手。
+
+- **提升层**：工具（能力状态语义与提示分流）/ 工作流（排障顺序：状态→测试→调用路径）。触发词：effective search route、native search、managed provider、disabled、unavailable、credential present is not reachable、provider test bills the account、does not prove the harness used it、tool omitted from catalog、setup hint only when unconfigured、policy-denied no hint、credentials read at execution time。
