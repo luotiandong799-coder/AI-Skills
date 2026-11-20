@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.157.0
+version: 1.158.0
 module: VI
 modules: VI
 ---
@@ -290,3 +290,10 @@ modules: VI
 - **产物当测试输出管，放既有 QA 产物目录**：不新建目录体系、不把产物混进真实数据区。
 - **在场景目录稳定之前不引入 model judge / 新插件 / 新传输**：官方明确**先攒够稳定 case 再谈这些面**；每个 case **小、本地、可重复**。→ 判据：**先加 LLM 裁判=先把评测的方差源加进来**——case 还没稳定时，judge 只会把噪声放大成结论。
 → **提升层**：工作流（评测协议）/ 可复用 Skill（自建回归包）。触发词：personal agent benchmark、不新造 runner、七类动作、semantic coverage ID、taxonomy profile、假数据、假脱敏标记、不碰真实账号、stable cases 再加 judge。
+
+## r991B · 评测噪声用重复行平滑 · 评测触发器与生产触发器要格式对齐后合流（来源：docs.n8n.io `build/integrate-ai/test-and-improve-ai-workflows/fix-common-issues.md` 6,059B / c633d29dfa75，2026-11-20 r991B 本轮 .md 实拉；与 wb-execute-discipline r792A 分工——那条管两档分界/旁路位置/intermediateSteps，本条收该页新增的两节；逐串命中 `duplicating the rows of your dataset` / `smooth out any variations` / `Re-shape the evaluation trigger data to match` / `.toJsonString()` / `Merge the branches using a 'No-op' node`）
+
+- **（r991B-1）同一工作流的指标会在跑与跑之间抖，用"数据集行复制"平滑而不是急着改工作流**：噪声有两个来源——工作流本身输出不稳 + LLM 评分器自带方差；官方补偿法是**把数据集每行复制多份**，让每个输入实际跑多次，用重复摊平波动。→ 判据：**先分清"信号变了"还是"噪声在抖"**；单次跑分下降就改提示词，可能是在拟合噪声。
+- **（r991B-2）评测入口与生产入口必须产出同构数据，否则测的不是上线的那条路**：工作流里已有生产触发器再加评测触发器时，官方做法——**先执行生产触发器复制其 JSON 输出格式 → 评测触发器后接 Set 节点（JSON 模式粘贴该格式、字符串整体替换并加 `.toJsonString()`）→ 两条分支汇入一个 No-op → 后续流程只引用 No-op 输出**。→ 判据：**评测数据要过"格式对齐"这一关**；评测触发器直连业务节点，测的是另一条数据路径，上线后行为可能完全不同。
+
+- **提升层**：工作流（评测噪声治理与入口同构）。触发词：metric noise、duplicate rows、smooth variations、evaluation trigger、reshape to match、toJsonString、No-op merge、same data format。
