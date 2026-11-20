@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.463.0
+version: 2.464.0
 agent_created: true
 module: VI
 modules: VI
@@ -583,3 +583,10 @@ modules: VI
 - **包内是脱敏后的活跃分支，不是全量历史**：包按**活跃 session 分支重建**（用户消息、助手消息、工具调用与结果、压缩、模型事件），带 schema 标记的 JSONL；**早期 CLI 轮次不回填**——所以**"包里没有"可能只是"不在活跃分支/不在回填范围"**，不能当"没发生过"。
 - **导出即诊断证据，落盘位置与清单要可复述**：默认落 `.openclaw/trajectory-exports/openclaw-trajectory-<session>-<timestamp>/`，可传相对目录覆盖；包内附**schema 版本、源文件、事件计数与生成文件清单**，**未捕获到某类运行数据的文件会被省略**（省略≠异常）。
 → **提升层**：工具（诊断产出）/ 工作流（私密投递与审批）。触发词：trajectory 导出、一次性批准、no allow-all、owner 私发、房间只收状态、活跃分支、不回填、事件清单。
+
+## r983A · 素材真实性与机检清单：库图不能冒充客户自有，占位与编造事实要能被 lint 出来
+
+（来源：同上 `Leonxlnx/taste-skill` README 19,343 B / `f044ee75b887`，2026-11-20 r983A 本轮实拉；逐串命中 `never passed off as the client's own room, staff or product` / `placeholder text, invented street numbers` / `renders the built page in headless Chrome across 1440, 1024, 768 and 390` / `catching empty visuals, broken shaders, contrast drops, misaligned columns, section-height drift`）
+
+- **（r983A-3）"真实素材"有归属纪律：从开放图库选的照片只能当"行业/材质参考"或明确标注的临时替代，不得冒充客户自己的房间、员工或产品**；署名收进**页脚一条可展开的 credit 行**，不在每张图下堆说明；真实品牌图标与真实产品 UI 要落在本地 SVG/HTML 片段，不用近似图标糊过去。机检清单要同时抓**占位文本与编造的门牌号**——两类都是"看起来完成、其实在骗人"的默认失败。→ 判据：**素材可信度是交付物的一部分**：图库照片用对了是参考，用错了是虚假陈述；文案 linter 抓占位与编造事实，比人眼复核可靠。**提升层**：工作流/工具。
+- **触发词**：licensed stand-ins、not the client's own、credit line in footer、placeholder text lint、invented street numbers、contrast drop、section-height drift、empty visuals、broken shaders、1440/1024/768/390 四档真浏览器检查。

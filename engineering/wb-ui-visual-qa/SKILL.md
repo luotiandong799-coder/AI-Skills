@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.8.0
+version: 1.9.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -138,3 +138,11 @@ modules: VI
 - **★删除有硬边界：默认板与仍含卡的板不能删，且必须写权限 + 命名确认**：删除要**确认并点名看板**，且**需要写权限**；**默认板与仍含卡的板不可删除**；删除当前打开的板会**回到 Workboard 根页**；**板的 kind 永久**，要另一类只能新建，既有板保持 Cards 类型。→ 判据：**"删了再建"会丢结构**——kind 不可逆，删除前必须把"有没有卡"当作守卫条件。
 - **★分页发生在过滤之后：人员筛选先作用在完整授权会话集，再分页**：`Load more sessions` **按每页 100 条**扩展视图，界面显示**已加载数与匹配总数**；**人员筛选先作用于完整的已授权会话总体，再分页**；**agent 筛选只收窄已加载视图，不改变已保存的看板范围**。→ 判据：**"先分页再过滤"会漏人**——过滤必须在数据库层、分页之前完成。
 - **提升层**：工具（游标/增量令牌/显式清除）/ 工作流（并发编辑按字段合并）/ 可复用 Skill（列表页与局部更新契约清单）。触发词：nextCursor、sinceRevision、clearAppearance、400-character、open draft merged closed、pages of 100、default board、kind permanent。
+
+## r983A · 视觉效果的"按业务分档"与版面几何硬判据
+
+（来源：GitHub `Leonxlnx/taste-skill` README（`raw.githubusercontent.com/Leonxlnx/taste-skill/main/README.md` 19,343 B / `f044ee75b887`，2026-11-20 r983A 本轮实拉；逐串命中 `Shaders only on software, tech (technical hardware) and gaming pages` / `within a four-context WebGL budget with static phone and reduced-motion fallbacks` / `cafes, hotels, shops, studios and services get only the photo- and type-led ones, and zero WebGL` / `equal left and right content edges` / `one section per screen at desktop (1440x900)` / `long-headline stress tests`）
+
+- **（r983A-1）先分类业务，再决定"能不能上特效"**：页面一律先归类为 software / gaming / tech / product / service / place 六类再排版；**shader 地面、滚动场景、程序化 3D 只发给 software / tech（技术硬件）/ gaming**，并且**总 WebGL context 上限 4 个**、手机与 `prefers-reduced-motion` 必须有**静态回退**；**咖啡馆、酒店、商店、工作室、服务类与日常实体产品只保留"照片 + 字体 + 平色"，WebGL 为零**；每页保留一个 hero 入场与 1–2 个 "moment"，而 moment 的形态也按类型选。→ 判据：**特效不是"越炫越高级"，是业务类型的函数**——给一家咖啡馆加 shader 不是加质感，是加噪音，还把移动端拖慢。**提升层**：可复用 Skill / 工作流。
+- **（r983A-2）版面几何要写成可判定的数，不写"大气/留白舒服"**：桌面以 **1440×900 一屏一节**为基准；**左右内容边缘必须等宽对齐**；顶部导航固定、结尾 footer 是**单屏收尾**；hero 布局（split / centred / product / photo / place / collage / editorial / word / film / statement / triptych 等）各有一套**长标题压力测试**，标题超长时不是靠肉眼"看起来还行"。→ 判据：**版式问题先翻译成"哪条边不对齐、哪一屏溢出了"**——能数出来的才可验收；hero 只在短标题下好看，等于只测了 happy path。**提升层**：可复用 Skill。
+- **触发词**：taste-skill、business type first、six page kinds、shader only tech/gaming/software、four-context WebGL budget、reduced-motion fallback、zero WebGL for place/service、one section per screen 1440x900、equal left and right edges、fixed nav、closing footer、long-headline stress test、hero layout deal。
