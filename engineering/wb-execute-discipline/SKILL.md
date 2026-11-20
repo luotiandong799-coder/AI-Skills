@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.961.0
+version: 3.962.0
 agent_created: true
 module: EI
 modules: EI
@@ -9432,3 +9432,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 
 - **★组件引用从 sc_ ID 迁到 key：新集成一律用 key（公共注册表 slug 如 slack-send-message，或私有自定义 ~/my-custom-action），要钉版本用 key@version 或 version 参数**：官方 WARNING 明示 saved component ID（sc_…）对新集成已弃用；sc_ 仅对已发布到公共注册表或本 workspace 在请求环境发布的组件继续有效。判据：**"手里有个 sc_ 就能跑"是旧世界**——新代码用 key，key 是人类可读的稳定标识（slug），sc_ 是实例 ID 会随保存变；**钉版本两写法**：`~/my-custom-action@0.1.2`（key 内嵌）或独立 version 参数（与 r1002B deploy version 钉扎同构，默认 latest 漂移）；迁移时把 sc_ 引用逐个换成对应 key，别假设 sc_ 永久有效。
 - **★未发布的组件不能按 ID 运行/配置——API 返回 403 并要求先 publish**：创建但从未发布的组件，run/configure 按 ID 调用直接 403（消息提示先发布）。判据：**"创建成功"≠"可运行"**——发布是独立动作，草稿组件只有创建者可见不可执行；自定义工具走 private publish（custom-tools 文档）后才能被 key 引用；403 不是权限错是发布态错，别去查 token scope，先查组件发布状态；与 ed r842C agent 发布版本引用面同构：**被引用方必须是已发布态，草稿不是合法引用目标**。**提升层**：工具（组件标识与发布契约）/ 工作流（sc_→key 迁移+发布前置检查）。触发词：sc_ 弃用、按 key 运行、slack-send-message slug、~/my-custom-action、key@version 钉版本、version 参数、未发布 403、publish 前置、创建≠可运行、私有发布 custom-tools、草稿不是引用目标。
+
+## 发布契约四面：publish 默认开启可配反 + 版本替换 webhook URL 不变 + off=404 不跑 + publish 失败保持 off 即便旧版曾 live（r1003B，来源：Activepieces 官方《Publishing Flows》flows/publishing-flows.md 2082B 00714533eb20 2026-11-21 实拉，与 §发布真正在服务 r567A/半发布状态 r568C 分工——那两条管"发布失败的 bug 形态（activeVersion 假生效/LOCK_AND_PUBLISH 半写）"，本条管"发布的设计契约（开关默认/URL 稳定/off 语义/失败保持 off）"，增量>40%）
+- **publish 默认同时开启 flow，AP_ENABLE_FLOW_ON_PUBLISH=false 反转**：原文"By default, publishing also turns the flow on"；self-hosted 设 AP_ENABLE_FLOW_ON_PUBLISH=false 则"publishing turns the flow off instead; turn it on with its switch"。**判据：发布≠上线是默认，但可配成发布即下线**——自托管实例若设了该变量，publish 后 flow 是 off 的，须手动开；"我发布了怎么没跑"先查这个环境变量。
+- **新版本替换旧版本在同一 trigger 上，webhook flow 保持 URL**：原文"the new version replaces the old one on the same trigger, so a webhook flow keeps its URL"。**判据：webhook URL 跨版本稳定是契约**——发布新版不换 URL，外部调用方无需改地址；这与 r567A"webhook 无限期服务旧版"bug 相反——设计是 URL 不变但服务新版，bug 是 URL 不变却仍服务旧版，验收要打到"URL 背后的实际服务版本"。
+- **flow off 忽略 trigger：webhook 调用答 404 且不启动 run**：原文"A flow that is off ignores its trigger: a call to its webhook answers 404 and starts no run"；从未发布的 flow 无版本可跑，switch 禁用直到 publish。**判据：off 的 webhook 是 404 不是排队**——调用方收 404 要分清"flow 被关"vs"URL 错"；never-published 的 flow switch 灰是正常（无版本），不是故障。
+- **publish 失败（trigger 拒绝设置如非法 cron）→ flow 保持 off，即便旧版曾 live**：原文"The flow stays off until a publish succeeds, also when an older version was live before. Fix the trigger and publish again"。**判据：发布失败不回滚到旧 live 版而是停摆**——"旧版还在跑"是错觉，publish 失败后 flow 是 off 的（旧版也被停），须修 trigger 重新 publish；这与 r568C"live trigger 被关→DISABLED"bug 同形态但此处是设计行为（trigger 校验失败即停），运维要把"publish 失败=服务中断"纳入告警。
+- **提升层**：工作流（发布运维契约）。触发词：AP_ENABLE_FLOW_ON_PUBLISH、publish 默认开启、发布即下线可配、webhook URL 跨版本稳定、同一 trigger 替换、off 答 404 不跑、never-published switch 禁用、publish 失败保持 off、旧版曾 live 也停、非法 cron 发布失败、发布失败等于服务中断、区别 r567A 假生效 bug。

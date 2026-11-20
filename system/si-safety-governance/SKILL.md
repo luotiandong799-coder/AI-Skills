@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.40.0
+version: 3.41.0
 module: SI
 modules: SI,EI
 ---
@@ -574,3 +574,16 @@ modules: SI,EI
 - **删除 override 不影响已用它连接的账户**：索引原文"Delete an app override without affecting accounts already connected with it"。**判据：删配置≠撤授权**——override 是连接时的模板，已建立的账户授权独立存活；要吊销已有连接必须走账户删除/授权吊销，删 override 只影响未来连接。这是 r339A 吊销传播的具体实例：配置面删除不传播到已授权资源面。
 - **owner 两级继承（workspace o_ / project proj_）**：AppOverride.owner_id 是 workspace（o_...）或 project（proj_...）；list-app-overrides/list-oauth-clients 均"including the parent workspace's"——project 继承 workspace 级 override/client。**判据：override 解析要查两级 owner**——project 级找不到不代表没有，workspace 级可能兜底；审计"这个 app 用哪个 client"要沿 owner 链向上查。
 - **提升层**：工具 / 工作流（授权配置治理）。触发词：app override、cfmap、敏感字段不可预填、password 型 400、oauth_app_id null 清除、写侧 clear 语义、null 语义随方向翻转、删 override 不撤授权、配置删除不传播、已连接账户独立存活、owner 两级继承、workspace project、parent workspace 兜底、override 解析查两级。
+
+## key-based 账户连接时上游测试开关：connect_require_key_auth_test 把"填了 key"升为"key 真能用"（r1003B，来源：Pipedream 官方《Create project》connect/api-reference/create-project.md 7023B a0904a68721c CreateProjectOpts 2026-11-21 实拉，全库 0 命中；与 §实授预检 r1001B 分工——那条管"OAuth authorized_scopes 实授预检"，本条管"key-based app 连接时发上游测试请求"，认证类型不同面）
+- **connect_require_key_auth_test（boolean，project 级）**：原文"Send a test request to the upstream API when adding Connect accounts for key-based apps"——开启后，端用户添加 key-based（API key 型，非 OAuth）app 账户时，平台**向上游 API 发一个测试请求**验证 key 真能用，而不是只存下用户填的字符串。**判据：key-based 授权要有连接时验证闸**——"用户填了 key 就存"=把无效 key 留到第一次真实调用才暴露（错误延迟到运行期、归因困难）；连接时测试请求把失败前移到配置期，与 OAuth 的实授预检（r1001B）同构但适用 key 型。默认值未声明，集成方应显式开启对关键 app 的验证。
+- **提升层**：工具 / 工作流（授权配置验证）。触发词：connect_require_key_auth_test、key-based 连接时测试、上游测试请求、填 key 不等于 key 能用、失败前移配置期、API key 型验证闸、区别 OAuth 实授预检。
+
+## scope 封闭目录补全：oauth_apps 与 app_overrides 是独立资源族（read|write 分档），原清单缺这两族（r1003B，来源：Pipedream 官方 create-project.md/project-info.md/retrieve-action.md securitySchemes 一致列出 connect:oauth_apps:read|write + connect:app_overrides:read|write 2026-11-21 实拉，与 §scope 精确字符串目录 si549/r1001A 分工——那条管"封闭目录无通用 read/write 变体+签发期 invalid_scope"，本条补"目录完整性：oauth_apps/app_overrides 两族原清单遗漏"，增量纠正）
+- **si549 原封闭清单缺两族**：r1001A 记的目录含 connect:apps:* 但**未列 connect:oauth_apps:read|write 与 connect:app_overrides:read|write**；三份 API 文档 securitySchemes 一致显示这两族是**独立资源、read/write 分档**（oauth_apps:read="List and fetch custom OAuth clients, and fetch Pipedream official clients"；oauth_apps:write="Create, update, or delete custom OAuth clients"；app_overrides:read/write 同理）。**判据：封闭目录的"封闭"要逐字对全**——si549 判据"必须逐字对照文档"本身正确，但清单实例漏了 oauth_apps/app_overrides 两族；按"资源:动作"推导会以为 connect:apps:* 覆盖，实际 OAuth client 管理与 override 管理是独立 scope 族，漏配即 403。审计 token scope 时要把这两族补进对照表。
+- **提升层**：工具（scope 目录完整性）。触发词：connect:oauth_apps:read、connect:oauth_apps:write、connect:app_overrides:read、connect:app_overrides:write、scope 目录补全、独立资源族、read write 分档、connect:apps:* 不覆盖 oauth_apps、封闭目录逐字对全、漏配 403。
+
+## 变量作用域precedence与敏感隔离：project 变量覆盖 workspace 同名变量 + workspace 级全员可见故敏感变量须下沉 project（r1003B，来源：Pipedream 官方《Project Variables and Secrets》projects/secrets.md 937B 1947f454a97b 2026-11-21 实拉，全库 0 命中——mcp446/si575 管 app override 归属继承非环境变量；与 §owner 两级继承 r1003A 分工——那条管"override/client 配置继承"，本条管"环境变量 precedence 与秘密作用域"）
+- **project 变量覆盖 workspace 同名变量**：原文"Project variables override workspace variables. When the same variable is defined at both the workspace and project levels (for example, process.env.BASE_DOMAIN), the project variable takes precedence"。**判据：配置 precedence 是 project>workspace（窄覆盖宽）**——同名变量不是"冲突报错"而是"窄作用域静默胜出"；调试"为什么 BASE_DOMAIN 不是预期值"要先查 project 级有没有同名覆盖，别只看 workspace 级。与 app override 的"父 workspace 兜底"（r1003A：project 找不到查 workspace）方向相反——override 是宽兜底窄，变量是窄覆盖宽，两套 precedence 别混。
+- **workspace 级环境变量全员可见，敏感变量须定义在 project 级+配访问控制**：原文"Environment variables defined at the global workspace level are accessible to all workspace members and workflows within the workspace. To restrict access to sensitive variables or secrets, define them at the project-level and configure access controls"。**判据：秘密的作用域默认是宽的，收窄要主动**——把 secret 放 workspace 级=全 workspace 成员与 workflow 可读；敏感值必须下沉 project 级并配访问控制（多成员限制属 Business plan 企业面，但"秘密放窄作用域"原则对个人用户同样适用：别把 token 放全局共享层）。
+- **提升层**：工具 / 工作流（配置作用域治理）。触发词：project 变量覆盖 workspace、process.env.BASE_DOMAIN、窄覆盖宽 precedence、变量调试先查 project 级、区别 override 父兜底、workspace 变量全员可见、敏感变量下沉 project、秘密作用域默认宽、收窄要主动、token 别放全局共享层。
