@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.22.0
+version: 3.23.0
 module: SI
 modules: SI,EI
 ---
@@ -478,3 +478,9 @@ modules: SI,EI
 ## r993C · 未钉扎时的隐式身份选择默认：同 app 多账户取"最近创建"——静默的最近者优先是身份漂移源（来源：pipedream 官方文档 `connect/managed-auth/users.md` 3,451B / 62ad1a7f6274，2026-11-20 r993C 一手实拉逐串命中 `you can only use a single account for a given app` / `Pipedream will use the most recently created account`；对 r993A §account-id 可选钉扎的增量——那条管"可以钉"，本条管"不钉时默认选谁"）
 
 - **★用户可为同一 app 连多个账户（如多个 Slack workspace），但代表用户跑工作流时只用一个：未显式钉扎 account-id 时平台静默取最近创建的账户——用户新连一个账户就改变了所有后续执行的身份**：删账户可单删（ granular）或删整个用户（连带全部账户与已部署资源，永久）；API 按 external_user_id/app 过滤检索。判据：**"最近创建优先"是隐式身份切换**——多账户场景必须显式钉扎，否则"昨天还在用 A workspace 今天发到 B"无任何报错；**删除粒度要分级**：单账户撤销≠用户注销，后者连带部署资源是不可逆爆炸半径。**提升层**：工具（身份选择默认）/ 安全（隐式切换与删除半径）。触发词：最近创建优先、隐式身份选择、多账户钉扎、account-id 显式、单账户删除、删用户连带资源、身份漂移。
+
+## r994B · 审计先做意图-结构对照、严重度随运行上下文调整 / 审批值必须取自实际参数不可模型转述 / 审批工具与无人值守路径互斥（来源：github.com/n8n-io/skills `skills/n8n-workflow-lifecycle-official/references/REVIEW_CHECKLIST.md` 39,432B / 497a98adc5a6，2026-11-20 r994B 一手 raw 实拉逐串命中 `High-level intent / logic smell test` / `a write node in a workflow described as read-only` / `Severity of issues changes by trigger` / `Active/published workflows with broken connections are higher severity` / `Phrase findings in JSON terms` / `Model paraphrases; you approve text not values` / `Approval-required tool on an Agent that runs from Message an Agent or a scheduled task. Fails, or parks with no one to answer`；意图-结构对照/审批值来源/无人值守互斥全库 0 命中；与 agent-guild Cap51"批准绑二进制非命令文本"同族增量合并）
+
+- **★审计任意制品先做"意图-结构对照"smell test，再走分项清单：声明与结构的矛盾抓的是分项检查抓不到的整类问题**：① 先读 description/声明，再沿 happy path 走一遍结构，问"结构配得上声明吗"——声明只读却含写节点、声明对接 A 服务却调用无关域名、扇出有分支悬空未接，都是整类红旗（对技能/插件审计同构：声明用途与实际工具面不符=供应链红旗）；② **严重度不是静态表**：同一缺陷随运行上下文升降——webhook/API 触发缺错误路径比手动触发严重、已发布资产带断连比草稿严重；审计先记触发形态与发布状态再定级；③ **发现必须引用实际制品字段**（"节点 Foo 的 onError 设了 continueErrorOutput 但 main[1] 为空"），不引用假设——审的是 JSON 不是想象中的源码。判据：**分项清单之前先做整体对照**；**严重度=缺陷×运行上下文**；**无字段引用的发现不可复核**。**提升层**：工作流（审计三步）/ 可复用 Skill（意图-结构红旗清单）。
+- **★审批消息里的关键值必须取自工具实际参数，不能让模型转述——否则你批准的是文本不是值（对 Cap51"批准绑 operand 非文本"的增量合并）**：n8n 人审工具若用 fromAi() 让模型生成审批文案，模型会转述/改写金额与收款人——正确做法是审批模板直接引用 $tool.parameters.<字段>，渲染层与执行层同源；Slack 频道卡片不展示参数值，需要看值审批的场景要选带参数展示的通道。判据：**审批渲染层与执行层必须同源**——模型转述引入的偏差正是审批要防的东西；与 Cap51 同族：那条管执行身份绑定，这条管审批消息的值来源。**提升层**：工具（审批模板参数引用）/ 工作流（通道能力核对）。
+- **★人在回路审批与无人值守执行路径互斥：审批工具挂在定时任务/被其他 Agent 调用的路径上=失败或挂起无人应答**：设计期检查每条执行路径"有没有人在场"——交互会话可挂审批，scheduled/被调用 Agent 路径要么去掉审批工具、要么改为事前授权+事后审计。判据：**审批能力要按执行路径配置，不是按 Agent 全局配置**——同一个 Agent 从聊天触发和从定时触发是两种审批可行性；与 ei r946A-2"超时终态失败+释放授权"衔接：那条管挂起后的终态，这条管设计期就不该挂。**提升层**：工作流（执行路径×审批可行性矩阵）。触发词：意图-结构对照、smell test、声明只读含写节点、无关域名红旗、严重度随触发形态、已发布断连升级、发现引用 JSON 字段、审批值取自实际参数、fromAi 转述、批准文本不是值、Slack 卡片不显参数、审批与无人值守互斥、定时路径审批挂起、执行路径有没有人。

@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.11.0
+version: 1.12.0
 module: OI
 modules: OI
 ---
@@ -372,3 +372,7 @@ Load these resources as needed during development:
 
 - **★归因分流补第四类与两条边界（对 r993A 三分流的增量）**：① 完整枚举是四类不是三类：component_code（网络调用前的组件代码错，不可重试，改参数或报开发者）/ upstream_api（5xx 常瞬时可试、4xx 指向输入问题不可试）/ network_io（DNS/拒连/超时，最可能可重试）/ **response_parsing（上游返回 2xx 但解析响应失败，不可重试）**——"成功状态码+失败结果"是独立故障类，重试和改参数都救不了，要修解析层；② **归因是 best-effort 不是事实**：平台靠观察执行期 HTTP 调用并与抛错关联来分类，两类场景会误归因——上游 SDK 在真实失败之后还发遥测/日志调用（最后一次调用不是肇事调用）、对同一 host 发多次调用（无法定位哪次失败）；③ 证据字段随归因附带：network_calls_count + last_call（client/method/host/status/duration_ms），调用方复核归因用证据不用标签。判据：**"2xx=成功"在解析层失效**；**归因标签要带可复核证据，且知道它的误报场景**——把 best-effort 分类当确定性事实会在遥测噪声上做错重试决策。**提升层**：工具（错误契约四类+证据字段）/ 工作流（归因复核）。
 - **★动态表单的 schema 随已选值变化：配完带 reloadProps 标记的字段后必须重新拉取字段集，并在后续调用携带新 schema id——否则后续配置按初始 schema 校验**：① 选项动态获取：remoteOptions 字段的候选值按用户已连账户实时调第三方 API 取（列频道/列仓库），configure 调用必须带 authProvisionId；② **配置是累积态**：逐字段配置，每次调用都要带上全部已配字段（configured_props 累积对象），漏带已选值则后续选项计算失去上下文；③ **schema 重建**：reloadProps=true 的字段选定后，后续字段集必须重算（reload 调用不带 prop_name），响应给新字段集+动态 schema id（dyp_），后续 configure 不带该 id 就回落初始定义——新出现的必填字段被静默漏配。判据：**表单不是静态 schema**——"选了表格才出现工作表列"类联动意味着配置会话有版本；**累积上下文+schema 版本 id 二者缺一，配置就在旧世界里校验**。**提升层**：工具（动态配置协议）/ 可复用 Skill（联动表单三步：累积→重建→带 id）。触发词：response_parsing、2xx 解析失败、归因四类、best-effort 归因、遥测调用误归因、同 host 多调用、last_call 证据、reloadProps、动态字段集重建、dyp_id、configured_props 累积、authProvisionId、remoteOptions。
+
+## r994B · 子流程/工具契约必须声明副作用：纯逻辑名字+写操作=调用方重试陷阱（来源：github.com/n8n-io/skills `n8n-workflow-lifecycle-official/references/REVIEW_CHECKLIST.md` 39,432B / 497a98adc5a6，2026-11-20 r994B 一手 raw 实拉逐串命中 `Sub-workflow has hidden side effects` / `The name and description describe pure logic ... but the body contains write / send nodes` / `Callers reasonably assume the sub-workflow is safe to retry; doing so creates duplicate writes or sends` / `Either declare the side effect ... or move the side effect out`；副作用进契约全库 0 命中；与 mcp-builder §工具错误自带可重试标记分工——那条管失败后的重试信息，本条管成功路径的副作用声明）
+
+- **★名字与 description 声明纯逻辑（parse/validate/format/compute）的子流程或工具，体内却含写/发送操作，是契约违约不是实现细节：调用方（人或 Agent）会合理假设它可安全重试，重试即重复写入/重复发送**：修法二选一——① 副作用进契约：改名带副作用前缀（如 Audit: / Notify:）、description 写明副作用、返回调用方可分支的结果（让调用方知道"已发生什么"再决定重试）；② 副作用移出：把写/发送节点挪出该子流程，让它真的无状态。判据：**可重试性是契约的一部分，必须可从名字+描述推断**——隐藏副作用把"幂等假设"变成事故源；工具描述是提示词的一部分（模型按描述决定重试），声明与实现不符=对模型撒谎。**提升层**：工具（契约副作用声明）/ 可复用 Skill（审计项：声明-实现副作用对照）。触发词：隐藏副作用、纯逻辑名字写操作、重试陷阱、重复写入重复发送、副作用进契约、Audit 前缀、可分支结果、副作用移出、可重试性可从描述推断。
