@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.55.0
+version: 1.56.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -661,3 +661,19 @@ modules: MI,KI
 - **（r990B-4）知识库要有四条巡检告警，其中"处理失败"必须优雅降级**：`Source data is stale` = 从未成功同步或**上次成功同步超过 7 天**（先 Sync now，报错先修错误再 Retry）；`Document processing failed` = 最新版无法索引，**若旧版曾索引成功，检索继续服务旧版直到新版通过**（这是可用的降级语义，不是故障扩散）；`Query quality needs review` = 检索测试或 Service API 返回弱证据/无证据，重跑仍 miss 就转成 bad case 走修复闭环；`Model configuration is incomplete` = 缺必需模型，或**从没索引过任何文档导致模型从未被验证**。→ 判据：**"多久没同步"要有数字阈值（7 天），"索引失败"要问旧版还能不能顶**；把失败一律当停服，会让一次坏上传打断线上问答。
 
 - **提升层**：工作流（索引复核与运维闭环）/ 工具（多模态模型选型矩阵、1,200 字符上限、7 天同步阈值）。触发词：review indexed documents、Contents outline、sub-sections by meaning、caption/alt text、multimodal retrieval、text-to-image、image-to-text、image-to-image、vision embedding vs reasoning、Fast 不支持图找文、7-day stale、keeps serving the previous version、bad case。
+
+## r990C · 建库节奏与同步频率是索引成本的两个杠杆（来源：docs.dify.ai `knowledge-base/create-knowledge-base` 172,868B / be273db0ed24，2026-11-20 r990C 本轮实拉；逐串命中 `Start with a small, representative set of documents` / `costs fewer tokens while the knowledge base is small` / `custom interval (1 hour to 30 days)` / `A sync that finds changes re-indexes them, which costs tokens` / `Files can be up to 15 MB each`）
+
+- **（r990C-1）先用小而有代表性的文档集把检索调好，定型后再放量**：建库初始**只导入一小批代表样本**，等检索与设置调稳后再导入其余；原因很实在——**换 embedding 要全量重索引，而库越小花掉的 token 越少**。→ 判据：**调参期的库规模是成本控制项**；先灌全量再反复换模型，等于每次调参都按全库付费。
+- **（r990C-2）同步频率按"内容变化频率"对齐，不是按"想多新"对齐**：同步策略可选预设、自定义 **1 小时至 30 天**、或手动；**每次发现变化都会重索引那部分内容并消耗 token**。→ 判据：**高频轮询换不来新鲜度，只换来账单**；内容一周变一次就配周级，别配小时级。
+- **（r990C-3）入库前先过物理约束：单文件 ≤15 MB，批量上传受套餐限制**：超过就得分片或改走连接源（网站抓取 / 在线文档 / 云盘）。→ 判据：**先看单件上限再设计批量导入**；把超限文件当"平台 bug"重试，只会重复失败。
+
+- **提升层**：工作流（建库节奏 / 同步策略）/ 工具（15 MB 单件上限、1 小时–30 天同步区间）。触发词：start small representative set、re-index costs tokens、sync policy、1 hour to 30 days、15 MB、batch upload plan。
+
+## r990C · 建库节奏与同步频率是索引成本杠杆（来源：docs.dify.ai `knowledge-base/create-knowledge-base` 172,868B / be273db0ed24，2026-11-20 r990C 本轮实拉；逐串命中 `Start with a small, representative set of documents` / `costs fewer tokens while the knowledge base is small` / `a custom interval (1 hour to 30 days)` / `A sync that finds changes re-indexes them, which costs tokens` / `up to 15 MB`）
+
+- **（r990C-1）先小库调参、后灌全量，顺序决定索引成本**：建库时**先用一小批有代表性的文档把检索调好，再导入其余**——理由是换 embedding 模型会给每篇文档重算向量，**库越小这笔重算越便宜**。→ 判据：**调参期控制库规模，定型后才批量导入**；反过来先灌全量再试参数，每次改模型都是一次全库重算。
+- **（r990C-2）同步频率要跟内容变化频率对齐，别用高频轮询烧索引**：同步策略可选预设节奏、**1 小时到 30 天的自定义间隔**、或手动；**每次同步只要发现变更就会重索引这些文档并消耗 token**。→ 判据：**同步间隔 = 内容变更频率的下限**，不是越快越好；日更内容设小时级轮询，是在为"没变"付钱。
+- **（r990C-3）上线前有三个必做步骤，缺一步就不该接真实用户**：文档 Ready 后依次做——**复核索引产物**（章节/摘要/chunk 是否切好）、**用真实问题测检索并调设置**、**再接到 app/agent/代码**。→ 判据：**"能检索"不等于"能上线"**；跳过前两步直接接应用，等于拿用户当评测集。
+
+- **提升层**：工作流（建库与同步的成本节奏）/ 工具（1 小时–30 天同步档、15 MB 单文件上限）。触发词：small representative set、re-index costs tokens、sync policy、1 hour to 30 days、review indexed documents、test retrieval before connecting apps。

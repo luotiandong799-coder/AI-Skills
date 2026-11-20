@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.378.0
+version: 1.379.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -553,3 +553,12 @@ modules: RI,TI
 - **（r968C2-4）`--agent <id>` 只决定检查用哪个 workspace，且空白/未知 id 直接退出 1；不给持久条目限定 agent，也不支持 install/update**：**`--agent <id>` 选择检查时使用的 agent workspace；当配置的 agents 没有隐式 owner 时必须提供**；**空白或未知 id 失败**；**该选项放在 `list`、`info`、`check`、`enable`、`disable` 之前或之后都有效**；**它不会把持久 hook 条目限定到那个 agent，也不支持 install/update**；**非法 `--agent` 用法在 stderr 打印具体原因并以状态 1 退出，包括 flag 位于子命令之前的情况；JSON 错误封装不变**。→ 判据：**"检查范围"与"生效范围"必须分开命名**；用同一个参数暗示两件事，用户会以为 enable 只对某 agent 生效。**提升层**：模型/工具。
 - **（r968C2-5）`ready`/`eligible`/`loadable` 只是清单结果，不是实时 handler 注册检查**：**`ready`、`eligible`、`loadable` 是清单层结果，不是活体 handler 注册检查**；**该报告不套用 Gateway 主开关或配置的名单选择、不导入 handler 来证明它能跑、也不验证该事件是否跑过**；**一个 bundled hook 可以显示 ready，而内部 hook 系统其实是关的**；**要验证真实副作用，必须启用目标 hook 并做实测**。→ 判据：**"eligible 勾了"不能当"上手验证过"**；清单层只证明声明齐全，不证明链路通。**提升层**：模型/工作流。
 - **（r968C2-6）JSON 报告六组字段与 `blockedReason` 四值；未知事件只是告警；info 精确名优先且歧义即失败**：**根对象含 `workspaceDir`、`managedHooksDir`、`hooks`**；每条含 **identity/display：`name`、`description`、`source`、可选 `pluginId`、`emoji`、`homepage`、`managedByPlugin`；status：`enabledByConfig`、`requirementsSatisfied`、`loadable`、可选 `blockedReason`，以及兼容别名 `eligible`（=`loadable`）与 `disabled`（=`!enabledByConfig`）；events/requirements：`events`、`unknownEvents`、`missing`（其数组为 `bins`、`anyBins`、`env`、`config`、`os`）**；**`blockedReason` 可为 `disabled in config`、`workspace hook (disabled by default)`、`missing requirements`、`no events defined`**；**未知事件是告警性的，它本身不会让 hook 不可加载**；**`hooks info` 接受 hook 名或其元数据 `hookKey`，精确名优先于匹配键；键必须唯一标识一个 hook；缺失或歧义以退出码 1 结束，歧义时列出候选**；**人类可读的 list/info/check 输出在套样式前会中和 hook 元数据里的终端控制序列，JSON 输出保留原始描述符值**。→ 判据：**排障先看 `blockedReason` 再看 `missing`**；把"未知事件"当致命错，会误删本来能跑的 hook。**提升层**：工具/模型。
+
+- **（r990C-1）单步执行的价值在"变量可改"，不在"少跑几步"**：逐步运行时各节点输出会**缓存在变量检查器里**，可直接**改缓存变量的值再跑当前节点**，用来验证"换一种输入它会怎样"，**不必重跑上游链路**；单节点测试同样可以只给该节点的测试输入就出结果（`Answer` / `End` 节点不支持单节点测试）。→ 判据：**做假设验证时改变量，不改链路**；每次都从头跑，会把调试时间花在重放上。
+- **（r990C-2）"Last run" 是排障的第一现场，趋势要看 Tracing 不是 Result**：每次节点执行都留一条 `Last run`（输入、输出、耗时、错误）；应用级 Run History 分 `Result`（用户看到的最终输出，失败时错误在这）/ `Detail`（原始输入、最终输出、系统元数据）/ `Tracing`（节点顺序、每步耗时、数据流向），**找瓶颈与分支/循环问题必须看 Tracing**。→ 判据：**Result 回答"错没错"，Tracing 回答"错在哪一步"**。
+- **（r990C-3）嵌套工具在追踪里只显示为一个节点，要显式展开**：从 Tool 节点调用的工作流**在外层只呈现为那一个节点**，得点它的 `TRACING` 才能看到内部节点。→ 判据：**"这里只有一个节点"不等于"里面没跑东西"**；不展开就断言"工具没执行"，是看错了层。
+
+- **提升层**：工作流（单步验证与追踪取证）/ 工具（变量缓存改写、Last run、TRACING 展开）。触发词：single node testing、step-by-step、Variable Inspector、edit cached variables、Last run、Run History Result/Detail/Tracing、tool node TRACING。
+
+- **（r990C-1）定点验证靠"改变量"而不是"重跑整条链路"**：单节点测试可以只跑当前节点、给测试输入看输出，不必跑全流程（Answer / End 节点不支持单节点测试）；逐步执行时**上游节点输出会缓存到 Variable Inspector，可直接编辑这些缓存值再跑当前节点**，用来构造不同数据场景而不动上游；每次执行留一条 `Last run`（输入、输出、耗时、错误）。→ 判据：**"换一个输入会怎样"用改变量回答，用重跑整链路回答既慢又引入无关变量**；缓存变量是调试夹具，不是运行结果。**提升层**：工作流/工具。
+

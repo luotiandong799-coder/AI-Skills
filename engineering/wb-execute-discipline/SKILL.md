@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.929.0
+version: 3.930.0
 agent_created: true
 module: EI
 modules: EI
@@ -9246,3 +9246,14 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **（r990A-5）通道按代价选，超时取保守侧**：聊天最快但**共享频道最易误点**；邮件留痕好但长线程会把细节埋掉；表单最能留痕（可强制填姓名 + 理由），**高代价步骤走表单**。删除、关账户、撤权这类动作**无人应答时超时结果必须是"不删"**，并以"无人决策"收尾。→ 判据：**投递通道是风险参数，超时默认必须落在不可逆的反面**。
 
 - **提升层**：工作流（门禁选点与邻近控制）/ 工具（审批卡字段、通道选择、超时默认）。触发词：human in the loop、resume URL、approval gate、rubber stamp、amount/customer/order/reason、gate the send step、validation rule beats approval、72.1%/5.4%、override 率、timeout do-not-delete。
+
+## r990C · 节点错误类本身就是设计约束清单（来源：docs.dify.ai `debug/error-type` 195,361B / 95f8b77b8290，2026-11-20 r990C 本轮实拉；逐串命中 `DepthLimitError` / `deeper than 5 levels` / `ResponseSizeError` / `10MB size limit` / `InvalidContextStructureError` / `only accepts strings` / `OutputValidationError` / `ToolParameterError`）
+
+- **（r990C-1）四类高频错误其实是在告诉你四个硬上限**：`DepthLimitError` = 代码生成的嵌套结构**超过 5 层**；`ResponseSizeError` = HTTP 响应**超过 10 MB**；`InvalidContextStructureError` = 给 context 字段传了数组/对象，**它只接受字符串**；`OutputValidationError` = 代码返回的数据类型**与配置的输出变量类型不符**。→ 判据：**把这四个数字/类型写进设计约束**（嵌套 ≤5 层、单响应 ≤10 MB、context 传字符串），而不是等报错再改。
+- **（r990C-2）错误类名自带分诊：内容错 / 配置错 / 服务错三类不该混着查**：`VariableNotFoundError`（模板引用了上下文里不存在的变量）、`NoPromptFoundError`（prompt 字段全空）、`InvalidVariableTypeError`（模板不是合法 Jinja2 或纯文本）属**内容与模板**；`ModelNotExistError`（没选模型）、`LLMModeRequiredError`（模型缺有效 API 凭据）、`AuthorizationConfigError`、`InvalidHttpMethodError` 属**配置**；`CodeExecutionError`（沙箱服务执行不了，通常是服务挂了）、`FileFetchError`、`InvalidURLError` 属**外部服务与输入**。→ 判据：**先按类名定"该改哪一层"**；把 `CodeExecutionError` 当代码 bug 反复改代码，是在修一个没坏的东西。
+- **（r990C-3）参数类错误要在调用前用 schema 挡，不要靠捕获**：`ToolParameterError` = 传入工具的参数与它期望的 schema 不匹配——这类错误**可以在调用前用 JSON Schema 校验消灭**，落到运行时才捕获说明校验层缺失。→ 判据：**能前置校验的错误不进异常路径**。
+
+- **提升层**：工具（错误类 → 硬约束映射）/ 工作流（错误分诊三层）。触发词：DepthLimitError、5 levels、ResponseSizeError、10MB、InvalidContextStructureError、context string、OutputValidationError、VariableNotFoundError、ModelNotExistError、CodeExecutionError、ToolParameterError、schema 前置校验。
+
+- **（r990C-1）节点错误类名就是修法分类，顺带把三条硬上限钉进设计**：Dify 给每类节点抛具名错误——`DepthLimitError`（代码生成的**嵌套结构超过 5 层**）、`ResponseSizeError`（接口响应**超过 10MB**）、`InvalidContextStructureError`（**context 字段只接受字符串**，传数组/对象即错）、`OutputValidationError`（返回类型与配置的输出变量类型不符）、`VariableNotFoundError`（模板引用了上下文里不存在的变量）、`NoPromptFoundError`（prompt 全空）、`ModelNotExistError` / `LLMModeRequiredError`（未选模型 / 模型没配有效凭据）、`ToolParameterError`（工具入参不符合 schema）。→ 判据：**看到错误类名先分"内容错 / 配置错 / 服务错"**；把 5 层嵌套、10MB 响应、字符串 context 当设计约束前置，比事后读报错便宜。**提升层**：工具/工作流。
+
