@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.10.0
+version: 1.11.0
 module: OI
 modules: OI
 ---
@@ -367,3 +367,8 @@ Load these resources as needed during development:
 
 - **★缺凭据不是失败终态：工具结果里直接返回一条限时授权 URL（Connect Link），用户在浏览器完成 OAuth 后重试即可——开发者零授权流实现**：当某次工具调用所需的用户账户未连接时，服务器不抛协议错误，而是在工具调用响应里返回 `https://…/connect.html?token=ctok_…&connectLink=true&app={appSlug}` 形态的授权链接；用户点开完成连接后该工具即可用。托管授权把授权流搭建、token 存储与刷新全部从开发者侧移走。判据：**"缺凭据=报错让用户找管理员"是把可自修复态当终态**——正确形态是结果里带修复入口；**授权 URL 是短时效派生 token（ctok_）不是长期凭据**，与 r844A"配对码放派生凭证"同构。**提升层**：工具（错误结果契约）/ 可复用 Skill（"失败结果要带下一步动作"）。
 - **★错误归因（attribution）字段把错误来源结构化三分：工具代码 / 上游 API / 网络层——调用方按来源选动作而不是猜**（对 r159-B"工具错误自带恢复信息"的增量合并）：isError:true 的结果里附 error 对象带 attribution 字段，分类错误发生在哪里；工具代码错→改参数或报开发者，上游 API 错→看配额/服务状态，网络错→可重试。判据：**"哪里不对"要落成机器可分流的枚举字段**——自由文本错误描述让模型每次重新推断"该重试还是该改参"；归因枚举把重试决策变成查表。**提升层**：工具（错误契约）/ 工作流（按归因分流重试）。触发词：Connect Link、ctok、缺凭据返回授权 URL、结果内嵌修复入口、零授权流实现、托管授权、attribution、错误归因三分、工具代码/上游 API/网络层、按来源选动作。
+
+## r994A · 归因第四类与误归因边界 / 动态表单 schema 随选值重建（来源：pipedream 官方文档 `connect/components/actions.md` 20,545B / 8b6fe5adf5dc，2026-11-20 r994A 一手实拉逐串命中 `response_parsing` / `API returned success (2xx) but parsing the response failed` / `attribution is best-effort` / `telemetry or logging calls after the actual failure` / `multiple calls are made to the same host` / `reloadProps` / `the set of subsequent props must be recomputed` / `If this ID is not provided, the set of props will be based on the definition ... retrieved initially`；对 r993A §attribution 三分流的增量合并（第四类+可重试映射+误归因边界≥40% 增量）；reloadProps/configured_props 全库 0 命中）
+
+- **★归因分流补第四类与两条边界（对 r993A 三分流的增量）**：① 完整枚举是四类不是三类：component_code（网络调用前的组件代码错，不可重试，改参数或报开发者）/ upstream_api（5xx 常瞬时可试、4xx 指向输入问题不可试）/ network_io（DNS/拒连/超时，最可能可重试）/ **response_parsing（上游返回 2xx 但解析响应失败，不可重试）**——"成功状态码+失败结果"是独立故障类，重试和改参数都救不了，要修解析层；② **归因是 best-effort 不是事实**：平台靠观察执行期 HTTP 调用并与抛错关联来分类，两类场景会误归因——上游 SDK 在真实失败之后还发遥测/日志调用（最后一次调用不是肇事调用）、对同一 host 发多次调用（无法定位哪次失败）；③ 证据字段随归因附带：network_calls_count + last_call（client/method/host/status/duration_ms），调用方复核归因用证据不用标签。判据：**"2xx=成功"在解析层失效**；**归因标签要带可复核证据，且知道它的误报场景**——把 best-effort 分类当确定性事实会在遥测噪声上做错重试决策。**提升层**：工具（错误契约四类+证据字段）/ 工作流（归因复核）。
+- **★动态表单的 schema 随已选值变化：配完带 reloadProps 标记的字段后必须重新拉取字段集，并在后续调用携带新 schema id——否则后续配置按初始 schema 校验**：① 选项动态获取：remoteOptions 字段的候选值按用户已连账户实时调第三方 API 取（列频道/列仓库），configure 调用必须带 authProvisionId；② **配置是累积态**：逐字段配置，每次调用都要带上全部已配字段（configured_props 累积对象），漏带已选值则后续选项计算失去上下文；③ **schema 重建**：reloadProps=true 的字段选定后，后续字段集必须重算（reload 调用不带 prop_name），响应给新字段集+动态 schema id（dyp_），后续 configure 不带该 id 就回落初始定义——新出现的必填字段被静默漏配。判据：**表单不是静态 schema**——"选了表格才出现工作表列"类联动意味着配置会话有版本；**累积上下文+schema 版本 id 二者缺一，配置就在旧世界里校验**。**提升层**：工具（动态配置协议）/ 可复用 Skill（联动表单三步：累积→重建→带 id）。触发词：response_parsing、2xx 解析失败、归因四类、best-effort 归因、遥测调用误归因、同 host 多调用、last_call 证据、reloadProps、动态字段集重建、dyp_id、configured_props 累积、authProvisionId、remoteOptions。

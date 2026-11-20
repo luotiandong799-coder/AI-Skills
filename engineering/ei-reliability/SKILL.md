@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.30.0
+version: 2.31.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -395,3 +395,7 @@ version: 2.30.0
 
 - **★"并发=1 防竞态"有一个失效前提：工作流用了 Parallel 块时，队列设置（并发数、执行速率）可能不按预期工作（官方 Beta 限制）——限流开关不是全形态生效的**：判据：**配置了并发=1 不等于真串行**——控制流结构（并行块）可能绕过队列层；上线前要按"实际执行形态"验证限流是否生效（造两个并发事件看是否重叠），而不是看配置面板写了什么；与 r992C 并发=1 条目合并使用：先设串行，再验形态。**提升层**：工具（限流生效面）/ 工作流（限流验证）。
 - **★自动合并块的可见面只有"每个已执行分支的最后一步 exports"，中间步骤的产出在父流不可见；合并对象以分支 nameslug 为键——改分支名=改下游数据契约**：Parallel 块 End 相位导出一个 JSON 对象，键=分支名 slug，值=该分支最后一步的 exports；分支可设 always/conditional/never（禁用）；与 Switch/IfElse 不同，规则定义顺序不影响执行路径（所有匹配分支都跑）。判据：**"分支里算过的中间值父流能用"= 错**——要在分支末尾显式 re-export；**重命名分支不是美化是破坏性变更**——下游按旧键取值会静默拿空；测试 Start 相位可预览哪些分支会执行、End 相位可预览合并对象。**提升层**：工作流（并行数据契约）/ 可复用 Skill（"分支名是接口不是注释"）。触发词：Parallel 块队列失效、并发设置不生效、Beta 限制、限流按形态验证、最后一步 exports、中间产出不可见、nameslug 键、改分支名破坏契约、Start/End 相位预览、顺序无关全匹配。
+
+## r994A · 内置重试开关通常无按错误码过滤：条件重试要用错误出口+条件分支自组合（来源：github.com/n8n-io/skills `n8n-workflow-lifecycle-official/references/VALIDATION_CHECKLIST.md` 10,942B / 5628a41e3a4e，2026-11-20 r994A 一手 raw 实拉逐串命中 `retryOnFail (retries on any error, no per-status filter, capped at 5 tries / 5000ms wait)` / `For 429-only or 5xx-only retry, use the error output + IF on $json.error.httpCode instead`；retryOnFail 全库 0 命中；与 wb-debug-loop §重试资格两张封闭清单分工——那条管资格分类，本条管平台内置开关的能力边界与组合修法）
+
+- **★平台内置"失败重试"开关是无差别的：任何错误都重试、无按状态码过滤、有硬上限（n8n retryOnFail 封顶 5 次/5000ms 等待）——"仅 429 重试/仅 5xx 重试"必须用错误出口+条件分支自己组合**：把状态码重试逻辑写进代码节点（`if (status===429) throw`）是反模式——正确形态是节点错误输出接 IF 条件（判 error.httpCode），命中才走重试回路。判据：**写重试策略前先查内置开关的两个能力位**——有没有按错误类型过滤、上限是多少；无过滤的开关会把鉴权错/参数错也重试满上限（纯浪费+延迟放大）；**条件重试=错误通道+分支原语的组合**，不是开关参数。与 r952A-4"重试判据是瞬时证据"衔接：那条定资格，这条给出资格在低代码平台上的落地形状。**提升层**：工具（内置重试能力边界）/ 工作流（条件重试组合模式）。触发词：retryOnFail、无差别重试、无状态过滤、5 次 5000ms 封顶、429-only 重试、错误出口加 IF、httpCode 分支、内置开关能力位。
