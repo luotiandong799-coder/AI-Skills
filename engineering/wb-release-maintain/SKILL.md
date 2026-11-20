@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.272.0
+version: 1.273.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -605,3 +605,11 @@ modules: EI
 - **（r985B-4）只有元数据变了也算发布：传 categories/topics 会挂起"未变跳过"并强制出新 patch**：**任一个 flag 被传入，即使文件未变也会发布**；**传入它们会挂起 unchanged-skill skip**；**空值表示清空**；**重复项直接丢弃而不是报错**；上限 **3 个分类、5 个话题**。→ 判据：**"文件没改"不等于"发布内容没改"**——分类/话题是发布物的一部分；反过来说，只想整理元数据也会消耗一个版本号，改前要明确这是"改标签"还是"发版本"。
 
 - **提升层**：工具（内容寻址发布）/ 工作流（元数据变更与版本预算）。触发词：skips unchanged content、next patch version、categories/topics suspend skip、empty value clears、repeats dropped、3 categories 5 topics。
+
+## r989B · 诊断报告要分开"配置的"与"观测到的"：不可访问记 unknown 不记 absent · 端口拒校验仍报版本与待迁移（来源：docs.openclaw.ai `gateway/doctor` 256,969B / sha256 12f0e68b6052，2026-11-20 r989B 本轮重新实拉；逐串命中 `Doctor reports configured and observed engines separately` / `Unknown schema, connectivity, ownership, or backup facts stay unknown with an actionable next step` / `An inaccessible store remains in the report as unknown and names the permission repair; it is not reported as absent` / `An older readable state or agent schema still reports its version and pending migrations when port validation refuses it` / `read-only lint report`）
+
+- **（r989B-1）每个物理 store 都要同时报"配置引擎"与"观测引擎"**，两者不一致要显式标 mismatch（如 `observed=sqlite (mismatch); schema=26, expected=26, pending=0`：**schema 是当前的，但配置的 PostgreSQL 引擎并没有被端口落地**）。→ 判据：**"配置写了"不等于"跑起来了"**；只报一边，会把半迁移状态读成成功。
+- **（r989B-2）四类未知（schema/连通/归属/备份）保持 unknown 并给可执行下一步，绝不猜成 absent**；**不可访问的 store 留在报告里记 unknown 并点名权限修复**。→ 判据：**"读不到"与"不存在"必须分开报**；混淆会让一次权限问题变成"这个库本来就没有"。
+- **（r989B-3）端口校验拒绝时，仍要报旧的可读 schema 版本与 pending 迁移数**——拒绝的是升级动作，不是观测。修复入口另有只读 lint 报告，先读再改。→ 判据：**校验失败要保留"能读到的部分"**；一刀切报失败，排障就失去唯一线索。
+
+- **提升层**：工具（诊断报告口径）/ 工作流（升级前检查）。触发词：configured and observed separately、mismatch、unknown with next step、not reported as absent、port validation refuses、read-only lint。

@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.11.0
+version: 1.12.0
 module: PI
 modules: PI
 ---
@@ -132,3 +132,12 @@ modules: PI
 
 - **★频道插件提供三份文本，按优先级取用：模型面向文本 → 指令解析用干净文本 → 旧式 prompt 正文（可能带频道信封与历史包装）**：入站上下文里**最优先是"这一轮给模型看的文本"**，缺失才回落到**用于 directive/command 解析的干净文本**，再回落**可能含频道信封与历史包装的旧 prompt 正文**。→ 判据：**"给模型读的"与"给人解析命令的"不是同一份**——拿带信封的旧正文去解析指令，会把 `[Chat messages since your last reply]` 这类包装当成命令；按优先级取，才能让正文干净、命令可判。**提升层**：工具（入站字段语义）/ 可复用 Skill（频道适配）。
 - **★显示历史保留工具状态、会话键、退出码、时长与有界工作目录，但这些元数据在 provider 回放与压缩输入之前就被剥掉**：**display history 保留工具状态标记与会话键，并在工具提供时保留命令退出码、时长与有界工作目录**；而**元数据在 provider replay 之前、以及压缩输入之前被剥离**；持久会话只保留**有界的**元数据，超限的换成带标记的紧凑摘要。→ 判据：**"给人看的"与"给模型算的"要分成两条投影**——UI 需要退出码与时长来定位失败，模型前缀不需要；把它们塞进回放，等于每轮都多付一份不稳定字节。**提升层**：工具（投影分层）/ 工作流（成本治理）。
+
+## r989B · 多人共用同一 agent 的归属语义：能力不是隔离 · 归档/恢复锚在创建者 · 改派只改责任不改分享权 · 可见性逐收件人复查且缓存不带权限（来源：docs.openclaw.ai `concepts/multi-user` 340,762B / sha256 48b35cd43138，2026-11-20 r989B 本轮重新实拉；逐串命中 `Everyone who can operate an agent can make it do anything that agent can do` / `usability features, not security boundaries` / `Archive and restore require the creator or a Gateway admin` / `Assigned owners who are not the creator no longer receive these permissions` / `transfer sharing authority` / `Cached provider results do not preserve access to a session that has become draft or incognito`）
+
+- **（r989B-1）先划清"协作"与"隔离"**：同一 Gateway 上能操作该 agent 的人，**就能让它做该 agent 能做的一切**；会话归属、侧栏可见性与 presence 是**可用性特征，不是安全边界**——**不要拿头像或过滤器当隔离**。真要隔离人/团队/机器，就分 Gateway、分 OS 用户或分主机。→ 判据：**共享 agent 里没有"只读旁观者"**；把 UI 筛选当权限，等于默认所有人同权。
+- **（r989B-2）权限锚在"创建者"，不锚在"当前负责人"**：归档与恢复要创建者或 Gateway 管理员；**被指派的负责人若不是创建者，就没有这些权限**；创建者不可用或没有可用 profile 创建者时才由管理员接手。→ 判据：**责任可以转，权力不跟着转**；把两者绑一起，一次改派就等于一次提权。
+- **（r989B-3）改派负责人只改"谁负责 + 显示 + 该会话用谁的提示选择"，不转移分享权**；分享与可见权始终锚在创建者，即便 owner 已变；**改派要记录谁在何时改的**。→ 判据：**"现在归谁"与"谁能给出去"是两个字段**；合并成一个，接手人就能把会话分享给第三方。
+- **（r989B-4）可见性按收件人逐次复查，缓存不携带访问权**：目录列表与进度更新对每个接收者重新核对当前可见性；**已缓存的服务商结果不能保留一个后来变成草稿/隐身的会话的访问权**；被采纳的线程仍绑原归属。→ 判据：**权限判定放在"每次返回"而不是"加载时"**；缓存一旦带权，降级为草稿也照样泄漏。
+
+- **提升层**：治理（多人归属）/ 工作流（可见性复查）。触发词：everyone can do anything、usability not security、archive requires creator、assigned owner no permission、reassign not transfer sharing、recheck visibility per recipient、cache does not preserve access。
