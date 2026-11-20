@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.926.0
+version: 3.927.0
 agent_created: true
 module: EI
 modules: EI
@@ -9218,3 +9218,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **（r988A-5）插件要支持配对，必须实现 pairing API**：不支持该 API 的渠道/插件没有 DM 配对流程，只有自己的准入机制。**判据：没有配对入口不是 bug，先确认实现层是否提供。**
 
 - **提升层**：治理（准入与命令权分层、状态真源）/ 工作流（拒绝 vs 拉黑分开）。触发词：pairing code 每小时一次、dismiss 不是永久封禁、CLI 自动 bootstrap owner、allowlist 不等于 owner、pairing state SQLite、legacy 不合并、plugin pairing API。
+
+## r988B · 审批的命令绑定要在评审前后各验一次：protected 用 realpath、writable 再加内容哈希；POSIX 登录/交互 shell 包装跳过自动评审（来源：docs.openclaw.ai `gateway/permission-modes` 259,326B / sha256 bd5027a3469b，2026-11-20 r988B 本轮重新实拉；r774B/§权限四模式已覆盖四种模式与 reviewer deny 语义，本节点只收绑定与包装增量；逐串命中 `bind every resolved command-segment executable before review and re-check it before launch` / `protected executables use resolved real-path identity only, while writable executables also use a content hash` / `POSIX login or interactive shell wrappers skip auto-review and require human approval when binding succeeds` / `Their implicit startup files are outside operand binding` / `with no unaccounted-for restricting policy`）
+
+- **（r988B-1）命令绑定是"逐段可执行文件"的，不是整条命令串**：审批前对每个解析出的命令段绑定可执行文件，**启动前再复核一次**；**protected 可执行只用解析后的真实路径身份，writable 可执行还要加内容哈希**。→ 判据：**改名/换路径能骗过路径校验，改内容能骗过路径校验但骗不过哈希**——两类对象用两套身份，缺一类就留一个绕过面。
+- **（r988B-2）POSIX 登录 shell / 交互 shell 的包装在绑定成功时跳过自动评审、直接要求人工审批；它们的隐式启动文件不在操作数绑定范围内**：→ 判据：**shell 启动文件是绑定盲区**，所以这类包装不能走"自动评审通过就放行"；要么人工批，要么别用登录 shell 跑受控命令。
+- **（r988B-3）"推断出的 Full Access"要求宿主上确实存在无限制执行路径，且没有未计入的限制性策略**：不可用工具的设置、远端节点、导出的工具目录、请求的原生 Full Access 都不构成该权限；相关执行钩子仍可收紧它，无关工具的钩子不作数。→ 判据：**权限推断要能列出"没有任何一项在限制"的证据**，而不是"我没看到限制"。
+
+- **提升层**：治理（审批绑定与绕过面）/ 工具（执行身份校验）。触发词：command-segment binding、re-check before launch、real-path vs content hash、login shell wrapper、implicit startup files、inferred Full Access。

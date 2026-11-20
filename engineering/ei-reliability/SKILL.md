@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.22.0
+version: 2.23.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -332,3 +332,11 @@ version: 2.22.0
 - **（r988A-5）workspace 目录钩子被装进进程级 registry，必须自行按 agent/session 过滤**：目录加载不是策略门，一个 handler 要参与某事件得自己判断归属；**判据：进程级注册 + 无过滤 = 全租户生效**；同时注意相关命令要在 Gateway 主机上跑，不会通过 RPC 去更新远端 Gateway。
 
 - **提升层**：工具（hook 运行时契约）/ 工作流（重载与幂等设计）。触发词：hooks trusted code、reload 全成再换、family then exact、no timeout/no retry/not exactly-once、process-wide registry、filter by agent。
+
+## r988B · 关停过渡的三条硬边界：2 秒终态回复预算 · 忽略取消的 provider 只解除阻塞不撤销工作 · 恢复输入对用户不可见（来源：docs.openclaw.ai `gateway/restart-recovery` 363,417B / sha256 8375806f9992，2026-11-20 r988B 本轮重新实拉；r952A-5 已覆盖“恢复不是重放 / 重新授权 / resume token”，本节点只收关停过渡的增量；逐串命中 `short abort-settle budget (normally two seconds)` / `deliver their terminal partial reply before their writers close` / `Already accepted transcript writes still drain` / `A provider that ignores cancellation stops blocking the stream consumer after this grace, but unsettled underlying work remains retained until it actually closes` / `hidden from the Control UI chat feed` / `Scheduled automation retains its cron owner`）
+
+- **（r988B-1）优雅关停给"在飞回合"的终态回复预留约 2 秒 abort-settle 预算，writer 关闭前先投递部分答复**：预算结束后已接受的转录写入仍会 drain。→ 判据：**关停要留出"把半截结论说出口"的窗口**——直接 kill 会让用户拿到空回合；预算按最慢的单次写入估，不是按平均。
+- **（r988B-2）provider 忽略取消时，宽限期后只是不再阻塞流消费者，底层未结算的工作仍被保留到真正关闭**：→ 判据：**"停止阻塞" ≠ "已经停下"**；此时重启会把未见完的副作用带进新进程，恢复仍须按 r952A-5 先查状态，不能当它没发生。
+- **（r988B-3）恢复输入留在转录里但对 Control UI 聊天流隐藏；继续的答复作为独立回合可见**：定时自动化保留自己的 cron owner，关停不会把中断的那次变成 operator resume 请求或权限错误提示，重试与下一跳归调度器。→ 判据：**内部恢复指令不进用户视野，用户只看到"又答了一段"**；把系统注入文案展示给用户，会被误读成对话内容。
+
+- **提升层**：工作流（关停预算与恢复可见性）/ 工具（不可取消 provider 的边界）。触发词：abort-settle two seconds、terminal partial reply、ignores cancellation、retained until closed、hidden from chat feed、cron owner retained。

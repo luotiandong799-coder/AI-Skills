@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.12.0
+version: 3.13.0
 module: SI
 modules: SI,EI
 ---
@@ -405,3 +405,11 @@ modules: SI,EI
 - **★事件不引入第二个调度器，也不要求 MCP App 视图常开**：原文 **`Events do not introduce another scheduler or require an MCP App view to remain open`**——事件复用 automation 的既有执行/投递/历史，不另起一套排期，也不把“前端页面开着”当成运行前提。→ 判据：**接入事件先问“它复用谁的调度与账本”**——每来一种事件就新建一套定时/重试/投递，最后没人说得清任务到底跑没跑。
 - **★实验性 profile 要写明“不支持什么”：polling、push 流、gap/terminated 通知都不在范围内**：该集成是 **MCP protocol 2026-07-28** 的 **OpenAI webhook profile**：`server/discover`、`events/list`、`events/subscribe`、`events/unsubscribe`（走 Streamable HTTP），复用既有 MCP 连接与认证；原文明确 **这是对实验性规范的有版本集成，不宣称支持每一个草案 Events 特性**：**polling、push 流，以及草案里的 gap 与 terminated webhook 通知都不属于该 profile**；**遗留的 MCP 工具连接保持原有握手**。→ 判据：**“支持事件”要按清单验收**——不含 gap 通知，就意味着断流不会被自动告知，必须另有补偿检查。
 - **提升层**：治理（外部事件信任链与能力边界）/ 工作流（复用既有 automation 账本）/ 可复用 Skill（MCP 事件接入验收单）。
+
+## r988B · 沙箱挂载源要验两遍：规范化后一次、穿过最深已存在祖先解析后再一次；沙箱内 MCP 还有第二道 allow gate（来源：docs.openclaw.ai `gateway/sandbox-vs-tool-policy-vs-elevated` 266,300B / sha256 3556066162c6，2026-11-20 r988B 本轮重新实拉；r942A-1 已覆盖三层正交与 deny 优先，本节点只收挂载源校验与 MCP 门增量；逐串命中 `validates bind sources twice: first on the normalized source path, then again after resolving through the deepest existing ancestor` / `Symlink-parent escapes do not bypass blocked-path or allowed-root checks` / `Non-existent leaf paths are still checked safely` / `is a second allow gate` / `everything else is treated as blocked`）
+
+- **（r988B-1）bind 源校验必须做两次：先验规范化路径，再穿过"最深的已存在祖先"解析后复验**：符号链接父目录逃逸绕不过 blocked-path 或 allowed-root 检查；**叶子文件不存在也照样安全校验**。→ 判据：**只验字面路径会被 symlink 父目录整条绕过**；校验函数要接住"路径不存在"这一态，而不是遇到不存在就跳过。
+- **（r988B-2）沙箱内的 MCP 服务端走第二道 allow gate：沙箱工具策略是独立于工具策略的再放行**：若配了 allowlist 却只见内置工具，先补 MCP server 条目再重载并重抓工具列表；server glob 用 provider-safe 前缀（非标准前缀会被截断或加后缀）。→ 判据：**工具"消失"常是第二道门没开**，不是服务端挂了；两道门都要有对应条目。
+- **（r988B-3）allow 非空即"其余全封"的语义在沙箱层同样成立**：规则非空时未列出的都按 blocked 处理；记录 `audit` 条目时带上规则标签、配置键与被影响工具名，便于定位是哪一层拦的。
+
+- **提升层**：治理（挂载边界与双层工具门）/ 工具（符号链接逃逸校验）。触发词：bind source twice、deepest existing ancestor、symlink-parent escape、non-existent leaf、second allow gate、provider-safe prefix。
