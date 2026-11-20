@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.36.0
+version: 2.37.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -423,3 +423,7 @@ version: 2.36.0
 ## r997B · fire-and-forget 并行分发的完成追踪契约：先建行再分发，崩溃靠超时帽兜底（来源：github.com/n8n-io/skills `n8n-subworkflows-official/references/SUBWORKFLOW_PATTERNS.md` 6,032B `cf01a0b10fe2`，2026-11-20 r997B 全文实读；waitForSubWorkflow/完成追踪表 0 命中；与 ei r961A/r963C openclaw hook fire-and-forget 语义不同平台不同轴——那两条管钩子等待语义，本条管子工作流并行分发+完成追踪；与 ed r996B reset 轮询终止衔接——那条管轮询退出条件，本条管被轮询的状态行从哪来）
 
 - **★mode:'each' + waitForSubWorkflow:false 是 n8n 唯一真并发子工作流执行——代价是调用方不知道任何一项何时/是否完成，必须配独立完成追踪机制**：契约四步①**Stage：分发前**按 run ID+per-job sub-key 每任务插一行 status='inProgress'（先建行再分发——分发后建行有窗口期丢任务）②Dispatch：Execute Workflow mode:'each'+waitForSubWorkflow:false，N 项并行，调用方立即继续③每个子工作流干完活**更新自己那行**（completed/error+输出）④Poll：循环 Get 本 run 全部行→全终态→退出聚合；否则查运行时间帽→超限→**剩余行标 'timeout'** 退出；未超→Wait 回环。**子工作流崩溃没更新行→polling 看到 inProgress 超过时间帽→按超时处理**——崩溃不需要被感知，只需要被兜底。**mode 判别**：'all'（默认）=1 次执行见全部 N 项、'each'=N 次执行各见 1 项——body 正常逐项处理时两者等价；**body 假设"恰好一项"**（per-run 聚合/"这就是要操作的那个客户"/每输入只触发一次的最终写入）时必须 'each'，'all' 会让假设静默破裂。**配得上的场景**：单项耗时长（LLM/大媒体/慢 API，串行要小时级）+任务独立+可接受最终一致（polling 加延迟）；**配不上**：单项秒级（默认逐项迭代更简单）/任务互相依赖（顺序 mode:'each'+waitForSubWorkflow:true）/严格顺序要求（并行放弃顺序）。判据：**fire-and-forget 的"forget"只是调用方不等，不是系统不记**——没有完成追踪表的并行分发=把崩溃与挂起变成永久黑洞；与 r996B reset 轮询合起来是完整配方：那边管退出条件，这边管状态行生命周期。**提升层**：工作流（分发-追踪契约）/ 工具（mode/waitForSubWorkflow 语义）。触发词：唯一真并发、waitForSubWorkflow false、先建行再分发、inProgress 行、更新自己那行、全终态退出、时间帽标 timeout、崩溃靠超时兜底、mode all each 判别、body 假设恰好一项、秒级任务不配并行、依赖任务顺序执行、最终一致代价。
+
+## r998A · 限流处理组合：错误出口→Wait(Retry-After) 回环与一次性脚本豁免规则（来源：github.com/n8n-io/skills `n8n-credentials-and-security-official/references/FINDING_API_DOCS.md` 4,724B `71274bdc8e91`，2026-11-20 r998A 一手 raw 实拉全文实读；与 r994A retryOnFail 无过滤增量合并——那条管内置开关能力边界与 IF httpCode 组合，本条管 Wait 节点延迟回环与调度/一次性分治；Wait Retry-After 回环全库 0 命中）
+
+- **★限流处理两组合+一次性豁免规则：错误出口接 Wait(delay=Retry-After) 回环，或 retryOnFail；一次性脚本可忽略限流、调度/生产不可**：发现阶段先找文档限流 rate（如"100 req/min"）、429 响应的 `Retry-After` 头、`X-RateLimit-Remaining`/`X-RateLimit-Reset` 头。处理组合：**①HTTP Request 错误出口→Wait 节点（delay=`Retry-After`）→loop back**（服务端告诉等多久就等多久）；②或 HTTP Request 的 `retryOnFail` 参数（无差别重试，见 r994A 能力边界）。**分治规则：one-off scripts can ignore rate limits；scheduled/production workflows can't**——一次性脚本忽略限流是可接受豁免，调度/生产工作流必须处理。判据：**限流处理看运行形态不看"能不能跑通"**——一次性跑通≠生产可跑；Wait(Retry-After) 把服务端信号变成确定性延迟，比自算退避更准（与 r952A-3"服务端给的什么时候再来优先于自算退避"同理念在低代码平台的落地形状）；与 r994A 衔接：那条管 retryOnFail 无过滤需 IF 组合，本条管 Wait 延迟回环组合与豁免边界。**提升层**：工具（限流处理组合）/ 工作流（运行形态分治）。触发词：错误出口 Wait Retry-After 回环、retryOnFail 替代、X-RateLimit-Remaining Reset、一次性脚本可忽略限流、调度生产不可、运行形态分治、服务端信号变确定性延迟。
