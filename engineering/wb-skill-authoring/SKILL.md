@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.329.0
+version: 1.330.0
 module: KI
 modules: KI
 ---
@@ -650,3 +650,10 @@ modules: KI
 - **★一次 review 最多改一处，先列后改**：每次 review **只做一次变更**：先列出已学技能，再**要么锐化该任务类技能里被这次教训改到的那一步，要么在无人覆盖时新建一个聚焦技能**；**不相关的任务类另立技能，而不是在旧技能里加分支**。→ 判据：**一次改十处 = 无法归因**；改动越小，撤销与验证越干净。
 - **★同类技能合并时只留"停之前看得见有效"的步骤，并设事实准入线**：两个技能覆盖**同一任务类**时合并，**保留存活者**，且**只保留停止前可见有效的步骤**；**不吸收**环境相关或瞬时故障、负面断言、以及**只对单次请求成立的细节**（某产品、订单、菜单、日期）。→ 判据：**"这次这么修好了"多半是环境巧合**；把一次性事实写进技能，下个任务就会踩空。
 - **提升层**：可复用 Skill（review 调度、缓存前缀复用、单次改动预算）/ 工作流（取消与不重放、合并同类与事实准入）。触发词：30 seconds with no agent or reply run、not replayed、private session、cached prefix、at most one change、merge、visibly worked。
+
+## r985C · 插件的三层要分开授权：工具能力 · 系统提示引导 · 随包技能；装到运行中的 Gateway 立即生效、否则下次启动；关引导可留能力，禁插件才两者都停
+
+（来源：OpenClaw 官方《diffs 工具》`docs.openclaw.ai/tools/diffs` 298,966B / `7162423472da`，2026-11-20 r985C 本轮实拉；逐串命中 `Installation applies to a running Gateway automatically; otherwise it takes effect on the next startup` / `This drops the system-prompt guidance registered with the tool while keeping the tool and skill available` / `To disable both guidance and the tool, disable the plugin instead`）
+
+- **★"告诉模型何时用"与"模型能不能用"必须是两个开关**：该插件一次装了三层——**一个工具（把 before/after 文本或 unified patch 变成只读 diff 产物）**、**一段前置进系统提示的短引导**、**一条随包技能（更完整的使用说明）**。它可以**只撤掉注册在工具上的系统提示引导，同时保留工具与技能可用**；**要两者都停才需要禁用整个插件**。→ 判据：**别用"禁用插件"当"少一段提示"的替代品**——那会把能力和说明一起拿走；也别把使用说明写进工具描述里当成唯一入口，否则想静音就得卸能力。**提升层**：可复用 Skill（能力/引导/文档三层拆分）/ 工具（开关粒度）。
+- **★安装生效面要写明"跑着的 Gateway 自动应用，否则下次启动"**：该插件**安装会对运行中的 Gateway 自动生效**，**没有运行中的 Gateway 则在下次启动生效**；这与 hooks 的"文件与元数据不被监视、改完要重启"是两套不同的生效契约。→ 判据：**"装完没生效"先看对象是插件还是 hook 文件**——把两类热加载当成同一条规则，会一边白等一边反复重启。**提升层**：工具/工作流（生效面分级）。

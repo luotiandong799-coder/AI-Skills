@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.13.0
+version: 2.14.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -265,3 +265,10 @@ version: 2.13.0
 - **（r985A-2）启动期要等的是"静默（settling）结束"，不是"端口打开"**：原文把插件 sidecar、频道、hooks 三类异步初始化列为就绪判据。→ 判据：**就绪门槛要绑定"依赖项都完成注册"**；缺一类没等，健康灯是绿的、能力是残的——排障时最容易被"健康检查好好的"误导。
 
 - **提升层**：工具（健康检查分层）/ 工作流（启动放量门）。触发词：liveness、readiness、stays red、plugin sidecars、channels、configured hooks、settling、can answer HTTP、startup gate。
+
+## r985C · 健康快照是缓存视图，握手不授予进程归属：共享 60 秒就绪预算 · 快照最多 60 秒且可后台刷新 · `--all` 才逐账号活检 · 首选账号未配置不掩蔽他人 · 握手能证明"有人应答"不能证明"这个 PID 是我的"
+
+（来源：OpenClaw 官方《Health CLI》`docs.openclaw.ai/cli/health` 242,855B / `ec1747d874b0`，2026-11-20 r985C 本轮实拉；逐串命中 `over WebSocket RPC (no direct channel sockets from the CLI)` / `shared 60-second readiness budget` / `cached snapshot is fresh for up to 60 seconds` / `does not establish process ownership for restart or termination`）
+
+- **★`health` 是"对控制面的查询"，不是"挨个拨频道"；快照可以旧最多 60 秒**：健康快照**经 WebSocket RPC 从运行中的 Gateway 取**，**CLI 不直连任何频道 socket**。**本地启动用共享的 60 秒就绪预算并报告观测到的相位**，显式超时可覆盖该预算；**到点仍在启动返回的是"非失败"结果**（JSON 里带相位），不是健康结论。**缓存快照最多 60 秒内算新鲜、并且可与频道运行时状态一致**，机制上**可先回缓存再后台刷新给下一个调用者**；**`--all` 才强制对每个频道账号做活检**，并把输出扩到所有已配置账号与 agent（普通输出仍跟随默认 agent 的账号绑定）；**一个未配置或被禁用的首选账号不会掩蔽其它活跃账号的检查结果**；不健康的频道行**带已记录的启动错误**。插件诊断：**人类可读输出最多 20 条插件诊断加一个省略计数**，且**按单行终端安全脱敏**，**JSON 保留快照原值**。→ 判据：**"health 说好了"要先问"这是缓存还是活检、覆盖了谁"**——默认视图只保证"最近 60 秒内有人这么说过"。**提升层**：工具（缓存/活检两档）/ 工作流（启动期按相位而不是布尔判读）。
+- **★握手证明"有 Gateway 在应答"，不证明"这个 PID 归我管"**：**Windows 上监听命令行读不到时，只读诊断可以用一次成功的 Gateway 握手与健康响应来验证"服务在跑"**——但原文明确**这不建立用于重启或终止的进程归属**。→ 判据：**"能连上"与"能安全地停它"是两个权限**；拿握手成功去换重启/终止的操作权，等于把"有人应答"误读成"我知道这是谁"。**提升层**：工具（只读诊断的证明边界）/ 可复用 Skill（归属与可达分开取证）。

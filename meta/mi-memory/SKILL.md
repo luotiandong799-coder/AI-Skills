@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.5.0
+version: 2.6.0
 module: MI
 modules: MI,AI
 ---
@@ -174,3 +174,9 @@ modules: MI,AI
 - **★血缘在代码里跟着数据走：合并转移、备份按引用裁剪、历史不过期**：entry origins 在 **SQLite** 里把条目 key 绑到 agent 与源会话；**consolidation 把父条目们的 origins 转移给存活条目**，这段逻辑**跑在模型调用周围的代码里**（共享工作区的参与 agent 也一样，**模型不拥有 origin 行**）；**备份轮转只在活条目、保留的 preimage、日记摘录与索引快照都不再引用时**才裁剪 origins；**日记历史没有自动过期**，长修订史会让 origin 集持续增长；**backfill 合并同一断言时保留每一个来源**。→ 判据：**"删了原会话，血缘就断了"不成立**——合并与备份都会让血缘继续挂着。
 - **★发布不确定时保留替换件的血缘，别按"旧件还在"推断**：文件替换**可能先成功、随后才报错**；这种情况下**或发布不确定时，consolidation 保留替换件的 lineage**；被替换条目的 origins 在**保留的重写 preimage 仍引用其 promotion marker** 期间继续存在。→ 判据：**"写入报错 = 没写进去"不成立**，血缘要按"可能已发布"处理。
 - **提升层**：工具（forget 的 dry-run 与精确选择）/ 工作流（清理期并发与证据保留）/ 可复用 Skill（删除范围的如实说明）。触发词：--dry-run --json、case-sensitive、mutation lock、corpus and origin evidence、diary history has no automatic expiry。
+
+## r985C · CLI 记忆命令是"离线独占"而不是"随时可改"：state dir 有主就拒开 store · 诊断/预览也会初始化可写 store · 停机必须经 service owner · 离线所有权贯穿清理 · backfill 全程同一 owner
+
+（来源：OpenClaw 官方《Memory CLI》`docs.openclaw.ai/cli/memory` 349,789B / `29ba51ca4e33`，2026-11-20 r985C 本轮实拉；逐串命中 `Commands refuse before opening those stores when a Gateway owns the state directory` / `Diagnostics and previews can initialize writable stores` / `Stop the Gateway through its service owner` / `offline execution retains exclusive ownership through manager and worker cleanup` / `requires the same Gateway owner throughout; a failed request is never replayed locally`）
+
+- **★记忆 CLI 与运行中的 Gateway 是"单写者"关系：命令在打开 store 之前就拒绝，不是跑到一半才报冲突**：当**Gateway 拥有 state 目录**时，这些命令**在打开那些 store 之前直接拒绝**；**诊断与预览也会初始化可写 store**，所以"我只是看一眼"并不等于只读——**要做离线作业必须先经它的 service owner 停掉 Gateway，跑完命令再起回来**；**离线执行从 manager 到 worker 清理全程保留独占所有权**。backfill 的 preview/apply/rollback **保留既有输出**，apply **保持有界批循环且要求全程同一个 Gateway owner**，**失败的请求绝不在本地重放**。→ 判据：**"改记忆"和"读记忆"都可能要停机**——把并发写当成"数据库自己会处理"，会在两个 owner 之间写出半套状态；停机要走服务归属方，不要 `kill` PID。**提升层**：工具（单写者准入）/ 工作流（停机—跑命令—起回）。
