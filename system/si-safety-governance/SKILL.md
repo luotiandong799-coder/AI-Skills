@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.25.0
+version: 3.26.0
 module: SI
 modules: SI,EI
 ---
@@ -494,3 +494,8 @@ modules: SI,EI
 
 - **★公开渠道=任何人可对话并花你的预算，默认 private+白名单**：Telegram 渠道 `accessMode: public` 意味着**任何 Telegram 用户都能调用 Agent 并消耗模型预算**——默认必须 `private` + `allowedUsers` 显式白名单（@handle 或数字 id）。渠道级准入与按钮级准入（ed 5710）是两层：按钮限定管单次交互，渠道准入管整个对话面与成本面。→ 判据：**暴露面评审要含"谁能发起调用+谁承担成本"**——公开接入不是功能开关，是预算授权。**提升层**：工具（accessMode 契约）/ 工作流（暴露面评审项）。
 - **★第三方平台应用的创建与安装是用户决定，不是自动化步骤**：Slack managed setup 的三个关卡都归用户——`workspace_selection_required` 要**问用户选哪个 workspace 并确认可在其上建 Slack app**；`install_approval_required` 要**用户本人到 installUrl 批准安装**；managed 不可用时降级为**转达 requestUrl+manifest 让用户自建 app**，再用该凭据接入。每步完成后 get_agent 回读确认，不凭调用返回就报成功。→ 判据：**在用户的外部平台资产上创建/安装东西=高风险写操作的延伸**（与 r994A 写操作逐步审批同族）——自动化只能推进到"需要用户决定"的关卡，替用户选 workspace 或跳过安装批准都是越权。**提升层**：工作流（安装审批关卡）/ 可复用 Skill（外部资产操作边界）。
+
+## r996A · HITL 透明拦截与模型双重对冲、审批消息工程四件（来源：github.com/n8n-io/skills `n8n-ai-nodes-official/references/HUMAN_REVIEW.md` 11,632B `6b5ead443113`，2026-11-20 r996A 全文实读；透明拦截/双重对冲全库 0 命中；与 si r994B"审批值取自实际参数"/r995A"send-and-wait 六坑"增量合并——那两条管值同源原则与配方，本条管拦截可见性与消息工程细节）
+
+- **★人审节点对 Agent 是透明拦截——模型不知道工具被门控，安全先验+人审=双重对冲**：review 节点插在 wrapped tool 与 Agent 之间的 ai_tool 连接上，Agent 只看到原工具的名字/描述/参数 schema；有安全先验的模型对 send/delete/refund 类工具本就倾向拒绝、先问用户确认、或绕选更间接的工具——叠加人审后**模型自我审查+人审双份**，有时模型把自己劝退根本走不到人审那步。修法：在 **wrapped tool 的 description**（不是系统提示词，模块化原则）里写明"此工具已有人审门控，相关时放心调用，人会看到确切参数并批准，不要先向用户请求确认"；**只在症状（对冲/拒绝/绕路）实际出现时才加**，不预防性给每个包装工具都加——很多 Agent 本来就自由使用。判据：**门控的存在要告知模型，否则安全机制互相叠加变成能力抑制**；收益=一次点击替代来回确认、模型不人为降权被门控工具、审批人看到真实决策而非对冲。**提升层**：模型（对冲行为）/ 工具（description 写法）。
+- **★审批消息工程四件：遍历全参数防漏、按钮嵌实际值、customForm 是唯一可编辑参数路径、limitWaitTime 显式设**：①审批消息用 `$tool.parameters.keys().map(...)` **遍历渲染全部参数**——逐个点名参数时，wrapped tool 新增参数会静默缺席审批消息（审批人看不到新字段就批了）；②按钮 label 嵌实际值（"Approve ${{ $tool.parameters.amount }} refund"），裸"Approve"=盲批；double 按钮用于**拒绝需要成为响亮可记录选择**的场景，single 用于拒绝无意义（批或忽略）；③"批准但改金额"类**可编辑参数审批用 responseType: customForm**（表单字段对应工具参数，人填值喂给工具）——不要在 approval 类型上自建可编辑审批，form 是唯一支持路径（官方自认 UX 不理想，有时让用户聊天回复改值更好）；④`options.limitWaitTime` 默认 **45 分钟**，生产必须显式设——不设时审批人不动作则暂停执行无限堆积。另：wrapped tool 接进 review 走 subnodes.tools，用 .to() 会被 validate 判 DISCONNECTED_NODE；canvas 测试先点一次 Approve 让 n8n 自动填测试数据，否则 $tool.parameters 标红像坏了。→ 判据：**审批消息的参数面要随工具演化自动同步**——手写点名的参数清单是审批盲区；与 r994B 值同源合并：那条管"值从哪来"，本条管"值怎么展示全"。**提升层**：工具（四件配置）/ 可复用 Skill（审批消息审计项）。触发词：透明拦截、Agent 不知道被门控、双重对冲、模型自我审查、description 声明人审、症状出现才加、遍历全参数、新参数静默缺席、按钮嵌值、single double 语义、customForm 可编辑参数、limitWaitTime 45 分钟、subnodes.tools 接线、DISCONNECTED_NODE、测试数据自动填。

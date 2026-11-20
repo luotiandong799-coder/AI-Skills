@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.335.0
+version: 1.336.0
 module: KI
 modules: KI
 ---
@@ -687,3 +687,8 @@ modules: KI
 
 - **★引用文件不会因"提到"而被加载，必须在正文里显式指名工具与参数**：官方 live 对照——正文写"read references/signoff.md"被模型**忽略**；写"**load the linked file references/signoff.md with load_skill (filePath)**"才真的加载。技能正文里的每个引用指针都要写成"用某工具+某参数加载某路径"的完整指令，不是散文式提及。配套成本事实：catalog（name+description）常驻系统提示词，**body 一经 load_skill 加载就留在上下文直到会话结束——之后每轮都计费**，所以"要不要拆引用"的判据是这段内容是否几乎每轮都用。放置三分：几乎每轮要（人设/安全/输出格式）→instructions；部分请求要、用本 Agent 工具→skill；要不同工具面/干净上下文→sub-agent（r995B）。→ 判据：**引用指针是指令不是注释**——写"见 X 文件"等于没写；拆引用前先算常驻成本。**提升层**：模型（显式指令才触发工具）/ 可复用 Skill（引用指针写法）。
 - **★技能编辑带 baseSkillHash 乐观锁，且 skill.upsert 不改 configHash——技能变更不进配置版本差分**：编辑技能要传 `skillId` + 从 get_agent `skillHashes` 取的 `baseSkillHash`，防止覆盖他处编辑（与 guild 305 先读哈希再条件提交同族）。**关键盲区：`skill.upsert` 不改变 `configHash`**——以 configHash 做变更检测/审计差分的流程会**完全看不见技能改动**。→ 判据：**变更审计的覆盖面要按"哪些写操作会动版本标识"逐个核对**——技能面要单独比对 skillHashes，不能只盯配置哈希。**提升层**：工具（哈希锁契约）/ 工作流（审计覆盖面核对）。
+
+## r996A · 提示词外置的触发条件是复用不是长度：piecing 四条件与 chunk 单一正典家（来源：github.com/n8n-io/skills `n8n-ai-nodes-official/references/SYSTEM_PROMPT.md` 7,562B `112ae71a167d`，2026-11-20 r996A 全文实读；piecing/外置触发条件 0 命中；与 sa r994C"模块化拆分：工具用法随工具走"增量合并——那条管指令归属，本条管存储形态与外置时机）
+
+- **★1500 token 的内联系统提示词是正常形态——外置的真正理由是 piecing（可复用块），不是长度**：首日就搬 Data Tables/git 版本化文件/模板引擎=过度设计。四个外置触发条件任一成立才做：①多个 Agent 共享同一上下文（同产品描述/同合规话术）；②各块按自己的节奏漂移（公司描述季度改、促销周改）；③非工程师拥有某块（市场管品牌声音、法务管披露）；④要 A/B 测单块不动其余。都不成立就内联——没有第二个消费者时重构成本收不回。piecing 形态：每个可复用块（COMPANY_DESCRIPTION/BRAND_VOICE/CURRENT_PROMOTION）有**唯一正典家**，所有提示词引用不复制；"模板"就是系统提示词表达式本身——工作流开头一块一节点加载（Data Table Get Row/HTTP/Set），systemMessage 里 `{{ $('Brand Voice').first().json.value }}` 内联引用；来源混搭：Data Table=跨 Agent 共享块默认（UI 可编辑可查询可版本戳）、$vars=短共享值（付费计划）、运行时计算（$now/当前用户）=表达式无需存储。→ 判据：**外置是复用决策不是整洁决策**——先数消费者再搬家；与用户偏好"重复工作流固化阈值每周 3+ 次"同族：这条是提示词块的固化阈值。**提升层**：工作流（外置决策树）/ 可复用 Skill（piecing 模式）。
+- **★迭代循环按代码对待：最小修改+同输入复测+新增用例+盯旧用例回归**：跑代表性输入→记错误行为→**先分诊修哪层**（系统提示词/工具描述/下游校验三选一）→最小修改→同输入+一两个新输入复测→盯之前能跑的输入有无回归。"Agent 不听话"多数是系统提示词、工具描述、模型默认三者**冲突**——先解冲突再加指令。反模式：DON'T 规则堆叠→模型防御性过度拒答（能正面表述就正面）；五个平庸示例不如一个锋利示例或零个；"You are a helpful assistant"泛称→换具体角色+范围；通用安全话术内置了再写=白烧 token，只为特定风险写边界。→ 判据：**提示词修改走回归测试纪律**——修 A 坏 B 的提示词迭代等于没迭代；与 ed"评估驱动"同族落到提示词面。**提升层**：工作流（迭代循环）/ 模型（DON'T 堆叠副作用）。触发词：piecing、外置触发四条件、1500 token 内联正常、唯一正典家、引用不复制、块漂移节奏、非工程师 owner、A/B 单块、Data Table vars 运行时三来源、最小修改、三层分诊、旧用例回归、DON'T 堆叠过度拒答、一个锋利示例、泛称无身份、通用安全话术白烧。

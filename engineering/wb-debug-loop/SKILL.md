@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.382.0
+version: 1.383.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -585,3 +585,8 @@ modules: RI,TI
 - **（r992C-3）AI 调试给最小数据面：代码+堆栈+静态配置，永不给触发数据**：Debug with AI 只发送错误码/消息/堆栈、该步代码、**步骤配置里的静态输入**（如 URL、导出名）；**明确不发触发工作流的事件数据**及账号其他信息。→ 判据：**给 AI 排障的数据面按"复现逻辑所需"裁剪，不按"现场全量"打包**——事件数据常含 PII/业务秘密，而定位代码缺陷多数时候用不到它；静态配置与动态载荷要分成两个泄露面。
 
 - **提升层**：工作流（告警链路验证、流侧去重）/ 工具（AI 调试数据面裁剪）。触发词：test mode silent、live-only notifications、$error stream no dedup、Debug with AI minimal data、static config vs event payload。
+
+## r996A · Agent 会话的 MCP 观测盲区：直链公式、parentAgentRun 四字段、九症状分诊表（来源：github.com/n8n-io/skills `n8n-agents-official/references/SESSIONS_AND_DEBUGGING.md` 4,030B `da8a215bd0bb`，2026-11-20 r996A 全文实读；MCP 读不到 Agent 会话/分诊表全库 0 命中；与 debug-loop r991C LangSmith 环境变量分工——那条管 chain 追踪配置，本条管一等 Agent 会话的观测边界与分诊）
+
+- **★MCP 读不到 Agent 会话——调试职责是给用户直链+告诉他看什么，不是假装能读 trace**：没有任何 MCP 工具列会话或读 trace，`get_workflow_execution` 只覆盖工作流。可见面分界：自己的 call_agent 测试（回复/状态/approvals/sessionId）与 Agent 调过的工作流工具（search_workflow_executions+get_workflow_execution，**data.parentAgentRun 含 agentId/projectId/threadId/toolCallId** 四字段可回链）MCP 可见；channel/task/n8n Chat/Preview 会话 MCP **零可见**只有用户 UI Sessions tab 能看。直链公式：`https://<instance>/projects/<projectId>/agents/<agentId>/sessions/<threadId URL编码>`（# → %23），有 id 就给直链（call_agent 的 sessionId 即 threadId、Message an Agent 输出的 session.threadId、工具执行的 parentAgentRun.threadId），没 id 指到 Sessions tab。**"Send to LangSmith"把会话发给 n8n 自己的 LangSmith workspace 供官方调试——不是用户侧追踪工具，不要推荐**。→ 判据：**观测能力有边界就明说边界**——把"我读不到"伪装成"没问题"是调试最大的假成功。**提升层**：工具（观测面契约）/ 工作流（直链交接）。
+- **★九症状分诊表：症状→让用户查哪个事件→常见根因**：①答错且没调工具→查 Assistant/Skill 事件→工具或技能描述与用户问法不匹配、instructions 禁止了它；②工具调了但值错→查 Tool 事件 input→参数描述含糊、或工具读不到触发数据模型只能猜；③工具失败→查 Tool output+链接的执行→凭据/未发布工作流/节点错误/MCP 不可达；④中途卡住→Approval requested 或 Waiting on workflow 后无事件→没人答审批（task/没人看的频道）；⑤用户批了却报超时/拒绝→查链接执行的分支→send-and-wait 响应映射错落错分支；⑥忘了 earlier turns→比对两会话的 origin 与 thread id→无 memory 块/不同会话（/new、idle 超时、不同 key、channel vs workflow）；⑦提前停→最后 error 事件+header cost→会话成本帽/月预算/maxIterations（表现为 error）；⑧子代理生产"没跑"→Sub-agent 事件结果→子级未发布；⑨Preview 好 Slack 坏→各跑的版本→渠道跑已发布版、修复只在 draft。测试暴露问题先报告并问用户再改 Agent。→ 判据：**分诊先定位观测事件再看根因**——每条症状都有确定的"查哪里"，不靠猜；⑤⑥⑧⑨与 si r995A/mi r995A/subagent r995B/ed r995B 已落机制互为印证，本条补症状入口。**提升层**：工作流（分诊表）/ 可复用 Skill（症状→事件→根因映射）。触发词：MCP 读不到会话、Sessions tab、直链公式、threadId URL 编码、parentAgentRun 四字段、Send to LangSmith 官方侧、九症状分诊、描述不匹配没调工具、参数描述含糊值错、没人答审批、映射错落错分支、origin thread 比对、成本帽 maxIterations、子级未发布、draft published 分叉。

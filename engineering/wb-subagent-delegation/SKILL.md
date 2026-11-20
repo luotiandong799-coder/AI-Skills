@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.2.0
+version: 2.3.0
 agent_created: true
 module: OI
 modules: OI
@@ -574,3 +574,8 @@ modules: OI
 
 - **★saved 与 inline 是两种委派形态，useWhen 是路由提示词**：saved sub-agent=同项目另一个 Agent（自带 instructions/tools），用于**父级不该携带工具或能力的专家**；inline（无 subAgentId）=**父级的副本**，用于需要干净上下文的并行/长子任务。两形态子级都干净起步：只见 goal/context/expectedOutput，**父级要在指令里被明确告知"把子级需要的一切放 context"**。`useWhen`（≤512 字符）是父级决定委派的依据，**本质是工具 description**——要具体到业务对象（"发票/退款/账单历史类问题都委派"胜过"账单相关"）。平台约束：委派只许一层深（子级不能再委派）、并行子数 maxChildren 1–20 默认 10（与 ed r758A 四维预算同族，n8n 面只有两维）。→ 判据：**选形态先问"要不要独立工具面"**——要专家选 saved，要干净并行选 inline；useWhen 含糊=路由乱委派。**提升层**：工具（两形态/约束）/ 可复用 Skill（useWhen 写法）。
 - **★子级发布是父级上线的前置条件，且校验链不查它**：Preview 跑的是**子级 draft**——测试全绿；`validate_agent` 与 `publish_agent` **都不检查子级发布状态**；生产调用未发布子级直接失败，**父级静默降级为不带子级自答**（官方 live 验证，只留错误信息不中断）。→ 判据：**"父级校验通过"不含依赖闭包**——发布检查单必须显式遍历每个 saved 子级的发布状态；验收要断言子级真被调用（trace 里有 Sub-agent 事件），不是父级答对了就算过（答对可能正是降级自答）。**提升层**：工作流（发布检查单遍历依赖）/ 可复用 Skill（降级自答识别）。
+
+## r996A · 无状态契约双侧声明、域 schema 每调用新鲜注入（来源：github.com/n8n-io/skills `n8n-ai-nodes-official/references/CHAT_SURFACE_PATTERNS.md` 20,358B `7773e7305dce`，2026-11-20 r996A 全文实读；双侧声明/新鲜 schema 注入 0 命中；与 subagent r995B"saved/inline 两形态干净起步"增量合并——那条管形态选择与父级供上下文，本条管契约写在哪+schema 时效）
+
+- **★子代理无状态契约要写在两侧：router 侧工具 description + callee 侧系统提示词**：子代理契约是无状态——router 把完整请求放 chatInput，无共享记忆无隐式上下文；**只写一侧不够**：router 不写会假设隐式上下文存在，callee 不写会猜。两侧都写"此工具无状态，所有相关上下文放一条消息；要建条目就把全部必填字段一次给全"。读写共享记忆的子代理=调用方无法推理其行为、不可安全重试。→ 判据：**契约的每个参与方都要在自己的提示词面看到契约**——单侧声明=另一侧按默认假设行动；与 r707B"子 agent 不继承会话上下文"分工：那条管上下文构造，本条管契约声明位置。**提升层**：工作流（双侧声明）/ 可复用 Skill（契约文案）。
+- **★会漂移的域 schema 每次子代理调用时重新拉取并模板进系统提示词，不硬编码**：Notion DB 属性选项/Linear 标签/CRM 字段会在运行时演化——硬编码进子代理系统提示词的 schema 几周后腐烂，子代理开始选不存在的选项；正确形态：子代理工作流开头 Get Database 节点拉 schema → `{{ $('Get a database').first().json.properties.toJsonString() }}` 模板进系统提示词，每次调用多一次 API 调用换"永不过期"；**高频热路径改 Data Table 缓存+TTL**。低调用量聊天助手直接每次拉。→ 判据：**提示词里的外部结构默认会腐烂**——要么运行时注入要么带 TTL 缓存，硬编码=定时炸弹；与 sa r994C"硬编码日期"同族：那条管时间常量，本条管结构 schema。**提升层**：工作流（新鲜注入模式）/ 工具（TTL 缓存分层）。触发词：无状态双侧声明、router description、callee 系统提示词、隐式上下文假设、共享记忆不可重试、schema 每调用重拉、模板注入、硬编码腐烂、不存在选项、Data Table TTL、热路径缓存。
