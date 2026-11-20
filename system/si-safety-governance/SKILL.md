@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.45.0
+version: 3.46.0
 module: SI
 modules: SI,EI
 ---
@@ -611,3 +611,9 @@ modules: SI,EI
 - **三源发布模型**：Git（拉仓库变更）/ Project（跨项目复制）/ Rollback（恢复上一 release 状态）——回滚是一等发布源而非事故操作。Git release 审阅对话框按类型列变更（flows 新增/更新/删除、connections 新增/改名、tables 新增/更新/删除），**可勾选/取消单个 flow 组成选择性变更集**，命名+描述后应用。
 - **push 面只含 published**：Push Everything 与单件 push 都**只推已发布 flow**——草稿不进 Git。判据：Git 里的 flow 集合=已发布面快照，拿仓库当全量备份会漏掉所有草稿；与 ed r846C publish 传播分工——那条管发布对引用的影响，本条管发布对版本控制可见面的过滤。
 - **提升层**：治理 / 工作流。触发词：release 三源 Git Project Rollback、新连接占位符重连、凭据不跨环境、环境晋升验收含重连、选择性变更集勾选、Push Everything 只推 published、草稿不进 Git、回滚一等发布源、Environments 先启用。
+
+## r1005C · piece set key 静默回退与 v3 首 tag 语义：未匹配 key 落默认集、tags 实为 set-key 别名（来源：activepieces 官方文档 `embedding/customize-pieces.md` 2,755B `d27a75569a65`，2026-11-21 r1005C 一手实拉逐串命中 `If the key matches no set, the project falls back to the platform's default set` / `Only the first tag is honored, and it is matched against a piece set whose key equals the tag name`；对 si r1004C 的增量合并——那条管 v4 pieceSet vs v3 piecesTags 分叉与混用落空，本条管未匹配回退与首 tag 语义，增量>40%）
+- **未匹配 key 静默回退默认集**：v4 token 的 pieceSet claim 指向的 key 若匹配不到任何 piece set，**项目回退到平台默认 set，不报错**。判据：**白名单引用失效是"放行默认"不是"拒绝"**——拼错 key 的客户会看到默认目录而非空目录或错误，治理上等于白名单静默失效；验收要断言"目标 set 真被赋值"，不能只看 token 签发成功（与 si r1003A 命名空集授权同族：引用不存在的对象=静默无治理）。
+- **v3 legacy 只认第一个 tag，且 tag 按 set-key 匹配**：v3 token piecesTags 数组**只有首个 tag 生效**，匹配方式是"找 key 等于该 tag 名的 piece set"——tags 机制实质已变成 set-key 别名，多 tag 并集是错觉。判据： legacy 集成迁移时不要假设多 tag 叠加过滤；新建一律 v4 pieceSet。
+- **赋值时机与 key 生成**：每次 embedding SDK 使用该 token，就把对应 set 赋给/同步到 token 的项目（v3 是按 tag 同步 pieces）；piece set 的 key 留空则按 name 自动生成。set 可细到 piece 内哪些 action/trigger 可见。
+- **提升层**：治理 / 工具。触发词：pieceSet key 未匹配回退默认集、白名单静默失效、断言 set 真被赋值、v3 首 tag 生效、tag 按 set-key 匹配、多 tag 并集错觉、SDK 每次用 token 赋值 set、key 留空按 name 生成、action/trigger 级可见性。

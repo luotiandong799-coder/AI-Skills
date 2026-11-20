@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.964.0
+version: 3.965.0
 agent_created: true
 module: EI
 modules: EI
@@ -9452,3 +9452,9 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **isRepublish 守卫必须在 helper 调用之前**：自管状态的 trigger 在 onEnable 开头 `if (context.isRepublish && !isNil(await context.store.get('_seenIds'))) return;`；若还调 pollingHelper.onEnable 并存快照，**守卫必须放在 helper 调用前**——republish 时 helper 仍会拉 items，放在其后存的快照会替换掉你想保的那份。判据：**"保检查点"的守卫位置由副作用顺序决定**——守卫放在产生覆盖性写入的调用之后=守卫形同虚设。
 - **两种去重策略选型**：TIMEBASED（items 返回 epochMilliSeconds，库按时间戳判新，lastFetchEpochMS 传入）vs LAST_ITEM（items 返回 id，库按最后 id 判新）；On Enable 存最后时间戳/最新 id，run 每 5 分钟，test 建议只返回最近 5 条。判据：源有时间戳用 TIMEBASED、只有单调 id 用 LAST_ITEM——与 ed273"有内置去重就别写自定义"同纪律，ap 侧内置即此两策略。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：republish 四态矩阵、trigger 未变 store 不动、isRepublish true 保 checkpoint、外部资源按 id 复用、关再开重置坏状态、sync token 过期重置、守卫先于 helper、快照覆盖检查点、DedupeStrategy TIMEBASED LAST_ITEM、epochMilliSeconds、lastFetchEpochMS、test 限 5 条。
+
+## r1005C · webhook trigger 注册/注销生命周期与握手策略矩阵、测试面边界（来源：activepieces 官方文档 `build-pieces/piece-reference/triggers/webhook-trigger.md` 4,544B `19530c857e6f`，2026-11-21 r1005C 一手实拉逐串命中 `store the webhook Id in the store` / `WebhookHandshakeStrategy` / `HEADER_PRESENT` / `HEAD_REQUEST` / `You cannot test it with Test Flow, as it uses static sample data`；全库 onHandshake/HandshakeStrategy/paramName 0 命中；与 ed r764C/r825A openclaw 握手分工——那是 Gateway WS 协议挑战 ts，本条是第三方 webhook 注册挑战；与 cc1939 pd deactivate 钩子分工——那条管 pd 自动清订阅，本条管 ap 显式 store-id 注销与握手矩阵）
+- **外部资源注册/注销配对**：onEnable 用 `context.webhookUrl` 向第三方 app 注册 webhook 并把返回的 webhookId 存 store；onDisable 从 store 取 id 调第三方 DELETE 注销。判据：**在外部系统创建的资源必须把 id 存进持久 store 并在注销钩子里删**——只注册不注销=第三方侧堆积死 webhook（与 r1005B republish 矩阵衔接：版本升级跳过 onDisable，远端 webhook 按 id 复用而非重建）。
+- **握手策略矩阵**：第三方注册时要求验证挑战的，配 `handshakeConfiguration.strategy`——NONE（默认）/HEADER_PRESENT/QUERY_PRESENT/BODY_PARAM_PRESENT/HEAD_REQUEST，*_PRESENT 须配 paramName 指明检查的 header/query/body 键；`onHandshake` 返回 `{status, body?, headers?}` 把挑战原样回显（如读 x-verification-challenge 头回 body）。判据：**握手是独立于 run 的第三条入口**——只写 run 不写 onHandshake，注册期挑战失败 webhook 根本建不起来；策略按第三方挑战位置选（头/查询串/体/HEAD 探测）。
+- **测试面边界**：webhook trigger **不能用 Test Flow 实测**——Test Flow 用的是 piece 自带的静态 sampleData，不是真实入站请求。判据：验收 webhook 链路要真发一次外部请求，"Test Flow 过了"只证明 sampleData 形状对，不证明注册/握手/真实 payload 解析对。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：webhook onEnable 注册存 id、onDisable 取 id 注销、外部资源配对清理、HandshakeStrategy 五值、HEADER_PRESENT QUERY_PRESENT BODY_PARAM_PRESENT HEAD_REQUEST、paramName、onHandshake 回显挑战、握手独立第三入口、Test Flow 静态 sampleData、webhook 不能实测、真发外部请求验收。
