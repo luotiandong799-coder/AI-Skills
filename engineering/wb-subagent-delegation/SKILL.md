@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 1.99.0
+version: 2.0.0
 agent_created: true
 module: OI
 modules: OI
@@ -544,3 +544,12 @@ modules: OI
 - **★先把子结果 commit 进 requester transcript，再调模型**：requester 的 completion turn **在调用模型之前**就把子结果提交到 requester transcript；**已提交的结果永不再派发**；若该轮随后在回答前失败（如 provider 不可用），**结果仍算已投递**：该轮在聊天里显示自己的错误，**下一轮从 transcript 读到结果**；若已回答但答复没到渠道，或该轮因记录在案的原因结束，**保留该结果**；**未确认的渠道发送在 requester 消费后仍是 ambiguous**。→ 判据：**"调用成功才算投递"会重复劳动**——落稿是投递点，模型失败不该重派子结果。
 - **★没有重试阶梯、没有次数上限、没有过期，但永久拒绝要冻结**：**派发前取消、worker 超时、preparation 失效等可重试拒绝**会让 wake **保持 pending 并带最后一次错误**，sweeper 会再次唤醒；**没有 attempt limit、retry ladder 或 expiry**；**永久拒绝会扣留结果并带该错误**，结果**仍在子会话可读且不再派发**；requester 绑到**被移除的 managed worktree**属永久拒绝，**必须先显式恢复 worktree**；**移除进行中属暂时态，wake 保持 pending**；普通完成投递维持既有 frozen-result 重试策略与投递身份，**不新起 requester-settle 尝试**。→ 判据：**"无限重试"和"一次失败即终局"都错**——要按可重试/永久拒绝分类，且永久拒绝要可读可审计。
 - **提升层**：工作流（完成投递状态机）/ 工具（registry 投递事实）/ 可复用 Skill（子代理结果回收契约）。触发词：expectsCompletionMessage:false、NO_REPLY、missing-answer recovery、(no output)、requesterDelivery waiting、blockingRunId、committed before model、no attempt limit、permanent refusal。
+
+## r983B · 嵌套子代理的三处边界：spawn 时快照发送者策略、改深度上限会追溯生效、重置会取消未完成子代理
+
+（来源：docs.openclaw.ai `tools/subagents/nesting` 254,986 B / `3ebcab79e030`，2026-11-20 r983B 本轮实拉；与 §r736C 并发 lane、§486 限额分工——那两处管"开几条 lane / 上限多少"，本条管"权限与生命周期在嵌套时的归属"）
+
+- **（r983B-5）子代理拿到的是 spawn 那一刻的发送者策略快照**：子代理在**被创建时**捕获请求方的有效发送者策略；**无发送者的子 run 与已认证操作员续跑都保留这份快照**，即使上游策略后来变了；**新的外部通道轮次打向该子代理时才重新解析当前策略**。全局/agent/provider/沙箱/子代理限制始终叠加生效。角色与控制范围在 spawn 时写进会话元数据留痕。
+- **（r983B-6）深度策略是"当前权威"，改上限会追溯改变既有会话的能力**：递归深度上限调低后，**已存在的会话会失去递归编排工具**（调高则获得）——所以"改个配置"不是只影响新任务，它当场改写老会话能做什么；改之前先想清楚在跑的会话还需不需要编排。
+- **（r983B-7）原地全量重置要连带取消未完成的 native 子代理**：该会话下未完成的子代理（含已 yield 的、以及完成回调请求方与控制器不同的）都会被取消；**取消不完整时重置必须先报失败再清空对话**，让人去看剩余任务并重试；子代理转录与无关会话保留。**显式取消编排者会级联到全部后代**。→ 判据：**"重置了但子代理还在跑"是状态分裂**：清对话前先确认取消收干净，收不干净就失败退出，不要带着残留继续。**提升层**：工作流 / 可复用 Skill。
+- **触发词**：subagent nesting、sender policy snapshot、senderless child、operator resume、new external channel re-resolve、role/control scope in session metadata、depth policy authoritative、retroactive tool gain/loss、in-place reset cancels children、yielded children、cancel incomplete reports failure、explicit orchestrator cancel cascades。

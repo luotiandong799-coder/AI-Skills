@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.914.0
+version: 3.916.0
 agent_created: true
 module: EI
 modules: EI
@@ -9113,3 +9113,19 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **（r982C-1）装不下的网络结果整份省略，不给"带误导性续页游标"的半页；只读操作可从同一起点请求更小页；已执行过的变更不要为拿回输出重跑**：完整网络结果放不进模型工具结果预算时，**省略载荷**而不是展示一页残缺内容外加一个看起来还能续的 cursor；只读操作**从同一 start position 请求更小的页**；**原操作已经执行过了——不要为了恢复它的输出而重跑一次变更**。→ 判据：**假的续页比空结果更贵**——它会诱发重复抓取与"再执行一次"；"取回输出"与"重做操作"必须分开。**提升层**：工具/工作流。
 - **（r982C-2）检索层只改"发现与呈现"，真实调用仍回到宿主执行，网络结果照常计入工具结果预算**：无论哪种搜索模式，**每次真实工具调用都回到 OpenClaw**，策略、审批、hook、日志与结果处理**照旧在调用点生效**；网络结果走**当前模型的正常工具结果预算**，包含**外部内容包装与清洗开销**，Tool Search **不额外豁免**。→ 判据：**压缩工具面 ≠ 放松执行面**——把"目录变小"误读成"调用变轻"，会在预算与审计上同时失算。**提升层**：工具/治理。
 - **触发词**：tool result budget、misleading continuation cursor、omit the payload、smaller page、same starting position、do not repeat a mutation、every real tool call returns to OpenClaw、policy approval hook logging、external-content wrapper、sanitization overhead。
+
+## r983B · 多于一步的工具链要当"数据"跑：Lobster 的微语法、恢复令牌与运行时护栏
+
+（来源：docs.openclaw.ai `tools/lobster` 317,819 B / `43ac25ab63c9`，2026-11-20 r983B 本轮实拉；逐串命中 `runs multi-step tool pipelines as one repeatable tool call` / `returns a resume token` / `pipelines are data (easy to log, diff, replay, review)` / `the tiny grammar limits "creative" code paths` / `enforced by the runtime, not by each script` / `disabled entirely for sandboxed tool contexts`）
+
+- **（r983B-1）把多步工具链做成一次可重复调用，而不是让模型每步来回一趟**：三步以上的固定链（列表 → 分类 → 应用）不该由模型逐步编排，而应写成**一条流水线调用**——编排下沉到**受限 DSL**里，模型只负责选流水线与看结果。审批不是"跑完再问"：**遇审批/输入检查点就暂停，保存续体并返回 resume token，调用当场结束、没有进程在等**；批准后用 token 续跑，检查点归属 runner 而不是另建注册表。
+- **（r983B-2）流水线要能被 diff / 回放 / 评审，所以它是数据不是脚本**：流水线以**数据**形式保存（可记日志、可 diff、可回放、可评审），**微语法刻意限制"有创意"的代码路径**——语法越窄，校验才越可能做真；超时、输出上限、沙箱检查、允许清单由**运行时**统一强制，而不是每个脚本自己写。→ 判据：**"编排写成一大段能跑就行"的脚本，评审时没法 diff、出错时没法回放**；限制语法不是削弱能力，是把"校验能落地"当前提。**沙箱化工具上下文里该类工具整体禁用**（不是降权）。**提升层**：工具 / 可复用 Skill。
+- **触发词**：Lobster、多步流水线一次调用、typed pipeline、resume token、halt at checkpoint、没有进程在等、pipelines are data、tiny grammar、运行时强制超时与输出上限、sandboxed tool context 全禁。
+
+## r983B · Code Mode 的三条执行边界：代码当敌意输入、重启后不重放、别名不一致即阻断
+
+（来源：docs.openclaw.ai `tools/code-mode/tool-surface` 275,581 B / `41d7440e8af8`，2026-11-20 r983B 本轮实拉；与 §r955A 工具面压缩五条分工——那处管"压缩后的模型可见工具面与降级有序"，本条管"代码单元的执行与恢复边界"；逐串命中 `Input code is model generated and must be treated as hostile` / `does not typecheck the whole program before execution` / `A Gateway restart ends the process-local Code Mode continuation` / `invalidates both so execution is blocked`）
+
+- **（r983B-3）模型生成的代码按"敌意输入"处理，校验点放在每次调用而不是整段程序**：不预先把整段程序做类型检查，**每个工具调用到达它正常的执行所有者时才校验参数**；调用方必须给**3–7 个词的短目的说明（≤120 字符）**，且**不得声称已成功、不得含密钥**——这段文字会显示在控制 UI 的执行行上，等于"给人看的意图声明"，不是给模型看的注释。每个代码单元在**全新 JS 上下文**里起，变量/函数/import 不跨单元、不跨轮；**只接受纯 JavaScript，TypeScript 注解与接口会被拒**。
+- **（r983B-4）恢复语义是"重新看现场"，不是"重放那个单元"**：Gateway 重启会结束进程内的 Code Mode 续体，**恢复的根会话要检查转录与当前状态再起新单元，不重建也不重放未完成的单元**；执行截止时间内未决的桥接调用会**同时挂起 Code Mode 与操作员决策**（不要只挂一头）。两个调用方别名必须一致，任一别名被策略判为无效（空或非字符串）则**两个一起失效、执行阻断**——不做"取其一"的模糊解释。→ 判据：**"上次跑到一半，这次接着跑"在没有持久续体时是幻觉**：先读现场，再决定重做什么；别名不一致不是容错场景，是必须停下来修配置的信号。**提升层**：工具 / 工作流。
+- **触发词**：code-mode、tool surface、fresh JS context、no carryover、hostile model code、validate at each call、short purpose 3-7 words、≤120 chars、no claiming success、no secrets、TypeScript rejected、gateway restart ends continuation、inspect before new cell、both suspended、alias mismatch blocks both。
