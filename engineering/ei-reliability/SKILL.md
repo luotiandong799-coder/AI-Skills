@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.40.0
+version: 2.41.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -443,3 +443,12 @@ version: 2.40.0
 - **★测试 run 高优先且不计并发限额；同步应答 webhook run 也高优先——子流 run 是普通优先级**：builder 点 Test 的 run 插队且不占项目并发额度（构建时永不等待）；必须立即应答的 webhook run 高优先（对端在等响应）；**Call Flow 起的子流 run 是 Normal**——大循环子流会填满项目队列排在别人后面。判据：**"测试时秒跑、上线就排队"不是性能退化是优先级差**——测试 run 的特权不延续到生产；子流隔离（r1002A）解了内存但引入队列压力，batch 大小要平衡。
 - **★Redis 丢数据=Queued 僵尸：等待 run 永不启动也不报错——队列存储必须磁盘持久**：官方原文 `If Redis loses its data, runs that were waiting stay in Queued and never start`；Redis 是队列唯一承载，无盘 Redis 重启/驱逐后 queued run 成僵尸（状态显示 Queued 但永远不会被领取）。判据：**"Queued 挂了几小时不动"先查 Redis 持久化**——不是 worker 不够是队列丢了；自托管 Redis 必须开磁盘持久（AOF/RDB），无盘配置=队列单点故障；Queued run 不丢失不跳过（平台承诺），但前提是队列存储活着。
 - **★Queued 只能取消不能跳过；cron 整点撞车须显式错峰；batch 是队列与内存的双旋钮**：①只有 queued/paused run 可 Cancel，running 不可；不需要的 queued run 主动取消释放队列。②**Every Hour/Every Day 调度永远 :00 触发**——多个 flow 用同档调度=整点齐撞队列；重 flow 改 Cron Expression 错峰（`5 * * * *` 每小时 :05 / `25 9 * * *` 每天 9:25）。③**batch 大小双向权衡**：每项 1 run（batch=1）→几千 run 填爆队列；50000 项 1 run→内存爆；**200 行/run 是平衡点**（Stream CSV Rows per batch / Call Flow 分组）——r1002A 管 batch 定内存，本条补 batch 定 run 数即队列压力，同一旋钮两个预算。判据：**"整点全家桶一起卡"是调度默认值撞车**——错峰是显式动作不是平台自动；**batch 调优要同时看内存与队列两条曲线**，只压一头另一头爆。**提升层**：工具（队列语义与失败模式）/ 工作流（延迟归因+错峰+batch 双预算）。触发词：Queued 两因、项目并发限、worker 全忙、轮询 5min 不是队列、测试 run 高优先不计限额、子流 Normal 优先级、Redis 丢数据僵尸 Queued、磁盘持久 AOF、queued paused 可取消、整点 :00 撞车、cron 错峰 5 * * * *、batch 200 行双旋钮、队列压力 vs 内存。
+
+## 扇出批可靠性五陷阱：重试重跑已成功批 + 运行中批不可停 + 超时幽灵写 + 告警去重静默父 + 嵌套扇出无界（r1003A，来源：Activepieces 官方《Process in Batches》flows/process-in-batches.md 9504B 323753136dde 2026-11-21 实拉，与 §队列可靠性 r1002B 分工——那条管"Queued 两因/Redis 僵尸/cron 错峰"，本条管"扇出批的重试爆炸半径/取消边界/超时幽灵写/告警去重/嵌套无界"，0 命中全新）
+- **Retry from failed step 重跑整个列表（含已成功批）**：100 批 1 失败→99 批的外部副作用第二次发生；平台重试前警告但**已成功批写入外部系统的动作会重演**。批量重试多个 run 会乘倍。**判据：扇出重试的爆炸半径=全列表不是失败批**——有外部副作用的扇出，重试前必须确认幂等或接受重复写；"从失败步重试"≠"只重跑失败批"。
+- **运行中的批不可停**：取消父 run 只停**仍 queued/paused** 的批（通常一个批内）+整链仍排队/暂停的；已运行的批跑到完成或 flow timeout，**批内嵌套的 approval 完全不可取消**（随 paused-run timeout 过期）。批不能从批列表单独重试/取消。**判据：取消的传播边界=未启动的批**——"取消父=全停"是错觉，运行中批是取消盲区。
+- **Continue on Failure + 等待超时 = succeeded run 但批仍在写**：唯一痕迹是 summary 的 `timedOut:true` + `stillRunning` 计数，**summary 不带这些批的 id**；管理员只能凭 `barrierId` 查。**判据：绿色 run 不等于全部完成**——continue-on-failure 把超时伪装成成功，幽灵写批要靠 timedOut/stillRunning 识别，barrierId 是事后追查的唯一钥匙。
+- **失败告警按 flow version 去重 24h，批可能抢走父的告警**：批共享父的 flow version→先失败的（批或父）claim 告警，另一个静默 24 小时；告警链接指向真实 run 但批 run 不在主 runs 列表（从父进入）。**判据：告警去重键含版本会让子 run 静默父 run**——"没收到父告警"不等于父没失败，可能被批的去重窗口吞了。
+- **嵌套扇出经 callable flow 无界**：批 body 不能直接放另一个 Process in Batches（平台拒绝），但**可以调用一个自身含批处理的 flow**→再次扇出；每步 10000 顶只管单步的批，**跨层总量无界**；重试外层 flow 按深度×宽度乘倍重执行。**判据： per-step 限额不等于 per-tree 限额**——递归扇出要自己设总量闸，平台只挡直接嵌套不挡间接递归。
+- **批日志可能先于父过期**：retention 从每个 run 自身最后写入算，父最后写→正常偏差分钟级（30 天窗口），批暂停在 approval 时偏差可达天级；过期批显示"Logs no longer available"。 wedged 批把父 parked paused 至 paused-run timeout（默认 30 天）而非一小时内浮现，救济=取消父（paused 可取消）。
+- **提升层**：工作流 / 工具（扇出可靠性）。触发词：重试重跑已成功批、99 批副作用重演、扇出爆炸半径全列表、运行中批不可停、取消传播边界、嵌套 approval 不可取消、Continue on Failure 超时幽灵写、timedOut stillRunning、barrierId 追查、绿色 run 不等于完成、告警去重 flow version、批静默父 24h、嵌套扇出无界、callable flow 递归、per-step 不等于 per-tree、批日志先过期、wedged 批 parked 30 天。

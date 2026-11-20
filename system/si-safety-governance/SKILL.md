@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.39.0
+version: 3.40.0
 module: SI
 modules: SI,EI
 ---
@@ -567,3 +567,10 @@ modules: SI,EI
 ## r1002B · webhook_signing_key 条件披露：deploy 响应仅在 OAuth 认证+供给 webhook_url 时返回签名密钥——浏览器 token 拿不到，验签密钥是服务端专属资产（来源：pipedream 官方文档 `connect/api-reference/deploy-trigger.md` 44,763B `3d5faf271db9`，2026-11-21 r1002B 一手实拉逐串命中 `webhook_signing_key ... Only returned for OAuth-authenticated requests when webhook_url is supplied`；webhook_signing_key 全库 0 命中——si536 管 x-pd-signature 验签算法面，av253-256 管 project 级 signing_key_set 存在≠可得，本条管 deploy 级密钥的条件披露面，三者互补不重复）
 
 - **★签名密钥披露双条件：OAuth 认证（服务端）AND 请求供给了 webhook_url——缺任一不返回**：DeployedComponent.webhook_signing_key（nullable）仅在两条件同时满足时出现在 deploy 响应。判据：**验签密钥是服务端专属资产**——浏览器 Connect token 部署的触发器拿不到 signing key，验签只能在服务端做（与 si r1001A 七个服务端专属 scope 同构：密钥面天然排除客户端）；**没传 webhook_url 就没有密钥**——用 workflow_id 消费事件的部署不返回 signing key（事件走平台内部通道不经外部 webhook，无需验签）；密钥在 deploy 响应一次性给出，**当时不存后续要回读须走 retrieve/regenerate 面**（衔接 av253-256 披露纪律：存在≠可得）；与 si536 分工：那条管"拿到密钥后怎么验"（x-pd-signature/恒时比较/raw body/300s），本条管"什么条件下才拿得到"。**提升层**：工具（密钥披露契约）/ 工作流（验签架构必须服务端）。触发词：webhook_signing_key 条件披露、OAuth only、webhook_url 供给才返回、浏览器 token 拿不到、workflow_id 消费无密钥、deploy 响应一次性、验签服务端专属、si536 衔接。
+
+## App Override 治理四面：敏感字段不可预填 + null 清绑定 + 删配置不撤授权 + owner 两级继承（r1003A，来源：Pipedream 官方《Update app override》connect/api-reference/update-app-override.md 13044B b2b3ab45dc88 + llms.txt 索引 delete-app-override 描述 2026-11-21 实拉，与 §授权生命周期与吊销传播 r339A 分工——那条管"吊销传播概念"，本条管"override 配置面的具体治理机制"；与 r1002C null≠absent 分工——那条管"读侧嵌入省略语义"，本条管"写侧 null 清除语义"，0 命中新增量）
+- **cfmap 敏感（password 型）字段被拒 400**："sensitive custom field cannot be pre-defined"——预填面≠全字段，密码型 custom field 不能进 cfmap（UpdateAppOverrideOpts.cfmap keyed by app's custom field names，Sensitive fields rejected）。**判据：预配置授权要区分可预填与不可预填字段**——把密码塞进 override 预填是平台级拒绝，不是建议；敏感字段必须留给终端用户当场输入。
+- **oauth_app_id 传 null 清除绑定（写侧 clear 语义）**：UpdateAppOverrideOpts.oauth_app_id nullable，"Pass null to clear it"——与读侧 null≠absent（r1002C：嵌入资源省略字段）相反，写侧 null 是**主动清除**指令。**判据：null 的语义随读写方向翻转**——读侧 null=不适用/absent=省略，写侧 null=清除既有绑定；API 契约要按方向分别声明 null 含义。
+- **删除 override 不影响已用它连接的账户**：索引原文"Delete an app override without affecting accounts already connected with it"。**判据：删配置≠撤授权**——override 是连接时的模板，已建立的账户授权独立存活；要吊销已有连接必须走账户删除/授权吊销，删 override 只影响未来连接。这是 r339A 吊销传播的具体实例：配置面删除不传播到已授权资源面。
+- **owner 两级继承（workspace o_ / project proj_）**：AppOverride.owner_id 是 workspace（o_...）或 project（proj_...）；list-app-overrides/list-oauth-clients 均"including the parent workspace's"——project 继承 workspace 级 override/client。**判据：override 解析要查两级 owner**——project 级找不到不代表没有，workspace 级可能兜底；审计"这个 app 用哪个 client"要沿 owner 链向上查。
+- **提升层**：工具 / 工作流（授权配置治理）。触发词：app override、cfmap、敏感字段不可预填、password 型 400、oauth_app_id null 清除、写侧 clear 语义、null 语义随方向翻转、删 override 不撤授权、配置删除不传播、已连接账户独立存活、owner 两级继承、workspace project、parent workspace 兜底、override 解析查两级。
