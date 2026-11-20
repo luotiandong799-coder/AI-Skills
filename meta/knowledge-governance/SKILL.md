@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.51.0
+version: 1.52.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -624,3 +624,11 @@ modules: MI,KI
 - **默认视图按"当前有效"过滤，历史视图含被取代但不含被撤回**：默认 lookup / search / 连接 / 记录 / 状态计数**都用当前有效性，先把失效记录及其依赖排除**；**精确记录与历史读取仍可用**；**历史检索包含被取代记录、绝不含被撤回记录**；**被失效依赖隐藏的页面仍可按精确 ID 编辑修复**。
 - **receipt 里的"未解决影响"要跟进，不会自动修复**：纠正 / 撤回 / 取代的 receipt 会返回**受影响的关系端点**，这些是**未解决影响而非自动修复**；**不会重写散文副本、不会级联、不会删除**——需要后续按清单逐项检查处理。
 → **提升层**：工作流（知识生命周期）/ 可复用 Skill（账本式写入）。触发词：纠正=修订+新记录、一次 journal 一个 receipt、撤回非删除、无 unwithdraw、取代不成环、只认第一替换、undo 限本工具、当前有效过滤、历史含 superseded 不含 withdrawn、未解决影响要跟进。
+
+## r982C · 知识复盘自动化的会话边界与合并默认值
+
+（来源：OpenClaw 官方《Knowledge maintenance》`docs.openclaw.ai/plugins/knowledge/maintenance` 248,227 B / `618200ccfe9c`，2026-11-20 r982C 本轮实拉；逐串命中 `must run in a session without the Control UI` / `open a new conversation in the owner's direct chat` / `the conversation creates the automation` / `loses access: start the scribe again from a new conversation` / `The default result is no change` / `retires up to 10 written Timelines, and review up to 5 pages`）
+
+- **（r982C-1）agent 复盘必须跑在"没有 Control UI 的会话"里，并由 owner 的直接会话开新对话发出那条 prompt；automation 由该对话创建，每轮换新会话；会话被 reset/removed 就失去访问**：与确定性 relink 分离的 **agent review**（Scribe consolidation）会**编辑私有知识**，所以它的 automation **必须在一个不带 Control UI 的会话里运行**，并**在 owner 的直接会话里新开一个对话、发送 Scribes 页会发送的那条 prompt**；**是这条对话创建了 automation**，之后**每轮都在全新会话里跑**；**scribe 的会话一旦被 reset 或移除，它就失去访问权，必须从新会话重新启动**。→ 判据：**权限是会话属性**——"有 automation 在跑"不等于"它还有权限改知识"；把配置抄到另一个会话，等于换了个没有授权的作者。**提升层**：工作流/治理。
+- **（r982C-2）合并的默认结果是"不改变"：只有破引用与被更新 claim 推翻的事实才动；重构或拆页必须在报告里写明理由，且不得丢引用**：若页面**State 已是最新、章节也符合其类型**，默认只做**破引用修复**或**被更新 claim 推翻的事实更正**；**重构、拆页需要报告里点名理由**；有日期的段落与手写 Timeline 要**撤入 State、claims 与 source note**，**不丢任何一条引用**；每轮处理未链残留、**最多撤 10 条手写 Timeline、最多复盘 5 页**，进度记在 checkpoint note 上。→ 判据：**知识库整理的价值在"少改"**——改动必须自带理由与上限，否则"整理"就是批量重写。**提升层**：可复用 Skill/工作流。
+- **触发词**：agent review、Scribe consolidation、session without Control UI、owner direct chat、conversation creates the automation、fresh session、loses access、default result is no change、broken citation、newer claim contradicts、restructuring needs a reason、retire Timelines into State、up to 10 Timelines、up to 5 pages、checkpoint note。
