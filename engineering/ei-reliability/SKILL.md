@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.21.0
+version: 2.22.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -322,3 +322,13 @@ version: 2.21.0
 - **★故意留活的进程会被转成后台会话并给 PID/session；一次性 run 退出时留下它们并打印**：每个“命令故意留下”的进程及其后代**各自成为一个后台会话，工具结果给出进程 ID 与会话 ID**；**OpenClaw 按进程身份停它**，进程退出后 5 秒内检查并丢弃会话；**只有一次性 run 在退出时保留它们并打印出来**，其余场景在会话重置/删除/归档、隐藏子代理结束或 Gateway 停止时停掉。→ 判据：**“留下”必须变成“有主的会话”**——没有 PID 与会话 ID 的孤儿进程，既停不掉也查不清。
 - **★macOS 上 double fork 逃出进程组就完全不可见：不跟踪、重启也不停**：**在 macOS，一个离开命令进程组（double fork）的进程对 OpenClaw 不可见：不被跟踪，且会话重置、子代理结束、Gateway 停止后仍在跑**；原文建议**需要最终输出时就留在 shell 前台跑**。→ 判据：**“我托管了它”不覆盖所有派生物**——对会自去进程组的程序，要么放前台，要么接受“它不受管”的事实并写进验收。
 - **提升层**：工具（完成判定与进程句柄）/ 工作流（长任务放前台或重定向）/ 可复用 Skill（后台执行验收清单）。
+
+## r988A · 内部钩子运行契约五条：重载原子替换 · 串行 family→exact · 无超时/重试/恰好一次 · 信任代码非沙箱 · workspace 目录进进程级 registry 需自筛（来源：docs.openclaw.ai `automation/hooks` 269,137B / sha256 1cfec381c00d，2026-11-20 r988A 本轮重新实拉；逐串命中 `Internal hooks are trusted code, not sandboxed scripts` / `Config reload prepares the selected handlers before replacing them together` / `If a selected handler cannot load, the previous handlers stay active` / `An event already running finishes with its original handlers` / `family listeners first, then exact listeners, in registration order within each group` / `catches and logs thrown errors, and continues to later handlers` / `There is no general handler timeout, cancellation signal, durable event queue, automatic retry, or exactly-once guarantee` / `loads directory hooks from its selected workspace into a process-wide registry`）
+
+- **（r988A-1）重载是"全成再换"，失败保留旧 handler；已在跑的事件用旧 handler 跑完**：配置重载先准备所有被选中的 handler，全部就绪才一起替换；**判据：热重载的安全性来自旧版本仍在岗**，只验证"新 hook 能加载"不够，要故意制造一个加载失败，确认旧 handler 仍工作。
+- **（r988A-2）同一事件内 handler 串行：先 family 监听器、再 exact 监听器，组内按注册序；抛错被捕获记录后继续跑后面的**：**判据：注册顺序是行为契约的一部分**——依赖顺序的副作用必须显式排在前面，不能指望并行或"谁先加载谁先跑"。
+- **（r988A-3）没有通用超时、取消信号、持久事件队列、自动重试、恰好一次**：事件运行会与会话重置、消息通知、patch 通知重叠；**判据：hook 里的副作用必须短、可重复、幂等**，网络调用自设超时并限数据量；需要持久作业生命周期就交给真正的 automation/service，别把 hook 当队列。脱离 handler 等待边界的异步工作可能活过会话甚至进程。
+- **（r988A-4）内部 hook 是受信任代码，不是沙箱脚本**：它拿到 Gateway 进程的文件系统、网络与环境访问权；**判据：启用前审代码**，尤其来自工作区或下载包；"只是个 hook"不构成降低审查级别的理由。
+- **（r988A-5）workspace 目录钩子被装进进程级 registry，必须自行按 agent/session 过滤**：目录加载不是策略门，一个 handler 要参与某事件得自己判断归属；**判据：进程级注册 + 无过滤 = 全租户生效**；同时注意相关命令要在 Gateway 主机上跑，不会通过 RPC 去更新远端 Gateway。
+
+- **提升层**：工具（hook 运行时契约）/ 工作流（重载与幂等设计）。触发词：hooks trusted code、reload 全成再换、family then exact、no timeout/no retry/not exactly-once、process-wide registry、filter by agent。

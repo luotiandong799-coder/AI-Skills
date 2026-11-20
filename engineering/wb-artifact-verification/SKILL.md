@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.466.0
+version: 2.467.0
 agent_created: true
 module: VI
 modules: VI
@@ -607,3 +607,12 @@ modules: VI
 - **（r984C-8）改完锚点还在：把同一批评论当验收清单复用**：评论**在 agent 修改后仍保持钉住**，可直接用来**核对修复是否真的落到了那几行**。→ 判据：**提问题时顺手生成验收项**——同一组锚点在"改前"是需求，在"改后"是验收集，不必另写一份检查表。
 
 - **提升层**：工作流（评审回路的锚定与批量）/ 可复用 Skill（"行锚复用为验收清单"）。触发词：pin to exact line、follows the line when diff shifts、single prompt all comments、line-anchored、one revision pass、comments stay pinned、verify the fix。
+
+## r988A · 备份命名空间靠 device claim 防碰撞 · 空挂载点不自动成为存储 · 按对象独立密钥且换 passphrase 不重加密（来源：docs.openclaw.ai `concepts/storage-locations` 253,002B / sha256 e05abfb4b773，2026-11-20 r988A 本轮重新实拉；逐串命中 `OpenClaw never creates the configured root directory` / `an empty mountpoint must not silently become storage` / `durable Gateway device ID, hostname, and claim time` / `A different device ID refuses the backup and records a failed attempt` / `Backup creation checks the claim before archiving and again before retention` / `only when explicitly passed` / `does not re-encrypt existing data` / `Losing either can make encrypted objects unreadable`）
+
+- **（r988A-1）备份命名空间由 durable device ID + hostname + claim time 认领，不同 device ID 直接拒绝并记一次失败尝试**：这样主机名碰撞不会把两台机器混进同一命名空间；**且 claim 在归档前校验一次、在保留(retention)前再校验一次**——**判据：归属校验要覆盖"写入"和"删除"两端**，只在开头验一次，长任务跑到清理阶段就可能删掉别人的备份。克隆副本并发运行必须换独立命名空间；恢复出来的安装保留原 device 身份，可续用原命名空间。
+- **（r988A-2）存储根目录永不自动创建，空挂载点不会静默变成存储**：必须先挂盘、建目录、再显式初始化，初始化后跑一次写/读/删闭环验证；缺少 root 会被拒绝，且不会覆盖已存在的对象键；**判据："初始化成功"以一次真实写读删为准**，不是以配置被接受为准。以同一加密设置与 passphrase 重复初始化是安全的。
+- **（r988A-3）加密是每对象独立密钥的 AES-256-GCM 流式加密；改 passphrase 不会重加密既有数据**：provider 仍能看到对象名与初始化 marker，加密只保护内容；**丢 passphrase 或丢 marker 任一都可能导致密文不可读**——**判据：passphrase 与 marker 要分开备份**；轮换 passphrase 后旧对象仍是旧密钥，别假设"换了就全换了"。
+- **（r988A-4）provider 配置是有限、有界的 JSON：≤32 层嵌套、4096 值、每对象 512 键、字符串 65,536、序列化 ≤256 KiB；凭据必须是有效 SecretRef**：**判据：把 provider 配置当不可信输入校验**，超界的"合法 JSON"也应拒绝；SecretRef 在 provider 真正需要前一直只是引用。
+
+- **提升层**：工作流（备份归属与恢复验收）/ 工具（存储初始化与加密边界）。触发词：device ID claim、hostname collision、claim before retention、empty mountpoint、never creates root、per-object key、re-encrypt、SecretRef bounded JSON。
