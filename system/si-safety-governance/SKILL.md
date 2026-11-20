@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.17.0
+version: 3.18.0
 module: SI
 modules: SI,EI
 ---
@@ -448,3 +448,11 @@ modules: SI,EI
 - **（r992A-3）能力面升级不自动扩权：老客户端要重连才拿到新工具**：平台新增 agent 管理工具后，**此前连接的 MCP 客户端必须重连**才能获得新权限；关闭实例级 MCP 则**一次性断开并撤销所有客户端**。→ 判据：**授权集是连接时快照**；"服务端上了新功能客户端就能用"是错误假设，反过来这也是防权限静默膨胀的护栏。
 
 - **提升层**：工具（MCP 曝光与授权模型）/ 工作流（暴露面审计口径）。触发词：instance-level MCP、per-workflow enable、search previews only、not client-scoped、permissions frozen at connect、revoke disconnects、reconnect for new tools。
+
+## r992B · 逐消息鉴权与存在性隐私：权限每条消息重查 · 跨域探测与"不存在"同答（来源：docs.n8n.io `build/ways-of-building-workflows/n8n-assistant.md` 17,379B / f4713f8f8e33，2026-11-20 r992B 本轮 .md 实拉；逐串命中 `n8n checks them on every message rather than once at the start` / `If you lose access to the project, n8n Assistant stops reading it` / `gives the same answer as looking up a missing entry` / `don't reveal whether an entry exists in another project` / `Your credential secrets are never sent to the AI`）
+
+- **（r992B-1）助手读环境用调用者本人的权限，且每条消息重查**：不是会话开始查一次——**权限在每条消息上重新校验**，中途失去项目访问权，助手立即停读该项目。→ 判据：**长会话里的授权是持续判定不是入场券**；会话中途撤权而助手还在读，就是权限残留。
+- **（r992B-2）跨边界 ID 探测必须与"不存在"返回同一答案**：查一个属于其他项目的活动条目 ID，返回与查缺失条目**完全相同**——**不泄露"那条在别处存在"**。→ 判据：**错误响应也是信息面**；"无权限"与"不存在"分开答，等于给了攻击者一个存在性枚举 oracle。
+- **（r992B-3）秘密永不进 AI，描述可以进但描述里不许藏秘密**：凭据 secret 从不发给模型；模型可读**凭据描述**用于在同类型凭据间选择（生产/测试账号），选不清就问人；**描述会进模型上下文，所以 API key/密码/token 不许写进描述**；新凭据在标准凭据界面或浏览器直填录入，不经聊天。→ 判据：**"能进模型的字段"要按泄露面审计**——描述这类辅助字段最容易被当成安全区顺手塞秘密。
+
+- **提升层**：工具（逐消息鉴权、同答防枚举）/ 工作流（凭据描述审计）。触发词：per-message permission check、lose access stops reading、same answer as missing、existence oracle、secrets never to AI、credential descriptions audited。

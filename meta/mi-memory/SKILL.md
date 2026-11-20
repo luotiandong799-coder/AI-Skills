@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.10.0
+version: 2.11.0
 module: MI
 modules: MI,AI
 ---
@@ -209,3 +209,10 @@ modules: MI,AI
 - **（r989A-4）事件型意图是带状态机的表，不是一句"记得提醒我"**：字段含关键词、可选触发 embedding、频道与发送者范围、过期时间、**触发预算（默认 3 次）**、**冷却（默认 24 小时）**、**90 天后过期**，且**每轮最多注入 3 条**；状态显式分为 pending/armed/fired/done/cancelled/expired；匹配走规则预筛、**不调模型**。→ 判据：**防骚扰要写成结构配额**（次数/冷却/过期/每轮上限），靠提示词"别太啰嗦"必然失效。
 
 - **提升层**：工作流（记忆整合验收）/ 工具（意图表结构）。触发词：bounded fraction、fallback to append-only、smallest bootstrap limit、leave eligible、precondition not score penalty、fire budget 3、cooldown 24 hours、expiry 90 days、3 intents per turn。
+
+## r992B · 聊天中的持久规则自动毕业为偏好：触发语句 · 可见卡片 · 权限闸（来源：docs.n8n.io `build/ways-of-building-workflows/n8n-assistant.md` 17,379B / f4713f8f8e33，2026-11-20 r992B 本轮 .md 实拉；与 r943B 偏好分层/r961B2 个人偏好五条分工——那些管加载与覆盖，本条管捕获入口；逐串命中 `When you state a lasting rule in the chat` / `saves it as a preference that applies only to you, in every project` / `shows a card with the saved text` / `Save preferences from chat permission`）
+
+- **（r992B-1）"从今以后"类语句是毕业触发器，且毕业动作必须可见**：用户在聊天里说出持久规则（如"以后总是接一个 error workflow"），助手**自动存为仅本人、全项目生效的偏好**，并**展示一张带原文的卡片**——可编辑文本、改作用域或删除。→ 判据：**episodic→semantic 的毕业要有显式触发词与可见回执**；静默毕业会让用户不知道哪句话变成了永久规则。
+- **（r992B-2）自动捕获本身是可治理的权限项**：实例管理员可用 **"Save preferences from chat"** 权限整体关掉聊天自动存偏好；每次回复还能查看**本次实际应用了哪些偏好**。→ 判据：**捕获入口与应用清单都要可审计**——前者防"不该记的记了"，后者防"记了却没生效/生效了却不知道"。
+
+- **提升层**：工作流（偏好捕获与回执）/ 工具（捕获权限闸、应用清单）。触发词：lasting rule trigger、auto-save preference、visible card edit/scope/remove、Save preferences from chat、applied preferences per reply。
