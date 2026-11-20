@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.33.0
+version: 2.34.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -409,3 +409,8 @@ version: 2.33.0
 
 - **★同一 cron 按创建入口不同在不同钟点触发：MCP 省略 timezone=null=实例时区，UI=浏览器时区**：官方 live 验证——经 MCP 建任务省略 `timezone` 存为 **null**、按**实例时区**跑；UI 建的任务默认**浏览器时区**。**replace 语义**：省略 timezone=**保留旧值**，显式传 null 才重置为实例时区。配套版本语义：**定时运行用已发布版**（草稿上加任务在 publish 前什么都不做），UI"Run now"跑的是**草稿**——测试绿≠定时行为（与 r995B 子级 draft/publish 不对称同族）。→ 判据：**定时任务必须显式写 timezone**，且验收要断言"下一次触发时刻"而非只看 cron 表达式；跨入口迁移任务先核对时区字段。**提升层**：工具（null/省略/null 重置三态）/ 工作流（显式时区+触发时刻断言）。
 - **★无人值守 objective 三要素：结果去哪、空了怎么办、只给免审批工具**：定时运行**没有人可回复**——objective 必须写明输出去向（"post in #ops"/"DM @alice"）且 Agent 要有能送达的 channel/node 工具，只写"总结"=产出没人看的总结；**必须写空态行为**（"If there were none, post nothing"），否则可能每天早上发"nothing to report"；审批工具会让运行停在永远没人答的等待上（r994B si 已落，只给免审批安全工具）。每次运行是独立会话、episodic 记忆归属任务本身。→ 判据：**objective 是完整规格不是愿望**——输出去向/空态分支/工具安全面三项缺一就是残缺规格；与 r994C"空态三静默"同族，这条是提示词规格面的空态。**提升层**：工作流（objective 规格三要素）/ 可复用 Skill（无人值守规格审计）。
+
+## r996B · 列类型不可原地改与首日定型、无 offset 的 keyset 分页与同步水位（来源：github.com/n8n-io/skills `n8n-data-tables-official/references/SCHEMA_DESIGN.md` 11,130B `82236b68d37f` + `OPERATIONS.md` 5,759B `5e65041d68ac`，2026-11-20 r996B 全文实读；类型不可变/keyset/水位 0 命中；与 ei r994C"补偿三选一/级联单选/自增 id 非跨系统标识"增量合并——那条管写序列与标识，本条管 schema 演化与读取分页；matchType 显式 AND 已在 r994C 触发词覆盖不重复）
+
+- **★列类型不可原地改——首日类型选择粘滞终身，改型是四步迁移不是 ALTER**：轻量表只有四原语（string/number/boolean/date），列一旦 string 就永远 string 直到新建列迁移；改型路径=加新列→工作流复制数据→删旧列→新列改名，成本远高于首日选对。首日纪律：要做数学的用 number 不用 string、布尔 flag 用 boolean 不用 'yes'/'no' 字符串、显式时间戳用 date（区别于自动 createdAt/updatedAt）；系统三列（id/createdAt/updatedAt）不声明、按已存在设计。健康表判据：3–12 列（超过考虑拆表）、每列至少被一个工作流引用（周期审计删死列）、名字对没写过工作流的读者自明。**映射模式默认 defineBelow**（显式逐列表达式，重构可读）——autoMapInputData 只在上游字段名与列名稳定 1:1 时用，任一侧漂移静默断映射。加列旧行得 NULL 要回填；删列永久，先确认无工作流仍读它。→ 判据：**schema 决策按"不可逆程度"排序投入**——类型不可逆最贵，首日多花十分钟；与 r994C 自增 id 条目同族：那条管标识生命周期，这条管类型生命周期。**提升层**：工具（演化约束）/ 工作流（首日定型清单）。
+- **★get 无原生 offset——大结果用 keyset 分页，增量同步用水位+ASC+捕获新 max**：limit 是每次调用的量，翻页只有两条路：returnAll:true（大表内存警告）或 **keyset 过滤重复调用**（id > 上次最后见到的 id）——没有 offset 可设，别造 offset 语义。**"处理上次同步以来的新数据"配方**：createdAt > 上次同步水位 + orderBy createdAt ASC，处理完捕获新 max 存起来做下次水位（漏掉 ASC 或漏存 max 都会丢/重数据）。排序细节：id 序=插入序；createdAt 通常一致但**表修复后可能与 id 序分叉**——按时间语义排序用 createdAt 不用 id 代理。孤儿守卫补强（对 r994C 级联单选的增量）：删父不清子→子指向不存在 id 平台不报错、join 返回空才暴露；守卫三件=删父必带子清理、**周期审计工作流扫描父 FK 不存在的子行**、默认软删（archived=true 子行仍有效）。→ 判据：**分页与同步的正确性在"水位单调+排序稳定"**——keyset 键必须与排序键同源；与 av r564A①"游标 tie-breaker"衔接：那条管并列值漏行，这条管无 offset 平台的分页形态。**提升层**：工具（keyset 契约）/ 工作流（水位同步配方/孤儿审计）。触发词：类型不可原地改、四步迁移、首日定型、number 不用 string、boolean 不用 yes no、系统三列不声明、3 到 12 列、死列审计、defineBelow 默认、autoMap 漂移、加列 NULL 回填、无 offset、keyset id 大于、returnAll 内存、createdAt 水位、ASC 捕获 max、表修复排序分叉、孤儿周期审计、软删默认。
