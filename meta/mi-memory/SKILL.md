@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.9.0
+version: 2.10.0
 module: MI
 modules: MI,AI
 ---
@@ -200,3 +200,12 @@ modules: MI,AI
 - **★文件移动与数据库清理是两个操作，中间的崩溃会留下悬空条目——这不是数据丢失，是待修**：归档源路径成功移动后，修复会**立刻在同一 SQLite worker 事务里删掉对应 recall 条目并移除其 phase signals**；**移动失败则 recall 保持完整，仍存在的源仍具资格**；但**移动与清理是分开的操作**，**两者之间崩溃或清理失败会留下 dangling entries，交给下一次夜间修复删除**；修复结果**报清理失败，但不掩盖已完成的移动**。→ 判据：**跨存储的两步操作要把“中间态”设计成可修，而不是设计成原子**——假装原子只会让崩溃后无从下手；正确做法是“留下可识别的悬空项 + 有周期修复”。
 - **★首次建库是并发的正常态，不是清理失败；已有库在清理期间受保护不被替换**：**并发的首次创建不算清理失败**；**清理期间已有数据库受保护，不会被替换**。→ 判据：**“没库”要分“还没有”与“坏了”**——把并发首建报成错误，会让人去修一个根本不存在的故障。
 - **提升层**：工具（两阶段修复与事务边界）/ 工作流（夜间修复兜底）/ 可复用 Skill（记忆工件修复检查表）。
+
+## r989A · 晋升验收门与意图配额：无界损失就回退 append-only · 预算取共享者最小值 · 装不下就延后不写 · 抗骚扰靠结构配额（来源：docs.openclaw.ai `concepts/memory-architecture` 303,669B / sha256 4f4daca263e8，2026-11-20 r989A 本轮重新实拉；逐串命中 `stands within the bootstrap file budget, and does not lose more than a bounded fraction of existing entries` / `A rejected rewrite falls back to append-only behavior for that sweep` / `the smallest configured per-file bootstrap limit among agents sharing the workspace` / `the writer preserves` / `leaves the candidates eligible for a later sweep instead of committing an oversized file` / `default cooldown of 24 hours` / `a default budget of 3 fires` / `expiry after 90 days` / `at most 3 intents injected per turn`）
+
+- **（r989A-1）整合产出是"有条件接受"：结构校验过、落在 bootstrap 预算内、且不丢掉超过有界比例的既有条目，缺一条就整次回退 append-only**；预算取**共享同一工作区的多个 agent 中最小**的那个 per-file bootstrap 上限。→ 判据：**改写要有"不合格就退回追加"的兜底**；只做结构校验不设损失上限，一次合并就能把旧结论整片洗掉。
+- **（r989A-2）"装不下"不是"截断写"：先移除较老的生成段落；仍装不下就保留原文件不动，把这批候选留到下一趟**。→ 判据：**超限的正确处置是延后，不是压扁**；提交超预算文件会把整份记忆踢出自动上下文。
+- **（r989A-3）污点在合并处拦，不在评分处扣**：晋升前先按 origin class 结构排除 `untrusted`/`system`，**这是前置条件不是分数惩罚**——召回频率再高也不能把不可信内容洗进 curated core；**经日记与主题反射的"洗白"路径同样被合并门拦**。→ 判据：**信任判定放在"能不能进"这一关，别放在"排第几"那一关**。
+- **（r989A-4）事件型意图是带状态机的表，不是一句"记得提醒我"**：字段含关键词、可选触发 embedding、频道与发送者范围、过期时间、**触发预算（默认 3 次）**、**冷却（默认 24 小时）**、**90 天后过期**，且**每轮最多注入 3 条**；状态显式分为 pending/armed/fired/done/cancelled/expired；匹配走规则预筛、**不调模型**。→ 判据：**防骚扰要写成结构配额**（次数/冷却/过期/每轮上限），靠提示词"别太啰嗦"必然失效。
+
+- **提升层**：工作流（记忆整合验收）/ 工具（意图表结构）。触发词：bounded fraction、fallback to append-only、smallest bootstrap limit、leave eligible、precondition not score penalty、fire budget 3、cooldown 24 hours、expiry 90 days、3 intents per turn。

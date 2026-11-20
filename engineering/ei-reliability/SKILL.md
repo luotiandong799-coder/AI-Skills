@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.25.0
+version: 2.26.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -357,3 +357,12 @@ version: 2.25.0
 - **（r988C-3）会话来源决定要不要 checkout**：仅 GitHub 仓库的会话不需要 Gateway checkout；从 Gateway checkout 起的会话保留本地未发布内容；空工作区用共享运行时镜像而不是仓库快照。→ 判据：**先问"这份工作依赖本地未提交内容吗"**，再决定镜像/快照路线。
 
 - **提升层**：工作流（资源释放与复用判据）/ 工具（快照失效条件）。触发词：release confirmed、cleanup retried、charges continue、fork refresh checkout、setup recipe cold build。
+
+## r989A · 通道健康是"三域 + 两态"：连通≠准入 · 无信号≠坏 · 判决随下次启动清除 · 宽限必须有界（来源：docs.openclaw.ai `gateway/health` 331,181B / sha256 11143b106924，2026-11-20 r989A 本轮重新实拉；逐串命中 `Channel connectivity and inbound admission are separate failure domains` / `not a single inbound message` / `absence means "no signal", never "broken"` / `There is no traffic-staleness heuristic` / `The ingress verdict describes the account's last start attempt and is cleared by the next one` / `a living PID does not justify indefinite grace` / `health-monitor: restarting (reason: ingress-unavailable)`）
+
+- **（r989A-1）传输健康与入站准入是两个失败域**：通道可能**连接健康、回复照常发出**，但持久 ingress 队列打不开，于是**一条入站都进不来**；启动失败时账号被记为"无法接收"，而**出站仍可能正常**。→ 判据：**"消息发得出去"不能证明"消息进得来"**；排障先问是哪个域。
+- **（r989A-2）缺失状态不等于故障**：从不报告 ingress 状态的通道**不受影响**，`absence` 的语义是"无信号"，**永不是"坏了"**；系统**没有流量陈旧启发式**，安静通道不会因为没有消息被判不健康。→ 判据：**判据表里要有第三态"未观测"**；把没上报当失败，会把正常通道反复重启。
+- **（r989A-3）ingress 判决是"上一次启动尝试"的快照，下一次启动即清除**：恢复因此走普通重启路径，日志记 `health-monitor: restarting (reason: ingress-unavailable)`；**反复重启说明不是瞬时故障**，要去看被拒绝打开的那个错误。→ 判据：**状态词要写清"这是哪次尝试的结论"**；不写清就无法区分瞬时与持续。
+- **（r989A-4）宽限有界**：慢启动期恢复仍等同一个 channel-startup barrier，**60 秒监视宽限到期不提前拉起 provider**；重连有 2 分钟宽限期（`healthState: "reconnect-grace"` 不算整体失败）；但**活着的 PID 不构成无限宽限**。→ 判据：**宽限是给"正在收敛"的窗口，不是给"还没死"的借口"**。
+
+- **提升层**：工作流（健康判读）/ 工具（三态状态词）。触发词：separate failure domains、inbound admission、no signal never broken、verdict cleared by next attempt、startup barrier、60-second grace、living PID。

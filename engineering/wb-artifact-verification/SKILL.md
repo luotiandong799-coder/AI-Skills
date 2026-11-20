@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.467.0
+version: 2.468.0
 agent_created: true
 module: VI
 modules: VI
@@ -616,3 +616,11 @@ modules: VI
 - **（r988A-4）provider 配置是有限、有界的 JSON：≤32 层嵌套、4096 值、每对象 512 键、字符串 65,536、序列化 ≤256 KiB；凭据必须是有效 SecretRef**：**判据：把 provider 配置当不可信输入校验**，超界的"合法 JSON"也应拒绝；SecretRef 在 provider 真正需要前一直只是引用。
 
 - **提升层**：工作流（备份归属与恢复验收）/ 工具（存储初始化与加密边界）。触发词：device ID claim、hostname collision、claim before retention、empty mountpoint、never creates root、per-object key、re-encrypt、SecretRef bounded JSON。
+
+## r989A · 诊断包与预览的取证口径：包=待审机密 · 只记运维事实不记内容 · 计数是"已准入"不是普查 · 关代理≠停服务（来源：docs.openclaw.ai `gateway/diagnostics` 427,741B / sha256 897006d56847 + `gateway/portals` 296,852B / sha256 89c99f17fab9，2026-11-20 r989A 本轮重新实拉；逐串命中 `Treat diagnostics bundles like secrets until reviewed` / `It captures operational facts, not content` / `Pending does not prove the ping was unsent; completed does not prove peer receipt` / `Counts represent successful admitted launches, not a census of grandchildren` / `Opening a portal allocates its proxy route; it does not inject environment variables` / `Closing the portal only closes the proxy; it does not stop the server` / `Omission is not proof of reachability either` / `Inspect the application separately before claiming a working preview`）
+
+- **（r989A-1）诊断包先当机密、后当证据**：打包后再脱敏也只覆盖"非密钥的配置形状"与"已脱敏的日志摘要"，**未审阅前按秘密处理**；它记录的是**运维事实，不是内容**——拿它证明"用户说了什么"会得到错误结论。→ 判据：**取证先定"这份材料能证明什么、不能证明什么"**，再决定能否外发。
+- **（r989A-2）计数与状态的语义要按定义读**：`pending` 不证明 ping 没发出，`completed` 不证明对端收到；**计数是"成功准入的启动数"，不是孙进程普查**；未知字段直接省略。→ 判据：**把"计数"当"实况"是最常见的假证据**；结论只能写到定义允许的强度。
+- **（r989A-3）开预览只分配代理路由：不注入环境变量、关掉代理不停服务、省略不等于可达**；云工作机上的开发服务器跑在 worker 上，经 TLS-pinned 节点通道连回环端口；**要声称"预览可用"，必须另起一次顶层启动验证应用本身**。→ 判据：**"路由通了"与"应用能跑"是两件事**；把代理关闭当停机，会留下后台服务与计费。
+
+- **提升层**：验证（证据口径）/ 工作流（预览取证）。触发词：bundles like secrets、operational facts not content、pending not unsent、admitted launches not census、closing proxy not stopping server、omission not reachability、top-level launch。
