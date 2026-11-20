@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.5.0
+version: 3.6.0
 module: SI
 modules: SI,EI
 ---
@@ -350,3 +350,8 @@ modules: SI,EI
 - **模型与审查参数归 helper 所有，调用方只给目标与显式覆盖**：**model / thinking / severity / prompt / pass 规划 / 超时默认值都由已安装的 helper 拥有**；**明确禁止的模型覆盖被拒绝**；**允许列表为空是错误**；**reviewer 执行失败后不做模型替换**——换模型补审=把第一次审查的证明作废。
 - **"有 findings"才算完成；失败绝不换引擎**：`failed / interrupted / oversized / mismatched / incomplete` 一律 error；**报告 + 状态上限 8 MiB**，超出给"拆分审查"诊断且**不静默截断**；**并发调用各自持有独立的交换与结果**。
 → **提升层**：工具（审查执行器）/ 工作流（评审信任链）。触发词：autoreview、只读审查包、writable alias、空工作区、no host tools、宿主 Git 不替代、90 秒不适用、48 小时 allowance、helper 拥参数、无模型替换、split-review。
+
+## r982A · 跨会话提示与会话回放的两条信任边界（来源：同上《Transcript hygiene》`docs.openclaw.ai/reference/transcript-hygiene` 289,735 B / `eaa7d2b9054f`，2026-11-20 r982A 本轮实拉）
+
+- **★别的会话送来的提示必须在持久化时就打来源标记，好让当前模型把"外部会话输出"与"外部终端用户指令"分开**：agent 通过 `agent_send` 往另一个会话发提示（含延迟回复送达请求方）时，**在路由提示正文之前持久化该标记**，标记含**来源会话、渠道、工具（可得时）**；可见文本与 provenance 元数据**双双标记该轮为 inter-session**；上下文重建时，**只带 provenance 元数据的老 inter-session 用户轮也补上同一标记**。→ 判据：**"谁说的"是注入防御的第一字段**——没有标记，另一会话（或它读到的网页）说的话在受害者眼里就是用户本人说的；补标记只能在写侧与重建侧做，不能靠模型事后推断。**提升层**：安全边界/工具（来源标记）。
+- **★已完成的历史调用/结果对即便工具被禁用、移除或不在当前目录里也照样回放，但"回放"不等于"广告或授权"**：原文写**`Completed call/result pairs remain history when their tool is disabled, removed, or unavailable`**，其名字仍须语法合法；**畸形调用、歧义配对、合成补结果不享有该例外**；**`Replaying a completed pair does not advertise or authorize`** 该工具。→ 判据：**历史事实与当前能力面必须分离**——删历史会让模型失去"做过什么"的记忆；把回放当授权，则一次旧调用就成了绕过 tool policy 的后门。**提升层**：安全边界（能力面 vs 历史）/ 工具。
