@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.920.0
+version: 3.922.0
 agent_created: true
 module: EI
 modules: EI
@@ -9165,3 +9165,21 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **（r984C-5）"没检查"与"检查通过"要分两档写进结论**：启动自检的语义是**发现明显问题**，不是**担保全部健康**；完整核对属于独立命令的职责。→ 判据：**自检报告只能写"已查 M 条、未查 N 条、发现 K 个问题"**；把三者压成一句"正常"，后续排障会从错误的起点开始。
 
 - **提升层**：工作流（启动自检与缺口披露）/ 可复用 Skill（"自检 ≠ 全检"的写法）。触发词：initial inventory、five-second aggregate budget、jobs not checked、doctor --lint、bounded self-check、coverage gap。
+
+## r985A · 诊断收尾要分"当前问题/可选改进"，修好一条要从汇总里消失（来源：docs.openclaw.ai `cli/doctor/checks` 306,354B / `2ffdcde07fcd`，2026-11-20 r985A 本轮实拉；逐串命中 `The final Doctor summary separates current problems from optional improvements` / `Successful repair removes the resolved finding from the final summary` / `A repair that was skipped or failed keeps its next step visible` / `Recommended improvements do not require stopping a healthy Gateway simply to clear the summary` / `A pending request alone does not mean existing Gateway access is broken` / `This observation does not prove those clients caused the pressure`）
+
+- **（r985A-3）最终汇总必须两类分栏：当前问题 vs 可选改进，别混成一个待办池**：原文明确 **final summary separates current problems from optional improvements**；**推荐改进不需要为了"清空汇总"去停一个健康的 Gateway**。→ 判据：**"汇总非空"不等于"服务有病"**——把建议项和故障项混排，会逼人去做无收益的停机维护。
+
+- **（r985A-4）修复状态是"发现清单"的状态机：成功即消失，跳过/失败要留下一步**：**成功的修复会把它对应的 finding 从最终汇总移除**；**被跳过或失败的修复保留其 next step 可见**。→ 判据：**报告里的条目数应该随修复减少**；修完不消失=汇总不可信，失败后不留下一步=下次还得重新诊断。
+
+- **（r985A-5）分类与严重度是两个正交维度；pending 不是坏；观察不是因果**：**category 说明"哪块需要关注"，diagnostic severity 另算**；**单有 pending 请求不代表现有 Gateway 访问已坏**；对压力来源的**观察不证明那些客户端就是原因**。→ 判据：**"有待批请求"只说明有新请求**，别据此判断访问中断；**"看到 A 和 B 同时出现"不是因果证据**——报告要分开写"观察到什么"与"证明是什么"。
+
+- **提升层**：工作流（诊断收尾状态机）/ 可复用 Skill（汇总分栏与证据措辞）。触发词：current problems vs optional improvements、repair removes finding、skipped/failed keeps next step、category vs severity、pending request not broken、observation not causation。
+
+## r985A · 加第一个命名 hook 会把"广域发现"收窄成白名单：改之前先看现在有哪些（来源：docs.openclaw.ai `automation/hooks/configuration` 251,756B / `a137af51012d`，2026-11-20 r985A 本轮实拉；逐串命中 `Adding the first named entry can narrow a previously broad selection` / `inspect existing hooks before changing it` / `Open-ended discovery, not a selection restricted to that directory or pack` / `Later extra directories win over earlier ones; the managed directory wins over extra directories`）
+
+- **（r985A-6）"只加一条"可能是破坏性变更：第一条命名条目会把开放式发现切成 allowlist**：配置原本是**开放式发现**（无命名条目、总开关开着），**加上第一个命名条目后，选择范围会收窄成"名字构成的白名单"**——原本在跑的其他 hook 会静默不再被选中。→ 判据：**改 hook 选择前先 `list` 现状，再加条目**；"我只加了一个"在发现类配置里往往是"我只留了一个"。
+
+- **（r985A-7）目录不是白名单：额外目录是扩面，后加目录压过先加的，managed 目录压过额外目录**：原文 `load.extraDirs` 是**开放式发现**而不是"只限该目录"；**后面的额外目录优先于前面的**，**managed 目录优先于额外目录**。→ 判据：**"我把 hook 放进某目录就该只跑它"是误解**——目录是搜索面，名字才是选择面；优先级顺序要写进变更说明，否则同名 hook 的生效版本会随目录顺序漂移。
+
+- **提升层**：工作流（配置收窄的副作用核查）/ 可复用 Skill（"发现面 vs 选择面"两分）。触发词：first named entry narrows、open-ended discovery、allowlist、inspect existing hooks、extraDirs expands、later dirs win、managed dir wins。

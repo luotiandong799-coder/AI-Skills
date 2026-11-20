@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.12.0
+version: 2.13.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -257,3 +257,11 @@ version: 2.12.0
 - **（r983C-1）输入在派发之前校验完，别让网关替人擦屁股**：消息正文从**UTF-8 文件**读入，读时**剥掉可选 BOM 但保留多行**；**非法 UTF-8、空提示、超过 4 MiB 的输入在 dispatch 之前就被拒**。→ 判据：**空消息/坏编码/超大载荷是调用方的错，不该走到网关再失败**——先自检形状，再谈重试。
 - **（r983C-2）CLI 绝不静默重跑同一轮**：握手瞬时失败可以重试，但**网关超时或连接关闭时命令以 stderr 提示失败，绝不自作主张再发一次 turn**；因为**网关可能已经把这一轮接受了并在继续跑**——重跑等于同一任务做两遍，副作用翻倍。→ 判据：**"没看到回复"≠"没执行"**；投递类失败先查现场（会话里有没有这轮），再决定补发。
 - **（r983C-3）"已接受"要单独核账，不能用连接状态代替执行状态**：失败后必须**验证网关是否已经跑完这一轮**，会话隔离（provider 自有 session 与主会话分开）让"看起来没发生"和"其实发生了"在同一面上同形。**提升层**：工具（输入门禁与不重跑契约）/ 工作流（失败后先核账）。触发词：agent-send、UTF-8 file body、strip optional BOM、invalid UTF-8 rejected、empty prompt、4 MiB、never silently reruns、gateway may still finish、verify state、provider-owned session。
+
+## r985A · 健康检查分"活着"与"能用"：启动没静默完，就绪必须还是红的（来源：docs.openclaw.ai `cli/gateway/query` 323,617B / `7f23593583f2`，2026-11-20 r985A 本轮实拉；逐串命中 `is a liveness check: it returns as soon as the server can answer HTTP` / `is stricter and stays red while startup plugin sidecars, channels, or configured hooks are still settling`）
+
+- **（r985A-1）`liveness` 只回答"HTTP 有人应答"，`readiness` 才回答"能不能干活"**：同一套 query 命令里，**liveness 检查在服务能应答 HTTP 的那一刻就返回**；**readiness 更严格——启动期插件 sidecar、频道、已配置 hooks 仍在 settling 时，它保持红灯**。→ 判据：**"进程起来了"与"服务可用了"是两个问题**——拿 liveness 当就绪去放流量，正好把最脆的启动窗口暴露给请求。
+
+- **（r985A-2）启动期要等的是"静默（settling）结束"，不是"端口打开"**：原文把插件 sidecar、频道、hooks 三类异步初始化列为就绪判据。→ 判据：**就绪门槛要绑定"依赖项都完成注册"**；缺一类没等，健康灯是绿的、能力是残的——排障时最容易被"健康检查好好的"误导。
+
+- **提升层**：工具（健康检查分层）/ 工作流（启动放量门）。触发词：liveness、readiness、stays red、plugin sidecars、channels、configured hooks、settling、can answer HTTP、startup gate。
