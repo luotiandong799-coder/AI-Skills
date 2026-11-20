@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.270.0
+version: 1.272.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -589,3 +589,19 @@ modules: EI
 - **★启动器备份的比对字段是类型/目标/所有权/模式/内容**：启动器备份**比较链接类型与目标，另在可保留时比较所有权**；**符号链接权限位不阻塞更新**；支持时**复制 macOS 链接模式**；**普通文件启动器仍要求模式与内容匹配**；备份校验失败时，报告**点名不同的字段与保留的失败副本**供检查后再重试。→ 判据：**"链接能打开"不算备份有效**——软链与普通文件的校验条件不同，按同一套比会漏。
 - **★预检里的"未解决服务路径"是未验证，不是"没有 Gateway 在跑"**：预检诊断会给出**更新安装与二进制、检测到的运行时、以及被检查时的服务安装**；**服务路径未解决意味着无法验证**，不是没有 Gateway；**服务管理器不可用只给警告并跳过自动重启**；**所有权拒绝必须先解决报告的不匹配再重试**；安装路径不同要先**对齐入口点**再考虑重装；**改 shell 的 Node 不会更新服务定义**，要通过目标安装的绝对启动器重试。→ 判据：**"查不到"要报"未验证"**——把它当成"不存在"，会让排障朝错方向重装。
 - **提升层**：工作流（降级判据与还原顺序）/ 工具（预检字段、启动器备份比对）/ 可复用 Skill（升级回滚检查清单）。触发词：restore verified pre-update backup、schema marker bypass、newer binary、previous package、npm link、launcher backup compare、service path unresolved。
+
+## r985B · 发布是"校验→pending→扫描→可见"的四段闸，过审扫描不阻断发布但也不等于白名单（来源：docs.openclaw.ai `clawhub/publishing` 294,469B / `5e1bc2503c17`，2026-11-20 r985B 本轮实拉；逐串命中 `stores the release as pending and runs automated security checks on that exact artifact` / `A pending release stays out of search, install, and download surfaces until the security checks pass` / `If the checks find malicious content, fail repeatedly, or time out, the release is not published` / `Plugin Inspector does not run during publish and never blocks it. After a release is accepted, ClawHub scans it with Plugin Inspector as monitoring`）
+
+- **（r985B-1）发布不是"上传即上架"：校验失败什么都不发，pending 阶段对"搜索/安装/下载"三个面全部不可见**：流程是**先校验元数据、名字、版本、文件与来源信息**，再**存成 pending 并对"那一份确切产物"跑自动安全扫描**；**pending 期间不进 search / install / download 三个面**；**发现恶意内容、连续失败或超时，就不发布**。→ 判据：**"我推上去了"与"别人装得到"之间隔着一道扫描闸**——验收发布要按"三个可见面是否出现"断言，不是按"提交成功"断言。
+
+- **（r985B-2）发布前阻断与发布后监控是两道不同性质的闸，别拿后者当前者**：**Plugin Inspector 不在 publish 期运行，也从不阻断发布**；**release 被接受后才扫，且定位是 monitoring**。→ 判据：**"发布时扫过了"和"上架后还在被监控"必须分开写**——前者是准入，后者是事后观测；把事后监控当准入，等于默认所有先上架的都已被证明安全。
+
+- **提升层**：工作流（发布闸门与可见面验收）/ 可复用 Skill（"阻断闸 vs 监控闸"两分）。触发词：pending release、out of search/install/download、malicious/fail repeatedly/time out、Plugin Inspector monitoring、never blocks publish。
+
+## r985B · 发布是内容寻址的：文件没变就跳过，但"改分类/话题"会解除跳过并强制发下一 patch（来源：同上 `clawhub/publishing` 294,469B / `5e1bc2503c17`，2026-11-20 r985B 本轮实拉；逐串命中 `Publishing skips unchanged content` / `A new skill starts ... and later changes automatically publish the next patch version` / `Passing either flag publishes even when the files have not changed` / `supplying them suspends the unchanged-skill skip`；同页 `A skill can carry at most 3 categories and at most 5 topics` / `Repeats are dropped rather than rejected`）
+
+- **（r985B-3）"发布"的判据是内容哈希，不是命令执行过：文件未变，publish 是空操作**：**发布跳过未变内容**；**新技能从初始版本起，后续变更自动发下一个 patch 版本**。→ 判据：**重复 publish 不出新版本是设计而非故障**；要发新版得让内容真的变——这能挡住"CI 每次跑都 bump 一版"的版本噪音。
+
+- **（r985B-4）只有元数据变了也算发布：传 categories/topics 会挂起"未变跳过"并强制出新 patch**：**任一个 flag 被传入，即使文件未变也会发布**；**传入它们会挂起 unchanged-skill skip**；**空值表示清空**；**重复项直接丢弃而不是报错**；上限 **3 个分类、5 个话题**。→ 判据：**"文件没改"不等于"发布内容没改"**——分类/话题是发布物的一部分；反过来说，只想整理元数据也会消耗一个版本号，改前要明确这是"改标签"还是"发版本"。
+
+- **提升层**：工具（内容寻址发布）/ 工作流（元数据变更与版本预算）。触发词：skips unchanged content、next patch version、categories/topics suspend skip、empty value clears、repeats dropped、3 categories 5 topics。

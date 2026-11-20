@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.922.0
+version: 3.923.0
 agent_created: true
 module: EI
 modules: EI
@@ -9183,3 +9183,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **（r985A-7）目录不是白名单：额外目录是扩面，后加目录压过先加的，managed 目录压过额外目录**：原文 `load.extraDirs` 是**开放式发现**而不是"只限该目录"；**后面的额外目录优先于前面的**，**managed 目录优先于额外目录**。→ 判据：**"我把 hook 放进某目录就该只跑它"是误解**——目录是搜索面，名字才是选择面；优先级顺序要写进变更说明，否则同名 hook 的生效版本会随目录顺序漂移。
 
 - **提升层**：工作流（配置收窄的副作用核查）/ 可复用 Skill（"发现面 vs 选择面"两分）。触发词：first named entry narrows、open-ended discovery、allowlist、inspect existing hooks、extraDirs expands、later dirs win、managed dir wins。
+
+## r985B · 关掉公告不等于限制工具；直投不继承"上次收件人"，坐标残缺要在派发前报错（来源：docs.openclaw.ai `automation/cron-jobs/webhooks` 271,189B / `c270a1037957`，2026-11-20 r985B 本轮实拉；逐串命中 `Disabling announcement is not a tool restriction: restrict the agent's tools separately if it must not send messages` / `Direct hooks do not inherit the main session's last recipient` / `Supplying only part of a destination ... before dispatch`）
+
+- **（r985B-5）"不发公告"只是关掉出口，不是收回能力**：原文明确 **Disabling announcement is not a tool restriction**——**要它不能发消息，必须单独限制该 agent 的工具**。→ 判据：**静音 ≠ 禁用**：关公告只影响"完成后自报"，agent 仍可用消息工具往外发；把静音当权限边界，等于留了一条没人看的出口。
+
+- **（r985B-6）直投坐标必须完整给出，且不继承主会话"最后收件人"**：**direct hooks 不继承主会话的最后收件人**；**只给部分 destination（渠道/账号/目标缺一）会在派发前报错**。→ 判据：**"以前发过给谁"不是默认目的地**——直投每次都要显式渠道+账号+目标；残缺坐标要 fail before dispatch，不能猜一个收件人补上。
+
+- **提升层**：工作流（出口权限与投递坐标）/ 可复用 Skill（"静音不是禁用"）。触发词：announcement not tool restriction、restrict tools separately、do not inherit last recipient、partial destination、fail before dispatch。
