@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.31.0
+version: 2.32.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -399,3 +399,8 @@ version: 2.31.0
 ## r994A · 内置重试开关通常无按错误码过滤：条件重试要用错误出口+条件分支自组合（来源：github.com/n8n-io/skills `n8n-workflow-lifecycle-official/references/VALIDATION_CHECKLIST.md` 10,942B / 5628a41e3a4e，2026-11-20 r994A 一手 raw 实拉逐串命中 `retryOnFail (retries on any error, no per-status filter, capped at 5 tries / 5000ms wait)` / `For 429-only or 5xx-only retry, use the error output + IF on $json.error.httpCode instead`；retryOnFail 全库 0 命中；与 wb-debug-loop §重试资格两张封闭清单分工——那条管资格分类，本条管平台内置开关的能力边界与组合修法）
 
 - **★平台内置"失败重试"开关是无差别的：任何错误都重试、无按状态码过滤、有硬上限（n8n retryOnFail 封顶 5 次/5000ms 等待）——"仅 429 重试/仅 5xx 重试"必须用错误出口+条件分支自己组合**：把状态码重试逻辑写进代码节点（`if (status===429) throw`）是反模式——正确形态是节点错误输出接 IF 条件（判 error.httpCode），命中才走重试回路。判据：**写重试策略前先查内置开关的两个能力位**——有没有按错误类型过滤、上限是多少；无过滤的开关会把鉴权错/参数错也重试满上限（纯浪费+延迟放大）；**条件重试=错误通道+分支原语的组合**，不是开关参数。与 r952A-4"重试判据是瞬时证据"衔接：那条定资格，这条给出资格在低代码平台上的落地形状。**提升层**：工具（内置重试能力边界）/ 工作流（条件重试组合模式）。触发词：retryOnFail、无差别重试、无状态过滤、5 次 5000ms 封顶、429-only 重试、错误出口加 IF、httpCode 分支、内置开关能力位。
+
+## r994C · 无事务存储的多表写：三种部分失败补偿选项 / 自增 id 不是跨系统标识（来源：github.com/n8n-io/skills `n8n-workflow-lifecycle-official/references/REVIEW_CHECKLIST.md` 39,432B / 497a98adc5a6，2026-11-20 r994C 一手 raw 实拉逐串命中 `No transactions exist; a child failure leaves the parent orphaned` / `compensating writes, idempotent retry with upsert + stable domain IDs, or soft state marker (status: 'pending' → 'complete')` / `Auto-id used as a cross-system identifier. Resets on table recreate / instance migration` / `Add a domain ID column`；对 cc"部分失败三件套"与 ed"ACID 回滚边界"的增量合并——那两条管通用记账与平台回滚能力，本条管无事务存储的具体补偿菜单与标识稳定性）
+
+- **★无事务存储里"父 Insert+子 Insert"序列没有原子性：子失败留孤儿父——设计期必须三选一补偿策略，而不是假设会一起成功**：① 补偿写（子失败时显式删/标记已写的父）；② 幂等重试（upsert+稳定域 ID，重跑整段不产生重复）；③ 软状态标记（父行 status:'pending'→全部子写成功才 'complete'，消费者只认 complete）。配套两条：级联策略每个关系显式选一种（级联删/软删 archived 标志/允许孤儿+周期清理），混用策略出静默 bug；3+ 表事务性写超出轻量存储能力边界，换真 SQL 库。判据：**"没有事务"是设计输入不是意外**——多表写序列在落第一行前就要选好补偿策略；与 ed ACID 回滚边界衔接：那条管"平台能不能回滚"，这条管"不能回滚时怎么补偿"。**提升层**：工作流（补偿策略三选一）/ 可复用 Skill（无事务多表写审计项）。
+- **★自增/系统生成 id 不是跨系统标识：表重建、实例迁移都会重置它——跨系统引用必须用领域 ID 列（customerId/requestId/arxivId 类）**：系统管理列（id/createdAt/updatedAt）由平台托管，用户声明同名列会报错或被遮蔽；把平台 id 当外部引用键，重建一次全部引用失效。判据：**标识的稳定性要按"生命周期事件"检验**——重建/迁移/导入导出后还成立的才是跨系统标识；与 r567C②"缓存键禁内存地址"同族：那条管进程内可复用地址，这条管存储层可重置序号。**提升层**：工具（标识选型）/ 工作流（schema 审计项）。触发词：无事务多表写、孤儿父、补偿写、upsert 稳定域 ID、软状态标记 pending complete、级联策略显式选一、3 表以上换真库、自增 id 重置、表重建迁移、领域 ID 列、系统列托管、跨系统标识稳定性。

@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.12.0
+version: 1.13.0
 module: OI
 modules: OI
 ---
@@ -376,3 +376,8 @@ Load these resources as needed during development:
 ## r994B · 子流程/工具契约必须声明副作用：纯逻辑名字+写操作=调用方重试陷阱（来源：github.com/n8n-io/skills `n8n-workflow-lifecycle-official/references/REVIEW_CHECKLIST.md` 39,432B / 497a98adc5a6，2026-11-20 r994B 一手 raw 实拉逐串命中 `Sub-workflow has hidden side effects` / `The name and description describe pure logic ... but the body contains write / send nodes` / `Callers reasonably assume the sub-workflow is safe to retry; doing so creates duplicate writes or sends` / `Either declare the side effect ... or move the side effect out`；副作用进契约全库 0 命中；与 mcp-builder §工具错误自带可重试标记分工——那条管失败后的重试信息，本条管成功路径的副作用声明）
 
 - **★名字与 description 声明纯逻辑（parse/validate/format/compute）的子流程或工具，体内却含写/发送操作，是契约违约不是实现细节：调用方（人或 Agent）会合理假设它可安全重试，重试即重复写入/重复发送**：修法二选一——① 副作用进契约：改名带副作用前缀（如 Audit: / Notify:）、description 写明副作用、返回调用方可分支的结果（让调用方知道"已发生什么"再决定重试）；② 副作用移出：把写/发送节点挪出该子流程，让它真的无状态。判据：**可重试性是契约的一部分，必须可从名字+描述推断**——隐藏副作用把"幂等假设"变成事故源；工具描述是提示词的一部分（模型按描述决定重试），声明与实现不符=对模型撒谎。**提升层**：工具（契约副作用声明）/ 可复用 Skill（审计项：声明-实现副作用对照）。触发词：隐藏副作用、纯逻辑名字写操作、重试陷阱、重复写入重复发送、副作用进契约、Audit 前缀、可分支结果、副作用移出、可重试性可从描述推断。
+
+## r994C · 存储格式≠接口格式：序列化不得泄漏过接口、两分支收敛到自然形状 / 工具通道 JSON-only，二进制走存储引用（来源：github.com/n8n-io/skills `n8n-workflow-lifecycle-official/references/REVIEW_CHECKLIST.md` 39,432B / 497a98adc5a6，2026-11-20 r994C 一手 raw 实拉逐串命中 `Storage format leaking through the interface` / `Parse before returning so callers receive arrays as arrays` / `Sub-workflow's "fresh" path stringifies to "match" the cached path. Wrong instinct` / `Strings can't be queried structurally` / `Tool output is JSON-only. Upload to storage, return key/URL in JSON` / `fromAi doesn't carry binary`；存储格式泄漏/二进制存储引用在 mcp-builder 0 命中；与 av r564C①序列化往返、r567C③信封键隔离分工——那两条管序列化正确性，本条管序列化产物的接口边界）
+
+- **★序列化是存储层私事，不得泄漏过接口：子流程/工具返回给调用方的必须是自然形状（数组是数组、对象是对象），不是存储用的字符串化 JSON**：① 字符串化 JSON 列要有命名契约（如 _object 后缀）告诉读者"这里要 parse"，且后缀承诺与内容一致（后缀列存原生值=违约，写入不 stringify 落 [object Object]，读取不 parse 下游拿到字符串）；② **两分支收敛到自然形状而非存储形状**：缓存路径返回字符串化值时，正确修法是 parse 缓存路径，而不是把新鲜路径也 stringify 去"对齐"——向存储形状收敛是错误本能；③ 需要结构化查询/过滤的字段不能字符串化存（字符串无法按内容查），改子表或真数据库。判据：**接口形状由调用方期望定义，不由存储方便定义**；"两条路径输出一致"的一致点必须是自然形状。**提升层**：工具（输出契约）/ 可复用 Skill（审计项：接口是否泄漏存储格式）。
+- **★工具输出通道是 JSON-only：二进制（文件/图片/音频）不能直接塞进工具返回值——上传存储、在 JSON 里返回 key/URL 引用**：① Agent 工具直接返回原始二进制=通道违约；② 模型参数注入通道（fromAi 类）不携带二进制——聊天上传的文件要先预置到存储，把 key 注入系统提示词供工具引用；③ JSON 变换会丢二进制流，需要时用合并原语把 JSON 结果与二进制流重新合流；④ 聊天表面发图要 URL 引用或平台原生上传，不吃裸二进制。判据：**二进制走存储引用、JSON 走工具通道**——两条通道各司其职，混用即静默丢失。**提升层**：工具（二进制引用契约）/ 工作流（预置存储+key 注入）。触发词：存储格式不等于接口格式、_object 后缀契约、parse before return、自然形状收敛、fresh 路径 stringify 错误本能、可查询列不字符串化、工具 JSON-only、二进制存储引用、key URL 返回、fromAi 不带二进制、预置存储注入 key。

@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.333.0
+version: 1.334.0
 module: KI
 modules: KI
 ---
@@ -677,3 +677,8 @@ modules: KI
 - **★快演化领域的知识权威链要写死在技能里：实时工具实测 > 技能文档 > 模型训练记忆，且下级与上级矛盾时信上级并上报漂移**：n8n 官方元技能明文： anything you "remember" is likely wrong, often silently；技能与"你知道的"矛盾→信技能；get_node_types 实测与技能矛盾→信工具；发现漂移（技能点名的工具不存在、参数形状与实测不符、行为与描述不同）→建议更新技能与实例到最新稳定版。判据：**给快演化 API 写技能必须附权威链声明**——否则模型用过期记忆静默覆盖文档；**漂移不是绕过去而是上报**，技能文档的失效要被看见才会被修。**提升层**：可复用 Skill（权威链声明）/ 工作流（漂移上报）。
 - **★"会话开头读过元技能"不等于"决策时刻加载了规则"：每次动手前按触发列 invoke 对应技能，哪怕本会话已读过——宁可多读不可少读**：官方协议：任何 n8n 动作（不止 MCP 调用，含写 SDK 代码/配节点/设计流程/接线/建 agent/处理错误）之前先 invoke 匹配技能；3 节点小流程通常也要 4 个技能；元技能只是路由，规则本体在技能里。判据：**路由文档与规则本体分离时，读过路由≠拿到规则**——长会话里早期加载的内容会被稀释，决策点重加载是官方明文要求（与 r993B PreToolUse 回注同构，这条是宿主无钩子时的纪律版）。**提升层**：工作流（决策点加载纪律）。
 - **★技能默认观点的覆盖链要显式：用户直接改 SKILL.md > 用户存的平台偏好 > 技能默认——技能是"有观点但可被用户推翻"的 markdown**：官方明文：skills are opinionated but considered best practice；用户可编辑 SKILL.md 覆盖任何观点，或存一条 n8n 偏好覆盖单实例；saved preference beats a default。判据：**技能写作要预留覆盖口并声明优先级**——不声明覆盖链的"最佳实践"会变成与用户偏好打架的死规则。**提升层**：可复用 Skill（覆盖链设计）。触发词：知识权威链、实测大于文档大于记忆、漂移上报、trust the tool、决策时刻 invoke、读过不等于加载、宁多读勿少读、覆盖链、偏好胜过默认、opinionated markdown。
+
+## r994C · 提示词模块化拆分：工具用法随工具走，系统提示词只放角色/范围/边界；时间敏感决策用动态日期不硬编码（来源：github.com/n8n-io/skills `n8n-workflow-lifecycle-official/references/REVIEW_CHECKLIST.md` 39,432B / 497a98adc5a6，2026-11-20 r994C 一手 raw 实拉逐串命中 `Long system prompt with per-tool usage instructions buried inside. Modular split violation` / `Move tool-specific instructions into each tool's description` / `tools become unreusable across agents` / `Hardcoded date / missing date in the system prompt. Stale immediately` / `Use Current date: {{ $now }}` / `No refusal/safety boundary when one is needed`；模块化拆分/硬编码日期在 sa 0 命中）
+
+- **★系统提示词与工具描述的模块化拆分：每工具用法说明埋进长系统提示词=拆分违规——编辑脆弱、工具跨 Agent 不可复用**：正确分工——系统提示词只承载角色与范围（"You are a helpful assistant"式无角色泛称=无身份，要具体角色+范围）、拒答/安全边界（有用户可见副作用工具时必须显式定义"只答 X，其余转介"）；工具怎么用写进各工具自己的 description（工具描述是提示词的一部分，随工具迁移到任何 Agent 都生效）。判据：**指令随资产走不随会话走**——工具用法是工具的可复用属性，写进会话级提示词就把工具锁死在一个 Agent 里；与 r993B"内容与激活分离"同族：那条管技能包与宿主包装，这条管提示词与工具描述的职责边界。**提升层**：工作流（提示词架构分工）/ 可复用 Skill（拆分审计项）。
+- **★系统提示词里硬编码日期=立即过期：做时间敏感决策（截止日/资格窗口/"X 过期了吗"）的 Agent 会答错——日期必须动态注入**：审计项两条：有没有日期、日期是不是写死的；正确形态是运行时变量注入当前日期。判据：**提示词里的时效信息必须是变量不是常量**（与用户偏好"时效信息放文件不放指令"同族，这条落在提示词渲染层）；缺失日期与硬编码日期同罪——前者让模型用训练记忆里的旧时间。**提升层**：工具（动态注入）/ 工作流（提示词审计项）。触发词：模块化拆分、modular split、工具用法随工具、系统提示词只放角色范围边界、工具跨 Agent 复用、无角色泛称、拒答边界显式、硬编码日期过期、动态日期注入、$now、时间敏感决策。
