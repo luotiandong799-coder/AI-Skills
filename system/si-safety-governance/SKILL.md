@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.27.0
+version: 3.28.0
 module: SI
 modules: SI,EI
 ---
@@ -504,3 +504,8 @@ modules: SI,EI
 
 - **★API 错误响应体四类禁入，泄漏比想象容易——看似无害的字段也藏 token**：①**堆栈**——暴露路径/版本/库名，对攻击者有用对调用方无用，内部记日志返回通用消息；②**上游错误原样透传**——上游响应体可能嵌它自己的内部信息/token/PII，脱敏成"upstream service failed"+request ID，细节进自己的日志；③**SQL 查询**——暴露 schema 与访问模式，比堆栈更糟；④**token/凭据/鉴权值**——**headers/config/request 这类看似无害的字段也会带出 token 值**，错误响应要逐字段审计而不是只查显式密钥字段。判据：**错误响应是对外披露面不是调试面**——调试信息的全部去向是内部日志；与 r992C-2 合并：那条管"return/console.log/堆栈对象"三个留存出口，本条管第四个出口"API 响应体"。**提升层**：工具（响应审计）/ 可复用 Skill（四类禁入清单）。
 - **★入站用户文件存储三件：私有桶+会话作用域键+短 TTL；敏感内容的公开 URL 必须签名带过期**：聊天上传的用户文件常含敏感内容——**绝不进公开桶**；键含 session ID（或其哈希）做会话作用域（<session-suffix>-<random-hash>.<ext>），按会话清理才可行；TTL 24 小时–7 天对多数聊天场景足够。对象存储（S3 族）用 lifecycle 规则自动删（7–30 天）；**drive 型后端（Dropbox/Google Drive）无内建 TTL——清理必须是独立的定时工作流**，不建=账单无限涨。生产常见拆分：入站私有桶/出站公开桶（Agent 要返回公开 URL）；drive 型对应私有文件夹/共享链接文件夹。**无过期的公开 URL 对敏感内容是安全洞——用签名 URL**。存储后端选择**先问用户用什么**（S3/R2/GCS/Azure/B2/Supabase/Dropbox/Drive/OneDrive/自托管 FTP），不替用户默认 S3——选择影响凭据/URL 形状/公开 vs 签名/TTL 机制/工具参数描述怎么写。→ 判据：**文件的生命周期设计是安全设计的一部分**——入站私有、键带会话、过期必设、后端问人。**提升层**：工作流（存储安全三件）/ 工具（TTL 机制分后端）。触发词：错误体四类禁入、堆栈暴露路径、上游原样透传、SQL 暴露 schema、headers config request 藏 token、逐字段审计、披露面不是调试面、入站私有桶、会话作用域键、短 TTL、drive 无内建 TTL、清理定时工作流、签名 URL 过期、公开无过期是洞、后端先问用户、不默认 S3。
+
+## r997A · SQL 表达式先于绑定插值=注入 · HTTP 认证静默忽略与明文 token（来源：github.com/n8n-io/skills `n8n-node-configuration-official/references/DATABASE_NODES.md` 7,580B `456261b7e052` + `HTTP_NODES.md` 3,056B `2a11395bd7fe`，2026-11-20 r997A 全文实读；queryReplacement/参数绑定/predefinedCredential 全库 0 命中）
+
+- **★n8n 把 {{...}} 表达式替换进查询文本发生在参数绑定之前——{{ $json.email }} 写进 SQL 字符串就是注入面，不是绑定值**：`query: "=SELECT * FROM users WHERE email = '{{ $json.email }}'"` 时 `$json.email = "x'; DROP TABLE users; --"` 直接成为 SQL 的一部分。正确形态：`query: 'SELECT ... WHERE email = $1'` + `options.queryReplacement: '={{ $json.email }}'`——值经 pg_promise 参数绑定，永不触碰 SQL 文本。queryReplacement 接受逗号分隔列表或表达式（每段=一个参数，按 $1,$2,... 引用；`=` 前缀只是表达式模式标记）。**n8n MySQL 节点尽管 MySQL 原生用 `?`，同样用 $1,$2+queryReplacement**（节点向驱动归一化）；Mongo 用对象过滤器。判据：**任何把用户输入放进查询字符串的模式都是 critical 注入漏洞**——与 r996C"错误体禁入 SQL"互补：那条管出口不泄 SQL，这条管入口不拼 SQL。**提升层**：工具（绑定参数契约）/ 工作流（查询构造纪律）。
+- **★HTTP Request 认证三模式各有静默失败面：设了 credentials 但 authentication:'none' → 凭据被静默忽略**；token 写进 headerParameters/queryParameters/bodyParameters 而不是 credentials → **明文进入工作流 JSON**（导出/分享/版本库全泄露）；服务已有 predefinedCredentialType 时用 genericCredentialType = 放弃已接好的 OAuth 流程与刷新处理。三模式：none / predefinedCredentialType（内置服务优先）/ genericCredentialType（header/basic/OAuth2/query/custom，仅无原生节点的服务）。判据：**"请求成功了"不证明认证配置对**——none+credentials 组合可能恰好打到公开端点；凭据只走 credentials 面，参数面出现 token 即审计失败。**提升层**：工具（认证模式选择）/ 工作流（明文 token 审计）。触发词：表达式先于绑定、queryReplacement、$1 $2 占位、MySQL 节点非问号、DROP TABLE 注入、authentication none 静默忽略、token 进参数面明文、predefined 优先 generic、凭据只走 credentials。

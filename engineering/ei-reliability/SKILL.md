@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.34.0
+version: 2.35.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -414,3 +414,8 @@ version: 2.34.0
 
 - **★列类型不可原地改——首日类型选择粘滞终身，改型是四步迁移不是 ALTER**：轻量表只有四原语（string/number/boolean/date），列一旦 string 就永远 string 直到新建列迁移；改型路径=加新列→工作流复制数据→删旧列→新列改名，成本远高于首日选对。首日纪律：要做数学的用 number 不用 string、布尔 flag 用 boolean 不用 'yes'/'no' 字符串、显式时间戳用 date（区别于自动 createdAt/updatedAt）；系统三列（id/createdAt/updatedAt）不声明、按已存在设计。健康表判据：3–12 列（超过考虑拆表）、每列至少被一个工作流引用（周期审计删死列）、名字对没写过工作流的读者自明。**映射模式默认 defineBelow**（显式逐列表达式，重构可读）——autoMapInputData 只在上游字段名与列名稳定 1:1 时用，任一侧漂移静默断映射。加列旧行得 NULL 要回填；删列永久，先确认无工作流仍读它。→ 判据：**schema 决策按"不可逆程度"排序投入**——类型不可逆最贵，首日多花十分钟；与 r994C 自增 id 条目同族：那条管标识生命周期，这条管类型生命周期。**提升层**：工具（演化约束）/ 工作流（首日定型清单）。
 - **★get 无原生 offset——大结果用 keyset 分页，增量同步用水位+ASC+捕获新 max**：limit 是每次调用的量，翻页只有两条路：returnAll:true（大表内存警告）或 **keyset 过滤重复调用**（id > 上次最后见到的 id）——没有 offset 可设，别造 offset 语义。**"处理上次同步以来的新数据"配方**：createdAt > 上次同步水位 + orderBy createdAt ASC，处理完捕获新 max 存起来做下次水位（漏掉 ASC 或漏存 max 都会丢/重数据）。排序细节：id 序=插入序；createdAt 通常一致但**表修复后可能与 id 序分叉**——按时间语义排序用 createdAt 不用 id 代理。孤儿守卫补强（对 r994C 级联单选的增量）：删父不清子→子指向不存在 id 平台不报错、join 返回空才暴露；守卫三件=删父必带子清理、**周期审计工作流扫描父 FK 不存在的子行**、默认软删（archived=true 子行仍有效）。→ 判据：**分页与同步的正确性在"水位单调+排序稳定"**——keyset 键必须与排序键同源；与 av r564A①"游标 tie-breaker"衔接：那条管并列值漏行，这条管无 offset 平台的分页形态。**提升层**：工具（keyset 契约）/ 工作流（水位同步配方/孤儿审计）。触发词：类型不可原地改、四步迁移、首日定型、number 不用 string、boolean 不用 yes no、系统三列不声明、3 到 12 列、死列审计、defineBelow 默认、autoMap 漂移、加列 NULL 回填、无 offset、keyset id 大于、returnAll 内存、createdAt 水位、ASC 捕获 max、表修复排序分叉、孤儿周期审计、软删默认。
+
+## r997A · 调度时区在工作流级+重启漏跑须启动补跑检测 · 事务原子性边界=单节点单次调用（来源：github.com/n8n-io/skills `n8n-node-configuration-official/references/TRIGGER_NODES.md` 1,793B `0118bcb7d047` + `DATABASE_NODES.md` 7,580B `456261b7e052`，2026-11-20 r997A 全文实读；queryBatching/补跑检测 0 命中；与 r968C-2 openclaw cron 时区语义不同平台不同轴——那条管 UTC/主机/浏览器默认，本条管 n8n 工作流级设置+漏跑补救模式；与 ed 926/1440 Make ACID 不同平台，本条新增"原子性向内坍缩"重设计规则）
+
+- **★Schedule Trigger 时区是工作流级设置不是 per-rule 字段：rule 内没有 timezone，必须显式设 Workflow Settings→Timezone**——否则 DST 转换与实例迁移造成定时漂移；cron 5 字段与 6 字段（含秒）都合法（UI 提示 6、占位符 5）；"每周一 9 点"类需求用 field:'weeks' 简单模式比 cron 清晰。**实例重启可能恰好错过调度时刻**（调度用实例时钟）→ 业务关键调度两件套：①幂等设计（多跑几次=同一结果）②**工作流启动时做漏跑检测**——比对上次成功运行时刻与预期时刻表，缺了就补跑。判据：**"配了 cron"不等于"每个时刻都跑了"**——重启/迁移是静默漏跑源，补跑逻辑要内建在流程开头而不是靠人发现。与 agent-guild"暂停期漏触发不补跑"互补：那条是平台事实（不补），这条是设计义务（自己补）。**提升层**：工作流（漏跑检测+幂等）/ 工具（时区显式设置）。
+- **★事务原子性边界=一个 executeQuery 节点的一次调用，跨 n8n 节点没有事务**：Postgres/MySQL `options.queryBatching:'transaction'`（默认 'single'，另有 'independently'）让该节点本次运行执行的全部查询走同一 BEGIN/COMMIT，任一失败全回滚；典型形态=多输入项各驱动一条查询、单节点原子执行。**想要跨节点原子性→重设计而非找开关**：把必须同生共死的写收进同一个 executeQuery 节点（多 SQL 分号分隔或每输入项一条），上游预计算全部 lookup/校验/派生值，事务节点只收 ready-to-write 数据——**非事务工作留在外面，事务工作向内坍缩**。Supabase 节点包 PostgREST，REST 层无事务→原子多步写改用 Postgres 节点直连同一库；**直连绕过 RLS**（service_role/anon 区分消失，查询见全部行）——性能升级的同时安全面变了，要显式认领。判据：**"两个节点都成功"不是原子性**——中间失败留下半套写入；原子性需求出现时先问"能不能收进一个节点"。**提升层**：工作流（原子性向内坍缩）/ 工具（queryBatching 三值/直连 RLS 边界）。触发词：时区工作流级、rule 无 timezone、cron 5/6 字段、重启漏跑、启动补跑检测、幂等多跑同果、queryBatching transaction、单节点 BEGIN COMMIT、跨节点无事务、向内坍缩、预计算上游、Supabase REST 无事务、直连绕过 RLS。
