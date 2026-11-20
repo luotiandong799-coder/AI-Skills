@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.379.0
+version: 1.380.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -562,3 +562,10 @@ modules: RI,TI
 
 - **（r990C-1）定点验证靠"改变量"而不是"重跑整条链路"**：单节点测试可以只跑当前节点、给测试输入看输出，不必跑全流程（Answer / End 节点不支持单节点测试）；逐步执行时**上游节点输出会缓存到 Variable Inspector，可直接编辑这些缓存值再跑当前节点**，用来构造不同数据场景而不动上游；每次执行留一条 `Last run`（输入、输出、耗时、错误）。→ 判据：**"换一个输入会怎样"用改变量回答，用重跑整链路回答既慢又引入无关变量**；缓存变量是调试夹具，不是运行结果。**提升层**：工作流/工具。
 
+## r991A · HITL 表单的身份与预填三契约：API 只达发起者 · 预填读解析值不读 selector · 错身份停止是"成功的空操作"（来源：docs.dify.ai `en/api-reference/guides/human-input-flow` 546,342B / 4da0c42aba05，2026-11-20 r991A 本轮实拉；与 r510A 恢复四契约、r630C 挂起通道分工——那两条管生命周期与通道，本条管身份绑定与渲染契约；逐串命中 `Tokens sent to a form's other recipients return 404` / `resolved_default_values` / `Ignore default.selector and option_source.selector: both are deprecated` / `with a different one, nothing stops, though the call still returns success`）
+
+- **（r991A-1）表单 API 只服务发起者，其他收件人的 token 一律 404**：Human Input 节点的表单要通过 API 处理，前提是它发给了**发起这次 run 的终端用户**（旧节点开 web app delivery / 新节点 Initiator 在收件人里）；发给其他收件人的表单 `form_token` 为 null，**拿其他收件人的 token 调 API 返回 404 not_found**——他们只能走邮件/IM/控制台作答。重连 SSE 也一样：**必须用发起 run 的同一 user 标识，换人即 404**。→ 判据：**表单可达性绑身份不绑 token 本身**；"有 token 就能操作"是错误假设。
+- **（r991A-2）预填读"本次 run 的解析值"，不读定义里的 selector**：paragraph 字段预填看 `default.type`——`constant` 用 `default.value`；`variable` 用 **`resolved_default_values[字段名]`**（Dify 已为本次 run 解析好的值），空或缺失就留空；select 选项直接用 `option_source.value`（变量来源已解析）。**`default.selector` 与 `option_source.selector` 已废弃，忽略**。→ 判据：**渲染用解析后的快照，不用解析前的引用**；自己去解 selector 等于重实现一遍服务端逻辑还容易解错。
+- **（r991A-3）错身份的停止调用返回成功但什么都没停**：Chatflow 停止必须带发起 run 的同一 user；**换别的 user，调用照样返回 success，但 run 不会被停**。→ 判据：**"调用成功"≠"动作生效"**——身份不匹配的操作要用状态回读验证（run 是否真的终态），不能拿 HTTP 成功当停止证明；这是比报错更危险的静默 no-op。
+
+- **提升层**：工具（表单 API 身份契约）/ 工作流（停止后回读状态）。触发词：form_token 404、Initiator、resolved_default_values、default.type constant/variable、deprecated selector、stop returns success but nothing stops、同一 user。

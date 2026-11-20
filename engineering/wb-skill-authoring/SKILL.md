@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.330.0
+version: 1.331.0
 module: KI
 modules: KI
 ---
@@ -657,3 +657,12 @@ modules: KI
 
 - **★"告诉模型何时用"与"模型能不能用"必须是两个开关**：该插件一次装了三层——**一个工具（把 before/after 文本或 unified patch 变成只读 diff 产物）**、**一段前置进系统提示的短引导**、**一条随包技能（更完整的使用说明）**。它可以**只撤掉注册在工具上的系统提示引导，同时保留工具与技能可用**；**要两者都停才需要禁用整个插件**。→ 判据：**别用"禁用插件"当"少一段提示"的替代品**——那会把能力和说明一起拿走；也别把使用说明写进工具描述里当成唯一入口，否则想静音就得卸能力。**提升层**：可复用 Skill（能力/引导/文档三层拆分）/ 工具（开关粒度）。
 - **★安装生效面要写明"跑着的 Gateway 自动应用，否则下次启动"**：该插件**安装会对运行中的 Gateway 自动生效**，**没有运行中的 Gateway 则在下次启动生效**；这与 hooks 的"文件与元数据不被监视、改完要重启"是两套不同的生效契约。→ 判据：**"装完没生效"先看对象是插件还是 hook 文件**——把两类热加载当成同一条规则，会一边白等一边反复重启。**提升层**：工具/工作流（生效面分级）。
+
+## r991A · 工具的动作面治理：一个工具多个动作 · 误用先修元数据 · 固定入参是调试夹具（来源：docs.langflow.org `agents-tools` 63,317B / 2e4889945577，2026-11-20 r991A 本轮实拉；逐串命中 `each tool can have multiple actions` / `try editing the actions metadata to clarify the tool's purpose and disable unnecessary actions` / `Some actions allow you to provide fixed values` / `The decision is stored in chat history`）
+
+- **（r991A-1）最小权限的粒度是"动作"不是"工具"**：一个工具组件可暴露多个 action（函数），每个 action 有独立的 Enabled 开关、Name（不可改）、Description（可改）、Slug（snake_case 编码名）；**不需要的动作直接禁用**，而不是把整个工具撤掉。→ 判据：**裁剪工具面先裁动作**；"这个工具有用但某几个函数危险"时，动作级开关才是正解。
+- **（r991A-2）agent 用错工具，第一修法是改动作元数据，不是换模型或加提示**：官方排障顺序——**编辑 action 的 label/description 把用途写清 + 禁用无关动作**，仍不行再用 Prompt Template 补指令或示例。→ 判据：**描述是行为接口**；工具误用先当"接口文档写坏了"修，别急着当"模型笨"修。
+- **（r991A-3）固定入参是调试夹具，常态必须留空**：部分 action 允许给输入填固定值；**通常留空让 agent 自己给值**，只在调试 agent 行为或用例确实要求固定输入时才填。→ 判据：**固定值改变的是"谁做决策"**；调试完忘了清空，agent 就永远不再为这个参数做判断。
+- **（r991A-4）工具级审批不加分支节点，且决定要持久化**：对单个工具开 `Requires approval`（如 Git commit），agent 尝试调用时 run 暂停等人选 Approve/Reject，**画布上不需要加分支**；**决定存进 chat history，重载会话显示已解决的决定而不是再问一遍**。→ 判据：**审批是工具属性不是流程结构**；审批结果若不持久化，重连一次就把人再烦一次。
+
+- **提升层**：工具（动作级开关与元数据）/ 工作流（误用排障顺序、审批持久化）。触发词：tool actions、Edit Tool Actions、Enabled/Description/Slug、disable unnecessary actions、fixed values、Requires approval per tool、decision stored in chat history。
