@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.54.0
+version: 1.55.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -652,3 +652,12 @@ modules: MI,KI
 - **（r990A-5）换模型的成本不对称：换推理模型不重建索引，换 embedding 要重算全量向量**：改系统推理模型**不花 token 也不动已索引产物**（旧文档保留上一模型建的结构，要重建得逐文档点 `Re-index`）；改 embedding 模型会**为每个文档重新生成向量并消耗 token**。→ 判据：**变更前先分清"重建索引"与"重建向量"**；把 embedding 当可随便换的配置项，会一次性烧掉全库预算。
 
 - **提升层**：工作流（评测驱动调优三件套）/ 工具（金问题口径、坏例分类、检索深度档位）。触发词：golden question、期望块、all-or-any、Draft/Stale/Paused、bad case、Retrieval miss、Low score、replay、promote、Fast/Deep/Research、retrieval depth、top K、score threshold、re-index、embedding 重算。
+
+## r990B · 索引质量复核 · 多模态三向检索 · 知识库运维四告警（来源：docs.dify.ai `knowledge-base/review-indexed-documents` 160,532B / a7015133d0ef、`knowledge-base/multimodal-retrieval` 161,906B / 3acac0db3885、`knowledge-base/maintain-knowledge-base` 160,400B / d98a03301407，2026-11-20 r990B 本轮实拉；逐串命中 `The reasoning model adds sub-sections by meaning` / `Chunks are capped at 1,200 characters` / `one chunk per row by design` / `only an image's caption or alt text is kept` / `Image finds text ... Deep and Research: yes. Fast: no` / `more than 7 days ago` / `retrieval keeps serving it until the update goes through`）
+
+- **（r990B-1）索引产物要逐文档复核，且修法在源头不在参数**：文档 Ready 后打开看三样——`Contents` 大纲**以源文档自身标题为起点，推理模型再按语义加子章节**，所以它可能不等于源目录；要找"把两个不相关主题合进一节"和"摘要没抓住重点"，改法是**把源标题写清、主题句写显**，而不是回头调分块参数。Chunk **上限 1,200 字符**，超长代码块会被切断；**多行表格按设计每行一个 chunk**（价目表这类不必强求整表一块）。→ 判据：**分块质量的第一杠杆是源文档结构**；源头标题混乱时，任何 chunk size 都救不回来。
+- **（r990B-2）纯文本模型下图片只剩 caption/alt，按"用户会不会问这张图"补**：文本推理 + 文本 embedding 时只保留图片的 caption 或 alt text，**检索只能靠这段文字命中**；用户会拿图提问的必须补 caption/alt，或换视觉 embedding 后对该文档 `Re-index`。→ 判据：**没有文字锚点的图＝不可检索**，这是内容缺陷不是模型缺陷。
+- **（r990B-3）多模态检索是三个方向、两套模型能力，不能笼统说"支持图片"**：文→图 靠 vision **embedding**；图→图 靠 vision **embedding**（相似图即使无共同文字也能配）；图→文 靠 vision **reasoning**（先把图描述成文字，再用描述检索文本）。能力组合不同表现不同：**双视觉 = 三者都行**；只 embedding = 图能找图/文、**不能图找文**；只 reasoning = 图能找文、**不能图找图**。且 **Fast 档下图片查询只能命中图片，图→文要 Deep/Research**。从双文本模型切过来后，含图文档要逐个 `Re-index`。→ 判据：**先定"图要参与哪种检索"，再选模型组合**；只上一半能力，会得到"有时能搜到"的错觉。
+- **（r990B-4）知识库要有四条巡检告警，其中"处理失败"必须优雅降级**：`Source data is stale` = 从未成功同步或**上次成功同步超过 7 天**（先 Sync now，报错先修错误再 Retry）；`Document processing failed` = 最新版无法索引，**若旧版曾索引成功，检索继续服务旧版直到新版通过**（这是可用的降级语义，不是故障扩散）；`Query quality needs review` = 检索测试或 Service API 返回弱证据/无证据，重跑仍 miss 就转成 bad case 走修复闭环；`Model configuration is incomplete` = 缺必需模型，或**从没索引过任何文档导致模型从未被验证**。→ 判据：**"多久没同步"要有数字阈值（7 天），"索引失败"要问旧版还能不能顶**；把失败一律当停服，会让一次坏上传打断线上问答。
+
+- **提升层**：工作流（索引复核与运维闭环）/ 工具（多模态模型选型矩阵、1,200 字符上限、7 天同步阈值）。触发词：review indexed documents、Contents outline、sub-sections by meaning、caption/alt text、multimodal retrieval、text-to-image、image-to-text、image-to-image、vision embedding vs reasoning、Fast 不支持图找文、7-day stale、keeps serving the previous version、bad case。
