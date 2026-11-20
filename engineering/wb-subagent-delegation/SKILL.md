@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.1.0
+version: 2.2.0
 agent_created: true
 module: OI
 modules: OI
@@ -569,3 +569,8 @@ modules: OI
 - **（r992A-4）agent 行为不对，先精修指令再加工具**：官方排障顺序——**指令写具体（角色/语气/边界/偏好工具），行为不符先改指令，而不是先堆更多工具**。→ 判据：**工具是能力，指令是决策**；决策错了加能力只会错得更快。与 r991A 动作元数据修法互补：那条管"工具被用错"，本条管"agent 整体行为偏"。
 
 - **提升层**：工作流（委派准入与路由）/ 工具（并行上限）。触发词：published-only sub-agent、When should this agent be used、max parallel sub-agents、instructions before tools。
+
+## r995B · 委派两形态与路由描述、子级发布前置检查（来源：github.com/n8n-io/skills `n8n-agents-official/references/SUB_AGENTS.md` 2,699B `ec581d9bcfcb`，2026-11-20 r995B 全文实读；useWhen 0 命中；子级发布与 wb-release-maintain r567A activeVersionId 假生效增量合并——那条管单体发布字段≠服务面，本条管父级校验不遍历子级；模型路由部分按用户偏好剔除不落）
+
+- **★saved 与 inline 是两种委派形态，useWhen 是路由提示词**：saved sub-agent=同项目另一个 Agent（自带 instructions/tools），用于**父级不该携带工具或能力的专家**；inline（无 subAgentId）=**父级的副本**，用于需要干净上下文的并行/长子任务。两形态子级都干净起步：只见 goal/context/expectedOutput，**父级要在指令里被明确告知"把子级需要的一切放 context"**。`useWhen`（≤512 字符）是父级决定委派的依据，**本质是工具 description**——要具体到业务对象（"发票/退款/账单历史类问题都委派"胜过"账单相关"）。平台约束：委派只许一层深（子级不能再委派）、并行子数 maxChildren 1–20 默认 10（与 ed r758A 四维预算同族，n8n 面只有两维）。→ 判据：**选形态先问"要不要独立工具面"**——要专家选 saved，要干净并行选 inline；useWhen 含糊=路由乱委派。**提升层**：工具（两形态/约束）/ 可复用 Skill（useWhen 写法）。
+- **★子级发布是父级上线的前置条件，且校验链不查它**：Preview 跑的是**子级 draft**——测试全绿；`validate_agent` 与 `publish_agent` **都不检查子级发布状态**；生产调用未发布子级直接失败，**父级静默降级为不带子级自答**（官方 live 验证，只留错误信息不中断）。→ 判据：**"父级校验通过"不含依赖闭包**——发布检查单必须显式遍历每个 saved 子级的发布状态；验收要断言子级真被调用（trace 里有 Sub-agent 事件），不是父级答对了就算过（答对可能正是降级自答）。**提升层**：工作流（发布检查单遍历依赖）/ 可复用 Skill（降级自答识别）。

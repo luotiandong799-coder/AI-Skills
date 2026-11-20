@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.24.0
+version: 3.25.0
 module: SI
 modules: SI,EI
 ---
@@ -489,3 +489,8 @@ modules: SI,EI
 
 - **★共享渠道的审批卡=谁先点谁批，标签是工作流显示名不是工具名**：channel 审批卡（Slack/Telegram/Discord）**不显示参数**且**任何能看到卡片的人都能点**——共享频道里的审批是"先到先得者的审批"，审批人身份未绑定；值重要（金额/收款人）时 channel 审批不够格。卡片标签取 **workflow 的显示名**而非模型看到的工具 name——审批门控的工作流要起人能读懂的名（"Refund customer"不是"WF 12 v2"）。deny 会作为 refusal 回到模型继续对话（不是硬停）。→ 判据：**审批三要素=谁批、批什么值、看到什么标签**——channel 原生卡三者都弱，高值动作必须换带值自定义审批。**提升层**：工具（卡片能力边界）/ 工作流（审批面选型）。
 - **★带值审批用 send-and-wait 工作流工具，六个坑各有解**：①消息里带**真实值**，approve 分支才执行动作；**两分支都返回显式结果**（approved/denied+发生了什么），响应字段映射错会静默落进未批/超时分支且 Agent 照报——映射要单独验收；②**不要再叠加 requireApproval**，否则用户批两次；③等待期间 Agent 挂起（chat 显示 Waiting+可停等，call_agent 返回 suspensions），子执行结束自动带输出恢复；④Slack 场景审批要**发回同一 thread**：channel/thread ts 给 ai 输入但**指示模型从 get_current_message_context 取**，不从消息文本里猜（文本可被注入伪造）；⑤审批必须去固定地方（财务频道）时 channel 用 **fixed 输入**——模型无法把审批 redirect 到攻击者频道；⑥该工具在 Message-an-Agent/定时路径下同其他挂起一样失败——无人值守路径只给免审批安全工具，动作门控放调用方工作流（Agent 返回结构化决定→工作流 send-and-wait→再执行）。→ 判据：**审批消息里的每个值与每个去向都要么 fixed 要么来自上下文工具**——模型转述与文本提取都是注入面。**提升层**：工作流（可复用审批配方）/ 可复用 Skill（六坑审计清单）。
+
+## r995B · 公开渠道即预算暴露面、平台应用安装是用户决定（来源：github.com/n8n-io/skills `n8n-agents-official/references/CHANNELS.md` 4,838B `b80ae72da6c6`，2026-11-20 r995B 全文实读；accessMode 0 命中，与 ed 5710 Discord 按钮级 allowedUsers 增量合并——那条管单按钮点击限定，本条管整渠道准入与预算；安装审批流 0 命中）
+
+- **★公开渠道=任何人可对话并花你的预算，默认 private+白名单**：Telegram 渠道 `accessMode: public` 意味着**任何 Telegram 用户都能调用 Agent 并消耗模型预算**——默认必须 `private` + `allowedUsers` 显式白名单（@handle 或数字 id）。渠道级准入与按钮级准入（ed 5710）是两层：按钮限定管单次交互，渠道准入管整个对话面与成本面。→ 判据：**暴露面评审要含"谁能发起调用+谁承担成本"**——公开接入不是功能开关，是预算授权。**提升层**：工具（accessMode 契约）/ 工作流（暴露面评审项）。
+- **★第三方平台应用的创建与安装是用户决定，不是自动化步骤**：Slack managed setup 的三个关卡都归用户——`workspace_selection_required` 要**问用户选哪个 workspace 并确认可在其上建 Slack app**；`install_approval_required` 要**用户本人到 installUrl 批准安装**；managed 不可用时降级为**转达 requestUrl+manifest 让用户自建 app**，再用该凭据接入。每步完成后 get_agent 回读确认，不凭调用返回就报成功。→ 判据：**在用户的外部平台资产上创建/安装东西=高风险写操作的延伸**（与 r994A 写操作逐步审批同族）——自动化只能推进到"需要用户决定"的关卡，替用户选 workspace 或跳过安装批准都是越权。**提升层**：工作流（安装审批关卡）/ 可复用 Skill（外部资产操作边界）。
