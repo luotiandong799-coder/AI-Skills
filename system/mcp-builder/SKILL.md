@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.13.0
+version: 1.14.0
 module: OI
 modules: OI
 ---
@@ -381,3 +381,9 @@ Load these resources as needed during development:
 
 - **★序列化是存储层私事，不得泄漏过接口：子流程/工具返回给调用方的必须是自然形状（数组是数组、对象是对象），不是存储用的字符串化 JSON**：① 字符串化 JSON 列要有命名契约（如 _object 后缀）告诉读者"这里要 parse"，且后缀承诺与内容一致（后缀列存原生值=违约，写入不 stringify 落 [object Object]，读取不 parse 下游拿到字符串）；② **两分支收敛到自然形状而非存储形状**：缓存路径返回字符串化值时，正确修法是 parse 缓存路径，而不是把新鲜路径也 stringify 去"对齐"——向存储形状收敛是错误本能；③ 需要结构化查询/过滤的字段不能字符串化存（字符串无法按内容查），改子表或真数据库。判据：**接口形状由调用方期望定义，不由存储方便定义**；"两条路径输出一致"的一致点必须是自然形状。**提升层**：工具（输出契约）/ 可复用 Skill（审计项：接口是否泄漏存储格式）。
 - **★工具输出通道是 JSON-only：二进制（文件/图片/音频）不能直接塞进工具返回值——上传存储、在 JSON 里返回 key/URL 引用**：① Agent 工具直接返回原始二进制=通道违约；② 模型参数注入通道（fromAi 类）不携带二进制——聊天上传的文件要先预置到存储，把 key 注入系统提示词供工具引用；③ JSON 变换会丢二进制流，需要时用合并原语把 JSON 结果与二进制流重新合流；④ 聊天表面发图要 URL 引用或平台原生上传，不吃裸二进制。判据：**二进制走存储引用、JSON 走工具通道**——两条通道各司其职，混用即静默丢失。**提升层**：工具（二进制引用契约）/ 工作流（预置存储+key 注入）。触发词：存储格式不等于接口格式、_object 后缀契约、parse before return、自然形状收敛、fresh 路径 stringify 错误本能、可查询列不字符串化、工具 JSON-only、二进制存储引用、key URL 返回、fromAi 不带二进制、预置存储注入 key。
+
+## r995A · Agent 工具接入三点：类型选择阶梯与参数最小权限、工具内表达式域隔离、校验≠连通（来源：github.com/n8n-io/skills `n8n-agents-official/references/TOOLS.md` 6,120B `4a87b9f166cf`，2026-11-20 r995A 全文实读；「最轻类型阶梯」「$json 域隔离」「validate 不连接」双键 0 命中，与 ed 2365 多 Agent 三方式/ed 4274 决策最轻档/ed 6094 $fromAI 参数契约同族不同轴）
+
+- **★工具类型选最轻够用档，五档各有边界**：Node tool=既有节点单操作；Workflow tool=多步/分支/复用（最强档）；MCP server=整个外部工具目录；Custom tool=纯逻辑（格式化/数学），沙箱只许 import 框架与 zod、**无凭据**——要调认证 API 必须放 node/workflow 工具；Channel 是"Agent 被对话的平台"**不是工具**。Workflow tool 三前提：**同项目 + 已发布 + 以 executeWorkflowTrigger（Define Below inputs）开头**，未发布会被校验列进 missing。**inputs 缺省 mode=ai**（默认把参数暴露给模型）；`fixed`/`expression` 输入**对模型隐藏**——参数最小权限=能钉死的用 fixed，能算的用 expression，只把真需要模型判断的留 ai。→ 判据：**"全给 ai 最省事"=默认全暴露**；先按类型阶梯选档，再按 mode 收窄参数面。**提升层**：工具（类型边界/inputs mode）/ 工作流（选型阶梯）。
+- **★工具内表达式的可见域只有模型实参**：node tool 与 workflow tool 的 expression 输入里 **`$json` = 本次调用的模型 arguments，仅此而已**（官方 live 验证：stringify 只返回 `{"q":"walrus"}`）；**没有触发器数据、没有 `$('Node')`、没有调用方工作流数据**；静态表达式（`$now`、`$execution.mode`）可用。要把事件里的精确值送进工具，映射必须留在调用方工作流里做，不能指望工具内表达式去取。**资源定位器/下拉（channel/sheet/table）拒绝 `$fromAI`**，必须用 explore 类接口取真实值——结构选择器不是模型可填字段（与 ed 6094"$fromAI key 是提示不是引用"分工：那条管值字段契约，本条管表达式可见域与选择器禁填）。→ 判据：**工具是隔离执行域不是上游节点的延续**——跨域取值一律显式传参。**提升层**：工具（表达式域/选择器约束）/ 可复用 Skill（跨域取值审计项）。
+- **★静态校验不连服务器：通过校验≠运行时可用**：`validate_agent` **从不连接 MCP server**——未验证的服务器可以**通过校验但运行时静默失败**（run 继续、缺该服务器全部工具、只留一条 warning）。保存前必须用**同字段**跑 `verify_agent_mcp_server` 真连一次，且 **toolFilter 白名单从 verify 返回的工具清单构建**，不手写臆造；registry 服务器的 metadata 从 discover 结果复制。凭据不能经 MCP 创建，没有就请用户建。→ 判据：**"校验绿了"只证形状不证连通**——能力集静默缺失（av r565A⑤ 分页族）在接入侧的形态就是"没 verify 就保存"；验收要断言运行时工具清单=预期清单。**提升层**：工具（verify 契约）/ 工作流（先验证后保存）。

@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.12.0
+version: 2.13.0
 module: MI
 modules: MI,AI
 ---
@@ -222,3 +222,8 @@ modules: MI,AI
 - **★偏好按作用域路由存储：关于"用户在这个平台怎么工作"的持久偏好存平台侧偏好库（实例上所有 AI 工具共读），harness 记忆只放 agent 自己的操作笔记——存错地方=其他工具永远看不见**：n8n 偏好库三 scope：instance（管理员设、全员）、user（调用者、跨项目）、project（单团队项目）；改动前先 get_user_preferences 读一次并全程应用，用户说改了才重读。判据：**"记下来了"要问"记在谁能读到的地方"**——领域偏好进 harness 记忆是本会话私有，平台偏好库才是跨工具单一事实源；用户明确要求存自己上下文文件时照办（覆盖链见 sa r993C）。**提升层**：工具（存储路由）/ 工作流（先读后改）。
 - **★偏好读取的 error 是"未知"不是"没有"：读失败时不得按"无偏好"开工**：结果里带 error 说明偏好状态未知（实例旧/灰度未开/缺 aiPreference _scope），正确动作是问用户，而不是当空集继续。判据：**读取失败≠空结果**——把 unknown 当 absent 会静默违反用户已存的约定（与 ed"把失败当空结果"同族，这条是偏好面的具体化）。**提升层**：工具（三态读取）。
 - **★无确认步骤的偏好写入要配"同 turn 报告原文+管理链接"：只存用户明说的工作方式（禁推断、禁一次性任务指令），精确重复被拒、近似重复应转 update，撤销只覆盖 AI 写入的 user 级**：save 立即生效无确认→必须同一轮报告存了什么原文+设置链接；undo 拒绝设置页写的/project/instance 级（去设置页删）；保存的偏好与当前指令冲突→跟当前指令并声明搁置了哪条。判据：**免确认写入的对价是即时透明**；**偏好冲突不是二选一沉默执行，是跟随当前+显式声明**。**提升层**：工具（写契约）/ 工作流（冲突声明）。触发词：偏好存储路由、平台偏好库、harness 记忆边界、三 scope、error 未知非没有、先读后改、精确重复拒绝、近似转 update、同 turn 报告原文、undo 边界、冲突跟随当前声明搁置。
+
+## r995A · 记忆三层与入口差异、会话所有权与跨面隔离（来源：github.com/n8n-io/skills `n8n-agents-official/references/MEMORY.md` 3,474B `557e11db9fe1`，2026-11-20 r995A 全文实读；observational 0 命中；sessionKey 与 agent-guild 364"routing selector 非授权令牌"增量合并——那条管信任边界定性，本条管所有权机制与跨面隔离）
+
+- **★记忆是三层不是一个开关，且 API 入口默认全关**：`memory.enabled+storage` 块给三层——**会话历史**（单 thread 的轮次）、**observational memory**（把长会话压缩成滚动观察以塞进上下文，默认开、可配 observer/reflector 模型与 token 阈值）、**episodic memory**（跨会话、按 memory owner 归属，**默认关**，要显式 enabled+embedding 凭据，配 topK/maxEntriesPerRun）。**UI 每次保存都写这个块，`create_agent` API 不写**——官方 live 验证：API 建的 Agent 同一会话里刚说过"最爱 teal"转头就忘。→ 判据：**同一配置双入口写出不一致=静默失忆**（与 ed r994C 双入口执法同族，这条是"入口少写默认块"形态）；API 建 Agent 后必须回读 memory 块断言存在。**记忆不是数据库**：要被查询的业务记录（订单/工单/偏好表）给 Data Table 工具，不塞记忆。**提升层**：工具（三层开关/入口差异）/ 工作流（建后回读断言）。
+- **★会话键决定记忆归属：project 级键先到先得，跨面会话永不互通**：Message-an-Agent 的 session id 形如 `workflow:project-<projectId>:<sessionKey>`——**不含 agentId**，键属于**第一个用它的 Agent**；同键调同一 Agent=续会话（官方跨两工作流 live 验证），同键调**不同 Agent 直接报错**。裸平台用户 id 作键只能服务一个 Agent，多 Agent 必须**按 Agent 加前缀**（`support-<id>`/`billing-<id>`），键上限 **74 字符**。episodic 归属按面分：channel=平台用户（事实跟人走、不跟别人走）、scheduled=任务、workflow 调用=会话本身。**channel 原生会话与 workflow 调用会话永不互通**——同一 Slack thread 的 ts 作键也是两段独立记忆；要跨面连续，放弃原生 channel，用平台触发器建壳工作流走 Message-an-Agent。无键=每次调用一次性会话；channel `/new` 或空闲超时重置会 bump 代数后缀（#1/#2）。→ 判据：**设计会话键前先画"谁共享记忆"矩阵**——键的作用域（project/agent/user）与记忆 owner 是两回事，混用即串忆或断忆。**提升层**：工具（键格式/归属表）/ 工作流（跨面壳工作流模式）。
