@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.44.0
+version: 2.45.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -470,3 +470,8 @@ version: 2.44.0
 ## r1004B · retention 边界竞态与累计计时：相等值会赛跑、计时从 created 累计而非每次暂停（来源：activepieces 官方文档 `install/reference/environment-variables.md` `c25735c27cdb`，2026-11-21 r1004B 一手实拉逐串命中 `Should be strictly greater than AP_PAUSED_FLOW_TIMEOUT_DAYS — when the two are equal, a valid resume firing on the retention boundary can race the file-cleanup job and find its state files gone. A 1-2 day margin closes the race` / `Measured cumulatively from flow_run.created, not per-pause — a flow with stacked delays whose sum exceeds this fails at waitpoint creation` / `Webhook waitpoints without an explicit expiry default to this deadline`；与 release-maintain205"不能大于耦合"/ei r1003C"项目级区间钳位"分工——那两条管约束方向与项目级覆盖，本条补"相等值竞态机制+1-2 天裕量+累计计时口径+waitpoint 默认 deadline"四个新机制面，增量>40%）
 - **★"不能大于"还不够，相等就会赛跑：retention 须严格大于 paused-timeout 并留 1-2 天裕量**：两值**相等**时，一个恰在 retention 边界触发的合法 resume 会与文件清理 job **竞态**，可能发现状态文件已被删——`AP_EXECUTION_DATA_RETENTION_DAYS` 应**严格大于** `AP_PAUSED_FLOW_TIMEOUT_DAYS`，**1-2 天裕量**关闭竞态。判据：**边界相等=竞态窗口**——耦合约束不是"≤"而是"< 且留裕量"，配置时别把两值设成一样。
 - **★暂停计时是从 flow_run.created 累计，不是每次暂停独立计时**：`AP_PAUSED_FLOW_TIMEOUT_DAYS` **从 run 创建时刻累计**——一个叠加多段 delay 的 flow，若**总和**超过此值，会在 **waitpoint 创建时**就失败（不是等到某次暂停超时就失败）；**webhook waitpoint 无显式 expiry 时默认用此 deadline**。判据：**"每次暂停都没超时"不等于"run 没超时"**——多段等待的总时长才是判据，设计长暂停链路要按 created 起算总预算；与 ei r1003C 项目级钳位衔接：那条管覆盖值落区间，本条管计时的累计口径与边界竞态。**提升层**：工作流（保留期配置与暂停链路预算）/ 工具（竞态裕量）。触发词：retention 严格大于 paused-timeout、相等值竞态、resume 边界 race cleanup、1-2 天裕量、cumulative from flow_run.created、非 per-pause、stacked delays 总和、waitpoint creation 失败、webhook waitpoint 默认 deadline。
+
+## r1005A · embedding 供给三级回退链：显式配置→chat key 复用→AI credits 静默计费（来源：activepieces 官方文档 `agents/knowledge.md` 2,913B `78f4d9aeb94c`，2026-11-21 r1005A 一手实拉逐串命中 `uses the chat key when its provider supports embeddings (OpenAI, Google, Azure, and OpenRouter do), and otherwise AI credits`；与 cc3312 / ei r1004A 分工——那两条管 tool-search 侧"未配→keyword 降级+mode 每响应可观测"，本条管 knowledge 侧 provider 回退链与计费副作用，链 0 命中）
+- **knowledge 侧 embedding 供给三级链**：管理员在 AI Center→Capabilities→Embeddings 显式配置；未配置则**回退复用 chat key**（仅当该 provider 支持 embeddings：OpenAI/Google/Azure/OpenRouter）；仍不支持则**回退 AI credits 计费**。判据：**"未配置"≠"不可用"也≠"免费"**——静默回退链可能把能力成本悄悄换到另一个计费面；上线前问"这个功能实际用哪把 key、谁付费"。
+- **同平台两功能缺 embedding 行为不同，验收要分开问**：tool-search 降级 keyword 且每响应带 mode（客户端可观测）；knowledge 不降级而是走 provider 回退链（能力保住但计费来源变）。不能拿一个功能的降级行为推断全平台——每个依赖 embedding 的功能单独核对缺失时的行为与成本归属。
+- **提升层**：工具 / 工作流。触发词：embedding 三级回退、chat key 复用 embeddings、OpenRouter 支持嵌入、AI credits 静默计费、未配置不等于不可用、能力成本换计费面、knowledge 与 tool-search 降级行为不同、每功能单独核对缺失行为。

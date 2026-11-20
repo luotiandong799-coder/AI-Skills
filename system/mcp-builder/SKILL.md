@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.32.0
+version: 1.33.0
 module: OI
 modules: OI
 ---
@@ -483,3 +483,9 @@ Load these resources as needed during development:
 
 ## r1004A · 动态选项两契约：级联链一次解析+label≠value；发现参数按模式静默失效（来源：activepieces 官方文档 `mcp/tools.md` `66ddbeea0faa`，2026-11-21 r1004A 一手实拉逐串命中 `ap_resolve_property_chain ... resolves each property sequentially, feeding each selected value into the next` / `stops and returns options when it hits a property without a selectedValue` / `max 10` / `Always pass the value when configuring a step — never use the label` / `only applies to searchQuery mode` / `only applies to pieceNames mode`；与 mcp374/r1002C 分工——那两条管 pd configure 累积态与 remote options 检索分页，本条管 ap 链式解析工具与模式限定参数，增量>40%）
 - **★级联下拉用链式工具一次解析，且配置恒传 value 不传 label**：①`ap_resolve_property_chain` 把 Spreadsheet→Sheet→Columns 类级联字段按序解析，前一级的 selectedValue 喂给下一级；**遇到没有 selectedValue 的属性就停下返回该级选项**（max 10 级）——已知值传 selectedValue、未知值留空让工具停在那里，比多次单字段往返省调用且不会漏依赖。②每个选项是 `{label: 人读名, value: 内部 ID}`，**配置步骤时永远传 value**（如 channel 传 "C1234567890" 不传 "general"）——label 是显示层，value 才是契约层；与 ed9386 n8n"操作显示名≠内部值"同族不同面：那条管操作名，本条管下拉选项值。③`ap_research_pieces` 的参数**按模式静默限定**：includeActions/includeTriggers/categories/suggestionType/locale 只在 searchQuery 模糊模式生效；forIntent（返回 AI 排序的 recommendedActions）只在 pieceNames 精确模式生效——**在错误模式里传这些参数不报错、直接被忽略**。判据：**"参数传了没效果"先查它属于哪个模式**——模式限定参数是静默失效不是显式拒绝，调用前按模式核对参数面；级联字段别逐级手工往返，链式工具把"已知值喂入+未知值停下"做成一次调用。**提升层**：工具（链式解析与选项值契约）/ 工作流（模式限定参数核对）。触发词：ap_resolve_property_chain、selectedValue 喂入、遇缺停下、max 10、label value 恒传 value、C1234567890 非 general、ap_research_pieces、searchQuery pieceNames 双模式、forIntent recommendedActions、参数模式限定静默忽略。
+
+## r1005A · 输出展示契约：展示标签与引用路径分离，UUID 键稳定不随改名断链（来源：activepieces 官方文档 `build-pieces/piece-reference/output-schema.md` 4,639B `56054c19e995`，2026-11-21 r1005A 一手实拉逐串命中 `The expression path is never affected` / `labelKey` / `dynamicKey` / `itemLabel` / `the key stays stable even if the name changes in the external system, so existing automations never break`；对 r1004A label≠value 的输出侧延展——那条管输入选项恒传 value，本条管输出展示层机制，0 命中新增量）
+- **展示层纯增量、引用层零影响**：outputSchema 同时驱动 Smart Output Viewer（测试步/运行详情）与 Data Selector（变量选择器）两个展示面，但**从不改变自动化里的表达式路径**。字段支持 key/label/value 路径覆写/format 枚举（email、url、date、datetime、number、boolean、image、html、currency、filesize、duration）/children/listItems 嵌套。
+- **labelKey 只改看不改引**：对 UUID/slug 键对象（`dynamicKey:true`）或记录数组（listItems），用 `labelKey` 指向**每个条目内部**的属性做展示名（支持嵌套路径如 `profile.fullName`）；插入的表达式仍引用不透明键 `step_1['boards']['3f2504e0-...']`——**外部系统改名，既有自动化永不因此断链**。判据：**引用用稳定不透明键、展示用人类标签，两层永不互相替代**（与 r1004A 输入侧"恒传 value 不传 label"同构，本条是输出侧）。
+- **顶层数组与回退**：action 返回顶层数组时 fields 描述**单个 item** 并应用于每个元素；`itemLabel` 模板（如 `'{key}: {fields.summary}'`）按 item 解析 `{dotPath}` 占位符；label 解析为空回退 `Item N`；插入表达式仍是索引 `step_1[0]`。labelKey 只作用于展开字段列表视图，表格视图表头取自属性键。
+- **提升层**：工具 / 可复用 Skill。触发词：outputSchema 展示契约、展示与引用分离、expression path never affected、labelKey 条目内属性、dynamicKey UUID 展示名、改名不断链、稳定不透明键、itemLabel 模板 dotPath、顶层数组 fields 描述单 item、空标签回退 Item N、format 枚举、value 路径覆写、表格视图表头取键。

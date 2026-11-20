@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.962.0
+version: 3.963.0
 agent_created: true
 module: EI
 modules: EI
@@ -9439,3 +9439,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **flow off 忽略 trigger：webhook 调用答 404 且不启动 run**：原文"A flow that is off ignores its trigger: a call to its webhook answers 404 and starts no run"；从未发布的 flow 无版本可跑，switch 禁用直到 publish。**判据：off 的 webhook 是 404 不是排队**——调用方收 404 要分清"flow 被关"vs"URL 错"；never-published 的 flow switch 灰是正常（无版本），不是故障。
 - **publish 失败（trigger 拒绝设置如非法 cron）→ flow 保持 off，即便旧版曾 live**：原文"The flow stays off until a publish succeeds, also when an older version was live before. Fix the trigger and publish again"。**判据：发布失败不回滚到旧 live 版而是停摆**——"旧版还在跑"是错觉，publish 失败后 flow 是 off 的（旧版也被停），须修 trigger 重新 publish；这与 r568C"live trigger 被关→DISABLED"bug 同形态但此处是设计行为（trigger 校验失败即停），运维要把"publish 失败=服务中断"纳入告警。
 - **提升层**：工作流（发布运维契约）。触发词：AP_ENABLE_FLOW_ON_PUBLISH、publish 默认开启、发布即下线可配、webhook URL 跨版本稳定、同一 trigger 替换、off 答 404 不跑、never-published switch 禁用、publish 失败保持 off、旧版曾 live 也停、非法 cron 发布失败、发布失败等于服务中断、区别 r567A 假生效 bug。
+
+## r1005A · waitpoint 编程契约：两钩子两次调用、即时回执+暂停、sync 恢复、DELAY 请求级硬顶、V0 废弃保在途（来源：activepieces 官方文档 `build-pieces/piece-reference/flow-control.md` 6,215B `dd6b617800bb`，2026-11-21 r1005A 一手实拉逐串命中 `The same action runs twice` / `ctx.executionType` / `createWaitpoint` / `waitForWaitpoint` / `responseToSend` / `sync: true` / `PausedFlowTimeoutError` / `kept for backwards compatibility with in-flight paused runs`；与 ed r547A 分工——那条管"重放必须带 BEGIN/RESUME 边界标记"概念，本条管完整 API 编程契约，增量>60%）
+- **两钩子两次调用**：`ctx.run.createWaitpoint({type})` 在服务端注册 waitpoint 并返回 `{id, resumeUrl, buildResumeUrl}`；`ctx.run.waitForWaitpoint(id)` 只把该步 verdict 标为 paused，**run 在 action 返回之后才转 PAUSED**。同一 action 被调用两次（BEGIN 建 waitpoint / RESUME 读 resumePayload），每个会暂停的 action 必须按 `ctx.executionType` 分支。判据：**暂停不是阻塞等待，是"返回+二次调用"**——在 action 里写等待循环=占住 worker 且丢掉 durable 语义（waitpoint 跨 worker 重启存活）。
+- **WEBHOOK 恢复契约**：`buildResumeUrl` 的 queryParams 原样透传到 `ctx.resumePayload.queryParams`；`sync:true` 让恢复调用方**同步拿到 flow 余下部分产出的响应**；`responseToSend` 先把 HTTP 响应立即回给 webhook 触发方再暂停（"已收到，稍后回电"模式）——**回执与处理分离**。resumePayload 三字段 body/headers/queryParams；DELAY 无入站 HTTP 故 payload 为空，RESUME 分支只负责产出该步最终输出。
+- **DELAY 请求级硬顶**：`resumeDateTime` 受 `AP_PAUSED_FLOW_TIMEOUT_DAYS` 硬顶，请求更长延迟直接抛 `PausedFlowTimeoutError`（请求级拒绝，不是静默钳位）。与 ei r1003C retention 钳位 / r1004B 累计计时分工：那两条管配置面与计时面，本条管 API 请求面。
+- **V0 废弃治理**：旧 `ctx.run.pause({pauseMetadata})` + `ctx.generateResumeUrl` 已标 Deprecated，但**为在途 paused runs 保留向后兼容**，新 action 必须用两钩子。判据：**废弃期限绑"在途状态排空"而非发布日**——直接删旧 API=把存量暂停 run 变成孤儿。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：waitpoint 两钩子、createWaitpoint waitForWaitpoint、action 返回后才 PAUSED、同一 action 两次调用、executionType 分支、resumePayload 三字段、DELAY payload 空、buildResumeUrl queryParams 透传、sync true 同步恢复响应、responseToSend 即时回执再暂停、回执与处理分离、PausedFlowTimeoutError 请求级拒绝、V0 pause 废弃保在途、废弃绑排空不绑发布日。
