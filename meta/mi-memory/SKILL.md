@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.8.0
+version: 2.9.0
 module: MI
 modules: MI,AI
 ---
@@ -194,3 +194,9 @@ modules: MI,AI
 - **★“报错”不等于“没改成”：文件替换可能先成功、后报错**：原文 **`A file replacement can succeed before a later file error is reported`**——替换已经落盘，后续步骤才抛错。→ 判据：**失败后先核对实际状态再决定重试**，不要按“报错=未生效”直接重放；这会二次覆盖或重复删除。
 - **★purge 的收尾条件是有依赖：语料与来源证据要留到依赖工件清完**：**`The purge keeps corpus and origin evidence until dependent artifacts`**——先清依赖工件，语料与来源证据才可回收；**按会话 forget 也不等于抹除全部**（原文 `Neither is a general erasure`：不删原始转录、不覆盖每次自由编辑、不处理副本）。→ 判据：**删除是有向图，不是一堆文件**——先删下游引用再删上游证据，否则中间态会有“引用悬空”。
 - **提升层**：工具（预览现算、独占锁范围）/ 工作流（敏感清理的暂停与复核）/ 可复用 Skill（记忆删除检查表）。
+
+## r987B · 记忆工件修复的崩溃窗口：移动与 DB 清理是两步，悬空条目交给夜间修复（来源：docs.openclaw.ai `concepts/dreaming` 306,444B / `34c9396746ca`，2026-11-20 r987B 本轮实拉；r734C/r945B 已覆盖三阶段写入边界与重写校验，本节点只收“工件修复”增量；逐串命中 `Failed moves leave recall intact` / `The file move and database cleanup are separate operations` / `leaves dangling entries for the next nightly repair to remove` / `concurrent first creation is not a cleanup failure` / `Existing databases remain protected against replacement during cleanup`）
+
+- **★文件移动与数据库清理是两个操作，中间的崩溃会留下悬空条目——这不是数据丢失，是待修**：归档源路径成功移动后，修复会**立刻在同一 SQLite worker 事务里删掉对应 recall 条目并移除其 phase signals**；**移动失败则 recall 保持完整，仍存在的源仍具资格**；但**移动与清理是分开的操作**，**两者之间崩溃或清理失败会留下 dangling entries，交给下一次夜间修复删除**；修复结果**报清理失败，但不掩盖已完成的移动**。→ 判据：**跨存储的两步操作要把“中间态”设计成可修，而不是设计成原子**——假装原子只会让崩溃后无从下手；正确做法是“留下可识别的悬空项 + 有周期修复”。
+- **★首次建库是并发的正常态，不是清理失败；已有库在清理期间受保护不被替换**：**并发的首次创建不算清理失败**；**清理期间已有数据库受保护，不会被替换**。→ 判据：**“没库”要分“还没有”与“坏了”**——把并发首建报成错误，会让人去修一个根本不存在的故障。
+- **提升层**：工具（两阶段修复与事务边界）/ 工作流（夜间修复兜底）/ 可复用 Skill（记忆工件修复检查表）。

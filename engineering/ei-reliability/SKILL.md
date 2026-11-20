@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.18.0
+version: 2.19.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -301,3 +301,10 @@ version: 2.18.0
 - **★安全模式是“减到可修面”，不是全停：控制面照起、自动启动被抑制、热重载与密钥重载仍可用、显式启动可覆盖**：原文写明 **`In that safe mode the control plane still starts for inspection and repair`**，**配置热重载与 `secrets.reload` 仍可用**，只是**拒绝自动重启频道**；**运维显式发 `channels.start` 可以覆盖这次抑制**。→ 判据：**“降级”要保留修复通道**——如果安全模式把控制面、配置重载和密钥重载一起关掉，人就失去了唯一的修复入口，只能删库/回滚；抑制的是“自动恢复”，不是“人工恢复”。
 - **★启动期的锁恢复要重试并逐次记日志，且工作区恢复必须先于 worker 放置：五次仍锁死就停下给命令，不绕过回滚安全**：worker 启动恢复会**在 tool recovery、陈旧 turn-claim 清理与 workspace-journal 修剪期间重试瞬时 SQLite 锁，并记录每次重试**；**工作区恢复必须在 worker 放置开始之前完成**；**如果锁持续到第五次尝试，启动停止**并提示运行 `openclaw doctor` 或 `openclaw gateway status --deep`，**不绕过工作区回滚安全**（`it does not bypass workspace rollback safety`）。→ 判据：**重试要带“次数上限 + 每次留痕 + 失败即停并给下一步命令”**三件套——无限重试会把启动变成挂死，静默跳过则可能带着半回滚的工作区对外服务。
 - **提升层**：工作流（平台差异补齐、安全模式保留修复面、锁重试上限）/ 工具（脏启动历史与显式覆盖开关）。
+
+## r987B · 沙箱模板按“代”增量重建：就绪代不可变、发布前再验一次（来源：docs.openclaw.ai `concepts/managed-worktrees` 594,964B / `63543412eb5e`，2026-11-20 r987B 本轮实拉；r739C 已覆盖托管 worktree 的分支/快照/注册超时，本节点只收“沙箱模板与代”的增量；逐串命中 `clones a prepared template into a separate generation, imports only the new Git objects` / `A lockfile change updates dependencies without rematerializing unchanged source files` / `Ready sandbox generations are immutable and reuse their publication-time validation` / `Installation output is still validated after the builder stops, before publication` / `Background preparation does not renew foreground-use recency`）
+
+- **★模板重建是“新代 + 只导新增对象 + checkout 源差异再重装”，不是整仓复制**：Git 属性未变时，OpenClaw **把准备好的模板克隆到一个独立的 generation**、**只导入新的 Git 对象**、**按源差异 checkout 后再重装依赖**；**锁文件变化只更新依赖，不重新物化未变的源文件**。→ 判据：**增量单位是“Git 对象 + 源差异 + 依赖锁”三层**——每次都全量 clone/全量重装，等于把“代”的复用价值抹掉。
+- **★就绪代不可变，且复用发布时的校验结论；发布前还要在 builder 停之后验一次安装输出**：原文 **`Ready sandbox generations are immutable and reuse their publication-time validation`**；**安装输出仍在 builder 停止之后、发布之前被校验**。→ 判据：**“校验过”要绑定到具体那一代**——代不可变，所以旧校验结论可以复用；但校验必须发生在构建进程退出之后，否则验的是“还在写”的中间态。
+- **★后台预热不刷新前台使用的新鲜度**：**`Background preparation does not renew foreground-use recency`**——预热跑过不等于这个仓库“刚被前台用过”；淘汰/保留排序仍按真正的前台使用。→ 判据：**预热与使用要分开记账**——把后台准备算成前台活跃，会把真正该留的仓库挤出去。
+- **提升层**：工具（代、Git 对象增量、锁文件级重装）/ 工作流（发布前校验时序）/ 可复用 Skill（沙箱模板构建检查表）。

@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: "2.3.0"
+version: "2.4.0"
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。
 license: MIT
 metadata:
@@ -331,3 +331,9 @@ modules: AI
 - **（r970C-4）`propose` 草稿：后台复审不直接改技能，草稿含完整拟议 `SKILL.md` 与理由、不加载；`/learn drafts` 把全部草稿与在用技能放在一起判**：**把 `plugins.entries.skill-workshop.config.autonomous.mode` 设为 `"propose"` 可在应用前审阅后台学习；此时后台复审不改任何技能；发现教训的复审保存一份草稿：它将要创建或替换的技能之完整拟议 `SKILL.md`，外加理由；草稿不通知、永不作为技能加载**；**Control UI 的 **Plugins → Skill workshop → Drafts** 列出每份草稿与理由；针对在用技能的草稿以 diff 打开，新技能以指令打开；**Apply** 走正常版本化写入（保留上一版本、**Undo** 可用），**Discard** 删除草稿且不改技能**；**聊天里 `/learn drafts` 让 agent 读所有等待中的草稿与它们会改动的在用技能，一起判断，提出保留哪些改动、合并相关草稿，保存前询问；只保存你同意的、丢弃你同意或拒绝的、其余留待以后；`/learn drafts <skill>` 只审该技能的草稿；命令后的文字是关注点**。→ 判据：**自动学习要么可审、要么可撤；两者都没有就是不可控写入**。**提升层**：工作流/治理。
 - **（r970C-5）技能瘦身（skill diet）：每天一次，挑一个过大的自学技能做"不改规则"的压缩**：**每天一次，一个过大的自学技能会被缩小，而不改变其规则**。→ 判据：**瘦身只动表达与冗余，不动规则**；把规则一起删掉是能力退化，不是优化。**提升层**：可复用 Skill。
 - **（r970C-6）30 天未用即归档；变更只对新会话生效，运行中会话保持启动时的技能快照**：**没人使用 30 天的自学技能被归档**；**改动后的技能在新会话加载；运行中的会话保持它启动时的技能快照**。→ 判据：**技能库要有"停用"而不只是"删除"**；归档保住可恢复性，快照隔离避免运行中行为漂移。**提升层**：工具/工作流。
+
+## r987B · 并行前先量化五类瓶颈：车道只在减少真实竞争时提升吞吐（来源：docs.openclaw.ai `concepts/parallel-specialist-lanes` 251,433B / `40462c22fb03`，2026-11-20 r987B 本轮实拉；r951A 已覆盖 Swarm 的三类预算数字，本节点只收“瓶颈清单”增量；逐串命中 `Treat parallelism as a scarce-resource design problem` / `only improves throughput when it reduces contention for the real bottlenecks` / `Ownership ambiguity`）
+
+- **★并行是稀缺资源设计问题，不是“多上几个 agent”**：原文 **`Treat parallelism as a scarce-resource design problem, not just "more agents"`**；**一条专家车道只有在减少真实瓶颈竞争时才提升吞吐**（`only improves throughput when it reduces contention for the real bottlenecks`）。→ 判据：**加车道前先问“它削掉了哪一项竞争”**——答不出就是把并发变成排队加开销。
+- **★五类瓶颈要逐项体检，别只盯模型并发数**：①**会话锁**——同一会话同时只应有一个 run 在改；②**全局模型容量**——所有可见聊天 run 共享 provider 限额；③**工具容量**——shell/浏览器/网络/仓库操作可能比模型轮更慢；④**上下文预算**——长转录让之后每一轮都更慢更散；⑤**归属歧义**——重复 agent 做同一件事纯浪费容量。OpenClaw 本身已按会话串行、并用命令队列封顶全局并发，车道只是在此之上加“谁拥有哪类工作”的策略。→ 判据：**并发瓶颈不在模型侧时，调 `maxConcurrent` 只会更堵**；先量工具耗时与上下文长度，再决定要不要拆车道。
+- **提升层**：工作流（瓶颈体检顺序）/ 模型（并发与上下文成本的取舍）/ 可复用 Skill（多 agent 拆分前的五项检查）。
