@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.8.0
+version: 3.9.0
 module: SI
 modules: SI,EI
 ---
@@ -370,3 +370,13 @@ modules: SI,EI
 - **（r982C-3）认证方式与运行环境必须同一：token / token-file / 工作负载 JWT / OIDC 四类，服务化运行时不能靠交互 shell 的变量**：默认从客户端 token 认证；Vault Agent 写 token sink 文件时用 **token-file**；非交互场景用**投影的工作负载 JWT 文件**（如 Kubernetes service account token，audience 要被 Vault role 接受）；**交互式 OIDC 浏览器登录只服务人，不适合 Gateway 运行时**。Gateway 以 **service / LaunchAgent / systemd unit / 计划任务 / 容器** 跑时，**那个运行时环境必须收到同一组 Vault 变量**——"在交互 shell 里 export 过"只证明那个 shell。→ 判据：**凭据注入要落在"真正启动进程的那个环境"**；用 shell 里试通当证明，是这类故障最常见的假阳性。**提升层**：工作流/工具。
 - **（r982C-4）应用计划是"预演→实跑"两段式，target 必须是已注册的 SecretRef target**：先用 `secrets apply --from plan.json --dry-run --allow-exec` 看计划，再同参数去掉 dry-run 实跑；`vault setup --<provider>-id <path>` 只对有快捷方式的 bundled provider；`--target` 指向的路径**必须是已注册的 SecretRef target**；多 Vault provider 时用 `vault status --provider-alias` 选定。→ 判据：**改密钥的动作先出一份可读的计划**，预演与实跑用同一份输入，才不会"看的是 A、写的是 B"。**提升层**：工作流/可复用 Skill。
 - **触发词**：Vault、SecretRef、in-memory secrets snapshot、不写回 config、scoped client token、not a root token、KV v2 minimal policy、mount path、token-file、token sink、OPENCLAW_VAULT_JWT_FILE、projected workload token、service account audience、interactive OIDC 不适合运行时、systemd、LaunchAgent、scheduled task、same Vault variables、secrets apply、--dry-run、--allow-exec、registered SecretRef target、provider-alias、vault setup。
+
+## r984C · 创建者授权会被"后来改行为"抹掉：改投递坐标不算重新授权（来源：docs.openclaw.ai `automation/cron-jobs/troubleshooting` 256,478B / `d4804d4b2bbd`，2026-11-20 r984C 本轮实拉；逐串命中 `a later change to its prompt, tools, schedule, or other executable behavior was made without fresh creator authorization` / `changing the delivery does not change creator authority` / `The run fails before model/tool execution`；与 §r964A-2/r756C 的准入与工具策略分工——那边管"策略存什么"，本条管"授权什么时候失效"）
+
+- **（r984C-1）能跑工具的任务带着一套"创建者授权"，改了可执行行为它就不再成立**：被限额的任务会记录**创建者渠道与授权来源（origin）**；一旦后来**改了 prompt、工具、调度或其他可执行行为而没拿新的创建者授权**（例如运维从 CLI 直接编辑），**记录就被清掉**——之后运行**在模型与工具执行之前就失败**，错误会点名"该任务没有记录的创建者渠道"。→ 判据：**"我只是改了个提示词"也是改可执行行为**——授权是按"当初被批的那个行为"给的，行为变了，批的那份就失效；宁可显式重新授权，也不要让旧授权替新行为背书。
+
+- **（r984C-2）改投递坐标不等于改授权：目的地可以换，创建者权限不能跟着换**：同一页明确 **"changing the delivery does not change creator authority"**——投递目标重设只影响结果去哪，**不改变这份任务被谁授权、能拿哪些工具**；账号不可用要**重新加回渠道配置或按原意重建任务**，而不是靠改目的地绕过。→ 判据：**"结果发别处"与"换个人批准"是两码事**；把投递改动当授权更新，等于给权限找了个后门。
+
+- **（r984C-3）老任务没有 origin 就按老策略跑，别硬套新规则**：**没有账号/来源元数据的历史任务保持既有执行策略**（原文 `Legacy jobs without account metadata keep their existing execution policy`）。→ 判据：**新规则要区分"新建"与"存量"**——对存量任务硬套新授权模型，会把本来能跑的定时任务一次性全打断。
+
+- **提升层**：治理（授权随行为失效）/ 工作流（改任务时的重新授权清单）。触发词：creator origin、fresh creator authorization、prompt/tools/schedule edits clear origin、fails before model/tool execution、changing delivery does not change creator authority、legacy jobs keep existing policy。

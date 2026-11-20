@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.465.0
+version: 2.466.0
 agent_created: true
 module: VI
 modules: VI
@@ -597,3 +597,13 @@ modules: VI
 
 - **（r983C-7）对照不是"看着更好"，是"拿已知坏的 baseline 跑同一场景"**：场景同时跑**已知坏基线 ref 与候选 ref**，比较结果决定通过与否；命令**在对比未通过时以非零码退出**——"跑了但没变化"不允许算成功。聚焦型 lane 可只证候选对**固定响应 mock**，其余走真传输。→ 判据：**没有基线的"已修复"只是观感**；基线不坏，比较就没有信息量。
 - **（r983C-8）证据集要原子发布，失败回滚保留上一份完整集**：把**固定几件证据**作为一个整体发布；**发布失败时回滚，上一份完整证据集不被破坏**，下游继续读稳定路径；**证据没写全不算发布成功**。**并发命令必须各自用独立输出目录**——同一共享输出目录的发布**不做串行化**；**逃出仓库的路径一律拒绝**；无关的既有顶层文件要保留。→ 判据：**"证据在目录里"不等于"证据是完整的这一版"**：半份证据比没有证据更误导；把并发写同一目录当"也能跑"，等于互相覆盖还看不出来。**提升层**：工作流 / 可复用 Skill。触发词：Mantis、known-bad baseline、candidate ref、fixed-response mock、non-zero exit on failed comparison、atomic evidence publication、rollback preserves previous complete set、distinct output dir per concurrent command、repo-escaping paths rejected。
+
+## r984C · 评审评论要"钉在行上、整批发、改完还能用"（来源：Orca 官方文档 `docs/review/annotate-ai-diff` 120,202B / `37f6de722d58`，2026-11-20 r984C 本轮实拉；逐串命中 `Comments pin to the exact line` / `tracks them across edits so they follow the line if the diff shifts` / `composes a single prompt with all your comments, line-anchored` / `Sending comments one at a time causes the agent to swing back and forth` / `Comments stay pinned after the agent revises`）
+
+- **（r984C-6）评论锚在"确切行"而不是"第几行"：diff 位移后评论要跟着行走**：评论**钉在确切行**上，并在后续编辑中**被跟踪——diff 位移时评论跟着那一行走**；多行评论**保持在同一个 hunk 内**并用所选行区间标注。→ 判据：**"第 42 行"是快照，行内容才是锚**——只记行号，改一轮之后所有反馈都会指错地方。
+
+- **（r984C-7）反馈整批成一条 prompt：逐条发会让 agent 来回摇摆**：所有评论**合成一条 prompt、按行锚定**，再选一个 agent 一次性修改；原文明确**逐条发会让 agent 来回摆动**，**整批才有一轮思考、一轮修改、更高的命中率**。→ 判据：**反馈的节奏也是质量变量**——五条互相牵制的意见分五轮发，agent 会按后一条推翻前一条；一次给全，它才能做整体取舍。
+
+- **（r984C-8）改完锚点还在：把同一批评论当验收清单复用**：评论**在 agent 修改后仍保持钉住**，可直接用来**核对修复是否真的落到了那几行**。→ 判据：**提问题时顺手生成验收项**——同一组锚点在"改前"是需求，在"改后"是验收集，不必另写一份检查表。
+
+- **提升层**：工作流（评审回路的锚定与批量）/ 可复用 Skill（"行锚复用为验收清单"）。触发词：pin to exact line、follows the line when diff shifts、single prompt all comments、line-anchored、one revision pass、comments stay pinned、verify the fix。
