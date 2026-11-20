@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.26.0
+version: 3.27.0
 module: SI
 modules: SI,EI
 ---
@@ -499,3 +499,8 @@ modules: SI,EI
 
 - **★人审节点对 Agent 是透明拦截——模型不知道工具被门控，安全先验+人审=双重对冲**：review 节点插在 wrapped tool 与 Agent 之间的 ai_tool 连接上，Agent 只看到原工具的名字/描述/参数 schema；有安全先验的模型对 send/delete/refund 类工具本就倾向拒绝、先问用户确认、或绕选更间接的工具——叠加人审后**模型自我审查+人审双份**，有时模型把自己劝退根本走不到人审那步。修法：在 **wrapped tool 的 description**（不是系统提示词，模块化原则）里写明"此工具已有人审门控，相关时放心调用，人会看到确切参数并批准，不要先向用户请求确认"；**只在症状（对冲/拒绝/绕路）实际出现时才加**，不预防性给每个包装工具都加——很多 Agent 本来就自由使用。判据：**门控的存在要告知模型，否则安全机制互相叠加变成能力抑制**；收益=一次点击替代来回确认、模型不人为降权被门控工具、审批人看到真实决策而非对冲。**提升层**：模型（对冲行为）/ 工具（description 写法）。
 - **★审批消息工程四件：遍历全参数防漏、按钮嵌实际值、customForm 是唯一可编辑参数路径、limitWaitTime 显式设**：①审批消息用 `$tool.parameters.keys().map(...)` **遍历渲染全部参数**——逐个点名参数时，wrapped tool 新增参数会静默缺席审批消息（审批人看不到新字段就批了）；②按钮 label 嵌实际值（"Approve ${{ $tool.parameters.amount }} refund"），裸"Approve"=盲批；double 按钮用于**拒绝需要成为响亮可记录选择**的场景，single 用于拒绝无意义（批或忽略）；③"批准但改金额"类**可编辑参数审批用 responseType: customForm**（表单字段对应工具参数，人填值喂给工具）——不要在 approval 类型上自建可编辑审批，form 是唯一支持路径（官方自认 UX 不理想，有时让用户聊天回复改值更好）；④`options.limitWaitTime` 默认 **45 分钟**，生产必须显式设——不设时审批人不动作则暂停执行无限堆积。另：wrapped tool 接进 review 走 subnodes.tools，用 .to() 会被 validate 判 DISCONNECTED_NODE；canvas 测试先点一次 Approve 让 n8n 自动填测试数据，否则 $tool.parameters 标红像坏了。→ 判据：**审批消息的参数面要随工具演化自动同步**——手写点名的参数清单是审批盲区；与 r994B 值同源合并：那条管"值从哪来"，本条管"值怎么展示全"。**提升层**：工具（四件配置）/ 可复用 Skill（审批消息审计项）。触发词：透明拦截、Agent 不知道被门控、双重对冲、模型自我审查、description 声明人审、症状出现才加、遍历全参数、新参数静默缺席、按钮嵌值、single double 语义、customForm 可编辑参数、limitWaitTime 45 分钟、subnodes.tools 接线、DISCONNECTED_NODE、测试数据自动填。
+
+## r996C · 错误响应体四类禁入与隐蔽泄漏字段、入站用户文件存储安全三件（来源：github.com/n8n-io/skills `n8n-error-handling-official/references/RESPONSE_SHAPES.md` 7,808B `23c812ad0a3a` + `n8n-binary-and-data-official/references/AGENT_TOOL_BINARY.md` 17,703B `a2b8e9e06797`，2026-11-20 r996C 全文实读；错误体四类禁入 0 命中；与 si r992C-2"平台日志数据最小化"增量合并——那条管代码出口进日志，本条管 API 响应体进调用方；与 r992B-2 存在性 oracle 互补）
+
+- **★API 错误响应体四类禁入，泄漏比想象容易——看似无害的字段也藏 token**：①**堆栈**——暴露路径/版本/库名，对攻击者有用对调用方无用，内部记日志返回通用消息；②**上游错误原样透传**——上游响应体可能嵌它自己的内部信息/token/PII，脱敏成"upstream service failed"+request ID，细节进自己的日志；③**SQL 查询**——暴露 schema 与访问模式，比堆栈更糟；④**token/凭据/鉴权值**——**headers/config/request 这类看似无害的字段也会带出 token 值**，错误响应要逐字段审计而不是只查显式密钥字段。判据：**错误响应是对外披露面不是调试面**——调试信息的全部去向是内部日志；与 r992C-2 合并：那条管"return/console.log/堆栈对象"三个留存出口，本条管第四个出口"API 响应体"。**提升层**：工具（响应审计）/ 可复用 Skill（四类禁入清单）。
+- **★入站用户文件存储三件：私有桶+会话作用域键+短 TTL；敏感内容的公开 URL 必须签名带过期**：聊天上传的用户文件常含敏感内容——**绝不进公开桶**；键含 session ID（或其哈希）做会话作用域（<session-suffix>-<random-hash>.<ext>），按会话清理才可行；TTL 24 小时–7 天对多数聊天场景足够。对象存储（S3 族）用 lifecycle 规则自动删（7–30 天）；**drive 型后端（Dropbox/Google Drive）无内建 TTL——清理必须是独立的定时工作流**，不建=账单无限涨。生产常见拆分：入站私有桶/出站公开桶（Agent 要返回公开 URL）；drive 型对应私有文件夹/共享链接文件夹。**无过期的公开 URL 对敏感内容是安全洞——用签名 URL**。存储后端选择**先问用户用什么**（S3/R2/GCS/Azure/B2/Supabase/Dropbox/Drive/OneDrive/自托管 FTP），不替用户默认 S3——选择影响凭据/URL 形状/公开 vs 签名/TTL 机制/工具参数描述怎么写。→ 判据：**文件的生命周期设计是安全设计的一部分**——入站私有、键带会话、过期必设、后端问人。**提升层**：工作流（存储安全三件）/ 工具（TTL 机制分后端）。触发词：错误体四类禁入、堆栈暴露路径、上游原样透传、SQL 暴露 schema、headers config request 藏 token、逐字段审计、披露面不是调试面、入站私有桶、会话作用域键、短 TTL、drive 无内建 TTL、清理定时工作流、签名 URL 过期、公开无过期是洞、后端先问用户、不默认 S3。
