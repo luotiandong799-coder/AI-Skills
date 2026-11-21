@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.970.0
+version: 3.971.0
 agent_created: true
 module: EI
 modules: EI
@@ -9486,3 +9486,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★per-execution 时间上限拦不住这种环：job 带 BEGIN 而非 RESUME → 每轮循环被当成全新执行，每轮只跑 trigger→Delay 一小段、远在上限内，再 spawn 下一个 delayed job**——超时守卫的粒度是"单次执行"，环的粒度是"逻辑 run"，两者错位时守卫形同虚设。判据：**"有超时保护"要问保护的是哪一层**——按执行计时的系统防不住"每次都很短、但无限次"的环；须在逻辑 run 层检测重复重执行（同 run 短窗内重触发 N 次即 halt，平台事后补了 ENG-320）。
 - **★修复后的双不变量守卫（defense-in-depth）：RESUME 必须带非空执行状态——空态+RESUME 正是原 bug 的签名，直接 VALIDATION 拒绝；BEGIN 必须带空执行状态——有预存步骤的 BEGIN=代码回归，断言拦截**。判据：**修一个状态机 bug 要把它的"签名"做成双向校验**——不只修正确路径，还把错误形态（RESUME+空态/BEGIN+非空态）变成可拒绝的非法输入；两个方向各守一半，回归进不来。
 - **★检测盲区：客户先于告警发现——无"单 flow 重复执行模式"监控、无队列深度增速/计划 job 量突增告警**。判据：**队列系统的告警面要含"增速"不只含"水位"**——深度绝对值正常但增速异常=跑飞前兆；恢复后全部受影响执行重放、无数据丢失（重放能力是兜底不是预防）。**提升层**：工具（状态机守卫设计）/ 工作流（队列告警面与环检测）。触发词：per-execution 超时 bypass、每轮新执行都很短、逻辑 run 层环检测、短窗重触发 N 次 halt、RESUME 空态 VALIDATION 拒绝、BEGIN 非空态断言、错误签名双向校验、队列深度增速告警、重复执行模式监控、客户先于告警。
+
+## r1009B · pd source 双生命周期：组件三态状态机与 Update 三段钩子序 + 事件消费四面分工（来源：pipedream.com/docs/components/contributing/api.md 54,092B / ffa332ccfedf Source Lifecycle+Source Event Lifecycle 段，2026-11-21 r1009B 实拉；逐串命中 `Saved components cannot be invoked directly — they must first be deployed` / `On update, Pipedream invokes the optional deactivate() hook, updates the code and props ... and then invokes the optional activate() hook` / `The deployed component ID is not changed by an update operation` / `select and inspect the most recent 100 events` / `use the REST API to retrieve events in batch, and connect to the SSE stream to process them in real time`；与 rm102 钩子触发时机/ed r1002C sc_ 引用迁移/cc1939 deactivate 清订阅分工——本条管状态机与消费面，增量>40%）
+- **组件三态两层身份**：Saved Component=未实例化的代码（唯一 saved component ID），**不能直接调用，必须先 deploy**；Deployed Component=saved 的实例（唯一 deployed component ID），可调用、分 active/inactive；Deleted=实例删除。**saved ID 与 deployed ID 是两层身份**——同一份代码可实例化多次，引用哪层决定操作语义（对照 r1002C：新集成引用面已迁 key，sc_ 弃用）。
+- **Operations 的钩子序**：Deploy=实例化+deploy()+activate()+生成 deployed ID；**Update=deactivate()→更新代码与 props→activate()，三段序且 deployed ID 不变**——旧订阅/旧状态先清、新配置后建，ID 稳定意味着外部引用不断；Delete=deactivate()→删实例。→ 判据：**"更新"不是原地改，是拆旧装新**——把清理逻辑放 activate 而非 deactivate 会在每次更新时泄漏旧订阅；钩子里的代码要按"我会被 Update 反复调用"设计幂等。
+- **事件生命周期只对 deployed source 生效**：触发=RUN NOW 手动或 HTTP/Timer interface；触发即跑 run()，stdout/stderr 进 Logs tab；$emit 发事件，配 dedupe 策略则平台自动去重（**必须每事件传 id**，承 r1008B dedupe 缓存语义）。
+- **消费四面各有分工**：①UI=最近 **100 条**事件 bin（HTTP source 即 request bin），只供检查不供集成；②Connect=把 source 部署为用户的 trigger，逐事件 webhook 推送；③**REST API 批量取 vs SSE 流实时处理**——官方分工：批量拉用 REST，实时消费接 SSE，别用轮询 REST 模拟实时；④CLI=`pd events -n 10` 取最近 10 条，调试用。→ 判据：**同一事件流有四个消费面，选面按"批量/实时/人看/调试"四用途**，用错面（拿 UI bin 当数据源、拿 REST 轮询当实时）都是隐性架构错。
+- 提升层：工具/工作流（事件驱动集成）。触发词：Saved 不可直调、Deployed 实例、两层 ID、Update 三段钩子序、deployed ID 不变、拆旧装新、钩子幂等、RUN NOW、HTTP Timer interface、UI 100 事件 bin、REST 批量 SSE 实时、pd events -n 10、消费四面分工。
