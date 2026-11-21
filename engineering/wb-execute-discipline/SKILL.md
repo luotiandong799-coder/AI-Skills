@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.971.0
+version: 3.972.0
 agent_created: true
 module: EI
 modules: EI
@@ -9493,3 +9493,17 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **事件生命周期只对 deployed source 生效**：触发=RUN NOW 手动或 HTTP/Timer interface；触发即跑 run()，stdout/stderr 进 Logs tab；$emit 发事件，配 dedupe 策略则平台自动去重（**必须每事件传 id**，承 r1008B dedupe 缓存语义）。
 - **消费四面各有分工**：①UI=最近 **100 条**事件 bin（HTTP source 即 request bin），只供检查不供集成；②Connect=把 source 部署为用户的 trigger，逐事件 webhook 推送；③**REST API 批量取 vs SSE 流实时处理**——官方分工：批量拉用 REST，实时消费接 SSE，别用轮询 REST 模拟实时；④CLI=`pd events -n 10` 取最近 10 条，调试用。→ 判据：**同一事件流有四个消费面，选面按"批量/实时/人看/调试"四用途**，用错面（拿 UI bin 当数据源、拿 REST 轮询当实时）都是隐性架构错。
 - 提升层：工具/工作流（事件驱动集成）。触发词：Saved 不可直调、Deployed 实例、两层 ID、Update 三段钩子序、deployed ID 不变、拆旧装新、钩子幂等、RUN NOW、HTTP Timer interface、UI 100 事件 bin、REST 批量 SSE 实时、pd events -n 10、消费四面分工。
+
+## 会话节奏纪律：纠错两次即 clear / 45 分钟 compact / 并行上限 3 / 隔夜实现（r1010A，来源：Activepieces AI Engineering Guide 2026-11-21 实拉 c921b63fbcfc，与 cc23（纠正写回长期文件）互补——那条管"教训沉淀到哪"，本条管"会话内何时止损重置"；kb§会话节奏（~40 条消息 compact）与 cc1962（80% token 压缩）是计数/占比触发，本条补时间触发与纠错触发；cc2987（四工具模式分层）无并行数值上限，本条补）
+- **同一件事纠正两次→/clear+带着学到的重写 prompt**：官方"If you've corrected Claude twice on the same thing, /clear and rewrite the prompt with what you learned. Don't accumulate corrections"——纠错循环本身烧上下文（correction loops waste context），第三次纠错不如一次干净重开。判据：**纠错计数是重置信号**——补丁式对话越摞越歪；重写 prompt 时把两次纠正的结论写进去（配合 cc23 写回长期文件，会话止损与长期沉淀两条腿）。
+- **长会话 45+ 分钟→/compact**：时间维度的退化预防（prevent quality degradation），与 ~40 条消息（计数）、80% 窗口（占比）并列为第三触发器——低频长思考会话消息少但时间长，计数/占比都不触发时时间兜底。
+- **并行 worktree 会话实用上限=3**：每 tab 一个 claude --worktree（隔离分支互不冲突），按负载类型分工（backend-heavy/frontend-heavy/集成各一）；Tab1 跑测试时切 Tab2 继续建。**超过 3 个，上下文切换开销超过收益**（官方 practical limit）。判据：**并行度不是越大越好**——人脑切换是瓶颈；等待窗口（测试/构建）才是切换时机，不是随时轮巡。
+- **Day N 规划、Day N+1 实现**：官方"Planning on Day N, implementing on Day N+1 produces better code than doing both in the same session. The overnight break lets you think about edge cases"——隔夜让边界条件在脑内孵化；周节奏 5 feature/周（周一规划 A 下午实现、周二收尾 A+规划 B……周五 review+merge+回顾）。判据：**规划与实现隔一夜**——同日同会话连做=边界条件漏想；与 ed3206 五段时间盒（当日内的段间门禁）互补不冲突。
+- **提升层**：工作流。触发词：纠错两次 clear、don't accumulate corrections、纠错循环烧上下文、重写 prompt 带结论、45 分钟 compact、时间触发第三器、并行上限 3、worktree 隔离分支、负载类型分 tab、测试窗口切换、超过 3 切换开销超收益、Day N 规划 N+1 实现、隔夜孵化边界条件、5 feature 周节奏。
+
+## 前端数据获取四规则：key 工厂 / hooks 按域收拢 / invalidate 不传 refetch / dialog 中央 store（r1010A，来源：Activepieces Frontend Best Practices 2026-11-21 实拉 b028f0dd0b7c，全库 react-query/queryKey/zustand 0 命中=全新域；适用 html/app 生成类任务的前端代码纪律）
+- **hooks 按域收拢，组件体禁直调**：所有 useQuery/useMutation 收进 features/<域>/lib/<域>-hooks.ts，**Never call data fetching hooks directly from component bodies**——组件只剩 UI 逻辑；收益=重构/测试/mock 都在一处（测试 mock 数据层不用渲染组件）。判据：**数据获取是域资产不是组件私产**——散在 .tsx 里=改一个 API 要全库搜。
+- **query key 工厂集中分层**：userKeys={all:['users'], lists:()=>[...all,'list'], list:(filters)=>[...lists(),{filters}], details:()=>[...all,'detail'], detail:(id)=>[...details(),id], preferences:(id)=>[...detail(id),'preferences']} as const——**子 key 展开父 key**（层级前缀天然支持按层 invalidate）；禁 boolean/空串/不一致模式做 key。判据：**key 是命名空间树不是随手数组**——工厂集中=改名一处生效；层级展开=invalidate(lists()) 精确命中列表不伤详情。
+- **invalidateQueries 取代跨组件传 refetch**：mutation hook 的 onSuccess 里 queryClient.invalidateQueries({queryKey:userKeys.lists()})，组件不感知刷新——refetch 函数在组件间传递=耦合+难维护。判据：**失效声明归 mutation，刷新行为归缓存层**。
+- **dialog 状态进中央 store**：zustand+immer 单 store={dialogs:{createUser,editUser,deleteConfirmation,...}, setDialog(key,isOpen)}——任意组件（含 Sidebar 快捷入口）直接开关任意 dialog，无 provider 无 prop drilling；消费用 selector（useDialogStore(s=>s.dialogs.createUser)）减重渲染。判据：**全局 UI 状态不上局部 state**——dialog 开关散在组件=跨组件开对话要层层传状态。
+- **提升层**：工作流 / 可复用 Skill（前端产物生成）。触发词：hooks 按域收拢、feature-hooks.ts、组件体禁直调 useQuery、query key 工厂、userKeys 层级展开、as const、禁 boolean 空串 key、invalidateQueries 不传 refetch、失效归 mutation、dialog 中央 store、zustand immer、setDialog、无 prop drilling、selector 减重渲染。
