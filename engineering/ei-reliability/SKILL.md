@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.52.0
+version: 2.53.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -513,3 +513,20 @@ version: 2.52.0
 - **单位进后缀**：时长 Ms（durationMs、timings.{op}Ms）、字节 Bytes、计数 Count 或复数。**分组保持浅**：一层为主两层封顶。**保留字段扁平且自动注入**：requestId/service/version/level/msg/timestamp/error/method/path 由日志库添加——不许手动设置，不许把 requestId 折进组。错误直传日志库落规范 error 键（描述性 migrationError 等可以另加）。
 - **约定的边界要显式声明**：只管**日志调用里的键**，不管 entity/DTO/DB 查询参数/服务调用参数的字段名——JobData.runId 保持原样，只是记日志时落在 flowRun:{id} 下。→ 判据：**日志 schema 与数据模型 schema 是两份契约**，强行统一会逼着改数据模型；在日志出口处做键映射即可。（与 r967B-3 hook 日志分级/脱敏分工：那条管"记什么级别、记多少"，本条管"用什么键记"。）
 - 提升层：工具/工作流（可观测性关联）。触发词：字段键是真 schema、一个概念一个字段、runId flowRunId 别名断关联、实体分组 entity:{id}、裸 id 禁止、单位后缀 Ms Bytes Count、保留字段自动注入、两层分组封顶、日志键约定不管 DTO。
+
+## r1009C-1 · 告警→agent 派单闭环：fingerprint 聚合、ignore=永久静默、prompt 是 agent 的全部世界知识（来源：activepieces.com/docs/handbook/engineering/playbooks/alerts.md 5,766B / 50be3f9630fe，2026-11-21 r1009C 实拉；逐串命中 `Box groups repeats of the same alert into one issue by fingerprint and starts a Claude agent only for a new issue, or for a resolved one that comes back` / `an ignored issue never starts an agent again` / `A source with an empty prompt starts agents that know nothing about our servers or Linear routing` / `platform, project and flow names go only into a private artifact`；与 r566C③"告警以修复上线为关闭条件"分工——那条管关闭时机，本条管聚合/派单/静默语义/数据边界）
+- **聚合与派单规则**：所有告警（除 AI chat 两条）进 Box；**按 fingerprint 把同一告警的重复合成一个 issue**；**只对新 issue、或已 resolve 又复发的 issue 启动调查 agent**——持续中的同一问题不重复派单。agent 调查→给**拥有根因的团队**开 Linear ticket→修复小则直接开 PR。**fix shipped 才 resolve**（承 r566C③）。
+- **ignore 是永久静默不是暂时搁置**：被 ignore 的 issue **永远不会再启动 agent**——benchmark 两 shape 共享一个 issue，ignore 一次=整个 benchmark 告警面永久哑掉。→ 判据：**告警系统的"忽略"按钮要按"永久删除这条检测能力"来对待**；不想处理用 resolve-with-note 或挂着，不用 ignore。
+- **每个告警源有自己的 agent prompt，空 prompt=零知识 agent**：prompt 配在源的 Integrations 页；agent 在 tailnet 上但**只有 prompt 告诉它 ssh root@ap-devops 跳板它才知道**——新增告警源必须同时填 prompt，否则派出去的 agent 对服务器与工单路由一无所知。→ 判据：**自动调查 agent 的能力面=它的 prompt**，接新源时 prompt 是交付物的一部分不是可选项。
+- **客户数据边界**：platform/project/flow **名字只进组织内 private artifact**；Linear ticket、PR、Discord 摘要只带 **platform id+artifact 链接**——自动派单链路（会经过外部 LLM/工单系统）默认不携带客户可识别信息。
+- **告警系统自监控**：Enterprise OOM 日报是 daily cron（读只读 replica→ClickHouse 每 platform 每天一行），**Betterstack heartbeat 监控这个 daily job 本身没跑**；安静日不发信号。→ 判据：**产生告警的 job 自己要有心跳告警**，否则告警面静默失效无人知（对照 av443：活性信号缺席≠死亡，但监控 job 缺席=检测能力死亡）。
+- **OOM 是队列告警的结构性盲区**：MEMORY_LIMIT_EXCEEDED 的 run **不是 failed queue job，队列告警永远看不到**——须独立日报浮出（agent 判因：客户 flow 设计 vs 平台/piece bug），在客户升级投诉前主动触达。→ 判据：**按"失败形态"枚举告警覆盖面**，资源类终止（OOM/超时 kill）与逻辑类失败（job.failed）走不同记录路径，只盯后者会漏整类。
+- 提升层：工作流（告警治理）/ 可复用 Skill（自动派单契约）。触发词：fingerprint 聚合、新 issue 或复发才派单、ignore 永久静默、空 prompt 零知识 agent、prompt 即能力面、客户名字只进 private artifact、id+链接外发、heartbeat 监控告警 job、MEMORY_LIMIT_EXCEEDED 盲区、资源终止非 job 失败、按失败形态枚举覆盖面。
+
+## r1009C-2 · 夜间基准回归检测的基线纪律：中位数×连续 2 次×5%，接受的回归要等基线吸收才能 resolve（来源：同 r1009C-1 alerts.md 50be3f9630fe Nightly Benchmark 段；逐串命中 `compares the run with the median of the last 14 runs and, when a metric is more than 5% worse on 2 runs in a row` / `It stays silent until a shape has 3 runs of history` / `An accepted regression stays open until the 14-run baseline absorbs it (about 7 nights), then gets resolved; resolving earlier reopens it and starts a new agent` / `A green manual run does not prove these steps work`；全库 0 命中）
+- **回归判定三参数**：每夜 03:00 UTC 按 worker shape（shared/dedicated）各跑一次，结果每 shape 一行入 ClickHouse；detect-regression 把本次与**最近 14 次的中位数**比，**某指标差 >5% 且连续 2 次**才发信号——中位数抗单日离群，连续 2 次抗单夜抖动；**历史不足 3 次保持沉默**（冷启动不误报）。
+- **信号自带调查上下文**：回归信号携带**自己的 investigation prompt+尾部各次 run 及其 SHA**——派出的 agent 直接能定位 culprit commit，不用再去猜查什么（与 r1009C-1"prompt 即能力面"同构：信号设计时就把调查所需上下文打包）。
+- **接受的回归不能提前 resolve**：决定接受某回归（不修）时，issue 要**挂到 14 次基线把它吸收（约 7 夜）再 resolve**；提前 resolve→下次跑仍比旧基线差→issue 重开→又派一个 agent 调查同一件已知事。→ 判据：**"接受"不是关闭理由，基线吸收才是**——检测器不知道你的决定，它只认数字；让 issue 生命周期与检测器基线同步，否则自动派单会反复调查已接受的事实。
+- **手动跑不证明定时路径**：workflow_dispatch 手动 run **跳过 ClickHouse 写入与两个 Box 信号步骤**——手动全绿不代表告警链路工作；改了这些步骤或其 secrets 后**必须看下一次 scheduled run**。→ 判据：**验证要落在真实触发路径上**，手动路径与定时路径的步骤集不同，绿的对象不同（对照 av r724C 分段可重跑：那条管失败只重跑坏段，本条管手动绿≠定时绿）。
+- **阈值表与数据源**（同页 Queue/Host 告警）：worker RSS>950MB（容器 ~1GB 被 kill，阈值留 50MB 余量）/app RSS>3500MB/worker event-loop delay p99>90s/app p99>5s（worker 容忍度是 app 的 18 倍——批处理 vs 请求服务两种负载形态）；job.failed 按 error signature 分组、其余按 host 分组，**每组独立 fire**；内存与 event-loop 数据来自每进程每分钟一条 system.snapshot 事件。→ 判据：**阈值要贴着真实 kill 线留余量、按负载形态分档**，不是所有进程一个数。
+- 提升层：工作流（回归检测）/ 工具（基准告警）。触发词：14 次中位数基线、5% 连续 2 次、3 次历史才发声、信号自带 prompt+SHA、接受的回归等基线吸收、7 夜、提前 resolve 重开、手动 run 跳过信号步骤、绿色手动不证明定时、RSS 950 贴 1GB kill 线、event-loop 90s vs 5s、system.snapshot 每分钟、按组独立 fire。
