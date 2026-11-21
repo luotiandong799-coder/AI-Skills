@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.48.0
+version: 2.49.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -492,3 +492,8 @@ version: 2.48.0
 - **★同步 webhook（/sync）的 500 与 408 是两种失败语义，排障方向相反**：run **失败→立即 HTTP 500**（不等超时）；**408 只在超时窗内从未产出任何响应时返回**——两种情形：flow 还在跑（真超时）、或 flow 跑完了但**没有 Return Response 步骤**（配置缺失，不是慢）。判据：**收到 408 先查"有没有 Return Response"再查"是不是太慢"**——把配置缺失当性能问题调优是白费；同步响应超时 Cloud 30s（AP_WEBHOOK_TIMEOUT_SECONDS）。
 - **★payload 按 inline 阈值分流护 Redis，大载荷走文件存储**：入站 payload 超 inline 阈值（Cloud 1024KB/self-hosted 默认 512KB，AP_WEBHOOK_PAYLOAD_INLINE_THRESHOLD_KB）从 Redis offload 到文件存储，小载荷留 inline 走最快路径；入站上限 Cloud 5MB/self 25MB。判据：**热路径存储（Redis）只放小载荷**——阈值是内存保护闸不是性能开关。
 - **★KV store 是 jsonb 直存 Postgres：无对象存储 offload、每次访问全量读写**：与文件/运行日志（可 offload）不同，store 值**直接进数据库 jsonb**，每个值都计入数据库体积，**每次读写都是全量**（没有部分读）；key≤128 字符（不可配）、value≤512KB（AP_MAX_STORE_ENTRY_VALUE_SIZE_KB）。MB 级载荷用 Tables 或步骤间传文件。判据：**"能存"不等于"该存"**——全量读写意味着大 value 的每次访问都是整块 IO，游标/计数/日期才配进 store（cc r1002A 纪律的机制依据）。**提升层**：工具（响应码与存储契约）/ 工作流（408 排障顺序、KV 选型）。触发词：/sync 500 立即失败、408 从未产出响应、Return Response 缺失非慢、AP_WEBHOOK_TIMEOUT_SECONDS 30、inline 阈值 1024/512、Redis offload 文件存储、AP_MAX_WEBHOOK_PAYLOAD_SIZE_MB、store jsonb 直存、无 offload、全量读写、key 128、value 512KB、MB 级进 Tables。
+
+## r1007C · S3 offload 契约：DB→S3 免迁移、签名 URL 307 直传不代理字节、执行数据与永久文件两组分流、IRSA 免静态密钥（来源：activepieces 官方文档 `install/configure-operate/setup-s3.md` 3,962B `04e71681dda2`，2026-11-21 r1007C 一手实拉逐串命中 `switch to S3 later without any migration` / `the app never proxies file bytes ... mints a short-lived pre-signed URL and returns a 307 redirect` / `Permanent files ... always stored in Postgres` / `AP_S3_USE_IRSA`；全库 AP_S3_USE_SIGNED_URLS/IRSA/pre-signed/永久文件 0 命中；与 ei r1006B 分工——那条管一次性流三权衡与 AP_MAX_FILE_SIZE_MB，本条管存储后端切换与直传形态；与 av320 对照——那条管跨源重定向丢 Authorization 头，本条签名 URL 把认证放 query 所以 307 安全）
+- **★存储后端 DB→S3 可后切且免迁移，但只切"执行数据"一组**：默认运行日志与文件存 DB，**切 S3 无需任何手动迁移**——切换后 DB 里过期文件被清理、新文件全进 S3。文件分两组：**执行数据**（run logs/step files/trigger 与 webhook payload/flow bundle）会过期自动清理，位置跟随 `AP_FILE_STORAGE_LOCATION`（S3/DB）；**永久文件**（平台资产/头像/sample data/包归档/project releases/flow 版本备份/知识库）**永远存 Postgres**——切 S3 不搬它们。判据：**"上了对象存储"不等于"全部文件都在对象存储"**——永久文件组是 DB 体积的隐性常驻项，容量规划要按两组分别算；官方建议先 DB 够用再切 S3（多数场景 DB 足够）。
+- **★签名 URL 直传：app 只铸短时效 pre-signed URL + 307 重定向，永不代理文件字节**：`AP_S3_USE_SIGNED_URLS=true` 时 worker 上传/浏览器下载**直连 S3**，重文件流量不过 API server；**bucket 保持私有**，签名 URL 提供临时认证访问。不开签名 URL 则 app 自己流式中转（worker→app→S3）。判据：**大文件服务的 API server 不该扛字节流量**——铸 URL+重定向比代理便宜一个量级；**307 重定向在这里安全是因为认证在 URL query 里**（对照 av320：跨源重定向丢 Authorization 头——header 认证怕重定向，query 签名不怕），bucket 私有+短时效签名是"直传不泄密"的组合拳。
+- **★IRSA 免静态密钥**：`AP_S3_USE_IRSA=true` 用 IAM Role for Service Accounts 连 S3，**ACCESS_KEY_ID/SECRET_ACCESS_KEY 都不需要**——K8s 部署优先 IRSA 而非长效静态密钥（与供应链"无长效 token"同族）。判据：**能走工作负载身份就不发静态密钥**。**提升层**：工具（存储 offload 契约）/ 工作流（容量两组分算、直传选型）。触发词：DB→S3 免迁移、过期文件清理、AP_FILE_STORAGE_LOCATION、执行数据 vs 永久文件、永久文件恒 Postgres、project releases 备份在 DB、AP_S3_USE_SIGNED_URLS、307 pre-signed 直传、app 不代理字节、bucket 私有、query 签名不怕重定向、worker→app→S3 中转、IRSA 免静态密钥。
