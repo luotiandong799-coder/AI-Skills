@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.49.0
+version: 2.50.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -497,3 +497,8 @@ version: 2.49.0
 - **★存储后端 DB→S3 可后切且免迁移，但只切"执行数据"一组**：默认运行日志与文件存 DB，**切 S3 无需任何手动迁移**——切换后 DB 里过期文件被清理、新文件全进 S3。文件分两组：**执行数据**（run logs/step files/trigger 与 webhook payload/flow bundle）会过期自动清理，位置跟随 `AP_FILE_STORAGE_LOCATION`（S3/DB）；**永久文件**（平台资产/头像/sample data/包归档/project releases/flow 版本备份/知识库）**永远存 Postgres**——切 S3 不搬它们。判据：**"上了对象存储"不等于"全部文件都在对象存储"**——永久文件组是 DB 体积的隐性常驻项，容量规划要按两组分别算；官方建议先 DB 够用再切 S3（多数场景 DB 足够）。
 - **★签名 URL 直传：app 只铸短时效 pre-signed URL + 307 重定向，永不代理文件字节**：`AP_S3_USE_SIGNED_URLS=true` 时 worker 上传/浏览器下载**直连 S3**，重文件流量不过 API server；**bucket 保持私有**，签名 URL 提供临时认证访问。不开签名 URL 则 app 自己流式中转（worker→app→S3）。判据：**大文件服务的 API server 不该扛字节流量**——铸 URL+重定向比代理便宜一个量级；**307 重定向在这里安全是因为认证在 URL query 里**（对照 av320：跨源重定向丢 Authorization 头——header 认证怕重定向，query 签名不怕），bucket 私有+短时效签名是"直传不泄密"的组合拳。
 - **★IRSA 免静态密钥**：`AP_S3_USE_IRSA=true` 用 IAM Role for Service Accounts 连 S3，**ACCESS_KEY_ID/SECRET_ACCESS_KEY 都不需要**——K8s 部署优先 IRSA 而非长效静态密钥（与供应链"无长效 token"同族）。判据：**能走工作负载身份就不发静态密钥**。**提升层**：工具（存储 offload 契约）/ 工作流（容量两组分算、直传选型）。触发词：DB→S3 免迁移、过期文件清理、AP_FILE_STORAGE_LOCATION、执行数据 vs 永久文件、永久文件恒 Postgres、project releases 备份在 DB、AP_S3_USE_SIGNED_URLS、307 pre-signed 直传、app 不代理字节、bucket 私有、query 签名不怕重定向、worker→app→S3 中转、IRSA 免静态密钥。
+
+## r1008B · BullMQ QueueEvents 广播风暴：可观测性功能压垮主队列路径 · per-client 输出缓冲是隐性内存增长 · 消费 lag 先于内存水位告警（来源：activepieces.com/docs `handbook/engineering/postmortems/2026-03-redis-queue-events-overload.md` 3,495B / be0032d038fd，2026-11-21 r1008B 本轮 .md 实拉；与 ei r1007B inline 阈值护 Redis 分工——那条管 payload 体积 offload，本条管 pub/sub 扇出与输出缓冲；与 cc1456 崩溃恢复双保证衔接——本事故无执行丢失、积压 job 全部续跑索引）
+- **★QueueEvents 的扇出是 N×N：每个 worker 实例订阅所监听队列的全部 job 生命周期事件（started/completed/failed），多实例部署=每台 app server 收到其他所有 server 的所有事件**；流量增长后事件量超过客户端消费速率，Redis 把未读事件缓存在 per-client 输出缓冲，累积超过可用内存 → Redis 拒写 → runsMetadata 队列（UI 执行日志）停摆、worker 崩溃无法自愈、日志延迟最长 8 小时。修复=整体 revert QueueEvents 监听。判据：**给队列加"全量事件广播"型可观测性=给主路径加了一个随实例数平方增长的负载**——观测面与执行面共用同一 Redis 时，观测流量可以反杀执行；上线前按"实例数×事件率×消费速率"算扇出预算，消费跟不上就砍订阅面而不是加内存。
+- **★per-client 输出缓冲是隐性内存增长项：Redis 内存告警只看总水位会漏掉"哪个客户端在积压"**——须监控输出缓冲增长与 pub/sub 订阅者 lag（消费落后量），这两项先于总内存水位异常。判据：**"Redis 满了"要问满在哪**——数据本体、payload inline（r1007B）、还是订阅者输出缓冲，三种满法三种修法；本事故数据本体没涨，涨的是没人读的事件副本。
+- **★停摆≠丢数据：runsMetadata 积压 job 在恢复后全部续跑并索引，无执行丢失**——队列持久化+重放能力把"8 小时不可见"与"永久丢失"分开（对照 cc1456 崩溃恢复双保证）。判据：**事故分级先问"延迟还是丢失"**——可重放的积压是可用性事故，不可重放的才是数据事故；缓解期反复重启+手动清 stalled job 只是止血，根因（扇出）不除会复发。**提升层**：工具（队列可观测性扇出预算）/ 工作流（Redis 内存三分法排障与告警面）。触发词：QueueEvents N×N 广播、每实例收全部事件、per-client 输出缓冲、消费 lag 先于水位、Redis 拒写、runsMetadata 停摆、日志延迟 8h、revert 观测功能、观测反杀执行、扇出预算、积压可重放非丢失、重启止血根因复发。
