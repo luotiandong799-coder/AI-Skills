@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.50.0
+version: 2.51.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -502,3 +502,7 @@ version: 2.50.0
 - **★QueueEvents 的扇出是 N×N：每个 worker 实例订阅所监听队列的全部 job 生命周期事件（started/completed/failed），多实例部署=每台 app server 收到其他所有 server 的所有事件**；流量增长后事件量超过客户端消费速率，Redis 把未读事件缓存在 per-client 输出缓冲，累积超过可用内存 → Redis 拒写 → runsMetadata 队列（UI 执行日志）停摆、worker 崩溃无法自愈、日志延迟最长 8 小时。修复=整体 revert QueueEvents 监听。判据：**给队列加"全量事件广播"型可观测性=给主路径加了一个随实例数平方增长的负载**——观测面与执行面共用同一 Redis 时，观测流量可以反杀执行；上线前按"实例数×事件率×消费速率"算扇出预算，消费跟不上就砍订阅面而不是加内存。
 - **★per-client 输出缓冲是隐性内存增长项：Redis 内存告警只看总水位会漏掉"哪个客户端在积压"**——须监控输出缓冲增长与 pub/sub 订阅者 lag（消费落后量），这两项先于总内存水位异常。判据：**"Redis 满了"要问满在哪**——数据本体、payload inline（r1007B）、还是订阅者输出缓冲，三种满法三种修法；本事故数据本体没涨，涨的是没人读的事件副本。
 - **★停摆≠丢数据：runsMetadata 积压 job 在恢复后全部续跑并索引，无执行丢失**——队列持久化+重放能力把"8 小时不可见"与"永久丢失"分开（对照 cc1456 崩溃恢复双保证）。判据：**事故分级先问"延迟还是丢失"**——可重放的积压是可用性事故，不可重放的才是数据事故；缓解期反复重启+手动清 stalled job 只是止血，根因（扇出）不除会复发。**提升层**：工具（队列可观测性扇出预算）/ 工作流（Redis 内存三分法排障与告警面）。触发词：QueueEvents N×N 广播、每实例收全部事件、per-client 输出缓冲、消费 lag 先于水位、Redis 拒写、runsMetadata 停摆、日志延迟 8h、revert 观测功能、观测反杀执行、扇出预算、积压可重放非丢失、重启止血根因复发。
+
+## r1008C · AP 队列 Prometheus 指标端点：per-queue per-instance 状态计数 · 仅 self-hosted 注册 · 404=队列未初始化 · JSON 变体供 KEDA（来源：activepieces.com/docs `handbook/engineering/playbooks/queue-metrics.md` 2,297B / 027fa0dcb713，2026-11-21 r1008C 本轮 .md 实拉；与 ei r1008B QueueEvents 事故监控盲区衔接——本条是补告警面的现成端点；与 ed r550B 后台迁移退避异域）
+- **★端点契约：`GET /v1/worker-machines/queue-metrics/prometheus/:queueName`，仅 self-hosted（Community/Enterprise）注册、Cloud 不注册**；queueName 缺省 `workerJobs`（共享队列），专属 worker 组传组队列名（platform-/project- 前缀）；鉴权 `Authorization: Bearer`（平台 admin 建的 sk- key 或 admin user token）；返回 text/plain 的 `bullmq_job_count` gauge，按 state 分标签（waiting/active/completed/failed/delayed/paused）；**队列未在本 app 实例初始化 → 404**（不是故障，是抓错了实例）。判据：**队列告警面有现成出口**——r1008B 两起事故的共同盲区（深度增速/消费 lag 无告警）可直接用此端点接 Prometheus 补上；404 先查"这个实例是否消费该队列"再查服务健康。
+- **★多实例语义：每个队列只报告被抓取实例上持有的状态——多 worker 组部署必须按组队列名逐组抓取**，抓一个实例不代表全局视图；Bearer 鉴权与标准 scraper 配置原生兼容（Prometheus authorization.credentials / Azure bearer_token_file / Grafana Alloy bearer_token），无需注头代理。**JSON 变体 `GET /v1/worker-machines/queue-metrics` 只有 waiting/active 两计数、全版本可用、供 KEDA 自动扩缩**——Prometheus 面管告警与历史，JSON 面管扩缩触发，两个消费面两种形状。判据：**"抓了指标"要问覆盖面**——per-instance 指标聚合错实例会漏掉整组队列的积压；告警（全状态）与扩缩（waiting/active）取数面不同别混用。**提升层**：工具（队列观测端点契约）/ 工作流（告警面补齐与抓取拓扑）。触发词：queue-metrics prometheus 端点、仅 self-hosted Cloud 不注册、workerJobs 缺省、组队列名逐组抓、bullmq_job_count 六状态、404 队列未初始化、Bearer sk- 标准 scraper、per-instance 非全局、JSON 变体 waiting active、KEDA 扩缩。
