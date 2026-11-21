@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.473.0
+version: 2.474.0
 agent_created: true
 module: VI
 modules: VI
@@ -650,3 +650,11 @@ modules: VI
 - **★raw body 保真是前提**：Express 用 `express.raw({type:'application/json'})`、Flask 用 `request.get_data(as_text=True)`——框架默认 JSON 解析再 stringify 会改键序/空白，HMAC 立刻失配。→ 判据：**"验签失败"排障第一问是"中间件是否动过 body"**，不是密钥错没错；验签路由必须挂在 body-parser 之前或用 raw 通道。
 - **★投递面两条结构事实**：①trigger 级 webhook_url 与 project 级默认 URL 同时存在时 **trigger 级优先**（且 project 级按 environment 各配一份）；②connection webhook（CONNECTION_SUCCESS/CONNECTION_ERROR）**载荷不含凭据**——拿 account.id 走 Retrieve Account 端点另取，webhook 只是通知不是数据通道。→ 判据：**"事件到了"与"数据到了"是两回事**——通知类 webhook 按 id 回查是设计而非缺陷；排查"没收到事件"先核双层 URL 谁生效。
 - **提升层**：工具（webhook 验签实现）/ 工作流（集成验收用例）。触发词：t=,v1= 头格式、timestamp.raw_body 拼接、timingSafeEqual、compare_digest、恒定时间比较、300 秒回放窗、合法签名过期拒绝、express.raw、get_data、body-parser 动 body 验签失配、trigger 级优先 project 级、connection webhook 无凭据、按 id 回查。
+
+## r1009A · 四层测试 taxonomy：每层拥有一种失败模式，选错层=慢、冗余或静默无效；mock 近乎重实现真物就上一层（来源：activepieces.com/docs/handbook/engineering/playbooks/testing-strategy.md 5,616B / 838b271b2db2，2026-11-21 r1009A 实拉；逐串命中 `Each layer owns a different failure mode — picking the wrong layer produces slow, redundant, or silently ineffective tests` / `Mocks that nearly reimplement the real thing are a smell` / `What is NOT duplication (defense-in-depth)`）
+- **四层各管一种失败模式**：①Unit=单模块/函数隔离，协作者可 mock，无真 I/O，进程内跑；②Integration=多模块接线对**真实基础设施**（真 DB/队列/文件系统/iptables/V8 isolate），范围仍在单包内但协作者是真的；③E2E=全产品栈经**公共接口**（浏览器 UI 或公共 HTTP API），Playwright 对 docker-compose 或部署环境；④Smoke=部署后最小存活检查，bash+curl 对生产样环境。
+- **选层四问**：只碰一个模块？→Unit。需要真基础设施？→Integration（别 mock DB/队列/内核原语）。经公共接口走全产品？→E2E。部署后验活？→Smoke。**核心判据：想 mock 数据库/队列/内核原语、且测试仍自称在测真实行为——上移一层**；"近乎重实现真物的 mock"是坏味道（mock 本身成了未被验证的第二实现）。
+- **纵深防御不是重复**：flow 执行在 engine（纯逻辑）/API integration（队列+worker 派发）/smoke（部署后存活）三层各测一次是**正确的**——各层拥有不同失败模式；沙箱隔离在 engine（V8 代码沙箱）与 worker（进程编排）分测同理。**判"重复测试"要看失败模式是否相同，不看被测对象名字是否相同**。（与 ei r946A-5 验收三问分工：那条管"测的哪个边界/原缺陷会不会红/花多少秒"，本条管"这个行为该落在哪一层"。）
+- **分类债当 backlog 不当专项**：错层测试（.integration. 后缀却住 test/unit/、纯 bcrypt 逻辑却住 integration/、13 个 handler 测试真发外网 HTTP 却标 unit）列成清单，**碰到相邻代码时顺手修**，不开专项运动；边界情形先定阈值再归类（temp-dir I/O 单独=unit，+子进程=integration）。同形断言重复（CE 与 cloud 两份相同 CRUD 断言只差角色排列）→共享断言下沉一层、差异留原层。
+- **守卫的可测性跟着实现形态走**：SSRF 守卫的 dns.lookup/Socket.connect monkey-patch **全程进程内**，unit 层即可测，无需特权基础设施——曾经需要 privileged egress proxy+iptables 的 out-of-process 测试层随实现简化被整体移除。→ 判据：**实现换成进程内机制后，测试层要跟着降**，留着旧层=白付特权环境成本。（对照 si r1008C-2：monkey-patch 是 best-effort 守卫，unit 测的是守卫逻辑本身，不证明对抗性边界。）
+- 提升层：工作流（测试策略）/ 可复用 Skill（验收分层）。触发词：四层测试、每层一种失败模式、选错层静默无效、mock 重实现上移一层、Integration 真基础设施单包、Smoke bash curl、纵深防御非重复、分类债顺手修、进程内守卫 unit 可测、特权测试层随实现移除。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.51.0
+version: 2.52.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -506,3 +506,10 @@ version: 2.51.0
 ## r1008C · AP 队列 Prometheus 指标端点：per-queue per-instance 状态计数 · 仅 self-hosted 注册 · 404=队列未初始化 · JSON 变体供 KEDA（来源：activepieces.com/docs `handbook/engineering/playbooks/queue-metrics.md` 2,297B / 027fa0dcb713，2026-11-21 r1008C 本轮 .md 实拉；与 ei r1008B QueueEvents 事故监控盲区衔接——本条是补告警面的现成端点；与 ed r550B 后台迁移退避异域）
 - **★端点契约：`GET /v1/worker-machines/queue-metrics/prometheus/:queueName`，仅 self-hosted（Community/Enterprise）注册、Cloud 不注册**；queueName 缺省 `workerJobs`（共享队列），专属 worker 组传组队列名（platform-/project- 前缀）；鉴权 `Authorization: Bearer`（平台 admin 建的 sk- key 或 admin user token）；返回 text/plain 的 `bullmq_job_count` gauge，按 state 分标签（waiting/active/completed/failed/delayed/paused）；**队列未在本 app 实例初始化 → 404**（不是故障，是抓错了实例）。判据：**队列告警面有现成出口**——r1008B 两起事故的共同盲区（深度增速/消费 lag 无告警）可直接用此端点接 Prometheus 补上；404 先查"这个实例是否消费该队列"再查服务健康。
 - **★多实例语义：每个队列只报告被抓取实例上持有的状态——多 worker 组部署必须按组队列名逐组抓取**，抓一个实例不代表全局视图；Bearer 鉴权与标准 scraper 配置原生兼容（Prometheus authorization.credentials / Azure bearer_token_file / Grafana Alloy bearer_token），无需注头代理。**JSON 变体 `GET /v1/worker-machines/queue-metrics` 只有 waiting/active 两计数、全版本可用、供 KEDA 自动扩缩**——Prometheus 面管告警与历史，JSON 面管扩缩触发，两个消费面两种形状。判据：**"抓了指标"要问覆盖面**——per-instance 指标聚合错实例会漏掉整组队列的积压；告警（全状态）与扩缩（waiting/active）取数面不同别混用。**提升层**：工具（队列观测端点契约）/ 工作流（告警面补齐与抓取拓扑）。触发词：queue-metrics prometheus 端点、仅 self-hosted Cloud 不注册、workerJobs 缺省、组队列名逐组抓、bullmq_job_count 六状态、404 队列未初始化、Bearer sk- 标准 scraper、per-instance 非全局、JSON 变体 waiting active、KEDA 扩缩。
+
+## r1009A · 结构化日志的字段键才是真 schema：一个概念=一个字段，实体分组，约定只管日志键不管 DTO（来源：activepieces.com/docs/handbook/engineering/playbooks/structured-logging.md 3,994B / a82ebadce2fd，2026-11-21 r1009A 实拉；逐串命中 `The field keys (not the message string) are the real schema` / `one concept = one field, everywhere` / `every query becomes a guessing game and correlation silently breaks` / `This convention governs the keys in logging calls only, not entity or DTO field names`）
+- **dashboard/告警/OTLP drain 查询的是字段键，不是 message 字符串**：同一事物在不同调用点记成 runId/flowRunId/裸 id，每条查询都变猜谜，**跨服务关联静默断裂**（不报错、只是查不到）。第一规则：**一个概念=一个字段，处处一致**。
+- **按实体分组，不做扁平前缀**：相关字段挂在所属实体组下——flowRun:{id,status}、flow:{id}、job:{id,type}、piece:{name,version}；组名=领域模型的 camelCase 单数实体名；**实体自己的 id 就叫组内 id**，永不顶层 flowRunId/runId/裸 id；属性与 id 同组，**永不顶层裸 name/version/status/type**（脱离实体无意义）。分组后自然扁平成 flowRun.id / flow.id 唯一可查询路径。
+- **单位进后缀**：时长 Ms（durationMs、timings.{op}Ms）、字节 Bytes、计数 Count 或复数。**分组保持浅**：一层为主两层封顶。**保留字段扁平且自动注入**：requestId/service/version/level/msg/timestamp/error/method/path 由日志库添加——不许手动设置，不许把 requestId 折进组。错误直传日志库落规范 error 键（描述性 migrationError 等可以另加）。
+- **约定的边界要显式声明**：只管**日志调用里的键**，不管 entity/DTO/DB 查询参数/服务调用参数的字段名——JobData.runId 保持原样，只是记日志时落在 flowRun:{id} 下。→ 判据：**日志 schema 与数据模型 schema 是两份契约**，强行统一会逼着改数据模型；在日志出口处做键映射即可。（与 r967B-3 hook 日志分级/脱敏分工：那条管"记什么级别、记多少"，本条管"用什么键记"。）
+- 提升层：工具/工作流（可观测性关联）。触发词：字段键是真 schema、一个概念一个字段、runId flowRunId 别名断关联、实体分组 entity:{id}、裸 id 禁止、单位后缀 Ms Bytes Count、保留字段自动注入、两层分组封顶、日志键约定不管 DTO。
