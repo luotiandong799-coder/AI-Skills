@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.53.0
+version: 2.54.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -530,3 +530,27 @@ version: 2.53.0
 - **手动跑不证明定时路径**：workflow_dispatch 手动 run **跳过 ClickHouse 写入与两个 Box 信号步骤**——手动全绿不代表告警链路工作；改了这些步骤或其 secrets 后**必须看下一次 scheduled run**。→ 判据：**验证要落在真实触发路径上**，手动路径与定时路径的步骤集不同，绿的对象不同（对照 av r724C 分段可重跑：那条管失败只重跑坏段，本条管手动绿≠定时绿）。
 - **阈值表与数据源**（同页 Queue/Host 告警）：worker RSS>950MB（容器 ~1GB 被 kill，阈值留 50MB 余量）/app RSS>3500MB/worker event-loop delay p99>90s/app p99>5s（worker 容忍度是 app 的 18 倍——批处理 vs 请求服务两种负载形态）；job.failed 按 error signature 分组、其余按 host 分组，**每组独立 fire**；内存与 event-loop 数据来自每进程每分钟一条 system.snapshot 事件。→ 判据：**阈值要贴着真实 kill 线留余量、按负载形态分档**，不是所有进程一个数。
 - 提升层：工作流（回归检测）/ 工具（基准告警）。触发词：14 次中位数基线、5% 连续 2 次、3 次历史才发声、信号自带 prompt+SHA、接受的回归等基线吸收、7 夜、提前 resolve 重开、手动 run 跳过信号步骤、绿色手动不证明定时、RSS 950 贴 1GB kill 线、event-loop 90s vs 5s、system.snapshot 每分钟、按组独立 fire。
+
+## 队列等待治理：双原因/优先级/轮询≠队列/Redis 持久化/错峰与批大小（r1010B，来源：Activepieces flows/managing-queues.md 2026-11-21 实拉 c6859de977e6 8364B，与 cc r1002A（Rows per batch 内存旋钮/子流三重预算）分工——那条管"单 run 内存与预算隔离"，本条管"run 为什么排队/怎么让队短/卡住怎么查"；ei r1008B QueueEvents 管消费 lag 观测，本条管容量与优先级治理；cc2127 暂停不计时+cc r1002A 短 Delay 内联例外，本条补第三计时口径"队列等待不计 run 限时"）
+- **Queued=等待不是丢失**：run 触发即入队，有空位即开跑；**只有 queued 与 paused 可取消**；queued run 永不被跳过（要么跑要么取消）。等待双原因：①项目并发上限已满（Cloud 按 plan，自托管按配置）；②所有 worker 忙（自托管 worker 数由运维定）。
+- **优先级三档**：builder 里点 Test 的 run=高优先**且不计入并发限额**（构建时永不等待）；须立即应答的 webhook run=高优先（对端在等响应）；其余含 flow 启动的子 run=普通。判据：**测试流量与同步应答流量不该排在批处理后面**。
+- **两种延迟来源分开**：轮询触发器默认每 5 分钟查一次（AP_TRIGGER_DEFAULT_POLL_INTERVAL=5），事件发生后最多 5 分钟才启动——**这是触发器计时不是队列**；webhook 即时触发无此等待。排障"flow 怎么晚了几分钟"先分轮询延迟 vs 队列等待。
+- **队列时间不计入 run 限时**：10 分钟 run 上限的钟从 run 开始才走，排队时长不算。与 cc2127（暂停不计时）、cc r1002A（≤10s/≤1min 短 Delay 内联计时）合成三计时口径：队列等待不计/长暂停不计/短延迟内联计。
+- **Redis 是队列的命根**：Redis 丢数据→等待中的 run 永远停在 Queued 不再启动——**必须用磁盘持久化的 Redis**。判据：**"队列在内存里"=重启即永久卡死**，不是重跑一遍的事。
+- **自托管并发参数**：AP_WORKER_CONCURRENCY 默认 5、**生产推荐 1**（production-setup 解释）；AP_PROJECT_RATE_LIMITER_ENABLED 默认 false=所有项目共享全部 worker（一个项目突发千 run，其他项目全排在后面=noisy neighbor）；开启后 AP_DEFAULT_CONCURRENT_JOBS_LIMIT=5 为每项目默认上限。worker groups（项目专属队列与 worker）仅自托管 EE——企业级细节不投入，但**"高噪流量隔离到独立项目"原则通用**。
+- **让队短的五招**：①cron 错峰——Every Hour/Every Day 恒在 :00 启动，多 flow 同刻入队；重 flow 改 Cron Expression（5 * * * * 每小时 :05、25 9 * * * 每天 9:25）；②flow 短——9 分钟的 flow 占位 9 分钟，删多余步/拆长流程；③批大小适中——Call Flow 循环/Stream CSV 一次起百千 run 填满队；**每 run 多装项但别装到爆内存（200 行/run 而非 1 或 50000）**，Rows per batch 是旋钮；④触发器加 filter/flow 早段加 condition，无事快速退出；⑤高噪高量 flow 独立项目便于限流或专属 worker。
+- **卡 Queued 五步查**：项目运行数是否到上限（到顶=等前面 finish）→有无突发（schedule/大导入/批处理刚起大量 run）→取消不需要的 run 腾位→Cloud 经常触顶=错峰或升 plan→自托管找运维（Queue Health/加 worker/提限额/worker group）。
+- **提升层**：工作流 / 工具。触发词：Queued 等待非丢失、只有 queued paused 可取消、永不被跳过、并发上限与 worker 全忙双原因、测试 run 高优先不计限额、同步 webhook 高优先、轮询 5 分钟不是队列、队列时间不计 run 限时、三计时口径、Redis 丢数据永久 Queued、磁盘持久化 Redis、AP_WORKER_CONCURRENCY 默认 5 推荐 1、rate limiter 默认关共享 worker、noisy neighbor、cron :00 堆积错峰、5 * * * *、200 行每 run、触发器 filter 早退、高噪独立项目、卡 Queued 五步查。
+
+## Barrier 扇入的兜底释放与信号令牌安全（r1010B，来源：Activepieces install/architecture/waitpoints.md 2026-11-21 实拉 818fe77c68b0 7238B，与 cc5236-5238（10000 批硬顶自动抬批大小/signals 全量/signalsTruncated>100）分工——那条管"批 dispatch 天花板与汇总契约"，本条管"释放保证与令牌安全"；ei448 扇出重试爆炸半径异域）
+- **barrier=waitpoint+每等待对象一条 signal 行，预先建好**：Process in Batches 派出的批、或一个审批的多个审批人，每个对应一条 signal（refId=子 run id/审批链接；sequence=生产者序号，不需要第二幂等键时为 null；label=汇总里的人名如审批人邮箱/分支路径，**永不是凭证**；result=小有界载荷）。
+- **signal id=主键兼恢复链接令牌**：随机不可猜——**持有一条链接永远不能伪造另一条**。判据：**扇入恢复面是 N 个独立令牌不是一个共享密钥**；label 只放人读名字，凭证进 label=汇总页即泄密面。
+- **释放是无条件兜底规则**：**sealed（不再加信号）的 barrier 一旦没有 signal 仍 PENDING 就释放——任何配置都造不成挂死**。policy 只能让释放更早：requiredSuccesses（2-of-3 审批）、releaseOnFirstFailure（一票否决）、reasonRequiredOn。判据：**"等齐 N 个"不是释放条件，"没有还在等的"才是**——把释放写成"必须全成功"=一个失败就永久挂起；兜底规则与策略分层，策略只做提前释放不做延迟。
+- **提前释放时未决信号如实报 stillRunning**：不假装完成也不丢弃；汇总形状固定 {total,succeeded,failed,rejected,canceled,notDispatched,stillRunning,timedOut,signals[]}——**表达式永不因扇出宽度变化而断**（signals 数组仅 total 不超阈值时给，承 cc5237 截断契约）。
+- **提升层**：工作流 / 可复用 Skill（扇入可靠性）+ 安全（令牌不可猜/label 无凭证）。触发词：barrier 信号行预建、refId sequence label、signal id 兼恢复令牌、随机不可猜、持一链不能伪造另一链、label 永不是凭证、sealed 封口、无 PENDING 即释放、任何配置造不成挂死、policy 只提前释放、requiredSuccesses 2-of-3、releaseOnFirstFailure 否决、stillRunning 如实报、固定汇总形状、扇出宽度无关。
+
+## 错误按来源归因决定重试：四 origin 分类+可重试性矩阵+best-effort 误归因警示（r1010B，来源：Pipedream connect/components/actions.md 2026-11-21 实拉 8b6fe5adf5dc 20545B，与 ei r956B-1（归因权在 host 不可伪造）分工——那条管"谁有权写归因"，本条管"归因到哪个来源该怎么处置"；ed930-936（AI 三分类 transient/permanent/needs_human+从失败步重跑）是错误性质分类，本条是错误来源侧分类，两轴互补）
+- **error.attribution.origin 四值+重试策略**：①component_code=组件代码自身错（网络调用前，参数非法/逻辑错）→**不可重试**，修代码或修 prop 输入；②upstream_api=第三方 API 返 4xx/5xx→**视情况**：5xx 常为瞬态可重试，4xx 通常指向输入/请求问题（404 重试基本无用）；③network_io=DNS/连接拒绝/超时→**最可能瞬态可重试**；④response_parsing=API 返 2xx 但解析失败→**不可重试**。判据：**重试决策看来源不看错误名**——"AxiosError 就重试"会把 4xx 输入错和解析错也重试；2xx+解析失败重试无意义（响应不会变）。
+- **归因附带观测证据**：network_calls_count+last_call{client,method,host,status,duration_ms}——归因不是裸标签，带最后一次调用事实供核对。
+- **best-effort 警示（官方明示）**：归因靠观察执行期 HTTP 调用并与抛错关联，**可能误分类**——provider SDK 在真实失败后还发 telemetry/logging 调用、或同一 host 多次调用时，last_call 可能不是肇事调用。判据：**归因是观测关联不是地面真值**——按 origin 自动重试前，对"同 host 多调用/SDK 有遥测"的场景留人工核对口；与 ei r956B-1 合读：归因权在 host+归因本身可能错=既要防伪造也要防误信。
+- **提升层**：工具 / 工作流。触发词：attribution origin 四值、component_code 不可重试、upstream_api 5xx 瞬态 4xx 输入错、network_io 最可重试、response_parsing 2xx 解析失败不可重试、重试看来源不看错误名、network_calls_count last_call、best-effort 误归因、telemetry 调用污染 last_call、同 host 多调用、观测关联非地面真值。

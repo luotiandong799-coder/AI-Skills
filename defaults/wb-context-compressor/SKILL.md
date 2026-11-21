@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.967.0
+version: 3.968.0
 module: CI
 modules: CI
 ---
@@ -5255,3 +5255,12 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **总预算 ~150 行=指令槽心智模型**：官方口径"Claude has ~150 instruction slots — we use them all, nothing wasted"——每会话常驻注入（root+rules）合计约 150 行封顶，按需层不占常驻槽。判据：**常驻槽是稀缺资源**——"把包级细节/子系统文档/决策理由全写进 root"=槽位浪费+稀释关键规则（kb§截断稀释同源）；新增常驻规则前先问"能不能降到按需层"。
 - **decisions 层独立于 wiki**：wiki 记"是什么/怎么做"（现状），decisions 记"为什么这么定"（难逆转取舍），编号平铺不按 area 嵌套——查 why 时不用翻子系统树。判据：**现状与取舍分家**——把决策理由混进 wiki 页=改现状时丢历史取舍。
 - **提升层**：工作流 / 可复用 Skill。触发词：六层注入架构、root CLAUDE.md 55 行、包级 CLAUDE.md 按需、brain/wiki area index、一子系统一页、brain/decisions 编号平铺、一文件一难逆转决策、.claude/rules 3-5 行常驻、150 指令槽、instruction slots、常驻槽稀缺、按需层不占槽、现状与取舍分家。
+
+## Waitpoint 持久暂停行模型与恢复先于暂停竞态协议（r1010B，来源：Activepieces install/architecture/waitpoints.md 2026-11-21 实拉 818fe77c68b0 7238B，与 cc2129/cc5249-5251（waitpoint fires→resume job→replay、PAUSED 也跳过）分工——那些管"引擎重放侧"，本条管"waitpoint 行模型与竞态吸收协议"；cc3763-3765（Trigger.dev 零算力挂起）是概念层，ei r1004B（retention 竞态/累计计时）是保留期侧，均不覆盖本条机制）
+- **状态与原因分行**：flow run 行只带 status（PAUSED/RUNNING…），**为什么暂停住在 waitpoint 行**（flowRunId+stepName 联合唯一）；loop 内步骤的 stepName **路径限定**（loop_1:3/approval）——每轮迭代独立一行，不共享暂停态。
+- **三类型**：DELAY（resumeDateTime 到点，server 排一次性 job，延迟受服务端可配上限约束）；WEBHOOK（任意 HTTP 打到 resume URL 即恢复；**responseToSend 可选=立即回复原始 webhook 触发器→单个 webhook 先应答再暂停**）；BARRIER（见 ei r1010B 兜底释放节）。resumePayload={body,headers,queryParams} 经 ctx.resumePayload 交给 piece。
+- **恢复先于暂停的竞态吸收**：回调可能在 run 把 PAUSED 写盘之前到达。协议：①完成 waitpoint 须对 PENDING 行拿写锁——存在则翻 COMPLETED 并存 resumePayload；**不存在则插入 pre-completed 行**（不丢信号）；②run 转 PAUSED 时 server 检查该 run 有无 COMPLETED waitpoint 并立即入队 resume job——**但仅当该 run 没有任何 waitpoint 仍 PENDING**：loop 每轮一个暂停时，可能同时存在"已完成的遗留行+仍开着的暂停行"，**凭遗留行恢复会跳过开着的暂停**。判据：**"有 COMPLETED 就恢复"=漏掉并行暂停**；恢复条件=有已完成且无未决，两个条件缺一不可。
+- **重复回调由唯一性约束吸收**：引擎永不处理同一 resume 两次（幂等靠 DB 约束不靠应用层去重表）。
+- **端点语义**：GET/HEAD 只服务页面**永不做决定，只有 POST 决定**（恢复/确认信号）；sync 恢复端点的 HTTP 响应=恢复后 flow 的产出，async 只恢复。判据：**读方法不改变状态是硬契约**——把确认做成 GET=爬虫/预取即误触发。
+- **已知局限（官方明示）**：findPendingByVersion（弃用 V0 恢复路由背后的查找）对一 run 返回任意 pending V0 waitpoint——今天精确仅因没有任何路径让一 run 同时有两个 pending V0；**并行分支会产生，必须先修此查找**。判据：**"现在没出 bug"不等于契约成立**——单暂停假设是隐式前提，扩并行前先改查找键。
+- **提升层**：工具 / 工作流（执行引擎契约）。触发词：waitpoint 行模型、状态与原因分行、flowRunId stepName 联合唯一、路径限定 loop_1:3、每轮迭代独立行、DELAY WEBHOOK BARRIER、responseToSend 先应答再暂停、resumePayload body headers queryParams、pre-completed 预完成行、写锁翻 COMPLETED、恢复先于暂停竞态、有 COMPLETED 且无 PENDING 才恢复、遗留行跳过开着暂停、唯一性约束吸收重复回调、GET HEAD 永不决定只有 POST、sync 恢复响应即 flow 产出、findPendingByVersion 任意 pending、单暂停隐式前提、并行先修查找。
