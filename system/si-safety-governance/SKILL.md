@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.48.0
+version: 3.49.0
 module: SI
 modules: SI,EI
 ---
@@ -630,3 +630,8 @@ modules: SI,EI
 - **★超限 run 排队不失败，并发天花板按 plan 分层且项目只能再收窄**：Cloud 每项目并发 Free 5/Plus 10/Team 20/Enterprise 30（共享机器防单项目挤占他人容量）；**到达上限的 run 不丢不失败，进队列等空位自动开跑**——突发触发只是分批消化，不是错误。项目级覆盖**只能降不能升过 plan 上限**（与 r1003C 平台天花板同族：上层 ceiling 恒赢）。判据：**"触发没反应"先查队列不是查失败**——排队是设计行为，burst 场景启动延迟≠故障。
 - **★self-hosted 并发执法默认关**：`AP_PROJECT_RATE_LIMITER_ENABLED` 默认 **false**（不限并发），开启后所有项目用单一 `AP_DEFAULT_CONCURRENT_JOBS_LIMIT`（默认 5）——plan 分层不适用。判据：**自托管"没限流"是默认态不是配置丢失**；要限流须显式开执法开关，且开的是全局单值不是按项目分层。
 - **★worker 并发=1 时容器内存帽就是单 flow 内存预算，warm 进程吃掉约 300MB**：推荐 AP_WORKER_CONCURRENCY=1（生产设置），此时 1GB 容器帽=该 flow 的内存上限；**约 300MB 是加载了 pieces 的 warm 进程固定开销**——实际可用约 700MB；耗尽则该 worker 被 OOM-kill、job 重新入队（cc1456 双保证的预算侧）。更大/更长流程拆多 flow（webhook 互调/更小批次，cc r1002A 结构解）。判据：**内存预算要扣掉 runtime 固定开销再算业务可用**——按容器帽全额规划业务数据会在 warm 开销上翻车。**提升层**：治理（并发层级与执法默认）/ 工作流（排队判读、内存预算扣开销）。触发词：plan 并发 5/10/20/30、超限排队非失败、burst 分批消化、项目只降不升、AP_PROJECT_RATE_LIMITER_ENABLED 默认 false、AP_DEFAULT_CONCURRENT_JOBS_LIMIT 5、self-hosted 无 plan、worker 并发 1、1GB 容器帽=flow 预算、300MB warm 开销、OOM requeue、拆 flow。
+
+## r1008A · AP RBAC 四角色矩阵：Operator=可发布可重试可改连接但不可改 flow · 停用可逆保数据/删除连数据一起删 · Git sync 三权仅 Admin（来源：activepieces.com/docs `admin-guide/guides/permissions.md` 4,106B / afb170a66fb1，2026-11-21 r1008A 本轮 .md 实拉；与 Cap54 n8n 自改角色提权面异域——那条管授权管理权本身，本条管 AP 角色权限组合与用户生命周期语义；SSO/SCIM 段企业级按四象限剔除）
+- **★四默认角色的关键分界在 Operator：View/Edit/Publish-Toggle/Retry/Connections 五组权限里，Operator 拿得到 Publish/Toggle Flows+Retry Runs+Edit Connections，唯独拿不到 Edit Flows**——运维角色可以上线、回滚重跑、换凭据，但不能改流程逻辑；Editor 能改 flow 不能动成员；Viewer 只读四组 View；成员增删与 Git sync 三权（Configure Repo/Pull/Push）全部仅 Admin。判据：**"能发布"≠"能编辑"**——把发布权当编辑权的子集是误读，AP 把两者拆开了；给协作者配角色先问"要不要动逻辑"，只运维不改编=Operator 而非 Editor；Git sync 是 Admin 专属意味着仓库同步面=最高权限面（衔接 rm r1007B Required Actions 全通道检查含 Git sync）。
+- **★自定义角色按权限点组合而非按角色名继承**：Platform Admin→Security→Project Roles 新建，逐权限勾选；官方用例=「能看 runs+重试但不能改 flow」的细粒度组合。判据：**默认角色不够时造组合角色，不是把人塞进最近的默认角色**——权限最小化落在权限点粒度。
+- **★Deactivate 与 Delete 是两种生命周期语义：停用=失去访问但数据保留、可随时重新激活；删除=该用户全部数据一起删除**。平台级 Users tab 管理（非项目级），邀请=邮箱+角色。判据：**"移除一个人"先问要不要留数据**——离队审计/交接场景用 Deactivate（可逆），确认彻底清退才 Delete（不可逆，对照 mcp r1007B pd 删用户永久级联账户+部署资源：两平台删除都是数据级联，停用才是安全默认）。**提升层**：工具（AP 角色与用户生命周期契约）/ 工作流（协作者权限配置与离队处理）。触发词：Operator 可发布不可编辑、Publish Toggle Retry Edit Connections、Editor 不动成员、Git sync 三权仅 Admin、自定义角色权限点组合、看 runs 重试不改 flow、Deactivate 保数据可逆、Delete 数据级联、平台级 Users tab、邀请邮箱+角色。
