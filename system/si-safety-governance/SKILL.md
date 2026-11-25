@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.51.0
+version: 3.52.0
 module: SI
 modules: SI,EI
 ---
@@ -653,3 +653,10 @@ modules: SI,EI
 - **Customer disclosure 的前置与时序**：**公开披露前 7 天 lead time 通知客户；发通知时补丁必须已在 cloud production**——邮件明说"Cloud 客户已受保护（修复于 X 日部署）"+自托管客户在披露日前升级到 X+不能升级的 mitigation；**发送前与报告者再确认披露日期**。→ 判据：**披露时序=保护先于知情**——先让托管客户实际受保护，再给自托管客户留升级窗口，最后才公开 CVE；顺序反了=给攻击者公开漏洞而客户还没补丁。
 - **Public publication 与 postmortem 分级**：Publish advisory 即 CVE 公开；确认 advisory 到达管理员健康页——**source feed 缓存 15 分钟，排障前先等够缓存时间**（没出现≠没发布）；changelog 此时才提交。**postmortem 按严重度分级：high/critical 必须、medium 可选、low 跳过**——复盘成本花在值得的级别上。
 - 提升层：工作流（漏洞响应）/ 可复用 Skill（安全运营）。触发词：ack 先于复现评分、7 工作日时钟从报告起、CVSS 4.0 四档、temporary private fork、embargo 毁于公开 push、remote URL double-check、patch bump 不捆绑 feature、staging 验证后才批 Cloud、披露 7 天 lead、补丁先在产线、与报告者复确认日期、feed 缓存 15 分钟、postmortem 按严重度分级。
+
+## r1011A · 代码执行型平台的租户隔离不在应用层：访问控制为可用性而设、隔离靠基础设施四级、认证必须在容器外（来源：docs.langflow.org/security 3,537B `ae87b0a4d718`，2026-11-26 r1011A 本轮实拉逐串命中 `The Langflow UI is an IDE and code execution platform` / `inherently capable of executing arbitrary, developer-provided code` / `neither enforces isolation between users within a single Langflow process, nor restricts access to the local disk or network resources` / `Flow visibility and user access controls are designed for usability, not security enforcement` / `relies on infrastructure-level security rather than application-level isolation` / `process-level isolation` `disk-level isolation` `network-level isolation` `database-level isolation` / `Authentication and authorization must be provided and enforced outside of the Langflow container`；与 wb-execute-discipline r977A/r982B"gateway 不是敌意多租户隔离、要拆信任边界"分工——那两条管"信任级别不同就拆实例"，本条管"应用层访问控制本身不构成隔离，并给出四级基础设施隔离清单与容器外认证"，增量≥40%）
+- **★平台自述边界：UI 就是 IDE 与代码执行面，能跑任意开发者提供的代码**：官方原文"the Langflow UI is an IDE and code execution platform, which means that Langflow is inherently capable of executing arbitrary, developer-provided code"，代码编辑器"full access to the host Langflow backend process, filesystem, and network"，部分组件还会**让 AI 生成的代码被执行**。→ 判据：**"能编辑/运行 flow"等价于"能在这台宿主机上执行代码"**——把 flow 权限当成 UI 便利权限是范畴错误；评估任何可视化编排平台，先问"这个平台执行谁的代码、以什么身份执行"。
+- **★访问控制是可用性设计，不是安全执行**：原文"Flow visibility and user access controls are designed for usability, not security enforcement. Users can access underlying database connections and system resources directly"；且**同一进程内不强制用户间隔离**，"neither enforces isolation between users within a single Langflow process, nor restricts access to the local disk or network resources"。→ 判据：**别把"他能看到哪些 flow"当成"他能碰到哪些资源"**——可见性收敛不改变执行面；共享实例上的租户边界不存在，只有"谁都能碰"。
+- **★多租户必须外置到基础设施四级隔离 + 容器外认证**：多租户部署"relies on infrastructure-level security rather than application-level isolation, which means it is your responsibility to enforce tenant isolation"；四级清单=**进程级隔离**（租户不共享同一 Langflow 进程）/ **磁盘级隔离**（不共享可写持久存储）/ **网络级隔离**（不能访问私网）/ **数据库级隔离**（不能读写共享库资源）；**认证与授权必须在 Langflow 容器之外提供并强制**，共享服务（数据库等）靠外部凭据与安全策略限权。→ 判据：**"平台有登录和角色"≠"多租户安全"**——租户隔离是部署拓扑的责任，不是产品功能；给第三方提供服务时，默认假设"平台上执行的任何代码都可能恶意"。
+- **★会执行不受信或 LLM 生成代码时，先阻断自定义组件执行再容器化**：官方给本地开发的处置是"consider blocking custom component execution and running Langflow in an isolated and containerized execution environment"；反向代理侧还要做输入输出清洗（XSS/注入，含防 ReDoS 的正则）。→ 判据：**收紧顺序是"先拿掉执行能力，再谈隔离"**——只加容器不加阻断，等于把任意代码执行关进一个还是能出网的盒子里。
+- **提升层**：可复用 Skill（平台安全边界判定）/ 工作流（选型与部署拓扑）。触发词：IDE 即代码执行面、访问控制为可用性非安全、租户隔离靠基础设施、进程磁盘网络数据库四级隔离、认证必须在容器外、阻断自定义组件执行、等价宿主进程权限、共享实例无租户边界。
