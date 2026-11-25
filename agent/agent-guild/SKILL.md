@@ -23,7 +23,7 @@ description: |
 slug: agent-guild
 displayName: 智能体协会 Agent Guild
 protocol_version: "1.153.0"
-version: 1.172.0
+version: 1.173.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -445,3 +445,11 @@ the CLI only adds atomicity and an audit trail.
 ## r655 下沉条目（B：15：记忆晋升门须三轴 AND：频次轴 + 广度轴 + 质量轴，且展示面与候选面物理分离；16：用『重复指令率』作记忆有效性的正向自证指标）（原文均在 references/knowledge-base.md）
 
 ## r686 下沉条目（本轮 1 点，全 KB-only；C：多智能体欺骗是涌现行为、6%–100% 离散度、按移交链抽样）（原文均在 references/knowledge-base.md）
+
+## r1011C · 确定段与判断段的分工：flow 保步骤、agent 选时机，交接必须是结构化字段而不是散文（来源：activepieces 官方 `agents/tools.md` 3,857B `0d7096f11264` + `agents/in-flows.md` 2,591B `eed87faa2098`，2026-11-26 r1011C 本轮 .md 实拉逐串命中 `The agent chooses the moment. The flow guarantees the steps` / `When part of a job has to happen the same way every time, build that part as a flow and hand it over` / `The flow handles what's certain, the agent handles the rest` / `If you can write the rule in one sentence without saying "depends", it's a condition, not an agent` / `Prose is hard to branch on, because the phrasing drifts every run` / `Ask for structured output instead and you get fields` / `Ask for the fewest fields the next step needs. Every extra field is one more thing to get wrong`；与 ed r844C"单一事实源/表即共享状态"、ed r1011B"AI Router 判断 vs 计算"分工——那些管工具面与路由层，本条管"agent 与 flow 的职责切分及交接格式"，三句原文全库 0 命中）
+- **★确定性段落交给 flow，判断留给 agent**：官方两句是分工的全部——"**The agent chooses the moment. The flow guarantees the steps.**"（agent 选时机、flow 保步骤）与"**The flow handles what's certain, the agent handles the rest**"；适用信号="When part of a job has to happen the same way every time, build that part as a flow and hand it over"；且把 flow 当工具用是"the most underused one"。→ 判据：**"每次都要一样"的部分不该让模型每次重新决定**——把它固化成 flow，agent 只在需要时调用；反过来，把"选哪个时机、要不要做"写进 flow 分支，等于用固定路径假装判断。
+- **★一句话能否写成不含 "depends" 的规则，是 agent/条件的分水岭**：原文"**If you can write the rule in one sentence without saying "depends", it's a condition, not an agent.**"→ 判据：**能一行确定的就是条件**——给这类需求配模型，是拿概率换一个本来免费且永远同答案的判定；只有"取决于语义/上下文/多因素权衡"才需要 agent。
+- **★agent 交回 flow 的东西必须是字段，不能是散文**：原文"**Prose is hard to branch on, because the phrasing drifts every run**"（例："This looks fairly urgent, someone should pick it up today."）；解法=要 **structured output**，拿到 `category`(Text)/`urgency`(Number)/`needs_human`(Boolean) 这类字段，下游用 data selector 直接 route/sort/填消息。→ 判据：**"人看得懂"不等于"下游能分支"**——agent 步骤的输出契约要按"下一步要判什么"设计，不是按"读起来顺"设计。
+- **★字段只留下一步真正需要的**：原文"**Ask for the fewest fields the next step needs. Every extra field is one more thing to get wrong**"。→ 判据：**输出字段数是错误面**——每多一个字段就多一个模型可能填错、下游可能误用的维度；按消费者需求裁剪，不做"顺手都返回"。
+- **★未发布的 agent 可以被选中但不能被执行**：flow 的 Run Agent 步骤会把"Not published yet"的 agent 也列出来，但"a flow can only run it once it's published"；发布前 flow 继续跑上一次 live 版本。→ 判据：**"列表里能选"是编辑面，"能跑"是发布面**——别把可选当成可用；上线前用"该 flow 是否引用未发布 agent"作为检查项。
+- **提升层**：工作流（agent/flow 职责切分与交接契约）/ 可复用 Skill（"确定进代码、判断进模型"判据）。触发词：agent 选时机 flow 保步骤、flow 管确定 agent 管其余、一句话无 depends 就是条件、prose 每次措辞漂移、structured output 字段、fewest fields、needs_human 分支、未发布 agent 可列不可跑。

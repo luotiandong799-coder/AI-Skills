@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.43.0
+version: 1.44.0
 module: OI
 modules: OI
 ---
@@ -583,3 +583,10 @@ Load these resources as needed during development:
 - **★同名头有三层来源且优先级固定**：组件里配的 header "take precedence over the headers configured in the MCP server settings"（组件 > 服务器注册设置）；header 值可用全局变量，发送前"resolves … to its actual value"；受保护 A2A 请求带 flow owner 的 `x-api-key`。→ 判据：**排查"到底发了哪个头"要按层查**——组件层覆盖服务器层，全局变量在发送瞬间才解析，日志里看不到解析后的值。
 - **★容器化部署下 MCP 运行时依赖必须构建期预置**：`uvx` 随 uv 打包进 Langflow；用 `npx` 类 server 必须先装 LTS Node.js，"If you run Langflow in Docker, install Node.js inside the container image and rebuild"——否则运行时才暴露"命令不存在"。→ 判据：**MCP server 的启动命令是运行时契约，依赖必须进镜像**；在本机跑通不等于容器里能跑，Docker 场景要把 Node/uvx 写进 Dockerfile 并重建。
 - **提升层**：工具（MCP 头传播与优先级）/ 可复用 Skill（多跳凭据链检查清单）。触发词：跨跳凭据不自动传播、key 与 value 同名、缺头原样传字面串、401 像密钥错、组件头优先于服务器头、全局变量发送前解析、受保护 A2A 带 owner key、uvx 随 uv、npx 需镜像内装 Node 并 rebuild。
+
+## r1011C · MCP 接入的三步预验：加完立即枚举工具、认证四档、传输三形态（来源：activepieces 官方 `agents/tools.md` 3,857B `0d7096f11264`，2026-11-26 r1011C 本轮 .md 实拉逐串命中 `Paste the URL and pick how it authenticates` / `none, an access token, an API key, or custom headers` / `Streamable HTTP, SSE, and plain HTTP all work` / `Activepieces lists the server's tools as soon as you add it, so you know it works before an agent depends on it` / `Attach none and it can only talk`；与 mcp-builder r1011A"跨跳凭据传播/容器依赖"分工——那条管运行期凭据链，本条管接入期的可用性验证与选型面）
+- **★加完 server 的第一件事是看工具列表，而不是让 agent 去用**：原文"**Activepieces lists the server's tools as soon as you add it, so you know it works before an agent depends on it**"。→ 判据：**"连上了"与"能用"是两件事**——接入时立即枚举工具，确认清单与预期一致（少一个=权限/版本问题，多一个=暴露面超预期），再让 agent 依赖它。
+- **★认证四档要按"值从哪来"选，不是按习惯选**：`none` / **access token** / **API key** / **custom headers**。→ 判据：**先问"这台的凭据是长期密钥、短期令牌，还是需要多头的签名"**——静态密钥走 API key 档，OAuth 短期令牌走 access token 档，需要组合头（如 `X-Api-Key` + `X-Tenant`）走 custom headers；选错档的典型症状是"配了但不生效"。
+- **★传输三形态都可，按部署拓扑选**：**Streamable HTTP / SSE / plain HTTP** 均支持。→ 判据：**传输不是能力问题而是拓扑问题**——远程多客户端优先 Streamable HTTP；只支持 SSE 的老服务保留 SSE；内网简单转发可用 plain HTTP，但要知道它没有传输层加密假设。
+- **★不挂工具就只能说话**：原文"**Attach none and it can only talk**"。→ 判据：**"它能回答"≠"它能做事"**——验收 agent 时先看它挂了哪些动作；零工具的 agent 只能产出文本，任何"它应该去改系统"的期待都是配置缺失。
+- **提升层**：工具（MCP 接入预验清单）/ 工作流（认证与传输选型）。触发词：加完立即列工具、依赖前先验证、认证四档 none/access token/API key/custom headers、传输三形态 Streamable HTTP/SSE/plain HTTP、不挂工具只能说话。

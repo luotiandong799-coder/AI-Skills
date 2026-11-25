@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.53.0
+version: 3.54.0
 module: SI
 modules: SI,EI
 ---
@@ -667,3 +667,10 @@ modules: SI,EI
 - **★拒绝路径要可识别：422 + `TWEAKS_REFUSED`**：策略拒绝的 tweak 返回 422 与机器可读 code，而不是静默忽略或 500。→ 判据：**"参数不允许"与"参数写错"必须能分开**——静默忽略会让调用方以为设置生效；专属 code 才能让客户端做降级或提示。
 - **★大批/共享运行时值走 `globals`，不逐组件塞 tweaks**：v2 Workflow API 提供请求级 `globals` 字段承载"large or shared runtime values"。→ 判据：**按"单组件参数"与"请求级全局变量"分通道**——把共享值拆成 N 个组件 tweak，既难维护也容易漏改一处。
 - **提升层**：工具（参数覆盖与策略契约）/ 可复用 Skill（API 暴露面审查）。触发词：one-time override 不落盘、不改 workspace 节点值、api_editable 只生成 snippet、LANGFLOW_TWEAKS_POLICY 才是强制、422 TWEAKS_REFUSED、globals 请求级变量、暴露勾选非安全边界。
+
+## r1011C · 审计面的三维取舍：只记变更不记查看、失败的尝试也入账、不存传入值；MCP 整类缺账（来源：activepieces 官方 `agents/tools.md` 3,857B `0d7096f11264`，2026-11-26 r1011C 本轮 .md 实拉逐串命中 `Actions leave a record` / `Reads are left out, so the log stays about what changed rather than what was looked at` / `the values the agent passed to the action are never stored` / `A row says whether the action succeeded or failed, so an attempt that errored is still on the record rather than missing` / `MCP server tool` `No` / `A flow that runs in the background is recorded without an outcome, because the row is written when it starts`；与 ei r973A-1"账本只存元数据"分工——那条管字段白名单，本条管"哪些事件该进账"的三维取舍；与 av r985（MCP 不入审计的成因）分工——那条管缺口理由，本条管同平台其余两维的相反取舍）
+- **★审计只记"变更面"，读操作整类不入账**：原文"**Reads are left out, so the log stays about what changed rather than what was looked at**"（piece action 的审计事件是"when it is not a read"）。→ 判据：**"谁改了什么"与"谁看了什么"是两个需求**——只记变更能压噪音、控体量，但代价是**无法回答"这个 agent 有没有翻过不该翻的数据"**；把"有审计"当成"全量可取证"是误读。
+- **★失败的尝试必须入账，且带成功/失败位**：原文"**A row says whether the action succeeded or failed, so an attempt that errored is still on the record rather than missing**"。→ 判据：**只记成功=把探测行为抹掉**——权限不足、参数错的连续尝试是最有价值的异常信号；账本必须有 outcome 字段，不能"失败即无记录"。
+- **★参数值永不落账**：原文"**the values the agent passed to the action are never stored**"。→ 判据：**审计记"做了什么动作"，不记"传了什么内容"**——记参数会把 PII/密钥/业务数据复制进日志，扩大泄露面；需要复盘参数时只能靠调用方自己的日志，不能指望审计账本。
+- **★覆盖按工具类型不等，且缺口有明确成因**：piece action 非读才记；flow tool 记"它选了哪个 flow"，**后台运行的 flow 只记启动、没有 outcome（行在启动时写）**；**MCP server tool 完全不记**（因为无法区分读/写）。→ 判据：**"审计覆盖"要按工具类型列出矩阵**——接了 MCP 的动作天然在账外；后台 flow 只有"开始过"没有"结果如何"；跨类型混用前先知道哪一格是空的。
+- **提升层**：治理（审计覆盖矩阵）/ 可复用 Skill（"审计三维取舍"评估）。触发词：只记变更不记读、读不入账取证缺口、失败尝试也入账、outcome 字段、参数值永不落账、flow tool 后台只记启动无 outcome、MCP server tool 不入审计、审计覆盖按工具类型不等。
