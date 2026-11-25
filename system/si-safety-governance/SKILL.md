@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.52.0
+version: 3.53.0
 module: SI
 modules: SI,EI
 ---
@@ -660,3 +660,10 @@ modules: SI,EI
 - **★多租户必须外置到基础设施四级隔离 + 容器外认证**：多租户部署"relies on infrastructure-level security rather than application-level isolation, which means it is your responsibility to enforce tenant isolation"；四级清单=**进程级隔离**（租户不共享同一 Langflow 进程）/ **磁盘级隔离**（不共享可写持久存储）/ **网络级隔离**（不能访问私网）/ **数据库级隔离**（不能读写共享库资源）；**认证与授权必须在 Langflow 容器之外提供并强制**，共享服务（数据库等）靠外部凭据与安全策略限权。→ 判据：**"平台有登录和角色"≠"多租户安全"**——租户隔离是部署拓扑的责任，不是产品功能；给第三方提供服务时，默认假设"平台上执行的任何代码都可能恶意"。
 - **★会执行不受信或 LLM 生成代码时，先阻断自定义组件执行再容器化**：官方给本地开发的处置是"consider blocking custom component execution and running Langflow in an isolated and containerized execution environment"；反向代理侧还要做输入输出清洗（XSS/注入，含防 ReDoS 的正则）。→ 判据：**收紧顺序是"先拿掉执行能力，再谈隔离"**——只加容器不加阻断，等于把任意代码执行关进一个还是能出网的盒子里。
 - **提升层**：可复用 Skill（平台安全边界判定）/ 工作流（选型与部署拓扑）。触发词：IDE 即代码执行面、访问控制为可用性非安全、租户隔离靠基础设施、进程磁盘网络数据库四级隔离、认证必须在容器外、阻断自定义组件执行、等价宿主进程权限、共享实例无租户边界。
+
+## r1011B · 运行时参数覆盖：一次性语义、声明面不是强制面、拒绝要有专属错误码（来源：docs.langflow.org/concepts-publish 13,968B `5c4b46fe8c7a`，2026-11-26 r1011B 本轮实拉逐串命中 `Tweaks are one-time overrides that modify component parameters at runtime, rather than permanently modifying the flow itself` / `They don't change the values set on the node in the workspace` / `Marking a field` `only adds it to generated snippets` / `The server still accepts other` / `unless you set LANGFLOW_TWEAKS_POLICY` / `A refused tweak returns` `422` / `TWEAKS_REFUSED` / `globals`；与 si r1011A"访问控制为可用性设计"分工——那条管租户隔离，本条管"参数暴露声明与服务端强制"这一具体面）
+- **★tweaks 是运行时一次性覆盖，绝不写回 flow 定义**：官方"Tweaks are one-time overrides that modify component parameters at runtime, rather than permanently modifying the flow itself"，且"don't change the values set on the node in the workspace"。→ 判据：**请求级覆盖必须是临时语义**——任何"覆盖即改定义"的实现，都会让下一次普通调用继承上次的调试值；验收要跑"改参数→结束→再跑默认请求"，看是否回原值。
+- **★"标了 API"只改生成的 snippet，不是服务端限制**：原文"Marking a field **only adds it to generated snippets**. The server still accepts other tweaks **unless you set `LANGFLOW_TWEAKS_POLICY`**"；被标字段存为 `api_editable`。→ 判据：**UI 上的暴露勾选是文档面，不是执行面**——把"我只暴露了三个字段"当安全保证是误读；真正的白名单必须落在服务端策略变量上。
+- **★拒绝路径要可识别：422 + `TWEAKS_REFUSED`**：策略拒绝的 tweak 返回 422 与机器可读 code，而不是静默忽略或 500。→ 判据：**"参数不允许"与"参数写错"必须能分开**——静默忽略会让调用方以为设置生效；专属 code 才能让客户端做降级或提示。
+- **★大批/共享运行时值走 `globals`，不逐组件塞 tweaks**：v2 Workflow API 提供请求级 `globals` 字段承载"large or shared runtime values"。→ 判据：**按"单组件参数"与"请求级全局变量"分通道**——把共享值拆成 N 个组件 tweak，既难维护也容易漏改一处。
+- **提升层**：工具（参数覆盖与策略契约）/ 可复用 Skill（API 暴露面审查）。触发词：one-time override 不落盘、不改 workspace 节点值、api_editable 只生成 snippet、LANGFLOW_TWEAKS_POLICY 才是强制、422 TWEAKS_REFUSED、globals 请求级变量、暴露勾选非安全边界。
