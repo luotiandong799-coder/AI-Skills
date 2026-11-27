@@ -23,7 +23,7 @@ description: |
 slug: agent-guild
 displayName: 智能体协会 Agent Guild
 protocol_version: "1.153.0"
-version: 1.173.0
+version: 1.174.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -453,3 +453,9 @@ the CLI only adds atomicity and an audit trail.
 - **★字段只留下一步真正需要的**：原文"**Ask for the fewest fields the next step needs. Every extra field is one more thing to get wrong**"。→ 判据：**输出字段数是错误面**——每多一个字段就多一个模型可能填错、下游可能误用的维度；按消费者需求裁剪，不做"顺手都返回"。
 - **★未发布的 agent 可以被选中但不能被执行**：flow 的 Run Agent 步骤会把"Not published yet"的 agent 也列出来，但"a flow can only run it once it's published"；发布前 flow 继续跑上一次 live 版本。→ 判据：**"列表里能选"是编辑面，"能跑"是发布面**——别把可选当成可用；上线前用"该 flow 是否引用未发布 agent"作为检查项。
 - **提升层**：工作流（agent/flow 职责切分与交接契约）/ 可复用 Skill（"确定进代码、判断进模型"判据）。触发词：agent 选时机 flow 保步骤、flow 管确定 agent 管其余、一句话无 depends 就是条件、prose 每次措辞漂移、structured output 字段、fewest fields、needs_human 分支、未发布 agent 可列不可跑。
+
+## r1012A · 组件变工具是显式降维：Tool Mode + Toolset 端口；agent 可递归取用其它 agent 与 MCP；会话记忆默认按 session_id 分组（来源：Langflow 官方 `agents` 页 51,225B `78a211ca30c9`，2026-11-27 r1012A 实拉逐串命中 `makes a component into a tool by modifying the component's inputs` / `a component has a Toolset port that you must connect to an agent component's Tools port` / `An Agent component can use any Langflow component as a tool, including other agents and MCP servers` / `Chat memories are grouped by session ID` / `It is recommended to use custom session IDs if you need to segregate chat memory for different users`；`Tool Mode` 全库 0 命中，`agent-as-tool` 通用概念见 ed r608A，本条讲"暴露动作的开关与端口契约"）
+- **★组件不会自动成为工具：必须开 Tool Mode，它改的是组件 inputs，并多出一个 Toolset 端口**：原文"**makes a component into a tool by modifying the component's inputs**"；开启后组件出现 **Toolset** 端口，**必须连到 agent 的 Tools 端口**才生效。→ 判据：**"接上了"不等于"它能用"**——组件连进画布只是数据流；要让 agent 调用它，是把它降维成"无界面、只暴露动作"的工具入口，接线走 Toolset→Tools。
+- **★agent 的工具体是递归的：任何组件都能当工具，包括另一个 agent 和 MCP server**：原文"**An Agent component can use any Langflow component as a tool, including other agents and MCP servers**"。→ 判据：**工具面可以套娃，深度必须有上限**——子 agent 再挂子 agent 会放大调用链与延迟；设计时先定"最多两级"，并让子 agent 只回结构化结果不回整段过程。
+- **★会话记忆默认按 session_id 分组：多用户共跑一个 flow 会串记忆，必须显式传自定义 session_id**：原文"**Chat memories are grouped by session ID**"+"**It is recommended to use custom session IDs if you need to segregate chat memory for different users or applications that run the same flow**"。→ 判据：**默认 session_id 是共享默认值，不是隔离**——同一 flow 服务多用户/多应用时，按"用户+场景"生成 session_id；不传就等于所有人共用一个记忆桶。
+- **提升层**：工作流（工具化接线与会话隔离）/ 可复用 Skill（"组件→工具"三件套：开关、端口、接线）。触发词：Tool Mode、Toolset 端口连 Tools、组件降维成工具、agent 可挂 agent 与 MCP、session_id 分组、多用户共 flow 串记忆、自定义 session_id。

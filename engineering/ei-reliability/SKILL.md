@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.55.0
+version: 2.56.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -562,3 +562,11 @@ version: 2.55.0
 - **★limits 数值表（默认值+env 旋钮）**：flow run 超时 600s / 单 action 超时 600s（`AP_FLOW_TIMEOUT_SECONDS`）；同步 webhook 响应 30s（`AP_WEBHOOK_TIMEOUT_SECONDS`）；webhook payload 上限 25MB（`AP_MAX_WEBHOOK_PAYLOAD_SIZE_MB`）；步文件 25MB（`AP_MAX_FILE_SIZE_MB`）；flow run log 50MB（`AP_MAX_FLOW_RUN_LOG_SIZE_MB`）；store 单值 512KB（`AP_MAX_STORE_ENTRY_VALUE_SIZE_KB`）。判据：**集成验收要按这张表设边界用例**——超 30s 同步必 504、超 25MB payload 必拒、store 超 512KB 必失败；与 cc r1009C 日志切片分工：那条管 log input 遮罩/output 卸载机制，本条管各资源的硬上限数值。
 - **★worker 零数据库凭据 + slots 守恒 + Worker Groups 禁 code-only**：分离部署时 **worker 不持任何 Redis/数据库凭据**，只经 `AP_FRONTEND_URL`+`AP_WORKER_TOKEN` 触达 app（Postgres/Redis 只有 app 碰）；执行变量（`AP_WORKER_CONCURRENCY`/`AP_REUSE_SANDBOX`/`AP_EXECUTION_MODE`）放 worker 容器、S3 变量放 app 容器（单容器 `WORKER_AND_APP` 则全放它）。重塑保持总槽位守恒 `slots = containers × concurrency`（50 槽：旧 10 worker×5 → 新 50 worker×1，每 worker 从 ~2.5vCPU/5GB 缩到 0.5vCPU/1GB）。**Worker Groups 上必须保持 `AP_EXECUTION_MODE=SANDBOX_PROCESS`，code-only 模式对分组 worker 被拒**。判据：**worker 是零凭据执行体**——爆炸半径限制在单 worker，DB 凭据只在 app 层（衔接 si640 沙箱模式两族）；扩缩容算 slots 不算容器数；分组租户隔离场景别误用 code-only。
 - **提升层**：工具（生产定容契约）/ 工作流（容量规划与迁移）。触发词：峰值并发定容非触发率、workers=peak concurrent flows、apps=ceil(workers/10)、Postgres 2.5 millicores/req/s、777req/s DB2.7核 worker闲1/5、~80worker拐点、扩worker同步扩Postgres、静态定容防30s同步预算、autoscaling冷启动lag、S3硬需求非可选、bundle/archive漏斗app层、signed URLs字节不经app、limits表600s/30s/25MB/50MB/512KB、AP_FLOW_TIMEOUT_SECONDS、AP_WEBHOOK_TIMEOUT_SECONDS、worker零Redis/DB凭据、AP_FRONTEND_URL+AP_WORKER_TOKEN、slots=containers×concurrency、执行变量放worker S3放app、Worker Groups禁code-only须SANDBOX_PROCESS。
+
+## r1012A · 内存削减只在上游生效：fetch 端裁剪、传文件不转文本、Code 子限额、拆流程换新内存（来源：Activepieces 官方 `flows/managing-memory.md` 16,275B `98282a996488`，2026-11-27 r1012A 实拉逐串命中 `Picking one field in a later step doesn't help. By then, the step that fetched the data already holds all of it` / `Pass the file itself to the next step. If you convert it to text first, the text can take several times more memory than the file` / `Code steps can have a smaller memory limit of their own, about 128 MB, so they can run out before the rest of the flow does` / `Each flow starts with fresh memory` / `Memory is only the working space a flow uses while it runs`；与 cc r1013 系「循环每轮输出全留/逐项子流」分工——那条讲累积结构与拆法，本条讲"在哪个环节减"的因果顺序，`Picking one field in a later step` 全库 0 命中）
+- **★在下游选字段不省内存：fetch 步骤已经把全量装进来了**：原文"**Picking one field in a later step doesn't help. By then, the step that fetched the data already holds all of it.**"→ 判据：**裁剪必须发生在数据进入流程的那一刻**——filter（只取今天的/未读的）、limit（Max Results/Page Size）、fields（只要 name+email）；下游再挑字段只是挑显示，内存早已付过。
+- **★传文件本体，不要先转成文本**：原文"**Pass the file itself to the next step. If you convert it to text first, the text can take several times more memory than the file**"。→ 判据：**"打开/转换"是内存放大器**——一个 1 GB 内的文件转成行列表后可以远超上限；需要内容时按批流式读（Rows per batch 决定内存，与文件大小无关），不要把整个文件摊平。
+- **★Code 步骤有自己的更小限额（约 128 MB），会先于整个 flow 耗尽**：原文"Code steps can have a smaller memory limit of their own, about 128 MB, so they can run out before the rest of the flow does"。→ 判据：**限额是分层的，排查先看最内层**——flow 报内存错时先看 Code 步骤而不是整体上限；Code 里不要 load 整个文件或长列表，只返回下游需要的字段。
+- **★拆分/子流是"换一块新内存"，不是"省内存"**：大活拆成多个 flow，用 Call Flow 串起来，"**Each flow starts with fresh memory**"；循环每项开独立 run（Callable Flow）也各拿一块。→ 判据：**内存是按 run 计的，拆 run 就是扩容**——单 run 里怎么优化都撞上限时，把工作切成多个 run 比继续抠字段有效。
+- **★内存≠存储：run 结束即清，与账号里存了多少表/文件无关**：原文"Memory is only the working space a flow uses while it runs, and it's cleared when the run ends"。→ 判据：**别用"账号容量"解释内存失败**——排查只看这一次 run 的工作集（触发数据+每步输出+每轮循环输出+文件+Code 数据），与历史数据量无关。
+- **提升层**：工作流（资源预算削减顺序）/ 工具（内存排障清单）。触发词：下游选字段不省内存、fetch 端 filter/limit/fields、传文件别转文本、Code 步骤 128MB 先耗尽、拆流程 fresh memory、内存按 run 计。
