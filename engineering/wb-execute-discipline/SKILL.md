@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.974.0
+version: 3.975.0
 agent_created: true
 module: EI
 modules: EI
@@ -9519,3 +9519,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★嵌入 chat widget 只支持有 `Chat Output` 的 flow，缺它时"能触发但只会说输入为空"**：官方明确 widget "only supports flows that have `Chat Output` components"；`Text Input`/`Text Output` "can send and receive messages, but they don't include ongoing LLM chat context"；没有 Chat Output 时"will trigger the flow, but the response only indicates that the input was empty"。→ 判据：**"能触发"≠"能对话"**——这是最误导的成功形态（HTTP 200、有响应、内容是空）；嵌入门槛要先查必需组件，而不是等用户报"发了没反应"。
 - **★同一 flow 按消费者协议选通道**：对外四通道=Langflow API（v1 `/run/$FLOW_ID`、v2 `POST /api/v2/workflows`）、嵌入 chat widget、Langflow MCP server、**OpenAI Responses 兼容端点**；标准兼容端点优先用于接现成生态，私有 API 用于深度集成。→ 判据：**先按客户端能说什么协议选通道，再谈鉴权与配额**——用私有协议接标准客户端，等于让每个调用方各写一层适配。
 - **提升层**：工作流（对外暴露清单）/ 可复用 Skill（嵌入前置检查）。触发词：flow ID alias、字母数字连字符下划线、snippet 自动用别名、chat widget 必须 Chat Output、Text IO 无持续上下文、输入为空的静默失败、v1 run v2 workflows、MCP server 通道、OpenAI Responses 兼容端点。
+
+## r1012B · 画布执行的三条不等价：单组件跑≠链路跑、Freeze 连坐上游、端口由声明而非猜推导（来源：Langflow 官方 `concepts-components` 83,314B `704caa6e9790`，2026-11-27 r1012B 实拉逐串命中 `running a single component doesn't automatically execute its upstream dependencies` / `build_vertex` / `Freezing a component also freezes all components upstream of the selected component` / `preserves the last output state` / `new ports are opened when a value wrapped in curly braces is detected` / `group_outputs=True` / `group_outputs=False`；`build_vertex`/`group_outputs`/`动态端口`/`Type Convert` 全库 0 命中）
+- **★"Run component"是另一条执行路径：只构建该组件，不跑上游依赖**：原文"**running a single component doesn't automatically execute its upstream dependencies**"；实现上调 `build_vertex`（只构建单个组件、用编辑器直填 `inputs_dict`），再走 `build_and_run`→组件 `build`，与整条 flow 的调度不是同一路径。→ 判据：**单组件绿≠链路绿**——组件自测只能验证它自己的 build，上游取数、类型匹配、空值都要在整链路跑里才暴露。
+- **★Freeze 是连坐的，不是只冻一个：它冻结该组件和全部上游，并保留最后一次输出供后续 run 复用**：原文"**Freezing a component also freezes all components upstream of the selected component**"+"**preserves the last output state**"。→ 判据：**冻结用"一次性成本"换"确定性"，代价是上游从此不再刷新**——适合贵的/外部不稳定的取数步骤；数据变了要显式解冻重跑，否则一直用旧快照。
+- **★端口不是手配的，是声明推导的：模板里出现 `{变量}` 就自动开对应输入端口**：原文"**new ports are opened when a value wrapped in curly braces is detected in the Template field**"。→ 判据：**契约由模板/声明推导，接线方不该手写端口清单**——改模板等于改接口，评审要看模板 diff，不只看连线。
+- **★多输出还是单选，由组件实现的 `group_outputs` 声明决定，不能靠猜**：`group_outputs=True`=一次发全部类型→画布上多个输出口；`group_outputs=False`/省略=只发一种→必须在输出标签上选类型。→ 判据：**接不上先看声明**——同一个组件在不同声明下接线方式不同，"少了一个口"可能只是没选输出类型。
+- **★类型不兼容要用显式转换组件（Type Convert），不要靠隐式兜底**：端口颜色即数据类型（JSON 红/Table 粉/Embeddings 翠/LanguageModel 紫红/Memory 橙/Tool 青/未知灰），只有同色才能直连。→ 判据：**颜色是类型契约的可视化**——跨类型连接必须插入转换步骤，让转换点在图上可见、可测、可替换。
+- **提升层**：工作流（画布验证顺序与冻结策略）/ 可复用 Skill（"先整链后单件"的排障顺序）。触发词：Run component 不跑上游、build_vertex、单组件绿≠链路绿、Freeze 连坐上游、保留最后输出、动态端口、group_outputs、端口颜色即类型、Type Convert。

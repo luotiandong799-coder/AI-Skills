@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.37.0
+version: 1.38.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -689,3 +689,9 @@ modules: EI
 - **★发布是独立权限位，且被 plan 门控**：创建/管理 release 需要 **Write Project Release** 权限（与编辑 flow 分开）；Environments 功能要在项目设置里开启、且依赖实例套餐，未开启时连 Release 页都看不到。→ 判据：**"能改 flow"不等于"能发到生产"**——晋级权必须单独授予；功能不可见先查 plan/开关，不要当成 bug。
 - **★Git 连接三检**：私钥必须格式正确（**结尾带换行**）且 **passphrase 为空**；remote URL 必须是 **SSH 格式，不是 HTTPS**；目标分支必须存在。→ 判据：**"Git 连不上"先查形状不查权限**——空口令、尾换行、SSH vs HTTPS 是三个静默失败点。
 - **提升层**：工作流（环境晋级 release 协议）/ 可复用 Skill（发布前三资源清单）。触发词：flows connections tables 同迁、连接占位符需重连、三态预览新增更新删除、Git/Project/Rollback 三源、回滚也是正向发布、只推 published flows、Write Project Release 独立权限、Environments plan 门控、SSH 非 HTTPS、私钥尾换行空 passphrase。
+
+## r1012B · 组件实例是"加入那一刻的快照"：平台升级不迁移已有 flow（来源：Langflow 官方 `concepts-components` 83,314B `704caa6e9790`，2026-11-27 r1012B 实拉逐串命中 `you create a detached copy of the component based on the information in the Langflow database` / `they don't synchronize with any updates that can occur when you upgrade your Langflow version` / `an individual instance of a component retains the version number and state from the moment you add it to a specific flow`；`detached copy` 全库 0 命中，与 rm r1011B "原地升级留不兼容 provider" 分工——那条讲运行时依赖，本条讲画布内实例的快照语义）
+- **★加入即快照：flow 里的组件实例是 detached copy，不同步平台后续更新**：原文"**you create a detached copy ... they don't synchronize with any updates that can occur when you upgrade your Langflow version**"+"**retains the version number and state from the moment you add it to a specific flow**"。→ 判据：**升级平台≠升级存量流程**——旧 flow 仍跑旧组件版本；不要把"我升级了"当成"所有流程都修好了"。
+- **★升级后的验收要按 flow 逐个过，不是按实例整体过**：因为每个 flow 保留自己那份副本与状态，同一组件的不同 flow 可能处在不同版本。→ 判据：**升级清单的粒度是"flow×组件实例"，不是"组件名"**——先列出含目标组件的 flow，再逐个确认是否要重建实例。
+- **★要吃到新版本只能"重新加入/重建实例"，不能指望原地同步**：副本与主库脱钩，修改主库不影响已存在实例。→ 判据：**升级动作包含"重建"这一步**——迁移计划里写明"哪些 flow 需要删旧实例再拖新实例"，并配一次回归（类型/端口/参数默认值都可能变）。
+- **提升层**：工作流（平台升级的存量盘点）/ 工具（升级验收清单）。触发词：detached copy、加入即快照、升级不同步已有 flow、实例版本冻结、按 flow×实例验收、重建实例才吃新版本。
