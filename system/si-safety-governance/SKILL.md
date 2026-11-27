@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.54.0
+version: 3.55.0
 module: SI
 modules: SI,EI
 ---
@@ -674,3 +674,11 @@ modules: SI,EI
 - **★参数值永不落账**：原文"**the values the agent passed to the action are never stored**"。→ 判据：**审计记"做了什么动作"，不记"传了什么内容"**——记参数会把 PII/密钥/业务数据复制进日志，扩大泄露面；需要复盘参数时只能靠调用方自己的日志，不能指望审计账本。
 - **★覆盖按工具类型不等，且缺口有明确成因**：piece action 非读才记；flow tool 记"它选了哪个 flow"，**后台运行的 flow 只记启动、没有 outcome（行在启动时写）**；**MCP server tool 完全不记**（因为无法区分读/写）。→ 判据：**"审计覆盖"要按工具类型列出矩阵**——接了 MCP 的动作天然在账外；后台 flow 只有"开始过"没有"结果如何"；跨类型混用前先知道哪一格是空的。
 - **提升层**：治理（审计覆盖矩阵）/ 可复用 Skill（"审计三维取舍"评估）。触发词：只记变更不记读、读不入账取证缺口、失败尝试也入账、outcome 字段、参数值永不落账、flow tool 后台只记启动无 outcome、MCP server tool 不入审计、审计覆盖按工具类型不等。
+
+## r1012C · 人工节点的四个隐藏契约：全局寿命压过局部超时、交付快照含占位、按钮才分叉、动态收件人须兜底（来源：Dify 官方 `nodes/human-input` 33,986B `2ef829eb9b6a`，2026-11-27 r1012C 实拉逐串命中 `Each run also has an overall limit of 7 days by default, counted from when the run started` / `If the second node's timeout is 3 days, the run stops after 2 days, and that node's Timeout branch never runs` / `__rendered_content` / `File fields appear as plain-text placeholders` / `A Select field records the answer but doesn't branch the workflow` / `The variable must hold exactly one address; an empty or invalid value is skipped` / `If none of the recipients can be reached, the run fails at this node`；`__rendered_content` / `global timeout` / `Select 字段` 全库 0 命中；与 sd 211「首个响应即关闭/默认 3 天」分工——那条管多响应者竞态，本条管寿命嵌套与交付物契约）
+- **★局部超时会被全局寿命截断，且截断时 Timeout 分支根本不执行**：原文"**Each run also has an overall limit of 7 days by default, counted from when the run started**"；示例：两个人工节点串联，第一个在第 5 天才被回应，第二个只剩 2 天——若第二个 timeout 设 3 天，"**the run stops after 2 days, and that node's Timeout branch never runs**"。→ 判据：**节点超时必须小于"全局剩余"，否则兜底分支是装饰**；多个人工节点串联时按"总寿命 - 已耗时"反推每个节点的上限，而不是各设各的。
+- **★交付/审计要存"渲染后的表单"，不是原始字段的二次拼装**：响应后可用 `__rendered_content`（表单内容+已填值），文件字段只留占位（`[file]` / `[N files]`）；超时分支里该值是无值表单。→ 判据：**表单快照是"人当时看到的那个版本"的唯一证据**——字段值可以另存，但争议复盘要看渲染件；且它不含文件本体，别指望从快照恢复附件。
+- **★Select 字段只记录答案，不分叉；要决定走向必须用按钮（User Actions）**：原文"**A Select field records the answer but doesn't branch the workflow**"；每个按钮各生成一条独立出边。→ 判据：**"选择"与"路由"是两件事**——批准/拒绝这类要改变流程走向的决策，必须建成按钮，否则答案只躺在变量里，流程照旧往下走。
+- **★动态收件人（变量）空值或非法会被静默跳过；全体不可达则 run 在该节点失败**：原文"**The variable must hold exactly one address; an empty or invalid value is skipped**"+"**If none of the recipients can be reached, the run fails at this node**"。→ 判据：**运行期决定的收件人必须配一个"确定可达"的兜底收件人**——动态寻址的失败是"没人收到"而不是"发错人"，静默跳过让它更难发现。
+- **★测试通道要选"不外发"的那档：编辑器试跑会真的发给收件人**：原文"**Test runs from the editor send real requests to your recipients**"；Debug Mode 只发给自己（IM 内），**Run this step** 只在编辑器显示表单、不发送。→ 判据：**测试不是演练，是真投递**——配置阶段先走 Run this step，验证消息文案才开 Debug Mode。
+- **提升层**：治理（人工介入的时限与交付契约）/ 可复用 Skill（"人工节点上线五项检查"）。触发词：全局 7 天从 run 启动算、局部 timeout 小于剩余、Timeout 分支永不执行、__rendered_content 快照、文件只留占位、Select 不分叉、User Actions 按钮分叉、动态收件人静默跳过、全体不可达节点失败、测试会真发。
