@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.342.0
+version: 1.343.0
 module: KI
 modules: KI
 ---
@@ -719,3 +719,11 @@ modules: KI
 - **规范页是读的不是跑的**：server-module-anatomy.md（shared types/entity/migration/service/controller/module registration）与 web-feature-anatomy.md 这类代码形状页，agent 应当 **read them, not run them as a workflow**——把规范做成可调用技能=诱导 agent 把"参考文档"当"执行步骤"走。判据：**问这份知识是"路线"还是"形状"**——路线（多系统跳转/排障顺序/工具链串接）→技能；形状（文件结构/命名/注册点）→wiki 页供读。
 - **关键安全检查降为常驻 rules 不靠技能调用**：实体注册/数据隔离/edition 安全这类每次都必须过的检查放 .claude/rules/（3-5 行/条，每会话载）——"Claude follows these every time"；做成技能=只有被调用才生效，漏调用即漏检。判据：**必须每次生效的约束不能住在按需层**。
 - **提升层**：可复用 Skill。触发词：investigations not conventions、调查路线 vs 代码形状、debug-failed-run、triage 技能、piece-builder、路线编码痛苦发现、anatomy 页读不是跑、规范不做成技能、常驻 rules 3-5 行、漏调用即漏检、必须每次生效不住按需层、三类知识三个家。
+
+## r1013A · 技能的"共享可变依赖"四契约：发布即全局生效、导出取草稿、回滚是两步、删除不可逆（来源：Dify `build/skills` 4,443B `82a79fa06f26`，2026-11-27 实拉；`latest saved draft` / `Restoring a version` / `500 skills` 全库 0 命中，与 rm 1.38.0「组件实例快照」相反方向——组件是快照，技能是活的引用）
+- **★发布是全局推送，没有"钉版本"这回事**：原文"**When you publish an update to a skill, every agent that uses it picks up the latest version**"。→ 判据：技能是**共享可变依赖**，改一处等于改所有引用方；动手前先列"谁在用"，改完按引用方逐个回归，而不是只测自己那条链路。这也解释了为什么技能文件里要写"触发词/边界"，因为下游没有版本锁可依。
+- **★Duplicate 与 Export 取的都是"最新保存草稿"，含未发布改动——备份≠线上版本**：原文"**The copy starts from the latest saved draft, unpublished changes included**"、"**You get the skill's latest saved draft as a .zip, including changes you haven't published yet**"。→ 判据：**要留"线上那一版"必须先 Publish 再 Export**；拿草稿当基线做对比，会把没上线的改动误判成线上行为。
+- **★回滚是两步：Restore 只替换当前草稿，必须再 Publish 才生效**：原文"**Restoring a version replaces your current draft. Publish the draft to make it the newest version.**"。→ 判据：回滚后的中间态是"草稿已回退、线上仍是新版"——此时导出得到回退版、线上仍是坏的；处置顺序应为 Restore → 验证 → Publish → 再验证。
+- **★删除技能是唯一不可逆操作：从所有 agent 摘除并连全部版本一起删**：原文"**Deleting a skill removes it from the workspace and from every agent that uses it, along with all of its versions. A deleted skill can't be recovered**"。→ 判据：**删前先 Export**，且删除影响面=引用方清单；技能下线应优先"改 description 让它不再被选中"而不是直接删。
+- **库容量与权限是硬边界**：单 workspace 上限 500 个技能；导入的 `.zip`/`.skill` 以**草稿**落地，需 review 后发布；创建与管理需 **Editor 及以上**角色。→ 判据：批量导入不是"装完即用"，导入后必须逐个人工过一遍 frontmatter（name/description 决定能否被选中）。
+- **提升层**：可复用 Skill（技能库治理）/ 工作流（技能变更的发布与回滚顺序）。触发词：publish 全局生效、共享可变依赖、导出取草稿、Restore 后须 Publish、删除连版本不可恢复、500 skills 上限、导入即草稿。

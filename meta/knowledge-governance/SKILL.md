@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.56.0
+version: 1.57.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -677,3 +677,11 @@ modules: MI,KI
 - **（r990C-3）上线前有三个必做步骤，缺一步就不该接真实用户**：文档 Ready 后依次做——**复核索引产物**（章节/摘要/chunk 是否切好）、**用真实问题测检索并调设置**、**再接到 app/agent/代码**。→ 判据：**"能检索"不等于"能上线"**；跳过前两步直接接应用，等于拿用户当评测集。
 
 - **提升层**：工作流（建库与同步的成本节奏）/ 工具（1 小时–30 天同步档、15 MB 单文件上限）。触发词：small representative set、re-index costs tokens、sync policy、1 hour to 30 days、review indexed documents、test retrieval before connecting apps。
+
+## r1013A · 元数据是"schema 级操作"：内置字段不可改、类型不可迁、改名与删字段全局连坐（来源：Dify `knowledge/metadata` 11,799B `dc41b087e917`，2026-11-27 实拉；`built-in metadata` / `last_update_date` / `Apply to All Documents` 全库 0 命中，与既有「元数据过滤」条目分工——那条讲怎么用过滤，本条讲改 schema 的爆炸半径）
+- **★内置元数据默认关闭，一开就套到"全部既有+新增文档"，且生成值不可修改**：内置字段为 `document_name`(string)、`uploader`(string)、`upload_date`(time)、`last_update_date`(time)、`source`(string)；原文"**Applies to all existing and new documents when enabled**"、"**Fields and values cannot be modified once generated**"。→ 判据：依赖内置字段的过滤规则，先确认该开关**当前是否开启**——关闭期间入库的文档没有值，规则会静默漏召回；开启后也无法回填/更正错的 `uploader`。
+- **★值类型创建后不能改：换类型只能新建字段再回填**：原文"**You can only modify the field name, not the value type**"。→ 判据：建字段前先定类型（string/number/time）；把"2026-11"这种时间写成 string，后面按时间范围过滤就永远命中不了，迁移成本=全量重打标。
+- **★改名与删字段是知识库级连坐，单文档删字段只影响该文档**：改名字段"**update across all related documents**"；删字段"**deletes it and all its values from all documents**"；而在批量编辑器里删字段"**only deletes the field from this document, not from your knowledge base**"。→ 判据：两个"删除"按钮语义完全不同，删 schema 前必须确认作用域；字段名是小写字母/数字/下划线，改名会打断所有写死旧字段名的过滤条件与外部 API 调用。
+- **★批量编辑默认"只补值不改结构"**：`Apply to All Documents` **不勾（默认）= 只更新已含该字段的文档**，勾选才给所有选中文档新增该字段。→ 判据：想让一批新文档获得某字段，必须显式勾选；否则看起来"批量打了标"，实际只覆盖了原本就有该字段的那部分，漏标无声无息。
+- **一文档可挂多值，别按单值覆盖处理**：同一字段在一篇文档里可有多个值（Multiple Value 卡片），删除要清空字段或删整张卡片。→ 判据：多值字段用于"一篇多标签"，做统计时按值展开而不是按文档计数，否则分母错。
+- **提升层**：工作流（知识库 schema 变更的影响面评估）/ 可复用 Skill（"改元数据前的四项确认"）。触发词：内置元数据默认关闭、生成值不可改、值类型不可迁移、改名全局生效、删字段连值、单文档删字段、Apply to All Documents 默认不勾、Multiple Value。
