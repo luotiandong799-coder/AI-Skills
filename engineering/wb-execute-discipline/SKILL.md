@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.976.0
+version: 3.977.0
 agent_created: true
 module: EI
 modules: EI
@@ -9536,3 +9536,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★权限边界比直觉宽：删除要 Owner/Admin，但插入只要目标 workflow 的编辑权**：查看/创建/编辑/发布为 Owner/Admin/Editor，删除仅 Owner/Admin，Normal 角色看不到列表；而"**Add a published snippet to a workflow: Anyone who can edit the target workflow**"。→ 判据：**snippet 是组织级能力，一旦发布就会被所有能编辑流程的人复用**——里面若含固定凭证、固定库 ID、固定收件人，等于把配置扩散出去。
 - （附）插入是拷贝语义，改原件不影响已插入的 workflow、反之亦然——与 rm r1012B「组件实例即快照」同一条律，此处不重复计点；导出 DSL 可跨 workspace 分享，跨环境迁移时同样要重接输入口。
 - **提升层**：工作流（可复用节点组的切分与发布）/ 可复用 Skill（"封装前五问"）。触发词：Input Variables 自动推导、引用闭包、模型来自环境变量被固化、无 Start/End、Knowledge Retrieval 不支持、Human Input 不支持、只有已发布可插入、删除仅 Owner/Admin、插入只需编辑权、导出 DSL。
+
+## r1013C-2 · 多人同画布是"最后写入者赢"：并发改同一节点必丢一份，评论却跨版本留存（来源：Dify `build/workflow-collaboration` 2,862B `4d25a82c8b2f`，2026-11-27 实拉；`last edit wins` / `sticky session` / `ENABLE_COLLABORATION_MODE` 全库 0 命中）
+- **★同一元素的并发修改没有冲突提示，后保存的覆盖先保存的**：原文"**When two members change the same element at the same time, the last edit wins**"。→ 判据：**协作前先按节点/区域分工**，不要两人同调一个提示词节点；"最后写入者赢"意味着丢失是静默的，事后只能靠版本历史比对发现。
+- **★评论跟着工作流走、跨版本留存**：原文"**Comments persist across workflow versions**"。→ 判据：**评论不会随回滚回到当时语境**——旧版本上的批评可能挂在新版本画布上，读评论时必须先确认它针对哪一版；重要结论要落进 release notes 而不是只留在评论里。
+- **权限是两档：读=有 app 访问权，写=Editor 及以上**：任何人只要有 app 访问权就能读评论；新增/编辑/解决评论需 Editor+；@ 提及会发邮件通知。→ 判据：**评论不是私密渠道**，客户名、内部判断写进画布评论等于对有访问权的人公开。
+- **自建环境"协同不生效"的四个检查点**：`ENABLE_COLLABORATION_MODE=true`（总开关，管同时编辑+评论+@）；WebSocket worker 用 `geventwebsocket.gunicorn.workers.GeventWebSocketWorker`；`NEXT_PUBLIC_SOCKET_URL` 必须是浏览器可达的 `wss://`（默认 `ws://localhost` 只对本机 nginx 有效）；`COMPOSE_PROFILES` 保留 `collaboration`。反代要转 `Upgrade`/`Connection` 头，多 API 副本必须 sticky sessions。→ 判据：**协同坏了的排查顺序=开关→worker 类→socket URL→反代头→粘性会话**，缺一项表现为"能打开、不同步"。
+- **提升层**：工作流（多人协同的冲突与权限）/ 可复用 Skill（"协同环境五项自检"）。触发词：last edit wins、并发改同一节点、评论跨版本、读评论权限、ENABLE_COLLABORATION_MODE、GeventWebSocketWorker、NEXT_PUBLIC_SOCKET_URL、Upgrade/Connection 头、sticky sessions。
