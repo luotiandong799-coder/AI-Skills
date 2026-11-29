@@ -1,9 +1,9 @@
 ---
 name: meta/pdi-forecasting
-description: 预测与概率判断（Predictive Intelligence）：估计事件发生/时点/量级、给结论配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只输出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·三类规格缺陷·回退源）；多步预测（Recursive/Direct/DirRec/MIMO·误差累积·跨视界可比与逐视界最准互斥）；加权评分（w(y)S破坏适当性·threshold/outcome-weighted两类）；回测协议（purge+embargo两漏/CPCV一条历史变多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报三栏/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke 双评分加权/校准优先信息性/90%区间仅36%含真值）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC 收敛（R-hat split+rank/bulk·tail-ESS双达标/诊断只验失败不证收敛）；多变量评分（ES=CRPS高维推广严格适当但相关误设判别力有限/VS测相关仅适当非严格/二者互补·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/非对称τ与1−τ/coverage gap>5pp/skill score对气候基线/单点分位好≠全分布好）；分位数交叉（q90<q80不连贯·单调参数化/事后排序/边际非联合）；split conformal（qhat=⌈(n+1)(1−α)⌉·上限n/(n+1)·set size 是信号）；CUSUM 变点预警（累积偏差·k/h 双侧递推·ARL·小偏移优于 Shewhart·报警非变点）；Prophet分解预测（GAM曲线拟合）；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实预测。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta 方法（两条 theta 线平均·SES+半斜率漂移·M3 冠军）。
+description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·三类规格缺陷·回退源）；多步预测（Recursive/Direct/DirRec/MIMO·误差累积·跨视界可比与逐视界最准互斥）；加权评分（w(y)S破坏适当性·threshold/outcome-weighted两类）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报三栏/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke 双评分加权/校准优先信息性）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC 收敛（R-hat split+rank/bulk·tail-ESS双达标/诊断只验失败不证收敛）；多变量评分（ES=CRPS高维推广严格适当但相关误设判别力有限/VS测相关仅适当非严格/二者互补·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/非对称τ与1−τ/coverage gap>5pp/skill score对气候基线/单点分位好≠全分布好）；分位数交叉（q90<q80不连贯·单调参数化/事后排序/边际非联合）；split conformal（qhat=⌈(n+1)(1−α)⌉·上限n/(n+1)·set size 是信号）；CUSUM 变点预警（累积偏差·k/h 双侧递推·ARL·小偏移优于 Shewhart·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta 方法（两条 theta 线平均·SES+半斜率漂移·M3 冠军）。EVT极值理论（GEV块最大值/GPD超阈值POT·形状参数c定尾部分族·尾部外推非有限样本覆盖）。
 module: PDI
 modules: PDI,TI,DI
-version: "1.30.0"
+version: "1.31.0"
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -474,3 +474,12 @@ n=8 残差排序 {0.2,0.3,0.4,0.5,0.6,0.8,0.9,1.1}，α=0.125 时 k=⌈9×0.875�
 **独点2** theta 线 `Δ²Z_t(θ)=θΔ²y_t`：θ=0 抹掉曲率留 OLS 直线、θ=2 加倍曲率放大短期波动；直线外推、θ=2 线用 SES、两条等权平均 `ŷ_{n+k}=½[(b_0+b_1(n+k))+ℓ_n]`。等价 SES+drift 的核心=**半斜率**：drift=b/2 是刻意阻尼，「full trend extrapolated over long horizons is usually too aggressive, and empirically half is close to optimal across many series」；drift 用全样本估，近期转平会被早期上升平均掉。
 **独点3** statsmodels `ThetaModel` 五步：季节检验（季节周期自相关非零）→ 检出则分解去季节（乘法，非正则回退加法）→ SES+OLS → 预测 → 回季节；默认 `deseasonalize=True/use_test=True/method='auto'/difference=False`。报「用了 Theta」写四件：theta 组合(0/2)/α 是否优化/季节去法/fit `use_mle`。必比 naive/seasonal naive/drift 三基线——「where it wins it usually wins by a little」。
 **来源与判非**：statsmodels 0.15.0 官方 ThetaModel 文档 WebFetch 200 全文 + MetricGate/DashAI/econstatscraft/statsmodels 中文案例 WebSearch 原文快照逐字；FPP3 theta 三 URL 404 如实登记未冒充全文。全库 0 专节；不防结构突变/趋势拐点/外生变量/多季节（§r808C CUSUM、§r823C MIDAS 分工）；不给 conformal 有限样本覆盖（§r794C）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+
+
+## 三十七、EVT 极值理论：块最大值 GEV 与超阈值 GPD 两条采样路径（PDI · r827C 2026-11-29 实拉，3 独立域官方全文交叉，3 独点；全文见 `references/r827C_EVT极值理论.md`）
+
+§r790C pinball 管单点分位、§r794C conformal 管有限样本覆盖；本章只管**尾部分布与外推**，不替代中心预测。
+**独点1** NIST 逐字 "Extreme value distributions are the limiting distributions for the minimum or the maximum of a very large collection of random observations from the same arbitrary distribution."；Gumbel 1958 证 "only a few models are needed"，极限形态与原始分布无关。SciPy `genextreme`：c=0 → gumbel_r；c≠0 时 `f(x,c)=exp(−(1−cx)^{1/c})(1−cx)^{1/c−1}`，−∞<x≤1/c if c>0、1/c≤x<∞ if c<0。三族 c<0 Fréchet 重尾无界 / c>0 Weibull 右有界 / c=0 Gumbel；原文警告 "several sources and software packages use the opposite convention for the sign of the shape parameter c" ⇒ 报 c 必须写符号约定。NIST 可靠性侧：n 部件串联 "the system model will approach a Weibull as n becomes large"；Weibull↔GVD 取对数 `μ=ln(α), β=1/γ`。
+**独点2** 两条采样路径：Block Maxima 取每块最大→GEV（每块只用 1 值丢尾部信息）；POT 取超阈值 u 的超出量→广义帕累托 GPD，SciPy `genpareto` 逐字 `f(x,c)=(1+cx)^{−1−1/c}`、x≥0 if c≥0 / 0≤x≤−1/c if c<0、c=0 退指数、c=−1 为 [0,1] 均匀。c 在 GEV/GPD 共享尾部指数但位置尺度随 u 变，阈值稳定性须诊断。报「用了 EVT」写五件：极值方式/块长或阈值 u/形状参数 c 与符号约定/阈值稳定性/外推目标（return level）。
+**独点3** 边界：渐近结论 "as n becomes large"，块数少或阈值太低不可信，阈值 u 是偏差—方差权衡；iid/平稳前提常被时间序列违背（波动率聚集走 §r815C GARCH）；高 c 误差在高分位被放大须给区间；与 §r794C conformal 分工——conformal 有限样本边际覆盖但不外推未见尾部，EVT 敢外推但只渐近无有限样本保证。
+**来源与判非**：NIST e-Handbook §8.1.6.3 + SciPy genextreme + SciPy genpareto（均 WebFetch 200 全文逐字）；Wikipedia 本地回退禁用、NIST §eda35b 误命中偏度峰度页如实登记弃用。全库 0 专节；豆包自留地 WB 0 落地；按「增＝加厚现有」0 新建。

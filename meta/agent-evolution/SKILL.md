@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: "1.31.0"
-description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、异质性处理效应、因果森林、CATE、honest splitting、GRF、DML、DR-learner。、Hyperband、Successive Halving、多保真预算分配、纯探索无限臂bandit、early stopping、bracket网格、envelope函数、BOHB、贝叶斯优化、GP代理模型、采集函数、Expected Improvement、PI、UCB、探索利用权衡、异步并行评估、multi-fidelity、高维BO。、元学习、MAML、学会学习、快速适配、内循环外循环、支持集查询集、FOMAML、Reptile、Meta-SGD、任务分布初始化、势能奖励塑形、PBRS、策略不变性、F(s,s')=γΦ(s')−Φ(s)、望远镜抵消、势函数、奖励设计、稀疏奖励、Wiewiora Q值初始化、Dynamic PBRS、课程学习、scoring/pacing、自步学习、全局难度、局部难度、难例挖掘、anti-curriculum。DPO、直接偏好优化、隐式奖励、参考模型、Bradley-Terry、sigmoid loss、chosen/rejected、偏好对、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、离线强化学习、分布偏移、OOD动作高估、保守Q函数下界、MBPO、模型基策略优化。Decision Transformer、条件序列建模、return-to-go、RTG、回报条件化、RvS、因果掩码动作生成。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、双延迟深度确定性策略梯度、clipped double Q、目标策略平滑、延迟策略更新
+version: "1.32.0"
+description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、异质性处理效应、因果森林、CATE、honest splitting、GRF、DML、DR-learner。、Hyperband、Successive Halving、多保真预算分配、纯探索无限臂bandit、early stopping、bracket网格、envelope函数、BOHB、贝叶斯优化、GP代理模型、采集函数、Expected Improvement、PI、UCB、探索利用权衡、异步并行评估、multi-fidelity、高维BO。、元学习、MAML、学会学习、快速适配、内循环外循环、支持集查询集、FOMAML、Reptile、Meta-SGD、任务分布初始化、势能奖励塑形、PBRS、策略不变性、F(s,s')=γΦ(s')−Φ(s)、望远镜抵消、势函数、奖励设计、稀疏奖励、Wiewiora Q值初始化、Dynamic PBRS、课程学习、scoring/pacing、自步学习、全局难度、局部难度、难例挖掘、anti-curriculum。DPO、直接偏好优化、隐式奖励、参考模型、Bradley-Terry、sigmoid loss、chosen/rejected、偏好对、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、离线强化学习、分布偏移、OOD动作高估、保守Q函数下界、MBPO、模型基策略优化。Decision Transformer、条件序列建模、return-to-go、RTG、回报条件化、RvS、因果掩码动作生成。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、双延迟深度确定性策略梯度、clipped double Q、目标策略平滑、延迟策略更新、HER、事后经验回放、Hindsight、目标重标记、goal-conditioned、off-policy 稀疏奖励、隐式课程
 license: MIT
 metadata:
   layer: meta
@@ -462,3 +462,12 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 **独点2** Delayed policy updates：策略与两个 target 每 d 次 critic 更新才动一次（d=2、τ=0.005），两层时间尺度；原文「policy network should be updated at a lower frequency than the value network, to first minimize error before introducing a policy update」。d 不能无限大——critic 每步只训一次、actor 训太少 cripple learning。
 **独点3** Target policy smoothing：目标动作加裁剪噪声 `ε~clip(N(0,σ),−c,c)`（σ=0.2、c=0.5）后取 min 双 critic，仿 Expected SARSA「similar actions should have similar value」，对窄峰过拟合与随机域失败更稳。报「用了 TD3」写四件：min 双 critic/d/σ 与 c/τ；SB3 默认 `policy_delay=2`、`n_critics=2`、MlpPolicy 用 ReLU 对齐原论文。MuJoCo 7 任务 max/或持平 SOTA（HalfCheetah 9636.95、Ant 4372.44）。
 **来源与判非**：arXiv:1802.09477 v3 abs+HTML 全文 + Stable Baselines3 官方 TD3 页（均 WebFetch 200 全文逐字；Spinning Up 本地回退禁用如实登记）。全库 0 机制专节（§r801C/§r820B 仅比较句）；不防离线分布偏移（§r815B CQL 才是解）/reward hacking；与 SAC 正交禁混措辞；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+
+
+## 四十、HER 事后经验回放：失败轨迹换目标即成成功样本（AI · r827B 2026-11-29 实拉，2 独立域一手 + 1 官方实现交叉，3 独点；全文见 `references/r827B_HER事后经验回放.md`）
+
+§r823B RND / §三十 PBRS 靠造/加内在奖励；本章不改奖励函数，**只重写目标标签**。
+**独点1** SB3 逐字 "even if a desired goal was not achieved, other goal may have been achieved during a rollout. It creates 'virtual' transitions by relabeling transitions (changing the desired goal) from past episodes."；r=0 的轨迹把 desired 换成 `achieved_goal` 即 r=1 样本，动作/状态/动力学一个没变。前提 goal-conditioned：dict 观测三键 `observation`/`achieved_goal`/`desired_goal` + 向量化 `compute_reward()`；v1.1.0 起是 `HerReplayBuffer` 配 `MultiInputPolicy`，「HER must be loaded with the env」因采样时要重算奖励。
+**独点2** 旋钮 `goal_selection_strategy` ∈ {future, final, episode} + `n_sampled_goal`（每条真实转移造几条虚拟转移）；future 从该步之后同 episode 的 achieved goal 采，SB3 特例「future goal sampling strategy is inclusive: the current transition can be used when re-sampling」——复现不可假定严格晚于当前步。报「用了 HER」写四件：off-policy 基算法/采样策略/n_sampled_goal/compute_reward 可重算。
+**独点3** arXiv 摘要 "may be seen as a form of implicit curriculum" + "avoid the need for complicated reward engineering" + 消融 "a crucial ingredient which makes training possible"；硬前提 off-policy（on-policy 样本用完即弃无可重标）；不修 reward hacking（§r823B 分工）/离线分布偏移（§r815B CQL 分工）/sim-to-real（原文只证三操作任务可迁实体机器人）。**诚信**：arXiv HTML v3 仅 PDF 壳未取正文逐字，机制以 SB3 官方文档坐实。
+**来源与判非**：arXiv:1707.01495 abs + OpenAI 官方博客 + Stable Baselines3 HER 官方页（均 WebFetch 200 全文逐字）。全库 0 机制专节；豆包自留地 WB 0 落地；按「增＝加厚现有」0 新建。
