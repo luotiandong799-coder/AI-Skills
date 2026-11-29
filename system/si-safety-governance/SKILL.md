@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、differential privacy、隐私预算、Laplace 机制、sensitivity 敏感度、组合定理、post-processing immunity、DP-SGD、本地DP中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权攻击面、同名对象冒充、能力缺口粉饰、CSRF、跨站请求伪造、synchronizer token、double submit、SameSite、Origin/Referer 校验、token 与会话绑定。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)、Object.freeze、--disable-proto、Object.hasOwn、JSON Schema 校验。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Access-Control-Allow-Origin、Origin 反射、null origin、Access-Control-Allow-Credentials、Vary: Origin、同源策略 SOP。开放重定向、Open Redirect、CWE-601、returnUrl、redirect_uri 白名单、协议相对 URL、离站确认页。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载
-version: "2.16.0"
+description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、sensitivity、组合定理、post-processing、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权攻击面、同名对象冒充、能力缺口粉饰、CSRF、跨站请求伪造、synchronizer token、double submit、SameSite、Origin/Referer 校验、token 与会话绑定。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)、Object.freeze、Object.hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Access-Control-Allow-Origin、Origin 反射、null origin、Access-Control-Allow-Credentials、Vary: Origin、同源策略 SOP。开放重定向、Open Redirect、CWE-601、returnUrl、redirect_uri 白名单、协议相对 URL、离站确认页。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载
+version: "2.17.0"
 module: SI
 modules: SI,EI
 ---
@@ -481,3 +481,11 @@ GitHub Docs 官方逐字：「**rotate the affected credential immediately** ...
 **独点2** 默认禁用≠功能移除：NVD 逐字「From log4j 2.15.0, this behavior has been disabled by default. From version 2.16.0 (along with 2.12.2, 2.12.3, and 2.3.1), this functionality has been completely removed.」；Apache 修复版本按运行时选 2.3.1(Java6)/2.12.2(Java7)/2.15.0(Java8+)。`formatMsgNoLookups` 与移除 `JndiLookup` class 不在本次两份官方来源条目内，不作官方原文引用。
 **独点3** Log4j 1 是独立路径：EOL 2015、无 Lookups 故风险低，仅配置用 JNDI 时 vulnerable，对应 CVE-2021-4104；缓解=审计配置确保无 `JMSAppender`，无 JMSAppender 的 Log4j 1 配置不受影响。禁把「升 2.x」当覆盖 1.x。
 **来源与判非**：Apache 官方 security 页 + NIST NVD CVE-2021-44228（均 WebFetch 200 全文逐字；OWASP wiki 旧路径 404 弃用）。全库 0 机制专节，豆包自留地 WB 0 落地；不防非 Log4j 日志注入 / Log4j 1 其他配置风险 / 表达式注入；按「增＝加厚现有」0 新建。
+
+## §三十二 r825A · SSTI 服务端模板注入：用户输入被拼进模板文本当指令执行（SI · 2026-11-29 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r825A_SSTI服务端模板注入.md`）
+
+§十五 SSRF 管服务器出网、§8.3 pickle 管模型加载；本章管**模板语法被当指令**——用户输入拼进模板而非作为 data 传入。
+**独点1** PortSwigger 逐字「user input is concatenated directly into a template, rather than passed in as data」；安全写法 `$twig->render("Dear {first_name},", array(...))`（值只作 data）vs 不安全 `$twig->render("Dear ".$_GET['name'])`。payload 服务端求值可致 RCE 全控后端、读任意文件；Kettle「extremely easy to mistake for Cross-Site Scripting (XSS), or miss entirely」，输入还可来自 out-of-band（日志/session 文件的 LFI 变体）。
+**独点2** 两上下文检测：plaintext 注入数学运算 `?username=${7*7}` 输出 `Hello 49` 即服务端求值（常被误判普通 XSS）；code context 先证无直接 XSS 再 `data.username}}<tag>` 跳出语句。通用模糊串 `${{<%[%'"}}%\`；识别引擎靠非法语法报错自曝（如 ERB `<%=foobar%>`），同 payload 多解不可武断——`{{7*'7'}}` 在 Twig=49、Jinja2=7777777。
+**独点3** 防护：优先「不允许用户编辑/提交模板」；业务必须开放用 logic-less 引擎（Mustache）；沙箱只是纵深一层「inherently difficult and prone to bypasses」，Kettle 明言相关技术 currently immature 只能 defense in depth，可退化到 locked-down Docker 容器。模板引擎即 server-side sandbox，放行用户编辑即引入文档未列的严重风险。
+**来源与判非**：PortSwigger Academy + Research 2015 原文（均 WebFetch 200 全文逐字；OWASP wiki 旧路径两处 404 弃用如实登记）。全库 0 机制专节（仅 `wb-execute-discipline` A2A prompt 模板注入异命题）；不防客户端模板注入（jQuery/KnockoutJS）/普通 XSS/有权限账号被沦陷；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
