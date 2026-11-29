@@ -1,11 +1,11 @@
 ---
 name: ei-reliability
-description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时、TCC 预留式事务、空回滚、悬挂、事务参与记录表。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。 触发：分布式锁安全性、fencing token、租约过期。错误预算、燃尽率、burn rate、多窗口告警、multiwindow、SLO 告警、Page/Ticket 分档、短窗口泄漏问题。触发：错误率告警阈值怎么定、告警疲劳。触发：零停机迁移、schema 变更、expand-contract、并行变更、双写、回填、contract 收缩、DDL 锁。
+description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时、TCC 预留式事务、空回滚、悬挂、事务参与记录表。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。 触发：分布式锁安全性、fencing token、租约过期。错误预算、燃尽率、burn rate、多窗口告警、multiwindow、SLO 告警、Page/Ticket 分档、短窗口泄漏问题。触发：错误率告警阈值怎么定、告警疲劳。触发：零停机迁移、schema 变更、expand-contract、并行变更、双写、回填、contract 收缩、DDL 锁。触发：渐进交付与金丝雀发布、蓝绿切换、指标分析自动回滚、回滚窗口。
 module: EI
 modules: EI,VI
 ；Amdahl 定律与 Gustafson 定律（固定问题强扩展串行比例设加速上限 S=1/((1-P)+P/N)·串行 10% 封顶 10×·增加核数不改 P 收效递减/Gustafson 弱扩展问题随核数增长 S=N+(1−P)(N−1)·两定律 P 含义不同不可混用/优化优先扩大 P 而非堆核）
 触发：灾难恢复目标怎么定、RPO RTO 区别、能丢多少数据、多久能恢复、备份策略选型、恢复目标怎么验收。
-version: 1.18.0
+version: 1.19.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -393,4 +393,11 @@ AWS Builders' Library 原文算例：五层调用栈、每层各重试 3 次，�
 - **28.1 三指标正交、目标 vs 事实**：RTO=中断后恢复系统的最长允许时间（按「多久开始不可接受损失」倒推的目标）；RPO=可容忍最大数据丢失量、以时间窗表示（不是备份频率本身）；MTTR=实测平均恢复时间「a factual time based on data, rather than a desired estimate or goal」⇒ MTTR≫RTO 即改进空间。RPO 越低备份/复制压力越大「a balancing act between backup frequency and resource drain」，零 RPO 理想但成本陡增；按系统关键度分层 Tier（关键系统 RPO 近零、归档系统可数天；Tier1 最短 RTO、Tier3 可 24h）。
 - **28.2 RTO 四步计算**：① BIA 业务影响分析量化停机损失（营收/生产力/声誉/监管罚款逐项赋值求和）；② 定最大可容忍停机、按关键度分多档 RTO Tier；③ 评估现有恢复能力基线（备份/业务连续性计划）验证目标是否现实；④ 设计 failover/冗余/持续监控/配置管理架构降 RTO。直接拍数字不做 BIA 与基线=目标不可验收。
 - **28.3 四档恢复策略按 RTO 阶梯，资源成本递增**：backup & restore（RTO 小时~天，最常见，低 RPO 意味大量增量备份）→ pilot light（小时，最小规模核心常驻随时扩容）→ warm standby（分钟~小时，近克隆定期同步、资源密集仅关键系统）→ multi-site active-active（秒~分钟，全量并行热备、极端资源密集只用于几分钟都不能停的系统）。3-2-1 备份=≥3 副本/≥2 种介质/≥1 份异地，另留完全离线副本防勒索；DR 计划每年至少测 1–2 次并记录修复缺口——不演练的 RTO 是未验证目标。
-- 来源与诚信（r818C · 2026-11-28）：AWS 官方《What Is RTO?》WebFetch200 全文逐字（三指标差异/四步/四档策略）+ AWS《什么是数据恢复?》WebFetch200 全文逐字（RPO 定义/3-2-1/离线副本）+ AWS《什么是灾难恢复?》WebSearch 逐字（每年测 1–2 次）；三页同属 AWS 官方按来源族折叠；Azure DR 页 WebFetch 404 未采纳如实登记；IBM 词条仅作跨厂商口径交叉未取全文。全库 0 专节、豆包自留地 0 落地。
+- 来源与诚信（r818C · 2026-11-28）：AWS 官方《What Is RTO?》WebFetch200 全文逐字（三指标差异/四步/四档策略）+ AWS《什么是数据恢复?》WebFetch200 全文逐字（RPO 定义/3-2-1/离线副本）+ AWS《什么是灾难恢复?》WebSearch 逐字（每年测 1–2 次）；三页同属 AWS 官方按来源族折叠；Azure DR 页 WebFetch 404 未采纳如实登记；IBM 词条仅作跨厂商口径交叉未取全文。
+
+## 二十九、渐进交付与金丝雀分析：把发布风险切成可判定的小份（EI · r828C 独立实拉 2026-11-29，≥3 独立域一手，3 独点；全文下沉 `references/r828C_渐进交付与金丝雀分析.md`）
+> 与 §803B Expand-Contract（schema/代码双版本兼容）、§20 错误预算（SLO 告警阈值）、§26 负载丢弃分工：本章管**单次发布的新版本按流量阶梯暴露并用指标判定推进/中止**，不管 schema 兼容、不管长期预算告警。
+- **29.1 三策略分属不同轴，先蓝绿后金丝雀**：RollingUpdate 管实例替换节奏、Blue/Green 管环境切换（同时部署两版、旧版吃全部流量、可先验证再一次性切）、Canary 管风险逐步暴露（子集用户先看新版，验证后逐步扩大）。官方对比表：蓝绿复杂度低、无需流量管理器、可用 queue worker 与共享/锁资源、失败爆炸半径 massive；金丝雀复杂度中~高、要细粒度流量控制、不适用队列/共享锁、失败爆炸半径低。建议「start with Blue/Green deployments first … switch to Canaries」——并行多版本跑不起来（遗留系统/共享资源）时金丝雀是 showstopper。
+- **29.2 判定是三态不是二值，阈值必须写明**：AnalysisRun 的 Successful / Failed / Inconclusive 分别让发布**继续 / 中止 / 暂停**；示例每 5 分钟取一次 HTTP 成功率，`successCondition: result[0] >= 0.95` 且 `failureLimit: 3`——连续三次低于阈值即中止并把 canary 权重归零、标记 Degraded。Experiment 的标准用法是**同时起 baseline 与 canary 做等权比较**，避免拿历史基线比当前流量；AWS 的判据是「3,000 positive data points, with no negative data points」再加团队自定的固定观察时长（影响越大/修复越慢等越久）。无指标分析只有 10%→30%→100% 阶梯＝人工拍脑袋。
+- **29.3 回滚语义与不防什么**：Canary 是 ParallelChange 的 migrate 阶段，回滚=把流量切回旧版（旧版仍在运行）；与 A/B 测试分离——前者查回归、后者检验假设，拿业务指标同时做 A/B 会污染判定，且 A/B 要数天达显著而 canary 要分钟~小时完成。边界：同时管理多版本、客户端/移动软件升级时点不可控、数据库变更须双版本兼容；样本太小时不保证发现罕见缺陷；无流量管理器时只能拿蓝绿/基础金丝雀的粗粒度能力。发布记录固定六项：策略 / 流量阶梯 / 指标与成功条件 / 失败次数上限 / 不确定态动作 / 回滚窗。
+- 来源与诚信（r828C · 2026-11-29）：Argo Rollouts 官方 concepts 与 analysis 两页 WebFetch200 全文逐字（定义/对比表/三态/阈值与 failureLimit/基线对比，同项目按来源族折叠）+ Martin Fowler bliki CanaryRelease 2014 WebFetch200 全文逐字（ParallelChange/回滚/A-B 分离/多版本与 DB 边界）+ AWS Builder Center《Going faster with continuous delivery》2019 WebFetch200 全文逐字（cells/3000 正数据点/错误率升即自动回滚/固定等待）。诚信：AWS PDF 版 WebFetch 本地回退禁用未取全文，改用同文 HTML 一手版如实登记。全库 EI 本体 0 专节、豆包自留地 0 落地。全库 0 专节、豆包自留地 0 落地。

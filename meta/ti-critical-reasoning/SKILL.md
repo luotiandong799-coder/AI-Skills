@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
-description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/；永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量模拟自然 RCT/三假设相关性 F>10·独立性 G⊥U·排他性 α=0/水平多效性双向错误/IVW·MR-Egger 截距·Weighted median 敏感性分析/群体平均效应边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪而正面证据只是 corroboration 非 verified/冒险预测 risky prediction 与信息内容·预测力·可检验性成正比/Duhem-Quine 整体论无孤立检验与无 crucial experiment·失败检验只判一组里至少一处错·Neptune 成功 Vulcan 失败同一策略两结果/辅助假说调整正当但唯一动机为逃避证伪才 ad hoc/Popper 晚期收缩争议）。
-version: 2.12.0
+description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/；永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量模拟自然 RCT/三假设相关性 F>10·独立性 G⊥U·排他性 α=0/水平多效性双向错误/IVW·MR-Egger 截距·Weighted median 敏感性分析/群体平均效应边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪而正面证据只是 corroboration 非 verified/冒险预测 risky prediction 与信息内容·预测力·可检验性成正比/Duhem-Quine 整体论无孤立检验与无 crucial experiment·失败检验只判一组里至少一处错·Neptune 成功 Vulcan 失败同一策略两结果/辅助假说调整正当但唯一动机为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真/代码设计与不可知设置坑）。
+version: 2.13.0
 module: TI
 modules: TI,EI
 ---
@@ -463,27 +463,8 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 ## 三十四、贝叶斯因子：把「证据强度」量化成赔率比（TI · r805A · 正文下沉 `references/r805A_贝叶斯因子.md`）
 > 3 独点路由：① BF 是后验赔率乘子、BF₁₀=1/BF₀₁ 方向必写、复合模型含先验加权惩罚≠普通 LRT；② BF 能量化支持零假设（p>0.05 不是支持 H0、法庭语境门槛 >1000）；③ Jeffreys 3.2/10/100 与 K&R 3/20/150 两套标度不可混引、BIC≈−2lnBF 仅大样本局部均匀先验下成立。四独立域来源与判非全段见下沉文件。与 §r801A SDT / §22 E-value 异命题。
 
-## 三十五、Bradford Hill 准则：把「相关≠因果」拆成九个可审视的证据维度（TI · r809A 独立实拉 2026-11-26，≥2 独立域一手交叉，3 独点；正文下沉 `references/r809A_BradfordHill准则.md`）
-
-> 与 §13–21（DAG/do-calculus/IV/RDD 识别层）、§22 E-value（混杂阈值量化层）、§34 贝叶斯因子（证据强度量化层）、`agent/grill-me` r801A SDT（分辨力 vs 判定标准）分工：本章管**证据组织层**——拿到一堆观察关联如何系统审视它像不像因果。Hill 原文本身把「显著性检验」单列为第十项并明确它「contribute nothing to the 'proof'」。
-
-### 35.1（r809A-1）★这是「观点(viewpoints)」不是勾选清单；时序性是唯一不可逾越的逻辑前提
-- **原文**（PMC4792272 TABLE 1《The Bradford-Hill Criteria (1965)》WebFetch 200 全文逐字）：Strength「Both strong and slight associations are relevant. Slight associations do not mitigate causation.」Specificity「Interpretation must be cautious, as diseases may have more than one cause.」Temporality「Which is the cart and which is the horse? This criterion is particularly relevant with diseases of slow development.」玻尔科学百科逐字「时序性是唯一不可逾越的逻辑前提和『铁律』」「并非一套用于打勾的僵硬清单」。
-- **判据**：① 报告写「哪几条支持/哪几条缺失/缺失是否致命」，不写「满足 X/9 条故因果成立」。② 时序性不满足直接否掉，其余八条只调置信度、非充分条件。③ 「可逆性（原因消失则结果消失）」是增补条非 Hill 原始九条，须标注。
-
-### 35.2（r809A-2）★一致性与特异性不是因果证明；coherence 缺实验室证据不抵消流行病学关联
-- **原文**（同上 PMC 逐字）：Consistency「repeatedly observed by different persons, in different places, circumstances, and times?」Coherence「the failure to replicate disease in an experimental model cannot nullify human epidemiologic observations. For example, John Snow's observations on transmission of cholera by water were not invalidated by lack of contemporaneous isolation of the inciting *Vibrio cholerae* that awaited Robert Koch's work 30 years later.」Experiment「may provide the strongest support for disease causation.」
-- **判据**：① 实验证据缺席不与流行病学证据相互抵消——异质证据源不能用一边空否决另一边。② 「实验室没复现」登记为证据缺口而非结论反转。③ 合理性/类比依赖「当日生物知识」，知识更新须重评。
-
-### 35.3（r809A-3）★四层分工：证据组织 / 识别 / 稳健性阈值 / 证据强度，缺一即标缺口
-- **判据**：① 交付因果结论时四层各写一句：Hill 维度审视（本章）/ 识别策略与假设（§13–21）/ 稳健性阈值（§22 E-value）/ 证据强度（§34 BF），任一层缺标缺口。② 禁把「p<0.05 + 满足 Hill 六条」当因果成立充分论证——Hill 第十条把显著性检验排除在证明外。③ 与 r801A SDT 分工：SDT 判「分辨力 vs 判定标准」，Hill 判「关联像不像因果」，都防「单点命中率」误读。
-
-### 来源与诚信（r809A · 2026-11-26 实拉，≥2 独立域一手）
-- `https://pmc.ncbi.nlm.nih.gov/articles/PMC4792272/table/T1/`（NIH PMC，WebFetch 200 全文逐字：TABLE 1 九条+显著性检验逐字、John Snow/meningococcus 例）——第一独立域·官方医学文献一手。
-- `https://www.mhlw.go.jp/shingi/2005/03/dl/s0331-9b2.pdf`（日本厚生劳动省官方 PDF，WebSearch 逐字：九条+吸烟肺癌 9–10 倍/扫烟囱睾丸癌 200 倍）——第二独立域·国家级卫生机构一手。
-- `http://scipedia.bohrium.com/sciencepedia/feynman/epidemiology_undergraduate-Bradford_Hill_guidelines_for_causal_inference`（玻尔科学百科，WebSearch 逐字：时序性唯一铁律/启发式非清单）——第三独立域·科学百科一手。
-- 诚信降级：Wikipedia 原页 WebFetch fetch failed 未采纳全文；Wikiwand/Wikii 中译镜像仅作中文口径核对非一手。
-- **判重**：全库 SKILL.md/module-memory/co-learn 对 `Bradford Hill`/`希尔准则` 0 专节（r786A E-value references 仅一句旁及）；与 §22/§34/§13–21 异命题。豆包自留地 0 落地。按 rules/07「增＝加厚现有」，0 新建/0 合并/0 删除。
+## 三十五、Bradford Hill 准则：把「相关≠因果」拆成九个可审视的证据维度（TI · r809A · 正文下沉 `references/r809A_BradfordHill准则.md`）
+> 3 独点路由：①九条是 viewpoints 不是勾选清单、时序性唯一不可逾越，其余八条只调置信度；②一致性/特异性不构成证明、coherence 缺实验证据不抵消流行病学关联；③四层分工 Hill 证据组织 / do-calculus 识别 / E-value 稳健性阈值 / BF 证据强度，Hill 第十条把显著性检验排除在证明外。三独立域来源与逐字原文见下沉文件。与 §38 MDL（模型选择码长）异命题。
 
 ## 三十六、孟德尔随机化 MR：用遗传变异当工具变量模拟「自然 RCT」（TI · r813A 独立实拉 2026-11-27，≥3 独立域一手交叉，3 独点；正文下沉 `references/r813A_孟德尔随机化.md`）
 > 与 §13 IV/LATE（一般工具变量识别）、§22 E-value（混杂强度阈值）、§34 BF（证据强度）、§35 Hill（证据组织）分工：本章管**遗传工具这一具体载体**——它为何能规避反向因果、特有威胁（群体分层/水平多效）与对应敏感性分析。ratio estimate `β̂_XY=β_GY/β_GX`。
@@ -497,3 +478,10 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 - **37.2 Duhem-Quine 整体论：无孤立检验、无 crucial experiment**：假说只在与其他假说和背景信念合取时才有经验后果，失败检验只判「这组里至少一处错」却不指出是哪一处（Duhem 1914/1954,187）；holist（失败后改哪个信念不确定）与 contrastive（同一证据支持多理论）两型正交。经典对照：为保 Newton 力学质疑「太阳系只有七行星」→1846 发现海王星（策略成功），同法假设「Vulcan」解释水星近日点→失败直到广义相对论——同一保护策略没有必然对错的改法。Quine 信念网只在边缘触经验、修改服从 minimal mutilation 与简约/熟悉/范围/多产等实用德性。
 - **37.3 ad hoc 判别在动机、Popper 晚期收缩须如实标**：改辅助假说本身是正当科学实践（晚期明确承认），只有「唯一理由是为逃避证伪」才算 ad hoc⇒「马克思主义被改造以避开反驳」不等于天然伪科学。SEP §12 记录该收缩使批评者认为证伪主义「no better than verificationism」——当划界判据用须标争议，禁写成已定论。禁「已证伪所以错」/「经检验所以证实」。
 - 来源与诚信（r818A · 2026-11-28）：SEP《Karl Popper》WebFetch200 全文逐字（§2/§3/§4/§5/§6/§12）+ SEP《Underdetermination of Scientific Theory》WebFetch200 全文逐字（§1/§2.1/§3.1）；两篇同站不同条目按「SEP 哲学百科族」折叠一族；Wikipedia Falsifiability WebFetch 本地回退禁用未采纳如实登记。全库 0 专节、豆包自留地 0 落地。
+
+## 三十八、最小描述长度 MDL：把「简约」变成可比较的码长准则（TI · r828A 独立实拉 2026-11-29，≥2 独立域一手，3 独点；全文下沉 `references/r828A_MDL最小描述长度.md`）
+> 与 §三十四 BF（赔率乘子）、§三十五 Hill（证据组织）、§三十七 证伪主义（划界）分工：本章管**候选模型/解释之间按总码长选谁**，不提供划界，也不更新信念赔率。
+- **38.1 学习=压缩，准则是一段总码长**：`min_H { L(H) + L(D|H) }`——`L(H)` 编码假设（参数精度/结构/先验），`L(D|H)` 是数据在该假设下的负对数似然；两部编码（crude/two-part）与 NML（归一化最大似然、无自由参数先验）是两种实现，后者与贝叶斯边缘似然「connected but not equivalent」。与 AIC/BIC 的复杂度惩罚同向，MDL 提供更一般的编码论基础；Kolmogorov 理想复杂度不可计算，MDL 是其在受限模型族上的可行近似。
+- **38.2 奥卡姆 razor 的精确化与硬边界**：SEP OR1「other things being equal, if T1 is more ontologically parsimonious than T2 then it is rational to prefer T1 to T2」——只在其他条件相同时生效；elegance（句法/假设数）与 parsimony（本体/实体种类）常**反向**（Neptune 例：增设行星反而简化定律）；简约的合法性依赖具体研究背景（Sober），「probable truth」与「predictive accuracy」是两个目标；「Always picking the simplest model, regardless of its fit to the data, cuts the model free from any link to observation or experiment.」⇒ 禁把「简单」当真或当充分证据，须与拟合一并报。
+- **38.3 报告五件事与三类坑**：报「按 MDL 选模」写候选模型族 / 编码方案（two-part 或 NML）/ 参数精度与通用码或先验 / 数据编码（负对数似然）/ 三者合计码长及差值。坑：① 码长项因量化与组合不可微，需专门优化；② 编码设计不当（naive/incomplete）会毁掉校准偏差；③ 不可知（agnostic）设置下经典两部码渐进次优，惩罚须随样本缩放。语言相对性只被信息论**渐近部分**消解，不是完全免疫。
+- 来源与诚信（r828A · 2026-11-29）：SEP《Simplicity》WebFetch200 全文逐字（OR1/elegance vs parsimony/Sober 局部背景/Forster 两目标/MDL 作为准则/语言相对性渐近）+ EmergentMind 聚合页 2026-01-23 WebFetch200 全文逐字（目标式/两部码与 NML/不可微与编码设计/不可知设置缩放；页内明列 Lan2024·Abudy2025·Blier2018·Galbrun2020 等一手，**按二手登记不冒充原文**）；Grünwald MDL 教程 PDF WebFetch 本地回退禁用未取全文，仅 WebSearch 摘要命中方向，未作全文引用。全库 0 专节、豆包自留地 0 落地。
