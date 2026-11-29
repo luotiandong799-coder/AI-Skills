@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路（不只执行前）。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。本技能是 SI 载体，补齐 skills-security-check。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、sensitivity、组合定理、post-processing、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、跨站请求伪造、synchronizer token、double submit、SameSite、CWE-502、反序列化不可信数据、pickle unpickle、gadget chain、对象注入、serialization filter、allowlist 类白名单、二进制格式危险、Origin/Referer 校验、token 与会话绑定。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)、Object.freeze、Object.hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Allow-Origin、Origin 反射、null origin、Allow-Credentials、Vary: Origin、SOP。开放重定向、Open Redirect、CWE-601、returnUrl、redirect_uri 白名单、协议相对 URL、离站确认页。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载
-version: "2.18.0"
+description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路（不只执行前）。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。本技能是 SI 载体，补齐 skills-security-check。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、sensitivity、组合定理、post-processing、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、跨站请求伪造、synchronizer token、double submit、SameSite、CWE-502、反序列化不可信数据、pickle unpickle、gadget chain、对象注入、serialization filter、allowlist 类白名单、二进制格式危险、Origin/Referer 校验、token 与会话绑定。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)、Object.freeze、Object.hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Allow-Origin、Origin 反射、null origin、Allow-Credentials、Vary: Origin、SOP。开放重定向、Open Redirect、CWE-601、returnUrl、redirect_uri 白名单、协议相对 URL、离站确认页。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯
+version: "2.19.0"
 module: SI
 modules: SI,EI
 ---
@@ -442,13 +442,9 @@ GitHub Docs 官方逐字：「**rotate the affected credential immediately** ...
 **独点3 检出与验收**：SAST 按 source→sink 建模可发现部分实例（CWE Effectiveness: High），动态字段/嵌套/反射会漏；回归固定为「正常字段写入成功 + 多塞敏感字段后保持原值 + 新增模型字段后重跑 + 对他人对象写入仍被对象级授权拒绝」；不防业务越用、BOLA、SQLi、反序列化 gadget 链。
 **来源与判非**：`https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html`（WebFetch 200 全文）· `https://cwe.mitre.org/data/definitions/915.html`（WebFetch 200 全文）；OWASP Laravel/DRF Cheat Sheet 交叉。全库对 `mass assignment`/`autobinding`/`CWE-915` 0 专节，豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
-## §二十七 r812A · CORS 错误配置：把响应头权限建在客户端可控的 Origin 之上（SI · 2026-11-27 实拉，2 独立域一手交叉，3 独点；全文见 `references/r812A_CORS错误配置.md`）
+## §二十七 r812A · CORS 错误配置（SI · 2026-11-27 实拉，全文见 `references/r812A_CORS错误配置.md`）
 
-§十五 SSRF 管服务器被当代理、§二十二 CSRF 管状态变更防线、§JWT 管令牌可信；本章管浏览器侧「谁能读跨域响应」这道许可——CORS 配错等于服务端替攻击者发了一张读取凭据会话数据的授权书。
-**独点1 根因**：ACAO 建在客户端可控 Origin 上且 CORS 不是 CSRF 防护；成立需两条件同时——反射任意 Origin + `ACA-C: true`（带 cookie 在会话内处理）。SOP 只挡读响应不挡发请求。
-**独点2 五类错误形态**：①服务端反射 Origin；②白名单前缀/后缀匹配被 `hackersnormal-website.com` / `normal-website.com.evil-user.net` 绕过（同 sibling-prefix 族）；③白名单 `null`（file:/sandbox，sandbox iframe data: URL 可造）；④信任关系被被信子域 XSS 放大；⑤HTTPS 站白名单 HTTP 子域致 TLS 降级、内网 `ACAO:*` 无凭据把浏览器当代理。真实链 CVE-2025-34291 Langflow（allow_origins=* + credentials + SameSite=None → token 劫持 → RCE）。
-**独点3 修复与验收**：带凭据请求 ACAO 必须是精确源不能是 `*`（MDN 逐字 must not + 浏览器拦截 + Set-Cookie 失效）；动态白名单必须 `Vary: Origin` 防缓存串味；preflight 不带凭据、响应须 ACA-C:true；CORS 不替代服务端鉴权（攻击者可直接伪造请求）。回归四步：Origin 改恶意域/null/前后缀断言不反射、带凭据断言精确源、动态白名单断言 Vary、从被信但存 XSS 的子域复测。声明不防 CSRF/XSS/鉴权缺失/内网非浏览器客户端。
-**来源与判非**：PortSwigger Web Security Academy CORS 全文（WebFetch 200 全文逐字）· MDN HTTP CORS（WebFetch 200 逐字：通配符与凭据互斥/preflight/Vary: Origin/ACA-C 语义）；CVE-2025-34291/50579 作真实后果佐证。全库标题级 CORS/跨源 0 专节（SSRF/CSRF/零信任/RAG 宽 CORS 仅子串提及异命题），豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+把响应头权限建在客户端可控 Origin 之上：反射任意 Origin + `ACA-C: true` 两条件同现才可读带凭据响应；五类错误形态含前后缀匹配绕过、`null` 白名单、HTTPS 白名单 HTTP 子域、内网 `ACAO:*`。修复：带凭据 ACAO 必须精确源非 `*`，动态白名单加 `Vary: Origin`，preflight 不带凭据，CORS 不替代服务端鉴权。不防 CSRF/XSS/鉴权缺失/内网非浏览器客户端。豆包自留地 WB 0 落地。
 
 ## §二十八 r815A · 开放重定向（CWE-601）：借可信域名的信任把用户送到外部（SI · 2026-11-27 实拉，2 独立域官方一手交叉，3 独点；全文见 `references/r815A_开放重定向.md`）
 
@@ -498,3 +494,11 @@ GitHub Docs 官方逐字：「**rotate the affected credential immediately** ...
 **独点2** 首选「不反序列化」：OWASP "A great reduction of risk is achieved by avoiding native (de)serialization formats." 改 JSON/XML + DTO；Python "never unpickle untrusted data" + `yaml.safe_load()`、禁 `jsonpickle.decode()`；.NET `BinaryFormatter` "dangerous and cannot be secured"、JSON.Net `TypeNameHandling.None`；Java 审 `ObjectInputStream.readObject()`/`XMLDecoder`/`XStream.fromXML()`，流量特征 `AC ED 00 05`/`rO0`。库白名单分「默认安全/需配置/不可用」三档，XMLDecoder 原文 "close to impossible to securely deserialize … from untrusted inputs"。
 **独点3** 必须反序列化时四道防线：认证签名（HMAC 出自 CWE、authenticated signature 出自 OWASP，勿混引）+ 填充新对象过输入验证 + 数据流不得决定类型 + 严格类 allowlist；资源与大小双限 `graph depth/references/array lengths/stream bytes`（filters 不覆盖具体编码字符串与 primitive）；CWE "new gadgets are constantly being discovered, so this alone is not a sufficient mitigation."；.NET "Check below is too late! Execution may have already occurred." ⇒ 事后类型检查无效；`transient` 与 `final readObject()` 抛异常禁用领域对象反序列化；隔离 gadget 代码远离 internet-facing 代码、WAF 仅 Moderate 纵深。SAST Effectiveness High。
 **来源与判非**：MITRE CWE-502 + OWASP Deserialization Cheat Sheet（均 WebFetch 200 全文逐字）；OWASP 页未逐字写 isolated low-privilege/encryption，仅作工程建议不冒充原文。全库 0 机制专节（仅 r710C 一句、豆包自留地 WB 0 落地）；不覆盖 CWE-915/SSTI/普通 XSS；按「增＝加厚现有」0 新建。
+
+## §三十四 r830A · ReDoS 正则拒绝服务（CWE-1333）：回溯引擎在不匹配输入上指数穷举（SI · 2026-11-29 实拉，2 独立域官方全文交叉，3 独点；全文见 `references/r830A_ReDoS正则拒绝服务.md`）
+
+§二十五 请求走私管请求边界、§三十三 反序列化管字节重建对象；本章管**正则匹配本身吃掉 CPU**——无外传、无代码执行，纯可用性攻击。
+**独点1** OWASP 逐字 ReDoS「work very slowly (exponentially related to input size)」；多数引擎朴素 NFA「tries one by one all the possible paths until a match is found (or all the paths are tried and fail)」。`^(a+)+$` 对 `aaaaX`=16 路径、`aaaaaaaaaaaaaaaaX`=65536 路径，每加一个 a 翻倍——关键在**不匹配输入**逼出全路径穷举。根因是 backtracking「goes back to previous positions where it could take a different path」；为支持 back-reference 等 expanded regex「cannot be always be solved efficiently」仍用朴素算法。
+**独点2** CWE-1333 三成立条件缺一不可：指数回溯量 + 输入可不匹配 + 输入够长；别名 catastrophic backtracking，后果「DoS: Resource Consumption (CPU)」Availability Likelihood High。Evil Regex 两要件=「Grouping with repetition」+组内「Repetition / Alternation with overlapping」；`(a+)+$`/`(a|aa)+$` 用 `aaaa...!` 触发。两攻击路径：找用 Evil Regex 的应用 / 正则本身来自用户输入则注入（`new Regex(userName)` 把用户名当正则）。
+**独点3** 缓解按 CWE Effectiveness 分层：High=「Use regular expressions that do not support backtracking, e.g. by removing nested quantifiers」（无回溯/线性时间引擎属此档，如 RE2 作工程落点不冒充原文）与「Do not use regular expressions with untrusted input」；Moderate=限输入长度 + `pcre.backtrack_limit` 与执行时限；SAST Effectiveness High 走 sources→sinks 建模。Web 全层暴露（浏览器/WAF/数据库/Web 服务器），真实 CVE-2022-3517 minimatch 等。
+**来源与判非**：OWASP ReDoS + MITRE CWE-1333（均 WebFetch 200 全文逐字）。全库 0 机制专节；不防逻辑 DoS/非正则资源耗尽/已沦陷账号合法请求；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
