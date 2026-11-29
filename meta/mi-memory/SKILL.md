@@ -1,7 +1,7 @@
 ---
 name: mi-memory
-description: 长期记忆治理（Memory Intelligence）。该记什么/不该记、用户级MEMORY.md与模块记忆分层、跨会话写入/检索/去重、容量与检索侧权衡、隐私不入记忆、可恢复性、双时态时间戳、按来源删除级联、记忆评测五能力、固化长期规则时使用。是13模块中MI载体；记忆巩固效用评级、生成效应generation effect、Slamecka-Graf、元素交互性、专长反转、distinctiveness；检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段·外部审计与取消意图）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录·turnover破坏目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple顺序耦合·TMR倒U·NREM/REM分工存争议）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须逐字锚点回归）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验真删）；前摄/倒摄干扰（学习竞争vs检索抑制正交·延迟自发恢复推翻即时覆盖·相似倒U）；自我参照效应SRE（自我概念是丰富组织化结构·描述性自参照优于自传式·生存加工辨析·agent迁移标推断）·工作记忆多成分（Baddeley四成分·中央执行是注意控制非存储·选择性干扰证实分离·情景缓冲器绑定多模态接长时记忆）·位置记忆法method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特度·分层修复·认知边界）·蔡加尼克Zeigarnik（2025元分析59项：记忆优势不成立 recall0.99/dz0.15·Ovsiankina恢复冲动67%·Rosenzweig自我卷入反转·写计划即闭合）·闪光灯记忆flashbulb（Brown-Kulik1977·六类接收情境·鲜明自信≠准确·wrong-time-slice·高置信须验来源）·舌尖现象TOT（语义到位语音断链·首字母音节高于猜测·三理论无定论·专名高发62%）
-version: "2.16.0"
+description: 长期记忆治理（Memory Intelligence）。该记什么/不该记、用户级MEMORY.md与模块记忆分层、跨会话写入/检索/去重、容量与检索侧权衡、隐私不入记忆、可恢复性、双时态时间戳、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；记忆巩固效用评级、加工层次LoP（Craik-Lockhart1972·持久性=深度函数·三级加工·Tulving1975双指标·维持复述不进LTM·TAP反转）、生成效应generation effect、S-Graf、元素交互、专长反转、distinctiveness；检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段·外部审计与取消意图）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录·turnover破坏目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple顺序耦合·TMR倒U·NREM/REM分工存争议）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须逐字锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（学习竞争vs检索抑制正交·延迟自发恢复推翻即时覆盖·相似倒U）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·生存加工·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制非存储·选择性干扰证分离·情景缓冲绑定多模态）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特·分层修复）·蔡加尼克Zeigarnik（2025元分析59项：优势不成立 recall0.99/dz0.15·Ovsiankina恢复67%·Rosenzweig反转·写计划闭合）·闪光灯flashbulb（Brown-Kulik1977·六类接收情境·鲜明≠准确·wrong-time-slice）·TOT（语义到位语音断链·首字母音节高猜测·三理论无定论·专名62%）
+version: "2.17.0"
 module: MI
 modules: MI,AI
 ---
@@ -458,3 +458,12 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **独点2 三理论并存无定论，不可写死单一成因**：部分激活（未达提取阈限、沸点比喻）/ 传递缺陷（Burke 1991 语义充分但语音传递断裂）/ 阻抑（Wood 近邻词竞争），各有实验支持、无一绝对胜出（中国大百科与澎湃均逐字明示）⇒ 工程上取「分层诊断」而非「单因解释」，跨领域类比按 rules/08 §五标推断。
 **独点3 发生硬数据与记录偏差**：TOT 报告中专有名词占 62%、年轻人 0.98 次/周 vs 老年 1.65 次/周、压抑情绪越深越不易缓解（中国大百科/科普中国）；日记自报成功率可>90% 但「更为担心的老年人或许更留心记录...概率会偏高」（BBC 中文）⇒ 专名/ID 条目须强化拼写形式线索与别名，自报率不作精确结论。
 **来源与判非**：中国大百科全书 WebFetch200 全文 + 百度百科科普中国 + 澎湃（三理论）+ BBC 中文（WebFetch 本地回退禁用取快照，如实登记）+ enterscholar 文献链（Brown&McNeill 1966/Burke 1991/Schwartz&Metcalfe 2011）；全库 `舌尖`/`tip-of-the-tongue` WB 侧 0 专节，`phonological` 命中为 r802A 语音回路异命题。
+
+
+## §r826C · 加工层次理论 LoP：记住多少取决于「被怎样加工」，不是「看了几遍」（MI · 2026-11-29 实拉，科普中国全文 + 百度百科全文 + Wikipedia 英文快照 + 环球网，全文见 `references/r826C_加工层次理论.md`）
+
+§r798A 自我参照、§r822C 生成效应、§r796F 测试效应都是 LoP 催生的具体技法，本章补母理论本身的操作化与争议；r798A references 只在 TAP 语境引 LoP 一句非专节。
+**独点1 持久性=加工深度的直接函数，记忆是副产品**：科普中国逐字 Craik & Lockhart 1972「单一记忆系统理论」「记忆痕迹的持久性是加工水平的直接函数」；三级=感觉加工（特征提取）/模式识别知觉/语义提取；「深入分析、精细联想、清晰表象、丰富意义…维持较长时间，表层分析…较弱痕迹」。海德-詹金斯四任务（朗读/愉快否评定/找字母E/数字母数）中「有意义学习组和感受评定组记忆成绩显著优于寻找字母组和字母计数组」⇒「记忆就是信息加工的副产品」。agent 口径：判断能否记住看「以什么任务被处理」而非「被看几遍」。
+**独点2 Craik–Tulving 1975 双指标 + 不随意学习**：结构问题（大写吗）/语音问题（与 weight 押韵吗）/语义问题（填入 The girl placed the ( ) on the table），先问题后词、尽快是/否反应记反应时，事先不告知记忆测验故为不随意学习；结果「记忆水平依次提高、反应时也依次增加」，语义加工反应时最长再认最好，「同样是语义加工，加工越精细记忆效果越好」。验收：说「深加工」须报层级归属（结构/语音/语义）与可观测指标（反应时或再认），缺一口号化。Wikipedia 快照 60 词三问独立佐证。
+**独点3 维持性复述不进 LTM + 深度循环定义与 TAP 反转**：Wikipedia 逐字 LoP 对立于 Atkinson-Shiffrin 多存储模型「rehearsal always improves LTM」假设——「maintenance rehearsal does not enhance long-term memory」，机械重复≠加深；但「深度」若只用「记得更好」反定义会循环，须以独立操纵（问题层级）+独立指标锚定；且 LoP effect「only found for explicit memory tests」，词干补全内隐任务无效应甚至 reversed（TAP 编码-提取匹配），familiarity/self-reference/TAP 均为修饰变量。环球网列深加工家族（Craik-Tulving 句子、Bower-Winzenz 表象翻倍、Rogers 自我关联、Slameka-Graf 生成、Jenkins 脑图、测验优于重复）归位到本章各专章，不重复展开。
+**来源与判非**：科普中国 ar_id=337084 WebFetch200 全文 + 百度百科 view/1928591 WebFetch200 全文（同一科学百科体系交叉核字）+ Wikipedia 英文快照（WebFetch 本地回退禁用如实登记，未冒充200）+ 环球网快照（WebFetch 正文过大、以快照逐字登记）；simplypsychology Cloudflare 拦截、Psychology Today 仅导航壳如实登记。全库 `加工层次`/`levels of processing`/`maintenance rehearsal` 0 机制专节（`Craik` 仅 §r795F 一句、§r798A references 一句），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不取代多存储模型/不保证内隐受益/不承诺深加工在所有提取条件都优。

@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、把握转化两对辩证、学习风格绕行路径、复盘准入触发器、行动项可验收动词门与三类关闭态、决策质量与结果质量分栏评分、决策时间线与结果偏差/归因偏差三列门，产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy 分工·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒与会前准备）；FRAM 功能共振（成功失败同源·涌现·六方面六角·timing/precision两型·耦合放大阻尼·管可变性非消除·WAD vs WAI·与STAMP分工）。AAR 事后回顾薄门（四问四步·follow-up 才产生改进·引导者只问开放题不下判·正式/非正式双轨·每次行动都过的薄门与事故深挖门并存）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效行为须分层验收）。NAT/HRO（交互复杂×紧耦合·安全记录≠高可靠·降耦合）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据·与NAT/HRO分工）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因·量化=频率×条件概率）。 FMEA/FMECA（RPN序数伪精度·AP表严重度主导） HFACS人为因素分类（四层主动性失败vs潜伏条件·组织/监督/前提/不安全行为·19类·外部影响非层级·归因停在操作员=把症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·OSHA五年再验证·与FMEA/HAZID分工·Delta漂移再验证）·鱼骨图/石川图（因果图·5M1E/6M分类·鱼头在右为原因型左为对策型·头脑风暴后归并·定性非定量须数据验证·与5Why/FTA/HAZOP分工）·事前验尸premortem（假设已失败倒推死因·独立写轮流念·死因配触发指标·三不适用）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、把握转化两对辩证、学习风格绕行路径、复盘准入触发器、行动项可验收动词门与三类关闭态、决策质量与结果质量分栏评分、决策时间线与结果/归因偏差三列门，产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy 分工·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒与会前准备）；FRAM 功能共振（成功失败同源·涌现·六方面六角·timing/precision两型·耦合放大阻尼·管可变性非消除·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up 才产生改进·引导者只问开放题不下判·正式/非正式双轨·每次行动都过的薄门与事故深挖门并存）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（交互复杂×紧耦合·安全记录≠高可靠·降耦合）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据·与NAT/HRO分工）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因·量化=频率×条件概率）。 FMEA/FMECA（RPN序数伪精度·AP严重度主导） HFACS人为因素分类（四层主动vs潜伏·组织/监督/前提/不安全行为·19类·归因停操作员=把症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·OSHA五年再验证·与FMEA/HAZID分工·Delta漂移再验证）·鱼骨图/石川图（因果图·5M1E/6M·鱼头右原因型左对策型·头脑风暴后归并·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标·三不适用）·瑞士奶酪SCM（Reason1990/RobLee命名·孔洞对齐汇合·主动vs潜在缺一不成事故·无定量·STAMP互补·HFACS后继）
 module: RI
 modules: RI,EI
-version: "2.18.0"
+version: "2.19.0"
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -488,3 +488,12 @@ DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pul
 **独点2 流程与产出是「死因→指标→责任人→触发后动作」**：HBR 流程=独立写死因（尤其平时不敢说的）→每人轮流念一条至穷尽→项目经理汇总强化方案；fourweekmba 四步 fix the outcome / explain backwards / make dissent safe / feed the plan；牛企本地版加 10 条死因门槛（第 6 条后才有真东西）、分「可防/可扛」两类、每条死因倒推可数字化的早期信号与触发后动作（「提前写好动作，等于替未来的自己做了决定」）。AI 只能列通用风险，本地风险须在场者补。
 **独点3 三不适用且不替代事后复盘**：陌生领域（死因靠想象不如调研）、团队已过度悲观（会被吓死）、已拍板只想找认同（死因全是借口）三种禁用；HBR「a premortem may be the best way to circumvent any need for a painful postmortem」是「可能免去」不是「替代」；fourweekmba 对比表明确 premortem/postmortem/scenario/risk register/red team 五者问句与时机不同。
 **来源与判非**：HBR 原文 WebFetch 摘要段 + WebSearch 快照逐字、fourweekmba WebFetch 触发 Cloudflare 检查页取快照、牛企 2026-10-13 WebFetch200 全文；全库 `premortem`/`事前验尸`/`prospective hindsight`/`推进式` WB 侧 0 命中（co-learn 豆包记录与 daily log 不算落地）。
+
+
+## §r826B · 瑞士奶酪模型 SCM：事故是孔洞对齐的汇合，不是最后一层操作员的错（RI · 2026-11-29 实拉，Oxford JPEPSY 2023 综述全文 + Edgepedia 引 15 篇一手 + 百度百科，全文见 `references/r826B_瑞士奶酪模型.md`）
+
+§HFACS 管四层标签分类学（本章是其母模型），§r791C Tripod Beta 仅在 IEC 62740 引言融合提及 SCM，本章专管 SCM 本体的源流、对齐机制与批评边界。
+**独点1 理论归 Reason 1990、命名归 Rob Lee**：Edgepedia 逐字 James Reason 1990《Human Error》提出理论，但「Swiss cheese 之名由澳大利亚安全先驱 Rob Lee 首创，他描述里森理论的屏障孔洞会张开闭合移动；里森采用类比因简单明了」（引 RAF Air Clues 46）；百度百科独立佐证 1990 提出、IMO 采纳为海事人为因素调查指导原则、安全文化五要素被 ICAO 采纳；Reason 2000 BMJ 把医学常驻病原体+工程纵深防御+奶酪三隐喻整合。报模型时三者不可混成一句「Reason 发明奶酪比喻」。
+**独点2 汇合条件 + 两类孔洞缺一不成事故**：Oxford JPEPSY 48(12):995 逐字 "accidents ... occur when multiple defenses or safeguards in a system fail"、"each slice represents a barrier, and each hole ... weakness or failure"、"a system requires a confluence of latent and active failures"、"Neither latent nor active failure creates an error alone"，圆孔=主动失效（与负面结果最贴近的不安全行为）、矩形孔=潜在失效（设计缺陷/系统中的 inevitable pathogen）；传统五层（屏障不足/不安全行为/心理前兆/直线管理缺陷/易错决策）「need not be rigidly adhered to but should provide a starting point」。复盘产出逐层写「本有屏障/孔洞属主动还是潜在/何时埋下/是否汇合」，只填最后一层不安全行为=停在症状。
+**独点3 硬边界：图形简单化、不自带定量、与 STAMP 互补**：Edgepedia 批评节逐字「图形上的简单化无助于理解因果、组织、局部和个人因素之间的联系」、模型本身「不支持识别或测量孔洞的定量分析评估」；与海因里希多米诺同归线性失效事件链，与 STAMP/AcciMap/FRAM 系统论方法对照——海岸警卫队航空事故案 SCM 委员会漏系统性共因、STAMP 找出未发现的控制改进，737 MAX MCAS 分析则把 SCM（映射潜在失效对齐）与 STAMP（分析控制结构）并列互补。HFACS/AcciMap/24Model 是其后继细化；人因模型 not laboratory tested、先回溯验证再前瞻使用。不产出定量风险数、不替代 STAMP/FRAM 因果与控制结构分析。
+**来源与判非**：Oxford academic.oup.com/jpepsy/article/48/12/995/7254625 WebFetch200 摘要+正文逐字 + edgepedia.org/zh/swiss-cheese-model WebFetch200 全文（引 15 篇一手含 Safety Science 2020 批评史、RAF Air Clues、FAA 2026）+ baike.baidu.com/view/4758020.htm WebFetch200 全文（≥2 独立一手域）；MBA 智库/aiknowledge WebSearch 快照交叉未冒充全文。全库 `瑞士奶酪`/`Swiss cheese`/`Rob Lee` 0 独立专节（HFACS 是后继分类学、r791C/r767C 仅融合提及），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不替代：定量风险评价/系统控制结构分析/HAZOP 操作偏差穷举。

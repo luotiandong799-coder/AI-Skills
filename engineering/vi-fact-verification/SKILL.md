@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。、变异测试（mutation testing·变异算子·存活/等价变异体·耦合效应）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值选取与患病率无关·Se/Sp联合置信域）、多重检验校正、FWER、FDR、Bonferroni、Holm、Benjamini-Hochberg、q值、family边界、假阳性膨胀、SelfCheckGPT、采样一致性幻觉检测、零资源黑盒、AUC-PR、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、保序预测、覆盖保证、非一致分数、split conformal、CQR、marginal与conditional coverage、覆盖率引导模糊测试、SanitizerCoverage、corpus、crash最小化、基准污染、benchmark contamination、去污染、decontamination、n-gram overlap、成员推断MIA、canary string、推理时去污、模糊重复fuzzy duplicate、对抗验证、adversarial validation、数据集偏移、dataset shift、covariate shift、域分类器、ROC AUC分布相似度、特征漂移归因、对抗验证集、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、limits of agreement、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、interchangeability、评分者间信度IRR（kappa/ICC/alpha·kappa悖论·信度≠效度·须报CI）、量具GR&R/MSA（EV重复性/AV再现性·GRR=√(EV²+AV²)·%GRR两口径10/30·ndc≥5·均值极差vs ANOVA·10×3×3盲测·第一类研究）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·风险比HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分不等于更准）
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。、变异测试（mutation testing·变异算子·存活/等价变异体·耦合效应）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值选取与患病率无关·Se/Sp联合置信域）、多重检验校正、FWER、FDR、Bonferroni、Holm、Benjamini-Hochberg、q值、family边界、假阳性膨胀、SelfCheckGPT、采样一致性幻觉检测、零资源黑盒、AUC-PR、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、保序预测、覆盖保证、非一致分数、split conformal、CQR、marginal与conditional coverage、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、基准污染、去污染、n-gram overlap、成员推断MIA、推理时去污、模糊重复、对抗验证、数据集偏移、covariate shift、域分类器、ROC AUC分布相似度、特征漂移归因、对抗验证集、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、limits of agreement、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、interchangeability、评分者间信度IRR（kappa/ICC/alpha·kappa悖论·信度≠效度·须报CI）、量具GR&R/MSA（EV重复性/AV再现性·GRR=√(EV²+AV²)·%GRR两口径10/30·ndc≥5·均值极差vs ANOVA·10×3×3盲测·第一类研究）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·风险比HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分不等于更准）·Grubbs异常值检验（单异常值·G=max|Yi−Ȳ|/s·α/(2N)·正态前提·掩蔽效应·禁迭代·多异常值换ESD/ROUT·检出不等于该删）
 module: VI
 modules: VI,EI
-version: "1.25.0"
+version: "1.26.0"
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -463,3 +463,12 @@ version: "1.25.0"
 **独点2 Murphy 分解 BS=REL−RES+UNC**：REL=Σ(n_k/N)(f_k−o_k)² 越小越好（零只表示「报准了基率」不等于好模型）、RES=Σ(n_k/N)(o_k−ō)² 在恒等式中被减去故越大越好（定义在观测频率而非口头概率的分散）、UNC=ō(1−ō) 由数据固定且跨人群不可比；技能分 SS=(RES−REL)/UNC。数值反例：每次报 0.2 者 REL=0/RES=0/BS=0.16/SS=0（完美校准、零技能）；分报 0.05/0.35 两档者 REL=0.0001（大 100 倍）却 BS=0.1345 好 16%。
 **独点3 可靠性图=分箱画预测概率对实际正例频率**：x 轴各箱平均 predict_proba、y 轴箱内正例比例；形状指纹 NB 推 0/1、RF/SVC 呈 S 形；校准器 sigmoid/isotonic 须在**独立留出集**拟合，否则重演 §十泄漏。AUC 只排序，不保证概率等于真实频率。
 **来源与判非**：scikit-learn 1.16 官方 WebFetch200 全文 + 百度百科（Brier 1950/Murphy 1973/严格评分/二分类[0,1]）+ cibo.hk 数值反例/codeboy.site 符号辨析/insightful-data-lab 命名陷阱三份可验算笔记；Wikipedia WebFetch 本地回退禁用如实登记，不冒充 200。全库 `Brier`/`reliability diagram`/`calibration curve`/`Hosmer` WB 侧 0 专节，`calibration` 命中为 ECE/Conformal/豆包自留地异命题。
+
+
+## §r826A · Grubbs 异常值检验：只检一个、正态前提、掩蔽会让迭代法漏检（VI · 2026-11-29 实拉，NIST 官方两页 + GraphPad 官方教程，全文见 `references/r826A_Grubbs异常值检验.md`）
+
+§r814A 判重时把 Grubbs 列为候选却因「未取得 ≥2 独立域一手」未采纳，本轮补齐；与 §十九 Bland-Altman（一致性）、§r822A DeLong（AUC 比较）、§r824A Brier（概率校准）分工，本章专管「单个可疑读数该不该剔除」。
+**独点1 只检一个 + 正态前提，四行验收**：NIST 逐字 Grubbs "detect a single outlier in a univariate data set that follows an approximately normal distribution"；H0 无异常值/Ha 恰一个；双侧 `G=max|Yi−Ȳ|/s`=以 SD 为单位的离均值最大偏差，单侧 min 用 `(Ȳ−Ymin)/s`、max 用 `(Ymax−Ȳ)/s`；拒绝域用 `t_{α/(2N),N−2}`（单侧 α/N）。验收固定 `前提/单双侧与G/临界值与α/是否拒绝H0`；NIST 质谱例 8 读数 245.57 的 G=2.4687>2.032 被拒。
+**独点2 掩蔽效应 ⇒ 禁迭代 Grubbs**：多个异常值把 SD 自身撑大，G 反而降到临界值下→第二个异常值让第一个检不出；GraphPad 逐字「请避免使用迭代式格鲁布斯法」、NIST ESD 页逐字 "If there is significant masking, applying Grubbs test sequentially may stop too soon"（广义 ESD 检出 3 个、顺序 Grubbs 第一迭代即停报 0 个）。选型：确信 0/1 个用 Grubbs，可能多个用广义 ESD（只需上界 r、临界值按 i 调整）/Tietjen-Moore/ROUT。
+**独点3 α 是实验级、检出≠该删**：GraphPad 逐字 α 适用于整个实验而非每个值——1000 点 α=5% 只意味最极端值 5% 概率被误判，乘出 50 个是错的；建议 α=0.01。NIST 逐字「无理由相信是错误就不得未经慎重考虑删除」，稳健方法 often downweight without deleting；南极臭氧自动 outlier-rejection 把低值当异常筛掉、推迟多年发现的责任事故，「outliers are our friends」。产出固定 `每异常值一条解释/错误还是真信号/纠正降权还是保留/依据`，无解释即自动删除判违规。
+**来源与判非**：NIST Handbook §1.3.5.17.1 + §1.3.5.17.3 两页 WebFetch200 全文逐字 + GraphPad Prism 10/11 中文教程 WebFetch200 全文逐字（≥2 独立一手域）；Wikii/MedCalc WebSearch 快照交叉未冒充全文，ASTM E178 仅经 NIST 引文提及未取原文。全库 `Grubbs`/`Dixon`/`Newcombe` 0 专节（`outlier`/`异常值` 为通用词或异命题），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不替代：一致性评价/分布拟合/因果归因。
