@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、把握转化两对辩证、学习风格绕行路径、复盘准入触发器、行动项可验收动词门与三类关闭态、决策质量与结果质量分栏评分、决策时间线与结果/归因偏差三列门，产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy 分工·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒与会前准备）；FRAM 功能共振（成功失败同源·涌现·六方面六角·timing/precision两型·耦合放大阻尼·管可变性非消除·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up 才产生改进·引导者只问开放题不下判·正式/非正式双轨·每次行动都过的薄门与事故深挖门并存）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（交互复杂×紧耦合·安全记录≠高可靠·降耦合）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据·与NAT/HRO分工）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因·量化=频率×条件概率）。 FMEA/FMECA（RPN序数伪精度·AP严重度主导） HFACS人为因素分类（四层主动vs潜伏·组织/监督/前提/不安全行为·19类·归因停操作员=把症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·OSHA五年再验证·与FMEA/HAZID分工·Delta漂移再验证）·鱼骨图/石川图（因果图·5M1E/6M·鱼头右原因型左对策型·头脑风暴后归并·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标·三不适用）·瑞士奶酪SCM（Reason1990/RobLee命名·孔洞对齐汇合·主动vs潜在缺一不成事故·无定量·STAMP互补·HFACS后继）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、复盘准入触发器、行动项可验收动词门与三类关闭态、决策质量与结果质量分栏评分、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy 分工·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒与会前准备）；FRAM 功能共振（成功失败同源·涌现·六方面六角·timing/precision两型·耦合放大阻尼·管可变性非消除·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up 才产生改进·引导者只问开放题不下判·正式/非正式双轨·每次行动都过的薄门与事故深挖门并存）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（交互复杂×紧耦合·安全记录≠高可靠·降耦合）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据·与NAT/HRO分工）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因·量化=频率×条件概率）。 FMEA/FMECA（RPN序数伪精度·AP严重度主导） HFACS人为因素分类（四层主动vs潜伏·组织/监督/前提/不安全行为·19类·归因停操作员=把症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·OSHA五年再验证·与FMEA/HAZID分工·Delta漂移再验证）·鱼骨图/石川图（因果图·5M1E/6M·鱼头右原因型左对策型·头脑风暴后归并·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标·三不适用）·瑞士奶酪SCM（Reason1990/RobLee命名·孔洞对齐汇合·主动vs潜在缺一不成事故·无定量·STAMP互补·HFACS后继）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）
 module: RI
 modules: RI,EI
-version: "2.19.0"
+version: "2.20.0"
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -383,18 +383,9 @@ DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pul
 
 - **判重**：`AcciMap` 本体仅在 §r759C / §r790A「未采纳」中作为「不做方法优劣排序」的相邻短语出现，无独立专节；按 rules/07 判「增」。该两处未采纳项声明的是「学界无定论、不做优劣排序」，与本轮 AcciMap 六层映射专节不冲突，按「改了就删」不删有效声明。豆包自留地 WB 0 落地。
 - **来源与诚信**：https://pmc.ncbi.nlm.nih.gov/articles/PMC11905254/?report=classic（Wong & Pawlicki，J Appl Clin Med Phys，2025，WebFetch 200 逐字：六层 / ActorMap Step 4 / Step 8 / root cause seduction）；https://pmc.ncbi.nlm.nih.gov/articles/PMC5179528/?report=classic（Goode 等，Front Psychol，2016，WebFetch 200 逐字：government→regulators→company→management→staff→work / 上下双向 / 图重建因）；https://sciencedirect.com/science/article/pii/S0950423019306552（Xing 等，J Loss Prev Process Ind，2020-03，WebFetch 逐字：六层枚举 / HFACS 受限于分类与航空域 / STAMP 控制结构）。Rasmussen 1997 与 Svedung & Rasmussen 2002 原文未获取；未在任何抓取来源找到「succession of layers」字面短语，未编造。 逐字全文与判非见 `references/r795E_AcciMap.md`。
-## 公正文化 Just Culture：无责≠无问责，替换测试定可责边界（r796E 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
+## r796E · 公正文化 Just Culture（全文下沉 references/r796E_公正文化.md）
 
-§无责复盘仪式管「怎么开会让敢说」，本章管**追责边界在哪**——只喊 blameless 会把故意违规也一并放过，只罚人会压掉报告量。
-
-**独点1** 替换测试 substitution test：判据——把当事人换成「同资质、同动机、同情境」的另一个人，若也会犯同样错 → 判 blameless（human error）；GAIN/Roadmap 逐字：「could a different person (well motivated, equally competent, and comparably qualified) have made the same error under similar circumstances」。只归因「健忘/疏忽/道德弱点」的 person approach 与 system approach 二分须写进结论（Reason 2000 逐字）。
-
-**独点2** 公正文化两半都必须写：判据——鼓励甚至奖励报告安全信息，同时清晰划定可接受/不可接受行为界线；只有前半是误读。四分类：human error 不追责但需 corrective training、negligible/reckless（「conscious disregard of an obvious risk」）/willful 才追责。
-
-**独点3** 报告激励链：判据——反制措施有效性取决于个人是否愿意报告错误，需要信任氛围（GAIN 逐字）；若复盘后报告量下降，判「问责边界设计失败」而非「员工素质问题」。与 §blameless postmortem 边界：无责=golden error 不罚，不推出「完全取消问责」——该边界无 SRE 一手直接支撑，按推断标注。
-
-- **判重：`Just Culture`/`公正文化`/substitution test 在本体仅 r795E/§172 相邻短语，无专节；与 §无责复盘仪式、§r795E AcciMap 分工不复用。豆包自留地 WB 0 落地。**
-- **来源与诚信**：https://www.bmj.com/content/320/7237/768.full（James Reason，BMJ 320:768，2000-03-18，WebFetch 200 逐字：person approach vs system approach/unsafe acts 源于个体心理异常）; https://www.coloradofirecamp.com/just-culture/definitions-principles.htm（GAIN Working Group E《Roadmap to a Just Culture》2004-09 官方报告 HTML 转载，WebFetch 200 逐字：信任+奖励报告且划清行为界线/substitution test 原文/reckless 定义/报告意愿决定反制有效性）。traficom.fi 官方 PDF 非文本、skybrary.aero Cloudflare、sre.google postmortems fetch failed；blameless 边界仅推断已标注。 逐字全文与判非见 `references/r796E_公正文化.md`。
+> 三独点（替换测试 substitution test 判 blameless/negligible-reckless-willful 四分类/报告激励链与「报告量下降=问责边界失败」）与 BMJ Reason2000 + GAIN Roadmap 两独立域一手逐字已下沉 `references/r796E_公正文化.md`，结论仍有效：只喊 blameless 会放过故意违规、只罚人会压掉报告量，须同时奖励报告并划清行为界线；与本轮 LOPA（保护层信用判定）分工不复用。
 
 ## r800A · 变更分析（全文下沉 references/r800A_变更分析.md）
 
@@ -429,19 +420,9 @@ DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pul
 - **判非**：全库 SKILL.md / module-memory 对 `MORT` / `Management Oversight and Risk Tree` 0 专节；`meta/ri-retrospective` §r800A 只在结尾一句提 MORT 两大核心=change analysis+barrier analysis（未立论，按「合」登记不复述）；FTA/ETA/HFACS/AcciMap/Tripod Beta/蝴蝶结均为异命题。豆包自留地 WB 0 落地。
 
 
-## r810B · 偏差正常化（normalization of deviance）：异常没立刻致灾，就被重释成「可接受」（RI · 2026-11-26 实拉，≥3 独立域一手）
+## r810B · 偏差正常化 normalization of deviance（全文下沉 references/r810B_偏差正常化.md）
 
-### 三独点
-- **定义是社会过程的阈值漂移，不是个人粗心**：Vaughan 原句「deviance from correct or proper behavior or rule becomes culturally normalized」；关键是「a long incubation period [before a final disaster] with early warning signs that were either misinterpreted, ignored or missed completely」——**预警信号被重释**（不是没有），且潜伏期长到让人把「这次没出事」当证据。判据：复盘遇到「一直这么干、以前都没事」时，这句话本身就是漂移的证据，不是抗辩；须追问「从哪次起这个偏差被写进可接受清单、谁批的、依据是什么」。
-- **认证标准会被逐次放松，且每次都有看似合理的理由**：Feynman 在 Challenger 委员会 Appendix F [F1] 逐字「certification criteria used in Flight Readiness Reviews often develop a gradually decreasing strictness. The argument that the same risk was flown before without failure is often accepted as an argument for the safety of accepting it again」；NASA Vol.1 Ch.6 [120] 逐字「as tests and then flights confirmed damage to the sealing rings, the reaction by both NASA and Thiokol was to **increase the amount of damage considered 'acceptable'**」；承包方措辞「the condition is not desirable but is acceptable」。判据：把「可接受偏差清单」当**会随时间腐败的活文档**，每次放宽须带独立论证与重新审批，禁止用历史无事故作唯一依据；并查管理层与工程层的风险估计差（原报告 1/100 vs 1/100,000 的分歧本身就该升级）。
-- **反制是保留异常为异常 + 建报告安全的制度，不是加大惩罚**：Feynman「erosion and blow-by are not what the design expected. They are warnings that something is wrong」「The fact that this danger did not lead to a catastrophe before is no guarantee that it will not the next time, unless it is completely understood」；玻尔百科总结漂移由 system pressure + flawed risk perception 驱动而非恶意，对策是 just culture 的报告安全感 + 人因工程把「走捷径」在结构上做不成；MBA智库给量化底线的写法（膝关节力线 3°→5°→6°→7°，超过 7° 成医源性并发症）——**偏差容忍度必须写下边界值，越界即触发而非继续商量**。与 §r775C NAT 分工：NAT 判结构（紧耦合×高交互→事故正常），本条判过程（同样结构下标准如何被一次次放松）；与 §r763C HRO 分工：HRO 给事前组织姿态，本条给漂移的早期识别；与 §r796E Just Culture 分工：那条定可责边界，本条定偏差边界。
-
-### 来源与诚信
-- `https://nasa.gov/history/rogersrep/v2appf.htm`（R. P. Feynman《Personal Observations on Reliability of Shuttle》Appendix F，WebFetch 200 全文逐字：标准逐步放松 / 「以前这么飞没事」被当成安全论据 / O-ring erosion & blow-by 是警告不是正常 / Russian roulette / 1 in 100 vs 1 in 100,000）——第一独立域·政府事故调查一手。
-- `https://nasa.gov/history/rogersrep/v1ch6.htm`（总统委员会报告 Vol.1 Ch.6《An Accident Rooted in History》，WebFetch 200，AI 摘要 60 秒超时取前 15,000/99,425 字符逐字，如实登记非全文：[120] 未认识→不修→当成可接受风险三阶段 / 允许损伤量被上调 / 「not desirable but is acceptable」）——第二独立域·官方调查报告。
-- `https://www.wikiwand.com/en/Normalisation_of_deviance`（Vaughan 定义与长潜伏期、预警被误读/忽略、corporate omerta；Wikipedia 原页 WebFetch failed 如实登记）+ `https://scipedia.bohrium.com/sciencepedia/feynman/keyword/normalization_of_deviance`（玻尔科学百科 WebSearch 逐字：系统压力+风险认知而非恶意 / just culture / 人因工程）+ `https://wiki.mbalib.com/wiki/正常化偏差`（MBA智库 WebSearch 逐字：力线 3°→7° 的量化边界）——第三、四、五域交叉。
-- **判非**：全库 SKILL.md / module-memory / co-learn 对 `normalization of deviance` / `偏差正常化` / `失范的常态化` 0 专节；与 HRO/NAT/Just Culture/结果偏差各管一段异命题。豆包自留地 WB 0 落地。逐字全文与判非见 `references/r810B_偏差正常化.md`。
-
+> 三独点（Vaughan 定义=社会过程阈值漂移·长潜伏期预警被重释／Feynman Appendix F 认证标准逐次放松+NASA 允许损伤量上调／反制=保留异常为异常+报告安全感+写边界值，非加大惩罚）与 NASA 官方调查 + Vaughan + 玻尔百科 + MBA智库五独立域一手逐字已下沉 `references/r810B_偏差正常化.md`，结论仍有效：听到「一直这么干以前都没事」即漂移证据；可接受偏差清单是会腐败的活文档；与 HRO/NAT/Just Culture 分工不复用。
 
 ## r814B · HAZOP（危险与可操作性研究）：用「引导词 × 参数」系统枚举偏离设计意图的场景（RI · 2026-11-27 实拉，≥3 独立域一手）
 
@@ -497,3 +478,16 @@ DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pul
 **独点2 汇合条件 + 两类孔洞缺一不成事故**：Oxford JPEPSY 48(12):995 逐字 "accidents ... occur when multiple defenses or safeguards in a system fail"、"each slice represents a barrier, and each hole ... weakness or failure"、"a system requires a confluence of latent and active failures"、"Neither latent nor active failure creates an error alone"，圆孔=主动失效（与负面结果最贴近的不安全行为）、矩形孔=潜在失效（设计缺陷/系统中的 inevitable pathogen）；传统五层（屏障不足/不安全行为/心理前兆/直线管理缺陷/易错决策）「need not be rigidly adhered to but should provide a starting point」。复盘产出逐层写「本有屏障/孔洞属主动还是潜在/何时埋下/是否汇合」，只填最后一层不安全行为=停在症状。
 **独点3 硬边界：图形简单化、不自带定量、与 STAMP 互补**：Edgepedia 批评节逐字「图形上的简单化无助于理解因果、组织、局部和个人因素之间的联系」、模型本身「不支持识别或测量孔洞的定量分析评估」；与海因里希多米诺同归线性失效事件链，与 STAMP/AcciMap/FRAM 系统论方法对照——海岸警卫队航空事故案 SCM 委员会漏系统性共因、STAMP 找出未发现的控制改进，737 MAX MCAS 分析则把 SCM（映射潜在失效对齐）与 STAMP（分析控制结构）并列互补。HFACS/AcciMap/24Model 是其后继细化；人因模型 not laboratory tested、先回溯验证再前瞻使用。不产出定量风险数、不替代 STAMP/FRAM 因果与控制结构分析。
 **来源与判非**：Oxford academic.oup.com/jpepsy/article/48/12/995/7254625 WebFetch200 摘要+正文逐字 + edgepedia.org/zh/swiss-cheese-model WebFetch200 全文（引 15 篇一手含 Safety Science 2020 批评史、RAF Air Clues、FAA 2026）+ baike.baidu.com/view/4758020.htm WebFetch200 全文（≥2 独立一手域）；MBA 智库/aiknowledge WebSearch 快照交叉未冒充全文。全库 `瑞士奶酪`/`Swiss cheese`/`Rob Lee` 0 独立专节（HFACS 是后继分类学、r791C/r767C 仅融合提及），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不替代：定量风险评价/系统控制结构分析/HAZOP 操作偏差穷举。
+
+
+## §r829B · LOPA 保护层分析：把「我们有报警有联锁」换算成可持续核算的剩余风险频率（RI · 2026-11-29 实拉，AQ/T 3054-2015 国标 + CCPS 指南算例 + ehs-sil 五步，≥3 独立域一手）
+
+与 §r814B HAZOP（引导词枚举偏差）、§r806B MORT / §r826B SCM（管理屏障与孔洞汇合）、§r734B CAST（控制结构逐层上溯）分工：HAZOP 找场景、SCM 解释事故为何汇合，本章专管**对单一「原因→后果」场景逐层核算剩余频率、决定要不要上 SIF / 定 SIL**——半定量桥梁，不替代 QRA。
+
+**独点1 IPL 五属性缺一不算信用，且必须场景特定**：赛为安全 WebFetch200 全文逐字引 AQ/T 3054-2015《保护层分析(LOPA)方法应用导则》——IPL「独立于初始事件的发生及其后果且独立于同一场景中的其它独立保护层」；有效性四条件（能检测异常/有效时间内响应/可用时间内有能力/满足所选 PFD）；安全性（管理员控制减少非故意或未授权变动）、变更管理（任何改动须走 MOC）、可审查性（设计安装功能测试后期维护可审查以取得 PFD）。反例逐字：「出口压力测量显示不能作为独立保护层」（压力高时操作人员无法及时获取信息）；「ESD 紧急关断当采用人工确认后触发时，不具有独立性，因此不能作为 IPL」；BPCS 作 IPL 须与 SIS 物理分离（传感器/逻辑控制器/最终元件）且 BPCS 故障不是初始事件原因。判据：一措施能否计入信用须逐条过五属性+当前场景，同一传感器驱动的报警与联锁不构成两层。
+
+**独点2 频率公式与 PFD 语义**：6sq WebFetch200 全文逐字——`f_mitigated = f_init × ∏PFD_i = f_init / ∏RRF_i`，RRF=1/PFD；CCPS 常用保守值 BPCS=0.1、报警+人工=0.1、SIL1=0.1、SIL2=0.01、安全阀=0.01。算例：f_init=0.1/年、IPL1 报警0.1 + IPL2 SIL1 联锁0.1 + IPL3 安全阀0.01 ⇒ 0.1×0.001=1×10⁻⁵/年 < 可容忍 1×10⁻⁴ 可接受；去掉联锁则 =1×10⁻⁴ 恰临界；仅报警则 0.01 不可接受。关键语义逐字：「LOPA中的PFD是『保护层被需求时』的失效概率，不是『随时失效』的概率。若保护层从不被触发，则PFD无意义」；频率≠风险（风险=频率×后果严重度）；共因失效（同一电源/仪表风/维护团队）须显式说明。判据：报「已加三层保护」须给出每层 PFD 数值与数据来源、连乘结果与企业批准的可容忍频率，不得以措施数量代替核算。
+
+**独点3 LOPA 是场景级半定量，边界明确**：赛为安全逐字——「LOPA一次只能选择一个场景」；IE 含外部事件/设备故障/人员行为失效；在 HAZOP 等定性分析完成后对「过于复杂的、过于危险的以及提出了SIS要求的部分」做 LOPA；结果仍不足再上 QRA。ehs-sil WebFetch200 五步逐字补充：启用条件概率×条件修正概率×各 IPL PFD，SIF 需求须定义触发条件/传感器/逻辑求解器/最终元件/安全状态/响应时间/旁路管理/测试间隔/目标 SIL，且「不要把『LOPA表格已签字』当作验证完成」；误区含「一个表格包含多个原因和多个后果」「把所有安全措施都乘进去」。判据：LOPA 输出固定六项=场景边界+IE/PFD 数据来源+IPL 信用判定记录+缓解后频率与准则比较+风险缺口与责任人期限+假设与变更后重评估条件；共因/重复计入导致虚假低风险。
+
+**来源与判非**：https://www.safewaychina.com/Article/shimesh4444i.html（WebFetch200 全文逐字，AQ/T3054 五属性+8 层洋葱+压力表/ESD 反例+LOPA 六步+历史 1993 CCPS/2003 IEC61511/2015 国标）· https://www.6sq.net/article/140688（WebFetch200 全文逐字，CCPS 公式/RRF/PFD 表/三档算例/5 误区含 PFD 需求语义与共因）· https://ehs-sil.com/articles/lopa-analysis-sil-determination-guide.html（WebFetch200 全文逐字，CCPS 八属性+条件修正概率+SIF 验证+5 误区）。判重：`LOPA`/`保护层分析`/`IPL`/`PFD`/`RRF`/`SIL定级` 全库 SKILL.md+module-memory 0 专节（§r814B HAZOP、§r826B SCM、§r734B CAST 异命题）。豆包自留地 WB 0 落地。逐字全文与判非见 `references/r829B_LOPA保护层分析.md`。

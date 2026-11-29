@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。、变异测试（mutation testing·变异算子·存活/等价变异体·耦合效应）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值选取与患病率无关·Se/Sp联合置信域）、多重检验校正、FWER、FDR、Bonferroni、Holm、Benjamini-Hochberg、q值、family边界、假阳性膨胀、SelfCheckGPT、采样一致性幻觉检测、零资源黑盒、AUC-PR、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、保序预测、覆盖保证、非一致分数、split conformal、CQR、marginal与conditional coverage、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、基准污染、去污染、n-gram overlap、成员推断MIA、推理时去污、模糊重复、对抗验证、数据集偏移、covariate shift、域分类器、ROC AUC分布相似度、特征漂移归因、对抗验证集、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、limits of agreement、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、interchangeability、评分者间信度IRR（kappa/ICC/alpha·kappa悖论·信度≠效度·须报CI）、量具GR&R/MSA（EV重复性/AV再现性·GRR=√(EV²+AV²)·%GRR两口径10/30·ndc≥5·均值极差vs ANOVA·10×3×3盲测·第一类研究）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·风险比HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分不等于更准）·Grubbs异常值检验（单异常值·G=max|Yi−Ȳ|/s·α/(2N)·正态前提·掩蔽效应·禁迭代·多异常值换ESD/ROUT·检出不等于该删）
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。、变异测试（mutation testing·变异算子·存活/等价变异体·耦合效应）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值选取与患病率无关·Se/Sp联合置信域）、多重检验校正、FWER、FDR、Bonferroni、Holm、Benjamini-Hochberg、q值、family边界、假阳性膨胀、SelfCheckGPT、采样一致性幻觉检测、零资源黑盒、AUC-PR、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、保序预测、覆盖保证、非一致分数、split conformal、CQR、marginal与conditional coverage、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、基准污染、去污染、n-gram overlap、成员推断MIA、推理时去污、模糊重复、对抗验证、数据集偏移、covariate shift、域分类器、ROC AUC分布相似度、特征漂移归因、对抗验证集、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、limits of agreement、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、interchangeability、评分者间信度IRR（kappa/ICC/alpha·kappa悖论·信度≠效度·须报CI）、量具GR&R/MSA（EV重复性/AV再现性·GRR=√(EV²+AV²)·%GRR两口径10/30·ndc≥5·均值极差vs ANOVA·10×3×3盲测·第一类研究）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·风险比HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分不等于更准）·Grubbs异常值检验（单异常值·G=max|Yi−Ȳ|/s·α/(2N)·正态前提·掩蔽效应·禁迭代·多异常值换ESD/ROUT·检出不等于该删）·校准斜率/H-L检验（slope≈1·十组分箱p值·大样本假显著）
 module: VI
 modules: VI,EI
-version: "1.26.0"
+version: "1.27.0"
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -472,3 +472,16 @@ version: "1.26.0"
 **独点2 掩蔽效应 ⇒ 禁迭代 Grubbs**：多个异常值把 SD 自身撑大，G 反而降到临界值下→第二个异常值让第一个检不出；GraphPad 逐字「请避免使用迭代式格鲁布斯法」、NIST ESD 页逐字 "If there is significant masking, applying Grubbs test sequentially may stop too soon"（广义 ESD 检出 3 个、顺序 Grubbs 第一迭代即停报 0 个）。选型：确信 0/1 个用 Grubbs，可能多个用广义 ESD（只需上界 r、临界值按 i 调整）/Tietjen-Moore/ROUT。
 **独点3 α 是实验级、检出≠该删**：GraphPad 逐字 α 适用于整个实验而非每个值——1000 点 α=5% 只意味最极端值 5% 概率被误判，乘出 50 个是错的；建议 α=0.01。NIST 逐字「无理由相信是错误就不得未经慎重考虑删除」，稳健方法 often downweight without deleting；南极臭氧自动 outlier-rejection 把低值当异常筛掉、推迟多年发现的责任事故，「outliers are our friends」。产出固定 `每异常值一条解释/错误还是真信号/纠正降权还是保留/依据`，无解释即自动删除判违规。
 **来源与判非**：NIST Handbook §1.3.5.17.1 + §1.3.5.17.3 两页 WebFetch200 全文逐字 + GraphPad Prism 10/11 中文教程 WebFetch200 全文逐字（≥2 独立一手域）；Wikii/MedCalc WebSearch 快照交叉未冒充全文，ASTM E178 仅经 NIST 引文提及未取原文。全库 `Grubbs`/`Dixon`/`Newcombe` 0 专节（`outlier`/`异常值` 为通用词或异命题），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不替代：一致性评价/分布拟合/因果归因。
+
+
+## §r829A · 校准斜率与 Hosmer-Lemeshow：校准不能只看一条 p 值或一条曲线（VI · 2026-11-29 实拉，Europe PMC 同行评审全文 + LWW CCM 2007 模拟 + 爱科学中文方法页，≥3 独立域一手）
+
+与 §r824A Brier/Murphy 分解（校准-区分混合分数的拆解）、§r788B Bland-Altman（两法一致性）分工：本章专管**同一个模型内部「校准好不好」的多个统计口径为何互相打架、各自边界在哪**。
+
+**独点1 三个口径回答不同问题，不可互换**：Europe PMC PMC12684155 Table 2 脚注逐字——Brier「quantifies overall predictive performance, with lower values indicating better performance」；overall calibration「whether the model correctly estimates the overall fraction ... a value of zero indicating perfect calibration」；calibration slope「when paired with good overall calibration, a calibration slope close to 1 indicates that the model is well calibrated for high- and low-risk individuals」；H-L「provides an additional measure of calibration within different risk levels ... estimated using 10 bins」。判据：报「校准良好」须同时给 overall calibration(截距) + slope(≈1) + 分箱图，单给 H-L p 值或单给一条贴 y=x 的曲线都不完整；slope<1 表示预测被极端化（高危低估、低危高估），>1 表示被压缩。
+
+**独点2 H-L 检验对样本量极度敏感，p>0.05 不等于拟合好**：LWW《Critical Care Medicine》35(9):2052-2056（Kramer & Zimmerman 2007，WebSearch 摘要逐字，原文页 WebFetch 404 如实登记不冒充全文）模拟 1000 次——完美拟合时 H-L 不受样本量影响；但观测死亡率与预测仅差 0.4% 时，n=5000 有 10%、n=10000 有 34%、n=50000 有 **100%** 的模型 H-L 检验 p<.05。逐字结论「A significant Hosmer-Lemeshow test does not necessarily mean that a predictive model is not useful or suspect ... additional information needs to be taken into consideration」。判据：大样本下 H-L 显著先查绝对偏差量（如 ICI/ECE）与分箱观测-预测值，不得直接判模型作废；小样本下 H-L 不显著也可能是功效不足。readingtheevidence.net 定义页逐字「depends on the arbitrary number of bins, has little power in small samples and too much in large ones, and says nothing about the direction or size of any miscalibration」（聚合定义页作旁证不作一手）。
+
+**独点3 校准曲线与 H-L 同源但不可互相替代**：爱科学（王晓晓/赵一鸣，临床流行病学与循证医学 2018）逐字——校准曲线「实际发生率和预测发生率的散点图」，「实质上，校准图曲线是把Hosmer-Lemeshow拟合优度检验的结果可视化了」；按预测概率升序分十组求每组实测/期望人数；判读「H-L拟合优度检验p值0.266>0.05，说明当前模型和理想中的完美模型没有统计学差异」；判据须同时满足「曲线贴近 y=x 且 H-L p>0.05」。但曲线是分组可视化（10 分箱掩盖箱内局部失效、分箱边界主观），H-L 是单一卡方数字（丢方向/幅度）——两者同源不等于等价。与 §r824A 可靠性图分工：那是分数分解+分箱诊断，本章给出校准检验族的「截距/slope/H-L/ICI」多口径对照表与样本量陷阱。
+
+**来源与判非**：https://europepmc.org/article/view/PMC12684155/table/T2/version/1（WebFetch 全文逐字，Table2 脚注四指标定义+10 bins）· https://journals.lww.com/idoj/00003246-200709000-00007.fulltext（WebSearch 摘要逐字，CCM2007 三档样本量百分比；原文 WebFetch 404 如实登记）· https://www.iikx.com/news/statistics/1932.html（WebFetch200 全文逐字，十组分位+p0.266+y=x）· https://readingtheevidence.net/terms/hosmer-lemeshow-test（WebFetch200 定义聚合页，limitations 逐字作旁证）。判重：`校准斜率`/`calibration slope`/`Hosmer-Lemeshow`/`H-L检验` 全库 SKILL.md+module-memory 0 专节（calibration 命中 ECE/Conformal/Brier 异命题）。豆包自留地 WB 0 落地。逐字全文与判非见 `references/r829A_校准斜率与Hosmer-Lemeshow.md`。
