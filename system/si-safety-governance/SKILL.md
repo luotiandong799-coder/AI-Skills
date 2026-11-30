@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、synchronizer token、double submit、SameSite、CWE-502、反序列化不可信数据、pickle unpickle、gadget chain、对象注入、serialization filter、allowlist 类白名单、二进制格式危险、Origin/Referer 校验、token 与会话绑定。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)/freeze/hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、Open Redirect、CWE-601、returnUrl、redirect_uri 白名单、协议相对 URL、离站确认页。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、Session Fixation、session regenerate、strict/permissive
-version: "2.20.0"
+description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、synchronizer token、double submit、SameSite、CWE-502、反序列化不可信数据、pickle unpickle、gadget chain、对象注入、serialization filter、allowlist 类白名单、二进制格式危险、Origin/Referer 校验。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)/freeze/hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、Open Redirect、CWE-601、returnUrl、redirect_uri 白名单、协议相对 URL、离站确认页。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster
+version: "2.21.0"
 module: SI
 modules: SI,EI
 ---
@@ -482,10 +482,14 @@ Node 官方威胁模型不把「依赖攻击者控制输入的原型污染」算
 
 三成立条件缺一不可=指数回溯量+输入可不匹配+输入够长；Evil Regex 两要件=分组重复+组内重叠重复/交替。缓解按 CWE Effectiveness 分层：High 去嵌套量词/无回溯引擎、禁不可信输入进正则；Moderate 限长与执行时限。3 独点全文见参考文件。
 
-## §三十五 r832A · 会话固定（CWE-384）：认证时没作废旧 session ID，攻击者预埋的 ID 变成登录态（SI · 2026-11-30 实拉，2 独立域官方全文交叉，3 独点；全文见 `references/r832A_会话固定CWE384.md`）
+## §三十五 r832A · 会话固定（CWE-384）：认证时没作废旧 session ID，攻击者预埋的 ID 变成登录态（SI · 2026-11-30 实拉；全文见 `references/r832A_会话固定CWE384.md`）
 
-§r793C CSRF 管「浏览器自动带凭证发非本意请求」、§r795K JWT 管「验签后的 claims 与 kid」；本章管**ID 在认证前后没换**——攻击者不窃取已发 ID，而是先让受害者用自己已知的 ID 登录。
-**独点1** CWE-384 是 Composite（两个以上弱点同时成立才成漏洞）：逐字 "Authenticating a user, or otherwise establishing a new user session, without invalidating any existing session identifier gives an attacker the opportunity to steal authenticated sessions."；三形态=认证前未作废既有会话/攻击者强制已知 ID/可预测 ID（后者应改报 CWE-340 随机性弱点而非泛报 fixation）。后果 "Gain Privileges or Assume Identity"；属 OWASP A07:2021、A07:2025。与会话劫持异命题——劫持是窃取已发 ID（靠 HttpOnly/Secure/防 XSS/缩短有效期），固定是把已知 ID 变认证态（靠登录时轮换）。
-**独点2** ID 植入四通道：公共终端先登录记 ID 再留登录页给下一位；XSS / HTTP response splitting 写 cookie（CWE 逐字 "The most common technique ... involves taking advantage of cross-site scripting or HTTP response splitting"）；兄弟子域同顶级域写 cookie（`bank.example.com` 与 `recipes.example.com` 共享 `example.com`）；URL 带 session ID（Apache Tomcat 默认 permissive，发恶意链接即可）+ DNS poisoning/网络重定向。验收动作=登录前后比对会话 Cookie 值；框架自带标准登录多已自动轮换，风险集中在自写登录端点与关掉默认保护（Spring 自定义 login 跳过 `SessionAuthenticationStrategy`；Flask 服务端会话 `session.clear()` 与 ASP.NET Core `ISession.Clear()` 都保留 ID；Rails 须 `reset_session` 而非 `session.clear`）。
-**独点3** 防线与边界：架构设计层 "Invalidate any existing session identifiers prior to authorizing a new user session."，权限提升时同样轮换；不生成新 sessionid cookie 的平台用 secondary cookie 随机值与会话变量比对，不一致即失效强制重登；只收服务器自己签发 ID 的 strict 模式堵根，permissive（接受外部带入未知 ID）留口子；WAF 仅 Moderate 纵深（不覆盖全部输入向量、可绕过、可能误伤合法请求），不可当主修。报「已防会话固定」写四件：认证瞬间是否轮换/旧 ID 是否真作废/权限提升是否也轮换/是否只收自签 ID。
-**来源与判非**：MITRE CWE-384 + AWS CodeGuru `typescript/session-fixation@v1.0`（均 WebFetch 200 全文逐字：定义、Composite、利用场景、缓解、Noncompliant/Compliant 代码）；softwaresecurity.com/itdef 作交叉。全库 0 机制专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+CWE-384 是 Composite：认证/建会话前没作废旧 ID，攻击者先让受害者用已知 ID 登录（≠窃取已发 ID 的会话劫持）。三独点（Composite 定义+四植入通道+四防线验收）全文见参考文件。
+
+## §三十六 r834A · Web 缓存投毒：缓存键之外的输入把恶意响应分发给其他用户（SI · 2026-11-30 实拉，2 独立域官方一手全文交叉，3 独点；全文见 `references/r834A_Web缓存投毒.md`）
+
+§r753C CI 缓存投毒管构建缓存跨工作流投毒、§r812A CORS 管跨源读、§r815A 开放重定向常作载荷；本章管**unkeyed 输入使恶意响应被缓存并分发给其他访问者**。
+**独点1** PortSwigger 逐字两阶段："elicit a response from the back-end that inadvertently contains some kind of dangerous payload" + "make sure that their response is cached and subsequently served to the intended victims"；cache key=请求组件子集（通常 request line + Host），不在其中即 unkeyed；"The poisoned cache is more a means of distribution than a standalone attack"，危害取决于"what exactly the attacker can successfully get cached"与"the amount of traffic on the affected page"——缓存时长不决定危害（可脚本无限重投）。
+**独点2** 构造三步=识别并评估 unkeyed inputs→诱导后端出有害响应→让响应被缓存；Param Miner 自动猜 header/cookie；常见 unkeyed `X-Forwarded-Host`/`X-Host`/`X-Forwarded-Server`/`X-Forwarded-Scheme`/`X-Original-URL`/`X-Rewrite-URL`/language cookie；链式 `X-Forwarded-Host + X-Forwarded-Scheme` 把固定 HTTPS 重定向变任意域重定向可偷 CSRF token。探测必加 cache buster 防误伤真实用户、缓存掩盖输入效果；`Age`/`max-age`/`CF-Cache-Status` 判缓存窗口。
+**独点3** 防御=禁用缓存最稳（"The most robust defense ... is to disable caching"）、只缓存纯静态、不从 header/cookie 取输入、无法禁用则 strip 或加入 cache key；`Vary` 有限（官方 "CDNs like Cloudflare ignore it outright"）；修客户端 XSS 因"only as secure as your weakest point"。报"已防 Web 缓存投毒"写四件：cache key 含哪些/unkeyed 输入是否审计/是否剥离或入键/是否只缓存静态。声明不防 CI 缓存投毒（§r753C）、HTTP response splitting / request smuggling（§r804C，论文另列为独立投毒路径）。
+**来源与判非**：PortSwigger Web Security Academy（cache poisoning 主页 + design flaws 页，均 WebFetch 200 全文逐字）+ PortSwigger Research《Practical Web Cache Poisoning》（独立一手，WebFetch 200 全文逐字）。Cloudflare cache-poisoning 页 404 如实登记。全库 0 机制专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
