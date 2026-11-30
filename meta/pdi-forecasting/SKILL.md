@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·三类规格缺陷·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报三栏/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke 双评分加权/校准优先信息性）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC 收敛（R-hat split+rank/bulk·tail-ESS双达标/诊断只验失败不证收敛）；多变量评分（ES=CRPS高维推广严格适当但相关误设判别力有限/VS测相关仅适当非严格/二者互补·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/非对称τ与1−τ/coverage gap>5pp/skill score对气候基线/单点分位好≠全分布好）；分位数交叉（q90<q80不连贯·单调参数化/事后排序/边际非联合）；split conformal（qhat=⌈(n+1)(1−α)⌉·上限n/(n+1)·set size 是信号）；CUSUM 变点预警（累积偏差·k/h 双侧递推·ARL·小偏移优于 Shewhart·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta 方法（两条 theta 线平均·SES+半斜率漂移·M3 冠军）。EVT极值理论（GEV块最大值/GPD超阈值POT·形状参数c定尾部分族·尾部外推非有限样本覆盖）。Holt-Winters三式指数平滑（level·trend·seasonal·αβ*γ·季节周期m·加法恒定vs乘法随水平·阻尼φ·ETS状态空间·加乘误差区间不同）。
+description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报三栏/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS/诊断只验失败）；多变量评分（ES=CRPS高维推广/VS测相关仅适当非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp/单点好≠全分布好）；分位数交叉（q90<q80不连贯·单调参数化/事后排序/边际非联合）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta 方法（两条 theta 线平均·SES+半斜率漂移·M3 冠军）。EVT极值理论（GEV块最大值/GPD超阈值POT·形状参数c定尾部分族·尾部外推非有限样本覆盖）。Holt-Winters三式（level·trend·seasonal·αβ*γ·季节m·阻尼φ）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen trace/max-eigen逐级定秩·临界值非标准·Engle-Granger两步最多一关系·残差专用临界值·诊断自相关正态稳定结构突变·均衡误差误差有界vs水平区间变宽·DM检验）。
 module: PDI
 modules: PDI,TI,DI
-version: "1.32.1"
+version: "1.33.0"
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -476,13 +476,9 @@ n=8 残差排序 {0.2,0.3,0.4,0.5,0.6,0.8,0.9,1.1}，α=0.125 时 k=⌈9×0.875�
 **来源与判非**：statsmodels 0.15.0 官方 ThetaModel 文档 WebFetch 200 全文 + MetricGate/DashAI/econstatscraft/statsmodels 中文案例 WebSearch 原文快照逐字；FPP3 theta 三 URL 404 如实登记未冒充全文。全库 0 专节；不防结构突变/趋势拐点/外生变量/多季节（§r808C CUSUM、§r823C MIDAS 分工）；不给 conformal 有限样本覆盖（§r794C）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
 
-## 三十七、EVT 极值理论：块最大值 GEV 与超阈值 GPD 两条采样路径（PDI · r827C 2026-11-29 实拉，3 独立域官方全文交叉，3 独点；全文见 `references/r827C_EVT极值理论.md`）
+## 三十七、EVT 极值理论：块最大值 GEV 与超阈值 GPD 两条采样路径（PDI · r827C · 全文见 `references/r827C_EVT极值理论.md`）
 
-§r790C pinball 管单点分位、§r794C conformal 管有限样本覆盖；本章只管**尾部分布与外推**，不替代中心预测。
-**独点1** NIST 逐字 "Extreme value distributions are the limiting distributions for the minimum or the maximum of a very large collection of random observations from the same arbitrary distribution."；Gumbel 1958 证 "only a few models are needed"，极限形态与原始分布无关。SciPy `genextreme`：c=0 → gumbel_r；c≠0 时 `f(x,c)=exp(−(1−cx)^{1/c})(1−cx)^{1/c−1}`，−∞<x≤1/c if c>0、1/c≤x<∞ if c<0。三族 c<0 Fréchet 重尾无界 / c>0 Weibull 右有界 / c=0 Gumbel；原文警告 "several sources and software packages use the opposite convention for the sign of the shape parameter c" ⇒ 报 c 必须写符号约定。NIST 可靠性侧：n 部件串联 "the system model will approach a Weibull as n becomes large"；Weibull↔GVD 取对数 `μ=ln(α), β=1/γ`。
-**独点2** 两条采样路径：Block Maxima 取每块最大→GEV（每块只用 1 值丢尾部信息）；POT 取超阈值 u 的超出量→广义帕累托 GPD，SciPy `genpareto` 逐字 `f(x,c)=(1+cx)^{−1−1/c}`、x≥0 if c≥0 / 0≤x≤−1/c if c<0、c=0 退指数、c=−1 为 [0,1] 均匀。c 在 GEV/GPD 共享尾部指数但位置尺度随 u 变，阈值稳定性须诊断。报「用了 EVT」写五件：极值方式/块长或阈值 u/形状参数 c 与符号约定/阈值稳定性/外推目标（return level）。
-**独点3** 边界：渐近结论 "as n becomes large"，块数少或阈值太低不可信，阈值 u 是偏差—方差权衡；iid/平稳前提常被时间序列违背（波动率聚集走 §r815C GARCH）；高 c 误差在高分位被放大须给区间；与 §r794C conformal 分工——conformal 有限样本边际覆盖但不外推未见尾部，EVT 敢外推但只渐近无有限样本保证。
-**来源与判非**：NIST e-Handbook §8.1.6.3 + SciPy genextreme + SciPy genpareto（均 WebFetch 200 全文逐字）；Wikipedia 本地回退禁用、NIST §eda35b 误命中偏度峰度页如实登记弃用。全库 0 专节；豆包自留地 WB 0 落地；按「增＝加厚现有」0 新建。
+两条路径：Block Maxima 取每块最大→GEV（每块只用 1 值丢尾部信息）；POT 取超阈值 u 的超出量→GPD。形状参数 c 定尾部分族，阈值稳定性须诊断；渐近结论 "as n becomes large"，尾部外推无有限样本覆盖。3 独点全文见参考文件。
 
 ## 三十八、Holt-Winters 季节指数平滑：三成分三参数，加法看波动恒定、乘法看随水平变（PDI · r830C 2026-11-29 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r830C_HoltWinters指数平滑.md`）
 
@@ -491,3 +487,11 @@ n=8 残差排序 {0.2,0.3,0.4,0.5,0.6,0.8,0.9,1.1}，α=0.125 时 k=⌈9×0.875�
 **独点2** 加乘判据逐字「additive ... seasonal variations roughly constant ... multiplicative ... changing proportional to the level of the series」——误选致区间失真。ETS 等价：逐字「generate identical point forecasts ... but also generate prediction intervals」；ETS(Error,Trend,Seasonal) 中 (A,A)=加法 HW、(A,M)=乘法 HW、(A_d,M)=阻尼 HW，「point forecasts identical if same smoothing parameter values ... generate different prediction intervals」；乘法季节模型的 ETS 点预测≠分布均值。参数经最大似然估（加法误差下等价最小 SSE），初始状态 `ℓ_0,b_0,s_0…s_{−m+1}` 并估。
 **独点3** statsmodels `ExponentialSmoothing(endog, trend, damped_trend, seasonal, seasonal_periods, initialization_method='estimated', ...)`：trend/seasonal ∈ {add,mul,None}，m「4 for quarterly or 7 for daily weekly cycle」，`initialization_method` 五档、'known' 须传初值，initial_seasonal 长 m 或 m−1（后者补零和），use_boxcox/bounds 可调。报「用了 HW」写五件：trend/seasonal 加乘+阻尼φ/m/初始化方式/Box-Cox 或 bounds/ETS 误差加乘与区间。不防结构突变（§r808C CUSUM）/外生变量（§r823C MIDAS）/多季节。
 **来源与判非**：FPP3 §8.3（otexts.com 全文）+ statsmodels 0.15.0 官方 ExponentialSmoothing 文档（均 WebFetch 200 全文逐字）。全库 0 专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+
+## 三十九、协整与 VECM：I(1) 序列的长期均衡由 Π=αβ′ 承载，Johansen 定秩（PDI · r832C 2026-11-30 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r832C_协整与VECM.md`）
+
+§r820C ARIMA 对单序列建自相关、§r815C GARCH 管方差；本章管**多条 I(1) 序列之间的长期均衡与向均衡回拉**。
+**独点1** 选型由单整阶与协整决定：I(0) 用水平 VAR；I(1) 不协整用一阶差分 VAR；I(1) 且协整用 VECM（水平 VAR 加协整约束）。对协整序列硬做差分=误设——差分消单位根也丢掉水平间的均衡信息。`Δy_t=Π y_{t−1}+Σ_{i=1}^{p−1}Γ_i Δy_{t−i}+u_t`，`Π=A1+…+Ap−I_n`、`Γ_i=−Σ_{j=i+1}^p A_j`；rank(Π)=0 无协整退化为差分 VAR、=n 水平已平稳用水平 VAR、0<r<n 协整且 `Π=αβ′`——β 列是协整向量（长期关系，`β′y_{t−1}` 是均衡误差），α 是 loading/调整矩阵（α_ij=0 表示变量 i 不向关系 j 调整，即对该关系弱外生）；n 变量最多 n−1 个关系、n−r 个共同随机趋势。
+**独点2** Johansen 两统计量与选秩：trace `λ_trace(r)=−TΣ_{i=r+1}^n ln(1−λ̂_i)` 测 H0:rank≤r，max-eigen `−Tln(1−λ̂_{r+1})` 测 H0:rank=r；从 r=0 逐级验，估计秩=**第一个不拒绝**的 r。临界值非标准、随变量数与确定性设定变，必须用软件对应该情形的值；小样本两检验可冲突，须邻近滞后阶与邻近确定性情形做稳健性检查。statsmodels `coint_johansen(endog,det_order,k_ar_diff)`：`det_order` −1/无、0/常数、1/线性趋势，`k_ar_diff`=模型差分滞后数（R `urca::ca.jo(K=)` 是水平 VAR 阶数=它 +1）；返回 `eig`/`evec`/`lr1`(trace)/`lr2`(max-eig)/`cvt`/`cvm`(90/95/99%)/`r0t`/`rkt`/`ind`。Engle-Granger 两步最多找一个关系且依赖 LHS 选谁、残差检验须专用临界值（DF 表不适用），Johansen 全系统 ML 可多关系、变量对称、α 与 β 联合估；混合单整阶用 ARDL bounds test。
+**独点3** 识别、诊断与预测边界：α、β 不可单独识别（任意可逆 Q 有 `αβ′=(αQ)(βQ^{−1}′)′`），软件一般把 β 前 r 行归一化为单位阵——读系数前先确认归一化；稳定调整要 `α_y<0`（y 高于均衡须回落）；均衡误差持久度 `1+β′α`、半衰期 `ln0.5/ln(1+β′α)`。诊断四件=残差自相关 `test_whiteness`（多为滞后不足）、正态 `test_normality`、稳定性（VAR 表示除 n−r 个单位根外根应在单位圆外，多出单位根=rank 设太高）、结构突变（画 `β̂′y_t` 应均值回复而非游走）。预测：均衡误差长期误差有界、水平因共同随机趋势区间持续变宽；短视界优势可能很小、rank 选错可变负；滚动样本外 RMSE/MAE 对随机游走与差分 VAR 基准，差异显著性用 Diebold–Mariano（§r762C）；MAPE 在序列近零时失真。
+**来源与判非**：statsmodels 0.9.0 官方 `coint_johansen` 文档 + Number Analytics《Complete Guide to VECM》（均 WebFetch 200 全文逐字）；CSDN VECM 实战与 SkillMD cointegration 作交叉（后者为配对交易转述，只取与一手一致处）。全库 0 机制专节（`协整`/`Johansen`/`VECM`/`ARFIMA`/`长记忆` 全 0）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
