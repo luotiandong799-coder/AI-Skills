@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、SameSite、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)/freeze/hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、协议相对 URL。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、T1584.001。
-version: "2.22.0"
+description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、SameSite、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)/freeze/hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、协议相对 URL。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、T1584.001。证书校验、CWE-295、CWE-297、CWE-299、SAN、hostname mismatch、证书吊销、HPKP、pinning。
+version: "2.23.0"
 module: SI
 modules: SI,EI
 ---
@@ -381,18 +381,9 @@ GitHub Docs 官方逐字：「**rotate the affected credential immediately** ...
 - **★能力缺口必须显式化，不得用文字粉饰**：宿主不支持私密切口/真实独审/指定群/原收件通道时，只报「该项未实现」；不得为「统一交回」把私密内容改发群聊或共享文件（泄漏面扩大），不得用通用 Skill 文字把缺口写成成功——这与 fail-closed「缺能力藏入口」同构，是**诚信攻击面**而非仅可靠性问题。
 - 来源：GitHub `dabingfy-dot/solo-to-team-skills`（MIT，commit fedfd4e 2026-11-17，1091 stars）`skills/dispatch-accept-verify`+`evidence-before-done`+`ops-case-notes`+`beginner-ops-writing` 正文直读 + `alexzhu0/orchivane`（MIT，commit 5265857 2026-10-28）SKILL.md 全文直读；该包自述改写自 `obra/superpowers` verification-before-completion（MIT，commit 22f0b46）。2026-11-22 外部项目共学（EXT-S1），判重=四载体全库关键词 0 命中本体，判「增」。
 - **判非**：16席权限边界表本体未采纳（产品形态不适配），只提取可迁移到单Agent+子Agent模型的授权防伪判据。
-## JWT 验签通过≠可信：alg 白名单、kid 注入与 claims 校验时序（r795K 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
+## JWT 验签通过≠可信：alg 白名单、kid 注入与 claims 校验时序（r795K · 全文见 `references/r795K_JWT混淆.md`）
 
-§十四 OIDC 信任策略管「联邦身份的授权面在 Condition」，本章管**令牌本身**：RS256→HS256 混淆、alg=none、kid 注入——验签动作做对了，也可能验的是攻击者指定的算法与密钥。
-
-**独点1** alg 判据：verify 调用须显式算法白名单（如 `algorithms:['RS256']`），从 token header 读 `alg` 再分支判高危。RFC 8725 逐字：`alg` 可改成 `none` 让某些库「validate」而无签名；`RS256` 可改成 `HS256`，库便拿 RSA 公钥当 HMAC 共享密钥验签。硬约束：「each key MUST be used with exactly one algorithm」。
-
-**独点2** 顺序判据：`iss`/`aud`/`exp` 必须在验签通过**之后**读取；先 decode 未验签 payload 并据此授权即违规。RFC 7519 逐字：`aud` 要求处理方「MUST identify itself with a value in the audience claim」，`exp` 之后「MUST NOT be accepted」。OWASP：验签通过只证明签名者持有密钥，解密成功本身「proves nothing about who issued the claims」。
-
-**独点3** kid 判据：`kid` 不得拼进文件路径/SQL，只允许白名单枚举或预载 JWKS 精确查找；出现 `../`、`http://`、引号即拒绝。OWASP 逐字：`kid`「reaches databases and directories as an injection vector」，且验证密钥不得直接取自 token，除非能经信任链绑到 issuer 的根信任锚。
-
-- **判重：`算法混淆`/`algorithm confusion`/`kid 注入`/JWT 专节本体全库 0；与 §十四 OIDC、§十凭据泄露、§十五 SSRF 分工不复用。豆包自留地 WB 0 落地。**
-- **来源与诚信**：https://www.rfc-editor.org/rfc/rfc8725.txt（IETF RFC 8725，2020-06，WebFetch 200 逐字：alg=none / RS256→HS256 公钥当 HMAC 密钥 / 一密钥一算法 MUST）；https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/JSON_Web_Token_Cheat_Sheet.md（OWASP 官方 Markdown 源，访问 2026-11-22，WebFetch 200 逐字：拒绝 alg=none / 公钥误作 MAC 密钥 / kid 注入 / 密钥须有信任链）；https://www.rfc-editor.org/rfc/rfc7519.txt（IETF RFC 7519 §4.1，2015-05，WebFetch 逐字：iss / aud MUST identify / exp MUST NOT be accepted）。OWASP Java cheat sheet 两 URL 404；HTML 页 AI 摘要超时，改用官方 Markdown 源取逐字。 逐字全文与判非见 `references/r795K_JWT混淆.md`。
+RS256→HS256 混淆、alg=none、kid 注入三独点（alg 算法白名单 / iss·aud·exp 验签后读 / kid 不拼路径 SQL 只白名单枚举）全文见参考文件。
 ## CSP 内容安全策略：纵深防御第二层，先 report-only 观测再强制（r796K 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 
 §JWT 管令牌可信、§SSRF 管服务器被当代理，本章管**浏览器侧的第二道 XSS 防线**：即使转义失败也能挡住资源加载。
@@ -493,3 +484,12 @@ unkeyed 输入诱导后端出恶意响应再被缓存分发给其他用户；Par
 **独点2** 「DNS 能解析」不是证据——攻击者认领后也成功解析；AWS 要求查自有 Config 资源清单（S3/CloudFront/Beanstalk 模式，跨账号用 Aggregator，外部服务不在范围）。OWASP 黑盒看 `NXDOMAIN`/`SERVFAIL`/`REFUSED`，`whois` 判服务商，HTTP 404 是 GitHub 场景迹象。
 **独点3** 下线顺序是安全属性：先删 DNS CNAME → 等 TTL 过期（3600=最多 1h 缓存）→ 再删资源 → DNS 复查。防御=预防 SOP + Config 规则检测 + Security Hub/SNS 响应 + CloudWatch 监控。报「已防」写四件：SOP 顺序/是否核对自有清单/覆盖的云资源与外部服务/NS 与过期 CNAME 周期巡检。
 **来源与判非**：OWASP WSTG v4.2 WSTG-CONF-10 + AWS Security Blog 2026-06-16（均 WebFetch 200 全文逐字）。全库 0 机制专节（SSRF 异命题）；豆包自留地 WB 0 落地；不防注册商账号失陷与已接管后的取证/通知。
+
+## §三十八 r838A · 证书校验缺失（CWE-295 家族）：验了「有证书」不等于验了「是对的人的证书」（SI · 2026-11-30 实拉，2 独立域官方一手全文逐字交叉，3 独点；全文见 `references/r838A_证书校验缺失CWE295.md`）
+
+§r795K JWT 管令牌 claims/alg、§r836A 子域接管管域名所有权悬空；本章管**TLS 对等体身份验证**——验签动作做对了，也可能连的是攻击者的主机。
+
+**独点1** CWE-295（Base）逐字「does not validate, or incorrectly validates, a certificate」，后果 Bypass Protection Mechanism + Gain Privileges（Integrity/Authentication）。五变体谱系=295 整体 / 296 不沿信任链 / 297 host mismatch（NUL 前缀误验 `trusted\0evil.com`）/ 298 过期 / 599 不调 `SSL_get_verify_result()`；CWE-299 逐字「any revoked certificate is almost certainly malicious」——吊销比其它证书失败严重一档，因为用吊销证书几乎必然恶意。
+**独点2** MITRE 五个 bad code 示例（OpenSSL C）每一个都「看着验了」：① 自签 `X509_V_ERR_SELF_SIGNED_CERT_IN_CHAIN` 也放过 ② `X509_V_OK` 但不比对 Common Name 与主机名（合法证书可能是给另一个站的）③ 把 `CERT_HAS_EXPIRED` 也当通过 ④ 不调 verify 就接受 `CERT_REVOKED` ⑤ 把验证调用注释掉。真实链：CVE-2014-1266 Apple goto fail（CWE-705→561→295→393→300）、CVE-2021-22909 路由器 `curl -k` 刷恶意固件、CVE-2012-3446 云库正则错配主机名。
+**独点3** OWASP TLS Cheat Sheet 逐字：modern Chrome「ignore the CN attribute, and require that the FQDN is in the `subjectAlternativeName` (SAN)」；DV/OV/EV「effectively the same in terms of security」（攻击者只需 domain practical control）；HPKP 已弃用，pinning 仍适用 mobile/thick client/server-to-server；mTLS「does not make data confidential from a TLS endpoint whose server certificate the client accepts」。CWE 缓解逐字「if certificate pinning is being used, ensure that all relevant properties ... including the hostname」在 pin 之前验全。报四件=信任链到可信根 / SAN 匹配（非 CN 前缀）/ 过期与吊销分别验 / pin 前全属性已验且说明 HPKP 弃用。不防已攻陷 CA 签发的合法证书与 BOLA（授权面）。
+**来源与判非**：MITRE CWE-295/297/299/599 官方页（WebSearch 全文逐字，CWE 5.0 2026-10-28 更新）+ OWASP TLS Cheat Sheet 官方 Markdown 源（WebFetch 200 全文逐字）；旧 Transport_Layer_Protection 页 DEPRECATED、PortSwigger 候选 URL 404 均如实登记。全库 0 机制专节（JWT 验签 §r795K 异命题）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。

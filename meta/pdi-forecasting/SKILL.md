@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报三栏/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS/诊断只验失败）；多变量评分（ES=CRPS高维推广/VS测相关仅适当非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp/单点好≠全分布好）；分位数交叉（q90<q80不连贯·单调参数化/事后排序/边际非联合）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移·M3 冠军）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters三式（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·Engle-Granger两步·DM检验）。DeepAR概率预测（全局模型·自回归LSTM输出分布参数·极大似然·ancestral sampling路径·冷启动·尺度加权采样·StudentT/NB似然）。高斯过程预测GPR（核分解·函数后验vs观测后验·边际似然定超参·外推区间）。
+description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS）；多变量评分（ES=CRPS高维推广/VS仅适当非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位数交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移·M3 冠军）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters三式（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·Engle-Granger两步·DM检验）。DeepAR概率预测（全局模型·自回归LSTM输出分布参数·极大似然·ancestral sampling路径·冷启动·尺度加权采样·StudentT/NB似然）。高斯过程预测GPR（核分解·函数后验vs观测后验·边际似然定超参·外推区间）。TFT时序融合Transformer（三类输入·多视界分位·GRN·可解释注意力）。
 module: PDI
 modules: PDI,TI,DI
-version: "1.35.0"
+version: "1.36.0"
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -472,21 +472,13 @@ MIDAS 属分布滞后家族非 ARIMA 频率变体：`Y_t=β0+B(L^{1/m})X_t^{(m)}
 
 level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平变，误选致区间失真。3 独点全文见参考文件。
 
-## 三十九、协整与 VECM：I(1) 序列的长期均衡由 Π=αβ′ 承载，Johansen 定秩（PDI · r832C 2026-11-30 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r832C_协整与VECM.md`）
+## 三十九、协整与 VECM：I(1) 序列长期均衡由 Π=αβ′ 承载，Johansen 定秩（PDI · r832C · 全文见 `references/r832C_协整与VECM.md`）
 
-§r820C ARIMA 对单序列建自相关、§r815C GARCH 管方差；本章管**多条 I(1) 序列之间的长期均衡与向均衡回拉**。
-**独点1** 选型由单整阶与协整决定：I(0) 用水平 VAR；I(1) 不协整用一阶差分 VAR；I(1) 且协整用 VECM（水平 VAR 加协整约束）。对协整序列硬做差分=误设——差分消单位根也丢掉水平间的均衡信息。`Δy_t=Π y_{t−1}+Σ_{i=1}^{p−1}Γ_i Δy_{t−i}+u_t`，`Π=A1+…+Ap−I_n`、`Γ_i=−Σ_{j=i+1}^p A_j`；rank(Π)=0 无协整退化为差分 VAR、=n 水平已平稳用水平 VAR、0<r<n 协整且 `Π=αβ′`——β 列是协整向量（长期关系，`β′y_{t−1}` 是均衡误差），α 是 loading/调整矩阵（α_ij=0 表示变量 i 不向关系 j 调整，即对该关系弱外生）；n 变量最多 n−1 个关系、n−r 个共同随机趋势。
-**独点2** Johansen 两统计量与选秩：trace `λ_trace(r)=−TΣ_{i=r+1}^n ln(1−λ̂_i)` 测 H0:rank≤r，max-eigen `−Tln(1−λ̂_{r+1})` 测 H0:rank=r；从 r=0 逐级验，估计秩=**第一个不拒绝**的 r。临界值非标准、随变量数与确定性设定变，必须用软件对应该情形的值；小样本两检验可冲突，须邻近滞后阶与邻近确定性情形做稳健性检查。statsmodels `coint_johansen(endog,det_order,k_ar_diff)`：`det_order` −1/无、0/常数、1/线性趋势，`k_ar_diff`=模型差分滞后数（R `urca::ca.jo(K=)` 是水平 VAR 阶数=它 +1）；返回 `eig`/`evec`/`lr1`(trace)/`lr2`(max-eig)/`cvt`/`cvm`(90/95/99%)/`r0t`/`rkt`/`ind`。Engle-Granger 两步最多找一个关系且依赖 LHS 选谁、残差检验须专用临界值（DF 表不适用），Johansen 全系统 ML 可多关系、变量对称、α 与 β 联合估；混合单整阶用 ARDL bounds test。
-**独点3** 识别、诊断与预测边界：α、β 不可单独识别（任意可逆 Q 有 `αβ′=(αQ)(βQ^{−1}′)′`），软件一般把 β 前 r 行归一化为单位阵——读系数前先确认归一化；稳定调整要 `α_y<0`（y 高于均衡须回落）；均衡误差持久度 `1+β′α`、半衰期 `ln0.5/ln(1+β′α)`。诊断四件=残差自相关 `test_whiteness`（多为滞后不足）、正态 `test_normality`、稳定性（VAR 表示除 n−r 个单位根外根应在单位圆外，多出单位根=rank 设太高）、结构突变（画 `β̂′y_t` 应均值回复而非游走）。预测：均衡误差长期误差有界、水平因共同随机趋势区间持续变宽；短视界优势可能很小、rank 选错可变负；滚动样本外 RMSE/MAE 对随机游走与差分 VAR 基准，差异显著性用 Diebold–Mariano（§r762C）；MAPE 在序列近零时失真。
-**来源与判非**：statsmodels 0.9.0 官方 `coint_johansen` 文档 + Number Analytics《Complete Guide to VECM》（均 WebFetch 200 全文逐字）；CSDN VECM 实战与 SkillMD cointegration 作交叉（后者为配对交易转述，只取与一手一致处）。全库 0 机制专节（`协整`/`Johansen`/`VECM`/`ARFIMA`/`长记忆` 全 0）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+选型（I(0) 水平 VAR / I(1) 不协整差分 VAR / I(1) 协整 VECM）、Johansen trace 与 max-eigen 逐级定秩、α/β 识别归一化与诊断四件全文见参考文件。
 
-## 四十、DeepAR 概率预测：多条相关序列共训一个全局自回归网络，直接输出分布参数（PDI · r834C 2026-11-30 实拉，2 独立域一手交叉，3 独点；全文见 `references/r834C_DeepAR概率预测.md`）
+## 四十、DeepAR 概率预测：多条相关序列共用一个全局模型直接输出分布参数（PDI · r834C · 全文见 `references/r834C_DeepAR概率预测.md`）
 
-§r820C ARIMA 建单序列自相关、§r803C ETS 是可解释状态空间、§r830C HW 是三式递推；本章管**从所有序列共学一个全局模型、网络直接吐分布参数**。
-**独点1** 目标 `P(z_{i,t0:T}|z_{i,1:t0−1},x_{i,1:T})`，用 conditioning/prediction range 避开 past/future 歧义；递推 `h_{i,t}=h(h_{i,t−1},z_{i,t−1},x_{i,t},Θ)`——消费上一步观测并反馈隐状态；未来分布分解为逐时刻似然乘积 `∏ℓ(z_{i,t}|θ(h_{i,t}))`。网络逐点输出分布**全部参数**（Gaussian μ/σ，σ 用 softplus；负二项 μ/α，Var=μ+μ²α），极大似然 `L=Σ_iΣ_t logℓ` 直接 SGD——h 是输入的确定性函数故"no inference is required"（≠ latent 状态空间模型）。
-**独点2** 预测走 ancestral sampling：从条件段末态起，逐点采样并把采样值反馈下一步，重复得多条联合样本路径→分位数与区间（"quantiles of the distribution of the sum of values for some time range"）；协变量 age/calendar/item embedding 且须在预测区间也可得。全局模型跨序列学季节性，"able to provide forecasts for items with little or no history at all"——冷启动靠 past-before-start 零填充造训练样本；异质尺度用 ν_i=1+历史均值缩放、按 ν_i 概率加权采样（均匀采样会 underfit 高规模序列）；缺失值以条件分布采样替换并从似然中剔除该项。
-**独点3** 实证 ec 50 万序列 ρ-risk 0.85（较 ISSM 约 +15%）、parts 0.94/ec-sub 0.77、electricity/traffic 胜 MatFact；不确定性非线性增长（Q4 升）且 Coverage(p)=p 校准改善，打乱时间相关性 0.9-risk +10%。边界=论文数据集口径不迁移、需大量相关序列、协变量预测期须可得；GluonTS `DeepAREstimator` 明言 "code ... unrelated to the implementation behind SageMaker's DeepAR"，关键参数 `freq`/`prediction_length`/`context_length`(默认=prediction_length)/`num_layers=2`/`num_cells=40`/`distr_output=StudentTOutput()`/`num_parallel_samples=100`/`scaling=True`。报「用了 DeepAR」写四件：分布族与参数/全局还是单序列/协变量预测期可得性/采样路径数。
-**来源与判非**：Salinas 等 arXiv:1704.04110《DeepAR: Probabilistic Forecasting with Autoregressive Recurrent Networks》（ar5iv 全文 WebFetch 200 逐字）+ GluonTS 官方 `DeepAREstimator` 参数表（WebSearch 逐字；ts.gluon.ai 直连 S3 AccessDenied、Amazon Science 页面 404 如实登记）。全库 0 机制专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+自回归 LSTM 反馈隐状态、直接输出分布全部参数、极大似然无需推断；ancestral sampling 联合路径、冷启动、异质尺度 ν_i 缩放三独点全文见参考文件。
 
 ## 四十一、高斯过程回归预测（GPR）：核按结构分解，结算要分清函数后验与观测后验（PDI · r836C 2026-11-30 实拉，2 独立域官方一手全文交叉，3 独点；全文见 `references/r836C_高斯过程预测GPR.md`）
 
@@ -496,3 +488,12 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 **独点2** Mauna Loa CO2 官方核分解=长期趋势 `50²·RBF(50)` + 季节 `2²·RBF(100)·ExpSineSquared(periodicity=1,fixed)`（locally periodic）+ 不规则 `0.5²·RationalQuadratic` + 噪声 `0.1²·RBF(0.1)+WhiteKernel(0.01², bounds 1e-5..1e5)`；只减均值且 `normalize_y=False` 保 ppm 语义。拟合后 ≈45ppm/52 年趋势、2.6ppm/90 年衰减季节、白噪声 0.04ppm。
 **独点3** 报「用了 GP 预测」写四件=核分解/噪声项与边界/超参学习口径/外推区间随视界如何变且用哪个后验结算。边界=核结构来自假设非自动发现、外推区间依赖平稳性、大数据精确 GP Cholesky 成本上升；与 §r794C conformal（有限样本覆盖）、§r827C EVT（尾部）、§r812C Prophet（分解拟合）分工。
 **来源与判非**：scikit-learn 1.9.1 官方 CO2 GPR 示例 + GPyTorch 1.15.2 官方 Regression Tutorial（均 WebFetch 200 全文逐字；GPML 第 2 章 PDF 本地回退禁用如实登记）。全库 0 机制专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+
+## 四十二、TFT 时序融合 Transformer：多视界分位预测 + 内置可解释性（PDI · r838C 2026-11-30 实拉，2 独立域一手全文逐字交叉，3 独点；全文见 `references/r838C_TFT时序融合Transformer.md`）
+
+§r834C DeepAR 全局自回归采样路径、§r836C GPR 核后验、§r750C 层次预测加总一致；本章管**直接多视界分位预测 + 内置可解释性**（全库 0 命中）。
+
+**独点1** 三类输入=static covariates（时间不变）/ observed inputs $\bm{z}_{i,t}$「can only be measured at each step and are unknown beforehand」/ known inputs $\bm{x}_{i,t}$「can be predetermined (e.g. the day-of-week)」——**只有已知输入能跨预测窗**；分位公式 `ŷ(q,t,τ)=f(q,τ,y_{t−k:t},z_{t−k:t},x_{t−k:t+τ},s)` 直接输出 τ∈{1..τ_max} 各视界第 q 分位（10/50/90），输出层对 decoder 做线性变换。把仅历史观测变量误当已知未来即前视泄漏——这是 TFT 落地第一判据。
+**独点2** 五组件（逐字）：① GRN 门控 `GRN_ω(a,c)=LayerNorm(a+GLU_ω(η1))`，GLU「potentially skipping over the layer entirely if necessary」——小/噪声数据走浅路径；② instance-wise Variable Selection Networks，`v_χt=Softmax(GRN(Ξ_t,c_s))` 加权各变量并去噪；③ 四个 Static Covariate Encoders 出 `c_s/c_c/c_h/c_e`，后两者初始化 LSTM 的 cell/hidden state；④ LSTM encoder-decoder 局部处理 + **可解释多头注意力**（各头「share values ... and employ additive aggregation of all heads」，注意力权重才能聚合为单一可解释矩阵）+ causal mask 只看过去；⑤ 分位区间输出。
+**独点3** 可解释三用途（跨全数据集聚合而非单例）=VSN 权重看变量重要性（Retail 上 item/store number 与促销/假日权重最大）/ 固定 lag 注意力看持续季节（电力交通 24h 日模式）/ 注意力分布距离 `dist(t)>0.3` 标 regime（2008 高波动期模式偏移）。实证 TFT 全数据集最优，中位「7% lower P50 and 9% lower P90 losses」vs 次优（Electricity 0.055 vs DeepAR 0.075 +36%、Retail 0.354 vs MQRNN 0.379），消融时间组件影响最大。边界=分位 loss 非有限样本覆盖保证、注意力是聚合洞察非因果、成本随 τ_max 增长。报四件=三类输入可得性切分 / 分位集合 / 可解释落地方式 / 数据规模与门控需求。
+**来源与判非**：arXiv:1912.09363 原论文 ar5iv/html/pdf 全文（WebFetch 200 全文逐字）+ arXiv:2405.08293 机场延误应用（三类输入优势 / 回看 8 步预测 16 步，WebFetch 200 逐字）。与 DeepAR 自回归路径、Prophet 分解拟合、GPR 核后验、conformal r794C（有限样本覆盖）分工。豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
