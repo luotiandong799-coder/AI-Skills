@@ -31,7 +31,7 @@ modules: PI,OI
 | 探活（最快） | `Process(mode="list", limit=5)` | 进程表（PID / CPU / 内存） |
 | 看屏 | `Snapshot(use_vision=true, use_ui_tree=true, use_annotation=false)` | 显示信息 + 坐标缩放 + 前台窗口（含 Handle）+ UI 树 + 截图 |
 
-本机实测状态（2026-09-20）：windows-mcp 已配置且连通。受限代理仅屏蔽 `Registry` 整项与 `FileSystem` 的 write/delete/move；`App` / `Snapshot` / `Click` / `Type` / `Shortcut` / `Clipboard` / `PowerShell` 等约 18 个工具全部放行。
+本机实测状态（2026-11-30 按 `restricted-proxy.mjs` 源码复核）：windows-mcp 已配置且连通。受限代理**整项移除** `Registry`、`FileSystem`、`Scrape` 三个工具（tools/list 里不出现，调用返回 -32601）——2026-11-08 横向测试降级决议：FileSystem mcp 0.002s vs 原生 0.0s 且原生 Read/Glob/Grep 更强、无独占价值。`App` / `Snapshot` / `Click` / `Type` / `Shortcut` / `Clipboard` / `PowerShell` 等工具全部放行。**文件读写一律走原生 Read/Write/Edit/Glob/Grep，不要指望 windows-mcp FileSystem。**
 
 > 坑：`Snapshot` 的 `Opened Windows` 可能报 "No windows found"，但 `UI Tree` 里明明有窗口 —— 以 UI Tree 为准，别以为没窗口。
 > 另注：`PowerShell` 工具可执行任意命令，代理拦不住；真正兜底是系统权限与人工确认，破坏性命令自己把住。

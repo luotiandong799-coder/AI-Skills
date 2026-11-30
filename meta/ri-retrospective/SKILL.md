@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、复盘准入触发器、行动项可验收动词门与三类关闭态、决策质量与结果质量分栏评分、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy 分工·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒与会前准备）；FRAM 功能共振（成功失败同源·涌现·六方面六角·timing/precision两型·耦合放大阻尼·管可变性非消除·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up 才产生改进·引导者只问开放题不下判·正式/非正式双轨·每次行动都过的薄门与事故深挖门并存）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（交互复杂×紧耦合·安全记录≠高可靠·降耦合）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据·与NAT/HRO分工）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因·量化=频率×条件概率）。 FMEA/FMECA（RPN序数伪精度·AP严重度主导） HFACS人为因素分类（四层主动vs潜伏·组织/监督/前提/不安全行为·19类·归因停操作员=把症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·OSHA五年再验证·与FMEA/HAZID分工·Delta漂移再验证）·鱼骨图/石川图（因果图·5M1E/6M·鱼头右原因型左对策型·头脑风暴后归并·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标·三不适用）·瑞士奶酪SCM（Reason1990/RobLee命名·孔洞对齐汇合·主动vs潜在缺一不成事故·无定量·STAMP互补·HFACS后继）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、复盘准入触发器、行动项动词门与三类关闭态、决策/结果质量分栏评分、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒与会前准备）；FRAM 功能共振（成功失败同源·涌现·六方面六角·timing/precision两型·耦合放大阻尼·管可变性非消除·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up 才产生改进·引导者只问开放题不下判·正式/非正式双轨·每次行动都过的薄门与事故深挖门并存）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据·与NAT/HRO分工）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因·量化=频率×条件概率）。 FMEA/FMECA（RPN序数伪精度·AP严重度主导）HFACS人为因素分类（四层主动vs潜伏·19类·归因停操作员=把症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·OSHA五年再验证·与FMEA/HAZID分工·Delta漂移再验证）·鱼骨图/石川图（因果图·5M1E/6M·鱼头右原因型左对策型·头脑风暴后归并·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（Reason1990/RobLee命名·孔洞对齐汇合·主动vs潜在缺一不成事故·无定量·STAMP互补·HFACS后继）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·所以倒读·対処≠対策·分支计数门1vs2+）
 module: RI
 modules: RI,EI
-version: "2.20.0"
+version: "2.21.0"
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -392,20 +392,9 @@ DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pul
 > 三独点（曾正常→现失效才适用·拿基线比差异 / IS-IS-NOT 矩阵把「问题不存在处」当等值证据 / 临时与渐进漂移最易漏·替换件须规格相同）与四独立域一手逐字已下沉 `references/r800A_变更分析.md`，结论仍有效：找因先锁定差异集合；与本轮鱼骨图（分类穷举可能因）分工不复用。
 
 
-## r804A · Tripod Beta 事故树：不停在「人误」，沿事件—屏障—人因—组织四段重建（RI · 2026-11-25 实拉，≥3 独立域一手交叉，3 独点）
+## r804A · Tripod Beta 事故树（全文下沉 `references/r804A_TripodBeta事故树.md`）
 
-### 三独点
-- **树是 AND 门串联的 Trio，不是单因链**：Trio 三要素 = 事件（状态变化及其后果）/ 对象（被改变的人或物）/ 变更代理（造成变化的驱动，如「火」作用于「人」→「被烧伤的人」）；两个事件组合成一个结果，结果又成为下一 Trio 的事件/代理，通常 2–5 个 Trio 互联成树；调查从「最后一个正常事件」逆向起手，其后发生的一切才反常。潜在事件（屏障挡住而未实现）也要建模，不能只画已发生的路径｜IEC 62740:2015 C.12 官方标准正文（融合 Reason 瑞士奶酪 + Rasmussen GEMS + Wagenaar Tripod 因果路径，树状因果网络）+ wikii.one Tripod_Beta 译本逐字（Trio 定义/AND 门/从 last normal event 起手）。
-- **先问屏障存在/可用/有效/被正确使用，再追人因**：每个关键事件问「本应有哪些预防/检测/控制/减缓屏障」，屏障状态分有效/失效/缺失（IEC 标准分三态；EHS-SIL 补「被绕过」）；联锁被旁路不能停在「操作员旁路」，须再查旁路授权、报警管理、维护积压、生产计划、风险评估与监督机制——屏障失效只是直接原因，不是结论｜Icologiq 术语表（Tripod Foundation 维护、Energy Institute 出版官方用户指南，Version 6/2023，六步流程：重建事件序列→识别屏障→直接原因→绩效影响因素→组织根因→纠正措施）× IEC 62740 标准 × EHS-SIL 实战指南三域交叉。
-- **三层因果 + 培训不是万能措施**：直接原因（紧邻事件的行为/状态）→ 前提条件（使直接原因更易出现的设备/任务/环境/人员条件，即绩效影响因素）→ 潜在原因（设计/维护/程序/培训/沟通/组织管理决策）；措施优先恢复强化关键屏障、消除共同失效原因，培训只能是措施之一，不能替代工程/设计/管理系统改进；与 §r791C 蝴蝶结（屏障路径图不追组织根因）、§r787C HFACS（四层人因分类）、§r734B CAST/STAMP（控制结构）、§r779C FTA/ETA（布尔路径）分工——本条补「事件—屏障—人因—组织」四段式树与屏障三态｜IEC 62740:2015 原文 + EHS-SIL《Tripod Beta 事故调查怎么做》+ Icologiq 三源逐字。
-
-### 来源与诚信
-- `https://ima.qq.com/wiki/?shareId=...mediaId=pdf_5d86d214...`（IEC 62740:2015 / BS EN 62740:2015 标准 C.12 Tripod Beta 节，WebSearch 逐字：融合 Reason/GEMS/Wagenaar 三理论 / 对象-变更代理 / 屏障三态 / 树状因果网络 / 流程 a-b-c）——第一独立域·标准原文（经标准库镜像取正文，页面为标准节选非全本，如实登记）。
-- `https://www.icologiq.com/glossary/tripod-beta`（Icologiq 术语表，WebFetch 抓全文失败取 WebSearch 逐字：Version 6/2023、Tripod Foundation 维护 + Energy Institute 官方用户指南、三阶段与六步流程、基本风险因素 BRF）——第二独立域·官方方法维护链交叉（厂商词条立场登记）。
-- `https://ehs-sil.com/articles/tripod-beta-incident-investigation-guide.html` + `https://wikii.one/Tripod_Beta`（EHS-SIL 实践指南与 wikii 译本，WebSearch 逐字：三层因果/屏障状态四分/联锁旁路追组织/Trio 三要素/AND 门/从最后正常事件倒推）——第三、四域交叉（wikii 为译本非独立一手，仅作定义互证）。
-- **判非**：全库 SKILL.md / module-memory 对 `Tripod Beta`/`三脚架` 0 专节（`bowtie` 蝴蝶结在 §r791C 是屏障路径图不同方法；HFACS/CAST/STAMP/FTA 各管一段异命题）；与豆包自留地无关。按 rules/07「优＝加厚现有」，0 新建 / 0 合并 / 0 删除。
-
-
+Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常事件倒推；先查屏障存在/可用/有效/被正确使用再追人因（三层因果：直接→前提→潜在）；培训不是万能措施。与蝴蝶结/HFACS/CAST/FTA 分工。
 ## r806B · MORT（管理监督与风险树）：把「发生了什么」与「为什么允许它发生」分两侧查（RI · 2026-11-25 实拉，≥3 独立域一手交叉）
 
 ### 三独点
@@ -491,3 +480,13 @@ DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pul
 **独点3 LOPA 是场景级半定量，边界明确**：赛为安全逐字——「LOPA一次只能选择一个场景」；IE 含外部事件/设备故障/人员行为失效；在 HAZOP 等定性分析完成后对「过于复杂的、过于危险的以及提出了SIS要求的部分」做 LOPA；结果仍不足再上 QRA。ehs-sil WebFetch200 五步逐字补充：启用条件概率×条件修正概率×各 IPL PFD，SIF 需求须定义触发条件/传感器/逻辑求解器/最终元件/安全状态/响应时间/旁路管理/测试间隔/目标 SIL，且「不要把『LOPA表格已签字』当作验证完成」；误区含「一个表格包含多个原因和多个后果」「把所有安全措施都乘进去」。判据：LOPA 输出固定六项=场景边界+IE/PFD 数据来源+IPL 信用判定记录+缓解后频率与准则比较+风险缺口与责任人期限+假设与变更后重评估条件；共因/重复计入导致虚假低风险。
 
 **来源与判非**：https://www.safewaychina.com/Article/shimesh4444i.html（WebFetch200 全文逐字，AQ/T3054 五属性+8 层洋葱+压力表/ESD 反例+LOPA 六步+历史 1993 CCPS/2003 IEC61511/2015 国标）· https://www.6sq.net/article/140688（WebFetch200 全文逐字，CCPS 公式/RRF/PFD 表/三档算例/5 误区含 PFD 需求语义与共因）· https://ehs-sil.com/articles/lopa-analysis-sil-determination-guide.html（WebFetch200 全文逐字，CCPS 八属性+条件修正概率+SIF 验证+5 误区）。判重：`LOPA`/`保护层分析`/`IPL`/`PFD`/`RRF`/`SIL定级` 全库 SKILL.md+module-memory 0 专节（§r814B HAZOP、§r826B SCM、§r734B CAST 异命题）。豆包自留地 WB 0 落地。逐字全文与判非见 `references/r829B_LOPA保护层分析.md`。
+
+## §r831B · 5 Whys 根因链：五是启发式不是规则，单链会塌缩多因事故（RI · 2026-11-29 实拉，Art of Lean + Framework List/Card 2017 两独立域一手，3 独点；全文见 `references/r831B_5Whys根因链.md`）
+
+**独点1 「五」是启发式、每条 why 须现场事实、停下点须可行动可改变**：Art of Lean 逐字「The number five is a guideline, not a rule」（3 层到位就停、7 层才到位就问 7 次）；「Each answer must be based on **fact, not assumption** … This is the most violated rule」；每个 why 回 genba 直接观察/测量取证；停下双条件=处理它能阻止复发+在我的改变范围内。链尾落「人不仔细/意识不足」=链未完成，须追问「为什么系统允许它直达停机」。Graban 拆大野停机案例：五步中两步各合并两因，干净拆开是**七个 why**。
+
+**独点2 「所以」倒读验证 + 対処(taisho)≠対策(taisaku)**：倒读检查「没有滤网⇒金属屑进泵⇒轴磨损⇒泵油不足⇒轴承抱死⇒保险丝断」，每步读不通即回现场补证。围堵（止血/恢复服务）与针对已验证根因的对策分两栏，只填围堵不得标 resolved——「the most common way a 'solved' problem comes back is declaring victory at the **taisho**」；接 §r751C 关闭≠修复、§7.6 三类终态。
+
+**独点3 分支计数门：1 支直接单链，2+ 支先横向穷举再逐支下钻**：Card 2017 BMJ Qual Saf 批评（AHRQ PSNet 摘要）逐字「oversimplifies multi-causal failures」——两人同事故常在 Why#1 选不同起点、产出不相容根因。5 Whys 失败模式=Tunnel vision（picks one branch and ignores co-causes）。正确序列=鱼骨横向铺开（§r819B）→证据剪枝→对 top 1–3 支分别跑 5 Whys→每根因配 owner 与检查日期；安全关键需 AND/OR 门升级 FTA（§r779C），上线前改用 premortem（§r824B）。行动项须过「明天换个新员工照做也能止住复发」门。与 §5.2 一句提及、§5.3 Google SRE 无责五问（复盘议程异命题）分工。
+
+**来源与判非**：`https://artoflean.com/reference/five-why/`（Art Smalley，Updated 2026-05-30，WebFetch 200 全文逐字）· `https://frameworklist.com/compare/five-whys-vs-fishbone`（2026-11-24 复核，WebFetch 200 全文逐字，Graban/Card 2017/BRANCH-COUNT GATE/CrowdStrike 291）· WebSearch 快照交叉 peakboard/stepsandstops/AHRQ PSNet。`5 Whys` 在 §5.2 为 2 行提及、prompt-library-40 为提示词模板、r819B 引石川图一句，均异命题不复用；豆包自留地 0 落地。逐字全文与判非见 `references/r831B_5Whys根因链.md`。
