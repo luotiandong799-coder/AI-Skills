@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、复盘准入触发器、行动项动词门与三类关闭态、决策/结果质量分栏评分、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进·正式/非正式双轨）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏·归因停操作员=症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·与FMEA/HAZID分工）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计·共享SA·SA错≠决策错）·GSN安全论证（goal/strategy/solution/context/assumption/justification·目标分解至证据·置信论证·Away Goal跨模块·GSN本身不产好论证须评审挑战）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进·正式/非正式双轨）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏·归因停操作员=症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·与FMEA/HAZID分工）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计·共享SA·SA错≠决策错）·GSN安全论证（goal/strategy/solution/context/assumption/justification·目标分解至证据·置信论证·Away Goal跨模块·GSN本身不产好论证须评审挑战·关键事件技术CIT（问具体事件不问习惯·情境行动结果三要素·类目饱和才停·25%门槛·ECIT九项检验））
 module: RI
 modules: RI,EI
-version: "2.23.0"
+version: "2.24.0"
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -469,16 +469,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 **来源与判非**：https://www.safewaychina.com/Article/shimesh4444i.html（WebFetch200 全文逐字，AQ/T3054 五属性+8 层洋葱+压力表/ESD 反例+LOPA 六步+历史 1993 CCPS/2003 IEC61511/2015 国标）· https://www.6sq.net/article/140688（WebFetch200 全文逐字，CCPS 公式/RRF/PFD 表/三档算例/5 误区含 PFD 需求语义与共因）· https://ehs-sil.com/articles/lopa-analysis-sil-determination-guide.html（WebFetch200 全文逐字，CCPS 八属性+条件修正概率+SIF 验证+5 误区）。判重：`LOPA`/`保护层分析`/`IPL`/`PFD`/`RRF`/`SIL定级` 全库 SKILL.md+module-memory 0 专节（§r814B HAZOP、§r826B SCM、§r734B CAST 异命题）。豆包自留地 WB 0 落地。逐字全文与判非见 `references/r829B_LOPA保护层分析.md`。
 
-## §r831B · 5 Whys 根因链：五是启发式不是规则，单链会塌缩多因事故（RI · 2026-11-29 实拉，Art of Lean + Framework List/Card 2017 两独立域一手，3 独点；全文见 `references/r831B_5Whys根因链.md`）
-
-**独点1 「五」是启发式、每条 why 须现场事实、停下点须可行动可改变**：Art of Lean 逐字「The number five is a guideline, not a rule」（3 层到位就停、7 层才到位就问 7 次）；「Each answer must be based on **fact, not assumption** … This is the most violated rule」；每个 why 回 genba 直接观察/测量取证；停下双条件=处理它能阻止复发+在我的改变范围内。链尾落「人不仔细/意识不足」=链未完成，须追问「为什么系统允许它直达停机」。Graban 拆大野停机案例：五步中两步各合并两因，干净拆开是**七个 why**。
-
-**独点2 「所以」倒读验证 + 対処(taisho)≠対策(taisaku)**：倒读检查「没有滤网⇒金属屑进泵⇒轴磨损⇒泵油不足⇒轴承抱死⇒保险丝断」，每步读不通即回现场补证。围堵（止血/恢复服务）与针对已验证根因的对策分两栏，只填围堵不得标 resolved——「the most common way a 'solved' problem comes back is declaring victory at the **taisho**」；接 §r751C 关闭≠修复、§7.6 三类终态。
-
-**独点3 分支计数门：1 支直接单链，2+ 支先横向穷举再逐支下钻**：Card 2017 BMJ Qual Saf 批评（AHRQ PSNet 摘要）逐字「oversimplifies multi-causal failures」——两人同事故常在 Why#1 选不同起点、产出不相容根因。5 Whys 失败模式=Tunnel vision（picks one branch and ignores co-causes）。正确序列=鱼骨横向铺开（§r819B）→证据剪枝→对 top 1–3 支分别跑 5 Whys→每根因配 owner 与检查日期；安全关键需 AND/OR 门升级 FTA（§r779C），上线前改用 premortem（§r824B）。行动项须过「明天换个新员工照做也能止住复发」门。与 §5.2 一句提及、§5.3 Google SRE 无责五问（复盘议程异命题）分工。
-
-**来源与判非**：`https://artoflean.com/reference/five-why/`（Art Smalley，Updated 2026-05-30，WebFetch 200 全文逐字）· `https://frameworklist.com/compare/five-whys-vs-fishbone`（2026-11-24 复核，WebFetch 200 全文逐字，Graban/Card 2017/BRANCH-COUNT GATE/CrowdStrike 291）· WebSearch 快照交叉 peakboard/stepsandstops/AHRQ PSNet。`5 Whys` 在 §5.2 为 2 行提及、prompt-library-40 为提示词模板、r819B 引石川图一句，均异命题不复用；豆包自留地 0 落地。逐字全文与判非见 `references/r831B_5Whys根因链.md`。
-
+## §r831B · 全文下沉 `references/r831B_5Whys根因链.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
 
 ## §r833B · 情景意识 SA（全文下沉 `references/r833B_情景意识Endsley.md`）
 
@@ -493,3 +484,11 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3 GSN v2→v3 与模块化边界，和 RI 现有因果法分工**：SCSC v2→v3 逐字「use of GSN alone does not create a good argument – needs process including review and challenge」；Element Identifier 由可选改必填；「inferential/evidential links are indivisible when multiple SupportedBy relationships used」。模块化扩展 Away Goal（在本模块提出但由另一模块支持）+ Module 标识，用于跨模块复用论证。GSN 已在 Eurofighter/Hawk/英国 MoD/伦敦地铁 Jubilee 线等安全论证采用，价值在「improves the comprehension ... amongst all of the key project stakeholders」。分工：GSN 管「为何相信结论」的论证组织，不替代 FTA/ETA（致祸路径）、HAZOP（偏差枚举）、FMEA（失效模式）、MORT（管理完整性）等生成证据的分析；与 §r833B SA（决策前认知层）正交。验收四件=顶层 claim 与可接受风险定义/strategy 分解与 assumptions-justifications/每层到 solution 的 evidence 与可追溯性/独立 confidence argument 说明证据如何支持 claim。
 
 **来源与判非**：`https://scsc.uk/documents/acwg/tpk/Safety_Case_Development_Current_Pr.pdf` + `https://scsc.uk/documents/acwg/tpk/A%20Systematic%20Approach%20to%20Safety%20Case%20Management%202004.pdf` + `https://scsc.uk/file/gc-main/GSNv2-to-v3_changes-1092.pdf`（SCSC 官方三份，WebSearch 逐字：goal/strategy/solution/context/assumption/justification/constraint/choice/criteria 定义、分解链、v3 变更）· `https://york.ac.uk/assuring-autonomy/news/blog/safety-highly-automated-driving-case-for-safety/`（约克大学 AAIP 2020-06-15，WebFetch 200 全文逐字：safety assurance case/ODD claim/六类证据/GSN traceability/标准仍在发展需 confidence argument）。`scsc.uk/r141B:1` 标准页需登录（如实登记），改由上述公开 PDF 取一手。`GSN`/`Goal Structuring Notation`/`安全论证`/`safety case` 全库 0 专节。逐字全文与判非见 `references/r835B_GSN安全论证.md`。
+## §r837B · 关键事件技术 CIT：问具体事件不问习惯，类目饱和才停收（RI · 2026-11-30 实拉，辅仁大学论文 PDF + Qualitati 中文指南 + 百度百科 + 超星慕课多独立域一手，3 独点；全文见 `references/r837B_关键事件技术CIT.md`）
+
+**独点1 问「发生了什么/做了什么/结果如何」，不问「通常怎么做」；事件须可观察且后果明确**：Qualitati 逐字「人们很难准确描述自己"通常"怎么做，却能把一个具体事件讲得很详细」；Flanagan 1954（Psychological Bulletin）原始定义=「一套程序，用于收集对既定目标具有关键意义的人类行为的直接观察」，源于二战美陆军航空队识别区分有效与无效表现的行为。**事件**=「任何足够完整、能让人对行为者作出推断的可观察活动」，当「其目的对观察者清楚、后果足够明确、对其影响几乎没有疑问时，它就是关键的」。五步=确定目标→制定计划与标准→收集数据→分析→报告；收集阶段「每次只请受访者讲一个事件，并持续追问，直到获得情境、行动和结果三要素」，回忆范围常限定过去 6–12 个月减少失真。判据：复盘访谈若停留在「你觉得哪里做得不好」是问观点，须换成「回想过去六个月某一次明显帮助/阻碍达成目标的具体经历」。
+
+**独点2 规模按事件与类别衡量，新事件不再带来新类别即停（穷尽性），25% 门槛防个例成类**：Qualitati 逐字「研究规模按事件与类别衡量，当新事件不再带来新类别时即可停止（穷尽性）」；Butterfield 等 2009 ECIT「从第六次到第二十次访谈都没有出现新类别」；类别成立门槛「一个类别至少要有 25% 的受访者支持才能单独成立」，报告每类给定义/示例事件/事件数量/参与率。分析三步=选参照框架→提取事件并归入归纳类别→定具体程度（「类别要足够宽以便使用，又要足够窄以相互区分」）。判据：复盘归类不能凭单条生动事件立类，须报参与率与逐次新增类别数说明何时饱和。
+
+**独点3 九项可信度检验+ECIT 愿望清单项，局限是过度采样极端事件**：Butterfield/Borgen/Maglio/Amundson 2009 ECIT 保留五步，增「愿望清单项（什么本来会有帮助）」与九项可信度检验=①录音②访谈忠实度专家抽检③第二人独立提取约 25% 记录④穷尽性逐次记新增类别⑤参与率对照 25%⑥独立归类 25% 事件匹配率通常≥80%⑦受访者交叉核对⑧≥2 领域专家审最终类别⑨理论一致性对照文献。局限逐字=回忆偏差（戏剧性事件记忆更深且重构细节）/极端事件偏斜（CIT 过度呈现难忘事件，「当日常实践很重要时，应结合日记研究或观察」）/自我呈现（促进事件美化自己、阻碍事件贬低他人）/类别主观性（两位分析者可能把同一事件归成不同类）。分工：§r767C AAR 是事后回顾四问四步（引导者只问不判）、§r795E AcciMap 六层因果映射、§r819B 鱼骨图分类穷举——CIT 管「从当事人身上采集可计数的具体成功/阻碍事件并归类」，是证据采集层不替代因果分析。验收五件=目标一句话/纳入标准(谁报告·什么算事件·时间窗)/情境-行动-结果三要素齐/饱和曲线与参与率/九项可信度检验哪几项做了。
+**来源与判非**：`https://www.management.fju.edu.tw/_chinese/down.php?hFFile=tw_books_caty01331013045.pdf`（辅仁大学管理学刊论文 PDF，WebSearch 全文逐字：Flanagan 五步逐条/两基本原则/源于美空军飞行心理计划/应用领域）· `https://qualitati.com/blog/zh/critical-incident-technique-qualitative-research-2026`（Qualitati 2026-10-27 中文一手指南，WebFetch 200 全文逐字：CIT 定义/事件临界判据/五步细节/访谈提纲/穷尽性/25%门槛/ECIT 九项检验/四局限/停止规则）· `https://baike.baidu.com/item/关键事件技术/3651204`（百度百科，WebSearch 逐字：Flanagan & Baras 1954/三个重点=观察·书面记录·关键事实/STAR 法）· `https://mooc1.chaoxing.com/...`（超星慕课，WebSearch 逐字：STAR 四要素与识别记录三步骤）。DOI 10.1037/h0061470（Flanagan 原文）未直取全文，按二手转述登记。`关键事件技术`/`critical incident technique`/`Flanagan` 全库 SKILL.md 0 专节。逐字全文与判非见 `references/r837B_关键事件技术CIT.md`。
