@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报三栏/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS/诊断只验失败）；多变量评分（ES=CRPS高维推广/VS测相关仅适当非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp/单点好≠全分布好）；分位数交叉（q90<q80不连贯·单调参数化/事后排序/边际非联合）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta 方法（两条 theta 线平均·SES+半斜率漂移·M3 冠军）。EVT极值理论（GEV块最大值/GPD超阈值POT·形状参数c定尾部分族·尾部外推非有限样本覆盖）。Holt-Winters三式（level·trend·seasonal·αβ*γ·季节m·阻尼φ）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·Engle-Granger两步·DM检验）。DeepAR概率预测（全局模型·自回归LSTM输出分布参数·极大似然·ancestral sampling路径·冷启动·尺度加权采样·StudentT/NB似然）。
+description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报三栏/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS/诊断只验失败）；多变量评分（ES=CRPS高维推广/VS测相关仅适当非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp/单点好≠全分布好）；分位数交叉（q90<q80不连贯·单调参数化/事后排序/边际非联合）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移·M3 冠军）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters三式（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·Engle-Granger两步·DM检验）。DeepAR概率预测（全局模型·自回归LSTM输出分布参数·极大似然·ancestral sampling路径·冷启动·尺度加权采样·StudentT/NB似然）。高斯过程预测GPR（核分解·函数后验vs观测后验·边际似然定超参·外推区间）。
 module: PDI
 modules: PDI,TI,DI
-version: "1.34.0"
+version: "1.35.0"
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -460,26 +460,17 @@ n=8 残差排序 {0.2,0.3,0.4,0.5,0.6,0.8,0.9,1.1}，α=0.125 时 k=⌈9×0.875�
 
 MIDAS 属分布滞后家族非 ARIMA 频率变体：`Y_t=β0+B(L^{1/m})X_t^{(m)}+ε_t`，m=高频倍数；函数化约束把参数 d 降到 q 但需 NLS/QMLE（简约不免费）。报「用了 MIDAS」写五件=参照频率+m/权重函数/jmax/估计方式/混频对齐缺失。三独点全文见参考文件。
 
-## 三十六、Theta 方法：两条 theta 线平均，后验等价于 SES + 半斜率漂移（PDI · r825C 2026-11-29 实拉，2 独立域一手 + 3 域交叉，3 独点；全文见 `references/r825C_Theta方法.md`）
+## 三十六、Theta 方法（PDI · r825C 2026-11-29 实拉；全文见 `references/r825C_Theta方法.md`）
 
-§r803C ETS 自动选模给区间、§r820C ARIMA 建自相关；本章管**二次差分缩放的两条 theta 线平均**，M3 竞赛冠军。
-**独点1** 源流 Assimakopoulos & Nikolopoulos 2000《The theta model: a decomposition approach to forecasting》IJF 16(4):521-530；Hyndman & Billah 2003《Unmasking the Theta method》IJF 19(2):287-290 证等价。MetricGate 逐字「a deceptively simple univariate forecasting technique that won the M3 forecasting competition and remains a strong benchmark」；econstatscraft 补 M4 仍压过多数 ML 条目。
-**独点2** theta 线 `Δ²Z_t(θ)=θΔ²y_t`：θ=0 抹掉曲率留 OLS 直线、θ=2 加倍曲率放大短期波动；直线外推、θ=2 线用 SES、两条等权平均 `ŷ_{n+k}=½[(b_0+b_1(n+k))+ℓ_n]`。等价 SES+drift 的核心=**半斜率**：drift=b/2 是刻意阻尼，「full trend extrapolated over long horizons is usually too aggressive, and empirically half is close to optimal across many series」；drift 用全样本估，近期转平会被早期上升平均掉。
-**独点3** statsmodels `ThetaModel` 五步：季节检验（季节周期自相关非零）→ 检出则分解去季节（乘法，非正则回退加法）→ SES+OLS → 预测 → 回季节；默认 `deseasonalize=True/use_test=True/method='auto'/difference=False`。报「用了 Theta」写四件：theta 组合(0/2)/α 是否优化/季节去法/fit `use_mle`。必比 naive/seasonal naive/drift 三基线——「where it wins it usually wins by a little」。
-**来源与判非**：statsmodels 0.15.0 官方 ThetaModel 文档 WebFetch 200 全文 + MetricGate/DashAI/econstatscraft/statsmodels 中文案例 WebSearch 原文快照逐字；FPP3 theta 三 URL 404 如实登记未冒充全文。全库 0 专节；不防结构突变/趋势拐点/外生变量/多季节（§r808C CUSUM、§r823C MIDAS 分工）；不给 conformal 有限样本覆盖（§r794C）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
-
+两条 theta 线等权平均，后验等价 SES+半斜率漂移（drift=b/2 刻意阻尼）；statsmodels 五步含季节检验与分解。3 独点全文见参考文件。
 
 ## 三十七、EVT 极值理论：块最大值 GEV 与超阈值 GPD 两条采样路径（PDI · r827C · 全文见 `references/r827C_EVT极值理论.md`）
 
 两条路径：Block Maxima 取每块最大→GEV（每块只用 1 值丢尾部信息）；POT 取超阈值 u 的超出量→GPD。形状参数 c 定尾部分族，阈值稳定性须诊断；渐近结论 "as n becomes large"，尾部外推无有限样本覆盖。3 独点全文见参考文件。
 
-## 三十八、Holt-Winters 季节指数平滑：三成分三参数，加法看波动恒定、乘法看随水平变（PDI · r830C 2026-11-29 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r830C_HoltWinters指数平滑.md`）
+## 三十八、Holt-Winters 季节指数平滑（PDI · r830C 2026-11-29 实拉；全文见 `references/r830C_HoltWinters指数平滑.md`）
 
-§r803C ETS 自动选模给区间、§r820C ARIMA 建自相关；本章管**level+trend+seasonal 三式递推**这一具体预测器。
-**独点1** FPP3 逐字「comprises the forecast equation and three smoothing equations — one for the level ℓ_t, one for the trend b_t, and one for the seasonal component s_t, with corresponding smoothing parameters α, β* and γ」；m 为年季节数（季度 4 / 月 12）。加法 level `α(y_t−s_{t−m})+(1−α)(ℓ_{t−1}+b_{t−1})`、季节 `s_t=γ(y_t−ℓ_{t−1}−b_{t−1})+(1−γ)s_{t−m}`、季节和≈0；乘法 level `α y_t/s_{t−m}+...`、季节和≈m。预测 `ŷ=ℓ_t+h b_t+s_{t+h−m(k+1)}`（加）/`(ℓ_t+h b_t)·s_{...}`（乘），k=⌊(h−1)/m⌋取最后一年季节指数。γ=γ*(1−α)，约束 `0≤γ≤1−α`；阻尼 φ 限 0.8–0.98。
-**独点2** 加乘判据逐字「additive ... seasonal variations roughly constant ... multiplicative ... changing proportional to the level of the series」——误选致区间失真。ETS 等价：逐字「generate identical point forecasts ... but also generate prediction intervals」；ETS(Error,Trend,Seasonal) 中 (A,A)=加法 HW、(A,M)=乘法 HW、(A_d,M)=阻尼 HW，「point forecasts identical if same smoothing parameter values ... generate different prediction intervals」；乘法季节模型的 ETS 点预测≠分布均值。参数经最大似然估（加法误差下等价最小 SSE），初始状态 `ℓ_0,b_0,s_0…s_{−m+1}` 并估。
-**独点3** statsmodels `ExponentialSmoothing(endog, trend, damped_trend, seasonal, seasonal_periods, initialization_method='estimated', ...)`：trend/seasonal ∈ {add,mul,None}，m「4 for quarterly or 7 for daily weekly cycle」，`initialization_method` 五档、'known' 须传初值，initial_seasonal 长 m 或 m−1（后者补零和），use_boxcox/bounds 可调。报「用了 HW」写五件：trend/seasonal 加乘+阻尼φ/m/初始化方式/Box-Cox 或 bounds/ETS 误差加乘与区间。不防结构突变（§r808C CUSUM）/外生变量（§r823C MIDAS）/多季节。
-**来源与判非**：FPP3 §8.3（otexts.com 全文）+ statsmodels 0.15.0 官方 ExponentialSmoothing 文档（均 WebFetch 200 全文逐字）。全库 0 专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平变，误选致区间失真。3 独点全文见参考文件。
 
 ## 三十九、协整与 VECM：I(1) 序列的长期均衡由 Π=αβ′ 承载，Johansen 定秩（PDI · r832C 2026-11-30 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r832C_协整与VECM.md`）
 
@@ -496,3 +487,12 @@ MIDAS 属分布滞后家族非 ARIMA 频率变体：`Y_t=β0+B(L^{1/m})X_t^{(m)}
 **独点2** 预测走 ancestral sampling：从条件段末态起，逐点采样并把采样值反馈下一步，重复得多条联合样本路径→分位数与区间（"quantiles of the distribution of the sum of values for some time range"）；协变量 age/calendar/item embedding 且须在预测区间也可得。全局模型跨序列学季节性，"able to provide forecasts for items with little or no history at all"——冷启动靠 past-before-start 零填充造训练样本；异质尺度用 ν_i=1+历史均值缩放、按 ν_i 概率加权采样（均匀采样会 underfit 高规模序列）；缺失值以条件分布采样替换并从似然中剔除该项。
 **独点3** 实证 ec 50 万序列 ρ-risk 0.85（较 ISSM 约 +15%）、parts 0.94/ec-sub 0.77、electricity/traffic 胜 MatFact；不确定性非线性增长（Q4 升）且 Coverage(p)=p 校准改善，打乱时间相关性 0.9-risk +10%。边界=论文数据集口径不迁移、需大量相关序列、协变量预测期须可得；GluonTS `DeepAREstimator` 明言 "code ... unrelated to the implementation behind SageMaker's DeepAR"，关键参数 `freq`/`prediction_length`/`context_length`(默认=prediction_length)/`num_layers=2`/`num_cells=40`/`distr_output=StudentTOutput()`/`num_parallel_samples=100`/`scaling=True`。报「用了 DeepAR」写四件：分布族与参数/全局还是单序列/协变量预测期可得性/采样路径数。
 **来源与判非**：Salinas 等 arXiv:1704.04110《DeepAR: Probabilistic Forecasting with Autoregressive Recurrent Networks》（ar5iv 全文 WebFetch 200 逐字）+ GluonTS 官方 `DeepAREstimator` 参数表（WebSearch 逐字；ts.gluon.ai 直连 S3 AccessDenied、Amazon Science 页面 404 如实登记）。全库 0 机制专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+
+## 四十一、高斯过程回归预测（GPR）：核按结构分解，结算要分清函数后验与观测后验（PDI · r836C 2026-11-30 实拉，2 独立域官方一手全文交叉，3 独点；全文见 `references/r836C_高斯过程预测GPR.md`）
+
+§r803C ETS 自动选模、§r820C ARIMA 建自相关、§r834C DeepAR 输出分布参数；本章管**核协方差定义分布、 posterior 给均值与不确定性**。
+
+**独点1** `model(test_x)` 是函数后验 `p(f*|x*,X,y)`（模型不确定性），`likelihood(model(test_x))` 才是含观测噪声的后验预测 `p(y*|x*,X,y)`；`confidence_region`=±2σ 不是有限样本覆盖保证。超参走边际对数似然 Type-II MLE，`return_std` 与 `return_cov` 互斥。
+**独点2** Mauna Loa CO2 官方核分解=长期趋势 `50²·RBF(50)` + 季节 `2²·RBF(100)·ExpSineSquared(periodicity=1,fixed)`（locally periodic）+ 不规则 `0.5²·RationalQuadratic` + 噪声 `0.1²·RBF(0.1)+WhiteKernel(0.01², bounds 1e-5..1e5)`；只减均值且 `normalize_y=False` 保 ppm 语义。拟合后 ≈45ppm/52 年趋势、2.6ppm/90 年衰减季节、白噪声 0.04ppm。
+**独点3** 报「用了 GP 预测」写四件=核分解/噪声项与边界/超参学习口径/外推区间随视界如何变且用哪个后验结算。边界=核结构来自假设非自动发现、外推区间依赖平稳性、大数据精确 GP Cholesky 成本上升；与 §r794C conformal（有限样本覆盖）、§r827C EVT（尾部）、§r812C Prophet（分解拟合）分工。
+**来源与判非**：scikit-learn 1.9.1 官方 CO2 GPR 示例 + GPyTorch 1.15.2 官方 Regression Tutorial（均 WebFetch 200 全文逐字；GPML 第 2 章 PDF 本地回退禁用如实登记）。全库 0 机制专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。

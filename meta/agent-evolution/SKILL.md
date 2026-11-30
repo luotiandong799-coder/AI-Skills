@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: "1.35.0"
-description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、异质性处理效应、因果森林、CATE、honest splitting、GRF、DML、DR-learner。。、势能奖励塑形、PBRS、策略不变性、F(s,s')=γΦ(s')−Φ(s)、望远镜抵消、势函数、奖励设计、稀疏奖励、Wiewiora Q值初始化、Dynamic PBRS、课程学习、scoring/pacing、自步学习、全局难度、局部难度、难例挖掘、anti-curriculum。DPO、直接偏好优化、隐式奖励、参考模型、Bradley-Terry、sigmoid loss、chosen/rejected、偏好对、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、离线强化学习、分布偏移、OOD动作高估、保守Q函数下界、MBPO、模型基策略优化。Decision Transformer、条件序列建模、return-to-go、RTG、回报条件化、RvS、因果掩码动作生成。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、双延迟深度确定性策略梯度、clipped double Q、目标策略平滑、延迟策略更新、HER、事后经验回放、Hindsight、目标重标记、goal-conditioned、off-policy 稀疏奖励、隐式课程、分布式RL、值分布、C51、QR-DQN、分位数回归、Wasserstein收缩。IQL、隐式Q学习、Implicit Q-Learning、expectile回归、expectile、优势加权行为克隆、AWR、in-sample离线RL、不查询OOD动作。A3C、A2C、异步优势actor-critic、n-step advantage、熵正则、Hogwild、共享RMSProp
+version: "1.36.0"
+description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、异质性处理效应、因果森林、CATE、honest splitting、GRF、DML、DR-learner、势能奖励塑形、PBRS、策略不变性、F(s,s')=γΦ(s')−Φ(s)、望远镜抵消、势函数、奖励设计、稀疏奖励、Wiewiora Q值初始化、Dynamic PBRS、课程学习、scoring/pacing、自步学习、全局难度、局部难度、难例挖掘、anti-curriculum。DPO、直接偏好优化、隐式奖励、参考模型、Bradley-Terry、sigmoid loss、chosen/rejected、偏好对、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、离线强化学习、分布偏移、OOD动作高估、保守Q函数下界、MBPO、模型基策略优化。Decision Transformer、条件序列建模、return-to-go、RTG、回报条件化、RvS、因果掩码动作生成。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、双延迟深度确定性策略梯度、clipped double Q、目标策略平滑、延迟策略更新、HER、事后经验回放、Hindsight、目标重标记、goal-conditioned、off-policy 稀疏奖励、隐式课程、分布式RL、值分布、C51、QR-DQN、分位数回归、Wasserstein收缩。IQL、隐式Q学习、Implicit Q-Learning、expectile回归、expectile、优势加权行为克隆、AWR、in-sample离线RL、不查询OOD动作。A3C、A2C、异步优势actor-critic、n-step advantage、熵正则、Hogwild、共享RMSPropMuZero、学习模型规划、隐动力学、MCTS、Reanalyze、规划缩放。
 license: MIT
 metadata:
   layer: meta
@@ -448,13 +448,10 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 **独点3 独立域反证与边界**：NeurIPS'22《You can't count on luck》逐字「conditioning a probabilistic model on a desired return ... can fail dramatically in stochastic environments since trajectories that result in a return may have only achieved that return due to luck」——高回报可能只是运气，ESPER 改条件于聚类平均回报才对齐；Duke D2T2 指根因是「growing variance of returns-to-go ... accumulated over the horizon」，TD 估期望回报替换 RTG 更好且消除手搓 RTG；alphaXiv 2410.24108 指在线微调时 RTG 远偏离期望会阻碍微调、TD3 价值/优势可解。落地报「用了 DT」写 RTG conditioning 值/上下文 K/层数与 head/动作损失四件，离线训练仍配 §r733C OPE；不防：随机环境 luck 条件失配/stitching 弱/手指定目标 RTG/训练数据偏差/恶意 reward 诱发意外行为；适合长时稀疏延迟奖励与离线复用，不适合要求可复现因果策略或强 stitching。
 **来源**：arXiv:2106.01345 abs + HTML v2 全文（WebFetch 200：Abstract/式2/§4 架构/§5 RTG 递减/§6 Atari·D4RL 表/§7 %BC·K=1·Key-to-Door·延迟奖励·讨论）· NeurIPS'22 You can't count on luck（ACM DL abstract）+ Duke D2T2 PDF + alphaXiv 2410.24108 + JOVANA 中文词条 + GitHub 精读（WebSearch 交叉，独立第二域按来源族折叠）。判重全库 0 机制专节（Transformer 子串/「决策」噪声异命题），豆包自留地 WB 0 落地。
 
-## 三十八、RND 随机网络蒸馏：把好奇心写成固定随机网络的预测误差（AI · r823B 2026-11-28 实拉，2 独立域一手 + 1 域交叉，3 独点；全文见 `references/r823B_RND好奇心探索.md`）
+## 三十八、RND 随机网络蒸馏（AI · r823B 2026-11-28 实拉；全文见 `references/r823B_RND好奇心探索.md`）
 
-§r717A 探索利用门管选臂、§r788A PBRS 管不改最优策略的奖励塑形、§r796L PER 管采样权重；本章管**状态新颖性的内在奖励**。
-**独点1** 两个网络：固定随机初始化 target `f:O→R^k` + predictor `f̂` 最小化 `||f̂(x;θ)−f(x)||²`；`i_t=||f̂(s_{t+1})−f(s_{t+1})||²`。误差三因只有「训练样本少=epistemic uncertainty」可作探索信号（原文「Factor 1 is what allows one to use prediction error as an exploration bonus」）；目标固定为确定性函数且在 predictor 模型类内，从根上避开 noisy-TV；访问越多误差越低故不 stale。Montezuma's Revenge 无演示无底层状态首次超人类平均、偶尔通关。
-**独点2** 内外奖励组合：`R=R_E+R_I`、`V=V_E+V_I` 双 value 头分开拟合、`A_i=A_I,i+A_E,i`；分开因 extrinsic stationary 而 intrinsic non-stationary 且多一路监督信号，双头允许不同 γ（交叉源 γ_E=0.999/γ_I=0.99）。内在用 non-episodic（不在 game over 截断，跨 episode 的新状态都算），外在必须 episodic（否则「开局拿奖励→故意 game over→无限循环」可利用）。
-**独点3** 两层归一化是必需件：内在奖励除以 running std of intrinsic returns 以稳定跨环境尺度；观测白化 `x→CLIP((x−μ)/σ,[−5,5])`——target 参数冻结无法适应尺度，缺归一化会 embedding 方差极低丢信息；predictor/target 同用、policy 不用，先随机 agent 走少量步初始化。报「用了 RND」写目标固定/误差公式/双头+non-episodic/两层归一化四件。
-**来源与判非**：arXiv:1810.12894 abs + ar5iv 全文（均 WebFetch 200 全文逐字）+ alphaXiv/Walking Labs/kg.rounds-tech WebSearch 交叉（OpenAI blog 404、Lilian Weng 与 arxiv/html 本地回退禁用如实登记）。与 §r792B 课程学习分工；不防 aleatoric 随机 / reward hacking / 目标网络容量不足；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+固定随机 target 与 predictor 的预测误差当内在奖励；内外双 value 头分开拟合，观测白化与奖励归一化是必需件而非可选。3 独点全文见参考文件。
+
 ## 三十九、TD3 双延迟深度确定性策略梯度：高估偏差用取 min 压，误差累积用延迟更新解（AI · r825B 2026-11-29 实拉，2 独立域一手交叉，3 独点；全文见 `references/r825B_TD3双延迟深度确定性.md`）
 
 §r801C SAC 同为 twin Q 压高估但靠最大熵+squashed Gaussian；本章 DDPG 直系后继靠**延迟+平滑**三件套。
@@ -484,10 +481,15 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 IQL 走 in-sample 路线（≠CQL 压 OOD Q、≠MBPO 造数据）：V(s) 取状态条件上 expectile、交替拟合 V 与回推 Q、advantage-weighted BC 抽策略；默认 expectile=0.7/temperature=3.0/tau=0.005。三独点全文见参考文件。
 
-## 四十三、A3C / A2C 异步优势 Actor-Critic：用并行 actor-learner 解相关替代经验回放（AI · r834B 2026-11-30 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r834B_A3C与A2C.md`）
+## 四十三、A3C / A2C 异步优势 Actor-Critic（AI · r834B 2026-11-30 实拉；全文见 `references/r834B_A3C与A2C.md`）
 
-§r768A GAE 管优势估计器、§r797C PPO 管 clip 信赖域、§r796L PER 管回放；本章管**用并行异步更新稳定 on-policy 训练、不去用回放**。
-**独点1** 原论文逐字 "Instead of experience replay, we asynchronously execute multiple agents in parallel, on multiple instances of the environment"；单机多 CPU 线程、Hogwild! 无锁异步更新共享 θ/θv（"removes the communication costs ... enables us to use Hogwild! style updates"），无需多机参数服务器。回放的代价="uses more memory and computation per real interaction"且要求 off-policy；并行让数据 "decorrelates the agents' data into a more stationary process"（各线程处在不同状态/不同探索策略），使 Sarsa/actor-critic 这类 on-policy 方法也能稳定训神经网络；训练时间随线程数近似线性下降（16 线程≥10×）。
-**独点2** n-step advantage `A=Σ_{i=0}^{k−1}γ^i r_{t+i}+γ^k V(s_{t+k})−V(s_t)`，k≤t_max、到终止截断否则 bootstrap；actor 梯度 `∇logπ(a|s)(R−V)`、critic `(R−V)²`、熵正则 `+β∇H(π)` 防"premature convergence to suboptimal deterministic policies"（Atari β=0.01）；共享 RMSProp 稳定性优于 per-thread RMSProp 与 Momentum SGD。A2C=同步确定性变体（SB3 默认 `n_steps=5`/`gamma=0.99`/`gae_lambda=1.0`/`ent_coef=0`/`vf_coef=0.5`/`use_rms_prop=True`），用多 worker 避免使用回放缓冲。
-**独点3** 实证 Atari 57 游戏 A3C-LSTM 4 天 16 CPU 达 623.0% mean human-normalized，半训练时间超当时 SOTA（对比 GPU/100 机 Gorila）；连续动作输出 μ 线性层 + σ² SoftPlus、TORCS/Labyrinth 亦验证。边界=Atari 数值是设定口径不迁移本仓阈值；解相关≠回放无用（原文 "it does not mean that experience replay is not useful"）；与 §r768A GAE（优势估计）、§r797C PPO（clip）、§r796L PER（采样权重）、§r823B RND（好奇心）分工异命题。报「用了 A3C/A2C」写四件：同步还是异步 + n_steps/线程数 + 熵系数 + 是否共享 RMSProp。
-**来源与判非**：arXiv:1602.01783《Asynchronous Methods for Deep Reinforcement Learning》（ar5iv 全文 WebFetch 200 逐字）+ Stable-Baselines3 2.10.0 A2C 官方文档（WebFetch 200 全文逐字）；OpenAI baselines 博客作交叉。全库 0 机制专节（DQN 仅作 PER/CQL 底座一句，异命题）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+用并行 actor-learner 与 Hogwild 无锁更新替代经验回放；n-step advantage + 熵正则防早收敛。3 独点全文见参考文件。
+
+## 四十四、MuZero：在学到的隐动力学上做树搜索，模型只预测奖励/策略/价值（AI · r836B 2026-11-30 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r836B_MuZero学习模型规划.md`）
+
+§r817B MBPO 学概率动力学做短 rollout、§r834B A3C 无模型并行；本章管**学一个隐式模型，再在其上 MCTS**。
+
+**独点1** 三函数 `hθ(o1..ot)→s⁰`、`gθ(s^{k−1},a^k)→(r^k,s^k)`、`fθ(s^k)→(p^k,v^k)`；只预测 reward/policy/value，隐状态「no special semantics beyond its support for future predictions」，不重建观测。动力学在论文里是确定性的。
+**独点2** AlphaZero 用规则的三处（状态转移/合法动作/终止）全换成单一隐式模型；只在根节点 mask 合法动作、树内不 mask，终止节点也用网络 value；UCB c1=1.25/c2=19652，每次 simulation 最多一次 g 与一次 f，棋盘 800/Atari 50 simulations。
+**独点3** 训练三项 loss+L2、unroll K=5、loss 乘 1/K、dynamics 梯度再乘 1/2；Reanalyze 用最新参数重搜旧轨迹，fresh policy 占 80% updates。Atari 57 游戏 mean 4999.2%/median 2041.1%；边界=确定性动力学、不直接处理不完全信息、Atari ~100 simulations 平台化、真实世界尚属「potentially paving the way」。报「用了 MuZero」写四件：h/g/f 学什么/树内 mask 与终止/unroll 与 loss 口径/Reanalyze 比例。
+**来源与判非**：arXiv:1911.08265 ar5iv 全文 + Nature 588:604-609（均 WebFetch 200 逐字；DeepMind 官方博客两 URL 404 如实登记）。全库 0 机制专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。

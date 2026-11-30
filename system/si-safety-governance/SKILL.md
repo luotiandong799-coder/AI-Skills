@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、synchronizer token、double submit、SameSite、CWE-502、反序列化不可信数据、pickle unpickle、gadget chain、对象注入、serialization filter、allowlist 类白名单、二进制格式危险、Origin/Referer 校验。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)/freeze/hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、Open Redirect、CWE-601、returnUrl、redirect_uri 白名单、协议相对 URL、离站确认页。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster
-version: "2.21.0"
+description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、SameSite、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)/freeze/hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、协议相对 URL。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、T1584.001。
+version: "2.22.0"
 module: SI
 modules: SI,EI
 ---
@@ -465,14 +465,9 @@ Node 官方威胁模型不把「依赖攻击者控制输入的原型污染」算
 **独点3** Log4j 1 是独立路径：EOL 2015、无 Lookups 故风险低，仅配置用 JNDI 时 vulnerable，对应 CVE-2021-4104；缓解=审计配置确保无 `JMSAppender`，无 JMSAppender 的 Log4j 1 配置不受影响。禁把「升 2.x」当覆盖 1.x。
 **来源与判非**：Apache 官方 security 页 + NIST NVD CVE-2021-44228（均 WebFetch 200 全文逐字；OWASP wiki 旧路径 404 弃用）。全库 0 机制专节，豆包自留地 WB 0 落地；不防非 Log4j 日志注入 / Log4j 1 其他配置风险 / 表达式注入；按「增＝加厚现有」0 新建。
 
-## §三十二 r825A · SSTI 服务端模板注入：用户输入被拼进模板文本当指令执行（SI · 2026-11-29 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r825A_SSTI服务端模板注入.md`）
+## §三十二 r825A · SSTI 服务端模板注入（SI · 2026-11-29 实拉；全文见 `references/r825A_SSTI服务端模板注入.md`）
 
-§十五 SSRF 管服务器出网、§8.3 pickle 管模型加载；本章管**模板语法被当指令**——用户输入拼进模板而非作为 data 传入。
-**独点1** PortSwigger 逐字「user input is concatenated directly into a template, rather than passed in as data」；安全写法 `$twig->render("Dear {first_name},", array(...))`（值只作 data）vs 不安全 `$twig->render("Dear ".$_GET['name'])`。payload 服务端求值可致 RCE 全控后端、读任意文件；Kettle「extremely easy to mistake for Cross-Site Scripting (XSS), or miss entirely」，输入还可来自 out-of-band（日志/session 文件的 LFI 变体）。
-**独点2** 两上下文检测：plaintext 注入数学运算 `?username=${7*7}` 输出 `Hello 49` 即服务端求值（常被误判普通 XSS）；code context 先证无直接 XSS 再 `data.username}}<tag>` 跳出语句。通用模糊串 `${{<%[%'"}}%\`；识别引擎靠非法语法报错自曝（如 ERB `<%=foobar%>`），同 payload 多解不可武断——`{{7*'7'}}` 在 Twig=49、Jinja2=7777777。
-**独点3** 防护：优先「不允许用户编辑/提交模板」；业务必须开放用 logic-less 引擎（Mustache）；沙箱只是纵深一层「inherently difficult and prone to bypasses」，Kettle 明言相关技术 currently immature 只能 defense in depth，可退化到 locked-down Docker 容器。模板引擎即 server-side sandbox，放行用户编辑即引入文档未列的严重风险。
-**来源与判非**：PortSwigger Academy + Research 2015 原文（均 WebFetch 200 全文逐字；OWASP wiki 旧路径两处 404 弃用如实登记）。全库 0 机制专节（仅 `wb-execute-discipline` A2A prompt 模板注入异命题）；不防客户端模板注入（jQuery/KnockoutJS）/普通 XSS/有权限账号被沦陷；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
-
+根因=用户输入被拼进模板文本当指令而非作为 data 传入。两上下文分别探测（plaintext `${7*7}`、code context 跳出语句）；防护优先不允许用户提交模板，必须开放时用 logic-less 引擎，沙箱仅纵深一层。3 独点全文见参考文件。
 
 ## §三十三 r827A · 反序列化不可信数据（CWE-502）：数据被当成对象/代码重建（SI · 2026-11-29 实拉，2 独立域官方全文交叉；全文见 `references/r827A_反序列化CWE502.md`）
 
@@ -486,10 +481,15 @@ Node 官方威胁模型不把「依赖攻击者控制输入的原型污染」算
 
 CWE-384 是 Composite：认证/建会话前没作废旧 ID，攻击者先让受害者用已知 ID 登录（≠窃取已发 ID 的会话劫持）。三独点（Composite 定义+四植入通道+四防线验收）全文见参考文件。
 
-## §三十六 r834A · Web 缓存投毒：缓存键之外的输入把恶意响应分发给其他用户（SI · 2026-11-30 实拉，2 独立域官方一手全文交叉，3 独点；全文见 `references/r834A_Web缓存投毒.md`）
+## §三十六 r834A · Web 缓存投毒（SI · 2026-11-30 实拉；全文见 `references/r834A_Web缓存投毒.md`）
 
-§r753C CI 缓存投毒管构建缓存跨工作流投毒、§r812A CORS 管跨源读、§r815A 开放重定向常作载荷；本章管**unkeyed 输入使恶意响应被缓存并分发给其他访问者**。
-**独点1** PortSwigger 逐字两阶段："elicit a response from the back-end that inadvertently contains some kind of dangerous payload" + "make sure that their response is cached and subsequently served to the intended victims"；cache key=请求组件子集（通常 request line + Host），不在其中即 unkeyed；"The poisoned cache is more a means of distribution than a standalone attack"，危害取决于"what exactly the attacker can successfully get cached"与"the amount of traffic on the affected page"——缓存时长不决定危害（可脚本无限重投）。
-**独点2** 构造三步=识别并评估 unkeyed inputs→诱导后端出有害响应→让响应被缓存；Param Miner 自动猜 header/cookie；常见 unkeyed `X-Forwarded-Host`/`X-Host`/`X-Forwarded-Server`/`X-Forwarded-Scheme`/`X-Original-URL`/`X-Rewrite-URL`/language cookie；链式 `X-Forwarded-Host + X-Forwarded-Scheme` 把固定 HTTPS 重定向变任意域重定向可偷 CSRF token。探测必加 cache buster 防误伤真实用户、缓存掩盖输入效果；`Age`/`max-age`/`CF-Cache-Status` 判缓存窗口。
-**独点3** 防御=禁用缓存最稳（"The most robust defense ... is to disable caching"）、只缓存纯静态、不从 header/cookie 取输入、无法禁用则 strip 或加入 cache key；`Vary` 有限（官方 "CDNs like Cloudflare ignore it outright"）；修客户端 XSS 因"only as secure as your weakest point"。报"已防 Web 缓存投毒"写四件：cache key 含哪些/unkeyed 输入是否审计/是否剥离或入键/是否只缓存静态。声明不防 CI 缓存投毒（§r753C）、HTTP response splitting / request smuggling（§r804C，论文另列为独立投毒路径）。
-**来源与判非**：PortSwigger Web Security Academy（cache poisoning 主页 + design flaws 页，均 WebFetch 200 全文逐字）+ PortSwigger Research《Practical Web Cache Poisoning》（独立一手，WebFetch 200 全文逐字）。Cloudflare cache-poisoning 页 404 如实登记。全库 0 机制专节；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+unkeyed 输入诱导后端出恶意响应再被缓存分发给其他用户；Param Miner 猜 header/cookie，验证须 cache buster + 异机取。防御四层=禁缓存/只缓存静态/不从 header 取输入/strip 或入 key。3 独点全文见参考文件。
+
+## §三十七 r836A · 子域接管：DNS 指向已不存在资源，服务商又没验证所有权（SI · 2026-11-30 实拉，2 独立域官方一手全文交叉，3 独点；全文见 `references/r836A_子域接管悬挂DNS.md`）
+
+§十五 SSRF 管服务器被当代理、§r834A 缓存投毒管响应分发；本章管**域名所有权悬空**——记录还在，资源已删或已过期，别人可合法认领。
+
+**独点1** OWASP 两条件=DNS 记录指向不存在/未激活资源 + 服务商未正确验证子域所有权；`A`/`CNAME`/`MX`/`NS`/`TXT` 均可，NS 接管可控制整个 DNS zone。GitHub 迁移不删记录 + 过期域名 CNAME 两类实例；AWS 明示「does not leverage vulnerabilities of AWS services」，ATT&CK T1584.001。
+**独点2** 「DNS 能解析」不是证据——攻击者认领后也成功解析；AWS 要求查自有 Config 资源清单（S3/CloudFront/Beanstalk 模式，跨账号用 Aggregator，外部服务不在范围）。OWASP 黑盒看 `NXDOMAIN`/`SERVFAIL`/`REFUSED`，`whois` 判服务商，HTTP 404 是 GitHub 场景迹象。
+**独点3** 下线顺序是安全属性：先删 DNS CNAME → 等 TTL 过期（3600=最多 1h 缓存）→ 再删资源 → DNS 复查。防御=预防 SOP + Config 规则检测 + Security Hub/SNS 响应 + CloudWatch 监控。报「已防」写四件：SOP 顺序/是否核对自有清单/覆盖的云资源与外部服务/NS 与过期 CNAME 周期巡检。
+**来源与判非**：OWASP WSTG v4.2 WSTG-CONF-10 + AWS Security Blog 2026-06-16（均 WebFetch 200 全文逐字）。全库 0 机制专节（SSRF 异命题）；豆包自留地 WB 0 落地；不防注册商账号失陷与已接管后的取证/通知。
