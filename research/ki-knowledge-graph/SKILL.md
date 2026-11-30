@@ -1,5 +1,5 @@
 ---
-name: research/ki-knowledge-graph
+name: ki-knowledge-graph
 description: 知识图谱 / GraphRAG（Knowledge Intelligence）。当需要从大量文档/语料构建知识图谱、做跨文档多跳问答、全局主题归纳、实体关系推理，或问"GraphRAG 怎么用 / 知识图谱怎么搭 / 文档间关系"时调用。提供 GraphRAG 四阶段（实体关系抽取→Leiden 社区检测→分层社区摘要→local/global 查询）、LightRAG 双层检索与增量更新、图谱何时优于向量 RAG 的判据，以及实体漂移/陈旧图/成本等坑。不用于单点事实查询（向量 RAG 更优）。
 module: KI
 modules: KI,CI

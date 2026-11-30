@@ -1,7 +1,7 @@
 ---
-name: system/workbuddy-claw-wechat-send
+name: workbuddy-claw-wechat-send
 description: Send a text message to the user through the local WorkBuddy assistant's WeChat channel (Claw / weixinClawBot bot). Use this skill when a task requires pushing a notification or result to the user via their connected WeChat bot, e.g. "send me this via WeChat", "push to my WeChat", or an automation that delivers messages through the local assistant's WeChat channel.
-version: "1.0.0"
+version: "1.0.1"
 display_name: 微信助理消息推送
 display_name_en: WeChat Claw Bot Message Push
 description_zh: 通过本地 WorkBuddy 助理已配置的微信通道（Claw / weixinClawBot 机器人）向用户推送文本消息。适用于需要将通知或任务结果经微信送达用户的场景，例如自动化每日资讯推送、定时提醒、任务结果回传等。无需额外申请微信 API 凭证，直接复用本地 settings.json 中已落盘的 botToken 与接收人 userId。发送前会自动以 getupdates 轮询进行会话热身，规避冷 bot 的 session timeout。

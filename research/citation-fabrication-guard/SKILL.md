@@ -1,10 +1,10 @@
 ---
-name: research/citation-fabrication-guard
+name: citation-fabrication-guard
 description: |
   参考文献真实性闸门：AI 给出的任何文献先按「未核实草稿」处理，四核对全过才允许写进正文或据此下结论。
   触发：AI 给的文献/参考文献 / 假文献 / 编造引用 / 文献核实 / DOI 核对 / 综述引用可疑 / 为什么 AI 总给假文献。
   （来源：视频号「学姐keqidian」2026-11-02 主题「为什么 DeepSeek 总给假文献」；方法学自建，不采用视频口播的具体结论。）
-version: 1.0.0
+version: 1.0.1
 module: RI
 modules: RI,KI
 ---

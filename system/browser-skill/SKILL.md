@@ -1,5 +1,5 @@
 ---
-name: system/browser-skill
+name: browser-skill
 description: |
   Use when the user asks to automate their logged-in Chromium browser: visit
   and read pages, fill forms, scrape data, click through flows, regression-test

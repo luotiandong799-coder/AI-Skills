@@ -1,9 +1,9 @@
 ---
-name: meta/pdi-forecasting
+name: pdi-forecasting
 description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·三类规格缺陷·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报三栏/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke 双评分加权/校准优先信息性）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC 收敛（R-hat split+rank/bulk·tail-ESS双达标/诊断只验失败不证收敛）；多变量评分（ES=CRPS高维推广严格适当但相关误设判别力有限/VS测相关仅适当非严格/二者互补·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/非对称τ与1−τ/coverage gap>5pp/skill score对气候基线/单点分位好≠全分布好）；分位数交叉（q90<q80不连贯·单调参数化/事后排序/边际非联合）；split conformal（qhat=⌈(n+1)(1−α)⌉·上限n/(n+1)·set size 是信号）；CUSUM 变点预警（累积偏差·k/h 双侧递推·ARL·小偏移优于 Shewhart·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta 方法（两条 theta 线平均·SES+半斜率漂移·M3 冠军）。EVT极值理论（GEV块最大值/GPD超阈值POT·形状参数c定尾部分族·尾部外推非有限样本覆盖）。Holt-Winters三式指数平滑（level·trend·seasonal·αβ*γ·季节周期m·加法恒定vs乘法随水平·阻尼φ·ETS状态空间·加乘误差区间不同）。
 module: PDI
 modules: PDI,TI,DI
-version: "1.32.0"
+version: "1.32.1"
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
