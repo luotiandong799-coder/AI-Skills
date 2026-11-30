@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、复盘准入触发器、行动项动词门与三类关闭态、决策/结果质量分栏评分、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒与会前准备）；FRAM 功能共振（成功失败同源·涌现·六方面六角·timing/precision两型·耦合放大阻尼·管可变性非消除·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up 才产生改进·引导者只问开放题不下判·正式/非正式双轨·每次行动都过的薄门与事故深挖门并存）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据·与NAT/HRO分工）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因·量化=频率×条件概率）。 FMEA/FMECA（RPN序数伪精度·AP严重度主导）HFACS人为因素分类（四层主动vs潜伏·19类·归因停操作员=把症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·OSHA五年再验证·与FMEA/HAZID分工·Delta漂移再验证）·鱼骨图/石川图（因果图·5M1E/6M·鱼头右原因型左对策型·头脑风暴后归并·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（Reason1990/RobLee命名·孔洞对齐汇合·主动vs潜在缺一不成事故·无定量·STAMP互补·HFACS后继）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·所以倒读·対処≠対策·分支计数门1vs2+）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供无责复盘仪式、Kolb体验学习循环CE/RO/AC/AE、复盘准入触发器、行动项动词门与三类关闭态、决策/结果质量分栏评分、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒与会前准备）；FRAM 功能共振（成功失败同源·涌现·六方面六角·timing/precision两型·耦合放大阻尼·管可变性非消除·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up 才产生改进·引导者只问开放题不下判·正式/非正式双轨·每次行动都过的薄门与事故深挖门并存）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据·与NAT/HRO分工）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因·量化=频率×条件概率）。 FMEA/FMECA（RPN序数伪精度·AP严重度主导）HFACS（四层主动vs潜伏·归因停操作员=症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·OSHA五年再验证·与FMEA/HAZID分工·Delta漂移再验证）·鱼骨图（因果图·5M1E/6M·鱼头右原因左对策·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·无定量·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计·共享SA·SA错≠决策错）
 module: RI
 modules: RI,EI
-version: "2.21.0"
+version: "2.22.0"
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -395,19 +395,7 @@ DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pul
 ## r804A · Tripod Beta 事故树（全文下沉 `references/r804A_TripodBeta事故树.md`）
 
 Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常事件倒推；先查屏障存在/可用/有效/被正确使用再追人因（三层因果：直接→前提→潜在）；培训不是万能措施。与蝴蝶结/HFACS/CAST/FTA 分工。
-## r806B · MORT（管理监督与风险树）：把「发生了什么」与「为什么允许它发生」分两侧查（RI · 2026-11-25 实拉，≥3 独立域一手交叉）
-
-### 三独点
-- **what / why 双侧检查表，不是又一条单因链**：DOE 核能手册 Appendix G 逐字把 MORT 定义为「a checklist of what happened (less-than-adequate specific barriers and controls) and why it happened (less-than-adequate management)」，四步固定：①把问题列为顶事件 ②在 what 侧识别哪些屏障/控制出了问题 ③**对每个屏障问题**在 why 侧找允许该问题的管理要素 ④逐条描述不足并汇总 findings。判据：复盘只停在 what 侧（「屏障失效／操作员误操作」）只完成一半，必须对每个屏障问题追到 why 侧管理要素（政策/计划/程序/资源/监督）。
-- **MORT 是理想管理程序的 1500+ 元素基准树，比 FTA 更泛化**：DOE/EG&G《MORT User's Manual》Rev.3（Knox & Eicher，1992，DOE/SSDC-76-45/4-Rev.3）逐字「MORT is a comprehensive analytical procedure that provides a disciplined method for determining the causes and contributing factors of major accidents. Alternatively, it serves as a tool to **evaluate the quality of an existing system**. While similar in many respects to fault tree analysis, **MORT is more generalized and presents over 1,500 specific elements of an ideal 'universal' management program**」。分析树七步＝定顶事件→熟悉系统→构树→验树→评树→权衡→给管理层建议；构树只用「necessary and sufficient」的致因事件、按系统复杂度尽量简。与 §r779C FTA/ETA（布尔割集与条件概率路径）、§r804A Tripod Beta（Trio AND 门+三层因果）、§r791C 蝴蝶结（屏障路径图）分工：MORT 多出的是**管理系统完整性基准 + what/why 双侧**，可用于评价尚未出事的现有系统。
-- **findings 按元素打勾计频，判「哪个管理要素最普遍不足」**：同一 DOE 手册 Appendix G 给出 MORT-Based Root Cause Analysis Form：每条 finding 在左栏、对应 MORT 元素下打勾（**一条 finding 可命中多元素**），汇总各元素勾数，逐字「The relative number of checks under each MORT element (the sum of all the findings) is a measure of **how widespread the element inadequacy is**. The results guide the specific and generic corrective actions」。判据：单条 finding 只定位个案，跨 finding 的元素频次才暴露系统性缺陷；某元素被打勾 1 次与 12 次的处置层级不同（个案修复 vs 体系整改）。
-
-### 来源与诚信
-- `https://www.osti.gov/biblio/10143501` + `http://osti.gov/biblio/7041102`（美国能源部 OSTI 官方 MORT User's Manual Rev.3 元数据与摘要，WebFetch/WebSearch：1,500+ 元素、evaluate quality of existing system、more generalized than FTA、1992-02-01）
-- `https://www.osti.gov/servlets/purl/5292729`（DOE《Standardization Guide for Construction and Use of MORT-Type Analytic Trees》，**WebFetch 失败取 WebSearch 全文逐字**，如实登记非全文渲染：分析树源于 1960s 航天 FTA、DOE 全机构采用、7 分析步骤、necessary and sufficient 构树原则、positive/success 与 negative/fault 树两用）
-- `https://nuclearpowerradiation.tpub.com/nst1004/Appendix-G-Management-Oversight-And-Risk-Tree-Mort-Analysis-64.htm`（DOE 核能与辐射手册 Appendix G，WebFetch 200 全文逐字：Mini-MORT 四步、barrier 定义、ORPS cause codes、打勾频次解释）
-- **判非**：全库 SKILL.md / module-memory 对 `MORT` / `Management Oversight and Risk Tree` 0 专节；`meta/ri-retrospective` §r800A 只在结尾一句提 MORT 两大核心=change analysis+barrier analysis（未立论，按「合」登记不复述）；FTA/ETA/HFACS/AcciMap/Tripod Beta/蝴蝶结均为异命题。豆包自留地 WB 0 落地。
-
+## r806B · MORT（全文下沉 `references/r806B_MORT.md`）
 
 ## r810B · 偏差正常化 normalization of deviance（全文下沉 references/r810B_偏差正常化.md）
 
@@ -490,3 +478,14 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3 分支计数门：1 支直接单链，2+ 支先横向穷举再逐支下钻**：Card 2017 BMJ Qual Saf 批评（AHRQ PSNet 摘要）逐字「oversimplifies multi-causal failures」——两人同事故常在 Why#1 选不同起点、产出不相容根因。5 Whys 失败模式=Tunnel vision（picks one branch and ignores co-causes）。正确序列=鱼骨横向铺开（§r819B）→证据剪枝→对 top 1–3 支分别跑 5 Whys→每根因配 owner 与检查日期；安全关键需 AND/OR 门升级 FTA（§r779C），上线前改用 premortem（§r824B）。行动项须过「明天换个新员工照做也能止住复发」门。与 §5.2 一句提及、§5.3 Google SRE 无责五问（复盘议程异命题）分工。
 
 **来源与判非**：`https://artoflean.com/reference/five-why/`（Art Smalley，Updated 2026-05-30，WebFetch 200 全文逐字）· `https://frameworklist.com/compare/five-whys-vs-fishbone`（2026-11-24 复核，WebFetch 200 全文逐字，Graban/Card 2017/BRANCH-COUNT GATE/CrowdStrike 291）· WebSearch 快照交叉 peakboard/stepsandstops/AHRQ PSNet。`5 Whys` 在 §5.2 为 2 行提及、prompt-library-40 为提示词模板、r819B 引石川图一句，均异命题不复用；豆包自留地 0 落地。逐字全文与判非见 `references/r831B_5Whys根因链.md`。
+
+
+## §r833B · 情景意识 SA：决策之前还有一层「看见—理解—预见」（RI · 2026-11-30 实拉，日本医疗安全学会 WebFetch200 全文 + NAP/Springer/CDC 逐字交叉，3 独点；全文见 `references/r833B_情景意识Endsley.md`）
+
+**独点1 SA 是决策前的独立一层，不是信息量别名**：Endsley 1988 定义 L1 时空间内元素知觉/L2 意义理解/L3 近未来状态预测；NDM 链是 SA→Decision→Action，SA 为第一段。只问"做了什么决定、结果如何"漏掉上游——SA 错本身产出错决策，即便决策在当时信息下合理。SA 受 mental model 与 active goal 塑造（日本医疗安全学会逐字），同一批数据在不同目标/心智模型下形成不同 SA，"信息都在场"≠"SA 到位"。与 §r742C 决策/结果质量分栏互补：那节分决策与结果，本节补决策之前。
+
+**独点2 团队 SA ≠ 个体 SA 求和**：team SA=「每个成员具备其职责所需的 SA」，"某些人有信息但需要的那个人不知道"仍判不足；shared SA=成员在共享 SA 需求上持有相同 SA。复盘须按角色分别列三级 SA 需求与断点，不写笼统"团队不了解情况"。NAP 2022 把同一套搬进 human-AI teaming：人还须对 AI 的当前/预测性能、状态、系统已知信息具备 SA，否则监督失效。
+
+**独点3 三层归因 + 新技术打断的边界**：L1 没看到/误看、L2 看到但理解错、L3 理解对但没预见。NIOSH 矿业实证边界：新技术下例行任务不费力，异常一出现操作者因无法准确评估风险而过载——SA 复盘专查异常分支，不只看例行表现。验收固定：复盘给「L1/L2/L3 各自成立与否 + 证据锚点 + 按角色 SA 需求表」，缺层判不完整。与 §r826B 屏障孔洞汇合、§r779C FTA/ETA 致祸路径、HFACS 分类学分工，SA 管决策前认知层不替代因果结构分析。
+
+**来源与判非**：`https://www.jpscs.org?p=1748/`（日本医疗安全学会 2024-04-11 WebFetch 200 全文逐字：定义/三阶段/2000 三层级/mental model+active goal/两条 Endsley 题录）· NAP 2022 ch4 + Springer 2023 2:44 + CDC NIOSH PDF（WebSearch 逐字，NAP WebFetch 本地回退失败如实登记）。`情景意识`/`situation awareness`/`Endsley` 全库 0 专节。逐字全文与判非见 `references/r833B_情景意识Endsley.md`。

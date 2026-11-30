@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体·耦合效应）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关·Se/Sp联合置信域）、多重检验校正、FWER、FDR、Bonferroni、Holm、Benjamini-Hochberg、q值、family边界、假阳性膨胀、SelfCheckGPT、采样一致性幻觉检测、零资源黑盒、AUC-PR、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、保序预测、覆盖保证、非一致分数、split conformal、CQR、marginal/conditional coverage、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、基准污染、去污染、n-gram overlap、成员推断MIA、推理时去污、模糊重复、对抗验证、数据集偏移、covariate shift、域分类器、ROC AUC分布相似度、特征漂移归因、对抗验证集、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、limits of agreement、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、interchangeability、评分者间信度IRR（kappa/ICC/alpha·kappa悖论·信度≠效度）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5·极差vs ANOVA·10×3×3盲测）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分≠更准）·Grubbs异常值检验（G=max|Yi−Ȳ|/s·α/(2N)·正态前提·掩蔽·禁迭代·换ESD/ROUT·检出≠该删）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·漏斗图/Egger检验（截距=小研究效应≠发表偏倚·k≥10·OR换Harbord/Peters·contour-enhanced）
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体·耦合效应）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关·Se/Sp联合置信域）、多重检验校正、FWER、FDR、Bonferroni、Holm、Benjamini-Hochberg、q值、family边界、假阳性膨胀、SelfCheckGPT、采样一致性幻觉检测、零资源黑盒、AUC-PR、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、保序预测、覆盖保证、非一致分数、split conformal、CQR、marginal/conditional coverage、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、基准污染、去污染、n-gram overlap、成员推断MIA、推理时去污、模糊重复、对抗验证、数据集偏移、covariate shift、域分类器、ROC AUC分布相似度、特征漂移归因、对抗验证集、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、limits of agreement、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、interchangeability、评分者间信度IRR（kappa/ICC/alpha·kappa悖论·信度≠效度）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5·极差vs ANOVA·10×3×3盲测）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分≠更准）·Grubbs（G=max偏差/s·掩蔽禁迭代·检出≠该删）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10·contour）·竞争风险/Fine-Gray（CIF≠1−KM·cause-specific vs subdistribution·风险集·HR不可互换）
 module: VI
 modules: VI,EI
-version: "1.28.0"
+version: "1.29.0"
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -474,3 +474,14 @@ version: "1.28.0"
 **独点3 contour-enhanced 定位缺失区决定解释**：缺失落在非显著区⇒非报告偏倚可信；落在高显著/有利区⇒更可能是其他原因。静脉镁心梗案例——小研究提示获益、ISIS-4（58050 例）否定，Harbord/Peters p<0.001/0.002，随机效应因 I²=68% 让小研究主导而「看似有益」，真因是方法学缺陷或标准治疗变化（MAGIC 同样阴性）。与 TI 域 r813A **MR-Egger（诊断工具变量方向性多效）异命题，不互引**。
 
 **来源与判非**：`https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-13`（WebFetch 200 全文逐字，五来源/≥10/SE 雷同/OR-SMD 不建议原始 Egger/固定 vs 随机）· `https://www.bmj.com/content/343/bmj.d4002`（Sterne 2011 BMJ 343:d4002 WebFetch 200 全文逐字，Box1/Box2/contour/τ²/静脉镁）。`funnel plot`/`漏斗图`/`发表偏倚` 全库 0 命中；Egger 15 命中全在 TI 域 MR-Egger 异命题。逐字全文与判非见 `references/r831A_Egger漏斗图不对称.md`。
+
+
+## §r833A · 竞争风险与 Fine-Gray：把竞争事件当删失会高估绝对风险（VI · 2026-11-30 实拉，Clinical Biostats WebFetch200 全文 + ISPOR/PMC/Stata 逐字交叉，3 独点；全文见 `references/r833A_竞争风险与FineGray.md`）
+
+**独点1 竞争事件不是删失，先定 estimand 再选模型**：竞争事件=阻止目标事件作为首事件被观察到的事件；当非信息删失处理会让 KM 的 1−S 高估绝对发生率并违反独立删失假设（ISPOR 逐字「violates the assumption of independent censoring」）。病因/机制问题（是否改变 still event-free 人群的瞬时率）→ cause-specific Cox；预后/绝对风险问题（真实世界到 t 实际累计发生多少）→ CIF + Fine–Gray。目标事件本身是死亡时死亡不是竞争事件，标准 Cox 即可；同一研究两套模型并存是问题变了不是矛盾。
+
+**独点2 两 hazard 风险集不同，HR 不可互换、符号可相反**：cause-specific `λ_k` 分母=尚未发生任何事件者；subdistribution `λ*_k=f_k/(1−F_k)` 分母=尚未发生目标事件者，已发生竞争事件者仍留在分母。累计量 `F_k(t)=∫S(u)λ_k(u)du`、`S=exp(−∫Σλ_j)`，竞争事件通过压缩 event-free 人群改变 CIF。算例 `λ_A=0.08/λ_B=0.12` 五年 CIF≈25.28%，而 `1−e^(−0.08×5)≈32.97%` 是无竞争事件世界的风险不是观测世界发生率；`exp(−0.40)=0.67` 是瞬时率低 33% 非 CIF 低 33%，`exp(0.25)=1.28` 是亚分布尺度速率非"某时刻概率高 28.4%"。报告固定四件：事件类型/所建 hazard/比较与风险集/绝对风险 CIF 值。
+
+**独点3 验收与边界**：①先声明 estimand；②有竞争事件禁用 1−KM 报发生率；③不得把两个 HR 当同一 risk ratio 挑着报；④给有意义时点 CIF。与 §二十六 生存分析（单事件右删失）、r756B 多重检验（family 错误率）异命题不复用。竞争事件迁移为"结论被先发生的另一结果截断（任务取消/样本退出）"按 rules/08 §五标推断，不作统计实证。
+
+**来源与判非**：`https://www.clinicalbiostats.com/tutorials/graduate-statistics-econometrics/cause-specific-and-subdistribution-hazards`（WebFetch 200 全文逐字：两 hazard 定义/风险集/两个算例/系数解释/常见错误）· ISPOR 2017 PDF + PMC5326634 + Stata Gutierrez 2010 PDF + Zhen Lu 2026-04-04（WebSearch 逐字，PMC/Stata 页 WebFetch 失败如实登记）。`competing risk`/`Fine-Gray`/`亚分布`/`竞争风险` 全库 0 专节。逐字全文与判非见 `references/r833A_竞争风险与FineGray.md`。
