@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.58.0
+version: 1.59.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -692,3 +692,10 @@ modules: MI,KI
 - **★文件源 vs 表源按"谁在写"选，不按数据形态选**：文件（PDF/DOCX/TXT/CSV）适合**很少变**的文档、政策、指南，更新方式=重新上传；表适合**持续变**的行数据，由 flow 实时写入，agent 读到的就是当前真相。→ 判据：**已有 flow 在写这份数据，就用表源**——否则要维护一次"重新上传"的人工步骤，而这一步一定会被忘。**提升层**：工具/工作流。
 - **知识只声明"能查什么"，"什么时候该查"必须写进指令**：原文示例"**Before answering pricing questions, check the pricing table. Never quote a figure that isn't in it.**"；知识本身不会告诉 agent 何时去查。→ 判据：**接知识库必须同时写"触发条件 + 不许凭记忆回答"两句**，否则 agent 仍会用参数化记忆抢答。**提升层**：可复用 Skill。
 - **提升层**：工作流（检索面接入）/ 工具（依赖自检）。触发词：pgvector 缺失知识库隐藏、Embeddings capability、借用聊天 key、instructions vs knowledge、每次运行全量读、三百页零成本、文件源 vs 表源、已有 flow 写数据就用表、Before answering check the table。
+
+## r1016B · 导入的三种失败语义：满则静默截断 · 解析失败整批拒绝 · 模板导入先删后建（来源：Activepieces 官方《Import and export》`activepieces.com/docs/tables/import-export.md` 3,058B / `0aa7f13a3b4b`，2026-12-01 r1016B 实拉；逐串命中 `the remaining rows are dropped without an error, so check the record count afterwards` / `If a CSV can't be parsed, the import fails rather than importing part of it` / `deletes all of its fields and records, then rebuilds it from the file. There's no undo` / `A row whose cells match no column is imported as an empty record`）
+- **★同一次导入有两种相反的失败语义：解析不了就整批不导，装不下就静默截断**：解析侧——"**If a CSV can't be parsed, the import fails rather than importing part of it**"；容量侧——表默认 **10,000 条**，"**A file with more rows than the table has room left for still imports, but only up to that limit and the remaining rows are dropped without an error, so check the record count afterwards.**"→ 判据：**"导入成功"必须配一条独立的条数断言**——全有或全无的语义只保护"格式错"，不保护"装不下"；把成功提示当全量落地，是最常见的静默数据丢失。与 kg r955B-4"宁拒不写"互补：那条防坏输入，本条防好输入装不下。
+- **★JSON 模板导入已有表 = 先删光字段与记录再按文件重建，且不可撤销；但文件格式不对时"什么都没变"**：原文"**Importing a template into an existing table deletes all of its fields and records, then rebuilds it from the file. There's no undo.**"，配套"**Activepieces checks the file before changing anything. If the file doesn't match the format below, the dialog shows which column or part of the file is wrong and nothing is imported.**"→ 判据：**这是"失败原子、成功破坏"型操作**——校验通过才是危险时刻；执行前必须有一次可回滚的导出，别把"它会先检查"误读成"它会保护我的数据"。
+- **★映射键是 `externalId` 不是列名：单元格只在 `fieldId` 命中某列 `externalId` 时才写入，整行都不命中会被导入成一条空记录**：原文"**A cell's value is only imported when its `fieldId` matches a column's `externalId`. A row whose cells match no column is imported as an empty record.**"，并要求"**The table and every column need an `externalId`**"。→ 判据：**导入前先比对"文件里的键"与"表里的稳定键"**——用显示名当映射键，改名一次就全表错位；空记录不是失败信号而是映射失败信号，导入后要查"有没有全空行"。
+- **★备份面要分清"平台备份"与"业务副本"：表数据在自家数据库里，跟着实例备份走；定期 CSV 导出是给"最舍不得丢的那几张表"的廉价副本**：原文"**Table data lives in your Activepieces database. If you self-host, it's covered by your normal database backup**"，以及"**A periodic CSV export is a cheap extra copy for the tables you'd hate to lose.**"→ 判据：**备份策略按"恢复粒度"分层**——整库恢复解决实例级灾难，单表 CSV 解决"误删一张表/一次模板导入"，两者不能互相替代。
+- **提升层**：工作流（导入验收与回滚）/ 治理（映射键与备份分层）。触发词：满则静默截断、10,000 条上限、解析失败整批拒绝、导入后核对条数、模板导入先删后建不可撤销、校验通过才危险、externalId 映射键、全空行=映射失败、整库备份不替代单表导出。

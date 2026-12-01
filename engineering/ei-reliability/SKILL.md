@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.58.0
+version: 2.59.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -586,3 +586,10 @@ version: 2.58.0
 - **★默认整点调度会自己制造高峰，错峰是第一条治理手段**：原文直白——**Every Hour / Every Day 都从整点 :00 起步**，很多 flow 用它们就会同时进队；建议改用 Cron 表达式错开（`5 * * * *` 每小时 :05、`25 9 * * *` 每天 9:25）。配合两条：**flow 跑 9 分钟就占 9 分钟队列**（拆短/删无用步骤）；**循环里 Call Flow 或 Stream CSV 会一次拉起成百上千个 run 把整个项目的队伍填满**，正确做法是"每批多放几条、少起几个 run（如 200 行/run，而不是 1 或 50000）"。→ 判据：**容量问题先看触发时刻分布**，再看单次时长，最后看扇出规模——三者任一是"同时"，队列就长。**提升层**：工作流。
 - **★队列存在 Redis 里：Redis 丢数据 = 排队中的 run 永远停在 Queued，不会自愈**：原文"**If Redis loses its data, runs that were waiting stay in Queued and never start. Use a Redis setup that keeps its data on disk**"。另有一条隔离副作用：**worker group 是硬隔离**——组里的 worker 全离线时，该项目的 flow **等待而不会回落到共享 worker**。→ 判据：**"排队中"要能区分"在等容量"与"已经丢了"**（队列持久化 + 队列健康面板是前提）；隔离换来"不被邻居挤"，代价是"没有降级路径"。**提升层**：工具/治理。
 - **提升层**：工具（队列语义、计时起点）/ 工作流（错峰与扇出治理）。触发词：Queued 状态、time in queue 不计入 10 分钟、时钟从 run 开始、触发器轮询 5 分钟、webhook 无等待、Test 高优不计额、webhook 高优、Every Hour 整点、Cron 错峰 :05、9 分钟占 9 分钟、Call Flow 循环填满队列、200 行一批、Redis 丢数据永远 Queued、worker group 无回落。
+
+## r1016B · 重试的两种语义：续跑保留前序输出但跑在旧版本 · 全量重跑用新版本但重放全部副作用（来源：Activepieces 官方《Debugging Runs》`activepieces.com/docs/flows/debugging-runs.md` 2,953B / `d0bc161b7c73`，2026-12-01 r1016B 实拉；逐串命中 `The same run continues from the step that failed` / `It runs on the flow version that the run started on, so a change to the flow does not apply` / `A new run starts on the latest published version of the flow, with the same trigger data. Every step runs again` / `A retry needs permission to edit runs. A viewer cannot retry`）
+- **★重试不是一种操作而是两种，选错的代价分别是"用旧代码验证新问题"和"重放全部副作用"**：①**From failed step**——"**The same run continues from the step that failed. The steps before it keep their output and do not run again. It runs on the flow version that the run started on, so a change to the flow does not apply.**"；②**On latest version**——"**A new run starts on the latest published version of the flow, with the same trigger data. Every step runs again.**" 官方给的选法：**故障来自 flow 外部**（连接过期、服务宕机、数据已修好）→ 续跑；**你修的是 flow 本身**→ 先发布，再全量重跑。→ 判据：**先问"我改的是代码还是环境"**——改了 flow 还用"从失败步续跑"，等于拿旧版本跑新假设，改动静默不生效；反过来，外部故障修好后用"最新版本全量重跑"，会把已经成功的前序步骤再做一遍（写库、发信、扣款全部重放）。
+- **★续跑的隐含前提是"前序步骤的输出仍有效"：它连版本都不换，只换执行位置**：原文明确续跑"runs on the flow version that the run started on"——**不是"从失败步开始的一次新运行"，而是"那次运行的后半段"**。→ 判据：**续跑只适合幂等且前序结果可复用的链路**；若前序步骤写的是外部系统且已被别人改动，续跑得到的是"基于旧快照的新结果"，比全量重跑更难发现错。
+- **★重试有三道准入：只对失败 run 出现、需要编辑 run 的权限（viewer 不能）、超过项目数据保留期不能重试且面板已无 input/output**：原文——"**From failed step shows only for a run that failed**"、"**A retry needs permission to edit runs. A viewer cannot retry**"、"**A run older than the execution data retention of the project cannot be retried**"，并且"**Run data, files included, is kept for the execution data retention of your project. After that, the run shows no input or output.**"→ 判据：**"可重试"是有窗口的能力，不是历史任意一点**——排障要在保留期内做；把重试按钮当成"永久回放"会在关键事故后两天失效；只读角色看到按钮消失，别误判成功能坏了。
+- **★批量重试把"逐个判断"换成"一次确认"，副作用也是批量的**：原文"**To retry many runs at once, select them in the Runs table and click Retry**"。→ 判据：**批量重试前先按失败原因分组**——同一原因（连接过期）可整批续跑，不同原因混在一批里只能全量重跑，等于把"改代码"和"修环境"两种处置混成一种；批量动作的确认框是最后一道人工闸，不是形式。
+- **提升层**：工作流（重试决策树）/ 工具（运行版本与保留期语义）。触发词：From failed step、On latest version、续跑不改版本、前序输出保留、全量重跑重放副作用、外部故障续跑、改 flow 先发布再全量、viewer 不能重试、保留期外不能重试、批量重试先分组。
