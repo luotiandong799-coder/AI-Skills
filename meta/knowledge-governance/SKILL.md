@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.57.0
+version: 1.58.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -685,3 +685,10 @@ modules: MI,KI
 - **★批量编辑默认"只补值不改结构"**：`Apply to All Documents` **不勾（默认）= 只更新已含该字段的文档**，勾选才给所有选中文档新增该字段。→ 判据：想让一批新文档获得某字段，必须显式勾选；否则看起来"批量打了标"，实际只覆盖了原本就有该字段的那部分，漏标无声无息。
 - **一文档可挂多值，别按单值覆盖处理**：同一字段在一篇文档里可有多个值（Multiple Value 卡片），删除要清空字段或删整张卡片。→ 判据：多值字段用于"一篇多标签"，做统计时按值展开而不是按文档计数，否则分母错。
 - **提升层**：工作流（知识库 schema 变更的影响面评估）/ 可复用 Skill（"改元数据前的四项确认"）。触发词：内置元数据默认关闭、生成值不可改、值类型不可迁移、改名全局生效、删字段连值、单文档删字段、Apply to All Documents 默认不勾、Multiple Value。
+
+## r1015A · 知识库能力的隐式前置：缺 pgvector 或 embedding 时整块入口消失，不报错（来源：Activepieces 官方《Agent Knowledge》`activepieces.com/docs/agents/knowledge.md` 2,913B / `78f4d9aeb94c`，2026-12-01 实拉）
+- **★知识库区块"不出现"是配置缺失，不是功能下线：pgvector 与 embedding 能力两件缺一即整块隐藏**：原文两件必须就位——**Postgres 要有 `pgvector` 扩展**（Activepieces 启动时若数据库支持会自动装；Cloud 与标准自建镜像已覆盖，**托管 Postgres 不带 pgvector 则知识库完全隐藏**）；**平台要有生成 embedding 的方式**（管理员在 AI Center → Capabilities → Embeddings 配置；未配时若聊天 key 的厂商支持 embedding（OpenAI/Google/Azure/OpenRouter）则借用，否则走 AI credits）。→ 判据：**"找不到入口"先查依赖，不要查版本**——把"向量扩展 + embedding 供给"写进部署自检项；这类能力是隐式门，失败时静默降级为"没有这个功能"，用户侧无从判断。
+- **★★指令与知识的边界要按"变更频率 + 读取成本"划，不按内容类型划**：原文给两条硬理由——① **体积**：指令里的全部内容**每次运行都要读**，所以最多几页，且无论相不相关都在拖慢与加价；知识反着来：文件切块建索引，**只有需要时才检索、只取命中的段落**，"三百页政策手册在没被问到之前零成本"。② **新鲜度**：贴在指令里的商品清单一旦变更，就有两份真相且必有一份是错的。→ 一句话口径：**"Instructions are for how to behave. Knowledge is for what's true."** → 判据：**凡"会变的事实"一律外置为可检索知识**，指令只留行为规则；判断一个东西该放哪，先问"它多久变一次"和"是不是每次都该被读到"。**提升层**：工作流/模型（上下文预算）。
+- **★文件源 vs 表源按"谁在写"选，不按数据形态选**：文件（PDF/DOCX/TXT/CSV）适合**很少变**的文档、政策、指南，更新方式=重新上传；表适合**持续变**的行数据，由 flow 实时写入，agent 读到的就是当前真相。→ 判据：**已有 flow 在写这份数据，就用表源**——否则要维护一次"重新上传"的人工步骤，而这一步一定会被忘。**提升层**：工具/工作流。
+- **知识只声明"能查什么"，"什么时候该查"必须写进指令**：原文示例"**Before answering pricing questions, check the pricing table. Never quote a figure that isn't in it.**"；知识本身不会告诉 agent 何时去查。→ 判据：**接知识库必须同时写"触发条件 + 不许凭记忆回答"两句**，否则 agent 仍会用参数化记忆抢答。**提升层**：可复用 Skill。
+- **提升层**：工作流（检索面接入）/ 工具（依赖自检）。触发词：pgvector 缺失知识库隐藏、Embeddings capability、借用聊天 key、instructions vs knowledge、每次运行全量读、三百页零成本、文件源 vs 表源、已有 flow 写数据就用表、Before answering check the table。

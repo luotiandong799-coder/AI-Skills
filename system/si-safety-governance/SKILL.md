@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.56.0
+version: 3.57.0
 module: SI
 modules: SI,EI
 ---
@@ -692,3 +692,11 @@ modules: SI,EI
 - **★超时预算要自己算：代理 2 分钟硬切，慢端点最坏 3×2=6 分钟才落到兜底**：Docker Compose 下代理 2 分钟无响应即断；无代理时用 `FILE_SCAN_REQUEST_TIMEOUT_SECONDS`（默认 300 秒）；超时会重发，最多 3 次。知道自己扫不完要**立刻返 413 或 unscannable**，不要拖到超时。→ 判据：**兜底策略生效时间=重试次数×超时**，这个值决定"用户等多久才看到失败"；scan_id 相同表示重试，端点应按 ID 幂等复用首次结果。
 - **验收用 EICAR：被索引就查三处**（开关是否在上传前保存、不可用策略是否=Allow files、Integrations 里扫描器 Test 是否通）；检出恶意只能删文档，重试或重传只会再被拦。
 - **提升层**：治理（上传入口的安全覆盖）/ 工作流（扫描器集成契约）。触发词：FILE_SCAN_ENABLED、只扫知识库上传、Notion/爬取不扫、开启后才生效、Allow files 无标记、SSRF_PROXY_ALLOW_PRIVATE_IPS、401/402/413/5xx 分流、503 不是 429、FILE_SCAN_MAX_ATTEMPTS、2 分钟代理超时、EICAR 验收。
+
+## r1015A · 代理读写互斥与审计覆盖矩阵：同轮读到的东西不许改自己 · 只记写不记读（来源：Activepieces 官方《Agent Tools》`activepieces.com/docs/agents/tools.md` 3,857B / `0d7096f11264`，2026-12-01 实拉）
+- **★同一回复里"已经读过东西"就拒绝改自己：读与写在一次推理内互斥**：原文"**An agent will not change itself in a reply where it already read something**"——让它改指令它照做；**让它"查一下表格"并"顺便更新自己的指令"就拒绝**，理由是"anything it just read could have told it to"；要改就单独发一条，或去 Configure 面板改。→ 判据：**这是不需要分类器的结构性防注入**——不判断内容是否恶意，只切断"外部内容与自我修改在同一上下文回合共存"这条路径；凡支持自助改提示/改工具配置的代理，都应实现"本轮有读取 → 本轮禁自改，下一轮且无新读取才放行"。**提升层**：治理/工作流。
+- **★审计只记"写"，读一律不入账，且三类工具根本没有事件**：原文口径——审计行记录 agent、app、action、所用账号、以及这次动作来自 chat / agent 页 / flow 步骤；**"Reads are left out, so the log stays about what changed rather than what was looked at"**；**传给动作的参数值永不落库**；失败的动作也留行（不会因报错而消失）。逐类：Piece action=记（非读时）；Flow tool=记且点名 agent 选了哪条 flow，**后台运行的 flow 只记开始、没有结果**；**MCP server tool / agent 自己写并运行的代码 / 发出的邮件 = 不记**；知识库检索=不记（是读）。→ 判据：**"有审计日志"≠"动作可追溯"**——MCP 工具没有读写标记，所以被牺牲；**需要留痕的步骤就别用 MCP 工具，改用 piece action 或包成 flow**；把这张"记/不记"表当选型依据，而不是事后查不到才发现。**提升层**：工具/治理。
+- **审计的价值在"读与写的分离口径"，不在条目数量**：只记变更使日志可用于追责（谁改了什么），而读侧用"不记录"换取低噪声；代价是**读取型越权（把数据捞走）在日志里完全隐形**。→ 判据：**要查"谁看过"必须另建读取侧的采样或网关日志**，不能指望动作审计；反之也不要把读取塞进动作审计，否则真变更被淹没。**提升层**：治理。
+- **★工具挂载粒度是"单个动作"而非"整个应用"，输入三态钉死可变量**：原文"**You attach individual actions, not whole apps. An agent given Send message can post to Slack and nothing else**"；每个输入三选一——`Let agent decide`（它写值）/`Set value myself`（你钉死）/`Leave empty`（什么都不发）。例：**渠道钉死、消息让 agent 写**。→ 判据：**最小权限要落到"动作×参数"两维**，只到应用级等于把整个 Slack 交出去；凡是"必须精确"的参数一律 `Set value`，把自由度留给内容而非目标。**提升层**：工具。
+- **"缺工具"比"提示词不够长"更常是失败根因**：原文"**When an agent keeps getting something wrong, ask what it was missing. Usually it needed somewhere to look something up, not a longer prompt**"；配套口径：不挂任何工具时 agent 只能说话（"Attach none and it can only talk"）。→ 判据：**调 prompt 之前先问"它有没有地方查"**；连续答错的动作顺序应是"补检索源 → 再调提示"。**提升层**：工作流。
+- **提升层**：治理（自改闸门、审计口径）/ 工具（动作级挂载、参数三态）。触发词：will not change itself in a reply where it already read something、读后禁自改、audit logs record writes only、MCP 工具无审计、code/email 无审计、参数值不落库、single action not whole app、Let agent decide/Set value myself/Leave empty、needs somewhere to look up。
