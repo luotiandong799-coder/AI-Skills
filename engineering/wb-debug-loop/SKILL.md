@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.385.0
+version: 1.386.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -597,3 +597,10 @@ modules: RI,TI
 
 ## r1007C · 错误签名反查：GCS S3 互操作 SignatureDoesNotMatch = AWS SDK 校验和默认变了，不是密钥错（来源：activepieces 官方文档 `install/configure-operate/setup-s3.md` 3,962B `04e71681dda2` GCS 段，2026-11-21 r1007C 一手实拉逐串命中 `The AWS SDK (>= 3.729) defaults to CRC32 checksums and aws-chunked payloads on PutObject, which GCS's S3-interop endpoint rejects with SignatureDoesNotMatch` / `AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED` / `AWS_RESPONSE_CHECKSUM_VALIDATION=WHEN_REQUIRED`；全库 SignatureDoesNotMatch/aws-chunked/WHEN_REQUIRED 0 命中；与 debug r349C/r352B 分工——那两条管重放版本语义，本条管跨云互操作的错误签名→病因映射）
 - **★SignatureDoesNotMatch 在 GCS 互操作端点上的第一嫌疑是 SDK 校验和默认，不是凭据**：GCS 走 S3-interoperability 端点（`AP_S3_ENDPOINT=https://storage.googleapis.com` + HMAC keys 当 access key/secret）。**AWS SDK ≥3.729 的 PutObject 默认带 CRC32 校验和与 aws-chunked 载荷，GCS 互操作端点拒收并报 SignatureDoesNotMatch**——错误签名指向"签名不匹配"，真因是"请求形状变了"。修法：**app 与 worker 两类容器都要设** `AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED` + `AWS_RESPONSE_CHECKSUM_VALIDATION=WHEN_REQUIRED` 恢复旧行为。判据：**签名类报错先查 SDK 版本与请求形状再查密钥**——升级 SDK 后突现 SignatureDoesNotMatch 而密钥没动，几乎必是默认行为变更；**修复要覆盖所有发请求的进程**（只设 app 不设 worker，上传路径照样炸）。通用化：S3 兼容存储（GCS/MinIO/R2）对 AWS SDK 新默认（校验和/分块编码/头顺序）的兼容面各不相同，跨云互操作故障先对 SDK changelog。**提升层**：工具（错误签名→病因映射）/ 工作流（跨云互操作排障顺序）。触发词：SignatureDoesNotMatch GCS、S3-interoperability、HMAC keys、AWS SDK 3.729、CRC32 默认、aws-chunked、WHEN_REQUIRED 两变量、app worker 都要设、签名错先查请求形状、SDK 升级默认变更、S3 兼容存储差异。
+
+## r1019B · 拆子流程前的拓扑合法性，与"能力缺件表现为入口消失"（来源：n8n `build/flow-logic/convert-to-sub-workflows.md` 5,560B `8412f4d3e2e7` + activepieces `agents/knowledge.md` 2,913B `78f4d9aeb94c`，2026-12-01 r1019B 一手实拉，逐串命中 `at most one start node and one end node` / `Uses v1 execution ordering` / `hides knowledge entirely`）
+
+- **★能不能拆成子流程，先看拓扑而不是看语义：必须单入口单出口的连续管道**：n8n 的硬条件——选区必须连续；**不能含触发节点**；只有**一个**节点可接选区外的入边且该节点不能同时被选区内节点连入（因此不能是 Merge）；只有**一个**节点可接选区外的出边且只能单输出分支（因此不能是 If）；选区必须包含入口与出口之间的全部节点。→ 判据：**分支节点是拆分的天然边界**——想拆的那段只要中间有 If/Merge，就得先把它劈成两段；"这段逻辑内聚"不构成可拆理由。
+- **★转换会重置执行语义：新子流程一律用 v1 执行顺序，与父流程设置无关**：原文——"New workflows use `v1` execution ordering regardless of the parent workflow's settings — you can change this back in the settings."。→ 判据：**重构默认值是隐式变更**——拆完先对照父流程的执行顺序设置，差异要在验收项里显式写一条"顺序语义未变"。
+- **★能力缺件时产品是"整块消失"而不是"报错"：知识区要先有 pgvector 和 embeddings 配置，否则区块根本不渲染**：原文——"Two things have to be in place or the section does not appear at all."（Postgres 需 pgvector；管理员须在 AI Center 配好 Embeddings；未配时退化为用 chat key 若其 provider 支持 embedding，否则用 AI credits）。→ 判据：**"找不到入口"先查前置能力三件套**（扩展/模型/额度），再怀疑版本或权限；同时注意它有一条静默降级链（自带 chat key → AI credits），降级不等于没生效，账单会替你发现。
+- **提升层**：工作流（重构边界的前置校验）/ 可复用 Skill（"功能缺失=入口消失"的排查顺序）。触发词：at most one start node and one end node、continuous selection、cannot include trigger、单个输出分支、v1 execution ordering、pgvector、Embeddings 未配、section does not appear at all、静默降级、AI credits。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.60.0
+version: 2.61.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -598,3 +598,12 @@ version: 2.60.0
 - **★每个 run 有一条从「启动时刻」起算的总时限（默认 7 天），节点超时是它的子预算而不是独立计时器**：原文「**Each run also has an overall limit of 7 days by default, counted from when the run started. When a run reaches it, any request still waiting expires, and the run stops without taking any branch.**」→ 判据：**多个人工节点的流程里，越靠后的节点可用时间越少**——它继承的是「总时限减去已消耗」，不是自己的 timeout。设计时先算「最坏路径上前面要花多久」，再给每个节点分配剩余额度。
 - **★外层预算耗尽时「直接停，不走任何分支」——这意味着后面的 Timeout 兜底永远不会执行**：官方例子——两个连续人工节点，第一个 5 天后才回，第二个只剩 2 天；若第二个 timeout 设 3 天，运行会在 2 天时停止，而**那个节点的 Timeout 分支从不运行**。→ 判据：**兜底只有在「内层超时 < 剩余预算」时才有效**——想让 fallback 跑到，就把节点 timeout 设得比剩余时间更短，或调大全局上限（`HUMAN_INPUT_GLOBAL_TIMEOUT_SECONDS`）；否则你写了一个永远不会被触发的异常处理，测试里也测不出来。
 - **提升层**：工作流（多级 deadline 分配）/ 工具（全局上限参数）。触发词：run 总时限 7 天、从启动起算、节点超时是子预算、越靠后剩余越少、预算耗尽不走任何分支、Timeout 分支永不执行、内层超时短于剩余、HUMAN_INPUT_GLOBAL_TIMEOUT_SECONDS。
+
+## r1019B · 定时作业的失败口径、重放边界与"禁用原因"三分（来源：openclaw 官方 `automation/cron-jobs/troubleshooting` 15,748B `96d40960c212`，2026-12-01 r1019B 一手实拉，逐串命中 `it can never run as written` / `interrupted before delivery retry once` / `may have paused because the conversation that created it was removed` / `no resolved owner DM means delivery is unavailable` / `noninteractive runs leave the choice unresolved`）
+
+- **★自动禁用只对"永远跑不成"生效，人停和机器中断都不算失败**：原文——"A failed run disables a job only when it can never run as written: repeated schedule errors (`schedule-errors`), or a recorded account that was removed, signed out or replaced (`account-unavailable`)."；且"Operator cancellations and restart interruptions remain visible in run history, but do not increase consecutive failures or trigger failure alerts or automatic repair."。→ 判据：**失败计数要按"可自愈性"分档**——人取消/重启中断=噪声，排程错误/账号失效=结构性死局（禁用并告警）。把取消也算进连续失败，会让一次手动干预把正常作业连续三次"失败"掉。
+- **★重放是不对称的：只有"已启用、未变更、时间触发、投递前中断"的 agent 回合作业重试一次；其他一次性作业中断后保持禁用**：原文——"Enabled, unchanged time-scheduled agent-turn jobs interrupted before delivery retry once through cron, including one-shots. Other interrupted one-shots stay disabled to avoid replaying uncertain work."。→ 判据：**重放权由幂等性授予**——能确认"这次跑没跑完"的才敢重放；不确定的一次性作业宁可停着等人看历史，也不要自动再来一遍（否则重复发消息/重复扣款）。
+- **★"被禁用但没有自动禁用原因"是一条独立诊断分支：创建它的会话被删/归档或丢了 worktree**：原文——"A job disabled without an auto-disable reason may have paused because the conversation that created it was removed or archived, or lost its worktree. Its run history shows the skip reason and names the conversation."。→ 判据：**任务的生命周期挂在创建它的会话上**——清理会话/归档工作区前先看有没有还活着的定时任务；遇到"莫名停了"先查会话，不要先怀疑调度器。
+- **★投递目标解析失败是"交付不可用"，既不跳过执行也不回退上一段对话**：原文——"With `delivery.target: "owner"`, no resolved owner DM means delivery is unavailable; it does not skip execution or fall back to the last group conversation."；`delivery mode none` 表示本就不期待 runner 兜底发送，agent 仍可自己用消息工具发。→ 判据：**"跑了但没收到"要分三种**——执行没发生 / 执行了但投递目标为空 / 执行了但被策略静默抑制；三者修的地方完全不同，别一律重跑。
+- **★修复动作本身可能需要人：`--yes`/非交互跑不出选择**：原文——cron 默认分区未解析时"`--yes` and noninteractive runs leave the choice unresolved"，必须交互式 `openclaw doctor --fix` 选一次默认分区再重启。→ 判据：**"自动修复"要先验证它能不能在无人值守下收敛**——带选择项的修复命令在定时任务里跑等于没跑，必须在部署期人工跑一次并把结果落盘。
+- **提升层**：工作流（失败分档/重放边界/交付三态）/ 工具（诊断阶梯与修复前置）。触发词：never run as written、operator cancellations、restart interruptions、retry once through cron、replaying uncertain work、auto-disable reason、conversation removed、worktree、no resolved owner DM、delivery unavailable、partition selection unresolved、--yes。
