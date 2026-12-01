@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.64.0
+version: 3.65.0
 module: SI
 modules: SI,EI
 ---
@@ -747,3 +747,11 @@ modules: SI,EI
 - **★会话内的自动修复回合不是"以系统身份"跑，而是**以该作业请求者的身份**跑：请求者仍是 owner 时保留 owner-only 工具（可读该作业的运行记录、改这个作业），且**每个 owner-only 动作执行前都重新校验 owner 状态**；请求者不是或不再是 owner 时，只能读该会话可见的自动化**：原文——"The repair turn acts for the job's requester, the same person or operator the job's own runs act for. When that requester is still an owner, the turn keeps owner-only tools such as automation control, so it can read the job's runs and update the job it repairs; OpenClaw rechecks owner status before each owner-only action. When the requester is not an owner, or no longer is, the turn can only read the automations that conversation can see."。→ 判据：**自动化派生出的"自愈回合"继承的是请求者的权限面，不是调度器的**——授权必须在回合开始时定界、在每次特权动作前复核；一次会话里的降权（换人、退出、权限回收）不能因为"上一轮还是 owner"而被带进下一动作。
 - **★调度器写进修复回合的指令留在模型 transcript，不进聊天流：聊天里只显示 agent 的修复说明或求助，内部请求不出现在 pending inputs、实时更新与重载历史里**：原文——"The scheduler's repair instructions stay in the model transcript, not the chat feed. Chat shows only the agent's repair note or request for help; pending inputs, live updates, and reloaded history omit the internal request."。→ 判据：**系统注入的指令要"对模型可见、对用户不可见"**——同时保证两件事：模型拿得到完整上下文，用户看到的不是一段"系统在自言自语"的噪声。
 - **提升层**：安全边界（派生回合的身份继承与逐动作复核、指令可见性分层）/ 工作流（自愈回合的边界）。触发词：repair turn、acts for requester、owner-only 每次复核、非 owner 只读、调度器指令留 transcript、不进聊天流。
+
+## r1024A · 护栏节点的两操作分工 · URL 白名单四要素 · 逐条阈值与敏感度档位（来源：docs.n8n.io `integrations/builtin/core-nodes/n8n-nodes-base.guardrails.md` 6,104B / `f19fd9d0653b`，2026-12-02 r1024A 本轮 .md 实拉；逐串命中 `Any violation will send items to **Fail** branch` / `replaces detected violations with placeholders` / `Block All URLs Except` / `Block userinfo` / `Allow subdomain` / `Strict` / `Permissive` / `Balanced` / `Topical Alignment` / `Customize System Message`；与 r990A langflow 护栏分工——那条管检查方法/双阈值/fail-closed，本条管单节点内部的操作分工、URL 维度与档位语义）
+
+- **★"判定"与"修复"是两个操作，不能用一个节点同时做**：`Check Text for Violations` 是**全套规则、任何违规都把 item 送 `Fail` 分支**（二元判定，不产出改写文本）；`Sanitize Text` 是**子集规则，只检 URL、自定义正则、密钥、PII，命中后原地替换成占位符**（可继续下游）。→ 判据：**能修的走修复，修不了的才拦**——把全部规则塞进 sanitize，会让"越狱尝试"被替换成一个占位符后照常进入模型；把 PII 塞进 check，则一次电话号码就让整条业务流失败。**先问"这条命中还能不能继续用"，再选操作**。
+- **★URL 护栏的默认是"全封"，例外清单必须写全四个维度：域名 + scheme + userinfo + 子域**：原文默认 `It detects all URLs as violations, unless you specify them in Block All URLs Except`；同时提供 `Allowed Schemes`、`Block userinfo`（拦 `user:pass@example.com` 这类**凭据注入**）、`Allow subdomain`。→ 判据：**只填域名等于没定义白名单**——`http://` 与 `https://` 不是一回事、`example.com@evil.com` 会被解析成 evil、`sub.example.com` 默认不在 `example.com` 之内；这四维必须逐项显式决定，否则白名单本身就是绕过面。
+- **★每个护栏是独立判据、独立阈值、独立档位；LLM 型护栏是一次模型调用而不是确定性过滤**：`Jailbreak`/`NSFW`/`Topical Alignment`/`Custom` 均基于模型，**必须给节点接 Chat Model**，阈值是 `0.0–1.0` 的**置信度**（越高越严）；`Secret Keys` 另有三档敏感度 `Strict / Permissive / Balanced`，`PII` 可选 `All` 或指定实体（`CREDIT_CARD`/`EMAIL_ADDRESS`/`PHONE_NUMBER`/`US_SSN` 等）。→ 判据：**阈值不是全局一个数**——同一条阈值对"越狱"是松、对"跑题"是紧；且模型型护栏带来成本、延迟与方差，**不许把它当成零成本规则用在高频路径上**；敏感度档位决定误杀率，先按业务能承受的误杀定档，再谈召回。
+- **★`Customize System Message` 同时改"阈值判定"与"JSON 输出契约"，动它等于同时换检测器与解析器**：原文该项提供一条用于 `enforce thresholds and JSON output according to schema` 的系统消息。→ 判据：**自定义系统消息属于契约级改动**——改一句措辞可能同时改变阈值触发方式和返回结构，必须像改 prompt 一样做回归（同批样本前后对比），不能当成文案微调。
+- **提升层**：工具（护栏节点操作分工与配置维度）/ 工作流（检测-修复-拦截三段路由）。触发词：Check Text for Violations、Fail 分支、Sanitize Text、占位符替换、Block All URLs Except、Allowed Schemes、Block userinfo、Allow subdomain、逐条阈值 0-1、Secret Keys 三档、PII All/Selected、Topical Alignment、Chat Model 连接、Customize System Message、JSON schema。
