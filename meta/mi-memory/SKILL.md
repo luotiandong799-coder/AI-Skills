@@ -1,7 +1,7 @@
 ---
 name: mi-memory
-description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（Craik-Lockhart1972·持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录·turnover破坏目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（学习竞争vs检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制·情景缓冲绑定多模态）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特）·蔡加尼克（优势不成立·写计划闭合）·闪光灯（鲜明≠准确）·TOT（语义到位语音断链）·组块化（7±2是组块·Cowan4±1·专家靠大组块）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放·successive relearning）·记忆七宗罪（Schacter·三omission四commission·适应性副产物非缺陷·先归宗再选对策）·元记忆监控（Metamemory=对自身记忆的知识与监控·prospective FOK vs retrospective CONF·JOL学习判断·测量反应性·置信≠保真·hippocampal部分线索支撑FOK·启动效应与内隐记忆（无意回想也改行为·词干补笔·知觉vs概念·遗忘症双分离·须排外显污染））
-version: 2.22.3
+description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（Craik-Lockhart1972·持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录·turnover破坏目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（学习竞争vs检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制·情景缓冲绑定多模态）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放·successive relearning）·记忆七宗罪（Schacter·三omission四commission·适应性副产物非缺陷·先归宗再选对策）·元记忆监控（Metamemory=对自身记忆的知识与监控·prospective FOK vs retrospective CONF·JOL学习判断·测量反应性·置信≠保真·图式重构记忆（Bartlett1932·幽灵之战·系列再生·削平/同化/锐化·寻求意义）·启动效应与内隐记忆（无意回想也改行为·词干补笔·知觉vs概念·遗忘症双分离·须排外显污染））
+version: 2.23.0
 module: MI
 modules: MI,AI
 ---
@@ -435,18 +435,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **来源与判非**：科普中国 ar_id=337084 WebFetch200 全文 + 百度百科 view/1928591 WebFetch200 全文（同一科学百科体系交叉核字）+ Wikipedia 英文快照（WebFetch 本地回退禁用如实登记，未冒充200）+ 环球网快照（WebFetch 正文过大、以快照逐字登记）；simplypsychology Cloudflare 拦截、Psychology Today 仅导航壳如实登记。全库 `加工层次`/`levels of processing`/`maintenance rehearsal` 0 机制专节（`Craik` 仅 §r795F 一句、§r798A references 一句），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不取代多存储模型/不保证内隐受益/不承诺深加工在所有提取条件都优。
 
 
-## §r829C · 组块化与工作记忆容量：7±2 不是固定槽位数，是可被重编码的「有意义单元」上限（MI · 2026-11-29 实拉，科普中国 + cognitivebiases.academy 引四篇一手 + 百度百科，≥3 独立域一手）
-
-与 §工作记忆多成分（Baddeley 四成分）、§r787A 序列位置（首因/近因两套写入机制）、§r822C 生成效应（编码方式）分工：本章专管**「一次能 hold 几个单元、单元大小如何变」**——上下文预算与信息分组的容量侧依据。
-
-**独点1 7±2 的 7 是组块不是原始项，且 Miller 自己并未断言单一底层限制**：科普中国 WebFetch200 全文逐字——1956 Miller「人类的短时记忆的平均广度为 7±2」「虽然不同任务的机制可能不同，但却得到相同的容量范围」「Miller 的神奇数字7 是指 7 个独立的信息组块(chunk)，只不过 Miller 并没有对组块做出明确的说明」；cognitivebiases.academy WebFetch200 逐字 Miller 原话「七在绝对判断和记忆广度中反复出现，可能『只是一个有害的、毕达哥拉斯式的巧合』」。判据：说「工作记忆只能装 7 件事」是误读——装的是 7 个**已组块化单元**；把多个字段打包成一个有意义结构（一个客户档案=一个组块）不违反容量律，正是利用它。
-
-**独点2 容量重估为 4±1，且专家靠更大组块而非更大容量**：科普中国逐字——Cowan 2001《神奇的数字 4》「工作记忆的存储容量可达 3-5 个独立的信息组块」「注意焦点是一个大约 4 个要素的有限容量，这些要素是一个人随时可以意识到的那些表征，不同于长时记忆中被激活的表征」；Daneman & Carpenter 1980 阅读广度「2—5.5 个」；2003 北大支持 4。cognitivebiases.academy 逐字 Chase & Simon 1973 国际象棋——真实对局大师近完美/新手约 8 子，**随机摆放时所有人不约 3-4 子**，「大师并没有更大的通道容量；他们保持的同样是 7±2 个组块，只是每个组块包含的信息多得多」。Ericsson & Chase 1980 被试 SF 经 230+ 小时把数字广度 7→79（编码成跑步成绩），但换字母跌回 6——「核心工作记忆容量并没有改变，只是建立特定领域提取结构」。判据：agent 的「上下文装不下」先问是单元未压缩还是确需增加槽位；领域专长表现为组块更大，不是无限扩容；跨领域迁移（换字母）失效证明结构是领域特异的。
-
-**独点3 容量有限是必要约束，不是纯缺陷**：cognitivebiases.academy 逐字 Luria 1968 舍雷舍夫斯基案例——70 数字矩阵一遍即忆、不懂的语言诗 15 年后逐字复述，但「读不了简单的文字，因为每个词都会引发铺天盖地的感官意象」「认不出人脸，因为光线稍有变化，就会在他的记忆中产生一张『新』的脸」「完全无法进行抽象思维」；结论「瓶颈让概念思维成为可能」「神奇数字是一种约束，也是让抽象思维成为可能的东西」。科普中国逐字指出长时「忽略了对注意焦点的研究，而注意焦点则是为了进行当前的认知加工而把从记忆的激活部分提取出来的信息组块加以保持的一个容量有限系统」；Cowan 2004 逐字——操纵词对联系强度使两词组块数目增加，但「整个组块广度依旧保持恒定」（限直接序列回忆任务，复杂广度任务待证）。判据：记忆/上下文治理不该追求「无限留存所有细节」，而应主动丢弃细节保留概念，否则检索面被字面细节淹没、抽象与归纳失效；agent 外推（组块化=结构化字段/分层摘要）按 rules/08 §五标推断。
-
-**来源与判非**：https://www.kepuchina.cn/article/articleinfo?business_type=100&ar_id=243634（WebFetch200 全文逐字，Miller7±2/Cowan4/Daneman2-5.5/北大2004/Cowan2004 恒定/注意焦点评价）· https://cognitivebiases.academy/zh/magic-number-72（WebFetch200 全文逐字，Miller 巧合原话/Cowan 运行广度/Chase-Simon 随机局面/Ericsson SF7→79 换字母跌6/Luria S 案例）· https://baike.baidu.com/item/记忆容量有限论/22196896（WebSearch 逐字交叉，2003 北大 4 个/2004 Cowan 组块增加广度恒定）。判重：`组块化`/`chunking`/`米勒7±2`/`神奇数字4`/`7±2` 全库 SKILL.md+module-memory 0 专节（§工作记忆多成分讲结构非容量、§r787A 序列位置讲写入机制异命题）。豆包自留地 WB 0 落地。逐字全文与判非见 `references/r829C_组块化与工作记忆容量.md`。
-
+## §r829C · 组块化与工作记忆容量：全文下沉 `references/r829C_组块化与工作记忆容量.md`（摘要：7±2 是组块非原始项、Cowan4±1、专家靠大组块；内容零丢失）
 ## §r831C · 全文下沉 `references/r831C_间隔效应与遗忘曲线.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
 
 ## §r833C · 记忆七宗罪（全文下沉 `references/r833C_记忆七宗罪.md`）
@@ -492,3 +481,15 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **独点2** Remember/Know 程序(Tulving 1985)本为区分两者：R=提取情境细节的情景记忆, K=无个人卷入/无情境细节的语义"知道"。后被 dual-process 理论改用于 recollection vs familiarity(Yonelinas 2002), 且研究发现自由回忆中大量高置信 K 判断其实 source memory 仍高——提示 K 可能是从情景搜索集里只提取 item-only 信息, 而非纯语义提取。经典分离证据：海马双侧损伤遗忘症患者情景严重受损、语义与 N400 保留；西丛鸦 what-where-when 的 episodic-like 行为标准只测内容不测主观体验。
 **独点3** 边界与近邻：personal semantics(自传事实/重复事件)是否独立第三类仍有争议(ERP 研究 N400/LPC/FN400 分离)。情景更易受干扰、提取更慢更费力、受老化影响最大, 语义较稳定。与 §r795F 双过程再认分工：那条管熟悉感(连续强度)vs 记得(阈值检索), 本条管两类记忆系统的自我-时空绑定差异；与 §r859B? 无涉、与 §r857B 前瞻记忆正交(前瞻管未来意向)。豆包自留地 WB 0 落地。
 **来源与判非**：ScienceDirect Rethinking familiarity Remember/Know(Tulving 1972/1985 原文+自由回忆 K 判断证据) + PMC3678104 Episodic Memory Comparative(autonoetic consciousness/what-where-when/西丛鸦) + 百度百科情景记忆 + Royal Society 2023 Episodic memory without autonoetic consciousness(Tulving 差异表) + ScienceDirect personal semantics ERP（WebSearch 2026-12-01 全文逐字）。
+
+## r879C · Bartlett 图式重构记忆：回忆不是复制，是按已有图式重新搭出来（MI · 2026-12-01 实拉，中科大心理中心《记忆心理学》全文 + SAGE《Memory Distortions》第6章逐字片段 + 心理科学进展系列再生法 PDF + cognitivebiases.academy，3 独点；全文见 `references/r879C_Bartlett图式重构记忆.md`）
+
+与 §r775A DRM/misinformation（语义关联诱饵、事后信息覆盖）、§r837C 内隐记忆、§r759A 前瞻记忆分工：本章专管**没有外部误导、仅凭自身图式，回忆也会系统性偏离原文**——批量转述/摘要链为什么逐代漂移。
+
+**独点1** Bartlett 1932《Remembering》"幽灵之战"（War of the Ghosts）用**系列再生法**：被试 a 读印第安民间故事→15–20 分钟后写出回忆→该回忆作为被试 b 的阅读材料，依次传递十余个被试。结论逐字："回忆出现错误是理所应当的，当回忆与原始材料毫厘不差反而是不正常的"；被试形成关于故事的**抽象表征**，该表征"为其个人的信仰、情绪以及过去经验所同化"，细节被去除、其余同化进长时记忆结构。中科大原文：随时间内容被忽略、玄妙内容被舍弃、故事变短，同时**增加新材料使故事更自然合理、有时渗入伦理内容**；错误"大多和被试生活的文化环境所认同的思维逻辑与习惯相对应"（剑桥本科生→英国文化规范化）。Bartlett 假设若被试是印第安人错误会相对小。
+
+**独点2** 三类系统性扭曲（SAGE 第 6 章逐字）：**leveling 削平**=丢失细节（Kalama 地名被忘、独木舟人数被略、town 记成 village）；**assimilation 同化**=为迎合先入之见而合理化/规范化（"sick"记成"hurt/wounded"、捕海豹记成钓鱼）；**sharpening 锐化**=记住原文未说但可从常识推断的细节（"被箭射中"——原文只说被射击；"多人受伤"——原文只说多人被杀）。总机制是 **"effort after meaning" 寻求意义的努力**：面对模糊信息用"按理应该在那儿"的内容填补空白。此为错误记忆研究源头，比 DRM（1970s 后）早半个世纪。
+
+**独点3** 边界与近邻：图式扭曲**有方向、由文化图式决定**，不是随机噪声；但图式理论不能解释曼德拉效应——科普中国逐字指出图式驱动错误在不同人之间**不一致**，而曼德拉效应的错误特征跨人**高度一致**，且仅出现在少数视觉图标，单靠图式解释不够。与 §r775A DRM 异命题：DRM 是语义关联诱饵造成的关键诱饵再认，Bartlett 是编码/提取时抽象表征被图式同化、无外来诱饵。系列再生法后用于刻板印象研究（心理科学进展 PDF：材料沿链条逐代向文化习俗靠拢）。落点：agent 转述链/多跳摘要必须保存原文锚点，不得把"读起来更顺"当作保真信号。
+
+**来源与判非**：https://smile.ustc.edu.cn/index/info/1973（WebFetch 全文逐字，实验程序/幽灵之战全文/三类变化/文化逻辑/抽象表征同化/印第安人假设；采自杨治良《记忆心理学》1999）· https://us2.sagepub.com/sites/default/files/upm-binaries/14511_Chapter6.pdf（WebFetch 403 如实登记，WebSearch 取得该章逐字片段：leveling/assimilation/sharpening 三类定义与 Kalama/town-village/sick-hurt/arrow 全部实例）· https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2275（WebSearch 逐字，系列再生法十余被试链/逐代向文化习俗靠拢/Schacter & Addis 建构性）· https://cognitivebiases.academy/zh/leveling-and-sharpening（WebFetch 全文逐字，Bartlett 1932 + Allport & Postman 1947 源流）· 科普中国曼德拉效应（WebFetch 全文逐字，图式解释的不一致边界）。判重：`Bartlett`/`图式记忆`/`幽灵之战`/`削平锐化同化` 全库 SKILL.md+module-memory 0 专节（曼德拉效应仅 co-learn 提及非机制节）。豆包自留地 WB 0 落地。

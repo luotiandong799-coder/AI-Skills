@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关）、多重检验校正、FWER、FDR、Bonferroni、Benjamini-Hochberg、family边界、假阳性膨胀、AUC-PR、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、覆盖保证、split conformal、marginal/conditional coverage、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、n-gram overlap、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分≠更准）·Grubbs（G=max偏差/s·掩蔽禁迭代·检出≠该删）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·cause-specific vs subdistribution·风险集·HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·阈值概率编码假阳性假阴性相对危害·treat all/treat none/模型三线·10折交叉验证过拟合校正·竞争风险用累积发生函数替代KM·验收抽样（一次批接受拒绝非SPC·n与c两参数·OC曲线Pa对p·AQL/LTPD·α生产者风险β消费者风险·AOQL/ATI·MIL-STD-1916/ISO2859））
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关）、多重检验校正、FWER、FDR、Bonferroni、Benjamini-Hochberg、family边界、假阳性膨胀、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、n-gram overlap、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分≠更准）·Grubbs（G=max偏差/s·掩蔽禁迭代·检出≠该删）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·cause-specific vs subdistribution·风险集·HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·阈值概率编码假阳性假阴性相对危害·treat all/treat none/模型三线·10折交叉验证过拟合校正·竞争风险用累积发生函数替代KM·验收抽样（一次批接受拒绝非SPC·n与c两参数·OC曲线Pa对p·AQL/LTPD·α生产者风险β消费者风险·AOQL/ATI））
 module: VI
 modules: VI,EI
-version: 1.31.3
+version: 1.32.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -423,18 +423,7 @@ version: 1.31.3
 **来源与判非**：NIST Handbook §1.3.5.17.1 + §1.3.5.17.3 两页 WebFetch200 全文逐字 + GraphPad Prism 10/11 中文教程 WebFetch200 全文逐字（≥2 独立一手域）；Wikii/MedCalc WebSearch 快照交叉未冒充全文，ASTM E178 仅经 NIST 引文提及未取原文。全库 `Grubbs`/`Dixon`/`Newcombe` 0 专节（`outlier`/`异常值` 为通用词或异命题），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不替代：一致性评价/分布拟合/因果归因。
 
 
-## §r829A · 校准斜率与 Hosmer-Lemeshow：校准不能只看一条 p 值或一条曲线（VI · 2026-11-29 实拉，Europe PMC 同行评审全文 + LWW CCM 2007 模拟 + 爱科学中文方法页，≥3 独立域一手）
-
-与 §r824A Brier/Murphy 分解（校准-区分混合分数的拆解）、§r788B Bland-Altman（两法一致性）分工：本章专管**同一个模型内部「校准好不好」的多个统计口径为何互相打架、各自边界在哪**。
-
-**独点1 三个口径回答不同问题，不可互换**：Europe PMC PMC12684155 Table 2 脚注逐字——Brier「quantifies overall predictive performance, with lower values indicating better performance」；overall calibration「whether the model correctly estimates the overall fraction ... a value of zero indicating perfect calibration」；calibration slope「when paired with good overall calibration, a calibration slope close to 1 indicates that the model is well calibrated for high- and low-risk individuals」；H-L「provides an additional measure of calibration within different risk levels ... estimated using 10 bins」。判据：报「校准良好」须同时给 overall calibration(截距) + slope(≈1) + 分箱图，单给 H-L p 值或单给一条贴 y=x 的曲线都不完整；slope<1 表示预测被极端化（高危低估、低危高估），>1 表示被压缩。
-
-**独点2 H-L 检验对样本量极度敏感，p>0.05 不等于拟合好**：LWW《Critical Care Medicine》35(9):2052-2056（Kramer & Zimmerman 2007，WebSearch 摘要逐字，原文页 WebFetch 404 如实登记不冒充全文）模拟 1000 次——完美拟合时 H-L 不受样本量影响；但观测死亡率与预测仅差 0.4% 时，n=5000 有 10%、n=10000 有 34%、n=50000 有 **100%** 的模型 H-L 检验 p<.05。逐字结论「A significant Hosmer-Lemeshow test does not necessarily mean that a predictive model is not useful or suspect ... additional information needs to be taken into consideration」。判据：大样本下 H-L 显著先查绝对偏差量（如 ICI/ECE）与分箱观测-预测值，不得直接判模型作废；小样本下 H-L 不显著也可能是功效不足。readingtheevidence.net 定义页逐字「depends on the arbitrary number of bins, has little power in small samples and too much in large ones, and says nothing about the direction or size of any miscalibration」（聚合定义页作旁证不作一手）。
-
-**独点3 校准曲线与 H-L 同源但不可互相替代**：爱科学（王晓晓/赵一鸣，临床流行病学与循证医学 2018）逐字——校准曲线「实际发生率和预测发生率的散点图」，「实质上，校准图曲线是把Hosmer-Lemeshow拟合优度检验的结果可视化了」；按预测概率升序分十组求每组实测/期望人数；判读「H-L拟合优度检验p值0.266>0.05，说明当前模型和理想中的完美模型没有统计学差异」；判据须同时满足「曲线贴近 y=x 且 H-L p>0.05」。但曲线是分组可视化（10 分箱掩盖箱内局部失效、分箱边界主观），H-L 是单一卡方数字（丢方向/幅度）——两者同源不等于等价。与 §r824A 可靠性图分工：那是分数分解+分箱诊断，本章给出校准检验族的「截距/slope/H-L/ICI」多口径对照表与样本量陷阱。
-
-**来源与判非**：https://europepmc.org/article/view/PMC12684155/table/T2/version/1（WebFetch 全文逐字，Table2 脚注四指标定义+10 bins）· https://journals.lww.com/idoj/00003246-200709000-00007.fulltext（WebSearch 摘要逐字，CCM2007 三档样本量百分比；原文 WebFetch 404 如实登记）· https://www.iikx.com/news/statistics/1932.html（WebFetch200 全文逐字，十组分位+p0.266+y=x）· https://readingtheevidence.net/terms/hosmer-lemeshow-test（WebFetch200 定义聚合页，limitations 逐字作旁证）。判重：`校准斜率`/`calibration slope`/`Hosmer-Lemeshow`/`H-L检验` 全库 SKILL.md+module-memory 0 专节（calibration 命中 ECE/Conformal/Brier 异命题）。豆包自留地 WB 0 落地。逐字全文与判非见 `references/r829A_校准斜率与Hosmer-Lemeshow.md`。
-
+## §r829A · 校准斜率与 Hosmer-Lemeshow：全文下沉 `references/r829A_校准斜率与Hosmer-Lemeshow.md`（摘要：三口径截距/slope/H-L 不可互换，大样本 H-L 假显著；内容零丢失）
 ## §r831A · 全文下沉 `references/r831A_Egger漏斗图不对称.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
 
 ## §r833A · 竞争风险与 Fine-Gray（全文下沉 `references/r833A_竞争风险与FineGray.md`）
@@ -480,3 +469,15 @@ version: 1.31.3
 **独点2** 实例与识别：伯克利 1973 录取(总体男>女, 几乎各院系女>男, 院系是混杂——女性更多申请低录取率院系)；COVID 2020 意大利 vs 中国(粗病死率意>中, 年龄分层后每层都中>意——年龄结构差异)；荷兰 8 院抗生素预防 UTI(合并 RR=0.71 保护, 分层后低发区 RR=2.59、高发区 2.03 均变有害)。触发警句：总体结论与分层结论反向时, 问"是否有什么东西在暗中引导人进不同组、且也影响结果"。
 **独点3** 边界：不是计算错误, 两个趋势都真实但回答不同问题——哪层"正确"由因果问题决定而非统计(Osnabrück MethodsLab)；方向一致也可能被混杂悄悄放大/缩小(amplification), 不分层看不见；分一层不够(按年龄一致还要按收入/饮食/运动分层)。统计学家从不说"没有混杂", 只说"控制这些变量后结论仍成立"。多水平模型 partial pooling 把 within 与 between 分离, 完全合并(complete pooling)才有 Simpson 风险。与 §r830A 生态谬误/§r786A E-value 分工：本条专管"聚合层翻转来自混杂"。豆包自留地 WB 0 落地。
 **来源与判非**：PMC9960320 临床 Simpson 综述(肾结石/荷兰8院/COVID分层数据) + 科普中国辛普森悖论(新药性别/伯克利/失业率) + 中国科普网数据一边保真一边骗人(1314女性吸烟追踪) + 集智百科 + Osnabrück MethodsLab(b_pooled 公式/三情景/与多水平模型联系)（WebSearch 2026-12-01 全文逐字）。
+
+## r879A · PR 曲线与 Average Precision：不平衡下 ROC 看似完美、precision 可能不足 9%（VI · 2026-12-01 实拉，Bohrium 精确率-召回率分析全文 + McDermott 等 arXiv 2401.06091 全文 + Davis & Goadrich 2006 / Saito & Rehmsmeier 2015 溯源，3 独点；全文见 `references/r879A_PR曲线与平均精度.md`）
+
+与 §r822A DeLong（两条 ROC AUC 配对检验）、§r810A Youden（阈值选取）、§r835A DCA（临床净获益）分工：本章专管**当正例极稀有时，哪一种曲线/汇总指标诚实反映"报出来的正例有多少是真的"**，并纠正"AUPRC 普遍优于 AUROC"的误引。
+
+**独点1** ROC 与 PR 的分野在"以谁为条件"：ROC 的 TPR=TP/(TP+FN)、FPR=FP/(FP+TN) 都以**真实类别**为条件，故完全不受流行度 π 影响；precision=TP/(TP+FP) 以**预测为正**为条件，由贝叶斯 `precision=TPR·π/(TPR·π+FPR·(1−π))` 与 π 绑定。同一 TPR=0.95/FPR=0.01 的检测器：π=0.5 时 precision≈0.99，π=0.001 时骤降至≈0.087（超过 91% 阳性是假警报）。故随机基线：ROC 是对角线 AUC=0.5，PR 是高度=π 的水平线；PR 起点约定 (recall=0, precision=1)（TP=FP=0 时 0/0 取 1），AP 为曲线下面积。
+
+**独点2** "AUPRC 普遍优越"是被误引的共识（McDermott 等 2025，Harvard Medical School 等）：综述 >150 万篇论文，424 篇声称 AUPRC 优越，其中 167 篇无引文、135 篇错误归因；最常被误引的 Davis & Goadrich 2006 只说 PR *曲线* 在特定部署场景信息量更大，Saito & Rehmsmeier 2015 也未主张 AUPRC *指标* 普遍优越。三定理：`AUROC=E_y+[FPR(score(y+))]` 均匀对待所有假阳性；`AUPRC=E_y+[FPR(score(y+))/P(score(X)≥score(y+))]` 按触发率倒数加权，优先减少高分区假阳性；子群体流行率不平衡时 AUPRC **系统性偏向高流行率群体**。Adult/COMPAS/LSAC/MIMIC 四公平性数据集实证：流行率失配程度与 AUPRC 相对 AUROC 放大偏差强相关 ρ=0.905, p=0.002。
+
+**独点3** 选型与报告判据：优先 AUROC = 无部署上下文的方法学比较 / 假阴性成本高于假阳性 / 要求子群体公平 / 评估须不受类别分布影响；AUPRC 适用 = 关注高置信区减少假阳性 / 单一群体 top-k 筛选 / 部署特别看重高召回下的精度。报告四件：① 写明测试集 π 与随机基线 π ② 说明 AP 插值与分层/聚类处理 ③ 给置信区间（患者层面 bootstrap）④ 阈值须在独立验证集选定。过采样只改分数校准（log-odds 平移）、PR 排序不变故 AP 不变，但原始分数未经真实 π 重校准不得用于决策；谱系偏倚（排除困难边界病例）会虚高 AP，须做敏感性分析给上下界。
+
+**来源与判非**：https://www.bohrium.com/sciencepedia/feynman/keyword/precision_recall_analysis（WebFetch 全文逐字，precision 贝叶斯式/π=0.5 与 0.001 两算例/π 基线/0-0 锚点/过采样与谱系偏倚/pAUPRC/效用函数）· https://www.alphaxiv.org/zh/overview/2401.06091（WebFetch 全文逐字，三定理/424-167-135/ρ=0.905 p=0.002/四数据集/选型清单）· Davis & Goadrich ICML 2006 + Saito & Rehmsmeier PLoS ONE 2015（经 alphaXiv 逐字溯源，未直取原文如实登记）。判重：`PR曲线`/`AUPRC`/`平均精度AP`/`流行度基线` 全库 SKILL.md+module-memory 0 机制专节（§r822A DeLong 是 AUC 比较检验、§r810A Youden 是阈值、§r835A DCA 是净获益，均异命题）。豆包自留地 WB 0 落地。

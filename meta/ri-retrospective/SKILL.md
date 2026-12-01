@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进·正式/非正式双轨）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏·归因停操作员=症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·与FMEA/HAZID分工）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计·共享SA·SA错≠决策错）·GSN安全论证（goal/strategy/solution/context/assumption/justification·目标分解至证据·置信论证·Away Goal跨模块·GSN本身不产好论证须评审挑战·关键事件技术CIT（问具体事件不问习惯·情境行动结果三要素·类目饱和才停·25%门槛·ECIT九项检验））
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进·正式/非正式双轨）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏·归因停操作员=症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·与FMEA/HAZID分工）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·目标分解至证据·置信论证·Away Goal跨模块·GSN本身不产好论证须评审挑战·关键决策法CDM（回溯访谈·线索/目标/选项/期望·决策要求表·多遍回溯·6-10专家）·关键事件技术CIT（问具体事件不问习惯·情境行动结果三要素·类目饱和才停·25%门槛·ECIT九项检验））
 module: RI
 modules: RI,EI
-version: 2.24.3
+version: 2.25.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -403,18 +403,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **来源与判非**：Oxford academic.oup.com/jpepsy/article/48/12/995/7254625 WebFetch200 摘要+正文逐字 + edgepedia.org/zh/swiss-cheese-model WebFetch200 全文（引 15 篇一手含 Safety Science 2020 批评史、RAF Air Clues、FAA 2026）+ baike.baidu.com/view/4758020.htm WebFetch200 全文（≥2 独立一手域）；MBA 智库/aiknowledge WebSearch 快照交叉未冒充全文。全库 `瑞士奶酪`/`Swiss cheese`/`Rob Lee` 0 独立专节（HFACS 是后继分类学、r791C/r767C 仅融合提及），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不替代：定量风险评价/系统控制结构分析/HAZOP 操作偏差穷举。
 
 
-## §r829B · LOPA 保护层分析：把「我们有报警有联锁」换算成可持续核算的剩余风险频率（RI · 2026-11-29 实拉，AQ/T 3054-2015 国标 + CCPS 指南算例 + ehs-sil 五步，≥3 独立域一手）
-
-与 §r814B HAZOP（引导词枚举偏差）、§r806B MORT / §r826B SCM（管理屏障与孔洞汇合）、§r734B CAST（控制结构逐层上溯）分工：HAZOP 找场景、SCM 解释事故为何汇合，本章专管**对单一「原因→后果」场景逐层核算剩余频率、决定要不要上 SIF / 定 SIL**——半定量桥梁，不替代 QRA。
-
-**独点1 IPL 五属性缺一不算信用，且必须场景特定**：赛为安全 WebFetch200 全文逐字引 AQ/T 3054-2015《保护层分析(LOPA)方法应用导则》——IPL「独立于初始事件的发生及其后果且独立于同一场景中的其它独立保护层」；有效性四条件（能检测异常/有效时间内响应/可用时间内有能力/满足所选 PFD）；安全性（管理员控制减少非故意或未授权变动）、变更管理（任何改动须走 MOC）、可审查性（设计安装功能测试后期维护可审查以取得 PFD）。反例逐字：「出口压力测量显示不能作为独立保护层」（压力高时操作人员无法及时获取信息）；「ESD 紧急关断当采用人工确认后触发时，不具有独立性，因此不能作为 IPL」；BPCS 作 IPL 须与 SIS 物理分离（传感器/逻辑控制器/最终元件）且 BPCS 故障不是初始事件原因。判据：一措施能否计入信用须逐条过五属性+当前场景，同一传感器驱动的报警与联锁不构成两层。
-
-**独点2 频率公式与 PFD 语义**：6sq WebFetch200 全文逐字——`f_mitigated = f_init × ∏PFD_i = f_init / ∏RRF_i`，RRF=1/PFD；CCPS 常用保守值 BPCS=0.1、报警+人工=0.1、SIL1=0.1、SIL2=0.01、安全阀=0.01。算例：f_init=0.1/年、IPL1 报警0.1 + IPL2 SIL1 联锁0.1 + IPL3 安全阀0.01 ⇒ 0.1×0.001=1×10⁻⁵/年 < 可容忍 1×10⁻⁴ 可接受；去掉联锁则 =1×10⁻⁴ 恰临界；仅报警则 0.01 不可接受。关键语义逐字：「LOPA中的PFD是『保护层被需求时』的失效概率，不是『随时失效』的概率。若保护层从不被触发，则PFD无意义」；频率≠风险（风险=频率×后果严重度）；共因失效（同一电源/仪表风/维护团队）须显式说明。判据：报「已加三层保护」须给出每层 PFD 数值与数据来源、连乘结果与企业批准的可容忍频率，不得以措施数量代替核算。
-
-**独点3 LOPA 是场景级半定量，边界明确**：赛为安全逐字——「LOPA一次只能选择一个场景」；IE 含外部事件/设备故障/人员行为失效；在 HAZOP 等定性分析完成后对「过于复杂的、过于危险的以及提出了SIS要求的部分」做 LOPA；结果仍不足再上 QRA。ehs-sil WebFetch200 五步逐字补充：启用条件概率×条件修正概率×各 IPL PFD，SIF 需求须定义触发条件/传感器/逻辑求解器/最终元件/安全状态/响应时间/旁路管理/测试间隔/目标 SIL，且「不要把『LOPA表格已签字』当作验证完成」；误区含「一个表格包含多个原因和多个后果」「把所有安全措施都乘进去」。判据：LOPA 输出固定六项=场景边界+IE/PFD 数据来源+IPL 信用判定记录+缓解后频率与准则比较+风险缺口与责任人期限+假设与变更后重评估条件；共因/重复计入导致虚假低风险。
-
-**来源与判非**：https://www.safewaychina.com/Article/shimesh4444i.html（WebFetch200 全文逐字，AQ/T3054 五属性+8 层洋葱+压力表/ESD 反例+LOPA 六步+历史 1993 CCPS/2003 IEC61511/2015 国标）· https://www.6sq.net/article/140688（WebFetch200 全文逐字，CCPS 公式/RRF/PFD 表/三档算例/5 误区含 PFD 需求语义与共因）· https://ehs-sil.com/articles/lopa-analysis-sil-determination-guide.html（WebFetch200 全文逐字，CCPS 八属性+条件修正概率+SIF 验证+5 误区）。判重：`LOPA`/`保护层分析`/`IPL`/`PFD`/`RRF`/`SIL定级` 全库 SKILL.md+module-memory 0 专节（§r814B HAZOP、§r826B SCM、§r734B CAST 异命题）。豆包自留地 WB 0 落地。逐字全文与判非见 `references/r829B_LOPA保护层分析.md`。
-
+## §r829B · LOPA 保护层分析：全文下沉 `references/r829B_LOPA保护层分析.md`（摘要：IPL 五属性+f=f₀×∏PFD 场景级半定量；内容零丢失）
 ## §r831B · 全文下沉 `references/r831B_5Whys根因链.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
 
 ## §r833B · 情景意识 SA（全文下沉 `references/r833B_情景意识Endsley.md`）
@@ -460,3 +449,15 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点2** 机制=反向运行的错误学习循环：每次偏差未致灾→被读作"偏差安全"→"没有事故"被当成"存在安全"(与自动化偏见中的遗漏失败同一推理错误)。CCPS 三要素：偏差是人做的、反复发生、且不立即产生坏结果。三特征(IAEC)：渐进(没人周二决定把 Cpk 从 1.33 降到 1.10)、被成功强化(跳过校准十次没出事→怀疑校准多余, 但后果滞后到保修期)、社会性(主管沉默=组织背书, 新人把偏差当"这里的做法")。文化标记："我们一直这么做""标准不现实""终检会抓到"。
 **独点3** 与近邻区分：normal accidents(Perrow)=紧耦合+交互复杂系统的结构属性、未必靠学习；practical drift(Snook)=实际做法与书面程序缓慢脱钩, 常是偏差正常化的载体；latent conditions(Reason)=偏差正常化是潜在条件无声积累的主要方式。对策=基线复核(对照控制计划而非口头传统)、关键偏差强制 8D、校准到期即锁定、审计"不符合处置"趋势(use as-is 占比、8D 门槛是否悄悄抬高)。与 §r810B(偏差正常化全句)分工：那条仅一行留痕, 本条给机制/三特征/近邻判据/反制。豆包自留地 WB 0 落地。
 **来源与判非**：Wikipedia Normalization of deviance(Vaughan 定义/挑战者/Lion Air/沉默文化) + systemicfailure.org(反向学习循环/结构性保密/与 Perrow Snook Reason 区分) + Oulu 大学 Carillion 崩溃论文 PDF(Vaughan 1996/三要件/跨行业案例) + IAEC 质量管理(三特征/文化标记/反制)（WebSearch 2026-12-01 全文逐字）。
+
+## r879B · 关键决策法 CDM：问"发生了什么"而非"你怎么做的"，逼出专家默会判断（RI · 2026-12-01 实拉，Gary Klein 官方 CDM 页 + UX Brighton UXDB + KMCenter CTA 中文 + Klein 1989 IEEE 溯源，3 独点；全文见 `references/r879B_关键决策法CDM.md`）
+
+与 §r837B CIT（问具体行为事件、类目饱和才停收）、§r767C AAR（每次行动后的薄门）、§r751C 行动项验证分工：CIT 收"做了什么"，CDM 挖"在那个时刻凭什么线索这样判断"——把波兰尼悖论里"知道的多于能说出的"那部分转成可复用决策模型。
+
+**独点1** CDM 是 1988 年 Klein、Calderwood、Clinton-Cirocco 为美国陆军研究所消防指挥官项目开发的知识引出法，官方定义为 "a retrospective interview strategy that applies a set of cognitive probes to actual, non-routine events that require expert decision-making"，选定事件后半结构化探查决策各侧面，已用于医疗、军事、应急响应等领域。探针基于 Klein 1989 的 RPD（recognition-primed decision）自然主义决策模型：专家靠模式匹配识别情境，产出四个副产品——**线索 cues / 目标 goals / 选项 options / 期望 expectancies**，再心智模拟行动可行性。与 §r805B OODA 分工：OODA 描述决策循环阶段，CDM 是抽取该循环里专家隐性内容的方法。
+
+**独点2** 流程（UXDB 六步 + KMCenter 四步）：① 识别关键决策与专家群，招募 6–10 名不同经验者 ② 让专家完整讲述一个非例行挑战性事件、建时间线 ③ 对决策点**多遍回溯（iterative sweeps）**，逐层探查线索/目标/选项/期望，并在还原全貌后抛"What if 当时发生 X"——挖出当初预判过但未发生结果与取舍 ④ 知识审计或模拟访谈补充 ⑤ 转录编码为线索/策略/困难/错误，建**决策要求表**（每个关键决策为何难、用了什么线索、常见错误）⑥ 额外专家验证并转成设计与培训要求。硬约束：不做自评量表、不问性格与技能自评；依讲故事本能、问"发生了什么"；半结构化、正式访谈通常配两名访谈者协同。
+
+**独点3** 严谨性与边界：可信度来自锚定真实事件 + 结构化探针 + 多专家区分个体特异与共享知识；产出是"情境—线索—判断—动作—边界条件"决策模型，不是步骤清单（只萃取表层步骤会抓不住高手差异）。专家首次叙述常带事后合理化，须专家回看 + 同行校验两道关。与 SECI 外化、AAR 复盘分工：萃取回答"高手的诀窍是什么、如何让别人也能用"，复盘回答"这次行动给了什么经验"，问题解决回答"根源在哪"。半结构化访谈门槛高、需反复实操，简化版（Klein《力量的源泉》）若时间紧只抓线索 + 可执行脚本两项即能勾出默会模型轮廓。
+
+**来源与判非**：https://www.gary-klein.com/cdm（WebFetch 全文逐字，1988 三人/消防指挥官/美国陆军研究所/retrospective interview strategy/cognitive probes/应用领域）· https://uxbri.org/uxdb/methods/cognitive-task-analysis-0253b5f4（WebFetch 全文逐字，六步/6-10 专家/cues-goals-options-expectancies/decision requirements tables/1989 IEEE 与 1998 Human Factors 溯源）· https://www.kmcenter.org/shenmeshi-renzhirenwufenxi-cognitive-task-analysis-cta/（WebFetch 全文逐字，四步流程/不做自评/What if 问题/双访谈者/隐性知识）· Klein 1989 IEEE DOI 10.1109/21.35349 经两源交叉溯源未直取原文如实登记。判重：`CDM`/`关键决策法`/`认知任务分析`/`决策要求表` 全库 SKILL.md+module-memory 0 专节（§r837B CIT 收行为事件、§r805B OODA 是决策阶段模型，异命题）。豆包自留地 WB 0 落地。
