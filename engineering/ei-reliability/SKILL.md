@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.66.0
+version: 2.67.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -642,3 +642,10 @@ version: 2.66.0
 - **★回合一旦结束或移交，新输入就等下一回合，哪怕清理还在跑；但当前回合内的重试与压缩仍可接收插话**：原文——"Once an OpenClaw turn has finished or handed off, new prompts wait for the next turn even while cleanup is still running. Retries and compaction within the current turn can still receive steering."。→ 判据：**"还在收尾"不等于"还能插话"**——判断窗口是"回合是否已终结/移交"，不是"进程是否还活着"；把清理期间算作可插话会把消息投进一个已经决定不再决策的回合。
 - **★被接受的插话就一直排队等到下一个运行时边界，工具跑超过两分钟也没有隐式投递期限**：原文——"The built-in runtime keeps accepted steering queued until the next runtime boundary, even when a tool runs longer than two minutes. There is no implicit transcript-delivery deadline."。→ 判据：**"没回复"先分三种：排队中（正常）、被拒（有 reason）、已撤回（有证明）**——不要用超时去推断丢失；只有调用方显式给了期限**且**运行时证明移除了确切那条消息，才回到 followup 原位置。
 - **提升层**：工作流（失败重试的优先级、回合终结判据、排队而非超时）/ 模型（"无响应"的三种归因）。触发词：steered message 不接管 turn、原请求优先重试、turn finished or handed off、cleanup 期间不接插话、retries/compaction 仍可插话、no implicit deadline、两分钟不是超时。
+
+## r1022C · 故障告警按"原因"归并成事件，且供应商类瞬时故障有三次快重试的告警抑制窗口（来源：docs.openclaw.ai `automation/cron-jobs/delivery.md` 38,889B `57203945971f`，2026-12-02 r1022C 一手实拉，逐串命中 `Repeated failures with the same cause form one incident` / `quick scheduler re-runs (30 seconds, 1 minute, then 5 minutes`）
+
+- **★同一原因的重复失败归并为一个事件，冷却到期或网关重启都不再重复告警；原因或目的地变了才算新事件；成功一次静默清事件（不发送恢复通知），但**跳过运行与未知投递结果都不构成恢复****：原文——"Repeated failures with the same cause form one incident and do not send repeated alerts, even after the cooldown expires or the Gateway restarts. A changed cause or destination can send a new alert after the cooldown. A successful run clears the incident and its cooldown without sending a notification... Skipped runs and unknown delivery outcomes do not establish recovery. A successful quiet trigger check can recover a trigger failure, but cannot establish that a previously failed payload has recovered."。→ 判据：**告警的去重键是"原因指纹"，不是时间窗**——按时钟去重会让一个每五分钟失败的任务每天吵你 288 次；而把"没跑"和"结果未知"当成恢复，会让下一次真失败被当成旧事件的延续而静默。
+- **★供应商网络失败/请求超时/过载/限流/5xx 会先走三次快重试（30 秒、1 分钟、5 分钟，或作业的下次排期若更早），告警与修复请求在这期间挂起；而"作业自己造成的失败"（自身执行超时、脚本失败、命令超时）不享受这个等待**：原文——"While a provider network failure, request timeout, overload, rate limit, or server error gets its quick scheduler re-runs (30 seconds, 1 minute, then 5 minutes, or the job's next scheduled run when that comes first), the alert and the repair request wait. The hold covers at most those three re-runs, whatever the schedule... Failures the job causes itself are not held: its own execution timeout, script failures, and command-job timeouts usually point at the job, so they alert or repair at the normal threshold."。→ 判据：**告警抑制要按"能不能自愈"分档**——外部瞬时抖动值得等三次，自身 bug 等三次只是把噪声推迟 6 分 30 秒。
+- **★`announce` 交付的结果归"接收会话"所有：频道确认之后才写入该会话 transcript，且只写一条助手消息供下一轮引用；重试不会重复写入；若频道已确认但会话写入失败，交付仍算成功、只记一条"未加入会话"的警告**：原文——"With `announce`, the chat that receives the result owns it. The result is added to the conversation after the channel confirms delivery... OpenClaw writes one assistant message into that chat's transcript so the next reply can use it as context. The result records its job and run; retries do not duplicate it... If the channel confirms delivery but the conversation write fails, delivery remains successful and the run records a warning that the result was not added to the conversation."。→ 判据：**"送达"与"入上下文"是两件事**——用户看到了但模型下一轮看不到，是两种独立的失败面；按"消息已发=上下文已有"去排障会漏掉这一类。
+- **提升层**：工作流（事件指纹去重、自愈性分档抑制、送达与入上下文分离）。触发词：incident 按原因归并、冷却不重复告警、成功静默清事件、skipped/unknown 不算恢复、quick re-runs 30s/1m/5m、自因失败不 hold、announce 结果归接收会话、确认后写 transcript、重试不重复。

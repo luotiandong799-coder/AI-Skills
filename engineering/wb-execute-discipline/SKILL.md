@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.984.0
+version: 3.985.0
 agent_created: true
 module: EI
 modules: EI
@@ -9590,3 +9590,9 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★在任何工具真正开始执行之前，插话不能跳过顺序调用；而"校验失败/策略拒绝"不算执行已开始**：原文——"Before any tool in the assistant message has started, steering cannot skip a sequential call. Validation or policy rejection alone does not count as execution starting."。同一个已启动位由**整条 assistant 消息**共享，包括流式工具批次与消息末尾剩余调用——**前面的调用启动过之后，后续顺序批可以被跳过，但后续并行批仍然全跑**（"A later sequential batch can be skipped after an earlier call started; a later parallel batch still runs."）。→ 判据：**"计划已被否决"和"计划已开始执行"是两种状态**——前者应允许整批重排，后者只能截断未启动的尾部；把参数校验失败当"已开始"，会让一次可修正的调用错误地冻住整条计划。
 - **★两种超时拒绝码指向完全不同的故障位：`tool_boundary_timeout` 是"显式期限到点时仍有工具在跑"，`transcript_commit_timeout` 是"没有活动工具、但回执缺失"**：原文——"`tool_boundary_timeout` means a tool was still active at an explicit transcript deadline; `transcript_commit_timeout` means the receipt was missing without an active tool."。→ 判据：**看到超时先看有没有活动工具**——有工具在跑是"边界没到"，没有工具是"持久化链路断了"；两者混为一谈会把存储故障误判成执行太慢。
 - **提升层**：工具（已启动位记账、超时拒绝码）/ 工作流（截断顺序尾部而不动并行批）。触发词：started state、validation 不算开始、流式批次共享已启动位、后续顺序批可跳、并行批全跑、tool_boundary_timeout、transcript_commit_timeout。
+
+## r1022C · "说做不成"不是执行失败：调度器不读助手散文判生死（来源：docs.openclaw.ai `automation/cron-jobs/delivery.md` 38,889B `57203945971f`，2026-12-02 r1022C 一手实拉，逐串命中 `does not infer execution failure from assistant prose` / `NO_REPLY`）
+
+- **★模型回合一字不改地把任务标成"被阻塞/做不完"，这次运行**依然算成功**——调度器不从助手散文里推断执行失败；它按正常交付走：`announce` 照发、`none` 保持静默、`NO_REPLY` 抑制纯文本播报但**不判失败**；这种阻塞报告也**不会**增加连续失败计数、不触发错误退避、不请求失败告警或会话修复**：原文——"A model-backed run can finish successfully even when its final reply says the requested task is blocked or could not be completed. The scheduler does not infer execution failure from assistant prose. Such a reply follows normal delivery: `announce` sends it, `none` stays silent, and `NO_REPLY` suppresses a text-only announcement without failing the run. A blocker report does not itself increment the execution-failure streak, trigger error backoff, or request a failure alert or owner-conversation repair."；真正的运行时错误（供应商失败、执行超时）才走失败策略。→ 判据：**"失败"必须有机器可判的信号（退出码、错误事件、超时），不能靠读输出语气**；反过来，凡是要靠"读回复"才知道成败的地方，都该补一个结构化状态字段——否则"我看不懂/我没做成"会被记成绿灯。
+- **★`NO_REPLY` 是"抑制播报"不是"报告失败"**：纯文本公告被它压掉时这次运行仍算成功；与之相对，`none` 只是不自动交付，二者都**不改变执行状态**。→ 判据：**交付策略（announce/webhook/none）只决定"结果去哪儿"，不决定"这次成没成"**——把两者混在一根状态码里，静默任务就永远无法区分"没事发生"和"出事但没发出来"。
+- **提升层**：模型（输出语气 ≠ 执行状态）/ 工作流（结构化状态与交付策略分离）。触发词：assistant prose、blocked 回合作业仍 ok、调度器不读散文、NO_REPLY 不算失败、阻塞报告不进失败计数、交付模式不改执行状态。
