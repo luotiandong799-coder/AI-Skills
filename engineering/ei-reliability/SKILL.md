@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.63.0
+version: 2.64.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -620,3 +620,10 @@ version: 2.63.0
 - **★定时与后台任务的产物在模型上下文里投影成"带来源标签的用户消息"，不是助手轮——因为一旦按助手轮重放，连续多小时的结果会被模型当成自己的习惯，然后顺手编造后续报告**：原文——"Model context gets each one as a labelled user message instead: an `[OpenClaw background result]` line says the agent sent the text to the user from a separate background run, the user saw it, and it is a record, not a new request... Replayed as assistant turns, a run of consecutive hourly automation results looked like the model's own spontaneous habit, and the model continued it with fabricated future reports."；标签只用行上真实记录的事实（job id、哪个 subagent、哪个会话的 turn 发出的），没有记录来源就保留通用标签；投影在历史装配前、provider 派发时、精确重放事实里都跑一遍，且在轮合并之前——所以结果**永远不会被并进助手轮**。→ 判据：**周期性自产内容必须在上下文里显式标注"这是后台记录，不是我要接着写的东西"**——否则模型会把"每小时都有一篇报告"当成既定节奏，开始凭空续写；我自己的每小时学习任务尤其要按这条自查。
 - **★历史重复过滤不会删掉自动化结果，即使它的正文与上一条助手回复逐字相同**：原文——"The historical duplicate filter still removes marker-free delivery mirrors. It never removes an automation result, even when its text matches the preceding assistant reply."。另有一个一次性代价：**已经存有这类结果的会话，在投影首次生效时会付一次 prompt-cache miss**（前缀变了）。→ 判据：**去重规则要按"来源"分档，不能只看文本相似**——文本一样的"投递镜像"该删，文本一样的"后台结果"必须留，因为它承载的是"这件事真的发生过"这个事实。
 - **提升层**：模型（自产内容的身份边界）/ 工作流（定时任务上下文卫生）。触发词：OpenClaw background result、定时产物按用户消息重放、模型把自己的习惯续写成虚构报告、标签带 job id、投影在轮合并之前、重复过滤不删自动化结果、首次投影一次缓存 miss。
+
+## r1021C · 把重复任务升级成定时任务：人话确认 · 建即启用 · 先真跑一次；运行中的任务能删自己（来源：openclaw 官方 `automation/cron-jobs/how-it-works.md` 16,657B `baf79dd7c5fe`，2026-12-02 r1021C 一手实拉，逐串命中 `Confirm that sentence, not a cron expression` / `immediately runs it once with \`run\` in \`force\` mode as a visible test` / `Nothing supervises a disabled job` / `can remove itself through its scoped automation tool and still finish its final reply`）
+
+- **★把重复请求升级成定时任务，确认的是"一句人话"，不是 cron 表达式；建完立刻用 force 真跑一次并投递到同一会话，测试失败就删掉**：官方流程——先复述"每周一 07:00 我汇总隔夜更新并发到这里"这种句子让你确认，然后 ①创建作业，投递默认落到你提问的那个会话（频道与线程）②**立刻以 `force` 模式真跑一次**作为可见测试，真实投递到同一会话，"so you see real output well before the first scheduled occurrence" ③测试失败则删除作业并告知。理由是**升级应继承一次你已经读过的运行**——你知道输出长什么样，再让它按点到达；且升级前要 `automations list` 查重，避免把已有例行任务再建一遍。→ 判据：**让用户确认"什么时候做什么、发到哪"，不要去确认 `0 7 * * 1`**——表达式对不对用户判断不了，人话对不对他一眼就知道；而"先真跑一次"是唯一能在第一次排期前暴露问题的验证。
+- **★作业创建即启用，不要建成"禁用待批准"：禁用的作业不被任何守卫监督、默认列表看不见、永远不会触发也不会解释自己——静默不发生比跑了并报错更糟**：原文——"The job is created **enabled**, not disabled-pending-approval, and that is a deliberate safety choice. The scheduler supervises enabled jobs: a failing one stays scheduled, records the error, and notifies its owner. Nothing supervises a disabled job. A job left disabled waiting for a confirmation that never arrives is invisible to every guard, hidden from the default `automations list`, and will never fire or explain itself — a silent non-outcome."。用户确认仍然门控创建，所以不是绕过确认。→ 判据：**"先禁用、等确认再开"看似安全，实际是把失败模式从"可见报错"换成"永不发生且无人知道"**；要门控就门控在创建之前。
+- **★运行中的自动化可以经"自我作用域"的工具删掉自己，并仍然完成最后一条回复；但从另一个回合删除/禁用、或按 Stop，会取消在飞的运行**：原文——"A running automation can remove itself through its scoped automation tool and still finish its final reply. Removing or disabling it from another turn, or pressing Stop, still cancels the active run. Explicitly disabling an already-paused job also cancels a manually forced run; unrelated edits leave that run alone."。自我工具只能读自己的状态、自己的运行历史、只删自己的作业，不给管理员权限。→ 判据：**"自删"是收尾动作，"他删"是取消动作**——一次性任务跑完自己清理是安全的；外部改动要预期会打断在飞工作，无关字段的编辑则不会。
+- **提升层**：工作流（升级流程与失败可见性）/ 工具（force 试跑、self-scoped automation 工具）。触发词：升级为定时任务、人话确认不是 cron 表达式、默认投递到发起会话、force 真跑一次、建即 enabled、disabled 作业无监督、自删仍完成最终回复、他删即取消。
