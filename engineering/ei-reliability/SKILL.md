@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.68.0
+version: 2.69.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -656,3 +656,10 @@ version: 2.68.0
 - **★排队中的消息会被取消，且**重新开启后也不补跑**；排期配置保留、但停机期间错过的触发不重放**：原文 `n8n cancels queued messages for future runs. They don't run after you enable agents again.` / `Schedules stay saved. They can trigger new runs again after you enable agents. n8n doesn't replay schedule triggers that occurred while agents was off.`。→ 判据：**停机是有损的，损失必须在停机时说清**——"队列里的 37 条"和"停机 2 小时错过的 2 次排期"不会自己回来；要补就得在恢复时显式补（重放日志/手工触发），不能假设系统会追平。
 - **★停用不动资产：已保存的 agent 与会话历史保留，重新开启后仍可访问；这与"删除"是两件事**：原文 `n8n keeps saved agents and session history. You can access them again after you enable agents.`。→ 判据：**停用/下架/删除要分成三档**——停用=关入口留资产、下架=对使用者不可见但保留、删除=资产消失；把停用做成删除，是最常见的一次性不可逆事故。
 - **提升层**：工作流（停用编排与有损边界）/ 可复用 Skill（"停用三档 + 损失清单"）。触发词：关闭 agents、Active runs can finish、等待审批算在途、排队消息取消、重开不补跑、排期不重放、历史保留、停用≠删除。
+
+## r1024B · 订阅制事件触发三条：订阅范围=触发范围 · 回调基址不通则永不收事件 · 未进入监听态的测试是空测（来源：Dify 官方《Integration Trigger》`docs.dify.ai/en/self-host/use-dify/nodes/trigger/plugin-trigger.md` 5,668B / `46b228398311`，2026-12-02 r1024B 本轮 `.md` 实拉；逐串命中 `A trigger only fires for events its subscription covers` / `Each integration supports up to 10 subscriptions per workspace` / `The default http://localhost is unreachable by external systems` / `then restart Dify before creating subscriptions` / `This puts the trigger into a listening state so it can capture subscribed events; otherwise events are ignored even when they occur` / `The output variables of an integration trigger are defined by the integration and can't be modified`；与 r574A 草稿编辑摘订阅分工——那条管编辑动作破坏线上订阅，本条管订阅本身的覆盖范围与可达性）
+
+- **★订阅是触发的前置契约：没有订阅覆盖的事件，触发器根本不响；"宽订阅"因此是可复用资产**：原文 `A trigger only fires for events its subscription covers, so a broad subscription can be reused by any trigger you add later instead of creating new ones.`；同时**每个集成在每个 workspace 最多 10 个订阅**。→ 判据：**先看配额再定粒度**——10 个订阅是硬上限，把每个事件单开一个订阅很快耗尽；正确做法是"按集成宽订阅 + 在触发器里筛"，只有权限/凭据不同的才拆订阅。排障"事件来了没反应"的第一步不是看工作流，是看**这条事件有没有被任何订阅覆盖**。
+- **★回调地址是"基址 + 集成路径"，基址默认 `localhost`，外部系统永远打不进来，且改完必须重启**：原文 `Dify builds each subscription's callback URL from the TRIGGER_URL environment variable plus an integration-specific path. The default http://localhost is unreachable by external systems, so set TRIGGER_URL to a public domain or IP they can reach, then restart Dify before creating subscriptions.`。→ 判据：**自托管部署最常见的静默失败是"订阅建成、事件永远不到"**——它看起来完全正常：订阅列表有记录、工作流是 Active，只是没有运行。部署检查单必须含"从外网 curl 一次回调 URL"这一步；改 `TRIGGER_URL` 后不重启，旧进程仍用旧基址。
+- **★测试触发器必须先进监听态，否则事件到了也被丢弃；输出变量由集成定义、不可改**：原文 `first click Run this step or test-run the whole workflow. This puts the trigger into a listening state so it can capture subscribed events; otherwise events are ignored even when they occur.`；且 `The output variables of an integration trigger are defined by the integration and can't be modified.`。→ 判据：**"我发事件了但它没动"有三种成因**——没订阅该事件 / 回调地址不可达 / 触发点不在监听态；三者修的地方完全不同，别一律重连集成。收敛输出结构只能在集成侧做映射，不能在工作流里改触发器字段。
+- **提升层**：工作流（事件接入的订阅覆盖与可达性检查）/ 工具（TRIGGER_URL 与监听态语义）。触发词：trigger only fires for events its subscription covers、宽订阅复用、每集成 10 个订阅、TRIGGER_URL、localhost 不可达、改完重启、订阅建成但不触发、监听态、Run this step、输出变量不可改。

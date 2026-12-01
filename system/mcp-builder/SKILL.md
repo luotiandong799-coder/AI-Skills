@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.46.0
+version: 1.47.0
 module: OI
 modules: OI
 ---
@@ -598,3 +598,10 @@ Load these resources as needed during development:
 - **★Workflow 当工具会冻结在保存时的版本，工作流再发布不会自动传导**：原文——"The tool keeps running the version it was saved with. After you publish changes to the workflow, save the tool again."；且 **Chatflow 不能当工具**，含 Human Input 节点的 workflow 只能作独立 Tool 节点（agent 节点 / agent app / 知识管道都用不了），验收要跑整条 workflow 而不是单跑 Tool 节点。→ 判据：**"工具"是快照不是指针**——改了工作流必须同时重存工具，否则线上跑的是旧逻辑；这也是"为什么测试通过线上不对"的高频来源。
 - **★"调用方缺这个头"在两个产品上行为相反：Langflow 传字面串，Dify 传空值**：Dify 的 `{{request.headers.X-Custom-Auth}}` "is replaced at call time with the X-Custom-Auth header of the HTTP request that triggered the run"；"A header the request doesn't carry resolves to an empty value; when a run has no originating HTTP request, the placeholder text is sent unchanged."。对照本文件 r1011 记的 Langflow（缺头把字面字符串原样传下去）。→ 判据：**透传类配置必须写"平台版本 + 缺头行为"两栏**，不能只写"支持透传"；同一套配置换平台即换语义。
 - **提升层**：工具（MCP 身份与版本治理）/ 工作流（工具面变更的发布纪律）。触发词：reference by identifier、refresh tool list、break an app、Workflow as Tool、keeps running the version it was saved with、Chatflow 不能当工具、Human Input、`{{request.headers.`、resolves to an empty value、sent unchanged。
+
+## r1024B · 连接账号的邮箱域白名单：精确匹配不继承子域、无邮箱默认拒、两级取交集且只能收窄（来源：Pipedream 官方《Allowed email domains》`pipedream.com/docs/connect/managed-auth/allowed-domains.md` 8,677B / `5a48e57ca321`，2026-12-02 r1024B 本轮实拉；逐串命中 `Subdomains don't inherit from their parent domain` / `Pipedream rejects the connection by default` / `The field refuses wildcards` / `must be on both lists to connect` / `A project allowlist narrows the workspace allowlist` / `skip_missing_email`；全库 allowed_email_domains / skip_missing_email 0 命中）
+
+- **★域白名单是"精确域名集合"，不是后缀匹配：子域不继承、通配符/邮箱/URL 一律拒收**：原文 `Pipedream compares domains case-insensitively, and the domain must match an allowed domain exactly. Subdomains don't inherit from their parent domain. For example, allowing example.com doesn't allow eng.example.com.`；输入框 `refuses wildcards (*.example.com), email addresses, and URLs`。→ 判据：**"允许公司域名"在实现上等于逐个子域登记**——`example.com` 不会覆盖 `eng.example.com`、`mail.example.com`；想省事写 `*` 会被直接拒绝，这不是配置松动而是设计选择：后缀匹配等于把"任意子域被接管"变成一条入站通道。
+- **★"拿不到邮箱"默认等于"拒绝"，这是显式 fail-closed，必须由人开豁免**：原文 `If the app doesn't return an email: Pipedream rejects the connection by default.`；要放行 API-key 类不返回邮箱的 app，须在 workspace 或 project 显式打开 `Allow accounts without an email`（API 对应 `skip_missing_email: true`），且**两级都开才生效**。→ 判据：**身份校验依赖第三方返回值时，"缺失"必须走拒绝而不是放行**——大多数 API-key 应用天然拿不到邮箱，这条默认会让它们全部连不上，这是刻意的代价；把"连不上"当故障去关白名单，等于用可用性换掉了整条校验。
+- **★workspace 与 project 两级白名单是"交集"关系，project 只能收窄不能扩**：原文 `If both have one, the account's email domain must be on both lists to connect.`；且 workspace 有清单时，`project 的 Domains 字段只列出 workspace 的域名，无法添加清单外的域`；project 留空=沿用整个 workspace 清单。→ 判据：**分层白名单要定义成"下级⊆上级"**，否则下级会变成绕过上级的后门；排障"这个域为什么连不上"要同时查两层，只改其中一层可能完全无效。
+- **提升层**：治理（连接身份的白名单层级）/ 工具（域匹配与缺失值语义）。触发词：allowed email domains、精确匹配、子域不继承、通配符被拒、无邮箱默认拒、skip_missing_email、workspace 与 project 取交集、project 只能收窄、留空沿用上级。
