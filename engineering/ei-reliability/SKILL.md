@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.69.0
+version: 2.70.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -663,3 +663,10 @@ version: 2.69.0
 - **★回调地址是"基址 + 集成路径"，基址默认 `localhost`，外部系统永远打不进来，且改完必须重启**：原文 `Dify builds each subscription's callback URL from the TRIGGER_URL environment variable plus an integration-specific path. The default http://localhost is unreachable by external systems, so set TRIGGER_URL to a public domain or IP they can reach, then restart Dify before creating subscriptions.`。→ 判据：**自托管部署最常见的静默失败是"订阅建成、事件永远不到"**——它看起来完全正常：订阅列表有记录、工作流是 Active，只是没有运行。部署检查单必须含"从外网 curl 一次回调 URL"这一步；改 `TRIGGER_URL` 后不重启，旧进程仍用旧基址。
 - **★测试触发器必须先进监听态，否则事件到了也被丢弃；输出变量由集成定义、不可改**：原文 `first click Run this step or test-run the whole workflow. This puts the trigger into a listening state so it can capture subscribed events; otherwise events are ignored even when they occur.`；且 `The output variables of an integration trigger are defined by the integration and can't be modified.`。→ 判据：**"我发事件了但它没动"有三种成因**——没订阅该事件 / 回调地址不可达 / 触发点不在监听态；三者修的地方完全不同，别一律重连集成。收敛输出结构只能在集成侧做映射，不能在工作流里改触发器字段。
 - **提升层**：工作流（事件接入的订阅覆盖与可达性检查）/ 工具（TRIGGER_URL 与监听态语义）。触发词：trigger only fires for events its subscription covers、宽订阅复用、每集成 10 个订阅、TRIGGER_URL、localhost 不可达、改完重启、订阅建成但不触发、监听态、Run this step、输出变量不可改。
+
+## r1024C · 子工作流调用的三个契约：全量进一次执行 · 缺输入即 null · 不等完成就拿不到结果（来源：docs.n8n.io `core-nodes/n8n-nodes-base.executeworkflow.md` 9,444B / `640aaebb30c5`，2026-12-02 r1024C 本轮 `.md` 实拉；逐串命中 `The node passes all input items into a single execution of the sub-workflow` / `To run the sub-workflow once per item, add a Loop Over Items node` / `The Run once for each item mode was removed in n8n 3.0. A node still set to that mode fails` / `the sub-workflow receives null as the item's value` / `Attempt to convert types` / `Wait for Sub-Workflow Completion` / `the parent workflow can't trigger it`；与 r793A 抽子流程选区分工——那条管"哪段能抽"，本条管"抽出来怎么调才不丢语义"）
+
+- **★调用子工作流默认是"全部 item 塞进一次执行"，不是逐项调用**：原文 `The node passes all input items into a single execution of the sub-workflow. To run the sub-workflow once per item, add a Loop Over Items node before this node.`；旧版 `Run once for each item` 模式**在 3.0 已移除，残留该模式的节点会直接失败**（不是降级）。→ 判据：**"我传了 50 条，子流程里的日志只有一行"不是 bug 是默认语义**——想把子流程当"函数"逐条调用，循环必须画在外面；升级到 3.x 前先扫一遍存量节点，`Run once for each item` 是硬失败点，不会静默兼容。
+- **★输入契约是"声明即约束"：删掉声明项不报错，而是给子流程传 `null`；类型转换要显式开**：原文 `You can optionally remove requested input items, in which case the sub-workflow receives null as the item's value. You can also enable Attempt to convert types...`；若触发器用 `Accept all data`，调用侧**根本看不到输入项清单**，子流程必须自己处理缺字段与类型不一致。→ 判据：**"少传一个字段"在生产里表现为子流程跑到一半读到 null**——声明式输入要在子流程里对每个必填项做前置校验；`Accept all data` 换来的是灵活性，代价是把契约检查全部推给子流程。
+- **★`Wait for Sub-Workflow Completion` 关掉就是"发射后不管"：父流程继续走，结果还没产生**：原文该项控制 `whether the main workflow should wait for the sub-workflow's completion before moving on`。另有一条前置硬条件：**子工作流自身有错误时，父流程根本无法触发它**（`the parent workflow can't trigger it`）。→ 判据：**异步子流程后面不能接"读它的输出"**——这类错误的表现是下游拿到空值或旧值，而不是报错；要用结果就必须等完成，要并行就必须把"取结果"另建一条路径（回调/轮询/事件），别在同一条链上混。
+- **提升层**：工作流（子流程调用契约与同步/异步边界）/ 工具（mode 与输入声明的版本语义）。触发词：all input items into a single execution、Loop Over Items 前置、Run once for each item 3.0 移除、残留即失败、removed input 传 null、Attempt to convert types、Accept all data、Wait for Sub-Workflow Completion、发射后不管、子流程有错父流程触发不了。

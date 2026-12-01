@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.986.0
+version: 3.987.0
 agent_created: true
 module: EI
 modules: EI
@@ -9603,3 +9603,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★变量聚合器只解决"互斥分支"的收口，四条硬约束缺一不可**：①**只用于同一时刻只有一条路径执行的 If/Else、Question Classifier 分支**——原文明确它**不合并并行分支的输出**，并行汇合要用 Code 或 Template 节点显式合并；②**待收敛的变量必须同数据类型**（`string`/`number`/`object`/`boolean`/`array`/`file`），类型不一致接不上；③**运行时输出"有值的那个"**——因为只有一条分支执行，其余为 null，聚合器取非空；④**多组变量各自收敛时开 Aggregation Group**，一组一路输出，不要在一条链上串多个聚合器互相覆盖。→ 判据：**聚合器是"形状对齐器"不是"合并器"**——把并行结果丢给它，只会静默丢一半；把不同类型丢给它，接线阶段就该报错而不是运行时才空。
 - **★Loop 的三个出口是"或"：终止条件、最大次数、Exit Loop 节点，任一满足即退出；不写条件就一直跑到上限**：原文 `The loop terminates when either the termination condition is met, the maximum count is reached, or an Exit Loop node executes. If no conditions are specified, the loop continues until the maximum count.`。**循环变量跨轮持久、循环结束后仍可访问**，这是 Loop 与 Iteration 的实质差别（Iteration 的元素彼此独立、可并行）。→ 判据：**"精修到满意"必须同时给条件与上限**——只给条件（`quality_score > 0.9`）会在判据写错时无限跑，只给上限则是"跑满即停"的伪收敛；**Exit Loop 是提前收工的显式出口，不要用 if-else 绕一圈去模拟 break**。附：Iteration 并行模式**最多 10 项同时处理**，顺序模式才支持 Answer 节点流式输出——要边跑边出就用顺序。
 - **提升层**：工作流（节点 schema 归一、分支收口语义、循环终止三出口）/ 工具（Document Extractor、Variable Aggregator、Loop/Iteration）。触发词：单文件 string 多文件 array、text 变量两种形状、表格转 Markdown、Unstructured API 依赖、聚合器只对互斥分支、同数据类型、取有值那支、Aggregation Group、Loop 三出口、没条件跑到上限、Exit Loop、并行上限 10。
+
+## r1024C · 数据集对比的两段式语义：匹配键先定生死、易变字段必须跳过、重复匹配默认放大行数（来源：docs.n8n.io `core-nodes/n8n-nodes-base.comparedatasets.md` 5,364B / `720ec189701f`，2026-12-02 r1024C 本轮 `.md` 实拉；逐串命中 `Item comparison is a two stage process` / `then compares all fields within the items` / `Fields to Skip Comparing` / `The default is Include All Matches` / `Include First Match Only`；与 r717B 合流四条分工——那条管 Merge 的丢行/覆盖/类型，本条管 Compare Datasets 的匹配键与重复放大）
+
+- **★比较是两段式：先用你选的字段判"是不是同一条"，再用全部字段判"内容一不一样"——匹配键选错，四条输出全错**：原文 `n8n checks if the values of the fields you selected to compare match across both inputs. If the fields to compare match, n8n then compares all fields within the items, to determine if the items are the same or different.`。→ 判据：**匹配键必须是稳定业务主键**（订单号/物料号/记录 ID），不能是"看起来唯一"的字段（姓名、标题、金额）——键选错时症状是"全都进了 A only / B only"，而不是报错；多字段组合匹配（Add Fields to Match）用于复合主键，别拿它补救一个本就不唯一的键。
+- **★易变字段必须进 `Fields to Skip Comparing`，否则每行永远被判"不同"**：原文该选项用于忽略不参与比较的字段（示例里跳过 `person.name` 后两条记录才判为匹配）。→ 判据：**时间戳、更新时间、抓取批次号、内部自增 ID 是最常见的"永远不同"来源**——对比两份数据前先列"哪些字段的差异不算差异"，把它们显式排除；不排除的表现是 different 分支接近全量，人工复核被噪声淹没。
+- **★重复匹配默认"全保留"，会把行数放大成笛卡尔式**：原文 `Choose how to handle duplicate data. The default is Include All Matches.`；示例里两条 apple 相遇后 Same 分支返回 3 条，改 `Include First Match Only` 才回到 2 条。→ 判据：**对比结果的行数不等于输入行数**——入库或计数前先确认"匹配键是否唯一"；键不唯一又用默认值，会得到成倍重复的"相同项"，下游统计（数量、金额合计）直接翻倍。要一对一就显式选 First Match Only，并接受"其余重复被丢弃"这个代价。
+- **提升层**：工作流（对比任务的键设计与噪声排除）/ 可复用 Skill（"先定匹配键，再谈差异"）。触发词：two stage process、匹配键决定四条输出、Add Fields to Match、复合主键、Fields to Skip Comparing、时间戳永远不同、Include All Matches 默认、Include First Match Only、重复行放大、Same 分支 3 条。
