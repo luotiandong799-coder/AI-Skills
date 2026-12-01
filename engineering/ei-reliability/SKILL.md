@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.56.0
+version: 2.57.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -570,3 +570,11 @@ version: 2.56.0
 - **★拆分/子流是"换一块新内存"，不是"省内存"**：大活拆成多个 flow，用 Call Flow 串起来，"**Each flow starts with fresh memory**"；循环每项开独立 run（Callable Flow）也各拿一块。→ 判据：**内存是按 run 计的，拆 run 就是扩容**——单 run 里怎么优化都撞上限时，把工作切成多个 run 比继续抠字段有效。
 - **★内存≠存储：run 结束即清，与账号里存了多少表/文件无关**：原文"Memory is only the working space a flow uses while it runs, and it's cleared when the run ends"。→ 判据：**别用"账号容量"解释内存失败**——排查只看这一次 run 的工作集（触发数据+每步输出+每轮循环输出+文件+Code 数据），与历史数据量无关。
 - **提升层**：工作流（资源预算削减顺序）/ 工具（内存排障清单）。触发词：下游选字段不省内存、fetch 端 filter/limit/fields、传文件别转文本、Code 步骤 128MB 先耗尽、拆流程 fresh memory、内存按 run 计。
+
+## r1015B · 并行批次的爆炸半径：重试即整表重放 · 超时仍绿 · 一万批硬顶自动放大（来源：Activepieces 官方《Process in Batches》`activepieces.com/docs/flows/process-in-batches.md` 9,504B / `323753136dde`，2026-12-01 实拉）
+- **★失败重试的爆炸半径是"整张列表 × 已完成批次的外部副作用"，不是"那一个失败批次"**：原文两条——"**A failed batch re-runs all of its items**"；"**Retrying the run from the failed step re-runs the whole list, every batch, including the ones that already succeeded**"，并明确警告"100 batches 里挂 1 个，就是 99 个批次的外部副作用再做一遍"。→ 判据：**并行批次的前提是每条 item 的动作幂等**；不幂等就必须在批次内部自己做去重键，否则"重试"这个动作本身就是数据事故。批次越大，单批重放的面越大——**批次大小同时是性能旋钮与故障半径旋钮**。**提升层**：工作流/治理。
+- **★"Continue on Failure + 等待超时"会产生绿色但仍在写的运行，且摘要里没有它们的 id**：原文口径——开了 Continue on Failure 又遇上等待超时，结果是**运行成功**，而部分批次仍在写；唯一痕迹是 `timedOut: true` 与一个 `stillRunning` 计数，**摘要里不带这些批次的 id**，只能拿 `barrierId` 让管理员去查。→ 判据：**"成功状态"不覆盖"还有写入在途"**——凡"先返回摘要、后台继续"的设计，必须把"仍在跑的数量 + 可追溯的父 id"写进摘要，并让下游知道此时读到的数据可能还在变。**提升层**：工作流/工具。
+- **★一万批是单步硬顶：超了自动放大 batch size 并在摘要回实际值，绝不静默丢项**：原文"**a single step may not dispatch more than 10 000 batches**（管理员设 `AP_MAX_BARRIER_SIGNALS`）……**Activepieces raises the batch size so the count fits and reports the size it actually used. It never silently drops items**"，摘要里的 `batchSize` 是**实际使用值**，可能大于你填的值。→ 判据：**限流参数被平台改写时必须"回显实际值"而不是报错或截断**——"保数据完整 > 守我填的参数"，但前提是让调用方知道参数被改过；校验批次数时读摘要字段，不要用自己传的值反推。**提升层**：工具。
+- **批大小的四个上限有先后顺序，第一个几乎总是下游限流**：原文给的排序①**下游服务能承受多少**（宽扇出会在第一次就自触发限流；**加大批次反而降压力，因为批内是串行**）②**收益拐点**=`batch size ≈ 列表长度 ÷ 项目并发数`（低于拐点：墙钟不变、批次翻倍、开销上升；高于拐点：并发空转）③**单批必须能在 flow 超时内跑完**（跑不完的批次永远不完成，别的批次再成功也没用）④**失败时重跑多少**。另有一条直白事实：**单 worker 自建实例上该步骤严格串行，且文档之外没有任何提示**——功能正确但一点没加速。→ 判据：**先按下游限流定批大小，再用并发数算拐点，最后用超时与重放成本收口**；把"并发数"当已知量去问运维，不要假设它能自动伸缩。**提升层**：工作流/工具。
+- **批次是独立 run：父的步骤数少计、日志可能先过期、告警会被首个失败者抢走**：原文列明——批次工作量记在各自 run 上、**从不汇总到父**；日志保留按各自最后一次写算，父最后写，正常只差几分钟，**但批次挂在审批上会差到天级**，过期后显示 "Logs no longer available"；失败告警**按 flow 版本每天去重**，批次与父共享同一版本，于是**谁先失败谁占掉这次告警，另一个 24 小时静默**（链接指向真实 run，但批次 run 不在任何列表里）。另有一条：**卡死的批次会让父以"暂停"状态挂到暂停超时（默认 30 天）**，出路只有取消父。→ 判据：**并行度会打散可观测性**——成本报表、日志留存、告警去重这三处都要按"run 数"而不是"逻辑任务数"重算；出问题先按 `barrierId` 找批次，别在主列表里找。**提升层**：工具/工作流。
+- **提升层**：工作流（并行编排与重放安全）/ 工具（批次数硬顶与摘要字段）。触发词：Process in Batches、failed batch re-runs all items、retry 整表重跑、幂等前提、Continue on Failure + timedOut、stillRunning 无 id、barrierId、10 000 batches、AP_MAX_BARRIER_SIGNALS、batchSize 实际值、拐点=列表÷并发、单 worker 串行、批次日志先过期、告警按版本去重。
