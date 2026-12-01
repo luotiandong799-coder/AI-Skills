@@ -23,7 +23,7 @@ description: |
 slug: agent-guild
 displayName: 智能体协会 Agent Guild
 protocol_version: "1.153.0"
-version: 1.177.0
+version: 1.178.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -482,3 +482,9 @@ the CLI only adds atomicity and an audit trail.
 - **★移除收件人是一个「不可逆 + 阻断发布」的破坏动作，执行前有固定顺序**：原文三条后果——**① 已发给他的请求再也答不了**（链接与 IM 卡片失效）；**② 已发布的工作流继续运行但跳过此人**（不是停服，是静默跳过）；**③ 点名此人的工作流无法再次发布，直到 builder 把他从节点里拿掉**。外部联系人更狠：**「Removing an external contact can't be undone: adding the same person again creates a new contact, which builders have to pick again.」** → 判据：**移除前先清空他的待办**（让他把还挂着的请求答完），**再移除**，**并通知会向他发请求的 builder**——否则你得到的是一批永远答不了的请求 + 一条改不动也发不出去的工作流。**「已发布流程继续跑但跳过」比报错更危险**：没人报错，只是这一步没人做。**提升层**：工作流（人审运维顺序）/ 治理（不可逆动作的前置清单）。
 - **★绑定的「静默夺权」与「批量清空」：手工挑一个已绑定的 IM 身份会把它从原成员身上挪走，没有警告**：原文——**「Picking an IM identity that's already bound to another member moves it to this one without a warning. The other member stops getting requests in the IM, and cards already sent to them stop working.」**；另一条**换 IM 频道会清空全部绑定，包括手工绑定**（「Replacing or removing your team's IM in Channels clears every IM binding, including the ones you made by hand」），换新频道后必须重新同步并重做手工绑定。→ 判据：**一对一绑定关系必须当成唯一约束来管**——改绑要走「替换」入口而不是「绑定」入口（原文：替换用 change icon），并在操作前确认原持有人的在途请求；**「换频道」是一次全量失效事件**，要按迁移处理（重同步 + 重绑 + 重发在途请求），不能当配置微调。**提升层**：工具（身份绑定语义）/ 治理（变更广播）。
 - **提升层**：工具（投递身份与绑定唯一性）/ 工作流（人审续办与移除顺序）/ 治理（不可逆动作前置清单）。触发词：投递身份签发、改绑即失效、绑回也不恢复、IM 卡片失效链接仍可用、外部联系人改邮箱即失效、移除即不可撤销、已发布流程跳过、点名者卡发布、先答完再移除、静默夺权、换频道清空全部绑定。
+
+## Cap70 把 agent 当函数调时必须钉三件事：会话是否复用、输出是否受 schema 约束、一次调用算几次执行（来源：n8n Docs《Build and manage agents》23,787B / `40e2621e01fa`，2026-12-02 r1023B 本轮实拉；逐串命中 `Reuse a session, so the agent remembers earlier messages` / `Constrain the reply to a JSON schema` / `Each message counts as one execution`）
+
+- **★用 `Message an Agent` 节点把 agent 接进工作流时，三个参数决定它是"函数"还是"同事"**：①**会话复用**——不传 session 时 `each execution starts a fresh conversation`（无记忆、可并行、可重试）；传了 session 就有上下文，但也意味着**重试会污染历史、并发会互相插话**。②**输出约束**——可把回复限制为 JSON schema，让后续节点拿到可预测字段；不约束就得接受自然语言，下游解析必写兜底。③**计量单位**——`Each message counts as one execution`，与工作流执行共用配额；循环里每条消息都计费，批处理前先算 次数×单价。→ 判据：**"接一个 agent"要先回答这三问再连线**——要无状态纯函数就别传 session；要结构化输出就别省 schema；要在循环里调就先算配额。
+- **★子 agent 只能指向**已发布**的实例，且并行数可设上限**：原文 `Sub-agents let this agent hand off work to other published agents` / `You can set the maximum number of sub-agents that run in parallel`。→ 判据：**委派目标必须是"已发布"状态——草稿不可被调用**，这样半成品不会顺着委派链进入生产；并行上限是成本闸门，不是性能旋钮，先按"最贵子任务的单价×并发"倒推。
+- **提升层**：工具（Message an Agent 三参数）/ 工作流（委派目标状态与并发上限）/ 可复用 Skill（"agent 当函数"的接线检查表）。触发词：Message an Agent、session 复用、fresh conversation、JSON schema 约束、一消息一执行、配额共用、子 agent 只能选已发布、并行上限。

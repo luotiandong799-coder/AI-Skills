@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.40.0
+version: 1.41.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -713,3 +713,10 @@ modules: EI
 - **★Human Input 收件人只有"同实例同 workspace 的成员"能带过来，外部联系人永不带走**：导入后要逐个人工节点检查被标 not found 的收件人，发布前替换或移除。→ 判据：**迁移后最静默的失败是"审批发不出去"**，把它列进导入后的必检项，而不是等第一次人工介入才发现。
 - **权限两道**：导出/导入需 Editor+；**导入含"被当工具调用的 workflow"的包需 Owner/Admin**（除非包来自本 workspace 且原工具还在）。→ 判据：把"包是否携带工具 workflow"写进交接单，否则接收方会卡在权限上。
 - **提升层**：工作流（跨实例迁移）/ 可复用 Skill（"迁移九问"）。触发词：ifpkg、导出当前草稿、版本历史导出、九类依赖不带、Export secret values 明文、web 设置导入即生效、1.19.0 门槛、app.yaml、Human Input 收件人 not found、Owner/Admin 权限。
+
+## r1023B · 发布门是"依赖闭包 + 配置校验"，排期只认已发布版本（来源：n8n Docs《Build and manage agents》23,787B / `40e2621e01fa`，2026-12-02 r1023B 本轮实拉；逐串命中 `n8n won't publish the agent until you publish every workflow it uses as a tool` / `If Publish is disabled, n8n lists the configuration items you need to resolve` / `Schedules run only against the published version of the agent`）
+
+- **★发布前先关依赖闭包：被当作工具引用的 workflow 必须**先**发布，否则 agent 发不出去，且发布器会列出还差哪些**：原文 `If the agent uses workflows as tools, publish those workflows first. n8n won't publish the agent until you publish every workflow it uses as a tool, and names the workflows you still need to publish.`。→ 判据：**"我改了主对象"不等于"线上生效"**——依赖物还在旧版，主对象引用的仍是旧行为；发布顺序必须从叶子往根走（先工具、后编排者），并把"待发布清单"当成发布动作的一部分输出，而不是让人自己去猜。
+- **★发布按钮被禁用时，原因是**配置校验**而不是权限：系统会列出必须先解决的配置项；同样地，Preview 被禁用说明草稿有配置错误**：原文 `If **Publish** is disabled, n8n lists the configuration items you need to resolve.` / `If **Preview** is disabled, the draft has configuration errors.`。→ 判据：**"发不出去"要分三类定位——权限不足、依赖未发、配置未过校验**；三类里只有第一类是找人，后两类都是自己改。把禁用一律当权限问题，会卡在等审批上白等。
+- **★定时排期只跑**已发布**版本：改草稿不会影响下一次排期，排期面板显示下次运行时间、上次运行时间与上次结果**：原文 `Schedules run only against the published version of the agent`。→ 判据：**"编辑中"与"在跑"必须物理隔离**——草稿自动保存不构成上线；反过来说，发现线上行为没变，先查"改了但没发布"，而不是先怀疑排期坏了。
+- **提升层**：工作流（发布顺序与门禁分类）/ 可复用 Skill（"待发布清单"作为交付物）。触发词：发布依赖闭包、workflow 作工具先发布、Publish 禁用列配置项、Preview 禁用=草稿有错、排期只跑已发布版、改了没生效先查发布。

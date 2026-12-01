@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.67.0
+version: 2.68.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -649,3 +649,10 @@ version: 2.67.0
 - **★供应商网络失败/请求超时/过载/限流/5xx 会先走三次快重试（30 秒、1 分钟、5 分钟，或作业的下次排期若更早），告警与修复请求在这期间挂起；而"作业自己造成的失败"（自身执行超时、脚本失败、命令超时）不享受这个等待**：原文——"While a provider network failure, request timeout, overload, rate limit, or server error gets its quick scheduler re-runs (30 seconds, 1 minute, then 5 minutes, or the job's next scheduled run when that comes first), the alert and the repair request wait. The hold covers at most those three re-runs, whatever the schedule... Failures the job causes itself are not held: its own execution timeout, script failures, and command-job timeouts usually point at the job, so they alert or repair at the normal threshold."。→ 判据：**告警抑制要按"能不能自愈"分档**——外部瞬时抖动值得等三次，自身 bug 等三次只是把噪声推迟 6 分 30 秒。
 - **★`announce` 交付的结果归"接收会话"所有：频道确认之后才写入该会话 transcript，且只写一条助手消息供下一轮引用；重试不会重复写入；若频道已确认但会话写入失败，交付仍算成功、只记一条"未加入会话"的警告**：原文——"With `announce`, the chat that receives the result owns it. The result is added to the conversation after the channel confirms delivery... OpenClaw writes one assistant message into that chat's transcript so the next reply can use it as context. The result records its job and run; retries do not duplicate it... If the channel confirms delivery but the conversation write fails, delivery remains successful and the run records a warning that the result was not added to the conversation."。→ 判据：**"送达"与"入上下文"是两件事**——用户看到了但模型下一轮看不到，是两种独立的失败面；按"消息已发=上下文已有"去排障会漏掉这一类。
 - **提升层**：工作流（事件指纹去重、自愈性分档抑制、送达与入上下文分离）。触发词：incident 按原因归并、冷却不重复告警、成功静默清事件、skipped/unknown 不算恢复、quick re-runs 30s/1m/5m、自因失败不 hold、announce 结果归接收会话、确认后写 transcript、重试不重复。
+
+## r1023B · "关闭"是关入口不是杀在途：在跑的可跑完、排队的作废、停机期触发不补（来源：n8n Docs《Build and manage agents》23,787B / `40e2621e01fa`，2026-12-02 r1023B 本轮实拉；逐串命中 `Active runs can finish, including runs waiting for approval` / `n8n cancels queued messages for future runs` / `n8n doesn't replay schedule triggers that occurred while agents was off`）
+
+- **★停用一个能力时，在途运行允许跑完——包括正卡在人工审批上的那些；而**未来**的入口全部关死**：原文 `When you turn agents off: Users can't create agents. New runs can't start from Preview, chat, schedules, channels, MCP, evaluations, or the Message an Agent node. Active runs can finish, including runs waiting for approval.`。→ 判据：**停用是"停止接纳"不是"就地正法"**——把在途请求硬杀会在下游留下半成品（已发出的写操作、已扣的费用）；正确顺序是关入口 → 等在途自然收敛 → 再清理。反过来说，等待审批的运行属于"在途"，别把它当成"新请求"一并拒掉。
+- **★排队中的消息会被取消，且**重新开启后也不补跑**；排期配置保留、但停机期间错过的触发不重放**：原文 `n8n cancels queued messages for future runs. They don't run after you enable agents again.` / `Schedules stay saved. They can trigger new runs again after you enable agents. n8n doesn't replay schedule triggers that occurred while agents was off.`。→ 判据：**停机是有损的，损失必须在停机时说清**——"队列里的 37 条"和"停机 2 小时错过的 2 次排期"不会自己回来；要补就得在恢复时显式补（重放日志/手工触发），不能假设系统会追平。
+- **★停用不动资产：已保存的 agent 与会话历史保留，重新开启后仍可访问；这与"删除"是两件事**：原文 `n8n keeps saved agents and session history. You can access them again after you enable agents.`。→ 判据：**停用/下架/删除要分成三档**——停用=关入口留资产、下架=对使用者不可见但保留、删除=资产消失；把停用做成删除，是最常见的一次性不可逆事故。
+- **提升层**：工作流（停用编排与有损边界）/ 可复用 Skill（"停用三档 + 损失清单"）。触发词：关闭 agents、Active runs can finish、等待审批算在途、排队消息取消、重开不补跑、排期不重放、历史保留、停用≠删除。
