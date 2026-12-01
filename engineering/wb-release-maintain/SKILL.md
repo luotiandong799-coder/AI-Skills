@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.39.0
+version: 1.40.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -703,3 +703,13 @@ modules: EI
 - **★导出版本永不含 Secret 类型环境变量值**：原文"**Version exports never include the values of Secret-type environment variables**"。→ 判据：**跨环境迁移后必须手工补密钥**，且这正是安全设计——导出包可以当交付物传，但接收方要有一份"缺失密钥清单"，否则导入后是"能打开、跑不通"。
 - **★版本历史默认被自动命名淹没，重要发布必须人命名 + 写 release notes**：可按"只看自己的 / 只看命名版本"过滤。→ 判据：**命名是版本可检索性的唯一手段**；不命名等于把回滚点交给时间戳猜。
 - **提升层**：工作流（应用发布与回滚）/ 可复用 Skill（"发布前四项确认"）。触发词：Current Draft、Latest Version、发布后生成新草稿、Restore 整份替换、草稿与线上不可删、导出版本不含密钥、命名版本、release notes。
+
+## r1014C · 导出的是草稿、导入会漏掉九类依赖、web 外观导入即上线（来源：Dify `workspace/export-import-apps` 5,803B `c40f2e00b870`，2026-12-01 实拉；`ifpkg` / `Export secret values` 全库 0 命中，与 r1013C「版本三态」分工——那条管站内发布，本条管跨实例搬运）
+- **★Workflow/Chatflow/新 Agent 导出的是"当前草稿"，含未发布改动；要线上版得去版本历史导**：原文"**you export the current draft, including changes you haven't published**"；其它应用类型才导最新已发布配置。→ 判据：**"导一份线上备份"这个动作在 Workflow 上默认做不到**——必须先确认草稿=线上，或从版本历史导出；否则备份里躺着半成品，回滚时把半成品当基线。
+- **★包里永远没有九类依赖，迁移清单只能照这张表建**：不含——已用集成（缺的可一键装）、**关联知识库**、Swagger API 与 MCP 工具、新 Agent/Agent 节点调用的 workflow 工具、Agent 文件系统里的持久文件（如在 Build 模式装的程序）、Service API key、模型与工具凭证、日志与标注、历史版本、Integration Triggers 订阅、workspace 联系人与 IM 连接（部分收件人会带，见下）。→ 判据：**导入成功≠能跑**；把这张表当迁移 checklist，逐项标"需重建/需重授权/可丢弃"。
+- **★Secret 值默认不导出；勾选导出=明文写进包**：原文"**They're written into the app package as plain text, so anyone who has it can read them**"；而**从版本历史导出永不包含 secret**。→ 判据：**包要当密钥对待**才勾选；正常做法是留空，由接收方填，配一份"缺哪些 secret"的清单。
+- **★导入更新已有应用：草稿被替换、用户仍看已发布版，但 Web 外观设置导入即生效、不需要发布**：原文"**Web app settings of the imported app, such as title, icon, and theme colors, reach your live web app as soon as you import, without publishing**"。→ 判据：**外观是唯一"绕过发布门"的部分**——导入前先确认包里的标题/图标/主题是给终端用户看的；否则测试包的占位图标会直接出现在线上。
+- **★导入有版本门槛，且跨版本会丢 web 设置与图标**：1.19.0+ 导出只能导入 1.19.0+；1.18.x 导出可导入 1.18.0+；更低版本要解包只导 `app.yaml`，此时 web 设置与图标不带走、被当工具的 workflow 要预先建好。→ 判据：**迁移前先对齐版本号**；跨大版本的计划里必须写"外观重设 + workflow 工具预建"两步。
+- **★Human Input 收件人只有"同实例同 workspace 的成员"能带过来，外部联系人永不带走**：导入后要逐个人工节点检查被标 not found 的收件人，发布前替换或移除。→ 判据：**迁移后最静默的失败是"审批发不出去"**，把它列进导入后的必检项，而不是等第一次人工介入才发现。
+- **权限两道**：导出/导入需 Editor+；**导入含"被当工具调用的 workflow"的包需 Owner/Admin**（除非包来自本 workspace 且原工具还在）。→ 判据：把"包是否携带工具 workflow"写进交接单，否则接收方会卡在权限上。
+- **提升层**：工作流（跨实例迁移）/ 可复用 Skill（"迁移九问"）。触发词：ifpkg、导出当前草稿、版本历史导出、九类依赖不带、Export secret values 明文、web 设置导入即生效、1.19.0 门槛、app.yaml、Human Input 收件人 not found、Owner/Admin 权限。
