@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.72.0
+version: 2.73.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -685,3 +685,11 @@ version: 2.72.0
 - **★Code 节点有七项输出硬上限，超限是节点失败而不是截断；超长 ID 必须当字符串**：字符串 400,000 字符（`CODE_MAX_STRING_LENGTH`）、数字 ±9,223,372,036,854,775,807（原文明确 `Return larger numbers, such as very long IDs, as strings`）、小数 20 位、对象嵌套 5 层（object 输出实际可再深 3 层）、`array[string]` 30 项、`array[object]` 30 项、`array[number]` 1,000 项。→ 判据：**"处理 500 行的明细数组"会直接失败**——要么分页/分批，要么在 Code 里先聚合再输出；19 位订单号/雪花 ID 用数字会精度丢失或越界，进出 Code 一律按字符串。
 - **★沙箱网络是全局开关，关掉后每个 Code 节点都失败；重试上限 10 次、间隔最大 5 秒**：`SANDBOX_ENABLE_NETWORK` 默认 true，设 false 后每个 Code 节点报 `network is disabled, please enable it in the configuration`（不是个别请求失败）；`Retry on failure` 最多 10 次自动重试，可配间隔，最大 5000ms。→ 判据：**"所有 Code 节点一起挂"先查这个全局开关**，别逐个改代码；10 次 × 5 秒的重试预算要算进超时，否则重试还没用完工作流先被超时杀掉。
 - **提升层**：工具（错误载荷字段、Code 输出上限、沙箱开关）/ 工作流（错误分支双读法、分批与字符串化、重试预算）。触发词：execution.id 缺失、触发器失败、WorkflowActivationError、trigger.cause、retryOf、Stop And Error、CODE_MAX_STRING_LENGTH、400000、超长 ID 用字符串、嵌套 5 层、array 30 项、SANDBOX_ENABLE_NETWORK、network is disabled、重试 10 次 5000ms。
+
+## r1025C · 迁移只重写四类引用（表达式引用放过）· HTTP 三超时与文件判定三级（来源：docs.n8n.io `n8n-packages/how-import-works.md` 29,753B / `29b1ee790455`、docs.dify.ai `nodes/http-request.md` 5,957B / `73b15ada5cd4`，2026-12-02 r1025C 本轮 `.md` 实拉；逐串命中 `rewrites four things through it` / `A reference set by an expression is left untouched` / `the cached display name ... isn't updated` / `Connect timeout` / `Read timeout` / `Write timeout` / `samples first 1024 bytes` / `ssl_verify`）
+
+- **★跨实例迁移只重写四类引用，表达式引用一律不动，子流程节点的缓存名也不刷新**：被重写的是①节点上的凭证 ID；②`Execute Workflow`/`Call n8n Workflow Tool`/`Workflow Retriever` 的子流程 ID——但**仅当节点是从列表里选工作流、不是用表达式指定**；③工作流设置里的错误工作流；④caller allowlist（逐元素，映射不到的原样保留）。不被重写的是**表达式设置的引用**（`n8n can't know what it evaluates to`）与**子流程节点上缓存的显示名**。→ 判据：**用表达式动态指子流程的工作流迁过去后会指向源实例的旧 ID**——这类必须在目标侧改表达式变量或换成列表选择；编辑器里看到旧名字不代表引用没换，别拿显示名当验收依据，验收要看节点实际 ID 与一次真跑。
+- **★HTTP 节点是三个独立超时，不是"一个超时"**：`Connect timeout`（建连）、`Read timeout`（读响应）、`Write timeout`（发请求）分别配置。→ 判据：**"请求卡住"要分阶段定位**——建连慢是 DNS/网络/防火墙，读到一半慢是对方在流式吐数据或没给 Content-Length，写慢是上行带宽/大 body；只调一个总超时会掩盖真正的瓶颈，重试预算也要按三段之和算。
+- **★文件与文本的判定是三级递进，最后靠采样 1024 字节**：①`Content-Disposition` 是否 `attachment` 或带 filename；②MIME type 判文本还是二进制；③对模糊类型**采样前 1024 字节**看是否像文本。文本类（JSON/XML/HTML）当普通数据，二进制才变成文件变量。→ 判据：**"接口返回的东西被当成文件了/该是文件却成了字符串"先看这三级的输入信号**——对方不规范的 Content-Type 会让判定走偏，必要时让上游显式声明；下游拿到的若是文件变量，就不能按 JSON 取字段。
+- **★`ssl_verify` 是按节点关的，不是全局开关**：允许单个节点连自签名的内网服务，同时保持对外部 API 的校验。→ 判据：**"关 SSL 校验"要精确到那一个节点并写清原因**——全局关掉等于把所有出站请求降级；这类例外应在工作流里留注释与到期复核，而不是沉淀成默认配置。
+- **提升层**：工具（引用重写范围、三段超时、文件判定、ssl_verify）/ 工作流（迁移验收真跑、超时按阶段定位、安全例外局部化）。触发词：四类引用重写、表达式引用不重写、子流程显示名不刷新、迁移后指向源 ID、Connect/Read/Write timeout、三超时、Content-Disposition、MIME、采样 1024 字节、文件变量、ssl_verify 按节点。
