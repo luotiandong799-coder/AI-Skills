@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.346.0
+version: 1.347.0
 module: KI
 modules: KI
 ---
@@ -750,3 +750,9 @@ modules: KI
 - **★导入审查是「通过 / 警告 / 阻断」三态：警告要人读过再点确认，阻断没有任何覆盖开关**：原文——n8n 把待导入技能分成 **Passed / Warning / Blocked** 三栏：**Warning 是「发现了必须由人先读的东西」，例如指向新域名的链接或隐藏 Unicode 字符**，读完后要显式点 **「I have reviewed the warnings」** 才能导入；**Blocked 无法导入且「nobody can override that」**，原因三类：**安全检查拦截 / 作用域内已有同名技能 / 读不了 SKILL.md**。→ 判据：**把「复核」做成一次不可跳过的显式动作，而不是默认勾选的复选框**；**阻断与警告必须分开**——能被人推翻的叫警告，不能推翻的才叫阻断，混成一档就会把「需要判断」和「禁止」压成同一个按钮。**提升层**：治理（技能准入）/ 可复用 Skill（审查交互）。
 - **★导入要做两次校验，扫描还要有界：预检之后、落盘之前再查一遍，防的是审查与导入之间的漂移**：原文——**「n8n checks the skills again when you import them. If a skill changed in GitHub after the review step and no longer passes, n8n leaves it out and tells you why.」**；扫描边界：**只读链接所指分支（tag/commit 链接不支持）、向下最多 8 层目录、最多列 200 个技能、跳过 `node_modules` / `.git` / `vendor` / `third_party`，内嵌技能归外层技能**。→ 判据：**「审查通过」是对某个瞬间的快照判断，导入是对当前内容执行**——两者之间源可变，所以**落盘前必须复检，复检失败就放弃并说明**（TOCTOU）；另有一处可复现性缺口要自知：**只认分支不认 commit**，同一个链接两次导入可能得到不同内容，要钉版本只能自己 fork 或改用 commit（此宿主不认）。**提升层**：工作流（导入流水线）/ 治理（供应链复检）。
 - **提升层**：工具（能力面与配额面）/ 治理（导入准入三态）/ 工作流（两次校验与扫描边界）。触发词：零执行面、never runs scripts、拒收脚本文件夹、只收 SKILL.md 与 references、128 字符唯一名、description 1024、正文 65536、20 份参考 262144、四层封顶、Passed/Warning/Blocked、I have reviewed the warnings、阻断不可覆盖、同名即阻断、导入前复检、TOCTOU、只认分支不认 commit、8 层 200 个、跳过 node_modules。
+
+## r1018A · 构建会话的写入面与 build note 的权威副本（来源：dify 官方 `build/new-agent/build.md` 22,145B `6abc8dbd5e4b`，2026-12-01 r1018A 一手实拉，逐串命中 `Persistent by default` / `keep this file temporary` / `Discard drops everything` / `the agent maintains only the auto-generated build note`）
+
+- **★构建会话里 agent 新建的东西默认是持久的，等于在改 agent 本体；一次性产物必须在对话里显式声明**：原文——构建对话里它写出的模板、装的工具**默认 Persistent，对之后每次会话与工作流都在**，性质等同于 prompt 与 skills；要一次性**得在对话里说 keep this file temporary**（进 Temporary，构建结束即清）；**Discard 会连同持久文件一起丢**，不只是回滚配置。→ 判据：**构建态=写本体，不是草稿态**——分不清一次性还是长期的东西不要在里面造；Apply 之后先翻 File system 看留下了什么。**提升层**：工作流（构建会话的写入边界）。
+- **★build note 的权威副本只有平台自动生成的那一份：Apply 时生成、每次新会话读回并与 Prompt 合成指令，下载再上传只是普通文件**（对 cc 824「对话构建双产物」的增量合并）：原文——note 出现在 Files 里，**随 agent 设置一起保存**，**每次新对话开头被读回**，与 Prompt 合并成指令；**agent 只维护自动生成的那份**，**你下载后再传回去的副本只是一份普通文件**，下一次构建会另起一份新 note；要改内容只能在构建态让 agent 改，要从头再来就删掉它。→ 判据：**"决策留痕"必须有唯一的权威文件**——散落的副本会让下一次构建从两个版本的记忆里择一，而它并不知道哪个更真。**提升层**：可复用 Skill（构建留痕的唯一真身）。
+- **提升层**：工作流（构建会话写入边界）/ 可复用 Skill（build note 唯一真身）。触发词：Persistent by default、keep this file temporary、Discard 连文件一起丢、File system 自检、build note 每次会话读回、与 Prompt 合并、只维护自动生成那份、下载再上传是普通文件、新构建另起 note、删 note 重来。

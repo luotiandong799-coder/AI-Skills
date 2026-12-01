@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.59.0
+version: 1.60.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -699,3 +699,10 @@ modules: MI,KI
 - **★映射键是 `externalId` 不是列名：单元格只在 `fieldId` 命中某列 `externalId` 时才写入，整行都不命中会被导入成一条空记录**：原文"**A cell's value is only imported when its `fieldId` matches a column's `externalId`. A row whose cells match no column is imported as an empty record.**"，并要求"**The table and every column need an `externalId`**"。→ 判据：**导入前先比对"文件里的键"与"表里的稳定键"**——用显示名当映射键，改名一次就全表错位；空记录不是失败信号而是映射失败信号，导入后要查"有没有全空行"。
 - **★备份面要分清"平台备份"与"业务副本"：表数据在自家数据库里，跟着实例备份走；定期 CSV 导出是给"最舍不得丢的那几张表"的廉价副本**：原文"**Table data lives in your Activepieces database. If you self-host, it's covered by your normal database backup**"，以及"**A periodic CSV export is a cheap extra copy for the tables you'd hate to lose.**"→ 判据：**备份策略按"恢复粒度"分层**——整库恢复解决实例级灾难，单表 CSV 解决"误删一张表/一次模板导入"，两者不能互相替代。
 - **提升层**：工作流（导入验收与回滚）/ 治理（映射键与备份分层）。触发词：满则静默截断、10,000 条上限、解析失败整批拒绝、导入后核对条数、模板导入先删后建不可撤销、校验通过才危险、externalId 映射键、全空行=映射失败、整库备份不替代单表导出。
+
+## r1018A · 检索的双重字符预算与固定查询前置（来源：dify 官方 `build/new-agent/build.md` 22,145B `6abc8dbd5e4b`，2026-12-01 r1018A 一手实拉，逐串命中 `cut to 2,000 characters` / `cut to 12,000 characters` / `Custom query` / `Agent decide`）
+
+- **★单次检索的总量上限才是 Top K 的真实边界：每条截 2,000 字符、一次检索合计截 12,000 字符——调大 Top K 只是把尾部挤掉**：原文机制——**每条命中进 agent 之前被切到 2,000 字符**（parent-child 模式下的父块会因此丢掉后半段）；**一次搜索的所有结果合计切到 12,000 字符**，`Top K` 设得高时**靠后的结果被截断或直接丢弃**。→ 判据：**检索预算是字符账不是条数账**——想要更多覆盖就**缩短 chunk**（chunk 长度对该知识库的所有应用生效），想要不丢尾部就**降 Top K**；"再调大一点"在高 Top K 区间里买到的是半截文本。
+- **★查询策略固定就前置成自定义查询，只有问题形态多变才交给 agent 自拟**：两种模式——**Agent decide**：agent 自己判断要不要搜、按对话现写查询，结果以 `knowledge_base_search` 步骤暴露（可展开看它写了什么查询、拿回哪些段落）；**Custom query**：人写死一条查询，**检索在 agent 开始之前就跑完**，因此**列表里不出现这一步**。→ 判据：**查询写法是策略不是执行细节**——退换货政策这类"无论怎么问都查同一处"的场景用前置查询消除每次改写的方差；问题形态真的发散才交给 agent。
+- **★知识源的路由说明写"何时该搜、何时不该搜"，不写内容摘要**：官方给的写法是 `Use for questions about employee benefits, leave, and expense policy. Don't use for IT or security questions.`——agent 只能按每个检索项的**名称与描述**挑；把描述写成目录摘要，等于让 agent 自己猜边界。→ 判据：**路由描述回答的是"什么情况下叫我"，不是"我肚子里有什么"**。
+- **提升层**：工作流（检索调参与查询策略）/ 可复用 Skill（知识源路由描述写法）。触发词：2,000 字符单条截断、12,000 字符合计截断、Top K 尾部被丢、parent chunk 丢尾巴、缩短 chunk 换覆盖、Agent decide、Custom query 前置、knowledge_base_search 步骤、检索描述写何时用、Don't use for。

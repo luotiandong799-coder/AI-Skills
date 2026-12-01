@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.59.0
+version: 3.60.0
 module: SI
 modules: SI,EI
 ---
@@ -715,3 +715,10 @@ modules: SI,EI
 - **★读写拆成两个 OAuth scope，且新能力上线时老连接默认没有权限**：原文——偏好相关权限在授权页分成两项：**`Read AI preferences`（`aiPreference:read`，只给 `get_user_preferences`）** 与 **`Save, update and undo AI preferences`（`aiPreference:write`，给保存/更新/撤销三个工具）**；并且 **「n8n only offers these permissions when preferences are on for your instance. If you connected a client before preferences were on, reconnect it to grant them.」** → 判据：**读权限与写权限必须在授权页分成两项**（只读客户端不该被迫接受写权）；**灰度上线的新能力不会回溯授予既有连接**——上线清单里要写「老连接需重连授权」，否则会出现「功能已开、AI 却说不知道」的假故障。**提升层**：工具（OAuth scope 粒度）/ 治理（授权回溯）。
 - **★复核表单的默认结果是「保留已写入」，不是「拒绝」：关闭不答＝照旧生效，只有显式 decline 才删除**：原文——MCP elicitation 复核表单里可**接受原文 / 先编辑 / 改作用域 / 拒绝（decline）**；而 **「Closing the form without answering keeps the preference as saved.」** → 判据：**中断态必须与「已经发生的写入」保持一致**——写入已经落库，用户没答不等于否决，静默按"拒绝"处理会造成**用户以为没生效、系统里却一直在用**；反过来，若默认按"接受"，也要在卡片上明说"不处理即生效"。**关键是把默认值写进文档与界面，而不是留给实现猜**。**提升层**：治理（写入确认语义）/ 工作流（交互默认态）。
 - **提升层**：治理（自写作用域封顶、撤销权边界、授权回溯、确认默认态）/ 工具（OAuth 读写分权）。触发词：AI 自写偏好、作用域封顶 Just you All projects、写不到项目级实例级、undo 只撤自己写的、撤不掉手写与高作用域、aiPreference read write 双 scope、老连接需重连授权、关闭表单即保留、decline 才删除、Block 自存开关。
+
+## r1018A · 构建态与运行态的改权限分层（来源：dify 官方 `build/new-agent/build.md` 22,145B `6abc8dbd5e4b`，2026-12-01 r1018A 一手实拉，逐串命中 `it won't` / `configuration panel is read-only` / `It can't change the model or tools` / `REDACT_PATTERNS`）
+
+- **★能力面、构建面、运行面三层切开：已发布运行永远改不了自身能力，构建态也只能改其中一部分**：原文——Configure 里的能力（模型 / prompt / skills / files / tools / 知识检索）在**每次任务**都生效；**即使终端用户要求一个已发布的 agent 改自己的 prompt、skills 或 tools，它也不会改**；Build mode 下**配置面板只读**、由 agent 代改 prompt / skills / files / 环境变量，但**模型与工具它改不了，必须人出来设**；published run 里 agent 新增的任何东西**都是临时的**。→ 判据：**"谁能改"要按层授权**——模型与工具=人的决定；prompt / 技能 / 文件=构建态可委托；运行态一律只读。**与 r1017B「自写作用域封顶」分工**：那条管"AI 写偏好只写得了自己那层"，本条管"AI 改自身能力面时按构建/运行分权"。
+- **★环境变量是配置不是密钥：它的值会随 agent 读到的命令输出回显，必须另配输出掩码**：原文——env 是"agent 在沙箱里按名字读的键值对"，好处是**同一地址只存一处**（测试切生产改一个值，所有脚本跟着变）；但**"存放在这里值可能出现在 agent 读到的命令输出里"**，要挡敏感串得设 `DIFY_AGENT_SHELL_REDACT_PATTERNS`。→ 判据：**进 env 的是地址与开关，不是口令**——秘密要么走 store 引用，要么至少保证输出侧被掩码；"能读得到"就等于"会出现在日志里"。
+- **★运行配额要当作设计约束而非报错：单次运行 1 小时、单次运行 500 次模型调用、单个回复文件 50 MB**：官方默认值——单次 agent 运行**超过 1 小时被中止且未完成的回复直接丢弃**；**每次运行对模型的调用上限 500 次**（重推理与频繁工具调用消耗更快）；回复文件默认 50 MB、更大的不投递。→ 判据：**长任务要按"调用次数"而不是"感觉"切段**——500 次的上限意味着一次跑完的复杂任务应该拆成多次运行；超时被砍时拿到的是空回复，不是半成品。
+- **提升层**：治理（构建/运行分权、env 与秘密分层）/ 工作流（配额切段）。触发词：published 改不了自身、配置面板只读、model 与 tools 人设、build 态可改 prompt skills files、run 内新增皆临时、env 会随命令输出回显、REDACT_PATTERNS、1 小时运行上限、500 次模型调用、50MB 回复文件。
