@@ -1,7 +1,7 @@
 ---
 name: mi-memory
-description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（Craik-Lockhart1972·持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录·turnover破坏目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（学习竞争vs检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制·情景缓冲绑定多模态）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放·successive relearning）·记忆七宗罪（Schacter·三omission四commission·适应性副产物非缺陷·先归宗再选对策）·元记忆监控（Metamemory=对自身记忆的知识与监控·prospective FOK vs retrospective CONF·JOL学习判断·测量反应性·置信≠保真·图式重构记忆（Bartlett1932·幽灵之战·系列再生·削平/同化/锐化·寻求意义）·启动效应与内隐记忆（无意回想也改行为·词干补笔·知觉vs概念·遗忘症双分离·须排外显污染））
-version: 2.23.0
+description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录·turnover破坏目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（与检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制·情景缓冲绑定多模态）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（三omission四commission·先归宗再选对策）·元记忆监控（Metamemory=对自身记忆的知识与监控·prospective FOK vs retrospective CONF·JOL学习判断·测量反应性·置信≠保真·图式重构记忆（Bartlett1932·系列再生·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·遗忘症双分离·须排外显污染））·持续影响效应CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜于单纯否定·真相三文治·预先揭穿·逆火罕见）
+version: 2.24.0
 module: MI
 modules: MI,AI
 ---
@@ -468,19 +468,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **独点3** 机制二说：额外暴露/过度学习说被"等量暴露仍有效"否证；Bjork/Jacoby 的"费力提取增加痕迹精细度与提取路径"胜出；McDaniel & Masson 1985 编码与提取线索不匹配时最终测试反而更好（线索不匹配→提取更费力）。边界：与间隔效应(Cepeda 2006)正交——测试效应定"做什么动作(提取)"、间隔定"何时做"。
 **来源与判非**：Purdue Karpicke&Roediger 2007 JML PDF + ERIC ED572900（机制二说）+ 中原经济网/Tomaru 中文解读（2006/2008 数据）（WebSearch 2026-12-01 全文逐字）。与既有间隔效应/生成效应条目互补：本条专管"提取动作本身"的收益。豆包自留地 WB 0 落地。
 
-## r857B · 前瞻记忆：意向在适当时机自发启动，回溯成分之外的第二成分
+## r857B · 前瞻记忆（全文下沉 `references/r857B_前瞻记忆ProspectiveMemory.md`，摘要：PM=意向在适当时机自发启动、事件型/时间型两成分、时间型更依赖额叶监控；内容零丢失）
 
-**独点1** PM=对将来要执行的意向的记忆, 含两成分：回溯成分(记住「做什么」)+前瞻成分(自发在适当时机启动意向)——后者是 RM 没有的, 二者可独立遗忘。Einstein & McDaniel 1990 实验室范式：先做回溯任务→告知靶事件按反应键→干扰任务防工作记忆维持→短时记忆任务嵌靶词→按按键正确率评估。
-**独点2** 两类：事件型(event-based, 外部线索触发) vs 时间型(time-based, 无外部线索须自监控时间)。时间型监控需求更高(频繁查时间、打断进行中活动), 更依赖额叶/自我启动加工(Craik)。线索嵌在焦点注意(focal)时提取近乎自动、年龄差小；非焦点(nonfocal)需搜索监控、年龄差大。自然情境因环境支持多, 老年人 PM 可优于年轻人(与实验室相反)。
-**独点3** 三理论：自上而下加工/工作记忆中枢执行者/激活理论(目标事件与计划的联系被激活)。存储上 PM 条目处于更高激活水平、更易提取；PM 与 RM 测验成绩相关很小。边界：早期自然主义方法(问卷/日记/寄明信片/模拟服药盒)不能严格控制策略与「记得却没执行」；重要任务比不重要更易执行, A型人格(时间观念强)表现更好。与 §r844A 测试效应分工：测试效应管「提取动作改变记忆」, 本条管「意向在未来被触发执行」。
-**来源与判非**：PMC2691905 额叶与时间型 PM(PM vs RM 机制/Craik层次/focal) + 搜狗百科前瞻性记忆(52% vs 33%/Einstein-McDaniel范式) + 百度百科 + 人大书报资料中心前瞻记忆概述(两成分定义)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
-
-## r870C · 情景记忆 vs 语义记忆：能否"心理时间旅行"到自己的过去，是分界线
-
-**独点1** Tulving 1972 区分：情景记忆(episodic)=以时空为坐标、绑定个人亲身经历("昨天公园见朋友"), 靠自主意识(autonoetic consciousness)知道"这是我过去的一部分"；语义记忆(semantic)=词与概念的意义("人体 206 块骨头"), 不绑定时空与自我, 靠 noetic awareness(知道感)。Tulving 1983 后转向现象学标准：关键区别不在信息类型而在体验类型——情景=主观时间中的心理时间旅行, 语义=事实的现时化。二者同意：情景依赖语义、共享 medial temporal lobe + prefrontal。
-**独点2** Remember/Know 程序(Tulving 1985)本为区分两者：R=提取情境细节的情景记忆, K=无个人卷入/无情境细节的语义"知道"。后被 dual-process 理论改用于 recollection vs familiarity(Yonelinas 2002), 且研究发现自由回忆中大量高置信 K 判断其实 source memory 仍高——提示 K 可能是从情景搜索集里只提取 item-only 信息, 而非纯语义提取。经典分离证据：海马双侧损伤遗忘症患者情景严重受损、语义与 N400 保留；西丛鸦 what-where-when 的 episodic-like 行为标准只测内容不测主观体验。
-**独点3** 边界与近邻：personal semantics(自传事实/重复事件)是否独立第三类仍有争议(ERP 研究 N400/LPC/FN400 分离)。情景更易受干扰、提取更慢更费力、受老化影响最大, 语义较稳定。与 §r795F 双过程再认分工：那条管熟悉感(连续强度)vs 记得(阈值检索), 本条管两类记忆系统的自我-时空绑定差异；与 §r859B? 无涉、与 §r857B 前瞻记忆正交(前瞻管未来意向)。豆包自留地 WB 0 落地。
-**来源与判非**：ScienceDirect Rethinking familiarity Remember/Know(Tulving 1972/1985 原文+自由回忆 K 判断证据) + PMC3678104 Episodic Memory Comparative(autonoetic consciousness/what-where-when/西丛鸦) + 百度百科情景记忆 + Royal Society 2023 Episodic memory without autonoetic consciousness(Tulving 差异表) + ScienceDirect personal semantics ERP（WebSearch 2026-12-01 全文逐字）。
+## r870C · 情景记忆 vs 语义记忆（全文下沉 `references/r870C_情景与语义记忆分离.md`，摘要：Tulving 1972 时空+自我绑定 vs 语义知道感、Remember/Know、心理时间旅行是分界；内容零丢失）
 
 ## r879C · Bartlett 图式重构记忆：回忆不是复制，是按已有图式重新搭出来（MI · 2026-12-01 实拉，中科大心理中心《记忆心理学》全文 + SAGE《Memory Distortions》第6章逐字片段 + 心理科学进展系列再生法 PDF + cognitivebiases.academy，3 独点；全文见 `references/r879C_Bartlett图式重构记忆.md`）
 
@@ -493,3 +483,16 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **独点3** 边界与近邻：图式扭曲**有方向、由文化图式决定**，不是随机噪声；但图式理论不能解释曼德拉效应——科普中国逐字指出图式驱动错误在不同人之间**不一致**，而曼德拉效应的错误特征跨人**高度一致**，且仅出现在少数视觉图标，单靠图式解释不够。与 §r775A DRM 异命题：DRM 是语义关联诱饵造成的关键诱饵再认，Bartlett 是编码/提取时抽象表征被图式同化、无外来诱饵。系列再生法后用于刻板印象研究（心理科学进展 PDF：材料沿链条逐代向文化习俗靠拢）。落点：agent 转述链/多跳摘要必须保存原文锚点，不得把"读起来更顺"当作保真信号。
 
 **来源与判非**：https://smile.ustc.edu.cn/index/info/1973（WebFetch 全文逐字，实验程序/幽灵之战全文/三类变化/文化逻辑/抽象表征同化/印第安人假设；采自杨治良《记忆心理学》1999）· https://us2.sagepub.com/sites/default/files/upm-binaries/14511_Chapter6.pdf（WebFetch 403 如实登记，WebSearch 取得该章逐字片段：leveling/assimilation/sharpening 三类定义与 Kalama/town-village/sick-hurt/arrow 全部实例）· https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2275（WebSearch 逐字，系列再生法十余被试链/逐代向文化习俗靠拢/Schacter & Addis 建构性）· https://cognitivebiases.academy/zh/leveling-and-sharpening（WebFetch 全文逐字，Bartlett 1932 + Allport & Postman 1947 源流）· 科普中国曼德拉效应（WebFetch 全文逐字，图式解释的不一致边界）。判重：`Bartlett`/`图式记忆`/`幽灵之战`/`削平锐化同化` 全库 SKILL.md+module-memory 0 专节（曼德拉效应仅 co-learn 提及非机制节）。豆包自留地 WB 0 落地。
+
+
+## r881C · 持续影响效应 CIE：更正被理解并记住，旧说法仍在驱动推理（MI · 2026-12-01 实拉，Johnson & Seifert 1994 原范式 + Walter & Tukachinsky 2020 元分析 + cognitivebiases.academy 全文 + ScienceDirect 两篇，≥2 独立域一手，3 独点；全文见 `references/r881C_持续影响效应CIE.md`）
+
+与 §r775A DRM（外来语义诱饵）、§r879C Bartlett（无外来撤回的图式同化）分工：本章专管**错误信息被真实编码、后来被清晰撤回且被理解记住，却仍影响后续推理**。
+
+**独点1** Johnson & Seifert 1994（JEP:LMC 20(6):1420–1436，改编 Wilkes & Leatherbarrow 1988 仓库火灾范式）：参与者读到"壁橱违规存放油画颜料与气瓶引发火灾"、后收到明确更正"壁橱是空的"，直接问时承认并记住更正，回答"火势为何蔓延快"时仍用颜料气瓶解释。推翻记忆"擦除/覆盖"模型——错误信息与更正**共存于记忆、提取时竞争激活**。Walter & Tukachinsky 2020 元分析（32 研究 N=6527，r=−.05 p=.045）：更正平均**不能完全消除**影响；更正更有效当连贯、符合受众世界观、由错误信息同一来源发出；较无效当错误信息来自可信来源、更正前被重复多次、与更正之间存在时间间隔。
+
+**独点2** 机制两派与去偏：selective-retrieval（错与对同时存储、错信息被激活而未充分抑制）vs mental-model-updating（撤回使心理模型失去内部连贯、被浅编码/难提取，为保持连贯反而保留错误信息）——共同点是**因果缺口**：大脑宁要连贯的错误故事，不要零碎的正确故事。有效更正必须提供**替代因果解释**填缺口（Ecker 2010–2020：无效撤回只否定、有效反驳给"警方发现纵火证据"）；Ecker/Lewandowsky/Tang 2010：明确警告或替代解释把依赖降低约一半至三分之二，单纯撤回几乎不动。实操四件=真相三文治（事实→谣言只说一次→为何错→替代解释）、预先揭穿/接种优于事后辟谣、更正也要重复、要求"如果不是 X，那是什么"。逆火效应是罕见而非普遍（Wood & Porter 2019 大规模复现失败），不因怕逆火而停止更正。
+
+**独点3** agent 记忆治理落点 + 边界：纠错一条记忆/规则时，仅追加"X 已作废"会留下因果缺口，下游检索仍按 X 推理；应同时写入**替代解释**并把"原说法 X 错、因为 Y"成对绑定，在所有相关线索上一致更新，否则旧的因果节点会以"我知道不是真的，但是……"形式继续生效。放大器=来源可信度、重复次数、时滞、认知负荷，按这些维度定去偏强度；适用于组织叙事、市场解释、过时诊断等"事后构建且少被正式撤回"的场景。CIE 是正常适应性认知架构产物，专家与新手同等易感、智力不提供免疫（高智更擅长为错误信念找理由）。与 Loftus misinformation effect（事后误导信息**植入**）分工：本条的错误信息编码于当时、撤回于其后。来源判非：ScienceDirect《The rational continued influence of misinformation》提出 CIE 在贝叶斯形式下可有规范性依据（N=101 参与者直觉认可时序依赖与来源可靠性假设），但个体层面极少能执行完整模型更新——作为"为何难改"的补充解释，不推翻替代解释优先的工程结论。
+
+**来源与判非**：cognitivebiases.academy《持续影响效应》中文页（WebFetch 全文逐字，2026-11-07 更新，含定义/仓库火灾/WMD/MMR 案例/两派机制/七条关键要点/术语表）· Walter & Tukachinsky 2020（Communication Research 47(2):155–177，DOI 10.1177/0093650219854600，32 研究 N=6527 r=−.05 p=.045 与四组调节因素，百度学术 + Zotero 摘要逐字）· Johnson & Seifert 1994 原文 DOI 10.1037/0278-7393.20.6.1420（经上述两页逐字溯源）· ScienceDirect S0028393217303718（神经机制：ACC 违反预期/海马与 IFG 浅编码，全文逐字片段）· ScienceDirect S0010027720302729（理性 CIE 贝叶斯形式化，全文逐字）· NCBI Bookshelf NBK609028 第 7 章 REACT（重复/共情/替代解释/可信来源/及时）· psychology.com CIE 复盘（Ecker 2010 一半至三分之二、2023 Laurent 复现、两项元分析）。豆包自留地 WB 0 落地。

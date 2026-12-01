@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关）、多重检验校正、FWER、FDR、Bonferroni、Benjamini-Hochberg、family边界、假阳性膨胀、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、n-gram overlap、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分≠更准）·Grubbs（G=max偏差/s·掩蔽禁迭代·检出≠该删）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·cause-specific vs subdistribution·风险集·HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·阈值概率编码假阳性假阴性相对危害·treat all/treat none/模型三线·10折交叉验证过拟合校正·竞争风险用累积发生函数替代KM·验收抽样（一次批接受拒绝非SPC·n与c两参数·OC曲线Pa对p·AQL/LTPD·α生产者风险β消费者风险·AOQL/ATI））
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关）、多重检验校正、FWER、FDR、Bonferroni、Benjamini-Hochberg、family边界、假阳性膨胀、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、n-gram overlap、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分≠更准）·Grubbs（掩蔽禁迭代·检出≠该删）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·两种HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·阈值概率编码假阳性假阴性相对危害·treat all/treat none/模型三线·10折交叉验证过拟合校正·竞争风险用累积发生函数替代KM·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）
 module: VI
 modules: VI,EI
-version: 1.32.0
+version: 1.33.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -481,3 +481,16 @@ version: 1.32.0
 **独点3** 选型与报告判据：优先 AUROC = 无部署上下文的方法学比较 / 假阴性成本高于假阳性 / 要求子群体公平 / 评估须不受类别分布影响；AUPRC 适用 = 关注高置信区减少假阳性 / 单一群体 top-k 筛选 / 部署特别看重高召回下的精度。报告四件：① 写明测试集 π 与随机基线 π ② 说明 AP 插值与分层/聚类处理 ③ 给置信区间（患者层面 bootstrap）④ 阈值须在独立验证集选定。过采样只改分数校准（log-odds 平移）、PR 排序不变故 AP 不变，但原始分数未经真实 π 重校准不得用于决策；谱系偏倚（排除困难边界病例）会虚高 AP，须做敏感性分析给上下界。
 
 **来源与判非**：https://www.bohrium.com/sciencepedia/feynman/keyword/precision_recall_analysis（WebFetch 全文逐字，precision 贝叶斯式/π=0.5 与 0.001 两算例/π 基线/0-0 锚点/过采样与谱系偏倚/pAUPRC/效用函数）· https://www.alphaxiv.org/zh/overview/2401.06091（WebFetch 全文逐字，三定理/424-167-135/ρ=0.905 p=0.002/四数据集/选型清单）· Davis & Goadrich ICML 2006 + Saito & Rehmsmeier PLoS ONE 2015（经 alphaXiv 逐字溯源，未直取原文如实登记）。判重：`PR曲线`/`AUPRC`/`平均精度AP`/`流行度基线` 全库 SKILL.md+module-memory 0 机制专节（§r822A DeLong 是 AUC 比较检验、§r810A Youden 是阈值、§r835A DCA 是净获益，均异命题）。豆包自留地 WB 0 落地。
+
+
+## r881A · NRI / IDI 净重分类改善：AUC 没动也可能"预测变好了"，先问这个指标是不是 proper（VI · 2026-12-01 实拉，Pencina 2008/2011 原论文 + Pepe 2014 批评原文 + MetricGate 官方文档，≥2 独立域一手，3 独点；全文见 `references/r881A_NRI与IDI净重分类改善.md`）
+
+与 §r822A DeLong（比两条 ROC 的 AUC 差）、§r810A Youden（选阈值）、§r835A DCA（净获益）分工：本章专管**按重分类比例 / 预测概率位移**计改善的指标及其非 proper 陷阱。
+
+**独点1** 分类 NRI（Pencina 2008）= 正确重分类比例 − 错误重分类比例 = (P_up_ev−P_down_ev)+(P_down_ne−P_up_ne)；事件向上、非事件向下算改善，只按预设切点计数——切点过窄微小概率波动就跨类、过宽掩盖真实改善。IDI（integrated discrimination improvement）= (P̄_new,events−P̄_old,events)−(P̄_new,nonevent−P̄_old,nonevent) = 新旧模型 discrimination slope 之差，跨 0–1 全阈值，是 NRI 的连续版；Pepe 证明 IDI 等价 logistic 回归 R² 变化。经验阈值：ΔC>0.01 且 NRI>10% 才算有意义改善（Folsom 2013 经 ScienceDirect）。
+
+**独点2** 连续 / 无类别 NRI（Pencina 2011, NRI>0）：事件概率任何上升、非事件任何下降均算改善，不需临床风险分层；两成分各在 [−1,+1]、总量 [−2,+2]，用 bootstrap 百分位 CI；适用于风险分层有争议或不存在时。动机正是分类 NRI 对分层选择敏感。
+
+**独点3** 硬边界（Pepe 等 2014 PMC4615606 全文逐字）：NRI **不是 proper prediction improvement measure**——大样本反例中含无信息 marker 的过拟合模型在独立测试集仍得 NRI>0，而真风险函数 NRI=0；"即使独立测试集，NRI 倾向为正指向该统计量的根本问题"，偏倚非小样本现象、多塞无用变量更放大。判断新 marker 有无预测信息应检验其回归系数（"equivalent and more powerful"），量化改善优先 Δ标准化净获益及其 TPR/FPR 变化（proper 且有临床意义）；ΔAUC/ΔBrier 亦 proper。实操把 NRI/IDI 与 AUC 变化、校准、DCA 并列报，禁止单指标定论（MetricGate）。来源判非：tsight.io 对 IDI=ROC 平均垂直距离的说法与 Pencina/PMC4895000 原始定义（discrimination slope 差）不符，不采信。
+
+**来源与判非**：PMC4895000（Stata adperd 模块全文，Pencina IDI/NRI 公式逐字）· Springer 2014 Bayesian framework PDF（NRI="正确重分类比例净增"、IDI=跨 0–1 连续版、IDI≡ΔR² 逐字）· PMC4615606 Pepe 等《The Net Reclassification Index (NRI): a Misleading Measure of Prediction Improvement Even with Independent Test Data Sets》全文逐字（proper 反例/过拟合正偏/回归系数检验/ΔSNB 推荐）· ScienceDirect 2023 modified NRI（非 proper + 高假阳性两宗罪、L1 距离修正）· MetricGate 连续 NRI 官方中文文档（范围 −2~+2、bootstrap、并列回报）· spssau NRI/IDI 公式（2026-12-01 WebFetch/WebSearch 全文逐字）。豆包自留地 WB 0 落地。

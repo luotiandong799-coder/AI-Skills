@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进·正式/非正式双轨）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏·归因停操作员=症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·与FMEA/HAZID分工）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·目标分解至证据·置信论证·Away Goal跨模块·GSN本身不产好论证须评审挑战·关键决策法CDM（回溯访谈·线索/目标/选项/期望·决策要求表·多遍回溯·6-10专家）·关键事件技术CIT（问具体事件不问习惯·情境行动结果三要素·类目饱和才停·25%门槛·ECIT九项检验））
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进·正式/非正式双轨）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·置信论证·须评审挑战·关键决策法CDM（回溯访谈·线索/目标/选项/期望·决策要求表·多遍回溯·6-10专家）·关键事件技术CIT（问事件不问习惯·三要素·类目饱和·25%门槛））·实施后评审PIR（结项后数月·独立评估者·业务论证效益兑现·PER项目管理评估分工·效益移交证书·无baseline不可评）
 module: RI
 modules: RI,EI
-version: 2.25.0
+version: 2.26.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -461,3 +461,16 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3** 严谨性与边界：可信度来自锚定真实事件 + 结构化探针 + 多专家区分个体特异与共享知识；产出是"情境—线索—判断—动作—边界条件"决策模型，不是步骤清单（只萃取表层步骤会抓不住高手差异）。专家首次叙述常带事后合理化，须专家回看 + 同行校验两道关。与 SECI 外化、AAR 复盘分工：萃取回答"高手的诀窍是什么、如何让别人也能用"，复盘回答"这次行动给了什么经验"，问题解决回答"根源在哪"。半结构化访谈门槛高、需反复实操，简化版（Klein《力量的源泉》）若时间紧只抓线索 + 可执行脚本两项即能勾出默会模型轮廓。
 
 **来源与判非**：https://www.gary-klein.com/cdm（WebFetch 全文逐字，1988 三人/消防指挥官/美国陆军研究所/retrospective interview strategy/cognitive probes/应用领域）· https://uxbri.org/uxdb/methods/cognitive-task-analysis-0253b5f4（WebFetch 全文逐字，六步/6-10 专家/cues-goals-options-expectancies/decision requirements tables/1989 IEEE 与 1998 Human Factors 溯源）· https://www.kmcenter.org/shenmeshi-renzhirenwufenxi-cognitive-task-analysis-cta/（WebFetch 全文逐字，四步流程/不做自评/What if 问题/双访谈者/隐性知识）· Klein 1989 IEEE DOI 10.1109/21.35349 经两源交叉溯源未直取原文如实登记。判重：`CDM`/`关键决策法`/`认知任务分析`/`决策要求表` 全库 SKILL.md+module-memory 0 专节（§r837B CIT 收行为事件、§r805B OODA 是决策阶段模型，异命题）。豆包自留地 WB 0 落地。
+
+
+## r881B · 实施后评审 PIR：结项后数月才回答"投资兑现了吗"，与经验教训复盘是两道门（RI · 2026-12-01 实拉，苏格兰 SPFM 官方 + UK IPA 效益管理指南 + UK Parliament PAC + ISO 21513 解读，≥2 独立域一手，3 独点；全文见 `references/r881B_实施后评审PIR.md`）
+
+与 §r767C AAR（紧贴行动的四问四步）、§r879B CDM（挖专家默会判断）、§r837B CIT（收具体行为事件）分工：本章专管**项目结项后、由独立于交付的评估者、对照业务论证核对效益是否兑现**。
+
+**独点1** 官方定义与时机（苏格兰 SPFM 逐字）：PIR 是"对项目产品所实现效益的详细调查"，一般历时 **6–8 周**，由**独立于项目组**的小团队在**签署后约 9 个月**进行（实际时点由项目委员会在结项时商定）。与 PER（Project Evaluation Review）明确区分：PER 在项目临近完成 / 阶段末 / 刚签后做，**2–3 周**，目的是评估**项目管理得好不好**而非项目整体是否成功，产短报告。PIR 首要目标=调查业务论证（business case）目的是否达成并识别经验教训。
+
+**独点2** PIR 标准问项：在 PER 的 review 项目管理/经验教训/quick wins 之外追加四条——业务论证中的需求是否满足、项目是否达成目标；估算实施与运行成本对照 out-turn 实际；已获效益对照最初预期；系统或其用法如何增强以产生更多节约或效益（gov.scot 逐字）。UK IPA Gate 5 "Review performance" 的 PIR 五问：业务论证是否在成果/运营绩效/当下与未来效益上兑现、效益管理过程多有效、与项目规模是否相称、效益模型与假设多准确、有无对未来项目有用的教训。正式**效益移交证书**（Benefits Handover Certificates）在 Project Close 前由 SRO 与效益负责人签字，把实现责任从项目组转给业务运营。
+
+**独点3** 与 lessons-learned 的分界与失效面（ISO 21513 / TrustEd / ONES / PAC）：PIR 回答"项目值不值得做、做得好不好"（效益导向、结项后数月、独立评估者、面向 sponsor/board），复盘回答"团队下次改什么"（过程导向、阶段末/结项、团队自做、面向未来团队）；outcome review 只给发现、不自动给改进建议——把**发现**与**可能的解释**分开记录，不要把解释当已验证结论。每个效益需事前有 baseline/target/日期/owner，无 baseline 的评审只能给意见；只汇报顺利的效益会隐藏教训。UK PAC 2024：2019 年 4320 亿英镑重大项目支出仅 8% 有稳健影响评估计划、64% 完全没有评估安排；Gate 5 通常就结项，但效益实现应越过 Gate 5，缺正式 Gate 6 机制是系统性缺口。落入 agent：成果交付 ≠ 效益兑现，闭环要另设"数月后独立回看 + 对照立项承诺 + 保留 baseline"的门。来源判非：Stockertim"PIR = benefits realisation review"是通用词典口径，与苏格兰 SPFM 的 PIR（含成本/需求/系统增强）粒度不同，取官方细口径。
+
+**来源与判非**：gov.scot Scottish Public Finance Manual《Major investment projects: PERs and PIRs guidance》（WebFetch 200 全文逐字，2026-11-05 更新，2–3 周 / 6–8 周 / 9 个月 / 四条 TOR）· UK IPA《Guide for Effective Benefits Management in Major Projects》PDF（7.75–7.82 逐字，移交证书/Gate 5/PIR 五问/"tick box exercise"）· UK Parliament PAC《Delivering value from government investment in major projects》（8%/64%/Gate 5 vs Gate 6 逐字）· imhora ISO 21513:2026 解读（evaluation vs lessons 对照表/四步/时点）· TrustEd Institute CBAP PIR（3–6 个月/效益导向）· SmartGecko IPA benefits management（benefit/disbenefit/owner/SRO）· ONES outcome review vs retrospective（发现与建议分离）。豆包自留地 WB 0 落地。
