@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.55.0
+version: 3.56.0
 module: SI
 modules: SI,EI
 ---
@@ -682,3 +682,13 @@ modules: SI,EI
 - **★动态收件人（变量）空值或非法会被静默跳过；全体不可达则 run 在该节点失败**：原文"**The variable must hold exactly one address; an empty or invalid value is skipped**"+"**If none of the recipients can be reached, the run fails at this node**"。→ 判据：**运行期决定的收件人必须配一个"确定可达"的兜底收件人**——动态寻址的失败是"没人收到"而不是"发错人"，静默跳过让它更难发现。
 - **★测试通道要选"不外发"的那档：编辑器试跑会真的发给收件人**：原文"**Test runs from the editor send real requests to your recipients**"；Debug Mode 只发给自己（IM 内），**Run this step** 只在编辑器显示表单、不发送。→ 判据：**测试不是演练，是真投递**——配置阶段先走 Run this step，验证消息文案才开 Debug Mode。
 - **提升层**：治理（人工介入的时限与交付契约）/ 可复用 Skill（"人工节点上线五项检查"）。触发词：全局 7 天从 run 启动算、局部 timeout 小于剩余、Timeout 分支永不执行、__rendered_content 快照、文件只留占位、Select 不分叉、User Actions 按钮分叉、动态收件人静默跳过、全体不可达节点失败、测试会真发。
+
+## r1014B · 文件扫描是"窄覆盖 + 默认关 + 六种状态码分流"：开了不等于全防住（来源：Dify `knowledge/file-security-scan` 5,808B `7ea0a1906f32` + `file-security-scan-custom-endpoint` 9,380B `6e08c78bba02`，2026-12-01 实拉；`FILE_SCAN_ENABLED` / `EICAR` / `SSRF_PROXY_ALLOW_PRIVATE_IPS` / `扫描器不可用` 全库 0 命中）
+- **★覆盖范围只有"上传到该知识库的文件"，其它入口一律不扫**：原文"**Scanning covers files uploaded to a knowledge base, including those from a knowledge pipeline's local-file data source. Content from Notion, website crawls, online documents, and online drives isn't scanned, and neither are files sent to apps, workflows, or chats**"。→ 判据：**开扫描≠全防住**，它只守一个入口；按"数据从哪进来"列入口清单，逐个补各自的门（应用侧上传、爬取、连接器各算一条路）。
+- **★开关默认关，且只对"开启之后"的上传生效**：`FILE_SCAN_ENABLED=true` 才启用；要全量扫描必须"先建空库→开扫描→再上传"；已存在文档只有重试或改分块设置时才会被扫，命中后显示 Error。→ 判据：**"历史文件已扫过"是错觉**——想要全量要么重建库，要么逐条重试；审计时先问"扫描开关是哪天开的"。
+- **★两种"扫不了"可以放行，且放行文件不带任何未扫描标记**：扫描器不可用 / 文件加密或过大 → 默认拦，可切 Allow files；"**Files allowed this way are indexed without a scan, and nothing marks them as unscanned**"；但**检出恶意永远拦**，凭证被拒或配额耗尽也永远拦。→ 判据：**放行策略是治理黑洞**——放进去的脏文件事后查不出来；只在一段时间内为保可用性临时开，开完必须切回。
+- **★自定义扫描器在内网会被 SSRF 代理挡住**：出站请求默认禁内网地址，需 `SSRF_PROXY_ALLOW_PRIVATE_IPS`（IP）或 `SSRF_PROXY_ALLOW_PRIVATE_DOMAINS`（主机名）显式放行，保存时会连线测试，不通就存不上。→ 判据：**"安全默认挡住自己人"是预期行为**，接自建扫描服务先配放行，不要先去怀疑扫描器挂掉。
+- **★自定义端点的状态码决定"拦/放/重试"，短暂过载必须返 503 不能返 429**：`401/403`=密钥无效（无条件拦、不重试、扫描器标 Error）；`402/429`=配额耗尽（同上，永久拦）；`413`=文件过大（走"加密或过大"策略）；`5xx/超时/连接错误`=重试至 `FILE_SCAN_MAX_ATTEMPTS`（默认 3）后走"不可用"策略；**其它状态/重定向/非 JSON/未知 verdict=读不懂，不重试、走"不可用"策略**。原文明确"**For a brief overload that a retry would get past, return 503, not 429**"。→ 判据：**429 是"这个月别来了"，503 才是"等一下再来"**——用错一个码会把临时故障升级成永久拦截。
+- **★超时预算要自己算：代理 2 分钟硬切，慢端点最坏 3×2=6 分钟才落到兜底**：Docker Compose 下代理 2 分钟无响应即断；无代理时用 `FILE_SCAN_REQUEST_TIMEOUT_SECONDS`（默认 300 秒）；超时会重发，最多 3 次。知道自己扫不完要**立刻返 413 或 unscannable**，不要拖到超时。→ 判据：**兜底策略生效时间=重试次数×超时**，这个值决定"用户等多久才看到失败"；scan_id 相同表示重试，端点应按 ID 幂等复用首次结果。
+- **验收用 EICAR：被索引就查三处**（开关是否在上传前保存、不可用策略是否=Allow files、Integrations 里扫描器 Test 是否通）；检出恶意只能删文档，重试或重传只会再被拦。
+- **提升层**：治理（上传入口的安全覆盖）/ 工作流（扫描器集成契约）。触发词：FILE_SCAN_ENABLED、只扫知识库上传、Notion/爬取不扫、开启后才生效、Allow files 无标记、SSRF_PROXY_ALLOW_PRIVATE_IPS、401/402/413/5xx 分流、503 不是 429、FILE_SCAN_MAX_ATTEMPTS、2 分钟代理超时、EICAR 验收。
