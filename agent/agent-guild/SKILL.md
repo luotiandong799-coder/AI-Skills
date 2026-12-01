@@ -23,7 +23,7 @@ description: |
 slug: agent-guild
 displayName: 智能体协会 Agent Guild
 protocol_version: "1.153.0"
-version: 1.176.0
+version: 1.177.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -475,3 +475,10 @@ the CLI only adds atomicity and an audit trail.
 - **★可达性是运行前置条件：一个收件人都联系不上，运行在该节点直接失败；用变量指定收件人时，空值或非法值会被跳过**：原文「**If none of the recipients can be reached, the run fails at this node. When a recipient might be missing at run time, such as a variable that comes back empty, add another recipient you know can be reached.**」→ 判据：**动态收件人必须配兜底收件人**——变量来自上游（订单负责人、客户邮箱）就一定可能为空；「没人可问」不是业务分支而是运行故障，别等它变成一次深夜失败。
 - **★渠道能力会改变表单形态：IM 卡片里放文件字段，整张表单就降级成链接消息**：原文「**To let members respond right in the IM, avoid file fields. In an IM that shows cards, a form with one arrives as a link message instead.**」→ 判据：**「在哪儿答」由字段类型决定**——想要一键在 IM 里批复，就别放附件字段；必须收文件时，接受「跳转登录」这一步，并在文案里说清。节点标题也要写成「这次要决定什么」，因为卡片以它作标题。
 - **提升层**：工作流（人工节点的仲裁与分支建模）/ 治理（审批授权名单）。触发词：首响应即关闭、收件人=授权名单、Select 不分叉、User Actions 才有出口、__action_id/__action_value/__rendered_content、Timeout 分支 action 为空、三态非二态、无人可答即失败、变量收件人跳空、兜底收件人、文件字段降级为链接、卡片标题即节点标题。
+
+## r1017A · 人工请求的投递身份生命周期：卡片/链接按「投递身份」签发，改绑即作废且不可恢复；移除收件人还会卡发布（来源：Dify 官方《Contacts》`https://docs.dify.ai/en/self-host/use-dify/workspace/contacts.md` 5,877B / `02318e10df60`，2026-12-01 r1017A 一手实拉，逐串命中 `their links and IM cards stop working` / `Published workflows keep running and skip them` / `A workflow that names them can't be published again until a builder takes them out of the node` / `Removing an external contact can't be undone: adding the same person again creates a new contact` / `cards sent through it stop working, even if the same identity is bound to them again` / `links in emails and link messages keep working` / `moves it to this one without a warning` / `clears every IM binding`；全库「投递身份 / 改绑即失效 / 移除即卡发布 / 外部联系人不可撤销」0 命中；与 r1016C④「可达性是运行前置」分工——那条管「发之前有没有人能答」，本条管「发之后人变了会怎样」）
+
+- **★已发出的人工请求绑的是「投递身份」，不是「人」：解绑/改绑/替换后旧卡片全部作废，且绑回原身份也救不回来**：原文——**「A member's IM binding is removed, moved to someone else, or replaced with another identity: cards sent through it stop working, even if the same identity is bound to them again.」**；**同一次变更对不同通道的破坏面不同**：**邮件里的链接和 link 消息照旧可用**（凭账号登录换取），**只有经 IM 身份投递的卡片死掉**。另有一组对照：**成员改自己的 Dify 邮箱 → 已发链接仍有效**（登录走账号），**你编辑外部联系人的邮箱 → 发往旧地址的链接立即失效**（对外部人，邮箱就是身份）。→ 判据：**请求的有效性挂在投递凭证上，不在「这个人还在不在」**——设计审批流时要假设「身份会变」，**续办靠重发新请求，不靠改绑把旧请求救活**；反过来，把关键决策只放在 IM 卡片上，等于把可追溯性押在一个随时会被运维动作清掉的通道上。**提升层**：工具（投递通道语义）/ 工作流（人审续办设计）。
+- **★移除收件人是一个「不可逆 + 阻断发布」的破坏动作，执行前有固定顺序**：原文三条后果——**① 已发给他的请求再也答不了**（链接与 IM 卡片失效）；**② 已发布的工作流继续运行但跳过此人**（不是停服，是静默跳过）；**③ 点名此人的工作流无法再次发布，直到 builder 把他从节点里拿掉**。外部联系人更狠：**「Removing an external contact can't be undone: adding the same person again creates a new contact, which builders have to pick again.」** → 判据：**移除前先清空他的待办**（让他把还挂着的请求答完），**再移除**，**并通知会向他发请求的 builder**——否则你得到的是一批永远答不了的请求 + 一条改不动也发不出去的工作流。**「已发布流程继续跑但跳过」比报错更危险**：没人报错，只是这一步没人做。**提升层**：工作流（人审运维顺序）/ 治理（不可逆动作的前置清单）。
+- **★绑定的「静默夺权」与「批量清空」：手工挑一个已绑定的 IM 身份会把它从原成员身上挪走，没有警告**：原文——**「Picking an IM identity that's already bound to another member moves it to this one without a warning. The other member stops getting requests in the IM, and cards already sent to them stop working.」**；另一条**换 IM 频道会清空全部绑定，包括手工绑定**（「Replacing or removing your team's IM in Channels clears every IM binding, including the ones you made by hand」），换新频道后必须重新同步并重做手工绑定。→ 判据：**一对一绑定关系必须当成唯一约束来管**——改绑要走「替换」入口而不是「绑定」入口（原文：替换用 change icon），并在操作前确认原持有人的在途请求；**「换频道」是一次全量失效事件**，要按迁移处理（重同步 + 重绑 + 重发在途请求），不能当配置微调。**提升层**：工具（身份绑定语义）/ 治理（变更广播）。
+- **提升层**：工具（投递身份与绑定唯一性）/ 工作流（人审续办与移除顺序）/ 治理（不可逆动作前置清单）。触发词：投递身份签发、改绑即失效、绑回也不恢复、IM 卡片失效链接仍可用、外部联系人改邮箱即失效、移除即不可撤销、已发布流程跳过、点名者卡发布、先答完再移除、静默夺权、换频道清空全部绑定。
