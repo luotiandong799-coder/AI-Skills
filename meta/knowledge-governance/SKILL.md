@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.60.0
+version: 1.61.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -706,3 +706,11 @@ modules: MI,KI
 - **★查询策略固定就前置成自定义查询，只有问题形态多变才交给 agent 自拟**：两种模式——**Agent decide**：agent 自己判断要不要搜、按对话现写查询，结果以 `knowledge_base_search` 步骤暴露（可展开看它写了什么查询、拿回哪些段落）；**Custom query**：人写死一条查询，**检索在 agent 开始之前就跑完**，因此**列表里不出现这一步**。→ 判据：**查询写法是策略不是执行细节**——退换货政策这类"无论怎么问都查同一处"的场景用前置查询消除每次改写的方差；问题形态真的发散才交给 agent。
 - **★知识源的路由说明写"何时该搜、何时不该搜"，不写内容摘要**：官方给的写法是 `Use for questions about employee benefits, leave, and expense policy. Don't use for IT or security questions.`——agent 只能按每个检索项的**名称与描述**挑；把描述写成目录摘要，等于让 agent 自己猜边界。→ 判据：**路由描述回答的是"什么情况下叫我"，不是"我肚子里有什么"**。
 - **提升层**：工作流（检索调参与查询策略）/ 可复用 Skill（知识源路由描述写法）。触发词：2,000 字符单条截断、12,000 字符合计截断、Top K 尾部被丢、parent chunk 丢尾巴、缩短 chunk 换覆盖、Agent decide、Custom query 前置、knowledge_base_search 步骤、检索描述写何时用、Don't use for。
+
+## r1018B · 分块的分隔符吃掉正文、全文档父块的双上限（来源：dify 官方 `knowledge/create-knowledge/chunking-and-cleaning-text.md` 6,028B `aa8dcf6fe988` + `knowledge-pipeline/knowledge-pipeline-orchestration.md` 30,751B `386e41de122c`，2026-12-01 r1018B 两个页面分别实拉，逐串命中 `Delimiters are removed during chunking` / `CBACD` / `only the first 10,000 tokens` / `cannot be edited once created`）
+
+- **★分隔符是"被删掉的字符"，不是"被保留的边界"——选文档里不会自然出现的串**：原文例子极短——用 `A` 作分隔符，`CBACD` 被切成 `CB` 与 `CD`，**两个 `A` 都消失了**；官方因此要求"用不会自然出现在文档里的非内容字符"，否则**每次切分都在吃掉正文**。→ 判据：**分隔符先查它在文里出现在哪**——用 `###`、`\n\n` 这类真有语义的串当分隔符，等于把这些标记从知识里抹掉；宁可换成罕用符号，也不要让结构标记充当刀口。
+- **★全文档父块有两个硬上限：只处理前 10,000 tokens（超出截断），且父块建好就不可编辑**：`Full Doc` 模式下**整篇文档当唯一父块**，因此**只取前 10,000 tokens、之后的正文被截断**；**父块一旦创建不能改，要改只能重新上传文档**。→ 判据：**整篇当上下文只适合小文档**——超过一万 token 的文档用 Full Doc 等于把后半本扔掉且无法修补；长文档用 Paragraph 父块。
+- **★父子分块的取舍被官方写成一句话，可当选型判据**：原文——**小块匹配得准但缺上下文，大块上下文足但匹配精度低**；parent-child 的做法是**用子块匹配、把整个父块作为检索结果返回**，即"检索靠精度、回答靠上下文"。→ 判据：**别在"块大小"这一个旋钮上调来调去**——需要同时要精度与上下文时，答案是两层而不是中间值。
+- **★QA 分块是从表格里按列抽问答对，要指定问题列与答案列**：`QA Chunk` 节点输入是单个文件（CSV/Excel），配置项是 **Column number for question / Column number for answer**，输出 `Array[QAChunk]`；适用 FAQ 清单、排班表这类"问答对清晰的表"。→ 判据：**表格型知识不要先转文本再切**——列就是现成的语义边界。
+- **提升层**：工作流（分块参数与模式选型）/ 可复用 Skill（分隔符自检、父子层判据）。触发词：分隔符被删除、CBACD 切成 CB CD、非内容字符、Full Doc 只处理前 10,000 tokens、父块不可编辑须重传、小块精度大块上下文、子块匹配父块作答、QA Chunk 按列抽、Column number for question。
