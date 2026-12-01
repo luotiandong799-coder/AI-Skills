@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.62.0
+version: 3.63.0
 module: SI
 modules: SI,EI
 ---
@@ -735,3 +735,9 @@ modules: SI,EI
 - **★slash 命令与其回复是"普通对话消息"，会留在后续 provider 请求与聊天历史里；但登录设备码、配对码、登录 URL，以及敏感的 `/config set`、`/debug set` 值（含嵌套对象赋值）在追加这条交换之前先被打码**：原文——"Slash commands and their delivered replies from the shared dispatcher are ordinary conversation messages, not runtime-only prompt context... Login device codes, pairing codes, login URLs, and sensitive `/config set` or `/debug set` values (including nested object assignments) are redacted before appending the exchange. These rows remain available to later provider requests and chat history without rewriting earlier rows. `/btw` and `/side` remain ephemeral."。→ 判据：**"命令不入史"是错的假设**——命令本身会进历史并被后续请求带上；真正被保护的是"凭据形状的参数"，且是**追加时打码**而不是事后擦除（行仍可用、旧行不重写）。自己设计命令通道时要照这个分层：命令文本留、凭据值打码。
 - **★`/btw` 与 `/side` 是短暂交互，不进持久历史——"随手问一句"和"正式下指令"在留痕上是两种东西**：原文——"`/btw` and `/side` remain ephemeral."。→ 判据：**要留证据的指令别走侧聊通道**；侧聊适合试探性问题，正式决定必须走会入档的主通道，否则复盘时查不到。
 - **提升层**：安全边界（凭据类参数打码时机）/ 工作流（命令通道选择）。触发词：slash 命令入史、登录设备码打码、配对码打码、/config set 嵌套赋值、追加前打码不重写旧行、/btw /side ephemeral、侧聊不留痕。
+
+## r1022B · 协作插话借用的是"发起者的预授权"，不是把两个人的权限取并集（来源：docs.openclaw.ai `concepts/queue-steering.md` 28,563B `0c1711f3cabd`，2026-12-02 r1022B 一手实拉，逐串命中 `keeps Alice's identity and prepared permissions` / `combine their permissions` / `Unidentified input cannot borrow`）
+
+- **★他人插话进入正在跑的回合时，执行保持**发起者**的身份与预授权——后加入者可以用发起者拥有、他自己没有的权限去做事，但署名仍是后加入者，系统也不会把两人权限取并集、更不会把执行切到他名下**：原文——"When eligible admitted human input from Bob joins Alice's active turn in the same conversation, the execution keeps Alice's identity and prepared permissions. Bob can influence actions using permissions Alice has that Bob does not. Bob remains identified as the message author; steering does not switch the execution to Bob, combine their permissions, or attribute subsequent actions to individual messages."。→ 判据：**"同一回合里的参与者"在授权面上不是平等的**——审计要按"回合发起者的权限 + 每条消息的作者"两轴记，只记作者会漏掉权限来源，只记回合会漏掉是谁下的指令。
+- **★未识别身份的输入不得借用活动执行的权限；Discord 公会频道与线程是明确的例外——不同已认证请求者的普通消息各自排成独立的 followup 回合**：原文——"Unidentified input cannot borrow the active execution's authority."；"Discord guild channels and threads keep ordinary messages from different authenticated requesters as separate followup turns. Same-requester corrections can still steer"。→ 判据：**开放多人环境里，默认要么关 `allowCollaborativeSteering`，要么把"同请求者的纠正"与"他人的新要求"分开**——前者可插话，后者应走 `/followup`；把"同频道"当成"同一个人"就是权限串味。
+- **提升层**：安全边界（执行身份 vs 消息作者、权限不合并）/ 工作流（同请求者纠正与他者新请求分道）。触发词：collaborative steering、身份与预授权、权限不取并集、Bob 借 Alice 权限、未识别输入不得借权、Discord 公会例外、同请求者纠正、/followup。

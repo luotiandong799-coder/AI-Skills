@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.983.0
+version: 3.984.0
 agent_created: true
 module: EI
 modules: EI
@@ -9584,3 +9584,9 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★日字段与周字段同时非通配时，cron 按"或"匹配，不是"且"——`0 9 15 * 1` 的真实含义是"每月 15 号 9 点，**外加**每个周一 9 点"，一月命中五到六次而不是零到一次**：官方原文说明它由 croner 解析、遵循标准 Vixie cron 行为："When both the day-of-month and day-of-week fields are non-wildcard, croner matches when **either** field matches, not both."，并直接给出反例——注释写的是"15 号且是周一"，实际是"每个 15 号，且每个周一"，"This fires roughly 5-6 times a month instead of 0-1 times a month."
 - **★要"且"必须用 croner 的 `+` 前缀修饰周字段（`0 9 15 * +1`），或者只在一个字段上排期、把另一个条件放进任务的提示词或命令里做守卫**：原文给出两条正解——"use croner's `+` day-of-week modifier (`0 9 15 * +1`), or schedule on one field and guard the other in your job's prompt or command."。→ 判据：**看到"每月 X 号如果是周 Y"这类自然语言需求，先问一句"它写成了两个非通配字段吗"**——写成 `X * Y` 是静默放大 5–6 倍频率；语义无法在表达式里表达时（如"第 3 个工作日""遇节假日顺延"）宁可字段单排 + 载荷内守卫，也不要用两个字段去凑。
 - **提升层**：工具（cron 表达式语义）/ 模型（把自然语言时间约束翻译成表达式时的默认误判）。触发词：day-of-month 与 day-of-week 同时非通配、cron 或语义、Vixie cron、`+1` 修饰符、每月15号且周一、一月跑五六次、字段单排+载荷守卫。
+
+## r1022B · "工具是否已启动"按整条 assistant 消息记账：校验被拒不算开始，流式批次与后续批次共享同一个已启动位（来源：docs.openclaw.ai `concepts/queue-steering.md` 28,563B `0c1711f3cabd`，2026-12-02 r1022B 一手实拉，逐串命中 `Validation or policy rejection alone does not count as execution starting` / `share this started state` / `transcript_commit_timeout`）
+
+- **★在任何工具真正开始执行之前，插话不能跳过顺序调用；而"校验失败/策略拒绝"不算执行已开始**：原文——"Before any tool in the assistant message has started, steering cannot skip a sequential call. Validation or policy rejection alone does not count as execution starting."。同一个已启动位由**整条 assistant 消息**共享，包括流式工具批次与消息末尾剩余调用——**前面的调用启动过之后，后续顺序批可以被跳过，但后续并行批仍然全跑**（"A later sequential batch can be skipped after an earlier call started; a later parallel batch still runs."）。→ 判据：**"计划已被否决"和"计划已开始执行"是两种状态**——前者应允许整批重排，后者只能截断未启动的尾部；把参数校验失败当"已开始"，会让一次可修正的调用错误地冻住整条计划。
+- **★两种超时拒绝码指向完全不同的故障位：`tool_boundary_timeout` 是"显式期限到点时仍有工具在跑"，`transcript_commit_timeout` 是"没有活动工具、但回执缺失"**：原文——"`tool_boundary_timeout` means a tool was still active at an explicit transcript deadline; `transcript_commit_timeout` means the receipt was missing without an active tool."。→ 判据：**看到超时先看有没有活动工具**——有工具在跑是"边界没到"，没有工具是"持久化链路断了"；两者混为一谈会把存储故障误判成执行太慢。
+- **提升层**：工具（已启动位记账、超时拒绝码）/ 工作流（截断顺序尾部而不动并行批）。触发词：started state、validation 不算开始、流式批次共享已启动位、后续顺序批可跳、并行批全跑、tool_boundary_timeout、transcript_commit_timeout。

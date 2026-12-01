@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.65.0
+version: 2.66.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -635,3 +635,10 @@ version: 2.65.0
 - **★动态节奏（pacing）的 `next_check` 从"成功完成"开始计时、被静默夹到 `pacing.min/max` 之间；失败/超时/跳过一律丢弃提议，且失败的那次保留待处理发生、继续按错误退避重试，不会退回普通排期**：原文——"The proposal applies only to that currently running job and is measured from successful run completion. OpenClaw silently clamps it to the configured bounds."；"Failed, timed-out, and skipped runs discard any new proposal. A failed paced check retains its pending occurrence and retries with the existing error backoff, including after a Gateway restart; it does not fall back to the normal schedule until a check succeeds or the job is disabled."；手动 force 是带外操作，**保留**原有自然或节奏槽位；条件触发型作业的内建最小间隔（30 秒）是**下界**，提议更早也会被抬回。→ 判据：**"自适应间隔"只在成功路径上自适应**——用失败次数去缩短间隔，等于让最不健康的那条探测跑得最勤。
 - **★流式来源的匹配按"完整行"判定，即使该行超出批次字节上限；被原始摄取上限截断的行只算前缀、一律判为不匹配——这是为了防止 `$` 结尾锚定的正则在半行上误开火**：原文——"Match mode always evaluates complete lines against their full text, even past `maxBatchBytes` (only the delivered batch is truncated); a line cut at the bounded raw-intake limit is only a prefix, so it is treated as unmatched rather than letting an end-anchored pattern fire on the cut."。同页另一条身份边界：**来源身份在子进程受监督重启时保持不变，但在停用/删除/替换时会轮换**，所以"停用→换成 B→再换回 A"之后，旧来源排队中的批次不会开火；停止完成后旧子进程的迟到回调是惰性的。→ 判据：**"同一份配置"不等于"同一个来源代次"**——按内容/时间戳去重会漏掉这种代次切换，只有来源身份轮换能挡住退役来源的积压。
 - **提升层**：工具（条件门状态落盘、pacing 边界、流式批处理语义）/ 工作流（观测与动作分离、失败不缩短间隔、来源代次）。触发词：trigger.script、fire false、state 不持久化、只读检查、观测失败不要吞、next_check 从成功完成计时、pacing.min/max、失败保留待处理、来源身份轮换、maxBatchBytes 截断行判不匹配。
+
+## r1022B · 插话的三条生命周期边界：模型失败时它不接管回合 · 回合结束后要等下一轮（清理未停也算结束）· 接受即排队无隐式期限（来源：docs.openclaw.ai `concepts/queue-steering.md` 28,563B `0c1711f3cabd`，2026-12-02 r1022B 一手实拉，逐串命中 `does not take over the turn` / `even while cleanup is still running` / `There is no implicit transcript-delivery deadline`）
+
+- **★模型请求失败时，正在等待的插话**不会**接管这一回合：系统先重试或回退原消息，插话在那之后作为自己的一轮运行**：原文——"When a model request fails while a steered message is still waiting, that message does not take over the turn: OpenClaw retries or falls back for the original message, and the steered message runs as its own turn afterwards."。→ 判据：**失败重试的"替身优先级"是固定的**——原请求 > 等待中的插话；若让插话顶替，一次上游 5xx 就会把"补充要求"变成"新任务"，原任务静默丢失。
+- **★回合一旦结束或移交，新输入就等下一回合，哪怕清理还在跑；但当前回合内的重试与压缩仍可接收插话**：原文——"Once an OpenClaw turn has finished or handed off, new prompts wait for the next turn even while cleanup is still running. Retries and compaction within the current turn can still receive steering."。→ 判据：**"还在收尾"不等于"还能插话"**——判断窗口是"回合是否已终结/移交"，不是"进程是否还活着"；把清理期间算作可插话会把消息投进一个已经决定不再决策的回合。
+- **★被接受的插话就一直排队等到下一个运行时边界，工具跑超过两分钟也没有隐式投递期限**：原文——"The built-in runtime keeps accepted steering queued until the next runtime boundary, even when a tool runs longer than two minutes. There is no implicit transcript-delivery deadline."。→ 判据：**"没回复"先分三种：排队中（正常）、被拒（有 reason）、已撤回（有证明）**——不要用超时去推断丢失；只有调用方显式给了期限**且**运行时证明移除了确切那条消息，才回到 followup 原位置。
+- **提升层**：工作流（失败重试的优先级、回合终结判据、排队而非超时）/ 模型（"无响应"的三种归因）。触发词：steered message 不接管 turn、原请求优先重试、turn finished or handed off、cleanup 期间不接插话、retries/compaction 仍可插话、no implicit deadline、两分钟不是超时。
