@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.41.0
+version: 1.42.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -720,3 +720,11 @@ modules: EI
 - **★发布按钮被禁用时，原因是**配置校验**而不是权限：系统会列出必须先解决的配置项；同样地，Preview 被禁用说明草稿有配置错误**：原文 `If **Publish** is disabled, n8n lists the configuration items you need to resolve.` / `If **Preview** is disabled, the draft has configuration errors.`。→ 判据：**"发不出去"要分三类定位——权限不足、依赖未发、配置未过校验**；三类里只有第一类是找人，后两类都是自己改。把禁用一律当权限问题，会卡在等审批上白等。
 - **★定时排期只跑**已发布**版本：改草稿不会影响下一次排期，排期面板显示下次运行时间、上次运行时间与上次结果**：原文 `Schedules run only against the published version of the agent`。→ 判据：**"编辑中"与"在跑"必须物理隔离**——草稿自动保存不构成上线；反过来说，发现线上行为没变，先查"改了但没发布"，而不是先怀疑排期坏了。
 - **提升层**：工作流（发布顺序与门禁分类）/ 可复用 Skill（"待发布清单"作为交付物）。触发词：发布依赖闭包、workflow 作工具先发布、Publish 禁用列配置项、Preview 禁用=草稿有错、排期只跑已发布版、改了没生效先查发布。
+
+## r1025B · 包是"结构可迁移、秘密与数据不迁移"：导入先整包校验、重复导入原地更新（来源：docs.n8n.io `build/manage-workflows/n8n-packages.md` 7,954B / `7707394ecfdf`，2026-12-02 r1025B 本轮 `.md` 实拉；逐串命中 `Credential secrets never travel` / `Data table rows never travel` / `a package isn't a full backup` / `n8n checks the whole package before it writes anything` / `Repeated imports update in place rather than creating duplicates` / `ignores any target project you pass`；与 r1014C Dify 迁移九类分工——那条管应用包缺哪些依赖，本条管 n8n 包的可迁移边界与导入语义）
+
+- **★包里"结构全走、秘密与数据全不走"：凭证只带引用、数据表只带 schema、执行历史不带**：迁移项含 workflows（节点/连接/设置/发布态/归档态）、folders 层级、projects（名/描述/图标）、credential references（ID/名/类型 + **由表达式设置**的字段）、data table schemas、variables（名/类型/值，可排除）、tags、agents（定义/自定义工具/排期/技能/渠道设置）；**不迁移**：凭证密钥与**直接手填的值**（host、region）、data table 行、执行与执行历史、用户与成员角色、pinned data 与 workflow static data、版本历史、收藏标记、agent 渠道连接/会话/知识库文件。→ 判据：**"导入成功"只证明结构到了**——接收方必须按"密钥 + 手填配置 + 数据行 + 渠道连接"四类逐项补；用表达式引用的密钥能跟着走，直接写死的 host/region 反而不会，这两种配置要保持一致就得统一走表达式。
+- **★包不是备份：`a package isn't a full backup`，缺的是执行数据与版本历史**：页面在"back up structure"一条里明说只能备份"重建所需的工作流与结构"。→ 判据：**要能"回到昨天那一版并带上运行证据"，包不够**——备份策略要分两层：结构用包（可 diff、可进流水线），状态与历史用平台自身的执行存储/导出；把包当唯一备份，事故复盘时会发现没有当时的输入输出。
+- **★导入是"先整包校验、再一次性写入"，失败会一次列全所有阻塞项并非零退出**：原文 `n8n checks the whole package before it writes anything. If something would block the import, such as a workflow that uses a node type the target instance doesn't have, the command exits with a non-zero status and lists every problem it found at once.`。→ 判据：**校验通过前不会留下半成品**——这是可以放心重试的前提；CI 里把非零退出当硬门，别用"部分导入成功"安慰自己；缺节点类型这类问题必须在源侧降级（换成通用节点）或目标侧先装。
+- **★重复导入是原地更新、不产生副本；项目包自带落点、忽略你传的目标项目**：`Repeated imports update in place rather than creating duplicates, so the same command works the first time and every time after`；三种形状里 **project package** `carries its own projects, so it decides where its contents land and ignores any target project you pass`；workflow/folder 包才落到你指定的 project/folder。→ 判据：**流水线可以幂等重跑**（同一命令推到 staging/prod 不炸副本），但**项目包不能用来"搬到指定项目"**——要控制落点就导 workflow 或 folder 包；混装 workflows/agents/folders 可以，混装 project 不行。
+- **提升层**：工作流（跨实例迁移与备份分层）/ 可复用 Skill（"迁移四类补齐清单""落点由包形状决定"）。触发词：n8np、Credential secrets never travel、表达式字段才走、data table 只带 schema、不是完整备份、整包校验再写、非零退出列全部问题、重复导入原地更新、project package 忽略目标项目、混装限制。

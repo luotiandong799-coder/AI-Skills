@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.988.0
+version: 3.989.0
 agent_created: true
 module: EI
 modules: EI
@@ -9618,3 +9618,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★按字段去重会连带删掉未参与比较的字段（投影副作用）**：`Remove Other Fields` 选项控制"是否移除未用于比较的字段"，开启后输出只剩参与比较的那几个字段。→ 判据：**"去重后下游字段不见了"通常是这个开关**——去重节点同时承担了"投影"，想保留原始记录就关掉它；若确实要瘦身，先把下游字段依赖列全，别在报错后逐个补。
 - **★分类节点的"画布名"与"路由值"是两个字段，改标题不改路由**：dify 的 class 有两段独立文本——**Class title**（画布上的小标题，暴露为 `class_label`）与 **Class description**（LLM 实际读的判定依据，暴露为 `class_name`）；两者独立编辑。→ 判据：**下游分支条件绑的是 `class_name`，不是你在画布上看到的名字**——重命名标题不影响路由，改描述则可能改变 `class_name` 从而断掉所有引用；分类节点改完必须回看每个分支的条件表达式。
 - **提升层**：工作流（副作用顺序、去重档位与批次顺序、分类路由契约）/ 工具（v0/v1、Keep Items Where、Remove Other Fields、class_name/class_label）。触发词：execution order v1 v0、画布位置决定顺序、同高左先、逐支 vs 逐节点、Value Is Higher than Any Previous Value、乱序批次整批丢弃、ISO 日期档、Remove Other Fields、去重即投影、class_name、class_label、改标题不断路由、改描述断路由。
+
+## r1025B · 交互表单的三条渲染与取值契约（来源：docs.dify.ai `nodes/template.md` 8,199B / `68466594ccbf`，2026-12-02 r1025B 轮实拉，归入本条；逐串命中 `data-format="json"` / `A blank line ends the HTML block` / `are not enforced` / `includes a full date prefix`；全库 `data-format` 0 命中）
+
+- **★`data-format` 决定下游怎么解析，不设就是逐行纯文本**：表单容器设 `data-format="json"` 时提交值序列化为 JSON 对象，下游 Code/Parameter Extractor 可以 `JSON.parse` 逐字段取；不设或其它值则按 `name: value` 每行一条的纯文本发送（对 LLM 更易读）。→ 判据：**"表单收上来的字段取不到"先看这一项**——要结构化就走 json，要喂模型就走纯文本；同一条流程里两种消费者并存时，宁可在 json 之后自己拼可读文本，也不要用纯文本再正则拆。
+- **★表单标签之间不能留空行：空行会终止 HTML 块，其后的字段直接不渲染**：原文 `Do not leave blank lines between tags inside the form. A blank line ends the HTML block during markdown parsing, and any tags after the break will fail to render as form fields.`。→ 判据：**"表单少了一半字段"是排版问题不是组件问题**——模板里生成表单时不要用可读性换行；拼接变量产生的空值也可能造成空行，渲染前先做一次空行清理。
+- **★浏览器校验不生效，类型转换才是真的：`required/min/max/pattern` 全不执行**：页面明确 `HTML5 validation attributes such as required, min, max, and pattern are not enforced`；提交值类型由 `type` 决定——`checkbox` → 布尔、`date` → ISO 日期、`datetime` → ISO 日期时间、`time` → **带完整日期前缀的字符串**（不是纯时刻）、`select` 取选项字符串，其余未知 type 渲染为"Unsupported tag"且不产生字段。→ 判据：**表单只是采集界面，校验必须在工作流里做**——必填、范围、格式三项都要在提交后自己判；把 `time` 当 `HH:mm` 解析会直接错，先剥日期前缀；字段名必须匹配 `[A-Za-z][A-Za-z0-9_-]*`，否则提交里根本不出现。
+- **提升层**：工具（表单标签与类型映射）/ 工作流（采集端与校验端分离）。触发词：data-format json、name value 逐行、空行终止 HTML 块、字段不渲染、required 不生效、min max pattern 不执行、checkbox 布尔、time 带日期前缀、Unsupported tag、字段名命名规则。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.71.0
+version: 2.72.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -677,3 +677,11 @@ version: 2.71.0
 - **★执行记录是三个独立开关，而"断点续跑"只有 `Save execution progress = Save` 才有，代价是延迟**：`Save failed production executions` / `Save successful production executions` / `Save manual executions` 分别管三类执行；`Save execution progress` 为 Save 时 `the workflow resumes from where it stopped in case of an error`，页面同时标注 `This may increase latency`。`Timeout Workflow` 是**硬取消**：到时直接终止当前执行（Cloud 按套餐封顶）。→ 判据：**"为什么没有执行记录"和"为什么没续跑"是两个开关问题**——生产排障先确认失败执行是否被保存，再确认是否开了 progress；为了续跑打开 progress 就要接受每个节点多一次写；超时是"被杀"不是"变慢"，长流程要按最慢分支算超时而不是按平均值。
 - **★输出节点已可缺省：没有 Output 的流程仍算成功，但调用方拿到空结果**：dify 原文 `The Output node was previously named End and was required in every workflow. It is now optional—workflows run successfully without one, but any workflow or branch without an Output node returns no data to the caller.`。多 Output 节点会把变量**合并**进同一个 `outputs`：同分支按放置顺序、并行分支按执行先后，**同名变量后者覆盖前者**；发布为工作流工具时 `text`、`files`、`json` 是保留名，重名定义只活一个。→ 判据：**"接口 200 但 outputs 为空"不是调用方的问题**——每个分支都要检查是否真的接到了一个 Output；变量命名要全流程唯一，遇到同名先假定"被覆盖"而不是"没取到"。
 - **提升层**：工具（时区/执行记录开关、Output 契约）/ 工作流（定时排期基准、续跑与超时预算、分支出口完整性）。触发词：EDT 默认时区、Schedule Trigger 时区、实例与工作流两级、Save execution progress、断点续跑增延迟、Timeout Workflow 硬取消、三个保存开关、Output 可缺省、空 outputs、同名覆盖、text files json 保留名。
+
+## r1025B · 错误载荷随失败位置变形 · Code 节点七项输出硬上限与沙箱网络开关（来源：docs.n8n.io `build/flow-logic/handle-errors-gracefully.md` 5,551B / `e79c8586529e`、docs.dify.ai `nodes/code.md` 4,996B / `2f8003640e1f`，2026-12-02 r1025B 本轮 `.md` 实拉；逐串命中 `requires the execution to be saved in the database` / `Not present if the error is in the trigger node` / `WorkflowActivationError` / `CODE_MAX_STRING_LENGTH` / `Return larger numbers, such as very long IDs, as strings` / `every Code node fails with network is disabled` / `up to 10 automatic retries`；与 ed 6065 错误工作流装配分工——那条管"谁来接错误"，本条管"接到的载荷长什么样"）
+
+- **★错误工作流的载荷会随失败位置变形：触发器失败时 `execution.id` 根本不存在**：默认载荷是 `execution{ id, url, retryOf, error{message,stack}, lastNodeExecuted, mode }` + `workflow{id,name}`；但 `execution.id`/`url` 需要执行已落库，**主工作流触发器失败时工作流根本没执行，这两个字段缺失**；此时数据改由 `trigger{ name: "WorkflowActivationError", cause{...}, node{...}, mode: "trigger" }` 承载，`retryOf` 只在重试时出现。→ 判据：**用 `execution.id` 做告警去重/幂等键会在最该告警的那类故障上拿到 undefined**——错误处理分支要按"有没有 execution.id"分两条读法，缺失时改用 `workflow.id + trigger.timestamp + trigger.name` 组键；写死字段路径的解析器一定会在触发器故障时抛第二次错。
+- **★错误工作流可被多个工作流复用，但"主动失败"要走 `Stop And Error` 而不是抛异常**：同一个 Error Handler 可挂到任意多个工作流；要让流程在业务条件成立时失败并触发它，正规入口是 `Stop And Error` 节点（自定义 message/error object）。→ 判据：**"业务上不该继续"要用显式失败表达**——靠下游节点自然报错会把真实原因埋在无关节点的堆栈里；`Stop And Error` 让错误类型与信息可控，错误工作流拿到的 `lastNodeExecuted` 也指向它。
+- **★Code 节点有七项输出硬上限，超限是节点失败而不是截断；超长 ID 必须当字符串**：字符串 400,000 字符（`CODE_MAX_STRING_LENGTH`）、数字 ±9,223,372,036,854,775,807（原文明确 `Return larger numbers, such as very long IDs, as strings`）、小数 20 位、对象嵌套 5 层（object 输出实际可再深 3 层）、`array[string]` 30 项、`array[object]` 30 项、`array[number]` 1,000 项。→ 判据：**"处理 500 行的明细数组"会直接失败**——要么分页/分批，要么在 Code 里先聚合再输出；19 位订单号/雪花 ID 用数字会精度丢失或越界，进出 Code 一律按字符串。
+- **★沙箱网络是全局开关，关掉后每个 Code 节点都失败；重试上限 10 次、间隔最大 5 秒**：`SANDBOX_ENABLE_NETWORK` 默认 true，设 false 后每个 Code 节点报 `network is disabled, please enable it in the configuration`（不是个别请求失败）；`Retry on failure` 最多 10 次自动重试，可配间隔，最大 5000ms。→ 判据：**"所有 Code 节点一起挂"先查这个全局开关**，别逐个改代码；10 次 × 5 秒的重试预算要算进超时，否则重试还没用完工作流先被超时杀掉。
+- **提升层**：工具（错误载荷字段、Code 输出上限、沙箱开关）/ 工作流（错误分支双读法、分批与字符串化、重试预算）。触发词：execution.id 缺失、触发器失败、WorkflowActivationError、trigger.cause、retryOf、Stop And Error、CODE_MAX_STRING_LENGTH、400000、超长 ID 用字符串、嵌套 5 层、array 30 项、SANDBOX_ENABLE_NETWORK、network is disabled、重试 10 次 5000ms。
