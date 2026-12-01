@@ -23,7 +23,7 @@ description: |
 slug: agent-guild
 displayName: 智能体协会 Agent Guild
 protocol_version: "1.153.0"
-version: 1.175.0
+version: 1.176.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -467,3 +467,11 @@ the CLI only adds atomicity and an audit trail.
 - **★发布是"改一次、所有引用方下次运行即生效"，不存在"下个 flow 版本才带上"**：原文"**Publishing updates every flow already using the agent on its next run, with nothing to republish**"；头部三态写明 `Changes not live yet` / `Live` / `Needs a model to run`（未选模型时）。→ 判据：**agent 是共享可变引用，flow 不是它的快照**——改 agent = 同时改所有调用方，回归面是全量调用方而非单个 flow；发布前要列出引用清单，改完按"最坏调用方"验收。**提升层**：工作流（发布语义）。
 - **"用 AI 改"会同时重写指令与工具：改提示就是改权限面**：原文 Edit with AI "**Describe a change — 'only reply to paying customers' — and it rewrites the instructions and tools for you**"。配合"起草默认只读"看：**一次自然语言修改可能既收紧措辞又换掉工具集**。→ 判据：**任何"用自然语言改 agent"的操作，评审时要把工具集 diff 与指令 diff 一起看**；只审提示词文本，等于漏掉权限变化。**提升层**：治理。
 - **提升层**：可复用 Skill（agent 说明书四件套：目标/边界/完成定义/何时交人）/ 治理（项目边界、发布影响面）。触发词：draft only picks read actions、tell me when something changes 得到报告型、project is the boundary、Max steps 卡住就停、Publishing updates every flow on next run、Changes not live yet、Edit with AI 同时改工具、评审要看工具 diff。
+
+## r1016C · 人工介入的并发仲裁与响应契约：首响应即关闭 · 决策要动作不要字段 · 超时是第三种结果（来源：Dify 官方《Human Input》`docs.dify.ai/en/self-host/use-dify/nodes/human-input.md` 33,986B / `2ef829eb9b6a`，2026-12-01 r1016C 实拉；逐串命中 `the first response decides: the request then closes for everyone else` / `A Select field records the answer but doesn't branch the workflow` / `On the Timeout branch, __action_id and __action_value are empty` / `If none of the recipients can be reached, the run fails at this node` / `a form with one arrives as a link message instead`；与 ed r566A 三态、r569A 五动作分工——那两条管「有哪些介入形态」，本条管「多人同时被问时谁说了算、答案怎么变成分支」）
+- **★首响应即关闭：收件人列表不是「通知名单」而是「可代你做决定的授权名单」**：原文「**Anyone you add in Recipients can respond, and the first response decides: the request then closes for everyone else. Add only people whose decision you'd accept.**」→ 判据：**并列多个收件人等于把决定权交给「最先看到的人」**——不是「都同意才通过」，也不是「按顺序审批」；需要会签就必须串成多个节点，需要指定负责人就只放一个人。把「抄送」和「审批」混在一个列表里，是最常见的授权事故。
+- **★决定「走向哪里」必须用动作按钮，不能用选择字段：Select 只记录答案，不分叉流程**：原文「**For a decision that sets where the workflow goes next, such as approve or reject, use buttons under User Actions rather than a Select field. A Select field records the answer but doesn't branch the workflow.**」，且「**Each button you add gets its own branch from the node**」。→ 判据：**「记录」与「路由」是两种建模**——用字段收集批准结果，流程仍会沿唯一出口继续，等于所有决定都被当成通过；检查表单时先问「这个决定有没有自己的出口」。
+- **★响应契约是三段式：`__action_id` / `__action_value` / `__rendered_content`，而超时分支里前两个为空、rendered 只有未填写的表单**：原文「**On the Timeout branch, `__action_id` and `__action_value` are empty, and `__rendered_content` holds the form content without values.**」→ 判据：**人工节点天然是「批准/拒绝/没人决定」三态，不是二态**——下游若只判断 `action_id == approve`，超时会静默落进拒绝分支；正确做法是**把 Timeout 分支单独接一个出口**（示例里第三个 Output 就叫 *No decision*），让「没人决定」永远不被计入批准或拒绝。
+- **★可达性是运行前置条件：一个收件人都联系不上，运行在该节点直接失败；用变量指定收件人时，空值或非法值会被跳过**：原文「**If none of the recipients can be reached, the run fails at this node. When a recipient might be missing at run time, such as a variable that comes back empty, add another recipient you know can be reached.**」→ 判据：**动态收件人必须配兜底收件人**——变量来自上游（订单负责人、客户邮箱）就一定可能为空；「没人可问」不是业务分支而是运行故障，别等它变成一次深夜失败。
+- **★渠道能力会改变表单形态：IM 卡片里放文件字段，整张表单就降级成链接消息**：原文「**To let members respond right in the IM, avoid file fields. In an IM that shows cards, a form with one arrives as a link message instead.**」→ 判据：**「在哪儿答」由字段类型决定**——想要一键在 IM 里批复，就别放附件字段；必须收文件时，接受「跳转登录」这一步，并在文案里说清。节点标题也要写成「这次要决定什么」，因为卡片以它作标题。
+- **提升层**：工作流（人工节点的仲裁与分支建模）/ 治理（审批授权名单）。触发词：首响应即关闭、收件人=授权名单、Select 不分叉、User Actions 才有出口、__action_id/__action_value/__rendered_content、Timeout 分支 action 为空、三态非二态、无人可答即失败、变量收件人跳空、兜底收件人、文件字段降级为链接、卡片标题即节点标题。

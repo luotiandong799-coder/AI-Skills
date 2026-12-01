@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.980.0
+version: 3.981.0
 agent_created: true
 module: EI
 modules: EI
@@ -9566,3 +9566,8 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **"匹配所有适用路由"=每条路由各问一次模型，且不送 Otherwise**：该模式下 6 条路由就是 6 次判定（**同一个请求内**发出，内置 key 按真实成本计费、自有 key 仍算一次），并且**Otherwise 不参与判定**——因为没有"必须选一个"的压力，每条都可以答否，于是 Otherwise 由本地在全部答否时命中，其描述在该模式下不生效；置信地板**按路由分别生效**（70% 地板会丢掉 60% 的路由），若地板把所有路由都拒了则走 Otherwise。→ 判据：**"多标签"与"单选"是两种计费与语义模型**，别把多标签当单选省钱；地板要对"漏判"负责而不是对"总置信"负责。**提升层**：模型/工具。
 - **★读运行要看"全路由置信分布"，描述写成标签不是提示词**：普通运行日志里，91% 选中的路由与 34% 选中的路由**长得一模一样**；运行详情给出每条路由的置信度条，才是判断"这条规则可不可信"的依据，也是发现"两条描述在打架"的唯一手段（分布接近就去改描述）。写法上原文对照极硬——好：`Billing  Payments, invoices, refunds, double charges`；坏：`If the customer seems to be talking about anything financial in nature, including but not limited to...`（短、具体、列举胜过"请注意"式的长句）。→ 判据：**路由质量靠"分布是否分离 + 描述是否可区分"来调**，不靠调 prompt 语气；描述是模型拿到的全部指令，多写一句废话就多一个歧义源。**提升层**：工作流/可复用 Skill。
 - **提升层**：工作流（路由分层）/ 模型（分类器设计）。触发词：AI Router vs normal Router、never ask the model whether 500 is bigger than 499、fifth OR contains、compliance gate 必须可复现、Otherwise 是真选项、hi 被判成 Sales、otherwise 描述不生效（every-route 模式）、失败不落 Otherwise、十分钟无答案即失败、每路由一问、confidence floor 按路由、置信分布读法、描述写标签不写提示词。
+
+## r1016C · 循环的上下文边界：每轮节点输出都会消失，只有 loop variables 跨轮存活（来源：Dify 官方《Human Input》`docs.dify.ai/en/self-host/use-dify/nodes/human-input.md` 33,986B / `2ef829eb9b6a` 的「改稿直到批准」示例，2026-12-01 r1016C 实拉；逐串命中 `the outputs of the previous round's nodes are gone` / `Only loop variables carry over` / `A Variable Assigner is the node that saves a value into a loop variable`；全库「loop variables/循环变量跨轮」0 命中）
+- **★循环不是「在同一个上下文里重跑」，每一轮都是新上下文：上一轮节点的输出全部消失，只有 loop variables 带得过去**：原文「**When a new round starts, the outputs of the previous round's nodes are gone: round 2 can't read the draft the LLM wrote in round 1, or the feedback the reviewer typed. Only loop variables carry over, along with the workflow's own inputs.**」→ 判据：**多轮任务必须显式声明「要带过去的状态」**——改稿要带 `draft` 与 `feedback`，重试要带「上次错误」，增量处理要带「已处理到哪」；没写进循环变量，第二轮就是从零开始，且**不会报错**，只会表现成「它怎么又忘了」。
+- **★状态要用赋值节点显式写入，而不是靠「下游能看见」**：原文「**A Variable Assigner is the node that saves a value into a loop variable**」，示例在两处各加一个：LLM 之后覆盖 `draft`、反馈分支末尾覆盖 `feedback`。→ 判据：**循环变量是显式的写点，不是自动收集**——检查一个多轮流程，先找「哪几个节点在写循环变量」，找不到就是每轮重启；变量初值要显式设空（示例 `both strings that start empty`），否则第一轮读到未定义。
+- **提升层**：工作流（多轮状态显式化）/ 上下文管理（跨轮只搬运被声明的状态）。触发词：每轮上下文重置、上一轮输出消失、只有 loop variables 跨轮、Variable Assigner 显式写、改稿带 draft+feedback、变量初值设空、多轮任务从零开始不报错。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.59.0
+version: 2.60.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -593,3 +593,8 @@ version: 2.59.0
 - **★重试有三道准入：只对失败 run 出现、需要编辑 run 的权限（viewer 不能）、超过项目数据保留期不能重试且面板已无 input/output**：原文——"**From failed step shows only for a run that failed**"、"**A retry needs permission to edit runs. A viewer cannot retry**"、"**A run older than the execution data retention of the project cannot be retried**"，并且"**Run data, files included, is kept for the execution data retention of your project. After that, the run shows no input or output.**"→ 判据：**"可重试"是有窗口的能力，不是历史任意一点**——排障要在保留期内做；把重试按钮当成"永久回放"会在关键事故后两天失效；只读角色看到按钮消失，别误判成功能坏了。
 - **★批量重试把"逐个判断"换成"一次确认"，副作用也是批量的**：原文"**To retry many runs at once, select them in the Runs table and click Retry**"。→ 判据：**批量重试前先按失败原因分组**——同一原因（连接过期）可整批续跑，不同原因混在一批里只能全量重跑，等于把"改代码"和"修环境"两种处置混成一种；批量动作的确认框是最后一道人工闸，不是形式。
 - **提升层**：工作流（重试决策树）/ 工具（运行版本与保留期语义）。触发词：From failed step、On latest version、续跑不改版本、前序输出保留、全量重跑重放副作用、外部故障续跑、改 flow 先发布再全量、viewer 不能重试、保留期外不能重试、批量重试先分组。
+
+## r1016C · 嵌套超时是预算继承：外层总时限会截断内层超时，超时分支可能永不执行（来源：Dify 官方《Human Input》`docs.dify.ai/en/self-host/use-dify/nodes/human-input.md` 33,986B / `2ef829eb9b6a`，2026-12-01 r1016C 实拉；逐串命中 `Each run also has an overall limit of 7 days by default, counted from when the run started` / `any request still waiting expires, and the run stops without taking any branch` / `a Human Input node later in the run may have less time left than its own timeout` / `that node's Timeout branch never runs`；全库「外层预算截断内层超时/剩余预算」0 命中）
+- **★每个 run 有一条从「启动时刻」起算的总时限（默认 7 天），节点超时是它的子预算而不是独立计时器**：原文「**Each run also has an overall limit of 7 days by default, counted from when the run started. When a run reaches it, any request still waiting expires, and the run stops without taking any branch.**」→ 判据：**多个人工节点的流程里，越靠后的节点可用时间越少**——它继承的是「总时限减去已消耗」，不是自己的 timeout。设计时先算「最坏路径上前面要花多久」，再给每个节点分配剩余额度。
+- **★外层预算耗尽时「直接停，不走任何分支」——这意味着后面的 Timeout 兜底永远不会执行**：官方例子——两个连续人工节点，第一个 5 天后才回，第二个只剩 2 天；若第二个 timeout 设 3 天，运行会在 2 天时停止，而**那个节点的 Timeout 分支从不运行**。→ 判据：**兜底只有在「内层超时 < 剩余预算」时才有效**——想让 fallback 跑到，就把节点 timeout 设得比剩余时间更短，或调大全局上限（`HUMAN_INPUT_GLOBAL_TIMEOUT_SECONDS`）；否则你写了一个永远不会被触发的异常处理，测试里也测不出来。
+- **提升层**：工作流（多级 deadline 分配）/ 工具（全局上限参数）。触发词：run 总时限 7 天、从启动起算、节点超时是子预算、越靠后剩余越少、预算耗尽不走任何分支、Timeout 分支永不执行、内层超时短于剩余、HUMAN_INPUT_GLOBAL_TIMEOUT_SECONDS。
