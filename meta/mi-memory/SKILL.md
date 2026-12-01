@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。当任务涉及"该记什么/不该记什么"的判断、用户级 MEMORY.md 与模块记忆分层、跨会话记忆的写入/检索/去重、记忆容量与检索侧治理权衡、个人文件与隐私不入记忆、记忆可靠性与可恢复性、以及判断是否要固化长期规则时使用。是 13 模块中 MI 的载体。
-version: 2.14.0
+version: 2.15.0
 module: MI
 modules: MI,AI
 ---
@@ -232,3 +232,9 @@ modules: MI,AI
 
 - **★知识文件≠RAG：精确词小语料用 grep 工具，措辞多变的大语料才用向量**：Knowledge files 的读取是**沙箱内 grep 式工具**（find_file 按名/search_text 正则/read_file），**不是语义检索**——适合政策/手册/价目表/FAQ/CSV 这类**能按精确词命中**的文本；措辞变化大、精确匹配会漏的大语料才配 vector store（search_<name>，每次 top4）。配套纪律：instructions 必须告诉 Agent**文件是什么、回答前先搜、引用原文小节**（"Policies are in the knowledge files; search them before answering any policy question and quote the section"）；**文件名是检索面**（find_file 按名工作），起名要可搜索。类型限 csv/md/pdf(须有文本层，扫描件无可搜内容)/txt，10MB/文件、1.5GB/Agent。**知识文件不版本化：上传即改 live Agent**（与 r995B 渠道不版本化同族）——内容更新也是生产变更。→ 判据：**先问"答案能否按精确词命中"再选检索形态**——给价目表上 RAG 是花哨的降级；上传知识文件按生产变更对待。**提升层**：工具（grep vs 向量边界）/ 工作流（选型+先搜后答指令）。
 - **★向量库对 Agent 只读，接入前用一次真实查询验证引用**：Agent 只能 search 不能写 store——**填充走工作流**（vector store 节点），读写路径分离；`useWhen` 就是 search 工具的 description（触发面写法同 r995B useWhen）。官方明示**未验证** n8n 自家向量节点填充的库能否被 Agent 正常读（metadata/文本列布局问题）——**依赖前先跑一次 call_agent 真查询，断言答案引用了真实内容**，不能凭"配置完成"承诺可用（与 r995A verify≠validate 同族：这条是检索内容面的端到端断言）。embedding 模型须与填充一致（cc 280①/3056 已覆盖）。→ 判据：**"索引建好了"≠"检索能用"**——验收落在答案引用真实内容，不是配置字段齐全。**提升层**：工具（只读契约）/ 工作流（接入前实查断言）。
+
+## r1014A-2 · 记忆只保存"审批上下文"，不承担策略执行（来源：OpenClaw `concepts/memory` 299,712B `700f17b18198`，2026-12-01 实拉；原文"**Memory can preserve approval context, but it does not enforce policy. Use OpenClaw approval settings, sandboxing, and scheduled tasks for hard operational controls**"；`不强制执行` 全库 0 命中，与 r971B-4「行动敏感记忆记何时可用」互补——那条管写什么，本条管别拿它当闸门）
+- **★把"需要审批""只在某条件下可做"写进记忆，是给人看的上下文，不是给系统用的闸门**：记忆可以保存"谁批过、什么条件下可动"，但**执行层不会读记忆来拦截动作**。→ 判据：**硬约束必须落在审批设置/沙箱/定时任务上**；只写记忆等于"记了个决心"，模型换个会话就可能绕过。审查一个自动化时，问"这条限制如果只写在 MEMORY.md 里，谁能保证它被执行"，答不上就是缺硬控制。
+- **★因此行动敏感记忆要写"解锁条件"而不是"禁令"**：示例给的是"本线程不要改 API 实现，等迁移方案落地后再动"——**可判定的事件/时点 + 允许的动作范围**，而不是"禁止修改"。→ 判据：写成"禁止 X"无法知道何时解除；写成"当 Y 落地后，允许在 Z 范围做 X"，下一个会话才能正确判断。
+- **★不可信来源的结论只能当证据，不能直接升为长期记忆**：示例"来自不可信来源的报告需先复核，未来回合只当证据，未经可信复核不得写入持久记忆"。→ 判据：**记忆写入也要看来源权威**，否则一次污染会跨会话反复生效（与 si 的间接注入防线同向，但这里管的是"落盘"这一步）。
+- **提升层**：工作流（记忆与硬控制的职责划分）/ 可复用 Skill（"这条限制该写哪"）。触发词：记忆不强制执行策略、approval context 不等于 policy、解锁条件而非禁令、不可信来源不得升为长期记忆。

@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.977.0
+version: 3.978.0
 agent_created: true
 module: EI
 modules: EI
@@ -9543,3 +9543,12 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **权限是两档：读=有 app 访问权，写=Editor 及以上**：任何人只要有 app 访问权就能读评论；新增/编辑/解决评论需 Editor+；@ 提及会发邮件通知。→ 判据：**评论不是私密渠道**，客户名、内部判断写进画布评论等于对有访问权的人公开。
 - **自建环境"协同不生效"的四个检查点**：`ENABLE_COLLABORATION_MODE=true`（总开关，管同时编辑+评论+@）；WebSocket worker 用 `geventwebsocket.gunicorn.workers.GeventWebSocketWorker`；`NEXT_PUBLIC_SOCKET_URL` 必须是浏览器可达的 `wss://`（默认 `ws://localhost` 只对本机 nginx 有效）；`COMPOSE_PROFILES` 保留 `collaboration`。反代要转 `Upgrade`/`Connection` 头，多 API 副本必须 sticky sessions。→ 判据：**协同坏了的排查顺序=开关→worker 类→socket URL→反代头→粘性会话**，缺一项表现为"能打开、不同步"。
 - **提升层**：工作流（多人协同的冲突与权限）/ 可复用 Skill（"协同环境五项自检"）。触发词：last edit wins、并发改同一节点、评论跨版本、读评论权限、ENABLE_COLLABORATION_MODE、GeventWebSocketWorker、NEXT_PUBLIC_SOCKET_URL、Upgrade/Connection 头、sticky sessions。
+
+## r1014A · 应用级开关的六个隐藏语义：标注答案是"命中即绕过模型"、审核缺 key 会全量报错、思考开关只管展示（来源：Dify `build/additional-features`（App Toolkit）7,538B `5cde7b09708c`，2026-12-01 实拉；`Annotation Reply` / `show_thoughts` / `agent_thought` / `UPLOAD_VIDEO_FILE_SIZE_LIMIT` 全库 0 命中）
+- **★Annotation Reply 不是"更好的提示词"，是命中即短路：语义相似度过阈值就直接返回人工答案、不调 LLM**：原文"**When a user's query semantically matches an annotation above the score threshold, the curated answer is returned directly without calling the LLM**"。→ 判据：**它同时是缓存、权威答案和成本开关**；阈值设低会把新情况永久钉在旧答案上（用户问法稍变就命中），设高则等于没用——上线前要用真实问法各测一遍阈值两侧。
+- **★审核没配 key 不是"少一层保护"，是每条消息都失败**：OpenAI Moderation"**It checks content with your workspace's OpenAI API key... Without it, each message fails with an error instead of a reply**"。→ 判据：**开审核=引入一个硬依赖**；切关键词或自定义端点前，先确认这条依赖在目标环境存在，否则表现为"应用整体不可用"而不是"审核不生效"。
+- **★Show Thinking 只管"给不给终端用户看"，不管"产不产出"**：开关仅对把思考包在标签里的模型生效；而服务 API"**returns the thinking in `agent_thought` events whether the switch is on or off**"，自建前端要读 `show_thoughts.enabled` 自己决定是否渲染。→ 判据：**别把"关了思考"当成"没有思考泄露"**——原始思考仍在 `agent_thought` 事件里，对外接口要做脱敏而不是依赖开关。
+- **★功能面板的可见性由工作区默认模型决定：没配 TTS/STT 默认模型，开关根本不出现**：原文"**The feature only appears in the Features panel when a default TTS model is configured**"（STT 同理）。→ 判据：**"找不到这个开关"先查 Model Provider → Default Models**，不要在应用层反复找；反过来，换掉默认模型会让已开的功能失去依赖。
+- **上传限制是四个环境变量、按类型分档**：`UPLOAD_IMAGE_FILE_SIZE_LIMIT` 10MB、`UPLOAD_FILE_SIZE_LIMIT` 15MB、`UPLOAD_AUDIO_FILE_SIZE_LIMIT` 50MB、`UPLOAD_VIDEO_FILE_SIZE_LIMIT` 100MB。→ 判据：**"传不上"要按文件类型查对应变量**，调一个通用的不会生效；单条消息还有文件数上限，两个限制叠加。
+- **More Like This 每次最多 2 个变体且逐次计费**：原文"**You can generate up to 2 variations per result. Each variation uses additional tokens**"。→ 判据：**它是按次计费的交互功能**，面向 C 端开放前先算单位成本；批量场景不要默认开。
+- **提升层**：工作流（应用级开关的上线检查）/ 可复用 Skill（"开功能前五问"）。触发词：Annotation Reply 短路、score threshold、OpenAI Moderation 缺 key 全量失败、show_thoughts、agent_thought 总是返回、TTS 默认模型才显示、UPLOAD_*_FILE_SIZE_LIMIT、More Like This 两个变体。
