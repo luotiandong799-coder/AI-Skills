@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
-description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/；永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量模拟自然 RCT/三假设相关性 F>10·独立性 G⊥U·排他性 α=0/水平多效性双向错误/IVW·MR-Egger 截距·Weighted median 敏感性分析/群体平均效应边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪而正面证据只是 corroboration 非 verified/冒险预测 risky prediction 与信息内容·预测力·可检验性成正比/Duhem-Quine 整体论无孤立检验与无 crucial experiment·失败检验只判一组里至少一处错·Neptune 成功 Vulcan 失败同一策略两结果/辅助假说调整正当但唯一动机为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真/代码设计与不可知设置坑）。
-version: 2.13.3
+description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/；永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量模拟自然 RCT/三假设相关性 F>10·独立性 G⊥U·排他性 α=0/水平多效性双向错误/IVW·MR-Egger 截距·Weighted median 敏感性分析/群体平均效应边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪而正面证据只是 corroboration 非 verified/冒险预测 risky prediction 与信息内容·预测力·可检验性成正比/Duhem-Quine 整体论无孤立检验与无 crucial experiment·失败检验只判一组里至少一处错·Neptune 成功 Vulcan 失败同一策略两结果/辅助假说调整正当但唯一动机为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真/合取谬误/代表性启发）。
+version: 2.13.4
 module: TI
 modules: TI,EI
 ---
@@ -480,3 +480,10 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 **独点2** 两条研究路径：①建新语义机制——Reiter 缺省逻辑(可表达"缺省地 P 为真", 标准逻辑只能真/假)、Moore 自动认识逻辑、扩充逻辑程序、回答集编程(ASP)、可废止逻辑；②留在经典逻辑框架——封闭世界假设(CWA: 未明示为真即假)、McCarthy 限定推理(Circumscription)、Poole 假设推理。Reiter 观察：负事实远多于正事实(航班表只列直达不列不直达)→CWA 把缺失当否定, KB╞c α iff KB∪Negs╞α。
 **独点3** 判据与边界：缺省推理结论"可被推翻但不被当前知识证伪", 与概率/可信度正交(qualitative, 无数值)；非单调意味着隐式信念可能不唯一(多个扩展), 须 truth maintenance 维护证明链。与 §r839A 溯因/§r745A 溯因分工：溯因管"生成最佳解释", 非单调管"任何默认结论在新证据下必须可撤回"的推理语义。豆包自留地 WB 0 落地。
 **来源与判非**：Stanford CS227 Lecture10 PDF(defaults/non-monotonic, Reiter 观察/CWA 公式/generics) + 百度百科非单调逻辑/可废止逻辑(四类任务/两路径) + 科普中国非单调逻辑 + Cloud 科普中国（WebSearch 2026-12-01 全文逐字）。
+
+## r878A · 合取谬误：更具体的故事不会更可能，细节越多概率反而越低
+
+**独点1 合取律违反的形式与幅度**：P(A∧B)≤P(A) 且 ≤P(B) 是 Kolmogorov 公理直接后果。Tversky & Kahneman 1983 Linda 问题：142 名本科生两选项版 85%、排名版各熟悉度组 85–90% 判「银行出纳且女权活跃」比「银行出纳」更可能；statistically trained 研究生、内科医生、职业预测者在本领域内仍违，下注格式降低但未消除；115 位 1982 伊斯坦布尔预测大会专家给「苏联入侵波兰＋美国断交」平均 4%、只问「断交」仅 1%。Tetlock & Gardner《超预测》处方：把大问题拆成多个可检验小部件分别估计，避免细节抬高概率。
+**独点2 机制＝代表性启发＋属性替换**：按与心理原型的相似度（intensional）替代集合外延（extensional）的概率判断；Kahneman & Frederick 属性替换使替代常无意识。附加细节单调降低真实概率却单调升高主观「像不像」——方向相反，故细节越丰富、故事越连贯，主观概率越高；Kahneman 自陈对 Linda 仍受 homunculus 驱动。Kahneman 后期把它归入 extension neglect。
+**独点3 缓解与边界**：频率格式（「100 个中有多少」）触发外延推理、大幅降谬误（Gigerenzer & Hoffrage 1995），但 Mellers/Hertwig/Kahneman 2001 对抗性合作显示并非万能；Hertwig & Gigerenzer 1999 指出某些合取判断在生态理性下是合理推断，不能一刀切判谬误。判据：叙述具体/细节丰富/因果链完整时主动问「这段描述是否让 P(A∧B) 感觉高于 P(A)？」；把判断重写为频率格式与集合包含关系再估。好故事 ≠ 更可能发生的故事。
+**来源与判非**：Tversky & Kahneman 1983 Psychological Review 90(4):293-315 DOI 10.1037/0033-295X.90.4.293（abstractopedia 逐字）+ Wikipedia Conjunction fallacy oldid1262085854 + cognitivebiases.academy 中/粤双页 + 科普中国合取谬误（WebSearch 2026-12-01 全文逐字）。与 §贝叶斯因子/§r839A 溯因/§r809A BradfordHill 分工：那些管证据更新与假说生成，本条管概率判断偏差。豆包自留地 WB 0 落地。

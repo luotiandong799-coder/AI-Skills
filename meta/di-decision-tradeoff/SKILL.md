@@ -1,9 +1,9 @@
 ---
 name: di-decision-tradeoff
-description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。、偏好反转、程序不变性、尺度兼容、诱导方式、选择与定价、权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧、决策节点、价值节点、决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、reference class forecasting、外部视角、inside view、规划谬误、planning fallacy、乐观偏差、optimism bias、reference class tennis、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、fungibility可替代性、沉没成本剧院票、随机占优、stochastic dominance、一阶FSD、二阶SSD、偏序、CDF积分、Tail尾部期望、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)
+description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。、偏好反转、程序不变性、尺度兼容、诱导方式、选择与定价、权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧、决策节点、价值节点、决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、reference class tennis、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略
 module: DI
 modules: DI,TI
-version: 1.28.3
+version: 1.28.4
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -165,37 +165,9 @@ version: 1.28.3
 - `cebra.unimelb.edu.au/__data/assets/pdf_file/0011/2220887/0607_0610.pdf` —《Uses and Misuses of MCDA》：权重脱离量表无意义、Edwards&Barron 原句、Dyer p.252/p.256 诱导法、多方聚合前提、绝对标度。
 - `edisciplinas.usp.br/pluginfile.php/8024038/mod_resource/content/2/Paper%202.Remarks-on-the-analytic-hierarchy-process.pdf` — Dyer《Remarks on the AHP》：A4 稀释 8/18→9/12 的数值例、hierarchic composition 失效、supermatrix 175 次比较的成本量级。
 
-## r733B · 非补偿性决策、优超关系与输出类型（来源：2026-11-11 r733B 本轮独立实拉，≥2 独立域一手交叉）
+## r733B · 非补偿性决策、优超关系与输出类型（全文见 `references/down_DI_r733B_补偿性优超输出类型.md`，零丢失）
 
-> 模块：DI｜二轮深化第 4 批｜本轮定位：DI 3886B/6 条（次薄、主技能数仅 1）
-
-### r733B-1 ★加权求和是补偿型，会把致命短板被高分抹平；有硬约束准则时必须换非补偿结构
-
-ELECTE 逐字："A weighted-sum model is compensatory. Give each criterion a weight, score every alternative, multiply, and add. The mathematics permits a high score on one criterion to offset a low score on another"；给的实例是供应商 A 价格 9 / 交付可靠性 1、供应商 B 两项均 4，价格权重足够高时 A 在加权平均中胜出，而 "a missed delivery would stop production"。逐字结论 "a strong result on one criterion shouldn't automatically cancel out a failure that matters more than the average suggests"；"Weighted scoring asks which alternative has the highest total; ELECTRE asks whether one alternative is sufficiently supported and free from unacceptable failure"。Stockholm 学术综述逐字把两类方法对立起来："A central distinction within MCDA methodology lies between compensatory and non-compensatory approaches"、"ÉLECTRE employs veto thresholds that can block an alternative from being selected despite high performance in most other respects"，并指出非补偿准则常对应 "hard constraints or categorical imperatives"。判据：① 出加权矩阵之前先问「本决策有没有不可补偿准则」（安全 / 不可逆 / 合规 / 合同硬门槛）；有则该矩阵不是合适的聚合规则，须显式列 veto 条件并允许方案被一票阻断；② 异量纲（欧元 / 天数 / 检验分 / 定性风险）合并成单一数字是 "false precision"，逐字 "Combining them into one number can create false precision"；③ 与既有 §一/§四加权矩阵、ICE/RICE 等互补不覆盖——它们仍是纯补偿型决策的正确工具，本条只界定其适用边界。与 r715C-3「权重脱离量表无意义」分工：那条在补偿型内部修权重口径，本条判定补偿型本身不适用。
-
-### r733B-2 ★权重语义随方法而变（汇率 vs 投票权），且阈值是外生输入不是方法从数据里找出来的
-
-DecisionMind 逐字："Here, weights are not an 'exchange rate' as in TOPSIS but a 'voting weight' the criterion brings to the decision"；优超断言须两条件同时成立——"The first is concordance: a sufficiently large share of the criteria must support this claim. The second is the absence of discordance: even a single criterion on which the other side is clearly superior can refute the claim"，后者 "works like a kind of veto"。TU Delft 论文逐字给出阻断机制："A discordance index of 1 for any criterion ... means that no improvement in one alternative's performance or deterioration in the others' performance can offset this veto effect (Figueira et al., 2013)"，并给出阈值不等式 `v_j >= p_j >= q_j >= 0`（否决 / 偏好 / 无差异）。DecisionMind 逐字："ELECTRE III and TRI require the decision-maker to set, separately for each criterion, preference, indifference and veto thresholds; these thresholds come from outside and are not estimated from the data"；"A third error is presenting ELECTRE III's or TRI's thresholds or boundary profiles as 'an objective line the method finds by itself'"；灌溉合作社案例中收紧成本否决线会让最贵标书滑落 ⇒ "This makes the choice of the veto threshold a critical decision"。判据：① 报结论必须声明用的是哪种聚合语义，禁止把 §四/R715C 的「权重=边际替代率」直接搬到优超法；② 阈值须来源于运营容忍度 / 合同 / 法规 / 明确记录的管理判断，且在报告中标注为决策人输入；③ 必须做阈值敏感性测试——"Treat sensitivity testing as part of the decision, not as an optional presentation exercise"，禁止挑一组刚好支持既定结论的阈值。与 r715C-3 同源不同义：那条管权重端点定义，本条管阈值外生性与权重语义随方法漂移。
-
-### r733B-3 ★先定输出类型再选方法族成员；不可比与不完整排序是合法结果，不是需要修掉的缺陷
-
-DecisionMind 逐字："Members built on the same core logic produce a choice, a ranking or a sorting, depending on the purpose"——ELECTRE I 出 core set（"those that cannot be separated with these thresholds", not "the best ones"）、II/III 出全序或偏序、TRI 与预定义边界剖面比较后分类（accept/conditional/reject）；"An order (ELECTRE II, III) is not a distance score in the manner of TOPSIS"；"A category assignment (TRI) states not the alternative's absolute quality but where it falls relative to predefined boundary profiles. If the boundary profiles change, the assignment changes with them"。ELECTE 逐字承认局限："ELECTRE can produce incomplete rankings, incomparabilities, or intransitive relations"、"No automatic objectivity: The method structures judgement, but it doesn't eliminate judgement"；Stockholm 学术综述逐字 "These methods admit intransitivities and incomparabilities by design"，并警告 "Substituting a since-long well-established and sound axiomatic computational core for homemade calculi only leads to questionable results and opaqueness"。判据：① 开工先答「本次要的是选择集 / 全排序 / 归类」，再选成员；把 core set 读成排行榜、把 TRI 类别读成绝对质量分都是范畴错误；② 如实输出「两者不可比」或「本组无法区分」，禁止为了给一个完整排名硬调阈值；③ 不同成员结果不可直接横比（"different members produce different types of output under different assumptions"）；④ 换聚合核心必须建立在既有公理化方法上，不得自造混合算式。与 r715C-2「保序 vs 允许反转」互补：那条在补偿型内部讨论该不该受无关备选影响，本条给出「不接受全序」这一合法输出形态。
-
-**提升层**：可复用 Skill（DI 模块方法论）/ 工作流（决策或编排的验收链）。
-
-### r733B 来源与判非
-
-- ELECTE《ELECTRE Method Explained: A Practical Decision Guide》Fabio Lauria，2026-09-04 → https://www.electe.net/post/electre-method-explained（WebFetch 200 全文逐字；厂商站，商业立场如实登记）
-- DecisionMind Academy《ELECTRE》→ https://decisionmind.app/academy/methods/electre（WebFetch 200 全文逐字，独立域）
-- Stockholm University DSV《Widely Used Multi-Criteria Decision Analysis Methods》→ https://people.dsv.su.se/~mad/Popular_MCDA_Methods.pdf（WebFetch 403 Forbidden，正文经 WebSearch 结果快照逐串核验，如实登记）
-- TU Delft JSCMS《Dry port location selection ... Northern Vietnam》ELECTRE III 案例 → https://journals.open.tudelft.nl/jscms/article/download/7743/6067/28572（WebFetch 返回 application/pdf 二进制被丢弃，正文经 WebSearch 结果快照逐串核验，如实登记）
-- 同厂商中文版交叉（不计独立域）：https://www.electe.net/zh/文章/electre-method-explained
-- 判非：`outranking` 唯一命中在本技能 L71 概念列举，无机制内容；豆包自留地 WB 0 落地。
-
-- 窄串 `veto threshold` / `concordance` / `discordance` / `non-compensatory` / `incomparab` 全库 SKILL.md **0 命中**；`outranking` 仅 1 命中，为 `meta/di-decision-tradeoff` L71 的一句概念列举「超排序 outranking（PROMETHEE/VIKOR 概念：允许"不可补偿"）」，无 veto / 阈值 / 输出类型 / 不可比性任何机制 ⇒ 按 rules/07 取「优＝加厚现有」并写明与 L71 的互补关系，不新建、不并存两套口径。
-- 既有 §十 r715C 三条（排序反转 / Distributive-Ideal / 权重-量表对齐）全在**补偿型内部**讨论；r708A 的 RDM/XLRM 处理**深不确定下的概率不可知**；本轮三点是**补偿 vs 非补偿的聚合规则选择**，三条轴正交，结论不复用。
-- `wb-execute-discipline` / `wb-context-compressor` 为豆包自留地，WB 0 落地；A 轮 OI 结论一律不复用；r731/r717/r715 各轮结论不复用。
-- 换道：ELECTE 厂商站的产品导流（ELECTE ≠ ELECTRE 的辨析、SaaS 风险页）不落地；`people.dsv.su.se` PDF WebFetch 403、TU Delft PDF 二进制被丢弃，均如实登记为搜索快照逐串核验，未冒充一手全文直读；阈值具体数值属易漂移参数，只取不等式与外生性判据。
+摘要：①加权求和是补偿型，致命短板可被高分抹平，有硬约束准则须换非补偿结构并显式列 veto；②权重语义随方法变（TOPSIS 汇率 vs 优超法投票权），阈值是外生决策人输入非数据估计，须做阈值敏感性；③先定输出类型（选择集/全序/归类）再选 ELECTRE 成员，不可比与不完整排序是合法结果。详情查存档文件。
 
 ## 十二、多主体偏好聚合：循环、不可能与议程（2026-11-11 r736B 独立实拉 · DI）（全文见 `references/down_DI_r736B_多主体偏好聚合.md`，零丢失）
 
@@ -491,3 +463,10 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 **独点2** 承诺升级(escalation of commitment, Arkes & Blumer 1985 / Concorde fallacy)：明知先前决策错误仍追加投入以证明其正确。四机制：loss aversion(放弃=坐实损失)、self-justification(向自己辩护)、impression management(向他人显得不一致=软弱)、确认偏误(只找支持信息)。加重因素：个人责任(自己最初拍板)、公开可见、接近完成(目标替代: 完成目标压过盈利目标)、把失败归咎外生事件。群体决策降低升级概率但一旦升级更极端(Staw 1973 越战/1976 世博会启动研究)。
 **独点3** 处方=主动找反证、把损失重框为收益(破 risk-seeking)、激励不惩罚"改主意"、把追加投入的决定交给新决策者(切断个人责任)。边界：存在"理性坚持"——管理者想被看作坚韧、或持有"放弃更糟"的私有信息时, 外人眼中的沉没成本谬误其实理性。与 §r853B 前景理论分工：那条给损失区风险偏好的形式, 本条给"跨期自我辩护如何把决策锁死"的机制。豆包自留地 WB 0 落地。
 **来源与判非**：Wikipedia Sunk cost(bygones/cancellation/separability 形式化) + Wharton faculty PDF escalation draft(四机制/加重因素/处方) + becisions.com sunk cost fallacy(Arkes & Blumer 1985) + 中大商学院(柯达/协和/升级策略) + 百度百科承诺升级(Staw 1973/1986)（WebSearch 2026-12-01 全文逐字）。
+
+## r878B · 情景规划：不预测单一未来，找跨情景稳健战略
+
+**独点1 预确定性要素先抽离、再围绕不确定性建轴**：Wack 在壳牌定义 predetermined elements＝已发生但后果尚未完全展开的力量（70 年代中东民族主义浪潮＋石油需求增长），把它们当所有情景共享底座，只在真正高不确定维度上分叉；IPCC SSPs 把人口增长/基础设施碳锁定视为预确定性、政策路径/技术突破为真不确定。Kahn 1950s 在 RAND 用多个思维实验故事代替单一核战预测；壳牌预研油价暴涨情景，比同行更快应对 1973 危机（Wack 1985）。
+**独点2 Schwartz 2×2 轴法＋叙事合理性优于概率**：STEEP 列驱动→按「影响×不确定」评分→取右上两轴→四象限各写因果相连故事并命名（Schwartz《The Art of the Long View》1991/1996；GBN）；追求内部逻辑自洽 plausibility 而非给某未来赋最高概率，不赋概率、平等对待多未来——补过度自信与隧道视野（Schoemaker 1995）。南非 Mont Fleur 1991–92 项目 22 位不同阵营领袖建四叙事「鸵鸟/跛鸭/伊卡洛斯/火烈鸟起飞」，价值在理解路径逻辑而非押中概率。4 个未来须 lane 隔离各自展开，禁混成「平均未来」（LobeHub 并行子代理做法）。
+**独点3 产出必须含跨情景稳健战略＋路标，否则只是编故事**：每项决策找在所有情景下都有效的战略＋每情景先行指标（leading indicators）作触发路标；与 r809B 德尔菲分工——德尔菲造输入（专家匿名收敛）、情景规划构造多未来叙事，常联用；与 RDM/satisficing 分工——RDM 是量化压测找脆弱条件与达标比例、情景规划是叙事构建；Knightian 纯不确定性用本方法，已有可信概率的风险决策仍用 EU/EVPI 不硬套。局限：轴选错遗漏未来、2×2 过度简化（超 2 轴场景爆炸）、耗时、不挂决策即无效。与 L77「权重方案翻转」敏感性分析、L109「纯不确定性降级情景分析」原则句分工：本条补可操作机制。
+**来源与判非**：CampusDown Wiki 情景规划六步＋壳牌瓦克＋蒙弗勒尔＋Schoemaker＋局限 + SkillsMP scenario-planning-skill 两页（预确定性要素/IPCC SSPs/Schwartz 2×2/Herman Kahn RAND/蒙弗勒尔 Reos/2×2 简化局限）+ LobeHub scenario-planning（4 futures/并行子代理/robust vs fragile+leading indicators/前向与 backcast）+ 百度百科《远见的艺术》Schwartz 1996/2002（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。

@@ -1,11 +1,11 @@
 ---
 name: ei-reliability
-description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时、TCC 预留式事务、空回滚、悬挂、事务参与记录表。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。 触发：分布式锁安全性、fencing token、租约过期。错误预算、燃尽率、burn rate、多窗口告警、multiwindow、SLO 告警、Page/Ticket 分档、短窗口泄漏问题。触发：错误率告警阈值怎么定、告警疲劳。触发：零停机迁移、schema 变更、expand-contract、并行变更、双写、回填、contract 收缩、DDL 锁。触发：渐进交付与金丝雀发布、蓝绿切换、指标分析自动回滚、回滚窗口。
+description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时、TCC 预留式事务、空回滚、悬挂、事务参与记录表。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。 触发：分布式锁安全性、fencing token、租约过期。错误预算、燃尽率、burn rate、多窗口告警、multiwindow、SLO 告警、Page/Ticket 分档、短窗口泄漏问题。触发：错误率告警阈值怎么定、告警疲劳。触发：零停机迁移、schema 变更、expand-contract、并行变更、双写、回填、contract 收缩、DDL 锁。触发：渐进交付与金丝雀发布、蓝绿切换、指标分析自动回滚、回滚窗口。。触发：CAP/PACELC 权衡、分区时选可用还是一致、平时延迟与一致性取舍、quorum R+W>N
 module: EI
 modules: EI,VI
 ；Amdahl 定律与 Gustafson 定律（固定问题强扩展串行比例设加速上限 S=1/((1-P)+P/N)·串行 10% 封顶 10×·增加核数不改 P 收效递减/Gustafson 弱扩展问题随核数增长 S=N+(1−P)(N−1)·两定律 P 含义不同不可混用/优化优先扩大 P 而非堆核）
 触发：灾难恢复目标怎么定、RPO RTO 区别、能丢多少数据、多久能恢复、备份策略选型、恢复目标怎么验收。
-version: 1.19.3
+version: 1.19.4
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -393,3 +393,10 @@ version: 1.19.3
 **独点2** 完整保证链：outbox(at-least-once) + queue(at-least-once) + inbox(消费者幂等)= 实际 exactly-once；两军问题决定端到端"恰好一次"不可能。Inbox：consumer 用 inbox 表 message_id 唯一约束去重, 且 inbox 插入与业务更新在同一事务、broker offset 在事务提交后才提交。outbox 行 id 在写入时生成一次并全程携带, relay 不得重新生成。Polling publisher 用 `published_at IS NULL` + `FOR UPDATE SKIP LOCKED`(勿用 seq 高水位——seq 分配顺序≠commit 顺序, 会永久漏发)；CDC/Debezium 读 WAL 得 commit 序、低延迟, 但须监控 replication slot 滞后(默认无上限会撑爆磁盘, 设 max_slot_wal_keep_size)。
 **独点3** 陷阱与选型：relay publish 后崩在标记前→重发, 故消费者幂等必需; outbox 是 at-least-once 不是 exactly-once。Saga 不是 outbox 的竞争方案而是其消费者(每步本地提交后通知下一步正是 dual write, 编舞式 Saga 每步事件都经 outbox 发)。真正替代是 2PC/XA(强原子但同步阻塞)。边界：一致性是最终一致、读模型短暂陈旧；表会膨胀须按批删或分区 drop。与 §r743B(双写不可原子)、§r854B 幂等键分工：本条给完整链路与 CDC 运维边界。豆包自留地 WB 0 落地。
 **来源与判非**：happyin.space/kafka/transactional-outbox(保证链/两军问题/WAL CDC/gotchas) + Redisson glossary outbox pattern(polling vs CDC/outbox vs Saga vs 2PC) + scalablesystem.dev inbox-outbox-pattern(seq高水位陷阱/SKIP LOCKED/per-key序/replication slot防护) + OneEnv Debezium CDC guide（WebSearch 2026-12-01 全文逐字）。
+
+## r878C · PACELC：分区时选 A/C，无分区时还要选 L/C
+
+**独点1 CAP「三选二」是误读、PACELC 补上无分区时的日常权衡**：CAP＝分区时 safety(C) 与 liveness(A) 不可兼得（Gilbert & Lynch 2002 形式化）；把 C/A/P 对称当 AP/CP/CA 是误读（Golab 逐字），Cassandra 甚至可调到三者皆非。Abadi 2010/2012 的 PACELC：If Partition then A or C, Else L or C——分区罕见，而协调每次写入的延迟代价永久存在，故 ELC 分支支配日常运行，不能只看 CAP 那一支。
+**独点2 四配置与延迟机制**：PA/EL（Dynamo/Cassandra/Riak/Cosmos DB 默认，分区弃一致、平时弃一致换低延迟）/ PC/EC（VoltDB/Megastore/PostgreSQL/HBase，永不弃一致、付可用性与延迟代价）/ PA/EC、PC/EL 只给条件式一致性保证，开发者须写代码处理保证不成立的情形（PC 不表示完全强一致，只表示分区时不把一致性降到 baseline 以下）。机制：原子一致时读写延迟之和 ≥ 消息延迟，显式确认需完整网络往返；quorum R+W>N 以延迟换一致、R+W≤N 允许不一致读；Cassandra 实测 quorum 读延迟可达弱读 4 倍+。Golab 2018《Proving PACELC》承 Gilbert-Lynch 把 ELC 分支形式化，区分分区期强制 C-A 与无故障期自愿 L-C。
+**独点3 判据与边界**：先问两问——①分区时保 A 还是 C？②无分区时保 L 还是 C？把答案写成复制/仲裁配置，不能只答 CAP 那问。Brewer 2012 自陈「三选二」过简、Kleppmann 2015 批 CAP 定义过严提延迟敏感性框架；Spanner 技术上 CP、实际上 CA（私有网络使分区贡献 <10%、目标 5 个 9）。Marc Brooker：IoT/移动间歇连接才最贴 CAP，云端分布系统用 PACELC 更全面。判非：本条管正常运行的复制读写取舍，与 §r867C outbox（崩溃不丢状态）、§r743B 双写不可原子、§15 熔断、§16 限流、OI 一致哈希（数据放哪）均异命题。
+**来源与判非**：Golab《Proving PACELC》ACM 2018（uwaterloo.ca PDF 全文逐字）+ Wikipedia PACELC design principle（四配置/数据库评级/Abadi 2010-2012/2018 形式化/Brooker）+ Wikipedia CAP theorem（Gilbert&Lynch 2002/Birman&Friedman 1996/ACID 定义差异）+ Edgepedia CAP 定理中文（Else 分支支配日常/quorum/Cassandra 4 倍/Brewer 2012/Kleppmann 2015/Spanner）+ kenji.blog CAP 与 PACELC（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
