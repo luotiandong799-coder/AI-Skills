@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 1.37.3
-description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、异质性处理效应、因果森林、CATE、honest splitting、GRF、DML、DR-learner、势能奖励塑形、PBRS、策略不变性、F(s,s')=γΦ(s')−Φ(s)望远镜抵消、PBRS、奖励设计、课程学习、自步学习、难例挖掘。DPO、直接偏好优化、隐式奖励、Bradley-Terry、chosen/rejected、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、离线强化学习、分布偏移、OOD动作高估、保守Q下界、MBPO。Decision Transformer、条件序列建模、RTG、回报条件化、因果掩码。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、clipped double Q、目标策略平滑、HER、Hindsight、goal-conditioned、分布式RL、值分布、C51、QR-DQN、分位数回归、Wasserstein收缩。IQL、隐式Q学习、Implicit Q-Learning、expectile回归、expectile、优势加权行为克隆、AWR、in-sample离线RL、不查询OOD动作。A3C、A2C、异步优势actor-critic、n-step advantage、Hogwild、MuZero、MCTS、Reanalyze。QMIX、多智能体价值分解、IGM一致性、单调约束、mixing network、hypernetwork、SMAC、合作Dec-POMDP。
+version: 1.38.0
+description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、异质性处理效应、因果森林、CATE、honest splitting、GRF、DML、DR-learner、势能奖励塑形、PBRS、策略不变性、F(s,s')=γΦ(s')−Φ(s)望远镜抵消、PBRS、奖励设计、课程学习、自步学习、难例挖掘。DPO、直接偏好优化、隐式奖励、Bradley-Terry、chosen/rejected、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、离线强化学习、分布偏移、OOD动作高估、保守Q下界、MBPO。Decision Transformer、条件序列建模、RTG、回报条件化、因果掩码。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、clipped double Q、目标策略平滑、HER、Hindsight、goal-conditioned、分布式RL、值分布、C51、QR-DQN、分位数回归、Wasserstein收缩。IQL、隐式Q学习、Implicit Q-Learning、expectile回归、expectile、优势加权行为克隆、AWR、in-sample离线RL、不查询OOD动作。A3C、A2C、异步优势actor-critic、n-step advantage、Hogwild、MuZero、MCTS、Reanalyze。QMIX、多智能体价值分解、IGM一致性、单调约束、mixing network、hypernetwork、SMAC、合作Dec-POMDP。TRPO、信任域策略优化、KL散度约束、代理优势、单调改进、自然梯度、Fisher信息矩阵、共轭梯度、line search、delta。
 license: MIT
 metadata:
   layer: meta
@@ -476,23 +476,22 @@ IQL 走 in-sample 路线（≠CQL 压 OOD Q、≠MBPO 造数据）：V(s) 取状
 **来源与判非**：arXiv:1803.11485 ar5iv/html v2 全文 + arXiv:2003.08839（SMAC benchmark 命名，WebFetch/WebSearch 200 全文逐字）；v1 PDF 题名同系期刊版本不重复计独立发现；SMAC 官方 GitHub 未单独取，数字一律以论文表格为准。豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
 
-## r850A · SAC 软演员-评论家：最大熵目标 + 双 Q 取小，换样本效率与稳定
+## r850A · SAC 软演员-评论家：最大熵目标 + 双 Q 取小，换样本效率与稳定（全文下沉 `references/r850A_SAC最大熵RL.md`）
 
-**独点1** SAC(Haarnoja 2018 ICML / 2019 JMLR)=off-policy actor-critic + 最大熵框架：目标=最大化期望回报 + 最大化策略熵（"success at the task while acting as randomly as possible"），熵项鼓励探索、防策略过早坍缩到单一行为；温度 α 平衡两项，2019 版把 α 做成可学习参数自动调节（去掉最敏感超参）。
-**独点2** 双 Q critic 取较小值（缓解高估偏差，与 TD3 同技巧）+ 慢更新 target 稳训练；随机策略（高斯+tanh 压缩守动作界）；off-policy 经验回放使样本效率明显高于 PPO/on-policy（后者每次更新丢样本）。2018 版用 value+Q+policy 三网络，2019 版去掉独立 value 只留双 Q+policy。
-**独点3** 适用=数据昂贵场景（真机机器人、慢仿真）、连续动作控制标准基线；代价=每 env step 多次网络更新、大规模并行 GPU 仿真中收益不如 PPO（新数据便宜）、高维动作/大网络可能不稳。边界：连续动作空间、稳定性来自双 Q+target+熵正则组合而非单一技巧。
-**来源与判非**：PMLR v80/haarnoja18b PDF（abstract 原文）+ arXiv:1812.05905（SAC Algorithms and Applications）+ growbotics SAC 词条（双 Q/tanh/温度自调/PPO 对比）（WebSearch 2026-12-01 全文逐字）。与 §r838B QMIX/§r834B A3C/§r808B DPO 分工（那些是多智能体价值分解/on-policy 异步/偏好优化，本条是最大熵 off-policy 连续控制）。豆包自留地 WB 0 落地。
+SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、温度 α 可学习自动调；双 Q 取小+慢 target+高斯 tanh 策略换样本效率与稳定。适用数据昂贵连续控制；与 §r838B QMIX 分工。
+## r863B · Double Q-learning：把「选动作」与「估价值」拆到两个网络，压掉最大化偏差（全文下沉 `references/r863B_DoubleQLearning高估校正.md`）
 
-## r863B · Double Q-learning：把「选动作」与「估价值」拆到两个网络，压掉最大化偏差
-
-**独点1** 过估计偏差(maximization bias)：DQN 目标 y=r+γ·max_a' Q(s',a';θ⁻) 用同一网络既选动作又估值, 噪声 Q 取 max 系统性偏高(E[max X_i]≥max E[X_i], Jensen), 导致训练不稳、策略次优。Double Q-learning(van Hasselt 2010 NIPS)把选择与评估解耦：用两个独立 Q 函数, 一个选 argmax、另一个估值。
-**独点2** Double DQN(van Hasselt 2016 AAAI, arXiv:1509.06461)：在线网络(θ)选 a*=argmax_a' Q(s',a';θ), 目标网络(θ⁻)评估 Q(s',a*;θ⁻)。两网络误差不相关→打破自我强化高估。与 DQN 两稳定机制配合：经验回放(打散时间相关、提高样本利用)+目标网络(隔 C 步同步 θ⁻←θ、固定「老师」降目标漂移)。
-**独点3** 边界与配合：连续动作用 DDPG/TD3/SAC/PPO(DQN 为离散动作设计)；双网络并非叠加越多越好——先让基础 DQN 收敛再加 Double/Dueling/优先回放, 用消融验收益。Dueling 拆 V(s)+A(s,a)、PER 按 TD error 采样+IS 权重纠偏, 与 Double 正交可组合(Rainbow)。监控 episode return/Q 均值/TD loss/探索率；loss 降但回报不升先查奖励设计/done 处理/状态归一化。与 §r850A SAC 分工：SAC 是最大熵 off-policy 连续控制, 本条是离散动作价值高估校正。
-**来源与判非**：微信公众号 GYH.AI 价值学习篇(完整演进链+10篇原始文献 DOI: Sutton1988/Watkins1992/Mnih2015/van Hasselt 2010&2016 等) + 网易 deephub(选择评估分离/序统计量偏差) + 腾讯新闻2026(Jensen不等式/DDQN代码/CleanRL) + arXiv:1509.06461（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
-
+最大化偏差源于同一网络既选 argmax 又估值；Double DQN 用在线网络选、目标网络估，两网络误差不相关打破自我强化高估。与 §r850A SAC 分工。
 ## r876C · 测试时计算扩展：固定权重，把算力花在推理侧换准确度
 
 **独点1** Test-time scaling(TTS)=不改权重, 在推理时多花计算换更高准确度, 是 o1/R1 范式核心；评价口径从"单次准确率"变为"给定算力预算下的准确率"。Snell et al.(arXiv:2408.03314, ICLR 2025)：固定 FLOPs 下最优分配测试时算力(难题多搜、易题少采样)在某些设定比直接扩参数更 cost-effective——14B + 足够 TTS 可超过 70B 直接输出。直觉：训练算力抬"潜在天花板", 测试算力抬"这次发挥了多少"。
 **独点2** 三轴：①parallel(并行)——生成 N 个独立样本再聚合(best-of-N/self-consistency/加权投票), 覆盖度高、可并行；②sequential(序列)——单链上想更久/自我修正(long CoT/budget forcing s1/self-refine), 串行延迟高、适合可自我纠错的多步推理；③search(搜索)——beam/ToT/MCTS 展开部分解树, 由过程奖励模型 PRM 给每步打分剪枝, 成本最高。verifier 是天花板：BoN/加权投票/搜索都依赖 verifier 质量"选对了没", 无可靠 verifier 时多采样无益(纯多数投票自洽是例外, 依赖答案可聚合性)。
 **独点3** 坑与边界：PRM reward hacking(产出对 PRM 高分但答案错的文本)→配 ORM + KL 正则 + 困难 held-out 集评测；BoN/CoT 长度曲线过某点后flatten, 须难度自适应分配 + verifier 置信达标早停；TTS 把成本从训练挪到每次推理, 不适合低延迟/高吞吐——用级联把易题路由便宜模型、只对难题用 TTS。多智能体验证器(MAV, Cons@k)是并行轴新变体。与 §r876C自身外条目分工：AI 已有 PPO/DPO/GRPO 训练侧, 本条专管"训练完成后推理侧还有一根算力旋钮"。豆包自留地 WB 0 落地。
 **来源与判非**：testtimescaling.github.io 综述(what/how/where/how-well 四维分类/parallel-sequential-hybrid-internal/SFT-RL-STI-VER-SEA-AGG) + jonathanding.github.io Test-Time Scaling 中文(Best-of-N 数据/Snell 发现) + ac.fzhiy.net TTS cheatsheet(Snell arXiv:2408.03314/三轴/verifier 天花板/难度自适应) + robotsatlas TTS(PRM reward hacking/级联路由)（WebSearch 2026-12-01 全文逐字）。
+
+## r880B · TRPO 信任域策略优化：把策略更新钉在 KL 球内换单调改进（AI · 2026-12-01 实拉，2 独立域一手交叉，3 独点；全文见 `references/r880B_TRPO信任域策略优化.md`）
+
+**独点1** 动因=vanilla PG 一次过大更新可能让可用策略彻底崩溃且不可挽回；TRPO(Schulman 2015 ICML / arXiv:1502.05477)约束的是新策略与旧策略动作分布的 KL 散度而非参数距离——参数差小≠行为差小（两个差别很大的参数可编码近同策略，微小参数变化也可能翻转动作概率），KL 约束才是行为层的信任域。
+**独点2** 目标=在 `E[π'/π · A^π(s,a)]` 代理优势上做最大化，约束 `mean KL(π||π')≤δ`（δ 典型 0.01、区间 0.001–0.05）；单调改进定理 `J(π') ≥ L(π') − C·D_max_KL(π||π')`：KL 近时代理目标是真 J 的下界，优化下界保证真实改进（vanilla PG 无此保证）。工程三件=费雪信息矩阵 F=∇²D_KL、共轭梯度解 F⁻¹g 得自然梯度（参数化不变、按策略变化而非原始 θ 计量，约束可跨网络设计迁移）、line search 回退步长直到 mean-KL≤δ 且真改进。
+**独点3** 与 PPO 是同一信任域的两种解法：PPO 把 KL 硬约束换成 clip(ratio,1±ε) 一阶软约束、可 Adam+GPU 批处理故成工业默认；TRPO 是二阶精确版、CG+line search 贵且难 GPU 向量化，如今多用于安全关键/难评估场景要原则性保证、或作 PPO 裁剪的理论锚点。边界：单调保证针对惩罚版目标、约束版以严格保证换可用步长；实践中观测到的是鲁棒性而非逐次严格单调。报「用了 TRPO」写四件=δ 取值/KL 是 mean 还是 max/是否 CG 求自然梯度/是否 line search 兜底。
+**来源与判非**：arXiv:1502.05477 v1/v2/v3 + pdf（Schulman 等 Berkeley，surrogate objective/单调定理/two variants single-path 与 vine/robust-with-little-tuning 原文逐字，WebFetch 2026-12-01）+ sgdbs.github.io RL Chapter8（代理优势推导/单调不等式/δ≈0.01/CG+line search/PPO-clip 软约束逐字）+ techlearnbase TRPO 教程（natural gradient 参数化不变/F⁻¹∇L/CG 不求逆/Fisher-vector product 逐字）+ essentials-of-eai readthedocs（β=√(2δ/gᵀF⁻¹g) 步长公式）+ jovanaeducation（惩罚版单调保证、约束版换步长）。与 §r797C PPO 裁剪分工（那条一阶软约束、本条二阶硬约束）；豆包自留地 WB 0 落地。

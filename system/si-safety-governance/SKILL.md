@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、SameSite、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)/freeze/hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、协议相对 URL。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、T1584.001。证书校验、CWE-295、CWE-297、CWE-299、SAN、hostname mismatch、证书吊销、HPKP、pinning。
-version: 2.23.3
+description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、DP-SGD。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、SameSite、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、CWE-1321、JSON Schema。质量分配、mass assignment、CWE-915、DTO。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、协议相对 URL。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、T1584.001。证书校验、CWE-295、CWE-297、CWE-299、SAN、hostname mismatch、证书吊销、HPKP、pinning。DNS重绑定、DNS rebinding、同源策略认域名不认IP、短TTL、DNS pinning、Private Network Access、Host头白名单。
+version: 2.24.0
 module: SI
 modules: SI,EI
 ---
@@ -465,13 +465,9 @@ unkeyed 输入诱导后端出恶意响应再被缓存分发给其他用户；Par
 **来源与判非**：MITRE CWE-295/297/299/599 官方页（WebSearch 全文逐字，CWE 5.0 2026-10-28 更新）+ OWASP TLS Cheat Sheet 官方 Markdown 源（WebFetch 200 全文逐字）；旧 Transport_Layer_Protection 页 DEPRECATED、PortSwigger 候选 URL 404 均如实登记。全库 0 机制专节（JWT 验签 §r795K 异命题）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
 
-## r849A · SSRF 打云元数据：IMDSv2 只挡简单 GET，真正防线是出站过滤
+## r849A · SSRF 打云元数据：IMDSv2 只挡简单 GET，真正防线是出站过滤（全文下沉 `references/r849A_SSRF云元数据.md`）
 
-**独点1** SSRF=服务器按用户输入发起未授权请求，头号目标是云元数据 169.254.169.254(AWS/Azure)、metadata.google.internal(GCP)；经典杀链=找取 URL 的功能(webhook/PDF-from-URL/link preview/import-from-URL)→指向元数据端点→拿 IAM 临时凭证→横向。Capital One 事件=SSRF+过宽 IAM 变灾难。
-**独点2** 绕过谱系=IP 编码(十进制 2130706433=127.0.0.1、八进制 0177.0.0.1、IPv6 [::1]、IPv6-mapped)、协议切换(file:///gopher:///dict://，gopher 可构造 raw TCP 打 Redis/SMTP/Memcached)、DNS rebinding(校验时公网 IP、实际请求时内网 IP)、开放重定向(允许列表只验首 URL、跟随重定向到元数据)。盲 SSRF 用 OOB(Burp Collaborator/interactsh/webhook.site)、DNS 查询、时序差确认。
-**独点3** IMDSv2(PUT 取 token + GET 带 X-aws-ec2-metadata-token，TTL 600s、PUT 带 X-Forwarded-For 被拒、响应 hop limit=1)只阻断简单 GET-based SSRF——若 SSRF 上下文支持任意方法(可 PUT 的 webhook 测试)，攻击者可自行走完 token 流程；真正防线是网络层出站过滤(应用服务器不得访问 169.254.169.254，无论方法/头)+最小权限 IAM+重定向后重解析校验。2026 新入口=AI Agent/MCP 工具调用(LLMGateway CVE-2026-108719 盲 SSRF)。边界：三家云默认都不开保护、需显式配置。
-**来源与判非**：AWS re:Invent SEC310 PDF（IMDSv2 机制原文）+ gecko.security SSRF 完整指南（绕过/OOB/三层防御）+ ringsafe.in SSRF 2026 + cn-sec.com 2026 真相（WebSearch 2026-12-01 全文逐字）。与 §r832A 会话固定/§r789C BOLA/§r804C 请求走私分工（本条管"服务端代发请求打到内网/元数据"）。豆包自留地 WB 0 落地。
-
+SSRF=服务器按用户输入发起未授权请求打内网/云元数据；绕过谱系含 IP 编码/协议切换/DNS rebinding/开放重定向；IMDSv2 只挡简单 GET，真正防线是网络层出站过滤+最小权限 IAM。与 §r804C 请求走私分工。
 ## r862B · CSRF：浏览器自动带 cookie 是根因，防护按「请求不可预测性」而非「来源」建
 
 **独点1** CSRF 根因=浏览器自动携带 cookie、请求来源不可信。同源策略默认阻止跨域 JS 读响应, 但 CORS `Access-Control-Allow-Origin:*` 会打开。GET 应幂等(不产生副作用)；secure/HTTPOnly cookie 挡不住 CSRF(浏览器照样带)；Referer 校验可伪造；XSS 可同时绕过 referer 与 token(Samy 蠕虫用 XHR 取 token)。
@@ -485,3 +481,10 @@ unkeyed 输入诱导后端出恶意响应再被缓存分发给其他用户；Par
 **独点2** CSP 与 SRI 是串联的三道门而非替代：①CSP script-src 在发请求前按 nonce/hash 决定这个标签能不能发(allowed origin)；②CORS 匿名取资源；③SRI 在响应体到达后哈希校验字节("这个 CDN 的这份文件是不是我锁定的那份")；全过才执行。nonce + `strict-dynamic`(CSP L3)传播信任到可信代码插入的脚本, `object-src 'none'`/`base-uri 'none'` 分别堵插件执行与 base 注入。优先级：script-src 含 nonce/hash 时 `unsafe-inline` 被忽略；含 `strict-dynamic` 时所有 host/scheme 源被忽略——老引擎仍跑旧白名单, 新引擎执行最紧解释, 单一 header 无 fails-open。
 **独点3** 生成与运维：`openssl dgst -sha384 -binary lib.js | openssl base64 -A` 拼 `sha384-` 前缀；构建工具可用 webpack-subresource-integrity 自动生成。固定版本第三方库手工加 SRI 足够；版本频繁更新须插件/服务端动态生成, 否则升级易漏改哈希。Trusted Types(`require-trusted-types-for 'script'`)守 DOM sink(innerHTML/eval/script.src), 是第三条正交防线(Chromium 先行)。边界：SRI 不防"源站自己发布了恶意但哈希正确的版本"(需锁定摘要+审计), 也不替 CSP 防内联注入。与 §r796K CSP 分工：那条管加载白名单, 本条管内容字节完整性。豆包自留地 WB 0 落地。
 **来源与判非**：MDN Web Docs 子资源完整性(integrity 格式/sha256-384-512/CORS 要求) + subresource-integrity.com(CSP nonce+SRI+Trusted Types 三道门/优先级矩阵) + content-security-policy.com 指令速查 + CSDN Web安全防线(crossorigin 坑/openssl 生成) + csp-guide.com(CSP 与 SRI 互补)（WebSearch 2026-12-01 全文逐字）。
+
+## r880A · DNS 重绑定：同源策略认域名不认 IP，短 TTL 把可信名翻到内网（SI · 2026-12-01 实拉，2 独立域一手交叉，3 独点；全文见 `references/r880A_DNS重绑定.md`）
+
+**独点1** 根因=SOP 按 scheme/domain/port 定源、完全不看 IP；攻击者控制域名设 TTL=0/极短，首次解析返回自己公网 IP 让受害者浏览器加载恶意 JS，随后把 A 记录改指 127.0.0.1 或 192.168.x.x，同一域名在浏览器眼里仍是同源，JS 即可读内网/路由器/IoT/本地服务的响应。与 SSRF 分工：SSRF 是服务端代发，重绑定是受害者浏览器当代言；二者可组合（重绑定本身也是 SSRF 绕过技巧）。
+**独点2** HTTPS 能挡是因证书绑域名、IP 变化时握手对不上；但只把服务 bind 到 localhost 不是认证——那是连接来源过滤，重绑定正是从"被允许的位置"发起。unbound 原文点破假设：SOP 信任 hostname 且假设页面存活期 hostname 一直指向同一机器，而 DNS 天生允许一名多址，浏览器分不清合法迁移与恶意重绑定（"browser is not broken, it is honoring a contract that DNS never promised to keep"）。
+**独点3** 四道防线：①服务端逐请求校验 Host 头命中白名单、否则 403（浏览器 Host 始终是攻击者域名，JS 改不了——Transmission 补丁即此，"single most important server side fix"）；②真认证（凭据而非网络位置）；③DNS 解析器过滤公网域名返回私有地址（dnsmasq/企业 resolver 的 rebinding protection）；④浏览器 PNA（原 CORS-RFC1918）：公网页访问 RFC1918 先发 CORS 预检 OPTIONS、内网服务须显式回允许头，绝大多数路由器/IoT 没配→预检失败攻击失效；只管公网→内网、内网页互访不限。边界：PNA 只 Chrome 系主流覆盖、老浏览器/内网终端仍可中；SSRF 场景防御=解析拿全部 IP 校验后固定该 IP 建连、手设 Host 头、不再二次解析。
+**来源与判非**：PortSwigger《Hunting evasive vulnerabilities》slides（"unfashionable flaw"+DNS Rebinding 搜索热度图，2026-12-01 WebSearch 全文逐字）+ unboundcompute《How DNS Rebinding Works》（Host 校验/Transmission/PNA/DNS contract 原文逐字）+ CSDN 原理复现防御两篇 + wafai.cn 三层防线 + apviso 词条（均 WebSearch 2026-12-01 全文逐字）。与 §r849A SSRF 分工（那条服务端代发、本条浏览器被借道）、§r862B CSRF 分工（那条带 cookie 发请求、本条突破同源读响应）；豆包自留地 WB 0 落地。

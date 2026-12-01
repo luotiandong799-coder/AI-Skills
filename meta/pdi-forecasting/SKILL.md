@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS）；多变量评分（ES=CRPS高维推广/VS仅适当非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位数交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移·M3 冠军）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters三式（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·Engle-Granger两步·DM检验）。DeepAR概率预测（全局模型·自回归LSTM输出分布参数·极大似然·ancestral sampling路径·冷启动·尺度加权采样·StudentT/NB似然）。高斯过程预测GPR（核分解·函数后验vs观测后验·边际似然定超参·外推区间）。TFT时序融合Transformer（三类输入·多视界分位·GRN·可解释注意力）。
+description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS）；多变量评分（ES=CRPS高维推广/VS仅适当非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位数交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移·M3 冠军）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters三式（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·Engle-Granger两步·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·分布参数·采样路径）。高斯过程预测GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap filter·状态转移采样·观测加权·重采样·滤波vs平滑·fixed-lag·粒子退化·PMMH似然）。TFT时序融合Transformer（三类输入·多视界分位·GRN·可解释注意力）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.36.3
+version: 1.37.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -472,13 +472,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 **来源与判非**：arXiv:1912.09363 原论文 ar5iv/html/pdf 全文（WebFetch 200 全文逐字）+ arXiv:2405.08293 机场延误应用（三类输入优势 / 回看 8 步预测 16 步，WebFetch 200 逐字）。与 DeepAR 自回归路径、Prophet 分解拟合、GPR 核后验、conformal r794C（有限样本覆盖）分工。豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
 
-## r851A · PELT 变点检测：剪枝换期望线性时间，代价是惩罚选择
+## r851A · PELT 变点检测：剪枝换期望线性时间，代价是惩罚选择（全文下沉 `references/r851A_PELT变点检测.md`）
 
-**独点1** PELT(Pruned Exact Linear Time, Killick/Fearnhead/Eckley 2012 JASA 107(500):1590-1598)解带惩罚最优分割 min_c[Σ C(y_{τi+1}:τi+1)+βm]，C 默认正态负对数似然(均值/方差成本)、β 每段惩罚；剪枝掉"未来永不可能最优"的候选点，平均复杂度 O(n)（非最坏）、给出全局精确最优（vs binary segmentation 近似）。
-**独点2** 惩罚选择=β=2log n 对应 BIC(每段 1 参数；变点加 2 参数故有资料用 log n)、β=2 对应 AIC；ArcGIS 灵敏度 1=BIC、0.5=AIC(斜率变化用更保守公式)；β 过低大量误报、过高漏检真变点，需 penalty sensitivity analysis(β 减半期望变点数约翻倍)。sktime PELT 默认 penalty=None 在 predict 时按数据算 BIC、min_segment_length/step_size 可调。
-**独点3** 报告四件=成本模型+β(+min segment length)/变点数与位置/各段均值与标准差/惩罚敏感性；Nile 年流量 n=100、BIC β=4.61、min seg=2 检出 28 变点、段均值 660-1240。边界=假设突变(渐变需 trend filtering)、每段参数模型可能误设、O(n) 是期望非最坏。与 §r808C CUSUM 分工：CUSUM 在线监控累计偏差、PELT 离线全段最优分割(事后定位)。
-**来源与判非**：sktime.net/models/pelt（参数+Killick 2012 引文）+ metricgate.com PELT docs（目标函数/剪枝/报告四件）+ stats.stackexchange 617396（β=2log n BIC 推导）（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
-
+PELT 剪枝掉"未来永不可能最优"的候选点求带惩罚最优分割，平均 O(n) 全局精确最优（vs binary segmentation 近似）；β=2log n 对应 BIC、β=2 对应 AIC，过低误报过高漏检须 penalty sensitivity。与 §r808C CUSUM 分工（在线监控 vs 离线全段分割）。
 ## r864B · Conformal Prediction：给任意预测器套上分布无关的有限样本覆盖区间
 
 **独点1** Conformal prediction(Vovk-Gammerman)=给任意预测器套上分布无关、有限样本覆盖率保证的区间。Split conformal：留校准集 n 个不参拟合, 算不一致性分数 s_i=|y_i−ŷ_i|, 取第 k 小 d=R_(k), k=⌈(n+1)(1−α)⌉, 区间[ŷ−d, ŷ+d]；n+1 而非 n 是有限样本保证的关键(非四舍五入)。若校准与新知识可交换(exchangeable), ≥1−α 的新结果落入区间。
@@ -492,3 +488,10 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 **独点2** 最优停止(optimal stopping / deferred decision theory, Wald 1947 扩展)：决策者面对"再观察还是现在拍板"——每次观察成本 c、终局损失 L(θ,d)、先验 π。后验 π_n 下总后验期望损失 r_n=min{w1·π_n, w2·(1−π_n)}+nc, 最优停止规则由边界 α/β 给出：π_n≥α 选 d1、≤β 选 d2、否则继续观察。这与秘书问题(不召回则 1/e≈37% Observe-then-select)同族；权重/预算变体把区间调度与背包混合(DP 状态须同时跟踪"考虑到哪"与"剩余预算")。
 **独点3** 与预测域的接口：预测给分布、调度/停止把分布变成"何时行动、选哪个窗口"的决策；多目标版本(如 JWST 排观测)先取绝对最大观测时长, 再在其内最小摆动成本(字典序优化)。边界：加权版无已知有效贪心, 区间须按结束时间排序；连续时间/资源约束使 DP 状态维度上升；最优停止的 α/β 依赖先验与成本设定, 先验错则边界错。与 §r854C 多步预测视界台账分工：那条管误差如何随视界累积, 本条管在给定时序约束下的最优取舍。豆包自留地 WB 0 落地。
 **来源与判非**：IIT Bombay CS218 Lecture11 PDF(加权区间调度递推/排序/贪心失效) + Freiburg Algorithm Theory WS18/19 DP 讲义(OPT(j)=max/w_j+OPT(p(k))/memoization) + Bohrium 加权区间调度(环形/预算/多目标字典序) + ScienceDirect Sequential Decision Making(deferred decision theory/α-β 边界/r_n 公式) + GitHub TAOCP 中文第四十三章（WebSearch 2026-12-01 全文逐字）。
+
+## r880C · 粒子滤波 / SMC：非线性非高斯状态空间用带权粒子云逼近后验（PDI · 2026-12-01 实拉，2 独立域一手全文交叉，3 独点；全文见 `references/r880C_粒子滤波SMC.md`）
+
+**独点1** Bootstrap filter(Gordon 1993)每步三动作：①从状态转移分布 `P(X_t|X_{1:t-1},θ)` 投影粒子（只需能采样、无需算密度——"only requires sampling from the state-space transition distribution, rather than evaluating its density"，适合似然仅由模拟器隐式定义的复杂模型）；②按观测模型给粒子加权 `w=P(y_t|x̃,y_{1:t-1},θ)`（这一项仍要能评价）；③按权重有放回重采样得等权粒子代表 t 时刻后验。权重边缘均值 `w̄_t` 是一步预测似然 P(y_t|y_{1:t-1},θ) 的 Monte Carlo 估计，log-likelihood=(1/T)Σlog w̄_t，可喂 PMMH 做参数后验。
+**独点2** 滤波 vs 平滑由"重采样当前粒子还是完整历史"决定：只重采样 x_t 得滤波分布 `P(X_t|y_{1:t})`（实时），重采样整段历史 x_{1:t} 得平滑 `P(X_t|y_{1:T})`（用了未来数据、不确定性更低）。T 大时全历史重采样导致 particle degeneracy（早期时间点只剩少数不同轨迹、平滑近似变差）→fixed-lag resampling 只重采最近 L 步 `x_{t-L:t}` 得 `P(X_t|y_{1:t+L})`，条件独立成立时精确；renewal 模型 L 须大于最大 serial interval（有报告延迟还要大于最大 reporting delay）。粒子数 N 越大越准但越慢，判据=跨多次运行隐藏态估计稳定；似然估计标准差最佳 1.2–1.3 可指导 N 选择（例用 N=1000 估似然、10万做最终推断）。
+**独点3** 多步预测=把未来当 missing by design，从 X_T 反复采样状态转移生成 X_{T+k}，再从观测分布采样 Y_{T+k}；"消除概率"即未来 28 天零新增的粒子轨迹占比。边界=SMC 是序贯重要采样近似、非解析推断；非马尔可夫模型即使只求滤波也必须用 fixed-lag 保历史一致。报「用了粒子滤波」四件=状态转移是否只需采样/观测模型是否可评价/目标是滤波还是平滑及 L 取值/N 与似然标准差。与 §r836C GPR（核结构假设+解析后验）、§r864B conformal（任意预测器套覆盖区间）分工。
+**来源与判非**：arXiv:2503.18875 v1《A primer on inference and prediction with epidemic renewal models and sequential Monte Carlo》（bootstrap filter 投影/加权/重采样原文、Algorithm 4.1 fixed-lag、滤波 vs 平滑、退化、N 选择、predictions/projections，WebFetch 2026-12-01 全文逐字）+ arXiv:1703.06206《Sequential Monte Carlo Methods in the nimble R Package》（bootstrap filter Gordon 1993、权重公式、退化与重采样 Algorithm 1 逐字）+ arXiv:2511.01281《Particle Filter Made Simple》（1D 跟踪代码、ESS=Neff公式、「Neff<N/2 触发系统重采样」逐字）+ arXiv:1810.09920（BPF 似然无偏估计公式逐字）。豆包自留地 WB 0 落地。
