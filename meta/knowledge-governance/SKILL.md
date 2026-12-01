@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.61.0
+version: 1.62.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -714,3 +714,11 @@ modules: MI,KI
 - **★父子分块的取舍被官方写成一句话，可当选型判据**：原文——**小块匹配得准但缺上下文，大块上下文足但匹配精度低**；parent-child 的做法是**用子块匹配、把整个父块作为检索结果返回**，即"检索靠精度、回答靠上下文"。→ 判据：**别在"块大小"这一个旋钮上调来调去**——需要同时要精度与上下文时，答案是两层而不是中间值。
 - **★QA 分块是从表格里按列抽问答对，要指定问题列与答案列**：`QA Chunk` 节点输入是单个文件（CSV/Excel），配置项是 **Column number for question / Column number for answer**，输出 `Array[QAChunk]`；适用 FAQ 清单、排班表这类"问答对清晰的表"。→ 判据：**表格型知识不要先转文本再切**——列就是现成的语义边界。
 - **提升层**：工作流（分块参数与模式选型）/ 可复用 Skill（分隔符自检、父子层判据）。触发词：分隔符被删除、CBACD 切成 CB CD、非内容字符、Full Doc 只处理前 10,000 tokens、父块不可编辑须重传、小块精度大块上下文、子块匹配父块作答、QA Chunk 按列抽、Column number for question。
+
+## r1018C · 子块当检索钩子、编辑的非对称传播、文档三态（来源：dify 官方 `knowledge/manage-knowledge/maintain-knowledge-documents.md` 7,100B `8dec694f93c5`，2026-12-01 r1018C 一手实拉，逐串命中 `editing a child chunk does not update its parent` / `choose to regenerate its child chunks` / `Disabled chunks cannot be edited` / `Archive a document`）
+
+- **★子块可以不当"小块"用，而当父块的检索钩子——因为改子块不会回写父块**：原文——父子模式下**改父块时可以选择是否重生成子块**，而**改子块不会更新父块**；官方因此建议把子块改写成**关键词、摘要或常见用户提问**（如父块讲 LED 指示灯，子块写成 `blinking light, won't turn on, red light, connection error` / `What does a solid red light mean?`），让子块承担"语义标签/检索提示"的职责。→ 判据：**检索单元与阅读单元可以不同**——子块是**索引**，父块是**答案**；照文档原句切子块等于浪费了这层可编辑性。**提升层**：工作流（父子库调优）/ 可复用 Skill（钩子写法）。
+- **★编辑传播是单向的：父改子可选重生成，子改父永不更新**：同一段落里两个方向的语义不对称——**父块编辑**有"重生成子块 / 保持子块不变"二选；**子块编辑**则**绝不回写父块**。→ 判据：**双层结构里"改哪层"决定"另一层会不会过期"**——改父不改子，子块仍指向旧语义；改子只影响召回不影响答案；知道方向才谈一致性。**提升层**：工作流（双层维护顺序）。
+- **★文档生命周期是三态不是两态：禁用可逆但禁用块不可编辑，归档只读可随时恢复，删除不可撤销**：原文——`Enable/Disable` **临时**加入或排除检索，**被禁用的 chunk 不能编辑**；`Archive` 把"不再需要检索但仍想保留"的文档转只读、可随时 unarchive；`Delete` **永久删除且不可撤销**。→ 判据：**"不想用"有三种程度**——暂时不用用禁用、留档用归档、真不要才删；把归档当删除或把删除当禁用，都是拿不可逆操作换省事。**提升层**：工作流（知识库生命周期治理）。
+- **★Economical 索引下关键词是手工可编辑的检索入口，每块最多 10 个**：原文——`Add / Edit / Delete Keywords` 可以为 chunk **增改关键词（最多 10 个）以提升可检索性**，**只在 Economical 索引法的知识库里可用**。→ 判据：**低成本的索引方式省掉的是模型不是人**——省了 embedding，就要人工补关键词；不补，召回就退化成纯字面。**提升层**：工具（Economical 补关键词）。
+- **提升层**：工作流（父子库调优、生命周期三态）/ 可复用 Skill（子块钩子写法）。触发词：子块当检索钩子、改子块不回写父块、父块可选重生成子块、单向下行传播、子块写成关键词摘要问句、禁用块不可编辑、归档只读可恢复、删除不可撤销、Economical 手工关键词 10 个。
