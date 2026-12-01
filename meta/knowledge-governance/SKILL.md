@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.67.0
+version: 1.68.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -742,3 +742,11 @@ modules: MI,KI
 - **★图片挂在 chunk 上而不是文档上：每块最多 10 张，超出部分直接不抽；解析器没抽到图时，会退化为按 Markdown 图片语法抓 JPG/JPEG/PNG/GIF 且 <2 MB 的可访问 URL 图**：原文——"Each chunk supports up to 10 image attachments; images beyond this limit will not be extracted. If no images are extracted by the selected processor, Dify will automatically extract JPG, JPEG, PNG, and GIF images under 2 MB that are referenced via accessible URLs using the following Markdown syntax"。上限可用 `ATTACHMENT_IMAGE_FILE_SIZE_LIMIT`、`SINGLE_CHUNK_ATTACHMENT_LIMIT` 调。→ 判据：**图片型知识库的召回单位是"块"，不是"篇"**——一篇 40 图的说明书，超出 10 张的部分静默丢失；要么调上限，要么按图切块。
 - **★chunk 文本里的图片 URL 可以安全删除，不影响已抽出的图；但图只有配了带 Vision 标记的多模态嵌入模型才会被嵌入索引**：原文——"URLs of extracted images remain in the chunk text, but you can safely remove these URLs to keep the text clean—this won't affect the extracted images."；"If you select a multimodal embedding model (marked with a **Vision** icon) in index settings, the extracted images will also be embedded and indexed for retrieval."。→ 判据：**"抽到图"和"图能被检索"是两件事**——纯文本嵌入模型下，图只是随块顺带返回的附件，按图找内容一定找不到；清理文本里的 URL 是安全的减噪动作，可以放心做。
 - **提升层**：工作流（图片知识库的切块与索引验收）/ 工具（ATTACHMENT_IMAGE_FILE_SIZE_LIMIT、SINGLE_CHUNK_ATTACHMENT_LIMIT、Vision 嵌入模型）。触发词：chunk 10 张图、图超出不抽取、2 MB 兜底抽图、Markdown 图片语法、图 URL 可删、Vision 图标、多模态嵌入才索引图。
+
+## r1023C · 技能导入的供应链三态与作用域迁移的可达性校验（来源：n8n Docs《Skills》38,179B / `21df7f3fc8ee`，2026-12-02 r1023C 本轮实拉；逐串命中 `n8n sorts them into the Warning, Passed, and Blocked tabs` / `n8n checks the skills again when you import them` / `n8n refuses the move`）
+
+- **★导入审查分三态，且只有两态可由人推进**：**Passed**=检查无问题；**Warning**=需人先读（新域名链接、隐藏 Unicode 字符等），读完确认可导入；**Blocked**=不可导入且**无人可覆盖**，原因只有三种——安全检查拦截、同 scope 已有同名技能、`SKILL.md` 读不出来。→ 判据：**"警告"与"阻断"必须分开设计**——把可判断的风险交给人（附具体理由），把确定不可接受的风险做成硬门；若把一切都降级成 warning，"人工确认"会退化成一路点过。
+- **★评审与导入之间要重跑一次检查：评审后被改动的技能若不再通过，就不导入并说明原因**：原文 `n8n checks the skills again when you import them. If a skill changed in GitHub after the review step and no longer passes, n8n leaves it out and tells you why.`。→ 判据：**内容审查存在 TOCTOU 窗口**——"我审过的那份"和"我要装的那份"之间隔着一个可变仓库；正确做法是**在落盘前对同一份字节再校验一次**，而不是信任上一次的结论。这条同样适用于从远端拉规则/提示词/配置文件的场景。
+- **★作用域迁移要先查"引用方能不能到达新作用域"：到不了就拒绝迁移**：原文 `If an agent that uses the skill can't reach the new scope, n8n refuses the move.`；且迁移需要**原作用域的删除权限**（迁移等于从原处移除）。→ 判据：**资产搬家是"双向可达性"问题**——只看"目标处放得下"不够，还要看"用它的人够不够得着"；共享范围收窄（global→project、project→personal）是最容易打断依赖的一次迁移，必须先列引用方再动。
+- **★发现规则会静默改变"哪些技能存在"：最多下探 8 层、最多列 200 个、跳过 `node_modules`/`.git`/`vendor`/`third_party`，且嵌套技能归外层**：原文 `n8n reads every folder with a SKILL.md file, up to 8 folders below the link. It lists at most 200 skills... A skill folder inside another skill folder belongs to the outer skill.`；链接只认 `https://github.com/` 的分支/目录/单文件，**tag 与 commit 链接不生效**。→ 判据：**仓库布局要平铺、技能目录不要套娃**——嵌套的内层技能不会被单独识别；超过 200 个要给出目录级链接；"钉版本"不能靠 tag 链接，只能靠导入后快照 + 更新评审。
+- **提升层**：工作流（导入审查与迁移前置检查）/ 可复用 Skill（供应链三态、TOCTOU 重校验）。触发词：Passed Warning Blocked、Blocked 不可覆盖、导入时重检、评审后仓库变了、作用域迁移、引用方够不着就拒绝、迁移需原处删除权、8 层 200 个、跳过 node_modules、嵌套技能归外层、tag 链接不生效。

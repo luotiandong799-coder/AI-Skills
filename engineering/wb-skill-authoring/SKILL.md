@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.347.0
+version: 1.348.0
 module: KI
 modules: KI
 ---
@@ -756,3 +756,10 @@ modules: KI
 - **★构建会话里 agent 新建的东西默认是持久的，等于在改 agent 本体；一次性产物必须在对话里显式声明**：原文——构建对话里它写出的模板、装的工具**默认 Persistent，对之后每次会话与工作流都在**，性质等同于 prompt 与 skills；要一次性**得在对话里说 keep this file temporary**（进 Temporary，构建结束即清）；**Discard 会连同持久文件一起丢**，不只是回滚配置。→ 判据：**构建态=写本体，不是草稿态**——分不清一次性还是长期的东西不要在里面造；Apply 之后先翻 File system 看留下了什么。**提升层**：工作流（构建会话的写入边界）。
 - **★build note 的权威副本只有平台自动生成的那一份：Apply 时生成、每次新会话读回并与 Prompt 合成指令，下载再上传只是普通文件**（对 cc 824「对话构建双产物」的增量合并）：原文——note 出现在 Files 里，**随 agent 设置一起保存**，**每次新对话开头被读回**，与 Prompt 合并成指令；**agent 只维护自动生成的那份**，**你下载后再传回去的副本只是一份普通文件**，下一次构建会另起一份新 note；要改内容只能在构建态让 agent 改，要从头再来就删掉它。→ 判据：**"决策留痕"必须有唯一的权威文件**——散落的副本会让下一次构建从两个版本的记忆里择一，而它并不知道哪个更真。**提升层**：可复用 Skill（构建留痕的唯一真身）。
 - **提升层**：工作流（构建会话写入边界）/ 可复用 Skill（build note 唯一真身）。触发词：Persistent by default、keep this file temporary、Discard 连文件一起丢、File system 自检、build note 每次会话读回、与 Prompt 合并、只维护自动生成那份、下载再上传是普通文件、新构建另起 note、删 note 重来。
+
+## r1023C · 规则按"适用频率"三分：偏好 / 技能 / 当前指令 · 技能在只读宿主上的可移植性（来源：n8n Docs《Skills》38,179B / `21df7f3fc8ee`，2026-12-02 r1023C 本轮实拉；逐串命中 `Use a preference for a rule that applies to every task` / `Use a skill for steps, checks, and reference material that only some tasks need` / `Keep instructions for the current task in your prompt` / `n8n doesn't support scripts, templates, or other files in a skill, and never runs scripts`）
+
+- **★同一个"规矩"该放哪儿，由**适用频率**决定，不由内容长短决定**：原文三句把边界划得很清——**preference 放"每个任务都适用的规则"**（如统一命名法），**skill 放"只有部分任务需要的步骤、检查与参考资料"**，**当前任务的指令留在 prompt 里**。→ 判据：**按触发面分层，不按体量分层**——把"每次都适用"的规则塞进 skill，会导致只有命中的任务才守规矩；把"这次任务的要求"写进 skill，会把一次性约束固化成永久污染；把所有规则塞进 prompt，则是每轮都付全量 token。三层的验收问题各不相同：preference 问"不触发任何技能时它还在不在"，skill 问"description 能不能被正确命中"，prompt 问"删掉它这次任务还成不成"。
+- **★技能包在不同宿主上的**可执行面**不同：只吃 `SKILL.md` + `references/*.md` 的宿主，不会跑 `scripts/`，也不会读模板**：n8n 明文 `n8n doesn't support scripts, templates, or other files in a skill, and never runs scripts`，导入时**只取 `SKILL.md` 与 `references/` 下的 Markdown**，其余文件在评审页列出后丢弃。→ 判据：**要跨宿主复用，关键逻辑必须"写成文本能执行"**——把判定条件、阈值、顺序、回退全部落在正文里，脚本只能当"可选加速器"；反过来，若某能力只能靠脚本实现，就在技能里显式标注"宿主必须支持 scripts"，否则接收方得到一个看起来完整、实际跑不动的技能。这条与本库"脚本放 `scripts/`"的约定不冲突：**本库是支持 scripts 的宿主，但对外发布的技能要按最弱宿主对齐**。
+- **★四个容量上限决定"一个技能装多少"**：`name` ≤128 字符且同 scope 内唯一；`description` ≤1,024 字符；正文 ≤65,536 字符；`references/` ≤20 个 Markdown、单文件 ≤65,536、合计 ≤262,144。→ 判据：**超限不是"写长一点"，而是"该拆技能或该下沉参考"**——正文逼近 65,536 时优先把可延迟阅读的部分挪进 `references/`（渐进披露），但总预算 262,144 封顶意味着参考也不能无限堆；description 的 1,024 是"命中面"预算，宁短勿长。
+- **提升层**：可复用 Skill（规则分层与打包材质）/ 模型（适用频率判断）。触发词：preference 每任务适用、skill 部分任务、当前指令留 prompt、只读 SKILL.md 与 references、不执行 scripts、跨宿主可移植、name 128、description 1024、正文 65536、references 20 个 262144。
