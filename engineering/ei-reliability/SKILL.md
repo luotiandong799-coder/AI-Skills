@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.73.0
+version: 2.74.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -693,3 +693,8 @@ version: 2.73.0
 - **★文件与文本的判定是三级递进，最后靠采样 1024 字节**：①`Content-Disposition` 是否 `attachment` 或带 filename；②MIME type 判文本还是二进制；③对模糊类型**采样前 1024 字节**看是否像文本。文本类（JSON/XML/HTML）当普通数据，二进制才变成文件变量。→ 判据：**"接口返回的东西被当成文件了/该是文件却成了字符串"先看这三级的输入信号**——对方不规范的 Content-Type 会让判定走偏，必要时让上游显式声明；下游拿到的若是文件变量，就不能按 JSON 取字段。
 - **★`ssl_verify` 是按节点关的，不是全局开关**：允许单个节点连自签名的内网服务，同时保持对外部 API 的校验。→ 判据：**"关 SSL 校验"要精确到那一个节点并写清原因**——全局关掉等于把所有出站请求降级；这类例外应在工作流里留注释与到期复核，而不是沉淀成默认配置。
 - **提升层**：工具（引用重写范围、三段超时、文件判定、ssl_verify）/ 工作流（迁移验收真跑、超时按阶段定位、安全例外局部化）。触发词：四类引用重写、表达式引用不重写、子流程显示名不刷新、迁移后指向源 ID、Connect/Read/Write timeout、三超时、Content-Disposition、MIME、采样 1024 字节、文件变量、ssl_verify 按节点。
+
+## r1026C · 执行数据脱敏是两级开关且只遮 I/O：生产与手动分开设、instance 可强制（来源：docs.n8n.io `build/manage-workflows/configure-workflow-settings.md` 6,762B / `cdf72eb4256c`，2026-12-02 r1026C 轮实拉；逐串命中 `Redact production execution data` / `Redact manual execution data` / `hides the input and output data of each node and replaces it with a redacted indicator` / `enforces data redaction instance-wide`；全库 `Redact production` 0 命中）
+
+- **★脱敏按"执行来源"分两个开关，不是一刀切**：`Redact production execution data` 管非手动触发的生产执行，`Redact manual execution data` 管编辑器里手动跑的执行；设为 `Redact` 时**只把每个节点的 input/output 换成脱敏标记，执行记录、节点状态、耗时等元数据仍保留**；实例管理员还能 instance-wide 强制，覆盖单个工作流的设置。→ 判据：**"脱敏了还能不能排障"取决于遮的是哪一层**——遮 I/O 保留结构，能看"哪一步失败、跑了多久"，看不到"传了什么"，这正是合规与可观测的折中点；只开生产不开手动=编辑器里仍能看到真实数据，演示/共享屏幕时是漏点；以为开了脱敏就"数据不落库"是误判，落的是元数据。
+- **提升层**：工具（执行数据保留策略）/ 工作流（合规与排障的取舍、演示环境的漏点检查）。触发词：Redact production、Redact manual、只遮 I/O、保留元数据、instance-wide 强制、脱敏不等于不落库、编辑器漏点、排障可见性。
