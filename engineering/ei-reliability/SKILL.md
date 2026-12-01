@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.70.0
+version: 2.71.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -670,3 +670,10 @@ version: 2.70.0
 - **★输入契约是"声明即约束"：删掉声明项不报错，而是给子流程传 `null`；类型转换要显式开**：原文 `You can optionally remove requested input items, in which case the sub-workflow receives null as the item's value. You can also enable Attempt to convert types...`；若触发器用 `Accept all data`，调用侧**根本看不到输入项清单**，子流程必须自己处理缺字段与类型不一致。→ 判据：**"少传一个字段"在生产里表现为子流程跑到一半读到 null**——声明式输入要在子流程里对每个必填项做前置校验；`Accept all data` 换来的是灵活性，代价是把契约检查全部推给子流程。
 - **★`Wait for Sub-Workflow Completion` 关掉就是"发射后不管"：父流程继续走，结果还没产生**：原文该项控制 `whether the main workflow should wait for the sub-workflow's completion before moving on`。另有一条前置硬条件：**子工作流自身有错误时，父流程根本无法触发它**（`the parent workflow can't trigger it`）。→ 判据：**异步子流程后面不能接"读它的输出"**——这类错误的表现是下游拿到空值或旧值，而不是报错；要用结果就必须等完成，要并行就必须把"取结果"另建一条路径（回调/轮询/事件），别在同一条链上混。
 - **提升层**：工作流（子流程调用契约与同步/异步边界）/ 工具（mode 与输入声明的版本语义）。触发词：all input items into a single execution、Loop Over Items 前置、Run once for each item 3.0 移除、残留即失败、removed input 传 null、Attempt to convert types、Accept all data、Wait for Sub-Workflow Completion、发射后不管、子流程有错父流程触发不了。
+
+## r1025A · 时区三级默认 · 执行记录三开关与断点续跑代价 · 输出节点可缺省即空响应（来源：docs.n8n.io `build/manage-workflows/configure-workflow-settings.md` 6,762B / `cdf72eb4256c`、docs.dify.ai `nodes/output.md` 3,426B / `9e2e98a89bfd`，2026-12-02 r1025A 本轮 `.md` 实拉；逐串命中 `n8n defaults to the EDT (New York) timezone` / `the workflow resumes from where it stopped in case of an error. This may increase latency` / `Timeout Workflow` / `It is now optional` / `the later one overwrites the earlier value` / `Avoid text, files, and json`；与 r793A Wait 用服务器时间分工——那条管"等多久"，本条管"定时何时触发"与"执行记录留不留"）
+
+- **★定时任务时区是三级默认，最后一层是纽约**：工作流设置里的 `Timezone` 覆盖实例时区；两者都不配时 `n8n defaults to the EDT (New York) timezone`。该设置**只对 `Schedule Trigger` 有意义**（页面明确写 `important for the Schedule Trigger node`），与 Wait 的服务器时间基准是两套（见 r793A）。→ 判据：**"定时在错的小时触发"第一嫌疑是没配时区**——写 cron 前先答"这个 9 点是哪个时区的 9 点"；实例级与工作流级同时存在时，工作流级优先，排障要一次看两层，别只改工作流。
+- **★执行记录是三个独立开关，而"断点续跑"只有 `Save execution progress = Save` 才有，代价是延迟**：`Save failed production executions` / `Save successful production executions` / `Save manual executions` 分别管三类执行；`Save execution progress` 为 Save 时 `the workflow resumes from where it stopped in case of an error`，页面同时标注 `This may increase latency`。`Timeout Workflow` 是**硬取消**：到时直接终止当前执行（Cloud 按套餐封顶）。→ 判据：**"为什么没有执行记录"和"为什么没续跑"是两个开关问题**——生产排障先确认失败执行是否被保存，再确认是否开了 progress；为了续跑打开 progress 就要接受每个节点多一次写；超时是"被杀"不是"变慢"，长流程要按最慢分支算超时而不是按平均值。
+- **★输出节点已可缺省：没有 Output 的流程仍算成功，但调用方拿到空结果**：dify 原文 `The Output node was previously named End and was required in every workflow. It is now optional—workflows run successfully without one, but any workflow or branch without an Output node returns no data to the caller.`。多 Output 节点会把变量**合并**进同一个 `outputs`：同分支按放置顺序、并行分支按执行先后，**同名变量后者覆盖前者**；发布为工作流工具时 `text`、`files`、`json` 是保留名，重名定义只活一个。→ 判据：**"接口 200 但 outputs 为空"不是调用方的问题**——每个分支都要检查是否真的接到了一个 Output；变量命名要全流程唯一，遇到同名先假定"被覆盖"而不是"没取到"。
+- **提升层**：工具（时区/执行记录开关、Output 契约）/ 工作流（定时排期基准、续跑与超时预算、分支出口完整性）。触发词：EDT 默认时区、Schedule Trigger 时区、实例与工作流两级、Save execution progress、断点续跑增延迟、Timeout Workflow 硬取消、三个保存开关、Output 可缺省、空 outputs、同名覆盖、text files json 保留名。

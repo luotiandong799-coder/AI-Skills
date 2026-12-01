@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.987.0
+version: 3.988.0
 agent_created: true
 module: EI
 modules: EI
@@ -9610,3 +9610,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★易变字段必须进 `Fields to Skip Comparing`，否则每行永远被判"不同"**：原文该选项用于忽略不参与比较的字段（示例里跳过 `person.name` 后两条记录才判为匹配）。→ 判据：**时间戳、更新时间、抓取批次号、内部自增 ID 是最常见的"永远不同"来源**——对比两份数据前先列"哪些字段的差异不算差异"，把它们显式排除；不排除的表现是 different 分支接近全量，人工复核被噪声淹没。
 - **★重复匹配默认"全保留"，会把行数放大成笛卡尔式**：原文 `Choose how to handle duplicate data. The default is Include All Matches.`；示例里两条 apple 相遇后 Same 分支返回 3 条，改 `Include First Match Only` 才回到 2 条。→ 判据：**对比结果的行数不等于输入行数**——入库或计数前先确认"匹配键是否唯一"；键不唯一又用默认值，会得到成倍重复的"相同项"，下游统计（数量、金额合计）直接翻倍。要一对一就显式选 First Match Only，并接受"其余重复被丢弃"这个代价。
 - **提升层**：工作流（对比任务的键设计与噪声排除）/ 可复用 Skill（"先定匹配键，再谈差异"）。触发词：two stage process、匹配键决定四条输出、Add Fields to Match、复合主键、Fields to Skip Comparing、时间戳永远不同、Include All Matches 默认、Include First Match Only、重复行放大、Same 分支 3 条。
+
+## r1025A · 分支执行顺序由画布位置定 · 跨执行去重三档语义与投影副作用 · 分类节点双名分叉（来源：docs.n8n.io `configure-workflow-settings.md` 6,762B / `cdf72eb4256c`、`core-nodes/n8n-nodes-base.removeduplicates.md` 9,154B / `a26487eb2279`、docs.dify.ai `nodes/question-classifier.md` 3,261B / `d7dfa2c12947`，2026-12-02 r1025A 本轮 `.md` 实拉；逐串命中 `orders the branches based on their position on the canvas` / `executes the first node of each branch, then the second node of each branch` / `Value Is Higher than Any Previous Value` / `Remove Other Fields` / `Exposed downstream as class_name` / `Exposed downstream as class_label`；与 r995C 去重分层分工——那条管"用节点还是建表"，本条管"三档比较语义与投影副作用"）
+
+- **★并行分支的"实际先后"由画布坐标决定：v1 逐支跑完、v0 逐节点交错**：`v1 (recommended)` 一支跑完再跑下一支，顺序按画布位置**从上到下、同高从左到右**；`v0 (legacy)` 则是"每支的第一个节点、再每支的第二个节点"交错执行。→ 判据：**"两条并行支谁先写库"不能靠猜，靠画布**——有共享副作用（同一张表、同一个文件、同一个计数器）时必须显式串成一条链，或确保写操作幂等；把工作流从 v0 切到 v1（或反之）会改变副作用交错，回归要覆盖"两支都写同一资源"的场景。
+- **★跨执行去重的三档不是"最新覆盖"，而是"与历史上任何值比"：乱序批次会被整批丢弃**：`Value Is New` 按唯一 ID 判"没见过才留"；`Value Is Higher than Any Previous Value` 要求当前值**高于历史任何值**，否则丢弃；`Value Is a Date Later than Any Previous Date` 要求 ISO 日期晚于历史。→ 判据：**增量同步用 Higher 档时，迟到/补发的历史记录会全部消失且不报错**——上游若可能乱序，必须先把批次按值排序再进节点，或改用 `Value Is New` + 自己去重；三档的"Key 格式"也不同（唯一 ID / 增量值 / ISO 日期），选错档不是效率问题是数据丢失。
+- **★按字段去重会连带删掉未参与比较的字段（投影副作用）**：`Remove Other Fields` 选项控制"是否移除未用于比较的字段"，开启后输出只剩参与比较的那几个字段。→ 判据：**"去重后下游字段不见了"通常是这个开关**——去重节点同时承担了"投影"，想保留原始记录就关掉它；若确实要瘦身，先把下游字段依赖列全，别在报错后逐个补。
+- **★分类节点的"画布名"与"路由值"是两个字段，改标题不改路由**：dify 的 class 有两段独立文本——**Class title**（画布上的小标题，暴露为 `class_label`）与 **Class description**（LLM 实际读的判定依据，暴露为 `class_name`）；两者独立编辑。→ 判据：**下游分支条件绑的是 `class_name`，不是你在画布上看到的名字**——重命名标题不影响路由，改描述则可能改变 `class_name` 从而断掉所有引用；分类节点改完必须回看每个分支的条件表达式。
+- **提升层**：工作流（副作用顺序、去重档位与批次顺序、分类路由契约）/ 工具（v0/v1、Keep Items Where、Remove Other Fields、class_name/class_label）。触发词：execution order v1 v0、画布位置决定顺序、同高左先、逐支 vs 逐节点、Value Is Higher than Any Previous Value、乱序批次整批丢弃、ISO 日期档、Remove Other Fields、去重即投影、class_name、class_label、改标题不断路由、改描述断路由。
