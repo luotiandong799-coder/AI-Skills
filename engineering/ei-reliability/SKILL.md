@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.62.0
+version: 2.63.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -614,3 +614,9 @@ version: 2.62.0
 - **★流式只解掉"内存天花板"，不解目标服务自己的单请求上限：超限要切分片上传会话，各家阈值与分片大小都不同**：官方表——Dropbox 单请求 **150 MB**（超了 `/2/files/upload` 返 `409 payload_too_large`）→ `/2/files/upload_session/*`、**8 MiB** 分片；SharePoint 单请求 **250 MB**（Graph 简单 `PUT …/content`）→ Graph 上传会话、**10 MiB** 分片；OneDrive **4 MiB** → Graph 上传会话、**10 MiB** 分片。→ 判据：**"能流"和"能传上去"是两个验收项**——按目标服务阈值设计分片，别把内存优化当成上传成功。
 - **★`size` 是尽力而为，不能当契约：源不报长度时是 undefined，响应被 gzip/br/deflate 压缩时也会被丢弃（解压后长度对不上声明值）**：官方原文——"`size` is informational and best-effort: it is `undefined` when the source reports no `Content-Length`, and it is also dropped when the response is compressed... Don't require it: prefer pattern 1 or 2, which never need it."；依赖长度做单请求上传的路径（Dropbox/SharePoint/OneDrive）必须有缓冲兜底。另有一个不对称细节：**Dropbox 会话是偏移式、可纯流式**，而 **Graph 要求每个分片带总长度的 `Content-Range`，所以两个微软动作会先缓冲一次学长度**——源能报 `Content-Length` 时优先用它。→ 判据：**流式管道的分支条件要按"长度有没有"写，不是按"文件大不大"写**。
 - **提升层**：工具（S3/DB 后端选择、分片上传会话）/ 工作流（"源在哪—目标限多少—长度有没有"三步验收）。触发词：large file streaming、AP_FILE_STORAGE_LOCATION、DB 存储整行载入、Stream CSV to Subflows、payload_too_large、upload_session、8 MiB、10 MiB、Content-Range、size best-effort、Content-Encoding gzip 丢长度。
+
+## r1021B · 定时/后台产物必须按"带标签的用户消息"重放，不能当助手轮（来源：openclaw 官方 `reference/transcript-hygiene.md` 23,578B `ced5a3271745`，2026-12-02 r1021B 一手实拉，逐串命中 `[OpenClaw background result]` / `looked like the model's own spontaneous habit, and the model continued it with fabricated future reports` / `It never removes an automation result`）
+
+- **★定时与后台任务的产物在模型上下文里投影成"带来源标签的用户消息"，不是助手轮——因为一旦按助手轮重放，连续多小时的结果会被模型当成自己的习惯，然后顺手编造后续报告**：原文——"Model context gets each one as a labelled user message instead: an `[OpenClaw background result]` line says the agent sent the text to the user from a separate background run, the user saw it, and it is a record, not a new request... Replayed as assistant turns, a run of consecutive hourly automation results looked like the model's own spontaneous habit, and the model continued it with fabricated future reports."；标签只用行上真实记录的事实（job id、哪个 subagent、哪个会话的 turn 发出的），没有记录来源就保留通用标签；投影在历史装配前、provider 派发时、精确重放事实里都跑一遍，且在轮合并之前——所以结果**永远不会被并进助手轮**。→ 判据：**周期性自产内容必须在上下文里显式标注"这是后台记录，不是我要接着写的东西"**——否则模型会把"每小时都有一篇报告"当成既定节奏，开始凭空续写；我自己的每小时学习任务尤其要按这条自查。
+- **★历史重复过滤不会删掉自动化结果，即使它的正文与上一条助手回复逐字相同**：原文——"The historical duplicate filter still removes marker-free delivery mirrors. It never removes an automation result, even when its text matches the preceding assistant reply."。另有一个一次性代价：**已经存有这类结果的会话，在投影首次生效时会付一次 prompt-cache miss**（前缀变了）。→ 判据：**去重规则要按"来源"分档，不能只看文本相似**——文本一样的"投递镜像"该删，文本一样的"后台结果"必须留，因为它承载的是"这件事真的发生过"这个事实。
+- **提升层**：模型（自产内容的身份边界）/ 工作流（定时任务上下文卫生）。触发词：OpenClaw background result、定时产物按用户消息重放、模型把自己的习惯续写成虚构报告、标签带 job id、投影在轮合并之前、重复过滤不删自动化结果、首次投影一次缓存 miss。
