@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进·正式/非正式双轨）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏·归因停操作员=症状当因）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（IEC 61882·引导词×参数=偏差·定性四阶段·与FMEA/HAZID分工）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计·共享SA·SA错≠决策错）·GSN安全论证（goal/strategy/solution/context/assumption/justification·目标分解至证据·置信论证·Away Goal跨模块·GSN本身不产好论证须评审挑战·关键事件技术CIT（问具体事件不问习惯·情境行动结果三要素·类目饱和才停·25%门槛·ECIT九项检验））
 module: RI
 modules: RI,EI
-version: "2.24.0"
+version: 2.24.3
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -87,63 +87,9 @@ version: "2.24.0"
 - 改进项（经验证）→ **AI** 调优 EI Guard / 提示词 / 工具顺序。
 - 反复失败模式 → 回 **TI/DI** 重审方案。
 
-## 七、复盘准入与行动项存活率（2026-11-08 r706C 实拉）
+## 七、复盘准入与行动项存活率（2026-11-08 r706C 实拉）（全文见 `references/down_RI_r706C_复盘准入与行动项.md`，零丢失）
 
-> 与 §五 分工：§五 给「无责仪式 + 根因三法 + 五问」；本节给**开不开复盘、复盘中写什么才算数、行动项为什么大批死掉**。§5.4 已定「owner + 到期日 + 验证测试」，本节不重复这三项，只补它没覆盖的准入、动词、存放位置与关闭态。
-
-### 7.1 ★触发条件必须在事故之前定义
-
-- Google SRE 逐字："It is important to define postmortem criteria before an incident occurs so that everyone knows when a postmortem is necessary. In addition to these objective triggers, any stakeholder may request a postmortem for an event."
-- 客观触发器清单（照搬其结构，个人场景映射）：用户可见降级超阈值 · 任何数据丢失 · 需人工介入回滚/改道 · 解决时长超阈值 · 监控失效（意味着靠人发现）。
-- 判据：**「要不要复盘」不应该由当事人事后凭感觉决定**——事后判断会被「这次好像不严重」「已经修好了」系统性稀释；事先写死阈值 + 允许任何干系人提名，才不会漏掉最有价值的失败。
-- 另有一层：**复盘文档与复盘会议是两个东西**——postmortem 是 artifact，incident review 是同步会议；文档应在会议开始前就存在，不是在会上现写（incident.io 指南）。
-
-### 7.2 贡献因素 / 缓解因素 / 风险三分，拒绝单一根因
-
-- incident.io 逐字：Contributors "not as 'root causes' but as a set of conditions that allowed the incident to happen, or made it as bad as it was"；并单列 **Mitigators**（哪些控制奏效、减小了影响，值得强化与共享）与 **Risks and learnings**（如「只有一人懂该系统」的 key person risk）。
-- 判据：**只找「那个根因」会漏掉两半信息**——让事故变严重的条件（contributors）和让事故没更糟的条件（mitigators）。后者是「应保留」的证据来源，不写就等于下次可能把它删掉。
-- 与 §5.2 的 5 Whys/FTA 不冲突：那两法用于向机制层下钻；本条管**下钻前先把面铺开**，避免一开始就锁死在一条因果链上。
-
-### 7.3 ★行动项动词门：过程动词不算行动项
-
-- incident.io 逐字："'Review', 'explore', 'investigate' describe activity, not change. They are easy to start and impossible to finish in any meaningful sense. Prefer verbs that create a visible result: add, remove, change, update, test, deploy."；"If an action starts with 'review', it's worth asking what decision that review leads to - and making that the actual action."
-- 对照表（写进复盘模板的硬门）：
-| 过程动词（禁作最终行动项） | 结果动词（可验收） |
-|---|---|
-| Review / Explore / Investigate / Discuss / Consider / Evaluate | Add / Remove / Change / Update / Test / Deploy |
-- 判据：**「复查监控」永远没有完成态**；把它改写成「这条 review 要导向什么决定」，把决定本身写成行动项。接 §5.4「加强意识不可验收」，本条给可机检的动词白名单。
-
-### 7.4 行动项的四种死法 + 第五种（系统性）
-
-incident.io 逐字归纳（"How actions die"）：
-1. **Nobody owns it** —— "the team should improve monitoring" 是共同意向不是行动；名字才是意向与承诺的分界。
-2. **It lives in the wrong place** —— 只写在复盘文档或临时表格里，不进日常真正打开的工具（tracker），等于借来的时间。
-3. **It's a direction, not a task** —— "Improve alerting" 是罗盘方向不是目的地，没有「yes, done」的那一刻。
-4. **Nobody checks** —— 没有人在既有的站会/交接里问一句「还有未闭环的复盘行动吗」。
-5. **系统性问题是 leadership problem** —— 「理清组件归属」「改激励结构」不该伪装成工程任务塞进 sprint；正解是具名缺口 + 量化后果 + 具体方案 + 给对层级的人 + 期限（例："Component X has no clear owner, which meant it took 40 minutes to find someone…Can we assign ownership to Team Y by end of month?"）。
-**反近因偏差（soak time）**：incident.io 指南逐字 "with the influence of recency bias … there's a temptation to prioritize tasks that may not be worth the effort"，故建议给负责团队一段沉淀时间再决定是否承诺，并「we'd encourage you to avoid committing to actions until the owning team has had time to … weigh up the relative importance」；行动项应与事故严重度成比例，讨论时还要看二阶效应（新行动可能引入新风险）。⇒ **复盘会上当场拍出的长清单不是成果，是偏差产物**。
-
-### 7.5 ★无责 ≠ 无人负责：blame 向后，accountability 向前
-
-- incident.io 逐字："Blame is backward-looking. Accountability is forward-looking."；"we're assigning ownership of the fix, not responsibility for the incident"。
-- 与 §五 张力互补：§5.1 要求语言中性「什么条件允许了事件」，本条补上**为什么仍需具名 owner**——两者不矛盾，因为归属的是「未来的修复」而非「过去的过错」。缺这句，团队会误把无责读成「行动项不用写名字」，正好触发 7.4 第 1 种死法。
-- 复盘会上主动把这句话说出来，能显著降低认领阻力。
-
-### 7.6 关闭是显式动作（三类终态）
-
-- incident.io 逐字："closing a post-mortem should be a deliberate act. Either the actions are done, or they've been explicitly deprioritised with a reason… 'We decided not to do this because the risk is low and the effort is high' is a completely valid outcome. What tends to go wrong is the action quietly rotting in a backlog until it gets archived and forgotten."
-- 三类合法终态：**已完成（有验证）** / **显式降优先级（写明理由）** / **升级为系统性问题（交对应层级）**；第四类「静默腐烂到归档」是唯一非法态。
-- 节律：不新开会，在已有仪式里加一句常设问题 "any open incident actions?"（两分钟），加两星期一次轻提醒；长期挂起的同类行动是信号——要么真不重要（显式关），要么有结构性阻塞（上报）。
-- **闭环要可见**：下次复盘时点名「上次那条告警真的拦住了一次故障」，让「行动项 → 被预防的事故」这条因果被看见，否则没人愿意认领下一条。
-
-### 7.7 写作质量与时效（SRE workbook 好复盘五特征）
-
-- **Promptness**：事故结束后一周内写完并传阅；原文 "The longer you wait, the more they will fill the gap with the products of their imagination"。
-- **可量化 + 数据驱动**：影响给出数字（用户数/时长/命中率），结论所依据的原始数据要能从文档点开；长日志/聊天记录做摘要、原文留链接。
-- **面向超出直接团队的读者**：Background / Glossary 不能空，术语先解释（接 §三 模板，补其缺项）。
-- **行动项五要素**：owner + tracking number + priority + verifiable end state + 按主题分组并区分 **Prevent / Mitigate**（本条只作为 SRE 原文归档，不与 §5.4 的三要素重复主张）。
-- **深度**：不止查故障邻近区域，跨团队看影响与系统缺陷。
-
+本节全文已下沉至 `references/down_RI_r706C_复盘准入与行动项.md`，摘要：保留主题标题与关键判据，详情查存档文件。
 ## 八、复盘有效性用复发率验收 + 反事实语言门 + 替换测试（2026-11-08 r717C 实拉）
 
 > 与 §七 分工：§7.1 准入触发器、§7.3/7.4 管**单条行动项**的动词与四种死法、§7.6 关闭三态；本节管**组织级有没有真的学到**（验收指标与季度仪式）、**复盘文档怎么写才不污染归因**（语言门 / 局域理性 / 主持中立），以及**无责与问责的可操作分界**。
@@ -492,3 +438,25 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 **独点3 九项可信度检验+ECIT 愿望清单项，局限是过度采样极端事件**：Butterfield/Borgen/Maglio/Amundson 2009 ECIT 保留五步，增「愿望清单项（什么本来会有帮助）」与九项可信度检验=①录音②访谈忠实度专家抽检③第二人独立提取约 25% 记录④穷尽性逐次记新增类别⑤参与率对照 25%⑥独立归类 25% 事件匹配率通常≥80%⑦受访者交叉核对⑧≥2 领域专家审最终类别⑨理论一致性对照文献。局限逐字=回忆偏差（戏剧性事件记忆更深且重构细节）/极端事件偏斜（CIT 过度呈现难忘事件，「当日常实践很重要时，应结合日记研究或观察」）/自我呈现（促进事件美化自己、阻碍事件贬低他人）/类别主观性（两位分析者可能把同一事件归成不同类）。分工：§r767C AAR 是事后回顾四问四步（引导者只问不判）、§r795E AcciMap 六层因果映射、§r819B 鱼骨图分类穷举——CIT 管「从当事人身上采集可计数的具体成功/阻碍事件并归类」，是证据采集层不替代因果分析。验收五件=目标一句话/纳入标准(谁报告·什么算事件·时间窗)/情境-行动-结果三要素齐/饱和曲线与参与率/九项可信度检验哪几项做了。
 **来源与判非**：`https://www.management.fju.edu.tw/_chinese/down.php?hFFile=tw_books_caty01331013045.pdf`（辅仁大学管理学刊论文 PDF，WebSearch 全文逐字：Flanagan 五步逐条/两基本原则/源于美空军飞行心理计划/应用领域）· `https://qualitati.com/blog/zh/critical-incident-technique-qualitative-research-2026`（Qualitati 2026-10-27 中文一手指南，WebFetch 200 全文逐字：CIT 定义/事件临界判据/五步细节/访谈提纲/穷尽性/25%门槛/ECIT 九项检验/四局限/停止规则）· `https://baike.baidu.com/item/关键事件技术/3651204`（百度百科，WebSearch 逐字：Flanagan & Baras 1954/三个重点=观察·书面记录·关键事实/STAR 法）· `https://mooc1.chaoxing.com/...`（超星慕课，WebSearch 逐字：STAR 四要素与识别记录三步骤）。DOI 10.1037/h0061470（Flanagan 原文）未直取全文，按二手转述登记。`关键事件技术`/`critical incident technique`/`Flanagan` 全库 SKILL.md 0 专节。逐字全文与判非见 `references/r837B_关键事件技术CIT.md`。
+
+
+## r843A · 公正文化（Just Culture）：诚实错误豁免、故意违规与重大过失追责
+
+**独点1** Reason(1997)《Managing the Risk of Organisational Accidents》提出公正文化，为"知情安全文化"五组件之一（与报告/学习/灵活文化并列）；EU Regulation 376/2014 Art.2(12) 法定定义：一线人员不因与其经验训练相称的行动/疏漏/决定受罚，但重大过失(gross negligence)/故意违规(wilful violations)/破坏行为不容忍。
+**独点2** Reason 强调在"无责备"与"责备"之间取平衡——信任氛围中鼓励甚至奖励提供安全信息，同时明确可接受/不可接受行为界线；三要素=鼓励汇报/非惩罚/政策清晰；诚实错误(honest error)不指摘、故意违规与重大过失追责。经典表述（Marx）：安慰犯错者、辅导冒险者、惩罚鲁莽者，与结果无关。
+**独点3** 与无责备文化之别：无责备仅在"险情/隐患报告阶段"积极，事故调查与责任认定阶段需问责；公正文化=区分责任而非归咎，求系统改进与个人问责平衡。NASA ASRS 自 1976 收集 >200 万份自愿保密非惩罚报告、从未泄露报告人身份。边界：EU 工具箱仅覆盖内部公正文化（不含媒体/司法等外部）；"重大过失"定义仍有争议。
+**来源与判非**：EU Just Culture Toolbox(ec.europa.eu docId=11897，含 Regulation 376/2014 与 Reason 1997 原文引述) + 香港理工大学明报通识导赏（三要素/ICAO/SKYbrary）+ Edgepedia 公正文化（ASRS/五组件）（WebSearch 2026-12-01 全文逐字）。与 §r775C NAT/HRO、§r706C 瑞士奶酪同族但主题不同（本条管"何时问责/何时豁免"的边界，非事故成因模型）。豆包自留地 WB 0 落地。
+
+## r856B · 险兆报告：同源不同果的早期预警，四支柱决定数据会不会枯竭
+
+**独点1** near miss=已发生但靠运气未造成伤害/损失的意外事件, 与重伤常同源、只差结果。Heinrich 1931(55万起机械事故)提 1:29:300(重伤:轻伤:无伤害)；Bird 1969(170万起)细化；ConocoPhillips 延伸到 3万次 at-risk 行为。比率数值有争议, 方向公认；NIOSH 2018(25000+矿山13年)发现低严重度事件多与后续 fatality 概率相关, 但未证固定比例/因果。
+**独点2** 报告四支柱：①极简捕获(<30-60秒、母语、语音优先、自动定位)；②快速确认(分钟级 visible acknowledgement, 不必给解法)；③可见行动(报告人可追踪 triage/整改/关闭)；④免于追责(调查与纪律分离——一旦成追责工具数据立刻枯竭)。不报告五大原因：怕责备/处分(头号)、流程繁琐、报了没变化(黑洞效应)、不清楚什么算 near miss、现场无法上报。
+**独点3** 金字塔局限：过度简化(不区分潜在严重度)、假设固定比例、重计数轻根因、忽略人因组织因素。正确用法=把小事件当线索问「发生了什么/本可发生什么/哪些控制缺失或失效」；设 leading indicator(如每人每季度1起)、班前会主动问、点名表扬报告人。与 §r843A Just Culture 分工：那条管「何时问责/豁免」, 本条管「如何收集与响应险兆」(承接但主题不同)。
+**来源与判非**：HSETrack near-miss guide + HaloEHS four pillars + Serenity EHS + TRADESAFE safety pyramid(含 NIOSH 2018 反证) + 科普中国海因里希法则(55万/1:29:300)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r869C · 偏差正常化：没出事被当成安全证据，标准就在一次次侥幸中被重定义
+
+**独点1** Normalization of deviance(Diane Vaughan 1996《The Challenger Launch Decision》)：明确不安全的做法在没有立刻酿成灾难时逐渐被当作正常——"长潜伏期 + 被误读/忽略/完全错过的早期信号"。挑战者号 O 型圈侵蚀在 24 次成功飞行中被从异常重定义为可接受容差；哥伦比亚事故调查委员会原样借用它描述泡沫撞击的正常化。成因非个体邪恶, 是普通人在生产压力下遵循日常惯例 + 结构性保密(structural secrecy)让任一行动者看不到漂移全貌。
+**独点2** 机制=反向运行的错误学习循环：每次偏差未致灾→被读作"偏差安全"→"没有事故"被当成"存在安全"(与自动化偏见中的遗漏失败同一推理错误)。CCPS 三要素：偏差是人做的、反复发生、且不立即产生坏结果。三特征(IAEC)：渐进(没人周二决定把 Cpk 从 1.33 降到 1.10)、被成功强化(跳过校准十次没出事→怀疑校准多余, 但后果滞后到保修期)、社会性(主管沉默=组织背书, 新人把偏差当"这里的做法")。文化标记："我们一直这么做""标准不现实""终检会抓到"。
+**独点3** 与近邻区分：normal accidents(Perrow)=紧耦合+交互复杂系统的结构属性、未必靠学习；practical drift(Snook)=实际做法与书面程序缓慢脱钩, 常是偏差正常化的载体；latent conditions(Reason)=偏差正常化是潜在条件无声积累的主要方式。对策=基线复核(对照控制计划而非口头传统)、关键偏差强制 8D、校准到期即锁定、审计"不符合处置"趋势(use as-is 占比、8D 门槛是否悄悄抬高)。与 §r810B(偏差正常化全句)分工：那条仅一行留痕, 本条给机制/三特征/近邻判据/反制。豆包自留地 WB 0 落地。
+**来源与判非**：Wikipedia Normalization of deviance(Vaughan 定义/挑战者/Lion Air/沉默文化) + systemicfailure.org(反向学习循环/结构性保密/与 Perrow Snook Reason 区分) + Oulu 大学 Carillion 崩溃论文 PDF(Vaughan 1996/三要件/跨行业案例) + IAEC 质量管理(三特征/文化标记/反制)（WebSearch 2026-12-01 全文逐字）。

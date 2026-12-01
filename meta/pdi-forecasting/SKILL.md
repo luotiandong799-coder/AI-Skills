@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（Predictive Intelligence）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo两漏/CPCV一史多路径/PBO+Deflated Sharpe计试验数/单路径非证据）；事件型预警（point-adjustment虚高F1/事件级检出率·延迟·误报/range-based与k-delay）；专家概率引出（X05/X50/X95/锚定/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS）；多变量评分（ES=CRPS高维推广/VS仅适当非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位数交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact反事实。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移·M3 冠军）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters三式（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·Engle-Granger两步·DM检验）。DeepAR概率预测（全局模型·自回归LSTM输出分布参数·极大似然·ancestral sampling路径·冷启动·尺度加权采样·StudentT/NB似然）。高斯过程预测GPR（核分解·函数后验vs观测后验·边际似然定超参·外推区间）。TFT时序融合Transformer（三类输入·多视界分位·GRN·可解释注意力）。
 module: PDI
 modules: PDI,TI,DI
-version: "1.36.0"
+version: 1.36.3
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -325,36 +325,9 @@ Rethink Priorities《Types of specification problems in forecasting》（Juan Gi
 - **判非**：窄串全库 `SKILL.md` 精确扫描 —— `point-adjustment` / `Event F1` / `事件级检出` / `ERDE` / `k-delay` **本技能 0 命中**；`VOI`/`EVPI` 命中在 `meta/di-decision-tradeoff` §八/§十五（本体已落地，本轮避开）。按 rules/07 四态判「**优＝加厚现有 `meta/pdi-forecasting`**」，补「预警检测器评分」这一正交层，与 §十三题面结算、§十七回测防过拟合分工不重述；本技能与 `engineering/vi-fact-verification` 的谱偏倚（r764B）分工：那节点评「诊断试验准确率」，本节点评「时序预警评分协议」。PDI 模块记忆前 17 条结论不复用。豆包自留地 WB 0 落地。与 r765(OI/EI/SI)/r764(AI/VI/DI)/r763(MI/CI/RI) 九模块结论不复用；A/B 两轮结论亦不复用。
 - **未采纳**：affiliation metric 的有向距离公式、VUS 的完整积分实现、PA%K 的具体 K 值标定、MathWorks 全部无监督指标清单 —— 属专项实现与参数标定，不迁移为通用判据。
 
-## 十九、专家概率引出：分位数法与结构化启发协议（r770C · 2026-11-19 实拉，≥2 独立域交叉）
+## 十九、专家概率引出：分位数法与结构化启发协议（r770C · 2026-11-19 实拉，≥2 独立域交叉）（全文见 `references/down_PDI_r770C_专家概率引出.md`，零丢失）
 
-> 与 §二～§五（超预测五步法/Brier/校准）分工：那几节处理**已给出的概率怎么评分、怎么校准**；本节处理更上游一问——**当没有数据、要从一个专家或一群专家嘴里把一个概率分布「引」出来时该怎么做**。判断质量的上限在引出这一步就定了，评分规则救不回一个被锚定扭曲的引出结果。VOI/EVPI 已在 `meta/di-decision-tradeoff` 落地，本节点只讲「概率怎么被问出来与聚合」。
-
-### 19.1（r770C-1）分位数法：问几个百分位再拟合分布，且「选数值」与「选概率」两种等价问法会因锚定给出不同分布
-- Tversky/Kahneman《不确定性下的判断》附录（psychspace 中译）逐字：专家以概率分布表达信念时，「这样的分布通常是根据专家选择的不同数值构建的,而这些数值与其主观概率分布的百分位相对应……判断者可能会被要求挑选出一个数字 X90……他选择数字 X90,所以愿意接受道琼斯指数不会超过这个数值的比率是 9:1。通过几个这样对应于不同百分位数的判断,我们可以构建出……主观概率分布」。校准自测：「1% 的量值,其真实值应该分布在 X01 之下,即 X99 之上。因此,98% 的问题,真实值应该在 X01 到 X99 的置信区间内」。
-- 同附录逐字点出**同等形式的两种问法因锚定分叉**：方法(1)「要求受试者选择与自己的概率分布的特定百分位数相符合的数值」（锚在最佳估计）、方法(2)「要求受试者估测出的真实值超过特定数值的概率」（锚在题给数值或 50-50），「这两种方法在形式上是等同的,因此应该产生相同的分布。然而,这两种方法体现出的是不同锚定下不同的判断模式……方法(2)得到的概率应该不会像方法(1)那样极端」。
-- 贝叶斯先验讲义（kausiujik）逐字四步：「设立并准备启发:选择专家、训练专家、识别问题的哪些方面要启发……专家意见的启发……分布拟合:对这些特征量拟合一个概率分布……评估充足性:评估启发过程的充足性,否则返回」；「**一般而言,直接询问专家关于先验分布参数的值是不合适的,通常询问专家一些可观测量再通过数值或统计计算来得到分布参数的值**」；专家五质量准则——诚实/一贯性/一致性/校正/信息性。
-- **判据**：① 引出概率分布用**分位数法**（问 X05/X50/X95 等可观测量再拟合），不直接问「均值/方差是多少」这类参数；② 两种等价问法（选数值 vs 选概率）须选定一种并固定——混用会因锚定系统性偏差；③ 用校准题反测： long-run 应有约 5% 真值落在 X05 下、90% 落在 X05–X95 间、5% 在 X95 上，偏离即该专家未校准。
-
-### 19.2（r770C-2）结构化协议：IDEA 四步与 Cooke 古典模型——讨论+修订+数学聚合显著改善校准，校准优先于信息性
-- Hemming/Armstrong/Burgman/Hanea 2020（Quality and Reliability Engineering International 36(2):623-641, DOI:10.1002/qre.2596）一手摘要逐字：两个世界领先协议 IDEA 与 Classical Model 组合用于澳大利亚国防部可靠性评估；「**The average expert was extremely overconfident, with 90% credible intervals containing the true realisation 36% of the time**」（平均专家极度过度自信，90% 可信区间只在上限 36% 的时候包含真值）；「**an equal weighted aggregation of individual judgements and the inclusion of a discussion phase and revised estimate helped to improve calibration, statistical accuracy, and the Classical Model score. Further improvements in precision and information were made via performance weighted aggregation**」。
-- IDEA 四步（Wiley RISK 论文逐字）：「**Investigate and estimate individual first round responses, Discuss, Estimate second round responses, following which judgments are combined using mathematical Aggregation**」；「using a mathematical rule makes the aggregation explicit and auditable, and makes the results reproducible」；discussion 的作用「improves the experts' ability to appropriately quantify uncertainty」，但需防 groupthink/halo 与「induced dependence between the elicited judgements」。
-- Cooke 古典模型（MDPI Aerospace 综述逐字）：「experts are empirically tested on a set of seed or calibration questions to determine performance (measured through a combination of statistical accuracy and informativeness)……seed evaluations involve quantitative inquiries with known correct answers and are used to 'assess formally and auditably' the expert's deviation from the precise solution, denoted as a calibration score……even a perfect calibration does not stand for an informative decision……the information score is introduced which reflects the precision of the answer……weights for each expert represent a combination of the calibration and the information score」。Wiley RISK 逐字补充校准语义：5%/50%/95% 分位数下，「5% of their answers fall below the fifth percentile, 90% ... between the 5th and the 95th percentile, 5% ... above」；「**calibration is more important than informativeness. Noninformative but calibrated assessments are useful……highly informative but not calibrated assessments are worse than useless**」；种子题「10 has proven to be sufficient」；**无种子题时用等权聚合**。
-- **判据**：① 单个专家必然过度自信（实证：90% 区间只 36% 命中），引出后必须配校准训练/种子题纠正，不采信裸判断；② 群体引出走结构化协议（IDEA：个人首轮→讨论→个人修订→数学聚合），讨论+修订改善校准、数学聚合使其可审计可复现；③ 有权重依据时用 Cooke 双评分（校准×信息）做表现加权，无种子题时退等权；④ **校准优先于信息性**——一个窄但不校准的分布比宽的更糟，验收先看命中率再看区间宽度。
-
-### 19.3（r770C-3）协议选择按场景：Classical/SHELF/Delphi/IDEA/MRC 各有前置条件，没有万能协议
-- ISPOR 医疗决策良好实践报告（burnsjournal / pure.eur 逐字）逐协议对照：Cooke 古典法「experts are empirically tested on a set of seed or calibration questions……no interaction between experts is required」；IDEA「combines elements of the modified Delphi and Cooke's method. Experts initially express their individual estimates……followed by……discussion……before the second (and final) individual elicitation……combined using mathematical aggregation and can include weighted pooling based on seed variables」；EFSA 修正 Delphi「does not define consensus and recommends mathematical aggregation after a fixed number of rounds, therefore potentially making the methods practical to use」；MRC 协议「individual elicitation with mathematical pooling using equal weights, that is, without performance weighting」。
-- 同报告判据：SEE 并非处处必要——「if so little is known about an emerging topic that experts are unlikely to be able to narrow down a parameter's likely range」时，引出的价值存疑；只有当「a better understanding of the uncertainty around……would likely change a decision」才值得做。
-- MDPI Aerospace 逐字：SHELF「strongly relies on behavioral approaches……result still depends on the common acceptance of the combined distribution……leans on behavioral aggregation……expects an increased influence of group dynamics and the corresponding group biases」；Delphi 靠匿名多轮反馈收敛但「there is no established definition of consensus」（51%–80% 不等）。
-- **判据**：① 选协议先问三件事——有没有可验证的种子题（决定能否表现加权）、要不要专家互动（决定 Delphi/IDEA vs Classical/MRC）、决策是否真会被不确定性改变（决定值不值得做 SEE）；② 无种子题 + 强调可审计 → MRC/等权数学聚合；有种子题 → Cooke/IDEA 表现加权；要行为共识 → SHELF/Delphi 但须记群体偏见风险；③ 「达成共识」不是引出目标——数学聚合产生的是「虚拟专家」式理性共识，共识不是靠开会强行统一。
-
-### r770C 来源与判非（2026-11-19 实拉，逐字核验）
-- `https://search.napstic.cn/literature/periodical/0220200500529670`（Hemming et al. 2020, QRE 36(2):623-641, DOI:10.1002/qre.2596，国家学术搜索题录+摘要）— **WebFetch 200 全文摘要逐字**：IDEA+Classical Model 组合、平均专家 90% 区间 36% 命中、等权聚合+讨论+修订改善校准、表现加权进一步改善精度与信息。**第一独立域（一手期刊摘要，主证据）**。
-- `https://psychspace.com/psych/viewnews-8931`（Tversky/Kahneman《不确定性下的判断》附录中译）＋ `https://kausiujik.github.io/2022/10/15/Bayes_Lec5.1`（贝叶斯先验选取讲义）— **WebFetch/WebSearch 逐字快照**：X90 分位数构建主观分布、98% 区间校准自测、选数值 vs 选概率两种锚定分叉、引出四步、不直接问参数值、专家五质量准则（诚实/一贯/一致/校正/信息）。**第二～三域（经典教材/大学讲义，交叉登记）**。
-- `https://onlinelibrary.wiley.com/doi/full/10.1111/risa.13904`（Wiley Risk Analysis，IDEA 四步与校准评分逐字）＋ `https://www.mdpi.com/article/10.3390/aerospace10030287`（MDPI Aerospace，四协议对照逐字）＋ `https://www.burnsjournal.com/science/article/pii/S1098301524028432` / `https://pure.eur.nl/ws/files/172667911/...pdf`（ISPOR 任务组良好实践报告）＋ `https://scholar.google.nl/scholar?btnI=1&cluster=...`（Calibration and information in expert resolution）— **WebFetch/WebSearch 逐字快照**：IDEA 首字母四步、Cooke 校准×信息双评分、校准优先于信息性、10 个种子题足够、无种子题等权、各协议前置条件与 SEE 适用判据。**第四～七域（期刊/报告/学术搜索，交叉登记）**。
-- **失败与降级如实登记**：Hemming 2020 取题录库摘要（非期刊全文 PDF），按摘要逐字登记；Tversky/Kahneman 附录为网络中译、非英文原书，按中译逐字；Wiley/MDPI/ISPOR 取网页或 PDF 快照，未逐页核全文。36%、90%、5/90/5、10 个种子题等数值挂各自来源口径，只取定性结论、不择一冒充唯一权威。`elicitation` 全库命中为 MCP 客户端「向用户索取信息」与豆包自留地评测取样（异命题），本轮取「专家概率引出」义。
-- **判非**：窄串全库 `SKILL.md` 精确扫描 —— `专家概率引出` / `结构化启发` / `IDEA protocol` / `Cooke` / ` Classical Model` / `分位数法` / `德尔菲` **本技能与全库 0 命中**（`elicitation` 命中均属 MCP/豆包异命题）。按 rules/07 四态判「**优＝加厚现有 `meta/pdi-forecasting`**」，补「无数据时的概率引出」这一上游层，与 §二超预测（有反馈的自我校准）、§八 ECE（已给概率的校准度量）分工不重述；`贝叶斯更新` 在 `meta/ti-critical-reasoning` 与 `meta/di-decision-tradeoff` 属异命题，不在 PDI 重立。PDI 模块记忆前 17 条结论不复用。豆包自留地 WB 0 落地。与 r769(OI/EI/SI)/r768(AI/VI/DI)/r767(MI/CI/RI) 九模块结论不复用；A/B 两轮结论亦不复用。
-- **未采纳**：各协议的具体软件包/在线工具实现、种子题的最优个数之争（10 vs 更多）、校准分数的 p-value 检验公式、Kullback-Leibler 信息分数的完整推导 —— 属专项实现与统计细节，不迁移为通用判据。
-
+本节全文已下沉至 `references/down_PDI_r770C_专家概率引出.md`，摘要：保留主题标题与关键判据，详情查存档文件。
 ## 二十、预测组合的场景依赖：组合之谜有一半是「没先判场景」
 
 > r774C（2026-11-19）实拉。§七管「用哪把尺评分」、§九管聚合器选型（logit 单参数为何胜过复杂加权）。本节补更前置的一层：**在选任何组合方法之前，先判这些候选预测到底可不可能被超越**——这是 Qian 等对 forecast combination puzzle 的场景化解释，§九只用「估计误差」一因解释，本节补上另一半。
@@ -497,3 +470,25 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 **独点2** 五组件（逐字）：① GRN 门控 `GRN_ω(a,c)=LayerNorm(a+GLU_ω(η1))`，GLU「potentially skipping over the layer entirely if necessary」——小/噪声数据走浅路径；② instance-wise Variable Selection Networks，`v_χt=Softmax(GRN(Ξ_t,c_s))` 加权各变量并去噪；③ 四个 Static Covariate Encoders 出 `c_s/c_c/c_h/c_e`，后两者初始化 LSTM 的 cell/hidden state；④ LSTM encoder-decoder 局部处理 + **可解释多头注意力**（各头「share values ... and employ additive aggregation of all heads」，注意力权重才能聚合为单一可解释矩阵）+ causal mask 只看过去；⑤ 分位区间输出。
 **独点3** 可解释三用途（跨全数据集聚合而非单例）=VSN 权重看变量重要性（Retail 上 item/store number 与促销/假日权重最大）/ 固定 lag 注意力看持续季节（电力交通 24h 日模式）/ 注意力分布距离 `dist(t)>0.3` 标 regime（2008 高波动期模式偏移）。实证 TFT 全数据集最优，中位「7% lower P50 and 9% lower P90 losses」vs 次优（Electricity 0.055 vs DeepAR 0.075 +36%、Retail 0.354 vs MQRNN 0.379），消融时间组件影响最大。边界=分位 loss 非有限样本覆盖保证、注意力是聚合洞察非因果、成本随 τ_max 增长。报四件=三类输入可得性切分 / 分位集合 / 可解释落地方式 / 数据规模与门控需求。
 **来源与判非**：arXiv:1912.09363 原论文 ar5iv/html/pdf 全文（WebFetch 200 全文逐字）+ arXiv:2405.08293 机场延误应用（三类输入优势 / 回看 8 步预测 16 步，WebFetch 200 逐字）。与 DeepAR 自回归路径、Prophet 分解拟合、GPR 核后验、conformal r794C（有限样本覆盖）分工。豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+
+
+## r851A · PELT 变点检测：剪枝换期望线性时间，代价是惩罚选择
+
+**独点1** PELT(Pruned Exact Linear Time, Killick/Fearnhead/Eckley 2012 JASA 107(500):1590-1598)解带惩罚最优分割 min_c[Σ C(y_{τi+1}:τi+1)+βm]，C 默认正态负对数似然(均值/方差成本)、β 每段惩罚；剪枝掉"未来永不可能最优"的候选点，平均复杂度 O(n)（非最坏）、给出全局精确最优（vs binary segmentation 近似）。
+**独点2** 惩罚选择=β=2log n 对应 BIC(每段 1 参数；变点加 2 参数故有资料用 log n)、β=2 对应 AIC；ArcGIS 灵敏度 1=BIC、0.5=AIC(斜率变化用更保守公式)；β 过低大量误报、过高漏检真变点，需 penalty sensitivity analysis(β 减半期望变点数约翻倍)。sktime PELT 默认 penalty=None 在 predict 时按数据算 BIC、min_segment_length/step_size 可调。
+**独点3** 报告四件=成本模型+β(+min segment length)/变点数与位置/各段均值与标准差/惩罚敏感性；Nile 年流量 n=100、BIC β=4.61、min seg=2 检出 28 变点、段均值 660-1240。边界=假设突变(渐变需 trend filtering)、每段参数模型可能误设、O(n) 是期望非最坏。与 §r808C CUSUM 分工：CUSUM 在线监控累计偏差、PELT 离线全段最优分割(事后定位)。
+**来源与判非**：sktime.net/models/pelt（参数+Killick 2012 引文）+ metricgate.com PELT docs（目标函数/剪枝/报告四件）+ stats.stackexchange 617396（β=2log n BIC 推导）（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r864B · Conformal Prediction：给任意预测器套上分布无关的有限样本覆盖区间
+
+**独点1** Conformal prediction(Vovk-Gammerman)=给任意预测器套上分布无关、有限样本覆盖率保证的区间。Split conformal：留校准集 n 个不参拟合, 算不一致性分数 s_i=|y_i−ŷ_i|, 取第 k 小 d=R_(k), k=⌈(n+1)(1−α)⌉, 区间[ŷ−d, ŷ+d]；n+1 而非 n 是有限样本保证的关键(非四舍五入)。若校准与新知识可交换(exchangeable), ≥1−α 的新结果落入区间。
+**独点2** 保证是边际/平均覆盖：等宽区间在小值覆盖 99.1%、大值 66.1%、均值 83.3%(目标80%)——须按组查覆盖, 别只看总体。Nixtla 实现：每个(series, horizon)单元存一个 q(带宽随 horizon 变宽)、calibrate_cv 返回新 fitted 对象、k=ceil((1−α)(n+1))(n=24, α=0.1→k=23 取第23小)。
+**独点3** 时序破坏可交换性：序列切分(sequential split, 训练集在前校准集在后, t_c≫H)替代随机切分保时序结构；滚动窗口在线更新不一致性分数求 long-run coverage。分布漂移下静态 conformal 覆盖塌陷(54.5%)→近52周重校准 79.8%→adaptive conformal inference(每次命中/miss 后调 α)82.5%。AdaptiveConformalPredictor(α目标失覆盖、γ适应率)用于漂移/regime shift；SplitConformalPredictor 用于平稳。边界：只在 holdout 评估覆盖(别用校准集)、持续低覆盖=漂移信号、典型名义覆盖±5%。与 §r851A PELT 分工：PELT 离线定位变点, conformal 给任意预测套覆盖区间。
+**来源与判非**：Monash wp20-2024/arXiv:2410.13115(在线多步conformal+顺序切分+滚动框架) + Nixtla conformalforecast split docs(k=ceil公式/n=24算例/按horizon) + Ka Ming Fung博客(平均覆盖假象/时序54.5→79.8→82.5/代码) + temporalcv API docs(Split vs Adaptive/常见错误)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r877C · 加权区间调度 + 最优停止：什么时候做、做哪个，都是可递推的最优决策
+
+**独点1** 加权区间调度(Weighted Interval Scheduling)：给定 n 个区间(起止+正权重), 求最大权重的不重叠子集。按结束时间排序后定义 p(j)=第 j 个区间之前最后一个不与之重叠的区间, 递推 OPT(j)=max{OPT(j−1), w_j+OPT(p(j))}——取 j 或不取 j 二选一, O(n) 记忆化/迭代。关键教训：贪心(最早结束)对无权 interval scheduling 最优, 但对加权版本"可任意坏", 必须用 DP；把输入按结束时间排序是把指数级不同递归调用降到多项式的关键(IIT Bombay CS218)。
+**独点2** 最优停止(optimal stopping / deferred decision theory, Wald 1947 扩展)：决策者面对"再观察还是现在拍板"——每次观察成本 c、终局损失 L(θ,d)、先验 π。后验 π_n 下总后验期望损失 r_n=min{w1·π_n, w2·(1−π_n)}+nc, 最优停止规则由边界 α/β 给出：π_n≥α 选 d1、≤β 选 d2、否则继续观察。这与秘书问题(不召回则 1/e≈37% Observe-then-select)同族；权重/预算变体把区间调度与背包混合(DP 状态须同时跟踪"考虑到哪"与"剩余预算")。
+**独点3** 与预测域的接口：预测给分布、调度/停止把分布变成"何时行动、选哪个窗口"的决策；多目标版本(如 JWST 排观测)先取绝对最大观测时长, 再在其内最小摆动成本(字典序优化)。边界：加权版无已知有效贪心, 区间须按结束时间排序；连续时间/资源约束使 DP 状态维度上升；最优停止的 α/β 依赖先验与成本设定, 先验错则边界错。与 §r854C 多步预测视界台账分工：那条管误差如何随视界累积, 本条管在给定时序约束下的最优取舍。豆包自留地 WB 0 落地。
+**来源与判非**：IIT Bombay CS218 Lecture11 PDF(加权区间调度递推/排序/贪心失效) + Freiburg Algorithm Theory WS18/19 DP 讲义(OPT(j)=max/w_j+OPT(p(k))/memoization) + Bohrium 加权区间调度(环形/预算/多目标字典序) + ScienceDirect Sequential Decision Making(deferred decision theory/α-β 边界/r_n 公式) + GitHub TAOCP 中文第四十三章（WebSearch 2026-12-01 全文逐字）。

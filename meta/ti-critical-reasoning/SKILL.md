@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
 description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/；永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量模拟自然 RCT/三假设相关性 F>10·独立性 G⊥U·排他性 α=0/水平多效性双向错误/IVW·MR-Egger 截距·Weighted median 敏感性分析/群体平均效应边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪而正面证据只是 corroboration 非 verified/冒险预测 risky prediction 与信息内容·预测力·可检验性成正比/Duhem-Quine 整体论无孤立检验与无 crucial experiment·失败检验只判一组里至少一处错·Neptune 成功 Vulcan 失败同一策略两结果/辅助假说调整正当但唯一动机为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真/代码设计与不可知设置坑）。
-version: 2.13.0
+version: 2.13.3
 module: TI
 modules: TI,EI
 ---
@@ -319,36 +319,9 @@ Purdue OWL 逐字「The **qualifier** shows that a claim **may not be true in al
 - **判非**：窄串全库 `SKILL.md` 精确扫描 —— `causal discovery` / `马尔可夫等价` / `Markov equivalence` / `CPDAG` / `LiNGAM` / `PC 算法` / `v-structure` **全库 0 命中**；本技能 §十三/§十五虽有 Pearl/do-calculus/selection diagram，但那是「图已知求识别/迁移」，与「图未知从数据发现」异命题，按 rules/07 四态判「**优＝加厚现有 `meta/ti-critical-reasoning`**」，补因果发现这一正交前置层，不重述 §十一溯因（假设生成）/ §十三识别性/ §十五可迁移。TI 模块记忆前 21 条结论不复用。豆包自留地 WB 0 落地。与 r765(OI/EI/SI)/r764(AI/VI/DI)/r763(MI/CI/RI) 九模块结论不复用；B/C 两轮结论亦不复用。
 - **未采纳**：PC 完整定向传播规则与 FCI 的 PAG 细节、LiNGAM 的 ICA 算法实现与 high-dimensional 扩展、PCMCI 时滞公式与具体检验统计量、Sachs 数据集逐蛋白真边清单 —— 属算法实现与专项数据集，不迁移为通用判据。
 
-## 十八、面板数据准实验：DiD 的平行趋势不可验证，SCM/SDID 用加权反事实补位（r770A · 2026-11-19 实拉，≥2 独立域交叉）
+## 十八、面板数据准实验：DiD 的平行趋势不可验证，SCM/SDID 用加权反事实补位（r770A · 2026-11-19 实拉，≥2 独立域交叉）（全文见 `references/down_TI_r770A_面板准实验.md`，零丢失）
 
-> 与 §十三（识别性/后门）/ §十五（跨域迁移）/ §十七（因果发现）分工：那三节都在 **DAG/潜在结果的结构层** 讲「给定假设能否识别」；本节处理**实证最常用的面板准实验工具族**——DiD / SCM / SDID，判据挂在「反事实怎么造、假设能不能验、权重会不会过拟合」上，不重述 do-calculus、transport formula 或 CPDAG。
-
-### 18.1（r770A-1）DiD 的平行趋势是不可验证假设，只能做事前趋势诊断，不能当事实
-- 一手逐字（TrueSight 因果推断专文）：DiD `δ=(Y_T,post−Y_T,pre)−(Y_C,post−Y_C,pre)`；「**平行趋势是一个不可验证的假设，因为我们永远无法观测到处理组在干预后的反事实趋势。如果处理组在干预前就已经呈现出不同的增长斜率，DiD 得出的结论就是纯粹的幻想**」。
-- 玻尔百科（科学百科·面板因果）逐字同构：「平行趋势这个关键假设无法被直接证明，但我们可以通过检验政策实施前两组的趋势是否平行来进行诊断，增加我们结论的可信度」。
-- 中国社会科学网逐字：「如果两省在政策出台之前的就业率保持平行(符合反事实假设),这个模型估计就具有因果效应」——把「平行」明确标为**假设/前提**而非数据结论。
-- **判据**：报 DiD 结论必须先写「平行趋势」是假设、附事前趋势图/检验（pre-trend），并声明「若事前趋势已分叉则效应是幻想」；禁止把平行趋势当成数据已证明的事实直接下因果结论。处理组事前斜率已高于对照组却仍用 DiD，属高估。
-
-### 18.2（r770A-2）SCM 显式造反事实，但把「找对照」换成「验权重」——凸包条件与过拟合是真软肋
-- 玻尔百科逐字：SCM「不再是寻找某个单一的最佳对照单位,而是通过对多个未受干预的「捐赠」单位进行加权平均,来「合成」一个处理单位在干预前的「虚拟替身」。这个权重是通过优化选择的,目的是让合成控制组在干预前的所有相关特征(包括过去的结局趋势)都与处理单位完美匹配……为小样本、特别是 N=1 的案例研究提供了前所未有的严谨性」。
-- TrueSight（SCM vs DiD 批判）逐字：SCM「通过加权构建反事实」「适用于单一处理单元」「动态优化权重 W」，主要缺陷「**易出现过拟合与内插偏差**」；加州烟草税案例——「如果在捐赠池中加入一个完全无关的州,而模型依然能通过调整权重将其『拟合』得很好,那么这个合成单元就失去了经济学意义,变成了纯粹的数学游戏……如果某个州的权重占据了 90%,那么这本质上还是一个简单的 Case Study,而非合成控制」。
-- 广外中心 SDID 专文逐字：传统 SCM 两大缺陷「**一是要求处理单元的特征必须位于控制单元特征的『凸包』内(即处理单元可由控制单元线性组合表示),否则权重估计会失真;二是难以进行有效的大面板推断,无法可靠估计处理效应的标准误与显著性**」。
-- **判据**：① SCM 报告必须附**权重分布**（哪个 donor 占多大权重）——单 donor 占 90% 等于承认是 case study；② 检查处理单元是否落在 donor 凸包内，落在凸包外权重估计失真；③ 事前拟合「完美重合」既可能是真相似也可能是过拟合，须加留一/置换（placebo）检验，不把拟合优度当因果证据；④ SCM 减少但不消除对平行趋势的依赖（它匹配的是事前趋势而非消除假设）。
-
-### 18.3（r770A-3）SDID 双权重：个体权重+时间权重同时放松平行趋势，且给出可推断的大面板估计
-- 广外中心专文逐字（Arkhangelsky 等 2021 AER 提出的 SDID）：「**通过构建包含个体权重与时间权重的加权双重差分框架**，实现了三大突破：一是兼容大量处理单元与少量处理单元的场景；二是大幅放松平行趋势假设,无需处理组与控制组事前趋势完全平行;三是允许有效的大面板推断,估计量具有一致性与渐近正态性,可通过 bootstrap、jackknife 等方法可靠估计标准误」。核心「双重加权与差分推断」「第一步：界定核心变量与研究框架」。
-- 同文对照定位：DiD「核心假设是平行趋势……适用于大量个体接受处理的场景……当平行趋势假设不满足时……估计结果会出现严重偏差」；SCM「适用于单个或少量处理单元……要求特征位于凸包内……难以进行有效的大面板推断」。SDID 是二者折中——个体权重继承 SCM 的「造反事实」、时间权重继承 DiD 的「差分」，双重加权弱化各自单一假设。
-- **判据**：① 单个/少量处理单元且找不到好对照 → SCM；大量处理单元且平行趋势可信 → DiD；平行趋势存疑又要大面板推断（要标准误/显著性）→ SDID，别硬套单一方法；② SDID 的「放松平行趋势」是**大幅弱化而非取消**，仍需事前拟合诊断；③ 凡报「政策效应显著」必须附标准误来源（bootstrap/jackknife/渐近），SCM 传统形式缺此能力时不得冒充有推断。
-
-### r770A 来源与判非（2026-11-19 实拉，逐字核验）
-- `https://tsight.io/articles/17207379`（TrueSight《因果推断的幻象与真相》）— **WebFetch/WebSearch 逐字快照**：DiD 平行趋势不可验证的「纯粹幻想」论断、SCM 显式造反事实但过拟合、方法对比与决策矩阵、SEM/PC/FCI「算法不能替代理论」。**第一独立域（方法批判一手）**。
-- `https://scipedia.bohrium.com/sciencepedia/.../causal_inference_from_observational_data`（玻尔科学百科·从观察数据进行因果推断）— **WebFetch/WebSearch 逐字快照**：DiD 事前趋势可诊断不可证明、SCM 加权「虚拟替身」N=1 严谨性、RD/LATE 临界点局部效应。**第二独立域（科学百科一手，与第一交叉）**。
-- `https://ygakj.gdufs.edu.cn/info/1260/1433.htm`（广东外语外贸大学·合成双重差分 SDID 前沿）— **WebFetch 200 全文逐字**：SDID 双权重三突破、一致性/渐近正态/bootstrap、DiD 平行趋势偏差与 SCM 凸包+大面板推断两缺陷、三步骤。**第三独立域（学术机构专文，主 SDID 证据）**。
-- `https://cssn.cn/zzx/zgzz/202210/t20221024_5551695.shtml`（中国社会科学网·大数据与政治学）＋ `https://tsight.io/articles/18158842`（TrueSight·Stata SCM 批判）— **WebFetch/WebSearch 逐字快照**：云南贵州最低工资 DiD 平行假设例、SCM 是 DiD 扩展、加州烟草权重 90% 与过拟合警告、GSC/矩阵补全/RDD 替代。**第四～五域（学术媒体/方法批判，交叉登记）**。
-- **失败与降级如实登记**：SDID 原论文 arXiv 号三次命中错误论文（1812.05827 实为夸克禁闭、1812.05722 为算子理论、1812.06989 为霍尔效应），均未冒充 SDID 一手；`syntheticcontrolmethod.org` WebFetch 连接失败。本轮结论由 TrueSight + 玻尔百科 + 广外中心三独立域交叉支撑，**不宣称直读 Imbens 团队 AER 原论文全文**，SDID 三突破按广外中心转述登记；DiD 公式「Y_T,post−Y_T,pre」与数值算例只取定性口径，不择一冒充唯一权威。
-- **判非**：窄串全库 `SKILL.md` 精确扫描 —— `合成控制`/`synthetic control`/`双重差分`/`difference-in-differences`/`平行趋势`/`parallel trend` 命中仅 `meta/agent-evolution` 的 **CUPED 预实验方差缩减**（r745C，异命题：那是降方差、不是准实验因果识别）与 co-learn 台账。按 rules/07 四态判「**优＝加厚现有 `meta/ti-critical-reasoning`**」，补面板准实验识别这一正交层，不重述 §十三 DAG 识别/§十五 transport/§十七因果发现。TI 模块记忆前 21 条结论不复用。豆包自留地（`wb-execute-discipline`/`wb-context-compressor`）WB 0 落地。与 r769(OI/EI/SI)/r768(AI/VI/DI)/r767(MI/CI/RI) 九模块结论不复用；B/C 两轮结论亦不复用。
-- **未采纳**：SDID 个体/时间权重的优化目标函数与估计量构造细节、bootstrap 具体实现、GSC 因子模型与矩阵补全算法、RDD 带宽选择 —— 属计量实现细节，不迁移为通用判据。
-
+本节全文已下沉至 `references/down_TI_r770A_面板准实验.md`，摘要：保留主题标题与关键判据，详情查存档文件。
 ## 十九、工具变量与 LATE：IV 识别的是谁、排除限制凭什么、多工具为何失效
 
 > r774A（2026-11-19）实拉。§十三–§十八管「图已知/未知、跨场景、面板准实验」的识别；本节补一类正交缺口：当存在**未观测混杂**且后门调整不可用时，工具变量如何工作、它识别的到底是谁的效应、以及它的两个假设为何不能从数据里验出来。与 §十八 DiD/SCM/SDID 分工：那是「用时间/对照造反事实」，本节是「用外生工具隔离变异」。
@@ -485,3 +458,25 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 - **38.2 奥卡姆 razor 的精确化与硬边界**：SEP OR1「other things being equal, if T1 is more ontologically parsimonious than T2 then it is rational to prefer T1 to T2」——只在其他条件相同时生效；elegance（句法/假设数）与 parsimony（本体/实体种类）常**反向**（Neptune 例：增设行星反而简化定律）；简约的合法性依赖具体研究背景（Sober），「probable truth」与「predictive accuracy」是两个目标；「Always picking the simplest model, regardless of its fit to the data, cuts the model free from any link to observation or experiment.」⇒ 禁把「简单」当真或当充分证据，须与拟合一并报。
 - **38.3 报告五件事与三类坑**：报「按 MDL 选模」写候选模型族 / 编码方案（two-part 或 NML）/ 参数精度与通用码或先验 / 数据编码（负对数似然）/ 三者合计码长及差值。坑：① 码长项因量化与组合不可微，需专门优化；② 编码设计不当（naive/incomplete）会毁掉校准偏差；③ 不可知（agnostic）设置下经典两部码渐进次优，惩罚须随样本缩放。语言相对性只被信息论**渐近部分**消解，不是完全免疫。
 - 来源与诚信（r828A · 2026-11-29）：SEP《Simplicity》WebFetch200 全文逐字（OR1/elegance vs parsimony/Sober 局部背景/Forster 两目标/MDL 作为准则/语言相对性渐近）+ EmergentMind 聚合页 2026-01-23 WebFetch200 全文逐字（目标式/两部码与 NML/不可微与编码设计/不可知设置缩放；页内明列 Lan2024·Abudy2025·Blier2018·Galbrun2020 等一手，**按二手登记不冒充原文**）；Grünwald MDL 教程 PDF WebFetch 本地回退禁用未取全文，仅 WebSearch 摘要命中方向，未作全文引用。全库 0 专节、豆包自留地 0 落地。
+
+
+## r839A · 溯因推理（Abduction / IBE）：结论不是前提的逻辑后承，而是"最佳解释"
+
+**独点1** Peirce 溯因图式（CP 5.189）：惊讶事实 C 被观察；若 A 为真则 C 顺理成章；故有理由怀疑 A 真。CP 5.172/5.590 定位为"唯一引入新观念的逻辑运算"，属发现语境(context of discovery)——演绎推可检验后果、归纳下判决、溯因生成假说，三种推理分工。
+**独点2** 现代 IBE(Inference to the Best Explanation)由 Harman 定名、移入证成语境：Tim/Harry 和好、深夜零食、沙滩丘吉尔画像三例，结论既不被前提逻辑蕴含也无统计数据支撑，靠"最佳解释"证成；SEP 明言其确切形式与规范地位仍有争议。判据是解释力排序(简单性/是否 contrived)，不是概率。
+**独点3** Frankfurt(1958)反驳——假说 A 已出现在第二前提，故溯因不是"生成"而是"采纳"(adoption)：一种筛出值得进一步检验假说的选择函数；但可解释同一事实的假说无穷多，"使事实顺理成章"不足以成为采纳充分条件。边界：结论只是"有理由怀疑"而非证实，与贝叶斯确认论的关系是开放争点。
+**来源与判非**：SEP《Abduction》(plato.stanford.edu/entries/abduction) + 补充条目《Peirce on Abduction》+ timothydavidson.com 的 SEP PDF 镜像（WebSearch 2026-12-01 全文逐字）。全库判重 0 机制专节；与既有贝叶斯因子/TTE 分工（那些管证据强度与因果识别，本条管"假说如何被生成与采纳"）。豆包自留地 WB 0 落地。
+
+## r852B · 认知负荷理论：内在不可改、外在须消除、生成要最大化
+
+**独点1** Sweller 三类负荷：内在(intrinsic, 由材料要素交互性+先备知识决定, 教学设计不可改、只能分段/排序)、外在(extraneous, 由呈现方式引起, 应消除)、生成(germane, 用于图式建构, 应最大化)。工作记忆容量有限(约4-7 chunks)、长时记忆无限制；最优学习=降外在+调内在+增生成, 总负荷不超容量。
+**独点2** 工作范例效应(worked example effect)：Cooper & Sweller 1987 代数方程实验中, 学范例+配对解题比全靠解题迁移更快；机制=把注意力导向正确解题程序、省去在长时记忆中搜索解法(外在↓), 释放资源做图式自动化。自解释(self-explanation, Chi 1989)与错误范例(erroneous examples)进一步逼出生成加工——释放的容量不会自动变成生成, 须显式提示。
+**独点3** 边界：专长反转效应(expertise reversal)——范例对新手优、对熟练者反劣(已有图式, 冗余范例反成外在负荷)；分散注意(split-attention)与通道效应(modality: 视觉+听觉优于双视觉)是降外在的具体设计。测量用 Paas & Van Merriënboer 相对条件效率=(标准化绩效−标准化努力)/√2。与 §r844A 测试效应分工：CLT 管负荷预算与呈现设计, 测试效应管提取动作。
+**来源与判非**：CMU McLaren 错误范例论文 PDF(CHB2014, 三类负荷定义原文) + ERIC EJ1330395 工作范例大学代数 + 台师大课程论文 PDF(工作范例/形式效应) + Wikipedia Cognitive load + evomap.ai 教学应用（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r865C · 非单调推理：结论会被新证据推翻，是缺省推理的常态而非逻辑缺陷
+
+**独点1** 单调性=若 KB⊨α 则 KB'⊇KB 时 KB'⊨α 恒成立(加知识不减结论)。经典逻辑单调, 但四类任务天然非单调：缺省推理(鸟默认会飞, 得知是企鹅须撤回)、溯因(草地湿最可能下雨, 得知洒水车经过须撤回)、关于知识的推理(得知某事为真→撤回"不知此事")、信念修正(新信念与旧冲突须撤旧)。Stanford CS227：generics("小提琴有四根弦")非 strict universals, 例外无法穷举。
+**独点2** 两条研究路径：①建新语义机制——Reiter 缺省逻辑(可表达"缺省地 P 为真", 标准逻辑只能真/假)、Moore 自动认识逻辑、扩充逻辑程序、回答集编程(ASP)、可废止逻辑；②留在经典逻辑框架——封闭世界假设(CWA: 未明示为真即假)、McCarthy 限定推理(Circumscription)、Poole 假设推理。Reiter 观察：负事实远多于正事实(航班表只列直达不列不直达)→CWA 把缺失当否定, KB╞c α iff KB∪Negs╞α。
+**独点3** 判据与边界：缺省推理结论"可被推翻但不被当前知识证伪", 与概率/可信度正交(qualitative, 无数值)；非单调意味着隐式信念可能不唯一(多个扩展), 须 truth maintenance 维护证明链。与 §r839A 溯因/§r745A 溯因分工：溯因管"生成最佳解释", 非单调管"任何默认结论在新证据下必须可撤回"的推理语义。豆包自留地 WB 0 落地。
+**来源与判非**：Stanford CS227 Lecture10 PDF(defaults/non-monotonic, Reiter 观察/CWA 公式/generics) + 百度百科非单调逻辑/可废止逻辑(四类任务/两路径) + 科普中国非单调逻辑 + Cloud 科普中国（WebSearch 2026-12-01 全文逐字）。

@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、多agent上下文隔离与缓存税、把每次要成立的约束放进确定性hook而非advisory context、注意力预算架构根因、干扰项与结构连贯性对准确率的影响、压缩不可逆与窗口外可查询对象、标称窗口与有效长度区分、长上下文基准族证明边界、评估顺序与配置误判时使用。是13模块中CI载体、装配逐级留痕、检索与答案评估分离、块完整性与权限判据。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing（removal≠summarization·applied_edits回执+count_tokens预览破缓存）。注意力汇聚与流式无限上下文（softmax残余压到首token·驱逐sink触发困惑度悬崖·4 sink token+滚动窗·sink量化脆弱性与off-by-one）。注意力两时间窗（H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位）。RoPE外推家族（PI线性插值/NTK改base保高频/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因）。KV低比特量化（KIVI非对称2bit·key逐通道固定outlier·value逐token混合·key移注意力vs value稀释·倍率挂模型口径）。软token压缩gist/AutoCompressor·KV分层·FlashAttention（tiling增量softmax·重计算换HBM·exact非近似）·MemGPT虚拟上下文（RAM↔外存分页·70%水位换页·递归摘要失真）。选择性状态空间Mamba（S6参数随输入变·弃卷积改硬件感知扫描·状态压缩非无损·SSD对偶A=αI·固定缓存≠恒定内存·精确召回是瓶颈）·长上下文退化根因n²注意力与训练分布（位置偏倚U型·有效长度<标称）·MQA/GQA 共享KV头（KV∝KV头数·MQA压到1/GQA分组H/G·与量化驱逐分页正交·uptraining均值池化5%算力·解码带宽瓶颈）·投机解码（draft提k候选·目标一次并行验证·接受率min(1,p/q)+残差max(0,p−q)保分布·拒绝丢整条后缀·每目标趟承诺token才是速度量·draft对齐/词表/温度mask陷阱·Medusa/EAGLE去独立drafter）
-version: "2.13.0"
+version: 2.13.3
 module: CI
 modules: CI
 ---
@@ -411,3 +411,25 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 **判重**：`MLA`/`多头潜在注意力`/`latent`/`低秩` 在 ci-context 本体仅 §r802C 独点3 一句对照提及，非机制专节；全库其余命中在豆包自留地/co-learn/采购域，WB 0 落地。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 **来源与诚信**（≥2 独立域一手）：https://arxiv.org/abs/2405.04434（DeepSeek-V2 官方摘要 WebFetch 200 逐字：KV 压进 latent vector／−93.3% KV cache／5.76× max generation throughput／−42.5% training cost vs DeepSeek 67B／236B-21B-128K-8.1T；Submitted 2024-05-07 v1 / revised 2024-06-19 v5）——第一独立域·原论文官方一手；https://spaces.ac.cn/archives/10091（苏剑林《MLA 的本质》WebFetch 200 全文逐字推导：c_i=x_i W_c／无 RoPE 矩阵吸收 qk^T=x(W_q W_k^T)c^T／R_{t-i} 破坏固定投影／解耦 k_t^R 共享／d_c=512 d_r=64 d_c'=1536／cache 576 vs MHA 32768／「本质是 GQA 一般化+吸收+混合兼容 RoPE」）——第二独立域·一手推导全文；CSDN wuud__/messywind/DeepSeek 社区 + 百度百科（WebSearch 逐字：56.9×／GQA 省数量 MLA 压体积／采纳于 V3 R1 Kimi K2 GLM-5）——第三～五域交叉（立场登记）。摘要数字对比基线是 DeepSeek 67B，不写成「比所有 MHA 快 5.76×」；苏剑林行向量记号与论文列向量记号已对照；57× 挂 d_c=512/d_r=64/h=128 设定；逐字全文与判非见 `references/r816A_MLA多头潜在注意力.md`。
+
+
+## r846A · 提示缓存（Prefix Caching）：byte-exact 前缀复用与失效面
+
+**独点1** prefix caching：API 缓存提示前缀的 KV 状态，同前缀后续请求命中按缓存读价计费、只处理变化部分；缓存覆盖 tools→system→messages 完整前缀直到 cache_control 块；匹配是 byte-exact，前缀中任何改动使其后全部重算（无按文件/按段缓存）。
+**独点2** 两种启用：自动缓存（顶层单个 cache_control、断点自动落到最后可缓存块并随对话增长前移，适合多轮）与显式断点（逐块 cache_control 精细控制）；TTL 默认 5 分钟、每次使用免费刷新、从请求开始计时（生成耗时计入）、可付费 1 小时；短于阈值 token 的提示即使标记也不缓存且不报错。
+**独点3** 失效面与对策：volatile 值(dynamic timestamp/ID)移出前缀、工具定义顺序稳定、避免中途改 effort/thinking、分叉仅当前缀 byte-identical+同模型+同 effort 才共享；defer_loading 把罕见工具移出前缀、静态放前/增长对话放后、max_tokens:0 预热、长工具调用超 TTL 用 1h；miss 重写价 1.25×(1h 为 2×)。边界：缓存绑定特定模型、诊断靠 cache-hit-rate 与 diagnostics API 定位分叉点。
+**来源与判非**：platform.claude.com/docs/zh-CN prompt-caching + docs.anthropic.com Claude Code prompt-caching（分层表）+ claude.com/blog Reducing cost（defer_loading/诊断/预热）（WebSearch 2026-12-01 全文逐字）。与 §r775B KIVI/§r783B KV Cache 分层互补（那两条管模型内部 KV 压缩/放置，本条管 API 层跨请求前缀复用）。豆包自留地 WB 0 落地。
+
+## r859B · YaRN：NTK 分段插值 + 温度缩放，扩窗口同时保住短文本能力
+
+**独点1** YaRN(Yet another RoPE extensioN, ICLR 2024, arXiv:2309.00071)=NTK-by-parts 插值 + 注意力温度缩放。针对 PI 位置插值「统一缩放所有频率→高频信息丢失、局部关系受损」。NTK-by-parts 按波长 λ_d 与比率 r(d)=L/λ_d 分段：r<α(长波长)用 s 线性插值、r>β(短波长)不插值保局部、中间用斜坡 γ(r) 渐进；LLaMA 经验 α=1、β=32。
+**独点2** 注意力温度缩放：softmax 前对 logits 除以 t, 等价于把 RoPE 嵌入乘 √(1/t)——因 RoPE 可拆成 2D 旋转矩阵, 缩放可融进预计算嵌入、零额外开销、兼容 FlashAttention2。最优 √(1/t)=0.1·ln(s)+1(s=扩展倍率), 由 LLaMA 7B/13B/33B/65B 拟合、Llama2 亦适用(温度 t 或有普适性)。
+**独点3** 动态缩放(Dynamic NTK)：推理时 s=max(1, l'/L) 按当前序列长度自适应, 短序列不插值保原生能力、长序列渐进扩展避免固定 s 下短文本性能折扣与超长断崖；KV 缓存须在施加 RoPE 前缓存(因 s 变时每 token RoPE 都变)。训练：PG19 上 batch64 仅 400 步、用原预训练数据约 0.1% 即达 128k(s=16/32)。与 §r846A 提示缓存分工：那条管 API 层跨请求前缀复用, 本条管位置编码扩窗。
+**来源与判非**：arXiv:2309.00071 原论文 PDF(Eq14/15、NTK-by-parts、Dynamic、128k训练) + alphaXiv 2309.00071v2(中文三组件公式/α=1 β=32/400步) + CSDN/leheavengame(PI→NTK-aware→NTK-by-parts→YaRN 演进) + 腾讯新闻(0.1%数据/Code Llama NTK-aware、Qwen7B Dynamic NTK)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r872C · Lost in the Middle：窗口够长≠用得好，关键信息放两端、别埋中间
+
+**独点1** Liu et al.《Lost in the Middle: How Language Models Use Long Contexts》(TACL 2024, arXiv:2307.03172)：控制实验(多文档 QA + key-value 检索), 只移动相关文档在上下文中的位置、其余不变, 准确率呈 U 形——开头与结尾最高、中间显著下降。GPT-3.5-Turbo 约 4K: 位置1=75.8%、位置10(中间)=53.8%、位置20=63.2%, 中间甚至低于不给文档的 closedbook 56.1%(被自己读到的干扰项带偏)。30 文档 16K 同形(73.4/50.5/63.7)。原因=primacy + recency bias, 两端 token 获得不成比例注意力。
+**独点2** 与模型/长度关系：MPT-30B-Instruct、LongChat-13B-16K、GPT-3.5-Turbo、Claude 1.3 都出现；相关文档在中间时 GPT-3.5 多文档 QA 低于 closedbook；上下文越长性能越稳降, 即使"显式长上下文模型"也未必更会用上下文。U 形来自位置利用(between/within 注意力分配), 不是语料主题问题(两种任务同形)。与人类 serial position effect(首因/近因, MI §r787A)同构。
+**独点3** 对策：把最重要指令与数据放 prompt 顶部或底部、删中间无关内容而非指望模型忽略、用排序去重后的分层检索而非整文件拼接(brute concatenation)、context engineering 胜过单纯扩窗。边界与时效性：原论文测的是 2023 代模型(GPT-3.5-0613/Claude1.3), 2026 预印本在部分条件下中段落差从 88 个百分点缩到 32, 也有数据集未复现——不可直接外推到当代模型；缓解分三层(chunk 处理/注意力修改/位置编码), 含 Attention Sorting、LongLLMLingua、CALIOPE 等。与 §r742B(按基准族测有效长度)、§r859B(YaRN 扩窗)分工：那两条管"窗口有多长/怎么扩", 本条管"窗口内位置怎么被利用"。豆包自留地 WB 0 落地。
+**来源与判非**：arXiv:2307.03172 原论文 PDF(U 形/4K 与 16K 数字/closedbook) + ACL 2026 Findings 位置编码校准论文(LiM 定义/三层缓解/时效性) + albertml.com 文献卡 + bartlomiejkrupa.dev 笔记 + 昱拓科技中文(数字复述与 2026 反例)（WebSearch 2026-12-01 全文逐字）。

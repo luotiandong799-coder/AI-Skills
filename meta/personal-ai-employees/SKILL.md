@@ -2,7 +2,7 @@
 name: personal-ai-employees
 description: >-
   个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标自动分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗统一走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有 wb-* / 专家技能，不新建重复能力。触发词：个人AI员工、AI员工体系、AI战略顾问、AI供应链、AI职业发展、AI销售顾问、AI学习教练、AI信息分析、AI自动化工程师、AI知识管理、哪岗来做、分派任务、员工路由、agency、个人AI公司、我的AI团队。finalizer、终结器、两阶段删除、deletionTimestamp、finalizers 清空、删除钩子、owner reference 清理、卡住的 finalizer、强制删除 unsafe-delete、孤儿资源清理。Actor模型、actor、消息传递、mailbox、无共享状态、位置透明、有状态worker。工作流确定性、非确定性错误、replay重放、Event History、Command比对、版本化patch、Worker Versioning、SideEffect、计时器顺序
-version: 1.16.0
+version: 1.16.3
 agent_created: true
 module: OI
 modules: OI,MI
@@ -383,3 +383,25 @@ modules: OI,MI
 - `https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes`（官方英文 WebFetch 200 全文逐字：readiness 让容器自行下线/grpc SERVING/initialDelay 当前版本始终遵守/redirect same-host-only/11 redirects ProbeWarning/10KiB）——同官方英文一手（同一来源族交叉校验）。
 - `https://kubernetes.ac.cn/docs/concepts/configuration/liveness-readiness-startup-probes/`（v1.36 中文镜像 WebFetch 200 全文逐字，最后修改 2026-04-06）——第二独立域·镜像交叉。
 - **判非**：探针在 personal-ai-employees 本体仅 §r777A 一句「交给 init container/readiness probe/admission policy」提及，非机制专节；全库命中多在 engineering/* 与 co-learn 均为异命题，豆包自留地 WB 0 落地。与 §r777A reconcile（纠偏循环）、§r781A 选主、§r807B PM（流程状态与补偿）、§r811B deadline（跨跳时间预算）分工：那些管纠偏/资格/流程恢复/时间传播，本节管 kubelet 三探针的失败动作与配置面。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。特性状态绑版本（探针级宽限期 v1.28 GA、gRPC v1.27 GA、HTTP2/gRPC TLS v1.37 Alpha 默认禁用），User-Agent 版本号随 kubelet（1.37/1.36）不写成普适常量；逐字全文与判非见 `references/r816B_K8s三类探针.md`。
+
+
+## r847A · 持久执行（Durable Execution）：事件历史重放把崩溃吞成一次 await
+
+**独点1** Durable Execution=把工作流状态持久化为 Event History，崩溃后 Worker 用历史 replay 重建到崩溃前状态并从断点续跑（"像在每个 await 点原子持久化"）；Durability=无强加时限(秒到年)、Reliability=失败后完全可恢复、Scalability=Continue-As-New。Command 由 Worker 发给 Service 映射为持久 Event。
+**独点2** 确定性是代价：工作流代码内禁随机数/系统时间/外部 API/LLM/文件 IO（放 Activity）、禁遍历无序 HashMap（排序或 LinkedHashMap）、禁依赖 runId；Replay test 验证当前代码与历史 Event 兼容，失败=非确定性(intrinsic 或 code change)；SDK 提供 Workflow.currentTimeMillis()/Workflow.sleep() 替代。LLM/agent 步骤本质非确定但放 Activity 后编排仍可靠。
+**独点3** 语义=工作流逻辑 exactly-once、Activity at-least-once（event history 避免重复副作用）；Signal-With-Start 解决离线（信号到达时若工作流未启动则先启再投）；幂等成为工作流身份+消息契约属性（连点三次 clock-in 只产生一次）；retry 按原因分类（可重试连接错误 vs 立即 nonRetryable 的文档不存在）；saga 补偿与 happy path 同函数 try/catch。边界：不适合大规模并行 GPU 仿真（新数据便宜时 PPO 类更优）、需版本管理计划。
+**来源与判非**：docs.temporal.io workflow-execution + docs.temporal.io Event History + learn.temporal.io Java durable execution guide + temporal.io/blog field operations（WebSearch 2026-12-01 全文逐字）。与 §r777A reconcile/§r785A finalizer/§r807B Process Manager 分工（那些管协调/补偿/状态机落地，本条管"崩溃后从事件历史重放回退"的执行语义）。豆包自留地 WB 0 落地。
+
+## r860B · Saga 模式：长事务靠补偿而非回滚，隔离性是被放弃的代价
+
+**独点1** Saga(Hector & Kenneth 1987)=长事务方案：每步提交本地事务, 任一步失败则对已成功步做反向补偿。相较 TCC：Saga 在 try 阶段直接提交、rollback 靠逆操作。优点=一阶段提交本地事务无全局锁、高并发、事件驱动异步、补偿易实现；缺点=不保证隔离性(中间态对其他进程可见)。适用：流程长且多步、参与者含他司/遗留系统(无法提供 TCC 三接口)。
+**独点2** 两协调方式：choreography(事件驱动、松耦合, 服务各自订阅反应) vs orchestration(集中协调器、易理解调试, Temporal/Seata 状态机)。Seata 用状态图 JSON(每 ServiceTask 配 CompensateState)驱动, 异常时反向执行补偿节点, 支持单选/并发/子流程/参数映射/异常捕获。Temporal 建议：补偿先注册再执行(覆盖部分完成/no-op)、补偿幂等、用 idempotency key 防重试重复、补偿设 StartToCloseTimeout 但不设 ScheduleToCloseTimeout、工作流级不设超时让补偿重试到成功、payload 传 ID 引用避 2MB 限。
+**独点3** 常见坑：非幂等补偿、忘记注册补偿(已成功步永久留副作用)、补偿永久失败(需 generous retry+告警)、取消时用 disconnected context 跑补偿(Go NewDisconnectedContext)。补偿失败记日志但继续跑其余、补偿后重抛原异常报真实失败原因。与 §r847A durable execution 分工：那条管「崩溃后事件历史重放」, 本条管「跨服务长事务的补偿编排」(Temporal 把 Saga 建在 durable execution 上)。
+**来源与判非**：Temporal docs.temporal.io/design-patterns/saga-pattern(best practices/common pitfalls/对比表) + Apache Seata seata.apache.org/docs/user/mode/saga(1987论文/状态机/JSON示例) + Apache ServiceComb Pack README(alpha/omega/前后向恢复)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r873C · 舱壁隔离：把共享资源切格，让一个下游拖垮不了全系统
+
+**独点1** Bulkhead 源自船舶水密隔舱, Michael Nygard《Release It!》(2007)引入软件、Hystrix(2012)以"每依赖一个线程池"推广。问题=共享线程池/连接池/内存被一个慢下游或重租户耗尽→全体不可用(资源耗尽是共享系统最常见的级联失效模式)。做法=按失败域切分资源池(每下游一池、每租户层一池、每能力一池), 每格独立预算；格满则快速拒绝或有界排队, 一格饱和不影响他格——系统部分可用而非全挂。
+**独点2** 实现层级与 sizing：进程内 Hystrix→Resilience4j(信号量+线程池, JVM)、Polly(.NET)、Go semaphore/channel；代理层 Envoy per-cluster 连接/并发限制(溢出快速失败, 跨语言)；容器层 K8s requests/limits + namespace quota(注: CPU limit 是节流非并发上限, 内存 limit 以 OOM 结束, 不等于隔离开销)；多租户按 shard/cell 配额；DB 按事务/分析分池分副本。 sizing 用 Little's law N≈ceil(λ×W×headroom)：N 个 permit 最多承受 N/W req/s, 延迟升高自动卸载(40 permit/3s≈13req/s)。每个调用三态：admitted / bounded-wait queued / rejected-fast, 且须传播 deadline 与取消。
+**独点3** 边界：强隔离=好遏制但容量闲置、无隔离=最高利用率但最大爆炸半径、池太小成新瓶颈、池太大等于没保护——按实测峰值压测定, 不靠直觉。舱壁是被动的(限制爆炸半径, 不检测/恢复故障), 须配 Timeout(防线程堆积)+Circuit Breaker(停调失败服务)+retry；隔离一层≠每层都隔离(底下共享 DB/连接池/节点仍在)。它保的是"未受影响工作流的可用性", 不保被隔离者的正确性(被拒/超时仍须业务结局)。与 §r748C 资源池槽位/§r765A 背压分工：那些管并发预算与需求信号, 本条管按失败域切格。豆包自留地 WB 0 落地。
+**来源与判非**：Wikiwand Bulkhead pattern(定义/船舱比喻/与 CB+retry 组合) + seeitflow.com/core-patterns/bulkhead(Little's law sizing/三态/各层实现/决策表) + IASA Metis bulkhead(Nygard 2007/Hystrix 2012/主动被动/分区粒度) + lowleveldesignmastery.com(线程池/连接池/内存隔离实例)（WebSearch 2026-12-01 全文逐字）。

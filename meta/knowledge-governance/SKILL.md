@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.7.1
+version: 1.7.4
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -279,3 +279,25 @@ modules: MI,KI
 - ai.miraheze.org《Letta》三层与 white-box memory 说明 → https://ai.miraheze.org/wiki/Letta?diff=31571&oldid=prev （社区 wiki，仅作交叉）
 - 判重：`virtual context` / `recursive summarization` / `message pruning` / `character limit` 全库 SKILL.md **0 命中**；`core memory` / `archival memory` / `memory block` / `context overflow` 命中**全部在豆包自留地 `defaults/wb-context-compressor`**（二手汇编的物理分层与分页机制），WB 依纪律 0 落地；本轮从官方一手取的是治理判据（驱逐语义 / 挂载面 / 配额与元信息），与二手汇编不并存两套口径。⇒ 净新，取「优＝加厚现有」不新建。
 - 未采纳：Letta v1 版本演进（heartbeats / send_message 移除，社区 wiki 口径未一手核验）、Atlan 四 tier、MemoryOS 分段、FSRS/Ebbinghaus 衰减公式（已在豆包自留地）。r732B 五能力/双时态/溯源、r713A 写入端不预筛、r732C 注意力预算结论一律不复用。
+
+
+## r845A · RRF 倒数排名融合：只融合排名不融合分数，混合检索的默认合流
+
+**独点1** RRF(d)=Σ_{r∈R} 1/(k+rank_r(d))，k=60（原论文 pilot 固定、验证期未改），rank 从 1 起、缺席列表贡献 0；只用排名不用分数 → 无需跨检索器分数归一化（BM25 正实数 vs cosine 0-1 不可直接相加），且分布随 query/corpus 漂移时归一化本身脆弱。
+**独点2** Cormack/Clarke/Büttcher 2009 SIGIR：4 个 TREC 实验 MAP 全胜 Condorcet Fuse、CombMNZ（除一例），平均超最佳单体 4-5%；sign test 胜 Condorcet 7/7(p≈0.008)、胜 CombMNZ 6/7(p≈0.04)；LETOR3 583,850 query-doc 对、7 个 trained rankers，RRF 作 meta-ranker 全胜。k 越小首位越主导、越大越奖励多列表共识。
+**独点3** 工程落地：Elasticsearch/OpenSearch/Azure AI Search/MongoDB Vector Search 内置为混合检索默认融合步；边界——丢相关性量级（OpenSearch 六个 BEIR 数据集 RRF 平均 NDCG@10 比 score-based 融合低 3.86%），绝对质量差有信号时需 score-aware 融合或 learned reranker 后置。
+**来源与判非**：edgechat.ai RRF + memx.app glossary（k=60/公式/局限）+ blog.serghei.pl（2009 三组实验细节）（WebSearch 2026-12-01 全文逐字）。与 §r769C 向量嵌入弱点/RAG 投毒互补（本条管"两路检索结果怎么合"）。豆包自留地 WB 0 落地。
+
+## r858B · Cross-encoder 重排：先便宜召回、后精排，精度换延迟
+
+**独点1** 两阶段检索：Stage1 用 bi-encoder/BM25 从百万-千万候选召回 Top-50~200(便宜, 1-20ms)；Stage2 用 cross-encoder 对(query, doc)联合编码逐对打分精排(贵, 100-500ms)取 Top-3~10 喂 LLM。bi-encoder 分别编码、可预计算、O(1) 查、recall 好；cross-encoder 拼成一个输入全注意力交互、O(n) 每对、precision 高但不能预计算。对 100万 doc 直接跑 cross-encoder=不可能。
+**独点2** 量化收益(BEIR)：纯 BM25 NDCG@10≈0.43、纯 Dense≈0.47、Hybrid≈0.53、Hybrid+Rerank≈0.60-0.62(涨 5-10 点)。Top-K in/Top-N out：输入量应为最终 N 的 5-10 倍(太少找不到最优、太多延迟飙升)。模型：BGE-reranker-v2-m3(568M/多语/Apache2.0)、Cohere Rerank 3/3.5(API)、Voyage rerank-2；训练用(query, pos, neg)三元组对比学习。
+**独点3** 何时跳过：语料<10k、延迟预算<200ms(P95<1s)、首阶段已高精度、所有候选都能塞进 prompt。优化：批量、缓存热查询、早停(首位置信极高则跳过余下)。ColBERT 晚交互(MaxSim)是折中。边界：cross-encoder 上下文 512 vs Cohere~4096；自托管数据不出域但需 GPU；API 数据外发。与 §r845A RRF 分工：RRF 管「两路结果怎么合」, 本条管「合流后怎么精排」。
+**来源与判非**：lakehouse-wiki rerank(BEIR四档NDCG/两阶段延迟表) + app-lab.ai RAG cross-encoder(BGE-v2-m3/Cohere规格/完整pipeline代码) + skillmd reranking(topK-in-topN-out/Cohere-v3.5代码/跳过条件) + GitHub system-design-course reranking(ColBERT晚交互)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r871C · GraphRAG：向量 RAG 答不了的"全局意义"，靠实体图+社区摘要 map-reduce
+
+**独点1** 问题：向量 RAG 只返回与 query 语义相近的若干块, 无法对"整个语料讲了什么主题"这类 global sensemaking 提问。GraphRAG(Microsoft Research, arXiv:2404.16130, 2024)先用 LLM 从文本抽实体与关系建知识图谱, 再用 Leiden/Louvain 层次社区检测分组, 每个社区由 LLM 自下而上生成摘要(高层递归纳入低层), 最后对社区摘要 map-reduce 答全局问题——map 步各摘要独立并行出部分答案, reduce 步合成最终答案。
+**独点2** 图式要素(Document/Chunk/Entity/Community 节点 + PART_OF/HAS_ENTITY/RELATES_TO/IN_COMMUNITY/PARENT_COMMUNITY 边)。两种检索：Global Community Summary Retriever 默认不做向量检索、直接取某层全部社区摘要分批喂 LLM(适合"总结整个数据集")；Local Retriever 先对实体 embedding 向量搜、再沿图遍历到相关实体/块/社区。DRIFT=社区搜索→生成后续局部问题→重排合并。用 GPT-4 评测时 GraphRAG 在全局 sensemaking 上显著强于 vector RAG(自建 LLM-as-judge 无 ground truth)。
+**独点3** 代价与边界：预处理链条长(实体关系抽取→社区检测→社区摘要), LLM 摘要成本须权衡哪些步骤交给 LLM；固定版本知识库才划算, 高频变动语料的图重建昂贵。与 §r845A RRF(两路检索融合)、§r858B cross-encoder(合流后精排)分工：那两条优化"找得准", GraphRAG 解决"跨全库综合"这一向量 RAG 做不到的问题。与混合检索正交, 可叠加。豆包自留地 WB 0 落地。
+**来源与判非**：arXiv:2404.16130 GraphRAG 原论文 PDF(From Local to Global/社区摘要/map-reduce/LLM-as-judge) + graphrag.com Global Community Summary Retriever(默认全取摘要/Leiden/DRIFT) + graphrag.com lexical graph(节点边类型) + graphrag.homes(五阶段流水线) + ima.qq.com GraphRAG 生态中文（WebSearch 2026-12-01 全文逐字）。

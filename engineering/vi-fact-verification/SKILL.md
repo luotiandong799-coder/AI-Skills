@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关）、多重检验校正、FWER、FDR、Bonferroni、Benjamini-Hochberg、family边界、假阳性膨胀、AUC-PR、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、覆盖保证、split conformal、marginal/conditional coverage、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、n-gram overlap、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier乘积限·删失·log-rank·Cox比例风险·HR·PH假设检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分≠更准）·Grubbs（G=max偏差/s·掩蔽禁迭代·检出≠该删）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·cause-specific vs subdistribution·风险集·HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·阈值概率编码假阳性假阴性相对危害·treat all/treat none/模型三线·10折交叉验证过拟合校正·竞争风险用累积发生函数替代KM·验收抽样（一次批接受拒绝非SPC·n与c两参数·OC曲线Pa对p·AQL/LTPD·α生产者风险β消费者风险·AOQL/ATI·MIL-STD-1916/ISO2859））
 module: VI
 modules: VI,EI
-version: "1.31.0"
+version: 1.31.3
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -153,39 +153,9 @@ version: "1.31.0"
 - `ucsb-cs156.github.io/topics/testing/testing_pitest.html`（UCSB CS156 教学页，WebFetch 返回前 15000 字 + 搜索快照逐字：无断言作弊、tests our tests、三解释、双阈值、green suite 前置；**AI 摘要 60s 超时，如实登记**）
 - `qaskills.sh/blog/pit-java-mutation-testing-guide`（2026 独立一手全文逐字：等价变异不加傻测试、ratchet 54%、按包趋势、CI 调优；商业/教学立场登记，不作唯一结论来源）
 - `bell-sw.com/blog/a-comprehensive-guide-to-mutation-testing-in-java/`（BellSoft 一手实操交叉：38%/64% 分数报告与 mutator 清单）；`sourcegarden.com` 无关不采。
-## 十、评估独立性：验证分数虚高可能来自管线，不是模型（r748A 实拉 · 2026-11-15，3 独点）
+## 十、评估独立性：验证分数虚高可能来自管线，不是模型（r748A 实拉 · 2026-11-15，3 独点）（全文见 `references/down_VI_r748A_评估独立性.md`，零丢失）
 
-> 适用：任何用留出集 / 交叉验证 / 评测集给结论打分的验证场景（模型选型、Agent 评测、检索质量、脚本验收）。
-> 与 §九分工：变异测试测「断言有多强」；本节测「评估流程本身有没有偷看答案」。二者互补，不重述。
-
-### 10.1（r748A-1）★泄漏的定义是「预测时拿不到的信息被用进建模」，不是「偷看了测试集」
-- scikit-learn 官方 1.9.1《Common pitfalls》§12.2 逐字：「**Data leakage occurs when information that would not be available at prediction time is used when building the model**」；后果固定为「**overly optimistic performance estimates** … poorer performance when the model is used on actually novel data」。
-- 官方硬数字反例（200 样本 / 10000 随机特征 / **完全随机的标签**，理论准确率 ≈0.5）：先在全数据做 `SelectKBest(k=25)` 再切分 → `accuracy_score` = **0.76**；先切分、只在训练集 fit 选择器 → **0.5**；用 `Pipeline` + `cross_val_score` → **0.43±0.05**。
-- 判据：**随机标签基线是泄漏探针**。给数据换成随机标签后分数线仍显著高于 chance，说明泄漏在评估管线里，不是模型学到了东西；验收报告先声明「baseline on random labels = X」，再看真实分数。绿灯高分本身不构成「已验证」。
-- 与 §9.1（覆盖率只测执行）对齐：一个虚高的分数和一个虚高的覆盖率是同一类错误——把「测到了」当成「测对了」。
-
-### 10.2（r748A-2）★`fit` / `fit_transform` 与 `transform` 是两道门，Pipeline 是结构性防线
-- 官方 §12.2.1 三条硬规则逐字：①「**Always split the data into train and test subsets first, particularly before any preprocessing steps**」；②「**Never include test data when using the `fit` and `fit_transform` methods**」，`fit(X)` 会给过于乐观的分；③ `transform` 应当同时用于 train/test（train 上 `fit_transform`，test 上 `transform`）。
-- 泄漏面覆盖「almost all transformations … including (but not limited to) `StandardScaler`, `SimpleImputer`, and `PCA`」——缩放均值、插补统计量、PCA 基、特征选择、文本词表、重采样，凡从数据里学出来的都算。反例：归一化用全数据均值时「information from the test subset is influencing the model」。
-- 同一文档 §12.1 给出**反方向的错**：train 缩放而 test 不缩放 → MSE **62.80**，两侧都变换 → **0.90**。⇒ 两个方向都要测：把 test 信息带进 fit 是虚高，漏给 test 做 transform 是虚低，症状相反但根因都是变换边界没声明。
-- 判据：**验收报告逐项声明每个 `fit` 的数据边界**（哪个对象、在哪个 split 之后、只吃哪些行），并优先用 `Pipeline` 把「学」与「应用」绑成一个对象；手工 `fit_transform` 调用链一律列为高风险。只报分数不报 fit 边界 = 未验证。
-
-### 10.3（r748A-3）★嵌套 CV 的内外环按「谁看了什么」分；折叠结构必须匹配部署时「新数据」的含义
-- 内外环职责（TechBloat / RottenWiFi / Jypi 三独立域快照逐字交叉）：**内环**承担全部数据依赖决定——超参、模型族、特征集、阈值选择、概率校准、早停点、评分指标（「If a threshold is selected after reviewing outer-fold predictions … the outer estimate is no longer a clean evaluation」）；**外环**只做一次性能估计，只报外层分数分布（mean ± std），**禁止把 inner best score 当最终性能**（「the clean estimate comes from the outer loop, not from the final tuning run」）。
-- 阈值/校准/早停属于调参，不是后处理：看完外层预测再挑阈值，等于让外层参与了选择，估计不再干净。嵌套 CV 的输出是「这套建模过程的性能估计」，不是最终那个模型；部署前需在全部训练数据上 refit。
-- 折叠策略按数据结构选，不是默认 KFold：类别不平衡 → `StratifiedKFold`；同一患者/客户/设备/家庭的多条记录 → 组感知切分（官方 `GroupKFold` 逐字「**Each group will appear exactly once in the test set across all folds**」）；时序预测 → `TimeSeriesSplit` + 必要时 embargo，匹配预测视界与重训节奏。
-- 判据：**「技术上正确的嵌套流程仍可能答错问题」**——嵌套 CV 修不了跨折重复样本、非代表性抽样、标签错误、以及「预测时根本拿不到的特征」。验收固定四问：切分单位是什么、同组是否跨折、时间是否穿越、哪些特征在预测时不可得。四问答不出，分数作废。
-
-**提升层**：可复用 Skill（验证协议）/ 工作流（评测管线准入清单）/ VI 验证（评估独立性）。触发词：data leakage、nested cross-validation、outer loop、fit_transform、Pipeline、GroupKFold、TimeSeriesSplit、threshold selection、随机标签基线、评估管线偷看。
-
-**来源（r748A 独立实拉 2026-11-15，≥2 独立域交叉，逐字核验）**：
-- `https://scikit-learn.org/stable/common_pitfalls.html`（scikit-learn **1.9.1 官方文档** §12.1/12.2/12.2.1/12.2.2，WebFetch **200 全文逐字**：泄漏定义、0.76/0.5/0.43±0.05、62.80/0.90、三条防泄漏规则、Pipeline + cross_val_score 用例）——**第一独立域（官方一手）**。
-- `https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html`（scikit-learn 1.9.1 官方 API 页，WebFetch **200 全文逐字**：「Each group will appear exactly once in the test set across all folds」、`shuffle`/`random_state` 1.6 起、`n_splits` 默认 0.22 从 3 改 5）——**第二独立域（同官方不同规范页）**。
-- `https://scikit-learn.numpy.tw/1.6/common_pitfalls.html` 与 `/1.8/common_pitfalls.html`（中文镜像 1.6/1.8 双版本，WebSearch 快照逐字：「永遠不要在測試資料上呼叫 fit」「特徵選擇應僅使用訓練資料」）——**第三独立域（版本化镜像，交叉核验口径跨版本一致）**。
-- `https://www.techbloat.com/nested-cross-validation-for-machine-learning-with-python.html` · `https://rottenwifi.com/nested-cross-validation-why-it-matters-and-how-to-use-it-in-python` · `https://jypi.org/topics/machine-learning-with-scikit-learn-1`（三独立教学/技术域，WebSearch 快照逐字：内外环分工、inner best score 禁作最终性能、内层须含阈值/校准/早停/指标选择、StratifiedKFold / GroupKFold / TimeSeriesSplit + embargo、嵌套 CV 修不了重复样本与标签错误；教学立场登记，不作唯一结论来源）。
-- **判非**：`nested cross` / `train-test contamination` / `group k-fold` / `preprocessing leakage` / `temporal leakage` / `cross-validation pitfall` / `feature selection inside` 全库 `SKILL.md` **0 命中**；`data leakage` 1 命中属豆包自留地 `engineering/wb-execute-discipline`（术语表），`leakage` 5 命中分别属 CI 上下文、安全、写作、实验语境，均异命题。与 §9.1/9.2/9.3 变异测试族、§8.x 无 oracle 族分工明确（那条管断言与 oracle，本条管评估流程的独立性）。按 rules/07 去重铁律「优＝加厚现有」，不新建。豆包自留地 **WB 0 落地**。
-
-
+本节全文已下沉至 `references/down_VI_r748A_评估独立性.md`，摘要：保留主题标题与关键判据，详情查存档文件。
 ## 十一、多重检验校正：错误率承诺、依赖结构与 family 边界（r756B 实拉 · 2026-11-15，3 独点）
 
 > 与 §十 r748A（评估管线泄漏让分数虚高）、§九 r743A（变异测试测的是测试套件）、§八（无 oracle 怎么写断言）分工：那三条管**单个分数/单条断言**是否可信，本条管**同时下 N 条判定**时「至少一条显著」的联合假阳性。按 rules/07「优＝加厚现有」不新建。
@@ -488,3 +458,25 @@ version: "1.31.0"
 
 **独点3 报告六件+四条局限，与 VI 既有「量具/异常值/功效」分工**：MetricGate「How to report」逐字六件=计划(n,c,N)/质量基准(AQL,LTPD)/α at AQL 与 β at LTPD/AOQL/ATI/OC 曲线形状。局限逐字四件事=「Does not prevent defective lots from entering production; it only limits the average rate of bad lots」「Assumes random sampling; biased or convenience samples invalidate the probability calculations」「binomial model assumes a stationary defect rate within the lot, which may not hold if the process drifted」「cannot replace process capability analysis」；另「small samples yield flat OC curves that cannot reliably separate AQL from LTPD」。标准=MIL-STD-1916、ISO 2859。分工：§r788B Bland-Altman 管两把尺子读数是否可互换、§r826A Grubbs 管单个异常值是否该删、§r795D 统计功效管「检出效应」、本章管「一批货能不能收」的批决策。验收六件=计划参数/两质量基准/两点风险/AOQL与ATI/OC陡峭度/随机抽样与平稳假设。
 **来源与判非**：`http://sites.saintmarys.edu/~cpeltier/Math241S09/Documents/AcceptanceSampling.pdf`（Saint Mary's College Math241 讲义，WebSearch 全文逐字：批决策定义/计划 n 与 c/OC 曲线二项公式/四参数 p0-p1-α-β/生产者消费者风险）· `https://www.cqeacademy.com/wp-content/uploads/2019/03/03.-Acceptance-Sampling_Pareto.pdf`（CQE Academy 官方培训 PDF，WebSearch 全文逐字：OC 曲线 Pa vs p/二项公式/两风险 5% 与 10%/AQL「worst tolerable process average」/LTPD/MIL-STD-1916 与 ISO 2859）· `https://metricgate.com/docs/acceptance-sampling/`（MetricGate 官方文档，WebFetch 200 全文逐字：二项与超几何公式/n/N<0.10/六步流程/AOQL 与 ATI 定义/完整 n=50 c=2 算例全部数值/六件报告格式/四局限）· `https://nist.gov/publications/confirming-performance-threshold-binary-experimental-response`（NIST TN 2045 摘要，WebFetch 200：二项响应固定样本确认性能阈值与序贯抽样对照；全文 PDF 本地回退禁用未取，如实登记）· 百度百科/科普中国「接受抽样」（WebSearch 逐字交叉：α≈5%、β≈10% 中文口径）。`验收抽样`/`acceptance sampling`/`OC 曲线`/`AQL`/`生产者风险` 全库 SKILL.md 0 专节（§r788B Bland-Altman 是量具一致性异命题）。逐字全文与判非见 `references/r837A_验收抽样计划与OC曲线.md`。
+
+
+## r842A · FDR / BH 校正：控"发现里多少是假的"，不是"有没有假阳性"
+
+**独点1** FDR=E[V/R]（错误拒绝数/总拒绝数期望，0/0 定义为 0），与 FWER（至少一个假阳性概率）之别：FWER 管"有没有"，FDR 管"发现里有多少是假的"；全部原假设为真时 FDR=FWER，真零假设少于总数时控 FWER 必然控 FDR、反之不然——FDR 功效更高、保守度低。
+**独点2** BH 程序(Benjamini-Hochberg 1995)：m 个 p 值升序 p(1)≤…≤p(m)，从大到小找最大 k 使 p(k)≤(α·k)/m，拒绝前 k 个；动态阈值随排名递增（排名越靠后及格线越宽）。BY(Benjamini-Yekutieli)加校正因子 c(m)=Σ1/i≈ln m+0.5772，阈值 p(k)≤α·k/(m·c(m))，适用任意相关但更保守。
+**独点3** 算例 m=6、α=.05：BH 拒绝 p=.010/.015/.005/.014（阈值 .0417/.0333），Bonferroni(.05/6=.00833)只拒绝一个——功效差一个量级。边界：FDR 只保证"平均 FDP≤α"，单次 FDP 可能 100%（complete null 时 FDP 只能 0 或 100%）；正向依赖下 BH 保守；统计显著≠实质重要。
+**来源与判非**：ScienceDirect《Benjamini-Hochberg Method》+ ScienceDirect《False Discovery Rate》（SPM 教材 FDP/FDR 定义与阈值表）+ 百度百科 FDR（BH/BY 公式）（WebSearch 2026-12-01 全文逐字）。与 §r786A E-value（未测混杂敏感性）分工：本条管多重比较。豆包自留地 WB 0 落地。
+
+## r855B · Cohen κ / Krippendorff α：按评分者数与缺失选系数，κ 会被类别不平衡骗
+
+**独点1** 三类选择：Cohen kappa=恰好2评分者、nominal(有序用 weighted kappa)、无缺失；Fleiss kappa=3+评分者、nominal、完整数据；Krippendorff alpha=任意评分者数、任意数据类型(nominal/ordinal/interval/ratio)、原生处理缺失。κ=(p_o−p_e)/(1−p_e)；阈值 Landis-Koch ≥0.61 substantial、alpha ≥0.667 tentative/≥0.80 firm。存疑默认用 alpha(两人 nominal 时退化为 Scott's pi, 无损)。
+**独点2** kappa 悖论：类别极不平衡(95%非欺诈)时双方都猜多数类→原始一致 90% 但期望机会 0.905→κ≈−0.05(比随机还差)。必须同时报观测一致率+完整混淆矩阵+各类别一致率+少数类单独一致率；严重不平衡时报 PABAK 或少数类召回更诚实。示例：1000例900一致、95%多数→κ−0.05——90% 的幻灯片与 κ−0.05 的幻灯片描述同一数据集。
+**独点3** 不一致拆三类分别修：随机抖动(同人隔周重标 5-10% 算 self-agreement→细则模糊/疲劳)、边界分歧(切分点差→明确开闭区间/最小粒度)、系统性偏移(集中在少数类方向一致→校准会+黄金样本复核)。只看一个总数字会把三类混成「再培训」。连续打分(1-5主观)用 ICC 或 alpha 的 interval, Fleiss 不适用。与 §r842A FDR 分工：FDR 管多重比较, 本条管「人工标签本身可信吗」。
+**来源与判非**：MetricGate Cohen vs Fleiss vs Krippendorff(三步选择/阈值/R代码) + StatsTest rater-agreement + 魔搭社区 modelscope.cn/learn/437569(三类不一致/kappa 被不平衡骗) + dataxpower IAA 2026(900/1000算例/BraTS/FDA)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r868C · 辛普森悖论：每个子组都占优，合并后可能反过来——先问分层变量
+
+**独点1** Simpson paradox(1951; Pearson 1899/Yule 1903 先述)：分组看与合并看结论方向相反。机制=混杂变量同时影响分组归属与结果, 且组间样本量/发生率差异大→按人数加权的合并比率被大组主导。经典例：肾结石 A 治法对小结石(93% vs 87%)与大结石(73% vs 69%)都更优, 合并却 B 更优(83% vs 78%)——因医生把重症(大结石)更多分配给较好的 A。代数：b_pooled=[Cov_within+Cov_between]/[Var_within+Var_between], between 与 within 反号且组间距大→合并斜率翻转。
+**独点2** 实例与识别：伯克利 1973 录取(总体男>女, 几乎各院系女>男, 院系是混杂——女性更多申请低录取率院系)；COVID 2020 意大利 vs 中国(粗病死率意>中, 年龄分层后每层都中>意——年龄结构差异)；荷兰 8 院抗生素预防 UTI(合并 RR=0.71 保护, 分层后低发区 RR=2.59、高发区 2.03 均变有害)。触发警句：总体结论与分层结论反向时, 问"是否有什么东西在暗中引导人进不同组、且也影响结果"。
+**独点3** 边界：不是计算错误, 两个趋势都真实但回答不同问题——哪层"正确"由因果问题决定而非统计(Osnabrück MethodsLab)；方向一致也可能被混杂悄悄放大/缩小(amplification), 不分层看不见；分一层不够(按年龄一致还要按收入/饮食/运动分层)。统计学家从不说"没有混杂", 只说"控制这些变量后结论仍成立"。多水平模型 partial pooling 把 within 与 between 分离, 完全合并(complete pooling)才有 Simpson 风险。与 §r830A 生态谬误/§r786A E-value 分工：本条专管"聚合层翻转来自混杂"。豆包自留地 WB 0 落地。
+**来源与判非**：PMC9960320 临床 Simpson 综述(肾结石/荷兰8院/COVID分层数据) + 科普中国辛普森悖论(新药性别/伯克利/失业率) + 中国科普网数据一边保真一边骗人(1314女性吸烟追踪) + 集智百科 + Osnabrück MethodsLab(b_pooled 公式/三情景/与多水平模型联系)（WebSearch 2026-12-01 全文逐字）。

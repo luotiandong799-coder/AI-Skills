@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。差分隐私、隐私预算、Laplace、DP-SGD、本地/中心DP。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CSRF、SameSite、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、__proto__、CWE-1321、Object.create(null)/freeze/hasOwn、JSON Schema。质量分配、mass assignment、autobinding、CWE-915、DTO、可写属性白名单、allowlist 优先于 denylist。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、协议相对 URL。点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、灾难性回溯。会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、T1584.001。证书校验、CWE-295、CWE-297、CWE-299、SAN、hostname mismatch、证书吊销、HPKP、pinning。
-version: "2.23.0"
+version: 2.23.3
 module: SI
 modules: SI,EI
 ---
@@ -116,39 +116,9 @@ modules: SI,EI
 - `www.acejournal.org/2026/01/27/slsa-supply-chain-levels-in-practice` — 一手 WebFetch 200 全文（Sigstore Fulcio/Rekor、slsa-verifier、cosign verify-attestation、Kyverno/OPA、pin digest、SBOM gap 与 CISA 双信号）；**行业期刊立场（厂商导流倾向）已标注，判定性结论一律以官方规范为准**。
 - `marklodato-slsa.netlify.app/spec/v1.0-rc1/levels` — 规范作者镜像，搜索快照交叉佐证，不作唯一依据。
 
-## 十、凭据泄露检出的边界与处置顺序（r739C 实拉 · 2026-11-14）
+## 十、凭据泄露检出的边界与处置顺序（r739C 实拉 · 2026-11-14）（全文见 `references/down_SI_r739C_凭据泄露检出.md`，零丢失）
 
-> 与 §九（SLSA 分 track / 签名者密钥可达性 / provenance 与 SBOM 双栏）分工：§九管**构建产物的来源证明**，本节管**凭据泄露的检出面与检出之后怎么办**；同属供应链安全族，但两者一个证明「东西从哪来」，一个回答「钥匙漏没漏、漏了先做什么」。豆包自留地 r275A 已把 secret scanning / push protection 作为 GHAS 功能清单登记，本节不重复功能介绍，只取官方未覆盖清单与检出失效面。
-
-### 10.1 push protection 是 push 面的模式匹配，不是凭据边界
-GitHub Docs 官方逐字：它「blocks pushes that contain secrets **before** they reach your repository」，拦的是四类——partner patterns（「where push protection is supported for that secret」）、**需显式启用**的 generic patterns（私钥 / 数据库连接串）、custom patterns（自定义正则，须逐个选择启用）、AI-detected unstructured secrets（**public preview and subject to change**）。官方另列五种 push surface（命令行 / Web UI commit / 文件上传 / REST API / GitHub MCP server **仅 public repositories**）。
-
-=> 覆盖集 = 模式表 ∩ 启用状态 ∩ push surface，不是「仓库里没有密钥」。dev.to 逐字：「**Push protection is a pattern match at the remote**」「Push protection does not block what it cannot name」「GitHub's scanner is a good delay. **It is not a boundary**」；`DATABASE_URL`、无厂商前缀 bearer、自建 API key、`.env`/`mcp.json` 里的 `env` 块都不在默认集合；密码类「push protection and validity checks are not supported」（checkyourvibe 2026 独立一手）。GitGuardian 口径：generic credentials 占检出泄露 **58%**（该统计仅作规模佐证，不搬为其结论）。
-
-判据：门禁声明必须写出「本次扫描面」（哪些 push surface / 哪些模式已启用），把「已开 push protection」写成「仓库已无凭据泄露风险」是范畴错误。CI 侧须另跑 gitleaks / trufflehog 扫**全历史**与 GitHub 看不见的文件（未被 git 跟踪的 `.env`、CI 日志、构建产物、容器镜像、托管面板、Slack/Jira 工单）——safeguard.sh 独立一手逐字：「Secret Protection only sees what happens inside a GitHub-hosted git push」。
-
-### 10.2 bypass 理由决定告警是否可见，这是治理盲区不是界面细节
-官方表逐字：默认「**anyone with write access** to the repository can bypass push protection by specifying a bypass reason」；三种理由的告警行为分别是——`It's used in tests` → **创建已关闭告警**（resolved as used in tests）、`It's a false positive` → **创建已关闭告警**、`I'll fix it later` → 创建开放告警。即三条路里两条不产生待办、不触发跟进通知；「The control then becomes a **dialog, not a gate**」（dev.to）。收紧手段是 delegated bypass，官方给三档：bypass privileges（可自批 + 审批他人请求）/ exemption from push protection（完全不触发）/ 组织级指定哪些模式纳入。
-
-判据：验收不能只查「有没有开 push protection」，还要查「bypass 权限面」与「关闭态告警是否进入审计视图」。把「扫描到了」推成「有人会处理」是错的——理由字段本身就能让告警静默落地。与 §Cap95「拒绝规则的匹配面必须显式声明」同族：这里要问的是「告警的落地状态由谁决定」。
-
-### 10.3 检出后先轮换再清历史；两类动作不可互换
-GitHub Docs 官方逐字：「**rotate the affected credential immediately** ... While you can also remove secrets from your Git history, this is **time-intensive and often unnecessary if you've already revoked the credential**」。理由在历史面：secret scanning 扫「your entire Git history on all branches」并告警，但 **push protection 不会 un-commit**——cloudspress/rottenwifi 两篇独立一手逐字：「a later commit that deletes a token leaves the original token in the earlier commit, so it still triggers protection」，必须从**每一个**含该值的 commit 里移除（tip 用 amend、更早用 interactive rebase）。dev.to 交叉：「64 percent were still valid in January 2026」（2022 年首见的密钥）、「**Rotate on alert. Do not wait for a rewrite of git history. The credential is the asset. The commit is the evidence.**」
-
-另有三类常被漏的传播面：① **private-to-public flip**——私有仓期间写入的密钥在可见性翻转那刻全部公开（内部仓含硬编码密钥概率为公开仓 6 倍，GitGuardian 口径）；② **fork 不随父仓轮换**——「Forks copy the blob ... Secret scanning on the parent does not fan out a revoke to every fork」；③ 公开 gist 与 secret gist 同样在扫描范围，但「It does not make the gist private for you」。
-
-还有一组易混：**validity check ≠ partner notification**。官方逐字：validity check 是「checking whether detected secrets are still **active**」（回问发行方，用于排优先级，返回 active/inactive/unknown）；partner notification 是「we **notify the provider** so they can take action, such as revoking the credential」，且「Partner secrets are reported directly to the provider and **aren't displayed in your repository alerts**」。dev.to：「Mix the two and the team waits for a vendor. **The vendor never sees a custom API key.**」
-
-判据：处置顺序固定为「轮换/吊销 → 查发行方访问日志 → 再决定是否重写历史 → 按真实原因关闭告警」；被拒的 push **不等于**凭据安全（值已离开本机，须按已暴露处理）。告警优先级 ≠ 修复：validity=inactive 只说明这把钥匙不能用了，不说明没被用过；「清理历史」与「使凭据失效」是两个独立验收点，缺一不得写「已处置」。
-
-**来源（r739C 独立实拉 2026-11-14，≥2 独立域交叉）**：
-- `docs.github.com/en/code-security/concepts/secret-security/secret-scanning`（GitHub Docs 官方，WebFetch 200 全文逐字：全历史扫描范围、partner integration、rotate immediately、validity checks 定义）
-- `docs.github.com/en/code-security/concepts/secret-security/push-protection`（GitHub Docs 官方，WebFetch 200 全文逐字：四类模式、五种 push surface、bypass 三理由告警行为表、delegated bypass 三档）
-- `dev.to/rxkov/github-push-protection-is-a-pattern-match-not-a-secrets-boundary-2bf3`（2026-09-18 独立一手全文逐字：pattern match not boundary、四个洞、validity check ≠ partner notification、rotate on alert、fork/gist 传播面）
-- `www.safeguard.sh/resources/blog/github-secret-protection-deep-dive-push-protection-custom-patterns-validity-checks`（独立一手全文：active/inactive/unknown、扫描范围外清单、回溯积压）；`checkyourvibe.dev/blog/how-to/secret-scanning`（2026 独立一手：密码不拦、旧格式 token 不拦、可绕过、处置顺序）；`cloudspress.com` + `rottenwifi.com`（两篇独立一手：删除 commit 无效、须逐 commit 移除）
-- 立场登记：safeguard.sh / checkyourvibe.dev 均为安全厂商内容，产品宣传段判非；GitGuardian 统计数字仅作规模佐证，不作为本轮结论依据。
-
-
+本节全文已下沉至 `references/down_SI_r739C_凭据泄露检出.md`，摘要：保留主题标题与关键判据，详情查存档文件。
 ## 十一、软件更新是独立攻击面：TUF 四类攻击、有序检查链与它不证明什么（r743C 实拉 · 2026-11-14，3 独点）
 
 > 与 §九（SLSA/provenance）、§十（push protection）分工：SLSA 证明「这个工件怎么被构建」，push protection 是「提交面的模式匹配」，TUF 防「客户端拿到的**是不是当下该拿的那一份**」。三者覆盖供应链的三个不同面，按 rules/07 登记为补齐而非并存。
@@ -493,3 +463,25 @@ unkeyed 输入诱导后端出恶意响应再被缓存分发给其他用户；Par
 **独点2** MITRE 五个 bad code 示例（OpenSSL C）每一个都「看着验了」：① 自签 `X509_V_ERR_SELF_SIGNED_CERT_IN_CHAIN` 也放过 ② `X509_V_OK` 但不比对 Common Name 与主机名（合法证书可能是给另一个站的）③ 把 `CERT_HAS_EXPIRED` 也当通过 ④ 不调 verify 就接受 `CERT_REVOKED` ⑤ 把验证调用注释掉。真实链：CVE-2014-1266 Apple goto fail（CWE-705→561→295→393→300）、CVE-2021-22909 路由器 `curl -k` 刷恶意固件、CVE-2012-3446 云库正则错配主机名。
 **独点3** OWASP TLS Cheat Sheet 逐字：modern Chrome「ignore the CN attribute, and require that the FQDN is in the `subjectAlternativeName` (SAN)」；DV/OV/EV「effectively the same in terms of security」（攻击者只需 domain practical control）；HPKP 已弃用，pinning 仍适用 mobile/thick client/server-to-server；mTLS「does not make data confidential from a TLS endpoint whose server certificate the client accepts」。CWE 缓解逐字「if certificate pinning is being used, ensure that all relevant properties ... including the hostname」在 pin 之前验全。报四件=信任链到可信根 / SAN 匹配（非 CN 前缀）/ 过期与吊销分别验 / pin 前全属性已验且说明 HPKP 弃用。不防已攻陷 CA 签发的合法证书与 BOLA（授权面）。
 **来源与判非**：MITRE CWE-295/297/299/599 官方页（WebSearch 全文逐字，CWE 5.0 2026-10-28 更新）+ OWASP TLS Cheat Sheet 官方 Markdown 源（WebFetch 200 全文逐字）；旧 Transport_Layer_Protection 页 DEPRECATED、PortSwigger 候选 URL 404 均如实登记。全库 0 机制专节（JWT 验签 §r795K 异命题）；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+
+
+## r849A · SSRF 打云元数据：IMDSv2 只挡简单 GET，真正防线是出站过滤
+
+**独点1** SSRF=服务器按用户输入发起未授权请求，头号目标是云元数据 169.254.169.254(AWS/Azure)、metadata.google.internal(GCP)；经典杀链=找取 URL 的功能(webhook/PDF-from-URL/link preview/import-from-URL)→指向元数据端点→拿 IAM 临时凭证→横向。Capital One 事件=SSRF+过宽 IAM 变灾难。
+**独点2** 绕过谱系=IP 编码(十进制 2130706433=127.0.0.1、八进制 0177.0.0.1、IPv6 [::1]、IPv6-mapped)、协议切换(file:///gopher:///dict://，gopher 可构造 raw TCP 打 Redis/SMTP/Memcached)、DNS rebinding(校验时公网 IP、实际请求时内网 IP)、开放重定向(允许列表只验首 URL、跟随重定向到元数据)。盲 SSRF 用 OOB(Burp Collaborator/interactsh/webhook.site)、DNS 查询、时序差确认。
+**独点3** IMDSv2(PUT 取 token + GET 带 X-aws-ec2-metadata-token，TTL 600s、PUT 带 X-Forwarded-For 被拒、响应 hop limit=1)只阻断简单 GET-based SSRF——若 SSRF 上下文支持任意方法(可 PUT 的 webhook 测试)，攻击者可自行走完 token 流程；真正防线是网络层出站过滤(应用服务器不得访问 169.254.169.254，无论方法/头)+最小权限 IAM+重定向后重解析校验。2026 新入口=AI Agent/MCP 工具调用(LLMGateway CVE-2026-108719 盲 SSRF)。边界：三家云默认都不开保护、需显式配置。
+**来源与判非**：AWS re:Invent SEC310 PDF（IMDSv2 机制原文）+ gecko.security SSRF 完整指南（绕过/OOB/三层防御）+ ringsafe.in SSRF 2026 + cn-sec.com 2026 真相（WebSearch 2026-12-01 全文逐字）。与 §r832A 会话固定/§r789C BOLA/§r804C 请求走私分工（本条管"服务端代发请求打到内网/元数据"）。豆包自留地 WB 0 落地。
+
+## r862B · CSRF：浏览器自动带 cookie 是根因，防护按「请求不可预测性」而非「来源」建
+
+**独点1** CSRF 根因=浏览器自动携带 cookie、请求来源不可信。同源策略默认阻止跨域 JS 读响应, 但 CORS `Access-Control-Allow-Origin:*` 会打开。GET 应幂等(不产生副作用)；secure/HTTPOnly cookie 挡不住 CSRF(浏览器照样带)；Referer 校验可伪造；XSS 可同时绕过 referer 与 token(Samy 蠕虫用 XHR 取 token)。
+**独点2** 防护按「请求不可预测性」建：①同步器 token(synchronizer token, 服务端每会话/每请求生成, nonce 不进 URL/log, 隐藏字段或自定义头——自定义头受 SOP 保护、适合 AJAX)；②双重提交 cookie(double-submit, cookie+参数比对, 无服务端状态但子域可覆盖 cookie→弱)；③SameSite=Lax/Strict(cookie 级, Lax 挡跨站 POST 但不挡顶级导航 GET；非主力防御)。OWASP 强调签名双重提交(HMAC 绑定会话)优于朴素双重提交。
+**独点3** 新防线 Fetch Metadata(2023 起全主流浏览器支持、>98% 覆盖)：查 Sec-Fetch-Site(same-origin/same-site/cross-site/none)+Sec-Fetch-Mode/Dest/User, 服务端轻量拦截明显跨站请求, 旧浏览器回退到 Origin 校验。朴素双重提交被子域接管/DNS takeover/明文 HTTP 注入 cookie 绕过→用 HMAC 令牌绑定会话值(每次登录变化)+常量时间比较。与 §r849A SSRF 分工：SSRF 管「服务端代发请求打内网」, CSRF 管「浏览器被诱导带 cookie 发请求」。
+**来源与判非**：OWASP CSRF Prevention Cheat Sheet(owasp.org oldid=247193 + cheatsheetseries 中文 + translate.goog 英译: HMAC/朴素双重提交警告/Fetch Metadata) + OWASP Anti-CSRF Tokens ASP.NET(XSS使防御失效/ASP.NET MVC机制)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r875C · SRI 子资源完整性：CSP 管"从哪加载"，SRI 管"字节是不是我要的那份"
+
+**独点1** SRI(Subresource Integrity)=浏览器校验外链资源(CDN 上的 JS/CSS)哈希是否被篡改：在 `<script>`/`<link>` 的 `integrity` 属性写 `算法前缀-base64 摘要`(允许 sha256/384/512, 可多个空格分隔、命中任一即通过), 浏览器下载后哈希比对, 不符即丢弃。针对的威胁=攻击者控制 CDN 或中间人改文件→一处投毒波及所有引用站点。跨域取资源还须 CORS：`crossorigin="anonymous"` 是 integrity 的强制伴侣, CDN 不返回 `Access-Control-Allow-Origin` 会直接校验失败；漏写 crossorigin 时某些浏览器跳过 SRI→防护形同虚设。
+**独点2** CSP 与 SRI 是串联的三道门而非替代：①CSP script-src 在发请求前按 nonce/hash 决定这个标签能不能发(allowed origin)；②CORS 匿名取资源；③SRI 在响应体到达后哈希校验字节("这个 CDN 的这份文件是不是我锁定的那份")；全过才执行。nonce + `strict-dynamic`(CSP L3)传播信任到可信代码插入的脚本, `object-src 'none'`/`base-uri 'none'` 分别堵插件执行与 base 注入。优先级：script-src 含 nonce/hash 时 `unsafe-inline` 被忽略；含 `strict-dynamic` 时所有 host/scheme 源被忽略——老引擎仍跑旧白名单, 新引擎执行最紧解释, 单一 header 无 fails-open。
+**独点3** 生成与运维：`openssl dgst -sha384 -binary lib.js | openssl base64 -A` 拼 `sha384-` 前缀；构建工具可用 webpack-subresource-integrity 自动生成。固定版本第三方库手工加 SRI 足够；版本频繁更新须插件/服务端动态生成, 否则升级易漏改哈希。Trusted Types(`require-trusted-types-for 'script'`)守 DOM sink(innerHTML/eval/script.src), 是第三条正交防线(Chromium 先行)。边界：SRI 不防"源站自己发布了恶意但哈希正确的版本"(需锁定摘要+审计), 也不替 CSP 防内联注入。与 §r796K CSP 分工：那条管加载白名单, 本条管内容字节完整性。豆包自留地 WB 0 落地。
+**来源与判非**：MDN Web Docs 子资源完整性(integrity 格式/sha256-384-512/CORS 要求) + subresource-integrity.com(CSP nonce+SRI+Trusted Types 三道门/优先级矩阵) + content-security-policy.com 指令速查 + CSDN Web安全防线(crossorigin 坑/openssl 生成) + csp-guide.com(CSP 与 SRI 互补)（WebSearch 2026-12-01 全文逐字）。

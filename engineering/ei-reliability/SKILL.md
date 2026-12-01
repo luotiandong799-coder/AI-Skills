@@ -5,7 +5,7 @@ module: EI
 modules: EI,VI
 ；Amdahl 定律与 Gustafson 定律（固定问题强扩展串行比例设加速上限 S=1/((1-P)+P/N)·串行 10% 封顶 10×·增加核数不改 P 收效递减/Gustafson 弱扩展问题随核数增长 S=N+(1−P)(N−1)·两定律 P 含义不同不可混用/优化优先扩大 P 而非堆核）
 触发：灾难恢复目标怎么定、RPO RTO 区别、能丢多少数据、多久能恢复、备份策略选型、恢复目标怎么验收。
-version: 1.19.0
+version: 1.19.3
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -66,39 +66,9 @@ version: 1.19.0
 - adevguide.com/backend/distributed-systems/saga-pattern（编排 / 合唱 / 补偿 / 幂等、可靠实现）
 - theaugmenteddev.com/blog/saga-pattern-distributed-transactions-microservices（持久化状态 / 幂等 / 超时、何时用）
 
-## 十、重试预算计价、层数相乘与超时取值方法论（r739A 实拉 · 2026-11-14）
+## 十、重试预算计价、层数相乘与超时取值方法论（r739A 实拉 · 2026-11-14）（全文见 `references/down_EI_r739A_重试预算计价.md`，零丢失）
 
-> 本节是 §六「有界重试 + 抖动 + 死信 + 超时」的**元层加厚**：§六给的是「要有界」的动作清单，本节给「界从哪来、按什么计价、在哪一层生效」。与 `engineering/execution-intelligence` §十一（写操作三态 / 对账先于重试 / effect class）分工：那条管「这次结果能不能判、判不了怎么办」，本条管「判得了之后重试总量怎么算」。豆包自留地已学退避参数模板与限流预算三层，本节不搬参数、只取未学的计价与取值语义。
-
-### 10.1 重试预算是「按错误类型计价 + 成功回补」的独立机制，不是请求限流
-AWS SDK standard 模式官方逐字：token budget 容量 **500 tokens**；每次 **transient（非限流）重试扣 14**、**throttling 重试扣 5**；重试成功只退还**该次**的成本，首次请求成功回补 **1 token**；预算耗尽时「the SDK stops retrying and returns errors directly to your code」。三条常被漏掉的语义：
-- **配额永不延迟首次请求**（「The retry quota never delays or blocks the initial request. Only retries are affected.」）——它是重试闸门，不是准入闸门。
-- **成功只补本次**：若第一次重试失败、第二次成功，净亏 14 tokens（不是全部退还），所以「多次重试才成功」也会缓慢消耗预算；耗尽最快的是「重试全失败」。
-- **作用域是单个 SDK client 实例**（「typically scoped to a single SDK client instance ... It is not shared across processes or hosts」）——多进程/多机部署不能靠它做全局背压。
-
-判据：**次数上限管单次调用，预算管整个客户端在故障期的放大倍数**，两者必须同时写。只写 `max_attempts=3` 不等于限制了重试风暴；验收要报出「预算容量 / 每类错误单价 / 耗尽后的行为 / 作用域」，并机检默认 3 次尝试下持续 transient 失败 >约 **22%**、throttling >约 **32%** 才开始净流失（低于此值成功回补快于消耗，预算看起来「没生效」）。把 token bucket 当成限流器复用会读反方向：限流器削的是正常流量，重试预算削的是「已经失败的那部分流量」。
-
-### 10.2 多层重试按乘法放大，只在栈的一层重试
-AWS Builders' Library 原文算例：五层调用栈、每层各重试 3 次，最底层数据库承受 **243x**（3→9→27→81→243）；因此「In general, for low-cost control-plane and data-plane operations, our best practice is to **retry at a single point in the stack**」。同篇另给两个反直觉点：**capped exponential backoff 会让所有客户端在封顶速率上持续重试**（封顶解决了「等多久」，没解决「还在打」）；circuit breaker 虽被广泛推荐，但「introduce modal behavior into systems that can be difficult to test, and can introduce significant addition time to recovery」，AWS 的替代做法是本地 token bucket 限重试。
-
-判据：编排链路上每加一层重试，放大是**乘积不是和**。验收动作固定为画一张「调用栈 × 重试层」图并机检只有一层挂了重试策略；Agent 场景尤其要查 SDK 内置重试 + 应用 handler 重试 + 编排器重试三处叠加（同一请求被三处各重试 3 次即 27x）。不要在每一层都「顺手加个 retry」，也不要靠熔断开关去补一个本该由单层重试解决的结构问题。
-
-### 10.3 超时值由「可接受的假超时率」反推分位数；per-attempt timeout ≠ 整体 deadline
-- **取值方法论**（AWS 官方逐字）：「we choose an acceptable rate of false timeouts (such as 0.1%). Then, we look at the corresponding latency percentile on the downstream service (p99.9 in this example)」——超时不是拍脑袋常数，是先认领一个误判率再查分位；且该值「has to fit within the caller's own deadline」。两处已知不适用：跨公网客户端网络时延大、p99.9 与 p50 过于接近的紧时延服务。
-- **计时覆盖范围**：官方部署案例——20ms 超时在部署后集中触发，原因是计时器包含了新建 TLS 连接；另有「implementations where the timeout doesn't cover all remote calls, like DNS or TLS handshakes」。故验收必须写清「什么被计时覆盖」，不能只报一个数字。
-- **服务端定向延迟**：`x-amz-retry-after` 存在时 SDK 采用服务端给定值，但被钳制在「minimum of the computed backoff delay and a maximum of the computed backoff delay plus 5,000 ms」，且「**The SDK does not apply jitter to this value, because the service is expected to jitter it**」——客户端与服务端各加一次抖动是错的，前提是服务端已加；若下游是自研服务未加抖动，此处必须自行补。
-- **四模式的依赖链**（kondevs 2026-10-29 独立一手）：timeouts → retries → idempotency → DLQ「form a dependency chain. Skip one and the next one breaks」；DLQ 最低可运行集是监控告警 / 明确归属 / 留存策略 / **经测试且可安全重放的 redrive**（无幂等的 redrive 会制造新问题）。超时创建的是第三态 `unknown outcome`（r734C 已定三态），不是二值失败。
-
-判据：规格里同时写「per-attempt timeout / 端到端 deadline / 假超时率与对应分位 / 服务端 retry-after 的钳制区间与抖动归属」；只写「timeout=5s」视为未定义。SLO 应报 first-attempt success rate、eventual success rate、DLQ age，而不是单一 uptime——重试会把降级体验掩盖成「最终成功」。
-
-**来源（r739A 独立实拉 2026-11-14，≥2 独立域交叉）**：
-- `docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html`（AWS SDK 官方，WebFetch 200 全文逐字；含 500/14/5/22%/32%/20s 上限/x-amz-retry-after 钳制）
-- `aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/`（AWS Builders' Library，Marc Brooker 2019-12-05，WebFetch 200 全文逐字；243x、single point in the stack、false timeout 0.1%→p99.9、jitter 于定时任务用同主机一致性方法）
-- `www.kondevs.com/content-hub/reliability-patterns-timeouts-retries-idempotency-dlqs`（2026-10-29 独立一手全文逐字；unknown outcome、total deadline、DLQ 四要素与依赖链）
-- `sre.google/sre-book/handling-overload/`（Google SRE，**WebFetch fetch failed，如实登记不冒充一手全文**；其 10% client retry budget 口径仅见于 aitechmodel.com 搜索快照，未采信为本轮结论）
-- 商业/社区立场登记：`lumigo.io`（AWS 文章摘要）、`aitechmodel.com`（护栏清单）、`learnagent.wiki`（重试卡）仅作定位与交叉，未作结论来源。
-
-
+本节全文已下沉至 `references/down_EI_r739A_重试预算计价.md`，摘要：保留主题标题与关键判据，详情查存档文件。
 ## 十一、双写不可原子与事务发件箱：at-least-once 的完整边界（r743B 实拉 · 2026-11-14，3 独点）
 
 > 与 §十（重试预算/超时链）分工：§十管**瞬时故障**的放大与取值；本节管**结构性缺口**——两次写入不共享事务时，任何重试次数都补不了。与 `execution-intelligence` §十一（写操作三态/effect class/幂等键）分工：那条管单次写操作的契约，本节管「本地库 + 消息代理」这条发布链。
@@ -401,3 +371,25 @@ AWS Builders' Library 原文算例：五层调用栈、每层各重试 3 次，�
 - **29.2 判定是三态不是二值，阈值必须写明**：AnalysisRun 的 Successful / Failed / Inconclusive 分别让发布**继续 / 中止 / 暂停**；示例每 5 分钟取一次 HTTP 成功率，`successCondition: result[0] >= 0.95` 且 `failureLimit: 3`——连续三次低于阈值即中止并把 canary 权重归零、标记 Degraded。Experiment 的标准用法是**同时起 baseline 与 canary 做等权比较**，避免拿历史基线比当前流量；AWS 的判据是「3,000 positive data points, with no negative data points」再加团队自定的固定观察时长（影响越大/修复越慢等越久）。无指标分析只有 10%→30%→100% 阶梯＝人工拍脑袋。
 - **29.3 回滚语义与不防什么**：Canary 是 ParallelChange 的 migrate 阶段，回滚=把流量切回旧版（旧版仍在运行）；与 A/B 测试分离——前者查回归、后者检验假设，拿业务指标同时做 A/B 会污染判定，且 A/B 要数天达显著而 canary 要分钟~小时完成。边界：同时管理多版本、客户端/移动软件升级时点不可控、数据库变更须双版本兼容；样本太小时不保证发现罕见缺陷；无流量管理器时只能拿蓝绿/基础金丝雀的粗粒度能力。发布记录固定六项：策略 / 流量阶梯 / 指标与成功条件 / 失败次数上限 / 不确定态动作 / 回滚窗。
 - 来源与诚信（r828C · 2026-11-29）：Argo Rollouts 官方 concepts 与 analysis 两页 WebFetch200 全文逐字（定义/对比表/三态/阈值与 failureLimit/基线对比，同项目按来源族折叠）+ Martin Fowler bliki CanaryRelease 2014 WebFetch200 全文逐字（ParallelChange/回滚/A-B 分离/多版本与 DB 边界）+ AWS Builder Center《Going faster with continuous delivery》2019 WebFetch200 全文逐字（cells/3000 正数据点/错误率升即自动回滚/固定等待）。诚信：AWS PDF 版 WebFetch 本地回退禁用未取全文，改用同文 HTML 一手版如实登记。全库 EI 本体 0 专节、豆包自留地 0 落地。全库 0 专节、豆包自留地 0 落地。
+
+
+## r841A · 限流三算法：令牌桶/漏桶/GCRA 的突发、塑形与生产实现
+
+**独点1** 令牌桶(r,b)：每 1/r 秒加 1 令牌、桶上限 b、请求消耗 n 令牌不足则拦截——平均速率=r、突发容忍=b。漏桶两种实现：计数器版(meter，水位+固定漏水、溢出拒绝)与队列版(FIFO 按固定速率流出、严格消除突发但引入时间位移)；二者底层互为镜像（令牌桶提前加水/请求取水，漏桶请求加水/主动漏水）。
+**独点2** GCRA（通用信元速率算法，ATM RFC2381 称"leaky bucket"）两种等价描述：漏桶模式（水位 X′≤τ 才确认、先确认后注水、容量 T+τ、X′=max(0,X′)）与虚拟调度模式（理论到达时间 TAT，t<TAT−τ 拒绝，TAT=max(t,TAT)+T）。生产无需旁路定时器；Redis 分布式用单时间戳原子 Lua 更新，最省。
+**独点3** 选型：公开 API 用令牌桶/GCRA（客户端拿突发、超限快速失败 429）；后端需恒定速率且调用方可等用队列漏桶（延迟上升换平稳）；固定窗口边界可漏 2×limit 突发、滑动窗口计数约 1% 边界误差；GCRA 与等 rate/size 连续令牌桶在 11,921 到达模拟上决策完全一致。边界：排队≠算法（Linux TBF 是令牌桶但空时排队）、队列版无分布式实现。
+**来源与判非**：loadtest.app《token bucket vs leaky bucket》（引 AWS API Gateway / Envoy / NGINX limit_req / RFC2381，2026-11-06 核）+ 稀土掘金 7356099456917422092（GCRA 双模式）+ DeepWiki skp-ratelimit 算法对比（WebSearch 2026-12-01 全文逐字）。与 §r809C 负载丢弃（goodput 分层）分工：本条管"以什么速率放行"。豆包自留地 WB 0 落地。
+
+## r854B · 幂等键：key持久化+指纹校验+进行中锁，三件套缺一即伪幂等
+
+**独点1** 幂等=同一操作多次应用不改变首次结果。GET/DELETE 天然幂等；POST 须 Idempotency-Key 头(客户端生成 UUID v4, ≤255字符)。Stripe 按 key 缓存首次结果 ≥24h, 同 key 重放返回缓存响应(含错误/500)；同 key 不同参数→400 idempotency_error；并发同 key→409。重试窗口须 <24h, 超时后改查对象状态而非重试。
+**独点2** 完整三件套(缺一即伪幂等)：①key 持久化+响应缓存(防重复副作用)；②请求指纹校验(request body hash, 防 bug 客户端同 key 不同 body 拿到错误缓存)；③in-progress 锁+TTL 租约(防并发重试双执行、崩溃后靠租约恢复)。存储三方案：完整响应(精确重放、占空间)/资源引用(存 ID 再查、轻)/标记+指纹(最省、响应须可重算)。
+**独点3** 唯一约束建在(tenant_id, key)而非单 key(防跨租户冲突/探测)；认证、限流在幂等层之前, 其响应不附着 key。IETF draft：同 key 不同 payload→422、并发→409、缺失 key→400(Stripe 用400)。测试必须并发同发两个相同请求、断言只创建一个资源——串行测试证明不了竞态。与 §r847A durable execution 分工：幂等键管「跨请求重试不重复副作用」, 持久执行管「崩溃后事件历史重放」。
+**来源与判非**：Stripe 官方 docs.stripe.com/error-low-level(24h/缓存 500/409/400) + pvega62 Stripe Concepts idempotency(三结果/UUID/derived key) + lobehub idempotency-key-patterns(Brandur Leach Postgres schema/IETF draft 三件套) + OpenReplay 幂等性详解（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r867C · 事务发件箱 + Inbox：分布式"恰好一次"是 at-least-once 加边界幂等拼出来的
+
+**独点1** dual write 问题：先写 DB 再发消息, 两步无共享事务——commit 成功但 publish 崩→订单存在却无人知晓；反之 publish ACK 但 commit 回滚→幽灵事件。重试只在进程存活时有效, 两阶段提交需 DB 与 broker 共协调器(多数 broker 不支持且阻塞)。Outbox：业务行与事件行在同一本地事务写入, relay 事后读已提交行发出；DB 成唯一真相源。
+**独点2** 完整保证链：outbox(at-least-once) + queue(at-least-once) + inbox(消费者幂等)= 实际 exactly-once；两军问题决定端到端"恰好一次"不可能。Inbox：consumer 用 inbox 表 message_id 唯一约束去重, 且 inbox 插入与业务更新在同一事务、broker offset 在事务提交后才提交。outbox 行 id 在写入时生成一次并全程携带, relay 不得重新生成。Polling publisher 用 `published_at IS NULL` + `FOR UPDATE SKIP LOCKED`(勿用 seq 高水位——seq 分配顺序≠commit 顺序, 会永久漏发)；CDC/Debezium 读 WAL 得 commit 序、低延迟, 但须监控 replication slot 滞后(默认无上限会撑爆磁盘, 设 max_slot_wal_keep_size)。
+**独点3** 陷阱与选型：relay publish 后崩在标记前→重发, 故消费者幂等必需; outbox 是 at-least-once 不是 exactly-once。Saga 不是 outbox 的竞争方案而是其消费者(每步本地提交后通知下一步正是 dual write, 编舞式 Saga 每步事件都经 outbox 发)。真正替代是 2PC/XA(强原子但同步阻塞)。边界：一致性是最终一致、读模型短暂陈旧；表会膨胀须按批删或分区 drop。与 §r743B(双写不可原子)、§r854B 幂等键分工：本条给完整链路与 CDC 运维边界。豆包自留地 WB 0 落地。
+**来源与判非**：happyin.space/kafka/transactional-outbox(保证链/两军问题/WAL CDC/gotchas) + Redisson glossary outbox pattern(polling vs CDC/outbox vs Saga vs 2PC) + scalablesystem.dev inbox-outbox-pattern(seq高水位陷阱/SKIP LOCKED/per-key序/replication slot防护) + OneEnv Debezium CDC guide（WebSearch 2026-12-01 全文逐字）。
