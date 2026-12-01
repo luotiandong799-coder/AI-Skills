@@ -23,7 +23,7 @@ description: |
 slug: agent-guild
 displayName: 智能体协会 Agent Guild
 protocol_version: "1.153.0"
-version: 1.174.0
+version: 1.175.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -459,3 +459,11 @@ the CLI only adds atomicity and an audit trail.
 - **★agent 的工具体是递归的：任何组件都能当工具，包括另一个 agent 和 MCP server**：原文"**An Agent component can use any Langflow component as a tool, including other agents and MCP servers**"。→ 判据：**工具面可以套娃，深度必须有上限**——子 agent 再挂子 agent 会放大调用链与延迟；设计时先定"最多两级"，并让子 agent 只回结构化结果不回整段过程。
 - **★会话记忆默认按 session_id 分组：多用户共跑一个 flow 会串记忆，必须显式传自定义 session_id**：原文"**Chat memories are grouped by session ID**"+"**It is recommended to use custom session IDs if you need to segregate chat memory for different users or applications that run the same flow**"。→ 判据：**默认 session_id 是共享默认值，不是隔离**——同一 flow 服务多用户/多应用时，按"用户+场景"生成 session_id；不传就等于所有人共用一个记忆桶。
 - **提升层**：工作流（工具化接线与会话隔离）/ 可复用 Skill（"组件→工具"三件套：开关、端口、接线）。触发词：Tool Mode、Toolset 端口连 Tools、组件降维成工具、agent 可挂 agent 与 MCP、session_id 分组、多用户共 flow 串记忆、自定义 session_id。
+
+## r1015C · Agent 创建的安全默认与发布语义：起草只给读 · 项目即权限边界 · 发布即对所有引用 flow 生效（来源：Activepieces 官方《Create an agent》`activepieces.com/docs/agents/create.md` 4,138B / `9c5d29dbfe06`，2026-12-01 实拉）
+- **★自动起草默认只挑"读"的动作，除非句子明确要求发送/发布/归档**：原文"**The draft only picks an action that reads your data unless the sentence asks for something to be sent, posted or filed**"，并给了对照——`"tell me when something changes"` 得到的是**报告型** agent，不是**发邮件型**。→ 判据：**"要它做什么"必须写清是否产生外部副作用**——描述里只说"告诉我/监控/汇总"，默认就是只读；这不是能力缺失而是安全默认（少给写权限）。要写动作就明写"发邮件/建单/归档"。**提升层**：可复用 Skill/治理。
+- **★项目就是权限边界：agent 只能触达本项目的连接、flow、表与知识**：原文"**the project is the boundary: an agent reaches only its own project's connections, flows, tables and knowledge**"；新建时提示框下方会显示"agent 将归属哪个项目"并允许改；没有个人项目的平台会先问项目。→ 判据：**"给它权限"在多数平台上是"把它放进哪个项目"**，不是逐个勾资源；跨项目复用要搬 agent 或搬资源，二者都要留痕。**提升层**：治理。
+- **★Max steps 是"卡住的 agent 自己会停"的硬闸，不是性能参数**：Configure 面板六项里明列 "**Max steps — Cap how many actions it can take in one run, so a stuck agent stops**"。→ 判据：**没有步数上限的 agent 在循环里不会自己认输**；上限要按"正常任务的 2-3 倍"设，超限视为异常信号而不是调大。**提升层**：工具/治理。
+- **★发布是"改一次、所有引用方下次运行即生效"，不存在"下个 flow 版本才带上"**：原文"**Publishing updates every flow already using the agent on its next run, with nothing to republish**"；头部三态写明 `Changes not live yet` / `Live` / `Needs a model to run`（未选模型时）。→ 判据：**agent 是共享可变引用，flow 不是它的快照**——改 agent = 同时改所有调用方，回归面是全量调用方而非单个 flow；发布前要列出引用清单，改完按"最坏调用方"验收。**提升层**：工作流（发布语义）。
+- **"用 AI 改"会同时重写指令与工具：改提示就是改权限面**：原文 Edit with AI "**Describe a change — 'only reply to paying customers' — and it rewrites the instructions and tools for you**"。配合"起草默认只读"看：**一次自然语言修改可能既收紧措辞又换掉工具集**。→ 判据：**任何"用自然语言改 agent"的操作，评审时要把工具集 diff 与指令 diff 一起看**；只审提示词文本，等于漏掉权限变化。**提升层**：治理。
+- **提升层**：可复用 Skill（agent 说明书四件套：目标/边界/完成定义/何时交人）/ 治理（项目边界、发布影响面）。触发词：draft only picks read actions、tell me when something changes 得到报告型、project is the boundary、Max steps 卡住就停、Publishing updates every flow on next run、Changes not live yet、Edit with AI 同时改工具、评审要看工具 diff。

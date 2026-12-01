@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.57.0
+version: 2.58.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -578,3 +578,11 @@ version: 2.57.0
 - **批大小的四个上限有先后顺序，第一个几乎总是下游限流**：原文给的排序①**下游服务能承受多少**（宽扇出会在第一次就自触发限流；**加大批次反而降压力，因为批内是串行**）②**收益拐点**=`batch size ≈ 列表长度 ÷ 项目并发数`（低于拐点：墙钟不变、批次翻倍、开销上升；高于拐点：并发空转）③**单批必须能在 flow 超时内跑完**（跑不完的批次永远不完成，别的批次再成功也没用）④**失败时重跑多少**。另有一条直白事实：**单 worker 自建实例上该步骤严格串行，且文档之外没有任何提示**——功能正确但一点没加速。→ 判据：**先按下游限流定批大小，再用并发数算拐点，最后用超时与重放成本收口**；把"并发数"当已知量去问运维，不要假设它能自动伸缩。**提升层**：工作流/工具。
 - **批次是独立 run：父的步骤数少计、日志可能先过期、告警会被首个失败者抢走**：原文列明——批次工作量记在各自 run 上、**从不汇总到父**；日志保留按各自最后一次写算，父最后写，正常只差几分钟，**但批次挂在审批上会差到天级**，过期后显示 "Logs no longer available"；失败告警**按 flow 版本每天去重**，批次与父共享同一版本，于是**谁先失败谁占掉这次告警，另一个 24 小时静默**（链接指向真实 run，但批次 run 不在任何列表里）。另有一条：**卡死的批次会让父以"暂停"状态挂到暂停超时（默认 30 天）**，出路只有取消父。→ 判据：**并行度会打散可观测性**——成本报表、日志留存、告警去重这三处都要按"run 数"而不是"逻辑任务数"重算；出问题先按 `barrierId` 找批次，别在主列表里找。**提升层**：工具/工作流。
 - **提升层**：工作流（并行编排与重放安全）/ 工具（批次数硬顶与摘要字段）。触发词：Process in Batches、failed batch re-runs all items、retry 整表重跑、幂等前提、Continue on Failure + timedOut、stillRunning 无 id、barrierId、10 000 batches、AP_MAX_BARRIER_SIGNALS、batchSize 实际值、拐点=列表÷并发、单 worker 串行、批次日志先过期、告警按版本去重。
+
+## r1015C · 队列的计时起点与容量治理：排队不算超时 · 测试插队不计额 · 轮询延迟不是排队（来源：Activepieces 官方《Managing Queues》`activepieces.com/docs/flows/managing-queues.md` 8,364B / `c6859de977e6`，2026-12-01 实拉）
+- **★超时时钟从"开始运行"起算，排队时间不算：排队 40 分钟 + 跑 9 分钟仍然是成功**：原文两处对齐——"**Does time in the queue count toward the 10-minute run limit? No. The clock starts when the run starts**"。→ 判据：**监控必须把 queue time 与 run time 分开记**，否则"这个任务要 50 分钟"会把容量问题误诊成性能问题，进而去优化流程而不是加并发。**提升层**：工具/工作流。
+- **★"事件发生后几分钟才跑"多半是触发器轮询，不是队列**：定时轮询类触发器默认**每 5 分钟**查一次（`AP_TRIGGER_DEFAULT_POLL_INTERVAL=5`），所以最多晚 5 分钟；**即时反应的触发器（webhook）没有这段等待**。→ 判据：**定位延迟先问"这个触发器是推还是拉"**——拉模式的下限就是轮询间隔，改队列/加 worker 一点用没有；要求秒级就必须换推模式。**提升层**：工具。
+- **★测试运行优先级最高且不计入并发限额：容量估算不能含测试**：原文优先级表——builder 里点 **Test** 的运行"**High, and they don't count toward your limit**"；"必须立刻应答的 webhook"也是 High；**其它一切（包括被别的 flow 启动的运行）都是 Normal**。→ 判据：**"构建时从不排队"是有代价的例外**——它让开发体验与生产容量解耦，但也意味着压测数字里混不进测试流量；反过来，评估"我的限额够不够"只能看 Normal 类。**提升层**：工具。
+- **★默认整点调度会自己制造高峰，错峰是第一条治理手段**：原文直白——**Every Hour / Every Day 都从整点 :00 起步**，很多 flow 用它们就会同时进队；建议改用 Cron 表达式错开（`5 * * * *` 每小时 :05、`25 9 * * *` 每天 9:25）。配合两条：**flow 跑 9 分钟就占 9 分钟队列**（拆短/删无用步骤）；**循环里 Call Flow 或 Stream CSV 会一次拉起成百上千个 run 把整个项目的队伍填满**，正确做法是"每批多放几条、少起几个 run（如 200 行/run，而不是 1 或 50000）"。→ 判据：**容量问题先看触发时刻分布**，再看单次时长，最后看扇出规模——三者任一是"同时"，队列就长。**提升层**：工作流。
+- **★队列存在 Redis 里：Redis 丢数据 = 排队中的 run 永远停在 Queued，不会自愈**：原文"**If Redis loses its data, runs that were waiting stay in Queued and never start. Use a Redis setup that keeps its data on disk**"。另有一条隔离副作用：**worker group 是硬隔离**——组里的 worker 全离线时，该项目的 flow **等待而不会回落到共享 worker**。→ 判据：**"排队中"要能区分"在等容量"与"已经丢了"**（队列持久化 + 队列健康面板是前提）；隔离换来"不被邻居挤"，代价是"没有降级路径"。**提升层**：工具/治理。
+- **提升层**：工具（队列语义、计时起点）/ 工作流（错峰与扇出治理）。触发词：Queued 状态、time in queue 不计入 10 分钟、时钟从 run 开始、触发器轮询 5 分钟、webhook 无等待、Test 高优不计额、webhook 高优、Every Hour 整点、Cron 错峰 :05、9 分钟占 9 分钟、Call Flow 循环填满队列、200 行一批、Redis 丢数据永远 Queued、worker group 无回落。
