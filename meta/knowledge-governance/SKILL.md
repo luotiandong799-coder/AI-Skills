@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.63.0
+version: 1.64.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -730,3 +730,9 @@ modules: MI,KI
 - **★过滤值大小写敏感且要求精确匹配，时间字段只能比常量不能比变量**：原文——"Filter values are case-sensitive and require exact matches. Example: a filter `starts with "App"` or `contains "App"` will match "Apple" but not "apple" or "APPLE"."；时间类字段只能过滤常量（日期选择器）。→ 判据：**入库时就把可过滤字段规范化成统一大小写**（如统一小写 + 固定分隔符），否则 `contains` 会在真实数据上静默漏召回；需要"按运行时日期过滤"的，改用变量在应用层预筛，不要指望元数据过滤器。
 - **★TopK 不是纯人工参数：它会按所选模型的上下文窗口自动收缩**：原文——TopK "also automatically adjusts the number of chunks based on the chosen model's context window"，默认 3；Score Threshold 默认 0.5。→ 判据：**"我设了 TopK=10 却只回来 4 条"通常是窗口挤压而非检索失败**；调大 TopK 前先看模型窗口，压测时以实际返回条数为准而不是配置值。
 - **提升层**：工作流（多库检索的可调性前提）/ 工具（元数据过滤的精确性边界）。触发词：embedding models inconsistent、Weight Score 不可调、Economical 无权重、only common metadata fields、交集、case-sensitive、starts with App 不匹配 apple、时间字段只能常量、automatically adjusts TopK、context window。
+
+## r1019C · 检索测试页的两个陷阱：调参不落盘、测试与生产共用一条记录流（来源：dify 官方 `knowledge/test-retrieval.md` 1,257B `eab95147e030`，2026-12-01 r1019C 一手实拉，逐串命中 `Retrieval settings adjusted here are temporary and only apply to the current test session` / `Test retrievals and regular retrievals share the same API endpoint`）
+
+- **★测试页上调的检索参数是"当前测试会话"的，不会写回知识库或应用**：原文——"Retrieval settings adjusted here are temporary and only apply to the current test session."。→ 判据：**在测试页调出好效果 ≠ 生产已生效**——调参必须回到应用的实际检索设置里再存一次；报告"已把 TopK 调到 5"时要说清是测试态还是持久态，这是最容易假交付的一处。
+- **★测试流量与生产流量共用同一个检索端点、共用同一份 Records 日志**：原文——"The **Records** section logs all retrieval events... including queries tested directly on the Retrieval Testing page [and] retrieval requests made by any linked app—whether during test runs or in production"；"Test retrievals and regular retrievals share the same API endpoint."。→ 判据：**看日志排障前先区分来源**——Records 里混着你的调试查询和真实用户查询，直接统计"命中率"会把测试样本算进生产；要么在查询上带可识别前缀，要么按时间窗切开。
+- **提升层**：工作流（调参的持久化确认）/ 工具（日志来源区分）。触发词：temporary and only apply to the current test session、Retrieval Testing、Records、share the same API endpoint、调参未落盘、测试污染日志。
