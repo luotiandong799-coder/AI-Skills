@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.990.0
+version: 3.991.0
 agent_created: true
 module: EI
 modules: EI
@@ -9634,3 +9634,8 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★容量与作用域是硬边：200 MiB 全实例共享、表不能单独共享、跨项目直接拒**：所有数据表合计默认 **200 MiB**（`N8N_DATA_TABLES_MAX_SIZE_BYTES` 可改），**到 80% 警告**，**超限后手动加行被禁用、insert/update 直接执行报错**；每张表只属一个项目，**不能像 workflow/credential 那样单独共享**，节点**拒绝另一个项目的表——即使你有那个项目的访问权**。→ 判据：**"我有权限为什么读不到"先查项目归属**；把数据表当"轻量库"用要预留容量余量，别让它变成工作流的单点故障；需要跨项目共享就用 API/子流程，不要指望表级共享。
 - **★Agent 工具参数里 `auto: false` 是"自动填充"，名字是反的**：Dify Agent 节点把工具参数分 `auto-generated` 与 `manual input`，而自动生成的标记值是 **`auto: false`**（agent 运行时自动填），手动参数才需要写死值并**成为工具永久配置的一部分**。同页另两个默认值：`Max Iterations` 简单任务 **3-5**、复杂研究 **10-15**；`Memory` 是 `TokenBufferMemory` 的**消息条数**窗口，不是 token 预算。→ 判据：**看到 `auto: false` 不要按"关闭自动"理解**——它表示"这个参数由模型填"；要固定参数就设成 manual，否则每次调用都会被模型改写；迭代上限按任务复杂度分档，不要一个 5 跑所有任务。
 - **提升层**：工具（数据表读写语义、Dry Run/批量、Agent 工具参数标记）/ 工作流（分页上界、幂等设计、项目归属与容量预留）。触发词：Return All 取不完、分页缺重、快照上界、If Row Exists 透传、item 消失、Dry Run 前后状态、Optimize Bulk 5 倍、Map Automatically 列名一致、200 MiB、80% 警告、超限 insert 报错、表不能单独共享、跨项目拒绝、auto false 自动填充、Max Iterations 3 到 5、10 到 15、TokenBufferMemory 消息条数、manual input 永久配置。
+
+## r1026B · 起始节点决定可发布形态：改成 Trigger 就不能再当应用/工具/MCP（来源：docs.dify.ai `nodes/start.md` 1,937B / `6afe31f1caae`，2026-12-02 r1026B 轮实拉；逐串命中 `Only User Input workflows can be published as web apps, MCP servers, backend service APIs, or reused as tools` / `Chatflows always start with User Input` / `mutually exclusive on a canvas`；全库该句 0 命中）
+
+- **★起始节点不是"怎么触发"的偏好，而是"能不能对外"的资格**：原文 `Only User Input workflows can be published as web apps, MCP servers, backend service APIs, or reused as tools in other Dify apps`——**改用 Schedule/Integration/Webhook Trigger 启动后，这条工作流就不能再发布为 Web App、MCP Server、后端 API，也不能被别的应用当工具复用**；反过来 `Chatflows always start with User Input`（Chatflow 根本不支持 Trigger）。两种起始节点在同一画布上**互斥**，切换只能右键 `Change Node` 或删掉重建。→ 判据：**"先做成定时任务"和"以后给别人调用"是互斥需求，选型时一次定死**——要对外就先留 User Input 外壳，定时需求放外层调度器去调它；把已有 API 工作流改成 Trigger=静默失去所有对外入口。
+- **提升层**：工具（发布形态与起始节点绑定）/ 工作流（对外复用 vs 自动触发的架构取舍）。触发词：Start 节点、User Input、Schedule Trigger、Integration Trigger、Webhook Trigger、只能 User Input 发布为 web app、MCP server、backend service API、reused as tools、Chatflow 只能 User Input、起始节点互斥、Change Node。
