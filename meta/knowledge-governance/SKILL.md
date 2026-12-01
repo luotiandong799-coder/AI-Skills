@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.62.0
+version: 1.63.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -722,3 +722,11 @@ modules: MI,KI
 - **★文档生命周期是三态不是两态：禁用可逆但禁用块不可编辑，归档只读可随时恢复，删除不可撤销**：原文——`Enable/Disable` **临时**加入或排除检索，**被禁用的 chunk 不能编辑**；`Archive` 把"不再需要检索但仍想保留"的文档转只读、可随时 unarchive；`Delete` **永久删除且不可撤销**。→ 判据：**"不想用"有三种程度**——暂时不用用禁用、留档用归档、真不要才删；把归档当删除或把删除当禁用，都是拿不可逆操作换省事。**提升层**：工作流（知识库生命周期治理）。
 - **★Economical 索引下关键词是手工可编辑的检索入口，每块最多 10 个**：原文——`Add / Edit / Delete Keywords` 可以为 chunk **增改关键词（最多 10 个）以提升可检索性**，**只在 Economical 索引法的知识库里可用**。→ 判据：**低成本的索引方式省掉的是模型不是人**——省了 embedding，就要人工补关键词；不补，召回就退化成纯字面。**提升层**：工具（Economical 补关键词）。
 - **提升层**：工作流（父子库调优、生命周期三态）/ 可复用 Skill（子块钩子写法）。触发词：子块当检索钩子、改子块不回写父块、父块可选重生成子块、单向下行传播、子块写成关键词摘要问句、禁用块不可编辑、归档只读可恢复、删除不可撤销、Economical 手工关键词 10 个。
+
+## r1019A · 多库检索的三个前置条件（来源：dify 官方 `knowledge/integrate-knowledge-within-application.md` 13,202B `68cefee5058d`，2026-12-01 r1019A 一手实拉，逐串命中 `only common metadata fields are shown` / `embedding models ... are inconsistent` / `automatically adjusts the number of chunks`）
+
+- **★加权融合的前提是向量空间同构：多库 embedding 模型不一致时不是"效果差"，而是 Weight Score 直接不可调**：原文——引用多个知识库且 embedding 模型不一致会弹提示"to avoid conflicts in retrieval content"，处置只有两条：统一各库检索设置，或在 Model Provider 里启用 Rerank 模型。且 **Economical 索引的库在多路召回里根本不出现 Weight Score 选项**，只有 Rerank。→ 判据：**混合检索的"权重滑杆"是同一嵌入空间的产物**；要做跨库加权，先统一 embedding（或统一索引档），否则只能付 Rerank 的钱。这条把"为什么我的权重调节灰掉了"从玄学变成可判定。
+- **★选多个库时元数据过滤只能看到公共字段：可选字段是交集不是并集**：原文——"When multiple knowledge bases are selected, only common metadata fields are shown in the list."。→ 判据：**想按某库独有字段过滤，就必须只选那个库**（拆成两次检索再合并），别指望在一个多库节点里写全量条件；建库时把要过滤的字段名在库间对齐，等于提前买下"能联合过滤"的能力。
+- **★过滤值大小写敏感且要求精确匹配，时间字段只能比常量不能比变量**：原文——"Filter values are case-sensitive and require exact matches. Example: a filter `starts with "App"` or `contains "App"` will match "Apple" but not "apple" or "APPLE"."；时间类字段只能过滤常量（日期选择器）。→ 判据：**入库时就把可过滤字段规范化成统一大小写**（如统一小写 + 固定分隔符），否则 `contains` 会在真实数据上静默漏召回；需要"按运行时日期过滤"的，改用变量在应用层预筛，不要指望元数据过滤器。
+- **★TopK 不是纯人工参数：它会按所选模型的上下文窗口自动收缩**：原文——TopK "also automatically adjusts the number of chunks based on the chosen model's context window"，默认 3；Score Threshold 默认 0.5。→ 判据：**"我设了 TopK=10 却只回来 4 条"通常是窗口挤压而非检索失败**；调大 TopK 前先看模型窗口，压测时以实际返回条数为准而不是配置值。
+- **提升层**：工作流（多库检索的可调性前提）/ 工具（元数据过滤的精确性边界）。触发词：embedding models inconsistent、Weight Score 不可调、Economical 无权重、only common metadata fields、交集、case-sensitive、starts with App 不匹配 apple、时间字段只能常量、automatically adjusts TopK、context window。

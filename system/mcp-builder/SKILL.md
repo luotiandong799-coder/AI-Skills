@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.44.0
+version: 1.45.0
 module: OI
 modules: OI
 ---
@@ -590,3 +590,11 @@ Load these resources as needed during development:
 - **★传输三形态都可，按部署拓扑选**：**Streamable HTTP / SSE / plain HTTP** 均支持。→ 判据：**传输不是能力问题而是拓扑问题**——远程多客户端优先 Streamable HTTP；只支持 SSE 的老服务保留 SSE；内网简单转发可用 plain HTTP，但要知道它没有传输层加密假设。
 - **★不挂工具就只能说话**：原文"**Attach none and it can only talk**"。→ 判据：**"它能回答"≠"它能做事"**——验收 agent 时先看它挂了哪些动作；零工具的 agent 只能产出文本，任何"它应该去改系统"的期待都是配置缺失。
 - **提升层**：工具（MCP 接入预验清单）/ 工作流（认证与传输选型）。触发词：加完立即列工具、依赖前先验证、认证四档 none/access token/API key/custom headers、传输三形态 Streamable HTTP/SSE/plain HTTP、不挂工具只能说话。
+
+## r1019A · MCP server 的身份、工具面与版本三处易断点（来源：dify 官方 `workspace/tools.md` 5,296B `81025832049c`，2026-12-01 r1019A 一手实拉，逐串命中 `Apps reference a server by its identifier` / `doing so can break an app if a tool it uses is removed or changed` / `The tool keeps running the version it was saved with`）
+
+- **★app 引用 server 用的是标识符，不是 URL：改标识符等于把所有引用它的 app 的工具全部拔掉**：原文——"Apps reference a server by its identifier. If you change it later, the server's tools stop working in apps that used the old one; re-add the tools in each affected app to restore them." 且导出 app 也按标识符引用，"to run one in another workspace, recreate the same servers there with matching identifiers"。→ 判据：**标识符是契约不是标签**——建 server 时按"它将被多少 app 引用"取名，一旦有引用就当主键冻结；跨 workspace 迁移 app 前先按清单把 server 以同名重建，再导 app。
+- **★刷新工具列表是破坏性动作，不是同步动作**：原文——"You can update the tool list later to pull the server's latest tools, though doing so can break an app if a tool it uses is removed or changed."。→ 判据：**把"拉最新工具"当发布处理**——刷新前先比对旧工具名集合，消失的工具名先在 app 里解绑；不存在"只增不减"的刷新。
+- **★Workflow 当工具会冻结在保存时的版本，工作流再发布不会自动传导**：原文——"The tool keeps running the version it was saved with. After you publish changes to the workflow, save the tool again."；且 **Chatflow 不能当工具**，含 Human Input 节点的 workflow 只能作独立 Tool 节点（agent 节点 / agent app / 知识管道都用不了），验收要跑整条 workflow 而不是单跑 Tool 节点。→ 判据：**"工具"是快照不是指针**——改了工作流必须同时重存工具，否则线上跑的是旧逻辑；这也是"为什么测试通过线上不对"的高频来源。
+- **★"调用方缺这个头"在两个产品上行为相反：Langflow 传字面串，Dify 传空值**：Dify 的 `{{request.headers.X-Custom-Auth}}` "is replaced at call time with the X-Custom-Auth header of the HTTP request that triggered the run"；"A header the request doesn't carry resolves to an empty value; when a run has no originating HTTP request, the placeholder text is sent unchanged."。对照本文件 r1011 记的 Langflow（缺头把字面字符串原样传下去）。→ 判据：**透传类配置必须写"平台版本 + 缺头行为"两栏**，不能只写"支持透传"；同一套配置换平台即换语义。
+- **提升层**：工具（MCP 身份与版本治理）/ 工作流（工具面变更的发布纪律）。触发词：reference by identifier、refresh tool list、break an app、Workflow as Tool、keeps running the version it was saved with、Chatflow 不能当工具、Human Input、`{{request.headers.`、resolves to an empty value、sent unchanged。

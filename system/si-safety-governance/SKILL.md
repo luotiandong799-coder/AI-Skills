@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.60.0
+version: 3.61.0
 module: SI
 modules: SI,EI
 ---
@@ -722,3 +722,10 @@ modules: SI,EI
 - **★环境变量是配置不是密钥：它的值会随 agent 读到的命令输出回显，必须另配输出掩码**：原文——env 是"agent 在沙箱里按名字读的键值对"，好处是**同一地址只存一处**（测试切生产改一个值，所有脚本跟着变）；但**"存放在这里值可能出现在 agent 读到的命令输出里"**，要挡敏感串得设 `DIFY_AGENT_SHELL_REDACT_PATTERNS`。→ 判据：**进 env 的是地址与开关，不是口令**——秘密要么走 store 引用，要么至少保证输出侧被掩码；"能读得到"就等于"会出现在日志里"。
 - **★运行配额要当作设计约束而非报错：单次运行 1 小时、单次运行 500 次模型调用、单个回复文件 50 MB**：官方默认值——单次 agent 运行**超过 1 小时被中止且未完成的回复直接丢弃**；**每次运行对模型的调用上限 500 次**（重推理与频繁工具调用消耗更快）；回复文件默认 50 MB、更大的不投递。→ 判据：**长任务要按"调用次数"而不是"感觉"切段**——500 次的上限意味着一次跑完的复杂任务应该拆成多次运行；超时被砍时拿到的是空回复，不是半成品。
 - **提升层**：治理（构建/运行分权、env 与秘密分层）/ 工作流（配额切段）。触发词：published 改不了自身、配置面板只读、model 与 tools 人设、build 态可改 prompt skills files、run 内新增皆临时、env 会随命令输出回显、REDACT_PATTERNS、1 小时运行上限、500 次模型调用、50MB 回复文件。
+
+## r1019A · 透传调用方凭证必须给"无来源运行"定义降级路径（来源：dify 官方 `workspace/tools.md` 5,296B `81025832049c`，2026-12-01 r1019A 一手实拉，逐串命中 `letting you pass each caller's credentials through to the server` / `the placeholder text is sent unchanged`）
+
+- **★"按调用方透传凭证"只对前台请求成立；后台/定时运行没有来源请求，占位符会以字面量发出去**：原文——header 值可动态化为 `{{request.headers.X-Custom-Auth}}`，"letting you pass each caller's credentials through to the server"；但"when a run has no originating HTTP request, the placeholder text is sent unchanged"。→ 判据：**凭证透传是"前台专用能力"，不是通用能力**——凡是把调用方身份往下游传的设计，必须先回答"定时触发/后台任务/手动调试时用谁的凭据"，并显式给降级路径（拒绝执行 / 服务账号 / 固定只读 token），不能让默认分支落到"把 `{{...}}` 当密钥发出去"。
+- **★缺头解析为空值也是失败模式：空凭证打到下游常被当成"匿名"而非"错误"**：原文——"A header the request doesn't carry resolves to an empty value."。→ 判据：**下游必须把"凭证为空"判成 401 而不是匿名放行**；透传链路上每一跳都要有"空即拒"的硬校验，否则上游少配一个头就静默降权成公开访问。
+- **★透传链的可观测性要求：日志记 header 名不记值，且必须能区分"未配置 / 空值 / 字面量"三态**：由上面两条推出——三态在请求体上长得几乎一样，只有日志能区分。→ 判据：**排障时先问"这次运行有没有来源请求"**，这一个问题能解释掉大多数"本地通、线上 401"。
+- **提升层**：治理（凭证透传的降级与空值语义）/ 工作流（三态可观测）。触发词：pass caller's credentials、no originating HTTP request、sent unchanged、resolves to an empty value、空即拒、透传降级、服务账号 fallback。
