@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.61.0
+version: 2.62.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -607,3 +607,10 @@ version: 2.61.0
 - **★投递目标解析失败是"交付不可用"，既不跳过执行也不回退上一段对话**：原文——"With `delivery.target: "owner"`, no resolved owner DM means delivery is unavailable; it does not skip execution or fall back to the last group conversation."；`delivery mode none` 表示本就不期待 runner 兜底发送，agent 仍可自己用消息工具发。→ 判据：**"跑了但没收到"要分三种**——执行没发生 / 执行了但投递目标为空 / 执行了但被策略静默抑制；三者修的地方完全不同，别一律重跑。
 - **★修复动作本身可能需要人：`--yes`/非交互跑不出选择**：原文——cron 默认分区未解析时"`--yes` and noninteractive runs leave the choice unresolved"，必须交互式 `openclaw doctor --fix` 选一次默认分区再重启。→ 判据：**"自动修复"要先验证它能不能在无人值守下收敛**——带选择项的修复命令在定时任务里跑等于没跑，必须在部署期人工跑一次并把结果落盘。
 - **提升层**：工作流（失败分档/重放边界/交付三态）/ 工具（诊断阶梯与修复前置）。触发词：never run as written、operator cancellations、restart interruptions、retry once through cron、replaying uncertain work、auto-disable reason、conversation removed、worktree、no resolved owner DM、delivery unavailable、partition selection unresolved、--yes。
+
+## r1021A · 大文件流式三条硬边界：存储后端决定能不能流 · 只解内存不解目标上限 · 长度是尽力而为（来源：activepieces 官方 `build-pieces/piece-reference/large-file-streaming.md` 11,414B `2a4434237d16`，2026-12-02 r1021A 一手实拉，逐串命中 `requires S3 file storage` / `streaming removes the memory ceiling, not the destination API's own limit` / `it is also dropped when the response is compressed`）
+
+- **★"支持流式"不等于"这条路径能流"：读已在平台存储里的文件必须 S3 后端，默认 DB 存储逐列读不出块，服务端会把整行载入内存再给你，流式省内存的效果全没了**：官方原文——"Reading a *stored* file as a stream requires S3 file storage... with the default database (DB) storage the bytes cannot be read out of a column a chunk at a time, so the server loads the whole row into memory before sending it to your action, which defeats the memory savings."；自托管默认就是 DB。唯一例外是 `Stream CSV to Subflows`——它从你给的 URL 直连、根本不写进存储，所以不需要 S3。→ 判据：**先问"这份字节从哪来"**——第三方服务到第三方服务的搬运不碰自家存储，任何后端都能流；一旦源是"我库里存过的文件"，先看 `AP_FILE_STORAGE_LOCATION` 是不是 S3，否则流式只是换了个写法，OOM 照旧。
+- **★流式只解掉"内存天花板"，不解目标服务自己的单请求上限：超限要切分片上传会话，各家阈值与分片大小都不同**：官方表——Dropbox 单请求 **150 MB**（超了 `/2/files/upload` 返 `409 payload_too_large`）→ `/2/files/upload_session/*`、**8 MiB** 分片；SharePoint 单请求 **250 MB**（Graph 简单 `PUT …/content`）→ Graph 上传会话、**10 MiB** 分片；OneDrive **4 MiB** → Graph 上传会话、**10 MiB** 分片。→ 判据：**"能流"和"能传上去"是两个验收项**——按目标服务阈值设计分片，别把内存优化当成上传成功。
+- **★`size` 是尽力而为，不能当契约：源不报长度时是 undefined，响应被 gzip/br/deflate 压缩时也会被丢弃（解压后长度对不上声明值）**：官方原文——"`size` is informational and best-effort: it is `undefined` when the source reports no `Content-Length`, and it is also dropped when the response is compressed... Don't require it: prefer pattern 1 or 2, which never need it."；依赖长度做单请求上传的路径（Dropbox/SharePoint/OneDrive）必须有缓冲兜底。另有一个不对称细节：**Dropbox 会话是偏移式、可纯流式**，而 **Graph 要求每个分片带总长度的 `Content-Range`，所以两个微软动作会先缓冲一次学长度**——源能报 `Content-Length` 时优先用它。→ 判据：**流式管道的分支条件要按"长度有没有"写，不是按"文件大不大"写**。
+- **提升层**：工具（S3/DB 后端选择、分片上传会话）/ 工作流（"源在哪—目标限多少—长度有没有"三步验收）。触发词：large file streaming、AP_FILE_STORAGE_LOCATION、DB 存储整行载入、Stream CSV to Subflows、payload_too_large、upload_session、8 MiB、10 MiB、Content-Range、size best-effort、Content-Encoding gzip 丢长度。

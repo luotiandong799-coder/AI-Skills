@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.66.0
+version: 1.67.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -736,3 +736,9 @@ modules: MI,KI
 - **★测试页上调的检索参数是"当前测试会话"的，不会写回知识库或应用**：原文——"Retrieval settings adjusted here are temporary and only apply to the current test session."。→ 判据：**在测试页调出好效果 ≠ 生产已生效**——调参必须回到应用的实际检索设置里再存一次；报告"已把 TopK 调到 5"时要说清是测试态还是持久态，这是最容易假交付的一处。
 - **★测试流量与生产流量共用同一个检索端点、共用同一份 Records 日志**：原文——"The **Records** section logs all retrieval events... including queries tested directly on the Retrieval Testing page [and] retrieval requests made by any linked app—whether during test runs or in production"；"Test retrievals and regular retrievals share the same API endpoint."。→ 判据：**看日志排障前先区分来源**——Records 里混着你的调试查询和真实用户查询，直接统计"命中率"会把测试样本算进生产；要么在查询上带可识别前缀，要么按时间窗切开。
 - **提升层**：工作流（调参的持久化确认）/ 工具（日志来源区分）。触发词：temporary and only apply to the current test session、Retrieval Testing、Records、share the same API endpoint、调参未落盘、测试污染日志。
+
+## r1021A · 分块级图片的三个上限与一条"URL 可删"结论（来源：dify 官方 `self-host/use-dify/knowledge/knowledge-pipeline/knowledge-pipeline-orchestration.md` 30,751B `386e41de122c`，2026-12-02 r1021A 一手实拉，逐串命中 `Each chunk supports up to 10 image attachments` / `you can safely remove these URLs` / `marked with a **Vision** icon`）
+
+- **★图片挂在 chunk 上而不是文档上：每块最多 10 张，超出部分直接不抽；解析器没抽到图时，会退化为按 Markdown 图片语法抓 JPG/JPEG/PNG/GIF 且 <2 MB 的可访问 URL 图**：原文——"Each chunk supports up to 10 image attachments; images beyond this limit will not be extracted. If no images are extracted by the selected processor, Dify will automatically extract JPG, JPEG, PNG, and GIF images under 2 MB that are referenced via accessible URLs using the following Markdown syntax"。上限可用 `ATTACHMENT_IMAGE_FILE_SIZE_LIMIT`、`SINGLE_CHUNK_ATTACHMENT_LIMIT` 调。→ 判据：**图片型知识库的召回单位是"块"，不是"篇"**——一篇 40 图的说明书，超出 10 张的部分静默丢失；要么调上限，要么按图切块。
+- **★chunk 文本里的图片 URL 可以安全删除，不影响已抽出的图；但图只有配了带 Vision 标记的多模态嵌入模型才会被嵌入索引**：原文——"URLs of extracted images remain in the chunk text, but you can safely remove these URLs to keep the text clean—this won't affect the extracted images."；"If you select a multimodal embedding model (marked with a **Vision** icon) in index settings, the extracted images will also be embedded and indexed for retrieval."。→ 判据：**"抽到图"和"图能被检索"是两件事**——纯文本嵌入模型下，图只是随块顺带返回的附件，按图找内容一定找不到；清理文本里的 URL 是安全的减噪动作，可以放心做。
+- **提升层**：工作流（图片知识库的切块与索引验收）/ 工具（ATTACHMENT_IMAGE_FILE_SIZE_LIMIT、SINGLE_CHUNK_ATTACHMENT_LIMIT、Vision 嵌入模型）。触发词：chunk 10 张图、图超出不抽取、2 MB 兜底抽图、Markdown 图片语法、图 URL 可删、Vision 图标、多模态嵌入才索引图。
