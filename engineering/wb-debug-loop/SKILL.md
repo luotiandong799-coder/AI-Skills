@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.391.0
+version: 1.392.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -627,3 +627,10 @@ modules: RI,TI
 - **★启动型自动化跑在临时会话里，正常回复投递被禁用**：`boot-md` 每次用全新的 `agent:<id>:boot:<...>` 临时会话执行指令，运行完即清理、既有会话与历史不受影响；**normal final-response delivery is disabled**，要通知必须显式指定 channel 与 target。→ 判据：**"启动脚本里说一句"不会到人**——要么显式发消息，要么把结论写进文件让下一轮读；别把"模型说了"当"用户收到了"。
 - **★启动任务失败只记录不阻断后续，且要等下次启动才生效**：startup 任务顺序执行，单个失败记日志后继续；启用启动型 hook 后要等下一次 Gateway 启动才跑。→ 判据：**"我启用了但没反应"先确认是否已重启**；同时启动任务必须写成可重复执行（每次重启都跑一遍）。
 - **提升层**：工作流（自动化验证与启动任务）/ 可复用 Skill（测试路径同源判据）。触发词：手动 /compact 不能测、producer 不同、假阴性、boot-md 临时会话、final-response 投递禁用、显式 channel target、重启才生效、启动任务幂等。
+
+## r1036B · 重载失败分两条路：不可重试的保持 pending，可重试的递增退避自动重试（来源：docs.openclaw.ai `gateway/configuration/hot-reload.md` 44,317B / `9697f548b005`，2026-12-02 r1036B 一手 `.md` 实拉；逐串命中 `leaves the restart pending without retrying automatically` / `keeps the change pending and retries automatically with increasing backoff` / `up to one final attempt after the five-second backoff` / `The previous runtime stays active until the change applies` / `Shutdown cancels retries and settles waiting mutations`）
+
+- **★"改了没生效"先分三态再动手**：① **pending**（已排队未应用，旧运行时仍在跑）；② **UNAVAILABLE**（有限尝试耗尽或不可重试，等待方已拿到失败）；③ **last-good 仍在服务**（应用失败但旧配置继续跑）。→ 判据：**三态的处置完全不同**——pending 等或查日志，UNAVAILABLE 要先修再重新应用，last-good 说明"系统没坏，只是没换"。连续重复改配置只会叠加更多排队项。
+- **★两类失败的默认动作相反**：**重启准备或信号投递失败 → 记日志、保持 pending、不自动重试**，必须人工修完再重新应用或手动重启；**状态存储暂时拒绝生命周期租约 → 保持 pending 并递增退避自动重试**，最多在 5 秒退避后再做一次最终尝试，**期间旧运行时保持活跃**；关机则取消重试并结算等待中的变更。→ 判据：**"它会不会自己好"取决于失败类型**——环境/权限类等多久都不会好，资源忙类才值得等。
+- **★超时回滚不是失败终态，而是"延后重载"**：自动插件重载在已准入工作上超时并成功回滚时，**记一条 deferred reload 并保留 last-good，等该插件的工作与清理结束后自动重试一次，不需要再改配置**；等待中的配置变更在有限尝试后仍返回 UNAVAILABLE，避免把写配置的这一轮卡死。→ 判据：**"回滚了"要接着问"还会不会自己再来一次"**；有 deferred 就别手动重放。
+- **提升层**：工作流（重载失败的处置分支）/ 工具（pending/deferred/last-good 语义）。触发词：保持 pending、不自动重试、递增退避、5 秒最终尝试、旧运行时仍活跃、deferred reload、超时回滚、UNAVAILABLE 三态。

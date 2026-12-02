@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.82.0
+version: 2.83.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -753,3 +753,10 @@ version: 2.82.0
 - **★拒绝启动是半瘫而不是全瘫：只剩诊断命令**：进程以 **exit code 78** 退出；此后**只有 `doctor` / `logs` / `health` / `status` 可用**，业务命令全不可用。→ 判据：**看到 78 先别重启**——重启只会重复同一结果；按 doctor 报的路径修，且修完要确认整份配置（含插件校验）都过。
 - **★字段级文档要按"路径"查，不是按"页面"查**：官方给的入口是 `config.schema.lookup`（返回单个路径节点 + 直接子节点摘要）。→ 判据：**"我记得有这么个键"不足以动生产配置**；查一次路径的成本远低于一次起不来。
 - **提升层**：工具（启动门与 schema 查询）/ 工作流（改配置的验证次序）。触发词：strict validation、unknown key、拒绝启动、exit 78、只有 doctor 能跑、$schema 例外、config.schema.lookup、配置类型错。
+
+## r1036B · 启动要等"配置初次对账"完成，端口监听不等于就绪（来源：docs.openclaw.ai `gateway/configuration/hot-reload.md` 44,317B / `9697f548b005`，2026-12-02 r1036B 一手 `.md` 实拉；逐串命中 `Startup waits for the config watcher's initial reconciliation` / `queued file-stability checks` / `Initial config publication cannot race the first request after startup` / `wait only for that initial reconciliation, then apply the current config, including an edit the watcher had queued` / `Credential refreshes that leave the effective config unchanged preserve pending work`）
+
+- **★启动完成的条件包含"配置已对账"，不是"进程已监听"**：启动会等**配置观察者的初次对账、排队的文件稳定性检查、以及由此产生的重载尝试**全部结束才完成；因此**初次配置发布不会与启动后的第一个请求竞争**。→ 判据：**"端口通了"是弱就绪信号**；健康检查要能表达"配置已应用"，否则首个请求可能撞上半套配置。
+- **★启动期到达的插件生命周期请求只等初次对账，之后按当前配置生效**：在启动尚未稳定时到达的 `plugins.reload` 之类请求，**只等那一次初始对账，然后应用当前配置（包括观察者已排队的编辑）**，启动在它们之后完成。→ 判据：**"启动期间的操作会被丢掉"是错的**，但也别指望它等到全部稳定——它等的边界就是初次对账。
+- **★不改变生效配置的凭据刷新，不应作废待处理工作**：凭据刷新若**不改变生效配置**，就**保留待处理工作，而不是让它的配置快照失效**。→ 判据：**"刷新了凭据"不等于"所有在途准备作废"**；按"生效配置是否变化"决定失效范围，别按"有没有发生一次刷新"决定。
+- **提升层**：工作流（就绪判定与启动顺序）/ 工具（快照失效范围）。触发词：initial reconciliation、首次请求不竞争、端口通≠就绪、plugins.reload 启动期、排队编辑仍生效、凭据刷新不作废、快照失效范围。
