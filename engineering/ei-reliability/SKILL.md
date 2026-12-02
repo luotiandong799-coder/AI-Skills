@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.79.0
+version: 2.80.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -735,3 +735,7 @@ version: 2.79.0
 
 - **★关掉一个能力不是"暂停"，是"丢弃这段窗口里的事"：在跑的跑完、排队的取消、错过的触发不补**：关掉 agents 后——**用户不能再建 agent；新 run 不能从 Preview / chat / schedules / channels / MCP / evaluations / Message an Agent 节点启动**；**已活动的 run 可以跑完，包括正卡在等审批的**；**排队等未来 run 的消息被取消，重新打开后也不会补跑**；**schedules 保留，但关闭期间发生的 schedule 触发不重放**；**已保存的 agent 与会话历史保留**。→ 判据：**"我先关一下"=这段窗口的业务直接消失**——维护/降级前先把这段该产出的结果手工补出来，别指望恢复后自动补齐；开关是**对外承诺的中断**，不是内部暂停。**提升层**：工作流（能力开关契约）/ 工具（停机语义）。
 - **★审批闸门只装在运行时，模型不知道就会把"被拒"当故障：哪些工具要审批、被拒后怎么答，必须写进系统提示**：审批请求里可用的两个字段是 **`$tool.name`（画布上的节点名，不是函数名）** 与 **`$tool.parameters`（含用 `$fromAI()` 由模型动态填的值）**——人看到并批准的正是模型这次要传的真实参数；**审批通道可以和主交互通道不同**；**子代理内的审批步骤照常生效**（agent 当工具被调用时不会绕过闸门）。官方明确：**要让 Agent 正确理解和处理"工具调用被拒"，必须在系统提示里写清人审设置**——**哪些工具需要批准、拒绝后会发生什么、以及被拒时该怎么回应（告知用户 / 给替代方案 / 追问澄清）**。→ 判据：**闸门是"执行前的确定性控制"，提示侧契约是它的另一半**——只装闸门不写契约，模型被拒后会重试同一个调用、换参数绕路，或把拒绝当系统错误报给用户；两半齐了才是"可被拒绝也不失控"的工具面。**提升层**：工作流（审批契约）/ 可复用 Skill（工具面提示模板）。
+
+## r1034C · "一键恢复"之前先取证：重置投递状态会同时清掉失败证据（来源：pipedream 官方 OpenAPI `connect/api-reference/reset-trigger-webhook-delivery-state.md`，2026-12-02 r1034C 一手实拉，逐串命中 `Reactivate a disabled webhook and clear its delivery failure evidence`）
+
+- **★恢复投递不是"重试一次"，而是一次动作两个效果：重新激活 + 清空失败证据；清零之前必须先把证据抄走**：接口自述就一句 `Reactivate a disabled webhook and clear its delivery failure evidence`——它把 webhook 拉回可用，同时**抹掉 `delivery_state` 里的失败证据**（`last_error` / `consecutive_failures` / `since` 这套有界诊断，见 r1001C）。→ 判据：**"恢复"与"留痕"在同一个调用里互斥**——先取一次 `delivery_state` 存进事故记录，再 reset；顺序反了，等于把"为什么被停投"的唯一线索亲手删掉，下次复发只能从零查。任何平台提供"一键恢复/一键重连/清空失败计数"时，都按这条办：**先取证，再清零**。**提升层**：工作流（故障恢复工序）/ 工具（恢复接口的副作用面）。
