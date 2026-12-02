@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.77.0
+version: 2.78.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -720,3 +720,13 @@ version: 2.77.0
 - **★HTTP 节点作为 agent 工具时，`Optimize Response` 是唯一能按响应类型裁剪 token 的开关**：JSON 侧可选 **Field Containing Data**（只取某个子树，留空用整包）+ **Include** 三档 `All / Selected / Exclude`（字段列表支持点号取嵌套）；HTML 侧用 **Selector (CSS)**（默认 `body`）+ **Return Only Content**（剥标签只留文本）+ **Elements To Omit**；再加 **Truncate Response / Max Response Characters**（**默认 1000 字符**）。→ 判据：**agent 读网页越读越贵**——不是模型问题，是整页 HTML 原样进了上下文；把 selector 打到正文容器 + 只留内容，比换模型省得多。注意这组选项**只在该节点挂到 AI Agent 当工具时出现**，普通连线上看不到。
 - **★Dify 新 Agent 节点是 beta：Chatflow 要单独开开关，生产必须换两个密钥**：新版 Agent 节点在 Docker Compose 上默认开、runtime 随包；但 **Chatflow 应用里要开 `NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW`** 才出现；上线前必须把 **`DIFY_AGENT_SERVER_SECRET_KEY`** 与 **`DIFY_AGENT_API_TOKEN`** 换成自己的随机值。另：社区版用文件访问控制隔离同 agent 的多终端用户，但官方明说**运行时不是给互不信任用户之间的加固安全边界**。→ 判据：**"节点列表里找不到新 Agent"先查那个 `NEXT_PUBLIC_` 开关**（前端变量，改完要重建镜像不是重启进程）；把 beta 节点放到多人共用的对外应用前，先算清隔离责任在自己这边。
 - **提升层**：工具（HTTP 头与数组序列化默认值、工具响应裁剪、beta 节点开关）/ 工作流（对外接口连通性回归清单）。触发词：Lowercase Headers 默认开、签名 401、No Brackets、Brackets Only、Brackets with Indices、foo[]=、Optimize Response、Field Containing Data、Selector CSS、Return Only Content、Max Response Characters 1000、只对 agent 工具生效、NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW、DIFY_AGENT_SERVER_SECRET_KEY、DIFY_AGENT_API_TOKEN。
+
+## r1034A · 定时回合不会被"叫醒" · 报告型任务空态不是静默 · 完成≠成功不在调度器判定内 · 后台跑得再勤也不刷新会话新鲜度（来源：docs.openclaw.ai `automation/cron-jobs/payloads.md` 58,112B / `98494c60fff3`、`automation/cron-jobs/delivery.md` 39,044B / `7f4a1a4de20a`，2026-12-02 r1034A 本轮 `.md` 实拉；逐串命中 `Child completion does not resume an isolated automation turn` / `must spawn with collect: true and collect the results with agents_wait before ending its turn` / `If the job asks for a status or digest every run, the agent returns it as the final reply even if nothing changed` / `does not record no_change or return NO_REPLY for a required report` / `A completed model run is not proof that the requested task succeeded` / `Internal automation turns do not extend daily or idle reset freshness`；与 ei r995C 无人值守 objective 三要素同族不同轴——那条管提示词里怎么写空态与去向，本条管运行时到底谁结算、谁算失败、什么会续命）
+
+- **★定时/隔离回合在"本回合结束"就结算，子代理完成不会回来把它叫醒**：原文明确 `Child completion does not resume an isolated automation turn`——编排型定时任务若要拿子结果继续干活（整合、验证、写回），**必须在结束本回合前 `collect: true` + `agents_wait` 收齐**；`fire-and-forget` 只在"子输出本身就是交付物"时合法。→ 判据：**"我派了子代理"不等于"结果会自己回来"**——定时运行没有下一次交互来捞结果；发射后不管的编排任务，产出的是一份永远不会被整合的子结果。**提升层**：工作流（定时编排的收集点）/ 可复用 Skill（"回合结算是硬边界"检查项）。
+
+- **★报告型 job 的空态不是静默，且"必报/有则报"要先选一档**：要求每轮出状态或摘要的 job，**即使毫无变化也要把报告作为最终回复返回**，原文明确 `does not record no_change or return NO_REPLY for a required report`；只有**刻意安静**的检查才返回 `NO_REPLY`（可记 `{"action":"record_result","outcome":"no_change"}`）。这与另一种规范——"没有就用 `If there were none, post nothing`"——是两种合法但互斥的策略。→ 判据：**先声明这个 job 是"必报"还是"有则报"**；把必报写成有则报=用户以为监控坏了，把有则报写成必报=每天一条"无变化"；同一批任务混用两种口径，等于没有口径。**提升层**：工作流（空态策略分档）/ 可复用 Skill（job 规格里的空态声明）。
+
+- **★"模型跑完了"不是"任务成功了"，而且调度器不替你判这一点**：原文 `A completed model run is not proof that the requested task succeeded`——调度器**不把 assistant 正文里的阻塞报告归类为执行错误**，blocker 报告走普通输出与投递策略，**不触发重试、错误退避、失败告警或 owner 修复**；只有 provider 错误、执行超时这类 runtime 失败才算失败，必需投递失败另行记账。→ 判据：**任务级失败必须由任务自己显式上报**（非零退出、失败事件、独立告警通道），否则"每天准时收到一段'接口挂了，我没法跑'"会被当成一切正常；把希望寄托在"平台会看出我没干成"是错位的期待。**提升层**：工具（失败信号通道）/ 工作流（完成与成功的判定分家）。
+
+- **★后台定时回合不刷新会话新鲜度：跑得再勤也不给会话"续命"**：原文 `Internal automation turns do not extend daily or idle reset freshness; only visible user activity updates session freshness`；且每次 cron run 换新 transcript/session id，只带安全偏好、不带旧会话的环境上下文；**后续运行需要的信息要写进 job payload 或 scratch**，发给 cron 会话的消息在 run 结束后可能失效（键会被下一次 run 重分配）。→ 判据：**"定时任务能帮我保住上下文"是幻觉**——要跨轮累积，用显式持久会话（`session:custom-id`）或把状态落盘；靠 cron 频率维持记忆，只会在某次 reset 后突然失忆。**提升层**：工作流（上下文载体选择）/ 工具（cron 会话键寿命）。
