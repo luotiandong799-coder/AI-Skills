@@ -48,6 +48,16 @@ modules: OI,PI
 
 **提升层**：工具（平台后端阶梯、JSON 错误契约）/ 工作流（凭据代持边界、可逆安装卸载）/ 可复用 Skill（能力分级声明、安装器即文档）。触发词：Agent Reach 安装/升级/卸载、doctor 状态、渠道等级、实验渠道失效、登录复制、小号、Groq Key、PyPI 同名包、installation_report、error.hint。
 
+## 排障与版本治理：错误码即动作、doctor 七态、回滚配方（2026-12-02 经 GitHub 工具实读 `llms.txt` 3,079B / `docs/troubleshooting.md` 6,453B / `docs/install.md`）
+
+- **★错误码是"下一步动作"的枚举，不是错误描述**：`NEED_SETUP`（缺工具/Key/浏览器连接→`doctor` 看 problems，再 `add <channel>`）、`NEED_LOGIN`（用户本人 `login`，**不得删凭据去修连接或平台验证错误**）、`UPSTREAM_BROKEN`（**不要循环重试**；查 pinned 版本与上游 message，仍坏就带 message 提 issue）、`TIMEOUT`（加大 `--timeout` 或配代理）、`RATE_LIMITED`（等 `retry_after_seconds`，**不换账号、不换后端继续打**——这是反封禁边界）、`NOT_FOUND` / `BAD_INPUT`（用 `agent-reach channels` 取合法动作）。每条失败都带 `error.hint`，通常就是下一条命令。
+- **★doctor 是七态 + 一个回归位**：`not_added` / `needs_setup` / `needs_login` / `unverified`（已配但 24h 内无实测）/ `search_ready`（**只证明搜索动作返回过非空结果**）/ `ready`（24h 内通过已记录实测）/ `cooldown` / `broken`；另有 `regressed: true` = 上次通过、本次失败。→ 判据：`search_ready` 不等于全动作可用，读/字幕要各自 `check <channel>`；"上次还好"只能由 regressed 断言，不能凭印象。
+- **★保存的会话不是认证证据，阻塞要分两级**：`login` 打开的专用窗口里存下的状态**不等于已登录**，验收必须 `check <channel> --search`；`PLATFORM_BLOCKED` = 停手、让用户看官方页，`BUSY` = 另一个 Reach 命令正占用同一浏览器、排到之后（单浏览器是串行资源）。Boss 需已存在的 CDP 页并 `browser bind`，只有显式 `--new-browser` 才开它自己的持久 profile，**不得清风控锁或换 profile 硬闯**。
+- **★升级可回滚，坏版本按"程序+工具+skill 一起对齐"回退**：`uv tool install --force .../tags/v<previous>.zip` + `agent-reach update --sync-only`；有测试版本的渠道工具保持 pinned，其余取 floor/exclude 内最新；移除的默认渠道**跨更新保持移除**（`add` 才回来）；发现新版时任何 JSON 都带 `meta.update={current,latest,notes}`——先告知用户、同意后再更新。端口冲突（9222 被别的自动化浏览器占用）用 `configure browser-port 9333` 迁移，**不关别人的工具**。
+- **★技能只有一份真本，其余是链接**：真本在 `~/.agents/skills/agent-reach/SKILL.md`，`setup`/`update` 把它链接进机器上其它 AI 的技能目录，`skill link <dir>` 增接、`skill unlink <dir>` 让某 AI 不再被 setup/update 触碰；Windows 不允许链接时退化为副本并由 update 刷新。→ 判据：改内容只改真本，不逐份改副本。
+
+**提升层**：工具（错误码路由、doctor 状态机、端口/回滚）/ 工作流（验收口径、反封禁边界、共存优先）/ 可复用 Skill（单真本 + 链接分发）。触发词：NEED_LOGIN、UPSTREAM_BROKEN、RATE_LIMITED、error.hint、doctor、search_ready、regressed、PLATFORM_BLOCKED、BUSY、update --sync-only、browser-port、skill link/unlink。
+
 ## 路由表
 
 | 用户意图 | 分类 | 详细文档 |
