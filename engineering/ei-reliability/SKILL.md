@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.76.0
+version: 2.77.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -712,3 +712,11 @@ version: 2.76.0
 - **★Dify Webhook Trigger 有三处"必须完全一致"，错一处就是静默拒绝或取不到值**：① 触发器上选的 **HTTP method** 必须与外部系统实际发送的一致，否则请求被拒；② **Content-Type** 必须与请求体格式一致，否则不解析；③ 提取参数时**变量名必须与请求里的 key 完全同名**（query / header / body 三处都一样），改名即取空。另：一个工作流可有多个 webhook trigger，**共享下游时用 Variable Aggregator 汇合**，别把同一段节点复制到每条支路。→ 判据：**"webhook 通了但变量全空"先对 key 拼写**，再对 content-type；调试期用 Last Run → Input 看原始请求，不要靠猜。
 - **★Dify Schedule Trigger：一个工作流最多一个，且它不产出任何变量**：原文"at most one schedule trigger"；它**不产生输出变量**，只在每次启动时刷新系统变量 **`sys.timestamp`**（本次执行开始时间）。→ 判据：**"想在定时流里拿触发时间"读 `sys.timestamp`**，不是读节点输出；需要多套时间规则就拆工作流，别在一个画布上叠两个 schedule。
 - **提升层**：工具（webhook 注册生命周期、鉴权状态码、触发器契约）/ 工作流（发布前连通性核对单）。触发词：Test URL vs Production URL、Listen for Test Event、发布才注册生产 URL、生产执行不回显、16MB、N8N_PAYLOAD_SIZE_MAX、OAuth2 只重定向 GET、非 GET 401、Require Workflow Execute Permission、403、method 不匹配被拒、content-type 不匹配、变量名等于 key、多 webhook 用 Variable Aggregator、每流一个 schedule trigger、无输出变量、sys.timestamp。
+
+## r1031C · Header 默认小写 · 数组查询参数三档 · 工具响应优化开关 · 新 Agent 节点 beta 双开关（来源：docs.n8n.io `core-nodes/n8n-nodes-base.httprequest.md` 20,193B / `8ee666a23a21`、docs.dify.ai `nodes/agent.md` 13,453B / `5bdcb070601c`，2026-12-02 r1031C 本轮 `.md` 实拉；逐串命中 `Lowercase Headers` / `lowercase header names (turned on, default)` / `Brackets with Indices` / `foo[0]=bar` / `Optimize Response` / `Max Response Characters` / `The default value is 1000` / `Return Only Content` / `NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW` / `DIFY_AGENT_SERVER_SECRET_KEY` / `DIFY_AGENT_API_TOKEN`）
+
+- **★`Lowercase Headers` 默认是开的：header 名会被转小写，签名类接口直接 401**：n8n HTTP Request 的 `Options > Lowercase Headers` **默认开启**，发送前把 header 名统一转小写。→ 判据：**"Postman 能通、n8n 401"且对方用 header 原文参与签名（HMAC、时间戳串、`X-Signature` 拼接）时，先关这个开关**；不签名但对大小写敏感的老网关同理。它没有任何提示，只在你对比抓包时才看得出来。
+- **★数组型查询参数有三种序列化，选错后端就当没传**：`Options > Array Format in Query Parameters`（仅 `Send Query Parameters` 打开时可见）——**No Brackets**：`foo=bar&foo=qux`；**Brackets Only**：`foo[]=bar&foo[]=qux`；**Brackets with Indices**：`foo[0]=bar&foo[1]=qux`。→ 判据：**"数组传过去了但对方只收到一个值/报参数缺失"先换这一档**；PHP 系常吃 `foo[]`，部分 Java/Go 框架只认带下标，Python 生态多认重复键。同一后端换框架会静默改语义，回归要覆盖多值参数。
+- **★HTTP 节点作为 agent 工具时，`Optimize Response` 是唯一能按响应类型裁剪 token 的开关**：JSON 侧可选 **Field Containing Data**（只取某个子树，留空用整包）+ **Include** 三档 `All / Selected / Exclude`（字段列表支持点号取嵌套）；HTML 侧用 **Selector (CSS)**（默认 `body`）+ **Return Only Content**（剥标签只留文本）+ **Elements To Omit**；再加 **Truncate Response / Max Response Characters**（**默认 1000 字符**）。→ 判据：**agent 读网页越读越贵**——不是模型问题，是整页 HTML 原样进了上下文；把 selector 打到正文容器 + 只留内容，比换模型省得多。注意这组选项**只在该节点挂到 AI Agent 当工具时出现**，普通连线上看不到。
+- **★Dify 新 Agent 节点是 beta：Chatflow 要单独开开关，生产必须换两个密钥**：新版 Agent 节点在 Docker Compose 上默认开、runtime 随包；但 **Chatflow 应用里要开 `NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW`** 才出现；上线前必须把 **`DIFY_AGENT_SERVER_SECRET_KEY`** 与 **`DIFY_AGENT_API_TOKEN`** 换成自己的随机值。另：社区版用文件访问控制隔离同 agent 的多终端用户，但官方明说**运行时不是给互不信任用户之间的加固安全边界**。→ 判据：**"节点列表里找不到新 Agent"先查那个 `NEXT_PUBLIC_` 开关**（前端变量，改完要重建镜像不是重启进程）；把 beta 节点放到多人共用的对外应用前，先算清隔离责任在自己这边。
+- **提升层**：工具（HTTP 头与数组序列化默认值、工具响应裁剪、beta 节点开关）/ 工作流（对外接口连通性回归清单）。触发词：Lowercase Headers 默认开、签名 401、No Brackets、Brackets Only、Brackets with Indices、foo[]=、Optimize Response、Field Containing Data、Selector CSS、Return Only Content、Max Response Characters 1000、只对 agent 工具生效、NEXT_PUBLIC_ENABLE_AGENT_V2_IN_CHATFLOW、DIFY_AGENT_SERVER_SECRET_KEY、DIFY_AGENT_API_TOKEN。
