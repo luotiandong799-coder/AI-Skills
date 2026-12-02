@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关）、多重检验校正、FWER、FDR、Bonferroni、Benjamini-Hochberg、family边界、假阳性膨胀、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、n-gram overlap、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图·低分≠更准）·Grubbs（掩蔽禁迭代·检出≠该删）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·两种HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·阈值概率编码假阳性假阴性相对危害·treat all/treat none/模型三线·10折交叉验证过拟合校正·竞争风险用累积发生函数替代KM·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关）、多重检验校正、FWER、FDR、Bonferroni、Benjamini-Hochberg、family边界、假阳性膨胀、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·两种HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·treat all/treat none/模型三线·竞争风险用累积发生函数替代KM·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）
 module: VI
 modules: VI,EI
-version: 1.33.0
+version: 1.34.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -449,20 +449,8 @@ version: 1.33.0
 **来源与判非**：`http://sites.saintmarys.edu/~cpeltier/Math241S09/Documents/AcceptanceSampling.pdf`（Saint Mary's College Math241 讲义，WebSearch 全文逐字：批决策定义/计划 n 与 c/OC 曲线二项公式/四参数 p0-p1-α-β/生产者消费者风险）· `https://www.cqeacademy.com/wp-content/uploads/2019/03/03.-Acceptance-Sampling_Pareto.pdf`（CQE Academy 官方培训 PDF，WebSearch 全文逐字：OC 曲线 Pa vs p/二项公式/两风险 5% 与 10%/AQL「worst tolerable process average」/LTPD/MIL-STD-1916 与 ISO 2859）· `https://metricgate.com/docs/acceptance-sampling/`（MetricGate 官方文档，WebFetch 200 全文逐字：二项与超几何公式/n/N<0.10/六步流程/AOQL 与 ATI 定义/完整 n=50 c=2 算例全部数值/六件报告格式/四局限）· `https://nist.gov/publications/confirming-performance-threshold-binary-experimental-response`（NIST TN 2045 摘要，WebFetch 200：二项响应固定样本确认性能阈值与序贯抽样对照；全文 PDF 本地回退禁用未取，如实登记）· 百度百科/科普中国「接受抽样」（WebSearch 逐字交叉：α≈5%、β≈10% 中文口径）。`验收抽样`/`acceptance sampling`/`OC 曲线`/`AQL`/`生产者风险` 全库 SKILL.md 0 专节（§r788B Bland-Altman 是量具一致性异命题）。逐字全文与判非见 `references/r837A_验收抽样计划与OC曲线.md`。
 
 
-## r842A · FDR / BH 校正：控"发现里多少是假的"，不是"有没有假阳性"
-
-**独点1** FDR=E[V/R]（错误拒绝数/总拒绝数期望，0/0 定义为 0），与 FWER（至少一个假阳性概率）之别：FWER 管"有没有"，FDR 管"发现里有多少是假的"；全部原假设为真时 FDR=FWER，真零假设少于总数时控 FWER 必然控 FDR、反之不然——FDR 功效更高、保守度低。
-**独点2** BH 程序(Benjamini-Hochberg 1995)：m 个 p 值升序 p(1)≤…≤p(m)，从大到小找最大 k 使 p(k)≤(α·k)/m，拒绝前 k 个；动态阈值随排名递增（排名越靠后及格线越宽）。BY(Benjamini-Yekutieli)加校正因子 c(m)=Σ1/i≈ln m+0.5772，阈值 p(k)≤α·k/(m·c(m))，适用任意相关但更保守。
-**独点3** 算例 m=6、α=.05：BH 拒绝 p=.010/.015/.005/.014（阈值 .0417/.0333），Bonferroni(.05/6=.00833)只拒绝一个——功效差一个量级。边界：FDR 只保证"平均 FDP≤α"，单次 FDP 可能 100%（complete null 时 FDP 只能 0 或 100%）；正向依赖下 BH 保守；统计显著≠实质重要。
-**来源与判非**：ScienceDirect《Benjamini-Hochberg Method》+ ScienceDirect《False Discovery Rate》（SPM 教材 FDP/FDR 定义与阈值表）+ 百度百科 FDR（BH/BY 公式）（WebSearch 2026-12-01 全文逐字）。与 §r786A E-value（未测混杂敏感性）分工：本条管多重比较。豆包自留地 WB 0 落地。
-
-## r855B · Cohen κ / Krippendorff α：按评分者数与缺失选系数，κ 会被类别不平衡骗
-
-**独点1** 三类选择：Cohen kappa=恰好2评分者、nominal(有序用 weighted kappa)、无缺失；Fleiss kappa=3+评分者、nominal、完整数据；Krippendorff alpha=任意评分者数、任意数据类型(nominal/ordinal/interval/ratio)、原生处理缺失。κ=(p_o−p_e)/(1−p_e)；阈值 Landis-Koch ≥0.61 substantial、alpha ≥0.667 tentative/≥0.80 firm。存疑默认用 alpha(两人 nominal 时退化为 Scott's pi, 无损)。
-**独点2** kappa 悖论：类别极不平衡(95%非欺诈)时双方都猜多数类→原始一致 90% 但期望机会 0.905→κ≈−0.05(比随机还差)。必须同时报观测一致率+完整混淆矩阵+各类别一致率+少数类单独一致率；严重不平衡时报 PABAK 或少数类召回更诚实。示例：1000例900一致、95%多数→κ−0.05——90% 的幻灯片与 κ−0.05 的幻灯片描述同一数据集。
-**独点3** 不一致拆三类分别修：随机抖动(同人隔周重标 5-10% 算 self-agreement→细则模糊/疲劳)、边界分歧(切分点差→明确开闭区间/最小粒度)、系统性偏移(集中在少数类方向一致→校准会+黄金样本复核)。只看一个总数字会把三类混成「再培训」。连续打分(1-5主观)用 ICC 或 alpha 的 interval, Fleiss 不适用。与 §r842A FDR 分工：FDR 管多重比较, 本条管「人工标签本身可信吗」。
-**来源与判非**：MetricGate Cohen vs Fleiss vs Krippendorff(三步选择/阈值/R代码) + StatsTest rater-agreement + 魔搭社区 modelscope.cn/learn/437569(三类不一致/kappa 被不平衡骗) + dataxpower IAA 2026(900/1000算例/BraTS/FDA)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
-
+## r842A · FDR / BH 校正（全文下沉 `references/r842A_FDR_BH多重检验.md` 留路由行，零丢失）
+## r855B · Cohen κ / Krippendorff α（全文下沉 `references/r855B_标注一致性Kappa与Alpha.md` 留路由行，零丢失）
 ## r868C · 辛普森悖论：每个子组都占优，合并后可能反过来——先问分层变量
 
 **独点1** Simpson paradox(1951; Pearson 1899/Yule 1903 先述)：分组看与合并看结论方向相反。机制=混杂变量同时影响分组归属与结果, 且组间样本量/发生率差异大→按人数加权的合并比率被大组主导。经典例：肾结石 A 治法对小结石(93% vs 87%)与大结石(73% vs 69%)都更优, 合并却 B 更优(83% vs 78%)——因医生把重症(大结石)更多分配给较好的 A。代数：b_pooled=[Cov_within+Cov_between]/[Var_within+Var_between], between 与 within 反号且组间距大→合并斜率翻转。
@@ -494,3 +482,15 @@ version: 1.33.0
 **独点3** 硬边界（Pepe 等 2014 PMC4615606 全文逐字）：NRI **不是 proper prediction improvement measure**——大样本反例中含无信息 marker 的过拟合模型在独立测试集仍得 NRI>0，而真风险函数 NRI=0；"即使独立测试集，NRI 倾向为正指向该统计量的根本问题"，偏倚非小样本现象、多塞无用变量更放大。判断新 marker 有无预测信息应检验其回归系数（"equivalent and more powerful"），量化改善优先 Δ标准化净获益及其 TPR/FPR 变化（proper 且有临床意义）；ΔAUC/ΔBrier 亦 proper。实操把 NRI/IDI 与 AUC 变化、校准、DCA 并列报，禁止单指标定论（MetricGate）。来源判非：tsight.io 对 IDI=ROC 平均垂直距离的说法与 Pencina/PMC4895000 原始定义（discrimination slope 差）不符，不采信。
 
 **来源与判非**：PMC4895000（Stata adperd 模块全文，Pencina IDI/NRI 公式逐字）· Springer 2014 Bayesian framework PDF（NRI="正确重分类比例净增"、IDI=跨 0–1 连续版、IDI≡ΔR² 逐字）· PMC4615606 Pepe 等《The Net Reclassification Index (NRI): a Misleading Measure of Prediction Improvement Even with Independent Test Data Sets》全文逐字（proper 反例/过拟合正偏/回归系数检验/ΔSNB 推荐）· ScienceDirect 2023 modified NRI（非 proper + 高假阳性两宗罪、L1 距离修正）· MetricGate 连续 NRI 官方中文文档（范围 −2~+2、bootstrap、并列回报）· spssau NRI/IDI 公式（2026-12-01 WebFetch/WebSearch 全文逐字）。豆包自留地 WB 0 落地。
+
+## r884A · 嵌套交叉验证：同一份数据既选超参又报性能，分数必然乐观（VI · 2026-12-02 实拉，Cawley & Talbot JMLR 2010 原论文 + scikit-learn 官方 + EMDGroup 官方，≥2 独立域一手，3 独点；全文见 `references/r884A_嵌套交叉验证与选择偏差.md`）
+
+与 §r795D 功效（样本量）、§r756B 多重检验（family 错误率）、§r822A DeLong（两条 ROC 比较）分工：本章专管**模型选择复用评估数据造成的选择偏差与两层 CV 的分离设计**。
+
+**独点1** 偏差来自「选择」而非「拟合」：Cawley & Talbot（JMLR 11(70):2079–2107, 2010）逐字「a low variance is at least as important [as unbiasedness], as a non-negligible variance introduces the potential for over-fitting in model selection as well as in training the model」；「the effects of this form of over-fitting are often of comparable magnitude to differences in performance between learning algorithms」——虚高量与算法间真实差距同量级。随机候选越多、样本越小，argmin 越会挑中噪声最负向的「赢家」，测试集上回落（winner's curse）。验收不能只查「估计是否有偏」，还要查选择准则的方差。
+
+**独点2** 两层结构（scikit-learn 官方逐字）：非嵌套直接把 `GridSearchCV(...).best_score_` 当泛化估计；嵌套是 `cross_val_score(GridSearchCV(estimator, p_grid, cv=inner_cv), X, y, cv=outer_cv)`——内层 GridSearchCV 只在 train+dev 里选超参，外层 cross_val_score 用从未被调参触碰的 outer test 估泛化。Iris 例 30 次试验非嵌套减嵌套平均差 0.007581、标准差 0.007833（官方输出逐字）；EMDGroup Octopus 默认内外各 5 折。报告必须写内外折数与候选数；只写「用了交叉验证」判不合格。
+
+**独点3** 泄漏面不止超参：EMDGroup 官方列四类——超参选择偏差、相关观测泄漏（同一 subject 多行随机切分致模型「认人」而非学规律，须 GroupKFold/StratifiedGroupKFold）、特征选择泄漏（全量数据选特征）、预处理泄漏（全量算 imputation/scale 统计量）。四者都须在各自 outer split 内 fit。边界：大样本偏差通常小、小样本（<1000）可剧烈；嵌套 CV 估的是「含调参流程的模型」泛化误差，不是最终选定那组超参的误差——报后者须另留从未参与任何选择的 test set。
+
+**来源与判非**：JMLR v11 cawley10a.html 摘要逐字（PDF 因 WebFetch 本地回退禁用失败，如实登记不冒充全文）· scikit-learn 1.9.1 官方 plot_nested_cross_validation_iris 全文+代码+数值逐字 · EMDGroup octopus-automl/concepts/nested_cv 官方全文 · Cross Validated 逐字（Dikran Marsupial）· databrush 中文解读（二手立场登记）。豆包自留地 WB 0 落地。

@@ -1,7 +1,7 @@
 ---
 name: mi-memory
-description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录·turnover破坏目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（与检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制·情景缓冲绑定多模态）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（三omission四commission·先归宗再选对策）·元记忆监控（Metamemory=对自身记忆的知识与监控·prospective FOK vs retrospective CONF·JOL学习判断·测量反应性·置信≠保真·图式重构记忆（Bartlett1932·系列再生·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·遗忘症双分离·须排外显污染））·持续影响效应CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜于单纯否定·真相三文治·预先揭穿·逆火罕见）
-version: 2.24.0
+description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（与检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制·情景缓冲绑定多模态）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（三omission四commission·先归宗再选对策）·元记忆监控（Metamemory=对自身记忆的知识与监控·prospective FOK vs retrospective CONF·JOL学习判断·测量反应性·置信≠保真·图式重构记忆（Bartlett1932·系列再生·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·遗忘症双分离·须排外显污染））·持续影响效应CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜于单纯否定·真相三文治·预先揭穿·逆火罕见）·武器聚焦weapon focus（情绪唤醒窄化·Easterbrook·异常物假说·中心-周边权衡·g=0.53）
+version: 2.25.0
 module: MI
 modules: MI,AI
 ---
@@ -461,30 +461,12 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **来源与判非**：`https://www.sciencedirect.com/topics/page/Unconscious_memory`（ScienceDirect Topics「Implicit Memory」一手百科，WebSearch 全文逐字：Schacter 1987 双定义/priming 词干补笔例/遗忘症分离/知觉与概念启动区分/PET-fMRI 视皮质证据）· `https://www.sciencedirect.com/science/article/abs/pii/S1053810010002539`（ScienceDirect 期刊论文摘要与引言，WebSearch 逐字：情境改变只损外显不损概念启动的 test-aware/unaware 分组结论/潜水员 Godden&Baddeley 1975/多种分离证据）· `https://ir.psych.ac.cn/bitstream/311026/858/1/启动效应脑机制的研究进展.pdf`（中国科学院心理研究所机构库 PDF，WebSearch 全文逐字：PRS 系统/Keane1991 AD/HM-LH 双分离/枕叶视皮质/PET 血流减少/ERP 400-500ms 与 500-800ms；WebFetch 本地回退禁用未直取，如实登记）· `https://mooc1.chaoxing.com/...6.2.2 内隐记忆和外显记忆`（超星慕课，WebSearch 逐字：Schacter 诗意描述/重复启动 30ms button 词干补笔例/Korsakoff 电击箱案例/Warrington&Weiskrantz 1970）· `https://www.kepuchina.cn/article/articleinfo?ar_id=334240`（科普中国「内隐记忆」，WebSearch 逐字：多重记忆说与加工说两派对立/传输适当加工）。`启动效应`/`priming`/`内隐记忆`/`外显记忆` 全库 SKILL.md 0 专节（grill-me 一句提 priming 未复现是复现危机语境异命题）。逐字全文与判非见 `references/r837C_启动效应与内隐记忆.md`。
 
 
-## r844A · 测试效应（Testing Effect）：提取动作本身改变记忆，重读的顺畅感会骗人
-
-**独点1** 测试效应(retrieval practice)：从记忆提取一次比重读同一信息更持久。Roediger & Karpicke 2006(Psychological Science 17(3):249-255)：读一遍+考三次组一周后保持 61% vs 读四遍组 40%；即时测验重读组反而更好——"当下顺畅"被误判为学会了（合意困难 desirable difficulties）。
-**独点2** Karpicke & Roediger 2007(JML) 两实验：重复测试优于重复学习、学测交替(STST)最佳；已回忆项继续重学无益、继续重测比停止测试提升 >100%——"重复提取是长期保持的关键"。2008(Science) 单词实验：答对后继续考约 80% vs 答对即停 30%多；学生对自己记忆的预测与实际无关。
-**独点3** 机制二说：额外暴露/过度学习说被"等量暴露仍有效"否证；Bjork/Jacoby 的"费力提取增加痕迹精细度与提取路径"胜出；McDaniel & Masson 1985 编码与提取线索不匹配时最终测试反而更好（线索不匹配→提取更费力）。边界：与间隔效应(Cepeda 2006)正交——测试效应定"做什么动作(提取)"、间隔定"何时做"。
-**来源与判非**：Purdue Karpicke&Roediger 2007 JML PDF + ERIC ED572900（机制二说）+ 中原经济网/Tomaru 中文解读（2006/2008 数据）（WebSearch 2026-12-01 全文逐字）。与既有间隔效应/生成效应条目互补：本条专管"提取动作本身"的收益。豆包自留地 WB 0 落地。
-
+## r844A · 测试效应（全文下沉 `references/r844A_测试效应TestingEffect.md` 留路由行，零丢失）
 ## r857B · 前瞻记忆（全文下沉 `references/r857B_前瞻记忆ProspectiveMemory.md`，摘要：PM=意向在适当时机自发启动、事件型/时间型两成分、时间型更依赖额叶监控；内容零丢失）
 
 ## r870C · 情景记忆 vs 语义记忆（全文下沉 `references/r870C_情景与语义记忆分离.md`，摘要：Tulving 1972 时空+自我绑定 vs 语义知道感、Remember/Know、心理时间旅行是分界；内容零丢失）
 
-## r879C · Bartlett 图式重构记忆：回忆不是复制，是按已有图式重新搭出来（MI · 2026-12-01 实拉，中科大心理中心《记忆心理学》全文 + SAGE《Memory Distortions》第6章逐字片段 + 心理科学进展系列再生法 PDF + cognitivebiases.academy，3 独点；全文见 `references/r879C_Bartlett图式重构记忆.md`）
-
-与 §r775A DRM/misinformation（语义关联诱饵、事后信息覆盖）、§r837C 内隐记忆、§r759A 前瞻记忆分工：本章专管**没有外部误导、仅凭自身图式，回忆也会系统性偏离原文**——批量转述/摘要链为什么逐代漂移。
-
-**独点1** Bartlett 1932《Remembering》"幽灵之战"（War of the Ghosts）用**系列再生法**：被试 a 读印第安民间故事→15–20 分钟后写出回忆→该回忆作为被试 b 的阅读材料，依次传递十余个被试。结论逐字："回忆出现错误是理所应当的，当回忆与原始材料毫厘不差反而是不正常的"；被试形成关于故事的**抽象表征**，该表征"为其个人的信仰、情绪以及过去经验所同化"，细节被去除、其余同化进长时记忆结构。中科大原文：随时间内容被忽略、玄妙内容被舍弃、故事变短，同时**增加新材料使故事更自然合理、有时渗入伦理内容**；错误"大多和被试生活的文化环境所认同的思维逻辑与习惯相对应"（剑桥本科生→英国文化规范化）。Bartlett 假设若被试是印第安人错误会相对小。
-
-**独点2** 三类系统性扭曲（SAGE 第 6 章逐字）：**leveling 削平**=丢失细节（Kalama 地名被忘、独木舟人数被略、town 记成 village）；**assimilation 同化**=为迎合先入之见而合理化/规范化（"sick"记成"hurt/wounded"、捕海豹记成钓鱼）；**sharpening 锐化**=记住原文未说但可从常识推断的细节（"被箭射中"——原文只说被射击；"多人受伤"——原文只说多人被杀）。总机制是 **"effort after meaning" 寻求意义的努力**：面对模糊信息用"按理应该在那儿"的内容填补空白。此为错误记忆研究源头，比 DRM（1970s 后）早半个世纪。
-
-**独点3** 边界与近邻：图式扭曲**有方向、由文化图式决定**，不是随机噪声；但图式理论不能解释曼德拉效应——科普中国逐字指出图式驱动错误在不同人之间**不一致**，而曼德拉效应的错误特征跨人**高度一致**，且仅出现在少数视觉图标，单靠图式解释不够。与 §r775A DRM 异命题：DRM 是语义关联诱饵造成的关键诱饵再认，Bartlett 是编码/提取时抽象表征被图式同化、无外来诱饵。系列再生法后用于刻板印象研究（心理科学进展 PDF：材料沿链条逐代向文化习俗靠拢）。落点：agent 转述链/多跳摘要必须保存原文锚点，不得把"读起来更顺"当作保真信号。
-
-**来源与判非**：https://smile.ustc.edu.cn/index/info/1973（WebFetch 全文逐字，实验程序/幽灵之战全文/三类变化/文化逻辑/抽象表征同化/印第安人假设；采自杨治良《记忆心理学》1999）· https://us2.sagepub.com/sites/default/files/upm-binaries/14511_Chapter6.pdf（WebFetch 403 如实登记，WebSearch 取得该章逐字片段：leveling/assimilation/sharpening 三类定义与 Kalama/town-village/sick-hurt/arrow 全部实例）· https://journal.psych.ac.cn/xlkxjz/CN/article/downloadArticleFile.do?attachType=PDF&id=2275（WebSearch 逐字，系列再生法十余被试链/逐代向文化习俗靠拢/Schacter & Addis 建构性）· https://cognitivebiases.academy/zh/leveling-and-sharpening（WebFetch 全文逐字，Bartlett 1932 + Allport & Postman 1947 源流）· 科普中国曼德拉效应（WebFetch 全文逐字，图式解释的不一致边界）。判重：`Bartlett`/`图式记忆`/`幽灵之战`/`削平锐化同化` 全库 SKILL.md+module-memory 0 专节（曼德拉效应仅 co-learn 提及非机制节）。豆包自留地 WB 0 落地。
-
-
+## r879C · Bartlett 图式重构记忆（全文下沉 `references/r879C_Bartlett图式重构记忆.md` 留路由行，零丢失）
 ## r881C · 持续影响效应 CIE：更正被理解并记住，旧说法仍在驱动推理（MI · 2026-12-01 实拉，Johnson & Seifert 1994 原范式 + Walter & Tukachinsky 2020 元分析 + cognitivebiases.academy 全文 + ScienceDirect 两篇，≥2 独立域一手，3 独点；全文见 `references/r881C_持续影响效应CIE.md`）
 
 与 §r775A DRM（外来语义诱饵）、§r879C Bartlett（无外来撤回的图式同化）分工：本章专管**错误信息被真实编码、后来被清晰撤回且被理解记住，却仍影响后续推理**。
@@ -496,3 +478,15 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **独点3** agent 记忆治理落点 + 边界：纠错一条记忆/规则时，仅追加"X 已作废"会留下因果缺口，下游检索仍按 X 推理；应同时写入**替代解释**并把"原说法 X 错、因为 Y"成对绑定，在所有相关线索上一致更新，否则旧的因果节点会以"我知道不是真的，但是……"形式继续生效。放大器=来源可信度、重复次数、时滞、认知负荷，按这些维度定去偏强度；适用于组织叙事、市场解释、过时诊断等"事后构建且少被正式撤回"的场景。CIE 是正常适应性认知架构产物，专家与新手同等易感、智力不提供免疫（高智更擅长为错误信念找理由）。与 Loftus misinformation effect（事后误导信息**植入**）分工：本条的错误信息编码于当时、撤回于其后。来源判非：ScienceDirect《The rational continued influence of misinformation》提出 CIE 在贝叶斯形式下可有规范性依据（N=101 参与者直觉认可时序依赖与来源可靠性假设），但个体层面极少能执行完整模型更新——作为"为何难改"的补充解释，不推翻替代解释优先的工程结论。
 
 **来源与判非**：cognitivebiases.academy《持续影响效应》中文页（WebFetch 全文逐字，2026-11-07 更新，含定义/仓库火灾/WMD/MMR 案例/两派机制/七条关键要点/术语表）· Walter & Tukachinsky 2020（Communication Research 47(2):155–177，DOI 10.1177/0093650219854600，32 研究 N=6527 r=−.05 p=.045 与四组调节因素，百度学术 + Zotero 摘要逐字）· Johnson & Seifert 1994 原文 DOI 10.1037/0278-7393.20.6.1420（经上述两页逐字溯源）· ScienceDirect S0028393217303718（神经机制：ACC 违反预期/海马与 IFG 浅编码，全文逐字片段）· ScienceDirect S0010027720302729（理性 CIE 贝叶斯形式化，全文逐字）· NCBI Bookshelf NBK609028 第 7 章 REACT（重复/共情/替代解释/可信来源/及时）· psychology.com CIE 复盘（Ecker 2010 一半至三分之二、2023 Laurent 复现、两项元分析）。豆包自留地 WB 0 落地。
+
+## r884C · 武器聚焦 weapon focus：高唤醒把注意窄化到中心异物，周边细节系统性丢失（MI · 2026-12-02 实拉，Fawcett et al. 2013 元分析原文+DOI+Wikipedia，≥2 独立域一手，3 独点；全文见 `references/r884C_武器聚焦与情绪唤醒记忆.md`）
+
+与 §r775A DRM（外源语义诱饵）、§r879C Bartlett（图式同化）、§r881C CIE（更正后仍受影响）分工：本章专管**编码时情绪唤醒如何改变「记住什么/丢什么」的中心—周边权衡**。
+
+**独点1** 效应与两派机制：Fawcett/Russell/Peace（2013, Psychology, Crime & Law 19(1):35–66, DOI 10.1080/1068316X.2011.599325）元分析逐字：weapon focus=「a weapon-related decrease in performance on subsequent tests of memory for those elements of an event or visual scene concurrent to the weapon」；总体 g=0.53，受保留间隔、暴露时长、威胁显著调节，**不受实验室/模拟/真实环境调节**（生态效度不是软肋）。两派——①唤醒/威胁假说：Easterbrook 1959 应激收窄线索利用范围、Yerkes-Dodson 倒 U、杏仁核决定编码相关性；②异常物假说：Pickel 1998 用生鸡/玩偶替代钱包复现、Mansour 2018 普通活页夹场景比枪/刀记得更全。相对贡献至今未定，部分作者主张两者共同作用。
+
+**独点2** 边界与反例：Wikipedia 逐字 2004 研究反过来发现接触枪支与更好证词描述相关（性别/身高/体型/年龄/族裔）；2013 两实验显示枪图片并不比番茄/怀表更能自动捕获注意——「环境/情境决定某物是否被视作威胁」，武器焦点非枪的固有属性。Pickel 2009：白人持枪效应强于黑人（刻板印象降低异常性）、女性持枪效应最强、若事前把行为人归类为危险/攻击性则效应减弱。自动捕获说（Remington 1992 / Yantis & Jonides 1996）：新物体可自动抓注意，但若注意已聚焦别处则可避免——不是无条件不可控。判据：报「武器导致记忆变差」须写清是中心物增强还是周边细节下降、场景是否把该物标记为威胁/异常。
+
+**独点3** agent 落点：高唤醒/异常事件下编码资源向「中心异物」倾斜，周边身份/时序/背景细节系统性受损——复盘与取证要预设「细节缺失不等于没发生，而是当时被窄化掉」，按中心/周边分层取证，禁止用中心物的高置信记忆去背书周边细节。工程对应：日志/快照这类「周边细节」须在平静时结构化留存，不能指望事后从高唤醒现场回忆补齐；异常告警（中心物）被过度聚焦时，配套指标（周边）须独立保留。与 §r744 情绪记忆增强分工：那条管情绪提高记忆强度，本条管窄化导致的中心—周边权衡。
+
+**来源与判非**：MacEwan 机构库原论文摘要逐字 + DOI 10.1080/1068316X.2011.599325（Wiley 摘要逐字）· Wikipedia《Weapon focus》全文逐字（2004 反例/Pickel 2009/Easterbrook 1959/自动捕获说）· 百度学术同一摘要交叉。豆包自留地 WB 0 落地。

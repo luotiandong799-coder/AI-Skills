@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·受控枚举·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进·正式/非正式双轨）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证·対処≠対策）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·置信论证·须评审挑战·关键决策法CDM（回溯访谈·线索/目标/选项/期望·决策要求表·多遍回溯·6-10专家）·关键事件技术CIT（问事件不问习惯·三要素·类目饱和·25%门槛））·实施后评审PIR（结项后数月·独立评估者·业务论证效益兑现·PER项目管理评估分工·效益移交证书·无baseline不可评）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·置信论证·须评审挑战·关键决策法CDM（回溯访谈·线索/目标/选项/期望·决策要求表·多遍回溯·6-10专家）·关键事件技术CIT（问事件不问习惯·三要素·类目饱和·25%门槛））·实施后评审PIR（结项后数月·独立评估者·业务论证效益兑现·PER项目管理评估分工·效益移交证书·无baseline不可评）·意义建构sensemaking（Weick七属性·追溯性·提取线索·合理性优于准确性·复盘三栏）
 module: RI
 modules: RI,EI
-version: 2.26.0
+version: 2.27.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -429,20 +429,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **来源与判非**：`https://www.management.fju.edu.tw/_chinese/down.php?hFFile=tw_books_caty01331013045.pdf`（辅仁大学管理学刊论文 PDF，WebSearch 全文逐字：Flanagan 五步逐条/两基本原则/源于美空军飞行心理计划/应用领域）· `https://qualitati.com/blog/zh/critical-incident-technique-qualitative-research-2026`（Qualitati 2026-10-27 中文一手指南，WebFetch 200 全文逐字：CIT 定义/事件临界判据/五步细节/访谈提纲/穷尽性/25%门槛/ECIT 九项检验/四局限/停止规则）· `https://baike.baidu.com/item/关键事件技术/3651204`（百度百科，WebSearch 逐字：Flanagan & Baras 1954/三个重点=观察·书面记录·关键事实/STAR 法）· `https://mooc1.chaoxing.com/...`（超星慕课，WebSearch 逐字：STAR 四要素与识别记录三步骤）。DOI 10.1037/h0061470（Flanagan 原文）未直取全文，按二手转述登记。`关键事件技术`/`critical incident technique`/`Flanagan` 全库 SKILL.md 0 专节。逐字全文与判非见 `references/r837B_关键事件技术CIT.md`。
 
 
-## r843A · 公正文化（Just Culture）：诚实错误豁免、故意违规与重大过失追责
-
-**独点1** Reason(1997)《Managing the Risk of Organisational Accidents》提出公正文化，为"知情安全文化"五组件之一（与报告/学习/灵活文化并列）；EU Regulation 376/2014 Art.2(12) 法定定义：一线人员不因与其经验训练相称的行动/疏漏/决定受罚，但重大过失(gross negligence)/故意违规(wilful violations)/破坏行为不容忍。
-**独点2** Reason 强调在"无责备"与"责备"之间取平衡——信任氛围中鼓励甚至奖励提供安全信息，同时明确可接受/不可接受行为界线；三要素=鼓励汇报/非惩罚/政策清晰；诚实错误(honest error)不指摘、故意违规与重大过失追责。经典表述（Marx）：安慰犯错者、辅导冒险者、惩罚鲁莽者，与结果无关。
-**独点3** 与无责备文化之别：无责备仅在"险情/隐患报告阶段"积极，事故调查与责任认定阶段需问责；公正文化=区分责任而非归咎，求系统改进与个人问责平衡。NASA ASRS 自 1976 收集 >200 万份自愿保密非惩罚报告、从未泄露报告人身份。边界：EU 工具箱仅覆盖内部公正文化（不含媒体/司法等外部）；"重大过失"定义仍有争议。
-**来源与判非**：EU Just Culture Toolbox(ec.europa.eu docId=11897，含 Regulation 376/2014 与 Reason 1997 原文引述) + 香港理工大学明报通识导赏（三要素/ICAO/SKYbrary）+ Edgepedia 公正文化（ASRS/五组件）（WebSearch 2026-12-01 全文逐字）。与 §r775C NAT/HRO、§r706C 瑞士奶酪同族但主题不同（本条管"何时问责/何时豁免"的边界，非事故成因模型）。豆包自留地 WB 0 落地。
-
-## r856B · 险兆报告：同源不同果的早期预警，四支柱决定数据会不会枯竭
-
-**独点1** near miss=已发生但靠运气未造成伤害/损失的意外事件, 与重伤常同源、只差结果。Heinrich 1931(55万起机械事故)提 1:29:300(重伤:轻伤:无伤害)；Bird 1969(170万起)细化；ConocoPhillips 延伸到 3万次 at-risk 行为。比率数值有争议, 方向公认；NIOSH 2018(25000+矿山13年)发现低严重度事件多与后续 fatality 概率相关, 但未证固定比例/因果。
-**独点2** 报告四支柱：①极简捕获(<30-60秒、母语、语音优先、自动定位)；②快速确认(分钟级 visible acknowledgement, 不必给解法)；③可见行动(报告人可追踪 triage/整改/关闭)；④免于追责(调查与纪律分离——一旦成追责工具数据立刻枯竭)。不报告五大原因：怕责备/处分(头号)、流程繁琐、报了没变化(黑洞效应)、不清楚什么算 near miss、现场无法上报。
-**独点3** 金字塔局限：过度简化(不区分潜在严重度)、假设固定比例、重计数轻根因、忽略人因组织因素。正确用法=把小事件当线索问「发生了什么/本可发生什么/哪些控制缺失或失效」；设 leading indicator(如每人每季度1起)、班前会主动问、点名表扬报告人。与 §r843A Just Culture 分工：那条管「何时问责/豁免」, 本条管「如何收集与响应险兆」(承接但主题不同)。
-**来源与判非**：HSETrack near-miss guide + HaloEHS four pillars + Serenity EHS + TRADESAFE safety pyramid(含 NIOSH 2018 反证) + 科普中国海因里希法则(55万/1:29:300)（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
-
+## r843A · 公正文化（全文下沉 `references/r843A_公正文化JustCulture.md` 留路由行，零丢失）
+## r856B · 险兆报告（全文下沉 `references/r856B_险兆报告.md` 留路由行，零丢失）
 ## r869C · 偏差正常化：没出事被当成安全证据，标准就在一次次侥幸中被重定义
 
 **独点1** Normalization of deviance(Diane Vaughan 1996《The Challenger Launch Decision》)：明确不安全的做法在没有立刻酿成灾难时逐渐被当作正常——"长潜伏期 + 被误读/忽略/完全错过的早期信号"。挑战者号 O 型圈侵蚀在 24 次成功飞行中被从异常重定义为可接受容差；哥伦比亚事故调查委员会原样借用它描述泡沫撞击的正常化。成因非个体邪恶, 是普通人在生产压力下遵循日常惯例 + 结构性保密(structural secrecy)让任一行动者看不到漂移全貌。
@@ -474,3 +462,15 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3** 与 lessons-learned 的分界与失效面（ISO 21513 / TrustEd / ONES / PAC）：PIR 回答"项目值不值得做、做得好不好"（效益导向、结项后数月、独立评估者、面向 sponsor/board），复盘回答"团队下次改什么"（过程导向、阶段末/结项、团队自做、面向未来团队）；outcome review 只给发现、不自动给改进建议——把**发现**与**可能的解释**分开记录，不要把解释当已验证结论。每个效益需事前有 baseline/target/日期/owner，无 baseline 的评审只能给意见；只汇报顺利的效益会隐藏教训。UK PAC 2024：2019 年 4320 亿英镑重大项目支出仅 8% 有稳健影响评估计划、64% 完全没有评估安排；Gate 5 通常就结项，但效益实现应越过 Gate 5，缺正式 Gate 6 机制是系统性缺口。落入 agent：成果交付 ≠ 效益兑现，闭环要另设"数月后独立回看 + 对照立项承诺 + 保留 baseline"的门。来源判非：Stockertim"PIR = benefits realisation review"是通用词典口径，与苏格兰 SPFM 的 PIR（含成本/需求/系统增强）粒度不同，取官方细口径。
 
 **来源与判非**：gov.scot Scottish Public Finance Manual《Major investment projects: PERs and PIRs guidance》（WebFetch 200 全文逐字，2026-11-05 更新，2–3 周 / 6–8 周 / 9 个月 / 四条 TOR）· UK IPA《Guide for Effective Benefits Management in Major Projects》PDF（7.75–7.82 逐字，移交证书/Gate 5/PIR 五问/"tick box exercise"）· UK Parliament PAC《Delivering value from government investment in major projects》（8%/64%/Gate 5 vs Gate 6 逐字）· imhora ISO 21513:2026 解读（evaluation vs lessons 对照表/四步/时点）· TrustEd Institute CBAP PIR（3–6 个月/效益导向）· SmartGecko IPA benefits management（benefit/disbenefit/owner/SRO）· ONES outcome review vs retrospective（发现与建议分离）。豆包自留地 WB 0 落地。
+
+## r884B · 意义建构 sensemaking：复盘写下的「原因」多半是事后编出的合理故事（RI · 2026-12-02 实拉，Weick 1995 七属性 + Energy Safety Canada 官方 PDF + 州政府培训 PDF，≥2 独立域一手，3 独点；全文见 `references/r884B_意义建构sensemaking.md`）
+
+与 §r742C 结果偏差（知道结果后高估可预见性）、§r879B CDM（逼出专家当时的默会判断）、§r843A 公正文化分工：本章专管**人在事后如何给集体经历赋予意义，以及复盘怎样被这个过程污染**。
+
+**独点1** 定义与七属性：Weick/Sutcliffe/Obstfeld 2005 p.409 逐字「sensemaking is the ongoing retrospective development of plausible images that rationalize what people are doing」；Weick 1995 七属性（Energy Safety Canada 官方 PDF 逐字）——①身份建构居中（「我是谁」决定注意与 enact 内容）②追溯性（回望时点决定看见什么）③施为性（人在对话与叙事中 enact 所面对的环境）④社会性（合理故事被保留/分享，听众含讲述者自己：「both individual and shared…an evolving product of conversations with ourselves and with others」）⑤持续性（「reality is an ongoing accomplishment that emerges from efforts to create order and make retrospective sense of what occurs」，Weick 1993:635）⑥提取线索（「simple, familiar structures that are seeds from which people develop a larger sense of what may be occurring」，Weick 1995:50）⑦合理性优于准确性（「an obsession with accuracy seems fruitless, and not of much practical help, either」，Weick 1995:61）。
+
+**独点2** 复盘污染机制与解法：复盘本身就是 sensemaking——写下的因果链是**讲得通**的故事，不是**当时实际发生**的记录；结果已知后，身份（「我们是专业团队」）与受众（写给别人看）共同筛选线索，被提取的少数显著线索被放大成全貌。判据：报告只有一条干净因果链、无「当时可见线索清单／被忽略线索／谁在讲故事」三件，判 sensemaking 未设防。解法——用 CDM 回溯锚定事件时间线、「合理」与「准确」分两栏记录、多讲者各自独立写后再对齐（社会性 ≠ 多人一致即真）、明写身份与受众如何影响取材。
+
+**独点3** 崩溃条件与保障（Louisiana 州政府培训 PDF，Mann Gulch 1949 案例逐字）：破坏 sensemaking 的九类=身份/角色清晰丧失、沟通中断、无共同目标、无共享心智模型、信息过载（尤其歧义或矛盾）、情绪压力与恐惧、领导不一致或不可预测、社会结构/信任碎片化；保障=identity work、建信任、识别团队当下心智模型、领导行为一致、把反思嵌进实践、危机中过度沟通、控恐惧、有意识搁置旧心智模型、练 bricolage（即兴拼凑）。边界：合理性优于准确性是描述性命题，不取消证据标准——事故调查仍须原始记录验证；与 §r763C HRO 正念五原则分工：那条管事前/事中组织姿态，本条管事后意义建构过程。
+
+**来源与判非**：Energy Safety Canada 2026-01 官方 PDF 逐字（七属性+定义）· sensemaking101.com 七属性页逐字 · Louisiana 州政府《Making Sense in the Fire》PDF 逐字（Mann Gulch/崩溃条件/保障）· 因斯布鲁克大学机构库论文逐字（七属性英译+共同建构）· ima 共享页 Weick 1995 原书引述（二手登记）。豆包自留地 WB 0 落地。
