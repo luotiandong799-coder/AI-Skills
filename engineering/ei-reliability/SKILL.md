@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.92.0
+version: 2.94.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -804,3 +804,11 @@ version: 2.92.0
 ## r1039A · 负载只让更新"变慢"，不该让它"变失败"：pending 是有界等待，重试要带原幂等键且先证明进程健康（来源：同上；逐串命中 `Load slows updates rather than establishing failure` / `keep acceptance pending within the installation owner's bounded readiness budget` / `retries timed-out marker dispatch with its original idempotency key only after proving the selected process is healthy` / `Wrong identity, physical corruption, a wrong marker reply, or exhaustion of the readiness budget still requires failure recovery`）
 - **★把"慢"与"坏"分开判**：启动检查与恢复积压会让 acceptance **保持 pending**，但这是**在 owner 的有界 readiness 预算内**——**负载本身不是失败**。managed-release controller 会**等 marker agent 准入 + Gateway 有响应**，**超时的 marker dispatch 只有在证明所选进程健康之后**，才用**原来的 idempotency key** 重试（换 key 就会变成第二次派发）。恢复的前任 release 走同一套准入规则。
 - **★四条仍是硬失败，不能拿"负载"解释**：**身份不对、物理损坏、marker 回复不对、readiness 预算耗尽**。→ 判据：**"更新卡住了"先看它是在有界预算内 pending，还是已经越过边界**；**重试必须复用原 key 且以"进程健康"为前提**，否则是在对不确定状态二次写入。**提升层**：工具（pending 语义/幂等重试）/ 工作流（慢与坏的判据）/ 可复用 Skill（"先证明健康再重试"）。触发词：load slows、acceptance pending、bounded readiness budget、marker dispatch、original idempotency key、proving healthy、wrong identity、exhaustion。
+
+## r1039B · 彩排要"静音副作用、保留闸门"：频道/cron/自动更新关掉，但 schema 与迁移检查照跑（来源：同上；逐串命中 `Channels, cron, automatic updates, and other side services are suppressed in this canary` / `The copied databases undergo the same schema checks and migrations without reviving the removed Tasks registry` / `defers session catalog hydration, subagent and worker recovery, and startup maintenance until activation, recording a warning` / `Required configuration, database ownership, schema, and migration checks still run before readiness`）
+- **★可以关的**：**channels、cron、automatic updates 与其他 side service** 在 canary 里全部抑制；**session catalog hydration、subagent/worker recovery、startup maintenance 推迟到 activation** 并记一条 warning（否则彩排会替真身干活）。
+- **★不能关的**：**required configuration、database ownership、schema、migration 检查仍必须在 readiness 之前跑**；**plugin runtime loading 仍属于验证**；**复制的数据库走同一套 schema 检查与迁移，但不复活已移除的 Tasks registry**。→ 判据：**"彩排"不是"最小启动"**——判断标准是"会不会对外产生副作用"，不是"能不能少跑几步"；把迁移与 schema 一起跳过，彩排就验不出最危险的那类失败。**提升层**：工作流（彩排清单二分）/ 工具（canary 开关）/ 可复用 Skill（"静音对外，保留对内"）。触发词：suppressed in this canary、channels/cron/automatic updates、side services、defer hydration/subagent recovery、recording a warning、schema checks and migrations、Tasks registry、plugin runtime loading。
+
+## r1039B · 超时到点不是"失败"，是"带着未验证继续"：但未验证的前任不许被自动回滚重启（来源：同上；逐串命中 `Older updaters allow ten times the canary startup duration, with a five-minute minimum and one-hour ceiling` / `an explicit \`--timeout\` takes precedence` / `Expiry records a warning and continues with previous-Gateway readiness unverified` / `automatic rollback cannot restart an unverified previous Gateway` / `Each disposable-copy cleanup has a five-minute allowance`）
+- **★三档预算，谁大谁小要写死**：**老 updater = 10× canary 启动时长，下限 5 分钟、上限 1 小时**；**当前 updater = 5 分钟（Windows 90 分钟）**；**显式 `--timeout` 优先**。就绪观测**在每个检查阶段内最多每 30 秒刷新一次**（不是实时刷）。**每次一次性副本清理给 5 分钟**，超时记 warning 并继续，**清理可能在 updater 退出后于后台完成**。
+- **★到期语义是"降级完成"而不是"失败"**：**记录 warning 并以 previous-Gateway readiness unverified 继续**；**自动回滚不允许重启一个未验证的前任 Gateway**；要查就 `openclaw gateway status --deep --require-rpc`。→ 判据：**"超时"要能回答"接下来谁承担责任"**——继续可以，但必须把"前任未验证"这个事实带进结果，而不是静默当作健康；**回滚的前置是"前任可验证"，不是"我想回滚"**。**提升层**：工作流（超时降级路径）/ 工具（预算档位）/ 可复用 Skill（"到点降级要标注未验证"）。触发词：10× canary duration、five-minute minimum、one-hour ceiling、--timeout precedence、30 秒刷新、expiry warning、unverified previous Gateway、cannot restart unverified、cleanup five minutes。
