@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.91.0
+version: 2.92.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -800,3 +800,7 @@ version: 2.91.0
 ## r1038C · 失败试用两次就自动切回：用"启动次数"而不是"启动结果"做回滚判据（来源：同上；逐串命中 `If the release fails to become ready twice, the launcher restores state files preserved by that trial's upgrade and switches the link back before the next start` / `A ready Gateway ends the trial` / `A deferred \`--no-restart\` start selects the pending release without this two-start fallback`）
 - **★trial 用两次启动做闸**：launcher 记录 Gateway 启动；新 release 若**两次都没能 ready**，launcher **恢复该 trial 升级前保留的 state 文件并切回上一 release，再允许下一次启动**；一旦 Gateway ready，trial 结束。**`--no-restart` 的延迟启动会选 pending release，但不带这个 two-start fallback**。只有真正的 Gateway run（`openclaw gateway` / `gateway run`，不带 `--help`/`--version`）才算一次启动；**通过同一个 PATH 上的 `openclaw` 启的另一 profile 的 Gateway 也算这个 install 的一次启动**。
 - → 判据：**"起不来一次"可能是环境抖动，"连续两次"才值得回滚**——所以判据是**次数**而非单次退出码；**回滚要连 state 一起恢复**，只换 link 会把新版本迁移过的状态留给旧版本。**`--no-restart` 是明确的"先别启"，因此不能替用户触发回滚**。**提升层**：工具（trial/launcher 计数）/ 工作流（两次失败回滚 + state 还原）/ 可复用 Skill（"两次不成才退，退要退干净"）。触发词：two failed starts、trial、restore state files、switch link back、ready 结束 trial、--no-restart 无 fallback、profile 启动也算。
+
+## r1039A · 负载只让更新"变慢"，不该让它"变失败"：pending 是有界等待，重试要带原幂等键且先证明进程健康（来源：同上；逐串命中 `Load slows updates rather than establishing failure` / `keep acceptance pending within the installation owner's bounded readiness budget` / `retries timed-out marker dispatch with its original idempotency key only after proving the selected process is healthy` / `Wrong identity, physical corruption, a wrong marker reply, or exhaustion of the readiness budget still requires failure recovery`）
+- **★把"慢"与"坏"分开判**：启动检查与恢复积压会让 acceptance **保持 pending**，但这是**在 owner 的有界 readiness 预算内**——**负载本身不是失败**。managed-release controller 会**等 marker agent 准入 + Gateway 有响应**，**超时的 marker dispatch 只有在证明所选进程健康之后**，才用**原来的 idempotency key** 重试（换 key 就会变成第二次派发）。恢复的前任 release 走同一套准入规则。
+- **★四条仍是硬失败，不能拿"负载"解释**：**身份不对、物理损坏、marker 回复不对、readiness 预算耗尽**。→ 判据：**"更新卡住了"先看它是在有界预算内 pending，还是已经越过边界**；**重试必须复用原 key 且以"进程健康"为前提**，否则是在对不确定状态二次写入。**提升层**：工具（pending 语义/幂等重试）/ 工作流（慢与坏的判据）/ 可复用 Skill（"先证明健康再重试"）。触发词：load slows、acceptance pending、bounded readiness budget、marker dispatch、original idempotency key、proving healthy、wrong identity、exhaustion。
