@@ -1,7 +1,7 @@
 ---
 name: bsk-drive-logged-in-browser
-description: 用 bsk（BrowserSkill）驱动用户「已登录」的 Chromium 浏览器完成实操任务——发邮件、填表、点流程、读页面、抓数据。凡用户说「打开我的浏览器…」「用我登录的 XX 发/做/提交…」「帮我操作网页」「固定标签那个页面…」时使用。核心覆盖 WorkBuddy 环境下的实战坑：daemon 被回收、Agent Window 被关、PATH 缺 coreutils、弹窗确认、用户窗口标签的坐标层。触发词：bsk、BrowserSkill、驱动浏览器、操作已登录浏览器、固定标签、发邮件、163邮箱、填表提交、Agent Window、借用标签、borrow、daemon 被回收、52800、send email。（统一入口=browser-automation；本技能为其 bsk 驱动底层实现位，由它路由；两者同一功能位，只划边界不文件级合并。）
-version: 1.2.0
+description: 用 bsk（BrowserSkill）驱动用户「已登录」的 Chromium 浏览器完成实操任务——发邮件、填表、点流程、读页面、抓数据。凡用户说「打开我的浏览器…」「用我登录的 XX 发/做/提交…」「帮我操作网页」「固定标签那个页面…」时使用。核心覆盖 WorkBuddy 环境下的实战坑：daemon 被回收、Agent Window 被关、PATH 缺 coreutils、弹窗确认、用户窗口标签的坐标层；bsk 官方完整语义（session 流程、borrow 规则、request-help 恢复表、截图/Canvas、files）在分册 `references/bsk-official-semantics.md`（原 browser-skill 技能，2026-12-02 并入，不再单独注册）。触发词：bsk、BrowserSkill、驱动浏览器、操作已登录浏览器、固定标签、发邮件、163邮箱、填表提交、Agent Window、借用标签、borrow、borrow_outcome_unknown、daemon 被回收、52800、send email、request-help、人工介入、screenshot、full-page、large observations、cursor 续读。（统一入口=browser-automation；本技能为 bsk 驱动底层实现位兼官方语义唯一载体。）
+version: 1.3.0
 agent_created: true
 module: OI
 modules: OI,PI
@@ -9,7 +9,7 @@ modules: OI,PI
 
 # 用 bsk 驱动用户已登录浏览器
 
-**一句话结论：bsk 的原生 SKILL.md 讲的是「官方语义」；本技能讲的是「WorkBuddy 宿主环境下真正跑通要做哪些动作」——daemon 必须常驻后台、所有命令链式合并成一条、写收件人这类 React 控件要绕开坐标层用 JS、原生弹窗用 Enter 确认。**
+**一句话结论：bsk 的原生官方语义全文在 `references/bsk-official-semantics.md`（2026-12-02 由原 `browser-skill` 技能无损并入，命令族唯一载体）；本文件讲的是「WorkBuddy 宿主环境下真正跑通要做哪些动作」——daemon 必须常驻后台、所有命令链式合并成一条、写收件人这类 React 控件要绕开坐标层用 JS、原生弹窗用 Enter 确认。**
 
 宿主环境特征（决定了下面每一条）：
 - 每次 Bash 调用结束，宿主**杀掉本次调用产生的子进程** → daemon 只要不是常驻任务就活不过一次调用。
