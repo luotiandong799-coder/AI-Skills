@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.138.0
+version: 1.139.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -480,3 +480,10 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★类型松弛与大小写都是显式开关，默认"严格"**：`Less Strict Type Validation` 关闭时按操作符严格比类型（字符串 `"5"` 不等于数字 `5`）；`Ignore Case` 关闭时 `"Paid"` 不等于 `"paid"`。这两个开关只影响判定，不改变数据本身。→ 判据：**上游来自表单/CSV/LLM 的字段一律先显式转型再比较**，不要靠打开松弛开关"让它过"——松弛会同时放过 `"5abc"` 这类脏值；开关是兼容手段，不是数据治理。
 - **提升层**：可复用 Skill（条件 DSL 的表达力与默认值审计）/ 工作流（路由分支完备性、多标签分发）。触发词：Number 没有等于、数值等值两条件、Fallback Output、None 默认丢弃、Extra Output、Output 0、Send data to all matching outputs、只发第一个匹配、Less Strict Type Validation、Ignore Case、Output Index 必须是数字。
 
+## r1033C · 门槛的"循环性"排序 · 四个专门关掉证据的静音开关 · 命令三态试跑 · 三档牙齿（来源：github.com/addyosmani/agent-skills `skills/constraint-driven-development/SKILL.md`（SHA `20cef20c0938923fe784c77c625f9f9256d665fe`）与 `README.md`（SHA `cd4b32384d2222c3fe7f51856ddfed33a7765fd8`）经 GitHub 工具实读，2026-12-02 r1033C；逐串命中 `Not all checks are equally circular` / `at least one external constraint` / `istanbul ignore` / `Stryker disable` / `nosemgrep` / `gitleaks:allow` / `can exit 0 on findings` / `written only` / `about thirty lines`）
+
+- **★门槛按"能不能被自己骗过"分三档，且必须至少有一条外部意见**：原文按一个问题排序——**agent 能不能靠写"不工作的代码"让这条检查变绿**。①**External**：axe-core 编码的是 WCAG、`osv-scanner` 读的是漏洞库、Lighthouse 量的是真浏览器——agent 没法跟它辩；②**Project**：你自己的 lint 规则、分层边界，人来维护这份文件；③**Suite**：你自己写的测试，最有用，也是**唯一真正循环**的一档。判据：**全部门槛都由自写测试构成 ≈ 自己给自己判卷**——至少保留一条外部约束，否则"通过"只证明你和自己意见一致。**提升层**：工作流 / 可复用 Skill。
+- **★四个"静音开关"要单独盯，它们不是普通抑制注释，而是直接抹掉某类证据**：`istanbul ignore`（把代码从覆盖率分母里删掉，而不是去测它）、`Stryker disable`（把存活的变异藏起来）、`nosemgrep`（对安全扫描静音）、`gitleaks:allow`（对密钥命中放行）。普通 `@ts-ignore`/`eslint-disable` 只是关一条规则，这四个是**关掉"证据本身"**。→ 判据：**diff 里出现这四个词，按"改了验收标准"审，不按"改了一行代码"审**；审查时对比 `CONSTRAINTS.md` 与分支起点，而不是只看新代码。**提升层**：工具 / 工作流。
+- **★每条门槛命令上线前要过"三态试跑"，因为扫描器会在发现问题时仍 exit 0**：原文点明 `semgrep scan` 与 `axe` **可以在有发现时返回 0**；所以必须用 wrapper 读 JSON 结果再转成非零（把扫描器放在 `&&` 前，扫描失败即中断）。试跑三态：**已知违规 → 必须红；干净对照 → 必须绿；扫描器自身报错 → 也必须红**（严重度阈值还要加一条"低于阈值的发现 → 绿"）。判据：**"生成了一份报告"不等于"执行了这个数字"**——报告 + 无人读的退出码，是门槛最常见的假成立。**提升层**：工具 / 工作流。
+- **★门槛有三档牙齿，多数项目停在第二档就够；超过约 30 行检查脚本才升级**：①**written only**——`CONSTRAINTS.md` 存在、agent 读它，零成本，只能挡诚实错误；②**scripted**——一个 `npm run check` / `make check` 跑快检查，挂到 post-edit hook 与 CI，确定性、不加依赖；③**tool-backed**——专用 runner 管 diff 缩范围、预算、棘轮与守卫检查，**维护的检查脚本超过约 30 行**再上。附带两个可直接用的默认值：**变更行覆盖率 ≥80%**（够逼出一条测试，又不至于为一行配置卡住）、**豁免有效期 90 天**（够排期，又短到还记得）。→ 判据：**先上牙齿再谈精细**——没有第二档的脚本入口，写在 md 里的数字只是装饰。**提升层**：工作流 / 可复用 Skill。
+- **触发词**：循环性、external/project/suite、至少一条外部约束、axe 编码 WCAG、osv-scanner 漏洞库、Lighthouse 真浏览器、istanbul ignore、Stryker disable、nosemgrep、gitleaks:allow、抹掉证据、semgrep/axe exit 0、三态试跑、违规必须红、干净必须绿、扫描器报错也红、written only/scripted/tool-backed、30 行升级线、变更行覆盖 80%、豁免 90 天。
