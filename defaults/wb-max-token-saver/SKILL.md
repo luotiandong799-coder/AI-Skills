@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.150.0
+version: 1.151.0
 module: CI
 modules: CI
 ---
@@ -536,3 +536,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## r997B · 双序列化器双语境：紧凑 JSON 进提示词，pretty JSON 给人读（来源：github.com/n8n-io/skills `n8n-expressions-official/SKILL.md` 21,281B `62659f76ca5a`，2026-11-20 r997B 全文实读；mts 内 toJsonString/紧凑/pretty 0 命中；agent-evaluation r991B-2 用过 .toJsonString() 但只管评测格式对齐，本条收其 token 纪律本体；与 av r996B"存储格式≠接口格式"互补——那条管跨边界形状，本条管序列化器按读者选择）
 
 - **★同一份数据进不同语境用不同序列化器，选错直接烧 token 或毁可读性**：①**`.toJsonString()`（紧凑）→ AI 提示词**的正典序列化器——更小、更省 token、在 prompt 模板里更易扫读；②**`JSON.stringify(value, null, 2)`（pretty）→ 人读场景**的正典——邮件正文/Slack 消息/调试输出。**pretty-print 进 LLM 提示词=浪费 token+ clutter 模型上下文**（缩进与换行对模型无语义增益）；紧凑 JSON 进邮件=人不可读。判据：**序列化器按读者选，不按习惯选**——"JSON.stringify 一把梭"在提示词路径上是持续的 token 税；数据进 prompt 前过一遍"这是给模型还是给人"的判别。与本套件"输出贵 5 倍故言简意赅"同族：那条管输出长度，本条管输入侧数据嵌入的格式税。**提升层**：工具（序列化器选择）/ 工作流（prompt 数据嵌入纪律）。触发词：toJsonString 紧凑、stringify null 2 pretty、提示词用紧凑、人读用 pretty、缩进换行无语义增益、格式税、按读者选序列化器。
+
+## r1033B · 实测得来的三条 token 经济学：成本降幅由 cache-write 决定 · "说少"只值 3% · 重复脚本固化成块（来源：github.com/JuliusBrussee/caveman `README.md`（v5.1.0，SHA `d4a620ab75fc1bb64e36695a7fc7c3b8109017b3`）经 GitHub 工具实读，2026-12-02 r1033B；逐串命中 `total input tokens drop 16.3%` / `cuts provider cache-write tokens 57.2%` / `3% shorter than "Answer concisely."` / `cavemanning your prompt makes answers worse` / `397 → 76` / `394 times` / `9.57% of task cost`）
+
+- **★成本降幅 ≠ token 降幅：杠杆在「新鲜工具输出的 cache-write」，不在总输入量**：原文的账本是——32 个任务总输入 token 只降 **16.3%**（2,447,108 → 2,047,020），但会话成本降 **42.9%**（$1.6615 → $0.9482）。机制写得很直白：system prompt 与工具定义在两侧都命中 prompt cache（**0.1× 读价**），而**新鲜工具输出付 1.25× 的 cache-write 价**；把工具输出在线上压掉 85.7% 后，provider 的 cache-write token 降 **57.2%**（497,432 → 212,966）。→ 判据：**"总量差不多所以没必要压"是错的**——同样 100 万 token，命中的是 0.1 倍、新写入的是 1.25 倍，差 12.5 倍；优化顺序应是**先压单次就很大、且每次都要重新写入的工具输出**（日志、diff、JSON、测试输出、网页正文），最后才动对话历史。
+- **★"说少"的边际很小，"读少"才是主项；而且千万不要把用户提问也压缩**：实测 `/caveman` 相对 `Answer concisely.` 基线只再省 **3%**（4,119 vs 4,334 tokens），`/ultracave` 才到 35%；作者自己写明 "new models already know it"。同时引用 Adobe 研究：**把用户 prompt 也 caveman 化会让答案变差**，所以该工具**从不改写用户提问**。→ 判据：**输出侧省 token 的上限很低且会伤可读性**；真正该动的是输入侧（工具输出、旧结果、工具清单）。**任何"把用户的话改写得更短再喂模型"的做法都要停**——省的是输入侧自己的冗余，不是用户的表达。
+- **★压缩有豁免清单：否定词、数字与单位、代码/命令/路径/错误原文一律逐字保留；安全警告、不可逆操作、用户困惑时切回完整句**：原文规则——"Articles can go. *not*, *never*, *no*, *only* never go. Numbers and units stay exact."；"Payload verbatim: Code, commands, paths, and error messages untouched, character for character"；"Security warnings, irreversible actions, and confused users get full sentences."。→ 判据：**压缩破坏语义的第一现场是否定词被吃掉**（"not required" → "required"）与单位被抹掉（"500 ms" → "500"）；写任何压缩/摘要指令时，把这三类列成白名单，并给"何时停止压缩"的显式出口。
+- **★重复写同一段脚本是隐性成本：一周同脚本被重写 394 次，Purdue 测得最高占任务成本 9.57%——固化成一个命名块后测试输出 397 → 76 tokens**：原文 Blocks 段——agent 每次会话重写同一脚本再丢掉；`test-summary` 把 326 个测试的 10,561 tokens 输出压到 76。作者同时保留失败案例：`grep-defs` 块**输给裸 `grep -n`**（489 vs 250），不神化。→ 判据：**同一命令/查询模式重复 ≥3 次就固化成块并写进项目指令文件**（不是记在脑子里）；固化后要像代码一样过 PR 校验，且允许"某块不如原生命令"的记录存在——否则会为了统一而统一。
+- **提升层**：工具（cache-write 优先级、豁免清单）/ 工作流（先压工具输出后压历史、重复脚本固化阈值）/ 模型（不重写用户提问的边界）。触发词：16.3% vs 42.9%、0.1× 读价、1.25× cache-write、先压新鲜工具输出、3% 边际、不要压缩用户 prompt、否定词保留、数字单位保留、payload verbatim、安全警告切完整句、394 次重写、9.57% 任务成本、397→76、grep-defs 反例。
