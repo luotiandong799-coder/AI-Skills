@@ -1,6 +1,6 @@
 # r1039A · currentness 四道确认 · 服务定义可修边界 · 负载≠失败 · 候选前置兼容
 
-- 时间：2026-12-02，基线 HEAD `ee14c11`；十站 **9/10**（agentskills `502 Bad Gateway` 两次，A 轮未恢复；dify `b3378f2ecd3d`、n8n `8e5626c29188` 495,853B、langflow `3c62b479245d`、activepieces `82d867b2887d`、pipedream `045e82fc599b`、skills.sh `f8ba970335a4` 923,257B、openclaw `a1573da3e8d8`、modelscope `b9bf4774ac0f` 4,683B、waytoagi `1a48990bb34a`）
+- 时间：2026-12-02，基线 HEAD `ee14c11`；十站 **10/10**（agentskills 首次 `502`、重试恢复 `37d123c13c4d` 247,207B；dify `b3378f2ecd3d`、n8n `8e5626c29188` 495,853B、langflow `3c62b479245d`、activepieces `82d867b2887d`、pipedream `045e82fc599b`、skills.sh `f8ba970335a4` 923,257B、openclaw `a1573da3e8d8`、modelscope `b9bf4774ac0f` 4,683B、waytoagi `1a48990bb34a`）
 - 深挖：`how-updates-run.md` `2a9c71015c8a` 152,717B，本轮首读 **10–90 行**（Channel 语义 / Validation and activation 前半），前批未读段
 
 ## 落地（4 个真独点）
