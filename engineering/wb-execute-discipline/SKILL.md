@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.997.0
+version: 3.998.0
 agent_created: true
 module: EI
 modules: EI
@@ -9680,3 +9680,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★`Limit Wait Time` 是必须显式打开的防挂死阀**：Webhook/Form 模式默认可以无限等；开启后可设 After Time Interval 或 At Specified Time（Max Date and Time），到点自动恢复执行。→ 判据：**任何"等外部事件"的 Wait 都要有上限**，否则一次漏回调就把执行永久挂在 waiting 状态；上限应小于上游凭据/数据的有效期。
 - **提升层**：工具（Wait 四模式与参数）/ 工作流（人机回填、外部回调、超时兜底）。触发词：Wait 节点、After Time Interval、At Specified Time、On Webhook Call、On Form Submitted、resumeUrl、每次执行唯一、顺序恢复、partial execution、Webhook Suffix、Limit Wait Time、Max Date and Time、表单恢复、Redirect URL。
 
+## r1029A · 聚合节点默认吞 null · Merge 会倒逼未走的分支执行 · HTTP 内置分批（来源：docs.n8n.io `integrations/builtin/core-nodes/n8n-nodes-base.aggregate.md` 3,935B / `9b396a491b09`、`...merge.md` 15,255B / `20f25e7168ba`、`...httprequest.md` 20,193B / `8ee666a23a21`，2026-12-02 r1029A 本轮 `.md` 实拉；逐串命中 `Keep Missing And Null Values` / `the output ignores null or empty values` / `Merge Lists` / `it can result in both output data streams of the If node executing` / `One data stream triggers the Merge node, which then goes and executes the other data stream` / `Items per Batch` / `Batch Interval`）
+
+- **★Aggregate 默认丢弃 null/空值，聚合后下标会整体前移**：`Keep Missing And Null Values` **默认关闭**，原文"the output ignores null or empty values"——一列 10 条里 3 条为空，聚合出来只有 7 条，且**第 4 条变成了原第 5 条**。要保位必须显式打开；另一种塌缩是字段本身是列表时的 `Merge Lists`：**默认输出"列表的列表"**（保持每条记录一层），打开才拍平成一维。→ 判据：**"聚合后条数对不上"先数空值**，不要怀疑聚合写错；需要记录与位置严格对应（对账、逐行回写）时两个开关一起设，否则下游按下标取数会静默错位。
+- **★Merge 是"需求信号"，会把 If 没走的那条分支拉起来执行**：原文——If 节点本来只走 true 分支，但下游接 Merge 后，"One data stream triggers the Merge node, which then goes and executes the other data stream"，**false 分支也会被执行**。原因：Merge 要等齐所有输入，等待本身构成对另一路的调用。→ 判据：**"分支里的副作用跑了两次"不是偶发**——凡是分支内含写库/发消息/扣费的节点，不要在 If 下游用 Merge 汇合；改用 Append 前先各自落库，或让被跳过的一路先过一个 NoOp/Filter 再进 Merge。副作用与合流必须解耦。
+- **★HTTP 节点自带分批节流，和分页是两件事**：`Batching` 下两个参数——`Items per Batch`（每批发多少条 item）+ `Batch Interval`（批间隔毫秒，0=不等），用于**同一次执行内把 N 条 item 拆成多批请求**；分页（pagination）解决的是**一个接口一次返回不完**。两者可叠加：先分页取全量，再分批写入，避免一次打满对方限流。→ 判据：**批量写入被 429 时先看有没有开 Batching**——手写 Wait 循环是重复造轮子；反过来"只拿到第一页"是分页没配，加 Batch Interval 不会多拿一页。
+
+**提升层**：工具（聚合空值语义、合流触发语义、HTTP 分批参数）/ 工作流（副作用与合流解耦、限流分层治理）。触发词：Keep Missing And Null Values、聚合后条数变少、下标错位、Merge Lists、列表的列表、Merge 拉起另一分支、If 两个分支都执行、副作用跑两次、Items per Batch、Batch Interval、分批不等于分页、429 分批。
