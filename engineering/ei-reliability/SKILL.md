@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.86.0
+version: 2.87.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -777,3 +777,7 @@ version: 2.86.0
 - **★换代码前先让旧进程"排空并关门"，换完由新进程接管**：control-plane `update.run` 对包管理与 Git 安装都用同一个 detached 更新 owner；**验证期间 Gateway 保持可用**；**替换已安装代码之前，updater 要求那个 Gateway 排空工作并关闭服务、数据库与监听**；**前台 Gateway 只在 updater 结算后启动一个新进程，替换后绝不重开旧的 module graph**；托管服务走各自既有的 service manager 重启。
 - **★激活用 `gateway restart --preserve-definition`：让目标 CLI 自己的版本守卫生效、自动修复关闭**：如果目标 CLI 不支持这个选项，**在修复之前就拒绝激活**——代码可能已装上，但命令以非零退出（JSON 模式走 stderr），**为更新停掉的服务可能保持停止**；处置是 `gateway status --deep` 后让部署方用原生 manager 重启或修元数据，**不要在不带 preserve 的情况下重试，除非你确实想让它改服务定义**。另外 Linux 上**sealed 或无法验证的定义写权限会跳过元数据刷新，即使元数据已过期**。
 - → 判据：**"热替换代码"在进程内做不到干净**——旧模块缓存还在，等于一半新一半旧；**"升级顺手把服务定义也修了"是隐性变更**，要用 preserve 模式把两者分开。**提升层**：工具（drain/close、新进程、preserve-definition）/ 工作流（激活失败后的处置顺序）/ 可复用 Skill（"换实现要换进程，不要换内存里的引用"）。触发词：drain 并关闭、新进程接管、不重开 module graph、验证期保持可用、preserve-definition、不支持即拒绝、代码已装服务仍停、sealed 跳过元数据刷新。
+
+## r1037C · 启动路径只验证不写入：插件加载是 verify-only，包替换必须发生在旧进程之外（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1037C 本轮重新实拉；逐串命中 `plugin loading is verify-only: startup does not run package managers or mutate dependency trees` / `Package-manager \`update.run\` restarts are handed to the CLI managed-service path` / `so the package swap happens outside the old Gateway process` / `the service health checks decide whether the update can be reported as complete`）
+- **★启动不装包：插件加载只做验证**：更新后的 Gateway 启动时，**plugin loading 是 verify-only——不跑包管理器、不改依赖树**；安装与替换属于更新器，不属于启动。包管理器的 `update.run` 重启**交给 CLI 的托管服务路径**，因此**包替换发生在旧 Gateway 进程之外**，**由服务健康检查决定这次更新能不能被报告为完成**。
+- → 判据：**"启动时顺手装一下缺的依赖"是把写动作塞进了只读路径**——启动会变慢、会因网络失败而挂、还会让"起来了"与"装好了"两件事纠缠不清；正确分工是**更新器写、启动器验**。**完成信号也要挂在"替换后的服务健康"上**，而不是挂在新进程的 exit 0 上。**提升层**：工具（verify-only 加载）/ 工作流（写与验分离、完成判定）/ 可复用 Skill（"启动只验不写"）。触发词：verify-only、启动不跑包管理器、不改依赖树、包替换在旧进程外、托管服务路径、健康检查决定完成。

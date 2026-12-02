@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.50.0
+version: 1.52.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -783,3 +783,12 @@ modules: EI
 - **★exit 75 = "活已受理"，不是"活已干完"**：agent 在 systemd user service 或 macOS LaunchAgent 里跑 `openclaw update` 时，CLI 先把更新交给同一个托管服务 helper，**打印 helper 日志路径与 update status / gateway health 后续命令，然后退出**；这个退出是"确认交接"，**退出码 75（`EX_TEMPFAIL`）**，就是为了让脚本**不能把"已受理的后台工作"误当成"更新已完成"**。**detached helper 才是结算权威**；交接在 candidate admission 阶段被受理时，**本地 staging 清理后仍保留 pending 结果，且不生成"更新失败"报告**。
 - **★停服务会杀掉调用它的 exec shell：SIGTERM / exit 143，连在 update 后面的命令一起死**：因此 **stdout 要保持连到 agent**，后续步骤必须用打印出来的命令去查，而不是 `update && next-step` 串在一条会被杀的 shell 里；**`--no-restart` 不授权停掉 agent 自己的 Gateway**；纯终端更新保持同步。
 - → 判据：**异步命令的退出码是契约的一部分**——用 0 表示"已受理"会让 CI/脚本立刻去读还没写的状态；用非零表示失败又会让它误重试。**"受理/进行中/完成/失败"要四个可区分信号**。**提升层**：工作流（交接后如何取结果）/ 工具（exit 75 与信号语义）/ 可复用 Skill（"异步要交票，不要交结果"）。触发词：EX_TEMPFAIL、exit 75、受理不是完成、detached helper 结算、pending 不是失败、SIGTERM 143、链式命令被杀、--no-restart 不停 Gateway。
+
+## r1037C · 只有"不可用"能回落，"不合格"绝不能回落：插件通道回退的两分法（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1037C 本轮重新实拉；逐串命中 `ClawHub plugins on the beta channel try their own \`@beta\` tag` / `reports a warning naming the requested and used targets` / `Integrity, compatibility, trust, install-policy, and capability-consent failures do not trigger fallback` / `Availability fallback warnings do not fail the core update`）
+- **★回落只对"拿不到"开放，对"不合格"关闭**：beta 通道上，ClawHub 插件先试自己的 `@beta` 标签；**该 release 不可用才回落 default/latest**，并**告警点名"请求的 target"与"实际用的 target"**。而**完整性、兼容性、信任、安装策略、能力同意这五类失败一律不触发回落**——它们说明"这个包不该装"，不是"这个包没拿到"。**可用性回落只出 warning，不失败核心更新**；npm 侧同理，按 `beta` 与 `latest` 两个 dist-tag 做语义版本取最新，装的是被检视的确切版本，同时保留所选标签供后续更新。
+- **★extended-stable 的插件一致性从"已装核心"推导，不去猜同名 selector**：默认/`latest` 意图下，**不查插件 `@extended-stable`、也不回落 npm `latest`，而是按已安装 core 的版本推出包版本**；超出该资格的 pin、显式非 `latest` 标签、第三方包、自定义 ClawHub registry 保持原意图；当前命令显式给出的 selector 优先。
+- → 判据：**"回退到能用的版本"与"绕过校验装上一个坏包"只差一条规则**——把五类"不合格"也纳入回落，等于用可用性掩盖供应链问题。**回落必须留痕（requested vs used）**，否则事后无法解释"为什么装的是旧版"。**提升层**：工具（通道回落矩阵）/ 工作流（降级告警与放行边界）/ 可复用 Skill（"不可用可退，不合格不可退"）。触发词：@beta 回落、requested vs used、五类不回落、完整性/兼容/信任/策略/能力同意、可用性只 warning、语义版本取最新、extended-stable 从核心推导。
+
+## r1037C · 制品完整性不符就"中止这一件"，不是警告后照装（来源：同上 `how-updates-run.md`，逐串命中 `resolves to an artifact whose integrity differs from the stored install record` / `aborts that plugin artifact update instead of installing it` / `Reinstall or update the plugin explicitly only after verifying you trust the new artifact`）
+- **★integrity 不符是"停这一件"，不是"整体失败"也不是"继续装"**：精确 pin 的 npm 插件更新解析出的 artifact，**其完整性若与存储的 install record 不符，`openclaw update` 会中止该插件的制品更新，而不是安装它**；处理方式是**先确认你信任这个新 artifact，再显式重装或更新该插件**。同一层还有一条边界：**已是最新的 runtime 插件原地保留，no-op 的启动修复不会重装包、也不让迁移检查点失效**。
+- → 判据：**完整性是"同一性"问题，不是"可用性"问题**——包名与版本对得上不代表字节对得上；把它降级成 warning 就等于允许供应链替换。**粒度也要对**：坏的是一个插件就只中止那一个，不能连带核心更新失败，也不能静默换成别的版本。**提升层**：工具（integrity 比对与中止）/ 工作流（显式重装的前置确认）/ 可复用 Skill（"同一性校验失败一律停件"）。触发词：integrity differs、abort artifact update、不装、显式重装前先信任、no-op 不重装、迁移检查点不失效。
