@@ -38,6 +38,16 @@ modules: OI,PI
 5. **不默认检查更新**：仅在「用户要求更新」「当前任务涉及版本问题」「检测到明显版本兼容异常」时才跑
    `agent-reach check-update`。普通任务不额外调用。发现新版**只提示、不自动更新**，由用户授权后再动。
 
+## 上游能力分级与信任边界（2026-12-02 实拉 `Panniantong/Agent-Reach` README + `docs/install.md`；仓库 116,475 stars / MIT / Python 3.10+，视频号所称 114.8k 为其拍摄时快照）
+
+- **★平台×动作 = 一条"首选 → 备选"的有序工具列表，能力与实现解耦**：原文——"每个平台的每个动作都有一个按顺序尝试的工具列表。比如读 B站视频先用 bili-cli，失败了自动换 B站公开接口；读网页先用 Jina Reader，再用 Exa"，且"换工具只是调整这个列表，Agent 的用法不变"。→ 判据：命令层只承诺语义（search/read/subtitle），后端失效是列表内换档而不是改写调用方；新增平台只加一条列表，不动上游技能。
+- **★渠道是三级稳定性承诺，不是一张平表**：**默认**（装好即用、可去掉，如 bilibili/v2ex/github/youtube/web）/ **可选**（要登录或额外 Key，说一句"帮我加上 XX"才装：小红书、雪球、boss、小宇宙、LinkedIn、Reddit）/ **实验**（能用但反爬更严，"可能随时失效"：Twitter、Facebook、Instagram）。→ 判据：实验渠道先给可替代路径、不承诺结果；"昨天能今天不行"的正确答案是等级与反爬，不是当成 bug 猛重试。
+- **★凭据边界 = 专用浏览器 + 单站复制 + 只读**：登录态平台用 Agent Reach 自己的浏览器后台运行、不弹窗；首次用某站只复制 Chrome 里**这一个站**的登录，原浏览器不变、**不读密码库**；能力面只到搜索与读取——"不发帖、不评论、不点赞、不私信"；复制来的通常是主账号，建议换小号；Key 在本地终端 `agent-reach configure groq-key` 填，不发在聊天里。→ 判据：任何"帮我登录 / 给我密码 / 贴 Cookie"都转成用户本人操作，不由 Agent 代持。
+- **★安装与排障只认官方 release + JSON 契约**：PyPI 上叫 `agent-reach` 的包**不是本项目**，网盘转载包同样不装，唯一入口是 `raw.githubusercontent.com/Panniantong/Agent-Reach/main/docs/install.md`（`uv tool install .../releases/latest/download/agent-reach.zip` 后 `agent-reach setup`）；1.6+ 每条命令输出**单个 JSON**，读 `ok` / `result` / `error.hint`，失败照 `error.hint` 的原文命令执行、不自造替代命令；`agent-reach version` 是三态判据（输出 JSON=1.6+、纯文本 `Agent Reach v1.5.0`=旧版、not found=未装）；`setup` 产出的 `installation_report.markdown` 必须**原样转述**，不改写、不重排、不加料。
+- **★状态收口在一个目录，卸载可逆**：渠道工具、各站登录、设置全在 `~/.agent-reach/`，不散落；升级（`agent-reach update` 一次更新程序+各渠道工具+skill）、迁移、删除都只动这里；卸载要**先列出将删项、用户确认后再删**，且只删它自己装的东西。
+
+**提升层**：工具（平台后端阶梯、JSON 错误契约）/ 工作流（凭据代持边界、可逆安装卸载）/ 可复用 Skill（能力分级声明、安装器即文档）。触发词：Agent Reach 安装/升级/卸载、doctor 状态、渠道等级、实验渠道失效、登录复制、小号、Groq Key、PyPI 同名包、installation_report、error.hint。
+
 ## 路由表
 
 | 用户意图 | 分类 | 详细文档 |
