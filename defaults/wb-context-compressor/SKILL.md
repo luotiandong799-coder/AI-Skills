@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.976.0
+version: 3.977.0
 module: CI
 modules: CI
 ---
@@ -5304,3 +5304,10 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★多模态检索有三处会静默丢图，缺一个开关就看不到图**：①**rerank 模型**——加入任一多模态库后必须选带 **Vision** 标记的多模态 rerank，否则"retrieved images will be excluded from reranking and the final output"；②**LLM 节点 Vision**——开了才自动读取检索结果里的图片，**不需要**把 `files` 显式接成视觉输入，不开则图被忽略；③**查询图默认 2 MB 上限**（`ATTACHMENT_IMAGE_FILE_SIZE_LIMIT` 可调），超限的查询图不参与检索。→ 判据：**"知识库明明有图，回答里没有图"按这三处顺序查**；检索结果变量是 `result`，图片在其中的 `files` 字段。
 
 **提升层**：工具（检索参数层级与前置条件）/ 工作流（多模态检索验收清单）/ 可复用 Skill（"参数归属层"判据）。触发词：node-level 还是 KB-level、单库用库设置、多库才 Rerank Settings、Weighted Score 需要 High Quality、Economical 索引、Top K 被自动调整、rerank 模型容量、多模态 rerank Vision、LLM Vision 自动带图、files 字段、查询图 2MB、ATTACHMENT_IMAGE_FILE_SIZE_LIMIT。
+
+## r1035C · 记忆落盘看"事件"不看"日历"：自动滚转发独立事件，过期在下一轮准入时才检查（来源：docs.openclaw.ai `automation/hooks/bundled-hooks.md` 8,755B / `27690f6ad518`，2026-12-02 r1035C 一手 `.md` 实拉；逐串命中 `on /new, /reset (including soft reset), or automatic daily/idle rollover` / `Automatic rollover emits session:auto-reset, not a synthetic command event` / `Expiry is checked when a subsequent turn is admitted; this is not a timer that writes memory at the daily boundary` / `A before notice without an after notice can indicate a skipped, failed, or interrupted compaction, not a stuck hook` / `Manual /compact does not supply this hook-message delivery callback`）
+
+- **★日/闲滚转只发 `session:auto-reset`，不会伪造一条 command 事件**：内置 `session-memory` 的写入触发面是 `/new`、`/reset`（含 soft reset）、自动日/闲滚转三种；**自动滚转走独立事件键**。→ 判据：**只订阅 `command:new`/`command:reset` 的记忆 hook 会漏掉"放着不管自然过期"这一路**——这正是最需要沉淀的那类会话；订阅面要覆盖 auto-reset。
+- **★过期是"下一轮准入时检查"，不是日界定时器**：官方原文明确 expiry 在后续回合被接纳时检查，**不是**在日界写记忆的 timer。→ 判据：**空闲会话不会在零点自动落盘**；"昨天聊的东西今天没了"先看有没有下一轮把它触发，而不是怀疑存储坏了。要准时落盘得另设定时任务，不能指望会话记忆。
+- **★压缩通知"有 before 没 after"是压缩被跳过/失败/中断，不是 hook 卡住**：`compaction-notifier` 的 before 与 after 走压缩调用方的 notice 回调，回调缺失就不保证可见。→ 判据：**把 before/after 配对当压缩健康信号**，缺 after 去查压缩本身，别去重启 hook。
+- **提升层**：工作流（记忆落盘时机）/ 工具（事件键语义）。触发词：session:auto-reset、日界不写盘、下一轮准入才检查、session-memory 三种触发、soft reset、before 无 after、压缩被跳过、notice 回调。

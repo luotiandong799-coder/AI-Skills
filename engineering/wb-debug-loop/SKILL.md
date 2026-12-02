@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.390.0
+version: 1.391.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -620,3 +620,10 @@ modules: RI,TI
 - **★未知 key 会被注册但不触发，声明不等于有触发器**：`command:nwe` 这类拼错仍会注册、loader 只告警、`hooks info` 会报出来；**自定义 key 只有 custom code 显式 emit 才会触发**，在 metadata 里声明不会创造触发源。→ 判据：**先用 `hooks info` 核对实际注册集与告警**，再怀疑业务逻辑；把"声明即生效"当默认是这类静默失败的根源。
 - **★`command:stop` 不是终态门**：它只观察授权的频道用户 Stop（含快速/裸停止词）、`chat.abort`/`sessions.abort`、Talk 语音取消、`/acp cancel`；**interrupt、restart、watchdog、operator revocation、supersession 都不触发**，也不代表 agent 正常收尾。→ 判据：需要"最终态"语义时用专门的 finalize 钩子，不要拿 stop 当收尾信号。
 - **提升层**：工作流（订阅设计与排查顺序）/ 可复用 Skill（"没触发"的四问）。触发词：hook 双触发、command 家族 + command:new、compact 非通配、未知 key 静默、hooks info、声明即生效错觉、stop 不是终态、finalize 钩子。
+
+## r1035C · 验证自动化必须走"生产同 producer"的路径：手动触发常常不提供回调（来源：docs.openclaw.ai `automation/hooks/bundled-hooks.md` 8,755B / `27690f6ad518`，2026-12-02 r1035C 一手 `.md` 实拉；逐串命中 `Manual /compact does not supply this hook-message delivery callback, so it is not a reliable way to test the notices` / `Each run uses a fresh temporary agent:...:boot: session` / `Normal final-response delivery is disabled` / `if the instructions need to notify someone, they must specify a channel and target` / `they must specify a channel and target for the message tool`）
+
+- **★手动触发不是可靠测试路径：它可能根本不提供生产回调**：压缩通知在手动 `/compact` 下**没有 notice 投递回调**，所以"手动跑一次没看到通知"不能证明 hook 坏了，也不能证明它好。→ 判据：**验证要先确认测试路径与生产路径是同一个 producer**；不同 producer 的投递能力不同（聊天命令 vs Gateway RPC vs 定时滚转），拿最方便的那条测会得到假阴性。
+- **★启动型自动化跑在临时会话里，正常回复投递被禁用**：`boot-md` 每次用全新的 `agent:<id>:boot:<...>` 临时会话执行指令，运行完即清理、既有会话与历史不受影响；**normal final-response delivery is disabled**，要通知必须显式指定 channel 与 target。→ 判据：**"启动脚本里说一句"不会到人**——要么显式发消息，要么把结论写进文件让下一轮读；别把"模型说了"当"用户收到了"。
+- **★启动任务失败只记录不阻断后续，且要等下次启动才生效**：startup 任务顺序执行，单个失败记日志后继续；启用启动型 hook 后要等下一次 Gateway 启动才跑。→ 判据：**"我启用了但没反应"先确认是否已重启**；同时启动任务必须写成可重复执行（每次重启都跑一遍）。
+- **提升层**：工作流（自动化验证与启动任务）/ 可复用 Skill（测试路径同源判据）。触发词：手动 /compact 不能测、producer 不同、假阴性、boot-md 临时会话、final-response 投递禁用、显式 channel target、重启才生效、启动任务幂等。

@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.351.0
+version: 1.352.0
 module: KI
 modules: KI
 ---
@@ -781,3 +781,10 @@ modules: KI
 - **★workspace hook 永远要显式 opt-in，覆盖优先级是单向的**：同名合并顺序 bundled < plugin < managed < extraDirs（后者覆盖前者，managed 覆盖 extra），**workspace 只能新增名字、不能覆盖** bundled/plugin/managed。→ 判据：**"我改了 workspace 版本却没生效"是设计如此**；要覆盖必须落到 managed 或 extraDirs。
 - **★`extraDirs` 不递归，目录形态决定加载语义**：pack root 只加载声明的 hook 路径（可含 `./hooks/x` 这类嵌套声明）；single-hook root 加载自己的 `HOOK.md`；只有普通 collection root 才扫直接子级。识别到 pack 但没有有效 hook 时**保持为空而不是去扫未声明子目录**。→ 判据：**"放进目录却没被加载"先判目录被当成哪种 root**，不要加大递归深度。
 - **提升层**：工作流（配置变更的生效集对比）/ 可复用 Skill（hook 装配与覆盖规则）。触发词：hooks.internal.entries、allowlist 收窄、master 不放宽、workspace 显式 opt-in、managed 覆盖 extra、extraDirs 不递归、pack root、hooks info 对比。
+
+## r1035C · 启动注入只认六个 basename 且有三档预算：放进去≠进上下文（来源：docs.openclaw.ai `automation/hooks/bundled-hooks.md#bootstrap-extra-files` 8,755B / `27690f6ad518`，2026-12-02 r1035C 一手 `.md` 实拉；逐串命中 `Only these basenames load: AGENTS.md, SOUL.md, IDENTITY.md, USER.md, BOOTSTRAP.md, and MEMORY.md` / `TOOLS.md is not a recognized runtime bootstrap basename` / `Reads are capped at 2 MiB per file` / `Injection defaults to 20,000 characters per file and 60,000 total` / `USER.md has a separate 4,000-character cap` / `Subagents retain only AGENTS.md` / `must remain inside it, including after symlink resolution`）
+
+- **★bootstrap 注入是白名单，不是"workspace 里有什么就读什么"**：只加载 `AGENTS.md`、`SOUL.md`、`IDENTITY.md`、`USER.md`、`BOOTSTRAP.md`、`MEMORY.md` 六个 basename；**`TOOLS.md` 不是运行时 bootstrap 名**，`doctor --fix` 会把它的定制内容并进 `AGENTS.md` 的 `## Tools` 段。→ 判据：**"我写了文件但模型不知道"先对 basename 白名单**，再查路径是否在 workspace 内（含符号链接解析后仍要在内）。
+- **★预算是三档并联，不是单一总量**：单文件读取上限 **2 MiB**；注入默认 **20,000 字符/文件**、**总 60,000 字符**（`bootstrapMaxChars` / `bootstrapTotalMaxChars` 可调）；`USER.md` 另有 **4,000 字符**独立上限；重复路径去重；**子代理只保留 `AGENTS.md`**，cron 与非私密会话还有额外过滤。→ 判据：**同一个 `AGENTS.md` 在主会话与子代理里能看到的量不同**——写指令时要假设"子代理只看得到 AGENTS.md"，把必须传递的约束放在这一份里。
+- **★验证注入结果用 `/context detail` 看实际注入面，不看源文件**：官方给的自检入口是 `/context detail`。→ 判据：**预算裁掉的段落不会报错**，只有看注入明细才知道哪段被丢了。
+- **提升层**：可复用 Skill（指令文件组织）/ 工作流（启动上下文预算）。触发词：bootstrap basename 白名单、TOOLS.md 不是 bootstrap、2 MiB、20000 字符、60000 总预算、USER.md 4000、子代理只留 AGENTS.md、/context detail、符号链接越界。
