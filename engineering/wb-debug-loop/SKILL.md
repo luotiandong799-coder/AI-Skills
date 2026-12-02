@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.392.0
+version: 1.393.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -634,3 +634,11 @@ modules: RI,TI
 - **★两类失败的默认动作相反**：**重启准备或信号投递失败 → 记日志、保持 pending、不自动重试**，必须人工修完再重新应用或手动重启；**状态存储暂时拒绝生命周期租约 → 保持 pending 并递增退避自动重试**，最多在 5 秒退避后再做一次最终尝试，**期间旧运行时保持活跃**；关机则取消重试并结算等待中的变更。→ 判据：**"它会不会自己好"取决于失败类型**——环境/权限类等多久都不会好，资源忙类才值得等。
 - **★超时回滚不是失败终态，而是"延后重载"**：自动插件重载在已准入工作上超时并成功回滚时，**记一条 deferred reload 并保留 last-good，等该插件的工作与清理结束后自动重试一次，不需要再改配置**；等待中的配置变更在有限尝试后仍返回 UNAVAILABLE，避免把写配置的这一轮卡死。→ 判据：**"回滚了"要接着问"还会不会自己再来一次"**；有 deferred 就别手动重放。
 - **提升层**：工作流（重载失败的处置分支）/ 工具（pending/deferred/last-good 语义）。触发词：保持 pending、不自动重试、递增退避、5 秒最终尝试、旧运行时仍活跃、deferred reload、超时回滚、UNAVAILABLE 三态。
+
+## r1036C · "改了没生效"的四种沉默原因：等对账、被拒、被覆盖、只在磁盘上（来源：docs.openclaw.ai `gateway/configuration/hot-reload.md` 44,317B / `9697f548b005`，2026-12-02 r1036C 一手 `.md` 实拉；逐串命中 `can take up to five minutes to be detected` / `Direct file edits are treated as untrusted until they validate` / `reports superseded instead of success` / `can remain on disk even though the watcher refuses to activate them` / `Reload never migrates workspace state` / `appliedConfigHash that differs from the saved revision`）
+
+- **★没有原生文件事件时，最多要等 5 分钟**：原生事件走常规 debounce，**后台对账每 5 分钟跑一次补漏**。→ 判据：**"刚改完没反应"先等一个对账周期**，别立刻再改一次；重复改只会叠加更多候选。
+- **★外部编辑在通过校验前一律不可信，且不会被回写修正**：适配器等编辑器临时写/重命名的抖动稳定后读最终文件，**拒绝无效的外部编辑且不重写 `openclaw.json`**；被拒编辑的诊断**复用运行中 Gateway 的插件元数据，不重建插件清单**。→ 判据：**"文件里明明是新值，运行时不认"**——去看是不是被校验拒了，而不是怀疑缓存。
+- **★值被别人的写覆盖时，回报是 `superseded` 而不是成功**：等待应用的写若其保存的值被覆盖，**报 `superseded`**；不相关的编辑仍可完成。→ 判据：**把"没报错"当"我的值生效了"是错的**——`superseded` 是"你的意图被顶掉了"，要重新应用。
+- **★磁盘上有 ≠ 会被激活**：Gateway 管理的写（含 `config.set`）在持久化前就拒候选；**手工编辑与另一个 CLI 进程的写可能留在磁盘上，即使 watcher 拒绝激活它们**。另外 **reload 从不迁移 workspace 状态**。→ 判据：**"文件对了但行为没变"要分两层**：落盘层与激活层；判断有没有未应用配置看 `config.get` 的 `appliedConfigHash` 是否等于保存的 revision。
+- **提升层**：工作流（排障分诊）/ 工具（superseded 与 appliedConfigHash）。触发词：5 分钟对账、无原生事件、外部编辑不可信、拒绝但不回写、superseded、磁盘有但没激活、appliedConfigHash、reload 不迁移 workspace。

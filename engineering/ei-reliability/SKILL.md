@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.83.0
+version: 2.84.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -760,3 +760,10 @@ version: 2.83.0
 - **★启动期到达的插件生命周期请求只等初次对账，之后按当前配置生效**：在启动尚未稳定时到达的 `plugins.reload` 之类请求，**只等那一次初始对账，然后应用当前配置（包括观察者已排队的编辑）**，启动在它们之后完成。→ 判据：**"启动期间的操作会被丢掉"是错的**，但也别指望它等到全部稳定——它等的边界就是初次对账。
 - **★不改变生效配置的凭据刷新，不应作废待处理工作**：凭据刷新若**不改变生效配置**，就**保留待处理工作，而不是让它的配置快照失效**。→ 判据：**"刷新了凭据"不等于"所有在途准备作废"**；按"生效配置是否变化"决定失效范围，别按"有没有发生一次刷新"决定。
 - **提升层**：工作流（就绪判定与启动顺序）/ 工具（快照失效范围）。触发词：initial reconciliation、首次请求不竞争、端口通≠就绪、plugins.reload 启动期、排队编辑仍生效、凭据刷新不作废、快照失效范围。
+
+## r1036C · 配置改的是"下一轮"：在途回合按启动时的配置跑完（来源：docs.openclaw.ai `gateway/configuration/hot-reload.md` 44,317B / `9697f548b005`，2026-12-02 r1036C 一手 `.md` 实拉；逐串命中 `Configuration edits apply to the next turn` / `finishes under the configuration it started with` / `Stop, cancellation, revoked source authority, and agent deletion still end it` / `compares the configuration it was admitted under with the current publication` / `Logging, diagnostics, UI preferences, telemetry, update settings` / `Session routing, storage location, sharing, communication, and tool or model policy changes do` / `at most two retries` / `Each event compares only the configuration its own agent uses`）
+
+- **★改配置不会"中途换轨"，只影响下一轮**：已经开始的会话事件（hook、模型请求、投递都可能已产生副作用）**用它启动时的配置跑完**；只有**停止、取消、吊销来源授权、删除 agent** 才能提前结束它。→ 判据：**"我改了策略，为什么这一轮还按老的走"是设计如此**；要立刻生效只能停掉重来。
+- **★执行前有一次"准入配置 vs 当前发布"的比对，且按变更类别决定拒不拒**：**logging / diagnostics / UI 偏好 / telemetry / update 设置 / 会话维护（含冷存储）/ 插件变更永不拒绝**；**会话路由、存储位置、共享、通信、工具或模型策略变更会拒绝**；被拒后由 owner **按当前策略重新准入同一次发生，最多重试两次**。→ 判据：**不是所有配置变更都值得打断执行**——展示类与维护类应当放行，路由与策略类才必须重判。
+- **★每个事件只比"自己 agent 用的那部分配置"**：共享设置 + agent defaults + 该 agent 自己的 entry；**增改别的 agent 不影响它**；定时事件只比它路由上的 channel，鉴权/模型 provider/MCP 的收窄变更只比它选中的模型。→ 判据：**"全局改了一下所以全都重来"是过度反应**——变更影响面按"谁读这个键"算。
+- **提升层**：工作流（在途回合与配置边界）/ 工具（准入比对与重入上限）。触发词：下一轮才生效、在途回合跑完、准入配置比对、永不拒绝的变更、会拒绝的变更、最多两次重入、只比自己 agent 的配置。

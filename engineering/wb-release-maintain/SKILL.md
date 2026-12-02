@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.46.0
+version: 1.47.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -761,3 +761,10 @@ modules: EI
 - **★要"运行时就绪"的操作，必须等应用完成才回成功**：`agents.create` / `update` / `delete` 等方法**等运行时应用后才报成功**，成功后客户端才能立刻建会话或读名单；**配置已保存但无法应用时（包括 reload 关闭），返回 `UNAVAILABLE` 并给恢复指引，而不是报"已就绪"**。→ 判据：**"保存成功"不能当"变更已生效"报给用户**；重试一次保存过的变更前，先 `config.get` 看活跃 revision，否则会重复叠加。
 - **★后到的可热重载写不会抹掉已提交的重启需求**：重启需求被提交后，即使后来又来了能热重载的写入，**该重启需求在其应用前仍然成立**。→ 判据：**别用"后面又改了一次"推断"不用重启了"**——重启需求的账是独立的。
 - **提升层**：工作流（变更生命周期）/ 工具（生效判据）。触发词：publish committed snapshot、不等 debounce、last successfully applied、UNAVAILABLE、变更已保存但没应用、config.get 再重试、重启需求不被覆盖。
+
+## r1036C · "关掉热重载"不等于不再读配置；要不要重启由最长匹配前缀决定（来源：docs.openclaw.ai `gateway/configuration/hot-reload.md` 44,317B / `9697f548b005`，2026-12-02 r1036C 一手 `.md` 实拉；逐串命中 `Keeps watching and validating config` / `Passive runtime changes wait for a manual restart; explicit plugin lifecycle actions still apply` / `Reload planning classifies each changed path as one of three outcomes` / `The longest matching config prefix determines the outcome` / `a path that matches no rule defaults to a Gateway restart`）
+
+- **★`off` 模式是"不自动应用"，不是"不监视"**：`off` 下**仍持续监视并校验配置**；**被动运行时变更要等手动重启**，而**显式插件生命周期动作仍然生效**。→ 判据：**"我关了热重载"不等于"改配置没风险"**——校验照旧会拒；也不等于"所有变更都要重启"，显式的 reload 动作仍会执行。
+- **★每个变更路径的处置是三选一，且按"最长匹配前缀"判**：`restart`（重启进程）/ `hot`（保持进程、可能重启所属子系统如 channel 或 cron）/ `none`（只更新运行时快照，后续读取自然看到新值）。**插件提供的规则只在该插件加载时生效；匹配不到任何规则的路径默认按重启处理**。→ 判据：**默认是保守的"要重启"**——想少重启就得有更长的具体规则；"它应该能热更"不能当判据。
+- **★旧模式名会被迁移，别按老文档调**：`hot` 与 `restart` 已退役，`doctor --fix` 把两者映射到 `hybrid`；reload debounce 不再可配。→ 判据：**配置里写老模式名不会报错，但语义已被改写**——升级后要回看实际模式。
+- **提升层**：工作流（变更处置判定）/ 工具（reload 模式语义）。触发词：reload off 仍监视、被动变更等重启、显式插件动作仍生效、restart/hot/none、最长前缀、无规则默认重启、hot/restart 退役。
