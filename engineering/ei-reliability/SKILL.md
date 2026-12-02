@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.00.0
+version: 3.01.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -843,3 +843,10 @@ version: 3.00.0
 - **★第三种终态是显式设计的**：当**运行中的 Gateway 就绪 allowance 到期**而 restart owner 仍报"等 listener 或启动迁移"时，**记下已等待时长与启动阶段作为 warning，进程继续启动、readiness 保持未确认、恢复备份保留**；**运行以 `skipped` + reason `gateway-readiness-unverified` 结束**——**这是一个"有意的未验证结局"，既不是 success，也不是无限 pending**。
 - **★前台 RPC 交接时验证权转移**：替换后的 Gateway 保留最终验证，**run 保持 pending、continuation 保留到启动验证落定**；**"尚未观测到版本"是 unknown，"版本不符"必须是观测到的服务版本与安装目标不一致**。
 - → 判据：**不要为了"给个结论"把未验证硬写成成功或失败**——**报告三态：成功 / 失败 / 有意未验证（skipped+reason）**；**也不要把"还在启动"处理成"要我停着等"**。**提升层**：工作流（终态模型）/ 工具（skipped 语义与 reason）/ 可复用 Skill（"允许显式的未验证结局"）。触发词：still-starting、five-minute startup lease、does not restart it again, roll it back, or instruct you to keep it stopped、skipped、gateway-readiness-unverified、intentional unverified outcome、foreground RPC handoff。
+
+## r1041B · 自动恢复的判据是"字节与写证据都没变"，不是"我持有维护权"：自己的写也算变，精确复原才算没变（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1041B 重新实拉；逐串命中 `Gateway maintenance ownership does not exclude independent SQLite writers, and these observations cannot distinguish Doctor's own writes from foreign commits` / `Any fingerprint change during maintenance, including a newly created database, refuses automatic restoration` / `The fingerprints cover database identity, committed page content, and the retained WAL transaction counter and commit checksum` / `An exact write reversal that leaves both committed bytes and retained write evidence unchanged is admitted` / `If Doctor cannot provide write evidence, rollback requires the last verified database generations to remain unchanged`）
+- **★持锁只挡"配合的写者"，挡不住独立 SQLite 写入**：维护权（maintenance ownership）**不排除独立 SQLite writer**，而且观测**分不清"Doctor 自己写的"与"外来提交"**。所以判据不能是"我拿着维护权"，只能是**指纹没变**。
+- **★指纹覆盖三层，任一变化即拒绝自动恢复**：**① 数据库身份；② 已提交页内容；③ 保留的 WAL 事务计数器与提交校验和**。**维护期间任何指纹变化——包括新建了一个库——都拒绝自动恢复**；比较复用快照清单，不需要再全库读一遍。
+- **★唯一放行的是"精确复原"，不是"看起来一样"**：**把已捕获的 WAL 页 checkpoint 回同一个库**不算变（只要写证据还在）；**新的提交、换掉库文件、或丢失已捕获的 WAL 写证据 → 仍拒绝**。**"精确的写回退"（committed bytes 与保留的写证据都不变）才被承认**——因为它没有留下需要回滚丢弃的后续数据。**Doctor 提供不了写证据时，回滚要求"最后已验证的代际未变"**。
+- **★半途状态不许静默恢复**：**尝试启动过候选、子进程终止不确定、文件排除不可用、Windows 自启托管被委派**，任一都会阻止静默恢复；**若随后包或配置恢复又被拒，Gateway 保持停止，两代数据库都留给人工**；无法归因的变化报 `state-migrated-no-rollback`，保留现状并点名快照目录与下一步。
+- → 判据：**"没人写过"必须由证据说，不能由锁说**；设计备份/迁移流程时，**要么保证窗口内零写（含自己），要么准备好精确复原，否则就把"只能人工恢复"写进报告**。**提升层**：工作流（恢复准入证据）/ 工具（身份+页内容+WAL 计数与校验和）/ 可复用 Skill（"恢复是证据动作，锁不是证据"）。触发词：maintenance ownership does not exclude independent writers、cannot distinguish Doctor's own writes、fingerprint includes database identity/committed pages/WAL transaction counter/commit checksum、newly created database refuses、exact write reversal admitted、state-migrated-no-rollback。
