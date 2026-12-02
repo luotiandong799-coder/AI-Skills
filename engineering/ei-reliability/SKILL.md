@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.74.0
+version: 2.75.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -698,3 +698,10 @@ version: 2.74.0
 
 - **★脱敏按"执行来源"分两个开关，不是一刀切**：`Redact production execution data` 管非手动触发的生产执行，`Redact manual execution data` 管编辑器里手动跑的执行；设为 `Redact` 时**只把每个节点的 input/output 换成脱敏标记，执行记录、节点状态、耗时等元数据仍保留**；实例管理员还能 instance-wide 强制，覆盖单个工作流的设置。→ 判据：**"脱敏了还能不能排障"取决于遮的是哪一层**——遮 I/O 保留结构，能看"哪一步失败、跑了多久"，看不到"传了什么"，这正是合规与可观测的折中点；只开生产不开手动=编辑器里仍能看到真实数据，演示/共享屏幕时是漏点；以为开了脱敏就"数据不落库"是误判，落的是元数据。
 - **提升层**：工具（执行数据保留策略）/ 工作流（合规与排障的取舍、演示环境的漏点检查）。触发词：Redact production、Redact manual、只遮 I/O、保留元数据、instance-wide 强制、脱敏不等于不落库、编辑器漏点、排障可见性。
+
+## r1027A · 并发控制只管生产执行 · 二进制存储换模式会留孤儿（来源：docs.n8n.io `scaling/control-concurrency.md` 4,431B / `687041fafc8e`、`.../binary-data.md` 4,371B / `be480ff69d3e`，2026-12-02 r1027A 轮实拉；逐串命中 `doesn't apply to any other kinds, such as manual executions, sub-workflow executions, error executions, or started from CLI` / `You can't retry queued executions` / `only prunes binary data in the filesystem`）
+
+- **★`N8N_CONCURRENCY_PRODUCTION_LIMIT` 的"生产"是字面意义，作用域外一律不限**：只约束 **webhook / trigger 启动的生产执行**；手动执行、子工作流执行、错误工作流执行、CLI 启动都不受它管（r355A 讲的是 regular/queue 两种模式的语义漂移，本条补的是**执行来源维度**）。超限的执行进 FIFO 队列，容量释放后按序处理；**排队中的执行不能 retry**，取消或删除即出队；实例重启时按上限恢复排队、其余重新入队；默认关闭。→ 判据：压测"并发已经限住了"要确认流量确实走 trigger——手动批量跑不受限，会把"限流生效"测成假象。
+- **★二进制数据的"模式"决定字节落在哪，换模式不会搬旧数据、也不会清旧数据**：默认 `filesystem`（queue mode 默认 `database`），可选 `filesystem` / `s3` / `azure` / `database`，`N8N_AVAILABLE_BINARY_DATA_MODES` 限定可选集；DB 模式**单文件上限 512 MiB**（列上限 1024，超了写入直接失败）；关键一句——**pruning 只作用于"当前激活模式"**：原来存 S3、后来切回 filesystem，n8n 只清 filesystem 里的二进制，S3 上的旧数据不会被清。→ 判据：切换存储模式前先算旧模式存量，否则磁盘/桶悄悄涨；"清理任务跑了"不等于旧模式的数据被清。
+- **提升层**：工具（并发作用域、存储模式与配额）/ 工作流（限流验证口径、存储迁移与清理边界）。触发词：N8N_CONCURRENCY_PRODUCTION_LIMIT、只限生产执行、手动执行不限、排队不能重试、重启重新入队、binary data mode、N8N_DEFAULT_BINARY_DATA_MODE、512 MiB、pruning 只清当前模式、S3 旧数据。
+

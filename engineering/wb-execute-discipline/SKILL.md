@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.992.0
+version: 3.993.0
 agent_created: true
 module: EI
 modules: EI
@@ -9645,3 +9645,9 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★Content-Type 不是格式说明，是"能抽哪些类型"的能力上限**：官方矩阵——`application/json` 可抽 String/Number/Boolean/Object/Array[String]/Array[Number]/Array[Boolean]/Array[Object]（**File 与 Array[File] 不可**）；`application/x-www-form-urlencoded` **不能抽 Object / Array[Object] / File**；只有 `multipart/form-data` 能抽 **File / Array[File]**；`text/plain` **只能抽 String**（连数组都不行）。→ 判据：**"参数抽出来是空的"先看 Content-Type 而不是映射**——对方发 JSON 你按 form 配，Object 直接消失；要传文件只能走 multipart；把上游改成 `text/plain` 调试会把所有结构化字段降级成一个字符串。另两条同名规则一起记：**Header 参数永远按 String 处理（没有 Data Type 可选）**，且变量名里的连字符会被自动转成下划线（`X-Trace-Id` → `X_Trace_Id`），下游按原名引用必然取不到。
 - **★必填参数缺失是"事件被丢弃"，不是"执行报错"**：原文 `If any required parameter is missing from an incoming request, your workflow will not be triggered`——**没有触发、没有执行记录、没有错误日志**，上游看到的是它自己发成功了。响应侧同样是硬边界：自定义状态码**只允许 [200, 399]**，`400 / 404 / 413 / 500` 由系统定义**不可改**；自定义响应体只支持 JSON 或纯文本，**非 JSON 会被自动包成 `{"message": "..."}`**（`OK` → `{"message":"OK"}`）。→ 判据：**"上游说发了、这边没跑"要查必填项与 content-type，别查执行历史**；想让对方按业务码重试，200–399 之外的语义给不了，要在响应体里自己编码；对接方按 `message` 字段解析会被这层包装坑到。另：**测试未发布触发器必须先 `Run this step` 让它进入监听态**，否则外部请求根本不进日志。
 - **提升层**：工具（Webhook 参数抽取、响应契约）/ 工作流（入口契约与上游对齐、丢事件排查顺序）。触发词：Content-Type 能力矩阵、json 抽 Object、urlencoded 抽不到 Object、只有 multipart 能传 File、text/plain 只有 String、header 永远 String、连字符转下划线、required 缺失不触发、事件静默丢弃、状态码 200 到 399、400 404 413 500 不可改、非 JSON 包成 message、Run this step 监听态。
+
+## r1027A · Code 节点丢 `pairedItem` 就断链：多 item 场景下 `$("节点").item` 才需要手工接（来源：docs.n8n.io `reference-data/link-data-items/preserving-linking-in-the-code-node.md` 3,794B / `426a3aa21594`，2026-12-02 r1027A 轮实拉；逐串命中 `the new items aren't linked to any input` / `All these scenarios only apply if you have more than one incoming item` / `set pairedItem when returning data`；全库 `pairedItem` 此前 0 命中）
+
+- **★item linking 是"输出项 → 输入项"的链，Code 节点自己造对象就断了**：多数节点自动把每个输出项链到输入项，`$("Node").item` 靠这条链回溯；但 Code 节点在**新增 items、返回全新 items、想手工控制**这三种情况下不会自动接，必须给每个输出项加 `"pairedItem": i`（i = 生成它的输入项下标）。→ 判据：**只有"多于一个输入 item"时才需要手工接**（单个 item n8n 自动处理）；症状是下游引用上一节点时报 "no paired item"——不是数据没过去，是链断了。循环里 `newItems.push({json:{...}})` 必须同时 push `pairedItem: i`。
+- **提升层**：工具（Code 节点输出契约）/ 工作流（多 item 变换后的可回溯性）。触发词：pairedItem、item linking、no paired item、Code 节点返回新数组、`$("Node").item` 报错、多 item 断链、手工链接。
+
