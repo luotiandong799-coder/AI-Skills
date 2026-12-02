@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.352.0
+version: 1.353.0
 module: KI
 modules: KI
 ---
@@ -788,3 +788,10 @@ modules: KI
 - **★预算是三档并联，不是单一总量**：单文件读取上限 **2 MiB**；注入默认 **20,000 字符/文件**、**总 60,000 字符**（`bootstrapMaxChars` / `bootstrapTotalMaxChars` 可调）；`USER.md` 另有 **4,000 字符**独立上限；重复路径去重；**子代理只保留 `AGENTS.md`**，cron 与非私密会话还有额外过滤。→ 判据：**同一个 `AGENTS.md` 在主会话与子代理里能看到的量不同**——写指令时要假设"子代理只看得到 AGENTS.md"，把必须传递的约束放在这一份里。
 - **★验证注入结果用 `/context detail` 看实际注入面，不看源文件**：官方给的自检入口是 `/context detail`。→ 判据：**预算裁掉的段落不会报错**，只有看注入明细才知道哪段被丢了。
 - **提升层**：可复用 Skill（指令文件组织）/ 工作流（启动上下文预算）。触发词：bootstrap basename 白名单、TOOLS.md 不是 bootstrap、2 MiB、20000 字符、60000 总预算、USER.md 4000、子代理只留 AGENTS.md、/context detail、符号链接越界。
+
+## r1036A · 配置按"两桶"分层：基础设施与跨 agent 默认在外层，agent 循环行为在内层（来源：docs.openclaw.ai `gateway/configuration.md` 14,918B / `1174c4d572a6`，2026-12-02 r1036A 一手 `.md` 实拉；逐串命中 `Configuration follows a two-bucket rule` / `root siblings hold infrastructure and cross-agent defaults` / `agents.defaults holds agent-loop behavior` / `Entries under agents.entries may override either bucket` / `This affects presentation only, not validation, defaults, reload behavior` / `A leaf inherits the nearest ancestor tier when it has no direct hint`）
+
+- **★两桶分工决定"这条配置该写在哪层"**：**根级兄弟键放基础设施与跨 agent 默认**（网关、通道、模型、沙箱、自动化）；**`agents.defaults` 放 agent 循环行为**；**`agents.entries` 里的单项可覆盖这两桶**（schema 支持 per-agent 覆盖时）。→ 判据：**"只影响某个 agent"的开关不该写在根级**——写错层的后果是"改了 A 却波及 B"，且排查时看不出因果。
+- **★"高级/常用"分组只影响展示，不影响语义**：`uiHints` 的 `advanced` 只决定折叠在哪一栏；**不影响校验、默认值、热重载行为，也不决定这个键能不能设**；无直接标记的叶子**继承最近祖先的档位**，完全没有声明祖先的路径**默认高级**。→ 判据：**"它被折叠进 Advanced"不能当作"这是可选/危险项"的证据**；反过来"在常用区"也不代表改动安全。
+- **★文档入口按"任务"与"字段"分开**：任务导向看配置总览页，字段级默认值看 reference，精确路径用 `config.schema.lookup`。→ 判据：**写指令文件/配置说明时要把"怎么用"与"每个键的默认值"分开写**，混在一页里会让读者在错误层级找答案。
+- **提升层**：可复用 Skill（配置/指令分层编写）/ 工作流（改配置的定位路径）。触发词：two-bucket、根级=基础设施、agents.defaults=循环行为、entries 覆盖、advanced 只是展示、继承最近祖先、默认高级、配置三层文档。

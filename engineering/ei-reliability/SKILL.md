@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.81.0
+version: 2.82.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -746,3 +746,10 @@ version: 2.81.0
 - **★`event.messages` 不是通用发消息 API，只有特定 producer 会真的投递**：`/new`、`/reset` 的聊天命令路径会 await handler、用空行拼接并回到原频道/线程；Gateway 的 session reset RPC 虽触发 `command:new/reset` 但**不按聊天回复路由**；`session:compact:before/after` 交给 compaction-notice 回调自己投递；`/stop`、自动 reset、message 事件、bootstrap、patch、Gateway 生命周期事件**一律忽略**作为回复。→ 判据：**"在 hook 里 push 消息"只在聊天命令路径成立**；其他路径要发通知得自己调发送接口，别指望 messages。
 - **★handler 必须保证 settle：关机有界等待不会取消它，但会 join 实际完成**：`gateway:shutdown`/`pre-restart` 的初始等待有上限（让独立 teardown 先走），**超时不取消 handler**；而 Gateway 在关共享态前会 join 真实完成，**永不 settle 的 handler 会卡住进程内关闭**。→ 判据：每个 handler 都要有超时/兜底 resolve；把"可能有外部 IO"的 handler 包在 `Promise.race([work, timeout])` 里。
 - **提升层**：工具（hook 契约）/ 工作流（拦截与通知的正确落点）。触发词：hook 不是中间件、返回值不阻断、observation not live state、event.messages 不是发送 API、/stop 不投递、promise settle、永不 settle 卡关机、before_agent_finalize。
+
+## r1036A · 配置校验是"全匹配否则不启动"：未知键不是警告，而是 exit 78（来源：docs.openclaw.ai `gateway/configuration.md` 14,918B / `1174c4d572a6`，2026-12-02 r1036A 一手 `.md` 实拉；逐串命中 `OpenClaw only accepts configurations that fully match the schema` / `Unknown keys, malformed types, or invalid values cause the Gateway to refuse to start` / `The only root-level exception is $schema (string)` / `exits with code 78` / `Only diagnostic commands work`）
+
+- **★严格校验的失败面是"不启动"，不是"忽略这一行"**：配置只接受完全匹配 schema 的内容；**未知键、类型错、非法值都让 Gateway 拒绝启动**；唯一根级例外是 `$schema`（字符串）。→ 判据：**"多加一个键试试"在严格校验的系统里等于"让它起不来"**——给 Agent 写配置时，新键先查 `config.schema.lookup` 该路径是否存在，不要靠试错。
+- **★拒绝启动是半瘫而不是全瘫：只剩诊断命令**：进程以 **exit code 78** 退出；此后**只有 `doctor` / `logs` / `health` / `status` 可用**，业务命令全不可用。→ 判据：**看到 78 先别重启**——重启只会重复同一结果；按 doctor 报的路径修，且修完要确认整份配置（含插件校验）都过。
+- **★字段级文档要按"路径"查，不是按"页面"查**：官方给的入口是 `config.schema.lookup`（返回单个路径节点 + 直接子节点摘要）。→ 判据：**"我记得有这么个键"不足以动生产配置**；查一次路径的成本远低于一次起不来。
+- **提升层**：工具（启动门与 schema 查询）/ 工作流（改配置的验证次序）。触发词：strict validation、unknown key、拒绝启动、exit 78、只有 doctor 能跑、$schema 例外、config.schema.lookup、配置类型错。
