@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.998.0
+version: 3.999.0
 agent_created: true
 module: EI
 modules: EI
@@ -9687,3 +9687,12 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★HTTP 节点自带分批节流，和分页是两件事**：`Batching` 下两个参数——`Items per Batch`（每批发多少条 item）+ `Batch Interval`（批间隔毫秒，0=不等），用于**同一次执行内把 N 条 item 拆成多批请求**；分页（pagination）解决的是**一个接口一次返回不完**。两者可叠加：先分页取全量，再分批写入，避免一次打满对方限流。→ 判据：**批量写入被 429 时先看有没有开 Batching**——手写 Wait 循环是重复造轮子；反过来"只拿到第一页"是分页没配，加 Batch Interval 不会多拿一页。
 
 **提升层**：工具（聚合空值语义、合流触发语义、HTTP 分批参数）/ 工作流（副作用与合流解耦、限流分层治理）。触发词：Keep Missing And Null Values、聚合后条数变少、下标错位、Merge Lists、列表的列表、Merge 拉起另一分支、If 两个分支都执行、副作用跑两次、Items per Batch、Batch Interval、分批不等于分页、429 分批。
+
+## r1029B · Sort 按字符串比 · Compare 两段判定与重复键放大 · Split Out 丢父字段 · Summarize 缺字段即错（来源：docs.n8n.io `integrations/builtin/core-nodes/n8n-nodes-base.sort.md` 2,548B / `712e8546a3b5`、`...comparedatasets.md` 5,364B / `720ec189701f`、`...splitout.md` 2,705B / `3873ff36e259`、`...summarize.md` 4,124B / `8aac62135679`，2026-12-02 r1029B 本轮 `.md` 实拉；逐串命中 `converted into strings and their values compared` / `n8n then compares all fields` / `The default is Include All Matches` / `No Other Fields` / `the node throws an error`）
+
+- **★Sort 走 JS 默认排序：数字先转字符串再比，10 排在 2 前面**：原文"the elements to be sorted are converted into strings and their values compared"。→ 症状：`[2, 10, 100, 9]` 升序出来是 `10, 100, 2, 9`；日期若不是 ISO 字符串同样乱。修法：Code 节点用比较器 `items.sort((a,b)=>a.json.n - b.json.n)`，或补零成定宽字符串。判据：**"排序看起来随机"先看字段类型**——Simple 模式不会替你推断数值。
+- **★Compare Datasets 是两段判定，Same 不等于"整行相同"**：第一段只比 `Fields to Match` 选中的字段，配上了才进第二段——"n8n then compares all fields"，其余字段有差异就进 **Different**，全同才进 **Same**。另：`Multiple Matches` **默认 `Include All Matches`**，一侧有重复键时结果按匹配数放大（3 条 apple 对 1 条 apple = 3 行）。→ 判据：**"只改了一个字段却被判 different"是设计如此**，要比整行等价就先把无关字段裁掉；对账前先按匹配键去重，否则差异数会被重复行灌水。
+- **★Split Out 的 `Include` 决定父记录还在不在，选 `No Other Fields` 就只剩被拆的字段**：四档 No Other Fields / All Other Fields / Selected Other Fields（配 `Fields to Include`）/ 全部；另有 `Destination Field Name` 控制拆分结果落到哪个字段名。→ 判据：**拆完发现"订单号没了"不是丢数据，是没带父字段**——下游要按父 ID 回写时选 All 或 Selected，并在拆分前确认父 ID 在保留清单里。
+- **★Summarize 缺字段默认直接报错，不是跳过**：未开 `Continue if Field Not Found` 时，只要待汇总字段在任一条里不存在就抛错；`Fields to Split By` 支持逗号分隔多字段（等价 group by 多列），`Append` 聚合另有 `Include Empty Values` 开关。→ 判据：**上游字段名漂移时汇总节点是"全量失败"而非"少算几行"**——字段可能缺失就先开该开关并加一路告警，别让整条流水线卡在汇总。
+
+**提升层**：工具（排序/比较/拆分/汇总四类节点的默认语义）/ 工作流（对账前去重、父字段保留清单、字段漂移容错）。触发词：Sort 字符串排序、10 排在 2 前、数字排序错、Compare Datasets 两段比较、Same 不是整行相同、Include All Matches、重复键放大、Split Out No Other Fields、拆完父字段没了、Destination Field Name、Summarize 缺字段报错、Continue if Field Not Found、Split By 多字段。
