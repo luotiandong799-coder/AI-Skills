@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 3.996.0
+version: 3.997.0
 agent_created: true
 module: EI
 modules: EI
@@ -9672,4 +9672,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★Dify List Operator 是"数组分流器"，三个输出各司其职**：`result`=过滤+排序后的完整数组（批量下游）；`first_record` / `last_record`=单元素（"主文件/最新一条"）；**`Take First N` 上限 20**（不是任意 N）。文件数组可按 `type`（image/document/audio/video）、MIME、扩展名、大小、文件名、传输方式（本地 vs URL）过滤——混合上传按类型拆成多条支路，各自进视觉模型或文档提取器。→ 判据：**"取最新一份"不要自己写 Code 排序取 [0]**，用 last_record；混合文件工作流的第一刀应是 List Operator 而不是在 LLM 里靠提示词区分。
 - **★Parameter Extractor 的成败要读内置状态位，不要靠字段是否为空判断**：输出除各参数字段外固定带 `__is_success`（1/0）与 `__reason`（失败原因）；推断模式二选一——**Function/Tool Call**（模型支持结构化输出时类型最稳）与 **Prompt-based**（不支持工具调用、或提示式效果更好时）；参数定义可**从下游工具直接导入**，避免手抄 schema 漂移。→ 判据：分支条件写 `__is_success == 1`，不写"某字段 is not empty"（可选参数为空是合法结果）；模型换到不支持 tool call 的型号时必须显式切 Prompt-based，否则整节点失败。
 - **提升层**：工具（引用/过滤原语选择、节点输出契约）/ 工作流（混合文件分流、结构化抽取分支）。触发词：item linking、线程断、Multiple matching items、another branch、Merge Append、Combine、解析 null、纯视觉过滤、Filter 节点、Edit Fields、`.filter()`、Remove Duplicates、List Operator、result、first_record、last_record、Take First N 20、MIME 过滤、Parameter Extractor、`__is_success`、`__reason`、Function Call、Prompt-based、导入工具参数。
+
+## r1028B · Wait 的四种恢复源 · resumeUrl 只对当次执行有效 · Limit Wait Time 是防挂死阀（来源：docs.n8n.io `integrations/builtin/core-nodes/n8n-nodes-base.wait.md` 11,590B / `158074536e7f`，2026-12-02 r1028B 轮实拉；逐串命中 `$execution.resumeUrl` / `unique to each execution` / `resume each Wait node sequentially` / `Partial executions of your workflow changes the $resumeWebhookUrl` / `Limit Wait Time` / `On Form Submitted` / `Redirect URL`；全库 `Limit Wait Time` 0 命中、n8n 语境 `resumeUrl` 0 命中）
+
+- **★Wait 有四种恢复源，不是只有"睡一会儿"**：①After Time Interval（秒/分/时/天）②At Specified Time（日期时间选择器）③On Webhook Call（HTTP 调用恢复）④On Form Submitted（内置表单，字段类型 Date/Dropdown/Multiple Choice/Number/Password/Text/Textarea，可设必填；提交后响应可选"显示文本"或"重定向 URL"）。→ 判据：**要人给数据就用 Form 模式，不要自己搭表单页再回调**；要外部系统回调就用 Webhook 模式并配认证（Basic/Header/JWT）。
+- **★`$execution.resumeUrl` 是"每次执行唯一"的，且只在同一次执行里有效**：该 URL 运行时生成，工作流可有多个 Wait 节点，按调用顺序**逐个恢复**；**部分执行（partial execution）会改变 `$resumeWebhookUrl`**——所以发 URL 的节点必须与 Wait 节点在同一次执行里，否则对方拿到的是一条永远打不通的地址；多 Wait 节点要用 **Webhook Suffix** 区分，但 `$resumeWebhookUrl` **不会自动带 suffix，必须自己拼**。→ 判据：**"链接发出去了但永远不恢复"先查是不是分次执行/手工重跑生成的 URL**；把 URL 写进邮件/第三方时，同执行内生成是硬约束。
+- **★`Limit Wait Time` 是必须显式打开的防挂死阀**：Webhook/Form 模式默认可以无限等；开启后可设 After Time Interval 或 At Specified Time（Max Date and Time），到点自动恢复执行。→ 判据：**任何"等外部事件"的 Wait 都要有上限**，否则一次漏回调就把执行永久挂在 waiting 状态；上限应小于上游凭据/数据的有效期。
+- **提升层**：工具（Wait 四模式与参数）/ 工作流（人机回填、外部回调、超时兜底）。触发词：Wait 节点、After Time Interval、At Specified Time、On Webhook Call、On Form Submitted、resumeUrl、每次执行唯一、顺序恢复、partial execution、Webhook Suffix、Limit Wait Time、Max Date and Time、表单恢复、Redirect URL。
 
