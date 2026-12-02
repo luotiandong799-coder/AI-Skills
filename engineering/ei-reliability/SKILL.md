@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.02.0
+version: 3.03.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -857,3 +857,9 @@ version: 3.02.0
 - **★有证据时也有三重门**：fallback **必须存在**、**build 能对得上它的 commit**、**必须有 launcher 要加载的 `dist/index.js`**；**不完整就按该 commit 重建成新 release**，并且**只在正常切换点、目标通过检查之后才切**（重建结果后续可复用）。
 - **★没证据时"不动"是正确动作**：**什么都不改，失败为 `git-release-fallback-unavailable`**；**不要把 Gateway 重启进 release link**；先 `openclaw triage` 让 agent 从 serving commit 重建 fallback，再重跑 update。link 文本还要**在真实路径之间计算、替换旧 link 前必须解析到选中的 release**（macOS `/tmp` 是 `/private/tmp`），否则会留下悬空链接。结果里带 `git-release-placement` 说明涉及哪些 release、做了什么。
 - → 判据：**"回退目标"是一个需要举证的结论**；**证据缺失时，任何"先切回去试试"都会把"不知道在跑什么"变成"不知道在跑什么且链接也乱了"**。**提升层**：工作流（回退准入）/ 可复用 Skill（"没有证据就不改变状态"）/ 工具（lease 与 trial 记录的语义边界）。触发词：only on evidence that this commit is what the Gateway serves、any lease directory、nothing records trial passed、git-release-fallback-unavailable、do not restart into the link、openclaw triage、rebuild commit as new release、link resolved before replacement。
+
+## r1043C · 包可以回滚，数据不能"倒带"：回滚只换代码，迁移过的库留在原地（来源：docs.openclaw.ai `install/updating.md` 145,301B / `513cc795dd05`，2026-12-03 r1043C 重新实拉；逐串命中 `Package recovery does not replay a full-state checkpoint or reverse database migrations` / `Automatic rollback keeps compatible databases in place, preserving newer writes` / `If the previous runtime cannot read the current databases, the updater retains the candidate and recovery artifacts and reports why rollback was refused` / `recovery checks the installed candidate's schemas before restarting a Gateway stopped by the update` / `even when normal Doctor completion did not need a process-settlement receipt`）
+- **★回滚的边界：只回代码，不倒数据**：包恢复**不会重放 full-state checkpoint，也不会反向执行数据库迁移**；**自动回滚把兼容的库留在原地，从而保住更新的写入**。理由很硬：迁移之后的新写入属于用户，倒回去等于丢数据。
+- **★前一版 runtime 读不了当前库 → 拒绝回滚，而不是"先回滚再说"**：这时 updater **保留候选与恢复工件，并报告为什么拒绝回滚**。→ 判据：**"能装回旧包"不等于"能安全跑旧包"**；兼容性判断要在回滚之前做，不是启动失败之后补。
+- **★迁移后重启前，先验候选的 schema**：恢复在**重启被本次更新停掉的 Gateway 之前**，检查已装候选的 schema——**即使正常 Doctor 完成并不需要进程结算收据**，这一步也不能省。**之后的校验错误，也不会让旧包变得兼容已迁移的状态**。
+- **★只接受"时间戳变了、字节没变"**：SQLite 恢复与回滚保管校验**文件身份、大小、内容**；时间戳变化在字节相同的前提下可接受；**文件被替换、或库/journal 字节变了，仍要由原归属者恢复**。快照发布用同一套检查（含老 Linux 内核上普通写入或删硬链接后 ctime 会变的情形）。→ 判据：**回滚验证的单位是"字节身份"，不是"路径还在"**。**提升层**：工作流（回滚边界与顺序）/ 工具（schema 与字节校验）/ 可复用 Skill（"代码可回滚，数据只前进"）。触发词：does not replay a full-state checkpoint、reverse database migrations、keeps compatible databases in place、preserving newer writes、previous runtime cannot read the current databases、retains the candidate and recovery artifacts、checks the installed candidate's schemas、even when Doctor completion did not need a process-settlement receipt、timestamp-only changes accepted、identical bytes。
