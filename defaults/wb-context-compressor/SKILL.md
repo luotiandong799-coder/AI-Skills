@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.975.0
+version: 3.976.0
 module: CI
 modules: CI
 ---
@@ -5296,3 +5296,11 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★相邻用户行合并发生在提交时、且在当前输入解析之后；运行时上下文载体与运维更新保持独立，不并进用户输入，以保住各自的权限与缓存边界**：原文——"User-row merging happens at submission, after the current input is resolved. Runtime-context carriers and operator updates remain separate from user input, preserving their authority and cache boundaries."。→ 判据：**"合并用户消息"不是排版动作，是权限动作**——把系统注入的上下文并进用户话里，等于把两者的权威级别混成一个；要合只能合"同一权威来源"的行。
 - **★Bedrock Converse 为了满足严格交替要求，会把所有相邻用户行都合并（包括 `/btw` 请求）；在走合并的路由上，历史条数限制把相邻输入行按一个 turn 计**：原文——"Bedrock Converse still merges all adjacent user rows to satisfy its alternation requirement, including `/btw` requests. History limits count adjacent input rows as one turn on merging routes."。→ 判据：**同一个"轮数预算"在不同 provider 上含义不同**——合并路由上 5 条相邻输入只算 1 轮，按条数估算上下文占用会系统性低估。
 - **提升层**：模型（轮次语义的 provider 差异）/ 工作流（合并与权限边界）。触发词：user-row merging at submission、运行时载体不并入用户输入、authority 与 cache boundary、Bedrock Converse 强制交替、相邻输入行算一个 turn、/btw 也被合并。
+
+## r1029C · 检索设置的层级归属 · Weighted Score 的索引前提 · Top K 被模型改写 · 多模态三处丢图（来源：docs.dify.ai `nodes/knowledge-retrieval.md` 6,894B / `ad1f0c444fb6`，2026-12-02 r1029C 本轮 `.md` 实拉；逐串命中 `only when all added knowledge bases are indexed with High Quality mode` / `These apply only when the node searches two or more knowledge bases` / `With one, that knowledge base's own retrieval settings decide the order` / `automatically adjusted based on the model's maximum input capacity` / `retrieved images will be excluded from reranking and the final output` / `2 MB or smaller by default` / `ATTACHMENT_IMAGE_FILE_SIZE_LIMIT`）
+
+- **★检索设置分两层且只在多库时才归节点：单库听库自己的**：原文——节点级 Rerank Settings "apply only when the node searches two or more knowledge bases"，只挂一个库时"that knowledge base's own retrieval settings decide the order"。配套硬前提：`Weighted Score`（语义 vs 关键词权重）**只有当加入的全部知识库都是 High Quality 索引时才可用**，有任一库走 Economical 该选项就不给。→ 判据：**"调了没反应"先看调在哪一层**——单库场景改节点参数无效、要改库设置；多库场景改单个库的 rerank 也无效、要改节点；混档索引时别规划 Weighted Score，直接用 rerank 模型。
+- **★Top K 不是你能定的：选了 rerank 模型后按模型最大输入容量自动调整**：原文"this value will be automatically adjusted based on the model's maximum input capacity"。→ 判据：**"我设了 20 却只回来 8 条"不是 bug**，是模型一次吃不下；要稳定拿到 N 条要么换更大上下文的 rerank 模型，要么在节点后自己截断而不是指望模型前截断。
+- **★多模态检索有三处会静默丢图，缺一个开关就看不到图**：①**rerank 模型**——加入任一多模态库后必须选带 **Vision** 标记的多模态 rerank，否则"retrieved images will be excluded from reranking and the final output"；②**LLM 节点 Vision**——开了才自动读取检索结果里的图片，**不需要**把 `files` 显式接成视觉输入，不开则图被忽略；③**查询图默认 2 MB 上限**（`ATTACHMENT_IMAGE_FILE_SIZE_LIMIT` 可调），超限的查询图不参与检索。→ 判据：**"知识库明明有图，回答里没有图"按这三处顺序查**；检索结果变量是 `result`，图片在其中的 `files` 字段。
+
+**提升层**：工具（检索参数层级与前置条件）/ 工作流（多模态检索验收清单）/ 可复用 Skill（"参数归属层"判据）。触发词：node-level 还是 KB-level、单库用库设置、多库才 Rerank Settings、Weighted Score 需要 High Quality、Economical 索引、Top K 被自动调整、rerank 模型容量、多模态 rerank Vision、LLM Vision 自动带图、files 字段、查询图 2MB、ATTACHMENT_IMAGE_FILE_SIZE_LIMIT。
