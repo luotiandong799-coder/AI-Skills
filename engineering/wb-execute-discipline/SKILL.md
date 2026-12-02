@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 4.024.0
+version: 4.025.0
 agent_created: true
 module: EI
 modules: EI
@@ -9845,3 +9845,8 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 ## r1040C · teardown 的证明上限：确认了"终止请求完成 + 子进程关闭"，仍不等于"所有后代都停了"（来源：同上；逐串命中 `If bounded teardown does not confirm both termination-request completion and child closure, it records a maintenance warning separately from the validation result` / `Readiness, child closure, and temporary-copy cleanup do not prove that every descendant stopped` / `Temporary-copy cleanup remains best effort`）
 - **★把"能证明的"和"想当然的"分开写**：**有界 teardown 必须同时确认两件事——终止请求已完成、子进程已关闭**；**缺任一项 → 记一条 maintenance warning，且与验证结果分开记**（不要混进"更新成功/失败"）。**更狠的一句是边界声明**：**readiness、子进程关闭、临时副本清理，都不能证明每一个后代进程都停了**；**临时副本清理始终是 best effort**。
 - → 判据：**收尾报告要写"我确认了什么"，不要写"应该都停了"**；当你要复用端口/目录前，**再单独查一次实际占用者**，别拿"父进程已退"当充分条件（与 r1039C「终止无法确认仍阻断」配对：那条讲"不能假设停了"，这条讲"即使确认了也有证明上限"）。**提升层**：工作流（收尾证据分级）/ 工具（进程树与端口复查）/ 可复用 Skill（"声明证明边界"）。触发词：bounded teardown、termination-request completion and child closure、maintenance warning separately、do not prove that every descendant stopped、temporary-copy cleanup remains best effort。
+
+## r1041A · 临时改动系统设置要带"中断还原"：自启被挂起时被打断，退出前恢复原设置，且还原要认原主与任务身份（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1041A 重新实拉；逐串命中 `If you interrupt while Windows task autostart is initially being suspended, the updater restores its prior autostart setting before exiting` / `Restoration still requires the original live update owner and task identity` / `an in-progress older updater keeps its existing behavior`）
+- **★动外部状态的顺序是"先记原值、再改、退出路径必还原"**：更新在 Windows 上会**先挂起计划任务自启**，等候选 finalizer 激活新 Gateway 后才恢复；**如果恰在"初始挂起"过程中被打断，更新器必须在退出前把自启恢复成原设置**——不能留下"服务在跑但开机不自启"或反之。
+- **★还原本身有身份条件**：恢复**要求仍是原始的活动更新 owner，且任务身份匹配**；身份不符就不许动（避免旧进程/另一个更新把别人的任务设置改回去）。另有一条边界：**这套中断处理属于"正在跑的那个更新器"**，进行中的旧版更新器保持它自己的旧行为。
+- → 判据：**凡是更新期间改过的系统级设置（自启、服务定义、防火墙、计划任务），都要有一条"退出即还原"的路径，并写清"谁有权还原"**；把"还原"做成无条件执行，会在并发更新时互相踩。**提升层**：工作流（外部副作用台账）/ 工具（owner+任务身份校验）/ 可复用 Skill（"改系统设置先想怎么退回去"）。触发词：interrupt while autostart is initially being suspended、restores prior autostart setting before exiting、original live update owner and task identity、older updater keeps existing behavior。
