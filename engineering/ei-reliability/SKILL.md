@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.80.0
+version: 2.81.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -739,3 +739,10 @@ version: 2.80.0
 ## r1034C · "一键恢复"之前先取证：重置投递状态会同时清掉失败证据（来源：pipedream 官方 OpenAPI `connect/api-reference/reset-trigger-webhook-delivery-state.md`，2026-12-02 r1034C 一手实拉，逐串命中 `Reactivate a disabled webhook and clear its delivery failure evidence`）
 
 - **★恢复投递不是"重试一次"，而是一次动作两个效果：重新激活 + 清空失败证据；清零之前必须先把证据抄走**：接口自述就一句 `Reactivate a disabled webhook and clear its delivery failure evidence`——它把 webhook 拉回可用，同时**抹掉 `delivery_state` 里的失败证据**（`last_error` / `consecutive_failures` / `since` 这套有界诊断，见 r1001C）。→ 判据：**"恢复"与"留痕"在同一个调用里互斥**——先取一次 `delivery_state` 存进事故记录，再 reset；顺序反了，等于把"为什么被停投"的唯一线索亲手删掉，下次复发只能从零查。任何平台提供"一键恢复/一键重连/清空失败计数"时，都按这条办：**先取证，再清零**。**提升层**：工作流（故障恢复工序）/ 工具（恢复接口的副作用面）。
+
+## r1035B · 内部 hook 是"观察点"不是"中间件"：返回值不改操作，回复只走特定 producer（来源：docs.openclaw.ai `automation/hooks/writing-hooks.md` 11,109B / `0f987b6e3443` + `automation/hooks/event-types.md` 10,758B / `cac73ab2db18`，2026-12-02 r1035B 一手 `.md` 实拉；逐串命中 `Returned values do not block, cancel, or rewrite the operation` / `Treat context as an observation, not a live state-editing API` / `Pushing to event.messages is not a general send-message API` / `Handlers run, but messages are not routed as chat replies` / `Ignored as replies, including /stop, automatic reset, message events, bootstrap, patch, and Gateway lifecycle events` / `Append messages before the handler's promise settles` / `a handler that never settles can therefore prevent in-process shutdown from finishing`）
+
+- **★hook 的返回值没有任何控制力**：官方明说 handler 返回 `void`/`Promise`，**返回值不阻断、不取消、不改写被观察的操作**；`context` 是观察数据不是可编辑的活状态（唯一例外是 `agent:bootstrap` 的 `context.bootstrapFiles`）。→ 判据：**不要用 hook 做审批闸门或参数改写**——要拦截/改写必须走 typed plugin hook（如 `before_agent_finalize`）；把 hook 当中间件会在"看起来挂上了但行为没变"上浪费一整天。
+- **★`event.messages` 不是通用发消息 API，只有特定 producer 会真的投递**：`/new`、`/reset` 的聊天命令路径会 await handler、用空行拼接并回到原频道/线程；Gateway 的 session reset RPC 虽触发 `command:new/reset` 但**不按聊天回复路由**；`session:compact:before/after` 交给 compaction-notice 回调自己投递；`/stop`、自动 reset、message 事件、bootstrap、patch、Gateway 生命周期事件**一律忽略**作为回复。→ 判据：**"在 hook 里 push 消息"只在聊天命令路径成立**；其他路径要发通知得自己调发送接口，别指望 messages。
+- **★handler 必须保证 settle：关机有界等待不会取消它，但会 join 实际完成**：`gateway:shutdown`/`pre-restart` 的初始等待有上限（让独立 teardown 先走），**超时不取消 handler**；而 Gateway 在关共享态前会 join 真实完成，**永不 settle 的 handler 会卡住进程内关闭**。→ 判据：每个 handler 都要有超时/兜底 resolve；把"可能有外部 IO"的 handler 包在 `Promise.race([work, timeout])` 里。
+- **提升层**：工具（hook 契约）/ 工作流（拦截与通知的正确落点）。触发词：hook 不是中间件、返回值不阻断、observation not live state、event.messages 不是发送 API、/stop 不投递、promise settle、永不 settle 卡关机、before_agent_finalize。

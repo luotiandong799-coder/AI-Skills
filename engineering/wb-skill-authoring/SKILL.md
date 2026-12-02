@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.350.0
+version: 1.351.0
 module: KI
 modules: KI
 ---
@@ -774,3 +774,10 @@ modules: KI
 - **★一条规则先判"适用频次"，再决定写进哪一层：每次都适用→偏好，只有部分任务→技能，只此一次→提示词**：官方三分——**preference = 你希望 AI 在"每一个"任务里都遵守的规则，不是只管当前这个**；**skill = 针对特定任务的可复用说明，可带参考文件**；**prompt = 当前任务的指令**，官方原话把它钉死：`"Make this one a POST request" belongs in the chat, not in a preference`。→ 判据：**规则放错层比写错更贵**——一次性要求写进偏好会污染此后每个任务，长期偏好写在聊天里则下轮就丢；这与"技能默认可被用户覆盖"是同一套分层，本条给出的是**写入前的路由判据**（按频次分，不按重要度分）。**提升层**：可复用 Skill（规则分层） / 工作流（偏好写入决策）。
 - **★冲突时跟"直接请求"走，但必须点名搁置了哪条偏好；偏好是"可被推翻但要留痕"的默认值**：原文 `If a preference conflicts with something you ask for directly, the AI tool follows your request and tells you which preference it set aside.`。→ 判据：**沉默覆盖 = 用户以为规则还在生效**——正确形态是"照做 + 一句"本次未按偏好 X""；偏好不是硬约束，但推翻必须可见，否则规则库会与现实悄悄脱节。**提升层**：工作流（冲突处置）/ 可复用 Skill（偏好优先级写法）。
 - **★偏好库要按配额治理，且同域禁重复文本：单条 ≤2,000 字符、单 scope ≤50 条、满了先删再加**：原文三行——`Length of one preference: 2,000 characters`、`Preferences in one scope: 50`、`Duplicate text in one scope: Not allowed. n8n refuses a preference whose text matches one already saved in the same scope.`；**scope 决定生效对象**（Global / 个人 / 项目，会话里一次性应用命中的全部偏好；MCP 客户端按 `get_user_preferences` 取用、建改前先调）；**改 scope = 旧 scope 删 + 新 scope 建，两个权限都要有**。→ 判据：**偏好库不是许愿池，是有容量与去重约束的配置表**——超限时"再加一条"必然失败，正确动作是先合并/删除；重复文本被平台直接拒绝，说明"同义多条"只能靠人先归并。**提升层**：工具（偏好治理约束）/ 可复用 Skill（规则库配额设计）。
+
+## r1035B · 钩子"启用集"是收窄式选择：写进第一条 named entry 就会静默关掉其余（来源：docs.openclaw.ai `automation/hooks/configuration.md` 7,886B / `c0178c39a9d6`，2026-12-02 r1035B 一手 `.md` 实拉；逐串命中 `an explicit per-hook enabled: false still disables a non-plugin hook` / `Enabled names form an allowlist; enabled: true on the master does not broaden it` / `Adding the first named entry can narrow a previously broad selection; inspect existing hooks before changing it` / `Workspace hooks always need entries.<name>.enabled: true` / `the managed directory wins over extra directories` / `discovery does not recurse into another pack or collection`）
+
+- **★配置模型是"白名单一旦存在就关掉开放式发现"**：`hooks.internal.enabled:true` 只是主开关，**不会放宽**；一旦写了具名 `entries`，生效集就变成这些名字的 allowlist；`enabled:false` 对非 plugin hook 仍然有效。→ 判据：**"我只加了一个 hook"实际可能是一次全局收窄**——改前先 `hooks info` 记录当前生效集，改后对比差异，别只看新加的那条。
+- **★workspace hook 永远要显式 opt-in，覆盖优先级是单向的**：同名合并顺序 bundled < plugin < managed < extraDirs（后者覆盖前者，managed 覆盖 extra），**workspace 只能新增名字、不能覆盖** bundled/plugin/managed。→ 判据：**"我改了 workspace 版本却没生效"是设计如此**；要覆盖必须落到 managed 或 extraDirs。
+- **★`extraDirs` 不递归，目录形态决定加载语义**：pack root 只加载声明的 hook 路径（可含 `./hooks/x` 这类嵌套声明）；single-hook root 加载自己的 `HOOK.md`；只有普通 collection root 才扫直接子级。识别到 pack 但没有有效 hook 时**保持为空而不是去扫未声明子目录**。→ 判据：**"放进目录却没被加载"先判目录被当成哪种 root**，不要加大递归深度。
+- **提升层**：工作流（配置变更的生效集对比）/ 可复用 Skill（hook 装配与覆盖规则）。触发词：hooks.internal.entries、allowlist 收窄、master 不放宽、workspace 显式 opt-in、managed 覆盖 extra、extraDirs 不递归、pack root、hooks info 对比。

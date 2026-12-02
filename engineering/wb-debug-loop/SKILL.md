@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.389.0
+version: 1.390.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -612,3 +612,11 @@ modules: RI,TI
 - **★`ResponseSizeError` 是 10MB 硬上限，属于"改取数方式"不是"加重试"**：HTTP Request 节点对超限响应报错，同区还有 `AuthorizationConfigError`（认证配置缺失/非法）、`InvalidHttpMethodError`（方法不在 GET/HEAD/POST/PUT/PATCH/DELETE）、`InvalidURLError`、`FileFetchError`。→ 判据：**大响应要靠分页/字段过滤/落对象存储后再取引用**；重试只会以同样大小再失败一次。
 - **★Tool 与系统级错误分开看"能不能自愈"**：`ToolParameterError`（参数不符 schema，改调用）、`ToolFileError`（拿不到文件）、`ToolInvokeError`（外部 API 报错）、`ToolProviderNotFoundError`（provider 未装/未配）；系统级 `InvokeConnectionError` / `InvokeServerUnavailableError`（503）/ `InvokeRateLimitError` / `QuotaExceededError` 属于外部或额度面，**只有后两类里的限流与 503 值得退避重试，额度类要换 key 或等配额**。→ 判据：**排障表按"改配置 / 改调用 / 退避重试 / 换凭据 / 不可自愈"五档归位**，每档对应不同的人和时间尺度。
 - **提升层**：工作流（错误码分诊）/ 工具（错误语义与上限）。触发词：CodeNodeError、OutputValidationError、DepthLimitError、CodeExecutionError、沙箱服务、ModelNotExistError、LLMModeRequiredError、InvalidContextStructureError、ResponseSizeError 10MB、ToolParameterError、QuotaExceededError、按责任面重试。
+
+## r1035B · "hook 没触发"先查订阅语义：家族与精确会双触发、未知 key 静默注册（来源：docs.openclaw.ai `automation/hooks/event-types.md` 10,758B / `cac73ab2db18`，2026-12-02 r1035B 一手 `.md` 实拉；逐串命中 `Do not subscribe the same handler to both command and command:new unless you want it called twice` / `session:compact is not a family or a wildcard` / `Unknown subscriptions such as command:nwe are still registered, but the loader warns` / `A custom key only fires if custom code explicitly emits it` / `it is not a natural agent-finalization gate` / `dispatched independently of the successor turn`)
+
+- **★家族订阅与精确订阅会叠加成双调用**：订阅 `command` 会收到该家族全部 action；同时再订阅 `command:new`，同一个新会话命令会**被调用两次**。→ 判据：**要么订家族、要么订精确 key，不并列**；排查"hook 跑了两遍"先看这两条是否同时在。
+- **★`session:compact` 不是通配符，必须分别订 `session:compact:before` 与 `:after`**：官方明确它既不是家族也不是 wildcard。→ 判据：**"订了 compact 却没收到"是订错层级**，不是事件没发。
+- **★未知 key 会被注册但不触发，声明不等于有触发器**：`command:nwe` 这类拼错仍会注册、loader 只告警、`hooks info` 会报出来；**自定义 key 只有 custom code 显式 emit 才会触发**，在 metadata 里声明不会创造触发源。→ 判据：**先用 `hooks info` 核对实际注册集与告警**，再怀疑业务逻辑；把"声明即生效"当默认是这类静默失败的根源。
+- **★`command:stop` 不是终态门**：它只观察授权的频道用户 Stop（含快速/裸停止词）、`chat.abort`/`sessions.abort`、Talk 语音取消、`/acp cancel`；**interrupt、restart、watchdog、operator revocation、supersession 都不触发**，也不代表 agent 正常收尾。→ 判据：需要"最终态"语义时用专门的 finalize 钩子，不要拿 stop 当收尾信号。
+- **提升层**：工作流（订阅设计与排查顺序）/ 可复用 Skill（"没触发"的四问）。触发词：hook 双触发、command 家族 + command:new、compact 非通配、未知 key 静默、hooks info、声明即生效错觉、stop 不是终态、finalize 钩子。
