@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.89.0
+version: 2.91.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -791,3 +791,12 @@ version: 2.89.0
 - **★谁拥有安装，谁负责 stage**：pnpm 与 Bun 在 macOS/Linux 上**stage 它们自己的全局 project 与 launcher**，并**保留该管理器的 manifests、lock 与 sibling 包**以便回滚；**对该全局 project 的并发改动会阻止激活**。**Windows 上的 Bun 更新在停服务之前就被拒绝**——它的二进制 launcher 无法被 staged updater 重定位，只能走该管理器自己的 manual update。
 - **★切换"安装归属"要在动手前拒绝**：把 pnpm/Bun 拥有的包安装切到 Git（`--channel dev`）会在激活前拒绝；反向（`openclaw` 是 pnpm/Bun 指向 checkout 的全局 link）同样在**停服或改动任何东西之前**拒绝，因为替换这个 link 会改变 Gateway 安装路径的含义；要留在 checkout 上跟频道，就设 `update.channel` 再跑不带 `--channel` 的 update，或用 `triage` 先查数据库/运行时/服务兼容性。
 - → 判据：**"同一个包"在不同包管理器下不是同一种安装**——跨管理器复用 staged 目录/launcher，等于绕过它的 lock 与 sibling 约束；**归属变更比版本变更更危险**，必须在停服前拒绝而不是回滚。**提升层**：工具（管理器原生 staging）/ 工作流（并发检测、归属闸）/ 可复用 Skill（"谁的安装谁 stage，归属不清不动"）。触发词：pnpm/Bun 全局 project、manifests/locks/sibling、并发改动阻止激活、Windows Bun 前置拒绝、--channel dev 拒绝、triage 兼容检查。
+
+## r1038C · 升级前校验"服务里的那个 Node"，不是你手上这个（来源：docs.openclaw.ai `cli/update/how-updates-run.md` / `2a9c71015c8a`，2026-12-02 r1038C；逐串命中 `Package-manager updates normally keep using the Node binary recorded in the managed service` / `the update refuses before staging the package or migrating state, even when the current CLI Node is compatible` / `Changing the shell's Node alone does not change an absolute Node path in the service unit`）
+- **★判据对象是 service unit 里的绝对路径**：包管理器更新**沿用托管服务里记录的 Node binary**；若这个 Node 跑不了目标 release，**在 staging 包或迁移状态之前就拒绝**——**即使当前 CLI 的 Node 兼容、重启也已启用**。诊断必须点名：**service Node 路径、它的版本、要求范围、恢复步骤**。**只改 shell 的 Node 不会改变服务单元里的绝对 Node 路径**。
+- **★"已经用不支持的 Node 更新过"要按所有权修**：在受支持的 Node 下跑 `openclaw doctor --fix`；Doctor 可刷新**已验证的自有服务**的 runtime，**保留备份、保留 native 设置与无关的 systemd drop-in**（包括用 `EnvironmentFile=-%t/...` 提供无关环境变量的 drop-in）；**覆盖 launcher 或 PATH 的 drop-in 必须由它的 owner 修**，Doctor 不动它，只指出用 `systemctl --user cat` 检查哪个 unit。显式保存的 runtime pin 属于操作者选择，替换要 `gateway install --force --runtime node --runtime-path /path/to/supported/node`。
+- → 判据：**"本机有 Node"≠"服务能跑"**——托管服务用的是 unit 里的绝对路径，shell 的 PATH 与版本与它无关；**发现时机必须在"改任何东西"之前**，否则会留下"包装好了但起不来"的半成品。**提升层**：工具（service Node 探针）/ 工作流（前置拒绝与诊断四要素）/ 可复用 Skill（"验服务实际的运行时"）。触发词：service Node、unit 绝对路径、staging 前拒绝、shell Node 不算、doctor --fix 刷 runtime、drop-in 归 owner、runtime-path pin。
+
+## r1038C · 失败试用两次就自动切回：用"启动次数"而不是"启动结果"做回滚判据（来源：同上；逐串命中 `If the release fails to become ready twice, the launcher restores state files preserved by that trial's upgrade and switches the link back before the next start` / `A ready Gateway ends the trial` / `A deferred \`--no-restart\` start selects the pending release without this two-start fallback`）
+- **★trial 用两次启动做闸**：launcher 记录 Gateway 启动；新 release 若**两次都没能 ready**，launcher **恢复该 trial 升级前保留的 state 文件并切回上一 release，再允许下一次启动**；一旦 Gateway ready，trial 结束。**`--no-restart` 的延迟启动会选 pending release，但不带这个 two-start fallback**。只有真正的 Gateway run（`openclaw gateway` / `gateway run`，不带 `--help`/`--version`）才算一次启动；**通过同一个 PATH 上的 `openclaw` 启的另一 profile 的 Gateway 也算这个 install 的一次启动**。
+- → 判据：**"起不来一次"可能是环境抖动，"连续两次"才值得回滚**——所以判据是**次数**而非单次退出码；**回滚要连 state 一起恢复**，只换 link 会把新版本迁移过的状态留给旧版本。**`--no-restart` 是明确的"先别启"，因此不能替用户触发回滚**。**提升层**：工具（trial/launcher 计数）/ 工作流（两次失败回滚 + state 还原）/ 可复用 Skill（"两次不成才退，退要退干净"）。触发词：two failed starts、trial、restore state files、switch link back、ready 结束 trial、--no-restart 无 fallback、profile 启动也算。
