@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.54.0
+version: 1.56.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -801,3 +801,13 @@ modules: EI
 - **★换目录必须是"一次原子交换"，不能删了再拷**：macOS 与 Linux 都走一次 atomic exchange（Linux `renameat2` + `RENAME_EXCHANGE`，macOS `renamex_np` + `RENAME_SWAP`），于是**包路径在任意瞬间都指向一个完整包**——即使 updater、其托管 helper 或整台机器在中间死掉。update 结果的 `package-swap` 步骤会直接写 `published by an atomic exchange`。
 - **★候选先改名到 `previous`，再交换；结算按"认领租约→还名→中止→删目录"**：POSIX npm 更新先记 **publish intent**，把候选放进 journal 恢复目录并命名为 **`previous`**，再与包路径交换——新包装好、旧包在 `previous`，所有恢复读者都按这个约定找。若 updater 死在这两步之间：**旧包继续服务、候选在 `previous` 等待、intent 仍在 journal**；下一次 update / `update repair` **先结算**：**认领安装 lease（只有被杀进程都已退出才成功）→ 把候选还回自己的名字 → 中止 publication → 删除恢复目录**，**旧包与它的启动器一律不动**，并记 `package-publication-recovery` warning。
 - → 判据：**"要么旧、要么新，不能半新半旧"要靠交换语义保证，不能靠拷贝顺序**；**"恢复"不是"继续装"，而是把候选退回、把 publication 作废**——把半成品继续推完，等于把一次中断变成一次未验证发布。**提升层**：工具（原子交换、journal/intent）/ 工作流（中断恢复顺序）/ 可复用 Skill（"候选退名、旧包不动"）。触发词：atomic exchange、renameat2、RENAME_SWAP、publish intent、previous、claim lease、abort publication、旧包不动、package-publication-recovery。
+
+## r1038B · 用"换链接"代替"换目录"：release 目录布局与回滚的三重校验（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1038B 本轮重新实拉；逐串命中 `keeps each release in its own directory` / `is a link to \`releases/` / `replaces the link with one rename` / `Rollback renames a link to the previous release back into place, after checking that its version, build, and directory identity still match the record`）
+- **★稳定路径 = 稳定入口，版本目录 = 可替换物**：`install-cli.sh` 建的 prefix 把每个 release 放独立目录，`lib/node_modules/openclaw` 只是**指向 `releases/<v>` 的 link**；**服务定义、`bin/openclaw`、安装器 wrapper 全部继续指向这个包路径**，所以更新时它们**一个都不用改**。更新把新 release 装进全新的 `releases/` 目录、**在旧 Gateway 仍在服务时完成校验**，停服后在 run 记录里写下两个 release，**用一次 rename 换 link**，**旧 release 不改动**。
+- **★回滚也要"验身份"，不是"把 link 换回去"就行**：回滚在把 link 换回上一版前，**必须校验其版本、build、目录身份仍与记录一致**；**被另一个 updater 就地重写过的 release 一律拒绝作为回滚目标**。首次启用该布局时，把普通包目录**一次原子交换**成"目录进 `releases/` + 准备好的 link 顶位"（无 Node FFI 时借 `osascript`/`perl`；都不可用则退化为两次 rename，中间包路径短暂缺失——此时靠遗留的 `.openclaw.release-link-*` link 手工恢复）。
+- → 判据：**"更新的单位"越小越好**——换 link 是 O(1) 且可回退，换整棵目录则要处理服务定义、启动器、权限。**回滚目标必须能被证明"还是当初那一份"**：只看版本号不够，被就地改写的同版本目录同样是陷阱。**提升层**：工具（release 目录 + link 切换）/ 工作流（回滚前身份校验）/ 可复用 Skill（"换指针不换实体"）。触发词：release 目录、包路径是 link、一次 rename、服务定义不变、回滚校验 version/build/目录身份、就地重写拒绝。
+
+## r1038B · 删旧 release 要"三证齐全"：无 run 引用、无 Gateway 租约、24 小时静置（来源：同上；逐串命中 `removes an unselected release only when no open update run names it, no running Gateway holds its lease under \`releases/.leases\`, and neither the release nor the link changed in the last 24 hours` / `The previous release is not modified`）
+- **★GC 不是"旧了就删"，而是三条同时成立**：一个未被选中的 release，只有在 **① 没有任何未结束的 update run 提到它、② 没有运行中的 Gateway 在 `releases/.leases` 下持有它的租约、③ 它和 link 在最近 24 小时内都没有变过** 时，才被成功更新删除；`openclaw update status` 会列出 active 与 retained 两类。
+- **★失败路径有明确优先级**：release 布局只是**优化**，**更新绝不因为它不可用而失败**——launcher 不是已有 link、`releases/` 建不出来或跨文件系统、已装包读不成 release，都会在**停 Gateway 之前**发现，改用原子 swap 替换包路径，结果带 warning 点名原因，**下次仍会再试 release 布局**。
+- → 判据：**"静置期"是给并发留的观测窗**，不是礼节——刚换过的 link 可能还有进程在解析旧路径；**引用计数、租约、静置期三者缺一，删除就可能删掉正在被启动的服务**。**优化路径要有 fallback 且 fallback 不能让主流程失败**。**提升层**：工具（租约/引用检查）/ 工作流（GC 门 + 降级）/ 可复用 Skill（"三证齐全才回收"）。触发词：删除 release 三条件、.leases 租约、24 小时静置、update status retained、布局不可用不失败、停服前发现、warning 点名原因。

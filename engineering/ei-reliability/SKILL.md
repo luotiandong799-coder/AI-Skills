@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.88.0
+version: 2.89.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -786,3 +786,8 @@ version: 2.88.0
 - **★能自动收拾残局，但不能替操作者做"要不要启动"的决定**：被杀更新留下的收尾（Doctor、plugin convergence、重启其停掉的 Gateway）通常在检查新版本之前完成；但**被停掉的 Gateway 只在"这次 update 本来就会重启它"时才重启**；**带 `--no-restart` 时 update 直接拒绝**，理由是**历史无法显示这是被杀更新停的，还是操作者自己停的**——于是把决定权交回 `openclaw update repair`。
 - **★无法归因就不动，别猜**：另一组同类拒绝理由：Gateway 自己发起的更新（或托管 helper 接管）→ 等它跑完或走 repair；仍有记录为 running 且进程未确认退出、或另一个 updater 持有安装 → 等；lease store 已不持有该租约且 store 缺失/已验证服务的版本 build 与现值不符 → repair；源码 checkout 无法证明是被杀更新的 build（无激活记录、commit/build 不符、有本地改动）→ repair；恢复属于另一个安装 → 到那个安装跑 repair；**dry run 什么都不改**。
 - → 判据：**"自动恢复"的边界是"能证明自己有权做"**——证明不了"这服务是我停的、该我启"，就不要启；**拒绝要给出下一步命令**（repair），而不是留一个半吊子状态。**提升层**：工具（lease/归因判定）/ 工作流（拒绝+指引）/ 可复用 Skill（"归因不清则不动"）。触发词：--no-restart 拒绝、谁停的 Gateway、lease 归因、unfinished recovery、repair 指引、dry run 不改。
+
+## r1038B · 跨包管理器的更新：各自管自己的全局 project，并发改动就直接拒绝激活（来源：docs.openclaw.ai `cli/update/how-updates-run.md` / `2a9c71015c8a`，2026-12-02 r1038B；逐串命中 `pnpm and Bun on macOS/Linux stage their owning global project and launchers, preserving the manager's manifests, locks, and sibling packages for rollback` / `Concurrent changes to that global project stop activation` / `Windows Bun updates are rejected before the service stops because its binary launchers cannot be relocated by the staged updater`）
+- **★谁拥有安装，谁负责 stage**：pnpm 与 Bun 在 macOS/Linux 上**stage 它们自己的全局 project 与 launcher**，并**保留该管理器的 manifests、lock 与 sibling 包**以便回滚；**对该全局 project 的并发改动会阻止激活**。**Windows 上的 Bun 更新在停服务之前就被拒绝**——它的二进制 launcher 无法被 staged updater 重定位，只能走该管理器自己的 manual update。
+- **★切换"安装归属"要在动手前拒绝**：把 pnpm/Bun 拥有的包安装切到 Git（`--channel dev`）会在激活前拒绝；反向（`openclaw` 是 pnpm/Bun 指向 checkout 的全局 link）同样在**停服或改动任何东西之前**拒绝，因为替换这个 link 会改变 Gateway 安装路径的含义；要留在 checkout 上跟频道，就设 `update.channel` 再跑不带 `--channel` 的 update，或用 `triage` 先查数据库/运行时/服务兼容性。
+- → 判据：**"同一个包"在不同包管理器下不是同一种安装**——跨管理器复用 staged 目录/launcher，等于绕过它的 lock 与 sibling 约束；**归属变更比版本变更更危险**，必须在停服前拒绝而不是回滚。**提升层**：工具（管理器原生 staging）/ 工作流（并发检测、归属闸）/ 可复用 Skill（"谁的安装谁 stage，归属不清不动"）。触发词：pnpm/Bun 全局 project、manifests/locks/sibling、并发改动阻止激活、Windows Bun 前置拒绝、--channel dev 拒绝、triage 兼容检查。
