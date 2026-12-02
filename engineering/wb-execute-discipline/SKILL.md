@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 4.005.0
+version: 4.006.0
 agent_created: true
 module: EI
 modules: EI
@@ -9748,3 +9748,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★要表达 +00:00 时区必须写 `GMT`，写 `UTC` 不被识别**：`Get Current Date` 的 `Timezone` 留空则用实例时区；官方明确 `+00:00` 用 `GMT`。→ 判据：**跨时区对齐"零偏移"时区时`UTC` 是常见错写**——它不会报错，会退回实例默认（自托管就是纽约），症状是时间整体偏 5 小时且只有对比才看得出。
 - **★日期节点默认只输出一个新字段，上游字段会被一起丢掉**：`Add to a Date` / `Format a Date` / `Extract Part of a Date` 等操作的 **`Include Input Fields` 默认关**，原文"only the **Output Field Name** and its contents are output"。→ 判据：**"格式化完日期，后面的姓名/订单号全没了"就是这个开关**——日期节点常被当成"就地改一个字段"，实际是**重建 item**；链路中段用它必须显式打开，否则下游表达式全变 undefined。
 - **提升层**：工具（时区优先级/时差输出形状/GMT 写法/字段保留开关）/ 工作流（跨时区排期与日期回填的前置检查）。触发词：America/New York、self-hosted 默认时区、workflow timezone、Output as ISO String、P1Y3M13D、Get Time Between Dates、Use GMT、UTC 不认、Include Input Fields、只输出 Output Field Name。
+
+## r1032C · HTML 抽取四档返回与两级清洗 · XML 两个前缀决定 JSON 形状 · 压缩包单步解与失败模式（来源：docs.n8n.io `core-nodes/n8n-nodes-base.html.md` 5,645B / `d99f4cf7c782`、`xml.md` 3,564B / `67e5c668b967`、`compression.md` 3,164B / `82e2764cadc9`，2026-12-02 r1032C 本轮 `.md` 实拉；逐串命中 `Skip Selectors`、`Return Array`、`Clean Up Text`、`condense multiple consecutive whitespaces`、`Default is`、`Explicit Array`、`Merge Attributes`、`Normalize Tags`、`extracts all member files in a single step`、`throws an error instead of silently producing empty output`、`Output Prefix`）
+
+- **★HTML 抽取的 Return Value 有四档，`Text` 档还能挂 `Skip Selectors` 剔掉噪声块**：四档 = **Attribute**（取某属性值，需填属性名）/ **HTML**（元素内含的 HTML）/ **Text**（文本内容，可填逗号分隔的 `Skip Selectors` 跳过 nav/footer/script 等子树）/ **Value**（input/select/textarea 的 value）。另有 **Return Array**：命中多个元素时，开=返回数组，关=拼成一个字符串。→ 判据：**"抓下来的正文混着导航和页脚"不是选择器不准，是没配 Skip Selectors**；要逐条处理列表项必须开 Return Array，否则下游拿到的是一根长字符串、`.length` 看着像条数其实是字符数。HTML 节点自 **0.213.0 起取代 HTML Extract**，老工作流里仍是 `htmlExtract` 类型——迁移时两套参数名不通用。
+- **★`Trim Values` 与 `Clean Up Text` 是两级清洗，只开前者会留下一堆换行**：**Trim Values** 只去值的首尾空格与换行；**Clean Up Text** 在此基础上**把连续空白折叠成一个空格**（原文 `condense multiple consecutive whitespaces into a single space`）。→ 判据：**抓正文喂 LLM 摘要，两档都开**——只开 Trim 时 HTML 里的缩进/换行会原样进 prompt，token 大半花在空白上；两档都关则连首尾空白都在。
+- **★XML 转 JSON 的形状由两个前缀 + 两个开关决定，默认值会让"同名元素"读不出来**：`Attribute Key` 默认 **`$`**、`Character Key` 默认 **`_`**——属性与文本内容各自挂在这两个前缀下；`Explicit Array` 关时**只有多个子节点才包成数组**（单个子节点是对象），开则恒为数组；`Merge Attributes` 把属性并进父对象、否则单开一个属性对象；`Normalize Tags` 关时**标签大小写原样保留**（`<Item>` 与 `<item>` 是两个键）。→ 判据：**"XML 里明明只有一个 item，下游按数组遍历就报错"用 `Explicit Array` 开解决**——形状随条数变化是 XML→JSON 最常见的坑；对接大小写混用的老系统再开 Normalize Tags。
+- **★压缩包的格式识别靠扩展名，且 `.tar.gz` 一步解完、不支持的扩展名直接报错**：Compression 支持 Zip / Gzip / Tar / Tar(.gz)；**解压 `.tar.gz`/`.tgz` 时一次取出全部成员，不需要先解 gzip 层**；传不支持的扩展名**抛错而不是静默给空输出**；解压多文件用 `Output Prefix` + 递增序号命名。→ 判据：**"解压出来只有一个文件"先看是不是把 `.tar.gz` 当两层手动解**；而"解压成功但下游没数据"在不支持格式上是**不会发生**的——它报错，所以遇到空结果要往"二进制字段名写错"查，不是格式问题。
+- **提升层**：工具（抽取返回档位/清洗级别/XML 形状开关/压缩失败模式）/ 工作流（网页正文入库与老系统 XML 对接的固定配置）。触发词：Skip Selectors、Return Array、Attribute/HTML/Text/Value、Clean Up Text、consecutive whitespaces、Attribute Key `$`、Character Key `_`、Explicit Array、Merge Attributes、Normalize Tags、tar.gz 一步解、Output Prefix、不支持的扩展名报错、HTML Extract 迁移。
