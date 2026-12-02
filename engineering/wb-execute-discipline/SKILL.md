@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 4.025.0
+version: 4.028.0
 agent_created: true
 module: EI
 modules: EI
@@ -9850,3 +9850,17 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★动外部状态的顺序是"先记原值、再改、退出路径必还原"**：更新在 Windows 上会**先挂起计划任务自启**，等候选 finalizer 激活新 Gateway 后才恢复；**如果恰在"初始挂起"过程中被打断，更新器必须在退出前把自启恢复成原设置**——不能留下"服务在跑但开机不自启"或反之。
 - **★还原本身有身份条件**：恢复**要求仍是原始的活动更新 owner，且任务身份匹配**；身份不符就不许动（避免旧进程/另一个更新把别人的任务设置改回去）。另有一条边界：**这套中断处理属于"正在跑的那个更新器"**，进行中的旧版更新器保持它自己的旧行为。
 - → 判据：**凡是更新期间改过的系统级设置（自启、服务定义、防火墙、计划任务），都要有一条"退出即还原"的路径，并写清"谁有权还原"**；把"还原"做成无条件执行，会在并发更新时互相踩。**提升层**：工作流（外部副作用台账）/ 工具（owner+任务身份校验）/ 可复用 Skill（"改系统设置先想怎么退回去"）。触发词：interrupt while autostart is initially being suspended、restores prior autostart setting before exiting、original live update owner and task identity、older updater keeps existing behavior。
+
+## r1041C · "停"不是立即断电：先等它手上的更新活干完；不确定就保持 draining，再点一次是复查同一份活（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1041C 重新实拉；逐串命中 `Stopping a foreground Gateway during helper startup, package staging, or activation waits for owned update work to finish, then leaves the Gateway stopped` / `New updates and unrelated restarts cannot bypass that wait` / `If cleanup ownership is uncertain, the Gateway remains draining; after checking the updater, send Stop again to recheck the same work` / `A replacement already starting is also stopped` / `Pending startup verification runs on the next Gateway start`）
+- **★停止是一个"排空 + 收尾"的过程，不是一个信号**：在 **helper 启动、包暂存、激活** 任一阶段停前台 Gateway，**都会先等它自己拥有的更新工作完成，然后才保持停止**；**新的更新与无关重启都不能绕过这个等待**。**已经在启动的替换进程也会被停**（不能留一个半启动的新版在旁边）。**未完成的启动验证不丢，留到下一次 Gateway 启动时跑**。
+- **★"收尾归属不确定"时不要硬杀**：更新器的清理归属无法确认时，**Gateway 保持 draining**；**操作者查完更新器后再发一次 Stop，是"复查同一份工作"**，不是另起一次停止、也不是强杀。
+- → 判据：**停服务的验收是"手上的活已交付 + 进程已停"，不是"信号发出去了"**；**停不掉先看是不是还在 staging/activating**，再决定是否人工介入（与 r1040C teardown 证明上限配对：那条讲能证明到什么程度，这条讲停不下来时该等谁）。**提升层**：工作流（停机排空与重试语义）/ 可复用 Skill（"停止要等收尾，重试要查同一份活"）。触发词：waits for owned update work to finish、new updates cannot bypass、cleanup ownership uncertain remains draining、send Stop again to recheck、replacement already starting is stopped、pending startup verification next start。
+
+## r1041C · 安装与激活共用一个预算：不再给服务管理命令套 5s/30s 的额外超时，取消权归父级（来源：同上；逐串命中 `Service-manager commands and helper acknowledgements share the activation or recovery allowance` / `Slow inspection or teardown does not impose a separate five- or thirty-second command cutoff` / `Service installation also forwards one caller budget through installation and activation; the parent owns cancellation`）
+- **★不要在长流程里偷偷加"每步 5 秒/30 秒"的硬超时**：服务管理器命令与 helper 确认**共享激活/恢复的 allowance**；**慢的 inspect 或 teardown 不会触发另一条 5 秒或 30 秒的命令级截断**。**服务安装也把同一个调用方预算一路转发到安装与激活**，**取消由父级拥有**。
+- → 判据：**嵌套超时会把"慢但正确"判成"失败"**，还会让外层预算失去意义（内层先杀，外层以为已完成）；**要限时就只留一个总预算 + 一个取消源**，子步骤只上报进度。**提升层**：工作流（预算传递）/ 工具（超时层级）/ 可复用 Skill（"一个预算、一个取消者"）。触发词：share the activation or recovery allowance、no separate five- or thirty-second cutoff、one caller budget through installation and activation、parent owns cancellation。
+
+## r1041C · 启动时的"有更新"提示必须零副作用：不应用、不交接、不重启、不借用 stable/beta 的节奏（来源：同上；逐串命中 `Stored extended-stable selections receive read-only startup and 24-hour update hints when \`update.checkOnStart\` is enabled` / `These checks never apply an update, start a handoff, restart the Gateway, use stable delay/jitter, or use beta polling cadence`）
+- **★"检查"与"执行"要在能力上分开**：`update.checkOnStart` 打开时，已存的 extended-stable 选择会得到**只读的启动提示与 24 小时提示**；这些检查**从不应用更新、不启动交接、不重启 Gateway**，**也不使用 stable 的延迟/抖动，也不使用 beta 的轮询节奏**。
+- **★节奏参数是通道的语义，不要跨通道借用**：用 stable 的 jitter 或 beta 的 cadence 来跑 extended-stable 的提示，等于把"保守轨"变成"另一种发布轨"。**显式前台更新、带存储通道的前台裸更新、按需状态查询与它们的托管交接仍然支持**。
+- → 判据：**任何"启动时自动做的事"都要先声明副作用边界**（读/写/重启/交接）；**只读提示就该只读**，否则用户以为只是看了一眼，实际已经被换版。**提升层**：工作流（启动检查副作用边界）/ 工具（通道节奏参数隔离）。触发词：read-only startup and 24-hour update hints、never apply/start handoff/restart、no stable delay/jitter、no beta polling cadence、checkOnStart。

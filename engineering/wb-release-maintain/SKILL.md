@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.71.0
+version: 1.73.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -881,3 +881,11 @@ modules: EI
 - **★快照的"一致性等级"在取的那一刻就定了，之后不可升级**：**在 Gateway 可能仍在写的时候取的快照（包括 `--no-restart` 场景）**，即使**后来验证成功激活**，也**只能用于人工恢复并带告警**；**它们绝不会因为那个 Gateway 后来退出了就变成可自动恢复**。
 - **★修复只保护"由修复后的驱动执行的后续更新"**：**这条保护属于正在跑的那个更新器**；**装上它不会追溯改造 2026.9.1 / 2026.9.5 的驱动**，也不会重放更早的 full-state checkpoint 记录。
 - → 判据：**要自动回滚，就得在"确定没有写者"的窗口里取快照**（停服务/独占），**事后再停已经晚了**；报告里要标"这份快照是热取的"，别在故障时误把它当回滚依据。**提升层**：工作流（取快照的窗口选择）/ 工具（一致性等级标注）/ 可复用 Skill（"证据的强度由采集时刻决定"）。触发词：may still be writing、--no-restart snapshot、manual recovery with a warning、never eligible just because Gateway later exits、does not retrofit older driver。
+
+## r1041C · 前台 Gateway 没有托管重启路径就不许自我更新：只给提示，装与激活交给人（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1041C 重新实拉；逐串命中 `The Gateway core auto-updater requires a managed service restart path` / `A foreground Gateway keeps update hints but leaves installation and activation to the operator: stop it, run \`openclaw update\`, then launch it again` / `With \`OPENCLAW_NO_RESPAWN\` enabled, a foreground Gateway refuses \`update.run\` before starting the updater`）
+- **★自更新的前提是"有人能把它拉起来"**：核心自动更新器**要求存在托管服务的重启路径**。**前台运行的 Gateway 只保留"有更新"提示，安装与激活交给操作者**：**停掉 → 跑 `openclaw update` → 再启动**。**开了 `OPENCLAW_NO_RESPAWN` 的前台 Gateway 会在启动更新器之前直接拒绝 `update.run`**（而不是先换包再等人救）。
+- → 判据：**"它能自己升级"要先回答"升级完谁负责重启"**——没有 supervisor/服务管理器，自我替换只会得到一个停着的进程。**拒绝要在动手之前**（拒绝 `update.run`，不是装完再报错），并把三条命令原样给出。**提升层**：工作流（自更新准入）/ 可复用 Skill（"先有恢复路径，再允许变更"）。触发词：requires a managed service restart path、foreground Gateway keeps hints、stop → update → relaunch、OPENCLAW_NO_RESPAWN refuses update.run before starting。
+
+## r1041C · Git 更新在独立的 release worktree 里构建，不动源 checkout；每次请求都现查本地与 upstream（来源：同上；逐串命中 `Git updates build a detached release worktree; they do not detach the source checkout` / `Each requested update checks the current local installation and Git upstream before accepting its target` / `Startup status discovery does not freeze later update requests`）
+- **★"更新代码"与"改你的工作区"是两件事**：Git 更新**在独立的 detached release worktree 里构建**，**不会把源 checkout detach 掉**——所以更新期间你在源目录里的分支、未提交改动都不该被搅动。**每次被请求的更新都会重新检查当前本地安装与 Git upstream**，再决定接受哪个 target；**启动时的状态发现不会冻结后续的更新请求**（早先看到的状态不是锁）。
+- → 判据：**更新完发现"我的 HEAD 怎么变了"= 实现错了对象**；反过来，**别拿"启动时显示已是最新"当拒绝后续更新的理由**——接受 target 的判断必须发生在请求当下。**提升层**：工作流（更新与工作区隔离）/ 工具（target 现查）。触发词：detached release worktree、do not detach the source checkout、checks current local installation and Git upstream、startup status discovery does not freeze later requests。
