@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.97.0
+version: 2.98.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -827,3 +827,8 @@ version: 2.97.0
 - **★顺序变了：不是"先迁移再看能不能恢复"，而是"先证明恢复代码能加载、认得这套 schema"**：在 `validating` 阶段，**updater 把新版本的 recovery worker 跑一次**（记作 `candidate-recovery`），**加载新版本完整恢复代码并报告它支持的数据库 schema 版本与 update contract——但不读、不拷状态**。**加载不起来，或报不出数据库版本的候选，在"任何东西被改之前"以 `runtime-verification-failed` 拒绝**。**没有这个 worker 的候选**走已装 updater 的旧路径，并记 `candidate-runtime-unavailable` advisory。
 - **★对照：真正的 Doctor / 配置校验 / 插件加载 / Gateway 启动只跑一次，在 activation 之后、真实状态上**；激活前只**取一份所有可能被迁移的 SQLite schema 基线**，激活后 Doctor 或重启失败就回滚到旧 release + 基线。
 - → 判据：**"能不能回滚"必须在"要不要动手"之前被验证**——**恢复能力是准入门槛，不是事后补救**；把这条搬到自己的迁移脚本：**先 dry-load 回滚器并让它报出它认识的 schema 版本，再改数据**。**提升层**：工作流（迁移前置门）/ 工具（recovery worker 自检）/ 可复用 Skill（"先证可恢复，再动状态"）。触发词：update-migrated-finalize --check、candidate-recovery、without reading or copying state、runtime-verification-failed、candidate-runtime-unavailable、database baseline、Doctor runs once after activation。
+
+## r1040B · 复制活库不靠"库安静"：WAL 只取一个已验证代际内的有界前缀，writer 每次 checkpoint 就改走一次读事务（来源：同上；逐串命中 `WAL copies capture a bounded prefix within one verified WAL generation, so appended commits do not require a quiet database` / `When a live writer checkpoints during every copy attempt, the WAL family takes one read transaction instead of refusing` / `that writer keeps the WAL index current, so SQLite may update reader slots but not the commit header that update captures compare` / `Incomplete WAL families and crash journals are recovered privately without creating missing source sidecars`）
+- **★活快照的三条正确做法**：**① 用 SQLite 读事务 + 私有备份，writer 继续写**；**② WAL 复制取"一个已验证 WAL 代际内的有界前缀"**——**后续追加的 commit 不需要库先静下来**；**③ 当活 writer 在每次复制尝试期间都 checkpoint**，**不要拒绝，改用一次读事务**——因为**writer 只更新 WAL index/reader slots，不改 update 用来比对的 commit header**。**没有活 index 的库族从不 churn，保持 byte-neutral**。
+- **★边界**：**不完整的 WAL 族与 crash journal 在私有副本里恢复，且不创建缺失的源 sidecar**；**元数据检查可取消**；**复制进度会续 watchdog，调用方给的更大 allowance 保留**；**worker 在私有 staging 被删前停止，清理失败要保留原始错误**；**兼容性无法验证 → 拒绝回滚**。
+- → 判据：**"在线备份必须停写"是过时的默认**——**用读事务 + 单代际有界前缀 + 追加 commit 不算变更**；但 **"能读"不等于"能回滚"**：兼容性验证不过就拒绝恢复。**提升层**：工具（WAL/读事务）/ 工作流（活备份）/ 可复用 Skill（"以不变的那部分作比较基准"）。触发词：bounded prefix within one verified WAL generation、appended commits、one read transaction instead of refusing、reader slots、commit header、crash journals、byte-neutral、copy progress renews the watchdog。
