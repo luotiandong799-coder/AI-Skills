@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.474.0
+version: 2.475.0
 agent_created: true
 module: VI
 modules: VI
@@ -658,3 +658,11 @@ modules: VI
 - **分类债当 backlog 不当专项**：错层测试（.integration. 后缀却住 test/unit/、纯 bcrypt 逻辑却住 integration/、13 个 handler 测试真发外网 HTTP 却标 unit）列成清单，**碰到相邻代码时顺手修**，不开专项运动；边界情形先定阈值再归类（temp-dir I/O 单独=unit，+子进程=integration）。同形断言重复（CE 与 cloud 两份相同 CRUD 断言只差角色排列）→共享断言下沉一层、差异留原层。
 - **守卫的可测性跟着实现形态走**：SSRF 守卫的 dns.lookup/Socket.connect monkey-patch **全程进程内**，unit 层即可测，无需特权基础设施——曾经需要 privileged egress proxy+iptables 的 out-of-process 测试层随实现简化被整体移除。→ 判据：**实现换成进程内机制后，测试层要跟着降**，留着旧层=白付特权环境成本。（对照 si r1008C-2：monkey-patch 是 best-effort 守卫，unit 测的是守卫逻辑本身，不证明对抗性边界。）
 - 提升层：工作流（测试策略）/ 可复用 Skill（验收分层）。触发词：四层测试、每层一种失败模式、选错层静默无效、mock 重实现上移一层、Integration 真基础设施单包、Smoke bash curl、纵深防御非重复、分类债顺手修、进程内守卫 unit 可测、特权测试层随实现移除。
+
+## r1035A · 校验器要按"能查什么/不查什么"分两级列清单：单级通过不等于可运行（来源：docs.n8n.io `connect/connect-to-n8n-mcp-server/mcp-server-tools-reference.md` 318,536B / `accbdb1fd115`，2026-12-02 r1035A 一手 `.md` 实拉；逐串命中 `Always validate before creating or updating a workflow` / `Warnings may be present even when the code is valid` / `validates node parameter schemas only` / `It doesn't check workflow-level concerns such as connections, required inputs, triggers, disconnected nodes, or credential existence` / `set isToolNode to true so the schema evaluates the correct display options branch` / `If valid is false and hint is present, follow the hint before retrying`）
+
+- **★两级校验器分工，任何一级的 `valid` 都不能当"整体可运行"**：`validate_workflow` 把 SDK 代码解析成工作流、查整体错误（含 2.41+ 的节点组规则，违规时 `valid=false` 且 `errors` 与保存路径拒绝时同文案）；`validate_node_config` 只逐个查**节点参数 schema**（一次 1–50 个），官方明说**不查** connections、required inputs、triggers、disconnected nodes、credential existence。→ 判据：**校验器的价值不在"返回 true"，而在它的"不查清单"**——把不查的那几维（拓扑连通、触发器、凭据）单列成发布前的人工/集成检查项，否则 `valid:true` 会被下游读成"可上线"。
+- **★`warnings` 与 `errors` 是两条独立通道，valid 也可能带告警**：返回结构里 `warnings[{code,message,nodeName,parameterPath}]` 与 `errors[]` 并列，官方写明代码有效时仍可能有 warnings。→ 判据：**告警必须按 `nodeName + parameterPath` 落到具体参数位**，只报"有 N 条告警"等于没给修复坐标；CI 里 warnings 不阻断但必须打印，否则会在下次改动时变成 error。
+- **★`hint` 是恢复指令不是建议：`valid=false` 且有 hint 时必须先照做再重试**：原文 `follow the hint before retrying`。→ 判据：**原样重试是同一条错误再来一次**；把 hint 当分支条件（按 hint 改参数/改结构）才算消费了校验结果。
+- **★同一节点在不同接线位置 schema 不同：AI 工具子节点漏设 `isToolNode` 会校验错分支**：官方要求 LangChain / AI tool 子节点校验时置 `isToolNode: true`，才会走正确的 display options 分支。→ 判据：**"节点类型对但校验报参数不存在"先怀疑接线位置开关**，不要按主节点 schema 硬改参数。
+- **提升层**：工具（校验器契约与返回字段）/ 工作流（写前校验闸门 + 不查清单）/ 可复用 Skill（校验边界清单）。触发词：validate_workflow、validate_node_config、valid 但 warnings、不查 connections、credential existence、isToolNode、hint 先照做、节点组规则、写前必校验。
