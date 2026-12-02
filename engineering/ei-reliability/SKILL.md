@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.85.0
+version: 2.86.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -772,3 +772,8 @@ version: 2.85.0
 - **★就绪判定是"共享总预算"，不是"每个探针各自超时"**：原生服务检查、端口监听、带认证的 RPC、HTTP 就绪**共享同一个 overall deadline**；网络探针的**单请求上限不会缩短原生检查的时间**；**慢检查消耗的是同一份预算，因此不能延长更新的总时长**；而且**候选版本改不了已安装 updater 里正在跑的那次就绪等待**——修复只对含该修复的 updater 生效。
 - **★替换前对在位实例只观察一次：失败只告警，并阻止自动回滚去重启它**：替换同一安装前，updater **只观察在位 Gateway 一次**；**就绪失败只产生警告，并阻止"自动回滚"去重启它**；**updater 不会等它恢复再替换**；**替换体仍会得到完整的启动与就绪校验**。恢复路径同理：服务与监听检查共享更新的 observation allowance，其耗时**不占用另一个更短的 health-request 超时**。
 - → 判据：**"等所有探针各自成功"会把总时长拖成 N 倍**——共享 deadline 才能给出确定上界；**"旧的坏了就先修好再升"是错顺序**——坏实例只会拖住升级，正确做法是记录一次、继续替换、把完整校验留给新实例。**提升层**：工作流（共享预算与替换顺序）/ 工具（overall deadline、单请求上限不缩短原生检查）/ 可复用 Skill（"就绪是预算内的判断，不是无限等待"）。触发词：共享 overall deadline、per-request 不缩短 native inspection、慢检查耗预算、候选改不了旧等待、在位实例只看一次、失败只告警、不等恢复就替换、替换体完整校验。
+
+## r1037B · 替换运行中的前台进程要"另起新进程"，绝不重开旧模块图；激活要用 `--preserve-definition`，不支持就拒绝（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1037B 本轮重新实拉；逐串命中 `A foreground Gateway launches a fresh process only after the updater settles; it does not reopen its old module graph after replacement` / `asks that exact Gateway to drain work and close its services, databases, and listener` / `Activation runs the updated CLI with \`gateway restart --preserve-definition\`` / `If the target CLI does not support that option, it rejects activation before repair` / `sealed or unverified definition-write authority skips metadata refresh`）
+- **★换代码前先让旧进程"排空并关门"，换完由新进程接管**：control-plane `update.run` 对包管理与 Git 安装都用同一个 detached 更新 owner；**验证期间 Gateway 保持可用**；**替换已安装代码之前，updater 要求那个 Gateway 排空工作并关闭服务、数据库与监听**；**前台 Gateway 只在 updater 结算后启动一个新进程，替换后绝不重开旧的 module graph**；托管服务走各自既有的 service manager 重启。
+- **★激活用 `gateway restart --preserve-definition`：让目标 CLI 自己的版本守卫生效、自动修复关闭**：如果目标 CLI 不支持这个选项，**在修复之前就拒绝激活**——代码可能已装上，但命令以非零退出（JSON 模式走 stderr），**为更新停掉的服务可能保持停止**；处置是 `gateway status --deep` 后让部署方用原生 manager 重启或修元数据，**不要在不带 preserve 的情况下重试，除非你确实想让它改服务定义**。另外 Linux 上**sealed 或无法验证的定义写权限会跳过元数据刷新，即使元数据已过期**。
+- → 判据：**"热替换代码"在进程内做不到干净**——旧模块缓存还在，等于一半新一半旧；**"升级顺手把服务定义也修了"是隐性变更**，要用 preserve 模式把两者分开。**提升层**：工具（drain/close、新进程、preserve-definition）/ 工作流（激活失败后的处置顺序）/ 可复用 Skill（"换实现要换进程，不要换内存里的引用"）。触发词：drain 并关闭、新进程接管、不重开 module graph、验证期保持可用、preserve-definition、不支持即拒绝、代码已装服务仍停、sealed 跳过元数据刷新。

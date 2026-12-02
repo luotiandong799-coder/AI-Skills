@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿
-version: 1.49.0
+version: 1.50.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -778,3 +778,8 @@ modules: EI
 - **★回滚要过四道证据，缺一道就拒**：① **保留的旧包**及其 **pre-update 校验**；② **配置内容自"激活 Doctor 通过"以来未变**——Doctor 必须消费过抓取的 pre-update 配置，且当前文件要匹配它报告的输出，回滚时还要持配置写锁并**重校哈希**；③ **既有的 shared 与受影响 per-agent SQLite `user_version` 兼容**；④ **激活期间新建的库**只有在"新安装为该库类型支持的 schema 版本"时才算 schema-neutral。**缺失的旧库、或落在外来版本上的新库，都会阻断回滚并报 `rollback-state-unverified`；未知或不兼容永不算 schema-neutral**。
 - **★操作者在激活后的编辑会阻断回滚，失败本身也不授权重启新版**：激活后（含 Doctor 读配置前、或它最后一次写之后）的人工改动会让恢复被拒，下一次动作会点名被改的配置文件；`$include` 的分离文件必须保持激活前内容；主配置由新版 Doctor 迁移**不**阻断回滚。回滚失败时保留包与服务恢复诊断；`state-migrated-no-rollback` 表示状态已迁移、只能保留现状向前修。
 - → 判据：**"有备份"只是材料，"能证明没变"才是回滚许可**——把"备份存在"当"可以回滚"，会在库已被新版迁移后把旧包硬装回去，得到一个读不了库的服务。**提升层**：工作流（回滚四道证据与拒绝语义）/ 工具（配置哈希、`user_version`、`rollback-state-unverified`）/ 可复用 Skill（"回滚是证据动作，不是复制动作"）。触发词：owed step、欠账、exit 0 带 warning、四类可欠、失败不欠、repair 结算、回滚四证据、配置未变、user_version 兼容、rollback-state-unverified、未知不算中性。
+
+## r1037B · 异步接管的退出码必须说"受理"而不是"完成"：exit 75；而停服务会顺手杀掉调用它的 shell（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1037B 本轮重新实拉；逐串命中 `exits with code \`75\` (\`EX_TEMPFAIL\`)` / `The detached helper remains the settlement authority` / `it does not create an update failure report` / `stopping the service can terminate the surrounding exec shell (SIGTERM or exit 143), including commands chained after the update` / `\`--no-restart\` does not authorize stopping the agent's Gateway`）
+- **★exit 75 = "活已受理"，不是"活已干完"**：agent 在 systemd user service 或 macOS LaunchAgent 里跑 `openclaw update` 时，CLI 先把更新交给同一个托管服务 helper，**打印 helper 日志路径与 update status / gateway health 后续命令，然后退出**；这个退出是"确认交接"，**退出码 75（`EX_TEMPFAIL`）**，就是为了让脚本**不能把"已受理的后台工作"误当成"更新已完成"**。**detached helper 才是结算权威**；交接在 candidate admission 阶段被受理时，**本地 staging 清理后仍保留 pending 结果，且不生成"更新失败"报告**。
+- **★停服务会杀掉调用它的 exec shell：SIGTERM / exit 143，连在 update 后面的命令一起死**：因此 **stdout 要保持连到 agent**，后续步骤必须用打印出来的命令去查，而不是 `update && next-step` 串在一条会被杀的 shell 里；**`--no-restart` 不授权停掉 agent 自己的 Gateway**；纯终端更新保持同步。
+- → 判据：**异步命令的退出码是契约的一部分**——用 0 表示"已受理"会让 CI/脚本立刻去读还没写的状态；用非零表示失败又会让它误重试。**"受理/进行中/完成/失败"要四个可区分信号**。**提升层**：工作流（交接后如何取结果）/ 工具（exit 75 与信号语义）/ 可复用 Skill（"异步要交票，不要交结果"）。触发词：EX_TEMPFAIL、exit 75、受理不是完成、detached helper 结算、pending 不是失败、SIGTERM 143、链式命令被杀、--no-restart 不停 Gateway。
