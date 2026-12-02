@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 4.004.0
+version: 4.005.0
 agent_created: true
 module: EI
 modules: EI
@@ -9740,3 +9740,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★Summarize 的分组输出有两档，item 数会差一个量级；缺分组字段的条目另有一个开关**：`Fields to Split By` 支持逗号分隔多字段（类 group by），输出格式 **Each Split in a Separate Item**（每个分组一条 item，下游逐组处理）vs **All Splits in a Single Item**（全部塞进一条，结构是一张表）；另有 **Ignore items without valid fields to group by**（**默认关**，即缺字段的条目不被忽略）。→ 判据：**"汇总后下游只跑了第一条"多半是选了 Single Item 又按多 item 逻辑接**；反向"下游被调用 N 次"则是 Separate Item 撞上了只处理首项的节点（如 RSS Read）。
 - **★Sort 除简单升降序外还有 Random 与 Code 两档，且 Simple 可关点号**：`Type` 三选一——**Simple**（选字段 + Ascending/Descending，可 `Disable Dot Notation`）；**Random**（随机打乱，用于抽样/分流）；**Code**（自定义 JS，简单排序不满足时用）。→ 判据：**"随机取几条"不必外接脚本**，Random 直接给；但 Random 不可复现——要可复现的抽样得用 Code + 固定种子或在 Code 里自行实现。
 - **提升层**：工具（Iteration 并发/失败形状/内置变量、Summarize 输出粒度、Sort 模式）/ 工作流（长文流式必须串行、按下标对账选 Continue on Error）。触发词：Up to 10 items、Sequential、Parallel Mode、Continue on Error、output null、Remove Failed Results、下标错位、items[object]、index[number]、从 0 起、Fields to Split By、Each Split in a Separate Item、All Splits in a Single Item、Ignore items without valid fields、Sort Random、Sort Code、Disable Dot Notation。
+
+## r1032B · 自托管默认时区不是 UTC · 时差两种输出形状 · 00:00 写 GMT · 日期节点默认丢输入字段（来源：docs.n8n.io `core-nodes/n8n-nodes-base.datetime.md` 11,093B / `c4b018fc9337`，2026-12-02 r1032B 本轮 `.md` 实拉；逐串命中 `The default is America/New York for self-hosted instances`、`Output as ISO String`、`P1Y3M13D`、`Use GMT for +00:00 timezone`、`only the Output Field Name and its contents are output`）
+
+- **★自托管 n8n 的实例默认时区是 `America/New_York`，不是 UTC**：Date & Time 节点取时区的顺序是 **工作流 timezone（设了就用）→ 实例 timezone**；自托管默认 `America/New York`，Cloud 在注册时尝试探测所有者时区、失败回退 `GMT`。→ 判据：**"服务器在北京、算出来的日期差一天"先查这一层**——节点不读服务器系统时区，读的是实例配置；要在国内业务里得到北京时间，必须在工作流设置里显式设 `Asia/Shanghai`（或改实例环境变量），不能靠"机器是 CST"。
+- **★`Get Time Between Dates` 有两种输出形状，选错下游整段解析要重写**：`Output as ISO String` **关**（默认）→ 每个所选单位各给一个字段（如 `years: 1 / months: 3 / days: 13`）；**开** → 只给一个 ISO duration 字符串（如 `P1Y3M13D`）。→ 判据：**下游要算"还差几天"用分字段；要把区间原样传给别的系统（日历/工期字段）用 ISO 串**。两者不能互猜——把 `P1Y3M13D` 丢给只读 `days` 的表达式会得到空值。
+- **★要表达 +00:00 时区必须写 `GMT`，写 `UTC` 不被识别**：`Get Current Date` 的 `Timezone` 留空则用实例时区；官方明确 `+00:00` 用 `GMT`。→ 判据：**跨时区对齐"零偏移"时区时`UTC` 是常见错写**——它不会报错，会退回实例默认（自托管就是纽约），症状是时间整体偏 5 小时且只有对比才看得出。
+- **★日期节点默认只输出一个新字段，上游字段会被一起丢掉**：`Add to a Date` / `Format a Date` / `Extract Part of a Date` 等操作的 **`Include Input Fields` 默认关**，原文"only the **Output Field Name** and its contents are output"。→ 判据：**"格式化完日期，后面的姓名/订单号全没了"就是这个开关**——日期节点常被当成"就地改一个字段"，实际是**重建 item**；链路中段用它必须显式打开，否则下游表达式全变 undefined。
+- **提升层**：工具（时区优先级/时差输出形状/GMT 写法/字段保留开关）/ 工作流（跨时区排期与日期回填的前置检查）。触发词：America/New York、self-hosted 默认时区、workflow timezone、Output as ISO String、P1Y3M13D、Get Time Between Dates、Use GMT、UTC 不认、Include Input Fields、只输出 Output Field Name。
