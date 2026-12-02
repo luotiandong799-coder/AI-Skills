@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.98.0
+version: 3.00.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -832,3 +832,14 @@ version: 2.98.0
 - **★活快照的三条正确做法**：**① 用 SQLite 读事务 + 私有备份，writer 继续写**；**② WAL 复制取"一个已验证 WAL 代际内的有界前缀"**——**后续追加的 commit 不需要库先静下来**；**③ 当活 writer 在每次复制尝试期间都 checkpoint**，**不要拒绝，改用一次读事务**——因为**writer 只更新 WAL index/reader slots，不改 update 用来比对的 commit header**。**没有活 index 的库族从不 churn，保持 byte-neutral**。
 - **★边界**：**不完整的 WAL 族与 crash journal 在私有副本里恢复，且不创建缺失的源 sidecar**；**元数据检查可取消**；**复制进度会续 watchdog，调用方给的更大 allowance 保留**；**worker 在私有 staging 被删前停止，清理失败要保留原始错误**；**兼容性无法验证 → 拒绝回滚**。
 - → 判据：**"在线备份必须停写"是过时的默认**——**用读事务 + 单代际有界前缀 + 追加 commit 不算变更**；但 **"能读"不等于"能回滚"**：兼容性验证不过就拒绝恢复。**提升层**：工具（WAL/读事务）/ 工作流（活备份）/ 可复用 Skill（"以不变的那部分作比较基准"）。触发词：bounded prefix within one verified WAL generation、appended commits、one read transaction instead of refusing、reader slots、commit header、crash journals、byte-neutral、copy progress renews the watchdog。
+
+## r1040C · 验证要分层：核心通过就算过，通道/插件的问题只做"有名 warning"（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1040C 重新实拉；逐串命中 `A channel-only HTTP 503 can complete with a warning when the detailed \`/readyz\` response explicitly reports \`coreReady: true\`` / `Plugin activation or load failures remain named warnings when these core checks pass; they do not turn a successful core update into an error` / `Channel probe errors, timeouts, and stopped or suppressed channels become named warnings after core verification succeeds` / `they do not prevent verified package backup retirement`）
+- **★判定顺序：先核心、后外设**。`verifying` 要求**服务在跑、拥有自己的端口、健康检查通过、Gateway hello 握手匹配期望版本与 Git build identity、HTTP liveness 与核心 readiness**。**在这之上**：**channel-only 的 HTTP 503，只要 `/readyz` 明细显式报 `coreReady: true`，可以带 warning 完成**；**插件激活/加载失败在核心检查通过时是有名 warning，不把成功的核心更新变成错误**；**通道探测错误、超时、被停止或被抑制的通道，在核心验证成功后同样是有名 warning**，用 `openclaw channels status --probe` 或 `openclaw health --json` 诊断。
+- **★关键副作用授权**：这些 warning **不妨碍"已验证的包备份退场"**——即"核心可信"足以释放回滚资产，**外设不可用不是保留无限备份的理由**。反过来，**核心 startup/readiness 不达标、无效插件清单、无归属的 registry 错误仍然失败**。
+- → 判据：**一条检查属于"核心"还是"外设"要先分类**；分类错了，要么把可恢复的通道故障升级成更新失败，要么把真正的核心故障降级成 warning。**提升层**：工作流（验证分层）/ 工具（readyz 明细字段）/ 可复用 Skill（"核心过=放行，外设坏=点名"）。触发词：channel-only HTTP 503、coreReady: true、plugin activation failures remain named warnings、channels status --probe、health --json、verified package backup retirement、unattributed registry error。
+
+## r1040C · 就绪租约到点后的第三种终态：`skipped` + `still-starting`，不重启、不回滚、也不叫人"保持停止"（来源：同上；逐串命中 `If that lease ends while the same Gateway is still progressing, verification finishes with a warning and reason \`still-starting\`` / `The process stays running, recovery backups remain available, and the updater does not restart it again, roll it back, or instruct you to keep it stopped` / `The run ends \`skipped\` with reason \`gateway-readiness-unverified\`, recording an intentional unverified outcome rather than success or an indefinite pending run` / `A PID or boot-generation change alone`）
+- **★"还在推进"要用完租约，但租约用完不等于失败**：**同一 Gateway 仍在推进时，可用既有五分钟启动租约**；**租约到期仍在推进 → 验证以 warning 结束、reason `still-starting`**；**进程保持运行、恢复备份保留，updater 不再重启它、不回滚、也不指示你把它停着**。**直接 updater 验证报 `skipped`**（因为 readiness 未验证）。
+- **★第三种终态是显式设计的**：当**运行中的 Gateway 就绪 allowance 到期**而 restart owner 仍报"等 listener 或启动迁移"时，**记下已等待时长与启动阶段作为 warning，进程继续启动、readiness 保持未确认、恢复备份保留**；**运行以 `skipped` + reason `gateway-readiness-unverified` 结束**——**这是一个"有意的未验证结局"，既不是 success，也不是无限 pending**。
+- **★前台 RPC 交接时验证权转移**：替换后的 Gateway 保留最终验证，**run 保持 pending、continuation 保留到启动验证落定**；**"尚未观测到版本"是 unknown，"版本不符"必须是观测到的服务版本与安装目标不一致**。
+- → 判据：**不要为了"给个结论"把未验证硬写成成功或失败**——**报告三态：成功 / 失败 / 有意未验证（skipped+reason）**；**也不要把"还在启动"处理成"要我停着等"**。**提升层**：工作流（终态模型）/ 工具（skipped 语义与 reason）/ 可复用 Skill（"允许显式的未验证结局"）。触发词：still-starting、five-minute startup lease、does not restart it again, roll it back, or instruct you to keep it stopped、skipped、gateway-readiness-unverified、intentional unverified outcome、foreground RPC handoff。
