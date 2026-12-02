@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调
-version: 4.012.0
+version: 4.013.0
 agent_created: true
 module: EI
 modules: EI
@@ -9791,3 +9791,7 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 ## r1037C · 并发收尾的三件套：写锁下重读、最多重试 5 次、冲突就回滚自己的事务（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1037C 本轮重新实拉；逐串命中 `re-reads config under the config write lock and retries publication up to five times` / `preserves unrelated edits and accepts changes that are already applied` / `finalization rolls back its pending plugin transaction and records a warning` / `That warning does not fail the core update`）
 - **★别人也在写配置时，收尾只能"重读—重试—回滚自己"**：插件 finalization **在配置写锁下重读配置，并把发布最多重试五次**；它**保留无关编辑**，**对已经生效的变更直接接受**（不重复施加）；如果**被 finalize 的字段与另一处编辑冲突**，或**发布持续与另一个写者竞争**，就**回滚自己那笔 pending 的插件事务**并记一条 warning，附 `openclaw plugins doctor` 与 `openclaw doctor --fix` 的后续指引。**这条 warning 不失败核心更新，也不阻止 Gateway 恢复**。
 - → 判据：**并发写的正确姿势不是"最后写者赢"，而是"我这一笔要么合入、要么整体撤回"**——半个事务落盘比不落更糟。**重试要有次数上限**（5 次），否则两个写者会互相把对方拖死。**"无关编辑保留"要写成显式规则**，否则重读后整份覆盖就是静默回滚别人的改动。**提升层**：工作流（收尾并发协议）/ 工具（写锁、重试上限、事务回滚）/ 可复用 Skill（"冲突时撤自己，不动别人"）。触发词：写锁下重读、最多五次重试、保留无关编辑、已应用即接受、字段冲突回滚 pending、持续竞争、warning 不失败核心。
+
+## r1038A · staging 目录只清"自己那一次"，且隔离不等于并发安全（来源：docs.openclaw.ai `cli/update/how-updates-run.md` / `2a9c71015c8a`，2026-12-02 r1038A；逐串命中 `Staging uses a unique \`.openclaw.update-stage-*\` directory inside the target global \`node_modules\`` / `Each attempt tries to remove only its own staging prefix; leftover cleanup does not reclaim these stages` / `This separation does not make simultaneous package swaps safe`）
+- **★每次尝试一个唯一 staging 目录，清理只清自己**：staging 用**唯一的 `.openclaw.update-stage-*`**，放在目标 global `node_modules` **内部**，与"可丢弃的 npm rename 残留"分开；**每次尝试只尝试删自己那一个 staging prefix**，**遗留清理不去回收这些 stage**——因为它们可能正被另一个 updater 使用；若中断留下一个，**必须先确认没有 updater 还在用它，再删那一个确切目录**。
+- **★隔离目录只解决"误删"，不解决"并发写"**：原文明确 **"这种分离并不使同时进行的包替换变安全"**。→ 判据：**"各自用独立目录"是防误删，不是并发控制**；真正的并发安全仍要靠安装 lease / 独占认领。**清理脚本的默认动作必须是"只清自己这次的前缀"**，而不是"扫一遍全清"——后者在并发或崩溃场景下会删掉别人正在用的 stage。**提升层**：工作流（staging 生命周期）/ 工具（唯一前缀、定向删除）/ 可复用 Skill（"只清自己，别人先确认再动"）。触发词：update-stage、只删自己的 prefix、leftover 不回收、确认无 updater 再用、隔离≠并发安全、安装 lease。

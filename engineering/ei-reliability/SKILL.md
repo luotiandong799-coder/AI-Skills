@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.87.0
+version: 2.88.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -781,3 +781,8 @@ version: 2.87.0
 ## r1037C · 启动路径只验证不写入：插件加载是 verify-only，包替换必须发生在旧进程之外（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-02 r1037C 本轮重新实拉；逐串命中 `plugin loading is verify-only: startup does not run package managers or mutate dependency trees` / `Package-manager \`update.run\` restarts are handed to the CLI managed-service path` / `so the package swap happens outside the old Gateway process` / `the service health checks decide whether the update can be reported as complete`）
 - **★启动不装包：插件加载只做验证**：更新后的 Gateway 启动时，**plugin loading 是 verify-only——不跑包管理器、不改依赖树**；安装与替换属于更新器，不属于启动。包管理器的 `update.run` 重启**交给 CLI 的托管服务路径**，因此**包替换发生在旧 Gateway 进程之外**，**由服务健康检查决定这次更新能不能被报告为完成**。
 - → 判据：**"启动时顺手装一下缺的依赖"是把写动作塞进了只读路径**——启动会变慢、会因网络失败而挂、还会让"起来了"与"装好了"两件事纠缠不清；正确分工是**更新器写、启动器验**。**完成信号也要挂在"替换后的服务健康"上**，而不是挂在新进程的 exit 0 上。**提升层**：工具（verify-only 加载）/ 工作流（写与验分离、完成判定）/ 可复用 Skill（"启动只验不写"）。触发词：verify-only、启动不跑包管理器、不改依赖树、包替换在旧进程外、托管服务路径、健康检查决定完成。
+
+## r1038A · `--no-restart` 下无法归因"是谁停的 Gateway"，就必须拒绝结算（来源：docs.openclaw.ai `cli/update/how-updates-run.md` / `2a9c71015c8a`，2026-12-02 r1038A；逐串命中 `A stopped Gateway is restarted only when the update would restart it anyway` / `With \`--no-restart\` the update refuses, because the history cannot show whether the killed update or an operator stopped it`）
+- **★能自动收拾残局，但不能替操作者做"要不要启动"的决定**：被杀更新留下的收尾（Doctor、plugin convergence、重启其停掉的 Gateway）通常在检查新版本之前完成；但**被停掉的 Gateway 只在"这次 update 本来就会重启它"时才重启**；**带 `--no-restart` 时 update 直接拒绝**，理由是**历史无法显示这是被杀更新停的，还是操作者自己停的**——于是把决定权交回 `openclaw update repair`。
+- **★无法归因就不动，别猜**：另一组同类拒绝理由：Gateway 自己发起的更新（或托管 helper 接管）→ 等它跑完或走 repair；仍有记录为 running 且进程未确认退出、或另一个 updater 持有安装 → 等；lease store 已不持有该租约且 store 缺失/已验证服务的版本 build 与现值不符 → repair；源码 checkout 无法证明是被杀更新的 build（无激活记录、commit/build 不符、有本地改动）→ repair；恢复属于另一个安装 → 到那个安装跑 repair；**dry run 什么都不改**。
+- → 判据：**"自动恢复"的边界是"能证明自己有权做"**——证明不了"这服务是我停的、该我启"，就不要启；**拒绝要给出下一步命令**（repair），而不是留一个半吊子状态。**提升层**：工具（lease/归因判定）/ 工作流（拒绝+指引）/ 可复用 Skill（"归因不清则不动"）。触发词：--no-restart 拒绝、谁停的 Gateway、lease 归因、unfinished recovery、repair 指引、dry run 不改。
