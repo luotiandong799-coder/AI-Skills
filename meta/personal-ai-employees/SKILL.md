@@ -2,7 +2,7 @@
 name: personal-ai-employees
 description: >-
   个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标自动分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗统一走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有 wb-* / 专家技能，不新建重复能力。触发词：个人AI员工、AI员工体系、AI战略顾问、AI供应链、AI职业发展、AI销售顾问、AI学习教练、AI信息分析、AI自动化工程师、AI知识管理、哪岗来做、分派任务、员工路由、agency、个人AI公司、我的AI团队。finalizer、终结器、两阶段删除、deletionTimestamp、finalizers 清空、删除钩子、owner reference 清理、卡住的 finalizer、强制删除 unsafe-delete、孤儿资源清理。Actor模型、actor、消息传递、mailbox、无共享状态、位置透明、有状态worker。工作流确定性、非确定性错误、replay重放、Event History、Command比对、版本化patch、Worker Versioning、SideEffect、计时器顺序
-version: 1.16.3
+version: 1.17.0
 agent_created: true
 module: OI
 modules: OI,MI
@@ -405,3 +405,10 @@ modules: OI,MI
 **独点2** 实现层级与 sizing：进程内 Hystrix→Resilience4j(信号量+线程池, JVM)、Polly(.NET)、Go semaphore/channel；代理层 Envoy per-cluster 连接/并发限制(溢出快速失败, 跨语言)；容器层 K8s requests/limits + namespace quota(注: CPU limit 是节流非并发上限, 内存 limit 以 OOM 结束, 不等于隔离开销)；多租户按 shard/cell 配额；DB 按事务/分析分池分副本。 sizing 用 Little's law N≈ceil(λ×W×headroom)：N 个 permit 最多承受 N/W req/s, 延迟升高自动卸载(40 permit/3s≈13req/s)。每个调用三态：admitted / bounded-wait queued / rejected-fast, 且须传播 deadline 与取消。
 **独点3** 边界：强隔离=好遏制但容量闲置、无隔离=最高利用率但最大爆炸半径、池太小成新瓶颈、池太大等于没保护——按实测峰值压测定, 不靠直觉。舱壁是被动的(限制爆炸半径, 不检测/恢复故障), 须配 Timeout(防线程堆积)+Circuit Breaker(停调失败服务)+retry；隔离一层≠每层都隔离(底下共享 DB/连接池/节点仍在)。它保的是"未受影响工作流的可用性", 不保被隔离者的正确性(被拒/超时仍须业务结局)。与 §r748C 资源池槽位/§r765A 背压分工：那些管并发预算与需求信号, 本条管按失败域切格。豆包自留地 WB 0 落地。
 **来源与判非**：Wikiwand Bulkhead pattern(定义/船舱比喻/与 CB+retry 组合) + seeitflow.com/core-patterns/bulkhead(Little's law sizing/三态/各层实现/决策表) + IASA Metis bulkhead(Nygard 2007/Hystrix 2012/主动被动/分区粒度) + lowleveldesignmastery.com(线程池/连接池/内存隔离实例)（WebSearch 2026-12-01 全文逐字）。
+
+## r882B · 向量时钟 / 逻辑时钟：并发事件之间到底有没有因果
+
+**独点1** 物理钟不够用，分布式"先来后到"靠 happened-before(→)偏序：HB1 同进程内有序、HB2 发消息先于收消息、HB3 传递性，不可比记 a∥b(并发)。Lamport 逻辑钟=单调软件计数器：LC1 每事件前 L_i+=1、LC2 发消息捎带 t=L_i 收方 max(L_j,t) 后再 LC1，保证 e→e'⇒L(e)<L(e') 但反向不成立（钟小可能是别处无关旧事）。用进程 ID 打破相等补成全序（不唯一、并发次序任意选却都顺因果）做无中心互斥，代价每轮进出全网打招呼。盲区=系统外因果：电话让 B 机发请求，逻辑钟看不见，B 可能拿更小时间戳；Lamport 不等式 ξ/(1−κ)≤μ（κ 漂移率/μ 消息最短飞行/ξ 同步后钟差上限）满足才不颠倒因果，Spanner 用 GPS+原子钟把 ξ 压到几毫秒+事务在区间等待就是把不等式做成基建。
+**独点2** Fidge(1988)/Mattern(1989)各自独立提出向量钟：N 进程各存长度 N 向量 VC_i，VC_i[j]=i 所知的 j 逻辑钟。四条更新：VC1 初始全 0、VC2 事件前 VC_i[i]+=1、VC3 发消息捎带整个 VC_i、VC4 收消息逐项 max 后自身+1。Fidge-Mattern 定理把单向补成充要：e→e' ⟺ V(e)<V(e')(逐分量≤且至少一项严格小)，e∥f ⟺ 两向量互不可比；单条目测试 e∈P_i 则 e→f ⟺ V(e)[i]≤V(f)[i]，双条目并发测试 e∥f ⟺ V(e)[i]>V(f)[i] 且 V(f)[j]>V(e)[j]。第 j 项计"e 因果历史里有多少进程 j 的事件"，比向量即比可知事件集合的包含。Dynamo 给每对象版本挂向量钟做版本分叉/冲突检测——不可比即并发写冲突由上层合并。
+**独点3** 边界=代价随节点数 N 线性膨胀（每消息捎带 N 整数），节点频繁增减用版本向量/dotted version vector 压缩；只看得见系统内消息传播的因果，带外信息不进向量就不被判因果。与 §r811B Process Manager/Saga、§r873C 舱壁分工：那些假设消息顺序可用，本条补最底层问题（并发事件谁先谁后、有无因果），是复制/缓存/版本冲突/日志归并判定的前提。agent 落点：多源信息归并判断"这条结论是否由那条观察导致"可用因果戳而非到达顺序（到达顺序受调度影响不等于因果），但须诚实标注 agent 系统的"进程"边界是人定义的。判非：不把"Lamport 钟小"当因果证据、不把向量钟当物理/全局时钟（它是偏序刻画工具）、不把 Dynamo 冲突解决策略当向量钟本身（向量只报冲突合并是上层）。豆包自留地 WB 0 落地。
+**来源与判非**：Lamport 1978 原文界限（HB 定义/LC1-2/同步不等式）+ SFU CMPT401《Logical time and logical clocks》PDF(HB1-3/VC1-4 逐条) + Fidge-Mattern 定理页 algorithm.tamnd.com(充要/单条目/双条目/consistent cut) + Yang's Blog 向量时钟算法 + UrhobA Lamport 与向量钟(Dynamo 实践/反例) + 智柴论坛(ξ/(1−κ)≤μ/Spanner)（WebSearch 2026-12-02 全文逐字，课程与定理页多源交叉一致，未声称逐字复现原始论文全文）。逐条见 references/r882B_向量时钟与因果序.md。
