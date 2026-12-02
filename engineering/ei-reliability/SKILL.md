@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.94.0
+version: 2.96.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -812,3 +812,13 @@ version: 2.94.0
 ## r1039B · 超时到点不是"失败"，是"带着未验证继续"：但未验证的前任不许被自动回滚重启（来源：同上；逐串命中 `Older updaters allow ten times the canary startup duration, with a five-minute minimum and one-hour ceiling` / `an explicit \`--timeout\` takes precedence` / `Expiry records a warning and continues with previous-Gateway readiness unverified` / `automatic rollback cannot restart an unverified previous Gateway` / `Each disposable-copy cleanup has a five-minute allowance`）
 - **★三档预算，谁大谁小要写死**：**老 updater = 10× canary 启动时长，下限 5 分钟、上限 1 小时**；**当前 updater = 5 分钟（Windows 90 分钟）**；**显式 `--timeout` 优先**。就绪观测**在每个检查阶段内最多每 30 秒刷新一次**（不是实时刷）。**每次一次性副本清理给 5 分钟**，超时记 warning 并继续，**清理可能在 updater 退出后于后台完成**。
 - **★到期语义是"降级完成"而不是"失败"**：**记录 warning 并以 previous-Gateway readiness unverified 继续**；**自动回滚不允许重启一个未验证的前任 Gateway**；要查就 `openclaw gateway status --deep --require-rpc`。→ 判据：**"超时"要能回答"接下来谁承担责任"**——继续可以，但必须把"前任未验证"这个事实带进结果，而不是静默当作健康；**回滚的前置是"前任可验证"，不是"我想回滚"**。**提升层**：工作流（超时降级路径）/ 工具（预算档位）/ 可复用 Skill（"到点降级要标注未验证"）。触发词：10× canary duration、five-minute minimum、one-hour ceiling、--timeout precedence、30 秒刷新、expiry warning、unverified previous Gateway、cannot restart unverified、cleanup five minutes。
+
+## r1039C · 彩排里"只读咨询可以延后，带修复的必须留下"：延后项要带 check ID 与补跑命令（来源：同上；逐串命中 `Doctor lint defers optional core inspections until after activation` / `Each omitted inspection records a warning with its check ID and a command to run after the update` / `defer pure advisory inspections, including security, provider catalog, and runtime tool-schema diagnostics, and records their IDs in its output without consuming repair-warning slots` / `Contributions that also perform repairs stay in the rehearsal, including auth profiles, plugin health repairs, skills, memory recall, and session transcripts`）
+- **★延后的准入是"纯咨询"，不是"看起来不重要"**：私有迁移彩排里，Doctor lint 把**可选核心检查**（含 per-agent model 与 tool-schema 诊断）推迟到 activation 之后，**且不为它们准备 runtime metadata**；**每个被省略的检查记一条 warning，带 check ID 与更新后要跑的命令**。rehearsal repair Doctor 同样推迟**纯咨询**检查（security、provider catalog、runtime tool-schema），**只记 ID，不占 repair-warning 槽**。
+- **★带修复动作的贡献一律留在彩排里**：**auth profiles、plugin health repairs、skills、memory recall、session transcripts**——它们不是"读一读"，延后等于漏修。**required migration、configuration、plugin、Gateway readiness 检查仍照跑**；**standalone lint 与显式 `--only` 保持原范围**。
+- **★预算归属决定延后是否误伤**：updater 为 **2026.10.1+** 时每个检查有自己的时间预算，可选检查窗口**从该检查开始算**——慢快照或 repair Doctor 不会害得 lint 推迟；老 updater 的窗口仍从 validation 开始。→ 判据：**"这条检查会不会改东西"**是延后的唯一判据；延后必须**可补**（ID+命令），否则就是把问题藏起来。**提升层**：工作流（彩排检查分级）/ 工具（补跑命令）/ 可复用 Skill（"延后=可补，修复不延后"）。触发词：optional core inspections、after activation、check ID + command、advisory only、without consuming repair-warning slots、auth profiles/plugin health repairs stay、2026.10.1 per-check budget。
+
+## r1039C · 就绪等待可以"按里程碑续期"，但只认白名单事件、每个一次、总额封顶 4 倍（来源：同上；逐串命中 `Completed candidate CLI and Gateway startup milestones from a fixed set of startup events renew that allowance once each` / `passing the original deadline records a warning while startup keeps progressing` / `Check responses do not renew the allowance` / `The total readiness wait cannot exceed four times its initial allowance` / `Reaching that ceiling refuses the candidate and records the elapsed time and milestones reached, leaving the previous Gateway untouched`）
+- **★续期规则要写死三件事**：**只认固定集合的 startup 事件**（**未知名字忽略并 debug 日志**）；**每个里程碑只续期一次**；**check 响应不续期**（否则轮询本身就能无限续命）。**startup 与 readiness 响应共享同一 allowance，读 body 的时间也算在内**。**过了原 deadline 记 warning 但启动继续**。
+- **★封顶是硬的：总等待 ≤ 初始 allowance 的 4 倍**。到顶就**拒绝候选，记录 elapsed 与已达成的 milestones，前任 Gateway 原样不动**。**候选退出或不再推进**→ 用最后的启动证据判失败；**无启动证据的不可达检查与配置的 proxy 失败**仍只记 warning。
+- → 判据：**"还在推进"可以作为延长理由，但不能作为无限延长理由**——续期要绑定**可枚举的进展事件**，并且**总量有天花板**；到顶要留下"走到哪一步"的证据，而不是只报超时。**提升层**：工具（allowance 续期）/ 工作流（就绪等待上限）/ 可复用 Skill（"只对进展续期，且封顶"）。触发词：fixed set of startup events、renew once each、unknown names ignored、check responses do not renew、four times initial allowance、refuses candidate、elapsed + milestones、leaving previous Gateway untouched。
