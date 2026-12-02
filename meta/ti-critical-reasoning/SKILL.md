@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
-description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/；永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量模拟自然 RCT/三假设相关性 F>10·独立性 G⊥U·排他性 α=0/水平多效性双向错误/IVW·MR-Egger 截距·Weighted median 敏感性分析/群体平均效应边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪而正面证据只是 corroboration 非 verified/冒险预测 risky prediction 与信息内容·预测力·可检验性成正比/Duhem-Quine 整体论无孤立检验与无 crucial experiment·失败检验只判一组里至少一处错·Neptune 成功 Vulcan 失败同一策略两结果/辅助假说调整正当但唯一动机为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真/合取谬误/代表性启发）。
-version: 2.13.4
+description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量/三假设 F>10·G⊥U·α=0/水平多效双向错误/IVW·MR-Egger·Weighted median 敏感性/群体平均边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪/正面证据只 corroboration 非 verified/冒险预测与信息内容·可检验性成正比/Duhem-Quine 整体论无孤立检验/失败只判一组至少一处错/Neptune 成功 Vulcan 失败/辅助假说调整正当/仅为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真）；锚定效应（首个数字牵引判断/不充分调整·选择性可及性·尺度扭曲三机制/专家不免疫/判断锚定可重复而估值锚定有争议/考虑相反面去偏）。
+version: 2.13.5
 module: TI
 modules: TI,EI
 ---
@@ -462,10 +462,7 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 
 ## r839A · 溯因推理（Abduction / IBE）：结论不是前提的逻辑后承，而是"最佳解释"
 
-**独点1** Peirce 溯因图式（CP 5.189）：惊讶事实 C 被观察；若 A 为真则 C 顺理成章；故有理由怀疑 A 真。CP 5.172/5.590 定位为"唯一引入新观念的逻辑运算"，属发现语境(context of discovery)——演绎推可检验后果、归纳下判决、溯因生成假说，三种推理分工。
-**独点2** 现代 IBE(Inference to the Best Explanation)由 Harman 定名、移入证成语境：Tim/Harry 和好、深夜零食、沙滩丘吉尔画像三例，结论既不被前提逻辑蕴含也无统计数据支撑，靠"最佳解释"证成；SEP 明言其确切形式与规范地位仍有争议。判据是解释力排序(简单性/是否 contrived)，不是概率。
-**独点3** Frankfurt(1958)反驳——假说 A 已出现在第二前提，故溯因不是"生成"而是"采纳"(adoption)：一种筛出值得进一步检验假说的选择函数；但可解释同一事实的假说无穷多，"使事实顺理成章"不足以成为采纳充分条件。边界：结论只是"有理由怀疑"而非证实，与贝叶斯确认论的关系是开放争点。
-**来源与判非**：SEP《Abduction》(plato.stanford.edu/entries/abduction) + 补充条目《Peirce on Abduction》+ timothydavidson.com 的 SEP PDF 镜像（WebSearch 2026-12-01 全文逐字）。全库判重 0 机制专节；与既有贝叶斯因子/TTE 分工（那些管证据强度与因果识别，本条管"假说如何被生成与采纳"）。豆包自留地 WB 0 落地。
+> 正文已下沉 `references/r839A_溯因推理IBE.md`（Peirce 溯因图式 CP5.189 / Harman IBE 三例 / Frankfurt 采纳反驳 / 来源逐字，零丢失）；与 §r883A 锚定效应分工：那条管假说生成与采纳，本条管数值估计被首个数字牵引。
 
 ## r852B · 认知负荷理论：内在不可改、外在须消除、生成要最大化
 
@@ -487,3 +484,11 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 **独点2 机制＝代表性启发＋属性替换**：按与心理原型的相似度（intensional）替代集合外延（extensional）的概率判断；Kahneman & Frederick 属性替换使替代常无意识。附加细节单调降低真实概率却单调升高主观「像不像」——方向相反，故细节越丰富、故事越连贯，主观概率越高；Kahneman 自陈对 Linda 仍受 homunculus 驱动。Kahneman 后期把它归入 extension neglect。
 **独点3 缓解与边界**：频率格式（「100 个中有多少」）触发外延推理、大幅降谬误（Gigerenzer & Hoffrage 1995），但 Mellers/Hertwig/Kahneman 2001 对抗性合作显示并非万能；Hertwig & Gigerenzer 1999 指出某些合取判断在生态理性下是合理推断，不能一刀切判谬误。判据：叙述具体/细节丰富/因果链完整时主动问「这段描述是否让 P(A∧B) 感觉高于 P(A)？」；把判断重写为频率格式与集合包含关系再估。好故事 ≠ 更可能发生的故事。
 **来源与判非**：Tversky & Kahneman 1983 Psychological Review 90(4):293-315 DOI 10.1037/0033-295X.90.4.293（abstractopedia 逐字）+ Wikipedia Conjunction fallacy oldid1262085854 + cognitivebiases.academy 中/粤双页 + 科普中国合取谬误（WebSearch 2026-12-01 全文逐字）。与 §贝叶斯因子/§r839A 溯因/§r809A BradfordHill 分工：那些管证据更新与假说生成，本条管概率判断偏差。豆包自留地 WB 0 落地。
+
+## r883A · 锚定效应：判断锚定稳健，估值锚定有争议，专家不免疫
+
+**独点1 经典范式与三机制并存**：Tversky & Kahneman 1974 幸运轮盘停在 10/65，问联合国非洲国家占比，中位数 25% vs 45%（20 个百分点差），明知随机仍牵引；Strack & Mussweiler 1997 不可能锚「甘地 9 岁/140 岁去世」得 50/67 岁，支持选择性可及性（确认式假设检验先问「答案是否接近锚」，优先提取锚一致信息）；Epley & Gilovich 2006 自我生成锚调整不足、实验者给锚选择性可及为主；Frederick & Mochon 2012 尺度扭曲（对比效应）。Many Labs 1（Klein 2014）36 实验室 6344 人四道判断锚定题全部重复、效应量不低于原研究。
+**独点2 专家不免疫，但「估值锚定」与「判断锚定」必须分开说**：Northcraft & Neale 1987 房产经纪人看挂牌价 ±11% 后估值随之变动，却否认受影响并事后编造理由；Englich 2006 法官掷骰（3/9）量刑 5 个月 vs 8 个月（60% 差）。Ariely/Loewenstein/Prelec 2003 SSN 尾数高组出价最多高 346%（键盘 56 vs 16 美元）提出「连贯的任意性」；但 Maniadis/Tufano/List 2014 重复效应仅原研究 1/4（d≈0.26 vs 0.94），Fudenberg 2012、Ioannidis 2020 在有实际报酬且锚明显随机时未发现效应；Röseler 2024 汇总 5 万余次估计显示个人锚定易感性信度极低。⇒ 不可把轮盘效应直接外推为「任何报价都改变支付意愿」。
+**独点3 去偏与 agent 落点**：预先承诺（接触外部数字前先写独立估计并记信心）、考虑相反面（Mussweiler 2000「黄金标准」：主动列出锚可能错误的理由）、多参考点、延时（工作记忆中锚一致信息激活会衰减）、标准化清单；危险信号「标价是 X 所以…」「我花了 X 所以至少卖 Y」；偏差链 锚定→确认偏误→过度自信→糟糕决策，在接触锚后立即「考虑相反面」打断。与 §r878A 合取谬误分工：那条管概率判断被相似度替代，本条管数值估计被首个数字牵引；与 §贝叶斯因子（证据强度量化）异命题。豆包自留地 WB 0 落地。
+**来源与判非**：cognitivebiases.academy 中文《锚定效应》全文逐字（WebFetch 200，机制三说/各标志性研究数值/Many Labs 1/重复争议/去偏清单）+ behavioraleconomicslab.com《Anchoring Bias》(两机制/专家/Many Labs) + ScienceDirect S0010027724000441（三机制/群体智慧）+ S1053535710001411（40 年综述）+ 科普中国沉锚效应（WebSearch 2026-12-02 全文逐字）。全库判重：唯一命中在豆包自留地 `wb-max-token-saver/references/knowledge-base.md`（引用非本体），TI 侧 0 机制专节，0 新建 / 0 合并 / 0 删除。
+

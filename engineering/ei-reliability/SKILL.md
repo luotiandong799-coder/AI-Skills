@@ -1,11 +1,11 @@
 ---
 name: ei-reliability
-description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时、TCC 预留式事务、空回滚、悬挂、事务参与记录表。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。 触发：分布式锁安全性、fencing token、租约过期。错误预算、燃尽率、burn rate、多窗口告警、multiwindow、SLO 告警、Page/Ticket 分档、短窗口泄漏问题。触发：错误率告警阈值怎么定、告警疲劳。触发：零停机迁移、schema 变更、expand-contract、并行变更、双写、回填、contract 收缩、DDL 锁。触发：渐进交付与金丝雀发布、蓝绿切换、指标分析自动回滚、回滚窗口。。触发：CAP/PACELC 权衡、分区时选可用还是一致、平时延迟与一致性取舍、quorum R+W>N
+description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时、TCC 预留式事务、空回滚、悬挂、事务参与记录表。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。 触发：分布式锁安全性、fencing token、租约过期。错误预算、燃尽率、burn rate、多窗口告警、multiwindow、SLO 告警、Page/Ticket 分档、短窗口泄漏问题。触发：错误率告警阈值怎么定、告警疲劳。触发：零停机迁移、schema 变更、expand-contract、并行变更、双写、回填、contract 收缩、DDL 锁。触发：渐进交付与金丝雀发布、蓝绿切换、指标分析自动回滚、回滚窗口。。触发：CAP/PACELC 权衡、分区时选可用还是一致、平时延迟与一致性取舍、quorum R+W>N；三探针分工（startup 保护慢启动/liveness 判死锁重启/readiness 摘流量/失败阈值与默认最小值/exec·grpc·httpGet·tcpSocket 四机制/查外部依赖致级联重启）
 module: EI
 modules: EI,VI
 ；Amdahl 定律与 Gustafson 定律（固定问题强扩展串行比例设加速上限 S=1/((1-P)+P/N)·串行 10% 封顶 10×·增加核数不改 P 收效递减/Gustafson 弱扩展问题随核数增长 S=N+(1−P)(N−1)·两定律 P 含义不同不可混用/优化优先扩大 P 而非堆核）
 触发：灾难恢复目标怎么定、RPO RTO 区别、能丢多少数据、多久能恢复、备份策略选型、恢复目标怎么验收。
-version: 1.19.4
+version: 1.19.5
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -400,3 +400,11 @@ version: 1.19.4
 **独点2 四配置与延迟机制**：PA/EL（Dynamo/Cassandra/Riak/Cosmos DB 默认，分区弃一致、平时弃一致换低延迟）/ PC/EC（VoltDB/Megastore/PostgreSQL/HBase，永不弃一致、付可用性与延迟代价）/ PA/EC、PC/EL 只给条件式一致性保证，开发者须写代码处理保证不成立的情形（PC 不表示完全强一致，只表示分区时不把一致性降到 baseline 以下）。机制：原子一致时读写延迟之和 ≥ 消息延迟，显式确认需完整网络往返；quorum R+W>N 以延迟换一致、R+W≤N 允许不一致读；Cassandra 实测 quorum 读延迟可达弱读 4 倍+。Golab 2018《Proving PACELC》承 Gilbert-Lynch 把 ELC 分支形式化，区分分区期强制 C-A 与无故障期自愿 L-C。
 **独点3 判据与边界**：先问两问——①分区时保 A 还是 C？②无分区时保 L 还是 C？把答案写成复制/仲裁配置，不能只答 CAP 那问。Brewer 2012 自陈「三选二」过简、Kleppmann 2015 批 CAP 定义过严提延迟敏感性框架；Spanner 技术上 CP、实际上 CA（私有网络使分区贡献 <10%、目标 5 个 9）。Marc Brooker：IoT/移动间歇连接才最贴 CAP，云端分布系统用 PACELC 更全面。判非：本条管正常运行的复制读写取舍，与 §r867C outbox（崩溃不丢状态）、§r743B 双写不可原子、§15 熔断、§16 限流、OI 一致哈希（数据放哪）均异命题。
 **来源与判非**：Golab《Proving PACELC》ACM 2018（uwaterloo.ca PDF 全文逐字）+ Wikipedia PACELC design principle（四配置/数据库评级/Abadi 2010-2012/2018 形式化/Brooker）+ Wikipedia CAP theorem（Gilbert&Lynch 2002/Birman&Friedman 1996/ACID 定义差异）+ Edgepedia CAP 定理中文（Else 分支支配日常/quorum/Cassandra 4 倍/Brewer 2012/Kleppmann 2015/Spanner）+ kenji.blog CAP 与 PACELC（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r883C · 三类健康探针：重启、摘流量、保护慢启动是三个独立决定
+
+**独点1 三探针职责正交，不能互相等待也不能互相替代**：Kubernetes 官方逐字：启动探针检查应用是否已启动，配置后「在启动探针成功之前不执行存活探针或就绪探针」，仅在启动时执行、不像另两者周期性运行，失败即由 kubelet 杀容器按 restartPolicy 处理；存活探针决定何时重启容器（捕获死锁：应用在运行但无法取得进展），「存活探针不会等待就绪探针成功」；就绪探针决定何时接流量，失败时 EndpointSlice 控制器把 Pod IP 从所有匹配 Service 中移除，且「在容器的整个生命周期内持续运行」。错误实现存活探针会致级联故障——高负载下重启、可伸缩性下降、客户端失败、剩余 Pod 负载上升。⇒ 存活应低成本只查自身不可恢复故障、就绪才查后端依赖，避免把流量导向只能报错的 Pod。
+**独点2 慢启动保护靠阈值账，字段默认值须绑版本核**：官方判据：容器启动常超过 initialDelaySeconds + failureThreshold × periodSeconds 时应配启动探针，对存活探针同一端点检查，failureThreshold 设足够高而不改存活默认值；示例 startupProbe failureThreshold 30 × periodSeconds 10 = 300s 启动窗口、livenessProbe failureThreshold 1 在启动成功后接管快速响应死锁。默认值/最小值：initialDelaySeconds 0/0、periodSeconds 10/1、timeoutSeconds 1/1、successThreshold 1/1（存活与启动探针必须为 1）、failureThreshold 3/1。探针层 terminationGracePeriodSeconds 自 v1.28 GA、1.25+ 可设、Pod 层与探针层都设时取探针层值、就绪探针禁设（API 拒绝）。
+**独点3 四机制与三态的失效面**：exec（退出码 0 即成功；每次派生进程，高 Pod 密度+短间隔会推高节点 CPU）/grpc（status SERVING 成功、GA v1.27；不能命名端口也不能自定义 host）/httpGet（2xx–3xx 成功；重定向仅同主机跟随，跨主机不跟随且判成功并记 ProbeWarning，累计≥11 次重定向也判成功）/tcpSocket（端口开放即健康，连上立即关闭也算健康）。三态 Success/Failure/Unknown：失败对存活与启动探针触发重启、对就绪探针标未就绪摘流量；未提供某探针恒视为 Success、就绪探针在初始延迟前视为 Failure。与 §18 优雅关闭分工：那条管 Pod 终止七阶段与在途排空，本条管健康判定与流量准入（虽同用 readiness 信号但决策对象不同）；与 §20 错误预算分工：那条管 SLO 告警阈值，本条管单点健康判定。豆包自留地 WB 0 落地。
+**来源与判非**：kubernetes.io 官方中文《存活、就绪和启动探针》(WebFetch 200 全文逐字：三探针语义/何时使用/四机制/三态/全部配置字段默认最小值/探针层 terminationGracePeriodSeconds GA v1.28/httpGet 重定向与 h2c/grpc GA v1.27) + kubernetes.io 官方《配置存活、就绪和启动探针》(startup 30×10=300s 算例/readiness 整个生命周期运行/两探针互不等待，WebSearch 2026-12-02 逐字) + kubernetes.recipes 生产调参页（liveness 不查外部依赖/探针对照表，立场登记）。全库判重：§18 仅把 readiness 当 SIGTERM 时的摘流量信号，无三探针职责/阈值账/四机制专节，0 新建 / 0 合并 / 0 删除。
+

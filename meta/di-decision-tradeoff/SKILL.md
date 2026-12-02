@@ -1,9 +1,9 @@
 ---
 name: di-decision-tradeoff
-description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。、偏好反转、程序不变性、尺度兼容、诱导方式、选择与定价、权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧、决策节点、价值节点、决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、reference class tennis、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略
+description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。、偏好反转/程序不变性/尺度兼容/选择与定价/权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧/决策节点/价值节点/决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、reference class tennis、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）
 module: DI
 modules: DI,TI
-version: 1.28.4
+version: 1.28.5
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -470,3 +470,11 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 **独点2 Schwartz 2×2 轴法＋叙事合理性优于概率**：STEEP 列驱动→按「影响×不确定」评分→取右上两轴→四象限各写因果相连故事并命名（Schwartz《The Art of the Long View》1991/1996；GBN）；追求内部逻辑自洽 plausibility 而非给某未来赋最高概率，不赋概率、平等对待多未来——补过度自信与隧道视野（Schoemaker 1995）。南非 Mont Fleur 1991–92 项目 22 位不同阵营领袖建四叙事「鸵鸟/跛鸭/伊卡洛斯/火烈鸟起飞」，价值在理解路径逻辑而非押中概率。4 个未来须 lane 隔离各自展开，禁混成「平均未来」（LobeHub 并行子代理做法）。
 **独点3 产出必须含跨情景稳健战略＋路标，否则只是编故事**：每项决策找在所有情景下都有效的战略＋每情景先行指标（leading indicators）作触发路标；与 r809B 德尔菲分工——德尔菲造输入（专家匿名收敛）、情景规划构造多未来叙事，常联用；与 RDM/satisficing 分工——RDM 是量化压测找脆弱条件与达标比例、情景规划是叙事构建；Knightian 纯不确定性用本方法，已有可信概率的风险决策仍用 EU/EVPI 不硬套。局限：轴选错遗漏未来、2×2 过度简化（超 2 轴场景爆炸）、耗时、不挂决策即无效。与 L77「权重方案翻转」敏感性分析、L109「纯不确定性降级情景分析」原则句分工：本条补可操作机制。
 **来源与判非**：CampusDown Wiki 情景规划六步＋壳牌瓦克＋蒙弗勒尔＋Schoemaker＋局限 + SkillsMP scenario-planning-skill 两页（预确定性要素/IPCC SSPs/Schwartz 2×2/Herman Kahn RAND/蒙弗勒尔 Reos/2×2 简化局限）+ LobeHub scenario-planning（4 futures/并行子代理/robust vs fragile+leading indicators/前向与 backcast）+ 百度百科《远见的艺术》Schwartz 1996/2002（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
+
+## r883B · 双曲贴现：贴现率随延迟递减，计划会被未来的自己推翻
+
+**独点1 指数与双曲的形式差别即时间一致性差别**：Samuelson 1937 贴现效用 V=A·e^(−kD) 恒定贴现率 ⇒ 时间一致偏好，今天 vs 明天与一年后 vs 一年零一天结论相同；Ainslie 1975 / Mazur 1987 双曲 V=A/(1+kD) 使贴现率随延迟增大而下降 ⇒ 「今天 100 还是明天 110」选今天、「一年后 100 还是一年零一天 110」选更晚者，即偏好逆转；Strotz 1955 已指出非恒定贴现率会让人推翻先前计划；Thaler 1981 问卷显示期限越短折算年率越高。⇒ 出现跨期反转时不能靠「给未来收益定个统一年化率」修补，那是模型错配。
+**独点2 准双曲 β-δ 与两类行为人**：Laibson 1997 在当下与所有后续时点间额外乘 β<1、此后再按 δ 指数贴现，以此同时解释持有低流动性「金蛋」与背信用卡债务；O'Donoghue & Rabin 1999 分天真型（不知道自己有现时偏差，提前享受愉快事、不断拖延不快事）与成熟型（预见）；McClure 2004 脑成像显示边缘系统对即时报酬反应更强、前额叶对延迟报酬更强（按 rules/08 §五标推断，非决策规则）。Frederick/Loewenstein/O'Donoghue 2002 提醒不同研究估计的贴现率差异极大，不可报单个数当普适常数。
+**独点3 承诺装置是解法，但双曲不是定论**：Thaler & Benartzi 2004「明天储蓄更多」让员工事先承诺把未来加薪一部分存起来；Ashraf/Karlan/Yin 2006 菲律宾限制自行取款的承诺型储蓄产品显著提升储蓄；DellaVigna & Malmendier 2006 按月付费健身房会员实际到访少、单位 visits 成本高于按次付费。诚信边界：Ericson/White/Laibson/Cohen 2015（Psychological Science）样本外交叉验证发现简单启发式模型（绝对值差与相对百分比差加权）比指数与双曲贴现模型都能更好解释时间-金钱选择——不可把双曲写成已证实的人类跨期机制。与 §r866C 沉没成本（过去成本应从未来决策消去）、§r788C 效用 elicitation、§r853B 前景理论分工：本条管跨期偏好反转与自我控制。豆包自留地 WB 0 落地。
+**来源与判非**：cognitivebiases.academy 粤语《雙曲折現》全文逐字（Samuelson1937/Herrnstein1961/Ainslie1975/Laibson1990s 脉络）+ CampusDown Wiki《双曲贴现》(V=A/(1+kD)/Strotz1955/Thaler1981/β-δ/天真成熟/承诺实证，WebSearch 2026-12-02 全文逐字；WebFetch 403 如实登记) + Princeton PNI Ericson et al 2015 PDF（启发式优于双曲的样本外结论）+ ScienceDirect S0376635708003094（四模型比较/双曲 vs 指数逐字）+ S0376635705000318（真实与假想奖励无系统差异）。全库 SKILL.md + module-memory/DI 判重 0 专节，0 新建 / 0 合并 / 0 删除。
+
