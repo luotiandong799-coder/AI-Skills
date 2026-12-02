@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.96.0
+version: 2.97.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -822,3 +822,8 @@ version: 2.96.0
 - **★续期规则要写死三件事**：**只认固定集合的 startup 事件**（**未知名字忽略并 debug 日志**）；**每个里程碑只续期一次**；**check 响应不续期**（否则轮询本身就能无限续命）。**startup 与 readiness 响应共享同一 allowance，读 body 的时间也算在内**。**过了原 deadline 记 warning 但启动继续**。
 - **★封顶是硬的：总等待 ≤ 初始 allowance 的 4 倍**。到顶就**拒绝候选，记录 elapsed 与已达成的 milestones，前任 Gateway 原样不动**。**候选退出或不再推进**→ 用最后的启动证据判失败；**无启动证据的不可达检查与配置的 proxy 失败**仍只记 warning。
 - → 判据：**"还在推进"可以作为延长理由，但不能作为无限延长理由**——续期要绑定**可枚举的进展事件**，并且**总量有天花板**；到顶要留下"走到哪一步"的证据，而不是只报超时。**提升层**：工具（allowance 续期）/ 工作流（就绪等待上限）/ 可复用 Skill（"只对进展续期，且封顶"）。触发词：fixed set of startup events、renew once each、unknown names ignored、check responses do not renew、four times initial allowance、refuses candidate、elapsed + milestones、leaving previous Gateway untouched。
+
+## r1040A · 动状态之前先让"新版本的恢复代码"跑一次只读自检：`update-migrated-finalize --check`（来源：同上；逐串命中 `During \`validating\`, the updater runs the new version's recovery worker once (\`update-migrated-finalize --check\`, recorded as \`candidate-recovery\`)` / `This loads the new version's complete recovery code and reports the database schema versions and update contract it supports, without reading or copying state` / `A candidate whose recovery code cannot load, or that does not report its database versions, is refused with \`runtime-verification-failed\` before anything changes` / `Candidates without this worker finish through the installed updater's existing path and record a \`candidate-runtime-unavailable\` advisory`）
+- **★顺序变了：不是"先迁移再看能不能恢复"，而是"先证明恢复代码能加载、认得这套 schema"**：在 `validating` 阶段，**updater 把新版本的 recovery worker 跑一次**（记作 `candidate-recovery`），**加载新版本完整恢复代码并报告它支持的数据库 schema 版本与 update contract——但不读、不拷状态**。**加载不起来，或报不出数据库版本的候选，在"任何东西被改之前"以 `runtime-verification-failed` 拒绝**。**没有这个 worker 的候选**走已装 updater 的旧路径，并记 `candidate-runtime-unavailable` advisory。
+- **★对照：真正的 Doctor / 配置校验 / 插件加载 / Gateway 启动只跑一次，在 activation 之后、真实状态上**；激活前只**取一份所有可能被迁移的 SQLite schema 基线**，激活后 Doctor 或重启失败就回滚到旧 release + 基线。
+- → 判据：**"能不能回滚"必须在"要不要动手"之前被验证**——**恢复能力是准入门槛，不是事后补救**；把这条搬到自己的迁移脚本：**先 dry-load 回滚器并让它报出它认识的 schema 版本，再改数据**。**提升层**：工作流（迁移前置门）/ 工具（recovery worker 自检）/ 可复用 Skill（"先证可恢复，再动状态"）。触发词：update-migrated-finalize --check、candidate-recovery、without reading or copying state、runtime-verification-failed、candidate-runtime-unavailable、database baseline、Doctor runs once after activation。
