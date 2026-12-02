@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.01.0
+version: 3.02.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -850,3 +850,10 @@ version: 3.01.0
 - **★唯一放行的是"精确复原"，不是"看起来一样"**：**把已捕获的 WAL 页 checkpoint 回同一个库**不算变（只要写证据还在）；**新的提交、换掉库文件、或丢失已捕获的 WAL 写证据 → 仍拒绝**。**"精确的写回退"（committed bytes 与保留的写证据都不变）才被承认**——因为它没有留下需要回滚丢弃的后续数据。**Doctor 提供不了写证据时，回滚要求"最后已验证的代际未变"**。
 - **★半途状态不许静默恢复**：**尝试启动过候选、子进程终止不确定、文件排除不可用、Windows 自启托管被委派**，任一都会阻止静默恢复；**若随后包或配置恢复又被拒，Gateway 保持停止，两代数据库都留给人工**；无法归因的变化报 `state-migrated-no-rollback`，保留现状并点名快照目录与下一步。
 - → 判据：**"没人写过"必须由证据说，不能由锁说**；设计备份/迁移流程时，**要么保证窗口内零写（含自己），要么准备好精确复原，否则就把"只能人工恢复"写进报告**。**提升层**：工作流（恢复准入证据）/ 工具（身份+页内容+WAL 计数与校验和）/ 可复用 Skill（"恢复是证据动作，锁不是证据"）。触发词：maintenance ownership does not exclude independent writers、cannot distinguish Doctor's own writes、fingerprint includes database identity/committed pages/WAL transaction counter/commit checksum、newly created database refuses、exact write reversal admitted、state-migrated-no-rollback。
+
+## r1042C · 回退到哪个 release，只能由"磁盘上还能证明谁在服务"决定；证明不了就什么也别动（来源：docs.openclaw.ai `cli/update/how-updates-run.md` 152,717B / `2a9c71015c8a`，2026-12-03 r1042C 重新实拉；逐串命中 `The trial's previous release is used as the fallback, or its commit rebuilt, only on evidence that this commit is what the Gateway serves` / `any lease directory there means the checkout's build no longer shows what serves` / `Nothing on disk records that a release's trial passed, and a lease is taken before the Gateway is ready, so neither shows which release served` / `the update then changes nothing and fails with \`git-release-fallback-unavailable\`` / `Do not restart the Gateway into the release link` / `Run \`openclaw triage\`` / `If it is incomplete, the update rebuilds that commit as a new release`）
+- **★"上一版"不是靠猜的，是靠证据的**：只有当磁盘上还能证明**某个 commit 就是 Gateway 正在服务的那个**时，才允许拿 trial 的 previous release 当 fallback，或按该 commit 重建。**唯一这类证据**是"转换后第一次重启前"留下的状态：**还没有任何 Gateway 从 release 跑过，服务仍在跑 checkout，而 checkout 自己的 build 报出该 commit**。
+- **★三种"看起来像证据"的东西其实都不是**：**`releases/.leases/` 下只要有任何 lease 目录，就说明 checkout 的 build 已不再代表 serving**（lease 在 Gateway ready 之前就取）；**磁盘上没有任何地方记录"某 release 的 trial 通过了"**；**lease 也不说明是哪个 release 在服务**。所以 **trial 通过记录、lease 目录都不能当选 fallback 的依据**。
+- **★有证据时也有三重门**：fallback **必须存在**、**build 能对得上它的 commit**、**必须有 launcher 要加载的 `dist/index.js`**；**不完整就按该 commit 重建成新 release**，并且**只在正常切换点、目标通过检查之后才切**（重建结果后续可复用）。
+- **★没证据时"不动"是正确动作**：**什么都不改，失败为 `git-release-fallback-unavailable`**；**不要把 Gateway 重启进 release link**；先 `openclaw triage` 让 agent 从 serving commit 重建 fallback，再重跑 update。link 文本还要**在真实路径之间计算、替换旧 link 前必须解析到选中的 release**（macOS `/tmp` 是 `/private/tmp`），否则会留下悬空链接。结果里带 `git-release-placement` 说明涉及哪些 release、做了什么。
+- → 判据：**"回退目标"是一个需要举证的结论**；**证据缺失时，任何"先切回去试试"都会把"不知道在跑什么"变成"不知道在跑什么且链接也乱了"**。**提升层**：工作流（回退准入）/ 可复用 Skill（"没有证据就不改变状态"）/ 工具（lease 与 trial 记录的语义边界）。触发词：only on evidence that this commit is what the Gateway serves、any lease directory、nothing records trial passed、git-release-fallback-unavailable、do not restart into the link、openclaw triage、rebuild commit as new release、link resolved before replacement。
