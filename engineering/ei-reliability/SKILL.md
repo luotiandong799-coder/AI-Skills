@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 2.75.0
+version: 2.76.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -705,3 +705,10 @@ version: 2.75.0
 - **★二进制数据的"模式"决定字节落在哪，换模式不会搬旧数据、也不会清旧数据**：默认 `filesystem`（queue mode 默认 `database`），可选 `filesystem` / `s3` / `azure` / `database`，`N8N_AVAILABLE_BINARY_DATA_MODES` 限定可选集；DB 模式**单文件上限 512 MiB**（列上限 1024，超了写入直接失败）；关键一句——**pruning 只作用于"当前激活模式"**：原来存 S3、后来切回 filesystem，n8n 只清 filesystem 里的二进制，S3 上的旧数据不会被清。→ 判据：切换存储模式前先算旧模式存量，否则磁盘/桶悄悄涨；"清理任务跑了"不等于旧模式的数据被清。
 - **提升层**：工具（并发作用域、存储模式与配额）/ 工作流（限流验证口径、存储迁移与清理边界）。触发词：N8N_CONCURRENCY_PRODUCTION_LIMIT、只限生产执行、手动执行不限、排队不能重试、重启重新入队、binary data mode、N8N_DEFAULT_BINARY_DATA_MODE、512 MiB、pruning 只清当前模式、S3 旧数据。
 
+## r1030C · 测试/生产 webhook 是两套注册 · OAuth2 只重定向 GET · 参数名与 method/content-type 硬匹配 · 每流一个 schedule 且无输出（来源：docs.n8n.io `core-nodes/n8n-nodes-base.webhook.md` 16,390B / `b7ec9eaaece0`；docs.dify.ai `nodes/trigger/webhook-trigger.md` 8,851B / `525ffeb60390`、`nodes/trigger/schedule-trigger.md` 4,606B / `bca8e2143a41`，2026-12-02 r1030C 本轮 `.md` 实拉；逐串命中 `n8n registers a test webhook when you select Listen for Test Event` / `registers a production webhook when you publish` / `doesn't display the data in the workflow` / `The webhook maximum payload size is 16MB` / `N8N_PAYLOAD_SIZE_MAX` / `Only GET requests can be redirected` / `receives a 403 response` / `must match the content type` / `must match the key name` / `at most one schedule trigger` / `do not produce output variables` / `sys.timestamp`）
+
+- **★n8n 的测试 URL 与生产 URL 是两套独立注册，不在同一个生命周期里**：Test URL 只在点了 **Listen for Test Event** 或 **Execute workflow**、且工作流**未激活**时注册；Production URL 在**发布工作流**时才注册，且走生产 URL 的执行**不会把数据回显到画布**（要去 Executions 里翻）。→ 判据：**"调通了却不触发"先看用的哪个 URL**——测试期拿生产 URL 打，或者发布后还拿测试 URL 打，都是典型的"日志里什么都没有"；payload 上限 **16MB**（自托管改 `N8N_PAYLOAD_SIZE_MAX`），大包场景先压缩再进 webhook。
+- **★n8n User Auth (OAuth2) 只对 GET 做登录重定向，其余一律 401；登录了没执行权限是 403**：没带 bearer token 时——**浏览器 GET** 被重定向到登录页，登录+授权后跳回原 URL 并执行；**其他任何请求直接 401**，且"Only GET requests can be redirected"。开启 **Require Workflow Execute Permission**（默认开）后，**已登录但对该工作流无执行权限的用户收到 403**。→ 判据：**POST 调用方永远等不到登录页**，机器调用必须自己走 OAuth2 授权码或 bearer-only 流程；401/403 要分开告警——401=没令牌，403=有身份没权限。
+- **★Dify Webhook Trigger 有三处"必须完全一致"，错一处就是静默拒绝或取不到值**：① 触发器上选的 **HTTP method** 必须与外部系统实际发送的一致，否则请求被拒；② **Content-Type** 必须与请求体格式一致，否则不解析；③ 提取参数时**变量名必须与请求里的 key 完全同名**（query / header / body 三处都一样），改名即取空。另：一个工作流可有多个 webhook trigger，**共享下游时用 Variable Aggregator 汇合**，别把同一段节点复制到每条支路。→ 判据：**"webhook 通了但变量全空"先对 key 拼写**，再对 content-type；调试期用 Last Run → Input 看原始请求，不要靠猜。
+- **★Dify Schedule Trigger：一个工作流最多一个，且它不产出任何变量**：原文"at most one schedule trigger"；它**不产生输出变量**，只在每次启动时刷新系统变量 **`sys.timestamp`**（本次执行开始时间）。→ 判据：**"想在定时流里拿触发时间"读 `sys.timestamp`**，不是读节点输出；需要多套时间规则就拆工作流，别在一个画布上叠两个 schedule。
+- **提升层**：工具（webhook 注册生命周期、鉴权状态码、触发器契约）/ 工作流（发布前连通性核对单）。触发词：Test URL vs Production URL、Listen for Test Event、发布才注册生产 URL、生产执行不回显、16MB、N8N_PAYLOAD_SIZE_MAX、OAuth2 只重定向 GET、非 GET 401、Require Workflow Execute Permission、403、method 不匹配被拒、content-type 不匹配、变量名等于 key、多 webhook 用 Variable Aggregator、每流一个 schedule trigger、无输出变量、sys.timestamp。
