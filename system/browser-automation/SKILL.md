@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.1.1
+version: 2.2.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -236,6 +236,22 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 5. **落地后必跑**：52 文件 PyYAML 机检（CRLF/STRAY_CR/FFFD/desc≤1024）+ repo↔live sha256 一致。
 
 ---
+
+## r1059A · 代理凭据的优先级链与"只解码一次"（来源：agent-browser.dev/proxy 6,182B / `1d4c8ed4a519`，2026-12-03 r1059A 实拉；逐串命中 `AGENT_BROWSER_PROXY takes precedence over standard proxy variables` / `percent-decoded once` / `so p@ss is written p%40ss and a literal percent is written %25` / `A + stays a literal +` / `If the decoded bytes are not valid UTF-8, the entire credential is kept as written` / `The response should show the proxy egress address`）
+
+- **★专用代理变量压过通用变量，回退链要背下来**：`AGENT_BROWSER_PROXY` > `HTTP_PROXY`/`HTTPS_PROXY`；bypass 同理 `AGENT_BROWSER_PROXY_BYPASS` > `NO_PROXY`；SOCKS 走 `ALL_PROXY`。→ 判据：**环境里同时存在两套代理变量时，先看专用变量**——否则会误判"代理没生效"。
+- **★URL 内嵌凭据只做一次百分号解码**：`p@ss` 必须写成 `p%40ss`、字面 `%` 写 `%25`，`+` 保持字面 `+`；解码后不是合法 UTF-8 就整串按原样保留，不二次解码、不猜。→ 判据：**凭据里出现 `%` 或 `+` 时，先确认是"编码值"还是"字面值"**，二次解码会把密码悄悄改错。
+- **★代理是否生效必须实测出口，不看配置**：`open https://httpbin.org/ip` + `get text body`，返回的应是代理出口地址而不是本机地址；bypass 用 `localhost,127.0.0.1,*.internal.com` 逐项列全，内网域名漏一个就会出现"外网通、内网挂"。
+- **★代理密钥不进配置与日志**：凭据走环境变量/密钥库，不写进 `agent-browser.json`、`args` 或仓库；HAR 与网络日志可能包含带代理鉴权的请求，按敏感文件处理。
+- **提升层**：工具（代理链）/ 工作流（出口验证）。触发词：AGENT_BROWSER_PROXY precedence、percent-decoded once、p%40ss、literal plus、invalid UTF-8 kept as written、httpbin/ip、egress address、NO_PROXY。
+
+## r1059A · CA 证书的互斥矩阵与重载语义（来源：同上 `agent-browser.dev/proxy`；逐串命中 `cannot be combined with --profile, --cdp, --auto-connect, providers, Lightpanda, or --ignore-https-errors` / `The same certificate content reuses the current browser even when supplied from a different path` / `A different certificate or --no-ca-cert relaunches Chromium without restarting the daemon` / `a selection given on the command line stays in effect for the session until close, including across daemon restarts` / `read never launches or relaunches a browser because of these options`）
+
+- **★`--ca-cert` 有六类互斥对象**：`--profile`、`--cdp`、`--auto-connect`、providers、Lightpanda、`--ignore-https-errors` 都不能同时用。→ 判据：**浏览器信任只覆盖"自己启动的 Linux Chromium"**；接入别人的浏览器就换用该通道自己的信任链，别指望注入 NSS。
+- **★同内容换路径复用，换内容才重启**：同一张证书从不同路径给进来仍复用当前浏览器；内容不同或 `--no-ca-cert` 会重启 Chromium，但**daemon 不重启**。→ 判据：**"证书换了"不等于"会话没了"**，不必重建整个会话；反之也别以为换路径会重载。
+- **★`read` 的 CA 选择是会话级状态**：命令行选定后跨 daemon 重启保持，直到 `close`；`--no-ca-cert` 或 `--use-system-ca false` 才关闭；`read` 不会因为这些选项启动或重启浏览器。→ 判据：**一次选择会延续到后续 read**，临时信任要显式收回。
+- **★HTTPS 被代理拦截时，双件套一起给**：`--proxy` + 代理自己的 `--ca-cert`；缺失就证书链失败。→ 判据：**不要用 `--ignore-https-errors` 当解法**——那是关校验，不是信任代理 CA。
+- **提升层**：工具（证书装载）/ 工作流（信任生命周期）。触发词：--ca-cert conflicts、--profile、--cdp、--auto-connect、providers、Lightpanda、--ignore-https-errors、same content reuse、relaunch without daemon restart、until close。
 
 ## 合并说明
 原 `stealth-browser`（本地反检测四层 + 脚本）与 `smooth-browser`（云端自然语言代理 + 会话纪律 / 结构化输出 / live-view）是同一功能位的两个重复技能 → 合并为 v1.2.0：**保留 stealth 的全部脚本与反检测能力，同时把 smooth 的会话纪律、任务粒度原则、结构化输出与人工接管流程吸收进来**。

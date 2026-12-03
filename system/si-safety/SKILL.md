@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.18.0
+version: 1.19.0
 module: SI
 modules: SI
 ---
@@ -219,3 +219,19 @@ modules: SI
 - **★`--no-navigate` 只抑制首次导航，不降低其余校验**：selector 等待、填写、提交点击与提交后导航都保留；命令级 `--url` 优先级最高，并成为来源约束。→ 判据：**为通过验证码/同意页而用 `--no-navigate` 时，仍要保证当前页 origin 与凭据一致**，否则等于在错误站点上填密码。
 - **★登录等待用 load + 等选择器，不用 networkidle**：延迟渲染的 SPA 登录页因此更可靠，也避免长连接页面把 `networkidle` 拖死。→ 判据：**等待条件要选"表单真的出现"**，不是"网络安静"；后者在带轮询/长连接的登录页永远不成立。
 - **提升层**：可复用 Skill（自动登录验收清单）/ 工作流（来源校验与失败不提交）。触发词：scheme host effective port、recheck before each fill、field replaced、redirects focus、fails without submitting、--no-navigate initial navigation only、--url origin constraint、load then wait selectors。
+
+## r1059A · 插件故障信息分级脱敏：只放行"可公开的一句话"（来源：agent-browser.dev/plugins 14,198B / `6008e10ffd46`，2026-12-03 r1059A 实拉；逐串命中 `omit plugin response error text` / `may opt in to one public message with userMessage` / `at most 240 characters with no control, bidi, or line-separator characters` / `Raw error text and plugin stderr stay redacted` / `Generic plugin run keeps plugin error text` / `Only stdout is parsed`）
+
+- **★核心集成默认抹掉插件的错误原文**：`credential.resolve` / `browser.launch` / `launch.mutate` 的诊断不含插件 `error` 文本与不支持的协议值；插件只能主动用 `userMessage` 放行**一条**公开消息——trim 后非空、≤240 字符、无控制/双向/行分隔符。→ 判据：**故障信息要按"给谁看"分级**，插件不该能把任意文本注入宿主错误流。
+- **★同一插件在不同入口的可见度不同**：`plugin run` 是开发者命令，保留详细错误；核心路径只给脱敏结论。→ 判据：**排障去 `plugin run`，不要把详细错误硬塞回核心路径**，否则凭据/内部路径会漏进用户可见输出。
+- **★协议只认 stdout，日志必须让路**：stdout 只写一个 JSON 响应，任何日志写 stdout 都会破坏解析；stderr 在核心集成里被抑制。→ 判据：**插件调试写文件或自带 debug 开关**，不要靠 stderr 传进度。
+- **★脱敏不是沙箱，信任源要当配置保护**：插件仍是受信本地可执行；`AGENT_BROWSER_PLUGINS` 能整体替换插件发现，等价于替换信任源，按配置文件同等级保护。
+- **提升层**：工具（插件协议）/ 安全（错误信息面）。触发词：omit plugin error text、userMessage、240 characters、no control bidi line-separator、stdout only、stderr suppressed、plugin run keeps errors、AGENT_BROWSER_PLUGINS。
+
+## r1059A · 可观测面板对外暴露：精确 origin 白名单 + 一次性令牌（来源：agent-browser.dev/dashboard 7,244B / `247f50da643f`；逐串命中 `explicitly allow its browser HTTPS origin` / `reject cross-origin requests and DNS-rebinding attacks` / `prints private tokenized access URLs only for external origins` / `token stays in the initial URL fragment` / `Secure, host-bound, same-site cookie` / `session ports do not need to be exposed`）
+
+- **★反代/端口转发必须显式列精确 origin**：`--allowed-origins https://dashboard.example.com`（或 `AGENT_BROWSER_DASHBOARD_ALLOWED_ORIGINS`），逗号分隔、逐个精确匹配，用来拒绝跨源请求与 DNS rebinding；端口必须是 1–65535 整数，未知选项/缺值/非法 origin **启动失败**。→ 判据：**面板的失败模式是"不启动"，不是"放宽"**；配错就先修配置，别临时加通配。
+- **★回环免令牌，外部只发一次性 URL**：IPv4/IPv6 loopback 自动放行且不写 loopback cookie；外部 origin 启动时打印带 token 的私有 URL，token 只在初始 URL 的 fragment 中出现，随后存为 **Secure、host-bound、same-site** cookie。→ 判据：**这个 URL 不可分享、不可进日志**；反代要配置 cookie 脱敏。
+- **★只暴露一个源，会话端口不外露**：标签页、状态、流都由 dashboard 服务端内部反代到 loopback 会话端口，session 端口无需对外。→ 判据：**不要把每个会话端口逐个映射出去**，那等于绕过面板的鉴权。
+- **★重复 start 只在端口与 origins 完全一致时复用**：改端口或改白名单前先 `dashboard stop`。→ 判据：**配置变更要重启服务**，否则看到的是旧策略。
+- **提升层**：工具（可观测面板）/ 工作流（对外暴露基线）。触发词：--allowed-origins、DNS-rebinding、tokenized access URL、URL fragment、host-bound same-site cookie、session ports not exposed、dashboard stop。
