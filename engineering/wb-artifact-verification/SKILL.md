@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.490.0
+version: 2.491.0
 agent_created: true
 module: VI
 modules: VI
@@ -764,3 +764,9 @@ modules: VI
 - **★同一份界面要出两种截图，用途不许混**：`user shot` = 默认视口、设备形状，给用户看"他实际会看到什么"；`review shot` = `fullHeight`、一次一个组件，给自己逐块判"有没有溢出/错位/截断"。→ 判据：**用视口截图做自评，会把"折叠在屏幕外的错误"判成通过；用全高长图做交付，用户看到的是他永远刷不到的一屏**——评审口径要能看见全部，交付口径要还原真实。
 - **★评审截图按组件切，不按页面切**：一组件一图，才能把"这一块坏了"定位到具体块；整页长图只能得出"整体有点怪"。→ 判据：**验收结论要能指到组件**，否则返工从"重做整页"开始。
 - **提升层**：工作流（双层截图口径）/ 工具（fullHeight 与视口两种渲染参数）。触发词：user shot、review shot、fullHeight true、one component per request、judge your own work。
+
+## r1070B · 定级前五问与撤回留痕：结论的强度要自己先审一遍（来源：同上 `Claude-BugHunter`·`skills/triage-validation/SKILL.md` 22,210B / `7dd455768e31`，2026-12-04 r1070B 实拉；逐串命中 `Have I validated the FULL chain ... or only one primitive in the middle?` / `What does the attacker walk away with, in one concrete sentence?` / `Have I personally reproduced the full chain end-to-end at least twice?` / `Is there an inheritance gate, signature check, audience check, or other validation step still gating the chain?` / `RETRACTION DISCIPLINE` / `never silently drop it`）
+
+- **★给结论定级前先答五问，答不具体就降级**：①验的是全链还是中间一个原语；②一句话说清"最终拿到什么"（"可能导出"不算）；③自己端到端复现过两次（发现一次、出证据一次）；④链上是否还有没破的检查/签名/受众闸门；⑤同类结论在这个场景是否一向被判低。→ 判据：**"原语成立"≠"结论成立"**——任何一问含糊，就只能按已验证到的那一段定级，不能按想象的链顶端定级。**提升层**：工作流 / 可复用 Skill（结论定级）。
+- **★复现失败要留撤回记录，不静默删**：原结论、失败在哪一步、新证据是什么、影响范围，写进附录或记录文件；下次评审能看到"这条已被自己推翻"，而不是以为什么都没发生过。→ 判据：**静默删除会让同一个错误结论被再次提出**；撤回记录本身就是验证者可信度的证据。**提升层**：工作流 / 可复用 Skill（证据链）。
+- **提升层**：工作流（定级/撤回）/ 可复用 Skill（结论审查）。触发词：pre-severity gate、full chain vs primitive、reproduced twice、remaining gate、retraction discipline、never silently drop。

@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.409.1
+version: 1.410.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -763,3 +763,9 @@ modules: RI,TI
 - **★最小复现的完成判据是"每个剩余元素都承重"**：一次只砍一个输入/调用方/配置/数据/步骤，砍完重跑，删掉任一项就变绿才算最小；这一步同时把假设空间缩到可枚举，并直接产出回归测试。→ 判据：**"能复现"不够，要"只剩承重件"**——留着无关的十层调用，后面每条假设都要多验十个变量。**提升层**：工作流。
 - **★假设先写 3–5 条并排序、每条给出可证伪预测，再动手验；每个探针只对应一条预测，一次只改一个变量，日志加唯一前缀**：单假设会锚定在第一个像样的念头上；展示排序清单给用户常能立刻重排（"我们刚部署了第三条"）。→ 判据：**说不出"如果它是因，改什么会让 bug 消失/变重"的假设是感觉，不是假设**；日志前缀让收尾变成一次 grep，未打标的日志会活下来。**提升层**：模型（假设生成）/ 工具（可清理埋点）。
 - **提升层**：工作流（诊断准入门）/ 模型（假设质量）。触发词：tight loop、red-capable、one command、no loop no hypothesis、reproduction rate、100×、minimal repro、load-bearing、3–5 ranked hypotheses、falsifiable prediction、one variable、debug prefix。
+
+## r1070B · 层序陷阱：下游报错不能证明前序关卡已过；候选先按"5 分钟能否写清复现"淘汰（来源：GitHub `elementalsouls/Claude-BugHunter`·`skills/triage-validation/SKILL.md` 22,210B / `7dd455768e31`，2026-12-04 r1070B 一手 raw 实拉；逐串命中 `A validation error does NOT prove you passed authentication` / `Many stacks put a global input sanitiser, body parser, or schema filter in front of the auth middleware` / `The test: re-send with a minimal WELL-FORMED body` / `5-minute rule` / `Precondition count: More than 2 preconditions simultaneously required → kill it`）
+
+- **★"被下游拒绝"不等于"穿过了上游"：先看中间件顺序，再用最小合法输入复测**：400/字段校验错误可能来自鉴权之前的通用解析器/过滤器，响应与"已过鉴权、只是参数不对"长得一模一样。→ 判据：**错误发生在哪一层，只能由"换一种输入后错误是否变化"证明**；把"格式正确但最小"的请求再发一次，若错误变成权限/业务错误，才说明前序关卡真的过了。**提升层**：模型（因果关系判断）/ 工作流。
+- **★候选先在 5 分钟内写成"可复现步骤"，写不出就淘汰**：同时要求的前置条件超过 2 个、或"攻击者最终拿到什么"一句话说不具体，直接放弃这条线索，转下一个面；单点钻 30 分钟还没有可复现证据就是兔子洞。→ 判据：**淘汰速度决定覆盖面**——把时间花在能被别人按步骤重放的候选上，而不是"我觉得可能是"。**提升层**：工作流 / 可复用 Skill（排查分诊）。
+- **提升层**：模型（层序归因）/ 工作流（候选分诊）/ 可复用 Skill（复现模板）。触发词：layer-ordering、validation error not auth、minimal well-formed body、5-minute rule、more than 2 preconditions、rabbit hole 30 min。
