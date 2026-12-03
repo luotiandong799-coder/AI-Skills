@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.051.0
+version: 4.052.0
 agent_created: true
 module: EI
 modules: EI
@@ -10021,3 +10021,9 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★进程所有权决定"关会话"会不会顺手杀掉浏览器**：agent-browser **拥有它启动的 Chrome**，daemon 正常退出或被杀时 **Windows 会终止整棵 Chrome 进程树**；而 `--cdp` / `--auto-connect` 接入的浏览器是**外部所有**，不受此影响。→ 判据：**共享浏览器或需要跨会话保活时，不要用自启模式**；反过来，自启模式是"关即清"的可靠保证，适合无人值守。
 - **★"干净退出"与"强杀"在 Windows 上后果相同**：daemon 退出即连坐整棵树。→ 判据：**不要把"daemon 会自己清理"当成"会话间可以复用浏览器"**——要复用就 attach，或显式接受每次重开。
 - **提升层**：工具（桌面与进程所有权）/ 工作流（会话生命周期设计）。触发词：private Windows desktop、visible rectangles、--headed interactive desktop、extensions use interactive desktop、terminates the entire Chrome tree、daemon exits or forcibly killed、attached remain externally owned。
+
+## r1062A · 下载的"认领"是按序取最早未领的那一个，不是监听事件；远端浏览器不允许指定本地落盘路径（来源：agent-browser.dev/commands（`## Downloads` 段）本轮 `.md` 实拉，2026-12-03 r1062A；逐串命中 `wait --download returns the oldest download not yet claimed by an earlier wait, including one that finished before the command ran, so it can follow the command that triggered it` / `Saving to a local path only applies to a browser agent-browser launched` / `over --cdp, --auto-connect, or a provider, the saved file is named by the remote endpoint, so download and wait --download [path] are rejected` / `Without it, downloads go to a temporary directory that is deleted when the browser closes`）
+- **★下载是"队列 + 认领"，不是"事件回调"**：`wait --download` 返回**最早一个尚未被先前 wait 认领**的下载，**包括在命令执行前就已经完成的那一个**，所以它可以跟在"触发下载"的命令后面补收。→ 判据：**先触发再等待不会漏**，但**每份下载只能被认领一次**——重复 wait 拿到的是下一份，不要用"再等一次"去确认同一个文件；并发下载要用明确的顺序对应，不能靠时间先后猜。
+- **★能不能指定本地路径，取决于浏览器归谁**：本地自启的浏览器才支持把文件移到 `[path]`；**`--cdp` / `--auto-connect` / provider 接入的远端浏览器，落盘位置由远端端点决定，`download` 与 `wait --download [path]` 直接拒绝**。→ 判据：**"取回产物"在远端拓扑下是另一条链路**（远端先落盘再传输），先确认拓扑再写脚本；把本地路径参数带进远端会话，只会拿到一个明确的拒绝而不是文件。
+- **★默认落盘是临时目录，浏览器一关就没**：不设 `--download-path`/`AGENT_BROWSER_DOWNLOAD_PATH` 时，下载进临时目录并在浏览器关闭时删除。→ 判据：**产物要在会话存活期内搬走**；"下载成功了"不等于"文件还在"，长流程里把临时目录当持久存储是最常见的一类静默丢件。
+- **提升层**：工作流（产物回收）/ 工具（下载语义）。触发词：oldest download not yet claimed、finished before the command ran、rejected over --cdp、named by the remote endpoint、temporary directory deleted when the browser closes。

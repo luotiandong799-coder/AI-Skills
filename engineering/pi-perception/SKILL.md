@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.21.0
+version: 1.22.0
 module: PI
 modules: PI
 ---
@@ -211,3 +211,9 @@ modules: PI
 - **★SPA 登录页要"先等字段出现再动手"，不是页面 load 完就填**：`auth login` 用 `load` 导航后**继续等 username/password/submit 三个选择器出现**才交互，原文明确这是为"初始加载后才渲染字段"的 SPA 提升可靠性。→ 判据：**导航完成事件不等于目标控件就绪**；等待条件要写成"目标元素可交互"，而不是 `load`/固定 sleep。
 - **★与"重试"的分工：等不到就报错，不要盲填**：字段没出现或不可交互时应判定为环境未就绪并停下；结合同页"字段被替换/抢焦点即失败不提交"，形成"先确认目标、再输入、异常即停"的闭环。→ 判据：**自动化填表的失败要发生在输入之前**，发生在输入之后就只能靠事后清理。
 - **提升层**：模型（可交互性判据）/ 工作流（表单自动化）/ 可复用 Skill（登录流程）。触发词：layout size、computed visibility、opacity、disabled、readonly、waits for selectors to appear、SPA login pages、render after initial page load。
+
+## r1062A · 模拟设备的"生效时机"分两档：viewport 立即且跨重启保持，触摸能力要等下一次导航才存在（来源：agent-browser.dev/commands（`## Settings` 段）本轮 `.md` 实拉，2026-12-03 r1062A；逐串命中 `set device <name>       # Emulate a device ("iPhone 14"): viewport, user agent and touch input (touch events exist after the next navigation)` / `set viewport <w> <h> [scale]  # Set viewport size (scale for retina, e.g. 2); kept across relaunches and new tabs` / `Firefox does not support mobile viewport mode, set device, or reduced-motion media emulation`）
+- **★`set device` 是一次性把视口/UA/触摸三件套一起换，但触摸事件要等下一次导航才注册**：设完立刻在同页测触摸，会得到"没有 touch 事件"的假阴性。→ 判据：**"设置成功"与"能力就绪"是两个时刻**——移动端验收的脚本顺序必须是 `set device → navigate/reload → 断言 ontouchstart/touch 事件`，中间不能省那次导航。
+- **★`set viewport` 与 `set device` 生命周期不同**：viewport 立即生效且**跨重启、跨新标签保持**；device 的移动视口模式是另一条路径（Firefox 不支持，需退回 viewport + `--user-agent`）。→ 判据：**选哪个 API 取决于"要不要持久"和"要不要触摸"**——只想改尺寸用 viewport（持久、可复现），要触摸必须 device 并接受"下一次导航才生效"。
+- **★跨引擎先查支持矩阵再写断言**：Firefox 不支持移动视口模式、`set device` 与 reduced-motion 媒体模拟。→ 判据：**"同一份移动端验收脚本"不能假定所有引擎都能跑**；不支持时应显式跳过并标注，而不是让断言以"元素不可见"的形式失败。
+- **提升层**：工具（设备模拟时机）/ 工作流（移动端验收顺序）/ 可复用 Skill（跨引擎断言矩阵）。触发词：touch events exist after the next navigation、set device、kept across relaunches and new tabs、Firefox no mobile viewport、reduced-motion unsupported。
