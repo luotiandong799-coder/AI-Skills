@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.363.0
+version: 1.364.0
 module: KI
 modules: KI
 ---
@@ -854,3 +854,9 @@ modules: KI
 - **★拒绝是硬边界，没有绕过；需要传这种文本时换 typed 通道**：官方明确"these fields 还没有 workaround"，要用 `agent_browser_fill` 传 flag 形状的文本（fill/type 的位置参数按字面值处理）。→ 判据：**遇到"合法但被拒"的输入，先判它是数据还是参数**——是数据就换"按字面值"的入口，不要试图转义或拼引号去骗过校验器。
 - **★typed 值与 free-form 值是两套语义**：`fill`/`type` 的 text、`select` 的 value、`auth` 的名字与凭据按字面量传递；其它自由字段才做 token 拒绝。→ 判据：**同一份内容走不同字段，安全性不同**——设计工具面时要明确标注"哪些字段是数据、哪些会被当语法解析"。
 - **提升层**：安全（参数注入面）/ 工具（字段类型语义）/ 可复用 Skill（MCP 工具设计）。触发词：global CLI token、--<global>=、no workaround、agent_browser_fill for flag-shaped text、typed text literal、data vs argument。
+
+## r1063B · 面向 agent 的接口，"非交互优先"是一条单向降级规则（来源：cursor/plugins `cli-for-agent/skills/cli-for-agents/SKILL.md` 3,314B / `1cddd028d24e`，2026-12-03 r1063B 实拉；逐串命中 `Every input should be expressible as a flag or flag value. Do not require arrow keys, menus, or timed prompts` / `If flags are missing, then fall back to interactive mode—not the other way around` / `mycli deploy` → `? Which environment? (use arrow keys)` / `Human-oriented CLIs often block agents: interactive prompts, huge upfront docs, and help text without copy-pasteable examples`）
+- **★方向不能反：先保证"纯 flag 可完成"，交互只是缺省兜底**：每个输入都必须能用 flag/flag 值表达；不得强制方向键、菜单、定时提示；只有当调用方没给 flag 时才回退交互。→ 判据：**反过来设计（先交互、flag 是补充）等于默认把 agent 挡在门外**——agent 没有"按一下回车"的能力，遇到菜单就卡死或超时。
+- **★把"能否无人值守跑通"当接口的第一验收**：检查每个子命令是否存在一条不含交互的完整路径，而不只是"支持 --yes"。→ 判据：**在无 TTY 的环境里跑一遍**（stdin 关闭、无终端），能过才算 agent 可用；有 TTY 时跑通不算。
+- **★人类友好的默认值要保留，但不能成为唯一路径**：交互模式可以继续存在，用于人手动探索；agent 路径必须与它等价且可组合。→ 判据：**两条路径产出同一结果**，否则"自动化跑出来的"和"人点出来的"就是两套行为，排障无法互证。
+- **提升层**：模型（接口可调用性判断）/ 工作流（无 TTY 验收）/ 可复用 Skill（CLI/Skill 设计规范）。触发词：non-interactive first、flag or flag value、arrow keys、timed prompts、fall back to interactive、not the other way around、block agents。

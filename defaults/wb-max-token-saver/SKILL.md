@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.155.0
+version: 1.156.0
 module: CI
 modules: CI
 ---
@@ -571,3 +571,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★压缩/接管会话后要主动重建目录**：上下文被压缩或加入既有浏览器会话后，用 `list` 恢复，而不是假设还记着。→ 判据：**目录属于易失上下文**，不在压缩后重建就会出现"工具名记得、参数记错"。
 - **提升层**：工具（延迟加载）/ 工作流（上下文预算）/ 可复用 Skill（摘要-按需取模式）。触发词：deferred schema、4 tools 4 KiB、16 tools、160 bytes、truncation marker、never cut names、no context when unchanged、list after compaction。
 
+
+## r1063B · 帮助文本就是上下文预算：逐级发现，每个 `--help` 自带可复制示例（来源：同上 `cli-for-agents/SKILL.md`；逐串命中 `Agents discover subcommands incrementally: mycli, then mycli deploy --help. Do not print the entire manual on every run` / `Let each subcommand own its documentation so unused commands stay out of context` / `Every --help includes Examples with real invocations. Examples do more than prose for pattern-matching` / `Options: --env Target environment` / `Examples: mycli deploy --env staging`）
+- **★帮助要"按层给"，不是"一次给全"**：顶层只列子命令，子命令的 `--help` 只解释自己；不用的命令不进上下文。→ 判据：**一次运行只付它用到的那一层文档钱**——把所有子命令的手册塞进顶层 help，等于每个任务都为全库付费。
+- **★每个 `--help` 必须有可直接复制的真实调用示例**：示例比散文更适合模式匹配，agent 会照抄示例而不是读完整段说明。→ 判据：**示例要能原样跑通**（含占位符的写法要显式标出）；写"支持指定环境"而不给命令，等于没写。
+- **★文档归属跟着命令走**：子命令自己拥有自己的文档，新增命令不必改顶层。→ 判据：**加功能只动一个地方**，否则顶层 help 会随功能增长腐化，最后没人维护。
+- **提升层**：工具（help 结构）/ 工作流（按需取文档）/ 可复用 Skill（帮助写法）。触发词：discover subcommands incrementally、do not print entire manual、each subcommand own its documentation、Examples with real invocations、pattern-matching。

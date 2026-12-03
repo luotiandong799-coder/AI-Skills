@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.055.0
+version: 4.056.0
 agent_created: true
 module: EI
 modules: EI
@@ -10045,3 +10045,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★`--session` 只隔离 daemon，不启用持久化**：没有 restore key 时，关闭即丢弃瞬态状态与打开的标签。→ 判据：**"分了会话"与"存了状态"是两件事**，验收持久化要看重启后标签/登录态是否还在，而不是看 `session list` 里有几条。
 - **★空闲回收有默认 1 小时，但豁免名单要记住**：headed、Safari/iOS WebDriver、用户 attach 的浏览器不受默认超时；**provider 的云浏览器不豁免**。→ 判据：**长任务挂机的存活预期要按"谁拥有浏览器"分档**；把云浏览器当本地 headed 一样放着，一小时后会话就没了。
 - **提升层**：工作流（持久化时机）/ 工具（autosave 与 idle 语义）。触发词：saved when browser closes、periodically while open、AUTOSAVE_INTERVAL_MS 30000、session ID does not enable persistence、idle timeout one hour、provider browsers not exempt。
+
+## r1063B · 失败要给出"下一条正确命令"，成功要给机器字段；幂等与 dry-run 是重试的前提（来源：同上 `cli-for-agents/SKILL.md`；逐串命中 `On missing required flags: exit immediately with a clear message and a correct example invocation, not a hang` / `Error: No image tag specified.` / `Available tags: mycli build list --output tags` / `The same successful command run twice should be safe (no-op or explicit "already done"), not duplicate side effects` / `Add --dry-run (or equivalent) so agents can preview plans before committing` / `Offer --yes / --force to skip confirmations while keeping the safe default for humans` / `On success, return machine-useful data: IDs, URLs, durations`）
+- **★缺参数的失败必须是"立即 + 可执行"**：立刻退出，消息里给一条正确调用示例，能列出候选值就列（如可用 tag 列表），不能挂起等输入。→ 判据：**错误信息要能让 agent 直接构造下一次调用**——只说 `missing argument` 的错误，等于把重试变成猜谜；挂起则更糟，直接吃掉整个预算。
+- **★幂等是"重试友好"的定义，不是可选优化**：同一条成功命令跑两次应安全（空操作或显式 already done），不得产生重复副作用。→ 判据：**agent 天然会重试**（超时、连接断、上下文丢失），没有幂等的写接口等于把"重试"变成"重复下单"。
+- **★破坏性动作要三段式：默认安全、可预览、可显式跳过确认**：`--dry-run` 先出计划，`--yes/--force` 供自动化跳过确认，但默认仍保留人工确认。→ 判据：**"能跳过确认"与"默认跳过"是两件事**——把确认默认关掉，等于把风险从"人判断"转移给"脚本作者猜"。
+- **★成功输出给机器可用字段**：ID、URL、耗时等，纯文本也可以，但不要只有装饰性输出。→ 判据：**下一步动作要能从输出里取到标识**；只打印 "Done!" 的接口，调用方只能靠再查一次来猜结果。
+- **提升层**：工作流（失败恢复/重试安全）/ 工具（错误与输出契约）/ 可复用 Skill（CLI 设计清单）。触发词：exit immediately、correct example invocation、not a hang、already done、no duplicate side effects、--dry-run、--yes/--force、IDs URLs durations。
