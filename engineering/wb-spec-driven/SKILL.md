@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.148.0
+version: 1.149.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -561,3 +561,9 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★交接文档必须有 `suggested skills` 段，按名字点名下一个 agent 该调用哪些技能**：接手者最贵的动作不是读文档，是**不知道有哪些工具可用、该在什么时候用**；点名到技能名（不是描述一遍方法），等于把"下一段该走的流程"也交接了。→ 判据：**交接只给状态不给手段，接手者会用自己的默认做法重做一遍**；技能名是指针，方法正文仍留在技能里。
 - **★已在其他工件里的内容一律引用，不复制**：spec、计划、ADR、issue、commit、diff 里已经写过的，用路径或 URL 指过去。→ 判据：**交接文档里出现第二份 spec，从那天起就有两个版本**；复制的那一刻就开始分叉。
 - **提升层**：可复用 Skill（交接文书）/ 工作流。触发词：suggested skills、建议技能段、点名技能、引用不复制、spec/plan/ADR/issue/commit/diff 用路径指。
+
+## r1068A · 规格来源要有查找阶梯：commit 里的 issue 引用 → 用户给的路径 → docs/specs/.scratch 按分支名匹配 → 问，不许自造（来源：同上 `code-review/SKILL.md` 6,706B `034f9ad06a22`，2026-12-04 r1068A 一手 raw 实拉；逐串命中 `Issue references in the commit messages (\`#123\`, \`Closes #45\`)` / `A path the user passed as an argument` / `A spec file under \`docs/\`, \`specs/\`, or \`.scratch/\` matching the branch name or feature` / `If nothing is found, ask the user where the spec is.`）
+
+- **★找规格按四级阶梯走，逐级降级而不是一上来就问**：①commit message 里的 issue/PR 引用（`#123`、`Closes #45`）→ ②用户显式传入的路径 → ③`docs/`、`specs/`、`.scratch/` 下与分支名或特性名匹配的文件 → ④问用户。→ 判据：**先问=把本可机械定位的成本转给人**；跳过前三级直接问，会让人反复回答"就在那个 issue 里"。
+- **★四级都落空时只能问，不能凭代码反推一份规格**：反推出来的"它想做什么"没有验收权，按它评审等于用实现给实现打分。→ 判据：**规格轴的价值来自"外部给定的需求"**——从 diff 里读出的意图只证明代码自洽，不证明做对了。**提升层**：工作流（证据来源分级）。
+- **提升层**：工作流（规格定位）/ 可复用 Skill。触发词：spec 来源阶梯、issue 引用、Closes #45、docs/specs/.scratch、按分支名匹配、找不到就问、不许反推规格。
