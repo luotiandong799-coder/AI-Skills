@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.08.0
+version: 3.09.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -894,3 +894,9 @@ version: 3.08.0
 - **★wait 类命令会同步抬高外层，其它命令不抬**：wait 的 timeout 会把 CLI 读超时抬到与预算一致；其余命令保持 30s 地板。→ 判据：**"有的命令能等更久"是设计不是偶然**；给长动作加等待时，不能只改一个全局值。
 - **★只有只读命令自动重试；改页面/启浏览器的命令收到后绝不重发**：`snapshot`/`url`/`get text` 这类只读可重试；已到达 daemon 的写类命令可能已执行，失败码直接是 `outcome_unknown`。→ 判据：**重试资格按"是否可能已产生副作用"判**，不按"是否报错"判。
 - **提升层**：工作流（超时层级）/ 工具（重试资格）。触发词：25 seconds、at least 30 seconds、daemon reports before CLI、read timeout floor、above 30000、wait extends、read-only retried automatically、not re-sent、outcome_unknown。
+
+## r1061C · 空闲回收看"有没有输入"，不看"连接还在不在"：长连接不保活，操作才保活（来源：agent-browser.dev/streaming 12,743B / `73f62007a22c`，2026-12-03 r1061C 本轮 `.md` 实拉；逐串命中 `Mouse, keyboard, and touch input reset the daemon idle timer, so an actively controlled dashboard or streaming session is not shut down by the default timeout`）
+- **★保活信号是"输入事件"，不是 WebSocket 还开着**：鼠标、键盘、触摸输入会**重置 daemon 的空闲计时器**，所以被持续操控的 dashboard/streaming 会话不会被默认超时关掉。→ 判据：**"连接存在"与"会话有用"是两件事**——只挂着接收帧、从不下发输入的客户端，仍会被当成空闲回收；反过来，定期发输入才是真正的 keep-alive。这与常见的"心跳包保活"相反：心跳证明链路活，输入才证明**有人在用**。
+- **★回收策略要按"最后有效动作"计时**：把 idle 定义在"最后一次输入"上，而不是"最后一次任意消息"上。→ 判据：**状态/日志流量不应延长资源寿命**——否则一个只订阅不操作的客户端能把浏览器实例无限占住，正是资源泄漏的常见形态。
+- **★对编排的推论：长流程要显式产生活动，或显式延长租约**：需要长时间挂着的自动化，不能靠"连接不断"续命；要么在关键节点做真实交互，要么走显式的租约/超时配置，并把"被回收"当成一种**可预期的终态**写进重连逻辑。→ 判据：**恢复路径要覆盖"不是崩溃、而是被正常回收"**——这类断开没有错误码，只看连接会误判成网络抖动。
+- **提升层**：工作流（会话生命周期）/ 工具（idle timer 语义）。触发词：idle timer、input resets、not shut down by the default timeout、actively controlled session、keep-alive by activity。

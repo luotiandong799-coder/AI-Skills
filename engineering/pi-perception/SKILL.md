@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.20.0
+version: 1.21.0
 module: PI
 modules: PI
 ---
@@ -205,3 +205,9 @@ modules: PI
 - **★新鲜度要算"屏幕内容年龄"，不是"收到了没有"**：`seq` 单调且跨浏览器重启继续递增（长连接客户端不会看到回退）；`metadata.timestamp` 是采集时刻，与绘制时刻相减就是画面年龄——弱网下这才是该盯的数。→ 判据：**"收到帧"只证明链路活，不证明画面新**；验收里要报 age，而不是只报 fps。
 - **★输入与帧投递解耦，点击不会被大帧堵住**：每个连接独立读输入，事件立即派发、不等浏览器回复，且保序——鼠标移动突发时点击仍及时。→ 判据：**"画面卡"不等于"操作卡"**；判断交互是否可用要看事件通道，不要用帧延迟替代。
 - **提升层**：工具（实时预览）/ 可复用 Skill（时序证据分层）。触发词：latest-first、skipped instead of queued、no backlog、seq monotonic across relaunches、age of what is on screen、separate ordered channel、lag out loses messages、input independent。
+
+## r1061C · 选择器命中不等于"能填"：登录字段要过尺寸/可见性/透明度/禁用态四道过滤，SPA 还要先等字段出现（来源：同上 `agent-browser.dev/commands` `## Auth vault` 段；逐串命中 `auth login filters matching controls by their layout size, computed visibility and opacity, and disabled/readonly state, including custom CSS selectors` / `auth login navigates with load and then waits for the username/password/submit selectors to appear before interacting` / `This improves reliability on SPA login pages where fields render after initial page load`）
+- **★"选到了元素"与"这个元素能被输入"是两回事**：框架按**布局尺寸（0 尺寸即隐藏）、计算可见性、透明度、disabled/readonly** 过滤候选控件，自定义 CSS 选择器命中的也算在内。→ 判据：**DOM 存在 ≠ 可交互**——`display:none` 的隐藏副本、`opacity:0` 的诱导层、`readonly` 的展示框都会命中同一个选择器；直接对它输入，要么无效，要么把内容送进了看不见的诱饵字段。
+- **★SPA 登录页要"先等字段出现再动手"，不是页面 load 完就填**：`auth login` 用 `load` 导航后**继续等 username/password/submit 三个选择器出现**才交互，原文明确这是为"初始加载后才渲染字段"的 SPA 提升可靠性。→ 判据：**导航完成事件不等于目标控件就绪**；等待条件要写成"目标元素可交互"，而不是 `load`/固定 sleep。
+- **★与"重试"的分工：等不到就报错，不要盲填**：字段没出现或不可交互时应判定为环境未就绪并停下；结合同页"字段被替换/抢焦点即失败不提交"，形成"先确认目标、再输入、异常即停"的闭环。→ 判据：**自动化填表的失败要发生在输入之前**，发生在输入之后就只能靠事后清理。
+- **提升层**：模型（可交互性判据）/ 工作流（表单自动化）/ 可复用 Skill（登录流程）。触发词：layout size、computed visibility、opacity、disabled、readonly、waits for selectors to appear、SPA login pages、render after initial page load。

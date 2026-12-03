@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.25.0
+version: 1.27.0
 module: SI
 modules: SI
 ---
@@ -290,3 +290,16 @@ modules: SI
 - **★为什么限 240 且禁 bidi/行分隔**：长文本能夹带整段响应体；双向控制符可让"看起来是 A"的字符串实际显示为 B；行分隔符可伪造多行日志条目。→ 判据：**对外一句话要按"单行、定长、无格式控制"三约束校验**，不是"截断到 200 字"就够。
 - **★脱敏不是沙箱**：原文明确 `Plugins remain trusted local executables; this redaction does not sandbox them`。→ 判据：**"日志里看不到密钥"不等于"插件拿不到密钥"**；权限仍要靠能力声明 + 确认动作 + 最小权限，不靠输出脱敏。
 - **提升层**：安全（错误面治理）/ 可复用 Skill（插件契约）。触发词：omit plugin response error text、userMessage、240 characters、no control/bidi/line-separator、stderr redacted、developer-facing plugin run、redaction does not sandbox。
+
+## r1061C · 凭据送进登录态时的四条最小暴露面：stdin 不进 argv、列表/详情不回显、provider 一次性不落盘、字段被替换就失败（来源：agent-browser.dev/commands 75,000B 量级 / 本节逐串取自 `## Auth vault` 段，2026-12-03 r1061C 本轮 `.md` 实拉；逐串命中 `--password-stdin: read password from stdin (recommended to avoid shell history exposure)` / `auth list  # List saved profiles (names and URLs only)` / `auth show <name>  # Show profile metadata (no passwords)` / `Credential provider plugins run out-of-process over the agent-browser.plugin.v1 stdio JSON protocol` / `They return credentials to the daemon for a single login and agent-browser does not save those credentials locally` / `If a selected credential field is replaced or redirects focus before entry, the command fails without submitting`）
+- **★密码只走 stdin，不进命令行**：`--password <pass>` 存在但官方把 `--password-stdin` 标为推荐，理由是 **shell history 暴露**。→ 判据：**argv 是公开面**（history、`ps`、进程审计、CI 日志都会留），凭据类参数一律走 stdin/文件描述符/环境注入；"本地跑一下无所谓"是把长期凭据写进永久历史。
+- **★列举与详情按"够用就好"分两级，任何路径都不回显密码**：`auth list` 只给**名字与 URL**，`auth show` 只给**元数据（明确 no passwords）**。→ 判据：**凭据库的读接口要按用途裁剪字段**——"列个账号"不需要 secret；能一次导出全量 secret 的接口，等于把整库的泄露面开到一次误操作。
+- **★外部凭据源走子进程、只用于一次登录、本地不保存**：`--credential-provider <plugin>` 通过 `agent-browser.plugin.v1` 的 **stdio JSON 协议在进程外**取凭据，返回给 daemon 仅用于**单次登录**，`does not save those credentials locally`。→ 判据：**"托管"与"复制"要分清**——凭据留在原 vault、每次现取，比"同步一份到本地配置"少一个长期副本；子进程边界同时限制了插件能看到的宿主状态。
+- **★字段被替换或抢焦点就失败，不提交**：`auth login` 会按**布局尺寸、计算可见性、透明度、disabled/readonly** 过滤候选控件；若选中的凭据字段在输入前**被替换或把焦点重定向**，命令**直接失败且不提交**。→ 判据：**宁可登不上，也不能把密码打进错的框**——动态页面/诱导重排下，"重试一次"可能正是把凭据交给攻击者的那一步；失败要显式，不做自动补偿。
+- **提升层**：安全（凭据通道）/ 工具（auth vault 接口）/ 可复用 Skill（登录态托管）。触发词：password-stdin、shell history exposure、names and URLs only、no passwords、out-of-process、single login、does not save credentials locally、field replaced、redirects focus、fails without submitting。
+
+## r1061C · 高危动作的确认默认态必须是"拒绝"：pending 60 秒自动 deny，而不是自动放行（来源：同上 `agent-browser.dev/commands` `## Confirmation` 段；逐串命中 `When --confirm-actions is set, certain action categories return a confirmation_required response instead of executing immediately` / `Use confirm or deny to approve or reject the action` / `Pending confirmations auto-deny after 60 seconds` / `agent-browser --confirm-actions eval,download eval "document.title"`）
+- **★确认是"暂停并带回执"，不是"弹窗后继续"**：命中类别的动作返回 `confirmation_required` 与一个 id，进程**不执行**；必须由外部显式 `confirm <id>` 或 `deny <id>` 才落地。→ 判据：**确认通道要有独立回执 id**——"发个提示然后照做"不是确认，只是通知；id 让批准可审计、可对账、可防重复提交。
+- **★超时方向决定安全性：60 秒自动 deny**：挂起的确认到期**自动拒绝**。→ 判据：**无人值守时默认动作只能是"不做"**——超时自动通过等于把"人没看见"当成"人同意了"，是所有审批流里最贵的一个默认值。
+- **★确认按"动作类别"授权，不按"整条命令"**：`--confirm-actions eval,download` 只把这些类别纳入闸门，其余照常。→ 判据：**闸门要能枚举到类别粒度**——整条命令一刀切会逼用户关掉闸门；类别过粗（如"所有写操作"）则会被疲劳批准。
+- **提升层**：工具（确认协议）/ 工作流（高危动作审批）。触发词：confirm-actions、confirmation_required、confirm/deny id、auto-deny after 60 seconds、fail-closed approval。
