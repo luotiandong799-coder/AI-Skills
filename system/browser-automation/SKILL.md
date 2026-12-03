@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.5.0
+version: 2.6.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -289,3 +289,10 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★Lightpanda 是"能力子集换速度"，不是 Chrome 替代**：扩展、持久化 profile、storage state、文件访问、headed 全部**不支持**，截图取决于其 CDP 实现；与不支持 flag 组合会返回明确错误。定位是高并发抓取/CI/低内存。→ 判据：**要登录态、扩展、可视化调试就别选它**；同一脚本换引擎前先跑一遍能力清单，别把"命令相同"当成"语义相同"。
 - **★a11y 审计是内置 axe、按 frame 私有分片合并**：引擎随包内置，**不发 CDN 请求**，在严格页面 CSP 下也能跑；按 frame tree 分别跑私有 partial audit 再合并序列化结果，**不通过页面消息传递**，所以页面自带的 `window.axe` 不被覆盖；iframe 违规保留 frame selector 路径；仅 CDP 可用（Safari/iOS/Ladybird WebDriver 不支持）；`--json` 的 `target` 是嵌套数组，用于表达 shadow DOM 边界与多 frame 入口。→ 判据：**审计结果要按 selector 路径回放到具体 frame/shadow 根**，只取规则名会丢失定位信息。
 - **提升层**：工具（批处理/provider 生命周期/引擎选型/审计）/ 工作流（失败即停与远端资源收尾）。触发词：batch --bail default continue、omit-command not safe for secrets、close --all outside batch、18 seconds setup、outcome unknown、404 not proof、pending browser blocks launch、Lightpanda unsupported flags、vendored axe、strict CSP、window.axe intact。
+
+## r1060B · 未知 flag 直接拒、表单先校验再写、后台标签三态（来源：agent-browser.dev/changelog 100,569B / `951ab4c7a03c`（v0.44.0 / v0.42.0 条目），2026-12-03 r1060B 实拉；逐串命中 `Unknown flags are rejected across command parsers instead of being read as selectors or file paths, or ignored` / `Arguments after -- stay literal in the CLI and MCP` / `fill, type, check, uncheck, and select check the target first and refuse with a stable code (not_editable, read_only, disabled, not_checkable, option_not_found, ambiguous, not_multiple, malformed_value) without changing the field` / `reported as a warning` / `tab keep live` / `tab keep frozen` / `daemon unfreezes a tab before any command runs on it`）
+
+- **★拼错的 flag 现在会直接报错，不再被当成 selector/路径**：旧版把未知 `--xxx` 当普通参数吞掉，容易"命令成功但什么也没做"；现在 CLI 与 MCP 统一拒绝，`--` 之后的参数保持字面值。→ 判据：**看到参数被当数据吃掉的历史脚本要重跑**；要传以 `-` 开头的字面值必须显式放在 `--` 后。
+- **★表单命令是"先校验、后写入"，错误码稳定可分支**：`fill/type/check/uncheck/select` 先检查目标，不可编辑/只读/禁用/不可勾选/选项不存在/歧义/非多选/值格式错分别返回 `not_editable`、`read_only`、`disabled`、`not_checkable`、`option_not_found`、`ambiguous`、`not_multiple`、`malformed_value`，**且不改动字段**；写入后页面又改值只报 warning。→ 判据：**自动化脚本按 code 分支（重试/换选择器/报人工），不要只看 success**；"填完再读回"仍是必要校验，warning 不算失败。
+- **★后台标签有三态，冻结的标签在执行前会被自动解冻**：`tab keep live [tab]` 全速、`tab keep throttled` 回默认节流、`tab keep frozen` 暂停到切回；daemon 在**任何命令落到该标签前**解冻，会话关闭时也解冻。→ 判据：**多标签并行时"后台标签不动"可能是节流不是失效**；要后台持续跑（轮询/长任务）用 `keep live`，要省资源用 `frozen`，别用 `sleep` 硬等。
+- **提升层**：工具（参数契约/错误码/标签调度）/ 工作流（并行标签编排）。触发词：Unknown flags rejected、arguments after -- literal、not_editable、option_not_found、ambiguous、not_multiple、malformed_value、without changing the field、tab keep live、tab keep frozen、unfreezes before command。

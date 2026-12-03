@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.21.0
+version: 1.22.0
 module: SI
 modules: SI
 ---
@@ -251,3 +251,9 @@ modules: SI
 - **★`/api/` 路由按方法与来源分别卡**：GET 要 same-origin `Origin`/`Referer`，或两者都没有但 `Host` 是回环；POST/OPTIONS 必须有匹配回环 Host 的 same-origin `Origin`/`Referer`；`Sec-Fetch-Site: cross-site|same-site` 直接拒；其余一律 403 且**不带 CORS 头**。→ 判据：**跨源页面既读不到也调不动**；自定义工具调 `/api/command` 必须显式带 `Origin: http://127.0.0.1:<port>`。
 - **★无 Origin 的服务端客户端是例外，不是漏洞**：不带 `Origin` 的服务端 WebSocket 客户端不受限。→ 判据：**这条豁免只该留给本机脚本**；把预览端口暴露到非回环网络，就等于把这条例外交给所有人。
 - **提升层**：工具（预览鉴权）/ 安全（同源闸门）。触发词：Origin equals Host、localhost 127.0.0.1 ::1、Origin null 403、proxy rewrites Host fails、Sec-Fetch-Site cross-site、no CORS headers、/api/command Origin。
+
+## r1060B · 告警必须走带外通道，不能让页面控制的 JSON 伪造（来源：agent-browser.dev/changelog 100,569B / `951ab4c7a03c`（v0.44.0 Security 条目），2026-12-03 r1060B 实拉；逐串命中 `Daemon warnings travel out of band, so page-controlled JSON can no longer forge postActionWarning or sessionSetupWarning` / `MCP tool arguments can no longer be read as global CLI flags` / `flag-shaped values in fields that are not passed literally are refused`）
+
+- **★daemon 告警与动作结果必须分通道**：`postActionWarning` / `sessionSetupWarning` 这类字段若和页面返回的 JSON 混在同一响应体里，恶意页面可以伪造"操作成功但有警告"来误导上层。现在告警带外传输，页面数据无法写入该字段。→ 判据：**任何"可信状态字段"都不能由不可信内容所在的同一通道承载**；设计输出协议时，把 status/warning/error 放独立信封，页面内容只进 data。
+- **★MCP 工具参数不能被解析成全局 CLI flag**：历史实现把工具参数拼回命令行，攻击者可在字段值里塞 `--config`、`--allowed-domains` 之类改变宿主策略；现在 flag 形状的值在非字面传递字段中直接拒绝。→ 判据：**"参数透传"等于把工具调用降级成命令注入**；工具层必须做类型化字段白名单，拒绝以 `-` 开头的策略型值。
+- **提升层**：安全（输出协议隔离）/ 工具（MCP 参数边界）。触发词：out of band、postActionWarning、sessionSetupWarning、page-controlled JSON、MCP arguments as global flags、flag-shaped values refused。
