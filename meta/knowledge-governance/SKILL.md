@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.71.0
+version: 1.72.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -768,3 +768,9 @@ modules: MI,KI
 - **★增量靠 mtime 水位线，零变更也要推进索引**：只处理"新文件或 mtime 晚于索引"的记录；本轮没有产出时不动正文，但仍刷新索引，并删掉已不存在文件的索引项。→ 判据：**不推进水位=下轮把同一批记录再扫一遍**；索引里留着已删除文件，下次会去读一个不存在的路径。**提升层**：工具（增量索引）/ 工作流。
 - **★"没有值得记的"要显式输出固定结论，且先排除四类噪声**：无高信号时只回 `No high-signal memory updates.`；写入前排除密钥/隐私、一次性指令、瞬时细节。→ 判据：**沉默会被误读成"忘了写"，硬凑一条又污染记忆**——固定结论让"本轮无更新"也成为可核对的事实；四类噪声是"看起来像记忆、实际不能复用"的主要来源。**提升层**：工作流 / 可复用 Skill（写入边界）。
 - **提升层**：工作流（增量与合并）/ 工具（mtime 索引）/ 可复用 Skill（记忆写入边界）。触发词：at most 12 bullets、semantic dedupe、newer mtime、refresh the index、remove entries for files that no longer exist、No high-signal memory updates、exclude one-off instructions。
+
+## r1071C · 引用解析键与展示名必须分离（来源：GitHub `obsidianmd/obsidian-skills`·`plugins/obsidian/skills/obsidian-markdown/SKILL.md` 6,120B / `f1c4ff5257d3`，2026-12-04 r1071C 实拉；逐串命中 `Links resolve by file name, not by the aliases property.` / `A bare [[Alias]] stays unresolved; write [[Note|Alias]] to show an alias.` / `Obsidian tracks renames automatically`）
+
+- **★引用按唯一键解析，别名只负责显示**：内部链接以文件名（唯一键）解析，`aliases` 只进入建议列表与展示；写 `[[Alias]]` 会悬空，必须 `[[真实文件名|别名]]`。→ 判据：**把展示名当解析键，改标题或换语言就断链**；键与名分离后，重命名可由系统统一改写，展示还能本地化。**提升层**：工作流（引用完整性）/ 可复用 Skill（知识库规范）。
+- **★迁移知识库先查"悬空链接"而不是先搬文件**：搬迁/改名/翻译前跑一次解析检查，列出未解析引用与孤立页；先修键，再动结构。→ 判据：**结构迁移最贵的不是复制，是事后发现一半链接指空**；解析检查是迁移的准入条件。**提升层**：工具（链接检查）/ 工作流（迁移门）。
+- **提升层**：工作流（引用完整性/迁移门）/ 可复用 Skill（键名分离规范）。触发词：resolve by file name、aliases not links、[[Note|Alias]]、dangling wikilink、rename tracked。

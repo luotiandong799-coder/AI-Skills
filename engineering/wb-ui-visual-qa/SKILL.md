@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.16.0
+version: 1.17.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -195,3 +195,10 @@ modules: VI
 - **★lab 与 field 并列，不能互相替代**：trace 采到的是实验室数据（可控环境、可复现），CrUX 给的是现场真实用户数据（真实设备/网络分布）；结论里两栏都写，并标明采样条件。→ 判据：**实验室 60fps 不代表用户不卡**——现场受低端机、弱网、缓存状态影响；只报一栏就是把"我这儿好"当成"大家都好"。**提升层**：工作流（性能验收口径）/ 模型（结论表述）。
 - **★控制台错误要带 source map 还原后的栈**：压缩产物里的报错必须还原到源文件与行列，否则"第 1 行第 48213 列"无法定位。→ 判据：**不能定位的报错等于没有报错**；source map 是让前端错误可行动的最低条件。**提升层**：工具（栈还原）/ 工作流（排障）。
 - **提升层**：工作流（双口径性能验收）/ 工具（trace、CrUX、source map）。触发词：lab vs field、CrUX real-user、trace insights、source-mapped stack。
+
+## r1071C · 默认吐旧范式是训练数据问题，用"原生优先 + 轻量降级"纠偏（来源：GitHub `GoogleChrome/modern-web-guidance-src` README 114,790B / `e3e7f7be4446`，2026-12-04 r1071C 实拉；逐串命中 `Coding agents often default to older patterns because LLM training data contains vast amounts of legacy code` / `bloated JavaScript for tasks that now have native, high-performance web platform solutions` / `Responsible Fallbacks` / `lightweight fallbacks instead of heavy polyfills or legacy libraries` / `legacy-scan .`）
+
+- **★先问"平台有没有原生做法"，再考虑库**：模型默认倾向训练数据里的旧写法（手写弹层、轮播、表单校验），先查原生能力（dialog/popover/`@supports`/原生 switch 等），确有缺口再上库。→ 判据：**旧范式不是"能用"，是"多背了一份 JS 与可访问性债"**；原生优先直接减少体积与状态 bug。**提升层**：模型（选型偏好）/ 工具（平台能力）。
+- **★降级要"轻"，不要"重 polyfill 或旧库"**：能力缺失时给最小 fallback（特性检测 + 简化实现），不引入整包 polyfill。→ 判据：**为 2% 的旧浏览器背 200KB 依赖，是拿多数用户的性能补贴少数场景**；轻降级把成本关在缺口内。**提升层**：工作流（兼容策略）/ 工具（特性检测）。
+- **★现代化要用扫描证据定位，不凭印象**：跑 `legacy-scan` 一类检查列出命中的旧模式文件与行，再按清单改；改完复跑看命中是否下降。→ 判据：**"感觉该升级了"无法验收**；以命中数为前后指标，现代化才有完成定义。**提升层**：工具（扫描）/ 工作流（前后对比）。
+- **提升层**：模型（原生优先）/ 工具（特性检测、legacy-scan）/ 工作流（轻降级、命中数验收）。触发词：legacy patterns、native platform first、responsible fallbacks、no heavy polyfill、legacy-scan。
