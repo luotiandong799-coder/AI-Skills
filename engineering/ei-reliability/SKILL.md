@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.10.0
+version: 3.11.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -906,3 +906,9 @@ version: 3.10.0
 - **★结果读取顺序是"结构化优先、stdout 兜底"**：`structuredContent.response` 是解析后的 CLI JSON；`stdout` **仅在无法解析成 JSON 时才出现**；`exitCode` 与 `stderr` **恒定存在**。→ 判据：**不要用 stdout 是否存在判断成败**——成功也可能没有 stdout（已结构化）；判断成败看 `exitCode`，取数据先看 `structuredContent`。
 - **★显式 `--config` 会替换默认发现，不是叠加**：子进程**只加载那一个文件**，用户级/项目级配置不再参与。→ 判据：**"我传了 config"不等于"我的其它设置还在"**——把安全策略放进被显式指定的那一份，否则会以为白名单生效而实际被整体替换掉；权限类设置走环境变量时也要确认子进程能继承。
 - **提升层**：工具（MCP 调用契约）/ 工作流（失败分类与重试）/ 安全（配置来源唯一性）。触发词：exit 0/1/2、unknown tool or invalid arguments、structuredContent.response、stdout only when unparsable、exitCode and stderr always、--config replaces discovery。
+
+## r1063A · 自动恢复要先过"验证门"再落盘：坏状态不能覆盖上一份好状态（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1063A 本轮 `.md` 实拉；逐串命中 `Optional validation prevents a bad restore from overwriting the previous good state` / `--restore --restore-check-text Dashboard` / `With the default --restore-save auto policy, failed restore or failed validation skips auto-save` / `AGENT_BROWSER_RESTORE_CHECK_URL` / `AGENT_BROWSER_RESTORE_CHECK_TEXT` / `AGENT_BROWSER_RESTORE_CHECK_FN` / `restoreSkippedOrigins`）
+- **★恢复不是"载入即用"，而是"载入→验证→才允许写回"**：`--restore-check-url` 匹 URL、`--restore-check-text` 要页面含指定文本、`--restore-check-fn` 要 JS 表达式为真；默认 `--restore-save auto` 下，**恢复失败或验证失败都会跳过自动保存**，所以一次坏恢复不会把上一份好状态覆盖掉。→ 判据：**自动持久化必须带"这次恢复算不算成功"的判据**；没有验证门的自动保存，等于用下一次启动的手滑覆盖唯一可用备份。
+- **★验证条件要绑"登录后才会出现的证据"**：官方示例用 `Dashboard` 文本，含义是"只有真的登进去了才算恢复成功"。→ 判据：**别拿 URL 200 或页面框架当成功**——登录页也 200；验证条件必须是"只有目标状态才有的内容/表达式"。
+- **★部分来源加载失败要按 origin 记账**：localStorage/sessionStorage 只在页面处于保存时的 origin 时写入，重定向/加载失败会跳过该 origin，其余继续，`state load` 在 `skippedOrigins` 列出，启动时 `--state/--restore` 在 `session info` 的 `restoreSkippedOrigins` 列出。→ 判据：**"状态恢复了"要按 origin 逐项核对**，整包成功/失败的说法会漏掉某个子域没恢复。
+- **提升层**：工作流（状态持久化验收）/ 工具（restore-check 三条件）。触发词：bad restore overwriting、restore-check-text、restore-check-fn、restore-save auto、skips auto-save、restoreSkippedOrigins。

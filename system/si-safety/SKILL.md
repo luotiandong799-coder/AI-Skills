@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.27.0
+version: 1.28.0
 module: SI
 modules: SI
 ---
@@ -303,3 +303,9 @@ modules: SI
 - **★超时方向决定安全性：60 秒自动 deny**：挂起的确认到期**自动拒绝**。→ 判据：**无人值守时默认动作只能是"不做"**——超时自动通过等于把"人没看见"当成"人同意了"，是所有审批流里最贵的一个默认值。
 - **★确认按"动作类别"授权，不按"整条命令"**：`--confirm-actions eval,download` 只把这些类别纳入闸门，其余照常。→ 判据：**闸门要能枚举到类别粒度**——整条命令一刀切会逼用户关掉闸门；类别过粗（如"所有写操作"）则会被疲劳批准。
 - **提升层**：工具（确认协议）/ 工作流（高危动作审批）。触发词：confirm-actions、confirmation_required、confirm/deny id、auto-deny after 60 seconds、fail-closed approval。
+
+## r1063A · 恢复键是文件名的一部分：字符集即注入面，路径穿越在入口就被拒（来源：同上 `agent-browser.dev/sessions`；逐串命中 `Session and restore names accept Unicode letters and numbers, hyphens, and underscores only` / `café-東京_7 is valid, while my session is rejected because it contains a space` / `agent-browser --session "../bad" --restore open example.com    # path traversal` / `agent-browser --session "foo/bar" ... # slashes` / `agent-browser session id --scope worktree --prefix my-project`）
+- **★会话名/恢复键只允许 Unicode 字母、数字、`-`、`_`**：空格、斜杠、`..` 一律拒绝，官方直接把 `../bad` 标成 path traversal。→ 判据：**任何会进文件名的用户输入都要用白名单字符集**，而不是"过滤掉几个危险字符"；状态文件按 `v2@.<restore-key>.<session-id>.json` 命名，键里一个斜杠就能改写入目录。
+- **★键要"生成"而不是"手拼"**：用 `session id --scope worktree --prefix <name>` 产出稳定键，作用域绑到工作树，避免同名项目互相覆盖。→ 判据：**稳定标识由工具生成、调用方只提供人类可读前缀**；手拼字符串是路径穿越与碰撞的共同来源。
+- **★验证要在"开始写之前"发生**：非法键直接拒绝启动，不会先建目录再失败。→ 判据：**校验位置越靠前，残留越少**；先落盘再校验，失败会留下半个状态目录。
+- **提升层**：安全（文件名注入）/ 工具（键生成）/ 可复用 Skill（标识规范）。触发词：Unicode letters and numbers、hyphens and underscores、path traversal、../bad、foo/bar、session id --scope worktree。

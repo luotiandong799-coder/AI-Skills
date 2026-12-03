@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.054.0
+version: 4.055.0
 agent_created: true
 module: EI
 modules: EI
@@ -10039,3 +10039,9 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★回读差异按"长度"报，不回显字段值**：页面改写时只报 `(length 10 → 14)`，warnings/errors 都不重复提交或观测到的值。→ 判据：**校验信息本身也要脱敏**——报"长度变了"足以定位，报原文等于把密码写进日志；自己写校验时照此办理。
 - **★这套检查不是所有后端都有**：Chrome/Firefox 会做，Safari/iOS/Ladybird 的 WebDriver 后端（仅 `fill`）**不跑**。→ 判据：**跨引擎的"填写成功"含义不同**——同一份脚本在 iOS 上过了，不代表值真的进去了；跨端验收要显式标注"该校验未执行"，不能默认等价。
 - **提升层**：工作流（写后校验）/ 工具（warning 语义）/ 可复用 Skill（表单自动化验收）。触发词：still succeeds and returns a warning、value_truncated、was changed by the page、could not verify the result、Safari/iOS/Ladybird do not run them、never repeat a field value。
+
+## r1063A · 持久化有三个触发点，且"有会话 ID"不等于"会持久化"（来源：同上 `agent-browser.dev/sessions`；逐串命中 `state is saved when the browser closes (explicit close, idle timeout, or daemon shutdown) and also periodically while the browser is open` / `Periodic autosave waits for commands to settle, then saves at most once per AGENT_BROWSER_AUTOSAVE_INTERVAL_MS (default 30000; set to 0 to save only on close)` / `A session ID by itself only isolates the daemon and does not enable persistence; without a restore key, shutdown discards transient browser state and open tabs` / `The daemon exits after one hour without commands or dashboard input by default` / `Headed, Safari/iOS WebDriver, and user-attached browsers are exempt from the default timeout; provider-owned cloud browsers are not`）
+- **★保存发生在关闭时 + 打开期间的周期点**：显式 `close`、空闲超时、daemon 关闭都会保存；浏览器开着时也周期保存（等命令静默后，最多每 30 秒一次，`0` 表示只在关闭时保存），所以"手关窗口"也留得下最近一份。→ 判据：**别把"我还没 close"当作"还没存"**；反过来，关键状态要在最后一个动作后留出一次静默，否则周期保存拿到的可能是动作中间态。
+- **★`--session` 只隔离 daemon，不启用持久化**：没有 restore key 时，关闭即丢弃瞬态状态与打开的标签。→ 判据：**"分了会话"与"存了状态"是两件事**，验收持久化要看重启后标签/登录态是否还在，而不是看 `session list` 里有几条。
+- **★空闲回收有默认 1 小时，但豁免名单要记住**：headed、Safari/iOS WebDriver、用户 attach 的浏览器不受默认超时；**provider 的云浏览器不豁免**。→ 判据：**长任务挂机的存活预期要按"谁拥有浏览器"分档**；把云浏览器当本地 headed 一样放着，一小时后会话就没了。
+- **提升层**：工作流（持久化时机）/ 工具（autosave 与 idle 语义）。触发词：saved when browser closes、periodically while open、AUTOSAVE_INTERVAL_MS 30000、session ID does not enable persistence、idle timeout one hour、provider browsers not exempt。
