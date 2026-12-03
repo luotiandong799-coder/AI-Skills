@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.6.0
+version: 2.7.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -296,3 +296,10 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★表单命令是"先校验、后写入"，错误码稳定可分支**：`fill/type/check/uncheck/select` 先检查目标，不可编辑/只读/禁用/不可勾选/选项不存在/歧义/非多选/值格式错分别返回 `not_editable`、`read_only`、`disabled`、`not_checkable`、`option_not_found`、`ambiguous`、`not_multiple`、`malformed_value`，**且不改动字段**；写入后页面又改值只报 warning。→ 判据：**自动化脚本按 code 分支（重试/换选择器/报人工），不要只看 success**；"填完再读回"仍是必要校验，warning 不算失败。
 - **★后台标签有三态，冻结的标签在执行前会被自动解冻**：`tab keep live [tab]` 全速、`tab keep throttled` 回默认节流、`tab keep frozen` 暂停到切回；daemon 在**任何命令落到该标签前**解冻，会话关闭时也解冻。→ 判据：**多标签并行时"后台标签不动"可能是节流不是失效**；要后台持续跑（轮询/长任务）用 `keep live`，要省资源用 `frozen`，别用 `sleep` 硬等。
 - **提升层**：工具（参数契约/错误码/标签调度）/ 工作流（并行标签编排）。触发词：Unknown flags rejected、arguments after -- literal、not_editable、option_not_found、ambiguous、not_multiple、malformed_value、without changing the field、tab keep live、tab keep frozen、unfreezes before command。
+
+## r1060C · 抓取走三层降级并记住成功层：直连 → 页内 → 命令重放（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`，2026-12-03 r1060C 实拉；逐串命中 `A run tries, in order: 1. direct HTTP, with cookies from the live session 2. the same request sent from the page, which adds the browser's own headers 3. a replay of the recorded commands, which reads the request the page sends` / `The next run starts at the tier that worked` / `Each request must stay on the flow's site, whatever --allowed-domains says` / `A direct request is sent only to a public address, checked when its host resolves and again on every redirect`）
+
+- **★同一抓取任务按"最轻可行层"降级，成功层要记住**：① 直连 HTTP（带活会话 cookie）→ ② 页面内发同一请求（自动补浏览器头）→ ③ 重放录制命令（读页面真正发出的请求）。下一轮**从上次成功的层开始**；传输错误或"被跳过"不算降级依据，只有站点侧原因（形状变了、4xx）才下移。→ 判据：**能直连就别开浏览器，直连被反爬/签名挡住再逐层加重量**；每次都从第一层重试等于白付浏览器成本。
+- **★站点边界是 flow 自己记的，不是 allowlist 给的**：每个请求必须留在录制时的站点内；`flow save` 按 public suffix 记 base domain，`a.vercel.app` 不放行 `b.vercel.app`；命令重放里每个 URL 都按浏览器解析方式检查（tab/换行/控制字符藏不住 host）。→ 判据：**"allowlist 放行"≠"这个 flow 可以跨站"**，重定向出站要拒绝。
+- **★直连只发公网地址，解析时与每次重定向各查一次**：解析到 loopback/私网/link-local（如 `169.254.169.254` 云元数据）直接拒绝、一个字节都不发；录制在 localhost 的 flow 只跑回环，本地 IP 的只跑本地，文件里记 `reach: loopback|local`。→ 判据：**SSRF 防护要卡"解析后的地址"而不是"域名字符串"**，DNS 重绑定与 302 都要复查。
+- **提升层**：工作流（抓取分层与预算）/ 工具（flow 复用）。触发词：direct HTTP first、in-page request、replay recorded commands、starts at the tier that worked、stay on the flow's site、public address only、169.254.169.254 refused、reach loopback。

@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.22.0
+version: 1.23.0
 module: SI
 modules: SI
 ---
@@ -257,3 +257,17 @@ modules: SI
 - **★daemon 告警与动作结果必须分通道**：`postActionWarning` / `sessionSetupWarning` 这类字段若和页面返回的 JSON 混在同一响应体里，恶意页面可以伪造"操作成功但有警告"来误导上层。现在告警带外传输，页面数据无法写入该字段。→ 判据：**任何"可信状态字段"都不能由不可信内容所在的同一通道承载**；设计输出协议时，把 status/warning/error 放独立信封，页面内容只进 data。
 - **★MCP 工具参数不能被解析成全局 CLI flag**：历史实现把工具参数拼回命令行，攻击者可在字段值里塞 `--config`、`--allowed-domains` 之类改变宿主策略；现在 flag 形状的值在非字面传递字段中直接拒绝。→ 判据：**"参数透传"等于把工具调用降级成命令注入**；工具层必须做类型化字段白名单，拒绝以 `-` 开头的策略型值。
 - **提升层**：安全（输出协议隔离）/ 工具（MCP 参数边界）。触发词：out of band、postActionWarning、sessionSetupWarning、page-controlled JSON、MCP arguments as global flags、flag-shaped values refused。
+
+## r1060C · 参数化的硬保证：值永不落地，密钥按"信号 + 编码 + 位置"三重擦除（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`（Saved flows → Params / Redaction），2026-12-03 r1060C 实拉；逐串命中 `a step never stores it as a literal` / `with source: typed` / `The step keeps a {{name}} placeholder and the file keeps no copy of the value` / `secret fields are redacted whatever their length` / `Any request that carried the value, as is or form-encoded, percent-encoded or JSON-escaped, is dropped` / `A value is encoded for where it lands`）
+
+- **★录制的输入一律变参数，文件里不留字面值**：键入值成为 `{{name}}`，来源标注 `typed`（用户输入）/ `query`（URL 查询值）/ `response`（从先前响应里取的 id 或 session key）；复用必须显式传参。短于 3 字符的值仍是参数，但**不在 URL/body 里替换**以免误伤无关文本；secret 字段不受长度限制一律脱敏。→ 判据：**"模板里没有密码"要靠结构保证，不靠人记得删**；参数化顺带让同一流程可换城市/关键词复用。
+- **★密钥识别看字段信号，不看字段名是否显眼**：`type=password`、`autocomplete=current-password/new-password/one-time-code/cc-*`，以及 name/id/label/placeholder/aria-label/selector 中含 `pass/secret/otp/pin/cvv/card` 都算 secret；粘贴进 secret 字段的整段内容也按 secret 处理。→ 判据：**无 label 的输入框也要覆盖**——读的是字段自身属性，不只是命令文本。
+- **★擦除要覆盖所有编码与所有位置**：同一密钥的原文、form-encoded、percent-encoded、JSON 转义形态都要匹配并整条丢弃；凭据类 query 参数（token/access_token/csrf/auth/apikey/signature/password）在命令 URL、起始 URL、Referer/Origin、写入里统一替换；分页游标（pageToken）与从响应回填的值保留。→ 判据：**只擦一处等于没擦**——日志、Referer、重放命令任意一处残留都会泄漏；落盘前做一次全量单遍扫描。
+- **提升层**：安全（凭据最小化）/ 可复用 Skill（参数化模板）。触发词：never stores it as a literal、{{name}} placeholder、source typed/query/response、redactedSteps、form-encoded、percent-encoded、JSON-escaped dropped、credential query params、pageToken kept。
+
+## r1060C · 写入要按"显式/疑似"分级，再按单条 id 授权（来源：同上（Saved flows → Writes））；逐串命中 `explicit` / `suspected: A GET whose path has a whole segment of logout, signout, unsubscribe, delete, remove, /address` / `A write --allow-write does not cover is never sent silently: the run stops with a confirmation request` / `confirm approves one write at a time` / `Each write is a policy action named flow_write:` / `A write never follows a redirect, including a 307 or 308` / `A write rejected with another 4xx was not applied`
+
+- **★非 GET 不都是写，GET 也可能是写**：显式写 = 除 GET/HEAD/OPTIONS 外的请求（GraphQL query 除外）；**疑似写 = 路径里有整段 `logout/signout/unsubscribe/delete/remove/address` 的 GET**。→ 判据：**按方法判写会漏掉"点链接就退订/删地址"**；疑似写要和显式写一样走授权。
+- **★授权粒度是"单条写 + 一次性确认"，不是全局开关**：`--allow-write` 接受 `all` 或 write id 列表；未覆盖的写不静默发送，而是停下请求确认，`confirm` 一次只批一条；每条写还是策略动作 `flow_write:<id>`，可被 action policy 拒绝或要求二次确认。→ 判据：**批量放行等于放弃审计**；高风险写要能逐条拒。
+- **★写的失败语义按状态码分三类**：4xx（非 408）= 未被应用，可换层重发；5xx/408/重定向/2xx-非-JSON = `outcome_unknown`，**永不重发**；2xx-JSON 但形状不同 = `write_applied`，也不再发。写**从不跟随重定向**（307/308 即答案）。→ 判据：**"没收到响应"与"没执行"是两件事**；先查站点再决定，重试可能造成重复下单。
+- **提升层**：安全（写入授权）/ 工作流（失败分类）。触发词：explicit vs suspected write、logout/delete/remove GET、--allow-write ids、approves one write at a time、flow_write:、never follows redirect、4xx not applied、outcome_unknown、write_applied。
