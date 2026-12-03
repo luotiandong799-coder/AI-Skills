@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.147.0
+version: 1.148.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -544,3 +544,20 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★文件懒创建，术语当场写，不批量攒**：第一个术语定下来才建 `GLOSSARY.md`，第一条 ADR 需要才建 `docs/adr/`；术语一解决就**在当下**写进去，不要"等这一轮结束统一整理"。→ 判据：**批量整理时你记的是"整理时的理解"，不是"决定时的理解"**；而且未落盘的术语会在下一轮对话里被重新定义一次。
 - **★四种介入动作，其中"与代码对账"最容易被跳过**：① **拿术语表挑战用词**——"你的表里 cancellation 指 X，你现在似乎在说 Y，到底是哪个？"② **给模糊词一个精确的规范候选**——"你说的 account 是 Customer 还是 User？"③ **用具体场景压边界**——编一个边缘情形，逼出概念之间的分界；④ **与代码交叉核对**——用户描述的行为和代码不一致时，把矛盾摆出来："代码撤的是整单，你刚说可以部分撤，哪个对？"→ 判据：**前三样产出的是一致说法，第四样产出的是"说法与事实"的一致**；只做前三样，会得到一份漂亮但和系统无关的词汇表。
 - **提升层**：可复用 Skill（领域文档维护）/ 工作流。触发词：术语表只装术语、零实现细节、ADR 三条件、难逆、无上下文会困惑、真实权衡、缺一即跳过、懒创建、当场写不批量、与代码对账、部分撤销矛盾。
+
+## r1067C · ADR 的演进是"新写一条 + 删旧一条"，不是改旧条目（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/domain-modeling/ADR-FORMAT.md 2,981B `76f8be226ec3`，2026-12-04 r1067C 一手 raw 实拉；逐串命中 `The code says _what_ the app does, and stays the source of truth for it. An ADR adds _why_.` / `write a new ADR for the new decision, list the old approach in its Considered Options ("we did this, and dropped it, because..."), and delete the old ADR.` / `Git keeps it.` / `An ADR can be a single paragraph.` / `The value is in recording *that* a decision was made and *why*, not in filling out sections.`；与 §r1067B 分工——那条管"什么时候才配提 ADR"，本条管**提了之后怎么改、写多长**）
+
+- **★决定改变时写新 ADR、旧做法进 `Considered Options`、删掉旧 ADR**：代码是"应用做什么"的真源，ADR 只补"为什么"；代码已经离开旧决定后，**不要改写旧 ADR**——新开一条记新决定，在 `Considered Options` 里写明"我们曾这样做，后来因为……放弃了"，然后删除旧文件（git 保留历史）。→ 判据：**ADR 是当时决策的快照，不是随代码滚动的文档**；改旧条目等于篡改历史，后来人无法判断"这个理由现在还成立吗"。
+- **★ADR 可以只有一段话，价值在"记下了这个决定及理由"，不在填满小节**：正文 1–3 句说清背景、决定了什么、为什么即可；`Considered Options` 与 `Consequences` 只在**真正有价值**时才加——被拒的备选值得记才记，下游影响不显然才写。→ 判据：**一段话的 ADR 是合格品，五段式的空壳不是**；模板越满，越容易把"填表"当成"想清楚了"。
+
+## r1067C · ADR 该记什么：显式的"不做"、刻意偏离显然路径、代码里看不见的约束（来源：同上 `ADR-FORMAT.md`；逐串命中 `The explicit no-s are as valuable as the yes-s.` / `Deliberate deviations from the obvious path` / `Anything where a reasonable reader would assume the opposite. These stop the next engineer from "fixing" something that was deliberate.` / `Constraints not visible in the code.` / `We can't use AWS because of compliance requirements.` / `Rejected alternatives when the rejection is non-obvious.`）
+
+- **★合格内容分六类，其中三类是"代码里读不出来"的**：① 架构形状（monorepo、写模型事件溯源）② 上下文之间的集成方式（领域事件而非同步 HTTP）③ 带锁定的技术选型（数据库/消息总线/认证/部署目标，换一次要一个季度的那种，不是每个库）④ **边界与范围决定**——"客户数据归 Customer 上下文，其他上下文只按 ID 引用"，**显式的不做和做一样有价值** ⑤ **刻意偏离显然路径**——"我们用裸 SQL 不用 ORM，因为 X"，防止下一个人把有意为之的东西当 bug"修好" ⑥ **代码里看不见的约束**——合规不能用某云、合作方 API 要求 200ms 内。→ 判据：**"读者会不会 assume 相反"是入选标准**；一条决定若代码本身就能读懂，写进 ADR 只是重复。
+- **★非显然的被拒备选要留档，否则六个月后会有人再提一遍**：考虑过 GraphQL 最后选 REST，且理由是微妙的——把 GraphQL 写进 `Considered Options`；理由显然（比如团队没人会）就不用记。→ 判据：**留档的成本是一次书写，不留的成本是每半年重新辩论一次**。
+- **提升层**：可复用 Skill（决策记录）/ 工作流（决策演进）。触发词：ADR 演进、新写一条删旧一条、Considered Options、git 保留历史、一段话 ADR、显式的不做、刻意偏离显然路径、代码里看不见的约束、非显然被拒备选。
+
+## r1067C · 交接文档要带"建议技能"段：点名下一个 agent 该调用哪些技能（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/handoff/SKILL.md 940B `4cbb043950da`，2026-12-04 r1067C 一手 raw 实拉；逐串命中 `Include a "suggested skills" section in the document, naming which skills the next agent should call the Skill tool for.` / `Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead.`；与 §r1065C 分工——那条管落盘位置与脱敏，本条管**正文里放什么指针**）
+
+- **★交接文档必须有 `suggested skills` 段，按名字点名下一个 agent 该调用哪些技能**：接手者最贵的动作不是读文档，是**不知道有哪些工具可用、该在什么时候用**；点名到技能名（不是描述一遍方法），等于把"下一段该走的流程"也交接了。→ 判据：**交接只给状态不给手段，接手者会用自己的默认做法重做一遍**；技能名是指针，方法正文仍留在技能里。
+- **★已在其他工件里的内容一律引用，不复制**：spec、计划、ADR、issue、commit、diff 里已经写过的，用路径或 URL 指过去。→ 判据：**交接文档里出现第二份 spec，从那天起就有两个版本**；复制的那一刻就开始分叉。
+- **提升层**：可复用 Skill（交接文书）/ 工作流。触发词：suggested skills、建议技能段、点名技能、引用不复制、spec/plan/ADR/issue/commit/diff 用路径指。
