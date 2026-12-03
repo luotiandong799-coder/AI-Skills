@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.490.0
+version: 2.489.0
 agent_created: true
 module: VI
 modules: VI
@@ -758,10 +758,3 @@ modules: VI
 - **★成功 ≠ 已验证**：某层后来拿到了符合录制形状的数据，可以返回 `ok: true`，但若前面某层已看到形状变化，响应要带 `verified: false` 与 drift 位置（层/步骤），flow 标记 unverified。→ 判据：**交付物里"数据拿到了"与"口径没漂"是两个字段**；下游用数据前先看 verified，别只看 ok。
 - **★漂移要报"缺了哪个键、列表跑到哪去了"**：错误信息点名录制时的键，并在列表出现在别处时给出位置；主列表路径随每个请求保存，嵌套更深的列表也要校验。→ 判据：**漂移报告不写键名就无法修**；只报"shape mismatch"等于把排查成本丢给下一次。
 - **提升层**：可复用 Skill（输出形状校验）/ 工作流（先验形状再用数）。触发词：recorded shape、missing list is drift、present and empty is empty result、silently wrong empty answer、verified false、successful run vs verified flow、main list path。
-
-## r1062A · 无障碍审计要"自带引擎、不走页面通道"：内置 axe 免 CDN、结果不经页面消息合并、iframe 违规保留帧选择器路径（来源：agent-browser.dev/commands（`## Accessibility audits` 段）本轮 `.md` 实拉，2026-12-03 r1062A；逐串命中 `The vendored engine works without a CDN request and runs under strict page CSP` / `It runs private partial audits across the page's frame tree and merges serialized results without page messaging` / `so page-provided window.axe values remain intact and iframe violations retain their frame selector paths` / `Accessibility audits require a CDP browser and are not available with Safari, iOS, or Ladybird WebDriver sessions`）
-- **★审计引擎要随工具内置，不依赖页面加载 CDN**：内置（vendored）的 axe 引擎**不发 CDN 请求**，在**严格 CSP** 的页面上也能跑。→ 判据：**"审计脚本注入不进去"多半是 CSP，不是页面有问题**；依赖 `cdn.jsdelivr` 的注入方案在严格站点上必然失败，而失败会被误读成"零违规"。
-- **★结果合并走工具侧，不走页面消息，页面自带的 `window.axe` 不被覆盖**：审计**在页面 frame tree 上做私有分片、序列化后在工具侧合并**，不经页面消息通道。→ 判据：**审计结果不能被被测页面篡改**——页面若自带同名全局对象或能监听消息，走页面通道的合并就是一条可被污染的取证链；"页面说自己合规"永远不算证据。
-- **★iframe 违规必须保留 frame selector 路径，否则定位不到人**：合并后的结果保留 axe 的 `target` 选择器路径数组，**嵌套数组表示 shadow DOM 边界，多项表示 frame 边界**。→ 判据：**跨帧结果要带"从哪个帧进来"的路径**；只报规则名与节点描述，等于把一条本可修复的问题变成无法复现的清单项。
-- **★能力边界先确认：审计要 CDP 浏览器**，Safari / iOS / Ladybird 的 WebDriver 会话不可用。→ 判据：**"没有违规"与"没跑成"必须分开报**；引擎不支持时应显式标注未执行，不能输出空结果当通过。
-- **提升层**：工具（审计引擎）/ 工作流（a11y 取证）/ 可复用 Skill（前端验收清单）。触发词：vendored axe、no CDN request、strict page CSP、without page messaging、window.axe intact、frame selector paths、shadow DOM nested arrays、CDP required、Safari/iOS/Ladybird unsupported。

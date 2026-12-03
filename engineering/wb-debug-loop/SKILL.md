@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.407.0
+version: 1.408.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -744,3 +744,9 @@ modules: RI,TI
 - **★挂起信号在 `warning` 字段里，不要等超时**：有 pending dialog 时命令响应带 `warning`（含类型与消息），据此立即 `dialog accept` / `dialog dismiss` 恢复。→ 判据：**把 warning 当"可忽略提示"会让后续命令全部排队到超时**；见到 dialog 类型就当场处置。
 - **★prompt 的接受要带文本**：`dialog accept "prompt text"` 才能把值填进去，空 accept 只确认不填值。→ 判据：**测表单提交类流程时，先断言 prompt 文案再决定填什么**，否则测的是空输入分支。
 - **提升层**：工具（对话框策略）/ 工作流（阻断类验收）。触发词：alert beforeunload auto accepted、confirm prompt explicit、--no-auto-dialog、AGENT_BROWSER_NO_AUTO_DIALOG、warning field dialog type、dialog accept prompt text。
+
+## r1062A · HAR 是"守护进程内存里的录制"：close/idle 即失，导出失败≠录制没了，内容粒度决定体积与泄密面（来源：agent-browser.dev/commands（`## Network` 段）本轮 `.md` 实拉，2026-12-03 r1062A；逐串命中 `network har start  # Start HAR recording (embeds text response bodies)` / `--content all  # Embed all response bodies (binary as base64)` / `--content none # Metadata only, no bodies` / `If HAR export fails, recording and captured requests remain available. Fix the destination and retry network har stop` / `network har stop fails with no_har_recording when no recording is active, for example after a daemon restart (close or idle shutdown)`）
+- **★录制活在 daemon 进程里，`close` 或空闲回收就让录制消失**：无录制时 `har stop` 报 `no_har_recording`。→ 判据：**"停在正确的时刻导出"是流程设计的一部分**——把 `har stop` 放在会话收尾之后，等于必然拿不到；长流程里要在关闭前显式落盘，且把 `no_har_recording` 当作"录制从未开始或已被回收"，而不是"没有请求"。
+- **★导出失败与录制丢失是两件事**：写目标不可写时，**录制与已捕获请求仍在**，修好路径重试 `har stop` 即可。→ 判据：**失败信息要区分"数据在、写不出"与"数据没了"**；前者换路径重试，后者只能重跑。把两者混成一个"导出失败"，会让人白白重放整段流量。
+- **★内容粒度是三档，不是布尔**：默认只嵌入**文本响应体**；`--content all` 连二进制一起 base64 落盘；`--content none` 只留元数据。→ 判据：**HAR 是"完整的响应体归档"，等于把 token、Cookie、个人信息一起写进文件**——对外分享/入库前必须按 `none` 或脱敏处理；反过来，排查渲染问题需要 body 时 `none` 又不够，粒度要按用途选。
+- **提升层**：工作流（网络取证生命周期）/ 工具（HAR 三档）/ 安全（响应体归档面）。触发词：har start、embeds text response bodies、--content all base64、--content none、no_har_recording、daemon restart、export fails but recording remains。
