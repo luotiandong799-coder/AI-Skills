@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.366.0
+version: 1.367.0
 module: KI
 modules: KI
 ---
@@ -898,3 +898,26 @@ modules: KI
 - **★不剪枝的默认结局是沉积（sediment）**：加笔感觉安全、删笔感觉冒险，于是陈旧层一层层落下来，最后要打钻才能找到还活着的部分。→ 判据：**定期问"这行还和本文档要做的事有关吗"**，两种失效：从来不相关（纯叙述、本该外置的分支）与已经过时。
 - **★no-op 按"是否改变模型默认行为"判，且这是模型相对而非读者相对的判断**：一句模型本来就会照做的话，付了负载却什么也没说。→ 判据：**两个人吵某句是不是废话，其实是在吵默认行为是什么**——用跑一遍文档来定，不用辩论；判失败就**整句删掉，别抠字**（抠完还是同一句废话）。
 - **提升层**：可复用 Skill（剪枝纪律）/ 上下文管理（缓存与沉积）。触发词：single source of truth、duplication、environment is a source of truth、document restating it is a cache、unwritten convention、reason behind a choice、gotcha、relevance、sediment、no-ops、obeys by default、model-relative、delete the whole sentence。
+## r1065B · 调用方式不是"权限开关"，是两种负载的交换：model-invoked 付常驻 description 换可发现性，user-invoked 省上下文但由人当索引（来源：github.com/mattpocock/skills `skills/productivity/writing-for-agents/SKILL-MECHANICS.md` 2,629B / `c768e6307c7c`，2026-12-04 r1065B 一手 raw 实拉；逐串命中 `Two choices, trading the two loads` / `A model-invoked skill keeps a description, so the agent can fire it autonomously, and other skills can reach it` / `model-invocation always includes user reach; a description only ever adds agent discovery, never removes the human's` / `permanent context load in exchange for discoverability` / `A user-invoked skill strips the description from the agent's reach ... Zero context load, but it spends cognitive load` / `Pick model-invocation only when the agent must reach the skill on its own, or another skill must`）
+- **★两个方向不是对称的：model-invoked 一定包含"人也能用"，user-invoked 一定排除"模型能用"**：`description` 只增加 agent 发现，从不减少人的可达。→ 判据：**"怕模型乱触发"不是选 user-invoked 的充分理由**——先问"模型该不该自己找到它"，不该才关；关了之后人也只能靠记名字。
+- **★选择标准只有两条：agent 必须能自己触发，或别的技能必须能调到它**；两条都不成立就设 `disable-model-invocation: true`，别再为它付每轮的上下文费。→ 判据：**"它偶尔也会被自动用到"不是理由**，偶发自动触发正是 description 要常驻全场的代价所在。
+- **★user-invoked 的 description 换了读者：从"模型触发面"变成"给人看的一行摘要"，触发分支清单要删掉**。→ 判据：**同一段文字不可能同时服务两种读者**；关掉模型调用还留着"Use when…"分支列表，等于写给人看模型语法。
+- **提升层**：可复用 Skill（调用方式选型）/ 上下文管理（负载交换）。触发词：two loads、model-invoked、user-invoked、disable-model-invocation、permanent context load、discoverability、model-invocation includes user reach、description human-facing、trigger lists stripped。
+
+## r1065B · 共享参考的放置是道判定树：能放 model-invoked 技能里，就别放"两个 user-invoked 都要"的位置——那里根本放不住（来源：同上 `SKILL-MECHANICS.md`；逐串命中 `A model-invoked skill whose content is all reference is also one home for shared reference: another skill can invoke it, so reference needed by several skills lives in one place` / `Shared reference that two user-invoked skills both need can live in neither: with no descriptions, neither can fire the other` / `Push it to a plain file outside the skill system: external reference any skill can point at`）
+- **★"纯参考型 model-invoked 技能"是共享参考的正规住所**：它可被别的技能调用，于是多技能共用的参考只存一份。→ 判据：**"这份参考被三处用"先找可被调用的住所**，别复制三份。
+- **★两个 user-invoked 技能都需要同一份参考时，它谁家都放不了**：两者都没有 description，谁也触发不了谁。→ 判据：**"互相引用"在无 description 的世界里不成立**；硬塞进其中一个，另一个只能靠人复制。
+- **★这种参考要下沉成技能系统之外的普通文件**，任何技能都能用路径指过去。→ 判据：**放置位置由"谁能调到"决定，不由"内容属于谁"决定**——这是技能库分层的第一性问题。
+- **提升层**：可复用 Skill（参考放置）/ 治理（单一副本）。触发词：shared reference、one home、all reference skill、fire the other、no descriptions、plain file outside the skill system、external reference any skill can point at。
+
+## r1065B · 认知负载堆到记不住时用"路由技能"收口：一个 user-invoked 记住其余全部；它只能提示，不能替你触发（来源：同上 `SKILL-MECHANICS.md`；逐串命中 `When user-invoked skills multiply past what you can remember, that piled-up cognitive load is cured by a router skill` / `one user-invoked skill that names the others and when to reach for each, so the human has one skill to remember instead of many` / `It can only hint, never fire them: user-invoked skills have no description, so nothing but the human can reach them`）
+- **★路由技能的职责是"替人记索引"，不是"替人执行"**：它列出其余技能与各自何时用，把 N 个记忆点压成 1 个。→ 判据：**判断该不该建路由，看"人是否已经在靠记忆硬扛"**，不看技能总数。
+- **★它只能提示，不能触发**：被它点名的都是 user-invoked，没有 description，除了人谁也到不了。→ 判据：**把路由技能写成"自动分发器"必然失效**——它没有那个能力，只能让人的下一步更省力。
+- **★路由层与被路由层不能同型级联**（与既有"编排只给 user-invoked、编排层间不得互调"一致）：路由是人的入口，不是模型的编排器。→ 判据：**想让模型自动选技能，就该把目标技能改成 model-invoked 并写好 description**，而不是在路由里堆 if。
+- **提升层**：可复用 Skill（路由技能）/ 治理（认知负载收口）。触发词：router skill、piles of user-invoked、one skill to remember、names the others and when to reach for each、can only hint never fire、no description nothing but the human。
+
+## r1065B · 拆分按"调用面"而不是"内容长度"：有独立先导词能自触发、或被别的技能需要，才拆出 model-invoked 并付常驻描述费（来源：同上 `SKILL-MECHANICS.md`；逐串命中 `split off a model-invoked skill when you have a distinct leading word that should trigger it on its own (a trigger word you actually use in your prompts), or another skill must reach it` / `You pay context load for the new always-loaded description, so that independent reach has to be worth it`）
+- **★拆出的门槛是"独立可达性"**：①存在一个你真的会在提示词里用的先导词，能单独触发它；②或别的技能必须调到它。→ 判据：**"这块内容挺大"不是拆分理由**——大而只在本流程里用，拆出去只是多一次取用。
+- **★拆分的价格是新增一条常驻 description**，所以要问"这份独立可达值不值这条常驻成本"。→ 判据：**拆完先看 description 有没有真的带来新的触发路径**；没有就是把内联成本换成了常驻成本。
+- **★序列拆分与调用拆分是两把刀**：按序列拆治"提前完成"，按调用拆治"独立可达"，别用一把刀的理由去做另一把刀的事。→ 判据：**先说是哪种病，再选拆法**。
+- **提升层**：可复用 Skill（拆分决策）/ 上下文管理（常驻成本）。触发词：split by invocation、distinct leading word、trigger it on its own、another skill must reach it、always-loaded description、independent reach worth it、sequence cut vs invocation cut。
