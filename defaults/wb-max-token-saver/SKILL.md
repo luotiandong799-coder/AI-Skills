@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.153.0
+version: 1.154.0
 module: CI
 modules: CI
 ---
@@ -556,3 +556,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★树要带"可引用编号"才有用**：每节点一个 ref，后续操作引用编号，不再回查原结构。→ 判据：**省 token 后还能否直接发起下一步操作**；不能，就只是摘要不是可用表示。
 - **★"给模型看"与"给程序读"分开**：程序间交换用 JSON，进上下文用紧凑文本。→ 判据：**同一数据两种序列化并存时，进 prompt 的那份必须是文本版**。
 - **提升层**：工具（输出序列化）/ 可复用 Skill（上下文预算）。触发词：compact text output、fewer tokens than JSON、200-400 vs 3000-5000、accessibility tree with refs、deterministic element selection。
+
+## r1055A · 重复截图要"未变即不返回"，大盘响应要"服务端先裁字段"（来源：agent-browser.dev/files 4,275B / `0a2a220aafed` + /network 30,752B / `5c9b0d2051d8`，2026-12-03 r1055A 实拉；逐串命中 `Prefer --if-changed for repeated captures: skipping unchanged images is the most token-efficient option` / `later unchanged captures omit it` / `JSON includes changed, revision, and pixelChangeRatio` / `--fields returns only those fields. Use them to keep large responses out of the agent's context` / `Unknown field names fail with the list of valid ones`）
+- **★周期性截图默认开"未变即省略"**：`--if-changed` 首次给路径，之后未变就不返回图片，只给 `changed/revision/pixelChangeRatio`；`--threshold` 会隐含开启并把小幅变化当未变。→ 判据：**同一页面反复截图的成本应按"变化次数"计，不按"截图次数"计**；不判断变化就每次都把整张图塞进上下文，是最贵的省事。
+- **★大响应在工具侧裁剪，不要拉回来再让模型挑**：`--where` 过滤条目、`--fields a,b.c` 只回指定字段、`--limit n` 限条数。→ 判据：**"先取全量再总结"应改成"查询时就只要需要的字段"**；裁剪发生在数据源侧，token 才真的不产生。
+- **★裁剪参数拼错要显式失败**：未知字段名报错并列出合法字段，而不是静默返回空集。→ 判据：**空结果必须能区分"真没有"与"字段名写错"**，否则会把参数错误当成业务结论。
+- **★抓包落盘也要分级**：HAR 默认把文本类响应体内嵌（单条上限 2 MB），`--content none` 只留尺寸与 MIME；含 cookie/token 的 HAR 按敏感文件对待。→ 判据：**为了"以后可能要看"而全量抓响应体，是把存储和泄露面一起放大**。
+- **提升层**：工具（截图/查询裁剪）/ 工作流（上下文预算）。触发词：--if-changed、pixelChangeRatio、skipping unchanged images、--fields、--where、--limit、unknown field names、HAR --content none、2 MB per body。
+

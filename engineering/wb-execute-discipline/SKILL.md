@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等
-version: 4.043.0
+version: 4.044.0
 agent_created: true
 module: EI
 modules: EI
@@ -9953,3 +9953,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★启动期设置的改动要先关守护进程；移除是会话级全局动作**：`--init-script`/`--extension` 属启动选项，daemon 在跑时改不了，先 close；`removeinitscript` 会从所有已开 tab 移除该脚本，并阻止它被重放进未来 tab（标识符在整个会话内有效）。→ 判据：**"移除"不是关掉某个 tab 的开关**，写清理逻辑时要知道它会波及全部页面。
 - **★能力边界要提前认清，高权限输入只从可信路径来**：扩展只在本地 Chromium 生效，CDP 连接、云浏览器、Lightpanda 都不支持；init script 与扩展在页面上下文里是高权限代码，只能加载可信本地路径。→ 判据：**换执行后端前先查"这个能力还在不在"**；把"本地能跑"当成"云上也能跑"，会在迁移时静默丢功能。
 - **提升层**：工具（启动期注入）/ 工作流（预置状态的正确顺序）。触发词：init script before page JavaScript、runtime registration unsupported、future documents、removeinitscript every open tab、launch-time options、CDP cloud Lightpanda unsupported。
+
+## r1055A · 回放执行的三道闸：形状漂移要判死、写只发一次、直连只去公网（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`，2026-12-03 r1055A 实拉；逐串命中 `A recorded list that is missing from the response, or no longer a list, is drift, even when the answer looks empty, because a missed drift returns a silently wrong empty answer` / `A write that may have been sent is never sent again` / `outcome_unknown` / `write_applied` / `A direct request is sent only to a public address, checked when its host resolves and again on every redirect` / `169.254.169.254` / `address_refused`）
+- **★"结构变了"必须报 drift，不能当空结果**：录制时的主列表在新响应里缺失或不再是列表 = drift（即使看起来是空的），因为**漏判 drift 会返回静默错误的空答案**；列表存在但为空是合法空结果，不能混为一谈。→ 判据：**"查无数据"与"接口改版"要用结构判据分开**——只比"有没有值"必然把改版读成没数据。
+- **★写操作只有一次机会**：网络错误、5xx、408、重定向、2xx 但非 JSON（如登录页/人机挑战页）都算 `outcome_unknown`，**绝不换传输层重发**；只有 4xx 明确拒绝才可降级重试；2xx JSON 但形状不同 = `write_applied`（已生效，不得重复）。→ 判据：**"没拿到响应"不等于"没执行"**——重试写请求是在赌服务端没收到，赌错就是重复下单/重复提交。
+- **★直连前按解析结果做地址准入，且每次重定向重查**：只向公网地址发请求；解析到 loopback/private/link-local（含 `169.254.169.254` 云元数据）直接 `address_refused`，一个字节都不发；`localhost` 录的流程只允许 loopback，本地流程永不打云元数据段。→ 判据：**SSRF 防御要在"连接前"按解析结果判定**，不是看 URL 字面；DNS 可变，每次重定向都要重判。
+- **提升层**：工作流（回放可靠性）/ 工具（写幂等与地址准入）。触发词：drift、recorded list missing、silently wrong empty answer、present but empty、write sent once、outcome_unknown、write_applied、4xx retry、public address、every redirect、169.254.169.254、address_refused、loopback flow。
+

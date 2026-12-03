@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.482.0
+version: 2.483.0
 agent_created: true
 module: VI
 modules: VI
@@ -706,3 +706,11 @@ modules: VI
 - **★跨域 mock 不是"能返回就行"**：要显式声明允许的 origin，mock 只为该 origin 应答 CORS 预检；不声明时跨域读会被浏览器拦。→ 判据：**mock 生效但页面读不到 = 少了 allow-origin，不是 mock 没命中**。
 - **★按资源类型精确拦截**：`*` + `--resource-type script --abort` 用于验证"脚本被禁时页面还能不能用"。→ 判据：**拦截规则要写清"拦谁、拦什么类型"**，全站 abort 会把网络因素和渲染因素混在一起。
 - **提升层**：工具（验证桩）/ 工作流（前置条件顺序）。触发词：about:blank、routes time to register、allow-origin、preflights、resource-type script。
+
+## r1055A · 证明"动作生效"要用同参基线 diff，而不是再看一眼（来源：agent-browser.dev/diffing 7,703B / `bb7375a1e325`，2026-12-03 r1055A 本轮 `.md` 实拉；逐串命中 `compares against the most recent snapshot taken on this tab` / `A bare diff snapshot captures with the options of the last snapshot ... so it compares like with like` / `Naming an option that differs fails with baseline_mismatch` / `With no earlier snapshot on the tab it fails with no_baseline` / `If the baseline and current images have different dimensions, the command reports a dimension mismatch` / `The command navigates to the first URL, captures state, then navigates to the second URL` / `After completion, the browser remains on the second URL`）
+- **★比较器要自动承接"上一次同参快照"，不是人肉记忆基线**：裸 `diff snapshot` 用上次快照的 `-i/-s/-c/-d/-u` 重新抓，保证 like-for-like；**换选项或跨 frame 直接 `baseline_mismatch`，没有历史快照 `no_baseline`**。→ 判据：**"改完看起来对了"不算验证**——要有 before/after 的结构 diff（`+`/`-` 行 + 增删/未变计数），且两侧抓取参数完全一致。
+- **★页面级 diff 的等待策略只有三档，表达不了业务条件**：`diff url` 只接受 `load` / `domcontentloaded` / `networkidle`；要等选择器/文本/URL/JS 条件，必须拆成 `open` + `wait` 各自抓快照再比。→ 判据：**"等不到就调大超时"是错解**——SSE/WebSocket/轮询页面 `networkidle` 永不收敛，应用条件只能用显式 `wait`。
+- **★视觉 diff 先判可比性再判差异**：尺寸不同直接报 dimension mismatch，不做像素比较；阈值默认 0.1，输出差异像素数与不匹配百分比。→ 判据：**尺寸变了就不是"改了哪里"而是"换了版式"**，先对齐视口再谈像素差。
+- **★diff 有现场副作用**：`diff url` 结束后浏览器停在第二个 URL。→ 判据：**比较完要显式回切目标页再继续操作**，否则后续动作打在对照页上。
+- **提升层**：工作流（动作后验证）/ 工具（diff 语义）。触发词：diff snapshot、like with like、baseline_mismatch、no_baseline、file_not_found、dimension mismatch、pixel mismatch percentage、wait-until 三档、remains on the second URL。
+

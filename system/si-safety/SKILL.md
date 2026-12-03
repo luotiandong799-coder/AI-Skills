@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.10.0
+version: 1.11.0
 module: SI
 modules: SI
 ---
@@ -124,3 +124,11 @@ modules: SI
 - **★错误脱敏按出口分级，不是一刀切**：凭据解析、浏览器启动与 launch mutation 的错误，**省略插件返回的错误文本与不支持的协议值**；插件可 opt-in 一条 `userMessage`（trim 后非空、≤240 字符、无控制符/bidi/行分隔符）；原始 `error` 与 stderr **始终 redacted**；而 manifest 发现与 `plugin run` **保留细节**。→ 判据：**面向用户/进日志的出口要脱敏，开发者排障出口要保真**——一个出口全脱敏就查不出，全保真就泄密。
 - **★脱敏不是隔离，配置不是保险箱**：插件仍是受信任的本地可执行文件，redaction 不提供沙箱；API token、vault token、密码不要写进插件 `args`，走厂商 CLI 登录、keychain、环境或会话机制。
 - **提升层**：工具（插件契约与脱敏）/ 工作流（扩展信任面分级）/ 可复用 Skill（"按出口分级脱敏"）。触发词：stdin one JSON request、manifest capabilities、--capability no-manifest、error text omitted、userMessage 240 characters、stderr redacted、plugin run keeps details、does not sandbox。
+
+## r1055A · 回放文件不是第二个凭据库：只存占位符，秘密值一律打码（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`，2026-12-03 r1055A 实拉；逐串命中 `It never saves cookies, authorization, or token and CSRF headers. Each run reads cookies from the live session` / `A value typed into a secret field is stored as {{secret}} and listed in redactedSteps` / `Values shorter than three characters are still params but are not replaced inside request URLs and bodies` / `Any request that carried the value ... is dropped from the flow` / `a credential query parameter, such as token, access_token, csrf, auth, apikey, signature or password` / `pagination cursors like pageToken are kept`）
+- **★认证材料不进回放文件，只从活会话取**：保存的流程**从不写 cookie、`authorization`、token 与 CSRF 头**，每次运行读当前浏览器的 cookie。→ 判据：**回放文件能否被单独拿走复用**——能，就说明它把凭据复制了一份；"为了方便离线跑"而存 auth 头是红线。
+- **★输入值只有两种归宿：参数占位符或打码**：`fill/type/inserttext` 的每个值要么变成命名 param（文件里只留 `{{name}}`，运行时 `--param` 传入），要么进 `redactedSteps`；密钥字段判定不只看 `type=password`，还包括 `autocomplete` 的 `current-password/new-password/one-time-code/cc-*`，以及 name/id/label/placeholder/aria-label 含 `pass/secret/otp/pin/cvv/card`。→ 判据：**"字段没标 password 就不算密码"是漏判**——按语义信号多路判定。
+- **★值一旦进过请求，就必须从流程里剔除**：任何携带该秘密的请求（原样、form、percent、JSON 转义任一编码）从 flow 中丢弃；若它是唯一请求，`flow save` 直接失败并让你改用非秘密字段或声明式工具。→ 判据：**打码字段不够，还要清"已经发出去的副本"**——URL query 里的 `token/access_token/csrf/auth/apikey/signature/password` 同样打码，但分页游标 `pageToken` 保留（别把正常翻页也废掉）。
+- **★短值不做全局替换，秘密无论长短都打码**：少于 3 字符的输入仍是 param，但**不在 URL/正文里替换**，避免误改无关文本；密钥字段不受长度豁免。→ 判据：**脱敏规则要区分"短值易撞"与"密钥必删"**，一刀切替换会把页面文本改坏。
+- **提升层**：工具（流程录制）/ 工作流（凭据生命周期）/ 可复用 Skill（回放安全基线）。触发词：never saves cookies、authorization、token and CSRF headers、reads cookies from live session、{{secret}}、redactedSteps、secret field signals、one-time-code、cc-*、request dropped、payload encoded、pageToken kept、shorter than three characters。
+
