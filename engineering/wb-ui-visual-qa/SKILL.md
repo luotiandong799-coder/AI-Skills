@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.13.0
+version: 1.14.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -174,3 +174,10 @@ modules: VI
 - **★无参 `set media` 是"复位全部媒体偏好"，不是"只复位动效"**：它会把 reduced-motion 设回 `no-preference`，**同时把 color scheme 重置为浏览器默认**。→ 判据：**同一轮里还要验深色模式就先重设 `dark`**；把"复位"当单项操作，会让后续配色断言在错误偏好下跑。
 - **★动效结论要给人看，不能只给毫秒数**：规格只规定"减少时更短/不做位移"，是否体感正确需要录像；录制要覆盖完整过渡（示例 `wait 500` 兜住 0.3s），默认与减少各录一份再对比。→ 判据：**数值证明"变了"，录像证明"变得对"**；交付 UI 动效验收时两份都要。
 - **提升层**：可复用 Skill（减少动效验收）/ 工作流（媒体偏好模拟）。触发词：prefers-reduced-motion reduce、set media reduced-motion、matchMedia matches、computed transitionDuration、0.3s to 0.1s、set media resets color scheme、record both versions。
+
+## r1059B · 规范只负责"该写什么"，行为必须回到页面上验；长指导先落文件再读（来源：agent-browser.dev/modern-web-guidance 11,261B / `bddd8995bffe`，2026-12-03 r1059B 实拉；逐串命中 `The guidance shapes the code an agent writes, but it does not run that code` / `it cannot tell you whether a dialog holds focus, whether a transition respects reduced motion, or whether a fix removed the layout shift it targeted` / `retrieve` / `larger than 9,500 bytes and standard output is not a file, the CLI writes the text to a file in the system temporary directory and prints that path instead` / `Read the file before you apply the guidance`）
+
+- **★把"查规范"和"验行为"拆成两步，不能互相冒充**：Modern Web Guidance 只回答"这个组件该用哪个平台 API、需要哪些 fallback"，它不运行代码；焦点是否真的留在对话框、过渡是否真的尊重 reduced-motion、修复是否真的消掉了布局偏移，必须用 `vitals` / `set media` / `record` / `snapshot`+`eval` 在构建后的页面上验。→ 判据：**引用了正确规范 ≠ 页面行为正确**；验收证据只能来自运行时。
+- **★检索型 CLI 的大输出会改道临时文件，必须先读再执行**：`retrieve` 结果超过 9,500 字节且 stdout 不是文件时，CLI 把全文写到系统临时目录并只打印路径；要自己控制位置就重定向到文件。→ 判据：**看到"已保存到 /tmp/xxx.md"不能当拿到内容**——直接按记忆施工会漏掉后半段规则；先 Read，再落地。
+- **★任务分工表要当验收清单用**：布局偏移→`vitals`；减少动效→`set media` + `record`；对话框焦点/背景 inert→`snapshot`+`eval`+`click/press`。→ 判据：**每个"应该"都要绑定一个可观测指标**，否则规范条目只是文案。
+- **提升层**：工作流（规范→实现→运行时验证）/ 可复用 Skill（UI 验收分工）。触发词：guidance does not run code、dialog holds focus、reduced motion、layout shift removed、9,500 bytes、writes the text to a file、read the file before applying。

@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.2.0
+version: 2.3.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -259,3 +259,10 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 三个旧目录已删除（git 历史可回溯）。常规任务仍优先用内置 `agent-browser`。
 
 > 激活策略：按需启动（仅浏览器/网页任务加载，非常规任务默认不加载）。
+
+## r1059B · Firefox 的"不可用"是平台级的：Windows 禁自启、Snap 不支持、Zen 只做兜底（来源：agent-browser.dev/engines/firefox 9,533B / `682a878c34bb`，2026-12-03 r1059B 实拉；逐串命中 `Owned Firefox launches are disabled on Windows because its DevTools transport cannot isolate local accounts` / `The Snap package is not supported because it cannot use temporary profiles` / `Zen is only a fallback: an installed Firefox always wins, and an explicit --executable-path bypasses discovery entirely` / `requires Firefox 150 or newer`）
+
+- **★Windows 上不要规划"自启 Firefox"**：受管启动在 Windows 被禁用，原因是其 DevTools 传输**无法隔离本地账户**；Windows 走 Chrome，Firefox 只在 macOS/Linux 自启。→ 判据：**这是平台隔离能力缺失，不是配置问题**——换 flag 不会解锁，别在 Windows 上反复试。
+- **★Snap 版 Firefox 不可用**：Snap 无法使用临时 profile，直接用会失败；改用 Mozilla tarball 并 `--executable-path` 指过去。→ 判据：**同一"Firefox 150+"在不同分发形态下能力不同**，版本号满足不等于可用。
+- **★Zen 只做后备，显式路径优先于一切**：装了 Firefox 就永远选 Firefox；Zen 仅在 PATH/标准位置被发现时兜底；`--executable-path` 直接绕过发现。→ 判据：**"装了 Zen 却跑成 Firefox"是预期行为**；要强制 Zen 必须给显式路径。
+- **提升层**：工具（引擎可用性判定）/ 工作流（跨平台选型）。触发词：owned Firefox launches disabled on Windows、cannot isolate local accounts、Snap not supported、temporary profiles、Zen only a fallback、explicit executable-path bypasses discovery、Firefox 150。

@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.19.0
+version: 1.20.0
 module: SI
 modules: SI
 ---
@@ -235,3 +235,11 @@ modules: SI
 - **★只暴露一个源，会话端口不外露**：标签页、状态、流都由 dashboard 服务端内部反代到 loopback 会话端口，session 端口无需对外。→ 判据：**不要把每个会话端口逐个映射出去**，那等于绕过面板的鉴权。
 - **★重复 start 只在端口与 origins 完全一致时复用**：改端口或改白名单前先 `dashboard stop`。→ 判据：**配置变更要重启服务**，否则看到的是旧策略。
 - **提升层**：工具（可观测面板）/ 工作流（对外暴露基线）。触发词：--allowed-origins、DNS-rebinding、tokenized access URL、URL fragment、host-bound same-site cookie、session ports not exposed、dashboard stop。
+
+## r1059B · 会话设置的"生效语义"与安全设置的落盘：隔离不能因重启而丢（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1059B 实拉；逐串命中 `A setting you omit keeps its running value` / `A setting equal to the running value does nothing` / `apply in place` / `relaunch the browser` / `lifecycle.settings.changes` / `written before a new value takes effect` / `idle expiry, a crash, a kill or an upgrade does not silently drop containment` / `the daemon refuses to start and names the file` / `which stays installed after a failed launch so containment is never widened`）
+
+- **★设置变更分三类，先判"这条属于哪类"再改**：省略=保持运行值；与运行值相同=**空操作**（每条命令都带同一个 `--profile` 不会反复重启）；超时/`--action-policy`/`--confirm-actions`/`--no-auto-dialog`/pin **就地生效**；`--profile`/`--args`/`--headed`/`--proxy`/`--state`/`--allowed-domains` 会**重启浏览器但 daemon 不重启**。→ 判据：**"改了参数没反应"先看它是否属于就地生效类**，别急着重启整个会话。
+- **★每次变更都要能审计**：生效的变更逐条打 stderr，JSON 里 `lifecycle.settings.changes` 标 `applied: true/false`；启动失败时保留旧的 launch 设置。→ 判据：**"以为设上了"是配置类事故的主因**——以 `changes` 为准，不以命令退出码为准。
+- **★安全设置先落盘再生效，重启/崩溃/升级都不丢**：`--allowed-domains`/`--action-policy`/`--confirm-actions` 写入 socket 同目录的 `<session>.settings`（仅属主可读），**写入发生在新值生效之前**；重启后文件优先于环境变量；文件不可读/不可解析/Unix 下他人可读 → **daemon 拒绝启动并点名文件**，用 `close` 清除。→ 判据：**隔离配置的持久化要"失败关闭"**；宁可起不来，也不能带着空策略起来。
+- **★失败与拒绝都不能放宽围栏**：启动失败后 `--allowed-domains` 仍保持安装（containment never widened）；空 `--allowed-domains` 直接报错，在线无法清除，只有 `close` 移除；相对路径的 `--action-policy` 存成绝对路径，避免重启后读到别的目录。→ 判据：**安全状态的默认方向是"保持/收紧"**，任何异常路径都不应变成放行。
+- **提升层**：工具（会话设置语义）/ 安全（围栏持久化）。触发词：omitted keeps running value、equal value no-op、apply in place、relaunch browser、lifecycle.settings.changes、written before a new value takes effect、session.settings owner-only、daemon refuses to start、containment never widened、absolute action-policy。

@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.487.0
+version: 2.488.0
 agent_created: true
 module: VI
 modules: VI
@@ -744,3 +744,10 @@ modules: VI
 - **★CLS 的合格线是 0.1，且要看到"哪一次位移贡献了多少"**：`--json` 的 `data.cls.entries[]` 每项有 `startTime`（毫秒）与 `value`；把 startTime 对到该时刻执行的代码，才能归因（示例 509ms 的图片无宽高把文字顶下去，而 FCP 只有 20ms）。**用户输入后的位移不计入**。→ 判据：**只看总分无法修**；必须有"时间点 → 代码"的映射，且知道输入后的位移被排除，别去修一个根本没被计入的抖动。
 - **★修法要可复测：同一 URL、同一组命令、看 entries 是否清空**：修后分数降到 0 且 `entries` 为空才算这次加载没有位移；**降了但没到 0，就继续修剩下最大的那条**。→ 判据：**性能修复的验收是"最大贡献项消失"**，不是"分数看起来好点了"；换 URL/换设备复测等于换题。
 - **提升层**：工具（Core Web Vitals 采集）/ 工作流（性能修复闭环）。触发词：vitals navigates、new page load、client-side state gone、CLS above 0.1、entries startTime、shifts after user input not counted、same URL re-measure、largest remaining entry。
+
+## r1059B · 性能剖面按"要回答的问题"选 trace 类别，输出要能进 DevTools/Perfetto（来源：agent-browser.dev/profiler 3,878B / `0d5d0d98c9e0`，2026-12-03 r1059B 实拉；逐串命中 `--categories` / `devtools.timeline,v8.execute,blink.user_timing` / `blink.user_timing` / `latencyInfo` / `disabled-by-default-v8.cpu_profiler` / `Chrome Trace Event format` / `Perfetto UI`）
+
+- **★类别选择就是"问题定位"**：JS 慢选 `v8.execute`；布局/绘制/样式选 `blink`；`performance.mark()/measure()` 选 `blink.user_timing`；输入到显示延迟选 `latencyInfo`；要采样式 JS CPU 剖面选 `disabled-by-default-v8.cpu_profiler`；标准面板事件用 `devtools.timeline`。→ 判据：**别一把梭全类别**——类别越多噪声越大、文件越大，反而看不出主因。
+- **★默认已经包含细节类别，自定义是"加"不是"换"**：默认含 `devtools.timeline`、`v8.execute`、`blink`、`blink.user_timing`、`latencyInfo`、`renderer.scheduler`、`toplevel` 及若干 `disabled-by-default-*`；`--categories` 传逗号分隔列表。→ 判据：**先跑默认，缺哪段再加**，避免自定义把默认项意外挤掉。
+- **★产物必须是标准 Chrome Trace Event**：输出 JSON 含 `traceEvents[]`（`cat/name/ph/ts/dur/pid/tid`），能直接拖进 Chrome DevTools 或 Perfetto。→ 判据：**剖面要能被第三方工具复核**；自定义格式等于把证据锁死在自己的脚本里。
+- **提升层**：工具（性能采集参数）/ 工作流（按问题选证据）。触发词：profiler start --categories、v8.execute、blink.user_timing、latencyInfo、disabled-by-default-v8.cpu_profiler、traceEvents、Chrome Trace Event、Perfetto。
