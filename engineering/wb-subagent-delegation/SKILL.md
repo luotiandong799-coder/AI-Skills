@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.7.0
+version: 2.8.0
 agent_created: true
 module: OI
 modules: OI
@@ -605,4 +605,11 @@ modules: OI
 - **★挂在沙箱里的浏览器，进程/下载/截图/状态都不进宿主运行时**：工具在 agent sandbox 内跑 `agent-browser`，只把结果回传。→ 判据：**把"能执行"与"能接触宿主文件系统"分开**；子代理需要浏览时，优先给它一个隔离执行面，而不是宿主浏览器。
 - **★挂载参数就是它的治理面**：`allowedDomains` 同时约束导航与子资源、`contentBoundaries` 给页面输出加边界标记、`maxOutputChars` 截断大输出、`inlineScreenshots` 决定截图是否内联。→ 判据：**给子代理配浏览器时，这四项要显式写死**；默认值不写，等于把边界交给调用方临场决定。
 - **★预装优于首用安装**：生产环境应在 sandbox 模板里预装浏览器与依赖，让会话"开即热"；首用安装只适合开发。→ 判据：**把安装耗时从任务路径里挪出去**，否则首个任务的成功率会被网络与编译时间决定。
-- **提升层**：可复用 Skill（子代理工具面治理）/ 工作流（沙箱浏览器挂载）。触发词：intentionally not exposed、credential material to the model、allowedDomains、contentBoundaries、maxOutputChars、sandbox template warm、browser outside runtime。
+- **提升层**：可复用 Skill（子代理工具面治理）/ 工作流（沙箱浏览器挂载）。触发词：intentionally not exposed、credential material to the model、allowedDomains、contentBoundaries、maxOutputChars、sandbox template warm、browser outside runtime、credential.resolve、browser.launch、launch.mutate、plugin run 仅自定义、confirm-actions plugin:name:capability。
+
+## r1058C · 插件能力要按"能力类型走专用命令路径"，通用入口只留给自定义能力（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1058C 本轮 `.md` 实拉；逐串命中 `Credential plugins receive credential.resolve` / `Browser provider plugins receive browser.launch` / `Launch mutator plugins receive launch.mutate` / `Generic command plugins receive the request type passed to plugin run` / `plugin run is for command.run and custom capabilities` / `Core capabilities and protocol request types use their dedicated command paths so credential, browser-provider, and launch-mutator access stays inside the normal policy gates` / `--confirm-actions plugin:vault:credential.read`）
+
+- **★能力面按类型分四档，各有专用入口**：凭据 `credential.resolve`、浏览器 provider `browser.launch`、启动改写 `launch.mutate`、通用命令 `command.run`/自定义。前三类**必须走专用命令路径**（`auth login --credential-provider`、`--provider`、启动选项），不能从通用入口进。→ 判据：**"一个万能 `plugin run`"会把凭据/启动改写这类高权能力绕开策略门**；高权能力要有专属动词，审计才有意义。
+- **★每档能力都能单独挂确认门**：`--confirm-actions plugin:<name>:<capability>`，例如 `plugin:vault:credential.read`、`plugin:cloud-browser:browser.provider`、`plugin:stealth:launch.mutate`。→ 判据：**授权粒度是"能力"不是"插件"**——同一个插件里的读凭据与解验证码要有不同门槛，别一键全放行。
+- **★通用入口只服务 `command.run` 与自定义能力**：核心能力与协议请求类型走各自命令，因此凭据、provider、启动改写始终落在正常策略门内。→ 判据：**给子代理/插件授权前先问"它需要哪一档能力"**，能只给 `command.run` 就不要给 `credential.read`。
+- **提升层**：可复用 Skill（插件能力授权矩阵）/ 工具（确认门语法）。触发词：credential.resolve、browser.launch、launch.mutate、command.run、plugin run only for custom、dedicated command paths、confirm-actions plugin:name:capability、policy gates。

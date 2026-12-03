@@ -1,7 +1,7 @@
 ---
 name: si-safety
-description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE。
-version: 1.17.0
+description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
+version: 1.18.0
 module: SI
 modules: SI
 ---
@@ -204,3 +204,18 @@ modules: SI
 - **★CLI 自身请求与远端浏览器是两套信任**：`caCert`/`useSystemCa` 也作用于 CLI 的 HTTPS 请求（read/install/upgrade/doctor/provider API/清理/CDP WebSocket），但**不改变 provider 远端浏览器自身信任**，且**尚未作用于 `--cdp`/`--auto-connect` 的连接**。→ 判据：**provider 场景下"本地能连上"不代表"远端页面能打开自签站点"**；两段要分别验证。
 - **★两个安全开关都不关闭校验**：`--ca-cert` 与 `--use-system-ca` 只**增加**信任锚，不关闭证书链与主机名校验；`SSL_CERT_FILE` 只是兜底文件，不可用时告警并忽略。→ 判据：**遇到证书错误，优先补对企业 CA**；`ignoreHttpsErrors` 是"忽略全部错误"的降级选项，必须显式承担风险，不能当成等价替代。
 - **提升层**：工具（信任作用域矩阵）/ 可复用 Skill（证书排障顺序：先定信任库归属，再补锚，最后才降级）。触发词：isolated NSS database、locally launched Chromium on Linux、does not support CDP attach providers、CLI's own HTTPS requests、remote browser's own trust、not yet --cdp、neither disables verification、SSL_CERT_FILE fallback、ignoreHttpsErrors。
+
+## r1058C · 安全告警要"只提醒不阻塞"，且它的静默条件必须写清（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1058C 本轮 `.md` 实拉；逐串命中 `reads the browser version and compares it with the Stable Channel Update for Desktop posts on the Chrome Releases blog` / `the command response includes a warning with the CVE count and up to three IDs` / `The warning appears once per browser version in each session. It never blocks a command` / `If the blog cannot be reached within a few seconds, or no CVEs are listed for later releases, nothing is shown` / `a proxy that requires a custom CA blocks it and no warning appears` / `Cloud provider sessions are not checked` / `AGENT_BROWSER_NO_VERSION_CHECK=1`）
+
+- **★版本安全告警是"带 CVE 计数的 warning"，不是门禁**：把驱动中的 Chrome/Chromium/HeadlessChrome 版本与 Chrome Releases 的 Stable 公告比对，落后且后续版本修过 CVE 时在响应里给 `warning`（计数 + 最多 3 个 ID）；**每会话每个版本只出现一次，且从不阻塞命令**。→ 判据：**"没有 warning"不等于"版本安全"**——它只是没到提醒条件；把告警当审批门或当通过证书都错。
+- **★静默有四种条件，排障时要能分辨"没查到"与"没问题"**：博客几秒内不可达、后续版本未列 CVE、自定义 CA 代理挡住请求、cloud provider 会话不检查（非 Chrome 系产品也不查）。→ 判据：**在需要版本合规证据的场景，不能依赖这条 warning 的存在性**；要么显式记录关闭原因，要么用独立清单核对。
+- **★开关只关检查与它的请求**：`AGENT_BROWSER_NO_VERSION_CHECK=1` 同时关掉检查与那次网络请求。→ 判据：**离线/内网环境应显式关掉**，避免每次会话白等几秒；关掉后要在交付说明里写"版本未核"。
+- **提升层**：工具（供应链告警语义）/ 工作流（安全证据的取得方式）。触发词：Chrome Releases blog、CVE count、once per browser version、never blocks、blog unreachable、custom CA blocks warning、cloud provider not checked、AGENT_BROWSER_NO_VERSION_CHECK。
+
+## r1058C · 自动登录的硬边界是"来源一致 + 字段未被替换"，任何一步异常都不提交（来源：同上 `agent-browser.dev/security`；逐串命中 `compares the loaded page origin with the effective credential URL by scheme, host, and effective port before either credential is filled` / `Both recheck the origin before each credential-bearing fill` / `If a selected credential field is replaced or redirects focus before entry, the command fails without submitting` / `--no-navigate suppresses only the initial navigation` / `A command-level --url takes precedence over profile or provider URL metadata and becomes the origin constraint`）
+
+- **★填写前按 scheme+host+有效端口校验来源，且每次填凭据前都重校验**：默认导航模式在填任何字段前比对加载页 origin 与凭据 URL；`--no-navigate` 对当前活动顶层 HTTP(S) 页做同样校验。路径/查询/片段可不同。→ 判据：**"域名前缀相同"不够**——`http` vs `https`、非默认端口都算不同源；重定向后必须重新校验，不能只在开头看一次。
+- **★字段被替换/焦点被劫持就失败且不提交**：选中凭据字段在输入前被替换或把焦点重定向，命令**失败并且不提交表单**。→ 判据：**登录脚本不能"填完就点提交"**；把"未提交"当成可恢复状态，先重拍快照确认表单身份，再决定重试。
+- **★`--no-navigate` 只抑制首次导航，不降低其余校验**：selector 等待、填写、提交点击与提交后导航都保留；命令级 `--url` 优先级最高，并成为来源约束。→ 判据：**为通过验证码/同意页而用 `--no-navigate` 时，仍要保证当前页 origin 与凭据一致**，否则等于在错误站点上填密码。
+- **★登录等待用 load + 等选择器，不用 networkidle**：延迟渲染的 SPA 登录页因此更可靠，也避免长连接页面把 `networkidle` 拖死。→ 判据：**等待条件要选"表单真的出现"**，不是"网络安静"；后者在带轮询/长连接的登录页永远不成立。
+- **提升层**：可复用 Skill（自动登录验收清单）/ 工作流（来源校验与失败不提交）。触发词：scheme host effective port、recheck before each fill、field replaced、redirects focus、fails without submitting、--no-navigate initial navigation only、--url origin constraint、load then wait selectors。
