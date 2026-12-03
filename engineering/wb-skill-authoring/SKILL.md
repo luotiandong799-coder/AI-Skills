@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.362.0
+version: 1.363.0
 module: KI
 modules: KI
 ---
@@ -848,3 +848,9 @@ modules: KI
 - **★工具要有类型化字段，审批提示才有意义**：每个工具用 `url`/`selector`/`text`/`key` 这类具名字段，MCP 客户端才能展示"要打开哪个网址/点哪个元素"，而不是一串原始命令数组。→ 判据：**审批界面的可读性取决于工具 schema 的粒度**；把参数塞进一个 `args: string[]`，人只能盲批，等于没有审批。
 - **★per-call 参数有硬边界：不能设 `--config`，也不能改网络/文件/策略/主机访问的全局 flag**：这类宿主级选项只能放在服务器环境或选定的 config 里。→ 判据：**"调用方能改自己的沙箱边界"等于没有边界**——模型（或注入内容）若能通过一次 tool call 改 allowedDomains/文件访问，前面所有策略都可被单步绕过；策略面必须留在调用方之外。
 - **提升层**：工具（MCP 工具面设计）/ 工作流（渐进加载）/ 安全（策略不可被调用参数覆盖）。触发词：tools profile、default core、core,network,react、typed fields、meaningful approval prompts、extraArgs cannot set --config、host-wide options in server env。
+
+## r1062C · MCP 的自由文本字段会拒绝"长得像全局 flag"的值：数据通道不能被当成参数通道（来源：同上 `## Core` 段；逐串命中 `MCP refuses a value that equals a global CLI token or has the form --<global>=...` / `such as -v, -q, -p, --help, --session or --json=1` / `There is no workaround for those fields yet; use agent_browser_fill for flag-shaped text input` / `Pass typed text values literally, so they do not need the marker`）
+- **★自由文本里出现 `-v`、`--help`、`--json=1` 这类值会被拒，不是被当数据**：MCP 在 storage/cookie/credential/wait 等**非 positional 字段**上拒绝等于全局 CLI token 或 `--<global>=...` 形式的值，因为 CLI 可能把它读成全局 flag。→ 判据：**"把用户输入原样塞进命令行"是一条提权面**——值一旦被解析成开关，调用方就等于替模型改了运行参数；类型化字段比字符串拼接安全，原因就在这里。
+- **★拒绝是硬边界，没有绕过；需要传这种文本时换 typed 通道**：官方明确"these fields 还没有 workaround"，要用 `agent_browser_fill` 传 flag 形状的文本（fill/type 的位置参数按字面值处理）。→ 判据：**遇到"合法但被拒"的输入，先判它是数据还是参数**——是数据就换"按字面值"的入口，不要试图转义或拼引号去骗过校验器。
+- **★typed 值与 free-form 值是两套语义**：`fill`/`type` 的 text、`select` 的 value、`auth` 的名字与凭据按字面量传递；其它自由字段才做 token 拒绝。→ 判据：**同一份内容走不同字段，安全性不同**——设计工具面时要明确标注"哪些字段是数据、哪些会被当语法解析"。
+- **提升层**：安全（参数注入面）/ 工具（字段类型语义）/ 可复用 Skill（MCP 工具设计）。触发词：global CLI token、--<global>=、no workaround、agent_browser_fill for flag-shaped text、typed text literal、data vs argument。
