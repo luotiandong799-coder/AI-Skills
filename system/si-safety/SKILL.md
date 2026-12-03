@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.15.0
+version: 1.16.0
 module: SI
 modules: SI
 ---
@@ -175,3 +175,18 @@ modules: SI
 - **★策略名要能定位到"哪个插件的哪个能力"**：动作串是 `plugin:<name>:<capability>`，确认与拒绝都按这条粒度。→ 判据：**只按"插件"整体授权，等于给它的全部能力一次放行**；高风险能力要单独可确认。
 - **★启动改造只发生在本地启动路径**：CDP 连接与远程 provider 的浏览器**已经在外部跑**，`launch.mutate` 不会执行。→ 判据：**换到附加/云浏览器后，"装了 stealth 插件却没效果"是设计如此**——启动期能力要按连接模式重新盘点，不能假设随插件全局生效。
 - **提升层**：工具（能力路由）/ 工作流（连接模式能力矩阵）。触发词：plugin run cannot invoke core capabilities、dedicated command path、plugin:name:capability、launch.mutate skipped、CDP connections、remote browser providers。
+
+## r1057B · 切到外部浏览器时必须剥离"本地启动凭据"：attach 模式忽略启动设置，继承值一律丢弃（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1057B 本轮 `.md` 重新实拉；逐串命中 `are ignored for a session attached over --cdp, --auto-connect or a provider` / `appear in lifecycle.settings.changes with effect: "ignored"` / `Values of the sensitive ones (--state, --profile, --extension, --proxy and its credentials, --executable-path, --args) inherited from before the switch are dropped` / `a state file or proxy credentials from a local launch are never applied to an external browser` / `An empty --provider resets a provider session to a local launch` / `--cdp-headers values are credentials of an endpoint, not a target, and go only to the endpoint they were given for`）
+
+- **★连接的瞬间是"信任边界切换"，不是"参数继续沿用"**：一旦会话挂到 `--cdp` / `--auto-connect` / provider 上，`--profile`、`--args`、`--executable-path`、`--extension`、`--proxy`、`--state` 这类**只描述"本地自启浏览器"的设置全部被忽略**，在 `lifecycle.settings.changes` 里标 `effect: "ignored"`。→ 判据：**别指望"先本地调好再连远端"把配置带过去**；要按目标浏览器重新声明它能接受的设置，读 `effect` 确认是真生效还是被忽略。
+- **★切换前继承的敏感值会被主动丢弃，这是防泄漏而不是不便**：`--state`、`--profile`、`--extension`、`--proxy`（含其凭据）、`--executable-path`、`--args` 在切换后**不再沿用**，原文明确目的是"本地启动的状态文件或代理凭据永远不会被应用到外部浏览器"。→ 判据：**跨环境切换必须默认"凭据不跟随"**；如果业务确实需要，应在目标侧用目标侧的方式重新提供，而不是让旧值静默漂过去。
+- **★端点凭据有归属，跳过的端点连 header 都不发**：`--cdp-headers` 是"某个端点的凭据"而不是"会话目标"；命令点名了 A 端点但会话仍连着 B 时，A 的 headers **被丢弃，绝不发给 B**（无论来自环境、配置还是命令行）。→ 判据：**凭据要绑到它被签发的端点**，按"当前连接"复用 header 是最常见的串凭据路径。
+- **★降级回本地要显式**：空 `--provider` 把 provider 会话重置为本地启动，`--no-auto-connect` 对 `--auto-connect` 同理；环境/配置里的连接目标只是"会话还没有目标时"的默认值，**永远不会替换已连接的浏览器**。→ 判据：**"回到本地"是一次显式动作**，不是把参数删掉就自动发生。
+- **提升层**：工具（attach 模式设置语义）/ 可复用 Skill（跨环境凭据边界）。触发词：attached over cdp、effect ignored、sensitive values dropped、state file never applied、proxy credentials、endpoint-scoped headers、empty provider resets、no-auto-connect。
+
+## r1057B · 引擎无法保证隔离时应"拒绝该参数"，不是静默忽略——三重证据（来源：agent-browser.dev/ladybird 3,009B / `f6c4789a5b99`、/engines/firefox 9,533B / `682a878c34bb`、/engines/lightpanda 3,255B / `69d48fba4d9b`，2026-12-03 r1057B 本轮重新实拉；逐串命中 `--allowed-domains is rejected because WebRTC containment cannot be enforced` / `--auto-connect` + `Firefox has no auto-discovery path` / `--provider` + `Cloud and direct-page providers are not supported` / `agent-browser returns a clear error if you combine --engine lightpanda with unsupported flags`）
+
+- **★隔离能力不成立时，参数必须报错而不是"尽量执行"**：Ladybird（WebDriver 后端）**直接拒绝 `--allowed-domains`**，理由是 **WebRTC containment 无法强制**——它没有选择"先放行、以后再补"，而是拒绝这个承诺。→ 判据：**安全参数的可用性取决于后端能否真正强制**；一个"接受了但没生效"的白名单，比明说不支持危险得多。
+- **★不支持的组合要在启动时"清晰报错"，不要留到运行中才发现**：Lightpanda 与不支持的 flag 组合会返回明确错误；Firefox 对 `--auto-connect`（无自动发现路径）、`--provider`（不支持云/直连 provider）、`--extension` 也是启动即拒。→ 判据：**能力矩阵要在"启动门"上执行**；把校验推迟到首次使用，会让故障表现为"某条命令莫名其妙不工作"。
+- **★跨引擎迁移的检查顺序**：先看该引擎是否支持这个隔离/连接参数 → 再看是否支持要用到的命令（a11y/录屏/trace 等）→ 最后才跑业务脚本。→ 判据：**先证"约束成立"，再证"功能可用"**；顺序反了，等于在一套并不存在的隔离假设上做验证。
+- **提升层**：工具（引擎隔离能力）/ 可复用 Skill（安全参数可用性判定）。触发词：allowed-domains rejected、WebRTC containment cannot be enforced、no auto-discovery path、unsupported flags clear error、fail at launch not at use。

@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.12.0
+version: 1.13.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -167,3 +167,10 @@ modules: VI
 - **★点击穿透用"命中的是谁"来判**：agent-browser 点击前会算点击点上的元素，被对话框盖住时**直接失败并点名遮挡元素**，不会"点了个寂寞还返回成功"。→ 判据：**遮挡类缺陷要靠"拒绝执行"暴露**，这比截图肉眼判断可靠。
 - **★关闭要验"焦点回到触发者"**：`Esc` 后 `document.activeElement` 应回到打开它的按钮；不回归 = 键盘用户丢失位置。→ 判据：**对话框验收四件事：快照只剩它、初始焦点在内、背景点击被拒、关闭焦点回归**，四件缺一不算通过。
 - **提升层**：可复用 Skill（对话框验收清单）/ 工作流（可访问性验收）。触发词：inert excluded from accessibility tree、snapshot lists only the dialog、document.activeElement、covered by dialog、Esc returns focus to invoker、modal acceptance four checks。
+
+## r1057B · 减少动效要"能算出来再录下来"：set media → matchMedia → computed duration → 双份录像（来源：agent-browser.dev/modern-web-guidance 11,261B / `bddd8995bffe`，2026-12-03 r1057B 本轮 `.md` 重新实拉；逐串命中 `The guide asks for transforms only under prefers-reduced-motion: no-preference and a shorter fade under prefers-reduced-motion: reduce` / `agent-browser set media reduced-motion` / `matchMedia('(prefers-reduced-motion: reduce)').matches` / `getComputedStyle(document.querySelector('dialog')).transitionDuration` / `set media always sets both preferences` / `also resets the color scheme to the browser default` / `Record the transition so a person can review the motion, not only the duration`）
+
+- **★`prefers-reduced-motion` 的验收要三层，缺一层都不算过**：① 偏好确实被页面感知（`matchMedia('(prefers-reduced-motion: reduce)').matches` 为 true）；② 计算样式真的变了（`getComputedStyle(...).transitionDuration` 从 `0.3s` 变 `0.1s`）；③ 实际运动也变了（录像对比：默认缩放淡入 vs 减少动效全尺寸淡入且更快结束）。→ 判据：**"写了 media query"只是代码存在**；只看 CSS 或只看录像都会漏"选择器写对但没生效/生效了但动画仍很长"。
+- **★无参 `set media` 是"复位全部媒体偏好"，不是"只复位动效"**：它会把 reduced-motion 设回 `no-preference`，**同时把 color scheme 重置为浏览器默认**。→ 判据：**同一轮里还要验深色模式就先重设 `dark`**；把"复位"当单项操作，会让后续配色断言在错误偏好下跑。
+- **★动效结论要给人看，不能只给毫秒数**：规格只规定"减少时更短/不做位移"，是否体感正确需要录像；录制要覆盖完整过渡（示例 `wait 500` 兜住 0.3s），默认与减少各录一份再对比。→ 判据：**数值证明"变了"，录像证明"变得对"**；交付 UI 动效验收时两份都要。
+- **提升层**：可复用 Skill（减少动效验收）/ 工作流（媒体偏好模拟）。触发词：prefers-reduced-motion reduce、set media reduced-motion、matchMedia matches、computed transitionDuration、0.3s to 0.1s、set media resets color scheme、record both versions。
