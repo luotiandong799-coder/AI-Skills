@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.09.0
+version: 3.10.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -900,3 +900,9 @@ version: 3.09.0
 - **★回收策略要按"最后有效动作"计时**：把 idle 定义在"最后一次输入"上，而不是"最后一次任意消息"上。→ 判据：**状态/日志流量不应延长资源寿命**——否则一个只订阅不操作的客户端能把浏览器实例无限占住，正是资源泄漏的常见形态。
 - **★对编排的推论：长流程要显式产生活动，或显式延长租约**：需要长时间挂着的自动化，不能靠"连接不断"续命；要么在关键节点做真实交互，要么走显式的租约/超时配置，并把"被回收"当成一种**可预期的终态**写进重连逻辑。→ 判据：**恢复路径要覆盖"不是崩溃、而是被正常回收"**——这类断开没有错误码，只看连接会误判成网络抖动。
 - **提升层**：工作流（会话生命周期）/ 工具（idle timer 语义）。触发词：idle timer、input resets、not shut down by the default timeout、actively controlled session、keep-alive by activity。
+
+## r1062B · 单次 MCP 调用的契约面：退出码 0/1/2 三分、结构化结果优先、config 只认显式那一个（来源：同上 `## MCP server` 段；逐串命中 `The exit code is 0 on success, 1 when the tool reports an error, and 2 for an unknown tool or invalid arguments` / `Access settings such as AGENT_BROWSER_ALLOWED_DOMAINS come from the environment, as with the server` / `structuredContent.response contains parsed CLI JSON` / `stdout is included only when the output cannot be parsed as JSON` / `exitCode and stderr are always included` / `Pass --config <trusted-path> to ... to select one trusted config file. MCP tool child processes load only that file, replacing default user/project discovery`）
+- **★退出码三值把"业务失败"与"契约失败"分开**：`0` 成功、`1` 工具报了错（业务层）、`2` 未知工具或参数非法（调用层）。→ 判据：**只有 2 该改调用方（换工具/改参数），只有 1 才该看业务原因，0 之外的自动重试要按这两类分开**；把 2 当"工具暂时失败"重试，永远重试不出结果。
+- **★结果读取顺序是"结构化优先、stdout 兜底"**：`structuredContent.response` 是解析后的 CLI JSON；`stdout` **仅在无法解析成 JSON 时才出现**；`exitCode` 与 `stderr` **恒定存在**。→ 判据：**不要用 stdout 是否存在判断成败**——成功也可能没有 stdout（已结构化）；判断成败看 `exitCode`，取数据先看 `structuredContent`。
+- **★显式 `--config` 会替换默认发现，不是叠加**：子进程**只加载那一个文件**，用户级/项目级配置不再参与。→ 判据：**"我传了 config"不等于"我的其它设置还在"**——把安全策略放进被显式指定的那一份，否则会以为白名单生效而实际被整体替换掉；权限类设置走环境变量时也要确认子进程能继承。
+- **提升层**：工具（MCP 调用契约）/ 工作流（失败分类与重试）/ 安全（配置来源唯一性）。触发词：exit 0/1/2、unknown tool or invalid arguments、structuredContent.response、stdout only when unparsable、exitCode and stderr always、--config replaces discovery。

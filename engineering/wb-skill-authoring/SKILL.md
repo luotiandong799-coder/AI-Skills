@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.361.0
+version: 1.362.0
 module: KI
 modules: KI
 ---
@@ -842,3 +842,9 @@ modules: KI
 - **★能力清单是授权面，不是文档**：manifest 声明的 capabilities 决定它能接哪条命令路径（`credential.read`→`auth login`、`browser.provider`→`--provider`、`launch.mutate`→任意本地启动、`command.run`→`plugin run`）；无 manifest 时用户手填的清单就是实际授权。→ 判据：**清单要"只声明真的支持的"**；多声明一项等于多开一条调用路径，评审要逐项问"这条路径真的需要吗"。
 - **★凭据不能进 `args`**：原文明确不要把 API token/vault token/密码放进插件 `args`，改用厂商 CLI 登录、keychain、环境变量或会话机制。→ 判据：**argv 在进程列表与日志里可见**，`args` 是公开面；"配置里不写明文"不够，命令行参数同样不能写。
 - **提升层**：可复用 Skill（插件/技能安装治理）/ 安全（供应链）。触发词：runs the package once、plugin add executes、plugin.manifest、--no-manifest、--capability、declare only what it supports、no tokens in plugin args、trusted local executables。
+
+## r1062B · MCP 工具面要按能力分层、默认只开最小档；单次调用参数不能越过服务器级策略（来源：agent-browser.dev/commands（`## MCP server` 段）本轮 `.md` 实拉，2026-12-03 r1062B；逐串命中 `The default tools profile is core, which keeps MCP context small for everyday browser automation` / `Use --tools all for the full typed CLI parity surface, or combine profiles with commas` / `Each tool has typed fields such as url, selector, text, and key, so MCP clients show meaningful approval prompts instead of raw command arrays` / `it cannot set --config or global flags that change network, file, policy, or host access` / `Set host-wide options in the MCP server's environment or selected config`）
+- **★工具面默认只开 `core`，其余按 profile 组合按需加**：`core`（导航/快照/交互/读取/截图/eval/close/tab 基础）、`network`、`state`、`debug`、`tabs`、`react`、`mobile`、`all`。→ 判据：**"工具全开"是上下文与误操作面的双重成本**——每多一个可调工具就多一段 schema 进上下文、多一条可被注入利用的路径；默认最小档，缺什么再加是更稳的顺序。
+- **★工具要有类型化字段，审批提示才有意义**：每个工具用 `url`/`selector`/`text`/`key` 这类具名字段，MCP 客户端才能展示"要打开哪个网址/点哪个元素"，而不是一串原始命令数组。→ 判据：**审批界面的可读性取决于工具 schema 的粒度**；把参数塞进一个 `args: string[]`，人只能盲批，等于没有审批。
+- **★per-call 参数有硬边界：不能设 `--config`，也不能改网络/文件/策略/主机访问的全局 flag**：这类宿主级选项只能放在服务器环境或选定的 config 里。→ 判据：**"调用方能改自己的沙箱边界"等于没有边界**——模型（或注入内容）若能通过一次 tool call 改 allowedDomains/文件访问，前面所有策略都可被单步绕过；策略面必须留在调用方之外。
+- **提升层**：工具（MCP 工具面设计）/ 工作流（渐进加载）/ 安全（策略不可被调用参数覆盖）。触发词：tools profile、default core、core,network,react、typed fields、meaningful approval prompts、extraArgs cannot set --config、host-wide options in server env。
