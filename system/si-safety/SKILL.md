@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.24.0
+version: 1.25.0
 module: SI
 modules: SI
 ---
@@ -278,3 +278,15 @@ modules: SI
 - **★移动时必须保留原文件名与后缀**：`.json.enc` 与 `.json.enc.previous` 的后缀是解密/回滚语义的一部分，改名会让加密文件再也读不出来；加密状态还依赖 daemon 环境里的**原始** `AGENT_BROWSER_ENCRYPTION_KEY`，换 key 等于把文件作废。→ 判据：**迁移加密状态要"文件 + 后缀 + 原 key"三件套一起保留**；只搬文件不搬 key 是最常见的"备份了但恢复不了"。
 - **★歧义期的清理动作要冻结**：原文明确 `Avoid cleanup commands while you determine ownership`——在归属未定前跑 `state clear` 一类清理，会把待核实的证据一并删掉。→ 判据：**排障期间的"清理"要等归属结论**，否则你删掉的正是唯一能定位问题的东西。
 - **提升层**：安全（凭据归属）/ 工作流（恢复顺序）。触发词：ambiguous legacy state、Preserve the files、verify owner、do not load it、outside the managed sessions directory、.json.enc.previous、AGENT_BROWSER_ENCRYPTION_KEY、avoid cleanup commands。
+
+## r1061B · 本地预览端口不是鉴权边界：Origin/Host 校验只挡浏览器，不带 Origin 的客户端一路放行（来源：agent-browser.dev/streaming 12,743B / `73f62007a22c`，2026-12-03 r1061B 本轮 `.md` 实拉；逐串命中 `The Origin must have the same host and port as the Host the client connected to, and that host must be localhost, 127.0.0.1 or [::1]` / `a file:// page (browsers send Origin: null) and any other origin get a 403` / `a proxy that rewrites Host to the stream address fails the check` / `Clients that send no Origin header, such as a server-side WebSocket client, are not restricted` / `Requests marked Sec-Fetch-Site: cross-site or same-site are refused` / `Anything else gets a 403 with no CORS headers`）
+- **★这层校验的威胁模型是"别的网页来连"，不是"本机别的进程来连"**：WebSocket 升级要求 `Origin` 的 host+port 与 `Host` 一致，且 host 只能是 `localhost`/`127.0.0.1`/`[::1]`；`file://` 页面（`Origin: null`）与非回环源一律 403；反代改写 `Host` 会失败。但**不带 `Origin` 的服务端客户端不受限**。→ 判据：**回环 + Origin 校验只防 CSRF/DNS-rebinding 类浏览器越权，不构成认证**；把本地端口当"只有我能连"是错的，同机任意进程都能连。
+- **★HTTP API 的同源规则更细，且拒绝时不带 CORS 头**：`GET` 需要同源 `Origin`/`Referer`，或两者都无且 `Host` 为回环；`POST`/`OPTIONS` 必须带匹配回环 `Host` 的同源 `Origin`/`Referer`；`Sec-Fetch-Site: cross-site|same-site` 直接拒；其余 403 且**不返回 CORS 头**（别的源读不到响应）。→ 判据：**"浏览器打不开"与"别人读不到"是两件事**——无 CORS 头是防读取，403 是防调用，验收要分别断言。
+- **★自建查看器必须与 WS 同 authority**：页面与 WebSocket 共用同一 host:port（或反代原样转发 `Host`）才通过；把 `Host` 改写成流地址的反代会失败。→ 判据：**反代的第一条验收是"Host 是否原样透传"**，不是"端口通不通"。
+- **提升层**：安全（本地服务暴露面）/ 工具（反代配置）。触发词：Origin must match Host、127.0.0.1/[::1]、Origin: null、no Origin not restricted、Host rewrite fails、Sec-Fetch-Site、403 no CORS headers。
+
+## r1061B · 错误文本是外泄通道：核心集成默认吞掉插件 error/stderr，只允许一条 240 字符的"给人看的一句话"（来源：agent-browser.dev/plugins 14,198B / `6008e10ffd46`，2026-12-03 r1061B 本轮 `.md` 实拉；逐串命中 `omit plugin response error text and unsupported protocol values from diagnostics` / `may opt in to one public message with userMessage` / `a trimmed, non-empty string of at most 240 characters with no control, bidi, or line-separator characters` / `Raw error text and plugin stderr stay redacted` / `Generic plugin run keeps plugin error text because it is a developer-facing command` / `this redaction does not sandbox them`）
+- **★默认策略是"失败但不解释"，解释要显式申请且限形**：凭据解析、浏览器启动/清理、launch mutation 的错误诊断会**丢掉插件的 error 文本与不支持协议值**；凭据插件可主动给一条 `userMessage`：trim 后非空、≤240 字符、禁控制字符/双向控制符/行分隔符；原始 `error` 与插件 stderr 仍脱敏。`plugin run` 是开发者命令，保留详情。→ 判据：**错误文案要分"机器诊断"与"给人一句"两个出口**——把原始 error 直出给用户，等于把 token/路径/内部协议送进日志与对话。
+- **★为什么限 240 且禁 bidi/行分隔**：长文本能夹带整段响应体；双向控制符可让"看起来是 A"的字符串实际显示为 B；行分隔符可伪造多行日志条目。→ 判据：**对外一句话要按"单行、定长、无格式控制"三约束校验**，不是"截断到 200 字"就够。
+- **★脱敏不是沙箱**：原文明确 `Plugins remain trusted local executables; this redaction does not sandbox them`。→ 判据：**"日志里看不到密钥"不等于"插件拿不到密钥"**；权限仍要靠能力声明 + 确认动作 + 最小权限，不靠输出脱敏。
+- **提升层**：安全（错误面治理）/ 可复用 Skill（插件契约）。触发词：omit plugin response error text、userMessage、240 characters、no control/bidi/line-separator、stderr redacted、developer-facing plugin run、redaction does not sandbox。

@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.360.0
+version: 1.361.0
 module: KI
 modules: KI
 ---
@@ -836,3 +836,9 @@ modules: KI
 - **★"装在哪"要能被程序问出来**：提供 `skills path [name]` 打印目录，排障与二次分发都靠它。→ 判据：**路径不可内省会逼人靠猜**——技能加载失败时，第一件要能确认的事是"它到底读了哪个目录"。
 - **★发现桩与内容要分目录存放**：`skills/` 放薄发现桩（`npx skills add` 安装的），`skill-data/` 放运行时供给的正文与参考。→ 判据：**两者混放会让"更新正文"被迫改安装物**，版本漂移又回来了。
 - **提升层**：可复用 Skill（分发解析）/ 工具（路径自省）。触发词：AGENT_BROWSER_SKILLS_DIR、no package root、~/.agent-browser/skills、skill-data/core/SKILL.md、skills path、discovery stub vs skill-data。
+
+## r1061B · 插件安装即执行：`plugin add` 会先跑一次包来问能力清单，所以信任判断必须在 add 之前完成（来源：agent-browser.dev/plugins 14,198B / `6008e10ffd46`，2026-12-03 r1061B 本轮 `.md` 实拉；逐串命中 `During add, agent-browser runs the package once and asks for plugin.manifest` / `A plugin manifest declares the plugin name and capabilities` / `If a plugin does not support manifests yet, use the capabilities from the plugin README` / `--capability command.run --capability captcha.solve --no-manifest` / `Declare only the capabilities it actually supports` / `Do not put API tokens, vault tokens, or passwords in plugin args` / `Plugins remain trusted local executables; this redaction does not sandbox them`）
+- **★"安装"本身就是一次代码执行**：`plugin add` 期间会运行该包一次、发 `plugin.manifest` 请求读能力声明；没有 manifest 才退回人工 `--capability` + `--no-manifest`。→ 判据：**"还没启用所以安全"是错的**——add 已执行；审查（来源、发布者、版本钉死、静态扫描）必须发生在 `plugin add` 之前，而不是"先装上看看"。
+- **★能力清单是授权面，不是文档**：manifest 声明的 capabilities 决定它能接哪条命令路径（`credential.read`→`auth login`、`browser.provider`→`--provider`、`launch.mutate`→任意本地启动、`command.run`→`plugin run`）；无 manifest 时用户手填的清单就是实际授权。→ 判据：**清单要"只声明真的支持的"**；多声明一项等于多开一条调用路径，评审要逐项问"这条路径真的需要吗"。
+- **★凭据不能进 `args`**：原文明确不要把 API token/vault token/密码放进插件 `args`，改用厂商 CLI 登录、keychain、环境变量或会话机制。→ 判据：**argv 在进程列表与日志里可见**，`args` 是公开面；"配置里不写明文"不够，命令行参数同样不能写。
+- **提升层**：可复用 Skill（插件/技能安装治理）/ 安全（供应链）。触发词：runs the package once、plugin add executes、plugin.manifest、--no-manifest、--capability、declare only what it supports、no tokens in plugin args、trusted local executables。

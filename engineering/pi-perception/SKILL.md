@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.19.0
+version: 1.20.0
 module: PI
 modules: PI
 ---
@@ -199,3 +199,9 @@ modules: PI
 - **★hint 只解决"人/模型看得懂"，不解决"命令找得到"**：空名或与同快照内其他 ref 重名的控件，会在 ref 后附一段从 DOM 读出的提示，按固定顺序、有则拼接：`icon:`（SVG sprite `<use href="#…">`、`<svg>` 的 id、`data-icon`、图标库类名如 `lucide-trash`/`fa-heart`）→ `img:`（控件内图片文件名去扩展名）→ `data-testid:` / `name:` / `id:`（取第一个，**跳过看起来像自动生成的值**）→ `in:`（最近的表格行/列表项/article 文本）。→ 判据：**hint 是给人读的旁注，name 才是路由键**；拿 hint 里的文案去 `find --name` 必然找不到，必须回到 `@eN`。
 - **★hint 在每种快照模式默认开启，但不改 ref、也不改 refs.name**：JSON 输出里 hint 只出现在 `snapshot` 文本中，`refs` 映射的 `name` 仍为空；**iframe 内的 ref 永远不带 hint**。→ 判据：**解析 JSON 的脚本不能指望 `refs.name` 非空**；空 name + hint 是合法状态，脚本要按 ref 定位而不是按 name 建索引。
 - **提升层**：工具（元素定位契约）/ 可复用 Skill（快照解析）。触发词：hint is not the accessible name、match on the name only、act by ref、auto-generated、Iframe refs never get a hint、refs map keeps its empty name。
+
+## r1061B · 实时帧是"最新优先、可丢"的观感流：只留最新一帧、序号跨重启单调、时间戳与绘制时钟之差才是延迟（来源：agent-browser.dev/streaming 12,743B / `73f62007a22c`，2026-12-03 r1061B 本轮 `.md` 实拉；逐串命中 `Frames are delivered latest-first: the server holds only the newest frame and reads it at send time` / `every frame produced while an earlier one is still being written is skipped instead of queued` / `seq is a monotonic frame id ... keeps climbing across browser relaunches so a long-lived client never sees an id go backwards` / `metadata.timestamp is the capture time in epoch milliseconds ... gives the age of what is on screen` / `Status, console, and tab messages flow through a separate ordered channel` / `a client that falls far enough behind can lag out of that channel and lose messages` / `Input handling is independent of frame delivery`）
+- **★帧与状态走两条语义不同的通道**：帧是**最新优先**——服务器只持最新一帧、发送时再读，写上一帧期间产生的帧**直接跳过不排队**，永不成 backlog；状态/console/标签消息走**独立有序通道**，不会被新消息替换，但客户端落后太多会 `lag out` 并丢消息。→ 判据：**"看到的画面"与"发生的事件"不能当同一份时间线对齐**；用帧对时间、用事件流对因果，两者交错时以事件为准。
+- **★新鲜度要算"屏幕内容年龄"，不是"收到了没有"**：`seq` 单调且跨浏览器重启继续递增（长连接客户端不会看到回退）；`metadata.timestamp` 是采集时刻，与绘制时刻相减就是画面年龄——弱网下这才是该盯的数。→ 判据：**"收到帧"只证明链路活，不证明画面新**；验收里要报 age，而不是只报 fps。
+- **★输入与帧投递解耦，点击不会被大帧堵住**：每个连接独立读输入，事件立即派发、不等浏览器回复，且保序——鼠标移动突发时点击仍及时。→ 判据：**"画面卡"不等于"操作卡"**；判断交互是否可用要看事件通道，不要用帧延迟替代。
+- **提升层**：工具（实时预览）/ 可复用 Skill（时序证据分层）。触发词：latest-first、skipped instead of queued、no backlog、seq monotonic across relaunches、age of what is on screen、separate ordered channel、lag out loses messages、input independent。
