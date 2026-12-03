@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.68.0
+version: 1.69.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -750,3 +750,9 @@ modules: MI,KI
 - **★作用域迁移要先查"引用方能不能到达新作用域"：到不了就拒绝迁移**：原文 `If an agent that uses the skill can't reach the new scope, n8n refuses the move.`；且迁移需要**原作用域的删除权限**（迁移等于从原处移除）。→ 判据：**资产搬家是"双向可达性"问题**——只看"目标处放得下"不够，还要看"用它的人够不够得着"；共享范围收窄（global→project、project→personal）是最容易打断依赖的一次迁移，必须先列引用方再动。
 - **★发现规则会静默改变"哪些技能存在"：最多下探 8 层、最多列 200 个、跳过 `node_modules`/`.git`/`vendor`/`third_party`，且嵌套技能归外层**：原文 `n8n reads every folder with a SKILL.md file, up to 8 folders below the link. It lists at most 200 skills... A skill folder inside another skill folder belongs to the outer skill.`；链接只认 `https://github.com/` 的分支/目录/单文件，**tag 与 commit 链接不生效**。→ 判据：**仓库布局要平铺、技能目录不要套娃**——嵌套的内层技能不会被单独识别；超过 200 个要给出目录级链接；"钉版本"不能靠 tag 链接，只能靠导入后快照 + 更新评审。
 - **提升层**：工作流（导入审查与迁移前置检查）/ 可复用 Skill（供应链三态、TOCTOU 重校验）。触发词：Passed Warning Blocked、Blocked 不可覆盖、导入时重检、评审后仓库变了、作用域迁移、引用方够不着就拒绝、迁移需原处删除权、8 层 200 个、跳过 node_modules、嵌套技能归外层、tag 链接不生效。
+
+## r1063C · 记忆写入是"就地改 bullet"，不是追加日志：只两条 section、只写纯条目（来源：同上 `continual-learning/README.md`；逐串命中 `Reading existing AGENTS.md first and updating matching bullets in place` / `Processing only new or changed transcript files` / `Writing plain bullet points only (no evidence/confidence metadata)` / `The memory updater writes only: ## Learned User Preferences / ## Learned Workspace Facts` / `Each item is a plain bullet point`）
+- **★先读旧文件，再改"匹配的那条"**：更新前读现有内容，命中同一事实就**原地改写**，不是末尾再追加一条。→ 判据：**追加式记忆必然长出互相矛盾的重复条目**；判断"这条是否已存在"要发生在写入之前，而不是写入后靠人去合并。
+- **★输出面收敛成两个固定 section**：只写 `Learned User Preferences` 与 `Learned Workspace Facts`，每项一条纯 bullet。→ 判据：**分类少而稳定，检索才可预测**；每来一类信息就开新 section，最终没人知道该去哪找。
+- **★不写 evidence/confidence 元数据**：条目就是一句可执行的事实，不附来源、不附置信度。→ 判据：**元数据会让记忆文件变成审计日志**——长期维护时没人清理，真正要用的那句话被埋在括号里；来源追溯放在留痕文件，不放在记忆条目里。
+- **提升层**：可复用 Skill（记忆写入）/ 工作流（增量合并）。触发词：updating matching bullets in place、only new or changed transcripts、plain bullet points only、no evidence/confidence metadata、two fixed sections。

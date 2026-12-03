@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.11.0
+version: 3.12.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -912,3 +912,9 @@ version: 3.11.0
 - **★验证条件要绑"登录后才会出现的证据"**：官方示例用 `Dashboard` 文本，含义是"只有真的登进去了才算恢复成功"。→ 判据：**别拿 URL 200 或页面框架当成功**——登录页也 200；验证条件必须是"只有目标状态才有的内容/表达式"。
 - **★部分来源加载失败要按 origin 记账**：localStorage/sessionStorage 只在页面处于保存时的 origin 时写入，重定向/加载失败会跳过该 origin，其余继续，`state load` 在 `skippedOrigins` 列出，启动时 `--state/--restore` 在 `session info` 的 `restoreSkippedOrigins` 列出。→ 判据：**"状态恢复了"要按 origin 逐项核对**，整包成功/失败的说法会漏掉某个子域没恢复。
 - **提升层**：工作流（状态持久化验收）/ 工具（restore-check 三条件）。触发词：bad restore overwriting、restore-check-text、restore-check-fn、restore-save auto、skips auto-save、restoreSkippedOrigins。
+
+## r1063C · 自我改进拆成"触发器 / 编排 / 执行体"三段，并显式禁止模型自动调用（来源：同上 `continual-learning/README.md`；逐串命中 `A stop hook that decides when to trigger learning` / `A continual-learning skill that orchestrates the learning flow` / `An agents-memory-updater subagent that mines new or changed transcripts and updates AGENTS.md` / `The skill is marked disable-model-invocation: true, so it will not be auto-selected during normal model invocation` / `.cursor/hooks/state/continual-learning.json (cadence state)` / `.cursor/hooks/state/continual-learning-index.json`）
+- **★三段职责分开**：`stop` hook 只做"该不该触发"的判断；skill 只做流程编排；subagent 才真正读转录、写文件。→ 判据：**把判断、编排、执行塞进一个提示词，任何一段失败都无法定位**；拆开后每段可单独测：闸门对不对、编排漏没漏步、写入有没有越界。
+- **★学习技能必须 `disable-model-invocation: true`**：它不在正常对话里被模型自动选中，只能由 hook 或用户显式触发。→ 判据：**自我改进是高副作用动作**，让模型"随手想起就改记忆"，等于把记忆交给随机性；入口要收窄到事件和显式命令。
+- **★两类状态分开存**：节奏状态（上次何时跑、累计回合）与增量索引（哪些转录处理过）各自一个 JSON。→ 判据：**"该不该跑"与"跑到哪了"是两种状态**，混在一个文件里，一次写入失败会同时毁掉节奏与进度。
+- **提升层**：工具（hook/子代理编排）/ 工作流（自动化边界）/ 可复用 Skill（自改进管线）。触发词：stop hook decides、skill orchestrates、subagent mines transcripts、disable-model-invocation true、cadence state、transcript index。
