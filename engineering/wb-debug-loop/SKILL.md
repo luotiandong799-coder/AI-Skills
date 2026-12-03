@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.409.0
+version: 1.409.1
 agent_created: true
 module: RI
 modules: RI,TI
@@ -755,3 +755,11 @@ modules: RI,TI
 - **★先确认"两种入口是同一个技能"**：若两种写法引用同一 skill，互换写法不可能修好任何问题，应直接跳到加载/安装层。→ 判据：**排障要先排除"等价替换"这条路**，否则会在无信息的操作上耗轮次。
 - **★修复的验收是"命令出现在 help 里"**，不是"重载命令返回成功"。→ 判据：**加载成功的证据是注册表里有它**；返回 0 只证明命令跑过。
 - **提升层**：工作流（分层排障）/ 可复用 Skill（错误-动作对照表）。触发词：Unknown skill、reload-plugins、/help cli-anything、verify the plugin is loaded、reinstall from marketplace、both entry forms reference the same skill、retry the entry command。
+
+## r1068C · 没有"会红的紧回路"就不许提假设：先造回路、再复现最小化、再排 3–5 条可证伪假设（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/diagnosing-bugs/SKILL.md 8,664B `849198df88cd`，2026-12-04 r1068C 一手 raw 实拉；逐串命中 `If you have a tight pass/fail signal for the bug ... you will find the cause` / `If you catch yourself reading code to build a theory before this command exists, stop: jumping straight to a hypothesis is the exact failure this skill prevents` / `Redact every secret first` / `a higher reproduction rate` / `removing any one of them makes the loop go green` / `Generate 3–5 ranked hypotheses before testing any of them` / `Each probe must map to a specific prediction` / `Tag every debug log with a unique prefix`）
+
+- **★先造一条"能对这只 bug 变红"的紧回路，其它一切（二分、假设、埋点）都只是消耗它**：回路的签证四条——**red-capable**（打到真实代码路径、断言用户描述的那个症状，不是"跑起来不报错"）、**确定性**（含 flaky 则先做高复现率）、**快**（秒级不是分钟级）、**可无人值守跑**；并且必须**已经亲手跑过一次**、能把命令与输出（脱敏后）摆出来。→ 判据：**在第一条红线命令存在之前就开始读代码攒理论，是这条纪律要防的典型失败**——没有会红的命令，不许进入假设阶段。**提升层**：工作流（诊断准入门）。
+- **★非确定性 bug 的目标不是"干净复现"而是"更高的复现率"**：循环触发 100 次、并行、加压力、缩小时序窗口、注入 sleep；50% 的 flake 可查，1% 不可查，先把它抬到可查再谈定位。→ 判据：**要求"必须稳定复现"才肯往下走，会让间歇性 bug 永远停在"偶发"**。**提升层**：工作流。
+- **★最小复现的完成判据是"每个剩余元素都承重"**：一次只砍一个输入/调用方/配置/数据/步骤，砍完重跑，删掉任一项就变绿才算最小；这一步同时把假设空间缩到可枚举，并直接产出回归测试。→ 判据：**"能复现"不够，要"只剩承重件"**——留着无关的十层调用，后面每条假设都要多验十个变量。**提升层**：工作流。
+- **★假设先写 3–5 条并排序、每条给出可证伪预测，再动手验；每个探针只对应一条预测，一次只改一个变量，日志加唯一前缀**：单假设会锚定在第一个像样的念头上；展示排序清单给用户常能立刻重排（"我们刚部署了第三条"）。→ 判据：**说不出"如果它是因，改什么会让 bug 消失/变重"的假设是感觉，不是假设**；日志前缀让收尾变成一次 grep，未打标的日志会活下来。**提升层**：模型（假设生成）/ 工具（可清理埋点）。
+- **提升层**：工作流（诊断准入门）/ 模型（假设质量）。触发词：tight loop、red-capable、one command、no loop no hypothesis、reproduction rate、100×、minimal repro、load-bearing、3–5 ranked hypotheses、falsifiable prediction、one variable、debug prefix。
