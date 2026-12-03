@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.395.0
+version: 1.397.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -653,3 +653,16 @@ modules: RI,TI
 - **★复制前先报"要多少 / 有多少"**：私有检查仍需要 **DB + WAL + 回滚日志**的空间；缓存不够时 Doctor **先检查可用空间并报出所需与可用字节**，且**即使文件系统支持 CoW 克隆也保守预留**。→ 判据：**空间不足的报错必须带两个数字**，只说"空间不足"无法判断该清多少；CoW 不能当成"不占空间"。
 - **★清理失败不能吞掉已完成结论**：清理失败时**保留已完成的 findings 与检查计数**；数据库退役失败则**报错并把私有快照留在原地**。→ 判据：**"清理"是尽力而为，"结论"必须落袋**；删不掉的临时件要显式留下并说明，不能为了干净把报告也一起丢了。
 - **提升层**：工具（快照复用与空间预算）/ 工作流（跨报告对比口径、清理与结论分离）/ 可复用 Skill（"一致视图按报告、报数字不报形容词"）。触发词：reuse a private shared-state snapshot、within the report、each new report reads fresh snapshots、writable inspection retains its own copies、required and available bytes、conservative even with copy-on-write、cleanup failure preserves findings。
+
+## r1050C · 严重度与处置优先级是两把尺子；"历史遗留"不是"当前就绪"（来源：同上；逐串命中 `category` / `fix-now` / `recommended` / `historical` / `operator priority, independent of severity` / `Set at the producing check. Do not classify free-form message text` / `Absent a category, warning/error findings require attention and info findings are recommendations` / `Historical findings describe retained evidence, not current readiness`）
+- **★severity ≠ 优先级**：`info/warning/error` 描述**问题有多重**；`fix-now/recommended/historical` 描述**现在要不要动**，**两者独立**。→ 判据：**"error 但 historical"可以先不动，"info 但 fix-now"要马上动**；只按 severity 排序会把历史噪音顶到最前，也会把该立刻处理的小问题压到底。
+- **★分类必须在"产生问题的那一处"打**：原文明确 **`Set at the producing check. Do not classify free-form message text`**。→ 判据：**不要事后用关键词猜优先级**；产生 finding 的组件最清楚它属于哪一档，下游只做汇总。
+- **★缺省有默认解释，但别依赖它**：没有 category 时，**warning/error 视为需要关注，info 视为建议**。→ 判据：**默认规则只能兜底**；重要 finding 不标 category，就等于把优先级交给"严重度"一把尺子。
+- **★historical 只证明"证据还在"，不证明"现在没问题"**：它描述**保留的历史证据**，**不是当前就绪状态**。→ 判据：**"遗留项已归档"不能写进"系统健康"结论**；健康结论只能由当前的通过项支撑。
+- **提升层**：工作流（发现分级与处置排序）/ 可复用 Skill（"两把尺子、就地分类、历史不等于就绪"）。触发词：category independent of severity、fix-now/recommended/historical、set at the producing check、do not classify free-form text、historical describes retained evidence not current readiness。
+
+## r1050C · "没扫到"不等于"没问题"：不完整扫描必须作为 finding 上报（来源：同上；逐串命中 `warnings for incomplete scans` / `Report those warnings as findings; an unreadable store is not evidence of a clean migration` / `Unreadable clones produce a skipped-inspection warning without aborting the remaining checks`）
+- **★不可读的库不是"迁移干净"的证据**：扫描返回的 **incomplete-scan warnings 必须当 findings 上报**；**读不出来只说明没看见，不说明没有**。→ 判据：**验证报告要单列"未覆盖/不可读"一档**；把"没报错"当"已清干净"，是排障里最常见的假阴性来源。
+- **★单点失败不中止其余检查，但要留痕**：不可读的 clone **产生 skipped-inspection 警告，但不打断剩余检查**。→ 判据：**"跳过"要带原因继续跑**；整体中止会让一个坏点掩盖其他所有结论，静默跳过则会让坏点消失。
+- **★"无发现"的报告要能自证覆盖**：报告应包含扫描范围、跳过项、不可读项；只给 `findings: []` 无法区分"真的干净"与"根本没扫"。→ 判据：**空结果 + 覆盖声明才算结论**；空结果单独出现时，只能当"未验证"。
+- **提升层**：工作流（扫描覆盖度与假阴性防控）/ 可复用 Skill（"未扫到≠不存在、跳过要留痕、空结果要带覆盖"）。触发词：warnings for incomplete scans、report warnings as findings、unreadable store is not evidence of a clean migration、skipped-inspection warning、does not abort remaining checks。

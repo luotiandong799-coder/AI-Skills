@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等
-version: 4.035.0
+version: 4.037.0
 agent_created: true
 module: EI
 modules: EI
@@ -9903,3 +9903,14 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★没有任何"至少一次"担保**：**没有通用超时、取消信号、持久队列、自动重试、exactly-once**；**重启或进程退出会丢在途工作**。→ 判据：**副作用要设计成可重复执行而不重复生效**（幂等键 / 先查后写 / 唯一约束），别把"重试会再来一次"当前提写业务。
 - **★重活不能 `void` 甩出去**：`void doHeavyWork(event)` 会**逃出 await/错误边界**，可能活过会话或进程；长驻的 timer/watcher/socket/client 应交给**有显式 shutdown 生命周期的服务**。→ 判据：**处理器里只做"短、有界、等得到结果"的事**；网络调用设超时、限制数据量、避免记录消息正文与凭据。
 - **提升层**：工作流（事件契约与副作用边界）/ 可复用 Skill（"同事件有序、跨事件无序、无重试即要幂等、重活交给服务"）。触发词：family listeners first、registration order、no priority option、does not serialize different events、no durable event queue、no exactly-once、restart can lose in-flight、void doHeavyWork、explicit shutdown lifecycle。
+
+## r1050C · 修复有三种结局：修好、跳过、失败——没修就别验证，修好要复验同一个 finding（来源：docs.openclaw.ai `cli/doctor/health-contract` 238,944B / `9add80e48107`，2026-12-03 r1050C 本轮 `.md` 实拉；逐串命中 `detect() powers doctor --lint` / `repair() is optional and only runs under doctor --fix / doctor --repair` / `status: "repaired" | "skipped" | "failed"` / `(omitted status means repaired)` / `When repair returns skipped or failed, doctor reports the reason and skips validation for that check` / `After a successful repair, doctor re-runs scoped to the repaired findings; if the finding is still present, doctor reports a repair warning instead of treating the change as complete`）
+- **★三种结局要分开记**：修复结果只有 **`repaired` / `skipped` / `failed`** 三态（**省略即视为 repaired**——这是个危险默认，写报告必须显式给态）。**返回 skipped 或 failed 时，Doctor 报原因并跳过该检查的验证**——因为"没修"之后去"验证"，只会产出一个假绿。→ 判据：**修复失败后不要跑"通过性验证"**，要跑"失败确认"；报告里写"已跳过验证"比写"验证通过"诚实。
+- **★修好要按同一范围复验**：成功修复后 Doctor **只针对被修复的 findings 重跑**；**如果该 finding 还在，报修复警告，而不是把改动当完成**。→ 判据：**修复的验收对象是"原来那条问题"**，不是"命令执行成功"；复验范围要收窄到原 finding，扩大范围会把无关波动当成结果。
+- **★"检测"与"修复"是两套权限面**：`detect()` 只喂 `--lint`（只读），`repair()` 只在 `--fix/--repair` 下跑。→ 判据：**默认路径必须无写能力**；把修复逻辑塞进检测路径，等于每次体检都可能改状态。
+- **提升层**：工作流（修复三态与复验范围）/ 可复用 Skill（"没修不验证、修了验原条"）。触发词：repaired/skipped/failed、omitted means repaired、skips validation for that check、re-runs scoped to the repaired findings、repair warning instead of complete、detect vs repair。
+
+## r1050C · 修复要能"先演后做"：声明会改哪些文件、产生哪类副作用，才配得上 dry-run（来源：同上；逐串命中 `Repair contexts can carry dryRun and diff requests` / `repair results can return structured diffs (config/file edits) and effects (service, process, package, state, or other side effects)` / `so converted checks can grow toward doctor --fix --dry-run without moving mutation planning into reports`）
+- **★副作用要分类声明**：修复结果把改动分成 **diffs（配置/文件编辑）** 与 **effects（service / process / package / state / other）** 两类；**"变更计划"留在修复实现里，不塞进报告层**。→ 判据：**任何自动修复先回答"改文件还是动服务"**；两类混在一起，用户无法判断"能不能撤销"。
+- **★dry-run 的前提是"可枚举"**：只有当修复能返回结构化 diff 与 effects 时，才谈得上 `--fix --dry-run`。→ 判据：**给不出 diff 的"预览"是假预览**；做不到就先别承诺 dry-run，改为"列出将要执行的步骤"。
+- **提升层**：工具（diff/effects 结构）/ 工作流（自动修复的预演门）/ 可复用 Skill（"先声明爆炸半径，再执行"）。触发词：dryRun and diff requests、structured diffs、effects service process package state、mutation planning not in reports、fix --dry-run。
