@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.405.0
+version: 1.406.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -720,3 +720,11 @@ modules: RI,TI
 - **★恢复出来的 ref 在使用时才校验**：bfcache 回来后页面可能已删/换了节点，动作时会按 stale 失败，**不会**再按 role+name 猜一个。→ 判据：**"ref 还有效"只保证文档没换，不保证节点还在**；从缓存返回后先 `snapshot` 再操作，别直接重放。
 - **★快照本身可能撞上"文档正在替换"**：会报 `The document changed while the snapshot was being captured`，正确处置是**重跑一次**，不是重试点击。→ 判据：把这类错误归为"采集竞态"，与"元素不存在"分开处理。
 - **提升层**：工具（ref 生命周期）/ 工作流（导航后重拍与重名处置）。触发词：back/forward cache、6 documents per tab、refsValid、no-store replaces refs、unique in its snapshot、ambiguous fails without acting、document changed while captured。
+
+## r1057C · iframe 是快照的"静默盲区"：只展开 4 层，跨域被拦与空 frame 直接不出现（来源：agent-browser.dev/snapshots 9,070B / `814d1e1f5077`，2026-12-03 r1057C 本轮 `.md` 重新实拉；逐串命中 `Nested iframes are expanded up to 4 levels deep` / `Cross-origin iframes that block accessibility tree access and empty iframes are silently omitted` / `Presentational iframes use the same Iframe role for snapshots and stale-ref recovery` / `takes the ref's press point from the browser's own box geometry` / `the click is refused unless the receiver is the ref itself, an element inside it, a label for it, or the frame the ref embeds` / `agent-browser frame @e2` / `agent-browser frame main`）
+
+- **★"快照里没有"不等于"页面上没有"**：嵌套 iframe 只展开 **4 层**；**跨域且阻断可访问树访问的 frame、空 frame 会被静默省略**，没有任何占位提示。→ 判据：**关键流程在 iframe 里时，先确认快照是否真的覆盖到那一层**；用"没找到元素"直接判定功能缺失，是 iframe 场景最常见的假阴性。
+- **★展示型 iframe 与内容 iframe 同 role，不能靠 role 区分**：两者都是 `Iframe`，要判断是否含内容只能看其下是否挂了子节点。→ 判据：**按"有没有子树"而不是"role 叫什么"决定是否进入**。
+- **★跨域点击有"接收者校验"，不是按坐标盲点**：同 renderer 的跨域 frame 没有独立 CDP 会话时，用浏览器自身的 box geometry 取按压点，再让浏览器报出"这个点会落到谁身上"，**只有当接收者是该 ref 本身、其内部元素、其 label 或它嵌入的 frame 时才执行**。→ 判据：**跨域点击失败并点名接收者，是保护而不是 bug**；遇到就说明坐标/层级判断错了，别改成坐标点击绕过。
+- **★要看单个 frame 就先切进去**：`frame @e2` 后快照只含该 frame，`frame main` 返回主框架。→ 判据：**范围化采集优于全量猜层级**；大页面里先切 frame 再取快照，输出和判断都更稳。
+- **提升层**：工具（iframe 感知边界）/ 工作流（frame 定位顺序）。触发词：nested iframes 4 levels、silently omitted、cross-origin blocks accessibility tree、presentational iframe same role、box geometry press point、receiver refused、frame main。

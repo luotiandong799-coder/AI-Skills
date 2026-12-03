@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.17.0
+version: 1.18.0
 module: PI
 modules: PI
 ---
@@ -172,3 +172,18 @@ modules: PI
 - **★校验不是一次性的：每次"填一个凭据"前都要重查**，且**字段被替换或焦点被重定向就失败、不提交**：防的是"检查完再被脚本换掉输入框/劫持焦点"的 TOCTOU。→ 判据：**凭据写入是逐字段的临界区**——校验与写入之间不得再跑页面脚本；失败要报错而不是"尽力填一下"，半填的表单比不填更危险（可能把密码填进钓鱼框后自动提交）。
 - **★等待策略用 `load` + 表单选择器，不要 `networkidle`**：SPA 登录页常在 `networkidle` 上永远不收敛（长连接/轮询），而 `load` 后等选择器既快又稳。→ 判据：**"等页面稳定"要等"目标元素出现"，不是等"网络静默"**；把 networkidle 当通用等待，遇到后台心跳就必超时。
 - **提升层**：工具（登录自动化）/ 可复用 Skill（凭据写入的 TOCTOU 防护）。触发词：origin check、scheme host effective port、recheck before each fill、field replaced、redirects focus、fails without submitting、load lifecycle、networkidle hang。
+
+## r1057C · 标注截图是"图和 ref 的同一张索引"：编号即 @eN，且截图失败不毁旧 ref（来源：agent-browser.dev/snapshots 9,070B / `814d1e1f5077`，2026-12-03 r1057C 本轮 `.md` 重新实拉；逐串命中 `screenshot --annotate to overlay numbered labels on interactive elements` / `Each label [N] maps to ref @eN` / `Annotated screenshots also cache refs, so you can interact with elements immediately` / `In native mode ... work on the CDP-backed browser path (Chromium/Lightpanda)` / `The Safari/WebDriver backend does not yet support --annotate` / `If an annotated capture fails, the previous refs stay in place as long as the document has not changed` / `Headless Chromium screenshots hide native scrollbars ... Pass --hide-scrollbars false`）
+
+- **★图上的编号不是装饰，是可直接执行的句柄**：`[N]` 与 `@eN` 一一对应，且标注截图会**缓存 refs**，截完就能 `click @e2`。→ 判据：**视觉定位与动作句柄要共用一套索引**；另起一套"第几个按钮"的坐标/序号，等于每次都要人工对表。
+- **★这条路径有后端门槛**：仅 CDP 后端（Chromium/Lightpanda）支持，Safari/WebDriver 后端不支持 `--annotate`。→ 判据：**"截不出标注"先查后端**，别怀疑选择器；跨后端复用的视觉脚本要准备降级方案（纯 ref 或纯截图）。
+- **★截图失败不清空旧 ref**：只要文档没变，失败后上一批 refs 仍然可用。→ 判据：**采集失败与状态失效是两件事**；把"截图没成功"当成"ref 作废"，会导致不必要的重拍与状态丢失。
+- **★无头截图默认隐藏原生滚动条**：为图像一致性，headless Chromium 会藏起滚动条；要审"滚动条是否遮挡/是否出现"必须启动时 `--hide-scrollbars false`。→ 判据：**视觉基线图要写清采集参数**；默认图与带滚动条图不可直接对比。
+- **提升层**：工具（视觉-动作同索引）/ 工作流（视觉证据采集）。触发词：screenshot --annotate、label N maps to ref eN、caches refs、CDP-backed only、Safari WebDriver no annotate、previous refs stay、hide-scrollbars false。
+
+## r1057C · 快照的"保真度"按后端分档：角色/名字可能是工具自己算的，不是浏览器给的（来源：agent-browser.dev/ladybird 3,009B / `f6c4789a5b99`，2026-12-03 r1057C 本轮 `.md` 重新实拉；逐串命中 `Roles and names are computed by agent-browser rather than read from the browser's accessibility tree, so a few elements can differ from Chrome` / `Closed shadow roots are not included` / `snapshot walks each frame's DOM, including open shadow roots and iframes` / `Each @eN ref is the browser's own element reference, kept with its iframe path, and stays the same across snapshots of the same page` / `When the page has changed since the snapshot, a ref reports that it is stale`）
+
+- **★"可访问树"有三种来源，不能混着引用**：Chrome/Firefox 读浏览器自己的可访问树；Ladybird 的 role/name 由 agent-browser 在页面内**自行计算**，少数元素会与 Chrome 不同，且**不含封闭 shadow root**。→ 判据：**跨引擎比对 UI 时要标注"这棵树是谁产的"**；拿自算树去证明"Chrome 上无障碍有问题"，结论不成立。
+- **★ref 的稳定性来自"页面没变"，不是"后端实现了稳定 ID"**：Ladybird 的 `@eN` 是浏览器自身元素引用并带 iframe 路径，同页多次快照保持；页面一变就报 stale。→ 判据：**"跨快照稳定"是有条件的承诺**，条件写在页面上，不是写在引擎上。
+- **★开放 shadow root 能进树，封闭的不能**：需要审封闭 shadow DOM 内部时，快照天然看不见，必须换手段（页面内脚本/组件暴露的测试钩子）。→ 判据：**快照覆盖不到的地方要显式列为盲区**，不能因为"快照里没有"就判定"页面上没有"。
+- **提升层**：工具（感知保真度分档）/ 可复用 Skill（跨引擎证据可比性）。触发词：roles and names computed、differ from Chrome、closed shadow roots not included、own element reference、iframe path、stale after change。

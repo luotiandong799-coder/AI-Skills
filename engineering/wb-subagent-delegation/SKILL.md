@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.6.0
+version: 2.7.0
 agent_created: true
 module: OI
 modules: OI
@@ -598,3 +598,11 @@ modules: OI
 - **★权限文件读不了/解析失败/被他人可读 → 拒绝启动，而不是退回默认**：原文 daemon `refuses to start and names the file`。→ 判据：**安全配置的失败模式必须是"不启动"**；退回默认等于一次文件损坏就换成全开，攻击面从"配置错误"升级为"默认放行"。
 - **★白名单不允许用空值在线清空，只能 close 后重置**：`An empty --allowed-domains is an error`；`--relaunch` 会保留它，`close` 才移除。→ 判据：**"清空=全开"这种语义要在入口拦住**——否则一条误传的空参数就把围栏拆了；要放开必须走显式的、可审计的重建路径。
 - **提升层**：工具（安全设置持久化）/ 治理（失败关闭与降级边界）。触发词：survive daemon restart、owner-only file、written before it takes effect、empty allowed-domains is an error、refuses to start、containment never widened。
+
+## r1057C · 给模型的工具面要按"能不能读出凭据"裁剪：默认不挂 cookie/state 命令（来源：agent-browser.dev/eve 3,216B / `447519a339cb`，2026-12-03 r1057C 本轮 `.md` 实拉；逐串命中 `Cookie, storage, and saved-auth-state commands are intentionally not exposed by the extension because they can reveal credential material to the model` / `allowedDomains restricts navigation and subresources` / `contentBoundaries wraps page output in boundary markers` / `maxOutputChars truncates large page output` / `The tools run agent-browser inside the agent sandbox, so the browser process, downloads, screenshots, and state stay out of the Next.js runtime` / `install them in the eve sandbox template so sessions start warm`）
+
+- **★工具面裁剪要按"能力会不会把凭据送进上下文"，不是按"用不用得上"**：eve 扩展**故意不暴露** cookie、storage、saved-auth-state 命令，理由是它们会把凭据材料直接暴露给模型。→ 判据：**"模型能调用"就等于"模型能看到返回"**；只靠提示词写"不要读 cookie"是软约束，不挂这个工具才是硬约束。
+- **★挂在沙箱里的浏览器，进程/下载/截图/状态都不进宿主运行时**：工具在 agent sandbox 内跑 `agent-browser`，只把结果回传。→ 判据：**把"能执行"与"能接触宿主文件系统"分开**；子代理需要浏览时，优先给它一个隔离执行面，而不是宿主浏览器。
+- **★挂载参数就是它的治理面**：`allowedDomains` 同时约束导航与子资源、`contentBoundaries` 给页面输出加边界标记、`maxOutputChars` 截断大输出、`inlineScreenshots` 决定截图是否内联。→ 判据：**给子代理配浏览器时，这四项要显式写死**；默认值不写，等于把边界交给调用方临场决定。
+- **★预装优于首用安装**：生产环境应在 sandbox 模板里预装浏览器与依赖，让会话"开即热"；首用安装只适合开发。→ 判据：**把安装耗时从任务路径里挪出去**，否则首个任务的成功率会被网络与编译时间决定。
+- **提升层**：可复用 Skill（子代理工具面治理）/ 工作流（沙箱浏览器挂载）。触发词：intentionally not exposed、credential material to the model、allowedDomains、contentBoundaries、maxOutputChars、sandbox template warm、browser outside runtime。
