@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.356.0
+version: 1.359.0
 module: KI
 modules: KI
 ---
@@ -812,3 +812,20 @@ modules: KI
 - **★分层取用，别一次灌满**：`get core`（核心循环）/ `--ref commands`（单份参考）/ `--full`（全量+模板）。→ 判据：**默认只要核心循环**，需要细节时按需取单份参考，避免把整本手册塞进上下文。
 - **★薄壳仍要写"何时用、第一步做什么"**：壳负责路由与入口，工具负责事实。→ 判据：宿主里没有该 CLI 时，薄壳要**明确报缺**而不是让代理凭记忆编命令。
 - **提升层**：可复用 Skill（薄壳模式）/ 工具（版本自描述）。触发词：thin stub、skills get core、match its version、version drift、--ref commands。
+
+## r1053C · 控制强度要按"部件"分别校准，并给默认值而不是菜单（来源：agentskills.io/skill-creation/best-practices.md 15,060B / `ab9f3b6091a0`，2026-12-03 r1053C 实拉；逐串命中 `Match the specificity of your instructions to the fragility of the task` / `Most skills have a mix. Calibrate each part independently` / `Do not modify the command or add additional flags` / `When multiple tools or approaches could work, pick a default and mention alternatives briefly rather than presenting them as equal options`）
+- **★同一份技能里，不同段落该松紧不同**：多解且容忍变化的部分给自由、讲清 `why`（懂目的的 agent 能做上下文判断）；**顺序/一致性关键的部分写死**（"Run exactly this sequence… Do not modify the command or add additional flags"）。→ 判据：**逐段问"这里错了会不会不可逆"**，会就收紧；整篇统一口径必然一段过松一段过紧。
+- **★给默认值，不给等权菜单**：能在 4 个库里选时，指定一个默认（pdfplumber）并一句话给替代（扫描件→pdf2image+pytesseract）。→ 判据：**"你可以用 A、B、C、D"是没做决策**；把选择权交回给模型，等于让它每次重新投骰子。
+- **★松紧是"任务脆弱度"的函数，不是作者性格**：代码评审这类可容忍差异的给检查清单；数据库迁移这类必须唯一路径的给命令+禁止改参。→ 判据：**同一技能里能指出哪几段是"死命令"、哪几段是"判断标准"**。
+- **提升层**：可复用 Skill（控制力设计）/ 模型（遵守度）。触发词：match specificity to fragility、calibrate each part independently、do not modify the command、provide defaults not menus。
+
+## r1053C · "技能没触发"先排除一个非描述原因：任务本来就在模型基线能力内（来源：agentskills.io/skill-creation/optimizing-descriptions.md 13,403B / `7cc54fbb6abb`，2026-12-03 r1053C 实拉；逐串命中 `agents typically only consult skills for tasks that require knowledge or capabilities beyond what they can handle alone` / `A simple, one-step request like "read this PDF" may not trigger a PDF skill even if the description matches perfectly` / `Tasks that involve specialized knowledge — an unfamiliar API, a domain-specific workflow, or an uncommon format — are where a well-written description can make the difference`）
+- **★触发评估的样本要"超出基线"**：一步就能做完的请求（"读这个 PDF"）即使描述完美也可能不触发——因为 agent 不需要技能也能做。→ 判据：**用"不熟悉的 API / 领域特有流程 / 少见格式"构造正例**；拿通用简单任务测，会把"设计如此"误判成"描述失效"。
+- **★排除顺序**：先问"这任务需不需要额外知识"，再问"描述有没有说清何时用"。→ 判据：**先分类任务，再改文案**；顺序反了会不断把描述写宽，最后到处误触发。
+- **提升层**：可复用 Skill（触发评估设计）。触发词：beyond what they can handle alone、simple one-step request、specialized knowledge、unfamiliar API、uncommon format。
+
+## r1053C · 脚本化门槛与交付形态：首次很难写对就搬进 scripts/，一次性命令必须锁版本（来源：agentskills.io/skill-creation/using-scripts.md 12,376B / `c8a0792d224d`，2026-12-03 r1053C 实拉；逐串命中 `When a command grows complex enough that it's hard to get right on the first try, a tested script in scripts/ is more reliable` / `Pin versions (e.g., npx eslint@9.0.0) so the command behaves the same over time` / `State prerequisites in your SKILL.md` / `Use relative paths from the skill directory root` / `PEP 723 ... inline script metadata`）
+- **★"写一次对不了"就是脚本化的判据**：几个 flag 的一次性调用写在 SKILL.md 里；一旦要拼多步、易错，就固化进 `scripts/` 并测试过再交付。→ 判据：**同一串命令在两次执行里出现参数差异/失败**，说明它该变成脚本，而不是继续在文档里教。
+- **★一次性命令也要可复现**：pin 版本（`npx eslint@9.0.0`）、在 SKILL.md 里写明前置（Node 18+ / 需要网络），运行时级要求用 `compatibility` 字段。→ 判据：**半年后重跑是否同结果**；用 `@latest` 等于把行为交给上游。
+- **★路径与依赖自足**：引用脚本一律用**相对技能根**的路径；脚本自带依赖声明（Python 用 PEP 723 `# ///` 内联元数据），做到"一条命令可跑、无需先装"。→ 判据：**换一台机器只装了语言运行时，脚本能否直接跑**。
+- **提升层**：工具（脚本交付）/ 可复用 Skill（可复现）。触发词：hard to get right on the first try、tested script in scripts/、pin versions、State prerequisites、relative paths from the skill directory root、PEP 723 inline metadata。

@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.10.0
+version: 1.11.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -152,3 +152,10 @@ modules: VI
 - **★空态与超长态是同一套布局的两个极端**：只测其一会漏。→ 判据：**同一组件至少跑"0 条 / 1 条 / 100 万条 / 单字符 / 200 字符"五档**，逐档截图对比。
 - **★i18n 与缩放等价于最坏数据**：德语长词、中文无空格、200% 缩放都会撑破按英文短词设计的布局。→ 判据：**版面验收要在最长语言与 200% 缩放下各过一遍**。
 - **提升层**：工作流（边界数据验收）/ 工具（截图对比）。触发词：break-ui、worst-case data、long names、one-letter names、empty lists、huge counts、overflow。
+
+## r1053C · 性能回归按"每次构建采一份 trace 再纵向比"，采样窗口只罩住关注区（来源：agent-browser.dev/profiler 286,434B / `2bf10d02120f`，2026-12-03 r1053C 实拉；逐串命中 `CI regression checks -- Capture profiles per build and compare trace data over time` / `Find which steps in an agentic flow are most expensive` / `Trace data accumulates in memory while profiling is active (capped at 5 million events). Stop profiling promptly after the area of interest` / `Data collection on stop has a 30-second timeout`）
+- **★性能回归的基线是"上一版构建的 trace"，不是某个绝对阈值**：每次构建采一份，按时间纵向比同类区间。→ 判据：**报告里能指出"哪一段变贵了"**；只给一个总分（如 TTI 3.2s）无法定位回归来自渲染还是脚本。
+- **★采样窗口要小且对准关注区**：trace 在内存里累积（上限 500 万事件），采完立刻停；停止时收集有 30 秒超时，页面卡死会失败。→ 判据：**采到"关注区结束"就 stop**；全程开着采，事件上限一到就丢尾部，恰好丢掉最慢的那段。
+- **★同时用它找"agent 流程里最贵的一步"**：交互成本（点击、填表）可按步骤量。→ 判据：**优化前先排序步骤成本**；凭感觉优化常打在便宜步骤上。
+- **★落盘默认在临时目录**：不给输出路径时 profile 落到工具临时目录，交付/归档前要搬走（与"关闭即清"同一条纪律）。
+- **提升层**：工作流（性能回归）/ 工具（trace 采集）。触发词：profiles per build、compare trace data over time、5 million events、stop promptly、30-second timeout、most expensive step。
