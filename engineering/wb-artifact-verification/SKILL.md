@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.485.0
+version: 2.486.0
 agent_created: true
 module: VI
 modules: VI
@@ -729,3 +729,11 @@ modules: VI
 - **★只有 Chromium 系能采**：Firefox/WebKit 不支持；输出为 Chrome Trace Event，可进 DevTools/Perfetto/chrome://tracing。
 - **★跨平台对比先对齐时钟域**：`metadata.clock-domain` 反映宿主平台，**Windows 上直接省略**。→ 判据：**跨机比较 trace 时间戳前先确认 clock-domain 一致**，否则"这个函数变慢了"可能只是时钟基准不同；无该字段时只能用相对占比，不做绝对对齐。
 - **提升层**：工具（性能采集边界）/ 工作流（回归对比口径）。触发词：5 million events、30-second timeout、Chromium only、Chrome Trace Event、clock-domain omitted on Windows、Perfetto。
+
+## r1056C · "截图命令成功"不是画面证据：WebGPU 黑屏是静默失败，只有像素读回能证伪（来源：agent-browser.dev/webgpu 6,638B / `530273ef99fa`，2026-12-03 r1056C 本轮实拉；逐串命中 `Headless Chrome does not expose WebGPU by default` / `this fails silently: the page loads, the screenshot command succeeds, and the canvas is black` / `WebGPU canvas presentation never reaches the headless compositor even though rendering works (verifiable by pixel readback)` / `pixel-checks two stages separately` / `render to an offscreen texture and read it back with copyTextureToBuffer + mapAsync`）
+
+- **★"页面打开 + 截图成功 + 图是黑的"是一个已知的静默失败面**：headless Chrome 默认不暴露 WebGPU，页面照常加载、`screenshot` 照常成功，画布全黑且**不报错**。→ 判据：**验证视觉产物不能以"命令退出 0"为通过条件**——必须对像素做断言（抽样颜色/非黑比例），否则黑屏会被当成"设计就是这样"。
+- **★渲染能力与捕获能力要分两段验**：`doctor --webgpu` 的探针分 `render`（申请 adapter、离屏纹理清红、读回缓冲）与 `screenshot`（解码实际截图）两步，因为**渲染成功不等于能截到**。→ 判据：**端到端验证要能定位"断在哪一段"**；混成一条"看起来亮了"的检查，失败时无法判断是渲染没跑还是捕获丢了。
+- **★离屏读回比"抓画布"可靠**：`drawImage(webgpuCanvas, …)` 依赖呈现时序，部分平台读出来是透明黑；改用离屏纹理 + `copyTextureToBuffer` + `mapAsync`，跨平台确定。→ 判据：**像素证据要选"不依赖合成器时序"的路径**，尤其是 CI/无 GPU 环境。
+- **★平台差异是上游限制，不是参数没调对**：macOS headless 可截；Windows/Linux 渲染正常但 headless 截图黑，需 `--headed`（Linux 无 DISPLAY 时自动起 Xvfb；Windows 必须已登录的交互桌面）。→ 判据：**遇到"渲染好了却截不到"，先查平台捕获限制**，别在 flag 组合里空转。
+- **提升层**：工具（像素级验证）/ 工作流（渲染验证分层）。触发词：headless WebGPU、fails silently、canvas is black、pixel readback、copyTextureToBuffer、mapAsync、two stages separately、--headed Xvfb。

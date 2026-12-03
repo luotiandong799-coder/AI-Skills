@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等
-version: 4.047.0
+version: 4.048.0
 agent_created: true
 module: EI
 modules: EI
@@ -9979,3 +9979,16 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★超时要覆盖"请求"和"清理"两段**：`timeout` 同时作用于每个请求与 `close()`；不设就**无限等待**。→ 判据：**只给业务请求设超时、不给 close 设，会在退出时挂死**；收尾也要有界，否则前面的成功全被最后一步拖住。
 - **★复用进程要有明确生命周期**：`try/finally` 里 `close()`，别把进程留在后台跨任务复用。→ 判据：**复用是"会话内"的，不是"全局常驻"**——跨任务残留的浏览器进程会带旧状态、占端口、污染下一次判断。
 - **提升层**：工具（进程复用）/ 工作流（批量调用编排）。触发词：one mcp process、requests over stdin、reuse the process、timeout each request and close、wait indefinitely、finally close。
+
+## r1056C · 录滚动动效前先确认"平滑滚动"没被默认关掉，否则录到的是瞬间跳变（来源：agent-browser.dev/engines/chrome 5,084B / `7ef06ca06e2e`，2026-12-03 r1056C 本轮实拉；逐串命中 `agent-browser launches Chrome with --disable-smooth-scrolling` / `Animated scrolls that a page triggers, including CSS scroll-behavior: smooth, finish immediately` / `Add --smooth-scrolling on the command that launches the browser` / `The setting is a launch option, so a change to it relaunches the session's browser`）
+
+- **★自动化默认会改掉被测页面的滚动行为**：启动时带 `--disable-smooth-scrolling`，页面触发的动画滚动（含 CSS `scroll-behavior: smooth`）**立即结束**。→ 判据：**要录/验滚动动效，必须显式 `--smooth-scrolling`**；否则"动效没了"是你自己加的启动参数造成的，不是页面 bug。
+- **★它是启动选项，改了会重启会话**：只能在启动命令上给，中途改会 relaunch。→ 判据：**"录制动效"要在开场就定参数**，录到一半再改等于丢页面状态重来。
+- **提升层**：工具（启动参数语义）/ 工作流（动效录制前置）。触发词：disable-smooth-scrolling、scroll-behavior smooth、finish immediately、--smooth-scrolling、launch option、relaunches。
+
+## r1056C · 容器里"浏览器起不来"先分两因：沙箱自动关闭 与 AppArmor 用户命名空间限制（来源：同上 `agent-browser.dev/engines/chrome`；逐串命中 `Chrome's user namespace sandbox may need to be disabled` / `automatically adds --no-sandbox when it detects a container environment (Docker, Podman, running as root)` / `kernel.apparmor_restrict_unprivileged_userns` / `the Chrome downloaded by agent-browser install is not [covered], so it can exit with No usable sandbox!` / `Point agent-browser at it with --executable-path /usr/bin/google-chrome`）
+
+- **★容器/root 下会自动加 `--no-sandbox`，不是每次都要手写**：检测到 Docker/Podman/root 时自动加；手写 `--args "--no-sandbox"` 只在自动检测没覆盖时补。→ 判据：**"起不来"先看它有没有自动识别环境**，无脑加 `--no-sandbox` 会把"其实缺依赖"误判成"沙箱问题"。
+- **★`No usable sandbox!` 还有第二种成因：AppArmor 限制非特权用户命名空间**：`kernel.apparmor_restrict_unprivileged_userns=1`（Ubuntu 23.10+）下，`agent-browser install` 下载的 Chrome **不在 AppArmor profile 覆盖内**，而系统安装的 Chrome 通常在。→ 判据：**同样的容器、同样的命令，换个 Chrome 二进制就好了**，说明是 profile 覆盖问题而非权限不足；用 `--executable-path /usr/bin/google-chrome` 指向系统 Chrome，或给下载版加 profile。
+- **★参数解析要照顾"值里带逗号"的 flag**：`--args` 支持换行分隔，也支持"逗号后接下一个 flag"；**值内部的逗号留在该 flag 里**，所以 `--disable-features=Translate,HttpsUpgrades,--no-sandbox` 能正确拆成两项。→ 判据：**拼接启动参数时不要自己先 split 逗号**，否则会把列表值拆坏。
+- **提升层**：工具（Chrome 启动与沙箱）/ 工作流（环境差异排障）。触发词：container environment、--no-sandbox、apparmor_restrict_unprivileged_userns、No usable sandbox、executable-path system chrome、args commas inside value。

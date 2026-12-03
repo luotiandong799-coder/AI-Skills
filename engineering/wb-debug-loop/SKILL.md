@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.403.0
+version: 1.404.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -705,3 +705,10 @@ modules: RI,TI
 - **★SPA 内跳转用 `pushstate`，不要用 `open`**：Next.js 上它走 `window.next.router.push` 以保留 RSC fetch，其他框架退回 `history.pushState` + 导航事件；`open` 是整页导航，内存态会丢。→ 判据：**要复现"用户点了链接"的路径，用客户端导航；要复现"直接访问 URL"，才用整页导航**。
 - **★Web Vitals 的口径要标清**：`vitals` 任何站点可用（LCP/CLS/TTFB/FCP/INP），只有检测到 React profiling build 才额外报 hydration 阶段。→ 判据：**没有 hydration 数字不等于没有 hydration 问题**，先确认构建类型。
 - **提升层**：工具（React/性能诊断入口）/ 工作流（前端排障顺序）。触发词：react-devtools hook、before page JavaScript、relaunches session、header only no tree、pushstate、window.next.router.push、RSC fetch、vitals hydration、profiling build。
+
+## r1056C · "加载完成"不等于"首帧完成"：异步渲染的空白画布同样不报错（来源：agent-browser.dev/webgpu 6,638B / `530273ef99fa`，2026-12-03 r1056C 本轮实拉；逐串命中 `WebGPU apps initialize asynchronously` / `A screenshot at page load captures a blank canvas with no error` / `Wait for an app-specific ready signal, or give the render loop a couple of frames` / `three.js falls back silently` / `switches to its WebGL2 backend without an error`）
+
+- **★生命周期事件不是渲染完成的信号**：`load` 时截图可能只拿到空白画布，且**没有任何报错**；要等应用自己的 ready 信号，或至少给渲染循环两帧。→ 判据：**"页面加载完"只能证明文档就绪**——异步初始化的画面要用"内容出现"作为等待条件（`wait --text`/应用标志/双 `requestAnimationFrame`）。
+- **★渲染后端会静默降级**：没有 WebGPU adapter 时 three.js 的 `WebGPURenderer` 会**无声切到 WebGL2**，页面不报错。→ 判据：**"能看见画面"不等于"跑在目标后端"**；用 `canvas.getContext('webgpu')` 之类探针确认实际后端，再谈性能结论。
+- **★等待要选"能代表结果"的条件**：`networkidle` 在 SSE/WebSocket/轮询页可能永不静默；`load/domcontentloaded` 只适合把生命周期本身当里程碑的场景。→ 判据：**等待条件与验收条件必须是同一个东西**，否则等到的是"安静"，不是"可用"。
+- **提升层**：工具（异步渲染诊断）/ 工作流（等待条件选择）。触发词：initialize asynchronously、blank canvas with no error、app-specific ready signal、two frames、falls back silently、WebGL2 backend、networkidle hangs。
