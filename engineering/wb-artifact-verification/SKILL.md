@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.484.0
+version: 2.485.0
 agent_created: true
 module: VI
 modules: VI
@@ -721,3 +721,11 @@ modules: VI
 - **★contact sheet 是"变更索引"不是全量帧**：阈值默认 0.05、≤100 帧、`--contact-sheet-threshold` 隐含开启。→ 判据：**长录像先给带时间戳的变更表**，需要时再回看原片。
 - **提升层**：工作流（证据采集）/ 工具（录制语义）。触发词：records the current active page as-is、hydrated page、navigates first、tab new、60/30/1-15 fps、contact sheet 100 frames、threshold 0.05。
 
+
+## r1056A · 性能剖面是"有内存上限的录制"：事件封顶、停表超时、跨平台时钟不可直接比（来源：agent-browser.dev/profiler 3,878B / `0d5d0d98c9e0`，2026-12-03 r1056A 本轮实拉；逐串命中 `Trace data accumulates in memory while profiling is active (capped at 5 million events)` / `Data collection on stop has a 30-second timeout` / `Only works with Chromium-based browsers` / `The metadata.clock-domain field reflects the host platform (Linux or macOS). On Windows it is omitted`）
+
+- **★剖面是"占内存的录制"，不是随时可开的日志**：事件在内存累积，**上限 500 万条**；到兴趣区就 `profiler stop`，不要长时间挂着采。→ 判据：**把 profiling 当"打开就一直记"会先撞内存上限再丢数据**；采集窗口要围绕可疑动作裁小。
+- **★停表本身会失败，要有"没采到"分支**：stop 收数据有 **30 秒超时**，浏览器无响应时命令可能失败。→ 判据：**"没拿到 trace" ≠ "没有性能问题"**；把采集失败单列为不确定，不得当成通过。
+- **★只有 Chromium 系能采**：Firefox/WebKit 不支持；输出为 Chrome Trace Event，可进 DevTools/Perfetto/chrome://tracing。
+- **★跨平台对比先对齐时钟域**：`metadata.clock-domain` 反映宿主平台，**Windows 上直接省略**。→ 判据：**跨机比较 trace 时间戳前先确认 clock-domain 一致**，否则"这个函数变慢了"可能只是时钟基准不同；无该字段时只能用相对占比，不做绝对对齐。
+- **提升层**：工具（性能采集边界）/ 工作流（回归对比口径）。触发词：5 million events、30-second timeout、Chromium only、Chrome Trace Event、clock-domain omitted on Windows、Perfetto。

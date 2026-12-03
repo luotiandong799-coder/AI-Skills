@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.13.0
+version: 1.14.0
 module: SI
 modules: SI
 ---
@@ -145,3 +145,19 @@ modules: SI
 - **★带凭据的连接头只用于受信网络上的明文端点**：`--cdp-headers` 与页面请求头 `--headers` 是两回事，别混用；token 优先环境变量/密钥管理器，不写进仓库配置。→ 判据：**区分"握手鉴权"与"页面请求头"**，混用会把页面级凭据送到控制面。
 - **提升层**：工具（远程浏览器连接）/ 可复用 Skill（凭据路由）。触发词：--cdp-headers、endpoint-bound、headers dropped、AGENT_BROWSER_CDP_HEADERS、no plaintext fallback、https CDP、trusted network only。
 
+
+## r1056A · 动作策略按"定位器 + 动作"双检查，策略装载失败一律全阻（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1056A 本轮实拉；逐串命中 `A find command is checked as two actions` / `A command that loads a URL before it reads the page is checked as navigate too: a11y <url>, vitals <url>, and diff url` / `A missing or invalid policy file blocks every command until it is fixed` / `an empty allow list falls back to default` / `Pending confirmations auto-deny after 60 seconds`）
+
+- **★组合命令要拆成"零件级"检查**：`find role button click` 被算作两次判定——定位器（`getbyrole/getbytext/getbylabel/getbyplaceholder/getbyalttext/getbytitle/getbytestid/nth`）加其上的动作（`click/fill/check/hover/gettext`）。→ 判据：**只按整条命令名做白名单，会被 `find … click` 这类组合绕过**；策略必须覆盖"动词的每个组成部分"。
+- **★"读页面"也可能先导航**：`a11y <url>`、`vitals <url>`、`diff url` 在读取前会加载 URL，因此同时按 `navigate` 检查。→ 判据：**分类要按"实际副作用"而非命令字面**；名字像 read 的命令也可能发起导航。
+- **★策略装载失败 = 全阻，空 allow 回 default**：策略文件缺失或非法时**每条命令都被挡**（`close --all` 仍可关守护进程）；`allow` 为空则回落到 `default`。→ 判据：**安全策略的失败模式是"停"，不是"放"**；但也要知道空 allow ≠ deny-all，别把配置错误误读成全面封禁。
+- **★确认要在窗口内被人回答**：待确认动作 **60 秒自动拒绝**；`--confirm-interactive` 而 stdin 非 TTY（管道、自动化流水线）时**自动拒绝**。→ 判据：**"没人回答"默认等于否认**；需要人工审批的流程必须保证有 TTY/有人值守，否则会被静默拒掉。
+- **提升层**：工具（策略引擎粒度）/ 工作流（审批超时设计）。触发词：find checked as two actions、locator plus action、a11y vitals diff url navigate、missing policy blocks every command、empty allow falls back to default、auto-deny after 60 seconds、non-TTY denied。
+
+## r1056A · 域名白名单的三个反噬点：CDN 缺失、worker 失败关闭、只有 close 能解除（来源：同上 `agent-browser.dev/security`；逐串命中 `The domain filter blocks all sub-resource requests` / `Include these in your allowlist or pages will break` / `if a page CSP forbids that wrapper, the worker fails closed` / `Non-http(s) sub-resources such as data URIs and blobs remain allowed` / `A live session cannot drop its allowlist: --relaunch keeps it and close removes it` / `close still works while AGENT_BROWSER_ALLOWED_DOMAINS is blank, with a warning`）
+
+- **★白名单拦的是"所有子资源"，不只是导航**：脚本、样式、图片、字体、fetch/XHR 全在内；漏掉 CDN 域会让页面"看起来坏了"。→ 判据：**开了白名单后页面异常，先查被拦的第三方域，不要先怀疑页面代码**；把 `cdn.jsdelivr.net`、`fonts.googleapis.com`、`fonts.gstatic.com` 这类按实际依赖列全。
+- **★worker 的围栏失败要"关闭"而不是"放行"**：专用/共享 worker 由 bootstrap wrapper 守护，页面 CSP 禁止该 wrapper 时 **worker 直接失败关闭**。→ 判据：**安全包装装不上时，正确行为是拒绝执行**；任何"装不上就裸跑"的降级都要在评审里拦掉。
+- **★例外与引擎差异要写清**：`data:`/`blob:` 等非 http(s) 子资源仍允许；Firefox 额外禁掉 `about:blank` 以外的非 HTTP 文档导航并关闭 WebRTC。→ 判据：**跨引擎的白名单不等价**，同一策略要在目标引擎上复核。
+- **★解除只能走 close**：活动会话不能在线摘掉白名单，`--relaunch` 保留、`close` 移除；环境变量为空时 `close` 仍可用但打告警。→ 判据：**"放开限制"必须是显式的、可审计的重建动作**，不能靠传空值。
+- **提升层**：工具（网络围栏）/ 工作流（白名单上线检查）。触发词：all sub-resource requests、CDN allowlist、pages will break、worker fails closed、data URIs blobs allowed、relaunch keeps、close removes、blank env warning。

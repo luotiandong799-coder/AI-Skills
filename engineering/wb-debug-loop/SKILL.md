@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.402.0
+version: 1.403.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -697,3 +697,11 @@ modules: RI,TI
 - **★诊断输出先问"这个值在传输层能不能无损表示"**：跨 JSON 边界前检查非有限数、大整数、undefined、循环引用。→ 判据：**先定义降级表示，再发数据**；事后从 `null` 反推原始值是做不到的。
 - **提升层**：工具（诊断序列化）/ 工作流（证据保真）。触发词：NaN、Infinity、-Infinity、-0、BigInt、undefined、unserializable、result null、structuredContent。
 
+
+## r1056A · React 诊断要"先装 hook 再跑页面 JS"，SPA 跳转别用整页 reload 冒充（来源：agent-browser.dev/react 2,657B / `6becdba03f4a`，2026-12-03 r1056A 本轮实拉；逐串命中 `requires the React DevTools hook to be installed before page JavaScript runs` / `passing --enable react-devtools relaunches that session with the hook installed` / `If the response contains only a header, no tree was collected` / `it attempts to use window.next.router.push so RSC fetches still run` / `When a React profiling build is detected, it also reports hydration phases`）
+
+- **★hook 必须在页面脚本之前装好**：`--enable react-devtools` 要在 `open` 时给；已存在的会话补这个参数会**重启会话**再装。→ 判据：**"先开页面再想调试 React"必然拿不到树，而且补装会丢掉已建立的页面状态**；能否采组件树要在开场决定。
+- **★只有 header = 没采到，不是"组件没问题"**：`react tree` 只输出头部说明没有收集到树——先确认页面确实是 React 且 root 已挂载。→ 判据：**空结果要区分"空"与"没采到"**；把 null/空输出当阴性结论是最常见的假通过。
+- **★SPA 内跳转用 `pushstate`，不要用 `open`**：Next.js 上它走 `window.next.router.push` 以保留 RSC fetch，其他框架退回 `history.pushState` + 导航事件；`open` 是整页导航，内存态会丢。→ 判据：**要复现"用户点了链接"的路径，用客户端导航；要复现"直接访问 URL"，才用整页导航**。
+- **★Web Vitals 的口径要标清**：`vitals` 任何站点可用（LCP/CLS/TTFB/FCP/INP），只有检测到 React profiling build 才额外报 hydration 阶段。→ 判据：**没有 hydration 数字不等于没有 hydration 问题**，先确认构建类型。
+- **提升层**：工具（React/性能诊断入口）/ 工作流（前端排障顺序）。触发词：react-devtools hook、before page JavaScript、relaunches session、header only no tree、pushstate、window.next.router.push、RSC fetch、vitals hydration、profiling build。
