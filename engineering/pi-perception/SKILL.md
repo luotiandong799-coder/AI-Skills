@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.13.0
+version: 1.15.0
 module: PI
 modules: PI
 ---
@@ -147,3 +147,15 @@ modules: PI
 - **★句柄有寿命，导航/DOM 变更后立即失效**：ref 描述的是"快照那一刻"的页面；页面变了还用旧 ref，点中的可能是另一个元素（或报错）。→ 判据：**动作前核对页面版本**，任何导航、弹层、异步渲染之后**重新快照再取 ref**；禁止跨快照复用编号。
 - **★不可执行的动作要"失败"，不能"报成功"**：目标隐藏、禁用、在视口外、被同意横幅遮挡时，点击必须失败。→ 判据：**动作返回值要区分"已生效"与"没生效"**；静默成功的点击会让后续步骤在错误状态上继续跑，错误被推迟到很远才暴露。
 - **提升层**：工具（快照句柄）/ 工作流（动作前重快照）/ 可复用 Skill（"感知产出可引用句柄、动作必须可证伪"）。触发词：accessibility tree、snapshot ref、@e1、stale ref、covered by consent banner、click fails not success。
+
+## r1052C · 动作生效要用"结构 diff"证明，而不是相信动作返回值（来源：agent-browser.dev/diffing 356,577B / `8161d2b50474`，2026-12-03 r1052C 本轮实拉；逐串命中 `Compare page states to detect changes -- structurally via accessibility tree snapshots` / `diff snapshot` 输出 `+ status "Sending..."` `- button "Submit"` `+ button "Submit" [disabled]` / `3 additions, 2 removals, unchanged` / `Each snapshot becomes the baseline for the next one`）
+- **★"点了"与"页面变了"要分别确认**：快照是树，动作后与上一份快照做**行级 diff**，看 `+新增 / -消失 / 未变`。→ 判据：**预期变更必须出现在 diff 里**（例如提交后出现 "Sending..."、按钮变 disabled）；没出现就说明动作没生效，别继续下一步。
+- **★基线是"上一次快照"，要显式管理**：每次 snapshot 自动成为下一次的 baseline；跨部署/跨版本比对要**存成文件**再 `--baseline`。→ 判据：**回归比对不能依赖"会话里恰好有上一张"**；关键基线落盘，否则换会话就失去参照。
+- **★diff 要限定范围**：整页 diff 噪音大，用 `--selector` 缩到目标区域，只比"该变的地方"。→ 判据：**先圈定责任区再比对**，全页 diff 容易把无关轮播/时间戳当成失败。
+- **提升层**：工具（结构 diff）/ 工作流（动作后验证）。触发词：diff snapshot、baseline、additions/removals、unchanged、accessibility tree diff。
+
+## r1052C · 重名控件用"hint"消歧而不改编号；快照先过滤再入上下文（来源：agent-browser.dev/snapshots 350,471B / `4341c9f7920a`；逐串命中 `Controls whose accessible name is empty, or shared with another ref in the same snapshot, carry a hint read from the DOM after the ref` / `Refs themselves are unchanged` / `hint="icon:icon-trash; in:Blue mug"` / `-i interactive / -c compact / -d depth / -s selector / -u include href URLs`）
+- **★歧义消解不能动摇标识**：同一快照里两个 "Email" 输入框、按钮只有图标没有名字时，ref 仍保持 `@e5/@e6`，只在后面追加 `hint`（图标 id、DOM id、name、所在容器）。→ 判据：**补充信息是"附注"，不是"重编号"**；一改编号，之前记下的操作序列全部失效。
+- **★hint 的拼装顺序要固定**：`icon:` → `img:` → `id:` → `name:` → `in:`，用 `;` 连接，找到哪个写哪个。→ 判据：**同一控件多次快照的 hint 顺序一致**，否则无法做稳定匹配。
+- **★快照默认就要瘦身**：默认 `-i` 只留可交互元素；`-c` 去空结构、`-d` 限深度、`-s` 限范围、`-u` 才带链接 URL。→ 判据：**进上下文的是"能操作的最小集"**，需要文本证据时再取全量；先灌全树再截断是最贵的顺序。
+- **提升层**：工具（hint/过滤档位）/ 可复用 Skill（稳定标识 + 上下文预算）。触发词：hint、icon:trash、in:Blue mug、refs unchanged、interactive snapshot、compact、depth limit。

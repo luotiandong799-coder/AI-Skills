@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.151.0
+version: 1.152.0
 module: CI
 modules: CI
 ---
@@ -544,3 +544,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★压缩有豁免清单：否定词、数字与单位、代码/命令/路径/错误原文一律逐字保留；安全警告、不可逆操作、用户困惑时切回完整句**：原文规则——"Articles can go. *not*, *never*, *no*, *only* never go. Numbers and units stay exact."；"Payload verbatim: Code, commands, paths, and error messages untouched, character for character"；"Security warnings, irreversible actions, and confused users get full sentences."。→ 判据：**压缩破坏语义的第一现场是否定词被吃掉**（"not required" → "required"）与单位被抹掉（"500 ms" → "500"）；写任何压缩/摘要指令时，把这三类列成白名单，并给"何时停止压缩"的显式出口。
 - **★重复写同一段脚本是隐性成本：一周同脚本被重写 394 次，Purdue 测得最高占任务成本 9.57%——固化成一个命名块后测试输出 397 → 76 tokens**：原文 Blocks 段——agent 每次会话重写同一脚本再丢掉；`test-summary` 把 326 个测试的 10,561 tokens 输出压到 76。作者同时保留失败案例：`grep-defs` 块**输给裸 `grep -n`**（489 vs 250），不神化。→ 判据：**同一命令/查询模式重复 ≥3 次就固化成块并写进项目指令文件**（不是记在脑子里）；固化后要像代码一样过 PR 校验，且允许"某块不如原生命令"的记录存在——否则会为了统一而统一。
 - **提升层**：工具（cache-write 优先级、豁免清单）/ 工作流（先压工具输出后压历史、重复脚本固化阈值）/ 模型（不重写用户提问的边界）。触发词：16.3% vs 42.9%、0.1× 读价、1.25× cache-write、先压新鲜工具输出、3% 边际、不要压缩用户 prompt、否定词保留、数字单位保留、payload verbatim、安全警告切完整句、394 次重写、9.57% 任务成本、397→76、grep-defs 反例。
+
+## r1052C · 页面/结构类输入先"按需裁剪"再进上下文：默认最小可操作集（来源：同上 agent-browser snapshots 页的过滤矩阵 `-i / -c / -d / -s / -u`，与 diffing 页 `--selector`；2026-12-03 r1052C 实拉）
+- **★默认档位选"可操作集"，不是"全量树"**：`-i` 只保留按钮/链接/输入，通常比全树小一个量级。→ 判据：**先问"这一步要操作还是要读"**：要操作就给交互集，要证据才给文本/全树。
+- **★三个正交旋钮：范围、深度、密度**：`-s` 限定区域（减少无关分支）、`-d` 限层深（砍掉深层嵌套）、`-c` 去空结构（去壳）；`-u` 是唯一"加信息"的开关，按需开。→ 判据：**压缩先砍范围，再砍深度，最后才砍密度**；顺序反了会先丢掉关键上下文。
+- **★压缩后要保留"定位锚"**：无论怎么裁，元素编号/选择器/标题必须还在，否则省了 token 却没法执行。→ 判据：**裁剪产物的可用性检验=能否直接对其中一项发起操作**。
+- **提升层**：工具（抓取档位）/ 可复用 Skill（上下文预算）。触发词：interactive snapshot、compact、depth、selector scope、include urls、minimal operable set。

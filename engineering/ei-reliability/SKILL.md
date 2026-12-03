@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.04.0
+version: 3.05.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -868,3 +868,10 @@ version: 3.04.0
 - **★信任边界看"跑在哪个进程里"**：内部钩子**在 Gateway 进程内执行**，直接拥有该进程的**文件系统、网络、环境变量**权限——**不是沙箱脚本**。→ 判据：**装第三方/工作区下载来的钩子前必须读代码**，它等价于给对方一个"以你的身份在本机执行"的口子；这与沙箱化插件是两个安全等级。
 - **★同名不同物**：`hooks.internal` 配的是**本页的事件处理器**，`hooks.enabled` 配的是**HTTP 入口（Webhook）**——两个开关管两套系统，改一个不会影响另一个。事件名也分两族：**内部名 `message:received`** vs **类型化插件名 `message_received`**（冒号/下划线之别）；legacy `api.registerHook` **只能注册内部事件，不会触发 `before_tool_call`、`session_start` 这类类型化生命周期名**，注册了只收到一条警告。→ 判据：**"我注册了但它不跑"先对齐三件事：哪套系统、哪族命名、哪个注册 API**，再查启用与否。
 - **提升层**：工具（权限模型、两套配置键）/ 工作流（第三方钩子准入审查）/ 可复用 Skill（"信任看进程、命名看族"）。触发词：trusted code not sandboxed、filesystem network environment access、hooks.internal vs hooks.enabled、message:received vs message_received、legacy registerHook、typed lifecycle names。
+
+## r1052C · 运行中改配置按"差分"应用：省略即保持、相同即不动、生效即留痕（来源：agent-browser.dev/sessions 525,539B / `c94826378863`；逐串命中 `The daemon compares them with what the session is running and acts on the difference` / `A setting you omit keeps its running value` / `A setting equal to the running value does nothing, so repeating --profile ./work on every command never relaunches the browser` / `Each change that takes effect is printed on stderr, one line each, and every change is listed in lifecycle.settings.changes` / `--window-size ... drop the remembered viewport`）
+- **★配置是"声明当前意图"，由执行层算差分**：不要每条命令都全量重启/重建；**省略的键保持运行值**，**与运行值相同的键不动作**。→ 判据：**连续调用同一配置不应产生重启/重建**；如果每次都重启，说明没做差分，长流程会被无谓中断。
+- **★变更按"生效方式"分三类**：可就地生效（超时、策略、确认门）、需重启浏览器（profile/args/代理/域名白名单）、启动后才设置（viewport/时区/UA/init 脚本，重启后重放）。→ 判据：**改配置前先判定它属于哪类**，否则会误以为"改了但没生效"。
+- **★覆盖冲突要写明**：`--window-size` 变化会丢弃记忆的 viewport。→ 判据：**存在互相覆盖的键时，文档里标出"谁覆盖谁"**，并在变更日志里同时记录被丢弃项。
+- **★每次生效变更留一行痕**：stderr 一行 + `lifecycle.settings.changes` 结构化记录。→ 判据：**事后能回答"这次运行到底用了哪套配置"**；答案只能靠猜，就不是可复现的执行。
+- **提升层**：工作流（配置差分）/ 工具（变更留痕）。触发词：act on the difference、omit keeps running value、no relaunch、in-place vs relaunch、drop the remembered viewport、lifecycle.settings.changes。
