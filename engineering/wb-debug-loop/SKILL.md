@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.393.0
+version: 1.395.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -642,3 +642,14 @@ modules: RI,TI
 - **★值被别人的写覆盖时，回报是 `superseded` 而不是成功**：等待应用的写若其保存的值被覆盖，**报 `superseded`**；不相关的编辑仍可完成。→ 判据：**把"没报错"当"我的值生效了"是错的**——`superseded` 是"你的意图被顶掉了"，要重新应用。
 - **★磁盘上有 ≠ 会被激活**：Gateway 管理的写（含 `config.set`）在持久化前就拒候选；**手工编辑与另一个 CLI 进程的写可能留在磁盘上，即使 watcher 拒绝激活它们**。另外 **reload 从不迁移 workspace 状态**。→ 判据：**"文件对了但行为没变"要分两层**：落盘层与激活层；判断有没有未应用配置看 `config.get` 的 `appliedConfigHash` 是否等于保存的 revision。
 - **提升层**：工作流（排障分诊）/ 工具（superseded 与 appliedConfigHash）。触发词：5 分钟对账、无原生事件、外部编辑不可信、拒绝但不回写、superseded、磁盘有但没激活、appliedConfigHash、reload 不迁移 workspace。
+
+## r1050B · 体检报告要自己声明"没查什么"：轻量诊断是隔离子集，不是缩小版全检（来源：docs.openclaw.ai `cli/doctor/lint` 268,813B / `fe847c5f0b79`，2026-12-03 r1050B 本轮 `.md` 实拉；逐串命中 `runs bounded diagnostics in an isolated process: core configuration, Gateway configuration, command ownership, Node runtime, and installed runtime and Control UI assets` / `It never opens operator databases or creates database inspection copies` / `The report explicitly defers database, plugin, credential, and workspace inspections` / `Hosted diagnosis has a two-minute deadline` / `cancellation or timeout stops its process tree and reports the interruption to the caller`）
+- **★"查过了"必须带范围**：向导式 doctor 只在**隔离进程**里查五项（核心配置、Gateway 配置、命令归属、Node runtime、已装 runtime 与 Control UI 资产），**从不打开运维库、也不建检查副本**，并在报告里**明确声明把数据库/插件/凭据/工作区检查推迟**。→ 判据：**看到"检查通过"先问它查了哪几项**；没声明范围的绿报告只能证明"这五项没毛病"，不能当整体健康证明。
+- **★有界诊断要有 deadline 和进程树收尾**：托管诊断**两分钟上限**，取消或超时会**停掉整棵进程树并把中断回报给调用方**。→ 判据：**超时不等于没问题**，报告要区分"检查失败"与"检查没做完"；子进程没收干净会留下仍在写状态的残留。
+- **提升层**：工作流（诊断覆盖边界与中断语义）/ 可复用 Skill（"绿报告要带范围"）。触发词：bounded diagnostics in an isolated process、never opens operator databases、explicitly defers、two-minute deadline、stops its process tree、检查没做完不是通过。
+
+## r1050B · 只读报告的快照口径：一份报告内共用一张私有快照，报告之间各自新拍（来源：同上；逐串命中 `Standalone lint reports reuse a private shared-state snapshot and its reader for ordinary reads within the report` / `preserving the live database and its WAL files` / `--only reports prepare that shared snapshot on the first shared-state read` / `Each new report reads fresh snapshots` / `Checks that need writable inspection state or independent database verification retain their own copies` / `Doctor checks available space before copying and reports the required and available bytes when the cache is too small` / `This reservation is conservative even on filesystems that support copy-on-write clones` / `A cleanup failure preserves completed findings and check counts`）
+- **★一致性范围 = 一次报告**：同一次 lint 里的普通读取**复用同一张私有快照和它的 reader**，所以报告内部各项看到的是**同一时点**；**每份新报告重新拍快照**，所以跨报告的数字不可直接相减；需要写状态或独立验库的检查**另开自己的副本**。→ 判据：**"两次体检结果不一致"先看是不是跨了报告时点**；要前后对比，就让两次检查共享同一次报告或显式固定快照。
+- **★复制前先报"要多少 / 有多少"**：私有检查仍需要 **DB + WAL + 回滚日志**的空间；缓存不够时 Doctor **先检查可用空间并报出所需与可用字节**，且**即使文件系统支持 CoW 克隆也保守预留**。→ 判据：**空间不足的报错必须带两个数字**，只说"空间不足"无法判断该清多少；CoW 不能当成"不占空间"。
+- **★清理失败不能吞掉已完成结论**：清理失败时**保留已完成的 findings 与检查计数**；数据库退役失败则**报错并把私有快照留在原地**。→ 判据：**"清理"是尽力而为，"结论"必须落袋**；删不掉的临时件要显式留下并说明，不能为了干净把报告也一起丢了。
+- **提升层**：工具（快照复用与空间预算）/ 工作流（跨报告对比口径、清理与结论分离）/ 可复用 Skill（"一致视图按报告、报数字不报形容词"）。触发词：reuse a private shared-state snapshot、within the report、each new report reads fresh snapshots、writable inspection retains its own copies、required and available bytes、conservative even with copy-on-write、cleanup failure preserves findings。
