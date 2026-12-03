@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.16.0
+version: 1.17.0
 module: PI
 modules: PI
 ---
@@ -165,3 +165,10 @@ modules: PI
 - **★画面背压与输入通道解耦**：每条连接在自己的 task 上读输入，大帧正写给慢客户端时点击/按键仍立即下发，且保序。→ 判据：**"画面卡"不得导致"操作丢/乱序"**；两者共用一个队列就是设计错误。
 - **★帧率/质量是显式成本项**：1280×720 下 quality 80 ≈ 54 KB/帧、quality 20 ≈ 25 KB、20@640×360 ≈ 9 KB。→ 判据：**先按带宽定 quality 与尺寸，再谈帧率**；用默认值硬推高码率，慢链路会退化成"永远在传旧帧"。
 - **提升层**：工具（实时流）/ 可复用 Skill（背压语义）。触发词：one frame in flight、acknowledge、replace each other、current page rather than history、input on its own task、ordering preserved。
+
+## r1054B · 自动填凭据前要"按 origin 再校验一次"，字段被替换就失败不提交（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1054B 本轮 `.md` 实拉；逐串命中 `compares the loaded page origin with the effective credential URL by scheme, host, and effective port before either credential is filled` / `Both recheck the origin before each credential-bearing fill` / `If a selected credential field is replaced or redirects focus before entry, the command fails without submitting` / `navigates with the load lifecycle event and then waits for form selectors to appear` / `avoiding networkidle hangs on pages with long-lived background requests`）
+
+- **★origin 校验用 scheme+host+有效端口三元组，路径/查询/片段可以不同**：默认导航后先把"实际加载页 origin"与"凭据绑定的 URL"比对，一致才填；`--no-navigate`（复用当前页面，用于先点登录/过验证码的场景）也校验**当前顶层 HTTP(S) 页面**。→ 判据：**"同一个登录页换个路径"是合法的，"同域名不同端口/协议"不是**——把整条 URL 字符串相等当校验，会把合法 SPA 路由判死；只比 host 又会放过 http→https 降级与端口漂移。
+- **★校验不是一次性的：每次"填一个凭据"前都要重查**，且**字段被替换或焦点被重定向就失败、不提交**：防的是"检查完再被脚本换掉输入框/劫持焦点"的 TOCTOU。→ 判据：**凭据写入是逐字段的临界区**——校验与写入之间不得再跑页面脚本；失败要报错而不是"尽力填一下"，半填的表单比不填更危险（可能把密码填进钓鱼框后自动提交）。
+- **★等待策略用 `load` + 表单选择器，不要 `networkidle`**：SPA 登录页常在 `networkidle` 上永远不收敛（长连接/轮询），而 `load` 后等选择器既快又稳。→ 判据：**"等页面稳定"要等"目标元素出现"，不是等"网络静默"**；把 networkidle 当通用等待，遇到后台心跳就必超时。
+- **提升层**：工具（登录自动化）/ 可复用 Skill（凭据写入的 TOCTOU 防护）。触发词：origin check、scheme host effective port、recheck before each fill、field replaced、redirects focus、fails without submitting、load lifecycle、networkidle hang。

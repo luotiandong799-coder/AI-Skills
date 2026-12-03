@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.7.0
+version: 1.9.0
 module: SI
 modules: SI
 ---
@@ -103,3 +103,16 @@ modules: SI
 - **★每条防护都要写"它挡不住什么"**：页面脚本可通过 `eval` 恢复被覆盖的构造函数；云厂商在连接前加载的流量不会被追溯拦截；预连接/复用 profile 直接不支持白名单。→ 判据：**安全声明必须成对出现"覆盖范围 + 已知缺口"**；只写"已启用白名单"等于给了虚假安全感。
 - **★缺口要用"叠加控制"补，而不是调参**：域名白名单解决不了 OS 级外联，就叠加主机/容器/网络出口控制。→ 判据：**边界要下沉到能把关的那一层**；应用层过滤永远不能替代网络层隔离。
 - **提升层**：工作流（安全声明规范）/ 可复用 Skill（"防护要标注残余风险"）。触发词：best-effort、not a firewall、not retroactively blocked、pre-existing attach、defense in depth、egress control。
+
+## r1054B · 外部内容边界要带"不可预测 nonce"，而且只能算纵深防御（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1054B 本轮 `.md` 实拉；逐串命中 `Content boundary markers (--content-boundaries)` / `the per-process CSPRNG nonce makes this impractical to predict` / `Content boundaries are defense-in-depth` / `A sufficiently capable adversarial page could attempt to mimic the boundary format`）
+
+- **★边界标记必须是"随机不可猜"的，不能是固定字符串**：页面内容用 `--content-boundaries` 包裹时，标记内含**进程级 CSPRNG nonce**——恶意页可以照着格式伪造 `<page_content>`，但猜不到 nonce。→ 判据：**凡是"用标记区分可信/不可信"的方案，先问标记可不可预测**；固定标签（`<document>`、`===END===`）只能防误读，防不了伪造。
+- **★边界只是纵深防御的一层，要照实标注**：原文明确它是 defense-in-depth，依赖编排层尊重结构标记；能力足够强的对手仍可尝试模仿格式（nonce 让其不现实）。→ 判据：**不要把"打了边界"当作"内容已隔离"**；真正的隔离是"读不可信内容的模型没有工具权限"，边界标记只降低误判概率。
+- **提升层**：模型（输入侧注入防御）/ 工具（内容边界实现）。触发词：content boundaries、CSPRNG nonce、per-process、mimic the boundary format、defense-in-depth、untrusted page content。
+
+## r1054B · 凭据的"传输姿势"与"落盘权限"同样是安全边界：stdin 进、元数据出、600/700 存（来源：同上 `agent-browser.dev/security`；逐串命中 `Recommended: pipe password via stdin to avoid shell history / process listing exposure` / `List saved profiles (names and URLs only, no secrets)` / `always encrypted with AES-256-GCM` / `File permissions are enforced on both Unix (chmod 600/700) and Windows (icacls restricted to the current user)` / `Back up this file or set the environment variable explicitly for portability`）
+
+- **★密码走 stdin，不走命令行参数**：`--password-stdin` 的存在理由就是**避免 shell 历史与进程列表（ps）暴露**；直接 `--password pass` 会打警告。→ 判据：**"命令能跑通"不等于"没有泄漏面"**——argv 对同机所有用户可见、还会进 history；凡是机密都从管道/文件描述符进，别进参数。
+- **★读接口只回"非机密元数据"**：`auth list` 只给名字与 URL，`auth show` 只给元数据；要机密只能"用"，不能"取"。→ 判据：**列表/诊断接口的输出要按"会不会进日志"设计**，默认不回显机密字段。
+- **★静态加密 + 文件权限双保险，且密钥要可迁移**：profile 恒定 AES-256-GCM 加密，密钥在 `~/.agent-browser/.encryption-key`（未设 `AGENT_BROWSER_ENCRYPTION_KEY` 时自动生成）；Unix `chmod 600/700`、Windows `icacls` 限当前用户。→ 判据：**加密不替代权限**（同用户进程仍可读密钥）；换机/重建容器要显式备份密钥文件或设环境变量，否则密文全部作废——这是"备份策略"而不是可选优化。
+- **提升层**：工具（凭据传输与存储）/ 工作流（密钥生命周期）。触发词：password-stdin、shell history、process listing、auth list names and URLs only、AES-256-GCM、chmod 600、icacls、encryption-key backup。
