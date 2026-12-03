@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.13.0
+version: 1.14.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -229,3 +229,12 @@ modules: PI
 - **算法从意图推出来，不从模板菜单里挑**：先写清要表达的机制（涌现 / 数理关系 / 受控混沌），再决定用什么结构；反过来"先选一个 flow field 再编个说法"会做出模板感。
 - 判据：**参数是系统的旋钮，不是画面的开关**——每个控件都要能说清它改的是哪条系统性质，说不清就删掉。
 - **提升层**：模型（生成决策）+ 可复用 Skill。
+
+## r1069B · 图先"报类型再画"、交付单文件 HTML+SVG、默认去阴影与库味、品牌 token 一次接入（来源：GitHub `cathrynlavery/diagram-design` README 63,710B `cdaf2bad7f86`，2026-12-04 r1069B 一手 raw 实拉；逐串命中 `An agent skill that draws diagrams as one self-contained HTML + SVG file, in your brand` / `54 diagram types. No shadows. No Mermaid slop.` / `The agent picks the type, states its plan, and writes one .html file you can open by double-clicking` / `Onboard diagram-design to <site> (pulls your palette and fonts so every diagram after this one matches your site)` / `Import from drawio, mermaid, excalidraw, or plantuml` / `Export to PNG / SVG`；与 §结构图交付走"可编辑源文件" 分工——那条管"改图=改源文件"，本条管"选型、交付形态与视觉基线"）
+
+- **★先报"这是哪一类关系图"，再动手画**：从具名图型里选（架构、时序、象限、流程、状态机……共 54 类），开口第一句先声明选型与理由，再产出。→ 判据：**"我画个图"通常等于画成一张信息堆**——先命名图型，就把"这张图要回答什么关系"钉死了；类型选错时，用户在你动笔前就能拦住。**提升层**：工作流（图示选型）。
+- **★交付形态默认"单文件、自包含、双击能开"**：一张图 = 一个 `.html`（内联 SVG/CSS），不依赖构建、不依赖图床、不发一堆散件。→ 判据：**图是给人看的，不是给仓库看的**——需要起服务、装依赖才能打开的图，在评审/汇报场景里等于打不开；单文件还能被直接贴进文档或另存为 SVG/PNG。**提升层**：工具（交付形态）。
+- **★视觉基线是"编辑级"而不是"库默认"：默认无阴影、拒绝 Mermaid 默认味**：装饰性阴影、默认主题色、千篇一律的圆角节点，会让图看起来像随手生成的草图，而不是被设计过的说明图。→ 判据：**读者先看到"这是自动生成的"，才会去读内容**——去阴影、控色板、统一线宽与字号层级，是最低成本的专业感来源。**提升层**：模型（视觉判断）/ 可复用 Skill（样式基线）。
+- **★品牌 token 一次接入、后续复用**：从目标站点/品牌资料里抽一次色板与字体，写进技能配置；之后所有图沿用同一套 token，而不是每张图重新配色。→ 判据：**一张图好看、三张图不像一套，等于没有品牌**——token 化之后，一致性是默认结果，不靠每次记得。**提升层**：工具（配置）/ 工作流。
+- **★导入导出划清边界**：可从 drawio / mermaid / excalidraw / plantuml 导入既有结构；导出 PNG / SVG 供文档使用，源文件仍以可编辑形态保存。→ 判据：**"能改"比"好看"更长期**——只交位图，下一次改结构就得重画；保留源文件才有第二次编辑。**提升层**：工作流。
+- **提升层**：工作流（选型与交付）/ 工具（单文件、导入导出、品牌 token）/ 模型（视觉基线）。触发词：diagram design、single self-contained HTML+SVG、54 diagram types、no shadows、no Mermaid slop、state your plan、brand palette and fonts、import mermaid、export PNG SVG。
