@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.4.0
+version: 2.6.0
 agent_created: true
 module: OI
 modules: OI
@@ -584,3 +584,17 @@ modules: OI
 - **★两种执行形态要显式选档，不是默认一个**：**每任务派一个全新子代理、每任务后评审一次 = 最彻底**；**全程内联、分支末尾对整个分支评审一次 = 最省**。→ 判据：**任务隔离度与评审粒度决定成本**——跨文件、互相污染风险高的走前者；同一上下文内小步快跑、改动集中走后者。混着来会出现"派了子代理却只在最后看一遍"，两头的好处都没拿到。
 - **★评审要两段且顺序固定：先"符合规格"再"代码质量"**：**spec compliance → code quality**。→ 判据：**先问"做的是不是要求的那件事"，再问"做得好不好"**；顺序反了会在错误的实现上打磨质量，review 越细越浪费。子代理自评不算评审，评审必须由未参与实现的角色做。
 - **提升层**：工作流（执行形态选档、评审顺序）/ 可复用 Skill（"一任务一代理一评""先合规后质量"）。触发词：subagent-driven、fresh subagent per task、review after each、inline + final review、two-stage review、spec compliance then code quality。
+
+## r1054A · 共享一个浏览器时，隔离靠"标签绑定 + 严格钉住"，抢标签要报错不要串台（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1054A 本轮 `.md` 实拉；逐串命中 `Each session remembers which tab it is bound to (by CDP target id, persisted across daemon restarts)` / `a restarted daemon reattaches to the session's own tab instead of adopting the most recently active one` / `a session whose bound tab was closed gets a tab_gone error instead of silently acting on another session's tab` / `Another session cannot take a pinned tab ... (tab_locked)`）
+
+- **★多代理共享浏览器时，隔离单位是"标签绑定"而不是"进程"**：不各自起浏览器、共用同一 Chrome 时，每个会话按 CDP target id 记住自己的标签，**守护进程重启后重新挂回自己那个标签**，而不是接管"最近活动"的那个。→ 判据：**共享资源上的"谁在操作什么"必须持久化成显式绑定**；靠"最后活动窗口"这种隐式状态，重启/空闲回收后两个代理就会互换战场，症状是"我明明打开的是 A 站"。
+- **★严格模式要"失败显式"：标签被关报 `tab_gone`，被别人占用报 `tab_locked`**：加 `--pin-tab` 后，绑定标签被关闭时直接 `tab_gone`（附 targetId、可选 lastUrl），**绝不静默转到别人的标签上执行**；钉住期间其它会话拿不走这个标签。→ 判据：**共享上下文的错误必须"停"而不是"降级"**——自动换标签看似恢复了流程，实际把 A 的点击打进了 B 的页面，是最难复盘的一类串台。恢复路径要写死：`tab new` 或从 `tab list` 重选。
+- **★绑定要"粘"在会话上，不能按命令临时决定**：`--pin-tab` 按会话粘住，需显式 `--no-pin-tab` 才解除；显式 `close` 才释放钉住。→ 判据：**并发安全靠"设置生命周期长于单次调用"**；每条命令各自决定钉不钉，等于没有钉。
+- **提升层**：工作流（多代理共享资源）/ 可复用 Skill（共享上下文隔离与失败显式）。触发词：tab pinning、target id、pin-tab、tab_gone、tab_locked、adopting the most recently active tab、shared Chrome。
+
+## r1054A · 安全约束要落盘、失败关闭、且不允许被"空值"清空（来源：同上 `agent-browser.dev/sessions`；逐串命中 `The security settings (--allowed-domains, --action-policy, --confirm-actions) also survive a daemon restart` / `written before a new value takes effect, so idle expiry, a crash, a kill or an upgrade does not silently drop containment` / `An empty --allowed-domains is an error, so the filter cannot be cleared on a live session` / `If the file exists but cannot be read or parsed, or on Unix is readable by other users, the daemon refuses to start`）
+
+- **★限制参数要独立落盘、先写后生效，跨重启存活**：`--allowed-domains` / `--action-policy` / `--confirm-actions` 存在会话 socket 旁的 **owner-only 文件**里，**新值写入成功后才生效**，所以空闲回收、崩溃、被杀、升级都不会"静默丢掉 containment"；重启后以文件为准，环境变量只在没有文件时使用。→ 判据：**"权限只在启动命令里"等于没有权限**——进程一重启就回到默认；把安全设置与普通配置分开持久化，是让限制比进程活得久的最小代价。
+- **★权限文件读不了/解析失败/被他人可读 → 拒绝启动，而不是退回默认**：原文 daemon `refuses to start and names the file`。→ 判据：**安全配置的失败模式必须是"不启动"**；退回默认等于一次文件损坏就换成全开，攻击面从"配置错误"升级为"默认放行"。
+- **★白名单不允许用空值在线清空，只能 close 后重置**：`An empty --allowed-domains is an error`；`--relaunch` 会保留它，`close` 才移除。→ 判据：**"清空=全开"这种语义要在入口拦住**——否则一条误传的空参数就把围栏拆了；要放开必须走显式的、可审计的重建路径。
+- **提升层**：工具（安全设置持久化）/ 治理（失败关闭与降级边界）。触发词：survive daemon restart、owner-only file、written before it takes effect、empty allowed-domains is an error、refuses to start、containment never widened。

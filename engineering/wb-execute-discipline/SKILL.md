@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等
-version: 4.038.0
+version: 4.040.0
 agent_created: true
 module: EI
 modules: EI
@@ -9920,3 +9920,16 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★要收"用户亲手改的"，不只收"你被指出的"**：用户懒得说、直接改的，才是最高频的隐性偏好。→ 判据：**对比交付物与最终版**，差异即规则来源；只记录被口头指出的纠正会漏掉大半。
 - **★只有可复用的才升级为规则**：一次性内容（这篇文案的措辞）留在任务里；跨任务成立的（字号、语气、边界处理）才进技能/偏好。→ 判据：**同一条纠正出现第 2 次即固化**；首次只记录不泛化，避免把偶发当规律。
 - **提升层**：工作流（收尾回路）/ 可复用 Skill（规则沉淀）。触发词：learn-taste、end of session、every correction、including edits you made yourself、turn into rule。
+
+## r1054A · 工具设置是"三态应用"不是"每次全量下发"：缺省保留 / 同值不重启 / 启动类才重启，且必须回 applied（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1054A 本轮 `.md` 实拉；逐串命中 `A setting you omit keeps its running value` / `A setting equal to the running value does nothing, so repeating --profile ./work on every command never relaunches the browser` / `Launch settings ... relaunch the browser` / `every change is listed in lifecycle.settings.changes of the --json response with applied: true or applied: false` / `A denied or unconfirmed command changes none of them`）
+
+- **★参数分三态：省略=保持运行值、同值=空操作、改值才按类型生效**：时间/策略/确认类设置**就地生效**；`--profile/--args/--headed/--proxy/--state/--allowed-domains` 这类**启动设置会重启浏览器**（守护进程不重启）。→ 判据：**"每次把全部参数重发一遍"不是稳妥，而是最容易被误判为重启的写法**——同值本就空操作，真会重启的是"改了启动类参数"；排障先分清改的是哪一类，别把状态丢失归咎于"命令又跑了一次"。
+- **★生效与否要读 `applied`，不要靠"命令成功了"推断**：每次真正生效的改动在 stderr 打一行，`--json` 里逐条列在 `lifecycle.settings.changes`，带 `applied: true|false`；**没有浏览器在跑时改启动设置一律 `applied: false`**（下次启动才生效），被策略拒绝或等待确认的命令**一项都不改**。→ 判据：**验收配置看 applied 字段而不是退出码**——退出码 0 完全可能是"记下了、还没生效"；把 applied:false 当成功，后面所有"为什么配置没起作用"的排查都建立在假前提上。
+- **★失败的启动不污染已生效设置，安全类例外只收紧不放松**：启动失败时会话保留**上一次的启动设置**；唯一例外是 `--allowed-domains`——**启动失败后它仍保持安装**（原文 so containment is never widened）。→ 判据：**"失败回滚"要区分普通配置与安全约束**：普通配置回滚到上一版，安全约束回滚方向只能是"更严"，绝不能因为一次失败启动把限制退回默认。
+- **提升层**：工具（CLI/守护进程设置语义）/ 工作流（配置验收读 applied）。触发词：setting omitted、same value no-op、launch settings relaunch、applied true false、lifecycle.settings.changes、denied command changes nothing、failed launch keeps previous settings。
+
+## r1054A · 复用登录态要"只读快照副本"，不是直接指向用户的真实 profile（来源：同上 `agent-browser.dev/sessions`；逐串命中 `agent-browser copies the profile to a temp directory (read-only snapshot) and launches Chrome with your existing cookies and sessions` / `Original profile: Never modified (read-only snapshot)` / `Temp copy deleted when browser closes` / `Close Chrome before using --profile <name> if Chrome is running`）
+
+- **★登录态复用 = 拷贝一份只读快照再启动**：复制 cookies / localStorage / 扩展状态到临时目录（缓存目录为提速可排除），原 profile **永不修改**，浏览器关闭即删临时副本。→ 判据：**"借用用户登录态"必须与"写用户浏览器"物理分开**——直接把自动化指向真实 profile，一次异常退出就可能把用户的会话、扩展状态写坏，而且无法复现"当时是什么状态"。
+- **★快照是"那一刻"的凭据，过期与并发要显式处理**：快照不随后续登录刷新；Windows 上 Chrome 正在运行时不建议直接取该 profile。→ 判据：**把快照当"带时间戳的输入"**——登录失效先重新取快照，而不是在副本里重新登录后期待回写；需要长期态就用可持久化 profile 目录并单独管理，两者不要混用。
+- **提升层**：工具（认证态复用）/ 工作流（用户状态保护）。触发词：read-only snapshot、copies the profile、original never modified、temp copy deleted、Chrome must be closed。
