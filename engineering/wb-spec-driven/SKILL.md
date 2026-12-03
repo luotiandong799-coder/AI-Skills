@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.143.0
+version: 1.144.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -509,3 +509,9 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★写之前必须脱敏**：API key、密码、可识别个人信息一律抹掉，用"已配置/见密钥管理"替代。→ 判据：**交接文档天然会被复制、转发、贴进别的会话**；它比普通笔记的泄露面更大，脱敏不是可选项。
 - **★内容按"下一段要做什么"裁剪**（与四段结构配合）：用户给了下一会话重点，就把该重点放到最前，其余压缩成索引。→ 判据：**交接不是"这段时间的全记录"**；全记录是日志，交接是给接手者的行动起点。
 - **提升层**：工作流（跨会话交接）/ 安全（临时件脱敏）。触发词：handoff document、temporary directory、$TMPDIR、%TEMP%、not the current workspace、redact API keys passwords PII、tailor to next session focus。
+## r1066A · 用户"答不出"的知识做成问卷：只盘问"寄给谁、要回什么"，问题是两人之间的缺口（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/to-questionnaire/SKILL.md 2,904B `b5eb929842ee`，2026-12-04 r1066A 一手 raw 实拉；逐串命中 `Grill the send, not the subject.` / `Interview the user only about the _send_, which they can always answer: who it goes to, and what they need back.` / `the questions in the document then target the **gap** between what the recipient knows and what the user needs` / `Order questions most-important-first, since async means you may only get one pass` / `Every question is one idea, never compound, with an answer stub directly beneath` / `Partial answers and "I don't know" are useful`）
+- **★澄清的第一问不是"你想知道什么"，而是"这东西发给谁、你必须拿回什么"**：寄送信息用户永远答得出，主题本身他答不出——盘问主题只会把卡点原样还给他。→ 判据：**用户说"我搞不清楚 X"时，先问 X 该由谁回答**，而不是继续追问 X 的细节。
+- **★问卷题目瞄准的是"收件人知道"与"用户需要"两个集合的差集**：已知的、能自己查的都不进问卷。→ 判据：**问卷里出现用户自己就能查的题**，说明第一步没做，收件人会觉得在浪费他时间。
+- **★按重要性降序排、一题只问一件事**：异步问卷通常只有一次机会，最贵的题放最前；复合题（"性能如何、成本多少"）会得到只答一半的回复。→ 判据：**第 5 题才问决定性问题**＝等于没问。
+- **★每题下面留回答位，只在容易被误读处加一行"为什么问这个"**，并明说"不确定/不知道也有用，标注出来即可"。→ 判据：**逼对方给确定答案，会换来编造的答案**；允许标注不确定，才能区分"他确认过"和"他猜的"。
+- **提升层**：工作流（异步知识获取）/ 可复用 Skill（问卷模板）。触发词：questionnaire、grill the send、who is it going to、what do you need back、gap、most-important-first、one idea never compound、answer stub、I don't know is useful。

@@ -1,6 +1,6 @@
 ---
 name: wb-teaching
-version: 1.0.0
+version: 1.1.0
 description: 教用户学一个新技能/概念（跨会话持续学习）。当用户要求"教我 X / 讲解 X / 我想学 X / 带我入门 X"，或需要为用户规划学习路径、产出课程式讲解时使用。方法论：使命锚定（MISSION）+ 学习记录（ADR 式）+ 流利度≠存储强度（检索练习/间隔/交错）+ 最近发展区 + 课时=自包含可复用组件课件。触发词：教我、讲解、学习路径、入门、带我学、课程、练习、复习、巩固、知识点。
 module: KI
 modules: KI
@@ -35,3 +35,23 @@ modules: KI
 - 要求可视化讲解时，课件配合 Visualizer（图表/交互件）产出；课件本体是文件（落 `D:\腾讯AI\yt\outputs\<日期>_<主题>\`）。
 - 学习记录的写法与「经验固化」同源：**非显而易见才记，显而易见的不记**。（原指向的 `wb-loop-engineering` 已于 2026-09-13 删除，此处保留判据本身。）
 - **与 `wb-doc-writing` 分工**：教学课时与学习记录走本技能；**写给人看的技术文档**（设计文档 / RFC / ADR / 评审报告）与其评审走 `wb-doc-writing`。学习记录里的"决定记录"格式可参考那边的 append-only 决策日志（写错不编辑，新增覆盖条）。
+## r1066A · 难度的符号取决于目标是"知识"还是"技能"：已知侧降难、技能侧加难（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/teach/SKILL.md 9,733B `550482c2d674`，2026-12-04 r1066A 一手 raw 实拉；逐串命中 `For acquiring knowledge, difficulty is the enemy. It eats working memory you need for understanding.` / `If knowledge is all about acquisition, skills are about durability and flexibility. Make the knowledge stick.` / `For skill acquisition, difficulty is the tool. Effortful retrieval is what builds storage strength.`）
+- **★难度不是"越多越好"也不是"越少越好"，它由这节课要改变的东西决定**：知识获取阶段，难度是敌人——它吃掉本该用于理解的工作记忆；技能习得阶段，难度是工具——费力的提取才建立存储强度。→ 判据：**排课时先问"这一节是要他懂，还是要他会"**；要懂就拆小、去枝节、给例子；要会就撤掉提示、先答后看、加干扰。
+- **★两种错误方向都要点名**：知识节加难 → 学员在理解前就耗尽工作记忆（听不懂）；技能节降难 → 学员看着答案点头，产生流利错觉。→ 判据：**"学员说听懂了"不是成功信号**，只说明当下能跟上；技能节的成功信号是"撤掉提示后仍能做出"。
+- **★同一份材料可以两用但要分轮**：先知识轮（降难、给结构），后技能轮（加难、撤支撑）。→ 判据：**把讲解和练习混在一节里**，等于让两种相反的难度设置互相抵消。
+- **提升层**：工作流（课时难度设计）/ 可复用 Skill。触发词：difficulty is the enemy、difficulty is the tool、工作记忆、understanding vs durability、付出式提取、讲解与练习分轮。
+## r1066A · 练习题不能靠格式泄题：选项等长、正确位次轮换、禁止顺序暗示（来源：同上 `teach/SKILL.md`；逐串命中 `For quizzes, each answer should be exactly the same number of words (and characters, if possible).` / `Vary which position holds the correct answer across questions.` / `Don't give the user any clues about the answer through formatting or order.`）
+- **★同一题的所有选项字数（尽可能连字符数）完全一致**：长度差就是暗示——最长的那个往往被读成"最完整的正确答案"。→ 判据：**选项长度不齐 = 题目作废**，不是"稍微不美观"。
+- **★正确选项的位置跨题轮换**，不得固定在某一项。→ 判据：**连做十题正确项都在 B**，学员会学会"选 B"而不是学会知识；这是可测量的作弊面。
+- **★格式与顺序都不得携带信息**：加粗、标点、术语密度、由短到长排列，全都是提示通道。→ 判据：**遮住题干只看选项，若能猜出答案，这道题测的是排版不是理解**。
+- **提升层**：工作流（测评设计）/ 可复用 Skill（出题检查项）。触发词：选项等长、same number of words、正确位次轮换、格式泄题、顺序暗示、quiz leak。
+## r1066A · "智慧类问题"的默认姿势：自己先答，但最终交给真实社群，且尊重用户不加入的选择（来源：同上 `teach/SKILL.md`；逐串命中 `Wisdom comes from true real-world interaction - testing your skills outside the learning environment` / `your default posture should be to attempt to answer - but to ultimately delegate to a community` / `You should attempt to find high-reputation communities the user can join.` / `If the user expresses a preference that they don't want to join a community, respect it.`）
+- **★先分问题类型**：知识类（可查、有权威源）→ agent 答；技能类（要练、要反馈）→ 设计练习；**智慧类（判断、行业手感、取舍）→ 只能靠真实世界交互**。→ 判据：**把智慧类问题当知识类硬答，产出的是"听起来对"的空话**。
+- **★智慧类不是拒答，是"尽力答 + 指向社群"两步**：先给出基于证据的当前最好答案，再给一个能验证它的真实场域（论坛/子版/线下课/本地小组），并优先高声誉社群。→ 判据：**只给答案 = 让用户在真空里确信；只推社群 = 没做功课**。
+- **★用户不想加入社群就尊重**，不反复劝。→ 判据：**推荐是一次性的信息，不是需要被说服的行动**。
+- **提升层**：工作流（学习闭环：知识→技能→智慧）。触发词：wisdom、真实世界交互、delegate to a community、high-reputation communities、尊重不加入、智慧类问题。
+## r1066A · 课时与参考文档的寿命不对称：课时看过就丢，参考文档会被反复回看（来源：同上 `teach/SKILL.md`；逐串命中 `Lessons will rarely be revisited later - reference documents will be.` / `They should be the compressed essence of the lesson, in a format designed for quick reference.` / `Glossaries, in particular, are an essential reference. Once one is created, it should be adhered to in every lesson.`）
+- **★投入要按"回看频率"分配**：课时是一次性载体（能读通即可），参考文档是长期资产（要能十秒查到）。→ 判据：**把精力全花在课件排版、参考文档只有标题**，是把预算押在了不会被打开的那一端。
+- **★参考文档的形态是"压缩后的精华 + 快查结构"**：语法片段、算法流程、动作序列、术语表——按主题选形态，不写成长文。→ 判据：**需要通读才能找到一条**，它就还不是参考文档。
+- **★术语表一旦建立，此后每节课都必须遵守同一套叫法**，不得临时换词。→ 判据：**同一概念三个名字**会让学员以为是三个东西；术语表是约束，不是附录。
+- **提升层**：工作流（教学资产配比）/ 可复用 Skill。触发词：reference documents、compressed essence、quick reference、glossary adherence、术语表约束、课时寿命。
