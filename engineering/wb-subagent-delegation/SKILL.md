@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.3.0
+version: 2.4.0
 agent_created: true
 module: OI
 modules: OI
@@ -579,3 +579,8 @@ modules: OI
 
 - **★子代理无状态契约要写在两侧：router 侧工具 description + callee 侧系统提示词**：子代理契约是无状态——router 把完整请求放 chatInput，无共享记忆无隐式上下文；**只写一侧不够**：router 不写会假设隐式上下文存在，callee 不写会猜。两侧都写"此工具无状态，所有相关上下文放一条消息；要建条目就把全部必填字段一次给全"。读写共享记忆的子代理=调用方无法推理其行为、不可安全重试。→ 判据：**契约的每个参与方都要在自己的提示词面看到契约**——单侧声明=另一侧按默认假设行动；与 r707B"子 agent 不继承会话上下文"分工：那条管上下文构造，本条管契约声明位置。**提升层**：工作流（双侧声明）/ 可复用 Skill（契约文案）。
 - **★会漂移的域 schema 每次子代理调用时重新拉取并模板进系统提示词，不硬编码**：Notion DB 属性选项/Linear 标签/CRM 字段会在运行时演化——硬编码进子代理系统提示词的 schema 几周后腐烂，子代理开始选不存在的选项；正确形态：子代理工作流开头 Get Database 节点拉 schema → `{{ $('Get a database').first().json.properties.toJsonString() }}` 模板进系统提示词，每次调用多一次 API 调用换"永不过期"；**高频热路径改 Data Table 缓存+TTL**。低调用量聊天助手直接每次拉。→ 判据：**提示词里的外部结构默认会腐烂**——要么运行时注入要么带 TTL 缓存，硬编码=定时炸弹；与 sa r994C"硬编码日期"同族：那条管时间常量，本条管结构 schema。**提升层**：工作流（新鲜注入模式）/ 工具（TTL 缓存分层）。触发词：无状态双侧声明、router description、callee 系统提示词、隐式上下文假设、共享记忆不可重试、schema 每调用重拉、模板注入、硬编码腐烂、不存在选项、Data Table TTL、热路径缓存。
+
+## r1051A · 每任务一个子代理 + 每任务一评，与"内联到底 + 末尾一评"是两档成本；评审要分两段且顺序固定（来源：github.com/obra/superpowers README 14,847B / `79f29f50c735`，2026-12-03 r1051A 本轮实拉真文；逐串命中 `subagent-driven-development` / `dispatches a fresh subagent per task with a review after each (most thorough)` / `implements every task inline in the current session with one fresh review of the whole branch at the end (cheapest)` / `two-stage review (spec compliance, then code quality)`）
+- **★两种执行形态要显式选档，不是默认一个**：**每任务派一个全新子代理、每任务后评审一次 = 最彻底**；**全程内联、分支末尾对整个分支评审一次 = 最省**。→ 判据：**任务隔离度与评审粒度决定成本**——跨文件、互相污染风险高的走前者；同一上下文内小步快跑、改动集中走后者。混着来会出现"派了子代理却只在最后看一遍"，两头的好处都没拿到。
+- **★评审要两段且顺序固定：先"符合规格"再"代码质量"**：**spec compliance → code quality**。→ 判据：**先问"做的是不是要求的那件事"，再问"做得好不好"**；顺序反了会在错误的实现上打磨质量，review 越细越浪费。子代理自评不算评审，评审必须由未参与实现的角色做。
+- **提升层**：工作流（执行形态选档、评审顺序）/ 可复用 Skill（"一任务一代理一评""先合规后质量"）。触发词：subagent-driven、fresh subagent per task、review after each、inline + final review、two-stage review、spec compliance then code quality。

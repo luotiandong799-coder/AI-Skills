@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.353.0
+version: 1.354.0
 module: KI
 modules: KI
 ---
@@ -795,3 +795,8 @@ modules: KI
 - **★"高级/常用"分组只影响展示，不影响语义**：`uiHints` 的 `advanced` 只决定折叠在哪一栏；**不影响校验、默认值、热重载行为，也不决定这个键能不能设**；无直接标记的叶子**继承最近祖先的档位**，完全没有声明祖先的路径**默认高级**。→ 判据：**"它被折叠进 Advanced"不能当作"这是可选/危险项"的证据**；反过来"在常用区"也不代表改动安全。
 - **★文档入口按"任务"与"字段"分开**：任务导向看配置总览页，字段级默认值看 reference，精确路径用 `config.schema.lookup`。→ 判据：**写指令文件/配置说明时要把"怎么用"与"每个键的默认值"分开写**，混在一页里会让读者在错误层级找答案。
 - **提升层**：可复用 Skill（配置/指令分层编写）/ 工作流（改配置的定位路径）。触发词：two-bucket、根级=基础设施、agents.defaults=循环行为、entries 覆盖、advanced 只是展示、继承最近祖先、默认高级、配置三层文档。
+
+## r1051A · 技能之间存在硬依赖链：按需选装必须补齐被链到的技能，否则主技能是半成品（来源：github.com/google-labs-code/stitch-skills README 17,695B / `1667a9a4c7cc`，2026-12-03 r1051A 本轮实拉；逐串命中 `Stitch Design Skills often have inter-dependencies (for example, `stitch::code-to-design` chains `stitch::extract-static-html`, `stitch::extract-design-md`, and `stitch::upload-to-stitch`)` / `If you install selectively, include all required dependencies.` / `packages 16 skills into 3 skill-only plugins`）
+- **★"可选安装"必须带依赖闭包**：一个技能可以 `chains` 另外几个技能（示例：`code-to-design` 串起 `extract-static-html`、`extract-design-md`、`upload-to-stitch`）；**选择性安装时漏掉被依赖项，主技能会在中途断链**。→ 判据：**发布技能时要显式写出依赖清单，安装时要按闭包解析**；只写"需要某某能力"而不写具体技能名，等于把断链留给使用者。
+- **★打包粒度可以小于技能粒度**：16 个技能打成 3 个"只含技能"的插件包（design / build / utilities）。→ 判据：**"一个技能一个包"不是唯一解**——按使用场景成组打包能减少安装面，但**组内依赖要在包内闭合**，跨包依赖必须声明。
+- **提升层**：可复用 Skill（依赖声明与闭包安装）/ 工具（打包分组）。触发词：skill inter-dependencies、chains、install selectively include all required dependencies、skill-only plugin、16 skills 3 bundles。
