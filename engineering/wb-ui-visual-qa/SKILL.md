@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.14.0
+version: 1.15.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -181,3 +181,11 @@ modules: VI
 - **★检索型 CLI 的大输出会改道临时文件，必须先读再执行**：`retrieve` 结果超过 9,500 字节且 stdout 不是文件时，CLI 把全文写到系统临时目录并只打印路径；要自己控制位置就重定向到文件。→ 判据：**看到"已保存到 /tmp/xxx.md"不能当拿到内容**——直接按记忆施工会漏掉后半段规则；先 Read，再落地。
 - **★任务分工表要当验收清单用**：布局偏移→`vitals`；减少动效→`set media` + `record`；对话框焦点/背景 inert→`snapshot`+`eval`+`click/press`。→ 判据：**每个"应该"都要绑定一个可观测指标**，否则规范条目只是文案。
 - **提升层**：工作流（规范→实现→运行时验证）/ 可复用 Skill（UI 验收分工）。触发词：guidance does not run code、dialog holds focus、reduced motion、layout shift removed、9,500 bytes、writes the text to a file、read the file before applying。
+
+## r1070A · 手势优先的界面物理：可打断、先投掷再吸附、软边界与字号联动（来源：GitHub `emilkowalski/skills`·`skills/apple-design/SKILL.md` 22,852B / `7fbacf928637`，2026-12-04 r1070A 实拉）
+
+- **★可打断是第一位：新动画从"屏幕上现在的值"起步，不从目标值起步**：手势驱动的元素必须随时能被抓住、反向、改道；反向时把当前速度带进新目标，别硬切（硬切会出现"撞墙"）。2D 运动拆成 X/Y 两个独立弹簧，否则两轴速度不同会走斜。→ 判据：**中途抓住会跳一下，就是不可打断**；`transition` / `@keyframes` 天生不可抓取，手势路径别用。**提升层**：模型（动效判断）/ 可复用 Skill（交互基线）。
+- **★松手后先投影、再吸附：目标从"投掷落点"里选，不从松手点选**：用指数衰减 `project(v) = (v/1000)·d/(1-d)`（d≈0.998 常规滚动、0.99 更利落）算出投影终点，吸到离投影点最近的档位，再把松手速度交给弹簧。→ 判据：**物理课本的 `v²/(2a)` 不是 Apple 口径**，用它算短程会明显偏近；滑动列表/底部抽屉的"甩得动"就靠这一步。**提升层**：工具（投影函数）/ 工作流。
+- **★边界要软、手势要先并行再淘汰**：越界时按 `rubberband = overshoot·dim·0.55/(dim+0.55·|overshoot|)` 递增阻尼，而不是硬停；判定方向前留约 10px 迟滞，第一下移动就并行识别所有可能手势，意图明确后再取消失败者。→ 判据：**硬停读作"卡死"，渐进阻力读作"到头了"**；只报最终态的 `swipeleft` 类事件会丢掉过程反馈。**提升层**：工具（阻尼/迟滞参数）/ 工作流。
+- **★字号变了，字距和行高要跟着变，布局也要跟着缩放**：大标题用负字距、小字用略正字距，行高随字号反向（大字紧、正文松）；间距用 `rem/em` 跟随系统字号，别写死 px。→ 判据：**一个 `letter-spacing` 打天下，必有一处是错的**；用户调大字号后布局崩，说明字号没进布局系统。**提升层**：模型（排版判断）/ 可复用 Skill（排版基线）。
+- **提升层**：模型（动效与排版判断）/ 工具（投影、阻尼、迟滞参数）/ 可复用 Skill（手势界面基线）。触发词：interruptible、presentation value、velocity handoff、projection、decelerationRate 0.998、rubber band、hysteresis 10px、optical sizing、negative tracking。

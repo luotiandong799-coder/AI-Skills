@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.14.0
+version: 1.15.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -238,3 +238,8 @@ modules: PI
 - **★品牌 token 一次接入、后续复用**：从目标站点/品牌资料里抽一次色板与字体，写进技能配置；之后所有图沿用同一套 token，而不是每张图重新配色。→ 判据：**一张图好看、三张图不像一套，等于没有品牌**——token 化之后，一致性是默认结果，不靠每次记得。**提升层**：工具（配置）/ 工作流。
 - **★导入导出划清边界**：可从 drawio / mermaid / excalidraw / plantuml 导入既有结构；导出 PNG / SVG 供文档使用，源文件仍以可编辑形态保存。→ 判据：**"能改"比"好看"更长期**——只交位图，下一次改结构就得重画；保留源文件才有第二次编辑。**提升层**：工作流。
 - **提升层**：工作流（选型与交付）/ 工具（单文件、导入导出、品牌 token）/ 模型（视觉基线）。触发词：diagram design、single self-contained HTML+SVG、54 diagram types、no shadows、no Mermaid slop、state your plan、brand palette and fonts、import mermaid、export PNG SVG。
+
+## r1070A · 成品缺口一次性提出，不静默补（来源：GitHub `heygen-com/hyperframes`·`skills/media-use/SKILL.md` 5,535B / `1098684b3de9`，2026-12-04 r1070A 实拉）
+
+- **★交付前扫一遍"具体缺口"，一次问清，不擅自加料**：按可指认的清单扫（有字幕无配音、emoji 当图标、占位图未换、静音段落过长、10 秒以上无音乐、整体偏色），把要补的合成一次询问；没有信号就不提，用户说"就这样"就停。→ 判据：**静默补内容会改掉作者的表达，逐条追问又会打断交付**——一次报价、可拒绝，才是可用的默认。**提升层**：工作流 / 可复用 Skill（交付自检）。
+- **提升层**：工作流（交付自检）/ 可复用 Skill（缺口清单）。触发词：offer once、never add silently、placeholder images、silent cuts、colour cast、respect leave it。
