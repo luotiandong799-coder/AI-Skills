@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.400.0
+version: 1.401.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -683,3 +683,11 @@ modules: RI,TI
 - **★截断要可机读、可计量，超限参数整体替换而不是硬塞**：长文本以 `...[truncated N bytes]` 结尾，N 是被切掉的字节数；单条 console 参数超过 64 KiB 时，整组参数替换成一条说明。→ 判据：**"截了"必须让读的人知道截了多少**，否则会把残缺日志当完整证据；超大参数保留"存在过"这一事实，比保留半截 JSON 有用。
 - **★收集边界锚在"当前活动页"**：跨源 iframe 的日志与未捕获异常一并收进来，后台 tab 保持隔离。→ 判据：**排障现场默认只看正在操作的那个 tab**——把后台页的轮询日志混进来，真正的异常会被淹没；需要别的 tab 时显式切过去再读。
 - **提升层**：工具（诊断缓冲实现）/ 工作流（日志读取与证据完整性）。触发词：1,000 console messages、1,000 page errors、8 MiB、64 KiB、truncated N bytes、arguments replaced by a single note、cross-origin iframes、background tabs isolated。
+
+## r1055B · 录制要能自证"有没有丢帧"：frames / capturedFrames / lateFrames 三数对齐（来源：agent-browser.dev/recording 8,779B / `9580fd8736ea`，2026-12-03 r1055B 实拉；逐串命中 `record stop reports frames written to the file, distinct capturedFrames received from Chrome, and lateFrames` / `lateFrames counts the frames written more than 500 ms after their slot` / `the video holds the last image through the stall instead of failing the take` / `record stop then reports "capture": "screenshots" and the page's deviceScaleFactor`）
+- **★录像成功要看三数关系，不看"文件存在"**：写入帧数、从 Chrome 收到的去重帧数、迟于时隙 500 ms 的 lateFrames；忙时沿用上一帧而不是失败。→ 判据：**文件能播 ≠ 证据完整**——lateFrames 高说明中间有停顿，关键动作可能落在重复帧里。
+- **★高密度页会自动切"截图模式"，必须读回报告**：screencast 帧低于页面 scale 时改用全密度截图，`record stop` 报 `capture: "screenshots"` 与 `deviceScaleFactor`。→ 判据：**看到 capture 模式变了，才知道这段视频的清晰度来源**；不读报告会把"截图拼的"当"实时录的"。
+- **★落盘前必须显式 stop**：关闭会话前不 stop，文件可能未 flush；无扩展名的路径在开录前就被拒绝（ffmpeg 无从选容器）。→ 判据：**证据文件的完整性由 stop 保证**，异常退出要用 trap/cleanup 兜底。
+- **★录制有成本与上限**：高帧率增加开销、长录像吃磁盘（60 fps 约 30 fps 的两倍码率）、页面重绘低于目标帧率时实际更低。→ 判据：**证据要按时长与动作密度选参数**，不是一律最高档。
+- **提升层**：工具（录制自证）/ 工作流（证据完整性）。触发词：frames、capturedFrames、lateFrames、500 ms slot、holds the last image、capture screenshots、deviceScaleFactor、stop before close、no extension rejected。
+

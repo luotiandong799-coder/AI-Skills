@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.483.0
+version: 2.484.0
 agent_created: true
 module: VI
 modules: VI
@@ -713,4 +713,11 @@ modules: VI
 - **★视觉 diff 先判可比性再判差异**：尺寸不同直接报 dimension mismatch，不做像素比较；阈值默认 0.1，输出差异像素数与不匹配百分比。→ 判据：**尺寸变了就不是"改了哪里"而是"换了版式"**，先对齐视口再谈像素差。
 - **★diff 有现场副作用**：`diff url` 结束后浏览器停在第二个 URL。→ 判据：**比较完要显式回切目标页再继续操作**，否则后续动作打在对照页上。
 - **提升层**：工作流（动作后验证）/ 工具（diff 语义）。触发词：diff snapshot、like with like、baseline_mismatch、no_baseline、file_not_found、dimension mismatch、pixel mismatch percentage、wait-until 三档、remains on the second URL。
+
+## r1055B · 录像作证据：必须绑定"被断言的那个活动页"，不是新开一个干净页（来源：agent-browser.dev/recording 8,779B / `9580fd8736ea`，2026-12-03 r1055B 实拉；逐串命中 `record start records the current active page as-is` / `With no URL, nothing is navigated or replaced` / `capture begins on a hydrated page rather than at load on a cold navigation` / `With a URL, the active tab navigates there first and recording starts once the page has loaded` / `To record in a separate tab, open one first`）
+- **★录制默认原地附着当前活动页**：不给 URL 时不导航、不替换、不新建 tab/context，从**已水合**的状态开录；给 URL 才先导航、等 load 后再录。→ 判据：**要证明"我操作的这个页面出了问题"，就必须录这个页面本身**；新开干净页录出来的证据与故障态无关。
+- **★要独立画面先显式开 tab**：`tab new` 后再 `record start`，不要让录制命令替你换页。→ 判据：**证据的页面身份要显式指定**，隐式换页会同时改变会话状态与断言对象。
+- **★帧率按"证据类型"选，不是越高越好**：60 fps 只给拖拽/动画/单帧即证据的短片段；30 fps 默认给流程与 CI；1–15 fps 给长时段"时间线"记录。→ 判据：**先问"看的是动作还是结果"**——看结果的时间线用低帧率，文件小且不影响判读。
+- **★contact sheet 是"变更索引"不是全量帧**：阈值默认 0.05、≤100 帧、`--contact-sheet-threshold` 隐含开启。→ 判据：**长录像先给带时间戳的变更表**，需要时再回看原片。
+- **提升层**：工作流（证据采集）/ 工具（录制语义）。触发词：records the current active page as-is、hydrated page、navigates first、tab new、60/30/1-15 fps、contact sheet 100 frames、threshold 0.05。
 

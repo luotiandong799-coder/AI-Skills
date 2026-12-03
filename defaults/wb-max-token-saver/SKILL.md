@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.154.0
+version: 1.155.0
 module: CI
 modules: CI
 ---
@@ -563,4 +563,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★裁剪参数拼错要显式失败**：未知字段名报错并列出合法字段，而不是静默返回空集。→ 判据：**空结果必须能区分"真没有"与"字段名写错"**，否则会把参数错误当成业务结论。
 - **★抓包落盘也要分级**：HAR 默认把文本类响应体内嵌（单条上限 2 MB），`--content none` 只留尺寸与 MIME；含 cookie/token 的 HAR 按敏感文件对待。→ 判据：**为了"以后可能要看"而全量抓响应体，是把存储和泄露面一起放大**。
 - **提升层**：工具（截图/查询裁剪）/ 工作流（上下文预算）。触发词：--if-changed、pixelChangeRatio、skipping unchanged images、--fields、--where、--limit、unknown field names、HAR --content none、2 MB per body。
+
+## r1055B · 外部工具目录"先摘要、后取 schema"：预算分级且永不截断标识（来源：agent-browser.dev/webmcp 7,319B / `9d9698dda7d7`，2026-12-03 r1055B 实拉；逐串命中 `Catalogs of up to four tools list full descriptions when they fit in 4 KiB of JSON` / `Larger catalogs are limited to 16 tools and 4 KiB, with descriptions shortened to 160 bytes plus a truncation marker` / `Names and frame identities are never cut into unusable identifiers` / `Schemas and annotations are never included proactively` / `Unchanged catalogs and pages without tools add no context`）
+- **★目录只给摘要，schema 按需单取**：宣告阶段不带 schema/annotations；需要参数时用 `list <tool> --frame <id> --json` **只取选中那一个**。→ 判据：**"先把所有工具的参数都拉下来"是预算自杀**——先摘要定位，再按需取一个。
+- **★摘要本身有硬预算与降级顺序**：≤4 个工具且塞进 4 KiB 才给全描述；更大目录限 16 个、描述压到 160 字节加截断标记。→ 判据：**降级先砍描述、绝不砍标识**——name/frame id 被截断就等于工具不可调用。
+- **★"无变化"必须零上下文**：目录未变、页面无工具都不追加内容；只有全量记录变化才更新。→ 判据：**重复宣告=重复计费**；把"每次导航都报一遍目录"当保险，等于每页都付一次目录钱。
+- **★压缩/接管会话后要主动重建目录**：上下文被压缩或加入既有浏览器会话后，用 `list` 恢复，而不是假设还记着。→ 判据：**目录属于易失上下文**，不在压缩后重建就会出现"工具名记得、参数记错"。
+- **提升层**：工具（延迟加载）/ 工作流（上下文预算）/ 可复用 Skill（摘要-按需取模式）。触发词：deferred schema、4 tools 4 KiB、16 tools、160 bytes、truncation marker、never cut names、no context when unchanged、list after compaction。
 
