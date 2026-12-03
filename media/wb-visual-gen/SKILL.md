@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -243,3 +243,10 @@ modules: PI
 
 - **★交付前扫一遍"具体缺口"，一次问清，不擅自加料**：按可指认的清单扫（有字幕无配音、emoji 当图标、占位图未换、静音段落过长、10 秒以上无音乐、整体偏色），把要补的合成一次询问；没有信号就不提，用户说"就这样"就停。→ 判据：**静默补内容会改掉作者的表达，逐条追问又会打断交付**——一次报价、可拒绝，才是可用的默认。**提升层**：工作流 / 可复用 Skill（交付自检）。
 - **提升层**：工作流（交付自检）/ 可复用 Skill（缺口清单）。触发词：offer once、never add silently、placeholder images、silent cuts、colour cast、respect leave it。
+
+## r1071A · 审美先定档位再配色排字（来源：GitHub `google-labs-code/stitch-skills`·`plugins/stitch-utilities/skills/taste-design/SKILL.md` 12,566B / `0defa03017d1`，2026-12-04 r1071A 实拉；逐串命中 `Density`/`Variance`/`Motion` 1–10、`Default baseline: Creativity 9, Variance 8, Motion 6, Density 5`、`max 65 characters per line`、`When density exceeds 7, all numbers must use Monospace`、`Inline Image Typography`、`Scroll to explore ... are BANNED`）
+
+- **★三个旋钮先定档，再谈具体样式**：密度（Art Gallery Airy 1–3 / Daily App 4–7 / Cockpit Dense 8–10）、变异（对称 1–3 / 偏移 4–7 / 混沌 8–10）、动效（静态 1–3 / CSS 流 4–7 / 电影编排 8–10）；默认基线 创意 9 / 变异 8 / 动效 6 / 密度 5，按用户气质描述调整。→ 判据：**"高级一点"无法执行，档位可以**——先落三个数，配色、留白、字号才有共同约束，跨图也才像一套。**提升层**：模型（审美量化）/ 可复用 Skill（设计简报模板）。
+- **★高密度时数字换等宽、正文限 65 字符**：密度 >7 的所有数字用等宽字体，正文每行不超过 65 字符。→ 判据：**仪表盘里比例数字不对齐，扫读就失效**；行长超限则眼跳回扫成本陡增，与"信息密度高"的目标相反。**提升层**：工具（排版规则）/ 模型（可读性判断）。
+- **★主视觉用"行内图"做标点，禁用滚动提示填充**：标题词间嵌同字高的圆角小图作为视觉停顿；文字与图各占独立空间不重叠；`Scroll to explore`、下滑箭头、跳动 chevron 一律不写。→ 判据：**填充式提示语是"没内容"的自白**，还把首屏注意力从主张上挪走；行内图则在不加装饰层的前提下制造记忆点。**提升层**：模型（构图）/ 可复用 Skill（Hero 反模式清单）。
+- **提升层**：模型（档位与构图）/ 工具（排版约束）/ 可复用 Skill（Hero 反模式）。触发词：density variance motion、1–10 dial、65 characters per line、monospace numerals、inline image typography、no scroll to explore。
