@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.13.0
+version: 3.14.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -923,3 +923,7 @@ version: 3.13.0
 - **★没有"完成"这个状态**：自认做完的 planner 仍可能收到迟到 handoff 并重规划，**只有它主动停止发包才算结束**。→ 判据：**用"最后一轮没有新任务"判完成，而不是用"我以为做完了"**；把 done 当布尔值会让迟到结果被丢弃。
 - **★可选可观测性不得改变正确性**：Slack token 未设置时脚本只记一条日志、照常运行。→ 判据：**通知、镜像、看板都是旁路**；旁路缺失导致主流程失败，说明可观测性被写进了关键路径。
 - **提升层**：工具（plan.json + 脚本执行）/ 工作流（终止条件）/ 可复用 Skill（旁路不侵入主流程）。触发词：agent loops drift、JSON state file、plan.json、script executes it、late handoff、no finished state until stop publishing、token unset logs once、correctness does not change。
+## r1064B · 单例服务的复用要带上"配置指纹"：改了端口或白名单，先停再起（来源：同上 `agent-browser.dev/dashboard.md`；逐串命中 `Repeated starts reuse the dashboard only when these settings match; stop it before changing the port or allowed origins`）
+- **★"已在运行"不等于"按你要的参数在运行"**：重复启动时只在设置一致才复用现有实例；端口或 allowed origins 变了，必须先 stop。→ 判据：**单例进程的启动命令是幂等的，但配置不是**——直接再起一次会静默连上旧实例，表现为"我明明改了 origins 却没生效"。
+- **★落地形态**：起服务前先读一次当前配置（端口、白名单、开关），与目标配置逐项比对；不一致就 stop→start，并在输出里打印"复用了旧实例/已重启"的实际结果。→ 判据：**把"生效"作为验收，而不是把"命令返回 0"当验收**。
+- **提升层**：工具（单例生命周期）/ 工作流（配置变更流程）。触发词：repeated starts reuse only when settings match、stop before changing port、allowed origins、single-instance、config fingerprint。

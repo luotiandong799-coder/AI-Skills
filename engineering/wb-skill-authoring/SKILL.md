@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.364.0
+version: 1.365.0
 module: KI
 modules: KI
 ---
@@ -860,3 +860,8 @@ modules: KI
 - **★把"能否无人值守跑通"当接口的第一验收**：检查每个子命令是否存在一条不含交互的完整路径，而不只是"支持 --yes"。→ 判据：**在无 TTY 的环境里跑一遍**（stdin 关闭、无终端），能过才算 agent 可用；有 TTY 时跑通不算。
 - **★人类友好的默认值要保留，但不能成为唯一路径**：交互模式可以继续存在，用于人手动探索；agent 路径必须与它等价且可组合。→ 判据：**两条路径产出同一结果**，否则"自动化跑出来的"和"人点出来的"就是两套行为，排障无法互证。
 - **提升层**：模型（接口可调用性判断）/ 工作流（无 TTY 验收）/ 可复用 Skill（CLI/Skill 设计规范）。触发词：non-interactive first、flag or flag value、arrow keys、timed prompts、fall back to interactive、not the other way around、block agents。
+## r1064B · 装进宿主的技能应当"薄且稳定"，真指令由工具在运行时按自身版本供给（来源：agent-browser.dev/skills.md 5,692B / `ee689290fc52`，2026-12-03 r1064B `.md` 实拉；逐串命中 `This installs a single discovery skill that teaches your agent about agent-browser and directs it to use the agent-browser skills CLI command for current instructions` / `The discovery skill ... is intentionally thin and stable. It makes agents aware ... and points to the agent-browser skills command` / `Actual usage instructions, command references, workflows, and specialized knowledge all live in the CLI-served skills` / `This design solves the version drift problem: the installed SKILL.md rarely changes, while the CLI always serves content matching its own version` / `agent-browser skills get <name> --full` / `--ref <ref>` / `--all` / `AGENT_BROWSER_SKILLS_DIR`）
+- **★技能文件分两层**：装进宿主的只有"发现层"（叫什么、什么时候用、触发词、去哪取正文）；正文、命令参考、工作流、参考资料由 CLI 在调用时给出。→ 判据：**把完整手册塞进 SKILL.md，等于把文档副本钉死在某个工具版本上**；工具一升级，副本就成了错误说明。
+- **★正文按"已安装版本"取，而不是按发布时间取**：`skills get` 永远服务与本机 CLI 同版本的内容。→ 判据：**版本一致性的责任放在读取端**；README/文档站的 latest 会领先于用户实际装的版本。
+- **★取正文要能分级**：默认只要主文档，`--full` 连 references/templates，`--ref` 只取某一篇，`--all` 全量。→ 判据：**"要不要参考资料"是调用时的决定，不是安装时的决定**；一次全量注入会挤掉真正要用的上下文。
+- **提升层**：可复用 Skill（技能分层）/ 工具（运行时取正文）。触发词：discovery skill、intentionally thin and stable、CLI-served skills、version drift problem、skills get --full、--ref、--all、AGENT_BROWSER_SKILLS_DIR。

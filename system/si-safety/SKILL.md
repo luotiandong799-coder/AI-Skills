@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.28.0
+version: 1.29.0
 module: SI
 modules: SI
 ---
@@ -309,3 +309,9 @@ modules: SI
 - **★键要"生成"而不是"手拼"**：用 `session id --scope worktree --prefix <name>` 产出稳定键，作用域绑到工作树，避免同名项目互相覆盖。→ 判据：**稳定标识由工具生成、调用方只提供人类可读前缀**；手拼字符串是路径穿越与碰撞的共同来源。
 - **★验证要在"开始写之前"发生**：非法键直接拒绝启动，不会先建目录再失败。→ 判据：**校验位置越靠前，残留越少**；先落盘再校验，失败会留下半个状态目录。
 - **提升层**：安全（文件名注入）/ 工具（键生成）/ 可复用 Skill（标识规范）。触发词：Unicode letters and numbers、hyphens and underscores、path traversal、../bad、foo/bar、session id --scope worktree。
+## r1064B · 旁路观测服务的边界默认是"本机"：跨机必须显式 origin、非法配置直接拒启（来源：agent-browser.dev/dashboard.md 7,244B / `247f50da643f`，2026-12-03 r1064B `.md` 实拉；逐串命中 `Local loopback origins are allowed automatically over IPv4 and IPv6 without an access token` / `use a comma-separated list of exact origins with --allowed-origins` / `this lets the dashboard reject cross-origin requests and DNS-rebinding attacks` / `Every configured origin must be valid, and custom ports must be integers from 1 to 65535. Unknown options, missing values, invalid ports, and malformed origins fail without starting the server` / `The command prints private tokenized access URLs only for external origins` / `Its unguessable token stays in the initial URL fragment, then the browser stores it in a Secure, host-bound, same-site cookie` / `the external token is never written to a loopback cookie` / `Configure the reverse proxy to redact cookies from logs` / `the server proxies per-session tabs, status, and stream traffic internally, so session ports do not need to be exposed`）
+- **★默认只信回环**：IPv4/IPv6 的 localhost 自动放行且不要 token；一旦经反代或端口转发暴露，必须显式列出**精确 origin**（逗号分隔、端口 1–65535 整数）。→ 判据：**"能访问"和"被授权访问"必须分开**——靠 URL 猜不出边界，白名单要写死到 origin。
+- **★配置错误要拒绝启动，不要"尽力启动"**：未知选项、缺值、端口非法、origin 畸形一律不启动。→ 判据：**安全配置的解析失败必须 fail-closed**；带着半个白名单跑起来，比不跑更危险。
+- **★外部凭据只走一次性入口**：token 只在打印出的外部访问 URL 的 fragment 里出现一次，随后落到 Secure、host-bound、same-site cookie；回环访问永不写外部 token；反代必须配置日志脱敏 cookie。→ 判据：**长期凭据不能出现在可被复制的地址里**；同理，会话端口不应对外暴露，由服务内部代理。
+- **增量说明**：既有条目（context-compressor §MCP 四层）覆盖"URL 参数连接时校验解析 IP 防 rebinding"，本条补的是**观测/旁路服务的默认边界与失败关闭策略**，不复述 SSRF 部分。
+- **提升层**：系统安全（旁路服务边界）/ 工具（origin 白名单与 token 交接）。触发词：loopback origins allowed automatically、--allowed-origins、exact origins、DNS-rebinding、fail without starting the server、tokenized access URLs only for external origins、URL fragment、Secure host-bound same-site cookie、never written to a loopback cookie、redact cookies from logs、session ports not exposed。
