@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.05.0
+version: 3.07.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -875,3 +875,15 @@ version: 3.05.0
 - **★覆盖冲突要写明**：`--window-size` 变化会丢弃记忆的 viewport。→ 判据：**存在互相覆盖的键时，文档里标出"谁覆盖谁"**，并在变更日志里同时记录被丢弃项。
 - **★每次生效变更留一行痕**：stderr 一行 + `lifecycle.settings.changes` 结构化记录。→ 判据：**事后能回答"这次运行到底用了哪套配置"**；答案只能靠猜，就不是可复现的执行。
 - **提升层**：工作流（配置差分）/ 工具（变更留痕）。触发词：act on the difference、omit keeps running value、no relaunch、in-place vs relaunch、drop the remembered viewport、lifecycle.settings.changes。
+
+## r1053A · 回放的"写至多一次"契约：歧义即失败，4xx 不算已发出（来源：agent-browser.dev/network 433,955B / `238099e79cef`，2026-12-03 r1053A 实拉；逐串命中 `A write the replay sent is read back from the replay's capture and never sent a second time` / `a request that matches none or several replayed requests fails instead of taking a guess` / `A rejection with a 4xx status does not count as a write that was sent` / `if the capture has no readable answer for it ... the run stops with outcome_unknown`）
+- **★重放层的职责边界是"绝不二次发送"**：回放发出的写，答案从回放自己的捕获里读，**不再发一遍**；同一次 run 里回放最多执行一次，所有回退请求共用那一份答案。→ 判据：**数一数同一条写请求在日志里出现几次**，>1 就是契约破了，无论响应看起来多正常。
+- **★匹配到 0 条或 2 条都必须硬失败**：请求按 method + host + path + recorded query + body 匹配；**匹配不到或匹配到多条时失败，而不是猜一条**；回放新增的 query（cache-buster 之类）忽略。→ 判据：**"猜中"与"真的对上"要能区分**；靠唯一性不成立还继续跑，等于用运气的成功污染证据。
+- **★"被拒"与"已发出"要分开算**：4xx 不计为已发出的写；**写可能发出但捕获不到可读答案 → `outcome_unknown` 并停止**，不能当失败继续重试。→ 判据：**未知不等于失败**；把 unknown 折成 failed 就会触发一次重复副作用。
+- **提升层**：工作流（重放/补偿）/ 可复用 Skill（幂等契约）。触发词：never sent a second time、matches none or several、take a guess、4xx does not count、outcome_unknown。
+
+## r1053A · 一个 run 只给一个时钟：超时是"没验完"，不是"失败"（来源：同上 network 页 flow replay 段；逐串命中 `The run has one clock, the run's timeout` / `each HTTP request, in-page request and replayed command gets no more than the time left` / `fails with "the run's time is up", which does not mark the flow unverified` / `a write that may have gone out ends as outcome_unknown`）
+- **★预算要"总账 + 逐次扣减"，不是每步各给一份**：整条流程一个 deadline（默认 25 秒），每个 HTTP 请求、页内请求、重放命令**只能拿剩余时间**，wait 命令的 timeout 也取剩余值。→ 判据：**步骤数×单步超时 ≠ 总时长**；出现这种算法，就是每步各开了一份预算，长流程必然超卖。
+- **★"时间用尽"要归为未验证，而不是验证失败**：`the run's time is up` **不把流程标为 unverified 的反面**（不判失败），它与"断言不成立"是两类结论。→ 判据：**报告里超时必须单独一档**（未完成/未验证），混进 failed 会让人去修一个没坏的东西。
+- **★超时时正在写的操作标 `outcome_unknown`**：可能已发出 → 停下等人工确认，不重试。→ 判据：**超时处置按"读/写"分叉**：读超时可以重读，写超时只能核对现场。
+- **提升层**：工作流（超时预算）/ 可复用 Skill（结论分档）。触发词：one clock、time left、time is up、not mark unverified、outcome_unknown。

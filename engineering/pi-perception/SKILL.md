@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.15.0
+version: 1.16.0
 module: PI
 modules: PI
 ---
@@ -159,3 +159,9 @@ modules: PI
 - **★hint 的拼装顺序要固定**：`icon:` → `img:` → `id:` → `name:` → `in:`，用 `;` 连接，找到哪个写哪个。→ 判据：**同一控件多次快照的 hint 顺序一致**，否则无法做稳定匹配。
 - **★快照默认就要瘦身**：默认 `-i` 只留可交互元素；`-c` 去空结构、`-d` 限深度、`-s` 限范围、`-u` 才带链接 URL。→ 判据：**进上下文的是"能操作的最小集"**，需要文本证据时再取全量；先灌全树再截断是最贵的顺序。
 - **提升层**：工具（hint/过滤档位）/ 可复用 Skill（稳定标识 + 上下文预算）。触发词：hint、icon:trash、in:Blue mug、refs unchanged、interactive snapshot、compact、depth limit。
+
+## r1053A · 实时画面要"最新帧优先 + 单帧在飞确认"，慢客户端看当前页而不是补历史（来源：agent-browser.dev/streaming 620,722B / `a9dd9f6ca53d`；逐串命中 `keeps at most one frame in flight and waits for the client to acknowledge it` / `newer frames replace each other in the server and never reach the socket, so a client that stalls for ten seconds and resumes receives the current page rather than ten seconds of history` / `Each connection reads input on its own task` / `ordering is preserved`）
+- **★帧流只保留"最新"，旧帧在服务端互相覆盖**：同一时刻最多一帧在飞，客户端按 id 回 ack 才发下一帧；卡顿十秒后恢复，收到的是当前画面，不是十秒历史。→ 判据：**恢复延迟不能变成回放队列**；如果客户端越慢越落后，说明在排队而不是覆盖。
+- **★画面背压与输入通道解耦**：每条连接在自己的 task 上读输入，大帧正写给慢客户端时点击/按键仍立即下发，且保序。→ 判据：**"画面卡"不得导致"操作丢/乱序"**；两者共用一个队列就是设计错误。
+- **★帧率/质量是显式成本项**：1280×720 下 quality 80 ≈ 54 KB/帧、quality 20 ≈ 25 KB、20@640×360 ≈ 9 KB。→ 判据：**先按带宽定 quality 与尺寸，再谈帧率**；用默认值硬推高码率，慢链路会退化成"永远在传旧帧"。
+- **提升层**：工具（实时流）/ 可复用 Skill（背压语义）。触发词：one frame in flight、acknowledge、replace each other、current page rather than history、input on its own task、ordering preserved。

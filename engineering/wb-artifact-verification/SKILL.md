@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.480.0
+version: 2.482.0
 agent_created: true
 module: VI
 modules: VI
@@ -694,3 +694,15 @@ modules: VI
 - **★必须产出一张 diff 图**：基线 / 当前 / 差异三联图，人一眼能定位。→ 判据：**失败时附带图片路径**，而不是让人自己重现；报告里没有图，等于把复现成本转嫁给读者。
 - **★基线要跟着发布走**：`before-deploy.png` 这类命名把基线与某次部署绑定。→ 判据：**基线文件纳入版本管理**并按版本命名；随手截的图当基线，会让回归结果不可解释。
 - **提升层**：工具（像素 diff）/ 工作流（发布前回归）。触发词：pixels differ、diff image、baseline before-deploy、1137/48000、visual regression。
+
+## r1053A · 产物落在"关闭即清"的临时目录就不算交付；跨机路径校验只在本机生效（来源：agent-browser.dev/files 297,797B / `6cd1f861cc9e`；逐串命中 `Without --download-path, downloads go to a temporary directory that is cleaned up when the browser closes` / `When the browser runs on another machine ... it reads the path on its own host, so a path missing locally only warns` / `file_not_found` / `not_file_input`）
+- **★默认落盘位置决定产物寿命**：不给目录时下载进临时目录、**浏览器一关就清**。→ 判据：**交付前必须把产物搬到持久目录并重新 stat 一次**；只在"当时看到文件在"就宣布成功，关掉进程即失效。
+- **★跨机时路径的"存在性"要按执行侧判**：浏览器在远端/provider 时，路径由**它那台机器**解析，本机缺文件只 warn。→ 判据：**校验路径的机器必须与产生文件的机器一致**；本机 Test-Path 通过的结论不能迁移到远端，反之本机缺失也不代表远端没有。
+- **★失败要给可分类的错误码**：`file_not_found`（路径不存在）与 `not_file_input`（选错元素）分开。→ 判据：**错误码要指向"改路径"还是"改选择器"**；合并成一个 "upload failed" 等于把修复成本推给人。
+- **提升层**：工作流（交付前核验）/ 工具（路径语义）。触发词：temporary directory、cleaned up when the browser closes、reads the path on its own host、only warns、file_not_found、not_file_input。
+
+## r1053A · 验证环境要"先布桩再导航"，跨域 mock 必须显式放行（来源：同上 network 页；逐串命中 `Launching with ... and no URL leaves the browser on about:blank, which gives routes time to register before the first real navigation` / `--allow-origin <origin>` / `Let a page on that origin read the mock cross-origin` / `The mock then answers CORS checks and preflights for that origin only`）
+- **★桩要在首次导航之前装好**：空页面起步（about:blank）先注册路由，再 navigate，否则首屏请求会打真实后端。→ 判据：**看第一个请求的时间戳与路由注册顺序**；先导航后布桩，测的就是线上而不是你的假数据。
+- **★跨域 mock 不是"能返回就行"**：要显式声明允许的 origin，mock 只为该 origin 应答 CORS 预检；不声明时跨域读会被浏览器拦。→ 判据：**mock 生效但页面读不到 = 少了 allow-origin，不是 mock 没命中**。
+- **★按资源类型精确拦截**：`*` + `--resource-type script --abort` 用于验证"脚本被禁时页面还能不能用"。→ 判据：**拦截规则要写清"拦谁、拦什么类型"**，全站 abort 会把网络因素和渲染因素混在一起。
+- **提升层**：工具（验证桩）/ 工作流（前置条件顺序）。触发词：about:blank、routes time to register、allow-origin、preflights、resource-type script。
