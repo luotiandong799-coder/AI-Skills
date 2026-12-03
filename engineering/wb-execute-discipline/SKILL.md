@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.058.0
+version: 4.059.0
 agent_created: true
 module: EI
 modules: EI
@@ -10069,3 +10069,9 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★不要把整轮问题都卡在探索上：只有"依赖该事实"的下游问题等回报，其余 frontier 现在就问**。→ 判据：**"等查完再一起问"会让用户干等**；把依赖关系画出来，能问的先问。
 - **★决策必须由用户拍板并等回答**，agent 不得替用户默认。→ 判据：**事实可以代查，偏好不能代选**；替用户选完再告知，是把共识变成了通知。
 - **提升层**：工作流（澄清并行化）/ 工具（子 agent 派发）。触发词：finding facts is your job、never the user's、fresh context window、dispatch sub-agent、don't block、downstream questions wait、ask the rest now、decisions are the user's、put each to them and wait。
+## r1066B · 加检查前先读仓库自己的 check 命令：已存在但没接线/静默坏掉的检查本身就是发现（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/retro/SKILL.md 4,369B `33fbc28568e3`，2026-12-04 r1066B 一手 raw 实拉；逐串命中 `Read the repo's own check command first (its package.json/build-tool lint/check scripts, its CI workflow), so a check that already exists but sits unwired or silently broken is the finding, not a reinvention.` / `A repo with no guardrail (no pre-commit hook and no CI job running its lint/typecheck/test command) is itself a finding` / `Default to building the check over writing the rule.`）
+- **★提"应该加个检查"之前，先跑一遍仓库自带的 check 入口**（`package.json` / 构建工具的 lint、check 脚本 / CI workflow）。→ 判据：**已有的检查没接线，比缺检查更常见**；再写一套等于给同一个问题加第二份真相。
+- **★"存在但静默坏掉"优先级高于"缺失"**：一个常年不跑的 workflow、一个 exit 0 的 lint 脚本，会让所有人以为有护栏。→ 判据：**绿不等于在查**；验证护栏时要故意造一个应被抓的违规，看它是否真的红。
+- **★完全无护栏（既无 pre-commit 也无跑 lint/typecheck/test 的 CI）本身是一条发现**，不是"中性默认"。→ 判据：**"这个仓库本来就没规范"不是免责理由**，是可被点名的一项风险。
+- **★能用确定性检查就别写成文字规则**：机械违规（固定语法模式、禁用 API、import 形状、文件位置）一律做成 linter 自定义规则 / pre-commit / CI；文字标准只留给判断题（跨文件一致性、"和周围风格一致"这类检查替代不了的）。→ 判据：**规则能被脚本判，就不该靠人记**。
+- **提升层**：工作流（护栏 retrofit）/ 工具（检查落点）。触发词：read the repo's own check command、unwired、silently broken、no guardrail、default to building the check、mechanical violation、judgement calls。

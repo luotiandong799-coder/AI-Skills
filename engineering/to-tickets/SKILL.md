@@ -1,7 +1,7 @@
 ---
 name: to-tickets
 description: 把方案、规格或当前对话拆成一组 tracer-bullet 工单，每张声明其阻塞边（blocking edges），先与用户核对粒度与依赖，再写入本地文件或展示确认。用于把一个大目标切成可独立验证的垂直切片。
-version: 1.0.0
+version: 1.1.0
 display_name: 拆工单
 display_name_en: To Tickets
 agent_created: true
@@ -82,3 +82,8 @@ modules: EI
 ---
 
 > 出处：改编自 [mattpocock/skills](https://github.com/mattpocock/skills)（MIT），已适配 WorkBuddy，去除 Claude 专有字段（disable-model-invocation 等）。
+## r1066B · 宽重构的第四种情形：分批也绿不了时，让各批共用集成分支、由一张"整合验证"票统一承诺绿（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/to-tickets/SKILL.md 5,775B `d952e2e773ac`，2026-12-04 r1066B 一手 raw 实拉；逐串命中 `When even the batches can't stay green alone, keep the sequence but let them share an integration branch that all block a final integrate-and-verify ticket; green is promised only there.`）
+- **★expand–contract 的"每批保持绿"是有条件的，不是必然**：跨批存在必须同时改才能编译的耦合时，单批落地就是红的。→ 判据：**先证明"每批单独能绿"，证不出来就不要假装分批**；硬分批会把 CI 变成长期红。
+- **★退路是"共享集成分支 + 末位整合验证票"，且绿的承诺只在那张票上**：各迁移批都阻塞那张整合票，各自在自己的分支上可以不绿；整合票是唯一对外承诺"全绿"的位置。→ 判据：**绿在哪一层被承诺，必须写清楚**；否则中间批的红会被当成真故障反复排。
+- **★契约删除票仍要阻塞所有迁移批（含整合票）**：删除旧形式的前提是"没有任何调用者"，整合票本身就是调用者迁移完成的证据。→ 判据：**先删后迁**必炸；顺序是 expand → 各批迁移 → integrate-and-verify → contract。
+- **提升层**：工作流（大范围机械改动的分批策略）。触发词：wide refactor、expand–contract、blast radius、batches can't stay green、shared integration branch、integrate-and-verify ticket、green promised only there。
