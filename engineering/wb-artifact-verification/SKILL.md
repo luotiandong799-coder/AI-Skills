@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.478.0
+version: 2.479.0
 agent_created: true
 module: VI
 modules: VI
@@ -682,3 +682,9 @@ modules: VI
 - **★跨格式翻译要逐项查四类损耗**：**重复滤镜是否被合并、交错流的顺序、参数空间差异（0–100 vs 0–1）、无法映射的效果**。→ 判据：**翻译层要输出"丢弃/近似/精确"三档清单**；"不可映射"必须显式告知，静默近似等于交付了一个看起来对但不等价的东西。
 - **★正确链路是"原生渲染器 → 滤镜翻译 → 渲染脚本"**：不要用自写渲染器替代真实软件。→ 判据：**能用原生后端就用原生后端**；替代实现只在"语义完全等价且已逐项比对"时成立。
 - **提升层**：工作流（渲染链路）/ 工具（翻译损耗清单）/ 可复用 Skill（"改文件≠生效、翻译要报损耗"）。触发词：Rendering Gap、render time、naive export、silently dropped、filter translation、duplicate filter merging、interleaved stream、unmappable effects。
+
+## r1052B · 就地增强必须"可逐字还原"：注记按节插入，删掉插入块还原原文件字节（来源：同上 rigorpilot README；逐串命中 `RigorPilot adds section-level results without rewriting the original README` / `Removing its insertion blocks restores the retained original README byte for byte` / `Original commands, prose, badges, images, videos and HTML stay in the source file`）
+- **★改文档前先定"撤销契约"**：增强件只以**独立插入块**的形式存在（每节一张证据卡），原命令、正文、徽章、图片、HTML **一个字不动**；删除插入块 → **逐字节还原**。→ 判据：**交付前做一次"移除注入 → diff 应为空"的验证**；做不到就不是增强，是改写。
+- **★按节插入而不是整篇重排**：以标题为锚，每节一张卡，节数=卡数可对数。→ 判据：**插入位置由结构决定（heading 计数）**，不靠"看起来放这里合适"；节数不匹配说明有节被漏掉。
+- **★相对链接与媒体要保留原上下文**：在保留的仓库副本旁生成注记版，否则相对路径全断。→ 判据：**渲染后抽查 3 个相对链接/图片**是否仍可解析。
+- **提升层**：工作流（非破坏性交付）/ 工具（注入-还原校验）。触发词：section-level、insertion blocks、byte for byte、retained checkout、non-destructive annotation。

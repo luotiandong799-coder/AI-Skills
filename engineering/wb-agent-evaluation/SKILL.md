@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.161.0
+version: 1.162.0
 module: VI
 modules: VI
 ---
@@ -315,3 +315,9 @@ modules: VI
 - **★skip 是一种"看起来绿"的失败**：后端缺失时若测试标 skip，CI 仍然全绿，**没人知道核心能力其实一次都没验过**。→ 判据：**"被测对象不可用"必须记 fail**；只有"与本次变更无关、且已声明不在范围内"的用例才允许 skip，并在报告里单列 skip 数。
 - **★不要用降级实现兜底验证**：没有真实后端就用替代实现跑通，验的是替代品不是产品。→ 判据：**评测环境要钉住真实依赖版本**；允不允许降级要在用例层显式声明，不能由代码"优雅降级"偷偷决定。
 - **提升层**：工作流（评测门禁）/ 工具（依赖缺失的失败语义）。触发词：fail not skip、no graceful degradation、backend missing、假绿、skip 数单列、真实依赖钉版本。
+
+## r1052B · 状态色按"证据强度"分档，且要防误读：绿≠复现成功，蓝≠执行失败（来源：github.com/lllllllama/rigorpilot-skills README 16,988B / `e56492911d68`，2026-12-03 r1052B 本轮实拉真文；逐串命中 `🟢 selected checks passed · 🔵 not executed · ⚪ read only · 🟡 partial · 🔴 blocked · 🟣 decision needed` / `Green does not automatically mean paper-result reproduction; blue is not an execution failure`）
+- **★六档比红黄绿三档更诚实**：passed / **not executed** / read-only / partial / blocked / decision-needed。→ 判据：**"没跑"必须独立成一档**，不能塞进"通过"或"失败"；"只读了代码"也不能算验证。
+- **★最容易被误读的两档要显式写反直觉说明**：绿=**被选中的检查通过**，不等于目标结果复现；蓝=**未执行**，不是失败。→ 判据：**图例里对"绿"和"蓝"各写一句"它不表示什么"**；只写"它表示什么"不足以阻止读者过度解读。
+- **★部分完成要带观测值**：`partial training · observed loss 0.038893` 比"部分完成"有用得多。→ 判据：**每个非终态都要附一个可核对的数或产物**，否则无法判断"部分"到底到哪。
+- **提升层**：工作流（评测报告）/ 工具（状态枚举）。触发词：selected checks passed、not executed、read only、partial、blocked、decision needed、green is not reproduction。

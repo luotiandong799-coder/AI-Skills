@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.4.0
+version: 1.7.0
 module: SI
 modules: SI
 ---
@@ -88,3 +88,18 @@ modules: SI
 - **（r946C-3）"谁能发消息"与"内容可不可信"是两道独立闸**：配对默认下，陌生人 DM 只拿到配对码、消息不进模型（待处理请求每渠道上限 3）；但原文紧接着说 "**Prompt injection is about untrusted content, not just who can DM the bot**"——即使只有你一个发送者，读到的网页、邮件、文档、附件、粘贴的日志都可能携带指令；**最大风险是工具开着时**，模型可能被诱导外泄上下文或代你调工具。→ 判据：**把入口收窄不等于把内容洗干净**；对"读不可信内容"的 agent 应改只读/无工具 reader，或关掉 `web_search`/`web_fetch`/`browser`。**提升层**：模型（威胁建模）。
 - **（r946C-4）"已经解码成文本"不等于"已经安全"，抽取文本要包边界标记**：OpenResponses 的 `input_file` 与媒体附件抽取都"**wrap extracted text in explicit external-content boundary markers** instead of passing raw file text"——解码后的文档/附件文本按不可信内容对待，而不是直接当正文塞进上下文。→ 判据：**PDF/OCR/附件正文进模型前要先打"这是外部内容"的标记**；否则一份带指令的文档和一条用户指令在上下文里长得一样。**提升层**：工具（输入侧）。
 - **（r946C-5）第三方 skill / plugin 是"你选择信任的代码"，平台扫描不是安全边界**：ClawHub 页面会在安装前展示扫描状态，但 "**scans are not a complete security boundary**"；OpenClaw **在插件/技能安装或更新时并不内建本地危险代码阻断**，要靠 operator-owned `security.installPolicy` 做 allow / warn / block；更安全的模式=可信作者 + 固定版本 + 启用前读一遍 + 窄 allowlist + 沙箱跑 + 不给宽泛的文件/exec/浏览器/密钥权限。→ 判据：**"平台扫过"只能降一点风险，不能替代自己的安装策略**；装了第三方技能就等于给它那份权限。**提升层**：工作流（供应链）。
+
+## r1052B · 自动发现的配置只能拿到"无害子集"：仓库里的配置文件不得成为提权入口（来源：agent-browser.dev/security 604,278B / `c40667beeb0e`，2026-12-03 r1052B 本轮实拉；逐串命中 `Project config trust`（`The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, ... Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning`）
+- **★"自动发现"和"显式加载"必须是两个信任级**：从工作目录自动读到的 `./agent-browser.json`（可能来自别人的仓库）只放行**外观/输出类**键；`initScripts`、`extensions`、`state`、`policy`、`session`、`connection`、`path` 一律忽略并告警。→ 判据：**自动加载的配置只能影响"看起来怎样"，不能影响"执行什么"**；能注入脚本、扩展、连接目标、路径的键，只能来自用户显式指定（`--config` / 环境变量）的可信文件。
+- **★忽略要"可见地忽略"**：不是静默丢弃，而是打 warning。→ 判据：**被拒绝的配置项要出现在日志/响应里**，否则用户以为自己配的功能生效了。
+- **提升层**：工具（配置信任分级）/ 工作流（不可信目录的默认姿态）。触发词：project config trust、auto-discovered、initScripts、extensions ignored、explicit config replaces discovery。
+
+## r1052B · 凭据不进模型上下文：本地保管、进程外解析、只回结构化结果（来源：同上 agent-browser security；逐串命中 `Passwords stored in the auth vault are never included in LLM context. The CLI handles vault operations locally; credentials do not pass through the daemon's IPC channel` / `Credential provider plugins run out-of-process and only receive a structured credential resolution request`）
+- **★三道隔离缺一不可**：①**存储**在本地 vault（不写进提示、不写进日志）；②**使用**由 CLI 本地完成，凭据**不经 IPC 通道**传给其他进程；③**扩展**（凭据提供方插件）**进程外运行**，只收到"要解析哪个凭据"的结构化请求，回一个可用句柄。→ 判据：**代理能"用"凭据但不能"读"凭据**；任何要求把 token 贴进对话/环境变量再回显的做法都不合格。
+- **★凭据的最小暴露面是"作用域化句柄"**：需要登录态时传会话/配置引用，而不是用户名密码本体。→ 判据：**日志、错误信息、快照、截图都要按敏感字段过滤**；排障时先问"这段输出里有没有凭证"。
+- **提升层**：工具（vault/IPC 隔离）/ 工作流（凭据使用姿势）。触发词：auth vault、never included in LLM context、not through IPC、out-of-process、structured credential resolution。
+
+## r1052B · 防护要自报"best-effort"与残余风险：别把域名白名单说成防火墙（来源：同上 agent-browser security 的 `Known limitations` 段；逐串命中 `WebSocket/EventSource blocking is best-effort` / `The domain allowlist is not an operating-system firewall` / `Cloud providers run outside the local Chrome process ... not retroactively blocked` / `Pre-existing attach modes, profiles, saved state, and startup args do not support the domain allowlist`）
+- **★每条防护都要写"它挡不住什么"**：页面脚本可通过 `eval` 恢复被覆盖的构造函数；云厂商在连接前加载的流量不会被追溯拦截；预连接/复用 profile 直接不支持白名单。→ 判据：**安全声明必须成对出现"覆盖范围 + 已知缺口"**；只写"已启用白名单"等于给了虚假安全感。
+- **★缺口要用"叠加控制"补，而不是调参**：域名白名单解决不了 OS 级外联，就叠加主机/容器/网络出口控制。→ 判据：**边界要下沉到能把关的那一层**；应用层过滤永远不能替代网络层隔离。
+- **提升层**：工作流（安全声明规范）/ 可复用 Skill（"防护要标注残余风险"）。触发词：best-effort、not a firewall、not retroactively blocked、pre-existing attach、defense in depth、egress control。
