@@ -1,6 +1,6 @@
 ---
 name: grill-me
-version: 1.2.0
+version: 1.3.0
 description: >-
   把 AI 从"好好先生"变"拷问官"。当用户提出方案、需求、选题、架构或功能想法并希望先对齐再动手时使用。触发场景与词语：用户说"grill me"、"拷问一下"、"先挑毛病"、"先当杠精"、"先别写，先问"、"帮我审审这个方案/需求"、"跟 AI 对方案"；或任务涉及写功能、改架构、定选题、讨论方案，且关键假设、依赖、边界或验收标准尚未对齐。核心行为：先提问后输出，顺决策树挖依赖/边界/验收标准/隐藏假设，可查证的自己查，每问附推荐答法，挑完反例再下结论。不适用于：用户要的是现成的提示词模板/话术参考（走 `prompt-library-40`）。不适用于：需要跨经典交叉研判的人生/商业综合决策分析（走 `distill-cat`）。
 module: TI
@@ -63,5 +63,13 @@ modules: TI
 - **做法**：对齐过程中把"绕口的描述"改写成项目内**简短、一致的行话**，落进 `CONTEXT.md`。例："课程里某节课被设为 real（即在文件系统里占了个位置）" → "materialization cascade 的问题"。
 - **判据**：**描述里出现"也就是/即/换句话说"= 该造词了**；行话表建好后，代码里的变量/函数/文件命名、对话表述、文档都用它，不许各自发明。
 - **收益（该源原话）**：命名一致 → 代码库对 agent 更易导航；agent 思考 token 更少（语言更浓缩）；跨会话表述稳定，不用每轮重解释。
-- **与 AGENTS.md 分工**：AGENTS.md 管**规则/流程/约束**，CONTEXT.md 管**语言/术语/领域模型**——语言表不塞规则，规则不塞行话。
+- **与 AGENTS.md 分工**：AGENTS.md 以**导航指针**为主（常驻成本按轮计），规则/流程放按需读取的规范文件，CONTEXT.md 管**语言/术语/领域模型**——语言表不塞规则，规则不塞行话（r1069A 修正）。
 - 触发时机：进入一个新项目/新领域的第一轮对齐时顺带建；已有项目的行话散落在对话里时主动归纳成表。
+
+## r1069A · 轮边界按"依赖前沿"切，不按问题数量切；每问写成"是"即采纳推荐；事实派新窗口子代理且不阻塞前沿（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/grilling/SKILL.md 2,077B `a146842ed93c`，2026-12-04 r1069A 一手 raw 实拉；逐串命中 `Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled` / `Ask the whole frontier in one round: number each question and give your recommended answer` / `Word each question so "yes" accepts your recommended answer` / `A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one` / `Finding _facts_ is your job, never the user's` / `dispatch a sub-agent with a fresh context window to find it` / `Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait`）
+
+- **★轮边界是依赖，不是配额**：把决策树里"前置已定"的问题圈成前沿（frontier），一轮问完整个前沿；依赖本轮尚未回答的问题，归下一轮。→ 判据：**"一次 3~5 个"是拍脑袋的配额**——它会把本可并行问清的拆成三轮，又把一条依赖链上的问题挤进同一轮（答案还没出来就得猜着问）。**提升层**：工作流（访谈节奏）。
+- **★问句要写成"答是=采纳你的推荐"**：每题编号、附推荐答法，措辞让最省力的"是"就等于接受推荐。→ 判据：**开放式问法把组织答案的成本转嫁给用户**；"是/否+推荐"让用户只在不同意时费力。与 §每问附推荐答法 同族，本条补"措辞方向"。**提升层**：模型（提问措辞）。
+- **★事实归你查、决定归用户；事实查询派新窗口子代理，且不阻塞其余前沿**：需要读仓库/工具/外部资料才能问的问题，派子代理去查；在跑期间只有"下游依赖它"的问题等待，其余问题照常问。→ 判据：**把可查的事实抛给用户=用他的时间补你的功课**；而"等查完再问"=让一个慢查询冻结整轮访谈。**提升层**：工具（子代理）/ 工作流。
+- **★现有约定的修正**：上文"AGENTS.md 管规则/流程/约束"应降级为——AGENTS.md 是每轮常驻成本，**以导航指针为主**；规则放按需读取的规范文件或确定性检查（见 `wb-execute-discipline` r1069A）。→ 判据：**常驻文件里每多一行规则，就多一份每轮都付的 token 与一份被稀释的注意力**。**提升层**：工作流（上下文成本）。
+- **提升层**：工作流（访谈节奏）/ 模型（提问措辞）/ 工具（子代理）。触发词：frontier、whole frontier in one round、yes accepts recommendation、later round、facts are your job、fresh context window、don't block on it。

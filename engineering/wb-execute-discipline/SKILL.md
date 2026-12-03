@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.061.0
+version: 4.062.0
 agent_created: true
 module: EI
 modules: EI
@@ -10088,3 +10088,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★基线里的每一条都是"疑似 X"判断题，不是硬违规；工具已经能判的机械项一律不报**：输出写成 `possible Feature Envy` 这类带标签的判断，只有成文规范的违反才可以算硬违规。→ 判据：**把启发式说成违规=用不确定的判据下确定的结论**；机械项（格式、禁用 API、导入形状）交给 linter，人只判工具判不了的那部分。**提升层**：模型（输出措辞）/ 可复用 Skill。
 - **★单轴可以缺席，但缺席必须显式声明，不许让另一轴代偿**：找不到规格就跳过规格轴，并在最终报告里写明"no spec available"；不得把"标准轴通过"写成整体通过，也不得凭代码反推一份"它大概想做什么"来充当规格。→ 判据：**缺席与通过是两种结论**——把缺席合并进通过率，等于用没查过的东西给变更背书。**提升层**：工作流（结论口径）。
 - **提升层**：可复用 Skill（评审基线）/ 工作流（范围与结论口径）。触发词：smell baseline、无成文规范、具名基线、repo overrides、possible Feature Envy、never a hard violation、skip tooling enforced、只审 diff、no spec available、缺席≠通过。
+
+## r1069A · 规范执法放评审侧（实现侧上下文压力最大）；AGENTS.md 只放导航指针；常驻指令要查 no-op（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/retro/SKILL.md 4,369B `33fbc28568e3`，2026-12-04 r1069A 一手 raw 实拉；逐串命中 `The implementation agent has the most **context pressure**` / `The review agent has the least context pressure - it receives a diff, so no exploration needed` / `the review agent should be responsible for imposing coding standards, not the implementation agent` / `these files are pushed to the context window of any agent working in this repo. They should be used incredibly sparingly, usually only for **navigation pointers**` / `CODING_STANDARDS.md: this file is read during review, not implementation` / `Add **navigation pointers** to docs folders if the standards file gets more than 1,000 lines long` / `**No-ops**: look for instructions in steering files that don't modify the agent's behavior`；与 §r1066B 分工——那条管"机械违规做成确定性检查"，本条管"检查之外，文字规范由谁执行、常驻文件该放什么"）
+
+- **★规范由评审代理执行，不由实现代理执行——按上下文压力分工，不按职级分工**：实现代理背着探索、写码、调试三份压力；评审代理只收到一份 diff，不需要探索，也常不需要写码。→ 判据：**把"符合规范"压给实现侧，等于拿探索预算换合规检查**——实现代理为了记住规范会少读代码；而评审代理本来就有余量逐条比对。**提升层**：工作流（评审分工）。
+- **★AGENTS.md 要"极少"，通常只放导航指针；规范正文放"评审期才读"的文件**：每轮常驻的 steering 文件只该回答"去哪找"，不该承载可被按需加载的规则正文；超过约 1,000 行的规范文件，改为指向 docs 的指针。→ 判据：**常驻成本按轮计价、按 token 计费**——一份 2,000 行规范塞进 AGENTS.md，会在每次会话开头稀释真正重要的约束；指向比复制便宜且不会腐化。**提升层**：工作流（上下文预算）/ 可复用 Skill（文件分工）。
+- **★常驻指令要做 no-op 审计：删掉后行为不变的句子一律删**：口号式叮嘱（"要仔细""要专业"）、与工具已强制项重复的规则、从未被任何流程读取的段落，都是 no-op。→ 判据：**判断法只有一条——删掉它，下一次运行会不会不同**；不会不同就是纯成本。与 §r1068A"机械项交工具"互补：那条管新增，本条管存量清理。**提升层**：工作流（指令治理）。
+- **★"规范写得多"不等于"被执行"：写了没人读、读了没检查、检查了没接线，是三件不同的失败**：先确认规范在评审流程里被读取，再确认违规有确定性检查兜底，最后确认检查真在跑（pre-commit / CI）。→ 判据：**未接线的规范比没有规范更危险**——它会让团队以为已有防线。**提升层**：工具（护栏接线）/ 工作流。
+- **提升层**：工作流（评审分工与指令治理）/ 可复用 Skill（常驻文件分工）/ 工具（护栏接线）。触发词：context pressure、review agent imposes standards、AGENTS.md sparingly、navigation pointers、read during review not implementation、1000 lines、no-ops、steering files、unwired。
