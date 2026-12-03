@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.9.0
+version: 2.10.0
 agent_created: true
 module: OI
 modules: OI
@@ -618,3 +618,14 @@ modules: OI
 - **★planner 不知道谁接包**：任务由脚本路由给某个云代理，planner 的心智模型停在"任务"层，不绑具体执行者。→ 判据：**编排层引用具体 agent 名，等于把并行度写死**；换人/扩缩容都要改计划。
 - **★worker 是一个任务、一份 clone、零横向通道、完成只交一次 handoff**；兄弟之间不通信，层级之间不共享状态，**每层只见自己子节点的 handoff**（propagation, not synchronization）。→ 判据：**"让兄弟互相对齐"看起来省事，实际把 N 个隔离单元耦合成一个隐式共享状态的分布式系统**；交接往上走、不横着走，失败才能定位到具体一层。
 - **提升层**：工作流（编排职责边界）/ 可复用 Skill（handoff 拓扑）。触发词：planners publish tasks、do no coding、publishes a task for a worker、planners don't know who picks up、workers are isolated、one clone、no channel、one handoff、propagation not synchronization、no cross-talk between siblings。
+## r1066C · 实现子代理一律"各自 worktree + 基于集成分支 + 报工前先并回集成分支最新"（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/implement-spec/SKILL.md 2,835B `1993a473cec4`，2026-12-04 r1066C 一手 raw 实拉；逐串命中 `each in its own worktree on its own branch` / `confirms its worktree is based on the integration branch before starting, and resets onto it if not` / `merges the integration branch tip into its own branch before reporting done` / `Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**` / `open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one)`）
+- **★开工前先自检基座**：确认自己的 worktree 基于集成分支，不是就 reset 过去。→ 判据：**从 main 拉出来的实现分支**，越晚发现越贵；这条自检要在写第一行代码之前做。
+- **★报工前先把集成分支最新并入自己的分支**：冲突在自己的分支解决，不留给合并者。→ 判据：**"我这边绿了"不等于"合进去绿"**；把并线动作放在报工前，合并阶段才只剩判断没有返工。
+- **★合并由独立 merger 子代理做**，实现者不自合。→ 判据：**自己合自己的 PR**，等于取消了一次独立检查；合并者的价值是"以集成分支视角"看这份改动。
+- **★draft PR 只能在第一次合并之后开**：没有领先 main 的提交就开不出 PR。→ 判据：**顺序错会得到一个空 PR**，看起来像流程走完了，实际什么都没提。
+- **提升层**：工具（worktree/分支流程）/ 工作流（并行实现的合并纪律）。触发词：own worktree、based on the integration branch、reset onto it、merge the tip before reporting、merger subagent、draft PR after first merge。
+## r1066C · 子代理之间"少说话、多给指针"：探索笔记写到仓库外，供所有后续子代理复用（来源：同上 `implement-spec/SKILL.md`；逐串命中 `Start every subagent with a fresh context window.` / `Communication to and from subagents should be sparse.` / `Communicate primarily through **context pointers**: to the spec, tickets, research notes, and previous commits. Don't duplicate information already available via pointers.` / `it should save its markdown notes in a directory outside the repo, accessible by all future subagents` / `This lets **implementer subagents** focus on implementation rather than exploration.`）
+- **★子代理通信默认走指针**（spec / 票 / 研究笔记 / 历史提交的路径或 id），不复述指针已能取到的内容。→ 判据：**在派发消息里粘贴一遍规格**，等于用主上下文预算买了一份会过期的副本。
+- **★探索与实现分家**：探索子代理把笔记写到**仓库外**的共享目录，后续所有实现子代理都读得到。→ 判据：**笔记写在仓库里**会污染 diff、被误提交；**只写在自己 worktree 里**则别的子代理读不到，等于没探索。
+- **★每个子代理都从新鲜上下文开始**，不继承上一个子代理的对话。→ 判据：**把上一轮的推理过程传下去**，会让错误假设沿着链条复利；传结论与指针即可。
+- **提升层**：工作流（多子代理协作）/ 工具（共享笔记落点）。触发词：fresh context window、sparse communication、context pointers、don't duplicate、notes outside the repo、exploration subagent。

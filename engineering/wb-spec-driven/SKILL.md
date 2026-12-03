@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.144.0
+version: 1.145.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -515,3 +515,18 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★按重要性降序排、一题只问一件事**：异步问卷通常只有一次机会，最贵的题放最前；复合题（"性能如何、成本多少"）会得到只答一半的回复。→ 判据：**第 5 题才问决定性问题**＝等于没问。
 - **★每题下面留回答位，只在容易被误读处加一行"为什么问这个"**，并明说"不确定/不知道也有用，标注出来即可"。→ 判据：**逼对方给确定答案，会换来编造的答案**；允许标注不确定，才能区分"他确认过"和"他猜的"。
 - **提升层**：工作流（异步知识获取）/ 可复用 Skill（问卷模板）。触发词：questionnaire、grill the send、who is it going to、what do you need back、gap、most-important-first、one idea never compound、answer stub、I don't know is useful。
+## r1066C · 超过一个会话的大工程先画"决策地图"：产出决定而不是交付物，想动手的冲动＝地图边缘（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/wayfinder/SKILL.md 12,408B `0c9fa96791ae`，2026-12-04 r1066C 一手 raw 实拉；逐串命中 `Wayfinding is about finding that way, not charging at the destination.` / `Wayfinder is **planning** by default: each ticket resolves a decision, and the map is done when the way is clear, with nothing left to decide before someone goes and does the thing.` / `The pull to just do the work is usually the signal you've reached the edge of the map and it's time to hand off.`）
+- **★迷雾期的大工程不要直接冲目标**：先明确"目的地长什么样"（一份可交接的 spec / 一个要先锁的决定 / 一次原地改动），目的地决定每张票的形状与范围。→ 判据：**说不清终点就先别拆任务**——拆出来的是路线，不是路线图。
+- **★这一阶段的产出是"决定"，不是"交付"**：每张票解决一个决策，地图在"没有任何待决事项、可以交给别人去做"时结束。→ 判据：**用"代码写了多少"衡量探路进度是错位的**；正确进度是"还剩几个决定"。
+- **★想动手的冲动是地图边缘的信号**：当执行欲变强、决策欲变弱，说明该交接了，不是该加班。→ 判据：**在同一张决策票上开始写实现**，等于把探路和施工混在一张票里，两边都做不干净。
+- **提升层**：工作流（大工程前置规划）。触发词：wayfinder、destination、decision tickets、planning by default、edge of the map、hand off。
+## r1066C · "迷雾"与"票"的判据是能否现在把问题说清，不是能否现在答出；范围外不是迷雾（来源：同上 `wayfinder/SKILL.md`；逐串命中 `The test is whether you can state the question precisely now, _not_ whether you can answer it now.` / `Ticket when the question is already sharp, even if it's blocked and you can't act on it yet.` / `Don't pre-slice the fog into ticket-sized pieces: it's coarser than a ticket` / `Scope, not sharpness, lands it here.` / `Out-of-scope work never graduates` / `a scope boundary isn't a step on it`）
+- **★能说清就问不出来的也开票**：票的准入条件是"问题已经锐利"，哪怕被阻塞、现在还动不了；答不答得出与开不开票无关。→ 判据：**把"已经想清楚但暂时做不了"的东西留在迷雾里**，会导致它被反复重新想起、重新讨论。
+- **★说不清的一律留在"尚未明确"区，且不要预切成票大小**：一块迷雾可能将来裂成几张票，也可能一张都不裂。→ 判据：**给迷雾编票号是在假装确定性**；它比一张票更粗，粒度错了就会被迫提前承诺。
+- **★范围外由"目的地"裁定，与锐利度无关**：越过目的地的活不是迷雾，单列"范围外"，永不毕业；已开的票若发现越界就关掉，只留一行"是什么 + 为什么越界"。→ 判据：**越界项不能进"已做的决定"**——它是边界，不是路线的一步；混进去会让后人以为走过这条路。
+- **提升层**：工作流（范围与不确定性治理）/ 可复用 Skill。触发词：fog of war、not yet specified、state the question precisely、not whether you can answer、pre-slice the fog、out of scope、never graduates、scope boundary。
+## r1066C · 地图是索引不是仓库：一个决定只住一处；引用一律用名字；开工前先认领，且一次只解一张（来源：同上 `wayfinder/SKILL.md`；逐串命中 `The map is an **index**, not a store.` / `a decision lives in exactly one place, its ticket, so the map never restates it, only gists it and links` / `refer to it by that name, never by a bare id, number, or slug` / `A session **claims** a ticket by assigning it to the dev driving the map, **first**, before any work` / `never resolve more than one ticket per session, with the exception of research tickets`）
+- **★一个决定只有一处正文，索引层只放一行摘要 + 链接**：地图里复述决定 = 制造第二个真相源。→ 判据：**改决定时要改两个地方**，说明索引已经变成了仓库。
+- **★人读的一切都用名字指代，不用裸 id/编号/slug**：`#42、#43、#44` 读不出内容，名字能一眼判断相关性；id 与 URL 包在名字的链接里，不代替名字。→ 判据：**汇报里出现一串编号**，读者被迫逐个点开才能理解，等于没有汇报。
+- **★认领要在动手之前**（把票指派给自己），未指派＝未认领，并发会话据此跳过；**一次会话只解一张票**（研究票例外，可并行）。→ 判据：**先干活后认领**必然撞车；并行只对"读"成立，对"决定"不成立——同一轮里做两个决定会互相污染前提。
+- **提升层**：工作流（多会话协作的决策台账）。触发词：map is an index not a store、single source、refer by name、bare id、claim by assigning、one ticket per session、research exception。
