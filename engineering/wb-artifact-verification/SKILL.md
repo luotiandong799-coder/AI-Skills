@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.476.0
+version: 2.478.0
 agent_created: true
 module: VI
 modules: VI
@@ -671,3 +671,14 @@ modules: VI
 - **★"版本一致"只是标签，不是身份**：显式给出的工件（tarball 路径或 URL）**即使 version 与要装的一致，也要先校验再安装**——**两个版本号相同的包不保证是同一份代码**。
 - **★校验对象是"这次要装的那份字节"**：路径/URL 是**新输入**，不能拿"已装同名版本"的历史记录去替代校验。
 - → 判据：**身份 = 内容摘要 + 来源声明，不是版本字符串**；凡是"从外部拿来的具体工件"，一律走内容校验。**提升层**：工具（工件校验入口）/ 工作流（显式工件安装顺序）/ 可复用 Skill（"版本不等于内容"）。触发词：explicit package artifact、tarball path or URL、validated and installed even when its version matches、matching versions do not prove the same code。
+
+## r1051C · 退出码 0 不是导出成功的证据：四类产物各有自己的探针（来源：github.com/HKUDS/CLI-Anything README 82,404B / `24669c9549ad`，2026-12-03 r1051C 本轮实拉真文；逐串命中 `Never trust that export worked because it exited 0` / `Verify: magic bytes, ZIP/OOXML structure, pixel analysis, audio RMS levels, duration checks`）
+- **★"命令跑完"与"文件能用"是两件事**：导出器返回 0 只说明它没抛异常。→ 判据：**验收必须打开产物本身**，且**按产物类型选探针**：二进制/图片验 **magic bytes**；Office/压缩容器验 **ZIP/OOXML 结构**（能否解包、条目齐全）；图像验**像素统计**（非全黑/非全白、尺寸正确）；音频验 **RMS 电平**（不是静音）；视频/动画验**时长与帧数**。
+- **★探针要能证伪，不能只证存在**：`ls` 有文件、大小非 0 都不算——全黑图、静音轨、0 秒视频同样满足这两条。→ 判据：**每个探针都要有"什么值说明坏了"的阈值**（如 RMS≈0 判静音、像素方差≈0 判纯色、时长偏差 >1 帧判异常）；没有阈值的检查只是仪式。
+- **提升层**：工具（分类型探针）/ 工作流（交付前验收）/ 可复用 Skill（"退出码不是证据、按类型验内容"）。触发词：exit 0、magic bytes、ZIP/OOXML 结构、pixel analysis、audio RMS、duration check、全黑图。
+
+## r1051C · 渲染鸿沟：改对工程文件不等于画面生效，中间翻译层会静默丢效果（来源：同上 CLI-Anything README；逐串命中 `The Rendering Gap` / `GUI apps apply effects at render time. If your CLI manipulates project files but uses a naive export tool, effects get silently dropped` / `Solution: native renderer → filter translation → render script` / `watch for duplicate filter merging, interleaved stream ordering, parameter space differences, and unmappable effects`）
+- **★文件层与渲染层是两套语义**：GUI 应用在**渲染时**才施加效果；只改工程文件、再用一个"朴素导出器"出片，**效果会被静默丢弃且不报错**。→ 判据：**验收要落在最终渲染物上**，不能只看工程文件里的参数对不对；"我明明设了效果"与"成片里有这个效果"必须分开验证。
+- **★跨格式翻译要逐项查四类损耗**：**重复滤镜是否被合并、交错流的顺序、参数空间差异（0–100 vs 0–1）、无法映射的效果**。→ 判据：**翻译层要输出"丢弃/近似/精确"三档清单**；"不可映射"必须显式告知，静默近似等于交付了一个看起来对但不等价的东西。
+- **★正确链路是"原生渲染器 → 滤镜翻译 → 渲染脚本"**：不要用自写渲染器替代真实软件。→ 判据：**能用原生后端就用原生后端**；替代实现只在"语义完全等价且已逐项比对"时成立。
+- **提升层**：工作流（渲染链路）/ 工具（翻译损耗清单）/ 可复用 Skill（"改文件≠生效、翻译要报损耗"）。触发词：Rendering Gap、render time、naive export、silently dropped、filter translation、duplicate filter merging、interleaved stream、unmappable effects。

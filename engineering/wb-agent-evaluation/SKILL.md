@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.160.0
+version: 1.161.0
 module: VI
 modules: VI
 ---
@@ -310,3 +310,8 @@ modules: VI
 - **★评估的并行度由套餐档位与模型配额决定，不是机器核数**：默认最大并行用例数 **1（自托管 Community、Cloud Pro）/ 3（自托管 Business）/ 5（Cloud Enterprise、自托管 Enterprise）**，自托管可用 `N8N_CONCURRENCY_EVALUATION_LIMIT` 覆盖；上限为 1 时"Run Test"会退化成普通按钮、连滑块都不显示（**UI 差异是配额映射，不是功能缺失**）。官方同时提示：**并发越高越容易撞上游 LLM 限流，见到 rate-limit 报错就往下调**。→ 判据：**批量评估前先看两件事——套餐允许几路、模型侧还剩多少配额**；把评估并发拉满通常换来一堆 429 和被污染的指标（失败的用例会被当成低分）。**提升层**：工具（并发上限）/ 工作流（限流联调）。
 - **★评估可以被 API 触发，于是能进 CI/定时门禁；读结果要按"运行→用例"两层下钻**：`POST /workflows/{id}/test-runs` 起跑（要求 `testRun:create` 键作用域 + `workflow:execute` 项目作用域，且工作流里必须已配评估触发器），`GET .../test-runs/{runId}` 取聚合指标与 `finalResult`，`GET .../test-runs/{runId}/test-cases` 取每条用例的 `metrics`/`inputs`/`outputs`/`executionId`，`POST .../cancel` 可中止。状态机 `new → running → completed / error / cancelled`；**`finalResult` 只有 `success`/`error`/`warning` 三值，由用例汇总推导，不是运行本身的状态**——门禁该判 `finalResult`，判 `status=completed` 会把"跑完了但用例有 warning"放过去。重试靠 `Idempotency-Key`（同键同请求回首次结果、同键不同请求 422、首次仍在跑 409）。→ 判据：**要自动门禁就判 `finalResult` + 用例级 metrics 双条件**；只看 `status` 等于只确认"脚本跑完了"。**提升层**：工具（评估 API）/ 工作流（CI 门禁）。
 - **提升层**：工作流（成本分档 / 指标选型 / 并发与限流 / CI 门禁）、工具（评估节点与 API）。触发词：check if evaluating、指标只在评估时算、Set Metrics、Correctness/Helpfulness 1–5、String Similarity 编辑距离、Categorization 精确匹配、Tools Used、自定义指标 RAG 相关性、N8N_CONCURRENCY_EVALUATION_LIMIT、并发 1/3/5、429 降并发、test-runs API、finalResult success/error/warning、test-cases 下钻 executionId。
+
+## r1051C · 缺依赖时测试要"失败"而不是"跳过"：skip 会把不可用伪装成通过（来源：同上 CLI-Anything README；逐串命中 `Real software is a hard requirement — no fallbacks, no graceful degradation` / `Tests fail (not skip) when backends are missing, ensuring authentic functionality`）
+- **★skip 是一种"看起来绿"的失败**：后端缺失时若测试标 skip，CI 仍然全绿，**没人知道核心能力其实一次都没验过**。→ 判据：**"被测对象不可用"必须记 fail**；只有"与本次变更无关、且已声明不在范围内"的用例才允许 skip，并在报告里单列 skip 数。
+- **★不要用降级实现兜底验证**：没有真实后端就用替代实现跑通，验的是替代品不是产品。→ 判据：**评测环境要钉住真实依赖版本**；允不允许降级要在用例层显式声明，不能由代码"优雅降级"偷偷决定。
+- **提升层**：工作流（评测门禁）/ 工具（依赖缺失的失败语义）。触发词：fail not skip、no graceful degradation、backend missing、假绿、skip 数单列、真实依赖钉版本。

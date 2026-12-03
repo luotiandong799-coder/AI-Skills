@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.354.0
+version: 1.355.0
 module: KI
 modules: KI
 ---
@@ -800,3 +800,9 @@ modules: KI
 - **★"可选安装"必须带依赖闭包**：一个技能可以 `chains` 另外几个技能（示例：`code-to-design` 串起 `extract-static-html`、`extract-design-md`、`upload-to-stitch`）；**选择性安装时漏掉被依赖项，主技能会在中途断链**。→ 判据：**发布技能时要显式写出依赖清单，安装时要按闭包解析**；只写"需要某某能力"而不写具体技能名，等于把断链留给使用者。
 - **★打包粒度可以小于技能粒度**：16 个技能打成 3 个"只含技能"的插件包（design / build / utilities）。→ 判据：**"一个技能一个包"不是唯一解**——按使用场景成组打包能减少安装面，但**组内依赖要在包内闭合**，跨包依赖必须声明。
 - **提升层**：可复用 Skill（依赖声明与闭包安装）/ 工具（打包分组）。触发词：skill inter-dependencies、chains、install selectively include all required dependencies、skill-only plugin、16 skills 3 bundles。
+
+## r1051C · 给代理用的接口：裸命令进 REPL、子命令供脚本、每条命令都有 --json（来源：同上 CLI-Anything README；逐串命中 `Structured & Composable` / `Self-Describing - --help flags provide automatic documentation agents can discover` / `Every CLI operates in dual modes: stateful REPL for interactive agent sessions + subcommand interface for scripting/pipelines` / `Built-in --json flag on every command delivers structured data for machine consumption` / `We build structured interfaces TO software, not replacements`）
+- **★一个接口两种模式，别让代理去猜**：**裸命令 → 有状态 REPL**（交互会话）；**带子命令 → 无状态脚本/管道**；两种模式共享同一套能力。→ 判据：**能交互也要能一次性调用**；只做 REPL 的接口无法进自动化，只做子命令的接口每步都要重连上下文。
+- **★`--json` 要覆盖每条命令，而不是"重要命令"**：代理靠结构化输出决策；人类表格只服务交互。→ 判据：**同一命令同时给人读表格与机读 JSON**，字段稳定（不要随版本改键名）；`--help` 要能自描述到"参数含义+示例"，让代理无需读源码。
+- **★接口是"通向软件的门"，不是"软件的替代品"**：包装层负责生成合法工程文件并调用真实应用；自己重写一套渲染/计算逻辑会与真实行为分叉。→ 判据：**包装层的验收标准是"真实软件产出的结果"**，不是"我的实现看起来像"。
+- **提升层**：工具（CLI 契约）/ 可复用 Skill（双模式 + 全量 JSON）。触发词：dual mode REPL、subcommand scripting、--json every command、self-describing --help、interfaces TO software not replacements。
