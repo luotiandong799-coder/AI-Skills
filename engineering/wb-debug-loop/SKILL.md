@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.397.0
+version: 1.399.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -666,3 +666,13 @@ modules: RI,TI
 - **★单点失败不中止其余检查，但要留痕**：不可读的 clone **产生 skipped-inspection 警告，但不打断剩余检查**。→ 判据：**"跳过"要带原因继续跑**；整体中止会让一个坏点掩盖其他所有结论，静默跳过则会让坏点消失。
 - **★"无发现"的报告要能自证覆盖**：报告应包含扫描范围、跳过项、不可读项；只给 `findings: []` 无法区分"真的干净"与"根本没扫"。→ 判据：**空结果 + 覆盖声明才算结论**；空结果单独出现时，只能当"未验证"。
 - **提升层**：工作流（扫描覆盖度与假阴性防控）/ 可复用 Skill（"未扫到≠不存在、跳过要留痕、空结果要带覆盖"）。触发词：warnings for incomplete scans、report warnings as findings、unreadable store is not evidence of a clean migration、skipped-inspection warning、does not abort remaining checks。
+
+## r1051B · "有回复文本"不等于"跑成功"：`answered` 对失败的模型调用也为真，成功要读状态字段（来源：github.com/Tracer-Cloud/opensre README 22,491B / `7e6a7c713d18`，2026-12-03 r1051B 本轮实拉真文；逐串命中 `answered` is true for any reply text, including a failed model call` / `That failure sets accounting_status to "not_run" and stop_reason to "error"` / `if result.action_result.accounting_status == "completed" and not result.cancelled:`）
+- **★"有没有输出"与"跑没跑成"是两个字段**：SDK 明确说 `answered` 对**任何回复文本**为真——**包括模型调用失败**；失败时 `accounting_status = "not_run"`、`stop_reason = "error"`。→ 判据：**脚本/自动化里判断成功，必须同时看 `accounting_status == "completed"` 且 `not cancelled`**；只看"返回了文字"会把一次失败的兜底文案记成成功。
+- **★兜底文案是失败的最强伪装**：模型挂了往往仍能产出一段自然语言（道歉、建议重试、空泛总结），形态与正常答案无法区分。→ 判据：**验收断言要落在状态码/结构化字段上，不落在文本非空上**；日志里同时记 `stop_reason`，否则事后无法复盘是"没答好"还是"根本没跑"。
+- **提升层**：工具（SDK 返回契约）/ 工作流（成功判据）/ 可复用 Skill（"文本非空不算成功"）。触发词：answered true、failed model call、accounting_status not_run、stop_reason error、not cancelled、兜底文案。
+
+## r1051B · 红构建先分因：CI 自身故障与代码故障分开查，修因不靠重跑（来源：同上 opensre README；逐串命中 `Fix the cause, not just the rerun` / `it separates CI-caused failures from code-caused ones, so you fix the right thing` / `reading logs, testing hypotheses and pushing a fix for you to review` / `Answers with an evidence-linked response`）
+- **★故障分两族，处置完全不同**：**CI-caused（流水线/环境/依赖/缓存/配额）** vs **code-caused（提交引入）**。→ 判据：**先归类再动手**——CI 侧故障重跑可能"好了"但根因还在（flaky 累积、main 长期红）；代码侧故障重跑只会重复失败并浪费一次队列。分类依据是日志/最近提交与部署/关联指标，不是"再跑一次看看"。
+- **★修复要推到可评审的位置，而不是直接改主干**：调查产出是**推到 PR 分支供人 review**的补丁 + **证据链接的回答**。→ 判据：**自动修复的终点是"可评审的候选变更"**，附上它依据的日志/指标/trace；没有证据链的补丁等于让人重新查一遍。
+- **提升层**：工作流（故障分因、修复交付形态）/ 可复用 Skill（"先分因再重跑""修复带证据"）。触发词：CI-caused vs code-caused、fix the cause not the rerun、flaky 累积、push fix to PR branch、evidence-linked。

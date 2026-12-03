@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。当任务涉及事实声称、外部来源引用、数据/计算结果核对、代码或文件改动验收、或"判断任务是否真正完成"时调用。落实独立性原则与来源分级，识别未经证实的结论，给出"真/误导/夸大/缺证据/假"评级。注意：EI 的 CCS 验"执行过"，VI 验"对不对"——二者互补不重复。
 module: VI
 modules: VI,EI
-version: "1.6.0"
+version: "1.8.0"
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -159,3 +159,13 @@ version: "1.6.0"
 - **（r954A-3）"有 findings"是完成，任何执行异常都不许换引擎、不许静默截断**：**findings 就是一个已完成的审查**；`failed / interrupted / oversized / mismatched / incomplete` **一律是 error，且绝不触发另一个引擎**；报告与状态超过 **8 MiB** 显式失败并给"拆分审查"诊断，**findings 与保留的 provider/pass 报告绝不被静默截断**；超时是**每 pass** 的限制，整体受发起轮次的生命周期与 Stop/权限撤销约束。→ 判据：**"换个模型再审一遍"不是补证，是把第一次审查作废**；要么拿到有效报告，要么如实报 error。**提升层**：模型/工作流。
 - **（r954A-4）补丁要写成"可判定的前置条件"，别只写内容差异**：`*** Add File:` 与非自身的 `*** Move to:` **要求目标路径不存在**——要替换就**在同一次补丁里先 delete 再加/移**；`*** Move to:` 必须紧跟在它的 `*** Update File:` 头行之后；`*** End of File` 标记该 hunk **跑到文件末尾**（仅 EOF 追加时用）；工作区内**更新可以跟随目录别名**，但**新增与移动到新文件拒绝别名父目录**，删除末级符号链接只删链接本身，经别名 move 到同一文件按原地更新处理。→ 判据：**"改错文件"多数不是内容写错，是存在性/路径前提没写成条件**。**提升层**：工具/工作流。
 - **（r954A-5）"本地检查通过"不等于"线上健康"，三种诊断的证据强度不同**：`plugins inspect` 默认**不 import 运行时**，只报元数据快照（`enabled/disabled/error` 是快照标签，不是"模块已加载"）；加 `--runtime` 才加载模块，且结果标 `inspectionScope: "cli"`——**只代表这个 CLI 进程的加载**，**不代表 Gateway**；Gateway 状态要另查 `plugins.list` RPC（JSON 里另存 `gatewayRuntime`，不可用为 `null`）。`plugins doctor` 加载模块但**不激活、也不查询运行中的 Gateway**，通过后仍须 `openclaw health` 看运行时隔离与回退。→ 判据：**配置检查 / 本地模块加载 / 线上运行时是三层证据，任何一层都不能替另一层背书**；报告"已通过"时必须写明是哪一层通过。**提升层**：工具/工作流。
+
+## r1051B · 证据按"人真的投入了什么"加权，而不是按是否被编辑收录（来源：github.com/mvanhorn/last30days-skill README 36,604B / `c169817a7a9a`，2026-12-03 r1051B 本轮实拉真文；逐串命中 `A Reddit thread with 1,500 upvotes is a stronger signal than a blog post nobody read` / `A TikTok with 3.6M views tells you more about what's culturally relevant than a press release` / `Polymarket odds backed by $66K in volume are harder to argue with than a pundit's guess` / `The synthesis ranks by what real people actually engaged with. Social relevancy, not SEO relevancy.`）
+- **★权重来自"注意力与真金白银"，不是来自是否被索引**：**1500 赞的帖子 > 没人读的博客；360 万播放 > 新闻稿；6.6 万美元成交量的赔率 > 评论员猜测**。→ 判据：**给证据排序时先问"有多少人为此付出了注意力/钱"**；SEO 排名、是否被大站转载、措辞是否权威，都是弱信号。对"某话题现在到底怎样"这类问题，**互动量是可量化的置信度代理**。
+- **★不同来源回答不同问题，不能互相替代**：社交源给"无滤镜观点+票数"，视频给"长内容里可引的原话"，预测市场给"概率"，代码托管给"提交速度/发布记录"。→ 判据：**多源不是为了凑数投票，而是各补一个维度**；用博客替代论坛会丢掉反对意见，用新闻稿替代播放量会丢掉真实接受度。
+- **提升层**：工作流（证据加权与来源分工）/ 可复用 Skill（"参与度即权重、来源各管一维"）。触发词：upvotes 权重、views vs press release、Polymarket volume、social relevancy not SEO、engagement signal。
+
+## r1051B · "秘密信号"只在反常或未发布时才成立：专利与招聘页是弱证据，不是预言（来源：同上 last30days README；逐串命中 `A filing becomes a Patent Secret Signal only when it is out of character for the company or describes something it has not shipped or announced` / `roles that hint at something unannounced become Jobs Page Secret Signals`）
+- **★弱信号的成立条件要写死**：专利**只有在"对公司反常"或"描述尚未发布/宣布的东西"时**才算信号；招聘岗**只有"暗示未宣布之事"时**才算。→ 判据：**默认把专利/招聘当噪音**，只有满足反常性或"未发布"两个条件之一才升级为证据；否则一家公司每月几十件专利会把所有结论都"预测"一遍。
+- **★弱证据只能做"值得一查"的线索，不能直接下结论**：它们的价值是**给假设排序**，不是证明假设。→ 判据：报告里把这类信号单列并标"推测"，与已发生事实分开；要升级为结论，必须再找到发布记录、采购/合作公告等直接证据。
+- **提升层**：工作流（弱信号门槛）/ 可复用 Skill（"反常或未发布才算信号"）。触发词：Patent Secret Signal、out of character、not shipped or announced、Jobs Page Secret Signal、弱证据只做线索。
