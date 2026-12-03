@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.062.0
+version: 4.063.0
 agent_created: true
 module: EI
 modules: EI
@@ -10096,3 +10096,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★常驻指令要做 no-op 审计：删掉后行为不变的句子一律删**：口号式叮嘱（"要仔细""要专业"）、与工具已强制项重复的规则、从未被任何流程读取的段落，都是 no-op。→ 判据：**判断法只有一条——删掉它，下一次运行会不会不同**；不会不同就是纯成本。与 §r1068A"机械项交工具"互补：那条管新增，本条管存量清理。**提升层**：工作流（指令治理）。
 - **★"规范写得多"不等于"被执行"：写了没人读、读了没检查、检查了没接线，是三件不同的失败**：先确认规范在评审流程里被读取，再确认违规有确定性检查兜底，最后确认检查真在跑（pre-commit / CI）。→ 判据：**未接线的规范比没有规范更危险**——它会让团队以为已有防线。**提升层**：工具（护栏接线）/ 工作流。
 - **提升层**：工作流（评审分工与指令治理）/ 可复用 Skill（常驻文件分工）/ 工具（护栏接线）。触发词：context pressure、review agent imposes standards、AGENTS.md sparingly、navigation pointers、read during review not implementation、1000 lines、no-ops、steering files、unwired。
+
+## r1069C · 第三方授权走设备码而不是"把密钥贴进对话"、JSON 响应先落盘再解析（来源：`designed-by-ai/skills` 的 `design-mobile-apps/SKILL.md` 8,746B `8e6819da7c91`，2026-12-04 r1069C 一手 raw 实拉；逐串命中 `If SLEEK_API_KEY is not set, use the device flow so the user never handles the raw key` / `The response contains a verificationUrl, a human-checkable userCode, a secret deviceCode, and a poll interval` / `tell them to confirm the code matches before approving` / `store data.key privately as SLEEK_API_KEY on that first read: the key is handed over once` / `write the body to a file (curl -o run.json) and parse the file. Piping JSON through echo corrupts it: zsh expands the escaped \n inside string values into real newlines` / `opaque 11-character tokens ... track each one by the response field it arrived in`）
+
+- **★接第三方服务时优先"设备码"授权，永远不要让用户把长期密钥贴进对话**：流程是——请求一个 `verificationUrl` + 人类可读短码，让用户核对短码一致后再批准；后台按 `interval` 轮询 `pending/approved/expired`，批准后密钥只下发一次，立刻存进私有环境变量。→ 判据：**贴进对话的密钥已经泄漏**（进了历史、日志、截图），而设备码让密钥从服务端直接落到凭证存储，模型全程不接触明文；`expired` 或 404 不是重试而是重开流程。
+- **★JSON 响应先落文件、再解析文件；禁止用 `echo`/管道把响应回灌给解析器**：`curl -o run.json` 后用文件解析。zsh 会把字符串里的 `\n` 展开成真实换行，body 直接变成非法 JSON，且报错位置与真实原因无关。→ 判据：**"接口返回格式不对"先怀疑搬运方式，再怀疑接口**；大响应同理——落盘还能留证、可复查。
+- **★不透明 ID 按"它从哪个字段来"记账，不要从形状猜类型**：短 token 无类型前缀时，项目/屏幕/组件/版本/主题的 ID 长得一模一样。→ 判据：**把 ID 存成 `id` 而不带来源字段，等于把类型信息丢掉**——出错时无法判断是拿错了对象还是对象不存在；结构里保留 `project_id`/`screen_id` 这类来源键。
+- **提升层**：工具（凭据获取与响应搬运）/ 工作流（授权轮询状态机）。触发词：device flow、verificationUrl、userCode、deviceCode、key handed over once、curl -o run.json、echo corrupts JSON、opaque id track by field。

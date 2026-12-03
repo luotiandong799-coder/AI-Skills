@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.6.0
+version: 1.7.0
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -128,3 +128,10 @@ modules: EI,TI
 - **★"原型留着当参考"要有指针，否则等于垃圾**：在实现 issue 上挂一条指向废弃分支的 context pointer——这是"后人能找到"的唯一保证。→ 判据：**没有指针的废弃分支，和删掉没区别**，还多占了搜索噪声。
 - **★主线只保留被验证的决定**，不保留探索过程与失败变体。→ 判据：**主线里出现"实验性/临时"命名的文件**，说明捕获环节没做，而不是纪律好。
 - **提升层**：工作流（探索产物的归档）/ 可复用 Skill。触发词：capture it when done、primary source、throwaway branch、context pointer、verdict、main keeps only the validated decision。
+
+## r1069C · 报告阶段不出接口、被否理由写成"防重开"的 ADR（来源：`mattpocock/skills` 的 `improve-codebase-architecture/SKILL.md` 6,028B `35b03a3db61e`，2026-12-04 r1069C 一手 raw 实拉；逐串命中 `Do NOT propose interfaces yet. After the file is written, ask the user: "Which of these would you like to explore?"` / `User rejects the candidate with a load-bearing reason? Offer an ADR ... "Want me to record this as an ADR so future architecture reviews don't re-suggest it?"` / `Only offer when the reason would actually be needed by a future explorer to avoid re-suggesting the same thing; skip ephemeral reasons ("not worth it right now") and self-evident ones`）
+
+- **★候选报告只写到"问题 + 方向 + 收益"，接口设计留到用户选中之后再谈**：报告末尾用一句固定问句收口"这几个里你想深入哪个？"。→ 判据：**同时给 N 个候选各配一套接口，等于让用户在一堆未选方案里做接口评审**——注意力被细节吃掉，还会锚定在第一个看到的接口形状上；先选方向、再设计接口，决策粒度才对。
+- **★被否决的候选，若理由是"承重的"，就把它写成 ADR——目的不是记录历史，是让下一次巡检不再提它**：提议话术固定为"要不要记成 ADR，好让以后的架构巡检不再重复建议这个？"。→ 判据：**同一个重构被反复提出，通常是"否决理由只存在于上次对话里"**；ADR 是给未来扫描器的输入，不是给人看的检讨。
+- **★只给"未来探索者真的需要知道"的理由建档**：临时性理由（"现在不值得"）、自明理由（"这样会更复杂"）都不写。→ 判据：**ADR 里塞进一次性理由，等于把决策库变成情绪日志**——下次没人愿意读，真正承重的那条也被淹掉。
+- **提升层**：工作流（评审报告的收口节奏与决策归档）。触发词：do not propose interfaces yet、which would you like to explore、load-bearing reason、re-suggest、ephemeral reason。

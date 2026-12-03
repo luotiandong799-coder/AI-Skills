@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设
-version: 2.489.0
+version: 2.490.0
 agent_created: true
 module: VI
 modules: VI
@@ -758,3 +758,9 @@ modules: VI
 - **★成功 ≠ 已验证**：某层后来拿到了符合录制形状的数据，可以返回 `ok: true`，但若前面某层已看到形状变化，响应要带 `verified: false` 与 drift 位置（层/步骤），flow 标记 unverified。→ 判据：**交付物里"数据拿到了"与"口径没漂"是两个字段**；下游用数据前先看 verified，别只看 ok。
 - **★漂移要报"缺了哪个键、列表跑到哪去了"**：错误信息点名录制时的键，并在列表出现在别处时给出位置；主列表路径随每个请求保存，嵌套更深的列表也要校验。→ 判据：**漂移报告不写键名就无法修**；只报"shape mismatch"等于把排查成本丢给下一次。
 - **提升层**：可复用 Skill（输出形状校验）/ 工作流（先验形状再用数）。触发词：recorded shape、missing list is drift、present and empty is empty result、silently wrong empty answer、verified false、successful run vs verified flow、main list path。
+
+## r1069C · 自评截图与交付截图是两张图：评审用全高单组件，交付用用户视口（来源：同上 `design-mobile-apps/SKILL.md` 8,746B `8e6819da7c91`；逐串命中 `A user shot is the default render: viewport height, phone-shaped. This is the one you show the user.` / `A review shot adds fullHeight: true, one component per request. This is the one you judge your own work against.`）
+
+- **★同一份界面要出两种截图，用途不许混**：`user shot` = 默认视口、设备形状，给用户看"他实际会看到什么"；`review shot` = `fullHeight`、一次一个组件，给自己逐块判"有没有溢出/错位/截断"。→ 判据：**用视口截图做自评，会把"折叠在屏幕外的错误"判成通过；用全高长图做交付，用户看到的是他永远刷不到的一屏**——评审口径要能看见全部，交付口径要还原真实。
+- **★评审截图按组件切，不按页面切**：一组件一图，才能把"这一块坏了"定位到具体块；整页长图只能得出"整体有点怪"。→ 判据：**验收结论要能指到组件**，否则返工从"重做整页"开始。
+- **提升层**：工作流（双层截图口径）/ 工具（fullHeight 与视口两种渲染参数）。触发词：user shot、review shot、fullHeight true、one component per request、judge your own work。
