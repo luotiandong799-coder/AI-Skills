@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.70.0
+version: 1.71.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -761,3 +761,10 @@ modules: MI,KI
 - **★refine 可重复跑，且每次必须是非破坏的**：已有命令的行为不被改写，只增不改。→ 判据：**迭代式扩充的前提是"上一轮的结果仍然有效"**；一次 refine 顺手重构旧命令，调用方就被迫跟着改。
 - **★支持广域与定点两种粒度**：不带焦点=全能力扫差集；带焦点=只补某一功能区。→ 判据：**广度与深度要能分开调用**；永远全量扫，成本高到没人跑第二次。
 - **提升层**：工作流（覆盖驱动的迭代）/ 可复用 Skill（差集清单）。触发词：gap analysis、full capabilities vs current coverage、incremental and non-destructive、broad refinement、focused refinement、run it multiple times。
+
+## r1070C · 记忆库要有硬上限与水位线：12 条封顶、按 mtime 增量、零变更也推进索引（来源：GitHub `cursor/plugins`·`continual-learning/agents/agents-memory-updater.md` 1,811B / `93dfb244f173`，2026-12-04 r1070C 一手 raw 实拉；逐串命中 `keep each learned section to at most 12 bullets` / `deduplicate semantically similar bullets` / `Inspect only transcript files ... that are new or have newer mtimes than the index` / `If the merge produces no AGENTS.md changes, leave AGENTS.md unchanged but still refresh the index` / `remove entries for files that no longer exist` / `If no meaningful updates exist, respond exactly: No high-signal memory updates.` / `Exclude secrets, private data, one-off instructions, and transient details`）
+
+- **★每个记忆 section 硬上限 12 条，到顶先语义合并再新增**：上限不是排版建议，是**强制合并触发器**——第 13 条进来时必须先找语义相近的旧条目合并，而不是开新行。→ 判据：**没有上限的记忆文件只会增长，不会变得更可用**；12 条以内还能整体读完并发现矛盾，超过就只能靠检索碰运气。**提升层**：工作流 / 可复用 Skill（记忆治理）。
+- **★增量靠 mtime 水位线，零变更也要推进索引**：只处理"新文件或 mtime 晚于索引"的记录；本轮没有产出时不动正文，但仍刷新索引，并删掉已不存在文件的索引项。→ 判据：**不推进水位=下轮把同一批记录再扫一遍**；索引里留着已删除文件，下次会去读一个不存在的路径。**提升层**：工具（增量索引）/ 工作流。
+- **★"没有值得记的"要显式输出固定结论，且先排除四类噪声**：无高信号时只回 `No high-signal memory updates.`；写入前排除密钥/隐私、一次性指令、瞬时细节。→ 判据：**沉默会被误读成"忘了写"，硬凑一条又污染记忆**——固定结论让"本轮无更新"也成为可核对的事实；四类噪声是"看起来像记忆、实际不能复用"的主要来源。**提升层**：工作流 / 可复用 Skill（写入边界）。
+- **提升层**：工作流（增量与合并）/ 工具（mtime 索引）/ 可复用 Skill（记忆写入边界）。触发词：at most 12 bullets、semantic dedupe、newer mtime、refresh the index、remove entries for files that no longer exist、No high-signal memory updates、exclude one-off instructions。
