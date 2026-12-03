@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.367.0
+version: 1.368.0
 module: KI
 modules: KI
 ---
@@ -921,3 +921,11 @@ modules: KI
 - **★拆分的价格是新增一条常驻 description**，所以要问"这份独立可达值不值这条常驻成本"。→ 判据：**拆完先看 description 有没有真的带来新的触发路径**；没有就是把内联成本换成了常驻成本。
 - **★序列拆分与调用拆分是两把刀**：按序列拆治"提前完成"，按调用拆治"独立可达"，别用一把刀的理由去做另一把刀的事。→ 判据：**先说是哪种病，再选拆法**。
 - **提升层**：可复用 Skill（拆分决策）/ 上下文管理（常驻成本）。触发词：split by invocation、distinct leading word、trigger it on its own、another skill must reach it、always-loaded description、independent reach worth it、sequence cut vs invocation cut。
+
+## r1067A · 技能依赖的宿主假设先落成一次配置：三份环境文档 + 入口三行指针（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/setup-matt-pocock-skills/SKILL.md 7,581B `0a2380340df4`，2026-12-04 r1067A 一手 raw 实拉；逐串命中 `Scaffold the per-repo configuration that the engineering skills assume` / `Issue tracker` / `Triage labels` / `Domain docs` / `See \`docs/agents/issue-tracker.md\`.` / `Never create AGENTS.md when CLAUDE.md already exists (or vice versa)` / `skip the section entirely when exploration already settled it` / `Done when \`gh repo view\` / \`glab repo view\` prints the project from inside this directory; if it can't, stop and tell the user what's missing.`；与 §指针不是简介 分工——那条管指针怎么写才可达，本条管**哪些事实该外置成配置、入口里留什么**）
+
+- **★技能的宿主假设要外置成三份配置，正文只留一行摘要 + `See` 指针**：三个假设面——**issue tracker 在哪**（GitHub / GitLab / 本地 markdown / 其他）、**分诊标签词表**（五个规范角色对应的实际标签串）、**领域文档布局**（术语表与 ADR 放哪、消费者怎么读）。分别写进 `docs/agents/issue-tracker.md`、`triage-labels.md`、`domain.md`；`AGENTS.md`/`CLAUDE.md` 里只放 `### Issue tracker` 这类一行摘要加 `See docs/agents/...`。→ 判据：**同一事实只在一处有正文**——配置写在入口文件里，换仓库就要改正文；写在 `docs/agents/` 里，入口只是索引。
+- **★已有入口文件就编辑它，绝不新建另一个**：`CLAUDE.md` 在就改它；否则改 `AGENTS.md`；两个都没有才问用户建哪个。已有 `## Agent skills` 块就**就地更新**，不追加第二个块，也不覆盖用户对周边段落的修改。→ 判据：**两份指令文件并存＝两套真相**，模型按加载顺序二选一，另一份永久静默失效；"方便"不是新建第二份的理由。
+- **★探索能定的节直接跳过，不问用户**：没装分诊技能就不问标签词表；没有 monorepo 信号（`pnpm-workspace.yaml` / `package.json` 的 `workspaces` / 多包 `src/`）就不问单上下文还是多上下文，直接按单上下文写。→ 判据：**问一个探索能回答的问题，是把自己的活推给用户**；而且这类问题会把"默认值"变成"又一轮确认"。
+- **★配置完成的判据是一条命令跑通，不是文件写完**：在项目目录里跑 `gh repo view` / `glab repo view`，能打印出项目才算接好；跑不通就**停下来说明缺什么**（远端没配、CLI 没登录、仓库不存在），不要继续往下写。→ 判据：**配置的验收是"它能被消费"，不是"它存在"**；写了一份指向不可达远端的配置，比没写更糟——后续技能会以为自己有地方可写。
+- **提升层**：可复用 Skill（技能前置配置）/ 工作流（一次配置多处复用）。触发词：宿主假设、docs/agents 三份配置、入口三行摘要、See 指针、不新建第二个 AGENTS.md、就地更新、探索能定就不问、配置完成判据、gh repo view 跑通。
