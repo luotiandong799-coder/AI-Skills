@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.12.0
+version: 3.13.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -918,3 +918,8 @@ version: 3.12.0
 - **★学习技能必须 `disable-model-invocation: true`**：它不在正常对话里被模型自动选中，只能由 hook 或用户显式触发。→ 判据：**自我改进是高副作用动作**，让模型"随手想起就改记忆"，等于把记忆交给随机性；入口要收窄到事件和显式命令。
 - **★两类状态分开存**：节奏状态（上次何时跑、累计回合）与增量索引（哪些转录处理过）各自一个 JSON。→ 判据：**"该不该跑"与"跑到哪了"是两种状态**，混在一个文件里，一次写入失败会同时毁掉节奏与进度。
 - **提升层**：工具（hook/子代理编排）/ 工作流（自动化边界）/ 可复用 Skill（自改进管线）。触发词：stop hook decides、skill orchestrates、subagent mines transcripts、disable-model-invocation true、cadence state、transcript index。
+## r1064A · 长跑编排的"站稳"靠脚本 + JSON 状态文件，不靠 agent 循环的自觉；完成态要由人/planner 主动宣布（来源：同上 `orchestrate/skills/orchestrate/SKILL.md`；逐串命中 `Long-running agent loops drift; a script with a JSON state file keeps its footing.` / `The planner writes plan.json, the script executes it, and the planner reads handoffs to decide what comes next.` / `A planner that thought it was done can receive a late handoff and replan. No "finished" state until the planner decides to stop publishing.` / `When the token is unset, the script logs once and runs without Slack; correctness does not change.`）
+- **★状态外置**：planner 只写 `plan.json`，由脚本执行 spawn/wait/handoff 循环，planner 读回 handoff 再决定下一步。→ 判据：**长循环的漂移不是"模型不认真"，是状态只活在上下文里**；把状态写进磁盘上的 JSON，进程重启、上下文压缩都不影响续跑。
+- **★没有"完成"这个状态**：自认做完的 planner 仍可能收到迟到 handoff 并重规划，**只有它主动停止发包才算结束**。→ 判据：**用"最后一轮没有新任务"判完成，而不是用"我以为做完了"**；把 done 当布尔值会让迟到结果被丢弃。
+- **★可选可观测性不得改变正确性**：Slack token 未设置时脚本只记一条日志、照常运行。→ 判据：**通知、镜像、看板都是旁路**；旁路缺失导致主流程失败，说明可观测性被写进了关键路径。
+- **提升层**：工具（plan.json + 脚本执行）/ 工作流（终止条件）/ 可复用 Skill（旁路不侵入主流程）。触发词：agent loops drift、JSON state file、plan.json、script executes it、late handoff、no finished state until stop publishing、token unset logs once、correctness does not change。

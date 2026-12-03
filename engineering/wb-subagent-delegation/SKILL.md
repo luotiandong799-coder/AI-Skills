@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.8.0
+version: 2.9.0
 agent_created: true
 module: OI
 modules: OI
@@ -613,3 +613,8 @@ modules: OI
 - **★每档能力都能单独挂确认门**：`--confirm-actions plugin:<name>:<capability>`，例如 `plugin:vault:credential.read`、`plugin:cloud-browser:browser.provider`、`plugin:stealth:launch.mutate`。→ 判据：**授权粒度是"能力"不是"插件"**——同一个插件里的读凭据与解验证码要有不同门槛，别一键全放行。
 - **★通用入口只服务 `command.run` 与自定义能力**：核心能力与协议请求类型走各自命令，因此凭据、provider、启动改写始终落在正常策略门内。→ 判据：**给子代理/插件授权前先问"它需要哪一档能力"**，能只给 `command.run` 就不要给 `credential.read`。
 - **提升层**：可复用 Skill（插件能力授权矩阵）/ 工具（确认门语法）。触发词：credential.resolve、browser.launch、launch.mutate、command.run、plugin run only for custom、dedicated command paths、confirm-actions plugin:name:capability、policy gates。
+## r1064A · 编排者的输出是"任务"不是"改动"：planner 只发包、只读 handoff，兄弟之间不通信（来源：github.com/cursor/plugins `orchestrate/skills/orchestrate/SKILL.md` 4,220B / `a56718f3acf4`，2026-12-03 r1064A 实拉真文；逐串命中 `Planners own scopes and publish tasks. They do no coding.` / `If a planner feels the urge to code, it publishes a task for a worker instead.` / `Planners don't know who picks up their tasks.` / `Workers are isolated. One task, one clone of the repo, no channel to any other agent. One handoff when done.` / `Propagation, not synchronization. No cross-talk between siblings. No shared state between levels. Each level sees only its children's handoffs.`）
+- **★planner 的三件事只有三件：写 plan、读 handoff、决定下一步**；编辑文件、跑 `git merge`、就地解冲突**都不是 planner 的活**——想动手时改发一个 worker 任务。→ 判据：**编排者一旦自己改文件，作用域就同时是"全局计划"和"局部实现"，两层状态互相污染**；"我顺手改了"是多 agent 结构里最难查的一类失败。
+- **★planner 不知道谁接包**：任务由脚本路由给某个云代理，planner 的心智模型停在"任务"层，不绑具体执行者。→ 判据：**编排层引用具体 agent 名，等于把并行度写死**；换人/扩缩容都要改计划。
+- **★worker 是一个任务、一份 clone、零横向通道、完成只交一次 handoff**；兄弟之间不通信，层级之间不共享状态，**每层只见自己子节点的 handoff**（propagation, not synchronization）。→ 判据：**"让兄弟互相对齐"看起来省事，实际把 N 个隔离单元耦合成一个隐式共享状态的分布式系统**；交接往上走、不横着走，失败才能定位到具体一层。
+- **提升层**：工作流（编排职责边界）/ 可复用 Skill（handoff 拓扑）。触发词：planners publish tasks、do no coding、publishes a task for a worker、planners don't know who picks up、workers are isolated、one clone、no channel、one handoff、propagation not synchronization、no cross-talk between siblings。
