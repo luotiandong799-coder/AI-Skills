@@ -1,7 +1,7 @@
 ---
 name: si-safety
-description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.16.0
+description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE。
+version: 1.17.0
 module: SI
 modules: SI
 ---
@@ -190,3 +190,17 @@ modules: SI
 - **★不支持的组合要在启动时"清晰报错"，不要留到运行中才发现**：Lightpanda 与不支持的 flag 组合会返回明确错误；Firefox 对 `--auto-connect`（无自动发现路径）、`--provider`（不支持云/直连 provider）、`--extension` 也是启动即拒。→ 判据：**能力矩阵要在"启动门"上执行**；把校验推迟到首次使用，会让故障表现为"某条命令莫名其妙不工作"。
 - **★跨引擎迁移的检查顺序**：先看该引擎是否支持这个隔离/连接参数 → 再看是否支持要用到的命令（a11y/录屏/trace 等）→ 最后才跑业务脚本。→ 判据：**先证"约束成立"，再证"功能可用"**；顺序反了，等于在一套并不存在的隔离假设上做验证。
 - **提升层**：工具（引擎隔离能力）/ 可复用 Skill（安全参数可用性判定）。触发词：allowed-domains rejected、WebRTC containment cannot be enforced、no auto-discovery path、unsupported flags clear error、fail at launch not at use。
+
+## r1058B · 仓库里的项目配置是不可信输入：自动发现只认 12 个良性键，其余"忽略并告警"（来源：agent-browser.dev/configuration 27,797B / `bccd2f9fb2ee`，2026-12-03 r1058B 本轮 `.md` 实拉；逐串命中 `The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, hideScrollbars, annotate, colorScheme, maxOutput, screenshotQuality, screenshotFormat, and idleTimeout` / `Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning` / `The $schema metadata key is ignored silently` / `Put advanced settings in ~/.agent-browser/config.json or load a trusted file with --config`）
+
+- **★配置分层要写死优先级，且"就近文件"必须降权**：四级为 `~/.agent-browser/config.json`（最低）< `./agent-browser.json`（项目）< `AGENT_BROWSER_*` 环境变量 < CLI flags（最高）。→ 判据：**"项目里有个配置文件"不等于它该有全部权限**——工作目录可能来自 clone/下载，层级越高越可信，不能反过来。
+- **★自动发现的项目配置只允许"良性展示键"**：仅 11 个（headed/json/debug/userAgent/hideScrollbars/annotate/colorScheme/maxOutput/screenshotQuality/screenshotFormat/idleTimeout）；`extensions`、`initScripts`、`state`、`trust`、`policy`、`session`、`connection`、路径类设置**一律忽略并告警**；`$schema` 静默忽略。→ 判据：**能被仓库文件改写的只应是"看起来怎样"，不能是"加载什么代码/复用哪份状态/连到哪里"**；`initScripts`/`extensions` 这类等于任意代码执行入口，必须走用户级或显式 `--config`。
+- **★需要高级设置时用显式信任通道，而不是放宽默认**：`--config <path>` 或 `AGENT_BROWSER_CONFIG` 会**替换**默认发现（只读该文件），环境变量与 CLI 仍可覆盖。→ 判据：**"这个项目需要特殊配置"的正确解是显式指定可信文件**，不是把项目文件加入白名单；`$schema` 只做 IDE 补全，不是安全声明。
+- **提升层**：可复用 Skill（配置文件信任分级）/ 工具（白名单键集合）。触发词：./agent-browser.json、allowlisted project defaults、ignored with a warning、$schema ignored silently、--config、AGENT_BROWSER_CONFIG、initScripts、extensions、state、trust、policy。
+
+## r1058B · CA 信任是有作用域的：装进浏览器不等于装进 CDP 连接，更不等于装进远端 provider（来源：同上 `agent-browser.dev/configuration`；逐串命中 `caCert imports the supplied CA certificate or PEM bundle into an isolated NSS database for locally launched Chromium on Linux` / `Browser trust does not support Chrome profiles, CDP attach, providers, Lightpanda, macOS, or Windows` / `caCert and useSystemCa also apply to the CLI's own HTTPS requests on every platform` / `do not change the remote browser's own certificate trust` / `They do not yet change how agent-browser connects over --cdp or --auto-connect` / `Neither option disables certificate or hostname verification` / `SSL_CERT_FILE is used as a fallback CA file and is ignored with a warning when unusable`）
+
+- **★一条 `--ca-cert` 只覆盖它真正落地的那一段**：浏览器信任仅对**本地启动的 Linux Chromium** 生效（导入隔离 NSS 库）；**Chrome profiles、CDP attach、providers、Lightpanda、macOS、Windows 都不支持**。→ 判据：**"我加了 CA"要追问"加进了谁的信任库"**——attach 到你自己的浏览器时，证书信任归那个浏览器，工具改不了。
+- **★CLI 自身请求与远端浏览器是两套信任**：`caCert`/`useSystemCa` 也作用于 CLI 的 HTTPS 请求（read/install/upgrade/doctor/provider API/清理/CDP WebSocket），但**不改变 provider 远端浏览器自身信任**，且**尚未作用于 `--cdp`/`--auto-connect` 的连接**。→ 判据：**provider 场景下"本地能连上"不代表"远端页面能打开自签站点"**；两段要分别验证。
+- **★两个安全开关都不关闭校验**：`--ca-cert` 与 `--use-system-ca` 只**增加**信任锚，不关闭证书链与主机名校验；`SSL_CERT_FILE` 只是兜底文件，不可用时告警并忽略。→ 判据：**遇到证书错误，优先补对企业 CA**；`ignoreHttpsErrors` 是"忽略全部错误"的降级选项，必须显式承担风险，不能当成等价替代。
+- **提升层**：工具（信任作用域矩阵）/ 可复用 Skill（证书排障顺序：先定信任库归属，再补锚，最后才降级）。触发词：isolated NSS database、locally launched Chromium on Linux、does not support CDP attach providers、CLI's own HTTPS requests、remote browser's own trust、not yet --cdp、neither disables verification、SSL_CERT_FILE fallback、ignoreHttpsErrors。
