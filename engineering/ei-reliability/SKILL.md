@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.03.0
+version: 3.04.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -863,3 +863,8 @@ version: 3.03.0
 - **★前一版 runtime 读不了当前库 → 拒绝回滚，而不是"先回滚再说"**：这时 updater **保留候选与恢复工件，并报告为什么拒绝回滚**。→ 判据：**"能装回旧包"不等于"能安全跑旧包"**；兼容性判断要在回滚之前做，不是启动失败之后补。
 - **★迁移后重启前，先验候选的 schema**：恢复在**重启被本次更新停掉的 Gateway 之前**，检查已装候选的 schema——**即使正常 Doctor 完成并不需要进程结算收据**，这一步也不能省。**之后的校验错误，也不会让旧包变得兼容已迁移的状态**。
 - **★只接受"时间戳变了、字节没变"**：SQLite 恢复与回滚保管校验**文件身份、大小、内容**；时间戳变化在字节相同的前提下可接受；**文件被替换、或库/journal 字节变了，仍要由原归属者恢复**。快照发布用同一套检查（含老 Linux 内核上普通写入或删硬链接后 ctime 会变的情形）。→ 判据：**回滚验证的单位是"字节身份"，不是"路径还在"**。**提升层**：工作流（回滚边界与顺序）/ 工具（schema 与字节校验）/ 可复用 Skill（"代码可回滚，数据只前进"）。触发词：does not replay a full-state checkpoint、reverse database migrations、keeps compatible databases in place、preserving newer writes、previous runtime cannot read the current databases、retains the candidate and recovery artifacts、checks the installed candidate's schemas、even when Doctor completion did not need a process-settlement receipt、timestamp-only changes accepted、identical bytes。
+
+## r1050A · 内部钩子是"受信代码"不是沙箱；同名两套系统、两类事件名必须分开认（来源：docs.openclaw.ai `automation/hooks` 270,378B / `338086e8145e`，2026-12-03 r1050A；逐串命中 `Internal hooks are trusted code, not sandboxed scripts` / `They run with the Gateway process's filesystem, network, and environment access` / `hooks.internal configures this page's event handlers` / `hooks.enabled configures HTTP ingress` / `Internal event names such as message:received are not typed plugin names such as message_received` / `The legacy api.registerHook API registers internal events` / `It does not invoke typed lifecycle names such as before_tool_call`）
+- **★信任边界看"跑在哪个进程里"**：内部钩子**在 Gateway 进程内执行**，直接拥有该进程的**文件系统、网络、环境变量**权限——**不是沙箱脚本**。→ 判据：**装第三方/工作区下载来的钩子前必须读代码**，它等价于给对方一个"以你的身份在本机执行"的口子；这与沙箱化插件是两个安全等级。
+- **★同名不同物**：`hooks.internal` 配的是**本页的事件处理器**，`hooks.enabled` 配的是**HTTP 入口（Webhook）**——两个开关管两套系统，改一个不会影响另一个。事件名也分两族：**内部名 `message:received`** vs **类型化插件名 `message_received`**（冒号/下划线之别）；legacy `api.registerHook` **只能注册内部事件，不会触发 `before_tool_call`、`session_start` 这类类型化生命周期名**，注册了只收到一条警告。→ 判据：**"我注册了但它不跑"先对齐三件事：哪套系统、哪族命名、哪个注册 API**，再查启用与否。
+- **提升层**：工具（权限模型、两套配置键）/ 工作流（第三方钩子准入审查）/ 可复用 Skill（"信任看进程、命名看族"）。触发词：trusted code not sandboxed、filesystem network environment access、hooks.internal vs hooks.enabled、message:received vs message_received、legacy registerHook、typed lifecycle names。
