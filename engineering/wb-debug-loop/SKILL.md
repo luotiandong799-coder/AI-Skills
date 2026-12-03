@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.408.0
+version: 1.409.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -750,3 +750,8 @@ modules: RI,TI
 - **★导出失败与录制丢失是两件事**：写目标不可写时，**录制与已捕获请求仍在**，修好路径重试 `har stop` 即可。→ 判据：**失败信息要区分"数据在、写不出"与"数据没了"**；前者换路径重试，后者只能重跑。把两者混成一个"导出失败"，会让人白白重放整段流量。
 - **★内容粒度是三档，不是布尔**：默认只嵌入**文本响应体**；`--content all` 连二进制一起 base64 落盘；`--content none` 只留元数据。→ 判据：**HAR 是"完整的响应体归档"，等于把 token、Cookie、个人信息一起写进文件**——对外分享/入库前必须按 `none` 或脱敏处理；反过来，排查渲染问题需要 body 时 `none` 又不够，粒度要按用途选。
 - **提升层**：工作流（网络取证生命周期）/ 工具（HAR 三档）/ 安全（响应体归档面）。触发词：har start、embeds text response bodies、--content all base64、--content none、no_har_recording、daemon restart、export fails but recording remains。
+## r1064C · `Unknown skill` 要按"加载层→注册层→安装层→调用写法"逐层排，别在写法上打转（来源：同上 `CLI-Anything/README.md`；逐串命中 `If you see Unknown skill: cli-anything, focus on plugin install/load first (both entry forms reference the same skill, so swapping forms won't help)` / `1. Reload plugin commands: /reload-plugins` / `2. Verify the plugin is loaded: /help cli-anything` / `3. Reinstall from marketplace if needed` / `4. After confirming the plugin is available, retry the entry command`）
+- **★排障顺序固定四层**：重载命令 → 验证已加载（`/help <name>` 能看到命令）→ 重装 → 再试原入口。→ 判据：**"技能找不到"九成是没加载，不是名字写错**；先换写法会掩盖真正的原因。
+- **★先确认"两种入口是同一个技能"**：若两种写法引用同一 skill，互换写法不可能修好任何问题，应直接跳到加载/安装层。→ 判据：**排障要先排除"等价替换"这条路**，否则会在无信息的操作上耗轮次。
+- **★修复的验收是"命令出现在 help 里"**，不是"重载命令返回成功"。→ 判据：**加载成功的证据是注册表里有它**；返回 0 只证明命令跑过。
+- **提升层**：工作流（分层排障）/ 可复用 Skill（错误-动作对照表）。触发词：Unknown skill、reload-plugins、/help cli-anything、verify the plugin is loaded、reinstall from marketplace、both entry forms reference the same skill、retry the entry command。

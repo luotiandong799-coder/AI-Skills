@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.69.0
+version: 1.70.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -756,3 +756,8 @@ modules: MI,KI
 - **★输出面收敛成两个固定 section**：只写 `Learned User Preferences` 与 `Learned Workspace Facts`，每项一条纯 bullet。→ 判据：**分类少而稳定，检索才可预测**；每来一类信息就开新 section，最终没人知道该去哪找。
 - **★不写 evidence/confidence 元数据**：条目就是一句可执行的事实，不附来源、不附置信度。→ 判据：**元数据会让记忆文件变成审计日志**——长期维护时没人清理，真正要用的那句话被埋在括号里；来源追溯放在留痕文件，不放在记忆条目里。
 - **提升层**：可复用 Skill（记忆写入）/ 工作流（增量合并）。触发词：updating matching bullets in place、only new or changed transcripts、plain bullet points only、no evidence/confidence metadata、two fixed sections。
+## r1064C · 能力扩充由"覆盖率落差"驱动：refine 反复跑、每次增量且非破坏（来源：同上 `CLI-Anything/README.md`；逐串命中 `The refine command performs gap analysis between the software's full capabilities and current CLI coverage, then implements new commands, tests, and documentation for the identified gaps` / `You can run it multiple times to steadily expand coverage — each run is incremental and non-destructive` / `Broad refinement — agent analyzes gaps across all capabilities` / `Focused refinement — target a specific functionality area`）
+- **★扩充的输入是"全量能力 vs 当前覆盖"的差集**，不是拍脑袋列的新需求；差集里挑出来的每一项都要补三件：命令、测试、文档。→ 判据：**没有覆盖基线就没有"缺什么"**——先有一份能力清单，才能把"想加"变成"确实缺"。
+- **★refine 可重复跑，且每次必须是非破坏的**：已有命令的行为不被改写，只增不改。→ 判据：**迭代式扩充的前提是"上一轮的结果仍然有效"**；一次 refine 顺手重构旧命令，调用方就被迫跟着改。
+- **★支持广域与定点两种粒度**：不带焦点=全能力扫差集；带焦点=只补某一功能区。→ 判据：**广度与深度要能分开调用**；永远全量扫，成本高到没人跑第二次。
+- **提升层**：工作流（覆盖驱动的迭代）/ 可复用 Skill（差集清单）。触发词：gap analysis、full capabilities vs current coverage、incremental and non-destructive、broad refinement、focused refinement、run it multiple times。

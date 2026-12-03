@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.29.0
+version: 1.30.0
 module: SI
 modules: SI
 ---
@@ -315,3 +315,8 @@ modules: SI
 - **★外部凭据只走一次性入口**：token 只在打印出的外部访问 URL 的 fragment 里出现一次，随后落到 Secure、host-bound、same-site cookie；回环访问永不写外部 token；反代必须配置日志脱敏 cookie。→ 判据：**长期凭据不能出现在可被复制的地址里**；同理，会话端口不应对外暴露，由服务内部代理。
 - **增量说明**：既有条目（context-compressor §MCP 四层）覆盖"URL 参数连接时校验解析 IP 防 rebinding"，本条补的是**观测/旁路服务的默认边界与失败关闭策略**，不复述 SSRF 部分。
 - **提升层**：系统安全（旁路服务边界）/ 工具（origin 白名单与 token 交接）。触发词：loopback origins allowed automatically、--allowed-origins、exact origins、DNS-rebinding、fail without starting the server、tokenized access URLs only for external origins、URL fragment、Secure host-bound same-site cookie、never written to a loopback cookie、redact cookies from logs、session ports not exposed。
+## r1064C · 三类"写别人文件"的加固姿势：凭据文件防穿越、加密库强写先备份、不可信 XML 走安全解析器（来源：同上 `CLI-Anything/README.md` 变更记录；逐串命中 `Sketch CLI token-file handling was hardened against path traversal and symlink escapes (#304)` / `Rekordbox CLI merged (#252) with guarded SQLCipher write paths, backup-required forced writes` / `XML/SVG/ODF/MLT/MusicXML/CSL parsing now routes untrusted input through defusedxml (#296)`）
+- **★存放 token 的路径必须同时挡"路径穿越"和"符号链接逃逸"**：只做 `..` 过滤不够，链接可以指向白名单目录之外。→ 判据：**校验要在解析后的真实路径上做**（先解析到最深已存在祖先，再比较根），与既有"绑定校验两次"同源。
+- **★对加密数据库的写入要"带守卫 + 强制写必须先备份"**：路径受守卫，`--force` 类操作前先产备份。→ 判据：**强写是恢复手段不是常规路径**；没有备份的强制写入，失败一次就是数据丢失。
+- **★外部来的结构化文件一律走安全解析器**（XML/SVG/ODF/MLT/MusicXML/CSL → `defusedxml`）。→ 判据：**"只是解析一下"是 XXE / 实体膨胀的入口**；解析器选型属于默认配置，不属于调用方自觉。
+- **提升层**：系统安全（文件与解析边界）/ 工具（备份门）。触发词：token-file path traversal、symlink escapes、guarded write paths、backup-required forced writes、defusedxml、untrusted XML SVG ODF。

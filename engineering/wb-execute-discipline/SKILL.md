@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.056.0
+version: 4.057.0
 agent_created: true
 module: EI
 modules: EI
@@ -10052,3 +10052,8 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★破坏性动作要三段式：默认安全、可预览、可显式跳过确认**：`--dry-run` 先出计划，`--yes/--force` 供自动化跳过确认，但默认仍保留人工确认。→ 判据：**"能跳过确认"与"默认跳过"是两件事**——把确认默认关掉，等于把风险从"人判断"转移给"脚本作者猜"。
 - **★成功输出给机器可用字段**：ID、URL、耗时等，纯文本也可以，但不要只有装饰性输出。→ 判据：**下一步动作要能从输出里取到标识**；只打印 "Done!" 的接口，调用方只能靠再查一次来猜结果。
 - **提升层**：工作流（失败恢复/重试安全）/ 工具（错误与输出契约）/ 可复用 Skill（CLI 设计清单）。触发词：exit immediately、correct example invocation、not a hang、already done、no duplicate side effects、--dry-run、--yes/--force、IDs URLs durations。
+## r1064C · 生成式工具链的七阶段顺序：分析→设计→实现→**先出测试计划**→写测试→**测试后回填文档**→发布（来源：github.com/HKUDS/CLI-Anything `README.md`，2026-12-03 r1064C 实拉；逐串命中 `1. Analyze — Scans source code, maps GUI actions to APIs` / `2. Design — Architects command groups, state model, output formats` / `3. Implement — Builds Click CLI with REPL, JSON output, undo/redo` / `4. Plan Tests — Creates TEST.md with unit + E2E test plans` / `5. Write Tests — Implements comprehensive test suite` / `6. Document — Updates TEST.md with results` / `7. Publish — Creates setup.py, installs to PATH`）
+- **★测试计划先于测试代码，且落成独立文件**（`TEST.md` 先写单元+E2E 计划，实现后再把结果回填同一文件）。→ 判据：**先写计划的测试才会覆盖"应该测什么"，直接写测试只会覆盖"容易测什么"**；计划与结果同文件，缺口一眼可见。
+- **★文档在测试之后回填，不在实现之后凭印象写**：第 6 步是"用结果更新 TEST.md"，不是"写使用说明"。→ 判据：**文档里的数字必须来自刚跑过的结果**；先写完文档再跑测试，等于把 README 变成愿望清单。
+- **★命令面设计三件套在实现之前定死**：命令分组、状态模型、输出格式（`JSON output` + `undo/redo` + `REPL`）。→ 判据：**输出格式是接口不是装饰**；等到实现完再补 JSON 与撤销，所有调用方都要改。
+- **提升层**：工作流（生成式交付的顺序）/ 可复用 Skill（测试计划模板）。触发词：Plan Tests、TEST.md、unit + E2E test plans、Document updates TEST.md with results、command groups、state model、output formats、JSON output、undo/redo、7-phase。
