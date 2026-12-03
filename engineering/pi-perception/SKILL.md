@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.12.0
+version: 1.13.0
 module: PI
 modules: PI
 ---
@@ -141,3 +141,9 @@ modules: PI
 - **（r989B-4）可见性按收件人逐次复查，缓存不携带访问权**：目录列表与进度更新对每个接收者重新核对当前可见性；**已缓存的服务商结果不能保留一个后来变成草稿/隐身的会话的访问权**；被采纳的线程仍绑原归属。→ 判据：**权限判定放在"每次返回"而不是"加载时"**；缓存一旦带权，降级为草稿也照样泄漏。
 
 - **提升层**：治理（多人归属）/ 工作流（可见性复查）。触发词：everyone can do anything、usability not security、archive requires creator、assigned owner no permission、reassign not transfer sharing、recheck visibility per recipient、cache does not preserve access。
+
+## r1052A · 感知要产出"可引用的句柄"，而不是一句"页面大概长这样"（来源：github.com/vercel-labs/agent-browser README 8,856B / `c37bf718d891`，2026-12-03 r1052A 本轮实拉真文；逐串命中 `snapshot returns the page as compact text with a ref such as @e1 for each element` / `Refs describe the page at the time of the snapshot. After navigation or a DOM change, take a new snapshot before using refs again` / `A click fails, instead of reporting success, when the target is hidden, disabled, outside the viewport, or covered by another element such as a consent banner`）
+- **★快照要输出"编号句柄 + 语义"，不是自然语言复述**：每行 `role "name" [ref=e1]`，后续动作只引用 `@e1`。→ 判据：**观测结果必须能被下一步直接引用**；如果感知只产出"页面有个登录按钮"，下一步仍要重新猜选择器，感知就没有闭合。
+- **★句柄有寿命，导航/DOM 变更后立即失效**：ref 描述的是"快照那一刻"的页面；页面变了还用旧 ref，点中的可能是另一个元素（或报错）。→ 判据：**动作前核对页面版本**，任何导航、弹层、异步渲染之后**重新快照再取 ref**；禁止跨快照复用编号。
+- **★不可执行的动作要"失败"，不能"报成功"**：目标隐藏、禁用、在视口外、被同意横幅遮挡时，点击必须失败。→ 判据：**动作返回值要区分"已生效"与"没生效"**；静默成功的点击会让后续步骤在错误状态上继续跑，错误被推迟到很远才暴露。
+- **提升层**：工具（快照句柄）/ 工作流（动作前重快照）/ 可复用 Skill（"感知产出可引用句柄、动作必须可证伪"）。触发词：accessibility tree、snapshot ref、@e1、stale ref、covered by consent banner、click fails not success。

@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.355.0
+version: 1.356.0
 module: KI
 modules: KI
 ---
@@ -806,3 +806,9 @@ modules: KI
 - **★`--json` 要覆盖每条命令，而不是"重要命令"**：代理靠结构化输出决策；人类表格只服务交互。→ 判据：**同一命令同时给人读表格与机读 JSON**，字段稳定（不要随版本改键名）；`--help` 要能自描述到"参数含义+示例"，让代理无需读源码。
 - **★接口是"通向软件的门"，不是"软件的替代品"**：包装层负责生成合法工程文件并调用真实应用；自己重写一套渲染/计算逻辑会与真实行为分叉。→ 判据：**包装层的验收标准是"真实软件产出的结果"**，不是"我的实现看起来像"。
 - **提升层**：工具（CLI 契约）/ 可复用 Skill（双模式 + 全量 JSON）。触发词：dual mode REPL、subcommand scripting、--json every command、self-describing --help、interfaces TO software not replacements。
+
+## r1052A · 装进宿主的是"薄壳"，真指令随 CLI 版本走：`skills get core` 消除技能与工具的版本漂移（来源：同上 agent-browser README；逐串命中 `The CLI ships skills that match its version` / `The installed skill is a thin stub that tells the agent to load agent-browser skills get core, so its instructions always match the installed CLI` / `agent-browser skills get core --ref commands`）
+- **★文档型技能会腐烂，薄壳型不会**：把完整操作手册写进 SKILL.md，工具一升级手册就骗人；改成**薄壳**——SKILL.md 只写"先运行 `<tool> skills get core` 并遵循它"，真指令由 CLI 按自身版本吐出。→ 判据：**技能里出现具体命令语法时，问一句"这条语法由谁保证是最新的"**；没有答案就把语法搬回工具侧。
+- **★分层取用，别一次灌满**：`get core`（核心循环）/ `--ref commands`（单份参考）/ `--full`（全量+模板）。→ 判据：**默认只要核心循环**，需要细节时按需取单份参考，避免把整本手册塞进上下文。
+- **★薄壳仍要写"何时用、第一步做什么"**：壳负责路由与入口，工具负责事实。→ 判据：宿主里没有该 CLI 时，薄壳要**明确报缺**而不是让代理凭记忆编命令。
+- **提升层**：可复用 Skill（薄壳模式）/ 工具（版本自描述）。触发词：thin stub、skills get core、match its version、version drift、--ref commands。

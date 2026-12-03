@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.9.0
+version: 1.10.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -146,3 +146,9 @@ modules: VI
 - **（r983A-1）先分类业务，再决定"能不能上特效"**：页面一律先归类为 software / gaming / tech / product / service / place 六类再排版；**shader 地面、滚动场景、程序化 3D 只发给 software / tech（技术硬件）/ gaming**，并且**总 WebGL context 上限 4 个**、手机与 `prefers-reduced-motion` 必须有**静态回退**；**咖啡馆、酒店、商店、工作室、服务类与日常实体产品只保留"照片 + 字体 + 平色"，WebGL 为零**；每页保留一个 hero 入场与 1–2 个 "moment"，而 moment 的形态也按类型选。→ 判据：**特效不是"越炫越高级"，是业务类型的函数**——给一家咖啡馆加 shader 不是加质感，是加噪音，还把移动端拖慢。**提升层**：可复用 Skill / 工作流。
 - **（r983A-2）版面几何要写成可判定的数，不写"大气/留白舒服"**：桌面以 **1440×900 一屏一节**为基准；**左右内容边缘必须等宽对齐**；顶部导航固定、结尾 footer 是**单屏收尾**；hero 布局（split / centred / product / photo / place / collage / editorial / word / film / statement / triptych 等）各有一套**长标题压力测试**，标题超长时不是靠肉眼"看起来还行"。→ 判据：**版式问题先翻译成"哪条边不对齐、哪一屏溢出了"**——能数出来的才可验收；hero 只在短标题下好看，等于只测了 happy path。**提升层**：可复用 Skill。
 - **触发词**：taste-skill、business type first、six page kinds、shader only tech/gaming/software、four-context WebGL budget、reduced-motion fallback、zero WebGL for place/service、one section per screen 1440x900、equal left and right edges、fixed nav、closing footer、long-headline stress test、hero layout deal。
+
+## r1052A · 用"最坏数据"主动把界面打坏：break-ui 的边界数据集（来源：同上 emilkowalski/skills README；逐串命中 `Try to break the UI you built with worst-case data: long names, unusual emails, one-letter names, huge counts, empty lists, long labels`）
+- **★正常数据只能证明"能看"，最坏数据才证明"不崩"**：必测六类——**超长姓名/超长标签、奇怪邮箱（加号、多级子域、超长本地名）、单字母名、巨大计数（999999+）、空列表、缺失头像**。→ 判据：**每类都要看四件事**：是否溢出容器、是否挤压相邻元素、是否截断到不可读、是否有兜底占位。
+- **★空态与超长态是同一套布局的两个极端**：只测其一会漏。→ 判据：**同一组件至少跑"0 条 / 1 条 / 100 万条 / 单字符 / 200 字符"五档**，逐档截图对比。
+- **★i18n 与缩放等价于最坏数据**：德语长词、中文无空格、200% 缩放都会撑破按英文短词设计的布局。→ 判据：**版面验收要在最长语言与 200% 缩放下各过一遍**。
+- **提升层**：工作流（边界数据验收）/ 工具（截图对比）。触发词：break-ui、worst-case data、long names、one-letter names、empty lists、huge counts、overflow。
