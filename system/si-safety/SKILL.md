@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.9.0
+version: 1.10.0
 module: SI
 modules: SI
 ---
@@ -116,3 +116,11 @@ modules: SI
 - **★读接口只回"非机密元数据"**：`auth list` 只给名字与 URL，`auth show` 只给元数据；要机密只能"用"，不能"取"。→ 判据：**列表/诊断接口的输出要按"会不会进日志"设计**，默认不回显机密字段。
 - **★静态加密 + 文件权限双保险，且密钥要可迁移**：profile 恒定 AES-256-GCM 加密，密钥在 `~/.agent-browser/.encryption-key`（未设 `AGENT_BROWSER_ENCRYPTION_KEY` 时自动生成）；Unix `chmod 600/700`、Windows `icacls` 限当前用户。→ 判据：**加密不替代权限**（同用户进程仍可读密钥）；换机/重建容器要显式备份密钥文件或设环境变量，否则密文全部作废——这是"备份策略"而不是可选优化。
 - **提升层**：工具（凭据传输与存储）/ 工作流（密钥生命周期）。触发词：password-stdin、shell history、process listing、auth list names and URLs only、AES-256-GCM、chmod 600、icacls、encryption-key backup。
+
+## r1054C · 外部扩展的错误按"出口"分级脱敏：对外一条 ≤240 字符的干净消息，对内保留原文（来源：agent-browser.dev/plugins.md 14,198B / `6008e10ffd46`；逐串命中 `reads one JSON request from stdin and writes one JSON response to stdout` / `omits plugin response error text and unsupported protocol values from diagnostics` / `at most 240 characters with no control, bidi, or line-separator characters` / `Raw \`error\` text and plugin stderr stay redacted` / `does not sandbox them`）
+
+- **★插件是"单请求单响应"的本地可执行文件，能力必须自报**：stdin 读一个 JSON 请求、stdout 写一个 JSON 响应；manifest 声明 capabilities，没有 manifest 时必须显式 `--capability`，**不按 README 猜它能干什么**。→ 判据：**引入外部扩展先让它自报能力面，再决定给不给它位置**；"装上了"不等于"知道它能碰什么"。
+- **★什么放核心、什么做成插件，分界线是"变更速度 + 依赖面"**：验证码、云浏览器、vault、厂商登录这类带第三方 API/凭据/快速变化对抗的，放插件；浏览器驱动这类稳定原语留核心。→ 判据：**每加一个依赖就问"它多久变一次、坏了会不会拖垮核心"**；答案越不稳定，越该隔离在进程边界外。
+- **★错误脱敏按出口分级，不是一刀切**：凭据解析、浏览器启动与 launch mutation 的错误，**省略插件返回的错误文本与不支持的协议值**；插件可 opt-in 一条 `userMessage`（trim 后非空、≤240 字符、无控制符/bidi/行分隔符）；原始 `error` 与 stderr **始终 redacted**；而 manifest 发现与 `plugin run` **保留细节**。→ 判据：**面向用户/进日志的出口要脱敏，开发者排障出口要保真**——一个出口全脱敏就查不出，全保真就泄密。
+- **★脱敏不是隔离，配置不是保险箱**：插件仍是受信任的本地可执行文件，redaction 不提供沙箱；API token、vault token、密码不要写进插件 `args`，走厂商 CLI 登录、keychain、环境或会话机制。
+- **提升层**：工具（插件契约与脱敏）/ 工作流（扩展信任面分级）/ 可复用 Skill（"按出口分级脱敏"）。触发词：stdin one JSON request、manifest capabilities、--capability no-manifest、error text omitted、userMessage 240 characters、stderr redacted、plugin run keeps details、does not sandbox。

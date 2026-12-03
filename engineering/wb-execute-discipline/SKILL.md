@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等
-version: 4.041.0
+version: 4.043.0
 agent_created: true
 module: EI
 modules: EI
@@ -9939,3 +9939,17 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★自检类功能的输出要能区分三态：通过 / 发现问题 / 未检查**：浏览器版本 CVE 检查在四种情况下**静默无输出**——版本不落后、博客几秒内不可达、代理要求自定义 CA（内置根证书被挡）、以及云厂商会话与非常规 product 的浏览器。原文还明确"每会话每版本只报一次""从不阻塞命令"。→ 判据：**把"没看到警告"读成"安全"是这类设计的头号误用**；要么让检查返回显式 `checked: true/false`，要么在文档/验收里写死"缺席≠通过"。
 - **★非阻塞的自检只能当"提示"，不能当门禁**：`never blocks a command` 意味着它永远不影响执行路径；要门禁就必须另有强制点（版本下限、镜像固定 digest）。→ 判据：**"提示"与"拦截"要分开设计**——把安全寄望于一条永不阻塞的 warning，等于没有控制；反过来，把提示做成硬失败又会在离线环境把工具锁死。
 - **提升层**：工作流（自检可观测性）/ 可复用 Skill（三态检查约定）。触发词：CVE warning、once per version per session、never blocks、nothing is shown、custom CA、Cloud provider sessions are not checked、absent is not pass。
+
+## r1054C · 模态框按"阻塞性"给默认值：无信息量的自动放行，要决策的必须停下（来源：agent-browser.dev/debugging.md 6,087B / `7e4e4b1ad941`；逐串命中 `\`alert\` and \`beforeunload\` dialogs are automatically accepted` / `\`confirm\` and \`prompt\` dialogs still require explicit handling` / `include a \`warning\` field with the dialog type and message` / `\`--no-auto-dialog\``）
+
+- **★默认策略按"框里有没有需要人做的决定"分两档**：`alert` 与 `beforeunload` 自动接受（它们只通报或只想拦离开，不该卡住代理）；`confirm` 与 `prompt` 必须显式处理（点确定/取消、填文本）。→ 判据：**自动化里的默认值只该替人做"没有信息量"的决定**；把需要判断的确认框也自动点掉，等于替用户签字。
+- **★"没被卡住"不等于"没有框"**：有挂起对话框时，命令响应里带 `warning` 字段（类型 + 消息），据此用 accept/dismiss 恢复。→ 判据：**模态状态要能从普通响应里看见**，不能等下一步超时才发现"页面上有个框"；警告要带类型，因为 accept 与"接受并填文本"是两种动作。
+- **★自动处理必须有显式关闭开关**（单次 `--no-auto-dialog` 与环境变量两种入口）：调试"这个框到底弹不弹、弹几次"时要能关掉自动化，否则永远看不到真实行为。
+- **提升层**：工作流（交互默认值与恢复）/ 可复用 Skill（"默认只替人做无信息量的决定"）。触发词：alert beforeunload automatically accepted、confirm prompt explicit handling、warning field dialog type、dialog accept dismiss、no-auto-dialog。
+
+## r1054C · 注入类配置只在"第一次导航之前"生效：事后补挂是幻觉（来源：agent-browser.dev/init-scripts.md 2,588B / `5ea4aee2ee6b`；逐串命中 `Init scripts run before page JavaScript` / `Runtime registration is unsupported` / `do not change code that has already run` / `removes a script from every open tab` / `Extensions are launch-time options` / `not supported with CDP connections, cloud providers, or Lightpanda`）
+
+- **★要 hook 就先挂脚本，再导航**：init script 在页面 JavaScript 之前执行，只对之后加载的文档生效；**不支持运行时注册**，也改不了已经跑过的代码。→ 判据：**"先打开页面看看，再补注入"不成立**——需要路由拦截、cookie 预置、埋点时，用无 URL 的 `open` 先落在 `about:blank`，把 route/cookie/script 铺好，再 `navigate` 到目标页。
+- **★启动期设置的改动要先关守护进程；移除是会话级全局动作**：`--init-script`/`--extension` 属启动选项，daemon 在跑时改不了，先 close；`removeinitscript` 会从所有已开 tab 移除该脚本，并阻止它被重放进未来 tab（标识符在整个会话内有效）。→ 判据：**"移除"不是关掉某个 tab 的开关**，写清理逻辑时要知道它会波及全部页面。
+- **★能力边界要提前认清，高权限输入只从可信路径来**：扩展只在本地 Chromium 生效，CDP 连接、云浏览器、Lightpanda 都不支持；init script 与扩展在页面上下文里是高权限代码，只能加载可信本地路径。→ 判据：**换执行后端前先查"这个能力还在不在"**；把"本地能跑"当成"云上也能跑"，会在迁移时静默丢功能。
+- **提升层**：工具（启动期注入）/ 工作流（预置状态的正确顺序）。触发词：init script before page JavaScript、runtime registration unsupported、future documents、removeinitscript every open tab、launch-time options、CDP cloud Lightpanda unsupported。
