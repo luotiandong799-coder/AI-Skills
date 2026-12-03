@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.20.0
+version: 1.21.0
 module: SI
 modules: SI
 ---
@@ -243,3 +243,11 @@ modules: SI
 - **★安全设置先落盘再生效，重启/崩溃/升级都不丢**：`--allowed-domains`/`--action-policy`/`--confirm-actions` 写入 socket 同目录的 `<session>.settings`（仅属主可读），**写入发生在新值生效之前**；重启后文件优先于环境变量；文件不可读/不可解析/Unix 下他人可读 → **daemon 拒绝启动并点名文件**，用 `close` 清除。→ 判据：**隔离配置的持久化要"失败关闭"**；宁可起不来，也不能带着空策略起来。
 - **★失败与拒绝都不能放宽围栏**：启动失败后 `--allowed-domains` 仍保持安装（containment never widened）；空 `--allowed-domains` 直接报错，在线无法清除，只有 `close` 移除；相对路径的 `--action-policy` 存成绝对路径，避免重启后读到别的目录。→ 判据：**安全状态的默认方向是"保持/收紧"**，任何异常路径都不应变成放行。
 - **提升层**：工具（会话设置语义）/ 安全（围栏持久化）。触发词：omitted keeps running value、equal value no-op、apply in place、relaunch browser、lifecycle.settings.changes、written before a new value takes effect、session.settings owner-only、daemon refuses to start、containment never widened、absolute action-policy。
+
+## r1059C · 预览端点的准入是"同源 + 回环"，不是"有端口就能连"（来源：agent-browser.dev/streaming 12,743B / `73f62007a22c`，2026-12-03 r1059C 实拉；逐串命中 `The Origin must have the same host and port as the Host the client connected to` / `that host must be localhost, 127.0.0.1 or [::1]` / `a file:// page (browsers send Origin: null) ... get a 403` / `a proxy that rewrites Host to the stream address fails the check` / `Sec-Fetch-Site: cross-site` / `Anything else gets a 403 with no CORS headers`）
+
+- **★WebSocket 升级要过"Origin == Host 且 Host 是回环"双条件**：`Origin` 的 host:port 必须与客户端连接的 `Host` 一致，且该 host 只能是 `localhost`/`127.0.0.1`/`[::1]`（服务端本身只听 127.0.0.1）；`file://` 页面的 `Origin: null`、其他端口、其他 origin 一律 **403**。→ 判据：**"端口开着"不等于"谁都能连"**；本机任意网页都别想静默接管浏览器画面与输入。
+- **★反代必须保留原始 Host，改写 Host 等于自断通路**：自定义 viewer 只有在其页面与 WebSocket 同 authority 时才能用；把 `Host` 改写成流地址的反代会过不了校验。→ 判据：**代理要转发原 Host，不是重写成后端地址**；改了就表现为 403，而不是"连上了但没画面"。
+- **★`/api/` 路由按方法与来源分别卡**：GET 要 same-origin `Origin`/`Referer`，或两者都没有但 `Host` 是回环；POST/OPTIONS 必须有匹配回环 Host 的 same-origin `Origin`/`Referer`；`Sec-Fetch-Site: cross-site|same-site` 直接拒；其余一律 403 且**不带 CORS 头**。→ 判据：**跨源页面既读不到也调不动**；自定义工具调 `/api/command` 必须显式带 `Origin: http://127.0.0.1:<port>`。
+- **★无 Origin 的服务端客户端是例外，不是漏洞**：不带 `Origin` 的服务端 WebSocket 客户端不受限。→ 判据：**这条豁免只该留给本机脚本**；把预览端口暴露到非回环网络，就等于把这条例外交给所有人。
+- **提升层**：工具（预览鉴权）/ 安全（同源闸门）。触发词：Origin equals Host、localhost 127.0.0.1 ::1、Origin null 403、proxy rewrites Host fails、Sec-Fetch-Site cross-site、no CORS headers、/api/command Origin。

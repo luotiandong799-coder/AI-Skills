@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.3.0
+version: 2.4.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -266,3 +266,17 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★Snap 版 Firefox 不可用**：Snap 无法使用临时 profile，直接用会失败；改用 Mozilla tarball 并 `--executable-path` 指过去。→ 判据：**同一"Firefox 150+"在不同分发形态下能力不同**，版本号满足不等于可用。
 - **★Zen 只做后备，显式路径优先于一切**：装了 Firefox 就永远选 Firefox；Zen 仅在 PATH/标准位置被发现时兜底；`--executable-path` 直接绕过发现。→ 判据：**"装了 Zen 却跑成 Firefox"是预期行为**；要强制 Zen 必须给显式路径。
 - **提升层**：工具（引擎可用性判定）/ 工作流（跨平台选型）。触发词：owned Firefox launches disabled on Windows、cannot isolate local accounts、Snap not supported、temporary profiles、Zen only a fallback、explicit executable-path bypasses discovery、Firefox 150。
+
+## r1059C · 实时预览的帧投递三档：要"最新画面"就接受丢帧，要"逐帧完整"就付往返延迟（来源：agent-browser.dev/streaming 12,743B / `73f62007a22c`，2026-12-03 r1059C 实拉；逐串命中 `Frames are delivered latest-first` / `the server holds only the newest frame` / `skipped instead of queued` / `opt into ack pacing` / `keeps at most one frame in flight` / `Acks are cumulative` / `under one frame is in flight at a time` / `Send {"type":"config","pacing":"push"}`）
+
+- **★默认 push 是"最新帧优先"，中间帧直接丢**：服务端只保留最新一帧，发送时读取；上一帧还在写时产生的帧被跳过而不是排队，应用层永不积压。→ 判据：**看实时画面要的是"现在的页面"，不是"每一帧历史"**；要求不丢帧就必须换 ack pacing。
+- **★ack pacing 用带宽换新鲜度**：客户端回 `{"type":"ack","seq":N}`，服务端最多一帧在飞；未确认期间新帧互相替换，卡顿十秒后恢复拿到的是当前页而不是十秒历史。ack **累积**（确认新 id 覆盖更旧）；客户端停止 ack 只是停止收帧，`status/tabs/url/console` 仍走独立有序通道。→ 判据：**ack 的代价是"一帧传输 + 一个往返"**，带宽延迟积大于一帧的链路会跑不满；代理链路必须逐跳转发 renderer 的 ack，代理自己生成 ack 会让远端继续积压。
+- **★`maxFps` 与 pacing 是两个独立维度**：`maxFps` 1–120（0=不限）只限速率，pacing 限在飞量；受限链路通常两者都要。首帧在连接时立即发送，`config` 覆盖不到，所以要在 URL 上写 `?pacing=ack&maxFps=10`。→ 判据：**"限帧率"不等于"限积压"**，慢客户端两个都要设。
+- **提升层**：工具（实时预览）/ 工作流（链路预算）。触发词：latest-first、holds only the newest frame、skipped instead of queued、ack pacing、one frame in flight、cumulative ack、maxFps 1-120、?pacing=ack、forward renderer acks。
+
+## r1059C · 帧的大小与坐标都要按"页面真实尺寸"算，不按配置视口（来源：同上 `agent-browser.dev/streaming`；逐串命中 `quality 80 costs about 54 KB per frame, quality 20 about 25 KB, and quality 20 at 640x360 about 9 KB` / `AGENT_BROWSER_STREAM_QUALITY` / `scale it by the latest frame's metadata.deviceWidth and metadata.deviceHeight` / `Do not scale by viewportWidth and viewportHeight from the status message` / `seq` / `keeps climbing across browser relaunches`）
+
+- **★带宽预算有实测锚点**：1280×720 下 quality 80 ≈ **54 KB/帧**、quality 20 ≈ **25 KB/帧**、quality 20 + 640×360 ≈ **9 KB/帧**；`AGENT_BROWSER_STREAM_QUALITY`（0–100）/`_MAX_WIDTH`/`_MAX_HEIGHT` 按 daemon 设。→ 判据：**实时预览是持续计费**——按帧率×单帧大小先算预算，再决定画质，不要先开最高档再看卡不卡。
+- **★输入坐标按 `frame.metadata.deviceWidth/deviceHeight` 缩放**：这是页面真实尺寸；`status.viewportWidth/Height` 是**配置视口**，浏览器实际内容区可能更小。→ 判据：**用错基准会让点击整体偏移**，越靠边缘越明显；映射前先取最新帧的 metadata。
+- **★`seq` 单调且跨浏览器重启继续递增**：客户端用它做 ack 与乱序判断，不能假设"重启归零"；`metadata.timestamp` 是采集时刻，和绘制时刻相减得到**帧龄**，这是受限链路上真正该盯的指标。→ 判据：**"画面在动"不等于"画面是新的"**；用帧龄而不是帧率判断实时性。
+- **提升层**：工具（流参数与坐标）/ 工作流（带宽预算）。触发词：54 KB per frame、quality 20、640x360 9 KB、STREAM_QUALITY、deviceWidth、deviceHeight、not viewportWidth、seq monotonic across relaunch、frame age。
