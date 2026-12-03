@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等
-version: 4.048.0
+version: 4.049.0
 agent_created: true
 module: EI
 modules: EI
@@ -9992,3 +9992,16 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★`No usable sandbox!` 还有第二种成因：AppArmor 限制非特权用户命名空间**：`kernel.apparmor_restrict_unprivileged_userns=1`（Ubuntu 23.10+）下，`agent-browser install` 下载的 Chrome **不在 AppArmor profile 覆盖内**，而系统安装的 Chrome 通常在。→ 判据：**同样的容器、同样的命令，换个 Chrome 二进制就好了**，说明是 profile 覆盖问题而非权限不足；用 `--executable-path /usr/bin/google-chrome` 指向系统 Chrome，或给下载版加 profile。
 - **★参数解析要照顾"值里带逗号"的 flag**：`--args` 支持换行分隔，也支持"逗号后接下一个 flag"；**值内部的逗号留在该 flag 里**，所以 `--disable-features=Translate,HttpsUpgrades,--no-sandbox` 能正确拆成两项。→ 判据：**拼接启动参数时不要自己先 split 逗号**，否则会把列表值拆坏。
 - **提升层**：工具（Chrome 启动与沙箱）/ 工作流（环境差异排障）。触发词：container environment、--no-sandbox、apparmor_restrict_unprivileged_userns、No usable sandbox、executable-path system chrome、args commas inside value。
+
+## r1057A · 换引擎前先看"能力矩阵"：同一套验证脚本在 Firefox/Lightpanda 上会缺命令（来源：agent-browser.dev/engines/firefox 9,533B / `682a878c34bb`、/engines/lightpanda 3,255B / `69d48fba4d9b`，2026-12-03 r1057A 本轮 `.md` 实拉；逐串命中 `Chrome-only` / `Trace and profiler` / `Accessibility audit (a11y)` / `react_* commands` / `Media emulation on Firefox supports only prefers-color-scheme and print media` / `The Snap package is not supported because it cannot use temporary profiles` / `Owned Firefox launches are disabled on Windows because its DevTools transport cannot isolate local accounts` / `--profile is not supported with Firefox`）
+
+- **★引擎不是"换个浏览器"，而是一张能力矩阵**：Firefox 上 **trace/profiler、WebMCP、screencast/recording/video、a11y 审计、`react_*`、`get cdp-url` 全部是 Chrome-only**；Lightpanda 不支持扩展、持久 profile、`--state`、文件访问、headed，截图为"取决于 CDP 支持"。→ 判据：**复用一套验证脚本前先核对目标引擎是否具备该命令**，否则"没输出"会被误读成"没问题"；跑性能/可访问性/录屏类验证默认锁 Chrome。
+- **★媒体模拟是最容易跨引擎踩空的一项**：Firefox 只支持 `prefers-color-scheme` 与 print，其余媒体特性直接报错并列出支持项——**`set media reduced-motion` 在 Firefox 上不可用**，而减少动效验证恰恰依赖它。→ 判据：**跨引擎跑"无障碍/动效"用例前，先确认该偏好是否被支持**；不支持时报错要当"能力缺失"记录，不能当成"页面没适配"。
+- **★平台与安装形态会直接禁用某些能力**：Windows 上**不允许 agent-browser 自管 Firefox 启动**（DevTools 传输无法隔离本地账户），只能用 Chrome 或在 macOS/Linux 跑；Snap 包**因不能用临时 profile 而不被支持**，要用 Mozilla tarball 并 `--executable-path`；Firefox 也**不支持 `--profile`**（每次启动都是全新临时 profile，登录态只能靠 state / session name 恢复）。→ 判据：**"引擎装了却起不来"先看平台与包形态限制**；把 profile 复用方案照搬到 Firefox，等于每次都从零登录。
+- **提升层**：工具（引擎能力矩阵）/ 工作流（跨引擎验证选型）。触发词：engine capability matrix、Chrome-only、trace profiler、a11y audit、react_*、media emulation only color-scheme and print、Snap not supported、owned Firefox disabled on Windows、no --profile。
+
+## r1057A · Firefox 也会关掉平滑滚动，且输入命令会"等滚动停稳"——超时只给 warning（来源：同上 `agent-browser.dev/engines/firefox`；逐串命中 `launches Firefox with the general.smoothScroll preference set to false` / `including CSS scroll-behavior: smooth, finish immediately` / `return after that scrolling settles` / `The wait is capped at 3 seconds` / `a warning that begins The page was still scrolling 3s after this command` / `Run snapshot again before acting on refs or positions from a response with that warning`）
+
+- **★平滑滚动被关是"跨引擎一致的默认"**：Chrome 用 `--disable-smooth-scrolling`，Firefox 用 `general.smoothScroll=false`，效果相同——页面动画滚动（含 CSS `scroll-behavior: smooth`）立即结束。→ 判据：**录/验动效要显式 `--smooth-scrolling`，且要按引擎确认对应开关**；只记住 Chrome 的 flag，换引擎后同样会"动效消失"。
+- **★点击/滚动/按键会等滚动停稳，但最多等 3 秒**：等到页面静止才返回，下一命令读到的是停稳后的位置（Firefox 的滚轮没有 `scrollend` 也照样等）；超时**不报错**，只在响应里给 `warning: The page was still scrolling 3s after this command`，命令照常成功。→ 判据：**看到这条 warning 就不能直接拿响应里的 ref/坐标继续操作**，必须先重拍快照；把"命令成功"当"位置可信"，是长页面自动化错点的常见来源。
+- **提升层**：工具（滚动与位置语义）/ 工作流（动效录制与超时处置）。触发词：general.smoothScroll false、scroll settles、capped at 3 seconds、still scrolling 3s、re-snapshot before acting、no scrollend for wheel。

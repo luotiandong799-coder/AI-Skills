@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.404.0
+version: 1.405.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -712,3 +712,11 @@ modules: RI,TI
 - **★渲染后端会静默降级**：没有 WebGPU adapter 时 three.js 的 `WebGPURenderer` 会**无声切到 WebGL2**，页面不报错。→ 判据：**"能看见画面"不等于"跑在目标后端"**；用 `canvas.getContext('webgpu')` 之类探针确认实际后端，再谈性能结论。
 - **★等待要选"能代表结果"的条件**：`networkidle` 在 SSE/WebSocket/轮询页可能永不静默；`load/domcontentloaded` 只适合把生命周期本身当里程碑的场景。→ 判据：**等待条件与验收条件必须是同一个东西**，否则等到的是"安静"，不是"可用"。
 - **提升层**：工具（异步渲染诊断）/ 工作流（等待条件选择）。触发词：initialize asynchronously、blank canvas with no error、app-specific ready signal、two frames、falls back silently、WebGL2 backend、networkidle hangs。
+
+## r1057A · ref 的失效判据是"文档身份"不是"页面长得一样"：bfcache 可续用，换文档必失效（来源：agent-browser.dev/snapshots 9,070B / `814d1e1f5077`，2026-12-03 r1057A 本轮 `.md` 实拉；逐串命中 `When Chrome restores a document you snapshotted earlier from its back/forward cache ... the refs issued for that document stay valid` / `Chrome caches up to 6 documents per tab` / `the command reports refsValid` / `Any other navigation, such as a page sent with Cache-Control: no-store, replaces the refs` / `falls back to the one element with the same role and name, but only when the ref was unique in its snapshot` / `When duplicates make the match ambiguous, the action fails without acting` / `The document changed while the snapshot was being captured`）
+
+- **★ref 绑定的是"那一份文档"，不是"当前屏幕"**：同文档更新与 `back/forward` 从 bfcache 恢复时，旧 ref **继续有效**（Chrome 每标签最多缓存 6 份文档，响应里用 `refsValid` 告知）；而任何**换文档**的导航（含 `Cache-Control: no-store`）都会让旧 ref 报 `Ref @eN is from a document that is no longer loaded`。→ 判据：**判断 ref 能不能用，看文档身份有没有变，不看页面标题/URL 像不像**；"返回上一页"多数可续用，重放请求则不行。
+- **★按 role+name 兜底只在"该 ref 在快照里唯一"时成立**：节点被替换后，agent-browser 才退化为"找同 role 同 name 的那一个"；一旦快照里有重名，**直接失败且不执行动作**。→ 判据：**重名控件必须用 ref 操作，不能靠名字重找**；把"自动兜底"当稳定能力，会在列表页/多表单页突然失效。
+- **★恢复出来的 ref 在使用时才校验**：bfcache 回来后页面可能已删/换了节点，动作时会按 stale 失败，**不会**再按 role+name 猜一个。→ 判据：**"ref 还有效"只保证文档没换，不保证节点还在**；从缓存返回后先 `snapshot` 再操作，别直接重放。
+- **★快照本身可能撞上"文档正在替换"**：会报 `The document changed while the snapshot was being captured`，正确处置是**重跑一次**，不是重试点击。→ 判据：把这类错误归为"采集竞态"，与"元素不存在"分开处理。
+- **提升层**：工具（ref 生命周期）/ 工作流（导航后重拍与重名处置）。触发词：back/forward cache、6 documents per tab、refsValid、no-store replaces refs、unique in its snapshot、ambiguous fails without acting、document changed while captured。

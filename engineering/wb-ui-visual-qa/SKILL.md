@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.11.0
+version: 1.12.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -159,3 +159,11 @@ modules: VI
 - **★同时用它找"agent 流程里最贵的一步"**：交互成本（点击、填表）可按步骤量。→ 判据：**优化前先排序步骤成本**；凭感觉优化常打在便宜步骤上。
 - **★落盘默认在临时目录**：不给输出路径时 profile 落到工具临时目录，交付/归档前要搬走（与"关闭即清"同一条纪律）。
 - **提升层**：工作流（性能回归）/ 工具（trace 采集）。触发词：profiles per build、compare trace data over time、5 million events、stop promptly、30-second timeout、most expensive step。
+
+## r1057A · 对话框验收用"可访问树是否只剩它"判 inert，用 activeElement 判焦点，用点击被遮挡判穿透（来源：agent-browser.dev/modern-web-guidance 11,261B / `bddd8995bffe`，2026-12-03 r1057A 本轮 `.md` 实拉；逐串命中 `Inert content is excluded from the accessibility tree` / `when the modal dialog works as the guide describes, the snapshot lists only the dialog` / `Check where focus landed` / `document.activeElement.id || document.activeElement.textContent` / `agent-browser checks which element is at the click point, so the click fails and names the dialog that covers the link` / `Press Esc and confirm that the page returns and focus goes back to the invoker`）
+
+- **★`inert` 不用读属性，直接看快照里还剩谁**：模态对话框生效时，背景内容**被排除出可访问树**，`snapshot -i` 只应列对话框内的元素；背景仍出现 = inert 没生效。→ 判据：**用"可访问树的可见集合"验收遮挡**，比查 `inert` 属性/`aria-hidden` 更接近真实用户与辅助技术的感知。
+- **★焦点要查"落在哪"，不是"有没有 autofocus"**：`eval "document.activeElement.id || document.activeElement.textContent"` 应落在对话框内的安全动作（示例是 Cancel）；仍停在触发按钮或 body 上，说明没把焦点移进来。→ 判据：**初始焦点必须指向"最不危险"的动作**，且要用运行时值验收。
+- **★点击穿透用"命中的是谁"来判**：agent-browser 点击前会算点击点上的元素，被对话框盖住时**直接失败并点名遮挡元素**，不会"点了个寂寞还返回成功"。→ 判据：**遮挡类缺陷要靠"拒绝执行"暴露**，这比截图肉眼判断可靠。
+- **★关闭要验"焦点回到触发者"**：`Esc` 后 `document.activeElement` 应回到打开它的按钮；不回归 = 键盘用户丢失位置。→ 判据：**对话框验收四件事：快照只剩它、初始焦点在内、背景点击被拒、关闭焦点回归**，四件缺一不算通过。
+- **提升层**：可复用 Skill（对话框验收清单）/ 工作流（可访问性验收）。触发词：inert excluded from accessibility tree、snapshot lists only the dialog、document.activeElement、covered by dialog、Esc returns focus to invoker、modal acceptance four checks。
