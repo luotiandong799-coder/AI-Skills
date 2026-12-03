@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -189,3 +189,9 @@ modules: VI
 - **★边界要软、手势要先并行再淘汰**：越界时按 `rubberband = overshoot·dim·0.55/(dim+0.55·|overshoot|)` 递增阻尼，而不是硬停；判定方向前留约 10px 迟滞，第一下移动就并行识别所有可能手势，意图明确后再取消失败者。→ 判据：**硬停读作"卡死"，渐进阻力读作"到头了"**；只报最终态的 `swipeleft` 类事件会丢掉过程反馈。**提升层**：工具（阻尼/迟滞参数）/ 工作流。
 - **★字号变了，字距和行高要跟着变，布局也要跟着缩放**：大标题用负字距、小字用略正字距，行高随字号反向（大字紧、正文松）；间距用 `rem/em` 跟随系统字号，别写死 px。→ 判据：**一个 `letter-spacing` 打天下，必有一处是错的**；用户调大字号后布局崩，说明字号没进布局系统。**提升层**：模型（排版判断）/ 可复用 Skill（排版基线）。
 - **提升层**：模型（动效与排版判断）/ 工具（投影、阻尼、迟滞参数）/ 可复用 Skill（手势界面基线）。触发词：interruptible、presentation value、velocity handoff、projection、decelerationRate 0.998、rubber band、hysteresis 10px、optical sizing、negative tracking。
+
+## r1071B · 性能结论要分"实验室"与"现场"两栏（来源：同上 `chrome-devtools-mcp` README，逐串命中 `record traces and extract actionable performance insights` / `Performance tools may send trace URLs to the Google CrUX API to fetch real-user experience data` / `presenting field data alongside lab data` / `source-mapped stack traces`）
+
+- **★lab 与 field 并列，不能互相替代**：trace 采到的是实验室数据（可控环境、可复现），CrUX 给的是现场真实用户数据（真实设备/网络分布）；结论里两栏都写，并标明采样条件。→ 判据：**实验室 60fps 不代表用户不卡**——现场受低端机、弱网、缓存状态影响；只报一栏就是把"我这儿好"当成"大家都好"。**提升层**：工作流（性能验收口径）/ 模型（结论表述）。
+- **★控制台错误要带 source map 还原后的栈**：压缩产物里的报错必须还原到源文件与行列，否则"第 1 行第 48213 列"无法定位。→ 判据：**不能定位的报错等于没有报错**；source map 是让前端错误可行动的最低条件。**提升层**：工具（栈还原）/ 工作流（排障）。
+- **提升层**：工作流（双口径性能验收）/ 工具（trace、CrUX、source map）。触发词：lab vs field、CrUX real-user、trace insights、source-mapped stack。

@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.10.0
+version: 2.11.0
 agent_created: true
 module: OI
 modules: OI
@@ -629,3 +629,10 @@ modules: OI
 - **★探索与实现分家**：探索子代理把笔记写到**仓库外**的共享目录，后续所有实现子代理都读得到。→ 判据：**笔记写在仓库里**会污染 diff、被误提交；**只写在自己 worktree 里**则别的子代理读不到，等于没探索。
 - **★每个子代理都从新鲜上下文开始**，不继承上一个子代理的对话。→ 判据：**把上一轮的推理过程传下去**，会让错误假设沿着链条复利；传结论与指针即可。
 - **提升层**：工作流（多子代理协作）/ 工具（共享笔记落点）。触发词：fresh context window、sparse communication、context pointers、don't duplicate、notes outside the repo、exploration subagent。
+
+## r1071B · 大变更集按"相关文件"打包分治，规则按文件特征匹配（来源：GitHub `alibaba/open-code-review` README 16,884B / `06935a1b62e9`，2026-12-04 r1071B 实拉；逐串命中 `Smart file bundling` / `message_en.properties and message_zh.properties are bundled together` / `Each bundle runs as a sub-agent with isolated context` / `divide-and-conquer strategy that stays stable on very large changesets` / `Fine-grained rule matching` / `template-engine-based rule matching is more stable and predictable` / `coverage requirements`）
+
+- **★按"必须一起看"的文件打包，一包一个子代理、上下文隔离**：同一语义单元的多文件（如 `message_en.properties` 与 `message_zh.properties`、接口与实现、迁移与回滚脚本）归入同一评审单元；每包独立上下文，包间可并发。→ 判据：**按目录或按文件数平均切，会把"必须对照才能判断"的一对拆到两个代理**——各自都看不到对方的约束，结论必然片面；按语义打包才让分治在超大变更集上仍然稳定。**提升层**：工作流（任务切分）/ 工具（子代理并发）。
+- **★规则按文件特征做模板匹配，不做"一段通用话术打天下"**：先按路径/语言/文件类型解析出适用规则集，再交给模型；规则命中在源头降噪，比自然语言泛泛嘱咐更稳定可预测。→ 判据：**"注意安全、注意性能"这类通稿会同时抬高噪声与漏检**——把规则绑定到文件特征，模型注意力才落在真正适用的条款上。**提升层**：工作流（规则路由）/ 可复用 Skill（规则模板）。
+- **★分治必须配覆盖率下限与可续跑**：报告声明覆盖了哪些包、哪些被跳过；中断后可按区间/提交续跑，而不是从头再来。→ 判据：**没有覆盖率声明的"评审通过"只是抽样通过**；不能续跑的长任务，一次超时就等于全部作废。**提升层**：工作流（覆盖率/续跑）。
+- **提升层**：工作流（语义打包、覆盖率、续跑）/ 可复用 Skill（规则模板）/ 工具（并发子代理）。触发词：smart file bundling、isolated context per bundle、i18n pair、rule matching by file traits、coverage requirements、resume review。

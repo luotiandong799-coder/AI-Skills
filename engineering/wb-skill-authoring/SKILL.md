@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.368.0
+version: 1.369.0
 module: KI
 modules: KI
 ---
@@ -929,3 +929,9 @@ modules: KI
 - **★探索能定的节直接跳过，不问用户**：没装分诊技能就不问标签词表；没有 monorepo 信号（`pnpm-workspace.yaml` / `package.json` 的 `workspaces` / 多包 `src/`）就不问单上下文还是多上下文，直接按单上下文写。→ 判据：**问一个探索能回答的问题，是把自己的活推给用户**；而且这类问题会把"默认值"变成"又一轮确认"。
 - **★配置完成的判据是一条命令跑通，不是文件写完**：在项目目录里跑 `gh repo view` / `glab repo view`，能打印出项目才算接好；跑不通就**停下来说明缺什么**（远端没配、CLI 没登录、仓库不存在），不要继续往下写。→ 判据：**配置的验收是"它能被消费"，不是"它存在"**；写了一份指向不可达远端的配置，比没写更糟——后续技能会以为自己有地方可写。
 - **提升层**：可复用 Skill（技能前置配置）/ 工作流（一次配置多处复用）。触发词：宿主假设、docs/agents 三份配置、入口三行摘要、See 指针、不新建第二个 AGENTS.md、就地更新、探索能定就不问、配置完成判据、gh repo view 跑通。
+
+## r1071B · 技能与工具必须同版：工具升级，技能不跟着升就是负资产（来源：GitHub `ChromeDevTools/chrome-devtools-mcp` README 9,792B / `58254ecb025e`，2026-12-04 r1071B 实拉；逐串命中 `Skills describe the tools of a specific version.` / `Update the skills each time you update the MCP server or the CLI.` / `Outdated skills can tell your agent to use tools or parameters that changed.`）
+
+- **★skill 是"某个版本工具的说明书"，版本漂移即失效**：MCP server / CLI 升级后必须同步更新对应 skills；发布时让 skill 与工具同版本号，并在 skill 头部写明"适配工具版本"。→ 判据：**工具改参数不报错，只让 agent 反复调错**——过期 skill 比没有 skill 更贵，因为它把错误固化成"标准流程"。**提升层**：可复用 Skill（版本契约）/ 工作流（升级清单）。
+- **★工具面分层：默认只暴露核心子集，全量按需开**：默认 `tools/list` 只广告核心工具（如 12 个），需要时用开关列全（如 `FFMPEG_SKILL_MCP_FULL=1`），但每个工具仍可按名调用。→ 判据：**工具清单本身就是上下文预算**——全量广告会把选择成本转给模型；核心子集 + 逃生口，兼顾准确率与能力上限。**提升层**：工具（暴露面设计）/ 可复用 Skill（默认集）。
+- **提升层**：可复用 Skill（版本契约、默认工具集）/ 工作流（升级同步）。触发词：skills describe a specific version、update skills with CLI、outdated skills、tools/list core subset、full tool list flag。
