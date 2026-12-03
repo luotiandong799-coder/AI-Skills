@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等
-version: 4.044.0
+version: 4.046.0
 agent_created: true
 module: EI
 modules: EI
@@ -9959,4 +9959,16 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★写操作只有一次机会**：网络错误、5xx、408、重定向、2xx 但非 JSON（如登录页/人机挑战页）都算 `outcome_unknown`，**绝不换传输层重发**；只有 4xx 明确拒绝才可降级重试；2xx JSON 但形状不同 = `write_applied`（已生效，不得重复）。→ 判据：**"没拿到响应"不等于"没执行"**——重试写请求是在赌服务端没收到，赌错就是重复下单/重复提交。
 - **★直连前按解析结果做地址准入，且每次重定向重查**：只向公网地址发请求；解析到 loopback/private/link-local（含 `169.254.169.254` 云元数据）直接 `address_refused`，一个字节都不发；`localhost` 录的流程只允许 loopback，本地流程永不打云元数据段。→ 判据：**SSRF 防御要在"连接前"按解析结果判定**，不是看 URL 字面；DNS 可变，每次重定向都要重判。
 - **提升层**：工作流（回放可靠性）/ 工具（写幂等与地址准入）。触发词：drift、recorded list missing、silently wrong empty answer、present but empty、write sent once、outcome_unknown、write_applied、4xx retry、public address、every redirect、169.254.169.254、address_refused、loopback flow。
+
+## r1055C · 项目内自动发现的配置只能给"白名单键"：能改执行面的键必须走用户级或显式信任文件（来源：agent-browser.dev/configuration 27,797B / `bccd2f9fb2ee`，2026-12-03 r1055C 实拉；逐串命中 `The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, hideScrollbars, annotate, colorScheme, maxOutput, screenshotQuality, screenshotFormat, and idleTimeout` / `Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning` / `The $schema metadata key is ignored silently`）
+- **★配置优先级四层：用户级 < 项目级 < 环境变量 < CLI**：项目级只覆盖用户级里"允许被项目覆盖"的键，环境变量再压，CLI 最高。→ 判据：**排查"为什么行为和预期不一样"先问"哪一层赢了"**，不要靠删文件试。
+- **★自动发现的项目配置是白名单，不是全量配置**：只收 `headed/json/debug/userAgent/hideScrollbars/annotate/colorScheme/maxOutput/screenshotQuality/screenshotFormat/idleTimeout`；`extensions/initScripts/state/trust/policy/session/connection/path` 一律**忽略并告警**；`$schema` 静默忽略。→ 判据：**克隆一个仓库就能改你的执行面=供应链风险**——凡是"能注入代码（initScripts/extensions）、能改信任与策略（trust/policy）、能改连接对象（session/connection）"的键，只允许用户级或显式 `--config` 的受信文件。
+- **★"忽略"要分级：元数据静默、运行时告警**：`$schema` 不影响行为可以静默；被忽略的运行时键必须留告警，否则用户以为生效了。→ 判据：**配置静默失效比报错更贵**——排查成本全部转移给使用者。
+- **提升层**：工作流（配置治理）/ 工具（优先级语义）。触发词：./agent-browser.json allowlist、user-level config、env overrides config、CLI wins、ignored with a warning、$schema ignored silently、initScripts trust policy session connection path。
+
+## r1055C · 附加到既有浏览器时，能力差异要"安全项拒绝、启动项忽略、退出还原"（来源：agent-browser.dev/cdp-mode 12,336B / `079255223e50`，2026-12-03 r1055C 实拉；逐串命中 `Firefox attach rejects --allowed-domains, --pin-tab, and --ca-cert` / `ignores the options that describe a browser agent-browser launches (--profile, --args, --extension, --allow-file-access, --webgpu, --headed, --executable-path, --no-xvfb)` / `--user-agent and --download-path apply to the attached Firefox in place, and close puts Firefox's own user agent and download location back` / `Firefox allows one BiDi client at a time`）
+- **★同一套参数在"附加"与"自启"两种模式下含义不同，必须分三类处理**：**安全类**（`--allowed-domains/--pin-tab/--ca-cert`）不支持就**拒绝**；**启动类**（profile/args/extension/executable-path/headed 等）**显式忽略**；**可热改类**（user-agent/download-path）就地生效并在 `close` **还原**。→ 判据：**"参数被接受"不等于"约束生效"**——安全开关若被静默忽略，用户会以为域名白名单还在。
+- **★专属控制权要显式声明**：Firefox BiDi 一次只允许一个客户端；附加模式拿不到 `--allowed-domains`，隔离只能靠宿主。→ 判据：**多客户端/多 agent 接同一浏览器前先确认"谁能改、谁只能看"**，否则互相顶掉。
+- **★退出要复原被改的运行态**：热改 UA/下载目录后 `close` 还原浏览器原值，避免污染用户后续手工使用。→ 判据：**临时改动必须有对称的还原路径**；没有还原的"就地生效"就是持久污染。
+- **提升层**：工作流（连接模式契约）/ 工具（参数分类）。触发词：attach rejects、allowed-domains unsupported、launch-only ignored、user-agent in place、close restores、one BiDi client。
 
