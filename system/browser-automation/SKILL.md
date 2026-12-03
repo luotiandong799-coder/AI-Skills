@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.4.0
+version: 2.5.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -280,3 +280,12 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★输入坐标按 `frame.metadata.deviceWidth/deviceHeight` 缩放**：这是页面真实尺寸；`status.viewportWidth/Height` 是**配置视口**，浏览器实际内容区可能更小。→ 判据：**用错基准会让点击整体偏移**，越靠边缘越明显；映射前先取最新帧的 metadata。
 - **★`seq` 单调且跨浏览器重启继续递增**：客户端用它做 ack 与乱序判断，不能假设"重启归零"；`metadata.timestamp` 是采集时刻，和绘制时刻相减得到**帧龄**，这是受限链路上真正该盯的指标。→ 判据：**"画面在动"不等于"画面是新的"**；用帧龄而不是帧率判断实时性。
 - **提升层**：工具（流参数与坐标）/ 工作流（带宽预算）。触发词：54 KB per frame、quality 20、640x360 9 KB、STREAM_QUALITY、deviceWidth、deviceHeight、not viewportWidth、seq monotonic across relaunch、frame age。
+
+## r1060A · batch 的"默认继续"、provider 的停机语义、Lightpanda 能力矩阵与 a11y 审计实现（来源：agent-browser.dev/commands 69,267B / `c3c37068380b`、providers/browser-use 3,147B / `3ab320fb6b54`、providers/browserless 1,733B / `2e08771acc60`、engines/lightpanda 3,255B / `69d48fba4d9b`，2026-12-03 r1060A 实拉；逐串命中 `Stop on first error (default: continue all commands)` / `does not make output safe for secrets` / `run the command outside the batch instead` / `limited to 18 seconds, with up to 4 more seconds for cleanup` / `the outcome is unknown` / `does not treat 404 as proof of a successful stop` / `Not supported` / `vendored engine works without a CDN request and runs under strict page CSP` / `page-provided window.axe values remain intact`）
+
+- **★`batch` 默认不是 fail-fast**：不加 `--bail` 时**一条失败也会继续跑完剩余命令**，最后才汇总。→ 判据：多步操作里后一步依赖前一步产物时必须显式 `--bail`，否则"填了空表单还点了提交"这类连锁副作用会照样发生。另：`close --all` / `quit --all` / `exit --all` **禁止放进 batch**，必须在批外单独执行；全局 flag（`--init-script`、`--enable`）只能放外层，放 item 里不生效。
+- **★`--omit-command` 只隐藏命令、不脱敏输出**：它把每个 item 的 command 数组换成稳定的零基 `index`，但 `type` 回显键入文本、`get value`/`eval` 可能返回输入值。→ 判据：**它不是 secret 保护开关**；要传密码就用 auth vault 或环境变量，别把"日志里看不到命令"当成"日志里看不到密码"。stdin JSON 模式适合运行时拼装命令，`--json` 输出为结果数组。
+- **★云 provider 的停机是"远端确认制"，不是本地 close 成功**：Browser Use 整套 setup 预算 **18s**（创建 10s + CDP attach 8s），每次 stop 最多 4s；创建在拿到 browser id 前失败 = **outcome unknown**，必须先去云控制台看是否已创建再重试。stop 连续 404 **不等于已停**；`close` 只有在云端确认 stopped 后才算成功，失败会保留 session id 以便重试同一浏览器，且**在 pending 释放前禁止新 launch**。Browserless 侧默认 `TTL=300000ms`、`stealth=true`，`BROWSERLESS_API_URL` 可指向自建/区域端点。→ 判据：**云浏览器按"远端资源"管理**——计费与泄漏点在远端，本地进程退出不代表会话结束；daemon 异常退出要去控制台手动停。
+- **★Lightpanda 是"能力子集换速度"，不是 Chrome 替代**：扩展、持久化 profile、storage state、文件访问、headed 全部**不支持**，截图取决于其 CDP 实现；与不支持 flag 组合会返回明确错误。定位是高并发抓取/CI/低内存。→ 判据：**要登录态、扩展、可视化调试就别选它**；同一脚本换引擎前先跑一遍能力清单，别把"命令相同"当成"语义相同"。
+- **★a11y 审计是内置 axe、按 frame 私有分片合并**：引擎随包内置，**不发 CDN 请求**，在严格页面 CSP 下也能跑；按 frame tree 分别跑私有 partial audit 再合并序列化结果，**不通过页面消息传递**，所以页面自带的 `window.axe` 不被覆盖；iframe 违规保留 frame selector 路径；仅 CDP 可用（Safari/iOS/Ladybird WebDriver 不支持）；`--json` 的 `target` 是嵌套数组，用于表达 shadow DOM 边界与多 frame 入口。→ 判据：**审计结果要按 selector 路径回放到具体 frame/shadow 根**，只取规则名会丢失定位信息。
+- **提升层**：工具（批处理/provider 生命周期/引擎选型/审计）/ 工作流（失败即停与远端资源收尾）。触发词：batch --bail default continue、omit-command not safe for secrets、close --all outside batch、18 seconds setup、outcome unknown、404 not proof、pending browser blocks launch、Lightpanda unsupported flags、vendored axe、strict CSP、window.axe intact。
