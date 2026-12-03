@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。
-version: 1.14.0
+version: 1.15.0
 module: SI
 modules: SI
 ---
@@ -161,3 +161,17 @@ modules: SI
 - **★例外与引擎差异要写清**：`data:`/`blob:` 等非 http(s) 子资源仍允许；Firefox 额外禁掉 `about:blank` 以外的非 HTTP 文档导航并关闭 WebRTC。→ 判据：**跨引擎的白名单不等价**，同一策略要在目标引擎上复核。
 - **★解除只能走 close**：活动会话不能在线摘掉白名单，`--relaunch` 保留、`close` 移除；环境变量为空时 `close` 仍可用但打告警。→ 判据：**"放开限制"必须是显式的、可审计的重建动作**，不能靠传空值。
 - **提升层**：工具（网络围栏）/ 工作流（白名单上线检查）。触发词：all sub-resource requests、CDN allowlist、pages will break、worker fails closed、data URIs blobs allowed、relaunch keeps、close removes、blank env warning。
+
+## r1056B · "添加插件"本身就是一次执行：manifest 探针先跑一遍代码，来源形态决定你拿到的是什么（来源：agent-browser.dev/plugins 14,198B / `6008e10ffd46`，2026-12-03 r1056B 本轮实拉；逐串命中 `During add, agent-browser runs the package once and asks for plugin.manifest` / `name → npm package` / `@scope/name → scoped npm package` / `owner/repo → GitHub repository` / `--project` to write ./agent-browser.json instead (only used with --config)`）
+
+- **★安装动作会执行代码，审查必须发生在 add 之前**：`plugin add <ref>` 解析引用后**会把包跑一次**，向它要 `plugin.manifest`；没有 manifest 才退回手工 `--capability ... --no-manifest`。→ 判据：**"先装上再说"在插件体系里等于先执行一次陌生代码**——装前确认包名、发布者、版本，必要时在隔离环境里先跑；不要把 add 当纯配置写入。
+- **★引用形态决定信任面**：裸名=**npm 包**、`@scope/name`=**作用域 npm 包**、`owner/repo`=**GitHub 仓库**。→ 判据：**同名不同源是抢注的入口**——写清"我要的是 npm 还是 GitHub"，核对 owner；只在文档里写裸名，等于把来源交给解析规则。
+- **★项目级配置对插件是"死路"**：`plugin add --project` 写进 `./agent-browser.json`，但自动发现的项目配置**忽略 plugins（并告警）**，只有显式 `--config` 加载该文件时才生效。→ 判据：**"写进去了"≠"会加载"**——插件清单放用户级配置或受信 `--config` 文件，别指望项目自动发现。
+- **提升层**：工具（插件供应链）/ 工作流（安装前审查）。触发词：runs the package once、plugin.manifest、--no-manifest、name npm、scoped npm、owner/repo GitHub、--project only with --config、plugins ignored。
+
+## r1056B · 插件能力不可越级调用，launch.mutate 覆盖不到"已经在跑"的浏览器（来源：同上 `agent-browser.dev/plugins`；逐串命中 `plugin run can invoke command.run and custom capabilities, but it cannot invoke core capabilities or protocol request types directly` / `Use the dedicated command path for credential.read, browser.provider, and launch.mutate` / `The action string is plugin:<name>:<capability>` / `Launch mutators do not run for CDP connections or remote browser providers`）
+
+- **★通用入口不能替代专用入口**：`plugin run` 只能打 `command.run` 与自定义能力，**不能直接调 `credential.read` / `browser.provider` / `launch.mutate`**，核心能力必须走各自的专用命令路径。→ 判据：**"一个万能 run 口子"会把凭据与启动定制绕开策略门**；能力按入口分流，审计点才对得上。
+- **★策略名要能定位到"哪个插件的哪个能力"**：动作串是 `plugin:<name>:<capability>`，确认与拒绝都按这条粒度。→ 判据：**只按"插件"整体授权，等于给它的全部能力一次放行**；高风险能力要单独可确认。
+- **★启动改造只发生在本地启动路径**：CDP 连接与远程 provider 的浏览器**已经在外部跑**，`launch.mutate` 不会执行。→ 判据：**换到附加/云浏览器后，"装了 stealth 插件却没效果"是设计如此**——启动期能力要按连接模式重新盘点，不能假设随插件全局生效。
+- **提升层**：工具（能力路由）/ 工作流（连接模式能力矩阵）。触发词：plugin run cannot invoke core capabilities、dedicated command path、plugin:name:capability、launch.mutate skipped、CDP connections、remote browser providers。
