@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.18.0
+version: 1.19.0
 module: PI
 modules: PI
 ---
@@ -187,3 +187,15 @@ modules: PI
 - **★ref 的稳定性来自"页面没变"，不是"后端实现了稳定 ID"**：Ladybird 的 `@eN` 是浏览器自身元素引用并带 iframe 路径，同页多次快照保持；页面一变就报 stale。→ 判据：**"跨快照稳定"是有条件的承诺**，条件写在页面上，不是写在引擎上。
 - **★开放 shadow root 能进树，封闭的不能**：需要审封闭 shadow DOM 内部时，快照天然看不见，必须换手段（页面内脚本/组件暴露的测试钩子）。→ 判据：**快照覆盖不到的地方要显式列为盲区**，不能因为"快照里没有"就判定"页面上没有"。
 - **提升层**：工具（感知保真度分档）/ 可复用 Skill（跨引擎证据可比性）。触发词：roles and names computed、differ from Chrome、closed shadow roots not included、own element reference、iframe path、stale after change。
+
+## r1061A · 跨源 iframe 的点击是"坐标命中 + 接收者校验"：按盒模型取点，浏览器报出该点真正的接收者，不是 ref 就拒点（来源：agent-browser.dev/snapshots 9,070B / `814d1e1f5077`，2026-12-03 r1061A 本轮 `.md` 实拉；逐串命中 `takes the ref's press point from the browser's own box geometry` / `the browser then names the element and frame that would receive that exact point` / `the click is refused unless the receiver is the ref itself, an element inside it, a label for it, or the frame the ref embeds` / `Nested iframes are expanded up to 4 levels deep` / `Cross-origin iframes that block accessibility tree access and empty iframes are silently omitted` / `To scope a snapshot to a single iframe, switch into it first`）
+
+- **★同一进程的跨源帧没有自己的 CDP 会话，点击改走"几何点 + 命中测试"**：两个端口同一 host 这类跨源帧与主页面共享渲染进程，没有独立 CDP session；工具用浏览器自身盒模型算出按压点，再由浏览器命名"这个点会落到哪个元素/哪个帧"，**只有接收者是 ref 本身、其内部元素、它的 label、或它嵌入的 frame 时才放行**。→ 判据：**跨源点击的成功标准是"命中测试通过"，不是"命令返回成功"**——把坐标发出去不等于点到了目标；有遮挡层/悬浮广告时，拒点比误点更有价值。
+- **★嵌套帧只展开 4 层，看不见的帧静默省略**：快照会把 iframe 内容内联到 `Iframe` 节点下，ref 带帧上下文、无需先 switch frame 就能操作；但嵌套上限 4 层，跨源且阻断无障碍树访问的帧、空帧**直接不出现在快照里**（不报错）。要单帧作用域就先 `frame @e2` 再 `snapshot`，`frame main` 返回。→ 判据：**"快照里没有"要分成三种原因**——层级超限 / 跨源不可访问 / 空帧；否则会把"结构没展开"误判成"元素不存在"。
+- **提升层**：工具（跨源交互）/ 可复用 Skill（感知盲区分档）。触发词：press point、box geometry、receiver is the ref itself、click refused、expanded up to 4 levels、silently omitted、frame @e2、frame main。
+
+## r1061A · hint 不是可访问名：`find role --name` 与 stale-ref 恢复都只认 name，带 hint 的控件必须按 ref 操作（来源：同上；逐串命中 `A hint is not the accessible name` / `find role <role> --name and stale-ref recovery match on the name only, so act on these elements by ref` / `skipping values that look auto-generated` / `Iframe refs never get a hint` / `In --json output the hint sits in the snapshot text and the refs map keeps its empty name`）
+
+- **★hint 只解决"人/模型看得懂"，不解决"命令找得到"**：空名或与同快照内其他 ref 重名的控件，会在 ref 后附一段从 DOM 读出的提示，按固定顺序、有则拼接：`icon:`（SVG sprite `<use href="#…">`、`<svg>` 的 id、`data-icon`、图标库类名如 `lucide-trash`/`fa-heart`）→ `img:`（控件内图片文件名去扩展名）→ `data-testid:` / `name:` / `id:`（取第一个，**跳过看起来像自动生成的值**）→ `in:`（最近的表格行/列表项/article 文本）。→ 判据：**hint 是给人读的旁注，name 才是路由键**；拿 hint 里的文案去 `find --name` 必然找不到，必须回到 `@eN`。
+- **★hint 在每种快照模式默认开启，但不改 ref、也不改 refs.name**：JSON 输出里 hint 只出现在 `snapshot` 文本中，`refs` 映射的 `name` 仍为空；**iframe 内的 ref 永远不带 hint**。→ 判据：**解析 JSON 的脚本不能指望 `refs.name` 非空**；空 name + hint 是合法状态，脚本要按 ref 定位而不是按 name 建索引。
+- **提升层**：工具（元素定位契约）/ 可复用 Skill（快照解析）。触发词：hint is not the accessible name、match on the name only、act by ref、auto-generated、Iframe refs never get a hint、refs map keeps its empty name。

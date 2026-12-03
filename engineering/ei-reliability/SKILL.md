@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.07.0
+version: 3.08.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -887,3 +887,10 @@ version: 3.07.0
 - **★"时间用尽"要归为未验证，而不是验证失败**：`the run's time is up` **不把流程标为 unverified 的反面**（不判失败），它与"断言不成立"是两类结论。→ 判据：**报告里超时必须单独一档**（未完成/未验证），混进 failed 会让人去修一个没坏的东西。
 - **★超时时正在写的操作标 `outcome_unknown`**：可能已发出 → 停下等人工确认，不重试。→ 判据：**超时处置按"读/写"分叉**：读超时可以重读，写超时只能核对现场。
 - **提升层**：工作流（超时预算）/ 可复用 Skill（结论分档）。触发词：one clock、time left、time is up、not mark unverified、outcome_unknown。
+
+## r1061A · 内外两层超时谁先说话：内层 25s 必须早于外层 30s 地板，把外层调大等于让客户端先弃权（来源：agent-browser.dev/debugging 6,087B / `7e4e4b1ad941`，2026-12-03 r1061A 本轮 `.md` 实拉；逐串命中 `time out after 25 seconds by default` / `The CLI waits at least 30 seconds for the daemon's reply, so the daemon reports its own timeout error before the CLI gives up on the socket` / `Wait commands extend the CLI's read timeout to match their budget` / `Other commands keep the 30-second floor, so a value above 30000 can make a slow action outlive the CLI's read` / `Read-only commands such as snapshot, url, and get text are retried automatically` / `A command that changes the page or launches the browser is not re-sent after the daemon receives it ... fails with code outcome_unknown`)
+
+- **★默认值是一组"内层 < 外层"的配套数，不能单独改**：动作默认 25s，CLI 对 daemon 的读超时**至少 30s**，所以正常路径是 daemon 先报自己的超时错、CLI 再放弃 socket；`AGENT_BROWSER_DEFAULT_TIMEOUT` 调到 30000 以上，就变成 CLI 先弃权，动作还在跑。→ 判据：**改超时前先问"谁是外层"**；只调内层会把"可解释的 daemon 超时"换成"客户端读超时"。
+- **★wait 类命令会同步抬高外层，其它命令不抬**：wait 的 timeout 会把 CLI 读超时抬到与预算一致；其余命令保持 30s 地板。→ 判据：**"有的命令能等更久"是设计不是偶然**；给长动作加等待时，不能只改一个全局值。
+- **★只有只读命令自动重试；改页面/启浏览器的命令收到后绝不重发**：`snapshot`/`url`/`get text` 这类只读可重试；已到达 daemon 的写类命令可能已执行，失败码直接是 `outcome_unknown`。→ 判据：**重试资格按"是否可能已产生副作用"判**，不按"是否报错"判。
+- **提升层**：工作流（超时层级）/ 工具（重试资格）。触发词：25 seconds、at least 30 seconds、daemon reports before CLI、read timeout floor、above 30000、wait extends、read-only retried automatically、not re-sent、outcome_unknown。

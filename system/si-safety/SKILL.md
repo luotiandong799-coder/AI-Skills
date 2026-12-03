@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.23.0
+version: 1.24.0
 module: SI
 modules: SI
 ---
@@ -271,3 +271,10 @@ modules: SI
 - **★授权粒度是"单条写 + 一次性确认"，不是全局开关**：`--allow-write` 接受 `all` 或 write id 列表；未覆盖的写不静默发送，而是停下请求确认，`confirm` 一次只批一条；每条写还是策略动作 `flow_write:<id>`，可被 action policy 拒绝或要求二次确认。→ 判据：**批量放行等于放弃审计**；高风险写要能逐条拒。
 - **★写的失败语义按状态码分三类**：4xx（非 408）= 未被应用，可换层重发；5xx/408/重定向/2xx-非-JSON = `outcome_unknown`，**永不重发**；2xx-JSON 但形状不同 = `write_applied`，也不再发。写**从不跟随重定向**（307/308 即答案）。→ 判据：**"没收到响应"与"没执行"是两件事**；先查站点再决定，重试可能造成重复下单。
 - **提升层**：安全（写入授权）/ 工作流（失败分类）。触发词：explicit vs suspected write、logout/delete/remove GET、--allow-write ids、approves one write at a time、flow_write:、never follows redirect、4xx not applied、outcome_unknown、write_applied。
+
+## r1061A · 归属不明的历史登录态：保留、核实、移出托管目录，绝不"按最新/按像的"加载（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1061A 本轮 `.md` 实拉；逐串命中 `Preserve the files, including any backups` / `Verify each file's owner from your own records. If you cannot confirm ownership, keep the file preserved and do not load it.` / `Move each reported ambiguous file to a secure location outside the managed sessions directory` / `Keep its filename and suffix, including .json.enc or .json.enc.previous` / `Encrypted files require the original AGENT_BROWSER_ENCRYPTION_KEY in the daemon's environment` / `display suggests ... could not be confirmed` / `reports it rather than picking one`）
+
+- **★"看起来像我的"不是归属证据**：当历史状态文件无法唯一对应到当前会话（旧的默认命名、多份备份、display 只能"暗示"），工具**报告而不挑一个**；处置顺序写死：① 原样保留文件和备份；② 用自己的记录核对每个文件属主，**核不实就不加载**；③ 把每个被报为 ambiguous 的文件移到托管目录之外的安全位置；④ 确认属主后才 `state load <path>` 显式加载。→ 判据：**登录态是凭据不是缓存**——自动挑一个等于把别人的账号登进你的会话；"先保留"永远优于"先清理"。
+- **★移动时必须保留原文件名与后缀**：`.json.enc` 与 `.json.enc.previous` 的后缀是解密/回滚语义的一部分，改名会让加密文件再也读不出来；加密状态还依赖 daemon 环境里的**原始** `AGENT_BROWSER_ENCRYPTION_KEY`，换 key 等于把文件作废。→ 判据：**迁移加密状态要"文件 + 后缀 + 原 key"三件套一起保留**；只搬文件不搬 key 是最常见的"备份了但恢复不了"。
+- **★歧义期的清理动作要冻结**：原文明确 `Avoid cleanup commands while you determine ownership`——在归属未定前跑 `state clear` 一类清理，会把待核实的证据一并删掉。→ 判据：**排障期间的"清理"要等归属结论**，否则你删掉的正是唯一能定位问题的东西。
+- **提升层**：安全（凭据归属）/ 工作流（恢复顺序）。触发词：ambiguous legacy state、Preserve the files、verify owner、do not load it、outside the managed sessions directory、.json.enc.previous、AGENT_BROWSER_ENCRYPTION_KEY、avoid cleanup commands。
