@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.162.0
+version: 1.163.0
 module: VI
 modules: VI
 ---
@@ -321,3 +321,9 @@ modules: VI
 - **★最容易被误读的两档要显式写反直觉说明**：绿=**被选中的检查通过**，不等于目标结果复现；蓝=**未执行**，不是失败。→ 判据：**图例里对"绿"和"蓝"各写一句"它不表示什么"**；只写"它表示什么"不足以阻止读者过度解读。
 - **★部分完成要带观测值**：`partial training · observed loss 0.038893` 比"部分完成"有用得多。→ 判据：**每个非终态都要附一个可核对的数或产物**，否则无法判断"部分"到底到哪。
 - **提升层**：工作流（评测报告）/ 工具（状态枚举）。触发词：selected checks passed、not executed、read only、partial、blocked、decision needed、green is not reproduction。
+
+## r1053B · 评估集分两阶段长：先小样本肉眼比对到可发布，再用生产执行扩充；每个 bug 的输入必须入集（来源：docs.n8n.io/advanced-ai/evaluations/overview/ 511,525B / `d7ec69b81f9d`，2026-12-03 r1053B 实拉；逐串命中 `it often makes sense to generate just a handful of examples. These can be enough to iterate the workflow to a releasable state` / `You can visually compare the results ... without setting up formal metrics` / `it's easier to build a bigger, more representative dataset from production executions` / `When you discover a bug, you can add the input that caused it to the dataset` / `it's important to run the whole dataset over the workflow again as a regression test`）
+- **★早期不要先建指标**：少量样本（handful）肉眼比对，足以把流程迭代到可发布/POC；样本多了、看不过来了才上指标。→ 判据：**案例数 < 人工可逐条看完的量级时，先比对再谈 metric**；一上来就搭评分体系是过早工程化。
+- **★数据集从生产执行里长**：上线后用真实执行扩充，代表性来自线上分布而不是自己编。→ 判据：**评估集里"线上来的"占比**要能说清；全是手写样例，覆盖的是想象而非现实。
+- **★每个 bug 都要"输入入集 + 全量回归"**：修完必须把整集跑一遍，而不是只跑修的那条。→ 判据：**修复提交附"新增案例 + 全量回归结果"**；只跑单例的修复会把回归留给下一个人。
+- **提升层**：工作流（评估集运营）/ 可复用 Skill（回归门）。触发词：handful of examples、visually compare、releasable state、from production executions、add the input that caused it、whole dataset as a regression test。

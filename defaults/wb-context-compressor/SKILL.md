@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.978.0
+version: 3.979.0
 module: CI
 modules: CI
 ---
@@ -5316,3 +5316,9 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 - **★bootstrap 的生命周期 = 会话启动 + 每次压缩之后**：技能引导语（"先查有没有相关技能"这类元指令）**在启动注入一次不够**——**压缩会把开头的引导段落折叠掉**，之后模型就不再自查技能。正确做法是**在压缩完成事件上再注入一次**。→ 判据：**"用着用着就不按流程走了"先查压缩点**，不是模型变懒。
 - **★没有压缩后钩子的宿主，长会话的补救是"换会话"而不是"再提醒一次"**：原文给的处置是**开新会话**。→ 判据：**引导语丢失是不可逆的上下文损失**，靠对话里补一句"记得用技能"只能撑几轮，且会再次被压缩；能在系统层重注入就重注入，不能就尽早分段。
 - **提升层**：工具（压缩后注入点）/ 工作流（长会话分段策略）。触发词：post-compaction hook、bootstrap 重注入、using-superpowers、压缩后失忆、skills stop triggering、开新会话。
+
+## r1053B · 用"项目术语表"把长描述压成一个词：省的是每次会话的思考 token，不是一次回复的字数（来源：raw.githubusercontent.com/mattpocock/skills/main/README.md 16,461B / `345041d56cf1`，2026-12-03 r1053B 实拉；逐串命中 `There's a problem when a lesson inside a section of a course is made "real" (i.e. given a spot in the file system)` → `There's a problem with the materialization cascade` / `With a ubiquitous language, conversations among developers and expressions of the code are all derived from the same domain model` / `the agent also spends fewer tokens on thinking, because it has access to a more concise language`）
+- **★压缩单位是"概念"不是"句子"**：把"课里某节被置为真实（在文件系统里分到位置）"这类反复出现的解释，收敛成一个项目内专名（materialization cascade）。→ 判据：**同一件事第二次被用另一种说法解释时，就该入表**；压缩后一句话里不再需要括注。
+- **★术语表要落成文件、跨会话复用**，而不是塞进某次提示词：CONTEXT.md / glossary 随项目走，术语一致 → 变量/文件命名一致 → 代码库更易被 agent 导航。→ 判据：**新会话能否零解释读懂旧记录**；读不懂说明词表没落地或没被引用。
+- **★省的是"思考 token"**：词更短 → 推理链更短 → 同样任务消耗更少。→ 判据：**对比同一任务的推理长度**，只减输出字数而推理仍绕，说明只做了措辞美化。
+- **提升层**：模型（推理 token）/ 可复用 Skill（项目词表）。触发词：ubiquitous language、materialization cascade、shared glossary、fewer tokens on thinking、CONTEXT.md。

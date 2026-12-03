@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.152.0
+version: 1.153.0
 module: CI
 modules: CI
 ---
@@ -550,3 +550,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★三个正交旋钮：范围、深度、密度**：`-s` 限定区域（减少无关分支）、`-d` 限层深（砍掉深层嵌套）、`-c` 去空结构（去壳）；`-u` 是唯一"加信息"的开关，按需开。→ 判据：**压缩先砍范围，再砍深度，最后才砍密度**；顺序反了会先丢掉关键上下文。
 - **★压缩后要保留"定位锚"**：无论怎么裁，元素编号/选择器/标题必须还在，否则省了 token 却没法执行。→ 判据：**裁剪产物的可用性检验=能否直接对其中一项发起操作**。
 - **提升层**：工具（抓取档位）/ 可复用 Skill（上下文预算）。触发词：interactive snapshot、compact、depth、selector scope、include urls、minimal operable set。
+
+## r1053B · 给模型看的结构化结果优先"紧凑文本树"，不是 JSON、更不是原始 DOM（来源：agent-browser.dev/introduction 260,306B / `7255ae5365c2`，2026-12-03 r1053B 实拉；逐串命中 `Compact text output uses fewer tokens than JSON, designed for AI context efficiency` / `Text output uses ~200-400 tokens vs ~3000-5000 for full DOM` / `Ref-based: Snapshot returns accessibility tree with refs for deterministic element selection`）
+- **★同一份结构有三种表示，选最省的那种**：紧凑文本树 ≈200-400 token，完整 DOM ≈3000-5000 token，**差一个数量级**；JSON 居中且引号/括号都是纯开销。→ 判据：**先算"这份结构要占多少 token"再决定格式**；默认塞 JSON/DOM 等于开局就用掉一半预算。
+- **★树要带"可引用编号"才有用**：每节点一个 ref，后续操作引用编号，不再回查原结构。→ 判据：**省 token 后还能否直接发起下一步操作**；不能，就只是摘要不是可用表示。
+- **★"给模型看"与"给程序读"分开**：程序间交换用 JSON，进上下文用紧凑文本。→ 判据：**同一数据两种序列化并存时，进 prompt 的那份必须是文本版**。
+- **提升层**：工具（输出序列化）/ 可复用 Skill（上下文预算）。触发词：compact text output、fewer tokens than JSON、200-400 vs 3000-5000、accessibility tree with refs、deterministic element selection。
