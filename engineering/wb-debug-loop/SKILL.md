@@ -1,8 +1,8 @@
 ---
 name: wb-debug-loop
 description: >-
-  有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档
-version: 1.406.0
+  有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
+version: 1.407.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -728,3 +728,19 @@ modules: RI,TI
 - **★跨域点击有"接收者校验"，不是按坐标盲点**：同 renderer 的跨域 frame 没有独立 CDP 会话时，用浏览器自身的 box geometry 取按压点，再让浏览器报出"这个点会落到谁身上"，**只有当接收者是该 ref 本身、其内部元素、其 label 或它嵌入的 frame 时才执行**。→ 判据：**跨域点击失败并点名接收者，是保护而不是 bug**；遇到就说明坐标/层级判断错了，别改成坐标点击绕过。
 - **★要看单个 frame 就先切进去**：`frame @e2` 后快照只含该 frame，`frame main` 返回主框架。→ 判据：**范围化采集优于全量猜层级**；大页面里先切 frame 再取快照，输出和判断都更稳。
 - **提升层**：工具（iframe 感知边界）/ 工作流（frame 定位顺序）。触发词：nested iframes 4 levels、silently omitted、cross-origin blocks accessibility tree、presentational iframe same role、box geometry press point、receiver refused、frame main。
+
+## r1058A · 诊断缓冲是有配额的环形日志：条数、字节、单条三重上限都会先丢最旧证据（来源：agent-browser.dev/debugging 6,087B / `7e4e4b1ad941`，2026-12-03 r1058A 本轮 `.md` 实拉；逐串命中 `keeps the latest 1,000 console messages and the latest 1,000 page errors` / `drops the oldest sooner once either set holds about 8 MiB` / `keeps up to 64 KiB of text, and longer text ends with ...[truncated N bytes]` / `arguments of a console message that hold more than 64 KiB are replaced by a single note` / `include logs and uncaught exceptions from cross-origin iframes on the active tab while keeping background tabs isolated`）
+
+- **★三重配额各自独立触发，先到先丢**：console 与 errors 各保留**最近 1000 条**；任一集合到**约 8 MiB** 就提前丢最旧；单条只留 **64 KiB**，超出以 `...[truncated N bytes]` 结尾；单条参数超 64 KiB 会被**整条替换成一句说明**。→ 判据：**"日志里没有"可能只是被挤掉了**——复现前先落盘（`console > run.log`），看到截断标记就标注"证据不完整"，不得拿半截堆栈下根因结论。
+- **★跨域 iframe 的日志会并入当前标签，后台标签隔离**：当前 tab 内跨域 iframe 的 console 与未捕获异常都会出现在 `console` / `errors` 里，但后台 tab 不会串进来。→ 判据：**多标签并行时先确认日志归属**；怀疑串台就用 `console --json` 看 raw CDP 参数与执行上下文，而不是按出现顺序猜。
+- **★`--json` 与文本输出是两种用途**：需要对象预览、raw CDP 参数、写自动诊断脚本时用 `console --json`；只需要"页面报了什么"时用默认文本，别让结构化噪声淹没判断。→ 判据：**人读用文本，程序断言用 JSON**，混用会让脚本依赖不稳定的渲染格式。
+- **★每轮复现前先 `console --clear` / `errors --clear`**：缓冲区是会话级的，上一用例的报错会混进本轮。→ 判据：**"清空 → 复现 → 读取"是固定三步**；跳过清空，等于在污染的基线里找新增。
+- **提升层**：工具（诊断缓冲边界）/ 工作流（复现取证的固定顺序）。触发词：1,000 console messages、8 MiB、64 KiB、truncated N bytes、arguments replaced by a note、cross-origin iframes included、background tabs isolated、console --json、console --clear。
+
+## r1058A · 对话框默认"两类自动、两类必须显式"：自动接受会把"本应阻断"测成静默通过（来源：同上 `agent-browser.dev/debugging`；逐串命中 `alert and beforeunload dialogs are automatically accepted so they do not block the agent` / `confirm and prompt dialogs still require explicit handling` / `--no-auto-dialog or AGENT_BROWSER_NO_AUTO_DIALOG=1` / `command responses include a warning field with the dialog type and message` / `dialog accept "prompt text"`）
+
+- **★默认策略按对话框类型分档**：`alert` 与 `beforeunload` **自动接受**；`confirm` 与 `prompt` **必须显式** `dialog accept` / `dialog dismiss`。→ 判据：**"命令没卡住"不代表没有对话框**——confirm/prompt 挂起时不是自动通过，而是等你处理；脚本里必须先判类型再决定接受还是取消。
+- **★要验证"拦截本身"就必须关掉自动**：`--no-auto-dialog` 或 `AGENT_BROWSER_NO_AUTO_DIALOG=1` 可关闭自动接受。→ 判据：**测 beforeunload 防丢失、confirm 双分支时，自动接受会让"应被拦住"变成"直接走了"**，用例全绿但功能没验；这类用例默认关自动。
+- **★挂起信号在 `warning` 字段里，不要等超时**：有 pending dialog 时命令响应带 `warning`（含类型与消息），据此立即 `dialog accept` / `dialog dismiss` 恢复。→ 判据：**把 warning 当"可忽略提示"会让后续命令全部排队到超时**；见到 dialog 类型就当场处置。
+- **★prompt 的接受要带文本**：`dialog accept "prompt text"` 才能把值填进去，空 accept 只确认不填值。→ 判据：**测表单提交类流程时，先断言 prompt 文案再决定填什么**，否则测的是空输入分支。
+- **提升层**：工具（对话框策略）/ 工作流（阻断类验收）。触发词：alert beforeunload auto accepted、confirm prompt explicit、--no-auto-dialog、AGENT_BROWSER_NO_AUTO_DIALOG、warning field dialog type、dialog accept prompt text。
