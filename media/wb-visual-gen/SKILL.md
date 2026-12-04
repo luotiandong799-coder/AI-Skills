@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.20.0
+version: 1.21.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -279,3 +279,12 @@ modules: PI
 - **★冷门题材先查参考再统一风格，QA 五查收尾**：模型 logo、技术术语、科学装置、历史物件、管理框架等，**先补事实与视觉线索**再转风格，避免画错结构或张冠李戴；交付前查五项——**中文标签、数据、裁切、参考准确性、目标尺寸下的可读性**（如 3:4 卡片缩放后小字是否还认得出）。→ 判据：风格统一是最后一步，不是第一步；**先对事实，再对好看**。**提升层**：工作流（事实核验 + 交付验收）。
 
 触发词：解释图、带字配图、中间那张图、图表重画、语义骨架、参考图、配图 QA。
+
+## r1076A · 设计语言的证据分级：仓库能定"规范值/归属/意图"，URL 只能定"可观察值"（来源：GitHub `ibelick/skills`·`skills/create-design-md/SKILL.md` 16,208B / `adba4fa94a9c`，2026-12-04 r1076A 实拉；逐串命中 `Record the design language that governs it, not every value that happens to exist` / `Repository evidence may establish normative values, token names, component ownership, and documented rationale` / `URL evidence may establish only observable visual patterns and computed values` / `It cannot establish internal token names, component ownership, undocumented rationale` / `role → value → source → scope → recurrence → confidence` / `Do not convert repetition, local styling, or visual preference into product intent` / `Screenshots may support interpretation but cannot establish exact values by themselves` / `The generated document is private until validation passes`）
+
+- **★先给证据分级，再谈"规范"**：**仓库/源码证据**能立规范值、token 名、组件归属、有书面记录的理由；**URL 渲染证据**（DOM、computed styles、公开加载的样式表，桌面与移动两个宽度）只能立**可观察的视觉模式与计算值**，**不能反推内部 token 名、组件归属、没写下来的意图**；**截图只能辅助解释，单靠截图不能确立精确值**。→ 判据：**有源码就别用 URL 猜**；把"页面上看到的值"当"设计系统的规范值"，下游生成会继承一个假契约。**提升层**：工作流（证据分级）/ 模型（不越证据下结论）。
+- **★每个候选走六元组，再按规则裁掉**：`role → value → source → scope → recurrence → confidence`；**不确定的、局部且无契约的、与实现无关的候选直接省略**；仓库模式与 URL 模式**共用同一套扁平 token 名与 schema**，不因来源不同再造第二套。→ 判据：**没有 source/scope 的值不是设计语言，是采样噪声**。**提升层**：可复用 Skill（证据记录格式）/ 工作流。
+- **★不把"重复出现"升格为设计决策**：重复、局部样式、个人偏好都不是产品意图；`draft / proposal / migration / task list` 描述的是**未来意图**，除非**已接受且仍然现行**；**没有设计文档本身不是缺陷**。→ 判据：**"到处都是这么写的"只能证明它常见，不能证明它被决定过**；升格会把事故固化成规范。**提升层**：模型（意图推断边界）/ 工作流。
+- **★草稿在 lint/export 通过前是私有的**：不展示、不摘要、不交付；校验报形状错误就重写 frontmatter 再跑，某类别修不好就**删掉并报"omitted"**，不许带着坏 schema 交付。→ 判据：**先展示后校验=让用户评审一个会被推翻的版本**，返工成本高于多等一次 lint。**提升层**：工作流（交付门）/ 工具（校验）。
+
+触发词：设计语言证据分级、仓库证据 vs URL 证据、token 名不可反推、六元组、recurrence、不把重复当意图、DESIGN.md、草稿校验前私有。

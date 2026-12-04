@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -202,3 +202,16 @@ modules: VI
 - **★降级要"轻"，不要"重 polyfill 或旧库"**：能力缺失时给最小 fallback（特性检测 + 简化实现），不引入整包 polyfill。→ 判据：**为 2% 的旧浏览器背 200KB 依赖，是拿多数用户的性能补贴少数场景**；轻降级把成本关在缺口内。**提升层**：工作流（兼容策略）/ 工具（特性检测）。
 - **★现代化要用扫描证据定位，不凭印象**：跑 `legacy-scan` 一类检查列出命中的旧模式文件与行，再按清单改；改完复跑看命中是否下降。→ 判据：**"感觉该升级了"无法验收**；以命中数为前后指标，现代化才有完成定义。**提升层**：工具（扫描）/ 工作流（前后对比）。
 - **提升层**：模型（原生优先）/ 工具（特性检测、legacy-scan）/ 工作流（轻降级、命中数验收）。触发词：legacy patterns、native platform first、responsible fallbacks、no heavy polyfill、legacy-scan。
+
+## r1076A · UI 审计三证门槛：契约 / 运行时 / 唯一改法，缺一不出报告（来源：GitHub `ibelick/skills`·`skills/improve-ui/SKILL.md` 7,830B / `fa2ac808f6d9`，2026-12-04 r1076A 实拉；逐串命中 `Keep a candidate only when all three proofs exist` / `Cite a binding design decision for this property and scope` / `do not establish a contract` / `Prove that the cited owner, value, or behavior reaches the affected surface through the traced runtime path` / `State one change required by the evidence` / `the correction requires inventing product intent, reject the candidate` / `try to falsify each candidate` / `Stop at three` / `No supported findings were found.`）
+
+- **★候选不等于发现，必须同时过三证**：①**契约**——该属性、该范围上有绑定的设计决策，或同一任务内用户可见呈现/文案的直接矛盾；`prefer`、`generally`、名字、省略、重复、"没有例外记录"都**不构成契约**。②**运行时**——证明被引用的 owner/值/行为确实沿追踪到的渲染路径到达受影响表面；**不比较不同归属层、不同生命周期状态**。③**唯一改法**——能说出一个由证据要求的改动，并点名要复用的 token/变体/原语；**证据定不出正确选择、方案里含"或"、需要发明产品意图 → 直接丢弃**。→ 判据：**"看起来不一致"是可复现 bug 的起点，不是结论**；三证缺一，报出来就是让执行者去猜产品意图。**提升层**：工作流（审计判据）/ 可复用 Skill。
+- **★报之前先自我反证一轮，按六种理由删**：重开每条被引来源试图证伪——问题与引用实现不完全对应 / 规则不管该属性与该表面 / 反证显示差异是有意为之 / 证据支持多个改法 / 改法在发明意图 / 另一条 finding 是同一根因。**只有活下来的才进表**。→ 判据：**审计的产出质量由删掉多少条决定**，不是由报出多少条决定。**提升层**：工作流。
+- **★最多报 3 条，按"证据强度→用户影响→覆盖面→修复成本"排序，且不凑数**：没有存活项就写 `No supported findings were found.` 与 `No supported recommendation.`。→ 判据：**"必须给点建议"会逼出伪发现**；敢交白卷才是可信审计。**提升层**：工作流 / 可复用 Skill。
+- **★范围先收敛再追路径，不靠全仓搜差异**：选**一个可部署应用 + 一个一致的 surface family**（代表一个主任务），从 routes/layouts 沿**真实渲染路径**追 compositions→共享组件→变体→解析后的 token→样式；连接只能由渲染、import、props、解析后的配置、CSS 继承或表面加载的生成物证明——**同名、相似 token、仓库邻近、概念相关都不算连接**；无关应用、预览器、配置器、生成注册表、遗留系统、企业变体一律排除。另：**接入性与 HTML/ARIA 语义类发现未获明确要求时不报**；修正主要改变"行为是否可用"而非"呈现"的，也不属于设计发现。→ 判据：**审计范围是一个表面，不是整个仓库**；全仓 grep 只会把"实现差异"误报成"设计漂移"。**提升层**：工作流（范围与证据链）。
+
+## r1076A · 审计与执行分离：只读产出"自包含计划"，一份计划对一个决策（来源：同上 `improve-ui/SKILL.md` 7,830B / `fa2ac808f6d9`，2026-12-04 r1076A 实拉；逐串命中 `Strictly read-only on product source` / `Create or edit files only under `design-plans/`` / `Do not install dependencies, run formatters, commit, push` / `Make every plan self-contained; its executor has no context from the audit or conversation` / `Write one plan per selected change, never one per symptom` / `If asked to fix or improve directly, offer a plan; never implement it`）
+
+- **★审计只读、执行另起**：审计阶段不改产品源码，只在 `design-plans/` 下写计划；不装依赖、不跑 formatter、不 commit/push、不动工作树、不顺手更新设计文档（要改文档就写进计划交给执行者）。→ 判据：**审的人动手改，证据链就断了**——改动一旦混进审计，无法再区分"观察到的问题"与"我改出来的问题"。**提升层**：工作流（职责分离）/ 工具（只读边界）。
+- **★计划必须自包含**：执行者**看不到审计过程与对话**，每份计划要写清精确文件与 owner、要复用的 token/变体/原语与范例、受影响表面、以及怎么验证；否则执行者只能猜，等于把审计结论丢了一半。→ 判据：**计划的验收标准是"换一个 agent 也能照做"**。**提升层**：可复用 Skill（交接契约）/ 工作流。
+- **★一份计划对一个"被选中的决策"，不是对一个症状**：同一决策引发的多处症状合并成一份计划；报完 findings 停下来问用户要落哪条，用户已指定就按该范围走；被要求"直接改好"时**只给计划，不实施**。→ 判据：**按症状开计划=同一处改 N 遍还互相打架**。**提升层**：工作流。
