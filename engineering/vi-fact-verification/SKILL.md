@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。当任务涉及事实声称、外部来源引用、数据/计算结果核对、代码或文件改动验收、或"判断任务是否真正完成"时调用。落实独立性原则与来源分级，识别未经证实的结论，给出"真/误导/夸大/缺证据/假"评级。注意：EI 的 CCS 验"执行过"，VI 验"对不对"——二者互补不重复。
 module: VI
 modules: VI,EI
-version: "1.8.0"
+version: 1.9.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -169,3 +169,15 @@ version: "1.8.0"
 - **★弱信号的成立条件要写死**：专利**只有在"对公司反常"或"描述尚未发布/宣布的东西"时**才算信号；招聘岗**只有"暗示未宣布之事"时**才算。→ 判据：**默认把专利/招聘当噪音**，只有满足反常性或"未发布"两个条件之一才升级为证据；否则一家公司每月几十件专利会把所有结论都"预测"一遍。
 - **★弱证据只能做"值得一查"的线索，不能直接下结论**：它们的价值是**给假设排序**，不是证明假设。→ 判据：报告里把这类信号单列并标"推测"，与已发生事实分开；要升级为结论，必须再找到发布记录、采购/合作公告等直接证据。
 - **提升层**：工作流（弱信号门槛）/ 可复用 Skill（"反常或未发布才算信号"）。触发词：Patent Secret Signal、out of character、not shipped or announced、Jobs Page Secret Signal、弱证据只做线索。
+
+## r1081A · 来源状态账：八个失败态都不等于"没有"，计数也不等于结果（来源：GitHub `mvanhorn/last30days-skill`·`skills/last30days/SKILL.md` v4.9.0（SHA `2b8f766f201ca240f87cf7601aee405863ad66a1`），2026-12-04 r1081A 一手实拉；逐串命中 `no-results` means clean completion with zero matches / `partial`, `rate-limited`, `auth-failed`, `unreachable`, `timeout`, `schema-drift`, `skipped-unconfigured`, and `error` do not establish that a source was quiet / Never say "nothing on X/Reddit/YouTube" for those states / The footer has counts, not outcomes）
+
+- **★否定结论只允许建立在 `no-results` 上**：只有"干净跑完且零命中"才能说这个源没有内容；`partial / rate-limited / auth-failed / unreachable / timeout / schema-drift / skipped-unconfigured / error` 八种状态全都属于"没覆盖到"，不能支撑"没有"。→ 判据：**"没搜到"与"没搜成"是两种证据**——把限流、鉴权失败、超时写成"该平台无讨论"，是把缺口洗成了结论。**提升层**：模型（否定结论的成立条件）/ 工作流（来源状态台账）。
+- **★来源计数是产量，不是结果**：footer 里的条目数只说明返回了多少条，不说明每个源成功还是失败；必须逐源读 `Partial Coverage` 与 `source_status`，不能用"10 源 200 条"掩盖其中 8 源被限流或鉴权失败。→ 判据：**总数好看时最容易漏掉覆盖缺口**；报告里按源列"成功/零命中/失败态"三列，失败态单独标"未覆盖"，不折算成零。**提升层**：工具（状态字段）/ 可复用 Skill（报告覆盖度模板）。
+
+## r1081A · 一手证据优先：本人发言是一等证据，互动关系在零赞时也成立（来源：同上 SKILL.md；逐串命中 `First-Party Posts are First-Class Evidence` / weigh the subject's own `from:{handle}` posts as primary signal / `interaction:→@handle` denotes the subject's reply/mention and is a relationship signal even at near-zero engagement / Do not substitute third-party coverage for the subject's available voice / if identity is uncertain, say so）
+
+- **★研究人或组织，先取本人/官方在窗口内的原话**：第三方报道只能补充，不能替代当事人可获得的发言；要说"本人安静"，必须拿出"已检查且窗口内无帖"的证据，否则列出未检查的源。→ 判据：**用别人的转述代替本人声音，等于把二手解读当一手事实**。**提升层**：工作流（取证顺序）/ 模型（证据层级）。
+- **★互动是关系信号，不按热度过滤**：`interaction:→@handle`（本人的回复或提及）即使接近零赞也说明真实关系；排序可以按投入度，但关系边要单列，不能因为互动量低就丢掉。反过来，任何一条无法确认是同一人的内容都不得采用，宁可标"身份未核实"。→ 判据：**热度决定"多少人看见"，互动决定"谁和谁有关系"**——两者混在一张榜里会同时误判影响力与关系。**提升层**：工作流（关系边单列）/ 可复用 Skill（人物研究取证表）。
+
+触发词：source_status、no-results、partial coverage、rate-limited、auth-failed、schema-drift、skipped-unconfigured、计数不是结果、否定结论、first-party、from:handle、interaction:、关系信号、身份未核实。
