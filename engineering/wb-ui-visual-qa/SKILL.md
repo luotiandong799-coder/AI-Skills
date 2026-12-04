@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.22.0
+version: 1.23.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -257,3 +257,13 @@ modules: VI
 - **★多模态反馈三律：因果、同帧、克制**：反馈要挂在真正的因果事件上（开关翻转、吸附归位那一刻），视觉/声音/触觉必须**同一帧**触发——中间夹一个 CSS transition 就会拖后，幻象立刻破；只给成功、错误、提交、吸附这类有意义的时刻加，满屏都反馈等于训练用户忽略。→ 判据：**声音比动画晚半拍，就是没同帧**；每个点击都带震动，重要反馈反而没人注意。**提升层**：模型（反馈取舍）/ 可复用 Skill（交互基线）。
 
 触发词：material weight、translucent stacking、backdrop-filter、scroll edge fade、materialize、letter-spacing per size、leading inverse、rem spacing、Dynamic Type、prefers-reduced-transparency、prefers-contrast、relativeVelocity、same frame feedback、haptics。
+
+## r1082B · 掉帧诊断：先问动的是哪一级属性、跑在哪个线程（来源：GitHub `emilkowalski/skills`·`skills/animation-performance/SKILL.md`（SHA `c7dd441dde8d597c877e851ed9f9601249351591`），2026-12-04 r1082B 本轮实拉；逐串命中 `16.7ms` / `8ms` / `Composite only` / `Layout + paint + composite` / `JavaScript always runs on the main thread` / `motion 14.2+` / `Add it only once you see the shift or measured dropped frames` / `Keep animated blur under 20px`）
+
+- **★帧预算按最小档算，不按手边机器算**：60fps 每帧 16.7ms（1000/60），120Hz 屏只有 8ms——手机和不少笔记本都是 120Hz，按 8ms 设计。复杂页面一次重排可超过 100ms，那不是掉一帧，是掉十几帧。→ 判据：**"我这台很顺"不构成结论**；报告里必须分开写"读代码确认的"和"需真机录屏确认的"，并在中端真机上远程调试，桌面 CPU 降频模拟不了弱 GPU 和内存压力。**提升层**：模型（性能判断）/ 工作流（验收口径）。
+- **★属性分三级成本，先降级再谈优化**：合成级 `transform`/`opacity` 最便宜；绘制级 `box-shadow`/`border-radius`/`color` 每帧重绘；布局级 `width`/`height`/`padding`/`margin`/`top`/`left` 最贵，一个元素变大会带动周围全部重排。换法：宽高/内边距长大→`scale()`；`top/left/margin` 位移→`translate()`；`display/visibility` 切换→`opacity` + 结束后 `visibility: hidden`；`box-shadow`→`filter: drop-shadow()`（Chrome 走合成，其他引擎可能仍重绘，需实测）。→ 判据：**开着侧栏时整页跟着重排，就是动了 `margin-left`**；阴影动画卡顿，多数是把 `box-shadow` 当成了便宜属性。**提升层**：工具（属性替换表）/ 工作流（诊断顺序）。
+- **★先问动画跑在哪个线程，"JS"不等于"主线程"**：`requestAnimationFrame` 驱动的（GSAP、Motion 的 layout 动画）永远在主线程，主线程一忙就迟到；CSS transition/keyframes 与 WAAPI 可被硬件加速，页面在取数/注水也不受影响。Motion 14.2+ 才把 `x/y/scale/rotate` 简写合并成一条加速 `transform`，旧版要写完整 `transform: "translateX(100px)"`；`layout`/`layoutId`/`onUpdate`/`useTransform`/拖拽值恒在主线程。→ 判据：**掉帧只发生在导航、加载、 hydration 期间，就是线程冲突**，把这段动画挪到 CSS/WAAPI，而不是加 `will-change`；Vercel 仪表盘的 tab 指示器就是导航时用共享布局动画掉帧、改 CSS 后恢复。**提升层**：工具（驱动选型）/ 模型（线程归属）。
+- **★`will-change` 是最后一步，不是第一步**：只在真的看到起止位移 1px，或实测掉帧后才加——浏览器本来就会提升在动 `transform`/`opacity` 的元素，常规路径上加了等于白占显存；只加在真正做动画的元素上，绝不上 `*` 或大容器，图层越大合成越贵。→ 判据：**一上来先撒 `will-change` 再谈"好像顺了"不算诊断**；每修一处都要说清命中的是哪条原因（属性错级/主线程忙/每帧重渲染/继承变量/模糊过大）。**提升层**：工作流（修复顺序）/ 工具（GPU 图层）。
+- **★动画里的模糊压在 20px 以内**：`filter: blur()` 一高就贵，Safari 尤甚；交叉淡入用 2–5px 就够软化，别用 20px 以上去做"毛玻璃感"的过渡。→ 判据：**只有加了模糊的那版掉帧、去掉就好，先量 blur 半径**，不要先怀疑库。**提升层**：工具（参数上限）。
+
+触发词：frame budget、16.7ms、8ms、composite only、layout property、scale instead of width、drop-shadow、main thread、WAAPI、motion 14.2、will-change last、blur 20px。
