@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.15.0
+version: 2.16.0
 agent_created: true
 module: OI
 modules: OI
@@ -664,3 +664,12 @@ modules: OI
 - **★按 turn 计费不按消息计**：一个参与者回合可能因分片、预览、消息工具发出多条物理消息，协调器不计这些条数。→ 判据：**用"agent run 数"当预算单位**；用消息条数计，长回复会被当成多次参与。
 - **★内部续跑要有独立身份，但不能改传输层阈值**：内部 continuation 用独立身份，避免被普通入站去重误吞；它不改变平台侧 bot 配对护栏的阈值，也不替代渠道准入策略。→ 判据：**"内部续跑"是旁路不是豁免**——绕过自己去重可以，绕过对外防环不行。
 - **提升层**：工作流（群聊多 agent 扇出上限）/ 工具（轮次与槽位参数）/ 可复用 Skill（多 agent 同答的预算清单）。触发词：maxRounds、maxTurns、4 rounds 32 turns、slots reserved before parallel launch、in-memory budget、cannot resume after restart、continuation identity、participant turn。
+
+## r1087A · 编排树的三条硬规矩：合并也是任务、默认配验证者、量化声明必须能复跑（来源：GitHub `cursor/plugins`·`orchestrate/skills/orchestrate/references/planner.md`（SHA `d8ea8fe616daee83e4f028c91b485567cbefad5f`）+ 同目录 `SKILL.md`（SHA `ff7fc8e3abea9f917b16090a374bf7b86130c4a7`），2026-12-05 r1087A 经 GitHub connector 实拉；逐串命中 `Merges are tasks` / `Default to verifiers` / `Add measurements[] for quantitative claims` / `Keep fan-in small` / `Set it to false when those artifacts should stay local` / `Exit code 100 means a planned checkpoint restart`）
+- **★合并本身就是任务，planner 不许亲自 merge**：把"合哪几个分支、冲突时按什么意图解、合完怎么验"写成一个 worker 的 `scopedGoal` 发出去；planner 的职责只有写计划、读 handoff、决定下一步。→ 判据：**planner 一旦开始编辑文件，就没人站在全局看这棵树**；而且手工 merge 不进任务账本，失败后无法定位是哪一层的问题。
+- **★默认给每个执行任务配验证者，验收配方由目标任务继承**：`type: "verifier"` + `verifies: "<目标任务名>"`，具体检查写进 `verify`；worker 把它当"要做到的行为"，verifier 从目标继承同一份配方。→ 判据：**worker 自证等于自评**；同一份验收标准被"做的人"和"查的人"分别读取，才叫两道。
+- **★量化声明必须带可复跑命令，交接后在新分支上重跑并记录漂移**：`measurements[]` 放命令，脚本在 worker 分支上执行，与 handoff 里报的数字对比落账。→ 判据：**"性能提升 30%"没有命令就是叙事**；漂移本身也是信息——说明这次改动不稳定或环境不一致。
+- **★默认少而宽，别把任务切碎**：一个 worker 能装多文件、多步重构、完整"复现→修→测"循环；每次 spawn 都有真实的协调成本（运行时长、通知噪音、planner 自己的注意力）。只有切片真正独立、或存在真实写冲突风险时才拆细；fan-in 太大先发一个聚合 worker；兄弟任务路径重叠时显式列禁止路径。→ 判据：**并行度不是越高越好，扇入的宽度就是 planner 的认知负担**。
+- **★Andon 是全局暂停阀，不是抱怨渠道**：只在"继续 spawn 会产出垃圾"时拉——上游输出坏、验收标准已破、认证/基础设施不可恢复；某个任务自己卡住，写进它自己的 handoff。拉起时理由（≤500 字）写进 state 并经 git 传给子节点，子节点读缓存的原因，不必各自去查通知渠道。→ 判据：**动不动全局暂停，等于把局部噪音升级成全员停工**；而理由只存在聊天里，子节点就只知道"停了"不知道"为什么停"。
+- **★退出码 100 是计划内检查点，不是失败**：脚本先提交 state 与 handoffs 再以 100 退出，原命令重跑即可续；`run` 不要 detach——它是状态、交接、重试队列的心跳，退出后要 `tree` 看一眼再决定是否再跑。→ 判据：**把 checkpoint 当崩溃重试，会把已完成的交接当垃圾重放**。
+- **提升层**：工作流（编排树的职责边界与暂停语义）/ 可复用 Skill（任务卡模板：scopedGoal + pathsAllowed + acceptance + verify + measurements）。触发词：merges are tasks、default to verifiers、verify recipe inherits、measurements rerun、drift、keep fan-in small、pathsAllowed、Andon、exit 100 checkpoint、do not detach run。
