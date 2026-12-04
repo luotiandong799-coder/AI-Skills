@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目
-version: 2.494.0
+version: 2.495.0
 agent_created: true
 module: VI
 modules: VI
@@ -794,3 +794,10 @@ modules: VI
 - **★关键实体清单按"下游要拿它去执行"来筛，不按词性筛**：同一句话里，"帮我订 3 张 12 月 5 日去深圳的票"——日期、数量、目的地必须精确；语气词、连接词不影响执行。→ 判据：**清单从下游动作反推**（要写库、要发请求、要计费、要发货的字段），不从"看起来重要"猜。**提升层**：可复用 Skill（字段清单生成法）。
 
 触发词：关键实体、Critical Token Entity、WER 不等于可用、实体匹配率、8.5 个百分点、等价写法、无歧义还原、判分器固定版本、下游要执行、字段清单反推。
+
+## r1078A · 验收环境的权限按"阶段"配、重跑到"判分"为止、分数与成本同时报（来源：huggingface.co/blog/agent-evals-on-the-hub 263,794B / 2d6fab915235，2026-12-04 r1078A 本轮实拉；逐串命中 `network rules that change between phases` / `denies outbound TCP` / `can't be undone, even by root` / `Ports 80 and 443 are never allowed` / `re-runs only the graders of the trials whose grading failed` / `mean over the 29 dev tasks of each task's mean reward over 3 attempts` / `$7 and $220`）
+
+- **★验收环境按阶段切网络权限，不按"要不要联网"一刀切**：一次评测有三个阶段——setup 装依赖要网、agent 跑任务必须断网、grader 只能连 judge 那一个主机。做法是 setup 结束后所有命令进 Landlock 规则集**拒绝出站 TCP、子进程继承、root 也解不开**；需要放行的阶段用前置 CONNECT 代理按 allowlist 只转发到指定 host；多服务任务只放 loopback 端口（逐镜像实测），**80/443 全程不放行**。→ 判据：**"agent 不许出网"和"环境要联网装包"不是矛盾，是时序问题**；把网络开关配在角色上（agent/grader）而不是阶段上，要么装不上依赖，要么把外网答案面留在 agent 手里。**提升层**：工作流（验收环境构造）/ 工具（沙箱网络策略）。
+- **★判分失败只重跑到判分，不重跑执行**：整轮产物先落 archive，`regrade` 从 archive 取回、**只重跑那些"判分失败"的 trial 的 grader**，agent 的几十上百次工具调用一次都不再跑。→ 判据：**重跑粒度要细到坏的环节**（与 §r724C 的"分段可重跑"同向但更细一层：那条切到 smoke/cross-OS 等段，本条切到"同一 trial 内执行段 vs 判分段"）；judge 超时/限流属于判分失败，把它当产物失败去重跑，等于为一次 429 重付最贵的推理与沙箱钱。**提升层**：工作流（评测运维）。
+- **★报分数必须同时报 attempt 数、平均层级与每 harness 成本**：分数线是**先每题 3 次尝试取均值、再对 29 题取均值**（两层，不是 87 次尝试一把平均）；成本整轮 7–220 美元，同一模型 GLM-5.3-Flash 每个 harness 47–60 美元、几乎全是推理，沙箱约 2 美元。→ 判据：**"0.273 分"离开 attempt 数与平均层级就不可比**——把 3 次里最好的一次拿出来报会把分数抬高一个档；成本要按 harness 报而不是按模型报，因为同一模型换 harness 分数能从 0.273 掉到 0.152，钱却按 harness 各花一遍。**提升层**：工作流（评测口径）/ 可复用 Skill（评测报告字段）。
+- 触发词：分阶段网络策略、Landlock 不可逆、80/443 不放行、grader 只连 judge、regrade 只重跑判分、判分失败不等于产物失败、attempt 数、两层平均、每 harness 成本、评测报告字段。
