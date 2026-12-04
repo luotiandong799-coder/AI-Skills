@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.164.0
+version: 1.165.0
 module: VI
 modules: VI
 ---
@@ -336,3 +336,12 @@ modules: VI
 - **★成本结构先算清再谈规模：推理是大头、缓存命中率决定贵不贵、sandbox 近乎免费**：29 任务 × 3 次的完整跑约 **$7–$220**，其中 **inference 占绝大部分**（GLM-5.3-Flash 两套 harness 各 ≈$43–52 / $41–43），judge ≈$5–6，**sandbox 仅 ≈$0.7–1.9（31–76 sandbox-hours）**；agent **每轮重发全上下文**，terminus-2 读 895M input tokens、Codex 1.23B，**其中 96% / 99% 是缓存命中**——保留全量工具输出与图像的 harness 会到 6–11B input tokens，贵一个量级。→ 判据：**"跑评测很贵"多半是缓存没打中或 harness 在囤历史**；先按"每轮重发 × 轮数 × 缓存价"估推理，再决定任务数与尝试数，别把预算耗在 sandbox 上。**提升层**：工具（成本核算）/ 工作流（评测预算）。
 
 触发词：harness 不可比、条件清单、0.273 vs 0.152、150 轮上限、量化改分、n=3 方差、±0.015、±0.08、harness 失败重跑、崩溃仍判 0、拒绝率、WebTailBench-Refusals、何时不该行动、评测成本、缓存命中 96%、sandbox 近乎免费。
+
+## r1077B · 多智能体评测：等预算对照、best-of-N 基线与通信口径（来源：huggingface.co/blog/training-swarms 187,965B / adb73ceeb581，2026-12-04 r1077B 本轮实拉；"matched budgets"、"best of 8"、"mutually exclusive communication classes" 全库 0 命中）
+
+- **★多 agent 的第一问不是"更强吗"，而是"同样的 token 预算下更强吗"**：四个 agent 各自独立试一次，**"至少一个答对"的概率天然高于单次尝试，但这只是多试了几次，不是协作**；公平对照是**把总预算四等分**，看四个各拿 1/4 的 agent 能否赢过一个拿全部的 agent。旁证：Anthropic 漏洞挖掘实验里协作组找到更多 bug，但**限定到相同目录后每百万 token 的产出基本相同**；Noam Brown 估计 Navier-Stokes 结果里来自多 agent 协作的部分**不到 10%**。→ 判据：**报告"多 agent 提升 X%"时必须同时给"等预算下的提升"与"多重采样的提升"**，否则无法区分协作与算力。**提升层**：模型（因果归因）/ 工作流（对照设计）。
+- **★best-of-N 是最容易被忽略的基线：它与"训练/编排后的单次"要按 token 比价**：同一任务的实测——未训练团队 best-of-8 **37.5%**，每题约 **103,000** token；训练后单次 **82.3%**，每题约 **8,000** token，**相差约 13 倍 token**。→ 判据：**"我们加了重试/多采样就好了"要先算清"同样的钱，单次做得更好吗"**；**best-of-N 的收益随 N 递减，token 线性上升**。**提升层**：工作流（基线选择）/ 可复用 Skill（性价比表）。
+- **★任务前提决定结论有效性：单 agent 无论重试多少次都做不到，才谈得上"通信有没有用"**：该实验刻意让四个 agent 各持一个私有数字，缺少彼此信息时**单 agent 或不通消息的团队无论重试多少次都不可能成功**——这才使"学会通信"成为唯一解释；作者明确说这种任务**还不能**直接验证等预算图，只是验证"通信能力是否学得会、代价多大"。→ 判据：**先问"这个任务单 agent 能独立完成吗"**：能，则多 agent 结果只能解释为更多次数/更多上下文，不能归因于协作。**提升层**：模型（实验效度）/ 工作流。
+- **★通信要看"类别与 token"，不要只看消息条数**：互斥分类口径——**先看是否有人从不发消息，再看是否出现私聊（direct message），再看是否每个 agent 恰好广播一次，其余归为"重复广播"**；实测训练后**广播从 2.38 升到 5.73/队，而生成 token 从 12,827 降到 8,026**，说明**消息更多不等于花得更多**（token 含推理与工具调用）。**配套的两级平均**：每个问题采 8 次团队尝试，**奖励在组内归一化后由全队共享（含答错的 agent）**；loss **先在队内平均、再跨队平均**，防止长对话团队被放大权重。→ 判据：**用消息数当成本代理会得出反向结论**；**按队长短加权会让"话多"的队主导训练**。**提升层**：工具（观测口径）/ 可复用 Skill（多 agent 日志分析）。
+
+触发词：等预算对照、四等分预算、多重采样基线、best-of-8、13 倍 token、单 agent 做不到、通信类别、有人从不发、私聊、每人一次广播、重复广播、消息数不等于 token、组内归一化、队内再跨队平均。
