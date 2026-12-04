@@ -1,0 +1,26 @@
+---
+name: wb-code-review
+description: >-
+  对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
+version: 1.0.0
+display_name: 严厉代码审查
+display_name_en: Harsh Maintainability Review
+agent_created: true
+module: EN
+modules: EN
+---
+
+# 严厉代码审查（wb-code-review）
+
+职责单一：**判断这段改动让代码库变好了还是变糟了**，并把"能合"的门槛写成可核对的清单。呈现顺序另见 `wb-release-maintain` 的 r1086C 小节（按审阅价值重排 diff）。
+
+## r1087C · 审查的目标是"删复杂度"而不是"挪复杂度"：code judo、1k 行红线、推定阻断项（来源：GitHub `cursor/plugins`·`thermos/skills/thermo-nuclear-code-quality-review/SKILL.md`（SHA `ac76a2bc88bb2d895e83ab1788aa584a82346cfc`），2026-12-05 r1087C 经 GitHub connector 实拉；逐串命中 `code judo` / `Do not let a PR push a file from under 1k lines to over 1k lines` / `random spaghetti growth` / `thin abstractions, identity wrappers, or pass-through helpers` / `Presumptive blockers` / `Prefer a smaller number of high-conviction comments`）
+- **★先找"code judo"：保留行为、让整类复杂度消失**：不是"这里能再干净点"，而是重排后整个分支/模式/层不再需要；目标形态是"事后看像本来就该这么写"。→ 判据：**重构只把代码挪了个位置、读者要记住的概念数量没减少，等于没简化**；宁可推倒重排，也不要精修一个本来就多余的方案。
+- **★1k 行是红线：PR 把一个文件从 1k 以下推过 1k，默认要求先拆**：优先抽 helper / 子组件 / 模块 / 局部抽象；只有"结构上确有强理由且拆完仍清晰"才豁免。→ 判据：**文件体积是认知负担的代理指标**；一行行加进去时没人觉得痛，越线后所有人都在里面找不到东西。
+- **★散落的一次性条件当设计问题，不当风格问题**：新加的 ad-hoc 分支插进无关流程（"随手一个 if"）要推到专用抽象、状态机、策略对象或独立模块；改完让周围更难推理，即使功能正确也要指出。→ 判据：**"能跑"只是底线**；spaghetti 的代价由下一个改动的人支付。
+- **★偏爱直接、无聊、可维护，警惕"魔法"**：薄封装、identity wrapper、透传 helper、隐藏简单数据形状假设的泛型机制，都算质量问题。→ 判据：**抽象要自己挣饭吃**；调用链多一层却没说清任何事，就是纯成本。
+- **★类型与边界：`any`/`unknown`/无谓 optional/满屏 cast 是"用静默默认掩盖不清的不变量"**：能显式建模就显式建模，能用共享契约就别用随手对象；靠 fallback 兜住的分支，先问边界该不该写清楚。→ 判据：**每个 cast 都在说"我知道得比你多"**，而没有地方把它记下来。
+- **★逻辑放规范层，复用既有 canonical helper**：feature 逻辑漏进共享路径、实现细节穿透 API、放着现成工具不用另造近似品，都按架构漂移处理。→ 判据：**"在我这能用"与"在这个层该有"是两件事**；放错层一次，后面每次改动都要绕过它。
+- **★审批门槛写成"推定阻断项"，行为正确不等于通过**：默认阻断——① 有明显 code judo 却保留了成堆偶然复杂度；② 文件跨过 1k 行；③ 新增 ad-hoc 分支把现有流程缠得更乱；④ 把 feature 检查撒进共享代码；⑤ 增加无谓抽象/包装/cast 让设计更绕；⑥ 重复既有 helper 或把逻辑放错层。作者能清楚论证才放行。→ 判据：**"测试都过了"不是审批理由**；把"默认阻断 + 可论证豁免"写下来，审查才不会退化成看心情。
+- **★输出按结构优先级排序，宁少勿滥**：结构回归 → 错过的重大简化 → spaghetti/分支膨胀 → 边界/抽象/类型 → 文件大小 → 模块化 → 可读性；有大的结构问题时不要用一堆命名挑刺把版面占满。→ 判据：**十条低价值 nit 会稀释一条真问题**；高置信的少数意见才推得动改动。
+- **提升层**：工作流（审查优先级与审批门槛）/ 可复用 Skill（审查清单与话术）。触发词：code judo、1k lines、spaghetti growth、thin abstraction、identity wrapper、presumptive blocker、canonical helper、high-conviction comments。
