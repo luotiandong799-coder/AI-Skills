@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.371.0
+version: 1.372.0
 module: KI
 modules: KI
 ---
@@ -947,3 +947,10 @@ modules: KI
 - **★技能正文不写命令清单，写成一句"先取当前版本文档"**：技能只保留触发条件与入口（"用 X 做浏览器自动化，首次使用先跑 `X skills get core` 并照做"），完整命令表、参数、模板由工具在运行时按**已安装版本**吐出；工具升级后技能无需改版，指令自动对齐。→ 判据：**写死命令清单的技能，从发布那天起就在过期**——r1071B 要求"技能与工具同版本"是义务，本条给的是**满足义务的机制**：让单一事实源在工具里，技能只做指针。**提升层**：可复用 Skill（指针式写法）/ 工具（自描述入口）。
 - **★"取文档"要支持按需取子集**：一次给全量命令表会挤占上下文，入口应支持只取某个 reference/某组命令（如 `--ref commands`），并单列"进阶技能"清单供按需加载。→ 判据：**入口给指针，细节按需拉**——与渐进披露同族，但披露的粒度由工具侧控制，而不是技能作者猜。**提升层**：工具（分层文档接口）/ 可复用 Skill（按需加载）。
 - **提升层**：可复用 Skill（薄 stub + 指针）/ 工具（版本化自描述文档）。触发词：thin stub、skills get core、instructions match installed CLI、按安装版本取指令、--ref subset、skills list。
+
+## r1073A · 工具契约由 CLI 解析器派生、重资产回引用、命令不让调用方拼（来源：GitHub `kajisho5/ffmpeg-skill` README 147,202B / `aa09f515c655` 与 `ChromeDevTools/chrome-devtools-mcp`·`docs/design-principles.md` 1,089B / `bb278b750769`，2026-12-04 r1073A 实拉；逐串命中 `SPEC (Self-Producing Execution Contract)` / `never hand-authored beside the code` / `derived, at run time, from the same argparse parser` / `CI fails the build if any of it drifts` / `Reference over Value` / `"LCP was 3.2s" is better than 50k lines of JSON` / `Small, Deterministic Blocks`）
+
+- **★工具的 `input_schema` 不手写第二份，运行时从定义 CLI 的同一个解析器派生，CI 对漂移直接 fail**：参数表与 CLI 共用一份 `argparse` 定义，schema 在运行时生成；任何一边改了字段而另一边没跟上，构建即失败。→ 判据：**并排手写的两份契约必然漂移**——人只会改当下要跑的那一边；把 schema 变成"派生视图"而不是"第二份文档"，漂移才从"靠自觉"变成"编译期错误"。**提升层**：工具（契约单一事实源）/ 可复用 Skill（维护成本）。
+- **★重资产回引用，不回数据本体；轻量结果回语义摘要**：截图、trace、视频这类大对象只返回文件路径或资源 URI，绝不把原始流塞进上下文；能一句说清的结论优先给结论（"LCP 3.2s" 优于五万行 JSON），大表落文件再指路；例外是客户端本身能原生渲染该资源。→ 判据：**工具返回什么形状，决定调用方要付多少 token**——"回原始数据"等于把解析、截断、丢字段的活全推给模型；"回结论 + 回路径"让模型只做判断。**提升层**：工具（输出契约）/ token（上下文预算）。
+- **★调用方只给命名参数，命令与滤镜图由工具自己构造**：每个操作是一个带类型参数的脚本，不接受调用方传来的 shell 字符串或滤镜图；参数到命令的翻译在工具内部完成。→ 判据：**让模型拼命令行，就把转义、注入面、平台差异全外包给了最不稳定的一层**；类型化参数还能在入口做范围校验，拼串只能等运行时报错。**提升层**：工具（接口收窄）/ 工作流（可校验性）。
+- **提升层**：工具（契约派生、输出形状、接口收窄）/ token（引用代替原始数据）。触发词：SPEC、schema derived from argparse、CI fails on drift、reference over value、LCP was 3.2s、small deterministic blocks、no filter graph from caller。
