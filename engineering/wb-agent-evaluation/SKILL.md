@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.166.0
+version: 1.167.0
 module: VI
 modules: VI
 ---
@@ -352,3 +352,9 @@ modules: VI
 - **★模型对比时一个模型只钉一个 provider，换 provider 等于换被测对象**：同一个 gpt-oss-120b，默认 provider 下 11/24，钉死 DeepInfra 后 13/24；不同 provider 的量化与上下文上限不同。→ 判据：**对比表的每一行必须写死 provider**；把"同权重"当"同模型"，2/24 的差距会被误读成随机波动或能力差异。**提升层**：工作流（对照实验设计）。
 - **★标准误按任务聚类算，不按 rollout 独立算**：8 题 × 3 次 = 24 次 rollout，均值 0.46、按任务聚类后标准误约 0.11；同一题的三次尝试高度相关，当成 24 个独立样本会把误差带压窄约 √3。→ 判据：**报均值必须同时报"以什么为单位聚类"**；只有 8 个开发任务时，任何跨模型排序都要标注"不足以推广到新样本"。**提升层**：模型（统计口径）/ 工作流（结论边界）。
 - 触发词：pass@k、pass^k、无人值守看一致性、provider 钉死、同权重不同分、标准误、按任务聚类、开发集不足以外推、rollout 相关。
+
+## r1079A · 同一模型换一个 harness 就是换了一个被测对象：复现必须钉 harness 名与版本（来源：https://huggingface.co/blog/harness-hub/harness-adapters 398,158B / `77711e182d18`，r1079A 实拉；逐串命中 "The same model behaves differently in different agent harnesses" / "its own tools, prompt and control flow" / "inside unmodified agent harnesses"）
+- **★原文**：「The same model behaves differently in different agent harnesses, where each one has its own tools, prompt and control flow.」训练时就让模型在**未修改的** pi / opencode / hermes 里跑，因为"实际在哪儿跑，就要在哪儿学"。→ 判据：**报告一个 agent 的分数/表现，必须同时写 harness 名 + 版本 + 工具集**；只写模型名等于没写清被测对象。与 §r1078B「一模型钉一 provider」互补：provider 决定**权重与 serving**（同模型 11/24 vs 13/24），harness 决定**工具、系统提示与控制流**；两者都变时，差异无法归因。
+- **跨 harness 的结论不能直接搬**：同一套提示词/技能在一个 harness 里有效，换到工具集不同的 harness 可能失效——迁移前先用同一批任务在目标 harness 重跑一遍基线，而不是拿旧分数当参照。→ 判据：**"换个客户端再试"不是等价复现**；至少重跑基线，才能把"技能起作用"与"harness 差异"分开。
+
+触发词：harness 版本要记、同模型不同 harness、工具集与控制流差异、未修改 harness 内训练、跨客户端迁移先重跑基线、provider 与 harness 两维归因。

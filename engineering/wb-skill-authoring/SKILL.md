@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.373.0
+version: 1.374.0
 module: KI
 modules: KI
 ---
@@ -962,3 +962,9 @@ modules: KI
 - **★同步源的身份键是"仓库"，不是分支、文件夹或单个 SKILL.md；同一 scope 内同仓只能有一个源**：原文——**「n8n compares the repository, not the branch or the folder in the link」**：仓库已在 **Global** → 直接阻断导入（各项目已可用）；已在**同一 scope** → 阻断，提示去那个源里加技能；在**另一个可见项目** → 告知后仍可继续，**各 scope 各自持有技能与评审**；在**不可见项目** → 不提示。链接支持整仓 / 文件夹 / 单个 `SKILL.md` 三种，但**tag 与 commit 链接不认，只认分支**。→ 判据：**一个仓库=一个源=一条评审队列**；分支/子目录只是"取这个仓里的哪些技能"的过滤器，**不能当独立身份**，否则同仓多入口会产出副本与分叉版本；**不可见 scope 的静默跳过要自查**——你以为没冲突，实际是看不见。**提升层**：工具（源身份与链接形态）/ 治理（去重与 scope 归属）。
 
 - **★托管技能必须留"停止同步"出口，且该操作不可逆：脱钩后留在本 scope、保留全部版本、agent 继续用，但不再收上游更新**：原文——**「To make a synced skill editable ... select Stop syncing. The skill stays in its scope with all its versions, and agents keep using it ... you can't undo this」**。→ 判据：**订阅与自持是两种生命周期**——要本地改造就先脱钩再改，**不要在同步目录里直接改**（要么不可编辑，要么下次更新覆盖）；脱钩前必须确认维护责任转移（含安全更新、依赖升级），因为**没有"重新订阅"的撤销键**，只能新建一个源重新导入；技能清单里要能一眼区分"synced / detached"。**提升层**：治理（生命周期与责任转移）/ 工作流（fork 改造路径）。
+
+## r1079A · 只写成功轨迹的指令，执行者第一次出错就没有参照（来源：https://huggingface.co/blog/huggingface/train-agents 213,509B / `36dcd0a4391a`，2026-10-20 发布、r1079A 实拉；逐串命中 "The model only sees correct traces, never its own attempts" / "it has not learned how to recover from it"）
+- **★原文**：「The model only sees correct traces, never its own attempts. When it makes a mistake while solving a task, it has not learned how to recover from it.」监督微调只喂正确轨迹，便宜稳定，但**错误恢复能力不会被学到**——要靠 on-policy 蒸馏或 RL 用模型自己的输出去补。→ 判据：**写 Skill/示例时只给"顺利路径"，等于把异常处理留给运气**；每条关键流程至少写一个**失败态 + 具体恢复动作**（哪一步会失败、看到什么信号、改做什么），否则执行者一遇偏差就只能重来或瞎试。
+- **失败样本要来自"自己的尝试"，不是想象的错误**：原文强调要用模型/执行者**实际产生过的**输出；同理，Skill 里的失败态应来自真实跑挂的会话与日志，而不是编一个"可能会错"的场景。→ 判据：失败态必须能指到一次真实失败（工单/日志/轨迹），编造的错误场景会把读者引到不会发生的分支上。与 `wb-debug-loop`「失败与成功轨迹对照」分工：那条管**修订时怎么定位**，本条管**指令内容本身要覆盖失败态**。
+
+触发词：只喂正确轨迹、学不会纠错、失败态与恢复动作、错误样本来自真实尝试、Skill 示例别只写顺利路径、on-policy 补恢复能力。

@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目
-version: 2.497.0
+version: 2.498.0
 agent_created: true
 module: VI
 modules: VI
@@ -812,3 +812,13 @@ modules: VI
 - **★证据记录的结构判据：一行一条消息，调用与结果靠 ID 配对，参数保留原样字符串**：会话文件是 JSONL——首行 session header（`harness`、`id`、可选 `name`），其后每行一条消息信封：`role`（user/system/assistant/tool）、`content`、单独的 `reasoningContent`、`toolCalls[{id, function:{name, arguments}}]`、工具结果行上的 `toolCallId`、`timestamp`（epoch 毫秒）、`model`。**`arguments` 存 JSON 字符串而不是解析后的对象**，工具结果靠 `toolCallId` 缝回对应的调用。→ 判据：**"哪个结果对应哪次调用"必须由结构决定，不能靠相邻顺序猜**——顺序在并发工具调用下不可靠；参数保留原始字符串，回放时才能发现是"模型给错"还是"我们解析时改错"。**提升层**：可复用 Skill（记录格式）/ 工具（回放与审计）。
 - **★一条 trace 是一次模型请求，不是一个会话；会话成本不能把请求 cost 相加**：OpenRouter 式导出每个请求一个文件，文件里含截至该请求的完整对话——三轮会话约 10 个文件，**最后一个文件才等于全会话**，同会话文件共享 `session.traceId`；viewer 页脚的费用只是该请求，缓存 token 单列。→ 判据：**统计会话成本要按 sessionId 取最后一条的累计值或去重重算**，把 10 个文件的 cost 相加会把同一段系统提示与历史反复计费，得到 3–10 倍的假成本；同理，拿中间文件当"全会话"会漏掉后续轮次。**提升层**：模型（计量口径）/ 工作流（成本核算）。
 - 触发词：JSONL 一行一条、session header、toolCallId 配对、arguments 存字符串、reasoningContent 单列、trace 不等于 session、sessionId 去重、单请求成本、缓存 token 单列。
+
+## r1079A · 从真实会话轨迹反推可验证任务：先筛污、再重放、后找"先失败后通过"的检查点（来源：https://huggingface.co/blog/harness-hub/harness-adapters 398,158B / `77711e182d18`，2026-11-06 发布、r1079A 实拉；逐串命中 "Screen" / "Replay" / "Find work" / "virtual filesystem" / "259 of the 270 tasks carry teacher-written tests"）
+- **★轨迹变用例要三步，且顺序不能换**：① Screen——`atif-scan` 先丢掉含 reward tampering、benchmark 泄漏的轨迹，不合格的连同丢弃原因一起记录；② Replay——把每个文件写/编辑**回放到虚拟文件系统**，让每条 shell 命令都带着"执行前一刻"的真实文件状态；③ Find work——只在重放后的轨迹里找可验证工作单元：某检查**先失败、编辑后通过**（repair）、从首个请求就完成的项目（build）、后续改动仍通过检查（extend）、能从公开数据算出的答案（qa）。→ 判据：**不重放就找不到可信的工作单元**——命令在轨迹里成功，不代表在你这台机器上依赖的文件存在；直接拿日志里的断言当验收，会把"当时恰好有那个文件"当成必然。筛选放在最前，是因为被污染的轨迹一旦进入用例池，后面所有分数都不再可信。
+- **只有"找活"这一步该用大模型**：前三步是确定性规则；到"写接口契约 + stub + 隐藏测试"才交给教师模型（本批 259/270 条带教师写的测试），其余 11 条直接复用轨迹自带的检查。→ 判据：**能确定性判定的环节不要交给模型**——模型只用在"把意图翻译成可执行契约"这一步，才能保证用例可复算。
+
+## r1079A · 效率加分必须挂在"正确"这个前提上，否则奖励函数会教会 agent 偷懒（来源同上 `77711e182d18`；逐串命中 "0.1 × (1 − calls / 15)" / "only on correct rollouts" / "We picked the weight in an ablation"）
+- **★公式**：reward = 任务自带 verifier 的分数 + `0.1 × (1 − 调用次数 / 15)`，**只在正确的 rollout 上加这项**；权重 0.1 来自消融实验，不是拍脑袋。→ 判据：**"省步数"只能作为正确之后的加分，不能作为独立奖励项**——一旦少调用本身能得分，agent 会学会跳过必要步骤（少读文件、少验证），分数还很好看。与 §r1078B 捷径反例分工：那条查的是**评分器**能否被绕过（终值对、过程假），本条管**奖励函数**怎么设计才不会主动诱导这种行为。
+- **调用预算写成 15 这个具体数而不是百分比**：分母固定，才让"12 次比 8 次少得 0.027 分"这种差别可比较、可复算。→ 判据：效率项要能被第三方按同一公式重算；用"比上次少 20%"这种相对口径，换一次任务规模就失真。
+
+触发词：轨迹反推用例、virtual filesystem 重放、先失败后通过、reward tampering 筛查、benchmark leakage、教师写隐藏测试、效率加分只在正确时、calls/15、消融定权重、省步数诱导偷懒。
