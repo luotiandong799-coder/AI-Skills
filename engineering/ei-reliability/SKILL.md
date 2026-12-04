@@ -1,11 +1,12 @@
 ---
 name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时、TCC 预留式事务、空回滚、悬挂、事务参与记录表。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。 触发：分布式锁安全性、fencing token、租约过期。错误预算、燃尽率、burn rate、多窗口告警、multiwindow、SLO 告警、Page/Ticket 分档、短窗口泄漏问题。触发：错误率告警阈值怎么定、告警疲劳。触发：零停机迁移、schema 变更、expand-contract、并行变更、双写、回填、contract 收缩、DDL 锁。触发：渐进交付与金丝雀发布、蓝绿切换、指标分析自动回滚、回滚窗口。。触发：CAP/PACELC 权衡、分区时选可用还是一致、平时延迟与一致性取舍、quorum R+W>N；三探针分工（startup 保护慢启动/liveness 判死锁重启/readiness 摘流量/失败阈值与默认最小值/exec·grpc·httpGet·tcpSocket 四机制/查外部依赖致级联重启）
+触发：CQRS读写模型分离、事件溯源append-only事实源、何时用CQRS、重放物化视图、不可变事件补偿、schema演进upcaster、事件 consumers 幂等。
 module: EI
 modules: EI,VI
 ；Amdahl 定律与 Gustafson 定律（固定问题强扩展串行比例设加速上限 S=1/((1-P)+P/N)·串行 10% 封顶 10×·增加核数不改 P 收效递减/Gustafson 弱扩展问题随核数增长 S=N+(1−P)(N−1)·两定律 P 含义不同不可混用/优化优先扩大 P 而非堆核）
 触发：灾难恢复目标怎么定、RPO RTO 区别、能丢多少数据、多久能恢复、备份策略选型、恢复目标怎么验收；Saga 三段（compensable/pivot/retryable）与编排 vs 编舞。
-version: 1.20.0
+version: 1.21.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -414,3 +415,11 @@ version: 1.20.0
 - **30.2 编舞 vs 编排**：编舞无中心控制器，适合服务少且无需协调逻辑的简单流程，代价是加步骤易乱、难追踪谁响应哪条命令、易成环依赖、集成测试须全服务在跑；编排由 orchestrator 存解释任务状态并用补偿处理失败恢复，适合复杂流程且避免环依赖，代价是协调逻辑自建 + orchestrator 单点故障。
 - **30.3 补偿≠回滚、无隔离**：参与者各自提交、无法回滚数据库快照，且补偿自身可能失败而留下不一致；三类异常 lost update/dirty read/fuzzy read，对策 semantic lock、可交换更新、悲观重排、重读校验、版本文件、按业务风险选并发机制。
 - 来源与诚信（r887C · 2026-12-03）：Microsoft Learn 英文页 WebFetch 200 全文逐字（三类事务/编舞编排优劣/不可回滚/补偿可能失败/六对策/何时用）+ 中文页 WebSearch 逐字（同站按来源族折叠）+ antsmallant/quant67/scalablesystem 三工程博客 WebSearch 逐字（七条落地前提、Saga 形式定义与补偿序列、backward/forward recovery）；官方页内引 Garcia-Molina & Salem 1987。全库判重 0 专节，0 新建/0 合并/0 删除。
+
+## 三十一、CQRS 与事件溯源：读写分离与事实序列各自付代价（EI · r890C 独立实拉 2026-12-04，3 独点；正文下沉 `references/r890C_CQRS与事件溯源.md`）
+> 与 §r867C outbox/inbox（双写原子性）、§三十 Saga（失败后往哪走）分工：本章管**读写模型是否分开、当前状态是否由事件重放得出**。
+- **C1 CQRS 只在特定部分用**：Fowler「different model to update information than the model you use to read information」，但「for most systems CQRS adds risky complexity」「only be used on specific portions of a system (a BoundedContext)」；两处真收益=复杂领域/读写负载悬殊独立伸缩，否则用 ReportingDatabase；多数案例不佳。
+- **C2 事件溯源 append-only 换审计/重放/并发**：Azure「store the full series of actions taken on an object in an append-only store」作 system of record；当前状态靠 replay（rehydration）+ 物化视图；并发靠乐观锁（stream changed since read 即拒 append、重载重试）；不可变代价=bug 事件永久留存须补偿事件/upcaster、in-place migration 是 last resort；事件写业务意图（「two seats were reserved」）不是状态（「remaining seats changed to 42」）。
+- **C3 落地七道门**：最终一致性（读视图有延迟）/幂等（投递至少一次否则投影漂移+副作用重复）/顺序（时间戳+递增 id+entity id 查重）/快照（优化非替代 eventstream）/隐私（append-only 冲突删除权→个人数据外置或 crypto-shredding）/查询（无标准 SQL 读事件→物化视图）/循环（事件生事件可能死循环）；Kafka 缺 per-entity stream 查询与乐观并发，不是 event store。
+- **agent 落点**：读写分离先问是否复杂领域/负载悬殊，否→CRUD+ReportingDatabase；需审计/时点重建才引入事件溯源（支付账本/订单管线适合，用户配置仍 CRUD）；事件记意图；消费者默认幂等；隐私删除需求在设计前定。
+- 来源与诚信（r890C · 2026-12-04）：Fowler bliki《CQRS》+ Azure Architecture Center《Event Sourcing pattern》WebFetch 200 全文逐字（两独立域官方一手）；全库唯一命中 §r743B-3 六方案一句（异命题）；0 新建/0 合并/0 删除。

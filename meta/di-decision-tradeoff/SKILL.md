@@ -1,9 +1,9 @@
 ---
 name: di-decision-tradeoff
-description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。、偏好反转/程序不变性/尺度兼容/选择与定价/权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧/决策节点/价值节点/决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）；多臂老虎机（UCB/汤普森采样/对数遗憾）
+description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权矩阵/Pros&Cons/Pre-Mortem/机会成本/ICE/RICE/单向双向门，EU/EVPI量化与"该不该再调研"停手线，输出结构化对比与推荐，不替用户做需授权的重大决定。、偏好反转/程序不变性/尺度兼容/选择与定价/权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧/决策节点/价值节点/决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格真实出价占优/收益等价三条件/显示原理·激励相容）
 module: DI
 modules: DI,TI
-version: 1.29.0
+version: 1.30.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -365,7 +365,7 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - 交叉快照（WebSearch 逐字，WebFetch 被 Cloudflare 拦如实登记）：`https://econtutorials.com/game-theory-introduction/`（混合策略"我的概率由你的收益定"、Matching Pennies p=½、SPNE Selten 1965 定义、进入威慑不可信威胁、Schelling 承诺毁退路、chain store paradox）· `https://www.pearson.com/channels/ko-kr/microeconomics/study-guides/game-theory-and-strategic-decision-making-microeconomics`（占优/SPNE/可信威胁 sunk cost）· `https://www.codartium.com/strategic-interaction-and-game-theory-in-managerial-economics`（承诺与可信性、先手后手效应、战略互补替代）。
 - **判非/去重**：`纳什均衡`/`Nash equilibrium`/`逆向归纳`/`backward induction`/`占优策略`/`可信承诺`/`subgame perfect` 全库 SKILL.md 本体 0（agent-evolution §r741C 命中是 performative prediction 的 Nash/Stackelberg 反馈均衡、异命题；DI §十八来源句仅"game tree 扩展"一句、§十八未采纳仅提"game theory 扩展形式博弈建模"，均非本体）。与 §十二社会选择、§十八影响图、§二十深不确定准则分工。豆包自留地 WB 0 落地。
 - **改了就删**：§十八未采纳中"game theory 扩展形式博弈建模"一句，本轮按"策略互动判据"粒度取用（非影响图求解），不删除该未采纳（它说的是影响图求解细节，仍有效）。
-- **未采纳**：Shapley 值公理化推导、机制设计/拍卖最优性、重复博弈 folk theorem 完整条件、贝叶斯博弈均衡求解细节（建模细节与异命题，留后续）。
+- **未采纳**：Shapley 值公理化推导、重复博弈 folk theorem 完整条件、贝叶斯博弈均衡求解细节（建模细节与异命题，留后续）。
 ## 二十五、效用函数 elicitation：先把「风险态度」问出来，再谈期望效用最大化（r788C 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 > §八算 EU/EVPI、§十五算信息价值四把尺——它们都**假设效用函数已知**；本章管更前置的一步：**决策者自己的效用函数怎么测出来**。跳过这步直接用金额/人数当量代效用，等于把"风险态度"偷偷设成线性（风险中性），在涉及生死/大额不可逆的决策里框架就错了。
 - **r788C-1 ★三种 elicitation 问法相同点不同：标准赌局变概率、确定等价变金额、权衡法消概率权重**：标准赌局（vNM）逐字（unict MCDA 综述）："what probability p would make you indifferent between receiving x amount for certain and a lottery, where you receive 100,000 dollars (max) with probability p and nothing with probability (1−p). Then, the indifference probability p is simply u(x). Then, we repeat the exercise for a number of other x-values (typically 5–7)."；50-50 变体："What is the sure payoff x for which you would be indifferent between a lottery that gives a 50%–50% chance to 100,000 and 0 and the sure payoff x? ... u(x)=0.5×u(100,000)+0.5×u(0)"；硬约束："the branches must be chosen so that the utilities of the corresponding consequences are known"。确定等价（CE）逐字（Myerson）："U(CE)=E(U(X))"，固定赌局问"多少确定金额与它等效"；SEP 逐字：风险规避判据"CE(X)<EU(X)，风险中性 CE=EU，风险寻求 EU<CE"，50-50 中 10 utiles/0 值 5 utiles、若 3 utiles 确定即无差异则是 risk averse。权衡法（TO，FDA 评论逐字）："robust to distortions in probability perception, because the same probability p is used on both sides of the indifference, the weight of the probability cancels out"。⇒ 决策日志写效用时须注明用哪种问法、p 或 x 的无差异点、5–7 个锚点是否齐。
@@ -484,3 +484,11 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - **B2 三族算法判据**：ε-贪心（1−ε 利用、ε 均匀探索；固定 ε 线性遗憾，须 ε_t∝1/t）；UCB（指数=经验均值+`√(α·log t/(2N_i(t)))`，探索内置）；汤普森采样（从各后验抽样、拉最大者，Bernoulli 用 Beta(1,1)→Beta(s+1,f+1)，对延迟/批量反馈更稳健）；对抗设定用 EXP3。
 - **B3 理论≠实测**：Kuleshov 跨十二设定实测 softmax 在几乎所有实例比 UCB1-Tuned 遗憾少 ≥50%，且随臂数/方差剧变；非平稳（昼夜季节切换）、反馈延迟、大动作空间是硬边界；要统计置信或回报严重延迟时用 A/B 而非老虎机。
 - 来源与诚信（r887B · 2026-12-03）：Edgepedia《老虎机算法》WebFetch 200 全文逐字（遗憾公式/UCB(α)/Lai–Robbins/TS Beta 更新/Kuleshov 实测/三种形式化/局限清单），页内一手按二手聚合登记不冒充原文；WebSearch 交叉 Columbia INFORMS tutorial 等未取全文。全库 0 专节，0 新建/0 合并/0 删除。
+
+## r890B · 拍卖理论与机制设计：先选规则使真话成为均衡（DI · r890B 独立实拉 2026-12-04，3 独点；正文下沉 `references/r890B_拍卖理论与机制设计.md`）
+> 与 §二十四博弈论（给定规则求均衡）、§二十五效用 elicitation（测效用值本身）分工：本章管**设计规则让私有信息被如实报告**。
+- **B1 第二价格拍卖**：密封投标，最高者得标付第二高价；报高有「被迫亏损买下」风险、报低有「别人以低于你愿付价买走」风险 ⇒「a truthful bid is thus the dominant strategy」；配置给愿付最高者、付社会机会成本（第二高报价）。
+- **B2 策略等价 + 收益等价三条件**：English≡second-price、Dutch≡first-price；收益等价只在「估值统计独立 + 区间均匀分布 + Nash 均衡」下四拍卖期望价格相同；第二价格只需 individual rationality、最优出价不依赖对他人预期，第一价格依赖均衡预期故较不稳健。
+- **B3 机制设计三概念**：直接机制（要求所有人提供私有信息）/ 激励相容（说真话对所有人最优）/ 显示原理（任一期望配置都存在直接+激励相容机制实现，把搜索空间缩小）；Clarke-Groves 把说真话补贴推广到公共项目；一阶不完全信息=不知彼此愿付但对其赋概率分布且知道分布。
+- **agent 落点**：设计「让对方报私有信息」流程（报价/招标/资源申请/偏好收集）先问说真话是否占优；想策略简化优先第二价格类；引用「四拍卖收益一样」必须写出三条件；不替代反串通/身份核验/支付能力核验。
+- 来源与诚信（r890B · 2026-12-04）：NobelPrize.org 官方《1996 Advanced information》+《Vickrey Facts》WebFetch 200 全文逐字（同站两页按来源族合一域）；Wikipedia/CMU/SEP/Investopedia 第二域 WebFetch 失败如实登记未冒充。原 §二十四「未采纳」中「机制设计/拍卖最优性」一句已按「改了就删」移除。全库 0 专节。

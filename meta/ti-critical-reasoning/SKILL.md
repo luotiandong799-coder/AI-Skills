@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
-description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量/三假设 F>10·G⊥U·α=0/水平多效双向错误/IVW·MR-Egger·Weighted median 敏感性/群体平均边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪/正面证据只 corroboration 非 verified/冒险预测与信息内容·可检验性成正比/Duhem-Quine 整体论无孤立检验/失败只判一组至少一处错/Neptune 成功 Vulcan 失败/辅助假说调整正当/仅为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真）；锚定效应（首个数字牵引判断/不充分调整·选择性可及性·尺度扭曲三机制/专家不免疫/判断锚定可重复而估值锚定有争议/考虑相反面去偏）；双加工CRT（System1/2·三题双答案·抵制首个答案）。
-version: 2.14.0
+description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传工具变量/三假设F>10·G⊥U·α=0/水平多效/IVW·MR-Egger·Weighted median/群体平均边界）；证伪主义（证伪逻辑不对称/单个反例即证伪/证据只corroboration/冒险预测/Duhem-Quine整体论失败只判一组至少一处错/Neptune成功Vulcan失败/仅逃避证伪才ad hoc/Popper晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真）；锚定效应（首个数字牵引判断/不充分调整·选择性可及性·尺度扭曲三机制/专家不免疫/判断锚定可重复而估值锚定有争议/考虑相反面去偏）；双加工CRT（System1/2·三题双答案·抵制首个答案）；可得性启发（易想起≠易发生·K字母69.1%/Schwarz提取难易元认知/死因扭曲/可得性层叠/生态理性反论述）。
+version: 2.15.0
 module: TI
 modules: TI,EI
 ---
@@ -481,12 +481,7 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 **独点3 缓解与边界**：频率格式（「100 个中有多少」）触发外延推理、大幅降谬误（Gigerenzer & Hoffrage 1995），但 Mellers/Hertwig/Kahneman 2001 对抗性合作显示并非万能；Hertwig & Gigerenzer 1999 指出某些合取判断在生态理性下是合理推断，不能一刀切判谬误。判据：叙述具体/细节丰富/因果链完整时主动问「这段描述是否让 P(A∧B) 感觉高于 P(A)？」；把判断重写为频率格式与集合包含关系再估。好故事 ≠ 更可能发生的故事。
 **来源与判非**：Tversky & Kahneman 1983 Psychological Review 90(4):293-315 DOI 10.1037/0033-295X.90.4.293（abstractopedia 逐字）+ Wikipedia Conjunction fallacy oldid1262085854 + cognitivebiases.academy 中/粤双页 + 科普中国合取谬误（WebSearch 2026-12-01 全文逐字）。与 §贝叶斯因子/§r839A 溯因/§r809A BradfordHill 分工：那些管证据更新与假说生成，本条管概率判断偏差。豆包自留地 WB 0 落地。
 
-## r883A · 锚定效应：判断锚定稳健，估值锚定有争议，专家不免疫
-
-**独点1 经典范式与三机制并存**：Tversky & Kahneman 1974 幸运轮盘停在 10/65，问联合国非洲国家占比，中位数 25% vs 45%（20 个百分点差），明知随机仍牵引；Strack & Mussweiler 1997 不可能锚「甘地 9 岁/140 岁去世」得 50/67 岁，支持选择性可及性（确认式假设检验先问「答案是否接近锚」，优先提取锚一致信息）；Epley & Gilovich 2006 自我生成锚调整不足、实验者给锚选择性可及为主；Frederick & Mochon 2012 尺度扭曲（对比效应）。Many Labs 1（Klein 2014）36 实验室 6344 人四道判断锚定题全部重复、效应量不低于原研究。
-**独点2 专家不免疫，但「估值锚定」与「判断锚定」必须分开说**：Northcraft & Neale 1987 房产经纪人看挂牌价 ±11% 后估值随之变动，却否认受影响并事后编造理由；Englich 2006 法官掷骰（3/9）量刑 5 个月 vs 8 个月（60% 差）。Ariely/Loewenstein/Prelec 2003 SSN 尾数高组出价最多高 346%（键盘 56 vs 16 美元）提出「连贯的任意性」；但 Maniadis/Tufano/List 2014 重复效应仅原研究 1/4（d≈0.26 vs 0.94），Fudenberg 2012、Ioannidis 2020 在有实际报酬且锚明显随机时未发现效应；Röseler 2024 汇总 5 万余次估计显示个人锚定易感性信度极低。⇒ 不可把轮盘效应直接外推为「任何报价都改变支付意愿」。
-**独点3 去偏与 agent 落点**：预先承诺（接触外部数字前先写独立估计并记信心）、考虑相反面（Mussweiler 2000「黄金标准」：主动列出锚可能错误的理由）、多参考点、延时（工作记忆中锚一致信息激活会衰减）、标准化清单；危险信号「标价是 X 所以…」「我花了 X 所以至少卖 Y」；偏差链 锚定→确认偏误→过度自信→糟糕决策，在接触锚后立即「考虑相反面」打断。与 §r878A 合取谬误分工：那条管概率判断被相似度替代，本条管数值估计被首个数字牵引；与 §贝叶斯因子（证据强度量化）异命题。豆包自留地 WB 0 落地。
-**来源与判非**：cognitivebiases.academy 中文《锚定效应》全文逐字（WebFetch 200，机制三说/各标志性研究数值/Many Labs 1/重复争议/去偏清单）+ behavioraleconomicslab.com《Anchoring Bias》(两机制/专家/Many Labs) + ScienceDirect S0010027724000441（三机制/群体智慧）+ S1053535710001411（40 年综述）+ 科普中国沉锚效应（WebSearch 2026-12-02 全文逐字）。全库判重：唯一命中在豆包自留地 `wb-max-token-saver/references/knowledge-base.md`（引用非本体），TI 侧 0 机制专节，0 新建 / 0 合并 / 0 删除。
+> §r883A 锚定效应正文已下沉 `references/r883A_锚定效应.md`（零丢失）；与 §r890A 可得性启发分工：那条管例子容不容易想起，本条管首个数字牵引数值估计。
 
 ## r887A · 双加工与 CRT：直觉先给答案，分析负责否决（TI · r887A 独立实拉 2026-12-03，期刊一手，3 独点；正文下沉 `references/r887A_双加工理论与认知反射CRT.md`）
 > 与 §r852B 认知负荷（工作记忆预算）、§r878A 合取谬误（概率被相似度替代）、§r883A 锚定（数值被首个数字牵引）分工：本章管**默认信任直觉还是启动分析**这个元认知开关。
@@ -494,3 +489,11 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 - **A2 CRT 三题双答案测「抵制首个答案」**：球拍与球 0.05 美元 vs 直觉 0.10；5 台机器 5 分钟 vs 直觉 100 分钟；睡莲 47 天 vs 直觉 24 天。Frederick 原话「reaching the correct answer often requires the suppression of an erroneous answer that springs impulsively to mind」。
 - **A3 分布与用法**：128 名医学生 10%（13/128）三题全给直觉、44%（56/128）全对、均值 2.02；逐题正确 56→70→77%、直觉 40→22→14%、其他错误 3–13%；非母语均值 1.0 vs 2.12（p<0.01）。低分不等于不能推理，只说明默认信直觉 ⇒ 当「是否强制慢想」分流器，不当智商分。
 - 来源与诚信（r887A · 2026-12-03）：PMC5344059（Tay/Ryan/Ryan 2016, Adv Med Educ Pract 7:e97–e103）WebFetch 200 全文逐字（System 1/2 定义、三题双答案、128 人分布、Frederick 原话、法官研究）；判重全库 0 专节，0 新建/0 合并/0 删除。
+
+## r890A · 可得性启发：容易想起 ≠ 可能发生（TI · r890A 独立实拉 2026-12-04，3 独点；正文下沉 `references/r890A_可得性启发.md`）
+> 与 §r883A 锚定（首个数字牵引数值）、§r878A 合取谬误（概率被相似度替代）、§r887A 双加工（是否启动分析）分工：本章管**用「例子多容易想起」替代「客观频率」**这一 substitution。
+- **A1 检索结构主导，不是信息量**：K 字母实验 152 人 105 人（69.1%）错判首字母 K 更多，实际第三字母 K 的词约两倍；名人名字实验 19 知名 vs 20 不知名，超 80% 判名人性别更多——检索路径与知名度决定频率感。
+- **A2 提取的「体验」本身成证据**：Schwarz 1991 列 12 个自信例子的人评分低于列 6 个的人——「想这么久才想到」被当诊断信息。可得性是元认知过程：思考的感觉成为判断证据，不是想起多少内容。
+- **A3 生动性扭曲 + 层叠 + 生态理性边界**：Lichtenstein 1978 龙卷风致死仅哮喘 1/20 却判更致命；Kuran & Sunstein 可得性层叠（生动→高估→情绪→确认→从众→政策过反应），干预前移到情绪放大前；Gigerenzer 生态理性——自然环境中易记本就与频率相关，偏误主要在被媒体扭曲的人为环境，911 后约 1500 人避飞改驾车额外死亡。
+- **agent 落点**：报「X 常不常见/风险大不大」时把「客观频率」与「例子容易想起程度」两栏分开；生动个案触发高估先查基准率与样本量；用固定检索清单替代自由回忆；禁把可得性一律判错。
+- 来源与诚信（r890A · 2026-12-04）：cognitivebiases.academy 粤语页 WebFetch 200 全文逐字 + MBA 智库百科 WebFetch 200 全文逐字（两独立域）+ 百度百科 WebSearch 逐字；Wikipedia/Britannica/ScienceDirect PII 0010028573901859 失败如实登记。全库 0 专节，0 新建/0 合并/0 删除。
