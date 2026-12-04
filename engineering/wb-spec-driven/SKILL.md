@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.149.0
+version: 1.150.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -567,3 +567,10 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★找规格按四级阶梯走，逐级降级而不是一上来就问**：①commit message 里的 issue/PR 引用（`#123`、`Closes #45`）→ ②用户显式传入的路径 → ③`docs/`、`specs/`、`.scratch/` 下与分支名或特性名匹配的文件 → ④问用户。→ 判据：**先问=把本可机械定位的成本转给人**；跳过前三级直接问，会让人反复回答"就在那个 issue 里"。
 - **★四级都落空时只能问，不能凭代码反推一份规格**：反推出来的"它想做什么"没有验收权，按它评审等于用实现给实现打分。→ 判据：**规格轴的价值来自"外部给定的需求"**——从 diff 里读出的意图只证明代码自洽，不证明做对了。**提升层**：工作流（证据来源分级）。
 - **提升层**：工作流（规格定位）/ 可复用 Skill。触发词：spec 来源阶梯、issue 引用、Closes #45、docs/specs/.scratch、按分支名匹配、找不到就问、不许反推规格。
+
+## r1074B · 澄清对话的四条硬规则：过程自决、形式随阶段换、回述带归属、动手先报尺寸（来源：raw.githubusercontent.com/obra/superpowers/main/skills/brainstorming/SKILL.md 15,190B `2c9ca71f9488`，2026-12-04 r1074B 一手 raw 实拉；逐串命中 `Process steps are always your calls: writing things up, where files go, looking further, how to show something.` / `Until you know why they want it, ask open questions, with no example answers attached.` / `Once you know why, when a decision has choices you can name, sketch each concretely, with what it trades off and which you'd pick.` / `When they say "just guess" or "what do you think?", propose something concrete.` / `describe that part back in about 200-300 words` / `Only what they said goes in as theirs. Anything you filled in goes in as your proposal, with your reason.` / `say how big the work is in plain words. They can override it.` / `If it grows mid-task, stop, say so, and step up a size.`；与 §r903B 分工——那条管"什么问题值得问"的准入三条件，本条管**问的形式、自决边界、回述方式与范围声明**）
+
+- **★过程性决定一律自决并一句话报备，只有"改变做出来什么"的产品决定才进提问**：怎么写、文件放哪、还要不要再查、结果怎么展示，属于过程步骤，自己拍板后直接说"我按 X 做了"；把过程步骤拿去问，等于让用户替 agent 做它该做的活。→ 判据：**提问的稀缺性决定信息质量**——每问一次过程细节，就消耗一次用户对"真问题"的注意力。→ **提升层**：工作流 / 可复用 Skill。触发词：过程决策自决、不要问文件放哪、怎么展示自己定、产品决策才问。
+- **★提问形式随"知不知道 why"切换，不许一上来就给选项**：不知道对方为什么做 → 开放式提问、不带示例答案（对方的原话携带意图，你的选项给不了）；已经知道 why 且有可命名选项 → 给 2–3 个具体方案，每个写清代价与"我会选哪个"；对方说"你猜/你觉得呢" → 立刻给一个具体方案，不再追问。→ 判据：**过早给选项会把还没想清的需求压进你的框架里**，用户只能在你的三个错答案里挑。→ **提升层**：工作流。触发词：开放问题、不给示例答案、知道 why 再给选项、你猜就给方案。
+- **★回述按 200–300 字一段、与提问交替，且必须做归属标记**：理解一块就复述一块（这块是干什么的、给谁用、怎么表现），再问下一块；对方说的记在对方名下，自己补的一律标成"我的提案 + 理由"，每段结尾问"哪里不对、缺什么"。→ 判据：**混淆归属会让 agent 的猜测在下一轮变成"用户已确认的事实"**，错误就此固化进规格。→ **提升层**：工作流 / 可复用 Skill。触发词：回述、playback、200-300 字、归属标记、我的提案、哪里不对。
+- **★动手前先用大白话报工作量尺寸，中途变大必须停下来升级**：小改=把已谈定的写成短设计稿，项目=完整设计稿；对方可否决尺寸；做着做着发现比说的大，停下、说明、升一档再继续；若其实是几个独立项目，先说清、定顺序、一次只做一个。→ 判据：**尺寸不声明，用户无法在成本最低的时刻叫停**；中途默默膨胀是范围失控的主要形式。→ **提升层**：工作流。触发词：报工作量、短设计稿 vs 完整设计、中途变大要停、拆成独立项目。
