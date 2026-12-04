@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.21.0
+version: 1.22.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -246,3 +246,14 @@ modules: VI
 - **★联动值只留一个真源，进出必须同轴**：遮罩透明度从拖拽进度派生（`useTransform(y, ...)`），不要和抽屉各自动画——手势一旦被打断，两条独立动画立刻漂移；元素从哪个方向进来，就从哪个方向退出（底部滑入的 toast 用下滑关闭），反向入口的关闭方向不用教就能懂。抽屉/底部弹层默认用成熟库，别手写；纯 CSS 的 iOS 感曲线是 `cubic-bezier(0.32, 0.72, 0, 1)` / 500ms，小浮层改约 200ms，拖拽中（`data-swiping`）必须关掉 transition。→ 判据：**遮罩比抽屉淡得慢/快，就是两个真源**；关闭方向与进入方向不同轴，用户得先学一遍。**提升层**：工作流（状态派生）/ 可复用 Skill（手势基线）。
 
 触发词：gesture、drag 1:1、track phase、release spring、useMotionValue、no keyframe、transform on element、CSS 变量继承、Vaul 20 items、distance or velocity、40–50%、bounce 0.1–0.3、snap-back、linked values、enter exit same axis、Base UI Drawer、cubic-bezier(0.32,0.72,0,1)。
+
+## r1082A · 材质层级、字号相关字距与三类偏好信号（来源：GitHub `emilkowalski/skills`·`skills/apple-design/SKILL.md`（SHA `97ec82d4ef630ff7f6f2fd283dc04702a63fcea4`），2026-12-04 r1082A 本轮实拉；逐串命中 `Never stack a light translucent surface on another` / `Bigger surfaces should read as thicker` / `Scroll edge effects, not hard dividers` / `Materialize, don't just fade` / `Tracking (letter-spacing) is size-specific` / `Leading (line-height) tracks size inversely` / `prefers-reduced-transparency` / `prefers-contrast` / `relativeVelocity = gestureVelocity / (targetValue − currentValue)` / `fire on the same frame`）
+
+- **★半透明材质按"重量"分层，浅色不能压浅色**：侧栏/结构区用更重更深的材质分区，按钮等交互件用更轻的材质吸引注意；**两块浅色半透明面叠在一起，可读性直接崩**。表面积越大要读作越"厚"——更强 blur + 更深阴影，小 chip 则相反。→ 判据：**文字在两层玻璃上开始发灰，就是材质层级错了**；大面板和小按钮用同一档 blur/阴影，看起来像贴纸不像材质。**提升层**：模型（材质层级判断）/ 可复用 Skill（视觉基线）。
+- **★滚动边缘用渐隐/模糊过渡，不要 1px 分隔线；玻璃进场要"材质化"**：吸顶栏与内容交界处用一小段 blur/渐变遮罩，只在浮动 UI 真正压住内容的位置出现，比硬边框更像浮层；毛玻璃进场别只淡入透明度，把 **blur 半径与 scale 一起动**，表面才像一块材料到场。→ 判据：**每个吸顶栏下都挂一条灰线=把浮层做成了表格**；玻璃只做 opacity 0→1，进场像一张贴图。**提升层**：工具（CSS 组合）/ 模型（层次表达）。
+- **★字距随字号变、行高与字号反向，层级用"字重+字号+行高"一组定**：大标题要负字距（字越大越显松散），正文接近 0，小字略正；大字号收紧行高、正文放松；只靠放大字号做层级会又散又挤。用户放大字号时布局要跟着走——间距用 `rem/em`，不要写死 px。→ 判据：**一套 letter-spacing 用到所有字号，必有一处难看**；系统字号调大后按钮文字溢框=间距写死了。**提升层**：工具（排版参数）/ 可复用 Skill（排版基线）。
+- **★无障碍是三个独立信号，不是一个 `prefers-reduced-motion`**：减弱动效时用短促的 opacity 交叉淡入替代滑动/弹簧（不是"完全没反馈"），去掉弹性与视差；`prefers-reduced-transparency: reduce` 时提高背景不透明度、去掉 blur；`prefers-contrast: more` 时改近实底 + 明确对比边框。→ 判据：**只写了 reduced-motion，玻璃面板在"减弱透明"下仍然透**，说明只覆盖了三分之一；把动效直接设为 none，状态变化就失去可感知的确认。**提升层**：工作流（验收清单）/ 可复用 Skill（无障碍基线）。
+- **★拖拽转动画的速度要归一化后再交给弹簧**：`relativeVelocity = gestureVelocity / (targetValue − currentValue)`；元素在 y=50、目标 150（还差 100px）、手指 50px/s，则初始速度 0.5。Motion/Framer Motion 吃绝对 px/s 就直接传原值——**先确认库要哪种口径，再传**。→ 判据：**松手瞬间速度"断一下"或甩得明显偏近/偏远，多半是口径传错**；剩余距离越小，同一手势速度应给出越大的相对初速。**提升层**：工具（参数换算）/ 工作流（手势→动画交接）。
+- **★多模态反馈三律：因果、同帧、克制**：反馈要挂在真正的因果事件上（开关翻转、吸附归位那一刻），视觉/声音/触觉必须**同一帧**触发——中间夹一个 CSS transition 就会拖后，幻象立刻破；只给成功、错误、提交、吸附这类有意义的时刻加，满屏都反馈等于训练用户忽略。→ 判据：**声音比动画晚半拍，就是没同帧**；每个点击都带震动，重要反馈反而没人注意。**提升层**：模型（反馈取舍）/ 可复用 Skill（交互基线）。
+
+触发词：material weight、translucent stacking、backdrop-filter、scroll edge fade、materialize、letter-spacing per size、leading inverse、rem spacing、Dynamic Type、prefers-reduced-transparency、prefers-contrast、relativeVelocity、same frame feedback、haptics。
