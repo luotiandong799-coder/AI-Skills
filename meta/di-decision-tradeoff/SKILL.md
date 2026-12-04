@@ -1,9 +1,9 @@
 ---
 name: di-decision-tradeoff
-description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。、偏好反转/程序不变性/尺度兼容/选择与定价/权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧/决策节点/价值节点/决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、reference class tennis、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）
+description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权决策矩阵、Pros&Cons 加权、Pre-Mortem、机会成本、ICE、RICE、Eisenhower、单向/双向门等框架，以及期望效用(EU)/信息价值(EVPI) 量化决策与"该不该再调研"停手线，输出结构化方案对比与推荐，绝不替用户做需授权的重大决定。、偏好反转/程序不变性/尺度兼容/选择与定价/权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧/决策节点/价值节点/决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）；多臂老虎机（UCB/汤普森采样/对数遗憾）
 module: DI
 modules: DI,TI
-version: 1.28.5
+version: 1.29.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -478,3 +478,9 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 **独点3 承诺装置是解法，但双曲不是定论**：Thaler & Benartzi 2004「明天储蓄更多」让员工事先承诺把未来加薪一部分存起来；Ashraf/Karlan/Yin 2006 菲律宾限制自行取款的承诺型储蓄产品显著提升储蓄；DellaVigna & Malmendier 2006 按月付费健身房会员实际到访少、单位 visits 成本高于按次付费。诚信边界：Ericson/White/Laibson/Cohen 2015（Psychological Science）样本外交叉验证发现简单启发式模型（绝对值差与相对百分比差加权）比指数与双曲贴现模型都能更好解释时间-金钱选择——不可把双曲写成已证实的人类跨期机制。与 §r866C 沉没成本（过去成本应从未来决策消去）、§r788C 效用 elicitation、§r853B 前景理论分工：本条管跨期偏好反转与自我控制。豆包自留地 WB 0 落地。
 **来源与判非**：cognitivebiases.academy 粤语《雙曲折現》全文逐字（Samuelson1937/Herrnstein1961/Ainslie1975/Laibson1990s 脉络）+ CampusDown Wiki《双曲贴现》(V=A/(1+kD)/Strotz1955/Thaler1981/β-δ/天真成熟/承诺实证，WebSearch 2026-12-02 全文逐字；WebFetch 403 如实登记) + Princeton PNI Ericson et al 2015 PDF（启发式优于双曲的样本外结论）+ ScienceDirect S0376635708003094（四模型比较/双曲 vs 指数逐字）+ S0376635705000318（真实与假想奖励无系统差异）。全库 SKILL.md + module-memory/DI 判重 0 专节，0 新建 / 0 合并 / 0 删除。
 
+## r887B · 多臂老虎机：探索—利用权衡有可证明的对数下界（DI · r887B 独立实拉 2026-12-03，3 独点；正文下沉 `references/r887B_多臂老虎机探索利用.md`）
+> 与 §r878B 情景规划（深度不确定性叙事）、§r883B 双曲贴现（跨期偏好）分工：本章管**同一决策反复执行、每次只见所选动作回报时的在线分配**。
+- **B1 遗憾与下界**：`R(T)=T·μ*−E[ΣR_t]=Σ_a(μ*−μ_a)E[N_{a,T}]`；Lai–Robbins 下界 `liminf E[N_i(T)]/lnT ≥ 1/K(μ_i,μ*)`（K 为与最佳臂的 KL 散度）⇒ 最优遗憾只能对数增长，达此速率才算解决问题。
+- **B2 三族算法判据**：ε-贪心（1−ε 利用、ε 均匀探索；固定 ε 线性遗憾，须 ε_t∝1/t）；UCB（指数=经验均值+`√(α·log t/(2N_i(t)))`，探索内置）；汤普森采样（从各后验抽样、拉最大者，Bernoulli 用 Beta(1,1)→Beta(s+1,f+1)，对延迟/批量反馈更稳健）；对抗设定用 EXP3。
+- **B3 理论≠实测**：Kuleshov 跨十二设定实测 softmax 在几乎所有实例比 UCB1-Tuned 遗憾少 ≥50%，且随臂数/方差剧变；非平稳（昼夜季节切换）、反馈延迟、大动作空间是硬边界；要统计置信或回报严重延迟时用 A/B 而非老虎机。
+- 来源与诚信（r887B · 2026-12-03）：Edgepedia《老虎机算法》WebFetch 200 全文逐字（遗憾公式/UCB(α)/Lai–Robbins/TS Beta 更新/Kuleshov 实测/三种形式化/局限清单），页内一手按二手聚合登记不冒充原文；WebSearch 交叉 Columbia INFORMS tutorial 等未取全文。全库 0 专节，0 新建/0 合并/0 删除。

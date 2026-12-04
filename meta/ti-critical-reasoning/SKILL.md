@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
-description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量/三假设 F>10·G⊥U·α=0/水平多效双向错误/IVW·MR-Egger·Weighted median 敏感性/群体平均边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪/正面证据只 corroboration 非 verified/冒险预测与信息内容·可检验性成正比/Duhem-Quine 整体论无孤立检验/失败只判一组至少一处错/Neptune 成功 Vulcan 失败/辅助假说调整正当/仅为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真）；锚定效应（首个数字牵引判断/不充分调整·选择性可及性·尺度扭曲三机制/专家不免疫/判断锚定可重复而估值锚定有争议/考虑相反面去偏）。
-version: 2.13.5
+description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传变异当工具变量/三假设 F>10·G⊥U·α=0/水平多效双向错误/IVW·MR-Egger·Weighted median 敏感性/群体平均边界）；证伪主义（可证伪划界/证实与证伪逻辑不对称/单个反例即证伪/正面证据只 corroboration 非 verified/冒险预测与信息内容·可检验性成正比/Duhem-Quine 整体论无孤立检验/失败只判一组至少一处错/Neptune 成功 Vulcan 失败/辅助假说调整正当/仅为逃避证伪才 ad hoc/Popper 晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真）；锚定效应（首个数字牵引判断/不充分调整·选择性可及性·尺度扭曲三机制/专家不免疫/判断锚定可重复而估值锚定有争议/考虑相反面去偏）；双加工CRT（System1/2·三题双答案·抵制首个答案）。
+version: 2.14.0
 module: TI
 modules: TI,EI
 ---
@@ -471,12 +471,8 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 **独点3** 边界：专长反转效应(expertise reversal)——范例对新手优、对熟练者反劣(已有图式, 冗余范例反成外在负荷)；分散注意(split-attention)与通道效应(modality: 视觉+听觉优于双视觉)是降外在的具体设计。测量用 Paas & Van Merriënboer 相对条件效率=(标准化绩效−标准化努力)/√2。与 §r844A 测试效应分工：CLT 管负荷预算与呈现设计, 测试效应管提取动作。
 **来源与判非**：CMU McLaren 错误范例论文 PDF(CHB2014, 三类负荷定义原文) + ERIC EJ1330395 工作范例大学代数 + 台师大课程论文 PDF(工作范例/形式效应) + Wikipedia Cognitive load + evomap.ai 教学应用（WebSearch 2026-12-01 全文逐字）。豆包自留地 WB 0 落地。
 
-## r865C · 非单调推理：结论会被新证据推翻，是缺省推理的常态而非逻辑缺陷
-
-**独点1** 单调性=若 KB⊨α 则 KB'⊇KB 时 KB'⊨α 恒成立(加知识不减结论)。经典逻辑单调, 但四类任务天然非单调：缺省推理(鸟默认会飞, 得知是企鹅须撤回)、溯因(草地湿最可能下雨, 得知洒水车经过须撤回)、关于知识的推理(得知某事为真→撤回"不知此事")、信念修正(新信念与旧冲突须撤旧)。Stanford CS227：generics("小提琴有四根弦")非 strict universals, 例外无法穷举。
-**独点2** 两条研究路径：①建新语义机制——Reiter 缺省逻辑(可表达"缺省地 P 为真", 标准逻辑只能真/假)、Moore 自动认识逻辑、扩充逻辑程序、回答集编程(ASP)、可废止逻辑；②留在经典逻辑框架——封闭世界假设(CWA: 未明示为真即假)、McCarthy 限定推理(Circumscription)、Poole 假设推理。Reiter 观察：负事实远多于正事实(航班表只列直达不列不直达)→CWA 把缺失当否定, KB╞c α iff KB∪Negs╞α。
-**独点3** 判据与边界：缺省推理结论"可被推翻但不被当前知识证伪", 与概率/可信度正交(qualitative, 无数值)；非单调意味着隐式信念可能不唯一(多个扩展), 须 truth maintenance 维护证明链。与 §r839A 溯因/§r745A 溯因分工：溯因管"生成最佳解释", 非单调管"任何默认结论在新证据下必须可撤回"的推理语义。豆包自留地 WB 0 落地。
-**来源与判非**：Stanford CS227 Lecture10 PDF(defaults/non-monotonic, Reiter 观察/CWA 公式/generics) + 百度百科非单调逻辑/可废止逻辑(四类任务/两路径) + 科普中国非单调逻辑 + Cloud 科普中国（WebSearch 2026-12-01 全文逐字）。
+## r865C · 非单调推理：结论会被新证据推翻（正文下沉 `references/r865C_非单调推理缺省逻辑.md`）
+> 3 独点路由：①单调性定义与四类天然非单调任务（缺省/溯因/知识推理/信念修正）；②两条路径（新语义机制 vs CWA·限定推理·假设推理）；③结论可推翻但不被当前知识证伪、多扩展须 truth maintenance 维护证明链。与 §r839A 溯因（生成最佳解释）异命题。
 
 ## r878A · 合取谬误：更具体的故事不会更可能，细节越多概率反而越低
 
@@ -492,3 +488,9 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 **独点3 去偏与 agent 落点**：预先承诺（接触外部数字前先写独立估计并记信心）、考虑相反面（Mussweiler 2000「黄金标准」：主动列出锚可能错误的理由）、多参考点、延时（工作记忆中锚一致信息激活会衰减）、标准化清单；危险信号「标价是 X 所以…」「我花了 X 所以至少卖 Y」；偏差链 锚定→确认偏误→过度自信→糟糕决策，在接触锚后立即「考虑相反面」打断。与 §r878A 合取谬误分工：那条管概率判断被相似度替代，本条管数值估计被首个数字牵引；与 §贝叶斯因子（证据强度量化）异命题。豆包自留地 WB 0 落地。
 **来源与判非**：cognitivebiases.academy 中文《锚定效应》全文逐字（WebFetch 200，机制三说/各标志性研究数值/Many Labs 1/重复争议/去偏清单）+ behavioraleconomicslab.com《Anchoring Bias》(两机制/专家/Many Labs) + ScienceDirect S0010027724000441（三机制/群体智慧）+ S1053535710001411（40 年综述）+ 科普中国沉锚效应（WebSearch 2026-12-02 全文逐字）。全库判重：唯一命中在豆包自留地 `wb-max-token-saver/references/knowledge-base.md`（引用非本体），TI 侧 0 机制专节，0 新建 / 0 合并 / 0 删除。
 
+## r887A · 双加工与 CRT：直觉先给答案，分析负责否决（TI · r887A 独立实拉 2026-12-03，期刊一手，3 独点；正文下沉 `references/r887A_双加工理论与认知反射CRT.md`）
+> 与 §r852B 认知负荷（工作记忆预算）、§r878A 合取谬误（概率被相似度替代）、§r883A 锚定（数值被首个数字牵引）分工：本章管**默认信任直觉还是启动分析**这个元认知开关。
+- **A1 两族操作，差别在能否被刻意接管**：System 1 直觉/经验/模式识别，自动、几乎不费力，任务常规或时间紧张时接管；System 2 分析、刻意、占工作记忆。复杂操作最终从 System 2 迁移到 System 1（技能自动化），故 System 2 不必然更强；HALT（饿/怒/累/赶）与疾病、药物、情绪困扰下更依赖 System 1，准确率下降。
+- **A2 CRT 三题双答案测「抵制首个答案」**：球拍与球 0.05 美元 vs 直觉 0.10；5 台机器 5 分钟 vs 直觉 100 分钟；睡莲 47 天 vs 直觉 24 天。Frederick 原话「reaching the correct answer often requires the suppression of an erroneous answer that springs impulsively to mind」。
+- **A3 分布与用法**：128 名医学生 10%（13/128）三题全给直觉、44%（56/128）全对、均值 2.02；逐题正确 56→70→77%、直觉 40→22→14%、其他错误 3–13%；非母语均值 1.0 vs 2.12（p<0.01）。低分不等于不能推理，只说明默认信直觉 ⇒ 当「是否强制慢想」分流器，不当智商分。
+- 来源与诚信（r887A · 2026-12-03）：PMC5344059（Tay/Ryan/Ryan 2016, Adv Med Educ Pract 7:e97–e103）WebFetch 200 全文逐字（System 1/2 定义、三题双答案、128 人分布、Frederick 原话、法官研究）；判重全库 0 专节，0 新建/0 合并/0 删除。

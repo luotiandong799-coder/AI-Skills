@@ -4,8 +4,8 @@ description: 执行可靠性工程（Execution Intelligence · Reliability）。
 module: EI
 modules: EI,VI
 ；Amdahl 定律与 Gustafson 定律（固定问题强扩展串行比例设加速上限 S=1/((1-P)+P/N)·串行 10% 封顶 10×·增加核数不改 P 收效递减/Gustafson 弱扩展问题随核数增长 S=N+(1−P)(N−1)·两定律 P 含义不同不可混用/优化优先扩大 P 而非堆核）
-触发：灾难恢复目标怎么定、RPO RTO 区别、能丢多少数据、多久能恢复、备份策略选型、恢复目标怎么验收。
-version: 1.19.5
+触发：灾难恢复目标怎么定、RPO RTO 区别、能丢多少数据、多久能恢复、备份策略选型、恢复目标怎么验收；Saga 三段（compensable/pivot/retryable）与编排 vs 编舞。
+version: 1.20.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -408,3 +408,9 @@ version: 1.19.5
 **独点3 四机制与三态的失效面**：exec（退出码 0 即成功；每次派生进程，高 Pod 密度+短间隔会推高节点 CPU）/grpc（status SERVING 成功、GA v1.27；不能命名端口也不能自定义 host）/httpGet（2xx–3xx 成功；重定向仅同主机跟随，跨主机不跟随且判成功并记 ProbeWarning，累计≥11 次重定向也判成功）/tcpSocket（端口开放即健康，连上立即关闭也算健康）。三态 Success/Failure/Unknown：失败对存活与启动探针触发重启、对就绪探针标未就绪摘流量；未提供某探针恒视为 Success、就绪探针在初始延迟前视为 Failure。与 §18 优雅关闭分工：那条管 Pod 终止七阶段与在途排空，本条管健康判定与流量准入（虽同用 readiness 信号但决策对象不同）；与 §20 错误预算分工：那条管 SLO 告警阈值，本条管单点健康判定。豆包自留地 WB 0 落地。
 **来源与判非**：kubernetes.io 官方中文《存活、就绪和启动探针》(WebFetch 200 全文逐字：三探针语义/何时使用/四机制/三态/全部配置字段默认最小值/探针层 terminationGracePeriodSeconds GA v1.28/httpGet 重定向与 h2c/grpc GA v1.27) + kubernetes.io 官方《配置存活、就绪和启动探针》(startup 30×10=300s 算例/readiness 整个生命周期运行/两探针互不等待，WebSearch 2026-12-02 逐字) + kubernetes.recipes 生产调参页（liveness 不查外部依赖/探针对照表，立场登记）。全库判重：§18 仅把 readiness 当 SIGTERM 时的摘流量信号，无三探针职责/阈值账/四机制专节，0 新建 / 0 合并 / 0 删除。
 
+## 三十、Saga 编排 vs 编舞：compensable/pivot/retryable 三段决定失败后往哪走（EI · r887C 独立实拉 2026-12-03，2 独立域一手，3 独点；正文下沉 `references/r887C_Saga编排与编舞.md`）
+> 与 §二 Saga 基础段、§二十三 TCC 分工：本章管**三类事务边界与两种协调拓扑的选型**，不重述「补偿非回滚」。
+- **30.1 pivot 是唯一分界**：pivot 之前必须可补偿、pivot 之后必须可重试；pivot 可扮演不可逆事务，或「最后一个可撤销步／第一个可重试步」的边界；易失败且撤销便宜的放 pivot 前，发邮件等不可撤销的放后。
+- **30.2 编舞 vs 编排**：编舞无中心控制器，适合服务少且无需协调逻辑的简单流程，代价是加步骤易乱、难追踪谁响应哪条命令、易成环依赖、集成测试须全服务在跑；编排由 orchestrator 存解释任务状态并用补偿处理失败恢复，适合复杂流程且避免环依赖，代价是协调逻辑自建 + orchestrator 单点故障。
+- **30.3 补偿≠回滚、无隔离**：参与者各自提交、无法回滚数据库快照，且补偿自身可能失败而留下不一致；三类异常 lost update/dirty read/fuzzy read，对策 semantic lock、可交换更新、悲观重排、重读校验、版本文件、按业务风险选并发机制。
+- 来源与诚信（r887C · 2026-12-03）：Microsoft Learn 英文页 WebFetch 200 全文逐字（三类事务/编舞编排优劣/不可回滚/补偿可能失败/六对策/何时用）+ 中文页 WebSearch 逐字（同站按来源族折叠）+ antsmallant/quant67/scalablesystem 三工程博客 WebSearch 逐字（七条落地前提、Saga 形式定义与补偿序列、backward/forward recovery）；官方页内引 Garcia-Molina & Salem 1987。全库判重 0 专节，0 新建/0 合并/0 删除。
