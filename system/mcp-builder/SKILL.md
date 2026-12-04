@@ -1,8 +1,8 @@
 ---
 name: mcp-builder
-description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径
+description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.47.0
+version: 1.48.0
 module: OI
 modules: OI
 ---
@@ -605,3 +605,13 @@ Load these resources as needed during development:
 - **★"拿不到邮箱"默认等于"拒绝"，这是显式 fail-closed，必须由人开豁免**：原文 `If the app doesn't return an email: Pipedream rejects the connection by default.`；要放行 API-key 类不返回邮箱的 app，须在 workspace 或 project 显式打开 `Allow accounts without an email`（API 对应 `skip_missing_email: true`），且**两级都开才生效**。→ 判据：**身份校验依赖第三方返回值时，"缺失"必须走拒绝而不是放行**——大多数 API-key 应用天然拿不到邮箱，这条默认会让它们全部连不上，这是刻意的代价；把"连不上"当故障去关白名单，等于用可用性换掉了整条校验。
 - **★workspace 与 project 两级白名单是"交集"关系，project 只能收窄不能扩**：原文 `If both have one, the account's email domain must be on both lists to connect.`；且 workspace 有清单时，`project 的 Domains 字段只列出 workspace 的域名，无法添加清单外的域`；project 留空=沿用整个 workspace 清单。→ 判据：**分层白名单要定义成"下级⊆上级"**，否则下级会变成绕过上级的后门；排障"这个域为什么连不上"要同时查两层，只改其中一层可能完全无效。
 - **提升层**：治理（连接身份的白名单层级）/ 工具（域匹配与缺失值语义）。触发词：allowed email domains、精确匹配、子域不继承、通配符被拒、无邮箱默认拒、skip_missing_email、workspace 与 project 取交集、project 只能收窄、留空沿用上级。
+
+## r1088B · 工具契约写在文本表面：别名推回 · 错误即纠错清单 · 读后写账本 · 头尾落盘（来源：agent-sh/tools `README.md` 12,403B `f22e1e17ec9f` 的 Design principles 段与包表，2026-12-05 r1088B 本轮实拉；逐串命中 `The textual surface of a tool (its name, description, field names, error messages, output shape and pagination hints) is its real contract with a model` / `Alias pushback` / `did you mean` / `OLD_STRING_NOT_UNIQUE` / `read-before-edit ledger` / `head+tail spill-to-file` / `runs real tool-call loops for every tool on four Ollama models plus Claude Opus`；全库 alias pushback / did you mean / read-before-edit / typed union 0 命中；与 §Actionable Error Messages 分工——那条只说"错误要给下一步"，本条给四种错误形状与工具层硬门）
+
+- **★工具的契约不是 JSON Schema，而是"文本表面"六件套**：名字、描述、字段名、错误文案、输出形状、分页提示——这六处才是模型真正读到并据以行动的东西，schema 只保证类型、不保证会用。判据：**改工具行为先改文案**——参数没变而模型老调错，病根在描述与字段名不在类型；评审工具时把六件套当接口契约逐项过，不只看参数表。
+- **★别名推回：模型叫错字段名要返回定向纠错，不要甩泛化 schema 错**：传 `file_path` 而字段叫 `path` 时，正确响应是"Did you mean `path`?"（点名正确字段），不是 `invalid arguments`。判据：**已知误用要固化进错误路径**——把高频错法（同义字段名、相对路径、旧参数名）做成别名映射+推回话术，比在描述里加十行"注意字段名"更省 token 也更稳。
+- **★错误码即纠错清单：错误必须带"下一次怎么改"的位置信息**：`NOT_FOUND` 列拼写最近的候选文件、`OLD_STRING_NOT_UNIQUE` **列出每一处**匹配位置、`INVALID_REGEX` 解释该转义哪个字符。判据：**错误文案的验收标准=模型只看这一条能否改对**——只写"失败/参数错误"等于让它猜；多处匹配只报第一处会诱导反复失败，必须一次给全。
+- **★读后写账本：写工具要有"先读过"的前置状态，阻断盲覆盖**：维护 read ledger，未经 read 的路径直接拒 write/edit；编辑命中多处时列出全部命中而不是任选一处替换。判据：**"写成功"≠"写对了"**——盲写覆盖是静默数据损坏；"读过才可写"要落在工具层硬门，不能只写在提示词里当叮嘱。
+- **★大输出有界：分页 + 上限 + 头尾落盘，截断必须保尾**：超长输出把头段与尾段放进上下文、全文落盘给路径。判据：**"输出被截断"先问截了哪一端**——只留头部会把 stack trace、失败行、结论行截掉，排障时看到的是成功假象；尾部是错误与结论所在，不能丢。
+- **★工具文案与错误形状要用真实模型回归，不靠人推断**：用多个真实模型跑真实 tool-call 循环并比对记录基线（四个 Ollama 模型 + Claude），文案或错误形状改动后回归。判据：**工具描述是代码，改动要过测试**——"我觉得更清楚了"不是证据；没有回归就只能等线上误调用来暴露。
+- **提升层**：工具（契约六件套、错误即纠错、读后写门、截断保尾）/ 工作流（文案改动走模型回归）。触发词：textual surface、文本表面六件套、alias pushback、did you mean、字段名推回、NOT_FOUND 近似候选、OLD_STRING_NOT_UNIQUE 全部匹配、INVALID_REGEX 转义提示、read-before-edit ledger、盲写覆盖、head+tail spill、只留头截掉报错、四模型 tool-call 回归、spec 与代码共变。
