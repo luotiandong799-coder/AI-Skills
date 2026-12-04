@@ -1,8 +1,8 @@
 ---
 name: wb-agent-evaluation
 description: >-
-  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验
-version: 1.168.0
+  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline。
+version: 1.169.0
 module: VI
 modules: VI
 ---
@@ -367,3 +367,12 @@ modules: VI
 - **★"是不是同一个实验"要按 ID + 配置逐项对齐，标题相同或 batch 相同都不算**：原文 `follow its own experiment ID and match the project, run, data, model, seed, endpoint and relevant configuration`、`Check host, microbatch and accumulation when they distinguish the runs`、`Equal titles or effective batch sizes do not establish the same experiment`。→ 判据：**可比的单位是"配置相同的运行"，不是"名字相同的运行"**——同名脚本换 seed、换 host、换累积步数就是另一个实验；把差异项列出来再决定能不能合并比较。**提升层**：工具（实验身份）/ 工作流（跨运行汇总）。
 - **★写回知识库后必须读回；"返回了 ID""卡片完成了"都不构成结论存在**：原文 `A returned ID or a completed card does not prove a claim`、`Read new or changed records back, including their relationships`；另有两条时效规则——`Historical reports can contain expired restrictions`、`Mark unknowns and look for newer attempts before treating an old limitation as current`。→ 判据：**写入成功是传输事实，读回一致才是存储事实**——关系字段（属于哪个系列、依赖哪次运行）最容易在写入时丢；旧局限要标注"截至某次尝试"，否则会被当成今天的约束。**提升层**：工作流（知识回写）/ 工具（读回校验）。
 - **提升层**：工作流 / 可复用 Skill / 工具 / 模型。触发词：决策规则先于结果、预注册、回溯分析、执行态与解释态、inconclusive、invalid、等价性误推、非等价、等价界、确认门、不显著不等于等价、同实验判定、experiment ID、配置对齐、读回校验、返回 ID 不算结论、局限时效。
+
+## r1092A · "通过"必须归因于当前代码：过期绿、错因绿、未跑过的改动行都不算验证
+
+> 来源：GitHub `isaacs/ubqtest`·`README.md` 12,480B / hash `a542b3528494`（2026-12-05 r1092A 本轮 raw 一手实拉；逐串命中 `A test with no assertion fails` / `A promise that nothing waits for fails` / `Work that goes on after the test ended fails` / `A test that leaves process.env changed fails` / `Checks that the last result of each test is a pass, that it is the result of the code as it is now, and that each changed line ran in a test. Runs no test` / `the output is the evidence for the last message of an agent or a pull request` / `Runs the tests that ran code that changed after their last run` / `Shows only the failures that the commit does not have`）
+
+- **★"上次是通过的"不是通过：绿必须同时满足三条——最近结果通过、结果是当前代码跑出来的、每条改动行都被某个测试执行过**：`ubq check` 明确三查并 `Runs no test`，其输出被定位为"agent 最后一条消息或 PR 的证据"。→ 判据：**通过有三重时效**——结果时效（最近一次）、代码时效（对应现在这版代码）、覆盖时效（改过的行真的跑过）；缺任一条，绿只说明"历史上某个版本曾经可以"。报告里要写清这三条各自的证据，不能只贴一个绿色标记。**提升层**：工作流（完成判定）/ 可复用 Skill（验收回执）。
+- **★"错因通过"要按四类硬规则拦：无断言、无人等待的 promise、测试结束后仍在跑的工作、遗留的环境变量变更**：原文把这四条直接定义为失败（`A test with no assertion fails` 等），而不是靠人 review。→ 判据：**能通过的坏测试比失败的测试更危险**——它把"什么都没验"伪装成"验过了"；这四条共同点是"副作用没被收干净/断言没落地"，应做成静态或运行时规则自动拦截，而不是写进评审清单靠自觉。**提升层**：工具（测试框架规则）/ 工作流（可信绿）。
+- **★测试选择要按"改动影响面"而不是按目录：跑改动行曾覆盖过的测试 + 新测试文件 + 上次失败的测试；比较基线只看"这个提交新增的失败"**：`--changed` 的口径是"ran code that changed after their last run"，`--baseline <commit>` 只显示该提交没有的失败，`--repeat n` 统计每个用例的失败次数找 flaky。→ 判据：**增量验证要三个集合的并集**（受影响 + 新增 + 上次红），否则改一行只跑同目录会漏掉跨模块覆盖；而对比历史时若不减基线，会把上一版就存在的红算成这次引入的。**提升层**：工作流（增量回归）/ 工具（选择与基线）。
+- **提升层**：工作流 / 工具 / 可复用 Skill。触发词：stale pass、通过要归因当前代码、三条时效、changed line 未被测试、错因通过、无断言、未 await promise、测试后仍有工作、env 泄漏、--changed、--baseline、flaky repeat、可信绿。
