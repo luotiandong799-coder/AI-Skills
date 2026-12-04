@@ -1,8 +1,8 @@
 ---
 name: wb-execute-discipline
 description: >-
-  任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.077.0
+  任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有、content-addressed 门禁、最小重跑集、RED 后 GREEN、豁免绑身份、hooks 是绊线。
+version: 4.078.0
 agent_created: true
 module: EI
 modules: EI
@@ -10217,3 +10217,19 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 
 - **★进程级沙箱只降低破坏面，不能当安全边界；没有沙箱时必须写明"未隔离"**：原文 `The vm context keeps a rail deterministic, but it is not a security boundary: a rail runs with the agent's permissions`；`run` 站有 `bwrap` 时以 root 只读、项目可写、网络仅在 `net: true` 时开放，没装则 `run unsandboxed`，可用 `RAILS_SANDBOX=bwrap|off` 强制。→ 判据：**"跑了沙箱"与"隔离了对手"是两件事**——沙箱挡的是误伤（写坏系统目录、误连外网），挡不住同权限下的恶意代码；报告里要写清"用了哪种隔离、没有时是裸跑"，不能把"有沙箱"当作可以执行不可信代码的许可。**提升层**：工具（执行隔离）/ 工作流（风险披露）。
 - **提升层**：工具 / 工作流。触发词：sandbox 不是安全边界、bubblewrap、root 只读、net 显式开启、unsandboxed 要声明、权限随 agent。
+
+## r1092C · 门槛绑定"当前内容"：失效即重判、只重跑变了的文件、修轮有上限
+
+> 来源：GitHub `furkansarikaya/proofline`·`README.md` 12,340B / hash `83029ec38028`（2026-12-05 r1092C 本轮 raw 一手实拉；逐串命中 `A run cannot reach CODE_DONE until every required gate has passed for the current content, or you have explicitly waived it` / `then only gates whose files changed run again` / `a FAIL goes back for at most max_fix_rounds (default 2, COMPLEX and CRITICAL 3)` / `The implementer records RED, then GREEN evidence, and the gates reproduce it independently` / `scripts and git hooks, not prompts, enforce the rules` / `runtime hooks are tripwires` / `hooks are the guard, a tripwire not a boundary`）
+
+- **★门槛结果绑定"当前内容"：内容一变，旧通过自动失效；但重判只需覆盖文件发生变化的那些门**：原文 `every required gate has passed for the current content`，并规定修复后 `only gates whose files changed run again`。→ 判据：**"上次全绿"要按内容寻址**——用文件集合/摘要给通过记录定位，任何相关文件变动就让对应门失效；同时不必全量重跑，按"这个门覆盖哪些文件"求差集即可。这比 r1092A 的"通过要归因当前代码"多出**失效传播与最小重跑集**两件事。**提升层**：工作流（增量门禁）/ 工具（内容寻址）。
+- **★修复轮次是预算不是无限循环：默认 2 轮、复杂任务 3 轮，超限就停而不是继续试**：`a FAIL goes back for at most max_fix_rounds`。→ 判据：**没有轮次上限的"再修一次"会把失败拖成沉没成本**——到限要升级（换方案/找人/降范围），而不是让同一策略反复撞墙。**提升层**：工作流（失败预算）。
+- **★RED 与 GREEN 都要留证，且门要独立复现，不采信实施者的自述**：`The implementer records RED, then GREEN evidence, and the gates reproduce it independently`。→ 判据：**"我修好了"不是证据，"先红后绿且门自己跑出同样结果"才是**——RED 证明测试真的能捕获该缺陷，GREEN 证明修复有效；门独立重跑则排除了"只改了报告"。与 wb-tdd 的红绿循环分工：那条管测试缝与反模式，本条管**证据形态与门的独立复现**。**提升层**：工作流（验收证据）/ 可复用 Skill（RED/GREEN 记录格式）。
+- **提升层**：工作流 / 工具 / 可复用 Skill。触发词：gate for current content、内容寻址通过、失效传播、只重跑改动文件、max_fix_rounds、RED 后 GREEN、门独立复现、自述不算证据。
+
+## r1092C · 豁免要绑身份、安全门不可豁免；钩子是绊线不是边界，保证项与模型依赖项要分栏
+
+- **★豁免必须绑定"行 + 文件 + 发现"三要素，三者一变即失效；密钥与安全门一律不可豁免**：`carried while its line, file and finding stay the same`、`Secret and security gates cannot be waived`；`standing` 授权可按规则撤销（`revoke <rule>`）。→ 判据：**"批准过这类问题"不等于"批准过这一处"**——按类别放行会让代码移动后旧豁免继续生效；把不可豁免的门写死，能防止"为了过而豁免"挤掉唯一真正的红线。与 av r1091A 的"一次性批准绑定身份"分工：那条管破坏性动作，本条管**评审豁免的续期条件与不可豁免集合**。**提升层**：工作流（豁免治理）/ 可复用 Skill（豁免登记）。
+- **★钩子只是绊线：它挡误操作，不构成安全边界；不要把"有 hook"当成可以执行不可信输入的许可**：原文 `scripts and git hooks, not prompts, enforce the rules`，同时自陈 `runtime hooks are tripwires`、`hooks are the guard, a tripwire not a boundary`。→ 判据：**强制力要按层声明**——提示词约束注意力、钩子拦截已知坏动作、沙箱缩小破坏面，三者都不是"隔离对手"；对外声明时必须写清当前是哪一层。与 ed r1091C"沙箱是减损不是边界"同族，本条补的是**钩子这一层的定位**。
+- **★"保证项"与"模型依赖项"要分栏，单样本要标 n=1，未在真实项目验证要写进状态**：原文把 `Guaranteed: approvals, database safety, scope, evidence and cleanup` 与 `Model-dependent: report wording, plan details and code quality` 分开，并自陈"尚未在真实项目证明"、某场景 `a single sample`。→ 判据：**可靠性声明要按"机制保证/模型发挥"拆开**——把措辞与代码质量算进保证项，是在给概率事件背书；样本数为 1 的通过率不能写成趋势。**提升层**：工作流（交付声明）/ 可复用 Skill（状态页模板）。
+- **提升层**：工作流 / 可复用 Skill。触发词：豁免绑行文件发现、standing 可撤销、安全门不可豁免、hooks 是绊线不是边界、强制分层声明、guaranteed vs model-dependent、n=1 标注、未验证写进状态。
