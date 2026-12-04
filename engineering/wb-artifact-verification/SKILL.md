@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目
-version: 2.498.0
+version: 2.499.0
 agent_created: true
 module: VI
 modules: VI
@@ -822,3 +822,10 @@ modules: VI
 - **调用预算写成 15 这个具体数而不是百分比**：分母固定，才让"12 次比 8 次少得 0.027 分"这种差别可比较、可复算。→ 判据：效率项要能被第三方按同一公式重算；用"比上次少 20%"这种相对口径，换一次任务规模就失真。
 
 触发词：轨迹反推用例、virtual filesystem 重放、先失败后通过、reward tampering 筛查、benchmark leakage、教师写隐藏测试、效率加分只在正确时、calls/15、消融定权重、省步数诱导偷懒。
+
+## r1079C · 代码审查的输入要同时给"diff 范围"和"改动文件全文"，并按两套独立 rubric 并行（来源：https://github.com/cursor/plugins/tree/main/thermos 206,345B / `2f2c19f76c5f`，r1079C 实拉；逐串命中 "git diff main...HEAD" / "full contents of changed files" / "Invoke both subagents in one message" / "deep branch audit" / "Strict maintainability audit"）
+- **★输入两件套缺一不可**：动手前先取 `git diff main...HEAD` **和改动文件的完整内容**。只给 diff，评审看不到上下文（函数怎么被调用、类型从哪来）；只给全文，评审找不到改动点、淹没在存量代码里。→ 判据：**diff 负责"变了什么"，全文负责"变的地方原来长什么样"**；任何"只贴 diff 就让人审"的流程，都会把"这段改动破坏了上游假设"这类问题漏掉。
+- **★两类评审分开跑、各用各的 rubric，最后再合**：一个 agent 做正确性/安全/破坏性/开发者体验/特性开关泄漏，另一个只做可维护性（重复、超长函数、边界混乱）；两个子 agent **在同一条消息里并行发起**，最后把两份发现合成一份。→ 判据：**合成一个"大而全"的评审 prompt，会让严格的质量标准被功能性问题挤掉**；分开跑保证两类标准都被完整执行，合成放在最后一步只做去重与排序。
+- **★审查范围钉死在分支**：`main...HEAD` 明确"这次分支相对主线的全部改动"，不随本地工作区未提交内容漂移。→ 判据：**评审对象要可复现**——用"当前工作区"当范围，同一份代码在不同人机器上会审出不同结果。
+
+触发词：diff 范围加全文、git diff main...HEAD、两个 rubric 并行、正确性审查与可维护性审查分开、一次消息并发子 agent、最后合成去重、评审范围钉分支、只贴 diff 会漏上下文。
