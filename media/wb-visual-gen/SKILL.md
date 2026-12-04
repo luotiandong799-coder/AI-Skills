@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.21.0
+version: 1.22.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -288,3 +288,11 @@ modules: PI
 - **★草稿在 lint/export 通过前是私有的**：不展示、不摘要、不交付；校验报形状错误就重写 frontmatter 再跑，某类别修不好就**删掉并报"omitted"**，不许带着坏 schema 交付。→ 判据：**先展示后校验=让用户评审一个会被推翻的版本**，返工成本高于多等一次 lint。**提升层**：工作流（交付门）/ 工具（校验）。
 
 触发词：设计语言证据分级、仓库证据 vs URL 证据、token 名不可反推、六元组、recurrence、不把重复当意图、DESIGN.md、草稿校验前私有。
+
+## r1076B · 产品图/产品片三件套：真机视口截图 · 真深度景深 · 一句一镜（来源：GitHub `ibelick/skills`·`skills/photographing-software/SKILL.md` 17,701B / `999bc9130229` 与 `skills/filming-software/SKILL.md` 10,420B / `8dfe14861f02`，2026-12-04 r1076B 实拉；逐串命中 `Viewport = the visible page area, not the panel` / `about 37 + 52 points on macOS` / `Emulate the device; do not just resize a window` / `Headless browsers enforce a minimum window width (about 500 px in Chrome)` / `Wait for the page to settle` / `Never stretch.` / `do not fake depth of field with a flat blur over a 2D mockup` / `render the device and room in 3D with depth → blur by depth` / `rather than redefining hardware here` / `Would it pass as a photo?` / `Render at the final size` / `One line per shot, written first` / `Open close, not wide` / `A full-screen opening that slowly pushes in is a screenshot that moves` / `Hide only bars after the first screen` / `fixed or sticky elements under ~30% of the viewport tall` / `A taller sticky block is a pinned section; hiding it leaves blank screens`）
+
+- **★截图按"真机视口"采，不按整屏采**：视口是**可见页面区**，不是面板——笔记本/显示器要扣掉系统菜单栏与浏览器工具栏（macOS 约 `37 + 52` 点），浮动窗口用内容区，手机/平板用整屏点值。**别用改窗口大小的方式模拟设备**：无头浏览器有最小窗口宽（Chrome 约 500px），402px 的手机会**先按更宽的视口排版再被裁**，右侧文字直接切掉——要显式设设备指标（`Emulation.setDeviceMetricsOverride` + `mobile:true`）并配移动 UA 与触控。采前等加载完再等 2–3 秒（字体、图片、入场动画），**滚动才淡入的区块可能一直是空白**，发现就如实报告缺哪块，不交半空屏；**任何情况下不拉伸**，按拍摄宽度原样绘制。→ 判据：**"截了一张手机图"里的手机可能根本没按手机排版**——右侧截断、hero 上方空带都是这条的典型症状。**提升层**：工具（设备模拟）/ 工作流（采集前 settle 与缺失报告）。
+- **★合成产品照的景深必须由 3D 深度产生，几何只定义一处**：管线是**采集页面 → 作为屏幕贴图 → 3D 渲染设备与房间并带深度 → 按深度做模糊 → 收官**；**没有 3D 渲染器、用户又拒绝加依赖时，如实说明，不许拿 2D 拼图上盖一层平铺虚化冒充景深**。硬件外形（尺寸、圆角、刘海、开孔、边框宽）只由设备框来源定义一处，需要改设备就改那里再从结果出图，**不在产品照里重画一套**。验收不看场景参数、只看渲染出来的图：标题在清晰带内且与页面有可见对比、屏幕占画幅约 ≥90% 且不露键盘、边框/圆角/刘海与来源几何一致、hero 完整无截断、竖边平行无拉伸、屏幕不露白板、设备有接触阴影落桌、背景模糊与光源同侧；**按最终尺寸（如 3000×2000）渲染后再判对焦与颗粒**；最后用陌生人的眼光问一句**"这能当照片吗"**，读得出是渲染的（平光、均匀表面、贴上去的房间）就回去找原因。→ 判据：**"有虚化"不等于"有景深"**——平铺模糊没有前后分层，一眼假；几何抄两套必然对不上。**提升层**：工作流（合成管线与验收）/ 模型（真实感判断）。
+- **★产品片先写"一句一镜"，开场用近景钩子、只藏矮固定条**：分镜**每镜先写一句话**（开场给承诺=hero，2–4 个证据，收尾给行动），**"开场用近景、不要用大全景"**——文字微距或产品细节先抓人再切宽；**"全屏慢慢推进"只是会动的截图，没人看第二眼**；故事通常**在首页就能讲完**，只有首页讲不了的（功能页、定价页）才加页，文档/更新日志/博客是文字墙不进片；镜头之间**硬切**，不靠转场装饰。采集时**只藏首屏之后的"条"**：固定/粘性元素且高度 **<约 30% 视口**（页头、cookie 条、聊天气泡）；**更高的粘性块是"钉住区块"，藏掉会留下整屏空白**——这是"隐藏导航"一刀切最常见的翻车点。→ 判据：**片子的失败多半在分镜阶段就定了**，不在渲染；隐藏规则要按"它是不是钉住内容"判，不按"它看起来像不像导航"判。**提升层**：工作流（分镜与采集规则）/ 可复用 Skill（产品片镜头清单）。
+
+触发词：产品图、设备截图、真机视口、setDeviceMetricsOverride、2× 密度、景深、depth of field、假虚化、device frames、产品片、一句一镜、open close not wide、硬切、sticky 30%、钉住区块。
