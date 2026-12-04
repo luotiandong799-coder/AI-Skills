@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.1.0
+version: 1.2.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -28,3 +28,11 @@ modules: EI
 - **★改了工程文件，不等于画面改了——必须验证"效果真的进了渲染"**：直接改工程格式（时间线 XML、ODF、SVG）再交给简易渲染器时，渲染器只读原始素材、忽略工程级效果，**输出和输入看起来一模一样却全程无报错**。渲染路径按优先级四级：**应用原生引擎 → 把工程效果翻译成渲染器的原生语法 → 生成可手工执行的渲染脚本 → 明确标注该效果 project-only（不参与渲染）**；效果清单里每一条都必须有渲染映射或显式标注，不能默默存在。→ 判据：**"跑通"与"生效"是两件事**——最隐蔽的失败不是报错，而是输入输出一致；验收要抽首帧/中帧/末帧或统计量与源对比，跨分辨率比对时剔除黑边（竖屏进横画幅约 40% 黑像素会污染均值）。**提升层**：工具（渲染映射表）/ 工作流（效果→渲染覆盖率验收）。
 - **★预览状态要拆成三件：可变头 + 不可变快照 + 追加轨迹**：`session.json` 是当前可变头（最新状态），每次 capture 落一个**不可变 bundle 目录**，`trajectory.json` 追加记录"命令→产物"的完整历史；**bundle 目录只是某次快照的路径，不是构建的稳定身份**，重放要锚定 `session 目录 + trajectory`。`status --json` 要带一份精简的 `trajectory_summary`，让 agent 不必读全量轨迹就能知道最新一次命令对应哪个产物。→ 判据：**"可回放"要求历史不可变、指针可变**——把可变头当历史，或把某次快照路径当身份，都会在第二次生成后失配。**提升层**：工作流（生成-预览-迭代的状态设计）/ 工具（预览协议与精简状态）。
 - **提升层**：工具（渲染映射、预览协议）/ 工作流（效果覆盖率、可回放状态）。触发词：rendering gap、project-level effects ignored、output identical to input、native engine priority、project-only effect、session.json head、immutable bundles、trajectory.json、bundle_dir not identity、trajectory_summary。
+
+## r1074A · agent 友好 CLI 的四条硬约束：非交互优先 · 分层 help · 失败即给正确调用 · 重试安全（来源：GitHub `cursor/plugins`·`cli-for-agent/skills/cli-for-agents/SKILL.md` 3,314B / `1cddd028d24e`，2026-12-04 r1074A 一手 raw 实拉；逐串命中 `Do not require arrow keys, menus, or timed prompts` / `fall back to interactive mode—not the other way around` / `Do not print the entire manual on every run` / `Every --help includes Examples with real invocations` / `exit immediately with a clear message and a correct example invocation, not a hang` / `Agents retry often` / `Add --dry-run (or equivalent)` / `return machine-useful data`）
+
+- **★非交互优先，交互只能做兜底**：每个输入都必须能表达成 flag；缺 flag 才回退到交互，不能反过来（反例：`mycli deploy` 直接弹「Which environment? (use arrow keys)」）。同时接受 stdin/管道（`cat config.json | mycli config import --stdin`）并可链式（`--tag $(mycli build --output tag-only)`）。→ 判据：**"人不方便"优先于"机器不能跑"**——任何必须靠方向键/菜单/限时提示才能完成的步骤，都等于该 CLI 对 agent 不可用。**提升层**：工具（接口契约）。
+- **★help 分层，例子胜过散文**：agent 是增量发现的——先 `mycli`，再 `mycli deploy --help`；不要把整本手册在每次调用时打印。每个子命令自带 `--help`，且必须含 **Examples** 真实调用（参数、默认值、可枚举值都写出来）。→ 判据：**文档的默认读者是"只看当前子命令"的 agent**；把全部命令塞进顶层输出，等于每次调用都付一遍上下文税。**提升层**：工具（自描述）/ 上下文（按需披露）。
+- **★失败要快，且错误本身要能自纠**：缺必填参数立即退出，给出明确消息 + **一条正确调用示例** + 可用值来源（`Available tags: mycli build list --output tags`），不能挂起等输入。→ 判据：**报错里没有下一步调用 = agent 只能猜**；"hang 住"比"报错"更糟，因为重试也救不回来。**提升层**：工具（错误契约）。
+- **★重试安全：幂等 + dry-run + 机器可读成功输出**：同一成功命令跑两次不得产生重复副作用（no-op 或显式 already done）；破坏性动作提供 `--dry-run` 预览与 `--yes/--force` 跳过确认（人类默认仍安全）；成功时输出 ID/URL/耗时等机器可用字段，别只给装饰性文本。→ 判据：**agent 的工作模式是"失败就重试"**——非幂等命令在重试下会放大破坏；把 `--force` 设成默认，等于取消人类的最后一道闸。**提升层**：工具（副作用与重试语义）。
+- **提升层**：工具（接口/错误/输出契约）/ 上下文（分层 help）。触发词：non-interactive first、flag 优先、layered help、--help Examples、actionable error、幂等重试、dry-run、force、machine-readable output、resource+verb。
