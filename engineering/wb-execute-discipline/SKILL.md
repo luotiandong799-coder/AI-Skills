@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.075.0
+version: 4.076.0
 agent_created: true
 module: EI
 modules: EI
@@ -10193,3 +10193,12 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★运行时不具备所需能力时返回 `blocked` 并写明缺什么，不得模拟成功**：同上 `If a runtime lacks a required capability, the operation returns blocked rather than simulating success.`。→ 判据：**空结果与未执行必须在返回值上可分**——缺权限/缺依赖/缺平台能力时不要兜底成空数组或"已完成"，否则下游会把"没做"当"没有"。**提升层**：工具（返回契约）/ 工作流（失败升级）。
 
 触发词：single-use dry-run、一次性批准、批准绑校验和、执行前重算身份、blocked 不模拟成功、能力缺失显式返回。
+
+## r1091B · 就绪队列与认领协议：按阻断下游数排序、认领对外可见、冲突按最早者裁决
+
+> 来源：github.com/kixel-ai/quest·README.md 245,707B / hash 7ed0e5223eff（2026-12-05 r1091B 实拉，逐串命中 `ranks ready quests by milestone priority, descending number of distinct transitive dependents, then path order` / `Structural root, milestone, and epic membership does not add to the count` / `--unclaimed ranks the fetched upstream default branch's tree rather than your checkout, so a stale checkout cannot offer a finished or deleted quest` / `It pushes an empty claim commit ... then opens a draft PR from it right away and prints the PR's URL` / `a rejected push means another claimer got there first, and when two PRs race, the earliest open one keeps the claim and the later one is closed` / `A failed lookup ... fails the command rather than picking a different upstream`）
+
+- **★就绪队列按"被它阻断的下游数量"排序，容器节点不计入**：`unblocked` 依次比 milestone 优先级、**distinct transitive dependents 降序**、路径序（数字按值比较，`m10` 在 `m9` 后）；里程碑/史诗这类结构归属不加权，但真实依赖仍能穿透到其剩余工作。→ 判据：**优先级要回答"先做谁能让最多事情解锁"**——按创建时间或字母序排，会让一条长链的入口永远排在末端之后；容器节点若参与计数，会把"目录层级"误读成"依赖广度"。**提升层**：工作流（排程）/ 可复用 Skill（优先级公式）。
+- **★"就绪"必须由远端事实判定，本地陈旧检出无权提供任务**：`--unclaimed` 读的是抓取到的上游默认分支树，而不是你的工作区，理由是 `so a stale checkout cannot offer a finished or deleted quest`；认领时先 push 一个空 claim commit、立刻开 draft PR。→ 判据：**本地状态只能证明"我曾经看到过"，不能证明"现在还能做"**——排程输入要么现拉，要么带版本戳；认领动作要产生别人可见的痕迹（分支/PR），否则两个 agent 会同时做同一件事且互不知情。**提升层**：工作流（分布式认领）/ 工具（状态源）。
+- **★并发认领的裁决规则要预先写死：push 被拒即"别人先到"，两个 PR 竞争时最早打开者保留、后到者关闭**：原文还规定"拿不准上游时直接失败，而不是换一个上游继续"。→ 判据：**冲突解决不能靠重试或本地时钟**——先到先得要有可观测的排序依据（PR 创建序），败者要显式关闭而不是挂着；"找不到权威源就换一个"会让两个 agent 基于不同事实各自认领。**提升层**：工作流（并发协议）/ 可复用 Skill（裁决规则）。
+- **提升层**：工作流 / 可复用 Skill / 工具。触发词：ready queue、transitive dependents、按阻断数排序、容器不计权、stale checkout 不作数、空 claim commit、draft PR 认领、最早打开者保留、失败不换上游。

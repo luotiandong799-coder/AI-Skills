@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍
-version: 1.381.0
+version: 1.382.0
 module: KI
 modules: KI
 ---
@@ -1033,3 +1033,19 @@ modules: KI
 - **★技能只补"决策相关的缺口"，产出形态可以是几句话；明令不要求清单/表格/报告/验收回执/评审团/跳过步骤说明**：原文 `A few sentences in the existing task or research note may be enough`、`No separate checklist, table, report, acceptance receipt, reviewer team, or explanation of skipped steps is required by this skill`。→ 判据：**技能一旦规定产出模板，就会把"做事"变成"填表"**——模板应当是可选容器，不是准入条件；判断标准是"这条产出会不会改变下一个决定"，不会就不要求。**提升层**：可复用 Skill（产出契约）。
 - **★技能不得自带授权：不给新权限、不派执行体，也不能用"证明合规"当运行/复查/加 agent 的理由**：原文 `This skill grants no new permissions or executor, and does not justify a run, a repeated check, or an additional agent just to demonstrate compliance`。→ 判据：**"技能要求所以我又跑了一遍"是越权话术**——技能是方法说明，不是许可证；重复运行要有新的决策理由（区分哪个预测、现有工件为何答不了），否则就是自己给自己加成本。**提升层**：模型（权限边界）/ 工作流（运行理由）。
 - **★没有地图就没有地图维护债：可选工件默认不生成，生成了才要维护，且不许为凑结构编造节点**：原文 `No map means no map-maintenance debt`、`Do not invent causal nodes to fit a tree`、`A research map is a dated view, not an additional ledger that must mirror every result`。→ 判据：**每引入一个"可选视图"，就同时引入一份同步义务**——视图与事实源双写必然漂移；默认留在单一事实源里，只有被明确要求或确有多分支比较需求时才建视图。**提升层**：可复用 Skill（工件取舍）/ 工作流（单一事实源）。
+
+## r1091B · 技能包的版本治理：单源、派生镜像、逐次发布与冷却期
+
+> 来源：github.com/jongio/skills·README.md 36,972B / hash ae80b4cd8603（2026-12-05 r1091B 实拉，逐串命中 `The aggregate plugin's canonical release is plugin.json's version` / `Each skill has its own SemVer string in SKILL.md under metadata.version` / `Marketplace entries and the ... distribution manifests are derived from those sources` / `the Codex marketplace index retains its own schema without invented version fields` / `sync repairs mirrors without incrementing releases` / `Bump once per release, not once per edited file` / `check is read-only and CI rejects drift` / `min-release-age=7` / `These commands only change local files; they do not commit, tag, push, or publish`）
+
+- **★版本只有一个源，镜像只能派生、且不得凭空造版本字段**：聚合包版本在 `plugin.json`，单技能 SemVer 在 `SKILL.md` 的 `metadata.version`；marketplace 与各宿主清单都是派生文件，`sync` 只修镜像**不升版**，而"保留自身 schema 的索引不许硬塞 version 字段"。→ 判据：**多宿主分发的版本问题几乎都出在"第二个可写版本源"**——凡是派生清单，写入时只能抄不能造；镜像与源不一致时跑 `sync` 而不是手工改镜像，否则下一次同步会把你的手工值覆盖掉。**提升层**：工具（清单生成）/ 可复用 Skill（发布契约）。
+- **★一次发布只升一次版，不是每改一个文件升一次；技能升版要连带 patch 聚合包**：原文 `Bump once per release, not once per edited file`、`A skill or statuslines bump also patches the aggregate release so whole-package installations receive the update`，破坏性聚合变更才 `package major`。→ 判据：**版本号是"交付单元"的编号，不是"改动次数"的计数器**——整包安装的用户只会看聚合版本，单技能升了而聚合没升，他们永远收不到更新。**提升层**：工作流（发布节奏）/ 可复用 Skill（版本规则）。
+- **★发布命令与提交解耦，且一致性检查必须只读**：`These commands only change local files; they do not commit, tag, push, or publish`，`check` 只读并由 CI 拒绝漂移。→ 判据：**"改文件"与"发布"是两个可分别失败的步骤**——升版脚本顺手 commit/push，会把"版本算错"直接推到远端；把 `check` 做成只读门禁，才能在任何一次提交前发现源与镜像的漂移。**提升层**：工作流（发布流水线）/ 工具（门禁）。
+- **★新依赖/新发布要过冷却期，例外只能一次性批准**：每个 npm root 强制 `min-release-age=7`，Dependabot 同样七天冷却；迁移例外被明确记为"一次性"，`no permanent release-age exclusions are configured`。→ 判据：**刚发布的包没有被人踩过**——供应链投毒与坏版本的高发窗口就在发布后数天；把"最低发布年龄"写进配置而不是靠人记得，例外要留痕且到期复核。**提升层**：工具（依赖策略）/ 工作流（供应链）。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：canonical release、metadata.version、派生清单不许造版本、sync 不升版、bump once per release、聚合包 patch、check 只读、CI 拒绝漂移、min-release-age=7、七天冷却、一次性例外、发布不 commit。
+
+## r1091B · 技能包自带可执行验收：测试、eval 规格与目录自洽
+
+- **★每个技能目录是一个自洽单元：SKILL.md 给代理读、README 给人读、细节进 references/、验收放 test/ 与 evals/**：原文布局把 `SKILL.md`（`Authoring contract the agent reads`）、`README.md`（`Human docs`）、`references/`（`Lookup detail SKILL.md links to, to stay under 500 lines`）、`test/`（`Deterministic tests, run in CI for every skill`）、`evals/`（`Vally eval spec plus its fixtures`）并列。→ 判据：**"正文超 500 行"与"没有可执行验收"是同一类病的两面**——前者说明该拆 references，后者说明这个技能无法判断是否退化；新技能的最低交付面是"能跑的一条确定性测试 + 一份 eval 规格"。**提升层**：可复用 Skill（包结构）/ 工作流（CI）。
+- **★验收门要按包逐个跑，且 lint 用严格模式**：`npm test --prefix skills/` 逐技能跑测试，`strict Vally eval-spec lint`；另有独立的版本一致性、分发清单与策略测试。→ 判据：**只跑仓库级 lint 不跑单技能测试 = 只验了格式没验行为**——技能的行为退化只在它自己的输入上暴露，测试必须挂在技能目录内、CI 逐目录触发。**提升层**：工具（CI 组织）/ 工作流（验收）。
+- **提升层**：可复用 Skill / 工作流 / 工具。触发词：技能包自洽、SKILL.md 给代理 README 给人、references 拆分、每技能自带 test、eval 规格、严格 lint、逐包验收。
