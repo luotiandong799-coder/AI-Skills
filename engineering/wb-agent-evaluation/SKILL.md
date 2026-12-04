@@ -1,8 +1,8 @@
 ---
 name: wb-agent-evaluation
 description: >-
-  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿。
-version: 1.170.0
+  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点。
+version: 1.171.0
 module: VI
 modules: VI
 ---
@@ -385,3 +385,10 @@ modules: VI
 - **★替身/合成运行的结果不得与真实运行同表混算，且汇总表必须由脚本从原始记录生成、不得手改**：`Fake-provider rows are kept separate and never mixed with these`、`The table is generated, never edited by hand`，并单列 `False completions`（假完成次数）。→ 判据：**报告的可信度取决于"哪些行不该放一起"**——模拟环境的通过率混进真实环境会系统性抬高结论；手改表格则让"数字可追溯"失效。指标里要有"假完成"这一列，因为"全部跑完但结论错"比"失败"更危险。**提升层**：工作流（结果台账）/ 可复用 Skill（可靠性表模板）。
 - **★跨仓/跨模块的修复只认联合回归：合并后的原始代码上必须红、确切候选树上必须绿；各仓各自的绿不算完成**：`The joint regression must fail on the combined original code and pass on the exact candidate trees`、`Separate green repository tests cannot finish this flow`。→ 判据：**分别绿只能证明"各自没坏"，不能证明"合起来的问题被修了"**——跨边界缺陷的验收对象是组合态；两侧都绿而联合仍红，说明修的不是那个 bug。**提升层**：工作流（跨边界验收）/ 可复用 Skill（联合回归用例）。
 - **提升层**：工作流 / 可复用 Skill。触发词：readiness never replaces verification、preflight 不等于完成、fake-provider 单列、表由脚本生成、false completions、joint regression、combined original 红、candidate trees 绿、各仓绿不算完成。
+
+## r1093B · 赢要赢过"最强替代"，不是赢过裸读（来源：raw.githubusercontent.com/garrytan/gstack/main/README.md 17,277B `e7aee22106da`，2026-12-05 r1093B 一手实拉；逐串命中 `caught 78.9% of planted bugs vs 42.2% for one plain read` / `the preregistered primary test ... compared the panel against two plain reads plus the second-model reviewer ... neither model met the no-worse bar and the panel was not shown to beat that substitute either` / `at $1.60 vs $0.66 per run (~2.4x cost)`）
+
+- **★对照组要选"用户真正会退回去用的那个方案"，不是最省事的那一个**：多评审面板对"一遍普通读"是 +36.7 个百分点，但对"两遍普通读 + 第二模型评审"的预注册主检验**没达到不劣于**，也没证明更强——即"便宜的替代方案"本身就已经吃掉大半增益。→ 判据：**先问"不装这个，我会怎么做"，把那个做法当基线**；拿裸读当基线会把"多跑几遍"的收益算成"这个方案"的收益。→ **提升层**：工作流（评测设计）/ 模型（结论修正）。触发词：最强替代基线、no-worse bar、预注册主检验、多跑几遍的收益、裸读不算基线。
+- **★预注册的主检验没通过，就不能用次级指标宣布胜利**：作者把"对裸读 +36.7"写在最前，同时明确"预注册的主检验没达标"——两个数字都公开，读者自己判断。→ 判据：**主检验与事后挑的对比要分开写**；只报赢的那条等于换题目。→ **提升层**：工作流（结果披露）。触发词：预注册、主检验未过、次级指标、事后对比、换题目。
+- **★增益必须和成本同格：2.4 倍价钱换来的是 +36.7 点，也可能换来 0**：同一套面板在另一个模型上只有 +13.3 点且置信区间跨零（−2.0 到 +28.7）。→ 判据：**跨模型复现时置信区间跨零就要写"未复现"**，不能写"同样有效"。→ **提升层**：工作流（成本-增益联报）/ 模型（泛化边界）。触发词：成本增益同格、2.4x、置信区间跨零、未复现。
+- **★"第二模型只加一遍"是性价比拐点，要单独测**：在两次普通读之上只加一个异模型评审，就 +14.4 点（+5.9~+23.0），接近整套面板增益的一半而成本低得多。→ 判据：**先测最便宜的那一档增量，再决定要不要上全套**；否则容易为最后几个点付 2.4 倍。→ **提升层**：工具（评审配置）/ 工作流。触发词：第二模型评审、性价比拐点、先测最小增量、别一上来全套。
