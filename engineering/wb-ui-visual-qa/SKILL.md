@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.19.0
+version: 1.20.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -227,3 +227,13 @@ modules: VI
 - **★修复按"删→减→改缓动→改原点→可中断→上 GPU→不对称→抛光→可达性"的顺序提**：能删先删，其次缩短/减小位移/减少属性，再改曲线与 origin，再谈弹簧与合成层，最后才是模糊、stagger、starting-style 等抛光；评审输出固定为 Before / After / Why 三列表，每条给 file:line，数值从标准表取而不是估。裁定只有 Block 与 Approve 两档：出现感受级回归、高频/键盘动作上做动画、UI 上用 scale(0) 或 ease-in、能用 GPU 却动布局属性，即 Block。→ 判据：**先抛光后删减会让代码越修越重**；把"改哪个值"和"为什么"分开写，评审才可复核。**提升层**：工作流（修复顺序）/ 可复用 Skill（评审输出契约）。
 
 触发词：review-animations、transition all、ease-in、scale(0)、transform-origin、300ms、prefers-reduced-motion、one entrance per container、uniform stagger、lead support decoration static、Before After Why、Block Approve。
+
+## r1080C · 布局位移按"慢网+冷缓存+双宽度"审，修因不修症（来源：GitHub emilkowalski/skills·skills/fix-layout-shift/SKILL.md（SHA 9889832e0aa2），2026-12-04 r1080C 本轮实拉；逐串命中 Slow, cold, and two widths / Fix the cause, not the symptom / Expected movement is not a shift / Every fix gets a before and after / Layout Instability API misses shifts / Mis-tap / Jump / Jitter / size-adjust / tabular-nums）
+
+- **★位移审计的三个前提：慢网、禁缓存、手机与桌面两种宽度**：用 Slow 4G 或更慢、关缓存、390px 与 1440px 各跑一遍；只测首屏加载不够，要把登录后主流程也跑成 flow——交互后 500ms 内的位移标 afterInput，再逐条判断"是不是用户刚刚要求它动的"。Layout Instability API 会漏掉 transform、跨域 iframe 内位移、不推动其他元素的增长与屏外内容，所以必须"先测量、再看录像"；快机器热缓存下通过不算通过。→ 判据：**开发者看不到的位移，用户会在第三跳时点错按钮**；只报数字不看视频会漏掉一整类问题。**提升层**：工作流（审计条件）/ 工具（限速与录像）。
+
+- **★先分清"响应"与"位移"，再按 Mis-tap / Jump / Jitter 分级**：用户当下要求发生的移动（展开手风琴、插入一行）是界面响应，不是位移；没有任何用户动作解释的移动才是位移。严重度按后果排：可点元素在可点期间移动（Mis-tap）> 无解释的可见跳动（Jump）> 数字变宽、hover 加 1px 边框之类的小抖动（Jitter）。交互后要逐项检查：表单报错把提交按钮顶下去、按钮文案 Save→Saving 变宽、计数 9→10、hover 加粗、弹窗出现导致滚动条消失、无限列表加载把正在读的内容推走、toast 或新版本横幅。同一原因引发的多处位移合并成一条，共用组件修一次。→ 判据：**按症状逐页修会让同一个 Avatar 缺尺寸在六个页面各修一遍**；按原因分组才是一次修完。**提升层**：模型（响应 vs 位移的判定）/ 工作流（分级与归并）。
+
+- **★修因不修症：让最终尺寸在内容到达前就已知；每个修复配同条件前后对比**：可用手段只有预留空间、显式宽高、字体度量匹配（fallback 字体加 size-adjust 与 overrides）、等宽数字（tabular-nums）、与内容同尺寸的骨架；禁止用"先隐藏整页/淡入/延迟渲染"把跳动盖住——那是更慢的跳。每个修复在同样限速与缓存条件下录 before/after 并排视频，after 里仍有红框就回到诊断，没修好。→ 判据：**"看起来不跳了"可能是页面更慢了**；能拿出并排视频的修复才可信。**提升层**：工具（预留与字体度量）/ 工作流（修复证明）/ 可复用 Skill（位移审计交付格式）。
+
+触发词：layout shift、CLS、Slow 4G、cache disabled、390px 1440px、afterInput、Mis-tap、Jump、Jitter、size-adjust、tabular-nums、reserved space、before after video。
