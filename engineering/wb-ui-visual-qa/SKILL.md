@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.25.0
+version: 1.26.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -284,3 +284,11 @@ modules: VI
 - **★浏览器自带的 a11y 审计藏在 console issue 里**：`list_console_messages` 取 `types: ["issue"]` 且 `includePreservedMessages: true`（否则加载期的问题已经滚掉），常能直接看到缺 label、非法 ARIA 等，不必手工逐项猜。→ 判据：**先收割平台已有的检查结果，再写自定义检查**。
 - **★快照没有尺寸，触摸目标必须用运行时量**：规范要求点击目标至少 48×48px 且间距足够；从快照拿元素 `uid`，用 `evaluate_script` 量实际盒模型，不要凭 CSS 声明推断。→ 判据：**"设了 min-height 就算达标"会漏掉被 transform/缩放/行内布局压扁的按钮**。
 - **提升层**：工具（快照/控制台/报告过滤）/ 工作流（审计顺序：平台检查→Lighthouse→结构→交互）/ 可复用 Skill（无障碍验收清单）。触发词：accessibility tree、screen reader、opacity 0 vs display none、aria-hidden、Lighthouse failures filter、console issue types、preserved messages、tap target 48x48、evaluate_script measure。
+
+## r1086B · LCP 拆四段再优化：延迟段先归零，别在同一张图上打转（来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`skills/debug-optimize-lcp/SKILL.md` 6,608B `d6486b728d7c`，2026-12-05 r1086B 本轮实拉；逐串命中 `Every page's LCP breaks down into four sequential subparts with no gaps or overlaps` / `The "delay" subparts should be as close to zero as possible` / `If render delay is the real bottleneck, a smaller image won't help — the saved time just shifts to render delay` / `On 73% of mobile pages, the LCP element is an image` / `Never lazy-load the LCP image`）
+- **★先把 LCP 拆成四段百分比，再决定改哪**：TTFB 约 40% / 资源加载延迟 **<10%** / 资源下载约 40% / 元素渲染延迟 **<10%**，四段首尾相接无重叠；**两个"延迟"段越接近 0 越好**，哪段占比异常就先攻哪段。→ 判据：**"页面慢"不是结论，"哪一段慢"才是**；没有分段就开始压图片，等于赌瓶颈在最贵的那一段。
+- **★优化单段会把时间挪到另一段，必须整链复测**：把图压小只减"下载"，若真正瓶颈是"渲染延迟"，省下的时间原样转移过去，LCP 几乎不动。→ 判据：**每改一处就重跑 trace 看四段新比例**；只盯总分的优化是打地鼠。
+- **★LCP 元素默认是图片（移动端 73%），三件事不能做错**：LCP 图**绝不 lazy-load**；HTML 里不可发现的图要 `preload`；给 LCP `<img>` 加 `fetchpriority="high"`。→ 判据：**`loading="lazy"` 出现在首屏主图上就是自伤**——它把最关键资源排到最后。
+- **★按诊断名取证据，不靠猜**：trace 后取 insight 集 ID，再按 `LCPBreakdown`（四段耗时）/ `DocumentLatency`（服务端 TTFB）/ `RenderBlocking`（阻塞渲染资源）/ `LCPDiscovery`（资源是否被早发现）逐项分析；LCP 元素用脚本片段取 tag、url 与原始时序（url 为空=文本型 LCP，无可下载资源）。→ 判据：**每个修复动作都要对应一个 insight 名**，否则只是经验主义。
+- **★实验室数字要带约束复测**：真实用户环境与本地差异大，用 `emulate`（Fast 3G + 4× CPU 降速）复现弱网弱机才暴露的问题，修完再以同一条件复测。→ 判据：**只在满速本机测出的"已优化"不算数**。
+- **提升层**：工具（trace/insight/emulate）/ 工作流（四段归因→定点修复→整链复测）/ 可复用 Skill（性能验收清单）。触发词：LCP、2.5s、four subparts、TTFB 40%、load delay <10%、render delay <10%、LCPBreakdown、DocumentLatency、RenderBlocking、LCPDiscovery、never lazy-load LCP image、fetchpriority high、Fast 3G、4x CPU。

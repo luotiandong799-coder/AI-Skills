@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.412.0
+version: 1.413.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -785,3 +785,10 @@ modules: RI,TI
 - **★定位到 retain 链指向应用代码再改；detached DOM 可能是有意缓存，清空前先问**：常见来源是 detached DOM、未移除监听、闭包/执行上下文、console 持有、无界缓存；工具有对应分类过滤器（`objectsRetainedByDetachedDomNodes` / `objectsRetainedByEventHandlers` / `objectsRetainedByContexts` / `objectsRetainedByConsole`）。→ 判据：**"这个节点还活着"不是 bug，链上指到你自己的代码才是**；把缓存当泄漏清掉会换来性能回归。
 - **★原始 `.heapsnapshot` 绝不直接读进上下文，查完必须 close**：快照极大，直读会烧掉整个窗口；用工具的摘要/对比/详情接口。调查结束对每个已加载快照 `close_heapsnapshot`，释放服务端仍持有的内存。→ 判据：**大二进制/大 JSON 只经摘要工具过一遍**；不关快照=调试工具自己变成泄漏源。
 - **提升层**：工具（堆快照 API 与分类过滤器）/ 工作流（三段对比与下钻顺序）/ 可复用 Skill（内存问题取证清单）。触发词：heapsnapshot、memory leak、baseline target final、repeat 10 times、revert to see release、compare_heapsnapshots、classIndex、retaining paths、dominators、detached DOM、objectsRetainedByConsole、close_heapsnapshot。
+
+## r1086B · 401 与登录态排障：HttpOnly 删不掉、看请求头不看 JS、五类失败因逐条排（来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`skills/cookie-debugging/SKILL.md` 10,426B `f0f0daa1d75d`，2026-12-05 r1086B 本轮实拉；逐串命中 `Attempting to clear an HttpOnly cookie via JavaScript ... will silently fail` / `Look at the Cookie request header of any outgoing HTTP request` / `Look at the Set-Cookie response header of login/auth responses` / `Path mismatch` / `Domain mismatch` / `Secure cookies are never sent over unencrypted http://` / `SameSite=Strict cookies are omitted on cross-site navigations` / `isolatedContext`）
+- **★HttpOnly 用 JS 读不到也删不掉，且删除是静默失败**：`cookieStore.delete` / `document.cookie` 对 HttpOnly 无效也不报错；要造"未登录的干净态"，必须新开 `isolatedContext`，不要在现有页面里假装清 cookie。→ 判据：**"我清了 cookie 但还是登录态"不是缓存问题，是 HttpOnly 根本没被清**。
+- **★cookie 的事实源是网络头，不是 JS**：非 HttpOnly 用 `cookieStore.getAll()`；HttpOnly 只能看**出站请求的 `Cookie` 头**；属性（Domain/Path/SameSite/Expires）看登录响应的 `Set-Cookie`。若当前没有请求，先 reload 或 `fetch(location.href)` 触发一次再看。→ 判据：**"没看到 cookie"要先问"有没有发生请求"**；没有请求就没有 Cookie 头。
+- **★认证失败按五类因逐条排**：Path 不匹配（`Path=/api` 却请求 `/`）、Domain 不匹配（`api.example.com` 的 cookie 不会带到 `sub.example.com`）、HTTP 上带 `Secure`（永远不发）、`SameSite=Strict` 跨站导航被省略、`Expires`/`Max-Age` 已过期。→ 判据：**先证明"该带的 cookie 没带上"，再改服务端**；顺序反了会在后端白改一圈。
+- **★同意/追踪审计要有前后差集并关上下文**：干净上下文进站 → 交互前记录 `cookieStore` 基线 → 检查是否有第三方信标先发 → 点"拒绝全部" → 再取一次 cookie 列表做差集，只应剩必要项；审计完 `close_page`，避免残留 cookie 污染后续任务。→ 判据：**合规结论来自"点击前后的 cookie 差集 + 网络请求"**，不是看 banner 文案。
+- **提升层**：工具（网络头读取、isolatedContext）/ 工作流（401 五因排查顺序、同意审计前后差集）/ 可复用 Skill（登录态排障清单）。触发词：401、403、HttpOnly silent failure、cookieStore、Set-Cookie、Path mismatch、Domain mismatch、SameSite Strict、Secure over http、isolatedContext、consent audit。
