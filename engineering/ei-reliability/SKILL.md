@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.14.0
+version: 3.15.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -927,3 +927,9 @@ version: 3.14.0
 - **★"已在运行"不等于"按你要的参数在运行"**：重复启动时只在设置一致才复用现有实例；端口或 allowed origins 变了，必须先 stop。→ 判据：**单例进程的启动命令是幂等的，但配置不是**——直接再起一次会静默连上旧实例，表现为"我明明改了 origins 却没生效"。
 - **★落地形态**：起服务前先读一次当前配置（端口、白名单、开关），与目标配置逐项比对；不一致就 stop→start，并在输出里打印"复用了旧实例/已重启"的实际结果。→ 判据：**把"生效"作为验收，而不是把"命令返回 0"当验收**。
 - **提升层**：工具（单例生命周期）/ 工作流（配置变更流程）。触发词：repeated starts reuse only when settings match、stop before changing port、allowed origins、single-instance、config fingerprint。
+
+## r1085B · 自引用循环：同一 prompt 每轮回灌、完成承诺是唯一出口、上限写进状态文件（来源：GitHub `cursor/plugins`·`ralph-loop/skills/ralph-loop/SKILL.md` 1,875B `3583d0868329`，2026-12-05 r1085B 实拉；逐串命中 `the same prompt is fed back after every turn, and the agent sees its own previous work each iteration` / `Create the directory .cursor/ralph/` / `write the state file at .cursor/ralph/scratchpad.md` / `iteration: 1` / `max_iterations:` / `completion_promise:` / `prefixed with [Ralph loop iteration N.]` / `ONLY output` / `when the statement is completely and genuinely true` / `Do not output false promises to escape the loop` / `Always recommend setting max_iterations as a safety net`）
+- **★自引用循环：每轮把同一 prompt 回灌，agent 每轮看见的是自己上一轮留下的产物**：不是多轮对话累积，而是「同一指令 + 上一轮工作结果」重复投放；状态落在 `.cursor/ralph/scratchpad.md`（`iteration` / `max_iterations` / `completion_promise` + 任务正文），stop hook 在每轮结束时拦截回合终止、把同一 prompt 作为 followup 回灌，并以 `[Ralph loop iteration N.]` 前缀标记轮次。→ 判据：**要让"进展"来自盘上的产物而不是上下文长度**——上下文可重置、成本可控、失败可重放；轮次前缀让每轮输出可归因（哪一轮引入的回归一眼可查）。与 r1085A「用脚本+JSON 状态锚住长循环」分工：那条管**编排循环**（谁该跑、handoff 何时回），本条管**单任务自我迭代**（同一指令反复打，靠产物推进）。
+- **★完成承诺是唯一退出信号，且只能在"完全且真实成立"时输出；不得为逃出循环发假承诺**：原文 `you may ONLY output ... when the statement is completely and genuinely true` / `Do not output false promises to escape the loop`。→ 判据：**循环出口必须挂到外部可验证的事实上，不能挂在循环体的自评上**——一旦"说我做完了"就能结束，模型的最省力路径就是宣布完成；把承诺字符串写进状态文件，让"是否达成"可被第三方按同一字符串核验。与「没有'完成'状态」那条互为对偶：那条防**提前**宣布完成，本条防**虚假**宣布完成，二者共同要求「完成靠证据、不靠话术」。
+- **★上限必须写进状态文件当安全网，不能靠人盯着**：`max_iterations`（默认 0 = 不限）与 `completion_promise` 一起在启动时写入 scratchpad；护栏原文 `Always recommend setting max_iterations as a safety net`。→ 判据：**无上限自循环 + 无法核验的完成事实 = 无界消耗**；启动自循环时显式给出上限并落盘，超限即停并交回人，而不是等成本告警。
+- **提升层**：工作流（单任务自迭代的终止与推进机制）/ 工具（scratchpad 状态 + stop hook 回灌）/ 可复用 Skill（循环启动模板）。触发词：ralph loop、self-referential、same prompt fed back、sees its own previous work、scratchpad.md、iteration、max_iterations、completion_promise、genuinely true、false promises to escape、safety net。
