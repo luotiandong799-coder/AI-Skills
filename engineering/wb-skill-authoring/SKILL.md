@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.374.0
+version: 1.375.0
 module: KI
 modules: KI
 ---
@@ -968,3 +968,9 @@ modules: KI
 - **失败样本要来自"自己的尝试"，不是想象的错误**：原文强调要用模型/执行者**实际产生过的**输出；同理，Skill 里的失败态应来自真实跑挂的会话与日志，而不是编一个"可能会错"的场景。→ 判据：失败态必须能指到一次真实失败（工单/日志/轨迹），编造的错误场景会把读者引到不会发生的分支上。与 `wb-debug-loop`「失败与成功轨迹对照」分工：那条管**修订时怎么定位**，本条管**指令内容本身要覆盖失败态**。
 
 触发词：只喂正确轨迹、学不会纠错、失败态与恢复动作、错误样本来自真实尝试、Skill 示例别只写顺利路径、on-policy 补恢复能力。
+
+## r1079B · 技能分发的两种安装语义要分清：plugin 跟随版本更新，copy 冻结到某个 commit（来源：https://github.com/elementalsouls/Claude-BugHunter 393,639B / `aa39919a520a`，r1079B 实拉；逐串命中 "/plugin marketplace add" / "/plugin install claude-bughunter@elementalsouls" / "update when you bump the plugin version — no files copied into" / "Option B — copy install (no plugin system / pin to a clone)"）
+- **★两条安装路径对应两种更新语义**：A 插件市场——`/plugin marketplace add owner/repo` 后 `/plugin install name@owner`，85 个技能与 16 个命令挂在 `claude-bughunter:` 命名空间下，**升级插件版本即整体更新，不往 `~/.claude/` 复制文件**；B copy 安装——`git clone` 后跑 `install.sh`/`install.ps1` 复制进技能目录，**冻结在你 clone 的那个提交**，更新要自己再拉。→ 判据：**要"跟着上游走"用插件；要"结果可复现/可审计"用 copy 钉 commit**；两者不能混着用——插件装完又手工改本地文件，下次升级会把改动覆盖掉，而 copy 装完以为会自动更新则会长期停在旧版。
+- **★规模上到几十个技能时，安装单位要从"单技能"升级为"bundle"**：该仓把 85 个技能分四层（方法论 / 按类狩猎 / 企业平台链 / 交付与证据），安装时按 bundle 选，而不是逐个挑。→ 判据：**技能库分层先于安装**——没有分层，用户只能在几十个名字里猜；有分层，安装动作就是"选一层"。
+
+触发词：plugin marketplace add、install name@owner、命名空间前缀、不复制进 ~/.claude、copy 安装钉 commit、升级覆盖本地改动、技能 bundle 分层、85 个技能怎么装、两种更新语义。
