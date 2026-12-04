@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.384.0
+version: 1.385.0
 module: KI
 modules: KI
 ---
@@ -1067,3 +1067,10 @@ modules: KI
 - **★淘汰要留下"替代路径"，否则删了等于制造空洞**：两个被删技能都指向了更好的做法（直接口头请求、更窄的审计范围）；记分板公开每次输赢，读者才知道该改用哪条。→ 判据：**删除记录 = 技能 + 输给谁 + 现在该怎么做**，三样缺一不可。→ **提升层**：工作流（退役登记）。触发词：淘汰留替代、退役登记、输给谁、现在该怎么做。
 - **★脚手架生成后必须能列出全部未填占位符，且强检查模式要能把它当失败**：`--stubs` 打印待填/待删的占位，`check.py --strict` 作为提交前门；占位符不是注释，是"还没做完"的机器可读标记。→ 判据：**"记得改 TODO"靠人记，`--stubs` 靠机器列**；新技能目录里残留 `{{project_name}}` 这类串会直接被当成可用技能发布。→ **提升层**：工具（脚手架检查）/ 可复用 Skill。触发词：--stubs、占位符清单、strict 检查、脚手架残留、模板变量没填。
 - **★技能生成物要自带"这东西从哪来、怎么复跑"的最小说明**：模板同时给出生成索引与 `check.py`，让后来者不用读全部文件就能验证结构没坏。→ 判据：**能被一条命令复核的技能包，才算交付物**；只能靠人肉比对的是草稿。→ **提升层**：工作流（交付形态）。触发词：一条命令复核、生成索引、结构自检、技能包交付。
+
+## r1094A · 契约单点存放、替换要 token、四层职责别混（来源：raw.githubusercontent.com/curedbylethe/agent-kit/main/README.md 13,347B `5a1d5cc5cbd1`，2026-12-05 r1094A 一手 raw 实拉；逐串命中 `contracts live in one place rather than duplicated per skill` / `Equivalence does not authorize replacement.` / `The installer refuses a missing or stale token; run the preview again if the selected harnesses or collision state changes.` / `prompt instructions are never confused with hard enforcement` / `Ergonomic speedbump only.`）
+
+- **★共享契约只存一处，技能只引用不复制**：生命周期契约（工作流、计划格式）放在 `contracts/`，各技能的 SKILL.md 引用它，不把同一段规则抄进每个技能。→ 判据：**同一条规则抄进 N 个技能就有 N 个漂移源**——改一处忘三处时，技能之间会开始互相矛盾；复制只允许发生在"该技能要独立分发、脱离仓库也能跑"的场合，并且要标明母本。→ **提升层**：可复用 Skill（治理）/ 工作流。
+- **★"看起来等价"不构成替换授权：迁移/覆盖必须拿预览打印的 review_token，缺失或过期就重跑预览**：原文 `Equivalence does not authorize replacement.`，冲突迁移要 `review-token`，且"所选 harness 或冲突状态一变"旧 token 立即失效。→ 判据：**自动判断"内容一样"只能用来生成提示，不能用来动手**——等价判断会错（换行、权限位、软链目标），把决定权交回人需要一次显式、可失效的确认。与 r1092C 受管块分工：那条管块边界，本条管**替换授权凭证**。→ **提升层**：工具（安装器）/ 工作流（变更审批）。
+- **★四层职责分开写：指令＝软引导、校验器＝硬可复算、安装器＝可逆、钩子＝减速带**：`prompt instructions are never confused with hard enforcement`；校验器是 Python 标准库、零依赖、可离线复算；钩子自称 `Ergonomic speedbump only`，真强制在原生 deny 规则、OS 沙箱、分支保护。→ 判据：**每条规则都要能回答"它靠什么生效"**——靠模型读到的，就不能在交付里写成"已强制"；把四层写进技能，读者才知道该在哪一层加码。→ **提升层**：可复用 Skill（架构分层）/ 工作流。
+- **提升层**：可复用 Skill / 工具 / 工作流。触发词：契约单点、不按技能复制、母本、review_token、等价不授权替换、token 过期重跑、四层职责、软引导 vs 硬校验、钩子是减速带。

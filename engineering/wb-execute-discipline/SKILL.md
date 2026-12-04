@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有、content-addressed 门禁、最小重跑集、RED 后 GREEN、豁免绑身份、hooks 是绊线。
-version: 4.080.0
+version: 4.081.0
 agent_created: true
 module: EI
 modules: EI
@@ -10246,3 +10246,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★"浏览器里点选改样式"只许写回本地检出，不许注入已部署站点，也不许为它放宽生产 CSP**：预览工具的价值在"改得快"，一旦为了让它跑通去改生产安全策略，收益立刻变成负债。→ 判据：**工具适配环境的边界是"改工具"而不是"拆环境"**；需要放宽 CSP 才能用时，正确结论是"这个环境不用它"。→ **提升层**：工作流（工具边界）。触发词：只写本地检出、不注入线上、不放宽 CSP、为工具拆环境。
 - **★把改动"应用"回去只发给正在跑的那个对话 agent，绝不自行拉起 agent CLI**：否则一次点选会变成一条无人监督的后台执行链；发出去的是"已暂存的编辑"，不是"你自己去改吧"。→ 判据：**交互式工具的权限不得越级成自动化**——人可以点，工具不可以自己开新会话。→ **提升层**：工具（权限边界）。触发词：只发给当前会话、不自动起 CLI、暂存编辑、不越级成自动化。
 - **★会以你的权限跑仓库自带脚本的功能，第一次用前先读那个脚本**：写回时会执行 `package.json` 里的可选校验脚本，权限就是你的权限；在不熟悉的仓库里先看它做什么再开。→ 判据：**"它会跑我的脚本"要在开启前说清**，尤其脚本来自第三方仓库。→ **提升层**：工作流（供应链风险）。触发词：仓库自带脚本、以你的权限运行、先读再开、第三方仓库。
+
+## r1094A · "装完"要看到交接、新装技能要新会话、派活要盯"那一份候选"（来源：raw.githubusercontent.com/mvschwarz/openrig/main/README.md 43,827B `bc30deb875ac`，2026-12-05 r1094A 一手 raw 实拉；逐串命中 `Installation is finished when you are talking to the operator; if you choose to talk later, that handoff remains pending.` / `a session doesn't see a skills folder created after it started` / `Sending a message does not itself create a queue item; the builder records the task.` / `ask dev-review in this rig to check the exact candidate` / `Read the final artifact and the review of its exact candidate, then return to the same builder for the next change.`）
+
+- **★安装的完成态是"交接完成"，不是"文件写完"**：原文 `Installation is finished when you are talking to the operator; if you choose to talk later, that handoff remains pending.` → 判据：**用户能用上，才算装完**；把"已安装"和"待交接"分开写，能避免"我装好了但你没入口"的假完成。→ **提升层**：工作流（交付定义）。
+- **★会话启动后新建的技能目录，当前会话看不到；必须新开会话或显式重载，不得宣称已生效**：`a session doesn't see a skills folder created after it started`。→ 判据：**"写进目录"和"已被加载"是两件事**——能力清单没刷新就说"我现在有这个技能"，等于对着空气承诺。→ **提升层**：工具（运行时事实）/ 工作流。
+- **★派活给下游 agent：给一个有界结果、让它自己登记任务 ID、让评审只看"那一份候选"、下一改回同一个 builder**：`Sending a message does not itself create a queue item; the builder records the task.`、`check the exact candidate`。→ 判据：**"我发过消息"不等于"任务已存在"**——要拿到 ID；评审要绑到具体候选，而不是"最近的改动"；上下文留在同一个 builder 上，比每轮换人更省。→ **提升层**：工作流（委派协议）。
+- **提升层**：工作流 / 工具。触发词：装完要能对话、handoff pending、新技能要新会话、目录写了不等于加载了、派活要有界结果、任务要 ID、评审绑候选、回同一个 builder。
