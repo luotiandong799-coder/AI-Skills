@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.20.0
+version: 1.21.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -237,3 +237,12 @@ modules: VI
 - **★修因不修症：让最终尺寸在内容到达前就已知；每个修复配同条件前后对比**：可用手段只有预留空间、显式宽高、字体度量匹配（fallback 字体加 size-adjust 与 overrides）、等宽数字（tabular-nums）、与内容同尺寸的骨架；禁止用"先隐藏整页/淡入/延迟渲染"把跳动盖住——那是更慢的跳。每个修复在同样限速与缓存条件下录 before/after 并排视频，after 里仍有红框就回到诊断，没修好。→ 判据：**"看起来不跳了"可能是页面更慢了**；能拿出并排视频的修复才可信。**提升层**：工具（预留与字体度量）/ 工作流（修复证明）/ 可复用 Skill（位移审计交付格式）。
 
 触发词：layout shift、CLS、Slow 4G、cache disabled、390px 1440px、afterInput、Mis-tap、Jump、Jitter、size-adjust、tabular-nums、reserved space、before after video。
+
+## r1081B · 手势分两段算：按下时元素就是手指，松手后才交给物理（来源：GitHub `emilkowalski/skills`·`skills/gestures/SKILL.md`（SHA `94c0e891ff6dc4479eca3c5582b34b6d591d76dd`），2026-12-04 r1081B 本轮实拉；逐串命中 `1:1 means 1:1` / `Drive position from a useMotionValue (or direct transform writes), never a spring or a transition` / `No React state per move event` / `Never use a keyframe animation on anything a gesture can touch` / `Write transform directly on the dragged element` / `Never update a CSS variable on a parent to move children` / `Vaul's drag laggy past ~20 list items` / `Dismiss on distance OR velocity` / `~40–50% of travel` / `Bounce belongs only at the end of a drag` / `closed by a button press gets zero bounce` / `Keep bounce at 0.1–0.3` / `Snap-back is fast` / `Two separate animations drift apart the moment a gesture is interrupted` / `An element dismisses in the direction it entered`）
+
+- **★按下阶段要 1:1，不许加弹簧或缓动**：指针按下时元素就是手指——位置用 motion value 或直接写 `transform` 驱动，不加 easing、不加 duration、不加 spring；每帧不要 `setState`，指针移动触发重渲染会掉帧。松手才进入第二阶段：用松手速度给 spring 播种，绝不用 keyframe。→ 判据：**拖起来"像隔着糖浆"就是跟踪段加了弹簧**；手势能碰到的元素用 keyframe，等于放弃中途抓取。**提升层**：模型（两阶段判定）/ 工具（motion value）。
+- **★`transform` 写在被拖元素本身，不要改父级 CSS 变量**：CSS 变量可继承，父级一变，所有后代都要重算样式——Vaul 的抽屉在列表超过约 20 项后拖动卡顿就是这个原因，改成在元素上直接写 `transform` 即恢复。→ 判据：**"组件越多越卡"先查继承型变量**，而不是先怀疑浏览器。**提升层**：工具（渲染路径）/ 工作流（性能定位）。
+- **★松手判定用"距离或速度"双阈值，回弹只给真正施过力的拖拽**：过行程约 40–50% 触发关闭，快速轻甩也应触发，只看距离会让快甩感觉被忽略；bounce 只在拖拽释放时出现（有外力），按钮关闭是 0 bounce；量级 0.1–0.3，元素越小需要越大才读得出同样的弹性；没过阈值要快速 snap-back，慢回弹像界面在慢慢反对用户。→ 判据：**所有甩动都落在同一个位置=假物理**；给按钮关闭加回弹=凭空多出一个力。**提升层**：工具（阈值参数）/ 模型（力从哪来）。
+- **★联动值只留一个真源，进出必须同轴**：遮罩透明度从拖拽进度派生（`useTransform(y, ...)`），不要和抽屉各自动画——手势一旦被打断，两条独立动画立刻漂移；元素从哪个方向进来，就从哪个方向退出（底部滑入的 toast 用下滑关闭），反向入口的关闭方向不用教就能懂。抽屉/底部弹层默认用成熟库，别手写；纯 CSS 的 iOS 感曲线是 `cubic-bezier(0.32, 0.72, 0, 1)` / 500ms，小浮层改约 200ms，拖拽中（`data-swiping`）必须关掉 transition。→ 判据：**遮罩比抽屉淡得慢/快，就是两个真源**；关闭方向与进入方向不同轴，用户得先学一遍。**提升层**：工作流（状态派生）/ 可复用 Skill（手势基线）。
+
+触发词：gesture、drag 1:1、track phase、release spring、useMotionValue、no keyframe、transform on element、CSS 变量继承、Vaul 20 items、distance or velocity、40–50%、bounce 0.1–0.3、snap-back、linked values、enter exit same axis、Base UI Drawer、cubic-bezier(0.32,0.72,0,1)。
