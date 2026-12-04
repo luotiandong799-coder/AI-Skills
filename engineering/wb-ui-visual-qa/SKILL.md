@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.23.0
+version: 1.24.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -267,3 +267,13 @@ modules: VI
 - **★动画里的模糊压在 20px 以内**：`filter: blur()` 一高就贵，Safari 尤甚；交叉淡入用 2–5px 就够软化，别用 20px 以上去做"毛玻璃感"的过渡。→ 判据：**只有加了模糊的那版掉帧、去掉就好，先量 blur 半径**，不要先怀疑库。**提升层**：工具（参数上限）。
 
 触发词：frame budget、16.7ms、8ms、composite only、layout property、scale instead of width、drop-shadow、main thread、WAAPI、motion 14.2、will-change last、blur 20px。
+
+## r1084B · 从设计稿到原生代码的三分与四条静默失败（来源：`designed-by-ai/skills`·`skills/design-mobile-apps/implementing.md` 21,285B / `a1a4e61c4d05`，2026-12-04 r1084B 一手实拉；逐串命中 `Structure, layout and styling are the spec` / `Content is placeholder` / `The mockup draws the app's chrome` / `the default \`flexDirection\` is \`'column'\`` / `routes \`Text strings must be rendered within a <Text> component.\` through \`console.error\`` / `React Native core exports a \`SafeAreaView\` of its own that only insets on iOS`）
+
+- **★设计稿转代码要先做三分：结构是规格、内容是占位、chrome 归导航**：元素层级/flex 方向/间距/尺寸/颜色/字号/圆角/图片 URL/图标名**逐项照搬**；姓名、数字、文案、头像、"选中"状态都是占位，要换成真实 state/props/API 数据；tab bar、header、drawer 在设计稿里每屏都画，是因为每屏是独立文档，**实现时属于导航层，只建一次**。→ 判据：**把占位内容原样上线＝假数据当功能**，把 chrome 复制到每屏＝返回栈一渲染就重影。**提升层**：工作流（设计→实现的分解口径）。
+- **★Web 写法移植到 React Native 有三处"编译通过但屏幕是错的"**：① `display:flex` 在 web 是行、RN 默认 `'column'`，`class="flex items-center gap-3"` 会变成竖排，**每个 flex 都要显式给方向**；② 裸字符串不在 `<Text>` 里会**静默消失**——开发构建只走 `console.error`，生产构建什么都不报，三元/`&&` 分支/`{' '}` 里的字符串同样算；③ 设计稿是无刘海无边界的固定框，真机上 header 会钻到状态栏下、底栏会压到 home indicator，**每条边只能有一层负责**：带 native-stack header 的屏只管 bottom，无 header 的屏（含无 header 的 modal）自己管 top+bottom。→ 判据：**"跑起来没报错"不构成验收**，这三类必须逐条目检。**提升层**：工作流（移植检查表）/ 工具（safe-area-context）。
+- **★安全区要用 `react-native-safe-area-context`，不是核心的 `SafeAreaView`**：核心那个**只在 iOS 生效**；Expo SDK 54 起 Android 默认 edge-to-edge，内容同样画到系统栏下。`SafeAreaProvider` 放 app 根；`react-native-screens` 另建的视图层级（原生 modal/路由根）可能要自己的 provider，按实际 inset 查。→ 判据：**iOS 上看着对、Android 上顶到状态栏**，多半就是用了核心组件。**提升层**：工具（安全区组件选择）。
+- **★设计 token 移植有两处"看起来复制了其实没有"**：`--radius` 是**基数不是值**，`--radius-xs … 4xl` 由 `calc()` 派生，要算成数字；`--shape` **恒存在**，值是 `round` 或 `squircle`，要测值而不是测存在（squircle 会开 `corner-shape` 并乘 `--shape-multiplier`，RN 两者都没有，只能按截图取普通 `borderRadius`）。字体同理：`<link>` 请求的是**整个字重范围**（服务能力），实际用到的字重在 body 的 `font-*` 类里，只打包用到的那几档。→ 判据：**token 名对了不等于外观对了**；派生值、枚举值、字体子集三处都要落到"实际渲染值"。**提升层**：工具（token 转换）/ 工作流（移植验收）。
+- **★"图成功返回"不等于"版本对了"：截图 API 对无效 override 静默回退到当前版本**：选中版本要按 `versions[i].id` 字符串匹配（`version` 是数字序号，两者不能混用），并把该 id 传进 `componentVersionOverrides`，否则渲染器可能出空帧；请求的版本不存在就**报告不可用并停止该导出，不得替换成别的版本**。→ 判据：**静默回退让"看图验收"失效**——必须同时核对返回的版本标识，而不是只看图有没有出来。**提升层**：工具（版本 handle）/ 工作流（回退检测）。
+
+触发词：设计稿转代码、structure is the spec、content is placeholder、chrome 归导航、flexDirection column、裸字符串消失、Text strings must be rendered、safe-area-context、Android edge-to-edge、--radius 是基数、--shape 测值、只打包用到的字重、componentVersionOverrides、静默回退、按 version id 字符串匹配。
