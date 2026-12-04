@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.072.0
+version: 4.073.0
 agent_created: true
 module: EI
 modules: EI
@@ -10169,3 +10169,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★工具内部要记录对模型有用的执行细节**：在工具实现里显式打印关键中间量（坐标、解析后的时间、外部调用结果），尤其**失败分支**——这些日志进上下文后，模型才有材料自我纠正。→ 判据：**"失败了但什么都没说"= 必然重试同一错误**；日志是给模型的纠错输入，不只是给人看的调试信息。**提升层**：工具（可观测性）。
 
 触发词：building good agents、减少 LLM 调用、合并工具、确定性函数、自解释工具、参数示例、Full trace、可读返回、裸 list、工具日志、笨且第一次用。
+
+## r1084A · 不透明 ID 按来源记账、计费类失败在正文交代、密钥一次性交付（来源：`designed-by-ai/skills`·`skills/design-mobile-apps/SKILL.md` 8,746B / `8e6819da7c91`，2026-12-04 r1084A 一手实拉；逐串命中 `opaque 11-character tokens` / `Nothing about an id says whether it names a project, screen, component, version or theme` / `track each one by the response field it arrived in` / `For out_of_credits, stop and tell your user in your reply, not in a log line`）
+
+- **★外部 API 的 id 是不透明 token：不带类型前缀，也不能从形状推断它是什么资源**：原文——`Ids: opaque 11-character tokens like V1StGXR8Z5j, with no type prefix. Nothing about an id says whether it names a project, screen, component, version or theme, so track each one by the response field it arrived in.` → 判据：**把 id 字符串当自解释的（从长度/前缀猜类型）等于在猜**；正确做法是**按"它从哪个响应字段来"记账**（`project.id` / `screen.id` / `version.id` 分开存），跨接口只用同名字段传递。**提升层**：工具（契约解析）/ 工作流（资源句柄台账）。
+- **★额度与计费类失败必须在回复正文说，不在日志里说**：原文——`For out_of_credits, stop and tell your user in your reply, not in a log line. Quote error.message..., give error.url as a link on its own line, and remind them that what's designed so far stays in their project. Don't retry or work around it until they say they've resolved it.` → 判据：**这类错误不是"技术异常"，是"要用户做决定的状态"**——静默重试只会重复扣失败次数；正文里要三件：原话数字（用了多少/继续要多少）、一行可点的修复地址、已完成产物仍保留。**提升层**：工作流（失败分级与交付话术）/ 工具（错误码 → 用户动作映射）。
+- **★一次性密钥的交接纪律：只在 approved 那一次读走，之后只存在私有配置里**：设备码流程里 `data.key` 是**只交付一次**的，授权页展示 `verificationUrl` + `userCode` 让用户核对数字一致再批准；`expired`/`404` 要重新走一轮而不是复用旧 deviceCode。→ 判据：**"再给我看一眼密钥"是不可满足的请求**，所以拿到的那一次就必须落到私有位置；把 userCode 念给用户核对，是防钓鱼确认而不是装饰。**提升层**：工具（凭据落地）/ 工作流（授权状态机）。
+
+触发词：opaque id、无类型前缀、按响应字段记账、资源句柄、out_of_credits、错误在正文不在日志、error.url、不重试不绕过、key handed over once、userCode 核对、deviceCode 过期重走。
