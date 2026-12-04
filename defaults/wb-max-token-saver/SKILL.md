@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.157.0
+version: 1.158.0
 module: CI
 modules: CI
 ---
@@ -583,3 +583,8 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★省 token 不能靠删字段，要靠换编码**：删字段会丢语义（下游渲染不出来），换编码只改表达（同样语义、更少字符，如去掉重复键名与括号、用位置/顺序承载结构）。→ 判据：**先问"这个结构能不能用更紧的表达"，再问"哪个字段可以不要"**；顺序反过来就是拿功能换成本。
 - **★给用户看的产物按"流式优先"设计**：能增量渲染的格式同时改善首屏与感知速度，即使总 token 相同也更优。→ 判据：评估输出方案时同时记 token 与首帧时延两个数，只记一个会做出错误取舍。
 - **提升层**：工具（输出编码选型）/ 工作流（产物格式决策）/ 可复用 Skill（结构化输出模板）。触发词：67% fewer tokens、tiktoken GPT-5、seven UI scenarios、compact DSL over JSON、streaming renderer、progressive render、first frame、换编码不删字段。
+
+## r1086C · 审阅型输出的预算分配：样板只给统计，核心才给全文（来源：GitHub `cursor/plugins`·`pr-review-canvas/skills/pr-review-canvas/SKILL.md`（SHA `1a35b6e87a2762a016bb11e6b986ef5f0d0cb3bb`），2026-12-05 r1086C 实拉；逐串命中 `Boilerplate & mechanical ... Summarize as a list of file names and stats. No inline diffs unless specifically relevant` / `Condensed — enough to confirm correctness` / `Lead with core logic`）
+- **★同一份改动要按"读者需要多少细节"分三档付费**：核心逻辑给完整 diff 与上下文；接线/集成压缩到"足以确认正确"；样板与机械改动**只给文件名和统计，不给 inline diff**（除非明确相关）。→ 判据：**把 200 行 import 重排逐行贴出来，花的是审阅者的注意力和你的输出 token 两份钱**；信息密度应随"这块会不会藏 bug"递减。
+- **★顺序也是预算**：把最贵的细节放在最前，读者在注意力最锋利时读完；否则前 20 个样板文件就把预算耗光，真正的改动被扫读。→ 判据：**输出预算不只是字数，还有读者的读取次序**。
+- **提升层**：工作流（分层呈现）/ 可复用 Skill（审查报告模板）。触发词：boilerplate summarize、no inline diffs、condensed diff、reviewer attention budget、core logic first。
