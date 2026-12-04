@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.65.0
+version: 3.66.0
 module: SI
 modules: SI,EI
 ---
@@ -755,3 +755,11 @@ modules: SI,EI
 - **★每个护栏是独立判据、独立阈值、独立档位；LLM 型护栏是一次模型调用而不是确定性过滤**：`Jailbreak`/`NSFW`/`Topical Alignment`/`Custom` 均基于模型，**必须给节点接 Chat Model**，阈值是 `0.0–1.0` 的**置信度**（越高越严）；`Secret Keys` 另有三档敏感度 `Strict / Permissive / Balanced`，`PII` 可选 `All` 或指定实体（`CREDIT_CARD`/`EMAIL_ADDRESS`/`PHONE_NUMBER`/`US_SSN` 等）。→ 判据：**阈值不是全局一个数**——同一条阈值对"越狱"是松、对"跑题"是紧；且模型型护栏带来成本、延迟与方差，**不许把它当成零成本规则用在高频路径上**；敏感度档位决定误杀率，先按业务能承受的误杀定档，再谈召回。
 - **★`Customize System Message` 同时改"阈值判定"与"JSON 输出契约"，动它等于同时换检测器与解析器**：原文该项提供一条用于 `enforce thresholds and JSON output according to schema` 的系统消息。→ 判据：**自定义系统消息属于契约级改动**——改一句措辞可能同时改变阈值触发方式和返回结构，必须像改 prompt 一样做回归（同批样本前后对比），不能当成文案微调。
 - **提升层**：工具（护栏节点操作分工与配置维度）/ 工作流（检测-修复-拦截三段路由）。触发词：Check Text for Violations、Fail 分支、Sanitize Text、占位符替换、Block All URLs Except、Allowed Schemes、Block userinfo、Allow subdomain、逐条阈值 0-1、Secret Keys 三档、PII All/Selected、Topical Alignment、Chat Model 连接、Customize System Message、JSON schema。
+
+## r1085A · 治理四层：硬地板 · 挣得的自治阶梯 · 审查员熔断 · 批准来源审计 · 空盒子沙箱（来源：GitHub `andrewyng/openworker` README 13,967B `00a6e938d06b`，2026-12-05 r1085A 一手 raw 实拉；逐串命中 `A set of dangerous and irreversible operations is human-only, always` / `No mode - including full auto-approve - lowers these floors` / `One-off approvals can graduate into standing rules, then into config allowlists` / `repeated denials trip a circuit breaker that pauses the reviewer and hands control back` / `Reviewer verdicts are judgments, not guarantees` / `recorded with its approval provenance - auto-approved, user-approved, or denied, with the reviewer's reasoning attached` / `one Linux container per agent that holds the session's folders and nothing else: no keys, no other files, and only an allow list of network hosts` / `a prompt injection that reaches a command lands in a box that holds nothing`；全库「硬地板 / 自治阶梯 / 批准来源」0 命中，与 r994B「审批与无人值守路径互斥」分工——那条管"哪条路径不能挂审批"，本条管"权限如何逐级授予与留痕"）
+- **★硬地板与模式无关：不可逆操作永远人工，任何"全自动"都不能降低地板**：原文把危险且不可逆的操作单列一层——`human-only, always`，并明说**没有任何模式（包括 full auto-approve）能压低这些地板**，它们永远升级给人。→ 判据：**自动化的上限由"最不可逆的那类操作"定义，不由平均风险定义**——把"删除/付款/发布/权限变更"放进地板层，其余才谈自动；"我开了全自动"不是跳过地板的理由，地板必须是代码里的常量而不是配置项。
+- **★自治是阶梯不是开关：一次性批准 → 常设规则 → 配置白名单，每级都显式、可见、可撤销**：默认所有动作都要批准；**单次批准可以"毕业"为常设规则，再毕业为配置允许清单**。→ 判据：**"每次都问"和"永不问"之间要有中间态**——用户重复批准同一动作三次，正确反应是把它升级成规则（可见、可撤销），而不是继续打扰或直接全放开；阶梯的每一级都要能看到"谁在什么时候把它升上来的"。
+- **★审查员模型只是判断不是保证；重复拒绝要熔断并把控制权交回人**：自动批准模式下由 reviewer 模型放行常规动作、不确定的升级给人；**连续拒绝会触发熔断，暂停 reviewer 并交回控制**。原文自陈 `Reviewer verdicts are judgments, not guarantees - the floors and the audit trail are what backstop them`。→ 判据：**用模型做"自动放行"时，必须配一个"它在失灵"的检测器**——连续拒绝/连续放行都是异常信号；兜底永远是地板与审计，不是"再换个更强的审查模型"。
+- **★审计要回答"谁批准的、为什么"：每次工具调用记录批准来源 + 审查理由，并随对话持久化**：来源三态 `auto-approved / user-approved / denied`，附 reviewer 的 reasoning。→ 判据：**只记"发生了什么"的日志不能定责**——同一个写操作，人工点的和审查模型放行的，事后处置完全不同；批准来源必须与调用参数、结果一起落在同一条记录里，且随会话持久化而不是只活在内存。
+- **★沙箱是"空盒子"：每 agent 一个容器，只挂会话文件夹，无密钥、无其他文件、网络仅白名单；agent loop/密钥/连接器都在墙外**：原文的定性最狠——**一次到达命令层的提示注入，落进的是一个"什么都没有"的盒子**。→ 判据：**沙箱的价值不在"隔离进程"，在"盒子里没有可偷的东西"**——把密钥、其他项目文件、内网可达性留在盒内，等于把爆炸半径原样搬进去；执行面与凭证面必须物理分离。
+- **提升层**：治理（权限分层与定责）/ 工作流（自治升级与熔断）/ 工具（沙箱边界）。触发词：hard floors、不可逆操作永远人工、full auto-approve 不降地板、earned autonomy、一次性批准毕业、常设规则、配置白名单、reviewer verdicts are judgments、重复拒绝熔断、批准来源、approval provenance、auto-approved/user-approved/denied、reviewer reasoning 落库、空盒子沙箱、one container per agent、no keys inside、网络白名单、注入落在空盒子。

@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.12.0
+version: 2.13.0
 agent_created: true
 module: OI
 modules: OI
@@ -643,3 +643,9 @@ modules: OI
 - **★发出去之前先把上下文取齐，评审员不许靠猜**：分发前收集完整 diff 与必要的文件片段，把**同一份 scope 与同一份上下文**交给每个评审员；让他们评价"改动本身"，而不是评价"自己想象出来的调用方"。→ 判据：**评审质量的上限由分发时的上下文完整度决定**——缺上下文的评审会给出"看起来没问题"或"这里可能有问题"，两种都不可执行。**提升层**：工作流（上下文装配）/ 工具（diff 与片段抽取）。
 - **★合并规则：发现优先、跨评审去重、重叠者加权、分歧自裁、只报统一结论**：先把所有 finding 按严重度排出，**两个评审都指到的问题加权上调**；两者结论冲突时由主代理按证据自行裁定（不投票、不并列）；子报告已给用户看过的，不再整段复述，只给统一判定、最高信号项与仍未确定的部分。→ 判据：**"两份报告都在这"不是结论**——合议的价值在于收敛；重叠即更强的证据，冲突必须有裁决人。**提升层**：工作流（结论收敛）/ 模型（证据权衡）。
 - **提升层**：工作流（双镜头并行 + 合并规则）/ 模型（分歧裁决）/ 可复用 Skill（finding 格式）。触发词：thermo review、two lenses、same scoped diff、without guessing、prioritized findings with evidence、deduplicated、weight overlapping findings、resolve disagreements、unified verdict。
+
+## r1085A · 递归子规划器 · 无"完成态"的持续运动 · 用脚本+JSON 状态锚住长循环（来源：GitHub `cursor/plugins`·`orchestrate/skills/orchestrate/SKILL.md` 4,220B `a56718f3acf4`，2026-12-05 r1085A 重拉真文；与 r1064A 同源分工——那轮取"planner 只发包/不绑执行者/worker 隔离/只传播不同步"，本条取该文档剩下三条未被覆盖的机制：`Subplanners are recursive planners` / `No "finished" state until the planner decides to stop publishing` / `Long-running agent loops drift; a script with a JSON state file keeps its footing`）
+- **★子规划器是"递归的规划器"，不是更小的 worker**：父规划器发布一条"subplan this slice"任务，子规划器**完整拥有该切片**（自己再拆任务、再读 handoff），最后向上交一份**聚合后的 handoff**。→ 判据：**切片大到一层拆不完时，要递归"规划"而不是继续拆"执行"**——把切片交给一个 worker 会让它同时承担拆解与实现，两层状态再次混在一起；递归的边界是"这个切片能否由一次规划闭环"。
+- **★没有"完成"状态：规划器以为结束时仍可能收到迟到 handoff 并重规划，直到它决定不再发布任务**：原文 `Continuous motion via handoffs`——**终态不是"我做完了"，而是"没有可发布的任务了"**。→ 判据：**长任务的收尾判据要写成"队列空 + 无在途 handoff"**，不能写成"主规划器认为自己完成"；提前宣布完成，会让迟到结果无处落地（这正是"最后一条子任务的结果丢了"的机制成因）。
+- **★长跑 agent 循环必然漂移，用"脚本执行 + JSON 状态文件"给循环一个立足点**：原文——spawn/wait/handoff 的循环写在 `scripts/cli.ts` 里，**planner 写 `plan.json`、脚本执行它、planner 再读 handoff 决定下一步**；理由直白：`Long-running agent loops drift`。→ 判据：**循环的"记忆"要落在可被程序读写的状态文件里，不落在模型的对话上下文里**——上下文会被压缩、会被新信息污染，而 `plan.json` 每次都能被重新读出来；"规划"与"执行"分离，重跑才可复现。
+- **提升层**：工作流（递归编排与收尾判据）/ 工具（脚本+状态文件的循环锚点）。触发词：subplanner、递归规划器、subplan this slice、聚合 handoff、no finished state、continuous motion、迟到 handoff 重规划、队列空加无在途、long-running loops drift、plan.json、脚本执行循环、状态文件当记忆。
