@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有、content-addressed 门禁、最小重跑集、RED 后 GREEN、豁免绑身份、hooks 是绊线。
-version: 4.083.0
+version: 4.084.0
 agent_created: true
 module: EI
 modules: EI
@@ -10268,3 +10268,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★计划阶段就把需要点头的步骤标出来，不要执行到一半才问**：`In plan mode, the step goes in the plan, marked as needing your yes.`。→ 判据：**并行预审**——计划里一次列清所有待批准步骤（含顺序与依赖），用户一次批完；中途才弹窗会让已经跑完的前置工作变成沉没成本。→ **提升层**：工作流。
 - **★技能靠"模型自判适不适用"，必须再用常驻指令做兜底绊线**：`An agent loads a skill when it thinks the skill applies. As a backstop, add this line to your CLAUDE.md or AGENTS.md`，兜底句把四类动作一次列全（花钱 / 发出去有人会读 / 删或覆盖非自己创建的东西 / 部署发布）。→ 判据：**概率性触发（技能匹配）＋确定性触发（常驻清单）双保险**；只靠技能描述命中，漏一次就是不可逆事故。→ **提升层**：工作流 / 工具（指令文件）。
 - **提升层**：工作流（人机接口/授权）。触发词：请求授权、要不要问、四件套、怎么撤回、影响面、给选项、推荐哪个、计划模式、需要你点头、AGENTS.md 兜底、花钱前问、发消息前问、删除前问、发布前问。
+
+## r1095C · 改动分四级并定义"够用的证据"、已授权不问第二遍、报告必须写"没验证什么"（来源：raw.githubusercontent.com/Ricardodpalmeida/whetstone/HEAD/README.md 19,903B `7c7b980fdac9`，2026-12-05 r1095C 一手 raw 实拉；逐串命中 `A typo and a payment retry should not get the same care.` / `Tier | Typical change | Enough evidence` / `It does not ask again for work you already authorized` / `It does ask before an irreversible or externally visible step that your request did not cover` / `Report what changed, what was verified and what was not` / `No signal by itself requires a design document`）
+
+- **★按实际影响分四级，每级先定"够用的证据"，再由改动落级**：T0 无行为变化＝改动+构建/渲染检查+一行报告；T1 局部可逆＝相关测试+针对新行为的测试+说明未验证项；T2 共享行为或边界变化＝消费者/兼容性/失败路径+已知撤销方式；T3 可能丢数据/权限/钱/可用性或难以撤销＝范围+保护+**演练过的**恢复+该步显式授权。→ 判据：**级别由真实改动决定，不由关键词决定**；信号（新依赖、改 schema、认证、支付）只抬级，`No signal by itself requires a design document`——**别用"改了 schema"当自动生成设计文档的借口**。→ **提升层**：工作流。
+- **★"已授权"只覆盖请求真正说到的那一步：同一任务里不重复问，范围外的不可逆/对外可见动作仍要问**：`It does not ask again for work you already authorized`、`It does ask before ... a push, a deployment, deleting real data or sending a message`。→ 判据：**授权范围按"步骤"算不按"任务"算**——用户说"改完给我看"，不等于批准 push；反过来已经说了"直接推"，就别再为 push 弹一次窗（审批疲劳会让真该拦的那次被顺手点过）。→ **提升层**：工作流（授权边界）。
+- **★交付报告固定三段：改了什么 / 验证了什么 / 没验证什么；T2 起补级别、风险与恢复路径**：`Report what changed, what was verified and what was not`。→ 判据：**"没验证"必须是显式一行**——没跑快照测试就写"未验证：UI 快照（环境无 headless 浏览器）"，不能沉默；恢复路径要写"有没有真的演练过"（revert 了才算验证，只写"可回滚"算未验证）。→ **提升层**：工作流 / 可复用 Skill。
+- **提升层**：工作流（分级/授权/报告）。触发词：改动分级、T0 T1 T2 T3、够用的证据、别小题大做、typo 和支付重试、已授权别再问、push 要不要问、报告三段、没验证什么、恢复路径演练过吗。
