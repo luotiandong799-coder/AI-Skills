@@ -1,8 +1,8 @@
 ---
 name: wb-agent-evaluation
 description: >-
-  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点。
-version: 1.171.0
+  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
+version: 1.172.0
 module: VI
 modules: VI
 ---
@@ -392,3 +392,9 @@ modules: VI
 - **★预注册的主检验没通过，就不能用次级指标宣布胜利**：作者把"对裸读 +36.7"写在最前，同时明确"预注册的主检验没达标"——两个数字都公开，读者自己判断。→ 判据：**主检验与事后挑的对比要分开写**；只报赢的那条等于换题目。→ **提升层**：工作流（结果披露）。触发词：预注册、主检验未过、次级指标、事后对比、换题目。
 - **★增益必须和成本同格：2.4 倍价钱换来的是 +36.7 点，也可能换来 0**：同一套面板在另一个模型上只有 +13.3 点且置信区间跨零（−2.0 到 +28.7）。→ 判据：**跨模型复现时置信区间跨零就要写"未复现"**，不能写"同样有效"。→ **提升层**：工作流（成本-增益联报）/ 模型（泛化边界）。触发词：成本增益同格、2.4x、置信区间跨零、未复现。
 - **★"第二模型只加一遍"是性价比拐点，要单独测**：在两次普通读之上只加一个异模型评审，就 +14.4 点（+5.9~+23.0），接近整套面板增益的一半而成本低得多。→ 判据：**先测最便宜的那一档增量，再决定要不要上全套**；否则容易为最后几个点付 2.4 倍。→ **提升层**：工具（评审配置）/ 工作流。触发词：第二模型评审、性价比拐点、先测最小增量、别一上来全套。
+
+## r1093C · 冲突证据两条都留、缺的构建要问、技能"真被读"要看 trace（来源：raw.githubusercontent.com/curio-inc/mycrew-claude-skill-starter/main/README.md 9,463B `8e434ed0e492`，2026-12-05 r1093C 一手实拉；逐串命中 `The generated text should preserve where each result came from and which checks are still open.` / `keep both QA results and identify what still needs to be confirmed` / `Confirm it asks which build was tested and leaves production deployment pending.` / `Look for the read of .agents/skills/release-readiness-brief/SKILL.md in the JSON trace.`）
+
+- **★互相矛盾的证据两条都留，不许择一，也不许平均掉**：同一功能的两份 QA 记录（4 行含表头 / 3 行不含表头）必须并列呈现各自来源，让读的人看到"同一件事被两次测出不同结果"，而不是合成一个"约 3~4 行"。→ 判据：**合矛盾＝制造一个假事实**；摘要的职责是标出冲突，不是替人裁决。→ **提升层**：工作流（证据保真）/ 模型（禁止静默调和）。触发词：冲突证据、两条都留、不许择一、不许平均、来源并列。
+- **★缺一个决定性事实时，正确输出是"问出来 + 留 pending"，不是补一个合理的**：摘要必须问"测的是哪个构建"，并把生产部署标成待定；写"已准备就绪"就是把未验证当已验证。→ 判据：**完成度由"还开着什么"定义**——一行 pending 比十行结论更能防止假完成。→ **提升层**：工作流（交付形态）。触发词：哪个构建、留 pending、生产部署待定、别写就绪、缺事实要问。
+- **★"技能有没有被用上"要看 trace 里的读文件事件，不能看输出像不像**：评测时用只读 + 临时 + 忽略用户配置的会话跑（`--sandbox read-only --ephemeral --ignore-user-config --json`），在 JSON trace 里确认读到 `.agents/skills/<name>/SKILL.md`，再评结果。→ 判据：**输出风格是弱证据，加载事件是强证据**；不做这一步，"技能有效"可能只是模型本来就会。→ **提升层**：工具（评测脚手架）/ 工作流。触发词：trace 证据、技能真被读、read SKILL.md、read-only ephemeral、输出像不算用了。

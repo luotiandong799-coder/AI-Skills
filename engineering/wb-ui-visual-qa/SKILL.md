@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.27.0
+version: 1.28.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -302,3 +302,9 @@ modules: VI
 - **★上游"故意不发布"的清单是一等事实：缺值时的正确动作是去量产物，不是引一个数字填空**：原文列出 Apple 明确不发布的项（系统颜色 hex、动效时长曲线、间距栅格、圆角、阴影数值、可访问性评分等），并给出唯一正确回答——"Apple 没发布，所以去测量构建产物，而不是引用一个数字"。→ 判据：**"查不到"要写成"上游未发布 + 以实测为准"，而不是让模型凭印象补一个像真的值**；把未发布清单先写进技能，能直接压掉一整类编造。**提升层**：可复用 Skill（反编造清单）/ 工作流（测量替代引用）。
 - **★阈值按上下文取、透明色先合成再算，假设必须写在结论旁**：对比度阈值随字号/字重切换（≤17pt 4.5:1，≥18pt 或粗体 3:1，非文字元素 3:1），半透明颜色先合成到背景再计算，"假设会被明确写出来"。→ 判据：**同一个色值在不同语境下结论不同**——不给阈值的"对比度不足"无法复核；不写合成假设的比值无法复现。**提升层**：工具（计算口径）/ 可复用 Skill（判定模板）。
 - **提升层**：可复用 Skill / 工作流 / 工具。触发词：规范适用性、HIG/Material/Fluent/WCAG 路由、多平台逐组件、分歧并列、证据分档、community 不可 Critical、未发布清单、去量产物、阈值随字号、半透明先合成、假设写明。
+
+## r1093C · 先跑确定性 slop 扫描，再让模型评审美；动词表 + 窄目标（来源：raw.githubusercontent.com/pbakaus/impeccable/main/README.md 19,638B `0eceaacc4076`，2026-12-05 r1093C 一手实拉；逐串命中 `62 deterministic rules flag the tells above, plus quality problems like cramped padding and skipped headings. No LLM, no API key.` / `A single section reviewed closely beats a whole page at a glance.` / `Narrow targets get better results` / `writes PRODUCT.md. Every later command reads it`）
+
+- **★把"AI 味"里能机械判的部分做成零成本规则扫描，模型只审规则判不了的**：62 条确定性规则专门抓可枚举的指纹（满屏 Inter、紫蓝渐变、卡片套卡、彩底灰字、每个标题上一个圆角图标块）与质量硬伤（内边距过挤、标题层级跳级），不需要模型、不需要 key、结果可复算。→ 判据：**"这算不算 AI 味"不该由模型投票**——能写成 if 的先写成 if，评审预算留给"这屏到底想让人干什么"。→ **提升层**：工具（规则扫描）/ 工作流。触发词：slop 检测、62 条规则、零模型扫描、可复算、圆角图标块、卡片套卡。
+- **★"改好看点"要拆成有限动词，一个动词配一份 playbook 并指到一个窄目标**：`bolder`/`quieter`/`distill`/`colorize`/`typeset`/`layout`/`polish`/`harden`/`clarify`/`adapt`/`optimize`/`onboard` 各管一件事；一次只改一个区块，比"整页扫一眼"命中率高。→ 判据：**一个指令只许改一类属性**，否则改坏了无法归因；窄目标是效果前提不是效率妥协。→ **提升层**：工作流（评审粒度）/ 可复用 Skill。触发词：动词表、bolder、quieter、distill、一次一区块、窄目标、整页扫一眼不算审。
+- **★上下文分两份文件：产品意图（给谁/要做什么/约束）与现有视觉系统（token/字体/间距）**：初始化只问"从代码里推不出来的"（受众、目标、约束），写成 `PRODUCT.md`；再看现有界面把视觉系统记成 `DESIGN.md`，之后每次改动都读这两份，保证不跑偏品牌。→ 判据：**不问受众就开始调视觉，等于替客户决定他是谁**；不问现有 token 就改，等于每轮重造一套。→ **提升层**：工作流（项目上下文）。触发词：PRODUCT.md、DESIGN.md、只问推断不出的、保持品牌一致。
