@@ -1,7 +1,7 @@
 ---
 name: mi-memory
-description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（与检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制·情景缓冲绑定多模态）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段·意象奇特）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（三omission四commission·先归宗再选对策）·元记忆监控（Metamemory=对自身记忆的知识与监控·prospective FOK vs retrospective CONF·JOL学习判断·测量反应性·置信≠保真·图式重构记忆（Bartlett1932·系列再生·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·遗忘症双分离·须排外显污染））·持续影响效应CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜于单纯否定·真相三文治·预先揭穿·逆火罕见）·武器聚焦weapon focus（情绪唤醒窄化·Easterbrook·异常物假说·中心-周边权衡·g=0.53）
-version: 2.25.0
+description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（与检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制）·记忆宫殿method of loci（熟悉路线作检索结构·编码/回忆两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（三omission四commission·先归宗再选对策）·元记忆监控（FOK vs CONF·JOL·测量反应性·置信≠保真·图式重构记忆（Bartlett1932·系列再生·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·遗忘症双分离·须排外显污染））·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦weapon focus（情绪唤醒窄化·Easterbrook·中心-周边权衡·g=0.53）·情景未来思维EFT（建构性情景模拟·过去元素重组非回放·共享默认网络含海马·鲜活≠准确·缺锚点退化为抽象清单）
+version: 2.26.0
 module: MI
 modules: MI,AI
 ---
@@ -340,19 +340,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **判重：`测试效应`/`testing effect`/`retrieval practice` 本体 0 命中（retrieval practice 仅豆包自留地一句），与 §r795F 双过程再认、§巩固效用分工不复用。**
 - **来源与诚信**：https://journals.sagepub.com/doi/10.1111/j.1467-9280.2006.01693.x（Roediger & Karpicke，Psychological Science 17(3)，2006，WebFetch 200 逐字：testing effect 定义/5min 与延迟反转/信心提升但保持更差）; https://journals.sagepub.com/stoken/rbtfl/dEzGRXuJ8AzLI/full（Rohrer & Pashler，Educational Researcher 39(5)，2010，WebFetch 200 逐字：提取直接强化表征/测试+学习优于等时重读/分散学习/回忆优于再认）。无 WebFetch 失败。agent 外推已标推断。 逐字全文与判非见 `references/r796F_测试效应.md`。
 
-## r798A · 自我参照效应（self-reference effect）：把信息挂到"关于我"的结构上，比一般语义更深（MI · 2026-11-23 实拉，≥2 独立域一手交叉，3 独点）
-
-§测试效应管「每次检索改造记忆」，本章管**编码阶段挂靠哪套结构**——自我概念是已有最丰富、最组织化的长期知识结构，挂上去的条目获得多重提取线索。
-
-**独点1** 深度层级排序必须写全：Rogers/Kuiper/Kirker 1977 四任务 surprise recall = 结构 3% < 语音 7% < 语义 13% < 自我参照 30%；自我参照**超过**深语义加工，故不能把「语义编码最优」当结论（Sage《Fundamentals of Cognitive Psychology》第5章逐字 + cognitivepsychology.com 逐字）。判据——方案只有「理解含义」无「关联既有自我/角色结构」判未命中。
-
-**独点2** 自我参照内部要分型、与生存加工辨析：描述性自参照（判断特质词"是否描述你"）比自传式自参照更强；Nairne 2007 生存加工优势在 Klein 改用标准自参照指令后降为不显著，且第三人称/卡通角色条件仍有效 ⇒ 生存效应是否独立于自我仍有争议（ScienceDirect S1053810012002395 + S0749596X17300037 逐字）。判据——写「生存加工必强于自我参照」判违规；须标注争议与边界条件。
-
-**独点3** 机制四源与 agent 外推边界：自我图式提供组织化 + 详述展开 + 情绪显著性 + mPFC/海马耦合四机制（Symons & Johnson 1997 129 项元分析确认稳健；cognitivepsychology.com 逐字）。把「条目与 agent 自身角色/用户画像核心绑定提升可检索性」是**跨领域类比，标推断不得当实证**；且 self-reference 与 generation effect（自己生成>读到）机制正交，两者不互换。
-
-- **判重：`自我参照`/`self-reference`/`self-referential` 本体 0 专节；`加工水平`/`Craik` 本体仅 r795F 熟悉感语境一句，与 §测试效应、§编码特异性、§错误记忆分工不复用。豆包自留地 WB 0 落地。**
-- **来源与诚信**：https://in.sagepub.com/sites/default/files/upm-assets/66302_book_item_66302.pdf（Sage 教材第5章 Remembering Events，WebSearch 全文逐字：Craik & Tulving 深浅加工 / Rogers 1977 四任务 3%/7%/13%/30% 图 / 生存加工对比 / transfer-appropriate processing）；https://cognitivepsychology.com/Self_Reference_Effect（全文逐字：Rogers 范式 / Symons & Johnson 129 项元分析 / 四机制 / mPFC 神经基础 / 发展与文化差异）；https://www.sciencedirect.com/science/article/pii/S1053810012002395（《Survival of the selfish》，全文逐字：自参照 vs 生存加工 conflation 争议 / Klein 复制降为不显著 / Weinstein 第三人称 / Kang 卡通角色）；https://www.sciencedirect.com/science/article/pii/S0749596X17300037（《Survival processing versus self-reference》，全文逐字：描述性自参照任务定义 / 特质形容词材料 / between-subjects 避 carry-over）；https://opentext.wsu.edu/psych105/?p=237（WSU 开放教材，全文逐字：Craik & Tulving 三级加工 / generation effect / 编码特异性）。均为 WebSearch 返回页面全文逐字；ScienceDirect 摘要页全文可见但正文受限，标注为摘要+可见段落逐字，未冒充完整正文。 逐字全文与判非见 `references/r798A_自我参照效应.md`。
-
+## r798A · 自我参照效应（全文下沉 `references/down_MI_r798A_自我参照效应.md`：把信息挂到"关于我"的结构上比一般语义更深；内容零丢失）
 
 ## r802A · 工作记忆多成分模型（Baddeley multicomponent）：有限的不是一条总线，而是若干可独立干扰的子系统（MI · 2026-11-23 实拉，≥2 独立域一手交叉，3 独点）
 
@@ -490,3 +478,14 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **独点3** agent 落点：高唤醒/异常事件下编码资源向「中心异物」倾斜，周边身份/时序/背景细节系统性受损——复盘与取证要预设「细节缺失不等于没发生，而是当时被窄化掉」，按中心/周边分层取证，禁止用中心物的高置信记忆去背书周边细节。工程对应：日志/快照这类「周边细节」须在平静时结构化留存，不能指望事后从高唤醒现场回忆补齐；异常告警（中心物）被过度聚焦时，配套指标（周边）须独立保留。与 §r744 情绪记忆增强分工：那条管情绪提高记忆强度，本条管窄化导致的中心—周边权衡。
 
 **来源与判非**：MacEwan 机构库原论文摘要逐字 + DOI 10.1080/1068316X.2011.599325（Wiley 摘要逐字）· Wikipedia《Weapon focus》全文逐字（2004 反例/Pickel 2009/Easterbrook 1959/自动捕获说）· 百度学术同一摘要交叉。豆包自留地 WB 0 落地。
+
+
+## r888C · 情景未来思维 EFT：未来情景是"用过去元素重构"的建构物，不是回放（MI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888C_情景未来思维EFT.md`）
+
+**独点1 · EFT 是建构模拟不是回放，鲜活与具体不是准确性证据**：MIT Press《Open Encyclopedia of Cognitive Science》Addis & Schacter 逐字定义 EFT = "the capacity to imagine specific events that the self may experience in future"；建构性情景模拟假说逐字 "episodic details from past experiences can be reactivated and recombined to form novel future scenarios"。心理科学进展中文逐字：人们利用记忆信息模拟未来但**不是对过去精确复制**，提取元素与要点重组成从未发生过的事件。⇒ agent 基于历史生成的"未来推演/计划情景"是建构产物，细节丰富与主观鲜活**不是**准确性证据。与 §r870C 情景记忆（过去时空+自我绑定）、§r857B 前瞻记忆（意向适时自发启动）分工：EFT 管"模拟未发生事件"的建构能力。
+
+**独点2 · EFT 与情景记忆共享核心网络但需求更高——提取细节 + 重组两阶段**：共享默认模式网络（内侧/背外侧前额、后扣带/压后皮层、角回、内侧颞叶含海马/嗅周皮层），但想象比回忆额外动员内侧颞叶（海马）支持把细节重组成连贯新事件（ScienceDirect Addis 2011 逐字："actively imagining future events requires additional medial temporal resources... while remembering engages medial parietal regions"）；Beaty 2018 三重交集逐字显示情景提取/未来模拟/发散思维共同激活双侧海马与嗅周皮层 ⇒ 推演规划与创造性构想是同一建构机制两面。
+
+**独点3 · EFT 缺损是可观测判据，缺过去元素锚点则推演退化为抽象清单**：Tulving 1985 测失忆患者 K.C."明天做什么"答"blank"（Mental time travel 起点）；海马损伤失忆症 EFT 显著受损；老年组生成未来事件更靠近当下；近事件含更多知觉/情境细节 ⇒ agent 若无情景细节库（缺过去事件锚点），未来模拟退化成抽象清单、缺知觉/情境细节；验收看"推演是否含可追溯的过去元素锚点"，不看"讲得多具体"。EFT 入选 Science 2007 十大突破。
+
+**来源与判非**：MIT Press Open Encyclopedia EFT 条目（Addis & Schacter 2025，DOI 10.21428/e2759450.112fbf72）全文逐字 · ScienceDirect Beaty 2018 摘要逐字（PMID 30125219 三重交集）· ScienceDirect Addis 2011 全文逐字 · 心理科学进展中文 PDF 全文逐字。均 2026-12-04 WebFetch 200 逐字。`episodic future thinking`/`情景未来思维` 全库 SKILL.md 0 命中；§r870C/§r857B/§r879C 异命题；豆包自留地 WB 0 落地；神经机制按 rules/08 §五标推断、不虚构 EFT 提升决策的因果证据。

@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·置信论证·须评审挑战·关键决策法CDM（回溯访谈·线索/目标/选项/期望·决策要求表·多遍回溯·6-10专家）·关键事件技术CIT（问事件不问习惯·三要素·类目饱和·25%门槛））·实施后评审PIR（结项后数月·独立评估者·业务论证效益兑现·PER项目管理评估分工·效益移交证书·无baseline不可评）·意义建构sensemaking（Weick七属性·追溯性·提取线索·合理性优于准确性·复盘三栏）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·须评审·CDM（回溯访谈·线索/目标/选项·决策要求表·6-10专家）·CIT（问事件不问习惯·类目饱和·25%门槛））·PIR（结项数月·独立评估·效益兑现·无baseline不可评）·sensemaking（Weick七属性·追溯性·合理性优于准确性·复盘三栏）·STPA事前危害分析（STAMP·与CAST事后分工·安全涌现·组件安全≠系统安全·四步·控制动作五问·定性）
 module: RI
 modules: RI,EI
-version: 2.27.0
+version: 2.28.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -474,3 +474,14 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3** 崩溃条件与保障（Louisiana 州政府培训 PDF，Mann Gulch 1949 案例逐字）：破坏 sensemaking 的九类=身份/角色清晰丧失、沟通中断、无共同目标、无共享心智模型、信息过载（尤其歧义或矛盾）、情绪压力与恐惧、领导不一致或不可预测、社会结构/信任碎片化；保障=identity work、建信任、识别团队当下心智模型、领导行为一致、把反思嵌进实践、危机中过度沟通、控恐惧、有意识搁置旧心智模型、练 bricolage（即兴拼凑）。边界：合理性优于准确性是描述性命题，不取消证据标准——事故调查仍须原始记录验证；与 §r763C HRO 正念五原则分工：那条管事前/事中组织姿态，本条管事后意义建构过程。
 
 **来源与判非**：Energy Safety Canada 2026-01 官方 PDF 逐字（七属性+定义）· sensemaking101.com 七属性页逐字 · Louisiana 州政府《Making Sense in the Fire》PDF 逐字（Mann Gulch/崩溃条件/保障）· 因斯布鲁克大学机构库论文逐字（七属性英译+共同建构）· ima 共享页 Weick 1995 原书引述（二手登记）。豆包自留地 WB 0 落地。
+
+
+## r888B · STPA 系统理论过程分析：事前找"组件都正常却仍不安全"的交互危害（RI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888B_STPA系统理论过程分析.md`）
+
+**独点1 · STPA 事前 vs CAST 事后是同一 STAMP 镜片的两个方向，选工具先问"损失发生了吗"**：ICAO 官方逐字 — "STPA is a proactive and holistic hazard analysis... derives from STAMP"；"CAST is a reactive incident/accident analysis technique... STPA seeks to identify... potential causes of negative events before they occur... CAST is more suited to investigate a particular event that already happened." 本技能 §r734B CAST 是事后逆向重建控制结构找系统性成因；STPA 在事前界定损失/危害/约束、构建控制结构、找不安全控制行为与致因场景，把结果灌进需求/设计/运行。复盘/审查先分流：已发生损失→CAST/FTA；尚在设计的前瞻系统→STPA。
+
+**独点2 · 安全是涌现属性，组件各自安全≠系统安全**：ICAO 逐字 — "safety is seen as an emergent property of work systems, and not as a property of their components"；"components that are deemed safe or reliable in isolation may nevertheless interact in ways that erode safety"。STPA 专攻**组件间非预期不安全交互**而非仅组件失效，与 FTA/ETA（布尔组合/序列）、HAZOP（引导词偏差）互补：后两者聚焦任务层/操作员，STPA 覆盖整个系统层。Leveson 2011 逐字："accidents are the result of a complex process that results in the system behaviour violating the safety constraints"。
+
+**独点3 · 四步流程 + 控制动作五问 + 定性边界**：四步（UL 官方/三个皮匠逐字）=定义损失和危害→构建分层控制结构→识别不安全控制行为→识别危害致因因素；STAMP 三概念=安全约束/分层控制结构/过程模型。对控制动作五问（Leveson & Thomas 手册）：是否发危险指令/漏必要指令/太早太晚顺序错/有用动作停太早或拖太久。边界=本质定性难给发生概率；跨层级>4-5 层交互网络认知负担大；部件故障仍需可靠性工程处理——STPA 不替代它、也不列尽未来每种组合。
+
+**来源与判非**：ICAO 官方 STPA SRM PDF 全文逐字（proactive/holistic/emergent/STPA vs CAST/Leveson 2011）· UL 官方中文全文逐字（框架非方法/四步/共同结构）· 三个皮匠报告全文逐字（三概念/四步/与传统区别/四局限）· 人民日报客户端全文逐字（反馈控制回路/两任务）。均 2026-12-04 WebFetch 200 逐字。`STPA` 全库 SKILL.md 0 命中；§r734B CAST 为异命题；豆包自留地 WB 0 落地；中文三源与 ICAO 英文一手来源族不同不折叠。

@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离·阈值与患病率无关）、多重检验校正、FWER、FDR、Bonferroni、Benjamini-Hochberg、family边界、假阳性膨胀、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、预设指标、DeLong检验、相关ROC AUC比较、结构分量、协方差校正、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman、一致性界限、相关不是一致、平均差、比例偏倚、异方差、可接受差异Δ、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·GRR=√(EV²+AV²)·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·两种HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·treat all/treat none/模型三线·竞争风险用累积发生函数替代KM·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界·假阳性膨胀）、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、DeLong检验与ROC AUC比较（结构分量·协方差校正）、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman一致性界限（相关不是一致·平均差·比例偏倚·异方差·可接受差异Δ）、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·两种HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·treat all/treat none/模型三线·竞争风险用累积发生函数替代KM·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并规则·插补间方差B·协调性·FMI·禁平均插补集）
 module: VI
 modules: VI,EI
-version: 1.34.0
+version: 1.35.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -451,12 +451,7 @@ version: 1.34.0
 
 ## r842A · FDR / BH 校正（全文下沉 `references/r842A_FDR_BH多重检验.md` 留路由行，零丢失）
 ## r855B · Cohen κ / Krippendorff α（全文下沉 `references/r855B_标注一致性Kappa与Alpha.md` 留路由行，零丢失）
-## r868C · 辛普森悖论：每个子组都占优，合并后可能反过来——先问分层变量
-
-**独点1** Simpson paradox(1951; Pearson 1899/Yule 1903 先述)：分组看与合并看结论方向相反。机制=混杂变量同时影响分组归属与结果, 且组间样本量/发生率差异大→按人数加权的合并比率被大组主导。经典例：肾结石 A 治法对小结石(93% vs 87%)与大结石(73% vs 69%)都更优, 合并却 B 更优(83% vs 78%)——因医生把重症(大结石)更多分配给较好的 A。代数：b_pooled=[Cov_within+Cov_between]/[Var_within+Var_between], between 与 within 反号且组间距大→合并斜率翻转。
-**独点2** 实例与识别：伯克利 1973 录取(总体男>女, 几乎各院系女>男, 院系是混杂——女性更多申请低录取率院系)；COVID 2020 意大利 vs 中国(粗病死率意>中, 年龄分层后每层都中>意——年龄结构差异)；荷兰 8 院抗生素预防 UTI(合并 RR=0.71 保护, 分层后低发区 RR=2.59、高发区 2.03 均变有害)。触发警句：总体结论与分层结论反向时, 问"是否有什么东西在暗中引导人进不同组、且也影响结果"。
-**独点3** 边界：不是计算错误, 两个趋势都真实但回答不同问题——哪层"正确"由因果问题决定而非统计(Osnabrück MethodsLab)；方向一致也可能被混杂悄悄放大/缩小(amplification), 不分层看不见；分一层不够(按年龄一致还要按收入/饮食/运动分层)。统计学家从不说"没有混杂", 只说"控制这些变量后结论仍成立"。多水平模型 partial pooling 把 within 与 between 分离, 完全合并(complete pooling)才有 Simpson 风险。与 §r830A 生态谬误/§r786A E-value 分工：本条专管"聚合层翻转来自混杂"。豆包自留地 WB 0 落地。
-**来源与判非**：PMC9960320 临床 Simpson 综述(肾结石/荷兰8院/COVID分层数据) + 科普中国辛普森悖论(新药性别/伯克利/失业率) + 中国科普网数据一边保真一边骗人(1314女性吸烟追踪) + 集智百科 + Osnabrück MethodsLab(b_pooled 公式/三情景/与多水平模型联系)（WebSearch 2026-12-01 全文逐字）。
+## r868C · 辛普森悖论（全文下沉 `references/down_VI_r868C_辛普森悖论.md`：每个子组都占优、合并后可能反过来——先问分层变量；内容零丢失）
 
 ## r879A · PR 曲线与 Average Precision：不平衡下 ROC 看似完美、precision 可能不足 9%（VI · 2026-12-01 实拉，Bohrium 精确率-召回率分析全文 + McDermott 等 arXiv 2401.06091 全文 + Davis & Goadrich 2006 / Saito & Rehmsmeier 2015 溯源，3 独点；全文见 `references/r879A_PR曲线与平均精度.md`）
 
@@ -494,3 +489,11 @@ version: 1.34.0
 **独点3** 泄漏面不止超参：EMDGroup 官方列四类——超参选择偏差、相关观测泄漏（同一 subject 多行随机切分致模型「认人」而非学规律，须 GroupKFold/StratifiedGroupKFold）、特征选择泄漏（全量数据选特征）、预处理泄漏（全量算 imputation/scale 统计量）。四者都须在各自 outer split 内 fit。边界：大样本偏差通常小、小样本（<1000）可剧烈；嵌套 CV 估的是「含调参流程的模型」泛化误差，不是最终选定那组超参的误差——报后者须另留从未参与任何选择的 test set。
 
 **来源与判非**：JMLR v11 cawley10a.html 摘要逐字（PDF 因 WebFetch 本地回退禁用失败，如实登记不冒充全文）· scikit-learn 1.9.1 官方 plot_nested_cross_validation_iris 全文+代码+数值逐字 · EMDGroup octopus-automl/concepts/nested_cv 官方全文 · Cross Validated 逐字（Dikran Marsupial）· databrush 中文解读（二手立场登记）。豆包自留地 WB 0 落地。
+
+
+## r888A · 多重插补（MI）与 Rubin 合并规则：缺失值不是"填一下"，方差要把"填的不确定性"算进去（VI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888A_多重插补与Rubin规则.md`）
+
+**独点1 · 单一插补把猜测当已测数据，SE 必然偏小；MI 的正确性在 Rubin 合并的总方差**：mice-py 官方逐字给出合并公式 — θ̄=(1/m)Σθ̂ᵢ、插补内方差 Ū=(1/m)ΣUᵢ、插补间方差 B=(1/(m−1))Σ(θ̂ᵢ−θ̄)²、**总方差 T=Ū+(1+1/m)B**、标准误 √T、区间 θ̄±t_(ν,0.975)√T；m=1 时 B 无法估计、退化为完整数据自由度。MetricGate 逐字："Averaging imputed values discards the between-imputation variance... producing standard errors that are too small."。**验收**：报 θ̄/T/λ/fmi 四件，只报"填补后回归结果"判不合格；λ=(1+1/m)B/T、fmi γ=(r+2/(ν+3))/(r+1) 量化缺失代价，λ<0.10 影响轻微。
+**独点2 · MAR vs MNAR 无法从观测数据判定，结论强度随不可检验假设下调**：MCAR 遗漏与任何变量无关（例外非常态）；MAR 只依赖观测变量、纳入后可有效；MNAR 依赖未观测值本身、标准 MI 有偏须敏感性分析。Little's MCAR 检验不显著仅与 MCAR 一致不证明、显著确认非 MCAR 但**无法区分 MAR/MNAR（官方明言 fundamentally untestable from the observed data alone）** ⇒ 须声明机制假设并对 MNAR 做敏感性分析，禁把 MI 输出当"数据完整了"。
+**独点3 · 协调性 + 辅助变量决定 MI 是否真无偏；m 不是仪式**：插补模型须≥分析模型丰富度（含结果变量/协变量/交互非线性项/辅助变量）；排除结果变量把估计压向零、attenuate 目标关联（congeniality）。m：Rubin 1987 的 3–5 已过时，现代至少 m=20 稳定 SE、FMI>30% 用 50+；MetricGate 中文文档建议 m ≥ 不完整案例百分比（30% 遗漏→m≥30）。辅助变量改善质量不引偏，风险是漏掉驱动遗漏的变量。与 §r796D TOST（等效性界值）、§r788B Bland-Altman（两法一致性）分工：本章管"缺失数据下结论的方差是否诚实"。
+**来源与判非**：mice-py《Rubin's Rules》官方文档全文逐字（公式/自由度/三量/m=1 退化）· MetricGate 中文多重插补文档 + 常见错误博客全文逐字（扰动回归/RE/m/三机制/Little/不可平均）· 百度百科多重填补法全文逐字（Rubin1978/MCMC/PMM/三阶段）。均 2026-12-04 WebFetch 200 逐字。`multiple imputation`/`多重插补`/`MNAR` 全库 SKILL.md 本体 0（VI 既有 TOST/Bland-Altman 异命题）；豆包自留地 WB 0 落地；algorithm.tamnd 算法伪码页作二手登记不冒充一手论文。
