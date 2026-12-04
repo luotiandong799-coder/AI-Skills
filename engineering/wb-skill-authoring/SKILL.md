@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.387.0
+version: 1.388.0
 module: KI
 modules: KI
 ---
@@ -1088,3 +1088,10 @@ modules: KI
 - **★技能包自检三件事：每个技能能被路由到、每个链接可达、集成类必须引用公开文档**：`every skill routes, links and, for integrations, cites`。→ 判据：**"存在但没人能找到"等于不存在**——清单/路由表要覆盖全部技能；链接会腐烂，要能批量验证；写第三方服务行为的技能必须给出处，否则下次 API 变了没人知道该改哪。→ **提升层**：工具（自检脚本）/ 可复用 Skill（编写规范）。
 - **★工具输出统一"一个 JSON 信封 + 有意义的退出码"，人和脚本读同一份**：`exactly one envelope`，`the same binary a person reads`。→ 判据：**不要给人看一套、给脚本另一套**——两套输出必然漂移；退出码要能区分"没问题/有问题/无法判断"，而不是统一 0。→ **提升层**：工具（CLI 契约）。
 - **提升层**：工具 / 可复用 Skill。触发词：名字泄漏门、secret-shape、project-agnostic、无公司名主机名票号、routes links cites、一个 JSON 信封、退出码有意义。
+
+## r1095B · 路由表把"情形"配到"必须拿到的证据"，安装要锁文件并防同名旧版（来源：raw.githubusercontent.com/logannye/nyestack/HEAD/README.md 18,462B `451e7d90f279`，2026-12-05 r1095B 一手 raw 实拉；逐串命中 `the specialist index pairs each circumstance with its expected evidence` / `reconsider their choice as the work changes` / `controller delivery records when acceptance must verify exactly which guides the worker received` / `For a reproducible project install, commit the generated skills-lock.json` / `restore the locked versions` / `check for a project-local or manually installed copy with the same name before replacing it` / `Installing a skill grants no access to a repository, cloud account, or production system`）
+
+- **★路由表不是"技能名 → 一句话简介"，而是"情形 → 该情形必须拿到的证据"**：`pairs each circumstance with its expected evidence`。→ 判据：写出"N 个情形 × 每个情形的最小证据集"，路由命中后**先看证据够不够，再谈干得好不好**；技能选择还要随工作变化重新评估（`reconsider their choice as the work changes`），不能在开工时选一次就锁死。→ **提升层**：可复用 Skill / 工作流。
+- **★派发技能给下游要用"交付记录"证明它真的收到了哪几份指南**：`controller delivery records when acceptance must verify exactly which guides the worker received`。→ 判据：**"我发过消息/我提过要读"不算收到**——记录里要能列出 worker 实际加载的 SKILL.md 清单，验收时按清单核，缺一份即视为该约束未生效。→ **提升层**：工具 / 工作流。
+- **★可复现安装靠 lockfile + 冻结还原；替换前先找同名旧副本，否则旧版静默胜出**：`commit the generated skills-lock.json`、`restore the locked versions`、`check for a project-local or manually installed copy with the same name before replacing it`。→ 判据：**"装上了"不等于"装的是新那份"**——项目级或手装同名目录优先级更高；升级流程固定为"查同名 → 列安装清单 → 用锁文件还原 → 新会话加载"。另记：`Installing a skill grants no access to a repository, cloud account, or production system`——**装技能只进指令，不进权限**，权限要单独授予。→ **提升层**：工具 / 工作流。
+- **提升层**：可复用 Skill / 工具 / 工作流。触发词：路由表、情形配证据、技能选择重评估、交付记录、worker 收到哪几份、lockfile、frozen-lockfile、同名旧版、静默胜出、装技能不等于授权。

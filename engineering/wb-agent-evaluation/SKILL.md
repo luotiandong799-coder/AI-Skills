@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.174.0
+version: 1.175.0
 module: VI
 modules: VI
 ---
@@ -412,3 +412,12 @@ modules: VI
 - **★缺证据写"未验证"，不写"默认通过"；渲染类必须看真实截图/渲染页**：`Missing evidence is unverified, not an assumed pass.`。→ 判据：评审表每格三态（通过/不通过/未验证），**未验证不能折算成分数**；"我看代码觉得没问题"不算看过渲染结果。→ **提升层**：工作流 / 工具。
 - **★轮次预算按"候选版本"计费，不按"评审动作"计费**：`One round means one candidate assessed.`、`Completing evidence ... of the same unchanged candidate does not spend another round. A changed artifact does.`。→ 判据：**补证据、重跑同一份检查、换个评委看同一版都不花轮次；产物一改就花一轮**——这条防的是"用反复评审冒充迭代"。评审对象必须是同一份冻结快照（`Critics inspect the same frozen version`）。→ **提升层**：工作流（预算治理）。
 - **提升层**：工作流（验收/预算）。触发词：一票否决、平均分骗人、严重缺陷、9 分也不通过、未验证不是通过、缺证据、冻结版本、同一份快照、轮次怎么算、改一次算一轮、补证据不花预算。
+
+## r1095B · 假规格自检、证据两轴、验证器校准、测试双对照（来源：raw.githubusercontent.com/logannye/nyestack/HEAD/skills/verify-contracts/SKILL.md 8,352B `978c9b4a4fca` + skills/test-contract/SKILL.md 1,875B `d8a1a70c6bbd` + skills/maintain-proofs/SKILL.md 2,001B `6a6eb8bf6b70`，2026-12-05 r1095B 一手 raw 实拉；逐串命中 `Could every stated contract hold while the operation still gives a wrong answer?` / `A sorter that always returns an empty sequence satisfies "the output is ordered."` / `An impossible precondition proves every postcondition vacuously.` / `Record both **what was checked** ... and **how** ... The two choices are independent.` / `Confirm **which step detects which break**.` / `A failure here may expose accidental coupling to internal structure.`）
+
+- **★写完规格先做"错实现也能通过吗"自检**：`Could every stated contract hold while the operation still gives a wrong answer?`——排序器永远返回空序列，满足"输出有序"却丢光数据。→ 判据：每条规格必须能挡掉一个**合理的错实现**；补一条"输入元素与重数必须保留"这类守恒条款。另查前置条件不能不可满足（`An impossible precondition proves every postcondition vacuously`），否则整条规格空真。→ **提升层**：工作流（规格质量）。
+- **★证据要两轴都写：查的是什么 × 怎么查的，两者独立**：`Record both what was checked (source, executable, extracted model, or separate model) and how (proof, exhaustive search within bounds, or testing).`。→ 判据：只写"已验证"不合格——**抽象模型跑通不等于源码成立**，有界穷举不等于无界证明；超时、搜索未完成、证明义务未清偿一律记"不确定"，不得当通过。→ **提升层**：工作流 / 工具。
+- **★验证器先做"检出能力校准"：基线 → 注入一个该属性会抓到的破坏 → 看是哪一步抓到哪一个 → 丢弃改动复现基线**：`Confirm which step detects which break.`。→ 判据：**没被破坏过的校验器只是装饰**；检出成功也只证明"对这一种破坏敏感"，不能外推成"能抓所有错"。→ **提升层**：工具 / 工作流。
+- **★行为测试要过双对照：注入行为变更必须失败，行为保持的重构必须通过**：前者证明断言有牙（`confirm it fails for the expected observation`），后者防"测试锁死内部结构"（`A failure here may expose accidental coupling to internal structure`）。→ 判据：只做前者会把重构变成红灯，只做后者抓不到回归；两个对照都要报告实际结果，只在脑子里推理的要标注"仅推理未跑"。→ **提升层**：工作流 / 工具。
+- **★证据有保质期：代码、配置、依赖、调用方、验证工具任一变化后，逐条重判假设是否还成立，只更新受影响项**：`decide whether the original assumptions still hold`、`Update the checked revision only after the relevant evidence supports the new conclusion`。→ 判据：**"同一份源码 + 换了隔离级别"也能让证明失效**；未解决的结论保持可见，不许因为"上次通过了"就默认继续通过。→ **提升层**：工作流（证据治理）。
+- **提升层**：工作流 / 工具。触发词：假规格、空序列、空真、前置条件不可满足、证据两轴、查了什么怎么查、抽象模型不等于源码、检出能力、变异校准、双对照、重构红灯、证明过期、证据保质期、超时算不确定。
