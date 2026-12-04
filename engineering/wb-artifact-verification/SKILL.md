@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目
-version: 2.501.0
+version: 2.502.0
 agent_created: true
 module: VI
 modules: VI
@@ -846,3 +846,19 @@ modules: VI
 - **★"算过哈希"要问清算了多少：默认只读头部，全文件身份仍属未知，身份判定必须走完整 SHA-256**：原文 `Default hashing reads only headers and leaves full-file identity unknown. --hash full streams the complete file for SHA-256.`。→ 判据：**局部哈希只能证明"头部一致"**——同头不同体的文件在默认模式下会被判成同一个；凡是要跨副本比对、要做供应链固定的场合，必须显式全文件哈希，并在结论里写明用的是哪种。**提升层**：工具（身份核验）/ 可复用 Skill（口径声明）。
 - **★取证工具的"取得过程"它自己验证不了：包运行器可能先选中项目内的同名可执行文件，所以要从目标项目外运行并传绝对路径**：原文 `Package runners may select a project-local executable before REA starts`、`REA cannot validate package acquisition that happens before its entrypoint starts`、`Acquire REA from a trusted working directory outside the target project and any REA source checkout, and pass absolute target paths`；配套的来源判据是 `A similar repository name or copied README does not establish that a download is official`，且安装要在目标之外（`outside the target project`）以免自己写入的文件混进被分析对象。→ 判据：**验证者的可信度不由它自己的输出证明**——PATH 优先级、项目内 lockfile、同名仓库都是入口前的攻击面；把"从哪个目录、用哪个绝对路径、从哪个域名装的"写进证据，才算把取得过程纳入证据链。**提升层**：工作流（取证前置）/ 工具（安装面隔离）。
 - **提升层**：可复用 Skill / 工作流 / 工具。触发词：证据四件套、authority、confidence、limitations、coverage、计数不等于完整、records.emitted、摘要丢明细、原始证据、头部哈希、全文件 SHA-256、包运行器劫持、项目内可执行文件、同名仓库不算官方、目标项目外运行。
+
+## r1091A · 制品账本：日志是真相、目录是派生，维护性读取不算使用
+
+> 来源：github.com/zulpham/artifact-lorekeeper·README.md 11,528B / hash 0ca29d795ece（2026-12-05 r1091A 实拉，逐串命中 `The journal is truth. The catalog is derived.` / `The catalog can always be rebuilt from the journal; rebuilds never append to the journal.` / `Maintenance reads do not masquerade as semantic use.` / `A first checksum establishes a baseline; it does not pretend to be independent verification.` / `Unknown schema versions or event types stop replay and block mutation.` / `If a runtime lacks a required capability, the operation returns blocked rather than simulating success.`）
+
+- **★派生视图可以重建，重建过程绝不能写回日志**：原文 `The catalog can always be rebuilt from the journal; rebuilds never append to the journal.`。→ 判据：**重建是只读投影，写入是唯一事实源**——一旦"重建"顺手补一条 event，第二次重建就会基于被污染的历史，出现"越修复越漂"；凡是有 journal + 派生索引（检索库、看板、缓存、记忆摘要）的结构，重建脚本要断言"运行前后 journal 行数与哈希不变"，而不是只断言"目录生成成功"。**提升层**：工作流（状态治理）/ 可复用 Skill（账本结构）。
+- **★维护性读取不计入"使用"，否则老化策略被巡检劫持**：原文 `Maintenance work such as surveys, fixity audits, and catalog rebuilds does not count as activity.`，温度只由 creation / update / access / reheat 这类语义活动决定。→ 判据：**观测行为不能改变被观测对象的状态**——巡检、校验、备份、重建若刷新 `last_used`，冷数据会被"检查"永久保温，分层/归档策略失效；在事件模型里把 activity 分成 `semantic` 与 `maintenance` 两类，只有前者能推进生命周期。**提升层**：模型（活动语义分类）/ 工作流（生命周期策略）。
+- **★首次校验和只是基线，不能当独立验证**：原文 `A first checksum establishes a baseline; it does not pretend to be independent verification.`。→ 判据：**"记录过一次哈希"只证明"从此刻起可比对"**，不证明文件在写入前没被篡改、也不证明两份副本一致；要称"验证"必须有第二份独立来源或异地副本参与比对，报告里把 `baseline` 与 `verified` 分成两个状态位。**提升层**：可复用 Skill（证据状态机）/ 工具（校验流程）。
+- **★封闭事件分类学要 fail-closed：未知 schema 版本或未知事件类型必须中止 replay 并阻断写入**：原文 `Unknown schema versions or event types stop replay and block mutation.`。→ 判据：**跳过不认识的事件继续派生 = 静默丢状态**——回放器对未知 `type` 的默认行为不能是 `continue`；升级顺序要写成"先升读取端并保留旧写端，再升写端"，遇到未知事件直接 `blocked` 并报出该事件的版本与类型。**提升层**：工具（事件回放）/ 工作流（版本升级次序）。
+- **提升层**：工作流 / 可复用 Skill / 工具。触发词：journal is truth、目录是派生、重建不写回、派生索引重建、维护性读取不算使用、巡检不刷新活跃度、首哈希是基线、未知事件阻断、closed event taxonomy、fail-closed 回放。
+
+## r1091A · 破坏性操作的一次性批准要绑定确切身份，能力缺失要报 blocked
+
+- **★dry-run 批准是一次性的、且绑死确切对象：路径 + 实体 + 大小 + 校验和 + 触发事件**：原文 `No destructive operation runs without an approved policy and an explicit, single-use dry-run.`、`Every execution is bound to the exact path, entity, size, checksum, and state-defining event that the user approved.`。→ 判据：**"批准了这类操作"不等于"批准了这一个对象"**——执行前必须重算身份五项并与批准记录逐项比对，任一不符即拒；批准记录用一次即作废（single-use），防止同一张批准被复用到同名/同大小的另一个文件。**提升层**：工作流（审批语义）/ 工具（破坏性操作闸门）。
+- **★能力缺失返回 `blocked`，不许用空结果或"看起来成功"模拟**：原文 `If a runtime lacks a required capability, the operation returns blocked rather than simulating success.`。→ 判据：**"没做成"与"做完了但没内容"必须在返回值上可区分**——缺少权限、缺少依赖、缺少平台能力时返回显式 `blocked` 并写明缺什么，不要兜底成空数组/空报告；下游据此停住而不是继续消费一个假成功。**提升层**：工具（返回契约）/ 工作流（失败升级）。
+- **提升层**：工作流 / 工具。触发词：single-use dry-run、一次性批准、批准绑定校验和、重算身份再执行、blocked 不模拟成功、能力缺失显式返回、空结果不等于成功。
