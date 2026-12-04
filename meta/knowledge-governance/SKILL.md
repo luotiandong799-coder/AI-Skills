@@ -3,9 +3,9 @@ name: meta/knowledge-governance
 display_name: "AI智能体记忆与技能治理"
 display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
-description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
+description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.72.0
+version: 1.73.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -774,3 +774,13 @@ modules: MI,KI
 - **★引用按唯一键解析，别名只负责显示**：内部链接以文件名（唯一键）解析，`aliases` 只进入建议列表与展示；写 `[[Alias]]` 会悬空，必须 `[[真实文件名|别名]]`。→ 判据：**把展示名当解析键，改标题或换语言就断链**；键与名分离后，重命名可由系统统一改写，展示还能本地化。**提升层**：工作流（引用完整性）/ 可复用 Skill（知识库规范）。
 - **★迁移知识库先查"悬空链接"而不是先搬文件**：搬迁/改名/翻译前跑一次解析检查，列出未解析引用与孤立页；先修键，再动结构。→ 判据：**结构迁移最贵的不是复制，是事后发现一半链接指空**；解析检查是迁移的准入条件。**提升层**：工具（链接检查）/ 工作流（迁移门）。
 - **提升层**：工作流（引用完整性/迁移门）/ 可复用 Skill（键名分离规范）。触发词：resolve by file name、aliases not links、[[Note|Alias]]、dangling wikilink、rename tracked。
+
+## r1088C · 技能库冲突在触发面不在内容：单层单 owner · 转发桩 · 按面升级 · 可拒绝硬门（来源：GitHub `bishalu/agent-skill-stack`·`README.md` 15,722B `d660a049aaa2`，2026-12-05 r1088C 本轮 raw 实拉；逐串命中 `exactly one workflow owns each phase` / `a plain "review this PR" can wake three reviewers at once, each starting its own loop over the same diff` / `The fix is routing metadata` / `a code-review stub that forwards to ce-code-review` / `Payments sits on the list of surfaces that trigger escalation` / `refuses a run whose prompt lacks the CE block` / `until you write the commit you reviewed yourself into ~/agent-sandbox/runs/<id>/host-reviewed`；全库「触发词重叠 / 转发桩 / host-reviewed」0 命中；与 §weak routing metadata 分工——那条管单技能元数据质量，本条管多库并存时的触发面治理）
+
+- **★多库并存的冲突不在正文相似度，在触发面重叠**：七个独立集合里，九个工作流都宣称自己处理"review this PR"——并排装好后一句普通请求同时唤醒三个审查者，各自把同一个 diff 从头跑一遍。判据：**查重先查 description 的触发词/触发场景是否撞车，不是先比正文**；装库前做"一句话唤醒测试"：同一句口头指令（review this PR / 排查这个 bug / 做个计划）分别试，命中 >1 就是冲突。
+- **★治理只动两个字段，从一处下发，并留下"被替换的上游原文"**：不 fork、不改别人正文，只在 build time 改 `description`（收窄触发面）与 `disable-model-invocation`（关掉自动触发），所有改动集中在清单文件里逐条记录 replaced upstream text。判据：**治理必须可回答"这条触发词原来是什么"**——没有变更账本，下次升级上游就会把收窄悄悄冲掉；改动面越小，越能跟上游同步。
+- **★分层所有权：一层一个 owner，默认 owner 宽、专家窄**：生命周期层 38 个技能原样装（默认 owner，触发词故意宽），其余 26 个收窄；每层（生命周期/方法论/前端/安全/基础设施/工具）只留一个入口。判据：**层内多个 owner = 必然抢触发**——先定"这一层归谁"，再谈这一层能干什么；默认 owner 宽是为了兜底，专家窄是为了只在证据出现时进场。
+- **★别名入口用转发桩，不复制实现**：`code-review` 只留一个桩，转发到 `ce-code-review`，让"按名字调用"的旧步骤落到唯一 owner。判据：**同名能力不要并存两份实现**——桩保证"名字稳定、实现单点"；复制一份当兼容层，等于制造第二个漂移源。
+- **★升级按业务面，不按关键词**：改支付/退款/扣款的代码会自动升级到安全专家（提示里没有 security 字样也触发），而"改个字符串 typo"不触发任何技能。判据：**升级表写"面"不写"词"**——词表漏词就是漏审，词表过宽就是噪音；把"哪些业务面天然高风险"列成面清单，命中面即升级，与措辞无关。
+- **★治理要有一个真能拒绝的硬门，且默认 opt-in**：唯一能拒绝命令的是 `PreToolUse` 钩子——拒绝缺生命周期块的运行、拒绝挂载整个 `~/.aws`、拒绝向仍在运行的沙箱 exec、拒绝在记录缺少实现 owner 与 `ce-code-review` 时落分支；人工复核过要写 `host-reviewed` 文件才放行。判据：**"人已复核"必须是文件证据，不是口头声明**；硬门默认关闭（显式注册才启用），但一旦启用就拦在动作之前，不靠事后审计。
+- **提升层**：可复用 Skill（库级路由治理）/ 工作流（唤醒测试、升级面清单、落地前硬门）。触发词：触发面重叠、一句话唤醒三个审查者、routing metadata、单层单 owner、默认 owner 宽专家窄、转发桩、stub forwards、按业务面升级、payments 面、host-reviewed、PreToolUse 硬门、opt-in 钩子、变更账本。
