@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.172.0
+version: 1.173.0
 module: VI
 modules: VI
 ---
@@ -398,3 +398,10 @@ modules: VI
 - **★互相矛盾的证据两条都留，不许择一，也不许平均掉**：同一功能的两份 QA 记录（4 行含表头 / 3 行不含表头）必须并列呈现各自来源，让读的人看到"同一件事被两次测出不同结果"，而不是合成一个"约 3~4 行"。→ 判据：**合矛盾＝制造一个假事实**；摘要的职责是标出冲突，不是替人裁决。→ **提升层**：工作流（证据保真）/ 模型（禁止静默调和）。触发词：冲突证据、两条都留、不许择一、不许平均、来源并列。
 - **★缺一个决定性事实时，正确输出是"问出来 + 留 pending"，不是补一个合理的**：摘要必须问"测的是哪个构建"，并把生产部署标成待定；写"已准备就绪"就是把未验证当已验证。→ 判据：**完成度由"还开着什么"定义**——一行 pending 比十行结论更能防止假完成。→ **提升层**：工作流（交付形态）。触发词：哪个构建、留 pending、生产部署待定、别写就绪、缺事实要问。
 - **★"技能有没有被用上"要看 trace 里的读文件事件，不能看输出像不像**：评测时用只读 + 临时 + 忽略用户配置的会话跑（`--sandbox read-only --ephemeral --ignore-user-config --json`），在 JSON trace 里确认读到 `.agents/skills/<name>/SKILL.md`，再评结果。→ 判据：**输出风格是弱证据，加载事件是强证据**；不做这一步，"技能有效"可能只是模型本来就会。→ **提升层**：工具（评测脚手架）/ 工作流。触发词：trace 证据、技能真被读、read SKILL.md、read-only ephemeral、输出像不算用了。
+
+## r1094C · 阶段门只看退出码与非作者判决、进度落在单一状态文件、声明要给证据路径（来源：raw.githubusercontent.com/seno76/claude-code-sdlc-pipeline/main/README.md 17,149B `17b87c3c84dd` + raw.githubusercontent.com/Wil12Fred/agent-plugins/main/README.md 24,223B `bb317bda36b5`，2026-12-05 r1094C 一手 raw 实拉；逐串命中 `A stage closes only after validate_artifact.py exits 0 and a reviewer who did not write the artifact gives a verdict.` / `State lives in docs/pipeline-state.yaml.` / `The orchestrator is the only agent that reads the whole plan.` / `which practices this repository has adopted, each with the paths that prove it` / `which executables sit outside the code directory, and which are declared exceptions rather than nobody's decision. Exits 7 when anything is undeclared`）
+
+- **★阶段关闭条件只有两条：校验器退出 0 + 非作者评审给出判决；两者缺一都不算过**：`A stage closes only after validate_artifact.py exits 0 and a reviewer who did not write the artifact gives a verdict.`。→ 判据：**"做完了"必须由外部信号定义**——自查通过、口头说没问题、计划里写了"待验证"都不是关闭；把条件写成可执行的两条，谁都能复核。→ **提升层**：工作流（阶段门）/ 工具。
+- **★进度落在单一状态文件，不落在对话里；编排者是唯一读全量计划的人，每个执行者只拿自己那份任务+技术栈档案+涉及文件**：`State lives in docs/pipeline-state.yaml.`、`The orchestrator is the only agent that reads the whole plan.`。→ 判据：**状态在对话里＝换会话就失忆**；单一文件让"现在到哪一步"可查询，也让"谁该读多少"有边界——上下文按任务给，不按全量给。→ **提升层**：工作流（上下文治理）。
+- **★自检要"每条实践附证明它的路径"；声明了例外却没人认领的要非零退出**：`each with the paths that prove it`；`which are declared exceptions rather than nobody's decision. Exits 7 when anything is undeclared`。→ 判据：**"我们采用了 X"必须能指到证据**——目录结构、配置文件、脚本都是证据；"没人决定"与"明确豁免"必须分开，后者要写进声明，前者应让检查失败。→ **提升层**：工具（仓库自检）/ 工作流。
+- **提升层**：工作流 / 工具。触发词：阶段关闭两条件、validator 退出 0、非作者判决、pipeline-state.yaml、只有编排者读全量、每条实践附证据路径、未声明例外退出 7。

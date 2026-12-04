@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.386.0
+version: 1.387.0
 module: KI
 modules: KI
 ---
@@ -1081,3 +1081,10 @@ modules: KI
 - **★每条技能要声明"我读哪些文件"，且能被一条命令列出来**：`verify_setup --skill` 显示单个技能的输入集。→ 判据：**输入依赖散在正文里就只能靠人拼**——装到新环境前跑一次，缺 `stack.json`、缺 profile、缺 reference 立刻暴露，而不是跑到一半才发现。→ **提升层**：工具（安装校验）/ 可复用 Skill。
 - **★安装"整包"不等于安装"整包里的技能"：`--all` 会连全部 agent 一起装，只要技能要用 `--skill '*'`；分发复现要钉 release tag**：原文明确 `--all` 含 72 个 agents，只有 `--skill '*'` 是"本包的每个技能"。→ 判据：**批量开关的作用域必须写清"包含什么"**——"全装"这类词在不同 CLI 里含义不同，装错范围会往项目里塞一堆不需要的 agent 定义；复现要指 tag 不指 main。→ **提升层**：工具（安装）/ 工作流（复现）。
 - **提升层**：可复用 Skill / 工具 / 工作流。触发词：手工做过一次、全新 agent 只凭文件重跑、补充回写、技能输入清单、verify_setup、--all 含 agents、--skill '*'、钉 release tag。
+
+## r1094C · 技能包交付前的三道自检：名字/密钥门、路由与引用、一个信封一个退出码（来源：raw.githubusercontent.com/Wil12Fred/agent-plugins/main/README.md 24,223B `bb317bda36b5`，2026-12-05 r1094C 一手 raw 实拉；逐串命中 `the name-leak and secret-shape gate, stdlib only` / `everything here is project-agnostic — no company, no product, no host names, no ticket numbers` / `every skill routes, links and, for integrations, cites` / `Every command takes --json and answers with exactly one envelope, so a script gets structured output and a meaningful exit code from the same binary a person reads.`）
+
+- **★交付前先过"名字泄漏 + 密钥形状"门：公司名、产品名、主机名、票号一律替换，密钥形状用标准库正则扫**：`project-agnostic — no company, no product, no host names, no ticket numbers` + `name-leak and secret-shape gate, stdlib only`。→ 判据：**从真实项目里提炼的技能最容易带走不该带走的东西**——名字泄漏是隐私问题，密钥形状是安全问题，两件事都该在打包前由脚本拦，而不是靠作者记性。→ **提升层**：工具（发布门）/ 可复用 Skill。
+- **★技能包自检三件事：每个技能能被路由到、每个链接可达、集成类必须引用公开文档**：`every skill routes, links and, for integrations, cites`。→ 判据：**"存在但没人能找到"等于不存在**——清单/路由表要覆盖全部技能；链接会腐烂，要能批量验证；写第三方服务行为的技能必须给出处，否则下次 API 变了没人知道该改哪。→ **提升层**：工具（自检脚本）/ 可复用 Skill（编写规范）。
+- **★工具输出统一"一个 JSON 信封 + 有意义的退出码"，人和脚本读同一份**：`exactly one envelope`，`the same binary a person reads`。→ 判据：**不要给人看一套、给脚本另一套**——两套输出必然漂移；退出码要能区分"没问题/有问题/无法判断"，而不是统一 0。→ **提升层**：工具（CLI 契约）。
+- **提升层**：工具 / 可复用 Skill。触发词：名字泄漏门、secret-shape、project-agnostic、无公司名主机名票号、routes links cites、一个 JSON 信封、退出码有意义。

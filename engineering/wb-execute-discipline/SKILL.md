@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有、content-addressed 门禁、最小重跑集、RED 后 GREEN、豁免绑身份、hooks 是绊线。
-version: 4.081.0
+version: 4.082.0
 agent_created: true
 module: EI
 modules: EI
@@ -10253,3 +10253,11 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★会话启动后新建的技能目录，当前会话看不到；必须新开会话或显式重载，不得宣称已生效**：`a session doesn't see a skills folder created after it started`。→ 判据：**"写进目录"和"已被加载"是两件事**——能力清单没刷新就说"我现在有这个技能"，等于对着空气承诺。→ **提升层**：工具（运行时事实）/ 工作流。
 - **★派活给下游 agent：给一个有界结果、让它自己登记任务 ID、让评审只看"那一份候选"、下一改回同一个 builder**：`Sending a message does not itself create a queue item; the builder records the task.`、`check the exact candidate`。→ 判据：**"我发过消息"不等于"任务已存在"**——要拿到 ID；评审要绑到具体候选，而不是"最近的改动"；上下文留在同一个 builder 上，比每轮换人更省。→ **提升层**：工作流（委派协议）。
 - **提升层**：工作流 / 工具。触发词：装完要能对话、handoff pending、新技能要新会话、目录写了不等于加载了、派活要有界结果、任务要 ID、评审绑候选、回同一个 builder。
+
+## r1094C · 不可逆动作停成状态、测试按档花、临时数据必须 CLEAN: OK（来源：raw.githubusercontent.com/seno76/claude-code-sdlc-pipeline/main/README.md 17,149B `17b87c3c84dd`，2026-12-05 r1094C 一手 raw 实拉；逐串命中 `Irreversible actions need a human in the current session.` / `stop the pipeline with waiting_for: human` / `the author runs check.sh --fast; the runner agent runs the task's tests once; the reviewer runs nothing` / `full suites, mutation testing and UI snapshots run once per block of 10 closed tasks and at acceptance` / `At most 2 agents build at the same time.` / `must leave the disk as it found it (CLEAN: OK)` / `3 review rounds per task, 2 restarts, then the task is blocked and escalated with two options and a recommendation`）
+
+- **★不可逆动作不是弹窗确认，而是把流程停成一个显式状态 `waiting_for: human`，且要求"当前会话里有人"**：生产部署、生产库迁移、删数据、对外发布、付款五类。→ 判据：**"确认框"会被连点过去，状态不会**——状态能被查询、能被别人接手、能证明"卡在这里是设计而非失败"；"当前会话"排除"昨天某人批过"的跨会话授权。→ **提升层**：工作流（审批状态机）。
+- **★测试按档花：作者只跑 fast、runner 只跑该任务测试一次、reviewer 一次都不跑；全量/变异/UI 快照每 10 个关闭任务一次 + 验收一次；并行构建上限 2**：→ 判据：**每个角色都跑全量＝把预算烧在重复上**——测试要绑"谁在什么时机需要这个信号"，而不是"人人都跑一遍"；并行上限是给机器和评审注意力留余量。→ **提升层**：工作流（测试预算）。
+- **★临时数据必须"走后即还原"，脚本结尾自证 `CLEAN: OK`**：`must leave the disk as it found it (CLEAN: OK)`。→ 判据：**清理不是事后打扫，是每步的退出条件**——跑完自己报"磁盘如初"，比"我记得删了"可验证；没报就不算完成。→ **提升层**：工具（清理脚本）/ 工作流。
+- **★卡死要有固定升级格式：3 轮评审、2 次重启后置 blocked，交"两个选项 + 一个建议"**：→ 判据：**开放式"怎么办"把决策成本推回给人**——两个具体选项加一个推荐，人能一次拍板；轮次与重启都要有硬上限，否则"再试一次"会无限续。→ **提升层**：工作流（升级协议）。
+- **提升层**：工作流 / 工具。触发词：waiting_for: human、当前会话有人、不可逆五类、测试分档、每 10 个任务跑全量、并行上限 2、CLEAN: OK、磁盘如初、blocked 升级两选项一建议。
