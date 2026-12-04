@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.376.0
+version: 1.377.0
 module: KI
 modules: KI
 ---
@@ -980,3 +980,20 @@ modules: KI
 - **★价格、额度、套餐这类会变的数字，技能正文一个都不写**：原文明确"本文件故意不含任何数字"，要报价时去读**由实时定价生成的 `agents.md`**，并从那里引用；同时要求：**一旦成本成为相关话题（用户问价、需要升级才能继续、即将把用户送去付款页），必须把年付选项一起讲清**，让付款步骤在到达前就可见。→ 判据：**写死价格的技术文档，过期那天起就在骗人**；正确形态是"技能只说去哪里取、怎么引用"，数字由活文档提供。与 §提示词里的时效信息必须是变量（r995 系列）分工：那条管运行时日期，本条管**对外报价与额度**。**提升层**：可复用 Skill（文档写法）/ 工作流（收费前告知）。
 
 触发词：不写死价格、no figures on purpose、live pricing、agents.md、报价前告知年付、付款步骤可见、额度数字不写进技能。
+
+## r1088A · 技能分发的六条"安装面"约束：改名要溯源、卸载以清单为界、审计默认开、删除需可证明未改（来源：GitHub `vercel-labs/skills`·`skills/find-skills/SKILL.md`（SHA `a41bdd07…`，5,472B）+ `docs/commands.md`（24,397B），2026-12-04 r1088A 实拉；逐串命中 `installing the second one overwrites the first` / `listed as skipped and never deleted` / `it installs the update and shows the warning` / `every installed copy matches its original files exactly` / `Two packages at the same level shipping the same skill name install neither` / `Downloads are limited to 10 MiB`）
+- **★同名安装会静默覆盖，改名必须带溯源字段**：两个源发同名技能，装第二个就把第一个盖掉；`--rename x` 同时改文件夹名、锁文件键、SKILL.md 的 `name`，但锁里另存 `skillName` 保留原名，`update/check/install/sync` 靠它回源。→ 判据：**改名只改"对外标识"，必须同时留"原始坐标"**，否则后续更新找不到上游。**提升层**：可复用 Skill（分发）/ 工具（安装器设计）。
+- **★卸载的边界是"清单内"，不是"目录内"**：`--all` / `--skill '*'` 只删锁文件记录过的技能，手写技能列为 skipped 永不删除。→ 判据：**破坏性操作按"有账可查"划线**；没有账的资产一律跳过并逐条报告原因，而不是"扫到什么删什么"。**提升层**：工作流（危险操作防护）。
+- **★审计默认开，自动确认不等于跳过审计**：安装/更新前查 skills.sh 安全审计，medium+ 风险给详情与复核链接并要求确认；`-y` 或无终端时**照样安装但打印警告**，跳过审计必须显式 `--bypass-audit`。→ 判据：**"别问我"与"别检查"是两件事**，静默模式只能省确认，不能省检测。**提升层**：工作流（供应链门禁）。
+- **★删除（prune）只处理"可证明未被本地修改"的项**：只有拿到原始 commit、且每个已安装副本与原始文件逐字节一致时才移除；有改动或不可验证的一律保留并说明原因。→ 判据：**删除的前提是"能证明它还是原样"**，不是"上游删了所以我也删"。**提升层**：工作流（数据安全）。
+- **★同名冲突的合法结果是"都不装"**：sync 冲突裁决——`add` 装的永不被遮蔽；直接依赖 > 传递依赖、包内 > Git 源；同层两包发同名技能则**两个都不装**，须 `--exclude` 显式选一个。→ 判据：**无法判定优先级时 fail-closed，把选择权交回人**，随机挑一个比不装更危险。**提升层**：模型（冲突处理偏好）。
+- **★外部内容默认限流，放宽要显式**：下载 10 MiB / 解压 25 MiB / 归档 1000 文件，需环境变量覆盖；直链带 query 或 user info（签名 URL）不写进锁，因为锁通常入库而 URL 里常有凭据。→ 判据：**默认值按"最坏来源"设，放宽是显式动作**；会被提交的文件不得写入可能含密钥的 URL。**提升层**：工具（下载器/锁文件设计）。
+- **提升层**：可复用 Skill / 工作流。触发词：skills add、--rename、skills-lock.json、--prune、--bypass-audit、同名技能覆盖、fail-closed 冲突、下载限额。
+
+## r1088A · 技能发现的两阶段：人气只用来"排候选"，规范才用来"做裁决"（来源：`vercel-labs/skills`·`skills/find-skills/SKILL.md` 5,472B / SHA `a41bdd07…` + skills.sh 榜单页 919,965B / `706f96527e5a`，2026-12-04 r1088A 实拉；逐串命中 `check the skills.sh leaderboard` / `Do not recommend a skill based solely on search results` / `Prefer skills with 1K+ installs` / `A skill from a repo with <100 stars should be treated with skepticism` / `If no relevant skills exist: Acknowledge that no existing skill was found`）
+- **★先榜后搜：榜单是"已被人肉筛过并排好序"的候选集，检索只是补集**：先看按安装量排序的 leaderboard，命不中再跑 `find`；榜单给的是"哪类需求已有被反复使用的解"，关键词搜索给的是"有没有这个名字"。→ 判据：**检索的默认起点应是已排序的候选集，而不是空白查询框**；与 r705B 五级召回的分工：那条讲"按什么顺序找"，本条讲"第一站就该是排序过的池子"。**提升层**：工作流（发现路径）。
+- **★两阶段分离：选型用人气，验收用规范**：候选阶段按安装量 ≥1K（<100 谨慎）、来源声誉（官方 org）、源仓库 stars ≥100 做**粗筛**；确定要用之后，格式/正确性一律按规范裁决（与 §TRACE「格式质量用规范裁决，不用人气裁决」不冲突——人气只决定"值不值得花时间验"，不决定"合不合格"）。→ 判据：**人气是"优先级信号"，不是"质量证明"**；把两者混在同一步，就会拿 star 数替代验证。**提升层**：模型（决策分层）。
+- **★检索命中 ≠ 可推荐；推荐必须四要素齐**：名称+做什么 / 安装量+来源 / 安装命令 / 详情链接。缺任一要素，用户就无法在一句话内判断要不要装。→ 判据：**推荐物的最小完备信息集是"它是什么、凭什么可信、怎么装、去哪看"**。**提升层**：工作流（输出格式）。
+- **★检索落空的三步协议，而不是"没有"就结束**：① 明确说没找到；② 直接用通用能力把事做了（不要让"没技能"变成不干活）；③ 若这是高频需求，建议自建（`init` 生成骨架）。→ 判据：**搜索失败只改变"用哪条路径"，不改变"要不要交付"**；同时拒绝硬装不相干技能凑数。**提升层**：工作流（兜底）。
+- **★查询改写的三招按顺序试**：先加限定词（`react testing` > `testing`）→ 再换行业同义词（`deploy`→`deployment`/`ci-cd`）→ 再按 owner 收窄到已知靠谱的发布方。→ 判据：**同义词与 owner 限定是低成本高命中的第二、第三枪**，比反复换自然语言长句有效。**提升层**：工具（检索参数化）。
+- **提升层**：工作流 / 模型。触发词：先榜后搜、skills.sh leaderboard、安装量门槛、检索命中不等于可推荐、推荐四要素、检索落空三步、同义词改写、owner 限定。
