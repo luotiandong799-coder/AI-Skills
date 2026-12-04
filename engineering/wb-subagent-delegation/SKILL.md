@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.16.0
+version: 2.17.0
 agent_created: true
 module: OI
 modules: OI
@@ -673,3 +673,11 @@ modules: OI
 - **★Andon 是全局暂停阀，不是抱怨渠道**：只在"继续 spawn 会产出垃圾"时拉——上游输出坏、验收标准已破、认证/基础设施不可恢复；某个任务自己卡住，写进它自己的 handoff。拉起时理由（≤500 字）写进 state 并经 git 传给子节点，子节点读缓存的原因，不必各自去查通知渠道。→ 判据：**动不动全局暂停，等于把局部噪音升级成全员停工**；而理由只存在聊天里，子节点就只知道"停了"不知道"为什么停"。
 - **★退出码 100 是计划内检查点，不是失败**：脚本先提交 state 与 handoffs 再以 100 退出，原命令重跑即可续；`run` 不要 detach——它是状态、交接、重试队列的心跳，退出后要 `tree` 看一眼再决定是否再跑。→ 判据：**把 checkpoint 当崩溃重试，会把已完成的交接当垃圾重放**。
 - **提升层**：工作流（编排树的职责边界与暂停语义）/ 可复用 Skill（任务卡模板：scopedGoal + pathsAllowed + acceptance + verify + measurements）。触发词：merges are tasks、default to verifiers、verify recipe inherits、measurements rerun、drift、keep fan-in small、pathsAllowed、Andon、exit 100 checkpoint、do not detach run。
+
+## r1091C · 评审必须换上下文换代理：执行者不自审，spawn 只带该站工具与会话模型
+
+> 来源：同上 agent-rails README（2026-12-05 r1091C 实拉，逐串命中 `review: spawn("review", { tools: ["read", "grep"] })` / `starts a fresh agent with its own context and only the tools you give it` / `spawn runs claude -p with only the station's tools, no settings and no MCP servers, on the session's model` / `A station cannot switch the model` / `A skill ... review its own work` 与 rail 的 `a fresh agent` 对照）
+
+- **★"审自己的活"不是评审，是复述：评审站必须起全新上下文的新代理，且只给它该站需要的工具**：原文把技能与 rail 的差别列成一行——技能里是 `review its own work`，rail 里是 `starts a fresh agent with its own context and only the tools you give it`（示例评审站只给 `read` + `grep`）。→ 判据：**同一个上下文里的"我再检查一遍"会继承自己刚形成的结论**——评审要有独立起点（新会话/新代理）、独立输入（diff 或产物，不是作者的推理过程）、受限工具（只读，避免边审边改把证据改掉）。**提升层**：工作流（评审隔离）/ 可复用 Skill（评审站模板）。
+- **★被 spawn 的代理只继承会话模型与最小配置：不带 settings、不带 MCP，站内不得换模型**：原文 `spawn runs claude -p with only the station's tools, no settings and no MCP servers, on the session's model`、`A station cannot switch the model`。→ 判据：**评审结果要可比，先把变量钉住**——同一批任务里换模型/换插件/换 MCP，评审差异就分不清是产物问题还是评审环境问题；"这一站想用更强的模型"应上移到编排层决定，而不是藏在某个站里。**提升层**：工作流（可复现评审）/ 工具（子代理启动参数）。
+- **提升层**：工作流 / 可复用 Skill / 工具。触发词：评审换上下文、执行者不自审、fresh agent、只给只读工具、spawn 不带 settings/MCP、站内不换模型、评审变量钉定。

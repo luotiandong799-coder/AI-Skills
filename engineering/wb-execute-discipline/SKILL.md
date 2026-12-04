@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有
-version: 4.076.0
+version: 4.077.0
 agent_created: true
 module: EI
 modules: EI
@@ -10202,3 +10202,18 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★"就绪"必须由远端事实判定，本地陈旧检出无权提供任务**：`--unclaimed` 读的是抓取到的上游默认分支树，而不是你的工作区，理由是 `so a stale checkout cannot offer a finished or deleted quest`；认领时先 push 一个空 claim commit、立刻开 draft PR。→ 判据：**本地状态只能证明"我曾经看到过"，不能证明"现在还能做"**——排程输入要么现拉，要么带版本戳；认领动作要产生别人可见的痕迹（分支/PR），否则两个 agent 会同时做同一件事且互不知情。**提升层**：工作流（分布式认领）/ 工具（状态源）。
 - **★并发认领的裁决规则要预先写死：push 被拒即"别人先到"，两个 PR 竞争时最早打开者保留、后到者关闭**：原文还规定"拿不准上游时直接失败，而不是换一个上游继续"。→ 判据：**冲突解决不能靠重试或本地时钟**——先到先得要有可观测的排序依据（PR 创建序），败者要显式关闭而不是挂着；"找不到权威源就换一个"会让两个 agent 基于不同事实各自认领。**提升层**：工作流（并发协议）/ 可复用 Skill（裁决规则）。
 - **提升层**：工作流 / 可复用 Skill / 工具。触发词：ready queue、transitive dependents、按阻断数排序、容器不计权、stale checkout 不作数、空 claim commit、draft PR 认领、最早打开者保留、失败不换上游。
+
+## r1091C · 载体选择与逐步执行：门禁强度决定写提示词还是写程序，每步权限与日志是流程的一部分
+
+> 来源：github.com/nesyeklaf/agent-rails·README.md 11,896B / hash bbf067df24fb（2026-12-05 r1091C 实拉，逐串命中 `A skill is a page of instructions the model is asked to follow. A rail is a short rail.js that runs the session instead` / `Use a rail instead of a skill when a step must not be skipped, a gate must hold every time, or someone has to check the work afterwards` / `your code decides the next step, the agent does the work inside it, and what the agent may touch changes from step to step` / `Tools are refused, not hidden` / `a station's tool limit denies a call it does not list` / `the logbook ... continues at the next unfinished step` / `The logbook does not follow /rewind` / `Station tool limits are enforced by blocking calls, never by switching tools` / `Rails are for when "well" is not enough`）
+
+- **★载体由"可跳性"决定：能被跳过/漏掉/事后才发现的步骤，写进程序而不是写进提示词**：原文的对照表把一个技能与一条 rail 摆在一起——技能是"被请求按顺序做"，rail 是"代码真的按顺序跑，agent 不能跳过、不能重排、不能宣布完成"；选择判据是 `when a step must not be skipped, a gate must hold every time, or someone has to check the work afterwards`。→ 判据：**提示词约束的是"注意力"，程序约束的是"可能性"**——同一句"必须先测试再发布"写在 SKILL.md 里是承诺，写成 state machine 才是门禁；但也别过度程序化（原文实测 frontier 模型对短技能 20 次未跳步），只有"每次都必须成立"的环节才值得上程序。**提升层**：工作流（编排载体）/ 可复用 Skill（何时升级为程序）。
+- **★权限按步变化，且越权要"拒绝调用"而不是"隐藏工具"**：每个 station 声明自己的 `tools`，规划站只给 read、执行站才给 edit/write/bash；实现上 `Tools are refused, not hidden`、`denies a call it does not list`（在 bypassPermissions 下也生效），并明确 `Station tool limits are enforced by blocking calls, never by switching tools`。→ 判据：**"看不见"不是权限，"调不动"才是**——隐藏工具会让模型反复尝试并浪费轮次，也让审计看不到尝试；按步拒绝留下的是可核的拒绝记录。**提升层**：工具（权限模型）/ 工作流（分步最小权限）。
+- **★执行日志以"站"为单位，崩溃从未完成站续跑；回滚视图不得改写执行记录**：`Every step goes into a logbook, and a journey that crashed continues where it stopped`，续跑命令是 `resume`；同时 `The logbook does not follow /rewind`——界面回退不会篡改已发生的执行事实。→ 判据：**断点续跑的粒度决定重跑成本**——以整段任务为单位，任何晚期失败都要重付全程；以站为单位，恢复只需重跑未完成的那一站。且"回滚了对话"不等于"事情没发生过"，执行账本要独立于会话视图。**提升层**：工作流（断点恢复）/ 工具（账本与视图分离）。
+- **★会话前缀必须冻结：运行、暂停、恢复都不改 system prompt / 工具列表 / 模型 / 思考档，否则缓存全失效**：原文 `Everything agent-rails adds to the prefix is fixed when pi starts`、`Starting, running, pausing or resuming a journey keeps the system prompt, the tool list, the model and the thinking level exactly as pi started with them`，并用 e2e 专门校验。→ 判据：**长任务的成本大头在重复前缀**——把"当前站名/剩余步数"这类高频变化写进 system prompt，会让每一轮都变成冷启动；变化状态放工具返回值或消息体，不动前缀。**提升层**：模型（前缀缓存）/ 工作流（成本治理）。
+- **提升层**：工作流 / 工具 / 模型。触发词：skill 是建议 rail 是程序、门禁必须每次成立、code 决定下一步、每站工具白名单、拒绝调用不隐藏、logbook 断点续跑、rewind 不改执行记录、前缀冻结、缓存安全、思考档不变。
+
+## r1091C · 沙箱是减损不是边界，缺沙箱要显式说明
+
+- **★进程级沙箱只降低破坏面，不能当安全边界；没有沙箱时必须写明"未隔离"**：原文 `The vm context keeps a rail deterministic, but it is not a security boundary: a rail runs with the agent's permissions`；`run` 站有 `bwrap` 时以 root 只读、项目可写、网络仅在 `net: true` 时开放，没装则 `run unsandboxed`，可用 `RAILS_SANDBOX=bwrap|off` 强制。→ 判据：**"跑了沙箱"与"隔离了对手"是两件事**——沙箱挡的是误伤（写坏系统目录、误连外网），挡不住同权限下的恶意代码；报告里要写清"用了哪种隔离、没有时是裸跑"，不能把"有沙箱"当作可以执行不可信代码的许可。**提升层**：工具（执行隔离）/ 工作流（风险披露）。
+- **提升层**：工具 / 工作流。触发词：sandbox 不是安全边界、bubblewrap、root 只读、net 显式开启、unsandboxed 要声明、权限随 agent。
