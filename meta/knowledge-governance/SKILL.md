@@ -3,9 +3,9 @@ name: meta/knowledge-governance
 display_name: "AI智能体记忆与技能治理"
 display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
-description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门。"
+description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.73.0
+version: 1.74.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -784,3 +784,12 @@ modules: MI,KI
 - **★升级按业务面，不按关键词**：改支付/退款/扣款的代码会自动升级到安全专家（提示里没有 security 字样也触发），而"改个字符串 typo"不触发任何技能。判据：**升级表写"面"不写"词"**——词表漏词就是漏审，词表过宽就是噪音；把"哪些业务面天然高风险"列成面清单，命中面即升级，与措辞无关。
 - **★治理要有一个真能拒绝的硬门，且默认 opt-in**：唯一能拒绝命令的是 `PreToolUse` 钩子——拒绝缺生命周期块的运行、拒绝挂载整个 `~/.aws`、拒绝向仍在运行的沙箱 exec、拒绝在记录缺少实现 owner 与 `ce-code-review` 时落分支；人工复核过要写 `host-reviewed` 文件才放行。判据：**"人已复核"必须是文件证据，不是口头声明**；硬门默认关闭（显式注册才启用），但一旦启用就拦在动作之前，不靠事后审计。
 - **提升层**：可复用 Skill（库级路由治理）/ 工作流（唤醒测试、升级面清单、落地前硬门）。触发词：触发面重叠、一句话唤醒三个审查者、routing metadata、单层单 owner、默认 owner 宽专家窄、转发桩、stub forwards、按业务面升级、payments 面、host-reviewed、PreToolUse 硬门、opt-in 钩子、变更账本。
+
+## r1089B · 多安装并存时，更新器只动"归它管且可证明未改"的那一份（来源：GitHub `M1chlCZ/skill-updater`·`README.md` 10,179B / `17629634bc1c`，2026-12-05 r1089B 本轮 raw 实拉；逐串命中 `If a name matches multiple installations, the text command lists the paths` / `Rerun it with --path /path/from/the/list to pick one` / `A targeted text update stops if the checkout is shared or incoming changes touch files outside the selected skill` / `Targeted updates also stop when the selected folder or checkout overlaps a separate installation outside its scope` / `Local edits stay in place` / `Skillup leaves the ambiguous shared install alone` / `It skips pins, separate agent copies, symlinked canonical targets, Git trees it can't reconstruct, and trees with symlinks or submodules` / `It keeps the old folder until it saves the lockfile. If saving fails, skillup restores the old folder` / `an existing ~/.skillup.lock directory blocks another apply`）
+- **★同名多安装先消歧到路径，再谈更新**：一个名字命中多处时，工具只列全部路径要求 `--path` 指定其一。→ 判据：**批量更新前先产出"名字 → 绝对路径"的唯一映射**；名字歧义时 fail-closed 列全，不做"取第一个"的隐式选择——按名字更新的实际写入目标可能根本不是你看到的那份。**提升层**：工作流（更新前置解析）。
+- **★定向更新的写入面不得溢出它自己的 scope**：共享检出、改动触及所选技能之外的文件、所选目录与 scope 外的另一安装重叠，三种情况都必须中止。→ 判据：**"只更新这个技能"是写入范围承诺，不是过滤条件**；共享检出下更新一个等于动全部，宁可停下让人选撤销或整体升级。**提升层**：工具（写入边界）。
+- **★只处理"归它管"的安装，其余跳过并给理由**：固定版本（pins）、各 agent 的独立副本、符号链接的规范目标、无法重建的 Git 树、含 submodule/symlink 的树，以及由其他安装器托管的安装一律不碰；本地改动原位保留。→ 判据：**更新权来自"可证明的归属"，不是"扫到了文件夹"**；多安装器共存时把别人的安装当自己的，是数据损坏的常见起点。**提升层**：工作流（多工具共存）。
+- **★共享账本里的歧义记录不猜**：当共享 v3 锁的某条记录与另一个同名安装匹配时，工具"leaves the ambiguous shared install alone"。→ 判据：**账本歧义的正确处置是保留原状并报告**，猜一个 owner 去更新会把两套安装写成互相覆盖。**提升层**：模型（歧义处理）。
+- **★并发互斥、失败回滚、中断有恢复路径**：先准备新文件 → 换成仅本用户可访问的目录 → 旧目录保留到 lockfile 写成功，写失败则恢复旧目录；`~/.skillup.lock` 目录存在时阻断第二次 apply，强制中断后先到 staging 目录确认有无 `old` 备份，再决定清锁。→ 判据：**"更新完成"以账本落盘为准，不以文件换好为准**；锁不是防重复点击的礼貌，是防两个进程各写一半的必需。**提升层**：工具（事务语义）。
+- **★建立追踪关系前先验证内容与来源一致**：链接来源时校验安装文件与仓库（含旧 revision）逐份匹配，且同一目录名只允许唯一匹配才写入 `sources.json`。→ 判据：**先证明"这份就是那个仓库的"，再谈以后能不能更新**；来源记录错了，后续每次"更新"都是在覆盖一份来路不明的副本。**提升层**：工作流（供应链完整性）。
+- **提升层**：工作流 / 工具 / 模型。触发词：同名多安装、--path 消歧、定向更新越界、shared checkout、本地改动保留、跳过 pins/symlink/submodule、lockfile 回滚、skillup 锁目录、来源验证 sources.json。
