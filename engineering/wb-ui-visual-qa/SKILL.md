@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.18.0
+version: 1.19.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -215,3 +215,15 @@ modules: VI
 - **★审计只读、执行另起**：审计阶段不改产品源码，只在 `design-plans/` 下写计划；不装依赖、不跑 formatter、不 commit/push、不动工作树、不顺手更新设计文档（要改文档就写进计划交给执行者）。→ 判据：**审的人动手改，证据链就断了**——改动一旦混进审计，无法再区分"观察到的问题"与"我改出来的问题"。**提升层**：工作流（职责分离）/ 工具（只读边界）。
 - **★计划必须自包含**：执行者**看不到审计过程与对话**，每份计划要写清精确文件与 owner、要复用的 token/变体/原语与范例、受影响表面、以及怎么验证；否则执行者只能猜，等于把审计结论丢了一半。→ 判据：**计划的验收标准是"换一个 agent 也能照做"**。**提升层**：可复用 Skill（交接契约）/ 工作流。
 - **★一份计划对一个"被选中的决策"，不是对一个症状**：同一决策引发的多处症状合并成一份计划；报完 findings 停下来问用户要落哪条，用户已指定就按该范围走；被要求"直接改好"时**只给计划，不实施**。→ 判据：**按症状开计划=同一处改 N 遍还互相打架**。**提升层**：工作流。
+
+## r1080B · 动效评审十条硬标准 + 编排四关系 + 修复优先级阶梯（来源：GitHub emilkowalski/skills·skills/review-animations/SKILL.md（SHA 70bb73c016d0）与 skills/choreograph/SKILL.md（SHA 965f7b1ee991），2026-12-04 r1080B 本轮实拉；逐串命中 transition: all / ease-in on any UI / transform-origin: center / scale(0) / prefers-reduced-motion / One entrance per container / Never stagger on high-frequency / Uniform stagger is forbidden / Delete the animation）
+
+- **★动效按"看多少次"分级，而不是按"好不好看"分级**：键盘触发与每天 100+ 次的动作不做动画；每天几十次只留减弱动效；偶尔出现的用标准时长；罕见/首次才允许惊喜。每条动效必须能回答"为什么动"——空间连续、状态指示、反馈、解释、避免跳变；高频元素上写"看起来酷"直接判为阻断项。→ 判据：**同一个动效在第 1 次和第 50 次的价值不一样**；先问频率再问效果，能删掉大半"到处入场"。**提升层**：模型（动效决策）/ 可复用 Skill（评审清单）。
+
+- **★UI 动效的五条物理红线：ease-out、300ms 内、从触发点缩放、不从 scale(0) 开始、只动 transform/opacity**：进入/退出用 ease-out 或更强自定义曲线，UI 上用 ease-in 是阻断项（它把用户最关注的时刻推迟）；弹层/下拉/提示从触发器 origin 缩放，不是 center；不要从 scale(0) 出现，用 0.9–0.97 加透明度；只动 transform 与 opacity，动 width/height/margin/padding/top/left 是性能问题；快速重复触发与手势驱动必须可中断（transition/spring 从当前状态重定向，不是 keyframes 重播）；reduced-motion 下保留透明度、去掉位移，hover 动效要用 pointer: fine 门控；按下/按住/危险确认的进入慢、系统响应快，进出不对称。→ 判据：**"能跑"的动效仍可能是回归**——迟到、来源错、掉帧、每次都用一遍，都是缺陷。**提升层**：工具（评审阈值）/ 工作流（实现检查）。
+
+- **★编排先减动作再谈时序：一容器一次入场；只有顺序承载意义才排序**：先给每个元素分 Lead/Support/Decoration/Static，Static 包括"内容在动的容器"；同一容器父级入场与子级 stagger 只能二选一；高频或键盘触发的列表、菜单、命令面板不做 stagger；统一 delay 的 stagger 像节拍器，必须按重要性做出差异；产品 UI 的 stagger 间隔 30–80ms、整组 300ms 内，长列表只编排前几个；退出同时、更短、更简单，不反向 stagger；方向跟随阅读方向或因果；交接处让第二段略早于第一段结束。→ 判据：**"每个都动一下"不是精致，是排队**——用户要等界面表演完才能用。**提升层**：工作流（编排决策）/ 可复用 Skill（时间线表）。
+
+- **★修复按"删→减→改缓动→改原点→可中断→上 GPU→不对称→抛光→可达性"的顺序提**：能删先删，其次缩短/减小位移/减少属性，再改曲线与 origin，再谈弹簧与合成层，最后才是模糊、stagger、starting-style 等抛光；评审输出固定为 Before / After / Why 三列表，每条给 file:line，数值从标准表取而不是估。裁定只有 Block 与 Approve 两档：出现感受级回归、高频/键盘动作上做动画、UI 上用 scale(0) 或 ease-in、能用 GPU 却动布局属性，即 Block。→ 判据：**先抛光后删减会让代码越修越重**；把"改哪个值"和"为什么"分开写，评审才可复核。**提升层**：工作流（修复顺序）/ 可复用 Skill（评审输出契约）。
+
+触发词：review-animations、transition all、ease-in、scale(0)、transform-origin、300ms、prefers-reduced-motion、one entrance per container、uniform stagger、lead support decoration static、Before After Why、Block Approve。
