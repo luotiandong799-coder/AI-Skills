@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目
-version: 2.496.0
+version: 2.497.0
 agent_created: true
 module: VI
 modules: VI
@@ -806,3 +806,9 @@ modules: VI
 
 - **★自检三件套：参考解必过、空跑必败、捷径必败**：前两个（r511C 的参考解验真 + no-op）只证明"评分器认得出没干活"，证明不了"认得出假装干活"。加一个捷径：不拟合峰形，直接读每个峰的最高点、猜一个宽度、两个高度一除——**8 题全部给出期望的 D/G 比**，只查比值的评分器会给满分。补上"每个峰的拟合参数"检查后才拒掉。→ 判据：**"结果对"与"过程对"要分开设检查点**；一个更快但合法的算法应当通过，跳过必需技能的必须不通过，靠领域专家定容差而不是靠收紧阈值。**提升层**：工具（评分器设计）/ 工作流（负例构造）。
 - 触发词：捷径反例、答案对过程假、只查终值会被骗、拟合参数检查、reference/no-op/shortcut 三件套、容差由专家定。
+
+## r1078C · 审计证据写成一行一条、靠 ID 配对；一条 trace 不等于一次会话（来源：huggingface.co/docs/hub/en/session-traces-format 216,923B / 884a307eaa69、…/agent-traces 211,051B / 52f075d6bd9b，2026-12-04 r1078C 本轮实拉；逐串命中 `JSONL` / `one JSON object per line` / `toolCallId` / `arguments is a JSON string` / `A trace is one model request, not a whole session` / `the last file of a session holds the whole session` / `share the same trace.sessionId` / `The cost in the footer is for that one request`）
+
+- **★证据记录的结构判据：一行一条消息，调用与结果靠 ID 配对，参数保留原样字符串**：会话文件是 JSONL——首行 session header（`harness`、`id`、可选 `name`），其后每行一条消息信封：`role`（user/system/assistant/tool）、`content`、单独的 `reasoningContent`、`toolCalls[{id, function:{name, arguments}}]`、工具结果行上的 `toolCallId`、`timestamp`（epoch 毫秒）、`model`。**`arguments` 存 JSON 字符串而不是解析后的对象**，工具结果靠 `toolCallId` 缝回对应的调用。→ 判据：**"哪个结果对应哪次调用"必须由结构决定，不能靠相邻顺序猜**——顺序在并发工具调用下不可靠；参数保留原始字符串，回放时才能发现是"模型给错"还是"我们解析时改错"。**提升层**：可复用 Skill（记录格式）/ 工具（回放与审计）。
+- **★一条 trace 是一次模型请求，不是一个会话；会话成本不能把请求 cost 相加**：OpenRouter 式导出每个请求一个文件，文件里含截至该请求的完整对话——三轮会话约 10 个文件，**最后一个文件才等于全会话**，同会话文件共享 `session.traceId`；viewer 页脚的费用只是该请求，缓存 token 单列。→ 判据：**统计会话成本要按 sessionId 取最后一条的累计值或去重重算**，把 10 个文件的 cost 相加会把同一段系统提示与历史反复计费，得到 3–10 倍的假成本；同理，拿中间文件当"全会话"会漏掉后续轮次。**提升层**：模型（计量口径）/ 工作流（成本核算）。
+- 触发词：JSONL 一行一条、session header、toolCallId 配对、arguments 存字符串、reasoningContent 单列、trace 不等于 session、sessionId 去重、单请求成本、缓存 token 单列。
