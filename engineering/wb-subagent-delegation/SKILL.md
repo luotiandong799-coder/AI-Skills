@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.11.0
+version: 2.12.0
 agent_created: true
 module: OI
 modules: OI
@@ -636,3 +636,10 @@ modules: OI
 - **★规则按文件特征做模板匹配，不做"一段通用话术打天下"**：先按路径/语言/文件类型解析出适用规则集，再交给模型；规则命中在源头降噪，比自然语言泛泛嘱咐更稳定可预测。→ 判据：**"注意安全、注意性能"这类通稿会同时抬高噪声与漏检**——把规则绑定到文件特征，模型注意力才落在真正适用的条款上。**提升层**：工作流（规则路由）/ 可复用 Skill（规则模板）。
 - **★分治必须配覆盖率下限与可续跑**：报告声明覆盖了哪些包、哪些被跳过；中断后可按区间/提交续跑，而不是从头再来。→ 判据：**没有覆盖率声明的"评审通过"只是抽样通过**；不能续跑的长任务，一次超时就等于全部作废。**提升层**：工作流（覆盖率/续跑）。
 - **提升层**：工作流（语义打包、覆盖率、续跑）/ 可复用 Skill（规则模板）/ 工具（并发子代理）。触发词：smart file bundling、isolated context per bundle、i18n pair、rule matching by file traits、coverage requirements、resume review。
+
+## r1072C · 双评审并行：同 scope 同上下文、重叠加权、分歧自裁、只报统一结论（来源：GitHub `cursor/plugins`·`thermos/skills/thermos/SKILL.md` 1,532B / `c272effc404b`（经 README 27,676B `973c559ce126` 定位），2026-12-04 r1072C 实拉；逐串命中 `Launch both thermo-nuclear review subagents in parallel` / `Gather the diff and any file/context excerpts needed for reviewers to evaluate the change without guessing` / `Pass each subagent the same scoped diff/file context` / `return prioritized findings with file references and evidence` / `findings first, deduplicated across reviewers` / `Weight overlapping findings more heavily` / `resolve disagreements with your own judgment` / `do not restate them wholesale. Surface the unified verdict`）
+
+- **★两个评审员是两副镜头，不是一个评审跑两遍**：同一份改动分给两个独立子代理，各自负责**不同失败族**（例：缺陷/安全/dev-ex 回归 vs 可维护性/结构/文件膨胀/抽象腐化），同一条消息里并行启动，各回一份带文件位置与证据的**分级**清单。→ 判据：**并行要先分镜头**——两个同 prompt 的评审只会产出两份高度重叠的意见，等于花两倍成本买一份结论。**提升层**：工作流（评审编排）/ 可复用 Skill（评审镜头清单）。
+- **★发出去之前先把上下文取齐，评审员不许靠猜**：分发前收集完整 diff 与必要的文件片段，把**同一份 scope 与同一份上下文**交给每个评审员；让他们评价"改动本身"，而不是评价"自己想象出来的调用方"。→ 判据：**评审质量的上限由分发时的上下文完整度决定**——缺上下文的评审会给出"看起来没问题"或"这里可能有问题"，两种都不可执行。**提升层**：工作流（上下文装配）/ 工具（diff 与片段抽取）。
+- **★合并规则：发现优先、跨评审去重、重叠者加权、分歧自裁、只报统一结论**：先把所有 finding 按严重度排出，**两个评审都指到的问题加权上调**；两者结论冲突时由主代理按证据自行裁定（不投票、不并列）；子报告已给用户看过的，不再整段复述，只给统一判定、最高信号项与仍未确定的部分。→ 判据：**"两份报告都在这"不是结论**——合议的价值在于收敛；重叠即更强的证据，冲突必须有裁决人。**提升层**：工作流（结论收敛）/ 模型（证据权衡）。
+- **提升层**：工作流（双镜头并行 + 合并规则）/ 模型（分歧裁决）/ 可复用 Skill（finding 格式）。触发词：thermo review、two lenses、same scoped diff、without guessing、prioritized findings with evidence、deduplicated、weight overlapping findings、resolve disagreements、unified verdict。
