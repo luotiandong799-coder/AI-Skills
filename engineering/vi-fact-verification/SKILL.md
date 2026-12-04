@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价变异体）、Youden指数J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界·假阳性膨胀）、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、DeLong检验与ROC AUC比较（结构分量·协方差校正）、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC AUC分布相似度、训练服务偏斜、核验权分离、接受权限、证据复用三同、Bland-Altman一致性界限（相关不是一致·平均差·比例偏倚·异方差·可接受差异Δ）、评分者间信度IRR（kappa/ICC/alpha·kappa悖论）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（Kaplan-Meier·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·两种HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·treat all/treat none/模型三线·竞争风险用累积发生函数替代KM·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并规则·插补间方差B·协调性·FMI·禁平均插补集）
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价）、Youden指数J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界·假阳性膨胀）、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、DeLong检验与ROC AUC比较（结构分量·协方差校正）、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman一致性界限（相关不是一致·平均差·比例偏倚·异方差·可接受差异Δ）、评分者间信度IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·两种HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·treat all/treat none/模型三线·竞争风险用累积发生函数替代KM·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并规则·插补间方差B·协调性·FMI·禁平均插补集·贝叶斯因子BF（相对证据·不设阈值·Lindley悖论））
 module: VI
 modules: VI,EI
-version: 1.35.0
+version: 1.36.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -405,23 +405,9 @@ version: 1.35.0
 **来源与判非**：MedCalc book/medcalc.org manual 两页 + PubMed PMID 3203132 全文 WebFetch200；arXiv:1402.9224 not found、1701.06359 主题错配已弃用如实登记。全库 DeLong 0 专节、豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。声明不替代：阈值选择/一致性评价/临床效用判断。
 
 
-## §r824A · Brier 分数与概率校准：单一误差值混合了校准与分辨力（VI · 2026-11-28 实拉，scikit-learn 官方 + 百度百科 + 三份可验算笔记，全文见 `references/r824A_Brier分数与概率校准.md`）
+## §r824A · Brier 分数与概率校准（全文下沉 `references/r824A_Brier分数与概率校准.md`，摘要：单一 Brier 值混合校准与分辨力，须报 Murphy 四格 REL/RES/UNC；内容零丢失）
 
-§十 ECE 管置信度校准、§十五 Conformal 管覆盖保证、§r810A Youden 管阈值选取、§r822A DeLong 管 AUC 比较，本章管**概率预测自身的严格适当评分与三分量分解**，四者互补不复用。
-**独点1 单一 Brier 值不得单独判校准**：scikit-learn 1.16 逐字「Strictly proper scoring rules ... assess calibration (reliability) and discriminative power (resolution) ... as well as the randomness of the data (uncertainty) at the same time」「A lower Brier loss ... does not necessarily mean a better calibrated model, it could also mean a worse calibrated model with much more discriminatory power」。验收固定四格 `Brier/REL/RES/UNC`，缺分解项不得下「校准更优」结论。
-**独点2 Murphy 分解 BS=REL−RES+UNC**：REL=Σ(n_k/N)(f_k−o_k)² 越小越好（零只表示「报准了基率」不等于好模型）、RES=Σ(n_k/N)(o_k−ō)² 在恒等式中被减去故越大越好（定义在观测频率而非口头概率的分散）、UNC=ō(1−ō) 由数据固定且跨人群不可比；技能分 SS=(RES−REL)/UNC。数值反例：每次报 0.2 者 REL=0/RES=0/BS=0.16/SS=0（完美校准、零技能）；分报 0.05/0.35 两档者 REL=0.0001（大 100 倍）却 BS=0.1345 好 16%。
-**独点3 可靠性图=分箱画预测概率对实际正例频率**：x 轴各箱平均 predict_proba、y 轴箱内正例比例；形状指纹 NB 推 0/1、RF/SVC 呈 S 形；校准器 sigmoid/isotonic 须在**独立留出集**拟合，否则重演 §十泄漏。AUC 只排序，不保证概率等于真实频率。
-**来源与判非**：scikit-learn 1.16 官方 WebFetch200 全文 + 百度百科（Brier 1950/Murphy 1973/严格评分/二分类[0,1]）+ cibo.hk 数值反例/codeboy.site 符号辨析/insightful-data-lab 命名陷阱三份可验算笔记；Wikipedia WebFetch 本地回退禁用如实登记，不冒充 200。全库 `Brier`/`reliability diagram`/`calibration curve`/`Hosmer` WB 侧 0 专节，`calibration` 命中为 ECE/Conformal/豆包自留地异命题。
-
-
-## §r826A · Grubbs 异常值检验：只检一个、正态前提、掩蔽会让迭代法漏检（VI · 2026-11-29 实拉，NIST 官方两页 + GraphPad 官方教程，全文见 `references/r826A_Grubbs异常值检验.md`）
-
-§r814A 判重时把 Grubbs 列为候选却因「未取得 ≥2 独立域一手」未采纳，本轮补齐；与 §十九 Bland-Altman（一致性）、§r822A DeLong（AUC 比较）、§r824A Brier（概率校准）分工，本章专管「单个可疑读数该不该剔除」。
-**独点1 只检一个 + 正态前提，四行验收**：NIST 逐字 Grubbs "detect a single outlier in a univariate data set that follows an approximately normal distribution"；H0 无异常值/Ha 恰一个；双侧 `G=max|Yi−Ȳ|/s`=以 SD 为单位的离均值最大偏差，单侧 min 用 `(Ȳ−Ymin)/s`、max 用 `(Ymax−Ȳ)/s`；拒绝域用 `t_{α/(2N),N−2}`（单侧 α/N）。验收固定 `前提/单双侧与G/临界值与α/是否拒绝H0`；NIST 质谱例 8 读数 245.57 的 G=2.4687>2.032 被拒。
-**独点2 掩蔽效应 ⇒ 禁迭代 Grubbs**：多个异常值把 SD 自身撑大，G 反而降到临界值下→第二个异常值让第一个检不出；GraphPad 逐字「请避免使用迭代式格鲁布斯法」、NIST ESD 页逐字 "If there is significant masking, applying Grubbs test sequentially may stop too soon"（广义 ESD 检出 3 个、顺序 Grubbs 第一迭代即停报 0 个）。选型：确信 0/1 个用 Grubbs，可能多个用广义 ESD（只需上界 r、临界值按 i 调整）/Tietjen-Moore/ROUT。
-**独点3 α 是实验级、检出≠该删**：GraphPad 逐字 α 适用于整个实验而非每个值——1000 点 α=5% 只意味最极端值 5% 概率被误判，乘出 50 个是错的；建议 α=0.01。NIST 逐字「无理由相信是错误就不得未经慎重考虑删除」，稳健方法 often downweight without deleting；南极臭氧自动 outlier-rejection 把低值当异常筛掉、推迟多年发现的责任事故，「outliers are our friends」。产出固定 `每异常值一条解释/错误还是真信号/纠正降权还是保留/依据`，无解释即自动删除判违规。
-**来源与判非**：NIST Handbook §1.3.5.17.1 + §1.3.5.17.3 两页 WebFetch200 全文逐字 + GraphPad Prism 10/11 中文教程 WebFetch200 全文逐字（≥2 独立一手域）；Wikii/MedCalc WebSearch 快照交叉未冒充全文，ASTM E178 仅经 NIST 引文提及未取原文。全库 `Grubbs`/`Dixon`/`Newcombe` 0 专节（`outlier`/`异常值` 为通用词或异命题），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不替代：一致性评价/分布拟合/因果归因。
-
+## §r826A · Grubbs 异常值检验（全文下沉 `references/r826A_Grubbs异常值检验.md`，摘要：只检一个+正态前提、四行验收；掩蔽效应禁迭代 Grubbs 改用广义 ESD；α 是实验级、检出≠该删须逐值解释；内容零丢失）
 
 ## §r829A · 校准斜率与 Hosmer-Lemeshow：全文下沉 `references/r829A_校准斜率与Hosmer-Lemeshow.md`（摘要：三口径截距/slope/H-L 不可互换，大样本 H-L 假显著；内容零丢失）
 ## §r831A · 全文下沉 `references/r831A_Egger漏斗图不对称.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
@@ -497,3 +483,14 @@ version: 1.35.0
 **独点2 · MAR vs MNAR 无法从观测数据判定，结论强度随不可检验假设下调**：MCAR 遗漏与任何变量无关（例外非常态）；MAR 只依赖观测变量、纳入后可有效；MNAR 依赖未观测值本身、标准 MI 有偏须敏感性分析。Little's MCAR 检验不显著仅与 MCAR 一致不证明、显著确认非 MCAR 但**无法区分 MAR/MNAR（官方明言 fundamentally untestable from the observed data alone）** ⇒ 须声明机制假设并对 MNAR 做敏感性分析，禁把 MI 输出当"数据完整了"。
 **独点3 · 协调性 + 辅助变量决定 MI 是否真无偏；m 不是仪式**：插补模型须≥分析模型丰富度（含结果变量/协变量/交互非线性项/辅助变量）；排除结果变量把估计压向零、attenuate 目标关联（congeniality）。m：Rubin 1987 的 3–5 已过时，现代至少 m=20 稳定 SE、FMI>30% 用 50+；MetricGate 中文文档建议 m ≥ 不完整案例百分比（30% 遗漏→m≥30）。辅助变量改善质量不引偏，风险是漏掉驱动遗漏的变量。与 §r796D TOST（等效性界值）、§r788B Bland-Altman（两法一致性）分工：本章管"缺失数据下结论的方差是否诚实"。
 **来源与判非**：mice-py《Rubin's Rules》官方文档全文逐字（公式/自由度/三量/m=1 退化）· MetricGate 中文多重插补文档 + 常见错误博客全文逐字（扰动回归/RE/m/三机制/Little/不可平均）· 百度百科多重填补法全文逐字（Rubin1978/MCMC/PMM/三阶段）。均 2026-12-04 WebFetch 200 逐字。`multiple imputation`/`多重插补`/`MNAR` 全库 SKILL.md 本体 0（VI 既有 TOST/Bland-Altman 异命题）；豆包自留地 WB 0 落地；algorithm.tamnd 算法伪码页作二手登记不冒充一手论文。
+
+
+## r891A · 贝叶斯因子 BF：假设检验要给「支持 H0」的证据，不是只能拒绝（VI · 2026-12-04 实拉，≥3 独立域一手，3 独点；全文见 `references/r891A_贝叶斯因子.md`）
+
+**独点1 · BF 是连续相对证据比，不是二分判定；阈值人为且同样制造发表偏差**：中国社会科学网逐字 — "BF0u量化了数据在假设H0下比在假设Hu下更有可能被观测到的程度"；"BF0u=5表示数据对H0的支持程度是Hu的5倍"。BF≈1 时"对零假设或备择假设均没有偏好...很可能需要更多的数据"。Jeffreys 1961 给 BF>3.2/<1/3.2 为正面证据、>10 有力；Kass-Raftery 1995 用 3/1/3——但原文明说"这些阈值同样没有严格的理论依据，使用阈值也会导致发表偏差的问题...我们更推荐不设置阈值"。⇒ 验证报告写"H0 受数据支持程度是 H1 的 x 倍"这一连续陈述，不写"显著/不显著"；给阈值必须声明它是人为约定而非理论界。与 §十温度校准/ECE、§十五 conformal 覆盖保证、§r796D TOST 分工：那几条管置信度/覆盖/有界等效，本条管两假设的相对证据。
+
+**独点2 · H0/H1 地位相等，能得出「支持零假设」的结论——这是 NHST 结构上做不到的**：同一手逐字 — "零假设没有被拒绝并不代表零假设被接受。因此，无论NHST检验结果如何，研究者都不能得到预知不存在的结论"；而"在贝叶斯因子的框架下，H0与H1只是两个研究者所关心的假设...既可以判定'备择'假设优于'零'假设，也同样可以得到'零'假设优于'备择'假设的结论"，使"不显著"的文章也可发表。Bem 九次预知实验对照：NHST 8/9 次 p<0.05 判"证实预知"，BF 仅 3 次偏向备择（BF0u<1）且都没有 BF0u<1/3 ⇒ 无证据表明预知存在；原文归因"p值太容易拒绝零假设"。心理学可重复性项目 100 研究重复仅约 36% 证实原结果。⇒ 把"未检出差异"升级为"有证据表明无差异"须走 BF 而非"p≥0.05"（与 §r752A「p≥α 只能写未检出差异」同向，本条给出升级路径）。
+
+**独点3 · Lindley 悖论：同一份数据频率派拒绝 H0、贝叶斯派可坚持 H0 更可信——「拒绝 H0≠接受 H1」**：中科院物理所逐字 — "即便观测数据对H0不利，如果H0本身有很强的先验支持，或者H1的先验分布过于分散，更新后的结果依然可能偏向H0"；"如果'拒绝H0=接受H1'是真的，那两种方法无论怎么算都该给出相同的答案"。另给不完备假设空间："导致这个观测的原因还可能有其他解释，比如数据测量出错、研究设计有偏差、或存在其他混淆变量"（打伞≠下雨例）。⇒ 验收把三件事分开：① p 值只证伪不证实；② 拒绝 H0 的前提是 H0/H1 穷尽可能，否则只能写"当前解释不足"；③ 需要"支持 H0"的正向结论时用 BF 并报先验设定（BF 对先验敏感，预注册 preregistration 是当前推荐形式）。
+
+**来源与判非**：中国社会科学网顾昕/张磊《贝叶斯因子检验：NHST 的替代方法》全文逐字（BF 定义/5倍/Jeffreys 3.2 与 1/3.2/Kass-Raftery 3/不设阈值/九次预知 8vs3/36% 可重复/BayesFactor bain BFpack bayestestR/预注册）· 百度百科《贝叶斯检验》全文逐字（先验分布+损失函数+风险函数的决策论表述、经验贝叶斯）· 腾讯新闻中科院物理所《p 值的真相》全文逐字（Lindley 悖论/不完备假设空间/证伪逻辑/Fisher1925/Neyman-Pearson 两类错误）。三独立域均 2026-12-04 WebFetch 200 逐字。`贝叶斯因子`/`Bayes factor`/`Lindley` 全库 SKILL.md 本体 0 专节（description 曾有 "precision贝叶斯" 是朴素贝叶斯分类器异命题，正文 Bayes 均为 sigmoid/校准语境）；豆包自留地 WB 0 落地。

@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠高可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎组合vs归纳后果·最小割集/单点失效/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·须评审·CDM（回溯访谈·线索/目标/选项·决策要求表·6-10专家）·CIT（问事件不问习惯·类目饱和·25%门槛））·PIR（结项数月·独立评估·效益兑现·无baseline不可评）·sensemaking（Weick七属性·追溯性·合理性优于准确性·复盘三栏）·STPA事前危害分析（STAMP·与CAST事后分工·安全涌现·组件安全≠系统安全·四步·控制动作五问·定性）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎vs归纳·最小割集/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·须评审·CDM（回溯访谈·决策要求表）·CIT（问事件不问习惯·类目饱和·25%门槛））·PIR（结项数月·独立评估·效益兑现·无baseline不可评）·sensemaking（Weick七属性·追溯性·合理性优于准确性·复盘三栏）·STPA事前危害分析（STAMP·与CAST事后分工·安全涌现·组件安全≠系统安全·四步·控制动作五问·定性·群体思维groupthink（八症状三簇·沉默=赞成·唱反调·混合证据））
 module: RI
 modules: RI,EI
-version: 2.28.0
+version: 2.29.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -376,14 +376,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 **来源与诚信**：`https://asq.org/quality-resources/fishbone`（ASQ 美国质量学会官方质量工具页，WebFetch 200 全文逐字：定义/七大工具/Ishikawa 6M 全类与 Money 第七 M/八步绘制程序/分类可创新命名/同一因多处/复杂问题需配责任矩阵/check sheet 验证/example 两则）——第一独立域·权威机构官方一手；`https://qms.foodmate.net/news/show.php?itemid=173007`（食品伙伴网质量服务中心《鱼骨图分析法 5M1E》，WebFetch 200 全文逐字：石川磐 1950s 起源/1953 川崎重工/TQM 与六西格玛/定性方法与因果树规律/原因型-对策型-整理问题型三型/5M1E 六类含义/制作五步/20-80 与关键原因≤7/主观性+非定量局限）——第二独立域·质量资讯一手；`https://www.wikiwand.com/zh-hans/articles/石川图` 与 `https://bafybeiemxf...ipfs.4everland.io/wiki/Fishbone_chart.html`（WebSearch 快照逐字：1956 石川馨《品质管理入门》/鱼头大类中类小类层级/5M1E/8M/4P/4S/5Why 配合）——第三、四独立域百科交叉，Wikiwand WebFetch 本地回退禁用（`CODEBUDDY_WEBFETCH_DISABLE_LOCAL_FALLBACK=1`）如实登记。诚信：起源年份 1953/1956/1960s/1968 多说并存、人物「石川馨/Kaoru Ishikawa」与 foodmate「石川磐」异写，均按来源并列不强行统一；鱼骨图与思维导图类比按来源族折叠。逐字全文与判非见 `references/r819B_鱼骨图.md`。
 
-## §r822B · Kolb 体验学习循环：复盘必须走完整四阶段（RI · 2026-11-28 实拉，EBLS 官方两页 + Emerald 同行评审，3 独点；全文见 `references/r822B_Kolb体验学习循环.md`）
-
-§r767C AAR 四问管事后回顾流程、§r759C 成功失败同源管安全-II 视角、§r771C 单双三环管学习深度，本章管**经验经哪四阶段转化为知识**。
-**独点1 四阶段不是清单而是两对辩证的螺旋**：CE 具体经验↔AC 抽象概念（把握经验）、RO 反思观察↔AE 主动实验（转化经验）；学习=「knowledge created through transformation of experience」。理想循环"touches all the bases"—体验→反思→思考→行动→新体验，**递归螺旋非线性**（反 Freire「banking concept」）。落地映射：CE=任务实际经过→RO=对照预期与实际→AC=写可复用判据→AE=下轮实测判据回环；只做 CE+RO 有感受无沉淀，只做 AC+AE 套公式不校准。
-**独点2 八洞察中的三个工程判据**：①「Learning is an endlessly recurring cycle not a linear process」——复盘按连续循环组织成加深螺旋，不一次结案；④「dialectic poles motivate learning」——四模态张力是驱动力，缺任一极失去张力；⑤「learning styles are different ways of going around the cycle」——风格是绕行路径非固定能力标签，⑧循环可作真实性评估 rubric。另六命题含「all learning is re-learning」「conceived as a process not outcomes」——复盘产出是下次可改的判断，不是终版结论。
-**独点3 边界与独立交叉**：Emerald 同行评审独立追溯源流 Dewey（learner-centered、experience→reflective thought and action）/Lewin（评估方法）/Joplin（五阶段）/Kolb（1984 四阶段），确认四阶段是学界承认可考源流。Zull 神经映射（感觉皮层/整合皮层/运动脑）属单一学者提议、非 ELT 核心公理，agent 场景按 rules/08 §五标**推断**不入长期记忆。
-**来源与判非**：EBLS 官方八洞察页 + KELP 技术规范 + Rubric for Experiential Training（DOI 10.29329/ijpe.2021.366.12）WebFetch200 + Emerald WebSearch 快照；simplypsychology Cloudflare 拦、Britannica 404、EBLS PDF 本地回退禁用如实登记。全库 `Kolb`/`experiential learning`/`double-loop learning` 0 专节（豆包 r771C 一句不计落地）⇒「增＝加厚现有」0 新建。声明不替代：根因判定器/事故调查流程/复盘会组织法。
-
+## §r822B · Kolb 体验学习循环（全文下沉 `references/r822B_Kolb体验学习循环.md`，摘要：复盘须走完整 CE/RO/AC/AE 四阶段；内容零丢失）
 
 ## §r824B · Premortem 事前验尸：把无责复盘推到事故之前（RI · 2026-11-28 实拉，HBR 原文 + fourweekmba + 牛企实操，全文见 `references/r824B_premortem事前验尸.md`）
 
@@ -485,3 +478,14 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3 · 四步流程 + 控制动作五问 + 定性边界**：四步（UL 官方/三个皮匠逐字）=定义损失和危害→构建分层控制结构→识别不安全控制行为→识别危害致因因素；STAMP 三概念=安全约束/分层控制结构/过程模型。对控制动作五问（Leveson & Thomas 手册）：是否发危险指令/漏必要指令/太早太晚顺序错/有用动作停太早或拖太久。边界=本质定性难给发生概率；跨层级>4-5 层交互网络认知负担大；部件故障仍需可靠性工程处理——STPA 不替代它、也不列尽未来每种组合。
 
 **来源与判非**：ICAO 官方 STPA SRM PDF 全文逐字（proactive/holistic/emergent/STPA vs CAST/Leveson 2011）· UL 官方中文全文逐字（框架非方法/四步/共同结构）· 三个皮匠报告全文逐字（三概念/四步/与传统区别/四局限）· 人民日报客户端全文逐字（反馈控制回路/两任务）。均 2026-12-04 WebFetch 200 逐字。`STPA` 全库 SKILL.md 0 命中；§r734B CAST 为异命题；豆包自留地 WB 0 落地；中文三源与 ICAO 英文一手来源族不同不折叠。
+
+
+## r891B · 群体思维 groupthink：复盘要问「异议为何没上台面」，不是只问「谁做错了」（RI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r891B_群体思维.md`）
+
+**独点1 · Janis 定义与八症状三簇：群里"没人反对"是失效信号而非共识证据**：Simply Psychology 逐字引 Janis(1972,p.9) — "the mode of thinking that persons engage in when concurrence-seeking becomes so dominant in a cohesive ingroup that it tends to override realistic appraisal of alternative courses of action"；"a deterioration of mental efficiency, reality testing, and moral judgment that results from in-group pressures"。八症状分三簇：高估群体权力/道德（无懈可击错觉、对群体道德深信）、封闭（集体合理化、对外部刻板成见）、趋同压力（自我审查、一致错觉、直接施压、自封卫道士 mindguards）。⇒ 复盘检查表增加一问"这次决策里，有没有议题因为挑战群体/领导的核心假设而根本没上桌"；与 §r771C 防御惯例分工：那条管个人自我保护阻断双环学习，本条管群体共识压力让"现实检验"整体降级。
+
+**独点2 · 六前提 + 沉默=赞成的错觉 + 群体转移：把"一致通过"当作独立证据是误读**：科普中国逐字 — "群体对于从众的压力使群体对不寻常的、少数人的或不受欢迎的观点得不出客观的评价"；"长时间处于集体沉默状态，没有人发表见解，而后人们又会一致通过。通常是组织内那些拥有权威，说话自信，喜欢发表意见的主要成员的想法更容易被接受，但其实大多数人并不赞成这一提议"；"如果某个人保持沉默，大家往往认为他表示赞成...缺席者就被看作是赞成者"。CKO 列三诱发因素（高凝聚力/排斥孤立不同意见/命令式领导）与六后果（讨论局限少数方案、多数方案的负面影响得不到深入研究、听不到专家意见、只收集易得信息、迷信既定决策不考虑替代）。群体转移 groupshift / 群体极化使决定更极端（谨慎→更保守、多数→更冒险），三解释=责任扩散/文化价值/信息分配。⇒ 复盘里"全员同意""没有异议"不得写成决策质量证据，须追问沉默者、看是否限定方案集、看专家与局外意见是否真被纳入；与 §r755C「沉默当事人须被专门引出」分工：那条给会议实操，本条给为何沉默会变成假共识的机理。
+
+**独点3 · 对策是结构性反声通道，且证据是 mixed 不是定论**：八条预防（CKO/百度百科/科普中国交叉）— 指定故意唱反调者 devil's advocate、鼓励每人做评论家、领导者不在开头表态、设独立讨论团队并细分小组、与局外人交流、邀请外部专家、征集匿名意见、"在最终决定前作一暂停，给成员的最后一个机会来确定并说出自己的保留意见"。但 Simply Psychology 自陈 mixed evidence — "Independent tests like the Challenger disaster analysis found several symptoms, but not the cohesiveness Janis's model predicted"，且高凝聚力与症状的关系"later research has questioned how reliable this link actually is"。⇒ 验收看"有没有结构性反对意见通道且被执行的证据"，不看"主持人说欢迎大家提意见"；同时如实声明群体思维是 heuristic 框架而非已证因果律，不得把"我们没开反思会"直接定为事故原因。
+
+**来源与判非**：Simply Psychology《Groupthink》WebSearch 全文逐字（Janis 1972 定义两句/八症状三簇/antecedents/Bay of Pigs/Challenger 反证/devil's advocate+delayed leader input+outside consultation）——该域 WebFetch 遇 Cloudflare 拦截（onrocket.site 跳转），如实登记未冒充 200；科普中国《群体思维》WebFetch 200 全文逐字（定义/Janis1972-1977-1982/集体沉默与权威错觉/沉默=赞成/群体极化与 groupshift/三中介变量研究不一致）；CKO 学习型组织网《团队迷思》WebFetch 200 全文逐字（三诱发/六后果/八预防/八症状含自命卫道士）；百度百科《小集团意识》WebSearch 逐字（八症状/匿名反对/第二次机会）。≥2 独立域均 2026-12-04 逐字。`群体思维`/`groupthink`/`小集团意识` 全库 SKILL.md 本体 0 专节；与 §r771C 双环/防御惯例、§r755C 复盘会、§r742C 决策时间线分工不复用；豆包自留地 WB 0 落地。
