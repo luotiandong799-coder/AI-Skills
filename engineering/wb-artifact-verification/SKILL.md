@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目
-version: 2.495.0
+version: 2.496.0
 agent_created: true
 module: VI
 modules: VI
@@ -801,3 +801,8 @@ modules: VI
 - **★判分失败只重跑到判分，不重跑执行**：整轮产物先落 archive，`regrade` 从 archive 取回、**只重跑那些"判分失败"的 trial 的 grader**，agent 的几十上百次工具调用一次都不再跑。→ 判据：**重跑粒度要细到坏的环节**（与 §r724C 的"分段可重跑"同向但更细一层：那条切到 smoke/cross-OS 等段，本条切到"同一 trial 内执行段 vs 判分段"）；judge 超时/限流属于判分失败，把它当产物失败去重跑，等于为一次 429 重付最贵的推理与沙箱钱。**提升层**：工作流（评测运维）。
 - **★报分数必须同时报 attempt 数、平均层级与每 harness 成本**：分数线是**先每题 3 次尝试取均值、再对 29 题取均值**（两层，不是 87 次尝试一把平均）；成本整轮 7–220 美元，同一模型 GLM-5.3-Flash 每个 harness 47–60 美元、几乎全是推理，沙箱约 2 美元。→ 判据：**"0.273 分"离开 attempt 数与平均层级就不可比**——把 3 次里最好的一次拿出来报会把分数抬高一个档；成本要按 harness 报而不是按模型报，因为同一模型换 harness 分数能从 0.273 掉到 0.152，钱却按 harness 各花一遍。**提升层**：工作流（评测口径）/ 可复用 Skill（评测报告字段）。
 - 触发词：分阶段网络策略、Landlock 不可逆、80/443 不放行、grader 只连 judge、regrade 只重跑判分、判分失败不等于产物失败、attempt 数、两层平均、每 harness 成本、评测报告字段。
+
+## r1078B · 评分器自检要加第三个反例：捷径——答案对但没干要求的活（来源：huggingface.co/blog/agentic-evals 403,697B / af613a0bf96e，2026-12-04 r1078B 本轮实拉；逐串命中 `a shortcut that skips the required work` / `returned the expected defect ratio on all eight tasks without fitting the spectra` / `a ratio-only check could be fooled` / `added checks on each fitted peak` / `A faster valid method should pass`）
+
+- **★自检三件套：参考解必过、空跑必败、捷径必败**：前两个（r511C 的参考解验真 + no-op）只证明"评分器认得出没干活"，证明不了"认得出假装干活"。加一个捷径：不拟合峰形，直接读每个峰的最高点、猜一个宽度、两个高度一除——**8 题全部给出期望的 D/G 比**，只查比值的评分器会给满分。补上"每个峰的拟合参数"检查后才拒掉。→ 判据：**"结果对"与"过程对"要分开设检查点**；一个更快但合法的算法应当通过，跳过必需技能的必须不通过，靠领域专家定容差而不是靠收紧阈值。**提升层**：工具（评分器设计）/ 工作流（负例构造）。
+- 触发词：捷径反例、答案对过程假、只查终值会被骗、拟合参数检查、reference/no-op/shortcut 三件套、容差由专家定。

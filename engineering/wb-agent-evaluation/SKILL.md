@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.165.0
+version: 1.166.0
 module: VI
 modules: VI
 ---
@@ -345,3 +345,10 @@ modules: VI
 - **★通信要看"类别与 token"，不要只看消息条数**：互斥分类口径——**先看是否有人从不发消息，再看是否出现私聊（direct message），再看是否每个 agent 恰好广播一次，其余归为"重复广播"**；实测训练后**广播从 2.38 升到 5.73/队，而生成 token 从 12,827 降到 8,026**，说明**消息更多不等于花得更多**（token 含推理与工具调用）。**配套的两级平均**：每个问题采 8 次团队尝试，**奖励在组内归一化后由全队共享（含答错的 agent）**；loss **先在队内平均、再跨队平均**，防止长对话团队被放大权重。→ 判据：**用消息数当成本代理会得出反向结论**；**按队长短加权会让"话多"的队主导训练**。**提升层**：工具（观测口径）/ 可复用 Skill（多 agent 日志分析）。
 
 触发词：等预算对照、四等分预算、多重采样基线、best-of-8、13 倍 token、单 agent 做不到、通信类别、有人从不发、私聊、每人一次广播、重复广播、消息数不等于 token、组内归一化、队内再跨队平均。
+
+## r1078B · pass@k 与 pass^k 要双报、一模型钉一 provider、标准误按任务聚类（来源：huggingface.co/blog/agentic-evals 403,697B / af613a0bf96e，2026-12-04 r1078B 本轮实拉；逐串命中 `pass@3 was 7/8` / `pass^3 was 1/8` / `Unattended processing needs consistency` / `standard error of about 0.11 when rollouts are clustered by task` / `pinned one provider per model` / `11 of 24 ... 13 of 24 ... default provider`）
+
+- **★pass@k 与 pass^k 必须同时报，主指标按"有没有人复核"选**：同一批 8 题 × 3 次 rollout，pass@3 = 7/8（每题至少成功一次），pass^3 = 1/8（每题三次全成功）。有人逐条复核时重试可接受，看 pass@k；无人值守批处理要的是一致性，必须看 pass^k。→ 判据：**只报 pass@k 等于默认"失败可以重来"**——把 7/8 当成"能做 7/8 的活"会高估无人值守场景；与既有"非确定性系统用 pass^k"的分工：那条只说要多跑，本条给出**同一批数据上两个指标差 6/8 的实证与选用规则**。**提升层**：工作流（评测口径）/ 可复用 Skill（报告字段）。
+- **★模型对比时一个模型只钉一个 provider，换 provider 等于换被测对象**：同一个 gpt-oss-120b，默认 provider 下 11/24，钉死 DeepInfra 后 13/24；不同 provider 的量化与上下文上限不同。→ 判据：**对比表的每一行必须写死 provider**；把"同权重"当"同模型"，2/24 的差距会被误读成随机波动或能力差异。**提升层**：工作流（对照实验设计）。
+- **★标准误按任务聚类算，不按 rollout 独立算**：8 题 × 3 次 = 24 次 rollout，均值 0.46、按任务聚类后标准误约 0.11；同一题的三次尝试高度相关，当成 24 个独立样本会把误差带压窄约 √3。→ 判据：**报均值必须同时报"以什么为单位聚类"**；只有 8 个开发任务时，任何跨模型排序都要标注"不足以推广到新样本"。**提升层**：模型（统计口径）/ 工作流（结论边界）。
+- 触发词：pass@k、pass^k、无人值守看一致性、provider 钉死、同权重不同分、标准误、按任务聚类、开发集不足以外推、rollout 相关。
