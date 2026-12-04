@@ -1,8 +1,8 @@
 ---
 name: wb-ui-visual-qa
 description: >-
-  界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.26.0
+  界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
+version: 1.27.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -292,3 +292,13 @@ modules: VI
 - **★按诊断名取证据，不靠猜**：trace 后取 insight 集 ID，再按 `LCPBreakdown`（四段耗时）/ `DocumentLatency`（服务端 TTFB）/ `RenderBlocking`（阻塞渲染资源）/ `LCPDiscovery`（资源是否被早发现）逐项分析；LCP 元素用脚本片段取 tag、url 与原始时序（url 为空=文本型 LCP，无可下载资源）。→ 判据：**每个修复动作都要对应一个 insight 名**，否则只是经验主义。
 - **★实验室数字要带约束复测**：真实用户环境与本地差异大，用 `emulate`（Fast 3G + 4× CPU 降速）复现弱网弱机才暴露的问题，修完再以同一条件复测。→ 判据：**只在满速本机测出的"已优化"不算数**。
 - **提升层**：工具（trace/insight/emulate）/ 工作流（四段归因→定点修复→整链复测）/ 可复用 Skill（性能验收清单）。触发词：LCP、2.5s、four subparts、TTFB 40%、load delay <10%、render delay <10%、LCPBreakdown、DocumentLatency、RenderBlocking、LCPDiscovery、never lazy-load LCP image、fetchpriority high、Fast 3G、4x CPU。
+
+## r1092B · 判缺陷前先定"哪套规范说了算"：证据分档决定裁决权，未发布的值只能去量
+
+> 来源：GitHub `cndoin/loupe`·`README.md` 9,414B / hash `7324fe714c2c`（2026-12-05 r1092B 本轮 raw 一手实拉；逐串命中 `底部标签栏在 iOS 上是对的，在桌面网页上是错的。把 Material 的导航栏搬到 iOS 上是缺陷，不是合规` / `一套代码同时上多平台` / `每个平台各自的规范，逐组件判断` / `两套都读，并说明分歧处` / `community 和 judgment 的结论永远不可能是 Critical` / `Apple 没发布，所以去测量构建产物，而不是引用一个数字` / `半透明颜色会先合成到背景上再计算，假设会被明确写出来`）
+
+- **★规范适用性先于合规判断：同一控件在 A 平台正确、在 B 平台就是缺陷，多平台要逐组件判并写出分歧**：原文按构建目标选规范（Apple HIG / Material 3 / Fluent / WCAG 底线），并明写"把 Material 的导航栏搬到 iOS 上是缺陷，不是合规"；一套代码多平台时"每个平台各自的规范，逐组件判断"、"两套都读，并说明分歧处"。→ 判据：**"符合某规范"必须先回答"这个产物归哪套规范管"**——拿错规范去审，越"合规"越错；多平台产物的评审结论要带平台标签，冲突处并列而不是取平均。**提升层**：可复用 Skill（规范路由）/ 工作流（多平台评审）。
+- **★证据要分档且分档决定"能不能判缺陷"：厂商发布与 WCAG 可裁决，社区共识与个人判断只能作提示、永不可给 Critical**：`community` 与 `judgment` 的结论"永远不可能是 Critical"。→ 判据：**结论强度不得超过证据强度**——把"业界一般这么做"升级成"违反规范"，会让评审变成品味之争；分档后，同一现象在不同档位下给出不同措辞（缺陷/建议/提示），且最高严重度只留给可引用的规范条文。**提升层**：工作流（证据分级）/ 可复用 Skill（评审报告）。
+- **★上游"故意不发布"的清单是一等事实：缺值时的正确动作是去量产物，不是引一个数字填空**：原文列出 Apple 明确不发布的项（系统颜色 hex、动效时长曲线、间距栅格、圆角、阴影数值、可访问性评分等），并给出唯一正确回答——"Apple 没发布，所以去测量构建产物，而不是引用一个数字"。→ 判据：**"查不到"要写成"上游未发布 + 以实测为准"，而不是让模型凭印象补一个像真的值**；把未发布清单先写进技能，能直接压掉一整类编造。**提升层**：可复用 Skill（反编造清单）/ 工作流（测量替代引用）。
+- **★阈值按上下文取、透明色先合成再算，假设必须写在结论旁**：对比度阈值随字号/字重切换（≤17pt 4.5:1，≥18pt 或粗体 3:1，非文字元素 3:1），半透明颜色先合成到背景再计算，"假设会被明确写出来"。→ 判据：**同一个色值在不同语境下结论不同**——不给阈值的"对比度不足"无法复核；不写合成假设的比值无法复现。**提升层**：工具（计算口径）/ 可复用 Skill（判定模板）。
+- **提升层**：可复用 Skill / 工作流 / 工具。触发词：规范适用性、HIG/Material/Fluent/WCAG 路由、多平台逐组件、分歧并列、证据分档、community 不可 Critical、未发布清单、去量产物、阈值随字号、半透明先合成、假设写明。

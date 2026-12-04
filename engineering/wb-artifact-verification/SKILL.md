@@ -1,8 +1,8 @@
 ---
 name: wb-artifact-verification
 description: >-
-  对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序。
-version: 2.503.0
+  对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
+version: 2.504.0
 agent_created: true
 module: VI
 modules: VI
@@ -880,3 +880,12 @@ modules: VI
 - **★这类发现不得被关闭或降级；未审计比例过半要以专用退出码整体失败**：`run/* findings can never be turned off or downgraded`；超过半数屏未审计（`screen.maxNotAuditedRatio`）时整轮 **exit 2**，因为通常意味着会话缺失或过期。→ 判据：**覆盖缺口不能由配置开关抹平**——可被 `--fail-on never` 之类降级的只能是业务级告警，不能是"根本没测"；过半未审计说明测量前提不成立，此时任何总评都是假的。**提升层**：工具（门禁退出码）/ 工作流（覆盖阈值）。
 - **★由 mock/被拦截请求导致的失败不算被测对象的失败，要归到工具账上**：`Failures the mocks caused are expected and never reported as the app's failed requests`、`Blocked requests are never reported as failed`。→ 判据：**先问"这个失败是谁造成的"再记账**——测试装置自己制造的 4xx/断连若计入产品缺陷，会把"我布桩布错了"变成"应用有 bug"；反过来，桩的预期失败也不该被当成"应用正常"的证据。**提升层**：工具（证据归因）/ 工作流（缺陷判定）。
 - **提升层**：工作流 / 工具 / 可复用 Skill。触发词：总截止、monotonic deadline、partial vs unavailable、完成零结果≠失败、按请求源序重排、coverage 导出脱敏、not-audited、wrong-screen guard、blockedText、ready 未出现、run/* 不可降级、过半未审计 exit 2、mock 失败不算应用失败。
+
+## r1092B · 证明要跑在"被测提交的一次性检出"里：策略先入提交、检查不得改树、验证者不造钥
+
+> 来源：GitHub `pwngh/flow`·`README.md` 16,833B / hash `249a40e859db`（2026-12-05 r1092B 本轮 raw 一手实拉；逐串命中 `executes each selected argv in a disposable checkout of that commit` / `A check that leaves HEAD or tracked files changed prevents sealing` / `A new or edited policy needs a commit first` / `the first receipt covers the policy the team actually approved` / `Verification never creates a key and exits unsuccessfully if the key is missing or different`）
+
+- **★验证必须发生在被测提交的"一次性检出"里，且检查本身不得留下任何树改动**：证明器解析 HEAD、读取已提交策略、在**该提交的一次性检出**中逐条执行命令；`A check that leaves HEAD or tracked files changed prevents sealing`。→ 判据：**"我本机跑过了"不等于"这个提交能过"**——工作区里的未提交改动、生成物、依赖缓存都会让结果对不上号；同时检查脚本自己 `git checkout`/写文件/改 lockfile 就算污染，必须拒绝封条而不是"顺手带上"。**提升层**：工作流（可复现验证）/ 工具（检出生效）。
+- **★验证策略要和代码同版本：新改的策略必须先提交，第一条收据覆盖的是"团队实际批准的那版规则"**：`A new or edited policy needs a commit first`，setup 会先跑一次实况证明并校验收据，确认策略与 HEAD 匹配后才算就绪。→ 判据：**规则不能跑完再改**——先跑再补 `prove.json`，等于用结果反推标准；把策略纳入提交历史，才能回答"当时的通过是按哪套标准判的"。与"决策规则先于结果"（eval r1090C）同族，但这里管的是**策略文件的版本绑定与首次收据的基准点**。**提升层**：工作流（策略版本化）/ 可复用 Skill（收据模板）。
+- **★验证者不得自造密钥：缺钥或钥不匹配要以失败退出，而不是本地生成一把继续**：`Verification never creates a key and exits unsuccessfully if the key is missing or different`。→ 判据：**"能验"与"验的是同一把钥匙"是两件事**——自动补钥会把"没有可信起点"变成"看起来验过了"；fail-closed 的验证器才配当门禁。**提升层**：工具（验签行为）/ 工作流（门禁失败面）。
+- **提升层**：工作流 / 工具 / 可复用 Skill。触发词：disposable checkout、精确提交验证、检查不得改树、prevents sealing、策略先提交、首条收据基准、验证不造钥、缺钥失败退出。
