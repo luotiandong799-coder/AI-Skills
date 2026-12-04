@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有、content-addressed 门禁、最小重跑集、RED 后 GREEN、豁免绑身份、hooks 是绊线。
-version: 4.082.0
+version: 4.083.0
 agent_created: true
 module: EI
 modules: EI
@@ -10261,3 +10261,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★临时数据必须"走后即还原"，脚本结尾自证 `CLEAN: OK`**：`must leave the disk as it found it (CLEAN: OK)`。→ 判据：**清理不是事后打扫，是每步的退出条件**——跑完自己报"磁盘如初"，比"我记得删了"可验证；没报就不算完成。→ **提升层**：工具（清理脚本）/ 工作流。
 - **★卡死要有固定升级格式：3 轮评审、2 次重启后置 blocked，交"两个选项 + 一个建议"**：→ 判据：**开放式"怎么办"把决策成本推回给人**——两个具体选项加一个推荐，人能一次拍板；轮次与重启都要有硬上限，否则"再试一次"会无限续。→ **提升层**：工作流（升级协议）。
 - **提升层**：工作流 / 工具。触发词：waiting_for: human、当前会话有人、不可逆五类、测试分档、每 10 个任务跑全量、并行上限 2、CLEAN: OK、磁盘如初、blocked 升级两选项一建议。
+
+## r1095A · 授权请求要说清"碰什么/怎么撤"，计划期就标"等你点头"，常驻清单当兜底（来源：raw.githubusercontent.com/heyderekj/basic-skills/HEAD/README.md 2,164B `b0ae33c4d629`，2026-12-05 r1095A 一手 raw 实拉；逐串命中 `what the agent wants to do, what it touches, how to undo it, and two to four options with the one it would pick and why` / `In plan mode, the step goes in the plan, marked as needing your yes.` / `An agent loads a skill when it thinks the skill applies. As a backstop, add this line to your CLAUDE.md or AGENTS.md`）
+
+- **★请求授权要四件套齐全：要做什么 / 碰到什么 / 怎么撤回 / 2–4 个选项含推荐项与理由**：`what the agent wants to do, what it touches, how to undo it, and two to four options with the one it would pick and why`。→ 判据：**只说"我要删除 X，可以吗"不合格**——缺"影响面"和"撤回方式"就无法判断；选项不给推荐等于把判断成本全推回用户。有原生提问控件（AskUserQuestion / request_user_input / AskQuestion）就用控件，别用纯文本等回复。→ **提升层**：工作流（人机接口）。
+- **★计划阶段就把需要点头的步骤标出来，不要执行到一半才问**：`In plan mode, the step goes in the plan, marked as needing your yes.`。→ 判据：**并行预审**——计划里一次列清所有待批准步骤（含顺序与依赖），用户一次批完；中途才弹窗会让已经跑完的前置工作变成沉没成本。→ **提升层**：工作流。
+- **★技能靠"模型自判适不适用"，必须再用常驻指令做兜底绊线**：`An agent loads a skill when it thinks the skill applies. As a backstop, add this line to your CLAUDE.md or AGENTS.md`，兜底句把四类动作一次列全（花钱 / 发出去有人会读 / 删或覆盖非自己创建的东西 / 部署发布）。→ 判据：**概率性触发（技能匹配）＋确定性触发（常驻清单）双保险**；只靠技能描述命中，漏一次就是不可逆事故。→ **提升层**：工作流 / 工具（指令文件）。
+- **提升层**：工作流（人机接口/授权）。触发词：请求授权、要不要问、四件套、怎么撤回、影响面、给选项、推荐哪个、计划模式、需要你点头、AGENTS.md 兜底、花钱前问、发消息前问、删除前问、发布前问。

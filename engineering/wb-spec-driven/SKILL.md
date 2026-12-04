@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.152.0
+version: 1.153.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -590,3 +590,10 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★复杂度分三档，且档位带"触发式加章"，不是水位线**：Essential（1–2 角色、<10 屏、无敏感数据）/ Standard（多角色、有个人数据）/ Complete（多组织、收费、市场、支付、AI）；一旦出现个人数据就补隐私章、出现多角色就补权限矩阵、涉及资金就补审计与安全测试，并说明为什么加。→ 判据：**档位决定"默认要什么"，触发条件决定"必须补什么"**——只按档位裁剪会漏掉高风险章节。→ **提升层**：工作流。
 - **★工作规则登记表要做成"可编辑文档"并链接进常驻指令，而不是写死在不可编辑的常驻上下文里**：原文自陈 `Instructions that are always loaded but can't be edited by the agent drift out of date`。→ 判据：**常驻但只读的规则会过期**；给它一个可编辑的家和一条"先读它"的链接，比每轮重述更稳。→ **提升层**：工作流（上下文治理）。
 - **提升层**：工作流 / 可复用 Skill。触发词：Master 单真源、写前一致性检查、冲突抬给用户、按 ID 级联、缺口回流、alignment report、稳定短 ID、追溯矩阵、三档复杂度、触发式加章、可编辑登记表。
+
+## r1095A · 用"会发生吗 × 多疼"两轴砍掉没被要求的机器，三类高风险不看概率（来源：raw.githubusercontent.com/eustin/just-enough-engineering/HEAD/README.md 1,931B `a2063d6d0f37`，2026-12-05 r1095A 一手 raw 实拉；逐串命中 `It weighs each risk by the probability it materialises and the impact it has if it does.` / `builds only what is just enough to mitigate it` / `fires on error handling, retries, validation, fallbacks, config flags and interfaces built from a single implementation` / `High-stakes areas like auth, secrets and data loss are mandatory`）
+
+- **★范围裁决用两轴：这件事真的会发生吗 × 发生了有多疼；只有两轴都够格才建机制**：`weighs each risk by the probability it materialises and the impact it has if it does` → `builds only what is just enough to mitigate it`。→ 判据：**"加个兜底更安全"不是理由**——概率低且不疼的风险不建机制；反过来"缺机制"和"过度设计"同样算失败（原文明确：under-architecting 不比 over-architecting 好）。→ **提升层**：工作流（范围裁决）/ 可复用 Skill。
+- **★六个过度设计高发点在"正在加"的那一刻就要停**：错误处理、重试、输入校验、回退路径、配置开关、从单一实现抽出的接口。→ 判据：不是事后代码评审才砍，而是**编辑中一旦出现这六类新增就触发一次五问闸门**；判"这个分支今天有没有真实触发源"，没有就不写。→ **提升层**：工作流。
+- **★三类高风险无条件必做，不看概率**：认证、密钥、数据丢失。→ 判据：**概率轴只用于普通风险**；这三类即使"我们内部用、不会出事"也必须做，且不允许用"业务还没起来"作为省略理由。→ **提升层**：工作流 / 安全基线。
+- **提升层**：工作流（范围裁决）/ 可复用 Skill。触发词：刚好够用、过度设计、YAGNI、别加兜底、五个问题、概率乘影响、错误处理要不要写、重试要不要加、配置开关、单实现抽接口、认证密钥数据丢失必做。
