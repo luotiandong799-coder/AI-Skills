@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目
-version: 2.499.0
+version: 2.500.0
 agent_created: true
 module: VI
 modules: VI
@@ -829,3 +829,11 @@ modules: VI
 - **★审查范围钉死在分支**：`main...HEAD` 明确"这次分支相对主线的全部改动"，不随本地工作区未提交内容漂移。→ 判据：**评审对象要可复现**——用"当前工作区"当范围，同一份代码在不同人机器上会审出不同结果。
 
 触发词：diff 范围加全文、git diff main...HEAD、两个 rubric 并行、正确性审查与可维护性审查分开、一次消息并发子 agent、最后合成去重、评审范围钉分支、只贴 diff 会漏上下文。
+
+## r1084C · 报"内容缺失"前必须三查：全高图 → 组件 HTML → 渲染省略（来源：`design-mobile-apps/designing.md` 7,869B `f5b12f5909c1`，2026-12-04 r1084C 实拉；接 §r1069C 的 user shot / review shot 口径）
+
+- **★"缺失"有三种成因，处置完全不同**：① 真的没生成 → 补内容；② 在折线以下被视口图裁掉 → 看全高图；③ **HTML 里有但渲染没显示**（超出组件高度上限、位于折叠区、在轮播的非当前页）→ 改高度/改展开态/换页，不是重做。判据：**先看 `fullHeight` 评审图，再取组件 HTML；两者都确认不在才算缺失**——照用户视口图直接下结论，会把"被裁掉"误判成"没做"。
+- **★"在 HTML 里"不等于"用户看得见"**：原文口径 "An element present in HTML can still be invisible to the user"。判据：**验收分两层过**——结构层查 HTML 有没有，呈现层查截图里看不看得见；只过一层就会交付"代码有、用户没有"的界面。
+- **★截图请求彼此独立，应当并行发**："一次一个屏"约束的是**每张图里放什么**，不是发送速率；用户图与评审图也并行发。判据：**只在真的拿到 429 时才退避**，串行等待是自找延迟。**提升层**：工作流（缺失三查）/ 工具（并行截图与退避条件）。
+
+触发词：内容缺失三查、折线以下、fullHeight 先看、组件 HTML、高度上限截断、折叠区、轮播非当前页、HTML 有≠用户可见、截图并行、只在 429 退避。
