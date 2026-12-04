@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.16.0
+version: 1.17.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -250,3 +250,9 @@ modules: PI
 - **★高密度时数字换等宽、正文限 65 字符**：密度 >7 的所有数字用等宽字体，正文每行不超过 65 字符。→ 判据：**仪表盘里比例数字不对齐，扫读就失效**；行长超限则眼跳回扫成本陡增，与"信息密度高"的目标相反。**提升层**：工具（排版规则）/ 模型（可读性判断）。
 - **★主视觉用"行内图"做标点，禁用滚动提示填充**：标题词间嵌同字高的圆角小图作为视觉停顿；文字与图各占独立空间不重叠；`Scroll to explore`、下滑箭头、跳动 chevron 一律不写。→ 判据：**填充式提示语是"没内容"的自白**，还把首屏注意力从主张上挪走；行内图则在不加装饰层的前提下制造记忆点。**提升层**：模型（构图）/ 可复用 Skill（Hero 反模式清单）。
 - **提升层**：模型（档位与构图）/ 工具（排版约束）/ 可复用 Skill（Hero 反模式）。触发词：density variance motion、1–10 dial、65 characters per line、monospace numerals、inline image typography、no scroll to explore。
+
+## r1072A · 参考风格要抽成四轴模板包，先预览再固化（来源：GitHub `zhouxiaoka/autoclip` README 28,594B / `4e29c974298c`，2026-12-04 r1072A 实拉；逐串命中 `AI Style Cloner` / `extract its typography, palette, motion, and 3D depth into a reusable .zip template pack in ~60s` / `Preview on your own footage, tweak brand colors/scale live, save your Brand Kit` / `36-Template Studio` / `Clone once, Clip forever`）
+
+- **★"要那种风格"不是形容词，是四个可抽出的轴**：把参考样片拆成**字体（字重/字距/大小写）、配色（主/辅/强调及用法）、动效（缓动/节奏/入场方式）、景深（前后景分层与遮挡关系）**四项参数，落成可复用的模板包（打包成文件，而不是留在对话里）；同一模板换素材可直接套用。→ 判据：**风格 = 参数集**——只说"高级感/网感"每次都要重猜，抽成四轴后跨素材才稳定。**提升层**：模型（风格分解）/ 可复用 Skill（模板包结构）。
+- **★先在自己的素材上预览，再固化模板；品牌变量与模板本体分离**：套用前必须先在一段自有素材上出预览，确认主体没被字挡住、节奏对得上，再存为模板；品牌色/字号/景深强度做成可实时调的变量槽，模板只定义结构与动效，变量由项目覆盖。→ 判据：**模板与品牌分离，才能一套结构服务多个项目**；不预览就固化，等于把没验过的版面复制到后续所有产出。**提升层**：工作流（预览-固化两段）/ 工具（变量槽）。
+- **提升层**：工作流（参考→模板资产化）/ 模型（四轴分解）/ 可复用 Skill（模板包与品牌变量分层）。触发词：style cloner、typography palette motion depth、template pack、Brand Kit、clone once clip forever、preview before save。
