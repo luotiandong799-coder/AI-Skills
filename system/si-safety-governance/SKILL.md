@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、CWE-1321、JSON Schema。质量分配、mass assignment、CWE-915、DTO。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、cache buster子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、证书校验、CWE-295、CWE-297、CWE-299、SAN、hostname mismatch、证书吊销、HPKP、pinning。DNS重绑定、DNS rebinding、DNS pinning、PNA、Host白名单。DPoP、持有证明、sender-constrained、cnf、jkt、ath、nonce降级、dpop_jkt。WebAuthn、FIDO2、passkey、rp.id、phishing-resistant。
-version: 2.26.0
+description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、CWE-1321、JSON Schema。质量分配、mass assignment、CWE-915、DTO。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、证书校验、CWE-295、CWE-297、CWE-299、SAN、hostname mismatch、证书吊销、HPKP、pinning。DNS重绑定、DNS rebinding、PNA、Host白名单。DPoP、持有证明、sender-constrained、cnf、jkt、ath、nonce降级、dpop_jkt。WebAuthn、FIDO2、passkey、rp.id、phishing-resistant。CSWSH、跨站WebSocket劫持、Origin头校验。
+version: 2.27.0
 module: SI
 modules: SI,EI
 ---
@@ -489,3 +489,10 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 **独点1** 密码三缺陷（可钓鱼/可撞库/服务端存共享秘密）；WebAuthn 为每站建 credential，私钥留设备、公钥+随机 ID 送服务端，服务器收不到秘密⇒数据库不再是目标。challenge 必须服务端随机防重放。FIDO2=WebAuthn(浏览器 API)+CTAP(客户端到认证器)。
 **独点2** Scoped 属性是防钓鱼核心：credential 只在注册 origin 有用，rp.id 必须是当前域子集，钓鱼站域名不符拿不到有效 assertion；验签四件=签名+challenge+origin/rpId+signCount。phishing-resistant 是设计属性非「多一因素」。
 **独点3** synced vs device-bound 两形态（前者靠 provider 恢复、后者最高保障不可导出）；UV 是 RP 可选请求；无共享秘密≠端点无风险（XSS/RCE 仍可滥用）。报四件=形态/UV/rp.id/ signCount。80% 与 99.99% 为厂商立场数据。
+
+## r892A · CSWSH 跨站 WebSocket 劫持：握手只靠 cookie 时的双向 CSRF（SI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r892A_CSWSH跨站WebSocket劫持.md`）
+
+**独点1** 本质=WebSocket **握手上的 CSRF**，成立条件=握手只靠 HTTP cookie 维持会话、不含 CSRF token/不可预测值；攻击者自建域页面向易受攻击应用发起跨域 WS 连接、应用把连接当受害者会话上下文处理。与常规 CSRF 的关键差异=**双向交互**：既能冒充受害者发消息做未授权操作，也能读取服务端回传的敏感数据（甚至只需静待传入消息）。
+**独点2** `Sec-WebSocket-Key` 头是防缓存代理错误的随机值，**不用于认证/会话**，不可误当 CSRF token；判定只看会话凭证是否仅 cookie。
+**独点3** 防御=握手校验 `Origin` 白名单（MDN 逐字「effective against Cross Site WebSocket Hijacking」，不匹配返 403；缺 Origin 头应拒，非浏览器客户端可伪造故只挡浏览器侧跨站页面）+ 不可预测 token 作纵深；握手可信≠消息层任意动作可执行，须逐条授权。与 §r862B CSRF（HTTP 请求层）、§r838A 证书校验分工，本条专管 WS 握手跨站劫持面。
+**来源与判非**：一手1 PortSwigger Web Security Academy《Cross-site WebSocket hijacking》WebFetch200 全文逐字（定义/双向/判定/Key 非认证/lab）；一手2 MDN《Writing WebSocket servers》WebFetch200 全文逐字（Origin 头防 CSWH/非浏览器可伪造/Sec-WebSocket-Accept 派生）。全库 SKILL/module-memory 对 WebSocket/CSWSH/跨站WebSocket劫持 0 专节（其他命中均浏览器自动化异命题）；豆包自留地 WB 0 落地。

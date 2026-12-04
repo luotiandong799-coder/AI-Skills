@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe/单路径非证据）；事件预警（point-adjustment虚高F1/事件级检出率·延迟·误报/range-based与k-delay）；专家概率引出（X05/X50/X95/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS）；多变量评分（ES=CRPS高维推广/VS非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat=⌈(n+1)(1−α)⌉·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·Engle-Granger两步·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·分布参数·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·观测加权·重采样·滤波vs平滑·fixed-lag·PMMH似然）。TFT时序融合Transformer（三类输入·多视界分位·GRN·可解释注意力）。卡尔曼滤波KF（线性高斯·五方程·增益·Riccati·新息漂白·稳态/RLS·可观测性）。临界慢化、tipping point
+description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe/单路径非证据）；事件预警（point-adjustment虚高F1/事件级检出率·延迟·误报/range-based与k-delay）；专家概率引出（X05/X50/X95/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS）；多变量评分（ES=CRPS高维推广/VS非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·分布参数·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·观测加权·重采样·滤波vs平滑·fixed-lag·PMMH似然）。TFT时序融合Transformer（三类输入·多视界分位·GRN·可解释注意力）。卡尔曼滤波KF（线性高斯·五方程·增益·Riccati·新息漂白·稳态/RLS·可观测性）。临界慢化、tipping point。STL季节分解（LoESS·window·robust）
 module: PDI
 modules: PDI,TI,DI
-version: 1.39.0
+version: 1.40.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -471,7 +471,6 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 **独点3** 可解释三用途（跨全数据集聚合而非单例）=VSN 权重看变量重要性（Retail 上 item/store number 与促销/假日权重最大）/ 固定 lag 注意力看持续季节（电力交通 24h 日模式）/ 注意力分布距离 `dist(t)>0.3` 标 regime（2008 高波动期模式偏移）。实证 TFT 全数据集最优，中位「7% lower P50 and 9% lower P90 losses」vs 次优（Electricity 0.055 vs DeepAR 0.075 +36%、Retail 0.354 vs MQRNN 0.379），消融时间组件影响最大。边界=分位 loss 非有限样本覆盖保证、注意力是聚合洞察非因果、成本随 τ_max 增长。报四件=三类输入可得性切分 / 分位集合 / 可解释落地方式 / 数据规模与门控需求。
 **来源与判非**：arXiv:1912.09363 原论文 ar5iv/html/pdf 全文（WebFetch 200 全文逐字）+ arXiv:2405.08293 机场延误应用（三类输入优势 / 回看 8 步预测 16 步，WebFetch 200 逐字）。与 DeepAR 自回归路径、Prophet 分解拟合、GPR 核后验、conformal r794C（有限样本覆盖）分工。豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
-
 ## r851A · PELT 变点检测（全文下沉 `references/r851A_PELT变点检测.md`）
 
 PELT 剪枝掉"未来永不可能最优"的候选点求带惩罚最优分割，平均 O(n) 全局精确最优（vs binary segmentation 近似）；β=2log n 对应 BIC、β=2 对应 AIC，过低误报过高漏检须 penalty sensitivity。与 §r808C CUSUM 分工（在线监控 vs 离线全段分割）。
@@ -492,7 +491,10 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 **来源与判非**：kalmanfilter.net/multiSummary.html（WebFetch 200 全文逐字：predict-correct 循环 + 五方程矩阵式与别名 + R/Q/P 定义与维度表）——第一独立域·官方教程一手；Bohrium 科学百科《卡尔曼-布西滤波器与高斯线性系统》（WebFetch 200 全文逐字：线性高斯三假设与「高斯奇迹」/新息/增益直觉/连续 Riccati 三力拔河/稳态李雅普诺夫/可观测性/分离原理 + 三道练习）——第二独立域·一手；交叉快照（不冒充一手全文）：UCF CAP6411 Lecture-17 PDF（五方程 + 稳态/递推最小二乘两特例 + EKF Taylor 线性化）· kalmanfilter.com 中文（「线性最小方差」「没有对分布做要求」「仅挖掘均值与协方差」+ EKF/UKF 分工）。
 
 ## r889C · 临界慢化与早期预警信号：临界点前「恢复变慢」留下 AR1↑/方差↑ 足迹（PDI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r889C_临界慢化早期预警.md`）
-**独点1** tipping point=突切到对照动态机制；Scheffer 2009 Nature 461:53-59 提出 generic early-warning signals。机制=临界慢化（主导特征值趋零、扰动恢复变慢，Van Nes 2007 recovery rate 是邻近阈值指标）。统计足迹=lag-1 autocorrelation↑（Fig4 逐字）、variance↑（Carpenter 2006）、relaxation time↑、skewness/kurtosis 变、flickering；滑动窗读趋势非绝对值。
-**独点2** 诚信边界（IOP JPhysComplex 逐字）：not all regime shifts 有 CSD、not all CSD 通向 regime shift；检测强依赖噪声/采样/窗长/非平稳/混淆；variance 可反向减小、短窗低估，autocorrelation 更稳；Lenton 六测试床对 aggregation/detrending/window/filtering 敏感、多指标合用；Diks 金融危机 apparent warnings can be spurious。EWS=筛查信号非确认结论。
-**独点3** 落点报四件=是否有分岔机制理由/多指标并报+窗长采样去趋势/EWS 趋势与真实结果分栏/与 PELT(事后变点)+conformal(边际覆盖)分栏。全库 0 专节（变点/CUSUM/EVT 异命题），豆包自留地 0 落地。
-**来源与判非**：一手1 Scheffer et al. Nature 461:53-59（doi 10.1038/nature08227，WebFetch 200 摘要/图题/参考文献注释逐字，正文未取如实登记）；一手2 IOP SciTech《A discrete-time benchmark for assessing critical slowing down indicators》(iopscience.iop.org/article/10.1088/2632-072X/ae5384/pdf WebFetch 200 全文逐字)。辅助 WebSearch 交叉（ScienceDirect S2095927326000186/S0378437125008222、Zenodo 22184150「no fixed indicator is Pareto-optimal」）如实标注非一手全文；PNAS 10.1073/pnas.1111461108 与 nature srep11524 命中错误论文如实登记。判非：全库 0 专节、豆包自留地 0 落地、增＝加厚现有 0 新建。来源日期 2026-12-04 逐字。
+> 独点 1-3 + 来源判非全文已下沉 `references/r889C_临界慢化早期预警.md`（含 Scheffer2009 统计足迹/IOP 诚信边界/报四件与 PELT·conformal 分栏），零丢失。
+## r892C · STL 季节分解：LoESS 分解可 robust、季节时变，但不自动处理日历效应（PDI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r892C_STL季节分解.md`）
+
+**独点1** STL=Seasonal and Trend decomposition using Loess（Cleveland1990，2025 扩展 MSTL 多季节），加法 `y=S+T+R`；四优势=处理任意季节期（非仅月/季）/季节分量随时变且速率可控/趋势平滑度可控/可 robust 抗异常（异常不影响趋势与季节但**仍落在 remainder**）。两不覆盖=不自动处理 trading day/日历效应、只提供加法（乘法取 log、中间用 Box-Cox 0<λ<1）。
+**独点2** 两旋钮 `trend(window)`（趋势用的连续观测数）与 `season(window)`（估季节每值用的连续年数），均须奇数；`season(window='periodic')` 强迫逐年相同。默认单季节 season=11、月度 trend=21；关键警告=默认 trend 太刚性会把 2008 危机信号漏进 remainder，换更短 window 才改善。报「用了 STL」必须报 window 取值。
+**独点3** statsmodels STL 参数 seasonal 奇数≥7/trend 默认最小奇数>1.5·period/(1−1.5/seasonal)/robust 加权抗异常（官方 notes 记载中位数 bug 已修）/`*_jump>1` 插值提速（精度换速度）。分工=STL 是分解/去季节工具，非有限样本预测区间；与 §r820C ARIMA/§r803C ETS/§r830C Holt-Winters 预测建模、§r827C EVT 尾部异命题；X-11/SEATS 才自动处理日历效应。报四件=加乘(是否取 log)/trend 与 season window/robust 开否/不拿 STL 当预测区间。
+**来源与判非**：一手1 Hyndman FPP3 3rd §3.6 WebFetch200 全文逐字（STL acronym/四优势/两不覆盖/两窗口默认 11·21/危机漏 remainder/periodic）；一手2 statsmodels 0.15.0 官方 STL API WebFetch200 逐字（完整签名/trend 公式/robust 加权/median bug 修复/jump 插值）。全库 SKILL/module-memory 对 STL/MSTL/LoESS/季节分解 0 专节（STL 字面命中均 almost/flags 误命中）；BSTS 仅 §r817C 判非出现。豆包自留地 WB 0 落地。
