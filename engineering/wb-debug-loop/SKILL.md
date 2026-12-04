@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.411.0
+version: 1.412.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -777,3 +777,11 @@ modules: RI,TI
 - **★提交信息要写"哪个假设被证实、哪条被排除"**：调试产出不只是 diff，还有被排除的分支；把被证实的假设写进 commit/PR message，让下一位调试者从结论开始而不是从零开始。→ 判据：**只写 fix bug 的提交把调试知识丢掉了**；写"是 X 而不是 Y"能防止同一误判被反复提出。**提升层**：工作流（知识留存）/ 模型（可复用的因果结论）。
 
 触发词：closing checklist、original repro no longer reproduces、regression test、remove instrumentation、throwaway prototype、hypothesis in commit message。
+
+## r1086A · 内存泄漏三段快照法：放大 10 次、复原即判、先摘要再下钻（来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`skills/memory-leak-debugging/SKILL.md` 4,348B `895127ac55a3`，2026-12-05 r1086A 本轮实拉；逐串命中 `Do NOT attempt to read raw .heapsnapshot files directly` / `Repeat the same user interactions 10 times to amplify the leak` / `Revert the page back to the original state after interactions to see if memory is released` / `Start without classIndex for the summary diff` / `get_heapsnapshot_retaining_paths` / `objectsRetainedByDetachedDomNodes` / `close_heapsnapshot`）
+- **★泄漏要拍三段，不是一段**：baseline（操作前）→ target（执行目标交互后）→ final（**把页面复原到初始状态后**）各一张堆快照；**只有"复原后仍不释放"才是泄漏**，一直涨可能只是缓存/正常工作集。→ 判据：**没有 final 快照就没有泄漏结论**——只看"操作后变大"会把缓存当泄漏，改坏正常逻辑。
+- **★同一交互重复 10 次放大信号**：单次操作的增长常淹没在噪声里，重复 10 次让斜率显形；再对比 baseline 与 target。→ 判据：**泄漏靠斜率识别，不靠单点差值**。
+- **★先摘要 diff，再按 class 下钻，最后才看节点**：`get_heapsnapshot_summary` 确认能加载与总量 → `compare_heapsnapshots` **不带 `classIndex` 看总差异** → 只对可疑增长的类带 `classIndex` 要明细 → 再用 retainers / retaining paths / dominators / edges 解释"为什么还活着"。→ 判据：**顺序反了就是拿全量节点淹没上下文**；先知道"哪个类涨了"，再问"谁在引用它"。
+- **★定位到 retain 链指向应用代码再改；detached DOM 可能是有意缓存，清空前先问**：常见来源是 detached DOM、未移除监听、闭包/执行上下文、console 持有、无界缓存；工具有对应分类过滤器（`objectsRetainedByDetachedDomNodes` / `objectsRetainedByEventHandlers` / `objectsRetainedByContexts` / `objectsRetainedByConsole`）。→ 判据：**"这个节点还活着"不是 bug，链上指到你自己的代码才是**；把缓存当泄漏清掉会换来性能回归。
+- **★原始 `.heapsnapshot` 绝不直接读进上下文，查完必须 close**：快照极大，直读会烧掉整个窗口；用工具的摘要/对比/详情接口。调查结束对每个已加载快照 `close_heapsnapshot`，释放服务端仍持有的内存。→ 判据：**大二进制/大 JSON 只经摘要工具过一遍**；不关快照=调试工具自己变成泄漏源。
+- **提升层**：工具（堆快照 API 与分类过滤器）/ 工作流（三段对比与下钻顺序）/ 可复用 Skill（内存问题取证清单）。触发词：heapsnapshot、memory leak、baseline target final、repeat 10 times、revert to see release、compare_heapsnapshots、classIndex、retaining paths、dominators、detached DOM、objectsRetainedByConsole、close_heapsnapshot。

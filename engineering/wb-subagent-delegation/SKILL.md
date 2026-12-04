@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.14.0
+version: 2.15.0
 agent_created: true
 module: OI
 modules: OI
@@ -656,3 +656,11 @@ modules: OI
 - **★顾问只读、只给裁决；执行者保留写入权与最终决定权，且不得自行启用**：原文 `It does not edit files` / `You still do the work and make the final call` / `Never enable it on your own`。→ 判据：**判断权与写入权分离**——让"更强模型"直接改文件会变成双写（谁的改动算数、冲突谁裁都没定义），verdict 是**输入**不是命令；是否开启这种模式属于用户决定，agent 不能自己给自己加一个上级。
 - **★持久化的"模式状态"必须按会话重绑并清派生残留**：状态在 `.cursor/advisor/state.json`（`enabled`/`model`/`nudge`/`advisor_agent_id`/`conversation_id`/`transcript_path`/`consults`/`last_consult_at`）；接管时原文要求**整体重写**而不是沿用——因为 `You cannot see which conversation an existing file belongs to`，并且要 `delete .cursor/advisor/pending and .cursor/advisor/last-response.txt`，否则别的会话留下的标记会在这里触发回合末提醒；`never resume an advisor_agent_id you did not save yourself`，非本会话的 transcript 不得共享（写 `not available`）。→ 判据：**跨会话残留同时是隐私泄漏与误触发两种故障**——状态文件必须带归属字段，接管时重置派生字段（conversation/transcript/计数/标记文件），只保留用户级配置（model/nudge）；日志可留、标记必删。
 - **提升层**：工作流（咨询检查点与预算）/ 工具（只读裁决接口与状态文件归属）/ 可复用 Skill（顾问模式启用与清理流程）。触发词：advisor、key checkpoints、before major decisions、when stuck、before declaring done、does not edit files、make the final call、never enable on your own、two genuine fix attempts、about to reach for a workaround、retry loop sleep broad try except、one consult covers the plan、do not re-consult per file、four times task should be split、state.json re-bind、pending、last-response.txt、never resume an advisor_agent_id、transcript not available。
+
+## r1086A · 群轮预算是"轮次×参与者次数"双闸：首轮计入、并行前占槽、内存态重启即失（来源：docs.openclaw.ai `channels/bot-loop-protection` 255,335B `4a68bc909c9f`，2026-12-05 r1086A 本轮重新实拉；逐串命中 `at most 4 rounds and 32 participant turns` / `maxRounds includes the initial round` / `maxTurns counts agent runs started, with slots reserved before parallel launch` / `scoped to the channel, account, conversation, thread, and root message, and cannot resume after a Gateway restart` / `Internal continuations have distinct identities so ordinary inbound dedupe does not suppress them`）
+- **★多 agent 同答一条消息要双预算**：一条入站消息触发的群轮，限定**最多 4 轮、32 个参与者回合**；`maxRounds`**含首轮**（不是"首轮免费再给 4 轮"），`maxTurns` 数的是**实际启动的 agent run**。→ 判据：**只限轮数不限 run 数，一轮里扇出十个 agent 照样爆炸**；两个上限都要设，且首轮计入总账。
+- **★并行前先占槽，否则并发把预算打穿**：槽位在并行启动**之前**预留；任一参与者触限、全部通过、或取消，都会停止后续回合。→ 判据：**先检查后启动之间存在竞态**——十个并行任务各自"读预算时还有余量"，就会一起放行。
+- **★预算按作用域分桶，且是内存态、重启即失**：作用域是 channel + account + conversation + thread + 根消息；这份内存预算**Gateway 重启后不能续**，所以它只是"防当下刷屏"，不是持久配额；需要跨重启的限流要落到持久层并对账。→ 判据：**不要向用户承诺"这个群每天最多 N 次"**——重启后计数归零；持久配额与瞬时护栏是两套东西。
+- **★按 turn 计费不按消息计**：一个参与者回合可能因分片、预览、消息工具发出多条物理消息，协调器不计这些条数。→ 判据：**用"agent run 数"当预算单位**；用消息条数计，长回复会被当成多次参与。
+- **★内部续跑要有独立身份，但不能改传输层阈值**：内部 continuation 用独立身份，避免被普通入站去重误吞；它不改变平台侧 bot 配对护栏的阈值，也不替代渠道准入策略。→ 判据：**"内部续跑"是旁路不是豁免**——绕过自己去重可以，绕过对外防环不行。
+- **提升层**：工作流（群聊多 agent 扇出上限）/ 工具（轮次与槽位参数）/ 可复用 Skill（多 agent 同答的预算清单）。触发词：maxRounds、maxTurns、4 rounds 32 turns、slots reserved before parallel launch、in-memory budget、cannot resume after restart、continuation identity、participant turn。

@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）。
-version: 1.24.0
+version: 1.25.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -277,3 +277,10 @@ modules: VI
 - **★"图成功返回"不等于"版本对了"：截图 API 对无效 override 静默回退到当前版本**：选中版本要按 `versions[i].id` 字符串匹配（`version` 是数字序号，两者不能混用），并把该 id 传进 `componentVersionOverrides`，否则渲染器可能出空帧；请求的版本不存在就**报告不可用并停止该导出，不得替换成别的版本**。→ 判据：**静默回退让"看图验收"失效**——必须同时核对返回的版本标识，而不是只看图有没有出来。**提升层**：工具（版本 handle）/ 工作流（回退检测）。
 
 触发词：设计稿转代码、structure is the spec、content is placeholder、chrome 归导航、flexDirection column、裸字符串消失、Text strings must be rendered、safe-area-context、Android edge-to-edge、--radius 是基数、--shape 测值、只打包用到的字重、componentVersionOverrides、静默回退、按 version id 字符串匹配。
+
+## r1086A · 无障碍验收三条：可访问树是事实源、Lighthouse 报告只取失败项、尺寸靠运行时量（来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`skills/a11y-debugging/SKILL.md` 6,042B `e6e1620e4c1d`，2026-12-05 r1086A 本轮实拉；逐串命中 `take_snapshot returns the accessibility tree of the page, which represents what assistive technologies see` / `Visually hiding an element (e.g. CSS opacity: 0) behaves differently for screen readers than display: none or aria-hidden` / `Do not read the entire file line-by-line` / `Use list_console_messages` / `types: ["issue"]` / `includePreservedMessages: true` / `tap targets should be at least 48x48 pixels`）
+- **★可访问树才是"辅助技术看到的"，不要拿 DOM 结构代替**：`opacity: 0` 的元素仍在可访问树里（屏幕阅读器会读），`display: none` 与 `aria-hidden="true"` 才移出；验证语义结构、标题层级、阅读顺序都以快照为准。→ 判据：**"视觉上看不见"≠"读屏软件听不见"**；用透明度藏内容等于给读屏用户留了一句幽灵文本。
+- **★Lighthouse 只当基线，报告不许整篇读**：先跑一次拿到分数与失败计数，再用 `jq`/node 一行过滤出 `score !== null && score < 1` 的 audit 项（取 id/title/items 里的 selector 与 snippet）——整份 `report.json` 塞进上下文既贵又淹没有效信息。→ 判据：**报告是查询对象，不是阅读对象**；先过滤失败项，再按需看单条详情。
+- **★浏览器自带的 a11y 审计藏在 console issue 里**：`list_console_messages` 取 `types: ["issue"]` 且 `includePreservedMessages: true`（否则加载期的问题已经滚掉），常能直接看到缺 label、非法 ARIA 等，不必手工逐项猜。→ 判据：**先收割平台已有的检查结果，再写自定义检查**。
+- **★快照没有尺寸，触摸目标必须用运行时量**：规范要求点击目标至少 48×48px 且间距足够；从快照拿元素 `uid`，用 `evaluate_script` 量实际盒模型，不要凭 CSS 声明推断。→ 判据：**"设了 min-height 就算达标"会漏掉被 transform/缩放/行内布局压扁的按钮**。
+- **提升层**：工具（快照/控制台/报告过滤）/ 工作流（审计顺序：平台检查→Lighthouse→结构→交互）/ 可复用 Skill（无障碍验收清单）。触发词：accessibility tree、screen reader、opacity 0 vs display none、aria-hidden、Lighthouse failures filter、console issue types、preserved messages、tap target 48x48、evaluate_script measure。
