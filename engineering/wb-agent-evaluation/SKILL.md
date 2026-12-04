@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因
-version: 1.163.0
+version: 1.164.0
 module: VI
 modules: VI
 ---
@@ -327,3 +327,12 @@ modules: VI
 - **★数据集从生产执行里长**：上线后用真实执行扩充，代表性来自线上分布而不是自己编。→ 判据：**评估集里"线上来的"占比**要能说清；全是手写样例，覆盖的是想象而非现实。
 - **★每个 bug 都要"输入入集 + 全量回归"**：修完必须把整集跑一遍，而不是只跑修的那条。→ 判据：**修复提交附"新增案例 + 全量回归结果"**；只跑单例的修复会把回归留给下一个人。
 - **提升层**：工作流（评估集运营）/ 可复用 Skill（回归门）。触发词：handful of examples、visually compare、releasable state、from production executions、add the input that caused it、whole dataset as a regression test。
+
+## r1076C · 评测四问：分数绑条件、n 与失败归因、单列"该不该动手"、成本结构（来源：Hugging Face Blog《Evaluating agents entirely on the Hub》263,794B / `55d5fcecdfa1` +《Introducing MolmoWeb 2》143,930B / `a930b9f19067`，2026-12-04 r1076C 实拉；逐串命中 `The harness matters as much as the model` / `scores 0.273 with terminus-2 and 0.152 with Codex` / `terminus-2 has no image input and we capped it at 150 turns, while Codex sees images and has no turn cap` / `a context window smaller than the model's, which makes it compact earlier` / `a provider's serving setup, such as quantization, can change a score` / `The three attempts at one task range from 0.14 to 0.61` / `the 3-attempt mean is stable to about ±0.015` / `a different set of tasks could move them by ±0.08` / `Trials that failed because of our harness, not the agent, were re-run with the same attempt count` / `crashed but was still graded 0.0 was excluded in favour of its re-run` / `Inference is the most expensive part` / `96% and 99% of them were cache hits` / `Sandboxes are almost free` / `recognize when not to act` / `refuses 95.5% of harmful requests on WebTailBench-Refusals`）
+
+- **★分数必须绑定 harness 与六项条件，差一项就不可比**：实测同模型、同任务、同 judge，GLM-5.3-Flash 在 terminus-2 上 **0.273**、在 Codex 上 **0.152**；但两端条件并不同——**输入模态**（terminus-2 无图像输入）、**轮次上限**（150 轮 vs 不限）、**推理档**、**上下文窗口**（Codex 用了比模型更小的回退值，导致更早压缩）、**供应商服务方式（量化会改分）**、**推理是否回传下一轮**。→ 报分/引用 benchmark 时把这六项随数字一起写；**"模型 A 强于 B"在跨 harness 时是无效命题**，只能写成"在此 harness、此条件集下"。与本文件既有"跨 harness 方差大于 harness 差异"互补：那条给结论纪律，本条给**必须列出的条件清单与量级实例**。**提升层**：工作流（评测口径）/ 可复用 Skill（报分模板）。
+- **★可复现要三件套：n≥3 报方差、infra 失败与 agent 失败分开、被判 0 的崩溃 trial 必须剔除**：同一任务三次尝试可落在 **0.14–0.61**，单次分不可作结论；本设置下 3 次均值稳定在 **±0.015**，但**换一套任务集可漂 ±0.08**。失败归因要分侧：**因评测侧（harness）失败的 trial 按原尝试数重跑**（该批 7 + 10 次：端口缺口、终端丢失、流被切、远端压缩失败），**因 agent 失败的不得重跑**；**"崩溃了却仍被打了 0.0"的那次必须排除并改用重跑结果**，否则模型替评测的 bug 背分。→ 判据：**"0 分"先问是谁的错**——未分侧的 0 分是污染，不是能力。**提升层**：工作流（失败归因与重跑规则）/ 可复用 Skill（trial 台账字段）。
+- **★"该不该动手"要单列一档，与完成率并列**：网页 agent 的能力不只在点得准，还在**识别何时不该行动**；MolmoWeb 2 27B 在复杂浏览任务上完美完成 **46.0%**（Odysseys，高于 Claude Opus 4.6 报告的 44.5%），同时在 **WebTailBench-Refusals 上拒绝 95.5% 的有害请求**——两个数字来自两套评测，不能互相替代。→ 判据：只测"能不能做成"的评测会奖励乱试；**拒绝率/不作为率要与完成率同表报出**，且需要专门构造有害/越权请求集，不能从完成任务集里推。**提升层**：模型（何时不行动）/ 工作流（评测维度设计）。
+- **★成本结构先算清再谈规模：推理是大头、缓存命中率决定贵不贵、sandbox 近乎免费**：29 任务 × 3 次的完整跑约 **$7–$220**，其中 **inference 占绝大部分**（GLM-5.3-Flash 两套 harness 各 ≈$43–52 / $41–43），judge ≈$5–6，**sandbox 仅 ≈$0.7–1.9（31–76 sandbox-hours）**；agent **每轮重发全上下文**，terminus-2 读 895M input tokens、Codex 1.23B，**其中 96% / 99% 是缓存命中**——保留全量工具输出与图像的 harness 会到 6–11B input tokens，贵一个量级。→ 判据：**"跑评测很贵"多半是缓存没打中或 harness 在囤历史**；先按"每轮重发 × 轮数 × 缓存价"估推理，再决定任务数与尝试数，别把预算耗在 sandbox 上。**提升层**：工具（成本核算）/ 工作流（评测预算）。
+
+触发词：harness 不可比、条件清单、0.273 vs 0.152、150 轮上限、量化改分、n=3 方差、±0.015、±0.08、harness 失败重跑、崩溃仍判 0、拒绝率、WebTailBench-Refusals、何时不该行动、评测成本、缓存命中 96%、sandbox 近乎免费。
