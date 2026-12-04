@@ -92,3 +92,8 @@ modules: PI
 - **★先出可执行计划，再渲染；输入变了就拒跑**：`--dry-run` 只打印命令行不写盘，`--plan` 把计划连同**输入指纹**存盘，执行时逐个校验，任一输入变动即拒绝；覆盖已有产物需显式 `--overwrite`；超时则杀掉进程、删除半成品并报 `interrupted`。→ 判据：**长任务最贵的错误是"跑到 80% 才发现源文件换了"**；指纹 + 拒绝执行，把不可复现从"事后解释"变成"事前拦截"。**提升层**：工作流（计划/幂等）/ 工具（超时与半成品清理）。
 - **★响度以写盘后的实测为准，不达标重编码**：两遍 EBU R128 `loudnorm` 写到 −14 LUFS / −1 dBTP；**写完再测一遍**，有损编码会过冲，未达 `--tp` 就重编直到达标；一次出多版本（streaming/ebu/broadcast）时，每个版本各自达标才算 `verified`。→ 判据：**参数对 ≠ 成品对**——编码器行为使"设了目标"和"达到目标"是两件事；多版本只报一个总 `ok` 是假通过。**提升层**：工作流（音频交付门）/ 工具（复测循环）。
 - **提升层**：工具（probe/plan/timeout）/ 工作流（渲染门与音频实测门）。触发词：probe first、VFR detection、dry-run plan、input fingerprint、refuse on change、loudnorm two-pass、re-measure until TP、per-version verified。
+
+## r1072B · 非整数帧率的时间码要用"帧号整数运算 + 显示取整"，并允许 ±1 帧（来源：GitHub `HKUDS/CLI-Anything`·`cli-anything-plugin/HARNESS.md` 36,540B / `498f728a90ac`，2026-12-04 r1072B 实拉；逐串命中 `Non-integer frame rates (29.97fps) cause cumulative rounding errors` / `use round() not int()` / `use integer arithmetic for display` / `accept ±1 frame tolerance`）
+
+- **★29.97/23.976 这类帧率不能一路乘小数**：把秒数反复乘帧率再取整会累积漂移；正确做法是**内部一律用帧号整数运算**（时间→帧用 `round()` 而非截断 `int()`），只有在显示时才换算成 `HH:MM:SS:FF`；比较两段时间码时接受 **±1 帧**容差，不要求完全相等。→ 判据：**截断偏差是单向累积的**——`int()` 每次少不到一帧，长片尾部能差出好几帧，表现为"字幕整体早/晚一点"这种最难查的错位；与 §r1071A probe 决定分工：那条先测出真实帧率（含 VFR），本条管测出来之后怎么算。**提升层**：工具（时间码换算函数）/ 工作流（±1 帧验收容差）。
+- **提升层**：工具（整数帧号运算）/ 工作流（容差判据）。触发词：29.97fps、23.976、cumulative rounding、round not int、integer frame arithmetic、±1 frame tolerance、HH:MM:SS:FF。

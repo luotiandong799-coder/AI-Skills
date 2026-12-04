@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.0.0
+version: 1.1.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -22,3 +22,9 @@ modules: EI
 - **★验收必须"真软件、真产物"，禁止 toy implementation**：三层验证——单测用合成数据、E2E 用真实文件跑真实应用产出真实产物、安装后再对命令本身做 subprocess 验证。→ 判据：**"命令跑通了"不等于"软件真干了活"**——mock 掉渲染/导出的 E2E 只能证明参数拼对了；真产物（真 PDF、真渲染图、真导出文件）才是验收对象。**提升层**：工具（验收口径）。
 - **★零配置安装 + 同源 SKILL.md：装完就在 PATH 上，agent 用 `which` 能发现；CLI 与技能同仓同版**：`pip install -e .` 后命令直接可用，安装包同时携带一份 canonical `SKILL.md`（说明何时用、有哪些命令）。→ 判据：**装不上/找不到 = 等于没做**——需要用户再配 PATH、再写文档的工具，会在下一次会话里被忘掉；"安装即被发现"才是工具化的终点。**提升层**：可复用 Skill（分发形态）。
 - **提升层**：工具（接口契约与验收）/ 工作流（包壳准入与 7 阶段）/ 可复用 Skill（安装即发现）。触发词：agent-native、CLI harness、--help 自描述、JSON 输出、7-phase、toy implementation、real artifact E2E、which discovery、SKILL.md generation。
+
+## r1072B · 渲染缺口：改工程文件不等于改了画面；预览要分"可变头/不可变快照/追加轨迹"（来源：GitHub `HKUDS/CLI-Anything`·`cli-anything-plugin/HARNESS.md` 36,540B / `498f728a90ac`（经 README 82,404B `24669c9549ad` 定位真路径），2026-12-04 r1072B 实拉；逐串命中 `The Rendering Gap` / `if you use a simple tool ... it reads raw media files and ignores all project-level effects` / `The output looks identical to the input` / `Priority order for rendering: native engine → translated filtergraph → script` / `Every filter/effect in the registry MUST have a corresponding render mapping or be explicitly documented as "project-only (not rendered)"` / `session.json as the mutable current head` / `immutable bundle directories for each capture` / `trajectory.json as the append-only command-to-preview history` / `Do not treat _bundle_dir as the permanent build identity` / `compact trajectory_summary in preview live status --json`）
+
+- **★改了工程文件，不等于画面改了——必须验证"效果真的进了渲染"**：直接改工程格式（时间线 XML、ODF、SVG）再交给简易渲染器时，渲染器只读原始素材、忽略工程级效果，**输出和输入看起来一模一样却全程无报错**。渲染路径按优先级四级：**应用原生引擎 → 把工程效果翻译成渲染器的原生语法 → 生成可手工执行的渲染脚本 → 明确标注该效果 project-only（不参与渲染）**；效果清单里每一条都必须有渲染映射或显式标注，不能默默存在。→ 判据：**"跑通"与"生效"是两件事**——最隐蔽的失败不是报错，而是输入输出一致；验收要抽首帧/中帧/末帧或统计量与源对比，跨分辨率比对时剔除黑边（竖屏进横画幅约 40% 黑像素会污染均值）。**提升层**：工具（渲染映射表）/ 工作流（效果→渲染覆盖率验收）。
+- **★预览状态要拆成三件：可变头 + 不可变快照 + 追加轨迹**：`session.json` 是当前可变头（最新状态），每次 capture 落一个**不可变 bundle 目录**，`trajectory.json` 追加记录"命令→产物"的完整历史；**bundle 目录只是某次快照的路径，不是构建的稳定身份**，重放要锚定 `session 目录 + trajectory`。`status --json` 要带一份精简的 `trajectory_summary`，让 agent 不必读全量轨迹就能知道最新一次命令对应哪个产物。→ 判据：**"可回放"要求历史不可变、指针可变**——把可变头当历史，或把某次快照路径当身份，都会在第二次生成后失配。**提升层**：工作流（生成-预览-迭代的状态设计）/ 工具（预览协议与精简状态）。
+- **提升层**：工具（渲染映射、预览协议）/ 工作流（效果覆盖率、可回放状态）。触发词：rendering gap、project-level effects ignored、output identical to input、native engine priority、project-only effect、session.json head、immutable bundles、trajectory.json、bundle_dir not identity、trajectory_summary。

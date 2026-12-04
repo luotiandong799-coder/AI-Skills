@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.370.0
+version: 1.371.0
 module: KI
 modules: KI
 ---
@@ -941,3 +941,9 @@ modules: KI
 - **★大技能拆成"稳定 ID 的条目库 + 两条命令"**：先 `search <意图>` 命中少数条目，再 `retrieve <id>` 取全文；条目 ID 稳定、可被引用/缓存/审计，正文不一次性进上下文。→ 判据：**整包注入让上下文为"可能用到"付费**；按需取用则把成本压到实际命中的那几条，且 ID 让"依据哪条"可追溯。**提升层**：可复用 Skill（内容组织）/ 工具（检索入口）。
 - **★检索词按"用户会怎么说"建索引，不按目录名**：索引键用任务意图短语（"给弹窗遮罩加动画"），而不是内部章节标题；否则调用方得先懂你的目录结构才能找到东西。→ 判据：**找不到 = 不存在**——索引面向提问者，不面向作者。**提升层**：可复用 Skill（索引设计）。
 - **提升层**：可复用 Skill（条目库 + ID）/ 工具（search/retrieve）。触发词：retrieve by ID、search then load、stable guide id、index by intent。
+
+## r1072B · 技能写成薄 stub，指令由工具按"当前安装版本"发（来源：GitHub `vercel-labs/agent-browser` README 8,856B / `c37bf718d891`，2026-12-04 r1072B 实拉；逐串命中 `The CLI ships skills that match its version` / `agent-browser skills get core` / `The installed skill is a thin stub that tells the agent to load ... so its instructions always match the installed CLI` / `agent-browser skills list`）
+
+- **★技能正文不写命令清单，写成一句"先取当前版本文档"**：技能只保留触发条件与入口（"用 X 做浏览器自动化，首次使用先跑 `X skills get core` 并照做"），完整命令表、参数、模板由工具在运行时按**已安装版本**吐出；工具升级后技能无需改版，指令自动对齐。→ 判据：**写死命令清单的技能，从发布那天起就在过期**——r1071B 要求"技能与工具同版本"是义务，本条给的是**满足义务的机制**：让单一事实源在工具里，技能只做指针。**提升层**：可复用 Skill（指针式写法）/ 工具（自描述入口）。
+- **★"取文档"要支持按需取子集**：一次给全量命令表会挤占上下文，入口应支持只取某个 reference/某组命令（如 `--ref commands`），并单列"进阶技能"清单供按需加载。→ 判据：**入口给指针，细节按需拉**——与渐进披露同族，但披露的粒度由工具侧控制，而不是技能作者猜。**提升层**：工具（分层文档接口）/ 可复用 Skill（按需加载）。
+- **提升层**：可复用 Skill（薄 stub + 指针）/ 工具（版本化自描述文档）。触发词：thin stub、skills get core、instructions match installed CLI、按安装版本取指令、--ref subset、skills list。
