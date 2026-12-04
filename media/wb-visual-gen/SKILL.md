@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.25.0
+version: 1.26.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -324,3 +324,10 @@ modules: PI
 - **与 §r695C 的分工**：那条管"纯视觉作品先写视觉哲学再上画布"（空间/色材质/尺度节奏/构图/层级五维）；本条管**界面/产品设计前的风格契约**（含组件与导航这类界面专有维度），两者不合并。
 
 触发词：style direction、风格方向六要素、情绪形容词、色彩策略不写 hex、字体气质、组件风格、标志性细节、只定氛围等于没方向、人格放色彩字体图像、referenceId 二选一、imageUrls 可见性。
+
+## r1085C · 生成式 UI 的受控渲染：提示词从组件库长出来 · 白名单在渲染器不在提示词 · 流式 DSL 同时省 token 与首屏（来源：GitHub `thesysdev/openui` README 16,842B `3f00cb29c5a8`，2026-12-05 r1085C 实拉；逐串命中 `OpenUI Lang uses up to 67% fewer tokens than JSON` / `your components define what the model can generate` / `Generate a system prompt from that library` / `Restrict output to the components you define and register` / `Typed component contracts` / `Define component props and structure up front with Zod schemas` / `Streaming renderer` / `Parse and render model output progressively ... as tokens arrive` / `framework-agnostic core powers first-party runtimes for React, Vue, Svelte, and Angular`）
+- **★提示词从组件库"生成"，不是手写"请用这些组件"**：链路固定为 组件库 → 生成 system prompt → 模型 → 结构化流 → 渲染器；只允许出现你定义并注册的组件。→ 判据：**可渲染能力必须只有一个事实源**——组件增删改要先改库、再由库生成提示词；手写组件清单和真实组件两处维护，必然漂移成"模型输出一个不存在的组件、页面空白"。接 §一·五 三档分工：那条选"受控/声明式/开放式"，本条给受控档的**落地机制**（库生提示词）。
+- **★受控渲染的白名单要落在渲染器侧，不能只写在提示词里**：原文 `Restrict output to the components you define and register`——注册表之外的组件不渲染；`Typed component contracts` 用 Zod 在定义期固定 props 与结构。→ 判据：**结构性问题用结构性约束解，不用祈使句解**——提示词说"不要编造组件"只是概率约束，渲染器只认注册表才是硬约束；props 用 schema 定死，模型给错字段就当场暴露而不是渲染出畸形界面。
+- **★流式格式的选择同时决定 token 与首屏：DSL 优于 JSON**：OpenUI Lang 比等价 JSON 少至多 **67%** token（`tiktoken` GPT-5 编码器，七类 UI 场景对比 Vercel JSON-Render / Thesys C1 JSON），并且 token 到达即可**渐进渲染**；JSON 必须先收完整再解析才能出第一帧。→ 判据：**给用户看的结构化产物要按"流式优先"选格式**——省的是输出 token（最贵的那一端），赚的是首屏时延；评估时两个指标一起算，只比 token 会漏掉交互体感，只比时延会漏掉成本。
+- **★框架无关内核 + 各框架 runtime 分层**：`lang-core` 只做解析、提示生成、运行时求值与类型层，不带 React/Vue/Svelte/Angular 依赖；各框架各自绑定渲染。→ 判据：**解析与提示生成属于协议层，渲染属于宿主层**——把两者混在一个包里，换框架就得重写协议；分层后同一份模型输出可跨宿主复用。
+- **提升层**：工具（组件库→提示词生成器、白名单渲染器）/ 工作流（生成式 UI 的产物形态选型）/ 可复用 Skill（组件契约与流式渲染模板）。触发词：OpenUI Lang、generative UI、component library to system prompt、restrict to registered components、typed component contracts、Zod props、streaming renderer、progressive render、67% fewer tokens、framework-agnostic core、lang-core。
