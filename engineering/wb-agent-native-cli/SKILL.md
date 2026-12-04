@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.2.0
+version: 1.3.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -36,3 +36,10 @@ modules: EI
 - **★失败要快，且错误本身要能自纠**：缺必填参数立即退出，给出明确消息 + **一条正确调用示例** + 可用值来源（`Available tags: mycli build list --output tags`），不能挂起等输入。→ 判据：**报错里没有下一步调用 = agent 只能猜**；"hang 住"比"报错"更糟，因为重试也救不回来。**提升层**：工具（错误契约）。
 - **★重试安全：幂等 + dry-run + 机器可读成功输出**：同一成功命令跑两次不得产生重复副作用（no-op 或显式 already done）；破坏性动作提供 `--dry-run` 预览与 `--yes/--force` 跳过确认（人类默认仍安全）；成功时输出 ID/URL/耗时等机器可用字段，别只给装饰性文本。→ 判据：**agent 的工作模式是"失败就重试"**——非幂等命令在重试下会放大破坏；把 `--force` 设成默认，等于取消人类的最后一道闸。**提升层**：工具（副作用与重试语义）。
 - **提升层**：工具（接口/错误/输出契约）/ 上下文（分层 help）。触发词：non-interactive first、flag 优先、layered help、--help Examples、actionable error、幂等重试、dry-run、force、machine-readable output、resource+verb。
+
+## r1087B · CLI 给 agent 用的四个默认值：隐式守护、双层超时、人类可读输出、危险默认要显式关（来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`skills/chrome-devtools-cli/SKILL.md` 2,930B / `91d048273d9a`，2026-12-05 r1087B 实拉；逐串命中 `the daemon starts implicitly (skip start/status/stop unless changing startup flags)` / `Tool calls time out after 180 seconds; pass --rpc-timeout=5m ... A tool's --timeout does not change this limit` / `Output defaults to Markdown; pass --output-format=json for JSON` / `Full filesystem access is on by default; pass --allowUnrestrictedPaths=false on start`）
+- **★守护进程隐式启动，生命周期命令只留给"改启动参数"**：常规调用直接跑，模型不必先 `start`、不必查 `status`；`start/status/stop` 只在换 headless、换路径策略、指定 session 时出现。→ 判据：**每个任务前先起服务、后关服务，是两次纯开销调用**，还会让 agent 在"服务没起来"上反复试错。
+- **★超时有两层，改一层治不了另一层**：工具自身的 `--timeout` 只管那一次操作，而 **RPC 上限 180s** 由 `--rpc-timeout=5m` 控制；长任务报超时要先判断卡在哪一层。→ 判据：**以为调大工具超时就够，结果仍在 180s 被切断**——把两层写进文档，排障才有落点。
+- **★默认输出面向人读，机器格式要显式选**：默认 Markdown，`--output-format=json` 才给结构化。→ 判据：**默认值决定 agent 的第一眼体验**；默认 JSON 会把可读性成本转给每次调用，默认 Markdown 只在需要解析时付一次转换费。
+- **★危险默认必须显式收紧，并在帮助里说清楚**：该 CLI 默认给**完整文件系统访问**，要限制到临时目录得 `--allowUnrestrictedPaths=false`。→ 判据：**"默认全开"型工具在 agent 手里等于把爆炸半径设为整台机器**；接进自动化前先显式传收紧参数，而不是等出事再补。
+- **提升层**：工具（CLI 契约设计）/ 工作流（调用顺序与排障路径）。触发词：daemon starts implicitly、start status stop、rpc-timeout、tool timeout vs rpc timeout、output-format json、allowUnrestrictedPaths。

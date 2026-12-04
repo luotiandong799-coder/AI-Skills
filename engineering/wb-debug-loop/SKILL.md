@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.413.0
+version: 1.414.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -792,3 +792,11 @@ modules: RI,TI
 - **★认证失败按五类因逐条排**：Path 不匹配（`Path=/api` 却请求 `/`）、Domain 不匹配（`api.example.com` 的 cookie 不会带到 `sub.example.com`）、HTTP 上带 `Secure`（永远不发）、`SameSite=Strict` 跨站导航被省略、`Expires`/`Max-Age` 已过期。→ 判据：**先证明"该带的 cookie 没带上"，再改服务端**；顺序反了会在后端白改一圈。
 - **★同意/追踪审计要有前后差集并关上下文**：干净上下文进站 → 交互前记录 `cookieStore` 基线 → 检查是否有第三方信标先发 → 点"拒绝全部" → 再取一次 cookie 列表做差集，只应剩必要项；审计完 `close_page`，避免残留 cookie 污染后续任务。→ 判据：**合规结论来自"点击前后的 cookie 差集 + 网络请求"**，不是看 banner 文案。
 - **提升层**：工具（网络头读取、isolatedContext）/ 工作流（401 五因排查顺序、同意审计前后差集）/ 可复用 Skill（登录态排障清单）。触发词：401、403、HttpOnly silent failure、cookieStore、Set-Cookie、Path mismatch、Domain mismatch、SameSite Strict、Secure over http、isolatedContext、consent audit。
+
+## r1087B · 网络层复现：先 mock 再断言、响应体落盘、logpoint 代替改码打日志（来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`skills/chrome-devtools-cli/references/debugging-and-network.md` 4,930B / `e24399942fdb`，2026-12-05 r1087B 实拉；逐串命中 `mock_network 1 --route 'https://example.com/app.js*' --body /tmp/app.js` / `--upstream https://example.com/dev.js` / `remove_network_mock 1 --route` / `--responseFilePath "res.md"` / `set_logpoints 1 "src/app.ts:42 'total', cart.total"` / `--pageSize 50 --pageIdx 0`）
+- **★复现前端问题时先 mock 网络，不动后端也不改代码**：`mock_network <page> --route 'https://host/app.js*' --body /tmp/app.js` 用本地文件替换响应，或 `--upstream <url>` 把请求转到另一个版本的接口。这样"这个响应下界面会怎样"变成可重复的确定性实验。→ 判据：**靠改后端造状态，每换一个 case 都要重部署一次**；mock 让变量只剩前端。
+- **★mock 必须按 route 逐个清，最后再全清**：`remove_network_mock <page> --route '<同一 route>'` 只摘一条，`remove_network_mock <page>` 清该页全部。→ 判据：**残留的 mock 会让后续所有结论失真**，而且症状是"改了没生效"，极难归因；每轮实验结束就清，别指望下次记得。
+- **★响应体落盘再读，别整包灌进上下文**：`get_network_request <page> --reqid N --responseFilePath res.md`（请求体用 `--requestFilePath`），先落文件，再用 grep/切片取需要的字段。→ 判据：**一个 2MB 的 JSON 直接读，既烧上下文又看不清结构**。
+- **★打点用 logpoint，不改源码不重载**：`set_logpoints <page> "src/app.ts:42 'total', cart.total"` 在指定行按表达式取样；不带参数再执行一次即清除全部。→ 判据：**为了看一眼变量去加 `console.log` 再重跑构建**，是最贵的一种调试；logpoint 把"观察"从"修改"里剥离。
+- **★列表类输出默认分页，"没看到"不等于"没有"**：`list_network_requests --pageSize 50 --pageIdx 0`、`list_console_messages --pageSize/--pageIdx`，需要时加 `--includePreservedRequests`/`--includePreservedMessages` 把导航前的记录也算上。→ 判据：**只读第一页就断言"没有这个请求/没有这个报错"**，是最常见的假阴性。
+- **提升层**：工作流（确定性复现）/ 工具（mock 与 logpoint）。触发词：mock_network、route、--body、--upstream、remove_network_mock、responseFilePath、set_logpoints、pageIdx、includePreservedMessages。
