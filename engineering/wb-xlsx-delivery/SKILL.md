@@ -2,9 +2,9 @@
 name: wb-xlsx-delivery
 description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
-  覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。
+  覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 wb-data-analysis 类技能）。
-version: 1.0.0
+version: 1.1.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -62,3 +62,11 @@ sources:
 - 看到 recalc 退出码 0 就交付。
 - 用 `XLOOKUP`/`FILTER` 图省事 ⇒ 交付即坏且报 0 错误。
 - 直接 `data_only=True` 打开再保存 ⇒ 公式全丢。
+
+## r1073B · 表格引擎三条硬语义：命令式撤销 / 就绪门 / 快照≠交换格式（来源：github `dream-num/univer` README 51,661B / `4a67febdfdcd`，2026-12-04 r1073B 实拉；逐串命中 `Inserting a row inside a filter range changes both the base content and the filter range; undo needs to restore both` / `Each feature supplies its own changes and undo data, and the command composes their execution and history` / `Wait for formula controllers before editing a newly created workbook` / `getCurrentLifecycleStage()` / `LifecycleStages.Steady` / `workbook.save()` returns a JSON snapshot containing the workbook and its registered plugin data / `restore the snapshot instead of creating a blank workbook` / `Snapshot persistence is separate from XLSX import and export`）
+
+- **★一次编辑改了"内容 + 某特性的元数据"时，两份状态必须同改同撤销；所以局部改动不能用整块覆盖代替**：在筛选区内插入一行，**基础内容和筛选范围同时变**，撤销必须把两者都还原——**每个特性各自提供自己的变更与撤销数据，由命令统一合成执行与历史**。→ 判据：**"值对了"不等于"表对了"**——`ws['A1:D10'] = values` 这类整块重写会绕过条件格式、合并锚点、筛选范围、数据校验各自持有的元数据，表面数字对、结构已被清；**改哪格写哪格，批量也按单元格落**，需要跨特性改动时先列出"哪些特性会被牵连"，再决定是否可逆。**提升层**：工作流（最小改动面）/ 可复用 Skill（改写的原子性判据）。
+
+- **★"实例创建成功"不是就绪：等引擎自报进入 Steady 阶段再读写，否则公式控制器还没注册**：官方示例在编辑新建工作簿前**显式等待 `getCurrentLifecycleStage() >= LifecycleStages.Steady`**，否则监听 `LifeCycleChanged` 直到该阶段；就绪后公式改动才会自动重算。→ 判据：**就绪信号要来自引擎的阶段/事件，不是"对象拿到了""进程起来了"**——过早写入会把公式当字符串存下，或算出空值；无头链路同理：**转换/recalc 的完成判据是"产物可读且重算结果已应用"，不是进程退出码**（与 §一 的"退出码 0 不等于干净"配对：那条查错误，本条查时序）。**提升层**：工具（就绪判据）。
+
+- **★持久化存引擎快照（含各插件注册的数据），恢复时原样加载；快照格式与交换格式（XLSX 导入导出）是两条链**：`workbook.save()` 返回的是**包含工作簿与已注册插件数据的 JSON 快照**；下次加载应**用该快照恢复，而不是新建空白再回填**；官方明确**快照持久化与 XLSX 导入导出相互独立**。→ 判据：**模板复用=复制原文件/原快照再改，不是"新建空白 + 逐格回填"**——图表、条件格式、透视、宏、外部链接缓存这些非单元格资产没有"格子"可回填，只能在原载体里活着；**工作态与交付态分开存**：工作态保留全量，导出只保证交换语义，交付前必须打开导出件核对这些资产是否还在（配合 §三 的 `.xlsm` 保宏、外部链接先抄值）。**提升层**：工作流（模板复用与持久化分层）/ 工具（导出验收项）。
