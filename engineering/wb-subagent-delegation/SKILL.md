@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.17.0
+version: 2.18.0
 agent_created: true
 module: OI
 modules: OI
@@ -681,3 +681,10 @@ modules: OI
 - **★"审自己的活"不是评审，是复述：评审站必须起全新上下文的新代理，且只给它该站需要的工具**：原文把技能与 rail 的差别列成一行——技能里是 `review its own work`，rail 里是 `starts a fresh agent with its own context and only the tools you give it`（示例评审站只给 `read` + `grep`）。→ 判据：**同一个上下文里的"我再检查一遍"会继承自己刚形成的结论**——评审要有独立起点（新会话/新代理）、独立输入（diff 或产物，不是作者的推理过程）、受限工具（只读，避免边审边改把证据改掉）。**提升层**：工作流（评审隔离）/ 可复用 Skill（评审站模板）。
 - **★被 spawn 的代理只继承会话模型与最小配置：不带 settings、不带 MCP，站内不得换模型**：原文 `spawn runs claude -p with only the station's tools, no settings and no MCP servers, on the session's model`、`A station cannot switch the model`。→ 判据：**评审结果要可比，先把变量钉住**——同一批任务里换模型/换插件/换 MCP，评审差异就分不清是产物问题还是评审环境问题；"这一站想用更强的模型"应上移到编排层决定，而不是藏在某个站里。**提升层**：工作流（可复现评审）/ 工具（子代理启动参数）。
 - **提升层**：工作流 / 可复用 Skill / 工具。触发词：评审换上下文、执行者不自审、fresh agent、只给只读工具、spawn 不带 settings/MCP、站内不换模型、评审变量钉定。
+
+## r1094B · 角色是技能集、决策上行看板、进展边做边报（来源：raw.githubusercontent.com/skillcdn/skills/main/README.md 34,200B `a8f6f2c8c154`，2026-12-05 r1094B 一手 raw 实拉；逐串命中 `A role is a set of skills.` / `The skill's stops are the board's decisions.` / `raises a decision to the person who can make it and goes on with other work until it is answered` / `Nothing is spent, posted or deployed in passing.` / `takes it, reports as it goes, hands in what it made` / `with a name, a role and a manager`）
+
+- **★角色＝一组技能，不是一段人设提示词**：市场岗=广告+广告调研+图文链，开发岗=建站+部署+支付+后台。→ 判据：**用"他会什么"定义角色，比用"你是一位资深……"定义可靠**——人设不带来能力，技能集才带来可执行的步骤与验收；换人时换的是技能集，不是改语气。→ **提升层**：工作流（编排）/ 可复用 Skill。
+- **★技能里"必须人决定"的停点，就是看板上的一条决策项：抬给能决定的人，然后继续做不依赖它的其他工作**：`raises a decision to the person who can make it and goes on with other work until it is answered`，且 `Nothing is spent, posted or deployed in passing.`。→ 判据：**等人不等于停工，也不等于可以顺手代决**——把"待你决定"显式挂在看板上（谁、决定什么、卡住哪条），同时推进别的线；花钱/发布/发消息这类出站动作绝不"顺手"完成。→ **提升层**：工作流（异步协作）。
+- **★进展要边做边报，交付时交"成品 + 过程记录"，不是最后一次性汇报**：`takes it, reports as it goes, hands in what it made`。→ 判据：**只在结尾汇报，等于中途没人能纠偏**；`as it goes` 的记录同时是复盘与审计材料。→ **提升层**：工作流。
+- **提升层**：工作流 / 可复用 Skill。触发词：角色是技能集、看板决策项、抬给能决定的人、继续做别的、不顺手花钱发布、边做边报、交成品加过程。
