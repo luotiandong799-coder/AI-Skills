@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动
-version: 1.372.0
+version: 1.373.0
 module: KI
 modules: KI
 ---
@@ -954,3 +954,11 @@ modules: KI
 - **★重资产回引用，不回数据本体；轻量结果回语义摘要**：截图、trace、视频这类大对象只返回文件路径或资源 URI，绝不把原始流塞进上下文；能一句说清的结论优先给结论（"LCP 3.2s" 优于五万行 JSON），大表落文件再指路；例外是客户端本身能原生渲染该资源。→ 判据：**工具返回什么形状，决定调用方要付多少 token**——"回原始数据"等于把解析、截断、丢字段的活全推给模型；"回结论 + 回路径"让模型只做判断。**提升层**：工具（输出契约）/ token（上下文预算）。
 - **★调用方只给命名参数，命令与滤镜图由工具自己构造**：每个操作是一个带类型参数的脚本，不接受调用方传来的 shell 字符串或滤镜图；参数到命令的翻译在工具内部完成。→ 判据：**让模型拼命令行，就把转义、注入面、平台差异全外包给了最不稳定的一层**；类型化参数还能在入口做范围校验，拼串只能等运行时报错。**提升层**：工具（接口收窄）/ 工作流（可校验性）。
 - **提升层**：工具（契约派生、输出形状、接口收窄）/ token（引用代替原始数据）。触发词：SPEC、schema derived from argparse、CI fails on drift、reference over value、LCP was 3.2s、small deterministic blocks、no filter graph from caller。
+
+## r1073C · 技能同步三件事：变更只进待审队列、消费者钉住版本、源以"仓库"为键且脱钩不可逆（来源：docs.n8n.io `build/agentic-context-management/skills.md` 40,035B / `d8ae552dc67c`，2026-12-04 r1073C 一手 `.md` 实拉；逐串命中 `A change in GitHub doesn't change your skills` / `stores the change as an update that waits for review` / `Agents keep using the current version until someone accepts the update` / `Each accepted update creates a new version of the skill` / `Published agents keep their version until you publish them again` / `n8n applies none of the updates` / `n8n compares the repository, not the branch or the folder in the link` / `Stop syncing` / `you can't undo this`；全库「keep their version / 仓库为键 / Stop syncing」0 命中，与 §r1017B 分工——那条管导入那一刻的能力面、配额与三态审查，本条管导入之后长期同步的生命周期）
+
+- **★上游变了不等于线上变了：技能库要同时维护"上游最新 / 库已接受 / 消费者在用"三个版本指针**：原文——**「A change in GitHub doesn't change your skills」**，变更只被存成**等待评审的 update**，**「Agents keep using the current version until someone accepts the update」**；接受后**每次生成一个新版本**，而**「Published agents keep their version until you publish them again」**；评审期间仓库又变，则**「n8n applies none of the updates」**、要求按最新内容重审。→ 判据：**同步只能写候选，不能直接改运行时**——三个指针分开记（upstream ref / accepted version / consumer pinned version），"接受更新"是库升版，"再发布"才是消费者换版；**回滚靠版本列表而不是再同步一次**；**评审与落地之间源再变，整批作废重审**，不允许"应用一半"。**提升层**：治理（版本三指针）/ 工作流（同步与发布解耦）。
+
+- **★同步源的身份键是"仓库"，不是分支、文件夹或单个 SKILL.md；同一 scope 内同仓只能有一个源**：原文——**「n8n compares the repository, not the branch or the folder in the link」**：仓库已在 **Global** → 直接阻断导入（各项目已可用）；已在**同一 scope** → 阻断，提示去那个源里加技能；在**另一个可见项目** → 告知后仍可继续，**各 scope 各自持有技能与评审**；在**不可见项目** → 不提示。链接支持整仓 / 文件夹 / 单个 `SKILL.md` 三种，但**tag 与 commit 链接不认，只认分支**。→ 判据：**一个仓库=一个源=一条评审队列**；分支/子目录只是"取这个仓里的哪些技能"的过滤器，**不能当独立身份**，否则同仓多入口会产出副本与分叉版本；**不可见 scope 的静默跳过要自查**——你以为没冲突，实际是看不见。**提升层**：工具（源身份与链接形态）/ 治理（去重与 scope 归属）。
+
+- **★托管技能必须留"停止同步"出口，且该操作不可逆：脱钩后留在本 scope、保留全部版本、agent 继续用，但不再收上游更新**：原文——**「To make a synced skill editable ... select Stop syncing. The skill stays in its scope with all its versions, and agents keep using it ... you can't undo this」**。→ 判据：**订阅与自持是两种生命周期**——要本地改造就先脱钩再改，**不要在同步目录里直接改**（要么不可编辑，要么下次更新覆盖）；脱钩前必须确认维护责任转移（含安全更新、依赖升级），因为**没有"重新订阅"的撤销键**，只能新建一个源重新导入；技能清单里要能一眼区分"synced / detached"。**提升层**：治理（生命周期与责任转移）/ 工作流（fork 改造路径）。
