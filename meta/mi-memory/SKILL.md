@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制）·记忆宫殿method of loci（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗再选对策）·元记忆监控（FOK/JOL·测量反应性）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts·失忆症spared）·冯雷斯托夫孤立效应（独特性是关系属性非固有·同质背景才突出·P300·鲜明≠重要）、潜隐记忆cryptomnesia（来源监控错误非判断偏差·高确信即特征·BrownMurphy1989 3-9%误归·后继者效应注意瞬脱·流畅温热归己·来源停顿·Harrison严格责任）
-version: 2.33.0
+version: 2.34.0
 module: MI
 modules: MI,AI
 ---
@@ -731,3 +731,15 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★发布会话只做决策，写入器执行；阈值先行**：候选先过固定代码规则（`minScore`、`minRecallCount`、`minUniqueQueries` 全过），再交给**无工具** completion 只输出 add/merge/supersede 决策；评分、阈值、资格、匹配由代码定，模型只在边界内做语言判断。→ 判据：把"能不能进"交给模型自由评分，等于让措辞操纵准入；给整合轮配工具，等于给注入内容一条直达写盘的路径。
 - **★写入前从活文件回填，重写要有界可回退**：落盘前按候选重新从当日活文件取片段，**已删/陈旧片段跳过**；现有带注解条目**逐字节保留**，除非显式合并或取代；重写须通过结构校验、bootstrap 预算与**条目损失上限**，任一不过则本轮回退为 append-only；装不下时保留原文件、候选留待下轮，不写超限文件；空轮不创建任何记忆/报告文件。→ 判据：拿旧快照写回会把期间的新内容抹掉；"整合成功"必须同时满足可回退、有界损失、不超预算三条。
 - **提升层**：工作流（记忆写入治理）/ 工具（发布器边界）。触发词：session kind gating、cron/heartbeat/subagent 不产记忆、recall loop、召回内容标记、least-trusted class、taint propagation、网络标记污染整轮、本地读不污染、tool-free completion、minRecallCount、minUniqueQueries、rehydrate、条目损失上限、append fallback、空轮不建文件。
+
+## r1111C · 作用域与意图都要编译成结构：项目键按 origin 归一，事件型意图走状态机（来源：docs.openclaw.ai/concepts/memory-architecture 7,281B / concepts/standing-intents 1,565B / concepts/user-model 16,343B，2026-12-05 实拉）
+
+"记住在哪做"和"记住该做什么"都不能靠提示词自觉，要靠键、状态和预算。
+
+- **★项目作用域的键来自代码来源，不是目录名**：条目带 `<!-- project: host/org/repo -->`，键由规范化 `origin` remote 生成——普通 clone 与 linked worktree 收敛到同一键，fork 因 remote 不同而刻意分离，无 `origin` 时才用绝对根路径；解析结果进程内缓存，召回不为每条消息跑 git；分号转义，防一个键裂成多值。→ 判据：同仓多工作树共享经验、fork 不串味，才是"项目"的正确粒度；用目录名或仓名做键，换 worktree 就断。
+- **★排序可以宽，自动注入必须严**：会话保留最近活跃 4 个仓库键（MRU，超出淘汰）；排名时活跃仓加权、他仓轻度降权、无标签中性；但**触发注入只在条目的所有 project 键都在活跃集里时合格**；子代理自己派生活跃集，不继承父级；`USER.md` 与 standing intents 永不项目化。→ 判据："可能相关"足以参与排序，"确保相关"才配自动进提示；用排序信号兼任注入资格，等于把弱相关也塞进上下文。
+- **★意图分三档，触发条件不同不能混装**：时间型（"周五提醒我"）编译成定时任务；事件型（"提到发布就提醒我核对回滚"）存 SQLite standing intent；无法编译的愿景留 Markdown 并标复核日期。→ 判据：把事件型塞进 cron 只能按时间瞎触发，把时间型塞进事件表则永远等不到词；先判"靠时钟还是靠线索"。
+- **★事件型意图的默认值要保守且可机检**：字段含描述 + 触发关键词，可限 channel/sender 范围、expiry、`maxFires`、`cooldownSeconds`；默认 **24h 冷却 / 最多 3 次 / 90 天过期**；`maxFires` 必须正整数，`cooldownSeconds` 可为 0，小数/负数/非数字直接拒绝；创建需已认证渠道与发送者身份，即使声明 `anywhere`/`anyone` 也要留下创建者身份。→ 判据：意图是"所有者定向"的状态，不是任何人可塞的全局钩子；默认不设上限，提醒会退化成骚扰。
+- **★匹配全规则、零模型调用、有扫描上限**：FTS 关键词预筛，文本小写 + NFC 归一（不改存储与注入文本），整词匹配，CJK 按字面子串（分词器会把无空格中文切成一个 token）；至少一个 trigger entry 的**全部** term 命中才触发；同一同步事务里复核 channel/sender 范围、过期、冷却与预算；每轮最多扫 256 个候选，命中注入有界隐藏块。→ 判据：意图匹配交给模型判断，会随上下文变长漂移成"总是提醒"（TriggerBench）；规则 + 预算才是防唠叨的结构。
+- **★生命周期显式，取消只能显式**：`pending / armed / fired / done / cancelled / expired` 六态；fired 过冷却才回 armed，预算耗尽 done，过期 expired；取消必须显式请求，绝不从普通对话推断（ProEvent：主动系统常过度行动且难取消）；钩子超时未拿到数据库准入时，迟到完成不得消耗一次 fire。→ 判据：没有状态机，"提醒过没有、还要不要提醒"只能靠模型记，必然重复或漏。
+- **提升层**：工作流（作用域与意图治理）/ 工具（意图状态机）。触发词：project annotation、origin remote 归一、worktree 同键、fork 分离、活跃键上限 4、全键合格才注入、standing intent、cooldownSeconds、maxFires、expiry 90 天、FTS 整词、CJK 子串、256 候选、六态生命周期、取消不可推断。

@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩gist/AutoCompressor·KV分层·FlashAttention(tiling增量softmax·重计算换HBM·exact非近似)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6参数随输入变·弃卷积改扫描·状态压缩非无损·SSD对偶A=αI)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝KV头数·uptraining均值池化·解码带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle位置偏差(U形·关键信息放两端)。
-version: 2.14.0
+version: 2.15.0
 module: CI
 modules: CI
 ---
@@ -517,3 +517,10 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **（r963B2-4）多注册的合并规则分四种，别用一种直觉套全部**：**第一个定义好的 provider/model/fallback override 与 `systemPrompt` 胜出**；**上下文追加按优先级顺序拼接**；**工具限制取交集**；**同一 runner 上递归的 `before_prompt_build` 贡献不被支持——handler 必须避免再次派发自己**。→ 判据：**同一份"覆盖"语义在不同字段上方向相反**；把上下文也按"先到先得"处理，会丢掉后面的补充。**提升层**：工作流/工具。
 - **（r963B2-5）系统上下文按"每个贡献各限 25% 窗口"，截断保留前缀并留标记**：**每个插件钩子的 `prependSystemContext` 与 `appendSystemContext` 各自单独限制在已解析模型上下文窗口的 25%**，用共享的字符 token 估算（**含 CJK 加权**）；**runtime 没有已解析窗口时用默认上下文窗口**；**超限块保留前缀，并以 `[Plugin system context truncated to fit the model budget.]` 结尾**；**较小的块原样保留**；**宿主按插件+会话在其有界进程内警告缓存里只警告一次，并报出插件名与原始/保留字符数**。边界：**这是每份贡献的上限，不是整份提示的总预算**——多个插件、工作区指令与工具定义仍共享同一个窗口；**系统上下文要保持小而稳定，随轮变化的内容放 `prependContext`/`appendContext`**。→ 判据：**"每项都合规"不等于"总量合规"**；把 per-item 限额当总预算，会在多插件叠加时爆窗。**提升层**：模型/工作流。
 - **（r963B2-6）历史是只读的：改嵌套内容会抛 TypeError，只有返回字段才算贡献**：`before_prompt_build` 与 `agent_turn_prepare` 收到的是**每次派发都新建的消息数组与信封**；**已证明不可变的负载叶（内容块、工具参数）是共享且深度冻结的**；**把嵌套历史当只读——严格模式下写冻结叶会抛 `TypeError`**；**就地改历史既不会更新核心历史，也不会成为钩子结果**；**同一次派发内的注册按优先级共享数组与信封，替换信封字段或改数组只在本派发生效**；**prepare、普通 prompt-build、授权增强与后续重建各拿独立数组**；**`ctx.hookInvocation.assertActive()` 在 runner 停止等待该 handler（超时、返回、报错）后、下一个 handler 开始前抛错**，要在 await 之后、同步副作用之前调用；**它只校验结果可接受的生命周期，不授予工具授权、不取消底层工作、也不保证后续模型调用会消费该上下文**。→ 判据：**"我改了历史"与"模型看到了"是两件事**；正确姿势永远是返回字段。**提升层**：工具/模型。
+
+## r1111C · 偏好不是"放进上下文就生效"：几轮后会衰减，关键指令要在提问附近重述（来源：docs.openclaw.ai/concepts/memory-architecture 7,281B 与 concepts/user-model 16,343B，2026-12-05 实拉；原文引 PrefEval, ICLR 2025）
+
+- **★"存在于上下文"与"这一轮会照做"是两件事**：基准显示，偏好仅作为上下文存在时，模型在几轮后就不再应用；把相关指令**重述在 query 附近**，比更重的检索或自我批评更能恢复遵守度。→ 判据：长会话里"开头写过"不是生效证据；要按轮验收偏好的实际遵守，而不是检查文件里有没有这条。
+- **★偏好条目写成祈使句 + 状态，变更就地取代**：`USER.md` 条目用 "Always / Never / Prefer" 表达，不写"用户曾说"的观察；每条带观察日期与 active/superseded 状态；偏好变化**重写原条目**，绝不追加一条相反的——append-only 的偏好历史会让模型从过期值作答。→ 判据：偏好库的典型故障是"新旧两条并存"，不是"忘了改"；检测方式是同一偏好是否只有一个 active 条目。
+- **★超预算整份不注入，不截半**：个人偏好文件必须整体落在 4,000 字符 bootstrap 预算内，超限则整份省略并告警，而不是部分注入。→ 判据：半份偏好比没有更危险——用户以为生效，实际丢了若干条；预算检查要在写入侧做，不要留给装载期。
+- **提升层**：工作流（长会话指令保鲜）/ 模型（近场重述）。触发词：PrefEval、偏好几轮后失效、query 附近重述、祈使句偏好、active/superseded、就地取代、append-only 偏好历史、4000 字符预算、超限整份省略。

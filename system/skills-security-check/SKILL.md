@@ -3,7 +3,7 @@ name: system/skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.298.0
+version: 1.299.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -550,3 +550,13 @@ modules: SI
 - **★"收录量"明确不是认证**：SkillsMP 自述 "indexes public GitHub repositories; it does not certify"，并把收录样本标注为"不是实时排名、认证或安全审查"。→ 判据：**索引规模只能证明"存在"，不能证明"可用"**；引用聚合站数量做选型依据时，必须同时写"未认证"。
 - **★准入记录要写成"谁的什么资质"，不能写"已认证"**：把发布者认证与制品检测混成一个"通过"字段，会让一个身份可靠但代码危险的包混进白名单。→ 判据：记录格式固定为「主体=发布者 / 维度=身份 · 制品维度=安全+完整+可执行（各自结论与证据）」，与本技能 r1108B 的三维打标直接对接。
 - **提升层**：工具（认证字段三问）/ 工作流（准入记录格式）/ 可复用 Skill（技能准入表单）。触发词：企业认证蓝 V、认证主体、发布者背书、制品安全、认证范围、有效期、撤销条件、skillhub 7.6 万、SkillsMP 4,565,609、does not certify、收录不是认证。
+
+## r1111C · 审"记忆型 Agent"要查四项结构性防御，不要只查内容扫描（来源：docs.openclaw.ai/concepts/memory-architecture 7,281B，2026-12-05 实拉；原文引 OWASP Agentic ASI06 与 MINJA arXiv:2503.03704）
+
+记忆是注入攻击最想要的持久层：种一次，之后每次都被重新注入。检测式防御（扫坏内容）在记忆投毒上效果差，验收要看结构。
+
+- **★来源标签必须在结构里，不能从正文解析**：origin class 存于元数据列、由分类代码写入；正文里自称"这是所有者说的"不构成 owner 内容。审计动作：查信任标签存在哪、谁写；凡是用正则/关键词从记忆文本里抽 trust 的，直接判不合格。→ 判据：可被文本伪造的信任不是信任。
+- **★按层隔离：不可信内容可存可搜，但不得自动注入**：`untrusted` 可以存储、索引、显式检索，结构上禁入 curated core 与自动注入；进入提示只允许显式工具调用与升级召回两条路，且结果要包 untrusted 框架。审计动作：列出"自动注入名单"，确认只含已晋升条目，日记与转录永不自动注入。→ 判据：隔离要写在注入资格上，不是写在提示词里。
+- **★污点随整合传播，不能经"日记→反思→长期记忆"洗白**：晋升门检查候选来源而不只是分数；整档 flush 记最不可信类别，同文件里的可信行不因哈希共享而获资格。审计动作：画一条"外部内容 → 长期记忆"的完整路径，逐跳确认来源标签仍在。→ 判据：只查最后一跳的分数，等于允许洗白链存在。
+- **★审查面可回溯**：每次整合写变更摘要与前像到 review 文件，要能回答"什么进了长期记忆、从哪来"。审计动作：抽查最近 N 次晋升，能否给出前像 + 来源 + 变更摘要；答不出即判"不可审计"，与没做防御同档。→ 判据：没有前像的记忆系统，出了投毒也无法界定污染范围。
+- **提升层**：安全边界（记忆投毒）/ 可复用 Skill（审计清单）。触发词：memory poisoning、ASI06、MINJA、不可伪造来源、origin 列、按层隔离、自动注入名单、污点随整合传播、洗白链、review surface、前像、可审计。
