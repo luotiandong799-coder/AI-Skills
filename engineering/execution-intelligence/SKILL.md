@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.5.0
+version: 1.6.0
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -207,3 +207,14 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★"改状态"和"通知下一棒"必须原子：先写 outbox，再投递**：Transactional Outbox 把业务表更新与待发消息放进**同一个本地事务**，再由独立 relay 投递；relay 崩溃后重发会导致重复投递，消费端必须按 message id 幂等去重。→ 判据：**多 agent 的交接消息不能"更新完状态再另发一条"**；两步之间崩溃就是丢棒，反过来重试就是重复执行。**提升层**：工作流（交接协议）/ 工具（outbox 表）。
 
 **来源与判非**：Temporal 三页（Understanding / Workflow Execution / Detecting Activity failures）与 microservices.io Outbox 均为一手文档；LangGraph Durable execution / Interrupts 为一手文档；Microsoft Agent Framework 概览确认 workflows 提供 checkpointing 与 human-in-the-loop request/response。判非：`Saga`/`补偿不是回滚`/`point of no return` 已在 §十一 r734C 落地，本节不重复；`幂等` 已多节覆盖，本节只写"重放导致的重复"这一新触发面。
+## r1118B · 多 agent 扇出的并发闸门：显式上限、三维配额、背压卡生产者、熔断半开（来源：AWS Step Functions《Map workflow state》《What is Step Functions》、Anthropic《Rate limits》、AWS Architecture Blog《Exponential Backoff and Jitter》、Azure Durable Functions《Performance and scale》、Azure Architecture Center《Circuit Breaker》《Queue-Based Load Leveling》《Retry pattern》、Temporal《Task Queues》，2026-12-06 r1118B 实拉）
+
+- **★扇出并发是显式配置，不是"能起多少起多少"**：Step Functions Map 的 Inline 模式最多 40 个并发迭代、输入上限 256 KiB、执行历史 25,000 条，且迭代历史计入父工作流；Distributed 模式可到 10,000 个并行子工作流，每个子执行有独立历史。→ 判据：**先算父账本容量（事件数/载荷）再定 fan-out 宽度**；超过 40 路或父历史将爆，就改分布式子执行或分层扇出，否则父工作流先挂。**提升层**：工作流（拓扑）/ 工具（容量核算）。
+- **★执行语义先定，再谈重试**：Step Functions Standard 是 exactly-once、可跑一年；Express 是 at-least-once、上限 5 分钟。→ 判据：**选 at-least-once 通道就必须给每个子 agent 幂等键**（同一任务重复跑结果一致）；要"绝不重复副作用"只能走 exactly-once 通道并接受更低吞吐。**提升层**：工作流（语义选择）。
+- **★限流是三维 token bucket，且有一类 429 不可重试**：Anthropic 按 RPM / ITPM / OTPM 三个维度限流，采用 token bucket 连续补充；`cache_read_input_tokens` **不计入 ITPM**（缓存命中等于提高有效吞吐）；普通 429 带 `retry-after`，但"月度花费上限"触发的 429 **没有 retry-after**，SDK 自动重试也会一直失败，需靠 `error.details.error_code`（如 `enforced_spend_limit_reached`）区分。→ 判据：**多 agent 共用一个 key 时，先按三维配额分配预算；遇 429 先看 retry-after 与 error_code，配额耗尽型立即停派并把任务排队到重置，而不是让每个 agent 各自重试**。**提升层**：工具（配额判定）/ 工作流（预算分配）。
+- **★同时启动会被"ramp limit"打回，重试风暴成本是平方级**：Anthropic 明示用量骤增也会触发 429；AWS 的 OCC 模拟显示无退避时 N 个客户端争用，总工作量随 N² 增长、完成时间随争用线性增长，全抖动（full jitter）把重试峰值摊平。→ 判据：**N 个子 agent 同时开跑要加启动抖动；重试必须带 jitter 且设全局重试预算**，否则一次限流会被放大成自我 DDoS。**提升层**：模型/工具（退避策略）/ 工作流（启动编排）。
+- **★背压要卡在生产者，autoscaling 不等于限流**：Queue-Based Load Leveling 逐字——"Autoscaling without bounding consumers' aggregate downstream rate only moves the overload to downstream dependencies"；平均生产速率超过消费速率时队列只增不减、延迟持续上升，应在生产者侧削峰或丢工作；坏消息进死信队列防堵队；多数队列是 at-least-once，消费端必须幂等。→ 判据：**并发上限按下游容量设，不按 agent 数量设**；队列深度是背压信号，不是"再多开几个 agent"的信号。**提升层**：工作流（背压点）/ 工具（死信与水位）。
+- **★熔断是整队共享的状态机，半开只放探针**：Circuit Breaker 三态 Closed（计近期失败，超阈值转 Open）→ Open（立即失败，起计时器）→ Half-Open（只放少量请求试探；成功回 Closed 并清零，失败回 Open 并重启计时）。官方强调半开是为了"防止恢复中的服务被突然的请求洪水再次打垮"，且 Retry 要能识别熔断异常、不要继续重试。→ 判据：**某个模型/工具连续失败时，熔断要挂在整个团队共享的依赖上**，而不是每个 agent 各自重试；半开探针数量单独设上限。**提升层**：工具（共享熔断器）/ 工作流。
+- **★协调者只做决策，副作用与重活放执行者；fan-in 是单点**：Azure Durable 明确 orchestrator 会重放，禁止 CPU 密集、I/O、阻塞与多线程，这些必须放 activity（无状态、可水平扩）；fan-out 可并行，**fan-in 在单个 orchestrator 实例上跑**，量大时要拆 sub-orchestration；每 worker 的并发上限只限本地、不限总吞吐，某些情况下降低单 worker 并发反而因触发扩容而提高总吞吐。→ 判据：**主 agent 里不要跑长工具调用**；汇总步是瓶颈就分片汇总再二次归并。**提升层**：工作流（职责切分）。
+
+**来源与判非**：以上均本轮一手实拉（AWS/Anthropic/Azure/Temporal 官方文档与官方博客）。判非：`指数退避` 与 `幂等` 已在 r734C/§十一 出现，本节只采"三维配额 + 不可重试 429 + 平方级重试成本 + 生产者侧背压"这些新触发面；Temporal 任务队列的"poll 时才取、有闲才取"与本节"背压卡生产者"同源，不单列。OpenAI rate-limits 页本轮只返回导航壳、Google Cloud Tasks 页返回 site not supported，二者**未采任何数字**。
