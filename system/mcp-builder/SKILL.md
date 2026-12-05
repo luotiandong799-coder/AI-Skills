@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.55.0
+version: 1.56.0
 module: OI
 modules: OI
 ---
@@ -708,3 +708,11 @@ Load these resources as needed during development:
 - **★服务器 MUST 实现 `server/discover`，客户端调用是可选的**：请求除标准 `_meta`（`protocolVersion`、`clientInfo`、`clientCapabilities`）外无参数；响应给 `supportedVersions`、`capabilities`、`serverInfo`、可选 `instructions` 与 `ttlMs`/`cacheScope`。客户端可以不调、直接发任意 RPC 并处理 `UnsupportedProtocolVersionError`；但 **stdio 没有每请求 HTTP 状态码**，同时支持新旧协议时 **SHOULD** 先发 `server/discover` 再按结果回退。→ 判据：一次 discover 换掉 tools/list + prompts/list + resources/list 三次探测；stdio 兼容探测没有状态码可用，只能靠发现请求先探。
 - **★`serverInfo` 是自报且未经协议验证**：客户端 **SHOULD NOT** 据此改变行为，**SHOULD NOT** 用于安全决策，只作展示、日志与排障。响应里的 `instructions` 是给 LLM 的自然语言提示，属于**服务器提供的数据**，不能升级成系统指令。→ 判据：聚合网关的消歧前缀不能拿 `serverInfo.name` 当唯一键（同名自报可撞）；把服务器自述当权限依据，等于让被接入方给自己定身份。
 - **提升层**：工具（客户端接入顺序）/ 安全边界（自报身份不可信）。触发词：server/discover、supportedVersions、UnsupportedProtocolVersionError、stdio backward compatibility、capabilities 一次取全、serverInfo 自报、instructions 是数据、ttlMs、cacheScope。
+
+## r1112A · 资源缺失的错误是契约：-32602 + 非空 contents，客户端还要兼容 -32002；https:// 只在客户端能直取时用（来源：modelcontextprotocol.io/specification/2026-07-28/server/resources 全文，2026-12-05 实拉）
+
+- **★资源不存在 MUST 回 `-32602`（Invalid Params），且 MUST NOT 回空 `contents` 数组**：空数组有歧义——可能是"资源存在但无内容"，也可能是"不存在"；客户端 SHOULD 兼容旧版 `-32002` 作为 not found。→ 判据：把"查无此物"写成空列表，调用方就分不清"空文档"和"文档不存在"，重试与建默认值都会走错分支。
+- **★`https://` 只在"客户端能自己取"时用**：服务器 SHOULD 优先自定义 scheme，即使它自己是经互联网下载内容；`file://` 可挂 XDG MIME（如 `inode/directory`）表示目录类资源。→ 判据：用 `https://` 等于把读取权交给客户端，可能绕开服务端鉴权与审计；需要鉴权、转换或计费时必须自定义 scheme。
+- **★`resources/read` 与 `prompts/get` 都可返回 `InputRequiredResult` 走多轮往返**：重试要带 `inputResponses`，服务端给了 `requestState` 也要原样带回。→ 判据：把"需要补授权/补路径"设计成错误码，客户端只能整次重来；设计成输入请求才能原地续跑。
+- **★列表集合只随"每请求授权"变化，不随连接状态变化**：`resources/list` / `prompts/list` 的集合 MAY 为空、MAY 随时间变，但 MUST NOT 随连接或同连接其他请求变化；按 scope 裁剪必须走每次请求携带的凭据。→ 判据：把"这次会话里发生过什么"当成增删资源的依据，直接违反规范；`cacheScope: private` 的结果不得跨授权上下文复用。
+- **提升层**：工具（资源契约）/ 安全边界（读取权归属）。触发词：-32602、-32002、empty contents、resource not found、https scheme、custom URI scheme、InputRequiredResult、requestState、per-request credentials。
