@@ -3,7 +3,7 @@ name: system/skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.297.0
+version: 1.298.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -541,3 +541,12 @@ modules: SI
 - **★技能可见性、编辑权、所有权是三件独立的事**：工作坊技能只对所属 agent 可见（`<state>/agents/<id>/agent/workshop-skills`）；跨 agent 使用必须显式发布到托管库；"share with team" 只给可见权不给编辑权；转移到团队是单独的所有权动作。→ 判据：权限矩阵至少三列（可见 / 可编辑 / 可转移），只写"共享了"无法判断别人能不能改；一个 agent 学到的技能不会自动变成团队资产，这是有意的隔离而不是缺陷。
 - **★摘牌与删除的语义要能回答"在用的会话怎么办"**：被摘牌的资源从目录消失、不能用于新建引用；已固定会话保留可运行字节，直到最后一个有效引用消失才回收；不能只删技能的最后一个在架版本（返回 400），要清空就删整个技能。→ 判据：删除前先查"在架版本数 + 活跃会话引用数"；只删版本以为等于下线，会在有活跃引用时被拒或留下半删状态。
 - **提升层**：工具（安装策略闸、权限矩阵）/ 工作流（入口图审查、摘牌检查）/ 可复用 Skill（准入与下线检查单）。触发词：installPolicy、安装前策略、四种安装入口、上传归档默认关、allowUploadedArchives、工作坊隔离、可见/可编辑/可转移、share with team、托管库发布、摘牌、最后在架版本、活跃引用回收。
+
+## r1109C · 认证徽章先问"认证的是谁"：发布者背书不等于制品安全（来源：skillhub.tencent.com 2026-12-05 实拉 + skillsmp.com 2026-12-05 实拉）
+
+市场页把"企业认证""已收录""已审核"放在同一个视觉层，读者很容易把三种不同的东西读成一句"这个技能是安全的"。
+
+- **★企业认证蓝 V 认证的是发布者身份，不是技能**：Tencent SkillHub 的蓝 V 文案是"完成企业认证，Skill 带蓝 V 上线，好工具自带信任感"——认证对象是企业主体，认证内容是身份资质，"好工具"只是修辞。→ 判据：看到徽章先问三个字段：**认证主体**（发布者/制品）、**认证范围**（身份/安全/可执行）、**有效期与撤销条件**；三者缺一就不能写进准入结论。
+- **★"收录量"明确不是认证**：SkillsMP 自述 "indexes public GitHub repositories; it does not certify"，并把收录样本标注为"不是实时排名、认证或安全审查"。→ 判据：**索引规模只能证明"存在"，不能证明"可用"**；引用聚合站数量做选型依据时，必须同时写"未认证"。
+- **★准入记录要写成"谁的什么资质"，不能写"已认证"**：把发布者认证与制品检测混成一个"通过"字段，会让一个身份可靠但代码危险的包混进白名单。→ 判据：记录格式固定为「主体=发布者 / 维度=身份 · 制品维度=安全+完整+可执行（各自结论与证据）」，与本技能 r1108B 的三维打标直接对接。
+- **提升层**：工具（认证字段三问）/ 工作流（准入记录格式）/ 可复用 Skill（技能准入表单）。触发词：企业认证蓝 V、认证主体、发布者背书、制品安全、认证范围、有效期、撤销条件、skillhub 7.6 万、SkillsMP 4,565,609、does not certify、收录不是认证。

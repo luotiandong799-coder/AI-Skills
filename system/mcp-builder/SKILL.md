@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.50.0
+version: 1.51.0
 module: OI
 modules: OI
 ---
@@ -651,3 +651,13 @@ Load these resources as needed during development:
 - **★面向 agent 的 CLI 六件套**：稳定且可组合的 flags（不随版本随意改名）、`--help` 带可直接复制的示例、stdin/stdout 可管道、错误机器可读且用非零退出码区分类型、幂等/可重入（同命令重复执行不产生重复副作用）、破坏性操作提供 `--dry-run`。→ 判据：**agent 只读 `--help` 能不能构造出一次正确调用**；不能就说明帮助里缺示例或缺默认值说明。错误信息要告诉调用方"下一步做什么"，不是只回一段堆栈。
 - **★工具集要有"精简档"**：只做基础任务时暴露缩减工具面（如 `--slim`），完整能力再开全量。→ 判据：工具数量本身会稀释选择准确率；按任务档位裁剪工具面，比在提示里写"不要用某工具"更可靠。
 - **提升层**：工具（参数契约、CLI 可用性）/ 可复用 Skill（工具设计检查单）。触发词：$fromAI 四件套、key 1-64、参数是提示不是引用、defaultValue、固定前缀写在表达式外、CLI for agents、--help 带示例、管道、机器可读错误、退出码、幂等、dry-run、slim 工具集。
+
+## r1109C · 把工作流暴露成 MCP 工具：默认全开与 owner 凭据内嵌是两个前置风险（来源：docs.langflow.org/mcp-server 2026-12-05 实拉）
+
+"把 flow 变成 tool"只需要一个开关，但开关背后的默认值决定了暴露面与凭据归属。
+
+- **★能暴露的前提是"有输出口"**：flow 必须带 Chat Output 组件才能作为 MCP tool 提供；没有输出组件的 flow 无法被工具化。→ 判据：暴露清单先按"是否有稳定输出"筛一遍；拿内部中间步骤直接当工具，返回结构不可控。
+- **★项目一建立就自动进 MCP 配置，项目内 flow 默认全部成为工具**：Langflow 在创建项目时自动把项目加入 MCP server 配置，并让项目内 flows 可用作 tools；要收窄必须进 Edit Tools 逐个取消勾选。→ 判据：**默认全开是暴露面风险**——先列"应该暴露哪些"再关掉其余，而不是建完项目直接对外；内部调试 flow 不该出现在工具目录里。
+- **★生成的客户端配置内嵌的是项目 owner 的 API key，即使开了 auto-login**：默认 API key 认证下，生成的配置里带的是项目所有者的凭据；把这份配置贴给别人=把 owner 权限交出去。→ 判据：对外分发前把 key 换成受限 service key（只读/单项目/可轮换），并登记"谁拿过这份配置"；auto-login 不是免认证。
+- **★传输方式要显式收敛**：默认 streamable HTTP（`/streamable`），SSE 作为回退；只保留一种要显式关闭 legacy SSE。→ 判据：暴露面清单里同时写"协议 + 路径 + 认证方式"；两种传输都开着，等于多一个未登记的入口。
+- **提升层**：工具（暴露面与凭据）/ 工作流（工具目录评审）。触发词：flow as MCP tool、Chat Output 必需、项目自动加入、默认全部暴露、Edit Tools、owner API key 内嵌、auto-login 不等于免认证、service key、streamable HTTP、SSE 回退、关闭 legacy。
