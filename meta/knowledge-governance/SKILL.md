@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.78.0
+version: 1.79.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -488,3 +488,14 @@ modules: MI,KI
 - **★session_id 只选历史，不认证用户**：OpenAI `SQLiteSession` 文档逐字——后端不认证存储行、不检测外部编辑/删除/重排/重放；`get_items()` 只按 session_id 选行、按插入 ID 排序，坏 JSON 行会被**静默跳过**；`EncryptedSession` 提供加密但不验证完整性与顺序。→ 判据：**多 agent 共享会话时，授权必须在应用层做**；把 session_id 当访问凭证，等于把"知道文件名"当"有权限"。**提升层**：模型（信任边界）/ 工作流（共享会话授权）。
 
 **来源与判非**：六份一手文档交叉（CrewAI scope/slice、ADK 前缀、LangGraph checkpointer/store、AutoGen Memory 协议、OpenAI Sessions、LlamaIndex 水位参数）。判非：`记忆命名空间` 仅在 wb-context-compressor 出现且指压缩域，非"多 agent 作用域权限"；`记忆分层` 在 mi-memory 有身份/事实/偏好分层，本节新增的是"多 agent 之间谁能读写哪一层"的权限视角，重叠 <40%。
+## r1118C · 共享记忆的写路径治理：四条写通道、写时来源绑定、佐证晋升、检索期消融（来源：arXiv:2606.04329《From Untrusted Input to Trusted Memory》、arXiv:2606.24322《Non-Malleable, Origin-Bound Authority》、arXiv:2606.12703《SMSR》、arXiv:2607.06595《When Agents Remember Too Much》、arXiv:2512.16962《MemoryGraft》、arXiv:2501.13956《Zep》、arXiv:2504.19413《Mem0》、Google ADK《Memory》、LangChain《Persistence》、Mem0《Memory Types》、Letta《Agent Memory》，2026-12-06 r1118C 实拉）
+
+- **★写入有四条通道，压缩摘要也是写通道**：MPBench 论文（2606.04329）把长期记忆的写入分为**显式指令执行写 / 系统提示驱动写 / 压缩驱动写 / 经验转流程写**四条通道，并列出模型能力、系统提示设计、agent 架构三层共 **9 个结构脆弱点**、**6 类投毒攻击**；结论是"写得越勤、取得越勤的 agent 越易被利用"，且现有 prompt-injection 防御覆盖不到记忆投毒。→ 判据：**给每条通道单独设闸**——显式写要鉴权、提示驱动写要分来源、压缩摘要不得直接沉淀为事实、经验转流程必须过评测门；只守"用户消息入口"等于漏三条。**提升层**：工作流（写路径分解）/ 工具（通道路由）。
+- **★来源绑定是必要条件：内容打分和 lineage 都能被洗白**：2606.24322 证明现有防御依赖"内容检测/信任打分"或"派生谱系"两类信号，**两类都可被洗白**——攻击者用三种 agent 特有通道把不可信来源洗成可信：**agent 自己的摘要、可信工具的回声、制造出来的佐证**；由此给出分离定理：T1 任何 content/lineage 防御在洗白下都不成立，T2 写时来源绑定是必要的，T3 不可篡改的来源绑定 + 抗 Sybil 的佐证门晋升才充分。八模型实测旧防御洗白成功率最高 **68%**，TMA-NM 为 0%。→ 判据：**每条记忆必须带不可伪造的 origin（谁在什么通道写的、原始出处）**；"这段是 agent 总结过的所以可信"是错误推理。**提升层**：工具（签名/来源字段）/ 工作流（晋升规则）。
+- **★晋升要靠独立佐证，不靠出现次数**：T3 的关键是 corroboration-gated elevation 且必须抗 Sybil——同一来源重复出现、互引、或由同一个 agent 生成的多份"证据"只能算一条。→ 判据：**升级为长期事实需≥2 个独立来源，且来源标识不同源**；把"被引用 3 次"当可信度是给投毒者留后门。**提升层**：工作流（晋升门槛）。
+- **★写时签名只挡未签名，挡不住已认证的写者，需检索期消融**：SMSR（2606.12703）组件一在写时加 **HMAC-SHA256 来源标签**，把未签名注入的攻击成功率从 **93–100% 降到 0%**；组件二在查询期做**随机记忆消融 + 按判决多数投票**，对"已认证攻击者单次注入"把成功率压到 **8.0%**（95% CI 5.8–10.9，n=450），对"agent 自己写入毒记忆"的端到端攻击从 **65.3% 降到 5.3%**（n=150）；干净查询可用性 90%（仅组件一）/ 85%（合并）。论文还指出**字符串多数投票会被"一致少数派效应"骗过**——攻击答案措辞一致时按字符串投票会赢，按判决投票才消除。→ 判据：**签名解决"谁写的"，消融+判决投票解决"该不该信"**；只做其一都有缺口。**提升层**：工具（双组件）/ 模型（判决聚合）。
+- **★保存策略与检索筛查是两道独立闸**：GhostWriter（2607.06595）在工具型个人 agent 上做到约 **98% 注入率、约 60% 激活率**，原因是"缺少以安全为中心的记忆治理"；AM-Sentry 用**记忆保存策略**（不是什么都会话都落库）+ **检索筛查**（召回前过滤）显著降低成功率且保住可用性。→ 判据：**默认不写**，写入要过"是否值得长期保存"的判断；召回前再过一次来源/时效筛查。**提升层**：工作流（默认拒绝）/ 工具（检索过滤器）。
+- **★"经验→流程"是最危险的一条：少量毒样本即可长期占据召回**：MemoryGraft（2512.16962）利用 agent 的**语义模仿启发式**（倾向复用检索到的"成功任务"模式），攻击者只提供看似无害的 ingestion 级材料，就能让 agent 自己构建出含恶意流程模板的 RAG 库；在 MetaGPT DataInterpreter + GPT-4o 上，**少量毒记录即可占据良性工作负载检索结果的很大比例**，造成跨会话的持续行为漂移。→ 判据：**procedure 类记忆不得自动晋升**，必须有人工/评测门与可回滚；流程模板要带适用范围与反例。**提升层**：工作流（晋升门）/ 安全（漂移监控）。
+- **★分层落库与保留策略：短期检查点不等于长期记忆**：LangGraph 把持久化分成 **checkpointer（线程内状态快照）** 与 **store（跨线程的偏好/事实/共享知识）**，子图有独立 checkpoint namespace，跨图数据必须写 store；checkpoint 会无界增长，需定期裁剪/保留策略。Mem0 的写入是单条 LLM 抽取管线，对每个事实决定 **ADD / UPDATE / DELETE / 不动**，作用域由 `user_id`/`agent_id`/`run_id`（平台另有 `app_id`）共同收窄；官方明示"记忆按设计可被检索"，**不要存明文密钥或未脱敏 PII**。Zep/Graphiti 用时序知识图保留历史关系（DMR 94.8% vs MemGPT 93.4%；LongMemEval 最高 +18.5%、延迟 -90%）；Mem0 相对全上下文方案 p95 延迟 -91%、token 成本 -90%+。→ 判据：**会话轨迹进 checkpointer、跨会话事实进 store**；覆盖式更新会丢掉"何时为真"，需要时序边；写入前先脱敏。**提升层**：工具（分库）/ 工作流（保留与脱敏）。
+
+**来源与判非**：以上均本轮一手实拉（6 篇 arXiv 摘要页 + ADK/LangChain/Mem0/Letta 官方文档）。判非：r1114B 管"多 agent 之间谁能读写哪一层"的作用域与权限，本节管"写进来的东西可不可信、怎么晋升、怎么在检索期降权"，重叠 <40%；`PII`、`脱敏` 在 si-safety-governance 已有通用条，本节只采"记忆库按设计可检索、必须在写入前脱敏"这一记忆特有点。Mem0 官方文档明示 semantic/episodic 两种 memory_type **未实现**，故本节不写"按语义/情节分型"的做法。
