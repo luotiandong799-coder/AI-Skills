@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CWE-502、pickle、gadget chain、allowlist、Origin/Referer。原型污染、prototype pollution、CWE-1321、JSON Schema。质量分配、mass assignment、CWE-915、DTO。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、X-Forwarded-Host、子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、证书校验、CWE-295、CWE-297、CWE-299、SAN、hostname mismatch、证书吊销、HPKP、pinning。DNS重绑定、DNS rebinding、PNA、Host白名单。DPoP、持有证明、sender-constrained、cnf、jkt、ath、nonce降级、dpop_jkt。WebAuthn、FIDO2、passkey、rp.id、phishing-resistant。CSWSH、跨站WebSocket劫持、Origin头校验。
-version: 2.27.0
+description: 全链路攻击面检测与执行门禁（SI 攻击面载体）。在所有对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖读取、传递、调用、输出全链路。扫描提示注入、外泄、权限、工具中毒、危险代码、供应链、过度代理、记忆中毒，给风险评分与"可否安装/执行"门禁。红线总纲走 `si-safety`，引用审计走 `skills-security-check`。 触发：OIDC 信任策略、sub 条件键、CI 联邦身份。BOLA、IDOR、对象级授权、CWE-639。转述授权、同名冒充、缺口粉饰、CWE-502、pickle、gadget chain、Origin/Referer。原型污染、prototype pollution、CWE-1321、JSON Schema。质量分配、mass assignment、CWE-915、DTO。CORS、跨源资源共享、ACAO、Origin 反射、null origin、Vary: Origin、SOP。开放重定向、CWE-601、returnUrl、点击劫持、Clickjacking、frame-ancestors、X-Frame-Options、DoubleClickjacking。XXE、XML外部实体注入、CWE-611、DOCTYPE、参数实体、blind XXE、XInclude。Log4Shell、JNDI注入、CVE-2021-44228、LDAP远程加载。ReDoS、CWE-1333、正则拒绝服务、会话固定、CWE-384、strict、Web缓存投毒、cache poisoning、cache key、unkeyed header、子域接管、subdomain takeover、悬挂DNS、dangling CNAME、TTL、证书校验、CWE-295、CWE-297、CWE-299、SAN、pinning。DNS重绑定、DNS rebinding、PNA、Host白名单。DPoP、持有证明、sender-constrained、cnf、jkt、ath、nonce降级、dpop_jkt。WebAuthn、FIDO2、passkey、rp.id、phishing-resistant。CSWSH、跨站WebSocket劫持、Origin头校验。 CRLF注入、HTTP响应拆分、CWE-113、header注入、解码后白名单校验。
+version: 2.28.0
 module: SI
 modules: SI,EI
 ---
@@ -484,11 +484,7 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 **独点3** 三条最易踩的陷阱：①**预生成攻击**（能控制客户端的人可挑未来 `iat` 预签一批 proof 外带到无密钥机器，此时证明的只是「持有 proof」而非「持有密钥」；不可预测的服务端 nonce 破之——按期换 nonce 就把 proof 寿命钉死；`ath` 再把预生成 proof 限制在 access token 生命周期内；不用 nonce 就不该发长期 DPoP 令牌）。②**Bearer 降级**（同时支持 DPoP+Bearer 的资源服务器必须拒收「以 bearer 方案提交的 DPoP 绑定令牌」，否则盗到令牌改用 Bearer 头即绕过证明）；③**客户端上下文不可信代码**（XSS/RCE 能在客户端在线时现签任意 proof，非导出密钥存在硬件/软件模块只能防外带、不能防在线滥用；SPA 用 SubtleCrypto 生成 non-exportable 密钥 + IndexedDB 存 CryptoKeyPair 引用降低外泄面）。另 `dpop_jkt` 授权请求参数把授权码绑到 DPoP 密钥实现全流程端到端绑定，可与 PKCE 叠加但仅当每个授权请求用唯一密钥才有等价防护；PAR 场景两种传密钥方式都须支持且不一致即拒。与 §r795K JWT 验签（alg 白名单/kid 注入/claims 时序）、§r838A 证书校验分工：那两条管「验签与验人」，本条管「令牌绑到持有密钥 + 重放检测」。
 **来源与判非**：IETF RFC 9449（datatracker.ietf.org/doc/rfc9449 + rfc-editor.org/rfc/rfc9449.pdf + datatracker?include_text=1，WebFetch 200 全文逐字：摘要/§2 目标/§4.1-4.2 DPoP 头与六 claim/§4.3 校验/§6.1-6.2 cnf.jkt 与 introspection/§7.1-7.2 DPoP 方案与 bearer 降级/§8-9 两种 nonce/§10-10.1 dpop_jkt 与 PAR/§11.1-11.9 安全考虑）——第一独立域·官方标准一手；Okta Developer（developer.okta.com/docs/guides/dpop/nonoktaresourceserver/main + blog/2024/09/05/dpop-oauth + blog/2024/09/10/angular-dpop-jwt + blog/2024/10/23/dpop-oauth-node，WebFetch/WebSearch 2026-12-02 全文逐字：jti 强制/iat 阈值/DPoP-Nonce 24h 轮换/use_dpop_nonce 握手/non-exportable 密钥/httu+htm 约束）——第二独立域·厂商实现一手。判非：全库 SKILL.md / module-memory 对 `DPoP`/`持有证明`/`proof of possession`/`sender-constraining`/`cnf`/`jkt`/`ath`/`dpop_jkt` **0 专节**（`§23 转述授权防伪三角`是授权来源真伪异命题；`§14 OIDC 信任策略`管 Condition 块非令牌绑定）；豆包自留地 WB 0 落地。按 rules/07「优＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
-## r889A · WebAuthn / FIDO2 无密码认证：把密码换成公私钥+源绑定，钓鱼站拿到也用不了（SI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r889A_WebAuthn无密码认证.md`）
-
-**独点1** 密码三缺陷（可钓鱼/可撞库/服务端存共享秘密）；WebAuthn 为每站建 credential，私钥留设备、公钥+随机 ID 送服务端，服务器收不到秘密⇒数据库不再是目标。challenge 必须服务端随机防重放。FIDO2=WebAuthn(浏览器 API)+CTAP(客户端到认证器)。
-**独点2** Scoped 属性是防钓鱼核心：credential 只在注册 origin 有用，rp.id 必须是当前域子集，钓鱼站域名不符拿不到有效 assertion；验签四件=签名+challenge+origin/rpId+signCount。phishing-resistant 是设计属性非「多一因素」。
-**独点3** synced vs device-bound 两形态（前者靠 provider 恢复、后者最高保障不可导出）；UV 是 RP 可选请求；无共享秘密≠端点无风险（XSS/RCE 仍可滥用）。报四件=形态/UV/rp.id/ signCount。80% 与 99.99% 为厂商立场数据。
+## r889A · WebAuthn / FIDO2 无密码认证（全文下沉 `references/r889A_WebAuthn无密码认证.md`）
 
 ## r892A · CSWSH 跨站 WebSocket 劫持：握手只靠 cookie 时的双向 CSRF（SI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r892A_CSWSH跨站WebSocket劫持.md`）
 
@@ -496,3 +492,9 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 **独点2** `Sec-WebSocket-Key` 头是防缓存代理错误的随机值，**不用于认证/会话**，不可误当 CSRF token；判定只看会话凭证是否仅 cookie。
 **独点3** 防御=握手校验 `Origin` 白名单（MDN 逐字「effective against Cross Site WebSocket Hijacking」，不匹配返 403；缺 Origin 头应拒，非浏览器客户端可伪造故只挡浏览器侧跨站页面）+ 不可预测 token 作纵深；握手可信≠消息层任意动作可执行，须逐条授权。与 §r862B CSRF（HTTP 请求层）、§r838A 证书校验分工，本条专管 WS 握手跨站劫持面。
 **来源与判非**：一手1 PortSwigger Web Security Academy《Cross-site WebSocket hijacking》WebFetch200 全文逐字（定义/双向/判定/Key 非认证/lab）；一手2 MDN《Writing WebSocket servers》WebFetch200 全文逐字（Origin 头防 CSWH/非浏览器可伪造/Sec-WebSocket-Accept 派生）。全库 SKILL/module-memory 对 WebSocket/CSWSH/跨站WebSocket劫持 0 专节（其他命中均浏览器自动化异命题）；豆包自留地 WB 0 落地。
+
+## r894A · CRLF 注入 / HTTP 响应拆分（CWE-113）：不可信数据写进 header 前未中和 CR/LF（SI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r894A_CRLF注入HTTP响应拆分.md`）
+**独点1** CWE 原文「does not neutralize or incorrectly neutralizes CR and LF characters before the data is included in outgoing HTTP headers」；CR=`%0d`/`\r`、LF=`%0a`/`\n`，HT(`%09`)/SP(`+`/`%20`) 亦可利用，连续两个 CRLF 结束头部构造体⇒攻击者控制第二条完整消息。CWE 4.8 起同条覆盖 HTTP Request/Response Splitting 两别名；后果含缓存投毒/XSS/跨用户污损/页面劫持（Integrity+Access Control）。与 §r804C 请求走私（前后端请求边界分歧）分工，本条管 header 数据未中和这一更上游根因。
+**独点2** 四环节链=注入(`url=a%0d%0aSet-Cookie:…`)→拆分→投毒(缓存键只含 URL 不含头，会话固定)→利用。**过滤 `%0d%0a` 不够**：`%250d%250a` 双重编码、`\u000d\u000a`、`%E5%98%8A%8D` UTF-8 变体均绕；验收拿同一分隔符另一表示去撞。observed CVE：CVE-2020-15811（substring 搜 TE→request splitting+缓存投毒）、CVE-2021-41084、CVE-2004-2146。
+**独点3** CWE 四缓解=避免非验证输入进 header /「accept known good」不靠 denylist / 显式 output encoding 防下游编码误判 / 先解码规范化再校验且不重复解码(CWE-180/174)。五层落地：后端写入点白名单（唯一根因修复）→应用端口仅回环→Nginx `map $request_uri` 编码命中返 400→ModSecurity phase1/2→`proxy_no_cache` 禁缓存 Set-Cookie 响应。SAST source→sink 检出(Effectiveness High)。不防=内网直连绕 Nginx、已解码变量二次写头。报四件=写入点白名单/解码后校验/缓存禁 Set-Cookie/入口编码检测。
+**来源与判非**：一手1 MITRE CWE-113 官方页 WebFetch200 全文逐字（CWE 5.0 2026-10-28 / 四缓解 / 8 CVE / 4.8 扩展）；一手2 卫方智能《CRLF 注入防御实战》WebFetch200 全文逐字（四环节链/双重编码/五层防御/grep 定位）。交叉百度智能云两篇+CAPEC Slides。全库 0 精确专节、请求走私已 §r804C；豆包自留地 0 落地。

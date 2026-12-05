@@ -1,0 +1,18 @@
+# r894A · CRLF 注入 / HTTP 响应拆分（CWE-113）：不可信数据写进 header 前未中和 CR/LF（SI · 2026-12-05 实拉，≥2 独立域一手交叉）
+
+> 全文归档。3 独点见 `../SKILL.md` r894A 节。一手：MITRE CWE-113 官方页（WebFetch 200 逐字，CWE 5.0 2026-10-28）+ 卫方智能《CRLF 注入防御实战》（WebFetch 200 逐字）。二手交叉：百度智能云两篇、CAPEC Slides。
+
+## 独点1 · 根因与拆分机制（一条消息变两条）
+CWE-113 官方原文：「The product receives data from an HTTP agent/component (e.g., web server, proxy, browser, etc.), but it does not neutralize or incorrectly neutralizes CR and LF characters before the data is included in outgoing HTTP headers.」HTTP/1.1 以 CRLF 作头行分隔、连续两个 CRLF 分头部与体；不可信输入拼进 header 时 CR=`%0d`/`\r`、LF=`%0a`/`\n` 被解析成新头行，`%0d%0a%0d%0a` 直接结束头部开始构造体——攻击者由此控制「entirety of the HTTP message」的第二条。官方特别点名除 CR/LF 外 HT(`%09`/`\t`) 与 SP(`+`/`%20`) 也可被利用。CWE 4.8 起条目抽象扩到同时覆盖 HTTP Request Splitting 与 HTTP Response Splitting 两别名。后果官方列举：cross-user defacement、web/browser cache poisoning、XSS、page hijacking；影响域 Integrity + Access Control（Modify Application Data / Gain Privileges or Assume Identity）。与 §r804C 请求走私（前后端对请求边界的分歧）分工：本条是「header 中不可信数据未中和」导致消息被拆，是更上游的根因面。
+
+## 独点2 · 攻击链与绕过形态（编码层与缓存放大）
+卫方智能逐字：「HTTP/1.1 报文以 CRLF（`\r\n`，即 0x0D 0x0A）作为头部行分隔符，以连续两个 CRLF 作为头部与响应体的分界。」高风险数据流=「用户输入 → 响应头字段」：302 跳转 `?url=` 写 `Location`、登录来源页写 `Set-Cookie`、追踪 `Referer` 回写 `X-Forwarded-For`/`X-Debug-Info`、文件名写 `Content-Disposition`。四环节链=注入(`/redirect?url=a%0d%0aSet-Cookie:%20sid=atk%0d%0a`)→拆分(头部边界提前)→投毒(缓存键只含 URL 不含头，`Set-Cookie` 被缓存复用成会话固定)→利用(诱导受害者访问同一畸形 URL)。**过滤 `%0d%0a` 字符串不够**：`%250d%250a` 双重 URL 编码、`\u000d\u000a` Unicode 转义、UTF-8 变体 `%E5%98%8A%E5%98%8D`（老旧 Tomcat/中间件归一化成 CRLF）均可绕。CWE observed CVE：CVE-2020-15811（代理用 substring 搜而非解析 Transfer-Encoding → request splitting + cache poisoning）、CVE-2021-41084（Scala HTTP 接口经 header 名/值/status reason/URI 双向拆分）、CVE-2004-2146（对象 ID 接受 CRLF）。**验收必拿同一分隔符的另一表示去撞**。
+
+## 独点3 · 防御分层：写入点白名单是根因修复，入口编码检测只是降低投递成功率
+CWE Potential Mitigations 四条：①「Construct HTTP headers very carefully, avoiding the use of non-validated input data.」②「accept known good」输入校验——「Do not rely exclusively on looking for malicious or malformed inputs… denylists can be useful for detecting potential attacks」；③显式 output encoding（ISO-8859-1/UTF-7/UTF-8）防下游编码不一致把普通字节序列当特殊字符；④「Inputs should be decoded and canonicalized to the application's current internal representation before being validated」且「does not decode the same input twice」（CWE-180/174），否则 allowlist 校验后引入危险值。卫方五层顺序：后端白名单净化（唯一根因修复，PHP `preg_replace('/[\x00-\x08\x0A-\x1F\x7F]/u','',$v)` + 站内相对路径白名单 + 512 字节截断）→ 应用端口只监听回环 → Nginx `map $request_uri` 命中 `%0d/%0a/%250d/%250a/%5cr/%5cn/%e5%98%8a/%e5%98%8d` 返 400 → ModSecurity phase 1/2 规则 → `proxy_no_cache $upstream_http_set_cookie` 禁缓存含 Set-Cookie 的响应。检测=SAST 按 source→sink 数据流建模（Effectiveness High），源码级 grep `header(...$_GET)` / `setHeader(...+)` 定位候选接口再 curl 回归。**不防**：内网直连绕 Nginx、Nginx 已解码变量在重写阶段再次写入上游头、XSS 可击穿部分防护。报四件=写入点是否白名单净化/是否解码后校验/缓存是否禁 Set-Cookie/是否有入口编码检测。
+
+## 来源与判非
+- 一手1：MITRE CWE-113 官方 `https://cwe.mitre.org/data/definitions/113.html` WebFetch 200 全文逐字（CWE 5.0 / 2026-10-28；Description / Extended Description / Alternate Terms / Common Consequences / Potential Mitigations 四条 / Applicable Platforms / SAST / 8 个 observed CVE / 内容历史 4.8 扩展 request splitting）。
+- 一手2：卫方智能 `https://www.wafai.cn/?p=657`《CRLF 注入防御实战：Nginx 响应拆分过滤配置》WebFetch 200 全文逐字（原理/四环节攻击链/双重编码绕过/五层防御/nginx+ModSecurity 规则/PHP+Java 净化/curl 回归/grep 定位）。
+- 交叉（二手如实标注）：百度智能云 cloud.baidu.com/article/6205082 与 /6062204（CRLF 检测 POC、白名单净化）、CAPEC《Attack Patterns: Knowing Your Enemy》Slides（response splitting 上下文与缓解）。
+- 判重：全库 SKILL.md/module-memory 对 `CRLF注入`/`HTTP响应拆分`/`CWE-113`/`response splitting` 0 精确专节（SI §§三十四/三十六只在 ReDoS/缓存投毒里提及 CRLF 作为手法）；`请求走私` 已 §r804C 落地，本条专管 header 注入拆分面、不重述。豆包自留地 `wb-execute-discipline`/`wb-context-compressor` WB 0 落地 ⇒ 增＝加厚现有 0 新建。

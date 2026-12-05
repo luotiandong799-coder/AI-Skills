@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe/单路径非证据）；事件预警（point-adjustment虚高F1/事件级检出率·延迟·误报/range-based与k-delay）；专家概率引出（X05/X50/X95/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS）；多变量评分（ES=CRPS高维推广/VS非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·分布参数·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·观测加权·重采样·滤波vs平滑·fixed-lag·PMMH似然）。TFT时序融合Transformer（三类输入·多视界分位·GRN·可解释注意力）。卡尔曼滤波KF（线性高斯·五方程·增益·Riccati·新息漂白·稳态/RLS·可观测性）。临界慢化、tipping point。STL季节分解（LoESS·window·robust）
+description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe/单路径非证据）；事件预警（point-adjustment虚高F1/事件级检出率·延迟·误报/range-based与k-delay）；专家概率引出（X05/X50/X95/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat split+rank/bulk·tail-ESS）；多变量评分（ES=CRPS高维推广/VS非严格·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·分布参数·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·观测加权·重采样）。TFT时序融合Transformer（多视界分位·GRN）。卡尔曼滤波KF（线性高斯·五方程·Riccati·新息漂白）。临界慢化、tipping point。STL季节分解（LoESS·window·robust） TBATS复杂季节性（三角傅里叶谐波·非整数周期·Box-Cox·AIC选谐波）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.40.0
+version: 1.41.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -483,18 +483,13 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 加权区间调度按结束时间排序 + OPT(j)=max{OPT(j−1), w_j+OPT(p(j))}，贪心对加权版可任意坏须用 DP；最优停止用 α/β 边界判「再观察还是拍板」，同秘书问题族。预测给分布、调度/停止把分布变成行动决策。全文见 `references/r877C_加权区间调度与最优停止.md`。
 
 ## r880C · 粒子滤波 / SMC（全文下沉 `references/r880C_粒子滤波SMC.md`）
-## r885C · 卡尔曼滤波：线性高斯系统的状态估计=用协方差在「信模型」与「信观测」间加权（PDI · 2026-12-02 实拉，2 独立域一手交叉，3 独点；全文见 `references/r885C_卡尔曼滤波.md`）
-
-**独点1** 适用前提=**线性高斯**：状态转移 `x̂_{n+1,n}=F x̂_{n,n}+G u_n`、观测 `z_n=H x_n` 都线性，过程噪声 w~Q 与观测噪声 v~R 都高斯时，后验永远保持高斯（「在任何时刻…条件概率分布永远保持为高斯分布」），无限维分布追踪坍缩成只传均值 x̂ 与协方差 P 两个有限参数。这解释两件常被混说的事：①「线性最小方差」只挖掘均值与协方差信息，「没有对分布做要求」指**只用到一阶二阶矩**，而「最优」成立前提仍是线性+高斯（否则只是最佳线性估计，非线性非高斯改 EKF/UKF/粒子滤波）；②最优性判据在新息——滤波后残差被「漂白」成纯白噪声，「任何其他滤波器处理后残差还留有任何模式或相关性，就意味着它错失了信息」，从均方误差最小化看没有线性滤波器更好。
-**独点2** 五方程是 predict-correct 循环（kalmanfilter.net 全文逐字）：**预测** `x̂_{n+1,n}=F x̂_{n,n}+G u_n`、`P_{n+1,n}=F P_{n,n} Fᵀ+Q`（协方差被过程噪声 Q 吹大）；**更新** 新息=`z_n − H x̂_{n,n-1}`、增益 `K_n=P_{n,n-1}Hᵀ(HP_{n,n-1}Hᵀ+R_n)^{-1}`、状态 `x̂_{n,n}=x̂_{n,n-1}+K_n(新息)`、协方差 Joseph 形式 `P_{n,n}=(I−K_nH)P_{n,n-1}(I−K_nH)ᵀ+K_nR_nK_nᵀ`。增益直觉逐字：「不确定性 P 大→更信观测给新息大权重；观测噪声 R 大→对新息持怀疑给小权重；Hᵀ 把观测空间的惊喜映射回状态空间」。连续时间 Riccati `Ṗ=AP+PAᵀ+Q−PCᵀR⁻¹CP` 是「不确定性的拔河」：动力学+过程噪声让 P 涨、观测信息让 P 落，稳态由代数 Riccati 定。两特例（UCF 讲义逐字）：稳态（Φ/Q/H/R 常数）→增益固定不用每步重算；递推最小二乘（Φ=I、Q=0）。
-**独点3** 分工与边界：KF 是**线性高斯状态空间的最优递推估计**（给 F/H/Q/R、输出每步均值+协方差），与 §r880C 粒子滤波 SMC（非线性非高斯、带权粒子云近似）、§r836C GPR（核结构+解析后验）、§r815C GARCH（条件方差自身随时间变）不是同一命题；只有部分状态可测时可化为降阶观测器（已知量当精确输入、只估未知量）。可观测性决定精度上限：C 的结构决定哪些方向被观测约束、观测差或 R 大的方向误差膨胀（Bohrium 练习 2 逐字）。分离原理把最优估计（KF）与最优控制（LQR）解耦独立设计（LQG），闭环极点分两组。报「用了卡尔曼」四件=F/H/Q/R 取值、是否稳态增益、初值、是否满足线性高斯（不满足改 EKF 线性化/UKF Sigma 点/SMC 粒子）。判非：全库 SKILL.md / module-memory 对 `卡尔曼`/`Kalman`/`Riccati`/`新息漂白`/`高斯奇迹` **0 专节**（「状态空间」仅 §r803C ETS 的状态空间形式一句、§r880C 粒子滤波讲非线性非高斯采样，均异命题）；豆包自留地 WB 0 落地。
-**来源与判非**：kalmanfilter.net/multiSummary.html（WebFetch 200 全文逐字：predict-correct 循环 + 五方程矩阵式与别名 + R/Q/P 定义与维度表）——第一独立域·官方教程一手；Bohrium 科学百科《卡尔曼-布西滤波器与高斯线性系统》（WebFetch 200 全文逐字：线性高斯三假设与「高斯奇迹」/新息/增益直觉/连续 Riccati 三力拔河/稳态李雅普诺夫/可观测性/分离原理 + 三道练习）——第二独立域·一手；交叉快照（不冒充一手全文）：UCF CAP6411 Lecture-17 PDF（五方程 + 稳态/递推最小二乘两特例 + EKF Taylor 线性化）· kalmanfilter.com 中文（「线性最小方差」「没有对分布做要求」「仅挖掘均值与协方差」+ EKF/UKF 分工）。
+## r885C · 卡尔曼滤波 KF（全文下沉 `references/r885C_卡尔曼滤波.md`）
 
 ## r889C · 临界慢化与早期预警信号：临界点前「恢复变慢」留下 AR1↑/方差↑ 足迹（PDI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r889C_临界慢化早期预警.md`）
 > 独点 1-3 + 来源判非全文已下沉 `references/r889C_临界慢化早期预警.md`（含 Scheffer2009 统计足迹/IOP 诚信边界/报四件与 PELT·conformal 分栏），零丢失。
-## r892C · STL 季节分解：LoESS 分解可 robust、季节时变，但不自动处理日历效应（PDI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r892C_STL季节分解.md`）
-
-**独点1** STL=Seasonal and Trend decomposition using Loess（Cleveland1990，2025 扩展 MSTL 多季节），加法 `y=S+T+R`；四优势=处理任意季节期（非仅月/季）/季节分量随时变且速率可控/趋势平滑度可控/可 robust 抗异常（异常不影响趋势与季节但**仍落在 remainder**）。两不覆盖=不自动处理 trading day/日历效应、只提供加法（乘法取 log、中间用 Box-Cox 0<λ<1）。
-**独点2** 两旋钮 `trend(window)`（趋势用的连续观测数）与 `season(window)`（估季节每值用的连续年数），均须奇数；`season(window='periodic')` 强迫逐年相同。默认单季节 season=11、月度 trend=21；关键警告=默认 trend 太刚性会把 2008 危机信号漏进 remainder，换更短 window 才改善。报「用了 STL」必须报 window 取值。
-**独点3** statsmodels STL 参数 seasonal 奇数≥7/trend 默认最小奇数>1.5·period/(1−1.5/seasonal)/robust 加权抗异常（官方 notes 记载中位数 bug 已修）/`*_jump>1` 插值提速（精度换速度）。分工=STL 是分解/去季节工具，非有限样本预测区间；与 §r820C ARIMA/§r803C ETS/§r830C Holt-Winters 预测建模、§r827C EVT 尾部异命题；X-11/SEATS 才自动处理日历效应。报四件=加乘(是否取 log)/trend 与 season window/robust 开否/不拿 STL 当预测区间。
-**来源与判非**：一手1 Hyndman FPP3 3rd §3.6 WebFetch200 全文逐字（STL acronym/四优势/两不覆盖/两窗口默认 11·21/危机漏 remainder/periodic）；一手2 statsmodels 0.15.0 官方 STL API WebFetch200 逐字（完整签名/trend 公式/robust 加权/median bug 修复/jump 插值）。全库 SKILL/module-memory 对 STL/MSTL/LoESS/季节分解 0 专节（STL 字面命中均 almost/flags 误命中）；BSTS 仅 §r817C 判非出现。豆包自留地 WB 0 落地。
+## r892C · STL 季节分解（全文下沉 `references/r892C_STL季节分解.md`，含四优势/两窗口/robust/不自动日历效应）
+## r894C · TBATS 复杂季节性预测：三角傅里叶把长周期/非整数季节压成少量谐波（PDI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r894C_TBATS复杂季节性预测.md`）
+**独点1** TBATS=Trigonometric seasonality+Box-Cox+ARMA errors+Trend+Seasonal（De Livera/Hyndman/Snyder 2011 JASA 106(496):1513-1527）。ETS/ARIMA「CANNOT handle」复杂季节的根因「Too Many seasonal components lead to over-parameterization」；BATS 每季需 m_i 个 seed state 长周期 intractable、「DOES NOT solve the complex seasonality problem」。适用=多重（每小时 24/168、每日 7/365.25、半小时 48/336）+非整数(365.25)+长周期/双历法。与 §r892C STL（分解非预测区间）、§r830C Holt-Winters（单季）、§r820C ARIMA（单整季）分工。
+**独点2** 季节分量傅里叶对 `s_t^(i)=Σ_j[s_{j,t}cosλ_j+s*_{j,t}sinλ_j]`、`λ_j=2πj/m_i`，谐波上限 k_i=m_i/2(偶)/(m_i−1)/2(奇)；「most seasonal components will require fewer harmonics」⇒参数量 O(k)≪O(m)、可建非整数频率。实证 seed states BATS52 vs TBATS `2×5=10`。Box-Cox 稳定方差(需正值)、ARMA(p,q) 抓残余短期自相关、阻尼 φ 衰减长期趋势；AIC 自动选 λ/ARMA 阶/阻尼/谐波/是否趋势。识别式 TBATS(ω,φ,p,q,{m₁,k₁},…)。
+**独点3** 边界=多谐波长序列计算昂贵、不能纳外生回归变量（改 SARIMAX/Prophet）、假设季节稳定不建突发体制转变、Box-Cox 需正值、Ljung-Box 显著=仍漏结构。步骤 msts→tbats()→forecast→保留集→残差诊断。报告四件=季节周期+谐波/Box-Cox λ/ARMA 阶与阻尼/逆变换区间与 Ljung-Box。
+**来源与判非**：一手1 MetricGate TBATS 文档 WebFetch200 全文逐字；一手2 Chen Xing《Why TBATS?》WebFetch200 全文逐字（BATS vs TBATS/seed 52→10/AIC/R 实测）。交叉 docs.rs scirs2-series + 巴黎萨克雷 NY Taxis 报告。全库 0 专节（ETS reference 仅一句提及）、豆包自留地 0 落地。

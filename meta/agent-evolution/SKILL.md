@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 1.41.0
-description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、势能奖励塑形、PBRS、奖励设计、课程学习、自步学习、难例挖掘。DPO、直接偏好优化、隐式奖励、Bradley-Terry、chosen/rejected、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、OOD动作高估、保守Q下界、MBPO。Decision Transformer、条件序列建模、RTG、回报条件化、因果掩码。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、clipped double Q、目标策略平滑、HER、Hindsight、goal-conditioned、分布式RL、值分布、C51、QR-DQN、分位数回归、Wasserstein收缩。IQL、隐式Q学习、Implicit Q-Learning、expectile回归、expectile、优势加权行为克隆、AWR、in-sample离线RL、不查询OOD动作。A3C、A2C、异步优势actor-critic、n-step advantage、Hogwild、MuZero、MCTS、Reanalyze。QMIX、多智能体价值分解、IGM一致性、单调约束、mixing network、hypernetwork、SMAC、合作Dec-POMDP。TRPO、信任域策略优化、KL散度约束、代理优势、单调改进、自然梯度、Fisher信息矩阵、共轭梯度、line search、delta。DAgger、数据集聚合、模仿学习、行为克隆、covariate shift、compounding error、no-regret、专家补标、β混合、分布偏移。Uplift Modeling、增益模型、CATE、sleeping dog、RATE。Dreamer、世界模型、隐想象、latent imagination、Vλ解析梯度、RSSM。
+version: 1.42.0
+description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、势能奖励塑形、PBRS、奖励设计、课程学习、自步学习、难例挖掘。DPO、直接偏好优化、隐式奖励、Bradley-Terry、chosen/rejected、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、OOD动作高估、保守Q下界、MBPO。Decision Transformer、条件序列建模、RTG、回报条件化、因果掩码。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、clipped double Q、HER、分布式RL、值分布、C51、QR-DQN、分位数回归、Wasserstein收缩。IQL、隐式Q学习、expectile回归、AWR、in-sample离线RL、不查询OOD动作。A3C、A2C、异步优势actor-critic、n-step advantage、Hogwild、MuZero、MCTS、Reanalyze。QMIX、多智能体价值分解、IGM一致性、单调约束、mixing network、hypernetwork、SMAC、合作Dec-POMDP。TRPO、信任域策略优化、KL散度约束、自然梯度。DAgger、数据集聚合、模仿学习、行为克隆、covariate shift、compounding error、no-regret、专家补标、β混合、分布偏移。Uplift Modeling、增益模型、CATE、sleeping dog、RATE。Dreamer、世界模型、隐想象、latent imagination、Vλ解析梯度、RSSM。 PBT、种群基训练、超参schedule、exploit复制、explore扰动、非平稳超参。
 license: MIT
 metadata:
   layer: meta
@@ -487,14 +487,10 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 ## r880B · TRPO 信任域策略优化（全文下沉 `references/r880B_TRPO信任域策略优化.md`）
 ## r885B · DAgger 数据集聚合：行为克隆只在专家分布上训练，部署一偏离就错错相扣（AI · 2026-12-02 实拉，2 独立域一手交叉，3 独点；全文见 `references/r885B_DAgger数据集聚合.md`）
 > 独点 1-3 + 来源判非全文已下沉 `references/r885B_DAgger数据集聚合.md`（含 T²ε tight / Algorithm 3.1 β 混合 / Theorem 3.2 线性界 / 专家查询前提与变体），零丢失。
-## r889B · Uplift Modeling 增益模型：估「对谁施治才有增量」，个体 uplift 天生不可观测（AI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r889B_Uplift增益模型.md`）
-**独点1** CATE τ(x)=E[Y(1)−Y(0)|X=x]；个体反事实永不可观测⇒CV 不能选 CATE 模型，只用 surrogate。四象限 persuadable/sure thing/lost cause/sleeping dog（后者处理反有害），与 IV 的 compliers/defiers 划分不同（按处理结果 vs 按是否接受指派）。有成本干预才值得 uplift。
-**独点2** meta-learner 五形：S（treatment 当特征、两组差异大时不够）、T（μ̂1−μ̂0）、X（三阶段插补 D1/D0、τ=gτ0+(1−g)τ1）、R（out-of-fold R-loss）、DR（三分区轮转伪结果 φ 平均）；评估 surrogate DR/T-loss/RATE，effect-magnitude accuracy≠targeting quality。树族按 KL/Chi-square/CTS 分裂 + honest splitting + ccp_alpha 剪枝（RF 上剪枝无收益）。
-**独点3** 落点=已有 bandit/A-B 管「要不要改」，uplift 管「对谁施治」；三前提=干预有成本/有随机化或可估倾向/surrogate 不当验证最终仍灰度 A/B。全库 0 专节（异质性处理效应仅在 description 触发词），豆包自留地 0 落地。
-**来源与判非**：CausalML 官方 Methodology（causalml.readthedocs.io/en/latest/methodology.html WebFetch 200 全文逐字：Neyman-Rubin/S-T-X-R-DR 五 learner 公式/CV cannot be used ground truth never observed/Plug-in T-loss/RATE+half-sample bootstrap/CTS 公式/Pruning/Value optimization 四型 argmaxX/compliers 划分不同声明）+ 同站 Choosing an Estimator 交叉（同源如实标注）；causalml /estimate.html 404、developers.google 无相关如实登记。判非：全库 0 专节、豆包自留地 0 落地、增＝加厚现有 0 新建。来源日期 2026-12-04 逐字。
-## r892B · Dreamer 世界模型：在学到的隐空间用价值解析梯度做长视界控制（AI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r892B_Dreamer世界模型.md`）
-
-**独点1** 世界模型三组件=表征 `p(s_t|s_{t−1},a_{t−1},o_t)`/转移 `q(s_t|s_{t−1},a_{t−1})`/奖励 `q(r_t|s_t)`；转移模型不看对应观测即可在紧凑隐空间并行想象上千条轨迹（低内存）；模型 mimic 非线性 Kalman/HMM 但以动作为条件并预测奖励。表征三选项像素重构（多数任务最佳）>对比估计（约半任务）>纯奖励预测（不足）。
-**独点2** 行为学习=隐空间训 action `a_τ~q_φ(a_τ|s_τ)`（tanh 高斯可重参数化）+ value `v_ψ(s_τ)`；价值估计 `V_R`（仅视界内）/`V_N^k`/`V_λ=(1−λ)Σλ^{n−1}V_N^n+λ^{H−1}V_N^H` 指数加权平衡偏差方差；目标 action `max_φ E[ΣV_λ]` 经神经动力学解析反传、value 回归 Vλ 且 target 停梯度。与 DDPG/SAC 只最大化即时 Q、不穿转移分工。
-**独点3** 实证=20 个 DMC 视觉任务 `5×10^6` 步均分 823 超 D4PG@`10^8` 步 786（约 20× 数据效率）、PlaNet 同预算 332；超参 H=15（离散 10）/γ=0.99/λ=0.95。边界=Atari/DMLab 离散域纯世界模型仍不敌 SOTA、依赖表征质量。报四件=三组件/Vλ 旋钮/是否穿动力学解析梯度/数据预算与视界；与 §r836B MuZero（隐动力学 MCTS）、§r817B MBPO（短分支 rollout）分工。
-**来源与判非**：一手1 arXiv:1912.01603 摘要+全文 HTML WebFetch200 逐字（三组件式1/Vλ式4-6/式7-8/823vs786/超参）；一手2 集智百科 wiki.swarma.org Dreamer 词条 + rounds-tech 独立解读 WebSearch 逐字（想象轨迹反传/PlaNet 每步 CEM 开销高/20× 数据效率/RSSM 30 维高斯）。全库 SKILL/module-memory 对 Dreamer/latent imagination/隐想象/想象轨迹 0 专节；PER 已在 §r796L 落地故弃用换题。豆包自留地 WB 0 落地。
+## r889B · Uplift Modeling 增益模型（全文下沉 `references/r889B_Uplift增益模型.md`）
+## r892B · Dreamer 世界模型（全文下沉 `references/r892B_Dreamer世界模型.md`，含三组件/Vλ/20× 数据效率实证）
+## r894B · PBT 种群基训练：把超参搜索与训练合并成一次异步过程（AI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r894B_PBT种群基训练.md`）
+**独点1** PBT=异步分布式元优化，固定预算下联合优化种群 θ 与超参 h，「discovers a schedule of hyperparameter settings rather than…a single fixed set」；wall-clock ≤单次训练、不需顺序轮次、资源少于 random/grid。§3 直接在关心的指标 Q 上优化，eval 不需可微。种群并行无同步（全局只需性能/权重/超参可见）。算法1=θ←step(θ|h)→p←eval(θ)→ready 则 exploit→若换权重则 explore→重评。与 §r776A Hyperband（资源分配）/§r780A BO（采集函数选点）分工，异命题不并存。
+**独点2** exploit=差 worker 复制更优 worker 权重+超参（RL 两策略 T-test 比末10回合 Welch / truncation bottom20% 从 top20% 抽；GAN binary tournament 复制生成器+判别器+超参），把探索运气放大到全种群。explore=Perturb（每超参独立×1.2/0.8，GAN 2.0/0.5）或 Resample（按概率从先验重采）。边界：论文未用 trust region 术语，只做乘法局部扰动，不得声称 trust-region 保证。
+**独点3** 动机=RL 学习非平稳⇒最优超参本身非平稳、schedule 无法预设；§4.4「strength…in allowing the hyperparameters to be adaptive, not merely in finding a good prior」。自陈 inherently greedy、小种群易局部最优；20–40 worker 稳定收益、更大边际递减。实证 DMLab UNREAL 93%→106% human、Atari FuN 147%→181%、SC2 A3C 36%→39%、WMT14 En-De BLEU 22.30→22.65（基线含大量手调+BO）、GAN ImageNet Inception 6.45→6.89。报四件=exploit 策略/explore 因子与重采样/种群规模/eval 是否=真 Q。
+**来源与判非**：一手 arXiv:1711.09846 Jaderberg et al《PBT of Neural Networks》全文 HTML WebFetch200 逐字（Abstract/§1–§5 全实证数）；**错误来源如实登记** arXiv:1905.10518 实为 Bitcoin Erlay 弃用、改 1711.09846。交叉 DeepMind《Specification gaming》WebFetch200，reward hacking 已 TI §10.3 r731A 落地故换道。全库 0 专节、豆包自留地 0 落地。
