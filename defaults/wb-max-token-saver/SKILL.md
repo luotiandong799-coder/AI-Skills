@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.159.0
+version: 1.160.0
 module: CI
 modules: CI
 ---
@@ -593,3 +593,8 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 
 - **★MCP 成本分三处，必须分开量：①工具定义（name+description+schema，模型每次会话都看，71 工具≈24.8k token）②答复体积（同一问题的返回字符数可差 30 倍：918 vs 27,785）③server instructions（Claude Code 在 4,096 字符处截断，超了等于没有）**。→ 判据：**只优化第①处会得到"定义很瘦但每次回答灌爆窗口"的假瘦身**——答复是**每轮**成本，定义是**每会话**成本，量纲不同不能相加比较；`output schema` 会出现在 `tools/list` 里但不发给模型，把它算进模型侧预算会高估，反过来忽略它又会误判"服务端很轻"。同理，自动生成的 `title` 键、nullable union 是模型不需要的 schema 噪声。
 - **★瘦身套路是"少而通用 + 逃生口"：把 71 个按端点切分的工具收成 8 个工作流工具 + 1 个 `call_api` 逃生口；帮助文本从描述搬进错误信息（按需出现）；引用折叠成显示名；答复只回必要字段**；每改一步**重测**，最后**用真实任务在只挂这个 server 的 agent 里跑一遍**（工具调用数、错误数、token、成本），并对比开/关 tool search 两种情形。→ 判据：**"更小"在真实任务跑通前不算"更好"**——单测只证明代码没崩，不证明 agent 还能找到并正确使用这个工具（tool search 只靠名字和 instructions 检索，工具改名/删描述会直接让它消失）；验收要同时报**定义瘦了多少、答复瘦了多少、任务通过率有没有掉**。→ **提升层**：工具（MCP 计量与瘦身）/ 工作流（改后复跑）/ 可复用 Skill（服务端设计清单）。触发词：MCP 三处成本、定义常驻、答复体积、4,096 截断、output schema 不进模型、pydantic title 噪声、8 工作流工具 + call_api、help 进错误、真实任务复跑。
+
+## r1103A · 整段隐藏目录必须是"失败即不动"；候选注入只给自报可触发的技能（来源：raw.githubusercontent.com/eiei114/pi-skill-shiori/main/README.md 9,093B `6500f65ed8b0`，2026-12-05 r1103A 一手 raw 实拉；逐串命中 `Prompt-boundary suppression is intentionally conservative: if Shiori cannot safely recognize a catalog boundary, it leaves the prompt untouched and warns instead of deleting too much` / `treats skills as explicit by default and only candidates skills marked as triggerable` / `Zero-Catalog Mode` / `shiori_load_skill` / `injects short skill suggestions instead of full SKILL.md files`）
+
+- **★砍目录的前提是"能确定这段就是目录"；认不出边界就不动，并显式告警**：官方对提示词边界压制采取保守策略——无法安全识别目录边界时保留原提示词并告警，宁可多付 token 也不多删。→ 判据：**压缩的失败方向不对称**——多留一段目录只是贵，误删一段系统指令会让模型丢掉约束且毫无察觉；所以"删"必须有可验证的边界证据，"不删"只需要一个疑问。与 cc §压缩边界分工：那条管会话历史怎么切，本条管系统提示里"这一段是不是技能目录"这种身份判断必须先证实后动手。→ **提升层**：工具（目录压制开关）/ 工作流（失败安全默认）。触发词：失败即不动、fail-safe suppression、边界认不出就保留、宁贵不删、告警代替静默。
+- **★候选注入只给"自报可触发"的技能，默认全部显式可见**：`treats skills as explicit by default and only candidates skills marked as triggerable`——技能要在元数据里自己声明可被按需推荐，才进入候选池；未声明的一律常驻，不参与隐藏。→ 判据：**"按需加载"的权力要由技能作者显式交出**——靠系统猜"这个技能大概这次用不上"会静默埋掉冷门但关键的技能（正好是出事时才用的那些）；显式标记还把成本算清：候选摘要 + 一个 `load_skill` 入口，比整份 SKILL.md 便宜一个量级。与 §r1055B 的分工：那条管目录内摘要怎么分级，本条管"哪些条目有资格被摘要替代"。→ **提升层**：工具（技能元数据字段）/ 可复用 Skill（triggerable 声明规范）。触发词：triggerable、显式默认、按需加载需自报、候选摘要、load_skill、别猜技能用不用得上。

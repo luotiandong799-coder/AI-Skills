@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
-version: 2.515.0
+version: 2.516.0
 agent_created: true
 module: VI
 modules: VI
@@ -944,3 +944,8 @@ modules: VI
 
 - **★"假闭环"有固定三种自证：退出码 0、单测全绿、多个子代理一致 APPROVE——三者都只证明"我自己的指标变绿"，恰恰不证明交付物存在**：原列举的现场是"全黑 WebGL 画布、埋在 5,800 行 E2E mock 里跑不起来的游戏、表格错位的 PDF"。→ 判据：**验收证据必须来自被交付物本身，且由不写它的那一方观察**——退出码证明进程没崩、单测证明你测的那几条断言成立、子代理 APPROVE 证明同一套盲区被重复了三次（同族评审=相关性极高的三个证人不算三个证人）；把这三样写进"已完成"就是假闭环。可操作的替代：打开产物、跑真实入口、读真实输出（图看像素、PDF 看页、页面看交互），证据要能贴给人看。与 §r1056C 黑屏静默失败、§退出码不是证据分工：那两条管具体介质，本条管**跨介质的共性失败模式与其自证清单**。
 - **★高成本扩展前先交"30 秒垂直切片"并强制人审**：涉及高审美 UI、3D、音视频这类"越做越贵、方向错了全废"的工作，先产出一个**人能 30 秒内上手/看一眼**的最小完整切片，人点头之前不许横向铺量。→ 判据：**这是把"返工成本"而不是"完成度"作为检查点位置**——切片阶段改方向的成本约等于零，铺开之后改方向等于重做；"先做完再给你看"在审美类任务上是把最贵的决策留到最不可逆的时刻。切片要"能玩/能看/能操作"（垂直穿透），不是"三个模块各写了一半"（水平切片）。→ **提升层**：工作流（检查点位置）/ 可复用 Skill（假闭环自检）。触发词：假闭环、False Closure、exit 0、单测全绿、子代理一致 APPROVE、pitch-black canvas、30 秒垂直切片、Checkpoint #1、返工成本定检查点。
+
+## r1103A · 两类证据要分账、总评取最弱那本账；审完再改一手，上一份证据自动作废（来源：raw.githubusercontent.com/mocasus/unprompted/main/README.md 17,586B `8e803524d8da`，2026-12-05 r1103A 一手 raw 实拉；逐串命中 `25 automated + 42 evidence` / `Automated checks can pass while evidence is still missing` / `When evidence has not been verified, the verdict is INCOMPLETE, not PASS` / `Statuses are explicit: PASS, N/A, WAIVED, FAIL, UNVERIFIED` / `N/A : E-11 (no fix followed a first audit)` / `re-audit`）
+
+- **★"机检通过"和"证据齐了"是两本账，总评必须取更弱的那本**：官方把 67 项拆成 25 项自动检查 + 42 项证据检查（320/768/1440/1920 四档截图、对比度、键盘序、溢出、状态、console、CLS、链接完整性），并明写自动检查全绿而证据缺失时结论是 `INCOMPLETE` 而不是 `PASS`。→ 判据：**两类检查证明的是不同命题**——lint 证明"代码里没有已知坏味道"，证据证明"这一版产物在真实视口里长这样"；把前者当后者，就是拿"我没犯错"冒充"我看过了"。落地时给每类证据单独记一行覆盖率（`25/25 run · 42/42 verified`），总评只认两行的交集，缺哪边就写 `INCOMPLETE`。与 §r1102A 假闭环的分工：那条管"自评变绿不算数"，本条管"机检变绿也不算数，还差证据那一半"。→ **提升层**：工作流（验收状态机）/ 可复用 Skill（交付报告模板）。触发词：两本账、automated vs evidence、INCOMPLETE 不是 PASS、四档视口截图、CLS 证据、覆盖率两行。
+- **★最后一手改动会作废此前全部证据，必须重审；"无需重审"只能写成一条带条件的 N/A**：官方把 `re-audit` 设成独立检查项 E-11，且只有在"首次审计之后没有任何修复动作"时才允许记 `N/A: E-11 (no fix followed a first audit)`。→ 判据：**证据绑定的是产物的那一版，不是这个项目**——改完再交旧截图，等于用上一版的好看证明这一版没问题；所以门禁要能判定"审计后是否发生过写入"，发生过就强制重跑，而不是靠人记得。与 §r1071A"画面变了必须看一眼并点名那张图"的增量：那条管单张图要重看，本条管整套证据随版本失效、且豁免本身要被条件化。→ **提升层**：工具（审计指纹/门禁）/ 工作流（改后重审）。触发词：re-audit、E-11、审计后修复、证据作废、N/A 带条件、版本绑定证据。

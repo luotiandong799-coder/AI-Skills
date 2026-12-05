@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.28.0
+version: 1.29.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -341,3 +341,8 @@ modules: PI
 ## r1102A · 设计规则必须写成"数字/比例/是-否"并带出处；"看起来高级"不是可执行标准（来源：raw.githubusercontent.com/Raktim94/ui-ux-architect-skill/main/README.md 4,503B `32fb67075eb2`，2026-12-05 r1102A 一手 raw 实拉；逐串命中 `The rule (not a vibe, a number)` / `outerGap ≥ 2 × innerGap` / `44×44px touch` / `10-point rejection audit it must pass **before** it shows you anything` / `new rules must be **measurable** (a number, a ratio, a yes/no check) and cite a source`）
 
 - **★收一条设计规则前先问："它能写成一个数字、一个比例，或一个是/否判断吗？"写不出就不算规则，只是氛围**：可用的形态如 `外侧间距 ≥ 2 × 内侧间距`、触控目标 `44×44px`、正文行宽 45–75 字符、对比度 4.5:1；不可用的形态如"要高级""留白舒服""有呼吸感"。→ 判据：**不可判定的规则无法验收，也无法在两次生成之间比较**——"高级"最后只能由模型即兴解释，等于没约束；数字规则的副作用是**可以被自审清单逐条打勾**，把"我觉得行"换成"十项里过了几项"。新规则入库时要求"可测量 + 有出处"，是在给这套基线装防腐机制：否则规则库会积累一堆互相矛盾的口号。→ **提升层**：可复用 Skill（设计基线写法）/ 模型（审美判断的可判定化）。触发词：规则不是氛围、可测量规则、数字/比例/是-否、outerGap 2×innerGap、44×44、45–75ch、4.5:1、驳回清单、规则入库门槛。
+
+## r1103A · 没有设计规范就标 DRAFT，不许把即兴产物当可交付；方向先在固定原型里挑一个再动手（来源：同上 `mocasus/unprompted` README `8e803524d8da`；逐串命中 `Obey an existing DESIGN.md or design system` / `If no direction exists, the agent labels the output DRAFT (NO DESIGN.MD) and does not present it as shippable` / `commit to one archetype: atelier, ledger, press, instrument, nordic, brutalist, or glass` / `one palette, type system, surface language, imagery, icon system, motion language, and one ownable idea`）
+
+- **★先看有没有现成规范；没有就把产物标成 `DRAFT`，并明说"这不是可交付版"**：官方顺序是先服从既有 `DESIGN.md`/设计系统，绿地项目才自选方向；两者都不成立时输出必须带 `DRAFT (NO DESIGN.MD)` 标签，且不得按成品交付。→ 判据：**"没有规范"是一种状态，不是一张空白授权**——不标 DRAFT，用户会默认这版已经过品牌校对，后面每一轮修改都在替一个没被确认的前提打补丁。与 §r1101A 强制选择点的分工：那条管"方向必须人拍板"，本条管"人还没拍板时产物怎么标注才不误导"。→ **提升层**：工作流（交付状态）/ 可复用 Skill（DRAFT 标注约定）。触发词：DRAFT、NO DESIGN.MD、无规范不交付、先服从既有设计系统。
+- **★方向要在有限的命名原型里选一个，而不是用形容词自由发挥**：官方给 7 个原型（atelier / ledger / press / instrument / nordic / brutalist / glass），每个原型绑定一套调色、字体、表面语言、图像、图标、动效与"一个可占有的主张"。→ 判据：**命名原型把"审美"变成可比较的选项**——说"做得高级一点"无法验收，说"走 ledger：账本式表格、细分割线、等宽数字"就能被复述、被替换、被否掉；原型的价值不在名字，而在它逼你先定信息结构与节奏，再谈装饰。与 §r1101A 反收敛轮的分工：那条管"别落进默认与反默认"，本条管"落点要是个有名字、可复用的族"。→ **提升层**：模型（方向表达）/ 可复用 Skill（原型库）。触发词：命名原型、archetype、atelier/ledger/press、一个可占有主张、方向可比较。
