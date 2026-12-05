@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.1.0
+version: 1.2.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -74,3 +74,8 @@ version: 1.1.0
 - **保护清单是分类的，不是"都别删"**：pinned 会话、活跃或已准入的工作、model-locked 会话、以及**durable 外部会话指针（群会话、线程域会话）受保护**；**合成运行时条目（cron / hooks / heartbeat / ACP / sub-agents）可被淘汰**——唯一例外是**子代理 run 仍在跑或完成结果仍欠发起方**，**在发起方结算前一直受保护**（即使子代理自身清理已完成）。
 - **回收顺序有层级，删前要复核身份**：先回收可 checkpoint 的库空间 → 再按最旧优先删保留的重置/删除归档 → 仍超预算才按最旧优先**永久删除"归档原因是 cleanup"的会话**；manual / legacy / age-retention / stale-dashboard / recovery 归档**保护每一个历史世代**；**删除时重新校验 entry 身份与准入引用、每删一个重新测物理占用、到线即停**；WAL 先尝试截断，被读阻塞则等 PASSIVE checkpoint 把已观察帧刷进主库后才继续，**部分 checkpoint 则推迟清理**。
 → **提升层**：工具（会话库运维）/ 工作流（清理预算与恢复）。触发词：物理字节预算、WAL 计入、dry-run 政策、reset 不删行、同事务存档、读回校验、128 claim、三分钟退休、五分钟只报告、子代理欠完成保护、cleanup 归档才可永久删。
+
+## r1103B · "可再生"要逐文件证明而不是按类别假设；删除前先写意图日志、事后给回执（来源：raw.githubusercontent.com/misakichan/disk-guardian-skill/main/README.md 13,306B `4f81563b1994`，2026-12-05 r1103B 一手 raw 实拉；逐串命中 `Only three cache types are eligible for automatic proof-based cleanup` / `verifies the .py source still exists, and compiles the source in an isolated subprocess (compile() only, never executing module code) to confirm the bytecode hash matches byte-for-byte` / `checks that the embedded v3 source map sourcesContent matches the on-disk source file byte-for-byte` / `Only deletes content-v2 blobs when you pass an independent .tgz recovery archive` / `Unbacked blobs are reported and left untouched` / `The other 18 recognized categories ... are report-only and include the official maintenance command` / `Batch intents are synced to journal.jsonl before source mutations` / `run receipt to inspect state and recover to restore any staged files rather than re-running blindly by path` / `Protected path components (.git, .ssh, .sessions, .Trash, $RECYCLE.BIN, CloudStorage, Mobile Documents) are always excluded` / `Symlinks, reparse points, cloud placeholders, cross-device mounts, and hard links (nlink != 1) are skipped`）
+
+- **★"可再生"是逐文件的证明题，不是类别标签**：官方只允许三类缓存进自动清理，且每类都有逐文件证据——`__pycache__` 要求 `.py` 源仍在、并用隔离子进程只 `compile()`（不执行模块代码）重编，字节码哈希逐字节一致；babel 缓存要求 source map 的 `sourcesContent` 与磁盘源文件逐字节一致；npm 缓存只有在你提供同范围、哈希匹配的独立 `.tgz` 恢复包时才删 blob，无备份的 blob 只报告不动；其余 18 类一律 report-only，并附官方维护命令。→ 判据：**"这是缓存所以能删"是按名字下结论，而缓存与用户数据经常同名同路径**——证明链要落到"删了能从现存源重建出同一份字节"，证不出来就只能报告；与既有三灯模型的增量：🟢 灯的判据从"明确可再生"收紧为"**逐文件可复算**"，🟡/🔴 不变。→ **提升层**：工具（清理资格判定）/ 工作流（清垃圾三步）。触发词：逐文件证明、byte-for-byte、隔离子进程 compile、sourcesContent 比对、恢复包哈希、report-only、官方维护命令。
+- **★破坏性批处理先写意图日志再动手，异常后用回执恢复而不是按路径重删**：批次意图在改动源文件之前同步进 `journal.jsonl`；掉电或进程被杀后先 `receipt` 看状态、再 `recover` 把暂存文件放回，禁止凭路径重跑删除。删除走同卷 `0700` 暂存目录 + 原子 rename，被占用则由内核拒绝并放回。→ 判据：**"删到一半"是清理工具最危险的状态**——重跑会二次删掉已恢复的文件，不重跑又不知道删到哪；所以状态必须先落盘，动作必须可逆到最后一步。同时把 `.git`/`.ssh`/`.sessions`/`.Trash` 等受保护路径恒排除，符号链接、云占位、跨设备挂载、硬链接（`nlink != 1`）一律跳过：这些不是"少删一点"，而是删了会穿透到别处。→ **提升层**：工具（事务化删除）/ 工作流（异常恢复顺序）。触发词：journal.jsonl、write-ahead、receipt、recover、不按路径重删、暂存目录、受保护路径、nlink、云占位。

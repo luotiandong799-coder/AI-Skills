@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.29.0
+version: 1.30.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -346,3 +346,8 @@ modules: PI
 
 - **★先看有没有现成规范；没有就把产物标成 `DRAFT`，并明说"这不是可交付版"**：官方顺序是先服从既有 `DESIGN.md`/设计系统，绿地项目才自选方向；两者都不成立时输出必须带 `DRAFT (NO DESIGN.MD)` 标签，且不得按成品交付。→ 判据：**"没有规范"是一种状态，不是一张空白授权**——不标 DRAFT，用户会默认这版已经过品牌校对，后面每一轮修改都在替一个没被确认的前提打补丁。与 §r1101A 强制选择点的分工：那条管"方向必须人拍板"，本条管"人还没拍板时产物怎么标注才不误导"。→ **提升层**：工作流（交付状态）/ 可复用 Skill（DRAFT 标注约定）。触发词：DRAFT、NO DESIGN.MD、无规范不交付、先服从既有设计系统。
 - **★方向要在有限的命名原型里选一个，而不是用形容词自由发挥**：官方给 7 个原型（atelier / ledger / press / instrument / nordic / brutalist / glass），每个原型绑定一套调色、字体、表面语言、图像、图标、动效与"一个可占有的主张"。→ 判据：**命名原型把"审美"变成可比较的选项**——说"做得高级一点"无法验收，说"走 ledger：账本式表格、细分割线、等宽数字"就能被复述、被替换、被否掉；原型的价值不在名字，而在它逼你先定信息结构与节奏，再谈装饰。与 §r1101A 反收敛轮的分工：那条管"别落进默认与反默认"，本条管"落点要是个有名字、可复用的族"。→ **提升层**：模型（方向表达）/ 可复用 Skill（原型库）。触发词：命名原型、archetype、atelier/ledger/press、一个可占有主张、方向可比较。
+
+## r1103B · 重做界面要让旧稿"物理上不在场"：审计与净室分两个上下文，跨界必须有 keep-ID；交付前过双轴相似度闸（来源：raw.githubusercontent.com/Smaraputra/ui-rework/main/README.md 5,207B `58fba21a9eab`，2026-12-05 r1103B 一手 raw 实拉；逐串命中 `in-context code anchors generation harder than instructions do` / `Phase A (audit, may see the old UI) and Phase B (clean-room build, may not)` / `every survival of an old pattern cites a keep-ID, and every unadapted component is treated as a design decision nobody made` / `two-axis resemblance gate` / `measured skeleton and copy diffs against the old UI, plus a diff against every library default used, with a blind judge asked "restyle or rework?"`）
+
+- **★"重做"失败的头号原因不是不会设计，而是旧稿还在上下文里当锚**：官方把流程切成 Phase A（审计，允许看旧界面）与 Phase B（净室重建，禁止看旧界面），两阶段之间只允许带着有记录的决定过界；每条被保留的旧模式必须引用一个 `keep-ID`，没改造的组件按"没人做过的设计决定"处理。→ 判据：**指令压不住上下文里的代码**——只要旧 DOM/样式还在窗口里，模型就会在它的骨架上换皮，而自己报告"已重做"；把旧稿移出上下文是结构性隔离，不是更严厉的措辞。与 §r1102B 隔离评审的分工：那条隔离的是**评审者**，本条隔离的是**建造者**。→ **提升层**：工作流（两阶段重建）/ 可复用 Skill（keep-ID 台账）。触发词：净室重建、clean-room、Phase A/B、旧稿锚定、keep-ID、没改造即无人决定。
+- **★"像不像重做"要用两条可测的差来判，而不是自己说**：交付前跑双轴相似度闸——旧界面的骨架轮廓与文案语料逐路由、三视口截图做实测 diff；再对用到的每个组件库默认样式做一次 diff；最后由盲评者只回答"restyle 还是 rework"。→ 判据：**换皮最难被抓的地方是"结构没动但看起来变了"**——只看观感会放过它，骨架/文案的量化差不会；第二轴防的是"没抄旧稿，但整页就是组件库默认值"，那也是没人做决定。与 §r1102A 可测量设计规则的分工：那条管规则怎么写，本条管重做结果怎么验。→ **提升层**：工具（相似度闸）/ 工作流（交付前判定）。触发词：双轴相似度、骨架 diff、文案语料 diff、组件库默认 diff、盲评 restyle or rework。
