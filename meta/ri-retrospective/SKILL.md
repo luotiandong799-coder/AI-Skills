@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·须评审·CDM（回溯访谈·决策要求表）·CIT（问事件不问习惯·类目饱和·25%门槛））·PIR（结项数月·独立评估·效益兑现·无baseline不可评）·sensemaking（Weick七属性·合理性优于准确性）·STPA事前危害分析（STAMP·与CAST事后分工·安全涌现·组件安全≠系统安全·四步·控制动作五问·定性·群体思维groupthink（八症状·沉默=赞成））·海因里希因果连锁（多米诺五因素M/P/H/D/A·移中间骨牌·过度归因人局限）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified两阶段/原始trigger验证/三态结论）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠可靠）。偏差正常化（异常→可接受→新常态·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1-3·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·须评审）·CDM（回溯访谈·决策要求表）·CIT（问事件不问习惯·类目饱和）·PIR（结项数月·独立评估·效益兑现·无baseline不可评）·sensemaking（Weick七属性·合理性优于准确性）·STPA事前危害分析（STAMP·与CAST分工·安全涌现·控制动作五问·定性）·群体思维groupthink（八症状·沉默=赞成）·海因里希因果连锁（多米诺五因素M/P/H/D/A·移中间骨牌·过度归因人局限）、24Model事故致因模型（2层×4阶段·文化根源→体系根本→习惯间接→一次性行为+物态直接·换人不如换文化制度·二八定律·反向预防链·三层责任）
 module: RI
 modules: RI,EI
-version: 2.30.0
+version: 2.31.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -431,19 +431,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3** 与近邻区分：normal accidents(Perrow)=紧耦合+交互复杂系统的结构属性、未必靠学习；practical drift(Snook)=实际做法与书面程序缓慢脱钩, 常是偏差正常化的载体；latent conditions(Reason)=偏差正常化是潜在条件无声积累的主要方式。对策=基线复核(对照控制计划而非口头传统)、关键偏差强制 8D、校准到期即锁定、审计"不符合处置"趋势(use as-is 占比、8D 门槛是否悄悄抬高)。与 §r810B(偏差正常化全句)分工：那条仅一行留痕, 本条给机制/三特征/近邻判据/反制。豆包自留地 WB 0 落地。
 **来源与判非**：Wikipedia Normalization of deviance(Vaughan 定义/挑战者/Lion Air/沉默文化) + systemicfailure.org(反向学习循环/结构性保密/与 Perrow Snook Reason 区分) + Oulu 大学 Carillion 崩溃论文 PDF(Vaughan 1996/三要件/跨行业案例) + IAEC 质量管理(三特征/文化标记/反制)（WebSearch 2026-12-01 全文逐字）。
 
-## r879B · 关键决策法 CDM：问"发生了什么"而非"你怎么做的"，逼出专家默会判断（RI · 2026-12-01 实拉，Gary Klein 官方 CDM 页 + UX Brighton UXDB + KMCenter CTA 中文 + Klein 1989 IEEE 溯源，3 独点；全文见 `references/r879B_关键决策法CDM.md`）
-
-与 §r837B CIT（问具体行为事件、类目饱和才停收）、§r767C AAR（每次行动后的薄门）、§r751C 行动项验证分工：CIT 收"做了什么"，CDM 挖"在那个时刻凭什么线索这样判断"——把波兰尼悖论里"知道的多于能说出的"那部分转成可复用决策模型。
-
-**独点1** CDM 是 1988 年 Klein、Calderwood、Clinton-Cirocco 为美国陆军研究所消防指挥官项目开发的知识引出法，官方定义为 "a retrospective interview strategy that applies a set of cognitive probes to actual, non-routine events that require expert decision-making"，选定事件后半结构化探查决策各侧面，已用于医疗、军事、应急响应等领域。探针基于 Klein 1989 的 RPD（recognition-primed decision）自然主义决策模型：专家靠模式匹配识别情境，产出四个副产品——**线索 cues / 目标 goals / 选项 options / 期望 expectancies**，再心智模拟行动可行性。与 §r805B OODA 分工：OODA 描述决策循环阶段，CDM 是抽取该循环里专家隐性内容的方法。
-
-**独点2** 流程（UXDB 六步 + KMCenter 四步）：① 识别关键决策与专家群，招募 6–10 名不同经验者 ② 让专家完整讲述一个非例行挑战性事件、建时间线 ③ 对决策点**多遍回溯（iterative sweeps）**，逐层探查线索/目标/选项/期望，并在还原全貌后抛"What if 当时发生 X"——挖出当初预判过但未发生结果与取舍 ④ 知识审计或模拟访谈补充 ⑤ 转录编码为线索/策略/困难/错误，建**决策要求表**（每个关键决策为何难、用了什么线索、常见错误）⑥ 额外专家验证并转成设计与培训要求。硬约束：不做自评量表、不问性格与技能自评；依讲故事本能、问"发生了什么"；半结构化、正式访谈通常配两名访谈者协同。
-
-**独点3** 严谨性与边界：可信度来自锚定真实事件 + 结构化探针 + 多专家区分个体特异与共享知识；产出是"情境—线索—判断—动作—边界条件"决策模型，不是步骤清单（只萃取表层步骤会抓不住高手差异）。专家首次叙述常带事后合理化，须专家回看 + 同行校验两道关。与 SECI 外化、AAR 复盘分工：萃取回答"高手的诀窍是什么、如何让别人也能用"，复盘回答"这次行动给了什么经验"，问题解决回答"根源在哪"。半结构化访谈门槛高、需反复实操，简化版（Klein《力量的源泉》）若时间紧只抓线索 + 可执行脚本两项即能勾出默会模型轮廓。
-
-**来源与判非**：https://www.gary-klein.com/cdm（WebFetch 全文逐字，1988 三人/消防指挥官/美国陆军研究所/retrospective interview strategy/cognitive probes/应用领域）· https://uxbri.org/uxdb/methods/cognitive-task-analysis-0253b5f4（WebFetch 全文逐字，六步/6-10 专家/cues-goals-options-expectancies/decision requirements tables/1989 IEEE 与 1998 Human Factors 溯源）· https://www.kmcenter.org/shenmeshi-renzhirenwufenxi-cognitive-task-analysis-cta/（WebFetch 全文逐字，四步流程/不做自评/What if 问题/双访谈者/隐性知识）· Klein 1989 IEEE DOI 10.1109/21.35349 经两源交叉溯源未直取原文如实登记。判重：`CDM`/`关键决策法`/`认知任务分析`/`决策要求表` 全库 SKILL.md+module-memory 0 专节（§r837B CIT 收行为事件、§r805B OODA 是决策阶段模型，异命题）。豆包自留地 WB 0 落地。
-
-
+## r879B · 关键决策法 CDM：问"发生了什么"而非"你怎么做的"，逼出专家默会判断（RI · 2026-12-01 实拉，Gary Klein 官方 CDM 页 + UX Brighton UXDB + KMCenter CTA 中文 + Klein 1989 IEEE 溯源，3 独点；全文见 `references/r879B_关键决策法CDM.md`）（全文下沉 `references/r895B_24Model事故致因模型.md` 留路由行，零丢失）
 ## r881B · 实施后评审 PIR：结项后数月才回答"投资兑现了吗"，与经验教训复盘是两道门（RI · 2026-12-01 实拉，苏格兰 SPFM 官方 + UK IPA 效益管理指南 + UK Parliament PAC + ISO 21513 解读，≥2 独立域一手，3 独点；全文见 `references/r881B_实施后评审PIR.md`）
 
 与 §r767C AAR（紧贴行动的四问四步）、§r879B CDM（挖专家默会判断）、§r837B CIT（收具体行为事件）分工：本章专管**项目结项后、由独立于交付的评估者、对照业务论证核对效益是否兑现**。
@@ -489,3 +477,11 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3 · 局限必须写进报告，不可拿 1931 年的单链当现代根因结论**：百度百科评价逐字「对事故致因连锁关系描述过于简单化、绝对化，也过多地考虑了人的因素」；超星慕课与建设工程教育网均记 Bird/Adams 把连锁论改造为以"管理失误"为起点的现代因果连锁（管理失误→个人原因/工作条件→不安全行为/状态→事故→伤亡）。⇒ 复盘落点：把"不安全行为"当作**待解释的近因**而非根因终点，继续向上追管理/环境/系统层；把线性单链当完整根因、或拿 88/10/2 比例当当代统计，均判违规。
 
 **来源与判非**：ILO 官方《Occupational safety and health》PDF（WebFetch 本地回退禁用如实登记，WebSearch 逐字快照：domino theory/88-10-2/five-factor/key domino/multiple causation 两类/Iceberg 理论）· 百度百科《海因里希因果连锁论》WebFetch 200 全文逐字（五骨牌 M/P/H/D/A/移中间骨牌/评价局限）· 超星慕课 2.3.2 事故因果连锁理论（1931《工业事故预防》原文顺序）· 建设工程教育网（现代因果连锁 Bird/Adams）四域交叉，均 2026-12-05 逐字。`海因里希因果连锁`/`多米诺骨牌理论`/`Heinrich` 全库 SKILL.md 本体 0 专节（险兆报告 r856B 仅用 1:29:300 频度比，异命题）；豆包自留地 WB 0 落地。
+
+## r895B · 24Model 事故致因模型：把「管理缺欠」拆成组织/个人两层四阶段，反向即预防链（RI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895B_24Model事故致因模型.md`）
+
+与 §r893B 海因里希（线性骨牌）、§r795E AcciMap（六层映射）、§r826B 瑞士奶酪（多层孔洞）分工：本章专管**双层四阶段行为控制缺欠定位与反向预防链**。
+**独点1 · 2层×4阶段**：安全文化（根源）→管理体系（根本）→习惯性行为（间接）→一次性行为+物态（直接）→事故；组织层=前两、个人层=后两，四阶段=指导/运行/习惯/一次性（超星逐字）。
+**独点2 · 原因具体化+行为演化**：间接=安全知识/意识/习惯不足，根本=管理体系缺欠，根源=安全文化欠缺；「一次性行为来自习惯性行为...运行行为为安全文化指导行为所导向」；应急部「换人不如换文化/制度」，二八定律组织主宰80%。
+**独点3 · 反向预防链+责任划分**：致因链反向=预防链；责任=直接（最近动作/物态）/间接（知识意识习惯缺乏者）/主要（管理团队）；「每个原因可用实际方法解决」是相对 Reason 模型最大特点。
+**来源与判非**：航安在线 + 超星慕课全文逐字 WebFetch200；应急管理部 docx 本地回退禁用如实登记、百度百科交叉；`24Model` 仅 §r826B 未采纳一句被提及，判「增」不删有效声明。

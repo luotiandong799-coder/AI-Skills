@@ -1,7 +1,7 @@
 ---
 name: mi-memory
-description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制）·记忆宫殿method of loci（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（三omission四commission·先归宗再选对策）·元记忆监控（FOK/JOL·测量反应性）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·遗忘症双分离·须排外显污染））·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts·失忆症spared）·冯雷斯托夫孤立效应（独特性是关系属性非固有·同质背景才突出·P300·鲜明≠重要）
-version: 2.28.0
+description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制）·记忆宫殿method of loci（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗再选对策）·元记忆监控（FOK/JOL·测量反应性）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts·失忆症spared）·冯雷斯托夫孤立效应（独特性是关系属性非固有·同质背景才突出·P300·鲜明≠重要）、潜隐记忆cryptomnesia（来源监控错误非判断偏差·高确信即特征·BrownMurphy1989 3-9%误归·后继者效应注意瞬脱·流畅温热归己·来源停顿·Harrison严格责任）
+version: 2.29.0
 module: MI
 modules: MI,AI
 ---
@@ -445,19 +445,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 **来源与判非**：cognitivebiases.academy《持续影响效应》中文页（WebFetch 全文逐字，2026-11-07 更新，含定义/仓库火灾/WMD/MMR 案例/两派机制/七条关键要点/术语表）· Walter & Tukachinsky 2020（Communication Research 47(2):155–177，DOI 10.1177/0093650219854600，32 研究 N=6527 r=−.05 p=.045 与四组调节因素，百度学术 + Zotero 摘要逐字）· Johnson & Seifert 1994 原文 DOI 10.1037/0278-7393.20.6.1420（经上述两页逐字溯源）· ScienceDirect S0028393217303718（神经机制：ACC 违反预期/海马与 IFG 浅编码，全文逐字片段）· ScienceDirect S0010027720302729（理性 CIE 贝叶斯形式化，全文逐字）· NCBI Bookshelf NBK609028 第 7 章 REACT（重复/共情/替代解释/可信来源/及时）· psychology.com CIE 复盘（Ecker 2010 一半至三分之二、2023 Laurent 复现、两项元分析）。豆包自留地 WB 0 落地。
 
-## r884C · 武器聚焦 weapon focus：高唤醒把注意窄化到中心异物，周边细节系统性丢失（MI · 2026-12-02 实拉，Fawcett et al. 2013 元分析原文+DOI+Wikipedia，≥2 独立域一手，3 独点；全文见 `references/r884C_武器聚焦与情绪唤醒记忆.md`）
-
-与 §r775A DRM（外源语义诱饵）、§r879C Bartlett（图式同化）、§r881C CIE（更正后仍受影响）分工：本章专管**编码时情绪唤醒如何改变「记住什么/丢什么」的中心—周边权衡**。
-
-**独点1** 效应与两派机制：Fawcett/Russell/Peace（2013, Psychology, Crime & Law 19(1):35–66, DOI 10.1080/1068316X.2011.599325）元分析逐字：weapon focus=「a weapon-related decrease in performance on subsequent tests of memory for those elements of an event or visual scene concurrent to the weapon」；总体 g=0.53，受保留间隔、暴露时长、威胁显著调节，**不受实验室/模拟/真实环境调节**（生态效度不是软肋）。两派——①唤醒/威胁假说：Easterbrook 1959 应激收窄线索利用范围、Yerkes-Dodson 倒 U、杏仁核决定编码相关性；②异常物假说：Pickel 1998 用生鸡/玩偶替代钱包复现、Mansour 2018 普通活页夹场景比枪/刀记得更全。相对贡献至今未定，部分作者主张两者共同作用。
-
-**独点2** 边界与反例：Wikipedia 逐字 2004 研究反过来发现接触枪支与更好证词描述相关（性别/身高/体型/年龄/族裔）；2013 两实验显示枪图片并不比番茄/怀表更能自动捕获注意——「环境/情境决定某物是否被视作威胁」，武器焦点非枪的固有属性。Pickel 2009：白人持枪效应强于黑人（刻板印象降低异常性）、女性持枪效应最强、若事前把行为人归类为危险/攻击性则效应减弱。自动捕获说（Remington 1992 / Yantis & Jonides 1996）：新物体可自动抓注意，但若注意已聚焦别处则可避免——不是无条件不可控。判据：报「武器导致记忆变差」须写清是中心物增强还是周边细节下降、场景是否把该物标记为威胁/异常。
-
-**独点3** agent 落点：高唤醒/异常事件下编码资源向「中心异物」倾斜，周边身份/时序/背景细节系统性受损——复盘与取证要预设「细节缺失不等于没发生，而是当时被窄化掉」，按中心/周边分层取证，禁止用中心物的高置信记忆去背书周边细节。工程对应：日志/快照这类「周边细节」须在平静时结构化留存，不能指望事后从高唤醒现场回忆补齐；异常告警（中心物）被过度聚焦时，配套指标（周边）须独立保留。与 §r744 情绪记忆增强分工：那条管情绪提高记忆强度，本条管窄化导致的中心—周边权衡。
-
-**来源与判非**：MacEwan 机构库原论文摘要逐字 + DOI 10.1080/1068316X.2011.599325（Wiley 摘要逐字）· Wikipedia《Weapon focus》全文逐字（2004 反例/Pickel 2009/Easterbrook 1959/自动捕获说）· 百度学术同一摘要交叉。豆包自留地 WB 0 落地。
-
-
+## r884C · 武器聚焦 weapon focus：高唤醒把注意窄化到中心异物，周边细节系统性丢失（MI · 2026-12-02 实拉，Fawcett et al. 2013 元分析原文+DOI+Wikipedia，≥2 独立域一手，3 独点；全文见 `references/r884C_武器聚焦与情绪唤醒记忆.md`）（全文下沉 `references/r895C_潜隐记忆Cryptomnesia.md` 留路由行，零丢失）
 ## r888C · 情景未来思维 EFT：未来情景是"用过去元素重构"的建构物，不是回放（MI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888C_情景未来思维EFT.md`）
 
 **独点1 · EFT 是建构模拟不是回放，鲜活与具体不是准确性证据**：MIT Press《Open Encyclopedia of Cognitive Science》Addis & Schacter 逐字定义 EFT = "the capacity to imagine specific events that the self may experience in future"；建构性情景模拟假说逐字 "episodic details from past experiences can be reactivated and recombined to form novel future scenarios"。心理科学进展中文逐字：人们利用记忆信息模拟未来但**不是对过去精确复制**，提取元素与要点重组成从未发生过的事件。⇒ agent 基于历史生成的"未来推演/计划情景"是建构产物，细节丰富与主观鲜活**不是**准确性证据。与 §r870C 情景记忆（过去时空+自我绑定）、§r857B 前瞻记忆（意向适时自发启动）分工：EFT 管"模拟未发生事件"的建构能力。
@@ -490,3 +478,11 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **独点3 · 验收口径：鲜明≠重要，且短列表会低估效应**：CBA 逐字「记忆强度 ≠ 重要性——我们记得最清楚的是那些独特的东西，而不一定是最重要或最具代表性的东西」；实验室中孤立项比非孤立项有 20–30% 回忆优势、相邻项反而下降；Kamp 等 2025（JEP:LMC 52(6):873-889）指出常用短列表设计低估该效应，「再认和来源记忆中的孤立优势通常很难发现，但在每名参与者贡献更多观测数据、并控制了测试顺序之后，这一优势便出现了」。⇒ agent 落点：复盘/取证里对"印象最深的那条"先问"是独特还是重要"，按统一格式呈现候选、先定评估标准再看材料、刻意回看"沉默背景"项；不可把生动度当权重，也不可因短样本未显效应就判机制不存在。
 
 **来源与判非**：Cognitive Biases Academy《冯·雷斯托夫效应》中文页 WebFetch 200 全文逐字（1933 领域形成实验/对照条件关系属性/Rundus 1971/Karis 1984 P300 策略调节/预测编码张力/Kamp 2025/20-30% 回忆优势与诱导性失忆/Timothy Cole 与 Ronald Cotton 列队误认案例）· Wikipedia《Von Restorff effect》（WebFetch 本地回退禁用如实登记，WebSearch 逐字快照：定义/总时间假设/独特分类检索线索/注意解释/情境失配理论与其同原发现张力/P300 与鼻周皮层损伤）两独立域交叉，均 2026-12-05 逐字。`冯·雷斯托夫`/`孤立效应`/`von Restorff`/`isolation effect` 全库 SKILL.md 本体 0 专节；与 §r884C 武器聚焦、§r775A DRM、§r879C Bartlett 分工不复用；豆包自留地 WB 0 落地。
+
+## r895C · 潜隐记忆 cryptomnesia：「灵感」可能是被遗忘的检索，来源标签丢失而非判断偏差（MI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895C_潜隐记忆Cryptomnesia.md`）
+
+与 §r775A DRM（外源诱饵）、§r884C 武器聚焦、§r893C 孤立效应分工：本章专管**来源标签丢失导致的原创性误归**。
+**独点1 · 来源监控错误非判断偏差**：CBA 逐字「回忆起源自外部的信息却视作自己原创...属于记忆中的来源监控错误，而非判断偏差」「诚实的认知错误：不带恶意的窃贼」；高确信度是特征非保证（Brédart 2003 认知操作拟真骗过监控）。
+**独点2 · 三效应**：Brown&Murphy 1989 生成任务 3-9% 误归他人为自创；后继者效应（紧接前者最易，注意瞬脱内容进/来源丢）；Boggle 范式流畅温热即默认归己；改进效应+分心放大；进化=记忆优化生存效用非出处。
+**独点3 · agent 落点**：来源停顿（宣布原创前问在哪接触过）+流畅度警报+记出处+定稿前检索；Harrison《My Sweet Lord》严格责任判赔 58.7 万美元——复述/引用须核源不署名原创。
+**来源与判非**：CBA 中文页 + kogniti.app 全文逐字 WebFetch200；Wikipedia/Brown&Murphy 摘要本地回退禁用如实登记；全库 0 专节判「增」。

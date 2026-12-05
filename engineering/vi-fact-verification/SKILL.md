@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价）、Youden指数J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界·假阳性膨胀）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman一致性界限（相关不是一致·平均差·比例偏倚·异方差·可接受差异Δ）、评分者间信度IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并规则·插补间方差B·协调性·FMI·禁平均插补集·贝叶斯因子BF（相对证据·不设阈值·Lindley悖论））·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价）、Youden指数J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界·假阳性膨胀）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman一致性界限（相关非一致·平均差·Δ）、评分者间信度IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并规则·插补间方差B·协调性·FMI·禁平均插补集·贝叶斯因子BF（相对证据·不设阈值·Lindley悖论））·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差校正（apparent偏差·Harrell Λ=mean(θboot−θorig)·.632入样比例/.632+过拟合率R·EPV≥10可比·小样本有偏·Val-MI非MI-Val）
 module: VI
 modules: VI,EI
-version: 1.37.0
+version: 1.38.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -452,19 +452,7 @@ version: 1.37.0
 
 **来源与判非**：PMC4895000（Stata adperd 模块全文，Pencina IDI/NRI 公式逐字）· Springer 2014 Bayesian framework PDF（NRI="正确重分类比例净增"、IDI=跨 0–1 连续版、IDI≡ΔR² 逐字）· PMC4615606 Pepe 等《The Net Reclassification Index (NRI): a Misleading Measure of Prediction Improvement Even with Independent Test Data Sets》全文逐字（proper 反例/过拟合正偏/回归系数检验/ΔSNB 推荐）· ScienceDirect 2023 modified NRI（非 proper + 高假阳性两宗罪、L1 距离修正）· MetricGate 连续 NRI 官方中文文档（范围 −2~+2、bootstrap、并列回报）· spssau NRI/IDI 公式（2026-12-01 WebFetch/WebSearch 全文逐字）。豆包自留地 WB 0 落地。
 
-## r884A · 嵌套交叉验证：同一份数据既选超参又报性能，分数必然乐观（VI · 2026-12-02 实拉，Cawley & Talbot JMLR 2010 原论文 + scikit-learn 官方 + EMDGroup 官方，≥2 独立域一手，3 独点；全文见 `references/r884A_嵌套交叉验证与选择偏差.md`）
-
-与 §r795D 功效（样本量）、§r756B 多重检验（family 错误率）、§r822A DeLong（两条 ROC 比较）分工：本章专管**模型选择复用评估数据造成的选择偏差与两层 CV 的分离设计**。
-
-**独点1** 偏差来自「选择」而非「拟合」：Cawley & Talbot（JMLR 11(70):2079–2107, 2010）逐字「a low variance is at least as important [as unbiasedness], as a non-negligible variance introduces the potential for over-fitting in model selection as well as in training the model」；「the effects of this form of over-fitting are often of comparable magnitude to differences in performance between learning algorithms」——虚高量与算法间真实差距同量级。随机候选越多、样本越小，argmin 越会挑中噪声最负向的「赢家」，测试集上回落（winner's curse）。验收不能只查「估计是否有偏」，还要查选择准则的方差。
-
-**独点2** 两层结构（scikit-learn 官方逐字）：非嵌套直接把 `GridSearchCV(...).best_score_` 当泛化估计；嵌套是 `cross_val_score(GridSearchCV(estimator, p_grid, cv=inner_cv), X, y, cv=outer_cv)`——内层 GridSearchCV 只在 train+dev 里选超参，外层 cross_val_score 用从未被调参触碰的 outer test 估泛化。Iris 例 30 次试验非嵌套减嵌套平均差 0.007581、标准差 0.007833（官方输出逐字）；EMDGroup Octopus 默认内外各 5 折。报告必须写内外折数与候选数；只写「用了交叉验证」判不合格。
-
-**独点3** 泄漏面不止超参：EMDGroup 官方列四类——超参选择偏差、相关观测泄漏（同一 subject 多行随机切分致模型「认人」而非学规律，须 GroupKFold/StratifiedGroupKFold）、特征选择泄漏（全量数据选特征）、预处理泄漏（全量算 imputation/scale 统计量）。四者都须在各自 outer split 内 fit。边界：大样本偏差通常小、小样本（<1000）可剧烈；嵌套 CV 估的是「含调参流程的模型」泛化误差，不是最终选定那组超参的误差——报后者须另留从未参与任何选择的 test set。
-
-**来源与判非**：JMLR v11 cawley10a.html 摘要逐字（PDF 因 WebFetch 本地回退禁用失败，如实登记不冒充全文）· scikit-learn 1.9.1 官方 plot_nested_cross_validation_iris 全文+代码+数值逐字 · EMDGroup octopus-automl/concepts/nested_cv 官方全文 · Cross Validated 逐字（Dikran Marsupial）· databrush 中文解读（二手立场登记）。豆包自留地 WB 0 落地。
-
-
+## r884A · 嵌套交叉验证：同一份数据既选超参又报性能，分数必然乐观（VI · 2026-12-02 实拉，Cawley & Talbot JMLR 2010 原论文 + scikit-learn 官方 + EMDGroup 官方，≥2 独立域一手，3 独点；全文见 `references/r884A_嵌套交叉验证与选择偏差.md`）（全文下沉 `references/r895A_Bootstrap乐观偏差校正.md` 留路由行，零丢失）
 ## r888A · 多重插补（MI）与 Rubin 合并规则：缺失值不是"填一下"，方差要把"填的不确定性"算进去（VI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888A_多重插补与Rubin规则.md`）
 
 **独点1 · 单一插补把猜测当已测数据，SE 必然偏小；MI 的正确性在 Rubin 合并的总方差**：mice-py 官方逐字给出合并公式 — θ̄=(1/m)Σθ̂ᵢ、插补内方差 Ū=(1/m)ΣUᵢ、插补间方差 B=(1/(m−1))Σ(θ̂ᵢ−θ̄)²、**总方差 T=Ū+(1+1/m)B**、标准误 √T、区间 θ̄±t_(ν,0.975)√T；m=1 时 B 无法估计、退化为完整数据自由度。MetricGate 逐字："Averaging imputed values discards the between-imputation variance... producing standard errors that are too small."。**验收**：报 θ̄/T/λ/fmi 四件，只报"填补后回归结果"判不合格；λ=(1+1/m)B/T、fmi γ=(r+2/(ν+3))/(r+1) 量化缺失代价，λ<0.10 影响轻微。
@@ -494,3 +482,11 @@ version: 1.37.0
 **独点3 · 输出是 SoF/EP 表四件套，整体确定性取关键结局最低**：GRADE Book 逐字 SoF 核心=结局、相对效应（含 95%CI）、绝对效应估计、证据确定性；「The overall rating is then based on the lowest certainty of any part of the evidence considered critical」；「the great merit of GRADE is not that it ensures reproducible judgments but that it requires explicit judgment that is made transparent to users」。⇒ 报"证据质量为高"须能给出：起点设计、逐域升降级及理由脚注、绝对效应、关键结局中最低那一级。
 
 **来源与判非**：GRADE Book（book.gradepro.org/guideline/overview-of-the-grade-approach，域重叠/结局与 test accuracy 两步链接/整体取最低）· GRADE Handbook（guidelinedevelopment.org/handbook，WebFetch 200 全文逐字，Table5.2 五降级/Table5.3 三升级/非定量系统/专家意见非质量类别/透明性理由）· NCBI Bookshelf Annex3 GRADE guidance（NBK606278，四等级与 I² 阈值）· 中国成人 ICU 镇痛镇静指南（中文 GRADE 应用：8 因素与强/弱推荐）四域交叉，均 2026-12-05 逐字。`GRADE`/`certainty of evidence`/`证据分级` 全库 SKILL.md 本体 0 专节（Cochrane 命中仅在 §r831A Egger 引用语境）；与 VI 其余统计验证章节异命题，不复用。
+
+## r895A · Bootstrap 乐观偏差校正：训练即评估的分数必然乐观，Harrell/.632/.632+ 校正的是apparent 偏差（VI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895A_Bootstrap乐观偏差校正.md`）
+
+与 §r884A 嵌套交叉验证（选择偏差）、§r888A 多重插补、§r835A DCA 分工：本章专管**同一数据训练又评估的乐观偏差与 bootstrap 三法校正**。
+**独点1 · apparent 偏差来源**：推导集上算的 discrimination/calibration 优于外部真实表现即 optimism（PMC 逐字）；split-sample  imprecise、CV 不适合部分指标，bootstrap 稳定低偏；报分数先判是否 apparent。
+**独点2 · 三法与公式**：Harrell Λ=mean(θ_boot−θ_orig)、校正=θ_app−Λ；.632=apparent 与 out-of-bag 加权（权重 0.632=入样比例）；.632+ 用相对过拟合率 R 在 .632 与外部估计间插值，γ=no-information 性能（C-statistic 取 0.50）。pminternal: .632 optimism=0.632×(Sapp−mean(Somit×w))；model_fun 须含完整调参/选变量/插补。
+**独点3 · 边界**：EPV≥10 三法可比，小样本全有偏（Harrell/.632 事件占比大时 upward、.632+ 极低事件率轻微 downward 且正则化 RMSE 更大）；缺失数据须 Val-MI 而非 MI-Val。
+**来源与判非**：PMC7789544 + BMC doi:10.1186/s12874-016-0239-7 全文逐字 WebFetch200；pminternal CRAN PDF 本地回退禁用如实登记；与上述三节异命题，零复用。
