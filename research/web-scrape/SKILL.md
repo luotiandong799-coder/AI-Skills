@@ -222,3 +222,68 @@ python scripts/scrape.py "URL" --no-cache # 本次忽略记忆
 - 内容确实残缺 → 换 `--selector` 或升档重试
 
 完全拿不到任何内容（各档位都异常）才会真正报错。
+
+
+## 十三、抽取判据与云端通道（2026-12-05 联网实测补充）
+
+来源：[trafilatura](https://trafilatura.readthedocs.io/en/latest/) · [readability](https://github.com/mozilla/readability) · [Scrapling](https://scrapling.readthedocs.io/) · [crawlee](https://crawlee.dev/) · [Firecrawl](https://github.com/mendableai/firecrawl) · [Tavily API](https://docs.tavily.com/documentation/api-reference/endpoint/search)（Jina Reader 全站 `fetch failed`，其计费口径**未取证**，不写数字）。
+
+### 判据一：SPA 壳看「汉字数」，不看字符数
+
+`lxml.text_content()` 会把 `<script>` 里的 JS/JSON 一起算进来。实测掘金首页 **79,965 字节 → text_content 得 41,598 字符，但汉字数 0**；先剔除 `//script|//style|//noscript` 后只剩 691 字符。
+
+```python
+from lxml import html
+doc = html.fromstring(raw)
+for n in doc.xpath('//script|//style|//noscript'):
+    n.getparent().remove(n)
+text = " ".join(doc.text_content().split())
+cjk = sum(1 for ch in text if "\u4e00" <= ch <= "\u9fff")
+```
+
+→ **判据：`cjk < 200` 即判「未渲染/空壳」，直接升 `--tier medium`，不要按内容长度升档。**
+
+### 判据二：同站重抓看「每 KB 汉字数」相对基线
+
+静态中文站（oschina / people / sina / ruanyifeng）剔噪后 **每 KB HTML 的汉字数稳定落在 10–40**。
+
+→ **判据：同站重抓若 `cjk/KB` 跌到基线的 1/3 以下 → 判被截断或掉进验证页**，升档重试，别当正文用。
+
+### 判据三：编码对错看 `\ufffd`，汉字数会骗人
+
+把 UTF-8 页面强行按 `gb18030` 解码，汉字数从 **10,121 涨到 13,935**（看着像"解出来了"），但同时产出 **858 个 `\ufffd`**。
+
+→ **判据：`\ufffd` 出现即解码错，一律按 `meta charset` 解码**；不要用"可读汉字变多"当成功信号。（GBK 真样本本轮未采到，标未取证。）
+
+### 判据四：文档站首次就走 `.md` / `llms.txt`
+
+Firecrawl、Tavily 一类文档站在 URL 后加 `.md`，或读站点根 `/llms.txt`，直接拿纯 Markdown。实测 `docs.tavily.com/.../endpoint/search` 走 HTML 被导航噪音截断，改 `.md` + `llms.txt` 才拿到完整参数表（batch 上限 20、`failed_results` 语义、432/434 错误码全在里面）。
+
+→ **判据：文档站首次就加 `.md`；返回 200 但只有导航 → 立即改 `.md` 重试一次，再考虑升档。**
+
+### 判据五：开工先测本地解析依赖在不在
+
+本机实测：`python` 只有 `lxml`，`trafilatura / scrapling / bs4 / curl_cffi` **全部 ModuleNotFoundError** —— 也就是说「L1 本地解析」默认不可用。
+
+```bash
+python -c "import trafilatura" 2>&1 || echo "L1 不可用：先按第六节装依赖，或直接走 L0/L2"
+```
+
+### 退化顺序（每级最多重试 1 次即换路，别在原地空转）
+
+| 级 | 通道 | 用它的条件 | 失败判据 |
+|---|---|---|---|
+| **L0** | 内置 `web_fetch` | 普通公开页第一选择，**不花任何额度** | 403/反爬/空正文/需登录 |
+| **L1** | 本地 trafilatura / scrapling(HTTP 档) / lxml | 依赖已装（见判据五）、批量同构页面 | 依赖缺失，或 `cjk<200` |
+| **L2** | 云端解析 | L0/L1 都拿不到正文 | 见下表额度口径 |
+| **L3** | 浏览器（`--tier medium/hard` → `browser-automation`） | JS 渲染、点选、登录态 | 仍空 → 如实报告，不编造 |
+
+**L2 内部的先后与额度**（次数/credits 计费，失败也可能照扣）：
+
+| 服务 | 免费额度 | 限流 | 关键坑 |
+|---|---|---|---|
+| Tavily | 1,000 credits/月，**支持 keyless 试跑 search/extract** | 100 RPM | `basic` 1 credit / **5 个成功 URL**；批量上限 20 |
+| Firecrawl | 1,000 credits/月 | `/scrape` 10 次/分、`/crawl` 2 次/分；浏览器并发 2 | **403/404 错误状态页照扣 1 credit** |
+| 百炼 `WebFetch` MCP | 按套餐次数（见 `research/bailian-mcp`） | 并发压到 3 | `401` 是**密钥问题不是抓取问题**；`11200051` 降并发；会话 404 重新 initialize |
+
+→ **判据：L0/L1 没失败不要先花额度；要上云端先用 Tavily keyless 试一次（零成本、一批 20 URL），空了再上 Firecrawl，最后才动用按次计费的百炼额度。**
