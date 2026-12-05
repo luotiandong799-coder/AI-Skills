@@ -1,8 +1,8 @@
 ---
 name: wb-subagent-delegation
 description: >-
-  子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.22.0
+  子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签。
+version: 2.23.0
 agent_created: true
 module: OI
 modules: OI
@@ -883,3 +883,24 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **提升层**：工作流（配置版本与灰度）/ 工具（覆盖三态与依赖约束）/ 可复用 Skill（会话启动检查单）。触发词：agent 版本化、session 钉版本、agent_with_overrides、覆盖三态、omit 继承、null 清空、整体替换不合并、依赖闭包、mcp_toolset 引用、budget_reached、整数美分、创建时挂预算。
 
 ## r1112D 下沉条目（3 点，KB-only：① write_scopes 只警告不锁 → 写路径交集≥1 不开团队或先重切分区，分区是准入条件不是补救；② 就绪不唤醒成员 → lead 每完成上游任务就 send_message 推下游 owner，wait_agent 带轮次上限、超限自补并标「未覆盖」；③ 准入用数字：说不出「并行度≥2 且每成员≥5 个就绪任务」就不建团队，单发/重复请求开团队净亏 4vs3、8vs5 次）（原文在 references/knowledge-base.md §r1112D）
+
+## r1113A · A2A 协作契约之一：任务终态不可重启，返工要开新任务（来源：a2a-protocol.org/latest/topics/life-of-a-task/ 2026-12-06 实拉，逐串命中 `Task Immutability` / `cannot restart` / `referenceTaskIds` / `input-required`）
+
+跨 agent 协作最容易犯的错，是把对端当成"可以接着改的会话"。A2A 把一次交付建模成不可变任务，返工是新建而不是续写。
+
+- **★终态任务是不可变事实，不是可恢复会话**：`completed` / `canceled` / `rejected` / `failed` 之后，任何后续交互都必须**在同一个 `contextId` 下新建 Task**，客户端用 `referenceTaskIds` 指回原任务；任务一旦创建，后续消息只能得到 Task 对象，任务完成后再发消息无效。→ 判据：**"再改一下"要开新任务**——把返工 append 进旧任务会污染审计链，失败任务更不该被"续写成成功"。
+- **★contextId 管目标连续性，taskId 管一次交付**：首次消息由 agent 生成 `contextId`（若建任务再加 `taskId`）；延续同一目标带同一 `contextId`，只有要续某个具体任务时才附 `taskId`。→ 判据：**多轮 ≠ 多任务**——上下文按目标聚合、任务按交付切分；两个 id 混用会让"同一件事"被拆散或"不同交付"被合并。
+- **★产物版本由客户端管，服务端只负责复用名字**：规范不定义 artifact 变更追踪；client 自己保存版本历史并决定接受哪一版，server 生成新版时**复用同一 `artifact-name`、换新 `artifactId`**。→ 判据：**别指望对端替你记版本**——委派方必须落"任务→artifactId→验收状态"账本，否则拿到的可能是旧版。
+- **★歧义就让对端问，不许猜**：后续请求没指明改哪个产物时，server 可从 `contextId` 推断；推断不出或存在歧义，必须回 `input-required` 让 client 指定 `artifactId`/`taskId`。→ 判据：**"合理的猜"在多 agent 链上是错误放大器**——一次猜错会被下游当事实继续加工。
+- **提升层**：工作流（任务切分与返工建模）/ 工具（contextId、referenceTaskIds、artifactId 账本）/ 可复用 Skill（跨 agent 交付检查单）。触发词：Task Immutability、终态不可重启、同 contextId 新任务、referenceTaskIds、artifact-name 复用、artifactId、input-required 澄清。
+
+## r1113A-2 · A2A 协作契约之二：Agent Card 先规范化再签名，异步通知先当不可信输入（来源：a2a-protocol.org/latest/specification/ + /latest/topics/streaming-and-async/ + /latest/topics/agent-discovery/ 2026-12-06 实拉，逐串命中 `RFC 8785` / `the signatures field itself MUST be excluded` / `PushNotificationNotSupportedError` / `SSRF` / `DDoS amplifiers` / `JWKS` / `jti`）
+
+多 agent 的信任起点是"这张卡是谁发的"，异步协作的安全边界在"这个 webhook 是谁给的"。
+
+- **★签名对象是"去默认值、去签名本身、再规范化"后的卡**：签前必须移除所有取默认值的可选字段（空数组也算）与 `signatures` 字段，再按 RFC 8785 规范化（键字典序、数字/字符串表示一致、去无意义空白）；验签端对**收到的卡**做同样三步再验。→ 判据：**"签了名"不等于"验得过"**——JSON 序列化差异足以让合法签名失效，签名与验签必须共用同一套规范化函数。
+- **★JWS 头三件套是硬要求**：`protected` 头 MUST 含 `alg`、SHOULD 含 `typ:"JOSE"`、MUST 含 `kid`；`jku` 可选指向 JWKS；多签名用于密钥轮换，**过期或吊销的 key 不得用于验证**。→ 判据：**没有 kid 的签名无法轮换**——换钥即全量失配。
+- **★能力没声明要用专门错误，不要泛化成"不支持"**：`pushNotifications:false` → `PushNotificationNotSupportedError`；`streaming:false` → `UnsupportedOperationError`；声明 `extendedAgentCard:true` 但未配置 → `ExtendedAgentCardNotConfiguredError`；对端声明 required 扩展而本端不支持 → `ExtensionSupportRequiredError`。→ 判据：**错误码要能区分"没这能力"与"配错了"**，否则调用方只能一刀切重试。
+- **★推送 webhook 是服务端发起的出站请求，SSRF 与放大攻击都在这一侧**：server 不得盲信 client 给的 URL（可能指向内网或第三方），要域名白名单、归属验证（challenge-response）、egress 防火墙；发给 webhook 时必须按 config 里的 scheme 认证（Bearer / API key / HMAC / mTLS）。→ 判据：**"对方给的 URL"默认是不可信输入**，与入站参数同一套校验。
+- **★接收端验签四件事，缺一件等于没验**：按 `kid` 从 JWKS 取公钥验 JWT 签名；校验 `iss`/`aud`/`iat`/`exp`/`jti`；拒绝过旧时间戳；关键通知用一次性 id 防重放；最后用通知里的 `taskId` 调 `GetTask` 拉全量状态。→ 判据：**通知是"提示"不是"事实"**——payload 只是 StreamResponse 片段，直接拿它做决策会漏掉后到的 artifact。
+- **提升层**：工具（RFC 8785 规范化、JWS/JWKS）/ 安全边界（webhook 出站校验、重放防护）/ 可复用 Skill（对端 agent 接入审查清单）。触发词：Agent Card 签名、RFC 8785、signatures 排除、JWS protected、kid、jku、JWKS、PushNotificationNotSupportedError、UnsupportedOperationError、ExtensionSupportRequiredError、webhook SSRF、jti 防重放、GetTask 拉全量。
