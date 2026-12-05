@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.176.0
+version: 1.177.0
 module: VI
 modules: VI
 ---
@@ -428,3 +428,11 @@ modules: VI
 - **★评分标准自身换版要过闸：用"永远通过的假标准"和"判定翻转的假标准"各测一次，且新版要同时对当前版与原始版校验**：`every campaign the gate must reject a planted always-pass rubric and a verdict-flipped one`；`New versions are checked against the current and the original version`。→ 判据：**与验证器校准那条同一原理、对象不同**——那条校准"检查器能不能抓到破坏"，这条校准"评分标准能不能拒掉假标准"；**只跟上一版比会一路漂移**，所以永远留一个原始锚点。
 - **★评测期冻结记忆，GATE 只回 pass/fail 且有查询预算、预算用完即退役**：`A frozen memory snapshot during evaluation, so memory can't become a lookup table for the test`；`GATE returns pass/fail only, under a query budget, and is retired when the budget is spent`。→ 判据：**被评对象能写记忆，就能把答案背进去**（评测期只读快照）；**能反复查询就能试到通过**（只回通过/不通过 + 限次）；**预算不能因为换了标准而重置**，否则换版就是刷新额度。
 - **提升层**：模型（评测效度）/ 工作流（标准治理）。触发词：标准有效性、rubric 不能自证、分数涨了不等于尺子准、假标准、永远通过的标准、判定翻转、原始锚点、标准漂移、冻结记忆、查询预算、GATE 只回 pass/fail。
+
+## r1096B · 确定性门要能短路并"删掉已核项"、按节哈希增量重跑、能力缺失时结论封顶标 NOT_RUN、基准分两层植入（来源：raw.githubusercontent.com/JimKrider/trip-sitter/main/README.md 20,714B `f69e0a21d0fc`，2026-12-05 r1096B 一手 raw 实拉；与 §先确定性规则再模型判分 互补——那条管顺序，本条管短路成本、切片与缓存）
+
+- **★确定性门先行且必须能短路；它证过的项要从下游切片里删掉，同一事实只核一次**：`Verifies manifests ... Zero LLM tokens`；`slices the document ... filters out KEY1_VERIFIED paths/flags from slice__proof.md, and preserves a global equation/constant index in slice__quant.md`；`--abort-on-key1-fail` 时 `NO-GO short-circuits immediately at 0 LLM tokens`。→ 判据：**"先跑脚本再让模型看"若不给下游减负，就是白跑一遍**——切片要按通道职责切、并删掉已证项；**短路要能报"0 花费"**，否则只是更快地花同样的钱。
+- **★按节内容哈希做增量重跑：干净节标 SKIPPED_CLEAN_CACHE，只重跑脏节，且允许"只跑确定性门"**：`.tripsitter/runs.jsonl caches per-section SHA-256 hashes and per-channel verdicts (SKIPPED_CLEAN_CACHE on Pass 2+, dirty-section-only slices, --key1-only for deterministic-only runs)`。→ 判据：**缓存键是内容哈希，不是时间戳**——时间戳会让没改的文档重跑、改过的文档漏跑；**"跳过"要留一个可区分的状态**，别把跳过写成通过。
+- **★能力不全时结论要封顶并显式标 NOT_RUN，不能拿单上下文冒充全通道**：`Browser surfaces operate in single-context 5-lens advisory mode (Key 1 and isolated Key 2 subagents = NOT_RUN, capped at DRIFTING -- REVISE)`。→ 判据：**每个结论等级要绑定"必须跑过哪些通道"**；缺通道就降级到建议级并在报告里写 `NOT_RUN`——**"没跑"与"跑过且通过"必须在同一行里能分开**。
+- **★基准要分两层植入缺陷，且校准时关掉 fail-fast**：`Inspect the intentionally sabotaged benchmark fixture (13 planted defects)`；`the benchmark report above runs Preset: full without fail-fast to calibrate all 6 planted Key 2 blockers`。→ 判据：**只植"第一层该抓"的缺陷，会掩盖第二层永远跑不到的事实**——校准下游通道时必须临时关掉短路；这与"验证器检出校准"互补：那条管"抓不抓得到"，本条管"下游有没有机会跑"。
+- **提升层**：工作流（检查编排/成本）/ 工具（切片与缓存）。触发词：两把钥匙、零 token 门、短路、KEY1_VERIFIED、切片按通道、常量索引、SKIPPED_CLEAN_CACHE、内容哈希缓存、只跑确定性门、NOT_RUN、结论封顶、fail-fast 校准时关掉。
