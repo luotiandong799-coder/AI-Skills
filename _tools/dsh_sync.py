@@ -1,24 +1,51 @@
 # -*- coding: utf-8 -*-
-"""DSH(DeepSeek Harness) 与 WorkBuddy 的指令/技能一致性同步检查。
+"""三方数据互通同步与校验（WorkBuddy / DSH / 豆包）。
 
 用法:
-  python dsh_sync.py            # 同步 AGENTS.md 到 DSH 入口 + 打印技能一致性
-  python dsh_sync.py --check    # 只检查，不一致返回 exit 1（供定时巡检用）
+  python dsh_sync.py            # 同步 AGENTS.md 到 WB + DSH 入口，并打印全量检查
+  python dsh_sync.py --check    # 只检查，任一项不通过返回 exit 1（供定时巡检用）
 
-口径（2026-12-05 实测）:
+检查四类（对齐 AGENTS.md §0.17）:
+  1. 三份 AGENTS.md 同源（源 = 主数据/AGENTS.md，目标 = ~/.workbuddy + ~/.dsh）
+  2. registry.json 三成员在册（workbuddy / dsh / doubao）
+  3. 三方入口文件都含共享总线指针
+  4. 总线核心文件齐全
+
+口径（2026-12-05 实测 + 2026-12-06 扩三方）:
   - DSH 用户全局指令 = $DSH_HOME/AGENTS.md（其后 ~/.agents/AGENTS.md，再项目链）
   - DSH 技能根优先级：project-dsh 100 > project-agents 200 > custom 300 > user-dsh 400 > user-agents 500 > bundled 600
   - 本机把 D:\\腾讯AI\\skills 的 8 个分类目录写进 skill-filesystem 的 customSkillDirs，与 WorkBuddy 共用同一物理源
 """
 import hashlib
+import json
 import os
 import sys
 
 SRC = r'D:\腾讯AI\WorkBuddy数据\主数据\AGENTS.md'
-TARGETS = [r'C:\Users\26719\.dsh\AGENTS.md']
+TARGETS = [
+    r'C:\Users\26719\.workbuddy\AGENTS.md',
+    r'C:\Users\26719\.dsh\AGENTS.md',
+]
 SKILL_ROOT = r'D:\腾讯AI\skills'
 CATS = ['agent', 'defaults', 'engineering', 'media', 'meta', 'research', 'system', 'writing']
 DSH_USER_ROOT = r'C:\Users\26719\.dsh\skills'
+
+GUILD = r'D:\腾讯AI\WorkBuddy数据\agent-guild'
+REGISTRY = os.path.join(GUILD, 'registry.json')
+MEMBERS = ['workbuddy', 'dsh', 'doubao']
+BUS_FILES = [
+    '00_共享总线_START_HERE.md',
+    'identity/profile.md',
+    'rules/universal.md',
+    'projects/active.md',
+    'learnings/LEARNINGS.md',
+]
+BUS_TOKEN = 'agent-guild'
+ENTRYPOINTS = [
+    (r'C:\Users\26719\.workbuddy\AGENTS.md', 'WorkBuddy 全局指令'),
+    (r'C:\Users\26719\.dsh\AGENTS.md', 'DSH 全局指令'),
+    (os.path.join(SKILL_ROOT, 'memory', 'co-learn', 'doubao', '00_做前预读_指针.md'), '豆包入口指针'),
+]
 
 
 def md5(path):
@@ -51,6 +78,52 @@ def sync_agents(check_only=False):
     return lines, ok
 
 
+def check_members():
+    if not os.path.isfile(REGISTRY):
+        return ['[ERR] registry 不存在: %s' % REGISTRY], False
+    with open(REGISTRY, 'r', encoding='utf-8') as f:
+        reg = json.load(f)
+    agents = reg.get('agents', {})
+    missing = [m for m in MEMBERS if m not in agents]
+    lines = ['registry 成员: %s' % ', '.join(sorted(agents))]
+    if missing:
+        lines.append('[MISS] 未注册: %s' % ', '.join(missing))
+    else:
+        lines.append('[OK] 三成员在册: %s' % ', '.join(MEMBERS))
+    return lines, not missing
+
+
+def check_bus_files():
+    lines = []
+    ok = True
+    for rel in BUS_FILES:
+        p = os.path.join(GUILD, rel.replace('/', os.sep))
+        if os.path.isfile(p):
+            lines.append('[OK] 总线文件 %s (%d B)' % (rel, os.path.getsize(p)))
+        else:
+            lines.append('[MISS] 总线文件缺失: %s' % rel)
+            ok = False
+    return lines, ok
+
+
+def check_entrypoints():
+    lines = []
+    ok = True
+    for path, label in ENTRYPOINTS:
+        if not os.path.isfile(path):
+            lines.append('[MISS] %s 不存在: %s' % (label, path))
+            ok = False
+            continue
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            body = f.read()
+        if BUS_TOKEN in body:
+            lines.append('[OK] %s 已接总线' % label)
+        else:
+            lines.append('[MISS] %s 未含总线指针(%s)' % (label, BUS_TOKEN))
+            ok = False
+    return lines, ok
+
+
 def scan_skills():
     found = {}
     for c in CATS:
@@ -67,8 +140,16 @@ def main():
     check_only = '--check' in sys.argv
     lines, ok = sync_agents(check_only)
 
+    sub, ok2 = check_members()
+    lines += ['', '--- 成员注册 ---'] + sub
+    sub, ok3 = check_bus_files()
+    lines += ['', '--- 总线文件 ---'] + sub
+    sub, ok4 = check_entrypoints()
+    lines += ['', '--- 入口接线 ---'] + sub
+
     skills = scan_skills()
     dup = {k: v for k, v in skills.items() if len(v) > 1}
+    lines += ['', '--- 技能共用 ---']
     lines.append('customSkillDirs 可见技能: %d 个（8 类）' % len(skills))
     lines.append('重名冲突: %d %s' % (len(dup), list(dup) if dup else ''))
 
@@ -79,8 +160,11 @@ def main():
                 shadow.append(name)
     lines.append('user-dsh 根(~/.dsh/skills) 遮蔽候选: %d %s' % (len(shadow), shadow))
 
+    ok = ok and ok2 and ok3 and ok4
     if dup or shadow:
         ok = False
+    lines.append('')
+    lines.append('RESULT: %s' % ('PASS 三方互通' if ok else 'FAIL 存在不一致'))
     print('\n'.join(lines))
     sys.exit(0 if ok else 1)
 
