@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
 description: 因果推理与批判性思考（Thinking Intelligence）。当任务需要区分"相关"与"因果"、评估方案真实贡献、做反事实推演（"若当初换方案会怎样"）、识别 LLM 关联机误判因果时调用。基于 Pearl 因果阶梯、do-calculus、结构因果模型（SCM/DAG）、后门/前门调整。本技能是 TI 载体，补齐关联式推理的因果盲区。
-version: 1.7.0
+version: 1.8.0
 module: TI
 modules: TI,EI
 ---
@@ -153,3 +153,9 @@ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到�
 - **（r952C-3）"没法复用上次校验"不等于"这次坏了"**：任何被拒绝的 clean-close seal 只触发**有界准入（bounded admission）**，而且**拒绝原因只是诊断信息，不是损坏证据**；冷开无 seal → 走有界头/模式准入，把全量校验留给启动或显式验证；**缺失或不匹配的 dead-owner provenance 同样不构成损坏**。反过来，**seal 也永远不能覆盖已记录的损坏拒绝**（包括隔离库的格式检查）。→ 判据：**未知 → 重验，不是未知 → 判坏**；这两条常被合并成一个错误结论。**提升层**：模型/工作流。
 - **（r952C-4）校验凭证有作用域：换文件、换版本、换策略、超期都作废**：seal 只在 JSON 可解析、checksum 匹配，且 **device / inode / 稳定 birthtime / 字节大小 / 纳秒 mtime / schema identity 全部与当前库一致**时才被接受；这些元数据取自 **owner 持有 fd 的 `fstat`，不是数据库查询**；**WAL 与 rollback-journal 必须缺席或为空**；**accepted verification 不得超过 7 天**（clean close 与 seal 复用**不推进**该时间戳）。身份还记录 SQLite 版本、source ID 与编译选项、Node/Bun 运行时版本、schema 版本与准入策略修订，**只把 `COMPILER=...` 排除在编译选项比较之外**。→ 判据：**"这条结论验证过"必须带有效期与主体**；把一次性验证当永久事实，是过期结论最常见的来源。**提升层**：模型/工作流。
 - **（r952C-5）借用别人的准入结论，要"同一物理文件 + 活租约 + 完整 provenance"三条同时成立**：另一个进程可复用 Gateway 已完成的准入，但必须**持有精确路径的租约、已完成准入、PID 与启动时间仍匹配、provenance 相同（host / boot / platform / build / inode，Linux 还绑 PID namespace）**；**别名、未完成准入、缺 provenance 一律不能借用**（只能走有界准入）；**借用方自己没验过这个文件，所以若它最后关闭，不得写 seal，要把验证留给下一个开启者**。→ 判据：**"别人验过了"只在同一文件、同一次开机、同一份身份下才算证据**；否则那是传闻，不是证据。**提升层**：模型/工作流。
+
+## r1101A · 先落盘"第一直觉"再看最终答案：delta 恒为零是警告；结论必须带置信档与"什么会改变我的想法"（来源：raw.githubusercontent.com/RamSuryaCH/think-twice/main/README.md 7,260B `e481b4a79a0d`，2026-12-05 r1101A 一手 raw 实拉；逐串命中 `Record the answer you would have given immediately` / `report whether the final answer changed from that first impulse` / `A loop that always agrees with the first impulse is a warning, not a success` / `Label the choice Certain, Likely, or Guessing, and say what would change your mind` / `Run the cheapest real check that could prove you wrong`）
+
+- **★把"第一直觉"写成文字再分叉，事后报 delta（最终答案有没有偏离、偏离后是否更好）**：第一步先记下不假思索会给的答案，再列 ≥2 个在行为/设计/成因上真正不同的假设，各自带证据与"它怎么会错"，然后才选。→ 判据：**不落盘就无法测"这套推理到底有没有用"**——事后回忆的第一直觉会被结论污染（hindsight），只有写下来的才能算 delta；**若长期 delta≈0，说明流程只是在给直觉补理由，是警告不是成功**。delta 还要判方向：偏离后更差，等于流程在制造错误。→ **提升层**：可复用 Skill（推理自检协议）/ 工作流（复盘指标）。触发词：第一直觉落盘、delta、总是同意自己、自我确认循环、假设分叉。
+- **★结论必须带三档置信（确定/很可能/在猜）并写"什么会改变我的想法"，验证取"最便宜且能否证我"的那一个**：`Certain / Likely / Guessing` + `what would change your mind`；`Run the cheapest real check that could prove you wrong`。→ 判据：**置信档是把"我有多确定"变成可审计字段**，而"什么会改变我的想法"给出可证伪条件；验证优先选**能推翻自己**的最小检查，而不是能再次确认自己的检查——后者再便宜也只是鼓掌。与 §crux-finding 分工：那条找"哪一件事若为假就改结论"，本条要求**把它写成一句话并附在结论旁**。→ **提升层**：模型（推理纪律）/ 工作流（验证选择）。触发词：置信三档、什么会改变我的想法、最便宜的证伪检查、可证伪条件。
+- **★分档执行，别对小改也跑全套**：Light（请求清楚、改动小：说明假设、动手、有便宜检查就查）/ Standard（功能、修 bug、设计选择）/ Deep（架构、安全、数据丢失、意图模糊：≥3 个假设 + 更强检查）。→ 判据：**流程成本要跟决策的可逆性和爆炸半径挂钩**——给改文案套三层假设评审，是把注意力从真风险上挪走。→ **提升层**：工作流。触发词：Light/Standard/Deep、按风险分档、别对小改跑全套。

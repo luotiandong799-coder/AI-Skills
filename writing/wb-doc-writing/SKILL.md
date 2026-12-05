@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.34.0
+version: 1.35.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -442,3 +442,8 @@ Instead of: [被否掉的选项] - [为何不选]
 ## r1100C · 合规规则条目五字段（原文怎么说/实践怎么做/适用边界/来源/读取日期），每条提示必须回指规则与来源（来源：raw.githubusercontent.com/viewgum/business-video-skills/main/README.md 12,014B `e9dfceb02730`，2026-12-05 r1100C 一手 raw 实拉；逐串命中 `35 ad and claim rules by industry, in YAML: what each source says, the practice for short videos, where it applies, the source and the day we read it` / `A claim checker that flags the lines worth a second look ... with the rule and the source behind each flag` / `Every skill also checks the four rules every business meets`）
 
 - **★对外文案的规则不要写成一句话禁令，要写成五字段条目：来源原话 / 本场景怎么做 / 适用边界 / 出处 / 读取日期**：`gluten-free`、`guaranteed refund` 这类词被标出时，提示里必须带"依据哪条规则、规则出自哪里"。→ 判据：**一句"不要夸大宣传"既不可执行也不可复核**——五字段把"为什么"和"到哪为止"固定下来；带读取日期是因为监管口径会变，读者要能判断这条是不是过期。→ **提升层**：可复用 Skill（规则条目格式）/ 工作流（文案合规检查）。触发词：规则五字段、来源原话、适用边界、读取日期、提示回指规则。
+
+## r1101A · 更正已发布的事实要"保留原记录 + 撤回摘要 + as-of 时点"，且跨周期产物必须共用同一修正视图（来源：raw.githubusercontent.com/KKenny0/Tracework/main/README.md 9,812B `0e90f639d45d`，2026-12-05 r1101A 一手 raw 实拉；逐串命中 `更正操作保留原记录与被撤回摘要（target_summary）` / `支持历史知悉时点（as-of）` / `确保日、周、月报共享一致的修正视图` / `请继续使用支持更正的读取器，不要降级到会忽略更正的旧版本` / `若已存事实有误，可对 Capture 说"更正这条记录"`）
+
+- **★更正不是覆盖：新条目要带三件——原记录仍保留、被撤回内容存进 `target_summary`、`as-of` 标明"何时起知道真相"**：错误事实不删除，更正以追加方式生效，读者能看到"当时基于什么、后来改了什么"。→ 判据：**直接改写会让"为什么改"永久消失**，下一次复盘无法区分"判断错了"与"信息来晚了"；`as-of` 是把"知悉时点"与"事实发生时点"分开的唯一办法——日报写 A、周报写 B 却不标时点，读者只会认为其中一份在撒谎。与 §append-only 决策日志分工：那条管"决定不可改、另起一条"，本条补**更正类条目必须携带的三个字段与跨周期一致性**。→ **提升层**：可复用 Skill（更正条目模板）/ 工作流（多周期一致性）。触发词：更正记录、target_summary、撤回摘要、as-of、知悉时点、不要直接改写。
+- **★同一批事实被日/周/月三种周期读取时，三者必须走同一修正视图；读取端降级到不认更正的旧版本，会让旧错误静默复活**：原文要求写完更正后继续用支持更正的读取器。→ 判据：**修正的正确性不只在写入端，还在读取端**——汇总层用旧解析器重算，等于把已撤回的事实又用了一遍；升级写入格式时要把所有下游读取器列为同一变更的一部分。→ **提升层**：工具（读取器版本契约）/ 工作流。触发词：同一修正视图、读取器不认更正、旧错误复活、下游同步。

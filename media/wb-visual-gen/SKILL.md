@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.26.0
+version: 1.27.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -331,3 +331,9 @@ modules: PI
 - **★流式格式的选择同时决定 token 与首屏：DSL 优于 JSON**：OpenUI Lang 比等价 JSON 少至多 **67%** token（`tiktoken` GPT-5 编码器，七类 UI 场景对比 Vercel JSON-Render / Thesys C1 JSON），并且 token 到达即可**渐进渲染**；JSON 必须先收完整再解析才能出第一帧。→ 判据：**给用户看的结构化产物要按"流式优先"选格式**——省的是输出 token（最贵的那一端），赚的是首屏时延；评估时两个指标一起算，只比 token 会漏掉交互体感，只比时延会漏掉成本。
 - **★框架无关内核 + 各框架 runtime 分层**：`lang-core` 只做解析、提示生成、运行时求值与类型层，不带 React/Vue/Svelte/Angular 依赖；各框架各自绑定渲染。→ 判据：**解析与提示生成属于协议层，渲染属于宿主层**——把两者混在一个包里，换框架就得重写协议；分层后同一份模型输出可跨宿主复用。
 - **提升层**：工具（组件库→提示词生成器、白名单渲染器）/ 工作流（生成式 UI 的产物形态选型）/ 可复用 Skill（组件契约与流式渲染模板）。触发词：OpenUI Lang、generative UI、component library to system prompt、restrict to registered components、typed component contracts、Zod props、streaming renderer、progressive render、67% fewer tokens、framework-agnostic core、lang-core。
+
+## r1101A · 反收敛要排除"品类默认"和它的可预测反面；方向口味按族记录、冲突预警（来源：raw.githubusercontent.com/faudzanulhakim/slopbane/main/README.md 16,298B `e7b46c68f878`，2026-12-05 r1101A 一手 raw 实拉；逐串命中 `an anti-convergence round that excludes the category default and its predictable opposite` / `taste_profile.py` / `Records accepted/rejected direction families per user; the seed roll warns on conflicts` / `Mandatory points (project kind, direction pick, spend approval, preserve or replace, ship or fix) are never auto-picked`）
+
+- **★反收敛不是"别用模板"，而是同时排除品类默认做法与它的可预测反面**：生成方向前先写下该品类的默认套路（如 SaaS 落地页=紫色渐变+三等分卡片+插画小人的 hero），再写下最常见的"反套路"（全黑白极简+大字号+留白叙事），两者都划出禁区后才开始定方向。→ 判据：**只避第一个，第二个就变成新的品类默认**——"反模板"一旦可预测，本身就是模板；真正稀缺的是与产品具体机制绑定的方向（它的信息结构决定版式，而不是反过来）。与 §r712B 的 AI tells 清单分工：那张表管**具体禁用项**，本条管**生成阶段怎么跳出默认-反默认的二选一**。→ **提升层**：工作流（方向生成）/ 可复用 Skill（反收敛轮模板）。触发词：反收敛、品类默认、可预测的反面、反套路也是套路、方向禁区。
+- **★方向口味按"族"记录而不是按单图点赞：用户接受/拒绝过的方向族要落盘，下次生成前先比对，命中冲突就当场预警而不是事后返工**：`taste_profile.py` 记 accepted/rejected direction families，随机种子选向时对冲突项告警。→ 判据：**"这次不好看"不可复用，"这个族他不要"可复用**——单次评价没有泛化力，族级偏好才能在下一次进 prompt 之前拦住；与 §风格方向六要素分工：那条管这一次怎么写清方向，本条管跨次怎么不撞旧雷。→ **提升层**：工具（偏好档案）/ 工作流（生成前检查）。触发词：口味档案、方向族、接受拒绝记录、生成前冲突预警。
+- **★强制选择点不许代选**：项目类型、方向拍板、花钱、保留还是重做、上线还是继续修——这几类必须由人明确选，模型只能给推荐与代价。→ 判据：**把"可代选"和"必须人选"分开，是把自主权放在正确粒度上的关键**；代选一次方向，后面所有产物都在为这个错误前提做工。与 §r1100A 待决板/启用≠授权互补：那条管"怎么问"，本条管"哪些不许不问"。→ **提升层**：工作流。触发词：强制选择点、不许代选、方向拍板、花钱审批、保留还是重做。
