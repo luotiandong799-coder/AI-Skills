@@ -7,7 +7,7 @@ description: >-
   套餐附赠MCP、token plan MCP、sk-sp 401、InvalidApiKey、MCP额度、搜索次数用尽、批量抓正文、把网页解析成markdown、bl auth login、bl mcp call、bl config agent、
   内置搜索没钱了、搜索换通道、11200044、11200051、MCP_SESSION_NOT_FOUND。
   不适用：本地自建 MCP 服务器的写法与测试（走 `mcp-builder`）；需要登录态/点击的网页（走 `browser-automation`）；平台内容（小红书/推特/B站/Reddit 等）走 `agent-reach`。
-version: 1.0.0
+version: 1.1.0
 module: KI
 modules: KI,OI
 agent_created: true
@@ -69,36 +69,46 @@ bl auth login --api-key <sk-普通key> --config default
 
 ## 四、端点表（Streamable HTTP，`Authorization: Bearer <普通sk-密钥>`）
 
-| 服务 | URL 尾段 |
-|---|---|
-| 联网搜索增强版 | `/api/v1/mcps/EnhancedSearch/mcp` |
-| 网页解析 | `/api/v1/mcps/WebFetch/mcp` |
-| 垂类搜索 | `/api/v1/mcps/VerticalSearch/mcp` |
-| 代码解释器 | `/api/v1/mcps/CodeInterpreter/mcp` |
-| 图像生成 | `/api/v1/mcps/TextGenerateImage/mcp` |
-| 视频生成 | `/api/v1/mcps/VideoGenerate/mcp` |
-| 语音合成 | `/api/v1/mcps/TextGenerateSpeech/mcp` |
-| 语音识别 | `/api/v1/mcps/SpeechGenerateText/mcp` |
 
-根域固定 `https://dashscope.aliyuncs.com`。旧版 SSE 用同前缀的 `/sse`（GET）；新版用 `/mcp`（POST）。`type` 与端点路径必须成对，配错就是 `11200054/11200058`。
 
 ## 五、裸 JSON-RPC 调用配方（无需任何 MCP 客户端库）
 
+依据 [MCP 2025-06-18 Transports](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports)、[Lifecycle](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle)、[Tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools)、[Changelog](https://modelcontextprotocol.io/specification/2025-06-18/changelog)。
+
 ```js
 const H = { 'Content-Type': 'application/json',
-            'Accept': 'application/json, text/event-stream',      // 两个都要给
-            'Authorization': `Bearer ${key}` }
-// 1) initialize → 从响应头取 Mcp-Session-Id
+            'Accept': 'application/json, text/event-stream',   // 两个都要给
+            'Authorization': `Bearer ${key}`,
+            'MCP-Protocol-Version': '2025-06-18' }             // MUST：initialize 之后每个请求都带
+// 1) POST initialize → 从响应头取 Mcp-Session-Id，从 result.protocolVersion 取协商版本回填到上面的头
 // 2) POST notifications/initialized（带会话头；漏了后续 tools/list 会挂）
-// 3) tools/list / tools/call 都带 'Mcp-Session-Id'
+// 3) tools/list / tools/call 都带 Mcp-Session-Id + MCP-Protocol-Version
+// 4) 用完 SHOULD 发 DELETE（带 Mcp-Session-Id）；服务端可 405，忽略即可
 ```
 
-要点：
-- 响应可能是 **SSE 帧**（`data: {...}`），要先取 `data:` 行再 `JSON.parse`，直接 parse 整个 body 会炸。
-- 会话头大小写不敏感，但**必须回传**；服务端重启或会话过期报 `11200055 MCP_SESSION_NOT_FOUND` → 重新 initialize，别拿旧 sid 重试。
-- 结果文本在 `result.content[].text`；`result.isError` 为真表示工具级失败（HTTP 仍是 200），只看 HTTP 状态会把失败当成功。
+要点（每条都对应一个真实失败模式）：
+
+- **响应两种形态都要会解**：POST 请求的回应可能是 `application/json`，也可能是 `text/event-stream`。SSE 要按空行切帧、取 `data:` 行再 `JSON.parse`，直接 parse 整个 body 会炸。
+- **通知/响应的 POST 应回 `202` 且无 body**；只按 200 判成功会把 202 当异常。
+- **会话过期的通用判据是 HTTP 404**（规范：服务端可随时终止会话，之后带该 ID 的请求必须 404；客户端收到 404 **MUST 重开新会话**，且新的 `initialize` **不能带旧会话头**）。百炼侧另有私有码 `11200055 MCP_SESSION_NOT_FOUND`，两者都要接。
+- **缺会话头的请求应 400**；会话 ID 只允许可见 ASCII `0x21–0x7E`；大小写不敏感，但必须回传。
+- **GET 是独立通道**：同一 endpoint 同时支持 POST 与 GET，GET 专用于服务端→客户端推送（日志、`notifications/tools/list_changed`、sampling/elicitation），`Accept` 只需 `text/event-stream`，不支持就 405；重连用 `GET + Last-Event-ID`，只重放该流。**只发 POST 的脚本会静默丢掉所有服务端通知**（比如工具列表变了）。
+- **2025-06-18 已移除 JSON-RPC batching**：批量只能逐条 POST，别拼数组。
+- **断连 ≠ 取消**：超时/放弃前要发 `notifications/cancelled {requestId}`，否则服务端可能仍在跑并**照常计入额度**。
+- **工具结果两层错误都要判**：协议错误看 JSON-RPC `error`，执行错误看 `result.isError`（HTTP 仍是 200）。文本在 `result.content[].text`；`content` 还可能是 `image`/`audio`/`resource_link`/`resource`，只 `filter(type==='text')` 会静默丢内容。2025-06-18 新增 **`result.structuredContent`**：有 `outputSchema` 时服务端 MUST 符合、客户端 SHOULD 校验，且 SHOULD 同时在 `content` 放序列化 TextContent —— 所以「只取 text」目前侥幸能跑，但要以 `structuredContent` 为准。
+- **`tools/list` 有分页**：必须带 `cursor` 跟到 `nextCursor` 为空，工具超过一页就会漏。
 - 并发压到 3 左右；`11200051 MCP_HTTP_RATE_LIMIT`（429）带 Retry-After 就按它退避。
 
+## 五·五、百炼私有 vs MCP 规范（别把前者当通用知识迁移）
+
+| 主题 | MCP 规范 | 百炼网关实际 |
+|---|---|---|
+| 鉴权 | OAuth 2.1；服务端是 Resource Server，MUST 提供 RFC 9728 protected-resource metadata，401 带 `WWW-Authenticate`；客户端 MUST 走 PKCE + RFC 8707 `resource`；Bearer 每请求都带、**禁止进 query string** | **静态 `sk-` key 直接当 Bearer**；无 `.well-known` 发现链、无 refresh token |
+| 端点 | 一个 endpoint 同支持 POST + GET | 按服务分路径 `/api/v1/mcps/<服务>/mcp`；旧式 `/sse` 走 GET |
+| 开通 | 无此概念 | 必须先在 MCP 广场**开通**；旧实例要「取消开通→再开通」才升到 Streamable HTTP |
+| 配置 | 无 | `type: sse ↔ /sse`、`streamableHttp ↔ /mcp`，配错报 `11200054/11200058` |
+| 错误 | JSON-RPC error code | 另加 `112000xx` 数字码一整套 |
+| 计费 | 无 | **按次计费**，额度用尽自动停（`11200051`） |
 ## 六、批量打满额度
 
 ```bash
@@ -107,11 +117,12 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 ```
 
 脚本行为（先跑 `--dry` 看计划，再真跑）：
-1. 两个服务各 `initialize + tools/list`，schema 落 `tools.json`；
+1. 两个服务各 `initialize`（协商 `2025-06-18`）+ `tools/list`（**跟 nextCursor 翻完**），schema 落 `tools.json`；
 2. 按 schema 自动挑工具名与参数名（query/url 类字段），不写死；
 3. 跑满搜索次数，每次结果单独落 `search-*.md`，并从结果里正则收集 URL；
 4. 用 URL 去重后跑网页解析，每页正文写 `pages/NNN.md`，超 400 KB 截断标注；
-5. 全程 `manifest.jsonl` 记 `{kind,url/q,chars,isError}`，只把**计数摘要**打到 stdout。
+5. 全程 `manifest.jsonl` 记 `{kind,url/q,chars,isError,structured,nonText}`，只把**计数摘要**打到 stdout；
+6. 超时前补发 `notifications/cancelled`（断连不等于取消，否则服务端仍在跑并计入额度）；会话 404 自动重连一次；收尾发 `DELETE`。
 
 **纪律**：正文一律落盘，不整段搬进对话（AGENTS §3 工具输出沙箱）；要读结果就 `grep`/`read` 定点看，别 cat 整个 pages 目录。额度是次数计费，失败的那次也算消耗——先 `--dry` 再小样跑 1 次确认工具名/参数对，再放全量。
 
@@ -123,6 +134,7 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 | `404` 且 body 空 | 路径挂错域名（token-plan 域名没有 MCP） | 回 `https://dashscope.aliyuncs.com/api/v1/mcps/<S>/mcp` |
 | `400 Required parameter "model" missing` | 打到了 `/compatible-mode/v1` 的 chat 路由 | 去掉 compatible-mode 前缀 |
 | `bl: Profile "token-plan" does not support command` | 该命令只吃普通 profile | `--config default` + 普通 key |
+| HTTP **404**（带会话头时） | 规范口径的会话已终止（百炼另有 `11200055`） | 丢掉旧 sid 重新 `initialize`，新 initialize 不带旧会话头 |
 | `11200054 MCP_PROTOCOL_ERROR` | `type` 与端点不匹配 | sse↔`/sse`、streamableHttp↔`/mcp` |
 | `11200057 MCP_INIT_TIMEOUT` | 长连接被代理掐断 | 反向代理启用长连接 + 加大超时 |
 | `11200058/11200059` | 方法/路径错或实例未部署 | MCP 管理页核对状态 |
@@ -167,3 +179,9 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 3. 一次真实 `tools/call` 的 `result.isError === false` 且 `content[0].text` 非空；
 4. 百炼控制台额度面板数字**确实减少**（这是"真的花到了套餐额度"的唯一硬证据，别用"脚本跑通了"代替）；
 5. `manifest.jsonl` 行数 == 计划调用数，无 `error` 字段残留。
+
+---
+
+**变更记录**
+- v1.1.0（2026-12-05）：按 MCP 2025-06-18 规范修正 5 处（`MCP-Protocol-Version` 头、会话过期以 HTTP 404 为准、单 endpoint POST+GET 与 202 语义、`structuredContent`/非 text 内容块、`tools/list` 分页与 `notifications/cancelled`）；新增「百炼私有 vs MCP 规范」对照表；`scripts/mcp-burn.mjs` 同步重写。依据来自 4 名队友的联网调研（`D:\腾讯AI\yt\outputs\2026-12-05_联网调研\`）。
+- v1.0.0（2026-12-05）：首版。
