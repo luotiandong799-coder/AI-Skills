@@ -185,3 +185,9 @@ modules: KI,TI
 ## 内部映射边界
 
 后端 Java、接口、Nacos、PromptId 来源和影响分析不属于本 Skill。维护人员需要这些信息时，阅读 goffer 的 `openspec/changes/refactor-resume-ai-help-skill/` 和 `explore-resume-ai-help/`；不要把它们加入学员执行流程。
+
+## r1106C · 按 JD 匹配前先验"岗位还在招"，并用门槛分先判该不该投（来源：raw.githubusercontent.com/career-ops-hq/career-ops/main/README.md 46,928B `9e503b8f7a54`，2026-12-05 r1106C 一手 raw 实拉；逐串命中 `It checks that the posting is still live before you write a word` / `It scores the role against your real CV and tells you to skip a weak fit. You can override it` / `Push you to apply below 4.0/5`）
+- **★先探活再动笔**：接到 JD 链接/岗位号时，先确认岗位仍开放（页面可访问且仍在招），再写任何材料；探不到就标"岗位状态未核实"，不能默认在招——为已关闭岗位定制简历是纯浪费，还会把过期 JD 的关键词写进简历。
+- **★先给匹配度分，再决定投入**：按"硬性门槛（学历/地点/经验年限）→ 核心职责覆盖 → 加分项"三层打分（5 分制），低于 4 分先建议不投并说明差在哪；用户坚持要投时可以覆盖，但**覆盖事实要写进交付说明**，别让低匹配稿看起来像推荐稿。
+- 与 §常见错误"没有 JD 就阻塞所有优化"分工：那条管"JD 缺失不是卡点"，本条管"JD 有了先判真伪与值不值得投"。
+- **提升层**：工作流（求职投递的前置闸门）。

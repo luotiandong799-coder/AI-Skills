@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.13.0
+version: 1.34.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -229,3 +229,148 @@ modules: PI
 - **算法从意图推出来，不从模板菜单里挑**：先写清要表达的机制（涌现 / 数理关系 / 受控混沌），再决定用什么结构；反过来"先选一个 flow field 再编个说法"会做出模板感。
 - 判据：**参数是系统的旋钮，不是画面的开关**——每个控件都要能说清它改的是哪条系统性质，说不清就删掉。
 - **提升层**：模型（生成决策）+ 可复用 Skill。
+
+## r1069B · 图先"报类型再画"、交付单文件 HTML+SVG、默认去阴影与库味、品牌 token 一次接入（来源：GitHub `cathrynlavery/diagram-design` README 63,710B `cdaf2bad7f86`，2026-12-04 r1069B 一手 raw 实拉；逐串命中 `An agent skill that draws diagrams as one self-contained HTML + SVG file, in your brand` / `54 diagram types. No shadows. No Mermaid slop.` / `The agent picks the type, states its plan, and writes one .html file you can open by double-clicking` / `Onboard diagram-design to <site> (pulls your palette and fonts so every diagram after this one matches your site)` / `Import from drawio, mermaid, excalidraw, or plantuml` / `Export to PNG / SVG`；与 §结构图交付走"可编辑源文件" 分工——那条管"改图=改源文件"，本条管"选型、交付形态与视觉基线"）
+
+- **★先报"这是哪一类关系图"，再动手画**：从具名图型里选（架构、时序、象限、流程、状态机……共 54 类），开口第一句先声明选型与理由，再产出。→ 判据：**"我画个图"通常等于画成一张信息堆**——先命名图型，就把"这张图要回答什么关系"钉死了；类型选错时，用户在你动笔前就能拦住。**提升层**：工作流（图示选型）。
+- **★交付形态默认"单文件、自包含、双击能开"**：一张图 = 一个 `.html`（内联 SVG/CSS），不依赖构建、不依赖图床、不发一堆散件。→ 判据：**图是给人看的，不是给仓库看的**——需要起服务、装依赖才能打开的图，在评审/汇报场景里等于打不开；单文件还能被直接贴进文档或另存为 SVG/PNG。**提升层**：工具（交付形态）。
+- **★视觉基线是"编辑级"而不是"库默认"：默认无阴影、拒绝 Mermaid 默认味**：装饰性阴影、默认主题色、千篇一律的圆角节点，会让图看起来像随手生成的草图，而不是被设计过的说明图。→ 判据：**读者先看到"这是自动生成的"，才会去读内容**——去阴影、控色板、统一线宽与字号层级，是最低成本的专业感来源。**提升层**：模型（视觉判断）/ 可复用 Skill（样式基线）。
+- **★品牌 token 一次接入、后续复用**：从目标站点/品牌资料里抽一次色板与字体，写进技能配置；之后所有图沿用同一套 token，而不是每张图重新配色。→ 判据：**一张图好看、三张图不像一套，等于没有品牌**——token 化之后，一致性是默认结果，不靠每次记得。**提升层**：工具（配置）/ 工作流。
+- **★导入导出划清边界**：可从 drawio / mermaid / excalidraw / plantuml 导入既有结构；导出 PNG / SVG 供文档使用，源文件仍以可编辑形态保存。→ 判据：**"能改"比"好看"更长期**——只交位图，下一次改结构就得重画；保留源文件才有第二次编辑。**提升层**：工作流。
+- **提升层**：工作流（选型与交付）/ 工具（单文件、导入导出、品牌 token）/ 模型（视觉基线）。触发词：diagram design、single self-contained HTML+SVG、54 diagram types、no shadows、no Mermaid slop、state your plan、brand palette and fonts、import mermaid、export PNG SVG。
+
+## r1070A · 成品缺口一次性提出，不静默补（来源：GitHub `heygen-com/hyperframes`·`skills/media-use/SKILL.md` 5,535B / `1098684b3de9`，2026-12-04 r1070A 实拉）
+
+- **★交付前扫一遍"具体缺口"，一次问清，不擅自加料**：按可指认的清单扫（有字幕无配音、emoji 当图标、占位图未换、静音段落过长、10 秒以上无音乐、整体偏色），把要补的合成一次询问；没有信号就不提，用户说"就这样"就停。→ 判据：**静默补内容会改掉作者的表达，逐条追问又会打断交付**——一次报价、可拒绝，才是可用的默认。**提升层**：工作流 / 可复用 Skill（交付自检）。
+- **提升层**：工作流（交付自检）/ 可复用 Skill（缺口清单）。触发词：offer once、never add silently、placeholder images、silent cuts、colour cast、respect leave it。
+
+## r1071A · 审美先定档位再配色排字（来源：GitHub `google-labs-code/stitch-skills`·`plugins/stitch-utilities/skills/taste-design/SKILL.md` 12,566B / `0defa03017d1`，2026-12-04 r1071A 实拉；逐串命中 `Density`/`Variance`/`Motion` 1–10、`Default baseline: Creativity 9, Variance 8, Motion 6, Density 5`、`max 65 characters per line`、`When density exceeds 7, all numbers must use Monospace`、`Inline Image Typography`、`Scroll to explore ... are BANNED`）
+
+- **★三个旋钮先定档，再谈具体样式**：密度（Art Gallery Airy 1–3 / Daily App 4–7 / Cockpit Dense 8–10）、变异（对称 1–3 / 偏移 4–7 / 混沌 8–10）、动效（静态 1–3 / CSS 流 4–7 / 电影编排 8–10）；默认基线 创意 9 / 变异 8 / 动效 6 / 密度 5，按用户气质描述调整。→ 判据：**"高级一点"无法执行，档位可以**——先落三个数，配色、留白、字号才有共同约束，跨图也才像一套。**提升层**：模型（审美量化）/ 可复用 Skill（设计简报模板）。
+- **★高密度时数字换等宽、正文限 65 字符**：密度 >7 的所有数字用等宽字体，正文每行不超过 65 字符。→ 判据：**仪表盘里比例数字不对齐，扫读就失效**；行长超限则眼跳回扫成本陡增，与"信息密度高"的目标相反。**提升层**：工具（排版规则）/ 模型（可读性判断）。
+- **★主视觉用"行内图"做标点，禁用滚动提示填充**：标题词间嵌同字高的圆角小图作为视觉停顿；文字与图各占独立空间不重叠；`Scroll to explore`、下滑箭头、跳动 chevron 一律不写。→ 判据：**填充式提示语是"没内容"的自白**，还把首屏注意力从主张上挪走；行内图则在不加装饰层的前提下制造记忆点。**提升层**：模型（构图）/ 可复用 Skill（Hero 反模式清单）。
+- **提升层**：模型（档位与构图）/ 工具（排版约束）/ 可复用 Skill（Hero 反模式）。触发词：density variance motion、1–10 dial、65 characters per line、monospace numerals、inline image typography、no scroll to explore。
+
+## r1072A · 参考风格要抽成四轴模板包，先预览再固化（来源：GitHub `zhouxiaoka/autoclip` README 28,594B / `4e29c974298c`，2026-12-04 r1072A 实拉；逐串命中 `AI Style Cloner` / `extract its typography, palette, motion, and 3D depth into a reusable .zip template pack in ~60s` / `Preview on your own footage, tweak brand colors/scale live, save your Brand Kit` / `36-Template Studio` / `Clone once, Clip forever`）
+
+- **★"要那种风格"不是形容词，是四个可抽出的轴**：把参考样片拆成**字体（字重/字距/大小写）、配色（主/辅/强调及用法）、动效（缓动/节奏/入场方式）、景深（前后景分层与遮挡关系）**四项参数，落成可复用的模板包（打包成文件，而不是留在对话里）；同一模板换素材可直接套用。→ 判据：**风格 = 参数集**——只说"高级感/网感"每次都要重猜，抽成四轴后跨素材才稳定。**提升层**：模型（风格分解）/ 可复用 Skill（模板包结构）。
+- **★先在自己的素材上预览，再固化模板；品牌变量与模板本体分离**：套用前必须先在一段自有素材上出预览，确认主体没被字挡住、节奏对得上，再存为模板；品牌色/字号/景深强度做成可实时调的变量槽，模板只定义结构与动效，变量由项目覆盖。→ 判据：**模板与品牌分离，才能一套结构服务多个项目**；不预览就固化，等于把没验过的版面复制到后续所有产出。**提升层**：工作流（预览-固化两段）/ 工具（变量槽）。
+- **提升层**：工作流（参考→模板资产化）/ 模型（四轴分解）/ 可复用 Skill（模板包与品牌变量分层）。触发词：style cloner、typography palette motion depth、template pack、Brand Kit、clone once clip forever、preview before save。
+
+## r1075A · 设计系统按"行业规则六格"生成 · 风格目录三态 · 紧凑 UI 四条验收（来源：GitHub `nextlevelbuilder/ui-ux-pro-max-skill` README 45,958B / `e5f5ce91c780`，2026-12-04 r1075A 经 SkillsMP 目录发现后 raw 实拉；逐串命中 `194 Industry-Specific Reasoning Rules` / `Anti-Patterns` / `Active | 51` / `Supplemental | 29` / `Deprecated | 9` / `operable +n disclosure` / `Badge meaning cannot rely on color alone`）
+
+- **★设计系统要按行业规则填满六格，缺一格就是没做匹配**：产品类型（194 类）→ 推荐版式 + 风格优先级 + 色彩情绪 + 字体情绪 + 关键特效 + **该行业反模式** + 交付前检查表。→ 判据：**反模式是行业绑定的**（银行/金融禁 AI 紫粉渐变，健康类禁霓虹与刺眼动效）；说不出"这个行业不该长什么样"的风格建议，只是审美偏好。**提升层**：工作流 / 可复用 Skill。
+- **★风格目录分三态，推荐只出 active**：active 51 / supplemental 29 / deprecated 9；正常推荐只排 active，用户点名变体或官方系统族才给 supplemental，废弃名一律重定向到规范名。→ 判据：**三态不做，推荐池会漂移、同一风格多名并存**；补充态"可查不可荐"，废弃态"可解析不可推荐"。**提升层**：工具 / 可复用 Skill。
+- **★紧凑 UI 四条可验收判据**：① 标题平衡换行是**渐进增强**，不保证某个词留在末行，自然换行下设计仍须成立；② chip/tag 组换行或给可操作的 `+n` 展开，**难免截断时必须给键盘/指针/触摸都能到达的完整值路径**；③ **徽标语义不能只靠颜色**；④ 快速交互可取消动画，但**最终语义状态、焦点与内容必须正确**。→ 判据：四条都属"看着没问题、用起来出事"，须在最窄宽度 + 200% 缩放 + reduced-motion 三条件下各走一遍。**提升层**：工作流（验收）。
+
+触发词：设计系统、行业风格匹配、反模式、风格目录、chip 截断、徽标颜色语义。
+
+## r1075B · 品牌色收进 OKLCH 约束域 · 字体按用字子集化内置（来源：GitHub `op7418/dsh-guizang-design` README 14,541B / `af6cd0a9029e`，2026-12-04 r1075B 经 SkillsMP「归藏」集合定位后 raw 实拉；逐串命中 `OKLCH` / `WCAG + APCA` / `按实际用字子集化内置`）
+
+- **★品牌色不是"取一个主色"，是把它投影进风格的明度/彩度允许域**：拿到品牌色或 logo 主色后，用 **OKLCH** 把色相保留、明度与彩度收到该风格允许的区间，再生成整套受约束品牌主题；文字、线条、强调小字分别按 **WCAG 与 APCA 两套对比度**核算。→ 判据：直接拿品牌色当 UI 主色，在深底/浅底上必有一处对比度不达标；**双标准都过**才算可读（WCAG 管合规，APCA 管实际感知）。**提升层**：工具 / 可复用 Skill。
+- **★自包含 HTML 交付要把字体按"实际用到的字"子集化内置**：卡片出图与网页 `--embed` 时，按本次真实用字裁剪字体子集并内嵌，保证离线、无外链也能正确显示；字体版本固定，不跟随系统。→ 判据：只引 Google Fonts 链接的"单文件 HTML"在断网或内网打开就掉字体；**交付物自带字形**才算真正自包含。**提升层**：工具 / 工作流（交付形态）。
+
+触发词：品牌色、OKLCH、APCA、对比度双标准、字体子集化、自包含 HTML。
+
+## r1075C · 解释图不是装饰图 · 图表语义重画 · 先查参考再统一风格（来源：GitHub `op7418/guizang-material-illustration` README 13,961B / `43d0538982f6`，2026-12-04 r1075C 经 SkillsMP「归藏」集合定位后 raw 实拉；逐串命中 `图内可以有字` / `不把图片降级成无字装饰` / `只保留图表类型、标题、数据、坐标、单位、误差线和结论，不复刻原图排版` / `先补事实和视觉线索，再统一风格` / `QA 优先`）
+
+- **★配图要解决"中间那张图"，图里必须能带字**：解释图的任务是把抽象概念/流程/机制/系统关系画成**带标签**的图；短标签、箭头、图例、数据标注直接生成在图内，不接受"漂亮但看不懂的无字装饰"。→ 判据：一张图若删掉正文就说不清意思，它只是装饰；**图自有语义**才算解释图。**提升层**：工作流 / 可复用 Skill。
+- **★图表重画只搬语义骨架，不搬原图排版**：从截图或原始数据重画时，只保留**图表类型、标题、数据、坐标、单位、误差线、结论**七项；**数据与坐标不得改动**，原图的排版、配色、装饰一律不复刻。→ 判据：美化与造数是两件事——**改数据=造假，改排版=重画**；重画后逐项对回原始数值。**提升层**：工作流（数据诚信）/ 工具。
+- **★冷门题材先查参考再统一风格，QA 五查收尾**：模型 logo、技术术语、科学装置、历史物件、管理框架等，**先补事实与视觉线索**再转风格，避免画错结构或张冠李戴；交付前查五项——**中文标签、数据、裁切、参考准确性、目标尺寸下的可读性**（如 3:4 卡片缩放后小字是否还认得出）。→ 判据：风格统一是最后一步，不是第一步；**先对事实，再对好看**。**提升层**：工作流（事实核验 + 交付验收）。
+
+触发词：解释图、带字配图、中间那张图、图表重画、语义骨架、参考图、配图 QA。
+
+## r1076A · 设计语言的证据分级：仓库能定"规范值/归属/意图"，URL 只能定"可观察值"（来源：GitHub `ibelick/skills`·`skills/create-design-md/SKILL.md` 16,208B / `adba4fa94a9c`，2026-12-04 r1076A 实拉；逐串命中 `Record the design language that governs it, not every value that happens to exist` / `Repository evidence may establish normative values, token names, component ownership, and documented rationale` / `URL evidence may establish only observable visual patterns and computed values` / `It cannot establish internal token names, component ownership, undocumented rationale` / `role → value → source → scope → recurrence → confidence` / `Do not convert repetition, local styling, or visual preference into product intent` / `Screenshots may support interpretation but cannot establish exact values by themselves` / `The generated document is private until validation passes`）
+
+- **★先给证据分级，再谈"规范"**：**仓库/源码证据**能立规范值、token 名、组件归属、有书面记录的理由；**URL 渲染证据**（DOM、computed styles、公开加载的样式表，桌面与移动两个宽度）只能立**可观察的视觉模式与计算值**，**不能反推内部 token 名、组件归属、没写下来的意图**；**截图只能辅助解释，单靠截图不能确立精确值**。→ 判据：**有源码就别用 URL 猜**；把"页面上看到的值"当"设计系统的规范值"，下游生成会继承一个假契约。**提升层**：工作流（证据分级）/ 模型（不越证据下结论）。
+- **★每个候选走六元组，再按规则裁掉**：`role → value → source → scope → recurrence → confidence`；**不确定的、局部且无契约的、与实现无关的候选直接省略**；仓库模式与 URL 模式**共用同一套扁平 token 名与 schema**，不因来源不同再造第二套。→ 判据：**没有 source/scope 的值不是设计语言，是采样噪声**。**提升层**：可复用 Skill（证据记录格式）/ 工作流。
+- **★不把"重复出现"升格为设计决策**：重复、局部样式、个人偏好都不是产品意图；`draft / proposal / migration / task list` 描述的是**未来意图**，除非**已接受且仍然现行**；**没有设计文档本身不是缺陷**。→ 判据：**"到处都是这么写的"只能证明它常见，不能证明它被决定过**；升格会把事故固化成规范。**提升层**：模型（意图推断边界）/ 工作流。
+- **★草稿在 lint/export 通过前是私有的**：不展示、不摘要、不交付；校验报形状错误就重写 frontmatter 再跑，某类别修不好就**删掉并报"omitted"**，不许带着坏 schema 交付。→ 判据：**先展示后校验=让用户评审一个会被推翻的版本**，返工成本高于多等一次 lint。**提升层**：工作流（交付门）/ 工具（校验）。
+
+触发词：设计语言证据分级、仓库证据 vs URL 证据、token 名不可反推、六元组、recurrence、不把重复当意图、DESIGN.md、草稿校验前私有。
+
+## r1076B · 产品图/产品片三件套：真机视口截图 · 真深度景深 · 一句一镜（来源：GitHub `ibelick/skills`·`skills/photographing-software/SKILL.md` 17,701B / `999bc9130229` 与 `skills/filming-software/SKILL.md` 10,420B / `8dfe14861f02`，2026-12-04 r1076B 实拉；逐串命中 `Viewport = the visible page area, not the panel` / `about 37 + 52 points on macOS` / `Emulate the device; do not just resize a window` / `Headless browsers enforce a minimum window width (about 500 px in Chrome)` / `Wait for the page to settle` / `Never stretch.` / `do not fake depth of field with a flat blur over a 2D mockup` / `render the device and room in 3D with depth → blur by depth` / `rather than redefining hardware here` / `Would it pass as a photo?` / `Render at the final size` / `One line per shot, written first` / `Open close, not wide` / `A full-screen opening that slowly pushes in is a screenshot that moves` / `Hide only bars after the first screen` / `fixed or sticky elements under ~30% of the viewport tall` / `A taller sticky block is a pinned section; hiding it leaves blank screens`）
+
+- **★截图按"真机视口"采，不按整屏采**：视口是**可见页面区**，不是面板——笔记本/显示器要扣掉系统菜单栏与浏览器工具栏（macOS 约 `37 + 52` 点），浮动窗口用内容区，手机/平板用整屏点值。**别用改窗口大小的方式模拟设备**：无头浏览器有最小窗口宽（Chrome 约 500px），402px 的手机会**先按更宽的视口排版再被裁**，右侧文字直接切掉——要显式设设备指标（`Emulation.setDeviceMetricsOverride` + `mobile:true`）并配移动 UA 与触控。采前等加载完再等 2–3 秒（字体、图片、入场动画），**滚动才淡入的区块可能一直是空白**，发现就如实报告缺哪块，不交半空屏；**任何情况下不拉伸**，按拍摄宽度原样绘制。→ 判据：**"截了一张手机图"里的手机可能根本没按手机排版**——右侧截断、hero 上方空带都是这条的典型症状。**提升层**：工具（设备模拟）/ 工作流（采集前 settle 与缺失报告）。
+- **★合成产品照的景深必须由 3D 深度产生，几何只定义一处**：管线是**采集页面 → 作为屏幕贴图 → 3D 渲染设备与房间并带深度 → 按深度做模糊 → 收官**；**没有 3D 渲染器、用户又拒绝加依赖时，如实说明，不许拿 2D 拼图上盖一层平铺虚化冒充景深**。硬件外形（尺寸、圆角、刘海、开孔、边框宽）只由设备框来源定义一处，需要改设备就改那里再从结果出图，**不在产品照里重画一套**。验收不看场景参数、只看渲染出来的图：标题在清晰带内且与页面有可见对比、屏幕占画幅约 ≥90% 且不露键盘、边框/圆角/刘海与来源几何一致、hero 完整无截断、竖边平行无拉伸、屏幕不露白板、设备有接触阴影落桌、背景模糊与光源同侧；**按最终尺寸（如 3000×2000）渲染后再判对焦与颗粒**；最后用陌生人的眼光问一句**"这能当照片吗"**，读得出是渲染的（平光、均匀表面、贴上去的房间）就回去找原因。→ 判据：**"有虚化"不等于"有景深"**——平铺模糊没有前后分层，一眼假；几何抄两套必然对不上。**提升层**：工作流（合成管线与验收）/ 模型（真实感判断）。
+- **★产品片先写"一句一镜"，开场用近景钩子、只藏矮固定条**：分镜**每镜先写一句话**（开场给承诺=hero，2–4 个证据，收尾给行动），**"开场用近景、不要用大全景"**——文字微距或产品细节先抓人再切宽；**"全屏慢慢推进"只是会动的截图，没人看第二眼**；故事通常**在首页就能讲完**，只有首页讲不了的（功能页、定价页）才加页，文档/更新日志/博客是文字墙不进片；镜头之间**硬切**，不靠转场装饰。采集时**只藏首屏之后的"条"**：固定/粘性元素且高度 **<约 30% 视口**（页头、cookie 条、聊天气泡）；**更高的粘性块是"钉住区块"，藏掉会留下整屏空白**——这是"隐藏导航"一刀切最常见的翻车点。→ 判据：**片子的失败多半在分镜阶段就定了**，不在渲染；隐藏规则要按"它是不是钉住内容"判，不按"它看起来像不像导航"判。**提升层**：工作流（分镜与采集规则）/ 可复用 Skill（产品片镜头清单）。
+
+触发词：产品图、设备截图、真机视口、setDeviceMetricsOverride、2× 密度、景深、depth of field、假虚化、device frames、产品片、一句一镜、open close not wide、硬切、sticky 30%、钉住区块。
+
+## r1077A · 变体对比只改一个变量，省略必须点名（来源：raw.githubusercontent.com/ibelick/skills/main/skills/component-canvas/SKILL.md 8,900B / ef2d4b55a2ab，2026-12-04 r1077A 本轮实拉；"Hold everything else constant"、"List what was omitted" 全库 0 命中）
+
+- **★一次只比一个 prop / 特征，其余全部钉死**：同一个 wrapper、同一份样本数据、同一段文案、同一套图标、同一个主题、同样的间距——**尺寸对比里所有按钮都用默认样式（同一句 "Continue"），只改 size；样式对比里只改 variant，size 与文案不动**。→ 判据：**两张图看起来"不一样"但说不清是哪一处造成时，对比无效**；单变量才能把差异归因到那个变量。**提升层**：工作流（对照实验的构造）/ 可复用 Skill（变体展示模板）。
+- **★不发明变体、不穷举 prop 组合，省略的要列出来并说明原因**：只展示公开 API 支持的具名变体与有用状态；没做的响应式/视觉用例直接说"组件不支持，且不为演示去改组件"。→ 判据：**"全覆盖"是假承诺**——**省略清单比"更多截图"更有信息量**；缺的那一格要能被读者看见。**提升层**：工作流 / 可复用 Skill。
+- **量真实边界，别量占位盒**：分组位置不硬编码，按实际渲染边界（含标题、描边、内边距）测量；**渲染前的空占位盒会预留空间但不代表内容尺寸，必须忽略**。→ 判据：**量到占位盒就会得到"内容比实际小"的布局**。**提升层**：工具（测量口径）。
+
+触发词：单变量对比、控制变量、同一 wrapper、只改 size、只改 variant、不穷举、省略清单、占位盒、实际边界。
+
+## r1083A · 设计先出计划再写代码、一处用力、五类默认长相指纹（来源：`anthropics/skills`·`skills/frontend-design/SKILL.md`（SHA `a5333457c414d20d625f307df945842c0952ecc3`），2026-12-04 r1083A 本轮一手实拉；逐串命中 `create a compact token system` / `Work in two passes` / `if any part of it reads like the generic default you would produce for any similar page` / `Spend your boldness in one place` / `remove one accessory` / `visible keyboard focus` / `It's easy to generate CSS classes that cancel each other out` / `a tracked-out ALL-CAPS eyebrow label` / `meta strings joined with middle dots`）
+
+- **★先交"设计计划"，对照 brief 复查过再写代码**：计划四件是**4–6 个命名 hex 的底色盘 + 字体及各自角色 + 布局概念（一句话 + ASCII 线框，含左/中/两端对齐） + 这页为什么独特的几条原则**；复查的做法是**"用相似的 prompt 再走一遍，看会不会到同一个地方"**——任何一处像"换成任何同类页面也长这样"的，回去改并说明改了什么。→ 判据：**没有计划的页面是默认值的拼装**；先写代码再"调风格"只能做局部装饰，改不动结构。**提升层**：工作流（先计划后实现）/ 可复用 Skill（设计计划四件）。
+- **★把大胆花在一个地方**：只留一个记忆点，周围全部安静克制，不为 brief 服务的装饰一律砍掉；借用 Chanel 那句"出门前照镜子，摘掉一件饰品"。→ 判据：**三处都在抢，等于没有重点**；"再加一个亮点"通常是把已有的亮点稀释掉。**提升层**：模型（取舍判断）/ 可复用 Skill（收尾自检问"摘哪一件"）。
+- **★五类"默认长相"指纹，逐条对照而不是凭感觉**：①**暖米底（近 `#F4F1EA`）+ 高对比衬线标题 + 陶土色强调（近 `#D97757`）**；②**近黑底 + 单一荧光绿/朱红强调**；③**大报风：发丝分割线、零圆角、密排多栏**；④**SaaS 卡片套件：内容切成同形圆角卡、全站同一个圆角、同一层柔灰阴影 `rgba(0,0,0,.1)`、渐变当装饰**；⑤**模板 chrome：每个标题上方的加宽字距全大写 eyebrow、中点号拼接的元信息 `A · B · C`、`WORD — 片段` 式标签、用 `#0B0B0B`/`#111` 冒充黑色、小数据标签用等宽字体、链接与按钮尾巴加 `→`**。→ 判据：**这些样式在某些 brief 里是对的，问题在于它们与主题无关、换谁都出现**——**brief 明说了要就照做，brief 没说的轴上不要花在这个默认上**。**提升层**：模型（审美判别）/ 可复用 Skill（默认长相指纹表）。
+- **★质量地板不声张地做到：可见键盘焦点、尊重 reduced-motion、响应式到手机、配色可读**；`focus` 一律成对检查——**用 `:focus-visible` 给键盘用户可见焦点，别用 `outline: none` 一抹了事**，也别让鼠标点击也弹出焦点环。→ 判据：**"鼠标能用"不是完成标准**——焦点不可见等于键盘用户走不通。**提升层**：工具（CSS 伪类）/ 可复用 Skill（交付前地板项）。
+- **★CSS 特异性会互相抵消，写完要按"谁压谁"复核一遍**：典型是排版类选择器（`.section`）与元素/组件类选择器（`.cta`）在 padding/margin 上打架，结果某一段的间距静默失效。→ 判据：**页面"有的地方间距不对"多半不是手误，是两条规则在同一个属性上互相覆盖**；把布局间距收在一层（父容器 gap / 单一工具类），组件内部不重复声明外边距。**提升层**：工具（CSS 层叠）/ 工作流（写完复核覆盖关系）。
+
+触发词：设计计划、token system、两遍走、相似 prompt 自检、一处用力、摘一件饰品、AI 默认长相、暖米底 F4F1EA、陶土 D97757、SaaS 卡片套件、模板 chrome、中点号元信息、focus-visible、键盘焦点、特异性抵消、padding 打架。
+
+## r1084C · 界面风格方向是"一段话六要素"，不是氛围形容词；参考库与自写方向二选一（来源：`designed-by-ai/skills`·`design-mobile-apps/designing.md` 7,869B `f5b12f5909c1`，2026-12-04 r1084C 实拉；逐串命中 `style direction`/`色彩策略`/`referenceId` 全库 0 处；与 §r695C 的"画布视觉哲学"分工见末条）
+
+- **★风格方向按六要素写成"一整段"，缺项等于没给方向**：① 情绪 2–3 个形容词；② **色彩策略写"逻辑"不写 hex**（例："冷灰底，单一高饱和强调色只出现在动作上"）；③ 字体气质（不是字体名）；④ 布局哲学；⑤ 组件风格（圆角取向、描边 vs 阴影、导航处理）；⑥ 图像/插画风格；再加 **1–2 个标志性细节**。判据：**必须"定下"一个调色板、一个字体方向、一个整体感觉**——只描述气氛的文字在设计端只是"提示"，会被默认审美填满。**提升层**：工作流（生成前的风格契约）。
+- **★个性放色彩、字体、图像，不放布局和导航**：原文口径是 "put the personality in color, type, and imagery rather than in unusual layout or navigation"。判据：**用怪导航/怪布局表达个性，代价是全流程可用性加返工**；要辨识度就先把这三样做出差异。
+- **★自写风格方向与"参考库 id"二选一，不能同时给**：参考条目自带整套 style guide，再叠一段自写方向会互相打架。判据：**"像某个参考"就给 id，"按我说的调性"就给方向**。
+- **外部图片只有作为图片参数传进去才"可见"**：本地参考图不会被设计端自动看到，**其特征必须由那段风格文字承载**——借模式，但丢掉来源的品牌、文案与名字。**提升层**：工具（输入通道边界）。
+- **与 §r695C 的分工**：那条管"纯视觉作品先写视觉哲学再上画布"（空间/色材质/尺度节奏/构图/层级五维）；本条管**界面/产品设计前的风格契约**（含组件与导航这类界面专有维度），两者不合并。
+
+触发词：style direction、风格方向六要素、情绪形容词、色彩策略不写 hex、字体气质、组件风格、标志性细节、只定氛围等于没方向、人格放色彩字体图像、referenceId 二选一、imageUrls 可见性。
+
+## r1085C · 生成式 UI 的受控渲染：提示词从组件库长出来 · 白名单在渲染器不在提示词 · 流式 DSL 同时省 token 与首屏（来源：GitHub `thesysdev/openui` README 16,842B `3f00cb29c5a8`，2026-12-05 r1085C 实拉；逐串命中 `OpenUI Lang uses up to 67% fewer tokens than JSON` / `your components define what the model can generate` / `Generate a system prompt from that library` / `Restrict output to the components you define and register` / `Typed component contracts` / `Define component props and structure up front with Zod schemas` / `Streaming renderer` / `Parse and render model output progressively ... as tokens arrive` / `framework-agnostic core powers first-party runtimes for React, Vue, Svelte, and Angular`）
+- **★提示词从组件库"生成"，不是手写"请用这些组件"**：链路固定为 组件库 → 生成 system prompt → 模型 → 结构化流 → 渲染器；只允许出现你定义并注册的组件。→ 判据：**可渲染能力必须只有一个事实源**——组件增删改要先改库、再由库生成提示词；手写组件清单和真实组件两处维护，必然漂移成"模型输出一个不存在的组件、页面空白"。接 §一·五 三档分工：那条选"受控/声明式/开放式"，本条给受控档的**落地机制**（库生提示词）。
+- **★受控渲染的白名单要落在渲染器侧，不能只写在提示词里**：原文 `Restrict output to the components you define and register`——注册表之外的组件不渲染；`Typed component contracts` 用 Zod 在定义期固定 props 与结构。→ 判据：**结构性问题用结构性约束解，不用祈使句解**——提示词说"不要编造组件"只是概率约束，渲染器只认注册表才是硬约束；props 用 schema 定死，模型给错字段就当场暴露而不是渲染出畸形界面。
+- **★流式格式的选择同时决定 token 与首屏：DSL 优于 JSON**：OpenUI Lang 比等价 JSON 少至多 **67%** token（`tiktoken` GPT-5 编码器，七类 UI 场景对比 Vercel JSON-Render / Thesys C1 JSON），并且 token 到达即可**渐进渲染**；JSON 必须先收完整再解析才能出第一帧。→ 判据：**给用户看的结构化产物要按"流式优先"选格式**——省的是输出 token（最贵的那一端），赚的是首屏时延；评估时两个指标一起算，只比 token 会漏掉交互体感，只比时延会漏掉成本。
+- **★框架无关内核 + 各框架 runtime 分层**：`lang-core` 只做解析、提示生成、运行时求值与类型层，不带 React/Vue/Svelte/Angular 依赖；各框架各自绑定渲染。→ 判据：**解析与提示生成属于协议层，渲染属于宿主层**——把两者混在一个包里，换框架就得重写协议；分层后同一份模型输出可跨宿主复用。
+- **提升层**：工具（组件库→提示词生成器、白名单渲染器）/ 工作流（生成式 UI 的产物形态选型）/ 可复用 Skill（组件契约与流式渲染模板）。触发词：OpenUI Lang、generative UI、component library to system prompt、restrict to registered components、typed component contracts、Zod props、streaming renderer、progressive render、67% fewer tokens、framework-agnostic core、lang-core。
+
+## r1101A · 反收敛要排除"品类默认"和它的可预测反面；方向口味按族记录、冲突预警（来源：raw.githubusercontent.com/faudzanulhakim/slopbane/main/README.md 16,298B `e7b46c68f878`，2026-12-05 r1101A 一手 raw 实拉；逐串命中 `an anti-convergence round that excludes the category default and its predictable opposite` / `taste_profile.py` / `Records accepted/rejected direction families per user; the seed roll warns on conflicts` / `Mandatory points (project kind, direction pick, spend approval, preserve or replace, ship or fix) are never auto-picked`）
+
+- **★反收敛不是"别用模板"，而是同时排除品类默认做法与它的可预测反面**：生成方向前先写下该品类的默认套路（如 SaaS 落地页=紫色渐变+三等分卡片+插画小人的 hero），再写下最常见的"反套路"（全黑白极简+大字号+留白叙事），两者都划出禁区后才开始定方向。→ 判据：**只避第一个，第二个就变成新的品类默认**——"反模板"一旦可预测，本身就是模板；真正稀缺的是与产品具体机制绑定的方向（它的信息结构决定版式，而不是反过来）。与 §r712B 的 AI tells 清单分工：那张表管**具体禁用项**，本条管**生成阶段怎么跳出默认-反默认的二选一**。→ **提升层**：工作流（方向生成）/ 可复用 Skill（反收敛轮模板）。触发词：反收敛、品类默认、可预测的反面、反套路也是套路、方向禁区。
+- **★方向口味按"族"记录而不是按单图点赞：用户接受/拒绝过的方向族要落盘，下次生成前先比对，命中冲突就当场预警而不是事后返工**：`taste_profile.py` 记 accepted/rejected direction families，随机种子选向时对冲突项告警。→ 判据：**"这次不好看"不可复用，"这个族他不要"可复用**——单次评价没有泛化力，族级偏好才能在下一次进 prompt 之前拦住；与 §风格方向六要素分工：那条管这一次怎么写清方向，本条管跨次怎么不撞旧雷。→ **提升层**：工具（偏好档案）/ 工作流（生成前检查）。触发词：口味档案、方向族、接受拒绝记录、生成前冲突预警。
+- **★强制选择点不许代选**：项目类型、方向拍板、花钱、保留还是重做、上线还是继续修——这几类必须由人明确选，模型只能给推荐与代价。→ 判据：**把"可代选"和"必须人选"分开，是把自主权放在正确粒度上的关键**；代选一次方向，后面所有产物都在为这个错误前提做工。与 §r1100A 待决板/启用≠授权互补：那条管"怎么问"，本条管"哪些不许不问"。→ **提升层**：工作流。触发词：强制选择点、不许代选、方向拍板、花钱审批、保留还是重做。
+
+## r1102A · 设计规则必须写成"数字/比例/是-否"并带出处；"看起来高级"不是可执行标准（来源：raw.githubusercontent.com/Raktim94/ui-ux-architect-skill/main/README.md 4,503B `32fb67075eb2`，2026-12-05 r1102A 一手 raw 实拉；逐串命中 `The rule (not a vibe, a number)` / `outerGap ≥ 2 × innerGap` / `44×44px touch` / `10-point rejection audit it must pass **before** it shows you anything` / `new rules must be **measurable** (a number, a ratio, a yes/no check) and cite a source`）
+
+- **★收一条设计规则前先问："它能写成一个数字、一个比例，或一个是/否判断吗？"写不出就不算规则，只是氛围**：可用的形态如 `外侧间距 ≥ 2 × 内侧间距`、触控目标 `44×44px`、正文行宽 45–75 字符、对比度 4.5:1；不可用的形态如"要高级""留白舒服""有呼吸感"。→ 判据：**不可判定的规则无法验收，也无法在两次生成之间比较**——"高级"最后只能由模型即兴解释，等于没约束；数字规则的副作用是**可以被自审清单逐条打勾**，把"我觉得行"换成"十项里过了几项"。新规则入库时要求"可测量 + 有出处"，是在给这套基线装防腐机制：否则规则库会积累一堆互相矛盾的口号。→ **提升层**：可复用 Skill（设计基线写法）/ 模型（审美判断的可判定化）。触发词：规则不是氛围、可测量规则、数字/比例/是-否、outerGap 2×innerGap、44×44、45–75ch、4.5:1、驳回清单、规则入库门槛。
+
+## r1103A · 没有设计规范就标 DRAFT，不许把即兴产物当可交付；方向先在固定原型里挑一个再动手（来源：同上 `mocasus/unprompted` README `8e803524d8da`；逐串命中 `Obey an existing DESIGN.md or design system` / `If no direction exists, the agent labels the output DRAFT (NO DESIGN.MD) and does not present it as shippable` / `commit to one archetype: atelier, ledger, press, instrument, nordic, brutalist, or glass` / `one palette, type system, surface language, imagery, icon system, motion language, and one ownable idea`）
+
+- **★先看有没有现成规范；没有就把产物标成 `DRAFT`，并明说"这不是可交付版"**：官方顺序是先服从既有 `DESIGN.md`/设计系统，绿地项目才自选方向；两者都不成立时输出必须带 `DRAFT (NO DESIGN.MD)` 标签，且不得按成品交付。→ 判据：**"没有规范"是一种状态，不是一张空白授权**——不标 DRAFT，用户会默认这版已经过品牌校对，后面每一轮修改都在替一个没被确认的前提打补丁。与 §r1101A 强制选择点的分工：那条管"方向必须人拍板"，本条管"人还没拍板时产物怎么标注才不误导"。→ **提升层**：工作流（交付状态）/ 可复用 Skill（DRAFT 标注约定）。触发词：DRAFT、NO DESIGN.MD、无规范不交付、先服从既有设计系统。
+- **★方向要在有限的命名原型里选一个，而不是用形容词自由发挥**：官方给 7 个原型（atelier / ledger / press / instrument / nordic / brutalist / glass），每个原型绑定一套调色、字体、表面语言、图像、图标、动效与"一个可占有的主张"。→ 判据：**命名原型把"审美"变成可比较的选项**——说"做得高级一点"无法验收，说"走 ledger：账本式表格、细分割线、等宽数字"就能被复述、被替换、被否掉；原型的价值不在名字，而在它逼你先定信息结构与节奏，再谈装饰。与 §r1101A 反收敛轮的分工：那条管"别落进默认与反默认"，本条管"落点要是个有名字、可复用的族"。→ **提升层**：模型（方向表达）/ 可复用 Skill（原型库）。触发词：命名原型、archetype、atelier/ledger/press、一个可占有主张、方向可比较。
+
+## r1103B · 重做界面要让旧稿"物理上不在场"：审计与净室分两个上下文，跨界必须有 keep-ID；交付前过双轴相似度闸（来源：raw.githubusercontent.com/Smaraputra/ui-rework/main/README.md 5,207B `58fba21a9eab`，2026-12-05 r1103B 一手 raw 实拉；逐串命中 `in-context code anchors generation harder than instructions do` / `Phase A (audit, may see the old UI) and Phase B (clean-room build, may not)` / `every survival of an old pattern cites a keep-ID, and every unadapted component is treated as a design decision nobody made` / `two-axis resemblance gate` / `measured skeleton and copy diffs against the old UI, plus a diff against every library default used, with a blind judge asked "restyle or rework?"`）
+
+- **★"重做"失败的头号原因不是不会设计，而是旧稿还在上下文里当锚**：官方把流程切成 Phase A（审计，允许看旧界面）与 Phase B（净室重建，禁止看旧界面），两阶段之间只允许带着有记录的决定过界；每条被保留的旧模式必须引用一个 `keep-ID`，没改造的组件按"没人做过的设计决定"处理。→ 判据：**指令压不住上下文里的代码**——只要旧 DOM/样式还在窗口里，模型就会在它的骨架上换皮，而自己报告"已重做"；把旧稿移出上下文是结构性隔离，不是更严厉的措辞。与 §r1102B 隔离评审的分工：那条隔离的是**评审者**，本条隔离的是**建造者**。→ **提升层**：工作流（两阶段重建）/ 可复用 Skill（keep-ID 台账）。触发词：净室重建、clean-room、Phase A/B、旧稿锚定、keep-ID、没改造即无人决定。
+- **★"像不像重做"要用两条可测的差来判，而不是自己说**：交付前跑双轴相似度闸——旧界面的骨架轮廓与文案语料逐路由、三视口截图做实测 diff；再对用到的每个组件库默认样式做一次 diff；最后由盲评者只回答"restyle 还是 rework"。→ 判据：**换皮最难被抓的地方是"结构没动但看起来变了"**——只看观感会放过它，骨架/文案的量化差不会；第二轴防的是"没抄旧稿，但整页就是组件库默认值"，那也是没人做决定。与 §r1102A 可测量设计规则的分工：那条管规则怎么写，本条管重做结果怎么验。→ **提升层**：工具（相似度闸）/ 工作流（交付前判定）。触发词：双轴相似度、骨架 diff、文案语料 diff、组件库默认 diff、盲评 restyle or rework。
+
+## r1104A · 组件/模板类产物设两道确定性闸：源头组件库 lint + 成品 validate，改一处两关都得 0 ERROR；主题生成走"一次问全→整页确认→登记同权"（来源：raw.githubusercontent.com/isjiamu/gzh-design-skill/main/README.md 20,458B `f5a507ae7ae0`，2026-12-05 r1104A 一手 raw 实拉；逐串命中 `component_lint.py` / `validate_gzh_html.py` / `须 0 ERROR` / `源头干净 → 产物必然干净` / `质量靠脚本不靠自觉` / `一次问全，不逐条追问` / `浏览器整页一次浏览确认风格（不逐块问）` / `即刻同权`）
+
+- **★模板/组件库类交付要两道脚本闸：源头关扫组件库反模式，产物关扫最终产物的平台红线与格式，两关都 0 ERROR 才算过；改组件后必须两关重跑**：原文的闭环是"改组件库→源头 lint→产物 validate→修"，并明确"源头干净→产物必然干净"。→ 判据：**只验成品，等于让同一个组件缺陷在每个用到它的页面各炸一次**——源头关把错误拦在复用单元上，产物关才管拼装后的整体；两关都做成脚本，是因为平台限制这类死规则不该靠模型"记得住"。与 §r1103A 两本账的分工：那条分"机检 vs 证据"，本条分**"源头单元 vs 最终产物"两个检查面**。→ **提升层**：工具（双关卡脚本）/ 工作流（改后双跑）。触发词：源头关、产物关、component_lint、validate、0 ERROR、平台红线下沉脚本。
+- **★造新主题先"一次问全"再"整页确认"，确认后转成标准组件库并登记，此后与内置主题同权**：原文的生成器要求必填项一次收集、产出 45–75 个区块的整页预览让人一次看风格（不逐块追问），确认后补齐五章节并跑 lint 入库。→ 判据：**逐块确认会把审美决策拆成几十个局部选择，最后拼起来谁也不负责**——整页一次看，人才是在评"这套气质"，而不是评"这个按钮圆角"；"登记后同权"则防止生成物变成二等公民，下次又被重新现造。与 §r1103A 命名原型的分工：那条管方向从哪选，本条管**新方向怎么被生产、验收、入库**。→ **提升层**：工作流（主题生产线）/ 可复用 Skill（生成器协议）。触发词：一次问全、整页确认、不逐块问、转标准库、登记同权、theme generator。
+
+## r1105B · 白底 packshot 走文生图、要一致性才走图生图；图生图必须整段枚举禁止文字；中文短标题用「」限 6–10 字（来源：raw.githubusercontent.com/liangdabiao/ecom-details-image/main/README.md 22,895B `234ed3c90669`，2026-12-05 r1105B 一手 raw 实拉；逐串命中 `i2i 通道容易生成乱码装饰文字` / `即使 Prompt 写了 no text` / `Strictly forbidden: any text, any letters, any words, any numbers, any typography, any labels` / `实测一次修复` / `t2i 反而更干净` / `纯白底 Packshot 用文生图（不挂参考图）出图最干净；图生图留给需要产品一致性的场景` / `「」包裹的 6–10 字中文标题渲染准确率非常高` / `产物左上角自带「AI生成」浅色水印`）
+
+- **★纯白底 packshot 用文生图、不挂参考图；只有需要多图产品形态一致时才用图生图——图生图对"不要文字"的服从度更差，会把英文海报乱码装饰加回来**：→ 判据：**参考图给的是"像不像"，文字约束丢的是"干不干净"**——两个目标在同一次生成里打架时，先按场景取舍，而不是一律挂参考图求稳；实测同一套需求里 13 张有 2 张是图生图返修。与 §改图比重新生成高效 的分工：那条讲"局部不对就改图"，本条讲**从零出图时选哪条通道**。→ **提升层**：工具（通道选择）/ 工作流（场景分流）。触发词：白底 packshot、t2i 更干净、i2i 加乱码、通道选择、参考图取舍。
+- **★图生图的负面约束不能写 `no text`，要整段枚举被禁止的产物形态：`Strictly forbidden: any text, any letters, any words, any numbers, any typography, any labels...`；中文短标题控制在 6–10 字并用「」包裹**：→ 判据：**短否定词会被当成风格提示而不是硬约束**——枚举到"字母/数字/排版/标签"这一层，模型才没有空隙可钻；而中文渲染的可靠区在短句，超过这个长度错字率上升。与 §负向约束 的分工：那条只说"要写负面词"，本条给**可执行的写法与字数边界**。→ **提升层**：模型（提示词写法）/ 可复用 Skill（模板句）。触发词：Strictly forbidden、整段枚举、no text 无效、中文短标题、「」包裹、6 到 10 字。
+
+## r1106B · 特效按品类准入，且必须带静态与减弱动效兜底：不是每个页面都配 shader（来源：raw.githubusercontent.com/Leonxlnx/taste-skill/main/README.md 20,613B `0490293b4214`，2026-12-05 r1106B 一手 raw 实拉；逐串命中 `Shaders only on \`software\`, \`tech\` (technical hardware) and \`gaming\` pages` / `always within a four-context WebGL budget with static phone and reduced-motion fallbacks` / `Places, shops, cafes, hotels, studios, services and everyday physical products stay calm: photographs, sharp typography and flat colour`）
+- **★先按品类判"该不该炫"再谈效果**：软件 / 技术硬件 / 游戏类页面才上 shader 与滚动场景；门店、餐饮、酒店、工作室、服务与日常实物类保持"真实照片 + 锐利排版 + 平色"，最多 1–2 个以照片或字体为主的记忆点。判据：把特效当行业语言，不是当装饰——给咖啡馆首页加 shader 是把技术感错配到生活品类。
+- **★任何 WebGL 都要有预算与兜底**：同时存在的 WebGL 上下文设上限（原文 4 个），手机端给静态图替代，`prefers-reduced-motion` 下关动效——"炫"不能以低端机白屏或眩晕为代价。
+- 与 §r1075A 设计系统六格分工：那条定"这套页面该长什么样"，本条定"动效与特效的准入与降级"。
+- **提升层**：模型（品类→特效映射）/ 工作流（降级兜底检查）。
+
+## r1107C · 一页式解释器：结论先行、每面板只答一问、步骤贴着它讲的图；改稿以面板为单位（来源：raw.githubusercontent.com/tt-a1i/archify/main/README.md 44,501B `f3594a8827c5`，2026-12-05 r1107C 一手 raw 实拉；逐串命中 `the conclusion first, then one panel per question` / `Steps sit beside the diagram they walk through and light its parts as you read` / `Ask about any panel to get a follow-up your agent can use to revise just that panel`）
+- **★复杂答案不要塞进一张图**：先给结论与理由，再把内容拆成"一个面板回答一个问题"，面板内才放表/步骤/图；读者按需看，而不是被一张大图劝退。
+- **★步骤与图同步**：讲第几步，就在旁边的图上点亮对应节点/路径——文字与图不是两张皮，读到哪看到哪。
+- **★改稿的最小单位是面板**：用户只质疑某一块时，只重生成该面板并保留其余；整页重生成会把他没意见的部分也换掉，等于每改一次就重新验收一次。
+- 与 §r1106B 布局验收分工：那条管"排版别崩"，本条管"长答案的信息架构与修订粒度"。
+- **提升层**：工作流（富内容交付）/ 可复用 Skill（解释器骨架）。

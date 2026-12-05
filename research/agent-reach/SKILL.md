@@ -38,6 +38,28 @@ modules: OI,PI
 5. **不默认检查更新**：仅在「用户要求更新」「当前任务涉及版本问题」「检测到明显版本兼容异常」时才跑
    `agent-reach check-update`。普通任务不额外调用。发现新版**只提示、不自动更新**，由用户授权后再动。
 
+## 上游能力分级与信任边界（2026-12-02 实拉 `Panniantong/Agent-Reach` README + `docs/install.md`；仓库 116,475 stars / MIT / Python 3.10+，视频号所称 114.8k 为其拍摄时快照）
+
+- **★平台×动作 = 一条"首选 → 备选"的有序工具列表，能力与实现解耦**：原文——"每个平台的每个动作都有一个按顺序尝试的工具列表。比如读 B站视频先用 bili-cli，失败了自动换 B站公开接口；读网页先用 Jina Reader，再用 Exa"，且"换工具只是调整这个列表，Agent 的用法不变"。→ 判据：命令层只承诺语义（search/read/subtitle），后端失效是列表内换档而不是改写调用方；新增平台只加一条列表，不动上游技能。
+- **★渠道是三级稳定性承诺，不是一张平表**：**默认**（装好即用、可去掉，如 bilibili/v2ex/github/youtube/web）/ **可选**（要登录或额外 Key，说一句"帮我加上 XX"才装：小红书、雪球、boss、小宇宙、LinkedIn、Reddit）/ **实验**（能用但反爬更严，"可能随时失效"：Twitter、Facebook、Instagram）。→ 判据：实验渠道先给可替代路径、不承诺结果；"昨天能今天不行"的正确答案是等级与反爬，不是当成 bug 猛重试。
+- **★凭据边界 = 专用浏览器 + 单站复制 + 只读**：登录态平台用 Agent Reach 自己的浏览器后台运行、不弹窗；首次用某站只复制 Chrome 里**这一个站**的登录，原浏览器不变、**不读密码库**；能力面只到搜索与读取——"不发帖、不评论、不点赞、不私信"；复制来的通常是主账号，建议换小号；Key 在本地终端 `agent-reach configure groq-key` 填，不发在聊天里。→ 判据：任何"帮我登录 / 给我密码 / 贴 Cookie"都转成用户本人操作，不由 Agent 代持。
+- **★安装与排障只认官方 release + JSON 契约**：PyPI 上叫 `agent-reach` 的包**不是本项目**，网盘转载包同样不装，唯一入口是 `raw.githubusercontent.com/Panniantong/Agent-Reach/main/docs/install.md`（`uv tool install .../releases/latest/download/agent-reach.zip` 后 `agent-reach setup`）；1.6+ 每条命令输出**单个 JSON**，读 `ok` / `result` / `error.hint`，失败照 `error.hint` 的原文命令执行、不自造替代命令；`agent-reach version` 是三态判据（输出 JSON=1.6+、纯文本 `Agent Reach v1.5.0`=旧版、not found=未装）；`setup` 产出的 `installation_report.markdown` 必须**原样转述**，不改写、不重排、不加料。
+- **★状态收口在一个目录，卸载可逆**：渠道工具、各站登录、设置全在 `~/.agent-reach/`，不散落；升级（`agent-reach update` 一次更新程序+各渠道工具+skill）、迁移、删除都只动这里；卸载要**先列出将删项、用户确认后再删**，且只删它自己装的东西。
+
+**提升层**：工具（平台后端阶梯、JSON 错误契约）/ 工作流（凭据代持边界、可逆安装卸载）/ 可复用 Skill（能力分级声明、安装器即文档）。触发词：Agent Reach 安装/升级/卸载、doctor 状态、渠道等级、实验渠道失效、登录复制、小号、Groq Key、PyPI 同名包、installation_report、error.hint。
+
+## 排障与版本治理：错误码即动作、doctor 九态、回滚配方（2026-12-02 经 GitHub 工具实读 `llms.txt` 3,079B / `docs/troubleshooting.md` 6,453B / `docs/install.md`；同日云主机实装 1.6.1 并跑 doctor/check 复核）
+
+- **★错误码是"下一步动作"的枚举，不是错误描述**：`NEED_SETUP`（缺工具/Key/浏览器连接→`doctor` 看 problems，再 `add <channel>`）、`NEED_LOGIN`（用户本人 `login`，**不得删凭据去修连接或平台验证错误**）、`UPSTREAM_BROKEN`（**不要循环重试**；查 pinned 版本与上游 message，仍坏就带 message 提 issue）、`TIMEOUT`（加大 `--timeout` 或配代理）、`RATE_LIMITED`（**顶层没有 `retry_after_seconds` 字段**，秒数在 `error.hint` 里写作 "Wait N seconds before retrying this channel."，照此等待，**不换账号也不手动换后端继续打**——这是反封禁边界；程序自身的后端阶梯只各试一次）、`NOT_FOUND` / `BAD_INPUT`（用 `agent-reach channels` 取合法动作）。每条失败都带 `error.hint`，通常就是下一条命令。
+- **★doctor 是九态（不是七态）+ 一个回归位，且按固定优先级判定**：`not_added` → `needs_setup`（缺工具/setup 报错）→ 有 24h 新鲜证据时按失败归因：全 `NEED_LOGIN`→`needs_login`、全 `RATE_LIMITED`→`cooldown`、全 `PLATFORM_BLOCKED`→**`needs_user_action`**（注意状态名不是 PLATFORM_BLOCKED）、其余→`broken`；全通过→`search_ready`（`check --search` 限定）或 `ready`；无新鲜证据→`unverified`。另有 `regressed: true` = 上次通过、本次失败。→ 判据：`search_ready` 不等于全动作可用，读/字幕要各自 `check <channel>`；`needs_user_action` 才对应"停手找用户"。
+- **★验收证据是逐动作 + 指纹绑定的，换环境即作废**：源码 `fresh_actions()` 里每条动作证据绑 fingerprint（版本 + 代码签名 + channel + profile + proxy + session_revision + 渠道工具版本），超出 24h（`CHECK_FRESH_SECONDS`）失效；`RATE_LIMITED` 的证据只保 1 小时。→ 判据：换代理、换登录 profile、升级程序或渠道工具后，之前的 `ready` 会自动退回 `unverified`，必须重跑 `check`，不能拿旧结论当已验收。
+- **★`ok` 是"这条命令至少一条后端路径通"，不是每个后端都通**：`check` 的 `results[].attempts` 逐后端记录（如 github 先 `gh` 得 `NEED_SETUP` 再回落 `github-api` 成功；web 的 jina 报 `UPSTREAM_BROKEN` 而 exa 成功，通道仍判 `ready`）。→ 判据：看 `results[].passed/verified` 与 `attempts`，别只看顶层 `ok`；失败动作的 `error.code` 才是归因。
+- **★保存的会话不是认证证据，阻塞要分两级**：`login` 打开的专用窗口里存下的状态**不等于已登录**，验收必须 `check <channel> --search`；`PLATFORM_BLOCKED` = 停手、让用户看官方页，`BUSY` = 另一个 Reach 命令正占用同一浏览器、排到之后（单浏览器是串行资源）。Boss 需已存在的 CDP 页并 `browser bind`，只有显式 `--new-browser` 才开它自己的持久 profile，**不得清风控锁或换 profile 硬闯**。
+- **★升级可回滚，坏版本按"程序+工具+skill 一起对齐"回退**：`uv tool install --force .../tags/v<previous>.zip` + `agent-reach update --sync-only`；有测试版本的渠道工具保持 pinned，其余取 floor/exclude 内最新；移除的默认渠道**跨更新保持移除**（`add` 才回来）；发现新版时任何 JSON 都带 `meta.update={current,latest,notes}`——先告知用户、同意后再更新。端口冲突（9222 被别的自动化浏览器占用）用 `configure browser-port 9333` 迁移，**不关别人的工具**。
+- **★技能只有一份真本，其余是链接**：真本在 `~/.agents/skills/agent-reach/SKILL.md`，`setup`/`update` 把它链接进机器上其它 AI 的技能目录，`skill link <dir>` 增接、`skill unlink <dir>` 让某 AI 不再被 setup/update 触碰；Windows 不允许链接时退化为副本并由 update 刷新。→ 判据：改内容只改真本，不逐份改副本。
+
+**提升层**：工具（错误码路由、doctor 状态机、端口/回滚）/ 工作流（验收口径、反封禁边界、共存优先）/ 可复用 Skill（单真本 + 链接分发）。触发词：NEED_LOGIN、NEED_SETUP、UPSTREAM_BROKEN、RATE_LIMITED、error.hint、doctor、search_ready、needs_user_action、regressed、fresh_actions、fingerprint、attempts、BUSY、update --sync-only、browser-port、skill link/unlink。
+
 ## 路由表
 
 | 用户意图 | 分类 | 详细文档 |

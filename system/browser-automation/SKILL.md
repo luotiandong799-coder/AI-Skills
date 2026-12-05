@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.1.1
+version: 2.7.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -237,9 +237,69 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 
 ---
 
+## r1059A · 代理凭据的优先级链与"只解码一次"（来源：agent-browser.dev/proxy 6,182B / `1d4c8ed4a519`，2026-12-03 r1059A 实拉；逐串命中 `AGENT_BROWSER_PROXY takes precedence over standard proxy variables` / `percent-decoded once` / `so p@ss is written p%40ss and a literal percent is written %25` / `A + stays a literal +` / `If the decoded bytes are not valid UTF-8, the entire credential is kept as written` / `The response should show the proxy egress address`）
+
+- **★专用代理变量压过通用变量，回退链要背下来**：`AGENT_BROWSER_PROXY` > `HTTP_PROXY`/`HTTPS_PROXY`；bypass 同理 `AGENT_BROWSER_PROXY_BYPASS` > `NO_PROXY`；SOCKS 走 `ALL_PROXY`。→ 判据：**环境里同时存在两套代理变量时，先看专用变量**——否则会误判"代理没生效"。
+- **★URL 内嵌凭据只做一次百分号解码**：`p@ss` 必须写成 `p%40ss`、字面 `%` 写 `%25`，`+` 保持字面 `+`；解码后不是合法 UTF-8 就整串按原样保留，不二次解码、不猜。→ 判据：**凭据里出现 `%` 或 `+` 时，先确认是"编码值"还是"字面值"**，二次解码会把密码悄悄改错。
+- **★代理是否生效必须实测出口，不看配置**：`open https://httpbin.org/ip` + `get text body`，返回的应是代理出口地址而不是本机地址；bypass 用 `localhost,127.0.0.1,*.internal.com` 逐项列全，内网域名漏一个就会出现"外网通、内网挂"。
+- **★代理密钥不进配置与日志**：凭据走环境变量/密钥库，不写进 `agent-browser.json`、`args` 或仓库；HAR 与网络日志可能包含带代理鉴权的请求，按敏感文件处理。
+- **提升层**：工具（代理链）/ 工作流（出口验证）。触发词：AGENT_BROWSER_PROXY precedence、percent-decoded once、p%40ss、literal plus、invalid UTF-8 kept as written、httpbin/ip、egress address、NO_PROXY。
+
+## r1059A · CA 证书的互斥矩阵与重载语义（来源：同上 `agent-browser.dev/proxy`；逐串命中 `cannot be combined with --profile, --cdp, --auto-connect, providers, Lightpanda, or --ignore-https-errors` / `The same certificate content reuses the current browser even when supplied from a different path` / `A different certificate or --no-ca-cert relaunches Chromium without restarting the daemon` / `a selection given on the command line stays in effect for the session until close, including across daemon restarts` / `read never launches or relaunches a browser because of these options`）
+
+- **★`--ca-cert` 有六类互斥对象**：`--profile`、`--cdp`、`--auto-connect`、providers、Lightpanda、`--ignore-https-errors` 都不能同时用。→ 判据：**浏览器信任只覆盖"自己启动的 Linux Chromium"**；接入别人的浏览器就换用该通道自己的信任链，别指望注入 NSS。
+- **★同内容换路径复用，换内容才重启**：同一张证书从不同路径给进来仍复用当前浏览器；内容不同或 `--no-ca-cert` 会重启 Chromium，但**daemon 不重启**。→ 判据：**"证书换了"不等于"会话没了"**，不必重建整个会话；反之也别以为换路径会重载。
+- **★`read` 的 CA 选择是会话级状态**：命令行选定后跨 daemon 重启保持，直到 `close`；`--no-ca-cert` 或 `--use-system-ca false` 才关闭；`read` 不会因为这些选项启动或重启浏览器。→ 判据：**一次选择会延续到后续 read**，临时信任要显式收回。
+- **★HTTPS 被代理拦截时，双件套一起给**：`--proxy` + 代理自己的 `--ca-cert`；缺失就证书链失败。→ 判据：**不要用 `--ignore-https-errors` 当解法**——那是关校验，不是信任代理 CA。
+- **提升层**：工具（证书装载）/ 工作流（信任生命周期）。触发词：--ca-cert conflicts、--profile、--cdp、--auto-connect、providers、Lightpanda、--ignore-https-errors、same content reuse、relaunch without daemon restart、until close。
+
 ## 合并说明
 原 `stealth-browser`（本地反检测四层 + 脚本）与 `smooth-browser`（云端自然语言代理 + 会话纪律 / 结构化输出 / live-view）是同一功能位的两个重复技能 → 合并为 v1.2.0：**保留 stealth 的全部脚本与反检测能力，同时把 smooth 的会话纪律、任务粒度原则、结构化输出与人工接管流程吸收进来**。
 2026-09-19 再把 `wb-browser-reuse`（腾讯 BrowserSkill 方法论蒸馏）并入本技能 v2.0.0：它覆盖的是同一功能位下的第五条路径「复用你已登录的真实浏览器」，与已有四条路径共享触发词空间（「浏览器自动化 / 抓网页」），独立成 skill 会造成路由二义。并入后**其五条方法论（借不抢 / 确认锚定 / 类型化人助 / 本地优先 / 观测-动作纪律）原样保留**，见五；`browser-automation` 自此是浏览器自动化的**唯一入口**，bsk 的命令细节由 `bsk-drive-logged-in-browser` 及其分册 `references/bsk-official-semantics.md` 承载（2026-12-02 原 `system/browser-skill` 并入）。
 三个旧目录已删除（git 历史可回溯）。常规任务仍优先用内置 `agent-browser`。
 
 > 激活策略：按需启动（仅浏览器/网页任务加载，非常规任务默认不加载）。
+
+## r1059B · Firefox 的"不可用"是平台级的：Windows 禁自启、Snap 不支持、Zen 只做兜底（来源：agent-browser.dev/engines/firefox 9,533B / `682a878c34bb`，2026-12-03 r1059B 实拉；逐串命中 `Owned Firefox launches are disabled on Windows because its DevTools transport cannot isolate local accounts` / `The Snap package is not supported because it cannot use temporary profiles` / `Zen is only a fallback: an installed Firefox always wins, and an explicit --executable-path bypasses discovery entirely` / `requires Firefox 150 or newer`）
+
+- **★Windows 上不要规划"自启 Firefox"**：受管启动在 Windows 被禁用，原因是其 DevTools 传输**无法隔离本地账户**；Windows 走 Chrome，Firefox 只在 macOS/Linux 自启。→ 判据：**这是平台隔离能力缺失，不是配置问题**——换 flag 不会解锁，别在 Windows 上反复试。
+- **★Snap 版 Firefox 不可用**：Snap 无法使用临时 profile，直接用会失败；改用 Mozilla tarball 并 `--executable-path` 指过去。→ 判据：**同一"Firefox 150+"在不同分发形态下能力不同**，版本号满足不等于可用。
+- **★Zen 只做后备，显式路径优先于一切**：装了 Firefox 就永远选 Firefox；Zen 仅在 PATH/标准位置被发现时兜底；`--executable-path` 直接绕过发现。→ 判据：**"装了 Zen 却跑成 Firefox"是预期行为**；要强制 Zen 必须给显式路径。
+- **提升层**：工具（引擎可用性判定）/ 工作流（跨平台选型）。触发词：owned Firefox launches disabled on Windows、cannot isolate local accounts、Snap not supported、temporary profiles、Zen only a fallback、explicit executable-path bypasses discovery、Firefox 150。
+
+## r1059C · 实时预览的帧投递三档：要"最新画面"就接受丢帧，要"逐帧完整"就付往返延迟（来源：agent-browser.dev/streaming 12,743B / `73f62007a22c`，2026-12-03 r1059C 实拉；逐串命中 `Frames are delivered latest-first` / `the server holds only the newest frame` / `skipped instead of queued` / `opt into ack pacing` / `keeps at most one frame in flight` / `Acks are cumulative` / `under one frame is in flight at a time` / `Send {"type":"config","pacing":"push"}`）
+
+- **★默认 push 是"最新帧优先"，中间帧直接丢**：服务端只保留最新一帧，发送时读取；上一帧还在写时产生的帧被跳过而不是排队，应用层永不积压。→ 判据：**看实时画面要的是"现在的页面"，不是"每一帧历史"**；要求不丢帧就必须换 ack pacing。
+- **★ack pacing 用带宽换新鲜度**：客户端回 `{"type":"ack","seq":N}`，服务端最多一帧在飞；未确认期间新帧互相替换，卡顿十秒后恢复拿到的是当前页而不是十秒历史。ack **累积**（确认新 id 覆盖更旧）；客户端停止 ack 只是停止收帧，`status/tabs/url/console` 仍走独立有序通道。→ 判据：**ack 的代价是"一帧传输 + 一个往返"**，带宽延迟积大于一帧的链路会跑不满；代理链路必须逐跳转发 renderer 的 ack，代理自己生成 ack 会让远端继续积压。
+- **★`maxFps` 与 pacing 是两个独立维度**：`maxFps` 1–120（0=不限）只限速率，pacing 限在飞量；受限链路通常两者都要。首帧在连接时立即发送，`config` 覆盖不到，所以要在 URL 上写 `?pacing=ack&maxFps=10`。→ 判据：**"限帧率"不等于"限积压"**，慢客户端两个都要设。
+- **提升层**：工具（实时预览）/ 工作流（链路预算）。触发词：latest-first、holds only the newest frame、skipped instead of queued、ack pacing、one frame in flight、cumulative ack、maxFps 1-120、?pacing=ack、forward renderer acks。
+
+## r1059C · 帧的大小与坐标都要按"页面真实尺寸"算，不按配置视口（来源：同上 `agent-browser.dev/streaming`；逐串命中 `quality 80 costs about 54 KB per frame, quality 20 about 25 KB, and quality 20 at 640x360 about 9 KB` / `AGENT_BROWSER_STREAM_QUALITY` / `scale it by the latest frame's metadata.deviceWidth and metadata.deviceHeight` / `Do not scale by viewportWidth and viewportHeight from the status message` / `seq` / `keeps climbing across browser relaunches`）
+
+- **★带宽预算有实测锚点**：1280×720 下 quality 80 ≈ **54 KB/帧**、quality 20 ≈ **25 KB/帧**、quality 20 + 640×360 ≈ **9 KB/帧**；`AGENT_BROWSER_STREAM_QUALITY`（0–100）/`_MAX_WIDTH`/`_MAX_HEIGHT` 按 daemon 设。→ 判据：**实时预览是持续计费**——按帧率×单帧大小先算预算，再决定画质，不要先开最高档再看卡不卡。
+- **★输入坐标按 `frame.metadata.deviceWidth/deviceHeight` 缩放**：这是页面真实尺寸；`status.viewportWidth/Height` 是**配置视口**，浏览器实际内容区可能更小。→ 判据：**用错基准会让点击整体偏移**，越靠边缘越明显；映射前先取最新帧的 metadata。
+- **★`seq` 单调且跨浏览器重启继续递增**：客户端用它做 ack 与乱序判断，不能假设"重启归零"；`metadata.timestamp` 是采集时刻，和绘制时刻相减得到**帧龄**，这是受限链路上真正该盯的指标。→ 判据：**"画面在动"不等于"画面是新的"**；用帧龄而不是帧率判断实时性。
+- **提升层**：工具（流参数与坐标）/ 工作流（带宽预算）。触发词：54 KB per frame、quality 20、640x360 9 KB、STREAM_QUALITY、deviceWidth、deviceHeight、not viewportWidth、seq monotonic across relaunch、frame age。
+
+## r1060A · batch 的"默认继续"、provider 的停机语义、Lightpanda 能力矩阵与 a11y 审计实现（来源：agent-browser.dev/commands 69,267B / `c3c37068380b`、providers/browser-use 3,147B / `3ab320fb6b54`、providers/browserless 1,733B / `2e08771acc60`、engines/lightpanda 3,255B / `69d48fba4d9b`，2026-12-03 r1060A 实拉；逐串命中 `Stop on first error (default: continue all commands)` / `does not make output safe for secrets` / `run the command outside the batch instead` / `limited to 18 seconds, with up to 4 more seconds for cleanup` / `the outcome is unknown` / `does not treat 404 as proof of a successful stop` / `Not supported` / `vendored engine works without a CDN request and runs under strict page CSP` / `page-provided window.axe values remain intact`）
+
+- **★`batch` 默认不是 fail-fast**：不加 `--bail` 时**一条失败也会继续跑完剩余命令**，最后才汇总。→ 判据：多步操作里后一步依赖前一步产物时必须显式 `--bail`，否则"填了空表单还点了提交"这类连锁副作用会照样发生。另：`close --all` / `quit --all` / `exit --all` **禁止放进 batch**，必须在批外单独执行；全局 flag（`--init-script`、`--enable`）只能放外层，放 item 里不生效。
+- **★`--omit-command` 只隐藏命令、不脱敏输出**：它把每个 item 的 command 数组换成稳定的零基 `index`，但 `type` 回显键入文本、`get value`/`eval` 可能返回输入值。→ 判据：**它不是 secret 保护开关**；要传密码就用 auth vault 或环境变量，别把"日志里看不到命令"当成"日志里看不到密码"。stdin JSON 模式适合运行时拼装命令，`--json` 输出为结果数组。
+- **★云 provider 的停机是"远端确认制"，不是本地 close 成功**：Browser Use 整套 setup 预算 **18s**（创建 10s + CDP attach 8s），每次 stop 最多 4s；创建在拿到 browser id 前失败 = **outcome unknown**，必须先去云控制台看是否已创建再重试。stop 连续 404 **不等于已停**；`close` 只有在云端确认 stopped 后才算成功，失败会保留 session id 以便重试同一浏览器，且**在 pending 释放前禁止新 launch**。Browserless 侧默认 `TTL=300000ms`、`stealth=true`，`BROWSERLESS_API_URL` 可指向自建/区域端点。→ 判据：**云浏览器按"远端资源"管理**——计费与泄漏点在远端，本地进程退出不代表会话结束；daemon 异常退出要去控制台手动停。
+- **★Lightpanda 是"能力子集换速度"，不是 Chrome 替代**：扩展、持久化 profile、storage state、文件访问、headed 全部**不支持**，截图取决于其 CDP 实现；与不支持 flag 组合会返回明确错误。定位是高并发抓取/CI/低内存。→ 判据：**要登录态、扩展、可视化调试就别选它**；同一脚本换引擎前先跑一遍能力清单，别把"命令相同"当成"语义相同"。
+- **★a11y 审计是内置 axe、按 frame 私有分片合并**：引擎随包内置，**不发 CDN 请求**，在严格页面 CSP 下也能跑；按 frame tree 分别跑私有 partial audit 再合并序列化结果，**不通过页面消息传递**，所以页面自带的 `window.axe` 不被覆盖；iframe 违规保留 frame selector 路径；仅 CDP 可用（Safari/iOS/Ladybird WebDriver 不支持）；`--json` 的 `target` 是嵌套数组，用于表达 shadow DOM 边界与多 frame 入口。→ 判据：**审计结果要按 selector 路径回放到具体 frame/shadow 根**，只取规则名会丢失定位信息。
+- **提升层**：工具（批处理/provider 生命周期/引擎选型/审计）/ 工作流（失败即停与远端资源收尾）。触发词：batch --bail default continue、omit-command not safe for secrets、close --all outside batch、18 seconds setup、outcome unknown、404 not proof、pending browser blocks launch、Lightpanda unsupported flags、vendored axe、strict CSP、window.axe intact。
+
+## r1060B · 未知 flag 直接拒、表单先校验再写、后台标签三态（来源：agent-browser.dev/changelog 100,569B / `951ab4c7a03c`（v0.44.0 / v0.42.0 条目），2026-12-03 r1060B 实拉；逐串命中 `Unknown flags are rejected across command parsers instead of being read as selectors or file paths, or ignored` / `Arguments after -- stay literal in the CLI and MCP` / `fill, type, check, uncheck, and select check the target first and refuse with a stable code (not_editable, read_only, disabled, not_checkable, option_not_found, ambiguous, not_multiple, malformed_value) without changing the field` / `reported as a warning` / `tab keep live` / `tab keep frozen` / `daemon unfreezes a tab before any command runs on it`）
+
+- **★拼错的 flag 现在会直接报错，不再被当成 selector/路径**：旧版把未知 `--xxx` 当普通参数吞掉，容易"命令成功但什么也没做"；现在 CLI 与 MCP 统一拒绝，`--` 之后的参数保持字面值。→ 判据：**看到参数被当数据吃掉的历史脚本要重跑**；要传以 `-` 开头的字面值必须显式放在 `--` 后。
+- **★表单命令是"先校验、后写入"，错误码稳定可分支**：`fill/type/check/uncheck/select` 先检查目标，不可编辑/只读/禁用/不可勾选/选项不存在/歧义/非多选/值格式错分别返回 `not_editable`、`read_only`、`disabled`、`not_checkable`、`option_not_found`、`ambiguous`、`not_multiple`、`malformed_value`，**且不改动字段**；写入后页面又改值只报 warning。→ 判据：**自动化脚本按 code 分支（重试/换选择器/报人工），不要只看 success**；"填完再读回"仍是必要校验，warning 不算失败。
+- **★后台标签有三态，冻结的标签在执行前会被自动解冻**：`tab keep live [tab]` 全速、`tab keep throttled` 回默认节流、`tab keep frozen` 暂停到切回；daemon 在**任何命令落到该标签前**解冻，会话关闭时也解冻。→ 判据：**多标签并行时"后台标签不动"可能是节流不是失效**；要后台持续跑（轮询/长任务）用 `keep live`，要省资源用 `frozen`，别用 `sleep` 硬等。
+- **提升层**：工具（参数契约/错误码/标签调度）/ 工作流（并行标签编排）。触发词：Unknown flags rejected、arguments after -- literal、not_editable、option_not_found、ambiguous、not_multiple、malformed_value、without changing the field、tab keep live、tab keep frozen、unfreezes before command。
+
+## r1060C · 抓取走三层降级并记住成功层：直连 → 页内 → 命令重放（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`，2026-12-03 r1060C 实拉；逐串命中 `A run tries, in order: 1. direct HTTP, with cookies from the live session 2. the same request sent from the page, which adds the browser's own headers 3. a replay of the recorded commands, which reads the request the page sends` / `The next run starts at the tier that worked` / `Each request must stay on the flow's site, whatever --allowed-domains says` / `A direct request is sent only to a public address, checked when its host resolves and again on every redirect`）
+
+- **★同一抓取任务按"最轻可行层"降级，成功层要记住**：① 直连 HTTP（带活会话 cookie）→ ② 页面内发同一请求（自动补浏览器头）→ ③ 重放录制命令（读页面真正发出的请求）。下一轮**从上次成功的层开始**；传输错误或"被跳过"不算降级依据，只有站点侧原因（形状变了、4xx）才下移。→ 判据：**能直连就别开浏览器，直连被反爬/签名挡住再逐层加重量**；每次都从第一层重试等于白付浏览器成本。
+- **★站点边界是 flow 自己记的，不是 allowlist 给的**：每个请求必须留在录制时的站点内；`flow save` 按 public suffix 记 base domain，`a.vercel.app` 不放行 `b.vercel.app`；命令重放里每个 URL 都按浏览器解析方式检查（tab/换行/控制字符藏不住 host）。→ 判据：**"allowlist 放行"≠"这个 flow 可以跨站"**，重定向出站要拒绝。
+- **★直连只发公网地址，解析时与每次重定向各查一次**：解析到 loopback/私网/link-local（如 `169.254.169.254` 云元数据）直接拒绝、一个字节都不发；录制在 localhost 的 flow 只跑回环，本地 IP 的只跑本地，文件里记 `reach: loopback|local`。→ 判据：**SSRF 防护要卡"解析后的地址"而不是"域名字符串"**，DNS 重绑定与 302 都要复查。
+- **提升层**：工作流（抓取分层与预算）/ 工具（flow 复用）。触发词：direct HTTP first、in-page request、replay recorded commands、starts at the tier that worked、stay on the flow's site、public address only、169.254.169.254 refused、reach loopback。

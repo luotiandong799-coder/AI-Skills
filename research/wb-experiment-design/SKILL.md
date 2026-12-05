@@ -7,7 +7,7 @@ description: >-
   样本不够就改设计或明确放弃，不做"跑着看"。不适用：纯统计推导教学、
   非随机对照的因果推断（走对应研究方法技能）。
 agent_created: true
-version: 1.0.0
+version: 1.1.0
 ---
 
 # wb-experiment-design（对照实验设计）
@@ -68,3 +68,11 @@ version: 1.0.0
 - **没有 MDE 就没有实验**：说不清"要测多大的变化"，样本量与时长的所有计算都是空的。
 - **样本不够时的正确动作是改设计或放弃**，不是"先跑着看"——跑着看得到的是噪声，还会被当成结论。
 - 任何一个"显著"结论都要能回答：样本量是多少、跑了多久、中途看过几次。
+
+## r1080A · 接手复现的两条纪律：可比性不能静默破坏；工程修复不冒充研究贡献（来源：GitHub lllllllama/rigorpilot-skills·skills/minimal-run-and-audit/SKILL.md 与 references/research-rigor-principles.md，2026-12-04 r1080A 本轮实拉；逐串命中 Do not break comparability silently / Do not disguise engineering fixes as research contributions / candidate idea, novelty hypothesis, possible contribution / SCIENTIFIC_CHANGELOG.md / COMPARABILITY_REPORT.md / verified, partial, and blocked）
+
+- **★任何评估条件变化都要显式解释"为什么不再直接可比"**：数据集、预处理、指标、checkpoint、baseline 任一改动，都要写清结果与原文或 README 的关系，产出 README / 论文 / baseline 三向可比性报告；科学含义变化记进 SCIENTIFIC_CHANGELOG.md，仓库文件改动记进 PATCHES.md；状态区分 verified / partial / blocked。→ 判据：**换了数据或预处理后"分数更高"不是同一实验**；没有可比性报告，数字无法复审，也分不清是改进还是口径变化。**提升层**：工作流 / 可复用 Skill（复现交付三件套）。
+
+- **★工程修复不自动算研究贡献，novelty 在证据前只能写成假设**：兼容补丁、环境修复、bug fix 必须明确标注；文献对比、消融、公平比较证据不足时，只能写 candidate idea / novelty hypothesis / possible contribution，禁止 proved novelty / verified contribution / SOTA claim。→ 判据：**把"跑通了"包装成"提出了"是研究里最常见的虚高**；措辞分级让读者知道哪一层已有证据支持。**提升层**：模型（表述纪律）/ 可复用 Skill（写作闸门）。
+
+触发词：comparability report、scientific changelog、patches.md、verified partial blocked、engineering fix vs research contribution、novelty hypothesis。

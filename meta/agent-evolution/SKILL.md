@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 1.43.0
-description: 智能体持续进化引擎：把高价值任务沉淀为可复用 Skill/经验/规则，统一调度已有 Skill 完成调用、优化、记忆、安全检查与生命周期治理，杜绝重复造轮子。 触发：任务后复盘总结、发现可复用流程想生成 Skill、希望 Agent 少问多想自主进化、并发实验分层、层间正交、发布层灰度、安全探索、shield 护栏、约束 MDP、代价 critic、持续学习灾难性遗忘、EWC、Fisher、EWC 变体、稳定性可塑性、势能奖励塑形、PBRS、奖励设计、课程学习、自步学习、难例挖掘。DPO、直接偏好优化、隐式奖励、Bradley-Terry、chosen/rejected、KL 约束、β 温度。GRPO、组相对策略优化、组内优势归一化、去 critic、可验证奖励。CQL、保守Q学习、offline RL、OOD动作高估、保守Q下界、MBPO。Decision Transformer、条件序列建模、RTG、回报条件化、因果掩码。RND、随机网络蒸馏、好奇心探索、内在奖励。TD3、clipped double Q、HER、分布式RL、值分布、C51、QR-DQN、分位数回归、Wasserstein收缩。IQL、隐式Q学习、expectile回归、AWR、in-sample离线RL、不查询OOD动作。A3C、A2C、异步优势actor-critic、n-step advantage、Hogwild、MuZero、MCTS、Reanalyze。QMIX、多智能体价值分解、IGM一致性、单调约束、mixing network、hypernetwork、SMAC、合作Dec-POMDP。TRPO、信任域策略优化、KL散度约束、自然梯度。DAgger、数据集聚合、模仿学习、行为克隆、covariate shift、compounding error、no-regret、专家补标、β混合、分布偏移。Uplift Modeling、增益模型、CATE、sleeping dog、RATE。Dreamer、世界模型、隐想象、latent imagination、Vλ解析梯度、RSSM。 PBT、种群基训练、超参schedule、exploit复制、explore扰动、非平稳超参。Option-Critic、分层强化学习、时间抽象、options框架、SMDP、选项内策略、终止条件、option-value。
+version: 2.4.0
+description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。
 license: MIT
 metadata:
   layer: meta
@@ -23,8 +23,10 @@ modules: AI
 # 智能体能力进化引擎（agent-evolution）
 
 本 Skill 是 **Hermes Agent 式长期进化的常驻协调层**。它不重实现任何能力，而是定义一条「任务后自动进化循环」，并把八大能力逐一路由到已有 Skill。目标：让 WorkBuddy 每完成一次高价值任务，就自动变强一点，同时**保持 Skill 库精简**。
+
 > 最高约束（来自用户原则，优先生效）：**少而精、禁止重复、优先复用、持续进化、结果导向**。本 Skill 自身不存放方法论正文，只做编排与触发。
-# 一、八大能力 → 已有技能路由表（优先复用，禁止重造）
+
+## 一、八大能力 → 已有技能路由表（优先复用，禁止重造）
 
 | # | 能力 | 实际执行者（已有 Skill） | 本层只做 |
 |---|---|---|---|
@@ -36,11 +38,15 @@ modules: AI
 | 6 | 自动安全检查 | `system/skills-security-check` + `meta/personal-ai-os` §4–§8（三级权限/停止条件） | 前置+后置清单 |
 | 7 | Skill 生命周期 | `engineering/wb-skill-authoring`（合并去重/双路由防呆）+ `skills/knowledge-governance`（合并/压缩/归档） | 触发治理 |
 | 8 | 多入口适配 | `meta/personal-ai-os` Computer Agent + `system/browser-automation`/`bsk-*` + `system/computer-use-windows` + 各连接器 | 统一收口进本循环 |
+
 ## 二、持续进化主循环（统一生命周期）
+
 每次任务严格走：
+
 ```
 需求分析 → 任务规划 → 调用 Skill → 执行工具 → 结果检查 → 沉淀总结 → 优化迭代
 ```
+
 - **需求分析**：先判断任务指向，再定入口层（见 `meta/personal-ai-os` 信息获取梯度）。
 - **任务规划**：≥3 步的实现任务先立规约（`wb-spec-driven`）。
 - **调用 Skill**：命中即加载，不凭记忆复述冒充加载；多步组合用编排。
@@ -52,6 +58,7 @@ modules: AI
 ## 三、任务后自动复盘清单（每次高价值任务必跑）
 
 逐项回答，结论写进工作记忆，不达标则进入优化：
+
 1. **是否完成目标** —— 是/否；未达成原因与证据。
 2. **哪一步效率低** —— 标出耗时/调用最多的环节，给具体优化动作。
 3. **是否产生错误** —— 报错/失败/返工；根因与修复（走 `wb-debug-loop`）。
@@ -63,16 +70,22 @@ modules: AI
 **价值门（先过门，再谈 §四 条件）**——以下**一律不沉淀**，直接跳过：
 一次性操作 · 临时路径 · 当前机器专属细节 · 偶然命令 · 一次失败的临时 workaround ·
 纯环境差异 · 无法复用的聊天上下文 · 普通成功任务。
+
 过门条件（**同时满足**「可复用」与「有增益」两条才继续）：
 - **可复用**：跨任务 / 跨场景能用，不是本次独有。
 - **有增益**：明显提升效率、明显提升正确率、修复普遍性 bug、用户明确要求长期保留、原 Skill 已明显过时。
+
 过门后再看 §四 的触发条件（≥2 次同类任务 / ≥8 步可迁移 / 普适性坑 / 用户明说 / 已有 Skill 过时）：
+
 - 同一类任务 **≥2 次**出现，或单次任务步骤 **≥8 步**且方法可迁移。
 - 踩过坑且根因具有 **普适性**（不止本次有效）。
 - 用户明确说「以后这类都按这个来」。
 - 现有 Skill **已过时/描述失准** → **更新而非新建**。
+
 **目标：经验越来越精，不是越来越多。** 沉淀后必须能回答「下次哪个任务会因此少一步」，答不出 = 不该沉淀。
+
 沉淀方式：调用 `engineering/distill-cat` 产出技能包草稿 → `engineering/wb-skill-authoring` 审计（PyYAML 全解析、description≤1024、触发词只加末尾、首句<30字、无标点开头）→ 接线（写入相邻技能分工表/触发词）→ 同步仓库+live+push。
+
 **禁止重复硬规则**：新建前必须先 `grep`/全局技能清单确认无同类；存在同类则合并或扩展，绝不平行新建。
 
 ## 五、工作流记忆写入规范（避免重复询问）
@@ -87,10 +100,12 @@ modules: AI
 ## 六、前置安全检查（执行前）
 
 逐项过 `meta/personal-ai-os` §4–§8：
+
 - 权限是否足够（L0 自动 / L1 提示 / L2 必须确认）。
 - 是否涉及敏感操作（删文件、改注册表、发消息、付费、push）。
 - 是否需要用户确认（不可逆/合规/安全风险 → 停手请示）。
 - 是否可能造成错误（影响面、回滚点：`personal-ai-os` §5 先建状态与回滚点）。
+
 安装/更新外部 Skill 前必跑 `system/skills-security-check`（纯静态审计，绝不执行被审脚本）。
 
 ## 七、后置安全检查（执行后）
@@ -103,6 +118,7 @@ modules: AI
 ## 八、Skill 生命周期治理（保持精简）
 
 定期（或每 N 次任务后）触发，复用既有技能：
+
 - **创建**：仅 §四 判定通过，且全局无同类。
 - **更新**：方法演进/触发词失效 → `wb-skill-authoring` 改 description/正文。
 - **合并**：功能位重叠 → `wb-skill-authoring` 合并判据（同一功能位+触发词互覆盖才合并；市场/第三方只划边界不文件级合并）。
@@ -112,6 +128,7 @@ modules: AI
 ## 九、多入口适配（统一收口）
 
 所有入口都归一进 §二 主循环，不在入口侧各自实现逻辑：
+
 - 微信/企业聊天消息 → 解析意图 → 进主循环。
 - Windows 操作 / 文件处理 / 浏览器任务 / 自动化流程 → 路由到 `personal-ai-os` Computer Agent 与对应执行 Skill。
 - 连接器（邮件/会议/网盘等）→ 取数据后归一为任务输入。
@@ -143,6 +160,7 @@ modules: AI
 ## 十二、反思式自我改进：Reflexion / Self-Refine（不改权重，靠"说"变强）
 
 > 来源 2026-11-07 实拉：morphllm.com/self-improving-ai（Reflexion/SEAL/边界）、zooz.com（自改进五步环）。
+
 - **Reflexion（Princeton）**：任务失败后，agent 用自然语言写一段**自我批判**存进情节缓冲；下次同类任务先读这条反思再决策。**不改模型参数**，靠"言语反思"提升（HumanEval 通过率显著提升）。判据：失败 → 必须先产出"为什么错 + 下次怎么改"的可用反思，不是重试。
 - **Self-Refine**：同一轮内 self-critique → revise 迭代，直到自评达标或触上限。
 - **纯提示优化 vs 权重自改进的边界（重要）**：Reflexion / Self-Refine / GEPA / DSPy 只改**提示与系统组织**，不改权重——快、可逆、安全；SEAL / Self-Rewarding LM 改权重——能力更深但慢、贵、难回滚。**"什么真正有效"= 有界优化环**（把提示改好），不是递归自我进化（真正"改自己改进能力"的系统尚未落地）。
@@ -151,6 +169,7 @@ modules: AI
 ## 十三、提示进化优化：GEPA / DSPy（把"改提示"变成可优化问题）
 
 > 来源 2026-11-07 实拉：morphllm.com（GEPA ICLR 2026 Oral, arXiv 2507.19457；超 GRPO ~10%/最多 20%、用 ≤35× 更少 rollout、超 MIPROv2 10%+）、cioage.com（六步算法/反馈函数）、zooz.com（概念框架）。
+
 - **GEPA 核心 = 反思式提示进化（Genetic-Pareto）**：采样执行轨迹 → 用**自然语言诊断失败**（不是只看标量分）→ 沿 Pareto 前沿交叉/变异生成新提示 → 在同样本上重跑，更好才接受。
 - **六步循环**：① 从候选提示种群选父代 → ② 选要变异的模块（模块间轮转）→ ③ 抽少量样本（如 3 个）→ ④ rollout 收集完整轨迹 + 反馈函数输出 → ⑤ 反思 LLM 读轨迹+反馈生成新提示 → ⑥ 同样本重跑，更好接受否则拒绝；循环到预算耗尽取最优。
 - **反馈函数 = 分数 + 自然语言说明**（关键）：越具体越有用（多跳问答点出缺哪个 gold doc、代码返回编译/测试错、改写点出质量问题+PII）；只给"错了"就退化成标量优化。
@@ -165,10 +184,159 @@ modules: AI
 2. **经验记忆与技能库层**：成功流程固化为可复用、可组合、可检索的能力单元（触发条件/输入输出/步骤/错误处理）；**新技能入库前必须验证**，防把错误流程固化（Voyager 模式）。
 3. **元级策略调整层**：调整"系统本身的工作方式"（默认启用某模式/自动换备用工具/改拆解粒度/调检索参数）。**安全落法：元层只生成"策略修改建议"，人确认后才生效**，积累足够样本再逐步放开自动化。
 4. **自编辑层**（最高风险）：改自身脚手架/代码，必须 benchmark 验证 + 治理门，只适合离线研究或严控流水线。
+
 **记忆成熟度五级阶梯**：Stateless（每次都是陌生聪明人）→ Session（会话内）→ Persistent（事实存取，手动调优）→ **Experiential（蒸馏经验+技能，带评审闭环）** → Self-editing（治理+可审计的自改）。目标级 = Experiential；往上必须带治理。
+
 **Voyager 消融教训（量化）**：去掉自验证 → 发现项 **-73%**（最重要反馈信号）；自动课程换随机 → **-93%**；无技能库 → 后期停滞。**技能=未评审代码**，自验证会误判成功、课程会提议不存在的东西——入库走 §13 六步+人工门。
+
 **Generative Agents 记忆流三因子（打分取用）**：Recency（指数衰减 0.995）+ Importance（1-10 创建时打分）+ Relevance（嵌入余弦）；近期重要性累计过阈值（150）触发反思——回答"最近经验说明什么高层问题"，产出带指针的抽象结论，可再反思形成信念树。
+
 **治理铁律**：没有仪表化的自改进 = 无监督漂移（unsupervised drift）。谁能写记忆/冲突谁赢/如何审计，三问不答就不许升 Self-editing；kill switch / 审计链 / 第二意见不是摩擦，是系统能被允许自主的前提。
+
+## 十五、自适应的「何时改」与「改完怎么算好」：漂移门 + 对照验收（2026-11-08 r706A 实拉）
+
+> 与 §十一 EASE（策展输入须含执行器行为画像）、§十三 GEPA（同样本重跑、更好才接受）分工：那两条管「拿什么决定改」与「改完要不要接受」；本节管**触发时机**（策略何时被判定失效）与**验收对照实验怎么搭**（什么比较才算有效证据）。§十四 治理铁律只说"无仪表化即漂移"，本节给仪表本身。
+
+### 15.1 触发门：把「该改了」做成单变量变点检测
+
+- **ADWIN** 保持变长窗口，切成 W0/W1 两子窗比均值；同分布假设不成立即报漂移，随后 `W0 ← W1` 并初始化新 W1 ⇒ **旧数据自动出窗，无需人工决定忘掉多少历史**。
+- **★监控性能指标，不监控原始数据**：River 原文 "Drift detectors monitor the model usually through a performance metric"、"Drift detectors work on univariate data. This is why they are used to monitor a model's performance and not the data itself"。对 Agent：喂 0/1（本轮做对/做错）或单一质量分，**不要把整段上下文塞进检测器**。
+- **检测器对输入有期望**（"define their expectations regarding input data. It is important to know these expectations to feed a given drift detector with the correct data"）⇒ 换监控指标必须重标阈值，照搬别处的 δ 无效。
+- **参数即「灵敏度 vs 误报」的显式权衡**（River dev 文档）：`delta=0.002`（显著性）、`clock=32`（每 32 点查一次，越大越省算力但检测延迟增加）、`min_window_length=5`（越小延迟越低、误报越多）、`grace_period=10`（不足 10 点不检测）。⇒ **自改进不能一有波动就改策略**，先定最小观察窗与误报预算。
+- 检测后 `reset()` 是官方示例里的好习惯 ⇒ 报一次漂移 = 一次有界状态重置，不是持续报警。
+
+### 15.2 分清漂移类型，避免「环境变了就重写策略」
+
+- **虚拟漂移**：只有 P(X) 变、X→y 关系不变 ⇒ 输入分布变了但既有策略仍有效，**不改策略**（只更新触发词/描述）。
+- **真实漂移**：P(X,y) 变 ⇒ 策略与目标的关系失效，才触发改写；再分 **abrupt**（立即切换）与 **gradual**（需累积证据）。
+- 判据：**「最近题目不一样了」不等于「方法不行了」**。混为一谈会洗掉仍有效的经验，是 §十一 EASE「换执行器即退化」之外的另一类自伤。
+
+### 15.3 验收门：与同时部署的等价基线比，不与历史成绩比
+
+- **★基线必须同时部署**：Spinnaker 逐字 "always compare the canary against an equivalent baseline, deployed at the same time"——基线用当前生产同版本同配置、同时部署、同规模、同流量，只留「版本/配置」一个变量，排除缓存预热/堆大小等混淆。⇒ 策略 A/B 必须**同一批任务、同时段**跑新旧两版；拿上周成绩当对照无效。
+- **★关键指标一票否决**：`critical: true` 使该指标被判 High/Low 时整个 canary 直接 `score = 0`，"regardless of group scores"；或把关键指标单独成组。⇒ 安全/合规类指标**不参与加权平均**，不能被一堆变好的指标掩盖（"Don't put too many metrics in one group"）。
+- **双阈值**：`marginal`（任一 run 低于即整体立即失败）与 `pass`（最终 run 必须 ≥，比较含等号）；官方起点 **75 / 95**。⇒ 既要「过程中没崩」也要「终态达标」，只看终分会把中途劣化放过。
+- **样本量下限**：每指标至少 **50 个时序点**才有统计效力（官方起点 3 小时 × 3 run）。⇒ 小样本试跑的「变好了」不构成验收证据。
+- **缺数据 ≠ 通过**：judge 对 NaN 有 `remove`/`replace` 与 `Nodata`/`NodataFailMetric`/`Pass` 分类，`mustHaveData: true` 让缺数据计为失败；仅误差类指标适合 `replace`（无数据=零错误）。⇒ 验收里「这项没采到」必须与「这项通过」分开记账。
+- **判定要同时过统计显著与效应量**：Mann-Whitney U 非参数检验 + 98% 置信 + `allowedIncrease/allowedDecrease` 效应阈值 + ±(0.25×|Hodges-Lehmann|) 容差死区；离群用降敏 IQR 剔除。⇒ 微小但显著的差异不该触发策略切换。
+- **验收门自身可低成本迭代**：用 `retrospective analysis` 拿历史监控数据回放调配置，不必等实时数据攒够。
+
+### 15.4 落地清单（自改进策略换版四步）
+
+1. 定单一监控指标（0/1 或质量分）+ 最小观察窗 + 误报预算，才允许自动触发改写。
+2. 触发后先判虚拟/真实漂移；虚拟只更新描述，不动策略。
+3. 改写版与**同时部署的等价基线**同批任务对照跑，安全指标一票否决，样本 ≥50，缺数据单独记。
+4. 过 marginal + pass 双阈值才接受；否则回滚基线并留痕（接 §十四 kill switch / 审计链）。
+
+### 15.5 来源（2026-11-08 r706A 实拉，逐字核验）
+
+- riverml.xyz/latest/introduction/getting-started/concept-drift-detection（虚拟/真实漂移、abrupt/gradual、监控性能指标、单变量、输入期望；WebFetch 全文）
+- riverml.xyz/0.11.0/api/drift/ADWIN · /dev/api/drift/ADWIN/ · /0.15.0/api/drift/ADWIN/（W0/W1 切分、检测后 W0←W1、delta=0.002 / clock=32 / min_window_length=5 / grace_period=10 / reset；Bifet & Gavalda 2007 SIAM SDM）
+- spinnaker.io/guides/user/canary/best-practices/（baseline not production、critical: true、marginal 75 / pass 95、≥50 data points、retrospective analysis；WebFetch 逐字）
+- spinnaker.io/docs/guides/user/canary/judge/（NaN 策略与 Nodata 分类、Mann-Whitney U 98%、效应量阈值、HL 容差死区、IQR 离群）
+- spinnaker.io/docs/guides/user/canary/canary-overview/ · /config/canary-config/（基线对照、指标分组与权重）
+- 判非：BS 分解三病灶、验收六要素等已在本仓 `engineering/*` 与 `meta/pdi-forecasting` §六，本轮不重复落。
+
+## 十六、自适应的探索-利用门：别把「在线自适应」和「确认谁更好」混成一种实验（2026-11-08 r717A 实拉）
+
+> 与 §十五 分工：§15.1 ADWIN 管「何时判定策略失效」，§15.3 管「改完与同时部署的等价基线比」；本节管**改之前那笔探索预算怎么花**，以及**哪种实验目标该用哪种分配**。两节合起来覆盖「触发→探索→验收」全链。
+
+### 16.1 ★目标函数分裂：regret 最小化 ≠ 估计方差最小化
+- dswok 逐字："Bandits minimize cumulative regret during learning: the loss from not picking the best arm on each round. A/B tests minimize estimation variance on a specific contrast: the uncertainty about which arm is best after a fixed sample."；"Use A/B when a clean ship/kill decision matters more than regret during the decision period."
+- 同一页收口："Bandits are not a substitute for a well-designed A/B test when the goal is a confirmed causal effect estimate for a specific contrast."
+- ⇒ **策略改版验收（§15.3 要干净的 ship/kill 判定）与在线流量自适应是两种不同实验，禁止混用**：要「确认的因果效应估计」必须固定分配；拿自适应分配的数据去签「新版更好」的验收证书，会被流量分配本身污染。DataExpertise 逐字："Standard A/B testing is epsilon-greedy with ε = 0.5 ... which is optimal for hypothesis testing but suboptimal for regret minimisation because it never increases allocation to the better-performing variant during the test." ⇒ 反过来也成立：为省 regret 而动态调流量，就放弃了假设检验的最优性。先声明目标，再选分配。
+
+### 16.2 ★探索预算按不确定性分配，恒定随机试＝永不学习
+- DataExpertise 逐字：ε-greedy "explores uniformly — it is equally likely to explore the arm that has been pulled 5 times and the arm that has been pulled 500 times — wasting exploration budget on well-characterised arms"；UCB1 用 `argmax_k [x̄_k + sqrt(2 log t / n_k)]` 让少拉的臂自动拿到探索奖励，Thompson 用后验采样；两者 `O(K log T)`，ε-greedy 固定速率是线性 regret。
+- Vitor Sousa 逐字："Linear regret R(T) = Θ(T) would mean we're making a constant mistake forever—we never learn."；判定标准是**次线性** "R(T)=o(T)"，即平均每轮 regret 趋 0。其 10,000 轮数值：linear ~10,000 / ε-greedy ~464 / UCB ~130 / Thompson ~100；LinUCB `O(d√(T log T))` 为维度付 √d 代价。
+- ⇒ 自改进不能「每次固定拿 10% 任务随机试新写法」——那是恒定 ε、线性 regret。探索额度应随候选已被验证的次数衰减（UCB 的 n_k 项 / Thompson 后验收窄），并把「候选池的累积遗憾是否次线性」当作进化引擎是否真在学习的体检指标。Lai & Robbins 下界 `Ω(log T)` 提醒：**不确定性下的学习有不可消除的成本**，不存在零代价探索。
+
+### 16.3 三个让朴素自适应失效的现实条件（归因窗口 / 漂移 / 相关候选）
+- dswok "Common pitfalls" 逐字：① "Delayed rewards break naive bandit algorithms. Attribution windows must be modeled explicitly, or credit lands on the wrong arm."；② "Non-stationary reward distributions invalidate the regret bounds. Sliding-window or discounted-reward variants handle drift."；③ "Correlated arms (shared features, similar content) mean independent bandits waste data. Contextual bandits share statistical strength across arms with similar context."
+- Vitor Sousa 的**部分反馈**："We only observe rewards for actions we take ... we never know what would have happened if we'd chosen differently (the counterfactual outcome)." ⇒ 只跑一个候选就永远没有反事实对照，这与 §15.3「同时部署等价基线」是同源要求。
+- ⇒ 落到 Agent 自改进：任务结果常**延迟**（收尾才有 0/1 成败），必须先显式定「哪一段反馈归属于哪一版策略」的归因窗口，否则把上一版的成果记到新版头上；环境非平稳时（接 §15.2 真实漂移）regret 界失效，改用滑窗/折扣计数而非继续按原界验收；同源候选（同一提示词的多个改写）应按 context 共享统计强度，别为每份变体从零攒样本。
+- 判非：§15.1 漂移门、§15.3 基线对照与双阈值、§十三 GEPA「同样本重跑更好才接受」均不重复落地；本轮只补「探索侧」与「实验目标分叉」。
+
+### 16.4 来源（2026-11-08 r717A 实拉，逐字核验，三独立域交叉）
+
+- dswok.com/General-ML/Multi-armed-bandits（2026-07-31；"Regret vs estimation" 两目标分叉、"Common pitfalls" 延迟奖励/非平稳/相关臂、bandit 非 A/B 替代、ε-greedy 线性 regret；WebFetch 全文逐字）
+- www.dataexpertise.in/multi-armed-bandits-online-learning-thompson-sampling-explore-exploit/（2026-10 前后；ε-greedy 均匀探索浪费、UCB1 公式 `sqrt(2 log t / n_k)`、`O(K log T)`、A/B=ε=0.5 固定分配、FTRL/Vowpal Wabbit 在线学习；WebFetch 全文逐字）
+- www.vitorsousa.com/blog/contextual-bandits-math（2025-11-15；regret 界表 ε O(T^2/3) / UCB O(√(T log T)) / TS O(√T) / LinUCB O(d√(T log T))、10,000 轮 10000/464/130/100、partial feedback 反事实不可观测、`R(T)=o(T)` 次线性、Lai-Robbins Ω(log T) 下界、LinUCB α=0.1–2.0；WebFetch 全文逐字）
+- 判非：`UCB` / `LinUCB` / `epsilon-greedy` / `部分反馈` / `延迟奖励` 全库词边界 0 命中；`bandit` 命中均在豆包自留地 `defaults/wb-context-compressor/references/knowledge-base.md`（测试时算力缩放 / shadow-first bandit），与 regret 理论、探索预算分配无关，不重复；`Thompson` 命中仅为同 KB 的路由实验，不同维度。豆包自留地 WB 0 落地。
+
+## 十七、自适应任务执行体的四条边界：收窄继承 · `*` 是跟随不是快照 · 按"要不要判断"选执行体 · 空≠缺（来源：OpenClaw 官方《Automation payloads》`docs.openclaw.ai/automation/cron-jobs/payloads`，2026-11-18 实拉，347,720 B / hash `b10be7fc87bf`）
+
+- **（r940B-1）agent 自己创建的任务，能力清单只能"收窄继承"，不能扩宽**：请求有限工具集时，**上限被截到"创建它的那一轮"可用的工具**；更要紧的是落地方式——**若请求的名字/组/模式匹配不到任何已捕获工具，任务创建直接失败并回显该条目，而不是保存一份残缺列表**（部分可用也不存）。→ 判据：**自我扩张必须以"创建时能力"为天花板**；一份"看起来像策略"的残缺清单，比没有清单更危险，因为它会被后续运行当成完整授权。**提升层**：可复用 Skill（能力边界）。
+- **（r940B-2）`*` 的语义是"每轮跟随所属会话的当前策略"，不是"创建时快照"**：不显式给工具清单时存 `*`，每次运行使用 owner session **当下**的策略（含 group / agent / sandbox / runtime 限制）；显式清单则不随会话演化。→ 判据：**继承有两种形态——快照与动态跟随——必须在存的时候就想清楚**；默认跟随意味着**会话后来放宽权限，历史任务会连带被放宽**；对定时/后台任务，快照通常更安全，跟随即时生效更容易被滥用。**提升层**：工具（权限模型）。
+- **（r940B-3）执行体分四类，按"这一步要不要模型判断"选，而不是一律走 agent**：`system event` 是主会话里的普通轮次、`agent message` 是模型驱动的 agent turn、`command` 是在宿主上跑 shell/进程**不发生模型调用**、`script` 是无头 code-mode 脚本、用所属 agent 的工具但只经它声明的 MCP server 触达。→ 判据：**能用确定性执行体就不用模型**——模型只留给"需要判断"的步骤，省的是成本，更是不确定性（同一输入两次跑出不同结果）。**提升层**：工作流。
+- **（r940B-4）"空"与"缺"必须分开：显式为空才跳过，缺失仍然运行**：`--skip-if-scratch-empty` 的判据原文写得很细——**scratch 显式为空时跳过该轮，scratch 缺失时仍然运行**（另有 `--no-skip-if-scratch-empty` 关闭）。→ 判据：**空值 ≠ 无值**；把"没初始化"当成"空"会静默跳过本该执行的任务，而且跳过是**无声的**——不报错、不留记录，只在很久以后发现某段该有的产出不存在。**提升层**：工具（判空语义）。
+
+## r945B · 进化五条：三阶段只有深睡写持久层 · 晋升三道闸 · 改写留前置像且失败降级 · 断开自反馈环 · 来源链三档与精确遗忘（来源：OpenClaw 官方《Dreaming》`docs.openclaw.ai/concepts/dreaming.md` 23,653 B / `830fd952205d` +《Memory provenance and deletion》`docs.openclaw.ai/concepts/memory-provenance.md` 16,979 B / `bab6718944d7`，2026-11-18 实拉）
+
+- **（r945B-1）进化分三段跑，写长久层只留一个出口**：dreaming 每轮按 **light → REM → deep** 顺序协作执行——**light** 排序并暂存近期短期材料，只写 `## Light Sleep` 块，**从不写 `MEMORY.md`**；**REM** 从短期痕迹里提炼主题与反复出现的想法，只写 `## REM Sleep` 块，**也从不写 `MEMORY.md`**；**deep** 打分、过阈值、晋升，**是唯一写 `MEMORY.md` 的环节**。→ 判据：**"想到什么就存什么"必然把长期记忆写成聊天记录**；三段职责分离 + 单一写出口，才能让"反思"和"定稿"分开。**提升层**：工作流。
+- **（r945B-2）晋升要过三道闸，且引用前必须重新取证**：deep 用加权评分 + 阈值门——`minScore`、`minRecallCount`、`minUniqueQueries` **必须全部通过**；写入前**从活的 daily 文件重新 rehydrate 片段**，过期或已删除的片段直接跳过。→ 判据：**"这件事很重要"要同时满足强度、出现次数、独立提问数**；单次触发不算证据。**引用前重取**是同一条纪律：别拿记忆里的旧副本当现存事实。**提升层**：工作流（阈值设计）。
+- **（r945B-3）改写前留前置像，改写失败要能降级而不是空转**：接受一次 `MEMORY.md` 改写前，把 **rewrite preimages 存进 SQLite 插件状态**；模型不可用或改写**校验失败**时，**回退到旧的 append-only 晋升路径**；deep 报告只给"为什么没晋升"的**分类计数**，"without copying rejected snippets or source identifiers"——拒绝原因可统计、不搬原文。→ 判据：**任何持久层的自我改写都要能回滚**；失败路径必须指向"还能用旧办法"，不是"这轮白跑"。**提升层**：工作流。
+- **（r945B-4）学习前要先断开自反馈环，且只从"交互会话"里学**：转录摄入**只接受交互式会话**，cron、heartbeat、subagent 与 unknown 会话一律不进持久候选；并且 **runtime 标记的 recalled context 会被移除**——"so recalled snippets cannot be learned again as new memory"。→ 判据：**把回忆出来的旧结论当新证据再学一遍，会让记忆自我确认、越学越偏**；学习入口要有"这些内容是不是我自己刚说过的"过滤。**提升层**：模型（学习边界）。
+- **（r945B-5）来源链分三档记录，"遗忘"按精确 ID 定位**：三种记录各管一段——**chunk provenance**（索引块级，分类码在索引时写，用于信任门控与回忆框架）/ **entry origins**（被跟踪条目级，由 session ingestion、backfill、consolidation 写，用来找"哪些条目来自这个会话"）/ **curated-write records**（记忆文件级，用于清除时定位文件）；session ID **精确且区分大小写，缩写不会匹配更长的 ID**；`--dry-run` 的预览**按当前状态实时计算、不保存成删除计划**；删除失败可能留部分清理，**语料与来源证据要保留到依赖工件清完，不许手工删证据来消错**。→ 判据：**"删得准"是记忆系统的硬指标**——没有来源链就只能整库清；预览不落盘所以每次都要重算，拿旧计划当许可是错的。**提升层**：工具（可追溯与删除）。
+
+## r951A · 并行编排五条：程序即编排 · 三种预算互不替代 · collector 是另一种契约 · 观测不等于验证 · 取消要查残留（来源：OpenClaw 官方《Swarm》`docs.openclaw.ai/tools/swarm.md` 29,652 B / `fd87e094973f`，2026-11-19 实拉）
+
+- **（r951A-1）编排就是程序，失败语义要自己设计**：Swarm 从 Code Mode 脚本 fan-out 子代理，用 `Promise.all` / `while` / `if` 做控制流，**无图 DSL、无独立 workflow 格式**。并行取结果用 `Promise.allSettled`：**保留已完成的部分结果**、把失败车道留在结果里一起交给合成步骤，合成自己也失败时仍返回已收结果；`Promise.all` 则是**首败即拒、其余结果拿不回来**。子代理失败/被杀/超时/schema 不合法 → 抛出 `name:"SwarmAgentError"` 的错误（`runId`/`status`/`message` 指认是哪条车道），**没有全局构造器，只能读被捕获错误的字段**。→ 判据：**"失败要保留已完成的"是编排设计的一部分**；顺手 `Promise.all` 或"整批重跑"都会把已完成的工作再花一遍钱。**提升层**：工作流/模型。
+- **（r951A-2）并发 / 存活 / 总量是三种预算，调一个不涨另两个**：`maxConcurrent`（默认 32）只限**同时运行**的 collector，超出的按提交顺序 FIFO 排队；`maxChildrenPerGroup`（50）限组内**存活**子代理；`maxTotalPerGroup`（200）是**失控 spawn 的后备闸**（组生命周期内总数）。原文明确：**调高 `maxConcurrent` 只增模型与 Gateway 资源占用，不会提高另外两个上限**；每个运行中的子代理要预算**一条模型流 + 一个 Code Mode worker isolate**。collector **不占父会话的子代理预算**（`maxChildrenPerAgent` 默认 5、`maxConcurrent` 默认 8），走自己的组通道。→ 判据：**排并行前先问"我卡的是同时在跑、还是在跑过的总数"**；把三者合成一个"并发数"会在长任务上要么浪费要么失控。**提升层**：工作流。
+- **（r951A-3）collector 与普通子代理是两种契约，别按同一种等**：`collect:true` 的 collector **不发完成通知、不能被 steer**，结果**必须显式 drain**（Code Mode 里 `agents.run` 内部等，低层工具流要 `sessions_spawn` + `agents_wait` 都被允许）；`agents_wait` 单次接 **1–1000 个 runId**，`awaitResults:true` 与 `timeoutSeconds` **互斥**，且让**运行时**等注册完成事件而不是模型反复轮询；普通调用仍是"首完成 + 超时"语义。collector 在会话转录里可见但**没有 sidebar 行**，其活动与未读失败仍计入父会话的注意力提示。→ 判据：**"谁在等结果"要写清**——运行时等就别让模型轮询，模型轮询就别再挂运行时等待。**提升层**：工具/工作流。
+- **（r951A-4）观测面板不等于完成证据**：Swarm 进度卡片显示排队/运行/完成/**失败或停止**计数，但**汇总不把失败、超时、取消分开报**；**子代理有结果不代表父轮次已产出综合**（卡片是子结果，不是父的综合确认）；计数来自保留的 collector 记录，**重载页面或清理子会话不会让数字变小**，但会随 collector 保留策略过期——**不是永久执行档案**。原生客户端把 killed 与 timed-out 都呈现为 failed。→ 判据：**结果交付要回到 run 级凭据（runId/status/最终文本）**，不要拿 UI 绿灯当验收。**提升层**：模型/工作流。
+- **（r951A-5）取消是级联的，且会残留**：Stop 父 run 会**级联取消**其 collector 子代理及嵌套后代；能阻止选定排队子代理在兄弟停止时启动，**不取消无关父轮次的工作**；**Stop 超时或报告后代取消失败时，要用 `subagents action:"list"` 查剩余并重试**——**"父已停"不证明每个子代理都停了**；父**正常完成 / yield / 超时**时，已接受的子代理保持独立，要直接取消子任务。嵌套 collector **不建议**（组上限、预算、可观测性都假设扁平组），需要强制扁平时设 `agents.defaults.subagents.maxSpawnDepth: 1`。→ 判据：**取消要报"已确认停哪些、还剩哪些"**，别用父状态推断子树状态。**提升层**：工作流（任务治理）。
+
+## r958C · 会话目标六条：一个会话只有一个持久目标 · 模型只能标完成/阻塞，停清换归操作员 · 续跑在每个 settle 点重新验证 · "停"要产出可恢复状态 · 预算从新鲜快照起算且超了不删目标 · 非活跃目标停止注入（来源：OpenClaw 官方《Goal》`docs.openclaw.ai/tools/goal.md` 26,463 B / `00163e8a537f`、《Context》`/concepts/context.md` 17,772 B / `24bcff9583fa`，2026-11-19 实拉）
+
+- **（r958C-1）一个会话只能有一个持久目标，而且它既不是提醒也不是排期**：goal 是**附加在当前 session 上的单个持久目标**，给 agent 与操作员一个共享靶子；它**是会话状态——随 session key 移动、跨进程重启存活**，并同时出现在 `/goal`、面向模型的 goal 工具与 TUI 页脚。原文明确划界：**goal 不是提醒、不是 cron、不是 standing order**——要"脱离当前会话跑、按计划重复、扇出成子任务、或持久成政策"，分别用 subagents / cron jobs / standing orders。同一会话**同时只能有一个 goal**；完成后起新 goal 会**换成全新 identity 与全新 token 记账**（对话历史不动）。→ 判据：**"长期目标"与"长期排期"是两种东西**，混用会让"目标"退化成待办清单。**提升层**：工作流。
+- **（r958C-2）模型只能"标完成/标阻塞"，暂停/恢复/清空/替换未完成目标归操作员**：模型可见三个工具——`get_goal`（读状态/目标/用量/预算）、`create_goal`（**只在明确请求时建**，可替换已完成目标，**有未完成目标则失败**）、`update_goal`（只能标 `complete` 或 `blocked`）；**模型不能 pause/resume/clear，也不能替换未完成目标**——原文理由是"so the agent cannot quietly move an unfinished target"。两条状态判定写得很死：**只有对照完整目标逐项验证、无剩余必需工作时才可标 complete**；**blocked 必须同一阻塞条件连续 ≥3 个 goal turn 重复出现**（普通难度、还差打磨都不算，**恢复后重新计数**）；**预算快耗尽不是把未完成工作标完成的理由**。且 **`update_goal` 不发聊天回复**——仍须给用户要的最终答复。→ 判据：**把"能改状态"拆成"能宣告结果"与"能停能清"两套权限**；给模型越多控制权，它越会替你把没干完的活标成完成。**提升层**：工具/可复用 Skill。
+- **（r958C-3）自动续跑是"每个 settle 点重新验证"的队列，不是固定次数的重试**：内置 chat 或自动回复回合正常结束后，若**同一 goal 仍 active**，OpenClaw 会入队一条**隐藏的内部 nudge**（"Advance the active goal; keep it active until fully achieved"）；**每个成功 settle 的续跑都重做同一次检查**——原文强调**不是一次性重试、也不是固定额外轮数**。这些轮次**归正常 follow-up 队列所有**：等上一轮执行与投递 settle、用正常会话准入与权限、**不出现在人类消息里**；**排队的用户输入与已有 child/tool 续跑优先**，nudge 不与它们并行；**准入时再查 goal 与 session**，所以**陈旧 nudge 不会去追已 clear/replace/complete/block/pause/limited 的目标**。→ 判据：**自主续跑的安全性来自"每步重新校验"，不是来自入队时的一次判断**。**提升层**：工作流。
+- **（r958C-4）"停"必须产出可恢复状态：暂停并写说明，绝不标完成**：**Stop** 取消当前工作与待办 follow-up，并把 active 未完成 goal **暂停、附一条说明为何停**——**不标 complete**；等工作完全 settle 后 **Resume 可在不清历史的前提下继续同一目标**。**终止性错误与超时同样自动 pause**，并把错误记成状态 note；**普通消息不会自动恢复 goal**；**能靠重试自愈的错误不暂停**。`/new` 与 `/reset` 会**清空当前会话 goal**（它们本来就是开新上下文）。→ 判据：**中止的正确落点是"暂停+原因"，不是"完成"也不是"消失"**；三种收尾（完成/暂停/清空）要能互相区分。**提升层**：工作流/工具。
+- **（r958C-5）预算从"新鲜 token 快照"起算，超了不删目标——它是护栏不是账单**：只有模型侧 `create_goal` 能设 `token_budget`（`/goal start` 不接受预算参数；不需要预算时应省略该参数，强制全参的传输可传 `null`）。预算**从 goal 创建时刻的 fresh token 计数起算**；若创建时只有 **stale 或 unknown 快照，就等下一个 fresh 快照**作为基线——**所以 goal 之前花掉的 token 不记在它头上**。到顶转 `budget_limited`：**不删目标、不清 objective**，只是告诉双方"不再主动追，直到 resume 或 clear"；resume **以当前 fresh 计数开一个新预算窗口**。原文还明确：**这是会话目标的护栏，不是计费上限**——provider 配额、成本报告、上下文窗口行为仍走正常用量与模型控制。→ 判据：**配额类机制必须回答三问：从哪点起算、快照过期怎么办、超了之后目标还在不在**。**提升层**：工具/工作流。
+- **（r958C-6）非活跃目标一律停止注入——"停止"是靠不再喂上下文实现的，不靠模型记得**：**每个 user/chat 回合只要 goal 是 active，就注入一行 user-role 目标上下文**（长 objective 会被截断以保持紧凑）；而 **paused / blocked / budget_limited / usage_limited / complete 全部不注入**，所以**操作员的一次 stop 会一直有效，直到目标被 resume**。另有一条与权限有关的澄清：**非活跃状态只是停止自动追逐，不是对新的用户请求的权限闸**——用户新要求的工作仍可在其真实工具权限内执行，但**不改变也不恢复 goal**；也**不许 agent 反过来开一个"要不要 resume"的阻塞提问**，因为原生会话控制可能要求当前 run 先结束。→ 判据：**状态机要接到"注入开关"上**；只改状态却不改注入，模型下一轮又会自己接着干。**提升层**：可复用 Skill/工具。
+
+## r964C · 常设授权六条：程序四要素 · 只放自动注入文件 · 引用不复述 · 执行-验证-报告 · 三次上限后上报 · 无触发器只是建议（来源：OpenClaw 官方《Standing orders》`docs.openclaw.ai/automation/standing-orders` 9,997 B / `ce5abb5e7f4c`，2026-11-19 实拉）
+
+- **（r964C-1）常设授权不是"更大的提示词"，是四要素齐全的程序**：每条程序必须写清 **① Scope（被授权做什么）② Triggers（何时执行：计划、事件或条件）③ Approval gates（哪些动作需要人签核）④ Escalation rules（何时停下求援）**；agent 每会话经工作区引导文件加载这些指令，并配合 automations 做时间强制。→ 判据：**缺任一个要素，它就不是授权而是愿望**；没有 triggers 的程序不会被触发，没有 escalation 的程序在异常时会硬撑。**提升层**：工作流/可复用 Skill。
+- **（r964C-2）只放在"会被自动注入"的文件里，子目录里的文件不会被读**：**推荐直接写进 `AGENTS.md`（每会话自动注入）**；更大的配置可放专门文件如 `standing-orders.md` 并从 `AGENTS.md` 引用；**工作区引导自动注入的是 `AGENTS.md`、`SOUL.md`、`IDENTITY.md`、`USER.md`、`BOOTSTRAP.md`、`MEMORY.md`——不包含子目录里的任意文件**。边界：**`openclaw agent exec` 这类临时 CI/脚本入口会跳过创建工作区引导文件，但默认仍会注入既有 `AGENTS.md`（含其中的常设授权）**；要完全不注入需设 `agents.defaults.contextInjection: "never"`（可按 agent 覆盖）。→ 判据：**"我写进文件了"不等于"agent 每次都能看到"**；放进不被注入的路径，等于没写。**提升层**：工具/工作流。
+- **（r964C-3）自动化任务应"引用"常设授权，不要复述一遍**：分工是**常设授权定义"被授权做什么"，automations 定义"何时发生"**；**自动化作业的提示应当引用常设授权，而不是把它复制一份**——示例里作业 message 只写 "Execute daily inbox triage per standing orders. … Escalate unknowns."。→ 判据：**授权正文只有一份**；复述会产生两个版本，改一处漏一处，权限边界就漂了。**提升层**：工作流/可复用 Skill。
+- **（r964C-4）执行-验证-报告是硬循环，"我会去做"不算执行**：每个任务都走 **① Execute 真做（不是只确认指令）② Verify 确认结果正确（文件存在、消息已投递、数据已解析）③ Report 告诉 owner 做了什么、验证了什么**；原文的硬规则：**"我会去做"不是执行——先做再报；没有验证的"完成了"不可接受——要证明**；**失败先调整方法重试一次**；**仍失败就带诊断报失败，绝不静默失败**。→ 判据：**"完成"必须有可观察证据**；把确认当交付，是最常见的 agent 失效模式。**提升层**：工作流/模型。
+- **（r964C-5）重试有硬上限：三次即上报，绝不无限重试**：**永不无限重试——最多 3 次尝试，然后升级上报**；配合上面的"失败先调整后重试一次"，形成"调整→再试→到顶就报"的收敛路径。→ 判据：**重试次数是策略参数，不是意志力**；没有上限的重试会把一次故障放大成持续故障。**提升层**：工作流/可复用 Skill。
+- **（r964C-6）权限从窄起步，"不该做什么"与"能做什么"同等重要；无触发器只是建议**：Do：**从窄权限起步、随信任建立再扩**；**为高风险动作定义显式审批门**；**写 "What NOT to do" 段——边界与权限同等重要**；**每周看 agent 日志核对常设授权是否被遵守**；**把常设授权当活文档随需更新**。Avoid：**第一天就给大权（"你觉得怎么好就怎么做"）**；**跳过 escalation——每条程序都要有"何时停下问"**；**假设 agent 会记住口头指令——一切都写进文件**；**把不同关注点混进一条程序——不同域分开**；**忘记用 automations 强制执行——没有触发器的常设授权只是建议**。多程序时每条保持**自己的触发节奏、自己的审批门、清晰边界**，并单列"跨程序通用升级规则"。→ 判据：**否定清单是权限的一部分**。**提升层**：工作流/模型。
+
+## r967C2 · 人格文件六条：SOUL.md 是高优先级指令层不是散文 · 只放"改变对话感受"的东西 · 坏规则产出糊状 · 声音与操作规则分家 · 语气要适配场合 · 用固定改写清单重写人格（来源：OpenClaw 官方《SOUL.md personality guide》`docs.openclaw.ai/concepts/soul` 3,841 B / `c53531d687ba`，2026-11-19 实拉）
+
+- **（r967C-1）`SOUL.md` 被注入普通会话，所以它是"高优先级指令层"，不是随手写的备注**：**`SOUL.md` 是 agent 的声音所在，OpenClaw 把它注入普通会话，因此它带真实权重——如果你的 agent 听起来平淡、含糊、像企业腔，通常就是要改这个文件**；原文把它对齐到 OpenAI 的提示指引：**高层行为、语气、目标与示例属于高优先级指令层，不该埋在 user turn 里**；**提示应当被迭代、固定并评估，而不是写一次就忘**——**对 OpenClaw 而言 `SOUL.md` 就是那一层：更硬的指令带来更好的人格，保持简洁与版本化带来稳定的人格**。→ 判据：**放错层的指令不会执行，只会被忽略**；人格写成 user 消息等于每轮都要重新求它。**提升层**：模型/工作流。
+- **（r967C-2）只放"改变对话感受"的内容：语气、观点、简洁度、幽默、边界、默认直率程度**：原文明确该写**语气、观点、简洁度、幽默、边界、默认直率程度**；**不要把 `SOUL.md` 变成人生故事、变更日志、安全策略倾倒，或一堆没有行为效果的氛围词**——**短胜过长，锐胜于含糊**。→ 判据：**每加一行都要能回答"它改变了哪句输出"**；答不出的行删掉。**提升层**：模型。
+- **（r967C-3）"专业""全面""正向体验"这类规则不会让人格变好，只会产出糊状**：原文列出的**好规则**：**有观点、跳过填充话、合适时幽默、早指出坏主意、除非确需深度否则保持简洁**；**坏规则**：**"始终保持专业""提供全面周到的帮助""确保正向支持体验"——原文直说这是"得到糊状"的方式**。→ 判据：**无行为约束的形容词不是规则**；它们只会让模型往平均语气收敛。**提升层**：模型/工作流。
+- **（r967C-4）声音与操作规则分家：`AGENTS.md` 管怎么做，`SOUL.md` 管怎么说、站什么立场**：**人格不是放任马虎的理由：把操作规则留在 `AGENTS.md`，把声音、立场与风格留在 `SOUL.md`**。→ 判据：**两个文件混写，会让"必须这样做"和"听起来像这样"互相稀释**。**提升层**：工作流/模型。
+- **（r967C-5）语气要适配房间：共享频道、公开回复、客户界面里，锐利可以、惹人烦不行**：**若 agent 工作在共享频道、公开回复或客户界面，要确保语气仍适配该场合**；原文：**Sharp is good. Annoying is not.**。→ 判据：**同一个人格在不同受众面前要有不同的收敛点**；把私下互怼的语气搬到客户面前，是人格配置越界，不是"有个性"。**提升层**：模型/工作流。
+- **（r967C-6）用一份固定的七条改写清单重写人格，而不是凭感觉调参**：原文给的可复用 prompt 骨架：**① 现在你有观点，而且是强观点，别用"这要看情况"给一切打太极；② 删掉每条听起来像企业手册的规则，能出现在员工手册里的就不属于这里；③ 加一条"永远不要以 Great question、I'd be happy to help 或 Absolutely 开头，直接回答"；④ 简洁是强制项：一句话能答完就给一句话；⑤ 幽默允许但不强求，来自真正聪明的自然机智；⑥ 可以当面指出问题——我要做蠢事就说，魅力优先于刻薄但不涂糖；⑦ 脏话在该出现时允许，不硬塞不滥用**，并在文末逐字加一句 **"Be the assistant you'd actually want to talk to at 2am. Not a corporate drone. Not a sycophant. Just... good."**。→ 判据：**人格调优要可复算**；把这七条当基线，每次改动都能对照"哪条被削弱了"。**提升层**：模型/工作流。
+
+## r969C2 · 技能创作与发布六条：名字定身份 · 目录可分组 · 改完要新会话 · 个人技能走库服务 · 学习型技能可回滚 · 发布按 owner 角色（来源：OpenClaw 官方《Creating skills》`docs.openclaw.ai/tools/creating-skills` 9,810 B / `207f884ccb4f`，2026-11-19 实拉）
+
+- **（r969C2-1）技能身份由 frontmatter `name` 决定，不由目录路径决定；目录可分组，调用仍按名字**：**技能是含 `SKILL.md`（YAML frontmatter + Markdown 指令）的目录；`name` 用 lowercase 字母、数字与连字符；目录名与 frontmatter `name` 对齐，但允许放子目录做归类——技能仍以 `SKILL.md` 的 frontmatter 命名，而非文件夹路径**（如 `skills/personal/hello-world` 仍叫 `hello-world`，以 `/skill hello-world` 或 `/hello-world` 调用）。→ 判据：**"挪了目录"不该改变触发名**；靠路径推导技能的加载器，会在归类时静默改名。**提升层**：可复用 Skill/工具。
+- **（r969C2-2）技能改了要新会话才生效：watcher 默认监控，禁用或续用旧会话时 `/new` 或重启 gateway**：**OpenClaw 默认监控技能根下的 `SKILL.md`；若 watcher 被禁用或你是在续用既有会话，要开新会话（聊天里 `/new` 或 `openclaw gateway restart`），agent 才会收到刷新后的技能清单**；改完可用 `openclaw skills list` 核对，或用 `openclaw agent --message "…"` 起一轮验证；显式调用用 `/skill <name>`。→ 判据：**"我改了文件但它还是旧行为"先查会话世代**；watcher 只管文件，不管已加载的快照。**提升层**：工具/工作流。
+- **（r969C2-3）共享 Gateway 上的个人技能走"插件 → 技能 → 我的技能"，保存的是 revision 与激活结果，不写宿主 shell**：**要让技能跟随你的登录画像、而不是归属某个 agent 工作区时，用 Plugins → Skills → My skills 创建或导入 `SKILL.md` 包，然后审阅保存的 revision 与激活结果；不需要宿主 shell 访问，也不需要改共享 Gateway 设置的权限**；**也可以让 agent 代建/改进个人技能：它的 `skill_library` 工具使用 Gateway 授权的库服务，不直接写受管 revision 目录；结果会给出已发布的 revision，并说明会话何时能用它——要显式要求"在当前会话使用新 revision"或"与团队共享"**；**单管理员默认仍是上面的工作区流程；同一操作者的额外频道身份不会把个人安装变成团队安装**。→ 判据：**个人技能是"跟着人"，工作区技能是"跟着 agent"**；把两者混用会导致换设备就丢技能。**提升层**：工作流/可复用 Skill。
+- **（r969C2-4）学习型技能立即生效但保留旧版本，因此任何改动都可撤销；治理命令是 list/changes/show/archive/restore**：**agent 通过 Skill Workshop 写自己的技能；这些学到的技能立即生效并保留此前版本，所以任何改动都能被撤销**；治理面：`openclaw skills workshop list`、`changes --limit N`、`show <name>`、`archive <name> --reason "…"`、`restore <name>`。→ 判据：**"可回滚"必须与"立即生效"同时成立**；只留版本不提供 restore 路径，等于没有回滚。**提升层**：可复用 Skill/工作流。
+- **（r969C2-5）发布归属按 owner 角色判：个人 owner 或你有 publisher 权限的组织；owner/admin/publisher 三种角色都能发布**：**owner 是 ClawHub 发布者 handle（如 `@alice` 或 `@your-org`）；账号有个人 owner；组织 owner 可含 `owner`、`admin`、`publisher` 三种角色的成员，三种角色都能发布；要选个人 owner 或你有 publisher 访问权的组织**；**发布前核对 `name`、`description` 与 `metadata.openclaw` 门控字段**。→ 判据：**"我是组织成员"不等于"我能发布"**；发布权限是角色，不是成员身份。**提升层**：工作流/治理。
+- **（r969C2-6）目录即所有权：Workshop 所有的技能严格等于"位于该 agent 目录内的技能"；bundled / ClawHub 安装 / 插件提供的技能不归 Workshop 管**：**技能的归属按目录判定：一个技能当且仅当位于该 agent 的目录内时才由 Workshop 拥有；bundled、ClawHub 安装与插件提供的技能属于其他所有者**；**因此改动它们应走各自来源（重装、插件更新、发布新版本），而不是在工作区里就地改副本**。→ 判据：**先问"这个技能归谁所有"，再决定改哪一层**：自有→工作区就地改并开新会话；bundled/安装/插件→改来源或提 issue，本地副本改动只作临时试验、必须在报告里标注"将在来源更新时被覆盖"。**提升层**：可复用 Skill/治理。
+
+## r970C · 自学技能六条：学什么归技能/记忆/仓库 · 四个学习触发点 · 撤销的版本语义 · 草稿模式 · 技能瘦身 · 30 天归档（来源：OpenClaw 官方《Skill Workshop》`docs.openclaw.ai/tools/skill-workshop` 26,162 B / `30ea3212a467`，2026-11-19 实拉）
+
+- **（r970C-1）三分法：反复出现的"做法"才进自学技能；关于用户或世界的事实进记忆；某个代码库的约定进仓库文档/`AGENTS.md`**：**Skill Workshop 保存 agent 为自己写的技能（learned skills）；agent 在艰难的多步工作后保存一套流程，并在某个自学技能误导它时修补它；30 天没人用的技能被归档；每次变更立即生效、先保存上一版本、可撤销**；**自学技能是流程不是记忆：用户重复的任务该怎么做，免得每次重推；关于用户或世界的事实属于记忆；关于某个代码库的知识（约定、构建命令、架构）属于该仓库的文档或 `AGENTS.md`，在那里每个在该仓库工作的 agent 都能读到，因此 agent 不会把它保存成自学技能**；**自学技能属于一个 agent 且始终对它可见：它们绕过 `agents.defaults.skills` 与 `agents.entries.*.skills` 白名单；要隐藏只能归档**。→ 判据：**"下次还这么做"进技能，"下次要记得"进记忆，"这个项目这样"进仓库**；三者混写会让技能库变成杂物间。**提升层**：工作流/可复用 Skill。
+- **（r970C-2）四个学习触发点：轮内修补 · 难任务后保存 · 累计 10 次模型迭代后后台复审 · `/learn` 显式请求；`propose` 模式只存草稿**：**轮内：当 agent 用过的某个自学技能被证明有错或不完整，它会查看该技能并修补误导的那一步；在可能重复的艰难多步工作后，保存可用流程——修补覆盖该类任务的技能，没有则新建**；**后台复审：一次对话累计 10 次模型迭代后，后台跑一次复审并保存值得留下的内容；在 `propose` 模式它保存草稿供你审阅**；**`/learn [request]`：要求 agent 立即学习，来源可以是当前对话或你指定的材料；流程变技能，事实与偏好进记忆（当记忆插件支持时）**；**从历史学习：Control UI 按钮开一个普通聊天，agent 复审更早的对话并保存发现**。→ 判据：**学习要有节流与触发条件**；每轮都写技能会抖动，从不复审则经验不留。**提升层**：工作流/可复用 Skill。
+- **（r970C-3）撤销的版本语义：每次变更先存旧版；一次复审的撤销回到"该复审首次改动前"的版本并归档它新建的技能；恢复本身也可被撤销**：**当后台运行改动了技能，Control UI 聊天出现一条紧凑的 **Learned** 行；每个技能名可打开该技能**；**在对话里说"undo"，agent 用 `skill_workshop` 恢复上一版本，无论频道通知是否开启；复审没改动则什么都不出现**；**要撤销一次复审的全部改动而不问 agent：点通知上的 **Undo**、点 Control UI 的 **Learned** 行 **Undo**，或发 `/learn undo <id>`（id 是频道通知命令里的复审 id）；每种方式都恢复到该复审首次改动该技能之前保存的版本，并归档该复审新建的技能；再按一次会报告"已撤销"**；**聊天命令需要 owner 加 Gateway 客户端的 `operator.admin`**；**也可从 Control UI（技能最新变更或 History 页的 **Undo**）或 CLI `openclaw skills workshop restore deploy-staging [--version]` 撤销单个技能；恢复会先保存当前副本再替换，所以撤销本身也能被撤销；刚新建的技能没有更早版本，应改为归档**。→ 判据：**"可撤销"必须能回答"撤到哪个版本"**；没有"变更前快照 + 复审批次边界"，撤销就会撤错范围。**提升层**：工具/工作流。
+- **（r970C-4）`propose` 草稿：后台复审不直接改技能，草稿含完整拟议 `SKILL.md` 与理由、不加载；`/learn drafts` 把全部草稿与在用技能放在一起判**：**把 `plugins.entries.skill-workshop.config.autonomous.mode` 设为 `"propose"` 可在应用前审阅后台学习；此时后台复审不改任何技能；发现教训的复审保存一份草稿：它将要创建或替换的技能之完整拟议 `SKILL.md`，外加理由；草稿不通知、永不作为技能加载**；**Control UI 的 **Plugins → Skill workshop → Drafts** 列出每份草稿与理由；针对在用技能的草稿以 diff 打开，新技能以指令打开；**Apply** 走正常版本化写入（保留上一版本、**Undo** 可用），**Discard** 删除草稿且不改技能**；**聊天里 `/learn drafts` 让 agent 读所有等待中的草稿与它们会改动的在用技能，一起判断，提出保留哪些改动、合并相关草稿，保存前询问；只保存你同意的、丢弃你同意或拒绝的、其余留待以后；`/learn drafts <skill>` 只审该技能的草稿；命令后的文字是关注点**。→ 判据：**自动学习要么可审、要么可撤；两者都没有就是不可控写入**。**提升层**：工作流/治理。
+- **（r970C-5）技能瘦身（skill diet）：每天一次，挑一个过大的自学技能做"不改规则"的压缩**：**每天一次，一个过大的自学技能会被缩小，而不改变其规则**。→ 判据：**瘦身只动表达与冗余，不动规则**；把规则一起删掉是能力退化，不是优化。**提升层**：可复用 Skill。
+- **（r970C-6）30 天未用即归档；变更只对新会话生效，运行中会话保持启动时的技能快照**：**没人使用 30 天的自学技能被归档**；**改动后的技能在新会话加载；运行中的会话保持它启动时的技能快照**。→ 判据：**技能库要有"停用"而不只是"删除"**；归档保住可恢复性，快照隔离避免运行中行为漂移。**提升层**：工具/工作流。
+
+## r987B · 并行前先量化五类瓶颈：车道只在减少真实竞争时提升吞吐（来源：docs.openclaw.ai `concepts/parallel-specialist-lanes` 251,433B / `40462c22fb03`，2026-11-20 r987B 本轮实拉；r951A 已覆盖 Swarm 的三类预算数字，本节点只收“瓶颈清单”增量；逐串命中 `Treat parallelism as a scarce-resource design problem` / `only improves throughput when it reduces contention for the real bottlenecks` / `Ownership ambiguity`）
+
+- **★并行是稀缺资源设计问题，不是“多上几个 agent”**：原文 **`Treat parallelism as a scarce-resource design problem, not just "more agents"`**；**一条专家车道只有在减少真实瓶颈竞争时才提升吞吐**（`only improves throughput when it reduces contention for the real bottlenecks`）。→ 判据：**加车道前先问“它削掉了哪一项竞争”**——答不出就是把并发变成排队加开销。
+- **★五类瓶颈要逐项体检，别只盯模型并发数**：①**会话锁**——同一会话同时只应有一个 run 在改；②**全局模型容量**——所有可见聊天 run 共享 provider 限额；③**工具容量**——shell/浏览器/网络/仓库操作可能比模型轮更慢；④**上下文预算**——长转录让之后每一轮都更慢更散；⑤**归属歧义**——重复 agent 做同一件事纯浪费容量。OpenClaw 本身已按会话串行、并用命令队列封顶全局并发，车道只是在此之上加“谁拥有哪类工作”的策略。→ 判据：**并发瓶颈不在模型侧时，调 `maxConcurrent` 只会更堵**；先量工具耗时与上下文长度，再决定要不要拆车道。
+- **提升层**：工作流（瓶颈体检顺序）/ 模型（并发与上下文成本的取舍）/ 可复用 Skill（多 agent 拆分前的五项检查）。
 
 ## 十五、自适应的「何时改」与「改完怎么算好」：漂移门 + 对照验收（2026-11-08 r706A 实拉 · 全文下沉 `references/r706A_漂移门与对照验收.md`）
 
@@ -177,6 +345,7 @@ modules: AI
 ## 十六、探索-利用门：regret 与估计方差是两种目标（r717A · 全文下沉）
 
 > 目标分叉（A/B 固定分配求干净 ship/kill vs bandit 最小 regret）、探索预算按不确定性衰减（UCB/Thompson 次线性 vs ε-greedy 线性 regret）、三个失效条件（延迟奖励/非平稳/部分反馈）三独点，全文见 `references/r717A_探索利用门.md`。本节仅留路由，以该 references 为准。
+
 ## 十七、序贯检验与随时有效推断（2026-11-11 r737B 实拉，≥2 独立域一手交叉）
 
 ### r737B-1 ★固定视界检验只允许「读一次」，边跑边看边改=假阳性膨胀
@@ -230,6 +399,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 ## 十九、CUPED 预实验协变量方差缩减（2026-11-14 r745C 实拉）（全文见 `references/down_AI_r745C_CUPED.md`，零丢失）
 
 本节全文已下沉至 `references/down_AI_r745C_CUPED.md`，摘要：保留主题标题与关键判据，详情查存档文件。
+
 ## 二十、时间维度：效应会退化，代理指标不等于北极星（r749A 独立实拉 2026-11-15）
 
 > 与 §17（r737B anytime-valid：什么时候可以读数）、§18（r741C performative：数据生成随策略变）、§19（r745C CUPED：同一指标怎么降方差）分工：本节管**「效应本身随暴露时间变」与「拿哪个指标当效应」**。四者正交，互不替代。
@@ -302,6 +472,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **未采纳**：论文中 cookie 模 1000/42 的具体常数、`5.2.1 样本量` 公式与实验委员会流程、发布层 YAML 语法、伴鱼 Grpc protobuf 接口与白名单实现细节、厂商「每天上百实验」量级数字、41 度蓝轶事。
 
 ## 二十三、安全探索：策略优化时「学的过程」本身要被约束，不只最终策略（r760A 独立实拉 2026-11-17，≥3 独立域一手交叉，3 独点；正文下沉 `references/down_AI_r760A_安全探索.md`，零丢失）
+
 ## 二十四、持续学习的灾难性遗忘：改完就忘是默认态，保留旧能力要靠显式机制（r764A 独立实拉 2026-11-18，≥2 独立域一手交叉，3 独点）
 
 > 自改进闭环每轮改提示/改参数/改规则，本质是**连续任务学习**。默认顺序训练会把旧任务编码过的参数用新任务覆写——「灾难性遗忘」不是异常，是不加约束时的默认结果。「改到新版指标涨了」不等于旧能力还在（与 §18 performative「改到不改了≠改对了」同族，但本章管的是能力保留）。
@@ -329,16 +500,23 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - `https://aiwiki.ai/wiki/policy_gradient`（AI Wiki policy_gradient 条目 WebSearch 一手逐字）— GAE 定义式与 δ_t、 Schulman et al. ICLR 2016「exponentially-weighted estimator analogous to TD(λ)」「reduce variance at the cost of some bias」、λ=0.95–0.97 标准、PPO/TRPO/IMPALA 采用、variance-reduction 技术表、与 RLHF/InstructGPT 的关系。**第二独立域·一手百科**。
 - 交叉快照（不冒充一手全文）：`https://samyarmodabber.github.io/course-deeprl-vitay/slides/pdf/2.5-TD.pdf`（Chemnitz  Deep RL 课程 PDF，`A^GAE=(1−λ)Σλ^nA^n=Σ(γλ)^kδ_{t+k}` 两式与两端点逐字）· `https://notes.lukasl.dev/Knowledge/Generalised-Advantage-Estimation`（递归式与两端点偏差—方差机制逐字）· `https://mbrenndoerfer.com/writing/ppo-algorithm-proximal-policy-optimization-reinforcement-learning/generalized-advantage-estimation`（λ=0.95 sweet spot、边界条件 A_T=0、反向递推逐字）· `http://theneuralbase.com/rlhf-theory/learn/intermediate/gae-generalized-advantage-estimation`（λ 偏离 1 的"common misconception"与 critic 好坏如何定 λ 逐字）· `https://braindrip.blog/courses/reinforcement-learning/04-policy-gradient-methods/advantage-estimation`（γ≠λ、V 完美时各 λ 均无偏、GAE≠TD(λ)、A 中心化逐字）· `https://arxiv.org/html/2606.16733`（λ-return `R̂_t=A^GAE+V_t^old` 与「held fixed during update of φ」逐字）· `https://zhangyongtian.github.io/.../基线原理与优势函数公式推导`（中文推导 λ=0.95 PPO 甜点交叉）。
 - **判非 / 去重**：`广义优势估计` / `GAE` / `generalized advantage estimation` / `优势估计` / `λ-return` 全库 SKILL.md **0 命中**（初判 GAE 命中 `wb-context-compressor` 经核为 self-consistency 语境异命题、且属豆包自留地 WB 0 落地）。与本章 §16 bandit 探索/regret、§23 安全探索、§24 持续学习逐条分工——那三章管「学什么/学得安不安全/别忘」，本章管「策略梯度信号本身的方差—偏差」。与 §19 CUPED 区别：CUPED 用实验前协变量做结果方差缩减（频率派实验估计），GAE 用 TD 误差指数加权做优势估计（RL 策略梯度），两者的"方差缩减"分属不同统计对象，不并存。与 r767/r766/r765 九模块结论不复用。**豆包自留地 WB 0 落地**。 **未采纳**：GAE 的完整理论证明（Schulman 原论文 §4 的 λ 与 γ 联合偏差界）、PPO clip 机制细节、MAPPO 多智能体 GAE、Retrace/V-trace off-policy 校正、GRPO 去 critic 路线（异命题，留给后续）。
+
 ## 二十六、异质性处理效应与因果森林（r772A 独立实拉 2026-11-19，≥2 独立域一手交叉，3 独点；正文下沉 `references/r772A_异质性处理效应与因果森林.md`）：§19 CUPED 估准整体 ATE、§21 SUTVA 管随机化独立，均只给平均效应；本章管「同一处理对不同人效果可能相反、ATE 把异质性平均掉」——ULE+unconfoundedness 下用因果森林估 CATE τ(x)。**独点1** honest splitting（构树/估计集分离）+ 分裂准则最大化处理效应异质性（非最小化 MSE），Wager&Athey JASA2018 证 pointwise consistent + 渐近正态 + 可构造置信区间，无关协变量多时强于最近邻匹配。**独点2** 变体分工：Causal Forest（直接平均诚实树 CATE）/ GRF（梯度分裂+importance weights 进局部矩条件，推广出 unconfoundedness）/ DML（DR efficient score 回归低维 CATE）/ DR-learner（高维 CATE 带 oracle 误差上界）/ mcf（多处理、CATE 的 MSE 找分裂），选型先对「统计推断/内部一致/新数据仅凭协变量预测」三性质表。**独点3** τ(x) 是条件平均非 ITE、依赖 unconfoundedness、pointwise 尾部方差大；输出 CATE+置信区间作差异化决策输入层，接 §十五 VOI 判「该 subgroup 再收集信息值不值」、§二十深不确定准则处理区间跨 0。判重：causal forest/因果森林/CATE/DML/GRF 全库本体 0；与 §19/§21/§25 分工不并存，豆包自留地 WB 0 落地。**三独立域逐字来源 + 判非全段见下沉文件。**
 
 ## 二十七、Hyperband：固定预算下的多保真资源分配（r776A 独立实拉 2026-11-19，≥2 独立域一手交叉，3 独点；正文下沉 `references/r776A_Hyperband多保真资源分配.md`）：§16 bandit 管「在线自适应怎么分试验预算以最小 regret」，本章管「一次性超参搜索怎么把有限训练预算在候选间重分配」，同用 bandit 语言但目标与部署形态不同。**独点1** 把 HPO 写成 pure-exploration non-stochastic infinite-armed bandit，预算（迭代/样本/特征）分配给随机采样配置，靠 adaptive resource allocation + early-stopping 加速随机搜索（JMLR 2018 报 order-of-magnitude speedup）。**独点2** Successive Halving 的两难是候选数 K 与单候选预算 B/n 不能同时最大：K 大 budget 小会早停误杀慢热候选、K 小会把资源浪费在差配置；envelope 宽度与终损间距决定何时可区分，故首轮预算不是越小越好。**独点3** Hyperband 用 bracket 网格枚举多组 (K,b) 把两难交给预算自动扫（s_max=⌊log_η R⌋, B=(s_max+1)R, K=⌈Bη^s/(R(s+1))⌉, b=Rη^{-s}；s=s_max 最激进、s=0 即随机搜索），用户只给最短检查时间与最长 deadline；但 bracket 相互独立、下个 bracket 仍随机采样浪费前序信息，BOHB 用 TPE 补。判重：Hyperband/successive halving 本体 0（§19 判非句自我登记除外）；豆包自留地 WB 0 落地。**三独立域逐字来源 + 判非全段见下沉文件。**
+
 ## 二十八、贝叶斯优化：评估很贵时，用代理模型决定「下一个试哪个配置」（r780A 独立实拉 2026-11-20，≥3 独立域一手交叉，3 独点；正文下沉 `references/r780A_贝叶斯优化与采集函数.md`）：§27 Hyperband 管「固定预算怎么在随机候选间重分配训练资源」，本章管「每次评估都很贵、无法求导时，用历史观测建概率代理并主动选下一个评估点」——一个改资源分配、一个改选点方式，可叠加不合并。**独点1** BO=概率代理+采集函数两段式，适用「黑盒/昂贵/有噪/无梯度」；GP 后验给 μ（均值）与 σ（不确定性），采集函数把两者合成选点准则，目的是「不陷进第一个局部最优」；GP 精确推断 O(n³) 且观测数通常只在数十到数百，n 上千即失去便宜前提。**独点2** EI/PI/UCB 三种采集函数是同一权衡的不同旋钮：EI 无额外参数、PI 由 ξ 从利用推向探索、UCB 由 κ 增大探索；三者流行的真原因是可微、易算、能用 L-BFGS-B 直接最大化；LCB 是把「纯探索的 σ」repurpose 成 μ−κσ。报告「用了 BO」须写代理/采集函数/旋钮值/当前最优定义四件。**独点3** 解析采集函数只对顺序单点有效，并行批/异步下 intractable，须换 Monte Carlo 采集（reparameterization + Cholesky 下三角 L + 随机优化器 Adam），异步把 pending points 当 fixed 处理；三类扩展 multi-fidelity（便宜近似加速）/batch（并行机会）/高维（降维或结构核）各有存在理由。判重：BO 本体全库 0 专节（豆包自留地 DSPy MIPROv2 一句 WB 0 落地；§16 bandit 最小 regret 异命题）⇒「优＝加厚现有」。**三独立域逐字来源 + 判非全段见下沉文件。**
+
 ## 二十九、元学习 / MAML：学的是「几步就能适配新任务」的初始化，不是单任务最优权重（r784A 独立实拉 2026-11-20，≥2 独立域一手交叉，3 独点；正文下沉 `references/r784A_元学习MAML.md`）：§24 持续学习管「别忘旧任务」、§27/§28 管「搜索怎么分配/选点」，本章管「跨任务学一个对梯度敏感、少量样本即可适配的初始化」。**独点1** 双层优化=内循环 `θ'=θ−α∇L_T(D_tr)` 支持集适配 + 外循环 `min_θ ΣL_T(θ',D_te)` 穿过内循环反传，目标是把 θ 放在梯度下降特别有效的区域；须声明任务分布/内外学习率/内步数三件。**独点2** 二阶导是代价核心；FOMAML 丢二阶近乎不掉性能、Reptile 不穿优化只把初始化朝适配后参数推、Meta-SGD 连逐参学习率一起学——同一目标的不同「过不过二阶/学不学逐参」旋钮。**独点3** 与迁移学习（为单一源任务优化）不同、需任务共享结构前提；任务太杂/分布太窄 meta-overfit，简单微调基线可追平 ⇒ 启用前先验任务共享性。判重：MAML/元学习/learn-to-learn 本体全库 0（artifact-verification 命中 RATED 在线 bandit 重排，异命题）。**两独立域逐字来源 + 判非全段见下沉文件**（WebFetch 200 全文：aiwiki + wikiprompt；arxiv 1707.02937 ID 抓错弃用如实登记）。
+
 ## 三十、基于势函数的奖励塑形：加中间奖励而不改变最优策略（r788A 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点；正文下沉 `references/r788A_基于势函数的奖励塑形.md`）：§23 安全探索管「学的过程受约束」、§28/§29 管「评估很贵/跨任务怎么学」，本章管「稀疏奖励下加中间奖励，怎样保证不改原本最优策略」。**独点1** Ng/Harada/Russell 1999 定理：势函数 Φ 有界但任意，塑形项 F(s,s′)=γΦ(s′)−Φ(s) 使 V~*=V*−Φ、Q~*=Q*−Φ 故最优策略不变；沿轨迹折扣求和望远镜抵消只剩 −Φ(s0)+γTΦ(sT)、终态势能为 0 时退化成只与起点有关的常数，策略序不变；非此形式的附加项会改最优策略（抓取奖励被反复抓取—松开刷分、悬停不拉抽屉）。**独点2** 定理不给「首选 Φ」：取 Φ=V* 时贪心即时塑形奖励即最优但 V* 未知；距离势 Φ=−d(s,goal)、γ=1 ⇒ F=d(s)−d(s′)；Wiewiora 2003 证 PBRS 等价于 Q 值初始化（Q-learning/Sarsa），Dynamic PBRS（Devlin & Kudenko 2012）势函数随 MDP 时间步变仍收敛，BSRS 是 MDP 步固定但训练步变——两个「动态」含义不同须分清。**独点3** PBRS 只保策略不变不保学得更快更稳，写不出势函数（「这段对话进展如何」）时不适用；线性变换 r′=pr+q(p>0) 也保策略不变但 indefinite horizon 下 q 大正/负诱发放弃或循环；与 §16 bandit 目标函数分裂、§23 安全规格独立分工，判重全库本体 0，豆包自留地 WB 0 落地。**两独立域逐字来源 + 判非全段见下沉文件**（WebFetch 200 全文：arXiv2501.00989 + Walking Labs 中文教程；growbotics/AAAI/ICAPS 交叉快照）。
+
 ## 三十一、课程学习：同一批数据按什么顺序喂，也是自适应旋钮（r792B 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点；正文下沉 `references/r792B_课程学习.md`）：§27/§28/§29/§30 管预算/选点/跨任务初始化/奖励塑形，本章管「单任务内数据顺序」。**独点1** 一门课程 = scoring function（人工先验/教师置信度/自身 loss 三路定难度）+ pacing function（难样本进池速度）；自步学习用当前 loss 自构课程免教师，但阈值升太慢会锁死难样本成反馈环（JMLR 逐字过拟合/不稳定 + TheoremPath 反馈环）。**独点2** 全局难度（最优假设处的 loss）vs 局部难度（当前假设处的 loss）解开「课程 vs 难例挖掘」矛盾：课程按外在全局难度排、同时不在对当前假设太易的样本上浪费时间；收敛率随全局难度单调降、随固定全局下的局部难度单调升；hard mining/boosting 降梯度方差、课程找好 basin，解不同问题非互斥。**独点3** 收益比直觉少（Wu/Dyer/Neyshabur 数千次训练：标准图像基准上随机增长池追平易到难，只在预算受限/标签有噪时明显获益）；窄课程烤进 shortcut；RL 晋升规则须多迭代平均+换关后等待+低失败率与长 episode 双条件，单迭代规则被噪声带跑。与 continual/active/transfer learning 分工：那些改任务或标签，课程只重排单一固定任务数据。判重：课程学习/self-paced/scoring/pacing 全库本体 0，豆包自留地 WB 0 落地。**三独立域逐字来源 + 判非全段见下沉文件。**
+
 ## 主动学习：用标注预算换信息增益，随机采样是必须报告的基线（r795L · 全文见 `references/r795L_主动学习.md`）
 
 三场景（pool/stream/synthesis）+ 三采集函数（least confidence/margin/entropy）+ random baseline 与 cold start 两要件全文见参考文件。
+
 ## 优先经验回放 PER：按 TD error 采样，用 IS 权重把偏差买回来（r796L 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 §r795L 主动学习管「该标哪些新样本」，本章管**已有经验怎么复用**：均匀回放按经历频率重放，PER 按「学得还不够好」的程度重放，但会改变收敛解。
 **独点1** 两变体都随 |δ| 单调：proportional `p_i=|δ_i|+ε`、rank-based `p_i=1/rank(i)`；论文逐字：rank-based「insensitive to outliers」更稳健。判据——只写「按 TD error 采样」不写明 proportional/rank-based 变体与其异常值敏感度，判不完整；均匀随机基线 = α=0 / 无 PER。
@@ -410,7 +588,6 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 **独点3** Target policy smoothing：目标动作加裁剪噪声 `ε~clip(N(0,σ),−c,c)`（σ=0.2、c=0.5）后取 min 双 critic，仿 Expected SARSA「similar actions should have similar value」，对窄峰过拟合与随机域失败更稳。报「用了 TD3」写四件：min 双 critic/d/σ 与 c/τ；SB3 默认 `policy_delay=2`、`n_critics=2`、MlpPolicy 用 ReLU 对齐原论文。MuJoCo 7 任务 max/或持平 SOTA（HalfCheetah 9636.95、Ant 4372.44）。
 **来源与判非**：arXiv:1802.09477 v3 abs+HTML 全文 + Stable Baselines3 官方 TD3 页（均 WebFetch 200 全文逐字；Spinning Up 本地回退禁用如实登记）。全库 0 机制专节（§r801C/§r820B 仅比较句）；不防离线分布偏移（§r815B CQL 才是解）/reward hacking；与 SAC 正交禁混措辞；豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
-
 ## 四十、HER 事后经验回放：失败轨迹换目标即成成功样本（AI · r827B 2026-11-29 实拉，2 独立域一手 + 1 官方实现交叉，3 独点；全文见 `references/r827B_HER事后经验回放.md`）
 
 §r823B RND / §三十 PBRS 靠造/加内在奖励；本章不改奖励函数，**只重写目标标签**。
@@ -453,20 +630,25 @@ IQL 走 in-sample 路线（≠CQL 压 OOD Q、≠MBPO 造数据）：V(s) 取状
 **独点3** SMAC 实证 QMIX 全图最强、异质 agent（3s_5z/1c_3s_5z）差距最大且 VDN 达不到简单 heuristic；two-step game QMIX=8 vs VDN/IQL=7（VDN 学次优策略）。消融 QMIX-NS（去超网络）/ QMIX-Lin（去 hidden layer）/ VDN-S（加 state-dependent term）证「on a map with heterogeneous agent types a combination of both central state information and non-linear value function factorisation is required」。边界逐字「we focus on cooperative settings」、Dec-POMDP 局部观测无法区分真状态时排序可能反、同一步最优动作互相依赖的博弈不可完美分解。报四件=单调约束是否成立 / state 是否只走超网络 / 合作还是竞争 / 同时刻动作是否互相依赖。
 **来源与判非**：arXiv:1803.11485 ar5iv/html v2 全文 + arXiv:2003.08839（SMAC benchmark 命名，WebFetch/WebSearch 200 全文逐字）；v1 PDF 题名同系期刊版本不重复计独立发现；SMAC 官方 GitHub 未单独取，数字一律以论文表格为准。豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
-
 ## r850A · SAC 软演员-评论家：最大熵目标 + 双 Q 取小，换样本效率与稳定（全文下沉 `references/r850A_SAC最大熵RL.md`）
 
 SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、温度 α 可学习自动调；双 Q 取小+慢 target+高斯 tanh 策略换样本效率与稳定。适用数据昂贵连续控制；与 §r838B QMIX 分工。
+
 ## r863B · Double Q-learning：把「选动作」与「估价值」拆到两个网络，压掉最大化偏差（全文下沉 `references/r863B_DoubleQLearning高估校正.md`）
 
 最大化偏差源于同一网络既选 argmax 又估值；Double DQN 用在线网络选、目标网络估，两网络误差不相关打破自我强化高估。与 §r850A SAC 分工。
+
 ## r876C · 测试时计算扩展 TTS：固定权重推理侧换准确度，三轴 parallel/sequential/search + verifier 天花板（全文下沉 `references/r876C_测试时计算扩展TTS.md`）
 
 ## r880B · TRPO 信任域策略优化（全文下沉 `references/r880B_TRPO信任域策略优化.md`）
+
 ## r885B · DAgger 数据集聚合：行为克隆只在专家分布上训练，部署一偏离就错错相扣（AI · 2026-12-02 实拉，2 独立域一手交叉，3 独点；全文见 `references/r885B_DAgger数据集聚合.md`）
 > 独点 1-3 + 来源判非全文已下沉 `references/r885B_DAgger数据集聚合.md`（含 T²ε tight / Algorithm 3.1 β 混合 / Theorem 3.2 线性界 / 专家查询前提与变体），零丢失。
+
 ## r889B · Uplift Modeling 增益模型（全文下沉 `references/r889B_Uplift增益模型.md`）
+
 ## r892B · Dreamer 世界模型（全文下沉 `references/r892B_Dreamer世界模型.md`，含三组件/Vλ/20× 数据效率实证）
+
 ## r894B · PBT 种群基训练：把超参搜索与训练合并成一次异步过程（AI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r894B_PBT种群基训练.md`）
 **独点1** PBT=异步分布式元优化，固定预算下联合优化种群 θ 与超参 h，「discovers a schedule of hyperparameter settings rather than…a single fixed set」；wall-clock ≤单次训练、不需顺序轮次、资源少于 random/grid。§3 直接在关心的指标 Q 上优化，eval 不需可微。种群并行无同步（全局只需性能/权重/超参可见）。算法1=θ←step(θ|h)→p←eval(θ)→ready 则 exploit→若换权重则 explore→重评。与 §r776A Hyperband（资源分配）/§r780A BO（采集函数选点）分工，异命题不并存。
 **独点2** exploit=差 worker 复制更优 worker 权重+超参（RL 两策略 T-test 比末10回合 Welch / truncation bottom20% 从 top20% 抽；GAN binary tournament 复制生成器+判别器+超参），把探索运气放大到全种群。explore=Perturb（每超参独立×1.2/0.8，GAN 2.0/0.5）或 Resample（按概率从先验重采）。边界：论文未用 trust region 术语，只做乘法局部扰动，不得声称 trust-region 保证。

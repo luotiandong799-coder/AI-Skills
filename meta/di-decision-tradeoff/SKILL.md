@@ -172,6 +172,7 @@ version: 1.30.0
 ## 十二、多主体偏好聚合：循环、不可能与议程（2026-11-11 r736B 独立实拉 · DI）（全文见 `references/down_DI_r736B_多主体偏好聚合.md`，零丢失）
 
 本节全文已下沉至 `references/down_DI_r736B_多主体偏好聚合.md`，摘要：保留主题标题与关键判据，详情查存档文件。
+
 ## 十三、先分类决策门，再定流程权重（r740C 实拉，2026-11-14）
 
 > 本技能 description 已声明「单向/双向门 + EVPI 停手线」但正文此前无对应章节，本轮补齐结构性缺口。与 §八 EVPI 的分工：EVPI **算**「再调研值不值」，门型 **定**「该用多重的流程、谁拍板、多快拍」，两者互不替代；与 §七 决策日志（Brier 校准）互补：那条管「预测准不准」，本条管「选错能不能退」。
@@ -212,6 +213,7 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 
 **来源**：`https://www.argumentree.com/what-is/decision-quality?hl=en`（Last updated 2026-08-24，WebFetch **200 全文逐字**，含中英双页 `https://www.argumentree.com/zh/what-is/decision-quality`）+ `https://grafium.io/glossary/decision-quality-framework`（官方 glossary，WebFetch **200 全文逐字**）+ `https://symposium.org/wp-content/uploads/2021/12/global_perspectives_barometer_2016_final.pdf`（St. Gallen Symposium《Global Perspectives Barometer 2016》Info Box 3-1 六要素逐条与「linked as a chain … the weakest link will define the overall quality」，WebSearch 快照逐字）+ `https://dx.doi.org/10.1080/01446193.2019.1577559`（*Construction Management and Economics* 2019 论文，Howard 1988 / Spetzler 2016 六要素与 Vlek 1984 赌局引文，WebSearch 快照逐字）。四域交叉；Argumentree 自述为 argument-tree 产品方、其「第五要素无工具供给」属产品立场，仅取可迁移判据并登记；Bain *Decide & Deliver* 与 McKinsey 相关性证据按其自身口径标为 correlation，不作因果结论。
 **判非**：`chain rule` / `weakest link` / `appropriate frame` / `commitment to action` / `Spetzler` / `six elements` / `Annie Duke` / `normative` 全库 `SKILL.md` **0 命中**；`decision quality` 1 命中与 `outcome bias` 1 命中均在 `meta/ri-retrospective` §r742C（复盘层评价对象分离，本轮取决策时刻准入层，互补不重述）；`resulting` 5 命中经查为 `resulting in` 类英文子串噪声。按 rules/07 去重铁律拍板「优＝加厚现有」，不新建、不覆盖复盘层结论。豆包自留地 **WB 0 落地**。A/B 两轮结论一律不复用。
+
 ## 十五、信息价值的四把尺与「必要 ≠ 充分」门槛阶梯（r748B 实拉 · 2026-11-15，3 独点）
 
 > 适用：「要不要再查一轮 / 买数据 / 做一次调研 / 起一个验证实验」这类**为决策追加信息**的请求。
@@ -366,6 +368,7 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - **判非/去重**：`纳什均衡`/`Nash equilibrium`/`逆向归纳`/`backward induction`/`占优策略`/`可信承诺`/`subgame perfect` 全库 SKILL.md 本体 0（agent-evolution §r741C 命中是 performative prediction 的 Nash/Stackelberg 反馈均衡、异命题；DI §十八来源句仅"game tree 扩展"一句、§十八未采纳仅提"game theory 扩展形式博弈建模"，均非本体）。与 §十二社会选择、§十八影响图、§二十深不确定准则分工。豆包自留地 WB 0 落地。
 - **改了就删**：§十八未采纳中"game theory 扩展形式博弈建模"一句，本轮按"策略互动判据"粒度取用（非影响图求解），不删除该未采纳（它说的是影响图求解细节，仍有效）。
 - **未采纳**：Shapley 值公理化推导、重复博弈 folk theorem 完整条件、贝叶斯博弈均衡求解细节（建模细节与异命题，留后续）。
+
 ## 二十五、效用函数 elicitation：先把「风险态度」问出来，再谈期望效用最大化（r788C 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 > §八算 EU/EVPI、§十五算信息价值四把尺——它们都**假设效用函数已知**；本章管更前置的一步：**决策者自己的效用函数怎么测出来**。跳过这步直接用金额/人数当量代效用，等于把"风险态度"偷偷设成线性（风险中性），在涉及生死/大额不可逆的决策里框架就错了。
 - **r788C-1 ★三种 elicitation 问法相同点不同：标准赌局变概率、确定等价变金额、权衡法消概率权重**：标准赌局（vNM）逐字（unict MCDA 综述）："what probability p would make you indifferent between receiving x amount for certain and a lottery, where you receive 100,000 dollars (max) with probability p and nothing with probability (1−p). Then, the indifference probability p is simply u(x). Then, we repeat the exercise for a number of other x-values (typically 5–7)."；50-50 变体："What is the sure payoff x for which you would be indifferent between a lottery that gives a 50%–50% chance to 100,000 and 0 and the sure payoff x? ... u(x)=0.5×u(100,000)+0.5×u(0)"；硬约束："the branches must be chosen so that the utilities of the corresponding consequences are known"。确定等价（CE）逐字（Myerson）："U(CE)=E(U(X))"，固定赌局问"多少确定金额与它等效"；SEP 逐字：风险规避判据"CE(X)<EU(X)，风险中性 CE=EU，风险寻求 EU<CE"，50-50 中 10 utiles/0 值 5 utiles、若 3 utiles 确定即无差异则是 risk averse。权衡法（TO，FDA 评论逐字）："robust to distortions in probability perception, because the same probability p is used on both sides of the indifference, the weight of the probability cancels out"。⇒ 决策日志写效用时须注明用哪种问法、p 或 x 的无差异点、5–7 个锚点是否齐。
@@ -380,6 +383,7 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - **未采纳**：vNM 四公理（完备/传递/连续/独立）的形式化证明、多属性效用独立性检验的操作题设计、Savage 主观期望效用公理（异命题/建模细节，留后续）。
 
 ## 二十六、非补偿性排序 ELECTRE / PROMETHEE：一个准则差到不可接受，别的准则优异补不回来（r792C 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点；正文下沉 `references/r792C_非补偿性排序_ELECTRE_PROMETHEE.md`）：§六 MCDA 加权、§r788C 效用 elicitation 管「权重怎么定、效用从哪来」，本章管前置问题——**加权和默认可补偿，out ranking 默认不可**。选方法=选补偿逻辑（SINTEF 逐字），方法选择对结果影响可大过换决策者。**独点1** out ranking 假设 DM 不愿/不能给准则间 trade-off，故一准则的极差不能被另一准则极好补偿；out ranking relation 四态（A P B 严格偏好 / 逆偏好 / A I B 无差异 / **A R B 不可比**），不可比是一等输出不强行全序。**独点2** ELECTRE 走 concordance（多数准则支持）+ non-discordance（无准则强烈反对）双门槛、veto 可否决，ELECTRE III 有时排不出唯一最优（适合做短名单）；PROMETHEE 每准则定偏好函数 `P_i=F_i[d_i]∈[0,1]`、聚合 `π(a,b)=ΣP_i w_i`，PROMETHEE I 偏序图、**II 用净流 Φ=Φ⁺−Φ⁻ 给全序**，六种偏好函数可选。**独点3** 输出须附敏感性分析（权重/得分/阈值一微调排序可能翻），代价是要 elicitation 出 indifference/preference/veto 阈值（对 DM 常不直观）；与 §r788C 分工：那里测效用值本身，这里定能否用加权和的补偿结构。判重：ELECTRE/PROMETHEE/outranking/concordance/净流 全库本体 0，豆包自留地 WB 0 落地。**三独立域逐字来源 + 判非全段见下沉文件。**
+
 ## 二十七、决策滞后 hysteresis：单阈值必震荡，切换规则要有状态与滞回带（r795B 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 
 §八 EVPI 管「该不该再调研」、§十五 VoI 四把尺管「买哪种信息」，本章管**执行层的切换决策**：在噪声信号下，「超过阈值就切」会因反复越线产生高切换成本，正确形态是带锁存状态的双阈值。
@@ -392,11 +396,13 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 
 - **判重：`hysteresis`/`滞后阈值`/`双阈值` 本体全库 0；与 §八 EVPI、§十五 VoI、单向/双向门分工不复用。豆包自留地 WB 0 落地。**
 - **来源与诚信**：https://courses.ideate.cmu.edu/16-223/f2018/text/ex/Arduino/input-hysteresis/input-hysteresis.html（CMU IDeATe 16-223，2018 秋，WebFetch 200 逐字：历史依赖定义 / light_threshold 高于 dark_threshold / 小噪声不触发）；https://arxiv.org/html/1910.02026（Casau 等，arXiv:1910.02026，2019-10-04，WebFetch 200 逐字：hysteresis gap prevents chattering / flow μ≤δ 与 jump μ≥δ 重叠）。无。`2–3×噪声` 一类具体倍数非一手来源给出，未写入。 逐字全文与判非见 `references/r795B_决策滞后.md`。
+
 ## 二十八、Cynefin 分域：先定因果可知性再选动作链（r796B · 全文下沉）
 
 > 四域（Clear/Complicated/Complex/Chaotic）+ 第五域 Confusion + 四条动作链（sense-categorize-respond / sense-analyze-respond / probe-sense-respond / act-sense-respond）+ 域迁移条件 + Cynefin.io 与 OpenLearn 一手逐字与判非，全文见 `references/r796B_Cynefin.md`（23 行）。使用本方法时以该 references 为准，本节仅留路由，不内联正文。
 
 > 心理账户三独点（交易效用/fungibility违反·四MAP编码与剧院票·账户预算与沉没成本处置效应）全文见 `references/r799A_心理账户.md`（18 行）。本节仅留路由，以该 references 为准。
+
 ## 三十、随机占优：不指定效用函数也能排除劣选项（r803A 独立实拉 2026-11-23，≥4 独立域一手交叉，3 独点；正文下沉 `references/r803A_随机占优.md`）
 > 3 独点路由：① 阶数是「效用假设松紧」阶梯 `FSD⊆SSD⊆TSD`、低阶蕴含高阶不可逆、报优须写清几阶；② 偏序不是全序、many pairs 互不占优合法、SSD 尾部等价与均值-方差的边界；③ 与前景理论有正式冲突边界不可跨框架搬运、要已知 CDF、不替代效用 elicitation。五来源与判非全段见下沉文件。
 
@@ -432,6 +438,7 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - **33.2 四象限与负 ICER 双义**：东南（ΔE>0,ΔC<0）绝对优势直接采纳、西北（ΔE<0,ΔC>0）绝对劣势直接排除，二者 ICER 均为负 ⇒ 禁只报「ICER 为负」不报 ΔC/ΔE 符号；只有东北（更贵更有效）/西南（更便宜更差）才用 ICER 比较。「ICER=每多获得一个 QALY 多花的钱」。
 - **33.3 阈值是机会成本 + 效率前沿逐级爬梯**：λ 应取预算约束下被挤出服务的边际健康产出（非主观支付意愿），报值须标国家/年份/支付方视角（0.5–1.5×人均GDP/QALY、NICE £20,000/QALY）；多方案先剔劣势与扩展劣势（某策略相邻 ICER 高于后更有效者的增量 ICER 即被扩展优势），按效果升序排效率前沿、只比相邻两级；NMB=λ·ΔE−ΔC 与 ICER≤λ 等价且在概率敏感性分析中更稳健，须标研究视角与不确定性。
 - 来源与诚信（r813B · 2026-11-27）：玻尔科学百科转化医学页 WebFetch200 全文逐字（QALY/四象限/λ=机会成本/效率前沿/NMB）+ 玻尔药学本科与 ICER 词条 WebSearch 逐字 + 百度百科 WebSearch 逐字（0.5–1.5×GDP/NICE £20k 实证）+ Astellas 日本官方术语页 WebSearch 逐字（EQ-5D-5L）。诚信降级：PMC5668200 号错配（实为 PKC 癌症综述）整篇弃用未采信。逐字全文见下沉文件。全库 DI 本体 0 命中、豆包自留地 0 落地。
+
 ## 三十四、DEA 数据包络分析：多投入多产出下评相对效率、不设权重不设生产函数（DI · r818B · 全文下沉 `references/r818B_DEA数据包络分析.md`）
 > 3 独点路由：①相对效率而非绝对产出、DMU 同质集且权重与生产函数都由数据内生；②CCR(CRS) vs BCC(VRS，`Σλ=1`) 与 TE/PTE/SE=TE/PTE 分解、Σλ 判规模报酬方向；③有效性双条件=效率 1 且 slack 全零、DMU≥3×(投入+产出) 经验法则、有效单元过多用超效率。四独立域来源与逐字见下沉文件。与 §三十五 委托代理（契约激励设计）异命题。
 
@@ -441,7 +448,6 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - **35.2 第一最优固定工资 vs 第二最优线性契约**：完全信息下风险中性委托人承担全部波动、风险规避代理人获完全保险（固定工资，`E[∂π/∂a]=c′(a)`）；信息不对称下提高激励强度 β 会把噪声风险转给代理人，福利损失须与额外努力的产出增益做边际平衡。`w=α+βπ`，噪声方差越大或风险规避越强，最优 β 越低；Holmström 1979 单次隐藏行动的最优方案**从不线性**，Holmström–Milgrom 1987 把努力改为序列行动（代理人连续见结果、委托人只见区间汇总）才证出对汇总产出线性最优——「实践常见线性」不是普适定理。
 - **35.3 代理成本不可清零，行为预测须留实验边界**：代理成本=监督成本+绑定成本+剩余损失；给定信息约束剩余损失不可能压到零，禁声称「契约已消除代理问题」。多任务下高激励任务挤占低激励任务（只考成绩使教师忽视非认知能力）、锦标制按相对绩效滤共同风险、职业关注提供隐性激励。实验证据（6 处理相同 Nash 均衡但行为系统偏离、logit 均衡更贴近）说明一阶模型不是行为预测器，公平/互惠须单列。决策记录写「谁是谁的代理人 / 不可观测的是行动还是类型 / PC 与 IC / 可验证信号 / 剩余损失」，不写「已对齐利益」。
 - 来源与诚信（r828B · 2026-11-29）：知经 WebFetch200 全文逐字（PC/IC 公式/第一第二最优/线性契约/多任务·锦标·职业关注）+ ScienceDirect《Scandinavian Journal of Management》17(3) 2001 WebFetch200 摘要与引言逐字（Holmström1979 单次行动/HM1987 线性证明/信息可见性差异）+ EconStor 机构库着陆页 WebFetch200 摘要逐字（Erlei & Schenk-Mathes 2012 六处理实验反例）；EconStor PDF WebFetch 本地回退禁用未取全文如实登记。全库 0 专节、豆包自留地 0 落地。
-
 
 ## r840A · AHP 层次分析法：相对判断 + 一致性比率是入屋门槛
 
@@ -492,3 +498,44 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - **B3 机制设计三概念**：直接机制（要求所有人提供私有信息）/ 激励相容（说真话对所有人最优）/ 显示原理（任一期望配置都存在直接+激励相容机制实现，把搜索空间缩小）；Clarke-Groves 把说真话补贴推广到公共项目；一阶不完全信息=不知彼此愿付但对其赋概率分布且知道分布。
 - **agent 落点**：设计「让对方报私有信息」流程（报价/招标/资源申请/偏好收集）先问说真话是否占优；想策略简化优先第二价格类；引用「四拍卖收益一样」必须写出三条件；不替代反串通/身份核验/支付能力核验。
 - 来源与诚信（r890B · 2026-12-04）：NobelPrize.org 官方《1996 Advanced information》+《Vickrey Facts》WebFetch 200 全文逐字（同站两页按来源族合一域）；Wikipedia/CMU/SEP/Investopedia 第二域 WebFetch 失败如实登记未冒充。原 §二十四「未采纳」中「机制设计/拍卖最优性」一句已按「改了就删」移除。全库 0 专节。
+
+## 十二、二阶决策四条：三时间尺度 · 后果表 · 生态响应 · 一阶负二阶正（来源：Farnam Street《Second-Order Thinking: What Smart People Use to Outperform》`fs.blog/second-order-thinking/`，2026-11-18 实拉，112,897 B / hash `56d49e3074a9`）
+
+- **（r940C-1）"然后呢？"要配三个时间尺度一起问，而不是问一次就收**：原文的落地动作是"**Always ask yourself, 'And then what?'**"再叠加"**Think across time — 10 分钟 / 10 个月 / 10 年分别长什么样**"。→ 判据：**只写即时后果的方案，就是一阶思维**；把同一决策在三个尺度上各写一行，能立刻暴露"短期好看、中期反噬"的选项。**提升层**：模型（决策推演）。
+- **（r940C-2）把后果拆成 1 阶 / 2 阶 / 3 阶写成表，才叫推演**：原文建议"**create templates with 1st, 2nd, and 3rd order consequences**——写下决策与各级后果，**定期回看以校准判断**"。→ 判据：**能写成三列表的才叫推演，只存在脑子里的叫感觉**；回看这一列是校准器——它把"我当时以为"和"实际发生"对上，长期才有一阶/二阶的判断力。**提升层**：可复用 Skill（决策模板）。
+- **（r940C-3）二阶效应大多来自"别人对你的动作做出反应"，要按生态逐方问**：原文点名四类回应者——**员工、竞争者、供应商、监管者**，并提醒"**答案常常是几乎无影响，但你要在看清楚一阶与二阶之后再决定**"。→ 判据：**凡是"别人也会跟着调整"的决策，效应会被对冲**（你降价、对手也降，份额不变、利润全掉）；不问生态响应就做二阶推演，等于默认世界静止。**提升层**：工作流（决策评审）。
+- **（r940C-4）"一阶为负、二阶为正"的机会最容易被筛掉**：原文："**A lot of extraordinary things in life are the result of things that are first-order negative, second order positive**"——即时没回报不等于错，只意味着**按一阶思考的人不会去做，竞争更少**。→ 判据：**用"是否立刻见效"筛机会，会系统性错过二阶为正的选项**；评估这类决策要把"短期难看"从否决理由里摘出来，单独记为成本。**提升层**：模型（机会评估口径）。
+
+## r944C · 取舍五条：能力档位要列成"档位→禁用项"表 · 收敛要降档留证 · 取不到不退回更宽 · 控制面默认 deny · 污点后看授权归属（来源：OpenClaw 官方《Workspace access》`docs.openclaw.ai/gateway/sandboxing/workspace-access.md` 37,627 B / `5152b8945597` +《Tool and agent permissions》`docs.openclaw.ai/gateway/security/tool-permissions.md` 17,172 B / `b48a92a7b0d3`，2026-11-18 实拉）
+
+- **（r944C-1）访问档位要写成"档位 → 具体禁用项"的表，不要只写形容词**：`agents.defaults.sandbox.workspaceAccess` 三档——`none`（**默认**，只在隔离的沙箱工作区读写，agent 工作区**不暴露**）/ `ro`（agent 工作区**只读挂载**在 `/agent`，并且**同时禁用 `write`/`edit`/`apply_patch`**）/ `rw`（读写挂载在 `/workspace`）。→ 判据：**"只读"必须落到工具层**——只把挂载改成 ro、却留着写工具，等于给了一条绕过路径；做取舍时把每个档位对应的**禁用项**一次列清，比写"低/中/高权限"可执行得多。**提升层**：工作流（决策表）。
+- **（r944C-2）收敛用"降档 + 留证"，比硬拒或偷放都强**：对 **role-required sandbox**，OpenClaw 把配置的 `rw` **上限压到 `ro`**，并记一条 `agent/sandbox` **警告**；guest 保留自己的独立沙箱工作区，共享工作区只以只读挂载出现；`none`/`ro` 不变，没有 role-required sandbox 的会话仍按配置执行。→ 判据：**降档要说得出"谁被降、降到哪、依据哪条"**；静默放行与直接失败都不如"降档+可查的警告"，前者埋洞、后者挡住可用性。**提升层**：工作流（策略落地）。
+- **（r944C-3）取不到就报不可用，绝不退回更宽的范围**：`none` 档下，Files 的列表/搜索/预览/下载都走该会话的**私有沙箱工作区**（含普通非编码聊天产出的文件），原文明确："**An unavailable private workspace never falls back to the shared agent workspace**"；查看他人的共享会话时用**那会话**的工作区、不切到查看者自己的沙箱；**仅"会话可见"不构成**让沙箱读者去浏览无沙箱宿主工作区的授权。→ 判据：**"取不到就退回更宽处"是权限设计里最常见的洞**——失败路径必须指向"更窄或报错"，不能指向"更宽"。**提升层**：模型（安全默认）。
+- **（r944C-4）控制面工具默认 deny，按危险面而非功能强弱排序**：`gateway` **owner-only**（读配置可能暴露密钥与主机拓扑，能触发更新/重启/清理，清理会**永久移除回滚副本**）；`cron` 建的任务**在原聊天/任务结束后继续跑**；原文对"任何处理不可信内容的 agent 或面"给出**默认拒绝清单**：`gateway`、`cron`、`sessions_spawn`、`sessions_send`。→ 判据：**评估一个能力要不要开，先问"错一次的影响面多大、是否持续"**——持久型（cron）、拓扑型（gateway）、跨会话写入型（sessions_send）天然该默认关；"这功能很强所以留着"是反了的判断顺序。**提升层**：工具（默认权限）。
+- **（r944C-5）网络读取会打污点，但"谁在授权"决定它是否剥夺权限**：网络工具结果会把**当前轮**标记为 tainted，**污点跨重试保留**；但它**不自动移除被明确归属的 owner 的活权限**——例如 owner 让 agent 查一个 GitHub 主页，查完仍可继续分配角色；而**继承来的 operator 权限、没有明确 owner 归属**仍受网络污点否决，并只能保留更窄的工具集。授权在执行前**重新校验**，撤销仍然即时生效。→ 判据：**同一条污点规则，对不同授权来源给不同结论**——明确归属的人可带污点继续，匿名继承的不能；折中要写清"谁可以、凭什么、什么时候失效"，别用"读过外网就一律锁死"敷衍。**提升层**：模型（授权归属）。
+
+## r949A · 类型化判断五条：三题型各带 rubric · 分数是量表位置 · 布尔须双描述且缺证据≠0.5 · 阈值要校准 · "没答"与"答否"分开（来源：OpenClaw 官方《Decision models》`docs.openclaw.ai/concepts/decision-models.md` 28,957 B / `5affa209f280`，2026-11-18 实拉）
+
+- **（r949A-1）判断先降级成三种类型化问题，rubric 随请求走**：`choice` = 标签→描述映射，返回 `choice` + 同标签 `probabilities`；`score` = **有序 rubric 描述数组**，返回分数 + **按索引对齐**的概率；`boolean` = `true`/`false` 两个描述，返回 `probabilityTrue`（0–1）。每个请求带共享 `state` + `questions` 映射，**rubric 跟请求一起走、没有单独注册步骤**。→ 判据：**"好不好/要不要"必须先写成可判的题面**——题型 + 备选描述 + 锚点，否则同一个人两次会给出两套标准。**提升层**：工作流（决策）。
+- **（r949A-2）score 是"零基量表位置"，不是置信度也不是正确率**：分数是 **zero-based rubric 位置**，显示换算的分母是 **`criteria.length - 1`**（最后一个索引），得出的 0–100 只是**量表位置**；rubric 的措辞决定这个量表到底在量什么。→ 判据：**看到"2.85/3"不要读成 95% 把握**；分数量表换了措辞就等于换了一把尺。**提升层**：模型/工作流（判断校准）。
+- **（r949A-3）布尔题要给全两个描述；"证据不足"必须显式成一个备选**：给 Boolean 题**同时写 true 与 false 的描述**；**低概率偏向 false**，**接近 0.5 表示两端权重相近**；原文明确 **"证据缺失不保证接近 0.5"**——所以当"没有足够证据"是重要结果时，必须**显式加一个"insufficient evidence"的 choice 备选项**；**互斥备选用 choice，独立标签分别用各自的 boolean**（choice 的备选是竞争关系，不是多标签）。→ 判据：**把"不知道"塞进 0.5 是在制造假确定性**。**提升层**：工作流。
+- **（r949A-4）阈值是调用方定并要在代表性样例上校准；判断结果不授予执行权**：动作策略由消费方自己写（例：`probabilityTrue ≥ 0.9` 才升级），并**在代表性样例上验证这个阈值**；概率与可选的 `confidence` 都是**估计，不是已验证的准确率保证**；原文写明 **"an answer does not grant permission to send a message or perform another effect"**。→ 判据：**判定与执行要解耦**——高分只说明"像"，不说明"可以动手"。**提升层**：工作流（权限边界）。
+- **（r949A-5）每问只见同一 state、问间互不可见；"不可用"绝不能当"否"**：批量里**每个问题看到同一份 state，但看不到同批其他答案**，有依赖就**分两次调用**；host 在返回前**整体校验批量**；结果保留**显式布尔与概率分开、abstention（`null`）、逐问 error、分数、原始分布、可选 confidence、provider/usage（含 USD 成本）**，**缺失字段保持缺失、不做归一化或推导**；缺凭据、限流、过载、临时故障都返回 **unavailable**——原文明确 **不得把失败当成否定答案**，也不得改用 shell/HTTP 绕过 provider。→ 判据：**"没答"独立成一档**；把 unavailable 记成 false，等于让故障变成结论。**提升层**：工具。
+
+## r953B · 决策边界五条：问人只给真正属于用户的决定 · 人点了按钮≠办成了 · 不许发明审批 · 只读幻觉与逃逸口边界 · 看生效值不看配置意图（来源：OpenClaw 官方《Ask user》`docs.openclaw.ai/tools/ask-user.md` 15,132 B / `27b42eeb4fa4`、《Sandbox vs tool policy vs elevated》9,792 B / `c1869071ba2d`，2026-11-19 实拉）
+
+- **（r953B-1）问人只用于"真正属于用户的决定"，例行确认不算**：`ask_user` 一次问 **1–3 个结构化问题**并等待，适用边界是"决策归属用户"或"代理无法从请求、代码、合理默认推导出来的信息"——**不是例行确认**；自由文本 `Other` 由平台提供，**agent 不得自己往选项列表里塞 "Other"**；**隐藏子代理、ACP 会话与其他非主会话不获得该工具**，在不支持提问的渠道上改用普通文本提问。→ 判据：**能查证、能合理默认的，就不该占用户一次决策**；问人是成本不是礼貌。**提升层**：模型/工作流。
+- **（r953B-2）决策问题与"必须人做的一步"是两种等待，而且"人点了按钮"不等于"前提成立"**：`questions` 管决策归属；`requiredAction` 管**阻塞在一个只有人能做的、可观察的外部步骤**（面板给原因、说明、可选"打开链接"），此时**打开链接本身不算回答**；用户点"Ready to recheck" 返回 `status: "ready_to_verify"`，**agent 必须用拥有该目标的工具重新观察原对象**——原文明确：**答复不是认证、权限或成功的证明，也不授予任何额外权限**；`Stop / Skip / 过期` 返回 `action_unresolved`（declined / cancelled / expired），依赖工作**保持阻塞**，**不得用"最佳判断兜底"，也不得反复重发同一个人工请求**；重验失败仍是阻塞，不能记成恢复成功。→ 判据：**人只完成了"他那一步"，剩下的必须自己复核**；把"用户说好了"当证据，是最容易出错的一次交接。**提升层**：模型/工作流。
+- **（r953B-3）不许为"已经授权的工作"发明审批门槛**：原文禁止 agent 为用户已授权的工作**自造审批或人工前置条件**；不活跃的 Goal 只停止"自动推进"，**不阻止当前用户请求的这一轮**——在实际权限内可继续执行，**不必在 ask_user 里等 Goal Resume 或任何需要空闲会话的原生控制**；真需要这类控制就说明清楚并结束本轮，让用户去操作。→ 判据：**"我不确定"不能包装成"需要审批"**；伪审批既拖时间，又摊薄真审批的可信度。**提升层**：模型。
+- **（r953B-4）"只读"与"提权"两处幻觉：工具策略按名字过滤，不看 exec 内部副作用**：三层控制各管一件事——**sandbox 决定工具在哪跑、tool policy 决定哪些工具可用、elevated 是只在 exec 上生效的逃逸口**。两条硬边界：①**允许了 `exec`，再 deny `write` / `edit` / `apply_patch` 并不能让 shell 变成只读**，策略只按工具名过滤、**不检查 exec 内部的副作用**——只读代理必须同时 deny `group:runtime`，或由沙箱文件系统策略/宿主机边界兜住；②**elevated 不给额外工具、不覆盖 allow/deny、不能突破 creator role 要求的沙箱**，`/exec` 也只改会话默认、不授予工具访问。→ 判据：**"我禁了写工具"和"它写不了"是两件事**；判断只读要看到运行时边界，不是看工具清单。**提升层**：工具/工作流。
+- **（r953B-5）排障要看"实际生效"，不看"配置写了什么"**：`openclaw sandbox explain`（可带 `--session` / `--agent` / `--json`）打印**生效**的 sandbox 模式/范围/工作区访问、该会话当前是否被沙箱、**生效的工具 allow/deny 及其来源（agent / global / default）**、elevated 门与对应修复 key；`openclaw logs` 里的 `agents/tool-policy` 审计条目记录**规则标签、配置键与被影响的工具名**。"non-main" 模式下**群/频道 key 不是 main**——这是"我以为我在主会话却被沙箱"的常见误判。→ 判据：**配置是意图，explain 是事实**；两者不一致时以生效值为准再改 key。**提升层**：工具/工作流。
+
+## r1082C · 选型先认任务不认品牌，先看已装再推荐，边界写"什么时候不用"（来源：GitHub `emilkowalski/skills`·`skills/pick-ui-library/SKILL.md`（SHA `0daa705dd8e988bebedbb9f5383667c421273c7e`），2026-12-04 r1082C 本轮实拉；逐串命中 `Identify the task, not the library the user named` / `Check what's already installed` / `flag the recommendation but don't churn the dependency without being asked` / `Recommend one library` / `Don't present a menu of options when the list has a clear answer` / `be clear you've left the curated list` / `A simple hover or fade doesn't need it` / `The split: if data points arrive live`；清单内品牌名只作实例，不作教条）
+
+- **（r1082C-1）先识别"要完成的任务"，不接用户点名的品牌**：用户说"我要一个下拉/一个 toast/一个 ⌘K 面板"时，先把话翻译成任务类（无样式可访问组件、通知、命令面板），再映射到候选；**他点名了哪个库不改变任务归类**，否则会被品牌带着走到一个不合适的类别。→ 判据：**用户问的库解决不了他的任务时，纠的是任务映射，不是比较两个库的参数**。**提升层**：模型（问题归类）/ 工作流（选型入口）。
+- **（r1082C-2）先查项目里已经装了什么，再开口推荐**：读 `package.json`/依赖清单；**已在用的候选就直接沿用**；若项目用的是同类竞品，只标注"还有更贴的选项"，**不擅自更换依赖**——换库是改动不是建议。→ 判据：**推荐一个项目里已经有的库，比推荐"更好的库"更能减少重复**；未经要求就 churn 依赖，是把建议变成了迁移成本。**提升层**：工作流（现状优先）。
+- **（r1082C-3）有明确答案时只给一个推荐，一句话说用途；不在覆盖范围就明说"已离开清单"**：清单能答就**不要摆菜单**——多选项看着客观，实际是把判断又推回给用户；清单答不了，就**先声明"这条不在清单内"**，再用通用知识推荐，**不许假装清单里有**。→ 判据：**"都可以，看你"=没做选型**；把清单外的东西说成清单内，等于伪造依据。**提升层**：模型（结论强度）/ 可复用 Skill（输出契约）。
+- **（r1082C-4）选型判据要写成"什么时候不用"，不是品牌排名**：弹簧/布局动画/退场/手势值才上通用动画库，**hover 与淡入用原生 CSS 就够**；图表只有在**数据实时到达且随时间滚动**时才用流式库，其余走通用图表库；条件类名用轻量拼接，**有真变体（尺寸/意图/状态）需要类型化 API 时才上变体方案**。→ 判据：**一条推荐若说不出"什么情况下不该用它"，就还不是判据，只是偏好**；为简单淡入引入动画库，是拿包体积换不存在的问题。**提升层**：模型（边界判断）/ 工具（依赖取舍）。
+- **（r1082C-5）"该用库却在手搓"有固定症状，按症状反查而不是按库名反查**：手写 toast 或拿模态库做通知、`div` 下拉自己处理焦点与关闭、用重渲染文本做数字滚动、上千行列表直接渲染、每个组件一个 `useState` 再用 props 串成网、三层嵌套的三元类名——这些症状各自指向"缺的是能力不是代码量"。→ 判据：**看到"自己在实现焦点陷阱/虚拟滚动/数字过渡"，先停手找现成件**；症状识别比记库名寿命长，库会换、症状不会。**提升层**：工作流（症状→能力）。
+
+触发词：选型、task not brand、先看已装、不擅自换依赖、只给一个推荐、不给菜单、离开清单要声明、什么时候不用、hover 用 CSS、流式图表、clsx vs cva、手搓 toast、焦点陷阱、虚拟滚动。

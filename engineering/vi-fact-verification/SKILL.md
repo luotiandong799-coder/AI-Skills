@@ -130,7 +130,6 @@ version: 1.38.0
 - earlbarr.com/publications/testoracles.pdf · web.eecs.umich.edu/~weimerw/2024-481F/readings/testoracles.pdf（PDF 镜像，WebSearch 一手逐字；直读失败如实登记）
 - hypothesis.readthedocs.io/en/hypothesis-python-4.57.1/quickstart.html · /en/latest/quickstart.html（官方文档，WebFetch 一手全文）
 
-
 ## 九、变异测试：验证的是测试套件，不是代码（r743A 实拉 · 2026-11-14，3 独点）
 
 > 与 §8.2 蜕变关系 / §8.3 属性测试分工：那两条解决「没有 oracle 时怎么写断言」，本节解决「写好的断言到底有多强」。三者是验证能力的三个不同层，不互相替代。
@@ -153,9 +152,11 @@ version: 1.38.0
 - `ucsb-cs156.github.io/topics/testing/testing_pitest.html`（UCSB CS156 教学页，WebFetch 返回前 15000 字 + 搜索快照逐字：无断言作弊、tests our tests、三解释、双阈值、green suite 前置；**AI 摘要 60s 超时，如实登记**）
 - `qaskills.sh/blog/pit-java-mutation-testing-guide`（2026 独立一手全文逐字：等价变异不加傻测试、ratchet 54%、按包趋势、CI 调优；商业/教学立场登记，不作唯一结论来源）
 - `bell-sw.com/blog/a-comprehensive-guide-to-mutation-testing-in-java/`（BellSoft 一手实操交叉：38%/64% 分数报告与 mutator 清单）；`sourcegarden.com` 无关不采。
+
 ## 十、评估独立性：验证分数虚高可能来自管线，不是模型（r748A 实拉 · 2026-11-15，3 独点）（全文见 `references/down_VI_r748A_评估独立性.md`，零丢失）
 
 本节全文已下沉至 `references/down_VI_r748A_评估独立性.md`，摘要：保留主题标题与关键判据，详情查存档文件。
+
 ## 十一、多重检验校正：错误率承诺、依赖结构与 family 边界（r756B 实拉 · 2026-11-15，3 独点）
 
 > 与 §十 r748A（评估管线泄漏让分数虚高）、§九 r743A（变异测试测的是测试套件）、§八（无 oracle 怎么写断言）分工：那三条管**单个分数/单条断言**是否可信，本条管**同时下 N 条判定**时「至少一条显著」的联合假阳性。按 rules/07「优＝加厚现有」不新建。
@@ -188,6 +189,7 @@ version: 1.38.0
 ## §十二 r760B · 自一致性幻觉检测（全文下沉 `references/r760B_自一致性幻觉检测.md`）
 
 零资源黑盒场景用同源高温采样分歧度给单句幻觉打弱信号（SelfCheckGPT五变体/10–15样本平台期/WikiBio三类标注/传记类边界），只作排序预警不作真假终判；与来源分级/FEVER三态/蜕变测试分工。
+
 ## 十三、验证结论的「谱」依赖：换个人群/换种评测，准确率就变了（r764B 独立实拉 2026-11-18，≥2 独立域一手交叉，3 独点）
 
 > VI 前面各章管「这个分数是不是被管线/多重比较/采样虚高」，本章管一个更前置的问题：**这个准确率数字本身对它被测量的人群与评测方式有多依赖**。一个在特定样本上验证出的高准确率，换到真实使用人群可能系统性偏高——不是谁造假，是「准确率不是检验的固定固有属性」。
@@ -205,11 +207,9 @@ version: 1.38.0
 - **判非 / 去重**：`谱偏倚` / `spectrum bias` / `verification bias` / `work-up bias` / `two-gate` / `single-gate` / `incorporation bias` / `诊断准确性` 全库 SKILL.md **0 命中**；`sensitivity`/`specificity` 命中在 §8/§12 的 AUC-PR/自一致性语境（异命题）。与 PDI r734A/r737C 的 conformal 覆盖率保证分工：那两章管「区间覆盖率这个数保证不了什么」，本章管「准确率这个数依赖什么人群与抽样」，不并存。与 r763/r762/r761 九模块结论不复用。**豆包自留地 WB 0 落地**。
 - **未采纳**：STARD 报告清单逐条、Fagan nomogram 计算、似然比与预测值公式、Bayes 校正 work-up bias 的具体回归法（属诊断学建模细节，留给后续）。
 
-
 ## 十四、似然比（r768B · 全文下沉 references/r768B_似然比.md）
 
 > 本节三独点（LR 定义与 portable 性 / 验前 odds×LR=验后 odds 与 Fagan / LR+≥3 与 DOR 与自然频率沟通）与四域一手来源逐字全文已下沉 `references/r768B_似然比.md`，结论仍有效：验前概率不同时预测值不能照搬，用 LR 迁移；与 §13 谱偏倚、§26 生存分析分工不复用。
-
 
 ## 十五、Conformal prediction：不信模型概率、只信校准集，给预测集合一个有限样本覆盖保证（r772B 独立实拉 2026-11-19，≥2 独立域一手交叉，3 独点）
 > §13 管「换个评测人群准确率就变」、§14 管「验前不同怎么迁移结论」，本章管一件更基础的事：**当模型的概率输出根本不可信时，还能不能给出一个"错率有证明"的验证结论**。Conformal prediction 的答案是——把点预测换成集合预测，用一块模型没见过的校准集，换一个可写进 SLA 的硬承诺 `P(Y∈C(x))≥1−α`。它验的不是"模型准不准"，而是"这个集合的覆盖是不是真的达到了你说的比例"。
@@ -260,6 +260,7 @@ version: 1.38.0
 - 交叉快照（不冒充一手全文）：`https://github.com/wenmin-wu/ds-skills/.../adversarial-validation/SKILL.md`（LightGBM 5-fold 代码与 AUC>0.7 阈值）· `https://www.skillsdirectory.com/skills/wenmin-wu-adversarial-validation`（同技能镜像）。
 - **判非/去重**：`adversarial validation`/`对抗验证`/`domain classifier`/`covariate shift detection` 全库 SKILL.md 本体 0（agent-evolution 命中是 CUPED 判非句里 covariate shift 一词、pdi-forecasting 命中是 conformal coverage shift，均异命题）。与 §10 管线泄漏、§15 conformal、§17 基准污染逐条分工。豆包自留地 WB 0 落地。
 - **未采纳**：MMD/KL 的数学检验构造、domain adaptation 的梯度反转层实现、walk-forward 完整框架（异命题与建模细节，留后续）。
+
 ## 十九、Bland–Altman 一致性：相关不是一致，差值的均值与离散才是答案（r788B 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 > §十三管「换人群/换评测准确率就变」、§十四似然比管「检验强度与验前拆开」、§十八对抗验证管「测试集是否同分布」；本章管一个更基础的问题：**两把尺子（两种测量方法/两个评审/旧版与新版）对同一对象读数是否可互换**。相关系数高不等于一致——这是方法比较里最普遍的误判。
 - **r788B-1 ★相关高≠一致：Y=X 与 Y=2X 的 r 完全相同**：系统综述（PMC3360667）逐字："it is possible to have perfect correlation (r = 1) for both situations of Y = X or Y = 2X. However in terms of agreement, we can say that there is an agreement in the first case of Y = X, but not for Y = 2X."表 4 实证："The correlation coefficient r for the relationship between variables A and B is 0.9798. Although the variable C is twice the value of B, the correlation coefficient of A and C is exactly the same (r = 0.9798). It is obvious that there is no agreement between A and C" ⇒ 结论逐字："it is clear that the correlation coefficient does not represent agreement."；r² 同理不合适（"being related to the correlation coefficient relies on a similar concept and is thus not suitable"）。MedCalc 逐字："Two methods that are perfectly correlated but where one consistently reads twice as high as the other will produce r=1.0 while disagreeing at every single observation. Correlation answers the wrong question." ⇒ 验收"两方法是否一致"禁只报 Pearson r，须报差值分布。
@@ -290,6 +291,7 @@ version: 1.38.0
 - **★核对本身不得变成危险动作**：核对用只读、本地可逆手段；不为「试试能不能发出去」真发一条、不为测试下单、不为核对删东西；核对须碰对方账号/会被外人看到的，先走报审；实在核不了就说核不了并标「待核实」，不硬说做完。
 - **★交付三核分列**：「文件在某处」「宿主已上传附件」「用户原会话可取得」是三个独立事实，不能用路径/哈希/下载提示代替收件事实；「已交回」只是交付事实，不自动等于已验收。
 - 来源：GitHub `dabingfy-dot/solo-to-team-skills`（MIT，commit fedfd4e 2026-11-17，1091 stars）`skills/dispatch-accept-verify`+`evidence-before-done`+`ops-case-notes`+`beginner-ops-writing` 正文直读 + `alexzhu0/orchivane`（MIT，commit 5265857 2026-10-28）SKILL.md 全文直读；该包自述改写自 `obra/superpowers` verification-before-completion（MIT，commit 22f0b46）。2026-11-22 外部项目共学（EXT-S1），判重=四载体全库关键词 0 命中本体，判「增」。
+
 ## 九、统计功效：没显著差异不等于没效果，事后功效不等于证据（r795D 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 
 §八验「证据是否足够支持结论」，本章补一个高频误判：只报 `p` 不报效应量与区间，把样本不足造成的「没检出」写成「不存在」。
@@ -302,6 +304,7 @@ version: 1.38.0
 
 - **判重：`统计功效` 全库仅 agent-evolution 一句实验层交集流量不足；`power analysis` 0，本体 0 专节；与 §八 oracle/mutation、§九 Bland-Altman 分工不复用。豆包自留地 WB 0 落地。**
 - **来源与诚信**：https://pmc.ncbi.nlm.nih.gov/articles/PMC11193916/?report=classic（Giner-Sorolla 等，Personality and Social Psychology Review，2024，WebFetch 200 逐字：四参数 / MDE sensitivity / 事后功效循环 / CI 替代 power）；https://pmc.ncbi.nlm.nih.gov/articles/PMC4877414/?report=classic（Greenland/Senn/Rothman 等，Eur J Epidemiol，2016-05-21，WebFetch 200 逐字：power 的 pre-study 定义 / type-II / P>0.05 误读禁令 / 必看 CI）；https://pmc.ncbi.nlm.nih.gov/articles/PMC1771282/（Br J Ophthalmol 社论，WebFetch 逐字：1−β 定义与样本量/α/MDE/方差 关系）。EBI Europe PMC fullTextXML HTTP 500；PDF 仅返回下载页；改用 ?report=classic 成功。 逐字全文与判非见 `references/r795D_统计功效.md`。
+
 ## 十、等效性检验 TOST：不显著不是等效，先定等效界才有权说「一样」（r796D 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 
 §9 管「没检出不等于没有」（防误报无效应），本章补正向命题——想证明「两者确实等效」必须换一套检验，不能靠 p>α。
@@ -328,7 +331,6 @@ version: 1.38.0
 - **判重：`评分者间信度`/`inter-rater reliability`/`Krippendorff` 本体仅 §十九末一句留后续钩子（无专节）；`kappa`/`ICC` 命中为统计功效/Bland-Altman 语境异命题；与 §十九 Bland–Altman（连续两人）、§八 oracle/mutation 分工不复用。豆包自留地 WB 0 落地。**
 - **来源与诚信**：https://cogn-iq.org/learn/theory/inter-rater-reliability/（全文逐字：加权 kappa≈ICC / Fleiss / Krippendorff / ICC 族与 Koo & Li / Landis & Koch / kappa 两悖论）；https://mcpanalytics.ai/articles/cohens-kappa-agreement-beyond-chance（全文逐字：kappa 公式与决策指南 / 95% 全负仍 82% 机会一致 / 246 观测样本量 / 负 kappa 涵义）；https://paloaltohealthlabs.com/resources/inter-rater-agreement-medical-data-labeling.html（全文逐字：按标签形状选系数表 / Dice-IoU-event-F1 / Koo & Li 10 种 ICC / ppos/pneg 修补）；https://casrai.org/guides/inter-rater-reliability-choosing-a-coefficient（全文逐字：95% 一致率对应 kappa 0.90/0.26/−0.02 / 信度≠效度 / Gwet AC1 争议 / Krippendorff α≥0.8）；https://quali-fi.com/learn/inter-rater-reliability（全文逐字：kappa 公式 / 低一致三因 / 信度工作流 pilot 10–20% 至少 30–50 例）。均 WebSearch 返回页面全文逐字，未冒充期刊原文。 逐字全文与判非见 `references/r798B_评分者间信度.md`。
 
-
 ## 二十二、序贯检验与 peeking：同一个检验「多看几次」就会假阳性膨胀，与多重检验正交（VI · 2026-11-23 实拉，≥2 独立域一手交叉，3 独点）
 
 **独点1** 固定样本 p<0.05 的 5% 错误率只对「看一次」成立；随查看次数累积——1 次≈5%、5 次≈19%、10 次≈30%、20 次≈54%（gravityfield 逐字），「daily check and stop on significance」是从噪声里做决定（growthstack 逐字：30 天日查可把假阳性抬到 25%+，机制是零假设下运行 z 统计量是随机游走、看足够多次必穿越固定阈值）。医学原文给出概念式：「Testing twice with a 5% risk of error each time leads to an approximately 10% overall risk of error」（ScienceDirect/Statistics in Medicine 逐字）。判据——验证/监控流程若「每次跑完看一眼显著就收工」且无事先冻结的停止规则，判为 peeking 违规；与 §十一多重检验的分工：那是**横向**一次内 m 条结论（family），这是**纵向**同一条结论随时间反复看，两者不可互相顶替。
@@ -339,7 +341,6 @@ version: 1.38.0
 
 **判重：`序贯`/`sequential`/`alpha spending`/`peeking`/`always-valid`/`e-value`/`O'Brien-Fleming`/`Lan-DeMets` 在 VI 技能 0 专节（description 新增词条属本轮）；§十一多重检验是横向 family 校正异命题、§八 oracle 分工不复用。全库命中在 agent-evolution §mSPRT 早停（异命题，仅对比提及）、豆包自留地、co-learn 与配置文档，WB 0 落地。**
 **来源与诚信**：https://gravityfield.ai/glossary/sequential-testing（WebFetch 200 全文逐字：假阳性 1/5/10/20 次=5/19/30/54% / alpha spending / e_t=e_{t-1}×LR_t 停于 1/α / 任意停止有效 / 与贝叶斯对照）——第一独立域（工具站一手，商业立场已登记）；https://www.sciencedirect.com/topics/medicine-and-dentistry/interim-analysis（WebFetch 200 全文逐字：两次 5%≈10% / spending function / OBF 早期 3.438 p<0.0006 末次 1.985 p<0.0471 / Pocock 均分 / Lan-DeMets flexible / 伦理早停）——第二独立域（医学教材原文一手）；https://www.growthstack.dev/glossary/peeking-problem + https://www.calibreos.com/decoder/sequential-testing + https://markusloecher.github.io/pValue-Hacking-Solutions（WebSearch 全文逐字：随机游走穿越阈值 / mSPRT / confidence sequences / 功效代价 / 最短一周护栏 / 三法 recommend 顺序）——第三、四、五域交叉。数字均挂可复拉 URL；未冒充 RCT 原始论文。逐字全文与判非见 `references/r802B_序贯检验peeking.md`。
-
 
 ## 二十三、回归均值（regression to the mean）：极端样本「自然回落」不是干预的效果证据（VI · 2026-11-25 实拉，≥2 独立域一手）
 
@@ -353,7 +354,6 @@ version: 1.38.0
 
 **来源与诚信**：`https://stats.libretexts.org/Courses/Luther_College/Psyc_350:_Behavioral_Statistics_(Toussaint)/10:_Regression/10.07:_Regression_Toward_the_Mean`（WebFetch 200 全文逐字：抛硬币重测=6、`ZY′=r(ZX)`、SAT 0.835×1.6=1.34、Kahneman 教官、Schall & Smith 7/10 降 33 点、propranolol 120 vs 38 与无对照结论）；`https://www.britannica.com/science/regression-to-the-mean`（WebFetch 200 全文逐字：RTM 定义、不依赖线性/测度/测量误差、Galton 930 成人子女身高、四类去混淆设计）；两域均一手全文，日期 2026-11-25 实拉。
 
-
 ## 二十四、Youden 指数 J：选阈值时「敏感度+特异度−1」，不是准确率也不是 AUC（VI · 2026-11-26 实拉，≥3 独立域一手）
 
 **独点1** J 是二值诊断测试的单数性能量，与 PPV/准确率正交：定义 `J = sensitivity + specificity − 1 = TPR + TNR − 1 = TP/(TP+FN) + TN/(TN+FP) − 1`，展开后 `J = (TP·TN − FP·FN)/((TP+FN)(TN+FP))`。取值 0（对有病/无病两组给出相同阳性比例=无用）到 1（无假阳无假阴），形式上的负值只表示把正负标签接反了，纠正标签后回到 0–1。**J 对假阳与假阴等权**——原始论文明确「all tests with the same value of the index give the same proportion of total misclassified results」⇒ 若业务里漏报与误报代价不等（漏一个病的代价远高于多一次复查），J 相等的两个模型不可互换；此时须改显式代价加权阈值而不是默认 J。与 §十三谱偏倚分工：那里管「换人群准确率会变」，这里管「同一人群内选哪个阈值、按什么权重」。
@@ -365,7 +365,6 @@ version: 1.38.0
 **判重**：全库 SKILL.md / module-memory / co-learn 对 `Youden` / `Youden index` / `J statistic` 0 专节；§十四似然比（验前验后与 portable）、§十九 Bland–Altman（一致性非相关）、§二十一评分者间信度（系数按标签形状选）、§九统计功效均异命题；与 PPV/准确率/ROC 是阈值选择与排序评价的分工，非重复。豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地。
 
 **来源与诚信**：`https://pmc.ncbi.nlm.nih.gov/articles/PMC6355005/`（WebFetch 200 全文逐字：J 定义、0–1、`independently from the outcome prevalence`、2000 repeats bootstrap CI、closest-top-left 对照）——第一独立域·同行评议开放全文；`https://www.sciencedirect.com/science/article/abs/pii/S0167947314000450`（WebSearch 摘要+Introduction 全文逐字：Se/Sp 在估计截点相关、须联合置信域、相同 J 不同 Se/Sp）——第二独立域·统计学期刊；`https://www.sciencedirect.com/science/article/pii/S0167947317300592`（WebSearch 全文逐字：最大垂直距离、等权前提、J≥0.90 边界覆盖）——第三独立域·统计学期刊；`https://wikipedia.com/wiki/Hanssen%E2%80%93Kuipers_discriminant` 镜像（WebSearch 全文逐字：展开式、负值语义、固定阈值 vs 优化阈值的区间区别；Wikipedia 原页 WebFetch failed 未冒充一手）交叉。逐字全文与判非见 `references/r810A_Youden指数J.md`。
-
 
 ## 二十五、测量系统分析 MSA / 量具 GR&R：先证明「量尺本身」可信，再谈数据结论（VI · 2026-11-27 实拉，≥4 独立域一手）
 
@@ -380,7 +379,6 @@ version: 1.38.0
 **判重**：全库 SKILL.md / module-memory / co-learn 对 `测量系统分析` / `GR&R` / `Grubbs` / `重复性再现性` 0 专节；豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地。
 
 **来源与诚信**：`https://www.6sq.net/intro/grr/`（WebFetch 200 全文逐字：EV/AV/GRR/PV/TV 定义、两口径、10/30 门槛、ndc 公式、两算法、10×3×3 设计）——第一独立域·行业工具站；`https://jiahon.com.tw/?p=124432`（WebSearch 全文逐字：AIAG 第四版 K 系数、%GRR 对总变异 10.1% / 对公差 15.3% 算例、ndc=13、EV 9.3%>AV 3.8% 的改进指向、ANOVA 四块方差分解式）——第二独立域·计量技术页；`https://jcetech.cn/equator-grr-ppap`（WebSearch 全文逐字：PPAP 公差带口径、GRR=√(EV²+AV²)、ndc≥5、10×3×3=90 读数、零件须覆盖过程变差）——第三独立域·检测厂商；`https://industrialmonitordirect.com/zh-hant/blogs/knowledgebase/alternatives-to-grr-msa-methods-for-industrial-measurements`（WebSearch 全文逐字：AIAG 门槛表含 Study Variation 30%/60% 对应、10×3×3 三点局限、第一类研究 ≥25 次 σ_repeat 与 6σ 公式、多夹具则须完整 GR&R；明言 MSA 是参考框架非法规、CSR 可改限值）——第四独立域·工业测量站；`https://ucourse.org/p/14482`（WebSearch 全文逐字：GRR 是相对指标受制程变异影响、ndc<5 时 %GRR 5% 仍不合格）——第五独立域·质量培训。逐字全文与判非见 `references/r814A_测量系统分析GRR.md`。
-
 
 ## 二十六、生存分析（time-to-event）：还没发生的样本不是「成功」，也不是缺失值（VI · 2026-11-28 实拉，≥2 独立域一手交叉，3 独点）
 
@@ -404,12 +402,12 @@ version: 1.38.0
 **独点3 统计显著≠临床相关**：大样本 AUC 差 0.01 也 p<0.05；0.03 多可忽略、≥0.10 才实质重要；曲线交叉时整体 AUC 掩盖「高敏区 A 优/高特区 B 优」必须看图；AUC 无显著差异时选更便宜/快/低侵入者。报告须含各 AUC+CI、差+CI、p，差的 CI 比单独 p 更有信息。
 **来源与判非**：MedCalc book/medcalc.org manual 两页 + PubMed PMID 3203132 全文 WebFetch200；arXiv:1402.9224 not found、1701.06359 主题错配已弃用如实登记。全库 DeLong 0 专节、豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。声明不替代：阈值选择/一致性评价/临床效用判断。
 
-
 ## §r824A · Brier 分数与概率校准（全文下沉 `references/r824A_Brier分数与概率校准.md`，摘要：单一 Brier 值混合校准与分辨力，须报 Murphy 四格 REL/RES/UNC；内容零丢失）
 
 ## §r826A · Grubbs 异常值检验（全文下沉 `references/r826A_Grubbs异常值检验.md`，摘要：只检一个+正态前提、四行验收；掩蔽效应禁迭代 Grubbs 改用广义 ESD；α 是实验级、检出≠该删须逐值解释；内容零丢失）
 
 ## §r829A · 校准斜率与 Hosmer-Lemeshow：全文下沉 `references/r829A_校准斜率与Hosmer-Lemeshow.md`（摘要：三口径截距/slope/H-L 不可互换，大样本 H-L 假显著；内容零丢失）
+
 ## §r831A · 全文下沉 `references/r831A_Egger漏斗图不对称.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
 
 ## §r833A · 竞争风险与 Fine-Gray（全文下沉 `references/r833A_竞争风险与FineGray.md`）
@@ -425,6 +423,7 @@ version: 1.38.0
 **独点3 过拟合校正与边界必须报，否则曲线是乐观的**：Vickers 2008 逐字「repeated 10-fold crossvalidation provided the best method for correcting a decision curve for overfit」；bootstrap 仅在尾部 60%/80% 偏倚略小但「these are rarely encountered in clinical practice」，EPV>20 时 optimism 很小可不校正。置信区间不在整条曲线画带，而「choose a limited number of key thresholds, and ... report the 95% C.I. for the difference in net benefit for pairwise comparisons」（bootstrap n≥1000）。删失用 Kaplan-Meier 估真/假阳性、竞争风险用累积发生函数替代 KM（「net benefit will be lower when competing risks are taken into account」）。边界：预测概率与阈值概率须独立（第三变量相关则分组画）；「we do not propose decision curve analysis as a substitute for existing decision-analytic methods」，也不替代 sensitivity/specificity；不确定性尚未处理。验收四件=阈值范围与该区间内各策略净获益/三条基线是否同图/是否做过拟合校正与置信区间/阈值-预测独立性假设。
 
 **来源与判非**：`https://pmc.ncbi.nlm.nih.gov/articles/PMC2577036/`（Vickers & Elkin 2006 原论文，WebFetch 200 全文逐字：阈值概率-危害比推导/净获益公式/三策略/8 步作图/临床解释/AUC 反例/五项局限）· `https://pmc.ncbi.nlm.nih.gov/articles/PMC2611975/`（Vickers 2008 extensions，WebFetch 200 全文逐字：10 折交叉验证最优/bootstrap CI/删失 KM/竞争风险 CIF/直接由预测概率作图）。`决策曲线`/`decision curve analysis`/`net benefit`/`净获益`/`阈值概率` 全库 0 专节（DI r748B 的 `expected net benefit of sampling` 是 VOI 研究设计择优，异命题不互引）。与 §r833A 竞争风险（绝对风险口径）、§r824A Brier（概率校准）、§r829A 校准斜率互补不复用。逐字全文与判非见 `references/r835A_决策曲线分析DCA.md`。
+
 ## §r837A · 验收抽样计划与 OC 曲线：批决策不是过程监控，α/β 由 n 与 c 共同锁定（VI · 2026-11-30 实拉，Saint Mary's 大学讲义 + CQE Academy + MetricGate + NIST TN2045 多独立域一手，3 独点；全文见 `references/r837A_验收抽样计划与OC曲线.md`）
 
 **独点1 验收抽样是一次性批接受/拒绝决策，与 SPC 过程监控正交，四参数锁一个计划**：Saint Mary's 讲义逐字「Acceptance sampling is used to decide whether to accept or reject shipments ("lots") of raw materials, parts, or finished goods from suppliers」；计划由样本量 n 与接受数 c 两值定义——「the acceptance criterion is the largest number of defective items allowed in the sample while allowing it to be accepted」，n=20,c=3 即抽 20 件、≤3 不合格接受、≥4 拒收。四参数=p0(AQL 可接受质量水平)/p1(LTPD 批最大允许不合格率)/α(生产者风险=好批被错拒)/β(消费者风险=坏批被错收)。MetricGate 逐字区分「control charts monitor a running process over time, acceptance sampling makes a one-time accept-or-reject decision about a finished lot... SPC prevents defects during production, while acceptance sampling screens lots at the point of receipt or shipment」。判据：把验收抽样当过程改进是误用——它只筛批，不给过程本身信息。
@@ -434,12 +433,14 @@ version: 1.38.0
 **独点3 报告六件+四条局限，与 VI 既有「量具/异常值/功效」分工**：MetricGate「How to report」逐字六件=计划(n,c,N)/质量基准(AQL,LTPD)/α at AQL 与 β at LTPD/AOQL/ATI/OC 曲线形状。局限逐字四件事=「Does not prevent defective lots from entering production; it only limits the average rate of bad lots」「Assumes random sampling; biased or convenience samples invalidate the probability calculations」「binomial model assumes a stationary defect rate within the lot, which may not hold if the process drifted」「cannot replace process capability analysis」；另「small samples yield flat OC curves that cannot reliably separate AQL from LTPD」。标准=MIL-STD-1916、ISO 2859。分工：§r788B Bland-Altman 管两把尺子读数是否可互换、§r826A Grubbs 管单个异常值是否该删、§r795D 统计功效管「检出效应」、本章管「一批货能不能收」的批决策。验收六件=计划参数/两质量基准/两点风险/AOQL与ATI/OC陡峭度/随机抽样与平稳假设。
 **来源与判非**：`http://sites.saintmarys.edu/~cpeltier/Math241S09/Documents/AcceptanceSampling.pdf`（Saint Mary's College Math241 讲义，WebSearch 全文逐字：批决策定义/计划 n 与 c/OC 曲线二项公式/四参数 p0-p1-α-β/生产者消费者风险）· `https://www.cqeacademy.com/wp-content/uploads/2019/03/03.-Acceptance-Sampling_Pareto.pdf`（CQE Academy 官方培训 PDF，WebSearch 全文逐字：OC 曲线 Pa vs p/二项公式/两风险 5% 与 10%/AQL「worst tolerable process average」/LTPD/MIL-STD-1916 与 ISO 2859）· `https://metricgate.com/docs/acceptance-sampling/`（MetricGate 官方文档，WebFetch 200 全文逐字：二项与超几何公式/n/N<0.10/六步流程/AOQL 与 ATI 定义/完整 n=50 c=2 算例全部数值/六件报告格式/四局限）· `https://nist.gov/publications/confirming-performance-threshold-binary-experimental-response`（NIST TN 2045 摘要，WebFetch 200：二项响应固定样本确认性能阈值与序贯抽样对照；全文 PDF 本地回退禁用未取，如实登记）· 百度百科/科普中国「接受抽样」（WebSearch 逐字交叉：α≈5%、β≈10% 中文口径）。`验收抽样`/`acceptance sampling`/`OC 曲线`/`AQL`/`生产者风险` 全库 SKILL.md 0 专节（§r788B Bland-Altman 是量具一致性异命题）。逐字全文与判非见 `references/r837A_验收抽样计划与OC曲线.md`。
 
-
 ## r842A · FDR / BH 校正（全文下沉 `references/r842A_FDR_BH多重检验.md` 留路由行，零丢失）
+
 ## r855B · Cohen κ / Krippendorff α（全文下沉 `references/r855B_标注一致性Kappa与Alpha.md` 留路由行，零丢失）
+
 ## r868C · 辛普森悖论（全文下沉 `references/down_VI_r868C_辛普森悖论.md`：每个子组都占优、合并后可能反过来——先问分层变量；内容零丢失）
 
 ## r879A · PR 曲线与 Average Precision · 全文下沉 `references/down_VI_r879A_PR曲线与平均精度.md`（摘要：precision 与流行度 π 由贝叶斯式绑定、π=0.001 时 precision≈0.087，"AUPRC 普遍优越"是误引（424/167/135 + ρ=0.905），报 AP 须写明 π 与基线）
+
 ## r881A · NRI / IDI 净重分类改善：AUC 没动也可能"预测变好了"，先问这个指标是不是 proper（VI · 2026-12-01 实拉，Pencina 2008/2011 原论文 + Pepe 2014 批评原文 + MetricGate 官方文档，≥2 独立域一手，3 独点；全文见 `references/r881A_NRI与IDI净重分类改善.md`）
 
 与 §r822A DeLong（比两条 ROC 的 AUC 差）、§r810A Youden（选阈值）、§r835A DCA（净获益）分工：本章专管**按重分类比例 / 预测概率位移**计改善的指标及其非 proper 陷阱。
@@ -453,13 +454,13 @@ version: 1.38.0
 **来源与判非**：PMC4895000（Stata adperd 模块全文，Pencina IDI/NRI 公式逐字）· Springer 2014 Bayesian framework PDF（NRI="正确重分类比例净增"、IDI=跨 0–1 连续版、IDI≡ΔR² 逐字）· PMC4615606 Pepe 等《The Net Reclassification Index (NRI): a Misleading Measure of Prediction Improvement Even with Independent Test Data Sets》全文逐字（proper 反例/过拟合正偏/回归系数检验/ΔSNB 推荐）· ScienceDirect 2023 modified NRI（非 proper + 高假阳性两宗罪、L1 距离修正）· MetricGate 连续 NRI 官方中文文档（范围 −2~+2、bootstrap、并列回报）· spssau NRI/IDI 公式（2026-12-01 WebFetch/WebSearch 全文逐字）。豆包自留地 WB 0 落地。
 
 ## r884A · 嵌套交叉验证：同一份数据既选超参又报性能，分数必然乐观（VI · 2026-12-02 实拉，Cawley & Talbot JMLR 2010 原论文 + scikit-learn 官方 + EMDGroup 官方，≥2 独立域一手，3 独点；全文见 `references/r884A_嵌套交叉验证与选择偏差.md`）（全文下沉 `references/r895A_Bootstrap乐观偏差校正.md` 留路由行，零丢失）
+
 ## r888A · 多重插补（MI）与 Rubin 合并规则：缺失值不是"填一下"，方差要把"填的不确定性"算进去（VI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888A_多重插补与Rubin规则.md`）
 
 **独点1 · 单一插补把猜测当已测数据，SE 必然偏小；MI 的正确性在 Rubin 合并的总方差**：mice-py 官方逐字给出合并公式 — θ̄=(1/m)Σθ̂ᵢ、插补内方差 Ū=(1/m)ΣUᵢ、插补间方差 B=(1/(m−1))Σ(θ̂ᵢ−θ̄)²、**总方差 T=Ū+(1+1/m)B**、标准误 √T、区间 θ̄±t_(ν,0.975)√T；m=1 时 B 无法估计、退化为完整数据自由度。MetricGate 逐字："Averaging imputed values discards the between-imputation variance... producing standard errors that are too small."。**验收**：报 θ̄/T/λ/fmi 四件，只报"填补后回归结果"判不合格；λ=(1+1/m)B/T、fmi γ=(r+2/(ν+3))/(r+1) 量化缺失代价，λ<0.10 影响轻微。
 **独点2 · MAR vs MNAR 无法从观测数据判定，结论强度随不可检验假设下调**：MCAR 遗漏与任何变量无关（例外非常态）；MAR 只依赖观测变量、纳入后可有效；MNAR 依赖未观测值本身、标准 MI 有偏须敏感性分析。Little's MCAR 检验不显著仅与 MCAR 一致不证明、显著确认非 MCAR 但**无法区分 MAR/MNAR（官方明言 fundamentally untestable from the observed data alone）** ⇒ 须声明机制假设并对 MNAR 做敏感性分析，禁把 MI 输出当"数据完整了"。
 **独点3 · 协调性 + 辅助变量决定 MI 是否真无偏；m 不是仪式**：插补模型须≥分析模型丰富度（含结果变量/协变量/交互非线性项/辅助变量）；排除结果变量把估计压向零、attenuate 目标关联（congeniality）。m：Rubin 1987 的 3–5 已过时，现代至少 m=20 稳定 SE、FMI>30% 用 50+；MetricGate 中文文档建议 m ≥ 不完整案例百分比（30% 遗漏→m≥30）。辅助变量改善质量不引偏，风险是漏掉驱动遗漏的变量。与 §r796D TOST（等效性界值）、§r788B Bland-Altman（两法一致性）分工：本章管"缺失数据下结论的方差是否诚实"。
 **来源与判非**：mice-py《Rubin's Rules》官方文档全文逐字（公式/自由度/三量/m=1 退化）· MetricGate 中文多重插补文档 + 常见错误博客全文逐字（扰动回归/RE/m/三机制/Little/不可平均）· 百度百科多重填补法全文逐字（Rubin1978/MCMC/PMM/三阶段）。均 2026-12-04 WebFetch 200 逐字。`multiple imputation`/`多重插补`/`MNAR` 全库 SKILL.md 本体 0（VI 既有 TOST/Bland-Altman 异命题）；豆包自留地 WB 0 落地；algorithm.tamnd 算法伪码页作二手登记不冒充一手论文。
-
 
 ## r891A · 贝叶斯因子 BF：假设检验要给「支持 H0」的证据，不是只能拒绝（VI · 2026-12-04 实拉，≥3 独立域一手，3 独点；全文见 `references/r891A_贝叶斯因子.md`）
 
@@ -490,3 +491,60 @@ version: 1.38.0
 **独点2 · 三法与公式**：Harrell Λ=mean(θ_boot−θ_orig)、校正=θ_app−Λ；.632=apparent 与 out-of-bag 加权（权重 0.632=入样比例）；.632+ 用相对过拟合率 R 在 .632 与外部估计间插值，γ=no-information 性能（C-statistic 取 0.50）。pminternal: .632 optimism=0.632×(Sapp−mean(Somit×w))；model_fun 须含完整调参/选变量/插补。
 **独点3 · 边界**：EPV≥10 三法可比，小样本全有偏（Harrell/.632 事件占比大时 upward、.632+ 极低事件率轻微 downward 且正则化 RMSE 更大）；缺失数据须 Val-MI 而非 MI-Val。
 **来源与判非**：PMC7789544 + BMC doi:10.1186/s12874-016-0239-7 全文逐字 WebFetch200；pminternal CRAN PDF 本地回退禁用如实登记；与上述三节异命题，零复用。
+
+## r937C · 四点增量：**生成与评判必须分成两个 agent、主观标准要先拆成可打分维度再加权、评估器用 few-shot 打分样例校准、每轮迭代显式选择"精修还是转向"**（来源：Anthropic Labs《Harness design for long-running application development》2026-03-24，`anthropic.com/research/harness-design-long-running-apps`，2026-11-18 实拉，272,971 B / hash `215ff96c687d`）
+
+- **★自评不可信是结构性的：让同一个 agent 评自己的产出，它会"自信地夸奖"，哪怕人类看来平庸；修法不是提醒它谦虚，而是把生成与评判拆成两个 agent，并把评判方单独调成苛刻**：原文的判断很直接——**"把独立评估器调得更怀疑，比让生成方对自己苛刻要容易得多"**；而且拆开只是起点（评估器本身也是 LLM，天然偏向 LLM 产出），**必须有外部反馈，生成方才有具体东西可迭代**。→ 判据：**"你再严格检查一遍"是无效指令**；**要的是角色分离 + 评估标准 + 外部工具**。**提升层**：模型（评判结构）。
+- **★主观质量要拆成可打分维度并显式加权：设计质量 / 原创性 / 工艺 / 功能可用性四维，把权重压在本就平庸的维度上，并明确惩罚"AI slop"特征**：原文对每维给了可判定的问法（是否像一个整体而非零件拼装 / 是否有自定义决策而非模板与库默认 / 排版层级·间距·对比度 / 不看美观能否找到主操作并完成任务）；**权重上刻意压低"工艺/功能"（模型默认就能过），抬高"设计质量/原创性"**，并把"紫渐变+白卡片、未改动的现成组件"列为扣分项。→ 判据：**"好不好"没法一致回答，"是否符合我们的原则"可以**；**维度和权重写下来，评分才可复现**。**提升层**：可复用 Skill（评分表）。
+- **★评估器要用带分数拆解的 few-shot 样例校准，否则分数会随迭代漂移**：原文用"详细分数拆解"的样例把评估器判断对齐到自己的偏好，效果是**减少跨轮次的分数漂移**。→ 判据：**没有校准样例的打分，等于每次换了一把尺子**；**先给 3–5 个已打分的样例，再让它评新的**。**提升层**：工作流（评估器校准）。
+- **★每轮迭代后必须显式二选一：分数趋势向好 → 在当前方向上精修；方向本身不行 → 整体转向另一套方案**；原文一次生成跑 **5–15 轮**，且明确提醒 **"最好的一版常常不是最后一版"**（实现复杂度会随轮次上升，作者多次更偏爱中间版本）。→ 判据：**迭代不是"一直改到不能再改"**；**保留中间版本、按分数而非轮次选终稿**。**提升层**：工作流（迭代策略）。
+
+## r943A · 执行前核验四条：绑定要在启动前再查 · 白名单的单位是参数结构 · 校验器不得成预言机 · containment 看最严那层（来源：OpenClaw 官方《Exec approvals — advanced》`docs.openclaw.ai/tools/exec-approvals-advanced.md` 28,230 B / `3745c66e1320` +《apply_patch tool》`docs.openclaw.ai/tools/apply-patch.md` 4,785 B / `d57de7c8f067`，2026-11-18 实拉）
+
+- **（r943A-1）批准的"那个文件"不等于要跑的"这个文件"——绑定必须二次核验**：原文流程是**评审时绑定每个已解析命令段的可执行文件，启动前再核验一次**；受保护的可执行只认**解析后的真实路径身份**，**可写的可执行还要比对内容哈希**；节点侧的身份检查覆盖从本地策略评估到派发的全过程。→ 判据：**审批与执行之间存在时间窗，窗口内换文件＝绕过审批**；凡"批准对象是路径"的地方，执行前都要用真实路径＋内容指纹复核，绑定失败一律拒绝而不是放行。**提升层**：工具（执行安全）。
+- **（r943A-2）安全白名单的单位是"参数结构"，不是"命令名"**：`safeBins` 只收 **stdin-only** 的流过滤器（默认 `cut`/`uniq`/`head`/`tail`/`tr`/`wc`），并且**拒绝位置参数与路径样 token**、执行时把 argv 当**字面量**（不 glob、不展开 `$VARS`）；必须从**可信目录**解析（默认仅 `/bin`、`/usr/bin`，`PATH` 条目**永不自动信任**，Homebrew/usr/local 等要显式加入）。原文明确禁止把**解释器/运行时**（`python3`/`node`/`ruby`/`bash`/`sh`/`zsh`）放进 safeBins，`awk`/`sed`/`jq` 因语义无法证明"仅 stdin"而**永远拒绝**。→ 判据：**"这条命令看起来无害"不算理由**，能读文件、能执行子命令、能加载代码的一律走显式白名单＋人工审批。**提升层**：工具（权限设计）。
+- **（r943A-3）校验器不能变成"文件存在性预言机"**：原文的设计取舍值得抄——argv 校验"**depends only on the argument structure (no host filesystem existence checks)**"，理由正是"**prevents file-existence oracle behavior from allow/deny differences**"。→ 判据：**同一个非法请求，若目标存在与不存在给出不同结果，校验器本身就成了探测工具**；安全校验应保持"只看结构、不碰环境、零副作用"。这条同样适用于我们自查脚本与接口鉴权：**先校验格式，再谈存在性，别把两者混在一个返回里**。**提升层**：模型（安全推理）。
+- **（r943A-4）containment 四层各管一段，改一层不等于收敛；核验要看最严那层**：①`tools.exec.applyPatch.workspaceOnly`（host 默认 **false**，即默认允许工作区外路径）；②`tools.fs.workspaceOnly`（**独立生效**，清掉一个另一个仍在）；③**会话权限模式**（显式覆盖前两者：`full` 取消、`guarded`/`workspace` 收敛、`read-only` 直接不暴露该工具）；④**required roots 与沙箱边界**（**任何模式都压得住，连 `full` 也抬不掉**）。原文点睛："**Setting `tools.exec.mode: "full"` does not lift the `apply_patch` workspace boundary**"。→ 判据：**"我以为已经限制住了"要回答的是"四层里最严那层是什么"**；只想改一层就当收敛完成，是典型的假绿。**提升层**：工作流（边界核验）。
+
+## r948A · 事实核验五条：证据是原件的不可变描述符 · 引用回原文而非复制 · 上传与引用分两步 · 证据迁移先预览 · 读取预算下身份不裁（来源：OpenClaw 官方《Knowledge evidence files》`docs.openclaw.ai/plugins/knowledge/evidence.md` 5,956 B / `fea409f27429` +《Knowledge tools》`docs.openclaw.ai/plugins/knowledge/tools.md` 25,115 B / `51fc15eb0035`，2026-11-18 实拉）
+
+- **（r948A-1）证据是"原件 + 不可变描述符"，ID 由路径、内容哈希、来源归属共同决定**：每条来源保留**原始文件**，描述符含 retained path、**SHA-256**、origin attribution、可选 filename/media type/size；记录用 **descriptor ID** 引用，可加**行区间**（inclusive）、**精确引文**、**引用专属 attribution**；**无证据条数上限、无来源长度上限**；**页面可以没有证据，claim 与 relationship 必须有**；因为路径与来源归属都参与 ID，**相同字节来自不同来源仍是两个来源**；字节被改动或脱敏必须**新描述符**。→ 判据：**"同一份文件"要按来源判，不按字节判**；共享同一份原文不等于共享同一条证据。**提升层**：工作流（核验）。
+- **（r948A-2）引用是定位器不是副本；摘要不构成访问权**：引用解析发生在**分区授权之后**，descriptor 的摘要是**身份**不是访问凭据——"复制一条记录并不复制它的来源"；`knowledge_evidence_read({id, path, sha256})` 读留存原文段落，可带 `startLine`/`endLine`，返回段落与行区间；分页延续用 `nextCursor`，且**续读必须带同一 id / path / hash**。→ 判据：**"我能引它"与"我能读它"要分开验**；核验结论必须能落回到可复读的原文段落。**提升层**：工具。
+- **（r948A-3）上传与引用是两步，中间失败会留孤儿原件**：`knowledge_attach_file` 要 **filePath + 观察到的 sha256 + 新 request UUID + filename + attribution + 观察到的 expectedVaultId**，只接受宿主工作区内**常规文件**（pinned 时限 `fsPolicy.root`），**拒绝符号链接/硬链接**、沙箱路径与 operator 动作，也不授予任意 Gateway 文件访问；`knowledge_attach` 按 **≤48 KiB 解码**顺序分块，分块 journal 进 `state.sqlite`，重试比对 **offset / hash / size / final flag / metadata**——**分块大小限的是一次调用不是文件**；最终块安装完整原件且**不覆盖已有文件**；**上传不发布页面**，要再用 `knowledge_save_page` 的 `attachments` 追加（revision 检查仍生效）；**失败或丢弃的页面保存不删已上传原件，也没有自动附件 GC**。→ 判据：**"已落库"≠"已引用"**；孤儿原件要靠显式盘点，不能指望系统回收。**提升层**：工具。
+- **（r948A-4）证据集迁移是"换表示"，不是"清证据"**：`knowledge_reconcile_evidence` 需要精确 **vault / ontology fingerprint / revision / hash / request UUID / reason**；先读整页 + Timeline + annotations + 相关原文段落；先 `dryRun: true` 选 `compact` 或 `expanded`（只改表示形态时省略 `evidence`），**预览不发布任何东西**，看字节与关联计数；要替换 active 页的支持集，必须给出**审阅过的完整 evidence 集合**，**历史 Timeline 语句与当前 State 都要保住**，annotation 证据自动跟随；原文明确 **"不要因为正文不再提到某来源就删它"**；应用时 `dryRun:false` + 同一套当前前置条件，正文、无关元数据、源文件、描述符、其他记录、旧修订**全部保留**；claim/relationship 的支持关系走 corrections / annotate，**不走这个工具**；**没有自动批量迁移、引文裁剪或来源删除**。→ 判据：**证据迁移的默认是"换形态、留全集"**；裁剪与删除永远显式且不可批量。**提升层**：工作流。
+- **（r948A-5）读取有响应预算，但身份字段永不裁、省略必须可枚举**：列表行只给 **id + revision + 哈希前 16 位**，而这已够用作写栅栏——`expectedHash` 接受完整哈希或**≥16 位小写前缀**，更短直接拒；`knowledge_record` 的 `maxChars` 默认 **12,000** 只压缩正文，**身份与元数据永不裁**；`includeEvidence` 给定位器+短摘录共 **4,000 字符**，`evidenceOffset` 每响应 **20 条**；**跨块要比较 hash，记录变了就重头读**，**绝不用不完整正文替换整页**；为塞进预算而略掉的证据在 **`omitted`** 里点名。→ 判据：**分页读的完整性靠 hash 校验，不靠"读到末尾"**；"省略了什么"必须能列出来，否则等于悄悄改内容。**提升层**：工具。
+
+## r954A · 审查证据五条：审查器必须在同一沙箱且自身只读 · 审查者不拿宿主上下文 · findings 即完成且不许换引擎 · 补丁要写成可判定前置条件 · 本地检查≠线上健康（来源：OpenClaw 官方《Auto Review》`docs.openclaw.ai/tools/autoreview.md` 5,954 B / `65b745f8159f`、《apply_patch tool》4,785 B / `d57de7c8f067`、《Inspect and diagnose plugins》11,107 B / `3fb180e7262b`，2026-11-19 实拉）
+
+- **（r954A-1）审查器必须跑在"被审对象的同一沙箱"里，而且它自身必须只读**：`autoreview` 由 helper 在**调用会话的沙箱内**捕获并复核仓库改动，评审器经**受限的 `openclaw agent exec`** 运行，完整输出回传给同一 helper 做校验。资格审查很硬：**仓库本地的同名 `autoreview` skill 不合格**（必须是当前官方包，装在 `~/.agents/skills` 或受管安装/技能库，且自定义 state 目录下 `~/.agents/skills` 不被发现）；**SSH 沙箱的文件上传不算只读挂载**；**用 mounts/tmpfs 覆盖该包也视为不可用**；**原包不能通过 guest 工作区或挂载可写，可写的 original 或 copy 别名都取消资格**（安装器符号链接可接受，前提是目标在宿主或只读）。→ 判据：**审查结论的可信度来自"审查器自己没被改"，不是来自它自称在审**。**提升层**：工具/工作流。
+- **（r954A-2）审查者拿不到宿主上下文，这是设计不是缺陷**：评审器得到**空私有工作区、无宿主工具、无选中 skills、无注入的 workspace 上下文**，provider 凭证留在宿主；**沙箱输出无法提供宿主配置、凭证、可执行路径或运行时授权**；也不允许用宿主 Git 操作替代沙箱里 staged/unstaged/untracked 的真实状态。→ 判据：**审查者的信息面越小，结论越可复用**；把宿主环境递给它，等于让被审对象替自己作证。**提升层**：工作流。
+- **（r954A-3）"有 findings"是完成，任何执行异常都不许换引擎、不许静默截断**：**findings 就是一个已完成的审查**；`failed / interrupted / oversized / mismatched / incomplete` **一律是 error，且绝不触发另一个引擎**；报告与状态超过 **8 MiB** 显式失败并给"拆分审查"诊断，**findings 与保留的 provider/pass 报告绝不被静默截断**；超时是**每 pass** 的限制，整体受发起轮次的生命周期与 Stop/权限撤销约束。→ 判据：**"换个模型再审一遍"不是补证，是把第一次审查作废**；要么拿到有效报告，要么如实报 error。**提升层**：模型/工作流。
+- **（r954A-4）补丁要写成"可判定的前置条件"，别只写内容差异**：`*** Add File:` 与非自身的 `*** Move to:` **要求目标路径不存在**——要替换就**在同一次补丁里先 delete 再加/移**；`*** Move to:` 必须紧跟在它的 `*** Update File:` 头行之后；`*** End of File` 标记该 hunk **跑到文件末尾**（仅 EOF 追加时用）；工作区内**更新可以跟随目录别名**，但**新增与移动到新文件拒绝别名父目录**，删除末级符号链接只删链接本身，经别名 move 到同一文件按原地更新处理。→ 判据：**"改错文件"多数不是内容写错，是存在性/路径前提没写成条件**。**提升层**：工具/工作流。
+- **（r954A-5）"本地检查通过"不等于"线上健康"，三种诊断的证据强度不同**：`plugins inspect` 默认**不 import 运行时**，只报元数据快照（`enabled/disabled/error` 是快照标签，不是"模块已加载"）；加 `--runtime` 才加载模块，且结果标 `inspectionScope: "cli"`——**只代表这个 CLI 进程的加载**，**不代表 Gateway**；Gateway 状态要另查 `plugins.list` RPC（JSON 里另存 `gatewayRuntime`，不可用为 `null`）。`plugins doctor` 加载模块但**不激活、也不查询运行中的 Gateway**，通过后仍须 `openclaw health` 看运行时隔离与回退。→ 判据：**配置检查 / 本地模块加载 / 线上运行时是三层证据，任何一层都不能替另一层背书**；报告"已通过"时必须写明是哪一层通过。**提升层**：工具/工作流。
+
+## r1051B · 证据按"人真的投入了什么"加权，而不是按是否被编辑收录（来源：github.com/mvanhorn/last30days-skill README 36,604B / `c169817a7a9a`，2026-12-03 r1051B 本轮实拉真文；逐串命中 `A Reddit thread with 1,500 upvotes is a stronger signal than a blog post nobody read` / `A TikTok with 3.6M views tells you more about what's culturally relevant than a press release` / `Polymarket odds backed by $66K in volume are harder to argue with than a pundit's guess` / `The synthesis ranks by what real people actually engaged with. Social relevancy, not SEO relevancy.`）
+- **★权重来自"注意力与真金白银"，不是来自是否被索引**：**1500 赞的帖子 > 没人读的博客；360 万播放 > 新闻稿；6.6 万美元成交量的赔率 > 评论员猜测**。→ 判据：**给证据排序时先问"有多少人为此付出了注意力/钱"**；SEO 排名、是否被大站转载、措辞是否权威，都是弱信号。对"某话题现在到底怎样"这类问题，**互动量是可量化的置信度代理**。
+- **★不同来源回答不同问题，不能互相替代**：社交源给"无滤镜观点+票数"，视频给"长内容里可引的原话"，预测市场给"概率"，代码托管给"提交速度/发布记录"。→ 判据：**多源不是为了凑数投票，而是各补一个维度**；用博客替代论坛会丢掉反对意见，用新闻稿替代播放量会丢掉真实接受度。
+- **提升层**：工作流（证据加权与来源分工）/ 可复用 Skill（"参与度即权重、来源各管一维"）。触发词：upvotes 权重、views vs press release、Polymarket volume、social relevancy not SEO、engagement signal。
+
+## r1051B · "秘密信号"只在反常或未发布时才成立：专利与招聘页是弱证据，不是预言（来源：同上 last30days README；逐串命中 `A filing becomes a Patent Secret Signal only when it is out of character for the company or describes something it has not shipped or announced` / `roles that hint at something unannounced become Jobs Page Secret Signals`）
+- **★弱信号的成立条件要写死**：专利**只有在"对公司反常"或"描述尚未发布/宣布的东西"时**才算信号；招聘岗**只有"暗示未宣布之事"时**才算。→ 判据：**默认把专利/招聘当噪音**，只有满足反常性或"未发布"两个条件之一才升级为证据；否则一家公司每月几十件专利会把所有结论都"预测"一遍。
+- **★弱证据只能做"值得一查"的线索，不能直接下结论**：它们的价值是**给假设排序**，不是证明假设。→ 判据：报告里把这类信号单列并标"推测"，与已发生事实分开；要升级为结论，必须再找到发布记录、采购/合作公告等直接证据。
+- **提升层**：工作流（弱信号门槛）/ 可复用 Skill（"反常或未发布才算信号"）。触发词：Patent Secret Signal、out of character、not shipped or announced、Jobs Page Secret Signal、弱证据只做线索。
+
+## r1081A · 来源状态账：八个失败态都不等于"没有"，计数也不等于结果（来源：GitHub `mvanhorn/last30days-skill`·`skills/last30days/SKILL.md` v4.9.0（SHA `2b8f766f201ca240f87cf7601aee405863ad66a1`），2026-12-04 r1081A 一手实拉；逐串命中 `no-results` means clean completion with zero matches / `partial`, `rate-limited`, `auth-failed`, `unreachable`, `timeout`, `schema-drift`, `skipped-unconfigured`, and `error` do not establish that a source was quiet / Never say "nothing on X/Reddit/YouTube" for those states / The footer has counts, not outcomes）
+
+- **★否定结论只允许建立在 `no-results` 上**：只有"干净跑完且零命中"才能说这个源没有内容；`partial / rate-limited / auth-failed / unreachable / timeout / schema-drift / skipped-unconfigured / error` 八种状态全都属于"没覆盖到"，不能支撑"没有"。→ 判据：**"没搜到"与"没搜成"是两种证据**——把限流、鉴权失败、超时写成"该平台无讨论"，是把缺口洗成了结论。**提升层**：模型（否定结论的成立条件）/ 工作流（来源状态台账）。
+- **★来源计数是产量，不是结果**：footer 里的条目数只说明返回了多少条，不说明每个源成功还是失败；必须逐源读 `Partial Coverage` 与 `source_status`，不能用"10 源 200 条"掩盖其中 8 源被限流或鉴权失败。→ 判据：**总数好看时最容易漏掉覆盖缺口**；报告里按源列"成功/零命中/失败态"三列，失败态单独标"未覆盖"，不折算成零。**提升层**：工具（状态字段）/ 可复用 Skill（报告覆盖度模板）。
+
+## r1081A · 一手证据优先：本人发言是一等证据，互动关系在零赞时也成立（来源：同上 SKILL.md；逐串命中 `First-Party Posts are First-Class Evidence` / weigh the subject's own `from:{handle}` posts as primary signal / `interaction:→@handle` denotes the subject's reply/mention and is a relationship signal even at near-zero engagement / Do not substitute third-party coverage for the subject's available voice / if identity is uncertain, say so）
+
+- **★研究人或组织，先取本人/官方在窗口内的原话**：第三方报道只能补充，不能替代当事人可获得的发言；要说"本人安静"，必须拿出"已检查且窗口内无帖"的证据，否则列出未检查的源。→ 判据：**用别人的转述代替本人声音，等于把二手解读当一手事实**。**提升层**：工作流（取证顺序）/ 模型（证据层级）。
+- **★互动是关系信号，不按热度过滤**：`interaction:→@handle`（本人的回复或提及）即使接近零赞也说明真实关系；排序可以按投入度，但关系边要单列，不能因为互动量低就丢掉。反过来，任何一条无法确认是同一人的内容都不得采用，宁可标"身份未核实"。→ 判据：**热度决定"多少人看见"，互动决定"谁和谁有关系"**——两者混在一张榜里会同时误判影响力与关系。**提升层**：工作流（关系边单列）/ 可复用 Skill（人物研究取证表）。
+
+触发词：source_status、no-results、partial coverage、rate-limited、auth-failed、schema-drift、skipped-unconfigured、计数不是结果、否定结论、first-party、from:handle、interaction:、关系信号、身份未核实。
+
+## r1101C · 引用核验先用零成本逐字闸门拦三类假引用；判断题默认驳回、外部知识不可采信、足额支持要四要素齐（来源：raw.githubusercontent.com/tonydzi/verbatim-citation-gate/master/README.md 19,596B `aa45a958431d`，2026-12-05 r1101C 一手 raw 实拉；逐串命中 `fabricated` / `a frankenquote — every word is real, but the sentence was stitched together` / `misattributed — a real quote lifted from a different document` / `A judge model ... waves all three through` / `the match is contiguous, not bag-of-words` / `Default-refute` / `Outside knowledge is inadmissible` / `Full-strength support` / `If the judge's output does not parse it fails closed` / `A found verdict only means the words exist in the document. It does not mean the claim is true.`）
+
+- **★引用先过确定性逐字闸门（零 token、零依赖），只把"真存在但够不够"的少数送模型**：归一化折叠大小写、弯引号、破折号与空白（数字与 `%` 保留），用**连续子串**而非词袋匹配。三类必须分开判：`fabricated`（原文没有）、`frankenquote`（每个词都真但句子是拼的）、`misattributed`（真引用来自另一份文档）——后两类正是 LLM 判断题最容易放过的，因为它们"读起来很支持"。→ 判据：**先问"这句话在不在"，再问"它撑不撑得住"**——把可确定性判定的事交给正则，模型只处理真正需要判断的残余；`found` 只证明词在文中，不证明论断为真，这两层结论不能合并。与 §r948A 引用回原文分工：那条管证据指向不可变原件，本条管**指向之后先做逐字校验**。→ **提升层**：工具（闸门）/ 工作流（分级核验）。触发词：逐字闸门、frankenquote、张冠李戴、连续匹配非词袋、found 不等于真。
+- **★判断题三条硬规则：默认驳回（起始判"不支持"，引用自己挣到 supports，平局算不支持）／外部知识不可采信（世界上真 ≠ 本文撑得住）／足额支持要人群、方向、量级、确定性四项一致，否则最高只给 `partial`**（子群→全体、相关→因果、"可能"→"确实"三者都只能降级）；判断题输出解析不了就 **fail closed**，绝不算支持。→ 判据：**模糊判断要预设"不支持"才有鉴别力**——默认通过等于橡皮图章；四要素是把"感觉够"拆成可逐项反驳的清单；fail-closed 是因为"解析失败"最容易被当成"没意见"。→ **提升层**：模型（判断纪律）/ 可复用 Skill（核验提示词）。触发词：default-refute、默认驳回、外部知识不可采信、足额支持、四要素、partial 封顶、fail closed。

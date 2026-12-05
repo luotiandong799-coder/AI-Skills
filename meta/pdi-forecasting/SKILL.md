@@ -8,11 +8,13 @@ version: 1.42.0
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
 > 方法论实拉自 2026-11-07 WebSearch（真实可核验）：judgmentcallpodcast.com（Tetlock/IARPA ACE、超预测 Brier≈0.14）、duelduck.com（五步框架、基率先行、单因素调整上限 10–15pp）、predictionmarketsindex.com（超预测者 Brier 0.166 vs 普通 0.259）、soul-atlas.github.io/souls/superforecaster（Tetlock 序列/似然比/参考类/Pre-Mortem）、xueqiu.com（费米化/双视角/贝叶斯更新/Brier 闭环）。
+
 ## 一、何时用
 - 用户要"评估可能性 / 押个概率 / 会不会发生 / 何时发生 / 量级多大"。
 - 需要把"云状问题"（战略、市场、项目风险）拆成可结算的判断。
 - 情景推演、风险预判、对某结论标注置信度。
 - **不适用**：需要执业资质的高风险结论（医疗/法律/重大投资）→ 只做概率整理，交有资质方；纯事实查询；已确定的历史事实。
+
 ## 二、超预测五步法（核心流程）
 
 | 步 | 动作 | 要点 |
@@ -266,9 +268,11 @@ Rethink Priorities《Types of specification problems in forecasting》（Juan Gi
 - **未采纳**：NN5 的 Lazy Learning / 去季节化 38/39 数值与 Friedman test、MIMO-ACFLIN SMAPE 20.28%、2025 盐度各点 SMAPE 区间、DIRMO 分块参数、Seq2Seq encoder-decoder 结构与四种策略训练成本表 —— 属 benchmark 数值、模型实现与成本工程，不迁移为通用判据。
 
 ## 十六、强调特定结果时的评分规则：加权必须保适当性，否则诱发对冲（r758C · 2026-11-16 实拉；正文下沉 `references/down_PDI_r758C_强调结果加权评分.md`，零丢失）
+
 ## 十七、回测验证协议：purge/embargo + CPCV + PBO（r762C · 全文下沉）
 
 > 三漏（标签重叠/序列相关/一条历史路径）、purge≥标签视界与 embargo≥特征记忆且预处理只在训练折 fit、CPCV 的 φ=(k/N)·C(N,k)（splits≠独立路径）、PBO+Deflated Sharpe 计试验数四独点，全文见 `references/r762C_回测验证协议.md`。本节仅留路由，以该 references 为准。
+
 ## 十八、事件型预警评测：异常是区间不是点，point-adjustment 能让随机探测器拿高分（r766C · 2026-11-19 实拉，≥2 独立域交叉）
 
 > 与 §十三（题面可结算性）/ §十七（回测防过拟合）分工：那两节判「题能不能结算、模型是不是选出来的」；本节判**预警/异常检测器本身怎么评分**——异常是持续区间，逐点 P/R 与 point-adjustment 都测错对象。VOI/EVPI 已在 `meta/di-decision-tradeoff` §八/§十五落地本体（四把尺、门槛阶梯），本轮按去重铁律**不在 PDI 重述**，只处理预警评分。
@@ -299,6 +303,7 @@ Rethink Priorities《Types of specification problems in forecasting》（Juan Gi
 ## 十九、专家概率引出：分位数法与结构化启发协议（r770C · 2026-11-19 实拉，≥2 独立域交叉）（全文见 `references/down_PDI_r770C_专家概率引出.md`，零丢失）
 
 本节全文已下沉至 `references/down_PDI_r770C_专家概率引出.md`，摘要：保留主题标题与关键判据，详情查存档文件。
+
 ## 二十、预测组合的场景依赖：组合之谜有一半是「没先判场景」
 
 > r774C（2026-11-19）实拉。§七管「用哪把尺评分」、§九管聚合器选型（logit 单参数为何胜过复杂加权）。本节补更前置的一层：**在选任何组合方法之前，先判这些候选预测到底可不可能被超越**——这是 Qian 等对 forecast combination puzzle 的场景化解释，§九只用「估计误差」一因解释，本节补上另一半。
@@ -326,23 +331,28 @@ Rethink Priorities《Types of specification problems in forecasting》（Juan Gi
 - **失败与降级如实登记**：Elliott & Liao 与 Tinbergen 两篇 PDF 仅取 WebSearch 索引摘要/页面逐字，未逐页核 PDF 全文（WebFetch 对 PDF 返回 non-text resource），按摘要口径登记；Bates & Granger 1969 原论文未直读，最优权重定义经 Tinbergen 转述；Smith & Wallis 2009 经 Qian 与 Lirias 转述，不冒充直读原论文。
 - **判非**：窄串全库 `SKILL.md` 精确扫描 —— `combining for adaptation` / `combining for improvement` / `mAFTER` / `discard some` **全 0 命中**；`forecast combination puzzle` / `简单平均` 在 §九（r746 聚合器选型）已命中——故本轮**换道**取 §九未覆盖的「CFA/CFI 场景区分 + 估计误差互补论证 + mAFTER 把 SA 当候选」正交子面，不重述 §九「logit 单参数 vs 复杂加权/偏差校正与极端化分栏」。按 rules/07 四态判「**优＝加厚现有 `meta/pdi-forecasting`**」。TI 模块 r769(OI/EI/SI)/r768(AI/VI/DI) 六模块结论不复用；A/B 两轮结论亦不复用。豆包自留地 WB 0 落地。
 - **未采纳**：AFTER/mAFTER 算法的逐步实现与损失界证明、CFA/CFI 的统计判别检验公式、Bates-Granger 协方差矩阵估计细节、密度组合的 linear opinion pool 展开 —— 属专项统计实现，不迁移为通用判据。
+
 ## 二十一、校准诊断不能被聚合评分替代：PIT 只是入口，条件校准才是硬门（PDI · r778C 2026-11-20 实拉，全文见 references/r778C.md）
 ### 21.1 ★严格适当评分只能排序系统、不证可信/校准：评分栏与校准诊断栏分列，评分排名不单独当可信证据（接 §7.1/§16）。
 ### 21.2 ★PIT 平坦/独立只是弱校准：U 形太窄/驼峰太宽/倾斜系统偏差，须按 horizon 与 regime 分层；弃 ECE 改 CORP(PAV+90%带)+MCB(零 iff 校准)+DSC 分力；校准声明须写明是哪一层。
 ### 21.3 ★按已发生高影响事件筛样本画 PIT 会让校准系统也显失准（forecaster's dilemma）：正解 cPIT `G(x)=[F(x)−F(t)]/[1−F(t)]`，且 cPIT≠普通 PIT 右侧 bins；条件校准轴另有分组损失 GL(p)，与 ECE 边际轴正交。
 ### r778C 来源与判非（arXiv2209+2108+omni+bohrium 四域逐字；全文见 `references/r778C.md`）｜**判重**：评分/校准诊断补正交子面，豆包自留地 WB 0 落地。
+
 ## 二十二、MCMC 收敛诊断：R-hat/ESS 是预测生产链的前置门禁（PDI · r782C 2026-11-20 实拉，全文见 references/r782C.md）
 
 > R-hat split+rank-normalize 与 folded 取 max、bulk/tail ESS 三项达标、`lp__` 全局收敛、诊断只验失败不证收敛（Stan 官方逐字），全文见 `references/r782C.md`（30 行）。本节仅留路由，以该 references 为准。
+
 ## 二十三、多变量概率评分：ES 测整体、VS 测相关，两者互补不可只报一个（PDI · r786C 2026-11-20 实拉，全文见 references/r786C.md）
 
 > ES=CRPS 高维推广严格适当但相关误设判别力有限、VS 显式测相关仅适当非严格、p 与 h_ij 事前冻结、DM 检验 + skill score 正向，全文见 `references/r786C.md`（34 行）。本节仅留路由，以该 references 为准。
+
 ## 二十四、pinball 评分与分位数交叉：单点分位不等于全分布，尾部外推不可信（PDI · r790C 2026-11-22 实拉，全文见 references/r790C.md）
 > 逐字、四域来源与判非见 `references/r790C.md`；本节只留三条可执行判据。
 ### 24.1（r790C-1）★pinball 是分位严格适当尺：minimizer=条件 τ 分位、非对称惩罚 τ 与 1−τ、τ=.5 退化为 MAE 半；newsvendor 最优订量=`cu/(cu+co)` 分位，业务比率直接点名报哪个 τ。
 ### 24.2（r790C-2）★mean pinball 必配经验覆盖与气候基线 skill score：coverage gap>5pp 判系统偏差、quantile sweep 无明显极小说明瞄准了别的分位、skill≤0 不如气候态；结算栏写 τ+n+mean pinball+MAE/RMSE+经验覆盖+skill，单点分位好不代表全分布好（全分布转 §十 CRPS）。
 ### 24.3（r790C-3）★分位数交叉 q90<q80 会静默破坏下游 CRPS/覆盖：单调参数化/联合拟合优先、事后排序是权宜；极端分位无尾部数据即外推、不可与中心同置信度报；边际分位非联合分布、跨期决策要场景路径（§二十三）。
 ### r790C 来源与判非（MetricGate+PraveenTN+r-statistics+marketmaker 四域逐字；全文见 `references/r790C.md`）｜**判重**：pinball/分位数交叉本体 0 专节（§十仅点名），按四态判「增＝加厚现有」；豆包自留地 WB 0 落地，与 r789/r788/r787 九模块及 A/B 两轮不复用。
+
 ## 二十五、Split conformal 的构造与有限样本可认证上限（PDI · r794C 2026-11-22 实拉，全文见 references/r794C.md）
 > 与 §十 r734A / §十一 r737C 分工：那两章管「覆盖率的评分（与宽度联合，Winkler/PICP）」与「保证的作用域（边际 vs 条件、子群覆盖）」；本节管「一个 conformal 预测集到底怎么构造、小样本能承诺到什么水平」——构造机制层，逐字与四域来源见 `references/r794C.md`。
 ### 25.1（r794C-1）★四步构造与 qhat 的 (n+1) 有限样本修正
@@ -352,14 +362,17 @@ n=8 残差排序 {0.2,0.3,0.4,0.5,0.6,0.8,0.9,1.1}，α=0.125 时 k=⌈9×0.875�
 ### 25.3（r794C-3）★坏预测器付宽度不付有效性；conformal set ≠ 置信区间/置信分数/温度校准
 「A bad predictor pays in the width of the set, never in the validity of the coverage」——保证把模型无知从正确性换算成集合大小；所有有效方法都达到目标覆盖，竞争在集合多小。set size 是信号：APS/RAPS 用累计概率让集合随难度变、CQR 在噪声大处变宽、Mondrian 每类单独 qhat。三类区分：置信分数是无保证的单数；温度缩放改善分数匹配但不自带覆盖；统计置信区间描述总体参数（如均值）的不确定性，conformal 集描述单个新结果落在何处。校准集须来自部署数据且漂移时刷新，否则 exchangeability 不成立（Ultralytics 逐字）。
 ### r794C 来源与判非（逐字、四域来源见 `references/r794C.md`）｜**判重**：split 构造（qhat 修正/可认证上限/三类区分）在 PDI 本体 0；§十 r734A 管 width×coverage 评分、§十一 r737C 管边际 vs 条件覆盖作用域，本条补构造机制层，明确交叉引用不重述；豆包自留地 WB 0 落地，与 r793/r792/r791 九模块及 A/B 两轮不复用。
+
 ## 二十六、层级预测协调：分别预测各层会加总不一致，协调是投影不是归一化（r795M · 全文下沉）
 
 > `SGS=S` 与 `ỹ=SGŷ` 一致性判据、OLS/WLS/MinT/MinT-shrink 按 W 结构分族、概率协调须验分布线性约束、FPP3 + JASA 114(526) + arXiv:2103.11128 三一手逐字与判非（含抓错论文登记），全文见 `references/r795M_层级协调.md`。本节仅留路由，以该 references 为准。
+
 ## 二十七、校准诊断：可靠度图读方向、ECE/MCE 与 held-out 分箱稳健性（r796M · 全文下沉）
 
 > `conf_b`/`acc_b` 分箱方向判据、`ECE=Σ(n_b/N)|acc−conf|` 与 `MCE=max|acc−conf|` 同时报、Murphy 三项 `REL−RES+UNC`、分箱数敏感性 M∈{10,15,20} 与 scikit-learn/Nixon2019/Guo2017 一手逐字与判非，全文见 `references/r796M_校准诊断.md`（25 行）。本节仅留路由，以该 references 为准。
 
 > Croston/SBA/TSB 三独点（两分量分解·ADI/CV²四象限·TSB与MASE/RMSSE口径）全文见 `references/r799C_Croston间歇需求.md`（17 行）。本节仅留路由，以该 references 为准。
+
 ## 二十九、ETS 指数平滑状态空间：把点预测升级为可自动选模+给区间的统一框架（r803C · 全文下沉）
 
 > E/T/S 三成分 30 变体与 α/β/γ 约束、状态空间化带来的似然/AIC 自动选模/预测区间、ETS vs ARIMA 靠滚动起点 CV 选型与残差诊断，全文见 `references/r803C_ETS指数平滑状态空间.md`。本节仅留路由，以该 references 为准。
@@ -445,6 +458,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 ## r851A · PELT 变点检测（全文下沉 `references/r851A_PELT变点检测.md`）
 
 PELT 剪枝掉"未来永不可能最优"的候选点求带惩罚最优分割，平均 O(n) 全局精确最优（vs binary segmentation 近似）；β=2log n 对应 BIC、β=2 对应 AIC，过低误报过高漏检须 penalty sensitivity。与 §r808C CUSUM 分工（在线监控 vs 离线全段分割）。
+
 ## r864B · Conformal Prediction（全文下沉 `references/r864B_Conformal预测区间.md`）
 
 Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是有限样本保证关键；保证是边际/平均覆盖非条件覆盖（小值99.1%/大值66.1%）；时序用序列切分保可交换性、漂移用 adaptive conformal 调 α。与 §r851A PELT 分工：PELT 离线定位变点，conformal 套覆盖区间。
@@ -454,11 +468,14 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 加权区间调度按结束时间排序 + OPT(j)=max{OPT(j−1), w_j+OPT(p(j))}，贪心对加权版可任意坏须用 DP；最优停止用 α/β 边界判「再观察还是拍板」，同秘书问题族。预测给分布、调度/停止把分布变成行动决策。全文见 `references/r877C_加权区间调度与最优停止.md`。
 
 ## r880C · 粒子滤波 / SMC（全文下沉 `references/r880C_粒子滤波SMC.md`）
+
 ## r885C · 卡尔曼滤波 KF（全文下沉 `references/r885C_卡尔曼滤波.md`）
 
 ## r889C · 临界慢化与早期预警信号：临界点前「恢复变慢」留下 AR1↑/方差↑ 足迹（PDI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r889C_临界慢化早期预警.md`）
 > 独点 1-3 + 来源判非全文已下沉 `references/r889C_临界慢化早期预警.md`（含 Scheffer2009 统计足迹/IOP 诚信边界/报四件与 PELT·conformal 分栏），零丢失。
+
 ## r892C · STL 季节分解（全文下沉 `references/r892C_STL季节分解.md`，含四优势/两窗口/robust/不自动日历效应）
+
 ## r894C · TBATS 复杂季节性预测：三角傅里叶把长周期/非整数季节压成少量谐波（PDI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r894C_TBATS复杂季节性预测.md`）
 **独点1** TBATS=Trigonometric seasonality+Box-Cox+ARMA errors+Trend+Seasonal（De Livera/Hyndman/Snyder 2011 JASA 106(496):1513-1527）。ETS/ARIMA「CANNOT handle」复杂季节的根因「Too Many seasonal components lead to over-parameterization」；BATS 每季需 m_i 个 seed state 长周期 intractable、「DOES NOT solve the complex seasonality problem」。适用=多重（每小时 24/168、每日 7/365.25、半小时 48/336）+非整数(365.25)+长周期/双历法。与 §r892C STL（分解非预测区间）、§r830C Holt-Winters（单季）、§r820C ARIMA（单整季）分工。
 **独点2** 季节分量傅里叶对 `s_t^(i)=Σ_j[s_{j,t}cosλ_j+s*_{j,t}sinλ_j]`、`λ_j=2πj/m_i`，谐波上限 k_i=m_i/2(偶)/(m_i−1)/2(奇)；「most seasonal components will require fewer harmonics」⇒参数量 O(k)≪O(m)、可建非整数频率。实证 seed states BATS52 vs TBATS `2×5=10`。Box-Cox 稳定方差(需正值)、ARMA(p,q) 抓残余短期自相关、阻尼 φ 衰减长期趋势；AIC 自动选 λ/ARMA 阶/阻尼/谐波/是否趋势。识别式 TBATS(ω,φ,p,q,{m₁,k₁},…)。
@@ -470,3 +487,56 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 **独点2** 完整建模链（逐字公式，多域交叉一致）：①1-AGO 累加生成 `x⁽¹⁾(k)=Σᵢ₌₁ᵏ x⁽⁰⁾(i)`，把非负/摆动序列转成非减递增、弱化随机性（累加越多随机性越弱、多次累加多可用指数曲线逼近）；②白化方程 `dx⁽¹⁾/dt + a x⁽¹⁾ = u`，灰微分方程 `x⁽⁰⁾(k)+a z⁽¹⁾(k)=u`，背景值 `z⁽¹⁾(k)=½[x⁽¹⁾(k)+x⁽¹⁾(k−1)]`（相邻均值）；③最小二乘估 `[a,u]ᵀ=(AᵀA)⁻¹AᵀB`，A 列为 `−z⁽¹⁾(k)` 与 1、B 为 `x⁽⁰⁾(2..n)`；④时间响应 `x̂⁽¹⁾(k+1)=[x⁽⁰⁾(1)−u/a]e^(−ak)+u/a`；⑤IAGO 累减还原 `x̂⁽⁰⁾(k+1)=x̂⁽¹⁾(k+1)−x̂⁽¹⁾(k)=[x⁽⁰⁾(1)−u/a](1−e^a)e^(−ak)`。a=发展灰数、u=内生控制灰数。
 **独点3** 检验与边界：残差检验 `φ(i)=[x⁽⁰⁾(i)−x̂⁽⁰⁾(i)]/x⁽⁰⁾(i)×100%`，另有后验差检验（方差比 C + 小误差概率 P 定精度等级，灰色预测通用）；改进方向=原始数据序列变换、背景值系数优化、初值修正、首项进入 FGM(1,1)（更充分提取原始序列信息）、GM(1,1)-马尔可夫组合（残差状态转移修正）。局限=只适合近似指数/单调趋势，波动/无规律序列预测差，纯数学外推无区间与不确定性量化——与 conformal/PINBALL 分位评分互补而非替代。报四件=数据是否满足非负近指数/序列长度/背景值与 a·u/残差与后验差等级。
 **来源与判非**：一手1 MDPI Information《Forecasting Electricity Consumption Using an Improved Grey Prediction Model》DOI 10.3390/INFO9080204（搜索结果全文逐字：GM(1,1) 完整建模程序/1-AGO/白化方程/背景值/最小二乘/时间响应/还原式/FGM 改进方向；MDPI 直链变体 404 如实登记）；一手2 武汉大学《加权灰色预测模型及其计算实现》PDF（搜索结果全文逐字：GM(1,1) 白化方程 dx/dt+ax=u、最小二乘 (AᵀA)⁻¹AᵀB、背景值 z=½(x_k+x_{k−1})、时间响应式）；交叉科普中国《灰色预测控制》WebFetch200 全文逐字（灰系统定义/邓聚龙1982/GM(m,n)/AGO/IAGO/适用数据条件）+ 鲁东大学学报 GM(1,1)-马尔可夫 PDF。全库 0 专节；豆包自留地 WB 0 落地。
+
+## 七、评分规则的选择与「同一个分数不能同时当三把尺」（2026-11-08 r706B 实拉）
+
+> 与 §六 分工：§六 用 Brier 分解诊断**病灶**（修校准还是修信号）；本节管**该用哪把尺、这把尺能不能证明结论**，以及校准曲线本身的测量误差。避免「算了个 BS 就宣布校准变好」这类越界。
+
+### 7.1 评分规则是激励设计，不是中性计分器
+
+- **严格适当（strictly proper）** 的定义：期望分在「报出真实信念」时唯一取最优（JMLR 23-0106 原文 "It is strictly proper if inequality (1) is strict unless p = q"；另有定义式 `E_{Y~q}[s(q,Y)] > E_{Y~q}[s(p,Y)]`，"A prediction of p = q is truthful, as the agent simply reports her belief q"）。⇒ **用适当评分规则记账，才使「不装、不迎合、不硬造概率」成为最优策略**；换成命中率/准确率就会奖励把 0.4 说成 1。
+- **Brier 与 log score 惩罚尾部的行为不同**：两者都严格适当，但 Brier 有界（二元 0–1）、log score 在 `p→0` 而事件发生时**发散到 ∞**；metricgate 逐字 "log loss diverges, Brier remains bounded"、"When the cost of overconfidence dominates, log loss is the more discriminating choice"。⇒ **0/1 极端断言的代价用 Brier 会被大幅低估**；本技能 §三 的 0.1–0.9 校准带在高风险题上应配 log score 复核，不能只报 BS。
+- 判据：**选尺先于下注**。结算后再挑对自己好看的分数 = 把评分规则变成可博弈对象；台账必须事先写明本题用哪个规则、为什么。
+
+### 7.2 ★一个分数同时测三件事 ⇒ 不能用它单独证明校准
+
+- scikit-learn 原文逐字："Strictly proper scoring rules … assess calibration (reliability) and discriminative power (resolution) of a model, as well as the randomness of the data (uncertainty) at the same time. **As it is not clear which term dominates, the score is of limited use for assessing calibration alone** (unless one computes each term of the decomposition). **A lower Brier loss, for instance, does not necessarily mean a better calibrated model, it could also mean a worse calibrated model with much more discriminatory power**."
+- ⇒ **BS 变好 ≠ 校准变好**：可能是分辨率涨了压过可靠性恶化。要宣称「校准改善」，必须同时给出分解后的 CAL/REL 分量或可靠性图；单报 BS 的趋势不构成证据（接 §六 三病灶，但结论方向相反：§六 用分解诊断，本条禁止用未分解的分数做结论）。
+- **UNC 由题目难度决定，不是预测者水平**：ScienceDirect 原文 "It is inappropriate to compare forecasts for systems with significantly different UNC values"；BSS = 1 − BS/BS_ref 才把基率难度归一。⇒ 跨题目集/跨周期比原始 BS 排名无意义；要给出同参考基线的 BSS。
+
+### 7.3 可靠性图（校准曲线）自带估计误差，别把图当真相
+
+- **分箱是偏差-方差权衡**：scikit-learn 原文 "a higher number of bins provides a more granular view (less bias), it also requires more data to ensure that each bin has a sufficient number of samples to produce a stable estimate of the fraction of positives (variance)"；`n_bins="cube_root"` 自动取 ⌈n^(1/3)⌉，"For a small number of samples, say 100, it might return slightly too low number of bins"。⇒ **个人预测台账样本少时，校准曲线的每个点都不稳**；必须同时报每箱样本数，箱数少就别下细粒度结论。
+- **空箱与分箱策略**：`calibration_curve` 文档 "Bins with no samples … will not be returned, thus the returned arrays may have less than n_bins values"；`strategy` 有 `uniform`（等宽）/`quantile`（等样本）。⇒ 曲线点数少于箱数不是 bug；混用两种策略画的图不可直接比。
+- **★校准器必须独立于生成预测用的数据**：scikit-learn 原文 "Ideally, the calibrator is fit on a dataset independent of the training data used to fit the classifier … Using the classifier output of training data to fit the calibrator would thus result in a **biased calibrator that maps to probabilities closer to 0 and 1 than it should**"；`CalibratedClassifierCV` 用交叉验证保证无偏。⇒ **用自己那批已结算预测去拟合自己的校准映射，会把概率系统性推向极端**；留一份独立校准集，或至少交叉验证。
+
+### 7.4 落地清单
+
+1. 登记预测时同时写死：本题评分规则（Brier / log）、结算来源与日期、参考基线 BS_ref。
+2. 报告改善前先算三分量；只报 BS 一律标注「未证明校准改善」。
+3. 高风险题（0.1–0.9 带边缘）加算 log score，检查极端自信是否被 Brier 掩盖。
+4. 画可靠性图必带每箱样本数；样本 <100 只作定性参考。
+5. 校准映射用独立集或 CV 拟合，禁止在同一批结算样本上自校准。
+
+## r939C · 预警工程四条：结构化 finding · severity 与 category 正交 · detect/repair 分离 · 修复后定向复检（来源：OpenClaw 官方《Structured health check contract》`docs.openclaw.ai/cli/doctor/health-contract`，2026-11-18 实拉，237,642 B / hash `aafe2be28bc3`；同站 `automation/cron-jobs/troubleshooting` 253,694 B / `01b595589fbe` 为旁证，无新增独立点）
+
+- **（r939C-1）预警项要产出结构化 finding，而不是一段自由文本**：一条 finding 至少带 `checkId`（**稳定 id**，供跳过 / 只跑 / CI 白名单使用）、`severity`（info / warning / error）、`message`（人话问题陈述）、`path` / `line` / `column`（位置）、`fixHint`（下一步具体动作，没有动作要明说）、`category`、`docsUrl`。→ 判据：**没有稳定 id 的告警无法被抑制、去重、加白名单**；它最终只会变成"每天一屏看不懂的报错"，然后被无视。**提升层**：可复用 Skill（告警契约）。
+- **（r939C-2）`severity` 与 `category` 是两根正交的轴：一个是"多严重"，一个是"该多快处理"**：category 取值 `fix-now` / `recommended` / `historical`，且原文明确要求**由产生检查的地方标注，不允许对自由文本事后分类**；缺省时 warning/error 视为需要关注、info 视为建议；`historical` 表示"留存的证据"，**不代表当前是否可用**。→ 判据：**严重 ≠ 紧急**；把历史证据混进"待修列表"会让优先级系统失效。**提升层**：模型（优先级判定）。
+- **（r939C-3）巡检与修复必须拆成两个入口：`detect()` 只在只读巡检（`--lint`）跑，`repair()` 只在显式 `--fix` / `--repair` 跑**：repair 上下文可以带 `dryRun` / `diff`，返回结构化的 `diffs`（配置/文件改动）与 `effects`（服务、进程、包、状态等副作用）。→ 判据：**巡检不许顺手改状态**——"发现问题"的进程与"动手修"的进程分开，才可能做到"先看清楚再动手"，也才可能支持演练与回滚。**提升层**：工作流（巡检/修复分层）。
+- **（r939C-4）修完必须复检，且只复检被修的那几条**：repair 返回 `repaired` / `skipped` / `failed`（省略视为 repaired），skipped/failed 要给出原因并跳过该检查的验证；**成功修复后，doctor 会重跑 `detect()`，范围限定在刚修的那些 finding 上**——如果问题还在，报的是"修复警告"，而不是当成已完成。→ 判据：**"动作执行了" ≠ "问题解决了"**；缺这一步，预警系统会持续累积"以为修好了"的假阴性。**提升层**：工具（验证闭环）。
+
+## r945C · 容量预测五条：额度按"面/键/并发"建模 · 错误形状决定可预测性 · 只算错的不算对的 · 优先级只是有界抢跑 · 合并看准入生命周期（来源：OpenClaw 官方《Rate limiting》`docs.openclaw.ai/gateway/security/rate-limiting.md` 13,490 B / `327af7244423` +《Command queue》`docs.openclaw.ai/concepts/queue.md` 31,190 B / `b3d7e7378044`，2026-11-18 实拉）
+
+- **（r945C-1）容量预测先把"面 → 额度 → 键 → 可否配置"列成表**：各面独立、各有各的键——未认证 WS 握手 **128 个并发槽/客户端 IP**（"a concurrent handshake budget, **not** a requests-per-minute limit"）；失败鉴权 **10 次/60s → 锁 5 分钟**（键是 IP + 凭据类别）；Webhook `/hooks` **20 次/60s → 锁 60s**；控制面写 RPC **30 次/60s/每方法**（键是方法+设备+IP）；ACP 会话创建 **120/10s**（键是 translator 实例）；重启 **30s 冷却**（键是进程）。→ 判据：**把并发预算当速率预算算，预测必错**；建模前先回答"它数的是并发还是每分钟"。**提升层**：工作流（预测建模）。
+- **（r945C-2）能不能预测"多久恢复"，取决于错误里有没有可算的量**：超握手预算返回 **HTTP 503 `Too many unauthenticated sockets`，且不带 `Retry-After`**；而鉴权锁返回 `AUTH_RATE_LIMITED` + `retryAfterMs`（示例 297000）+ `recommendedNextStep: "wait_then_retry"`。→ 判据：**有 `retryAfterMs` 的可以给出明确时间，没有的只能给退避+错峰方案**；对无 `Retry-After` 的 503 编一个等待秒数就是编造。**提升层**：模型（预测精度）。
+- **（r945C-3）只算"错的"不算"对的"，而豁免要按路径逐条核**：只有**错凭据**消耗预算——缺失凭据（根本没带 token）与成功鉴权都不算；成功鉴权一般重置该凭据类计数，但**device token 成功不会清掉 shared-secret 的失败**（反之亦然）；环回默认豁免，但**带浏览器 `Origin` 的 WS 路径上环回豁免永远关闭**（"a malicious page in a local browser is still an untrusted client"），且从环回地址来时按**页面 origin** 记失败。→ 判据：**预测攻击面要问"哪条路径没有豁免"**；"本机所以安全"在带 Origin 的请求上不成立。**提升层**：模型（边界假设）。
+- **（r945C-4）优先级只给"有界抢跑"，且两个队列计数不可混用**：lane-aware FIFO 每条 lane 有并发上限（未配置默认 1；`main` 用 `max(8, CPU 并行度*4)`；普通子代理每个父会话 8；Swarm collector 每组 32）；优先级是**有界领先**——前台最多超前正常任务 **15s**、后台 **30s**，超过之后"newer foreground arrivals cannot keep passing the older work"；**运行中的轮次从不被抢占**；`queueAhead` 记的是**入队时积压、不是准入顺序预测**；会话可以 `queueDepth=0` 却仍在等——**会话信箱深度与全局 lane 占用是两个计数**。→ 判据：**估完成时间 = 积压 + 并发上限 + 有界抢跑**，把优先级当无限插队必然低估；报"没在排队"之前先确认用的是哪个计数。**提升层**：工作流（延迟预测）。
+- **（r945C-5）合并/丢弃策略要显式，且"能不能合"取决于准入生命周期是否独占**：默认 `mode: "steer"`、`allowCollaborativeSteering: true`、steer/followup/collect 有 **500ms debounce**、`cap: 20`、`drop: "summarize"`；`collect` 只能把**共享路由、授权、执行设置且没有独立独占准入生命周期**的消息合并成**一个** followup 轮；而**durable ingress 渠道（Discord、Telegram）上 `collect` 退化为 `followup`**——每条消息独占准入生命周期，"so one source cannot commit before another rejects a combined turn"。→ 判据：**独占生命周期的批次不许合**，硬合会出现"一半已提交、一半被拒"；预测吞吐也要按**退化后的真实行为**算，而不是按配置字面。**提升层**：工具（策略参数）。
+
+## r950C · 容量预测五条：按到达包络定目标水位 · 快照不是预留 · 总量可行≠并发可行 · 观测边界要标 · 自动恢复要写"不救什么"（来源：OpenClaw 官方《CI capacity and shard weights》`docs.openclaw.ai/ci/capacity.md` 106,359 B / `a3efbf28c54e`，2026-11-19 实拉）
+
+- **（r950C-1）容量按"到达包络 + 目标水位"算，并把余量用途写死**：GitHub 的自托管 runner 注册桶是 **10,000 次/5 分钟**，组织级**共享**（多加一个安装不会新增桶）；运营目标是**活桶的约 60%**（当前 6,000），当前到达包络 **5,110**，留 **890** 给相邻仓库、发布、重试与结转；**每次调参前都要重新读活桶**（配额会变）。新增矩阵、更大 `max-parallel`、高频工作流**必须给出最坏情况注册数**并守住 60% 目标。→ 判据：**预测给的是"包络+水位"，不是单点峰值**；余量必须写明"留给谁"，否则下一轮就被当成可用容量花掉。**提升层**：工作流（容量规划）。
+- **（r950C-2）配额快照不是原子预留，乐观读数会被并发吃掉**：preflight 读 `/api/v1/limits`、**只用 included limits**、**留 20% 日余量**、把观测小时用量按 "日限 80% ÷ 24" 配速、**再留 20% 分钟额度**（2,400 起始的计划 → 目标 1,920/日、80/小时）；原文明确这是**配额快照而非原子预留**——**并发 preflight 与其他工作流会消耗同一额度**，reserve 只吸收常规重叠、**不是账户级硬上限**；账户状态 **unknown / exhausted / mismatched** 时**走降级方案、不分配新作业**（不拿不确定的数字做乐观推算）。→ 判据：**"读到了剩余量"不等于"已经锁住"**；不确定状态要出降级路径，不许按最好情况建模。**提升层**：工作流/工具。
+- **（r950C-3）总量可行 ≠ 并发可行：要分报两个度量**：CP10 候选发出 **122 行**，在 **96 活跃行**上限下**有 26 行要等前一行结束——即使容量本身存在**；测量开销模型给出**13.6 分钟的第二波墙钟**；而**把全部行塞进一波既不改变工作量、也不改变建模的 vCPU-分钟**——变的只是**墙钟**。→ 判据：**容量预测至少出两栏：总量（vCPU-分钟/额度）与并发（墙钟/排队）**；只报总量会得出"资源够就没问题"的错误结论。**提升层**：模型/工作流。
+- **（r950C-4）观测样本要写清"能支撑什么、不能支撑什么"**：24 小时内 **610 个既有 4-class preflight 无 OOM、p95 113 秒、p95 峰值内存 14.31%**；代表作业暴露 **2 CPU / 7.65 GiB**；本地 full 与 changed manifest 计划在 **2 CPU + 4 GiB 无 swap** 下输出与 4 CPU 一致——但原文明确**这些观察不构成"同等工作量下更省账单"的证明**，**路由试验也不证明物理容量可得或 preflight 更快**。→ 判据：**"没出事"只能支撑"在这个样本、这个窗口内没出事"**；预测结论要带样本范围与不能外推的部分。**提升层**：模型（证据推断）。
+- **（r950C-5）自动恢复必须写清"不救什么"**：`CI Boat Recovery` 只处理**第一次尝试中、唯一失败的工作负载作业停在 Boat runner setup**（带 sandbox-start plan-limit 注解）的情形：**重新核对当前同仓库 PR/分支头**后，请求**一次**失败作业重试；**不重试真实测试失败、被取消的运行、被取代的头，也不重试第二次尝试**；恢复工作流**只读 GitHub 元数据、从不 checkout 失败运行的代码**。→ 判据：**重试规则要有排除清单**；否则自动恢复会把真失败洗成"基础设施抖动"，预测的失败率也会被系统性低估。**提升层**：工作流（故障处置）。

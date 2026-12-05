@@ -1,8 +1,8 @@
 ---
 name: wb-agent-evaluation
 description: >-
-  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、配对显著性、McNemar、一致率分母口径、评委能力上限、不一致对、精确二项
-version: 1.157.0
+  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
+version: 1.182.0
 module: VI
 modules: VI
 ---
@@ -82,6 +82,7 @@ modules: VI
 - **实证**：fitness = 技能在**适用条件 ω（任务类型谓词）**下的经验成功率，用**基础模型自身 rollout** 在代表任务上测；进库前 pre-RL 阶段就先按 fitness 预退役低分技能；stable 技能若 fitness 跌破退役阈值即 obsolescence 退役，且**退役事件带人类标注的失败类别**（不是单纯"分数低就删"）。
 - **判据**：① **fitness 必须有显式适用条件 ω，否则"成功率"无法归因到该技能**：同一技能在不同任务类型上成功率差异极大，没有 ω 的成功率是 averaging over 不该平均的东西。② **晋升/退役是同一把尺的两个方向**：进库用 fitness 门、退场也用 fitness 门 ⇒ 不能"进来严、出去宽"，否则库只增不减（与 r439C「只增不减不是治理库」同构）。③ **退役要带失败类别，低分本身不是充分理由**：纯低分可能是任务分布偏移或评测噪声；人类标注的失败类别（为何失败）才能区分"该修"与"该退"。④ **接缝**：r440C 配对差给的是"装了 vs 没装"的增量；本条给的是"技能自身在适用面上的绝对成功率"——两条合并才能同时回答"它现在多好"和"它比没有好多少"。
 - 提升层：工具（技能库治理/生命周期度量）/ 工作流（晋升门与退役门同尺）。触发词：skill fitness、applicability condition ω、own rollouts、pre-retire、retirement events、human-annotated failure categories、obsolescence 门槛、晋升门退役门同尺。
+
 ## 技能增益必须按配置分列报告：同一批技能在 36.78% 的任务上「对某些配置有益、对另一些有害」，候选排序目标应从相关性换成「对所需操作的支持度」（来源：arxiv.org/abs/2610.08875 43,604B，2026-10-09 一手 curl 逐串命中 `87 SkillsBench tasks` / `nine configurations` / `37,596 Skills` / `The same Skills help some configurations and hurt others on 36.78% of tasks` / `Relevance rankings overlook more useful candidates` / `reranking by support for required operations raises first-choice pass rates by 4.35--5.80 percentage points across the three configurations`；r472C 落地）
 - **实证**：① 口径「downstream utility = 同任务、同 model–harness 配置下相对 No-Skill 的通过率差」；② 规模「**87** SkillsBench tasks × **9** configurations，市场候选取自 **37,596** 个技能的语料」；③ 翻转「The same Skills **help some configurations and hurt others on 36.78% of tasks**，with trajectories showing that **recommended procedures can become an execution burden**」；④ 排序「**Relevance rankings overlook more useful candidates**」，改按「对所需操作的支持度」重排，在三个配置上把首选通过率提高 **4.35–5.80 个百分点**；⑤ 组织形态「**Stage Plan and Dependency DAG outperform use order alone**, with DAG's additional benefits concentrated in tasks supplied wit[h dependencies]」；⑥ 产出 17 条创作实践。
 - **判据**：① **单值平均增益是无效指标**：36.78% 的任务上增益符号随配置翻转 ⇒ 报「平均 +Xpp」会同时掩盖受益侧与受害侧；增益表必须按 model-harness 配置分列（与 r441A / r442C「按配置分列」同轴，本条补的是**翻转比例这一可复核数值**，让「必须分列」从主张变成有量级的判据）。② **流程指令是成本项不是纯收益**：轨迹实证显示「推荐流程本身可成为执行负担」⇒ 写技能时每一步都要折算执行预算，步骤越多越可能净负。③ **检索目标从「相关性」换成「操作支持度」**：重排把首选通过率提 4.35–5.80pp ⇒ 排序问的是「能否支撑所需操作」，不是「语义像不像」（与 r442C「description 只管触发不管裁决」互补：触发靠描述，候选取舍靠操作支持度）。④ **多技能组织要显式声明依赖**：Stage Plan 与 Dependency DAG 优于仅给使用顺序，且 DAG 的额外收益集中在「提供了依赖供给的任务」⇒ 只给 use order 会丢掉这一档收益。⑤ **结论适用范围须随报告声明**：87 任务 / 9 配置 / 37,596 语料，不得外推为「所有任务、所有配置」。
@@ -155,12 +156,16 @@ modules: VI
 - **实证**：每个 eval build 现在跑在各自空项目里。若一次运行读取了「本次 build 未创建/未播种」的工作流，说明它并非从干净项目起步——以前 harness 把它当普通结果，通常记成 builder 失败（agent 复用了别人的工作流而不是自己搭）。新增检查：收集 agent 通过**成功**工具调用触及的 workflow id（`workflowId` 入参或 list 返回的集合）；落在 build 自己集合之外的 id 让该 run 判为 `framework_issue`（对其 scenario 行与 expectations 都算失败）；**但该 run 仍计入 pass rate**（泄漏要在总指标里可见），builder 分析层可按归因过滤；**失败调用不算**（瞎编的 id 不算泄漏）；**超时优先**——超时的 run 保持中性 `timeout`，缺前序 run（`priorRunFailed`）也保持中性（无法评判）；两类故障共用一个 helper `harnessFault`。
 - **判据**：① **harness 的泄漏必须与 agent 的能力分开归因**：记成「agent 失败」会让装置缺陷永久隐藏。② **归因异常仍要计入总体指标**（可见性），只在分析层过滤——在收集层抹掉等于销毁证据。③ **失败分类要有明确优先级**（超时 > 归因），且优先级收敛到单一 helper，避免各调用点顺序不一导致同一情形在不同路径被判成不同类别。④ **只算「成功调用触及」的目标**：失败调用不算，否则把幻觉算成泄漏，反向污染指标。⑤ 这类检查的价值是「把未来的泄漏变响亮而不是静默」（例如新产品面暴露了用户的其他项目）。
 - 提升层：工具（评测归因与指标完整性）/ 工作流（失败分类优先级）。触发词：framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault 单一 helper。 · 
+
 ## r564B · 置信度不是正确性的代理；能力归因必须控制预算变量（2026-10-14 r564B，来源 arXiv 2610.11300 / 2610.13660）
 - 实证：`incorrect programs are often generated with token-level confidence comparable to correct programs` / `existing uncertainty signals provide only partial and model-dependent evidence of execution failure` / `uncertainty-based selection does not consistently improve accepted-set accuracy` / `Increasing the TTT task-variant count consistently helps only TRM, whereas VARC often performs better with fewer variants.` / `motivate reporting at comparable budgets`。
 - 判据：① 错误程序的 token 级置信度与正确程序相当 ⇒ 置信度/熵只是部分且随模型而异的证据，不能当执行正确性代理。② 基于不确定性的筛选不总能提升 accepted-set 准确率 ⇒ 先把「低置信度即拒答」当待验假设，不要当省钱提质的默认手段。③ 指令微调可能加剧过度自信 ⇒ 凡以主观观感验收的环节都要有执行级对照。④ **架构结论必须写在可比预算下**：同一预算变化对两种架构方向相反（增任务变体只帮 TRM，VARC 变体更少更好）⇒ 报「架构 A 优于 B」不写预算等于没报。⑤ **样本呈现数与任务变体数是两个旋钮**，合并成「训练量」会掩盖方向相反的效应。
 - 提升层：评测（可靠性信号有效性）/ 工作流（对照实验设计）。触发词：过度自信失败、置信度相当、uncertainty 非代理、accepted-set accuracy、预算对照、可比预算下报告。
+
 ## r565B 下沉条目：① **评测失效必须区分「oracle 失效」与「被测能力不足」**——同一基准里 oracle 自身失败与配置依赖的测量偏差会让分数随配置漂移；配置依赖测量须与能力分数分开记账，且配置本身要版本化，否则跨次分数不可比。② **「允许重试」与「重试后的恢复结果」是两个指标**——RetryBench 把 retry permission 与 recovery outcome 分离：多给重试许可会拉高成功率但不改善单次恢复质量；只报合并成功率等于用机会数冒充可靠性。触发词：oracle 失效、配置依赖测量、分数随配置漂移、跨次不可比、重试许可与恢复结果分离、多给机会冒充更可靠。
+
 ## r566B 下沉条目：③ **授权集完整性：被批准文件未变时仍须校验授权集**——审批通过后若被批准文件内容未变、而授权集合已漂移，按文件判定的「批准」即失效，须复校授权集（来源：arXiv 2610.15137《When the Approved File Is Unchanged》，2026-10-14 实拉）
+
 ## r566B 下沉条目：④ **缓存感知的循环成本：轮次成本 ≠ 观测次数**——缓存未命中才产生真实 token 成本，按观测次数估算会把预算系统性高估（TurnCost 缓存感知循环工程，arXiv 2610.15093）；预算对照一律以 cache-aware 口径报，缓存命中不计入轮次成本 · r567B 下沉条目：① **多候选增益归因须配非多样性对照，否则增益数字随基线选择而变**——LLM aggregator 四匹配条件（Direct/Single-slot/Duplicate/Multi-candidate）下总候选增益 CIV 代数拆分为附加候选对比 DSV 与候选上下文对比 CCV，拆分（而非 CIV 本身）依赖所选对照；重复候选 vs 单槽的 repetition gap 达 -8.33pp[-13.25,-3.75]，即「多给一个候选」的增益里有整块上下文效应混入（来源：arXiv 2610.18786，2026-10-14 r567B abs 一手实拉）。触发词：多候选增益归因、Duplicate/Single-slot 对照、CIV 拆分 DSV CCV、repetition gap、上下文效应混入增益。
 
 ## r568A · 自进化能力必须在「演化的流式环境」上评测，固定 held-out 集会高估学习能力（来源：arxiv.org/abs/2610.07792 44,710B，2026-10-14 r568A 一手 https 200 逐串命中 `evolving-environment streaming dataset (EESD)` / `hidden policies evolve` / `ServeLearnBench, spanning retail support, banking, and sales-pitch generation with 53 environment windows and 7,718 tasks` / `five learning harnesses (RAG, Mem0, SkillOpt, Continual Harness, and Prime) across six models` / `28 model-harness pairs and 252 learning runs`；经 Qoder r610-Q-B 提名）
@@ -230,6 +235,7 @@ modules: VI
 ## r685 下沉条目（本轮 4 点，全 KB-only；原文均在 references/knowledge-base.md）
 
 ## r686 下沉条目（本轮 2 点，全 KB-only；C：分数是抽取规则的属性+三量随分数发布、强验器按档分配标注量+抑制作弊统计量）（原文均在 references/knowledge-base.md）
+
 ## r695B 下沉：评测问题集要满足六属性，且每道题必须自己先解一遍
 
 来源：Anthropic 官方 `anthropics/skills`·`skills/mcp-builder/SKILL.md` Phase 4（11,129B，2026-11-08 实拉原文）。提升层：工作流（评测集构造）。
@@ -243,6 +249,7 @@ modules: VI
   6. **稳定**——答案不随日期漂移（"今天股价多少"这种题不可入集）。
 - **出题后必须自己把每题解一遍**：原文流程是"列工具能力 → 用只读操作探数据 → 出 10 题 → **自己解出答案以确认可解且答案存在**"。判据：**没被解过的题不算题**——它可能无解、可能有多个答案、也可能答案藏在一次查询之外；这三种都会让评测把"题烂"记成"能力差"。
 - **与 §评测产物落盘契约 / §指标必须收敛为数值 的分工**：那两条管对照与判分形态，本条管**题本身该长什么样**——题不合格时，再好的判分流程也只产出精确的噪声。
+
 ## r697B 下沉：指令文件的效果要用"多轮退化曲线"证明——单轮抽样只证明能对一次（来源：同上 `AGENTS.md`·`/vibe-test` 自定义命令 + 同仓 vibe-tests 执行契约）
 
 - **分层抽样跑一批，不是挑一个好例子**：整套 21 个测试按 `promptCategory` 分层，日常跑 5 个代表样本（`/vibe-test 5`）；每个样本记录 `persona`（如 naive）、`promptCategory`、`trajectoryDepth`，结果落 `<promptId>.tsx` + `<promptId>.json`（含 `evaluation.success / componentsUsed / escapeHatches`）。
@@ -251,6 +258,7 @@ modules: VI
   - 判据：**第 6/8/10 轮才是分水岭**——指令在 turn 0 生效只说明"开头记得"，插了分心内容还能回到正轨才叫"指令稳"。只测 happy-path 单轮，等于给指令文件发一张没做过的合格证。
 - **产物要与真实渲染对齐**：结果由 CI 工作流批量构建并截图，再跑聚合脚本出汇总——**代码能生成 ≠ 组件能渲染**，两件事分开验。
   - 判据：**评测链路里"渲染/打开"必须是独立一步**，否则会把"生成了不存在的组件"记成成功。
+
 ## r698A 下沉：会话事后诊断——七维度并行取证，无 `path:line` 的结论一律丢弃（来源：同上 `skills/diagnosing-superpowers/SKILL.md` 6,941B，2026-11-08 实拉）
 
 - **先把抱怨翻译成问题陈述**：一次只问一个问题，直到能写出「哪一场会话 + 大致轮次 + 期望什么 + 实际发生什么 + 在意哪个可观察量（墙钟/ token / 重复动作 / 某个具体动作）」。原文判据：**"it took too long" is a complaint, not a problem statement**。
@@ -259,11 +267,14 @@ modules: VI
 - **证据门槛是硬的**：每个结论必须带 `path:line` 引用，**没有引用就没有结论**；所有数字来自 transcript 或自己跑过的命令，不来自记忆。
 - **报告先行、判定后置**：按固定节次写完报告并给出文件路径；"是否要改框架"由 triage 的人决定，诊断者只报告。提 issue 前先**搜 open + closed 找同症状**，能并到最近的那条就不新开。
 - 判据：**事后诊断的价值在"可核对的定位"，不在"听起来合理的归因"**——一条没有行号的解释，在下一次复盘里无法被证伪，也无法被复用。
-## r698C 下沉条目（1 点，KB-only：技能评估三层阶梯——结构免费/路由免费/行为付费，第 2 层不过先改 description）（原文在 references/knowledge-base.md）
-## r700B 下沉条目（1 点，KB-only：答案质量/工具速度/令牌成本三问分账；实验先冻结、两组隔离、保留全部运行含失败）（原文在 references/knowledge-base.md）
-## r701C 下沉条目（1 点，KB-only：先立比较基座；每维配 1–5 级 rubric 且同一证据对任何对象同分；权重不参与单维打分；张力两轴分开报告绝不平均；分数带证据锚）（原文在 references/knowledge-base.md）
-## r702A 下沉条目（1 点，KB-only：top-N 必须有绝对置信度地板，够格不足就少给或空；空态写清为什么空 + 下一步取数；独立性别放在 fan-out/enrichment 下游，否则同源重复计成多源互证）（原文在 references/knowledge-base.md）
 
+## r698C 下沉条目（1 点，KB-only：技能评估三层阶梯——结构免费/路由免费/行为付费，第 2 层不过先改 description）（原文在 references/knowledge-base.md）
+
+## r700B 下沉条目（1 点，KB-only：答案质量/工具速度/令牌成本三问分账；实验先冻结、两组隔离、保留全部运行含失败）（原文在 references/knowledge-base.md）
+
+## r701C 下沉条目（1 点，KB-only：先立比较基座；每维配 1–5 级 rubric 且同一证据对任何对象同分；权重不参与单维打分；张力两轴分开报告绝不平均；分数带证据锚）（原文在 references/knowledge-base.md）
+
+## r702A 下沉条目（1 点，KB-only：top-N 必须有绝对置信度地板，够格不足就少给或空；空态写清为什么空 + 下一步取数；独立性别放在 fan-out/enrichment 下游，否则同源重复计成多源互证）（原文在 references/knowledge-base.md）
 
 ## r702B 下沉条目（1 点，KB-only：Jaccard/保留率只是回归护栏不是真值；Precision@5/nDCG@5 只在判定池内有效；稳定性/相关性/覆盖分三槽报，基线-候选同题集对照）（原文在 references/knowledge-base.md）
 
@@ -272,7 +283,200 @@ modules: VI
 ## r705C 下沉条目（1 点，KB-only：agent 12 层栈诊断＝prompt/历史/长期记忆/蒸馏产物/召回/工具选择/工具执行/结果解读/答案成形/渲染/隐藏修复循环/持久化 逐层排除，五种高频模式（wrapper regression·记忆污染·工具纪律·传输篡改·隐藏层），发现按 blocker/major/minor 排序并给代码级修法）（原文在 references/knowledge-base.md）
 
 ## r711B 下沉条目（1 点，KB-only：误判经济学＝指标从失败成本选+混淆矩阵早做+错误分析六步闭环+晋升门槛 fail closed+迭代台账槽位）（原文在 references/knowledge-base.md）
+
 ## r712C 下沉条目（1 点，KB-only：评审独立性靠"各自定稿再汇总"的流程 + 同源即相关误差要披露 + 校准需金标准集与 FNR/FPR/balanced accuracy + 无法核验的写 unverified 不许称独立）（原文在 references/knowledge-base.md）
+
+## 十八、自检/健康检查的四条契约：探测与修复分权 · 修完必须复检 · 优先级在产出点定 · 不可读不等于干净（来源：OpenClaw 官方《Structured health check contract》`docs.openclaw.ai/cli/doctor/health-contract`，2026-11-18 实拉，237,642 B / hash `aafe2be28bc3`）
+
+- **（r941A-1）探测（detect）与修复（repair）必须是两个入口，读路径不许顺手改状态**：原文的契约是 `detect(ctx, scope?) -> HealthFinding[]` 只服务于 `doctor --lint`；`repair?(ctx, findings)` **可选**，只在 `--fix` / `--repair` 下运行。并且明确设计意图——repair 结果可带 `diffs`（配置/文件改动）与 `effects`（服务、进程、包、状态等副作用），**这样"修复能力"可以长到 `--fix --dry-run`，而不必把 mutation planning 塞进 detect()**。→ 判据：**只读检查一旦能改状态，"检查结果"就不再可信**（同一次运行里前后环境已不同）；把改动的规划留在 repair 层，才谈得上 dry-run 与可审计。**提升层**：工作流（检查/修复分权）。
+- **（r941A-2）"已修复"不是结论，修复后的**定向复检**才是**：修复成功后 doctor **重新运行 `detect()`，范围限定在被修复的那批 finding 上**；如果该 finding 仍然存在，doctor 报的是**repair warning（修复告警）**，而不是把这次改动算作完成。→ 判据：**修复动作返回成功 ≠ 问题消失**——返回的是"我改了"，复检才回答"改对没有"；把两者混成一个状态，就会出现"日志说修好了、故障还在"。**提升层**：可复用 Skill（验证闭环）。
+- **（r941A-3）优先级必须在**产出检查的那一侧**给出，不许下游从自由文本里猜**：finding 的字段里 `severity`（info / warning / error）与 `category`（fix-now / recommended / historical）是**两条独立轴**；原文明确"**Set category at the producing check. Do not classify free-form message text.**"，且缺省语义要写死——无 category 时 warning/error 需要处理、info 算建议；**historical 表示"保留的证据"，不代表当前就绪**。→ 判据：**让下游按 message 文本做 NLP 分类，是把判定责任推给最不了解上下文的一方**；分类要跟着 finding 一起产出。**提升层**：工具（结果结构）。
+- **（r941A-4）"没查到"必须自报为不完整，不可读的存储不是干净的证据**：模型引用清点返回 `references` 之外还有 **`warnings`（扫描不完整的告警）**，原文一句判据是"**an unreadable store is not evidence of a clean migration**"；同理，不可读的克隆产出 **skipped-inspection warning**，但**不中断其余检查**。→ 判据：**假绿比红更危险**——"扫描器读不到"与"扫描器读到没有"必须分成两种结论；正确做法是**局部跳过 + 全局继续 + 把跳过记成 finding**，而不是整体失败，也不是静默通过。**提升层**：模型（证据强度判断）。
+
+## r981C · 个人 Agent 基准包的六条构建规则（来源：docs.openclaw.ai `concepts/personal-agent-benchmark-pack` 242,392B / sha256 e129bf0e715b，2026-11-20 r981C 本轮实拉；逐串命中 `It is not a generic model benchmark and` / `needs no new runner` / `Fake personal reminders through local cron delivery` / `Redaction checks use fake markers so failures are safe to` / `semantic coverage IDs` / `Avoid adding a new runner, plugin, dependency, live transport, or model judge`）
+
+- **个人助手基准不是模型榜，且不新造 runner**：这套包是**面向本地个人助手工作流的 repo 内 QA 场景包**，**复用已有的私有 QA 栈**——判据：**先复用现有执行器，再谈覆盖面**；自建 runner 等于把评测本身变成要维护的产品。
+- **场景要覆盖"个人助手的七类真实动作"**：本地 cron 投递的假提醒、从临时 QA 工作区记忆文件做的假偏好回忆、短审批式回合后的**安全只读工具跟随**、敏感本地读取的**审批拒绝即停**、**pending / blocked / done 三态分开**的证明型状态汇报、**去掉原始个人内容的可分享诊断产物**、**本地证据出现前不许声称完成**的证明型交付、**报部分状态并守住重试边界**的失败恢复。→ 判据：**只测"答得对不对"会漏掉整个执行面**——投递、审批、状态、诊断、恢复才是个人助手真正会摔的地方。
+- **每个场景挂"语义覆盖 ID"，主 owner 由目录解析**：每个 case 用 semantic coverage ID 标注它证明的能力，**QA Lab 从 catalog 解析每个 primary owner**；新增 case 要把它证明的 ID 写进 taxonomy profile。→ 判据：**没有覆盖 ID 的用例只是脚本**——无法回答"这套包到底证明了什么"。
+- **只用假用户、假偏好、假密钥、临时工作区，绝不指向真实账号**：**不得读写真实的用户记忆、会话、凭证、launch agents 或全局配置**；**脱敏检查用假标记**，这样失败本身也是安全的。→ 判据：**评测环境的最大风险是把真实数据当测试数据**。
+- **产物当测试输出管，放既有 QA 产物目录**：不新建目录体系、不把产物混进真实数据区。
+- **在场景目录稳定之前不引入 model judge / 新插件 / 新传输**：官方明确**先攒够稳定 case 再谈这些面**；每个 case **小、本地、可重复**。→ 判据：**先加 LLM 裁判=先把评测的方差源加进来**——case 还没稳定时，judge 只会把噪声放大成结论。
+→ **提升层**：工作流（评测协议）/ 可复用 Skill（自建回归包）。触发词：personal agent benchmark、不新造 runner、七类动作、semantic coverage ID、taxonomy profile、假数据、假脱敏标记、不碰真实账号、stable cases 再加 judge。
+
+## r991B · 评测噪声用重复行平滑 · 评测触发器与生产触发器要格式对齐后合流（来源：docs.n8n.io `build/integrate-ai/test-and-improve-ai-workflows/fix-common-issues.md` 6,059B / c633d29dfa75，2026-11-20 r991B 本轮 .md 实拉；与 wb-execute-discipline r792A 分工——那条管两档分界/旁路位置/intermediateSteps，本条收该页新增的两节；逐串命中 `duplicating the rows of your dataset` / `smooth out any variations` / `Re-shape the evaluation trigger data to match` / `.toJsonString()` / `Merge the branches using a 'No-op' node`）
+
+- **（r991B-1）同一工作流的指标会在跑与跑之间抖，用"数据集行复制"平滑而不是急着改工作流**：噪声有两个来源——工作流本身输出不稳 + LLM 评分器自带方差；官方补偿法是**把数据集每行复制多份**，让每个输入实际跑多次，用重复摊平波动。→ 判据：**先分清"信号变了"还是"噪声在抖"**；单次跑分下降就改提示词，可能是在拟合噪声。
+- **（r991B-2）评测入口与生产入口必须产出同构数据，否则测的不是上线的那条路**：工作流里已有生产触发器再加评测触发器时，官方做法——**先执行生产触发器复制其 JSON 输出格式 → 评测触发器后接 Set 节点（JSON 模式粘贴该格式、字符串整体替换并加 `.toJsonString()`）→ 两条分支汇入一个 No-op → 后续流程只引用 No-op 输出**。→ 判据：**评测数据要过"格式对齐"这一关**；评测触发器直连业务节点，测的是另一条数据路径，上线后行为可能完全不同。
+
+- **提升层**：工作流（评测噪声治理与入口同构）。触发词：metric noise、duplicate rows、smooth variations、evaluation trigger、reshape to match、toJsonString、No-op merge、same data format。
+
+## r997C · PASS 须具体证据不给疑点利益：标题在实质不在=FAIL · timing 数据从完成通知立即保存（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/evaluating-skills.mdx 16,755B `20e53ee90859`，2026-11-20 r997C 全文实读；no-benefit-of-doubt/label-vs-substance 0 命中；与 cc 1065 逐断言 PASS/FAIL+证据引用增量——那条管证据要可引用，本条管证据的充分性门槛与疑点利益禁止；workspace/快照基线/delta 解读已被本文件 r76-79 与 sa r941B-4 覆盖不重复）
+
+- **★PASS 要求具体证据，不给疑点利益（benefit of the doubt）——标签在而实质不在=FAIL**：断言说"includes a summary"，输出有个标题叫"Summary"下面只有一句含糊话→**FAIL**（label 在 substance 不在）。证据要引用/参考输出本身而非陈述意见（"Found chart.png (45KB) in outputs"可核对，"看起来有图"不可）。**评分时同时复审断言本身**：太易（无论技能质量恒过）/太难（输出好也恒失）/不可验证（无法从输出单独检查）→下轮修。机械可查断言（valid JSON/正确行数/文件存在与尺寸）用验证脚本——比 LLM 判断可靠且跨迭代复用；风格/视觉设计/"feels right"类难分解为 pass/fail 的质量留给人审，不硬塞断言。判据：**"给了 PASS"要能答"证据是哪一行输出"**——答不出=疑点利益=评分通胀；与 av"PASS 前先证伪"衔接：那条管要不要证伪，本条管 PASS 的证据充分性门槛。**提升层**：工作流（评分纪律）/ 可复用 Skill（断言复审）。
+- **★timing 数据（total_tokens/duration_ms）从任务完成通知里立即保存——它不持久化在别处**：支持子代理的环境里，任务完成通知带 total_tokens 与 duration_ms，**收到即存 timing.json**，错过就没了（不是事后能查的字段）。这是成本对照（delta=技能买到的通过率 vs 付出的时间/token）的数据源——与 r76-79"收益必须配成本"衔接：那条管成本要量化，本条管量化数据的捕获时机是易失的。判据：**易失遥测要在事件到达时落盘**——"跑完再统一收集"对不持久化的字段是空话。**提升层**：工具（遥测捕获）/ 工作流（落盘时机）。触发词：PASS 具体证据、不给疑点利益、标题在实质不在 FAIL、证据引用输出、复审断言太易太难不可验证、机械断言脚本、风格留人审、timing 立即保存、完成通知 total_tokens duration_ms、不持久化别处、易失遥测落盘。
+
+## r1017C · 指标要门控在评估模式内 · 内置指标四种量纲先定"要证明什么" · 评估并发由模型配额封顶 · 评估可由 API 触发接 CI（来源：docs.n8n.io `build/integrate-ai/test-and-improve-ai-workflows/use-metrics-to-measure-quality.md` 8,590B `0345a5e5dc03` + `run-quick-evaluations.md` 7,803B `1a0fc8dd4453` + `connect/n8n-api/build-and-run/evaluations.md` 21,150B `e644895001ad`，2026-12-01 r1017C 全文实拉；与 ed 6105 分工——那条管两档评估的分界与数据集回流，本条管指标怎么算、在哪算、算多少并行、怎么被外部触发；`check if evaluating` / `Set Metrics` / `String Similarity` / `N8N_CONCURRENCY_EVALUATION_LIMIT` 全库 0 命中）
+
+- **★评分节点要挂在"check if evaluating"之后，让生产执行不付评测的钱**：算指标会额外吃掉延迟与成本，官方明说"你可以只在跑评估时算、生产执行时跳过"——做法是把指标逻辑放在 `check if evaluating` 操作之后。→ 判据：**任何"只有评估才需要"的节点（打分、LLM 裁判、检索相关性、逐句支持度）都必须门控在评估分支里**；把打分焊在主链上=每个真实用户请求都在为一次不存在的考试付费，而且会把生产延迟从"模型一次"拉成"模型+裁判一次"。**评估成本应该只存在于评估模式**。**提升层**：工作流（成本/延迟分档）/ 工具（评估节点位置）。
+- **★内置指标是四种不同量纲的东西，选型先答"这次要证明什么"，不是"哪个看起来更准"**：`Correctness`（AI 判，答案语义是否与参考一致，1–5）与 `Helpfulness`（AI 判，是否回答了问题，1–5）适合开放问答，但**贵、有方差、且两个 1–5 分不可直接相加**；`String Similarity`（编辑距离，0–1）便宜确定，**但对同义改写惩罚过重——意思全对、换个说法就低分**，只适合"必须逐字复现"的格式化输出；`Categorization`（精确匹配，0/1）只适合有限标签的归类；`Tools Used`（0–1）只测**有没有调工具**，不测调得对不对。自定义指标（如 RAG 文档相关性）走同一 `Set Metrics` 机制映射进结果。→ 判据：**分类/抽取用精确匹配，开放生成才上 AI 打分；用字符串相似度评自由回答=在奖励措辞、惩罚正确**；一个用例可挂多个指标，但每个指标都要能回答"它抓到的是哪一类失败"。**提升层**：模型（指标语义）/ 工作流（选型判据）。
+- **★评估的并行度由套餐档位与模型配额决定，不是机器核数**：默认最大并行用例数 **1（自托管 Community、Cloud Pro）/ 3（自托管 Business）/ 5（Cloud Enterprise、自托管 Enterprise）**，自托管可用 `N8N_CONCURRENCY_EVALUATION_LIMIT` 覆盖；上限为 1 时"Run Test"会退化成普通按钮、连滑块都不显示（**UI 差异是配额映射，不是功能缺失**）。官方同时提示：**并发越高越容易撞上游 LLM 限流，见到 rate-limit 报错就往下调**。→ 判据：**批量评估前先看两件事——套餐允许几路、模型侧还剩多少配额**；把评估并发拉满通常换来一堆 429 和被污染的指标（失败的用例会被当成低分）。**提升层**：工具（并发上限）/ 工作流（限流联调）。
+- **★评估可以被 API 触发，于是能进 CI/定时门禁；读结果要按"运行→用例"两层下钻**：`POST /workflows/{id}/test-runs` 起跑（要求 `testRun:create` 键作用域 + `workflow:execute` 项目作用域，且工作流里必须已配评估触发器），`GET .../test-runs/{runId}` 取聚合指标与 `finalResult`，`GET .../test-runs/{runId}/test-cases` 取每条用例的 `metrics`/`inputs`/`outputs`/`executionId`，`POST .../cancel` 可中止。状态机 `new → running → completed / error / cancelled`；**`finalResult` 只有 `success`/`error`/`warning` 三值，由用例汇总推导，不是运行本身的状态**——门禁该判 `finalResult`，判 `status=completed` 会把"跑完了但用例有 warning"放过去。重试靠 `Idempotency-Key`（同键同请求回首次结果、同键不同请求 422、首次仍在跑 409）。→ 判据：**要自动门禁就判 `finalResult` + 用例级 metrics 双条件**；只看 `status` 等于只确认"脚本跑完了"。**提升层**：工具（评估 API）/ 工作流（CI 门禁）。
+- **提升层**：工作流（成本分档 / 指标选型 / 并发与限流 / CI 门禁）、工具（评估节点与 API）。触发词：check if evaluating、指标只在评估时算、Set Metrics、Correctness/Helpfulness 1–5、String Similarity 编辑距离、Categorization 精确匹配、Tools Used、自定义指标 RAG 相关性、N8N_CONCURRENCY_EVALUATION_LIMIT、并发 1/3/5、429 降并发、test-runs API、finalResult success/error/warning、test-cases 下钻 executionId。
+
+## r1051C · 缺依赖时测试要"失败"而不是"跳过"：skip 会把不可用伪装成通过（来源：同上 CLI-Anything README；逐串命中 `Real software is a hard requirement — no fallbacks, no graceful degradation` / `Tests fail (not skip) when backends are missing, ensuring authentic functionality`）
+- **★skip 是一种"看起来绿"的失败**：后端缺失时若测试标 skip，CI 仍然全绿，**没人知道核心能力其实一次都没验过**。→ 判据：**"被测对象不可用"必须记 fail**；只有"与本次变更无关、且已声明不在范围内"的用例才允许 skip，并在报告里单列 skip 数。
+- **★不要用降级实现兜底验证**：没有真实后端就用替代实现跑通，验的是替代品不是产品。→ 判据：**评测环境要钉住真实依赖版本**；允不允许降级要在用例层显式声明，不能由代码"优雅降级"偷偷决定。
+- **提升层**：工作流（评测门禁）/ 工具（依赖缺失的失败语义）。触发词：fail not skip、no graceful degradation、backend missing、假绿、skip 数单列、真实依赖钉版本。
+
+## r1052B · 状态色按"证据强度"分档，且要防误读：绿≠复现成功，蓝≠执行失败（来源：github.com/lllllllama/rigorpilot-skills README 16,988B / `e56492911d68`，2026-12-03 r1052B 本轮实拉真文；逐串命中 `🟢 selected checks passed · 🔵 not executed · ⚪ read only · 🟡 partial · 🔴 blocked · 🟣 decision needed` / `Green does not automatically mean paper-result reproduction; blue is not an execution failure`）
+- **★六档比红黄绿三档更诚实**：passed / **not executed** / read-only / partial / blocked / decision-needed。→ 判据：**"没跑"必须独立成一档**，不能塞进"通过"或"失败"；"只读了代码"也不能算验证。
+- **★最容易被误读的两档要显式写反直觉说明**：绿=**被选中的检查通过**，不等于目标结果复现；蓝=**未执行**，不是失败。→ 判据：**图例里对"绿"和"蓝"各写一句"它不表示什么"**；只写"它表示什么"不足以阻止读者过度解读。
+- **★部分完成要带观测值**：`partial training · observed loss 0.038893` 比"部分完成"有用得多。→ 判据：**每个非终态都要附一个可核对的数或产物**，否则无法判断"部分"到底到哪。
+- **提升层**：工作流（评测报告）/ 工具（状态枚举）。触发词：selected checks passed、not executed、read only、partial、blocked、decision needed、green is not reproduction。
+
+## r1053B · 评估集分两阶段长：先小样本肉眼比对到可发布，再用生产执行扩充；每个 bug 的输入必须入集（来源：docs.n8n.io/advanced-ai/evaluations/overview/ 511,525B / `d7ec69b81f9d`，2026-12-03 r1053B 实拉；逐串命中 `it often makes sense to generate just a handful of examples. These can be enough to iterate the workflow to a releasable state` / `You can visually compare the results ... without setting up formal metrics` / `it's easier to build a bigger, more representative dataset from production executions` / `When you discover a bug, you can add the input that caused it to the dataset` / `it's important to run the whole dataset over the workflow again as a regression test`）
+- **★早期不要先建指标**：少量样本（handful）肉眼比对，足以把流程迭代到可发布/POC；样本多了、看不过来了才上指标。→ 判据：**案例数 < 人工可逐条看完的量级时，先比对再谈 metric**；一上来就搭评分体系是过早工程化。
+- **★数据集从生产执行里长**：上线后用真实执行扩充，代表性来自线上分布而不是自己编。→ 判据：**评估集里"线上来的"占比**要能说清；全是手写样例，覆盖的是想象而非现实。
+- **★每个 bug 都要"输入入集 + 全量回归"**：修完必须把整集跑一遍，而不是只跑修的那条。→ 判据：**修复提交附"新增案例 + 全量回归结果"**；只跑单例的修复会把回归留给下一个人。
+- **提升层**：工作流（评估集运营）/ 可复用 Skill（回归门）。触发词：handful of examples、visually compare、releasable state、from production executions、add the input that caused it、whole dataset as a regression test。
+
+## r1076C · 评测四问：分数绑条件、n 与失败归因、单列"该不该动手"、成本结构（来源：Hugging Face Blog《Evaluating agents entirely on the Hub》263,794B / `55d5fcecdfa1` +《Introducing MolmoWeb 2》143,930B / `a930b9f19067`，2026-12-04 r1076C 实拉；逐串命中 `The harness matters as much as the model` / `scores 0.273 with terminus-2 and 0.152 with Codex` / `terminus-2 has no image input and we capped it at 150 turns, while Codex sees images and has no turn cap` / `a context window smaller than the model's, which makes it compact earlier` / `a provider's serving setup, such as quantization, can change a score` / `The three attempts at one task range from 0.14 to 0.61` / `the 3-attempt mean is stable to about ±0.015` / `a different set of tasks could move them by ±0.08` / `Trials that failed because of our harness, not the agent, were re-run with the same attempt count` / `crashed but was still graded 0.0 was excluded in favour of its re-run` / `Inference is the most expensive part` / `96% and 99% of them were cache hits` / `Sandboxes are almost free` / `recognize when not to act` / `refuses 95.5% of harmful requests on WebTailBench-Refusals`）
+
+- **★分数必须绑定 harness 与六项条件，差一项就不可比**：实测同模型、同任务、同 judge，GLM-5.3-Flash 在 terminus-2 上 **0.273**、在 Codex 上 **0.152**；但两端条件并不同——**输入模态**（terminus-2 无图像输入）、**轮次上限**（150 轮 vs 不限）、**推理档**、**上下文窗口**（Codex 用了比模型更小的回退值，导致更早压缩）、**供应商服务方式（量化会改分）**、**推理是否回传下一轮**。→ 报分/引用 benchmark 时把这六项随数字一起写；**"模型 A 强于 B"在跨 harness 时是无效命题**，只能写成"在此 harness、此条件集下"。与本文件既有"跨 harness 方差大于 harness 差异"互补：那条给结论纪律，本条给**必须列出的条件清单与量级实例**。**提升层**：工作流（评测口径）/ 可复用 Skill（报分模板）。
+- **★可复现要三件套：n≥3 报方差、infra 失败与 agent 失败分开、被判 0 的崩溃 trial 必须剔除**：同一任务三次尝试可落在 **0.14–0.61**，单次分不可作结论；本设置下 3 次均值稳定在 **±0.015**，但**换一套任务集可漂 ±0.08**。失败归因要分侧：**因评测侧（harness）失败的 trial 按原尝试数重跑**（该批 7 + 10 次：端口缺口、终端丢失、流被切、远端压缩失败），**因 agent 失败的不得重跑**；**"崩溃了却仍被打了 0.0"的那次必须排除并改用重跑结果**，否则模型替评测的 bug 背分。→ 判据：**"0 分"先问是谁的错**——未分侧的 0 分是污染，不是能力。**提升层**：工作流（失败归因与重跑规则）/ 可复用 Skill（trial 台账字段）。
+- **★"该不该动手"要单列一档，与完成率并列**：网页 agent 的能力不只在点得准，还在**识别何时不该行动**；MolmoWeb 2 27B 在复杂浏览任务上完美完成 **46.0%**（Odysseys，高于 Claude Opus 4.6 报告的 44.5%），同时在 **WebTailBench-Refusals 上拒绝 95.5% 的有害请求**——两个数字来自两套评测，不能互相替代。→ 判据：只测"能不能做成"的评测会奖励乱试；**拒绝率/不作为率要与完成率同表报出**，且需要专门构造有害/越权请求集，不能从完成任务集里推。**提升层**：模型（何时不行动）/ 工作流（评测维度设计）。
+- **★成本结构先算清再谈规模：推理是大头、缓存命中率决定贵不贵、sandbox 近乎免费**：29 任务 × 3 次的完整跑约 **$7–$220**，其中 **inference 占绝大部分**（GLM-5.3-Flash 两套 harness 各 ≈$43–52 / $41–43），judge ≈$5–6，**sandbox 仅 ≈$0.7–1.9（31–76 sandbox-hours）**；agent **每轮重发全上下文**，terminus-2 读 895M input tokens、Codex 1.23B，**其中 96% / 99% 是缓存命中**——保留全量工具输出与图像的 harness 会到 6–11B input tokens，贵一个量级。→ 判据：**"跑评测很贵"多半是缓存没打中或 harness 在囤历史**；先按"每轮重发 × 轮数 × 缓存价"估推理，再决定任务数与尝试数，别把预算耗在 sandbox 上。**提升层**：工具（成本核算）/ 工作流（评测预算）。
+
+触发词：harness 不可比、条件清单、0.273 vs 0.152、150 轮上限、量化改分、n=3 方差、±0.015、±0.08、harness 失败重跑、崩溃仍判 0、拒绝率、WebTailBench-Refusals、何时不该行动、评测成本、缓存命中 96%、sandbox 近乎免费。
+
+## r1077B · 多智能体评测：等预算对照、best-of-N 基线与通信口径（来源：huggingface.co/blog/training-swarms 187,965B / adb73ceeb581，2026-12-04 r1077B 本轮实拉；"matched budgets"、"best of 8"、"mutually exclusive communication classes" 全库 0 命中）
+
+- **★多 agent 的第一问不是"更强吗"，而是"同样的 token 预算下更强吗"**：四个 agent 各自独立试一次，**"至少一个答对"的概率天然高于单次尝试，但这只是多试了几次，不是协作**；公平对照是**把总预算四等分**，看四个各拿 1/4 的 agent 能否赢过一个拿全部的 agent。旁证：Anthropic 漏洞挖掘实验里协作组找到更多 bug，但**限定到相同目录后每百万 token 的产出基本相同**；Noam Brown 估计 Navier-Stokes 结果里来自多 agent 协作的部分**不到 10%**。→ 判据：**报告"多 agent 提升 X%"时必须同时给"等预算下的提升"与"多重采样的提升"**，否则无法区分协作与算力。**提升层**：模型（因果归因）/ 工作流（对照设计）。
+- **★best-of-N 是最容易被忽略的基线：它与"训练/编排后的单次"要按 token 比价**：同一任务的实测——未训练团队 best-of-8 **37.5%**，每题约 **103,000** token；训练后单次 **82.3%**，每题约 **8,000** token，**相差约 13 倍 token**。→ 判据：**"我们加了重试/多采样就好了"要先算清"同样的钱，单次做得更好吗"**；**best-of-N 的收益随 N 递减，token 线性上升**。**提升层**：工作流（基线选择）/ 可复用 Skill（性价比表）。
+- **★任务前提决定结论有效性：单 agent 无论重试多少次都做不到，才谈得上"通信有没有用"**：该实验刻意让四个 agent 各持一个私有数字，缺少彼此信息时**单 agent 或不通消息的团队无论重试多少次都不可能成功**——这才使"学会通信"成为唯一解释；作者明确说这种任务**还不能**直接验证等预算图，只是验证"通信能力是否学得会、代价多大"。→ 判据：**先问"这个任务单 agent 能独立完成吗"**：能，则多 agent 结果只能解释为更多次数/更多上下文，不能归因于协作。**提升层**：模型（实验效度）/ 工作流。
+- **★通信要看"类别与 token"，不要只看消息条数**：互斥分类口径——**先看是否有人从不发消息，再看是否出现私聊（direct message），再看是否每个 agent 恰好广播一次，其余归为"重复广播"**；实测训练后**广播从 2.38 升到 5.73/队，而生成 token 从 12,827 降到 8,026**，说明**消息更多不等于花得更多**（token 含推理与工具调用）。**配套的两级平均**：每个问题采 8 次团队尝试，**奖励在组内归一化后由全队共享（含答错的 agent）**；loss **先在队内平均、再跨队平均**，防止长对话团队被放大权重。→ 判据：**用消息数当成本代理会得出反向结论**；**按队长短加权会让"话多"的队主导训练**。**提升层**：工具（观测口径）/ 可复用 Skill（多 agent 日志分析）。
+
+触发词：等预算对照、四等分预算、多重采样基线、best-of-8、13 倍 token、单 agent 做不到、通信类别、有人从不发、私聊、每人一次广播、重复广播、消息数不等于 token、组内归一化、队内再跨队平均。
+
+## r1078B · pass@k 与 pass^k 要双报、一模型钉一 provider、标准误按任务聚类（来源：huggingface.co/blog/agentic-evals 403,697B / af613a0bf96e，2026-12-04 r1078B 本轮实拉；逐串命中 `pass@3 was 7/8` / `pass^3 was 1/8` / `Unattended processing needs consistency` / `standard error of about 0.11 when rollouts are clustered by task` / `pinned one provider per model` / `11 of 24 ... 13 of 24 ... default provider`）
+
+- **★pass@k 与 pass^k 必须同时报，主指标按"有没有人复核"选**：同一批 8 题 × 3 次 rollout，pass@3 = 7/8（每题至少成功一次），pass^3 = 1/8（每题三次全成功）。有人逐条复核时重试可接受，看 pass@k；无人值守批处理要的是一致性，必须看 pass^k。→ 判据：**只报 pass@k 等于默认"失败可以重来"**——把 7/8 当成"能做 7/8 的活"会高估无人值守场景；与既有"非确定性系统用 pass^k"的分工：那条只说要多跑，本条给出**同一批数据上两个指标差 6/8 的实证与选用规则**。**提升层**：工作流（评测口径）/ 可复用 Skill（报告字段）。
+- **★模型对比时一个模型只钉一个 provider，换 provider 等于换被测对象**：同一个 gpt-oss-120b，默认 provider 下 11/24，钉死 DeepInfra 后 13/24；不同 provider 的量化与上下文上限不同。→ 判据：**对比表的每一行必须写死 provider**；把"同权重"当"同模型"，2/24 的差距会被误读成随机波动或能力差异。**提升层**：工作流（对照实验设计）。
+- **★标准误按任务聚类算，不按 rollout 独立算**：8 题 × 3 次 = 24 次 rollout，均值 0.46、按任务聚类后标准误约 0.11；同一题的三次尝试高度相关，当成 24 个独立样本会把误差带压窄约 √3。→ 判据：**报均值必须同时报"以什么为单位聚类"**；只有 8 个开发任务时，任何跨模型排序都要标注"不足以推广到新样本"。**提升层**：模型（统计口径）/ 工作流（结论边界）。
+- 触发词：pass@k、pass^k、无人值守看一致性、provider 钉死、同权重不同分、标准误、按任务聚类、开发集不足以外推、rollout 相关。
+
+## r1079A · 同一模型换一个 harness 就是换了一个被测对象：复现必须钉 harness 名与版本（来源：https://huggingface.co/blog/harness-hub/harness-adapters 398,158B / `77711e182d18`，r1079A 实拉；逐串命中 "The same model behaves differently in different agent harnesses" / "its own tools, prompt and control flow" / "inside unmodified agent harnesses"）
+- **★原文**：「The same model behaves differently in different agent harnesses, where each one has its own tools, prompt and control flow.」训练时就让模型在**未修改的** pi / opencode / hermes 里跑，因为"实际在哪儿跑，就要在哪儿学"。→ 判据：**报告一个 agent 的分数/表现，必须同时写 harness 名 + 版本 + 工具集**；只写模型名等于没写清被测对象。与 §r1078B「一模型钉一 provider」互补：provider 决定**权重与 serving**（同模型 11/24 vs 13/24），harness 决定**工具、系统提示与控制流**；两者都变时，差异无法归因。
+- **跨 harness 的结论不能直接搬**：同一套提示词/技能在一个 harness 里有效，换到工具集不同的 harness 可能失效——迁移前先用同一批任务在目标 harness 重跑一遍基线，而不是拿旧分数当参照。→ 判据：**"换个客户端再试"不是等价复现**；至少重跑基线，才能把"技能起作用"与"harness 差异"分开。
+
+触发词：harness 版本要记、同模型不同 harness、工具集与控制流差异、未修改 harness 内训练、跨客户端迁移先重跑基线、provider 与 harness 两维归因。
+
+## r1090C · 实验判定：规则先于结果、执行态与解释态分轴、等价性四种误推（来源：GitHub `shkodnik1917/claude-brainlab`·`skills/research-cycle/SKILL.md` 5,882B / `6f95ab51bc65`，v1.1.0，2026-12-05 r1090C 本轮 raw 一手实拉；逐串命中 `Fix the rule before examining results; label retrospective or exploratory analyses honestly` / `Identify the question, plausible alternative explanation, observation that distinguishes them, controls, comparison unit, authorized budget, and decision rule` / `Keep execution state separate from scientific interpretation: a completed run can be negative, inconclusive, or invalid. A failed run is still a real outcome.` / `Failure to establish equivalence does not by itself establish non-equivalence` / `If the interval crosses an equivalence boundary, do not turn a failed confirmation gate into a refuted population claim` / `Distinguish failure of a registered decision rule from proof of the opposite claim` / `non-significance and overlapping intervals do not establish equivalence` / `Equal titles or effective batch sizes do not establish the same experiment` / `A returned ID or a completed card does not prove a claim`；全库 `非等价` 0 命中）
+
+- **★决策规则必须在看结果之前定下，事后补的规则只能标"回溯/探索"，不能当确认**：原文 `Fix the rule before examining results; label retrospective or exploratory analyses honestly`，配套要求一次写清七件事：`the question, plausible alternative explanation, observation that distinguishes them, controls, comparison unit, authorized budget, and decision rule`。→ 判据：**"看到结果再决定什么算成功"等于没有判定**——规则的作用是把"我想让它成立"挡在外面；七件套里最容易漏的是"能区分两个解释的那个观测"，缺它跑完也只能得到"有变化"。**提升层**：工作流（评测设计）/ 可复用 Skill（判定契约）。
+- **★执行态与解释态是两个轴：跑完了可能是 negative / inconclusive / invalid，跑挂了也仍是真实结果**：原文 `Keep execution state separate from scientific interpretation: a completed run can be negative, inconclusive, or invalid. A failed run is still a real outcome.`。→ 判据：**把"完成"当"有结论"是评测里最常见的越权**——`invalid`（协议坏了、数据串了）必须与 `negative`（效应不存在）分开记录，否则一次坏运行会被写成"该方法无效"；反之失败运行里的报错、耗时、覆盖率仍是证据。**提升层**：工作流（结果分型）/ 可复用 Skill（状态枚举）。
+- **★等价性有四条误推，缺一条就会把"证不出来"写成"证否"**：原文四条——`Failure to establish equivalence does not by itself establish non-equivalence`；`If the interval crosses an equivalence boundary, do not turn a failed confirmation gate into a refuted population claim`；`Distinguish failure of a registered decision rule from proof of the opposite claim`；`non-significance and overlapping intervals do not establish equivalence`。→ 判据：**"没通过确认门"与"反命题成立"之间差一个等价界**——不显著只说明"在这个样本量下没看见"，区间跨过等价界说明"既没证明等价也没证明不等价"；四种情形都要在结论句里显式写"未确定"，不能二值化。**提升层**：可复用 Skill（统计表述）/ 模型（结论纪律）。
+- **★"是不是同一个实验"要按 ID + 配置逐项对齐，标题相同或 batch 相同都不算**：原文 `follow its own experiment ID and match the project, run, data, model, seed, endpoint and relevant configuration`、`Check host, microbatch and accumulation when they distinguish the runs`、`Equal titles or effective batch sizes do not establish the same experiment`。→ 判据：**可比的单位是"配置相同的运行"，不是"名字相同的运行"**——同名脚本换 seed、换 host、换累积步数就是另一个实验；把差异项列出来再决定能不能合并比较。**提升层**：工具（实验身份）/ 工作流（跨运行汇总）。
+- **★写回知识库后必须读回；"返回了 ID""卡片完成了"都不构成结论存在**：原文 `A returned ID or a completed card does not prove a claim`、`Read new or changed records back, including their relationships`；另有两条时效规则——`Historical reports can contain expired restrictions`、`Mark unknowns and look for newer attempts before treating an old limitation as current`。→ 判据：**写入成功是传输事实，读回一致才是存储事实**——关系字段（属于哪个系列、依赖哪次运行）最容易在写入时丢；旧局限要标注"截至某次尝试"，否则会被当成今天的约束。**提升层**：工作流（知识回写）/ 工具（读回校验）。
+- **提升层**：工作流 / 可复用 Skill / 工具 / 模型。触发词：决策规则先于结果、预注册、回溯分析、执行态与解释态、inconclusive、invalid、等价性误推、非等价、等价界、确认门、不显著不等于等价、同实验判定、experiment ID、配置对齐、读回校验、返回 ID 不算结论、局限时效。
+
+## r1092A · "通过"必须归因于当前代码：过期绿、错因绿、未跑过的改动行都不算验证
+
+> 来源：GitHub `isaacs/ubqtest`·`README.md` 12,480B / hash `a542b3528494`（2026-12-05 r1092A 本轮 raw 一手实拉；逐串命中 `A test with no assertion fails` / `A promise that nothing waits for fails` / `Work that goes on after the test ended fails` / `A test that leaves process.env changed fails` / `Checks that the last result of each test is a pass, that it is the result of the code as it is now, and that each changed line ran in a test. Runs no test` / `the output is the evidence for the last message of an agent or a pull request` / `Runs the tests that ran code that changed after their last run` / `Shows only the failures that the commit does not have`）
+
+- **★"上次是通过的"不是通过：绿必须同时满足三条——最近结果通过、结果是当前代码跑出来的、每条改动行都被某个测试执行过**：`ubq check` 明确三查并 `Runs no test`，其输出被定位为"agent 最后一条消息或 PR 的证据"。→ 判据：**通过有三重时效**——结果时效（最近一次）、代码时效（对应现在这版代码）、覆盖时效（改过的行真的跑过）；缺任一条，绿只说明"历史上某个版本曾经可以"。报告里要写清这三条各自的证据，不能只贴一个绿色标记。**提升层**：工作流（完成判定）/ 可复用 Skill（验收回执）。
+- **★"错因通过"要按四类硬规则拦：无断言、无人等待的 promise、测试结束后仍在跑的工作、遗留的环境变量变更**：原文把这四条直接定义为失败（`A test with no assertion fails` 等），而不是靠人 review。→ 判据：**能通过的坏测试比失败的测试更危险**——它把"什么都没验"伪装成"验过了"；这四条共同点是"副作用没被收干净/断言没落地"，应做成静态或运行时规则自动拦截，而不是写进评审清单靠自觉。**提升层**：工具（测试框架规则）/ 工作流（可信绿）。
+- **★测试选择要按"改动影响面"而不是按目录：跑改动行曾覆盖过的测试 + 新测试文件 + 上次失败的测试；比较基线只看"这个提交新增的失败"**：`--changed` 的口径是"ran code that changed after their last run"，`--baseline <commit>` 只显示该提交没有的失败，`--repeat n` 统计每个用例的失败次数找 flaky。→ 判据：**增量验证要三个集合的并集**（受影响 + 新增 + 上次红），否则改一行只跑同目录会漏掉跨模块覆盖；而对比历史时若不减基线，会把上一版就存在的红算成这次引入的。**提升层**：工作流（增量回归）/ 工具（选择与基线）。
+- **提升层**：工作流 / 工具 / 可复用 Skill。触发词：stale pass、通过要归因当前代码、三条时效、changed line 未被测试、错因通过、无断言、未 await promise、测试后仍有工作、env 泄漏、--changed、--baseline、flaky repeat、可信绿。
+
+## r1092B · 完成门的三条边界：前置资格不等于验证、替身运行不与真实同表、联合修复要"原码红/候选绿"
+
+> 来源：GitHub `charlieanna/autocode`·`README.md` 14,521B / hash `748509f50bfc`（2026-12-05 r1092B 本轮 raw 一手实拉；逐串命中 `Failed prerequisites pause before model dispatch; readiness never replaces verification` / `Fake-provider rows are kept separate and never mixed with these` / `The table is generated, never edited by hand` / `False completions` / `The joint regression must fail on the combined original code and pass on the exact candidate trees` / `Separate green repository tests cannot finish this flow`）
+
+- **★前置资格（preflight/readiness）与完成验证是两个门：前者失败要在开工前停，前者通过也不代表后者成立**：原文 `Failed prerequisites pause before model dispatch; readiness never replaces verification`。→ 判据：**"环境就绪"回答的是"能不能开始"，不是"做完没有"**——把 preflight 绿当成完成证据，是把自己的准备动作记成对方的成果；两个门要分别留证。**提升层**：工作流（双门验收）/ 可复用 Skill（完成门清单）。
+- **★替身/合成运行的结果不得与真实运行同表混算，且汇总表必须由脚本从原始记录生成、不得手改**：`Fake-provider rows are kept separate and never mixed with these`、`The table is generated, never edited by hand`，并单列 `False completions`（假完成次数）。→ 判据：**报告的可信度取决于"哪些行不该放一起"**——模拟环境的通过率混进真实环境会系统性抬高结论；手改表格则让"数字可追溯"失效。指标里要有"假完成"这一列，因为"全部跑完但结论错"比"失败"更危险。**提升层**：工作流（结果台账）/ 可复用 Skill（可靠性表模板）。
+- **★跨仓/跨模块的修复只认联合回归：合并后的原始代码上必须红、确切候选树上必须绿；各仓各自的绿不算完成**：`The joint regression must fail on the combined original code and pass on the exact candidate trees`、`Separate green repository tests cannot finish this flow`。→ 判据：**分别绿只能证明"各自没坏"，不能证明"合起来的问题被修了"**——跨边界缺陷的验收对象是组合态；两侧都绿而联合仍红，说明修的不是那个 bug。**提升层**：工作流（跨边界验收）/ 可复用 Skill（联合回归用例）。
+- **提升层**：工作流 / 可复用 Skill。触发词：readiness never replaces verification、preflight 不等于完成、fake-provider 单列、表由脚本生成、false completions、joint regression、combined original 红、candidate trees 绿、各仓绿不算完成。
+
+## r1093B · 赢要赢过"最强替代"，不是赢过裸读（来源：raw.githubusercontent.com/garrytan/gstack/main/README.md 17,277B `e7aee22106da`，2026-12-05 r1093B 一手实拉；逐串命中 `caught 78.9% of planted bugs vs 42.2% for one plain read` / `the preregistered primary test ... compared the panel against two plain reads plus the second-model reviewer ... neither model met the no-worse bar and the panel was not shown to beat that substitute either` / `at $1.60 vs $0.66 per run (~2.4x cost)`）
+
+- **★对照组要选"用户真正会退回去用的那个方案"，不是最省事的那一个**：多评审面板对"一遍普通读"是 +36.7 个百分点，但对"两遍普通读 + 第二模型评审"的预注册主检验**没达到不劣于**，也没证明更强——即"便宜的替代方案"本身就已经吃掉大半增益。→ 判据：**先问"不装这个，我会怎么做"，把那个做法当基线**；拿裸读当基线会把"多跑几遍"的收益算成"这个方案"的收益。→ **提升层**：工作流（评测设计）/ 模型（结论修正）。触发词：最强替代基线、no-worse bar、预注册主检验、多跑几遍的收益、裸读不算基线。
+- **★预注册的主检验没通过，就不能用次级指标宣布胜利**：作者把"对裸读 +36.7"写在最前，同时明确"预注册的主检验没达标"——两个数字都公开，读者自己判断。→ 判据：**主检验与事后挑的对比要分开写**；只报赢的那条等于换题目。→ **提升层**：工作流（结果披露）。触发词：预注册、主检验未过、次级指标、事后对比、换题目。
+- **★增益必须和成本同格：2.4 倍价钱换来的是 +36.7 点，也可能换来 0**：同一套面板在另一个模型上只有 +13.3 点且置信区间跨零（−2.0 到 +28.7）。→ 判据：**跨模型复现时置信区间跨零就要写"未复现"**，不能写"同样有效"。→ **提升层**：工作流（成本-增益联报）/ 模型（泛化边界）。触发词：成本增益同格、2.4x、置信区间跨零、未复现。
+- **★"第二模型只加一遍"是性价比拐点，要单独测**：在两次普通读之上只加一个异模型评审，就 +14.4 点（+5.9~+23.0），接近整套面板增益的一半而成本低得多。→ 判据：**先测最便宜的那一档增量，再决定要不要上全套**；否则容易为最后几个点付 2.4 倍。→ **提升层**：工具（评审配置）/ 工作流。触发词：第二模型评审、性价比拐点、先测最小增量、别一上来全套。
+
+## r1093C · 冲突证据两条都留、缺的构建要问、技能"真被读"要看 trace（来源：raw.githubusercontent.com/curio-inc/mycrew-claude-skill-starter/main/README.md 9,463B `8e434ed0e492`，2026-12-05 r1093C 一手实拉；逐串命中 `The generated text should preserve where each result came from and which checks are still open.` / `keep both QA results and identify what still needs to be confirmed` / `Confirm it asks which build was tested and leaves production deployment pending.` / `Look for the read of .agents/skills/release-readiness-brief/SKILL.md in the JSON trace.`）
+
+- **★互相矛盾的证据两条都留，不许择一，也不许平均掉**：同一功能的两份 QA 记录（4 行含表头 / 3 行不含表头）必须并列呈现各自来源，让读的人看到"同一件事被两次测出不同结果"，而不是合成一个"约 3~4 行"。→ 判据：**合矛盾＝制造一个假事实**；摘要的职责是标出冲突，不是替人裁决。→ **提升层**：工作流（证据保真）/ 模型（禁止静默调和）。触发词：冲突证据、两条都留、不许择一、不许平均、来源并列。
+- **★缺一个决定性事实时，正确输出是"问出来 + 留 pending"，不是补一个合理的**：摘要必须问"测的是哪个构建"，并把生产部署标成待定；写"已准备就绪"就是把未验证当已验证。→ 判据：**完成度由"还开着什么"定义**——一行 pending 比十行结论更能防止假完成。→ **提升层**：工作流（交付形态）。触发词：哪个构建、留 pending、生产部署待定、别写就绪、缺事实要问。
+- **★"技能有没有被用上"要看 trace 里的读文件事件，不能看输出像不像**：评测时用只读 + 临时 + 忽略用户配置的会话跑（`--sandbox read-only --ephemeral --ignore-user-config --json`），在 JSON trace 里确认读到 `.agents/skills/<name>/SKILL.md`，再评结果。→ 判据：**输出风格是弱证据，加载事件是强证据**；不做这一步，"技能有效"可能只是模型本来就会。→ **提升层**：工具（评测脚手架）/ 工作流。触发词：trace 证据、技能真被读、read SKILL.md、read-only ephemeral、输出像不算用了。
+
+## r1094C · 阶段门只看退出码与非作者判决、进度落在单一状态文件、声明要给证据路径（来源：raw.githubusercontent.com/seno76/claude-code-sdlc-pipeline/main/README.md 17,149B `17b87c3c84dd` + raw.githubusercontent.com/Wil12Fred/agent-plugins/main/README.md 24,223B `bb317bda36b5`，2026-12-05 r1094C 一手 raw 实拉；逐串命中 `A stage closes only after validate_artifact.py exits 0 and a reviewer who did not write the artifact gives a verdict.` / `State lives in docs/pipeline-state.yaml.` / `The orchestrator is the only agent that reads the whole plan.` / `which practices this repository has adopted, each with the paths that prove it` / `which executables sit outside the code directory, and which are declared exceptions rather than nobody's decision. Exits 7 when anything is undeclared`）
+
+- **★阶段关闭条件只有两条：校验器退出 0 + 非作者评审给出判决；两者缺一都不算过**：`A stage closes only after validate_artifact.py exits 0 and a reviewer who did not write the artifact gives a verdict.`。→ 判据：**"做完了"必须由外部信号定义**——自查通过、口头说没问题、计划里写了"待验证"都不是关闭；把条件写成可执行的两条，谁都能复核。→ **提升层**：工作流（阶段门）/ 工具。
+- **★进度落在单一状态文件，不落在对话里；编排者是唯一读全量计划的人，每个执行者只拿自己那份任务+技术栈档案+涉及文件**：`State lives in docs/pipeline-state.yaml.`、`The orchestrator is the only agent that reads the whole plan.`。→ 判据：**状态在对话里＝换会话就失忆**；单一文件让"现在到哪一步"可查询，也让"谁该读多少"有边界——上下文按任务给，不按全量给。→ **提升层**：工作流（上下文治理）。
+- **★自检要"每条实践附证明它的路径"；声明了例外却没人认领的要非零退出**：`each with the paths that prove it`；`which are declared exceptions rather than nobody's decision. Exits 7 when anything is undeclared`。→ 判据：**"我们采用了 X"必须能指到证据**——目录结构、配置文件、脚本都是证据；"没人决定"与"明确豁免"必须分开，后者要写进声明，前者应让检查失败。→ **提升层**：工具（仓库自检）/ 工作流。
+- **提升层**：工作流 / 工具。触发词：阶段关闭两条件、validator 退出 0、非作者判决、pipeline-state.yaml、只有编排者读全量、每条实践附证据路径、未声明例外退出 7。
+
+## r1095A · 单项可以一票否决、缺证据算未验证、轮次按"候选版本"计费（来源：raw.githubusercontent.com/jpnulls/gauntlet-loop/HEAD/README.md 12,456B `38d7b2ed8328`，2026-12-05 r1095A 一手 raw 实拉；逐串命中 `Each critic rates five criteria from 0–2.` / `An average cannot hide a failed category, and a serious defect blocks approval even when a total reaches nine.` / `Missing evidence is **unverified**, not an assumed pass.` / `Critics inspect the same frozen version.` / `One round means one candidate assessed.` / `Completing evidence or a full review of the same unchanged candidate does not spend another round. A changed artifact does.`）
+
+- **★评分表必须带否决权：某一维失败或存在严重缺陷，即使总分到 9 也不通过**：`An average cannot hide a failed category, and a serious defect blocks approval even when a total reaches nine.`。→ 判据：总分是**排序工具**，不是**放行工具**；四个维度各设"及格线 + 致命项清单"，任一触发即整体不通过，避免"三项满分掩盖一项崩"。→ **提升层**：工作流（验收口径）。
+- **★缺证据写"未验证"，不写"默认通过"；渲染类必须看真实截图/渲染页**：`Missing evidence is unverified, not an assumed pass.`。→ 判据：评审表每格三态（通过/不通过/未验证），**未验证不能折算成分数**；"我看代码觉得没问题"不算看过渲染结果。→ **提升层**：工作流 / 工具。
+- **★轮次预算按"候选版本"计费，不按"评审动作"计费**：`One round means one candidate assessed.`、`Completing evidence ... of the same unchanged candidate does not spend another round. A changed artifact does.`。→ 判据：**补证据、重跑同一份检查、换个评委看同一版都不花轮次；产物一改就花一轮**——这条防的是"用反复评审冒充迭代"。评审对象必须是同一份冻结快照（`Critics inspect the same frozen version`）。→ **提升层**：工作流（预算治理）。
+- **提升层**：工作流（验收/预算）。触发词：一票否决、平均分骗人、严重缺陷、9 分也不通过、未验证不是通过、缺证据、冻结版本、同一份快照、轮次怎么算、改一次算一轮、补证据不花预算。
+
+## r1095B · 假规格自检、证据两轴、验证器校准、测试双对照（来源：raw.githubusercontent.com/logannye/nyestack/HEAD/skills/verify-contracts/SKILL.md 8,352B `978c9b4a4fca` + skills/test-contract/SKILL.md 1,875B `d8a1a70c6bbd` + skills/maintain-proofs/SKILL.md 2,001B `6a6eb8bf6b70`，2026-12-05 r1095B 一手 raw 实拉；逐串命中 `Could every stated contract hold while the operation still gives a wrong answer?` / `A sorter that always returns an empty sequence satisfies "the output is ordered."` / `An impossible precondition proves every postcondition vacuously.` / `Record both **what was checked** ... and **how** ... The two choices are independent.` / `Confirm **which step detects which break**.` / `A failure here may expose accidental coupling to internal structure.`）
+
+- **★写完规格先做"错实现也能通过吗"自检**：`Could every stated contract hold while the operation still gives a wrong answer?`——排序器永远返回空序列，满足"输出有序"却丢光数据。→ 判据：每条规格必须能挡掉一个**合理的错实现**；补一条"输入元素与重数必须保留"这类守恒条款。另查前置条件不能不可满足（`An impossible precondition proves every postcondition vacuously`），否则整条规格空真。→ **提升层**：工作流（规格质量）。
+- **★证据要两轴都写：查的是什么 × 怎么查的，两者独立**：`Record both what was checked (source, executable, extracted model, or separate model) and how (proof, exhaustive search within bounds, or testing).`。→ 判据：只写"已验证"不合格——**抽象模型跑通不等于源码成立**，有界穷举不等于无界证明；超时、搜索未完成、证明义务未清偿一律记"不确定"，不得当通过。→ **提升层**：工作流 / 工具。
+- **★验证器先做"检出能力校准"：基线 → 注入一个该属性会抓到的破坏 → 看是哪一步抓到哪一个 → 丢弃改动复现基线**：`Confirm which step detects which break.`。→ 判据：**没被破坏过的校验器只是装饰**；检出成功也只证明"对这一种破坏敏感"，不能外推成"能抓所有错"。→ **提升层**：工具 / 工作流。
+- **★行为测试要过双对照：注入行为变更必须失败，行为保持的重构必须通过**：前者证明断言有牙（`confirm it fails for the expected observation`），后者防"测试锁死内部结构"（`A failure here may expose accidental coupling to internal structure`）。→ 判据：只做前者会把重构变成红灯，只做后者抓不到回归；两个对照都要报告实际结果，只在脑子里推理的要标注"仅推理未跑"。→ **提升层**：工作流 / 工具。
+- **★证据有保质期：代码、配置、依赖、调用方、验证工具任一变化后，逐条重判假设是否还成立，只更新受影响项**：`decide whether the original assumptions still hold`、`Update the checked revision only after the relevant evidence supports the new conclusion`。→ 判据：**"同一份源码 + 换了隔离级别"也能让证明失效**；未解决的结论保持可见，不许因为"上次通过了"就默认继续通过。→ **提升层**：工作流（证据治理）。
+- **提升层**：工作流 / 工具。触发词：假规格、空序列、空真、前置条件不可满足、证据两轴、查了什么怎么查、抽象模型不等于源码、检出能力、变异校准、双对照、重构红灯、证明过期、证据保质期、超时算不确定。
+
+## r1096A · 标准下测出的改进不证明标准有效、标准换版自身要过闸、评测期冻结记忆与查询预算（来源：raw.githubusercontent.com/bowen31337/rsi-agent-skills/main/README.md 12,716B `924c56332a68`，2026-12-05 r1096A 一手 raw 实拉）
+
+- **★"在某个标准下测出的提升"永远不能证明这个标准有效：标准变更与能力提升必须分开举证**：`improvement measured under a rubric is never evidence that the rubric is valid`；`A higher agent score or judges agreeing more doesn't count`（有效性要用人类/结果标签单独测）。→ 判据：**当被评对象能影响评分方式时，之后每一次"改进"都不可验证**——所以评分标准在评测周期内固定、只由人在周期之间改；**"分数涨了"与"尺子准了"是两份证据，不能互相顶替**。
+- **★评分标准自身换版要过闸：用"永远通过的假标准"和"判定翻转的假标准"各测一次，且新版要同时对当前版与原始版校验**：`every campaign the gate must reject a planted always-pass rubric and a verdict-flipped one`；`New versions are checked against the current and the original version`。→ 判据：**与验证器校准那条同一原理、对象不同**——那条校准"检查器能不能抓到破坏"，这条校准"评分标准能不能拒掉假标准"；**只跟上一版比会一路漂移**，所以永远留一个原始锚点。
+- **★评测期冻结记忆，GATE 只回 pass/fail 且有查询预算、预算用完即退役**：`A frozen memory snapshot during evaluation, so memory can't become a lookup table for the test`；`GATE returns pass/fail only, under a query budget, and is retired when the budget is spent`。→ 判据：**被评对象能写记忆，就能把答案背进去**（评测期只读快照）；**能反复查询就能试到通过**（只回通过/不通过 + 限次）；**预算不能因为换了标准而重置**，否则换版就是刷新额度。
+- **提升层**：模型（评测效度）/ 工作流（标准治理）。触发词：标准有效性、rubric 不能自证、分数涨了不等于尺子准、假标准、永远通过的标准、判定翻转、原始锚点、标准漂移、冻结记忆、查询预算、GATE 只回 pass/fail。
+
+## r1096B · 确定性门要能短路并"删掉已核项"、按节哈希增量重跑、能力缺失时结论封顶标 NOT_RUN、基准分两层植入（来源：raw.githubusercontent.com/JimKrider/trip-sitter/main/README.md 20,714B `f69e0a21d0fc`，2026-12-05 r1096B 一手 raw 实拉；与 §先确定性规则再模型判分 互补——那条管顺序，本条管短路成本、切片与缓存）
+
+- **★确定性门先行且必须能短路；它证过的项要从下游切片里删掉，同一事实只核一次**：`Verifies manifests ... Zero LLM tokens`；`slices the document ... filters out KEY1_VERIFIED paths/flags from slice__proof.md, and preserves a global equation/constant index in slice__quant.md`；`--abort-on-key1-fail` 时 `NO-GO short-circuits immediately at 0 LLM tokens`。→ 判据：**"先跑脚本再让模型看"若不给下游减负，就是白跑一遍**——切片要按通道职责切、并删掉已证项；**短路要能报"0 花费"**，否则只是更快地花同样的钱。
+- **★按节内容哈希做增量重跑：干净节标 SKIPPED_CLEAN_CACHE，只重跑脏节，且允许"只跑确定性门"**：`.tripsitter/runs.jsonl caches per-section SHA-256 hashes and per-channel verdicts (SKIPPED_CLEAN_CACHE on Pass 2+, dirty-section-only slices, --key1-only for deterministic-only runs)`。→ 判据：**缓存键是内容哈希，不是时间戳**——时间戳会让没改的文档重跑、改过的文档漏跑；**"跳过"要留一个可区分的状态**，别把跳过写成通过。
+- **★能力不全时结论要封顶并显式标 NOT_RUN，不能拿单上下文冒充全通道**：`Browser surfaces operate in single-context 5-lens advisory mode (Key 1 and isolated Key 2 subagents = NOT_RUN, capped at DRIFTING -- REVISE)`。→ 判据：**每个结论等级要绑定"必须跑过哪些通道"**；缺通道就降级到建议级并在报告里写 `NOT_RUN`——**"没跑"与"跑过且通过"必须在同一行里能分开**。
+- **★基准要分两层植入缺陷，且校准时关掉 fail-fast**：`Inspect the intentionally sabotaged benchmark fixture (13 planted defects)`；`the benchmark report above runs Preset: full without fail-fast to calibrate all 6 planted Key 2 blockers`。→ 判据：**只植"第一层该抓"的缺陷，会掩盖第二层永远跑不到的事实**——校准下游通道时必须临时关掉短路；这与"验证器检出校准"互补：那条管"抓不抓得到"，本条管"下游有没有机会跑"。
+- **提升层**：工作流（检查编排/成本）/ 工具（切片与缓存）。触发词：两把钥匙、零 token 门、短路、KEY1_VERIFIED、切片按通道、常量索引、SKIPPED_CLEAN_CACHE、内容哈希缓存、只跑确定性门、NOT_RUN、结论封顶、fail-fast 校准时关掉。
+
+## r1096C · 多假设并行且各带可证伪条件、阈值拒绝收敛本身就是未校准的证据、迭代用同一冻结输入与同一评测器（来源：raw.githubusercontent.com/Furox-Art/quantum-reasoning-skill/main/README.md 21,184B `c6ea8fc2dd03` + raw.githubusercontent.com/susuky/productive-ui/main/README.md 7,578B `8ad0d0bd6e8f`，2026-12-05 r1096C 一手 raw 实拉）
+
+- **★多个真正不同的假设要同时存活，各自绑可证伪条件，新证据到达时可复活旧分支，最后才收敛**：`keeps several genuinely different hypotheses alive, tests each against evidence and tools, revives alternatives when new evidence arrives, and collapses to the best-supported answer only at the end`。→ 判据：**只留一条主线，等于在证据到齐前就把猜测当结论**；每个假设必须写"哪条观测会杀掉它"（杀不掉的是信念不是假设）；**收敛动作要留时间戳与依据**——"因为只有它还在"不算依据。
+- **★"阈值拒绝收敛"不是保守，是默认参数未校准的证据**：`including the scenario where the thresholds refuse to collapse, the clearest evidence they are uncalibrated defaults`。→ 判据：**跑边界输入**——该收敛时不收敛、该拒绝时不拒绝，两者都说明阈值不可信；**别把"系统很谨慎"当作准确率**；阈值要能用已知答案的样本反推，而不是凭感觉设一个数。
+- **★迭代改进要用同一冻结输入与同一评测器：把"没退化的通过数"与"新增的改进量"分开报**：`Three separate fresh builder contexts received the same frozen shipping input and ordinary briefs`；`The refined queue passes the unchanged 11/11 shared task evaluator. At 390 px, doubled text stays within 390 px, compared with 545 px in the first delivered output`。→ 判据：**换评测器就换掉了尺子，改进量不可比**；**"仍通过 11/11"证明没退化，"390 vs 545 px"证明有改进**——两句话缺一，读者只能信一半；首次交付与后续微调的测量要分开存档，别把后测写成前测。
+- **提升层**：模型（假设管理）/ 工作流（校准与迭代计量）。触发词：多假设并行、可证伪条件、复活分支、最后才收敛、阈值拒绝收敛、未校准默认值、边界输入、冻结输入、同一评测器、11/11 没退化、改进量分开报。
+
+## r1097B · 四态结论要有"非劣"和"不确定"出口、A/A 先测噪声底、多重比较与顺序停止（来源：raw.githubusercontent.com/otaviobarros/seatrial/main/README.md 37,234B（本轮 seed 命中的 README 实拉，含 516 行分页）, 2026-12-05 r1097B 一手 raw 实拉；逐串命中 `reports `improved`, `non-inferior`, `regressed`, or `inconclusive`` / `the same arm twice measures the noise floor` / `a case that still gets `improved` or `regressed` is `noisy`` / `Holm or Benjamini-Hochberg correction, sequential stopping, a pooled verdict per skill, and an A/A noise floor` / `--pilot with `--sequential`: one trial per arm and host first, then the projected cost; stops when above `--max-cost-usd`` / `exits 4 on a regression`）
+
+- **★结论至少四态：improved / non-inferior / regressed / inconclusive**：简化或换便宜模型时判据是"不显著变差（非劣）"，不是"必须更好"；证据不足必须允许 inconclusive，出口码只对 regression 报警。→ 判据：**只有"更好/没更好"两态，会把所有中性结果误判成失败，逼着人放弃简化**。→ **提升层**：模型（判定口径）/ 工作流。触发词：非劣、四态结论、inconclusive、fail-on-regression。
+- **★先跑 A/A 测噪声底，再做多重比较校正与顺序停止**：同一设置跑两臂，A/A 里仍报 improved/regressed 的用例直接标 `noisy`，其后的差异不得当结论；多条断言同时比要用 Holm 或 BH 校正；顺序停止必须预先声明检查点（如 5、10 次），不能"看到显著就停"。→ 判据：**差异跨不出噪声底就是没差异**；边跑边看再停会系统性放大假阳性。→ **提升层**：工作流（评测统计）/ 工具。触发词：A/A、噪声底、Holm、顺序停止、noisy。
+- **★先 pilot 估总价，再按 max-cost 熔断**：每个 arm 先跑一例估全程花费，超预算即停或改设计。→ 判据：**评测预算要事前封顶，不是跑完再心疼**；成本未知的对比实验不该直接全量开跑。→ **提升层**：工作流。触发词：pilot、max-cost、评测预算封顶。
+
+## r1097C · 离线重放用"录制好的判定"，检测不调模型不联网，只判自己不监控活体（来源：david-engelmann/westering README 13,531B `1a9a89b6f55e`, 2026-12-05 r1097C；逐串命中 `It reads recorded traces of agent work` / `Plays back recorded severity and recovery answers from fixture files` / `does not: Call a model or the network` / `Detect ... Decide with a model whether a stall happened` 的否定列 / `Westering does not: Watch or touch a live agent or fleet`）
+
+- **★判定用录好的答案做 fixture，检测器本身不调模型、不联网**：把"严重度/是否恢复"的判定结果录成 fixture，重放时只做比对，保证同一轨迹每次得到同一结论。→ 判据：**判定通道一旦引入模型或网络，复现性就没了**；要改判定，改 fixture 而不是改运行时。→ **提升层**：工具 / 工作流。触发词：录制判定、fixture、不调模型、不联网。
+- **★工具只判自己那一层，不越界去监控活体或替人做救援记录**：它读已落盘的轨迹，不监听正在跑的 agent；"只有人能做的救援"由别的工具记录。→ 判据：**职责边界写进"不做什么"清单**，比写在"做什么"里更有效；越界监控会引入权限与实时性问题，且让结论无法离线复核。→ **提升层**：工作流。触发词：不监控活体、职责边界、不写人类救援记录。
+
+## r1100C · 配置改动要过"海试"：改前/改后同批任务跑真实 CLI、给可门禁的统计结论；验收成本按"免费自检→小样本试跑→全量"递增（来源：raw.githubusercontent.com/seatrial-sh/seatrial/main/README.md 17,804B `ed2bb2f7ebb3`，2026-12-05 r1100C 一手 raw 实拉；逐串命中 `CI and A/B testing for your coding agent's setup` / `One lucky run makes a change look helpful; a silent regression surfaces weeks later` / `runs the same tasks repeatedly on your before and after setups using the real Claude Code and Codex CLIs, grades every run with Python code (not another LLM judge)` / `three plain sentences — what happened, how sure it is, and what to do next` / `shows the trial plan and baseline cost estimate (using a 1-trial pilot on new repos), and waits for your approval` / `seatrial check-case  # prove every grader works (0 model calls)`）
+
+- **★改 skill / 指令文件 / MCP 描述 / 模型之后，要在"改前 vs 改后"两套配置上跑同一批任务、每例重复多次，用代码评分并给统计结论，才能说"这个改动更好"**：单次好运是噪声，静默退化要几周后才以"感觉变差了"出现。→ 判据：**配置类改动默认是实验，不是发布**——先写判据（哪批任务、什么指标），再改，改后同批复测；结论固定三句话"发生了什么 / 有多确定 / 下一步做什么"，有不确定度才敢拿去门禁 merge。与 av 的 A/A 噪声底互补：那条测**测量系统本身的抖**，本条测**两套配置的差**。→ **提升层**：工作流（变更准入）/ 可复用 Skill（海试模板）。触发词：改前改后、同批任务、重复跑、代码评分、统计结论、三句话结论、一次好运不算数。
+- **★验收成本按阶梯递增：先 0 模型调用的评分器自检，再 1 次试跑估基线成本并等批准，最后才全量**：`check-case` 在没有任何模型调用时证明每个 grader 对已知样本判得对；新仓库先跑 1 次 pilot 出预算。→ 判据：**最贵的错误是"评分器坏了还跑全量"**——先花零成本验证"尺子准不准"，再花小钱验证"跑得通不通"，最后才花钱换结论；把预算摆在批准之前，避免一次实验把额度烧在无效指标上。→ **提升层**：工作流（成本阶梯）/ 工具（grader 自检）。触发词：0 模型调用、grader 自检、1-trial pilot、先估预算再跑、尺子先校准。
+
+## r1101B · 先写"这次测量要支撑哪句话"；量级先过物理上界；计时区内要证明工作真发生了（来源：raw.githubusercontent.com/wilbeibi/wilbeibi-skills/main/skills/benchmark-checklist/SKILL.md 3,907B `cb818464b77a`，2026-12-05 r1101B 一手 raw 实拉；逐串命中 `Test the sentence the measurement is supposed to support` / `Write the proposed claim with its metric, workload, and scope` / `Define a correctness check independently of the timing result` / `Removing 10% of a run saves at most 10% of its time, about a 1.11x speedup` / `A result beyond a physical or arithmetic bound needs investigation` / `Validate actual outputs; fast rejection is not fast completion` / `at least five runs per side in alternating order`）
+
+- **★动手前先把结论写成一句话（指标 + 负载 + 范围），再读 harness 看它到底计什么、await 什么、忽略什么；正确性检查必须独立于计时结果定义**：→ 判据：**没有主张就没有"测够没测够"**——先有句子，才知道该跑哪种负载、要不要端到端；正确性若从计时结果反推（"跑得快所以对"），测的就只是速度不是能力。→ **提升层**：工作流（评测设计）/ 可复用 Skill（主张模板）。触发词：先写主张、metric/workload/scope、读 harness、正确性独立于计时。
+- **★结果先过物理/算术上界，再谈倍数**：省掉占总时长 10% 的一段，最多约 **1.11x**；超出带宽、核数、受影响时长份额的结果，先当测量 bug 查而不是当突破报。→ 判据：**上界是免费的谎言探测器**——分母摆在那里，任何"提速 5 倍"都要先问"被优化的那段占全程多少"；不做这一步，最容易被"只测了热点函数"骗。与 §r1100C 海试分工：那条管改前改后怎么比，本条管**比出来的数先过常识上界**。→ **提升层**：模型（数量级直觉）/ 工作流。触发词：物理上界、1.11x、去掉 10% 最多省 10%、量级不可能、先当 bug 查。
+- **★计时区内必须证明工作真的发生**：数消费掉的迭代器、被 await 的调用、写出的行、返回的字节、实际用到的结果；**快速拒绝不等于快速完成**。比较至少 **5 轮/侧、交替顺序**，记 warmup、原始值、中位数与范围；预算或波动撑不起差异时明确标 `inconclusive`。→ 判据：**"跑完了"和"干完了"是两件事**——空转、缓存命中、异步尾巴跑出计时区，都能造出漂亮的数字；交替跑是为了让机器负载漂移同时作用在两侧。→ **提升层**：工作流（测量有效性）/ 工具（计数器）。触发词：计时区内完成、fast rejection、消费迭代器、5 轮交替、inconclusive。
 
 ## 九、实验可信度先验门：样本比例失配 SRM（2026-11-11 r735A 实拉，3 独点）
 

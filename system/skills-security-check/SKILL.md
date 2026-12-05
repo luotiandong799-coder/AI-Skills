@@ -1,9 +1,9 @@
 ---
-name: skills-security-check
+name: system/skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.294.1
+version: 1.295.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -12,9 +12,12 @@ module: SI
 modules: SI
 ---
 > 正文预算管理：「功能描述（全文见 references/knowledge-base.md §下沉·sk」（全文已零删减下沉 references/knowledge-base.md §下沉·功能描述（全文见 references/knowledge-base.md §下沉·sk）
+
 ## 约束（全文见 references/knowledge-base.md §下沉·skills-security-check·r439·约束）
 > 正文预算管理：「🎯 审计核心原则：关注供应链投毒风险」（全文已零删减下沉 references/knowledge-base.md §下沉·🎯 审计核心原则：关注供应链投毒风险）
+
 ## 执行逻辑（全文见 references/knowledge-base.md §下沉·执行逻辑）
+
 ## 📊 执行摘要
 - **审计对象**: [skill名称和路径]
 - **发现问题总数**: X个
@@ -23,6 +26,7 @@ modules: SI
   - 📝 信息性提醒: X个（非风险项，不计入风险总数）
 - **安全评分**: [0-100]分
 ---
+
 ## 🔴 Malicious（恶意）风险发现
 [如果没有，显示：✅ 未发现 Malicious 风险]
 
@@ -108,6 +112,7 @@ modules: SI
 3. 不跳过任何搜索步骤
 4. 提供完整的行号和代码片段
 5. 给出明确的安全评分和使用建议
+
 ## 学习轮章节（已下沉 references/knowledge-base.md，正文留指针）
 
 - 🏛️ 平台级技能准入参考模型 → 
@@ -151,6 +156,7 @@ modules: SI
 - 提升层：可复用 Skill。触发词：信任徽标负向适用范围、metadata checks not a malware verdict、声明不裁定面。
 
 ## r436A-r436A2（全文已下沉 references/knowledge-base.md §r436A-r436A2；2026-10-09 r484 正文预算下沉）
+
 ## 技能「形态」应在内容审查之前先定权限档：是否捆绑可执行脚本是可静态判定的事实，直接决定权限下限——实测 bundling executable scripts 使漏洞风险 2.12×（来源：arxiv.org/html/2602.12430v4 169,999B，2026-10-08 独立 curl 实拉逐串命中 `Skills bundling executable scripts are 2.12` / `An unvetted community skill (T1) receives instructions-only access with full tool isolation` / `T1 and T2 skills are never granted script execution` / `Level 3 executable scripts require T3 or T4 trust`；与 §恶意产能按发布者聚合熔断 互补——那条管封禁的作用域单位，本条管单个技能安装前的权限先验档）
 - **判据**：① **形态先于内容**：有无 `scripts/`、frontmatter 是否声明可执行资源，是零成本可判的事实；把它作为权限档输入，可在读第一行代码前就把默认权限压到 instructions-only（T1/T2 永不授予脚本执行），审查资源优先投给含脚本者。② **2.12× 是分诊权重不是罪名**：倍数是排队依据（含脚本优先深审、加行为回归），不是「含脚本即恶意」。③ **与行为定档串联而非替换**：既有按沙箱观察后定档是事后校验，本条是事前先验，串成「先验给下限、行为校验再升降档」。④ 数字须连原文位置引：2.12× 出 Sec 6.2 实测、T1–T4 出 Sec 6.4 权限映射，混引会造出不存在的因果。（细则见 references/knowledge-base.md §r437A）
 - 提升层：可复用 Skill（准入策略 / 权限先验）。触发词：形态先验权限档、2.12×、T1/T2 不授予脚本执行、Level 3 脚本需 T3/T4、含脚本优先深审、先验档与行为定档串联。
@@ -203,6 +209,7 @@ modules: SI
 - **判据**：① 抓取技能市场/文档时，必须区分"真 404"与"软 404（同形壳）"——后者会骗过"200 即有内容"的假设，curl 拿到的 7KB 壳不是真内容；② 安全审查不该只是贴"已审"徽章，而应是一套可跑的评测（三档判定 + A/B + 可导入既有 evals）；③ 与 r443C「评测产物落盘契约」互补——那条管 WB 自己怎么评测技能，本条管"上游平台把审查做成评测"的形态。
 - **与既有能力分工**：r443C 管 WB 评测产物落盘契约；本条管"上游平台审查即评测"的可复用形态与站点抓取判活法。
 - 提升层：工具（站点抓取判活）/ 工作流（审查即评测）。触发词：软404 等大小200、robots→llms→sitemap→md、rule_based script agent_judge、with/without A/B、evals.json 导入、审查可跑评测、skill-up。
+
 ## 「已审核 / Vetted」只是形容词：给不出方法学页的市场，其收录量与审核字样一律不计入信任权重，只作候选发现面（来源：skills.rest 688,475B + /llms.txt 2,533B + /sitemap.xml 9,664B + /docs 404（23,304B 软 404 壳），2026-10-09 一手 curl 逐串命中 `113,000+ vetted agent skills` / `Vetted. One-click install. 100% free.` / `contributed by official partners, verified authors, and the community`；r472B 落地）
 - **实证**：① 三处自陈「审核」——llms.txt「**113,000+ vetted agent skills**」、首页标语「**Vetted.** One-click install. 100% free.」、贡献者说明「contributed by official partners, **verified authors**, and the community」；但对 `vetting 方法 / scanner / threshold / re-audit 节拍` 的语境逐串抽取，**全部零命中**（"verified" 只作为技能描述里的形容词出现，非平台方法学）。② **方法学页缺失**：`/docs` 返回 404 且附带 23,304B 软 404 壳 ⇒ 无任何方法学页可核对。③ 三通道安装：Claude Code = 详情页给出的安装命令；Claude.ai = 下载 **.zip** → 项目设置上传解压 → `/skill` 激活；API = 引用技能包 URL。④ sitemap 为**索引式**（含 `repos.xml`、`authors-0..3.xml` 等分片，`<loc>` 可枚举）⇒ 按仓轴与作者轴可静态枚举。**诚实边界**：Qoder 转述的 `npx skills add <owner>/<repo> --all -g -y` 在本轮实拉的三个文件内 **0 命中**，不予采信，留候选池待详情页复核。
 - **判据**：① **「已审核」是结论不是证据**：凡只给形容词、给不出 **扫描器名单 + 判定阈值 + 复审节拍** 的，其收录量与「审核」字样**不计入信任权重**，只作候选发现面（与 r410C / r442-Q-B「认证是带再验证时钟的状态」「徽标 ≠ 安全」同轴；本条补的是**「方法学页缺失」这一可机检的负证据信号**）。② **机检路径固定**：探 `/docs`、`/methodology`、`/security` 是否 200 且有实质正文；软 404（等大壳页）按**未达**计，不得记为「有页面」——把壳页当正文是最典型的假阳性。③ **规模越大越要先验证方法学**：113,000 级自陈规模配零方法学出处 ⇒ 规模不构成可信度，反而放大误采信面（呼应 ssc 既有「标记率 ≠ 风险规模」）。④ **分发通道本身计入风险面**：zip 下载解压 + `/skill` 激活这类形态把人工复核点从安装流里移除 ⇒ 评信任时要把安装通道的默认参数一并看，凡是「免确认 / 全量」形态都应视为复核点被跳过的显式证据。⑤ **新站登记（建议入必须项，按低信任计数源处理）**：skills.rest = 第三方 Agent Skills 聚合注册表，自述 113,000+ / 10 个专业领域 / 三通道安装，可与 skills.sh、SkillsMP 构成**第三家独立计数源**，用于跨注册表同名技能扩散比对，但不得单独作为可信度依据。
@@ -312,8 +319,11 @@ modules: SI
 - **凭据变量化不消除构建期锚点（dynamic connection / build-time value）（来源：2026-10-11 r517A 一手 curl 取 `.md` 原文实拉、逐串命中）**：本章已下沉 `references/knowledge-base.md`（r517A）。
 - **强制机制失去强制能力时的三档姿态；限流 active/inactive 两态（来源：2026-10-11 r517B 一手 curl 取 `.md` 原文实拉、逐串命中）**：本章已下沉 `references/knowledge-base.md`（r517B）。
 - **换密钥是替换非并存；密钥+盐两个独立配置共同决定可解密性（来源：2026-10-11 r517C 一手 curl 取 `.md` 原文实拉、逐串命中）**：本章已下沉 `references/knowledge-base.md`（r517C）。
+
 ## 禁自审批必须在 UI 与 API 两个面各自强制；审批链接的作用域默认最小（step 级），放大到 flow 级是显式动作，且「可关闭」本身是可配置项（细则见 KB，2026-10-11 r519 下沉）（全文见 references/knowledge-base.md §下沉·skills-security-check·禁自审批必须在UI与API两个面各自强制审批链接的作用域默认最小step级放大到flow级是显式动作且可关闭本身是可配置）
+
 ## 执行时限类默认值会随版本整倍漂移升级后既有超时标定作废长任务须重测阈值（细则见 KB，2026-10-11 r524A 下沉）（全文见 references/knowledge-base.md §下沉·skills-security-check·执行时限类默认值会随版本整倍漂移）
+
 ## 探活判定用失败状态码白名单而非非200即失败鉴权与限流类4xx5xx恰是端点健在的证据（细则见 KB，2026-10-11 r524C 下沉）（全文见 references/knowledge-base.md §下沉·skills-security-check·探活判定用失败状态码白名单）
 
 ## 上架 / 准入前置必须写成「可机检的强制项清单」并显式声明 mandatory；凭据索取量与测试产物本身也是受审面（来源：developers.make.com/custom-apps-documentation/app-review/prerequisites.md 6,129B，2026-10-11 r525A 一手 curl 200 取 `.md` 原文实拉、逐串命中）
@@ -499,8 +509,18 @@ modules: SI
 ## r668 下沉条目（扫描器判决报告须附「语言集合＋编码前置假设＋static_parse_limit 降级标志」三项；跨检验器比较须先对齐被检内容集＝排除目录＋扩展名白名单＋字节码通道；全文见 references/knowledge-base.md）
 
 ## r685 下沉条目（本轮 1 点，全 KB-only；原文均在 references/knowledge-base.md）
+
 ## r686 下沉条目（本轮 2 点，全 KB-only；B：审核粒度按 name vs 攻击面按 URL + $schema 日期锚；C：松弛指令面独立于漏洞与注入）（原文均在 references/knowledge-base.md）
+
 ## r704A 下沉条目（1 点，KB-only：MCP 配置可变形审查＝配置批准后仍可解析到不同代码；只静态读、配置内容当不可信数据、不执行 command/不启服务/不装包；精确版本 SAFE、裸名与 tag HIGH、范围 MEDIUM；"可变"≠"已攻破"）（原文在 references/knowledge-base.md）
 
 ## r705A 下沉条目（1 点，KB-only：安全叮嘱规则化＝规则文件四事件面（bash/file/prompt/stop）+ warn/block/require 分级（block 只给不可逆）+ 正则锚定具体形态 + 新规则先 warn 观察再升 block）（原文在 references/knowledge-base.md）
+
 ## r711A 下沉条目（1 点，KB-only 增量：容器 digest / Python 选择器 / 参数边界解析 / pin 已审版本 / 报告三句边界；npm 侧已由 r704A 覆盖，不重复）（原文在 references/knowledge-base.md）
+
+## r986B · 审计画的是"自洽性与爆炸半径"，不是"恶意与否"：低置信发现不进公开汇总，判定计数缺失记 unknown（来源：docs.openclaw.ai `clawhub/security-audits` 277,404B / `9a93430495dc`，2026-11-20 r986B 本轮实拉；逐串命中 `Low-confidence findings are hidden from the public audit rollup` / `do the name, summary, metadata, requested authority, and actual content line up` / `Missing or malformed final metadata leaves judge counts unknown, never zero`）
+
+- **★审计要回答的主问题是"五处是否一致"，风险等级是"权限面有多大"**：判据不是"这个技能是不是恶意"，而是 **名称、摘要、元数据、请求的权限、实际内容是否与用户合理预期对得上**；**风险等级描述的是爆炸半径**——它能碰账户、改数据、跑命令、读文件，就有相应的风险档，**"能力强"本身不是坏**，审计只问**这些能力是否与它宣称的用途相称**。→ 判据：**"装不装"要看权限与用途是否匹配，不看它有没有用到高危 API**——一个声明清楚的删除工具和一个偷偷读凭据的格式化工具，风险不在同一层。
+- **★置信度是独立维度，低置信发现不进入公开汇总**：每条发现通常带 **severity 与 confidence 两个维度**；**低置信发现被排除在公开审计 rollup 之外**，但仍可在条目内看到；**高严重度发现对风险档与审计状态的加权更强**。→ 判据：**"公开结论"是置信过滤后的结论**——把低置信发现当既定事实，会把"可能"读成"已经"；反过来，只看 rollup 会漏掉页内低置信线索。
+- **★第三方扫描器只提供证据，不下结论；判定缺失必须是 unknown**：腾讯朱雀 A.I.G 负责检查 agent 指令里的漏洞模式并把证据交给 ClawScan 做整体复核，**它不签发 ClawHub 的最终判定**，且**当前版本无法检查打包后的 Python 字节码**。判定侧：**最终元数据缺失或畸形时，judge 计数记 `unknown`，绝不填 0**；**事件丢失/超限与未确认的清理要显式列出**；**进度本身不能建立 verdict、调用次数、provider 原因或恢复结论**；证据口径是**源/版本 pin + 显式环境差异**，**不是原始输出、提示、命令或最终产物**（原生产物与运行态是临时的）。→ 判据：**"扫描器跑完了"不是"审计有结论"**——缺元数据写 0 等于伪造"干净"，进度条更不能当判决书。
+- **提升层**：治理（审计结论的置信与证据口径）/ 工具（rollup 过滤、unknown 计数）/ 可复用 Skill（"自洽性 + 爆炸半径"审查表）。

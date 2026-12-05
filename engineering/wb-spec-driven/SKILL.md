@@ -1,8 +1,8 @@
 ---
 name: wb-spec-driven
 description: >-
-  规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.136.0
+  规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
+version: 1.161.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -463,3 +463,181 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - 扫描干净就直接进 Task 1，不必额外说明；实现期才浮现的冲突仍由评审环兜底。
 - 与 §计划即验证对 分工：那条管"每步有没有可跑验证"，本条管"**动手前计划自身打不打架**"。
 - 触发词：pre-flight scan、计划冲突、共享文件/接口、Global Constraints、自洽、spec 是约束方、scan is clean
+
+## r970B2 · 上下文引擎契约六条：四生命周期点 · 资源寿命到 dispose · ownsCompaction 所有权位 · 子代理两钩子带回滚 · 逐轮附加不破 CLI 缓存 · 转写语义自声明（来源：OpenClaw 官方《Context engine》`docs.openclaw.ai/concepts/context-engine` 32,176 B / `b870f945ae17`，2026-11-19 实拉）
+
+- **（r970B2-1）上下文引擎在四个生命周期点被调用，契约固定：ingest 落库 · assemble 有界装配 · compact 摘要旧史 · afterTurn 持久化；另有可选 maintain 做安全转写维护**：**每次运行模型提示时，引擎参与四个点：`ingest` 在新消息加入会话时调用，可存进自己的数据存储或建索引；`assemble` 在每次模型运行前调用，返回一组在 token 预算内的有序消息与可选 `systemPromptAddition`；`compact` 在上下文窗口满或用户 `/compact` 时调用，摘要旧史释放空间；`afterTurn` 在一次运行完成后调用，可持久化状态、触发后台压缩或更新索引**；**引擎还可实现可选 `maintain()` 做转写维护（经 `runtimeContext.rewriteTranscriptEntries()` 安全重写），在 bootstrap 后、成功轮次后或压缩后运行；设 `info.turnMaintenanceMode: "background"` 则作为延迟工作执行、不阻塞回复**。→ 判据：**"上下文管理"不是单点函数，是四点契约**；只实现 assemble 的引擎在压缩与持久化上必然与宿主打架。**提升层**：工具/工作流。
+- **（r970B2-2）资源寿命以 dispose 为准：接受后台维护 ≠ 清理完成；方法要返回异步工作让宿主 join**：**当排队的预算压缩接受后台维护时，它让准备好的运行时活过维护、合并重跑与引擎销毁；接受不等于清理已完成**；**引擎方法与 `dispose()` 应返回异步工作，好让宿主在释放资源前 join**；**一个逻辑轮次还会在引擎销毁前保留其受管供应注册表；当该注册表从另一次检查复制了运行时引擎，其记录的捐赠依赖可让引擎在捐赠检查退役后仍可用；退役供应注册表仍拒绝新逻辑轮次；已有引擎工作保留其物理资源直到清理完成；裸注册保持调用方拥有的生命周期**。→ 判据：**"我接受了"不是"我释放了"**；把接受回执当清理完成，会在重启时泄漏进程/租约。**提升层**：工具/工作流。
+- **（r970B2-3）`ownsCompaction` 是显式所有权位：置 true 默认关掉原生压缩与检查点重放，要开必须显式 opt-in；记忆抽取轮永远关**：**在直连 OpenAI API-key 且走 `openai-responses` 的路由上，当活动上下文引擎声明 `info.ownsCompaction: true`，OpenClaw 默认禁用原生压缩与已存 Responses 检查点重放；要选入须显式设 `params.responsesServerCompaction: true`**；**不拥有压缩的引擎（含 `legacy`）在合格路由上保留既有的默认开启行为**；**原生 ChatGPT 登录、Codex app-server harness 与其他 provider 不变**；**该所有权护栏生效期间，既存 Responses 检查点被绕过但数据不删除；显式 opt-in 允许匹配的检查点优先于所选引擎的装配上下文——只在你确实想让 provider 管理上下文覆盖引擎装配时选**；**在这些直连路由上，记忆抽取（memory flush）轮总是禁用原生压缩与检查点重放，即使已显式 opt-in，以便抽取使用未摘要历史**。→ 判据：**两个压缩器不能同时"拥有"上下文**；所有权必须是一个布尔位、默认互斥。**提升层**：工具/模型。
+- **（r970B2-4）子代理两钩子：prepare 在子轮前备好共享状态并返回 rollback 句柄，spawn 失败时调用；cleanup 在完成或被清扫时调用；lightContext+isolated 故意跳过 prepare**：**OpenClaw 调用两个可选子代理生命周期钩子：在子运行开始前准备共享上下文状态——钩子收到父/子会话键、`contextMode`（`isolated` 或 `fork`）、可用转写 id/文件与可选 TTL；若它返回 rollback 句柄，OpenClaw 在准备成功后 spawn 失败时调用它；子代理会话完成或被清扫时清理**；**原生子代理 spawn 请求 `lightContext` 且解析为 `contextMode="isolated"` 时，会有意跳过该钩子，好让子代理从轻量 bootstrap 上下文起步、不带上下文引擎管理的 pre-spawn 状态**。→ 判据：**准备与回滚必须成对声明**；只写 prepare 不返回 rollback，spawn 失败就会留下半初始化状态。**提升层**：工具/工作流。
+- **（r970B2-5）`systemPromptAddition` 逐轮前置，但 CLI 后端系统提示保持逐字节不变，所以不会破缓存、不重启热 CLI 进程**：**`assemble` 可返回 `systemPromptAddition` 字符串，OpenClaw 将其前置到该轮系统提示；这让引擎能注入动态召回指引、检索指令或上下文感知提示，而不必依赖静态工作区文件**；**通用 CLI 后端（如 `claude-cli`）在每个 agent 轮于 `bootstrap()` 之后调用 `assemble()`，并把 `systemPromptAddition` 随该轮输入发送（对 `claude-cli` 是 OpenClaw 运行时事实旁的轮次上下文）；CLI 的系统提示跨轮保持逐字节一致，因此逐轮附加不会让 CLI 的提示缓存失效或重启热 CLI 进程**。→ 判据：**"每轮要注入新信息"与"缓存前缀要稳定"可以同时成立**：把动态内容放到轮次输入，而不是改写系统提示。**提升层**：工具/工作流。
+- **（r970B2-6）转写语义由引擎自声明：当前轮边界 + 轮次推进幂等版本；同时所有权解析有明确回退规则**：**引擎 `info.transcriptSemantics` 声明 `currentTurnFence`（如 `before-current-turn-entry-v1`）与 `turnAdvancementIdempotency`（如 `atomic-idempotent-v1`），让宿主知道当前轮从哪里开始、推进是否原子幂等**；**可选 `acceptedHostParams` 列出它接受的宿主参数（如 `sessionKey`、`runtimeContext`）**；**解析回退：禁用或拒绝所选插件时保留槽位偏好，但当引擎的注册所有者标识该插件、或引擎 id 与插件 id 相同时按常规使用 `legacy`；冷启动无注册且引擎 id 不同则无法识别其所属插件，解析仍报缺失引擎；全局插件禁用一律用 `legacy`；重新启用插件时，若其运行时注册可用则恢复保留的选择**。→ 判据：**跨实现的状态机必须把"边界"与"幂等"写成可读声明**；让宿主猜当前轮起点，重试就会重复推进。**提升层**：工具/工作流。
+
+## r1028C · 数值比较没有"等于" · Switch 三个静默丢弃点 · 类型松弛与全匹配开关（来源：docs.n8n.io `integrations/builtin/core-nodes/n8n-nodes-base.if.md` 5,247B / `3d25d43e007d`、`...switch.md` 5,330B / `c6d208d356ff`，2026-12-02 r1028C 轮实拉；逐串命中 `Number data type supports these comparisons`（仅大于/小于/大于等于/小于等于四项）/ `Fallback Output` / `None: Ignore the item. This is the default behavior.` / `Send data to all matching outputs` / `the first output matching the conditions` / `Less Strict Type Validation`）
+
+- **★数值条件没有"等于"运算符，等值必须自己拼**：n8n 的 Number 类型只提供 `is greater than` / `is less than` / `is greater than or equal to` / `is less than or equal to` 四个；String 反而有 13 种（exists / does not exist / is empty / is not empty / equal / not equal / contains / starts with / ends with / matches regex 及各自否定）。→ 判据：**"状态码 == 200"在 Number 下写不出来**——用 `>=200 AND <=200` 两条件，或改走字符串/表达式；把数值当字符串比会撞上后文的类型松弛开关。
+- **★Switch 有三个各自独立的静默丢弃点，默认值全在"丢"的一侧**：①**Fallback Output 默认 `None`：不匹配任何规则的 item 被直接忽略**（另两档：`Extra Output` 单独一路、`Output 0` 并入第一条规则）；②**`Send data to all matching outputs` 默认关：只发往第一个命中的输出**，一条 item 同时属于多个标签时其余标签静默丢失；③表达式模式下 **Output Index 必须返回数字**，返回字符串/越界不会报错到你想的地方。→ 判据：**"路由后少了数据"先查 Fallback**，不是查上游；多标签分类必须在 Switch 上显式打开全匹配，或改成每条规则一个节点。
+- **★类型松弛与大小写都是显式开关，默认"严格"**：`Less Strict Type Validation` 关闭时按操作符严格比类型（字符串 `"5"` 不等于数字 `5`）；`Ignore Case` 关闭时 `"Paid"` 不等于 `"paid"`。这两个开关只影响判定，不改变数据本身。→ 判据：**上游来自表单/CSV/LLM 的字段一律先显式转型再比较**，不要靠打开松弛开关"让它过"——松弛会同时放过 `"5abc"` 这类脏值；开关是兼容手段，不是数据治理。
+- **提升层**：可复用 Skill（条件 DSL 的表达力与默认值审计）/ 工作流（路由分支完备性、多标签分发）。触发词：Number 没有等于、数值等值两条件、Fallback Output、None 默认丢弃、Extra Output、Output 0、Send data to all matching outputs、只发第一个匹配、Less Strict Type Validation、Ignore Case、Output Index 必须是数字。
+
+## r1033C · 门槛的"循环性"排序 · 四个专门关掉证据的静音开关 · 命令三态试跑 · 三档牙齿（来源：github.com/addyosmani/agent-skills `skills/constraint-driven-development/SKILL.md`（SHA `20cef20c0938923fe784c77c625f9f9256d665fe`）与 `README.md`（SHA `cd4b32384d2222c3fe7f51856ddfed33a7765fd8`）经 GitHub 工具实读，2026-12-02 r1033C；逐串命中 `Not all checks are equally circular` / `at least one external constraint` / `istanbul ignore` / `Stryker disable` / `nosemgrep` / `gitleaks:allow` / `can exit 0 on findings` / `written only` / `about thirty lines`）
+
+- **★门槛按"能不能被自己骗过"分三档，且必须至少有一条外部意见**：原文按一个问题排序——**agent 能不能靠写"不工作的代码"让这条检查变绿**。①**External**：axe-core 编码的是 WCAG、`osv-scanner` 读的是漏洞库、Lighthouse 量的是真浏览器——agent 没法跟它辩；②**Project**：你自己的 lint 规则、分层边界，人来维护这份文件；③**Suite**：你自己写的测试，最有用，也是**唯一真正循环**的一档。判据：**全部门槛都由自写测试构成 ≈ 自己给自己判卷**——至少保留一条外部约束，否则"通过"只证明你和自己意见一致。**提升层**：工作流 / 可复用 Skill。
+- **★四个"静音开关"要单独盯，它们不是普通抑制注释，而是直接抹掉某类证据**：`istanbul ignore`（把代码从覆盖率分母里删掉，而不是去测它）、`Stryker disable`（把存活的变异藏起来）、`nosemgrep`（对安全扫描静音）、`gitleaks:allow`（对密钥命中放行）。普通 `@ts-ignore`/`eslint-disable` 只是关一条规则，这四个是**关掉"证据本身"**。→ 判据：**diff 里出现这四个词，按"改了验收标准"审，不按"改了一行代码"审**；审查时对比 `CONSTRAINTS.md` 与分支起点，而不是只看新代码。**提升层**：工具 / 工作流。
+- **★每条门槛命令上线前要过"三态试跑"，因为扫描器会在发现问题时仍 exit 0**：原文点明 `semgrep scan` 与 `axe` **可以在有发现时返回 0**；所以必须用 wrapper 读 JSON 结果再转成非零（把扫描器放在 `&&` 前，扫描失败即中断）。试跑三态：**已知违规 → 必须红；干净对照 → 必须绿；扫描器自身报错 → 也必须红**（严重度阈值还要加一条"低于阈值的发现 → 绿"）。判据：**"生成了一份报告"不等于"执行了这个数字"**——报告 + 无人读的退出码，是门槛最常见的假成立。**提升层**：工具 / 工作流。
+- **★门槛有三档牙齿，多数项目停在第二档就够；超过约 30 行检查脚本才升级**：①**written only**——`CONSTRAINTS.md` 存在、agent 读它，零成本，只能挡诚实错误；②**scripted**——一个 `npm run check` / `make check` 跑快检查，挂到 post-edit hook 与 CI，确定性、不加依赖；③**tool-backed**——专用 runner 管 diff 缩范围、预算、棘轮与守卫检查，**维护的检查脚本超过约 30 行**再上。附带两个可直接用的默认值：**变更行覆盖率 ≥80%**（够逼出一条测试，又不至于为一行配置卡住）、**豁免有效期 90 天**（够排期，又短到还记得）。→ 判据：**先上牙齿再谈精细**——没有第二档的脚本入口，写在 md 里的数字只是装饰。**提升层**：工作流 / 可复用 Skill。
+- **触发词**：循环性、external/project/suite、至少一条外部约束、axe 编码 WCAG、osv-scanner 漏洞库、Lighthouse 真浏览器、istanbul ignore、Stryker disable、nosemgrep、gitleaks:allow、抹掉证据、semgrep/axe exit 0、三态试跑、违规必须红、干净必须绿、扫描器报错也红、written only/scripted/tool-backed、30 行升级线、变更行覆盖 80%、豁免 90 天。
+
+## r1051A · 计划的验收标准是"没有判断力的人也能照做"：每任务 2–5 分钟、带精确路径与完整代码与验证步骤（来源：同上 superpowers README；逐串命中 `writing-plans` / `bite-sized tasks (2-5 minutes each)` / `Every task has exact file paths, complete code, verification steps` / `clear enough for an enthusiastic junior engineer with poor taste, no judgement, no project context, and an aversion to testing to follow`）
+- **★用"最差执行者"当计划的读者模型**：合格计划的标准不是"我看得懂"，而是**一个热情但没品味、没判断力、不了解项目、还讨厌测试的初级工程师照着也能做对**。→ 判据：计划里每出现一次"酌情处理/按需调整/视情况"，就是一处把判断偷偷推给执行者；这些词要么删掉，要么补成明确分支。
+- **★任务粒度量化到 2–5 分钟，且三件套齐全**：**每任务 2–5 分钟**；**精确文件路径 + 完整代码 + 验证步骤**。→ 判据：**任务超过 5 分钟就该拆**；只有"改哪里"没有"怎么验"的任务不算任务，算愿望。完整代码指可粘贴的成品，不是伪代码或"参照上文"。
+- **提升层**：工作流（计划粒度与验收）/ 可复用 Skill（"最差读者测试""三件套缺一不交付"）。触发词：writing-plans、bite-sized 2-5 minutes、exact file paths、complete code、verification steps、junior engineer test、酌情处理是漏洞。
+
+## r1052A · 先回答"这条路存不存在"：把"无路径"写成决策表，禁止生成不可能的计划（来源：github.com/prisma/skills README 9,643B / `393ec5d94ffe`，2026-12-03 r1052A 本轮实拉真文；逐串命中 `Decision and migration guide for MongoDB projects on Prisma v6, which have no path to Prisma 7` / `Preventing an impossible "upgrade MongoDB to v7" plan` / `Stay-on-v6 vs migrate-now decision table with no-go signals`）
+- **★计划的第一步不是排步骤，是判"可达性"**：若目标版本/接口根本不存在通路（如 v6 MongoDB 无 v7 连接器），再精细的步骤也是幻想。→ 判据：**写步骤前先产出一行"存在/不存在/需绕行"**；判"不存在"就停，改写成"留在原版 vs 迁移到后继版本"的决策，而不是硬排升级步骤。
+- **★决策表要带 no-go 信号**：不只写"什么情况选 A"，还要写"出现什么就必须停"。→ 判据：**每个方案配 2–3 条否决条件**（依赖不支持、数据需搬迁、无回滚路径），命中即不许开工。
+- **★跨大版本要给"跳板"而非"直连"**：v6→v8 走"一次到位"要说明为何可行、哪些中间态被跳过、如何验证。→ 判据：**跳过中间版本必须列出被跳过的破坏性变更清单**，逐条标注"已处理/不适用/未验证"。
+- **提升层**：工作流（可达性前置）/ 可复用 Skill（决策表 + no-go）。触发词：no path to、impossible plan、decision table、no-go signals、stay vs migrate、version landscape。
+
+## r1053B · 架构巡检是"给候选"，不是"顺手重构"：定期跑、只交付证据与候选清单（来源：同上 mattpocock README；逐串命中 `It is a survey, not a rescue: on a genuinely old codebase it will find real candidates, but it won't untangle the mud for you` / `surveys a codebase for deepening opportunities and hands you the candidates` / `run it on your codebase once every few days` / `The best modules are deep. They allow a lot of functionality to be accessed through a simple interface`）
+- **★巡检的产物是"候选 + 证据"，不是改动**：按"加深机会"（把宽接口收成深模块）列出候选，标出证据位置；**明确声明不负责把泥球解开**。→ 判据：**巡检报告里出现 diff 就是越界**；越界会让"评估"和"实施"混在一次里，无法单独否掉方案。
+- **★巡检要按节奏跑，不按心情跑**：固定每几天一次，形成趋势对比。→ 判据：**两次巡检之间能看出"哪些候选反复出现"**；只跑一次的清单无法区分"老问题"与"这次引入的"。
+- **★"深模块"是判据不是口号**：一个简单接口背后承载大量功能才算深；接口宽而实现薄的是浅模块。→ 判据：**候选要写"接口几个入口 / 背后几处实现"**，没有这两个数就是主观感觉。
+- **提升层**：工作流（定期评审）/ 可复用 Skill（候选清单模板）。触发词：survey not rescue、deepening opportunities、hands you the candidates、once every few days、deep modules。
+## r1065C · 交接文档是"会话间的传输件"，不是项目产物：落系统临时目录，且必须脱敏（来源：github.com/mattpocock/skills `skills/productivity/handoff/SKILL.md` 940B / `4cbb043950da`，2026-12-04 r1065C 一手 raw 实拉；逐串命中 `Save to the temporary directory of the user's OS ($TMPDIR, else /tmp; %TEMP% on Windows) - not the current workspace` / `Redact any sensitive information, such as API keys, passwords, or personally identifiable information` / `tailor the doc accordingly`）
+- **★落盘位置＝产物的性质：交接文档写进操作系统临时目录，不写工作区**。→ 判据：**它是给"下一段会话"用的一次性载体，不是要长期保存的交付物**；放进仓库会被当成产物、被提交、被下一步的"扫已有产物"误认成权威文档。
+- **★写之前必须脱敏**：API key、密码、可识别个人信息一律抹掉，用"已配置/见密钥管理"替代。→ 判据：**交接文档天然会被复制、转发、贴进别的会话**；它比普通笔记的泄露面更大，脱敏不是可选项。
+- **★内容按"下一段要做什么"裁剪**（与四段结构配合）：用户给了下一会话重点，就把该重点放到最前，其余压缩成索引。→ 判据：**交接不是"这段时间的全记录"**；全记录是日志，交接是给接手者的行动起点。
+- **提升层**：工作流（跨会话交接）/ 安全（临时件脱敏）。触发词：handoff document、temporary directory、$TMPDIR、%TEMP%、not the current workspace、redact API keys passwords PII、tailor to next session focus。
+## r1066A · 用户"答不出"的知识做成问卷：只盘问"寄给谁、要回什么"，问题是两人之间的缺口（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/to-questionnaire/SKILL.md 2,904B `b5eb929842ee`，2026-12-04 r1066A 一手 raw 实拉；逐串命中 `Grill the send, not the subject.` / `Interview the user only about the _send_, which they can always answer: who it goes to, and what they need back.` / `the questions in the document then target the **gap** between what the recipient knows and what the user needs` / `Order questions most-important-first, since async means you may only get one pass` / `Every question is one idea, never compound, with an answer stub directly beneath` / `Partial answers and "I don't know" are useful`）
+- **★澄清的第一问不是"你想知道什么"，而是"这东西发给谁、你必须拿回什么"**：寄送信息用户永远答得出，主题本身他答不出——盘问主题只会把卡点原样还给他。→ 判据：**用户说"我搞不清楚 X"时，先问 X 该由谁回答**，而不是继续追问 X 的细节。
+- **★问卷题目瞄准的是"收件人知道"与"用户需要"两个集合的差集**：已知的、能自己查的都不进问卷。→ 判据：**问卷里出现用户自己就能查的题**，说明第一步没做，收件人会觉得在浪费他时间。
+- **★按重要性降序排、一题只问一件事**：异步问卷通常只有一次机会，最贵的题放最前；复合题（"性能如何、成本多少"）会得到只答一半的回复。→ 判据：**第 5 题才问决定性问题**＝等于没问。
+- **★每题下面留回答位，只在容易被误读处加一行"为什么问这个"**，并明说"不确定/不知道也有用，标注出来即可"。→ 判据：**逼对方给确定答案，会换来编造的答案**；允许标注不确定，才能区分"他确认过"和"他猜的"。
+- **提升层**：工作流（异步知识获取）/ 可复用 Skill（问卷模板）。触发词：questionnaire、grill the send、who is it going to、what do you need back、gap、most-important-first、one idea never compound、answer stub、I don't know is useful。
+## r1066C · 超过一个会话的大工程先画"决策地图"：产出决定而不是交付物，想动手的冲动＝地图边缘（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/wayfinder/SKILL.md 12,408B `0c9fa96791ae`，2026-12-04 r1066C 一手 raw 实拉；逐串命中 `Wayfinding is about finding that way, not charging at the destination.` / `Wayfinder is **planning** by default: each ticket resolves a decision, and the map is done when the way is clear, with nothing left to decide before someone goes and does the thing.` / `The pull to just do the work is usually the signal you've reached the edge of the map and it's time to hand off.`）
+- **★迷雾期的大工程不要直接冲目标**：先明确"目的地长什么样"（一份可交接的 spec / 一个要先锁的决定 / 一次原地改动），目的地决定每张票的形状与范围。→ 判据：**说不清终点就先别拆任务**——拆出来的是路线，不是路线图。
+- **★这一阶段的产出是"决定"，不是"交付"**：每张票解决一个决策，地图在"没有任何待决事项、可以交给别人去做"时结束。→ 判据：**用"代码写了多少"衡量探路进度是错位的**；正确进度是"还剩几个决定"。
+- **★想动手的冲动是地图边缘的信号**：当执行欲变强、决策欲变弱，说明该交接了，不是该加班。→ 判据：**在同一张决策票上开始写实现**，等于把探路和施工混在一张票里，两边都做不干净。
+- **提升层**：工作流（大工程前置规划）。触发词：wayfinder、destination、decision tickets、planning by default、edge of the map、hand off。
+## r1066C · "迷雾"与"票"的判据是能否现在把问题说清，不是能否现在答出；范围外不是迷雾（来源：同上 `wayfinder/SKILL.md`；逐串命中 `The test is whether you can state the question precisely now, _not_ whether you can answer it now.` / `Ticket when the question is already sharp, even if it's blocked and you can't act on it yet.` / `Don't pre-slice the fog into ticket-sized pieces: it's coarser than a ticket` / `Scope, not sharpness, lands it here.` / `Out-of-scope work never graduates` / `a scope boundary isn't a step on it`）
+- **★能说清就问不出来的也开票**：票的准入条件是"问题已经锐利"，哪怕被阻塞、现在还动不了；答不答得出与开不开票无关。→ 判据：**把"已经想清楚但暂时做不了"的东西留在迷雾里**，会导致它被反复重新想起、重新讨论。
+- **★说不清的一律留在"尚未明确"区，且不要预切成票大小**：一块迷雾可能将来裂成几张票，也可能一张都不裂。→ 判据：**给迷雾编票号是在假装确定性**；它比一张票更粗，粒度错了就会被迫提前承诺。
+- **★范围外由"目的地"裁定，与锐利度无关**：越过目的地的活不是迷雾，单列"范围外"，永不毕业；已开的票若发现越界就关掉，只留一行"是什么 + 为什么越界"。→ 判据：**越界项不能进"已做的决定"**——它是边界，不是路线的一步；混进去会让后人以为走过这条路。
+- **提升层**：工作流（范围与不确定性治理）/ 可复用 Skill。触发词：fog of war、not yet specified、state the question precisely、not whether you can answer、pre-slice the fog、out of scope、never graduates、scope boundary。
+## r1066C · 地图是索引不是仓库：一个决定只住一处；引用一律用名字；开工前先认领，且一次只解一张（来源：同上 `wayfinder/SKILL.md`；逐串命中 `The map is an **index**, not a store.` / `a decision lives in exactly one place, its ticket, so the map never restates it, only gists it and links` / `refer to it by that name, never by a bare id, number, or slug` / `A session **claims** a ticket by assigning it to the dev driving the map, **first**, before any work` / `never resolve more than one ticket per session, with the exception of research tickets`）
+- **★一个决定只有一处正文，索引层只放一行摘要 + 链接**：地图里复述决定 = 制造第二个真相源。→ 判据：**改决定时要改两个地方**，说明索引已经变成了仓库。
+- **★人读的一切都用名字指代，不用裸 id/编号/slug**：`#42、#43、#44` 读不出内容，名字能一眼判断相关性；id 与 URL 包在名字的链接里，不代替名字。→ 判据：**汇报里出现一串编号**，读者被迫逐个点开才能理解，等于没有汇报。
+- **★认领要在动手之前**（把票指派给自己），未指派＝未认领，并发会话据此跳过；**一次会话只解一张票**（研究票例外，可并行）。→ 判据：**先干活后认领**必然撞车；并行只对"读"成立，对"决定"不成立——同一轮里做两个决定会互相污染前提。
+- **提升层**：工作流（多会话协作的决策台账）。触发词：map is an index not a store、single source、refer by name、bare id、claim by assigning、one ticket per session、research exception。
+
+## r1067A · 用户故事是"极长且编号"的核对清单，不是三五条摘要（来源：同上 `to-spec/SKILL.md` 3,043B `43ad9cf318e5`，2026-12-04 r1067A 一手 raw 实拉；逐串命中 `A LONG, numbered list of user stories.` / `This list of user stories should be extremely extensive and cover all aspects of the feature.` / `As a <role>, I want a <capability>, so that <benefit>`；与 §SDD 六要素 分工——那条管 spec 要有哪六块，本条管其中"用户故事"这一块写到什么密度）
+
+- **★用户故事的密度标准是"极长、编号、覆盖所有面向"，每条三段式**：`作为<角色>，我要<能力>，以便<收益>`。写三五条概括性故事不算数——它要长到能把功能的每个面向逐条列出来，长到实现者可以拿它当核对清单。→ 判据：**漏掉一个角色，就会在实现时变成"没想到"**；故事列表的长度在这里是**覆盖率**的代理指标，不是啰嗦。
+- **★故事写用户视角，实现决策另起一段**：问题陈述与方案都从**用户视角**写（他遇到什么、之后能做什么），模块/接口/契约/schema 变更放进"实现决策"；实现决策里**不写文件路径与代码片段**（会迅速过期）。→ 判据：**用户故事回答"谁得到了什么"，实现决策回答"代码怎么变"**；两者混写，评审时就没法判断"这条需求到底满足了没有"。
+- **提升层**：工作流（spec 产物密度）。触发词：用户故事极长、编号清单、as a I want so that、覆盖所有面向、角色遗漏、用户视角、实现决策分离。
+
+## r1067B · 领域模型的维护纪律：术语表只装术语、ADR 三条件全真才提、文件懒创建（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/domain-modeling/SKILL.md 3,346B `7b925d7b1e34`，2026-12-04 r1067B 一手 raw 实拉；逐串命中 `It is a glossary and nothing else.` / `Only offer to create an ADR when all three are true` / `Hard to reverse` / `Surprising without context` / `The result of a real trade-off` / `If any of the three is missing, skip the ADR.` / `Create files lazily: only when you have something to write.` / `Don't batch these up: capture them as they happen.`；与 §r5933 分工——那条管"术语表是产物不是输入、多上下文先找地图"，本条管**写进去什么、什么时候建、什么时候提 ADR**）
+
+- **★术语表零实现细节：它不是 spec、不是草稿本、不是实现决策仓库**：`GLOSSARY.md` 里只放"这个词在本项目指什么、不指什么"；一旦写进字段、流程、接口、待办，它就会随实现腐化，而术语本该比实现活得久。→ 判据：**一条内容若在重构后会变旧，它就不属于术语表**；实现决策去 ADR 或 spec，临时想法去草稿，别往词汇表里塞。
+- **★ADR 三条件必须同时为真，缺一条就跳过**：① **难逆**（以后改主意的代价真实存在）② **无上下文会困惑**（未来的读者会问"当初为什么这样"）③ **是真实权衡的结果**（确有别的选项，且是为具体理由选的）。→ 判据：**"记录一切决定"会让 ADR 目录变成流水账，真正的决策反而找不到**；"现在不值"这类临时理由、以及不证自明的选择，都不写。
+- **★文件懒创建，术语当场写，不批量攒**：第一个术语定下来才建 `GLOSSARY.md`，第一条 ADR 需要才建 `docs/adr/`；术语一解决就**在当下**写进去，不要"等这一轮结束统一整理"。→ 判据：**批量整理时你记的是"整理时的理解"，不是"决定时的理解"**；而且未落盘的术语会在下一轮对话里被重新定义一次。
+- **★四种介入动作，其中"与代码对账"最容易被跳过**：① **拿术语表挑战用词**——"你的表里 cancellation 指 X，你现在似乎在说 Y，到底是哪个？"② **给模糊词一个精确的规范候选**——"你说的 account 是 Customer 还是 User？"③ **用具体场景压边界**——编一个边缘情形，逼出概念之间的分界；④ **与代码交叉核对**——用户描述的行为和代码不一致时，把矛盾摆出来："代码撤的是整单，你刚说可以部分撤，哪个对？"→ 判据：**前三样产出的是一致说法，第四样产出的是"说法与事实"的一致**；只做前三样，会得到一份漂亮但和系统无关的词汇表。
+- **提升层**：可复用 Skill（领域文档维护）/ 工作流。触发词：术语表只装术语、零实现细节、ADR 三条件、难逆、无上下文会困惑、真实权衡、缺一即跳过、懒创建、当场写不批量、与代码对账、部分撤销矛盾。
+
+## r1067C · ADR 的演进是"新写一条 + 删旧一条"，不是改旧条目（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/domain-modeling/ADR-FORMAT.md 2,981B `76f8be226ec3`，2026-12-04 r1067C 一手 raw 实拉；逐串命中 `The code says _what_ the app does, and stays the source of truth for it. An ADR adds _why_.` / `write a new ADR for the new decision, list the old approach in its Considered Options ("we did this, and dropped it, because..."), and delete the old ADR.` / `Git keeps it.` / `An ADR can be a single paragraph.` / `The value is in recording *that* a decision was made and *why*, not in filling out sections.`；与 §r1067B 分工——那条管"什么时候才配提 ADR"，本条管**提了之后怎么改、写多长**）
+
+- **★决定改变时写新 ADR、旧做法进 `Considered Options`、删掉旧 ADR**：代码是"应用做什么"的真源，ADR 只补"为什么"；代码已经离开旧决定后，**不要改写旧 ADR**——新开一条记新决定，在 `Considered Options` 里写明"我们曾这样做，后来因为……放弃了"，然后删除旧文件（git 保留历史）。→ 判据：**ADR 是当时决策的快照，不是随代码滚动的文档**；改旧条目等于篡改历史，后来人无法判断"这个理由现在还成立吗"。
+- **★ADR 可以只有一段话，价值在"记下了这个决定及理由"，不在填满小节**：正文 1–3 句说清背景、决定了什么、为什么即可；`Considered Options` 与 `Consequences` 只在**真正有价值**时才加——被拒的备选值得记才记，下游影响不显然才写。→ 判据：**一段话的 ADR 是合格品，五段式的空壳不是**；模板越满，越容易把"填表"当成"想清楚了"。
+
+## r1067C · ADR 该记什么：显式的"不做"、刻意偏离显然路径、代码里看不见的约束（来源：同上 `ADR-FORMAT.md`；逐串命中 `The explicit no-s are as valuable as the yes-s.` / `Deliberate deviations from the obvious path` / `Anything where a reasonable reader would assume the opposite. These stop the next engineer from "fixing" something that was deliberate.` / `Constraints not visible in the code.` / `We can't use AWS because of compliance requirements.` / `Rejected alternatives when the rejection is non-obvious.`）
+
+- **★合格内容分六类，其中三类是"代码里读不出来"的**：① 架构形状（monorepo、写模型事件溯源）② 上下文之间的集成方式（领域事件而非同步 HTTP）③ 带锁定的技术选型（数据库/消息总线/认证/部署目标，换一次要一个季度的那种，不是每个库）④ **边界与范围决定**——"客户数据归 Customer 上下文，其他上下文只按 ID 引用"，**显式的不做和做一样有价值** ⑤ **刻意偏离显然路径**——"我们用裸 SQL 不用 ORM，因为 X"，防止下一个人把有意为之的东西当 bug"修好" ⑥ **代码里看不见的约束**——合规不能用某云、合作方 API 要求 200ms 内。→ 判据：**"读者会不会 assume 相反"是入选标准**；一条决定若代码本身就能读懂，写进 ADR 只是重复。
+- **★非显然的被拒备选要留档，否则六个月后会有人再提一遍**：考虑过 GraphQL 最后选 REST，且理由是微妙的——把 GraphQL 写进 `Considered Options`；理由显然（比如团队没人会）就不用记。→ 判据：**留档的成本是一次书写，不留的成本是每半年重新辩论一次**。
+- **提升层**：可复用 Skill（决策记录）/ 工作流（决策演进）。触发词：ADR 演进、新写一条删旧一条、Considered Options、git 保留历史、一段话 ADR、显式的不做、刻意偏离显然路径、代码里看不见的约束、非显然被拒备选。
+
+## r1067C · 交接文档要带"建议技能"段：点名下一个 agent 该调用哪些技能（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/handoff/SKILL.md 940B `4cbb043950da`，2026-12-04 r1067C 一手 raw 实拉；逐串命中 `Include a "suggested skills" section in the document, naming which skills the next agent should call the Skill tool for.` / `Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead.`；与 §r1065C 分工——那条管落盘位置与脱敏，本条管**正文里放什么指针**）
+
+- **★交接文档必须有 `suggested skills` 段，按名字点名下一个 agent 该调用哪些技能**：接手者最贵的动作不是读文档，是**不知道有哪些工具可用、该在什么时候用**；点名到技能名（不是描述一遍方法），等于把"下一段该走的流程"也交接了。→ 判据：**交接只给状态不给手段，接手者会用自己的默认做法重做一遍**；技能名是指针，方法正文仍留在技能里。
+- **★已在其他工件里的内容一律引用，不复制**：spec、计划、ADR、issue、commit、diff 里已经写过的，用路径或 URL 指过去。→ 判据：**交接文档里出现第二份 spec，从那天起就有两个版本**；复制的那一刻就开始分叉。
+- **提升层**：可复用 Skill（交接文书）/ 工作流。触发词：suggested skills、建议技能段、点名技能、引用不复制、spec/plan/ADR/issue/commit/diff 用路径指。
+
+## r1068A · 规格来源要有查找阶梯：commit 里的 issue 引用 → 用户给的路径 → docs/specs/.scratch 按分支名匹配 → 问，不许自造（来源：同上 `code-review/SKILL.md` 6,706B `034f9ad06a22`，2026-12-04 r1068A 一手 raw 实拉；逐串命中 `Issue references in the commit messages (\`#123\`, \`Closes #45\`)` / `A path the user passed as an argument` / `A spec file under \`docs/\`, \`specs/\`, or \`.scratch/\` matching the branch name or feature` / `If nothing is found, ask the user where the spec is.`）
+
+- **★找规格按四级阶梯走，逐级降级而不是一上来就问**：①commit message 里的 issue/PR 引用（`#123`、`Closes #45`）→ ②用户显式传入的路径 → ③`docs/`、`specs/`、`.scratch/` 下与分支名或特性名匹配的文件 → ④问用户。→ 判据：**先问=把本可机械定位的成本转给人**；跳过前三级直接问，会让人反复回答"就在那个 issue 里"。
+- **★四级都落空时只能问，不能凭代码反推一份规格**：反推出来的"它想做什么"没有验收权，按它评审等于用实现给实现打分。→ 判据：**规格轴的价值来自"外部给定的需求"**——从 diff 里读出的意图只证明代码自洽，不证明做对了。**提升层**：工作流（证据来源分级）。
+- **提升层**：工作流（规格定位）/ 可复用 Skill。触发词：spec 来源阶梯、issue 引用、Closes #45、docs/specs/.scratch、按分支名匹配、找不到就问、不许反推规格。
+
+## r1074B · 技能路由与评审请求的三条硬约束：技能先于动作、过程技能优先、评审输入只要范围与验收（来源：raw.githubusercontent.com/obra/superpowers/main/skills/using-superpowers/SKILL.md 3,192B `82c5c8866ad7` 与 skills/requesting-code-review/SKILL.md 2,974B `2180e14a448e`，2026-12-04 r1074B 一手 raw 实拉；逐串命中 `Invoke relevant or requested skills BEFORE any response or action — including clarifying questions, exploring the codebase, or checking files.` / `process skills come first — they set the approach, then implementation skills carry it out` / `User instructions ... take precedence over skills, which in turn override default behavior.` / `BASE_SHA` / `HEAD_SHA` / `never your session's history` / `the diff and the evaluation live in its context, and only the findings come back to you`；与 §r903B 分工——那条管"问什么"，本条管**技能何时进场、谁优先、评审要递什么**）
+
+- **★技能检查必须发生在任何动作之前，包括澄清提问、翻代码、看 git 状态**：顺序是"先判有没有对应技能 → 再按技能去做"，因为技能决定的正是"该怎么查、该怎么问"；先自己探一圈再找技能，等于用默认行为覆盖了专用流程。→ 判据：**"我需要更多上下文"是最常见的绕过理由**，而上下文怎么取本身就是技能内容。→ **提升层**：工作流 / 可复用 Skill。触发词：技能先于动作、先查技能再提问、不要先翻代码。
+- **★多个技能同时命中时，过程技能优先于实现技能；优先级链是 用户指令 > 技能 > 默认行为**：要造东西先走 brainstorming/需求澄清这类过程技能定方法，再由实现类技能执行；用户显式指令可越过技能流程，但"没被要求"不等于"可以跳过"。→ 判据：**过程技能决定路线，实现技能只决定手法**；顺序颠倒会把方法问题当实现问题修。→ **提升层**：工作流。触发词：过程技能优先、brainstorming 先行、用户指令高于技能。
+- **★评审请求只递四样东西：做了什么、应该做什么（计划/需求原文）、BASE_SHA、HEAD_SHA；绝不递会话历史**：协调者自己审 diff 会烧掉继续驱动工作所需的上下文，正确做法是把 diff 与评价都留在评审者上下文里，只让 findings 回到主线。→ 判据：**评审要评的是产物与验收标准的差**，给历史会把评审带成"评审你的思路"；给 SHA 区间才让"改了哪些行"可复核。→ **提升层**：工具（评审输入契约）/ 工作流。触发词：评审四要素、BASE_SHA、HEAD_SHA、不给会话历史、协调者不自审。
+
+## r1093A · 设计先锁成一页，实施计划在锁之后才写（来源：raw.githubusercontent.com/AlmogBaku/visual-plan/main/README.md 7,079B `8a97bd8caa26`，2026-12-05 r1093A 一手实拉；逐串命中 `The implementation plan (tasks, files, tests) comes after the lock, as a separate document.` / `The Lock button appears only when no decision is open and nothing is written.` / `Nothing is preselected.` / `warns when the page grows while the design does not`）
+
+- **★把"这次变更的设计"做成一张可点进去的地图，而不是十页文字**：一页里先写"什么坏了、对谁坏、Done when 一句"，再是目标设计的节点树（地图→放大→细节，每层给输入/内部/输出/一个真实例子），开放决策作为**控件**挂在它改变的那一块上，范围外单独列。→ 判据：**决策离开它影响的部件就是抽象讨论**；把选项贴回原位，用户才能判断后果。→ **提升层**：工作流 / 工具（交互式规格）。触发词：设计一页纸、可点地图、决策控件、Done when 一句。
+- **★选项一律不预选，且"锁定"按钮只在没有任何开放决策、也没有未保存文字时才出现**：锁不是仪式，是"没有悬空决定"的程序化证明；锁之前不写任务清单、不写文件列表、不写测试计划。→ 判据：**先写实施计划等于替用户做了还没做的决定**；锁定后再出实施文档，改的是"怎么做"而不是"做什么"。→ **提升层**：工作流（阶段门）。触发词：不预选、锁定按钮、先锁后计划、实施计划在锁之后。
+- **★页面长胖要报警：页面变大而设计没变就告警**：同一份设计在多轮编辑里字数上涨、结构没动，说明在注水；把"页大小"和"上次打包以来的变化"一起报出来，超阈值即警告（严格模式直接失败）。→ 判据：**规格的敌人不是写少，是每轮都多加两句"更清楚"**；用体积曲线代替主观"够不够清楚"。→ **提升层**：工具（lint）/ 可复用 Skill。触发词：页面长胖、brief 膨胀、体积告警、strict 失败。
+- **★设计文档里禁代码、禁任务清单、禁谁做谁**：代码片段会把讨论拉到实现细节，任务清单会把设计偷换成排期；正文用简化技术英语（短句、一句一义、术语表固定），退役词与代码块由 lint 拦。→ 判据：**"设计页"只回答目标状态，回答"怎么改"就该换文档**。→ **提升层**：工作流（文档分工）。触发词：设计页禁代码、Master 单真源、按 ID 级联、对齐报告、禁任务清单、简化技术英语、lint 拦退役词。
+
+## r1094A · 文档当一套层级系统：Master 单真源、改动按 ID 级联、以对齐报告收尾（来源：raw.githubusercontent.com/martiro/AppFootings/main/README.md 40,218B `7e6b2fdbf4a2`，2026-12-05 r1094A 一手 raw 实拉；逐串命中 `It is the source of truth:` / `Check coherence before writing.` / `Raise conflicts, don't hide them.` / `Nothing is written until you decide.` / `Cascade down.` / `Let discoveries flow up.` / `Close with an alignment report.` / `A change starts in the highest document it affects and is then propagated to every dependent document, in order.` / `If a mock-up, process or test reveals a gap, it is not patched where it was found.`）
+
+- **★改动先落到它能触碰的最高层文档，写之前先做一致性检查；冲突停下来问、点名文档与 ID、给建议但不落笔**：一次改动如果只改截图，会和 Master 里的规则分叉。正确顺序是：定位最高受影响文档 → 与已有规则/状态/权限/参数/屏/流程逐项比对 → 冲突原样抬给用户（`Nothing is written until you decide`）→ 再级联。→ 判据：**"先改下游"是规格腐化的主因**——下游是派生品，改派生品等于制造两个真源。→ **提升层**：工作流（文档治理）。
+- **★下游发现缺口不许就地补，必须回流到 Master 再级联**：`it is not patched where it was found`，级联暂停、缺口上行、决定后再继续。→ 判据：**哪里发现不等于哪里该改**；就地补会让同一条规则出现两个版本，而且没人知道哪个是最新。→ **提升层**：工作流。
+- **★每次改动以"对齐报告"收尾，报告要明说哪里还没对齐，而不是宣称全部同步**：循环的结束条件是"完整走一遍没有新发现"，输出"改了什么、改在哪、还有什么开着（如 OP-13 仍未决）"。→ 判据：**"已同步"必须可被报告推翻**；把未决项写进报告，比写一句"已全部更新"更能防止假完成。→ **提升层**：工作流（交付形态）。
+- **★稳定短 ID + 追溯矩阵：改一个 F-03，一行告诉你该重看哪些规则、屏、流程、参数、测试、prompt**：ID 前缀按类型固定（`F-` 功能 / `R-` 规则 / `OP-` 开放点 / `VIS-` 可见性 / `ROLE-` 角色 / `S-` 屏 / `P-` 流程 / `PAR-` 参数 / `T-` 测试 / `PR-` 实现 prompt），矩阵把每个功能连到它的全部下游。→ 判据：**没有 ID 就只能靠全文搜索猜影响面**；ID 是"改动影响分析"的索引，不是装饰。→ **提升层**：工作流 / 可复用 Skill（模板）。
+- **★复杂度分三档，且档位带"触发式加章"，不是水位线**：Essential（1–2 角色、<10 屏、无敏感数据）/ Standard（多角色、有个人数据）/ Complete（多组织、收费、市场、支付、AI）；一旦出现个人数据就补隐私章、出现多角色就补权限矩阵、涉及资金就补审计与安全测试，并说明为什么加。→ 判据：**档位决定"默认要什么"，触发条件决定"必须补什么"**——只按档位裁剪会漏掉高风险章节。→ **提升层**：工作流。
+- **★工作规则登记表要做成"可编辑文档"并链接进常驻指令，而不是写死在不可编辑的常驻上下文里**：原文自陈 `Instructions that are always loaded but can't be edited by the agent drift out of date`。→ 判据：**常驻但只读的规则会过期**；给它一个可编辑的家和一条"先读它"的链接，比每轮重述更稳。→ **提升层**：工作流（上下文治理）。
+- **提升层**：工作流 / 可复用 Skill。触发词：Master 单真源、写前一致性检查、冲突抬给用户、按 ID 级联、缺口回流、alignment report、稳定短 ID、追溯矩阵、三档复杂度、触发式加章、可编辑登记表。
+
+## r1095A · 用"会发生吗 × 多疼"两轴砍掉没被要求的机器，三类高风险不看概率（来源：raw.githubusercontent.com/eustin/just-enough-engineering/HEAD/README.md 1,931B `a2063d6d0f37`，2026-12-05 r1095A 一手 raw 实拉；逐串命中 `It weighs each risk by the probability it materialises and the impact it has if it does.` / `builds only what is just enough to mitigate it` / `fires on error handling, retries, validation, fallbacks, config flags and interfaces built from a single implementation` / `High-stakes areas like auth, secrets and data loss are mandatory`）
+
+- **★范围裁决用两轴：这件事真的会发生吗 × 发生了有多疼；只有两轴都够格才建机制**：`weighs each risk by the probability it materialises and the impact it has if it does` → `builds only what is just enough to mitigate it`。→ 判据：**"加个兜底更安全"不是理由**——概率低且不疼的风险不建机制；反过来"缺机制"和"过度设计"同样算失败（原文明确：under-architecting 不比 over-architecting 好）。→ **提升层**：工作流（范围裁决）/ 可复用 Skill。
+- **★六个过度设计高发点在"正在加"的那一刻就要停**：错误处理、重试、输入校验、回退路径、配置开关、从单一实现抽出的接口。→ 判据：不是事后代码评审才砍，而是**编辑中一旦出现这六类新增就触发一次五问闸门**；判"这个分支今天有没有真实触发源"，没有就不写。→ **提升层**：工作流。
+- **★三类高风险无条件必做，不看概率**：认证、密钥、数据丢失。→ 判据：**概率轴只用于普通风险**；这三类即使"我们内部用、不会出事"也必须做，且不允许用"业务还没起来"作为省略理由。→ **提升层**：工作流 / 安全基线。
+- **提升层**：工作流（范围裁决）/ 可复用 Skill。触发词：刚好够用、过度设计、YAGNI、别加兜底、五个问题、概率乘影响、错误处理要不要写、重试要不要加、配置开关、单实现抽接口、认证密钥数据丢失必做。
+
+## r1097A · 规范条目要绑到可执行测试、漂移由 CI 判、变更走增量而不是重写（来源：raw.githubusercontent.com/mchawa/eidos/main/README.md 14,515B `e5b56e48df1d`，2026-12-05 r1097A 一手 raw 实拉；逐串命中 `Test-Bound Invariants (TDD + `eidos drift`)` / `Binds capability and policy invariants (`INV-*`) directly to automated tests (`file::func`)` / `checking for spec-to-code drift locally and in CI` / `Declarative `SpecDelta` mutations applied automatically upon merge` / `Git-Native Team Operational Memory (`MEM-*`)` / `with Git-verified freshness (`fresh`/`stale`/`expired`)` / `promotes durable rules into formal `DEC-*`/`INV-*`/`POL-*` specs`）
+
+- **★不变量绑不到一行测试，就等于没有约束**：每条规范条目写成「名字 + 绑定的测试函数 `file::func` + 语言」，`drift` 同时跑在本地和 CI，查的是"规范说了、代码没做"这一单向漂移。→ 判据：**评审一条规范先问"哪一行测试会因此变红"，答不出就降级为原则，不能当验收依据**。→ **提升层**：工作流 / 可复用 Skill。触发词：不变量绑定、file::func、drift、规范-代码漂移。
+- **★变更用增量表达，合并时才落到主规范并归档，不重写整份**：SpecDelta 记「旧值→新值 + 理由 + 影响的容器/组件」，走 Kanban 生命周期，合并后应用、旧版归档。→ 判据：**diff 里出现整段规范被重写，说明缺 delta 机制，历史理由随之丢失**。→ **提升层**：工作流。触发词：SpecDelta、增量变更、归档。
+- **★团队记忆要带 Git 校验的新鲜度：fresh / stale / expired，过期降权、反复成立才升级为正式规则**：条目记最后验证 commit，注入上下文时只带 fresh 与锚定项；重复与规范重叠审计不阻断；稳定条目提升为 DEC/INV/POL。→ 判据：**记忆条目没有"最后验证点"，读者无法判断它今天还成不成立**。→ **提升层**：模型（上下文注入）/ 工具。触发词：记忆新鲜度、fresh/stale/expired、记忆升级为规则。
+
+## r1098A · 假设要逐条裁决 Keep/Discard/Investigate，"没人说得清"只能进 Investigate 并变成树上的数据检查（来源：raw.githubusercontent.com/kamingfung/ds-lead/main/skills/solve/SKILL.md 5,313B `ed7f379efc7e`，2026-12-05 r1098A 一手 raw 实拉；逐串命中 `List every assumption the problem statement takes as given` / `**Keep:** a measurement or a hard constraint backs it` / `**Discard:** you can state why it was adopted, and that reason no longer holds` / `"Nobody could explain it" is Investigate, not Discard` / `**Investigate:** name the data check that settles it, and add that check as a branch of the tree` / `If all branches hold, the opposite hypothesis cannot`）
+
+- **★问题陈述里的隐含假设要逐条给三选一裁决，不许笼统"假设成立"**：Keep＝有测量或硬约束背书；Discard＝能说清它当初为何被采纳、而那个理由已不成立；Investigate＝其余一切。→ 判据：**"没人说得清为什么"只能判 Investigate，不能判 Discard**——把说不清当废弃，等于把没人理解的约束偷偷删掉；Discard 必须能写出"当初的理由 + 该理由失效的证据"。→ **提升层**：模型（假设分类）/ 工作流。触发词：三裁决、Keep/Discard/Investigate、没人说得清。
+- **★每个 Investigate 必须指名"哪个数据检查能结算它"，并直接把该检查挂成问题树的分支**：不落到可执行检查的"待查"就是拖延。→ 判据：**分支的通过标准写成"若全部分支成立，则相反假设不可能成立"**；挂不上检查的假设只能降级为风险条目写进交付说明，不能占着 Investigate 的名分。→ **提升层**：工作流 / 可复用 Skill。触发词：Investigate 挂检查、反假设不成立、假设变分支。
+
+## r1099A · 语义变了就是新变更号，旧交付只做链接不做继承；复用别人的结果先比对输入与条件（来源：raw.githubusercontent.com/wotjr1649/devflow/main/README.md 11,677B `880eaf653e5f`，2026-12-05 r1099A 一手 raw 实拉；逐串命中 `A later request for case-insensitive matching gets a new change ID.` / `Link the search-v1 delivery in its intent` / `plan from the current search contract` / `It compares the inputs and conditions before reusing the result.`）
+
+- **★同名需求不等于同一个变更：只要语义边界变了（大小写敏感 → 不敏感），就开新 change ID，在意图里链接旧交付，并从当前契约重新规划**。→ 判据：**复用旧变更号会让两套语义共用一条验收记录**，后来人分不清哪条断言属于哪版；正确姿势是"新 ID + 链接旧交付 + 以现行为基线重新推导"，旧记录只提供历史，不提供结论。→ **提升层**：工作流（变更身份）/ 可复用 Skill（变更台账）。触发词：新 change ID、语义变更、链接旧交付、从当前契约重规划、同名不同义。
+- **★复用他人（或上个会话）的结论前，先比对输入与条件是否仍然成立**：拿到交接记录不是直接照做，而是先对齐输入、环境与前置条件，再决定能否沿用结论。→ 判据：**"上次这么做成了"只对上次的输入成立**；条件不一致还照抄，失败会被误判成方法错。记录里没写输入与条件的结论，按不可复用处理。→ **提升层**：工作流（交接复用门）/ 可复用 Skill（handoff 格式）。触发词：复用前比对、输入与条件、交接门、结论有效期。
+
+## r1099C · 强制项与优先项分列、逐条挂证据；缺证据写 gap，不给伪量化匹配分（来源：raw.githubusercontent.com/timomc/candidacykit/main/README.md 10,271B `a505a0bc31d2`，2026-12-05 r1099C 一手 raw 实拉；逐串命中 `distinguish mandatory from preferred requirements, and identify gaps without inventing fit scores` / `express what your experience supports without inventing achievements, qualifications or results` / `reports applicable checks, missing evidence and limitations`）
+
+- **★需求先分"强制 / 优先"两列，再逐条映射到已有证据；映射不上就写 gap，禁止用"匹配度 85%"这类伪量化代替判断**。→ 判据：**一个总分会把"缺一项强制条件"淹没在平均分里**——强制项缺就是不合格，优先项缺只是减分；伪精确的数字还会诱导人相信一个没有依据的结论。产出里同时给"适用检查 / 缺失证据 / 局限"三行审查记录。→ **提升层**：工作流（需求映射）/ 可复用 Skill（评估记录）。触发词：强制项优先项、逐条挂证据、缺证据写 gap、伪量化匹配分、审查记录三行。
+
+## r1102C · 把 PRD 当"不可信输入"：先出就绪裁决再动笔；推断必须挂 [ASSUMPTION]；高风险选择要两次带数字的反驳（来源：raw.githubusercontent.com/heyncth/prd-to-spec-skill/main/README.md 5,817B `28643797fbcf`，2026-12-05 r1102C 一手 raw 实拉；逐串命中 `treat the PRD as untrusted input` / `classify every claim, restate your understanding with worked examples, grill gaps in risk order, and emit a Ready / Ready-with-assumptions / Not-ready verdict before anything is generated` / `One numbered question round with recommended answers; two-round pushback on risky choices` / `the agent must disagree with you — twice, with numbers — before obeying a risky choice` / `[ASSUMPTION] tags: anything the agent inferred but you never confirmed is visibly tagged until you confirm. No silent fabrication.`）
+
+- **★需求文档是"待核的主张集合"，不是事实：动笔生成任何文档之前先给三档裁决——Ready / Ready-with-assumptions / Not-ready**：逐条分类主张（可验证/需澄清/自相矛盾），用自己的话加**worked example** 复述理解，按风险顺序追问，再裁决。→ 判据：**"PRD 写了"和"需求成立了"是两件事**——直接照着写会把文档里的空白、矛盾、一厢情愿原样放大成规格；三档裁决的价值是**让"现在能不能开工"成为一个显式输出**，而不是写着写着才发现地基是空的。`Not-ready` 时必须停下补料，不许"先写个初稿看看"。配套：**一轮编号提问 + 每条附推荐答案**（降低回答成本），**风险项要两轮带数字的反驳**才允许执行——不是礼貌地确认一次。
+- **★凡"我推断但你没确认"的内容，一律挂 `[ASSUMPTION]` 标签，直到用户逐条确认才摘掉**：标签是可见的欠账，不是免责声明。→ 判据：**隐式补全是最难事后发现的错误**——模型把"应该有个登录页"写进规格，读者会以为这是需求方说的；挂标签把"谁该确认"钉在纸面上，也让复核能只扫标签而不必重读全文。与 §稳定短 ID 分工：ID 管"改动影响哪些下游"，标签管"哪句话还没有主人"。→ **提升层**：工作流（生成前置闸）/ 可复用 Skill（需求接收模板）。触发词：PRD 不可信输入、就绪裁决、Ready-with-assumptions、Not-ready、worked example、一轮编号提问、两轮带数字反驳、ASSUMPTION 标签、不许静默补全。
+
+## r1105A · 验收标准与事实都编号，任务与条目双向覆盖才算可开工；信息缺失时给"选项+默认值"并让工作停住（来源：raw.githubusercontent.com/m7amdelbana/quintgate/main/README.md 16,074B `5b549b43235a`，2026-12-05 r1105A 一手 raw 实拉；逐串命中 `Every task must serve a numbered acceptance criterion` / `The spec becomes criteria (AC-n) and exact facts (SF-n), and the plan is refused until each has a task` / `A task that serves no criterion, or a criterion or fact with no task` / `It asks you, with options and a default, and the work waits` / `Starting before the plan is signed`）
+
+- **★规格先编号：验收标准记 `AC-n`，规格里的硬事实（字段/接口/阈值/权限）记 `SF-n`；开工闸只认双向覆盖——每个任务必须服务一条 AC，每条 AC 与每个 SF 必须至少有一个任务，任一方向有孤儿就拒绝开工**：→ 判据：**"计划写得很细"不等于"规格被覆盖"**——单向检查只能发现"做了没要求的事"，发现不了"要求了没人做"，后者才是交付漏项的主因；把条目编号化后，覆盖检查从人读变成集合比对，缺口能指名道姓。与 §验收标准先行 的分工：那条管"先写清楚什么算做完"，本条管**写完之后的机器可查覆盖**。→ **提升层**：工作流（开工闸）/ 可复用 Skill（AC/SF 编号表）。触发词：AC-n、SF-n、双向覆盖、孤儿任务、孤儿验收标准、plan refused。
+- **★缺信息不许猜也不许静默跳过：以"几个选项 + 一个默认值"提问，并让依赖它的工作停住，等人答完再继续**：→ 判据：**"我先按常见的做"是把不确定性转成返工**——带选项的提问把开放题变成决策题（用户只需选一个），带默认值让用户可以一句"就按默认"放行；"工作等待"是关键：并行往下做会让后面的产出都建在猜测上，返工面成倍放大。与 §该不该问/问的成本 的分工：那两条管"值不值得问"，本条管**问的形态与等待语义**。→ **提升层**：工作流（阻塞式澄清）/ 可复用 Skill（提问模板）。触发词：带选项提问、默认值、work waits、阻塞澄清、不许猜、不许静默跳过。
+
+## r1106A · 缺信息的阻塞要分域：只停依赖该事实的部分，其余先交可用 V0，事实核查后置批量补（来源：raw.githubusercontent.com/chen3tu/interview-master-skill/main/skills/interview-preparation/SKILL.md 3,521B `375d7f8c5cc0`，2026-12-05 r1106A 一手 raw 实拉；逐串命中 `With sufficient input deliver a complete usable V0 now, then batch material fact checks` / `Missing exact metrics do not block unrelated teaching`）
+- **先划"依赖该缺失事实的最小集"**：哪些段落/表格/结论非这个数不可，哪些只是顺带提到。只有前者停，后者照常做完。
+- **能交的 V0 现在就交**：把缺口显式标成 UNKNOWN/待核，不编造、不留空壳；批量事实核查放到交付之后统一做，别用一个待核数字卡住整份产出。
+- **补齐后按依赖索引回改**（配合 §r1106A exec 的最小影响面），并且只改受影响处。
+- 与 §r1105A"信息缺失给选项+默认值并让工作停住"分工：那条管"该停就停"，本条管"停到哪一层、哪些可以先做"——两者一起用，才既不瞎猜也不整单停摆。
+- **提升层**：工作流（缺信息分级 + 先交付后补核）。
+
+## r1107B · 约束访谈封顶四问，且每问自带默认答案——"不知道"也是完整回答（来源：raw.githubusercontent.com/addyosmani/agent-skills/main/skills/constraint-driven-development/SKILL.md 22,205B `4b8934e40267`，2026-12-05 r1107B 一手 raw 实拉；逐串命中 `Four questions, each with a default` / `"I don't know" is a complete answer that still produces a working config` / `Stop at four. A twelve-question intake produces a config nobody understands`）
+- **★先读后问**：能从仓库读出来的（技术栈、测试运行器、现有 linter、当前覆盖率、CI、agent 配置）不要问，先用两行汇报已探测结果，再问剩下的。
+- **★问题封顶四个，每个都带 GUESS 与 DEFAULT**：猜一个答案 + 给一个不确定时的默认值，用户只做确认或改一个字；十二问的访谈产出的是没人看的配置和后悔开始的用户。
+- **★"不知道"要能继续推进**：默认值必须本身可运行（例如"先测当前值，再守住这条线"），不能因为用户没有数字就停在这里等。
+- 与 §r1106A 缺信息分域分工：那条管"哪些先停、哪些先交"，本条管"必须问的那部分怎么问才不拖死交付"。
+- **提升层**：工作流（需求澄清的收敛方式）。
