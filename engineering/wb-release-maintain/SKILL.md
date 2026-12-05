@@ -2,7 +2,7 @@
 name: wb-release-maintain
 description: >-
   仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿、停服窗口零工作、候选自检只读、恢复凭证前置、raised-floor preimage、restore manifest 契约、null preimage、旧备份不盖新数据、跨账户只换包、runuser 探测、node 服务占库、service-definition warning 不回滚、候选代判准入、admission installed、不代启 node、wrapper 不改写、报告脱敏闭集 code、candidate-config-read、单子进程读取、Control UI helper、managed-service-stop-failed、restart-unhealthy 竞态、ownership deadline、第一跳修不了自己、快慢双轨校验、路径按值重写、运行时由服务钉、插件故障不进 readiness、安全拒绝不换源、诊断可后置实证不可、每秒回问授权、进度不顶替原因、预演只带引用、分期预算绝对总限、恢复作业活过更新器、回滚以迁移为界、前置闸门零改动、读连接先交还、元数据只读快照一次、停服前查插件、回滚保留后改动、恢复票一票一操作、权限只修位、收据非授权、修复验现装、外部替换只退役、缺租约看是否已动、关账不清场、补装空隙、五类拒绝、交接只观察、三验不看时间戳、回滚不重放、内容先行版本后发、每库恢复归档、提交即分水岭、号同不等于物同、确认三绑、通知先解析身份、等通知10秒、报告为准、授权随活、按副作用授权、回收持有者白名单、sd-pam不算持有、未启用插件结算、结算不等于已迁移、二十分钟预捕获、我停的我起、清理只放弃迁移原件、中断条目不是否决项、收据不跨单、目标选定即冻结、按回滚状态分流、unit卸载重载身份、报告失败不回滚、空闲七类持有、形状精确匹配、倒计时不可重置、按副作用退避、同版本补欠账、状态未知要显式、失败归档看现役、读不抢写锁、选择不等于可用、回滚换锚点、校验面写死、三处身份独立、降级三道硬墙、指纹定资格、未停即手工、恢复记录总闸、中性库两问
-version: 1.174.0
+version: 1.175.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -1505,3 +1505,8 @@ modules: EI
 
 - **★分发包的所有权要写成双向清单**：可被分发覆盖的只有人格/设置/定时任务；记忆、会话、凭据三类**永不触碰**；仓库里的凭据值一律留空，安装后由人填。→ 判据：**"更新"必须先说清它能改什么**——把用户私有状态纳入覆盖范围，一次升级就能抹掉对方几个月的记忆；凭据进仓即泄露，留空是唯一安全默认。→ **提升层**：工作流（分发治理）/ 可复用 Skill。触发词：分发所有权、永不触碰、凭据留空、升级边界。
 - **★发布要有对称的"退役"动作：定期核对已发布能力里哪些从未被唤起，声明式撤下，并留一条可审计的撤下记录**。→ 判据：**未被使用的能力不是资产而是负债**（占常驻预算、误导选择、维持成本）；撤下要写清"撤了什么、依据是什么"，否则下次有人会把它当丢失功能又加回来。→ **提升层**：工作流 / 可复用 Skill。触发词：退役、从未被唤起、声明式撤下、撤下审计。
+
+## r1099B · 每个独立验证过的增量立即提交并确认 SHA，push 后回读远端 SHA（来源：raw.githubusercontent.com/samuelj1519/devnorm-kit/main/skills/devnorm/SKILL.md 3,627B `0190b3c2eb77`，2026-12-05 r1099B 一手 raw 实拉；逐串命中 `promptly commit each complete, independently verified increment and confirm its SHA` / `read back the remote SHA after pushing` / `Verify changed install or upgrade commands and published links under documentation closeout`）
+
+- **★提交单位是"完整且独立验证过的增量"，提交后确认自己的 SHA，推送后回读远端 SHA**。→ 判据：**"我推了"不等于"远端有了"**——push 的成功回显可能来自本地或中间层，只有回读到的远端 SHA 与本地一致才算同步；同理，"提交了"要能报出 SHA，否则后续无法定位与回滚。→ **提升层**：工作流（交付闭环）/ 工具（git 校验）。触发词：提交增量、确认 SHA、回读远端 SHA、推送不等于同步。
+- **★文档收尾要按"实际入口"验证：改过的安装/升级命令要真跑一遍，发布链接要实际可达**。→ 判据：**文档里的命令和链接是可执行断言，不是文案**——版本号、包名、路径任何一处漂移都会让新用户第一步失败；收尾清单里逐条打勾"跑过/点开过"，没跑过的标未验证，不写成已验证。→ **提升层**：工作流（发布收尾）/ 可复用 Skill（交付检查）。触发词：实际入口、安装命令实跑、链接可达、文档收尾。

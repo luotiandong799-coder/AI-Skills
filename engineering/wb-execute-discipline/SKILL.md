@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有、content-addressed 门禁、最小重跑集、RED 后 GREEN、豁免绑身份、hooks 是绊线。
-version: 4.087.0
+version: 4.088.0
 agent_created: true
 module: EI
 modules: EI
@@ -10292,3 +10292,8 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 
 - **★把"必然执行机制"当权限入口审，而不是当便利功能装**：命令钩子在模型自己的命令被拒时仍会跑，因此它能做模型做不了的事——包括首次编辑时联网下载二进制。→ 判据：**装钩子前读一遍它执行什么；无人值守批跑前再读一遍**；开关（`disableAllHooks` 一类）必须显式可关，且"装完就不再看"是最危险的状态。→ **提升层**：工具 / 工作流（权限治理）。触发词：钩子绕过审批、必然执行的双刃、无人值守前审钩子、显式关闭开关。
 - **★钩子的价值排序：完成前自动跑 > CI 兜底 > 有人记得才跑**：把检测挂在"agent 声明完成"之前，才叫门禁；只在命令行提供检测，等于把门禁交给记性。→ 判据：**同一套规则，接入点不同则实际拦截率差一个量级**；接入点写进技能，不靠口头约定。→ **提升层**：工作流 / 可复用 Skill。触发词：完成前跑、门禁接入点、别靠记性。
+
+## r1099B · 两档路由的五条准入按影响判，缺工具/权限/证据只挂起依赖项（来源：raw.githubusercontent.com/samuelj1519/devnorm-kit/main/skills/devnorm/SKILL.md 3,627B `0190b3c2eb77`，2026-12-05 r1099B 一手 raw 实拉；逐串命中 `Handle a simple task directly when the goal, scope and authorization are clear` / `the impact is known, bounded and recoverable` / `the existing contract and critical guarantees stay intact` / `an effective check can be performed independently` / `Classify by actual impact` / `If impact exceeds the original scope, pause affected writes, investigate, reclassify` / `Missing tools, authority or evidence hold dependent actions.` / `Continue independent authorized work.` / `Query the original operation if its outcome is unknown.`）
+
+- **★"小改直接做"要过五道准入，缺一道就升级到正式流程**：① 目标/范围/授权清楚；② 影响已知、有界且可恢复；③ 既有契约与关键保证不变；④ 能独立做一次有效检查；⑤ 归类要按**实际影响**而不是文件数或技术栈。→ 判据：**"看起来只是一行"不构成走捷径的理由**——影响超出原范围时立刻暂停受影响写入、调查、**重新分类**并补证据；否则会在"顺手改一下"里改掉公共契约。→ **提升层**：工作流（任务路由）/ 可复用 Skill（准入清单）。触发词：两档路由、五条准入、可恢复、有效检查、按影响分类、重分类。
+- **★缺工具/权限/证据只挂起"依赖它的动作"，其余可独立推进的部分照做；结果未知时先查原操作，不重放**：原文 `Missing tools, authority or evidence hold dependent actions. Continue independent authorized work.` + `Query the original operation if its outcome is unknown.`。→ 判据：**"卡住"要卡得精确**——把阻塞面写成"哪些动作依赖它"，其余继续；对超时/无明确结果的外部写操作，先查原操作状态再决定，盲目重试等于赌重复执行。→ **提升层**：工作流（阻塞面切分）/ 可复用 Skill（失败处置）。触发词：挂起依赖项、继续独立工作、先查原操作、不重放、阻塞面。
