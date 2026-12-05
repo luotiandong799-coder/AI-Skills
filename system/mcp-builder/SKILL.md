@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.52.0
+version: 1.53.0
 module: OI
 modules: OI
 ---
@@ -671,3 +671,14 @@ Load these resources as needed during development:
 - **★面向 agent 的字段要语义化**：uuid、256px_image_url、mime_type 这类低层标识占上下文且降低检索精度；把 UUID 解析成人名/标题或 0 基 ID，实测能减少检索幻觉。→ 判据：每个字段先问"agent 拿它做什么动作"，答不出的默认不返回。
 - **★工具该合并，而不是逐个包 API**：`schedule_event` 替 `list_users`+`list_events`+`create_event`，`search_logs` 替 `read_logs`，`get_customer_context` 替三个查询；命名空间按服务/资源加前缀（`asana_projects_search`），前缀还是后缀要用自有评测选，效果随模型不同。→ 判据：先看评测里的常见调用链，把固定连招固化成一个工具，工具数与上下文一起降。
 - **提升层**：工具（响应契约）/ 工作流（工具集裁剪）。触发词：response_format、concise 72 tokens、detailed 206 tokens、25,000 tokens 上限、截断指引、可执行错误、低层标识符、UUID 语义化、工具合并、schedule_event、search_logs、命名空间前缀后缀。
+
+## r1110B · 2026-07-28 的边角改动：会话头移除、断流重发、请求头与缓存顺序（来源：modelcontextprotocol.io/specification/2026-07-28/changelog 2,339B，2026-12-05 实拉）
+
+主版本讲"无状态 + MRTR"，真正会在迁移时踩人的是几条边角条款。
+
+- **★协议级会话被移除，跨调用状态必须自己 mint handle**：`Mcp-Session-Id` 与协议会话删除，`tools/list` 等列表结果不再随连接变化；需要跨调用状态的 server 要用**自己签发的 handle 当普通工具参数**传回。→ 判据：别再依赖"同一个连接"隐含上下文；多步任务要把状态显式进参数，否则换连接就断。
+- **★SSE 可恢复性移除，断流即在途请求丢失**：`Last-Event-ID` 与事件 ID 删除；响应流断掉后客户端**必须用新 request ID 重新发起**。→ 判据：原请求可能已执行，重发前要有幂等键/去重表；把"重连续传"当默认能力会重复下单。
+- **★请求头变成参数通道，也变成新注入面**：Streamable HTTP POST 必须带 `Mcp-Method`、`Mcp-Name`；工具参数可通过 `x-mcp-header` 映射到自定义头。→ 判据：header 里的值同样要校验与记审计；只审 body 不审 header，等于留了一半入口。
+- **★`tools/list` 要确定性排序，否则缓存全废**：规范把"稳定顺序"写成 SHOULD，理由是客户端缓存与 LLM prompt cache 命中率。→ 判据：列表顺序随 map 遍历漂移时，看起来只是"顺序不同"，实际每次都在打穿缓存。
+- **★客户端注册方式换代：Client ID Metadata Documents 取代 DCR**：DCR 降为向后兼容，新实现优先用 metadata document 注册。→ 判据：准入记录要写"注册方式 + issuer"，因为两种方式的信任链不同。
+- **提升层**：工具（协议迁移）/ 工作流（重试与幂等设计）。触发词：Mcp-Session-Id 移除、协议会话删除、server-minted handle、Last-Event-ID 移除、断流重发、新 request ID、Mcp-Method、Mcp-Name、x-mcp-header、确定性 tools/list、prompt cache、Client ID Metadata Documents、DCR 兼容。

@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.31.0
+version: 1.32.0
 module: SI
 modules: SI
 ---
@@ -345,3 +345,12 @@ modules: SI
 - **★PII 令牌化由客户端拦截，不靠模型自律**：MCP client 把 email/phone/name 换成 `[EMAIL_1]`/`[PHONE_1]`/`[NAME_1]`，模型只见令牌；令牌在另一次工具调用时由 client 查表还原，真实值全程不经模型。→ 判据：敏感字段的可见性由 client 决定；"提示词叮嘱模型别记 PII"不是控制。
 - **★令牌化≠沙箱，代码模式爆炸半径更大**：执行环境能写文件、能持久化中间结果与可复用函数（等于获得跨运行状态），仍需要安全执行环境、资源限额与监控。→ 判据：上代码模式前先确认沙箱、限额、审计三件；只做脱敏不做隔离，是把风险从上下文挪到磁盘。
 - **提升层**：工具（数据流边界）/ 工作流（代码模式上线检查）。触发词：中间结果不进上下文、只在 log 时可见、PII 令牌化、[EMAIL_1]、client 拦截与还原、令牌化不是沙箱、执行环境持久化、资源限额、审计。
+
+## r1110B · 凭据绑定签发者：换授权服务器必须重新注册（来源：modelcontextprotocol.io/specification/2026-07-28/changelog 2,339B，2026-12-05 实拉）
+
+OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是哪台 AS 发的"。
+
+- **★持久化凭据必须按 issuer 建档，禁止跨 AS 复用**：规范原文要求 clients **MUST** key persisted credentials by the issuer identifier、**MUST NOT** reuse them with a different authorization server、AS 变更时 **MUST** re-register。→ 判据：凭据存储的主键是 `issuer + client_id`，不是 `client_id`；把一套凭据指向新 AS，等于把身份交给不认识的签发者。
+- **★授权响应要带 `iss`，兑换前必须比对**：AS **SHOULD** 按 RFC 9207 返回 `iss`；client **MUST** 在兑换授权码前校验 `iss` 与记录的 issuer 一致。→ 判据：不做这一步就会有 mix-up 攻击面——攻击者用自己的 AS 发码，client 拿受害者 AS 的凭据去兑换。
+- **★注册机制换代，但兼容期要写清用哪种**：DCR（RFC 7591）降为兼容路径，新实现优先 Client ID Metadata Documents。→ 判据：接入清单记录"注册方式 + issuer + 凭据归属"，三者缺一，换环境时无法判断该重新注册还是直接复用。
+- **提升层**：工具（凭据存储与校验）/ 工作流（接入评审、换 AS 迁移）。触发词：credentials keyed by issuer、禁止跨 AS 复用、re-register、RFC 9207、iss 参数、mix-up 攻击、Client ID Metadata Documents、DCR 兼容。
