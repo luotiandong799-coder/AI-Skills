@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.398.0
+version: 1.399.0
 module: KI
 modules: KI
 ---
@@ -1155,3 +1155,7 @@ modules: KI
 
 - **★正则/关键词评分必须先排除代码块与行内代码，否则把代码里的 `I`、`sorry` 误计成文风问题**：该技能 12 题对照，无技能 3/12 通过、加技能 12/12。→ 判据：**评分器的假阳性会直接推翻结论**——一段讲解代码的文本天然含大量第一人称变量名与注释；先划排除区（代码块、行内代码、引用块），再统计，才算测的是"行文"而不是"代码里恰好有这个词"。→ **提升层**：工具（评分脚本）/ 可复用 Skill（rubric 排除区）。触发词：正则评分、排除代码块、行内代码、假阳性、12 题对照。
 - **★评测要自己声明覆盖边界：它测的是"规则生效"，不是"技能会被自动加载"，也不是"语气与答案质量"**：原文明确打分只查措辞、且技能文本是直接注入 prompt 的。→ 判据：**把"注入后有效"说成"安装后有效"是评测里最常见的一次越界**——两件事之间隔着自动加载与触发识别；报告里分别写清"已验证/未验证"，才不会拿一次 12/12 去承诺整条链路。与 r1099C"手动上下文≠原生调用"同族，本条落在**评测结论的作用域声明**。→ **提升层**：可复用 Skill（评测报告字段）/ 工作流（验证边界）。触发词：评测作用域、注入≠自动加载、只测措辞、未验证项单列。
+
+## r1101B · 知识条目溯源分三档：live-probed / field-observed / pending，pending 只许本地、主干 CI 必须失败（来源：raw.githubusercontent.com/muloka/figma-plugin-field-notes/main/README.md 13,665B `3f7000b480a3`，2026-12-05 r1101B 一手 raw 实拉；逐串命中 `Two-tier provenance standard` / `Live-probed: YYYY-MM-DD · Figma Desktop <version>` / `Field-observed: YYYY-MM · <environment>` / `Pending live probe:` / `permitted only locally via python3 scripts/check.py --allow-pending while drafting; fails strict CI on main` / `enforced by scripts/check.py`）
+
+- **★每条经验都要挂一档溯源，且分档决定它能进哪里**：`live-probed`（日期 + 具体版本/环境 + 指向编号探针的链接 + 已提交的可复现证据）/ `field-observed`（年月 + 环境，用于探针无法断言的行为）/ `pending`（草稿期只允许在本地，主干严格 CI 直接失败）。→ 判据：**"看到过"和"验过"必须能分开**——只写"实测有效"无法复核，读者不知道它是在哪个版本、用什么脚本得出的；把 pending 挡在主干外，是防止草稿级结论被下游当既成事实引用。配套：**每条由脚本强制检查**（缺溯源字段即失败），否则规范会在第三次提交时消失。与 §r1100A 版本契约分工：那条管"技能声明适配哪个上游版本"，本条管**每条知识自己带证据等级**。→ **提升层**：可复用 Skill（条目元数据格式）/ 工具（CI 校验）。触发词：溯源三档、live-probed、field-observed、pending 不进主干、脚本强制、探针编号。

@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.181.0
+version: 1.182.0
 module: VI
 modules: VI
 ---
@@ -459,3 +459,9 @@ modules: VI
 
 - **★改 skill / 指令文件 / MCP 描述 / 模型之后，要在"改前 vs 改后"两套配置上跑同一批任务、每例重复多次，用代码评分并给统计结论，才能说"这个改动更好"**：单次好运是噪声，静默退化要几周后才以"感觉变差了"出现。→ 判据：**配置类改动默认是实验，不是发布**——先写判据（哪批任务、什么指标），再改，改后同批复测；结论固定三句话"发生了什么 / 有多确定 / 下一步做什么"，有不确定度才敢拿去门禁 merge。与 av 的 A/A 噪声底互补：那条测**测量系统本身的抖**，本条测**两套配置的差**。→ **提升层**：工作流（变更准入）/ 可复用 Skill（海试模板）。触发词：改前改后、同批任务、重复跑、代码评分、统计结论、三句话结论、一次好运不算数。
 - **★验收成本按阶梯递增：先 0 模型调用的评分器自检，再 1 次试跑估基线成本并等批准，最后才全量**：`check-case` 在没有任何模型调用时证明每个 grader 对已知样本判得对；新仓库先跑 1 次 pilot 出预算。→ 判据：**最贵的错误是"评分器坏了还跑全量"**——先花零成本验证"尺子准不准"，再花小钱验证"跑得通不通"，最后才花钱换结论；把预算摆在批准之前，避免一次实验把额度烧在无效指标上。→ **提升层**：工作流（成本阶梯）/ 工具（grader 自检）。触发词：0 模型调用、grader 自检、1-trial pilot、先估预算再跑、尺子先校准。
+
+## r1101B · 先写"这次测量要支撑哪句话"；量级先过物理上界；计时区内要证明工作真发生了（来源：raw.githubusercontent.com/wilbeibi/wilbeibi-skills/main/skills/benchmark-checklist/SKILL.md 3,907B `cb818464b77a`，2026-12-05 r1101B 一手 raw 实拉；逐串命中 `Test the sentence the measurement is supposed to support` / `Write the proposed claim with its metric, workload, and scope` / `Define a correctness check independently of the timing result` / `Removing 10% of a run saves at most 10% of its time, about a 1.11x speedup` / `A result beyond a physical or arithmetic bound needs investigation` / `Validate actual outputs; fast rejection is not fast completion` / `at least five runs per side in alternating order`）
+
+- **★动手前先把结论写成一句话（指标 + 负载 + 范围），再读 harness 看它到底计什么、await 什么、忽略什么；正确性检查必须独立于计时结果定义**：→ 判据：**没有主张就没有"测够没测够"**——先有句子，才知道该跑哪种负载、要不要端到端；正确性若从计时结果反推（"跑得快所以对"），测的就只是速度不是能力。→ **提升层**：工作流（评测设计）/ 可复用 Skill（主张模板）。触发词：先写主张、metric/workload/scope、读 harness、正确性独立于计时。
+- **★结果先过物理/算术上界，再谈倍数**：省掉占总时长 10% 的一段，最多约 **1.11x**；超出带宽、核数、受影响时长份额的结果，先当测量 bug 查而不是当突破报。→ 判据：**上界是免费的谎言探测器**——分母摆在那里，任何"提速 5 倍"都要先问"被优化的那段占全程多少"；不做这一步，最容易被"只测了热点函数"骗。与 §r1100C 海试分工：那条管改前改后怎么比，本条管**比出来的数先过常识上界**。→ **提升层**：模型（数量级直觉）/ 工作流。触发词：物理上界、1.11x、去掉 10% 最多省 10%、量级不可能、先当 bug 查。
+- **★计时区内必须证明工作真的发生**：数消费掉的迭代器、被 await 的调用、写出的行、返回的字节、实际用到的结果；**快速拒绝不等于快速完成**。比较至少 **5 轮/侧、交替顺序**，记 warmup、原始值、中位数与范围；预算或波动撑不起差异时明确标 `inconclusive`。→ 判据：**"跑完了"和"干完了"是两件事**——空转、缓存命中、异步尾巴跑出计时区，都能造出漂亮的数字；交替跑是为了让机器负载漂移同时作用在两侧。→ **提升层**：工作流（测量有效性）/ 工具（计数器）。触发词：计时区内完成、fast rejection、消费迭代器、5 轮交替、inconclusive。
