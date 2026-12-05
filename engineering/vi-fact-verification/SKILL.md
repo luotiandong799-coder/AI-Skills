@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。当任务涉及事实声称、外部来源引用、数据/计算结果核对、代码或文件改动验收、或"判断任务是否真正完成"时调用。落实独立性原则与来源分级，识别未经证实的结论，给出"真/误导/夸大/缺证据/假"评级。注意：EI 的 CCS 验"执行过"，VI 验"对不对"——二者互补不重复。
 module: VI
 modules: VI,EI
-version: 1.9.0
+version: 1.10.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -181,3 +181,8 @@ version: 1.9.0
 - **★互动是关系信号，不按热度过滤**：`interaction:→@handle`（本人的回复或提及）即使接近零赞也说明真实关系；排序可以按投入度，但关系边要单列，不能因为互动量低就丢掉。反过来，任何一条无法确认是同一人的内容都不得采用，宁可标"身份未核实"。→ 判据：**热度决定"多少人看见"，互动决定"谁和谁有关系"**——两者混在一张榜里会同时误判影响力与关系。**提升层**：工作流（关系边单列）/ 可复用 Skill（人物研究取证表）。
 
 触发词：source_status、no-results、partial coverage、rate-limited、auth-failed、schema-drift、skipped-unconfigured、计数不是结果、否定结论、first-party、from:handle、interaction:、关系信号、身份未核实。
+
+## r1101C · 引用核验先用零成本逐字闸门拦三类假引用；判断题默认驳回、外部知识不可采信、足额支持要四要素齐（来源：raw.githubusercontent.com/tonydzi/verbatim-citation-gate/master/README.md 19,596B `aa45a958431d`，2026-12-05 r1101C 一手 raw 实拉；逐串命中 `fabricated` / `a frankenquote — every word is real, but the sentence was stitched together` / `misattributed — a real quote lifted from a different document` / `A judge model ... waves all three through` / `the match is contiguous, not bag-of-words` / `Default-refute` / `Outside knowledge is inadmissible` / `Full-strength support` / `If the judge's output does not parse it fails closed` / `A found verdict only means the words exist in the document. It does not mean the claim is true.`）
+
+- **★引用先过确定性逐字闸门（零 token、零依赖），只把"真存在但够不够"的少数送模型**：归一化折叠大小写、弯引号、破折号与空白（数字与 `%` 保留），用**连续子串**而非词袋匹配。三类必须分开判：`fabricated`（原文没有）、`frankenquote`（每个词都真但句子是拼的）、`misattributed`（真引用来自另一份文档）——后两类正是 LLM 判断题最容易放过的，因为它们"读起来很支持"。→ 判据：**先问"这句话在不在"，再问"它撑不撑得住"**——把可确定性判定的事交给正则，模型只处理真正需要判断的残余；`found` 只证明词在文中，不证明论断为真，这两层结论不能合并。与 §r948A 引用回原文分工：那条管证据指向不可变原件，本条管**指向之后先做逐字校验**。→ **提升层**：工具（闸门）/ 工作流（分级核验）。触发词：逐字闸门、frankenquote、张冠李戴、连续匹配非词袋、found 不等于真。
+- **★判断题三条硬规则：默认驳回（起始判"不支持"，引用自己挣到 supports，平局算不支持）／外部知识不可采信（世界上真 ≠ 本文撑得住）／足额支持要人群、方向、量级、确定性四项一致，否则最高只给 `partial`**（子群→全体、相关→因果、"可能"→"确实"三者都只能降级）；判断题输出解析不了就 **fail closed**，绝不算支持。→ 判据：**模糊判断要预设"不支持"才有鉴别力**——默认通过等于橡皮图章；四要素是把"感觉够"拆成可逐项反驳的清单；fail-closed 是因为"解析失败"最容易被当成"没意见"。→ **提升层**：模型（判断纪律）/ 可复用 Skill（核验提示词）。触发词：default-refute、默认驳回、外部知识不可采信、足额支持、四要素、partial 封顶、fail closed。

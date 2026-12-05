@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
-version: 2.513.0
+version: 2.514.0
 agent_created: true
 module: VI
 modules: VI
@@ -935,3 +935,7 @@ modules: VI
 
 - **★同一个错被纠正，优先升级成约束而不是再叮嘱一次；约束按强度从高到低选，停在"能挡住这个已证实错误"的最小一层**：① 所有权/架构（让错路不存在：单一 owner、唯一权威清单、删掉过时示例）② 类型/schema（让非法状态表达不出来）③ lint/构建/CI（报错要指名"支持的替代写法"）④ 行为回归（对外契约 + 独立预期）⑤ 项目指引（只能写判断类，且必须写明边界）。→ 判据：**"再提醒一次"不是约束**——提醒是概率性的，且每加一条就稀释其余条目；反过来也不该为同一个错叠满五层，成本超过复发损失就是过度工程。判类门槛：**至少两次独立发生**才算一类（同一次的多条评论算一次）；只有一次也可由用户明确要求立规矩。→ **提升层**：工作流（防复发）/ 可复用 Skill（约束选型表）。触发词：约束强度阶梯、最小有效层、再提醒不算约束、两次独立发生、所有权优先。
 - **★证明约束有效要三步：在隔离 fixture 复现历史真实错误 → 用 CI 同一条命令看它是否以预期原因变红 → 修正版通过；再补一个邻近有效用例防误杀**：无法真实 replay 时标 `unverified` 并写明还差哪一步。→ 判据：**"加了规则"与"规则能拦住那次错"是两件事**——不 replay 就不知道它拦的是不是同一个原因（可能因语法错误而红，看起来"有效"）；不测邻近用例就会写出禁掉合法代码的规则，最后被人整体关掉，等于没有。与 §r1100C"每个检查配已知好/坏 control"分工：那条管 control 样本，本条管**用真实历史事故当红样本 + 必须有绿样本证明不误杀**。→ **提升层**：工作流（约束验收）/ 工具（fixture replay）。触发词：历史错误 replay、CI 同一命令、邻近有效用例、误杀、unverified。
+
+## r1101C · 安全/审计报告要"可定位、不可复用"：给位置与规则，不给可直接利用的原文（来源：raw.githubusercontent.com/shahvatsalofficial/vigilsutra/main/README.md 30,176B `dcb4e3f26343`，2026-12-05 r1101C 一手 raw 实拉；逐串命中 `Finds hardcoded secrets, risky GitHub Actions, Docker / Kubernetes / Terraform misconfigurations` / `writes redacted, evidence-based reports in SARIF, JSON, Markdown and HTML` / `Everything marked Implemented is covered by automated tests in this repo. Everything else is marked Planned.`）
+
+- **★报告里的敏感证据默认打码：写"文件:行号 + 规则 id + 掩码后的片段"，从不回显完整凭据原文**：报告会在 IM、工单、评审里流转，一旦贴了完整 key，这份报告本身就成了新的泄露源。→ 判据：**"能定位"与"能复现"是两种需求**——修的人只需要知道在哪一行、违反哪条规则；只有需要复现问题的极少数场景才去本地读原文。"全部隐藏"会让报告不可行动，"全部展示"会让审计工具变成分发工具，掩码是唯一同时成立的形态。配套：**功能状态只许两种词——已实现（有自动测试覆盖）/ 计划中**，禁用"支持"这类含混表述，否则用户无法判断该功能是否存在。→ **提升层**：工具（报告格式）/ 可复用 Skill（审计报告模板）。触发词：报告脱敏、可定位不可复用、文件行号+规则 id、掩码片段、已实现 vs 计划中。
