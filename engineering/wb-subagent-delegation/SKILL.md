@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.18.0
+version: 2.19.0
 agent_created: true
 module: OI
 modules: OI
@@ -851,3 +851,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★预算与停止条件显式化（Orchivane）**：派单简报含范围/预算/停止条件；到达停止条件即停，未用完的余量不授权再跑一轮；交接、上下文压缩、重试、工具恢复都**不重置预算**、不解除暂停。
 - 来源：GitHub `dabingfy-dot/solo-to-team-skills`（MIT，commit fedfd4e 2026-11-17，1091 stars）`skills/dispatch-accept-verify`+`evidence-before-done`+`ops-case-notes`+`beginner-ops-writing` 正文直读 + `alexzhu0/orchivane`（MIT，commit 5265857 2026-10-28）SKILL.md 全文直读；该包自述改写自 `obra/superpowers` verification-before-completion（MIT，commit 22f0b46）。2026-11-22 外部项目共学（EXT-S1），判重=四载体全库关键词 0 命中本体，判「增」。
 - **判非/未采纳**：16席岗位卡、六群分组、Grok Bot 持久团队形态（WorkBuddy 单Agent+子Agent模型不适配，编排位与 agent-guild/personal-ai-employees 重叠>60%，只取平台无关的台账方法）。
+
+## r1108C · 并发派发按"就绪前沿"跑：工单声明阻塞边，只发无未完成前置的那批（来源：GitHub `mattpocock/skills` README 2026-12-05 r1108C 实拉，逐字 `Break any plan, spec, or conversation into a set of tracer-bullet tickets, each declaring its blocking edges` / `Works the tickets as a task graph, running implementer subagents across the ready frontier for maximum concurrency` / `Plan a huge chunk of work, more than one agent session can hold, as a shared map of decision tickets ... and resolve them one at a time until the way to the destination is clear`）
+
+- **★并发不是"一次把所有子任务都发出去"，而是只发"就绪前沿"**：每张工单显式声明阻塞它的前置（blocking edges）；调度器把工单当任务图，只给"前置全部完成"的那一层派 implementer subagent，完成一批再放下一批。→ 判据：**没有阻塞边的任务图 = 假并行**——发出去十个，六个在等同一份接口定义，最后还得串行重跑；先让 planner 写出边，再让调度器按前沿放行。
+- **★超出一个会话容量的工作，要落成"决策工单地图"而不是塞进一段长计划**：wayfinder 的做法是把大块工作写成共享的 decision tickets，一次只解一个，直到"到目的地的路清楚了"再动手。→ 判据：**计划长度超过一次上下文能稳持的量，就转成外部工单**（每张一个问题、一个结论、一条依赖）；会话只持有"当前这张 + 地图指针"，避免长计划在中途被压缩丢细节。
+- **★子代理只接"垂直切片"，不接"某一层"**：tracer-bullet 的定义是贯穿各层、可独立验证的一条；把"先写全部模型层"这种横切任务派给一个 subagent，交付物无法单独验收。→ 判据：**派发前问一句"这个子任务自己能不能跑出一个可观察结果"**；不能，就继续切到能为止。
+- **提升层**：工作流（就绪前沿调度）/ 工具（任务图与阻塞边）/ 可复用 Skill（决策工单模板）。触发词：就绪前沿、ready frontier、blocking edges、任务图调度、假并行、decision tickets、wayfinder、垂直切片、可独立验收。

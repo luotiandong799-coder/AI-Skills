@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.15.0
+version: 3.16.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1292,3 +1292,11 @@ version: 3.15.0
 - **C3 落地七道门**：最终一致性（读视图有延迟）/幂等（投递至少一次否则投影漂移+副作用重复）/顺序（时间戳+递增 id+entity id 查重）/快照（优化非替代 eventstream）/隐私（append-only 冲突删除权→个人数据外置或 crypto-shredding）/查询（无标准 SQL 读事件→物化视图）/循环（事件生事件可能死循环）；Kafka 缺 per-entity stream 查询与乐观并发，不是 event store。
 - **agent 落点**：读写分离先问是否复杂领域/负载悬殊，否→CRUD+ReportingDatabase；需审计/时点重建才引入事件溯源（支付账本/订单管线适合，用户配置仍 CRUD）；事件记意图；消费者默认幂等；隐私删除需求在设计前定。
 - 来源与诚信（r890C · 2026-12-04）：Fowler bliki《CQRS》+ Azure Architecture Center《Event Sourcing pattern》WebFetch 200 全文逐字（两独立域官方一手）；全库唯一命中 §r743B-3 六方案一句（异命题）；0 新建/0 合并/0 删除。
+
+## r1108C · 事故被"粘住"放大：一次错路由会被后续请求继承，归因要靠变更时间线对齐报告时间线（来源：Anthropic 官方工程博客《A postmortem of three recent issues》2026-12-05 r1108C 实拉，逐字 `our routing is "sticky". This meant that once a request was served by the incorrect server, subsequent follow-ups were likely to be served by the same incorrect server` / `we lacked a clear way to connect these to each of our recent changes. When negative reports spiked on August 29, we didn't immediately make the connection to an otherwise standard load balancing change` / `Our validation process ordinarily relies on benchmarks ... canary groups`）
+
+- **★会话/路由一旦粘住，小概率故障会变成"这段对话一直坏"**：初始只影响 0.8% 请求的错路由，因 sticky 被后续追问继承；最坏一小时波及 16% 请求，约 30% 的 Claude Code 用户至少有一条消息被送到错的服务器。→ 判据：**评估故障影响面时，必须按"会话"而不是"请求"计数**——1% 的请求错误在粘性会话下可能是 30% 的用户受影响；排障时让用户**新开会话复测**，是区分"模型坏了"和"这条会话被粘在坏后端"的最快手段。
+- **★报告激增的第一步不是找根因，是把"变更时间线"和"投诉时间线"铺在一张表上**：原文承认"没有清晰办法把报告连到最近的每次变更"，8/29 报告飙升时没立刻联想到一次常规负载均衡改动。→ 判据：**事故记录必须同时列：何时改了什么（含"常规"变更）、何时报告开始涨、涨在哪个平台/模型**；三条对不上就先补观测，不要凭直觉挑一个最可疑的改动背锅。
+- **★回滚按影响面分平台/分模型推进，不等"全部查清"**：同一 bug 先在 Haiku 3.5 观测到并回滚，随后因 Opus 3 的用户报告兼容又回滚，Sonnet 4 复现不出仍"以防万一"回滚。→ 判据：**回滚单元是"受影响面"而不是"整个发布"**；复现不出不等于没影响，只要症状兼容且代价可控就先撤，再继续定位。
+- **★评估不敏感是根因之一：·passing benchmark 掩盖了用户能感知的退化**：官方结论是"我们跑的评估没能捕捉用户报告的退化，部分因为模型常能从孤立错误中恢复"。→ 判据：**评测集要专门收"局部错但整体像对的样本"**；只测端到端通过率，会把"中间错一次又自愈"的故障全放过。
+- **提升层**：模型（归因纪律）/ 工作流（影响面按会话计、变更-报告对齐表、分面回滚）/ 可复用 Skill（事故复盘模板）。触发词：sticky routing、粘性会话、按会话计影响面、新开会话复测、变更时间线、报告时间线、分平台回滚、复现不出也回滚、评估不敏感、孤立错误自愈。
