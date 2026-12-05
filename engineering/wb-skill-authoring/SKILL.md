@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.395.0
+version: 1.396.0
 module: KI
 modules: KI
 ---
@@ -1140,3 +1140,8 @@ modules: KI
 
 - **★评测要落成随技能同仓的机检文件，断言清单固定：frontmatter 可解析、`name` 与目录同名、description 是"Use when…"且 ≤200 字符、无跨家族前缀泄漏、正文有实质深度、描述对一组真实请求的召回率与正文体积比相对基线不退化**。→ 判据：**断言失败就阻断合并**，不靠评审记得；"描述召回"防的是描述写得漂亮却叫不出来，"体积比"防的是正文膨胀把常驻成本顶上去。→ **提升层**：工具 / 可复用 Skill。触发词：evals.json、断言清单、name 同名、200 字符、跨家族前缀、基线召回。
 - **★正例与"近邻负例"必须成对**：负例要是"看起来该触发、其实不该"的近似请求，而不是随便一句无关话。→ 判据：**负例太远等于没测**——无关句任何技能都不会误触发；只有近邻负例能测出描述边界。→ **提升层**：可复用 Skill（评测设计）。触发词：近邻负例、边界误触发、成对用例。
+
+## r1099C · 安装路径不可互认、兼容矩阵分三态；"贴进对话"不等于"已安装"（来源：raw.githubusercontent.com/timomc/candidacykit/main/README.md 10,271B `a505a0bc31d2`，2026-12-05 r1099C 一手 raw 实拉；逐串命中 `Manual context is not equivalent to native installation or invocation` / `One external installation report exists, but our internal preflight was blocked by permissions` / `Do not force installation` / `Explicitly select or invoke CandidacyKit before the task; do not rely on automatic activation`）
+
+- **★同一份技能有三种到达方式，能力不等价：原生安装 / 手动把 SKILL.md 贴进对话 / 实验性宿主**。→ 判据：**"能用"要写明是哪一种**——手动上下文没有自动激活、没有工具权限、也不保证持久化；把它写成"已安装"等于给用户一个不会自动生效的承诺。文档里对每条路径单独标能力与限制，并明说"手动上下文 ≠ 原生调用"。→ **提升层**：可复用 Skill（分发说明）/ 工作流（安装验证）。触发词：安装路径不可互认、手动上下文、原生调用、自动激活、能力不等价。
+- **★宿主兼容矩阵只写三态：已验证 / 有外部报告 / 被阻断**，被权限挡住内部预检的就写 blocked，并明确"不要强行安装"。→ 判据：**没测过就写没测过**，"应该可以"是最贵的四个字——用户按未验证路径装失败，会把环境问题和技能问题混在一起；兼容表要能回答"你亲自跑过吗"。→ **提升层**：可复用 Skill（兼容矩阵）/ 工作流（发布声明）。触发词：兼容三态、外部报告、预检 blocked、不强行安装、亲自跑过。
