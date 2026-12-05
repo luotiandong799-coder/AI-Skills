@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
-version: 2.520.0
+version: 2.521.0
 agent_created: true
 module: VI
 modules: VI
@@ -967,3 +967,9 @@ modules: VI
 - **★豁免不是"这次算了"：每条豁免必须写清规则 ID、作用范围、理由、到期时间；严格模式下豁免直接判失败**：→ 判据：**没有到期的豁免会永久留在系统里，最后没人记得为什么放行**——四要素让豁免可审计、可回收；strict 模式拒豁免，是给"发版/交付"这类不能带债的场景留一档硬开关，而不是让所有场景都松。与 §WAIVED 四态 的分工：那条管状态名，本条管**豁免的字段与生命周期**。→ **提升层**：工作流（豁免台账）/ 可复用 Skill（豁免模板）。触发词：豁免四要素、rule/scope/reason/expiry、strict 拒豁免、带债交付、到期回收。
 - **★查索引/缓存/镜像类数据前，先写一个标记文件并读到它，再跑真实查询；读不到就报"索引未追平"，不许把旧结果当新结果**：→ 判据：**索引类系统的失败是静默的**——它不报错，只是少几条/旧几条，而"少的那条"恰好可能是答案；写入-读回探针把"我以为它更新了"变成"它确实更新了"，成本只有一次写+一次查。与 §引用清单新鲜度字段 的分工：那条读的是数据自带的 staleAfter/generatedAt，本条用于**外部索引没有可信时间戳**的场合。→ **提升层**：工具（探针）/ 工作流（查询前置）。触发词：索引新鲜度、标记文件、marker、写入读回、索引未追平、静默陈旧。
 - **★一次验过的关键路径要冻结成"无模型的确定性回放"，作为下次改动的回归门；只有明确 yes 算通过，判不了就报 unknown+原因**：→ 判据：**每次靠模型重跑一遍验收，等于每次都在重新考试**——通过后的路径固化成脚本化回放（固定输入、固定步骤、断言同一结果），下次改动跑它即可，成本低且结论可复现；反过来，判不了却给绿是最坏形态，宁可 unknown 也不能静默通过。与 §两本账 的分工：那条管"证据齐没齐"，本条管**通过之后怎么把这次通过变成资产**。→ **提升层**：工作流（回归资产化）/ 工具（回放器）。触发词：固化回放、replay without model、CI gate、only yes is pass、unknown 不静默绿、验收资产化。（来源：raw.githubusercontent.com/reticlehq/reticle/main/README.md 53,229B `7102d1c1ef7e`，2026-12-05 r1105B 一手 raw 实拉；逐串命中 `A journey that passed once is saved as a flow and replays with no AI model` / `CI fails a change that breaks it` / `Only yes is a pass` / `When it cannot tell, it says so (unknown, with the reason). It never gives a quiet green`）
+
+## r1106A · "前 × 后 ×"只是观测差异，不是因果增量：没有设计就不给归因结论（来源：raw.githubusercontent.com/chen3tu/interview-master-skill/main/skills/interview-experience/SKILL.md 2,315B `8e32a071e93c`，2026-12-05 r1106A 一手 raw 实拉；逐串命中 `Report before/after counts as an observed difference unless the design establishes incremental impact`）
+- **判据**：报告里出现"改了之后从 A 变成 B"时，只有存在对照、同一时间零点、同一分母与可测的停止/放量条件，才能写成"因为改动"；否则只能写"观测到差异，归因未建立"。
+- **这条不是保守措辞，是验收口径**：把观测差异写成因果，会让后续决策建立在没被验证的因子上——验收表里"效果"一栏必须标明是观测值还是增量估计。
+- 与 §r1104B"每个数字带产出命令与失效断言"分工：那条管数字可复现，本条管数字能不能当因果证据用。
+- **提升层**：模型（因果表述）/ 工作流（报告结论口径）。
