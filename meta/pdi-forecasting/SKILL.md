@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe/单路径非证据）；事件预警（point-adjustment虚高F1/事件级检出/延迟/误报）；专家概率引出（X05/X50/X95/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat/ESS）；多变量评分（ES/VS·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·分布参数·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·观测加权·重采样）。TFT时序融合Transformer（多视界分位·GRN）。卡尔曼滤波KF（线性高斯·五方程·Riccati·新息漂白）。临界慢化、tipping point。STL季节分解（LoESS·window·robust） TBATS复杂季节性（三角傅里叶谐波·非整数周期·Box-Cox·AIC选谐波）。灰色预测GM(1,1)（累加生成AGO·白化方程·背景值·小样本贫信息）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.42.0
+version: 1.43.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -457,3 +457,38 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **（r950C-3）总量可行 ≠ 并发可行：要分报两个度量**：CP10 候选发出 **122 行**，在 **96 活跃行**上限下**有 26 行要等前一行结束——即使容量本身存在**；测量开销模型给出**13.6 分钟的第二波墙钟**；而**把全部行塞进一波既不改变工作量、也不改变建模的 vCPU-分钟**——变的只是**墙钟**。→ 判据：**容量预测至少出两栏：总量（vCPU-分钟/额度）与并发（墙钟/排队）**；只报总量会得出"资源够就没问题"的错误结论。**提升层**：模型/工作流。
 - **（r950C-4）观测样本要写清"能支撑什么、不能支撑什么"**：24 小时内 **610 个既有 4-class preflight 无 OOM、p95 113 秒、p95 峰值内存 14.31%**；代表作业暴露 **2 CPU / 7.65 GiB**；本地 full 与 changed manifest 计划在 **2 CPU + 4 GiB 无 swap** 下输出与 4 CPU 一致——但原文明确**这些观察不构成"同等工作量下更省账单"的证明**，**路由试验也不证明物理容量可得或 preflight 更快**。→ 判据：**"没出事"只能支撑"在这个样本、这个窗口内没出事"**；预测结论要带样本范围与不能外推的部分。**提升层**：模型（证据推断）。
 - **（r950C-5）自动恢复必须写清"不救什么"**：`CI Boat Recovery` 只处理**第一次尝试中、唯一失败的工作负载作业停在 Boat runner setup**（带 sandbox-start plan-limit 注解）的情形：**重新核对当前同仓库 PR/分支头**后，请求**一次**失败作业重试；**不重试真实测试失败、被取消的运行、被取代的头，也不重试第二次尝试**；恢复工作流**只读 GitHub 元数据、从不 checkout 失败运行的代码**。→ 判据：**重试规则要有排除清单**；否则自动恢复会把真失败洗成"基础设施抖动"，预测的失败率也会被系统性低估。**提升层**：工作流（故障处置）。
+
+## r1117B · 多 agent 预测聚合：几何均值赔率 + extremizing，α 由独立性定（PDI · 2026-12-06 实拉）
+
+> 定位：本节管「N 个 agent 各给一个概率，怎么合成一个数」。与 `meta/di-decision-tradeoff` r1117A 分工：那条管离散选项的投票前提；本条管**连续概率**的合成与 extremizing。
+
+**B1 · 别用算术平均，用几何均值赔率**
+Satopää 等的模型给出 MLE 形式的合成器：`p̂_G(a) = exp(a·ȳ)/(1+exp(a·ȳ))`，其中 `ȳ` 是各专家 **log-odds 的均值**；等价写法是「各预测赔率的几何均值，再取 a 次幂」。同文说明该形式便于扩展权重与交换聚合/变换次序。EA Forum 的实测总结：非 extremize 的几何均值赔率**稳健优于算术平均与中位数**，extremize 版本在该数据集上 Brier 最好。
+- 判据：拿到的是一串概率 p 时，先转 `o=p/(1-p)`，再取几何均值（等价于 log-odds 算术平均），最后 `p=o/(1+o)` 转回。**直接平均概率会系统性压向 50%**，把一致的高置信信号摊薄。
+- 反例：三个 agent 给 75%/75%/75%，算术平均仍是 75%；但在赔率空间它们是 3:1 的三份证据，合成应当高于 75%（见 B2）。
+
+**B2 · extremizing 的强度 a 由"独立性"决定，不是越大越好**
+Ornstein 的推导（贝叶斯更新视角）：若每人证据完全独立，`o_group = o_1×o_2×…×o_n`（等价 a=n，全贝叶斯更新）；若**完全没有**独立信息，a=1，合成退化为平均；现实在两者之间。同文给出经验值：**超级预测者数据集上 Satopää 等（2014）用 a≈2.5**。
+- 判据：多 agent 用同一模型、同一检索、同一上下文时，**a 应取接近 1**——它们不是独立证据，强行 extremize 等于伪造信心。
+- 判据：agent 之间有真正不同的信息来源（不同语料、不同工具、不同角色视角）时才把 a 调大；a 的取值要写下依据。
+- 反例：五个 agent 读同一份 PDF 各报 70%，主 agent 按 a=5 合成到 95% → 把一次证据放大了五倍。
+
+**B3 · 相关性吃掉有效样本量：团队要分享信息，不是分享结论**
+Ornstein 同文对实践的直接推论：读多方简报时要判断「each author is bringing a different perspective, or if everyone is relying on the same evidence」，并主张「Organize teams so that they **share information rather than just sharing conclusions**」。Satopää 等（arXiv:1406.2148）用"部分重叠信息集"模型把 extremizing 解释为**信息多样性**的函数——重叠越多，可 extremize 的空间越小。
+- 判据：多 agent 编排时，**先分流信息源，再汇总结论**；让 A 查官方文档、B 查 issue、C 跑实验，比让三人各自"综合判断"更有价值。
+- 判据：汇总时记录每个 agent 的**信息源清单**；来源高度重合的几条预测应当合并计为一条，而不是当成多票。
+- **提升层**：工作流（信息分流）/ 可复用 Skill（来源清单模板）。
+
+**B4 · 等权优先；加权需要强证据，否则是过拟合**
+Satopää 同文明确：多位作者（Armstrong 2001、Clemen 1989、Graefe 等 2014）都主张**除非有强证据支持不等权，否则用等权**；加权版本会引入 N 个参数，「computationally complex and susceptible to overfitting」。
+- 判据：没有该 agent 的历史校准记录（Brier/命中率）时，一律等权；有记录才按记录加权，且要留出样本外验证。
+- 判据：不要因为某个 agent"看起来更专业"就给它更高权重——那是印象，不是校准数据。
+- 反例：给"资深 agent"2 倍权重、其余 0.5 倍，却从未验证过它在同类问题上的准确率。
+
+**B5 · a 必须在历史事件上用 Brier 拟合，且不可跨人群移植**
+Satopää 同文的方法：用 K 个已知结果的事件及对应预测池，扫不同 a 的 mean score，取最优；EA Forum 亦载「the extremizing parameter a that attains the best Brier score」需在数据集上确定，并指出 log-odds 与概率两种聚合的最优 a 并不相同。
+- 判据：a 是**数据集属性**，不是通用常数；换任务域、换 agent 组合就要重新拟合，superforecaster 的 2.5 不能直接搬到"多 agent 技术决策"上。
+- 判据：没有历史结果可拟合时，**取 a=1（纯几何均值）并标注"未校准"**，不要拍一个 2 或 3。
+- 反例：把文献里的 a=2.5 直接用于内部 agent 池，且从不回测。
+
+来源：Joseph T. Ornstein《Aggregating Forecasts》课程讲义（贝叶斯更新推导、完全独立 a=n、完全不独立 a=1、superforecasters a≈2.5、共享信息而非结论）；EA Forum《When pooling forecasts, use the geometric mean of odds》（几何均值赔率优于算术平均与中位数、extremize 后 Brier 最优、两种聚合最优 a 不同）；Satopää et al. 2014《Combining Multiple Probability Predictions Using a Simple Logit Model》（`p̂_G(a)` 公式、几何均值赔率、等权主张、过拟合风险）；Satopää/Pemantle/Ungar《Combining Probability Forecasts and Understanding Probability Extremizing through Information Diversity》(arXiv:1406.2148)（部分重叠信息集、extremizing 与信息多样性）。
