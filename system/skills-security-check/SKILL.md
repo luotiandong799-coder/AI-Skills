@@ -3,7 +3,7 @@ name: system/skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.296.0
+version: 1.297.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -531,3 +531,13 @@ modules: SI
 - **★可执行性是沙箱实测，不是静态推断**：认证口径写明"在沙箱中真实运行验证稳定执行"。→ 判据：**技能验收要有一条真实的最小任务轨迹**（输入→调用→产物），只读 SKILL.md 与脚本不算；跑不起来就退回"完整性"补依赖，而不是标"可执行"。
 - **★分级标记要能指导选择，不是营销徽章**：三档（三项全过 / 两项 / 基础扫描）在首页看板公开数量分布。→ 判据：**给技能打等级时必须同时写明"没过哪一项"**；只写"认证"不写缺口=把风险藏进标签。用于本仓 `skills-security-check` 的输出格式：安全 / 完整 / 可执行 三行各给结论 + 证据 + 缺口。
 - **提升层**：工具（准入检查表）/ 工作流（三列打标）/ 可复用 Skill（技能验收单）。触发词：三维认证、安全性、完整性、可执行性、沙箱真跑、三档标记、没过哪一项、准入三列、最小任务轨迹。
+
+## r1109A · 安装闸、上传口、三权分离：准入要管住"从哪进"和"进了谁能改"（来源：docs.openclaw.ai/skills 2026-12-05 实拉 + docs.bigmodel.cn/cn/managed-agents/skills 2026-12-05 实拉）
+
+三维认证解决"装进来的东西好不好"，本条解决**装的动作本身在哪拦、拦不拦得住旁路**，以及装进来之后**谁能看/谁能改/谁拥有**。
+
+- **★安装策略要是一个前置命令，而不是一串散落的检查项**：`security.installPolicy` 在安装继续之前运行可信本地策略命令，输入是元数据与已暂存的源路径，对市场、上传、Git 三种来源同时生效。→ 判据：审查准入流程时先画"入口图"——市场 / 上传 zip / Git / 本地目录，四条里有几条真的过同一道闸；只审市场=另外三条是旁路。
+- **★上传归档默认关闭，开启即新增一条任意代码入口**：`skills.install.allowUploadedArchives` 默认 false，需要显式打开才能装上传的 zip（normal ClawHub 安装不需要）。→ 判据：这个开关要单独登记为高风险配置；打开时必须同时具备策略命令 + 凭据扫描 + 归档内容清单，否则等于允许"把任意包塞进技能目录"。
+- **★技能可见性、编辑权、所有权是三件独立的事**：工作坊技能只对所属 agent 可见（`<state>/agents/<id>/agent/workshop-skills`）；跨 agent 使用必须显式发布到托管库；"share with team" 只给可见权不给编辑权；转移到团队是单独的所有权动作。→ 判据：权限矩阵至少三列（可见 / 可编辑 / 可转移），只写"共享了"无法判断别人能不能改；一个 agent 学到的技能不会自动变成团队资产，这是有意的隔离而不是缺陷。
+- **★摘牌与删除的语义要能回答"在用的会话怎么办"**：被摘牌的资源从目录消失、不能用于新建引用；已固定会话保留可运行字节，直到最后一个有效引用消失才回收；不能只删技能的最后一个在架版本（返回 400），要清空就删整个技能。→ 判据：删除前先查"在架版本数 + 活跃会话引用数"；只删版本以为等于下线，会在有活跃引用时被拒或留下半删状态。
+- **提升层**：工具（安装策略闸、权限矩阵）/ 工作流（入口图审查、摘牌检查）/ 可复用 Skill（准入与下线检查单）。触发词：installPolicy、安装前策略、四种安装入口、上传归档默认关、allowUploadedArchives、工作坊隔离、可见/可编辑/可转移、share with team、托管库发布、摘牌、最后在架版本、活跃引用回收。

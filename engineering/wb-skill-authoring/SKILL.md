@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.405.0
+version: 1.406.0
 module: KI
 modules: KI
 ---
@@ -1195,3 +1195,13 @@ modules: KI
 - **★同名技能按来源优先级覆盖，且"谁赢了"要能报出来**：七级来源从 `<workspace>/skills` 一路到 `extraDirs`+插件；同名高者胜；发现过程按根输出摘要（数量 + 最多三个例子），**覆盖内置才升级为 warning**，内容完全相同则静默。→ 判据：**冲突报告要去重、要分级、要能静默无变化项**——每次都把全部来源打一遍，等于把真正的覆盖警告埋掉；身份与修订（identity + revision）比"扫所有用户目录"更可靠。
 - **★依赖与凭证在沙箱里是另一套边界**：`requires.bins` 只在**宿主加载时**检查，沙箱运行还要求容器内也存在该二进制；`env`/`apiKey` **只作用于宿主运行，沙箱内无效**；沙箱读的是 materialized 副本，不是宿主原路径。→ 判据：**"本机能跑"不等于"沙箱能跑"**——技能要声明两套依赖（宿主 + 容器）并把凭证改为运行时注入；把密钥写进 skill 的 env 字段然后在沙箱里用，是最常见的静默失败。
 - **提升层**：工作流（加载期三态授权）/ 工具（冲突摘要 + 依赖双检）/ 可复用 Skill（技能发布检查单）。触发词：来源优先级、highest precedence、allowlist 三态、省略即继承、空数组全关、final set 不合并、locked-down、requires.bins、沙箱内二进制、env 沙箱无效、materialized copy、覆盖内置才 warning。
+
+## r1109A · 可见性不是权限边界：allowlist 只管"看不看得见"（来源：docs.openclaw.ai/skills 2026-12-05 重拉）
+
+上一轮解决了"加载哪一份、三态怎么配"，本轮补的是**这份配置到底管住了什么**——最常见的事故是把"技能白名单"误当成安全边界。
+
+- **★allowlist 不构成宿主 shell 授权边界**：官方原文明确它"不是 host shell authorization boundary"；同一个 agent 若还能 `exec`，必须另行加沙箱、OS 用户隔离、exec 允许/拒绝清单、按资源凭证。→ 判据：审查"我们限制了技能"时先问"这个 agent 还能不能跑命令"；能跑就等于限制只作用在**提示面**，执行面另开一道门。
+- **★发现规则按"根下任意深度"而不是固定一层**：配置根下最多 6 层内出现 `SKILL.md` 即被发现；**找到即终止向下遍历**（子目录里的同名不再单独成技能）；目录路径只用于组织，技能名与 slash 命令取 frontmatter `name`（缺失才回退目录名）。→ 判据：不要拿目录名当身份——重命名目录不该改变调用名；嵌套目录里再放技能要么被吞掉要么被报非法，发布前用严格检查跑一遍。
+- **★沙箱读的是 materialized 副本，改完要等调和**：沙箱运行读副本而非宿主原路径；Gateway 重启后逐文件对比副本与源内容，未变保留、变更/删除在下一轮使用前调和。→ 判据：改完技能"没生效"先查副本是否已刷新，而不是重装技能；调试时对比的是源文件，运行看的却是副本，这个错位会浪费大量时间。
+- **★安装入口要收敛成一个策略闸**：`security.installPolicy` 在安装前运行可信本地策略命令，输入是元数据 + 暂存源路径，覆盖 ClawHub、上传归档、Git 三种来源；上传归档路径默认关闭，须显式开 `skills.install.allowUploadedArchives`。→ 判据：只拦市场安装=上传与 Git 是旁路；三种入口必须过同一个策略，上传开关一开就要同时有策略 + 凭据扫描。
+- **提升层**：工作流（发现与调和语义）/ 工具（安装策略闸）/ 可复用 Skill（技能发布检查单）。触发词：可见性不是权限、host shell authorization boundary、分组布局、6 层发现、找到即停、frontmatter name、目录名只组织、materialized 副本、重启调和、installPolicy、allowUploadedArchives、三种安装入口。
