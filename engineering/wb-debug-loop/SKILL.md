@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.414.0
+version: 1.415.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -800,3 +800,8 @@ modules: RI,TI
 - **★打点用 logpoint，不改源码不重载**：`set_logpoints <page> "src/app.ts:42 'total', cart.total"` 在指定行按表达式取样；不带参数再执行一次即清除全部。→ 判据：**为了看一眼变量去加 `console.log` 再重跑构建**，是最贵的一种调试；logpoint 把"观察"从"修改"里剥离。
 - **★列表类输出默认分页，"没看到"不等于"没有"**：`list_network_requests --pageSize 50 --pageIdx 0`、`list_console_messages --pageSize/--pageIdx`，需要时加 `--includePreservedRequests`/`--includePreservedMessages` 把导航前的记录也算上。→ 判据：**只读第一页就断言"没有这个请求/没有这个报错"**，是最常见的假阴性。
 - **提升层**：工作流（确定性复现）/ 工具（mock 与 logpoint）。触发词：mock_network、route、--body、--upstream、remove_network_mock、responseFilePath、set_logpoints、pageIdx、includePreservedMessages。
+
+## r1097A · 熔断按"问题类"计数，同类第二次就停手，改由读历史的新鲜视角二选一（来源：raw.githubusercontent.com/loterio/prumo/main/README.md 9,576B `862eaf70d0b2`，2026-12-05 r1097A 一手 raw 实拉；逐串命中 `sete rodadas corrigindo variantes do mesmo problema` / `o limite de rodadas contava por tarefa, e cada frente nova (L, M, N…) zerava o contador` / `Se a mesma classe de problema aparece em duas rodadas distintas, as correções param` / `Um olhar fresco lê o histórico, não o diff` / `decide entre redesenhar e aceitar pela regra de parada` / `cada revisão achava mais um furo`）
+
+- **★熔断的计数单位是"问题类"，不是任务、不是轮次；同一类第二次出现就停止修补**：新开一条战线（L/M/N…）不得把计数清零，否则等于没有上限。→ 判据：**"再修一轮还能找出新洞"不是继续修的理由，恰恰是缺熔断的证据**；同类第二次命中时，派一个没看过 diff 的新鲜视角读历史记录，二选一——重设计，或按停止规则接受。→ **提升层**：工作流。触发词：熔断、问题类计数、同类第二次、读历史不读 diff。
+- **★停止规则必须在开工前写进契约，不能修到一半凭心情决定收不收**：契约含 3–7 条不变量、可重复操作的标识、威胁模型、停止规则（什么条件下允许带着已知缺陷收工）。→ 判据：**没有停止规则的修复循环只能靠预算耗尽结束**，而预算耗尽不等于问题收敛。→ **提升层**：可复用 Skill。触发词：停止规则、契约先行、带缺陷收工。

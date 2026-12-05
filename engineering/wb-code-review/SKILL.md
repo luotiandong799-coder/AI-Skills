@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.0.0
+version: 1.1.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -24,3 +24,8 @@ modules: EN
 - **★审批门槛写成"推定阻断项"，行为正确不等于通过**：默认阻断——① 有明显 code judo 却保留了成堆偶然复杂度；② 文件跨过 1k 行；③ 新增 ad-hoc 分支把现有流程缠得更乱；④ 把 feature 检查撒进共享代码；⑤ 增加无谓抽象/包装/cast 让设计更绕；⑥ 重复既有 helper 或把逻辑放错层。作者能清楚论证才放行。→ 判据：**"测试都过了"不是审批理由**；把"默认阻断 + 可论证豁免"写下来，审查才不会退化成看心情。
 - **★输出按结构优先级排序，宁少勿滥**：结构回归 → 错过的重大简化 → spaghetti/分支膨胀 → 边界/抽象/类型 → 文件大小 → 模块化 → 可读性；有大的结构问题时不要用一堆命名挑刺把版面占满。→ 判据：**十条低价值 nit 会稀释一条真问题**；高置信的少数意见才推得动改动。
 - **提升层**：工作流（审查优先级与审批门槛）/ 可复用 Skill（审查清单与话术）。触发词：code judo、1k lines、spaghetti growth、thin abstraction、identity wrapper、presumptive blocker、canonical helper、high-conviction comments。
+
+## r1097A · 阻断项"四件齐"才拦，没有阻断项是合法结论，别把"再找找"当评审（来源：loterio/prumo README 9,576B `862eaf70d0b2`，2026-12-05 r1097A 一手 raw 实拉；逐串命中 `Um achado só bloqueia se trouxer a regra violada, um cenário dentro do modelo, o efeito real e a classe` / `"Nada bloqueia" é um resultado válido` / `Os pedidos premiavam movimento. "Corrija estes N achados" ... "Ache mais" sempre acha mais`）
+
+- **★一条意见要阻断了才叫阻断项，四件必须齐：违反的规则 + 威胁模型内的场景 + 真实影响 + 问题类**：缺任一件降级为建议，不占阻断名额。→ 判据：**只描述现象、说不出违反了哪条规则的意见，一律不算阻断**；"没有阻断项"是合法且应当敢写的结论。→ **提升层**：工作流。触发词：阻断四件、建议降级、没有阻断项。
+- **★"再找找"式评审必然持续产出低价值发现**：请求写成"找更多问题"时，评审者总能找到更多（并发/边界代码尤其如此），轮次随之膨胀。→ 判据：**把请求从"找更多"改成"按契约判定是否阻断"，并给每类意见合并计数**；同一类反复出现时转熔断流程，而不是继续收集。→ **提升层**：工作流 / 可复用 Skill。触发词：找更多、评审膨胀、同类合并计数。
