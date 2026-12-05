@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 module: KI
 modules: KI
@@ -20,9 +20,10 @@ modules: KI
 |---|---|
 | PDF | `pdf` / `pdfkit-py`（读、抽取、转） |
 | DOCX / WPS文字 | `tencent-docx`（生成/美化）、`tencent-local-office-edit`（就地编辑） |
-| XLSX / XLS / CSV / TSV | `tencent-docs-sheetagent`（编辑分析）、`tencent-docs-sheet-generation`（从零生成） |
+| XLSX / XLS / CSV / TSV | `tencent-docs-sheetagent`（编辑分析）、`tencent-docs-sheet-generation`（从零生成）；要数据画像/指标/异常检测/洞察报告 → `engineering/data-insight-analysis` |
 | PPTX | `tencent-pptx` |
 | TXT / JSON / 代码 | Read 直接读；JSON 用结构化解析，不靠肉眼 |
+| 合同文本 / 谈判立场台账 | `writing/contract-clause-review`（条款树+12键playbook / CS七规则台账核对；Word/PDF 原件先转纯文本） |
 | 网页 URL | `web-scrape`（干净抽取）；需登录 / 反爬 → `browser-automation` |
 | 云文档（docs.qq.com 等） | `library` / `tencent-docs` / `tencent-saas-docs` |
 | 图片 / 音视频里的信息 | `wb-media-forensics`（取证抽帧读图） |

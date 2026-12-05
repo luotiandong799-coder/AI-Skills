@@ -63,6 +63,8 @@ node ...\triage.mjs localizable 25
 | `zhu1090093659/dsh-task-board` | 内置 `schedule_*` + `todo_write` | 定时任务 + 任务清单 |
 | `T-Auto/dsh-ops` | `system/powershell-windows-cli` | Windows 命令行执行 |
 | `omdsh-dev/DSH-better-sidebar` | 内置文件树 / 终端 / 变更卡片 | 侧栏工作台 |
+| `ClaireXi99/dsh-data-insight`、`duyanta123/dsh-data-insight`、`alitrack/dsh-duckdb-skills` | `engineering/data-insight-analysis` | 已本地化（2026-12-06）：数据画像+五阶段报告+12键SQL方法学，MIT 源 |
+| `PerryLink/dsh-contract-stance`、`PerryLink/dsh-legal-clause` | `writing/contract-clause-review` | 已本地化（2026-12-06）：条款树+playbook+CS台账七规则，Apache-2.0 源 |
 
 ## 边界
 
