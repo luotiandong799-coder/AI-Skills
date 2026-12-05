@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.184.0
+version: 1.185.0
 module: VI
 modules: VI
 ---
@@ -545,3 +545,11 @@ modules: VI
 - **★verifier 不能过严**：格式、标点、等价说法的差异会误杀正确回答；精确串比或 LLM 判分都可，但要允许合法替代路径，也不要把"必须调用某工具"写死成唯一解。→ 判据：先人工抽检 20 条 fail，区分"真错"与"判分器太严"。
 - **★必须留 held-out 集，否则优化即过拟合**：官方实测工具经 Claude 优化后，留出集上 Slack 67.4%→80.1%、Asana 79.6%→85.7%。→ 判据：改动前后报同一留出集；只在训练评测上涨就是过拟合。
 - **提升层**：工作流（评测设计）/ 可复用 Skill（工具评测模板）。触发词：强任务、弱任务、多工具多跳、耗时、工具调用数、token 消耗、工具错误、分页参数、verifier 过严、合法替代路径、held-out、67.4→80.1、79.6→85.7。
+
+## r1110C · 成功标准必须"唯一且可评分"：一个 session 只能定义一个 outcome，且必须带 rubric（来源：platform.claude.com/docs/en/managed-agents/sessions 2026-12-05 实拉）
+
+"尽力做好"不是验收标准。平台把这条做成了硬约束，值得抄进任务模板。
+
+- **★`define_outcome` 必须带 rubric，否则 400**：定义目标时没有评分标准，请求直接被拒；一个 session 最多一个 `define_outcome`，多于一个也 400。→ 判据：**先写"怎么算达标"再写"要做什么"**；写不出 rubric，说明目标还没定义清楚。
+- **★把验收标准放进启动事件，而不是事后口头约定**：outcome 可以随 `initial_events` 在创建时提交，与任务同批进入状态机。→ 判据：验收标准要和任务同时到达执行侧；事后补标准，等于让 agent 先跑再改判分口径。
+- **提升层**：可复用 Skill（任务模板的验收栏）/ 工作流（启动即定标准）。触发词：define_outcome、必须带 rubric、一个 session 一个 outcome、验收标准前置、400 拒绝。
