@@ -255,6 +255,8 @@ cjk = sum(1 for ch in text if "\u4e00" <= ch <= "\u9fff")
 
 → **判据：`\ufffd` 出现即解码错，一律按 `meta charset` 解码**；不要用"可读汉字变多"当成功信号。（GBK 真样本本轮未采到，标未取证。）
 
+这条与仓库既有机器门同源：`_tools/audit_skill_budget.py` 的第 ③ 轴就是「FFFD（U+FFFD 乱码替换符）= 0」，跑它只需要一个带 PyYAML 的 Python（本机 `Appdata\Local\Doubao\...\python\python.exe` 3.13 有，dsh 自带的 3.12 没有）。**抓完正文要落进技能/文档时，先跑一次机检再谈内容对错。**
+
 ### 判据四：文档站首次就走 `.md` / `llms.txt`
 
 Firecrawl、Tavily 一类文档站在 URL 后加 `.md`，或读站点根 `/llms.txt`，直接拿纯 Markdown。实测 `docs.tavily.com/.../endpoint/search` 走 HTML 被导航噪音截断，改 `.md` + `llms.txt` 才拿到完整参数表（batch 上限 20、`failed_results` 语义、432/434 错误码全在里面）。

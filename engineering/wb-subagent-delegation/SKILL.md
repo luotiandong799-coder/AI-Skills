@@ -882,12 +882,4 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★预算只能在创建时挂，事后补不了**：session 创建时可带 `budget.max_list_cost`（按公开 list 价累计、以整数美分字符串传入避免浮点），在**模型请求之间**检查，越线的那一次会跑完，所以最终花费可能略超上限；到顶后暂停并把 stop reason 记为 `budget_reached`。→ 判据：**成本闸门要在开跑前设**；"跑起来看贵了再加预算"这条路在产品上被封死，只能改/删已有预算。
 - **提升层**：工作流（配置版本与灰度）/ 工具（覆盖三态与依赖约束）/ 可复用 Skill（会话启动检查单）。触发词：agent 版本化、session 钉版本、agent_with_overrides、覆盖三态、omit 继承、null 清空、整体替换不合并、依赖闭包、mcp_toolset 引用、budget_reached、整数美分、创建时挂预算。
 
-
-## r1112D · 共享目录上的三条硬判据：写分区必须前置、就绪不会自己动、准入用数字而不是感觉（来源：[Anthropic building effective agents](https://www.anthropic.com/engineering/building-effective-agents) + [Claude Code sub-agents / agent teams](https://docs.anthropic.com/en/docs/claude-code/sub-agents) + [LangChain multi-agent](https://docs.langchain.com/oss/python/langchain/multi-agent) + [AutoGen termination](https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/handoffs.html) + [CrewAI tasks](https://docs.crewai.com/concepts/tasks)，2026-12-05 由 4 名队友 `web_fetch` 实拉；本机对照物证：`dsh-agent-team/README.zh.md` 的 write_scopes 与 ready 条款。详录 `D:\腾讯AI\yt\outputs\2026-12-05_联网调研\03-team-patterns.md`）
-
-外部框架对"该不该开团队"都有量化口径，而本机 DSH Agent Teams 有两处**结构性缺口**（`write_scopes` 只是提示、就绪不唤醒成员），必须用前置纪律补。以下三条是本机此前 0 命中的增量（`handoff`、`并行度`、`终止条件` 类条目本技能已有，不重复）。
-
-- **★写分区是准入条件，不是补救措施**：DSH 的 `write_scopes` 在重叠时只产出 `writeScopeWarnings`，**不阻止任何 action**；Bash、formatter、代码生成器、外部写盘连警告都没有。外部世界的做法只有两种 —— Claude Code 用**文件锁 + 任务认领**真锁住，或 worktree 隔离并直接拒绝越界命令；本机两条都没有。→ 判据：**先算写路径交集，交集 ≥1 就不开团队，或重切分区到互斥再开**；"先派下去、出事再合"在本机等于没有保护。
-- **★就绪不会自动开工，lead 必须显式推**：DSH 明文「Task readiness never starts an owner」，且任务变更**不结束 `wait_agent`、不加入收件箱、不启动空闲 agent**。外部一律 event-driven：AutoGen pub-sub 直接触发 handler、Claude Code 完成任务自动 unblock 下游、CrewAI `context=[task]` 由框架等待。→ 判据：**lead 每完成一个上游任务，立刻 `send_message` 唤醒下游 owner**；`wait_agent` 必须带轮次上限，超限就自己补做并在结论里标"该部分未覆盖"，不许无限等。
-- **★开团队用数字判，不用感觉判**：LangChain 实测请求数对照——单发请求 subagents 4 次 vs handoffs 3 次；重复同一请求 8 vs 5；只有"多域大上下文"才是 subagents 净赚（5 次/9K token vs handoffs 7+ 次/14K+ token）。Claude Code 的规模口径是 3–5 名成员、每人 5–6 个任务，且"three focused teammates outperform five scattered ones"。→ 判据：**说不出「并行度 ≥2 且每成员 ≥5 个就绪任务」就不建团队**；目标是单发请求或重复同一请求 → 团队净亏，直接单 agent 做。
-- **提升层**：工作流（开团队前的写路径交集计算表）/ 工具（把 `write_scopes` 升级为真互斥锁或 worktree 隔离）/ 可复用 Skill（下游唤醒的一次性检查单）。触发词：写路径重叠、分区互斥、write_scopes 不锁、文件锁、worktree 隔离、就绪不唤醒、下游要发消息、wait_agent 轮次上限、未覆盖标注、并行度下限、每成员任务数、单发请求净亏、重复请求净亏、多域大上下文、3-5 人 5-6 任务、focused teammates。
+## r1112D 下沉条目（3 点，KB-only：① write_scopes 只警告不锁 → 写路径交集≥1 不开团队或先重切分区，分区是准入条件不是补救；② 就绪不唤醒成员 → lead 每完成上游任务就 send_message 推下游 owner，wait_agent 带轮次上限、超限自补并标「未覆盖」；③ 准入用数字：说不出「并行度≥2 且每成员≥5 个就绪任务」就不建团队，单发/重复请求开团队净亏 4vs3、8vs5 次）（原文在 references/knowledge-base.md §r1112D）

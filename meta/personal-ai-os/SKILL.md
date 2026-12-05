@@ -477,6 +477,8 @@ modules: MI,AI
 | 教学 / 学习路径 / 概念讲解 | `wb-teaching` | 技能 |
 | 特定平台调研（小红书/B站/推特/雪球/YouTube…） | `agent-reach` | 技能 |
 | 通用网页抓取转 Markdown | `web-scrape` | 技能 |
+| 关键词搜索但内置 `web_search` 不可用（402 欠费）/ 要消耗套餐附赠的「联网搜索增强版」额度 | `bailian-mcp`（百炼 `EnhancedSearch` 直连） | 技能 |
+| 调用别人托管的 MCP（百炼 / DashScope Streamable HTTP）、`bl` CLI、MCP 额度与鉴权排障 | `bailian-mcp`（建 server 走 `mcp-builder`） | 技能 |
 | 重复文件清理 | `local-file-dedup` | 技能 |
 | C 盘迁 D 盘 | `windows-migrate-to-d-via-junction` | 技能 |
 | GitHub 仓库操作 | `github` 技能 / `gh` CLI | 技能 |
@@ -503,7 +505,7 @@ modules: MI,AI
 - 不碰私钥/密码管理器/银行支付目录/`AppData`/`Library`/`~/.config`/系统目录；禁 `rm -rf`/`del /S /Q`/`shutil.rmtree`/通配符批量删；单批 ≤10 文件，每批验证，失败即停。
 
 ## B4. AI 信息雷达（AI Radar）
-- **流程**：①Playwright MCP 抓新闻聚合页（已验证 `https://www.bing.com/news/search?q=<关键词>&qft=interval%3d%227%22`）；②需深度/特定平台升级到 `agent-reach` / `web-scrape`；③同事件至少两个独立来源，单源标"待核实"；④按重要性排序剔营销稿；⑤输出中文，落 `D:\腾讯AI\yt\outputs\<日期>_AI简报\`。
+- **流程**：①Playwright MCP 抓新闻聚合页（已验证 `https://www.bing.com/news/search?q=<关键词>&qft=interval%3d%227%22`）；②需深度/特定平台升级到 `agent-reach` / `web-scrape`；**②·五 内置 `web_search` 报 402 Insufficient Balance（搜索侧欠费）时，不要反复重试，改走 `bailian-mcp` 的 `EnhancedSearch` 通道（需普通 `sk-` 密钥，套餐 `sk-sp-` key 会 401）**；③同事件至少两个独立来源，单源标"待核实"；④按重要性排序剔营销稿；⑤输出中文，落 `D:\腾讯AI\yt\outputs\<日期>_AI简报\`。
 - 不编造来源与数据；抓取失败如实报"未取到"；评论类标注观点属性。
 
 ## B5. 个人知识管理（Personal Knowledge）

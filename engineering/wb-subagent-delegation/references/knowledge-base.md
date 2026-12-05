@@ -299,3 +299,13 @@
 - **模式五 三视角并行评审**：安全 / 性能 / 测试覆盖各一条轨，**合并成一份报告**。
 - **四条硬纪律**：① 只并行**互不依赖输出**的任务；② 每条轨有**清晰边界**（不同文件或不同关注面）；③ **合并前先复审各轨输出**，直接 merge 会带进冲突；④ 文件易冲突时**每轨一个 git worktree**，合并靠分支 merge。**并行 pane 总数控制在 5–6 以内**——每个 pane 都是一整条会话，烧的是全额 token。
 - 与 §扇出只产候选不打分 / §并行派发 的分工：那两条给"派不派、派几片"的判据；本条给"派出去之后**五种可复用的协作形态**，以及合并为什么必须串行"。
+
+## §r1112D（2026-12-05 联网调研落地；SKILL.md 只留索引行）
+## r1112D · 共享目录上的三条硬判据：写分区必须前置、就绪不会自己动、准入用数字而不是感觉（来源：[Anthropic building effective agents](https://www.anthropic.com/engineering/building-effective-agents) + [Claude Code sub-agents / agent teams](https://docs.anthropic.com/en/docs/claude-code/sub-agents) + [LangChain multi-agent](https://docs.langchain.com/oss/python/langchain/multi-agent) + [AutoGen termination](https://microsoft.github.io/autogen/stable/user-guide/core-user-guide/design-patterns/handoffs.html) + [CrewAI tasks](https://docs.crewai.com/concepts/tasks)，2026-12-05 由 4 名队友 `web_fetch` 实拉；本机对照物证：`dsh-agent-team/README.zh.md` 的 write_scopes 与 ready 条款。详录 `D:\腾讯AI\yt\outputs\2026-12-05_联网调研\03-team-patterns.md`）
+
+外部框架对"该不该开团队"都有量化口径，而本机 DSH Agent Teams 有两处**结构性缺口**（`write_scopes` 只是提示、就绪不唤醒成员），必须用前置纪律补。以下三条是本机此前 0 命中的增量（`handoff`、`并行度`、`终止条件` 类条目本技能已有，不重复）。
+
+- **★写分区是准入条件，不是补救措施**：DSH 的 `write_scopes` 在重叠时只产出 `writeScopeWarnings`，**不阻止任何 action**；Bash、formatter、代码生成器、外部写盘连警告都没有。外部世界的做法只有两种 —— Claude Code 用**文件锁 + 任务认领**真锁住，或 worktree 隔离并直接拒绝越界命令；本机两条都没有。→ 判据：**先算写路径交集，交集 ≥1 就不开团队，或重切分区到互斥再开**；"先派下去、出事再合"在本机等于没有保护。
+- **★就绪不会自动开工，lead 必须显式推**：DSH 明文「Task readiness never starts an owner」，且任务变更**不结束 `wait_agent`、不加入收件箱、不启动空闲 agent**。外部一律 event-driven：AutoGen pub-sub 直接触发 handler、Claude Code 完成任务自动 unblock 下游、CrewAI `context=[task]` 由框架等待。→ 判据：**lead 每完成一个上游任务，立刻 `send_message` 唤醒下游 owner**；`wait_agent` 必须带轮次上限，超限就自己补做并在结论里标"该部分未覆盖"，不许无限等。
+- **★开团队用数字判，不用感觉判**：LangChain 实测请求数对照——单发请求 subagents 4 次 vs handoffs 3 次；重复同一请求 8 vs 5；只有"多域大上下文"才是 subagents 净赚（5 次/9K token vs handoffs 7+ 次/14K+ token）。Claude Code 的规模口径是 3–5 名成员、每人 5–6 个任务，且"three focused teammates outperform five scattered ones"。→ 判据：**说不出「并行度 ≥2 且每成员 ≥5 个就绪任务」就不建团队**；目标是单发请求或重复同一请求 → 团队净亏，直接单 agent 做。
+- **提升层**：工作流（开团队前的写路径交集计算表）/ 工具（把 `write_scopes` 升级为真互斥锁或 worktree 隔离）/ 可复用 Skill（下游唤醒的一次性检查单）。触发词：写路径重叠、分区互斥、write_scopes 不锁、文件锁、worktree 隔离、就绪不唤醒、下游要发消息、wait_agent 轮次上限、未覆盖标注、并行度下限、每成员任务数、单发请求净亏、重复请求净亏、多域大上下文、3-5 人 5-6 任务、focused teammates。
