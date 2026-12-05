@@ -2,7 +2,7 @@
 name: wb-debug-loop
 description: >-
   有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
-version: 1.416.0
+version: 1.417.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -810,3 +810,8 @@ modules: RI,TI
 
 - **★卡住不是一种状态而是两种形态，检测要带"证据跨度 + 重复模式"**：① 打转——同一调用模式重复 N 次且无进展；② 工具固着——某工具连续多次全无产出，而其他可用工具一次没用（如 Grep 4/4 空转、Glob/Read 闲置）。→ 判据：**只说"好像卡住了"无法复核**；检测输出必须给起始步、结束步、重复的具体调用，才算证据。→ **提升层**：工具 / 工作流。触发词：打转、工具固着、证据跨度。
 - **★救援按固定阶梯升级，不跳级也不越权**：轻推 → 更明确的提示 → 切成更小子任务 → 分叉重来；每一级先看有没有清障，再决定是否升级。→ 判据：**直接跳到"重开"会丢掉已获得的上下文**；同时明确"不自己造终止级手段"，终止权留给上层工具或人。→ **提升层**：工作流 / 可复用 Skill。触发词：救援阶梯、nudge、切小任务、分叉、终止权不在我。
+
+## r1098A · 排查按"一次只关一支、关后 30 秒小结、回树顶再选下一支"推进，收益归零即停（来源：raw.githubusercontent.com/kamingfung/ds-lead/main/skills/solve/SKILL.md 5,313B `ed7f379efc7e`，2026-12-05 r1098A 一手 raw 实拉；逐串命中 `Start with the branch that removes the most doubt` / `Close one branch at a time, and state in one sentence what it showed` / `Return to the top of the tree before you pick the next branch` / `Keep it short enough to read aloud in under 30 seconds` / `Stop digging into a branch once more data would no longer change the recommendation` / `Hopping between branches`）
+
+- **★一次只关一个分支，关完立刻用一两句、30 秒内能读完的话说清它证明了什么，再回树顶挑下一支**：先挑"能消除最多疑问"的那支。→ 判据：**"分支跳跃"是反模式**——同时开三支、每支都答一半，最后没有一个结论站得住；回树顶这一步是防止顺着上一支的惯性继续挖（沉没成本）。→ **提升层**：工作流。触发词：一次一支、30 秒小结、回树顶、分支跳跃。
+- **★停止条件是"再多数据也不会改变建议"，不是"挖到没得挖"**：每支开挖前先写"什么结果会让我改建议"，一旦剩余数据对该判断不再有边际影响立即收手。→ 判据：**说不出"看到什么就改主意"的分支不该开**；把预算花在能翻转结论的分支上，而不是把每支都做满。→ **提升层**：工作流 / 可复用 Skill。触发词：边际归零、不改建议就停、翻转结论。

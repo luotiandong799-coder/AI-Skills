@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.154.0
+version: 1.155.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -603,3 +603,8 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **★不变量绑不到一行测试，就等于没有约束**：每条规范条目写成「名字 + 绑定的测试函数 `file::func` + 语言」，`drift` 同时跑在本地和 CI，查的是"规范说了、代码没做"这一单向漂移。→ 判据：**评审一条规范先问"哪一行测试会因此变红"，答不出就降级为原则，不能当验收依据**。→ **提升层**：工作流 / 可复用 Skill。触发词：不变量绑定、file::func、drift、规范-代码漂移。
 - **★变更用增量表达，合并时才落到主规范并归档，不重写整份**：SpecDelta 记「旧值→新值 + 理由 + 影响的容器/组件」，走 Kanban 生命周期，合并后应用、旧版归档。→ 判据：**diff 里出现整段规范被重写，说明缺 delta 机制，历史理由随之丢失**。→ **提升层**：工作流。触发词：SpecDelta、增量变更、归档。
 - **★团队记忆要带 Git 校验的新鲜度：fresh / stale / expired，过期降权、反复成立才升级为正式规则**：条目记最后验证 commit，注入上下文时只带 fresh 与锚定项；重复与规范重叠审计不阻断；稳定条目提升为 DEC/INV/POL。→ 判据：**记忆条目没有"最后验证点"，读者无法判断它今天还成不成立**。→ **提升层**：模型（上下文注入）/ 工具。触发词：记忆新鲜度、fresh/stale/expired、记忆升级为规则。
+
+## r1098A · 假设要逐条裁决 Keep/Discard/Investigate，"没人说得清"只能进 Investigate 并变成树上的数据检查（来源：raw.githubusercontent.com/kamingfung/ds-lead/main/skills/solve/SKILL.md 5,313B `ed7f379efc7e`，2026-12-05 r1098A 一手 raw 实拉；逐串命中 `List every assumption the problem statement takes as given` / `**Keep:** a measurement or a hard constraint backs it` / `**Discard:** you can state why it was adopted, and that reason no longer holds` / `"Nobody could explain it" is Investigate, not Discard` / `**Investigate:** name the data check that settles it, and add that check as a branch of the tree` / `If all branches hold, the opposite hypothesis cannot`）
+
+- **★问题陈述里的隐含假设要逐条给三选一裁决，不许笼统"假设成立"**：Keep＝有测量或硬约束背书；Discard＝能说清它当初为何被采纳、而那个理由已不成立；Investigate＝其余一切。→ 判据：**"没人说得清为什么"只能判 Investigate，不能判 Discard**——把说不清当废弃，等于把没人理解的约束偷偷删掉；Discard 必须能写出"当初的理由 + 该理由失效的证据"。→ **提升层**：模型（假设分类）/ 工作流。触发词：三裁决、Keep/Discard/Investigate、没人说得清。
+- **★每个 Investigate 必须指名"哪个数据检查能结算它"，并直接把该检查挂成问题树的分支**：不落到可执行检查的"待查"就是拖延。→ 判据：**分支的通过标准写成"若全部分支成立，则相反假设不可能成立"**；挂不上检查的假设只能降级为风险条目写进交付说明，不能占着 Investigate 的名分。→ **提升层**：工作流 / 可复用 Skill。触发词：Investigate 挂检查、反假设不成立、假设变分支。
