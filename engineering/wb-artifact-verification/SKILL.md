@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
-version: 2.511.0
+version: 2.512.0
 agent_created: true
 module: VI
 modules: VI
@@ -924,3 +924,9 @@ modules: VI
 
 - **★验证结论要三态：`PASS`（可放行）/ `FIX`（有明确修法，可自动改）/ `ESCALATE`（需要人判断），不要把"我不确定"塞进失败或通过**：同时输出人向报告与 agent 向报告两份。→ 判据：**二值判定会逼着验证者把"拿不准"归类**——归成失败就淹没真问题，归成通过就放走风险；`ESCALATE` 把不确定显式交回人，并附上"为什么我不能判"的证据；两份报告同源，人向版只做取舍，不许出现 agent 版没有的新结论。→ **提升层**：工作流（结论分级）/ 可复用 Skill（报告双视图）。触发词：PASS/FIX/ESCALATE、需人裁决、不确定不塞进二值、人向与机向报告。
 - **★严格度先看项目自己的阈值，再看工具档位；warning 是否阻断由 `onWarning: ask` 这类显式开关决定**：有覆盖率阈值就按项目的，没有才落到 `standard`/`strict`。→ 判据：**工具默认档不该覆盖项目既有标准**——团队已经把门槛写进配置，工具再用自己的 strict 去卡，只会造成"两套标准打架"；把"警告要不要拦"做成显式开关，比藏在档位里可解释。→ **提升层**：工作流（门禁优先级）/ 工具（配置合并次序）。触发词：项目阈值优先、mode standard/strict、onWarning ask、两套标准打架。
+
+## r1100C · 验收脚本默认只读取证；脚本判不了的必须"人看"并写进报告（来源：raw.githubusercontent.com/iamnothim91/agent-verification/main/README.md 6,172B `5a555f2de93c`，2026-12-05 r1100C 一手 raw 实拉；逐串命中 `Checks are read-only. They use GET requests, anonymous carts, previews, and drafts. They never check out, submit forms, post, or send` / `Some things a script cannot judge, such as likeness in an image, tone in a letter, or how a page feels on a real phone. For those the skill forces a "look at it yourself" step and records it in the report` / `samples/ Controls: a bad and a good post, a wrong calculation, a fake quote. They prove each check fails when it should`）
+
+- **★验收脚本一律只读取证：GET、匿名购物车、预览、草稿；绝不结账、提交表单、发帖、发信**：能证明"页面能加载/价格能返回"的最小副作用路径，就是不产生副作用的那条。→ 判据：**验收动作本身不能改变被验收对象**——用真实账号下单去测"能不能下单"，测完状态已经变了，后续结论全部作废；用匿名车/预览态取证，既拿到证据又不动真实数据。→ **提升层**：工作流（验收权限边界）/ 工具（只读探针）。触发词：只读取证、匿名购物车、预览态、不结账、不提交表单、验收不改状态。
+- **★脚本判不了的维度（图像相似、信件语气、真机手感）必须显式转人工，并把"人看过"写进报告**：不是跳过，是换成另一种证据。→ 判据：**把"测不了"折叠成"通过"是验收里最常见的假绿**——语气、观感、手感本来就没有断言可写，唯一诚实的做法是标成"需要人看"并留下谁在什么时候看过；报告里这一栏空着，就等于默认为好。→ **提升层**：工作流（人机分工）/ 可复用 Skill（报告字段）。触发词：脚本判不了、转人工、人看过要留痕、真机手感、语气与相似度。
+- **★每个检查都要有"已知好/已知坏"的对照样本，证明它在该失败时真的失败**：仓库用坏帖/错算/假引用做 control，逐条验证检查器会红。→ 判据：**没跑过红过的检查等于没有检查**——只见过绿色输出的规则，无法区分"确实没问题"与"规则写错了"；对照样本要入库、随规则一起更新。→ **提升层**：工具（control 样本）/ 工作流（检查器验收）。触发词：对照样本、已知坏、该红时红、control、检查器自证。

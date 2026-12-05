@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.180.0
+version: 1.181.0
 module: VI
 modules: VI
 ---
@@ -454,3 +454,8 @@ modules: VI
 
 - **★判定用录好的答案做 fixture，检测器本身不调模型、不联网**：把"严重度/是否恢复"的判定结果录成 fixture，重放时只做比对，保证同一轨迹每次得到同一结论。→ 判据：**判定通道一旦引入模型或网络，复现性就没了**；要改判定，改 fixture 而不是改运行时。→ **提升层**：工具 / 工作流。触发词：录制判定、fixture、不调模型、不联网。
 - **★工具只判自己那一层，不越界去监控活体或替人做救援记录**：它读已落盘的轨迹，不监听正在跑的 agent；"只有人能做的救援"由别的工具记录。→ 判据：**职责边界写进"不做什么"清单**，比写在"做什么"里更有效；越界监控会引入权限与实时性问题，且让结论无法离线复核。→ **提升层**：工作流。触发词：不监控活体、职责边界、不写人类救援记录。
+
+## r1100C · 配置改动要过"海试"：改前/改后同批任务跑真实 CLI、给可门禁的统计结论；验收成本按"免费自检→小样本试跑→全量"递增（来源：raw.githubusercontent.com/seatrial-sh/seatrial/main/README.md 17,804B `ed2bb2f7ebb3`，2026-12-05 r1100C 一手 raw 实拉；逐串命中 `CI and A/B testing for your coding agent's setup` / `One lucky run makes a change look helpful; a silent regression surfaces weeks later` / `runs the same tasks repeatedly on your before and after setups using the real Claude Code and Codex CLIs, grades every run with Python code (not another LLM judge)` / `three plain sentences — what happened, how sure it is, and what to do next` / `shows the trial plan and baseline cost estimate (using a 1-trial pilot on new repos), and waits for your approval` / `seatrial check-case  # prove every grader works (0 model calls)`）
+
+- **★改 skill / 指令文件 / MCP 描述 / 模型之后，要在"改前 vs 改后"两套配置上跑同一批任务、每例重复多次，用代码评分并给统计结论，才能说"这个改动更好"**：单次好运是噪声，静默退化要几周后才以"感觉变差了"出现。→ 判据：**配置类改动默认是实验，不是发布**——先写判据（哪批任务、什么指标），再改，改后同批复测；结论固定三句话"发生了什么 / 有多确定 / 下一步做什么"，有不确定度才敢拿去门禁 merge。与 av 的 A/A 噪声底互补：那条测**测量系统本身的抖**，本条测**两套配置的差**。→ **提升层**：工作流（变更准入）/ 可复用 Skill（海试模板）。触发词：改前改后、同批任务、重复跑、代码评分、统计结论、三句话结论、一次好运不算数。
+- **★验收成本按阶梯递增：先 0 模型调用的评分器自检，再 1 次试跑估基线成本并等批准，最后才全量**：`check-case` 在没有任何模型调用时证明每个 grader 对已知样本判得对；新仓库先跑 1 次 pilot 出预算。→ 判据：**最贵的错误是"评分器坏了还跑全量"**——先花零成本验证"尺子准不准"，再花小钱验证"跑得通不通"，最后才花钱换结论；把预算摆在批准之前，避免一次实验把额度烧在无效指标上。→ **提升层**：工作流（成本阶梯）/ 工具（grader 自检）。触发词：0 模型调用、grader 自检、1-trial pilot、先估预算再跑、尺子先校准。
