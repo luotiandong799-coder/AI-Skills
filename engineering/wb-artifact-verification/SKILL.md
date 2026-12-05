@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
-version: 2.505.0
+version: 2.506.0
 agent_created: true
 module: VI
 modules: VI
@@ -895,3 +895,8 @@ modules: VI
 - **★硬失败与分数彻底解耦：分数再高，一条硬失败也不合格**：八类硬失败独立于五维评分（引用不可解析、数字无来源、占位符残留、生成文件打不开或临时件未清、要求未满足、版本里不存在的 API、文件/行号/图号对不上、硬模式里带未披露的 U 级结论）。→ 判据：**先判"有没有硬失败"，再谈分数**；把硬失败塞进扣分项等于允许用高分赎买硬伤。→ **提升层**：工作流 / 可复用 Skill。触发词：硬失败、与分数解耦、八类硬失败。
 - **★准确度分数必须被证据等级封顶，不能凭"读起来顺"给满分**：每条实质结论标 V（已验证）/S（单一来源）/A（假设）/U（未验证）；3 分要求全部 V，有实质 S/A 封顶 2，扛主结论的 S/A 封顶 1。→ 判据：**"写得像真的"不是准确**；封顶规则写在评分卡里，而不是评审时临时判断。→ **提升层**：模型（自评口径）/ 可复用 Skill。触发词：V/S/A/U、证据等级封顶、准确度三分。
 - **★自审不是独立证明：确定性检查先于打分，审计尽量交新鲜验证者**：同一上下文里模型审自己的文字是相关误差，先用测试/lint/文件与 HTTP 检查/脚本算数把能机检的检完，再打分；高风险的 3 条结论交独立验证者抽查。→ 判据：**"我自己又看了一遍"不构成证据**；分数不为了让差距闭合而上调。→ **提升层**：工作流。触发词：自审偏差、确定性检查先行、新鲜验证者。
+
+## r1098B · 过期豁免必须自己变红：无用 ignore 要能查出来并阻断，否则它会吞掉下一个真问题（来源：raw.githubusercontent.com/pbakaus/impeccable/main/README.md 19,637B `3d10239de9cb`，2026-12-05 r1098B 一手 raw 实拉；逐串命中 `--report-unused-ignores` / `inline ignores that waive nothing` / `When that comment no longer matches a finding it will swallow the next one` / `names each stale waiver so CI fails on it instead` / `ignores add-value overused-font Inter --reason "Brand font"`）
+
+- **★抑制机制必须自带"过期检测"，且过期即失败**：一条豁免注释若当前不再对应任何真实发现，就必须被单独列出来并让 CI 变红。→ 判据：**过期豁免不是"多余一行"，而是下一颗地雷**——它会在下次真问题时静默放行，问题因此从"被豁免"变成"没被看见"；所以豁免要带理由字段（`--reason`），无理由的豁免等于关掉检测。→ **提升层**：工具 / 工作流。触发词：过期豁免、unused ignore、waive nothing、带理由豁免。
+- **★"扫了但有发现"和"根本没扫成"必须用不同退出码分开**（如 2=有发现仍产出日志、1=目标无法扫描且日志标 `executionSuccessful:false`）。→ 判据：**扫不成若返回 0，整条流水线会把"没检查"当成"检查通过"**；日志里必须显式写执行成功位，而不是靠人去读输出。→ **提升层**：工具。触发词：退出码三分、扫不成不算干净、executionSuccessful。
