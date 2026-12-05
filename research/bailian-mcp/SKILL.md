@@ -127,6 +127,38 @@ node scripts/mcp-burn.mjs --key-file <存有sk-密钥的文件> \
 | `11200057 MCP_INIT_TIMEOUT` | 长连接被代理掐断 | 反向代理启用长连接 + 加大超时 |
 | `11200058/11200059` | 方法/路径错或实例未部署 | MCP 管理页核对状态 |
 | `11200051` | 超频或额度耗尽 | 降并发；额度用尽本月自动停 |
+| `OAuth session file access failed / OAuth 会话文件访问失败` | 见下节「OAuth 排障实录」：**不是密钥、不是目录权限、不是超时**，是 CLI 在本机自身失败 | 别再重试 `--oauth`；直接 `bl auth login --api-key <普通 sk- 密钥>`（实测一次成功），密钥在控制台 API-KEY 页建 |
+
+### OAuth 排障实录（2026-12-05 · Windows · bl 2.18.1）
+
+`bl auth login --oauth` 连挂三次同一句 `OAuth session file access failed`，且**在浏览器回调到达之前就抛**（日志只到 `Waiting for the local OAuth callback`）。把它内部调的那段 PowerShell 抠出来看，才知道它**不是设置权限，而是校验权限**：要求目录属主 ∈ {当前用户, `S-1-5-18`, `S-1-5-32-544`}，且**每一条 Allow ACE 都必须落在这三者内**，否则 `exit 1`。
+
+逐条假设与实测结果（都已验证，别重复走弯路）：
+
+| 假设 | 手法 | 结论 |
+|---|---|---|
+| 递归改权限撞上 `timeout:1e4` | 手工跑 `Set-Acl` 计时 | ❌ 推翻。脚本不改权限；失败还在回调之前 |
+| 配置目录带外来 ACE | 用它的原文脚本逐目录跑 | ❌ 推翻。`C:\Users\26719\.bailian`、其 `oauth` 子目录、`D:\…\home\.bailian` 全 **PASS** |
+| 会话临时文件被 `nlink===1` / `ino`·`dev` 一致性卡住 | `openSync(O_CREAT\|O_EXCL,0o600)` 后 `fstat` 对 `lstat` | ❌ 推翻。`nlink=1`、`ino/dev` 一致，文件级也 **PASS** |
+| `os.tmpdir()` 带外来 ACE | 对 `%TEMP%` 跑校验 | ⚠️ 确实 FAIL：`AppData\Local\Temp` 上有 `S-1-5-21-178232648-…-1321482515`（孤儿机器 SID）和 `S-1-5-21-…-1011`（另一本地用户）。但把 `TEMP`/`TMP` 换成干净目录**仍然失败** → 不是这条 |
+| 用户根目录带外来 ACE | 对 `C:\Users\26719` 跑校验 | ⚠️ 确实 FAIL：有一条 `S-1-15-3-65536-…`（应用包 / AppContainer SID）。若 CLI 用系统 API 而非 `USERPROFILE` 解析配置根，就会撞这条 |
+| 直接拦它碰了哪些路径 | `node --import` 预加载包 `fs`/`fs/promises` | ❌ 拦不到：core 在 import 时就把 `mkdir/open/rename` **解构成常量绑定**，事后打补丁无效，得上 loader hook |
+
+**可复用判据**（不需要高级工具，一条命令看清某目录会不会被这类校验拒）：
+
+```powershell
+(Get-Acl <路径>).GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]) |
+  Where-Object AccessControlType -eq 'Allow' |
+  Select-Object IdentityReference,FileSystemRights,IsInherited
+```
+
+本机 `C:\Users\26719` 与 `%LOCALAPPDATA%\Temp` 都带外来 Allow 项 —— **任何采用「私有目录」式校验的程序在这台机器上都可能报"权限/文件访问失败"，先查这两条 ACE，别去动程序自己的目录权限。**
+
+**改权限的两个坑（本机实测）**：
+1. `SetAccessRuleProtection($true,$false)` 断开继承后，必须同批把 自己 / SYSTEM / Administrators 三条加回去，否则下一步就把自己锁在外面（本次就是这么把自己锁掉的，用 `icacls` 恢复）。
+2. `Set-Acl` 的对象里若带 `SetOwner` 或 SACL，会报 `The process does not possess the 'SeSecurityPrivilege' privilege` —— 本机改属主/审计项走不通；**恢复用 `icacls <目录> /inheritance:r /grant:r "*<SID>:(OI)(CI)(F)" "*S-1-5-18:(OI)(CI)(F)" "*S-1-5-32-544:(OI)(CI)(F)"` 最稳**。
+
+**结论口径**：额度没花成不是"没试"，是 `--oauth` 这条路被 CLI 自身卡死；已验证可用的替代是 `bl auth login --api-key <普通 sk- 密钥>`（一次通过并落盘）。
 
 ## 八、验证清单（改完必过）
 
