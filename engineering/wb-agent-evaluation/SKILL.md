@@ -450,7 +450,7 @@ modules: VI
 - **★先跑 A/A 测噪声底，再做多重比较校正与顺序停止**：同一设置跑两臂，A/A 里仍报 improved/regressed 的用例直接标 `noisy`，其后的差异不得当结论；多条断言同时比要用 Holm 或 BH 校正；顺序停止必须预先声明检查点（如 5、10 次），不能"看到显著就停"。→ 判据：**差异跨不出噪声底就是没差异**；边跑边看再停会系统性放大假阳性。→ **提升层**：工作流（评测统计）/ 工具。触发词：A/A、噪声底、Holm、顺序停止、noisy。
 - **★先 pilot 估总价，再按 max-cost 熔断**：每个 arm 先跑一例估全程花费，超预算即停或改设计。→ 判据：**评测预算要事前封顶，不是跑完再心疼**；成本未知的对比实验不该直接全量开跑。→ **提升层**：工作流。触发词：pilot、max-cost、评测预算封顶。
 
-## r1097C · 离线重放用"录制好的判定"，检测不调模型不联网，只判自己不监控活体（来源：david-engelmann/westering README 13,531B（本轮 raw 实拉）, 2026-12-05 r1097C；逐串命中 `It reads recorded traces of agent work` / `Plays back recorded severity and recovery answers from fixture files` / `does not: Call a model or the network` / `Detect ... Decide with a model whether a stall happened` 的否定列 / `Westering does not: Watch or touch a live agent or fleet`）
+## r1097C · 离线重放用"录制好的判定"，检测不调模型不联网，只判自己不监控活体（来源：david-engelmann/westering README 13,531B `1a9a89b6f55e`, 2026-12-05 r1097C；逐串命中 `It reads recorded traces of agent work` / `Plays back recorded severity and recovery answers from fixture files` / `does not: Call a model or the network` / `Detect ... Decide with a model whether a stall happened` 的否定列 / `Westering does not: Watch or touch a live agent or fleet`）
 
 - **★判定用录好的答案做 fixture，检测器本身不调模型、不联网**：把"严重度/是否恢复"的判定结果录成 fixture，重放时只做比对，保证同一轨迹每次得到同一结论。→ 判据：**判定通道一旦引入模型或网络，复现性就没了**；要改判定，改 fixture 而不是改运行时。→ **提升层**：工具 / 工作流。触发词：录制判定、fixture、不调模型、不联网。
 - **★工具只判自己那一层，不越界去监控活体或替人做救援记录**：它读已落盘的轨迹，不监听正在跑的 agent；"只有人能做的救援"由别的工具记录。→ 判据：**职责边界写进"不做什么"清单**，比写在"做什么"里更有效；越界监控会引入权限与实时性问题，且让结论无法离线复核。→ **提升层**：工作流。触发词：不监控活体、职责边界、不写人类救援记录。
