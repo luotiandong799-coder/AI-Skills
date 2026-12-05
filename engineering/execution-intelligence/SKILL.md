@@ -1,9 +1,9 @@
 ---
 name: execution-intelligence
-description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant
+description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.4.0
+version: 1.5.0
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -197,3 +197,13 @@ python execution_intelligence.py selftest                                  # 8 �
 - **判非/去重**：`Property-based testing` / `QuickCheck` / `generator` / `shrink` / `基于属性测试` 全库 SKILL.md 正文 0 专节；`不变式/invariant` 命中为 §九契约「OpenAPI 无法表达不变式须分列」（异命题——那条说不变式要单列，本节给不变式怎么机检），r734C「补偿不是回滚、验业务后果」为验收哲学非随机测试。`fuzzing` 为 lib.rs 关键词标签，PBT 有明确性质断言区别于无目标 fuzz，不混写。**豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地**。按 rules/07「优＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 - **来源与诚信**：① `https://lib.rs/crates/quickcheck2` — quickcheck2 crate 一手 WebFetch 200 全文逐字（property function / 随机输入 / shrink 定义 / 16 元素大反例→[0] / 二分收缩 / tests() 与 QUICKCHECK_TESTS 有界时间 / Arbitrary 生成 struct）——**第一独立域·一手库文档**；② QuickCheck Haskell 官方手册（`so.parthpatel.net/haskell/doc/1156/quickcheck`）WebSearch 全文逐字（prop_ 命名 / 100 随机输入 / ==> 前置与 Gave up / maxSize 限输入规模 / quickCheckAll）——**第二独立域·官方手册**；③ `https://hackage.haskell.org/package/hspec-wai-0.9.1/docs/Test-Hspec-Wai-QuickCheck.html` — Hackage Arbitrary 类文档 WebSearch 全文逐字（arbitrary :: Gen a / shrink :: a -> [a] / 默认空 shrink 不收缩 / 三类 shrink 策略 / good generators 决定发现 bug / recursive 类型）——**第三独立域·一手 API 文档**。100 次为 QuickCheck 默认口径非普适常量，注册时写明。
+
+## r1114A · 多 agent 长任务先解决"断了怎么办"：耐久三档、节点级重放、三层超时与中断单次语义（来源：Temporal《Understanding Temporal》《Workflow Execution》《Detecting Activity failures》+ LangGraph《Durable execution》《Interrupts》+ Microsoft Agent Framework 概览，2026-12-06 实拉）
+
+- **★`exit/async/sync` 不是性能开关，是崩溃丢失窗口**：LangGraph 逐字——`"exit"` 只在正常结束/报错/人工中断时落盘，"you cannot recover from system failures (like process crashes) that occur mid-execution"；`"async"` 在下一步执行时异步写，"small risk that LangGraph does not write checkpoints if the process crashes during execution"；`"sync"` 在下一步开始前写完，"high durability at the cost of some performance overhead"。→ 判据：**跨小时、跨天、含人工审批的协作必须 `sync`**；`exit` 只配"整段可重跑且无外部副作用"的演示。**提升层**：工具（durability 参数）/ 工作流（按任务时长选档）。
+- **★恢复不是从断点那一行继续，是从节点起点重放**：LangGraph 原文 "the code does NOT resume from the same line of code where execution stopped... replay all steps from the starting point until it reaches the point where it was stopped"；节点内多个副作用必须各自包成 task，随机数/时间等非确定性必须封装，写操作要带幂等键。Temporal 同构：Workflow Definition "must be deterministic because Temporal reruns it to rebuild state after a failure. Anything that talks to the outside world belongs in an Activity"。→ 判据：**一个节点只做一件事；"先写库再发通知"必须拆成两个可独立重放的步骤**，否则恢复时会把已完成的副作用再做一遍。**提升层**：工作流（节点粒度）/ 可复用 Skill（重放安全清单）。
+- **★超时要分三种，混成一个就会误判"死了"或"卡了"**：Temporal 的 Schedule-To-Start 默认 **∞ 且不可重试**，用于"所有 Worker 都挂时还等多久"，必须配改路由预案；Start-To-Close 用于检测单个 Worker 崩溃；Heartbeat 是两次心跳的最大间隔，超时即 Activity Task 失败并按 Retry Policy 重试，用于识别"进程还在但活没动"。→ 判据：**长任务不发心跳，就无法区分"还在跑"和"已经死"**；重试策略应配置在平台侧，不要散落在每个调用点。**提升层**：工具（超时三件套）/ 工作流（长任务心跳）。
+- **★人工审批的中断一个节点只能问一次；循环重问会把历史重放成 N 倍**：LangGraph 要求 interrupt 必须配 checkpointer 与 `thread_id`，恢复用 `Command(resume=...)`；官方明确 "Avoid `while True` + `interrupt()` loops inside a single node... the first resume replays 1 iteration, the second replays 2"；也禁止条件性跳过 interrupt（"changes the order... causing index mismatch"）。正确写法：把待问问题放进 state，节点内只调一次 interrupt，校验失败用条件边回到该节点。→ 判据：**审批节点 = 一次提问 + 状态携带问题 + 条件边回环**，不是 while 循环。**提升层**：工作流（HITL 模板）。
+- **★"改状态"和"通知下一棒"必须原子：先写 outbox，再投递**：Transactional Outbox 把业务表更新与待发消息放进**同一个本地事务**，再由独立 relay 投递；relay 崩溃后重发会导致重复投递，消费端必须按 message id 幂等去重。→ 判据：**多 agent 的交接消息不能"更新完状态再另发一条"**；两步之间崩溃就是丢棒，反过来重试就是重复执行。**提升层**：工作流（交接协议）/ 工具（outbox 表）。
+
+**来源与判非**：Temporal 三页（Understanding / Workflow Execution / Detecting Activity failures）与 microservices.io Outbox 均为一手文档；LangGraph Durable execution / Interrupts 为一手文档；Microsoft Agent Framework 概览确认 workflows 提供 checkpointing 与 human-in-the-loop request/response。判非：`Saga`/`补偿不是回滚`/`point of no return` 已在 §十一 r734C 落地，本节不重复；`幂等` 已多节覆盖，本节只写"重放导致的重复"这一新触发面。
