@@ -1,8 +1,8 @@
 ---
 name: wb-subagent-delegation
 description: >-
-  子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。
-version: 2.18.0
+  子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理。多Agent委派闭环还要管：叶子岗禁再委派、预分配与运行时分配取舍、resume与fork分开、handoff过滤三段全清、轮数上限配降级、分支合并按显式顺序。
+version: 2.19.0
 agent_created: true
 module: OI
 modules: OI
@@ -851,3 +851,13 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★预算与停止条件显式化（Orchivane）**：派单简报含范围/预算/停止条件；到达停止条件即停，未用完的余量不授权再跑一轮；交接、上下文压缩、重试、工具恢复都**不重置预算**、不解除暂停。
 - 来源：GitHub `dabingfy-dot/solo-to-team-skills`（MIT，commit fedfd4e 2026-11-17，1091 stars）`skills/dispatch-accept-verify`+`evidence-before-done`+`ops-case-notes`+`beginner-ops-writing` 正文直读 + `alexzhu0/orchivane`（MIT，commit 5265857 2026-10-28）SKILL.md 全文直读；该包自述改写自 `obra/superpowers` verification-before-completion（MIT，commit 22f0b46）。2026-11-22 外部项目共学（EXT-S1），判重=四载体全库关键词 0 命中本体，判「增」。
 - **判非/未采纳**：16席岗位卡、六群分组、Grok Bot 持久团队形态（WorkBuddy 单Agent+子Agent模型不适配，编排位与 agent-guild/personal-ai-employees 重叠>60%，只取平台无关的台账方法）。
+## r1121A · 委派闭环：叶子禁再委派、预分配与运行时分配的取舍、resume≠fork、handoff 过滤的漏口、轮数兜底（来源：CrewAI《Flows》/《Processes》/《Collaboration》+ n8n《Error handling》/《Merging》/《Execution order》+ LangGraph《Multi-agent》+ OpenAI Agents《Handoffs》/《Running agents》+ MCP 规范《Prompts》，2026-12-06 r1121A 十站逐站实拉；逐串命中 `allow_delegation=False # No re-delegation` / `Tasks are not pre-assigned; the manager allocates tasks to agents based on their capabilities` / `restore_from_state_id` / `falls back silently` / `input_items` / `remove_all_tools` / `does not redact tool arguments or results already copied into ordinary messages` / `error_handlers` / `include_in_history=False` / `tool_not_found_behavior="return_error_to_model"` / `if two branches are at the same height, the leftmost branch executes first`）
+
+派活的难点不在"分给谁"，而在**派出去之后怎么收得住**。六条按一次委派的生命周期排。
+
+1. **★委派能力要有叶子：允许 A 派给 B，就必须让 B 不能再派**：CrewAI 里 `allow_delegation=True` 会自动给 agent 挂两个工具（delegate work / ask question），一旦全员开启就会 `delegate back and forth indefinitely`；官方给出的解法是 `specialist ... allow_delegation=False # No re-delegation`，即层级化 + 专家禁再委派。→ 派单图先画出深度；叶子岗显式关闭委派，环只可能在中间层出现，便于截断。**提升层：工作流/安全**。
+2. **★预分配 vs 运行时分配是两种成本结构，按"任务能否提前写死"选**：Sequential 按任务列表顺序执行、上游输出通过 `context` 参数显式声明给谁；Hierarchical 则 `Tasks are not pre-assigned`，由 manager 在运行时按能力分配、复核并判定完成。→ 步骤和顺序能提前写死时用 sequential（可审计、无调度成本）；只有"谁做、做完没有"必须临场判断时才上 hierarchical（多一次规划和复核的模型开销）。**提升层：工作流**。
+3. **★resume 与 fork 是两件事，且找不到 id 会静默新起**：`kickoff(inputs={"id": <uuid>})` 是续跑，沿用同一个 `flow_uuid` 续写历史；`restore_from_state_id=<uuid>` 是分叉，载入快照但分配新的 `state.id`，源流程历史不变；两者与 `from_checkpoint` 同用直接 `ValueError`。坑在 `does not match any persisted state, the kickoff falls back silently`——传错 id 会安静地从头跑。→ 恢复前先查快照存在；续跑与试分支分两个入口，别用同一个 id 混用。**提升层：工具/工作流**。
+4. **★handoff 过滤器有五个字段，只改 `input_items` 会漏**：`HandoffInputData` = `input_history`（进入 run 前的历史）+ `pre_handoff_items` + `new_items`（本轮含交接调用）+ `input_items`（只替换模型输入，`new_items` 仍进会话历史）+ `run_context`。两个漏口：`remove_all_tools` 只删结构化 tool items，`does not redact tool arguments or results already copied into ordinary messages`（也不清嵌套摘要）；server 管理的会话（`conversation_id` / `previous_response_id`）**不支持** input filter，要隔离必须另起一次 run 且不复用原 id。→ 交接含敏感工具输出时写自定义 filter，按三段全清，不能只清 `input_items`。**提升层：安全**。
+5. **★轮数上限要配降级处理器，且降级不重放副作用**：`error_handlers` 支持 `"max_turns"` / `"model_refusal"` / `"invalid_final_output"` 三类；fallback 会被同一个 `output_type` 再校验一次，`It does not retry the model call or replay any tool side effects`，`include_in_history=False` 可让降级说明不进历史；另有 `tool_not_found_behavior="return_error_to_model"` 把"模型点了不存在的工具"变成可恢复错误而不是直接抛 `ModelBehaviorError`。→ 子 agent 的失败返回要区分"可降级"和"必须上报"，降级话术别写进历史污染下一轮。**提升层：工具**。
+6. **★并行分支的合并顺序由画布位置决定，不由提交顺序决定**：n8n 1.0+ 的做法是逐支完成（一支跑完再下一支），分支顺序 `topmost to bottommost`，同高时 `the leftmost branch executes first`；旧 workflow 则是"每支第一步、再每支第二步"的轮转。→ 多 agent 并行分支写汇总时，别假设谁先回；要固定顺序就在合并节点显式排序，或按 item 键归并。**提升层：工作流**。
