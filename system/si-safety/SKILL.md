@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.32.0
+version: 1.33.0
 module: SI
 modules: SI
 ---
@@ -354,3 +354,14 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★授权响应要带 `iss`，兑换前必须比对**：AS **SHOULD** 按 RFC 9207 返回 `iss`；client **MUST** 在兑换授权码前校验 `iss` 与记录的 issuer 一致。→ 判据：不做这一步就会有 mix-up 攻击面——攻击者用自己的 AS 发码，client 拿受害者 AS 的凭据去兑换。
 - **★注册机制换代，但兼容期要写清用哪种**：DCR（RFC 7591）降为兼容路径，新实现优先 Client ID Metadata Documents。→ 判据：接入清单记录"注册方式 + issuer + 凭据归属"，三者缺一，换环境时无法判断该重新注册还是直接复用。
 - **提升层**：工具（凭据存储与校验）/ 工作流（接入评审、换 AS 迁移）。触发词：credentials keyed by issuer、禁止跨 AS 复用、re-register、RFC 9207、iss 参数、mix-up 攻击、Client ID Metadata Documents、DCR 兼容。
+
+## r1111A · 征询分两路：表单只收非机密，机密必须走带外 URL（来源：modelcontextprotocol.io/specification/2026-07-28/client/elicitation 5,954B，2026-12-05 实拉）
+
+向用户要信息时，"在对话里填表"和"跳出去自己填"不是体验差异，是数据可见性差异。
+
+- **★两种模式的数据暴露面不同**：form 模式的数据经 client 传输、可被 client 校验与展示；URL 模式只有 URL 本身进 client，其余数据不经 client。→ 判据：先定"这条信息 client 该不该看见"，再选模式；按"哪个好实现"选，等于把凭据路径交给实现便利性。
+- **★机密字段硬禁止走表单**：servers **MUST NOT** 用 form 请求 passwords、API keys、access tokens、payment credentials；这类交互 **MUST** 用 URL 模式。一般联系方式（姓名、邮箱、用户名）不在硬禁之列，但仍须可复核、可拒绝。→ 判据：凡是"拿到就能授权/扣款"的值，一律 out-of-band；把 token 塞进表单，等于让它穿过模型上下文与日志。
+- **★客户端有四条不可省义务**：明示"哪个 server 在要信息"；提供明确的拒绝与取消；form 发送前允许用户审阅并修改；URL 模式导航前显示目标域名/主机并取得同意。→ 判据：界面缺"谁在问、要去哪"，用户做的不是知情决定。
+- **★表单 schema 是受限子集，不是任意 JSON Schema**：只支持扁平 object，属性限 string/number/boolean/enum，数组只允许 multi-select enum；嵌套对象与高级 schema 特性不支持。→ 判据：需要复杂结构就拆成多轮或改 URL 模式，别假设 client 能渲染任意结构。
+- **★能力声明带兼容语义**：`elicitation: {}` 等价于只支持 form；client 至少支持一种模式；server 不得发送 client 未声明的模式。→ 判据：接入清单登记"支持 form/url 哪些模式"，把它当协议契约而不是默认全支持。
+- **提升层**：安全边界（机密数据路径）/ 工具（征询接口设计）。触发词：elicitation、form mode、URL mode、requestedSchema、密码/API key 禁止表单、out-of-band、目标域名确认、发送前可改、扁平 schema、multi-select enum、空能力=form。

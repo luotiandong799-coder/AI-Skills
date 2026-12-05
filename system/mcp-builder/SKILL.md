@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.53.0
+version: 1.54.0
 module: OI
 modules: OI
 ---
@@ -682,3 +682,14 @@ Load these resources as needed during development:
 - **★`tools/list` 要确定性排序，否则缓存全废**：规范把"稳定顺序"写成 SHOULD，理由是客户端缓存与 LLM prompt cache 命中率。→ 判据：列表顺序随 map 遍历漂移时，看起来只是"顺序不同"，实际每次都在打穿缓存。
 - **★客户端注册方式换代：Client ID Metadata Documents 取代 DCR**：DCR 降为向后兼容，新实现优先用 metadata document 注册。→ 判据：准入记录要写"注册方式 + issuer"，因为两种方式的信任链不同。
 - **提升层**：工具（协议迁移）/ 工作流（重试与幂等设计）。触发词：Mcp-Session-Id 移除、协议会话删除、server-minted handle、Last-Event-ID 移除、断流重发、新 request ID、Mcp-Method、Mcp-Name、x-mcp-header、确定性 tools/list、prompt cache、Client ID Metadata Documents、DCR 兼容。
+
+## r1111A · 工具契约的硬边：inputSchema 不许 null、无参要空对象严格、名字 1-128 且聚合端加前缀、参数头出网要校验（来源：modelcontextprotocol.io/specification/2026-07-28/server/tools 5,362B，2026-12-05 实拉）
+
+工具描述写得再漂亮，schema 与命名不合规就会在客户端或网关上被静默降级。
+
+- **★`inputSchema` 必须是合法 JSON Schema 对象，不能是 null**：无参工具推荐 `{"type":"object","additionalProperties":false}`（显式只接受空对象）；写成 `{"type":"object"}` 会接受任意对象，模型就有空间塞未定义字段。→ 判据：无参也要写"严格空对象"，宽 schema 是给幻觉留门。
+- **★工具名有长度与字符集约束，且唯一性只在单 server 内**：SHOULD 1–128 字符、区分大小写、仅 `A-Za-z0-9_-.`；聚合多个 server 的网关会遇到同名 `search`，**SHOULD** 用 server 标识做前缀消歧。→ 判据：不能用 `serverInfo.name` 当消歧键——它本身不保证全局唯一；前缀要由网关生成并稳定。
+- **★`x-mcp-header` 把参数镜像成 HTTP 头，头也要过校验**：镜像头名为 `Mcp-Param-{name}`；值 **MUST NOT** 为空、**MUST** 符合 RFC 9110 field-name token 语法、**MUST NOT** 含控制字符。→ 判据：只审 body 不审 header，等于给中间设备留一条未校验的参数通道；头值与 body 要一致校验。
+- **★`annotations` 默认不可信**：客户端 **MUST** 把工具注解视为不可信，除非来自可信 server。→ 判据：`readOnly`/`destructive` 只能当提示，真正的权限由 client 策略与人工审批决定。
+- **★`input_required` 重试必须换新的 JSON-RPC id**：首次请求与重试的 `id` **MUST** 不同，重试要带回 `inputResponses` 与服务端给的 `requestState`。→ 判据：复用同一 id 会让响应无法与请求配对，多轮补齐链路直接断。
+- **提升层**：工具（契约与命名）/ 安全边界（头通道与注解信任）。触发词：inputSchema 非 null、additionalProperties false、无参空对象、tool name 1-128、大小写敏感、聚合前缀、serverInfo 不唯一、x-mcp-header、Mcp-Param、RFC 9110 token、annotations 不可信、input_required 换 id、requestState。
