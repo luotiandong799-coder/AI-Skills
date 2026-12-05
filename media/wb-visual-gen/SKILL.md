@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.32.0
+version: 1.33.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -361,3 +361,9 @@ modules: PI
 
 - **★纯白底 packshot 用文生图、不挂参考图；只有需要多图产品形态一致时才用图生图——图生图对"不要文字"的服从度更差，会把英文海报乱码装饰加回来**：→ 判据：**参考图给的是"像不像"，文字约束丢的是"干不干净"**——两个目标在同一次生成里打架时，先按场景取舍，而不是一律挂参考图求稳；实测同一套需求里 13 张有 2 张是图生图返修。与 §改图比重新生成高效 的分工：那条讲"局部不对就改图"，本条讲**从零出图时选哪条通道**。→ **提升层**：工具（通道选择）/ 工作流（场景分流）。触发词：白底 packshot、t2i 更干净、i2i 加乱码、通道选择、参考图取舍。
 - **★图生图的负面约束不能写 `no text`，要整段枚举被禁止的产物形态：`Strictly forbidden: any text, any letters, any words, any numbers, any typography, any labels...`；中文短标题控制在 6–10 字并用「」包裹**：→ 判据：**短否定词会被当成风格提示而不是硬约束**——枚举到"字母/数字/排版/标签"这一层，模型才没有空隙可钻；而中文渲染的可靠区在短句，超过这个长度错字率上升。与 §负向约束 的分工：那条只说"要写负面词"，本条给**可执行的写法与字数边界**。→ **提升层**：模型（提示词写法）/ 可复用 Skill（模板句）。触发词：Strictly forbidden、整段枚举、no text 无效、中文短标题、「」包裹、6 到 10 字。
+
+## r1106B · 特效按品类准入，且必须带静态与减弱动效兜底：不是每个页面都配 shader（来源：raw.githubusercontent.com/Leonxlnx/taste-skill/main/README.md 20,613B `0490293b4214`，2026-12-05 r1106B 一手 raw 实拉；逐串命中 `Shaders only on \`software\`, \`tech\` (technical hardware) and \`gaming\` pages` / `always within a four-context WebGL budget with static phone and reduced-motion fallbacks` / `Places, shops, cafes, hotels, studios, services and everyday physical products stay calm: photographs, sharp typography and flat colour`）
+- **★先按品类判"该不该炫"再谈效果**：软件 / 技术硬件 / 游戏类页面才上 shader 与滚动场景；门店、餐饮、酒店、工作室、服务与日常实物类保持"真实照片 + 锐利排版 + 平色"，最多 1–2 个以照片或字体为主的记忆点。判据：把特效当行业语言，不是当装饰——给咖啡馆首页加 shader 是把技术感错配到生活品类。
+- **★任何 WebGL 都要有预算与兜底**：同时存在的 WebGL 上下文设上限（原文 4 个），手机端给静态图替代，`prefers-reduced-motion` 下关动效——"炫"不能以低端机白屏或眩晕为代价。
+- 与 §r1075A 设计系统六格分工：那条定"这套页面该长什么样"，本条定"动效与特效的准入与降级"。
+- **提升层**：模型（品类→特效映射）/ 工作流（降级兜底检查）。

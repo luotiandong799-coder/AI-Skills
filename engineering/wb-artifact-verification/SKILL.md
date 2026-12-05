@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
-version: 2.521.0
+version: 2.522.0
 agent_created: true
 module: VI
 modules: VI
@@ -973,3 +973,9 @@ modules: VI
 - **这条不是保守措辞，是验收口径**：把观测差异写成因果，会让后续决策建立在没被验证的因子上——验收表里"效果"一栏必须标明是观测值还是增量估计。
 - 与 §r1104B"每个数字带产出命令与失效断言"分工：那条管数字可复现，本条管数字能不能当因果证据用。
 - **提升层**：模型（因果表述）/ 工作流（报告结论口径）。
+
+## r1106B · 布局验收用"最短与最长真实内容"两端并排跑；修复的回归口径是别的检查面不得新增命中（来源：raw.githubusercontent.com/harun-yardimci/interface-craft/main/README.md 57,431B `d0dd697804fe`，2026-12-05 r1106B 一手 raw 实拉；逐串命中 `renders the **shortest and longest real items side by side**, then applies reserved text lines` / `stretch-to-tallest rows, fixed media ratios and a bottom-pinned meta row` / `a fix must not add hits in another run (usually dark mode or 375px)`）
+- **★内容长度是两个方向的风险，样例数据只测中段**：卡片/列表/轮播的溢出与塌陷，用**同一批真实素材里最短与最长的那两条并排渲染**才暴露；等长假数据的标题长度相近，会把 bug 藏到真实内容上来。修法是结构性预留：标题行数预留（`line-clamp` + `min-height`）、行高拉伸到最高项、媒体固定宽高比、底部 meta 行固定贴底。
+- **★"修好一处"必须同时证明"没弄坏别处"**：修复后重跑同一套检查，**任何其他检查面（暗色主题、375px 窄屏、长文本）新增命中即视为未修好**，回退重做。判据不是"原问题消失"，而是"总命中集合是原问题的子集"。
+- 与 §边界值（0/1/…）分工：那条管数值输入域，本条管**内容长度的两端值 + 真实素材**；与 §r1105A 检查面分组配套：分组决定查什么，本条决定两端怎么取样。
+- **提升层**：工作流（布局验收取样与回归口径）。
