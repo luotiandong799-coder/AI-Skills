@@ -1,8 +1,8 @@
 ---
 name: wb-subagent-delegation
 description: >-
-  子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签。
-version: 2.23.0
+  子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger。
+version: 2.24.0
 agent_created: true
 module: OI
 modules: OI
@@ -904,3 +904,36 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★推送 webhook 是服务端发起的出站请求，SSRF 与放大攻击都在这一侧**：server 不得盲信 client 给的 URL（可能指向内网或第三方），要域名白名单、归属验证（challenge-response）、egress 防火墙；发给 webhook 时必须按 config 里的 scheme 认证（Bearer / API key / HMAC / mTLS）。→ 判据：**"对方给的 URL"默认是不可信输入**，与入站参数同一套校验。
 - **★接收端验签四件事，缺一件等于没验**：按 `kid` 从 JWKS 取公钥验 JWT 签名；校验 `iss`/`aud`/`iat`/`exp`/`jti`；拒绝过旧时间戳；关键通知用一次性 id 防重放；最后用通知里的 `taskId` 调 `GetTask` 拉全量状态。→ 判据：**通知是"提示"不是"事实"**——payload 只是 StreamResponse 片段，直接拿它做决策会漏掉后到的 artifact。
 - **提升层**：工具（RFC 8785 规范化、JWS/JWKS）/ 安全边界（webhook 出站校验、重放防护）/ 可复用 Skill（对端 agent 接入审查清单）。触发词：Agent Card 签名、RFC 8785、signatures 排除、JWS protected、kid、jku、JWKS、PushNotificationNotSupportedError、UnsupportedOperationError、ExtensionSupportRequiredError、webhook SSRF、jti 防重放、GetTask 拉全量。
+
+## r1113B · 交接闸门：参数级授权只能在 on_handoff 里做，且必须抛异常才算拦下（来源：openai.github.io/openai-agents-python/handoffs/ + /tools/ 2026-12-06 实拉，逐串命中 `is_enabled` / `on_handoff` / `input_filter` / `remove_all_tools` / `nest_handoff_history`）
+
+把"能不能转交"和"转交后对方能看到什么"当成两个独立闸门；SDK 只帮你装第一个的骨架，第二个几乎全靠调用方自己兜。
+
+- **★`is_enabled` 在模型生成参数之前求值，做不了值级授权**：它在 SDK 组装可用 handoff 列表时就被调用，那时模型还没产出 handoff 参数。→ 判据：**静态条件（用户权限、环境、该 agent 是否已挂载）放 `is_enabled`；依赖参数的授权（金额上限、目标库白名单、单据归属）必须放到 `on_handoff` 入口**——把值级判断写进 `is_enabled`，等于永远拿到空参数。
+- **★拦下要抛异常，不能 return**：SDK 只有在 `on_handoff` 正常返回后才继续执行转移；`on_handoff` 里 `return` 或静默失败，转移照旧发生。→ 判据：**授权函数的唯一"拒绝"语义是 raise**；tool input guardrails 不作用于 handoff，别指望工具层护栏替你拦。
+- **★历史过滤器不是脱敏器**：`remove_all_tools` 只移除结构化的 tool items，**不会**清掉已经被复制进普通消息、或嵌进摘要里的工具参数与结果；`nest_handoff_history` 生成的 `<CONVERSATION HISTORY>` 片段仍可能带着工具内容；过滤 `input_items` 也不等于清空 `input_history`。→ 判据：**跨信任边界转交前，先做数据分类再看过滤器**——敏感工具输出要么一开始就不落历史，要么换新会话重开，别指望一个 `input_filter` 洗白。
+- **★托管会话不支持 handoff 过滤器**：用 `conversation_id` / `previous_response_id` / `auto_previous_response_id` 的服务端管理会话，handoff input filter 不生效，必须另起一个 run 并显式选择输入；per-handoff 的 `input_filter` 优先于 `RunConfig.handoff_input_filter`。→ 判据：**过滤器生效的前提是"输入由你组装"**，托管会话把这件事拿走了。
+- **提升层**：工具（handoff 双闸门）/ 安全边界（历史数据分类）/ 可复用 Skill（跨 agent 转交前检查单）。触发词：is_enabled、on_handoff、handoff 参数级授权、raise 拦截、input_filter、remove_all_tools、nest_handoff_history、CONVERSATION HISTORY、conversation_id、previous_response_id。
+
+## r1113B-2 · 拓扑账单：subagents 用 4 次调用换隔离，handoffs/skills 用 3 次调用换状态复用（来源：docs.langchain.com/oss/python/langchain/multi-agent + developers.llamaindex.ai/python/framework/understanding/agent/multi_agent/ + learn.microsoft.com/semantic-kernel/frameworks/agent/agent-orchestration/ + docs.crewai.com/en/concepts/processes 2026-12-06 实拉，逐串命中 `4 model calls` / `3 model calls` / `40-50%` / `9K` / `14K`）
+
+选拓扑不要问"哪种架构先进"，问"这次任务要几次模型调用、上下文能不能复用、能不能并行"。
+
+- **★调用次数是拓扑的函数，不是实现细节**：单任务下 subagents 需 4 次模型调用（主 agent 规划 → 派发 → 子 agent 执行 → 主 agent 汇总），handoffs / skills / router 各 3 次；subagents 多一次是因为结果必须回流主 agent。→ 判据：**"多派一个 agent"要先问这次回流值不值一次调用**。
+- **★状态复用只在有会话的拓扑上发生**：重复同类请求时，handoffs 与 skills 因保留对话状态只需 2 次调用（省 40–50%），subagents 每次仍是 4 次（无状态、强隔离）。→ 判据：**高频同类请求选 handoffs/skills，一次性重活选 subagents**；把高频请求做成 subagents，省下的隔离成本会被调用次数吃回去。
+- **★并行能力决定上限，顺序拓扑的账单是线性增长**：多领域任务 subagents 约 5 次调用 ~9K tokens，handoffs 要 7+ 次、~14K+，因为 handoffs 必须一条线走、不能并行。→ 判据：**能并行的任务别用 handoffs**；handoffs 的隐形成本是"它只能有一个当前执行者"。
+- **★实现形态按"控制权归属"三级递进**：LlamaIndex 的 `AgentWorkflow`（默认 handoff 启发式，代码最少）→ Orchestrator（子 agent 当 tool，控制流每次回到 orchestrator）→ Custom planner（自己写 XML/JSON 计划并解析执行，最灵活也最贵）。Semantic Kernel 则把 Concurrent / Sequential / Handoff / Group Chat / Magentic 五种模式做成统一构造与调用接口，**换模式不用重写 agent 逻辑**。→ 判据：**先选控制权归属，再选库**——控制流要收回一点，就上移一级；只在两级都表达不了时才自己写 planner。
+- **★层级式（hierarchical）是准入制，不是默认项**：CrewAI 必须显式给 `manager_llm` 或 `manager_agent` 才能启用；任务不预分配，由 manager 按能力分配、审输出、判完成；sequential 则按任务列表顺序执行、前一个输出作为后一个上下文。→ 判据：**没有可信的 manager 模型就不要开层级**——它会把"分配错误"变成系统性错误。
+- **提升层**：工作流（拓扑选型与成本预算）/ 模型（manager 能力门槛）/ 可复用 Skill（多 agent 拓扑决策表）。触发词：4 model calls、3 model calls、40-50%、9K、14K、subagents 无状态、handoffs 状态复用、AgentWorkflow、Orchestrator agent、Custom planner、五种编排模式、manager_llm、hierarchical 准入。
+
+## r1113B-3 · 停与中止是两件事；并行分支共享 state，必须分 key（来源：microsoft.github.io/autogen/stable/.../selector-group-chat、/swarm、/magentic-one + google.github.io/adk-docs/agents/multi-agents/ + docs.crewai.com 2026-12-06 实拉，逐串命中 `ExternalTermination` / `CancellationToken` / `stall count > 2` / `parallel_tool_calls=False` / `allow_repeated_speaker`）
+
+多 agent 的运行期事故，多半不是"模型不聪明"，而是"停的语义没对齐"或"两个分支同时写同一个 key"。
+
+- **★`stop` 与 `abort` 语义不同，别混用**：AutoGen 的 `ExternalTermination.set()` 只在该 agent 当前回合结束后停（允许它广播最终消息，保持团队状态一致）；`CancellationToken.cancel()` 立即中止并抛 `CancelledError`，当前回合的中间结果不保证完整。→ 判据：**要"体面收尾"用 stop，要"立刻止血"用 cancel**；用 cancel 做正常结束会留下半条消息，用 stop 做紧急停止会等完一个长回合。
+- **★`reset()` 与"接着跑"是两种状态机**：`reset()` 清空团队及所有 agent 状态；不 reset 直接再 `run()`，会从上次发言者的下一位续跑，且沿用旧上下文。→ 判据：**新任务先 reset，续任务才不 reset**——把新任务接在旧团队上，第一条消息就发给了不该先说话的人。
+- **★并行分支隔离的是历史，不是状态**：ADK 的 `ParallelAgent` 给每个子 agent 改写 `InvocationContext.branch`（如 `ParentBranch.ChildName`）用于隔离各自的历史，但所有并行子 agent 访问**同一份** `session.state`。→ 判据：**并行写必须一分支一 key**（或写前声明所有权），否则后完成的覆盖先完成的；`AgentTool` 是同步调用并把 state/artifact 变更回传父上下文，适合"要结果也要状态"的场景。
+- **★Swarm 的下一位发言者由最近一条 `HandoffMessage` 决定，且并行工具调用会一次生成多个 handoff**：模型支持并行 tool calling 时必须在 model client 设 `parallel_tool_calls=False`；handoff 到 `"user"` 会暂停团队等人输入，用户回复以 `HandoffMessage(source="user", target=上一个请求者)` 送回。→ 判据：**"一次只转一个人"是配置项不是默认保证**，多 handoff 同时落地会让团队分叉。
+- **★SelectorGroupChat 的选人规则要写进设计，不要指望模型自觉**：默认不允许同一 speaker 连续发言（除非只剩它），`allow_repeated_speaker=True` 才放开；`selector_func` 优先级高于模型选择、返回 `None` 回落模型；`candidate_func` 仅在未设 `selector_func` 时有效，返回 `None` 或 `[]` 会抛 `ValueError`。selector prompt 过长对小模型有害——**如果你在给每个 agent 写多条"何时选它"的条件，说明该换自定义选择函数，或把任务拆成顺序子任务**。→ 判据：**选人逻辑复杂到写不清，就是拓扑该降级的信号**；再叠一个 `MaxMessageTermination(25)` 与 `TextMentionTermination` 按位或，防无限互推。
+- **★双层台账：外层改计划，内层改动作，连续两轮无进展才允许重规划**：Magentic-One 的 Orchestrator 用 Task Ledger 记"已知事实 / 待查事实 / 待推导 / 有根据的猜测 / 任务计划"，用 Progress Ledger 每步自评"任务完成了吗 / 是否无效循环 / 有进展吗 / 下一位是谁 / 给它的指令是什么"；`stall count > 2` 才回外层更新 Task Ledger 重新规划。→ 判据：**团队跑偏时先看进度台账有没有"事实增量"**——连续两轮只是换措辞、没换事实，就是无效循环，加轮次只会加成本；另外 Orchestrator 要用强推理模型，执行 agent 可以异构、可以用更便宜的模型。
+- **提升层**：工作流（停止语义、状态机、双层自评）/ 工具（parallel_tool_calls、selector/candidate 函数）/ 可复用 Skill（多 agent 运行期检查单）。触发词：ExternalTermination、CancellationToken、reset 续跑、ParallelAgent、session.state 写冲突、branch、AgentTool、HandoffMessage、parallel_tool_calls=False、allow_repeated_speaker、selector_func、candidate_func、MaxMessageTermination、Task Ledger、Progress Ledger、stall count。
