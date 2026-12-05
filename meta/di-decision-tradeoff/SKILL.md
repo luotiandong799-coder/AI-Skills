@@ -1,9 +1,10 @@
 ---
 name: di-decision-tradeoff
-description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权矩阵/Pros&Cons/Pre-Mortem/机会成本/ICE/RICE/单向双向门，EU/EVPI量化与"该不该再调研"停手线，输出结构化对比与推荐，不替用户做需授权的重大决定。、偏好反转/程序不变性/尺度兼容/选择与定价/权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧/决策节点/价值节点/决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格真实出价占优/收益等价三条件/显示原理·激励相容）
+description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡、或要求"帮我选/对比/排优先级"时调用。提供加权矩阵/Pros&Cons/Pre-Mortem/机会成本/ICE/RICE/单向双向门，EU/EVPI量化与"该不该再调研"停手线，输出结构化对比与推荐，不替用户做需授权的重大决定。、偏好反转/程序不变性/尺度兼容/选择与定价/权变加权、AHP一致性检验、CR/CI/RI、判断矩阵、逻辑传递性、阈值分档、标度粒度、层次总排序、影响图、信息弧/决策节点/价值节点/决策基三要素、前景理论、参照点依赖、损失厌恶、框架效应、确定性效应、反射效应、禀赋效应、编辑与评价两阶段、全局敏感性分析、Morris筛选、Sobol指数、一阶效应、总效应、交互效应、因子排序、因子固定、实物期权、real options、管理灵活性、延迟扩张放弃转换期权、ROV、不可逆投资、参考类预测、外部视角、inside view、规划谬误、乐观偏差、optimism bias、成本超支、uplift、Flyvbjerg、博弈论决策、game theory、占优策略、最佳回应、纳什均衡、混合策略、逆向归纳、子博弈精炼、不可信威胁、可信承诺、连锁店悖论、策略互动、效用函数 elicitation、标准赌局、standard gamble、确定等价、certainty equivalent、风险容忍常数、Arrow-Pratt、凹性风险规避、vNM公理、多属性效用、加性独立性、概率轮、权衡法、ELECTRE、PROMETHEE、outranking、非补偿性排序、concordance、discordance、净流、不可比、veto阈值、心理账户、mental accounting、交易效用、获得效用、银边原则、多收益分离、多损失合并、沉没成本剧院票、随机占优、一阶FSD、二阶SSD、偏序、CDF积分、凹效用风险厌恶、委托代理(PC/IC/激励权衡/第二最优)
+、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格真实出价占优/收益等价三条件/显示原理·激励相容）、多agent分歧裁决、辩论裁判、自省退化、评审团、中断态、INPUT_REQUIRED、AUTH_REQUIRED、审批面run-wide、恢复重跑、幂等副作用、fail-closed
 module: DI
 modules: DI,TI
-version: 1.30.0
+version: 1.31.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -539,3 +540,16 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - **（r1082C-5）"该用库却在手搓"有固定症状，按症状反查而不是按库名反查**：手写 toast 或拿模态库做通知、`div` 下拉自己处理焦点与关闭、用重渲染文本做数字滚动、上千行列表直接渲染、每个组件一个 `useState` 再用 props 串成网、三层嵌套的三元类名——这些症状各自指向"缺的是能力不是代码量"。→ 判据：**看到"自己在实现焦点陷阱/虚拟滚动/数字过渡"，先停手找现成件**；症状识别比记库名寿命长，库会换、症状不会。**提升层**：工作流（症状→能力）。
 
 触发词：选型、task not brand、先看已装、不擅自换依赖、只给一个推荐、不给菜单、离开清单要声明、什么时候不用、hover 用 CSS、流式图表、clsx vs cva、手搓 toast、焦点陷阱、虚拟滚动。
+
+## r1119B · 多 agent 分歧裁决：先造独立答案，再让非同源裁判判，判不了就转中断态（来源：arXiv 2305.14325 / 2402.06782 / 2305.19118 / 2308.07201 / 2501.06322、A2A 1.0 规范、LangGraph《Interrupts》、OpenAI《Human-in-the-loop》、CrewAI《Processes》、Microsoft《AI agent orchestration patterns》，2026-12-06 r1119B 逐站实拉；逐串命中 `76%` / `88%` / `Degeneration-of-Thought` / `adaptive break` / `might not be a fair judge if different LLMs are used` / `TASK_STATE_INPUT_REQUIRED` / `MUST NOT treat the TASK_STATE_AUTH_REQUIRED state transition, by itself, as authorization` / `Side effects called before interrupt must be idempotent` / `That approval surface is run-wide` / `fail closed` / `planning, delegation, and validation`）
+
+多 agent 的分歧不是靠"再讨论一轮"消掉的。可复用的裁决链是：**独立作答 → 交叉质询 → 非同源裁判 → 判不了就中断**。
+
+1. **先要有独立答案，才有可裁的分歧**：辩论有效的证据来自"多实例各自作答再交锋"（arXiv 2305.14325）；两专家对辩、非专家裁决时，模型裁判 76%、人类 88%，而 naive 基线只有 48%/60%（2402.06782）。若一开始就让 agent 互相看答案，分歧被同质化，裁判失去信息。**做法**：并发独立作答，禁止共享草稿。**提升层：工作流/模型调用**。
+2. **禁止用"同一个 agent 再想想"当裁决**：自我反思存在 Degeneration-of-Thought——`Once the model becomes confident, it cannot generate novel thoughts`；有效条件是对抗式质询（tit-for-tat）加裁判，并在收益递减处 `adaptive break`。且不同 LLM 混用时 `LLMs might not be a fair judge if different LLMs are used for agents`。**做法**：换角色或换实例，裁判不与任一方同源。**提升层：模型/工作流**。
+3. **评审团优于单评委**：ChatEval 用多 agent 模拟多个标注者的协作评审，优于单 agent 打分（2308.07201）；MAS 综述把这类机制归入 coordination protocols（2501.06322）。**做法**：≥3 个评委各给分 + 理由，先各自独立再汇总，不做一轮定音。**提升层：工作流**。
+4. **分歧要落成中断态，不要硬选**：A2A 把 `TASK_STATE_INPUT_REQUIRED`（缺信息）与 `TASK_STATE_AUTH_REQUIRED`（缺授权）定义为 interrupted 而非终态，终态只有 COMPLETED/FAILED/CANCELED/REJECTED，且流在终态必须结束。**做法**：裁决输出三值——采纳 A / 采纳 B / 转人工（写明缺什么）。**提升层：工具/契约**。
+5. **"要求授权"不等于"已授权"**：规范明确 `Agents MUST NOT treat the TASK_STATE_AUTH_REQUIRED state transition, by itself, as authorization`，授权必须带作用域与单次语义。**做法**：人工批准绑定"谁、对哪一步、一次、有效期"，批准后不得扩散到相邻操作。**提升层：工具/安全**。
+6. **中断可恢复，但恢复是节点重跑**：LangGraph 的 `interrupt()` 暂停并存 checkpoint，`thread_id` 是恢复指针；恢复时节点从头执行，因此 `Side effects called before interrupt must be idempotent`，且不可把 `interrupt` 包进 try/except、不可重排调用顺序。**做法**：中断前的写操作做成幂等（带幂等键），恢复只读快照。**提升层：工具/工程**。
+7. **审批面是 run-wide，畸形参数一律 fail closed**：OpenAI HITL 说明 `That approval surface is run-wide, not limited to the current top-level agent`——handoff 之后、`Agent.as_tool()` 嵌套里的审批都冒泡到外层 `RunState`；`needs_approval` 传 callable 时，参数无法安全解析（空、空白、坏 JSON、非 object、NaN/Infinity）必须转人工。**做法**：审批按"整次运行"设计一次，别假设深层 agent 能自己收口。**提升层：工具/安全**。
+8. **裁决权归层级角色，聚合规则先定**：CrewAI hierarchical 由 manager 承担 `planning, delegation, and validation`，任务不预先分配；Microsoft 的 magentic 由 manager 维护 goals + subgoals 的 task ledger 并动态重建；并明确"没有清晰冲突解决策略就不要并行"（分类用投票、评分用加权、叙事用 LLM 综合）。**做法**：写清谁裁决、按什么规则合并，写不清就别开并行分支。**提升层：工作流**。
