@@ -1,5 +1,6 @@
 ---
 name: ki-knowledge-graph
+version: 1.1.0
 description: 知识图谱 / GraphRAG（Knowledge Intelligence）。当需要从大量文档/语料构建知识图谱、做跨文档多跳问答、全局主题归纳、实体关系推理，或问"GraphRAG 怎么用 / 知识图谱怎么搭 / 文档间关系"时调用。提供 GraphRAG 四阶段（实体关系抽取→Leiden 社区检测→分层社区摘要→local/global 查询）、LightRAG 双层检索与增量更新、图谱何时优于向量 RAG 的判据，以及实体漂移/陈旧图/成本等坑。不用于单点事实查询（向量 RAG 更优）。
 module: KI
 modules: KI,CI
@@ -74,3 +75,13 @@ modules: KI,CI
 - **重复证据不丢，压到 `also_seen`**：同一对节点同一关系的多次发现，边只保留**置信最高**的那份，其余每次的 confidence/score/source_file/location 依弱到强列进 `also_seen`。→ 判据：**去重不等于删证据**——保留"还有谁这么说过"，才能事后判断这条边是不是同一来源反复自证。
 - **增量靠内容哈希，不靠时间戳**：每个文件按内容 SHA256 指纹，重跑只处理新增/改动文件，缓存落在 `graphify-out/cache/`。→ 判据：**时间戳会骗人（重新 checkout、touch 都改 mtime），内容哈希不会**。
 - **结构本身就是相似度信号**：社区发现用 Leiden 按边密度聚类，模型抽出的 `semantically_similar_to` 边直接参与聚类，**不另建 embedding 与向量库**。→ 判据：小语料（6 文件）图的价值是结构清晰不是压缩，语料越大 token 收益才复利（52 文件实测 71.5×）。
+
+## r1115A · 多 agent 共享知识：按写入者分图、按断言记出处、摘要与增量分家（来源：W3C PROV-O、W3C RDF 1.1 Concepts、Microsoft GraphRAG 文档与论文、LightRAG 论文、CrewAI Knowledge，2026-12-06 实拉）
+
+- **★多个 agent 写同一张图 = 无法回滚、无法追责**：RDF dataset 由「一个 default graph + 零或多个 named graph」组成，图名在数据集内唯一，可整图替换或合并。给每个 agent（或每次任务）一个 named graph，冲突时按图回滚，不污染他人写入。→ 判据：**写入前先确定 graph name，共享图谱的写权限按图分配**；只有一个大图时，"谁改的"只能靠日志猜。**提升层**：工具 / 工作流。
+- **★出处要能表达"委托链"**：PROV-O 的三个起点类是 Entity / Activity / Agent，用 `wasGeneratedBy`（谁生成）、`wasAttributedTo`（归谁）、`actedOnBehalfOf`（代表谁）串链。A 委托 B 写入时，只记 B 不够，要记 B `actedOnBehalfOf` A。→ 判据：**每条断言至少记 who / when / derived-from；委托写入记两跳**，否则冲突时不知道是谁授权的。**提升层**：模型 / 工具。
+- **★社区摘要适合"全局归纳"，不适合高频写入**：GraphRAG 在索引期预生成社区摘要，查询时每个摘要出部分答案再汇总，适合百万 token 级的全局性问题；但语料持续更新会让摘要变陈旧。多 agent 持续写入用 LightRAG 式增量（图结构 + 向量、双层检索、增量更新算法），并接受"摘要按周期重建"。→ 判据：**写入频率高于摘要重建周期时，不要承诺"全局视图实时"**。**提升层**：模型 / 工作流。
+- **★共享层与私有层分开**：CrewAI 的 crew-level 与 agent-level 知识各用独立 collection，agent 同时读两层，但私有知识不会广播给全队。→ 判据：**默认只下发角色所需，共享层只放"所有人都该知道"的规则与事实**；把全量知识灌给每个 agent 是信息泄露 + 上下文浪费。**提升层**：工作流 / 可复用 Skill。
+- **★冲突不静默覆盖**：同一 (subject, predicate) 出现多值时，保留多值 + 各自 provenance + 时间，查询按信任或时间选；`last-write-wins` 会丢掉"谁在什么时候说过不同的话"。→ 判据：**合并前先做实体消歧（canonical ID + alias），冲突条目进待裁决队列**，不自动抹平。**提升层**：工具。
+
+**判非**：本技能原有 GraphRAG 四阶段、LightRAG 增量、实体漂移与 r712C 的"边级取证/also_seen/内容哈希"是**单条抽取流水线**的证据治理；本节新增的是**多写入者并发**场景——写隔离、委托链、共享/私有分层、冲突裁决，重叠 <40%。
