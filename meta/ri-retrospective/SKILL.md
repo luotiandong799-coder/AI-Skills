@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎vs归纳·最小割集/共因）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏（可照做≠可审计）·近失改屏障·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·须评审·CDM（回溯访谈·决策要求表）·CIT（问事件不问习惯·类目饱和·25%门槛））·PIR（结项数月·独立评估·效益兑现·无baseline不可评）·sensemaking（Weick七属性·追溯性·合理性优于准确性·复盘三栏）·STPA事前危害分析（STAMP·与CAST事后分工·安全涌现·组件安全≠系统安全·四步·控制动作五问·定性·群体思维groupthink（八症状三簇·沉默=赞成·唱反调·混合证据））
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified 两阶段/原始 trigger 验证/三态结论与事前成功条件）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠可靠）。偏差正常化（异常→可接受→新常态·警告被重释·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度·AP主导）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·仍未证明栏·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差·四阶段）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·独立写轮流念·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1知觉/L2理解/L3预测·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·须评审·CDM（回溯访谈·决策要求表）·CIT（问事件不问习惯·类目饱和·25%门槛））·PIR（结项数月·独立评估·效益兑现·无baseline不可评）·sensemaking（Weick七属性·合理性优于准确性）·STPA事前危害分析（STAMP·与CAST事后分工·安全涌现·组件安全≠系统安全·四步·控制动作五问·定性·群体思维groupthink（八症状·沉默=赞成））·海因里希因果连锁（多米诺五因素M/P/H/D/A·移中间骨牌·过度归因人局限）
 module: RI
 modules: RI,EI
-version: 2.29.0
+version: 2.30.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -456,19 +456,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 **来源与判非**：gov.scot Scottish Public Finance Manual《Major investment projects: PERs and PIRs guidance》（WebFetch 200 全文逐字，2026-11-05 更新，2–3 周 / 6–8 周 / 9 个月 / 四条 TOR）· UK IPA《Guide for Effective Benefits Management in Major Projects》PDF（7.75–7.82 逐字，移交证书/Gate 5/PIR 五问/"tick box exercise"）· UK Parliament PAC《Delivering value from government investment in major projects》（8%/64%/Gate 5 vs Gate 6 逐字）· imhora ISO 21513:2026 解读（evaluation vs lessons 对照表/四步/时点）· TrustEd Institute CBAP PIR（3–6 个月/效益导向）· SmartGecko IPA benefits management（benefit/disbenefit/owner/SRO）· ONES outcome review vs retrospective（发现与建议分离）。豆包自留地 WB 0 落地。
 
-## r884B · 意义建构 sensemaking：复盘写下的「原因」多半是事后编出的合理故事（RI · 2026-12-02 实拉，Weick 1995 七属性 + Energy Safety Canada 官方 PDF + 州政府培训 PDF，≥2 独立域一手，3 独点；全文见 `references/r884B_意义建构sensemaking.md`）
-
-与 §r742C 结果偏差（知道结果后高估可预见性）、§r879B CDM（逼出专家当时的默会判断）、§r843A 公正文化分工：本章专管**人在事后如何给集体经历赋予意义，以及复盘怎样被这个过程污染**。
-
-**独点1** 定义与七属性：Weick/Sutcliffe/Obstfeld 2005 p.409 逐字「sensemaking is the ongoing retrospective development of plausible images that rationalize what people are doing」；Weick 1995 七属性（Energy Safety Canada 官方 PDF 逐字）——①身份建构居中（「我是谁」决定注意与 enact 内容）②追溯性（回望时点决定看见什么）③施为性（人在对话与叙事中 enact 所面对的环境）④社会性（合理故事被保留/分享，听众含讲述者自己：「both individual and shared…an evolving product of conversations with ourselves and with others」）⑤持续性（「reality is an ongoing accomplishment that emerges from efforts to create order and make retrospective sense of what occurs」，Weick 1993:635）⑥提取线索（「simple, familiar structures that are seeds from which people develop a larger sense of what may be occurring」，Weick 1995:50）⑦合理性优于准确性（「an obsession with accuracy seems fruitless, and not of much practical help, either」，Weick 1995:61）。
-
-**独点2** 复盘污染机制与解法：复盘本身就是 sensemaking——写下的因果链是**讲得通**的故事，不是**当时实际发生**的记录；结果已知后，身份（「我们是专业团队」）与受众（写给别人看）共同筛选线索，被提取的少数显著线索被放大成全貌。判据：报告只有一条干净因果链、无「当时可见线索清单／被忽略线索／谁在讲故事」三件，判 sensemaking 未设防。解法——用 CDM 回溯锚定事件时间线、「合理」与「准确」分两栏记录、多讲者各自独立写后再对齐（社会性 ≠ 多人一致即真）、明写身份与受众如何影响取材。
-
-**独点3** 崩溃条件与保障（Louisiana 州政府培训 PDF，Mann Gulch 1949 案例逐字）：破坏 sensemaking 的九类=身份/角色清晰丧失、沟通中断、无共同目标、无共享心智模型、信息过载（尤其歧义或矛盾）、情绪压力与恐惧、领导不一致或不可预测、社会结构/信任碎片化；保障=identity work、建信任、识别团队当下心智模型、领导行为一致、把反思嵌进实践、危机中过度沟通、控恐惧、有意识搁置旧心智模型、练 bricolage（即兴拼凑）。边界：合理性优于准确性是描述性命题，不取消证据标准——事故调查仍须原始记录验证；与 §r763C HRO 正念五原则分工：那条管事前/事中组织姿态，本条管事后意义建构过程。
-
-**来源与判非**：Energy Safety Canada 2026-01 官方 PDF 逐字（七属性+定义）· sensemaking101.com 七属性页逐字 · Louisiana 州政府《Making Sense in the Fire》PDF 逐字（Mann Gulch/崩溃条件/保障）· 因斯布鲁克大学机构库论文逐字（七属性英译+共同建构）· ima 共享页 Weick 1995 原书引述（二手登记）。豆包自留地 WB 0 落地。
-
-
+## r884B · 意义建构 sensemaking · 全文下沉 `references/down_RI_r884B_意义建构sensemaking.md`（摘要：Weick 七属性（身份/追溯/施为/社会/持续/提取线索/合理性优于准确）、写下的因果链是"讲得通"故事非当时实录、复盘三栏设防）
 ## r888B · STPA 系统理论过程分析：事前找"组件都正常却仍不安全"的交互危害（RI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888B_STPA系统理论过程分析.md`）
 
 **独点1 · STPA 事前 vs CAST 事后是同一 STAMP 镜片的两个方向，选工具先问"损失发生了吗"**：ICAO 官方逐字 — "STPA is a proactive and holistic hazard analysis... derives from STAMP"；"CAST is a reactive incident/accident analysis technique... STPA seeks to identify... potential causes of negative events before they occur... CAST is more suited to investigate a particular event that already happened." 本技能 §r734B CAST 是事后逆向重建控制结构找系统性成因；STPA 在事前界定损失/危害/约束、构建控制结构、找不安全控制行为与致因场景，把结果灌进需求/设计/运行。复盘/审查先分流：已发生损失→CAST/FTA；尚在设计的前瞻系统→STPA。
@@ -489,3 +477,15 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 **独点3 · 对策是结构性反声通道，且证据是 mixed 不是定论**：八条预防（CKO/百度百科/科普中国交叉）— 指定故意唱反调者 devil's advocate、鼓励每人做评论家、领导者不在开头表态、设独立讨论团队并细分小组、与局外人交流、邀请外部专家、征集匿名意见、"在最终决定前作一暂停，给成员的最后一个机会来确定并说出自己的保留意见"。但 Simply Psychology 自陈 mixed evidence — "Independent tests like the Challenger disaster analysis found several symptoms, but not the cohesiveness Janis's model predicted"，且高凝聚力与症状的关系"later research has questioned how reliable this link actually is"。⇒ 验收看"有没有结构性反对意见通道且被执行的证据"，不看"主持人说欢迎大家提意见"；同时如实声明群体思维是 heuristic 框架而非已证因果律，不得把"我们没开反思会"直接定为事故原因。
 
 **来源与判非**：Simply Psychology《Groupthink》WebSearch 全文逐字（Janis 1972 定义两句/八症状三簇/antecedents/Bay of Pigs/Challenger 反证/devil's advocate+delayed leader input+outside consultation）——该域 WebFetch 遇 Cloudflare 拦截（onrocket.site 跳转），如实登记未冒充 200；科普中国《群体思维》WebFetch 200 全文逐字（定义/Janis1972-1977-1982/集体沉默与权威错觉/沉默=赞成/群体极化与 groupshift/三中介变量研究不一致）；CKO 学习型组织网《团队迷思》WebFetch 200 全文逐字（三诱发/六后果/八预防/八症状含自命卫道士）；百度百科《小集团意识》WebSearch 逐字（八症状/匿名反对/第二次机会）。≥2 独立域均 2026-12-04 逐字。`群体思维`/`groupthink`/`小集团意识` 全库 SKILL.md 本体 0 专节；与 §r771C 双环/防御惯例、§r755C 复盘会、§r742C 决策时间线分工不复用；豆包自留地 WB 0 落地。
+
+## r893B · 海因里希因果连锁（多米诺）：事故是五块骨牌依次倒下，抽掉中间一块即断链（RI · 2026-12-05 实拉，≥2 独立域一手，3 独点）
+
+与 §r856B 险兆报告（1:29:300 频度金字塔）、§r826B 瑞士奶酪（多层孔洞对齐）、§r804A Tripod Beta（事件-对象-变更代理三要素）分工：本章管**最早的事故因果链模型本身及其被现代因果论取代的边界**。
+
+**独点1 · 五因素按 M→P→H→D→A 顺序依次触发**：百度百科逐字「事故是由遗传及社会环境、人的缺点、人的不安全行为或物的不安全状态、事故、伤害五个因素依次作用的结果」——M 遗传及社会环境、P 人的缺点、H 不安全行为/物的不安全状态、D 事故、A 伤害；ILO 官方（Occupational safety and health）逐字 "He proposed a 'five-factor accident sequence' in which each factor would actuate the next step in the manner of toppling dominoes lined up in a row"，并记 Heinrich 1931 归因 88% 不安全行为 / 10% 不安全状态 / 2% acts of God。
+
+**独点2 · 控制点是抽掉中间骨牌 H（不安全行为/不安全状态），但该模型已被多因论取代**：百度百科逐字「企业安全工作的中心就是防止人的不安全行为，消除机械的或物质的不安全状态，中断事故连锁的进程而避免事故的发生」；ILO 逐字 "the key domino to be removed from the sequence being number (unsafe act together with mechanical and physical hazard)"，并明确 "This domino theory was replaced by the Theory of Multiple Causation"——单次事故由行为类（态度/知识/技能/身心）与环境类（防护缺失/设备劣化/不安全程序）多因素组合致因，「rarely, if ever, is an accident the result of a single cause or act」。
+
+**独点3 · 局限必须写进报告，不可拿 1931 年的单链当现代根因结论**：百度百科评价逐字「对事故致因连锁关系描述过于简单化、绝对化，也过多地考虑了人的因素」；超星慕课与建设工程教育网均记 Bird/Adams 把连锁论改造为以"管理失误"为起点的现代因果连锁（管理失误→个人原因/工作条件→不安全行为/状态→事故→伤亡）。⇒ 复盘落点：把"不安全行为"当作**待解释的近因**而非根因终点，继续向上追管理/环境/系统层；把线性单链当完整根因、或拿 88/10/2 比例当当代统计，均判违规。
+
+**来源与判非**：ILO 官方《Occupational safety and health》PDF（WebFetch 本地回退禁用如实登记，WebSearch 逐字快照：domino theory/88-10-2/five-factor/key domino/multiple causation 两类/Iceberg 理论）· 百度百科《海因里希因果连锁论》WebFetch 200 全文逐字（五骨牌 M/P/H/D/A/移中间骨牌/评价局限）· 超星慕课 2.3.2 事故因果连锁理论（1931《工业事故预防》原文顺序）· 建设工程教育网（现代因果连锁 Bird/Adams）四域交叉，均 2026-12-05 逐字。`海因里希因果连锁`/`多米诺骨牌理论`/`Heinrich` 全库 SKILL.md 本体 0 专节（险兆报告 r856B 仅用 1:29:300 频度比，异命题）；豆包自留地 WB 0 落地。

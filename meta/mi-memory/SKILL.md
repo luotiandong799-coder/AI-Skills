@@ -1,7 +1,7 @@
 ---
 name: mi-memory
-description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰（与检索抑制正交·延迟自发恢复推翻即时覆盖）；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制）·记忆宫殿method of loci（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（三omission四commission·先归宗再选对策）·元记忆监控（FOK vs CONF·JOL·测量反应性·置信≠保真·图式重构记忆（Bartlett1932·系列再生·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·遗忘症双分离·须排外显污染））·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦weapon focus（情绪唤醒窄化·中心-周边权衡·g=0.53）·情景未来思维EFT（建构性情景模拟·过去元素重组非回放·共享默认网络含海马·鲜活≠准确·缺锚点退化为抽象清单·程序性记忆procedural（know-howvsknow-what·三阶段Fitts·失忆症spared·非完全内隐））
-version: 2.27.0
+description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态·换程序须双用例回归）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境非语义相似·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制）·记忆宫殿method of loci（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（三omission四commission·先归宗再选对策）·元记忆监控（FOK/JOL·测量反应性）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·遗忘症双分离·须排外显污染））·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts·失忆症spared）·冯雷斯托夫孤立效应（独特性是关系属性非固有·同质背景才突出·P300·鲜明≠重要）
+version: 2.28.0
 module: MI
 modules: MI,AI
 ---
@@ -300,21 +300,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **判重**：全库 SKILL.md 精确扫描 `serial position`/`系列位置`/`首因效应`/`primacy`/`recency effect` 记忆类正文 0 命中本体（`defaults/wb-context-compressor` 的 recency 0.25 是记忆价值函数的衰减因子，异命题且属豆包自留地 WB 0 落地）；与本技能 §r751A（检索即改写，同条跨时漂移）/§r767A（RIF 检索抑制）/§r779A（定向遗忘 accessibility≠availability）/§r783A（编码特异性换线索）分工不复用；与 r786(TI/PI/PDI)/r785(OI/EI/SI)/r784(AI/VI/DI) 九模块结论不复用。**豆包自留地 wb-execute-discipline / wb-context-compressor WB 0 落地**。
 - **未采纳**：unitary-store 单一存储反证（PMC 同文 Ranganath & Blumenfeld 2005：MTL 损伤也损害新异信息的短时保持，双分离可作任务差异解释）——作为真实学术冲突如实登记，不否定双分离判据但也不冒充"两套存储已被证明"；Glanzer & Cunitz 原始被试数与统计检验细节、Brodie & Prytulak 呈现速率参数、fMRI 脑区坐标（属实验细节，只取可机检双端操纵判据）。
 
-## r791A · 前摄/倒摄干扰（interference）：干扰发生在「学习两套材料之间」，与检索阶段抑制 RIF 正交（MI · 2026-11-22 实拉，多独立域交叉）
-
-### 三独点
-- **PI/RI 两向与 RIF 分工**：APA 逐字「proactive interference (PI): interference in new learning due to previous learning of similar or related material」＝旧学干扰新学；「retroactive interference ... new learning or exposure to new information impairs the ability to remember material ... previously learned」＝新学干扰旧学。两者都发生在**学习两套材料之间**，与 §r767A RIF（检索一套的子集反过来压同簇未练条）是不同阶段——判「记不住」先问是被另一套材料在学习时挤掉，还是检索时被同簇竞争抑制，对策不同（前者改写入隔离/键设计，后者换独立线索再测）。
-- **AB/AC 范式 24h 自发恢复推翻「即时覆盖＝永久改写」**：Briggs 1954 先学 A-B 再学 A-C，即时 C 回忆超 B（RI），但延迟 24 小时后 B 自发恢复并超过 C（Wikipedia 逐字「once participants were tested after a delay of 24 hours the Bi responses spontaneously recovered and exceeded the recall of the Ci items」）⇒ 新值盖旧值在即时测量成立、延迟后旧值回潮；故 §r755A 矛盾消解单靠写入侧覆盖不够，检索侧必须带时间/版本信号，且验收要「写入后即时＋延迟」双测（与 §r747C 即时/延迟双栏、§r779A 换线索验真删同族不同面）。
-- **相似性倒 U 与 release from PI**：完全相同＝复习无干扰、中等相似＝干扰最大、完全不同＝干扰最小（搜狗百科逐字「材料的相似性减小到了一定程度时...抑制作用最大...到两种材料完全不同时...最小」）⇒ 更新规则时「只改一点点、留两条高度相似但不同的记录」最危险，要么就地更新同一条、要么显式换键分家；APA 另列 release from proactive interference（换材料类别干扰骤降）可作「是否同簇竞争」的探测手段。
-
-### 来源
-- `https://d251dzbm8mzqab.cloudfront.net/proactive-interference`（**WebFetch 200 逐字**：APA 官方 proactive interference 定义、与 retroactive 对照、release from PI 词条）— 第一独立域（学会官方词条一手）。
-- `https://d251dzbm8mzqab.cloudfront.net/retroactive-interference`（**WebFetch 200 逐字**：APA 官方 retroactive interference 定义「new learning ... impairs the ability to remember material or carry out activities previously learned, especially if the two sets of material are similar」）— 同一学会第二词条。
-- `https://psychologydictionary.org/interference/`（**WebFetch 200 逐字**：Underwood 1957 干扰与遗忘、PI/RI 双向定义、相似材料干扰、新旧密码/语言例、similarity-based interference）— 第二独立域（心理学辞典一手）。
-- `https://en.wikipedia.org/wiki/Interference_theory`（**WebFetch 失败如实登记**；**WebSearch 逐字**：配对形容词 70%/40%/25% 三列表递减、Briggs 1954 AB/AC 与 24h 自发恢复、RI 含 unlearning 不只 competition）— 第三域（WebSearch 逐字，不冒充全文）。
-- `https://baike.sogou.com/v7694162.htm`（**WebFetch 200 逐字**：前摄抑制/倒摄抑制中文定义、相似性从全同到全异的倒 U、首段只受倒摄/末段只受前摄、中间双重受扰）— 第四域交叉（科普词条立场登记）。
-- **判重**：全库 SKILL.md 窄串 `前摄抑制`/`倒摄抑制`/`proactive interference`/`AB-AC 范式`/`自发恢复` 正文命中仅在豆包自留地 `defaults/wb-context-compressor/references/knowledge-base.md`（三处，均是「无界记忆退化三机制」里的一个词组，无范式/恢复/倒 U，口号级），WB 主线技能 0 命中本体；与 §r767A RIF（检索抑制）、§r787A 序列位置、§r779A 定向遗忘、§r755A 矛盾消解位置分工不复用；与 r790(TI/PI/PDI)/r789(OI/EI/SI)/r788(AI/VI/DI) 九模块结论不复用。**豆包自留地 wb-execute-discipline / wb-context-compressor WB 0 落地**。
-- **未采纳**：被试人数与脑区定位、Brown 1968 / Shea & Zimny 1983 技能迁移细节、相似性的精确数学形式（学界无统一模型），人类被试结论迁移 agent 按 rules/08 §五作待验证假设只取三可机检口径。
+## r791A · 前摄/倒摄干扰（interference） · 全文下沉 `references/down_MI_r791A_前摄倒摄干扰.md`（摘要：PI/RI 两向与 RIF 正交、AB/AC 范式 24h 自发恢复推翻即时覆盖=永久改写、相似性倒 U 与 release from PI）
 ## 双过程再认：熟悉感是连续强度，记得才是带来源的阈值检索（r795F 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 
 §错误记忆/来源监控管「高置信≠真实」，本章补认知层的分离机制——相似度命中只给 familiarity，来源与顺序来自 recollection，二者不是同一个标量的强弱。
@@ -492,3 +478,15 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 **独点3 · 神经与发育边界：程序性记忆相对稳定但并非全无关年龄，机制类比须标推断**：ScienceDirect 逐字 — "The neural correlates of procedural memory are the basal ganglia, in particular the dorsal striatum (comprising the caudate and the putamen) and the cerebellum"；"Finn et al. (2016)...found age-related improvement of declarative, but not of procedural, memory"；"procedural memory is relatively stable at least after late childhood"。海报新闻/大象公会逐字（中文独立域）— 1954 Paul Fitts 三步骤（认知层面分解串联→大量重复纠正错误→熟练后无需意识自动呈现）、小脑持续纠正错误动作、纹状体与基底核回路、2009 Nature 浦肯野细胞前馈抑制巩固（实验组移除 GABAA 受体"运动表现并无明显差距，但适应环境变化以及巩固知识的能力...大打折扣"）。⇒ 按 rules/08 §五把"人脑神经机制"迁移到 agent 标为待验证假设，只取三条可机检口径（会做/说得出分离、三阶段靠不同资源、早期外显后期内隐），不虚构 agent 的"基底神经节"因果证据。
 
 **来源与判非**：ScienceDirect Topics《Procedural Memory》WebFetch 200 逐字（定义/know-how vs know-what/basal ganglia dorsal striatum caudate putamen cerebellum/H.M. tracing/spared in amnesias/Finn2016/late childhood stable）· PMC8048153《Phases of procedural learning and memory》WebFetch 200 全文逐字（Fitts-Posner power law/Anderson 三阶段各段原文/episodic+executive 初期/autonomous implicit/Sanchez-Reber 2013/SRTT robust measure/学习曲线三段）· 海报新闻大象公会《为什么游泳学会了不会忘》WebFetch 200 全文逐字（三步骤/小脑纹状体/2009 Nature 浦肯野）。三独立域均 2026-12-04 逐字。`程序性记忆`/`procedural memory`/`know-how` 全库 SKILL.md 本体 0 专节；与 §r837C 内隐启动、§r802A 工作记忆、§r810C 记忆宫殿、§r826C LoP 分工不复用；豆包自留地 WB 0 落地。
+
+## r893C · 冯·雷斯托夫效应（孤立效应）：独特性是关系属性，背景同质才突出（MI · 2026-12-05 实拉，≥2 独立域一手，3 独点）
+
+与 §r884C 武器聚焦（唤醒窄化中心—周边，本效应的高风险特例）、§r775A DRM（外源语义诱饵长出新条目）、§r879C Bartlett（无诱饵的图式同化）分工：本章管**"被记住"由相对差异而非绝对属性决定**这一编码期选择机制。
+
+**独点1 · 孤立是关系属性而非刺激固有属性——对照条件决定成败**：Cognitive Biases Academy 逐字 1933 年 von Restorff《Über die Wirkung von Bereichsbildungen im Spurenfeld》用无意义音节/数字/单词/字母/几何符号五类材料，在"主要由一种材料组成"的同质列表中插入一个异类孤立项；「关键发现来自她的控制条件：当列表中的每个项目都互不相同（每个类别各取一个）时，任何特定项目的记忆优势便消失了。这证明了孤立不是刺激物的内在属性，而是一种关系属性」。⇒ 记忆优势来自"统一背景衬托"，不是该项本身更醒目；整页全高亮等于无孤立。
+
+**独点2 · 机制多阶段并存无定论，P300 受策略调节**：CBA 逐字四阶段=1930–40 干扰论 / 50–60 注意捕获与"惊奇"假说 / 70 年代复述假说（Rundus 1971 孤立项"窃取"加工时间，并造成相邻项"诱导性失忆"）/ 80 年代起现代加工解释；Karis, Fabiani & Donchin 1984「机械复述者表现出较大的冯·雷斯托夫效应，且其 P300 振幅与回忆成绩之间存在强相关」，而精细加工者效应小且与 P300 无相关——P300 反映"自动提升"，可被深层策略掩盖。现代预测编码框架称孤立项产生预测误差、向皮层层级上传并优先编码；但 CBA 明记该框架与 von Restorff 原发现（列表早期、预期未建立时仍有效）存在张力，不可写死单一成因。
+
+**独点3 · 验收口径：鲜明≠重要，且短列表会低估效应**：CBA 逐字「记忆强度 ≠ 重要性——我们记得最清楚的是那些独特的东西，而不一定是最重要或最具代表性的东西」；实验室中孤立项比非孤立项有 20–30% 回忆优势、相邻项反而下降；Kamp 等 2025（JEP:LMC 52(6):873-889）指出常用短列表设计低估该效应，「再认和来源记忆中的孤立优势通常很难发现，但在每名参与者贡献更多观测数据、并控制了测试顺序之后，这一优势便出现了」。⇒ agent 落点：复盘/取证里对"印象最深的那条"先问"是独特还是重要"，按统一格式呈现候选、先定评估标准再看材料、刻意回看"沉默背景"项；不可把生动度当权重，也不可因短样本未显效应就判机制不存在。
+
+**来源与判非**：Cognitive Biases Academy《冯·雷斯托夫效应》中文页 WebFetch 200 全文逐字（1933 领域形成实验/对照条件关系属性/Rundus 1971/Karis 1984 P300 策略调节/预测编码张力/Kamp 2025/20-30% 回忆优势与诱导性失忆/Timothy Cole 与 Ronald Cotton 列队误认案例）· Wikipedia《Von Restorff effect》（WebFetch 本地回退禁用如实登记，WebSearch 逐字快照：定义/总时间假设/独特分类检索线索/注意解释/情境失配理论与其同原发现张力/P300 与鼻周皮层损伤）两独立域交叉，均 2026-12-05 逐字。`冯·雷斯托夫`/`孤立效应`/`von Restorff`/`isolation effect` 全库 SKILL.md 本体 0 专节；与 §r884C 武器聚焦、§r775A DRM、§r879C Bartlett 分工不复用；豆包自留地 WB 0 落地。

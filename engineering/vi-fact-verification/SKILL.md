@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价）、Youden指数J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界·假阳性膨胀）、AUC-PR/PR曲线/AUPRC/AP·precision贝叶斯·流行度基线π·AUROC非普遍劣、谱偏倚、验证偏倚、DeLong检验与ROC AUC比较（结构分量·协方差校正）、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman一致性界限（相关不是一致·平均差·比例偏倚·异方差·可接受差异Δ）、评分者间信度IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray（CIF≠1−KM·两种HR不可互换）·决策曲线DCA（net benefit=TP/n−FP/n×pt/(1−pt)·treat all/treat none/模型三线·竞争风险用累积发生函数替代KM·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并规则·插补间方差B·协调性·FMI·禁平均插补集·贝叶斯因子BF（相对证据·不设阈值·Lindley悖论））
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（变异算子·存活/等价）、Youden指数J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界·假阳性膨胀）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal prediction、覆盖保证、split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman一致性界限（相关不是一致·平均差·比例偏倚·异方差·可接受差异Δ）、评分者间信度IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·十分箱p值·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·NRI/IDI净重分类改善与综合判别改善（分类vs连续NRI·discrimination slope·非proper·过拟合正偏·Δ标准化净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并规则·插补间方差B·协调性·FMI·禁平均插补集·贝叶斯因子BF（相对证据·不设阈值·Lindley悖论））·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）
 module: VI
 modules: VI,EI
-version: 1.36.0
+version: 1.37.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -439,19 +439,7 @@ version: 1.36.0
 ## r855B · Cohen κ / Krippendorff α（全文下沉 `references/r855B_标注一致性Kappa与Alpha.md` 留路由行，零丢失）
 ## r868C · 辛普森悖论（全文下沉 `references/down_VI_r868C_辛普森悖论.md`：每个子组都占优、合并后可能反过来——先问分层变量；内容零丢失）
 
-## r879A · PR 曲线与 Average Precision：不平衡下 ROC 看似完美、precision 可能不足 9%（VI · 2026-12-01 实拉，Bohrium 精确率-召回率分析全文 + McDermott 等 arXiv 2401.06091 全文 + Davis & Goadrich 2006 / Saito & Rehmsmeier 2015 溯源，3 独点；全文见 `references/r879A_PR曲线与平均精度.md`）
-
-与 §r822A DeLong（两条 ROC AUC 配对检验）、§r810A Youden（阈值选取）、§r835A DCA（临床净获益）分工：本章专管**当正例极稀有时，哪一种曲线/汇总指标诚实反映"报出来的正例有多少是真的"**，并纠正"AUPRC 普遍优于 AUROC"的误引。
-
-**独点1** ROC 与 PR 的分野在"以谁为条件"：ROC 的 TPR=TP/(TP+FN)、FPR=FP/(FP+TN) 都以**真实类别**为条件，故完全不受流行度 π 影响；precision=TP/(TP+FP) 以**预测为正**为条件，由贝叶斯 `precision=TPR·π/(TPR·π+FPR·(1−π))` 与 π 绑定。同一 TPR=0.95/FPR=0.01 的检测器：π=0.5 时 precision≈0.99，π=0.001 时骤降至≈0.087（超过 91% 阳性是假警报）。故随机基线：ROC 是对角线 AUC=0.5，PR 是高度=π 的水平线；PR 起点约定 (recall=0, precision=1)（TP=FP=0 时 0/0 取 1），AP 为曲线下面积。
-
-**独点2** "AUPRC 普遍优越"是被误引的共识（McDermott 等 2025，Harvard Medical School 等）：综述 >150 万篇论文，424 篇声称 AUPRC 优越，其中 167 篇无引文、135 篇错误归因；最常被误引的 Davis & Goadrich 2006 只说 PR *曲线* 在特定部署场景信息量更大，Saito & Rehmsmeier 2015 也未主张 AUPRC *指标* 普遍优越。三定理：`AUROC=E_y+[FPR(score(y+))]` 均匀对待所有假阳性；`AUPRC=E_y+[FPR(score(y+))/P(score(X)≥score(y+))]` 按触发率倒数加权，优先减少高分区假阳性；子群体流行率不平衡时 AUPRC **系统性偏向高流行率群体**。Adult/COMPAS/LSAC/MIMIC 四公平性数据集实证：流行率失配程度与 AUPRC 相对 AUROC 放大偏差强相关 ρ=0.905, p=0.002。
-
-**独点3** 选型与报告判据：优先 AUROC = 无部署上下文的方法学比较 / 假阴性成本高于假阳性 / 要求子群体公平 / 评估须不受类别分布影响；AUPRC 适用 = 关注高置信区减少假阳性 / 单一群体 top-k 筛选 / 部署特别看重高召回下的精度。报告四件：① 写明测试集 π 与随机基线 π ② 说明 AP 插值与分层/聚类处理 ③ 给置信区间（患者层面 bootstrap）④ 阈值须在独立验证集选定。过采样只改分数校准（log-odds 平移）、PR 排序不变故 AP 不变，但原始分数未经真实 π 重校准不得用于决策；谱系偏倚（排除困难边界病例）会虚高 AP，须做敏感性分析给上下界。
-
-**来源与判非**：https://www.bohrium.com/sciencepedia/feynman/keyword/precision_recall_analysis（WebFetch 全文逐字，precision 贝叶斯式/π=0.5 与 0.001 两算例/π 基线/0-0 锚点/过采样与谱系偏倚/pAUPRC/效用函数）· https://www.alphaxiv.org/zh/overview/2401.06091（WebFetch 全文逐字，三定理/424-167-135/ρ=0.905 p=0.002/四数据集/选型清单）· Davis & Goadrich ICML 2006 + Saito & Rehmsmeier PLoS ONE 2015（经 alphaXiv 逐字溯源，未直取原文如实登记）。判重：`PR曲线`/`AUPRC`/`平均精度AP`/`流行度基线` 全库 SKILL.md+module-memory 0 机制专节（§r822A DeLong 是 AUC 比较检验、§r810A Youden 是阈值、§r835A DCA 是净获益，均异命题）。豆包自留地 WB 0 落地。
-
-
+## r879A · PR 曲线与 Average Precision · 全文下沉 `references/down_VI_r879A_PR曲线与平均精度.md`（摘要：precision 与流行度 π 由贝叶斯式绑定、π=0.001 时 precision≈0.087，"AUPRC 普遍优越"是误引（424/167/135 + ρ=0.905），报 AP 须写明 π 与基线）
 ## r881A · NRI / IDI 净重分类改善：AUC 没动也可能"预测变好了"，先问这个指标是不是 proper（VI · 2026-12-01 实拉，Pencina 2008/2011 原论文 + Pepe 2014 批评原文 + MetricGate 官方文档，≥2 独立域一手，3 独点；全文见 `references/r881A_NRI与IDI净重分类改善.md`）
 
 与 §r822A DeLong（比两条 ROC 的 AUC 差）、§r810A Youden（选阈值）、§r835A DCA（净获益）分工：本章专管**按重分类比例 / 预测概率位移**计改善的指标及其非 proper 陷阱。
@@ -494,3 +482,15 @@ version: 1.36.0
 **独点3 · Lindley 悖论：同一份数据频率派拒绝 H0、贝叶斯派可坚持 H0 更可信——「拒绝 H0≠接受 H1」**：中科院物理所逐字 — "即便观测数据对H0不利，如果H0本身有很强的先验支持，或者H1的先验分布过于分散，更新后的结果依然可能偏向H0"；"如果'拒绝H0=接受H1'是真的，那两种方法无论怎么算都该给出相同的答案"。另给不完备假设空间："导致这个观测的原因还可能有其他解释，比如数据测量出错、研究设计有偏差、或存在其他混淆变量"（打伞≠下雨例）。⇒ 验收把三件事分开：① p 值只证伪不证实；② 拒绝 H0 的前提是 H0/H1 穷尽可能，否则只能写"当前解释不足"；③ 需要"支持 H0"的正向结论时用 BF 并报先验设定（BF 对先验敏感，预注册 preregistration 是当前推荐形式）。
 
 **来源与判非**：中国社会科学网顾昕/张磊《贝叶斯因子检验：NHST 的替代方法》全文逐字（BF 定义/5倍/Jeffreys 3.2 与 1/3.2/Kass-Raftery 3/不设阈值/九次预知 8vs3/36% 可重复/BayesFactor bain BFpack bayestestR/预注册）· 百度百科《贝叶斯检验》全文逐字（先验分布+损失函数+风险函数的决策论表述、经验贝叶斯）· 腾讯新闻中科院物理所《p 值的真相》全文逐字（Lindley 悖论/不完备假设空间/证伪逻辑/Fisher1925/Neyman-Pearson 两类错误）。三独立域均 2026-12-04 WebFetch 200 逐字。`贝叶斯因子`/`Bayes factor`/`Lindley` 全库 SKILL.md 本体 0 专节（description 曾有 "precision贝叶斯" 是朴素贝叶斯分类器异命题，正文 Bayes 均为 sigmoid/校准语境）；豆包自留地 WB 0 落地。
+
+## r893A · GRADE 证据确定性分级：按设计定起点、按 5 降级/3 升级域逐项判，不是给个分数（VI · 2026-12-05 实拉，≥2 独立域一手，3 独点）
+
+与 §r831A Egger（只管发表偏倚一域）、§r888A 多重插补（缺失值方差）分工：本章管**整份证据体从"高/中/低/极低"哪一级起、每域升降几级、如何写成可审计的 SoF 表**。
+
+**独点1 · 起点由研究设计决定，不是所有证据一律从高开始**：GRADE Handbook 逐字「randomized trials without important limitations provide high quality evidence」「observational studies without special strengths or important limitations provide low quality evidence」；case series/case reports 通常从 low 再降到 very low，「Expert opinion is not a category of quality of evidence」。RCT 与观察性研究采用不同起点，是 GRADE 与"给每个研究打分再平均"的根本差别。
+
+**独点2 · 四等级 + 5 降级域 + 3 升级域，且同一问题不重复降两次**：NCBI Annex3 逐字四域判定为「Not serious / Serious（降1）/ Very Serious（降2）」，最终 High（无降级）/ Moderate（降1）/ Low（降2）/ Very low（降≥3）；降级五域=偏倚风险/不一致（I² 50–75 降1、75–100 降2）/间接性/不精确/发表偏倚，升级三域=大效应/剂量反应梯度/混杂反向（大效应可升1–2级，后两者各升1级）。GRADE Book 明写域重叠时「avoid rating the certainty of evidence up or down twice for the same underlying issue」（如随机效应的 CI 同时含不精确与不一致）；GRADE Handbook 强调「GRADE is not a quantitative system for grading the quality of evidence」——各域是连续谱上的人为分档，判断不可完全复现。
+
+**独点3 · 输出是 SoF/EP 表四件套，整体确定性取关键结局最低**：GRADE Book 逐字 SoF 核心=结局、相对效应（含 95%CI）、绝对效应估计、证据确定性；「The overall rating is then based on the lowest certainty of any part of the evidence considered critical」；「the great merit of GRADE is not that it ensures reproducible judgments but that it requires explicit judgment that is made transparent to users」。⇒ 报"证据质量为高"须能给出：起点设计、逐域升降级及理由脚注、绝对效应、关键结局中最低那一级。
+
+**来源与判非**：GRADE Book（book.gradepro.org/guideline/overview-of-the-grade-approach，域重叠/结局与 test accuracy 两步链接/整体取最低）· GRADE Handbook（guidelinedevelopment.org/handbook，WebFetch 200 全文逐字，Table5.2 五降级/Table5.3 三升级/非定量系统/专家意见非质量类别/透明性理由）· NCBI Bookshelf Annex3 GRADE guidance（NBK606278，四等级与 I² 阈值）· 中国成人 ICU 镇痛镇静指南（中文 GRADE 应用：8 因素与强/弱推荐）四域交叉，均 2026-12-05 逐字。`GRADE`/`certainty of evidence`/`证据分级` 全库 SKILL.md 本体 0 专节（Cochrane 命中仅在 §r831A Egger 引用语境）；与 VI 其余统计验证章节异命题，不复用。
