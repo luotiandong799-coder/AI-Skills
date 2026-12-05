@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.23.0
+version: 1.24.0
 module: PI
 modules: PI
 ---
@@ -268,3 +268,13 @@ modules: PI
 **独点2** Lucas-Kanade 第三条假设=小窗口 W(如 21×21)内所有像素共享同一 (u,v)，堆叠 N 个约束成超定 A·[u v]^T=−b、最小二乘解 (A^TA)·v=−A^T·b。A^TA 正是 Harris 角点检测的结构张量：角点(两特征值大)系统良态流可靠（"good features to track"选角点原因）、边(一特征值近零)病态即孔径问题矩阵形式、平坦区(都近零)无信息。线性化只在小运动成立，实际迭代求解(warp 重新线性化)+金字塔 coarse-to-fine(粗尺度把大运动缩小、每层初始化下一层)=KLT 核心，VINS-Mono 等 VIO 前端用金字塔 LK 跟角点而非匹配描述子（更快+亚像素精度）。稀疏 LK 只在关键点算、代价低，可靠性过滤用前后向检查(t→t+1 再反向，回不到起点就丢)。
 **独点3** Horn-Schunck 是首个变分光流：整图最小化 E(u,v)=∬(I_x u+I_y v+I_t)²+λ(‖∇u‖²+‖∇v‖²)，数据保真+平滑正则使欠定全局良定、无纹理区继承邻域流。平滑代价=遮挡边界速度本就突变却被抹平，还受噪声/大位移/光照变化/非刚性形变困扰，λ 手工调。Euler-Lagrange 导出 PDE 离散成线性方程组用 Gauss-Seidel 迭代；大位移梯度不平滑时失败→多尺度+非线性重参数化+每层迭代线性化逐层精化。现代稠密流由学习法主导(FlowNet/PWC-Net/RAFT)处理大位移遮挡光照远优，DROID-SLAM 用学习式稠密流；亮度恒常从 2D 窗口推广到完整相机位姿变形即直接法(LSD-SLAM/DSO)基础。边界：与 §r861B MFCC（音频静态特征）分工——那管听觉频谱、本条管视频时序对应；与 §r874C PLL（一维时钟同步）分工——对象与控制量不同；三假设(亮度恒常/小运动/空间平滑)真实场景常被违反，报精度须说方法代次/是否 coarse-to-fine/无纹理区处理。豆包自留地 WB 0 落地。
 **来源与判非**：IPOL 2013 官方论文《Horn–Schunck with Multi-Scale Strategy》PDF(Eq1-3/孔径问题原文/多尺度迭代线性化逐式) + cv-learn Visual SLAM Roadmap 中英双页(A^TA 结构张量/Harris 联系/coarse-to-fine/前后向检查/KLT-VIO) + 腾讯云开发者京东全景主图(HS 平滑约束/Lucas 1985 博士论文/失效面) + Wikipedia Optical flow(Ψ=x² 即 HS/Euler-Lagrange/Gauss-Seidel/多尺度 warping)（WebSearch 2026-12-02 全文逐字，edit 视图公式文本化经 IPOL+cv-learn 交叉后采信）。逐条见 references/r882C_光流法.md。
+
+## r1115C · 多 agent 共享观测：reducer 定合并、时间戳定对齐、终止条件定收口（来源：LangGraph《Graph API》、AutoGen《Teams》、ROS 2 tf2 / message_filters，2026-12-06 实拉）
+
+- **★共享状态先定义"怎么合并"，再谈共享**：LangGraph 的 channel 默认 last-write-wins，列表要挂 reducer（`operator.add` / `add_messages`）才会追加；并行 worker 写同一 key 时，没有 reducer 就互相覆盖。→ 判据：**每个共享字段标注合并语义（覆盖 / 追加 / 按 ID 更新）**；`messages` 用 `add_messages` 而不是裸 `+`，才能原地改 HITL 编辑过的消息。**提升层**：工具 / 工作流。
+- **★共享上下文有两种拓扑，成本与污染不同**：AutoGen 的 `RoundRobinGroupChat` 所有 agent 共享同一 context、每轮把响应广播给全队；`SelectorGroupChat` 由模型选下一个发言者。→ 判据：**需要"全员知情"用广播，需要"按需拉人"用选择器**；广播的 token 成本随人数线性涨，且易把无关内容带进每个 agent。**提升层**：模型 / 工作流。
+- **★观测必须带时间戳并做对齐**：tf2 的 `lookup_transform` 带 timeout，`message_filters` 按时间条件把消息延后输出（近似时间同步）；不同 agent 采样时刻不同，先对齐再融合。→ 判据：**每条观测带 captured_at + source，跨源融合前检查时间窗**；拿"最新一条"直接融合等于混用不同时刻的世界。**提升层**：工具。
+- **★终止条件是团队状态的一部分**：AutoGen 用 `TextMentionTermination` / `ExternalTermination`；外部停止要等当前 agent 说完再停，避免留下半个状态。→ 判据：**终止条件写进团队配置，不靠提示词"记得停"**；外部中断要定义"当前轮跑完再停"还是"立即硬停"。**提升层**：工作流。
+- **★单 agent 先达标，再上团队**：AutoGen 明确建议先用单 agent + 合适的工具与指令，证明不够用再转 team。→ 判据：**团队方案必须给出"单 agent 差在哪"的对比证据**（准确率/覆盖/时延），否则只是把同一能力复制多份。**提升层**：模型 / 决策。
+
+**判非**：本技能原有感知管线、媒体理解与 GUI 自动化，讲的是"单个感知主体怎么看清"；本节补的是**多个 agent 共享同一观测面**——合并语义、广播拓扑、时间对齐、终止收口。
