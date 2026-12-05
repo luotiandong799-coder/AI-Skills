@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.182.0
+version: 1.183.0
 module: VI
 modules: VI
 ---
@@ -524,3 +524,14 @@ modules: VI
 - `https://originshq.com/feeds/llm-as-a-judge-vs-human-evaluation`、`https://www.13labs.au/guides/ai-evals-how-to-know-output-is-right`、`https://www.statstest.com/paired-evaluation-mcnemar-test-before-after-classification`、`http://theneuralbase.com/evaluation-framework/learn/intermediate/mcnemar-s-test-for-classifiers`、`https://macmyths.com/how-to-calculate-mcnemars-test-to-compare-two-machine-learning-classifiers`、`https://rottenwifi.com/...` — 六域 WebSearch 快照逐字（85%/81%/50% 与 66%/63%/33% 双口径、Krumdick 2025、JUDGE-BENCH、Shi et al. 位置偏差 150,000 实例、Wataoka self-preference 0.749/0.191、Shi「position bias is strongly affected by the quality gap between the two solutions」、非显著≠等价 / b+c=0 / 多重比较 50 对约 2–3 假阳性 / 不同测试集与拼接 CV 折无效）。**厂商/教程/测评站立场已登记，结论一律经上述论文一手 + 库官方 + 教科书交叉后采用**。
 - **实拉诚信登记**：arXiv PDF 经 WebFetch 返回 `application/pdf` 字节丢弃 → 改 Bash `curl -sL` 直取 + pypdf 解析全文（200/1,578,334B）；Columbia/PMC 类页面不属本轮来源。S1/S2 的 85%/66% 具体数值来自二手表逐字，论文一手只给出「S1 / S2 定义 + 3K/58/80 + over 80%」，故报告中该组数字标注为**经二手表逐字、论文定义交叉**，未冒充论文表格一手数值。
 - **判非**：`LLM-as-a-judge` 偏差族（position / verbosity / self-enhancement / style bias、双顺序跑、flip rate 0.17–0.50）在豆包自留地 `defaults/wb-context-compressor` §1832 已成体系 ⇒ **WB 0 落地**，本轮改取「统计判定口径」这一正交命题；`McNemar` / `discordant` / `配对检验` / `点估计` 全库 SKILL.md **0 命中**（仅自动化 memory 中 r562B 记「平凡基线配对检验」口号、`meta/agent-evolution` 记 Mann-Whitney U 效应阈值，均异命题）；`confidence interval` 命中属 `agent-evolution` 部署链（离线过滤→灰度→全量），与本轮配对判定分工。按 rules/07「优＝加厚现有」，0 新建 / 0 合并 / 0 删除。
+
+## r1109B · 评测接线不能劫持最终输出：把评测挂到"更晚执行"的旁支（来源：docs.n8n.io/advanced-ai/evaluations/tips-and-common-issues 2026-12-05 实拉）
+
+断言写得再对，接线错了也会把产品输出改坏——这是"加评测"最常见的副作用。
+
+- **★评测节点会抢走 chat 的最终输出，必须用"更低的分支"把响应还回去**：n8n 的内置 chat 读的是**最后执行节点**的输出；加了带 `set outputs` 的评测节点后，最后输出可能变成评测数据而不是回答。官方解法是从 agent 另拉一条**位置更低的分支**（lower branches execute later），末端接一个 No-op 透传 agent 输出，让它成为最后执行节点。→ 判据：每次加完评测，先用用户视角跑一遍对话看回答有没有变；"评测跑绿了但用户收到 JSON"是接线事故，不是评测通过。
+- **★多触发器必须归一到同一数据形状**：业务 trigger 与 evaluation trigger 是两条起点，直接合并会字段对不上。做法是先跑业务 trigger、复制其 JSON 输出，用 Edit Fields 的 JSON 模式重排评测侧数据，再用 No-op 汇合，后续节点只引用这一个汇合点。→ 判据：两条入口的样本必须能被同一段处理逻辑消费；"评测时对、线上错"多半是形状没归一。
+- **★工具调用断言要用 `intermediateSteps`，不能引用子节点**：agent 的子节点无法被表达式直接引用；打开 "Return intermediate steps" 后，agent 会多出一个 `intermediateSteps` 字段，后续节点据此断言"是否调了某个工具"。→ 判据：要断言过程就先把中间步骤变成一等输出；拿不到中间步骤的过程断言都是猜的。
+- **★一个 workflow 只能挂一个评测触发器，要测多段就拆子 workflow**：官方限制是"one evaluation trigger per workflow"；不同部分分开测的做法是各自拆成 sub-workflow 再分别评。→ 判据：想在一个流程里塞多套数据集时，先拆流程；拆不开说明评测边界没想清。
+- **★指标有噪声时用"复制数据集行"平滑，而不是调阈值**：同一 workflow 重跑结果会不同，LLM 判分本身也有波动；官方建议把数据集每行复制多份，让同一输入跑多次再统计。→ 判据：先确认波动来自执行而非指标定义；用重复采样降噪后仍不稳定的指标，才考虑换判定方式。
+- **提升层**：工作流（评测接线）/ 工具（intermediateSteps 断言）。触发词：评测劫持输出、最后执行节点、lower branches execute later、No-op 透传、双触发器归一、Edit Fields JSON、intermediateSteps、一个 workflow 一个评测、拆子 workflow、复制数据集行、指标噪声。

@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.406.0
+version: 1.407.0
 module: KI
 modules: KI
 ---
@@ -1205,3 +1205,12 @@ modules: KI
 - **★沙箱读的是 materialized 副本，改完要等调和**：沙箱运行读副本而非宿主原路径；Gateway 重启后逐文件对比副本与源内容，未变保留、变更/删除在下一轮使用前调和。→ 判据：改完技能"没生效"先查副本是否已刷新，而不是重装技能；调试时对比的是源文件，运行看的却是副本，这个错位会浪费大量时间。
 - **★安装入口要收敛成一个策略闸**：`security.installPolicy` 在安装前运行可信本地策略命令，输入是元数据 + 暂存源路径，覆盖 ClawHub、上传归档、Git 三种来源；上传归档路径默认关闭，须显式开 `skills.install.allowUploadedArchives`。→ 判据：只拦市场安装=上传与 Git 是旁路；三种入口必须过同一个策略，上传开关一开就要同时有策略 + 凭据扫描。
 - **提升层**：工作流（发现与调和语义）/ 工具（安装策略闸）/ 可复用 Skill（技能发布检查单）。触发词：可见性不是权限、host shell authorization boundary、分组布局、6 层发现、找到即停、frontmatter name、目录名只组织、materialized 副本、重启调和、installPolicy、allowUploadedArchives、三种安装入口。
+
+## r1109B · 技能跟着工具版本走，分发单位是"插件"（来源：github.com/ChromeDevTools/chrome-devtools-mcp README 2026-12-05 实拉 + github.com/cursor/plugins 仓库结构 2026-12-05 实拉）
+
+技能的正文写的是"某个版本的工具怎么用"。工具升级而技能不升级，技能就变成一份过期的调用说明书——而且它会被模型当真。
+
+- **★技能与工具必须同版本发布**：官方原话是"技能描述的是特定版本的工具；每次更新 MCP server 或 CLI 时都要更新技能，过期技能会指挥 agent 使用已改名或已改参数的工具"。→ 判据：发布检查单里把 `server/CLI 版本 + 技能版本 + CHANGELOG` 绑成一条；只升 server 不升技能=让模型照着旧签名调用，报错还算好的，最怕参数语义悄悄变了仍能跑通。
+- **★分发单位是插件，不是单个 SKILL.md**：一个插件目录自带 `skills/`、`rules/`、`mcp.json`、`README/CHANGELOG/LICENSE`，marketplace 清单列出全部插件；装插件=同时装 server 与全部技能。→ 判据：**验收也按插件为单位**（装完能跑一条真实调用），不要只发一个 SKILL.md 让用户自己配 server——"技能在、工具没装"是最常见的半装状态。
+- **★多插件仓库的清单职责要分层**：根 `marketplace.json` 只负责"有哪些插件"，每个插件自己的 `plugin.json` 负责自身入口；技能目录只放 SKILL.md 与配套脚本/参考，不承担安装元数据。→ 判据：新增插件只改两处（根清单 + 自身 manifest），不要在根清单里复制插件内部信息；清单冗余会在改名时产生两份真相。
+- **提升层**：工作流（版本对齐发布）/ 工具（插件分发）/ 可复用 Skill（发布检查单）。触发词：技能随工具版本、过期技能、工具改名、参数变更、server 与 skills 同发布、插件分发、plugin.json、marketplace.json、skills/rules/mcp.json、半装状态。
