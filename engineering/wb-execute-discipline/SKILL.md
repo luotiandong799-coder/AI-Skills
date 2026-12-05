@@ -2,7 +2,7 @@
 name: wb-execute-discipline
 description: >-
   任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有、content-addressed 门禁、最小重跑集、RED 后 GREEN、豁免绑身份、hooks 是绊线。
-version: 4.084.0
+version: 4.085.0
 agent_created: true
 module: EI
 modules: EI
@@ -10275,3 +10275,10 @@ Agentic 检索先选形：最简 router 起步，复杂走 judge→rewrite→ret
 - **★"已授权"只覆盖请求真正说到的那一步：同一任务里不重复问，范围外的不可逆/对外可见动作仍要问**：`It does not ask again for work you already authorized`、`It does ask before ... a push, a deployment, deleting real data or sending a message`。→ 判据：**授权范围按"步骤"算不按"任务"算**——用户说"改完给我看"，不等于批准 push；反过来已经说了"直接推"，就别再为 push 弹一次窗（审批疲劳会让真该拦的那次被顺手点过）。→ **提升层**：工作流（授权边界）。
 - **★交付报告固定三段：改了什么 / 验证了什么 / 没验证什么；T2 起补级别、风险与恢复路径**：`Report what changed, what was verified and what was not`。→ 判据：**"没验证"必须是显式一行**——没跑快照测试就写"未验证：UI 快照（环境无 headless 浏览器）"，不能沉默；恢复路径要写"有没有真的演练过"（revert 了才算验证，只写"可回滚"算未验证）。→ **提升层**：工作流 / 可复用 Skill。
 - **提升层**：工作流（分级/授权/报告）。触发词：改动分级、T0 T1 T2 T3、够用的证据、别小题大做、typo 和支付重试、已授权别再问、push 要不要问、报告三段、没验证什么、恢复路径演练过吗。
+
+## r1096A · 自动化三道闸（总开关/白名单/一次性标签）、升级按自有清单先删后拷、装后只读自检一次列全（来源：raw.githubusercontent.com/mnaimfaizy/agent-kit/main/README.md 24,769B `203451e98bc2` + raw.githubusercontent.com/jongio/skills/main/README.md 37,208B `9e6a71e0ba84`，2026-12-05 r1096A 一手 raw 实拉）
+
+- **★无人值守的自动化要三道闸同时存在：总开关、触发者白名单、一次性消费的触发标签**：`Every flow is gated by a Kill switch, an Allowlist, and a consumed Trigger label`；`set the repository variable AGENT_KIT_AGENT_FLOW_ENABLED ... to true`（默认关）。→ 判据：**三道闸各防一种事故**——总开关防"跑飞了停不下来"，白名单防"谁都能点"，**一次性标签防"同一条指令被重放跑第二遍"**；缺任一，另两道都补不上。标签消费要有回执（贴过即失效），不是靠约定。
+- **★升级要先按"自有路径清单"删除再拷贝：只覆盖不删，会让被移除的旧文件继续生效**：`The loop reads kit-owned-paths.txt from the tag, deletes each path, then copies it fresh, so files the kit removes don't linger after an upgrade. Your own skills in .claude/skills/ are left alone`。→ 判据：**删的范围必须由清单界定，而不是"整个目录清空"**——清空会连带删掉用户自己的文件；只覆盖则留着已废弃的章节/脚本。**可用判据：升级后目录内容应等于新清单，多出来的就是残留。**
+- **★装完的自检命令必须只读，且把缺项一次列全**：`doctor | Read-only check of Kit-owned paths, pins, secrets, variables, labels, the GitHub Apps, ci_workflow, rulesets ...`；`init and upgrade ask before writing, change only local files and commit nothing`。→ 判据：**自检与修复要分开**（读不写），修复单独一步且要授权；**一次列全**（pin/密钥/变量/标签/分支保护）比逐项报错省掉 N 轮往返；`--dry-run` 类开关要能证明"零写入"，不是口头承诺。
+- **提升层**：工作流（自动化闸门/升级流程）/ 工具（自检与 dry-run）。触发词：kill switch、总开关、触发者白名单、触发标签消费、重放跑两次、kit-owned paths、先删后拷、升级残留、doctor、只读自检、一次列全、dry-run 零写入。

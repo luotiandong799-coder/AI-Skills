@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.175.0
+version: 1.176.0
 module: VI
 modules: VI
 ---
@@ -421,3 +421,10 @@ modules: VI
 - **★行为测试要过双对照：注入行为变更必须失败，行为保持的重构必须通过**：前者证明断言有牙（`confirm it fails for the expected observation`），后者防"测试锁死内部结构"（`A failure here may expose accidental coupling to internal structure`）。→ 判据：只做前者会把重构变成红灯，只做后者抓不到回归；两个对照都要报告实际结果，只在脑子里推理的要标注"仅推理未跑"。→ **提升层**：工作流 / 工具。
 - **★证据有保质期：代码、配置、依赖、调用方、验证工具任一变化后，逐条重判假设是否还成立，只更新受影响项**：`decide whether the original assumptions still hold`、`Update the checked revision only after the relevant evidence supports the new conclusion`。→ 判据：**"同一份源码 + 换了隔离级别"也能让证明失效**；未解决的结论保持可见，不许因为"上次通过了"就默认继续通过。→ **提升层**：工作流（证据治理）。
 - **提升层**：工作流 / 工具。触发词：假规格、空序列、空真、前置条件不可满足、证据两轴、查了什么怎么查、抽象模型不等于源码、检出能力、变异校准、双对照、重构红灯、证明过期、证据保质期、超时算不确定。
+
+## r1096A · 标准下测出的改进不证明标准有效、标准换版自身要过闸、评测期冻结记忆与查询预算（来源：raw.githubusercontent.com/bowen31337/rsi-agent-skills/main/README.md 12,716B `924c56332a68`，2026-12-05 r1096A 一手 raw 实拉）
+
+- **★"在某个标准下测出的提升"永远不能证明这个标准有效：标准变更与能力提升必须分开举证**：`improvement measured under a rubric is never evidence that the rubric is valid`；`A higher agent score or judges agreeing more doesn't count`（有效性要用人类/结果标签单独测）。→ 判据：**当被评对象能影响评分方式时，之后每一次"改进"都不可验证**——所以评分标准在评测周期内固定、只由人在周期之间改；**"分数涨了"与"尺子准了"是两份证据，不能互相顶替**。
+- **★评分标准自身换版要过闸：用"永远通过的假标准"和"判定翻转的假标准"各测一次，且新版要同时对当前版与原始版校验**：`every campaign the gate must reject a planted always-pass rubric and a verdict-flipped one`；`New versions are checked against the current and the original version`。→ 判据：**与验证器校准那条同一原理、对象不同**——那条校准"检查器能不能抓到破坏"，这条校准"评分标准能不能拒掉假标准"；**只跟上一版比会一路漂移**，所以永远留一个原始锚点。
+- **★评测期冻结记忆，GATE 只回 pass/fail 且有查询预算、预算用完即退役**：`A frozen memory snapshot during evaluation, so memory can't become a lookup table for the test`；`GATE returns pass/fail only, under a query budget, and is retired when the budget is spent`。→ 判据：**被评对象能写记忆，就能把答案背进去**（评测期只读快照）；**能反复查询就能试到通过**（只回通过/不通过 + 限次）；**预算不能因为换了标准而重置**，否则换版就是刷新额度。
+- **提升层**：模型（评测效度）/ 工作流（标准治理）。触发词：标准有效性、rubric 不能自证、分数涨了不等于尺子准、假标准、永远通过的标准、判定翻转、原始锚点、标准漂移、冻结记忆、查询预算、GATE 只回 pass/fail。
