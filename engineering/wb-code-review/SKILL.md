@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.1.0
+version: 1.2.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -29,3 +29,7 @@ modules: EN
 
 - **★一条意见要阻断了才叫阻断项，四件必须齐：违反的规则 + 威胁模型内的场景 + 真实影响 + 问题类**：缺任一件降级为建议，不占阻断名额。→ 判据：**只描述现象、说不出违反了哪条规则的意见，一律不算阻断**；"没有阻断项"是合法且应当敢写的结论。→ **提升层**：工作流。触发词：阻断四件、建议降级、没有阻断项。
 - **★"再找找"式评审必然持续产出低价值发现**：请求写成"找更多问题"时，评审者总能找到更多（并发/边界代码尤其如此），轮次随之膨胀。→ 判据：**把请求从"找更多"改成"按契约判定是否阻断"，并给每类意见合并计数**；同一类反复出现时转熔断流程，而不是继续收集。→ **提升层**：工作流 / 可复用 Skill。触发词：找更多、评审膨胀、同类合并计数。
+
+## r1102B · "为什么这样写"要查记录不猜代码：引作者原话、标自己的推断、说明记录没回答什么（来源：raw.githubusercontent.com/backnotprop/pstack/main/README.md 33,469B `b8f17c81b840`，2026-12-05 r1102B 一手 raw 实拉；逐串命中 `answers from the record, not the code: the commits and pr discussions that introduced it and each later change, and other sources when that trail is thin` / `cites what the authors wrote, marks its own inferences, and says what the record does not answer`）
+
+- **★解释历史决策时，证据源顺序是"引入它的 commit / PR 讨论 → 后续每次改动 → 记录稀薄时才用其他来源"，不是读现在的代码反推**：代码只呈现"最后长成什么样"，不呈现"当时否掉了什么"。→ 判据：**从代码反推意图，等于用结果给原因编故事**——尤其当代码里有看似多余的兼容分支时，反推几乎必然得出"这是历史包袱"，而真实原因可能是某个已下线平台的约束。输出必须三件套：**引作者原话（不转述成自己的话）／明确标记哪句是自己的推断／明确说记录没回答什么**。第三件最容易被省，但它是防止"考古结论"被当成完整解释的唯一阀门。→ **提升层**：模型（证据纪律）/ 可复用 Skill（考古报告格式）。触发词：为什么这样写、commit 考古、PR 讨论、引作者原话、标记推断、记录没回答什么、不从代码反推意图。

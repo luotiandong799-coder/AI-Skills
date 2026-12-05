@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
 description: 因果推理与批判性思考（Thinking Intelligence）。当任务需要区分"相关"与"因果"、评估方案真实贡献、做反事实推演（"若当初换方案会怎样"）、识别 LLM 关联机误判因果时调用。基于 Pearl 因果阶梯、do-calculus、结构因果模型（SCM/DAG）、后门/前门调整。本技能是 TI 载体，补齐关联式推理的因果盲区。
-version: 1.8.0
+version: 1.9.0
 module: TI
 modules: TI,EI
 ---
@@ -159,3 +159,8 @@ LLM 本质是关联机：它在海量含人类解释的语料上训练，学到�
 - **★把"第一直觉"写成文字再分叉，事后报 delta（最终答案有没有偏离、偏离后是否更好）**：第一步先记下不假思索会给的答案，再列 ≥2 个在行为/设计/成因上真正不同的假设，各自带证据与"它怎么会错"，然后才选。→ 判据：**不落盘就无法测"这套推理到底有没有用"**——事后回忆的第一直觉会被结论污染（hindsight），只有写下来的才能算 delta；**若长期 delta≈0，说明流程只是在给直觉补理由，是警告不是成功**。delta 还要判方向：偏离后更差，等于流程在制造错误。→ **提升层**：可复用 Skill（推理自检协议）/ 工作流（复盘指标）。触发词：第一直觉落盘、delta、总是同意自己、自我确认循环、假设分叉。
 - **★结论必须带三档置信（确定/很可能/在猜）并写"什么会改变我的想法"，验证取"最便宜且能否证我"的那一个**：`Certain / Likely / Guessing` + `what would change your mind`；`Run the cheapest real check that could prove you wrong`。→ 判据：**置信档是把"我有多确定"变成可审计字段**，而"什么会改变我的想法"给出可证伪条件；验证优先选**能推翻自己**的最小检查，而不是能再次确认自己的检查——后者再便宜也只是鼓掌。与 §crux-finding 分工：那条找"哪一件事若为假就改结论"，本条要求**把它写成一句话并附在结论旁**。→ **提升层**：模型（推理纪律）/ 工作流（验证选择）。触发词：置信三档、什么会改变我的想法、最便宜的证伪检查、可证伪条件。
 - **★分档执行，别对小改也跑全套**：Light（请求清楚、改动小：说明假设、动手、有便宜检查就查）/ Standard（功能、修 bug、设计选择）/ Deep（架构、安全、数据丢失、意图模糊：≥3 个假设 + 更强检查）。→ 判据：**流程成本要跟决策的可逆性和爆炸半径挂钩**——给改文案套三层假设评审，是把注意力从真风险上挪走。→ **提升层**：工作流。触发词：Light/Standard/Deep、按风险分档、别对小改跑全套。
+
+## r1102B · 设计评审要"隔"：评审者拿不到起草时的对话，只拿文档与被引源材料；拿不到独立上下文就停（来源：raw.githubusercontent.com/google/elephant-goldfish-model/main/README.md 11,051B `591f3d4c38a8`，2026-12-05 r1102B 一手 raw 实拉；逐串命中 `Goldfish reviewers examine the draft and referenced source material without the earlier conversation, helping expose unstated assumptions and blind spots` / `Goldfish reviews require fresh subagent contexts. If your agent cannot create them, EGM stops the review.` / `Each stage writes its findings to a report file, starting with \`zoom_out_report.md\`` / `Read the report, then choose whether to continue to the next stage`）
+
+- **★自审的盲区不是"看得不够仔细"，而是"共享了起草时的隐含前提"：评审者必须拿不到那段对话，只拿成品与被引用的源材料**：原文把角色拆成两半——起草方持有项目上下文与先前决策，评审方只持有文档及其引用的材料，专门用来暴露**未言明的假设**。→ 判据：**"我刚写的我再读一遍"结构上不可能发现"我没写但以为写了"的东西**——因为那部分还在自己脑子里，读的时候会自动补全；隔离评审不是换个人，是**切断上下文通道**（新会话/子代理，不带草稿对话）。拿不到独立上下文时，正确动作是**停止评审并说明**，不是降级成自审。配套两条：评审**分阶段落成报告文件**（先出 `zoom_out_report.md`），人读完再决定继续/先改文档/暂停——避免一次性倒出几十条意见把人淹没；且"评审不替代测试与人的判断"要写在结论里。与 §r1102A 假闭环分工：那条管"证据来自谁"，本条管"评审者的信息面该多大"。
+- **提升层**：工作流（评审结构）/ 可复用 Skill（评审提示词）。触发词：上下文隔离评审、fresh reviewer、Goldfish、未言明假设、不能创建独立上下文就停、分阶段报告、zoom_out_report。
