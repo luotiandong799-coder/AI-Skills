@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.397.0
+version: 1.398.0
 module: KI
 modules: KI
 ---
@@ -1150,3 +1150,8 @@ modules: KI
 
 - **★技能头部写清"写于哪个上游版本"，正文维护一节 `Changed in X`，并声明"文档与安装代码冲突时以代码为准"**：上游 1.2.0 只改一行、1.3.0 又改一行，技能就把这两行单列出来。→ 判据：**技能与上游是两份会各自漂移的真相**——不写适配版本，用户无法判断"这个 API 到底还在不在"；不写变更节，升级后只能靠报错反推；不写"代码优先"，模型会拿过期文档硬套。这与 sa 的"文档版本漂移"同族但补了**冲突裁决方向**：不是含糊地"注意版本"，而是明确谁赢、赢在哪。→ **提升层**：可复用 Skill（版本契约）/ 工作流（升级核对）。触发词：适配版本、Changed in、代码为准、上游漂移、API 是否还在。
 - **★技能有没有用，要用"加载 vs 不加载"的成对盲测证明，且结论只覆盖被测的那一层**：26 题 × 52 臂，静态通过率 46.2% → 96.2%，同时自陈"门禁通过不代表业务端到端正确"。→ 判据：**自评"感觉好用"不构成证据**——同一批任务、同一判分口径、有/无技能两组对照，才说明提升来自技能而不是题目难度；同时必须写明提升的边界（静态规则层有效 ≠ 运行时正确），否则会把"过门禁"当成"功能对"。与 r1098C"正例+近邻负例测触发"分工：那条测**会不会被叫起来**，本条测**叫起来后干得好不好**。→ **提升层**：可复用 Skill（评测设计）/ 工作流（对照实验）。触发词：有/无对照、盲测、52 臂、加载与不加载、能力提升幅度、结论边界。
+
+## r1100B · 自动评分先划"排除区"，且只声明它真能测的维度（来源：raw.githubusercontent.com/lowlysre/yeet-yeerk-skill/main/README.md 4,456B `f54580550811`，2026-12-05 r1100B 一手 raw 实拉；逐串命中 `Each response is scored by regex for first-person pronouns, filler, apologies, and feelings` / `Code blocks and inline code are excluded from scoring` / `it test whether the rules work, not whether an agent auto-loads the skill` / `Regex scoring checks wording only, not tone or answer quality` / `3/12 pass without the skill, 12/12 with it`）
+
+- **★正则/关键词评分必须先排除代码块与行内代码，否则把代码里的 `I`、`sorry` 误计成文风问题**：该技能 12 题对照，无技能 3/12 通过、加技能 12/12。→ 判据：**评分器的假阳性会直接推翻结论**——一段讲解代码的文本天然含大量第一人称变量名与注释；先划排除区（代码块、行内代码、引用块），再统计，才算测的是"行文"而不是"代码里恰好有这个词"。→ **提升层**：工具（评分脚本）/ 可复用 Skill（rubric 排除区）。触发词：正则评分、排除代码块、行内代码、假阳性、12 题对照。
+- **★评测要自己声明覆盖边界：它测的是"规则生效"，不是"技能会被自动加载"，也不是"语气与答案质量"**：原文明确打分只查措辞、且技能文本是直接注入 prompt 的。→ 判据：**把"注入后有效"说成"安装后有效"是评测里最常见的一次越界**——两件事之间隔着自动加载与触发识别；报告里分别写清"已验证/未验证"，才不会拿一次 12/12 去承诺整条链路。与 r1099C"手动上下文≠原生调用"同族，本条落在**评测结论的作用域声明**。→ **提升层**：可复用 Skill（评测报告字段）/ 工作流（验证边界）。触发词：评测作用域、注入≠自动加载、只测措辞、未验证项单列。

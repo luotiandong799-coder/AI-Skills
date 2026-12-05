@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
-version: 2.510.0
+version: 2.511.0
 agent_created: true
 module: VI
 modules: VI
@@ -919,3 +919,8 @@ modules: VI
 - **★把"不报错但没效果"的坑做成清单，每条挂 `文件:行号`，让 agent 能核对而不是猜**：类名写错不产生 CSS、slot 内容永远不被绘制、`useCall` 返回 `null` 且无异常——三类失败都发生在"看起来写对了"的时候。→ 判据：**静默失败没有异常可抓，只能靠已知坑清单**；清单条目的可信度取决于能否指到源码位置，能指到就可核对、可随版本更新，指不到就退化成传言。这与"未抛异常不算通过"同族，本条补的是**把坑显式编目并锚到源码**。→ **提升层**：工具（坑清单）/ 可复用 Skill（gotcha 条目格式）。触发词：静默失败清单、不报错但没效果、file:line、slot 不绘制、返回 null 无异常。
 - **★给存量项目接门禁，第一次必须"封存历史告警"，只对本次改动新增的违规变红**：`--diff-base` 只查改动行，`init` 时把既有告警一次性封存。→ 判据：**老仓库第一次全量跑必然成百上千条红，团队的处理方式一定是把门禁关掉**——封存不是放水，是把"历史债"和"本次引入"分开计时；不封存的门禁等于一次性工具。→ **提升层**：工作流（增量门禁）/ 工具（基线快照）。触发词：封存存量告警、只查改动行、diff-base、第一次全红、门禁被关掉。
 - **★检查结果不是二值：引擎缺失/运行时未装必须显式给 `PARTIAL_PASS` 或 `SKIPPED_MISSING_RUNTIME`，并在 `strict` 档下失败**：`unknown` 在 `standard` 不阻断、在 `strict` 严格失败；端到端测试未安装时也要显式返回跳过原因。→ 判据：**"没装所以没查"和"查了通过"在日志里必须长得不一样**——把跳过折叠成绿色，等于用"没检查"冒充"检查过"；档位差异（l/g/s）要写清哪档把未知当失败。→ **提升层**：工具（结果状态词汇）/ 工作流（档位策略）。触发词：PARTIAL_PASS、SKIPPED_MISSING_RUNTIME、缺引擎、unknown 不阻断、strict 失败、跳过要留痕。
+
+## r1100B · 验证结论分"通过/可自动修/需人裁决"三态；项目自带阈值优先于工具档位（来源：raw.githubusercontent.com/hidekingerz/dokumi/main/README.md 2,991B `b8e5a6ce42b6`，2026-12-05 r1100B 一手 raw 实拉；逐串命中 `PASS / FIX / ESCALATE の判定` / `人向け・エージェント向けのレポートを出す` / `プロジェクトにカバレッジのしきい値があればそれに従い、なければ mode（standard / strict）で決まる` / `warning を PR 前に人へ確認させたいときは onWarning: ask`）
+
+- **★验证结论要三态：`PASS`（可放行）/ `FIX`（有明确修法，可自动改）/ `ESCALATE`（需要人判断），不要把"我不确定"塞进失败或通过**：同时输出人向报告与 agent 向报告两份。→ 判据：**二值判定会逼着验证者把"拿不准"归类**——归成失败就淹没真问题，归成通过就放走风险；`ESCALATE` 把不确定显式交回人，并附上"为什么我不能判"的证据；两份报告同源，人向版只做取舍，不许出现 agent 版没有的新结论。→ **提升层**：工作流（结论分级）/ 可复用 Skill（报告双视图）。触发词：PASS/FIX/ESCALATE、需人裁决、不确定不塞进二值、人向与机向报告。
+- **★严格度先看项目自己的阈值，再看工具档位；warning 是否阻断由 `onWarning: ask` 这类显式开关决定**：有覆盖率阈值就按项目的，没有才落到 `standard`/`strict`。→ 判据：**工具默认档不该覆盖项目既有标准**——团队已经把门槛写进配置，工具再用自己的 strict 去卡，只会造成"两套标准打架"；把"警告要不要拦"做成显式开关，比藏在档位里可解释。→ **提升层**：工作流（门禁优先级）/ 工具（配置合并次序）。触发词：项目阈值优先、mode standard/strict、onWarning ask、两套标准打架。
