@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.158.0
+version: 1.159.0
 module: CI
 modules: CI
 ---
@@ -588,3 +588,8 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★同一份改动要按"读者需要多少细节"分三档付费**：核心逻辑给完整 diff 与上下文；接线/集成压缩到"足以确认正确"；样板与机械改动**只给文件名和统计，不给 inline diff**（除非明确相关）。→ 判据：**把 200 行 import 重排逐行贴出来，花的是审阅者的注意力和你的输出 token 两份钱**；信息密度应随"这块会不会藏 bug"递减。
 - **★顺序也是预算**：把最贵的细节放在最前，读者在注意力最锋利时读完；否则前 20 个样板文件就把预算耗光，真正的改动被扫读。→ 判据：**输出预算不只是字数，还有读者的读取次序**。
 - **提升层**：工作流（分层呈现）/ 可复用 Skill（审查报告模板）。触发词：boilerplate summarize、no inline diffs、condensed diff、reviewer attention budget、core logic first。
+
+## r1102C · MCP 的账要分三处记：定义每次会话都付、答复体积没人量、instructions 会被截断；瘦身必须用真实任务复跑证明（来源：raw.githubusercontent.com/tonysafonov/mcp-diet/main/README.md 8,307B `0d1a6bfb6616`，2026-12-05 r1102C 一手 raw 实拉；逐串命中 `Definitions are paid on every request` / `A 71-tool server costs ~25k tokens before the user says anything` / `Answers are the cost nobody measures. The same 12-issue search returned 918 characters from one server and 27,785 from another` / `output schemas don't reach the model and are reported separately` / `whether they pass Claude Code's 4,096-character cut` / `269 auto-generated 'title' keys in input schemas (pydantic noise the model doesn't need)` / `"Smaller" is not "better" until an agent proves it. Every change here is checked by real runs, not just unit tests.` / `8 workflow tools plus one call_api escape hatch` / `help text moved into errors` / `references collapsed to display names and compact answers`）
+
+- **★MCP 成本分三处，必须分开量：①工具定义（name+description+schema，模型每次会话都看，71 工具≈24.8k token）②答复体积（同一问题的返回字符数可差 30 倍：918 vs 27,785）③server instructions（Claude Code 在 4,096 字符处截断，超了等于没有）**。→ 判据：**只优化第①处会得到"定义很瘦但每次回答灌爆窗口"的假瘦身**——答复是**每轮**成本，定义是**每会话**成本，量纲不同不能相加比较；`output schema` 会出现在 `tools/list` 里但不发给模型，把它算进模型侧预算会高估，反过来忽略它又会误判"服务端很轻"。同理，自动生成的 `title` 键、nullable union 是模型不需要的 schema 噪声。
+- **★瘦身套路是"少而通用 + 逃生口"：把 71 个按端点切分的工具收成 8 个工作流工具 + 1 个 `call_api` 逃生口；帮助文本从描述搬进错误信息（按需出现）；引用折叠成显示名；答复只回必要字段**；每改一步**重测**，最后**用真实任务在只挂这个 server 的 agent 里跑一遍**（工具调用数、错误数、token、成本），并对比开/关 tool search 两种情形。→ 判据：**"更小"在真实任务跑通前不算"更好"**——单测只证明代码没崩，不证明 agent 还能找到并正确使用这个工具（tool search 只靠名字和 instructions 检索，工具改名/删描述会直接让它消失）；验收要同时报**定义瘦了多少、答复瘦了多少、任务通过率有没有掉**。→ **提升层**：工具（MCP 计量与瘦身）/ 工作流（改后复跑）/ 可复用 Skill（服务端设计清单）。触发词：MCP 三处成本、定义常驻、答复体积、4,096 截断、output schema 不进模型、pydantic title 噪声、8 工作流工具 + call_api、help 进错误、真实任务复跑。

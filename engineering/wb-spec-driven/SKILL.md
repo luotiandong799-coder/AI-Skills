@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清、长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
-version: 1.157.0
+version: 1.158.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -617,3 +617,8 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 ## r1099C · 强制项与优先项分列、逐条挂证据；缺证据写 gap，不给伪量化匹配分（来源：raw.githubusercontent.com/timomc/candidacykit/main/README.md 10,271B `a505a0bc31d2`，2026-12-05 r1099C 一手 raw 实拉；逐串命中 `distinguish mandatory from preferred requirements, and identify gaps without inventing fit scores` / `express what your experience supports without inventing achievements, qualifications or results` / `reports applicable checks, missing evidence and limitations`）
 
 - **★需求先分"强制 / 优先"两列，再逐条映射到已有证据；映射不上就写 gap，禁止用"匹配度 85%"这类伪量化代替判断**。→ 判据：**一个总分会把"缺一项强制条件"淹没在平均分里**——强制项缺就是不合格，优先项缺只是减分；伪精确的数字还会诱导人相信一个没有依据的结论。产出里同时给"适用检查 / 缺失证据 / 局限"三行审查记录。→ **提升层**：工作流（需求映射）/ 可复用 Skill（评估记录）。触发词：强制项优先项、逐条挂证据、缺证据写 gap、伪量化匹配分、审查记录三行。
+
+## r1102C · 把 PRD 当"不可信输入"：先出就绪裁决再动笔；推断必须挂 [ASSUMPTION]；高风险选择要两次带数字的反驳（来源：raw.githubusercontent.com/heyncth/prd-to-spec-skill/main/README.md 5,817B `28643797fbcf`，2026-12-05 r1102C 一手 raw 实拉；逐串命中 `treat the PRD as untrusted input` / `classify every claim, restate your understanding with worked examples, grill gaps in risk order, and emit a Ready / Ready-with-assumptions / Not-ready verdict before anything is generated` / `One numbered question round with recommended answers; two-round pushback on risky choices` / `the agent must disagree with you — twice, with numbers — before obeying a risky choice` / `[ASSUMPTION] tags: anything the agent inferred but you never confirmed is visibly tagged until you confirm. No silent fabrication.`）
+
+- **★需求文档是"待核的主张集合"，不是事实：动笔生成任何文档之前先给三档裁决——Ready / Ready-with-assumptions / Not-ready**：逐条分类主张（可验证/需澄清/自相矛盾），用自己的话加**worked example** 复述理解，按风险顺序追问，再裁决。→ 判据：**"PRD 写了"和"需求成立了"是两件事**——直接照着写会把文档里的空白、矛盾、一厢情愿原样放大成规格；三档裁决的价值是**让"现在能不能开工"成为一个显式输出**，而不是写着写着才发现地基是空的。`Not-ready` 时必须停下补料，不许"先写个初稿看看"。配套：**一轮编号提问 + 每条附推荐答案**（降低回答成本），**风险项要两轮带数字的反驳**才允许执行——不是礼貌地确认一次。
+- **★凡"我推断但你没确认"的内容，一律挂 `[ASSUMPTION]` 标签，直到用户逐条确认才摘掉**：标签是可见的欠账，不是免责声明。→ 判据：**隐式补全是最难事后发现的错误**——模型把"应该有个登录页"写进规格，读者会以为这是需求方说的；挂标签把"谁该确认"钉在纸面上，也让复核能只扫标签而不必重读全文。与 §稳定短 ID 分工：ID 管"改动影响哪些下游"，标签管"哪句话还没有主人"。→ **提升层**：工作流（生成前置闸）/ 可复用 Skill（需求接收模板）。触发词：PRD 不可信输入、就绪裁决、Ready-with-assumptions、Not-ready、worked example、一轮编号提问、两轮带数字反驳、ASSUMPTION 标签、不许静默补全。
