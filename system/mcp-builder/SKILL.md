@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.56.0
+version: 1.57.0
 module: OI
 modules: OI
 ---
@@ -716,3 +716,27 @@ Load these resources as needed during development:
 - **★`resources/read` 与 `prompts/get` 都可返回 `InputRequiredResult` 走多轮往返**：重试要带 `inputResponses`，服务端给了 `requestState` 也要原样带回。→ 判据：把"需要补授权/补路径"设计成错误码，客户端只能整次重来；设计成输入请求才能原地续跑。
 - **★列表集合只随"每请求授权"变化，不随连接状态变化**：`resources/list` / `prompts/list` 的集合 MAY 为空、MAY 随时间变，但 MUST NOT 随连接或同连接其他请求变化；按 scope 裁剪必须走每次请求携带的凭据。→ 判据：把"这次会话里发生过什么"当成增删资源的依据，直接违反规范；`cacheScope: private` 的结果不得跨授权上下文复用。
 - **提升层**：工具（资源契约）/ 安全边界（读取权归属）。触发词：-32602、-32002、empty contents、resource not found、https scheme、custom URI scheme、InputRequiredResult、requestState、per-request credentials。
+
+## r1112B · 分页游标四条硬规矩：不透明、空串合法、缺 nextCursor 才是结束、坏游标 -32602（来源：modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination 全文，2026-12-05 实拉）
+
+- **★游标是 opaque token，客户端 MUST NOT 解析、改写或按值判断**：唯一允许的判断是"有没有给非 null 值"；**空字符串是合法游标，MUST NOT 当作结束**。→ 判据：把 cursor 当 base64/页码去 decode 或做边界推断，服务端一换编码就断；按 `if(cursor)` 判空会把空串游标吞成最后一页。
+- **★缺 `nextCursor` 才是结束，页大小由服务端定**：客户端 MUST NOT 假设固定页大小，SHOULD 同时支持分页与非分页流。→ 判据：按"返回条数 < pageSize"判结束，在服务端动态调页时会提前截断。
+- **★非法游标 SHOULD 回 `-32602`（Invalid params），不是 500**：服务端要稳定游标并优雅处理坏游标。→ 判据：坏游标回 500 会让客户端重试同一坏值；回参数错误才能让上层决定重头拉。
+- **★分页只覆盖四个 list 操作**：`resources/list`、`resources/templates/list`、`prompts/list`、`tools/list`；`resources/read` 不走游标。→ 判据：给 read 加分页参数属于自造协议，客户端不会传。
+- **提升层**：工具（分页契约）。触发词：opaque cursor、空字符串游标、nextCursor 缺失、page size、-32602、resources/templates/list、tools/list。
+
+## r1112B · 参数补全要带"已解析参数"当上下文，单次最多 100 条并给 hasMore（来源：modelcontextprotocol.io/specification/2026-07-28/server/utilities/completion 全文，2026-12-05 实拉）
+
+- **★`completion/complete` 的 `context.arguments` 要带前面已填好的参数**：补全第二个参数时把 `language: python` 传进去，服务端才能把 `fla` 收窄成 `flask`。→ 判据：只传当前正在输入的字段，等于让服务端在真空里猜；多参数表单的补全质量取决于上下文传递。
+- **★单次响应最多 100 条，配 `total` 与 `hasMore`**：服务端按相关性排序、可做模糊匹配、必须限流；客户端应 debounce、可缓存、能处理缺失/部分结果。→ 判据：一次把上万候选灌回客户端，既超限也压垮下拉框；hasMore 才能支持"继续输入再收窄"。
+- **★引用分两类**：`ref/prompt`（按名字补 prompt 参数）与 `ref/resource`（按 URI 或 URI 模板补资源参数）。→ 判据：把资源补全塞进 prompt 引用，客户端取不到 uriTemplate 语义。
+- **★补全也要防信息泄露**：MUST 校验输入、限流、控制敏感建议的可见性，防止用补全探测未授权数据。→ 判据：补全接口常被当"轻量查询"漏掉鉴权，实际它能枚举出资源名与参数值。
+- **提升层**：工具（补全接口）/ 安全边界（建议面泄露）。触发词：completion/complete、context.arguments、ref/prompt、ref/resource、100 values、hasMore、debounce、补全枚举泄露。
+
+## r1112B · 传输只是绑定：本版服务端不反向发 RPC，"再问一次"折成 input_required；取消按绑定各表（来源：modelcontextprotocol.io/specification/2026-07-28/basic/transports 全文，2026-12-05 实拉）
+
+- **★消息方向是单向请求模型**：只有客户端发 request/notification、服务端回 response/notification；**服务端不发起 JSON-RPC 请求，客户端不发 JSON-RPC 响应**。→ 判据：需要"服务端再问用户一次"时，不能设计反向 RPC，要折成响应里的 `input_required` 多轮往返；旧版 `initialize` 会话与反向请求属于兼容分支，不是新设计选项。
+- **★取消由绑定定义，协议语义一致**：stdio 发 `notifications/cancelled`，Streamable HTTP 直接关闭该请求的响应流。→ 判据：在 HTTP 上等一个"取消通知"永远等不到；客户端断开流就是取消信号，服务端要把断流当终止而不是继续跑。
+- **★自定义传输 MUST 保留 JSON-RPC 格式、消息模式与逐请求元数据**；跑在可靠双向字节流上的（Unix socket/TCP）SHOULD 直接复用 stdio 的换行分帧，只有进程生命周期规则是 stdio 专属。→ 判据：自定义传输只该换"怎么送"，不该换"送什么"；重造一套分帧只会丢元数据与取消语义。
+- **★body 是元数据真源，头部镜像只给中间层看**：绑定可把 `_meta` 镜像进 HTTP 头，但 body 仍是 source of truth，镜像绑定必须定义不一致时如何拒绝。→ 判据：网关按头部路由、服务端按 body 执行时，两边不一致就是绕过鉴权的缝。
+- **提升层**：工具（传输绑定）/ 安全边界（元数据真源）。触发词：servers do not initiate requests、input_required、notifications/cancelled、close response stream、custom transport、stdio framing、body is source of truth、header mirror mismatch。
