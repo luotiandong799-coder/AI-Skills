@@ -58,3 +58,11 @@ python dsh_sync.py            # 同步 AGENTS.md 到 ~/.dsh/AGENTS.md + 打印�
 python dsh_sync.py --check    # 只检查，漂移/重名/遮蔽即 exit 1（可挂巡检）
 ```
 口径：DSH 技能根优先级 project-dsh 100 > project-agents 200 > custom 300 > user-dsh 400 > user-agents 500 > bundled 600；本机 customSkillDirs 指向 `D:\腾讯AI\skills` 的 8 类目录，与 WB 共用同一物理源。
+
+**decision_model.py** — 千问 Token Plan 决策模型封装（2026-12-05 接入，`/compatible-mode/v1/systemone`）：
+```
+python decision_model.py --items a.txt --criteria '{"pass":"正常讨论","spam":"广告导流"}'   # 多条并行二分类
+python decision_model.py --json '{"state":...,"questions":...}'                        # 完整请求体
+python decision_model.py --file req.json --raw                                         # 原样返回
+```
+口径：输出 choice / confidence / probabilities，无自然语言包裹；一次请求可混合 choice / noul / score。**不进 models.json**——返回结构非 OpenAI chat 协议，聊天客户端不兼容。实测 3 条判定 ≈148ms、423 tokens。

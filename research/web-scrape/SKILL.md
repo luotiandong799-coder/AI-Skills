@@ -16,8 +16,9 @@ modules: KI,OI
 | 平台内容（小红书 / 推特 / B站 / V2EX / Reddit / LinkedIn / YouTube / 雪球） | `agent-reach`（平台路由 + 登录态后端） |
 | 全网调研（多平台并行收集再汇总） | `agent-reach` |
 | 需要打开页面、点选、填表、复用登录态 | `browser-automation` |
+| 本地引擎被反爬 / 要用服务端清洗正文 / 要消耗百炼「网页解析 MCP」额度 / 批量打满解析次数 | `bailian-mcp`（`WebFetch` MCP 直连 + `scripts/mcp-burn.mjs`，正文只落盘） |
 
-一句话：**本技能是「抓取引擎」，`agent-reach` 是「平台路由器」。**
+一句话：**本技能是「抓取引擎」，`agent-reach` 是「平台路由器」，`bailian-mcp` 是「云端替代通道」。**
 
 ## 一、输出格式（`--format`）
 
