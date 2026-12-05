@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.392.0
+version: 1.393.0
 module: KI
 modules: KI
 ---
@@ -1125,3 +1125,8 @@ modules: KI
 - **★缺前置决策产物时，输出必须自标草稿并禁止当成品交付**：`If no direction exists, the agent labels the output DRAFT (NO DESIGN.MD) and does not present it as shippable`。→ 判据：**"没定方向"不是交付状态，"草稿"才是**；标记要写进产物本身（标题/文件头），不能只在聊天里说一句；**没有判定标准时也可以产出，但不能声称合格**——与报告三段的"没验证什么"同向，区别是本条管"前置输入缺失"。
 - **★多通道发布要版本锁步，并用发布守卫在产物版本落后时直接失败；校验对象是构建产物不是 checkout**：`all three are on 1.2.2`（git/PyPI/npm 三通道同版）；`that release commit left SKILL.md's version behind, the publish guard refused`；`Both packaged artifacts are verified against the built artifact, not a checkout`。→ 判据：**通道各发各的版本，用户拿到的就不是你测过的那份**；**版本落后必须是硬失败不是警告**（警告会被忽略）；**验构建产物**——checkout 里对，打包后可能少文件或版本没同步。
 - **提升层**：可复用 Skill（规则集中与子技能引用）/ 工具（版本锁步与发布守卫）/ 工作流（草稿标记）。触发词：规则 ID 集中、子技能只引用、局部规则漂移、空号引用、DRAFT NO DESIGN、前置决策缺失、不许当成品、三通道锁步、发布守卫拒绝、验构建产物不验 checkout。
+
+## r1097B · 常驻成本设成机检常数防"爬回来"，技能必须各带一个通过与一个失败的示例（来源：Rezkymaulanaidh/rezky-agent-skill README 12,635B `9a0cc9fc0518`，2026-12-05 r1097B 一手 raw 实拉；逐串命中 ``SKILL.md` is capped at 10.5 KB and its description at 600 characters, both enforced by the validator, so the always-loaded cost cannot creep back` / `a passing worked example, and `examples/gate-fail-note.md` shows a failing gate and the fix loop` / `orphaned reference files` / `Load only the active task's references, at the phase that needs them`）
+
+- **★常驻加载成本要单独设成机检常数，防止每次迭代把它悄悄加回来**：SKILL.md 正文与 description 各设字节上限，由校验器在 CI 里硬拦；引用文件做孤儿检查（存在但没人引用的 reference 就是白占体积）。→ 判据：**"这次只加两句"是最常见的预算泄漏方式**，没有机检就会一路涨回去；按阶段加载的 reference 不计入常驻。→ **提升层**：工具（校验器）/ 可复用 Skill。触发词：常驻成本、always-loaded、字节上限、孤儿引用、爬回来。
+- **★技能仓库要给一正一反两个样例：一个过闸、一个失败并走完修复循环**：只给通过样例，读者不知道判据的边界在哪；失败样例要展示"卡在哪条、怎么修、修完怎么复验"。→ 判据：**判据没被反例演示过，等于没定义**；样例同时是回归测试的输入。→ **提升层**：可复用 Skill。触发词：正反样例、失败示例、修复循环演示。

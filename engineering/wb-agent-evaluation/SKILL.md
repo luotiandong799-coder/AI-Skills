@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.178.0
+version: 1.179.0
 module: VI
 modules: VI
 ---
@@ -443,3 +443,9 @@ modules: VI
 - **★"阈值拒绝收敛"不是保守，是默认参数未校准的证据**：`including the scenario where the thresholds refuse to collapse, the clearest evidence they are uncalibrated defaults`。→ 判据：**跑边界输入**——该收敛时不收敛、该拒绝时不拒绝，两者都说明阈值不可信；**别把"系统很谨慎"当作准确率**；阈值要能用已知答案的样本反推，而不是凭感觉设一个数。
 - **★迭代改进要用同一冻结输入与同一评测器：把"没退化的通过数"与"新增的改进量"分开报**：`Three separate fresh builder contexts received the same frozen shipping input and ordinary briefs`；`The refined queue passes the unchanged 11/11 shared task evaluator. At 390 px, doubled text stays within 390 px, compared with 545 px in the first delivered output`。→ 判据：**换评测器就换掉了尺子，改进量不可比**；**"仍通过 11/11"证明没退化，"390 vs 545 px"证明有改进**——两句话缺一，读者只能信一半；首次交付与后续微调的测量要分开存档，别把后测写成前测。
 - **提升层**：模型（假设管理）/ 工作流（校准与迭代计量）。触发词：多假设并行、可证伪条件、复活分支、最后才收敛、阈值拒绝收敛、未校准默认值、边界输入、冻结输入、同一评测器、11/11 没退化、改进量分开报。
+
+## r1097B · 四态结论要有"非劣"和"不确定"出口、A/A 先测噪声底、多重比较与顺序停止（来源：raw.githubusercontent.com/otaviobarros/seatrial/main/README.md 37,234B（本轮 seed 命中的 README 实拉，含 516 行分页）, 2026-12-05 r1097B 一手 raw 实拉；逐串命中 `reports `improved`, `non-inferior`, `regressed`, or `inconclusive`` / `the same arm twice measures the noise floor` / `a case that still gets `improved` or `regressed` is `noisy`` / `Holm or Benjamini-Hochberg correction, sequential stopping, a pooled verdict per skill, and an A/A noise floor` / `--pilot with `--sequential`: one trial per arm and host first, then the projected cost; stops when above `--max-cost-usd`` / `exits 4 on a regression`）
+
+- **★结论至少四态：improved / non-inferior / regressed / inconclusive**：简化或换便宜模型时判据是"不显著变差（非劣）"，不是"必须更好"；证据不足必须允许 inconclusive，出口码只对 regression 报警。→ 判据：**只有"更好/没更好"两态，会把所有中性结果误判成失败，逼着人放弃简化**。→ **提升层**：模型（判定口径）/ 工作流。触发词：非劣、四态结论、inconclusive、fail-on-regression。
+- **★先跑 A/A 测噪声底，再做多重比较校正与顺序停止**：同一设置跑两臂，A/A 里仍报 improved/regressed 的用例直接标 `noisy`，其后的差异不得当结论；多条断言同时比要用 Holm 或 BH 校正；顺序停止必须预先声明检查点（如 5、10 次），不能"看到显著就停"。→ 判据：**差异跨不出噪声底就是没差异**；边跑边看再停会系统性放大假阳性。→ **提升层**：工作流（评测统计）/ 工具。触发词：A/A、噪声底、Holm、顺序停止、noisy。
+- **★先 pilot 估总价，再按 max-cost 熔断**：每个 arm 先跑一例估全程花费，超预算即停或改设计。→ 判据：**评测预算要事前封顶，不是跑完再心疼**；成本未知的对比实验不该直接全量开跑。→ **提升层**：工作流。触发词：pilot、max-cost、评测预算封顶。
