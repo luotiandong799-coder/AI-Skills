@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.179.0
+version: 1.180.0
 module: VI
 modules: VI
 ---
@@ -449,3 +449,8 @@ modules: VI
 - **★结论至少四态：improved / non-inferior / regressed / inconclusive**：简化或换便宜模型时判据是"不显著变差（非劣）"，不是"必须更好"；证据不足必须允许 inconclusive，出口码只对 regression 报警。→ 判据：**只有"更好/没更好"两态，会把所有中性结果误判成失败，逼着人放弃简化**。→ **提升层**：模型（判定口径）/ 工作流。触发词：非劣、四态结论、inconclusive、fail-on-regression。
 - **★先跑 A/A 测噪声底，再做多重比较校正与顺序停止**：同一设置跑两臂，A/A 里仍报 improved/regressed 的用例直接标 `noisy`，其后的差异不得当结论；多条断言同时比要用 Holm 或 BH 校正；顺序停止必须预先声明检查点（如 5、10 次），不能"看到显著就停"。→ 判据：**差异跨不出噪声底就是没差异**；边跑边看再停会系统性放大假阳性。→ **提升层**：工作流（评测统计）/ 工具。触发词：A/A、噪声底、Holm、顺序停止、noisy。
 - **★先 pilot 估总价，再按 max-cost 熔断**：每个 arm 先跑一例估全程花费，超预算即停或改设计。→ 判据：**评测预算要事前封顶，不是跑完再心疼**；成本未知的对比实验不该直接全量开跑。→ **提升层**：工作流。触发词：pilot、max-cost、评测预算封顶。
+
+## r1097C · 离线重放用"录制好的判定"，检测不调模型不联网，只判自己不监控活体（来源：david-engelmann/westering README 13,531B（本轮 raw 实拉）, 2026-12-05 r1097C；逐串命中 `It reads recorded traces of agent work` / `Plays back recorded severity and recovery answers from fixture files` / `does not: Call a model or the network` / `Detect ... Decide with a model whether a stall happened` 的否定列 / `Westering does not: Watch or touch a live agent or fleet`）
+
+- **★判定用录好的答案做 fixture，检测器本身不调模型、不联网**：把"严重度/是否恢复"的判定结果录成 fixture，重放时只做比对，保证同一轨迹每次得到同一结论。→ 判据：**判定通道一旦引入模型或网络，复现性就没了**；要改判定，改 fixture 而不是改运行时。→ **提升层**：工具 / 工作流。触发词：录制判定、fixture、不调模型、不联网。
+- **★工具只判自己那一层，不越界去监控活体或替人做救援记录**：它读已落盘的轨迹，不监听正在跑的 agent；"只有人能做的救援"由别的工具记录。→ 判据：**职责边界写进"不做什么"清单**，比写在"做什么"里更有效；越界监控会引入权限与实时性问题，且让结论无法离线复核。→ **提升层**：工作流。触发词：不监控活体、职责边界、不写人类救援记录。
