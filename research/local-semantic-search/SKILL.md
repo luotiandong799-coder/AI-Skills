@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.4.0
+version: 1.5.0
 module: KI
 modules: KI
 ---
@@ -125,3 +125,39 @@ modules: KI
 
 - **判重：`HyDE`/`假设文档` 在 KI 本体 0；豆包自留地 `wb-context-compressor` 有 query transformation 提及（WB 0 落地异命题）；与 §四分块、§五 RRF 分工不复用。**
 - **来源与诚信**：https://arxiv.org/html/2212.10496（Gao/Ma/Lin/Callan，arXiv:2212.10496，v1 2022-12-20，WebFetch 200 逐字：零样本生成假设文档/Contriever 编码/假文档含错误细节/dense bottleneck 过滤/无需相关性监督）; https://aclanthology.org/2023.acl-long.99/（ACL 2023 pp.1762-1777，WebFetch 200 逐字：文档为 fake 含幻觉/向量定位语料邻域/与 generative retrieval 的区别）。arXiv PDF 非文本已改 HTML；「no relevance feedback」「semantic gap」非论文原词，按原词表述。 逐字全文与判非见 `references/r796G_HyDE.md`。
+
+## r1116C · 多 agent 共享检索层：一库一编码器、隔离三档、过滤同查、幂等写入、回传带度量（2026-12-06 实拉）
+
+> 定位：本节管「多个 agent 共用一个向量库时怎么不互相污染、不互相误导」。与 §三安全边界分工：那条管**能不能扫**；本节管**扫到了谁的、分数能不能比**。与 §五 RRF 分工：那条给跨路融合公式，本节给「哪些结果根本不该进同一个排序」。
+
+**C1 · 一个 collection 只绑一套编码器；换模型=换库**
+Chroma 的 `embedding_function` 在**创建 collection 时**绑定（默认 sentence-transformer，也可指定 OpenAI 或置 `None` 由调用方直接给向量）；一旦以 `None` 建库，后续 add/query 都必须自己提供向量。Qdrant 的 `size`（维度）与 `distance`（Cosine/Dot/Euclid）同样是**建集合时写死的参数**。
+- 判据：`embedding_model + 维度 + 距离函数` 三者任一不同，就必须是**另一个 collection**（或 Qdrant 的另一个 named vector）；混在同一库里，新写入的向量与旧向量不可比，查询还大概率用错编码器。
+- 判据：把这三项写进 collection metadata（Chroma 支持 `metadata={description, created, ...}`），多 agent 接入时先读 metadata 再决定用哪个编码器，不靠口头约定。
+- 反例：A agent 用本地小模型、B agent 用云端 API，写进同一个库 → 检索结果看似正常、实际全是噪声。
+
+**C2 · 隔离分三档，按租户数与隔离强度选，不要默认"一人一库"**
+Qdrant 官方口径：多数情况应**只用单 collection + payload 分区（multitenancy）**；只有在**用户数有限且需要隔离**时才建多个 collection，因为大量 collection 会带来资源开销。进阶做法是把 HNSW 的 `m` 设为 0、`payload_m` 设为 16，**只为每个 group 建索引**，避免全局索引在频繁写入下成为瓶颈；代价是**不带 group 过滤的全局查询会变慢**（要扫所有组）。
+- 三档判据：① **payload 分区**（默认，租户多、要共享一套索引）；② **多 collection**（租户少、要物理隔离/独立配额/独立删除）；③ **每租户独立索引**（写入极频繁且查询几乎总带租户条件）。
+- 判据：选第③档就必须接受「跨租户全局检索变慢」，不能既想省写入又想全局快。
+- 反例：给每个用户建一个 collection，几百个库之后元数据管理、备份、重建全部失控。
+
+**C3 · 过滤必须和召回在同一次查询里，不能"先取 top-k 再在应用层筛"**
+Qdrant 的 multitenancy 流程明确要求：写入时给每个点打 `group_id`，**检索时用 filter 带上 group_id**；否则跨租户召回。同时应为该字段建 keyword payload index，否则过滤退化为扫描。Qdrant 的 filter 支持 `must` / `must_not` ，条件按 AND 组合，且**可递归嵌套**。
+- 判据：所有查询入口强制注入租户/权限过滤，且**过滤与向量检索是同一个请求**；先取 top-k 再在应用层剔除，会把本该属于你的结果挤出候选集（top-k 被别人的数据占满）。
+- 判据：权限维度（部门/密级/项目）与租户维度分开建索引字段；`must_not` 用于排除（如已删除、密级不足），嵌套 filter 用于表达「(A 且 B) 或 非 C」这类组合。
+- 反例：多 agent 共用一个库、只有一个 agent 记得加过滤 → 其余 agent 静默越权。
+
+**C4 · 并发写入要幂等：get_or_create + 内容哈希 ID，不是每次 create**
+Chroma 的 collection 名在库内**必须唯一**，重复 create 会**抛异常**；`get_or_create_collection` 则是「存在就返回、不存在才建」，且传入参数在已存在时被忽略。collection 名还有硬规则：3–512 字符、首尾必须是小写字母或数字、中间可有 `.`/`-`/`_`、不得含连续两个点、不得是合法 IP。
+- 判据：多 agent 同时初始化知识库时统一走 `get_or_create`；写入用**内容哈希（或 doc_id+版本）作主键做 upsert**，这样重跑、重试、两个 agent 抓到同一篇资料都不会产生重复条目。
+- 判据：库名做正则校验后再用；脏名会导致「以为在写老库、其实建了新库」，且不报错。
+- 反例：每个 agent 启动时 `create_collection` → 第二个 agent 直接异常退出，或各自建了带后缀的库，检索面被割裂。
+
+**C5 · 入库补上下文元数据，回传带度量与来源；跨库不比原始分数**
+LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**自身缺上下文**，无法与相似块区分；用 `TitleExtractor` / `SummaryExtractor` / `KeywordsExtractor` / `EntityExtractor` 等把标题、前后段摘要、关键词、实体补进每个节点的 metadata，检索与生成才有消歧依据。另一侧，分数含义依赖度量：Cosine/Dot/Euclid 的分数量纲不同，不同库、不同编码器的分数**不可直接比较**。
+- 判据：写库时至少补 `title / section_summary / keywords`，并为每块保留 `doc_id + offset`；多 agent 共享时，块级元数据是判断「这块属于谁的哪份文档」的唯一依据。
+- 判据：检索回传结构固定为 `{doc_id, chunk_id, score, metric, collection, embedding_model, ingested_at}`；跨库汇总先归一到同一度量，或直接改走 §五 的秩融合（RRF），**不要拿两个库的原始余弦值排序**。
+- 反例：把不同库的 score 直接混排 → 某库因为度量尺度天然偏高而永远霸榜。
+
+来源：Chroma《Manage Collections》（embedding function 绑定、`get_or_create_collection`、命名规则、collection metadata）；Qdrant《Configure Multitenancy》（单 collection + payload 分区、`m=0`/`payload_m` 权衡、全局查询变慢）；Qdrant《Filtering》（`must`/`must_not`、AND 组合、可递归嵌套）；Qdrant《Collections》（`size`/`distance` 为建集合参数）；LlamaIndex《Metadata Extraction》（Title/Summary/Keyword/Entity 抽取器与块级消歧）。
