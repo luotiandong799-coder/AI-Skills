@@ -6,7 +6,7 @@ description: 用于直接改写、润色或优化简历内容。当用户要求�
 description_zh: 用于直接改写、润色或优化简历内容。当用户要求「优化简历」「改写简历」「润色简历」「帮我写简历」「生成优化版简历」「把这段经历写得更好」，或上传整份简历并要求产出修改后的版本时触发。支持复现简历「AI 帮你写」两阶段追问与优化交互；整份优化固定生成 HTML 和 PDF，单字段优化只返回该字段。仅负责内容创作和改写，不执行整份简历诊断、问题清单或 6 维评分；用户仅要求分析问题、评审或打分时，本技能不覆盖该范围，直接说明并询问是否改走内容改写。
 description_en: Use when the user asks to directly rewrite, polish, optimize, or create resume content, including requests such as "optimize my resume", "rewrite my resume", "polish this experience", "help write my resume", or generating a revised version from an uploaded resume. It supports the two-stage ask-and-optimize interaction. Full-resume optimization must produce HTML and PDF, while single-field optimization returns only the revised field. This skill creates or rewrites content but does not perform comprehensive diagnosis, issue reporting, or six-dimension scoring. If the user only asks for analysis, review, feedback, or scoring, state clearly that this skill does not cover that scope and ask whether to proceed with content rewriting instead.
 category: 求职招聘
-version: 2.0.1
+version: 2.1.0
 author: wangtengfei
 agent_created: true
 module: KI
@@ -184,3 +184,9 @@ modules: KI,TI
 ## 内部映射边界
 
 后端 Java、接口、Nacos、PromptId 来源和影响分析不属于本 Skill。维护人员需要这些信息时，阅读 goffer 的 `openspec/changes/refactor-resume-ai-help-skill/` 和 `explore-resume-ai-help/`；不要把它们加入学员执行流程。
+
+## r1106C · 按 JD 匹配前先验"岗位还在招"，并用门槛分先判该不该投（来源：raw.githubusercontent.com/career-ops-hq/career-ops/main/README.md 46,928B `9e503b8f7a54`，2026-12-05 r1106C 一手 raw 实拉；逐串命中 `It checks that the posting is still live before you write a word` / `It scores the role against your real CV and tells you to skip a weak fit. You can override it` / `Push you to apply below 4.0/5`）
+- **★先探活再动笔**：接到 JD 链接/岗位号时，先确认岗位仍开放（页面可访问且仍在招），再写任何材料；探不到就标"岗位状态未核实"，不能默认在招——为已关闭岗位定制简历是纯浪费，还会把过期 JD 的关键词写进简历。
+- **★先给匹配度分，再决定投入**：按"硬性门槛（学历/地点/经验年限）→ 核心职责覆盖 → 加分项"三层打分（5 分制），低于 4 分先建议不投并说明差在哪；用户坚持要投时可以覆盖，但**覆盖事实要写进交付说明**，别让低匹配稿看起来像推荐稿。
+- 与 §常见错误"没有 JD 就阻塞所有优化"分工：那条管"JD 缺失不是卡点"，本条管"JD 有了先判真伪与值不值得投"。
+- **提升层**：工作流（求职投递的前置闸门）。
