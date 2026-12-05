@@ -51,3 +51,10 @@ python execution_intelligence.py run     edg.json facts.json [--apply] [--write-
 python execution_intelligence.py stats   certs.jsonl
 python execution_intelligence.py schema
 ```
+
+**dsh_sync.py** — DSH(DeepSeek Harness) 与 WorkBuddy 指令/技能一致性（2026-12-05 接入）：
+```
+python dsh_sync.py            # 同步 AGENTS.md 到 ~/.dsh/AGENTS.md + 打印技能一致性
+python dsh_sync.py --check    # 只检查，漂移/重名/遮蔽即 exit 1（可挂巡检）
+```
+口径：DSH 技能根优先级 project-dsh 100 > project-agents 200 > custom 300 > user-dsh 400 > user-agents 500 > bundled 600；本机 customSkillDirs 指向 `D:\腾讯AI\skills` 的 8 类目录，与 WB 共用同一物理源。
