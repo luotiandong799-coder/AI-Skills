@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.33.0
+version: 1.34.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -367,3 +367,10 @@ modules: PI
 - **★任何 WebGL 都要有预算与兜底**：同时存在的 WebGL 上下文设上限（原文 4 个），手机端给静态图替代，`prefers-reduced-motion` 下关动效——"炫"不能以低端机白屏或眩晕为代价。
 - 与 §r1075A 设计系统六格分工：那条定"这套页面该长什么样"，本条定"动效与特效的准入与降级"。
 - **提升层**：模型（品类→特效映射）/ 工作流（降级兜底检查）。
+
+## r1107C · 一页式解释器：结论先行、每面板只答一问、步骤贴着它讲的图；改稿以面板为单位（来源：raw.githubusercontent.com/tt-a1i/archify/main/README.md 44,501B `f3594a8827c5`，2026-12-05 r1107C 一手 raw 实拉；逐串命中 `the conclusion first, then one panel per question` / `Steps sit beside the diagram they walk through and light its parts as you read` / `Ask about any panel to get a follow-up your agent can use to revise just that panel`）
+- **★复杂答案不要塞进一张图**：先给结论与理由，再把内容拆成"一个面板回答一个问题"，面板内才放表/步骤/图；读者按需看，而不是被一张大图劝退。
+- **★步骤与图同步**：讲第几步，就在旁边的图上点亮对应节点/路径——文字与图不是两张皮，读到哪看到哪。
+- **★改稿的最小单位是面板**：用户只质疑某一块时，只重生成该面板并保留其余；整页重生成会把他没意见的部分也换掉，等于每改一次就重新验收一次。
+- 与 §r1106B 布局验收分工：那条管"排版别崩"，本条管"长答案的信息架构与修订粒度"。
+- **提升层**：工作流（富内容交付）/ 可复用 Skill（解释器骨架）。
