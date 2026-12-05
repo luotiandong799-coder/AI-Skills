@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.177.0
+version: 1.178.0
 module: VI
 modules: VI
 ---
@@ -436,3 +436,10 @@ modules: VI
 - **★能力不全时结论要封顶并显式标 NOT_RUN，不能拿单上下文冒充全通道**：`Browser surfaces operate in single-context 5-lens advisory mode (Key 1 and isolated Key 2 subagents = NOT_RUN, capped at DRIFTING -- REVISE)`。→ 判据：**每个结论等级要绑定"必须跑过哪些通道"**；缺通道就降级到建议级并在报告里写 `NOT_RUN`——**"没跑"与"跑过且通过"必须在同一行里能分开**。
 - **★基准要分两层植入缺陷，且校准时关掉 fail-fast**：`Inspect the intentionally sabotaged benchmark fixture (13 planted defects)`；`the benchmark report above runs Preset: full without fail-fast to calibrate all 6 planted Key 2 blockers`。→ 判据：**只植"第一层该抓"的缺陷，会掩盖第二层永远跑不到的事实**——校准下游通道时必须临时关掉短路；这与"验证器检出校准"互补：那条管"抓不抓得到"，本条管"下游有没有机会跑"。
 - **提升层**：工作流（检查编排/成本）/ 工具（切片与缓存）。触发词：两把钥匙、零 token 门、短路、KEY1_VERIFIED、切片按通道、常量索引、SKIPPED_CLEAN_CACHE、内容哈希缓存、只跑确定性门、NOT_RUN、结论封顶、fail-fast 校准时关掉。
+
+## r1096C · 多假设并行且各带可证伪条件、阈值拒绝收敛本身就是未校准的证据、迭代用同一冻结输入与同一评测器（来源：raw.githubusercontent.com/Furox-Art/quantum-reasoning-skill/main/README.md 21,184B `c6ea8fc2dd03` + raw.githubusercontent.com/susuky/productive-ui/main/README.md 7,578B `8ad0d0bd6e8f`，2026-12-05 r1096C 一手 raw 实拉）
+
+- **★多个真正不同的假设要同时存活，各自绑可证伪条件，新证据到达时可复活旧分支，最后才收敛**：`keeps several genuinely different hypotheses alive, tests each against evidence and tools, revives alternatives when new evidence arrives, and collapses to the best-supported answer only at the end`。→ 判据：**只留一条主线，等于在证据到齐前就把猜测当结论**；每个假设必须写"哪条观测会杀掉它"（杀不掉的是信念不是假设）；**收敛动作要留时间戳与依据**——"因为只有它还在"不算依据。
+- **★"阈值拒绝收敛"不是保守，是默认参数未校准的证据**：`including the scenario where the thresholds refuse to collapse, the clearest evidence they are uncalibrated defaults`。→ 判据：**跑边界输入**——该收敛时不收敛、该拒绝时不拒绝，两者都说明阈值不可信；**别把"系统很谨慎"当作准确率**；阈值要能用已知答案的样本反推，而不是凭感觉设一个数。
+- **★迭代改进要用同一冻结输入与同一评测器：把"没退化的通过数"与"新增的改进量"分开报**：`Three separate fresh builder contexts received the same frozen shipping input and ordinary briefs`；`The refined queue passes the unchanged 11/11 shared task evaluator. At 390 px, doubled text stays within 390 px, compared with 545 px in the first delivered output`。→ 判据：**换评测器就换掉了尺子，改进量不可比**；**"仍通过 11/11"证明没退化，"390 vs 545 px"证明有改进**——两句话缺一，读者只能信一半；首次交付与后续微调的测量要分开存档，别把后测写成前测。
+- **提升层**：模型（假设管理）/ 工作流（校准与迭代计量）。触发词：多假设并行、可证伪条件、复活分支、最后才收敛、阈值拒绝收敛、未校准默认值、边界输入、冻结输入、同一评测器、11/11 没退化、改进量分开报。

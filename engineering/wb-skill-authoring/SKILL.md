@@ -2,7 +2,7 @@
 name: wb-skill-authoring
 description: >-
   Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、promise settles、异步补话无效、声明位双语义、禁自动≠禁手动、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
-version: 1.391.0
+version: 1.392.0
 module: KI
 modules: KI
 ---
@@ -1118,3 +1118,10 @@ modules: KI
 - **★安装后要分验两件事：清单里报的版本/数量，与会话实际加载的数量，语义不同会打架**：`claude plugin list reports the version you actually have. details reports the version the marketplace is offering, reading the installed copy only when the two agree — so on its own it can show you 13 skills while your session loads 12.`；`both commands, not just the second`。→ 判据：**"目录里有 13 个"不等于"会话加载了 13 个"**——前者是磁盘状态，后者是运行时快照；两个数不一致时以运行时的为准，并把差异当故障查（同名遮蔽、缓存、插件未启用）。
 - **★配置模板要带"未配置"哨兵，未显式确认就拒绝运行；个人数据与代码分仓且不记录私有仓地址**：`set each file's owner_configured to true`、`make doctor`；`Your personal records live in a separate private repository`、`This repo never records your private repo URL or commit`；`If data/ already has files, the command refuses to overwrite them`。→ 判据：**示例阈值最危险的状态是"看起来像我的"**——`owner_configured=false` 让默认行为是拒绝而不是按示例跑；**私有路径不入公共仓**，日志与提交里都不留。
 - **提升层**：工具（检查器/退出码）/ 工作流（安装验收与配置哨兵）。触发词：脚本报事实模型作判断、无网络无遥测、退出码 0/1/2、accident net 不是安全边界、list 与 details 不一致、显示13实际12、owner_configured、未配置哨兵、拒绝覆盖、私有仓不入公共记录。
+
+## r1096C · 规则 ID 集中定义、子技能只引用；缺前置决策就标草稿且禁止当成品；三通道版本锁步与发布守卫（来源：raw.githubusercontent.com/mocasus/unprompted/main/README.md 17,425B `a6ebc6e8379a` + raw.githubusercontent.com/Furox-Art/quantum-reasoning-skill/main/README.md 21,184B `c6ea8fc2dd03`，2026-12-05 r1096C 一手 raw 实拉）
+
+- **★多技能共用一套规则时，规则 ID 集中定义，子技能只引用、不各自发明局部规则**：`67 checks. 6 contracts. 7 archetypes. One evidence gate.`；`Each subskill cites the same v4 rule IDs instead of inventing local rules`。→ 判据：**同一条规则在两个文件里各写一遍，改一处就漂移**；子技能只写"引用 R-xx + 本域怎么落地"，规则的判据与阈值留在唯一一份；**删规则也要在集中处删**，否则子技能引用到空号。
+- **★缺前置决策产物时，输出必须自标草稿并禁止当成品交付**：`If no direction exists, the agent labels the output DRAFT (NO DESIGN.MD) and does not present it as shippable`。→ 判据：**"没定方向"不是交付状态，"草稿"才是**；标记要写进产物本身（标题/文件头），不能只在聊天里说一句；**没有判定标准时也可以产出，但不能声称合格**——与报告三段的"没验证什么"同向，区别是本条管"前置输入缺失"。
+- **★多通道发布要版本锁步，并用发布守卫在产物版本落后时直接失败；校验对象是构建产物不是 checkout**：`all three are on 1.2.2`（git/PyPI/npm 三通道同版）；`that release commit left SKILL.md's version behind, the publish guard refused`；`Both packaged artifacts are verified against the built artifact, not a checkout`。→ 判据：**通道各发各的版本，用户拿到的就不是你测过的那份**；**版本落后必须是硬失败不是警告**（警告会被忽略）；**验构建产物**——checkout 里对，打包后可能少文件或版本没同步。
+- **提升层**：可复用 Skill（规则集中与子技能引用）/ 工具（版本锁步与发布守卫）/ 工作流（草稿标记）。触发词：规则 ID 集中、子技能只引用、局部规则漂移、空号引用、DRAFT NO DESIGN、前置决策缺失、不许当成品、三通道锁步、发布守卫拒绝、验构建产物不验 checkout。
