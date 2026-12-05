@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.75.0
+version: 1.76.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -798,3 +798,8 @@ modules: MI,KI
 
 - **★每条知识/结论都要有使用台账，至少四态：applied（有人读了并因此改了做法）/ falsified（有人依赖后发现有误或已过期）/ 无记录（没人用过）/ 所在区域被改动次数（它被读到的机会）**：→ 判据：**"写过"不等于"有用"**——无记录有两种完全相反的病因：内容没用，或根本找不到，修法一个该删一个该加索引；不分开就只会一刀切地扩容。`falsified` 被误读为缺陷报告，其实它是**唯一证明有人真检验过的信号**，比一百条"看起来对"更有价值。→ **提升层**：工作流（知识使用台账）/ 可复用 Skill（条目生命周期）。触发词：applied、falsified、无记录、usage.md、被采用、被证伪、找不到 vs 没用。
 - **★一条永远不会出错的结论，等于没人检验过；知识条目要么能写出"什么情况下它错"，要么降级为待验证**：原文的判据是 `A finding that cannot go wrong is a finding nobody checked`。→ 判据：**不可证伪的表述无法被维护，也无法被信任**——"要注意沟通"永远不会错，因此永远不会有用；入库门槛应是"能说出反例/失效条件"，说不出就标 ASSUMPTION 并挂复核日期（与 ed 四类证据标签同源）。与 §r1103B unobserved 剪枝的分工：那条管"长期没被观测到的规则"可剪，本条管**入库时就要能写出失效条件**。→ **提升层**：可复用 Skill（入库判据）/ 模型（可证伪性）。触发词：不可证伪、不会出错、没人检验、失效条件、降级待验证、反例。
+
+## r1107A · 知识型技能固定五件套，产物要"结构而非摘要"（来源：raw.githubusercontent.com/virgiliojr94/book-to-skill/master/README.md 19,536B `fd01c22f74b5`，2026-12-05 r1107A 一手 raw 实拉；逐串命中 `Structure, not a summary` / `frameworks, decision rules, anti-patterns, and per-chapter files` / 产物表 `SKILL.md`=Core mental models + chapter index、`glossary.md`、`patterns.md`、`cheatsheet.md`）
+- **★一本书/一套文档转技能，只产五件：`SKILL.md` 放核心心智模型 + 章节索引；`chapters/chNN-*.md` 一章一文件按需加载；`glossary.md` 术语按字母序带章节回指；`patterns.md` 技法/算法/设计模式；`cheatsheet.md` 决策表与快查规则**。判断标准是"结构而非摘要"：每章抽的是框架、决策规则、反模式，不是段落缩写。
+- **★章节文件不在激活预算内**：只有被问到时才读对应章，所以技能可以收一整本书而不撑爆上下文；索引（章节标题+一句主旨）是唯一常驻部分。
+- **提升层**：可复用 Skill（知识资产的组织骨架）。
