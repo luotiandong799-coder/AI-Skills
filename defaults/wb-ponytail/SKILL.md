@@ -2,7 +2,7 @@
 name: wb-ponytail
 description: >-
   写代码 / 实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性、修 bug 涉及编码时自动应用：先判断是否真需要、是否已有现成方案、能否用标准库 / 平台原生 / 已装依赖解决，最后才写最简可用代码。非代码任务（写作、文档、研究、数据分析）不套用；生成类视觉任务（生图/视频/网页）转 `wb-visual-gen`。触发词：少写代码、别造轮子、有没有现成的、能力基线、环境支持吗、这个能删吗、为什么会有这个、留着没用吧、别乱改别的、改动范围、你怎么理解成这样、顺手改一下、agent 架构、别上复杂编排、单一 agent、要不要拆子agent、内建工具还是 MCP、工具白名单、省了多少、收益数字、没有基线就别给数、装了没调用、下载不等于安装、资产清点、不欠改、半迁移状态、复用托底、工具重叠、选错工具、开关三态、默认值覆盖、只读声明、误拒比弱答案更糟、缺席构成语义、修好就是删掉、不改默认除非测量、no-op、本轮用不上、能力协商、能力清单会过期、一个服务一个专职通道。、先跑切片、子代理用什么模型、后台没工具、编排一层、最小架构优先、框架 boilerplate 技术债、确定性条件优先、语义路由闭域、场景枚举即出口、路由要不要用模型、能描述就别编程、默认声明式、例外清单要穷举、不确定就从声明式开始、标识与文案分离、改文案不丢数据、可见性互斥、跨档比较、选择偏差、同难度对照、不设参数、默认值不是中性、推理强度、换模型重置、模型专属档位、off不可用、默认就是off、推理要花钱
-version: 1.102.0
+version: 1.103.0
 module: CI
 modules: CI
 ---
@@ -357,3 +357,9 @@ modules: CI
 - **★先问"删不删得掉一层"，再问"怎么写更好"**：能通过重排让整个分支/模式/层不再需要的方案，优先于把这个层写得更整洁；目标形态是"事后看像本来就该这么写"。→ 判据：**把多余的东西打磨得很漂亮，仍然是多余的东西**；YAGNI 不只在"要不要这个功能"，也在"要不要这层间接"。
 - **★薄封装不算实现，直接流优先**：identity wrapper、只透传参数的 helper、泛型机制包住一个简单对象——加进来只是多一层要读的东西。→ 判据：**抽象必须自己挣饭吃**；说不清它挡住了哪种变化，就别加。
 - **提升层**：模型（减法优先的决策偏好）/ 工作流（写前两问）。触发词：delete a layer、polishing indirection、identity wrapper、direct flow、inevitable in hindsight。
+
+## r1103C · 阶梯要跑在读懂之后，不能拿来代替读；每次收尾必须自报"跳过了什么、没查什么、有什么风险"（来源：raw.githubusercontent.com/DietrichGebert/ponytail/main/README.md 15,073B `12557e695304`（v5），2026-12-05 r1103C 一手 raw 实拉；逐串命中 `The ladder runs *after* it understands the problem, not instead of it: it reads the code the change touches and traces the real flow before picking a rung` / `Lazy about the solution, never about reading` / `Every reply ends with what was skipped or not checked and any risk you should know` / `Logic with a branch, a loop, a parser, money or security leaves one small test behind` / `The rule was never "fewest tokens."` / `how often it reused existing code instead of writing new code`）
+
+- **★省代码的阶梯必须后置：先读改动会碰到的代码、跟一遍真实流程，再开始挑台阶**：官方 v5 把顺序写死——理解问题在前，7 级阶梯在后，并给出反口号 `Lazy about the solution, never about reading`。→ 判据：**"这不需要存在"这句话有两种用法**——读懂之后说是删复杂度，没读懂就说是在拿省事掩盖无知；阶梯一旦前置，它就会奖励"猜一个更小的方案"而不是"找到真正的那条流"。与 §有界≠最小的分工：那条管改动边界，本条管**判断之前的阅读义务**。→ **提升层**：模型（偷懒的边界）/ 工作流（先读后省）。触发词：阶梯后置、先读后省、trace real flow、lazy about solution never about reading、别用 YAGNI 遮无知。
+- **★收尾必须自报三项：跳过了什么、没检查什么、可能有什么风险**：官方要求每条回复都以这三项结束；与之配套的是"带分支/循环/解析/金钱/安全的逻辑必须留一个小测试"。→ 判据：**沉默的省略会被读成"都验过了"**——省代码本身没错，错在把省掉的部分藏起来；三项披露把"我判断这里不必改"变成可被反驳的声明，也把风险从"用户自己发现"提前到"交付时就知道"。与 §验证五步的分工：那条管**说结论前怎么验**，本条管**没验的部分怎么交代**。→ **提升层**：模型（交付话术）/ 工作流（收尾清单）。触发词：skipped、not checked、risk、三项披露、带逻辑必留小测试、省了要说。
+- **★衡量"省"要看复用率，不只看行数**：官方面板把 `reuse`（多少比例复用了既有代码而不是新写）与成本、token、测试通过情况并列展示。→ 判据：**行数少可能是删功能，复用率高才是真的没造轮子**——只盯 LOC 会奖励"把逻辑塞进一个更短的函数"，而复用率会奖励"先找到项目里已有的那个 Input/工具再接线"。→ **提升层**：工具（自评指标）/ 工作流（省代码的度量）。触发词：复用率、reuse %、不是 LOC、别把逻辑压短、先找现成的。
