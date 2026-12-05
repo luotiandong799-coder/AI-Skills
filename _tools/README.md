@@ -1,4 +1,4 @@
-# WorkBuddy 工程工具层（`skills/_tools/`）
+﻿# WorkBuddy 工程工具层（`skills/_tools/`）
 
 > 2026-10-12 全量部署：将吸收包中「仅规则层、无底层能力」的项落地为可运行工程。
 > 2026-11-07 增补：`execution_intelligence.py`（EDG / GDR / CCS，HarnessMM 思想落地）。
@@ -14,6 +14,9 @@
 | `ocr_tool.py` | 独立 OCR 引擎壳 | ⏳ 代码就绪，依赖未装 | 系统 Tesseract 或 `pip install paddleocr` |
 | `dag_scheduler.py` | 多 Agent DAG 状态机底座：依赖/就绪队列/并行分层/循环依赖检测/质量门禁/重试上限/检查点恢复 | ✅ 已验证 | 标准库 |
 | `execution_intelligence.py` | EDG 编译校验 + Guard 求值 + GDR 决策复用 + CCS 执行证书账本 + Token 估算统计 | ✅ 自测 8/8 + 验收对照通过 | 标准库 |
+
+| `sink_budget.py` | 超预算 SKILL.md 机械下沉：整节搬进本技能 KB、原位留合规索引行（全文见…）、description 超限折行+全文入正文末节；幂等 | ✅ 2026-12-06 全库 78 项缺陷清零实测 | 标准库 |
+| `batch_sink.py` | 小节数本身超预算的巨型技能：连续下沉节合并为批量索引行（默认 40 节/行），保留头部主干节 | ✅ 同上（1514 节/780 节两例） | 标准库 |
 
 ## 诚实边界（不得宣称已解决）
 

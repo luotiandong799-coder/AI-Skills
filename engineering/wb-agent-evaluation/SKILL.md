@@ -8,9 +8,9 @@ description: >-
   failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、
   execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、
   foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、
-  过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、
-  版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、
-  fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
+  过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
+  凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
+  readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
 version: 1.186.0
 module: VI
 modules: VI
@@ -476,13 +476,13 @@ modules: VI
 - **★判定用录好的答案做 fixture，检测器本身不调模型、不联网**：把"严重度/是否恢复"的判定结果录成 fixture，重放时只做比对，保证同一轨迹每次得到同一结论。→ 判据：**判定通道一旦引入模型或网络，复现性就没了**；要改判定，改 fixture 而不是改运行时。→ **提升层**：工具 / 工作流。触发词：录制判定、fixture、不调模型、不联网。
 - **★工具只判自己那一层，不越界去监控活体或替人做救援记录**：它读已落盘的轨迹，不监听正在跑的 agent；"只有人能做的救援"由别的工具记录。→ 判据：**职责边界写进"不做什么"清单**，比写在"做什么"里更有效；越界监控会引入权限与实时性问题，且让结论无法离线复核。→ **提升层**：工作流。触发词：不监控活体、职责边界、不写人类救援记录。
 
-## r1100C · 配置改动要过"海试"：改前/改后同批任务跑真实 CLI、给可门禁的统计结论；验收成本按"免费自检→小样本试跑→全量"递增（来源：raw.githubusercontent.com/seatrial-sh/seatrial/main/README.md 17,804B `ed2bb2f7ebb3`，2026-12-05 r1100C 一手 raw 实拉；逐串命中 `CI and A/B testing for your coding agent's setup` / `One lucky run makes a change look helpful; a silent regression surfaces weeks later` / `runs the same tasks repeatedly on your before and after setups using the real Claude Code and Codex CLIs, grades every run with Python code (not another LLM judge)` / `three plain sentences — what happened, how sure it is, and what to do next` / `shows the trial plan and baseline cost estimate (using a 1-trial pilot on new repos), and waits for your approval` / `seatrial check-case  # prove every grader works (0 model calls)`）（原文已下沉 references/knowledge-base.md）
-## r1101B · 先写"这次测量要支撑哪句话"；量级先过物理上界；计时区内要证明工作真发生了（来源：raw.githubusercontent.com/wilbeibi/wilbeibi-skills/main/skills/benchmark-checklist/SKILL.md 3,907B `cb818464b77a`，2026-12-05 r1101B 一手 raw 实拉；逐串命中 `Test the sentence the measurement is supposed to support` / `Write the proposed claim with its metric, workload, and scope` / `Define a correctness check independently of the timing result` / `Removing 10% of a run saves at most 10% of its time, about a 1.11x speedup` / `A result beyond a physical or arithmetic bound needs investigation` / `Validate actual outputs; fast rejection is not fast completion` / `at least five runs per side in alternating order`）（原文已下沉 references/knowledge-base.md）
-## 九、实验可信度先验门：样本比例失配 SRM（2026-11-11 r735A 实拉，3 独点）（原文已下沉 references/knowledge-base.md）
-## 十、配对显著性与评委一致率口径（2026-11-15 r752A 实拉，3 独点）（原文已下沉 references/knowledge-base.md）
-## r1109B · 评测接线不能劫持最终输出：把评测挂到"更晚执行"的旁支（来源：docs.n8n.io/advanced-ai/evaluations/tips-and-common-issues 2026-12-05 实拉）（原文已下沉 references/knowledge-base.md）
-## r1110A · 工具评测：任务要"强"、四个副指标各有改法、留出集防过拟合（来源：anthropic.com/engineering/writing-tools-for-agents 14,722B，2026-12-05 实拉）（原文已下沉 references/knowledge-base.md）
-## r1110C · 成功标准必须"唯一且可评分"：一个 session 只能定义一个 outcome，且必须带 rubric（来源：platform.claude.com/docs/en/managed-agents/sessions 2026-12-05 实拉）（原文已下沉 references/knowledge-base.md）
+## r1100C · 配置改动要过"海试"：改前/改后同批任务跑真实 CLI、给可门禁的统计结论；验收成本按"免费自检→小样本试跑→全量"递增（来源：raw.githubusercontent.com/seatrial-sh/seatrial/main/README.md 17,804B `ed2bb2f7ebb3`，2026-12-05 r1100C 一手 raw 实拉；逐串命中 `CI and A/B testing for your coding agent's setup` / `One lucky run makes a change look helpful; a silent regression surfaces weeks later` / `runs the same tasks repeatedly on your before and after setups using the real Claude Code and Codex CLIs, grades every run with Python code (not another LLM judge)` / `three plain sentences — what happened, how sure it is, and what to do next` / `shows the trial plan and baseline cost estimate (using a 1-trial pilot on new repos), and waits for your approval` / `seatrial check-case  # prove every grader works (0 model calls)`）（全文见 references/knowledge-base.md）
+## r1101B · 先写"这次测量要支撑哪句话"；量级先过物理上界；计时区内要证明工作真发生了（来源：raw.githubusercontent.com/wilbeibi/wilbeibi-skills/main/skills/benchmark-checklist/SKILL.md 3,907B `cb818464b77a`，2026-12-05 r1101B 一手 raw 实拉；逐串命中 `Test the sentence the measurement is supposed to support` / `Write the proposed claim with its metric, workload, and scope` / `Define a correctness check independently of the timing result` / `Removing 10% of a run saves at most 10% of its time, about a 1.11x speedup` / `A result beyond a physical or arithmetic bound needs investigation` / `Validate actual outputs; fast rejection is not fast completion` / `at least five runs per side in alternating order`）（全文见 references/knowledge-base.md）
+## 九、实验可信度先验门：样本比例失配 SRM（2026-11-11 r735A 实拉，3 独点）（全文见 references/knowledge-base.md）
+## 十、配对显著性与评委一致率口径（2026-11-15 r752A 实拉，3 独点）（全文见 references/knowledge-base.md）
+## r1109B · 评测接线不能劫持最终输出：把评测挂到"更晚执行"的旁支（来源：docs.n8n.io/advanced-ai/evaluations/tips-and-common-issues 2026-12-05 实拉）（全文见 references/knowledge-base.md）
+## r1110A · 工具评测：任务要"强"、四个副指标各有改法、留出集防过拟合（来源：anthropic.com/engineering/writing-tools-for-agents 14,722B，2026-12-05 实拉）（全文见 references/knowledge-base.md）
+## r1110C · 成功标准必须"唯一且可评分"：一个 session 只能定义一个 outcome，且必须带 rubric（来源：platform.claude.com/docs/en/managed-agents/sessions 2026-12-05 实拉）（全文见 references/knowledge-base.md）
 
 ## r1114A-2 · 多 agent 的 trace 是账本：span 层级决定归因，脱敏顺序决定会不会漏（来源：OpenAI Agents SDK《Tracing》2026-12-06 实拉）
 
