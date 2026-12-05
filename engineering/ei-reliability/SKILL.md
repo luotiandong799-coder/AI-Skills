@@ -1,9 +1,9 @@
 ---
 name: ei-reliability
-description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
+description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时；多agent链路另加单点重试、非重试白名单、四层超时、重放起点在父节点。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.15.0
+version: 3.16.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1292,3 +1292,15 @@ version: 3.15.0
 - **C3 落地七道门**：最终一致性（读视图有延迟）/幂等（投递至少一次否则投影漂移+副作用重复）/顺序（时间戳+递增 id+entity id 查重）/快照（优化非替代 eventstream）/隐私（append-only 冲突删除权→个人数据外置或 crypto-shredding）/查询（无标准 SQL 读事件→物化视图）/循环（事件生事件可能死循环）；Kafka 缺 per-entity stream 查询与乐观并发，不是 event store。
 - **agent 落点**：读写分离先问是否复杂领域/负载悬殊，否→CRUD+ReportingDatabase；需审计/时点重建才引入事件溯源（支付账本/订单管线适合，用户配置仍 CRUD）；事件记意图；消费者默认幂等；隐私删除需求在设计前定。
 - 来源与诚信（r890C · 2026-12-04）：Fowler bliki《CQRS》+ Azure Architecture Center《Event Sourcing pattern》WebFetch 200 全文逐字（两独立域官方一手）；全库唯一命中 §r743B-3 六方案一句（异命题）；0 新建/0 合并/0 删除。
+## 三十二、多 agent 链路的重试与恢复：单点重试、非重试白名单、四层超时、重放起点在父节点（EI · r1121C 独立实拉 2026-12-06，10 站一手，6 独点；来源：AWS Builders' Library《Timeouts, retries, and backoff with jitter》+ Temporal《Understanding Temporal》/《Retry policies》/《Detecting Activity failures》+ LangGraph《Durable execution》+ OpenAI Agents《Models》+ MCP《Lifecycle》+ Azure《Retry pattern》+ microservices.io《Circuit Breaker》）
+
+多 agent 链最贵的故障不是"某一步失败"，而是**失败被每一层各自重试，越重越坏**。六条按"谁重试—什么不该重试—超时怎么切—恢复从哪开始"排。
+
+1. **★重试只在一个点做，多层各自重试会乘法放大**：AWS 的原话是五层调用栈、每层 3 次重试，数据库压力会放大到 `243x`，`making it unlikely to ever recover`；其最佳实践是 `retry at a single point in the stack`。→ 主 agent → 子 agent → 工具 这条链上先指定唯一重试层（通常是最外层编排器），内层失败直接上抛，不允许"每层都好心重试一次"。**提升层：工作流**。
+2. **★重试前先看依赖健不健康，并用令牌桶压住重试速率**：AWS 认为熔断器会引入模态行为、拉长恢复时间，改用本地 token bucket——有令牌就重试，令牌耗尽后按固定速率重试；并只在观察到依赖健康时重试，重试不再改善可用性就停。→ 多个子 agent 打同一个上游时，重试配额要共享（一个 bucket），否则并行子 agent 会各自把配额用满。**提升层：工作流/工具**。
+3. **★把"永久失败"写成白名单，别让校验错误也重试**：Temporal 把失败分 transient / intermittent / permanent 三类，永久失败要靠改逻辑或改输入才能过，重试只是浪费；做法是抛 `non_retryable: true` 的 `ApplicationError`，按 `type` 字段匹配。默认策略反而是最大尝试次数无限（0 = unlimited）、退避系数 2.0、初始 1s、上限 100s。→ 参数校验失败、权限拒绝、schema 不符一律标记不可重试；限总时长用总超时，不要靠 attempts 硬凑。**提升层：工具**。
+4. **★超时要分四层，单次调用超时管不了整条链**：Temporal 区分 Schedule-To-Start（排队等多久）、Start-To-Close（单次执行上限，**无默认值**，不设会直接拒绝该 Activity）、Schedule-To-Close（整次执行含所有重试的上限，默认 ∞）、Heartbeat（两次心跳间隔，`0s` 表示禁用而非无限）；OpenAI 的 `ModelSettings.timeout` 同理只覆盖"单次模型调用（含传输等待）"，`does not limit the full agent run, function-tool execution, or retry backoff`，每次重试重新计一次。→ 多 agent 至少配三层：单步执行、整次含重试、整条编排；只配一个"总超时"会让重试把预算吃光。**提升层：工作流/工具**。
+5. **★持久执行的"恢复"是重放，不是从断点续行**：LangGraph 明确 `the code does NOT resume from the same line of code`，而是从某个起点重放到断点；所以副作用必须包进 task/node，且要幂等（`Use idempotency keys or verify existing results`）。持久度还有三档：`"exit"`（只在退出/报错/中断时落盘，进程崩溃丢中间态）、`"async"`（下一步执行时异步落盘，崩溃有小概率丢）、`"sync"`（下一步前同步落盘，最稳但慢）。Temporal 的对应约束是 Workflow 必须 deterministic、一切外部调用放 Activity。→ 子 agent 的工具调用要按"可重放"设计：写库/发消息带幂等键，读操作可自由重放。**提升层：模型/工作流**。
+6. **★子步骤停下，恢复起点是调用它的父节点**：LangGraph 的规则是——子图内部停下，子图内从停下的 node 恢复；但如果是在某个 node 里调子图，`the starting point will be the parent node that called the subgraph`，即父节点整体重跑。→ 父节点里别混放"发通知/扣款"这类副作用，否则子 agent 一失败就把父节点的副作用再执行一遍；副作用下沉到独立可幂等的 task。另，MCP 侧对应的是"连接必须先 initialize 协商版本与能力，再发业务请求"，且每个请求都要有可配置超时、超时发 cancellation、收到 progress 可重置时钟但必须保留最大超时上限。**提升层：工作流/工具**。
+
+**判非**：熔断器的状态机（closed/open/half-open）与既有"健康探针三类"重叠 >60%，不重复落地，只保留"熔断的模态行为会拉长恢复"这一反例；退避抖动与有界重试见 §六，本文只补"单点重试 + 配额共享"的增量。
