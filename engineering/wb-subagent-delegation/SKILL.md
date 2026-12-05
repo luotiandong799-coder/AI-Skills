@@ -1,8 +1,8 @@
 ---
 name: wb-subagent-delegation
 description: >-
-  子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger。
-version: 2.24.0
+  子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
+version: 2.25.0
 agent_created: true
 module: OI
 modules: OI
@@ -937,3 +937,52 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★SelectorGroupChat 的选人规则要写进设计，不要指望模型自觉**：默认不允许同一 speaker 连续发言（除非只剩它），`allow_repeated_speaker=True` 才放开；`selector_func` 优先级高于模型选择、返回 `None` 回落模型；`candidate_func` 仅在未设 `selector_func` 时有效，返回 `None` 或 `[]` 会抛 `ValueError`。selector prompt 过长对小模型有害——**如果你在给每个 agent 写多条"何时选它"的条件，说明该换自定义选择函数，或把任务拆成顺序子任务**。→ 判据：**选人逻辑复杂到写不清，就是拓扑该降级的信号**；再叠一个 `MaxMessageTermination(25)` 与 `TextMentionTermination` 按位或，防无限互推。
 - **★双层台账：外层改计划，内层改动作，连续两轮无进展才允许重规划**：Magentic-One 的 Orchestrator 用 Task Ledger 记"已知事实 / 待查事实 / 待推导 / 有根据的猜测 / 任务计划"，用 Progress Ledger 每步自评"任务完成了吗 / 是否无效循环 / 有进展吗 / 下一位是谁 / 给它的指令是什么"；`stall count > 2` 才回外层更新 Task Ledger 重新规划。→ 判据：**团队跑偏时先看进度台账有没有"事实增量"**——连续两轮只是换措辞、没换事实，就是无效循环，加轮次只会加成本；另外 Orchestrator 要用强推理模型，执行 agent 可以异构、可以用更便宜的模型。
 - **提升层**：工作流（停止语义、状态机、双层自评）/ 工具（parallel_tool_calls、selector/candidate 函数）/ 可复用 Skill（多 agent 运行期检查单）。触发词：ExternalTermination、CancellationToken、reset 续跑、ParallelAgent、session.state 写冲突、branch、AgentTool、HandoffMessage、parallel_tool_calls=False、allow_repeated_speaker、selector_func、candidate_func、MaxMessageTermination、Task Ledger、Progress Ledger、stall count。
+
+## r1113C · 并行的代价是隐式决策冲突：不能共享完整轨迹，就不要拆并行（来源：cognition.ai/blog/dont-build-multi-agents 2026-12-06 实拉，逐串命中 `Share context` / `Actions carry implicit decisions` / `conflicting assumptions`）
+
+多 agent 最常见的翻车不是"某个子 agent 能力差"，而是两个子 agent 各自做了一个对方看不见的决定，最后由主 agent 去合并两个互不兼容的世界。
+
+- **★动作自带隐式决策，冲突的决策会产出坏结果**：拆分"做一个 Flappy Bird 克隆"时，子 agent 1 把背景做成了超级马里奥风格，子 agent 2 做了一只风格与运动方式都不对的鸟——两边都没违反自己的指令，但合起来不是同一个游戏。→ 判据：**拆分前先问"这两个子任务会不会各自决定对方的接口、命名、风格、数据口径"**；会，就不是并行问题，是上下文问题。
+- **★共享"消息"不够，要共享完整轨迹**：只把原始任务复制给子 agent 仍会分叉，因为主 agent 此前做过的工具调用、排除过的方案、形成的判断都不在子 agent 的上下文里；原文要求共享**完整 agent trace**，而不只是几条消息。→ 判据：**你给子 agent 的是"任务描述"还是"到目前为止发生过什么"**——前者只能得到自洽但不兼容的产物。
+- **★共享不了就退回单线程，这不是保守而是止损**：单线程线性 agent（同一上下文里依次做子任务）最可靠，代价是长任务会撑爆窗口；此时才用压缩或子 agent。Claude Code 的子 agent 只回答界定清楚的问题、不与主 agent 并行干活，好处是把调查过程移出主历史。→ 判据：**子 agent 适合"回答一个问题"，不适合"替我做一半实现"**，除非你能把相关决策完整传过去。
+- **提升层**：工作流（何时不拆）/ 模型（隐式决策识别）/ 可复用 Skill（并行拆分前检查单）。触发词：Share context、Actions carry implicit decisions、隐式决策、冲突假设、full agent trace、单线程线性 agent、Claude Code 子 agent 只答问题。
+
+## r1113C-2 · 失败有分类：MAST 三类 14 种，先归类再改；选型先过必要性与验证（来源：arxiv.org/abs/2503.13657 + learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns 2026-12-06 实拉，逐串命中 `14 unique modes` / `kappa = 0.88` / `task verification` / `infinite handoff loops` / `shared mutable state`）
+
+多 agent 的失败不是均匀分布的随机噪声，按类归因才能选对修法；而多数"要不要上多 agent"的问题，在选型表里已经有反面条件。
+
+- **★MAST 把失败分成三类 14 种，且人类标注一致性 κ=0.88**：数据集含 1600+ 条轨迹、覆盖 7 个主流 MAS 框架，先用 150 条轨迹归纳出 14 个失败模式，聚为**系统设计问题 / agent 间错位 / 任务验证**三类。→ 判据：**先判类再动手**——"系统设计"要改拓扑与角色，"agent 间错位"要改交接契约，"任务验证"要补验收门；用"换个更强的模型"去修验证缺失，方向就错了。
+- **★性能增益常常很小，失败率却不低**：论文明确指出 MAS 在流行基准上的收益往往有限。→ 判据：**上多 agent 前先证明单 agent 达不到**；把"多 agent"当默认架构，是在用协调成本换一个未经证实的增益。
+- **★反模式清单比模式清单更好用**：无必要的协调复杂度、没有实质专业化的 agent、并发 agent 共享可变状态、用确定性模式跑本质不确定的流程（以及反过来）、忽略资源约束。→ 判据：**出现任意一条就先停**；尤其"共享可变状态"和"agent 只是换了个名字"，是后面所有一致性问题的根。
+- **★各模式的"何时别用"要一起读**：group chat 限制在 3 个以内、且 manager 必须有客观的完成判据，否则容易无限讨论；handoff 在路由本可确定性判定、或任务可并行时不该用，且有无限来回风险；magentic 收敛慢、目标含糊时容易停滞。→ 判据：**选型表先看 avoid 列**，再看 use 列。
+- **★"经理持有最终答案"还是"专家直接面对用户"，决定用 agents-as-tools 还是 handoff**：前者让 manager 通过 `Agent.as_tool()` 调专家、统一汇总并集中执行 guardrails；后者把当前回合剩余部分整体交给专家、由专家直接回复。→ 判据：**要集中把关就 tools，要减少转述损耗就 handoff**；两者可组合（triage 先 handoff，专家再把窄任务当 tool 调别人）。
+- **提升层**：模型（失败归因）/ 工作流（选型与反模式）/ 可复用 Skill（MAS 评审清单）。触发词：MAST、14 unique modes、kappa 0.88、系统设计、agent 间错位、任务验证、反模式、shared mutable state、group chat 三个以内、infinite handoff loops、agents as tools、Agent.as_tool。
+
+## r1113C-3 · 编排图 ≠ 消息图：谁先跑，和你给谁看什么，是两张图（来源：microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/graph-flow.html + docs.langchain.com/oss/python/langchain/multi-agent/handoffs 2026-12-06 实拉，逐串命中 `Execution Graph vs. Message Graph` / `all messages are sent to all agents` / `MessageFilterAgent` / `tool_call_id` / `Command.PARENT`）
+
+编排层最容易被忽略的一件事：你定义了执行顺序，不等于你定义了信息可见性；默认往往是"全广播"。
+
+- **★执行图管顺序，消息图管上下文，两者默认不重合**：GraphFlow 的 `DiGraph` 只控制 agent 执行顺序；**默认所有消息发给所有 agent**，要限制每个 agent 看到什么，得另设 `MessageFilterAgent` + `MessageFilterConfig` + `PerSourceFilter`（如只看某来源的最后 1 条）。→ 判据：**"他反正能看到全部"是默认行为，不是安全行为**；跨角色编排必须显式画第二张图。
+- **★多入口环要用 activation_group 区分"等全部"与"来一个就走"**：`activation_condition="all"`（默认）要求组内所有入边满足才执行，`"any"` 则任一满足即执行；A→B→C→B 这类回环要用不同 group 区分初次输入与反馈，否则 B 会等不到或提前跑。→ 判据：**回环里每个入口的语义要写清楚**，靠默认 all 会让循环卡死，靠 any 会让它抢跑。
+- **★跨 agent 交接必须成对传"工具调用 + 工具结果"**：LangGraph 的 handoff 工具更新状态变量（`current_step` / `active_agent`）驱动路由；跨子图时若只传 `AIMessage` 不传匹配 `tool_call_id` 的 `ToolMessage`，接收方会看到不完整历史并报错或行为异常；同时应只传这对消息，而不是把子 agent 全部内部推理倒过去。→ 判据：**交接的原子单位是"一次工具调用及其应答"**，不是"一段摘要"；需要更多背景就写进 `ToolMessage` 的内容里。
+- **★优先"单 agent + 中间件"，只在需要定制实现时才拆多子图**：单 agent 用中间件按状态切换 prompt 与工具，消息历史自然流动；多子图适合节点本身是复杂图（含反思、检索）的场景，但上下文要手工裁剪。→ 判据：**能用状态机解决的，不要用多 agent 解决**；拆图的代价是你要自己维护消息图。
+- **提升层**：工具（执行图/消息图分离、activation_group、tool_call_id 配对）/ 工作流（回环与交接设计）/ 可复用 Skill（编排图审查清单）。触发词：Execution Graph vs Message Graph、MessageFilterAgent、PerSourceFilter、all messages broadcast、activation_group、activation_condition、current_step、active_agent、tool_call_id、Command.PARENT、单 agent 中间件。
+
+## r1113C-4 · 长任务三条路：压缩、结构化笔记、子 agent 摘要，各有适用面（来源：anthropic.com/engineering/effective-context-engineering-for-ai-agents 2026-12-06 实拉，逐串命中 `context rot` / `compaction` / `structured note-taking` / `1,000-2,000 tokens`）
+
+上下文不是越大越好：token 越多，召回越差；长任务要靠"主动管理上下文"，而不是指望窗口变大。
+
+- **★context rot 是所有模型共有的退化，不是某个模型的 bug**：随上下文 token 增加，模型准确召回其中信息的能力下降；注意力预算有限，n 个 token 产生 n² 对关系。→ 判据：**"塞进去让它自己找"在长上下文里是负收益**；高信号 token 的最小集合，比"全量+大窗口"更可靠。
+- **★压缩要"先保召回、再提精度"，第一步先清工具原始结果**：compaction 保留架构决策、未解决的 bug、实现细节，丢弃冗余工具输出与寒暄；调 prompt 时先把该留的都留下（最大化 recall），再逐步删（提 precision）；最安全的第一步是清理历史深处的原始工具结果。→ 判据：**压得太狠比不压更危险**——丢掉的那条细节往往在后面才显出作用。
+- **★三条路按任务形态选**：需要大量来回对话 → compaction；有清晰里程碑、需要跨会话续接 → 结构化笔记（`NOTES.md` 之类落到窗口外）；需要并行探索、大量检索 → 子 agent 架构。→ 判据：**别用一种手段包打所有长任务**；对话型任务做笔记、探索型任务做压缩，都是错配。
+- **★子 agent 的交付预算是 1,000–2,000 token 的蒸馏摘要**：子 agent 可以花几万 token 探索，但回给主 agent 的应是压缩后的结论，而不是工作日志；这既隔离了搜索上下文，也让主 agent 专注于综合。→ 判据：**返回超预算，说明它在把过程当结果交**；主 agent 要的是可用的结论与出处，不是它的全部思考。
+- **提升层**：工作流（长任务上下文策略）/ 工具（压缩与笔记）/ 可复用 Skill（长任务开局选择表）。触发词：context rot、注意力预算、compaction、结构化笔记、structured note-taking、NOTES.md、子 agent 摘要、1,000-2,000 tokens、工具结果清理。
+
+## r1113C-5 · 委派要分层开关：协调者开、专家关，否则会互相踢皮球（来源：docs.crewai.com/en/concepts/collaboration 2026-12-06 实拉，逐串命中 `allow_delegation=True` / `Delegate work to coworker` / `Delegation Loops` / `allow_delegation=False`）
+
+委派能力本身会改变拓扑：每个开了委派的 agent 都多出两个工具，能继续把活转给别人——包括转回去。
+
+- **★`allow_delegation=True` 自动注入两个工具**：`Delegate work to coworker(task, context, coworker)` 与 `Ask question to coworker(question, context, coworker)`；这不是"允许协作"的抽象开关，而是实打实增加工具面与调用轮次。→ 判据：**每开一个委派，就多一条可能失败的边**；只给真正需要分活的角色开。
+- **★防委派回环靠角色开关，不靠提示词**：官方给的解法是"清晰层级 + 专家 `allow_delegation=False`（不再向下转）"，而不是在 prompt 里写"不要反复委派"。→ 判据：**能结构上封死的，不要用叮嘱封**；专家关掉委派后，回环在拓扑上就不存在。
+- **★"来回问太多"是上下文不足的症状，不是 agent 太笨**：官方把"过度提问、进度变慢"归因于任务描述与背景不足，解法是把受众、长度、必需内容、可委派对象写进任务；另可用 `step_callback` 监控委派事件。→ 判据：**先补上下文，再谈换模型**；委派次数是可观测指标，不是感觉。
+- **提升层**：工作流（委派拓扑）/ 工具（委派工具面与监控）/ 可复用 Skill（角色开关表）。触发词：allow_delegation、Delegate work to coworker、Ask question to coworker、Delegation Loops、专家 allow_delegation=False、step_callback、过度提问。
