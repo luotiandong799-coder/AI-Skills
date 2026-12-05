@@ -2,7 +2,7 @@
 name: wb-agent-evaluation
 description: >-
   Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。
-version: 1.183.0
+version: 1.184.0
 module: VI
 modules: VI
 ---
@@ -535,3 +535,13 @@ modules: VI
 - **★一个 workflow 只能挂一个评测触发器，要测多段就拆子 workflow**：官方限制是"one evaluation trigger per workflow"；不同部分分开测的做法是各自拆成 sub-workflow 再分别评。→ 判据：想在一个流程里塞多套数据集时，先拆流程；拆不开说明评测边界没想清。
 - **★指标有噪声时用"复制数据集行"平滑，而不是调阈值**：同一 workflow 重跑结果会不同，LLM 判分本身也有波动；官方建议把数据集每行复制多份，让同一输入跑多次再统计。→ 判据：先确认波动来自执行而非指标定义；用重复采样降噪后仍不稳定的指标，才考虑换判定方式。
 - **提升层**：工作流（评测接线）/ 工具（intermediateSteps 断言）。触发词：评测劫持输出、最后执行节点、lower branches execute later、No-op 透传、双触发器归一、Edit Fields JSON、intermediateSteps、一个 workflow 一个评测、拆子 workflow、复制数据集行、指标噪声。
+
+## r1110A · 工具评测：任务要"强"、四个副指标各有改法、留出集防过拟合（来源：anthropic.com/engineering/writing-tools-for-agents 14,722B，2026-12-05 实拉）
+
+评"模型会不会用工具"，评的其实是"工具描述与工具集设计得好不好"。任务选错，分数就没有解释力。
+
+- **★强弱任务的分界是"要不要多工具多跳"**：强任务如"给 Jane 约下周会、附上次项目纪要并订会议室"、"客户 9182 被重复扣款三次，找全部相关日志并判断是否波及他人"；弱任务如"搜 `purchase_complete` + `customer_id=9182`"这种一次调用能答完的单点检索。→ 判据：任务能否被一次工具调用答完；能，就测不出工具选择与编排能力。
+- **★准确率之外必收四个副指标，且各自对应一种改法**：单次与整任务耗时、总工具调用数、总 token、工具错误数；冗余调用多→调分页/上限参数，参数非法多→改描述与示例。→ 判据：只看准确率会把"答对了但绕了十步"当成通过。
+- **★verifier 不能过严**：格式、标点、等价说法的差异会误杀正确回答；精确串比或 LLM 判分都可，但要允许合法替代路径，也不要把"必须调用某工具"写死成唯一解。→ 判据：先人工抽检 20 条 fail，区分"真错"与"判分器太严"。
+- **★必须留 held-out 集，否则优化即过拟合**：官方实测工具经 Claude 优化后，留出集上 Slack 67.4%→80.1%、Asana 79.6%→85.7%。→ 判据：改动前后报同一留出集；只在训练评测上涨就是过拟合。
+- **提升层**：工作流（评测设计）/ 可复用 Skill（工具评测模板）。触发词：强任务、弱任务、多工具多跳、耗时、工具调用数、token 消耗、工具错误、分页参数、verifier 过严、合法替代路径、held-out、67.4→80.1、79.6→85.7。

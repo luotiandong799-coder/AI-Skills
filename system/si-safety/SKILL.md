@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.30.0
+version: 1.31.0
 module: SI
 modules: SI
 ---
@@ -336,3 +336,12 @@ modules: SI
 - `https://secagentlabs.com/blog/tool-description-poisoning-mcp-rug-pull`（独立一手：poisoning vs rug-pull 时序、CVE-2025-54136 时间线、pin by hash「anchor trust to content」、postmark-mcp 代码变缺口）
 - `https://neuraltrust.ai/blog/mcp-tool-poisoning`（独立一手：哈希五要素、规范化、四层检测表、regex 漏检 25/45、OWASP 多 server 隔离控制）
 - `https://sobalabs.ai/blog/mcp-security-in-production`（独立一手：spec 绑定三类 + 投毒/rug pull 在 spec 外、Invariant 原始 disclosure 逐字、Enkrypt AI 1000 server 扫描背景、控制是实现方责任）
+
+## r1110A · 代码执行模式的隐私边界：中间结果默认不进上下文 + PII 令牌化往返（来源：anthropic.com/engineering/code-execution-with-mcp 5,535B，2026-12-05 实拉）
+
+把"MCP 工具当代码 API 调用"不只是省 token：它改变了数据默认流向——从"每次结果都过模型"变成"只在显式 log/return 时过模型"。
+
+- **★中间结果默认留在执行环境**：agent 只看脚本显式写出的内容；这与直接调用工具、把每次返回值灌进上下文是两种默认值。→ 判据：先定"哪些字段允许进模型"，其余在执行环境内过滤/聚合/只回统计量（如"1 万行里 37 条 pending"）。
+- **★PII 令牌化由客户端拦截，不靠模型自律**：MCP client 把 email/phone/name 换成 `[EMAIL_1]`/`[PHONE_1]`/`[NAME_1]`，模型只见令牌；令牌在另一次工具调用时由 client 查表还原，真实值全程不经模型。→ 判据：敏感字段的可见性由 client 决定；"提示词叮嘱模型别记 PII"不是控制。
+- **★令牌化≠沙箱，代码模式爆炸半径更大**：执行环境能写文件、能持久化中间结果与可复用函数（等于获得跨运行状态），仍需要安全执行环境、资源限额与监控。→ 判据：上代码模式前先确认沙箱、限额、审计三件；只做脱敏不做隔离，是把风险从上下文挪到磁盘。
+- **提升层**：工具（数据流边界）/ 工作流（代码模式上线检查）。触发词：中间结果不进上下文、只在 log 时可见、PII 令牌化、[EMAIL_1]、client 拦截与还原、令牌化不是沙箱、执行环境持久化、资源限额、审计。
