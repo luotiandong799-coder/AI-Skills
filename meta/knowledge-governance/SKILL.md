@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.74.0
+version: 1.75.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -793,3 +793,8 @@ modules: MI,KI
 - **★并发互斥、失败回滚、中断有恢复路径**：先准备新文件 → 换成仅本用户可访问的目录 → 旧目录保留到 lockfile 写成功，写失败则恢复旧目录；`~/.skillup.lock` 目录存在时阻断第二次 apply，强制中断后先到 staging 目录确认有无 `old` 备份，再决定清锁。→ 判据：**"更新完成"以账本落盘为准，不以文件换好为准**；锁不是防重复点击的礼貌，是防两个进程各写一半的必需。**提升层**：工具（事务语义）。
 - **★建立追踪关系前先验证内容与来源一致**：链接来源时校验安装文件与仓库（含旧 revision）逐份匹配，且同一目录名只允许唯一匹配才写入 `sources.json`。→ 判据：**先证明"这份就是那个仓库的"，再谈以后能不能更新**；来源记录错了，后续每次"更新"都是在覆盖一份来路不明的副本。**提升层**：工作流（供应链完整性）。
 - **提升层**：工作流 / 工具 / 模型。触发词：同名多安装、--path 消歧、定向更新越界、shared checkout、本地改动保留、跳过 pins/symlink/submodule、lockfile 回滚、skillup 锁目录、来源验证 sources.json。
+
+## r1104B · 知识条目要记"被采用/被证伪/无人用"，证伪是健康信号；不会出错的结论=没人检验过（来源：raw.githubusercontent.com/benxgao/flow-trail/main/README.md 14,082B `7170e4a38d1b`，2026-12-05 r1104B 一手 raw 实拉；逐串命中 `applied` / `falsified` / `no row at all` / `falsified ... is not a defect report; it is the moment a claim stopped being able to waste an afternoon` / `A finding that cannot go wrong is a finding nobody checked` / `usage.md`）
+
+- **★每条知识/结论都要有使用台账，至少四态：applied（有人读了并因此改了做法）/ falsified（有人依赖后发现有误或已过期）/ 无记录（没人用过）/ 所在区域被改动次数（它被读到的机会）**：→ 判据：**"写过"不等于"有用"**——无记录有两种完全相反的病因：内容没用，或根本找不到，修法一个该删一个该加索引；不分开就只会一刀切地扩容。`falsified` 被误读为缺陷报告，其实它是**唯一证明有人真检验过的信号**，比一百条"看起来对"更有价值。→ **提升层**：工作流（知识使用台账）/ 可复用 Skill（条目生命周期）。触发词：applied、falsified、无记录、usage.md、被采用、被证伪、找不到 vs 没用。
+- **★一条永远不会出错的结论，等于没人检验过；知识条目要么能写出"什么情况下它错"，要么降级为待验证**：原文的判据是 `A finding that cannot go wrong is a finding nobody checked`。→ 判据：**不可证伪的表述无法被维护，也无法被信任**——"要注意沟通"永远不会错，因此永远不会有用；入库门槛应是"能说出反例/失效条件"，说不出就标 ASSUMPTION 并挂复核日期（与 ed 四类证据标签同源）。与 §r1103B unobserved 剪枝的分工：那条管"长期没被观测到的规则"可剪，本条管**入库时就要能写出失效条件**。→ **提升层**：可复用 Skill（入库判据）/ 模型（可证伪性）。触发词：不可证伪、不会出错、没人检验、失效条件、降级待验证、反例。

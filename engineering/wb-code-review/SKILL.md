@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.2.0
+version: 1.3.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -33,3 +33,8 @@ modules: EN
 ## r1102B · "为什么这样写"要查记录不猜代码：引作者原话、标自己的推断、说明记录没回答什么（来源：raw.githubusercontent.com/backnotprop/pstack/main/README.md 33,469B `b8f17c81b840`，2026-12-05 r1102B 一手 raw 实拉；逐串命中 `answers from the record, not the code: the commits and pr discussions that introduced it and each later change, and other sources when that trail is thin` / `cites what the authors wrote, marks its own inferences, and says what the record does not answer`）
 
 - **★解释历史决策时，证据源顺序是"引入它的 commit / PR 讨论 → 后续每次改动 → 记录稀薄时才用其他来源"，不是读现在的代码反推**：代码只呈现"最后长成什么样"，不呈现"当时否掉了什么"。→ 判据：**从代码反推意图，等于用结果给原因编故事**——尤其当代码里有看似多余的兼容分支时，反推几乎必然得出"这是历史包袱"，而真实原因可能是某个已下线平台的约束。输出必须三件套：**引作者原话（不转述成自己的话）／明确标记哪句是自己的推断／明确说记录没回答什么**。第三件最容易被省，但它是防止"考古结论"被当成完整解释的唯一阀门。→ **提升层**：模型（证据纪律）/ 可复用 Skill（考古报告格式）。触发词：为什么这样写、commit 考古、PR 讨论、引作者原话、标记推断、记录没回答什么、不从代码反推意图。
+
+## r1104B · 先写"什么不算发现"，nits 分类归档不占阻断版面；冻结工作树、只审 diff、一轮修完再让新评审复核（来源：raw.githubusercontent.com/mitchell-abbott/stewardkit/main/README.md 19,908B `aae78c7dc934`，2026-12-05 r1104B 一手 raw 实拉；逐串命中 `The Bar` / `7 Items` / `What Is NOT a Finding (Categorized Nits)` / `never one giant nits.md` / `freeze the working tree` / `diff-scoped read-only review` / `fix all kept findings in one round` / `re-review with a fresh reviewer until clean`）
+
+- **★评审输出先分两桶：桶一是"门槛内"七类必须处理（bug / 错误告警 / 绕过安全规则 / 文档与代码矛盾 / 读文档的测试 / 测试-文档缺口 / 可自动化的人工步骤）；桶二是"门槛外"的分类小问题（措辞、格式、风格、推测性覆盖、可选重构），按类别分文件归档，绝不合成一个巨大的 nits.md**：→ 判据：**不先定义"什么不算发现"，评审就会用无限多的低价值项填满注意力**——作者无法判断哪些必须改、哪些可以拒绝；两桶分离后，门槛内可阻断，门槛外可延后且可拒绝，评审才可执行。与 §r1086C"宁少勿滥、按结构优先级排序"的分工：那条管排序，本条管**分类与准入**（什么有资格成为 finding）。→ **提升层**：可复用 Skill（评审分类法）/ 工作流（准入与归档）。触发词：The Bar、七类门槛、nits 分类、不算发现、不合并 nits.md、可拒绝。
+- **★复核前先冻结工作树、只审本次 diff；所有保留意见一轮修完，再换一个新评审从头复核，直到干净**：原文的 sweep 是 `checkpoint commit → freeze → diff-scoped read-only review + separate triage → fix all kept in one round → fresh reviewer`。→ 判据：**边改边审会让评审对象一直移动**——评审说 A，作者改 B，下一轮又在看 C，永远收敛不了；冻结 + 只审 diff + 一次修完，把"评审-修复"从对话变成可收敛的循环；换新评审是为了不继承上一轮的假设。与 §r1102B 评审隔离上下文的分工：那条管评审者信息面，本条管**评审循环的时序与收敛条件**。→ **提升层**：工作流（冻结-一轮修-新评审）/ 工具（checkpoint）。触发词：freeze working tree、diff-scoped review、一轮修完、fresh reviewer、直到干净、评审对象漂移。
