@@ -2,7 +2,7 @@
 name: wb-artifact-verification
 description: >-
   对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥。
-version: 2.518.0
+version: 2.519.0
 agent_created: true
 module: VI
 modules: VI
@@ -960,3 +960,9 @@ modules: VI
 
 - **★任何一个数字都要附"产出它的命令 + 一条会在它失效时失败的断言"；定期跑一遍，把不再成立的行标成 drifted**：原文的看板是 `12 rows: 11 ok, 1 manual, 0 drifted`，维护触发器不是评审会，而是断言失败或 `Dies when` 到期。→ 判据：**没有断言的事实会安静地腐烂**——文档里写"当前 3 个服务"，半年后仍写着 3 个，没人知道该不该信；带命令就能重算，带断言就能自曝，drifted 本身是有价值的输出。与 §r1103A 证据绑定版本的分工：那条管"改过就作废"，本条管**没改也会过期，靠断言主动报警**。→ **提升层**：工具（可执行事实）/ 工作流（漂移巡检）。触发词：数字带命令、失效断言、drifted、Dies when、可执行事实。
 - **★验证必须跑在"含未提交改动的工作副本"上，不是某个已提交快照；隔离执行环境只提供证据，判定归调用方**：原文先同步 working tree（including uncommitted changes）再跑套件；并明写 `supplies ... execution evidence; your agent or harness decides ... what the result means`。→ 判据：**用旧快照验证新改动，是最常见的"测过了"幻觉**——测试确实绿，但测的不是你手上这版；同时把"跑过了"与"通过了"分开：执行器返回退出码和日志，判定标准留在调用方，避免执行环境用自己的口径替你下结论。与 §r1103A re-audit 的分工：那条管时间顺序（改后重审），本条管**空间一致性（验证对象=当前工作副本）**。→ **提升层**：工具（工作树同步）/ 工作流（证据与判定分离）。触发词：未提交改动、working tree sync、验证当前副本、执行证据、判定归调用方。
+
+## r1105A · 检查项要按"回答什么问题"分组而不是按"错误长什么样"编目录；豁免必须四要素带到期；查索引/缓存前先用写入探针证明已追平（来源：raw.githubusercontent.com/mocasus/unprompted/main/README.md 18,472B `2016ad49aed8` + raw.githubusercontent.com/lichenzhao060507/everything-search-skill/main/README.md 7,127B `5b61019b9688`，2026-12-05 r1105A 一手 raw 实拉；逐串命中 `The U-xx catalog is retired` / `67 checks grouped by the question they answer, not by slop category` / `Waivers have a shape: rule, scope, reason, and expiry. Strict mode fails on them` / `creates a marker file and waits until Everything can find it` / `proves the index has caught up with NTFS changes before the real query runs`）
+
+- **★检查清单按"这项检查回答什么问题"分组（方向/结构/文案/可达性/动效/证据），不要按"错误长什么样"编症状目录**：→ 判据：**症状目录只增不减且永远列不完**——每遇到一个新毛病就加一条，清单越来越长却答不出"够不够全"；按问题分组时，组本身就是覆盖维度，缺组一眼可见，组内条目可替换。与 §检查器可判定性边界 的分工：那条管"哪些判不了"，本条管**清单怎么组织才可证明覆盖**。→ **提升层**：可复用 Skill（清单骨架）/ 模型（覆盖思维）。触发词：按问题分组、症状目录退役、检查面六组、覆盖可证明、清单只增不减。
+- **★豁免不是"这次算了"：每条豁免必须写清规则 ID、作用范围、理由、到期时间；严格模式下豁免直接判失败**：→ 判据：**没有到期的豁免会永久留在系统里，最后没人记得为什么放行**——四要素让豁免可审计、可回收；strict 模式拒豁免，是给"发版/交付"这类不能带债的场景留一档硬开关，而不是让所有场景都松。与 §WAIVED 四态 的分工：那条管状态名，本条管**豁免的字段与生命周期**。→ **提升层**：工作流（豁免台账）/ 可复用 Skill（豁免模板）。触发词：豁免四要素、rule/scope/reason/expiry、strict 拒豁免、带债交付、到期回收。
+- **★查索引/缓存/镜像类数据前，先写一个标记文件并读到它，再跑真实查询；读不到就报"索引未追平"，不许把旧结果当新结果**：→ 判据：**索引类系统的失败是静默的**——它不报错，只是少几条/旧几条，而"少的那条"恰好可能是答案；写入-读回探针把"我以为它更新了"变成"它确实更新了"，成本只有一次写+一次查。与 §引用清单新鲜度字段 的分工：那条读的是数据自带的 staleAfter/generatedAt，本条用于**外部索引没有可信时间戳**的场合。→ **提升层**：工具（探针）/ 工作流（查询前置）。触发词：索引新鲜度、标记文件、marker、写入读回、索引未追平、静默陈旧。
