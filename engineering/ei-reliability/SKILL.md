@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.18.0
+version: 3.19.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1318,3 +1318,12 @@ version: 3.18.0
 - **★同一部署内的 worker 共享配置目录，所以自测常常看不出来**：单部署的 worker 彼此同意同一个派生键，问题只在"多副本"时出现。→ 判据：压测/验收至少跑两个副本；单副本命中率 99% 不能证明多副本没问题。
 - **★这类退化属静默降级，监控要按副本看命中率**：没有错误码、没有告警，只有缓存命中率与 P95 延迟变化。→ 判据：缓存面板必须能按 replica 拆分 hit ratio；只有全局命中率时，一个副本持续 miss 会被其他副本的平均值掩盖。
 - **提升层**：工具（缓存配置项）/ 工作流（多副本验收、按副本监控）。触发词：cache signing key、LANGFLOW_CACHE_SIGNING_KEY、多副本共享 Redis、完整性标签、跨副本未命中、有效条目被丢弃、静默降级、按 replica 看命中率、单副本自测无效。
+## r1112C · 外部 HTTP 调用的四道闸：三段超时、重试上界、失败三选一、兜底值要可辨（来源：docs.dify.ai/en/guides/workflow/node/http-request 全文，2026-12-05 r1112C 实拉；逐串命中 `Connect timeout` / `Read timeout` / `Write timeout` / `up to 10 times` / `maximum 5000ms` / `Fail Branch` / `Default Value`）
+
+外部依赖出问题，九成不是"没设超时"，而是把所有失败压成同一个动作：要么一直等，要么一直重试，要么吞掉。
+
+- **★超时要拆三段：连接、读、写各管一段**：`Connect timeout` 管建连，`Read timeout` 管响应数据，`Write timeout` 管请求体发送。→ 判据：一个总超时会把"连不上（立刻该失败）"和"传得慢（该给更大预算）"混成一类；上传大文件与查小接口不能用同一个数。
+- **★重试要有上界，且只对幂等请求开**：可重试至多 10 次、间隔上限 5000ms；POST 建单/扣款这类非幂等调用，重试次数应设 0 或配幂等键。→ 判据：不设上限的重试在对方 5xx 长尾时会把一次故障放大成十倍流量。
+- **★失败处理必须三选一，默认值不等于没失败**：`None`=停止并抛错；`Default Value`=输出静态兜底内容继续；`Fail Branch`=走异常分支。→ 判据：选 Default Value 却不在输出里打降级标记，下游会把兜底值当真实结果（"查无此人"和"接口挂了"必须能区分）；选 Fail Branch 要确认异常分支自己不会再抛。
+- **★三段超时、重试、失败路径要一起验收**：只调大超时不改重试，等于把慢失败变成更慢的失败；只加兜底不分叉，等于把错误藏进正常结果。→ 判据：外部依赖节点的验收清单必须同时问四个问题——连不上多久放弃、读多久放弃、失败重试几次、重试完还失败走哪条路。
+- **提升层**：工作流（外部依赖治理）/ 工具（节点配置四件套）。触发词：connect/read/write timeout、三段超时、max retries 10、retry interval 5000ms、error handling None/Default Value/Fail Branch、兜底值打降级标记、非幂等不重试。

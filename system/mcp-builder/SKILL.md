@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.57.0
+version: 1.58.0
 module: OI
 modules: OI
 ---
@@ -740,3 +740,17 @@ Load these resources as needed during development:
 - **★自定义传输 MUST 保留 JSON-RPC 格式、消息模式与逐请求元数据**；跑在可靠双向字节流上的（Unix socket/TCP）SHOULD 直接复用 stdio 的换行分帧，只有进程生命周期规则是 stdio 专属。→ 判据：自定义传输只该换"怎么送"，不该换"送什么"；重造一套分帧只会丢元数据与取消语义。
 - **★body 是元数据真源，头部镜像只给中间层看**：绑定可把 `_meta` 镜像进 HTTP 头，但 body 仍是 source of truth，镜像绑定必须定义不一致时如何拒绝。→ 判据：网关按头部路由、服务端按 body 执行时，两边不一致就是绕过鉴权的缝。
 - **提升层**：工具（传输绑定）/ 安全边界（元数据真源）。触发词：servers do not initiate requests、input_required、notifications/cancelled、close response stream、custom transport、stdio framing、body is source of truth、header mirror mismatch。
+
+## r1112C · 版本不再靠握手：逐请求声明，不支持就回 supported 清单（来源：modelcontextprotocol.io/specification/2026-07-28/basic/versioning 全文，2026-12-05 r1112C 实拉；逐串命中 `protocolVersion` / `UnsupportedProtocolVersionError` / `-32022` / `supported` / `server/discover` / `dual-era`）
+
+- **★版本是每个请求的属性，不是连接建立时谈好的状态**：本版没有协商握手，每个请求在 `_meta` 里带 `io.modelcontextprotocol/protocolVersion`（HTTP 再加 `MCP-Protocol-Version` 头）。→ 判据：把版本存在会话/连接对象上，一旦网关复用连接、代理重试或同端点并存两代协议，请求就会被按错的版本解析；版本必须随请求走。
+- **★不支持就回 `-32022` 并附 `data.supported` 全量清单**：`UnsupportedProtocolVersionError` 的 data 里列出服务端支持的全部版本，客户端从中挑共同版本重试；只支持 modern 的服务端还 SHOULD 在响应 `initialize` 的错误里列版本。→ 判据：只回"不支持"不给清单，等于让客户端二分试探；升级期最常见的时间浪费就在这。
+- **★era 判定是服务端属性，客户端要缓存而不是每请求重探**：legacy = 2025-11-25 及更早（走 `initialize` 握手），modern = 2026-07-28 及以后，dual-era 可同端点并存；缓存粒度 stdio 按进程、HTTP 按 origin，可跨重启持久化，但探测失效时要能重探。→ 判据：每次请求都探一遍 era，延迟翻倍且故障时无法区分"服务端变了"还是"网络抖了"。
+- **提升层**：工具（协议兼容）/ 工作流（跨版本升级路径）。触发词：no version negotiation、_meta protocolVersion、MCP-Protocol-Version、-32022、data.supported、server/discover、legacy/modern/dual-era、era 缓存按 origin。
+
+## r1112C · 扩展协商：标识符带强制前缀，不支持时必须回退核心行为（来源：同上 versioning 页 `capabilities.extensions` 段，2026-12-05 r1112C 实拉；逐串命中 `capabilities.extensions` / `io.modelcontextprotocol/ui` / `io.modelcontextprotocol/tasks` / `fall back to core behavior`）
+
+- **★扩展靠 `capabilities.extensions` 声明，标识符必须带反向域名前缀**：命名遵循 `_meta` 规则并强制加前缀（如 `io.modelcontextprotocol/ui`、`io.modelcontextprotocol/tasks`）。→判据：自造短名（`ui`、`tasks`）会在多服务器聚合时撞名，客户端无法判断这是谁家的扩展。
+- **★一方不支持时只有两条合法路径：回退到核心行为，或显式拒绝**：不允许"半开"——假装支持却少做一半语义。→ 判据：扩展只在双方声明交集内启用；把"没报错"当成"对面支持"，故障会推迟到某次具体调用才暴露。
+- **★扩展能力要能从握手结果里查出来**：服务端能力集是客户端决定走扩展还是走核心的唯一依据，不能靠试。→ 判据：验收时断言"能力集里有没有这个扩展标识"，而不是断言"调用没失败"。
+- **提升层**：工具（能力协商）/ 工作流（可选能力降级路径）。触发词：capabilities.extensions、io.modelcontextprotocol/ui、io.modelcontextprotocol/tasks、扩展前缀、fall back to core、显式拒绝、能力集断言。
