@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.76.0
+version: 1.77.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -887,3 +887,10 @@ modules: MI,KI
 **独点2** 图式要素(Document/Chunk/Entity/Community 节点 + PART_OF/HAS_ENTITY/RELATES_TO/IN_COMMUNITY/PARENT_COMMUNITY 边)。两种检索：Global Community Summary Retriever 默认不做向量检索、直接取某层全部社区摘要分批喂 LLM(适合"总结整个数据集")；Local Retriever 先对实体 embedding 向量搜、再沿图遍历到相关实体/块/社区。DRIFT=社区搜索→生成后续局部问题→重排合并。用 GPT-4 评测时 GraphRAG 在全局 sensemaking 上显著强于 vector RAG(自建 LLM-as-judge 无 ground truth)。
 **独点3** 代价与边界：预处理链条长(实体关系抽取→社区检测→社区摘要), LLM 摘要成本须权衡哪些步骤交给 LLM；固定版本知识库才划算, 高频变动语料的图重建昂贵。与 §r845A RRF(两路检索融合)、§r858B cross-encoder(合流后精排)分工：那两条优化"找得准", GraphRAG 解决"跨全库综合"这一向量 RAG 做不到的问题。与混合检索正交, 可叠加。豆包自留地 WB 0 落地。
 **来源与判非**：arXiv:2404.16130 GraphRAG 原论文 PDF(From Local to Global/社区摘要/map-reduce/LLM-as-judge) + graphrag.com Global Community Summary Retriever(默认全取摘要/Leiden/DRIFT) + graphrag.com lexical graph(节点边类型) + graphrag.homes(五阶段流水线) + ima.qq.com GraphRAG 生态中文（WebSearch 2026-12-01 全文逐字）。
+
+## r1108A · 知识库建不好先改"构建指令"：reflect→改指令→重建→评分，72%→100%（来源：Anthropic《The components of agent memory》2026-11-06 + 同文 PDF 全文逐字 `The contract terms were the most important part of the wiki, but the instructions didn’t say that` / `a loop in which Claude reflected on its failures, proposed a change to the instructions, and rebuilt the wiki` / `100% of the criteria could be met, up from 72%`，r1108A 落地）
+
+- **★wiki 质量差，先改"建 wiki 的指令"，不要继续加语料**：LAB benchmark 上 Claude 先按初版指令建 wiki 只得 72%；它**反思失败 → 提出一条指令修改 → 按新指令重建**，才发现"合同条款必须逐字引用、每条合同单独一页"才是关键，重建后 **100%** 评分项达标。原文的关键句是"条款是 wiki 最重要的部分，但指令没说"——**问题在指令缺口，不在资料缺口**。→ 判据：**构建/分块/摘要指令是版本化产物**，同一语料、同一评测题、只换指令做 A/B；每轮失败样本回灌成指令修订，不要把"再多喂点资料"当默认解法。
+- **★二次整理要修"结构缺口"，不只是改错字**：第二遍维护发现 9 条链接指向不存在的页面（悬空链接），改指到正确页，另补 3 页（含一个索引页）。→ 判据：**维护清单必须含三类结构检查——悬空链接、孤立页、缺索引**；索引页是导航资产（决定"能不能找到"），不是装饰；"没报错"不等于结构完整。
+- **★指令改动的验收要和语料改动分离**：同一批评测题下分别测「旧指令+旧语料」「新指令+旧语料」「新指令+新语料」，只有第二组提升才算指令功劳；否则无法归因，容易把语料扩充的效果记在指令头上。
+- **提升层**：工作流（知识库构建的指令—评测闭环）/ 可复用 Skill（构建指令版本表 + 结构检查清单）。触发词：构建指令可调、reflect-propose-rebuild、指令没说、72% 到 100%、逐字引用优于汇总、悬空链接、孤立页、索引页、二次维护、归因分离。

@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.48.0
+version: 1.49.0
 module: OI
 modules: OI
 ---
@@ -634,3 +634,10 @@ Load these resources as needed during development:
 - **判非**：`traceparent` / `tracestate` / `W3C Trace` / `baggage` 在 agent-guild 与 wb-subagent-delegation 两技能正文 **0 命中**；全库命中均为 co-learn 台账与豆包自留地可观测性口号（r337B/r427C），非 WB 技能本体落地；本技能前两节的「每请求凭据/控制主体/工具错误」均异命题，不复用。**豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地**。按 rules/07「优＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 - **来源与诚信**：① `https://www.w3.org/TR/trace-context/` — W3C Recommendation 一手 WebFetch 200 逐串命中（§1 规范性口径 / §2.3 MUST set traceparent 与两档合规 / §3.2.2 ABNF 与全零无效 / §3.2.2.5 位域不可按整数解读 / §3.3–3.5 tracestate 顺序与去重 / §3.1 left-most）；② `https://www.w3.org/TR/2019/CR-trace-context-20190813/` — 候选推荐版逐字示例（Congo/Rojo 跨厂商 tracestate 追加）；③ `https://obseria.io/glossary/context-propagation.html` — WebSearch 一手（inject/extract、baggage 边界、head/tail 采样、OTEL_PROPAGATORS 默认 tracecontext,baggage）；④ `https://www.kbytechnologies.com/lexicon/trace-context-propagation` — 一手（断裂=orphaned traces、异步 hop 必显式注入、service mesh 局限）；⑤ `https://softwaremadeclear.com/distributed-tracing` — 一手（全零规则把静默污染变显式丢弃、sampled bit 设计意图）。W3C 规范为规范性真源，三个 explainer 只作机制解读，不冒充规范。
 - 提升层：编排 / 可观测性 / 工具。触发词：W3C Trace Context、traceparent 四段、全零 ID 丢弃、forwarding vs participating、tracestate 靠左去重、不改父不许改 state、sampled 位不重判、断裂静默故障、baggage 泄漏面。
+
+## r1108A · 工具与技能同源分发：同一个 MCP server 既给工具、又给"何时按什么顺序用"（来源：SkillsMP 首页一手实拉，逐字 `Skills over MCP lets an agent read SKILL.md from an MCP server as needed. The same server can provide tools and a workflow that shows the agent which tools to use, when to use them, and in what order.` + `4,430,718 Collected SKILL.md files`，2026-12-05 r1108A 落地）
+
+- **★工具清单只回答"能做什么"，不回答"先做哪个"——后者要单独分发**：一个 MCP server 同时暴露工具与 `SKILL.md`，agent 按需读技能文档拿到"用哪些工具、何时用、什么顺序"。→ 判据：**工具数一多，把"工作流"从工具描述里拿出来单独成文**；每条工具描述保持一句话能力声明，顺序与依赖写在技能页；否则 agent 只能在 N 个等价工具间瞎选（与 selection collapse 同源，但解法不同：那条讲"少暴露"，这条讲"另发一份顺序说明"）。
+- **★技能按需读、不预载**：文档明确 "read `SKILL.md` ... as needed"——技能是服务器上的资源，不是启动时全量注入的提示。→ 判据：**技能库规模上去后，注入层只留"有哪些技能 + 何时用"的索引**；正文与脚本按需取，取不到要能报错而不是静默降级。
+- **★社区索引不等于可信源**：4,430,718 份 SKILL.md 的聚合站自述"indexes public GitHub repositories; it does not certify"、"inspect the source, review scripts and permissions, check recent activity"。→ 判据：**从聚合站拿到的技能一律按"未审代码"处理**（读 SKILL.md + 脚本 + 权限，查近期活跃度），安装前过本仓 `skills-security-check`；索引覆盖率不是质量证明。
+- **提升层**：工具（MCP 分发形态）/ 工作流（工具与用法分离）/ 可复用 Skill（技能索引 + 按需取）。触发词：Skills over MCP、技能与工具同源、按需读 SKILL.md、何时用、什么顺序、工作流单独成文、4,430,718、community skills 未认证、install 前审脚本。

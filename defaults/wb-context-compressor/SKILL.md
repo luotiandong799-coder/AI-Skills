@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.989.0
+version: 3.990.0
 module: CI
 modules: CI
 ---
@@ -5605,3 +5605,8 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 ## 学习轮条目（r541A 起）指针
 
 r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末尾「下沉区」（2026-12-02 无损下沉，原文零删减）。上方「学习轮条目索引」「学习轮沉淀区」两节保留作检索入口。
+
+## r1108A · 驾驭假设会过期：context reset 在旧模型上是必需品、在新模型上是死重（来源：Anthropic《Scaling Managed Agents: Decoupling the brain from the hands》2026-04-08 一手实拉，逐字命中 `context anxiety` / `context resets` / `dead weight`；r1108A 落地）
+
+- **★同一个 harness 跨模型代际会从"补能力"变成"加负担"**：原文逐字 "Claude Sonnet 4.5 would wrap up tasks prematurely as it sensed its context limit approaching—a behavior sometimes called 'context anxiety'. We addressed this by adding context resets to the harness. But when we used the same harness on Claude Opus 4.5, we found that the behavior was gone. The resets had become dead weight."；同段给出总判据 "harnesses encode assumptions about what Claude can't do on its own. However, those assumptions need to be frequently questioned because they can go stale as models improve." → 判据：**每条脚手架（context reset / 强制摘要 / 分步强制 / 提醒语）都要登记"它替模型补的是哪个缺陷、在哪个模型代际观察到"**；换模型或大版本升级后先做一次"删脚手架对照"——只证明"留着没变差"不够，要证明"删掉不变差、甚至更好"，否则死重会继续吃 token、改行为。
+  **提升层**：工作流（harness 生命周期）/ 可复用 Skill（脚手架登记表）。触发词：context anxiety、context resets、dead weight、脚手架过期、删脚手架、假设带到期日、模型代际升级、harness 假设、行为消失。
