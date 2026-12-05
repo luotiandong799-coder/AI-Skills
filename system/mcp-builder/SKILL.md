@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.54.0
+version: 1.55.0
 module: OI
 modules: OI
 ---
@@ -693,3 +693,16 @@ Load these resources as needed during development:
 - **★`annotations` 默认不可信**：客户端 **MUST** 把工具注解视为不可信，除非来自可信 server。→ 判据：`readOnly`/`destructive` 只能当提示，真正的权限由 client 策略与人工审批决定。
 - **★`input_required` 重试必须换新的 JSON-RPC id**：首次请求与重试的 `id` **MUST** 不同，重试要带回 `inputResponses` 与服务端给的 `requestState`。→ 判据：复用同一 id 会让响应无法与请求配对，多轮补齐链路直接断。
 - **提升层**：工具（契约与命名）/ 安全边界（头通道与注解信任）。触发词：inputSchema 非 null、additionalProperties false、无参空对象、tool name 1-128、大小写敏感、聚合前缀、serverInfo 不唯一、x-mcp-header、Mcp-Param、RFC 9110 token、annotations 不可信、input_required 换 id、requestState。
+
+## r1111B · 授权响应的两个易漏点：iss 缺失要按"宣称支持"拒绝，scope 挑战与 scopes_supported 无集合关系（来源：modelcontextprotocol.io/specification/2026-07-28/basic/authorization 5,062B，2026-12-05 实拉）
+
+- **★`iss` 校验是四象限，不是"有就比较"**：授权服务器元数据 `authorization_response_iss_parameter_supported=true` 且响应带 `iss` → 与记录的 issuer 做简单字符串比较；**宣称 true 但响应缺 `iss` → 必须拒绝**；配置为 false/缺省但响应带 `iss` → 仍要比较；false/缺省且无 `iss` → 放行。→ 判据：只处理"有 iss"的分支，会漏掉"宣称支持却被剥离"的攻击形态；issuer 要在重定向前与 PKCE verifier、state 记在同一条请求记录里，来源未经验证的期望 issuer 提供不了任何保护。
+- **★scope 挑战是当前操作的权威，别假设与 `scopes_supported` 的集合关系**：`WWW-Authenticate` 里的 scope 可以是 `scopes_supported` 的子集、超集，或完全无关的另一组；客户端 **MUST NOT** 假定任何包含关系，**MUST** 以挑战给出的 scope 为准；重新授权时**SHOULD** 把它与之前已授予的 scope 并集，避免丢掉其它操作所需权限。→ 判据：把 `scopes_supported` 当"全集"去补齐，会请求到当前操作根本不需要的权限，违背最小权限。
+- **★发现与注册的顺序是硬的**：MCP 服务器 **MUST** 实现 RFC 9728 受保护资源元数据，客户端 **MUST** 用它做授权服务器发现；授权服务器 **MUST** 至少提供 RFC 8414 或 OIDC Discovery 之一，客户端 **MUST** 两者都支持；客户端注册优先 Client ID Metadata Documents，动态客户端注册（RFC 7591）已标记 deprecated 仅为向后兼容保留。→ 判据：跳过 PRM 直接猜授权端点，等于把 issuer 校验建立在自己拼的 URL 上。
+- **提升层**：安全边界（授权链校验）/ 工具（客户端实现清单）。触发词：iss 四象限、authorization_response_iss_parameter_supported、宣称支持但缺失即拒绝、scope 挑战权威、scopes_supported 无集合关系、step-up 并集、RFC 9728、RFC 8414、OIDC Discovery、Client ID Metadata Documents、DCR deprecated。
+
+## r1111B-2 · `server/discover` 是必备能力，但 `serverInfo` 只能当展示信息（来源：modelcontextprotocol.io/specification/2026-07-28/server/discover 794B，2026-12-05 实拉）
+
+- **★服务器 MUST 实现 `server/discover`，客户端调用是可选的**：请求除标准 `_meta`（`protocolVersion`、`clientInfo`、`clientCapabilities`）外无参数；响应给 `supportedVersions`、`capabilities`、`serverInfo`、可选 `instructions` 与 `ttlMs`/`cacheScope`。客户端可以不调、直接发任意 RPC 并处理 `UnsupportedProtocolVersionError`；但 **stdio 没有每请求 HTTP 状态码**，同时支持新旧协议时 **SHOULD** 先发 `server/discover` 再按结果回退。→ 判据：一次 discover 换掉 tools/list + prompts/list + resources/list 三次探测；stdio 兼容探测没有状态码可用，只能靠发现请求先探。
+- **★`serverInfo` 是自报且未经协议验证**：客户端 **SHOULD NOT** 据此改变行为，**SHOULD NOT** 用于安全决策，只作展示、日志与排障。响应里的 `instructions` 是给 LLM 的自然语言提示，属于**服务器提供的数据**，不能升级成系统指令。→ 判据：聚合网关的消歧前缀不能拿 `serverInfo.name` 当唯一键（同名自报可撞）；把服务器自述当权限依据，等于让被接入方给自己定身份。
+- **提升层**：工具（客户端接入顺序）/ 安全边界（自报身份不可信）。触发词：server/discover、supportedVersions、UnsupportedProtocolVersionError、stdio backward compatibility、capabilities 一次取全、serverInfo 自报、instructions 是数据、ttlMs、cacheScope。
