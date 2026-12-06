@@ -11396,3 +11396,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **只存推不出的**：架构、文件路径、目录结构这类能从代码读出来的不写。判据：记忆补的是"模型自己发现不了的信息"，不是仓库索引。
 - **一仓一份、跨 worktree 共享**：启动只读前 200 行或 25KB，超出的部分不会自动进上下文。判据：常驻内容按"每次会话都付费"写，细节留在按需文件里。
 - 提升层：工作流 / 可复用 Skill。
+
+## r1141A · 检查点三件事：rewind 不落盘会回弹、summarize 不动文件、快照只留 100 个（来源：Claude Code《Checkpointing》https://code.claude.com/docs/en/checkpointing 2026-12-07 实拉；逐串命中 `Rewound messages can return if you exit before your next prompt` / `keeps file snapshots for the 100 most recent checkpoints` / `except each file's first snapshot` / `Summarizing doesn't change files on disk`）
+
+- **★rewind 后必须再发一轮才落盘**：官方原文 "Rewound messages can return if you exit before your next prompt"，因为"Claude Code saves the rewound conversation together with that prompt"。→ 判据：**撤销是"待提交状态"**——rewind 完直接退出，下次恢复会把消息带回来；要么发一句话固化，要么别把 rewind 当已生效。**提升层**：工作流（会话状态）。
+- **★summarize 只压上下文，不动磁盘、不删原文**：摘要后原始消息仍在 session transcript 里，模型仍可引用细节；文件改动也不因摘要而变。→ 判据：**"压缩"与"删除"要分开保证**——想省窗口用 summarize；想真正不可见才用删除/clear，别把两者混为"清理"。**提升层**：工具（上下文治理）。
+- **★快照有上限与最小保留集**：只保留最近 100 个检查点的文件快照；丢弃旧检查点时删除无人引用的快照，**但每个文件的第一份快照永远保留**；会话快照默认约 30 天后被清理，过期 rewind 会报 `No files were restored`。→ 判据：**回滚能力有保质期**——重要节点先 commit，别把会话检查点当版本库；要留久就调 `cleanupPeriodDays`。**提升层**：工具/工作流。

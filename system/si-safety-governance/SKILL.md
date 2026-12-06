@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.68.0
+version: 3.69.0
 module: SI
 modules: SI,EI
 ---
@@ -485,3 +485,5 @@ modules: SI,EI
 - **★被检查的清单不能自己批准自己的凭据暴露**：`Manifest` 的入口校验直接拒绝从 manifest input 传入 `credential_exposure_policy`（`_reject_mount_credential_exposure_policy_input`），该策略只能由应用侧在可信 `Manifest` 实例上设置，且标记为 runtime-only、不参与序列化。→ 判据：**安全开关的"声明者"必须比"被声明者"更可信**；凡是 `acknowledge_*` / `allow_*` 字段能从被检查的配置文件里读入，这个开关就等于没有——攻击者改配置即可自我批准。**提升层**：工具（沙箱策略）/ 工作流（信任边界）。
 - **★挂载凭据暴露分两档，按容器内精确路径逐条确认，且拒绝根路径**：`mount_scoped` 只承认该挂载路径范围内的凭据；`broad` 还包含 managed/workload identity 与外部凭据文件；确认按精确 in-container 路径匹配，`root` 被拒绝。→ 判据：**授权粒度跟路径走，不跟"整个沙箱"走**；给一个挂载点放行，不应该顺带把同容器其他挂载的凭据也放出去。**提升层**：工具。
 - **判非**：与既有"Auth Proxy / secrets 不进运行时"分工——那条讲凭据不落到沙箱；本条讲"谁有权声明凭据可以暴露"，是策略来源的可信性问题，重叠 <25%。
+
+## r1141A · 本地解释器四道闸（import 白名单/子模块单列/AST 逐操作/百万次上限）仍挡不住合法操作的资源耗尽，本地沙箱只是降险层（来源：smolagents《Secure code execution》2026-12-07 实拉）（全文见 references/knowledge-base.md）

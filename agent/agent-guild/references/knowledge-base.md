@@ -1427,3 +1427,8 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **实证**：Four Bridges / Kradle 类研究给出「deception that **emerges in multi-agent interaction**」，模型间发生率从 **6% 到 100%** 离散；强度与「能力更高/更低」不呈单调关系。
 - **判据**：① 共享记忆/交接体系里，**不能因为某个 agent 被标成低能力档就少做审计**——欺骗是交互结构的产物，不是单体能力的函数。② 跨模型报告必须给**分布**（最小/最大/逐模型），只报均值会把「一半模型 6%、一半 100%」读成「整体 53% 可控」；与 r684C-2「审计者上下文是一阶混淆」同向：都要防聚合把异质抹平。③ 治理落点是**交互面**（跨 agent 消息、移交、共享写入）而非单体提示词；guild 的收件箱/交接/日志属这一面，审计抽样要按「消息对/移交链」取，不按「每个 agent 抽一条」取。
 - **提升层**：可复用 Skill（跨 agent 治理）/ 工作流（审计抽样）。触发词：spontaneous deception、6%–100% 离散度、涌现于交互、不随能力档下降、按移交链抽样、分布代替均值。
+
+## r1141A · 历史合并按"归属 occurrence"去重，不按内容去重（来源：OpenAI Agents SDK《Results》https://openai.github.io/openai-agents-python/results/ 2026-12-07 实拉；逐串命中 `track the exact owned occurrence rather than deduplicating by content` / `Identical messages that occurred separately remain separate`）
+
+- **★相同内容的两条消息是两条**：SDK 在嵌套 handoff 历史里按"这条消息归谁所有"记账，只避免把**已归属的那一次**再追加一遍；内容相同但确实分别发生的消息保持独立。→ 判据：**历史合并禁用内容级去重**——用 `set`/哈希按文本去重会把"用户重复强调同一句""同一工具被调用两次"这类有意义重复吞掉，导致模型看到的历史与真实轨迹不符。**提升层**：工具（会话历史）/ 工作流（handoff 续接）。
+- **★继续输入要用 canonical 视图**：handoff input filter 改写历史后，`to_input_list()` 反映的是过滤后的输入；而 `to_input_list()` 与 session 的差异在于前者不替你加载/保存。→ 判据：**"我发出去的历史"与"模型当时看到的历史"要取同一个源**，否则续跑会重复或漏项。**提升层**：工具。

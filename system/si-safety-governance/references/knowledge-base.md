@@ -727,3 +727,8 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★被检查的清单不能自己批准自己的凭据暴露**：`Manifest` 的入口校验直接拒绝从 manifest input 传入 `credential_exposure_policy`（`_reject_mount_credential_exposure_policy_input`），该策略只能由应用侧在可信 `Manifest` 实例上设置，且标记为 runtime-only、不参与序列化。→ 判据：**安全开关的"声明者"必须比"被声明者"更可信**；凡是 `acknowledge_*` / `allow_*` 字段能从被检查的配置文件里读入，这个开关就等于没有——攻击者改配置即可自我批准。**提升层**：工具（沙箱策略）/ 工作流（信任边界）。
 - **★挂载凭据暴露分两档，按容器内精确路径逐条确认，且拒绝根路径**：`mount_scoped` 只承认该挂载路径范围内的凭据；`broad` 还包含 managed/workload identity 与外部凭据文件；确认按精确 in-container 路径匹配，`root` 被拒绝。→ 判据：**授权粒度跟路径走，不跟"整个沙箱"走**；给一个挂载点放行，不应该顺带把同容器其他挂载的凭据也放出去。**提升层**：工具。
 - **判非**：与既有"Auth Proxy / secrets 不进运行时"分工——那条讲凭据不落到沙箱；本条讲"谁有权声明凭据可以暴露"，是策略来源的可信性问题，重叠 <25%。
+
+## r1141A · 本地代码解释器四道闸，但挡不住"合法操作的资源耗尽"（来源：smolagents《Secure code execution》https://huggingface.co/docs/smolagents/tutorials/secure_code_execution 2026-12-07 实拉；逐串命中 `Imports like os will not be performed unless explicitly added to additional_authorized_imports` / `Forbidden access to module: os` / `Maximum number of 1000000 iterations` / `no local python sandbox can ever be completely secure` / `creates thousands of large image files to fill your hard drive`）
+
+- **★四道闸要一起配，缺一道就漏**：① import 默认全禁，只有 `additional_authorized_imports` 里的包可用；② 子模块不随父包自动放行，要单独列出（`random._os.system` 仍被判 `Forbidden access to module: os`）；③ AST 逐操作执行，未显式定义的操作直接报错；④ 循环有操作数上限（`Maximum number of 1000000 iterations`）。→ 判据：**"能 import"与"能用子模块"是两件事**——授权粒度要到模块级，不要给一个包就等于给它全家。**提升层**：工具（执行沙箱）。
+- **★本地沙箱不是安全边界，只是降险层**：官方自述 "no local python sandbox can ever be completely secure"；即使白名单生效，仍可用**合法操作**做资源耗尽——例如让模型生成代码造几千张大图把磁盘塞满，或利用已授权包的深层漏洞逃逸。→ 判据：**按"谁能触发代码"分级**——只有自己用、输入可信，本地解释器够用；一旦接公开输入、抓来的网页内容会进记忆（间接注入），就必须上远程/容器隔离，并把磁盘、网络、进程列为独立配额。**提升层**：工作流（沙箱分级）/ 工具。

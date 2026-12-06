@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离、状态前缀即生命周期
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.180.0
+version: 1.181.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -507,3 +507,5 @@ the CLI only adds atomicity and an audit trail.
 - **★四种编排模式按能力选，不按流行度选**：LangGraph 给出四种——**Subagents**（主 agent 全路由，多一跳换集中控制，子 agent 无状态、每次全新）、**Handoffs**（工具调用改状态变量触发切换，适合多跳与子 agent 直接面对用户）、**Skills**（单 agent 按需加载知识，重复请求省 `40-50%` 调用）、**Router**（先分类再分发、最后汇总）。其对照表里 Subagents 在"分布式开发/并行/多跳"三项满分、**直接用户交互仅 1 星**；Handoffs 在"多跳/直接交互"满分、分布式开发为空。→ 判据：**要子 agent 直接跟用户对话就别用 Subagents**；重复型任务优先 Skills 而不是加 agent。**提升层**：工作流（拓扑）。
 - **★终止要分内部/外部/取消三种，且顺序执行≠数据传递**：AutoGen 的终止有三类——内部条件 `TextMentionTermination("APPROVE")`（critic 说 APPROVE 就停）、外部 `ExternalTermination.set()`（**等当前 agent 说完这一轮才停**，保证广播完整、状态一致）、取消 `CancellationToken`（立即停并抛 `CancelledError`）；team 有状态，相关任务直接 resume、不相关先 `reset()`。CrewAI 的 hierarchical 则强制要 `manager_llm` 或 `manager_agent`，且 `Tasks are not pre-assigned`。ADK 的顺序图特别标注 `Arrow indicates execution and not state share (communication)`——顺序执行只保证次序，数据要靠 `Output Key` 显式传。→ 判据：**终止条件写进任务书；"按顺序跑完"不等于"下游拿到了上游结果"**。**提升层**：工作流（终止/传值）。
 - **提升层**：工具（协议选型/状态机/流式契约）、工作流（载荷/拓扑/终止）。触发词：AG-UI、A2A、MCP 三层、TaskState、INPUT_REQUIRED、AUTH_REQUIRED、artifactUpdate、lastChunk、input_type、input_filter、Subagents、Handoffs、Router、ExternalTermination、Output Key。
+
+## r1141A · 历史合并按"归属 occurrence"去重而非按内容：重复消息合法存在；handoff 过滤后续跑取 canonical 输入（来源：OpenAI Agents SDK《Results》2026-12-07 实拉）（全文见 references/knowledge-base.md）
