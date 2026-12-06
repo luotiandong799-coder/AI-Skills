@@ -6570,3 +6570,26 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **预注册删除线，先写后跑**：开跑前定规则（例：除非大文本集的中位数比小文本集高 ≥2 分，否则删大集）。→ 判据：**跑完再定标准，等于给自己找理由保留**。
 - **盲评 + 泄漏审计**：评分只看盲化后的 diff 与产物（去掉分支名/SHA/备注），用独立 judge 模型加自动探针；同时核对转录里"哪些文件真被打开"，而不是只躺在系统提示里。→ 判据：**文件在提示里 ≠ 被用过**；从未被打开的文本是纯成本。
 - **提升层**：工作流（技能/指令治理）/ 可复用 Skill（消融审计脚本）。
+
+## r1132C · 技能提取是四段流水线：经验生成 → 归一 → 并行抽取+分层合并 → 带技能复跑（来源：microsoft/SkillLens 官方 README 2,561B，2026-12-06 一手 raw 实拉，arXiv 2605.23899；逐串命中 `experience generation → skill extraction → skill consumption` / `per-trajectory mode extraction + hierarchical merge` / `max_skills` / `max_skill_chars` / `max_modes_per_trajectory` / `Extraction Efficacy` / `Target Evolvability` / `held-out test split`）
+
+- **四段分明，别把"写技能"当第一步**：①原始经验生成（在基准上真跑，留下轨迹）②schema 归一（转成统一 Trajectory）③技能抽取（产出 `skill_set.json`）④消费复跑（把技能注入同一模型再跑）。→ 判据：没有①的轨迹就直接写技能，等于凭印象编；没有④就不知道技能有没有用。
+- **抽取默认并行，不要一条长链总结**：`parallel` ＝逐条轨迹先抽"模式"，再做分层合并（merge_group_size 默认 10）；`sequential` 只是单遍基线。→ 判据：**先分散抽、再合并**，比让模型一次读完全部轨迹更不容易丢局部经验。
+- **三个防膨胀旋钮**：`max_skills`（默认 1）、`max_skill_chars`（默认 3000）、`max_modes_per_trajectory`（默认 3）。→ 判据：技能集是有预算的产物；不设上限，抽取一定滑向"把轨迹复述一遍"。
+- **效用只看 held-out 上的带/不带对比**：指标是 Extraction Efficacy 与 Target Evolvability，测试集单独封存。→ 判据：**技能对"目标模型"有没有用，只能靠注入前后复跑**；在自己抽技能的那批任务上测，是自证。
+- **提升层**：工作流（技能生产流水线）/ 可复用 Skill（抽取脚本与预算参数）。
+
+## r1132C · 技能库双根：可浏览的 wiki 与可执行资产分开，运行时先选参考再执行（来源：microsoft/Resource2Skill 官方 README 1,990B，2026-12-06 一手 raw 实拉，arXiv 2606.29538；逐串命中 `skills_wiki/<domain>/` / `skills_library/<domain>/` / `browse/search/inspect` / `n-skills` / `top-k` / `svg_recipe as your scaffold` / `Record design_refs on every slide`）
+
+- **双根结构**：`skills_wiki/<domain>/` 放结构化条目，供 agent 浏览/检索/查看；`skills_library/<domain>/` 放真正被领域 MCP server 执行的资产。→ 判据：**索引面与执行面分开**；把二者塞进一个大 SKILL.md，检索会被实现细节污染，执行又拿不到可运行文件。
+- **运行时先选参考、再执行**：先调 `select_*_refs` 选参考条目（`n-skills`、`top-k` 控制注入量），读每条里的 `svg_recipe` 当脚手架，再产出。→ 判据：**别让模型从零发明**；先检索到可复用的"配方"，再在配方上改。
+- **产物记录引用来源**：每个产物写明 `design_refs`（用了哪几条技能条目）。→ 判据：**产物可回溯到技能条目**，出问题能定位是配方错还是执行错。
+- **提升层**：工具（技能库结构）/ 可复用 Skill（检索-执行两段接口）。
+
+## r1132C · 把技能文档当可训练状态：rollout → reflect → 有界编辑 → held-out 门禁（来源：microsoft/SkillOpt 项目页 14,593B，2026-12-06 一手实拉，arXiv 2605.23904；逐串命中 `trainable state of a frozen language agent` / `Rollout` / `Reflect` / `bounded edits` / `textual learning rate` / `Batch-level merge` / `Rejected edits` / `held-out validation gate` / `52/52`）
+
+- **技能是外部状态，不是提示词**：目标模型、后端、harness 全部冻结，只把技能文档当参数改；每轮在评分批次上跑（rollout）→ 优化器读成功/失败小批次（reflect）→ 提 add/delete/replace（edit）→ 只有 held-out 选择集提升才接收（gate）。→ 判据：**改技能要像训练一样有"前向-反馈-更新-验证"四步**，不能读完文章直接追加。
+- **有界编辑＝文本学习率**：候选编辑先做批次级合并（去重、解冲突），再按预算排序裁剪；防止一次大改写把已验证有效的规则覆盖掉。→ 判据：**每轮只准小步改**；大改必须拆成多条可单独验证的编辑。
+- **成功与失败分开反思；被拒编辑不丢**：失败批次用来纠重复错误，成功批次用来保住现有行为；被拒编辑进缓冲，留作 epoch 级慢更新与优化器侧 meta skill 的长程经验，但不进部署包。→ 判据：**拒绝记录是资产**，不是垃圾；但不要把它们塞进最终技能正文。
+- **结果口径**：7 个目标模型 × 6 个 benchmark × 2 个 harness，52/52 组最好或并列最好。→ 判据：技能优化的效果要按"模型 × 任务 × harness"分格报，不能只报一个平均分。
+- **提升层**：工作流（技能迭代闭环）/ 可复用 Skill（编辑预算与门禁脚本）。
