@@ -325,3 +325,10 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★描述还能承担“边界声明”**：写明“用于 Emily 的简历”后，问 Alex 的简历时 agent 会正确判断不适用并直说没有访问权限。→ 判据：工具描述不只写“能做什么”，也写“不覆盖什么”，可显著减少误用。
 - **★超时三层优先级**：组件级 `Tool Execution Timeout (seconds)`（0 = 关闭覆盖、回落到全局）> 全局 `LANGFLOW_MCP_TOOL_EXECUTION_TIMEOUT`（默认 180s）> 默认 180s；若 `LANGFLOW_MCP_SERVER_TIMEOUT` 设得比工具超时更大，则 server 值胜出。→ 判据：长任务只调组件级，别全局放宽；两个环境变量同时存在时要知道谁赢。
 - **提升层**：工具（工具契约与超时）/ 可复用 Skill（暴露前的命名与超时清单）。
+
+## r1137B · 工具设计三件：命名空间按服务/资源分组、响应预算与缩小指引、错误要可操作（来源：Anthropic《Writing effective tools for AI agents—using AI agents》 https://www.anthropic.com/engineering/writing-tools-for-agents ，2026-12-06 r1137B 本轮实拉；逐串命中 `asana_projects_search` / `asana_users_search` / `prefix- and suffix-based namespacing` / `25,000 tokens` / `pagination, range selection, filtering, and/or truncation` / `specific and actionable improvements` / `Lots of redundant tool calls might suggest some rightsizing of pagination`）
+
+- **★命名空间是"任务自然切分"的外化，不是命名审美**：按服务（`asana_search` / `jira_search`）或按资源（`asana_projects_search` / `asana_users_search`）分组；前缀式还是后缀式对评测有非平凡影响，且随模型变化，必须用自己的工具评测选，不照抄别家。→ 判据：**工具一多就选错，往往不是模型笨，是边界没写进名字**；按任务 subdivision 实现工具，同时减少常驻描述、把计算卸载到工具调用侧。**提升层**：工具（命名契约）/ 可复用 Skill（工具集设计）。
+- **★响应预算要"默认就省 + 截断可自救"**：可能吃上下文的返回一律配分页、范围选择、过滤、截断，并给合理默认值（Claude Code 默认把单次工具响应限制在 25,000 token）；截断时不要只扔半截数据，要附"怎么缩小结果"的指引（换过滤条件、翻页、收窄范围）。→ 判据：**截断不可自救，agent 只会把同一个大查询再发一次**；省 token 的正解是让下一次调用更准，不是把结果砍短。**提升层**：工具（响应契约）/ 工作流（token 成本）。
+- **★错误响应是提示词，调用指标是设计反馈**：参数校验失败时给具体可执行的修正（哪个字段、期望格式、一个正确示例），不要 opaque error code / traceback；定期看调用指标——冗余调用多说明分页/上限没调好，参数错误多说明描述与示例不清，调用过少说明 description 没讲清"何时该用"。→ 判据：**错误信息写给模型看，不是写给日志看**；工具设计要靠评测数据回改，不靠一次性写完。**提升层**：工具（错误契约）/ 工作流（评测驱动迭代）。
+- 触发词：工具命名空间、asana_projects_search、prefix vs suffix、25,000 token、分页/范围/过滤/截断、截断自救指引、可操作错误、调用指标反推设计。

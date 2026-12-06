@@ -1495,3 +1495,10 @@ spec 的步骤约束不要落在两个极端：**代码写死流程**（控制�
 - **★"不知道"要能继续推进**：默认值必须本身可运行（例如"先测当前值，再守住这条线"），不能因为用户没有数字就停在这里等。
 - 与 §r1106A 缺信息分域分工：那条管"哪些先停、哪些先交"，本条管"必须问的那部分怎么问才不拖死交付"。
 - **提升层**：工作流（需求澄清的收敛方式）。
+
+## r1137B · 一句话需求先扩成可验收 brief；最危险的部分先做；用"the moment"当验收锚（来源：DeadInternetStudios/100x-engineer-skill README https://github.com/DeadInternetStudios/100x-engineer-skill ，README SHA 6cb09e658f53feba663240a397715ecfe33e2c46，2026-12-06 r1137B 本轮实拉；逐串命中 `about 1000 words` / `the riskiest part first` / `how to check each ask` / `a hard test` / `the moment`）
+
+- **★一句话需求先扩成 1000 字左右的可验收 brief，再动手**：brief 至少八格——目标（goal）、规则（rules，含"用百分比变化而不是原始价格"这类口径）、最危险点（riskiest）、验收项清单（asks，每条写"怎么检查"）、硬测试（hard test，必须先在错误实现上失败一次）、禁止项（do-not）、用户第一次会想试的动作（the moment）、判定问题（judge question）。→ 判据：**需求只有一句话时，构建阶段会替你想验收标准，而它只会往"能跑"上靠**；先把"怎样算成"写死，返工才少。**提升层**：提示工程 / 工作流（spec-first）。
+- **★先做最可能推翻方案的部分（riskiest first）**：第二步就做风险最高的那块，此时还有时间改计划；不要用容易的部分先攒进度。→ 判据：**风险留到后面，等于把"方案可能不成立"这个最贵的信息推到时间耗尽才拿到**。**提升层**：工作流（排程策略）。
+- **★"the moment"是验收锚点，不是文案**：明确用户一试就会想要的那个单一动作（输入一个 ticker，两条线同日起点都为 0%），把它写进 brief 与最终报告；所有验收项围绕它闭合。→ 判据：**没有 moment 的交付只能证明"功能都在"，不能证明"值得用"**；验收锚点必须是可操作的动作，不是形容词。**提升层**：可复用 Skill（验收模板）/ 工作流。
+- 触发词：可验收 brief、goal/rules/riskiest/asks、hard test 先失败、do-not 清单、the moment、riskiest first、1000 字 prompt。
