@@ -4156,3 +4156,11 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 ## r1098A · 排查按"一次只关一支、关后 30 秒小结、回树顶再选下一支"推进，收益归零即停（来源：raw.githubusercontent.com/kamingfung/ds-lead/main/skills/solve/SKILL.md 5,313B `ed7f379efc7e`，2026-12-05 r1098A 一手 raw 实拉；逐串命中 `Start with the branch that removes the most doubt` / `Close one branch at a time, and state in one sentence what it showed` / `Return to the top of the tree before you pick the next branch` / `Keep it short enough to read aloud in under 30 seconds` / `Stop digging into a branch once more data would no longer change the recommendation` / `Hopping between branches`）
 - **★一次只关一个分支，关完立刻用一两句、30 秒内能读完的话说清它证明了什么，再回树顶挑下一支**：先挑"能消除最多疑问"的那支。→ 判据：**"分支跳跃"是反模式**——同时开三支、每支都答一半，最后没有一个结论站得住；回树顶这一步是防止顺着上一支的惯性继续挖（沉没成本）。→ **提升层**：工作流。触发词：一次一支、30 秒小结、回树顶、分支跳跃。
 - **★停止条件是"再多数据也不会改变建议"，不是"挖到没得挖"**：每支开挖前先写"什么结果会让我改建议"，一旦剩余数据对该判断不再有边际影响立即收手。→ 判据：**说不出"看到什么就改主意"的分支不该开**；把预算花在能翻转结论的分支上，而不是把每支都做满。→ **提升层**：工作流 / 可复用 Skill。触发词：边际归零、不改建议就停、翻转结论。
+
+## r1130B · 两种「假成功」：Never Error 吞掉非 2xx、默认只回 body 看不到状态码；执行模式默认值决定「只跑一条」
+（来源：docs.n8n.io HTTP Request 与 Code node 两页 2026-12-06 r1130B 实拉；逐串命中 `Never Error` / `Include Response Headers and Status` / `Run Once for All Items` / `Run Once for Each Item` / `Execute Once`）
+
+- **★`Never Error` 把 4xx/5xx 变成成功，而默认响应只回 body——两个默认叠起来，故障没有任何痕迹**：HTTP Request 默认只在 2xx 时算成功；打开 `Never Error` 后**任何状态码都返回成功**；同时默认只返回 body，状态码/响应头要显式开 `Include Response Headers and Status` 才有。→ 判据：**排查「接口明明 500 但流程全绿」先看这两个开关**；确实要 `Never Error`（例如把 4xx 当业务分支）时，必须同时开状态码并在下游显式判 `statusCode`，否则错误被配置层吃掉了，日志里连证据都没有。**提升层**：工具（HTTP 契约）/ 工作流（失败可见性）。
+- **★「只处理了第一条」多半是执行模式，不是数据丢了**：Code 节点默认 `Run Once for All Items`（无论多少条只执行一次），要逐条须切 `Run Once for Each Item`；Loop Over Items 里 `Execute Once` 只处理收到的**第一条**；`Batch Size=1` 才是逐条。重试/回放还会让「一次」变成「多次」。→ 判据：**先确认「一次运行处理几条」这个契约，再怀疑数据**；对逐条有副作用的节点（发消息、写行），模式选错的表现是「重复」或「只发一条」，而不是报错。**提升层**：工具（执行模式）/ 工作流（批处理排查顺序）。
+
+**来源与判非**：两页均本轮一手实拉、逐串命中。判非：既有条目管平台隐式容错被整版删除、失败汇总逐项带原因；本节管**配置层把失败伪装成成功**与**执行模式默认值造成的「只跑一条」**，是两类不同的假象，重叠 <25%。
