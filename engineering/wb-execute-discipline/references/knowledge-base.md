@@ -26087,3 +26087,17 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★验收清单用 JSON、全部先标 failing、只允许改 passes**：feature list 从原始需求展开成上百条端到端描述，初始全部 `failing`；coding agent 的写权限只到 `passes` 字段，并明确"删除或编辑测试不可接受"。选 JSON 不选 Markdown，是因为模型更少整篇改写/覆盖 JSON。→ 判据：**验收标准要"结构只读、状态可写"**；允许自由编辑的清单会被"改测试让它通过"或整篇重写悄悄放宽。"提前宣布完工"的根因不是懒，是手里没有一份未完成项清单。**提升层**：工作流（验收契约）/ 工具（机器可校验的清单）。
 - **★开场固定三读 + 先验证环境再开工，收尾固定 commit + progress**：每轮开始 `pwd` 确认工作目录 → 读 git log 与 progress 文件 → 读 feature list 选最高优先级未完成项；动手前先跑 `init.sh` 和一条基础端到端，确认上一轮没把环境弄坏。收尾要求"可合并状态"：描述性 commit + 更新 progress，坏改动可用 git 回退。→ 判据：**新会话的第一动作是恢复现场，不是写代码**；在坏环境上叠新功能会把小问题放大成返工。**提升层**：工作流（会话启动/收尾协议）。
 - 触发词：跨上下文长任务、initializer agent、coding agent、progress 文件、feature list 全 failing、只改 passes、验收清单 JSON、开场三读、先验证再开工、可合并收尾。
+## r1138A · 批量扇出先在 2-3 个样本上校准提示词，再全量跑；无人值守必须收口工具面（来源：Anthropic《Best practices for Claude Code》2026-12-06 r1138A 实拉；逐串命中 `Refine your prompt based on what goes wrong with the first 2-3 files` / `--allowedTools` / `which matters when you’re running unattended`）
+
+- **三步扇出**：① 先让模型列出全部待处理项（如 2,000 个文件）；② 写循环脚本逐项调用；③ **先跑 2-3 个样本**，按失败改提示词，再全量。判据：批量失败通常不是"模型不行"，是提示词没在小样本上迭代过；样本阶段的目标是**找失败模式**，不是产出。
+- **每项只回可聚合短状态**（`OK` / `FAIL`），不要把长解释塞进批量结果；批量结果要能一眼统计。
+- **无人值守必须显式限定工具面**：`--allowedTools "Edit,Bash(git commit *)"` 这类白名单，官方明写"这在无人值守运行时尤其重要"；不限定等于把全部权限交给一个循环。
+- **串进管道**：`claude -p "<prompt>" --output-format json | your_command`，用 JSON 输出接下游，不要解析自由文本。
+- **提升层**：工作流（批量执行）。触发词：批量迁移、fan out、逐文件处理、无人值守、allowedTools、先跑几个样本。
+
+## r1138A · 多输出组件按分支停，不要整组件抛错：`stop(输出名)` 只停该路径（来源：Langflow《Create custom Python components》2026-12-06 r1138A 实拉；逐串命中 `self.stop("some_output")` / `without stopping other outputs from the same component` / `return a JSON object containing an "error" field`）
+
+- 三种失败语义要显式选：**`raise`** 停整条流程；**`self.stop("output_name")`** 只停该输出路径、同组件其它输出继续；**返回 `{"error": ...}`** 流程继续但下游可能把错误当正常数据。
+- 判据：先问"这个失败该污染多大范围"——整条流程 / 单个分支 / 只做标记。一个分支数据不合格、其它分支仍可交付时，用 stop 而不是 raise。
+- `{"error": ...}` 只有在**下游显式检查 error 字段**时才可用；否则就是 error-as-data，失败静默通过。
+- **提升层**：工作流（失败半径控制）/ 工具（组件 API）。触发词：self.stop、部分输出停止、失败半径、一个分支失败、error 字段放行。
