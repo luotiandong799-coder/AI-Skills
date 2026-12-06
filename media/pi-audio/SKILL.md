@@ -3,7 +3,7 @@ name: pi-audio
 description: 音频感知（Audio/Speech Perception）。当需要把录音/会议/播客/通话转成文字、标"谁在什么时候说了什么"、生成字幕、做语音合成（TTS）、识别音频事件（警报/音乐/故障声）或理解音频内容时调用。提供 ASR 选型（AudioTranscribe 本地/Whisper API/faster-whisper/whisperX）、长音频分段并行、VAD 去静音防幻觉、pyannote 说话人分离与时间戳对齐、LLM 后处理、SRT/VTT 输出、TTS 与隐私护栏。不用于音视频格式转码（走 rg-ffmpeg-tools）、图像理解（走 multimodal-intelligence）。；响度归一化与 LUFS 测量口径（K-weighting/双门控/M·S·I 三时间常数/真峰 dBTP）；声音事件检测 SED 评测口径（segment-based F1/ER vs event-based collar F1 vs PSDS 交集匹配/DTC·GTC·αCT·αST 参数/50 工作点/threshold-independent/跨数据集与年份分数不可比）。；语音反欺骗评测（ASVspoof 三任务 LA/PA/DF/有 ASV 看 min t-DCF 含 C0·C1·C2 串联 ASV 性能、无 ASV 的 DF 看 EER 不可跨任务比/progress→eval EER 崩塌是过拟合泛化失败/四基线 CQCC-GMM·LFCC-GMM·LFCC-LCNN·RawNet2 用 2019 数据无增强）。；DTW 动态时间规整（非等长序列模板匹配·规整路径三约束边界/连续/单调·O(mn) DP 递推·不满足三角不等式非真距离·Sakoe-Chiba 带与 Itakura 平行四边形约束·soft-DTW 可微损失·与 MFCC/log mel 前端配合的孤立词识别）。
 module: PI
 modules: PI
-version: "1.7.1"
+version: "1.8.0"
 ---
 
 # PI · 音频感知（Audio / Speech Perception）
@@ -226,3 +226,25 @@ ASVspoof 2021 三任务（官方 WebFetch 逐字）：logical access（LA，TTS/
 **判重**：`DTW`/`动态时间规整`/`dynamic time warping`/`warping path`/`Sakoe-Chiba` 在 pi-audio 本体与 PI 模块记忆 0 命中（§十六 r801B 只讲 mel/MFCC 前端、§十三 SED 评测，均异命题）；全库 SKILL.md 0 命中。豆包自留地 WB 0 落地。按 rules/07「优＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 **来源与诚信**（≥2 独立域一手）：https://tslearn.readthedocs.io/en/latest/user_guide/dtw.html（tslearn 0.11 官方文档 WebFetch 200 全文逐字：优化式与路径四性质 / O(mn) DP 伪码 / 「not a valid distance since it does not satisfy the triangular inequality」/ Sakoe-Chiba 带 radius r / Itakura 斜率上限 / soft-DTW soft-min+log-sum-exp / DBA 重心 / Sakoe-Chiba 1978 IEEE 原始著录）——第一独立域·官方一手全文；https://baike.baidu.com/item/DTW（百度百科·科普中国科学百科词条审核 WebFetch 200 全文逐字：Itakura 60 年代提出 / 压扩至模板长 / 时间规整函数使累计距离最小 / warping path 三约束边界·连续·单调逐条 / 孤立词模板匹配流程 / FRR-FAR 阈值）——第二独立域·中文百科一手；https://www.wikiprompt.org/zh/wiki/dynamic-time-warping + https://cloud.baidu.com/article/5496258（WebSearch 逐字：递推式 / DDTW 加权 soft-DTW / 加速度计手势识别 / 端点检测 VAD+MFCC 帧长 25ms 帧移 10ms）——第三、四域交叉（立场登记）。公式以 tslearn 官方为准，百科公式以图片形式给出未逐字转录、已登记。
+
+## 十八、重采样与声道变换：转换器改的是带宽，不只是采样率（PI · r1127B 2026-12-06 实拉，ffmpeg 官方 resampler/codecs + SoXR 官方，≥3 独立域）
+
+> 与 §十六 MFCC/log mel（每帧提什么特征）、§十一 响度（电平口径）分工：本节管**进 ASR/进模型之前，采样率与声道被怎么改过**——同一段 44.1k 立体声转 16k 单声道，用不同转换器会得到不同的高频与相位，WER 差异常被误记成"模型不行"。
+
+### 18.1（r1127B-1）★`cutoff` 是「转换器的通带边界」，换引擎等于换带宽，不是换实现
+ffmpeg 官方 resampler 逐字：`cutoff`「Set cutoff frequency (swr: **6dB point**; soxr: **0dB point**) ratio; must be a float value between 0 and 1. Default value is **0.97 with swr**, and **0.91 with soxr** (which, with a sample-rate of 44100, preserves the entire audio band to 20kHz)」。→ 判据：① 同一个 `-ar 16000`，swr 默认把 6dB 点放在 0.97×Nyquist、soxr 默认 0.91×Nyquist，两者高频滚降位置不同；② 降采样时 cutoff 越接近 1，通带越宽但**过渡带越窄、混叠风险越高**，语音里的齿音/气声正好落在边界上；③ **做 ASR 对比实验时，转换器与 cutoff 必须写进同一行基线**，只报"重采样到 16k"无法复现。**提升层**：工具（重采样参数）/ 工作流（实验基线登记）。
+
+### 18.2（r1127B-2）★引擎专属参数在另一引擎上被静默忽略，不报错
+官方逐字：`resampler` 默认 `swr`；选 `swr` 时「filter options **precision and cheby are not applicable**」；选 `soxr` 时「**compensation**, and filter options **filter_size, phase_shift, exact_rational, filter_type & kaiser_beta, are not applicable**」。→ 判据：写了 `-precision 28` 却仍是默认 swr，或写了 `-filter_size 64` 却切到 soxr，**命令成功、参数无效**；验收要读实际生效值（`-v verbose` 的 resampler 日志）而不是看命令行里写了什么。与 §r1071A「文件名不是判据」同构：命令行里有参数也不是判据。**提升层**：工具（参数生效校验）。
+
+### 18.3（r1127B-3）★dither 默认关闭、`output_sample_bits` 默认 0；降位深不抖动会产生与信号相关的量化失真
+官方逐字：`dither_method`「Set dither method. **Default value is 0**」，`dither_scale` 默认 1，`output_sample_bits`「default value is 0, which means **it's not used**」。→ 判据：float→s16（或 24→16）时若不开 dither，低电平段（房间底噪、尾音）会出现**与波形相关的颗粒感**，听感是"发毛"而不是"噪声大"；正确做法是**只在最终一次降位深时**开 `triangular_hp`（或按素材选 noise shaping）并显式给 `output_sample_bits 16`，中间步骤保持 float。多一次"降到 16 再升回 float 再降"就多一次不可逆损失。**提升层**：工具（位深链）/ 工作流（只在末级量化）。
+
+### 18.4（r1127B-4）★降混不是简单相加：`rematrix_maxval` 在「防削波」与「保音量」之间二选一
+官方逐字：`clev/center_mix_level`、`slev/surround_mix_level`、`lfe_mix_level` 均为 dB、区间 [-32,32]；`rematrix_volume` 默认 1.0；`rematrix_maxval`「Set maximum output value for rematrixing. This can be used to **prevent clipping vs. preventing volume reduction**. A value of 1.0 prevents clipping」。→ 判据：5.1→stereo/单声道时，若把各声道直接相加，峰值可超 0dBFS；设 `rematrix_maxval=1.0` 会自动压总音量（听感变小），不设则可能削波（听感变脏）。**二选一必须显式声明**，不能默认交给库。另：无 LFE 输出时 LFE 内容按 `lfe_mix_level` 混入或丢弃，**低频信息是否保留要单独确认**。**提升层**：工具（降混策略）。
+
+### 18.5（r1127B-5）★时间戳补偿默认全关，长录音的音画漂移只在尾部暴露
+官方逐字：`async` 默认 0「thus **no compensation** is applied to make the samples match the audio timestamps」；`min_comp` 默认 `FLT_MAX`（即拉伸/填充全关），`min_hard_comp` 默认 0.1、`comp_duration` 默认 1.0；开启后「larger values represent the maximum amount in samples that the data may be stretched or squeezed for each second」。→ 判据：手机长录音与视频合并时，**漂移随分钟累积**，开头对得上不代表结尾对得上；验收要测**最后 30 秒**的音画差，而不是看第一句口型。要补偿就开 `-async 1` 并接受轻微变速，不补偿就得在剪辑侧按实测偏移切。**提升层**：工具（时间戳补偿）/ 工作流（尾部对齐验收）。
+
+### 18.6（r1127B-6）★重采样器有内部延迟样本，不 flush 就少尾巴；AAC 的 VBR 质量档在 6 以上无意义
+SoXR 官方 FAQ 逐字：「A resampler **holds a few samples in memory** to meet the needs of the resampling filter. In order to 'flush' the last few samples through to the output, the resampler must be told to do so ... then the application must continue to read output samples until no more are available」；质量档官方（经 ffmpeg 转述）：`precision` 默认 20「with suitable dithering, is appropriate for a destination bit-depth of 16) gives SoX's 'High Quality'; a value of **28** gives 'Very High Quality'」。ffmpeg 官方 codecs 逐字（AAC VBR）：「`1` lands near 128 kbps for typical stereo music, and each doubling of the value raises the rate by roughly a third; **values above about 6 make no further difference**」。→ 判据：① 自写管线（libsoxr/libswresample）不 flush，**输出比输入短几毫秒到几十毫秒**，表现为末尾字被切；ffmpeg CLI 内部会 flush，自写代码不会自动帮你。② AAC VBR 追到 q=6 就够，再往上只涨码率不涨质量，别把"档位更高"当质量保证。**提升层**：工具（flush/编码档位）。
