@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.161.0
+version: 1.162.0
 module: CI
 modules: CI
 ---
@@ -603,3 +603,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★估 token 不能只算"塞进去多少"，要算"每次回答前导航了多少"**：PDF/长文档 agent 每轮都会重取目录、回退、重处理同一批内容——这部分成本与问题无关、与文档规模成正比，是纯损耗。
 - **★判据：一次性结构化，让单次查询开销与答案规模成正比**；如果同一份长材料被反复整体读入，先做索引/分章再答，而不是调大上下文窗口。
 - **提升层**：工作流（成本结构判断）/ 可复用 Skill（长文档先结构化再问答）。
+
+## r1124C · 冻结确定性上游：把"每次都重算"的不变量摘出重复付费（来源：LangFlow《Components overview》`docs.langflow.org/components-processing`，2026-12-06 r1124C 实拉；逐串命中 `Freezing a component also freezes all components upstream of the selected component` / `prevents that component and all upstream components from re-running, and it preserves the last output state` / `Any future flow runs use the preserved output`）
+
+- **★冻结的粒度是"该组件 + 全部上游"，冻结的是输出而非配置**：上游一旦冻结，后续运行不再重跑，直接复用上次输出；因此它省下的是**重复执行成本**（模型调用/检索/抓取），不是存储成本。
+- **判据**：只冻"输入不变且结果确定"的上游——纯解析、固定提示词、静态知识抽取可以冻；带时间、随机采样、外部实时状态的不冻，否则会把过期结果当最新用。冻之前先问一句：**这段上游的输入，在两次运行之间真的没变吗？**
+- **与"缓存"类条目分工**：缓存按 key 命中，冻结按"我声明它不变"；声明错了不会报错，只会静默用旧值——所以冻结要配一条"什么时候解冻"的规则。
+- **提升层**：工具（执行成本）/ 工作流（重复任务复用）。
