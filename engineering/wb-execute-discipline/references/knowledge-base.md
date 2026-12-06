@@ -26027,3 +26027,18 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **反转条件必须写清**：弱模型上一方 harness 反而赢（Terminal-Bench 4：Codex 34.9% vs 29.2%、Claude Code 41.6% vs 34.9%、DeepSeek Harness 28.9% vs 23.8%）。→ 判据：**脚手架预算是模型能力的函数**；换弱模型/小模型时，先把结构化流程加回来。
 - **安全边界不能一起精简掉**：该 harness 无沙箱、无审批，命令以当前用户权限运行；官方要求不可信代码放容器/VM，仓库内容按不可信输入处理。→ 判据：**砍的是"决策脚手架"，不是"隔离"**。
 - **提升层**：模型（harness 假设随能力过期）/ 工作流（脚手架预算随模型档位调整）。
+
+## r1133B · 钩子契约的四个边角：stdout 默认不回流、PostToolUse 已执行不可撤、多钩并行无序、stop 钩要自锁（来源：Claude Code《Hooks reference》7,527B，2026-12-06 一手实拉；逐串命中 `Exit code 0` / `Exit code 2` / `stdout is added to the context` / `The tool already ran` / `they all execute in parallel` / `Hook execution order is non-deterministic` / `stop_hook_active` / `Prompt-based hooks are currently only supported for Stop and SubagentStop`）
+
+- **★stdout 默认不回流给模型**：退出码 0 时 stdout 只在 transcript 模式给人看；只有 `UserPromptSubmit` 与 `SessionStart` 的 stdout 会注入上下文。→ 判据：想给模型补信息，就用这两个事件或 JSON 的 `systemMessage`；在其他钩子里 `echo` 一段话，模型根本看不到。
+- **★退出码 2 才是"阻断并把 stderr 喂给模型"，其他非零只是给人看的非阻断错误**：PreToolUse 退 2 拦调用，PostToolUse 退 2 只能提示（工具已跑完），UserPromptSubmit 退 2 会清空提示词。→ 判据：**要"绝不执行"只能挂 PreToolUse**；把写保护放在 PostToolUse，等于事后报警。
+- **★多个钩子命中同一事件时并行执行、顺序不确定**：所以同一工具只配一个改输出的钩子；两个都写 `updatedOutput` 会互相覆盖，结果取决于调度。→ 判据：**改输出的钩子必须唯一**；审计/日志类可以多挂，因为它们不写同一字段。
+- **★Stop/SubagentStop 钩子必须检查 `stop_hook_active`**：该值为真表示"已经因为 stop 钩子继续过一次"，再拦会无限循环。→ 判据：**停止钩子要有自锁**；没有这个判断的"任务没完成就不许停"会把会话卡死。
+- **提升层**：工具（钩子契约）/ 工作流（阻断点选择）。
+
+## r1133B · 计划模式的使用门槛：一句话能说清 diff 就别规划（来源：Anthropic《Best practices for Claude Code》7,819B，2026-12-06 一手实拉；逐串命中 `Explore first, then plan, then code` / `If you could describe the diff in one sentence, skip the plan` / `Planning is most useful when you're uncertain about the approach` / `when the change modifies multiple files`）
+
+- **★规划有开销，按"不确定性 × 改动面"决定是否开**：探索→计划→实现→提交四段适合"方法不确定、跨多个文件、不熟悉代码"；改错别字、加一行日志、重命名变量直接做。→ 判据：**能用一句话描述 diff 的任务，规划是净成本**；把"先出计划"当所有任务的默认动作，会拖慢小改动。
+- **★计划模式先只读**：探索阶段只读文件、回答"会话/登录怎么处理""要改哪些文件"，不落改动；计划写出来可人工编辑后再执行。→ 判据：**探索与执行分两个模式**，混在一起就会在没弄清问题时先改代码。
+- **★"能自验"是最高杠杆**：给测试、截图、期望输出，让 agent 自己比对并修；没有成功判据时，人就成了唯一反馈回路。→ 判据：派活时先给"怎么算通过"，再给"做什么"；只给动作不给判据，产出只能靠人眼看。
+- **提升层**：工作流（任务分级）/ 可复用 Skill（计划模板）。

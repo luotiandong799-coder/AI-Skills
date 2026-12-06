@@ -839,3 +839,11 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★tripwire 拒的是"候选终态"，不是整轮**：输出闸门触发时，runner 仍会保留已完成的工具调用与工具输出（含重放所需上下文），只丢掉被拒的最终答案；流式与非流式同一规则。→ 判据：审计要能回答"它做了什么、被拦在哪一步"，不能把整轮抹掉。
 - **★闸门位置按链路算，不是按 agent 算**：输入闸门只作用于链上第一个 agent，输出闸门只作用于产出最终结果的 agent；中间跳默认没有闸门。→ 判据：A→B→C 的链路要给 B 单独加 tool guardrail，别指望首尾两道闸覆盖全程。
 - **提升层**：工作流（闸门位置）/ 工具（执行模式参数）。
+
+## r1133B · 子代理的默认值就是风险面：不写 tools 继承全部、每次干净开局、resume 才续上下文（来源：Claude Code《Subagents》3,982B，2026-12-06 一手实拉；逐串命中 `If omitted, inherits all tools from the main thread` / `Subagents start off with a clean slate each time they are invoked` / `may add latency as they gather context` / `Each subagent execution is assigned a unique agentId` / `project-level subagents take precedence over user-level subagents`）
+
+- **★不写 `tools` 字段＝继承主线程全部工具（含所有 MCP 工具）**：这不是"最小权限"，是把主会话的爆炸半径原样复制给子代理。→ 判据：**每个子代理都要显式列工具**；只读审查就给 Read/Grep/Glob，别让它顺手拿到 Write/Bash。
+- **★子代理每次调用都是干净上下文，代价是重新收集信息的延迟**：好处是不污染主会话，坏处是同一任务反复调用会重复读同样的文件。→ 判据：**一次性任务用干净开局；跨多轮的长任务用 `resume: agentId` 续上下文**，否则每轮都在重付"熟悉环境"的成本。
+- **★同名时项目级覆盖用户级**：项目内的 `.claude/agents/` 优先于 `~/.claude/agents/`；CLI 传入的又低于项目级、高于用户级。→ 判据：**团队共享的放项目级，个人习惯放用户级**；覆盖关系要写进说明，否则"我明明改过"其实是没生效。
+- **★描述字段决定自动委派**：`description` 写"何时用我"而不是"我是谁"，必要时用 `use PROACTIVELY` / `MUST BE USED` 提高触发率。→ 判据：**子代理没被调用，先改 description 的动作词与场景词**，不要先怪模型。
+- **提升层**：工具（权限面）/ 工作流（委派契约）。
