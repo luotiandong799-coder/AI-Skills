@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.424.0
+version: 1.425.0
 module: KI
 modules: KI
 ---
@@ -1319,3 +1319,5 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1143C · 市场清单三条硬规则：source 从市场根算、validate 通过≠装得上、官方名仅限 anthropics 仓库（来源：Claude Code《Create a marketplace》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1144A · `skills:` 预加载上限 32 个、且不能预加载 `disable-model-invocation: true` 的技能——预加载池=模型可调用池（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144B · 宿主只清洗技能的"显示文本"（控制字符/尖括号），正文不清洗；`allowed-tools` 可被组织级 `allowManagedPermissionRulesOnly` 关掉（来源：Claude Code《Extend Claude with skills》2026-12-07 实拉）（全文见 references/knowledge-base.md）

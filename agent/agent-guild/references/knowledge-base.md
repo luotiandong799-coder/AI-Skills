@@ -1464,3 +1464,9 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★嵌套子代理默认只到主会话下 3 层，到顶不是报错而是"收回工具"**：默认允许子代理再开子代理，深度上限 **3 层**；到限后 Claude Code **从每个子代理的工具表里拿掉 `Agent`**（fork 例外，保留但调用直接报错），迫使它自己把活干完、只回一份摘要。要改就设 `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`（如 `"2"` 表示只允许再委托一层）。→ 判据：**深度上限是"工具可见性"实现的，不是运行时拒绝**——设计多层委派时按"到顶即叶子"排任务，别指望第 4 层还能转包。**提升层**：工作流（委派拓扑）/ 工具（深度配置）。
 - **口径修正**：早前条目引 Anthropic 博客记"嵌套深度 cap 5"（compressor KB:10133），官方产品文档 2026-12-07 实拉为**主会话下 3 层且可配**；以产品文档为准，旧值仅作历史记录。
 - **判非**：既有 worktree 条目讲 OpenClaw 的容量驱逐与租约（KB:22465），本条讲子代理隔离的基线分支；嵌套深度条与 compressor 的"按需触发"分工——那条讲 description 加载，本条讲层级上限的实现方式，重叠 <30%。
+
+## r1144B · teammate 的模型与 fast 模式在 spawn 时固定；任务领取用文件锁、阻塞任务不可自领但可指派（来源：Claude Code《Orchestrate teams》2026-12-07 实拉；逐串命中 `A teammate's model and fast mode are fixed when it spawns` / `Task claiming uses file locking` / `Teammates don't self-claim a blocked task`）
+
+- **★teammate 的模型在生成那一刻就定死，之后改不动**：`/model` 与 `/fast` 在 teammate 视图里**作用于 lead**，所以 Claude Code 干脆不让在这个视图执行；`/compact`、`/clear`、`/rewind` 也只作用于 lead 的对话，执行前要确认。→ 判据：**"给某个队友换个便宜模型"必须回到 spawn 指令里做**——运行中调模型只会改 lead，团队成本结构不会变；要分层用模型就在派活时按角色指定。**提升层**：工作流（团队成本与角色绑定）。
+- **★任务领取是"文件锁 + 阻塞不可自领"，不是"谁先看到谁拿"**：多个 teammate 同时抢同一任务时靠文件锁避免竞态；任务有 pending/in progress/completed 三态，可声明依赖并在未完成时显示为 blocked——**teammate 不会自领 blocked 任务，但 lead 可以显式指派**；依赖完成后自动解锁，不需要人工干预。→ 判据：**把依赖写进任务而不是写进提示词**——"等 A 做完再做 B"写成任务依赖才会真阻塞；写在指令里只是建议。**提升层**：工作流（任务图）/ 工具（并发领取）。
+- **判非**：r1142B 讲团队邮箱落盘与 config 不可手改，本条讲模型固化与任务领取语义；exec KB:15310 只提到 agent teams "有 task list 与 file locking"，未展开领取规则与 blocked 语义，重叠 <40%。

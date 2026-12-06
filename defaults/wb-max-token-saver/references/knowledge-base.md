@@ -1377,3 +1377,10 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - **★治理动作是"停用"不是"卸载"**：`/plugin` 的已安装页有 **Not used recently** 分组专列可以关掉的插件；官方市场在安装前给 **Context cost** 估算；`claude plugin disable` 可保留安装状态只停加载。→ 判据：**每月按"最近未使用"清单停用，而不是攒到重装**；卸载会丢配置，停用不会。→ 提升层：工作流。
 - **★安装作用域决定"谁来付这份税"**：user 作用域=本机所有项目都开（且终端、桌面端本地会话、VS Code 扩展共用同一份设置，一处装三处生效）；project 作用域=写进提交的 `.claude/settings.json`，但每个协作者仍要在自己机器上装；local=只在本仓库对自己生效。云端会话（claude.ai/code）**不读**本地设置的插件。→ 判据：**跨项目通用的才装 user，仓库专用的一律 project/local**，别让一次性插件常年常驻。→ 提升层：工作流。
 - **判非**：与既有"working memory 的 context cost 随长度上升"（SKILL:1955，讲会话内记忆分层）分工——那条讲上下文里已有内容的膨胀，本条讲"没被调用的插件描述也在收费"，重叠 <25%。
+
+## r1144B · MCP 描述按"是否经 tool search 加载"分两档截断，检索词必须前置；输出上限是 token / 字符 / 字节四道门（来源：Claude Code《Connect Claude Code to tools via MCP》2026-12-07 实拉；逐串命中 `4,096 characters` / `16,384 characters` / `reads only the part within the shorter limit` / `50,000 characters` / `16 MiB` / `first 5,000 and last 5,000`）
+
+- **★MCP 描述不是"写多少读多少"，而是按加载方式分两档硬截**：server instructions 与**upfront 加载**的工具描述截到 **4,096 字符**；**经 tool search 加载**的工具描述截到 **16,384 字符**；而工具检索匹配时**只读较短那一档**——所以可被搜到的关键词（任务词、能力词）必须放在描述最开头，写在 4,096 之后的检索词等于没写。`CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH` 一个值**同时改两档**（设 8192 会抬高前者、压低后者）。版本边界：v2.1.296 前短档是 2,048；v2.1.295 前所有描述都按短档截。
+- **★输出上限是四道独立的门，不是"一个 token 上限"**：① 超过 10,000 token 在 transcript 里给警告；② 默认上限 25,000 token（`MAX_MCP_OUTPUT_TOKENS`，但工具自带 `anthropic/maxResultSizeChars` 时按注解走文本阈值）；③ **成功的纯文本结果一旦超过 50,000 字符就落盘**，与 token 数无关、改 token 变量也改不了它；④ HTTP/SSE 单响应超 16 MiB 直接停止读取并判失败、WebSocket 单消息超 16 MiB 断连；⑤ 错误结果超过约 11,000 字符只保留**首 5,000 + 尾 5,000**，中间用"删了多少字符"标记。
+- **判据**：**限流要按计量单位分别设，token 门挡不住字符爆炸**——一个装满短 token 的 JSON 可以在 token 没超时先撞 50k 字符；排障时先问"撞的是哪道门"（token / 字符 / 字节 / 错误文本），再决定是调变量、加注解还是让服务端分页。**提升层**：工具（描述预算）/ 工作流（上限分层）。
+- **判非**：r208C 已落"10k 警告 / 25k 上限 / `maxResultSizeChars` / 落盘替换"主干，本条补**两档描述截断 + 检索词前置 + 50k 字符独立门 + 16MiB 与错误文本掐头留尾**，增量 >40%，合并保留。

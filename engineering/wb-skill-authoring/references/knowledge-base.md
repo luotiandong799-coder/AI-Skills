@@ -6687,3 +6687,9 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★`skills:` 预加载是"启动即注入全文"，不是"给子集白名单"**：写在子代理 frontmatter 的 `skills` 列表会把这些技能的**完整内容**在子代理启动时注入上下文，上限是**前 32 个不同名字**；但它**不限制**子代理能访问哪些技能——不加这个字段，子代理仍可在执行中通过 Skill 工具发现并调用项目/用户/插件技能。要彻底禁止调用，得从 `tools` 里去掉 `Skill` 或加进 `disallowedTools`。
 - **★预加载池与"模型可调用池"是同一个池**：官方明说不能预加载设了 `disable-model-invocation: true` 的技能（"preloading draws from the same set of skills Claude can invoke"），连内置 `/verify` 都因此不能预载；列表里的技能缺失或被组织策略禁用时**跳过并写 debug log**，不报错。→ 判据：**"藏起来不给模型自动用"和"我要预加载它"互斥**——需要预加载就别设那个开关；设了开关的技能只能靠用户斜杠触发，别在子代理里指望它。→ **提升层**：可复用 Skill（frontmatter 语义）/ 工具（上下文预算）。
 - **判非**：r1141B 讲 `allowed-tools` 的回合级授权，本条讲 `skills` 预加载的池与上限；compressor 的 `disable-model-invocation` 条目讲可见性三开关（KB:634/2412），本条讲它与预加载的互斥后果，重叠 <40%。
+
+## r1144B · 宿主只清洗技能的"显示文本"（控制字符移除、尖括号转义），正文不清洗；`allowed-tools` 可被组织级开关整体关掉（来源：Claude Code《Extend Claude with skills》2026-12-07 实拉；逐串命中 `removes control characters` / `escapes angle brackets` / `allowManagedPermissionRulesOnly`）
+
+- **★"描述会被清洗"不等于"技能是安全的"**：同步技能时 Claude Code 会清洗**技能提供的显示文本**——移除控制字符；在**到达模型的文本**（如 description）里还会转义尖括号，使它无法模仿 Claude Code 的内部格式（需 v2.1.228+）。但清洗对象是**显示/描述层**，不是技能正文的指令内容。→ 判据：**宿主的清洗是防"格式伪装"，不是防"恶意指令"**——第三方技能仍必须装前读全文；把"平台会处理"当成安全背书是最常见的误判。**提升层**：可复用 Skill（发布侧写法）/ 安全（信任边界）。
+- **★`allowed-tools` 是"可被组织整体关闭的便利"，不是技能自带的能力**：它在终端、VS Code、Agent SDK 会话里生效，但组织一旦打开 `allowManagedPermissionRulesOnly`，这个字段**直接不生效**。→ 判据：**别把技能能否跑通押在 `allowed-tools` 上**——需要确定可用的工具就走 `permissions.allow`；技能作者应把"缺授权时的降级路径"写进正文。**提升层**：工具（授权层级）/ 可复用 Skill（可移植性）。
+- **判非**：r1141B 讲 `allowed-tools` 的回合级有效期与"未列工具仍可调"，本条讲它可被组织开关整体禁用；compressor KB:3424 讲作者侧"禁写尖括号"，本条讲宿主侧清洗范围与不覆盖正文，重叠 <40%。
