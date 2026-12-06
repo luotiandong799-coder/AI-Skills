@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.70.0
+version: 3.71.0
 module: SI
 modules: SI,EI
 ---
@@ -489,3 +489,5 @@ modules: SI,EI
 ## r1141A · 本地解释器四道闸（import 白名单/子模块单列/AST 逐操作/百万次上限）仍挡不住合法操作的资源耗尽，本地沙箱只是降险层（来源：smolagents《Secure code execution》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1141B · 权限判定固定 deny→ask→allow、specificity 不改顺序；宽 deny 不可被窄 allow 打洞；裸工具名摘除 vs 参数模式拦截（来源：Claude Code《Permissions》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1142A · 钩子的失败方向是"放行"：exit 0 无输出只是"无决定"、JSON 解析失败照跑、stderr 模型看不见；子代理 permissionMode 会被主会话宽模式覆盖（来源：Claude Code《Hooks》《Subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）

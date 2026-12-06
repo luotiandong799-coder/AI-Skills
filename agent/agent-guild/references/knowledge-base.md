@@ -1437,3 +1437,11 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 
 - **★项目就是权限容器**：一个 agent 只属于一个 project，而 project 决定它能触达哪些连接、flow 与文件；不是靠 agent 自己的配置清单来限定。→ 判据：**先划项目边界，再谈 agent 能力**——把"能访问什么"下沉到容器层，比在 agent 里逐条列权限更不容易漏；跨项目共享要显式迁移而不是复制。**提升层**：工作流（权限架构）/ 工具。
 - **★移动前做"断裂面预检"**：移动 agent 到别的项目时，界面先列出这次移动会破坏什么（连接/flow/文件引用）再让你确认。→ 判据：**迁移的正确顺序是"先算断裂面，再决定迁不迁"**；没有预检的迁移等于拿生产环境试错，至少要人工列出被引用资源清单并逐项确认。**提升层**：工作流（迁移）。
+
+## r1142A · 工具池裁剪的次序与"带参数即整工具摘除"（来源：Claude Code《Create custom subagents》https://code.claude.com/docs/en/subagents 2026-12-07 实拉；逐串命中 `If both are set, disallowedTools is applied first, then tools is resolved against the remaining pool` / `A tool listed in both is removed` / `A disallowedTools entry with a specifier, such as Bash(git push *), still removes the whole tool from the subagent, not only the matching commands`）
+
+- **★两条清单同时写时是"先减后挑"，交集等于删除**：`disallowedTools` 先执行，`tools` 再在剩余池里解析；同一个工具同时出现在两边的结果是被移除。→ 判据：**allowlist 不是"绝对放行表"**——它只能在 deny 之后的剩余池里挑，所以"白名单里有它"不保证它能用；排障顺序永远是先看 deny 侧，再看 allow 侧。**提升层**：工具（工具面裁切）。
+- **★带参数的 disallowedTools 仍按"整工具"生效，不是命令级拦截**：写 `Bash(git push *)` 会把整个 `Bash` 从子代理摘下，`git status` 也用不了；要只拦特定命令，得把规则放到 `permissions.deny`（对主会话与子代理同时生效）。→ 判据：**"限制某类操作"与"拿走整个能力"是两种手段**——前者用权限规则，后者才用工具池；混用会让子代理连读都读不了。**提升层**：工具/工作流。
+- **★`Agent(agent_type)` 括号白名单只对主线程生效**：用 `claude --agent` 跑主线程时，`tools: Agent(worker, researcher)` 才能限制可派生类型；写在子代理定义里，`Agent` 只表示"允许它再派子代理"，括号内容被忽略。→ 判据：**"限制下级"要挂在真正持有派生权的那一层**，写在下级自己身上等于没写。**提升层**：可复用 Skill（子代理定义规范）/ 工作流。
+- **判非**：与既有 OpenClaw「deny always wins / allow 非空即其余全封」分工——那条讲策略语义的胜负，本条讲 Claude 侧两份清单的执行次序与 specifier 的反直觉效果，重叠 <30%。
+

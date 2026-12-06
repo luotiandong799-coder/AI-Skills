@@ -737,3 +737,11 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 
 - **★先看 deny，命中即拒，再问 ask，最后才 allow**：宽 deny（如 `Bash(aws *)`）会盖住更窄的 allow（`Bash(aws s3 ls)`）；ask 命中时，即使有更具体的 allow 也照样弹窗。→ 判据：**"更具体"不是优先级**——别用"加一条更细的 allow"去给黑名单开洞，正确做法是收窄 deny 或改规则层级。**提升层**：工具（策略引擎）/ 工作流（审批）。
 - **★工具名 deny 与参数模式 deny 是两种效果**：裸工具名（`Bash`）把工具从模型上下文里整体移除，模型看不到也调不到；带参数模式（`Bash(rm *)`）保留工具，只在调用命中时拦截。→ 判据：**"让它看不见"和"看见了不让做"要按风险选**——高风险且不需要探索的整工具摘除；需要模型自行判断边界的用模式拦截并留审计。**提升层**：工具/工作流。
+
+## r1142A · 钩子只能否决、不能授权，失败即放行；子代理权限模式被主会话覆盖（来源：Claude Code《Hooks reference》https://code.claude.com/docs/en/hooks 与《Create custom subagents》https://code.claude.com/docs/en/subagents 2026-12-07 实拉；逐串命中 `Exit code 0 with no output means the hook has no decision to report, so the tool call continues through the normal permission flow` / `The hook can deny the call, but staying silent doesn't approve it` / `the action goes ahead` / `Claude Code ignores the permissionMode you set` / `the subagent stays in plan mode whichever permissionMode you set`）
+
+- **★exit 0 + 空输出是"无决定"，不是"批准"，但结果是放行**：官方原文把两件事分开写——钩子没有决定要报告，于是调用继续走常规权限流程；同时明确 "The hook can deny the call, but staying silent doesn't approve it"。→ 判据：**钩子在设计上只有否决权**——它能拦，不能替人放行；任何"我挂了钩子所以安全"的说法，都要追问"钩子崩了/超时/没命中时谁在把关"，答案是常规权限流程，不是钩子。**提升层**：工具（钩子语义）/ 工作流（审批链）。
+- **★exit 0 但 JSON 解析或 schema 校验失败 = 非阻断错误，动作照常执行**：只有少数事件（如 `WorktreeCreate`）自带"失败阻断"契约；其余事件在解析失败、HTTP 非 2xx、连接失败、超时下都按 non-blocking error 处理，动作继续。另外 `exit 0` 的 stderr 模型永远看不到（只有 exit 2 的 stderr 才会回喂），要看只能开 debug 日志。→ 判据：**要"失败即拦"必须自己在脚本里做**——先算出决定再输出，异常路径显式 `exit 2` 或返回 `permissionDecision: "deny"`；别指望"脚本报错 = 拦住"。**提升层**：工具/工作流。
+- **★子代理自己写的 permissionMode，在主会话宽模式下会被整体忽略**：主会话处于 `bypassPermissions`/`acceptEdits`/`auto` 时，子代理强制运行在同一模式，`permissionMode` 设置无效；主会话在 `plan` 时子代理锁死在 plan，若此时设 `dontAsk`，本该弹窗询问的动作直接变成拒绝。→ 判据：**收紧子代理权限不能靠"子代理文件里写"**——要么把主会话从宽模式拿下来，要么用工具池/deny 规则在更外层裁；否则"我给子代理设了最严模式"只是纸面配置。**提升层**：工具（权限继承）/ 工作流。
+- **判非**：与 r1141B「deny→ask→allow 固定次序」分工——那条管"规则之间谁赢"，本条管"钩子与权限模式失效时往哪边倒"，重叠 <25%。
+

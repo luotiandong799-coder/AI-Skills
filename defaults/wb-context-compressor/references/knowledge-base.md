@@ -11407,3 +11407,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 
 - **★恢复的是"对话+状态"，不是"进程"**：resume 会带回对话历史（含压缩后的摘要、未摘要部分、此后新消息）、当时使用的模型、权限模式、仍处于 active 的 goal、会话级定时任务；但**后台 Bash 与 monitor 任务不恢复**。→ 判据：**长任务拆成"可恢复的对话状态"与"不可恢复的进程"两栏**——进程类工作（轮询、监听、长跑脚本）必须在恢复后显式重启，且要有幂等/断点，别假设 resume 会替你接上。**提升层**：工作流（任务续跑）/ 工具（会话）。
 - **★恢复会带回旧权限模式，要用参数显式覆盖**：不带参数从终端恢复同名会话时，会恢复该会话当时的 permission mode，官方提示可用 `--dangerously-skip-permissions` 覆盖（高风险，慎用）。→ 判据：**"恢复上下文"同时恢复"当时的授权姿态"**——恢复前先确认当前该用什么权限档，别让上一轮的宽松档静默延续。**提升层**：工作流（权限）/ 工具。
+
+## r1142A · 子代理描述是"常驻税"，且有 15,000 token 的聚合上限（来源：Claude Code《Create custom subagents》https://code.claude.com/docs/en/subagents 2026-12-07 实拉；逐串命中 `When the combined descriptions of your subagents, except the built-in ones, exceed 15,000 tokens, Claude Code shows a warning at startup with the total token count` / `Trim the description fields of your subagents, and move detail into each subagent's system prompt, which only loads when that subagent runs`）
+
+- **★聚合预算，不是单个预算**：所有非内置子代理的 `description` 合计超过 15,000 tokens 才告警，启动时给出总数；单个写得再长也不报警。→ 判据：**每加一个子代理都在吃同一池预算**——团队式扩张时先算总量（≈ 现有 N 个 × 平均描述长度），别等启动告警才发现；告警里给的是总数，不是"哪个最胖"，得自己按目录统计。**提升层**：工作流（上下文预算）/ 可复用 Skill。
+- **★修法是"描述留触发、细节进 system prompt"**：官方给的路径是把细节移进该子代理的 system prompt——它只在该子代理运行时加载，平时不占主会话窗口。→ 判据：**description 只回答"什么时候叫我"，正文回答"我怎么做"**；把怎么做写进 description，等于让所有会话为每个子代理的说明书付费。**提升层**：工具（渐进披露）/ 工作流。
+- **判非**：与 r652A「子 agent fork 缓存共享」、§子代理渐进披露分工——那两条管"什么时候加载、缓存是否复用"，本条管"常驻部分的**总量阈值**与超限后的迁移方向"，重叠 <35%。
+
