@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.412.0
+version: 1.413.0
 module: KI
 modules: KI
 ---
@@ -1296,3 +1296,4 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1132C · 技能库双根：wiki 供检索、library 供执行；运行时先选参考再执行并记录 design_refs（来源：microsoft/Resource2Skill 官方 README，2026-12-06 实拉；逐串命中 `skills_wiki` / `skills_library` / `svg_recipe as your scaffold` / `design_refs`）（全文见 references/knowledge-base.md）
 ## r1132C · 技能当可训练状态：rollout→reflect→有界编辑（文本学习率）→held-out 门禁；被拒编辑留缓冲（来源：microsoft/SkillOpt 项目页，2026-12-06 实拉；逐串命中 `trainable state of a frozen language agent` / `bounded edits` / `held-out validation gate`）（全文见 references/knowledge-base.md）
 ## r1133A · 工作区即技能：序列/架子/目录三原语，每步以检查收尾，walk test（空记忆读者能走通）验收（来源：GitHub `RinDig/icm-architect` README，2026-12-06 实拉；逐串命中 `numbered folders carry sequencing` / `Every step ends at a check` / `walk test`）（全文见 references/knowledge-base.md）
+## r1133C · 启动配方固化为项目技能：run-skill-generator 干净环境跑通一次即记录，verify 只在被带偏时改；事实留 CLAUDE.md、步骤进技能；description 触发词前置（来源：code.claude.com/docs/en/skills 2026-12-06 实拉；逐串命中 `records the recipe` / `loads only when it’s used` / `descriptions are cut short`）（全文见 references/knowledge-base.md）

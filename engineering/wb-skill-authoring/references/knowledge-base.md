@@ -6602,3 +6602,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★walk test 是验收标准**：一个没有任何记忆的 agent，只凭文件必须能定位、行动、报告状态。→ 判据：交接文档写完，用一个"空记忆读者"试走一遍；走不通就是结构缺信息，不是模型笨。
 - **★重构先分类再迁移**：把现有文件分成 catalog / contract / factory / product / dead 五类，先出迁移图再动手。→ 判据：**dead 类先删再谈整理**；不分类直接搬，会把死文件搬进新结构。
 - **提升层**：工作流（工作区设计）/ 可复用 Skill（ICM 方法）。
+
+## r1133C · 把"怎么跑起来"存成项目技能：启动配方只现场发现一次（来源：code.claude.com/docs/en/skills 24,061B，2026-12-06 一手实拉；逐串命中 `run-skill-generator` / `records the recipe` / `from a clean environment` / `writes what worked` / `loads only when it’s used` / `descriptions are cut short`）
+
+- **★启动/验证配方要落成技能，不要每轮重新发现**：`/run-skill-generator` 从干净环境跑通一次，把安装命令、环境变量、启动脚本记成 `.claude/skills/run-<name>/`；此后 `/run`、`/verify` 和其他 agent 都按配方走。→ 判据：**同一项目里"怎么启动"被重复摸索两次以上，就该固化**；配方是资产，摸索是消耗。
+- **★自录技能只在"被带偏"时才改**：`/verify` 无配方时自己写一份，之后只有当某条命令失败或漏步骤时才编辑该文件——避免每次会话产生无意义 diff。→ 判据：**自动生成的技能要"少写、按错修正"**，否则提交历史全是噪音。
+- **★技能正文按需加载，CLAUDE.md 是常驻成本**：同一段内容做成技能只在触发时付费，写进 CLAUDE.md 则每轮都占上下文；长流程从 CLAUDE.md 迁到技能是净省。→ 判据：**"事实"留在 CLAUDE.md，"步骤"搬进技能**。
+- **★description 会被截断，触发词必须前置**：官方排障项明确"skill descriptions are cut short"——把"做什么 + 何时用"的关键词放最前面，别把限定语堆在句尾。→ 判据：**技能不触发，先看描述前 20 字有没有任务词**。
+- **提升层**：可复用 Skill（配方固化）/ 工作流（环境启动标准化）。

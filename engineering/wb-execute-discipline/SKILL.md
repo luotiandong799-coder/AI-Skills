@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.422.0
+version: 1.423.0
 agent_created: true
 module: EI
 modules: EI
@@ -495,3 +495,4 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 ## r1132B · 极简 harness 的实测边界：0.35K token + 单 bash + 自管上下文，只在前沿模型上赢（来源：microsoft/FreeHand 官方 README，2026-12-06 实拉；逐串命中 `about 200 words` / `5.1 points higher at 49% lower cost` / `With lower-tier models the order reverses`）（全文见 references/knowledge-base.md）
 ## r1133B · 钩子四个边角：stdout 默认不回流、退出码 2 才阻断、多钩并行无序、stop 钩查 stop_hook_active 自锁（来源：Claude Code《Hooks reference》2026-12-06 实拉；逐串命中 `Exit code 2` / `The tool already ran` / `stop_hook_active`）（全文见 references/knowledge-base.md）
 ## r1133B · 计划门槛：一句话能说清 diff 就跳过规划；先只读探索再执行；派活先给验收判据（来源：Anthropic《Best practices for Claude Code》2026-12-06 实拉；逐串命中 `If you could describe the diff in one sentence, skip the plan`）（全文见 references/knowledge-base.md）
+## r1133C · 循环三件套：终止条件 + 最大次数 + 显式循环变量；Exit 节点立即退出；迭代并行有硬上限（Dify 10 并发），有依赖就走顺序（来源：Dify loop / iteration 文档 2026-12-06 实拉；逐串命中 `Loop Variables` / `Maximum Loop Count` / `Up to 10 items processed simultaneously`）（全文见 references/knowledge-base.md）

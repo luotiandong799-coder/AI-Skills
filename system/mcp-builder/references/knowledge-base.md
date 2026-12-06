@@ -308,3 +308,11 @@
 - **列表会变、而且分页**：`tools/list` 支持 cursor 分页；声明 `listChanged` 的服务器会在工具集变化时发 `notifications/tools/list_changed`，客户端应重新拉取而不是缓存到会话结束。
 - **工具是 model-controlled，但人要在环里**：规范要求应用给出"暴露了哪些工具"的可见 UI、调用时的明显提示、以及敏感操作的确认；客户端侧的硬要求还包括调用超时、结果先校验再交给模型、审计日志、调用前把参数展示给用户。
 - 提升层：工具（MCP 客户端契约）。
+
+## r1133C · elicitation 的两条道：表单收普通信息、URL 收敏感信息，绝不让密钥过客户端（来源：modelcontextprotocol.io/specification/2026-07-28/client/elicitation 5,927B，2026-12-06 一手实拉；逐串命中 `MUST NOT use form mode elicitation to request sensitive information` / `MUST use URL mode` / `flat objects` / `gather user consent before navigation` / `InputRequiredResult`）
+
+- **★敏感信息不许走 form 模式**：密码、API key、access token、支付凭证一律 MUST 用 `mode: "url"` 跳到外部页面；form 模式只收普通资料（姓名、邮箱、用户名）。→ 判据：**凭证类输入只要经过 MCP 客户端，就等于进了模型可见的链路**；URL 模式的本质是"客户端只递链接、不碰数据"。
+- **★form schema 被刻意做窄**：只允许扁平对象，属性限 string / number / integer / boolean / enum；数组仅限多选枚举；嵌套结构、复杂 JSON Schema 一律不支持。→ 判据：**要收复杂结构就别用 elicitation**，改成资源上传或分步表单；硬塞嵌套 schema 会直接被客户端拒绝。
+- **★客户端必须让用户看清"谁在问"并可否决**：form 模式要允许用户改完再提交；URL 模式要先显示目标域名并取得同意再跳转。→ 判据：**把 elicitation 做成静默自动填表，等于绕过用户同意**；多服务器聚合时尤其要标出 server 来源。
+- **★`InputRequiredResult` 是"原地续跑"不是"报错"**：服务端返回 `inputRequests` + `requestState`，客户端带 `inputResponses` 重发同一个 `tools/call`；**重试的 JSON-RPC id 必须与首次不同**。→ 判据：把"缺参数"设计成错误码，客户端只能整轮重来；设计成输入请求才能保留中间状态。
+- **提升层**：工具（MCP 客户端契约）/ 安全边界（敏感输入不走模型链路）。

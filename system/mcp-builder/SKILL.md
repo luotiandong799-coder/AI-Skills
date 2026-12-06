@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.59.0
+version: 1.60.0
 module: OI
 modules: OI
 ---
@@ -687,3 +687,4 @@ Load these resources as needed during development:
 ## r1112C · 版本不再靠握手：逐请求声明，不支持就回 supported 清单（来源：modelcontextprotocol.io/specification/2026-07-28/basic/versioning 全文，2026-12-05 r1112C 实拉；逐串命中 `protocolVersion` / `UnsupportedProtocolVersionError` / `-32022` / `supported` / `server/discover` / `dual-era`）（全文见 references/knowledge-base.md）
 ## r1112C · 扩展协商：标识符带强制前缀，不支持时必须回退核心行为（来源：同上 versioning 页 `capabilities.extensions` 段，2026-12-05 r1112C 实拉；逐串命中 `capabilities.extensions` / `io.modelcontextprotocol/ui` / `io.modelcontextprotocol/tasks` / `fall back to core behavior`）（全文见 references/knowledge-base.md）
 ## r1131C · 工具错误双通道（JSON-RPC error / result.isError）+ outputSchema 与 structuredContent 双写 + annotations 不可信 + listChanged 重拉（来源：modelcontextprotocol.io `server/tools` 2025-06-18 2026-12-06 r1131C 实拉；逐串命中 `Tool Execution Errors` / `isError: true` / `outputSchema` / `structuredContent` / `untrusted unless they come from trusted servers` / `listChanged`）（全文见 references/knowledge-base.md）
+## r1133C · elicitation 两模式：form 只收普通字段且 schema 限扁平，密码/密钥/支付凭证必须 URL 模式；客户端要标明谁在问并可拒绝（来源：MCP 2026-07-28 client/elicitation 2026-12-06 实拉；逐串命中 `MUST use URL mode` / `flat objects`）（全文见 references/knowledge-base.md）
