@@ -65,6 +65,7 @@ modules: SI
 - **暂停句柄**：改名失败通常是还有进程占着目录（含从该目录启动的 shell/运行时）。先等到"该目录下不再有任何进程路径"，再改名，失败就重试若干次。
 - **递归 junction**：robocopy 用 `/XJ` 跳过重解析点，迁移后按需在新位置重建内层 junction。
 - **junction 参数**：`New-Item -ItemType Junction -Path <链接位> -Target <目标>`；`(Get-Item <路径> -Force).Target` 可能是**数组**，取值要 `-join ''`。
+- **python 等价后备**：`_winapi.CreateJunction(目标, 联接位)`（**目标在前**），删链接用 `os.rmdir`（只删链接、不碰数据）。PS 报错或路径编码异常时走这条；2026-12-06 复测 PS 建中文 junction 仍正常，两条并存。
 - **移动被链接的目标目录后必须重指链接**：先 `[System.IO.Directory]::Delete($link,$false)`（只删链接、不碰数据）再 `New-Item`。否则链接悬空、应用报"模型/配置不见了"。
 
 ## WorkBuddy 沙箱能力边界（Windows 实测，2026-09）
