@@ -4172,3 +4172,24 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★legacy 执行序下 If 接 Merge 会让两个分支都执行**：v1.0 之前的 v0 执行序里，If 的一个输出触发 Merge 后，Merge 会反向把另一条分支也拉起来执行——即使 If 没有向该分支发任何数据。→ 判据：**「if 明明走 true，false 分支的副作用却发生了」先查执行序版本**（v0 vs v1）；带副作用的分支（发消息、写库、扣款）在新旧执行序下行为不同，迁移时必须回归。**提升层**：工具（执行序）/ 工作流（迁移回归）。
 
 **来源与判非**：三页均本轮一手实拉、逐串命中。判非：r1130B 管 `Never Error` 假成功与执行模式「只跑一条」，本节管**分支/合并侧的默认丢弃**与 legacy 双分支执行；既有「多分支执行顺序由画布位置决定」管顺序，不管丢弃，重叠 <30%。
+
+
+## r1131A · Aggregate 默认丢掉空值：聚合后的条数可以少于输入条数（来源：docs.n8n.io `Aggregate` 节点页，2026-12-06 r1131A 实拉；逐串命中 `Keep Missing And Null Values` / `Merge Lists` / `Disable Dot Notation` / `list of lists`）
+
+与 r1130C 的"分支/合并默认丢"同族：又一处**行数变少但不报错**。
+
+- **`Keep Missing And Null Values` 默认关**：Individual Fields 模式下，输入里的 null 或缺失字段**不会在输出列表里占位**，输出长度小于输入条数。下游若按 `index` 与另一路结果对齐，从第一个空值起整体错位；打开该开关才会补空位。
+- **`Merge Lists` 默认关**：被聚合字段本身是列表时，默认输出 **list of lists**（每项一个子列表）；要拍平成一维必须在节点选项里显式打开。下游 `.length`、遍历、去重都会因此算错。
+- **`Disable Dot Notation` 默认关**：字段名里的 `parent.child` 会被当层级路径解析；字段名本身含点时必须打开，否则取到的是嵌套值而不是那个字面字段。
+- 判据：聚合后先核对「输出条数 == 输入条数」，不等就只有两种解释——被过滤，或补位开关没开。提升层：工作流。
+
+
+## r1131A · 组件级"通过"不等于链路通过：单组件运行不跑上游，Freeze 会把旧输出冻给下游（来源：docs.langflow.org/components-processing，2026-12-06 r1131A 实拉；逐串命中 `build_vertex` / `inputs_dict` / `doesn't automatically execute its upstream dependencies` / `Freeze` / `preserves the last output state` / `Update ready` / `Update available`）
+
+调试画布与调试真实链路是两件事，混用会得到"绿着的坏流程"。
+
+- **Run component 只跑自己**：单组件运行调用 `build_vertex`，用编辑器里手填的 `inputs_dict` 直接喂参数，**不执行上游依赖**。上游改了、上游是空的、上游数据形状变了，单组件仍然能绿。判据：任何"我单独跑过这个节点，没问题"都不能作为链路证据；要验链路就跑整条 flow。
+- **Freeze 冻结的是"自己 + 全部上游"，并保留上次输出**：冻结后未来运行不再执行这些节点，直接复用保存的输出。冻错一个上游（比如还冻着调试用的假数据），下游全在跑旧数据且不报错；解冻要连同上游一起解。
+- **组件实例锁定加入时的版本**：`Update ready` = 无破坏性变更，`Update available` = 可能改输入/输出导致断连。批量更新前开 `Create backup flow before updating`（同目录生成 `(backup)`），否则断连后没有回退点。
+- **分组可复用**：选中一组组件 Group 成一个，再 Save 进 Core components 当自定义组件——把"检索+重排+生成"这种固定组合固化成一块，减少每次重连与连错。
+- 提升层：工具 / 工作流。

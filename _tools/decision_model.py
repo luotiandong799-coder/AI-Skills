@@ -28,8 +28,8 @@ import urllib.request
 
 ENDPOINT = "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone"
 DEFAULT_KEY = (
-    "sk-sp-H.HHEMPD.649k.MEQCIBga5vDRaq-IQAVE6RstEfD1YfLbP14tCmV_tRYvo7-"
-    "OAiBS8eRTG7GmNYmLcywAVdpL36GskIejTVq3dB0WbVl63A"
+    "sk-sp-H.HXIIPX.GYqE.MEUCIQCugCBHGFJYqsjcQckDYF8xxpsehPOeNFClZ839ftnA-"
+    "AIgLAjnTl8hCJSMLAuFJEl1-FkAV7rxmUpCfbqVeehjq6E"
 )
 
 

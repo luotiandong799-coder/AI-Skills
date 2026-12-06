@@ -6550,3 +6550,15 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★分发单位是插件，不是单个 SKILL.md**：一个插件目录自带 `skills/`、`rules/`、`mcp.json`、`README/CHANGELOG/LICENSE`，marketplace 清单列出全部插件；装插件=同时装 server 与全部技能。→ 判据：**验收也按插件为单位**（装完能跑一条真实调用），不要只发一个 SKILL.md 让用户自己配 server——"技能在、工具没装"是最常见的半装状态。
 - **★多插件仓库的清单职责要分层**：根 `marketplace.json` 只负责"有哪些插件"，每个插件自己的 `plugin.json` 负责自身入口；技能目录只放 SKILL.md 与配套脚本/参考，不承担安装元数据。→ 判据：新增插件只改两处（根清单 + 自身 manifest），不要在根清单里复制插件内部信息；清单冗余会在改名时产生两份真相。
 - **提升层**：工作流（版本对齐发布）/ 工具（插件分发）/ 可复用 Skill（发布检查单）。触发词：技能随工具版本、过期技能、工具改名、参数变更、server 与 skills 同发布、插件分发、plugin.json、marketplace.json、skills/rules/mcp.json、半装状态。
+
+
+## 技能包的预算与引用深度：100 / 5000 tokens、500 行、引用只一层（来源：agentskills.io/specification，2026-12-06 r1131A 实拉；逐串命中 `~100 tokens` / `< 5000 tokens` / `under 500 lines` / `one level deep` / `map from string keys to string values` / `consecutive hyphens`）
+
+前面几节管 name/description 怎么写、什么时候拆技能；本节管**预算与引用结构**——写得对但太厚，照样在激活时吃掉窗口。
+
+- **三段预算**：metadata（`name` + `description`）约 100 tokens，**所有技能常驻**；激活时载入完整 `SKILL.md` body，建议 **< 5000 tokens**；`scripts/` `references/` `assets/` 只在需要时加载。判据：body 超预算不是"内容多"，是**把按需材料放错了层**。
+- **SKILL.md < 500 行**：超了就把细节移进 `references/`；单个 reference 文件保持聚焦——按需加载的文件越小，每次取用的上下文成本越低。
+- **引用只一层深**：从 SKILL.md 用相对路径指向 `references/X.md`、`scripts/y.py`；**不要让 references 再链 references**。链式引用等于让 agent 追着一串指针走，每一跳都是一次额外的读取与判断。
+- **frontmatter 的硬约束补充**：`name` 禁连续连字符（`pdf--processing` 非法）、必须与父目录同名、1–64 字符；`metadata` 是 **string→string 映射**（数字要加引号）；`compatibility` ≤ 500 字符且大多数技能不需要；`allowed-tools` 是空格分隔的预授权工具串（实验性）。
+- **校验**：`skills-ref validate ./my-skill` 检查 frontmatter 与命名规范；发布前跑一次比事后修便宜。
+- 提升层：可复用 Skill。

@@ -11360,3 +11360,15 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 ## r1108A · 驾驭假设会过期：context reset 在旧模型上是必需品、在新模型上是死重（来源：Anthropic《Scaling Managed Agents: Decoupling the brain from the hands》2026-04-08 一手实拉，逐字命中 `context anxiety` / `context resets` / `dead weight`；r1108A 落地）
 - **★同一个 harness 跨模型代际会从"补能力"变成"加负担"**：原文逐字 "Claude Sonnet 4.5 would wrap up tasks prematurely as it sensed its context limit approaching—a behavior sometimes called 'context anxiety'. We addressed this by adding context resets to the harness. But when we used the same harness on Claude Opus 4.5, we found that the behavior was gone. The resets had become dead weight."；同段给出总判据 "harnesses encode assumptions about what Claude can't do on its own. However, those assumptions need to be frequently questioned because they can go stale as models improve." → 判据：**每条脚手架（context reset / 强制摘要 / 分步强制 / 提醒语）都要登记"它替模型补的是哪个缺陷、在哪个模型代际观察到"**；换模型或大版本升级后先做一次"删脚手架对照"——只证明"留着没变差"不够，要证明"删掉不变差、甚至更好"，否则死重会继续吃 token、改行为。
   **提升层**：工作流（harness 生命周期）/ 可复用 Skill（脚手架登记表）。触发词：context anxiety、context resets、dead weight、脚手架过期、删脚手架、假设带到期日、模型代际升级、harness 假设、行为消失。
+
+
+## 自动压缩的触发点：min(预留后预算, 窗口 85%)，不是"快满了"（来源：OpenClaw 官方 docs.openclaw.ai·`concepts/compaction` 与 `reference/session-management-compaction/compaction`，2026-12-06 r1131A 实拉；逐串命中 `85% of the context window` / `425,000` / `keepRecentTokens` / `20,000` / `at most one such deferral per turn`）
+
+上一节给了按占用百分比分档遮蔽的 80/85/90/99 表；本节是**自动压缩的触发公式**，两者都出现 85 但语义不同：那张表是"遮蔽旧输出"的动作档位，本节是"启动摘要压缩"的判定点。混用会把触发算晚。
+
+- **取较小者**：触发点 = min（按预留算出的提示预算，窗口 × 85% 向下取整）。500k 窗口、20k 预留 → **425,000** 触发，不是 480,000（窗口减预留）。剩余 headroom 要同时装下**新到的工具结果**和**摘要请求本身**，按"窗口-预留"算会把这两项挤没。
+- **阈值与摘要预留无关**：1M 窗口在 850k 就启动，不会先扣掉 150k 的摘要空间；把摘要预留从阈值里减掉属于重复扣减。
+- **每轮最多让一次**：工具批次全部落定后，允许为一次普通模型调用推迟软压缩，条件是「外发估计 + 维护输入估计 + 完整输出额度」都装得进有效窗口。未完成的工具、硬溢出、输出余量不足都不许让；一次 turn 内最多一次，**重试也算同一轮**。
+- **手动压缩保留尾部 20,000 tokens**：`/compact` 用 `keepRecentTokens`，默认 20,000，切点就是"最近这么多 token"。
+- **溢出恢复不重放**：提供方在工具调用完成后拒绝请求时，可压缩后从**已记录的结果**继续，保持模型与账号、保留原始请求，**不重放已完成动作**；前提是工具结果已落定（pending、待审批、主动终止都不走这条路）。
+- 判据：说不清"这次压缩按哪个公式触发"就是在赌；按 95%、按"窗口减预留"、或把摘要预留再扣一遍，都会让摘要请求本身没有落脚空间。提升层：工作流。
