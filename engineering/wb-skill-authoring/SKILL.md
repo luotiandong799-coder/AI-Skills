@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.414.0
+version: 1.415.0
 module: KI
 modules: KI
 ---
@@ -1299,3 +1299,5 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1133C · 启动配方固化为项目技能：run-skill-generator 干净环境跑通一次即记录，verify 只在被带偏时改；事实留 CLAUDE.md、步骤进技能；description 触发词前置（来源：code.claude.com/docs/en/skills 2026-12-06 实拉；逐串命中 `records the recipe` / `loads only when it’s used` / `descriptions are cut short`）（全文见 references/knowledge-base.md）
 
 ## r1134C · 技能正文的计费模型：激活一次、此后每轮都付；正文只写做什么，解释放 references（来源：Claude Code《Extend Claude with skills》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1136A · 技能不在菜单的四种成因：嵌套懒加载、目录限定名、保留名、非法字符；/doctor 查闲置成本（来源：Claude Code《Extend Claude with skills》2026-12-06 实拉）（全文见 references/knowledge-base.md）

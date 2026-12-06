@@ -6620,3 +6620,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **任务型正文要隔离**：给部署、提交、生成这类“动作”写技能时，配 `disable-model-invocation: true`（只手动触发）与 `context: fork`（在自己的子代理上下文里跑），避免整段流程常驻主上下文。
 - 判据复述：正文长度按“会被用多少次 × 每次之后还剩多少轮”来算，而不是按“读起来多完整”来算。
 - 提升层：可复用 Skill / 工具（token 成本）。
+
+## r1136A · 技能"不在菜单里"的四种解析成因：嵌套懒加载、目录限定名、保留名、非法字符（来源：code.claude.com/docs/en/skills，2026-12-06 r1136A 本轮实拉；逐串命中 `Skills in a .claude/skills/ directory below where you started don't load at startup` / `load the first time Claude reads or edits a file in that subdirectory` / `/apps/web:deploy` / `Reserved name synced` / `anthropic-skills` / `zero-width space` / `unused skills, MCP servers, and plugins compared with their context cost`；与 r577B 同名按来源位置解析分工——那条管"同名谁赢"，本条管"为什么根本没被装载"）
+- **★嵌套技能是懒加载的，位置在启动目录之下就不会在启动时出现**：`.claude/skills/` 位于启动目录之下时启动不加载；**第一次读到/改到该子目录的文件**才加载，之后本会话可用；在此之前 `/` 菜单不显示、也不能按名调用；要提前用就 `/add-dir`（v2.1.257+）。沙箱开启期间（直到关掉并重启）嵌套技能不加载。→ 判据：**"我建了技能但 `/` 里没有"先看它是不是在子目录里且还没被触达**——不是路径写错；monorepo 把技能放根 `.claude/skills/` 才是启动即装。
+- **★同名嵌套技能不互相覆盖，而是多一个目录限定调用名**：根 `deploy` 与 `apps/web/.claude/skills/deploy` 并存，`/deploy` 跑根，`/apps/web:deploy` 跑嵌套；给模型的清单会带"用哪个取决于你正在改哪个目录"的指令。→ 判据：**同名不等于冲突**，排障先看调用名有没有目录前缀；要求"只留一个"就得删文件，不能靠同名覆盖。
+- **★两类保留名与一类非法字符会让技能静默不加载**：文件夹名 `synced`（任意大小写）被跳过（该目录被 claude.ai 同步占用）；`anthropic-skills` 或以 `anthropic-skills:` 开头的命令文件不加载；名字含零宽空格或 `<` 的文件夹不加载。→ 判据：**"文件明明在、名字也对"仍可能在名字层被拒**——从别处复制目录名最容易带入零宽字符；命名后列一次目录字节或跑检查，别靠肉眼。
+- **★上下文成本要审计：`/doctor` 会把"未使用技能 / MCP / 插件 vs 其上下文成本"与慢 hooks 一起报**：同一检查还报重复或遗留安装、`CLAUDE.md` 与代码可推导内容的重复，并提议把常驻指引迁成按需加载的技能或嵌套 `CLAUDE.md`。→ 判据：**技能不是越多越好，闲置技能也占启动面**——按月按"最近是否触发 / 是否被更专门技能覆盖"清一轮；`/doctor prompt-audit` 另查过期或互相冲突的指令（v2.1.283+）。
+- **提升层**：可复用 Skill（装载契约与命名）/ 工具（技能排障顺序）/ 工作流（技能库月度审计）。
+- 触发词：技能不在菜单、nested skills 懒加载、子目录首次触达、/apps/web:deploy、目录限定名、保留名 synced、anthropic-skills、零宽空格、`<` 不加载、/doctor 未使用技能、上下文成本审计、prompt-audit。

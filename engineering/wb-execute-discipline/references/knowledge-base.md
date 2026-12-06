@@ -26073,3 +26073,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **分支先后由画布几何决定**：从上到下排序，同一高度从左到右。判据：**拖动节点改变位置就是改执行顺序**——画布布局是行为的一部分，代码 diff 里看不到；重排后要重跑一次顺序敏感用例。
 - **顺序可在 workflow settings 覆盖**：默认几何序可被显式设置替代。判据：**顺序敏感的工作流不要依赖默认几何序**，在设置里写死，否则别人整理画布就改了行为。
 - 提升层：工作流（可视化编排的确定性）。
+
+## r1136A · Wait 节点就是公开回调端点：默认无鉴权、白名单外 403、机器人过滤默认关（来源：docs.n8n.io `integrations/builtin/core-nodes/n8n-nodes-base.wait`，2026-12-06 r1136A 本轮实拉；逐串命中 `Basic Auth` / `Header Auth` / `JWT Auth` / `None: Don't use authentication` / `IP(s) Whitelist` / `Access from IPs outside the whitelist throws a 403 error` / `If left blank, all IP addresses can invoke the webhook URL` / `Ignore Bots`；与 r510A 运行时标识稳定性、r1131B 后缀与顺序恢复分工——那两条管 URL 会不会变、怎么拼，本条管谁有权调它）
+- **★每个 On Webhook Call 的 Wait 都是一个对外可达的 HTTP 端点，默认不鉴权**：`Authentication` 四档 Basic / Header / JWT / None，选 `None` 即 `Don't use authentication`；地址是执行期生成的 `$execution.resumeUrl`。→ 判据：**"这只是个等待节点"是错的**——它等价于开了一个能推进流程、并把请求体送进下游的公开接口；凡等待点会被外部回调，就要按公开 webhook 做威胁建模（谁能拿到 URL、能注入哪些字段、重复调用会怎样），不要因为它在画布中间就当成内部件。
+- **★IP 白名单是"留空即全放行"，命中之外是 403 而不是静默丢弃**：`IP(s) Whitelist` 逗号分隔；`If left blank, all IP addresses can invoke the webhook URL`；白名单外 `throws a 403 error`。→ 判据：**没填白名单=没有来源限制**，不是"默认只允许本机"；403 是显式拒绝、对方日志里看得到，排障时"对方说 403"先对白名单，而不是先怀疑 URL 失效。
+- **★`Ignore Bots` 默认关：链接预览与爬虫也会触发恢复**：该选项控制是否忽略 link previewers / web crawlers，默认不忽略。→ 判据：**把 resume URL 贴进聊天工具或工单系统，可能被预览器提前推进一次**——等待点要末态幂等（重复恢复不产生第二次副作用），或显式打开 Ignore Bots；"没人点它怎么自己跑了"先查预览器。
+- **提升层**：工具（回调端点的鉴权与来源控制）/ 工作流（等待点的威胁建模与幂等）。
+- 触发词：Wait 即公开端点、Authentication None、Basic/Header/JWT、IP(s) Whitelist、留空全放行、白名单外 403、Ignore Bots 默认关、链接预览触发恢复。

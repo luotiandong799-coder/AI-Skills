@@ -3057,3 +3057,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **同一流程内不能分步用不同版本**：一个 workflow 的所有步骤共享同一包版本，跨步骤的版本差异不被允许。判据：**升级依赖是流程级决策**，不能按步骤局部升；两段代码需要不同大版本时只能拆成两个流程/两个环境。
 - **步骤间只能传 JSON 可序列化数据**：字符串、数字、列表、字典可以跨步骤；对象、连接、文件流不行。判据：**跨步骤边界先序列化**，把“传对象”改成“传可重建的字段”，否则下游拿到的是空或报错。
 - 提升层：工具 / 工作流（可复现运行）。
+
+## r1136A · 供应商 EOL 三段判据：退役的是产品线不是账号体系、停服日与数据删除日是两个日期、结构导出不等于可运行迁移（来源：docs.pipedream.com/workflows 停服公告，2026-12-06 r1136A 本轮实拉；逐串命中 `Pipedream Workflows and String will shut down on March 31, 2027` / `Pipedream Connect is not affected by this change` / `Workflows are now in maintenance mode` / `no longer accepting signups or subscriptions` / `All Workflows data will be permanently deleted by April 30, 2027` / `including the credentials and OAuth tokens` / `download the structure of your workflows as JSON, one project at a time`）
+- **★同一供应商内部按产品线切割：一条产品线退役，不代表账号体系或其它产品退役**：公告明确 Workflows/String 于 2027-03-31 停服，而 `Pipedream Connect is not affected`（Connect API / MCP Servers / API Proxy 继续支持与开发）。→ 判据：**听到"某平台要关了"先问关的是哪个产品面**——把整家供应商判死会误伤仍在维护的接入层；反过来，用着退役产品线也不能拿"同厂其它产品还在"当续命理由。
+- **★停服日与数据删除日是两件事，迁移窗口按后者算**：服务跑到 2027-03-31，但 `All Workflows data will be permanently deleted by April 30, 2027`，且明确包含已连接账号的 `credentials and OAuth tokens`。→ 判据：**备份/导出的 deadline 是删除日不是停服日**（本例多 30 天）；计划里两个日期都要写，凭据类数据单独列——它不是"配置"，删了要重新授权。
+- **★结构导出只保住"长什么样"，保不住"能不能跑"**：官方只提供把工作流结构导成 JSON、一次一个项目的工具；运行状态、凭据、外部连接都不在结构里。→ 判据：**"能导出"不等于"能迁移"**——迁移验收必须含重建凭据、重连外部系统、真跑一次；只比对 JSON 结构会在切换当天才发现跑不起来。
+- **★"维护模式"是冻结窗口：存量继续跑、停新增、不再发新功能**：`maintenance mode` + `no longer accepting signups or subscriptions`；订阅在该日自动取消并按比例退款。→ 判据：**进入维护模式后不得再新增依赖**，只做迁移；把新自动化建在冻结产品上，等于给自己排一个必来的返工。
+- **提升层**：工作流（依赖退役与迁移排期）/ 工具（选型生命周期）。
+- 触发词：产品线退役 vs 账号体系、Connect 不受影响、maintenance mode、停新增、停服日与删除日、凭据一并删除、结构导出 JSON、导出不等于可迁移、冻结窗口不新增依赖。
