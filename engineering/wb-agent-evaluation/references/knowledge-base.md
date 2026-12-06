@@ -1359,3 +1359,11 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **深度优先 + W/R/B 状态机**：确认通过 → W=R=C；实现未过或效果不显著 → stage（W=C）；否则回滚 W=R。同一方向内允许继续修，不许一遇不确定就换方向。→ 判据：**每轮换方向，修复永远做不完**；回滚也要保留证据与教训。
 - **选择不许污染验证**：FIT/CHECK/CONFIRM 按任务不相交切；同一 CONFIRM 集上多次选优要逐次加严阈值；`final.json` 是验证最优，不是最后一次修改；被证据否掉的规则原样再提要被拒。→ 判据：**反复在同一验证集上挑最好，等于把验证集变成训练集**。
 - **提升层**：工作流（评估器迭代）/ 可复用 Skill（偏好对挖掘 + 评估器演化）。
+
+## r1137C · 轨迹与终答分开评 · 工具风险四维分级 · 轨迹匹配三档 EXACT/IN_ORDER/ANY_ORDER（来源：Google ADK《Why Evaluate Agents》《Evaluation Criteria》 https://google.github.io/adk-docs/evaluate/ 与 /evaluate/criteria/ ；OpenAI《A practical guide to building agents》 https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf ；2026-12-06 r1137C 本轮实拉；逐串命中 `Evaluating Trajectory and Tool Use` / `Evaluating the Final Response` / `evalset` / `tool_trajectory_avg_score` / `EXACT` / `IN_ORDER` / `ANY_ORDER` / `read-only vs. write access, reversibility, required account permissions, and financial impact`）
+
+- **★轨迹与终答必须分开评，且用不同阈值**：Agent 评估拆两块——轨迹（选了哪些工具、顺序、参数、效率）与终答（质量、相关、正确）；ADK 默认 `tool_trajectory_avg_score=1.0`（要求 100% 匹配）而 `response_match_score=0.8`（允许措辞误差）。→ 判据：**终答对不等于过程对**，同一答案可能靠错的工具路径蒙对；过程分必须单独设门，且比文本分更严。**提升层**：工作流（评估设计）/ 工具（指标配置）。
+- **★evalset 是"多轮会话级集成测试"，不是单测**：一个 evalset 可含多条 session、每条含初始 session state 与多轮 turn；比单测跑得少，用来覆盖多轮对话与子 agent 中间响应。→ 判据：**单轮用例测不出"上下文累积后走偏"**；把真实长会话连同初始状态一起存成资产，回归才有意义。**提升层**：工作流（回归体系）。
+- **★轨迹匹配选档由"偏离是否真的算错"决定**：`EXACT`（工具名/参数/顺序任何偏离即失败）用于回归与高精度任务；`IN_ORDER`（关键调用按序出现、允许穿插其他调用）用于流程校验；`ANY_ORDER`（关键调用都出现、顺序不限）用于同一概念的多次等价调用（如连发 5 次搜索）。→ 判据：**用 EXACT 测"多次等价搜索"会把正确行为判错**；匹配档位是评估口径，不是实现细节。**提升层**：工具（评估口径）/ 可复用 Skill（用例模板）。
+- **★工具风险四维打分，只对高风险加闸**：按 read-only vs write、可逆性、所需账号权限、资金影响四项给每个工具 low/medium/high；高风险调用前暂停做 guardrail 检查或转人工。→ 判据：**风险按"失败后能不能撤销"评，不按工具名或部门归属评**；全量加闸会拖垮效率，无闸则一次写操作就能造成不可逆损失。**提升层**：工作流（授权分级）/ 工具（工具元数据）。
+- 触发词：轨迹评估、终答评估、tool_trajectory_avg_score、response_match_score、evalset、初始 session state、EXACT/IN_ORDER/ANY_ORDER、工具风险评级、read-only vs write、可逆性、资金影响。
