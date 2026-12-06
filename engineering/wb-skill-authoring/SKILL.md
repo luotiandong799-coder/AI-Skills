@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.428.0
+version: 1.429.0
 module: KI
 modules: KI
 ---
@@ -1326,3 +1326,5 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1145A · 技能的"自带脚本免提示"靠同一变量同时出现在正文与 `allowed-tools` 规则里（`${CLAUDE_SKILL_DIR}` 两处替换）；正文写相对路径、规则写绝对路径就退回普通审批（来源：Claude Code《Extend Claude with skills》2026-12-07 实拉；逐串命中 `substitutes ${CLAUDE_SKILL_DIR} and ${CLAUDE_PROJECT_DIR} in two places` / `the exact command the skill body tells Claude to run`）（全文见 references/knowledge-base.md）
 
 ## r1146A · 技能/子代理的 frontmatter 钩子是临时注册：每源 1,024 hook+16,384 字符 matcher 预算，超限整份静默不注册（debug 才见 `registers none of its hooks`）；技能钩子不在调用前生效（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1146B · 插件渠道摘掉子代理的 hooks/mcpServers/permissionMode（只给数据面）；但插件 monitor 不沙箱、与 hooks 同级信任、禁用插件不停已启动进程，`on-skill-invoke` 才惰性启动（来源：Claude Code《Plugins reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）

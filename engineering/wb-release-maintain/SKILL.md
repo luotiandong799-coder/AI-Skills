@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.181.0
+version: 1.182.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -1630,3 +1630,5 @@ modules: EI
 ## r1135A · 托管运行时依赖漂移：扫 import 装包、默认装最新、同一流程只能一个版本、步骤间只传 JSON（来源：Pipedream《Python》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1136A · 供应商 EOL 三段判据：产品线≠账号体系、停服日≠删除日、结构导出≠可迁移（来源：Pipedream Workflows 停服公告 2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1146B · 插件版本二选一：省略 `version` = 每次 commit 都是新版本（回落 SHA），写了才钉住且 `plugin.json` 压过 marketplace；未知字段只警告、类型错才失败，`--strict` 进 CI（来源：Claude Code《Plugins reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）

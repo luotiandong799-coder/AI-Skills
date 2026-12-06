@@ -1494,3 +1494,11 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★`memory` 字段受 auto memory 总开关联动，关了就整体失效且不报错**：用 `autoMemoryEnabled` 设置或 `CLAUDE_CODE_DISABLE_AUTO_MEMORY` 关掉自动记忆后，"the `memory` field has no effect and the subagent launches without the memory instructions or the memory tool access"——**既没有记忆指令，也没有记忆工具**。→ 判据：**"子代理怎么不记东西了"先查总开关**，而不是改它的 markdown；反过来，团队若为了省上下文关了 auto memory，所有依赖 `memory` 的子代理会静默降级成无记忆版本。**提升层**：工具/工作流。
 
 - **★"共享记忆"共享的是目录，不是上下文**：三档 `user`（`~/.claude/agent-memory/<name>/`）/`project`（`.claude/agent-memory/<name>/`，随仓库共享）/`local`（`.claude/agent-memory-local/<name>/`，不入库）决定的是**文件放哪、谁能看到**；官方推荐 `project` 作默认，理由是知识可随版本控制共享。读入侧仍有既有的行数/体积上限（r1138B 已记录），即每个子代理各自截断注入，**不会因为同目录就共享同一份理解**。→ 判据：**换 scope 只改"谁能看见"，不改"能看见多少"**——想让多个子代理对同一结论一致，得把结论写成开头可命中的短句/索引，而不是指望它们读全同一份长记忆。**提升层**：工作流/可复用 Skill。
+
+## r1146B · MCP 工具错误分两类：只有 `isError` 执行错能喂给模型自纠，JSON-RPC 协议错基本修不了；`outputSchema` 是 MUST 契约，无参工具要显式 `additionalProperties:false`（来源：MCP《Tools》2025-11-25 实拉；逐串命中 `Tool Execution Errors` / `isError: true` / `actionable feedback that language models can use to self-correct and retry` / `Protocol Errors indicate issues with the request structure itself` / `Clients SHOULD provide tool execution errors to language models` / `Servers MUST provide structured results that conform to this schema` / `explicitly accepts only empty objects`）
+
+- **原文事实（错误二分）**：MCP 工具有两套错误通道——**协议错误**（标准 JSON-RPC `error`：未知工具、请求不满足 `CallToolRequest` schema、服务器错误）与**工具执行错误**（结果里 `isError: true`：API 失败、输入校验失败、业务逻辑错误）。**执行错误带可执行反馈，模型能据此调整参数重试；协议错误说明请求结构本身有问题，模型多半修不好**。客户端 **SHOULD** 把执行错误交给模型、**MAY** 把协议错误交给模型。另有 `execution.taskSupport` 三档：`forbidden`（默认）/`optional`/`required`。
+- **原文事实（输出契约）**：给了 `outputSchema`，服务器就 **MUST** 产出符合该 schema 的结构化结果，客户端 **SHOULD** 校验；为向后兼容，返回 `structuredContent` 的工具**应同时**在 `TextContent` 里放一份序列化 JSON。无参工具的 `inputSchema`：推荐 `{"type":"object","additionalProperties":false}`（**只接受空对象**），写 `{"type":"object"}` 会接受任意对象。
+- **判据**：自己写工具服务器时，**"用户能改的错"包成 `isError: true` 并写清怎么改**（"日期必须在未来，当前是 08/08"），"调用方写错了"留给 JSON-RPC error——否则模型会对着结构错误反复重试、烧上下文。schema 校验用 `additionalProperties: false` + `required` 显式枚举。
+- **边界**：`annotations` 与工具描述同属不可信输入，来自非可信服务器时客户端必须当不可信处理；`outputSchema` 只约束"形状"，不保证内容真实。
+- **提升层**：工具（错误契约与输出 schema）/ 工作流（可自纠的重试环）。

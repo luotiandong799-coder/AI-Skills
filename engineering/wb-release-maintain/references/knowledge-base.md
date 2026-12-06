@@ -3065,3 +3065,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★"维护模式"是冻结窗口：存量继续跑、停新增、不再发新功能**：`maintenance mode` + `no longer accepting signups or subscriptions`；订阅在该日自动取消并按比例退款。→ 判据：**进入维护模式后不得再新增依赖**，只做迁移；把新自动化建在冻结产品上，等于给自己排一个必来的返工。
 - **提升层**：工作流（依赖退役与迁移排期）/ 工具（选型生命周期）。
 - 触发词：产品线退役 vs 账号体系、Connect 不受影响、maintenance mode、停新增、停服日与删除日、凭据一并删除、结构导出 JSON、导出不等于可迁移、冻结窗口不新增依赖。
+
+## r1146B · 插件版本有两条互斥语义：不写 `version` 就回落 commit SHA（每次提交=发新版），写了才钉住；manifest 容忍未知字段但不容忍类型错（来源：Claude Code《Plugins reference》2026-12-07 实拉；逐串命中 `If omitted, Claude Code falls back to the git commit SHA` / `every commit is treated as a new version` / `plugin.json wins` / `reports unrecognized fields as warnings, not errors` / `Fields with the wrong type still fail` / `Pass --strict to treat warnings as errors`）
+
+- **原文事实（版本语义二选一）**：`plugin.json` 的 `version` 是可选语义版本。**写了就钉住该版本串，用户只在你 bump 时收到更新；不写则回落 git commit SHA，于是每次提交都被当成一个新版本**。若 marketplace 条目也写了版本，**`plugin.json` 胜**。
+- **原文事实（manifest 宽容度）**：插件清单整个可省略（自动发现组件、用目录名当 `name`）。**Claude Code 忽略不认识的顶层字段、`validate` 只当警告**——所以一份 `plugin.json` 可以同时兼任 VS Code/Cursor 扩展清单、npm `package.json`、MCPB/DXT bundle；但**类型错（如 `keywords` 写成字符串）是加载错误**。`claude plugin validate --strict` 把警告升为错误，适合放进 CI 挡"字段名拼错/残留自别家清单"。
+- **原文事实（本地 vs 托管生效）**：本地相对路径 marketplace 直接读源文件，**编辑在下次会话开始或 `/reload-plugins` 后生效，不需要改 `version`**；托管安装拿的是插件缓存副本，**必须有新版本才会更新**。
+- **判据**：要么显式 semver 并把它当发布动作，要么接受"每次 commit 即发版"——两者不能混着以为"我改了但用户没收到"；本地调通≠托管用户已更新。多生态共用一份 manifest 时，用 `--strict` 在 CI 里兜住拼写与类型。
+- **提升层**：工具（清单与版本机制）/ 工作流（发布节奏与 CI 门）。

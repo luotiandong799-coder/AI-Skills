@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离、状态前缀即生命周期
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.190.0
+version: 1.191.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -527,3 +527,5 @@ the CLI only adds atomicity and an audit trail.
 ## r1145B · MCP 接入的三个"静默失败点"：值里的隐藏空白不 trim 只报字段名、同名不同 endpoint 的 OAuth 各存各的、token endpoint 非 HTTPS 直接拒发（来源：Claude Code《Connect Claude Code to tools via MCP》2026-12-07 实拉；逐串命中 `Claude Code doesn't trim the whitespace and uses the values exactly as written` / `stores OAuth sign-ins per endpoint` / `only to a token endpoint served over HTTPS or at localhost` / `managedMcpServers`）（全文见 references/knowledge-base.md）
 
 ## r1145C · 子代理持久记忆的权限面：关掉 auto memory 该字段整体失效；开启时自动授予 Read/Write/Edit 且**在记忆目录之外也能用**（来源：Claude Code《Create custom subagents · Enable persistent memory》2026-12-07 实拉；逐串命中 `the memory field has no effect` / `Claude Code adds Read, Write, and Edit to the subagent's tools` / `they work outside the memory directory too`）（全文见 references/knowledge-base.md）
+
+## r1146B · MCP 错误二分：`isError` 执行错才带可自纠反馈、应交给模型；协议错是结构问题别让它重试；`outputSchema` 为 MUST，无参工具用 `additionalProperties:false`（来源：MCP《Tools》2025-11-25 实拉）（全文见 references/knowledge-base.md）

@@ -6718,3 +6718,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **判据**：技能"带了钩子"不等于"钩子生效"——验收要看 `/hooks` 是否列出，或 debug 日志有没有 `registers none of its hooks`；同一来源技能很多时，**先调用目标技能再调用其它同源技能**可绕过预算；排查顺序是插件锁 → 每源 1,024/16,384 → frontmatter 是否解析成功。
 - **边界**：预算按"来源"而不是按"技能"算，删一个技能的钩子可能救活同源其它技能；技能钩子无法承担"调用前拦截"（那时钩子还没注册），要前置校验只能用 `PreToolUse` / `PreSkillShellCommand` 这类事件。
 - **提升层**：工具（钩子注册预算与降级）/ 可复用 Skill（技能自带钩子的可靠写法）。
+
+## r1146B · 插件是受限分发渠道：子代理被摘掉 hooks/mcpServers/permissionMode，而常驻 monitor 反而是与 hooks 同级的高信任面（来源：Claude Code《Plugins reference》2026-12-07 实拉；逐串命中 hooks / mcpServers / permissionMode are not supported for plugin-shipped agents / `run unsandboxed at the same trust level as hooks` / `Disabling a plugin mid-session does not stop monitors` / `when: "on-skill-invoke:<skill-name>"` / `Prevents duplicate processes when the plugin reloads`）
+
+- **原文事实（能力裁剪）**：插件分发的子代理只支持 `name`、`description`、`model`、`effort`、`maxTurns`、`tools`、`disallowedTools`、`skills`、`memory`、`background`、`isolation`（唯一合法值 `"worktree"`）；**出于安全，`hooks`、`mcpServers`、`permissionMode` 对插件子代理不支持**。
+- **原文事实（monitor 的信任与生命周期）**：插件可声明常驻 monitor，**只在交互式 CLI 会话运行、不沙箱、与 hooks 同一信任级**，每条 stdout 行作为通知交给模型（v2.1.105+）。`when` 默认 `always`（会话开始与插件重载时启动），`on-skill-invoke:<skill-name>` 则在该技能**第一次被派发**时才启动；`name` 在插件内唯一，用来**防止插件重载或技能再次调用时起重复进程**；**会话中途禁用插件不会停掉已启动的 monitor，它们只在会话结束时停止**。
+- **判据**：分发渠道给的是"数据面"（提示词、技能、工具清单），**不给"控制面"（自带钩子、自带 MCP、自定权限模式）**——看到插件子代理声称能带 hooks/permissionMode，说明它不是走插件渠道或写法无效。反过来，**安装第三方插件前先看 `monitors/monitors.json`**：这是能常驻、能读环境、能在会话里持续推送内容的高信任后台面，风险高于普通技能正文。
+- **边界**：monitor 以会话工作目录为 cwd、随会话结束回收，不适合做跨会话守护；要做到"禁用即停"，只能结束会话或自行在命令里包一层受控的父进程。
+- **提升层**：安全（分发渠道的能力边界）/ 可复用 Skill（插件打包时的正确声明）。
