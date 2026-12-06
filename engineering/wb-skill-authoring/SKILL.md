@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.425.0
+version: 1.426.0
 module: KI
 modules: KI
 ---
@@ -1321,3 +1321,5 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1144A · `skills:` 预加载上限 32 个、且不能预加载 `disable-model-invocation: true` 的技能——预加载池=模型可调用池（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1144B · 宿主只清洗技能的"显示文本"（控制字符/尖括号），正文不清洗；`allowed-tools` 可被组织级 `allowManagedPermissionRulesOnly` 关掉（来源：Claude Code《Extend Claude with skills》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144C · 技能注入命令的运行时闸门只能"否决"：`PreSkillShellCommand` 的 `ask`/`defer`/`updatedInput` 一律按 deny 执行，被拦后技能仍加载并看到 `[not run: blocked by hook]`（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）

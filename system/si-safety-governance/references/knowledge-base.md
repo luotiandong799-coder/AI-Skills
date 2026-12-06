@@ -778,3 +778,15 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★`-p` 不是"更安全的自动化模式"，它跳过了交互式信任流程**：不加 `--bare` 时，`-p` 会执行项目 `.claude/settings.json` 里的 hooks、连接 `.mcp.json` 里的 server，**即使这个目录从未被信任**，而且不显示 workspace trust 弹窗、不做逐 server 批准。→ 判据：**对陌生仓库跑无人值守任务，默认加 `--bare`（跳过 hooks/skills/commands/subagents/plugins/MCP/auto memory/CLAUDE.md 的自动发现）或显式 `--strict-mcp-config` 只加载指定配置**；`--bare` 仍读设置里的权限规则，但不再读 OAuth 凭据（需 API key）。→ 提升层：工具/工作流。
 - **★无人值守要选"拒绝"而不是"等待"**：`--permission-prompts none` 让"本会弹窗"的调用一律被拒，并告诉模型没人能批、不要重试，运行继续；不设它时，带 `canUseTool` 回调或 `--permission-prompt-tool` 的运行会**挂在等待**上直到超时。要长期生效写 `permissions.denyInsteadOfPrompting`。`--max-budget-usd` 到顶会停掉剩余后台工作而不是继续等。→ 判据：**任何定时/CI 运行都要显式声明"无人可批"的处置方向**，是拒是等必须写死。→ 提升层：工具/工作流。
 - **判非**：`-p` 管道模式、`--bare` 确定性、`--max-budget-usd`/`--max-turns` 双上限已在 r250B（exec KB:5143 一节）落过；本条只取"未信任目录仍执行 hooks/MCP 且无弹窗"与"拒绝而非等待"两点，属信任边界增量，重叠约 35%。
+
+## r1144C · 同一条路径模式在不同规则类型下覆盖深度不同：allow 的单段目录只配一级，deny/ask 的同写法配任意深度；裸文件名按 gitignore 语义任意深度（来源：Claude Code《Configure permissions》2026-12-07 实拉；逐串命中 `as an allow rule, reads from <current-directory>/src/ only` / `matches a directory named secrets at any depth` / `Bare filenames follow gitignore semantics and match at any depth` / `Read(.env) and Read(**/.env) are equivalent` / `anchored at the filesystem root`）
+
+- **★"写得一样、拦得不一样"是权限配置的常见误判**：单段目录模式（如 `src/**`）在 **allow** 里只匹配 `<cwd>/src` 及其下文件；同一条写在 **deny / ask** 里却匹配**当前目录下任意深度的同名目录**（所以 `Read(secrets/**)` 连 `vendor/pkg/secrets/` 也拦）。带前导 `/` 的 `Edit(/src/**)` 任何规则类型都只锚在根；`**/src/**` 任何类型都配任意深度；裸文件名走 gitignore 语义、任意深度匹配（`Read(.env)` 等价 `Read(**/.env)`）；`Read(//**/.env)` 锚在**文件系统根**，能拦全盘任意 `.env`（父目录与其它项目也在内）。
+- **★判据**：**allow 要放行嵌套目录必须显式写 `**/src/**`**——只写 `src/**` 会在子目录副本上重新弹窗；deny 侧反之，单段写法已经比你以为的更宽，不要为"拦嵌套"再叠一层反而漏掉顶层。跨项目敏感文件（父目录 `.env`、别的仓库）单靠相对模式拦不到，要么 `//` 锚根、要么把目录加进工作目录再配规则。**提升层**：工具（策略引擎）/ 安全（默认拒绝面）。
+- **判非**：r1141B 讲 deny→ask→allow 的求值次序与"宽 deny 不被窄 allow 打洞"，本条讲**同一 pattern 的匹配深度按规则类型分叉**，全库 `any depth` / `gitignore semantics` 0 命中。
+
+## r1144C · `blockWritesOutsideWorkingDirectories` 只锁文件工具，锁不住 shell / MCP / 钩子子进程；`blockReads` 同理，要限制写盘范围必须上沙箱（来源：同上；逐串命中 `the Write, Edit, and NotebookEdit tools refuse writes there` / `The key doesn't limit shell commands, MCP tools, or the programs hooks run` / `use sandboxing to limit where shell commands write` / `including bypassPermissions` / `Requires Claude Code v2.1.314 or later`）
+
+- **★"禁止写工作目录外"是分层的，开关只管一层**：`permissions.blockWritesOutsideWorkingDirectories`（v2.1.314+）只让 `Write` / `Edit` / `NotebookEdit` 拒绝目录外写入（Claude Code 自己的 plan 文件等例外），**不管 shell 命令、MCP 工具、hook 跑的程序**；`blockReadsOutsideWorkingDirectories` 同样只管文件工具的读。两者在**所有权限模式（含 `bypassPermissions`）**下都生效，这正是它们与模式开关的分工。要让 shell 也守住边界，得开沙箱；要放行某个外部目录，就把它加进工作目录，而不是关开关。
+- **★判据**：**按"谁能写"分层配置，别指望一个开关覆盖三条路径**——文件工具靠 `blockWrites*`，shell 靠沙箱，MCP/钩子靠各自授权与最小权限；验收时分别用"文件工具写外部路径 / shell 重定向写外部路径 / MCP 工具写外部路径"三条用例各打一次，只测第一条会得到虚假的安全感。**提升层**：安全（边界分层）/ 工具（授权面）。
+- **判非**：r1143C 讲"沙箱默认只挡写不挡读、文件层与网络层缺一即失效"；本条讲**非沙箱的目录开关覆盖哪些工具、覆盖不到哪些**，互补不重叠。

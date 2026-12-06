@@ -26131,3 +26131,21 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★"每次文件变更都要看到"的钩子，不能只匹配 `Edit|Write`**：matcher 过滤的是**工具名**，而模型还能用 shell 改写文件——官方原话 "Claude can also create or modify files by running shell commands"，只挂 `Edit|Write` 的 `PostToolUse` 会静默漏掉一批改动（格式没跑、合规扫描没扫，且没有任何报错）。三档补法按覆盖强度递进：① matcher 加 `Bash|PowerShell`，脚本用 `git status --porcelain` 列出已改与未跟踪文件（官方特别点明**只匹配 `Bash` 不够**，PowerShell 工具同样能写文件）；② 挂 `Stop` 钩子，每回合结束扫一次工作树——按回合兜底，代价是延迟到轮末；③ 用 `FileChanged` 事件，按"磁盘上该文件变了"触发，与谁写的无关。
 - **判据**：**审计/格式化的覆盖单位是"变更面"，不是"工具名"**——先枚举"还有哪些路径能写这个文件"（shell、MCP 工具、后台子代理），再决定挂哪一层；只写 `Edit|Write` 的钩子会把"我扫过了"变成假阴性。**提升层**：工具（matcher 组合）/ 工作流（按回合或按磁盘变化兜底）。
 - **判非**：r1133B 讲钩子的执行契约（stdout 默认不回流、退出码 2 才阻断、多钩并行无序、stop 钩自锁），本条讲**匹配面漏检**；r1143A 讲 checkpoint 只追踪编辑工具（回滚面），本条讲审计面，同源不同用，重叠 <40%。
+
+## r1144C · 提示类钩子超时是 fail-open（输出作废、提示照过），要 fail-closed 必须显式 `onFailure: "block"`；只有 SDK callback 这类"可能是策略门"的钩子才默认阻断（来源：Claude Code《Hooks reference》2026-12-07 实拉；逐串命中 `default timeout of 30 seconds` / `is canceled and its output, including any additionalContext, is discarded` / `The prompt still reaches Claude without that context` / `set onFailure: "block"` / `because a callback there can be acting as a policy gate that must not fail open` / `can't approve or change one`）
+
+- **★钩子失败时"拦不拦"取决于钩子类型，不取决于你写的脚本**：`UserPromptSubmit` 默认 30 秒超时；command / HTTP / MCP tool 钩子一旦超时就被取消，**输出（含 `additionalContext`）整体丢弃，但提示照旧送到模型**——默认 fail-open：校验脚本挂了，坏提示反而顺利通过。要改成 fail-closed 得在钩子条目写 `onFailure: "block"`；而 Agent SDK 的 callback 钩子在同事件上超时**默认阻断**提示，官方理由是"callback 可能正在当策略门，不能 fail open"。除 `async: true` 的 command 钩子外，超时都按上面处理。
+- **★"注入了上下文"和"拦下了输入"是两件事**：钩子正常返回 `additionalContext` 只影响模型看到什么；要真正拒绝这条提示，靠退出码 2 / `decision: "block"` / `onFailure: "block"`。中断（Esc）时检查中止、提示不进模型、文本退回输入框；但若钩子恰在此刻给出 block，提示停在阻塞态、文本不退回。
+- **判据**：**任何"必须拦住"的校验都不能只靠钩子正常返回**——先问"这个钩子超时/崩溃时默认放行还是默认阻断"，策略门类（合规筛查、密钥扫描、危险命令）一律显式 `onFailure: "block"`，纯增强类（补上下文、记忆召回）保持 fail-open 以免拖死会话。**提升层**：工具（钩子契约）/ 工作流（失败策略）。
+
+## r1144C · Bash 的文件变更清单是"尽力而为"的审计线索，不是策略执行点：默认只在 auto/bypass 记录、Git 忽略与子模块不列、上限 200 条（来源：同上；逐串命中 `bashEditDiffEnabled` / `records them only in auto mode and bypassPermissions mode` / `Files that Git ignores and files in submodules aren't listed` / `at most 200` / `best effort` / `Use the list to find what to review, not to enforce a policy`）
+
+- **★Bash 改文件终于有官方"改了什么"的回执，但覆盖是可配的**：命令在 Git 仓库里改动文件时，PostToolUse 会拿到 `tool_response.bashEditDiff`，含 `changedFiles`（绝对路径，**最多 200 条**）、`createdFiles` / `deletedFiles`（v2.1.335+）、`files`（带 diff 时出现）与 `moreFiles`。**只有 `bashEditDiffEnabled` 打开（需 v2.1.269+）时每个权限模式都记录；否则只在 auto 与 `bypassPermissions` 模式、且由 Claude 经 Bash 编辑时才记录**；后台命令与只读命令不带 diff。
+- **★官方明说这份清单会漏也会多**：可能漏一次改动、可能把并发进程改的文件算进来、也可能在体积上限处截断；Git 忽略的文件与子模块里的文件**永远不列**。原文判据 `Use the list to find what to review, not to enforce a policy`。
+- **判据**：**"能列出变更"≠"能保证没变更"**——审计用它缩小复核范围，强制门仍要落在 PreToolUse 拦截或提交前 `git status --porcelain` 全量比对；想靠它做"禁止写某目录"会被 Git 忽略路径与子模块直接绕过。**提升层**：工具（审计面）/ 工作流（复核顺序：先看 diff 清单定位，再用全量状态兜底）。
+
+## r1144C · 工作流能否被"复用为工具"由起始节点决定：`User Input` 与 trigger 互斥，只有 User Input 起步的可发布为 Web App / MCP Server / API / 被其他应用当工具（来源：Dify《Start Node》2026-12-07 实拉；逐串命中 `Only User Input workflows can be published as web apps, MCP servers, backend service APIs, or reused as tools in other Dify apps` / `User Input and triggers are mutually exclusive on a canvas`）
+
+- **★起始节点是"可复用性开关"**：Dify 的 workflow 起始节点二选一——`User Input`（等人或 API 调用并给入参）或 trigger（Schedule / Integration / Webhook 自动跑）。二者在画布上**互斥**，切换要右键 `Change Node` 或删了重建；而**只有 User Input 起步的**才能发布成 web app、MCP server、后端服务 API，或被别的 Dify 应用当工具复用；Chatflow 恒为 User Input。
+- **判据**：**先想"这东西要不要被别人调用"，再选起始节点**——要复用/上架就走 User Input + 入参 schema；一开始选了定时或 Webhook 触发，后面想变成工具只能重建入口，编排不能平移。把"自动化"和"可复用服务"拆成两条 workflow、共用子流程，比在一个画布里二选一更省事。**提升层**：工作流（入口契约）/ 可复用 Skill（能不能被当工具）。
+- **判非**：KB 8020 讲 Knowledge Pipeline 的 User Input 字段与编排链，KB 5111 讲字段控件类型；本条讲"起始节点决定发布形态"，全库 `Only User Input workflows` / `mutually exclusive` 0 命中。

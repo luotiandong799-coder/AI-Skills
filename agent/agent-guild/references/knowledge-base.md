@@ -1470,3 +1470,9 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★teammate 的模型在生成那一刻就定死，之后改不动**：`/model` 与 `/fast` 在 teammate 视图里**作用于 lead**，所以 Claude Code 干脆不让在这个视图执行；`/compact`、`/clear`、`/rewind` 也只作用于 lead 的对话，执行前要确认。→ 判据：**"给某个队友换个便宜模型"必须回到 spawn 指令里做**——运行中调模型只会改 lead，团队成本结构不会变；要分层用模型就在派活时按角色指定。**提升层**：工作流（团队成本与角色绑定）。
 - **★任务领取是"文件锁 + 阻塞不可自领"，不是"谁先看到谁拿"**：多个 teammate 同时抢同一任务时靠文件锁避免竞态；任务有 pending/in progress/completed 三态，可声明依赖并在未完成时显示为 blocked——**teammate 不会自领 blocked 任务，但 lead 可以显式指派**；依赖完成后自动解锁，不需要人工干预。→ 判据：**把依赖写进任务而不是写进提示词**——"等 A 做完再做 B"写成任务依赖才会真阻塞；写在指令里只是建议。**提升层**：工作流（任务图）/ 工具（并发领取）。
 - **判非**：r1142B 讲团队邮箱落盘与 config 不可手改，本条讲模型固化与任务领取语义；exec KB:15310 只提到 agent teams "有 task list 与 file locking"，未展开领取规则与 blocked 语义，重叠 <40%。
+
+## r1144C · `UserPromptSubmit` 不只对人打字触发：定时任务（含 `/loop` 每轮）、后台子代理回报、其他会话发来的消息都走它（来源：Claude Code《Hooks reference》2026-12-07 实拉；逐串命中 `don't fire only on prompts you type` / `session-scoped scheduled task firing, including a /loop iteration` / `background subagent reporting back to the session that started it` / `message another session sends to your main conversation` / `Before v2.1.328, the output of code that Claude runs in a Code Mode session`）
+
+- **★"提示提交"是个泛化事件，等于"有一轮输入要进模型"**：除了人敲的提示，`UserPromptSubmit` 还会在 ① 会话级定时任务触发（包括 `/loop` 的每一轮迭代）、② 后台子代理向发起它的会话回报、③ 另一个会话把消息发进主对话、④ v2.1.328 前 Code Mode 里 Claude 跑的代码输出 时触发。默认超时 30 秒且**阻塞模型处理直到完成**，所以钩子卡住等于整条链路卡住。
+- **★判据**：**注入型钩子必须幂等**——记忆召回、上下文补充、风格约束这类"每次都加点东西"的钩子，在定时任务与子代理回报密集的会话里会被反复触发，同一段上下文会叠成多份、把预算吃光。做法：给注入内容打来源标记并在下一轮检测已存在即跳过，或按 `session_id + 内容哈希` 去重。反过来这也是官方挂点：**要给无人值守的定时任务补上下文，不用改任务本身，挂在 `UserPromptSubmit` 上即可**（注意它同时也会命中人打字，条件要收紧）。**提升层**：工作流（自动化链路的注入面）/ 工具（钩子幂等）。
+- **判非**：compressor KB 3823 只列事件名与"格式化工具有响应"，r210C 讲事件清单；本条讲触发面延伸到定时任务/子代理回报/跨会话消息及由此带来的重复注入风险，全库 `don't fire only on prompts you type` 0 命中。

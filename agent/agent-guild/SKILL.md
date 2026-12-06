@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离、状态前缀即生命周期
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.187.0
+version: 1.188.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -521,3 +521,5 @@ the CLI only adds atomicity and an audit trail.
 ## r1144A · 子代理 worktree 隔离从默认分支拉（不是父 HEAD）；嵌套默认 3 层、到顶收回 Agent 工具（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1144B · teammate 的模型与 fast 模式在 spawn 时固定（`/model` `/fast` 只作用于 lead）；任务领取靠文件锁，阻塞任务不能被自领但可被指派（来源：Claude Code《Orchestrate teams》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144C · `UserPromptSubmit` 也由定时任务（含 `/loop`）、后台子代理回报、跨会话消息触发——注入型钩子必须幂等，否则同一段上下文被叠多份（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）

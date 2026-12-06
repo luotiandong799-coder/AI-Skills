@@ -6693,3 +6693,10 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★"描述会被清洗"不等于"技能是安全的"**：同步技能时 Claude Code 会清洗**技能提供的显示文本**——移除控制字符；在**到达模型的文本**（如 description）里还会转义尖括号，使它无法模仿 Claude Code 的内部格式（需 v2.1.228+）。但清洗对象是**显示/描述层**，不是技能正文的指令内容。→ 判据：**宿主的清洗是防"格式伪装"，不是防"恶意指令"**——第三方技能仍必须装前读全文；把"平台会处理"当成安全背书是最常见的误判。**提升层**：可复用 Skill（发布侧写法）/ 安全（信任边界）。
 - **★`allowed-tools` 是"可被组织整体关闭的便利"，不是技能自带的能力**：它在终端、VS Code、Agent SDK 会话里生效，但组织一旦打开 `allowManagedPermissionRulesOnly`，这个字段**直接不生效**。→ 判据：**别把技能能否跑通押在 `allowed-tools` 上**——需要确定可用的工具就走 `permissions.allow`；技能作者应把"缺授权时的降级路径"写进正文。**提升层**：工具（授权层级）/ 可复用 Skill（可移植性）。
 - **判非**：r1141B 讲 `allowed-tools` 的回合级有效期与"未列工具仍可调"，本条讲它可被组织开关整体禁用；compressor KB:3424 讲作者侧"禁写尖括号"，本条讲宿主侧清洗范围与不覆盖正文，重叠 <40%。
+
+## r1144C · 技能内嵌的 shell 命令可被逐条否决，但"问一下"等于否决：`PreSkillShellCommand` 只能 deny、不能批准或改写，拒绝后技能照常加载（来源：Claude Code《Hooks reference》2026-12-07 实拉；逐串命中 `PreSkillShellCommand decision control` / `the skill loads without running that command` / `You can block a command from this hook, but you can't approve or change one` / `permissionDecision: "ask"` or `"defer"`, or any `updatedInput` / `Claude Code blocks the command the same way as "deny"` / `[not run: blocked by hook:` / `None of its injected commands runs` / `Not run in /<name>`）
+
+- **★技能里的命令是"技能体的一部分"，可以单独闸住**：技能被调用时可能带一批预置命令（动态注入上下文的那类）。`PreSkillShellCommand` 钩子对**每条注入命令**跑一次：退出 0 或 `permissionDecision: "allow"` → 跑；退出 2 / `"deny"` / 顶层 `decision: "block"` → **命令不跑，但技能仍然加载**，模型在原输出位置读到 `[not run: blocked by hook: <reason>]`。终端另给一行 `Not run in /<name>` 或 `Ran anyway in /<name>` 说明结局。
+- **★这个事件是纯否决器，写"ask"就等于写"deny"**：`"ask"`、`"defer"` 以及任何 `updatedInput` 都被**按 deny 处理**——因为事件语义里没有"批准"和"改命令"两个动作，能做的只有放行（默认）或拦下。想让模型看到替代内容，只能改技能正文，不能靠钩子改命令。`continue: false` 更狠：整次技能调用失败（`Operation stopped by hook: <stopReason>`），**一条注入命令都不跑**，因为所有钩子的答复是**先全收齐再执行第一条**。
+- **判据**：**想"限制技能能干什么"，别只审 SKILL.md 正文，要审它注入的命令**——第三方技能装前先看有没有预置命令，再决定是否加 `PreSkillShellCommand` 白/黑名单；把"要不要人工确认"设计成前置校验（先 deny，让人看过再改配置放行），别在这个事件里指望 ask 弹窗。**提升层**：可复用 Skill（命令面治理）/ 安全（否决语义）。
+- **判非**：r1144A 讲子代理 `skills:` 预加载池，本条讲技能注入命令的运行时否决；exec KB 的 PreToolUse 四决策是"工具调用"层，不覆盖技能内嵌命令。
