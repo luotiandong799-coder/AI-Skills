@@ -3050,3 +3050,10 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★锁文件记录的是 commit，不是 ref**：Git 源条目同时写 `commit`；`skills install`（含 `--frozen-lockfile`）与 `skills sync --frozen-lockfile` 拉的是那个 commit，而非 `ref` 的最新提交，所以上游继续前进后恢复仍能对上哈希；`skills update` 才把 `commit` 前移。v1 锁在网络可用时静默升级：文件仍匹配 v1 哈希的项重算新哈希，其余项写空哈希，`--frozen-lockfile` 会一直失败直到重新安装。→ 判据：**「锁了版本」不等于「可复现」**——只写版本号/分支名，源一动就漂；要复现必须钉 commit（或内容哈希），并让 CI 用 frozen 模式在漂移时**失败**而不是自动更新。**提升层**：工作流（可复现安装）/ 可复用 Skill（依赖治理）。
 
 **来源与判非**：vercel-labs/skills（42.5k star，752 commits）README 本轮一手实拉、逐串命中，含三个官方哈希测试向量。判非：`r557C`/`r628A` 管发布与组件升级流程；本节管**技能依赖的锁文件格式与恢复语义**，重叠 <25%。
+
+## r1135A · 托管运行时的依赖漂移：扫 import 装包、默认最新、全流程同版本（来源：Pipedream《Python》文档 2026-12-06 实拉；逐串命中 `the pipreqs package` / `deploys the latest version` / `cannot use different versions of the same package in different steps` / `only export JSON-serializable data`）
+- **依赖靠扫描 import 反推，不读 requirements.txt**：平台用 `pipreqs` 从代码里的 `import` 推断要装的包；`import` 名与 PyPI 包名不一致时（如 `import telegram` 对应 `python-telegram-bot`）必须用魔法注释 `# pipedream add-package python-telegram-bot` 显式指定。判据：**声明文件不是唯一事实源**——动态安装型运行时里，“代码里 import 了什么”才是。
+- **每次部署默认装最新版**：除非写 `# pipedream add-package pandas==2.0.0` 钉版本，否则每次改动部署都会拉当时最新版。判据：**“昨天能跑今天挂”先查依赖是否被静默升级**；托管运行时要把版本钉在代码里，不能指望环境快照。
+- **同一流程内不能分步用不同版本**：一个 workflow 的所有步骤共享同一包版本，跨步骤的版本差异不被允许。判据：**升级依赖是流程级决策**，不能按步骤局部升；两段代码需要不同大版本时只能拆成两个流程/两个环境。
+- **步骤间只能传 JSON 可序列化数据**：字符串、数字、列表、字典可以跨步骤；对象、连接、文件流不行。判据：**跨步骤边界先序列化**，把“传对象”改成“传可重建的字段”，否则下游拿到的是空或报错。
+- 提升层：工具 / 工作流（可复现运行）。

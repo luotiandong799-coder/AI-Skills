@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.30.0
+version: 2.31.0
 agent_created: true
 module: OI
 modules: OI
@@ -932,3 +932,4 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 ## r1134B · 多 agent 的成本与适用面：80% 方差归 token、4×/15×、只适合真并行（来源：Anthropic《多 agent 研究系统》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1134C · 子代理定义税与继承边界：description 合计 15k 告警、只拿自有提示、Explore/Plan 不读 CLAUDE.md（来源：Claude Code《Create custom subagents》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+## r1135A · 子流程委托三前提：执行不占套餐配额、子流程有错父流程起不来、只回传末节点输出（来源：n8n《Sub-workflows》2026-12-06 实拉）（全文见 references/knowledge-base.md）

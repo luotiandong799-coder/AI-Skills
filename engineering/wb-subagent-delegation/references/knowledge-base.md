@@ -868,3 +868,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **子代理里的 `cd` 不跨调用持久**，也不影响主会话工作目录；要隔离副本用 `isolation: worktree`，此时 git 命令还会被检查是否重定向回主检出（PowerShell 只做目录检查）。判据：子代理里多条命令依赖同一目录时，每条都写绝对路径。
 - **`maxTurns` 到顶不是失败**：输出被标记为 partial，可 resume 续跑。判据：见 partial 先续跑，别重派。
 - 提升层：工作流 / 工具。
+
+## r1135A · 子流程作为“低成本委托”的三个前提（来源：n8n《Sub-workflows》2026-12-06 实拉；逐串命中 `don't count towards your plan's monthly execution` / `If there are errors in the sub-workflow, the parent workflow can't trigger it` / `The last node of Workflow B sends the data back` / `The sub-workflow won't define any required input items`）
+- **子流程执行不占主套餐配额**：子工作流执行不计入月度执行次数与活跃工作流上限。判据：**把可复用的一段拆成子流程，成本按“调用次数”算而不按“工作流数”算**——模块化在这里是省钱动作，不是架构洁癖。
+- **子流程自身有错，父流程根本起不来**：父流程触发前会校验子流程，子流程存在错误则无法被调用。判据：**委托前先让子单元独立跑通一次**；把“子任务报错”当成运行期问题会误判为父流程故障。
+- **回传只有最后一个节点的输出**：父流程拿到的数据来自子流程末节点，中间节点产物不会自动透传。判据：**子流程的对外契约由末节点形状定义**——要返回多个结果就在末节点聚合成一个对象。
+- **`Accept all data` 模式把校验责任推给子流程**：另两种输入模式（字段定义 / JSON 样例）会在调用端生成必填输入；选 `Accept all data` 则不声明任何必填项，缺失与不一致全由子流程自己兜。判据：**要强类型契约就用字段/样例模式，别用全接收再在内部补救**。
+- 提升层：工作流 / 可复用 Skill（子流程接口契约）。

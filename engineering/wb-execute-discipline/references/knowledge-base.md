@@ -26060,3 +26060,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **符号链接与硬链接被跳过**：恢复时提示 `skipped N files`，内容保持现状。判据：dotfile 管理器和 pnpm 硬链接进项目的文件，回滚后要单独核对。
 - **中途插入的消息没有独立检查点**：回到该轮起点会连带回退整轮，包括消息到达前的改动；只保留最近 100 个检查点，快照约 30 天后清理。判据：检查点是会话级应急，不是版本历史。
 - 提升层：工作流 / 工具。
+
+## r1135A · 钩子配置的并发与作用域边界（来源：Claude Code《Hooks reference》2026-12-06 实拉；逐串命中 `its matching hooks run in parallel` / `more than 12 of them are prompt or agent hooks` / `There is no &&, ||, or list syntax` / `the same handler in more than one settings file, it runs once` / `Only honored for hooks declared in skill frontmatter`）
+- **同事件多钩并行，判断类有并发闸**：一个事件命中多个 handler 时并行跑；prompt/agent 类超过 **12 个**时先跑 12 个，其余等运行中的结束再启动，每个钩子的 `timeout` 从它自己启动时开始计。判据：**给同一事件挂很多 AI 判断钩，延迟按“排队批次”算，不按单个超时算**。
+- **`if` 只收一条规则且是 best-effort**：`if` 里只能放一条权限规则，没有 `&&`/`||`/列表；对 Bash 会拆子命令、`$()`、反引号逐个比对，**拆不出来时钩子照跑**（等于放行到钩子内部自行判断）。判据：**硬性 allow/deny 必须交给权限系统，hook 只做“尽量过滤”**——别把安全边界建在 `if` 上。
+- **同一 handler 只跑一次，但副本各算各的**：同一 handler 写进多份 settings 只执行一次；插件或技能里带的同名 handler 视为独立副本，会各自执行。判据：**升级插件后发现动作执行两遍，先查技能/插件是否也声明了同一钩子**。
+- **`once` 与 `asyncRewake` 的生效面**：`once: true` 只在 skill frontmatter 生效（失败、exit 2、超时都保留，下次事件重试）；`asyncRewake: true` 后台执行，只有退出码 2 才唤醒主 agent，并把 stderr（空则 stdout）作为 system reminder 注入。判据：**“一次性”钩子放 settings 里无效；后台巡检要靠 exit 2 才能把失败送回主循环**。
+- 提升层：工作流 / 工具。
