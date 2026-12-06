@@ -1,6 +1,6 @@
 ---
 name: wb-teaching
-version: 1.1.0
+version: 1.2.0
 description: 教用户学一个新技能/概念（跨会话持续学习）。当用户要求"教我 X / 讲解 X / 我想学 X / 带我入门 X"，或需要为用户规划学习路径、产出课程式讲解时使用。方法论：使命锚定（MISSION）+ 学习记录（ADR 式）+ 流利度≠存储强度（检索练习/间隔/交错）+ 最近发展区 + 课时=自包含可复用组件课件。触发词：教我、讲解、操作说明、让用户照做、步骤怎么写、新手友好、学习路径、入门、带我学、课程、练习、复习、巩固、知识点。
 module: KI
 modules: KI
@@ -69,3 +69,29 @@ modules: KI
 - **★参考文档的形态是"压缩后的精华 + 快查结构"**：语法片段、算法流程、动作序列、术语表——按主题选形态，不写成长文。→ 判据：**需要通读才能找到一条**，它就还不是参考文档。
 - **★术语表一旦建立，此后每节课都必须遵守同一套叫法**，不得临时换词。→ 判据：**同一概念三个名字**会让学员以为是三个东西；术语表是约束，不是附录。
 - **提升层**：工作流（教学资产配比）/ 可复用 Skill。触发词：reference documents、compressed essence、quick reference、glossary adherence、术语表约束、课时寿命。
+
+## r1128C · 三条学习策略的「方向」与「边界」：检索会反转、间隔要留忘、交错不是混着做（r1128C 实拉 · 2026-12-06）
+
+> 本技能原有哲学只写了三个名词（检索练习 / 间隔 / 交错）。本节把它们变成可执行判据，并补一条原文件没有的**样例撤除**规则。与 r1066A「知识降难、技能加难」分工：那条管**一节该难还是该易**，本条管**练习在时间轴上怎么排、什么时候撤支撑**。
+
+### C1 检索练习的收益方向会随时间翻转：当场测赢，隔天测输
+Roediger & Karpicke 2006（Psychol Sci 17(3):249–55）原文实验：学生读说明文，分组做 1 次或 3 次**即时自由回忆**（无反馈），或把同样次数用于**重复阅读**；最终测验安排在 5 分钟、2 天、1 周后。结论逐字：5 分钟后的测验「repeated studying improved recall relative to repeated testing」；但在延迟测验上「prior testing produced substantially greater retention than studying, **even though repeated studying increased students' confidence** in their ability to remember the material」。
+判据：**课末小测全对，不能证明这节课学进去了**——它测的是刚说完的流利度。要判教学效果，测点必须挪到 2 天以后；学员自评「记住了」是负指标（复读组信心更高、留存更低）。
+
+### C2 检索的前提是「先忘掉一点」，检索后必须对答案
+Learning Scientists 的检索练习说明把时序写得很死：要「a while **after** you've learned something」「you need to forget the information **at least a little** in order for retrieval to be effective」；并明确检索之后「check your book and notes ... **corrects any misunderstandings**, and gives you feedback about what you know and what you don't know」，然后「a bit later ... practice retrieving the same information again」。
+判据：**学完立刻合上书复述不算检索**（还在工作记忆里）；**只测不纠错是半次练习**——错的地方会被再固化一次。课时的标准动作是「隔一段 → 凭记忆写 → 对笔记纠错 → 再隔一段重测」。
+
+### C3 间隔的正确排法是「课后一天」，且要接受「日间会忘」
+Learning Scientists 的间隔练习说明：同样五小时，分散在两周优于考前集中；具体排法举例「Monday, Wednesday, Friday 的课，分别在 Tuesday, Thursday, Saturday 复习」；并明确「you **need to forget** a little bit in order to benefit from spaced practice」；集中复习的代价还包括挤掉睡眠。
+判据：**排课时把「复习」放在下一次课前一天，而不是当天课后**；学员说「昨天学的今天有点忘了」是间隔在起作用的信号，不是教学失败。把复习全堆在考前，等于用同样的时间买更短的留存。
+
+### C4 交错有下限也有上限：切太碎就是多任务，且交错不替代检索
+Learning Scientists 的交错说明：不要长时间只学一个主题，但「don't switch too often, or spend too little time on any one idea; you need to make sure you've covered some ground before tackling a new idea」，切换过频「can start looking more like 'multi-tasking'」；交错对**问题解决类**内容最有用——帮助「choose the correct strategy」，也帮助看出概念的异同（引 Rohrer & Taylor 2007；Rohrer 2012）；并明确「interleaving on its own is not enough」，每一块内仍要用检索或精细复述。
+判据：**交错的最小单位是「一块能做完的题组」，不是「一道题换一个类型」**；交错练的是「看到题先判类型」，如果课时目标只是记住定义，交错没有收益。
+
+### C5 样例要随专长撤除：对新手是脚手架，对熟手是额外负荷
+Kalyuga, Ayres, Chandler & Sweller 的 expertise reversal effect 综述：对新手极有效的教学技术「can lose their effectiveness and even have negative consequences when used with more experienced learners」；工作样例实验中，新手「benefitted most from the worked examples condition」且心理负荷更低，随经验增加优势「disappeared」，最终「problem solving proved superior」——因为熟手已有自动化图式，再读分步解会与内部步骤竞争，形成额外负荷。CMU 的 fade 方案给出的操作是：初期「worked-out steps ... together with self-explanation prompts」，当学习者表现出理解后「gradually be 'faded' ... to problems」。
+判据：**同一份分步教程不能对所有人生效**——新手给完整解 + 让他解释每一步；做过两三题后撤掉步骤只留题；对已经会的人继续给分步解，是在浪费他的工作记忆。撤除信号是「他能自己说出下一步」，不是「课时讲完了」。
+
+**来源（r1128C 独立实拉 2026-12-06）**：`pubmed.ncbi.nlm.nih.gov/16507066/`（Roediger & Karpicke 2006 摘要逐字：5 min 复读优、2 天/1 周检索优、复读提升信心）；`learningscientists.org/blog/2016/6/23-1`（检索要在学后一段时间、需先忘一点、检索后对笔记纠错）；`.../2016/7/21-1`（间隔：五小时分散两周、课后一天复习、需要忘一点、挤占睡眠）；`.../2016/8/11-1`（交错：别切太碎、先覆盖一块、练选策略、不能替代检索）；`ro.uow.edu.au/cgi/viewcontent.cgi?article=1141&context=edupapers`（Kalyuga et al. expertise reversal 原文：新手样例优、熟手反转、内部图式与外部步骤竞争）；`cs.cmu.edu/~rons/fp495-salden.pdf`（fade：先样例+自我解释提示，表现出理解后逐步撤到解题）；`huggingface.co/docs/datasets/loading`、`modelscope.cn`、`skills.sh`（生态面交叉，无同主题增量）。死链登记：Wikipedia worked-example 页（site not supported）、deeplearning.ai/courses（robots 拒绝）、PubMed 17907851 为误命中（抑郁预防论文，非交错研究，已弃用）。
