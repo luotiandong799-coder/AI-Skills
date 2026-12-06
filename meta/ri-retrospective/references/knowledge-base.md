@@ -1,0 +1,113 @@
+## r891B · 群体思维 groupthink：复盘要问「异议为何没上台面」，不是只问「谁做错了」（RI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r891B_群体思维.md`）
+**独点1 · Janis 定义与八症状三簇：群里"没人反对"是失效信号而非共识证据**：Simply Psychology 逐字引 Janis(1972,p.9) — "the mode of thinking that persons engage in when concurrence-seeking becomes so dominant in a cohesive ingroup that it tends to override realistic appraisal of alternative courses of action"；"a deterioration of mental efficiency, reality testing, and moral judgment that results from in-group pressures"。八症状分三簇：高估群体权力/道德（无懈可击错觉、对群体道德深信）、封闭（集体合理化、对外部刻板成见）、趋同压力（自我审查、一致错觉、直接施压、自封卫道士 mindguards）。⇒ 复盘检查表增加一问"这次决策里，有没有议题因为挑战群体/领导的核心假设而根本没上桌"；与 §r771C 防御惯例分工：那条管个人自我保护阻断双环学习，本条管群体共识压力让"现实检验"整体降级。
+
+**独点2 · 六前提 + 沉默=赞成的错觉 + 群体转移：把"一致通过"当作独立证据是误读**：科普中国逐字 — "群体对于从众的压力使群体对不寻常的、少数人的或不受欢迎的观点得不出客观的评价"；"长时间处于集体沉默状态，没有人发表见解，而后人们又会一致通过。通常是组织内那些拥有权威，说话自信，喜欢发表意见的主要成员的想法更容易被接受，但其实大多数人并不赞成这一提议"；"如果某个人保持沉默，大家往往认为他表示赞成...缺席者就被看作是赞成者"。CKO 列三诱发因素（高凝聚力/排斥孤立不同意见/命令式领导）与六后果（讨论局限少数方案、多数方案的负面影响得不到深入研究、听不到专家意见、只收集易得信息、迷信既定决策不考虑替代）。群体转移 groupshift / 群体极化使决定更极端（谨慎→更保守、多数→更冒险），三解释=责任扩散/文化价值/信息分配。⇒ 复盘里"全员同意""没有异议"不得写成决策质量证据，须追问沉默者、看是否限定方案集、看专家与局外意见是否真被纳入；与 §r755C「沉默当事人须被专门引出」分工：那条给会议实操，本条给为何沉默会变成假共识的机理。
+
+**独点3 · 对策是结构性反声通道，且证据是 mixed 不是定论**：八条预防（CKO/百度百科/科普中国交叉）— 指定故意唱反调者 devil's advocate、鼓励每人做评论家、领导者不在开头表态、设独立讨论团队并细分小组、与局外人交流、邀请外部专家、征集匿名意见、"在最终决定前作一暂停，给成员的最后一个机会来确定并说出自己的保留意见"。但 Simply Psychology 自陈 mixed evidence — "Independent tests like the Challenger disaster analysis found several symptoms, but not the cohesiveness Janis's model predicted"，且高凝聚力与症状的关系"later research has questioned how reliable this link actually is"。⇒ 验收看"有没有结构性反对意见通道且被执行的证据"，不看"主持人说欢迎大家提意见"；同时如实声明群体思维是 heuristic 框架而非已证因果律，不得把"我们没开反思会"直接定为事故原因。
+
+**来源与判非**：Simply Psychology《Groupthink》WebSearch 全文逐字（Janis 1972 定义两句/八症状三簇/antecedents/Bay of Pigs/Challenger 反证/devil's advocate+delayed leader input+outside consultation）——该域 WebFetch 遇 Cloudflare 拦截（onrocket.site 跳转），如实登记未冒充 200；科普中国《群体思维》WebFetch 200 全文逐字（定义/Janis1972-1977-1982/集体沉默与权威错觉/沉默=赞成/群体极化与 groupshift/三中介变量研究不一致）；CKO 学习型组织网《团队迷思》WebFetch 200 全文逐字（三诱发/六后果/八预防/八症状含自命卫道士）；百度百科《小集团意识》WebSearch 逐字（八症状/匿名反对/第二次机会）。≥2 独立域均 2026-12-04 逐字。`群体思维`/`groupthink`/`小集团意识` 全库 SKILL.md 本体 0 专节；与 §r771C 双环/防御惯例、§r755C 复盘会、§r742C 决策时间线分工不复用；豆包自留地 WB 0 落地。
+
+## r893B · 海因里希因果连锁（多米诺）：事故是五块骨牌依次倒下，抽掉中间一块即断链（RI · 2026-12-05 实拉，≥2 独立域一手，3 独点）
+与 §r856B 险兆报告（1:29:300 频度金字塔）、§r826B 瑞士奶酪（多层孔洞对齐）、§r804A Tripod Beta（事件-对象-变更代理三要素）分工：本章管**最早的事故因果链模型本身及其被现代因果论取代的边界**。
+
+**独点1 · 五因素按 M→P→H→D→A 顺序依次触发**：百度百科逐字「事故是由遗传及社会环境、人的缺点、人的不安全行为或物的不安全状态、事故、伤害五个因素依次作用的结果」——M 遗传及社会环境、P 人的缺点、H 不安全行为/物的不安全状态、D 事故、A 伤害；ILO 官方（Occupational safety and health）逐字 "He proposed a 'five-factor accident sequence' in which each factor would actuate the next step in the manner of toppling dominoes lined up in a row"，并记 Heinrich 1931 归因 88% 不安全行为 / 10% 不安全状态 / 2% acts of God。
+
+**独点2 · 控制点是抽掉中间骨牌 H（不安全行为/不安全状态），但该模型已被多因论取代**：百度百科逐字「企业安全工作的中心就是防止人的不安全行为，消除机械的或物质的不安全状态，中断事故连锁的进程而避免事故的发生」；ILO 逐字 "the key domino to be removed from the sequence being number (unsafe act together with mechanical and physical hazard)"，并明确 "This domino theory was replaced by the Theory of Multiple Causation"——单次事故由行为类（态度/知识/技能/身心）与环境类（防护缺失/设备劣化/不安全程序）多因素组合致因，「rarely, if ever, is an accident the result of a single cause or act」。
+
+**独点3 · 局限必须写进报告，不可拿 1931 年的单链当现代根因结论**：百度百科评价逐字「对事故致因连锁关系描述过于简单化、绝对化，也过多地考虑了人的因素」；超星慕课与建设工程教育网均记 Bird/Adams 把连锁论改造为以"管理失误"为起点的现代因果连锁（管理失误→个人原因/工作条件→不安全行为/状态→事故→伤亡）。⇒ 复盘落点：把"不安全行为"当作**待解释的近因**而非根因终点，继续向上追管理/环境/系统层；把线性单链当完整根因、或拿 88/10/2 比例当当代统计，均判违规。
+
+**来源与判非**：ILO 官方《Occupational safety and health》PDF（WebFetch 本地回退禁用如实登记，WebSearch 逐字快照：domino theory/88-10-2/five-factor/key domino/multiple causation 两类/Iceberg 理论）· 百度百科《海因里希因果连锁论》WebFetch 200 全文逐字（五骨牌 M/P/H/D/A/移中间骨牌/评价局限）· 超星慕课 2.3.2 事故因果连锁理论（1931《工业事故预防》原文顺序）· 建设工程教育网（现代因果连锁 Bird/Adams）四域交叉，均 2026-12-05 逐字。`海因里希因果连锁`/`多米诺骨牌理论`/`Heinrich` 全库 SKILL.md 本体 0 专节（险兆报告 r856B 仅用 1:29:300 频度比，异命题）；豆包自留地 WB 0 落地。
+
+## r895B · 24Model 事故致因模型：把「管理缺欠」拆成组织/个人两层四阶段，反向即预防链（RI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895B_24Model事故致因模型.md`）
+与 §r893B 海因里希（线性骨牌）、§r795E AcciMap（六层映射）、§r826B 瑞士奶酪（多层孔洞）分工：本章专管**双层四阶段行为控制缺欠定位与反向预防链**。
+**独点1 · 2层×4阶段**：安全文化（根源）→管理体系（根本）→习惯性行为（间接）→一次性行为+物态（直接）→事故；组织层=前两、个人层=后两，四阶段=指导/运行/习惯/一次性（超星逐字）。
+**独点2 · 原因具体化+行为演化**：间接=安全知识/意识/习惯不足，根本=管理体系缺欠，根源=安全文化欠缺；「一次性行为来自习惯性行为...运行行为为安全文化指导行为所导向」；应急部「换人不如换文化/制度」，二八定律组织主宰80%。
+**独点3 · 反向预防链+责任划分**：致因链反向=预防链；责任=直接（最近动作/物态）/间接（知识意识习惯缺乏者）/主要（管理团队）；「每个原因可用实际方法解决」是相对 Reason 模型最大特点。
+**来源与判非**：航安在线 + 超星慕课全文逐字 WebFetch200；应急管理部 docx 本地回退禁用如实登记、百度百科交叉；`24Model` 仅 §r826B 未采纳一句被提及，判「增」不删有效声明。
+
+## 七、复盘准入与行动项存活率（2026-11-08 r706C 实拉）
+> 与 §五 分工：§五 给「无责仪式 + 根因三法 + 五问」；本节给**开不开复盘、复盘中写什么才算数、行动项为什么大批死掉**。§5.4 已定「owner + 到期日 + 验证测试」，本节不重复这三项，只补它没覆盖的准入、动词、存放位置与关闭态。
+
+### 7.1 ★触发条件必须在事故之前定义
+
+- Google SRE 逐字："It is important to define postmortem criteria before an incident occurs so that everyone knows when a postmortem is necessary. In addition to these objective triggers, any stakeholder may request a postmortem for an event."
+- 客观触发器清单（照搬其结构，个人场景映射）：用户可见降级超阈值 · 任何数据丢失 · 需人工介入回滚/改道 · 解决时长超阈值 · 监控失效（意味着靠人发现）。
+- 判据：**「要不要复盘」不应该由当事人事后凭感觉决定**——事后判断会被「这次好像不严重」「已经修好了」系统性稀释；事先写死阈值 + 允许任何干系人提名，才不会漏掉最有价值的失败。
+- 另有一层：**复盘文档与复盘会议是两个东西**——postmortem 是 artifact，incident review 是同步会议；文档应在会议开始前就存在，不是在会上现写（incident.io 指南）。
+
+### 7.2 贡献因素 / 缓解因素 / 风险三分，拒绝单一根因
+
+- incident.io 逐字：Contributors "not as 'root causes' but as a set of conditions that allowed the incident to happen, or made it as bad as it was"；并单列 **Mitigators**（哪些控制奏效、减小了影响，值得强化与共享）与 **Risks and learnings**（如「只有一人懂该系统」的 key person risk）。
+- 判据：**只找「那个根因」会漏掉两半信息**——让事故变严重的条件（contributors）和让事故没更糟的条件（mitigators）。后者是「应保留」的证据来源，不写就等于下次可能把它删掉。
+- 与 §5.2 的 5 Whys/FTA 不冲突：那两法用于向机制层下钻；本条管**下钻前先把面铺开**，避免一开始就锁死在一条因果链上。
+
+### 7.3 ★行动项动词门：过程动词不算行动项
+
+- incident.io 逐字："'Review', 'explore', 'investigate' describe activity, not change. They are easy to start and impossible to finish in any meaningful sense. Prefer verbs that create a visible result: add, remove, change, update, test, deploy."；"If an action starts with 'review', it's worth asking what decision that review leads to - and making that the actual action."
+- 对照表（写进复盘模板的硬门）：
+
+| 过程动词（禁作最终行动项） | 结果动词（可验收） |
+|---|---|
+| Review / Explore / Investigate / Discuss / Consider / Evaluate | Add / Remove / Change / Update / Test / Deploy |
+
+- 判据：**「复查监控」永远没有完成态**；把它改写成「这条 review 要导向什么决定」，把决定本身写成行动项。接 §5.4「加强意识不可验收」，本条给可机检的动词白名单。
+
+### 7.4 行动项的四种死法 + 第五种（系统性）
+
+incident.io 逐字归纳（"How actions die"）：
+
+1. **Nobody owns it** —— "the team should improve monitoring" 是共同意向不是行动；名字才是意向与承诺的分界。
+2. **It lives in the wrong place** —— 只写在复盘文档或临时表格里，不进日常真正打开的工具（tracker），等于借来的时间。
+3. **It's a direction, not a task** —— "Improve alerting" 是罗盘方向不是目的地，没有「yes, done」的那一刻。
+4. **Nobody checks** —— 没有人在既有的站会/交接里问一句「还有未闭环的复盘行动吗」。
+5. **系统性问题是 leadership problem** —— 「理清组件归属」「改激励结构」不该伪装成工程任务塞进 sprint；正解是具名缺口 + 量化后果 + 具体方案 + 给对层级的人 + 期限（例："Component X has no clear owner, which meant it took 40 minutes to find someone…Can we assign ownership to Team Y by end of month?"）。
+
+**反近因偏差（soak time）**：incident.io 指南逐字 "with the influence of recency bias … there's a temptation to prioritize tasks that may not be worth the effort"，故建议给负责团队一段沉淀时间再决定是否承诺，并「we'd encourage you to avoid committing to actions until the owning team has had time to … weigh up the relative importance」；行动项应与事故严重度成比例，讨论时还要看二阶效应（新行动可能引入新风险）。⇒ **复盘会上当场拍出的长清单不是成果，是偏差产物**。
+
+### 7.5 ★无责 ≠ 无人负责：blame 向后，accountability 向前
+
+- incident.io 逐字："Blame is backward-looking. Accountability is forward-looking."；"we're assigning ownership of the fix, not responsibility for the incident"。
+- 与 §五 张力互补：§5.1 要求语言中性「什么条件允许了事件」，本条补上**为什么仍需具名 owner**——两者不矛盾，因为归属的是「未来的修复」而非「过去的过错」。缺这句，团队会误把无责读成「行动项不用写名字」，正好触发 7.4 第 1 种死法。
+- 复盘会上主动把这句话说出来，能显著降低认领阻力。
+
+### 7.6 关闭是显式动作（三类终态）
+
+- incident.io 逐字："closing a post-mortem should be a deliberate act. Either the actions are done, or they've been explicitly deprioritised with a reason… 'We decided not to do this because the risk is low and the effort is high' is a completely valid outcome. What tends to go wrong is the action quietly rotting in a backlog until it gets archived and forgotten."
+- 三类合法终态：**已完成（有验证）** / **显式降优先级（写明理由）** / **升级为系统性问题（交对应层级）**；第四类「静默腐烂到归档」是唯一非法态。
+- 节律：不新开会，在已有仪式里加一句常设问题 "any open incident actions?"（两分钟），加两星期一次轻提醒；长期挂起的同类行动是信号——要么真不重要（显式关），要么有结构性阻塞（上报）。
+- **闭环要可见**：下次复盘时点名「上次那条告警真的拦住了一次故障」，让「行动项 → 被预防的事故」这条因果被看见，否则没人愿意认领下一条。
+
+### 7.7 写作质量与时效（SRE workbook 好复盘五特征）
+
+- **Promptness**：事故结束后一周内写完并传阅；原文 "The longer you wait, the more they will fill the gap with the products of their imagination"。
+- **可量化 + 数据驱动**：影响给出数字（用户数/时长/命中率），结论所依据的原始数据要能从文档点开；长日志/聊天记录做摘要、原文留链接。
+- **面向超出直接团队的读者**：Background / Glossary 不能空，术语先解释（接 §三 模板，补其缺项）。
+- **行动项五要素**：owner + tracking number + priority + verifiable end state + 按主题分组并区分 **Prevent / Mitigate**（本条只作为 SRE 原文归档，不与 §5.4 的三要素重复主张）。
+- **深度**：不止查故障邻近区域，跨团队看影响与系统缺陷。
+
+## 十、复盘提问的四道语言闸门（r940A · 来源：PagerDuty Postmortem Docs《The Blameless Postmortem》`postmortems.pagerduty.com/culture/blameless/`，2026-11-18 实拉，26,922 B / hash `c0c23ebd1dc8`）
+- **（r940A-1）疑问词门：问 what / how，不问 who / why**：原文给的原话级建议是"Ask 'what' questions（你当时以为在发生什么？你下一步做了什么？）"、"用 how 问题让人描述**允许事件发生的条件**"，并明确"**避免 why**，因为它迫使人为自己的行为辩护，从而把归因推回个人"。→ 修正本技能 §5.3 的问法：**"为什么没能更早发现"是典型的 why 问句**，会把责任压回当事人；改写成 **"当时有哪些信号已经存在？哪些信号本可以更早亮？"**。判据：**换一个疑问词，就换了归因方向**——这是零成本、可机检的语言级干预。**提升层**：模型（提问设计）。
+- **（r940A-2）确认偏差要配"结构性反方"，且反方不能由队内一人扮演**：原文的反制是 appoint someone to play devil's advocate **或邀请外团队来提任何问题**，理由是**队内已经"习以为常"的假设只有外人问得出**；同时原文提醒 devils advocate 容易引入对抗情绪。→ 判据：**"我们都同意"不是证据，是共同盲区**；复盘要么请一个无利害关系的外部提问者，要么把"反方"角色显式轮换并规定只提问题不下结论。**提升层**：工作流（复盘流程）。
+- **（r940A-3）把主语从"你"抽象成"一个响应者"（inspecific responder）**：原文的落地句式是"**Anyone could have made the same mistake**"——问"一个响应者在那个界面、那条告警、那个时间压力下会怎么做"，而不是"你为什么这么做"。→ 与 §8.3 替换测试的分工：**替换测试是判定"该不该问责"的分析工具，本条是访谈时的措辞装置**——同一事实，换成不特指的主语后，其他人也敢补充"我当时也看到过同样信号"。判据：**具体到人只会得到辩解，抽象到角色才能得到系统因素**。**提升层**：模型（措辞装置）。
+- **（r940A-4）出现防御时用 contrasting 先修关系再继续**：原文给的两段式是——先说什么**无意**（"我无意暗示你能力不行"），再说什么**有意**（"我想问的是哪些情境因素会让任何响应者这样做"），并重申复盘的共同目的（理解系统因素、协作找动作）。→ 判据：**防御不是态度问题，是安全感被威胁**；此时继续追问事实只会加固防御，必须先恢复 mutual purpose / mutual respect 再回到分析。**提升层**：工作流（会议主持）。
+
+## r944B · 复盘证据留存五条：事件流不是状态快照 · 压缩损失有配额 · 调用与结果成对不可劈 · "没改"要显式声明 · 截断的输出不算摘要（来源：OpenClaw 官方《Session state on disk》`docs.openclaw.ai/reference/session-management-compaction/store.md` 5,821 B / `cce6e290d088` +《Compaction》`docs.openclaw.ai/concepts/compaction.md` 42,384 B / `260742ba2280`，2026-11-18 实拉）
+- **（r944B-1）复盘要读 append-only 事件流，不要读可变的"当前状态"**：持久化分两层——①**session rows**：`sessionKey -> SessionEntry` 的 key/value 映射，装当前 session id、最后活动、开关、token 计数，**可变**；②**transcript events**：**append-only、树结构**（每条有 `id` + `parentId`），存对话、工具调用与压缩摘要，**用于重建后续轮次的模型上下文**。压缩摘要与 token 测量**直接留在转录里，不另存 checkpoint 或快照副本**。→ 判据：**状态会被覆盖，事件不会**——要复盘"当时到底发生了什么"，只能读事件流；而"不另存副本"是有意的取舍：**单一真源，避免两份历史互相打脸**。**提升层**：工作流（证据存储）。
+- **（r944B-2）压缩的损失是有配额的，用户说的话优先于工具输出**：内置压缩一次请求摘要旧历史；每次请求输入上限 **160,000 字符（约 40k token）**（摘要模型窗口更小则更低），装不下时按固定顺序填：**最新消息逐字，占一半预算** → **较早的用户消息（承载 ask / decision / correction），占四分之一，每条裁到 2,000 字符、尽量均匀铺开** → **最旧消息，占十分之一** → **其余消息均匀抽样，每条裁到 6,000 字符**。每个缺口都**标注"漏掉了多少条"**，并明确要求摘要器**不许猜被漏内容、必须保留上一版摘要的事实**。→ 判据：**"留什么"是可以设计的**——用户的指令与修正比工具噪音值钱；复盘时看到摘要没写某段，不等于没发生，**缺口计数就是可追溯性的把手**。**提升层**：工作流（上下文预算）。
+- **（r944B-3）"调用 + 结果"是一个证据单位，切分点不许劈开**：压缩选切点时，**assistant 的 tool call 与对应 `toolResult` 成对保留**；切点落在工具块内部就把边界移开，保证配对完整、当前未摘要的尾部也完整。普通长工具结果按 **2,000 字符投影**（**保留首尾**，让终端退出码这类结论活下来）；历史超上限时，较旧的工具结果降到 **500 字符**投影。→ 判据：**只有调用没有结果的记录，既不能证明做成了、也不能证明没做成**；归档与复盘都要按"一对"存，别只留摘要里那句"跑过了"。**提升层**：工具（证据原子性）。
+- **（r944B-4）"没改"必须由工具结果显式声明，不能从错误推断**：压缩与分支摘要**只在对应工具结果明确报告 `changed: false` 时**才省略该文件的修改元数据；同一路径更早的修改仍照记；**结果缺失、或错误但没有该显式结论，一律保守处理**——原文："**an error alone does not prove that no file changed**"。→ 判据：**"没有证据表明改了" ≠ "没改"**，只有显式的否定证据才配用来消掉风险项；把报错当"无事发生"是最常见的假阴性。**提升层**：模型（证据推断）。
+- **（r944B-5）被截断的摘要不算摘要，宁可保留原文**：内置摘要会**拒绝被模型输出 token 上限截断的响应，即使里面已经有摘要文本**；`mode: "default"` 下自动压缩对无效输出**重试一次**，手动压缩**直接报失败、不重试**；若无有效摘要，**原始历史留在上下文里、不写压缩条目**；分支导航同样拒绝截断摘要且不改当前分支。→ 判据：**"看起来像摘要"不是交付标准**——完整性检查（是否被截断／是否有可见正文）必须前置；产出不合格就回退到未压缩状态，而不是带病替换。**提升层**：模型（输出校验）。
+
+## r949B · 复盘证据五条：账本无内容≠可公开 · 采集开关须事发前开 · 执行≠关联 · 四态字段与 unknown≠allowed · 动作发生≠授权成立（来源：OpenClaw 官方《Audit records》`docs.openclaw.ai/cli/audit.md` 21,411 B / `8f7ce1635ae3`，2026-11-18 实拉）
+- **（r949B-1）审计账本只存元数据，但"不含内容"不等于"可公开"**：账本记录 **identity、ordering、provenance、action、status 与归一化 outcome codes**，**永不存内容**，消息标识只以**装机本地密钥化假名**出现；但它**与对话转录分离**，导出仍属**敏感运维元数据**——agent/session/run id、时间、渠道、结果、稳定 HMAC 引用**可以互相串联**，必须用与其他运维记录同级的访问控制与保留策略。→ 判据：**复盘材料的敏感度按"可关联性"判，不按"有没有正文"判**。**提升层**：工作流（证据治理）。
+- **（r949B-2）采集开关决定"能不能复盘"，而且只能事前开、不回填**：run 与 tool 活动记录**默认开**，**execution identity 在新装与升级后默认关**（须显式 `logging.audit.executionIdentity true`，且依赖 `logging.audit.enabled`），**message 记录也单独默认关**（设 `direct`/`all`）；这些开关**无需重启**，但**只影响后续事件、不回填历史**，已有记录保留 **30 天**；`openclaw agent exec` **默认删掉临时 state 目录**——它的审计证据随隔离运行一起被丢弃，要留必须显式 `--state-dir`。→ 判据：**"事后想查"必须在"事前已开"**；复盘设计的第一问是"当时有没有采"。**提升层**：工作流。
+- **（r949B-3）"同一次执行"与"同一关联"是两回事，多匹配绝不静默取一**：每个被准入的外层轮次有独立的 **`executionId`**，**`contextId`** 标识其不可变证据记录，而 **`runId` 只是可能被共享的会话/路由/恢复关联**；`--run --explain` 用来发现留存的执行，单命中直接解析，**多命中返回 `ambiguous`、最多列 50 个候选并要求显式选择**——原文明确 **"绝不静默选第一个或最新的执行"**。→ 判据：**按 runId 归因会把他人的执行证据算进本次复盘**；每条结论必须绑 executionId。**提升层**：工作流（证据归因）。
+- **（r949B-4）每个字段都有四态，禁止从会话键/设备/显示名/共享凭据推断"是谁"**：字段取值为 **`present` / `absent` / `unknown` / `unsupported`**；CLI **不从 session key、device id、display name 或共享凭据推断用户**；直连本地运行显示 **`local-cli` ingress、invoker absent、coverage `unattributed`**，其准入回执是 **`not-applicable`**（因为没有证明做过身份感知策略/授权评估）；渠道入口的 **`unknown` 表示"受支持集成未能提供有效证据"，永不表示 allowed**，**`unsupported` 只留给"有名字但没有权威入口集成"的路径**；插件提供的发送者或结构化复制出来的解析结果**都不能把这两态升级**。→ 判据：**复盘里的"不知道"必须保持不知道**；把 unknown 折叠成 allowed/denied 是最常见的伪结论。**提升层**：工具。
+- **（r949B-5）`enforced` 要不可变绑定精确匹配；"动作发生"与"授权成立"分两栏**：`enforced` 要求审批的**不可变 owner-local 绑定**与所选 **context + execution + run 精确一致**；缺失/畸形/不匹配分别报 `operator_approval_execution_link_missing` / `_malformed` / `_mismatch`，coverage 记 **unknown**、且不给 grant 引用；检查器**绝不从 runId、会话元数据、时间戳或留存执行数量重建绑定**。投递回执分层：`message_queued`（队列接管）→ `message_platform_started`（渠道适配器开始发送）→ `message_delivered`（拿到可见投递标识），失败分 `_queue` / `_platform_send` / `unknown` 阶段，另有 `message_suppressed_*`（钩子或归一化器有意不产出）；**传输进度不算授权**，成功也**不会把先前的 gate 升级成"已授权"**。→ 判据：**"发出去了"≠"被允许发"**；复盘结论里动作、授权、证据覆盖各占一栏。**提升层**：工作流。
+
+## r953A · 回滚复盘五条：三处版本一致 · 降级不回退迁移 · 恢复点按"代"成套 · 备份须 WAL-aware · 恢复终点是验证通过（来源：OpenClaw 官方《Rollback and recovery》`docs.openclaw.ai/install/updating/rollback-and-recovery.md` 32,185 B / `245eeffaf725`、《Gateway and service recovery》`docs.openclaw.ai/cli/doctor/recovery.md` 18,523 B / `3a36f238106d`，2026-11-19 实拉）
+- **（r953A-1）复盘升级事故，先证明"我改的是我以为的那个东西"：三处版本必须分别核**：`openclaw --version` **只报 CLI 版本**；`openclaw status --json` 里要把 `update.root` 与 `gatewayService.layout.packageRootReal` 对比，`entrypointReal` 是服务真正跑的二进制，`installationDrift` 解释不一致；运行时还要单独核 `node -p "process.execPath + ' ' + process.version"`——**服务可能选了跟你 shell 不同的 Node**。→ 判据：**包路径、入口、运行时是三件事**，只对版本号会漏掉"CLI 升了、服务还指着旧安装"这类事故。**提升层**：工作流。
+- **（r953A-2）降级只换代码，不回退状态——迁移是单向的**：降包**不会**撤销 config 或数据库迁移；state 一旦迁到旧版不支持的格式，**受支持的恢复只有"用匹配版本的已验证升级前备份还原"**；`OPENCLAW_ALLOW_OLDER_BINARY_DESTRUCTIVE_ACTIONS=1` 只用于有意的 CLI 恢复动作，**不逆转迁移、不绕过兼容检查**，服务启动也会忽略它；**不要改 schema 标记、不要重建已退役表来骗过校验**。→ 判据：复盘里必须把**代码回滚**和**数据回滚**分成两件事写，否则"我回滚了怎么还坏"会反复出现。**提升层**：模型/工作流。
+- **（r953A-3）一个恢复点是"一代"成套的，跨代混搭是最隐蔽的损坏源**：完整恢复点必须同时覆盖 **①匹配的包版本/源码修订与构建运行时 ②`openclaw.json`（含 `meta.lastTouchedVersion`）③`state/openclaw.sqlite` 与每个 agent 的 `openclaw-agent.sqlite`（含配到默认布局之外的库）④该安装需要的 workspace、凭证与保留原件**，而且**必须来自同一备份代**；**不许**把"升级前的 config / 共享库"和"升级后的 per-agent 库"拼在一起（反向也不行）；`auth-profiles.json.sqlite-import.*.bak` 之类是**迁移输入或恢复产物，不是活的凭证库**——只还原这些 JSON 而没有配套的 per-agent 库，凭证状态并没有回来。→ 判据：**每一件都"看起来对"不代表它们属于同一天**；混代还原会把两代的不变量拼成第三种状态。**提升层**：工作流。
+- **（r953A-4）备份要 WAL-aware，还原要离线，单文件拷贝是备份幻觉**：用 `openclaw backup create --verify` 产出**已验证、感知 WAL**的归档；**绝不只拷主 `.sqlite`**——已提交的数据可能还在 `-wal` 里；还原时用**已验证的合并库、离线**进行，**不要**把它与另一代的 `-wal` / `-shm` 混用。→ 判据：**"文件在"和"数据在"是两回事**；复盘时若只核对了文件大小/存在性，等于没验备份。**提升层**：工具/工作流。
+- **（r953A-5）恢复的终点是"验证通过"，不是"起来了"**：恢复期间先在 Gateway 环境设 `OPENCLAW_NO_AUTO_UPDATE=1`，**防止 auto-updater 立刻把新版又装回来**；恢复后按顺序核 `openclaw --version` → `openclaw health` → `openclaw gateway status --deep --json` → `openclaw doctor --lint --json` → `openclaw update cleanup --dry-run`，**全过才算恢复完成**。原文明确：**"进程在跑"或"端口有人监听"不等于就绪**（running process or owned listener alone does not mean ready）；readiness 预算耗尽时服务保持运行但**必须告警"未验证就绪"**，而**无法确认所有权的还原要记为"恢复待定"，不能声称已安全重启**。→ 判据：**把"能连上"当"修好了"是复盘里最常见的假阳性**；恢复状态只有"已验证"和"未验证"两档。**提升层**：工作流。

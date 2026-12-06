@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified两阶段/原始trigger验证/三态结论）。复盘会第二道门（准入/角色三分离/发言权/时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·防御惯例阻断双环·学习≠有效须验收）。NAT/HRO（紧耦合×交互复杂·安全记录≠可靠）。偏差正常化（异常→可接受→新常态·标准渐松·「以前没事」非证据）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）HFACS（四层主动vs潜伏）蝴蝶结bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性非定量须数据验证）·premortem（假设已失败倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐汇合·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因失效）·5Whys（五是启发式·现场事实·倒读验证）·情景意识SA（Endsley三层L1-3·团队SA≠个体合计）·GSN安全论证（goal/strategy/solution·分解至证据·须评审）·CDM（回溯访谈·决策要求表）·CIT（问事件不问习惯·类目饱和）·PIR（结项数月·独立评估·效益兑现·无baseline不可评）·sensemaking（Weick七属性·合理性优于准确性）·STPA事前危害分析（STAMP·与CAST分工·安全涌现·控制动作五问·定性）·群体思维groupthink（八症状·沉默=赞成）·海因里希因果连锁（多米诺五因素M/P/H/D/A·移中间骨牌·过度归因人局限）、24Model事故致因模型（2层×4阶段·文化根源→体系根本→习惯间接→一次性行为+物态直接·换人不如换文化制度·二八定律·反向预防链·三层责任）·多agent失败三分类14模式·成功轨迹也有失败·致命与非致命分列·验证不足要加高层验证·自动归因不可当定论·原始trace不能只留摘要
 module: RI
 modules: RI,EI
-version: 2.32.0
+version: 2.32.1
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -594,3 +594,12 @@ incident.io 逐字归纳（"How actions die"）：
 - **★复盘有时限、行动项要收敛**：PagerDuty 规定 SEV-1 在 **3 个日历日**内、SEV-2 在 **5 个工作日**内安排复盘会；timeline 是首要内容，每个时间点要挂指标或数据链接；会前约 **24 小时**发review；行动项「Be careful with creating too many tickets. Generally we only want to create things that are P0/P1's」；会议 **15-30 分钟**，只做事实对齐与行动确认。→ 判据：**多 agent 事故复盘同样定时限、定 owner、只开 P0/P1 行动项**；行动项超过一屏就说明没排序。**提升层**：工作流（复盘节奏）。
 - **★无指责要落到"blame-aware"的四个偏差对策**：PagerDuty 引 Dekker 的旧/新错误观，并给四组对策——基本归因误差→聚焦情境而非个人特质；确认偏差→指定反方/跨团队提问；后见偏差→**从事件前向后果顺推**，不要从结果倒推；负面偏差→同时记录处理得好的部分。提问用 what/how，避免 why（why 会逼人自证）。→ 判据：**复盘纪要检查四件事：时间线是否顺推、是否有反方、是否只写负面、问题是否全用 why**。**提升层**：工作流（会议语言）。
 - **提升层**：工作流（分类/抽样/验证分层/时限/提问）/ 工具（归因复核、trace 留存）。触发词：MAST、FC1/FC2/FC3、14 模式、成功轨迹也有失败、致命与非致命、验证分层、high-level verification、Who&When、53.5%、14.2%、TRAIL、11%、blame-aware、后见偏差、从事件前顺推。
+
+## r891B · 群体思维 groupthink：复盘要问「异议为何没上台面」，不是只问「谁做错了」（RI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r891B_群体思维.md`）（全文见 references/knowledge-base.md）
+## r893B · 海因里希因果连锁（多米诺）：事故是五块骨牌依次倒下，抽掉中间一块即断链（RI · 2026-12-05 实拉，≥2 独立域一手，3 独点）（全文见 references/knowledge-base.md）
+## r895B · 24Model 事故致因模型：把「管理缺欠」拆成组织/个人两层四阶段，反向即预防链（RI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895B_24Model事故致因模型.md`）（全文见 references/knowledge-base.md）
+## 七、复盘准入与行动项存活率（2026-11-08 r706C 实拉）（全文见 references/knowledge-base.md）
+## 十、复盘提问的四道语言闸门（r940A · 来源：PagerDuty Postmortem Docs《The Blameless Postmortem》`postmortems.pagerduty.com/culture/blameless/`，2026-11-18 实拉，26,922 B / hash `c0c23ebd1dc8`）（全文见 references/knowledge-base.md）
+## r944B · 复盘证据留存五条：事件流不是状态快照 · 压缩损失有配额 · 调用与结果成对不可劈 · "没改"要显式声明 · 截断的输出不算摘要（来源：OpenClaw 官方《Session state on disk》`docs.openclaw.ai/reference/session-management-compaction/store.md` 5,821 B / `cce6e290d088` +《Compaction》`docs.openclaw.ai/concepts/compaction.md` 42,384 B / `260742ba2280`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
+## r949B · 复盘证据五条：账本无内容≠可公开 · 采集开关须事发前开 · 执行≠关联 · 四态字段与 unknown≠allowed · 动作发生≠授权成立（来源：OpenClaw 官方《Audit records》`docs.openclaw.ai/cli/audit.md` 21,411 B / `8f7ce1635ae3`，2026-11-18 实拉）（全文见 references/knowledge-base.md）
+## r953A · 回滚复盘五条：三处版本一致 · 降级不回退迁移 · 恢复点按"代"成套 · 备份须 WAL-aware · 恢复终点是验证通过（来源：OpenClaw 官方《Rollback and recovery》`docs.openclaw.ai/install/updating/rollback-and-recovery.md` 32,185 B / `245eeffaf725`、《Gateway and service recovery》`docs.openclaw.ai/cli/doctor/recovery.md` 18,523 B / `3a36f238106d`，2026-11-19 实拉）（全文见 references/knowledge-base.md）

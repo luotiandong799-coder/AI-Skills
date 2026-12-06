@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.163.0
+version: 1.163.1
 module: CI
 modules: CI
 ---
@@ -619,3 +619,55 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★内存是价格乘数，不是性能开关**：默认 256MB，可加到 10GB，费用与内存成正比。判据：**先证明是内存瓶颈（OOM/频繁换入换出）再加**；把"加大内存"当通用提速手段，等于按倍数买同样的吞吐。
 
 **提升层**：工具（常驻/按次计价口径）/ 工作流（何时预热、何时让它冷）。
+
+## r9026 下沉条目（原文已下沉 references/knowledge-base.md §r9026）
+
+## r9025 下沉条目（原文已下沉 references/knowledge-base.md §r9025）
+
+## r9024 下沉条目（原文已下沉 references/knowledge-base.md §r9024）
+
+## r9023 下沉条目（原文已下沉 references/knowledge-base.md §r9023）
+
+## r9022 下沉条目（原文已下沉 references/knowledge-base.md §r9022）
+
+## r9021 下沉条目（原文已下沉 references/knowledge-base.md §r9021）
+
+## r9020 下沉条目（原文已下沉 references/knowledge-base.md §r9020）
+
+## r9019 下沉条目（原文已下沉 references/knowledge-base.md §r9019）
+
+## r9018 下沉条目（原文已下沉 references/knowledge-base.md §r9018）
+
+## r9017 下沉条目（原文已下沉 references/knowledge-base.md §r9017）
+
+## r9016 下沉条目（原文已下沉 references/knowledge-base.md §r9016）
+
+## r9015 下沉条目（原文已下沉 references/knowledge-base.md §r9015）
+
+## r9014 下沉条目（原文已下沉 references/knowledge-base.md §r9014）
+
+## r9013 下沉条目（原文已下沉 references/knowledge-base.md §r9013）
+
+## r9012 下沉条目（原文已下沉 references/knowledge-base.md §r9012）
+
+## r9011 下沉条目（原文已下沉 references/knowledge-base.md §r9011）
+
+## r9010 下沉条目（原文已下沉 references/knowledge-base.md §r9010）
+
+## r9009 下沉条目（原文已下沉 references/knowledge-base.md §r9009）
+
+## r9008 下沉条目（原文已下沉 references/knowledge-base.md §r9008）
+
+## r9007 下沉条目（原文已下沉 references/knowledge-base.md §r9007）
+
+## r9006 下沉条目（原文已下沉 references/knowledge-base.md §r9006）
+
+## r9005 下沉条目（原文已下沉 references/knowledge-base.md §r9005）
+
+## r9004 下沉条目（原文已下沉 references/knowledge-base.md §r9004）
+
+## r9003 下沉条目（原文已下沉 references/knowledge-base.md §r9003）
+
+## r9002 下沉条目（原文已下沉 references/knowledge-base.md §r9002）
+
+## r9001 下沉条目（原文已下沉 references/knowledge-base.md §r9001）

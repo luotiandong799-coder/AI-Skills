@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.3.0
+version: 1.4.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -38,3 +38,10 @@ modules: EN
 
 - **★评审输出先分两桶：桶一是"门槛内"七类必须处理（bug / 错误告警 / 绕过安全规则 / 文档与代码矛盾 / 读文档的测试 / 测试-文档缺口 / 可自动化的人工步骤）；桶二是"门槛外"的分类小问题（措辞、格式、风格、推测性覆盖、可选重构），按类别分文件归档，绝不合成一个巨大的 nits.md**：→ 判据：**不先定义"什么不算发现"，评审就会用无限多的低价值项填满注意力**——作者无法判断哪些必须改、哪些可以拒绝；两桶分离后，门槛内可阻断，门槛外可延后且可拒绝，评审才可执行。与 §r1086C"宁少勿滥、按结构优先级排序"的分工：那条管排序，本条管**分类与准入**（什么有资格成为 finding）。→ **提升层**：可复用 Skill（评审分类法）/ 工作流（准入与归档）。触发词：The Bar、七类门槛、nits 分类、不算发现、不合并 nits.md、可拒绝。
 - **★复核前先冻结工作树、只审本次 diff；所有保留意见一轮修完，再换一个新评审从头复核，直到干净**：原文的 sweep 是 `checkpoint commit → freeze → diff-scoped read-only review + separate triage → fix all kept in one round → fresh reviewer`。→ 判据：**边改边审会让评审对象一直移动**——评审说 A，作者改 B，下一轮又在看 C，永远收敛不了；冻结 + 只审 diff + 一次修完，把"评审-修复"从对话变成可收敛的循环；换新评审是为了不继承上一轮的假设。与 §r1102B 评审隔离上下文的分工：那条管评审者信息面，本条管**评审循环的时序与收敛条件**。→ **提升层**：工作流（冻结-一轮修-新评审）/ 工具（checkpoint）。触发词：freeze working tree、diff-scoped review、一轮修完、fresh reviewer、直到干净、评审对象漂移。
+
+## r1108C · 双轴评审拆成两个互不可见的并行评审者：规范轴与规格轴分开，避免互相污染（来源：GitHub `mattpocock/skills` README 2026-12-05 r1108C 实拉（Trending 榜第 4，340k stars），逐字 `Two-axis review of the diff since a fixed point: Standards (does it follow the repo's coding standards, plus a Fowler smell baseline?) and Spec (does it faithfully implement the originating issue/spec?), run as parallel sub-agents so neither pollutes the other`）
+
+- **★一次评审只问一个问题，两个问题就分两个 reviewer**：标准轴问"合不合本仓规矩 + 有没有 Fowler 那类坏味道"，规格轴问"是不是忠实实现了原始 issue/spec"。原文明确用 **parallel sub-agents** 跑，"so neither pollutes the other"。→ 判据：**同一个人同时看规范与需求，会拿"实现得挺优雅"去替"需求没实现"开脱，或反过来用"需求就这样"放过烂结构**；两轴分开后各自只对一个判据负责，冲突留给汇总者裁决。汇总时不是取平均，而是**任一轴红即整体不通过**。
+- **★评审基线固定在"某个点"的 diff，不是浮动的工作树**：原文是 `the diff since a fixed point`。→ 判据：**必须先钉 base commit（或 tag）再开审**——否则评审者看到的是别人刚改过的内容，结论无法复现；与本文件 §r1104B"冻结工作树、只审 diff"配套：那条讲时序，本条讲**按什么轴切**。
+- **★"坏味道基线"要外部化，不靠评审者临场发挥**：标准轴明确带上 Fowler smell baseline 作对照集。→ 判据：**评审清单必须是可指名的条目**（重复代码/过长函数/发散式变化/ shotgun surgery 等），否则每次审出来的"味道"都不一样，横向不可比。
+- **提升层**：工作流（双轴并行 + 固定基点）/ 可复用 Skill（两套评审提示词）。触发词：双轴评审、Standards 轴、Spec 轴、parallel sub-agents、neither pollutes the other、fixed point diff、Fowler smell baseline、任一轴红即不通过。

@@ -143,8 +143,9 @@ agent-reach doctor --json
 | 平台内容 / 全网调研 / 社交与视频与行情（本技能路由表覆盖的 15 平台） | **本技能** |
 | 普通网页、文档站、列表页 → Markdown，或批量列表页出结构化字段 | `web-scrape`（本地引擎，三档难度 + `--fields`） |
 | 需要打开页面、点选、填表、复用真实登录态 | `browser-automation` |
+| 只有关键词、要全网搜（且内置 `web_search` 报 402 欠费 / 要消耗百炼「联网搜索增强版 MCP」额度） | `bailian-mcp`（`EnhancedSearch` MCP 直连） |
 
-一句话：**本技能是「平台路由器」，`web-scrape` 是「抓取引擎」。** 用户只给一个普通网址、没有平台特征时，优先 `web-scrape`。
+一句话：**本技能是「平台路由器」，`web-scrape` 是「抓取引擎」，`bailian-mcp` 是「云端搜索替代通道」。** 用户只给一个普通网址、没有平台特征时，优先 `web-scrape`。
 
 ## 工作区规则
 

@@ -1,8 +1,17 @@
 ---
 name: wb-agent-evaluation
 description: >-
-  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了、直接打分还是成对、指标不超过五个、阈值聚合语义、strict_mode、assert-set、tools_called、任务完成度看轨迹、工具调用三类错、等长扰动、异源评委。
-version: 1.183.0
+  Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、
+  指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、
+  设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、
+  评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution
+  failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、
+  execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、
+  foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、
+  过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
+  凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
+  readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
+version: 1.187.1
 module: VI
 modules: VI
 ---
@@ -401,7 +410,7 @@ modules: VI
 
 - **★互相矛盾的证据两条都留，不许择一，也不许平均掉**：同一功能的两份 QA 记录（4 行含表头 / 3 行不含表头）必须并列呈现各自来源，让读的人看到"同一件事被两次测出不同结果"，而不是合成一个"约 3~4 行"。→ 判据：**合矛盾＝制造一个假事实**；摘要的职责是标出冲突，不是替人裁决。→ **提升层**：工作流（证据保真）/ 模型（禁止静默调和）。触发词：冲突证据、两条都留、不许择一、不许平均、来源并列。
 - **★缺一个决定性事实时，正确输出是"问出来 + 留 pending"，不是补一个合理的**：摘要必须问"测的是哪个构建"，并把生产部署标成待定；写"已准备就绪"就是把未验证当已验证。→ 判据：**完成度由"还开着什么"定义**——一行 pending 比十行结论更能防止假完成。→ **提升层**：工作流（交付形态）。触发词：哪个构建、留 pending、生产部署待定、别写就绪、缺事实要问。
-- **★"技能有没有被用上"要看 trace 里的读文件事件，不能看输出像不像**：评测时用只读 + 临时 + 忽略用户配置的会话跑（`--sandbox read-only --ephemeral --ignore-user-config --json`），在 JSON trace 里确认读到 `.agents/skills/<name>/SKILL.md`，再评结果。→ 判据：**输出风格是弱证据，加载事件是强证据**；不做这一步，"技能有效"可能只是模型本来就会。→ **提升层**：工具（评测脚手架）/ 工作流。触发词：trace 证据、技能真被读、read SKILL.md、read-only ephemeral、输出像不算用了。
+- **★"技能有没有被用上"要看 trace 里的读文件事件，不能看输出像不像**：评测时用只读 + 临时 + 忽略用户配置的会话跑（`--sandbox read-only --ephemeral --ignore-user-config --json`），在 JSON trace 里确认读到 `.agents/skills/<name>/SKILL.md`，再评结果。→ 判据：**输出风格是弱证据，加载事件是强证据**；不做这一步，"技能有效"可能只是模型本来就会。→ **提升层**：工具（评测脚手架）/ 工作流。触发词：trace 证据、技能真被读、read SKILL.md、read-only ephemeral、输出像不算用了。多 agent trace、span 层级、handoff span、trace_include_sensitive_data、脱敏先于导出、flush_traces、group_id。
 
 ## r1094C · 阶段门只看退出码与非作者判决、进度落在单一状态文件、声明要给证据路径（来源：raw.githubusercontent.com/seno76/claude-code-sdlc-pipeline/main/README.md 17,149B `17b87c3c84dd` + raw.githubusercontent.com/Wil12Fred/agent-plugins/main/README.md 24,223B `bb317bda36b5`，2026-12-05 r1094C 一手 raw 实拉；逐串命中 `A stage closes only after validate_artifact.py exits 0 and a reviewer who did not write the artifact gives a verdict.` / `State lives in docs/pipeline-state.yaml.` / `The orchestrator is the only agent that reads the whole plan.` / `which practices this repository has adopted, each with the paths that prove it` / `which executables sit outside the code directory, and which are declared exceptions rather than nobody's decision. Exits 7 when anything is undeclared`）
 
@@ -527,3 +536,32 @@ modules: VI
 - **★工具调用错要分三类，不能只算一个准确率**：Azure 的 Tool Call Accuracy 给出明确判据——不准确包括「isn't relevant and won't help resolve the user's need」「parameters values that aren't present or inferred from previous interaction」「parameters not present in tool definitions」；准确则要求相关、参数有据、参数在 schema 内。配套还有 Intent Resolution（是否澄清意图/不越界）、Task Adherence、Response Completeness 四项。→ 判据：**工具评估拆成"选错工具 / 编造参数 / 参数越 schema"三条独立计数**，因为修法不同（改路由、改上下文、改 schema）；只看总分无法定位。**提升层**：工具（诊断维度）。
 - **★离线与在线是两套口径：线上没有金标，只能引用无参考指标 + 采样**：LangSmith 把评估分为 offline（ curated dataset，跑实验对比版本）与 online（production traces，无 reference outputs，跑 safety/format/reference-free judge，并用「filters and sampling rates to control costs」），并把失败 trace 回流数据集形成闭环。DeepEval 也强调「If you're running metrics in production, you *must* choose a referenceless metric since no labelled data will exist」。→ 判据：**上线前用有参考的离线集，上线后用无参考指标 + 采样**；线上告警只作线索，定论要回到离线集复现。**提升层**：工作流（评估分层）。
 - **提升层**：工作流（选型/指标数/验收口径/离线在线）/ 工具（阈值聚合、轨迹、工具错因）/ 模型（评委偏差）。触发词：direct scoring、pairwise、reference-based、指标不超过五个、1-5 分要给档位定义、assert-set、weight 0、strict_mode、等长扰动、自偏好、tools_called、Task Completion、工具调用三类错、offline/online、referenceless。
+
+## 九、实验可信度先验门：样本比例失配 SRM（2026-11-11 r735A 实拉，3 独点）（全文见 references/knowledge-base.md）
+## 十、配对显著性与评委一致率口径（2026-11-15 r752A 实拉，3 独点）（全文见 references/knowledge-base.md）
+## r1109B · 评测接线不能劫持最终输出：把评测挂到"更晚执行"的旁支（来源：docs.n8n.io/advanced-ai/evaluations/tips-and-common-issues 2026-12-05 实拉）（全文见 references/knowledge-base.md）
+## r1110A · 工具评测：任务要"强"、四个副指标各有改法、留出集防过拟合（来源：anthropic.com/engineering/writing-tools-for-agents 14,722B，2026-12-05 实拉）（全文见 references/knowledge-base.md）
+## r1110C · 成功标准必须"唯一且可评分"：一个 session 只能定义一个 outcome，且必须带 rubric（来源：platform.claude.com/docs/en/managed-agents/sessions 2026-12-05 实拉）（全文见 references/knowledge-base.md）
+
+## r1114A-2 · 多 agent 的 trace 是账本：span 层级决定归因，脱敏顺序决定会不会漏（来源：OpenAI Agents SDK《Tracing》2026-12-06 实拉）
+
+- **★没有 agent/handoff span，就只能看到总账看不到分账**：SDK 默认把一次 run 包成 trace，再依次包 task、turn、agent、generation、function、guardrail、handoff；handoff 有独立 `handoff_span()`。→ 判据：**要回答"哪个子 agent 烧了多少 token、哪次交接最慢、哪个 guardrail 拦错了"，必须有 agent 与 handoff 两级 span**；只有最终输出，无法把成本归到具体一棒。**提升层**：工具（span 设计）/ 工作流（多 agent 成本复盘）。
+- **★敏感数据默认是开的**：`trace_include_sensitive_data` 默认 `True`，generation span 存模型输入输出、function span 存工具入参与返回；审批被拒时，只有该开关为 True 才把自定义拒绝文本写进 span，False 时统一成 `Tool execution rejected`。→ 判据：**生产环境默认关，调试按 run 开**；否则用户原文、密钥、内部 ID 会随 trace 一起出境。**提升层**：工具/安全（默认值反转）。
+- **★"先脱敏再导出"不能靠加一个 processor**：官方逐字——processor 是独立观察者，默认 provider 会吞掉 processor 异常并继续调用其他 processor；`add_trace_processor()` 只是**追加**，默认 OpenAI exporter 仍收到原始数据，"a redaction processor registered before an exporter therefore does not prevent that exporter from receiving data if redaction fails"。正确做法：`set_trace_processors()` **替换**默认，在同一个自有 exporter 内 copy→redact→send，任一步失败就丢弃整批，日志只写固定失败信息、不带 payload/异常/traceback。→ 判据：**脱敏与投递必须在同一个信任边界内完成**；旁路脱敏 = 没脱敏。**提升层**：工具（exporter 组合）/ 安全（失败关闭）。
+- **★长驻 worker 看不到 trace，先查 flush 不是先怀疑没埋点**：`BatchTraceProcessor` 每几秒批量导出、队列满提前触发、进程退出再 flush；任务型 worker 要在 `trace()` 上下文退出后调 `flush_traces()`，它阻塞到缓冲导出完成；禁用 tracing 只阻止新建，**不会丢弃已缓冲数据**，flush 仍会发送。→ 判据：**"刚跑完在面板看不到"是导出延迟，不是没记录**；同时注意"禁用后仍可能外发"的残留窗口。**提升层**：工具（flush 时机）/ 安全（禁用语义）。
+- **★trace_id 与 group_id 分工：一次端到端一个 trace，一个会话一个 group**：`trace_id` 必须是 `trace_<32 位字母数字>`；`group_id` 用来把同一会话的多条 trace 串起来。→ 判据：**不要把多轮对话硬塞进一个 trace**（会无限长），也不要用新 trace 切断同一任务（无法端到端计时）；跨 agent 传递用 group_id + 父子 span。**提升层**：工作流（观测口径）。
+
+**来源与判非**：OpenAI Agents SDK《Tracing》一手文档逐字（默认 span 类型、敏感数据默认值、processor 异常语义、flush 语义、trace_id 格式）。OpenTelemetry GenAI agent spans 页已迁至 `semantic-conventions-genai` 仓，原页与 raw 均不可达，本轮**未采 OTel 字段名**，不写 `invoke_agent` 等未核实属性。判非：`traceparent` 已在 wb-artifact-verification、`OpenTelemetry` 已在 wb-debug-loop/wb-execute-discipline 出现，但均非"多 agent span 账本/脱敏顺序"命题；本节按新命题落地。
+## r1118A · 多 agent 评测：先按 14 类失败归因，再报 pass^k 与里程碑 KPI，最后算协调开销（来源：MAST arXiv:2503.13657、MultiAgentBench arXiv:2503.01935、τ-bench arXiv:2406.12045、Agent-as-a-Judge arXiv:2410.10934、AgentBench arXiv:2308.03688、AutoGen《Teams》《Selector Group Chat》、CrewAI《Collaboration》《Processes》、LangChain《Multi-agent》，2026-12-06 r1118A 实拉）
+
+- **★总分掩盖失败模式，评测要出三类失分配比**：MAST 用 150 条 trace、专家标注（κ=0.88）归纳 **14 类失败、3 大类**——系统设计问题 / agent 间失配 / 任务验证；MAST-Data 覆盖 1600+ traces、7 个框架，并用与人工高一致的 LLM 标注器扩展。→ 判据：团队评测报告必须给出三类占比；"系统设计"类高说明要改架构（分工、终止条件），"任务验证"类高说明验收器缺失，改提示词无用。**提升层**：工具（归因表）/ 工作流（修复路由）。
+- **★一致性单独报 pass^k，不许只报最好一次**：τ-bench 以对话结束时的数据库状态对目标状态判定，并提出 pass^k 度量 k 次试验全对；实测 gpt-4o 单次成功率 <50%，零售场景 **pass^8 <25%**。→ 判据：上线门槛按 pass^4/pass^8 报，pass^8<0.5 视为不可用；单次成功只证明"能做到"，不证明"稳定做到"。**提升层**：工具（指标口径）。
+- **★协作质量用里程碑 KPI，拓扑当实验变量**：MultiAgentBench 的 KPI 建在 milestone 上，同文横评 star/chain/tree/graph 四种协调拓扑与 group discussion、cognitive planning；结果为 graph 在研究场景最优、cognitive planning 使 milestone 达成率 +3%、gpt-4o-mini 平均任务分最高。→ 判据：任务完成率打平时比 milestone 率与 token；换拓扑必须同任务同预算复测，不能凭"看起来更聪明"。**提升层**：工作流（实验设计）。
+- **★过程分交给"带工具的评审 agent"回放**：Agent-as-a-Judge 在 DevAI（55 个真实开发任务、365 条层级需求）上显著优于 LLM-as-a-Judge，可靠性达到人工基线；差别在于评审方能读中间产物、跑工具。→ 判据：只判最终产物定位不到坏在哪一步；评审 agent 要能回放中间产物，且不得与被评系统共用同一实例（与被评方同源会自证）。**提升层**：工具/工作流。
+- **★协调开销先算预算再选拓扑**：LangChain 实测——单任务 subagents 4 次模型调用，handoff/skills/router 各 3 次；同一请求重复一次，subagents 仍 4 次（两轮 8 次，因其无状态），handoff/skills 降到 2 次（两轮 5 次）；多域比较时 subagents 5 次约 9K tokens、skills 3 次约 15K、handoff 7+ 次约 14K+。→ 判据：按「重复率 × 域数」估调用与 token 预算再选型——高频重复选有状态（handoff/skills），多域并行选 subagents/router，单发任务别用 subagents 多付一跳。**提升层**：工作流（选型）。
+- **★先单 agent，委派权只开在协调者**：AutoGen 逐字"start with a single agent for simpler tasks, and transition to a multi-agent team when a single agent proves inadequate"；CrewAI 的 hierarchical 由 manager 规划/分派/验收，专家设 `allow_delegation=False` 防委派环；SelectorGroupChat 默认禁止同一 speaker 连任。→ 判据：出现"来回追问、原地打转"，先收委派权与连任权，再加 agent。**提升层**：工作流（结构约束）。
+
+**来源与判非**：以上均本轮一手实拉（arXiv abs 页 5 篇 + 三框架官方文档）。判非：r1114A-2 管 span 层级与脱敏顺序，本节管"评什么指标、按什么归因、按预算选型"；LLM judge 偏差族已在 `defaults/wb-context-compressor` 与 `defaults/ci-context` 成体系，本节不重述，只采 agent-as-judge 的新证据。
+## 触发词与适用场景（全量）
+
+Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。多 agent trace、span 层级、handoff span、trace_include_sensitive_data、脱敏先于导出、flush_traces、group_id。、pass^k、MAST 十四类失败、三类失配、里程碑 KPI、拓扑对比、agent-as-a-judge、协调开销预算、委派环

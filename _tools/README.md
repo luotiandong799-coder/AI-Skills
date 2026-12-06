@@ -1,4 +1,4 @@
-# WorkBuddy 工程工具层（`skills/_tools/`）
+﻿# WorkBuddy 工程工具层（`skills/_tools/`）
 
 > 2026-10-12 全量部署：将吸收包中「仅规则层、无底层能力」的项落地为可运行工程。
 > 2026-11-07 增补：`execution_intelligence.py`（EDG / GDR / CCS，HarnessMM 思想落地）。
@@ -14,6 +14,9 @@
 | `ocr_tool.py` | 独立 OCR 引擎壳 | ⏳ 代码就绪，依赖未装 | 系统 Tesseract 或 `pip install paddleocr` |
 | `dag_scheduler.py` | 多 Agent DAG 状态机底座：依赖/就绪队列/并行分层/循环依赖检测/质量门禁/重试上限/检查点恢复 | ✅ 已验证 | 标准库 |
 | `execution_intelligence.py` | EDG 编译校验 + Guard 求值 + GDR 决策复用 + CCS 执行证书账本 + Token 估算统计 | ✅ 自测 8/8 + 验收对照通过 | 标准库 |
+
+| `sink_budget.py` | 超预算 SKILL.md 机械下沉：整节搬进本技能 KB、原位留合规索引行（全文见…）、description 超限折行+全文入正文末节；幂等 | ✅ 2026-12-06 全库 78 项缺陷清零实测 | 标准库 |
+| `batch_sink.py` | 小节数本身超预算的巨型技能：连续下沉节合并为批量索引行（默认 40 节/行），保留头部主干节 | ✅ 同上（1514 节/780 节两例） | 标准库 |
 
 ## 诚实边界（不得宣称已解决）
 
@@ -51,3 +54,18 @@ python execution_intelligence.py run     edg.json facts.json [--apply] [--write-
 python execution_intelligence.py stats   certs.jsonl
 python execution_intelligence.py schema
 ```
+
+**dsh_sync.py** — DSH(DeepSeek Harness) 与 WorkBuddy 指令/技能一致性（2026-12-05 接入）：
+```
+python dsh_sync.py            # 同步 AGENTS.md 到 ~/.dsh/AGENTS.md + 打印技能一致性
+python dsh_sync.py --check    # 只检查，漂移/重名/遮蔽即 exit 1（可挂巡检）
+```
+口径：DSH 技能根优先级 project-dsh 100 > project-agents 200 > custom 300 > user-dsh 400 > user-agents 500 > bundled 600；本机 customSkillDirs 指向 `D:\腾讯AI\skills` 的 8 类目录，与 WB 共用同一物理源。
+
+**decision_model.py** — 千问 Token Plan 决策模型封装（2026-12-05 接入，`/compatible-mode/v1/systemone`）：
+```
+python decision_model.py --items a.txt --criteria '{"pass":"正常讨论","spam":"广告导流"}'   # 多条并行二分类
+python decision_model.py --json '{"state":...,"questions":...}'                        # 完整请求体
+python decision_model.py --file req.json --raw                                         # 原样返回
+```
+口径：输出 choice / confidence / probabilities，无自然语言包裹；一次请求可混合 choice / noul / score。**不进 models.json**——返回结构非 OpenAI chat 协议，聊天客户端不兼容。实测 3 条判定 ≈148ms、423 tokens。

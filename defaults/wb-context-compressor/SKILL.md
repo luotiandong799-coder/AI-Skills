@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 3.990.0
+version: 3.990.1
 module: CI
 modules: CI
 ---
@@ -5612,3 +5612,21 @@ Chunk 先量化：512+25% 起步、Recall@5 设 0.90 目标、先修分块再上
 ## 学习轮条目（r541A 起）指针
 
 r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末尾「下沉区」（2026-12-02 无损下沉，原文零删减）。上方「学习轮条目索引」「学习轮沉淀区」两节保留作检索入口。
+
+## 下沉批次 1（前缀缓存三区域布局：不可变前缀 + 只增日志 + 易失暂存，字节级稳定保缓存（来 … 技能社区安全检测对照：虾小宝全量 AI 检测 vs SkillHub 本土分发（，共 40 节，KB-only）（全文见 references/knowledge-base.md）））
+## 下沉批次 2（官方评估驱动开发六步 + eval 三覆盖规格（来源：Anthropic con … 插件生态与集成管理：Dify 六类型+发布三通道 + Activepieces ，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+## 下沉批次 3（Claude 5 上下文工程新规则：提示瘦身 80% 无损失 + 服务端压缩自定 … A2A 协议与跨框架协作：Agent2Agent（agent 间协作）vs MC，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+## 下沉批次 5（记忆因果链与演化链（r582B） … 四层记忆架构与 working memory 主动管理（r590B），共 40 节，KB-only）（全文见 references/knowledge-base.md）
+## 下沉批次 7（Memory 文件模式与记忆库（r594C） … 推理深度路由与任务分类：按 effort 匹配路由而非模型大小 / knee 平，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+## 下沉批次 8（压缩策略四型与压缩谱系：滑窗/滚动摘要/分层摘要/任务条件压缩 / Raw Tr … Compaction 前记忆冲写协议：silent flush turn / 先，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+## 下沉批次 9（IPI 检测新技术：潜伏空间过聚焦签名 / 消融归因选择性净化 / 计划一致性验 … 技能命名硬规范 + Skilldex 质量评分 + 分组目录树（r608A，来源，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+## 下沉批次 10（技能市场安全实证 + 60+ 威胁模式扫描 + MCP 四层深化 + 护栏八措施 … RAG 技能化与工具化：四技能套件 + 本地推理分层 + SkillBank 双，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+## 下沉批次 11（窗口与分层上下文策略：上限摘要 + 语义检索替代时间倒灌（r612C，来源：AI … 子 Agent 会话级状态与流式反馈：own session + 响应流回父级 ，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+## 下沉批次 12（多 Agent 共享状态：Git 化共享记忆 + 所有权协议 + 集中式存储（来 … 成本治理基础设施：gateway 预算仪表盘 · billing limits+，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+## 下沉批次 13（上下文工程成本削减：system prompt 死重 · 上下文轮数限制 · 五 … Agent lifecycle 与不可变性：sandboxed testing ，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+## 下沉批次 14（状态可存活与压缩窗口：survivable Tasks · 保留最新 N use … 三 Agent Harness：planner / generator / ev，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+## 下沉批次 15（RAG 评估签核清单与回归集（来源：StackPractices checkli … 检索结果写文件路径委托：不把全文塞进 context（来源：LangChain ，共 40 节，KB-only）（全文见 references/knowledge-base.md）））
+## 下沉批次 16（MCP server 命令 allowlist 与 harness 强制权限：配 … r733A · 压缩的三条边界：磁盘不等于窗口 · 工具已结算才允许续跑 · 摘，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+## 下沉批次 17（r734A · 修剪与时序的五条增量：清除先于压缩 · TTL 只挡新轮不挡重放 … 评估回灌要连通过项一起看，别只修失败（来源：agentskills.io·`sk，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+## 下沉批次 18（引用别用 `@` 强制预加载，用技能名 + 必需标记（来源：GitHub obr … r1051A · 技能引导语会在压缩后消失：压缩后必须重注入，宿主没有该钩子就只，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+## 下沉批次 19（r1053B · 用"项目术语表"把长描述压成一个词：省的是每次会话的思考 to … r1108A · 驾驭假设会过期：context reset 在旧模型上是必需品，共 13 节，KB-only）（全文见 references/knowledge-base.md）

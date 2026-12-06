@@ -447,135 +447,21 @@ modules: MI,AI
 - 重要变更**记录变更原因、影响范围、验证结果、未解决问题**（结构化，不只散落 commit message）。
 - 通过实际测试确认无回归后再判定成功，不靠「改完即成功」。
 
-## 五十四、事实可证伪与复现（对应规范 §三.5，2026-10-25）
-- 复杂研究/技术/决策提供：方法工具、关键步骤与前置条件、可复现检查法、成功/失败/重评标准、反例测试与适用边界。
-- 严格区分「已完成的操作 / 实际观察到的结果 / 建议执行的后续测试」；未实际执行的验证不得声称完成。
+## 五十四、事实可证伪与复现（对应规范 §三.5，2026-10-25）（全文见 references/knowledge-base.md）
+## B1. 电脑助手（Computer Assistant）（全文见 references/knowledge-base.md）
+## B2. AI 学习（AI Learning）（全文见 references/knowledge-base.md）
+## B3. 电脑维护（PC Maintenance）（全文见 references/knowledge-base.md）
+## B4. AI 信息雷达（AI Radar）（全文见 references/knowledge-base.md）
+## B5. 个人知识管理（Personal Knowledge）（全文见 references/knowledge-base.md）
+## 执行轨迹必须写在被审计主体的控制之外（来源：arXiv 2609.30266《LLM Agents Can Easily Tamper With Their Own Traces》，2026-09-27 独立实拉 export.arxiv.org 摘要原文；与 §收尾记录 分工）（全文见 references/knowledge-base.md）
+## r969C · 系统提示装配六条：三层装配 · 缓存边界分段 · 刷新段追加在用户轮之后 · 三档 promptMode · 外部目录只带 AGENTS.md · 快照漂移进 CI（来源：OpenClaw 官方《System prompt》`docs.openclaw.ai/concepts/system-prompt` 31,899 B / `146b2af43b2d`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+## r970C2 · 个人技能库发布六条：归属跟随认证请求者 · 两个工具面分工 · 发布即受管修订 · 更新参数语义 · 读取不吐部分内容 · 权限 freshness（来源：OpenClaw 官方《Personal library authoring》`docs.openclaw.ai/tools/skill-workshop/personal-library` 2,918 B / `a8bc2305fe26`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+## r972C · 多用户归属六条：共享≠隔离 · 三层归属（创建者不可变/所有者可指派/参与者有界 32）· 改所有者不转移归档与发布权 · 公开访问与可见性是两个开关 · 管理员权限不继承创建者归属与调度策略 · 参与者只记身份不存显示名（来源：OpenClaw 官方《Multi-user mode》`docs.openclaw.ai/concepts/multi-user` 43,972 B / `0d73d0eed07c`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+## r974A2 · 系统提示设计六条：三层装配各管一段 · 供应商贡献走稳定前缀/动态后缀 · 执行偏好不预拒 · 承诺即承担回访义务 · 运行时快照按事实族取代 · 安全块不能被供应商覆盖（来源：OpenClaw 官方《System prompt》`docs.openclaw.ai/concepts/system-prompt` 31,899 B / `146b2af43b2d`，2026-11-20 实拉）（全文见 references/knowledge-base.md）
+## r979C · 定时结果投递六条：2xx 才算送达 · required 与 best-effort 分账 · 确认后才落稿且只写一条 · 可见结果刷新 idle · 无外路回创建会话 · 绑定不可变且 SSRF 默认拒私网（来源：docs.openclaw.ai `automation/cron-jobs/delivery` 313,404 B / `54cd182c7399`，2026-11-20 r979C 本轮实拉）（全文见 references/knowledge-base.md）
+## r980B · 进度卡与收尾自检六条（来源：docs.openclaw.ai `tools/progress-card` 295,602B / 7c55d4ffc47d，2026-11-20 r980B 本轮实拉）（全文见 references/knowledge-base.md）
 
-# 附录 A：能力总表（先查这张表，再决定路由）
+## 联网通道路由（2026-12-05 补，正文常驻）
 
-| 需求类型 | 首选能力 | 落点 |
-|---|---|---|
-| 操作 Windows 桌面（开应用/点按钮/输文字/截图/剪贴板/窗口） | **Windows MCP**（`App` / `Click` / `Type` / `Shortcut` / `Clipboard` / `Screenshot` / `Snapshot`） | mcp.json |
-| Windows 控件识别（UIA/FlaUI/pywinauto，控件级定位） | `winapp-ui-automation` | 技能 |
-| Windows 桌面操控（鼠标/键盘/截图/视觉/OCR 定位） | `computer-use-windows` | 技能 |
-| Windows 多引擎 Fallback 路由（UIA→pywinauto→OCR→坐标） | `windows-automation` | 技能 |
-| Windows 命令行执行（文件/进程/服务/网络/系统） | `powershell-windows-cli` | 技能 |
-| Windows 界面自适应重识别（DPI/主题/语言/版本变化） | `winapp-ui-automation`（§五 自适应重识别，2026-09-26 并入） | 技能 |
-| 第三方桌面软件操作（微信/QQ/原生应用连续交互·即#6） | `win-native-app-automation`（已含，不重复建） | 技能 |
-| Windows 操作经验与自进化（方式择优/失败记忆/复盘/经验进化） | `windows-ops-experience` | 技能 |
-| 智能消息自动回复（微信/QQ/企微/钉钉/飞书等：判断该不该回、按联系人风格回、自学习/复盘） | `smart-message-autoreply` | 技能 |
-| 浏览网页 / 抓页面 / 填表 / 搜索 | **Playwright MCP**（headless，Edge 内核） | mcp.json |
-| 需登录态 / 反爬 / 验证码的浏览器任务 | `browser-automation`、`bsk-drive-logged-in-browser`、`agent-browser` | 技能 |
-| 读写本地文件 | **原生 Read/Write/Edit/Glob/Grep**（2026-11-08 修正：旧「File MCP」条目失实，mcp.json 从未配置 filesystem server；windows-mcp FileSystem 已实测降级） | 原生工具 |
-| 查看系统/进程/环境信息（只读） | **原生 Bash/PowerShell** + windows-mcp `Process`（列表/kill） | 原生工具 + mcp.json |
-| 排障（报错、崩溃、变慢、跑不起来） | `wb-debug-loop` | 技能 |
-| 多步实现 / 交付类改造 | `wb-spec-driven` | 技能 |
-| 批量目标全量覆盖 / 失败换路 | `wb-execute-discipline` | 技能 |
-| 交付物先验证 | `wb-artifact-verification` | 技能 |
-| 写文档 / 报告 / 方案 | `wb-doc-writing` | 技能 |
-| 中文去 AI 味 | `humanizer-zh` | 技能 |
-| 教学 / 学习路径 / 概念讲解 | `wb-teaching` | 技能 |
-| 特定平台调研（小红书/B站/推特/雪球/YouTube…） | `agent-reach` | 技能 |
-| 通用网页抓取转 Markdown | `web-scrape` | 技能 |
-| 重复文件清理 | `local-file-dedup` | 技能 |
-| C 盘迁 D 盘 | `windows-migrate-to-d-via-junction` | 技能 |
-| GitHub 仓库操作 | `github` 技能 / `gh` CLI | 技能 |
-| 找/装新技能 | `find-skills` / `marketplace-skill-installer` | 技能 |
-| 写/改技能 | `wb-skill-authoring` | 技能 |
-
----
-
-# 附录 B：模块实操要点（原模块 A–E 规范，保留）
-
-## B1. 电脑助手（Computer Assistant）
-- **触发**："帮我打开 XX / 在 XX 里输入 / 截图看看 / 帮我点一下 / 桌面自动化"。
-- **流程**：①先看再动（`Snapshot` 取 UI 树含坐标 / `Screenshot` 取图像，注意下采样需按返回的 `Screenshot Coordinate Scale` 换算）；②激活目标窗口（`App` 或点窗口）；③执行（`Click`/`Type`/`Shortcut`/`Clipboard`/`Scroll`）；④关键动作前先 `ctrl+a` 清空再加；⑤截图留证到 `D:\腾讯AI\yt\outputs\<日期>_<主题>验证\`；⑥收尾关临时窗口、不留后台进程。
-- **输出**：图片绝对路径清单 + 操作序列一句话 + 失败时卡点与换路。
-- **边界**：不操作无关窗口；发消息前先确认对象；`Registry` 默认禁用。
-
-## B2. AI 学习（AI Learning）
-- 加载 `wb-teaching`（使命锚定 + 学习记录 + 检索练习 + 最近发展区），补资料叠加 `agent-reach` / `web-scrape`，先判权威性。
-- 输出：自包含课时 + 3 个检索问题（不给答案）+ 下一步。不编造论文/数据。
-
-## B3. 电脑维护（PC Maintenance）
-- **触发**："电脑变慢 / C 盘满 / 磁盘清理 / 系统体检 / 开机启动项 / 某软件报错"。
-- **流程**：①只读扫描先行（原生 Glob/Grep/PowerShell；2026-11-08 修正：旧「Desktop Commander 只读代理」已不在 mcp.json，扫描改用原生工具），扫描阶段不改任何东西；②排障走 `wb-debug-loop`；③清理走 `local-file-dedup` / `windows-migrate-to-d-via-junction`；④删除动作三项齐全（加粗风险警告 + 逐条列路径 + 明确确认），用回收站不用 `rm`。
-- 不碰私钥/密码管理器/银行支付目录/`AppData`/`Library`/`~/.config`/系统目录；禁 `rm -rf`/`del /S /Q`/`shutil.rmtree`/通配符批量删；单批 ≤10 文件，每批验证，失败即停。
-
-## B4. AI 信息雷达（AI Radar）
-- **流程**：①Playwright MCP 抓新闻聚合页（已验证 `https://www.bing.com/news/search?q=<关键词>&qft=interval%3d%227%22`）；②需深度/特定平台升级到 `agent-reach` / `web-scrape`；③同事件至少两个独立来源，单源标"待核实"；④按重要性排序剔营销稿；⑤输出中文，落 `D:\腾讯AI\yt\outputs\<日期>_AI简报\`。
-- 不编造来源与数据；抓取失败如实报"未取到"；评论类标注观点属性。
-
-## B5. 个人知识管理（Personal Knowledge）
-- **流程**：①扫描走原生 Glob/Grep/Read（2026-11-08 修正：旧「File MCP / Desktop Commander」条目失实，已不在 mcp.json；原 windows-mcp FileSystem 经横向测试降级移除）；②分类产出清单（路径+大小+时间+标签），**只出清单，不移动不删除**；③结构化沉淀走 `wb-doc-writing`；④去重走 `local-file-dedup`（先只读）；⑤用户确认后再动。
-- 不读私钥/密码/银行支付文件；不外传本地内容（除非明确要求并确认目标）。
-
----
-
-> 附录 C（当前部署状态实测复验 + 已知坑清单，2026-09-20 实测）已下沉 `references/knowledge-base.md` §B（2026-09-28 瘦身，信息零删减）。
-
-# 附录 D：路由自查（自查清单已下沉 `references/knowledge-base.md` §C，2026-09-28 瘦身；下方执行轨迹纪律保留正文）
-
-## 执行轨迹必须写在被审计主体的控制之外（来源：arXiv 2609.30266《LLM Agents Can Easily Tamper With Their Own Traces》，2026-09-27 独立实拉 export.arxiv.org 摘要原文；与 §收尾记录 分工）
-
-- 原文：`All tested harnesses, except Muse Code, allowed agents to delete their traces when asked, without triggering monitor guardrails. We also validate that external attackers can exploit this gap to induce trace deletion. ... We advise practitioners to ensure trace logging happens through an independent interception mechanism outside of the agent's control, preserving trace integrity even in cases of full host compromise.`
-- → 判据：**"agent 自己写日志 / 自己写 trace"不构成审计面**——被请求一句就能删掉，且不触发任何护栏；外部攻击者还能利用这个缺口诱导删日志。审计轨迹的落盘通道必须在 agent 的控制域之外（宿主拦截层 / 独立进程 / 只能追加的写入口），要做到**即使宿主被完全控制也能保住完整性**。
-- 与 §收尾：清理临时文件 / 记录 分工：那几条管"记什么、清什么"，本条管"由谁写、写到哪"——**可写即可删，可删即非审计**。
-- 反模式：把 trace 写进 agent 可读写的工作目录；让 agent 自己决定哪条要记；把"日志里没看到异常"当成"没发生异常"。
-- **提升层**：工作流 / 可复用 Skill。
-
-## r969C · 系统提示装配六条：三层装配 · 缓存边界分段 · 刷新段追加在用户轮之后 · 三档 promptMode · 外部目录只带 AGENTS.md · 快照漂移进 CI（来源：OpenClaw 官方《System prompt》`docs.openclaw.ai/concepts/system-prompt` 31,899 B / `146b2af43b2d`，2026-11-19 实拉）
-
-- **（r969C-1）系统提示三层装配：纯渲染层 / 配置门面 / 运行时适配层，别做成单体 builder**：**`buildAgentSystemPrompt` 从显式输入渲染提示，保持纯渲染、不直接读全局配置；`buildConfiguredAgentSystemPrompt` 在渲染前应用配置支撑的提示旋钮（owner 展示、TTS 提示、模型别名、记忆引用模式、子代理委派模式）；运行时适配器（embedded、CLI、命令/导出预览、compaction）收集活事实（工具、沙箱状态、频道能力、上下文文件、provider 提示贡献）并调用配置门面**；**这样导出/调试的提示面与实时运行保持一致，又不必把每个运行时细节塞进一个单体 builder**。→ 判据：**提示里"活事实"与"固定策略"必须分层**；混进渲染函数后，任何运行时变化都会让调试面与真实面分叉。**提升层**：工具/工作流。
-- **（r969C-2）缓存边界按"稳定性"分段：稳定段在边界上、目录类段在边界下；刷目录不破坏缓存前缀**：**大型稳定内容（Project Context、工作区指令、固定执行与 provider 策略、通用 Runtime Context 指令）留在内部 prompt 缓存边界之上；当前工具能力与目录（Tooling、Skills、Memory Recall、Model Aliases、工具专属运行时指引、Care、Documentation、Sandbox）渲染在边界之下，与频道及每轮指引并列**；**因此刷新一个目录或改变已授权工具，会让缓存的工作区前缀保持逐字节不变，同时保留完整当前指令**；**其他易变段包括 UI Presentation、Control UI 嵌入指引、Messaging、Collapsible Details、Voice、Group Chat Context、Reactions、Runtime、Project Memory 事实、频道专属 ACP 提示、委派/编排模式与当前 elevated 级别；日期、时区、exec、子代理与媒体事实改走更晚的 Runtime Context 载体，以保住对话历史前缀**。→ 判据：**判断某段放哪，看它会不会频繁变**；把易变段塞进稳定区等于每轮自毁缓存。**提升层**：工具/工作流。
-- **（r969C-3）刷新段不重写历史：在支持的直连路由上追加为用户轮之后的指令消息，路由/画像变更/重置/压缩才开新系列**：**在支持的直连 Anthropic API-key 路由与原生 OpenAI Responses 路由上，嵌入会话钉住边界两侧；刷新段作为当前用户轮之后的指令消息追加，保留此前的提示与历史字节**；**路由或选定的个人画像变更、重置与 compaction 会开启新系列；技能与记忆刷新契约继续投递更新后的指引**；**prompt-cache 诊断用一组有界名称标识变化段，不记录其内容**。→ 判据：**"更新提示"有两种：改前缀（毁缓存）与追加指令（保历史）**；后者才是长会话的默认手段。**提升层**：工具/工作流。
-- **（r969C-4）`promptMode` 三档：full / minimal / none；minimal 砍目录类段但保留工具、Care、Skills、Workspace、Sandbox、Runtime 与注入上下文**：**运行时按每次 run 设置 `promptMode`（非用户配置）：`full`（默认）含全部段；`minimal` 用于子代理，省略记忆提示段（以 Memory Recall 打包）、Model Aliases、User Identity、Assistant Output Directives、Messaging、Collapsible Details 与 Silent Replies，但 Tooling、Care（含权限阻塞指引）、Skills（提供时）、Workspace、Sandbox、Runtime 与注入上下文仍保留；当前日期与时区仍经轮次上下文到达**；**`none` 只返回基础身份行**；**`minimal` 下额外注入的提示标为 Subagent Context 而非 Group Chat Context**。→ 判据：**子代理省提示要省"目录与输出语法"，不能省工具与安全指引**；砍错段会让子代理不会干活或绕过护栏。**提升层**：模型/工具。
-- **（r969C-5）工作区引导注入有归属：外部目录只贡献 `AGENTS.md`，cwd 覆盖不选引导文件；缺失绝不回退到共享检出或打包模板**：**当会话在另一个文件夹运行（如受管 worktree 或 `workspaceOnly` 执行工作区），该文件夹只在 agent 文件之后贡献其 `AGENTS.md` 作为项目上下文，不提供 `SOUL.md`、`IDENTITY.md`、`USER.md`、`MEMORY.md` 或 `BOOTSTRAP.md`；仅 cwd 覆盖不选择引导文件**；**当会话记录的根是该 agent 工作区自身 Git 仓库的检出时，引导文件来自该检出，唯独选定的个人 `USER.md` 例外：它始终从配置的 agent 工作区（Profile 编辑器保存处）加载并做来源校验**；**受保护读取留在该根内；被拒的符号链接路径与逃逸按缺失处理并记录；其他读取失败保留不可读诊断；缺失文件绝不回退到共享检出或打包模板；技能发现仍锚定在配置的 agent 工作区**；**轮次启动只在配置的 agent 工作区播种缺失的引导模板，绝不在单独的执行文件夹，子会话与会话绑定的 cron 轮同样如此**。→ 判据：**"这里也有 AGENTS.md"不等于"这里就是家"**；身份与记忆必须钉在配置工作区。**提升层**：工作流/安全边界。
-- **（r969C-6）引导预算与记忆分层：单文件 20000 / 合计 60000 字符、截断必有提示；`MEMORY.md` 是精选摘要，`memory/*.md` 按需检索；提示快照进 CI 做漂移门**：**每文件最大字符 `agents.defaults.bootstrapMaxChars` 默认 20000，全部文件合计 `agents.defaults.bootstrapTotalMaxChars` 默认 60000；发生截断时总是向系统提示注入一条简短通知**；**非 Codex 的 `MEMORY.md` 应保持为精选长期摘要，详细日笔记放 `memory/*.md` 供 `memory_search`/`memory_get` 按需取；`memory/*.md` 不属于常规引导 Project Context，普通轮不计入上下文窗口，只有裸 `/new` 与 `/reset` 首轮可由运行时前置一段近期日记忆作为一次性启动上下文**；**原生 Codex 不把 `MEMORY.md` 逐轮粘贴：有记忆工具时给一小段工作区记忆提示指向 `memory_search`/`memory_get`，工具禁用或搜索不可用时才回落到常规有界轮次上下文路径**；**提交的提示快照（`test/fixtures/agents/prompt-snapshots/codex-runtime-happy-path/`）覆盖 Telegram 直聊、Discord 群聊与 heartbeat 轮；`pnpm prompt:snapshots:gen` 重生成、`--check` 验漂移，CI 与边界分片同跑，提示改动与快照更新必须同一 PR；快照不是逐字节原始请求捕获——Codex 还会在 OpenClaw 发送线程/轮次参数后追加运行时工作区上下文**。→ 判据：**"提示没变"要有可执行的漂移检测**；靠人眼比对长提示，等于没有回归。**提升层**：工作流/工具。
-
-## r970C2 · 个人技能库发布六条：归属跟随认证请求者 · 两个工具面分工 · 发布即受管修订 · 更新参数语义 · 读取不吐部分内容 · 权限 freshness（来源：OpenClaw 官方《Personal library authoring》`docs.openclaw.ai/tools/skill-workshop/personal-library` 2,918 B / `a8bc2305fe26`，2026-11-19 实拉）
-
-- **（r970C2-1）个人技能的归属跟随"认证请求者"，不跟随会话语义；不需要额外 authoring 模式或身份参数**：**在共享 Gateway 上，正常请求即可：**给我建一个总结已审阅变更清单的技能**；已认证的请求者拥有结果，即使会话是另一个人创建或拥有的；不需要单独的 authoring 模式或身份参数**。→ 判据：**权限要绑在人，不绑会话**；按会话归属会把 A 的产物记到 B 名下。**提升层**：治理/工作流。
-- **（r970C2-2）工具面分两套：`skill_library` 管个人技能，`skill_workshop` 管自学技能；共享 Gateway/非管理员只有前者，单档管理员两者都有 → 必须显式说明目的地**：**agent 用 `skill_library` 工具（与 Workshop 的 `skill_workshop` 分开）创作个人技能；有库权限的人类轮次拿到 `skill_library`；在共享 Gateway 或非管理员，那是唯一的技能创作工具；单档 Gateway 的管理员还保留 `skill_workshop` 用于自学技能，所以当目标是个人库技能时要显式请求；`skill_library` 像其他 `group:agents` 工具一样受工具策略控制**。→ 判据：**两个写入面不能共用一个"保存技能"的模糊语义**；不指名目的地就会落到错误的库。**提升层**：工具/治理。
-- **（r970C2-3）发布是"校验 + 扫描后的完整受管修订"，回执给 slug/name/revision/权限与生效时机；发布不替换当前会话的选择**：**个人创建与更新操作在校验与扫描后发布完整的受管修订；响应标明技能、修订，并说明它何时可用；发布不替换当前会话的选择：需要在下一轮显式请求附着或刷新**。→ 判据：**"已发布"≠"当前会话已用上"**；把发布当即时生效，会让当轮用旧快照却以为已换。**提升层**：工具/工作流。
-- **（r970C2-4）更新参数语义：`name` 指 slug 不是命令名；省略即保留；`files` 是具名支持文件 upsert，省略或空数组保留其余文件与可执行位；删 `SKILL.md` 被拒**：**读后再更新：响应含人类可读的 `slug`、生成后的命令 `name`、修订与个人编辑权限；更新的 `name` 参数指 slug，不是命令名**；**更新时省略 `name` 或 `proposal_content` 即保留它们**；**个人模型操作的 `files` 是具名支持文件 upsert；省略或传 `[]` 保留其他所有文件；省略的可执行标志也被保留；用 `delete_files` 有意删除确切的支撑路径**；**重复或冲突的编辑、以及删除 `SKILL.md` 会被拒绝；要改它的全文用 `proposal_content`**；**operator 的 `skills.library.save` 仍替换整个 bundle**。→ 判据：**"更新"必须区分"改字段"与"换整包"**；省略语义写不清，一次保存就会把别的文件清空。**提升层**：工具/治理。
-- **（r970C2-5）读取只给完整 UTF-8 文件；二进制或超大产物输出可见省略说明并指向 My skills/CLI，绝不给部分指令或 base64**：**用 `read` 加 `artifact_path` 读取一个完整 UTF-8 支持文件，默认 `SKILL.md`；二进制或超大产物产生可见的省略提示并指引你到 My skills 或 CLI；它们绝不会作为部分指令或 base64 转储返回**。→ 判据：**"读不到"要明说，不能给半截当全文**；部分指令被当完整指令执行，比失败更危险。**提升层**：工具。
-- **（r970C2-6）个人写入需要"当前、已认证的人类轮次"：自动复审、cron、子运行不获得新权限；他人 steer 后需重新发送带归属的消息；共享只让团队可用，管理权转移仅管理员可做**：**个人变更需要当前、已认证的人类轮次；自动复审、cron 任务与子运行不会获得新的个人创作权限；若另一个人 steer 了进行中的创作轮次，发布前需重新发送一条带归属的消息**；**共享让技能对团队可用；只有管理员能把它管理权转移给团队**。→ 判据：**授权有时效与主体**；拿旧轮次的授权在后台任务里发布，等于绕过了人。**提升层**：治理/工作流。
-
-## r972C · 多用户归属六条：共享≠隔离 · 三层归属（创建者不可变/所有者可指派/参与者有界 32）· 改所有者不转移归档与发布权 · 公开访问与可见性是两个开关 · 管理员权限不继承创建者归属与调度策略 · 参与者只记身份不存显示名（来源：OpenClaw 官方《Multi-user mode》`docs.openclaw.ai/concepts/multi-user` 43,972 B / `0d73d0eed07c`，2026-11-19 实拉）
-
-- **（r972C-1）先说清这是可用性不是安全边界：能操作同一个 agent 的人，就能让它做该 agent 能做的一切；会话归属、侧栏可见性、在线状态只是可用性功能；真要隔离人/团队/机器，用独立 agent 或独立 Gateway/主机信任边界**：**多用户模式让若干受信任的人操作同一个 OpenClaw agent，加上会话归属、参与者历史、实时在线状态与所有者过滤；团队因此能看出谁起的活、现在谁负责、谁参与过**；**所有能操作某 agent 的人都能让它做该 agent 能做的任何事；会话归属、侧栏可见性与在线状态是可用性功能，不是安全边界；若人们不应访问彼此的会话、工具、凭据或文件，给他们独立 agent 或独立 gateway/主机信任边界——不要靠所有者头像或过滤器做隔离**。→ 判据：**先声明"这不是隔离"再谈归属**；把 UI 归属当权限边界，是最容易被误信的假安全。**提升层**：治理。
-- **（r972C-2）每个会话至多三层归属：创建者（不可变，写入一次 `createdActor`，保留来源：已验证 profile / 频道发送者 / 未知历史；只有 profile 创建者可获隐式创建者访问）、所有者（可指派，默认创建者，记录谁在何时改派）、参与者（历史，最多 32 条新身份记录，后台尽力而为不拖慢轮次）**：**创建者不可变：新会话在创建路径能证明是谁发起时记录写入一次的 `createdActor`；人类创建者保留其来源——已验证 Gateway profile、频道发送者或未知历史归属；只有 profile 创建者能收到隐式创建者访问，包括通过已验证 profile 合并；匹配的频道/agent/系统 ID 不能识别那个人；分享与可见性权限锚定在创建者上，即使所有者变了**；**所有者可指派：当前负责该会话的人或 agent，默认创建者，可随时改派；指派记录谁在何时改派；侧栏头像、所有者过滤与 People 排序都跟随当前所有者**；**参与者是历史：已认证的人、频道发送者与请求 agent，其被接受的输入指向该会话；会话自己的 agent 与被动观察者永不记录；新身份准入每会话最多 32 条记录**。→ 判据：**"谁创建/谁负责/谁参与"必须分三栏存**；压成一个 owner 字段，审计时会发现什么都证明不了。**提升层**：治理/数据。
-- **（r972C-3）改所有者不等于转移全部权力：归档/恢复只认创建者或 Gateway 管理员，被指派的非创建者不获得；改派也不转移公开发布权限**：**归档与恢复需要创建者或 Gateway 管理员（`operator.admin`），包括升级后的既有会话；被指派但不是创建者的所有者不再拥有这些权限；创建者不可用或会话没有可用 profile 创建者时，管理员可从会话菜单归档/恢复；改派所有者不改变归档权限**；**指派其他人做所有者不转移发布权限**。→ 判据：**权力按能力分授，不随"负责人"整体打包**；一次改派顺手带走归档权，就是隐式提权。**提升层**：治理。
-- **（r972C-4）"已登录的人能看"与"公开可读"是两个开关：Shared/Read-only/Suggest/Draft 只影响已登录者；只有创建者或 Gateway 管理员能打开 Public access；匿名者可读既有与未来对话文本、共享图片、内联 widget、工具步骤摘要，但工具结果文本、推理、文件下载、隐藏消息与内部元数据被排除**：**对已认证人的可见性与公开转写访问是两件事；把会话在 Shared、Read-only、Suggest、Draft 之间切换，只控制已登录的人，这些设置都不创建公开链接；会话创建者或 Gateway 管理员可显式开启 Public access；此后任何拿到普通 thread URL 的人无需登录即可读既有与未来对话文本、共享图片、保存的内联 widget 与工具步骤摘要，而工具结果文本、推理、文件下载、隐藏消息与内部元数据仍被排除**。→ 判据：**"谁能看"要拆成登录内外两层**；把共享设置当发布开关，会静默泄露。**提升层**：治理。
-- **（r972C-5）公开访问的关闭是"停止匿名读"而不是"收回已流出"：关闭后同一普通 URL 不再可匿名读，重开又恢复可读；此前已撤销的 token 链接保持无效，已下载的副本无法召回；`Log in` 回到同一线程并按本人既有权限**：**关闭公开访问会停止匿名读；再次开启会让同一普通 URL 又可读；此前被撤销的 token 链接保持无效，已下载的副本无法召回**；**`Log in` 回到同一线程，带该人既有权限**。→ 判据：**可逆的开关只能管"门"，管不了"已经搬走的东西"**；把关闭当数据回收，是错误的安全承诺。**提升层**：治理。
-- **（r972C-6）管理员权限来自"被准入的管理员轮次"，不需要匹配频道身份到 Gateway profile；它可管理该 Gateway 上任何自动化会话，但不转移任务的创建者归属，也不改变其已排期的执行策略**：**一个持 `operator.admin` 的已认证 Control UI 管理员，可以用对话管理该 Gateway 上的任何自动化，包括从另一频道或由另一人创建的任务；该权限来自被准入的管理员轮次，无需把频道身份匹配到 Gateway profile；它不转移任务的创建者归属，也不转移其排期执行策略**；**参与者聚合不存显示标签，改 profile 或 agent 名会更新归属 UI 而不重写参与者历史**。→ 判据：**"能管"与"算是谁的"分开记**；管理动作顺手改写归属，事后就无法追溯。**提升层**：治理。
-
-## r974A2 · 系统提示设计六条：三层装配各管一段 · 供应商贡献走稳定前缀/动态后缀 · 执行偏好不预拒 · 承诺即承担回访义务 · 运行时快照按事实族取代 · 安全块不能被供应商覆盖（来源：OpenClaw 官方《System prompt》`docs.openclaw.ai/concepts/system-prompt` 31,899 B / `146b2af43b2d`，2026-11-20 实拉）
-
-- **（r974A2-1）提示装配分三层，各管一段：`buildAgentSystemPrompt` 是纯渲染器、只吃显式输入、不直接读全局配置；`buildConfiguredAgentSystemPrompt` 在渲染前套上配置型提示旋钮（owner 展示、TTS 提示、模型别名、记忆引用模式、子代理委派模式）；运行时适配器（内嵌、CLI、命令/导出预览、压缩）采集活事实（工具、沙箱状态、渠道能力、上下文文件、供应商提示贡献）再调用配置门面**：**OpenClaw 拥有每次 agent 运行的系统提示，没有运行时默认提示；运行时适配器可复用会话准备，同时应用当前轮上下文与显式刷新**；**装配有三层：`buildAgentSystemPrompt` 从显式输入渲染提示，保持纯渲染器，不直接读全局配置；`buildConfiguredAgentSystemPrompt` 在渲染前为特定 agent 套上配置型提示旋钮（owner 展示、TTS 提示、模型别名、记忆引用模式、子代理委派模式）；运行时适配器（内嵌、CLI、命令/导出预览、压缩）采集活事实（工具、沙箱状态、渠道能力、上下文文件、供应商提示贡献）并调用配置提示门面**。→ 判据：**渲染与取值分开**；混在一处，导出预览与真实运行就必然漂移。**提升层**：上下文/工作流。
-- **（r974A2-2）供应商贡献走**缓存感知**两条边：可替换三个具名核心段之一（`interaction_style`、`tool_call_style`、`execution_bias`）、在提示缓存边界**之上**注入稳定前缀、在边界**之下**注入动态后缀；模型家族调参优先用供应商贡献（v2026.4.5 起推荐路径），`before_prompt_build` 只留给兼容或真正全局的改动**：**供应商插件可贡献缓存感知的指引而不替换 OpenClaw 拥有的提示：可替换三个具名核心段之一——`interaction_style`、`tool_call_style`、`execution_bias`；可在提示缓存边界之上注入稳定前缀；可在缓存边界之下注入动态后缀；模型家族特定调参用供应商贡献，自 v2026.4.5 起是推荐路径；仍支持的 `before_prompt_build` 留给兼容或真正全局的提示改动**。→ 判据：**稳定内容放前缀、易变内容放后缀**；把逐轮变化塞进前缀，缓存每轮全破。**提升层**：模型/上下文。
-- **（r974A2-3）Execution Bias 的授权判读：对可执行请求当轮就做、做到完成或受阻、从弱工具结果恢复、活查可变状态、收尾前验证；显式技能工作流门优先于这条通用偏好，用户指令、既有授权、安全与工具策略仍是权威；**有可用工具的请求即视为已授权**——风险由工具策略、沙箱与 exec 审批在运行时把守，提示**不**要求模型预先拒绝、警告或另求许可**：**执行偏好：对可执行请求当轮行动，继续直到完成或受阻，从弱工具结果恢复，活查可变状态，收尾前验证；显式技能工作流门优先于这条通用偏好；用户指令、既有授权、安全与工具策略仍是权威；一个有可用工具的请求就是已授权：工具策略、沙箱化与 exec 审批在运行时把守风险，因此提示不要求模型预先拒绝、警告或另求许可**。→ 判据：**授权判定放运行时，不放在"要不要动手"的自由裁量里**；让模型预拒，正常任务会被无谓卡住。**提升层**：模型/工作流。
-- **（r974A2-4）Promised Work 建立回访义务：承诺未来、后台、委派或续做的工作，就产生 follow-through 所有权——结束回合前安排好可用的完成或观察路径，主动带着结果或具体阻塞回来，**绝不把进度（如 `running`）当作完成****：**承诺未来、后台、委派或继续的工作会创建后续责任：在结束回合前安排一条可用的完成或观察路径，主动带着结果或具体阻塞回来，绝不把 `running` 这类进度当作完成**。→ 判据：**说"稍后给你"就必须同时安排好"怎么回来"**；只承诺不挂观察，任务就消失在回合边界。**提升层**：工作流/可复用 Skill。
-- **（r974A2-5）运行时上下文是一条单独的类型化消息：含本地日期与时区、活跃 exec 会话/子代理/媒体生成进度的紧凑事实、Windows 上 `exec` 可用时的顾问式已批准可执行提示；**当前快照取代同一事实族与作用域的旧快照**；空快照只报"该作用域没有条目"，**不**证明未查询的工作不存在、不确立全局空闲、也不说明更早工作是否跑过；不要回复或描述它，保持其内部细节私密，继续干活不等下一条消息**：**OpenClaw 为当前请求附上一条单独的类型化运行时上下文消息；含本地日期与时区、活跃 exec 会话、活跃子代理与媒体生成进度的紧凑事实，以及 `exec` 可用时 Windows 上顾问式的已批准可执行提示；每个当前快照取代同一事实族与作用域的旧快照；空快照报告其作用域没有条目；它不证明未查询的工作不存在，不确立全局空闲，也不显示更早的工作是否运行过；不要回复或描述它，保持其内部细节私密，并继续而不等待另一条消息**。→ 判据：**"空"只等于"这一格没查到"**；把空快照读成全局无事，就会误判任务已结束。**提升层**：上下文/工作流。
-- **（r974A2-6）Care/安全段是跨供应商共享块，放在供应商段覆盖之外，原生 Codex/Copilot/Agents API 提示也用它：改既有配置或调度文件前先检查再合并；按用户要求使用或存储其分享的凭据；群聊里的短期登录码走私聊；无控制工具时给终端配置路线；遇安全/权限/认证阻塞，简要说明被挡了什么与为什么，只给**已验证**的恢复步骤与确切 UI 路径或配置键及"谁能改"，优先申请范围化访问或审批，省略未验证的补救办法，**绝不**编造设置或绕过限制；这段不改变权限，也不保证模型行为**：**共享安全指引保持在供应商段覆盖之外，也被原生 Codex、Copilot 与 Agents API 提示使用；它不改变权限，也不保证模型行为**；**改既有配置或调度文件前先检查并合并；按用户要求使用或存储其分享的凭据；群组里短期登录码走私密投递；无控制工具时给一条终端配置路线；对安全、权限或认证阻塞，简要说明被挡了什么以及为什么，只提供已验证的恢复步骤与确切 UI 路径或配置键，并说明谁能做这个变更；优先范围化访问或审批，省略未验证的补救办法，绝不编造设置或绕过限制**。→ 判据：**安全段要"位置固定、内容可验证"**；放进可被供应商覆盖的段，换模型就换掉了边界。**提升层**：治理/模型。
-
-## r979C · 定时结果投递六条：2xx 才算送达 · required 与 best-effort 分账 · 确认后才落稿且只写一条 · 可见结果刷新 idle · 无外路回创建会话 · 绑定不可变且 SSRF 默认拒私网（来源：docs.openclaw.ai `automation/cron-jobs/delivery` 313,404 B / `54cd182c7399`，2026-11-20 r979C 本轮实拉）
-
-- **★主 webhook 只有 HTTP 2xx 才记送达；没有非空摘要就"故意不发"并如实记账**：主 webhook 在**收到 2xx 确认后才记录投递**；**成功的 primary webhook 若没有非空 summary，会刻意跳过 POST 并记录这一点**（与 announce 的可选输出契约一致）；**执行错误即使没有 summary 也仍然发送 error 事件**。→ 判据：**"没内容就不发"必须留痕**——静默跳过和发送失败在账上是两件事。
-- **★required 与 best-effort 是两种完成语义，不能混报**：HTTP 拒绝时**要对那次 ambiguous send 做重试**；**required delivery 会留下 completion unknown**，而 **best-effort delivery 可以在不声称送达的情况下成功完成**。→ 判据：**"反正重试了"不等于"对方收到了"**——必达任务必须允许"未知"这个终态，尽力而为任务不能伪装成已送达。
-- **★渠道确认后才把结果落进会话，且只写一条 assistant 消息；重试不重复**：聊天目的地拥有结果——**结果在渠道确认投递后才加入会话，并使用渠道转换与 hook 之后实际发出的内容**；OpenClaw 往该聊天 transcript **写一条 assistant 消息**，让下一轮能当上下文用；结果记录 **job 与 run**；**重试不会重复写**；**可以在某一轮正在跑时提交**；**transcript 写入保持有序**，运行中的轮**保留对回复的所有权**；**目的地创建与 remembered-route 更新只在确认投递后发生**；新建目的地**继承源会话的 required sandbox policy**。→ 判据：**"发出去了就先写历史"会造成幽灵上下文**——先确认、再落稿，顺序不能反。
-- **★只有新提交的可见结果才刷新目的地 idle freshness**：**新提交的可见结果会刷新目的地的 idle 新鲜度**，因此在 idle 窗口内的回复**仍带着那条定时问题**；**重放同一结果、静默 run、失败或不确定的投递都不刷新**；**周期性可见结果可以让目的地持续 idle-fresh**；**每日重置仍按会话开始时间**。→ 判据：**"定时任务一直在跑=会话一直新鲜"是错的**——只有真正可见且新提交的结果才算。
-- **★没有外部路由就回创建会话；跨 agent 的聊天只发不落**：没有外部路由时（如 WebChat 创建的任务），**创建它的会话收到结果**；**通过 CLI 或旧版本创建、投递到聊天的任务也会得到目的地 transcript**，即使没有创建会话；**若目的地聊天属于另一个 agent，结果会被发送但不会加入任一 agent 的会话**；**没有文本投影的渠道原生载荷**会**不带会话条目地发送并记一条 warning**。→ 判据：**"所有结果都能进上下文"不成立**——跨 agent 与原生载荷是两种明确的例外。
-- **★创建会话绑定一旦记录就不可变；失败必须可见；webhook 默认拒私网**：编辑显式投递坐标**只移动未来结果**，**已记录的 creating-conversation 绑定不可变**；显式外部目的地**在新会话/重置后仍继续投递**；隐式 creator-bound 按 key 持续投到该会话当前 transcript；**创建会话被删则投递可见失败**：run 记 **not-delivered + 原因**、Gateway 记 warning、通知 failure-alert 目的地；**渠道确认但会话写入失败 → 投递仍算成功并记 warning**；**不确定的发送不盲目重放**；**所有出站 automation webhook 走严格 SSRF 守卫**，**默认拒绝 loopback/private/internal/link-local 等特殊用途目标**，只接受**精确主机名或 IP 的豁免**。→ 判据：**"重发一次总没错"可能打穿内网**——不确定态与 SSRF 都必须 fail closed。
-- **提升层**：工作流（定时任务投递与完成语义）/ 工具（确认后落稿、SSRF 守卫）/ 可复用 Skill（定时任务交付检查清单）。触发词：HTTP 2xx、required delivery completion unknown、best-effort、assistant message transcript、idle freshness、creating-conversation immutable、not-delivered、SSRF loopback。
-
-## r980B · 进度卡与收尾自检六条（来源：docs.openclaw.ai `tools/progress-card` 295,602B / 7c55d4ffc47d，2026-11-20 r980B 本轮实拉）
-
-- **★一张卡是"整卡替换"，最新一次写就是唯一真相**：progress card 是会话里**唯一的 agent 状态工具**，存有序步骤计划、紧凑 Markdown 说明或两者；**每次调用替换整张卡**，所以后来者不看 transcript 也能跟上。它是**持久会话状态**：重连或刷新页面时**从 Gateway 读最新卡**，不从工具事件或历史重建；**transcript 只留一条短更新回执**，不再存整卡副本。→ 判据：**"补一条进展"要按全量重写**，只发增量会让读卡的人看到残缺计划。
-- **★卡属于父会话，子代理永不持有**：卡绑定**用户正在对话的父会话与其 agent**；**派生的子代理（含可见 dashboard 子与恢复子）拿不到该工具或其提示提醒**，结果回父、由**父**负责进展更新。→ 判据：**多代理并行时只有父能改卡**；让子代理写卡会产生互相覆盖。
-- **★建卡门槛是"至少两个有意义的顺序步骤"**：只为**实质工作**建卡；**问候、快问快答、单步请求不建**；**不得为凑卡编造步骤**；清单是可选的，合格工作可以只用 Markdown、只用计划或两者；已有卡在进展**有意义变化**时更新、被要求时清除。→ 判据：**每个任务都挂卡 = 噪音**；卡的价值在"多步且会变"。
-- **★有已知总量的批量活优先用"实测计数"进度条，绝不编百分比**：格式为 `<progress aria-label="PRs reviewed · 12/30" value="12" max="30">`；**计数只写实测完成数**，且**标签必须说清量的是什么**——"审过的 PR"不是"已合并的 PR"，"跑完的测试"不等于"通过的测试"；**总量未知就用紧凑状态说明**，**不许用经过时间推断完成度**。→ 判据：**百分比是唯一不能靠猜的字段**。
-- **★写失败保留旧计划，通道预览跟随整卡状态**：成功写入返回 **revision 与 completed/total 计数**，并**用完整计划状态更新通道预览**；**失败或阻塞的写入保留上一版计划**，活跃通道预览保留一条**安全失败提示**。→ 判据：**"卡没更新"先看写是否成功**，别当成模型没干活。
-- **★欠一次可见回复时，最多做一次收尾自检；阻塞时把清单换成纯说明卡**：运行**成功保存了未完成清单、随后又给出正常最终回答**时，内置运行时**最多做一次 completion self-check**：复查最新用户指令，继续**可行且已授权**的工作、对账已完成步骤，或**说明具体不能继续的原因**；上一回复已解释过原因则**静默结束、保留原回复**。自检**沿用同一活跃运行的 transcript/权限/时限/已完成工具结果**，**不重放旧动作、不重启原请求**；**纯说明卡替换不会触发自检**，旧的已完成/已清除卡**不会重启闲置工作**。若因明确暂停、待审批或外部依赖无步可走，**把清单换成 Markdown-only 卡**，保留未完成工作、阻塞点、责任方与恢复条件，**不把阻塞步骤标完成、不暗示任务结束**。→ 判据：**"卡还开着"不等于"还要再答一次"**；只有"未完成清单 + 正常回答"这一组合才配一次自检。
-- **提升层**：工作流（状态卡的整卡语义与收尾自检）/ 工具（持久卡与通道预览）/ 可复用 Skill（进度汇报的计数与阻塞表达）。触发词：progress_card、replaces the whole card、sub-agents never receive、at most one completion self-check、never invent percentages、resume condition。
+| 关键词搜索但内置 `web_search` 不可用（402 欠费）/ 要消耗套餐附赠的「联网搜索增强版」额度 | `bailian-mcp`（百炼 `EnhancedSearch` 直连） | 技能 |
+| 调用别人托管的 MCP（百炼 / DashScope Streamable HTTP）、`bl` CLI、MCP 额度与鉴权排障 | `bailian-mcp`（建 server 走 `mcp-builder`） | 技能 |

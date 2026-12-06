@@ -2,7 +2,7 @@
 name: ai-input-enhancement
 description: >-
   WB 统一 AI 信息入口的总架构原则与输入路由：外部信息如何归一进 AI、如何判断价值、如何路由到正确 Skill、隐私与记忆边界。当用户要梳理「统一输入/信息入口/输入增强/WeChatBridge/输入路由/价值判断/聊天增强/任务提取」或 WB 输入层架构，或要新增输入类能力时应用。本技能是编排/元层原则，不替代各引用 Skill 的执行细节，重叠>60% 一律引用不重复建。触发词：统一输入、信息入口、输入增强、WeChatBridge、输入路由、价值判断、聊天增强、任务提取、记忆管理、开源学习、Fast/Deep 执行。
-version: 1.1.0
+version: 1.2.0
 compatibility: WorkBuddy；引用 media/ engineering/ defaults/ agent/ system/ rules/ 下现有 skill（不重复建）
 module: TI
 modules: TI,CI
@@ -174,3 +174,10 @@ modules: TI,CI
 - **判非**：窄串词边界全库 SKILL.md — `structure-mapping` / `one-to-one correspondence` / `alignable differences` / `schema induction` / `analogical` / `inert knowledge` / `systematicity` **全 0 命中**；`Gick` 1 命中在搜索结果引用链（非技能正文）。全库 co-learn 台账 `analogy` 0 / `structure-mapping` 0 / `schema induction` 0。社区词典与教材站不作唯一结论来源。
 
 **提升层**：TI 输入对齐 / KI 经验沉淀 / OI 路由。触发词：关系骨架、结构映射、表面相似、可对齐差异、schema induction、单范例不迁移、检索门槛、路由判据。
+
+## r1112A · 槽位收集用"一次结构化表单回填"，不要用多轮追问（来源：docs.dify.ai/en/guides/workflow/node/template 与 /node/answer 全文，2026-12-05 实拉）
+
+- **★对话流里可渲染 HTML 表单并把结果按 JSON 回传**：`<form data-format="json">`，input 覆盖 text / password / date / time / datetime / select（`data-options='["hello","world"]'`）/ checkbox（`data-tip`），button 带 `data-size` 与 `data-variant`。→ 判据：需要 3 个以上参数时，一次表单比 3 轮追问少 2 次往返，且类型与可选项在提交前就被约束，模型不用再从自由文本里猜。
+- **★Answer 节点在 Chatflow 里是非终态，可插在任意位置多次输出**：模板节点用 Jinja2 把多源变量拼成结构化文本（`{{ loop.index }}`、`default('N/A')`、`replace('\n','\n\n')` 等过滤器）。→ 判据：需要中途回显/确认时，别把流程拆成两个应用；在流程中段插 Answer 输出，后续节点继续跑。
+- **★表单只收"结构化且可校验"的槽位，敏感项不进表单**：password 类型只适合一次性口令，不该承载长期凭据；需要登录态时应走既有会话而不是让用户把密钥贴进对话。→ 判据：表单降低了收集成本，也放大了"用户被诱导输入密钥"的面；凭据类槽位一律走带外授权。
+- **提升层**：工作流（人机信息交换）/ 工具（结构化输入）。触发词：data-format=json、HTML 表单回填、select data-options、Answer 非终态、Jinja2 模板节点、槽位收集、多轮追问。

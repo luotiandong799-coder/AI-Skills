@@ -1,0 +1,26 @@
+# NOTICE — 来源与许可
+
+本技能的方法学本地化自 DSH 插件市场的两个 Apache-2.0 社区插件（PerryLink 家族）：
+
+1. **dsh-legal-clause** v0.2.3 — https://github.com/PerryLink/dsh-legal-clause
+   吸收内容：条款树按行首编号切分（fail-closed）、12 键 playbook 四类映射
+   （风险: confidentiality / liability_limitation / indemnification；
+   控制: termination / assignment / governing_law / dispute_resolution；
+   商务: payment_terms / price_adjustment / intellectual_property；
+   履约: warranty / data_protection）、标题命中权重高于正文、unresolved 显式标注、
+   编号完整性三查（重复 / 顶级跳号 / 乱序）、顶级编号 >5000 只报 E_CLAUSE_NUMBER_RANGE。
+
+2. **dsh-contract-stance** v0.2.14 — https://github.com/PerryLink/dsh-contract-stance
+   吸收内容：CS-001~CS-007 七条台账核对规则、台账材料格式（表头 + 每条款一行）、
+   列名归一（大小写/空格/下划线/连字符不敏感）、依据类型分级封顶
+   （derived-from-principle → warn，institutional-configuration → info，禁 error）、
+   skipped 不静默通过、措辞守卫（不输出定性词）、固定免责声明、
+   「不添加诉讼时效类日期算术规则」的引用纪律（民法典 §188/194/195/196 边界）。
+
+本地化改动（2026-12-06）：
+- 两个插件的方法学合并为单一技能（同一功能位不并列，按 AGENTS.md §0.7）；
+- 检查引擎用零依赖 python 标准库重写（scripts/clause_check.py），不引入上游 cordis/DSH 插件运行时代码；
+- 12 键关键词表扩充中文关键词；台账仅支持 JSON（YAML 由 agent 先行转换）；
+- examples/ 内两个样例文件复制自上游 samples（Apache-2.0，均为合成数据，非真实合同）。
+
+按 Apache-2.0 §4 要求保留上述出处声明。上游 LICENSE 全文见各自仓库。

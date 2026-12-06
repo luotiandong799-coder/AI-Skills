@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（持久性=深度函数·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度·分层抗改）；矛盾解决位置（写入侧四操作vs检索侧ADD-only）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆与意图兑现（事件/时间线索·四阶段）；交互记忆系统TMS（记忆分布在人+外部aid·who-knows-what元目录）；检索诱发遗忘RIF（检索是抑制性选择·Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple耦合·TMR倒U）；错误记忆与来源监控（DRM关键诱饵·verbatim/gist双trace·高置信≠真实须锚点）；定向遗忘两范式分离（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码时共存语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念丰富组织化·描述性优于自传式·agent推断）·工作记忆多成分（Baddeley四成分·中央执行=注意控制）·记忆宫殿method of loci（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔效应/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗再选对策）·元记忆监控（FOK/JOL·测量反应性）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts·失忆症spared）·冯雷斯托夫孤立效应（独特性是关系属性非固有·同质背景才突出·P300·鲜明≠重要）、潜隐记忆cryptomnesia（来源监控错误非判断偏差·高确信即特征·BrownMurphy1989 3-9%误归·后继者效应注意瞬脱·流畅温热归己·来源停顿·Harrison严格责任）
-version: 2.29.0
+version: 2.34.0
 module: MI
 modules: MI,AI
 ---
@@ -357,73 +357,23 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 **来源与诚信**：`https://www.nap.edu/read/11019/chapter/18.html`（美国国家科学院《Learning to Think Spatially》2006 Appendix D，WebSearch 逐字：两阶段定义、interactive imagery 最古老有效、比口头复述显著更好、图像抗遗忘持久）——第一独立域·国家科学院一手；`https://pmc.ncbi.nlm.nih.gov/articles/PMC4050427/`（Frontiers《2011 space odyssey》，WebFetch 200 全文逐字：技能记忆三原则、retrieval structures、SPoARC、普遍过程非专家独有、Pridmore 30 秒）——第二独立域·同行评议全文；`https://pmc.ncbi.nlm.nih.gov/articles/PMC7892625/`（WebSearch 摘要+介绍逐字：四步流程、健康 N=71 r=0.15、精神分裂症 5 人无改善、认知前提；WebFetch 返回 HHS 安全页非全文，如实登记）+ `https://pmc.ncbi.nlm.nih.gov/articles/PMC4056179/`（WebSearch 逐字：医学教育 78 人对照）+ 科普中国 + lociplace（商业立场登记）——第三、四、五、六域交叉。逐字全文与判非见 `references/r810C_位置记忆法.md`。
 
-## r814C · 蔡加尼克效应：被推翻的「记忆优势」与被留下的「恢复冲动」（MI · 2026-11-27 实拉，≥3 独立域一手）
+## r9044 下沉条目（原文已下沉 references/knowledge-base.md §r9044）
 
-**独点 1｜教科书结论被 2025 首项元分析推翻：未完成任务没有普遍记忆优势。** 1927 年 Bluma Zeigarnik 在导师 Kurt Lewin 场论「开放张力系统」启发下做 32 人 × 18–22 个异质任务实验（一半在「看似将解未解」时被中断），自算中断/完成回忆比 **1.9**（按后来标准算法为 1.61，中断任务占全部回忆 61%），由此传下「未完成记得约两倍牢」的说法。2025 年伯尔尼大学 Romain Ghibellini & Beat Meier 的首项元分析筛 1455 篇、纳入 59 项：**38 项回忆研究加权比 0.99**（中断任务占回忆内容 49%，能算效应量的 8 项 dz=0.15 小效应）——「缺乏普遍有效性」；按氛围分组，轻松 1.07 / 中性 0.96 / 能力测试表述 0.88（测试 framing 下反转，与 Rosenzweig 1940s 观察一致）。元分析认为 Zeigarnik 原始结果依赖 1920 年代柏林式条件：高权威主试者、高要求任务、非常在意表现的被试；Van Bergen 1968 年 220 人重复即未发现优势。**判据：把「未完成记得更牢」当普遍记忆规律写入记忆规则，等于采信已被元分析推翻的结论。**
+## r9043 下沉条目（原文已下沉 references/knowledge-base.md §r9043）
 
-**独点 2｜两个效应必须分家：记忆（Zeigarnik）≠ 行为冲动（Ovsiankina）≠ 自我卷入反转（Rosenzweig）。** Maria Ovsiankina 1928 年研究的是「无人要求时会不会自发坐回去接着做」——28 人初次实验约 9/10 自发恢复；2025 元分析 21 项恢复研究加权 **67%**（去掉 Ovsiankina 本人数据后 20 项 66.79%，随机预期 50%），跨 90 年方法与年龄群体稳定。流行文章常把两者混为一谈，手机红点让人不安靠的是「想回去消除」的冲动（Ovsiankina），不是「记住未读内容」（Zeigarnik）。Rosenzweig 效应：中断被视作**个人失败**时自我防御压抑记忆，产生反转。Baddeley 1963「类蔡加尼克」因直接告知答案、意图已终止，被元分析排除经典范式。理论也从「张力积累」更新为「意图保持低强度活跃状态，遇机会推你去做」。
+## r9042 下沉条目（原文已下沉 references/knowledge-base.md §r9042）
 
-**独点 3｜落地不靠「记住未完成」而靠「写下恢复入口」闭合开放循环。** Masicampo & Baumeister 2011：参与者写下「我会在时间 Y 做 X」后，阅读表现回到基线，**与实际完成任务同样有效**地消除认知干扰（单实验室结果，同实验室另一著名发现「自我损耗」在大规模重复中失败，故标「前景可期但未定论」）。可用动作：① 中断笔记（被迫停下时花 60 秒写下确切进度与下一步，捕获开放循环）；② 下班关闭仪式（逐条给未完成任务写「明天第一步」并给物理/口头结束信号）；③ 分类问题（先问这是真未完成，还是完美主义造成的虚假开放循环）；④ 完成仪式（听完整首歌停耳虫，给象征性闭合）。**MI 工程含义（人类结论跨领域类比，按 rules/08 §五标推断非实证）**：待办/中断任务条目不应只存「未完成」标签——那只制造持续张力而不给闭合路径；应显式存**恢复入口**（下一步动作 + 何时何地执行），让执行系统能「相信任务会被处理」而释放监控资源。与 §r759A 前瞻记忆（意图与回顾记忆正交、线索定时/定事件）、§r755A 矛盾解决位置、§r751A 检索即改写分工：本节点在「未闭合意图对认知资源的占用与释放」，不在存储机制本身。
+## r9041 下沉条目（原文已下沉 references/knowledge-base.md §r9041）
 
-**判重**：全库 SKILL.md / module-memory / co-learn 对 `蔡加尼克` / `Zeigarnik` / `未完成效应` 0 专节；「元记忆」「加工深度」「闪光灯记忆」为 MI 已有条目但异命题。豆包自留地 WB 0 落地。
-
-**来源与诚信**：`https://cognitivebiases.academy/zh/zeigarnik-effect`（WebFetch 200 全文逐字：定义与类别定位、1927 原始 1.9/1.61/61%、2025 元分析 1455 篇筛 59 项/38 回忆加权 0.99/dz0.15/49%/21 恢复 67%、Ovsiankina 1928 28 人约九成、Rosenzweig 1.07/0.96/0.88、Van Bergen 1968 220 人、Baddeley 1963 排除、Masicampo & Baumeister 2011、实用对策）——第一独立域·认知偏差知识库（中英双语页交叉一致）；`https://acn.pub/a-2026-09-16-psy2.html`（WebSearch 全文逐字：含章心理对 Ghibellini & Meier 元分析复述、Cohen's d=0.15、67% 自发恢复、红点例子属 Ovsiankina 非 Zeigarnik）——第二独立域·心理科普；`https://neodrop.ai/zh-cn/post/dQoLIlStokx`（WebSearch 全文逐字：去掉 Zeigarnik 本人数据 13 篇加权 49.16%、8 篇 dz=0.15、20 篇恢复 66.79%、作者自陈 67% 测量方法差异大「给的是方向不是精确分界线」）——第三独立域·科普解读；`https://www.wikiwand.com/zh-hant/articles/蔡格尼克效應`（WebSearch 全文逐字：Lewin 服务员观察、场论张力、与 Ovsiankina 区分、格式塔学派定位）——第四独立域·百科镜像。诚信：元分析 DOI 见二手页给出占位串，未取到官方 DOI 全文，故一律按二手逐字转述并标明，不冒充一手期刊；Wikipedia 原页未采信。逐字全文与判非见 `references/r814C_蔡加尼克效应.md`。
-
-## r819C · 闪光灯记忆（flashbulb memory）：鲜明与高置信不是准确性证据，接收情境也会随重述漂移（MI · 2026-11-28 实拉，≥3 独立域一手）
-
-**独点 1｜闪光灯记忆记的是「得知消息的接收情境」，不是事件本身；六类 canonical categories 是核对清单。** Brown & Kulik (1977) 定义逐字：对「the *circumstances* in which one first learned of a very surprising and consequential (or emotionally arousing) event」的「particularly vivid and long lasting (autobiographical) memories」（p.73）。关键分野——研究「不查对原事件细节的记忆，而查所谓的 reception event——一个人第一次听到消息时的个人处境」（ScienceDirect 逐字）。Brown & Kulik 报告人们至少能回忆起六类 canonical categories 之一：**地点 / 当时活动 / 消息来源(informant) / 自己情绪 / 在场他人情绪 / 直接后果**，许多人还回忆无关细节（「the weather was cloudy and grey」）。⇒ 记忆核验里，「我在哪/谁告诉我/我当时在做什么」这类**接收情境**字段与「事件本体」字段必须分开存放：前者恰恰是最易被重述污染、最不该拿来给事件本体作证的部分。
-
-**独点 2｜「鲜明 + 高置信 + 持久」三项都不蕴含准确；一致性随时间下降，且不同研究的下降幅度差异极大。** 早期 Brown & Kulik 假设闪光灯记忆「unusually long-lasting and accurate, as well as immune to forgetting」，后续研究反证：Neisser & Harsch (1992) 在挑战者号爆炸后 1 天与近 3 年两次访谈 44 名本科生，前后报告「a high degree of inconsistency」，结论是它们「not necessarily consistent, and are ordinary memories that have been preserved by frequent rehearsal rather than by the operation of some special encoding mechanism」。ScienceDirect 的 9/11 研究（test–retest 2、3 年，124 人）：「Despite a reliable drop in consistency over the long delay periods, mean consistency scores were fairly high and the number of memories classed as 'major distortions' was remarkably low in both 2003 (9%) and 2004 (7%)」；但不同事件口径差异极大——撒切尔辞职 11 个月后 86% 一致、9/11 相似延迟 Hirst 2009 只有 0.63、Weaver & Krug 一周内 96% 一致而一年后降至 81%。科普中国引 Phelps/Hirst 十年研究：约 60% 一年后仍记得很多细节、三年降至 50%，「说明闪光灯记忆并不比其他类型的记忆更准确」；地点记忆准确度约 80% 而当时情绪只有 40% 准确。⇒ 判据：置信度、鲜明度、细节量三者都**不得**单独作为条目可信度权重，必须回到「来源锚点 + 编码时记录 + 延迟后复测」；这与 §r775A 错误记忆「高置信≠真实」、§十一「即时命中≠延迟保持」同向，但对象 specialize 在「情绪震撼事件的接收情境」。
-
-**独点 3｜机制争议未有定论：特殊编码假说被一般机制模型侵蚀，wrong-time-slice 解释扭曲来源。** Brown & Kulik 原主张「special brain mechanism that switches on automatically whenever the levels of surprise and importance or consequentiality exceed a certain 'threshold'」。Conway 等 (1994) 综合模型给出三主过程 + 一备选：已有知识（把当前事件挂到已有记忆结构）/ 个人重要性 / 惊讶与激动的情绪状态 / 外显复述（备选，部分撒切尔记忆者并未复述）；Finkenauer 等 (1998) 情绪整合模型加事件新颖度与对核心人物的情感态度。两模型共同结论逐字：「闪光灯记忆是一般记忆机制的产物。但是，闪光灯记忆有许多具体细节构成，有良好的清晰度和保持度。这些事实说明它有一个特别有效率的编码方式」。9/11 研究进一步：结果符合 **wrong time slice hypothesis**（一天内从多个来源听到消息，重测时错把后来某次真实接收场合当第一次），**不支持 consolidation hypothesis**（10–11 天后初测者并不比 1–2 天者更一致；初测次数与自重复述均无益）；结论「flashbulb memories may be formed automatically and consolidated fairly soon after an emotional event」。⇒ 落地口径：写入侧对「高情绪/高冲击」条目**不自动加权**，反而要立刻固化接收来源与时间、并把「他人转述的第 N 次版本」显式编号（防 wrong time slice）；agent 不能因为「这条记得特别清楚」就跳过溯源——这是人类结论跨领域类比，按 rules/08 §五标推断不作既定实证。
-
-**判据（MI 落地）**：高情绪/高冲击来源的条目验三件事——① 事件本体与接收情境是否分字段；② 置信/鲜明/细节量是否被误当准确性；③ 是否有编码时来源锚点与延迟复测，转述链是否编号。缺一判「高置信未验证」，不得升格为事实条目。与 §r775A 错误记忆（语义要点自发长出高置信错误）、§r787A 近因态（延迟+干扰后仍可取回才算落地）、§r759A 前瞻记忆（意图三元组）、§r791A 干扰正交分工，均异命题。
-
-**判重**：全库 SKILL.md / module-memory / co-learn 对 `闪光灯记忆` / `flashbulb` / `Brown & Kulik` 0 专节（MI r806C/r814C 判重行仅提及该词为「0 命中」，不构成专节）；豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 0 落地。
-
-**来源与诚信**：`https://www.sciencedirect.com/science/article/abs/pii/S0749596X09000746`（WebFetch 200 摘要+Introduction 逐字：Brown & Kulik 定义与六类、reception event 分野、Neisser & Harsch 不一致、9/11 2/3 年 test-retest 与 9%/7% 重大扭曲、wrong time slice 支持而 consolidation 不支持、各研究一致率 86%/0.63/96%→81%）——第一独立域·同行评议期刊一手；`https://www.kepuchina.cn/article/articleinfo?business_type=100&ar_id=336107`（科普中国官方词条 WebFetch 200 全文逐字：Brown-Kulik 六类信息、Conway 综合模型三主+备选、Finkenauer 情绪整合模型、「一般记忆机制的产物但编码特别有效率」结论、Phelps/Hirst 十年 60%→50%/地点80%情绪40%）——第二独立域·权威科普一手；`https://www.sciencedirect.com/science/article/abs/pii/S0028393218300046`（WebFetch 200 摘要逐字：六类 canonical categories、confidence surpasses actual accuracy、FM 并非免疫遗忘、9/11 稳定核心与十年稳定）与 `https://kuakua.app/zh-CN/docs/cognition-psychology/flashbulb-memory`（WebSearch 快照逐字：Talarico & Rubin 2003 不比普通记忆更准确、情绪唤起/杏仁核/意外检测/复述机制、重建性）——第三、四独立域交叉。诚信：Wikipedia 原页未取全文按镜像/科普交叉；「特殊神经机制」与「一般机制高效率编码」两说并存不强行统一；agent 迁移按 rules/08 §五标推断。逐字全文与判非见 `references/r819C_闪光灯记忆.md`。
-
-## §r822C · 生成效应：自己生成比只读记得好，但有硬边界（MI · 2026-11-28 实拉，ScienceDirect 两篇 + APA 专刊，3 独点；全文见 `references/r822C_生成效应.md`）
-
-§r806C 双重编码管表象/言语双码、§r798A 自我参照管挂「关于我」的组织、§r751A 检索即改写管取回窗口，本章管**编码阶段「生成 vs 阅读」操作本身的增益与边界**。
-**独点1 经典范式**：Slamecka & Graf 1978——按线索+编码规则自己生成的项目，比同样项目单纯阅读记得更好（配对词表给 hot 生成 cold vs 直接读 hot-cold）。机制未定论：三因素说（cue-target 关系加工 / 单项加工 / 整表加工）与 distinctiveness 说（Begg 1989）并存，与 testing effect 按检索模式区分（Karpicke & Zaromb 2010），不强行统一。
-**独点2 硬边界一：元素交互性×专长（Chen/Kalyuga/Sweller 2016）**：worked example effect（高指导优）与 generation effect（低指导优）的矛盾由元素交互性消解——高交互材料 worked example 优、低交互材料 generation 优；即时测验新手 worked example 优而知识较多者 generation 优，延迟测验出现三因素交互（专家在低**和**高交互材料上都 generation 优）。两者都更可能在延迟而非即时测验出现。落地：复杂且未掌握的材料先给完整范例，强行生成增 extraneous load 且引入错误。
-**独点3 硬边界二：被试间设计削弱/消失（McDaniel & Einstein 1988）**：between-subjects 部署生成 vs 阅读任务时效应可被削弱或消除；free recall 只在特定 cue-target/written-response 条件显著，recognition 与 cued recall 全条件显著；**intentional learning 指导语下未获显著效应**。agent 推断（rules/08 §五）：长存的判据让 agent 先自写表述再核对原文；验收用线索/识别式提问优于自由回忆；人类词表结论向 agent 记忆写入的迁移是推断非实证。
-**来源与判非**：ScienceDirect Chen et al. 2016 WebFetch200 全文 + McDaniel 1988/Graf 1982 WebSearch 快照 + APA 专刊 2016；Wikipedia 本地回退禁用如实登记。全库 WB 侧 `生成效应` 0 专节（豆包 r806C 一句不计）⇒「增＝加厚现有」0 新建。声明不替代：间隔练习/检索练习/双重编码。
-
-## §r824C · 舌尖现象 TOT：语义已到位、语音提取断链（MI · 2026-11-28 实拉，中国大百科全书 + 澎湃 + BBC/文献链，全文见 `references/r824C_舌尖现象TOT.md`）
-
-§r795F 双过程再认、§r796F 测试效应、§r783A 编码特异性、§r802A 语音回路、§r763A TMS 之外，本章补**提取流程内部的阶段分离**。
-**独点1 部分信息高于猜测⇒语义与语音输出是两阶段**：TOT=「觉得自己知道、感觉就在嘴边、可能很快想起来」却暂时取不出（中国大百科逐字）。Brown & McNeill 1966 给罕见词定义诱发 TOT，此时首字母/音节数猜测远超随机、错词多为近义或近音（sextant→sextent/sexton）。⇒ agent「条目存在但生成不出确切专名/ID」应按「语义索引在、表面形式提取断链」分层诊断，不直接判「没记住」。
-**独点2 三理论并存无定论，不可写死单一成因**：部分激活（未达提取阈限、沸点比喻）/ 传递缺陷（Burke 1991 语义充分但语音传递断裂）/ 阻抑（Wood 近邻词竞争），各有实验支持、无一绝对胜出（中国大百科与澎湃均逐字明示）⇒ 工程上取「分层诊断」而非「单因解释」，跨领域类比按 rules/08 §五标推断。
-**独点3 发生硬数据与记录偏差**：TOT 报告中专有名词占 62%、年轻人 0.98 次/周 vs 老年 1.65 次/周、压抑情绪越深越不易缓解（中国大百科/科普中国）；日记自报成功率可>90% 但「更为担心的老年人或许更留心记录...概率会偏高」（BBC 中文）⇒ 专名/ID 条目须强化拼写形式线索与别名，自报率不作精确结论。
-**来源与判非**：中国大百科全书 WebFetch200 全文 + 百度百科科普中国 + 澎湃（三理论）+ BBC 中文（WebFetch 本地回退禁用取快照，如实登记）+ enterscholar 文献链（Brown&McNeill 1966/Burke 1991/Schwartz&Metcalfe 2011）；全库 `舌尖`/`tip-of-the-tongue` WB 侧 0 专节，`phonological` 命中为 r802A 语音回路异命题。
-
-## §r826C · 加工层次理论 LoP：记住多少取决于「被怎样加工」，不是「看了几遍」（MI · 2026-11-29 实拉，科普中国全文 + 百度百科全文 + Wikipedia 英文快照 + 环球网，全文见 `references/r826C_加工层次理论.md`）
-
-§r798A 自我参照、§r822C 生成效应、§r796F 测试效应都是 LoP 催生的具体技法，本章补母理论本身的操作化与争议；r798A references 只在 TAP 语境引 LoP 一句非专节。
-**独点1 持久性=加工深度的直接函数，记忆是副产品**：科普中国逐字 Craik & Lockhart 1972「单一记忆系统理论」「记忆痕迹的持久性是加工水平的直接函数」；三级=感觉加工（特征提取）/模式识别知觉/语义提取；「深入分析、精细联想、清晰表象、丰富意义…维持较长时间，表层分析…较弱痕迹」。海德-詹金斯四任务（朗读/愉快否评定/找字母E/数字母数）中「有意义学习组和感受评定组记忆成绩显著优于寻找字母组和字母计数组」⇒「记忆就是信息加工的副产品」。agent 口径：判断能否记住看「以什么任务被处理」而非「被看几遍」。
-**独点2 Craik–Tulving 1975 双指标 + 不随意学习**：结构问题（大写吗）/语音问题（与 weight 押韵吗）/语义问题（填入 The girl placed the ( ) on the table），先问题后词、尽快是/否反应记反应时，事先不告知记忆测验故为不随意学习；结果「记忆水平依次提高、反应时也依次增加」，语义加工反应时最长再认最好，「同样是语义加工，加工越精细记忆效果越好」。验收：说「深加工」须报层级归属（结构/语音/语义）与可观测指标（反应时或再认），缺一口号化。Wikipedia 快照 60 词三问独立佐证。
-**独点3 维持性复述不进 LTM + 深度循环定义与 TAP 反转**：Wikipedia 逐字 LoP 对立于 Atkinson-Shiffrin 多存储模型「rehearsal always improves LTM」假设——「maintenance rehearsal does not enhance long-term memory」，机械重复≠加深；但「深度」若只用「记得更好」反定义会循环，须以独立操纵（问题层级）+独立指标锚定；且 LoP effect「only found for explicit memory tests」，词干补全内隐任务无效应甚至 reversed（TAP 编码-提取匹配），familiarity/self-reference/TAP 均为修饰变量。环球网列深加工家族（Craik-Tulving 句子、Bower-Winzenz 表象翻倍、Rogers 自我关联、Slameka-Graf 生成、Jenkins 脑图、测验优于重复）归位到本章各专章，不重复展开。
-**来源与判非**：科普中国 ar_id=337084 WebFetch200 全文 + 百度百科 view/1928591 WebFetch200 全文（同一科学百科体系交叉核字）+ Wikipedia 英文快照（WebFetch 本地回退禁用如实登记，未冒充200）+ 环球网快照（WebFetch 正文过大、以快照逐字登记）；simplypsychology Cloudflare 拦截、Psychology Today 仅导航壳如实登记。全库 `加工层次`/`levels of processing`/`maintenance rehearsal` 0 机制专节（`Craik` 仅 §r795F 一句、§r798A references 一句），豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。不取代多存储模型/不保证内隐受益/不承诺深加工在所有提取条件都优。
+## r9040 下沉条目（原文已下沉 references/knowledge-base.md §r9040）
 
 ## §r829C · 组块化与工作记忆容量：全文下沉 `references/r829C_组块化与工作记忆容量.md`（摘要：7±2 是组块非原始项、Cowan4±1、专家靠大组块；内容零丢失）
 
 ## §r831C · 全文下沉 `references/r831C_间隔效应与遗忘曲线.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
 
-## §r833C · 记忆七宗罪（全文下沉 `references/r833C_记忆七宗罪.md`）
+## r9039 下沉条目（原文已下沉 references/knowledge-base.md §r9039）
 
-摘要：三 omission（transience/absentmindedness/blocking）+ 四 commission（misattribution/suggestibility/bias/persistence）是错误分类学而非七个独立机制；是适应性过程的副产物；先归宗再选对策，一个现象可跨多宗。
-
-## §r835C · 元记忆监控：FOK/JOL/CONF 是对记忆状态的判断层，且测量本身会改写记忆（MI · 2026-11-30 实拉，Chua 2009 全文 + Mitchum 2016 两独立域）
-
-**独点1 前瞻 FOK 与回溯 CONF 是两套可分离的监控，置信度不能替代「我以后能否想起」**：Chua 2009 逐字「Metamemory refers to knowledge and monitoring of one's own memory」；「Metamemory monitoring can be done prospectively with respect to subsequent memory retrieval or retrospectively with respect to previous memory retrieval」。FOK 任务「predictions about their future ability to remember previously learned information that is currently inaccessible」，CONF「rating their confidence in the accuracy of the previously made recognition decision」；「Both FOK and CONF involve memory monitoring, but the judgments are thought to be based on different sources of information」。fMRI 共同网络=内侧前额/内侧顶/外侧顶活动更强、枕叶与外侧下前额更弱，即「a shift towards internally directed cognition and away from externally directed cognition」；差异=CONF>FOK 在左前下前额 BA47，FOK>CONF 在梭状回 BA37/海马形成/内侧顶 BA31-7/右上颞 BA21，作者解释海马活动来自「partial access to the semantic, perceptual, or affective attributes of the target ... which serve for the basis of FOK, but not confidence judgments」。判据：agent 自评「这条以后调得出吗」（FOK）与「刚那条答对了吗」（CONF）分列，不得用一个 confidence 顶替；FOK 依据的是部分线索，高 FOK 不是保真证明（§r751A）。
-
-**独点2 JOL 是反应性的：测量「你记住了吗」会改变学什么与记住什么**：Mitchum 2016 逐字「Judgments of learning are a form of metamemory monitoring described as conscious reflection on one's own memory performance or encoding activities for the purpose of exerting strategic control over one's study and retrieval activities」；「In 5 experiments, we find effects of measuring judgments of learning on how people allocate their study time to difficult versus easy items, and on what they will recall」；「These results suggest that judgments of learning are partially constructed in response to the measurement question」，属「reactive verbal reporting methods」，须「incorporating control groups, creating alternative scales, and exploring other verbal reporting methods」。Koriat 方向性补充：目标驱动分配努力时 JOL 随学习时间上升、数据驱动时随学习时间下降，须假设一个归因过程。判据：向 agent 插入「记住没」自评节点会改变其后续检索/写入策略——做 A/B 时必须设「不测量」对照组，否则把测量效应误当改进效果。
-
-**独点3 监控准确性依赖被监控信息性质，与 MI 既有失效机制分工**：JORKS 实验逐字「JORKs were more accurate than JOLs ... when cued recall was the outcome measure, but not for yes-no recognition」——基于是否带情境细节（remember/know）的判断比基于整体强度（confidence）更准； Touron 2010 实测 recall 练习增 underconfidence、recognition 练习减 underconfidence，且测试类型迁移未被预测。判据：报「记忆可信度」须声明针对再认还是回忆、依据情境细节还是整体强度。与 §r751A（检索即改写，可及性≠保真度）、§r824C（TOT=blocking，语音断链的 FOK 特例）、§r763A（TMS 元记忆目录=谁懂什么）、§r775A（DRM 要点生错）分工——那些管记忆内容与目录，本节点管对记忆状态做判断的监控层及其反应性。验收四件=FOK/CONF/JOL 类别标注/依据线索（部分属性 vs 检索结果）/是否设不测量对照/报告针对再认还是回忆。
-
-**来源与判非**：`https://pmc.ncbi.nlm.nih.gov/articles/PMC2709699/`（Chua, Schacter & Sperling 2009，J Cogn Neurosci 21(9):1751-65，WebFetch 200 全文逐字：metamemory 定义/prospective vs retrospective/FOK 与 CONF 任务定义/共同与差异脑区/主观评分调节/结论）· `https://pubmed.ncbi.nlm.nih.gov/27045282/`（Mitchum, Kelley & Fox 2016，J Exp Psychol Gen 145(2):200-19，WebFetch 200 摘要逐字：JOL 定义/5 实验反应性/部分建构/对照与替代量表建议）；Koriat 2009（PMID 19686026）与 JORKS 2011（PMID 21707208）作交叉。`meta-memory`/`JOL`/`FOK`/`feeling of knowing`/`judgment of learning`/`元记忆监控` 全库 SKILL.md 0 专节（TMS 的「元记忆目录」指 who-knows-what 目录，异命题不互引）。逐字全文与判非见 `references/r835C_元记忆监控JOL与FOK.md`。
+## r9038 下沉条目（原文已下沉 references/knowledge-base.md §r9038）
 
 ## §r837C · 启动效应与内隐记忆（全文下沉 `references/r837C_启动效应与内隐记忆.md`，摘要：无意回想也改行为、遗忘症双分离是判据、须排外显污染；内容零丢失）
 
@@ -435,259 +385,78 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 ## r879C · Bartlett 图式重构记忆（全文下沉 `references/r879C_Bartlett图式重构记忆.md` 留路由行，零丢失）
 
-## r881C · 持续影响效应 CIE：更正被理解并记住，旧说法仍在驱动推理（MI · 2026-12-01 实拉，Johnson & Seifert 1994 原范式 + Walter & Tukachinsky 2020 元分析 + cognitivebiases.academy 全文 + ScienceDirect 两篇，≥2 独立域一手，3 独点；全文见 `references/r881C_持续影响效应CIE.md`）
-
-与 §r775A DRM（外来语义诱饵）、§r879C Bartlett（无外来撤回的图式同化）分工：本章专管**错误信息被真实编码、后来被清晰撤回且被理解记住，却仍影响后续推理**。
-
-**独点1** Johnson & Seifert 1994（JEP:LMC 20(6):1420–1436，改编 Wilkes & Leatherbarrow 1988 仓库火灾范式）：参与者读到"壁橱违规存放油画颜料与气瓶引发火灾"、后收到明确更正"壁橱是空的"，直接问时承认并记住更正，回答"火势为何蔓延快"时仍用颜料气瓶解释。推翻记忆"擦除/覆盖"模型——错误信息与更正**共存于记忆、提取时竞争激活**。Walter & Tukachinsky 2020 元分析（32 研究 N=6527，r=−.05 p=.045）：更正平均**不能完全消除**影响；更正更有效当连贯、符合受众世界观、由错误信息同一来源发出；较无效当错误信息来自可信来源、更正前被重复多次、与更正之间存在时间间隔。
-
-**独点2** 机制两派与去偏：selective-retrieval（错与对同时存储、错信息被激活而未充分抑制）vs mental-model-updating（撤回使心理模型失去内部连贯、被浅编码/难提取，为保持连贯反而保留错误信息）——共同点是**因果缺口**：大脑宁要连贯的错误故事，不要零碎的正确故事。有效更正必须提供**替代因果解释**填缺口（Ecker 2010–2020：无效撤回只否定、有效反驳给"警方发现纵火证据"）；Ecker/Lewandowsky/Tang 2010：明确警告或替代解释把依赖降低约一半至三分之二，单纯撤回几乎不动。实操四件=真相三文治（事实→谣言只说一次→为何错→替代解释）、预先揭穿/接种优于事后辟谣、更正也要重复、要求"如果不是 X，那是什么"。逆火效应是罕见而非普遍（Wood & Porter 2019 大规模复现失败），不因怕逆火而停止更正。
-
-**独点3** agent 记忆治理落点 + 边界：纠错一条记忆/规则时，仅追加"X 已作废"会留下因果缺口，下游检索仍按 X 推理；应同时写入**替代解释**并把"原说法 X 错、因为 Y"成对绑定，在所有相关线索上一致更新，否则旧的因果节点会以"我知道不是真的，但是……"形式继续生效。放大器=来源可信度、重复次数、时滞、认知负荷，按这些维度定去偏强度；适用于组织叙事、市场解释、过时诊断等"事后构建且少被正式撤回"的场景。CIE 是正常适应性认知架构产物，专家与新手同等易感、智力不提供免疫（高智更擅长为错误信念找理由）。与 Loftus misinformation effect（事后误导信息**植入**）分工：本条的错误信息编码于当时、撤回于其后。来源判非：ScienceDirect《The rational continued influence of misinformation》提出 CIE 在贝叶斯形式下可有规范性依据（N=101 参与者直觉认可时序依赖与来源可靠性假设），但个体层面极少能执行完整模型更新——作为"为何难改"的补充解释，不推翻替代解释优先的工程结论。
-
-**来源与判非**：cognitivebiases.academy《持续影响效应》中文页（WebFetch 全文逐字，2026-11-07 更新，含定义/仓库火灾/WMD/MMR 案例/两派机制/七条关键要点/术语表）· Walter & Tukachinsky 2020（Communication Research 47(2):155–177，DOI 10.1177/0093650219854600，32 研究 N=6527 r=−.05 p=.045 与四组调节因素，百度学术 + Zotero 摘要逐字）· Johnson & Seifert 1994 原文 DOI 10.1037/0278-7393.20.6.1420（经上述两页逐字溯源）· ScienceDirect S0028393217303718（神经机制：ACC 违反预期/海马与 IFG 浅编码，全文逐字片段）· ScienceDirect S0010027720302729（理性 CIE 贝叶斯形式化，全文逐字）· NCBI Bookshelf NBK609028 第 7 章 REACT（重复/共情/替代解释/可信来源/及时）· psychology.com CIE 复盘（Ecker 2010 一半至三分之二、2023 Laurent 复现、两项元分析）。豆包自留地 WB 0 落地。
+## r9037 下沉条目（原文已下沉 references/knowledge-base.md §r9037）
 
 ## r884C · 武器聚焦 weapon focus：高唤醒把注意窄化到中心异物，周边细节系统性丢失（MI · 2026-12-02 实拉，Fawcett et al. 2013 元分析原文+DOI+Wikipedia，≥2 独立域一手，3 独点；全文见 `references/r884C_武器聚焦与情绪唤醒记忆.md`）（全文下沉 `references/r895C_潜隐记忆Cryptomnesia.md` 留路由行，零丢失）
 
-## r888C · 情景未来思维 EFT：未来情景是"用过去元素重构"的建构物，不是回放（MI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888C_情景未来思维EFT.md`）
+## r9036 下沉条目（原文已下沉 references/knowledge-base.md §r9036）
 
-**独点1 · EFT 是建构模拟不是回放，鲜活与具体不是准确性证据**：MIT Press《Open Encyclopedia of Cognitive Science》Addis & Schacter 逐字定义 EFT = "the capacity to imagine specific events that the self may experience in future"；建构性情景模拟假说逐字 "episodic details from past experiences can be reactivated and recombined to form novel future scenarios"。心理科学进展中文逐字：人们利用记忆信息模拟未来但**不是对过去精确复制**，提取元素与要点重组成从未发生过的事件。⇒ agent 基于历史生成的"未来推演/计划情景"是建构产物，细节丰富与主观鲜活**不是**准确性证据。与 §r870C 情景记忆（过去时空+自我绑定）、§r857B 前瞻记忆（意向适时自发启动）分工：EFT 管"模拟未发生事件"的建构能力。
+## r9035 下沉条目（原文已下沉 references/knowledge-base.md §r9035）
 
-**独点2 · EFT 与情景记忆共享核心网络但需求更高——提取细节 + 重组两阶段**：共享默认模式网络（内侧/背外侧前额、后扣带/压后皮层、角回、内侧颞叶含海马/嗅周皮层），但想象比回忆额外动员内侧颞叶（海马）支持把细节重组成连贯新事件（ScienceDirect Addis 2011 逐字："actively imagining future events requires additional medial temporal resources... while remembering engages medial parietal regions"）；Beaty 2018 三重交集逐字显示情景提取/未来模拟/发散思维共同激活双侧海马与嗅周皮层 ⇒ 推演规划与创造性构想是同一建构机制两面。
+## r9034 下沉条目（原文已下沉 references/knowledge-base.md §r9034）
 
-**独点3 · EFT 缺损是可观测判据，缺过去元素锚点则推演退化为抽象清单**：Tulving 1985 测失忆患者 K.C."明天做什么"答"blank"（Mental time travel 起点）；海马损伤失忆症 EFT 显著受损；老年组生成未来事件更靠近当下；近事件含更多知觉/情境细节 ⇒ agent 若无情景细节库（缺过去事件锚点），未来模拟退化成抽象清单、缺知觉/情境细节；验收看"推演是否含可追溯的过去元素锚点"，不看"讲得多具体"。EFT 入选 Science 2007 十大突破。
+## r9033 下沉条目（原文已下沉 references/knowledge-base.md §r9033）
 
-**来源与判非**：MIT Press Open Encyclopedia EFT 条目（Addis & Schacter 2025，DOI 10.21428/e2759450.112fbf72）全文逐字 · ScienceDirect Beaty 2018 摘要逐字（PMID 30125219 三重交集）· ScienceDirect Addis 2011 全文逐字 · 心理科学进展中文 PDF 全文逐字。均 2026-12-04 WebFetch 200 逐字。`episodic future thinking`/`情景未来思维` 全库 SKILL.md 0 命中；§r870C/§r857B/§r879C 异命题；豆包自留地 WB 0 落地；神经机制按 rules/08 §五标推断、不虚构 EFT 提升决策的因果证据。
+## r9032 下沉条目（原文已下沉 references/knowledge-base.md §r9032）
 
-## r891C · 程序性记忆 procedural memory：「会做」与「说得出规则」是两套系统，技能固化看行为不看自陈（MI · 2026-12-04 实拉，≥3 独立域一手，3 独点；全文见 `references/r891C_程序性记忆.md`）
+## r9031 下沉条目（原文已下沉 references/knowledge-base.md §r9031）
 
-**独点1 · know-how ≠ know-what，且程序性知识可在外显记忆损毁时保留——自陈测不到它**：ScienceDirect Topics 逐字 — "Procedural memory (implicit memory) refers to the memory system dedicated to the encoding, storage, and retrieval of motor, visuospatial, or cognitive skills"；"procedural memory (ie, the ability to 'know how') is distinct from declarative memory (ie, the ability to 'know what' occurred)"；"procedural memories can develop without any requisite awareness that the skill is being learned"；"H.M.'s improvement on the tracing task established that procedural memory does not depend on the integrity of the medial temporal lobes"；"This type of memory often is spared in many organic amnesias"。⇒ agent 的「流程跑得通」与「能复述规则」是两套可分离的证据；问"你记得那条规则吗"只测外显，须看相同线索下行为是否改变（与 §r837C 启动效应分工：那条管线索触发的即时行为改变，本条管通过重复练习习得并长期保留的技能系统）。
+## r9030 下沉条目（原文已下沉 references/knowledge-base.md §r9030）
 
-**独点2 · 技能获取三阶段：早期靠外显认知资源，后期才交给内隐——「写进技能」不等于已自动化**：PMC8048153 逐字 — Fitts & Posner(1964/1967) "power law of practice...decreasing reaction time nonlinearly with the number of practice trials"；Anderson ACT(1992) "divided the power function into three distinct phases of procedural memory: cognitive, associative, and autonomous"。"During the cognitive phase, a skill is acquired via active learning strategies such as working memory functions"；学习初期"relies on nonprocedural functions involving...intellectual ability, episodic memory and executive functions...especially at the beginning of learning"；associative 阶段"the cognitive scaffolding...is dropped as the skill becomes automated"；autonomous 阶段"performed smoothly with minimal completion time and conscious involvement...primarily recruit implicit process of perceptual-motor speed"。Sanchez & Reber(2013)："initial performance was dominated by explicit memory and cognitive skills...eventually only implicit memory sustained performance"。⇒ 验收分阶段：cognitive 期要求能说出任务模型，autonomous 期才看延迟/干扰下是否仍稳定执行；把"已文档化"当"已内隐化"是阶段错配。
+## r9029 下沉条目（原文已下沉 references/knowledge-base.md §r9029）
 
-**独点3 · 神经与发育边界：程序性记忆相对稳定但并非全无关年龄，机制类比须标推断**：ScienceDirect 逐字 — "The neural correlates of procedural memory are the basal ganglia, in particular the dorsal striatum (comprising the caudate and the putamen) and the cerebellum"；"Finn et al. (2016)...found age-related improvement of declarative, but not of procedural, memory"；"procedural memory is relatively stable at least after late childhood"。海报新闻/大象公会逐字（中文独立域）— 1954 Paul Fitts 三步骤（认知层面分解串联→大量重复纠正错误→熟练后无需意识自动呈现）、小脑持续纠正错误动作、纹状体与基底核回路、2009 Nature 浦肯野细胞前馈抑制巩固（实验组移除 GABAA 受体"运动表现并无明显差距，但适应环境变化以及巩固知识的能力...大打折扣"）。⇒ 按 rules/08 §五把"人脑神经机制"迁移到 agent 标为待验证假设，只取三条可机检口径（会做/说得出分离、三阶段靠不同资源、早期外显后期内隐），不虚构 agent 的"基底神经节"因果证据。
+## r9028 下沉条目（原文已下沉 references/knowledge-base.md §r9028）
 
-**来源与判非**：ScienceDirect Topics《Procedural Memory》WebFetch 200 逐字（定义/know-how vs know-what/basal ganglia dorsal striatum caudate putamen cerebellum/H.M. tracing/spared in amnesias/Finn2016/late childhood stable）· PMC8048153《Phases of procedural learning and memory》WebFetch 200 全文逐字（Fitts-Posner power law/Anderson 三阶段各段原文/episodic+executive 初期/autonomous implicit/Sanchez-Reber 2013/SRTT robust measure/学习曲线三段）· 海报新闻大象公会《为什么游泳学会了不会忘》WebFetch 200 全文逐字（三步骤/小脑纹状体/2009 Nature 浦肯野）。三独立域均 2026-12-04 逐字。`程序性记忆`/`procedural memory`/`know-how` 全库 SKILL.md 本体 0 专节；与 §r837C 内隐启动、§r802A 工作记忆、§r810C 记忆宫殿、§r826C LoP 分工不复用；豆包自留地 WB 0 落地。
+## r9027 下沉条目（原文已下沉 references/knowledge-base.md §r9027）
 
-## r893C · 冯·雷斯托夫效应（孤立效应）：独特性是关系属性，背景同质才突出（MI · 2026-12-05 实拉，≥2 独立域一手，3 独点）
+## r9026 下沉条目（原文已下沉 references/knowledge-base.md §r9026）
 
-与 §r884C 武器聚焦（唤醒窄化中心—周边，本效应的高风险特例）、§r775A DRM（外源语义诱饵长出新条目）、§r879C Bartlett（无诱饵的图式同化）分工：本章管**"被记住"由相对差异而非绝对属性决定**这一编码期选择机制。
+## r9025 下沉条目（原文已下沉 references/knowledge-base.md §r9025）
 
-**独点1 · 孤立是关系属性而非刺激固有属性——对照条件决定成败**：Cognitive Biases Academy 逐字 1933 年 von Restorff《Über die Wirkung von Bereichsbildungen im Spurenfeld》用无意义音节/数字/单词/字母/几何符号五类材料，在"主要由一种材料组成"的同质列表中插入一个异类孤立项；「关键发现来自她的控制条件：当列表中的每个项目都互不相同（每个类别各取一个）时，任何特定项目的记忆优势便消失了。这证明了孤立不是刺激物的内在属性，而是一种关系属性」。⇒ 记忆优势来自"统一背景衬托"，不是该项本身更醒目；整页全高亮等于无孤立。
+## r9024 下沉条目（原文已下沉 references/knowledge-base.md §r9024）
 
-**独点2 · 机制多阶段并存无定论，P300 受策略调节**：CBA 逐字四阶段=1930–40 干扰论 / 50–60 注意捕获与"惊奇"假说 / 70 年代复述假说（Rundus 1971 孤立项"窃取"加工时间，并造成相邻项"诱导性失忆"）/ 80 年代起现代加工解释；Karis, Fabiani & Donchin 1984「机械复述者表现出较大的冯·雷斯托夫效应，且其 P300 振幅与回忆成绩之间存在强相关」，而精细加工者效应小且与 P300 无相关——P300 反映"自动提升"，可被深层策略掩盖。现代预测编码框架称孤立项产生预测误差、向皮层层级上传并优先编码；但 CBA 明记该框架与 von Restorff 原发现（列表早期、预期未建立时仍有效）存在张力，不可写死单一成因。
+## r9023 下沉条目（原文已下沉 references/knowledge-base.md §r9023）
 
-**独点3 · 验收口径：鲜明≠重要，且短列表会低估效应**：CBA 逐字「记忆强度 ≠ 重要性——我们记得最清楚的是那些独特的东西，而不一定是最重要或最具代表性的东西」；实验室中孤立项比非孤立项有 20–30% 回忆优势、相邻项反而下降；Kamp 等 2025（JEP:LMC 52(6):873-889）指出常用短列表设计低估该效应，「再认和来源记忆中的孤立优势通常很难发现，但在每名参与者贡献更多观测数据、并控制了测试顺序之后，这一优势便出现了」。⇒ agent 落点：复盘/取证里对"印象最深的那条"先问"是独特还是重要"，按统一格式呈现候选、先定评估标准再看材料、刻意回看"沉默背景"项；不可把生动度当权重，也不可因短样本未显效应就判机制不存在。
+## r9022 下沉条目（原文已下沉 references/knowledge-base.md §r9022）
 
-**来源与判非**：Cognitive Biases Academy《冯·雷斯托夫效应》中文页 WebFetch 200 全文逐字（1933 领域形成实验/对照条件关系属性/Rundus 1971/Karis 1984 P300 策略调节/预测编码张力/Kamp 2025/20-30% 回忆优势与诱导性失忆/Timothy Cole 与 Ronald Cotton 列队误认案例）· Wikipedia《Von Restorff effect》（WebFetch 本地回退禁用如实登记，WebSearch 逐字快照：定义/总时间假设/独特分类检索线索/注意解释/情境失配理论与其同原发现张力/P300 与鼻周皮层损伤）两独立域交叉，均 2026-12-05 逐字。`冯·雷斯托夫`/`孤立效应`/`von Restorff`/`isolation effect` 全库 SKILL.md 本体 0 专节；与 §r884C 武器聚焦、§r775A DRM、§r879C Bartlett 分工不复用；豆包自留地 WB 0 落地。
+## r9021 下沉条目（原文已下沉 references/knowledge-base.md §r9021）
 
-## r895C · 潜隐记忆 cryptomnesia：「灵感」可能是被遗忘的检索，来源标签丢失而非判断偏差（MI · 2026-12-05 实拉，≥2 独立域一手，3 独点；全文见 `references/r895C_潜隐记忆Cryptomnesia.md`）
+## r9020 下沉条目（原文已下沉 references/knowledge-base.md §r9020）
 
-与 §r775A DRM（外源诱饵）、§r884C 武器聚焦、§r893C 孤立效应分工：本章专管**来源标签丢失导致的原创性误归**。
-**独点1 · 来源监控错误非判断偏差**：CBA 逐字「回忆起源自外部的信息却视作自己原创...属于记忆中的来源监控错误，而非判断偏差」「诚实的认知错误：不带恶意的窃贼」；高确信度是特征非保证（Brédart 2003 认知操作拟真骗过监控）。
-**独点2 · 三效应**：Brown&Murphy 1989 生成任务 3-9% 误归他人为自创；后继者效应（紧接前者最易，注意瞬脱内容进/来源丢）；Boggle 范式流畅温热即默认归己；改进效应+分心放大；进化=记忆优化生存效用非出处。
-**独点3 · agent 落点**：来源停顿（宣布原创前问在哪接触过）+流畅度警报+记出处+定稿前检索；Harrison《My Sweet Lord》严格责任判赔 58.7 万美元——复述/引用须核源不署名原创。
-**来源与判非**：CBA 中文页 + kogniti.app 全文逐字 WebFetch200；Wikipedia/Brown&Murphy 摘要本地回退禁用如实登记；全库 0 专节判「增」。
+## r9019 下沉条目（原文已下沉 references/knowledge-base.md §r9019）
 
-## 五、应用运行规则（跨任务，2026-10-02 强制）
+## r9018 下沉条目（原文已下沉 references/knowledge-base.md §r9018）
 
-- 不自动开关：我打开的应用（含微信、网易云）保持运行，禁自动关闭 / 反复开关；开关只按用户明确指令。
-- 浏览器默认 Edge：`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`。
-- 任务结束**绝不**主动关闭我打开的浏览器 / 应用 / 窗口 / 文件，除非用户明说关。
+## r9017 下沉条目（原文已下沉 references/knowledge-base.md §r9017）
 
-## 六、用户与环境背景（写入记忆前先核对）
+## r9016 下沉条目（原文已下沉 references/knowledge-base.md §r9016）
 
-- 用户：供应链本科（西安欧亚）；Agent 名称 yt；真实 AI 应用仅 WorkBuddy + 豆包；不装全局技能。
-- 学习轮不碰已删 4 类：重构 / 拆单 / 多媒体取证 / 扩展构建。
-- 全局自定义指令无写入存储（勿改 leveldb）；workspace 级 AGENTS.md 不自动继承全局，发现缺失就补 workspace 级。
-- 技能入库偏好：拒"太专业 / 过小众"，以实用常用能落地为准。
+## r9015 下沉条目（原文已下沉 references/knowledge-base.md §r9015）
 
-## 七、来源（2026-11-08 实拉）
+## r9014 下沉条目（原文已下沉 references/knowledge-base.md §r9014）
 
-- arXiv 2304.03442（memory stream / generative agents 一手摘要）
-- CSDN 深读 + 中科院讲义（memory 容量治理 / 检索侧口径）
-- 落地：`meta/personal-ai-os/references/knowledge-base.md` §r713A A-1 / A-2 / A-3
+## r9013 下沉条目（原文已下沉 references/knowledge-base.md §r9013）
 
-## r937B · 四点增量：**跨会话记忆靠"状态外化成文件"，不靠压缩；首会话建环境、后续会话只做一个特性；特性清单用 JSON 且只许改状态位；每次开场先跑一遍 bearings**（来源：Anthropic Engineering《Effective harnesses for long-running agents》2025-11-26，`anthropic.com/engineering/effective-harnesses-for-long-running-agents`，2026-11-18 实拉，190,565 B / hash `aaac97a5edd8`）
+## r9012 下沉条目（原文已下沉 references/knowledge-base.md §r9012）
 
-- **★长任务的记忆不是"把历史压得更短"，而是"把状态写进下一个人能读的文件"：第一个会话当 initializer（建 `init.sh` 起服务、建进度文件 `claude-progress.txt`、建特性清单、打首个 git commit），之后每个会话当 coding agent，只做一个特性、收尾必须留下结构化更新与一次提交**：原文把跨会话失败归因于**"每个新会话开始时对之前一无所知"**（像换班工程师失忆）。→ 判据：**压缩（compaction）能腾出窗口，但不能保证把"清楚可执行的交接"传给下一个会话**；**能跨会话活下来的只有落盘的状态，不是上下文里的记忆**。**提升层**：工作流（长任务交接）。
-- **★特性清单要写成结构化 JSON、初始全部标"未通过"，并且只允许 coding agent 改状态位**：原文实测 **JSON 比 Markdown 更不容易被模型擅自改写或覆盖**；清单要把用户一句话需求展开成**可端到端验证的条目**（claude.ai 克隆例展开出 200+ 条，每条含 `category` / `description` / `steps` / `passes`），并写死一条硬规矩——**"删除或修改测试是不可接受的，会导致功能缺失与 bug"**。→ 判据：**"宣告完工太早"的解药不是提醒它别偷懒，而是给它一份无法糊弄的验收清单**；**清单必须是结构化且只读的，否则模型会先改清单再宣布完成**。**提升层**：可复用 Skill（任务清单格式）。
-- **★每个会话开场固定跑一遍 bearings：`pwd` 确认工作目录 → 读进度文件 → 读特性清单 → `git log --oneline -20` → 跑 `init.sh` 起服务 → 端到端冒烟测，然后才动新功能**：原文强调顺序不能倒——**先证明环境没坏**，否则"直接开新特性会让已有 bug 更糟"。这一步还省 token：**不用每次重新摸索怎么跑和怎么测**。→ 判据：**开场不验收就开工，等于在未知状态上叠加改动**；**"能跑起来"必须由一次真实冒烟测证明，不是由文件里写着"已完成"证明**。**提升层**：工作流（会话开场协议）。
-- **★"一次做太多"和"看到有进展就宣布完工"是长任务两个典型失败模式，各有对应护栏**：前者靠 **一次只做一个特性 + 每个会话收尾保持"可合并的干净状态"**（无大 bug、代码有序、有文档）；后者靠 **开场读清单挑"最高优先级且未通过"的那一条**，而不是凭印象判断还剩什么。→ 判据：**长任务的进度单位是"一个可验证特性"，不是"一堆改动"**；**收尾状态差 = 下一个会话要先替你收拾，等于把成本翻倍**。**提升层**：模型（任务分解纪律）。
+## r9011 下沉条目（原文已下沉 references/knowledge-base.md §r9011）
 
-## r943B · 记忆归属四条：偏好选人靠身份不靠会话 · overlay 是补充不是替换 · 写偏好要 CAS＋身份绑定 · 召回工具清单只是上限（来源：OpenClaw 官方《User model》`docs.openclaw.ai/concepts/user-model.md` 67,508 B / `83e339486c16` +《Memory tools》`docs.openclaw.ai/concepts/active-memory/memory-tools.md` 5,831 B / `edb96ff4bdf8`，2026-11-18 实拉）
+## r9010 下沉条目（原文已下沉 references/knowledge-base.md §r9010）
 
-- **（r943B-1）"用谁的偏好"是身份规则，不是会话规则**：每个会话**只选一个** personal `USER.md`——**先取被指派的人类 owner，缺失才退回已认证的人类创建者**；agent/system 指派**不影响**这个 creator fallback；反过来，**只有 human assignment 而没有 profile ID 时不回退 creator**。明确排除的选择依据：**显示名、渠道 sender ID、未知来源的 creator ID、agent owner 都不能选中个人文件**；profile 合并后只保留存活的主 ID，**不合并文件、不生成档案**。→ 判据：**身份字段决定读谁的文件，"谁在这个聊天里说话"不算身份**；判不准就退回共享默认，绝不猜。**提升层**：模型（身份边界）。
-- **（r943B-2）个人偏好是叠加层，冲突时压共享偏好但不压规则与安全**：加载顺序是**共享文件先、个人文件后**，个人的"补充而非替换"共享文件；**它能覆盖冲突的共享用户偏好，不能覆盖项目规则或安全策略**。缺文件或缺合格人类身份 → **只用共享默认**；**子代理会话根本不加载 personal USER.md**（原文："delegated tasks never receive a personal USER.md"），cron 隔离会话同理；长会话里文件变更**从后续轮次才生效**，reassign 也是下一轮生效。→ 判据：**个人化只作用于"面向人的持久会话"**——把偏好灌进后台任务或子代理，既越权也会造成"隐藏的个人化"意外。**提升层**：工作流（个性化作用域）。
-- **（r943B-3）改偏好要带版本/内容哈希（CAS），写目标只认"当前登录的人"**：保存前**先读当前文件并带其内容哈希**；另一编辑器改过就"留草稿、重载再存"；对宿主侧独立编辑器的冲突检测是**尽力而为**，所以要**避免 UI 与宿主进程同时改同一文件**。写目标的选择被三重锁死：**编辑器永远用当前登录者、不是当前聊天所有者**；**session owner、任务目录、模型给的 profile ID 都不能决定写哪个文件**；多用户下共享 owner 登录会改到共享 owner 的文件。另有硬约束：个人指令必须塞进 **4,000 字符 bootstrap 预算**（更低的配置预算与既有 provenance 校验仍然生效）、**不得存密钥**、远程托管的 workspace **明确报错而不是写本地文件**。→ 判据：**偏好写入＝带版本条件的写＋身份绑定的目标**，两者缺一就会写出"看起来成功、其实覆盖了别人"的结果。**提升层**：工具（写入契约）。
-- **（r943B-4）`toolsAllow` 是上限不是授权，实际权限＝父级最终策略的交集**：召回工具的选择顺序是 ①显式 `config.toolsAllow` ②所选 memory provider 的 `recallToolNames` ③内置回退（built-in: `memory_search`/`memory_get`；LanceDB: `memory_recall`）。关键一句："**`toolsAllow` is a limit, not a permission grant**"——启动前这些名字还要**过父 agent 已定稿的 tool policy**；插件可以注册被父 profile 排除的工具，要扩就用 `tools.alsoAllow`，而**它同时给父 agent 开了这些工具，不是"仅召回"权限**；**通配符、`group:*`、核心 agent 工具（`read`/`exec`/`message`/`web_search`）会被静默过滤掉**。降级语义也明确：配置的工具只有一部分可用时**用更小的集合继续跑**；全不可用或子代理失败 → **跳过本轮召回、主回复照常继续**。→ 判据：**"给子代理列了哪些工具"只是愿望单**，真实能力要按交集算；能力缺失按"降级继续"处理，不按"整轮失败"处理。**提升层**：工具（权限交集）。
+## r9009 下沉条目（原文已下沉 references/knowledge-base.md §r9009）
 
-## r947C · 记忆运维五条：可用性三态 · 未探测是独立状态 · 索引准入按内容 · 增量复用要全参数一致 · 降级只发生在选择期（来源：OpenClaw 官方《Memory CLI》`docs.openclaw.ai/cli/memory.md` 40,952 B / `68727e07d432` +《Active Memory troubleshooting》`docs.openclaw.ai/concepts/active-memory/troubleshooting.md` 6,317 B / `2445659de565`，2026-11-18 实拉）
+## r9008 下沉条目（原文已下沉 references/knowledge-base.md §r9008）
 
-- **（r947C-1）"关掉 / 没命中 / 后端坏了"是三种状态，读结果字段前必须先判**：`--json` 下 `search`、`promote`、`promote-explain`、`rem-harness`、`rem-backfill`、`session-backfill` 会在真正干活**之前**先报后端不可用——**disabled 返回 `{"agentId":"main","status":"disabled"}` 且退出码 0**（"没开记忆"是正常态，不是错误）；后端获取失败返回标准 `{"ok":false,"error":{"type":"cli_error","message":"..."}}` 并**退出码 1**；**已启用但没命中仍是 `{"results":[]}` 且退出 0**。→ 判据：**空数组不等于失败、退出 0 不等于查到了**——三种态各写一栏，别合并成"没结果"。**提升层**：工具。
-- **（r947C-2）默认 status 不探测；"没检查过"要作为独立状态报出来**：plain `memory status` 保持快、**跳过 provider 调用**，完整持久索引只显示 `indexed (unprobed)`，未知向量/语义状态意味着**根本没查**；`--deep` 才初始化 provider 并核对模型与向量维度；Control UI 的 Test 结果被 Gateway **复用 30 秒**，过期后显示 `No recent check` 表示"需要重测"**而不是"embedding 坏了"**；CLI `--deep` 在独立进程跑，**不刷新** Gateway 的 readiness 缓存。→ 判据：**把"未探测"写成第三态**（可用 / 不可用 / 未验证）；把"没测"报成"坏了"会引出一整轮无效排障。**提升层**：工作流。
-- **（r947C-3）索引准入按"内容是否全是系统生成"，且排除可逆**：会话资格**排除解析后内容完全由系统生成的未索引 transcript**（与索引器准入规则一致），这类 transcript **不会让 status 变 dirty**，之后出现用户内容又**重新变合格**；Active Memory 的 recall、dreaming 叙事、cron、heartbeat transcript 排除索引（含保留的压缩叙事归档）；被 `memory forget` 选中的会话**持续排除**；`--force` 只**移除这些组的陈旧索引记录**，**不重新索引其保留 transcript**。→ 判据：**噪音用内容判据排除，不用会话类型一刀切**；排除必须是"单向闸门"——能自动恢复合格，不能自动恢复索引。**提升层**：工具。
-- **（r947C-4）增量索引可复用未变块，但复用要"输入与向量空间全一致"**：同一文件的已发布索引可复用未变 chunk，**即使行号位移、甚至 embedding 缓存被关闭**；复用要求 **provider 设置、模型、输入格式、向量维度**全部匹配；**冲突的已发布向量不参与复用**（重新嵌入）。→ 判据：**缓存复用的合法性来自"同一向量空间"，不是"文件改动不大"**；换 provider 或换模型后旧块一律作废。**提升层**：工具。
-- **（r947C-5）降级只发生在"provider 选择期"，选定后运行期失败不自动回退**：`memory.search.provider` 未设时默认 **OpenAI embeddings**；配的 provider 跑不起来时 `memory_search` 可能降级为 **lexical-only 检索**；但**provider 已被选定后的运行时失败不会自动回退**——要回退必须显式配 `memory.search.fallback`，且**只允许一个**备选；另有两层独立事实：`plugins inspect --runtime --json` 只证明**注册**，`config.toolsAllow` 在受限 profile 下也不构成授权（真正可用是它与父 agent 有效工具的**交集**）。→ 判据：**"注册了 / 在白名单里 / 实际能调"是三件事**；降级是启动时的一次性决定，不能当运行期保险。**提升层**：工具（授权与降级）。
+## r9007 下沉条目（原文已下沉 references/knowledge-base.md §r9007）
 
-## r950B · 记忆检索五条：双路合并前先归一 · 阈值看衰减前相关性 · 自动注入比可搜索更窄 · 降级要可区分 · 新鲜度按源时间戳（来源：OpenClaw 官方《Memory search》`docs.openclaw.ai/concepts/memory-search.md` 19,210 B / `14258de27d11`，2026-11-19 实拉）
+## r9006 下沉条目（原文已下沉 references/knowledge-base.md §r9006）
 
-- **（r950B-1）双路检索要"先归一分数再合并"，否则关键词会误压语义**：向量路匹配语义（"gateway host" 命中"跑 OpenClaw 的那台机器"），关键词路匹配精确词（ID、报错串、配置键），两路并行后加权合并、再过 recency/importance、最后 MMR 去冗余（lambda 0.7、Jaccard 对片段 token、`O(k²)`，常规每路 200 候选、合并前最多 400 唯一候选）。合并时**先按查询缩放关键词分**：**最强关键词匹配最多拿到最佳语义分**，其余按 BM25 相关性**按比例分摊且不超过自身关键词分**——所以**共享一个常见词很难压过语义更近的笔记**（跨语言提问时最明显）。→ 判据：**两套分数量纲不同就直接加权等于让词频投票**；先归一，再合并。**提升层**：工具/工作流（RAG 检索）。
-- **（r950B-2）阈值卡"衰减前的相关性"，衰减只改排序不改资格**：`minScore` 判断用的是 **recency decay 之前**的 relevance（含 importance 与 project weighting）；**recency 只改变合格命中之间的顺序，不改变是否合格**——因此**一条相关的旧笔记可以带着低于阈值的最终 `score` 返回**；结果条数上限仍然生效，合格但旧的条目可能落在返回窗口之外。**当所有结果的衰减前分数都低于阈值时，关键词命中仍被保留**，混合检索还可以用**纯关键词命中填满剩余槽位**；项目会话同规则，纯语义命中仍需过阈值。→ 判据：**"最终分低"要能拆成"不相关"与"太旧"两种原因**，否则会把旧但正确的记忆当噪声删掉。**提升层**：模型/工作流。
-- **（r950B-3）"能搜到"与"可自动注入"是两档权限**：规则触发召回在合格交互轮把入站消息与索引条目上的**短触发短语**比对，强匹配可在回复前**加最多 3 条紧凑条目进隐藏上下文**；预筛走既有关键词/向量路径、**不跑召回模型**。但自动注入**只认已晋升的受信条目**——在索引 provenance 可用之前，**只有根 `MEMORY.md` 与 `USER.md`**；**日记、导入转录、会话转录永不自动注入**，只能走显式记忆工具或 Active Memory 升级。→ 判据：**自动注入名单要短且可解释**；"搜得到"不等于"可以悄悄塞进模型上下文"。**提升层**：工作流（上下文治理）。
-- **（r950B-4）降级必须能区分"设计如此"与"坏了"**：`provider:"none"` 是**有意**关嵌入、只走关键词（status 显示 `fts-only`）；`provider` 未设或 `"auto"`、以及 `"local"`（GGUF/llama.cpp）在嵌入设置或请求失败时**回退关键词排序**；但**显式点名其他 provider（openai/ollama/gemini 等）在请求时不可用（坏 auth、网络失败）时，`memory_search` 报 memory unavailable，不静默降级**——让坏配置保持可见；另外**全零的查询嵌入会跳过该次向量召回并写 Gateway 日志**（关键词结果不得静默冒充语义结果），**维度不一致报 mismatch 而不是比较向量**（核对模型后 `memory index --force`）。→ 判据：**降级路径要么是用户选的，要么必须报警**；静默降级会让"检索质量下降"永远查不出来。**提升层**：工具。
-- **（r950B-5）新鲜度按"源时间戳"算，消息时间戳只是来源元数据**：有日期笔记按 **30 天半衰期**衰减（一个月前≈50% 权重），`MEMORY.md`、`USER.md` 与 `memory/` 下**无日期文件 evergreen**；`YYYY-MM-DD.md` 及其变体**在任意深度都衰减**（含 session-memory 与嵌套 dreaming 报告）。**会话转录命中用索引时捕获的源活动时间戳**，**留存转录档案用索引文件的 mtime**，而**单条消息时间戳只作 provenance 元数据、不决定源的新鲜度权重**；importance 在写入时由带模型的记忆工作流**打一次分**，缺失按中性处理（不破坏既有索引的相关性信号）。分块上：**只有标题的块会并到后面的正文块**，避免短标题单独占结果槽，同时保留章节上下文与源行号；**自带召回注解的标题仍独立**（保留 project scope/triggers/importance）。→ 判据：**"这条记忆有多新"必须指定用哪个时间**；随手取消息时间会让同一份档案在两条路径下新鲜度不同。**提升层**：工作流。
+## r9005 下沉条目（原文已下沉 references/knowledge-base.md §r9005）
 
-## r954C · 知识库检索六条：排名检索证明不了清单完整 · 模式与规范决定"搜不到" · 旧措辞靠 supersede 链找到新答案 · 空结果要分三态 · 四个日期字段不许互相顶替 · 记忆整理按"每次新会话重读规则"跑（来源：OpenClaw 官方《Knowledge retrieval and dates》`docs.openclaw.ai/plugins/knowledge/retrieval.md` 12,479 B / `d5e0c8690078`、《Knowledge scribes》20,729 B / `4a439bdc16df`，2026-11-19 实拉）
+## r9004 下沉条目（原文已下沉 references/knowledge-base.md §r9004）
 
-- **（r954C-1）排名检索永远不能证明"清单完整"**：Knowledge 明确**没有 embedding、没有远程检索、没有查询扩展、没有答案合成、没有正则**；`knowledge_records` 才是**穷尽清单**，原文直接写 **"ranked search never proves that an inventory is complete"**。→ 判据：**"搜到 N 条"是证据，"一共只有 N 条"不是**；要全量就查 inventory/records，检索只用来定位。**提升层**：工具/工作流。
-- **（r954C-2）"搜不到"先分清是模式、规范化还是分词问题**：`knowledge_grep` 在标题/别名/正文上跑 FTS5+BM25，**默认每个词都必须命中（AND）**，`mode: "any"` 才是任一词，`mode: "phrase"` 要求词序相邻且**在同一字段内**；**不执行 `OR` / `NOT` / 列语法 / 引号**（标点只当分隔符）；**无词干化、无前缀搜索、无按语言分词——不分词的中文子串可能匹配不到**；查询限 1–64 个词、≤500 字符。`knowledge_lookup` 是精确 ID/全名/别名，名字做 **NFKC + 小写 + 去空白**规范化但**从不模糊匹配**，返回 `found / ambiguous / missing`，且**歧义是在全部匹配上算的，不是从返回的那一条算的**。排序权重：标题 8 / 别名 6 / 正文 1，**分数只在同一查询、同一过滤集、同一语料快照内可比**。→ 判据：**"没搜到"要报是哪一类原因**（词没全中 / 不是同一字段 / 没分词 / 名称不规范），不能一律写成"库里没有"。**提升层**：工具/模型。
-- **（r954C-3）旧措辞必须还能找到新答案，但过滤作用在"当前记录"上**：`active` 检索**也会匹配被它隐藏的 superseded 记录，并返回其当前替代者**——用早期版本的措辞仍能找到现答案；每条匹配沿 `superseded_by` 走到 active，**链上任何一环缺失/撤回/不合格/被过滤就返回空**；`kind / type / tag / 日期` 过滤**作用在返回的当前记录上，不是那条命中的旧记录**；替代结果排在所有直接命中之后，按旧记录的 BM25 分再按 ID 排；`via` 标明是哪条旧记录、哪个 revision 命中的。→ 判据：**"改过的东西还能被旧叫法找到"是记忆系统的硬指标**；改名/改状态等于让旧查询失联。**提升层**：工具/工作流。
-- **（r954C-4）"空结果"必须分三态，不能一句"没有"**：①**没命中**（正常空）；②**检索失败**——`index.state: "unavailable"` 且 `total: null` 是失败，**要重试**；③**覆盖不完整**——校验问题会把 `coverage.complete` 置 `false`。另外：**权威/身份/发布冲突/scan-limit 这类失败会拒绝整个操作，而不是返回空或部分结果**；`index.state: "ready"` 且 `lag: false` 才说明投影与本查询快照一致；`indexed: false` 是"**待下次搜索时索引**"而非保存失败；搜索**没有后台索引 worker**，只对内容 hash 变了的记录重建投影。且**绝不能 drop `state.sqlite` 来重建搜索**——它还存 store 身份、receipts、历史、Git checkpoint 与撤回/supersede 保护表，**这些无法从 Markdown 或 Git 重建**。→ 判据：**报告"没找到"之前，先确认不是失败也没被截断**。**提升层**：工具/工作流。
-- **（r954C-5）四个日期字段各管一件事，"记录时间"不许顶替"发生时间"**：`occurred_at`（事件/陈述何时发生）/ `recorded_at`（何时录入 Knowledge）/ `updated_at`（作者修改时间）/ `due_at`（承诺截止，**永远不是排期动作**）；**未知日期留空，录入时间绝不代替发生时间**；边界含端点，**纯日期上界覆盖整个 UTC 日**；纯日期记录只表示"与区间重叠"，不声称具体时刻。`knowledge_chronicle_since` 按**发生时间**从旧到新，**不是"最近导入"**；`eligibility: "include_inactive"` 会加 superseded 与 expired，**绝不含撤回**，也**不是过去某一时刻的知识快照**；**提及不证明出席或联系，没匹配也不证明不存在**。→ 判据：**记忆里的时间轴错位，比记得少更危险**——它会让人以为"当时就知道"。**提升层**：模型/工具。
-- **（r954C-6）长期记忆的自动整理要按"每次新会话、重读规则"设计**：scribe 是"你拥有的一个会话"，由 Knowledge 按随包 skill **跑一次或按计划跑**，结果写进被查看 agent 的 store；**ongoing scribe 每次运行都在它会话的一个全新 session 里启动**——沿用会话的私有访问与工作区，**但不继承前几次运行的历史**，因此它读的是**当前安装里随包的 skills**，而不是早先运行留下的副本；设置轮的 prompt **不含任何 vault 内容**；`once` 只干一次不排期；**设置轮不启动首次运行**（这里起跑的 run 会在轮次结束时被跳过），首次运行由页面请求；状态机七档（Available / Starting / On / Needs attention / Disabled / Failing / Done / Conversation not found），其中 **`Needs attention` = 跑完但没干活，且没有外部原因挡住**。→ 判据：**规则更新必须能进到下一次运行**；把上次运行的脚本副本当标准，等于让旧规则永久生效。**提升层**：工作流/可复用 Skill。
+## r9003 下沉条目（原文已下沉 references/knowledge-base.md §r9003）
 
-## r957A · 记忆血缘与删除六条：准入≠删除 · 三种粒度各记一段 · 按会话而非按人名删 · 墓碑要在发布前复查 · 覆盖不到的要写清 · 自由编辑会把记忆文件踢出自动上下文（来源：OpenClaw 官方《Memory provenance and deletion》`docs.openclaw.ai/concepts/memory-provenance.md` 16,979 B / `bab6718944d7`，2026-11-19 实拉）
+## r9002 下沉条目（原文已下沉 references/knowledge-base.md §r9002）
 
-- **（r957A-1）"以后别收"与"把已有的删掉"是两条命令，谁都不等于抹除全部**：**admission policy** 只把匹配会话挡在**未来**的 dreaming ingestion 与 session backfill 之外（在**读转录之前**生效，手工 backfill 的 preview/REM/apply 三个阶段都生效）；**forget** 只删**可识别的产物**。二者的适用边界不同：**裸转录索引不应用准入**、**直接写入与 session hooks 不应用准入**；策略是**前瞻**的——不会清已有语料、暂存候选或已提升条目。→ 判据：**提"别再记了"时同时问"已记的要不要清"**，只做一半会留下"以为干净"的错觉。**提升层**：工作流/可复用 Skill。
-- **（r957A-2）血缘要三种粒度，各写一段，不能混用**：**chunk provenance**（索引块级，索引时由分类代码写，供信任门控与召回框定）/ **entry origins**（跟踪条目级，由摄入、backfill、consolidation 写入 SQLite，把条目 key 绑到 agent+源会话）/ **curated-write records**（记忆文件级，由写观察者写，清理时用来定位待审文件）。合并类动作的归属由**代码在模型调用外围**完成：dreaming 合并/取代时 **parent origins 转移给存活条目，模型不拥有 origin 行**；**文件替换可能先成功再报错**，此时**保留 replacement 的 origins**（不要当成 append 自动重试）；backfill 把同一主张跨会话合并时**保留全部来源 origin，且不把重复主张算作额外证据**。→ 判据：**能被删除的前提是"这条是哪来的"有字段可查**。**提升层**：工具/工作流。
-- **（r957A-3）删除按"会话/参与者/来源"选，不按人名搜文本；混血缘整条删**：`--participant` 选的是**带该记录 actor ID 的会话**，**不是**在记忆文本里搜名字；`--hook-source` 同理，两者都要求**保留的会话元数据**。**只要条目有一个被选中的 origin，就整条删除**，哪怕它还有未选中的来源（列在 `mixedLineageEntryKeys`）——**purge 不会让模型"减去某人的贡献"来改写合并文本**；幸存来源以后可能支撑新条目，但**不保证自动重建**。清理面覆盖已提升条目、语料行、索引 chunk 及其全文/向量行、短期状态、去重状态、rewrite 前像；**非空会话选择会清空该 agent 的整个 embedding 缓存（含未完成重建的结果）**，无关的已发布索引仍可用。→ 判据：**"删某人的记忆"是会话级外科手术，不是文本编辑**。**提升层**：工作流/工具。
-- **（r957A-4）删除先立墓碑，且索引要在发布前复查墓碑**：真删会**先**把选中会话写进该 agent 的 SQLite **forgotten 记录**，再删产物；之后自动摄入、历史 backfill、转录索引（含 `memory index --force`）都会查这份记录，自动摄入的理由记为 `forgotten`；**索引在发布 chunk 或缓存 embedding 之前再查一次**，因此 purge 之前准备好的结果不会把数据复活，受影响的索引会报"源已变化"要求重跑。**重复 purge 不会解除排除**；它只对**该 store 的该会话 ID**有效，**不对同一个人的未来会话、也不对同一 hook 源**有效——要挡住未来必须另留准入规则。→ 判据：**删除要有"墓碑 + 发布前复查"两道**，否则后台重建会把删掉的又写回来。**提升层**：工具/工作流。
-- **（r957A-5）删除覆盖不到的东西必须逐项写出；空预览不是清白证书**：不覆盖——**原始转录与归档**（会话删除是另一套生命周期，且通常还保留删除归档）、**无 origin 的旧记忆**、**自由编辑**（`curatedWrites` 只报"发生过写/写尝试"+`relativePath`+`observedAt`，**不删文件、不定位贡献行**，且**可能含失败尝试**；shell 与外部编辑不完全跟踪）、**改写与副本**（精确引用可删，未跟踪的转述、导出、外部备份、别的插件 store 都不在范围）、**其他 agent**（按 agent 隔离，共享工作区也要逐个跑）。字段语义也别误读：`untargetableEntryKeys` 只列"**该 agent store 里没有 origin 的 promotion marker**"，不是全部未跟踪散文；`mixedLineageEntryKeys` 与 `curatedWrites` 同样**不是完整清单**。**空预览只表示"这些选择器与规则没再找到产物"**。→ 判据：**清理报告要写"没删到什么"**；只报删除数就是把风险留给读者猜。**提升层**：可复用 Skill/工作流。
-- **（r957A-6）自由编辑会污染信任记录，进而把 `MEMORY.md`/`USER.md` 踢出自动上下文**：根 `MEMORY.md` 与 `USER.md` 每个文件一条信任记录（文件 hash、origin class、时间、会话）；tracked write（`write`/`edit`/`apply_patch`）在三种情况下记 `untrusted`：**不是 owner turn**、**该轮被网络来源的工具结果污染**、**文件已不再匹配记录 hash**。**shell 或外部编辑不更新记录**，于是下一次 tracked write 会拿**旧 hash** 比较并记 untrusted；**一旦 untrusted，后续 tracked write 只刷新时间/会话/hash，不会洗白**。后果是**自动上下文排除该根文件**，日志给 `excluding MEMORY.md from automatic memory context: memory provenance is untrusted`（每文件每进程一次），`openclaw doctor` 的 `core/doctor/memory-provenance` 会报文件、origin class、最后一次 tracked write 的时间与会话（**只记最后一次，不一定是污染那次**）。→ 判据：**"谁有权写记忆文件"直接决定"记忆还能不能被自动读进上下文"**。**提升层**：工具/模型。
-
-## r960A · 向量记忆六条：索引身份是三元组 · 召回/捕获各有字符预算与 15s 总预算 · 捕获去重跨压缩存活 · 所有权与隐私开关两层 · 状态不是活探针 · 维护先拿独占锁（来源：OpenClaw 官方《Memory LanceDB》`docs.openclaw.ai/plugins/memory-lancedb` 21,255 B / `439df99bd20c`，2026-11-19 实拉）
-
-- **（r960A-1）向量索引的身份是 `provider + model + dimensions` 三元组，改任一项都要重嵌或重建**：这三项**共同定义持久化的 LanceDB 索引身份**；改任何一个之前**必须先计划一次 re-embed 或重建**，让每条已存行都落在新的向量空间与维度上——**插件自动热重载只创建带新身份的新实例，不会重嵌已有行**。维度只内置 `text-embedding-3-small`(1536) 与 `-large`(3072) 两个，**其它模型必须显式给 `embedding.dimensions`**，否则建不出向量列（例：智谱 `embedding-3` 需 2048）。→ 判据：**"换个 embedding 模型"是数据迁移不是配置切换**；以为改配置就生效，会让新旧向量混在一个索引里静默失准。**提升层**：工具/工作流。
-- **（r960A-2）召回与捕获各有字符预算，且自动召回与 memory_recall 各自只有一个 15 秒总预算，初始化也算在里面**：`recallMaxChars` 默认 **1000**（100–10000），同时约束 **`before_prompt_build` 自动召回的查询长度、`memory_recall` 工具、`memory_forget` 查询路径、`ltm search`**，以及**每条召回条目在转义后进入模型的长度**；`captureMaxChars` 默认 **500**（100–10000），约束 **`memory_store` 输入与 auto-capture 资格**。自动召回与 `memory_recall` **各自有一个 15 秒预算，由 embedding-provider 初始化、embedding 请求与库检索共享**；**provider-adapter 路径下冷启动不会给 embedding 请求一个新预算**——初始化在截止后才完成，**这条查询就不再发送**（共享的 provider 初始化仍可为后续操作完成）。→ 判据：**冷启动时间要从请求预算里扣**；把初始化当成免费前置，第一次调用必然超时且被当成"没数据"。**提升层**：工具/工作流。
-- **（r960A-3）自动捕获的准入是白名单式拒绝 + 每轮 3 条 + 跨压缩存活的去重进度**：`customTriggers` 是**字面短语**（0–50 条、每条 ≤100 字符、**无正则**），内置触发覆盖英/捷/中/日/韩常见记忆短语（`remember`/`prefer`/`记住`/`覚えて`/`기억해` 等）。捕获会**拒绝看起来像 envelope/传输元数据、提示注入载荷、或已注入上下文的文本**，并**每 agent 每轮最多 3 条**。去重语义：**已完成的消息只要还在转录里就不再处理（含压缩之后）**，**最近 60 个已完成文本块在离开转录后仍保持去重**；这份历史包括命中已有记忆的文本与"部分失败消息里成功的块"；**重置或结束会话才清进度**；同一会话内并发完成**共享捕获进度**，其它会话各自独立；关停时停止新捕获并等待在途捕获再关闭存储。→ 判据：**去重状态必须活得比 transcript 长**；否则压缩一次就把老事实重新写进记忆，越压越脏。**提升层**：工具/工作流。
-- **（r960A-4）记忆所有权按 agent 收紧，隐私开关按"会话 + agent"两层生效**：每条记忆**只归一个 agent**；召回、去重、捕获、列举、原始查询、删除**都先校验 owner 再返回或改行**。某 agent 在 `agents.entries.*` 里 `memory.search.enabled: false`（或继承了被禁的顶层 search）时，**即使插件级 `autoRecall`/`autoCapture` 开着，它也不拿到 `memory_recall`/`memory_store`/`memory_forget` 工具，且不参与自动召回与捕获**。**隐身上下文跳过自动召回与捕获**：其 prompt **不发给 embedding provider**，`memory_store` **拒绝保存**（显式工具调用仍按正常数据处理规则走）。→ 判据：**"关掉记忆"要同时关工具、自动召回、自动捕获三条入口**；只关一个，隐私承诺就是假的。**提升层**：工具/可复用 Skill。
-- **（r960A-5）状态读数分"库可读"与"服务可用"两件事，且不是活探针**：status **只读存储、不发 embedding 请求**——可读且没有记录过 embedding 失败报 **`ready`**；**最近一次 embedding 失败报 `degraded`**；存储不可读报 **`unavailable`**；**一次成功的 embedding 请求会清掉已记录的失败**。原文明确：**status 不是对 embedding 服务的实时探测**；凭据不可用时应查 Gateway 日志、修 secret-provider 失败、`openclaw secrets reload` 后重试。→ 判据：**健康状态要标清"观测点在哪"**；把"库能开"读成"服务能用"，排障会一直找错方向。**提升层**：工具。
-- **（r960A-6）本地向量表维护要先拿独占锁，且碎片变少不等于占盘变少**：`ltm optimize` 前**停掉所有使用该表的 Gateway 与命令，包括共享同一 `dbPath` 的其它 profile**；只要活跃 state 目录还有 Gateway owner 或另一个插件 handle 打开本地表（含其它 profile 的 handle）就**拒绝执行**；**本地路径与 `file:` URL 共用同一把托管锁**；**远程 URI 表需要分布式托管，一律拒绝**；**旧版本插件与外部 LanceDB 脚本不参与该表锁，也要先停**。它**压缩小片段并打印前后 fragment/row 数**，**保留全部行与既有版本历史**——**保留的旧版本仍引用旧文件，所以活跃碎片少不一定等于占盘少**；它**不剪版本、不删记忆、不做保留期清理、不排后台维护**。→ 判据：**维护命令要"先确认无人持有再动手"**；边跑边写会造成锁外写入被当成失败重试。**提升层**：工具/工作流。
-
-## r961B2 · 个人偏好文件五条：多用户前提 · 写入认请求者 · 保存要版本校验 · 存放与 4000 字符整文件预算 · 多参与者不切换选择（来源：OpenClaw 官方《User model》`docs.openclaw.ai/concepts/user-model` 67,508 B / `83e339486c16`，2026-11-19 实拉）
-
-- **（r961B2-1）个人指令是"多用户才开"的能力，单用户 Gateway 只有共享根文件**：**单人 Gateway 只用 agent 工作区根 `USER.md`**，**不暴露个人指令编辑器或聊天工具、不接受个人文件 API 请求、也不会加载第二份 per-profile `USER.md`**；已有的 per-profile 文件**留在盘上不动，也不会被自动并进根文件**。个人文件**只在 Gateway 有至少两个不同的、未合并的人 profile 时可用**（走既有的多用户身份策略），**共享的 Owner profile 不算一个独立的人**。roster 变化后要**重连 Control UI 刷新它对外宣告的能力**，但**服务端在每次读写时都会重查当前策略**。→ 判据：**能力开关看"有几个人"，不看"有没有这个文件"**；给单用户环境硬塞个人层，只会多出一份没人读的状态。**提升层**：工具/工作流。
-- **（r961B2-2）写谁的文件由"请求者"决定，不由会话 owner、任务目录或模型给的 ID 决定**：`personal_instructions` 工具读写的是**发起请求的那个人**、在**所选 agent 已配置工作区**里的文件；**会话 owner、任务目录、模型提供的 profile ID 都不选写入目标**；写入者只需**已认证 profile 加 `operator.read` 或 `operator.sessions.read`（含其隐含的写/管理范围）**，**不需要更宽的 Gateway 读权限、管理员权限或通用写权限**；**它不能编辑别人的文件，也不能编辑共享默认**。自动化例外有硬边界：**匿名或没有实时认证请求者的自主运行不能用这条例外**。→ 判据：**写权限绑人而不是绑会话**；按会话 owner 推断写入对象，等于允许"在被别人拥有的会话里改自己的偏好"之外的越权路径。**提升层**：工具/模型。
-- **（r961B2-3）保存要按加载时版本校验，冲突只能"保草稿再重载"，且跨编辑器检测只是尽力而为**：保存会**校验你加载时的那一版**；**如果另一个编辑器改了文件，保留你的草稿副本，重载后再保存**。原文也说清能力边界：与**宿主侧独立编辑器**的冲突检测**是 best-effort**，应**避免 UI 与宿主进程同时编辑同一个文件**；编辑器**始终使用登录者身份，而不是当前打开会话的 owner**。→ 判据：**本地文件型状态必须写清"冲突检测到什么程度"**；宣称"有冲突检测"却不说 best-effort，用户会以为并发写安全。**提升层**：工具/可复用 Skill。
-- **（r961B2-4）个人文件放在 `users/<ID>/USER.md`（不是任务 worktree），整文件必须落在 4,000 字符预算内，符号链接不收**：个人偏好的落点是 **agent 工作区里的 `users/<ID>/USER.md`**，**不是任务的 Git worktree**；**worktree 会话读的是同一份已保存文件，不是 worktree 里提交的副本**；共享 bootstrap 文件仍来自会话所选工作区。想手工在宿主侧编辑，要**从 Gateway 的认证 profile/People 数据取持久 profile ID**，**不能用显示名、GitHub 登录名、邮箱或消息里贴来的 profile ID**。硬约束三条：**不接受符号链接别名**；**每个个人文件必须整体落在 4,000 字符的 USER 预算内**（或更低的 per-file/剩余总预算）；**远程托管的 agent 工作区直接报显式错误，而不是写到 Gateway 本地的另一个文件**。→ 判据：**"整文件装进预算"和"按段落增量塞"是两种设计**——后者会让文件慢慢超限，前者逼你先做取舍。**提升层**：工具/工作流。
-- **（r961B2-5）会话的个人选择是粘性的：多参与者发言、排队消息都不切换文件，重分配才在下一新轮生效**：**文件在后续轮次刷新**；**重分配会话会在下一个新轮改变个人上下文，当轮不变**；**另一个参与者发消息时，要等他自己权限下的独立轮次，而且不会切换这个会话的个人上下文选择**；**排队与收集的多人消息保持该会话的选择，当前发送者不选别的文件**。内部轮次（**子代理完成、`sessions_send`、目标续跑、cron 与重启唤醒**）**沿用该会话的选择**；**隔离的 cron 会话只用共享默认**；**子代理会话仍只加载其允许的项目指令**。另外两条细节：sharded session 的 prompt 系列**每轮都以该会话的选择为键**，避免后续 `sessions_send` 轮重建缓存前缀；多用户 Gateway 上用**共享 owner 的 token/设备登录**编辑的是**那个共享 owner 的 profile 文件**——要隔离就各自登录。→ 判据：**"谁在这个会话里"和"用谁的偏好"是两个变量**；按发送者切换会让同一会话里每个人的上下文来回跳，缓存也跟着失效。**提升层**：工作流/模型。
-
-## r966C · 工作区六条：默认 cwd 不是硬沙箱 · 与配置凭据分离 · 受管 worktree 边界 · 记忆文件权限按 umask 落地 · 多目录不合并人格 · USER.md 自带预算（来源：OpenClaw 官方《Agent workspace》`docs.openclaw.ai/concepts/agent-workspace` 16,010 B / `4d14b15d83b4`，2026-11-19 实拉）
-
-- **（r966C-1）工作区是 agent 的家，也是默认 cwd——但它不是硬沙箱**：**工作区是 agent 的主目录：文件工具与工作区上下文都用它作工作目录，应当保持私有并当成记忆看待**；**它是默认 cwd 而不是硬沙箱：工具会把相对路径解析到工作区内，但绝对路径仍可达宿主机别处，除非开启沙箱**；**需要隔离就用 `agents.defaults.sandbox`（或按 agent 配沙箱）**；**沙箱开启且 `workspaceAccess` 不是 `"rw"` 时，工具在 `~/.openclaw/sandboxes` 下的沙箱工作区内运行，而不是宿主工作区**。→ 判据：**"相对路径被约束"不等于"绝对路径也被约束"**。**提升层**：工具/模型。
-- **（r966C-2）工作区与 `~/.openclaw/` 是两个域：后者存配置、凭据与会话**：原文明确 **workspace 与 `~/.openclaw/` 分开，后者存配置、凭据与会话**；这也是为什么**凭据不应落在工作区里**（工作区会被文件工具与上下文读取）。→ 判据：**能读写的东西与能授权的东西不能同处一室**。**提升层**：模型/工具。
-- **（r966C-3）宿主机范围内，工作区文件工具额外允许"已注册的 Git 链接工作树"，但复制一个 `.git` 文件不授予访问**：**在工作区内受限的 OpenClaw 文件工具，也允许工作区仓库的已注册 Git linked worktrees**；**每次写入都会检查当前注册并解析文件系统别名——只复制一个 `.git` 文件不授予任何访问**；**其他仓库与 Git 元数据仍在此范围之外**；**容器沙箱的挂载保持自己的边界**。→ 判据：**访问凭据是"注册状态"，不是"看起来像"**。**提升层**：工具/模型。
-- **（r966C-4）共享工作区时只放开生成型记忆文件的权限，且写入受本机 umask 影响**：对**与可信本地用户共享**的工作区，可设 **`agents.defaults.workspaceFileMode`** 或按 agent 覆盖（`agents.entries.<id>.workspaceFileMode`）；**接受值只有八进制字符串 `"0600"` / `"0620"` / `"0640"` / `"0660"`**；**该设置只在 memory-core 创建 `DREAMS.md`、`MEMORY.md` 或 `memory/dreaming/` 下报告时生效，已存在的文件保持原权限**；**`memory/` 下的每日记忆文件与 `memory/.dreams/` 的会话语料保持私有创建模式**，配置、凭据、日志及其他状态也一样；**写文件的宿主会套用自己的 umask**（如 `"0660"` 配 umask `022` 实际得到 `0640`），远程工作区用远程宿主的 umask，**未设置时新文件保持精确的私有 `0600`**；**目录穿越权限与默认 ACL 需另行配置**，该设置不修复目录访问、也不给不在组/ACL 里的用户授权。→ 判据：**"我设了 0660"与"文件真是 0660"之间隔着一个 umask**。**提升层**：工具/工作流。
-- **（r966C-5）多个旧工作区目录不会合并人格与记忆，切换前要先停 Gateway 再迁移**：**旧安装可能创建过 `~/openclaw`；每个 agent 只用一个解析后的工作区，保留额外目录不会把它们的人格或记忆文件并进活跃工作区**；**保留旧目录时要显式写明每个 agent 的工作区路径**；**切回旧工作区前，先停 Gateway、配好目标路径、跑 `openclaw doctor --fix` 迁移退役的 setup 状态，再重启**；**Doctor 也会在仍配置的 `agents.defaults.workspace` 根里发现遗留 setup 文件，即使当前没有 agent 直接用那个根**；**归档未用目录前先确认要保留哪些文件**。→ 判据：**"两个目录都在"不等于"两个都生效"**；合并是显式迁移动作。**提升层**：工作流/工具。
-- **（r966C-6）工作区文件各有加载预算与职责，`USER.md` 单独吃 4,000 字符预算，`AGENTS.md` 的 Tools 段不控制工具可用性**：标准文件里：**`AGENTS.md` 是操作指令与记忆用法，每会话开始时加载**（放规则、优先级、行为方式）；**`SOUL.md` 是人格、语气与边界，每会话加载**；**`USER.md` 是稳定偏好、沟通风格、关系与在办项目上下文——写当前指令而不带日期/状态元数据，偏好历史留在每日记忆，每会话加载且有独立的 4,000 字符预算**；**`IDENTITY.md` 是名字、气质与 emoji**；**`AGENTS.md` 的 `## Tools` 段只放本地环境说明与约定，不控制工具可用性**；**`BOOT.md` 只在启用 boot-md hook 时于 Gateway 启动跑，启用别的内部 hook 不会顺带启用它**；**`BOOTSTRAP.md` 只给全新工作区创建一次，仪式完成即删除**。→ 判据：**人格、偏好、指令、身份要分文件**；混写会让每一条都超出自己的预算。**提升层**：模型/工作流。
-
-## r967A2 · 用户模型六条：个人层只在多真人时才存在 · 写谁的文件只认请求者 · 偏好覆盖共享但不覆盖项目规则 · 每个会话只选一份且有明确排除面 · 保存按内容哈希但不保证外部编辑 · 重选生效在下一 turn（来源：OpenClaw 官方《User model》`docs.openclaw.ai/concepts/user-model` 67,508 B / `83e339486c16`，2026-11-19 实拉）
-
-- **（r967A2-1）单人 Gateway 只有工作区根 `USER.md`；个人 `USER.md` 只在"至少两个未合并的真人 profile"时才出现**：**单用户 Gateway 只用 agent 工作区根目录的 `USER.md`（Agents → Files 可编辑），不暴露个人指令编辑器或聊天工具、不接受个人文件 API 请求、也不加载第二份 per-profile `USER.md`**；**已存在的 per-profile 文件留在磁盘上原样不动，不会被自动并进根文件**；**个人文件仅在 Gateway 至少有两位不同且未合并的真人 profile 时可用（沿用既有多用户身份策略），共享 Owner profile 不算另一位**；**名册变化后要重连 Control UI 刷新它宣称的能力**，服务器在每次读写时重新检查当前策略。→ 判据：**"有个人偏好文件"的前提是"确实有多个人"**；把它当默认能力会在单人环境里造出没人读的孤儿文件。**提升层**：模型/工具。
-- **（r967A2-2）写目标只认"当前登录的请求者"，不认会话属主、任务目录或模型给的 profile ID**：**编辑器永远用登录者本人，而不是当前打开聊天的属主；它不能编辑他人的文件或共享默认值**；**也可在任意已认证聊天里让 agent 更新"我的"个人指令（含由项目 worktree 支撑或属别人的会话）**——**`personal_instructions` 工具读写"请求者本人"在所选 agent 配置工作区里的文件；会话属主、任务目录与模型提供的 profile ID 永远不决定写入目标**；**它在保存前先读当前文件并带内容哈希**；**没有实时认证请求者的匿名或自主运行不能用这个例外**；**多用户 Gateway 上用令牌/密码或设备令牌的 shared-owner 登录，编辑的是该共享 owner 的 profile 文件；要保住各自独立就用个人登录**。→ 判据：**写谁的文件是一个授权问题，不是上下文推断问题**。**提升层**：模型/工具。
-- **（r967A2-3）个人文件是补充不是替换：它覆盖冲突的共享"用户偏好"，但不覆盖项目规则与安全策略**：**每个会话只选一份个人 `USER.md`：先取被指派的人类属主文件，否则取已认证的人类创建者文件；agent 或系统指派不妨碍该创建者回退**；**对合格的外部聊天 turn，OpenClaw 先加载共享文件、再加载选中的个人文件**；**个人文件补充而非替换共享文件，覆盖冲突的共享用户偏好，但不覆盖项目规则或安全策略**；**工作区根 `USER.md` 无论目录叫什么名字都是共享的**。→ 判据：**偏好的冲突解决顺序要看层级，不是看"更具体"**。**提升层**：模型/工作流。
-- **（r967A2-4）子代理、隔离 cron 会话等拿不到个人 `USER.md`；缺失身份时只用共享默认，且不回退到"creator"以外的东西**：**缺失文件或缺失合格人类身份时只用共享默认；有人类指派但没有 profile ID 时不回退到创建者**；**显示名、频道发送者 ID、未知来源的 creator ID 与 agent 属主都不能选中个人文件**；**延续同一会话的内部 turn 沿用该会话的选择，包括子代理完成、`sessions_send`、目标续跑以及该会话内的 cron 与重启唤醒**；**隔离 cron 会话只保留共享默认**；**子代理会话仍只加载其被允许的项目指令，所以委派任务永远收不到个人 `USER.md`**。→ 判据：**"个人偏好"是给人看的，不是给委派链传播的**；把它传进子代理等于把一个人的偏好当成全局规则。**提升层**：模型/工作流。
-- **（r967A2-5）保存按加载时的版本校验，但与宿主侧独立编辑器的冲突检测是 best-effort；个人指令必须塞进 4,000 字符引导预算**：**保存会检查你加载时的版本；若另一个编辑器改了该文件，保留你的草稿副本并在重载后再保存**；**与共享工作区编辑器一样，对宿主侧独立编辑器的冲突检测是尽力而为——避免 UI 与宿主进程同时编辑同一文件**；**个人指令必须适配 4,000 字符的引导预算，更低的已配置预算与既有出处检查仍然生效**；**不要存秘密**；**编辑器只支持本地 agent 工作区，远程托管的 agent 工作区会显式报错，而不是去写另一个 Gateway 本地文件**；**工作区根 `USER.md` 留给共享默认；个人偏好放在 agent 工作区的 `users/<id>/USER.md`，不是任务的 Git worktree**；**宿主侧手工编辑要用 Gateway 已认证 profile/People 数据里的持久 profile ID，不能用显示名、GitHub 登录、邮箱或消息里粘来的 profile ID**。→ 判据：**"保存成功"不等于"没覆盖别人的改动"**；best-effort 冲突检测要配上"先留副本"的动作。**提升层**：工具/模型。
-- **（r967A2-6）会话中途换属主或个人上下文在下一 turn 才生效，队列里的多人消息不改变本次选择**：**文件在后续 turn 刷新**；**重新指派会话会在下一个新 turn 改个人上下文，而不是当前运行中的 turn**；**另一位参与者的消息要等一个独立的、按其自身权限的 turn，且不会切换该会话的个人上下文选择**；**来自多人的排队与收集消息保持该会话的选择，当前发送者不会因此选中另一份文件**；**profile 合并会选存活的主 ID；要自己把偏好移到那个目录——OpenClaw 不合并文件、也不建档案**；**worktree 会话加载同一份已保存的个人文件，而不是工作树里提交的副本**；**Codex 连接在没有受管推理中继时只用共享工作区偏好（省略选中的个人覆盖层），因为原生线程指令会被子 agent 继承；受管中继连接保留仅父级投递**。→ 判据：**个人上下文的切换点是 turn 边界**；在 turn 中途换，等于让同一轮前后两半按不同人说话。**提升层**：模型/工作流。
-
-## r971B · 记忆分层六条：四个文件四种职责 · 日注加载窗口 · MEMORY.md 截断语义 · 行动敏感记忆要记"何时可用" · 导入只搬 Markdown 且不合并 · 非 UTF-8 停写保原件（来源：OpenClaw 官方《Memory overview》`docs.openclaw.ai/concepts/memory` 22,255 B / `bf6cd4fdbcb6`，2026-11-19 实拉）
-
-- **（r971B-1）四个记忆文件四种职责：USER.md 紧凑用户模型（祈使句、就地替换）、MEMORY.md 精选长期事实、日注是工作层、DREAMS.md 是给人看的回顾**：**USER.md（可选）——稳定的偏好、沟通风格、关系与活跃项目上下文，写成指令；会话开始时以单独的小预算加载**；**MEMORY.md——长期记忆，持久的非画像事实与决定，会话开始加载**；**`memory/YYYY-MM-DD.md`——日注，运行上下文与观察**；**`DREAMS.md`（可选）——梦境日记与 sweeping 摘要，供人审阅，含带依据的历史回填条目**；**USER.md 是紧凑用户模型层：把稳定偏好与画像事实写成当前祈使指令，不带日期/状态元数据；偏好变了就地替换，不要保留互相矛盾的指令；有用的带日期历史留在日注，不放 USER.md**；**MEMORY.md 是精选层：持久的非画像事实、既定决定与短摘要，供会话开始可用；它不是原始转录、日注或详尽档案**。→ 判据：**"关于人的"、"要长期记住的"、"今天发生的"必须分开放**；混层会让开场预算被日志挤爆。**提升层**：工作流/可复用 Skill。
-- **（r971B-2）日注的加载窗口是"今天 + 昨天"，只在裸 `/new` 或 `/reset` 时自动加载；带 slug 的变体会与纯日期文件一起被拾起**：**今天的与昨天的日注在裸 `/new` 或 `/reset` 时自动加载；带 slug 的变体（如内置 session-memory 钩子写的）与纯日期文件一同被拾起**。→ 判据：**"自动进上下文"要有明确窗口**；以为整月日注都在提示里，会重复写、也会误判旧信息仍生效。**提升层**：工具/工作流。
-- **（r971B-3）MEMORY.md 超预算时：磁盘文件保持完整、注入上下文的那份被截断——把截断当信号，而不是当故障**：**若 `MEMORY.md` 长过 bootstrap 文件预算，OpenClaw 保持磁盘文件完整，但截断注入上下文的那份副本；把这当信号：把细节材料移到 `memory/*.md`、只在 `MEMORY.md` 留持久摘要，或在你愿意多花提示预算时提高 bootstrap 上限；用 `/context list`、`/context detail` 或 `openclaw doctor` 看原始与注入大小及截断状态**。→ 判据：**"文件没丢"与"模型看到了"是两件事**；只看磁盘会以为它还记得。**提升层**：工具/工作流。
-- **（r971B-4）行动敏感记忆要记"何时可以行动"，不只记事实：审批/权限、临时约束、交接、过期条件、可行动时机、来源权威、应避免的诱惑动作**：**多数记忆是普通 Markdown 笔记；有些会影响 agent 之后该做什么——对这类，要在记事实之外记下"何时可安全行动"**；**当笔记涉及以下内容时捕获该行动边界：审批或权限要求、临时限制、到另一个会话/线程/人的交接、到期条件、可行动时机、来源或所有者权威、避免某个诱惑动作的指令**；**一条有用的行动敏感记忆要说清：改变未来行为的是什么、何时或在什么条件下适用、何时过期或什么解锁行动、agent 应避免做什么、谁是来源或所有者（若影响信任或权威）**；**记忆可以保留审批上下文，但不强制策略——硬性运行控制要用审批设置、沙箱与定时任务**。→ 判据：**记忆是"上下文"不是"执行器"**；把"已批准"写进记忆当权限用，就是绕过策略。**提升层**：治理/工作流。
-- **（r971B-5）从编码助手导入只搬 Markdown 记忆、落到 `memory/imports/<源>/` 并建索引，不并入启动 `MEMORY.md`；源文件不动，覆盖要有备份与逐项副本**：**Control UI 可从 Codex、Claude Code、Hermes 导入现有本地记忆**；**只复制 Markdown 记忆：Codex 是 `~/.codex/memories`（或 `CODEX_HOME/memories`）下合并的 `MEMORY.md` 与 `memory_summary.md`，原始 rollout 与转录不导入；Claude Code 是 `~/.claude/projects/*/memory` 下各项目自动记忆目录里的 Markdown，外加用户配置的 `autoMemoryDirectory`；项目指令、会话、设置与凭证不属于这个"只搬记忆"的动作；Hermes 是检测到的 home 下的 `MEMORY.md` 与 `USER.md`，配置、凭证与技能不包括**；**导入文件留在所选 agent 工作区的 `memory/imports/codex|claude-code|hermes/` 下彼此分开；它们被索引供 `memory_search`、可经 `memory_get` 读取；不会并入 agent 启动的 `MEMORY.md`；源文件保持不变**；**预览会标出目标冲突；开启 **Replace existing imports** 才替换；应用会创建经校验的导入前备份，并在迁移报告里保留被覆盖文件的逐项副本**。→ 判据：**"导入"不等于"合并"**；直接并进长期记忆会让外来内容冒充自己的结论。**提升层**：工具/治理。
-- **（r971B-6）日注维护要求合法 UTF-8：解码失败就在改写前停住，保留原件、把副本转成 UTF-8 后重试**：**日注维护需要合法 UTF-8；若解码失败，操作会在改写该文件前停止；保留原件，把副本转成 UTF-8 再重试**。→ 判据：**"修格式"先要能读**；在读不出编码时强行重写，等于把原始记录毁掉。**提升层**：工具。
-
-## r974B · 记忆与上下文引擎六条：四个生命周期点 · 组装返回预算内序列＋可选提示增量 · 拥有压缩权就默认关掉供应商压缩 · 子代理准备失败要回滚 · 接受后台维护≠清理完成 · 容量未知就写 `?` 不借默认（来源：OpenClaw 官方《Context engine》`docs.openclaw.ai/concepts/context-engine` 32,176 B / `b870f945ae17` + 《Context》`concepts/context` 17,772 B / `24bcff9583fa`，2026-11-20 实拉）
-
-- **（r974B-1）上下文引擎在四个生命周期点参与：新消息入库（可存/索引到自有数据仓）、每次模型运行前组装（返回预算内的有序消息集与可选 `systemPromptAddition`）、窗口满或 `/compact` 时压缩旧史、运行完成后持久状态/触发后台压缩/更新索引；另有可选 `maintain()` 做转写维护（经 `runtimeContext.rewriteTranscriptEntries()` 安全重写），可在 bootstrap 后、成功回合后或压缩后跑，`info.turnMaintenanceMode:"background"` 让它变延迟工作而不阻塞回复**：**每次 OpenClaw 运行模型提示时，上下文引擎在四个生命周期点参与：新消息加入会话时被调用，引擎可把消息存进或索引到自己的数据仓；每次模型运行前被调用，引擎返回一组在 token 预算内的有序消息（以及可选的 `systemPromptAddition`）；上下文窗口满或用户运行 `/compact` 时被调用，引擎摘要旧历史以腾出空间；运行完成后被调用，引擎可持久状态、触发后台压缩或更新索引**；**引擎还可实现可选 `maintain()` 做转写维护（在 bootstrap 后、成功回合后或压缩后，经 `runtimeContext.rewriteTranscriptEntries()` 安全重写）；设 `info.turnMaintenanceMode: "background"` 可把它作为延迟工作运行，而不是阻塞回复**。→ 判据：**"读上下文"与"写上下文"要分成四个可挂载的点**；只做一个 assemble，记忆就永远是只读的。**提升层**：上下文/工具。
-- **（r974B-2）`assemble` 产出"预算内有序消息 + 可选提示增量"；通用 CLI 后端（如 `claude-cli`）每轮在 `bootstrap()` 后调用 `assemble()` 并把 `systemPromptAddition` 随该轮输入发出（对 `claude-cli` 是放在 OpenClaw 运行时事实旁的回合上下文）；CLI 的系统提示逐轮保持字节一致，因此逐轮增量不会失效 CLI 的提示缓存、也不会重启已热的 CLI 进程**：**`assemble` 方法可返回 `systemPromptAddition` 字符串，OpenClaw 会把它前插到该次运行的系统提示；这让引擎能注入动态召回指引、检索指令或上下文感知提示，而无需静态工作区文件**；**通用 CLI 后端如 `claude-cli` 在每个 agent 回合的 `bootstrap()` 之后调用 `assemble()`，并把 `systemPromptAddition` 随该轮输入发送（对 `claude-cli`，作为 OpenClaw 运行时事实旁的回合上下文）；CLI 系统提示跨回合保持字节一致，因此逐轮增量不会使 CLI 的提示缓存失效，也不会重启一个已热的 CLI 进程**。→ 判据：**动态召回放"回合输入"，别改系统提示**；改系统提示就是每轮破缓存。**提升层**：上下文/工具。
-- **（r974B-3）压缩所有权是一道显式开关：在直连 OpenAI API-key 的 `openai-responses` 路由上，当前引擎声明 `info.ownsCompaction: true` 时，OpenClaw 默认**关掉**原生压缩与已存 Responses checkpoint 重放；要显式 `params.responsesServerCompaction: true` 才选择加入；不拥有压缩的引擎（含 `legacy`）在合格路由上保留默认开；原生 ChatGPT 登录、Codex app-server 与其他供应商不变；所有权守卫生效时既有 checkpoint 被**绕过而非删除**；显式加入可让匹配的 checkpoint 优先于引擎组装上下文；这些直连路由上的记忆抽取（memory flush）回合**始终**禁用原生压缩与 checkpoint 重放，即使已显式加入，以便抽取使用未摘要历史**：**在直连 OpenAI API-key、使用 `openai-responses` 的路由上，当活动上下文引擎声明 `info.ownsCompaction: true`，OpenClaw 默认禁用原生压缩与已存 Responses checkpoint 重放；设 `params.responsesServerCompaction` 显式为 `true` 可选择加入；不拥有压缩的引擎，包括 `legacy`，在合格路由上保留现有默认开启行为**；**所有权守卫生效时，既有 Responses checkpoint 被绕过，其存储数据不被删除；显式选择加入允许匹配的 Responses checkpoint 优先于所选引擎组装的上下文**；**在这些直连 API-key 路由上，记忆抽取（memory flush）回合始终禁用原生压缩与 checkpoint 重放，即使显式加入，以便抽取使用未摘要历史**。→ 判据：**两个压缩器不能同时拥有同一段历史**；不写所有权，摘要会被叠两层。**提升层**：上下文/工作流。
-- **（r974B-4）子代理生命周期钩子是可选的，但准备失败必须能回滚：`prepare` 收到 parent/child session key、`contextMode`（`isolated` 或 `fork`）、可用转写 id/文件与可选 TTL；若 `prepare` 成功后 spawn 失败，OpenClaw 调用它返回的 rollback handle；请求 `lightContext` 且解析为 `isolated` 的原生子代理**有意跳过**该钩子，让子代理从轻量 bootstrap 起步而非引擎托管的前置状态**：**OpenClaw 调用两个可选子代理生命周期钩子；准备钩子在子运行开始前准备共享上下文状态，收到 parent/child session key、`contextMode`（`isolated` 或 `fork`）、可用转写 id/文件与可选 TTL；若它返回 rollback handle，OpenClaw 在准备成功后 spawn 失败时调用它；请求 `lightContext` 且解析为 `contextMode="isolated"` 的原生子代理会有意跳过该钩子，使子代理从轻量 bootstrap 上下文起步，不带上下文引擎托管的前置状态**。→ 判据：**有前置准备就必须有对应的撤销**；只 prepare 不 rollback，失败 spawn 会留下孤儿状态。**提升层**：工作流/工具。
-- **（r974B-5）"接受后台维护"不等于"清理已完成"：排队中的预算压缩接受后台维护时，会把已准备的运行时保活穿过维护、合并重跑与引擎销毁；`acceptance` 不代表 cleanup 结束；引擎方法与其 `dispose()` 要**返回异步工作**，让宿主在释放资源前 join；一个逻辑回合在被销毁前仍保留其受管供应注册表——该注册表从另一次检查复制过运行时引擎时，其记录的 donor 依赖可让引擎在使用方检查退役后仍可用；退役供应注册表仍拒绝新逻辑回合，既有引擎工作保留其物理资源直到清理完成；原始注册保持调用方拥有的生命周期**：**当排队预算压缩接受后台维护时，它会让已准备的运行时穿过维护、合并重跑与引擎销毁；接受并不表示清理已完成；从引擎方法与 `dispose()` 返回异步工作，让宿主在释放其资源前加入**；**一个逻辑回合在被销毁前仍保留其受管供应注册表；当该注册表从另一次检查复制了运行时引擎，其记录的 donor 依赖可让引擎在使用方检查退役后仍可用；退役供应注册表仍拒绝新逻辑回合；既有引擎工作保留其物理资源直到清理完成；原始注册保持调用方拥有的生命周期**。→ 判据：**"收下了"与"收干净了"要分两个状态**；把接受当完成，资源释放就早了一步。**提升层**：上下文/工具。
-- **（r974B-6）容量未知就写未知，不借默认：`/context` 与 `openclaw sessions list` 在目录元数据不可用、且所选模型与运行时仍匹配时，可复用**上一次已验证的模型预算**；一次合格回合会刷新该值；当前模型元数据与已配置限额优先；通用回退窗口与可移除上限**不**被存为已验证预算；状态、上下文报告与会话列表用所选模型已发现的容量与配置限额，两者都没有时分母是 `?`（会话列表 JSON 里为 `null`），报告**不**用通用窗口或另一个模型的容量顶替；可选窗口模型用所选窗口或目录默认窗口，而非更大的标量容量；Control UI 上下文表用上次运行的提示预算（仍匹配所选模型与有效上限时），否则显示 **Context window** 直到新运行给出匹配估计；所选模型容量未知时表**省略**上下文用量，而不是借用 agent 默认模型容量；陈旧 token 总数仍为近似且不触发上下文告警**：**`/context` 与 `openclaw sessions list` 在目录元数据不可用、且所选模型与运行时仍匹配时，可复用上一次已验证的模型预算；一次合格回合会刷新该值；当前模型元数据与已配置限额优先；通用回退窗口与可移除上限不会被保存为已验证的模型预算**；**状态、上下文报告与会话列表使用所选模型已发现的容量与配置限额；若两者都没有当前元数据或匹配的已验证预算，分母是 `?`（会话列表 JSON 中为 `null`）；报告不替换为通用窗口或另一个模型的容量**。→ 判据：**不知道分母就显示问号**；借默认窗口，所有占用率都是假精确。**提升层**：工具/上下文。
-
-## r976A · 记忆装载检疫与检索三段链六条：可疑来源装载期即排除 · 自动回忆 1 秒预算 · 转写检索三段链 · 压缩前私有副本冲洗 · wiki 只做旁挂编译层 · 派生数据重置与生命周期错误分流（来源：OpenClaw 官方《Memory overview》`docs.openclaw.ai/concepts/memory.md` 22,255 B / `bf6cd4fdbcb6`，2026-11-20 实拉）
-
-- **（r976A-1）可疑来源的记忆文件在装载期就排除，不是装载后再判**：没有 memory search 插件做来源分类时，用工作区 provenance 记录；被记为 untrusted、或远程文件缺有效读取源身份的 `MEMORY.md`/`USER.md`/`users/<id>/USER.md` 一律不进自动记忆上下文。Gateway 每个被排除文件与进程记一条警告（`excluding MEMORY.md from automatic memory context: memory provenance is untrusted`），`openclaw doctor` 逐条列出被排除文件与其**最后一次 tracked write** 的时间与会话——记录只留最新一次，所以报告可能指向比隔离那次更晚的会话，取证时不能把"最后写入会话"直接当投毒来源。
-- **（r976A-2）自动项目回忆有 1 秒硬预算，超时就空手继续**：预算含 provider 启动与清理；到期则该回合不带项目候选继续，Gateway 记 `project memory recall skipped` 并附原因、迟到结果直接丢弃；预算**不**取消后台存储工作，读操作沿用当前回合已有权限。冷或忙的 store 因此可连续几个回合都没有自动回忆——这不是故障，显式检索走 memory 工具自身的生命周期。
-- **（r976A-3）会话转写检索是三段链，行号不通用**：会话索引开启时 `memory_search` 可返回 transcript 命中，但它的 `sessions/...jsonl` 路径只是搜索引用、`memory_get` 读不了；正确链路是 `sessions_search`（带 snippet 里可辨识的原文，可选把 `sessionKey` 限到该 transcript ID）→ 拿 `sessionKey`/`messageId`/`sessionId` → `sessions_history` 取有界、脱敏的片段，且每个请求独立校验会话可见性。记忆搜索的行号**不是**会话历史的偏移。索引排除 exec 完成唤醒与 lost-process 通知（含命令输出尾），普通用户消息与助手回复仍可索引，重索引时才移除先前写入的输出。
-- **（r976A-4）压缩前的记忆冲洗用会话私有副本**：压缩前跑一个静默回合提醒把重要上下文写进耐久记忆（默认开启，`agents.defaults.compaction.memoryFlush.enabled:false` 关闭）；它用会话的私有副本，家务消息即使被中断也永不进后续用户回合，而写入照常保存。模型服务不报 usage 时按活跃会话估算上下文压力，保证检查点仍能跑，但估算**不**替代 provider 报的 token 计入会话状态。Memory Core 的文件冲洗要求可写工作区——只读或 `workspaceAccess:none` 的沙箱会话不执行文件写。
-- **（r976A-5）wiki 是旁挂编译层，不夺 recall/promotion/dreaming 主权**：`memory-wiki` 把耐久知识编译成固定页结构的 vault（结构化 claim + evidence、矛盾与时效跟踪、看板、编译摘要、`wiki_status/search/get/apply/lint`），但**不替换**活动记忆插件——召回、晋升、dreaming 仍归活动插件。只有当你要"可审阅、可 lint 的知识库"而不是"一堆原始笔记"时才加它，不要把它当第二套检索源并行查。
-- **（r976A-6）派生数据重置与存储生命周期错误要分开处置**：`openclaw memory reset` 只清明派生数据（索引文本、向量及其源行），保留记忆文件、会话与已准入的搜索 schema，随后 `openclaw memory index` 重建；忘记时索引文本与向量随源行一起删。`memory_search` 报 storage scope closed 是插件存储生命周期故障（`openclaw plugins reload memory-core` 或重启 Gateway 后重试），**不是** embedding provider 错误；向量能力缺失报 `DATABASE_SEARCH_CAPABILITY_UNAVAILABLE` 并给下一步，关键字-only 模式显式设 `memory.search.provider:"none"`。
-
-## r980B · 记忆删除的执行时序六条（来源：docs.openclaw.ai `concepts/memory-provenance` 278,099B / 0e03abb1b2be，2026-11-20 r980B 本轮实拉；与 §r957A 血缘三粒度合并，本节落执行侧 dry-run、并发与保留证据）
-
-- **★删除要指定 agent 与精确会话 ID，先 dry-run 再真删**：用**显式 agent** 才知道改哪个 store；先 `openclaw memory forget --agent <id> --session <id-or-key> --dry-run --json` **列出选中会话**，**Session ID 精确且大小写敏感**，缩写不会匹配更长的 ID；确认选择正确后**用同一命令去掉 `--dry-run`**。→ 判据：**"按名字/前缀删"不存在**；选错一个字符就删错一个会话。
-- **★计划是"按当前状态现算"，不是存下来的删除清单**：选中范围与报告字段都**从当前状态计算**，不落盘成可复用的删除计划；**敏感清理期间暂停直接 agent 编辑与外部写入方**（它们**不共享记忆插件的 mutation lock**），**清理后再次跑 preview** 复核。→ 判据：**拿几天前的清单执行** = 删到不该删的新数据。
-- **★删除失败要按报错修存储，别手删证据来"清错"**：删除失败时**解决报告里的存储/文件系统错误后重跑**；**purge 会保留 corpus 与 origin 证据直到依赖产物清理完**，**不得为了消掉报错而手工删除这些证据**。→ 判据：**证据先于干净**；先删证据会让后续清理失去定位依据。
-- **★可选范围不是"全部数据"的清单**：报告**不是完整数据清单**——插件命令与删除行为可能不同，**原始会话转录、每次自由编辑、以及记忆 store 之外的副本**都不在扫描范围。→ 判据：**"跑完 forget 就干净了"是误读**；对外承诺前要逐项说明覆盖不到什么。
-- **★血缘在代码里跟着数据走：合并转移、备份按引用裁剪、历史不过期**：entry origins 在 **SQLite** 里把条目 key 绑到 agent 与源会话；**consolidation 把父条目们的 origins 转移给存活条目**，这段逻辑**跑在模型调用周围的代码里**（共享工作区的参与 agent 也一样，**模型不拥有 origin 行**）；**备份轮转只在活条目、保留的 preimage、日记摘录与索引快照都不再引用时**才裁剪 origins；**日记历史没有自动过期**，长修订史会让 origin 集持续增长；**backfill 合并同一断言时保留每一个来源**。→ 判据：**"删了原会话，血缘就断了"不成立**——合并与备份都会让血缘继续挂着。
-- **★发布不确定时保留替换件的血缘，别按"旧件还在"推断**：文件替换**可能先成功、随后才报错**；这种情况下**或发布不确定时，consolidation 保留替换件的 lineage**；被替换条目的 origins 在**保留的重写 preimage 仍引用其 promotion marker** 期间继续存在。→ 判据：**"写入报错 = 没写进去"不成立**，血缘要按"可能已发布"处理。
-- **提升层**：工具（forget 的 dry-run 与精确选择）/ 工作流（清理期并发与证据保留）/ 可复用 Skill（删除范围的如实说明）。触发词：--dry-run --json、case-sensitive、mutation lock、corpus and origin evidence、diary history has no automatic expiry。
-
-## r985C · CLI 记忆命令是"离线独占"而不是"随时可改"：state dir 有主就拒开 store · 诊断/预览也会初始化可写 store · 停机必须经 service owner · 离线所有权贯穿清理 · backfill 全程同一 owner
-
-（来源：OpenClaw 官方《Memory CLI》`docs.openclaw.ai/cli/memory` 349,789B / `29ba51ca4e33`，2026-11-20 r985C 本轮实拉；逐串命中 `Commands refuse before opening those stores when a Gateway owns the state directory` / `Diagnostics and previews can initialize writable stores` / `Stop the Gateway through its service owner` / `offline execution retains exclusive ownership through manager and worker cleanup` / `requires the same Gateway owner throughout; a failed request is never replayed locally`）
-
-- **★记忆 CLI 与运行中的 Gateway 是"单写者"关系：命令在打开 store 之前就拒绝，不是跑到一半才报冲突**：当**Gateway 拥有 state 目录**时，这些命令**在打开那些 store 之前直接拒绝**；**诊断与预览也会初始化可写 store**，所以"我只是看一眼"并不等于只读——**要做离线作业必须先经它的 service owner 停掉 Gateway，跑完命令再起回来**；**离线执行从 manager 到 worker 清理全程保留独占所有权**。backfill 的 preview/apply/rollback **保留既有输出**，apply **保持有界批循环且要求全程同一个 Gateway owner**，**失败的请求绝不在本地重放**。→ 判据：**"改记忆"和"读记忆"都可能要停机**——把并发写当成"数据库自己会处理"，会在两个 owner 之间写出半套状态；停机要走服务归属方，不要 `kill` PID。**提升层**：工具（单写者准入）/ 工作流（停机—跑命令—起回）。
-
-## r986B · 记忆索引"就绪"早于"能力就绪"，空语料是成功空操作（来源：docs.openclaw.ai `cli/memory` 349,789B / `29ba51ca4e33`，2026-11-20 r986B 本轮实拉；逐串命中 `can be ready before that request initializes embeddings` / `An empty corpus is a successful no-op` / `entirely system-generated`）
-
-- **★readiness 是"状态可查"，不是"嵌入已建好"**：就绪检查（含 provider 健康）**可能在该请求初始化 embeddings 之前就报 ready**，**完整索引或空索引都可以是 ready**；只有 **dirty / incomplete / unverified / 已知降级** 才产生警告。**Gateway 对该结果复用 30 秒（跨页面刷新也复用）**，**重载页面不会重新探测**——所以它证明的是"这次检查没报错"，**不是"embeddings 没失败"**。→ 判据：**"显示 ready"要问"它初始化到哪一步"**——把 ready 当语义检索可用，会在第一次真正查询时才暴露问题。
-- **★空语料是成功的空操作，不是错误**：索引一个空 corpus 时命令**报告解析到的工作区路径与"没有索引任何内容"并正常结束**。**整份内容都由系统生成的 transcript 不参与索引**（与索引器准入规则一致），且**不会让状态保持 dirty**；**之后出现用户内容即变为合格**。**repair 会保留已记录的 recall 日期（含与 UTC 不同的本地日期），只有在完全没有记录时才用最后 recall 时间补一天**。→ 判据：**"0 条索引"有两种：空语料（成功）与索引器读不到（失败）**——混淆两者会让一次正常的空跑被当成故障，或让真故障被当成"没内容"。
-- **提升层**：工具（就绪语义分层、索引准入）/ 工作流（空跑与失败的区分）。
-
-## r987A · 记忆清理要“现算预览 + 独占锁”：外部写入者不共享锁，报错前可能已改成功（来源：docs.openclaw.ai `concepts/memory-provenance` 278,099B / `0ac5662c9ddb`，2026-11-20 r987A 本轮实拉；r957A 已覆盖“按会话/参与者/来源删、混血缘整条删”，本节点只收清理执行的增量；逐串命中 `computed from current state, not saved as a deletion plan` / `they do not share the memory plugin's mutation lock` / `Run the preview again afterward to check for` / `The purge keeps corpus and origin evidence until dependent artifacts` / `A file replacement can succeed before a later file error is reported`）
-
-- **★删除预览必须“从当前状态现算”，不能存成计划再执行**：原文 **`computed from current state, not saved as a deletion plan`**——预览是当下状态的投影，不是一份可以先存下来、过一会儿照着删的清单；**敏感清理后要再跑一次预览**核对。→ 判据：**预览的有效期等于“零”，它是对当前状态的查询，不是待执行工单**——拿几小时前的预览去删，删的是当时的集合，不是现在的集合。
-- **★清理期间要暂停直接编辑与外部写入者：它们不共享 memory 插件的 mutation lock**：原文明确 **`Pause direct agent edits and external writers during a sensitive cleanup; they do not share the memory plugin's mutation lock`**。→ 判据：**“我有锁”只保护走这个插件的路径**——另一个进程/另一个 agent 直接改文件时不受这把锁约束；不暂停它们，清理期间的新写入会落在“已清/未清”之间的灰区。
-- **★“报错”不等于“没改成”：文件替换可能先成功、后报错**：原文 **`A file replacement can succeed before a later file error is reported`**——替换已经落盘，后续步骤才抛错。→ 判据：**失败后先核对实际状态再决定重试**，不要按“报错=未生效”直接重放；这会二次覆盖或重复删除。
-- **★purge 的收尾条件是有依赖：语料与来源证据要留到依赖工件清完**：**`The purge keeps corpus and origin evidence until dependent artifacts`**——先清依赖工件，语料与来源证据才可回收；**按会话 forget 也不等于抹除全部**（原文 `Neither is a general erasure`：不删原始转录、不覆盖每次自由编辑、不处理副本）。→ 判据：**删除是有向图，不是一堆文件**——先删下游引用再删上游证据，否则中间态会有“引用悬空”。
-- **提升层**：工具（预览现算、独占锁范围）/ 工作流（敏感清理的暂停与复核）/ 可复用 Skill（记忆删除检查表）。
-
-## r987B · 记忆工件修复的崩溃窗口：移动与 DB 清理是两步，悬空条目交给夜间修复（来源：docs.openclaw.ai `concepts/dreaming` 306,444B / `34c9396746ca`，2026-11-20 r987B 本轮实拉；r734C/r945B 已覆盖三阶段写入边界与重写校验，本节点只收“工件修复”增量；逐串命中 `Failed moves leave recall intact` / `The file move and database cleanup are separate operations` / `leaves dangling entries for the next nightly repair to remove` / `concurrent first creation is not a cleanup failure` / `Existing databases remain protected against replacement during cleanup`）
-
-- **★文件移动与数据库清理是两个操作，中间的崩溃会留下悬空条目——这不是数据丢失，是待修**：归档源路径成功移动后，修复会**立刻在同一 SQLite worker 事务里删掉对应 recall 条目并移除其 phase signals**；**移动失败则 recall 保持完整，仍存在的源仍具资格**；但**移动与清理是分开的操作**，**两者之间崩溃或清理失败会留下 dangling entries，交给下一次夜间修复删除**；修复结果**报清理失败，但不掩盖已完成的移动**。→ 判据：**跨存储的两步操作要把“中间态”设计成可修，而不是设计成原子**——假装原子只会让崩溃后无从下手；正确做法是“留下可识别的悬空项 + 有周期修复”。
-- **★首次建库是并发的正常态，不是清理失败；已有库在清理期间受保护不被替换**：**并发的首次创建不算清理失败**；**清理期间已有数据库受保护，不会被替换**。→ 判据：**“没库”要分“还没有”与“坏了”**——把并发首建报成错误，会让人去修一个根本不存在的故障。
-- **提升层**：工具（两阶段修复与事务边界）/ 工作流（夜间修复兜底）/ 可复用 Skill（记忆工件修复检查表）。
-
-## r989A · 晋升验收门与意图配额：无界损失就回退 append-only · 预算取共享者最小值 · 装不下就延后不写 · 抗骚扰靠结构配额（来源：docs.openclaw.ai `concepts/memory-architecture` 303,669B / sha256 4f4daca263e8，2026-11-20 r989A 本轮重新实拉；逐串命中 `stands within the bootstrap file budget, and does not lose more than a bounded fraction of existing entries` / `A rejected rewrite falls back to append-only behavior for that sweep` / `the smallest configured per-file bootstrap limit among agents sharing the workspace` / `the writer preserves` / `leaves the candidates eligible for a later sweep instead of committing an oversized file` / `default cooldown of 24 hours` / `a default budget of 3 fires` / `expiry after 90 days` / `at most 3 intents injected per turn`）
-
-- **（r989A-1）整合产出是"有条件接受"：结构校验过、落在 bootstrap 预算内、且不丢掉超过有界比例的既有条目，缺一条就整次回退 append-only**；预算取**共享同一工作区的多个 agent 中最小**的那个 per-file bootstrap 上限。→ 判据：**改写要有"不合格就退回追加"的兜底**；只做结构校验不设损失上限，一次合并就能把旧结论整片洗掉。
-- **（r989A-2）"装不下"不是"截断写"：先移除较老的生成段落；仍装不下就保留原文件不动，把这批候选留到下一趟**。→ 判据：**超限的正确处置是延后，不是压扁**；提交超预算文件会把整份记忆踢出自动上下文。
-- **（r989A-3）污点在合并处拦，不在评分处扣**：晋升前先按 origin class 结构排除 `untrusted`/`system`，**这是前置条件不是分数惩罚**——召回频率再高也不能把不可信内容洗进 curated core；**经日记与主题反射的"洗白"路径同样被合并门拦**。→ 判据：**信任判定放在"能不能进"这一关，别放在"排第几"那一关**。
-- **（r989A-4）事件型意图是带状态机的表，不是一句"记得提醒我"**：字段含关键词、可选触发 embedding、频道与发送者范围、过期时间、**触发预算（默认 3 次）**、**冷却（默认 24 小时）**、**90 天后过期**，且**每轮最多注入 3 条**；状态显式分为 pending/armed/fired/done/cancelled/expired；匹配走规则预筛、**不调模型**。→ 判据：**防骚扰要写成结构配额**（次数/冷却/过期/每轮上限），靠提示词"别太啰嗦"必然失效。
-
-- **提升层**：工作流（记忆整合验收）/ 工具（意图表结构）。触发词：bounded fraction、fallback to append-only、smallest bootstrap limit、leave eligible、precondition not score penalty、fire budget 3、cooldown 24 hours、expiry 90 days、3 intents per turn。
-
-## r992B · 聊天中的持久规则自动毕业为偏好：触发语句 · 可见卡片 · 权限闸（来源：docs.n8n.io `build/ways-of-building-workflows/n8n-assistant.md` 17,379B / f4713f8f8e33，2026-11-20 r992B 本轮 .md 实拉；与 r943B 偏好分层/r961B2 个人偏好五条分工——那些管加载与覆盖，本条管捕获入口；逐串命中 `When you state a lasting rule in the chat` / `saves it as a preference that applies only to you, in every project` / `shows a card with the saved text` / `Save preferences from chat permission`）
-
-- **（r992B-1）"从今以后"类语句是毕业触发器，且毕业动作必须可见**：用户在聊天里说出持久规则（如"以后总是接一个 error workflow"），助手**自动存为仅本人、全项目生效的偏好**，并**展示一张带原文的卡片**——可编辑文本、改作用域或删除。→ 判据：**episodic→semantic 的毕业要有显式触发词与可见回执**；静默毕业会让用户不知道哪句话变成了永久规则。
-- **（r992B-2）自动捕获本身是可治理的权限项**：实例管理员可用 **"Save preferences from chat"** 权限整体关掉聊天自动存偏好；每次回复还能查看**本次实际应用了哪些偏好**。→ 判据：**捕获入口与应用清单都要可审计**——前者防"不该记的记了"，后者防"记了却没生效/生效了却不知道"。
-
-- **提升层**：工作流（偏好捕获与回执）/ 工具（捕获权限闸、应用清单）。触发词：lasting rule trigger、auto-save preference、visible card edit/scope/remove、Save preferences from chat、applied preferences per reply。
-
-## r993C · 领域偏好的存储路由与写契约：平台侧偏好库跨工具可见、harness 记忆只放自己的操作笔记；error=未知不是没有、无确认写入须同 turn 报告原文（来源：github.com/n8n-io/skills `skills/using-n8n-skills-official/SKILL.md` 27,614B / 3b8251dbc938，2026-11-20 r993C 一手 raw 实拉逐串命中 `n8n preferences belong in n8n, not in harness memory` / `read by the n8n assistant and every AI tool on the instance` / `An error in the result means preferences are unknown, not absent` / `an exact duplicate is refused, and a near-duplicate should be an update` / `Saves immediately with no confirmation step, so report the exact text saved plus the settings link` / `follow the user and say which preference you set aside`；对 r992B §聊天偏好自动毕业的增量合并——那条管捕获与可见卡片，本条管存哪里、写入契约与冲突处理）
-
-- **★偏好按作用域路由存储：关于"用户在这个平台怎么工作"的持久偏好存平台侧偏好库（实例上所有 AI 工具共读），harness 记忆只放 agent 自己的操作笔记——存错地方=其他工具永远看不见**：n8n 偏好库三 scope：instance（管理员设、全员）、user（调用者、跨项目）、project（单团队项目）；改动前先 get_user_preferences 读一次并全程应用，用户说改了才重读。判据：**"记下来了"要问"记在谁能读到的地方"**——领域偏好进 harness 记忆是本会话私有，平台偏好库才是跨工具单一事实源；用户明确要求存自己上下文文件时照办（覆盖链见 sa r993C）。**提升层**：工具（存储路由）/ 工作流（先读后改）。
-- **★偏好读取的 error 是"未知"不是"没有"：读失败时不得按"无偏好"开工**：结果里带 error 说明偏好状态未知（实例旧/灰度未开/缺 aiPreference _scope），正确动作是问用户，而不是当空集继续。判据：**读取失败≠空结果**——把 unknown 当 absent 会静默违反用户已存的约定（与 ed"把失败当空结果"同族，这条是偏好面的具体化）。**提升层**：工具（三态读取）。
-- **★无确认步骤的偏好写入要配"同 turn 报告原文+管理链接"：只存用户明说的工作方式（禁推断、禁一次性任务指令），精确重复被拒、近似重复应转 update，撤销只覆盖 AI 写入的 user 级**：save 立即生效无确认→必须同一轮报告存了什么原文+设置链接；undo 拒绝设置页写的/project/instance 级（去设置页删）；保存的偏好与当前指令冲突→跟当前指令并声明搁置了哪条。判据：**免确认写入的对价是即时透明**；**偏好冲突不是二选一沉默执行，是跟随当前+显式声明**。**提升层**：工具（写契约）/ 工作流（冲突声明）。触发词：偏好存储路由、平台偏好库、harness 记忆边界、三 scope、error 未知非没有、先读后改、精确重复拒绝、近似转 update、同 turn 报告原文、undo 边界、冲突跟随当前声明搁置。
-
-## r995A · 记忆三层与入口差异、会话所有权与跨面隔离（来源：github.com/n8n-io/skills `n8n-agents-official/references/MEMORY.md` 3,474B `557e11db9fe1`，2026-11-20 r995A 全文实读；observational 0 命中；sessionKey 与 agent-guild 364"routing selector 非授权令牌"增量合并——那条管信任边界定性，本条管所有权机制与跨面隔离）
-
-- **★记忆是三层不是一个开关，且 API 入口默认全关**：`memory.enabled+storage` 块给三层——**会话历史**（单 thread 的轮次）、**observational memory**（把长会话压缩成滚动观察以塞进上下文，默认开、可配 observer/reflector 模型与 token 阈值）、**episodic memory**（跨会话、按 memory owner 归属，**默认关**，要显式 enabled+embedding 凭据，配 topK/maxEntriesPerRun）。**UI 每次保存都写这个块，`create_agent` API 不写**——官方 live 验证：API 建的 Agent 同一会话里刚说过"最爱 teal"转头就忘。→ 判据：**同一配置双入口写出不一致=静默失忆**（与 ed r994C 双入口执法同族，这条是"入口少写默认块"形态）；API 建 Agent 后必须回读 memory 块断言存在。**记忆不是数据库**：要被查询的业务记录（订单/工单/偏好表）给 Data Table 工具，不塞记忆。**提升层**：工具（三层开关/入口差异）/ 工作流（建后回读断言）。
-- **★会话键决定记忆归属：project 级键先到先得，跨面会话永不互通**：Message-an-Agent 的 session id 形如 `workflow:project-<projectId>:<sessionKey>`——**不含 agentId**，键属于**第一个用它的 Agent**；同键调同一 Agent=续会话（官方跨两工作流 live 验证），同键调**不同 Agent 直接报错**。裸平台用户 id 作键只能服务一个 Agent，多 Agent 必须**按 Agent 加前缀**（`support-<id>`/`billing-<id>`），键上限 **74 字符**。episodic 归属按面分：channel=平台用户（事实跟人走、不跟别人走）、scheduled=任务、workflow 调用=会话本身。**channel 原生会话与 workflow 调用会话永不互通**——同一 Slack thread 的 ts 作键也是两段独立记忆；要跨面连续，放弃原生 channel，用平台触发器建壳工作流走 Message-an-Agent。无键=每次调用一次性会话；channel `/new` 或空闲超时重置会 bump 代数后缀（#1/#2）。→ 判据：**设计会话键前先画"谁共享记忆"矩阵**——键的作用域（project/agent/user）与记忆 owner 是两回事，混用即串忆或断忆。**提升层**：工具（键格式/归属表）/ 工作流（跨面壳工作流模式）。
-
-## r995C · 知识文件是 grep 不是 RAG：选型规则与即时生效；向量库只读与接入前实查（来源：github.com/n8n-io/skills `n8n-agents-official/references/KNOWLEDGE.md` 2,477B `d6f1274ddcf1`，2026-11-20 r995C 全文实读；grep 知识选型 0 命中；embedding 模型须匹配=cc 280①/cc 3056 已覆盖不重复；只读+实查验收为新）
-
-- **★知识文件≠RAG：精确词小语料用 grep 工具，措辞多变的大语料才用向量**：Knowledge files 的读取是**沙箱内 grep 式工具**（find_file 按名/search_text 正则/read_file），**不是语义检索**——适合政策/手册/价目表/FAQ/CSV 这类**能按精确词命中**的文本；措辞变化大、精确匹配会漏的大语料才配 vector store（search_<name>，每次 top4）。配套纪律：instructions 必须告诉 Agent**文件是什么、回答前先搜、引用原文小节**（"Policies are in the knowledge files; search them before answering any policy question and quote the section"）；**文件名是检索面**（find_file 按名工作），起名要可搜索。类型限 csv/md/pdf(须有文本层，扫描件无可搜内容)/txt，10MB/文件、1.5GB/Agent。**知识文件不版本化：上传即改 live Agent**（与 r995B 渠道不版本化同族）——内容更新也是生产变更。→ 判据：**先问"答案能否按精确词命中"再选检索形态**——给价目表上 RAG 是花哨的降级；上传知识文件按生产变更对待。**提升层**：工具（grep vs 向量边界）/ 工作流（选型+先搜后答指令）。
-- **★向量库对 Agent 只读，接入前用一次真实查询验证引用**：Agent 只能 search 不能写 store——**填充走工作流**（vector store 节点），读写路径分离；`useWhen` 就是 search 工具的 description（触发面写法同 r995B useWhen）。官方明示**未验证** n8n 自家向量节点填充的库能否被 Agent 正常读（metadata/文本列布局问题）——**依赖前先跑一次 call_agent 真查询，断言答案引用了真实内容**，不能凭"配置完成"承诺可用（与 r995A verify≠validate 同族：这条是检索内容面的端到端断言）。embedding 模型须与填充一致（cc 280①/3056 已覆盖）。→ 判据：**"索引建好了"≠"检索能用"**——验收落在答案引用真实内容，不是配置字段齐全。**提升层**：工具（只读契约）/ 工作流（接入前实查断言）。
-
-## r1014A-2 · 记忆只保存"审批上下文"，不承担策略执行（来源：OpenClaw `concepts/memory` 299,712B `700f17b18198`，2026-12-01 实拉；原文"**Memory can preserve approval context, but it does not enforce policy. Use OpenClaw approval settings, sandboxing, and scheduled tasks for hard operational controls**"；`不强制执行` 全库 0 命中，与 r971B-4「行动敏感记忆记何时可用」互补——那条管写什么，本条管别拿它当闸门）
-- **★把"需要审批""只在某条件下可做"写进记忆，是给人看的上下文，不是给系统用的闸门**：记忆可以保存"谁批过、什么条件下可动"，但**执行层不会读记忆来拦截动作**。→ 判据：**硬约束必须落在审批设置/沙箱/定时任务上**；只写记忆等于"记了个决心"，模型换个会话就可能绕过。审查一个自动化时，问"这条限制如果只写在 MEMORY.md 里，谁能保证它被执行"，答不上就是缺硬控制。
-- **★因此行动敏感记忆要写"解锁条件"而不是"禁令"**：示例给的是"本线程不要改 API 实现，等迁移方案落地后再动"——**可判定的事件/时点 + 允许的动作范围**，而不是"禁止修改"。→ 判据：写成"禁止 X"无法知道何时解除；写成"当 Y 落地后，允许在 Z 范围做 X"，下一个会话才能正确判断。
-- **★不可信来源的结论只能当证据，不能直接升为长期记忆**：示例"来自不可信来源的报告需先复核，未来回合只当证据，未经可信复核不得写入持久记忆"。→ 判据：**记忆写入也要看来源权威**，否则一次污染会跨会话反复生效（与 si 的间接注入防线同向，但这里管的是"落盘"这一步）。
-- **提升层**：工作流（记忆与硬控制的职责划分）/ 可复用 Skill（"这条限制该写哪"）。触发词：记忆不强制执行策略、approval context 不等于 policy、解锁条件而非禁令、不可信来源不得升为长期记忆。
+## r9001 下沉条目（原文已下沉 references/knowledge-base.md §r9001）

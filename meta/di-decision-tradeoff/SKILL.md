@@ -4,7 +4,7 @@ description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥
 、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格真实出价占优/收益等价三条件/显示原理·激励相容）、多agent分歧裁决、辩论裁判、自省退化、评审团、中断态、INPUT_REQUIRED、AUTH_REQUIRED、审批面run-wide、恢复重跑、幂等副作用、fail-closed
 module: DI
 modules: DI,TI
-version: 1.32.0
+version: 1.32.1
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -588,3 +588,9 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 6. **中断可恢复，但恢复是节点重跑**：LangGraph 的 `interrupt()` 暂停并存 checkpoint，`thread_id` 是恢复指针；恢复时节点从头执行，因此 `Side effects called before interrupt must be idempotent`，且不可把 `interrupt` 包进 try/except、不可重排调用顺序。**做法**：中断前的写操作做成幂等（带幂等键），恢复只读快照。**提升层：工具/工程**。
 7. **审批面是 run-wide，畸形参数一律 fail closed**：OpenAI HITL 说明 `That approval surface is run-wide, not limited to the current top-level agent`——handoff 之后、`Agent.as_tool()` 嵌套里的审批都冒泡到外层 `RunState`；`needs_approval` 传 callable 时，参数无法安全解析（空、空白、坏 JSON、非 object、NaN/Infinity）必须转人工。**做法**：审批按"整次运行"设计一次，别假设深层 agent 能自己收口。**提升层：工具/安全**。
 8. **裁决权归层级角色，聚合规则先定**：CrewAI hierarchical 由 manager 承担 `planning, delegation, and validation`，任务不预先分配；Microsoft 的 magentic 由 manager 维护 goals + subgoals 的 task ledger 并动态重建；并明确"没有清晰冲突解决策略就不要并行"（分类用投票、评分用加权、叙事用 LLM 综合）。**做法**：写清谁裁决、按什么规则合并，写不清就别开并行分支。**提升层：工作流**。
+
+## r001 下沉条目（原文已下沉 references/knowledge-base.md §r001）
+
+## r002 下沉条目（原文已下沉 references/knowledge-base.md §r002）
+
+## r003 下沉条目（原文已下沉 references/knowledge-base.md §r003）

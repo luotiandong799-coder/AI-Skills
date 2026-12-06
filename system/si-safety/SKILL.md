@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.32.0
+version: 1.34.1
 module: SI
 modules: SI
 ---
@@ -89,7 +89,7 @@ modules: SI
 - **（r946C-4）"已经解码成文本"不等于"已经安全"，抽取文本要包边界标记**：OpenResponses 的 `input_file` 与媒体附件抽取都"**wrap extracted text in explicit external-content boundary markers** instead of passing raw file text"——解码后的文档/附件文本按不可信内容对待，而不是直接当正文塞进上下文。→ 判据：**PDF/OCR/附件正文进模型前要先打"这是外部内容"的标记**；否则一份带指令的文档和一条用户指令在上下文里长得一样。**提升层**：工具（输入侧）。
 - **（r946C-5）第三方 skill / plugin 是"你选择信任的代码"，平台扫描不是安全边界**：ClawHub 页面会在安装前展示扫描状态，但 "**scans are not a complete security boundary**"；OpenClaw **在插件/技能安装或更新时并不内建本地危险代码阻断**，要靠 operator-owned `security.installPolicy` 做 allow / warn / block；更安全的模式=可信作者 + 固定版本 + 启用前读一遍 + 窄 allowlist + 沙箱跑 + 不给宽泛的文件/exec/浏览器/密钥权限。→ 判据：**"平台扫过"只能降一点风险，不能替代自己的安装策略**；装了第三方技能就等于给它那份权限。**提升层**：工作流（供应链）。
 
-## r1052B · 自动发现的配置只能拿到"无害子集"：仓库里的配置文件不得成为提权入口（来源：agent-browser.dev/security 604,278B / `c40667beeb0e`，2026-12-03 r1052B 本轮实拉；逐串命中 `Project config trust`（`The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, ... Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning`）
+## r1052B · 自动发现的配置只能拿到"无害子集"：仓库里的配置文件不得成为提权入口（来源：agent-browser.dev/security 604,278B / `c40667beeb0e`，2026-12-03 r1052B 本轮实拉；逐串命中 `Project config trust`（`The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, ... Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning`））
 - **★"自动发现"和"显式加载"必须是两个信任级**：从工作目录自动读到的 `./agent-browser.json`（可能来自别人的仓库）只放行**外观/输出类**键；`initScripts`、`extensions`、`state`、`policy`、`session`、`connection`、`path` 一律忽略并告警。→ 判据：**自动加载的配置只能影响"看起来怎样"，不能影响"执行什么"**；能注入脚本、扩展、连接目标、路径的键，只能来自用户显式指定（`--config` / 环境变量）的可信文件。
 - **★忽略要"可见地忽略"**：不是静默丢弃，而是打 warning。→ 判据：**被拒绝的配置项要出现在日志/响应里**，否则用户以为自己配的功能生效了。
 - **提升层**：工具（配置信任分级）/ 工作流（不可信目录的默认姿态）。触发词：project config trust、auto-discovered、initScripts、extensions ignored、explicit config replaces discovery。
@@ -357,3 +357,42 @@ modules: SI
 - `https://secagentlabs.com/blog/tool-description-poisoning-mcp-rug-pull`（独立一手：poisoning vs rug-pull 时序、CVE-2025-54136 时间线、pin by hash「anchor trust to content」、postmark-mcp 代码变缺口）
 - `https://neuraltrust.ai/blog/mcp-tool-poisoning`（独立一手：哈希五要素、规范化、四层检测表、regex 漏检 25/45、OWASP 多 server 隔离控制）
 - `https://sobalabs.ai/blog/mcp-security-in-production`（独立一手：spec 绑定三类 + 投毒/rug pull 在 spec 外、Invariant 原始 disclosure 逐字、Enkrypt AI 1000 server 扫描背景、控制是实现方责任）
+
+## r1110A · 代码执行模式的隐私边界：中间结果默认不进上下文 + PII 令牌化往返（来源：anthropic.com/engineering/code-execution-with-mcp 5,535B，2026-12-05 实拉）
+
+把"MCP 工具当代码 API 调用"不只是省 token：它改变了数据默认流向——从"每次结果都过模型"变成"只在显式 log/return 时过模型"。
+
+- **★中间结果默认留在执行环境**：agent 只看脚本显式写出的内容；这与直接调用工具、把每次返回值灌进上下文是两种默认值。→ 判据：先定"哪些字段允许进模型"，其余在执行环境内过滤/聚合/只回统计量（如"1 万行里 37 条 pending"）。
+- **★PII 令牌化由客户端拦截，不靠模型自律**：MCP client 把 email/phone/name 换成 `[EMAIL_1]`/`[PHONE_1]`/`[NAME_1]`，模型只见令牌；令牌在另一次工具调用时由 client 查表还原，真实值全程不经模型。→ 判据：敏感字段的可见性由 client 决定；"提示词叮嘱模型别记 PII"不是控制。
+- **★令牌化≠沙箱，代码模式爆炸半径更大**：执行环境能写文件、能持久化中间结果与可复用函数（等于获得跨运行状态），仍需要安全执行环境、资源限额与监控。→ 判据：上代码模式前先确认沙箱、限额、审计三件；只做脱敏不做隔离，是把风险从上下文挪到磁盘。
+- **提升层**：工具（数据流边界）/ 工作流（代码模式上线检查）。触发词：中间结果不进上下文、只在 log 时可见、PII 令牌化、[EMAIL_1]、client 拦截与还原、令牌化不是沙箱、执行环境持久化、资源限额、审计。
+
+## r1110B · 凭据绑定签发者：换授权服务器必须重新注册（来源：modelcontextprotocol.io/specification/2026-07-28/changelog 2,339B，2026-12-05 实拉）
+
+OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是哪台 AS 发的"。
+
+- **★持久化凭据必须按 issuer 建档，禁止跨 AS 复用**：规范原文要求 clients **MUST** key persisted credentials by the issuer identifier、**MUST NOT** reuse them with a different authorization server、AS 变更时 **MUST** re-register。→ 判据：凭据存储的主键是 `issuer + client_id`，不是 `client_id`；把一套凭据指向新 AS，等于把身份交给不认识的签发者。
+- **★授权响应要带 `iss`，兑换前必须比对**：AS **SHOULD** 按 RFC 9207 返回 `iss`；client **MUST** 在兑换授权码前校验 `iss` 与记录的 issuer 一致。→ 判据：不做这一步就会有 mix-up 攻击面——攻击者用自己的 AS 发码，client 拿受害者 AS 的凭据去兑换。
+- **★注册机制换代，但兼容期要写清用哪种**：DCR（RFC 7591）降为兼容路径，新实现优先 Client ID Metadata Documents。→ 判据：接入清单记录"注册方式 + issuer + 凭据归属"，三者缺一，换环境时无法判断该重新注册还是直接复用。
+- **提升层**：工具（凭据存储与校验）/ 工作流（接入评审、换 AS 迁移）。触发词：credentials keyed by issuer、禁止跨 AS 复用、re-register、RFC 9207、iss 参数、mix-up 攻击、Client ID Metadata Documents、DCR 兼容。
+
+## r1111A · 征询分两路：表单只收非机密，机密必须走带外 URL（来源：modelcontextprotocol.io/specification/2026-07-28/client/elicitation 5,954B，2026-12-05 实拉）
+
+向用户要信息时，"在对话里填表"和"跳出去自己填"不是体验差异，是数据可见性差异。
+
+- **★两种模式的数据暴露面不同**：form 模式的数据经 client 传输、可被 client 校验与展示；URL 模式只有 URL 本身进 client，其余数据不经 client。→ 判据：先定"这条信息 client 该不该看见"，再选模式；按"哪个好实现"选，等于把凭据路径交给实现便利性。
+- **★机密字段硬禁止走表单**：servers **MUST NOT** 用 form 请求 passwords、API keys、access tokens、payment credentials；这类交互 **MUST** 用 URL 模式。一般联系方式（姓名、邮箱、用户名）不在硬禁之列，但仍须可复核、可拒绝。→ 判据：凡是"拿到就能授权/扣款"的值，一律 out-of-band；把 token 塞进表单，等于让它穿过模型上下文与日志。
+- **★客户端有四条不可省义务**：明示"哪个 server 在要信息"；提供明确的拒绝与取消；form 发送前允许用户审阅并修改；URL 模式导航前显示目标域名/主机并取得同意。→ 判据：界面缺"谁在问、要去哪"，用户做的不是知情决定。
+- **★表单 schema 是受限子集，不是任意 JSON Schema**：只支持扁平 object，属性限 string/number/boolean/enum，数组只允许 multi-select enum；嵌套对象与高级 schema 特性不支持。→ 判据：需要复杂结构就拆成多轮或改 URL 模式，别假设 client 能渲染任意结构。
+- **★能力声明带兼容语义**：`elicitation: {}` 等价于只支持 form；client 至少支持一种模式；server 不得发送 client 未声明的模式。→ 判据：接入清单登记"支持 form/url 哪些模式"，把它当协议契约而不是默认全支持。
+- **提升层**：安全边界（机密数据路径）/ 工具（征询接口设计）。触发词：elicitation、form mode、URL mode、requestedSchema、密码/API key 禁止表单、out-of-band、目标域名确认、发送前可改、扁平 schema、multi-select enum、空能力=form。
+
+## r1111B · 高危写盘别让模型直接写：决策与执行分离 + 乐观并发 + 有界损失（来源：docs.openclaw.ai/concepts/memory-architecture 7,281B / concepts/dreaming 5,429B，2026-12-05 实拉）
+
+"模型能改文件"和"模型能决定文件内容"要拆开，否则一次注入就能直接落盘。
+
+- **★模型只出操作决策，写入器在模型调用外执行**：整合轮返回 add/merge/supersede 这类**操作决策**，不是替换后的正文；写入器按 schema 校验后应用到现有文件，合并时血缘/来源行由代码转移，**模型不拥有来源记录**。→ 判据：提示注入可以操纵"决策"，但操纵不了执行器的校验、预算与并发检查；让模型直接产出整篇正文，等于把校验点全放在生成侧。
+- **★乐观并发：内容哈希在原子替换前再校验一次**：构建整合输入时捕获目标文件内容哈希，真正 rename 前重新比对；期间被编辑器、另一会话改过则**本轮放弃重写**，改走 append 回退。→ 判据：纯文本文件无法要求所有编辑者共享锁，CAS + 回退是既不丢别人写入、又能自动化的唯一组合；只在开头校验等于没校验。
+- **★重写必须有界、可回退、留前像**：接受前通过结构校验、bootstrap 预算与**条目损失上限**；每次接受的改写保留前像，并把人类可读的变更摘要追加到 review 文件；装不下就保留原文件、候选留待下轮，不提交超限文件。→ 判据：没有损失上限的"整合"会静默删掉大量旧事实；没有前像就无法在发现错误后还原。
+- **★固定规则做闸门，模型只在闸门内做语言判断**：评分、阈值、资格、匹配、生命周期用固定代码规则；模型仅用于确需语言判断的环节，且始终被规则边界包住。→ 判据：把准入判断交给模型自由裁决，等于允许措辞绕过安全阈值。
+- **提升层**：安全边界（写盘路径）/ 工作流（并发与回退）/ 可复用 Skill（写入器契约）。触发词：决策与执行分离、operation decisions、writer applies、origin rows by code、optimistic concurrency、content hash recheck、atomic rename、append fallback、entry loss limit、preimage、DREAMS.md 变更摘要、fixed checks model judgment inside。

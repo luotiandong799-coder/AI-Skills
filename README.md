@@ -12,11 +12,11 @@ WorkBuddy 自定义技能 + 记忆 + 身份配置，版本管理并同步到 Git
 | --- | --- | --- |
 | `engineering/` | 工程方法（调试/规格/验证/发布/技能工程/QA/教学/蒸馏） | distill-cat · wb-artifact-verification · wb-debug-loop · wb-execute-discipline · wb-release-maintain · wb-skill-authoring · wb-spec-driven · wb-ui-visual-qa · wb-teaching |
 | `defaults/` | 三件套（每会话默认长期开启） | wb-ponytail · wb-max-token-saver · wb-context-compressor |
-| `writing/` | 写作/文档/润色/简历/知识蒸馏 | wb-doc-writing · humanizer-zh · resume-ai-help · cangjie-skill |
+| `writing/` | 写作/文档/润色/简历/知识蒸馏/可视化报告 | wb-doc-writing · humanizer-zh · resume-ai-help · cangjie-skill · visual-report-html |
 | `media/` | 图像/音视频/生图/取证 | wb-visual-gen · image-processor · rg-ffmpeg-tools · wb-media-forensics |
 | `research/` | 调研/搜索/抓取 | agent-reach · user-centric-research · web-scrape |
 | `agent/` | 跨 agent 协作/拷问/提示词库 | agent-guild · grill-me · prompt-library-40 |
-| `system/` | 系统/文件/GitHub/浏览器自动化 | windows-migrate-to-d-via-junction · edge-pwa-shortcut · local-file-dedup · github · github-ssh-over-443 · browser-automation |
+| `system/` | 系统/文件/GitHub/浏览器自动化/会话与插件审计 | windows-migrate-to-d-via-junction · edge-pwa-shortcut · local-file-dedup · github · github-ssh-over-443 · browser-automation · session-context-audit · plugin-market-triage |
 | `meta/` | 仓库元信息（SkillHub 迁移记录、plugins） | _bm_skillid_migration.json · plugins/ |
 
 ## 共同学习区

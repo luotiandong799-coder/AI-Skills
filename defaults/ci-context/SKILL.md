@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩gist/AutoCompressor·KV分层·FlashAttention(tiling增量softmax·重计算换HBM·exact非近似)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6参数随输入变·弃卷积改扫描·状态压缩非无损·SSD对偶A=αI)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝KV头数·uptraining均值池化·解码带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle位置偏差(U形·关键信息放两端)。多agent结果合并(先两两排序再融合·GenFuser·自一致性多数票·评委位置/长度/自我增强偏差·G-Eval·RRF·refine/compact/tree_summarize/map-reduce·冲突三态标注·artifact版本化)。
-version: 2.15.0
+version: 2.15.1
 module: CI
 modules: CI
 ---
@@ -530,3 +530,14 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 6. **合成模式按"子块是否独立"选**：LlamaIndex 给四种——`refine`（逐块精炼，每块一次调用，细节多但贵）、`compact`（默认，先拼再 refine，调用少）、`tree_summarize`（递归树，适合摘要）、`simple_summarize`（截断，丢细节）；LangChain map-reduce 明确适用于**子文档理解不依赖前文**的场景。**做法**：独立片段走 map-reduce/compact；有前后依赖或需逐条累积判断走 refine。**提升层：工具/工作流**。
 7. **冲突必须标三态，不许"综合一下"抹平**：合并结果逐条标注——**一致**（列全部来源）、**冲突**（并列各说法 + 证据强度 + 采用哪条的规则）、**单源**（明确写"未交叉验证"）。Microsoft 的聚合规则也按任务分：分类用投票/多数、评分推荐用加权合并、叙事用 LLM 综合，且"没有清晰冲突解决策略就不要并行"。**做法**：冲突条目保留原文引句与链接，裁决理由写在同一条目内。**提升层：可复用 Skill（输出契约）**。
 8. **大产物走 artifact，按文件名版本化，不塞进对话**：ADK Artifacts 以 `filename` 为键，`Each time you save an artifact with the same filename, a new version is created.`，作用域分 session / user，用 `Part(inline_data=...)` 传递；并行分支共享 state 时官方要求 `use distinct keys to avoid race conditions`。**做法**：合并稿、长表、附件存 artifact 并回传引用；对话里只留结论与路径。**提升层：工具**。
+
+## r001 下沉条目（原文已下沉 references/knowledge-base.md §r001）
+
+## r002 下沉条目（原文已下沉 references/knowledge-base.md §r002）
+
+## r1111C · 偏好不是"放进上下文就生效"：几轮后会衰减，关键指令要在提问附近重述（来源：docs.openclaw.ai/concepts/memory-architecture 7,281B 与 concepts/user-model 16,343B，2026-12-05 实拉；原文引 PrefEval, ICLR 2025）
+
+- **★"存在于上下文"与"这一轮会照做"是两件事**：基准显示，偏好仅作为上下文存在时，模型在几轮后就不再应用；把相关指令**重述在 query 附近**，比更重的检索或自我批评更能恢复遵守度。→ 判据：长会话里"开头写过"不是生效证据；要按轮验收偏好的实际遵守，而不是检查文件里有没有这条。
+- **★偏好条目写成祈使句 + 状态，变更就地取代**：`USER.md` 条目用 "Always / Never / Prefer" 表达，不写"用户曾说"的观察；每条带观察日期与 active/superseded 状态；偏好变化**重写原条目**，绝不追加一条相反的——append-only 的偏好历史会让模型从过期值作答。→ 判据：偏好库的典型故障是"新旧两条并存"，不是"忘了改"；检测方式是同一偏好是否只有一个 active 条目。
+- **★超预算整份不注入，不截半**：个人偏好文件必须整体落在 4,000 字符 bootstrap 预算内，超限则整份省略并告警，而不是部分注入。→ 判据：半份偏好比没有更危险——用户以为生效，实际丢了若干条；预算检查要在写入侧做，不要留给装载期。
+- **提升层**：工作流（长会话指令保鲜）/ 模型（近场重述）。触发词：PrefEval、偏好几轮后失效、query 附近重述、祈使句偏好、active/superseded、就地取代、append-only 偏好历史、4000 字符预算、超限整份省略。
