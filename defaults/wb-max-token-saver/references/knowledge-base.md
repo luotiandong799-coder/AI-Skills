@@ -1333,3 +1333,12 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - **★估 token 不能只算"塞进去多少"，要算"每次回答前导航了多少"**：PDF/长文档 agent 每轮都会重取目录、回退、重处理同一批内容——这部分成本与问题无关、与文档规模成正比，是纯损耗。
 - **★判据：一次性结构化，让单次查询开销与答案规模成正比**；如果同一份长材料被反复整体读入，先做索引/分章再答，而不是调大上下文窗口。
 - **提升层**：工作流（成本结构判断）/ 可复用 Skill（长文档先结构化再问答）。
+
+## r1134A · 插件是"整包计费"：一个启用开关，给它全部组件收常驻费（来源：Claude Code Docs《Plugins overview》`code.claude.com/docs/en/plugins` 2026-12-06 实拉；逐串命中 `part of every session` / `the name and description are in Claude's context on every turn` / `The full text of a skill or agent loads only when it's used` / `Not used recently` / `disable the plugin`）
+
+插件不是"用到才付费"，是"启用就按整包计费"。
+
+- **启用即常驻**：插件里每个可被模型自主调用的 skill、agent、command，其 name+description 每轮都在上下文里，本次不用也照付；正文只在真正调用时加载；插件带的 MCP server 随每个启用会话一起启动。判据：装之前先问"它全部组件的名字都值得每轮出现吗"，只为一个功能装大包不划算。
+- **止损用 disable，不用 uninstall**：禁用保留磁盘副本与设置，随时能再开；"Not used recently" 分组就是现成的待禁用清单。判据：先用禁用验证"没有它是否真不行"，确认后再卸载。
+- **装而不生效按三层查**：settings（是否 enable）→ disk（`~/.claude/plugins/` 是否已取到）→ session（启动时加载或手动 reload）。scope 决定影响面：user=本机全部项目、project=仓库内所有人、local=只自己此仓；云会话不读本地插件设置。判据：排障按层走，别一上来重装。
+- 提升层：工具 / 工作流。

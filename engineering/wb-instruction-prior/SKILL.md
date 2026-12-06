@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.1.1
+version: 1.2.0
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -143,3 +143,12 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - 反例：能枚举的三步任务硬上动态编排 → 多一层不确定性，收益为负。
 
 来源：OpenAI Agents SDK《Handoffs》、CrewAI《Tasks》、Anthropic《Building Effective Agents》、MetaGPT（arXiv:2308.00352）。
+
+## r1134A · 指令文件的三个加载事实：注释不花 token、import 不降本、子目录按需加载（来源：Claude Code Docs《How Claude remembers your project》`code.claude.com/docs/en/memory` 2026-12-06 实拉；逐串命中 `Block-level HTML comments` / `maximum depth of four hops` / `don't reduce its context cost` / `loads each one once Claude reads, writes, or edits another file in that subdirectory`）
+
+给模型写长期指令，先分清"哪些字真进了上下文"。
+
+- **HTML 块注释在注入前被剥离，代码块里的注释保留**：维护者备注写 `<!-- ... -->` 不占 token。判据：人看的说明与模型看的指令分两种写法，别用自然语言写"以下这段是给人看的"。
+- **`@path` 导入最多 4 跳，且被导入内容与宿主文件一起加载**：拆文件只提升可维护性，不降上下文成本。判据：想省 token 要靠按需加载的技能/路径域规则，不靠把大文件拆成 import。
+- **子目录指令不在启动时加载**：首次读、写、编辑该目录里的文件才加载；加载顺序从根到当前目录、`local` 最后读；两条冲突时模型可能任选一条。判据：冲突条款必须显式删掉，不能指望"后加载的赢"。
+- 提升层：工作流 / 可复用 Skill。
