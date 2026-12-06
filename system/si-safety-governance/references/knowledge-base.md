@@ -732,3 +732,8 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 
 - **★四道闸要一起配，缺一道就漏**：① import 默认全禁，只有 `additional_authorized_imports` 里的包可用；② 子模块不随父包自动放行，要单独列出（`random._os.system` 仍被判 `Forbidden access to module: os`）；③ AST 逐操作执行，未显式定义的操作直接报错；④ 循环有操作数上限（`Maximum number of 1000000 iterations`）。→ 判据：**"能 import"与"能用子模块"是两件事**——授权粒度要到模块级，不要给一个包就等于给它全家。**提升层**：工具（执行沙箱）。
 - **★本地沙箱不是安全边界，只是降险层**：官方自述 "no local python sandbox can ever be completely secure"；即使白名单生效，仍可用**合法操作**做资源耗尽——例如让模型生成代码造几千张大图把磁盘塞满，或利用已授权包的深层漏洞逃逸。→ 判据：**按"谁能触发代码"分级**——只有自己用、输入可信，本地解释器够用；一旦接公开输入、抓来的网页内容会进记忆（间接注入），就必须上远程/容器隔离，并把磁盘、网络、进程列为独立配额。**提升层**：工作流（沙箱分级）/ 工具。
+
+## r1141B · 权限评估是 deny→ask→allow 的固定次序，specificity 不参与排序（来源：Claude Code《Permissions》https://code.claude.com/docs/en/permissions 2026-12-07 实拉；逐串命中 `Rules are evaluated in order: deny, then ask, then allow` / `rule specificity doesn't change the order` / `An allow rule can't carve an exception out of a deny rule`）
+
+- **★先看 deny，命中即拒，再问 ask，最后才 allow**：宽 deny（如 `Bash(aws *)`）会盖住更窄的 allow（`Bash(aws s3 ls)`）；ask 命中时，即使有更具体的 allow 也照样弹窗。→ 判据：**"更具体"不是优先级**——别用"加一条更细的 allow"去给黑名单开洞，正确做法是收窄 deny 或改规则层级。**提升层**：工具（策略引擎）/ 工作流（审批）。
+- **★工具名 deny 与参数模式 deny 是两种效果**：裸工具名（`Bash`）把工具从模型上下文里整体移除，模型看不到也调不到；带参数模式（`Bash(rm *)`）保留工具，只在调用命中时拦截。→ 判据：**"让它看不见"和"看见了不让做"要按风险选**——高风险且不需要探索的整工具摘除；需要模型自行判断边界的用模式拦截并留审计。**提升层**：工具/工作流。

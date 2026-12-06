@@ -26101,3 +26101,8 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - 判据：先问"这个失败该污染多大范围"——整条流程 / 单个分支 / 只做标记。一个分支数据不合格、其它分支仍可交付时，用 stop 而不是 raise。
 - `{"error": ...}` 只有在**下游显式检查 error 字段**时才可用；否则就是 error-as-data，失败静默通过。
 - **提升层**：工作流（失败半径控制）/ 工具（组件 API）。触发词：self.stop、部分输出停止、失败半径、一个分支失败、error 字段放行。
+
+## r1141B · 永久授权只在"提示能展示全部后果"时给出（来源：Claude Code《Permissions》https://code.claude.com/docs/en/permissions 2026-12-07 实拉；逐串命中 `Claude Code offers those options only when the prompt can show you everything they would allow` / `a rule you save from a prompt covers only what its option named`）
+
+- **★给不了完整影响面，就只给一次性批准**：有些操作无法在弹窗里列全它将放行什么，此时界面只提供 one-time approval，不提供"以后都别问"或"本会话都允许"。→ 判据：**授权粒度必须与可见性匹配**——看不见全部后果就不该沉淀成长期规则；反过来，若产品给了永久选项，说明它声称能枚举影响面，规则也只覆盖该选项命名的范围。**提升层**：工作流（审批设计）/ 工具。
+- **★"别再问"要落盘到仓库级设置，作用域要写清**：永久规则存进 `.claude/settings.local.json`（经 worktree 解析到主 checkout），对该仓库内后续会话生效；文件修改类批准只到会话结束，不落盘。→ 判据：**不同类授权有不同寿命**——命令/域名可长期，文件改动只限本会话；别把"这次同意了"当成"以后都同意"。**提升层**：工作流。

@@ -6668,3 +6668,8 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 
 - **★配置随节点走，环境依赖在目标端重新判定**：粘贴时节点配置一起过去，但工作流级资源（变量）与工作区级资源（集成、知识库）的可用性要在目标环境重新评估。→ 判据：**复用单元的可移植性 = 配置 + 依赖清单**；粘贴成功只证明结构合法，不证明依赖能解析；迁移后必须逐项重绑变量/集成/知识库。**提升层**：可复用 Skill（可移植性）。
 - **★跨工作流/跨实例粘贴受浏览器安全约束**：页面必须走 HTTPS 或回环地址（localhost/127.0.0.1），否则粘贴不可用；跨 Dify 版本还可能有兼容问题。→ 判据：**"复制按钮在"不代表"跨环境能粘"**——先确认访问协议与版本，再谈复用；把环境前提写进复用说明，别让使用者自己踩。**提升层**：工具/可复用 Skill。
+
+## r1141B · `allowed-tools` 是"本轮临时通行证"，不是会话级授权（来源：Claude Code《Skills》https://code.claude.com/docs/en/skills 2026-12-07 实拉；逐串命中 `the grant clears when you send a message after the turn that invokes the skill ends` / `Claude can still call tools that aren't listed, under your permission settings` / `To pre-approve tools for the whole session, add allow rules to your permission settings`）
+
+- **★授权只活到"调用技能那一轮结束后的下一条消息"**：主对话里，技能声明的 `allowed-tools` 在该轮结束后、你发出下一条消息时清除。→ 判据：**把 `allowed-tools` 当"最小必要 + 短时"授权**——跨轮任务别指望它一路放行，需要长期权限就写 `permissions.allow` 并单独审计。**提升层**：工具（权限生命周期）/ 可复用 Skill。
+- **★白名单不是封闭集**：未列出的工具仍可按用户权限设置被调用。→ 判据：**"声明了 allowed-tools"不等于"只能调这些"**——它是免提示的加速通道，不是排他边界；真正的边界在权限系统，安全评审要看两处而不是只看技能清单。**提升层**：工具/工作流。
