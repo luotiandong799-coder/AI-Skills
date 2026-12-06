@@ -26003,3 +26003,12 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **`Limit Wait Time` 默认关 = 无限等**：不打开就没有超时兜底，挂了就永久挂起。凡是等人/等外部回调的等待，都应显式设上限。
 - **`Webhook Suffix` 不会自动加进生成的 URL**：`$resumeWebhookUrl` 不含后缀，必须自己拼；多 Wait 节点靠后缀区分入口时，漏拼就会全打到同一个恢复点。
 - 提升层：工作流（恢复可靠性）。
+
+## r1131C · 定时触发的三个隐变量：实例默认时区、六段 cron、发布时求值（来源：docs.n8n.io `Schedule Trigger` 节点页，2026-12-06 r1131C 实拉；逐串命中 `America/New York` / `six asterisks` / `only get evaluated when the workflow is published` / `If a month doesn't have this day, the node won't trigger`）
+
+- **时区取两级，自托管默认不是 UTC**：先用工作流时区；没设就用实例时区，而自托管实例默认 `America/New_York`。所以"服务器在 UTC、定时写 9 点"在默认配置下按纽约时间触发，偏移 4–5 小时。判据：定时不对，先看工作流时区有没有设，再看实例时区，不要先怀疑 cron 表达式。
+- **cron 是六段，第一位是秒**：`*/10 * * * * *` 才是每 10 秒；照 Unix 五段写会整体错位（秒被当分钟）。秒可省，省了按 0 秒。
+- **cron 里的变量只在发布时求值**：发布后再改变量**不会**改已发布的调度；必须取消发布→重新发布。把"每天 8 点"写成变量时，这条最容易踩。
+- **按月触发遇到不存在的日子直接不触发**：`Trigger at Day of Month = 31` 在 2 月、4 月等没有 31 日的月份**整月不跑**，不是顺延到月末。要"月末"就得用 cron 的 `L` 语义或在流程里补。
+- **必须发布**：Schedule 触发的流程只保存不发布不会按计划跑。
+- 提升层：工作流。

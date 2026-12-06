@@ -299,3 +299,12 @@
 - **★一方不支持时只有两条合法路径：回退到核心行为，或显式拒绝**：不允许"半开"——假装支持却少做一半语义。→ 判据：扩展只在双方声明交集内启用；把"没报错"当成"对面支持"，故障会推迟到某次具体调用才暴露。
 - **★扩展能力要能从握手结果里查出来**：服务端能力集是客户端决定走扩展还是走核心的唯一依据，不能靠试。→ 判据：验收时断言"能力集里有没有这个扩展标识"，而不是断言"调用没失败"。
 - **提升层**：工具（能力协商）/ 工作流（可选能力降级路径）。触发词：capabilities.extensions、io.modelcontextprotocol/ui、io.modelcontextprotocol/tasks、扩展前缀、fall back to core、显式拒绝、能力集断言。
+
+## r1131C · 工具错误有两条通道，客户端只处理一条就会把失败当成功（来源：modelcontextprotocol.io `specification/2025-06-18/server/tools`，2026-12-06 r1131C 实拉；逐串命中 `Protocol Errors` / `Tool Execution Errors` / `isError: true` / `outputSchema` / `structuredContent` / `untrusted unless they come from trusted servers` / `listChanged`）
+
+- **两类错误必须都接**：协议层错误走 JSON-RPC `error`（未知工具、参数非法、服务器错误）；**工具执行错误走正常 result + `isError: true`**（API 失败、输入数据不合法、业务逻辑失败）。只判 JSON-RPC error 的客户端，会把"限流失败"当成一次成功的空结果继续往下走。
+- **有 `outputSchema` 就必须给 `structuredContent`**：服务器返回的结构化结果要符合 schema；客户端应校验。为兼容旧客户端，返回结构化内容时**还应把同一份 JSON 序列化后放进一个 text content 块**——新版读 `structuredContent`，旧版读文本，两边都能用。
+- **`annotations` 默认不可信**：只有当服务器本身可信时才采信工具注解；不要用它来决定权限或跳过审批。
+- **列表会变、而且分页**：`tools/list` 支持 cursor 分页；声明 `listChanged` 的服务器会在工具集变化时发 `notifications/tools/list_changed`，客户端应重新拉取而不是缓存到会话结束。
+- **工具是 model-controlled，但人要在环里**：规范要求应用给出"暴露了哪些工具"的可见 UI、调用时的明显提示、以及敏感操作的确认；客户端侧的硬要求还包括调用超时、结果先校验再交给模型、审计日志、调用前把参数展示给用户。
+- 提升层：工具（MCP 客户端契约）。

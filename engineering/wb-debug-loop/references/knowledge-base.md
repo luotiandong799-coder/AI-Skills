@@ -4193,3 +4193,17 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **组件实例锁定加入时的版本**：`Update ready` = 无破坏性变更，`Update available` = 可能改输入/输出导致断连。批量更新前开 `Create backup flow before updating`（同目录生成 `(backup)`），否则断连后没有回退点。
 - **分组可复用**：选中一组组件 Group 成一个，再 Save 进 Core components 当自定义组件——把"检索+重排+生成"这种固定组合固化成一块，减少每次重连与连错。
 - 提升层：工具 / 工作流。
+
+## r1131C · Webhook 的三个边界：16MB 上限、测试/生产两套 URL、HTML 被塞进沙箱 iframe（来源：docs.n8n.io `Webhook` 节点页，2026-12-06 r1131C 实拉；逐串命中 `16MB` / `N8N_PAYLOAD_SIZE_MAX` / `registers a test webhook` / `registers a production webhook when you publish` / `sandboxed iframe` / `Relative URLs`）
+
+- **两套 URL 注册时机不同**：测试 URL 只在点 `Listen for Test Event` 或执行流程且流程未激活时注册；生产 URL 只在**发布**后注册。用测试 URL 联调成功、上线后外部调不通，多半是流程没发布或外部还在打测试 URL。
+- **默认 16MB 载荷上限**：`N8N_PAYLOAD_SIZE_MAX` 可改（自托管）。传大文件走二进制属性或对象存储直传，别指望 webhook 扛。
+- **1.103.0 起 HTML 响应被自动包进沙箱 iframe**：渲染在独立 sandbox 里，后果是——访问顶层 window / localStorage 的脚本失败；**认证头不可用**（basic auth 之类进不去，只能把短期 token 嵌进 HTML）；**相对 URL 失效**（`<form action="/">` 不工作，必须绝对地址）。老教程里的"webhook 直接返回登录页"照抄会白屏或 401。
+- 判据：webhook 返回 HTML 且前端行为异常时，先确认是不是沙箱化导致的三个限制，而不是去查 CORS 或表单逻辑。提升层：工具。
+
+## r1131C · 变量聚合器的类型锁：第一个变量定死整组类型（来源：docs.dify.ai/en/guides/workflow/node/variable-aggregator，2026-12-06 r1131C 实拉；逐串命中 `can only aggregate variables of the same data type` / `the first variable added` / `filter and allow only` / `aggregation grouping`）
+
+- **类型由第一个变量决定，之后只能连同类型**：先加 String，后续端口自动过滤，只允许 String。多分支里一路返回对象、一路返回字符串时，第二路根本连不上——不是画布 bug，是设计。
+- **分组后每组各自锁类型**：v0.6.10 起支持 Aggregation Grouping，一个聚合节点可有多组，但**每组内部仍须同类型**。不要把"分组"理解成"可以混类型"。
+- **用途是收敛分支，不是转换类型**：它把分类/条件分支的多路输出映射成同一个下游变量名，避免下游为每条分支各写一份引用。需要换类型要在前面加转换节点，不是靠聚合器。
+- 判据：聚合节点连不上某一路时，先看第一路是什么类型，再看要不要在前面插类型转换；不要反复删了重连。提升层：工作流。
