@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.2.0
+version: 1.3.0
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -152,3 +152,10 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **`@path` 导入最多 4 跳，且被导入内容与宿主文件一起加载**：拆文件只提升可维护性，不降上下文成本。判据：想省 token 要靠按需加载的技能/路径域规则，不靠把大文件拆成 import。
 - **子目录指令不在启动时加载**：首次读、写、编辑该目录里的文件才加载；加载顺序从根到当前目录、`local` 最后读；两条冲突时模型可能任选一条。判据：冲突条款必须显式删掉，不能指望"后加载的赢"。
 - 提升层：工作流 / 可复用 Skill。
+
+## r1135B · 输出风格是提示层不是执行层（来源：Claude Code《Output styles》2026-12-06 实拉；逐串命中 `It doesn't guarantee that something always happens` / `For something that has to happen every time` / `keep-coding-instructions` / `uses the one closest to the working directory`）
+- **风格只写进 system prompt，不提供保证**：它设定角色、语气、响应格式；要“每次都发生”（如每次编辑后格式化、拦截命令）必须用 hook，项目知识放 CLAUDE.md。判据：**“希望模型一直这样做”用风格，“必须这样做”用机制**。
+- **自定义风格要先决定是否保留编码指令**：`keep-coding-instructions: true` 表示只改沟通方式、仍按原方式写代码；不写则连软件工程指令一起替换，可变成写作助手或数据分析师。判据：**换角色才省略该字段；只想改语气就显式保留**。
+- **同名风格按“最近工作目录”取胜**：项目可在多层 `.claude/output-styles/` 定义同名风格，取最靠近当前工作目录的一份；插件也可随包提供风格。判据：**排查“风格没生效”先看是不是被更近的一份覆盖**。
+- **会话中切换从下一条消息生效**：切换会改变 system prompt 前缀，等于打断 prompt 缓存；旧版本甚至要 `/clear` 才生效。判据：**长会话中途换风格要按“缓存重建一次”算成本**，别在高频调用时来回切。
+- 提升层：模型（指令通道）/ 工作流。

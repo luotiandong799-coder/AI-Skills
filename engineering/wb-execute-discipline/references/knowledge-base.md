@@ -26067,3 +26067,9 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **同一 handler 只跑一次，但副本各算各的**：同一 handler 写进多份 settings 只执行一次；插件或技能里带的同名 handler 视为独立副本，会各自执行。判据：**升级插件后发现动作执行两遍，先查技能/插件是否也声明了同一钩子**。
 - **`once` 与 `asyncRewake` 的生效面**：`once: true` 只在 skill frontmatter 生效（失败、exit 2、超时都保留，下次事件重试）；`asyncRewake: true` 后台执行，只有退出码 2 才唤醒主 agent，并把 stderr（空则 stdout）作为 system reminder 注入。判据：**“一次性”钩子放 settings 里无效；后台巡检要靠 exit 2 才能把失败送回主循环**。
 - 提升层：工作流 / 工具。
+
+## r1135B · 画布位置即执行顺序：多分支工作流的空间语义（来源：n8n《Execution order in multi-branch workflows》2026-12-06 实拉；逐串命中 `completing one branch before starting another` / `from topmost to bottommost` / `the leftmost branch executes first` / `For workflows created before version 1.0`）
+- **1.0 起：一条分支跑完再跑下一条**：多分支工作流按分支逐个完整执行，不交错；1.0 之前是“各分支第 1 个节点→各分支第 2 个节点”的轮转式。判据：**升级运行时后，原本靠交错掩盖的跨分支数据依赖会暴露**——先确认依赖是否真的按分支隔离。
+- **分支先后由画布几何决定**：从上到下排序，同一高度从左到右。判据：**拖动节点改变位置就是改执行顺序**——画布布局是行为的一部分，代码 diff 里看不到；重排后要重跑一次顺序敏感用例。
+- **顺序可在 workflow settings 覆盖**：默认几何序可被显式设置替代。判据：**顺序敏感的工作流不要依赖默认几何序**，在设置里写死，否则别人整理画布就改了行为。
+- 提升层：工作流（可视化编排的确定性）。

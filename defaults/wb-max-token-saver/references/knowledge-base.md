@@ -1342,3 +1342,10 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - **止损用 disable，不用 uninstall**：禁用保留磁盘副本与设置，随时能再开；"Not used recently" 分组就是现成的待禁用清单。判据：先用禁用验证"没有它是否真不行"，确认后再卸载。
 - **装而不生效按三层查**：settings（是否 enable）→ disk（`~/.claude/plugins/` 是否已取到）→ session（启动时加载或手动 reload）。scope 决定影响面：user=本机全部项目、project=仓库内所有人、local=只自己此仓；云会话不读本地插件设置。判据：排障按层走，别一上来重装。
 - 提升层：工具 / 工作流。
+
+## r1135B · 缓存命中要分因归账：重建不算 miss，miss 有门槛（来源：Claude Code《Status line · Prompt cache fields》2026-12-06 实拉；逐串命中 `more than 5% and at least 2,000 tokens` / `expected_rebuilds` / `tools_changed` / `system_prompt_changed` / `ttl_expired_5m` / `likely_server_side`）
+- **miss 有定量门槛**：一次请求里“本可从缓存读、却被重算”的部分要 **>5% 且 ≥2,000 tokens**，并且没有压缩或清理旧工具结果可以解释，才计为 miss。判据：**小规模未命中不计入故障**——别为几百 token 的波动改架构。
+- **归因是枚举，不是感觉**：`last_miss_cause.causes` 可能是 `tools_changed`（附 `tools_added`/`tools_removed`）、`system_prompt_changed`（附 `system_char_delta`）、`ttl_expired_5m`、`likely_server_side`；`miss_causes` 按因累计次数。判据：**命中率掉了先读 cause**：加删工具、改系统提示、TTL 过期、服务端，四种改法完全不同。
+- **预期重建单独计数**：`expected_rebuilds` 记录压缩或清工具结果后的重建，**不算 miss**；`recache_tokens_if_cold` 预测缓存已冷时下一次要重写的量。判据：**压缩后命中率归零是设计行为**，不是缓存坏了；要看的是压缩之外的重建。
+- **统计只覆盖主会话**：子代理请求不计入这组缓存指标。判据：**多 agent 场景用主会话命中率评估总体缓存是错的**，子代理成本要单独看。
+- 提升层：工具（缓存可观测）/ 工作流（成本归因）。
