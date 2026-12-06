@@ -11402,3 +11402,8 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★rewind 后必须再发一轮才落盘**：官方原文 "Rewound messages can return if you exit before your next prompt"，因为"Claude Code saves the rewound conversation together with that prompt"。→ 判据：**撤销是"待提交状态"**——rewind 完直接退出，下次恢复会把消息带回来；要么发一句话固化，要么别把 rewind 当已生效。**提升层**：工作流（会话状态）。
 - **★summarize 只压上下文，不动磁盘、不删原文**：摘要后原始消息仍在 session transcript 里，模型仍可引用细节；文件改动也不因摘要而变。→ 判据：**"压缩"与"删除"要分开保证**——想省窗口用 summarize；想真正不可见才用删除/clear，别把两者混为"清理"。**提升层**：工具（上下文治理）。
 - **★快照有上限与最小保留集**：只保留最近 100 个检查点的文件快照；丢弃旧检查点时删除无人引用的快照，**但每个文件的第一份快照永远保留**；会话快照默认约 30 天后被清理，过期 rewind 会报 `No files were restored`。→ 判据：**回滚能力有保质期**——重要节点先 commit，别把会话检查点当版本库；要留久就调 `cleanupPeriodDays`。**提升层**：工具/工作流。
+
+## r1141C · resume 是一份"恢复清单"，不是完整快照：后台 Bash/监控任务不恢复（来源：Claude Code《Sessions》https://code.claude.com/docs/en/sessions 2026-12-07 实拉；逐串命中 `What a resumed session restores` / `Claude continues with the last compaction's summary` / `restores the permission mode the session was in` / `Background Bash and monitor tasks aren't restored`）
+
+- **★恢复的是"对话+状态"，不是"进程"**：resume 会带回对话历史（含压缩后的摘要、未摘要部分、此后新消息）、当时使用的模型、权限模式、仍处于 active 的 goal、会话级定时任务；但**后台 Bash 与 monitor 任务不恢复**。→ 判据：**长任务拆成"可恢复的对话状态"与"不可恢复的进程"两栏**——进程类工作（轮询、监听、长跑脚本）必须在恢复后显式重启，且要有幂等/断点，别假设 resume 会替你接上。**提升层**：工作流（任务续跑）/ 工具（会话）。
+- **★恢复会带回旧权限模式，要用参数显式覆盖**：不带参数从终端恢复同名会话时，会恢复该会话当时的 permission mode，官方提示可用 `--dangerously-skip-permissions` 覆盖（高风险，慎用）。→ 判据：**"恢复上下文"同时恢复"当时的授权姿态"**——恢复前先确认当前该用什么权限档，别让上一轮的宽松档静默延续。**提升层**：工作流（权限）/ 工具。

@@ -1432,3 +1432,8 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 
 - **★相同内容的两条消息是两条**：SDK 在嵌套 handoff 历史里按"这条消息归谁所有"记账，只避免把**已归属的那一次**再追加一遍；内容相同但确实分别发生的消息保持独立。→ 判据：**历史合并禁用内容级去重**——用 `set`/哈希按文本去重会把"用户重复强调同一句""同一工具被调用两次"这类有意义重复吞掉，导致模型看到的历史与真实轨迹不符。**提升层**：工具（会话历史）/ 工作流（handoff 续接）。
 - **★继续输入要用 canonical 视图**：handoff input filter 改写历史后，`to_input_list()` 反映的是过滤后的输入；而 `to_input_list()` 与 session 的差异在于前者不替你加载/保存。→ 判据：**"我发出去的历史"与"模型当时看到的历史"要取同一个源**，否则续跑会重复或漏项。**提升层**：工具。
+
+## r1141C · Agent 的权限边界由所属项目决定，移动前必须先看"会断什么"（来源：Activepieces《Agents》https://www.activepieces.com/docs/agents/overview 2026-12-07 实拉；逐串命中 `An agent belongs to one project, and that decides which connections, flows and files it can reach` / `the dialog tells you what a move would break before you confirm`）
+
+- **★项目就是权限容器**：一个 agent 只属于一个 project，而 project 决定它能触达哪些连接、flow 与文件；不是靠 agent 自己的配置清单来限定。→ 判据：**先划项目边界，再谈 agent 能力**——把"能访问什么"下沉到容器层，比在 agent 里逐条列权限更不容易漏；跨项目共享要显式迁移而不是复制。**提升层**：工作流（权限架构）/ 工具。
+- **★移动前做"断裂面预检"**：移动 agent 到别的项目时，界面先列出这次移动会破坏什么（连接/flow/文件引用）再让你确认。→ 判据：**迁移的正确顺序是"先算断裂面，再决定迁不迁"**；没有预检的迁移等于拿生产环境试错，至少要人工列出被引用资源清单并逐项确认。**提升层**：工作流（迁移）。

@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离、状态前缀即生命周期
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.181.0
+version: 1.182.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -509,3 +509,5 @@ the CLI only adds atomicity and an audit trail.
 - **提升层**：工具（协议选型/状态机/流式契约）、工作流（载荷/拓扑/终止）。触发词：AG-UI、A2A、MCP 三层、TaskState、INPUT_REQUIRED、AUTH_REQUIRED、artifactUpdate、lastChunk、input_type、input_filter、Subagents、Handoffs、Router、ExternalTermination、Output Key。
 
 ## r1141A · 历史合并按"归属 occurrence"去重而非按内容：重复消息合法存在；handoff 过滤后续跑取 canonical 输入（来源：OpenAI Agents SDK《Results》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1141C · Agent 的权限边界=所属项目（连接/flow/文件），移动前先做断裂面预检（来源：Activepieces《Agents》2026-12-07 实拉）（全文见 references/knowledge-base.md）

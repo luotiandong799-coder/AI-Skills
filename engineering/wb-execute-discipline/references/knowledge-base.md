@@ -26106,3 +26106,8 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 
 - **★给不了完整影响面，就只给一次性批准**：有些操作无法在弹窗里列全它将放行什么，此时界面只提供 one-time approval，不提供"以后都别问"或"本会话都允许"。→ 判据：**授权粒度必须与可见性匹配**——看不见全部后果就不该沉淀成长期规则；反过来，若产品给了永久选项，说明它声称能枚举影响面，规则也只覆盖该选项命名的范围。**提升层**：工作流（审批设计）/ 工具。
 - **★"别再问"要落盘到仓库级设置，作用域要写清**：永久规则存进 `.claude/settings.local.json`（经 worktree 解析到主 checkout），对该仓库内后续会话生效；文件修改类批准只到会话结束，不落盘。→ 判据：**不同类授权有不同寿命**——命令/域名可长期，文件改动只限本会话；别把"这次同意了"当成"以后都同意"。**提升层**：工作流。
+
+## r1141C · Flow 还是 Agent：看"逻辑是写死的还是每次现算的"（来源：Activepieces《Agents》https://www.activepieces.com/docs/agents/overview 2026-12-07 实拉；逐串命中 `The logic is / Written down once / Worked out each run` / `Same input twice / Same steps every time / May handle it differently` / `Best when / You know the procedure / The work varies`）
+
+- **★三行判据直接选型**：逻辑写死一次 → Flow；同样输入两次步骤完全一样 → Flow；流程已知 → Flow。逻辑每次运行现算、同输入可能不同处理、工作本身多变 → Agent。→ 判据：**先问"我能不能把步骤写全"**——能写全就用 Flow（可预测、可审计、便宜）；写不全才用 Agent，并接受不确定性与评测成本。**提升层**：工作流（选型）。
+- **★混合用法：把 Agent 当 Flow 里的一步**：Agent 可以嵌进 flow 作为节点并返回结构化数据，从而在确定的骨架里只把"需要判断的那一段"交给模型。→ 判据：**不要整条链路上 Agent**——把不确定性关进最小的节点，外面用 Flow 保证顺序、重试与审计。**提升层**：工作流/可复用 Skill。

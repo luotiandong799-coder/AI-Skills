@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.430.0
+version: 1.431.0
 agent_created: true
 module: EI
 modules: EI
@@ -508,3 +508,5 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 ## r1138A · 批量扇出先跑 2-3 个样本校准提示词再全量，无人值守用 allowedTools 收口；多输出组件按分支 stop 不整组件抛错（来源：Anthropic《Best practices for Claude Code》+ Langflow《Create custom Python components》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1141B · 永久授权只在提示能展示全部后果时给出，否则仅一次性；规则只覆盖选项命名范围；命令/域名可落盘、文件改动只到会话结束（来源：Claude Code《Permissions》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1141C · Flow vs Agent 三行判据：逻辑能否写全/同输入是否同步骤/流程是否已知；Agent 只关进最小节点（来源：Activepieces《Agents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
