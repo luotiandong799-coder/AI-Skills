@@ -4164,3 +4164,11 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★「只处理了第一条」多半是执行模式，不是数据丢了**：Code 节点默认 `Run Once for All Items`（无论多少条只执行一次），要逐条须切 `Run Once for Each Item`；Loop Over Items 里 `Execute Once` 只处理收到的**第一条**；`Batch Size=1` 才是逐条。重试/回放还会让「一次」变成「多次」。→ 判据：**先确认「一次运行处理几条」这个契约，再怀疑数据**；对逐条有副作用的节点（发消息、写行），模式选错的表现是「重复」或「只发一条」，而不是报错。**提升层**：工具（执行模式）/ 工作流（批处理排查顺序）。
 
 **来源与判非**：两页均本轮一手实拉、逐串命中。判非：既有条目管平台隐式容错被整版删除、失败汇总逐项带原因；本节管**配置层把失败伪装成成功**与**执行模式默认值造成的「只跑一条」**，是两类不同的假象，重叠 <25%。
+
+## r1130C · 分支与合并的默认值是「丢」不是「留」：不匹配即弃、只走首个匹配、未配对项默认丢
+（来源：docs.n8n.io Switch / Merge / If 三页 2026-12-06 r1130C 实拉；逐串命中 `Fallback Output` / `Ignore the item` / `Keep unpaired items` / `Include First Match Only` / `Keep Matches` / `both output data streams`）
+
+- **★三个「输出比输入少」的默认开关，全都不报错**：① Switch 的 `Fallback Output` 默认 `None` = **不匹配任何规则的条目直接丢弃**（要留必须选 `Extra Output`）；② Switch 的 `Send data to all matching outputs` 默认**关**，一个条目只进**第一个**匹配的输出，多标签场景其余标签静默丢失；③ Merge 的 `Combine by Position` 默认**不保留未配对项**（`Keep unpaired items` 关闭），`Multiple Matches` 默认 `Include First Match Only`，`Matching Fields` 默认 `Keep Matches` 即 inner join，非匹配行全部丢弃。→ 判据：**排查「行数变少/标签只剩一个」先核对这三个默认值，再怀疑数据源**；要行数守恒（对账、全量同步）必须显式改成 outer join / Extra Output / all matching outputs，并在下游加条数断言。**提升层**：工具（节点默认语义）/ 工作流（数据完整性）。
+- **★legacy 执行序下 If 接 Merge 会让两个分支都执行**：v1.0 之前的 v0 执行序里，If 的一个输出触发 Merge 后，Merge 会反向把另一条分支也拉起来执行——即使 If 没有向该分支发任何数据。→ 判据：**「if 明明走 true，false 分支的副作用却发生了」先查执行序版本**（v0 vs v1）；带副作用的分支（发消息、写库、扣款）在新旧执行序下行为不同，迁移时必须回归。**提升层**：工具（执行序）/ 工作流（迁移回归）。
+
+**来源与判非**：三页均本轮一手实拉、逐串命中。判非：r1130B 管 `Never Error` 假成功与执行模式「只跑一条」，本节管**分支/合并侧的默认丢弃**与 legacy 双分支执行；既有「多分支执行顺序由画布位置决定」管顺序，不管丢弃，重叠 <30%。
