@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.37.0
+version: 1.38.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -456,3 +456,35 @@ Instead of: [被否掉的选项] - [为何不选]
 
 - **★做 HTML 答复页/图解页时，模型只产 Markdown 草稿，版式、SVG 坐标、CSS 与标签全交给确定性渲染器**：原文实测手写 HTML 平均 4,893 token，其中 79% 是图表坐标/CSS/标签；改走"模型写 Markdown（612 token）+ CLI 渲染"后省 8 倍 token、快 2.6 倍。→ 判据：**让语言模型画坐标，是最贵且最不稳定的做法**——它每次都要重新发明版式，还容易错位；把渲染下沉成程序，内容与外观各自可测，改文案不必重排、改版式不必重写内容。与 §r1102A 可测量设计规则的分工：那条管规则怎么写，本条管**谁来执行规则**。→ **提升层**：工具（确定性渲染器）/ 工作流（草稿→渲染）。触发词：内容渲染分离、模型只写 Markdown、SVG 交给 CLI、8 倍 token、4,893→612。
 - **★演示稿/长图类交付要"生成后仍可编辑"：页面自带控件改布局、模块数、图表与配色，主题先预览再定，最终导出可编辑 PPTX 而不是死图**：→ 判据：**一次性生成 = 每次不满意都整页重来**——把常见修改维度做成控件，返工从"重写提示词"变成"点两下"；先看 12 套主题的真实内页再选，避免"看名字选风格"的盲选。与 §r1103B 双轴相似度闸的分工：那条管重做像不像，本条管**交付后还能不能低成本改**。→ **提升层**：工具（页内控制台/导出链）/ 工作流（预览-生成-微调）。触发词：生成后可编辑、页内控制台、主题先预览、导出可编辑 PPTX、别交死图。
+
+## r1128B · docx 的版式是「算」出来的：六个会被静默重算的量（r1128B 实拉 · 2026-12-06）
+
+> 与 r715C-4（列宽写两处 / 底纹只用 CLEAR / 目录认内置标题）分工：那条管**写文件时哪些属性必须成对写**；本条管**同一份文件在不同渲染器/不同机器上为什么页数、断行、字体都变了**。判据统一为一句：**docx 不存版面，只存约束；版面是打开时算出来的。**
+
+### B1 行距的「倍数」是相对 240 的整数，段前段后取最大值不叠加
+`w:spacing` 官方例子：`w:line="276" w:lineRule="auto"` = 「1.15 times (**276 divided by 240**) the normal single spacing calculation」；`w:after="200"` = 「**200 twentieths of a point**」。
+更反直觉的是段间距：官方明确「a consumer shall use the **maximum** of the inter-line spacing in each paragraph, the spacing after the first paragraph and the spacing before the second paragraph」——第一段 after 12pt、第二段 before 4pt，实际间距是 **12pt**，不是 16pt。
+判据：跟用户说「段前 0.5 行、段后 0.5 行」时，实际视觉间距是 0.5 行不是 1 行；要精确控制就写绝对值（twips），别写「行」。
+
+### B2 中文的行高受文档网格支配，改字号不改网格会得到「行距没变」的假象
+`w:docGrid` 的官方定义：「enables precise layout of full-width East Asian language characters ... by specifying the desired **number of characters per line and lines per page**」，并「snapping characters to the grid」；穿插的拉丁文「placed across the number of grid units needed to fit the content」。
+它挂在 `sectPr` 上，是**节级**属性，不是段落属性。
+判据：中文文档调行距前先看 `docGrid` 的 `linePitch` 与 `type`；网格声明的是「每页行数」，与段落行距是两套约束，二者冲突时以哪个为准由渲染器决定（本轮的规范原文只证明网格存在及其作用方式，未给出冲突裁决规则）。可执行的做法：**同时声明网格与行距并渲染成 PDF 复核页数**，不要只改一处就断定「行距没生效」。
+
+### B3 一个 run 最多四套字体槽，只设 `ascii` 等于把中文交给了「任意默认字体」
+`w:rFonts` 官方：一个 run 内可有四种内容，「**ASCII** (i.e., the first 128 Unicode code points) / **High** / **Complex Script** / **East Asian**」，各用各的字体，由字符的 Unicode 值决定；未设置时「displayed in **any default font which supports that set of characters**」。
+判据：只写 `w:ascii="Times New Roman"` 的中英混排，中文会落到主题字体或渲染器的兜底字体——同一文件在别人机器上字形与字宽都变，断行跟着变。中英混排必须同时给 `w:eastAsia`。
+
+### B4 表格不写 `tblLayout` 就是 auto，列宽会被重新计算
+官方原文：「If this element is omitted, then the value of this element shall be assumed to be **auto**」；要固定必须显式 `<w:tblLayout w:type="fixed"/>`。
+判据：只在 `tblGrid`/`tblW` 里写宽度、没写 `tblLayout=fixed` 的表，在 LibreOffice / WPS / 在线预览里会按内容重新分配列宽——「我明明设了列宽」和「渲染器按 auto 重算」可以同时成立。
+
+### B5 `lastRenderedPageBreak` 是上次保存时的分页快照，不是真的分页符
+官方：「specifies that this position delimited the end of a page **when this document was last saved by an application which paginates its content**」。
+判据：它只能用于「上次是谁分的页」，不能用于「这一页到哪结束」；任何编辑之后它都可能已经偏了。**要真实页数/断点只能重新渲染**（Word/LO 转换 PDF 后数页），读 XML 数 `lastRenderedPageBreak` 得到的是历史。
+
+### B6 中文标点的避头尾是默认开启的，关掉它断行与页数都会变
+`w:kinsoku` 官方：控制「which characters can begin and end each line」，只作用于简中/繁中/日文；**省略时沿用样式层级，从未设置则默认应用**；默认「Cannot start a line」含 `，。、；：？！）》」』】` 等，「Cannot end a line」含 `（《「『【` 等。
+判据：同一段中文，`kinsoku=off` 会把标点顶到行首/行尾，行数与页数都变；跨渲染器比对版式时必须把这一项列为变量，而不是当成「大家都一样」。
+
+**来源（r1128B 独立实拉 2026-12-06）**：`learn.microsoft.com/.../wordprocessing.spacingbetweenlines`（276/240=1.15、twentieths of a point、段间距取最大）；`.../wordprocessing.docgrid`（每行字数/每页行数、snap 到网格、拉丁跨格、挂 sectPr）；`.../wordprocessing.runfonts`（ASCII/High/CS/EastAsian 四槽、按 Unicode 选字体、未设则任意兜底字体）；`.../wordprocessing.tablelayout`（省略即 auto、fixed 需显式）；`.../wordprocessing.lastrenderedpagebreak`（上次保存时的分页位置）；`.../wordprocessing.kinsoku`（避头尾默认生效、禁首/禁尾字符集）；`help.libreoffice.org/.../01100000.html`（文档属性含字体嵌入页）；`docs.langflow.org/components-data`（高级解析只处理第一个文件、不支持 csv/xlsx/parquet，OCR=None 可能产出破损结果）；`docs.n8n.io/.../n8n-nodes-base.extractfromfile/`（二进制→JSON 的格式清单与 CSV 行对象形态）。死链登记：`.../wordprocessing.compat`、Microsoft Support 行距页、`docs.dify.ai/guides/knowledge-base/chunk-and-clean`、make.com file-and-document、docs.activepieces.com 首页本轮不可达。
