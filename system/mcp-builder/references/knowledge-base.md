@@ -345,3 +345,10 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★不是所有 flow 都能当工具：必须有 Chat Output 组件**：flow 作为 MCP tool 暴露的硬前置是含 `Chat Output`；没有稳定输出端的 flow 不应注册为工具。→ 判据：**先问"这个 flow 的返回值形状稳定吗"**，再谈暴露；把"能跑"当"能当工具"会让上游拿到不可解析的输出。**提升层**：可复用 Skill（暴露契约）。
 - **★建项目即自动注册，默认 API key 认证**：创建项目时自动把项目加入 MCP server 配置；新项目默认 API key 认证（即使 `LANGFLOW_AUTO_LOGIN=true`）；默认传输是 streamable HTTP `/streamable`，SSE 作回退；可用 `LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS=false` 关闭自动注册。→ 判据：**默认值就是暴露面**——团队没意识到"建项目"等于"发工具"时，应先关自动注册再按需开。**提升层**：工具。
 - **★生成的客户端配置带的是项目 owner 的 key，分发即授权**：官方明确生成的配置包含 owner 的 API key；API key 必须放 `args`，不能放 `env`（`env` 只传给 `mcp-proxy` 进程）。→ 判据：**别把"能连上"的配置直接发给别人**——那把 key 代表 owner 的全部权限；分发前换 scoped key，并确认 key 不在会被日志/进程列表读到的位置。**提升层**：工作流（凭据分发）。
+
+## r1142C · 同名 MCP server 跨作用域只连一次：整条取胜、字段不合并、endpoint 先归一（来源：Claude Code《Connect Claude Code to tools via MCP》https://code.claude.com/docs/en/mcp 2026-12-07 实拉；逐串命中 `the entire entry from the highest-precedence source is used` / `fields are not merged` / `matched by endpoint` / `trailing slash` / `default port`）
+
+- **★同名服务器是"整条替换"不是"字段叠加"**：同一名字在 local/project/user 三处都定义时只建立一次连接，取优先级最高来源的**完整定义**，其余来源的字段（比如另一处补的 env、另一处补的 header）不会被合并进来。→ 判据：**排查"我明明配了为什么没生效"先看是不是被高优先级整条盖掉**；要复用公共配置就抽成一份，别期待分层补字段。**提升层**：工具（配置语义）。
+- **★同名判定按归一化 endpoint，不按写法**：插件与 connector 按 endpoint 匹配；URL 仅大小写（scheme/host）、默认端口、结尾斜杠不同，算同一个 endpoint。→ 判据：**去重前先归一化 URL 再比**，否则同一条服务器会被当成两条各连一次，工具列表翻倍、权限面也翻倍。**提升层**：工具／工作流（连接去重）。
+- **★服务器连不上，模型可能根本不知道**：默认开启 tool search 时 MCP 工具是延迟加载的，而"某个服务器连接失败"这件事**只有**在 tool search 开启时才会告知模型。→ 判据：**静默失败是默认态**——关掉 tool search 后，"工具没出现"与"服务器挂了"在模型视角无法区分；排障应先看连接日志而不是让模型猜，工具清单里缺项要当作显式告警处理。**提升层**：工具（可观测性）。
+- **判非**：`oauth.scopes` 钉住授权范围一节在 r208C 已落（最小授权 + 优先于 metadata 发现），本条不重复；`Skills over MCP` 已在 r1108A 落（mcp-builder KB:199），本条不重复。

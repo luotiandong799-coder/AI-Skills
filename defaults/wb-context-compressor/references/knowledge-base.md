@@ -11420,3 +11420,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★工具调用可能耗到"天"级时，别用一次 `run()` 包住**：可以一次只跑 `agent.step(memory_step)`，每步之间改记忆、做检查、人工介入，再决定下一步。→ 判据：**把"长任务"拆成"可暂停的步"**——凡是单步可能阻塞数分钟以上（抓取、渲染、外部审批），就应暴露步进接口而不是黑盒长跑；顺带获得"每步后修剪"的插入点。**提升层**：工作流/工具。
 - **判非**：与 r1140C「每步回调按步距修剪截图」分工——那条讲"剪什么"，本条讲"记忆作为可搬运/可分步执行的载体"，重叠 <30%。
 
+
+## r1142C · 缓存命中率要看"miss 还是自伤重建"：`/clear` 免费、`/compact` 本身就是一次大请求（来源：Claude Code《Manage costs effectively》https://code.claude.com/docs/en/costs 2026-12-07 实拉；逐串命中 `distinguishes expected rebuilds from true misses` / `the /compact command is itself a large request` / `/clear` / `Prompt cache` / `cache lifetime`）
+
+- **★把缓存未命中拆成两类再谈优化**：`/usage` 的 `Prompt cache` 行把"预期重建"（自己改上下文导致的，如压缩、清理工具结果）与"真 miss"分开计，并给 TTL 与 warm/cold 状态；这套字段在任何 provider 上都可读（读 API 返回的 cache token 字段）。→ 判据：**命中率掉了先问"是不是我自己刚重建的"**，否则会把压缩的代价误判成服务端抖动，进而去改根本没坏的配置。**提升层**：工具（指标口径）。
+- **★压缩不是免费的清理，清空才是**：`/compact` 本身要发一次大请求（把历史喂进去总结），`/clear` 不发请求、只是重置计数与上下文。→ 判据：**上下文接近上限时先分岔**——任务还要继续就付一次压缩费换续航；任务已换就 `/clear`，别用压缩当"重启"。**提升层**：工作流。
+- **判非**：与 r1134B"暂不落"的记录相比，本条只取可操作的两条（miss/重建二分、compact vs clear 的代价差），不含产品界面描述；与 r1135C 归因份额重叠 <30%。

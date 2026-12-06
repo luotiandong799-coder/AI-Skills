@@ -1363,3 +1363,10 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 
 - **★修剪挂在每步回调上，按步号而不是按 token 估算**：`step_callbacks` 能拿到 `memory_step` 与 `agent`，在每步结束时直接改记忆；官方示例在产生新截图后，找到 `step_number <= latest_step - 2` 的旧 `ActionStep`，把其 `observations_images` 清空，只保留当前截图。→ 判据：**旧截图对下一步决策价值低、占的上下文却最大**；用"距当前几步"这种可预测规则裁，比每次估 token 更稳。**提升层**：工具/可复用 Skill（长任务上下文治理）。
 - **★只裁二进制观察，不裁文本动作与结论**：示例清的是 `observations_images`，`ActionStep` 的文本观察与工具调用记录保留。→ 判据：**裁上下文要按"信息半衰期"分层**——图像衰减最快，文本动作次之，结论不该裁；一刀切删整步会把"为什么这么做"一起删掉。**提升层**：工作流。
+
+## r1142C · 空闲也在烧钱：先把"谁在没有用户输入时发请求"列清（来源：Claude Code《Manage costs effectively》https://code.claude.com/docs/en/costs 2026-12-07 实拉；逐串命中 `each teammate runs its own context window and keeps consuming tokens until it exits` / `they all send a request with your full context` / `Goal check-ins fire up to 3 times per goal` / `Session-scoped scheduled tasks fire while idle` / `a new turn is sent`）
+
+- **★按"触发者"枚举空闲成本，而不是按"会话"看**：即使没人打字，下列路径仍各发一次带全量上下文的请求——会话级定时任务到点在空闲时触发；跨会话消息以"新的一轮"投递；goal check-in（每个 goal 最多 3 次，可用 `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` 关）；每个子代理/动态工作流各自发自己的请求；每个 teammate 保留自己的上下文窗口，直到退出都在烧。→ 判据：**先列触发者清单再谈优化**——只盯着"当前会话多长"会漏掉后台触发器；常驻型定时任务应按"每次触发=一次全量上下文"计价，能合并触发条件就合并。**提升层**：工作流（成本归因）。
+- **★并行代理是乘数不是加数**：官方给的数量级是 agent teams 在 plan 模式下约 **7× token**，因为每条 teammate 都自带上下文并持续计费到退出。→ 判据：**开并行前先算"人数×存活时长"**，不是"人数×单次"；收工要显式终止 teammate，否则挂着的空转比任务本身贵。**提升层**：工作流／可复用 Skill（并行度预算）。
+- **★停机超过缓存寿命，第一条消息全量重算**：缓存过期后恢复会话，首条请求按未命中全价计。→ 判据：**长间隔恢复的场景别把"接着聊"当免费**——要么在寿命内继续，要么预期一次全价首包；批量任务宁可连续跑完，不要分多段隔夜续。**提升层**：工具（成本预期）。
+- **判非**：与 r1135C「使用归因是占比不是节省额」分工——那条讲份额怎么读，本条讲"空闲触发者枚举 + 并行乘数"，重叠 <30%。
