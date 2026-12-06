@@ -751,3 +751,17 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★关掉追踪不清空已缓冲的数据**：禁用只阻止新建 trace/span，处理器里已缓冲的仍会在 `flush_traces()` 或退出时被导出。→ 判据：**"已关"要区分"不再采"和"不再发"**——合规场景要求"停采即停发"，就得在导出器侧加开关，不能只改采集开关。**提升层**：工作流（数据留存）。
 - **判非**：与既有"脱敏四道防线位置（SDK/collector/gateway）"分工——那条讲"在哪脱"，本条讲"脱敏与投递的耦合关系及失败方向"，重叠 <35%。
 
+
+## r1143B · 权限合并的两条反直觉：本地 allow 不压项目 ask；仓库里的权限规则要等信任（来源：Claude Code《Settings files and precedence》https://code.claude.com/docs/en/settings 2026-12-07 实拉；逐串命中 `don't outrank an ask rule` / `Lists merge instead of overriding` / `apply only after each teammate trusts the folder` / `deny and ask rules apply right away`）
+
+- **★"以后别再问"救不了被 ask 的调用**：在权限弹窗选"Yes, and don't ask again"只会把 `allow` 写进本地设置；本地 `allow` 不能压过项目或托管设置里的 `ask` 规则，所以同一个工具照样会弹。→ 判据：**排查"我已经允许了为什么还问"先看有没有更高层 ask**；要真放行得改 ask 所在层，而不是反复点允许。**提升层**：工具（权限语义）。
+- **★列表是合并，标量才是覆盖**：`permissions.allow` 这类列表跨层合并（每层只做加法），而 `fallbackModel`/`modelPicker` 这类有序或整体语义的键取最高优先级整值；`env` 块只是普通键，跟层级走。→ 判据：**设计配置继承时先分清"可加法的集合"和"必须整体的有序值"**——前者合并、后者整取，混用会出现"以为多了一条，其实顺序被打乱"。**提升层**：工具／工作流。
+- **★提交进仓库的规则不是"立即生效"，而是"等你信任这个目录"**：`permissions.allow`、`additionalDirectories`、多数 `env` 都要在信任仓库后才应用；而 `deny`/`ask` 立即生效。→ 判据：**默认拒绝要能先手生效，默认放行必须后手生效**——这是安全默认值的方向性，不是实现细节。**提升层**：工作流（治理）。
+- **判非**：与 r1139B「MCP 白名单三态」、r1141B「永久授权只在提示能展示全部后果时给出」分工——那两条讲"授不授"，本条讲"多层规则怎么合、什么时候生效"，重叠 <30%。
+
+## r1143B · 技能自带 allowed-tools 是提权面：仓库内技能在未信任目录的 `-p` 运行也生效（来源：Claude Code《Extend Claude with skills》https://code.claude.com/docs/en/skills 2026-12-07 实拉；逐串命中 `Claude Code applies a project skill's allowed-tools even in a -p run in a folder you've never trusted` / `A skill can grant itself broad tool access` / `The grant clears when you send your next message` / `prevents the skill from being preloaded into subagents` / `a session-scoped scheduled task fires with the skill as its prompt`）
+
+- **★签入仓库的技能可以自己给自己授权**：项目技能的 `allowed-tools` 在非交互 `-p` 运行、且该目录从未被信任时**仍然生效**；官方原话是"a skill can grant itself broad tool access"，因此拉取陌生仓库后先看技能声明再运行。→ 判据：**把 `allowed-tools` 当代码审**——它不是提示，是权限声明；不可信仓库的 `allowed-tools` 要么先剥掉，要么在受控环境跑。**提升层**：工作流（供应链审查）。
+- **★技能授权是"回合级"的，不是会话级**：`allowed-tools` 的免问授权在你发下一条消息后就清除；要整会话放行得写进权限设置。`disallowed-tools` 同理，只在该技能活跃期间摘掉工具，下一条消息恢复。→ 判据：**别指望"用一次技能"换来长期免问**；反过来说，技能级禁令也不能当长期护栏，长期策略必须落到权限设置。**提升层**：工具。
+- **★`disable-model-invocation` 挡的不止自动触发**：它还阻止该技能被预载进子代理，也阻止它作为 session 级定时任务的 prompt 被执行——即"手动专用"是三道门一起关。→ 判据：**要人肉确认才跑的高危流程**（部署、删库、发版）用它锁死自动入口，而不是只在描述里写"请先确认"。**提升层**：可复用 Skill。
+- **判非**：`allowed-tools` 字段定义与 portable subset 已在 r?（compressor SKILL:592/675）落过；本条只取"提权面、回合级时效、三处联动"三点，字段语法不重复。1,536 截断与未知字段静默忽略已在 r315/r526 落，不重复。

@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.72.0
+version: 3.73.0
 module: SI
 modules: SI,EI
 ---
@@ -493,3 +493,7 @@ modules: SI,EI
 ## r1142A · 钩子的失败方向是"放行"：exit 0 无输出只是"无决定"、JSON 解析失败照跑、stderr 模型看不见；子代理 permissionMode 会被主会话宽模式覆盖（来源：Claude Code《Hooks》《Subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1142B · trace 处理器是独立观察者：前置"脱敏处理器"拦不住后面的导出器；关闭追踪也不清空已缓冲数据（来源：OpenAI Agents SDK《Tracing》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1143B · 权限合并反直觉：本地 allow 不压项目 ask；仓库规则等信任、deny/ask 立即生效（来源：Claude Code《Settings》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1143B · 技能 allowed-tools 是提权面：未信任仓库的 `-p` 运行也生效；授权只到本回合末；`disable-model-invocation` 三处联动（来源：Claude Code《Extend Claude with skills》2026-12-07 实拉）（全文见 references/knowledge-base.md）
