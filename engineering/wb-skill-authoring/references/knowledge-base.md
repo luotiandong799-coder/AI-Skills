@@ -6643,3 +6643,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - 加载他人产物默认不可信：smolagents 要求显式 `trust_remote_code=True` 才执行远端工具代码——**信任是显式动作，不是默认值**。
 - 判据：**写"要分发的 skill/tool"时，把依赖收紧到函数内部**；只在本机跑的一次性脚本不必遵守，但一旦要进技能库/上架，就按可序列化写。
 - **提升层**：可复用 Skill（可分发产物契约）/ 工具（加载信任门）。
+## r1139C · 技能作用域三层覆盖 + 嵌套目录自动发现 + 热更新的一个例外（来源：Claude Code《Extend Claude with skills》2026-12-06 r1139C 实拉；逐串命中 `enterprise overrides personal, and personal overrides project` / `if a skill and a command share the same name, the skill takes precedence` / `automatically discovers skills from nested .claude/skills/ directories` / `requires restarting Claude Code`）
+
+- **同名技能是按层级"整份覆盖"，不是合并**：Enterprise 覆盖 Personal，Personal 覆盖 Project。注意方向——**项目内同名技能不会盖掉个人技能**，这与"离项目越近优先级越高"的直觉相反。Plugin 技能走 `plugin-name:skill-name` 命名空间，因此不与其它层级冲突。
+- **命令已并入技能**：`.claude/commands/deploy.md` 与 `.claude/skills/deploy/SKILL.md` 都产生 `/deploy`；**同名时技能胜出**（技能多了附属文件、调用控制、可被自动加载）。
+- **嵌套发现**：在 `packages/frontend/` 下工作时，会自动发现 `packages/frontend/.claude/skills/`。→ monorepo 里同名技能必须带包前缀，否则"就近加载"会变成"随机加载"。
+- **`--add-dir` 的例外**：附加目录的 `.claude/skills/` 会被自动加载，但该目录下的 subagents / commands / output styles / CLAUDE.md 默认不加载。
+- **热更新有唯一例外**：在已存在的技能目录里增/改/删技能，当前会话内立即生效；**但会话启动时还不存在的"顶层 skills 目录"需要重启**才会被监听。
+- 判据：**排障"我改了技能为什么没生效"先分三种**——同名被更高层级盖了 / 目录不在发现范围 / 顶层目录是新建的需重启。写技能时假设"项目版一定能覆盖个人版"是错的。
+- **提升层**：可复用 Skill（作用域与发现规则）/ 工作流（排障顺序）。

@@ -1063,3 +1063,19 @@
 - 但 **Bash 规则是字符串前缀匹配**：`Bash(npm run test:*)` 只是匹配命令前缀，**不是正则、不是语义解析**；同一个二进制换参数形态、换路径、走 shell 包装即可绕过。官方文档自己标注 "can be bypassed"。
 - 判据：**Bash 前缀规则只当"防手滑 + 提效"，不能当安全边界**；真要挡外泄/破坏，用网络与文件系统沙箱（`deny` 只用于高价值只读路径），不要指望 `Bash(curl:*)` 这类规则兜底。
 - **提升层**：工具（权限规则语义）/ 工作流（沙箱与规则的分层）。
+## r1139C · 模型 provider 的所有权：谁创建谁关闭；传进去的由应用 `aclose()`（来源：OpenAI Agents SDK《Running agents》2026-12-06 r1139C 实拉；逐串命中 `The Runner owns the model provider only when` / `including error and cancellation paths` / `your application must eventually call its aclose()`）
+
+- **Runner 自建的 provider 由 Runner 关**：`run_config` 省略、或传 dict 但其中**没有** `model_provider` 时，provider 隐式创建；非流式 run 返回后、流式 run 结束后（**包括抛错与取消路径**）自动关闭。
+- **传进去的 provider 由应用关**：传 `RunConfig` 实例、或 dict 里含 `model_provider`，所有权转移给调用方，Runner 故意不关（便于复用），**应用必须自己 `aclose()`**。
+- 判据：**先回答"这个连接是谁建的"**——自己 new 的 provider 忘 `aclose()` 是连接泄漏；把共享 provider 交给 Runner 又指望它关，是悬空引用。多轮复用用 `responses_websocket_session()` 托管生命周期。
+- **websocket 三条硬限制**：每条连接**同时只处理一个 response**；单连接寿命上限 **60 分钟**；重连后 `store=False` / ZDR 流**无法恢复未缓存的 `previous_response_id`**，只能带完整上下文开新链或从本地 session 状态重建。另外必须**先把流消费完再退出 context**，否则在途请求会被强制断连。
+- 判据：**长会话的 websocket 不能当"永久连接"设计**——按 60 分钟做重连预算，并按"上下文可重建"设计状态；可靠性优先于延迟时改用 HTTP/SSE。
+- **提升层**：工具（SDK 生命周期契约）/ 工作流（连接预算与恢复设计）。
+
+## r1139C · 同名工具默认只告警、且只暴露一个赢家：跨来源工具要加命名空间并设 error（来源：OpenAI Agents SDK《Running agents》2026-12-06 r1139C 实拉；逐串命中 `tool_name_collision_policy` / `exposes only the current dispatch winner` / `"error" raises UserError before the model is called`）
+
+- 未加命名空间的 function tool 名与 handoff 名冲突时，`tool_name_collision_policy` 默认 `"warn"`：**只打一条 warning，然后把工具集裁到只剩当前 dispatch winner**——模型看到的是被裁过的清单，另一个同名工具从此不可见、也不会报错。
+- 设 `"error"` 则在**调用模型之前**抛 `UserError`，属于启动即失败；带命名空间的工具与延迟加载工具的严格校验不受此开关影响。
+- 与 `tool_not_found_behavior`（模型调了不存在的工具名，r1121A 已记）是两件事：**这条管"注册时撞名"，那条管"运行时调错名"**。
+- 判据：**跨来源装配工具（本地函数 / MCP server / handoff / 插件）一律打前缀**（`server__tool`、`agent__handoff`），并把策略设为 `error`；默认 `warn` 等于"静默少一个工具"，最难排查。
+- **提升层**：工具（注册期冲突治理）/ 可复用 Skill（装配清单写法）。
