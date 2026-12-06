@@ -6700,3 +6700,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★这个事件是纯否决器，写"ask"就等于写"deny"**：`"ask"`、`"defer"` 以及任何 `updatedInput` 都被**按 deny 处理**——因为事件语义里没有"批准"和"改命令"两个动作，能做的只有放行（默认）或拦下。想让模型看到替代内容，只能改技能正文，不能靠钩子改命令。`continue: false` 更狠：整次技能调用失败（`Operation stopped by hook: <stopReason>`），**一条注入命令都不跑**，因为所有钩子的答复是**先全收齐再执行第一条**。
 - **判据**：**想"限制技能能干什么"，别只审 SKILL.md 正文，要审它注入的命令**——第三方技能装前先看有没有预置命令，再决定是否加 `PreSkillShellCommand` 白/黑名单；把"要不要人工确认"设计成前置校验（先 deny，让人看过再改配置放行），别在这个事件里指望 ask 弹窗。**提升层**：可复用 Skill（命令面治理）/ 安全（否决语义）。
 - **判非**：r1144A 讲子代理 `skills:` 预加载池，本条讲技能注入命令的运行时否决；exec KB 的 PreToolUse 四决策是"工具调用"层，不覆盖技能内嵌命令。
+## r1145A 技能自带脚本的免提示执行：变量必须在正文与 allowed-tools 两处同形（来源：Claude Code《Extend Claude with skills》`code.claude.com/docs/en/skills`，2026-12-07 实拉）
+
+- **原文事实**：`${CLAUDE_SKILL_DIR}` 与 `${CLAUDE_PROJECT_DIR}` 只在**两个位置**被替换——技能的 markdown 正文，以及 `allowed-tools` 里的 **Bash 规则**；插件技能另有 `${CLAUDE_PLUGIN_ROOT}`/`${CLAUDE_PLUGIN_DATA}`，同样两处替换。官方示例把两者写成同一串：
+  `allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/render.sh *)`，正文写 `Run `${CLAUDE_SKILL_DIR}/scripts/render.sh <csv-file>`` → 规则匹配到的正是正文让模型跑的那条命令，脚本**免提示**执行。
+- **机制**：`allowed-tools` 的预授权是**命令字符串匹配**，不是"允许运行这个脚本"的语义授权。两处必须是同一条展开后的命令；写了一处、另一处用相对路径（`./scripts/render.sh`）或 `$(dirname "$0")`，匹配失败 → 回到普通权限流，每次都要问。
+- **判据**：技能要跑自带脚本时，① 脚本一律用 `${CLAUDE_SKILL_DIR}` 引用，不用相对路径（技能可能在任意 cwd 被调用）；② `allowed-tools` 规则复制正文同一条命令再加 ` *` 参数位；③ 只把工具名（`Bash`）放进 `allowed-tools` 是"整类放行"，比精确规则宽得多，能用精确规则就别用整类。
+- **边界**：变量替换只覆盖正文与 allowed-tools 的 Bash 规则；写进 `hooks`、`metadata` 等其它字段不替换。复制到别的宿主（Codex 等）时全部变字面量，脚本会去列一个不存在的目录且不报错。
+- **提升层**：工具（预授权匹配语义）/ 可复用 Skill（自带脚本的正确写法）。

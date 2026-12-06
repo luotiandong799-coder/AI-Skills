@@ -26149,3 +26149,11 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★起始节点是"可复用性开关"**：Dify 的 workflow 起始节点二选一——`User Input`（等人或 API 调用并给入参）或 trigger（Schedule / Integration / Webhook 自动跑）。二者在画布上**互斥**，切换要右键 `Change Node` 或删了重建；而**只有 User Input 起步的**才能发布成 web app、MCP server、后端服务 API，或被别的 Dify 应用当工具复用；Chatflow 恒为 User Input。
 - **判据**：**先想"这东西要不要被别人调用"，再选起始节点**——要复用/上架就走 User Input + 入参 schema；一开始选了定时或 Webhook 触发，后面想变成工具只能重建入口，编排不能平移。把"自动化"和"可复用服务"拆成两条 workflow、共用子流程，比在一个画布里二选一更省事。**提升层**：工作流（入口契约）/ 可复用 Skill（能不能被当工具）。
 - **判非**：KB 8020 讲 Knowledge Pipeline 的 User Input 字段与编排链，KB 5111 讲字段控件类型；本条讲"起始节点决定发布形态"，全库 `Only User Input workflows` / `mutually exclusive` 0 命中。
+## r1145A 回滚能力的硬边界：`/rewind` 是会话级撤销，不是版本控制（来源：Claude Code《Checkpointing》`code.claude.com/docs/en/checkpointing`，2026-12-07 实拉）
+
+- **容量与寿命**：每条发起的 prompt 建一个 checkpoint；每会话只保留**最近 100 个**，更老的丢弃时删除无引用的快照文件（每个文件的**首份**快照保留）；快照随会话保存、`/resume` 后仍可 rewind；默认保留约 **30 天**（`cleanupPeriodDays`），过期后 rewind 报 `No files were restored`。
+- **追踪单位是"文件工具碰过的文件"**：一个文件若**只被 Bash 命令改过**、从未被文件编辑工具碰过 → 不进快照，rewind 不会还原它；一旦该文件被文件工具编辑过，之后 Bash 对它的改动也会被一并回滚（rewind 菜单会把这类改动计入该 prompt）。
+- **子代理**：只有**前台 fork 技能**（`context: fork` + `background: false`）在你的回合同步改工作树，rewind 能还原；其余子代理（含默认后台 fork、`/code-review --fix`）改的文件**留在原地**。
+- **其它缺口**：符号链接/硬链接路径一律跳过（提示 `Restored the code, but skipped N files`，跳过清单要 `/debug` 后看 `~/.claude/debug/<session-id>.txt`）；回合中途补发的消息标 `No code restore`，只能回退到该回合起点做整轮回滚；别人/别的会话对同一文件的后续改动会被 restore 覆盖。
+- **判据**：回滚前先问"这个改动是谁做的"——Bash 脚本批量改的、后台子代理改的，rewind 都救不回来；跑脚本或派子代理改文件**之前先 commit**。把 rewind 当"代码已回到干净状态"是误判，官方原文也写明它不是版本控制的替代。
+- **提升层**：工具（快照范围与保留期）/ 工作流（回滚前的提交纪律）。

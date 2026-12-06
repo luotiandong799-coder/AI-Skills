@@ -790,3 +790,10 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★"禁止写工作目录外"是分层的，开关只管一层**：`permissions.blockWritesOutsideWorkingDirectories`（v2.1.314+）只让 `Write` / `Edit` / `NotebookEdit` 拒绝目录外写入（Claude Code 自己的 plan 文件等例外），**不管 shell 命令、MCP 工具、hook 跑的程序**；`blockReadsOutsideWorkingDirectories` 同样只管文件工具的读。两者在**所有权限模式（含 `bypassPermissions`）**下都生效，这正是它们与模式开关的分工。要让 shell 也守住边界，得开沙箱；要放行某个外部目录，就把它加进工作目录，而不是关开关。
 - **★判据**：**按"谁能写"分层配置，别指望一个开关覆盖三条路径**——文件工具靠 `blockWrites*`，shell 靠沙箱，MCP/钩子靠各自授权与最小权限；验收时分别用"文件工具写外部路径 / shell 重定向写外部路径 / MCP 工具写外部路径"三条用例各打一次，只测第一条会得到虚假的安全感。**提升层**：安全（边界分层）/ 工具（授权面）。
 - **判非**：r1143C 讲"沙箱默认只挡写不挡读、文件层与网络层缺一即失效"；本条讲**非沙箱的目录开关覆盖哪些工具、覆盖不到哪些**，互补不重叠。
+## r1145A 工具级护栏的覆盖边界：配了 tool guardrail ≠ 所有工具都被查过（来源：OpenAI Agents SDK《Guardrails》`openai.github.io/openai-agents-python/guardrails/`，2026-12-07 实拉；与 r1138B「护栏布点三档」互补——那条讲 agent 级布点，本条讲 tool 级的漏网面）
+
+- **不在管线里的能力面**：tool guardrails 只包 `FunctionTool` 实例，每次调用都跑；下列**不走这条管线**——hosted 工具（`WebSearchTool`/`FileSearchTool`/`HostedMCPTool`/`CodeInterpreterTool`/`ImageGenerationTool`）、内置执行工具（`ComputerTool`/`ShellTool`/`ApplyPatchTool`/`LocalShellTool`）、handoff（走 handoff pipeline）、`Agent.as_tool()`（当前不暴露 tool-guardrail 参数）。
+- **MCP 的挂法**：本地 MCP server 上可设 `tool_input_guardrails`/`tool_output_guardrails`，SDK 把它们挂到该 server 暴露的**每个**工具上——这是覆盖 MCP 工具的正路，而不是指望 agent 级护栏。
+- **审批与预检的顺序**：需要审批的函数工具，input tool guardrail **默认在审批通过之后、执行之前**跑；要让检查在"待审批中断"产生**之前**就跑（避免把明显违规的调用推给人审），设 `RunConfig.tool_execution=ToolExecutionConfig(pre_approval_tool_input_guardrails=True)`；通过预检的调用在审批后**还会再检一次**，两处都要幂等。
+- **判据**：给 agent 配工具护栏前先列一张"它到底调哪条管线"的表——凡是能**跑命令、读网页、执行代码**的能力，大多落在盲区，必须再叠 agent 级 input/output 护栏或外层沙箱；"我配了 tool guardrail 所以都查过了"是安全误判。
+- **提升层**：安全（覆盖盲区与审批时序）/ 工具（MCP 侧挂载点）。
