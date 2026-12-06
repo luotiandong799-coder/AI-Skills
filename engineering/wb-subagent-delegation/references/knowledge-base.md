@@ -857,3 +857,14 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **适合的形态**：breadth-first、多个独立方向同时探索、信息量超单窗口、需要接很多复杂工具。
 - **不适合的形态**：所有 agent 必须共享同一份上下文、依赖关系密集——多数编码任务属于这类；子代理的机制价值是并行窗口里的压缩与关注点分离，不是更多智能。
 - 提升层：工作流 / 工具。
+
+## r1134C · 子代理的“定义税”与继承边界：description 合计 15k 告警、只拿自己的提示、内置 Explore/Plan 不读 CLAUDE.md（来源：Claude Code Docs《Create custom subagents》`code.claude.com/docs/en/sub-agents` 2026-12-06 实拉；逐串命中 `exceed 15,000 tokens` / `not the Claude Code system prompt` / `start without your CLAUDE.md files and the git status snapshot` / `cd commands don’t persist` / `partial`）
+
+子代理省的是主会话上下文，不是总成本；它的定义本身也在按轮计费。
+
+- **description 是常驻税**：所有非内置子代理的 description 合计超过 **15,000 token** 时，启动会打印告警并给出总数。判据：description 只写“何时派它”，把领域细节移到该子代理的 system prompt——后者只在它运行时加载。描述含糊或过长，两者都在烧钱。
+- **子代理不继承主系统提示**：它拿到的是自己的 system prompt + 工作目录等基本环境信息，不是 Claude Code 的主系统提示。判据：主会话里靠系统提示兜底的规则（输出格式、禁用动作），在子代理里必须重写一遍，否则等于没有。
+- **内置 Explore/Plan 故意不读 CLAUDE.md 和 git 快照**：为了研究快而便宜；要项目约定生效就不能指望它们。判据：需要遵守项目规范的调研，派 general-purpose 或自定义子代理。
+- **子代理里的 `cd` 不跨调用持久**，也不影响主会话工作目录；要隔离副本用 `isolation: worktree`，此时 git 命令还会被检查是否重定向回主检出（PowerShell 只做目录检查）。判据：子代理里多条命令依赖同一目录时，每条都写绝对路径。
+- **`maxTurns` 到顶不是失败**：输出被标记为 partial，可 resume 续跑。判据：见 partial 先续跑，别重派。
+- 提升层：工作流 / 工具。

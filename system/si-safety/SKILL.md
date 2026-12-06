@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.35.0
+version: 1.36.0
 module: SI
 modules: SI
 ---
@@ -405,4 +405,14 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **箱外运行**：内置 Read/Edit/Write/WebFetch/WebSearch 走权限规则；hooks、本地 MCP server、plugin monitors、LSP、status line、mods 的代码全部在沙箱外。判据：给 MCP/hook 加权限等于给整机加权限，别误以为它们在箱里。
 - **平台差异**：macOS/Linux/WSL2 才有沙箱；原生 Windows 直接不沙箱运行。判据：Windows 上宣称"已隔离"是假安全感。
 - **可验证性**：`touch ~/sandbox-probe` 应失败、`curl --noproxy '*'` 应解析失败；成功即说明没进箱。
+- 提升层：工具 / 工作流。
+
+## r1134C · 技能正文是“加载即执行”的工件：`!` 命令在模型看到内容前就跑（来源：Claude Code Docs《Extend Claude with skills》`code.claude.com/docs/en/skills` 2026-12-06 实拉；逐串命中 `Claude Code runs the command and replaces the line with its output before Claude sees the skill content` / `can run under the usual permission checks` / `disableSkillShellExecution` / `!` commands don’t run）
+
+装第三方技能，等于装一段会在激活时执行的脚本。
+
+- **`!`cmd`` 的语义是“注入前执行”**：技能被加载时，宿主先跑命令、把输出内联进正文，然后模型才看到内容。判据：技能正文里的 shell 不是示例，是激活即执行的代码；review 技能时必须逐条读 `!` 行，不能只看 description。
+- **唯一的闸是常规权限检查 + 全局开关**：终端/VS Code/云端会话按权限规则放行；`disableSkillShellExecution` 可全局关掉所有技能（含自己的和插件的）的 `!` 执行。判据：环境里不需要动态取数的，直接关掉这个开关。
+- **来源不同，执行面不同**：MCP server 提供的 skill 不执行 `!`、不解析 `@` 与占位符；Cowork 桌面会话把 `!` 行替换成禁用占位符。判据：同一技能在本地能跑，不代表在别人的宿主里也会跑——跨端交付前先确认。
+- **推论**：技能包要像代码一样对待——来源可溯、版本可 pin、安装前读正文；“只有 Markdown”不等于“没有可执行面”。
 - 提升层：工具 / 工作流。

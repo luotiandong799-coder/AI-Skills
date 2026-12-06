@@ -6610,3 +6610,13 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★技能正文按需加载，CLAUDE.md 是常驻成本**：同一段内容做成技能只在触发时付费，写进 CLAUDE.md 则每轮都占上下文；长流程从 CLAUDE.md 迁到技能是净省。→ 判据：**"事实"留在 CLAUDE.md，"步骤"搬进技能**。
 - **★description 会被截断，触发词必须前置**：官方排障项明确"skill descriptions are cut short"——把"做什么 + 何时用"的关键词放最前面，别把限定语堆在句尾。→ 判据：**技能不触发，先看描述前 20 字有没有任务词**。
 - **提升层**：可复用 Skill（配方固化）/ 工作流（环境启动标准化）。
+
+## r1134C · 技能正文的计费模型：激活一次、此后每轮都付（来源：Claude Code Docs《Extend Claude with skills》`code.claude.com/docs/en/skills` 2026-12-06 实拉；逐串命中 `stays in context across turns` / `every line is a recurring token cost` / `State what to do rather than narrating how or why` / `context: fork`）
+
+正文的懒加载只免掉“没用到时”的钱，用上之后是按轮复利的。
+
+- **计费形状**：description 常驻（Discovery），正文在被触发时整段读入，然后**跨轮留在上下文里**——所以正文每多一行，后面每一轮都要再付一次。
+- **写法判据**：只写“做什么”，不写“为什么”和过程叙事；背景、原理、来源放 `references/`，正文留一句指针。同一段解释写在正文里，等于按轮计费；写在 references 里，只在被读时付一次。
+- **任务型正文要隔离**：给部署、提交、生成这类“动作”写技能时，配 `disable-model-invocation: true`（只手动触发）与 `context: fork`（在自己的子代理上下文里跑），避免整段流程常驻主上下文。
+- 判据复述：正文长度按“会被用多少次 × 每次之后还剩多少轮”来算，而不是按“读起来多完整”来算。
+- 提升层：可复用 Skill / 工具（token 成本）。
