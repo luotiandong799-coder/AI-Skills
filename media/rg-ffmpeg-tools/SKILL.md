@@ -6,7 +6,7 @@ description: 内置 ripgrep 快速文件搜索与 ffmpeg/ffprobe/ffplay 音视�
 description_zh: 使用 ripgrep 在文件与代码中高速搜索文本；使用 ffmpeg 处理音视频（格式转换、抽帧、裁剪、合并、压缩）；使用 ffprobe 查看音视频元数据；使用 ffplay 本地播放。工具全部位于本技能 bin 目录，无需联网。
 description_en: Ripgrep for fast text search across files; FFmpeg for audio/video processing (transcode, extract frames, trim, merge, compress); FFprobe for media metadata; FFplay for local playback. Fully local and offline.
 category: tool
-version: "1.2.0"
+version: "1.3.0"
 author: "doubao"
 module: PI
 modules: PI
@@ -97,3 +97,14 @@ modules: PI
 
 - **★29.97/23.976 这类帧率不能一路乘小数**：把秒数反复乘帧率再取整会累积漂移；正确做法是**内部一律用帧号整数运算**（时间→帧用 `round()` 而非截断 `int()`），只有在显示时才换算成 `HH:MM:SS:FF`；比较两段时间码时接受 **±1 帧**容差，不要求完全相等。→ 判据：**截断偏差是单向累积的**——`int()` 每次少不到一帧，长片尾部能差出好几帧，表现为"字幕整体早/晚一点"这种最难查的错位；与 §r1071A probe 决定分工：那条先测出真实帧率（含 VFR），本条管测出来之后怎么算。**提升层**：工具（时间码换算函数）/ 工作流（±1 帧验收容差）。
 - **提升层**：工具（整数帧号运算）/ 工作流（容差判据）。触发词：29.97fps、23.976、cumulative rounding、round not int、integer frame arithmetic、±1 frame tolerance、HH:MM:SS:FF。
+
+## r1127A · 剪切与拼接的四个物理约束：时间点不等于切割点（来源：ffmpeg 官方 `ffmpeg.html` / `ffmpeg-formats.html`，2026-12-06 r1127A 实拉；逐串命中 `closest seek point before position` / `will be preserved` / `same streams (same codecs, same time base)` / `duration is incorrect` / `+faststart`）
+
+> 与 §r1071A「probe first」分工：那条决定**用什么参数**，本条决定**参数落在容器上会产生什么偏移**；与 §r1072B 时间码分工：那条管秒↔帧的换算，本条管换算出的秒落到文件里被吸附到哪。
+
+- **★`-ss` 在 `-i` 前 + `-c copy` = 切点被吸附到前一个关键帧，且多出的片段被保留**。官方逐字：input 位置的 `-ss`「in most formats it is not possible to seek exactly, so ffmpeg will seek to the closest seek point **before** position」；转码且 `-accurate_seek`（默认开）时「this extra segment between the seek point and position will be decoded and discarded」，而「**When doing stream copy** or when `-noaccurate_seek` is used, **it will be preserved**」。→ 判据：要「第 10 秒整」用 `-c copy` 交出来的文件常从第 8 秒多开始、首帧 PTS 不为 0，肉眼是「开头多了半句」。**验收必须读首帧 PTS 与 `start_time`，不是看时长对不对**。要精确就三选一：`-ss` 放 `-i` 后（解码丢弃）、重编码、或在产源时用 `-force_key_frames` 打点。**提升层**：工具（剪切语义）/ 工作流（首帧 PTS 验收）。
+- **★拼接的前置条件是「同 codec 同 time base」，不是「同分辨率」**。concat demuxer 官方逐字：「All files must have the same streams (same codecs, same time base, etc.)」。→ 判据：两段都是 h264 但 one 是 yuv420p high@4.1、另一段是 main@3.1 或不同 timescale，demuxer 拼接会花屏/音画漂移；此时只能走 concat **filter** 重编码。**提升层**：工具（拼接方式选择）。
+- **★每段时长是下一段的起点偏移量，时长错则整条时间轴错**。官方逐字：「The duration of each file is used to adjust the timestamps of the next file: **if the duration is incorrect** (because it was computed using the bit-rate or because the file is truncated, for example), **it can cause artifacts**」，并给了 `duration` 指令覆盖。→ 判据：拼接前必须 `ffprobe` 读每段真实 duration 并写进脚本的 `duration` 行；靠容器头估算的时长会累积成「后半段字幕整体偏移」。`inpoint/outpoint` 也只在**帧内编码（intra-frame）**上精确，非帧内编码会带出 inpoint 之前的包、两段 PTS 可能重叠。**提升层**：工作流（拼接前写 duration 台账）。
+- **★mp4 的 moov 默认在文件末尾；不加 `+faststart` 就没有「边下边播」**。官方逐字：「Normally, a MOV/MP4 file has all the metadata about all packets stored in one location. This data is usually written at the end of the file, but it can be moved to the start for better playback by adding `+faststart` to the `-movflags`」。→ 判据：网页/IM 里「视频要转圈到底才开始」多半不是码率问题，是 moov 位置；交付前查 `moov` 偏移。反之**分片 mp4 写入中断仍可解码**，代价是兼容性差——两种取舍要按交付场景选，不能默认。**提升层**：工具（容器布局）。
+- **`-c copy` 不是「无损万能」：不能加滤镜，且目标容器缺要件时直接失败**。官方逐字：streamcopy「might not work in some cases because of a variety of factors (e.g. certain information required by the target container is not available in the source). Applying filters is obviously also impossible, since filters work on decoded frames.」→ 判据：copy 报错先查「目标容器要件」（mp4 要 h264 extradata/正确 timescale），不是源文件坏；要裁切/加水印就必须重编码，别在 copy 后面接 `-vf`。**提升层**：工具（错误归因）。
+- **时间戳默认被「消毒」，要原样保留必须显式 `-copyts`，且 muxer 还会再改一次**。官方逐字：`-copyts`「Do not process input timestamps... do not remove the initial start time offset」，但「depending on the fps_mode option or on specific muxer processing (e.g. ... `avoid_negative_ts`) the output timestamps **may mismatch** with the input timestamps even when this option is selected」；`-start_at_zero` 需与 copyts 同用。→ 判据：做「把 A 段音轨贴到 B 段画面」这类对齐时，先固定 `-copyts -start_at_zero` 并实测首帧 PTS，否则默认消毒会悄悄把起点归零，音画对不上却查不出。**提升层**：工具（时间戳控制）/ 工作流（对齐验收）。
