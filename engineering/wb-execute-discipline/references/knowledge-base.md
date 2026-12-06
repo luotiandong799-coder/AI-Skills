@@ -26080,3 +26080,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★`Ignore Bots` 默认关：链接预览与爬虫也会触发恢复**：该选项控制是否忽略 link previewers / web crawlers，默认不忽略。→ 判据：**把 resume URL 贴进聊天工具或工单系统，可能被预览器提前推进一次**——等待点要末态幂等（重复恢复不产生第二次副作用），或显式打开 Ignore Bots；"没人点它怎么自己跑了"先查预览器。
 - **提升层**：工具（回调端点的鉴权与来源控制）/ 工作流（等待点的威胁建模与幂等）。
 - 触发词：Wait 即公开端点、Authentication None、Basic/Header/JWT、IP(s) Whitelist、留空全放行、白名单外 403、Ignore Bots 默认关、链接预览触发恢复。
+
+## r1137A · 跨上下文长任务：初始化角色 / 只改状态的验收清单 / 开场三读（来源：Anthropic《Effective harnesses for long-running agents》 https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents ，2026-12-06 r1137A 本轮实拉；逐串命中 `initializer agent` / `claude-progress.txt` / `over 200 features` / `marked as "failing"` / `only by changing the status of a passes field` / `It is unacceptable to remove or edit tests` / `using JSON for this` / `pwd` / `git log --oneline -20` / `init.sh`；与 wb-context-compressor 的压缩/预算条分工——那些管窗口内怎么压，本条管跨窗口怎么接得上）
+
+- **★首次会话与后续会话是两个角色，不是同一个 prompt 多跑几遍**：initializer agent 只在第一轮搭环境——写 `init.sh`（起服务 + 跑基础端到端）、写 `claude-progress.txt`（做过什么/留下什么）、打第一个 git commit；coding agent 之后每轮只做一个功能、只留增量产物。→ 判据：**跨窗口任务的首轮交付是"环境 + 清单 + 基线"，不是功能本身**；首轮就开功能，窗口耗尽时必留半成品且无文档，下一轮只能靠猜。**提升层**：工作流（会话角色拆分）/ 可复用 Skill（初始化模板）。
+- **★验收清单用 JSON、全部先标 failing、只允许改 passes**：feature list 从原始需求展开成上百条端到端描述，初始全部 `failing`；coding agent 的写权限只到 `passes` 字段，并明确"删除或编辑测试不可接受"。选 JSON 不选 Markdown，是因为模型更少整篇改写/覆盖 JSON。→ 判据：**验收标准要"结构只读、状态可写"**；允许自由编辑的清单会被"改测试让它通过"或整篇重写悄悄放宽。"提前宣布完工"的根因不是懒，是手里没有一份未完成项清单。**提升层**：工作流（验收契约）/ 工具（机器可校验的清单）。
+- **★开场固定三读 + 先验证环境再开工，收尾固定 commit + progress**：每轮开始 `pwd` 确认工作目录 → 读 git log 与 progress 文件 → 读 feature list 选最高优先级未完成项；动手前先跑 `init.sh` 和一条基础端到端，确认上一轮没把环境弄坏。收尾要求"可合并状态"：描述性 commit + 更新 progress，坏改动可用 git 回退。→ 判据：**新会话的第一动作是恢复现场，不是写代码**；在坏环境上叠新功能会把小问题放大成返工。**提升层**：工作流（会话启动/收尾协议）。
+- 触发词：跨上下文长任务、initializer agent、coding agent、progress 文件、feature list 全 failing、只改 passes、验收清单 JSON、开场三读、先验证再开工、可合并收尾。
