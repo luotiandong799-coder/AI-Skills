@@ -60,3 +60,11 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★三类变量按作用域分工，混用会把「每轮可变」写成「全局常量」**：环境变量（String / Number / Secret，名字不可重复，密钥应走 Secret，跨环境共享）；会话变量（**仅 Chatflow**，跨轮次，六种类型，读写）；系统变量（`sys.user_id` / `sys.app_id` / `sys.workflow_id` / `sys.workflow_run_id` / `sys.conversation_id` / `sys.dialogue_count`，只读）。→ 判据：**密钥进 Secret、跨轮记忆进会话变量、请求身份进 sys**；需要「第几轮」分支时直接用 `sys.dialogue_count`，不要自己维护计数器（自维护计数器在重试/回放时会漂移）。**提升层**：工作流（上下文槽位设计）/ 工具（作用域语义）。
 
 **来源与判非**：官方 Variables 页本轮一手实拉、逐串命中。判非：本节管**应用编排层的变量作用域与写入边界**；`wb-context-compressor` 管模型上下文窗口的压缩与保留，`ci-context` 既有条目管 KV/注意力/提示装配，均不涉及「哪个变量谁能写、活多久」，重叠 <20%。
+
+## r1140A · 裁剪在装配层：ToolOutputTrimmer 的滑动窗口只改模型可见视图（来源：OpenAI Agents SDK《Tool output trimmer》https://openai.github.io/openai-agents-python/ref/extensions/tool_output_trimmer/ 2026-12-06 实拉；逐串命中 `call_model_input_filter` / `recent_turns` / `max_output_chars` / `preview_chars` / `trimmable_tools` / `namespace.name`）
+
+- **★裁剪是"每次调模型前做一次视图投影"，不是改写会话存档**：`ToolOutputTrimmer` 作为 `call_model_input_filter` 注入，最近 `recent_turns` 个用户消息及其之后的全部 item 永不改动；更早且长度超过 `max_output_chars` 的工具输出，被替换成 `preview_chars`（默认 200）的紧凑预览。→ 判据：**省窗口与保档案要分开**——原始输出留在 store 里，重放、审计、重试仍能取回全文；若把裁剪结果写回 store，就再也分不清"模型没看到"和"工具没返回"。**提升层**：工具（上下文装配）。
+- **★裁剪范围可按工具名限定，命名空间工具要两种写法都认**：`trimmable_tools` 传单个名字或集合，`None` 表示所有工具输出都可裁；命名空间工具同时接受裸名与 `namespace.name`。→ 判据：**先裁"大而可重取"的工具**（搜索、代码执行），不要一刀切裁掉小工具的结构化输出——裁错对象省不了多少 token，却丢掉后续推理要用的字段。**提升层**：工具/可复用 Skill。
+- **★参数有下界，预览可能被压得比配置更短**：`max_output_chars >= 1`、`preview_chars >= 0`；当预算不够时，实际预览长度会短于 `preview_chars`。→ 判据：**不要把 preview_chars 当保证值**写进下游契约；需要"至少保留 N 字"的场景应在裁剪前自己截，而不是依赖预览下限。**提升层**：工具。
+
+**判非**：与 `wb-context-compressor` 的"摘要压缩"分工——那条改变内容语义、生成新文本；本条只按时间窗与工具名做视图裁剪，不生成新语义，重叠 <30%。与 r1139A"代码执行控制流下沉"无关：那条省往返，本条省窗口。

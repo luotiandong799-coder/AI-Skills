@@ -1079,3 +1079,9 @@
 - 与 `tool_not_found_behavior`（模型调了不存在的工具名，r1121A 已记）是两件事：**这条管"注册时撞名"，那条管"运行时调错名"**。
 - 判据：**跨来源装配工具（本地函数 / MCP server / handoff / 插件）一律打前缀**（`server__tool`、`agent__handoff`），并把策略设为 `error`；默认 `warn` 等于"静默少一个工具"，最难排查。
 - **提升层**：工具（注册期冲突治理）/ 可复用 Skill（装配清单写法）。
+
+## r1140A · 错误按类别挂处理器：兜底输出可以不进历史（来源：OpenAI Agents SDK《Run error handlers》https://openai.github.io/openai-agents-python/ref/run_error_handlers/ 2026-12-06 实拉；逐串命中 `RunErrorHandlers` / `max_turns` / `model_refusal` / `invalid_final_output` / `RunErrorData` / `include_in_history`）
+
+- **★错误处理器按 error kind 建表，不在业务代码里散落 try**：`RunErrorHandlers` 是以错误类型为键的映射，内置三类 `max_turns`（轮数耗尽）、`model_refusal`（模型拒答）、`invalid_final_output`（最终输出不合法）；同类错误走同一处理器。→ 判据：**先给失败分类，再谈兜底话术**——"轮数到了"和"模型拒绝"要给不同出口；一个 except 全接住，等于放弃了按类降级。**提升层**：工作流（失败分类）。
+- **★处理器拿到的是运行快照，返回的是"最终输出 + 是否入历史"**：`RunErrorData` 含 `input` / `new_items` / `history` / `output` / `raw_responses` / `last_agent`；`RunErrorHandlerResult` 返回 `final_output`，并用 `include_in_history`（默认 `True`）决定这段兜底答复是否写回会话历史。→ 判据：**失败处理要同时回答两个问题**——"给用户看什么"和"这段要不要留痕给下一轮模型看"。**提升层**：工作流/工具。
+- **★降级话术默认应当排除出历史**：把 `include_in_history=False` 用于"占位/抱歉/请重试"这类非事实输出；否则下一轮模型会把兜底话术当成已经发生的事实继续推理，错误被固化。→ 判据：**审计要留、推理不要带**——trace 里保留，模型上下文里剔除；两者不是同一个存储。**提升层**：工作流（历史卫生）。

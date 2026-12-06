@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.418.0
+version: 1.419.0
 module: KI
 modules: KI
 ---
@@ -1307,3 +1307,5 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1139B · 可分发产物契约：方法自包含 / import 写函数内 / __init__ 只收 self / 远端加载需显式信任（来源：smolagents《Tools》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1139C · 技能作用域：同名按层级整份覆盖（enterprise > personal > project，个人压项目）· 同名时技能胜出命令 · monorepo 嵌套 `.claude/skills` 自动发现 · 新建顶层目录需重启（来源：Claude Code《Extend Claude with skills》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1140A · 复用单元契约：草稿不生效、Publish 才可引用 · 插入即副本（改源不影响已插入，反之亦然）· 外部引用自动提升为输入变量，无 Start/End 节点（来源：Dify《Snippets》2026-12-06 实拉）（全文见 references/knowledge-base.md）
