@@ -2,6 +2,7 @@
 name: local-file-dedup
 description: 本地目录（尤其微信/QQ 等聊天软件数据目录）的内容级重复文件清理。当用户要求"找出重复文件""把重复的都删掉""清理聊天记录里的重复附件""微信文件去重""看看我的文件哪些是重复的"时使用。提供只读扫描（size 预筛 + MD5）→ 危险类型排除 → 报告 → 用户确认 → 回收站删除 → $I 元数据验证的完整链路，并记录三个必踩的坑。
 agent_created: true
+version: 1.1.0
 module: SI
 modules: SI
 ---
@@ -98,3 +99,13 @@ Windows 下 `send2trash()` 会把文件成功移入回收站，**然后抛出**
 把路径建回来（数据块由保留副本继续引用）。
 适用：同组 keep 文件仍在。不适用：非硬链接的独立副本（数据已永久删除，只能靠回收站/备份还原）。
 实测：3,984 个被删路径全部满足重建条件（父目录存在 + 同卷）。
+
+## r1126B · 硬链接的边界与"内容定义分块"：为什么换个字节不该重传整库（来源：Microsoft Learn《Hard Links and Junctions》`learn.microsoft.com/windows/win32/fileio/hard-links-and-junctions`、GNU coreutils《ln》`gnu.org/software/coreutils/manual/html_node/ln-invocation.html`、restic《References》`restic.readthedocs.io/en/stable/100_references.html`，2026-12-06 r1126B 实拉；逐串命中 `more than one path references a single file in the same volume` / `changes to that file's attributes propagate to all the hard links` / `visibly updated only at the link through which the change was made` / `Hard links cannot cross file system boundaries` / `cut at offsets defined by a sliding window of 64 bytes` / `Files smaller than 512 KiB are not split`）
+
+1. **★硬链接只在同一卷内成立，且只对文件成立**：NTFS 明确"同一卷内多条路径引用同一文件"，硬链接**不能引用目录、不能跨卷**（Windows 的 junction 才能跨本地卷，但只对目录）。判据：**"重建硬链接"失败先看是否同卷**——跨盘（C:→D:）或目标是目录，任何 `os.link`/`mklink /H` 都会失败，此时只能复制，空间会真的翻倍。
+2. **★属性传播有个反直觉例外：目录项信息只在"被操作的那条链接"上更新**：清掉某条链接的只读属性后，其余硬链接**仍显示只读**（其实已不成立）。判据：**别用"某条链接的属性"推断文件真实状态**，要以数据本身或重新读取为准；批量改权限后必须逐链接复核。
+3. **★去重库用内容定义分块（CDC），不是固定切块**：restic 用 64 字节滑窗 + Rabin 指纹在内容里找切点，块长 512KiB–8MiB、均值 1MiB，**小于 512KiB 的文件不切**。判据：**固定分块在开头插入一个字节就会让后面所有块错位、全库重传**；CDC 让"局部改动只影响局部块"——这是增量备份与去重率的分水岭。
+4. **★分块边界本身是隐私面**：可预测的切点会让攻击者用已知文件的块长反推多项式，从而判断某文件是否在库中；restic 每次初始化**随机选不可约多项式**，0.18 起还把块随机分配到 pack 以阻断尺寸关联。判据：**去重库"看起来只存了哈希"仍会泄露存在性**，敏感数据的备份要接受"随机化分块"这一层成本。
+5. **★写入必须原子，否则并发读者会读到半个文件**：官方要求 "writing should occur atomically to prevent concurrent operations from reading incomplete files"——先写临时文件、再同目录 rename 落位。判据：**跨设备 rename 会退化为复制+删除（非原子）**，临时文件必须与目标同卷。
+- **提升层**：工具（链接/分块/原子写）/ 工作流（备份与去重的验收口径）。
+- 与 §8 硬链接检查 分工：那条讲"删前用 st_ino 区分真重复"，本条讲**链接能力的边界**与**分块策略为何决定增量成本**。
