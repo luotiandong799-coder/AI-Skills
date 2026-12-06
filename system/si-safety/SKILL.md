@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.30.0
+version: 1.31.0
 module: SI
 modules: SI
 ---
@@ -321,6 +321,15 @@ modules: SI
 - **★对加密数据库的写入要"带守卫 + 强制写必须先备份"**：路径受守卫，`--force` 类操作前先产备份。→ 判据：**强写是恢复手段不是常规路径**；没有备份的强制写入，失败一次就是数据丢失。
 - **★外部来的结构化文件一律走安全解析器**（XML/SVG/ODF/MLT/MusicXML/CSL → `defusedxml`）。→ 判据：**"只是解析一下"是 XXE / 实体膨胀的入口**；解析器选型属于默认配置，不属于调用方自觉。
 - **提升层**：系统安全（文件与解析边界）/ 工具（备份门）。触发词：token-file path traversal、symlink escapes、guarded write paths、backup-required forced writes、defusedxml、untrusted XML SVG ODF。
+
+## r1124C · 交付物的凭据边界：桩进库、值走实例、单向同步、装到对目录（来源：LangFlow《Import and export flows》`docs.langflow.org/concepts-flows-import` + n8n《Push and pull》`docs.n8n.io/source-control-environments/using/push-pull/` + 《External secrets》`docs.n8n.io/external-secrets/` + Pipedream《Connected Accounts》`pipedream.com/docs/connected-accounts/` + SkillHub《安装与优先源配置》`skillhub.cn/install/skillhub.md` + SkillsMP 首页，2026-12-06 r1124C 逐站实拉；逐串命中 `If you enter the literal key into a component's API key field, then Save with my API keys exports the literal key value` / `exports only the variable name` / `Credential stubs - ID, name and type` / `n8n's implementation of source control is opinionated. It resolves merge conflicts for credentials and variables automatically. n8n can't detect conflicts on workflows` / `n8n pushes the current saved version, not the published version` / `Don't make edits on the production instance and push them` / `must use --dir ... otherwise ... won't be recognized` / `it does not certify that every skill is safe or high quality`）
+
+- **★交付物只能带"凭据桩"，值必须留在实例侧**：LangFlow 导出时，字段里写的是**字面 key 就连值一起导出**，写成全局变量则**只导出变量名**；n8n 推 Git 只带 credential stub 的 `ID / name / type`。→ 判据：**"能不能安全分享"取决于字段里放的是值还是引用**——交付前逐个字段检查"这是引用还是明文"；导入端缺同名变量时，正确动作是补变量，不是把值填回去。→ **提升层**：工具 / 工作流（交付契约）。触发词：凭据桩、只导变量名、字面值泄露、导入补变量。
+- **★跨环境的差异用"各接各的库"解决，不用"多份密钥文件"**：n8n 明确源控**不支持不同实例使用不同凭据**，官方给的路子是每个实例接不同的 external secrets vault / 项目环境（dev、prod 各一套 token）。→ 判据：**把 dev/prod 密钥写进同一份交付物，等于把两套权限绑在一起**——环境差异应落在实例配置，交付物只描述"需要哪些变量名"。→ **提升层**：工作流（环境治理）/ 工具。触发词：实例侧注入、一环境一 vault、变量名清单、不要多份密钥文件。
+- **★同步必须设计成单向流，且"推送"≠"发布"**：n8n 推的是**当前保存版本，不是已发布版本**，推完还要在远端单独发布；官方要求 dev→Git→prod 单向流动，**不要在生产实例改完再 push**；改完立刻 push，否则下一次 pull 会覆盖本地。→ 判据：**双向编辑必然产生"谁覆盖谁"的事故**——只允许一个方向产生变更；发布动作要在目标环境显式执行一次，不能假设"推上去就等于上线"。→ **提升层**：工作流（发布链）。触发词：单向流、保存版本≠发布版本、推完再发布、改完即推。
+- **★凭据与变量可自动合并，工作流不能——冲突策略必须显式写**：n8n 会自动裁决 credentials/variables 的冲突（pull 时已存在则不更新，除非变量值由 API 外部设置或凭据名变化），但**无法检测 workflow 冲突**，必须人明确选择 push/pull。→ 判据：**"自动合并"只覆盖低风险对象**——把工作流也当成可自动合并的，会静默丢改动；pull 覆盖本地、push 覆盖远端，执行前先确认"哪边是源"。→ **提升层**：工作流（冲突治理）。触发词：凭据自动合并、工作流不自动合并、显式方向、覆盖风险。
+- **★安装类动作必须显式给目标目录，否则"装好了"但不会被识别**：SkillHub 要求 `skillhub install <name> --dir <skills 目录>`，否则默认落到 `./skills/`，Agent 读不到；且"是否设为优先源"只在首次安装时问一次，之后不再打扰。→ 判据：**安装的验收标准是"目标 Agent 能发现它"，不是命令退出 0**——装完要回读目标目录并在会话里确认可见；重复询问同一偏好是打扰，问一次就落成默认。→ **提升层**：工具（安装验收）/ 工作流。触发词：--dir、默认目录不被识别、装完回读、只问一次。
+- **★第三方市场只做索引，不做安全认证**：SkillsMP 自述"indexes public GitHub repositories; it does not certify that every skill is safe or high quality"，建议装前读 `SKILL.md` 与脚本、看近期活动。→ 判据：**"能搜到"不等于"可信任"**——市场排名/收录量是发现信号，不是安全信号；引入外部技能按代码准入走：读脚本、看权限、查活跃度，再决定装不装。→ **提升层**：工作流（供应链准入）/ 工具。触发词：只索引不认证、装前读脚本、活跃度、发现信号≠安全信号。
 
 ## 八、MCP 工具元数据即攻击面：投毒 / rug pull / 影子工具与 pin 防御（2026-11-19 r773C 实拉，≥3 独立域一手）
 
