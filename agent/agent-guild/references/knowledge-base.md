@@ -1476,3 +1476,13 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★"提示提交"是个泛化事件，等于"有一轮输入要进模型"**：除了人敲的提示，`UserPromptSubmit` 还会在 ① 会话级定时任务触发（包括 `/loop` 的每一轮迭代）、② 后台子代理向发起它的会话回报、③ 另一个会话把消息发进主对话、④ v2.1.328 前 Code Mode 里 Claude 跑的代码输出 时触发。默认超时 30 秒且**阻塞模型处理直到完成**，所以钩子卡住等于整条链路卡住。
 - **★判据**：**注入型钩子必须幂等**——记忆召回、上下文补充、风格约束这类"每次都加点东西"的钩子，在定时任务与子代理回报密集的会话里会被反复触发，同一段上下文会叠成多份、把预算吃光。做法：给注入内容打来源标记并在下一轮检测已存在即跳过，或按 `session_id + 内容哈希` 去重。反过来这也是官方挂点：**要给无人值守的定时任务补上下文，不用改任务本身，挂在 `UserPromptSubmit` 上即可**（注意它同时也会命中人打字，条件要收紧）。**提升层**：工作流（自动化链路的注入面）/ 工具（钩子幂等）。
 - **判非**：compressor KB 3823 只列事件名与"格式化工具有响应"，r210C 讲事件清单；本条讲触发面延伸到定时任务/子代理回报/跨会话消息及由此带来的重复注入风险，全库 `don't fire only on prompts you type` 0 命中。
+
+## r1145B MCP 接入的三个"静默失败点"：空白不 trim、OAuth 按 endpoint 各存、token endpoint 必须 HTTPS（来源：Claude Code《Connect Claude Code to tools via MCP》`code.claude.com/docs/en/mcp`，2026-12-07 实拉；逐串命中 `doesn't trim the whitespace and uses the values exactly as written` / `stores OAuth sign-ins per endpoint` / `only to a token endpoint served over HTTPS or at localhost, 127.0.0.1, or ::1` / `managedMcpServers`）
+
+- **★隐藏空白是"值级"错误，工具只告警不修正**：Claude Code 会检查 `command`、`url`、`args` 每一项、以及 `env` 与 `headers` 下的键名与值，发现**首尾隐藏空白**（最常见是粘贴 token 时带了尾换行）就在 `claude mcp list` 与 `/mcp` 里警告；但**它不 trim，按原样使用**——所以"警告归警告，连不上归连不上"。告警**只点名受影响字段、不回显值**（例如 `Leading or trailing whitespace in: headers.Authorization`）。→ 判据：**认证类怪错先做一次"值字节检查"**——把 token 段用 `cat -A` / `%q` 之类看清首尾，别靠肉眼；看到该类告警就必须手改配置，等它自动修是等不到的。**提升层**：工具。
+
+- **★OAuth 登录凭据按 endpoint 存，不按 server 名存**：同名 server 在多个作用域定义了**不同 endpoint** 时，Claude Code 报冲突警告；而登录态是**按 endpoint**保存的——你在一个项目里认证了实际加载的那份定义，换到加载另一份定义的项目**仍要重新登录**。清理用 `claude mcp remove <name> --scope <scope>`，警告里回显的 endpoint 是**未展开的 `${VAR}` 原文**，不会显示解析后的密钥。→ 判据：**"同一个 server 在这个项目能用、那个项目 401"先比 endpoint 是否同一份**，不要重复清缓存或重装；团队共用名字时，保留唯一一份定义比维护多份"同名不同址"更省事。**提升层**：工具/工作流。
+
+- **★OAuth 凭据只发往 HTTPS 或本机回环的 token endpoint，局域网 `http://` 直接登录失败**：规则是"HTTPS，或 `localhost` / `127.0.0.1` / `::1`"，**其余任何 `http://` 的 token endpoint 都拒绝发送凭据**——包括你自家局域网里那台设备的地址。→ 判据：**内网自建 MCP 的 OAuth 想跑通，必须给它配 TLS 或走本机回环转发**；"浏览器能打开"不代表"能登录"，因为拦的是发凭据那一步而不是连通性。**提升层**：安全/工具。
+
+- **`managedMcpServers` 压过所有作用域**：普通同名冲突的优先级是 Local > Project > User > Plugin 提供的 server > claude.ai connectors，**整条 server 条目取胜、字段不跨作用域合并**；但组织通过 managed 设置下发的 `managedMcpServers` **排在这全部之上**，重复时连的是组织那份（需 v2.1.259+）。→ 判据：**排障时先问"有没有组织下发"**——本地怎么改都改不动时，往上找 managed 层，而不是继续在 `.mcp.json` 里试。**提升层**：治理/工具。
