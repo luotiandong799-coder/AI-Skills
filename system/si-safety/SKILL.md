@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.31.0
+version: 1.32.0
 module: SI
 modules: SI
 ---
@@ -330,6 +330,18 @@ modules: SI
 - **★凭据与变量可自动合并，工作流不能——冲突策略必须显式写**：n8n 会自动裁决 credentials/variables 的冲突（pull 时已存在则不更新，除非变量值由 API 外部设置或凭据名变化），但**无法检测 workflow 冲突**，必须人明确选择 push/pull。→ 判据：**"自动合并"只覆盖低风险对象**——把工作流也当成可自动合并的，会静默丢改动；pull 覆盖本地、push 覆盖远端，执行前先确认"哪边是源"。→ **提升层**：工作流（冲突治理）。触发词：凭据自动合并、工作流不自动合并、显式方向、覆盖风险。
 - **★安装类动作必须显式给目标目录，否则"装好了"但不会被识别**：SkillHub 要求 `skillhub install <name> --dir <skills 目录>`，否则默认落到 `./skills/`，Agent 读不到；且"是否设为优先源"只在首次安装时问一次，之后不再打扰。→ 判据：**安装的验收标准是"目标 Agent 能发现它"，不是命令退出 0**——装完要回读目标目录并在会话里确认可见；重复询问同一偏好是打扰，问一次就落成默认。→ **提升层**：工具（安装验收）/ 工作流。触发词：--dir、默认目录不被识别、装完回读、只问一次。
 - **★第三方市场只做索引，不做安全认证**：SkillsMP 自述"indexes public GitHub repositories; it does not certify that every skill is safe or high quality"，建议装前读 `SKILL.md` 与脚本、看近期活动。→ 判据：**"能搜到"不等于"可信任"**——市场排名/收录量是发现信号，不是安全信号；引入外部技能按代码准入走：读脚本、看权限、查活跃度，再决定装不装。→ **提升层**：工作流（供应链准入）/ 工具。触发词：只索引不认证、装前读脚本、活跃度、发现信号≠安全信号。
+
+## r1125B · 脱敏是视图层，不是数据层：五条覆盖盲区与一条 fail-closed（来源：n8n《Execution data redaction》`docs.n8n.io/workflows/executions/execution-data-redaction/`，2026-12-06 r1125B 实拉；逐串命中 `n8n replaces the actual data payload ... with a redacted indicator` / `redaction doesn't encrypt or change execution data in the database` / `Redaction controls the visibility of execution data when users view executions` / `n8n fully redacts all output data for that node`）
+
+- **★脱敏保的是"元数据"，删的是"载荷"**：开启后 status/timing/node names 仍可见，`item.json` 被替换为空对象、`item.binary` 被移除。判据：**脱敏只能回答"哪一步、多久、成没成"，回答不了"数据对不对"**——所以"开了脱敏"不等于"排障能力保留"，关键链路的正确性校验要另放（断言、计数、哈希）。
+- **★错误信息也被脱敏，只剩错误类型 + HTTP 状态码**：`NodeApiError` 之类仍保留，message/stack 中的业务数据被抹掉。判据：**排障表要按"错误类型 × 状态码"建索引**，不能只靠人读 message；否则脱敏一开，历史经验全部失效。
+- **★脱敏发生在"读"的路径上，不是"存"的路径上**：原文仍以明文存在数据库，n8n 只在 API 返回时替换，浏览器从不收到原文；**有库权限的人可以直接读**。判据：**脱敏是访问控制，不是加密**——合规要求"静态加密/不可读"时，必须另做存储层加密与库权限收紧。
+- **★五条明确不覆盖的路径，必须逐条另设防线**：① Code 节点 `console.log`（手动执行进编辑器 Logs、生产进 stdout）；② 节点间数据流（下游收到什么不受限，任何节点都能把数据发出去）；③ webhook 响应体（返回给调用方的是原始数据）；④ 出站请求的认证头；⑤ 字段级（只对节点作者声明的 `sensitiveOutputFields` 生效）。判据：**脱敏管"人看到什么"，不管"流程发出什么"**；对外发送前要有独立的出站过滤。
+- **★策略是"地板"，且不随源码同步传播**：实例级强制只能收紧不能放松，API 会拒绝低于地板的策略；但它是实例策略，**不包含在 source control 推送里**——从强制实例推到未强制实例，目标端不脱敏。判据：**跨实例交付要单独核对脱敏策略**，把"策略随代码走"当默认会漏。
+- **★两条 fail-closed 默认，值得抄**：① 节点类型解析失败（如卸载社区节点后看历史执行）时，**整节点输出全脱敏**，宁可不可读也不猜字段；② 使用动态凭据的执行，**即使有 reveal 权限也拒绝揭示**，因为凭据是运行时解析的。判据：**"看不懂"要退化成"看不到"，不能退化成"原样显示"**。
+
+**提升层**：工作流（脱敏三档与覆盖盲区清单）/ 可复用 Skill（合规口径：视图层脱敏 ≠ 存储加密）。
+**判非**：仓库已有"按出口分级脱敏"（r1054C/r1059A，讲错误文本对外分级），本条讲平台级执行记录的脱敏语义与盲区，重叠 <50%。
 
 ## 八、MCP 工具元数据即攻击面：投毒 / rug pull / 影子工具与 pin 防御（2026-11-19 r773C 实拉，≥3 独立域一手）
 
