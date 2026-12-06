@@ -4,7 +4,7 @@ description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥
 、情景规划、scenario planning、预确定性要素、2×2不确定性轴、深度不确定性、跨情景稳健战略；双曲贴现（指数vs双曲偏好逆转/β-δ现时偏差/承诺装置SMarT/启发式优于双曲）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格真实出价占优/收益等价三条件/显示原理·激励相容）、多agent分歧裁决、辩论裁判、自省退化、评审团、中断态、INPUT_REQUIRED、AUTH_REQUIRED、审批面run-wide、恢复重跑、幂等副作用、fail-closed
 module: DI
 modules: DI,TI
-version: 1.31.0
+version: 1.32.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -13,7 +13,6 @@ version: 1.31.0
 > 方法论实拉自社区技能（2026-11-07 实拉）：`skillmd.ai/skills/decision-matrix-1`、`ruleskill.com/skills/iflytek/decision-matrix`、`hub.decision.ai/skills/nickcrew/decision-maker`、`github.com/alivirgo/Major-AI-Skills`（pros-and-cons-table）。
 
 ## 一、何时用
-
 - 存在 ≥2 个可行选项，需要权衡（技术选型 / 架构 / 供应商 / 路线）。
 - 需要对一批事项排优先级（功能 / 想法 / 实验）。
 - 用户明确说"帮我选 / 对比 / 排优先级 / 该不该做"。
@@ -540,6 +539,42 @@ Grafium 官方逐字诊断例：「**A decision rich in alternatives but built o
 - **（r1082C-5）"该用库却在手搓"有固定症状，按症状反查而不是按库名反查**：手写 toast 或拿模态库做通知、`div` 下拉自己处理焦点与关闭、用重渲染文本做数字滚动、上千行列表直接渲染、每个组件一个 `useState` 再用 props 串成网、三层嵌套的三元类名——这些症状各自指向"缺的是能力不是代码量"。→ 判据：**看到"自己在实现焦点陷阱/虚拟滚动/数字过渡"，先停手找现成件**；症状识别比记库名寿命长，库会换、症状不会。**提升层**：工作流（症状→能力）。
 
 触发词：选型、task not brand、先看已装、不擅自换依赖、只给一个推荐、不给菜单、离开清单要声明、什么时候不用、hover 用 CSS、流式图表、clsx vs cva、手搓 toast、焦点陷阱、虚拟滚动。
+
+## r1117A · 多 agent 集体决策的边界：投票两前提、多选项别数票、决策记录四段（DI · 2026-12-06 实拉）
+
+> 定位：本节管「多个 agent 各给意见时，怎么合成一个决策、以及决策怎么留痕」。与 grill-me §r1116B 分工：那条管对抗式评审的编制与裁判；本条管**合成的数学前提**与**决策记录**。
+
+**A1 · 投票只在两个前提同时成立时才有增益：独立 + 能力过半**
+SEP《Voting Methods》逐字给出 Condorcet 陪审团定理的两条假设：「**Independence**: The voters'' opinions are probabilistically independent」「**Voter Competence**: The probability that a voter makes the correct decision is **greater than 1/2**」；两条件满足时「as the group size increases, the probability that the majority chooses the correct option **increases and converges to certainty**」。
+- 判据：**先测单 agent 准确率再决定要不要投票**。个体准确率 ≤1/2 时，多数票只会放大错误，加人越大越差——不是"人多力量大"，是"人多为患"。
+- 判据：**独立性要靠结构保证**，不能靠声称。同模型、同提示、同检索源、同上下文的多份输出，相关度极高，接近"一个人说 N 遍"（与 `meta/pdi-forecasting` r1117B 的 α 同一机制）。
+- 反例：派 5 个 agent 用同一模型同一份材料各答一遍再投票 → 成本 ×5，独立性≈0，收益≈0。
+
+**A2 · 多数最优只在二选一时成立；多选项要利用完整排序**
+同文：Condorcet 定理先设「only two options」；多于两个选项时，Young 的工作表明 **Borda Count 可视为识别最佳候选的最大似然估计**，而简单多数不再具备这一性质。同文另载 Moulin 1988：「If there are four or more candidates, then **every Condorcet consistent voting method is susceptible to the no-show paradox**」。
+- 判据：多 agent 各提不同方案时，**不要数"谁被提名最多"**——那等于把多选项压成二选一再投票，丢掉排序信息。先做两两对决，或让每个 agent 给全部方案打同一量表的分，再按总分/中位数定。
+- 判据：候选 ≥4 时要预期"多来一个更好的候选反而让结果变差"这类悖论，别把它当成 agent 出错。
+- 反例：三个 agent 各推一个技术方案，主 agent 挑"提到次数最多的"——被提到的次数与方案质量无关。
+
+**A3 · 决策记录四段 + 状态机：只增不改，用新记录取代旧记录**
+Fowler《Architecture Decision Record》逐字：ADR 应「contain the decision, the context for making it, and significant ramifications」；状态「**proposed** while it is under discussion, **accepted** once the team accepts it and it is active, **superseded** once it is significantly modified or replaced - with a link to the superseding ADR」；并明确「Once an ADR is accepted, it should **never be reopened or changed** - instead it should be superseded」。文件组织：一决策一文件、**单调编号**（`0001-xxx`）、markdown 存进代码库（`doc/adr`）。
+- 判据：多 agent 场景下，每落一个不可忽略的决策就写一条：`context / decision / consequences / status`，并记录**提出者与参与评审的 agent**。
+- 判据：改主意时**新建**一条并把旧的标 `superseded` 链接过去；不要回头改旧文，否则决策史断裂、无法回答"当时为什么这么定"。
+- 反例：主 agent 在对话里口头定了架构，两周后无人记得依据与备选 → 复盘只能靠猜。
+
+**A4 · 把"信心"和"何时该重估"写进记录**
+Fowler 同文：决策常在不确定下做出，「it''s handy to record the **confidence level** of the decision. This is a good place to mention any **changes in the product context that should trigger the team to reevaluate** the decision」。
+- 判据：记录里加两行——`信心：高/中/低（依据是什么）`、`重估触发：出现 X / 指标越过 Y 时重开`。这两行是决策的"到期日"，没有它，临时决策会变成永久默认。
+- 判据：多个 agent 意见分歧未消时，如实写"未收敛 + 分歧点"，不要用一句"已达成一致"抹平（与 grill-me §r735C 判断离散度衔接）。
+- **提升层**：工作流（决策生命周期）/ 可复用 Skill（ADR 模板）。
+
+**A5 · 不是每个决策都值得开评审：按歧义度决定文档成本**
+Google《Design Docs》逐字：设计文档的价值在权衡——「The design doc is **the place to write down the trade-offs** you made」；判断要不要写，取决于「whether the solution to the design problem is **ambiguous**–because of problem complexity or solution complexity, or both. **If it is not, then there is little value** in going through the process of writing a doc」；并给出反例：「design docs that are really **implementation manuals**… 'This is how we are going to implement it' without going into trade-offs, alternatives」——那种情况不如直接写代码。同文另给阈值：五个自检问题「**yes to 3 or more** → write a design doc」。
+- 判据：**可逆 + 无歧义 + 单方案**的小决定，主 agent 直接做完并留一行记录即可，不要拉三个 agent 开会；反过来，跨模块、难回滚、有争议的决定必须先出备选与权衡。
+- 判据：评审文档里必须有 **Alternatives considered**（同文称其"one of the most important ones"）；只写选定方案的文档等于没评审。
+- 反例：给"变量命名"开三方评审 → 成本远超收益，且真正的大决策反而没人看。
+
+来源：SEP《Voting Methods》（Condorcet 两假设与定理、Young 的 Borda 最大似然解释、Moulin 1988 no-show paradox）；Martin Fowler《Architecture Decision Record》（四段内容、proposed/accepted/superseded、单调编号、信心与重估触发）；Google《Design Docs at Google》（trade-offs 定位、歧义度判据、implementation manual 反例、Alternatives considered、3/5 阈值）；adr.github.io（ADR 定义、decision log 与 AKM 定位）。
 
 ## r1119B · 多 agent 分歧裁决：先造独立答案，再让非同源裁判判，判不了就转中断态（来源：arXiv 2305.14325 / 2402.06782 / 2305.19118 / 2308.07201 / 2501.06322、A2A 1.0 规范、LangGraph《Interrupts》、OpenAI《Human-in-the-loop》、CrewAI《Processes》、Microsoft《AI agent orchestration patterns》，2026-12-06 r1119B 逐站实拉；逐串命中 `76%` / `88%` / `Degeneration-of-Thought` / `adaptive break` / `might not be a fair judge if different LLMs are used` / `TASK_STATE_INPUT_REQUIRED` / `MUST NOT treat the TASK_STATE_AUTH_REQUIRED state transition, by itself, as authorization` / `Side effects called before interrupt must be idempotent` / `That approval surface is run-wide` / `fail closed` / `planning, delegation, and validation`）
 
