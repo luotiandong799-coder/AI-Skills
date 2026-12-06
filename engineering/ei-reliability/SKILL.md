@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.21.0
+version: 3.22.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1408,3 +1408,5 @@ version: 3.21.0
 
 ## r1130A · 错误回调形状随失败阶段变 + 可观测性三开关 + 证据默认只留 14 天（来源：docs.n8n.io `flow-logic/error-handling`、`workflows/settings`、`hosting/configuration/environment-variables/executions` 三页 2026-12-06 r1130A 实拉；逐串命中 `lastNodeExecuted` / `retryOf` / `trigger` / `Save execution progress` / `Timeout Workflow` / `EXECUTIONS_DATA_MAX_AGE` / `336` / `N8N_WORKFLOW_AUTODEACTIVATION_ENABLED`）（全文见 references/knowledge-base.md）
 ## r1130B · 批处理的失败三策略改的是输出契约：保位补 null 还是丢元素（来源：docs.dify.ai/en/guides/workflow/node/iteration 2026-12-06 r1130B 实拉；逐串命中 `Continue on Error` / `outputting null for failed elements` / `Remove Failed Results` / `Up to 10 items processed simultaneously` / `index[number]`）（全文见 references/knowledge-base.md）
+## r1131B · 循环 `done` 攒完才交、`loop` 逐批；`noItemsLeft` 判余量；Reset 必须配终止条件（来源：docs.n8n.io `Loop Over Items` 2026-12-06 r1131B 实拉；逐串命中 `combines all of the processed data` / `noItemsLeft` / `currentRunIndex` / `infinite loop`）（全文见 references/knowledge-base.md）
+## r1131B · 跨执行去重：三种保留判据、History Size 默认 10,000、Node/Workflow 作用域决定共享面（来源：docs.n8n.io `Remove Duplicates` 2026-12-06 r1131B 实拉；逐串命中 `Remove Items Processed in Previous Executions` / `Value Is Higher than Any Previous Value` / `History Size` / `10,000 items` / `Clear Deduplication History`）（全文见 references/knowledge-base.md）

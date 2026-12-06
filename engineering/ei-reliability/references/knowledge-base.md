@@ -934,3 +934,19 @@
 - **★顺序与并发是两种模式，各自绑定一组能力**：串行模式保序、支持流式输出、内存占用低；并行模式最多 10 项同时处理、更快，但只适合「彼此独立、顺序无关」的元素。→ 判据：**要流式/要顺序就不能开并行**；并行上限 10 是硬顶，靠调大并发解决吞吐会撞墙，正确做法是分批 + 限流。**提升层**：工作流（扇出形态）/ 工具（并发上限）。
 
 **来源与判非**：Dify Iteration 官方页本轮一手实拉、逐串命中。判非：r100x 扇出批条目管「重试重跑已成功批 / 告警被首个失败者抢走」，r992C 管事件驱动的并发与队列；本节管**单节点内的元素级失败如何改变数组形状**，重叠 <30%。
+
+## r1131B · 循环节点的 `done` 是"攒完再交"：中间批次不进 done，且必须自带终止条件（来源：docs.n8n.io `Loop Over Items` 节点页，2026-12-06 r1131B 实拉；逐串命中 `saves the original incoming data` / `returns a predefined amount of data through the loop output` / `combines all of the processed data` / `noItemsLeft` / `currentRunIndex` / `infinite loop`）
+
+- **两个输出口语义不同**：`loop` 每次只吐 `Batch Size` 条（默认行为是逐批）；`done` 要等节点执行完，才把**已处理的全部数据合并**后一次性交出。所以把下游挂在 `done` 上时，**中间批次不可见**；需要边跑边写（流式入库、逐条告警）必须挂 `loop`。
+- **剩余量要自己问**：`{{ $("Loop Over Items").context["noItemsLeft"] }}` 返回布尔（还有剩=false），`currentRunIndex` 给当前轮次索引。判断"是否继续"用这两个，而不是自己数。
+- **`Reset` 打开后每次循环把当前输入当新集合**：分页抓取时用它让下一轮不继承上一轮已处理标记；代价是**必须自带终止条件**（通常 If 判页码/空页），否则永不收敛——官方原文明确警告会卡死。
+- 判据：循环跑完发现"只有最后一批进了下游"，先看是不是挂错输出口；循环不结束，先看 Reset 是否与终止条件成对出现。提升层：工作流。
+
+## r1131B · 去重是跨执行有状态的：默认只记 10,000 条，作用域决定"跟谁共享历史"（来源：docs.n8n.io `Remove Duplicates` 节点页，2026-12-06 r1131B 实拉；逐串命中 `Remove Items Processed in Previous Executions` / `Value Is Higher than Any Previous Value` / `History Size` / `10,000 items` / `Clear Deduplication History` / `Scope`）
+
+- **两种去重不是一回事**：`Remove Items Repeated Within Current Input` 只在本批内比；`Remove Items Processed in Previous Executions` 才是**跨执行**去重——后者有持久历史，所以"同一批数据重跑"会被判成重复直接丢掉。
+- **三种保留判据**：`Value Is New`（值没出现过）/ `Value Is Higher than Any Previous Value`（严格大于历史最大值）/ `Value Is a Date Later than Any Previous Date`（ISO 日期严格更晚）。用于增量抓取时选后两种，能挡住"旧数据晚到覆盖新数据"。
+- **历史有上限**：`History Size` 默认 **10,000 条**，超出后最老的记录被挤掉——被挤掉的键再出现会被当成新值。判据：去重窗口必须大于"可能回流的最大延迟批次数"，否则会漏。
+- **作用域决定共享面**：`Scope=Node`（默认）各节点独立历史，清历史不影响别人；`Scope=Workflow` 同工作流内所有 workflow 作用域节点共享一份。混用两种作用域会出现"同一个键在两个节点里判重结果不同"。
+- **`Clear Deduplication History` 只清历史库，不动当前输入**——排查"为什么这条被吞了"时先看历史，而不是看数据。
+- 提升层：工作流。

@@ -25993,3 +25993,13 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★错误载荷随失败源换形，不能假设 `execution.id` 一定存在**：普通节点失败给 `execution{id,url,retryOf,error,lastNodeExecuted,mode}`；入口触发器失败改给 `trigger{error{name,cause,timestamp,node},mode}`，且 `execution.id` / `url` 在未落库或触发器失败时缺失，`retryOf` 只在重试时出现。→ 判据：告警、去重与重放逻辑必须按 payload 形状分支；缺 id 时用 trigger 路径定位，硬读 `execution.id` 会在最需要告警时抛空。
 - **★要"人为判失败"就用 Stop And Error 触发错误工作流，别在下游塞哨兵值**：错误工作流以 Error Trigger 起头，可被多个工作流复用。→ 判据：哨兵值会继续流进下游并污染数据；显式失败能让统一错误处理接管。
 - **提升层**：工作流（依赖就绪 + 失败分支）。触发词：isExecuted、Referenced node is unexecuted、execution.id missing、trigger payload、retryOf、Stop And Error、error workflow、Error Trigger。
+
+## r1131B · Wait 节点的四个增量：服务器时间、顺序恢复、无超时默认、后缀要自己拼（来源：docs.n8n.io `Wait` 节点页，2026-12-06 r1131B 实拉；逐串命中 `n8n server time is always used` / `resume each Wait node sequentially` / `Limit Wait Time` / `won't automatically include this suffix`）
+
+补 §等待恢复与检查点幂等的边角，都是"配了以为生效、其实没有"的点：
+
+- **时区设置对 Wait 无效**：等待间隔与指定时间一律用 **n8n 服务器时间**，工作流时区改了也不影响。跨时区定时要在表达式里自己换算，别指望工作流时区。
+- **多个 Wait 节点按调用顺序逐个恢复**：一个 workflow 里可以有多个 Wait，每个 execution 的 `$execution.resumeUrl` 唯一；外部按 URL 调用时，恢复的是"下一个待恢复的 Wait"，不是按 ID 指定。要把某个 URL 发出去，必须在**同一次执行**里发（部分执行会改变 `$resumeWebhookUrl`）。
+- **`Limit Wait Time` 默认关 = 无限等**：不打开就没有超时兜底，挂了就永久挂起。凡是等人/等外部回调的等待，都应显式设上限。
+- **`Webhook Suffix` 不会自动加进生成的 URL**：`$resumeWebhookUrl` 不含后缀，必须自己拼；多 Wait 节点靠后缀区分入口时，漏拼就会全打到同一个恢复点。
+- 提升层：工作流（恢复可靠性）。
