@@ -6708,3 +6708,13 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **判据**：技能要跑自带脚本时，① 脚本一律用 `${CLAUDE_SKILL_DIR}` 引用，不用相对路径（技能可能在任意 cwd 被调用）；② `allowed-tools` 规则复制正文同一条命令再加 ` *` 参数位；③ 只把工具名（`Bash`）放进 `allowed-tools` 是"整类放行"，比精确规则宽得多，能用精确规则就别用整类。
 - **边界**：变量替换只覆盖正文与 allowed-tools 的 Bash 规则；写进 `hooks`、`metadata` 等其它字段不替换。复制到别的宿主（Codex 等）时全部变字面量，脚本会去列一个不存在的目录且不报错。
 - **提升层**：工具（预授权匹配语义）/ 可复用 Skill（自带脚本的正确写法）。
+
+## r1146A · 技能与子代理的 frontmatter 钩子是"临时注册"：超每源预算后整份静默失效，且技能钩子不在调用前生效（来源：Claude Code《Hooks reference》2026-12-07 实拉；逐串命中 `Hooks in skills and agents` / `Claude Code converts a Stop hook here to SubagentStop` / `they don't run before you or Claude invoke the skill` / `at most 1,024 hooks` / `at most 16,384 characters` / `registers none of its hooks` / `runs without any of its frontmatter hooks` / `strictPluginOnlyCustomization`）
+
+- **原文事实（生命周期）**：写在 `SKILL.md` / 子代理 frontmatter 里的 `hooks:` 与 settings 钩子同格式，但注册期不同——**子代理钩子只在该子代理运行期间生效，结束即移除**，其中的 `Stop` 会被改写成 `SubagentStop`；**技能钩子不在"你或 Claude 调用技能之前"运行**，而是在技能被调用期间生效，并在退出会话或 `/clear`、`/resume` 时移除，可用 `once` 提前摘除。
+- **原文事实（预算与静默降级）**：v2.1.304 起**每个技能来源每会话各自限额**——项目、个人技能目录、每个插件各算一个来源；一个来源下所有技能合计最多注册 **1,024 个 hook**，其 matcher 合计最多 **16,384 字符**（一个 matcher 下挂多个 hook，按 hook 数各计一次）。超限时该技能**"runs without any of its frontmatter hooks"**，不报错、不提示；`--debug` 日志里出现 `registers none of its hooks` 并点名是哪个技能越限。
+- **原文事实（组织锁）**：管理员可用 `strictPluginOnlyCustomization` 把钩子锁到插件与托管设置；此锁下只有**插件技能、bundled 技能、托管设置目录里的技能**保留 frontmatter 钩子，普通项目/个人技能的钩子**连同你 settings 文件里的钩子**都不跑。
+- **原文事实（信任不对称）**：项目技能的 frontmatter 钩子与 settings 钩子同规则，未信任文件夹下 `-p` 会话也可能运行；**项目子代理的 frontmatter 钩子只有在你接受该文件夹的工作区信任对话框之后才运行，`-p` 不算接受**。
+- **判据**：技能"带了钩子"不等于"钩子生效"——验收要看 `/hooks` 是否列出，或 debug 日志有没有 `registers none of its hooks`；同一来源技能很多时，**先调用目标技能再调用其它同源技能**可绕过预算；排查顺序是插件锁 → 每源 1,024/16,384 → frontmatter 是否解析成功。
+- **边界**：预算按"来源"而不是按"技能"算，删一个技能的钩子可能救活同源其它技能；技能钩子无法承担"调用前拦截"（那时钩子还没注册），要前置校验只能用 `PreToolUse` / `PreSkillShellCommand` 这类事件。
+- **提升层**：工具（钩子注册预算与降级）/ 可复用 Skill（技能自带钩子的可靠写法）。

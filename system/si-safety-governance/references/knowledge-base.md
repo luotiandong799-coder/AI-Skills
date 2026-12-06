@@ -817,3 +817,19 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★session ID 必须不可预测，并建议绑定用户身份**：要求用安全随机数生成（UUID 级），避免可猜或顺序 ID；建议轮换/过期；**存储或传输 session 相关数据（尤其进共享队列）时，用 `user_id:session_id` 这种键**，其中 `user_id` 来自已验证的 token 而不是客户端自报——这样即使 ID 被猜中，也无法冒充另一个用户。→ 判据：**只校验"ID 存在"不校验"ID 属于谁"**，等于把越权做成了一个查表动作；多租户/共享队列场景必须把用户维度拼进键。**提升层**：工具/治理。
 
 - **★共享队列 + 可恢复流 = 事件注入通道，最终能改工具面**：规范给出的攻击链是——客户端连 Server A 拿到 session ID；攻击者拿到同一 ID 后向 **Server B** 发恶意事件；B 把事件按 session ID 塞进**共享队列**；A 用同一 ID 轮询取出，作为异步/恢复响应回给客户端，客户端就执行了恶意载荷。规范还点名两种放大方式：**故意在收到响应前断开**可让请求被原客户端通过 GET 的 SSE **恢复**；若服务端会因 `notifications/tools/list_changed` 类事件改变可用工具，**客户端可能拿到自己并不知道已被启用的工具**。→ 判据：**"异步/断线重连"不是纯体验优化，是攻击面**——多实例部署时不要共用一张按 session ID 索引的事件表；恢复流要绑定同一已认证主体，工具清单变更要能对账（谁改的、改了什么）。**提升层**：安全/架构。
+
+## r1146A · `classifierContext` 是"给分类器的注记"，不是用户授权：2,000 字符共享上限、async 与只读工具直接丢弃、配置来源的注记一律视为未验证（来源：Claude Code《Hooks reference》2026-12-07 实拉；逐串命中 `Annotate a result for the auto mode classifier` / `caps the notes for one tool call at 2,000 characters` / `shared across every hook that responds to that call` / `ignores the field in the response of a hook that runs in the background` / `discards a note attached to a call to some read-only tools` / `unverified, application-provided context` / `never establishes user intent`）
+
+- **原文事实（投递面）**：`PostToolUse` 钩子可返回 `hookSpecificOutput.classifierContext`，把一段短注记发给 **auto mode 分类器**而不是模型，用于分类器评判后续动作（需 v2.1.236+）。
+- **原文事实（四条丢失规则）**：① 一次工具调用的注记总量上限 **2,000 字符**，由所有响应同一调用的钩子**共享**，超出截断；② **`async: true` 钩子的注记被忽略**——响应到达时工具结果已经记录；③ 对部分**只读工具**（`Read`、`Grep`、`Glob` 等）的注记被丢弃；④ 与 `updatedToolOutput` 一起返回时，若重写被拒或被另一个钩子的重写覆盖，注记随之丢失。
+- **原文事实（可信度分级）**：来自 settings 文件、插件、技能、agent frontmatter 的注记，分类器一律当作**"未验证的应用提供上下文"**——**永远不能确立用户意图**；若注记声称"用户已批准/要求过某事"，分类器会拿对话里用户自己的消息去核对。只有**进程内 Agent SDK 回调**在实时会话中返回的注记，才可能把其中转述的用户陈述当作意图（即便如此也不能解除用户本人也解不掉的阻断）；会话恢复后，恢复的注记重新降级为未验证。
+- **判据**：**不要用钩子注记"替用户授权"**——它最多解释来源（"这条查询打的是 staging 不是生产"）；要授权就让用户在自己的消息里说，或走 SDK 回调的实时路径。调试"注记没生效"按四规则逐条排除：超 2,000 字符 / async / 只读工具 / 被重写覆盖。
+- **提升层**：安全（分类器输入的可信度分层）/ 工作流（后置注记的正确用法）。
+
+## r1146A · 沙箱只包 shell 进程：Read/Edit/WebFetch 与 hooks/MCP/LSP 都在界外；一条 allow 规则会连"脱箱重试"一起批准（来源：Claude Code《Configure the sandboxed Bash tool》2026-12-07 实拉；逐串命中 `The sandbox covers shell commands only` / `Claude's file tools, MCP servers, and hooks run outside it` / `A denyRead entry doesn't stop the Read tool` / `allowedDomains doesn't limit WebFetch` / `An allow rule that matches a command also approves an unsandboxed retry` / `On native Windows, Claude Code runs commands unsandboxed`）
+
+- **原文事实（作用域）**：Bash 沙箱只围绕 `Bash`/`PowerShell`/`Monitor` 命令及其子进程；**内置文件与网络工具（Read、Edit、Write、WebFetch、WebSearch）走权限规则，不受沙箱约束**——`filesystem.denyRead` 拦不住 `Read` 工具，`network.allowedDomains` 也限不住 `WebFetch`。**命令钩子、本地 MCP server、插件 monitor、LSP server、statusline 与 `apiKeyHelper`、mods 全部在沙箱外以完整权限运行**。
+- **原文事实（脱箱重试的连带放行）**：沙箱内失败后 Claude 可用 `dangerouslyDisableSandbox` 请求脱箱重跑；此时**一条匹配的 allow 规则（如 `Bash(curl *)`）会同时批准这次脱箱重试**——不弹提示、直接以完整权限运行。要拦住它：加 `ask` 规则 `Bash(dangerouslyDisableSandbox:true)`（优先级高于 allow），或设 `allowUnsandboxedCommands: false`（strict sandbox mode），并可加 `failIfUnavailable` 让沙箱起不来时拒绝启动而不是静默裸跑。
+- **原文事实（平台与模式）**：**原生 Windows 不提供沙箱**，命令一律裸跑（要沙箱须在 WSL2 里跑）；auto-allow 模式下，裸 `Bash` / `Bash(*)` 的 ask 规则对沙箱内命令被跳过（plan 模式除外），只对界外命令生效。
+- **判据**：说"开了沙箱就管住了"之前先问"这条路径是不是 shell 子进程"——文件工具、WebFetch、MCP、钩子都在界外，各自要单独收；加了 allow 规则要回头检查它是否顺带批准了脱箱重试。
+- **提升层**：安全（边界作用域与连带授权）/ 工具（脱箱重试开关）。
