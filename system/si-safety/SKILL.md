@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.34.1
+version: 1.35.0
 module: SI
 modules: SI
 ---
@@ -396,3 +396,13 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★重写必须有界、可回退、留前像**：接受前通过结构校验、bootstrap 预算与**条目损失上限**；每次接受的改写保留前像，并把人类可读的变更摘要追加到 review 文件；装不下就保留原文件、候选留待下轮，不提交超限文件。→ 判据：没有损失上限的"整合"会静默删掉大量旧事实；没有前像就无法在发现错误后还原。
 - **★固定规则做闸门，模型只在闸门内做语言判断**：评分、阈值、资格、匹配、生命周期用固定代码规则；模型仅用于确需语言判断的环节，且始终被规则边界包住。→ 判据：把准入判断交给模型自由裁决，等于允许措辞绕过安全阈值。
 - **提升层**：安全边界（写盘路径）/ 工作流（并发与回退）/ 可复用 Skill（写入器契约）。触发词：决策与执行分离、operation decisions、writer applies、origin rows by code、optimistic concurrency、content hash recheck、atomic rename、append fallback、entry loss limit、preimage、DREAMS.md 变更摘要、fixed checks model judgment inside。
+
+## r1134B · 沙箱只围 shell：默认可读整机含凭证、文件工具与 MCP 都在箱外、原生 Windows 不沙箱（来源：Claude Code Docs《Configure the sandboxed Bash tool》`code.claude.com/docs/en/sandboxing` 2026-12-06 实拉；逐串命中 `The sandbox covers shell commands only` / `including credential files such as ~/.ssh and ~/.aws/credentials` / `No direct route out` / `run outside it` / `On native Windows, Claude Code runs commands unsandboxed`）
+
+沙箱不是"agent 隔离"，是"shell 及其子进程的文件系统与网络围栏"。
+
+- **默认边界**：读=整机大部分可读，含 `~/.ssh`、`~/.aws/credentials`；写=工作目录 + 每用户临时目录 + 显式追加目录；网络=无直连，走本机代理且允许域名初始为空。判据：沙箱挡的是"写坏"和"外联"，不挡"读走凭证"——凭证要另配 `denyRead` / `credentials`。
+- **箱外运行**：内置 Read/Edit/Write/WebFetch/WebSearch 走权限规则；hooks、本地 MCP server、plugin monitors、LSP、status line、mods 的代码全部在沙箱外。判据：给 MCP/hook 加权限等于给整机加权限，别误以为它们在箱里。
+- **平台差异**：macOS/Linux/WSL2 才有沙箱；原生 Windows 直接不沙箱运行。判据：Windows 上宣称"已隔离"是假安全感。
+- **可验证性**：`touch ~/sandbox-probe` 应失败、`curl --noproxy '*'` 应解析失败；成功即说明没进箱。
+- 提升层：工具 / 工作流。

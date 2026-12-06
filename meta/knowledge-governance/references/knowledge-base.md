@@ -479,3 +479,13 @@
 - **★多模态知识库必须配多模态 rerank 模型，否则检索到的图片在重排阶段被整体排除**：加入带 Vision 标签的库后，若 rerank 仍选纯文本模型，图片不参与重排、也不进最终 `result`；同时 `Weighted Score`（语义 vs 关键词权重）只在**全部**库都是 High Quality 索引时可用。→ 判据：**「图明明入库了但模型看不到」先查 rerank 模型是否带 Vision**，而不是查 embedding；多库混检时先并发检索再合并、再统一按节点设置处理，任一库不满足前提就会让该开关整体失效。**提升层**：工具（检索配置）/ 工作流（多模态 RAG）。
 
 **来源与判非**：Dify 官方页本轮一手实拉、逐串命中。判非：既有 `⑧ 混合检索` 管 dense/sparse/全文三路并行与融合；本节管**两级过滤的先后依赖**与**多模态 rerank 的前置条件**，重叠 <35%。
+
+## r1134B · 动作敏感记忆：记"何时可以行动"，不只记"事实"（来源：OpenClaw《Memory overview》`docs.openclaw.ai/concepts/memory` 2026-12-06 实拉；逐串命中 `Action-sensitive memories` / `when it is safe to act on the note` / `when it expires, or what unlocks action` / `Memory can preserve approval context, but it does not enforce policy`）
+
+有些记忆会在未来改变行为，这类要连"行动边界"一起写。
+
+- **触发条件**：涉及审批/权限、临时约束、跨会话交接、过期条件、何时可行动、来源权威、或"要避免某个诱人动作"时，按动作敏感记忆处理。
+- **一条合格的动作记忆写五件事**：改变什么未来行为、何时/在什么条件下适用、何时过期或什么条件解锁、应避免做什么、来源或所有者是谁（影响可信度时）。
+- **记忆不等于策略**：它能保存审批上下文，但不能执行审批；硬约束仍放审批设置、沙箱、定时任务。
+- 判据：凡是"可以做 X"的记忆，必须带条件和有效期，否则半年后会被当成永久授权。
+- 提升层：工作流 / 可复用 Skill。

@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.28.0
+version: 2.29.0
 agent_created: true
 module: OI
 modules: OI
@@ -928,3 +928,5 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 **来源与判非**：A2A 官方 Discovery 页（三策略、缓存、敏感卡保护）、Enterprise Implementation 页（HTTPS、逐请求认证、skill 级授权、opaque、OTel）、Specification（8.x Agent Card、13.1 授权裁剪、7.6 in-task auth）均为一手。判非：`Agent Card 签名/规范化` 与能力错误码已在 r1113A 落地，本节不重复；`tasks 终态不可重启` 同属 r1113A，不重写；新增的是"发现—缓存—逐跳授权—opaque"链路。
 ## r1133A · 闸门放行模式：有副作用必须 blocking，parallel 只买延迟；tripwire 只拒候选终态并保留已完成工具调用（来源：OpenAI Agents SDK《Guardrails》2026-12-06 实拉；逐串命中 `run_in_parallel=False` / `the agent never executes` / `persists already-completed tool call`）（全文见 references/knowledge-base.md）
 ## r1133B · 子代理默认值：不写 tools 继承全部（含 MCP）、每次干净开局、resume 才续上下文、项目级覆盖用户级（来源：Claude Code《Subagents》2026-12-06 实拉；逐串命中 `inherits all tools from the main thread` / `clean slate each time` / `agentId`）（全文见 references/knowledge-base.md）
+
+## r1134B · 多 agent 的成本与适用面：80% 方差归 token、4×/15×、只适合真并行（来源：Anthropic《多 agent 研究系统》，2026-12-06 实拉）（全文见 references/knowledge-base.md）

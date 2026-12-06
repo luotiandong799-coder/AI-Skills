@@ -847,3 +847,13 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★同名时项目级覆盖用户级**：项目内的 `.claude/agents/` 优先于 `~/.claude/agents/`；CLI 传入的又低于项目级、高于用户级。→ 判据：**团队共享的放项目级，个人习惯放用户级**；覆盖关系要写进说明，否则"我明明改过"其实是没生效。
 - **★描述字段决定自动委派**：`description` 写"何时用我"而不是"我是谁"，必要时用 `use PROACTIVELY` / `MUST BE USED` 提高触发率。→ 判据：**子代理没被调用，先改 description 的动作词与场景词**，不要先怪模型。
 - **提升层**：工具（权限面）/ 工作流（委派契约）。
+
+## r1134B · 多 agent 的成本与适用面：token 解释 80% 方差、4×/15× 账单、只适合真并行（来源：Anthropic《How we built our multi-agent research system》`anthropic.com/engineering/multi-agent-research-system` 2026-12-06 实拉；逐串命中 `token usage by itself explains 80% of the variance` / `about 4× more tokens than chat` / `about 15× more tokens than chats` / `breadth-first queries` / `share the same context or involve many dependencies`）
+
+多 agent 不是"更强"，是"用更多 token 换并行带宽"。
+
+- **性能主要买的是 token 量**：BrowseComp 上 token 用量单独解释 80% 的性能方差，加上工具调用数与模型选择合计 95%。判据：先问"加预算能不能解决"，能就别加 agent。
+- **成本量级**：普通 agent ≈4× chat，多 agent ≈15× chat；任务价值付不起这个倍数就不该拆。
+- **适合的形态**：breadth-first、多个独立方向同时探索、信息量超单窗口、需要接很多复杂工具。
+- **不适合的形态**：所有 agent 必须共享同一份上下文、依赖关系密集——多数编码任务属于这类；子代理的机制价值是并行窗口里的压缩与关注点分离，不是更多智能。
+- 提升层：工作流 / 工具。
