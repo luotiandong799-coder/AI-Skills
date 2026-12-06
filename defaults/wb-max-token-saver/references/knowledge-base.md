@@ -1349,3 +1349,12 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - **预期重建单独计数**：`expected_rebuilds` 记录压缩或清工具结果后的重建，**不算 miss**；`recache_tokens_if_cold` 预测缓存已冷时下一次要重写的量。判据：**压缩后命中率归零是设计行为**，不是缓存坏了；要看的是压缩之外的重建。
 - **统计只覆盖主会话**：子代理请求不计入这组缓存指标。判据：**多 agent 场景用主会话命中率评估总体缓存是错的**，子代理成本要单独看。
 - 提升层：工具（缓存可观测）/ 工作流（成本归因）。
+
+## r1135C · 使用归因是“占比”不是“节省额”：一行可计入多行、合计可超 100%（来源：Claude Code Docs《Manage costs effectively》`code.claude.com/docs/en/costs` 2026-12-06 实拉；逐串命中 `attributed to skills, subagents, plugins, and individual MCP servers` / `counts only the requests that consumed one of its tool results` / `attributed every subsequent request to that server, overstating its share` / `how much of your usage the row applies to, not how much the change saves` / `shares can add up to more than 100%` / `at least 10%`）
+
+`/usage` 的百分比是“影响面”，不是“可省金额”。
+
+- **★推荐行的 share = 该行覆盖的用量占比，不是该改动能省下的比例**；同一个请求可以同时计入多行，所以各行合计会超过 100%。→ 判据：拿它排序“先动哪一项”，不要拿它做节省预算或 ROI 计算；把 25% 当成“能省 25%”是最常见的误读。
+- **★MCP server 的份额只计“消耗了它工具结果的请求”**；v2.1.222 之前，调用过一次之后所有后续请求都算给该 server，份额被系统性高估。→ 判据：跨版本比较 MCP 归因没有意义；老版本截图里的高份额可能只是统计口径 bug。
+- **★spinner 旁的 token 数是“本轮输出”而非“本轮成本”**：只含本轮生成的文本/工具调用/思考与前台子代理输出，不含输入、历史与上下文；每轮开始和压缩后重置。→ 判据：它涨得快说明“这轮写得多”，不说明“上下文变大了”；后者要看 `/usage` 的 session 块。
+- **提升层**：工具（指标口径）/ 工作流（用归因排序优化项）。与 r1135B 分工：那条管缓存 miss 的成因归账，本条管使用归因与推荐份额的读法。

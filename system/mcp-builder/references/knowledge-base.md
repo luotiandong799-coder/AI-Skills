@@ -316,3 +316,12 @@
 - **★客户端必须让用户看清"谁在问"并可否决**：form 模式要允许用户改完再提交；URL 模式要先显示目标域名并取得同意再跳转。→ 判据：**把 elicitation 做成静默自动填表，等于绕过用户同意**；多服务器聚合时尤其要标出 server 来源。
 - **★`InputRequiredResult` 是"原地续跑"不是"报错"**：服务端返回 `inputRequests` + `requestState`，客户端带 `inputResponses` 重发同一个 `tools/call`；**重试的 JSON-RPC id 必须与首次不同**。→ 判据：把"缺参数"设计成错误码，客户端只能整轮重来；设计成输入请求才能保留中间状态。
 - **提升层**：工具（MCP 客户端契约）/ 安全边界（敏感输入不走模型链路）。
+
+## r1135C · flow 变 tool 的第二层契约：默认工具名是 UUID、超时三层优先级（来源：docs.langflow.org/mcp-server 2026-12-06 r1135C 实拉；逐串命中 `default tool name is the flow ID` / `This provides no information to an agent` / `Tool Execution Timeout (seconds)` / `A value of 0 disables the per-component override` / `The default is 180 seconds` / `the server timeout takes precedence`）
+
+r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴露出去 agent 选不选得中、跑多久算超时”。
+
+- **★默认工具名就是 flow 的 UUID**（如 `adbbf8c7-0a34-…`），对 agent 零信息；名字与描述决定它会不会被选中、选得稳不稳。→ 判据：按函数名标准起名（`document_qa_for_resume`），描述写“解决什么问题 + 适用对象”；把 flow 当内部实现命名，等于让 agent 盲选。
+- **★描述还能承担“边界声明”**：写明“用于 Emily 的简历”后，问 Alex 的简历时 agent 会正确判断不适用并直说没有访问权限。→ 判据：工具描述不只写“能做什么”，也写“不覆盖什么”，可显著减少误用。
+- **★超时三层优先级**：组件级 `Tool Execution Timeout (seconds)`（0 = 关闭覆盖、回落到全局）> 全局 `LANGFLOW_MCP_TOOL_EXECUTION_TIMEOUT`（默认 180s）> 默认 180s；若 `LANGFLOW_MCP_SERVER_TIMEOUT` 设得比工具超时更大，则 server 值胜出。→ 判据：长任务只调组件级，别全局放宽；两个环境变量同时存在时要知道谁赢。
+- **提升层**：工具（工具契约与超时）/ 可复用 Skill（暴露前的命名与超时清单）。

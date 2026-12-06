@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.36.0
+version: 1.37.0
 module: SI
 modules: SI
 ---
@@ -416,3 +416,13 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **来源不同，执行面不同**：MCP server 提供的 skill 不执行 `!`、不解析 `@` 与占位符；Cowork 桌面会话把 `!` 行替换成禁用占位符。判据：同一技能在本地能跑，不代表在别人的宿主里也会跑——跨端交付前先确认。
 - **推论**：技能包要像代码一样对待——来源可溯、版本可 pin、安装前读正文；“只有 Markdown”不等于“没有可执行面”。
 - 提升层：工具 / 工作流。
+
+## r1135C · 代码节点是“白名单式能力收缩”，不是“受限的通用运行时”（来源：Dify 官方《Code Execution》`docs.dify.ai/en/guides/workflow/node/code` 2026-12-06 实拉；逐串命中 `strictly isolated (sandboxed)` / `direct file system access, making network requests, or executing operating system-level commands` / `need to start a sandbox service` / `This service requires the use of Docker` / `The maximum number of retries is 10` / `The maximum retry interval is 5000 ms` / `automatically blocked by Cloudflare WAF`）
+
+沙箱里“做不到”的能力，不是靠参数限制，而是根本没有这个 API。
+
+- **★Python/JS 执行环境严格隔离：禁文件系统访问、禁网络请求、禁 OS 级命令**。→ 判据：任务需要读文件或调外部接口，就该换 HTTP/文件节点，别在 Code 里找“提权开关”；把 Code 当通用运行时，第一需求就会撞墙。
+- **★本地部署必须自己起 Docker 沙箱服务**（`docker-compose -f docker-compose.middleware.yaml up -d`），官方原话是“确保恶意代码不被执行”。→ 判据：云托管把隔离当平台责任，自托管是用户责任；没起沙箱就等于在自己的宿主机上跑任意代码。
+- **★失败重试是节点级策略，有硬上限：最多 10 次、间隔最大 5000ms**；异常还可配 Error Handling 走兜底分支。→ 判据：重试上限之内仍失败，说明是确定性错误，继续重试只是拖长工作流。
+- **★危险代码会在保存时被 Cloudflare WAF 拦掉，表现为“存不进去”**，需到浏览器 Network 面板确认是被拦而非编辑器故障。→ 判据：遇到无法保存先看请求是否 403/WAF，别反复改代码。
+- **提升层**：工具（执行面能力边界）/ 工作流（自托管前置与失败分支）。
