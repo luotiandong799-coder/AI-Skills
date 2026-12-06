@@ -26157,3 +26157,12 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **其它缺口**：符号链接/硬链接路径一律跳过（提示 `Restored the code, but skipped N files`，跳过清单要 `/debug` 后看 `~/.claude/debug/<session-id>.txt`）；回合中途补发的消息标 `No code restore`，只能回退到该回合起点做整轮回滚；别人/别的会话对同一文件的后续改动会被 restore 覆盖。
 - **判据**：回滚前先问"这个改动是谁做的"——Bash 脚本批量改的、后台子代理改的，rewind 都救不回来；跑脚本或派子代理改文件**之前先 commit**。把 rewind 当"代码已回到干净状态"是误判，官方原文也写明它不是版本控制的替代。
 - **提升层**：工具（快照范围与保留期）/ 工作流（回滚前的提交纪律）。
+
+## r1146C · 工具裁剪的三个静默陷阱：`disallowedTools` 先于 `tools`、带 specifier 会摘掉整把工具、MCP 前缀会连带兄弟 server；后台子代理还会被静默剔除多数内置工具（来源：Claude Code《Create custom subagents》2026-12-07 实拉；逐串命中 `disallowedTools is applied first, then tools is resolved against the remaining pool` / `still removes the whole tool from the subagent, not only the matching commands` / `matches none of that server's tools` / `removes most of them ... reports no error unless it leaves the tools list resolving to nothing`）
+
+- **原文事实（求值顺序）**：同时设 `tools` 与 `disallowedTools` 时，**先应用 `disallowedTools`，再用 `tools` 在剩余池里解析**；两边都列的工具被移除。
+- **原文事实（specifier 会摘整把工具）**：`disallowedTools` 里写带限定符的条目（如 `Bash(git push *)`）**仍然是把 Bash 整把工具从该子代理移除，而不是只挡这些命令**。要"保留 Bash、只禁某类命令"，得改用设置里的 deny 规则 `Bash(git push *)`，它对主会话和子代理同时生效。
+- **原文事实（MCP 前缀连带）**：MCP server 名里带 `__`（如 `reports__v2`）时，tools 必须写 mcp__reports__v2__*（少尾部 __* 一个工具都匹配不到）；disallowedTools 写 mcp__reports 或 mcp__reports__* 会**连带摘掉 `reports__v2` 的全部工具**，因为前缀相同——只想摘一个 server 就逐条列工具名。
+- **原文事实（后台子代理的静默降级）**：后台子代理只保留少量内置工具（`ToolSearch`、`EnterWorktree`/`ExitWorktree`、`Monitor`、`TaskStop`、`SendMessage`、`Artifact`、`ListPlugins`/`ListSkills`/`SearchPlugins`/`SearchSkills`、`REPL` 等），**其余内置工具无论继承还是显式写进 `tools` 都会被移除且不报错**；只有整个 `tools` 列表解析为空时才报错。`ListAgents` 后台不保留；agent team 的 teammate 才额外保留 Task/Cron 工具。
+- **判据**：验收子代理能力要看**实际可用工具清单**而不是 frontmatter 写了什么；"前台能跑、后台跑不通"先查内置工具被剔除；想禁单条命令用 permissions deny，不要用 `disallowedTools` 的 specifier。
+- **提升层**：工具（能力裁剪契约）/ 工作流（前后台一致性验收）。

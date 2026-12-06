@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.436.0
+version: 1.437.0
 agent_created: true
 module: EI
 modules: EI
@@ -521,3 +521,5 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 
 ## r1144C · 起始节点决定可复用性：`User Input` 与 trigger 互斥，只有 User Input 起步的工作流能发布为 Web App / MCP Server / API / 被当工具复用（来源：Dify《Start Node》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 ## r1145A · `/rewind` 的回滚边界：只留最近 100 个快照、约 30 天，且只追"文件工具改过"的文件——只被 Bash 改过的文件不追踪，后台子代理的改动不恢复（来源：Claude Code《Checkpointing》2026-12-07 实拉；逐串命中 `100 most recent checkpoints` / `Bash command changes not tracked` / `Subagent edits not restored`）（全文见 references/knowledge-base.md）
+
+## r1146C · 工具裁剪三陷阱：`disallowedTools` 先于 `tools`、带 specifier 摘整把工具、MCP 前缀连带兄弟 server；后台子代理静默剔除多数内置工具且不报错（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）

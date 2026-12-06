@@ -1502,3 +1502,12 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **判据**：自己写工具服务器时，**"用户能改的错"包成 `isError: true` 并写清怎么改**（"日期必须在未来，当前是 08/08"），"调用方写错了"留给 JSON-RPC error——否则模型会对着结构错误反复重试、烧上下文。schema 校验用 `additionalProperties: false` + `required` 显式枚举。
 - **边界**：`annotations` 与工具描述同属不可信输入，来自非可信服务器时客户端必须当不可信处理；`outputSchema` 只约束"形状"，不保证内容真实。
 - **提升层**：工具（错误契约与输出 schema）/ 工作流（可自纠的重试环）。
+
+## r1146C · MCP 传输层：断线不等于取消、续传只能 GET+Last-Event-ID 且不得跨流重放、会话 404 必须重新 initialize（来源：MCP《Transports》2025-11-25 实拉；逐串命中 `Disconnection SHOULD NOT be interpreted as the client cancelling its request` / `To cancel, the client SHOULD explicitly send an MCP CancelledNotification` / `Resumption is always via HTTP GET with Last-Event-ID` / `MUST NOT replay messages that would have been delivered on a different stream` / `it MUST start a new session by sending a new InitializeRequest`）
+
+- **原文事实（断线≠取消）**：连接随时可能因为网络断开，规范明确 **断开不应被解释为客户端取消了请求**；真要取消必须显式发 `CancelledNotification`。服务端可让流"可续传"，事件 `id` 在该会话内全局唯一、按流做游标。
+- **原文事实（续传路径唯一）**：续传**一律**用 HTTP GET + `Last-Event-ID` 头，无论原流是 POST 还是 GET 发起的；服务端**只许重放该断流上、该 id 之后的**消息，**不得重放本应投递到别的流上的消息**。多流并存时同一消息只允许发在一条流上，不许广播。
+- **原文事实（会话失效）**：初始化时服务端可下发 `MCP-Session-Id`，此后所有请求都必须带；服务端随时可终止会话，之后对该 id 的请求返回 **404**，客户端**必须发新的 `InitializeRequest`（不带旧 session id）重建会话**，不能拿旧 id 继续试。缺 `MCP-Protocol-Version` 头且无从判断时，服务端应假定 `2025-03-26`；版本非法/不支持则 400。
+- **判据**：长工具调用超时/断流后**先续传（GET + Last-Event-ID）再决定是否重发**，直接重发会把"可能已执行"变成"执行两次"；收到 404 就重建会话并重放业务请求，而不是重试同一个 session id。
+- **边界**：续传只保证同一流上的重放，跨流不保证；`CancelledNotification` 是"请求取消"，服务端仍可能已经产生了副作用，取消后要按幂等键核对。
+- **提升层**：工具（传输契约）/ 工作流（超时与重试的正确姿势）。

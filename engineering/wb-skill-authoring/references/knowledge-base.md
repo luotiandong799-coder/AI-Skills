@@ -6726,3 +6726,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **判据**：分发渠道给的是"数据面"（提示词、技能、工具清单），**不给"控制面"（自带钩子、自带 MCP、自定权限模式）**——看到插件子代理声称能带 hooks/permissionMode，说明它不是走插件渠道或写法无效。反过来，**安装第三方插件前先看 `monitors/monitors.json`**：这是能常驻、能读环境、能在会话里持续推送内容的高信任后台面，风险高于普通技能正文。
 - **边界**：monitor 以会话工作目录为 cwd、随会话结束回收，不适合做跨会话守护；要做到"禁用即停"，只能结束会话或自行在命令里包一层受控的父进程。
 - **提升层**：安全（分发渠道的能力边界）/ 可复用 Skill（插件打包时的正确声明）。
+
+## r1146C · 子代理的 `description` 是启动面预算（合计超 15,000 token 只告警但仍全量加载）；插件子代理的作用域标识带冒号，会被当作未锚定正则（来源：Claude Code《Create custom subagents》2026-12-07 实拉；逐串命中 `combined descriptions pass the 15,000-token limit` / `still loads every subagent` / `move detail into each subagent's system prompt` / `evaluated as an unanchored regular expression` / `anchor it with ^ and $`）
+
+- **原文事实（描述预算）**：所有子代理（内置的除外）`description` **合计超过 15,000 token** 时，Claude Code 在启动时给出带总数的警告，**但仍然把每个子代理全部加载**——即超预算不降级、不裁剪，只是提示。官方给的处置是**精简 `description`，把细节搬进该子代理的 system prompt**（后者只在这个子代理运行时才加载）。
+- **原文事实（作用域标识与正则）**：插件里的子代理在 `SubagentStart` / `SubagentStop` 的 matcher 里用**插件作用域名**（如 `my-plugin:db-agent`）；**名字含冒号，会被当作未锚定正则求值**，要只匹配它必须写成 `^my-plugin:db-agent$`，否则 `db-agent` 这种子串会连带命中别的代理。
+- **判据**：`description` 只写"什么时候该派它"，不写"怎么做"；一个子代理的描述超过两三行就该把方法挪进正文。写钩子 matcher 时凡遇到 `:`、`.`、`*`，先加锚点再测。
+- **边界**：15,000 是告警阈值不是硬上限，超了照样全部加载——所以"没报错"不等于"描述没膨胀"；插件作用域标识只在插件来源的子代理上出现，项目/用户级仍是裸 `name`。
+- **提升层**：可复用 Skill（描述与正文的分层）/ 工具（钩子 matcher 语义）。
