@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.19.1
+version: 3.20.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1405,3 +1405,5 @@ version: 3.19.1
 ## r1109A · 追踪要能钻进工具内部：Tool span 下挂子步骤，且不跨口径比较（来源：Dify 1.19.0 release notes，openorchestrators.org 2026-11-07 / starstruk.ai 2026-11-18 二手转述 + api.github.com releases 元数据核验）（全文见 references/knowledge-base.md）
 ## r1109C · 多副本共享缓存的签名键：不显式配就是"0 命中"，而且不报错（来源：docs.langflow.org/memory 2026-12-05 实拉）（全文见 references/knowledge-base.md）
 ## r1112C · 外部 HTTP 调用的四道闸：三段超时、重试上界、失败三选一、兜底值要可辨（来源：docs.dify.ai/en/guides/workflow/node/http-request 全文，2026-12-05 r1112C 实拉；逐串命中 `Connect timeout` / `Read timeout` / `Write timeout` / `up to 10 times` / `maximum 5000ms` / `Fail Branch` / `Default Value`）（全文见 references/knowledge-base.md）
+
+## r1130A · 错误回调形状随失败阶段变 + 可观测性三开关 + 证据默认只留 14 天（来源：docs.n8n.io `flow-logic/error-handling`、`workflows/settings`、`hosting/configuration/environment-variables/executions` 三页 2026-12-06 r1130A 实拉；逐串命中 `lastNodeExecuted` / `retryOf` / `trigger` / `Save execution progress` / `Timeout Workflow` / `EXECUTIONS_DATA_MAX_AGE` / `336` / `N8N_WORKFLOW_AUTODEACTIVATION_ENABLED`）（全文见 references/knowledge-base.md）

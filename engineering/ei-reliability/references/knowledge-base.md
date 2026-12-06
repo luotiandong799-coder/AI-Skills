@@ -917,3 +917,12 @@
 - **★失败处理必须三选一，默认值不等于没失败**：`None`=停止并抛错；`Default Value`=输出静态兜底内容继续；`Fail Branch`=走异常分支。→ 判据：选 Default Value 却不在输出里打降级标记，下游会把兜底值当真实结果（"查无此人"和"接口挂了"必须能区分）；选 Fail Branch 要确认异常分支自己不会再抛。
 - **★三段超时、重试、失败路径要一起验收**：只调大超时不改重试，等于把慢失败变成更慢的失败；只加兜底不分叉，等于把错误藏进正常结果。→ 判据：外部依赖节点的验收清单必须同时问四个问题——连不上多久放弃、读多久放弃、失败重试几次、重试完还失败走哪条路。
 - **提升层**：工作流（外部依赖治理）/ 工具（节点配置四件套）。触发词：connect/read/write timeout、三段超时、max retries 10、retry interval 5000ms、error handling None/Default Value/Fail Branch、兜底值打降级标记、非幂等不重试。
+
+## r1130A · 错误回调形状随失败阶段变 + 可观测性三开关 + 证据默认只留 14 天
+（来源：docs.n8n.io `flow-logic/error-handling`、`workflows/settings`、`hosting/configuration/environment-variables/executions` 三页 2026-12-06 r1130A 实拉；逐串命中 `lastNodeExecuted` / `retryOf` / `trigger` / `Save execution progress` / `Timeout Workflow` / `EXECUTIONS_DATA_MAX_AGE` / `336` / `N8N_WORKFLOW_AUTODEACTIVATION_ENABLED`）
+
+- **★错误回调的 payload 形状由「失败发生在哪一阶段」决定，触发器失败时根本没有 execution 对象**：运行期失败给 `execution{id,url,retryOf,error{message,stack},lastNodeExecuted,mode}` + `workflow{id,name}`；**触发器节点失败**时工作流未执行，payload 换成 `trigger{error{context,name,cause,timestamp,message,node},mode:"trigger"}` + `workflow`，此时 `execution.id` / `execution.url` 不存在（即使存在也依赖执行记录已落库），`retryOf` 只在重试时出现。同一个错误工作流还可被多条流程复用，不按 `workflow.id` 分流就不知道是谁挂了。→ 判据：**告警处理器第一行先判「payload 里有没有 execution 对象」**——有则查 `lastNodeExecuted`，无则按「入口激活失败」处理；把 `execution.id` 当必填字段，入口类故障会在告警环节二次丢失。**提升层**：工具（回调契约）/ 工作流（告警分流）。
+- **★「可续跑」和「低延迟」是对立开关，「超时」是整流程级不是单节点级**：`Save execution progress = Save` 逐节点落盘、失败后可从断点续跑，但官方明示 *may increase latency*；`Timeout Workflow` 取消的是当前**整条**执行（Cloud 按套餐封顶）；`Save successful production executions` 关掉后成功样本不再留输入输出。→ 判据：**长流程开 progress 换续跑、短高频流程关掉换吞吐**；超时预算按「最坏路径总时长」设，按单节点设必然误杀；为省存储关成功样本，等于放弃回归用的成功基线。**提升层**：工具（执行开关）/ 工作流（成本与恢复取舍）。
+- **★执行证据默认只活 14 天 / 1 万条，且「反复崩溃自动停用」默认是关的**：`EXECUTIONS_DATA_PRUNE` 默认 true、`EXECUTIONS_DATA_MAX_AGE=336`（小时）、`EXECUTIONS_DATA_PRUNE_MAX_COUNT=10000`，硬删前只有 1 小时缓冲；`N8N_WORKFLOW_AUTODEACTIVATION_ENABLED` 默认 false，显式开启后连续 3 次崩溃执行才自动下线。→ 判据：**审计窗口 = 保留窗口**，超过 14 天的故障没有原始证据可复盘，承诺「可追溯 N 天」前先核这个值；**自动停用不是默认保护**——不开启，坏流程会按计划一直重跑，爆炸半径随调度频率线性增长。**提升层**：工作流（保留策略与熔断）/ 工具（环境变量）。
+
+**来源与判非**：三页均本轮一手实拉、逐串命中。判非：r992C/r993B 管事件驱动执行形态（并发、固定窗口、队列溢出），r100x 管扇出批告警按 flow version 去重，本节管**单流程内「错误回调长什么样、证据留多久、什么时候自动停」**，重叠 <30%；`幂等/重试` 见第四节，不重复。

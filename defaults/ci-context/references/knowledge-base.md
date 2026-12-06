@@ -53,3 +53,10 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **判重换道**：`clear_tool_uses` / `clear_thinking` / `context-management-2025-06-27` / `按时间顺序清除` / `removal` 全库 SKILL.md **0 命中**；`server-side compaction` / `clear_tool_inputs` / `thinking blocks` / `占位符` / `clear_at_least` 命中**全部在豆包自留地** `defaults/wb-context-compressor`（§4753 参数推导式、§1348 前缀改动致 thinking 失效、§1877/§2974/§3664 选型与滚动缓冲）与 `engineering/wb-execute-discipline` §3789（stale 上下文口号）——**WB 0 落地、不搬参数推导式与「服务端优先」结论**；改取「removal vs summarization 运行期分层 + 五参数各改哪个面 + 预览/回执/破点验收 + 型号代际默认分裂」。与本技能 §四/§五/§六/§八/§九/§十 结论不复用；与 r755A(MI)、r755C(RI) 信源域与结论不复用。
 - **未采纳**：+29%/+39%/84% 与 660-turn 研究的 92–100%/$0.11/17s 等数值（厂商内部评测 / 单研究，仅按原文范围登记，不作普适工程事实）、`$5.50/MTok` break-even 价格推导、0.1×/1.25×/2× 缓存倍率（§四已落）、TS/Go/Python 代码段与产品 API 绑定、Claude 型号清单本身。
 
+## r1130A · 变量是分层上下文槽位：输出只读、写入单入口、作用域按会话切
+（来源：docs.dify.ai/en/guides/workflow/variables 2026-12-06 r1130A 实拉；逐串命中 `Output variables of nodes are generally read-only` / `Writing to conversation variables requires using the Variable Assigner node` / `Conversation variables are only applicable to Chatflow App` / `sys.workflow_run_id` / `Environment variable names cannot be duplicated`）
+
+- **★节点输出只读，状态变更收敛到唯一赋值节点**：节点输出是固定变量、不可编辑；会话变量的写必须经 `Variable Assigner` 节点。→ 判据：**「谁能改状态」要能一眼列完**——隐式改写上游输出等于没有状态机；写入集中到单一节点，审计才有单点、回放才有顺序。**提升层**：工具（变量契约）/ 工作流（状态治理）。
+- **★三类变量按作用域分工，混用会把「每轮可变」写成「全局常量」**：环境变量（String / Number / Secret，名字不可重复，密钥应走 Secret，跨环境共享）；会话变量（**仅 Chatflow**，跨轮次，六种类型，读写）；系统变量（`sys.user_id` / `sys.app_id` / `sys.workflow_id` / `sys.workflow_run_id` / `sys.conversation_id` / `sys.dialogue_count`，只读）。→ 判据：**密钥进 Secret、跨轮记忆进会话变量、请求身份进 sys**；需要「第几轮」分支时直接用 `sys.dialogue_count`，不要自己维护计数器（自维护计数器在重试/回放时会漂移）。**提升层**：工作流（上下文槽位设计）/ 工具（作用域语义）。
+
+**来源与判非**：官方 Variables 页本轮一手实拉、逐串命中。判非：本节管**应用编排层的变量作用域与写入边界**；`wb-context-compressor` 管模型上下文窗口的压缩与保留，`ci-context` 既有条目管 KV/注意力/提示装配，均不涉及「哪个变量谁能写、活多久」，重叠 <20%。

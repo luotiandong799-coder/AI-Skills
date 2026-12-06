@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩gist/AutoCompressor·KV分层·FlashAttention(tiling增量softmax·重计算换HBM·exact非近似)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6参数随输入变·弃卷积改扫描·状态压缩非无损·SSD对偶A=αI)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝KV头数·uptraining均值池化·解码带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle位置偏差(U形·关键信息放两端)。多agent结果合并(先两两排序再融合·GenFuser·自一致性多数票·评委位置/长度/自我增强偏差·G-Eval·RRF·refine/compact/tree_summarize/map-reduce·冲突三态标注·artifact版本化)。
-version: 2.15.1
+version: 2.16.0
 module: CI
 modules: CI
 ---
@@ -541,3 +541,5 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★偏好条目写成祈使句 + 状态，变更就地取代**：`USER.md` 条目用 "Always / Never / Prefer" 表达，不写"用户曾说"的观察；每条带观察日期与 active/superseded 状态；偏好变化**重写原条目**，绝不追加一条相反的——append-only 的偏好历史会让模型从过期值作答。→ 判据：偏好库的典型故障是"新旧两条并存"，不是"忘了改"；检测方式是同一偏好是否只有一个 active 条目。
 - **★超预算整份不注入，不截半**：个人偏好文件必须整体落在 4,000 字符 bootstrap 预算内，超限则整份省略并告警，而不是部分注入。→ 判据：半份偏好比没有更危险——用户以为生效，实际丢了若干条；预算检查要在写入侧做，不要留给装载期。
 - **提升层**：工作流（长会话指令保鲜）/ 模型（近场重述）。触发词：PrefEval、偏好几轮后失效、query 附近重述、祈使句偏好、active/superseded、就地取代、append-only 偏好历史、4000 字符预算、超限整份省略。
+
+## r1130A · 变量是分层上下文槽位：输出只读、写入单入口、作用域按会话切（来源：docs.dify.ai/en/guides/workflow/variables 2026-12-06 r1130A 实拉；逐串命中 `Output variables of nodes are generally read-only` / `Writing to conversation variables requires using the Variable Assigner node` / `Conversation variables are only applicable to Chatflow App` / `sys.workflow_run_id` / `Environment variable names cannot be duplicated`）（全文见 references/knowledge-base.md）
