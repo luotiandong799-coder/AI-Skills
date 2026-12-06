@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.24.0
+version: 3.25.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1414,3 +1414,5 @@ version: 3.24.0
 ## r1132A · 键值存储边界：单次查询 1,024 条、超了 426、`clear()` 测试时也不可逆、`set(key,"")` 保键（来源：pipedream.com/docs `code/nodejs/using-data-stores` 2026-12-06 r1132A 实拉；逐串命中 `1,024 records` / `426 error` / `irreversible change` / `retain the key`）（全文见 references/knowledge-base.md）
 ## r1133A · 中断四条硬规矩：不接异常、不换顺序、只传简单值、前置副作用幂等（来源：LangGraph《Interrupts》2026-12-06 实拉；逐串命中 `Do not wrap interrupt calls in try/except` / `Side effects called before interrupt must be idempotent`）（全文见 references/knowledge-base.md）
 ## r1133A · checkpoint 只在 super-step 边界；并行 pending writes 使已成功分支不重跑（来源：LangGraph《Persistence》2026-12-06 实拉；逐串命中 `Pending writes` / `you don't re-run the successful nodes`）（全文见 references/knowledge-base.md）
+
+## r1138B · 护栏布点三档（input 首棒 / output 末棒 / tool 每次调用）· 并行 vs 阻塞的副作用代价 · 输出被拒时原载荷不入会话（来源：OpenAI Agents SDK《Guardrails》2026-12-06 实拉）（全文见 references/knowledge-base.md）

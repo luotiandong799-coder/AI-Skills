@@ -981,3 +981,26 @@
 - **★thread_id 是恢复游标**：复用它＝续同一个线程，换新值＝空状态重开。→ 判据：任务连续用同一 thread_id，任务切换必须换 id；混用会让旧上下文污染新任务。
 - **★历史查询是排障入口**：`get_state_history` 按时间倒序给出每个 super-step 的 values/next/metadata/writes，可定位"哪一步写坏了"。→ 判据：长任务失败先看 history 的 writes，而不是从头重放猜。
 - **提升层**：工作流（检查点粒度）/ 工具（状态查询）。
+
+## r1138B · 护栏按工作流位置分层：input 只认第一棒、output 只认最后一棒、tool 每次调用都查（来源：OpenAI Agents SDK《Guardrails》2026-12-06 r1138B 实拉；逐串命中 `Input guardrails run only for the first agent in the chain` / `Output guardrails run only for the agent that produces the final output` / `Tool guardrails run on every guarded function-tool invocation`）
+
+- **位置决定覆盖面**：input guardrail 只在链条**第一个** agent 生效；output guardrail 只在**产出终答**的 agent 生效；tool guardrail 在**每次**受护工具调用前后都跑（含本地 MCP server 配置的护栏）。
+- 判据：**有 handoff / 经理 / 委派专家的流程，不能只靠 agent 级 input/output**——中间那一棒既不进 input 也不进 output，等于裸奔；要在**工具调用层**补检查。
+- 三档落点：入口查"该不该接"、出口查"能不能交"、工具层查"这一步能不能做"；三者不是重复，覆盖的是不同边界。
+- **提升层**：工作流（护栏布点）/ 工具（MCP 工具护栏）。
+
+## r1138B · 护栏两种执行模式：并行省延迟但可能已花钱，阻塞先判后跑（来源：同上；逐串命中 `run_in_parallel=True` / `run_in_parallel=False` / `the agent may have already consumed tokens and executed tools before being cancelled` / `preventing token consumption and tool execution`）
+
+- **并行（默认）**：护栏与 agent 同时起跑，延迟最好；但 tripwire 触发时，贵模型可能**已经消耗 token、已经执行工具**。
+- **阻塞（`run_in_parallel=False`）**：护栏先跑完再放行，触发则 agent **从未启动**，不烧 token、无工具副作用——适合成本敏感或工具有外部副作用的场景。
+- 输出护栏**永远**在 agent 完成后跑，没有并行开关；要"先判后跑"只能放在输入侧或工具前。
+- 判据：**问"拦晚了会不会已经造成不可逆后果"**——会，就用阻塞；只是省钱/省时的软校验，可并行。
+- **提升层**：工作流（延迟 vs 副作用）/ 工具（执行模式开关）。
+
+## r1138B · 输出被拒时的留痕卫生：拒终答但保留可复现的工具对，原载荷不入会话（来源：同上；逐串命中 `Output withheld by an output guardrail` / `the original tool-output payload is not retained` / `discards the complete current-response suffix`）
+
+- tripwire 拒的是**候选终答**，不是整轮作废：已完成的工具调用与输出会保留（含重放所需 reasoning），但**被拒载荷替换为占位符**，原 payload 不写入 session / RunState / 流式结果 / sandbox memory。
+- 若终答来自"工具输出直接当答案"，SDK 只在能从**已校验字段**重建调用对时保留；原工具输出换成默认占位文本（可自定义，但自定义文案也拿不到被拒内容）。
+- 无法安全脱敏的响应形状（如含 reasoning 等）：**丢弃整段当前响应后缀**，不做半保留。
+- 判据：**"拒绝"与"抹除"是两件事**——拒绝只挡交付，抹除要保证敏感内容不落任何可回放的面；日志/轨迹/缓存三处都要按同一规则处理。
+- **提升层**：可复用 Skill（失败留痕的脱敏契约）/ 工具（会话持久化面）。
