@@ -1035,3 +1035,25 @@
 - 可用手段：`@start("method_or_label")` 把入口挂在指定前序或路由标签上；`@start(condition)` 用可调用条件控制是否触发；`@listen()` 按方法输出触发下游。
 - 判据：**有并行分支就把「谁是终态」显式声明**（汇总节点/显式 return），不要依赖完成顺序；否则同一输入两次跑出不同结果，排障会被误判为模型不稳定。
 - **提升层**：工作流（终态确定性）/ 可复用 Skill（并行编排的收口写法）。
+
+## r1139A · 取消后的会话会出现「孤儿工具调用」：恢复要对账外部系统，不是重放（来源：OpenAI Agents SDK《Sessions》2026-12-06 r1139A 实拉；逐串命中 `may be missing a tool call and its output` / `A new tool call ID does not identify the original refund` / `manual reconciliation`）
+
+- **失效形态**：一次 run 在工具执行期间被取消/超时，下一次用同一 session 续跑时，历史里可能只有 tool call 没有 tool output——**即使该工具当时已经执行完**，只是另一个工具还在跑。会话历史因此不是「执行事实的完整账本」。
+- **重试的正确姿势**：① 先查外部系统当前状态（如退款是否已受理），再决定是否重试；② 服务支持幂等键就**复用原键**；③ **新 tool call ID 不能标识原操作**，换 ID 重试等于新建一笔；④ 若既无法防重也无法排除「已完成/处理中」——停下来人工对账，不要自动重放。
+- 判据：**取消恢复 = 对账，不是重跑**；带副作用的工具，其恢复逻辑必须能回答「上一次到底落没落地」。
+- **提升层**：工作流（取消/恢复语义）/ 工具（幂等键与状态查询接口）。
+
+## r1139A · 代码执行省的不只是 token：把轮询/条件/等待写进代码，省的是往返与首 token 延迟（来源：Anthropic《Code execution with MCP》2026-12-06 r1139A 实拉；逐串命中 `time to first token` / `rather than alternating between MCP tool calls and sleep commands` / `tokenize sensitive data`）
+
+- 已在库的结论只记了 150,000→2,000 token 的上下文节省；本轮补**另外两项收益**：
+- **控制流下沉**：循环、条件分支、`while` 轮询等待（如等一条部署完成消息）写在执行环境里，比「模型调用→sleep→再调用」的 agent 循环更快；**判断 if 的是代码不是模型**，直接省掉一轮首 token 延迟。
+- **敏感数据可不过模型**：中间结果默认留在执行环境，只有显式 `console.log`/return 的内容才进上下文；需要更严时可对字段做 tokenization（把邮箱/电话替换成占位符再回填）。
+- 判据：**「等某状态变化」这类任务先写成代码里的轮询，不要拆成多轮工具调用**；只有需要模型判断的节点才回到 agent 循环。
+- **提升层**：工作流（控制流位置）/ 工具（数据驻留边界）。
+
+## r1139A · prompt 钩子的决策是二维：拦这一次 vs 停整轮；旧 `{ok}` 布尔已过时（来源：Claude Code《Hooks reference》2026-12-06 r1139A 实拉；逐串命中 `"decision": "approve" | "block"` / `"continue": false` / `stopReason` / `systemMessage` / `Haiku`）
+
+- 现行响应契约：`decision`（approve/block，**拦当前动作**）、`reason`（block 时回给模型）、`continue:false`（**停掉整个 Claude 执行**，不只是这一次）、`stopReason`（停时给用户看的话）、`systemMessage`（附加提示）。默认 30s 超时，由快模型（Haiku）判定。
+- 旧记录里的 `{ok: true/false, reason}` 是过期契约（r208B 时期），**不能再用**。
+- 判据：**「这次别做」用 decision=block；「整体收工/别再继续」用 continue=false**——两者正交，混用会导致「只拦了一步却以为已停机」或「想拦一步却把整轮杀了」。
+- **提升层**：工作流（守卫语义）/ 可复用 Skill（钩子写法）。
