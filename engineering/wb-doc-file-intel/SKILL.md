@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 module: KI
 modules: KI
@@ -79,3 +79,15 @@ modules: KI
 - 与 §视觉提取的置信度标注 分工：那条管"从图里读数"，本条管"往文件里写字符"。
 - **提升层**：工具（PDF 生成）。
 - 触发词：ReportLab、黑方块、豆腐块、上下标、sub/super、字形缺失
+
+## r1126A · 抽取管道的静默失真：成功返回 ≠ 抽到了东西（来源：LangFlow《Data》`docs.langflow.org/components-data` 与 n8n《Extract From File》《Convert to File》，2026-12-06 r1126A 实拉；逐串命中 `processes the first file only, ignoring any additional files` / `this can produce inconsistent or broken results for some documents` / `may produce inconsistent results` / `{"row":{"0":"apple"` / `turn on the **Header Row** option`）
+
+1. **★批量解析只吃第一个文件，其余静默丢弃**：LangFlow File 组件开"高级解析"后**只处理单个文件**，多选时只解析第一个、忽略其余，**不报错**。判据：**批量入库必须核对"输入文件数 = 输出文档数"**，并为每条产物保留来源文件名；靠"任务成功"验收，会以 90% 的完整度交付 10% 的内容。
+2. **★OCR 默认关闭，扫描件会"抽出空文本但成功"**：`ocr_engine` 默认 `None`，官方明说"对部分文档会产生不一致或破损的结果"。判据：**抽取后先量每页字符数**（如 <50 字符/页即判可疑），再决定是否补 OCR；把"零字符页"当空白页是最常见的假阴性。
+3. **★VLM 解析管线官方标注"可能不一致"，默认应走 standard**：标准管线确定性更好；`vlm` 只在图表/复杂版式确有需要时开，且必须抽样复核。判据：**同一个文件跑两遍结果不同的管线，不能用于批量生产**。
+4. **★结构化文件不走文档解析器**：`.csv/.xlsx/.parquet` 明确被高级解析排除，必须走表格/结构化解路径。判据：**用文档解析器吃表格，不报错、只是把表拍平成文本**——版式还在，行列关系已经没了。
+5. **★CSV 抽取出来的是位置键，不是列名**：n8n Extract From File 把 CSV 行输出成 `{"row":{"0":"apple","1":"1",...}}`——表头不会自动变成字段名。判据：**抽取后第一件事是显式映射列名并跳过表头行**，否则下游 `row["金额"]` 全空。
+6. **★反向也一样：导出时表头是"数据"除非你打开开关**：Convert to File 的 CSV/XLSX 都要手动开 `Header Row`，否则第一行被当普通数据写。判据：**导出后回读首行**确认是列名而不是记录值——导入导出是同一枚开关的两面。
+7. **★临时目录不是存储**：Pipedream `/tmp` 2GB、执行环境约 10 分钟无事件即销毁、文件"可能残留也可能不在"。判据：**跨步骤传文件要落对象存储或 File Store**，把 `/tmp` 当工作区会在高峰期随机读不到文件。
+- **提升层**：工具（解析器选型与开关）/ 工作流（抽取前后两道数量与质量门）。
+- 与 §输出前检查 分工：那条讲"交付前看完整性"，本条讲**管道内哪一步会静默丢内容**，以及可机检的计数器。
