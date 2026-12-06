@@ -112,7 +112,6 @@ python execution_intelligence.py selftest                                  # 8 �
 - 停用：不再在触发任务中调用即可，零副作用（工具不被任何 Hook/自动化引用）。
 - 卸载：删除本 SKILL.md 及 `D:\腾讯AI\skills\_tools\execution_intelligence.py` + 其 `_acceptance_ei_*` 验收件；未改动任何既有工具、规则、模型配置或插件权限。
 
-
 ## 九、契约式执行：Guard 的最小完备集与责任归属（2026-11-08 实拉，r715A）
 
 > 方法论实拉：CMU SEI《API Security through Contract-Driven Programming》（2024-03-18，WebFetch 一手全文逐字）+ llm-coding.github.io/Semantic-Anchors·Design By Contract + 中文维基《契约式设计》+ sagecode.org Eiffel 教程，共 4 独立域交叉。与 §三 Guard 判定分工：§三管「五态结果怎么读」，本节管「断言该写哪三类、失败算谁的」。
@@ -131,7 +130,6 @@ python execution_intelligence.py selftest                                  # 8 �
 - `llm-coding.github.io/Semantic-Anchors/anchor/design-by-contract`（DbC 语义锚：责任归属、契约继承与 LSP、Postel 边界张力、No defensive double-checking）
 - `hackcn.de/zh-cn/契约式设计`（中文维基：契约三问、供应商不校验前置、fail hard、发布版可移除断言）
 - `sagecode.org/roadmap/pgp/eiffel/`（Eiffel require/ensure/invariant 语法与继承规则）
-
 
 ## 十一、写操作的三态结果、对账先于重试、不可撤销边界（2026-11-11 r734C 实拉，五独立域交叉）
 

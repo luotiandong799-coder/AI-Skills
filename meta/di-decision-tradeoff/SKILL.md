@@ -12,7 +12,6 @@ version: 1.31.0
 > 方法论实拉自社区技能（2026-11-07 实拉）：`skillmd.ai/skills/decision-matrix-1`、`ruleskill.com/skills/iflytek/decision-matrix`、`hub.decision.ai/skills/nickcrew/decision-maker`、`github.com/alivirgo/Major-AI-Skills`（pros-and-cons-table）。
 
 ## 一、何时用
-
 - 存在 ≥2 个可行选项，需要权衡（技术选型 / 架构 / 供应商 / 路线）。
 - 需要对一批事项排优先级（功能 / 想法 / 实验）。
 - 用户明确说"帮我选 / 对比 / 排优先级 / 该不该做"。
