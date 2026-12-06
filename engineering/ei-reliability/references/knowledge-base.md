@@ -1057,3 +1057,9 @@
 - 旧记录里的 `{ok: true/false, reason}` 是过期契约（r208B 时期），**不能再用**。
 - 判据：**「这次别做」用 decision=block；「整体收工/别再继续」用 continue=false**——两者正交，混用会导致「只拦了一步却以为已停机」或「想拦一步却把整轮杀了」。
 - **提升层**：工作流（守卫语义）/ 可复用 Skill（钩子写法）。
+## r1139B · Bash 权限规则是前缀匹配不是正则，且官方承认可绕过：别拿它当数据外泄的闸（来源：Claude Code《Settings》2026-12-06 r1139B 实拉；逐串命中 `Bash rules use prefix matching, not regex` / `can be bypassed` / `Bash permission limitations`）
+
+- 三张表 `allow` / `ask` / `deny`，`deny` 同时用于排除敏感文件（`Read(./.env)`、`Read(./secrets/**)`）；企业 managed 策略优先于用户/项目设置。
+- 但 **Bash 规则是字符串前缀匹配**：`Bash(npm run test:*)` 只是匹配命令前缀，**不是正则、不是语义解析**；同一个二进制换参数形态、换路径、走 shell 包装即可绕过。官方文档自己标注 "can be bypassed"。
+- 判据：**Bash 前缀规则只当"防手滑 + 提效"，不能当安全边界**；真要挡外泄/破坏，用网络与文件系统沙箱（`deny` 只用于高价值只读路径），不要指望 `Bash(curl:*)` 这类规则兜底。
+- **提升层**：工具（权限规则语义）/ 工作流（沙箱与规则的分层）。

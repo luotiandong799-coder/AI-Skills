@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.27.0
+version: 3.28.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1420,3 +1420,5 @@ version: 3.27.0
 ## r1138C · 全局插件优先于局部回调（非空返回连局部一起跳过）· 本地解释器进口白名单与操作封顶 · 沙箱两拓扑的凭证分水岭 · 事件流「最后完成者即输出」的终态漂移（来源：Google ADK《Plugins》/ smolagents《Secure code execution》/ CrewAI《Flows》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1139A · 取消后会话出现孤儿工具调用（恢复靠对账+幂等键，不靠重放）· 代码执行把轮询/条件下沉省的是往返与首 token · prompt 钩子 decision 与 continue 二维正交（来源：OpenAI Agents SDK《Sessions》/ Anthropic《Code execution with MCP》/ Claude Code《Hooks reference》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1139B · Bash 权限是前缀匹配不是正则且可绕过：只当防手滑，安全边界靠沙箱（来源：Claude Code《Settings》2026-12-06 实拉）（全文见 references/knowledge-base.md）

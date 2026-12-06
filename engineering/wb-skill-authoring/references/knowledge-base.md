@@ -6636,3 +6636,10 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **大内容不塞正文**：用 `@path/to/import` 引入；按 家目录/项目根/父目录/子目录 分层，子目录文件在用到时才拉入。
 - **当代码维护**：出问题就回看、定期修剪、改完观察行为是否真的变化；需要时用 IMPORTANT / YOU MUST 提升依从性，但先排除"太长导致规则被淹没"。
 - **提升层**：可复用 Skill（指令文件治理）。触发词：CLAUDE.md 太长、规则不生效、删掉这行会不会犯错、指令膨胀、@ 导入、IMPORTANT 强调。
+
+## r1139B · 可分发工具/技能的打包契约：方法自包含、import 写在函数内、`__init__` 只收 self（来源：HuggingFace smolagents《Tools》2026-12-06 r1139B 实拉；逐串命中 `all imports should be defined directly within the tool's functions` / `no other argument than self` / `trust_remote_code=True`）
+
+- 要让工具/技能能被序列化、上传、被别人加载，必须满足三条：① 每个方法**自包含**（只用参数与类属性，不依赖外部闭包）；② **所有 import 写在函数体内**（放模块顶部会导致 `save()` / `push_to_hub()` 失败）；③ 若重写 `__init__`，**只能有 `self` 一个参数**（实例初始化参数无法被追踪与序列化）。
+- 加载他人产物默认不可信：smolagents 要求显式 `trust_remote_code=True` 才执行远端工具代码——**信任是显式动作，不是默认值**。
+- 判据：**写"要分发的 skill/tool"时，把依赖收紧到函数内部**；只在本机跑的一次性脚本不必遵守，但一旦要进技能库/上架，就按可序列化写。
+- **提升层**：可复用 Skill（可分发产物契约）/ 工具（加载信任门）。
