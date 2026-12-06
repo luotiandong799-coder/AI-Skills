@@ -832,3 +832,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★防委派回环靠角色开关，不靠提示词**：官方给的解法是"清晰层级 + 专家 `allow_delegation=False`（不再向下转）"，而不是在 prompt 里写"不要反复委派"。→ 判据：**能结构上封死的，不要用叮嘱封**；专家关掉委派后，回环在拓扑上就不存在。
 - **★"来回问太多"是上下文不足的症状，不是 agent 太笨**：官方把"过度提问、进度变慢"归因于任务描述与背景不足，解法是把受众、长度、必需内容、可委派对象写进任务；另可用 `step_callback` 监控委派事件。→ 判据：**先补上下文，再谈换模型**；委派次数是可观测指标，不是感觉。
 - **提升层**：工作流（委派拓扑）/ 工具（委派工具面与监控）/ 可复用 Skill（角色开关表）。触发词：allow_delegation、Delegate work to coworker、Ask question to coworker、Delegation Loops、专家 allow_delegation=False、step_callback、过度提问。
+
+## r1133A · 闸门放行模式：要"绝不执行"就用 blocking，parallel 只买延迟（来源：OpenAI Agents SDK 官方《Guardrails》3,874B，2026-12-06 一手实拉；逐串命中 `run_in_parallel=False` / `the agent never executes, preventing token consumption and tool execution` / `the agent may have already consumed tokens and executed tools before being cancelled` / `A tripwire rejects the candidate final output` / `persist already-completed tool call and tool output items`）
+
+- **★两种执行模式是"副作用保证"与"延迟"的交换**：默认 `run_in_parallel=True`，闸门与被检查的 agent 同时开跑，延迟最低，但触发时 agent 可能**已经烧了 token、已经调过工具**；`run_in_parallel=False` 是阻塞式，闸门先跑完，触发则 agent **从未启动**。→ 判据：**只要下游可能产生写操作、扣费、外发消息，就必须 blocking**；纯读、纯生成才允许 parallel。
+- **★tripwire 拒的是"候选终态"，不是整轮**：输出闸门触发时，runner 仍会保留已完成的工具调用与工具输出（含重放所需上下文），只丢掉被拒的最终答案；流式与非流式同一规则。→ 判据：审计要能回答"它做了什么、被拦在哪一步"，不能把整轮抹掉。
+- **★闸门位置按链路算，不是按 agent 算**：输入闸门只作用于链上第一个 agent，输出闸门只作用于产出最终结果的 agent；中间跳默认没有闸门。→ 判据：A→B→C 的链路要给 B 单独加 tool guardrail，别指望首尾两道闸覆盖全程。
+- **提升层**：工作流（闸门位置）/ 工具（执行模式参数）。

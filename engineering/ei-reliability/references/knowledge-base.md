@@ -965,3 +965,19 @@
 - **`clear()` 不可逆，测试模式也一样**：官方原文"即使在工作流构建器里测试代码，这也是不可逆变更"——在构建器里点一次测试，清的就是线上同一份数据。
 - **`set(key, '')` 是删值保键**：值清空但键仍在，`has(key)` 依旧返回 true。做幂等/去重时，"值为空"和"键不存在"必须分成两种状态判。
 - **判据**：拿 store 当幂等表/去重表前先估算键空间是否会破 1,024；把测试指向生产 store 是最常见的数据事故来源。提升层：工具（存储边界）/ 工作流（幂等表设计）。
+
+## r1133A · 中断节点的四条硬规矩：别接异常、别换顺序、别回复杂值、前置副作用必须幂等（来源：LangGraph 官方《Interrupts》8,415B，2026-12-06 一手实拉；逐串命中 `Do not wrap interrupt calls in try/except` / `Do not reorder interrupt calls within a node` / `Do not return complex values in interrupt calls` / `Side effects called before interrupt must be idempotent` / `the node restarts from the beginning of the node`）
+
+- **★不要把 `interrupt()` 包进 try/except**：中断是靠异常向上冒泡来挂起图的；接住它，图以为节点正常返回，恢复时找不到对应的中断位点。→ 判据：审批/确认只能用 `interrupt()` 的返回值写状态，异常必须让它冒出去。
+- **★同一节点内不要重排 interrupt 调用**：恢复是按调用顺序配对 resume 值的；调换顺序会把 A 的答复喂给 B。要改顺序就改代码版本，不要在运行期动态重排。
+- **★interrupt 只传 JSON 可序列化的简单值**：复杂对象既进不了 checkpoint，也无法在恢复时可靠还原；要传对象就先降成 dict/str。
+- **★interrupt 之前的副作用必须幂等**：恢复时节点**从开头重跑**，`interrupt()` 之前写库、发消息、扣款的代码会再执行一遍。→ 判据：把副作用挪到 interrupt 之后，或加幂等键；"先记一笔再问"是最常见的中断重复写入。
+- **提升层**：工作流（HITL 模板）/ 工具（幂等键）。
+
+## r1133A · checkpoint 只在 super-step 边界落盘；并行兄弟节点已完成的不重跑（来源：LangGraph 官方《Persistence》11,749B，2026-12-06 一手实拉；逐串命中 `checkpoint at each super-step boundary` / `Pending writes` / `you don't re-run the successful nodes` / `you can only resume execution from a checkpoint (i.e., a super-step boundary)`）
+
+- **★恢复点只能是 super-step 边界，不是代码行**：一个 super-step 内所有被调度的节点一起执行（可并行），checkpoint 落在整批结束处。→ 判据：**节点就是最小可重放单元**；想把"重活"切得更细，就拆成多个节点，而不是在一个节点里写长流程。
+- **★并行分支的 pending writes 会被保存**：某节点在同一 super-step 中途失败时，其他已完成节点的写入已进 checkpoint；从该 super-step 恢复**不会重跑已成功的兄弟节点**。→ 判据：并行扇出里每个分支的副作用各自独立、各自幂等；不要靠"重跑一遍全部"来修复，那会重复已完成分支。
+- **★thread_id 是恢复游标**：复用它＝续同一个线程，换新值＝空状态重开。→ 判据：任务连续用同一 thread_id，任务切换必须换 id；混用会让旧上下文污染新任务。
+- **★历史查询是排障入口**：`get_state_history` 按时间倒序给出每个 super-step 的 values/next/metadata/writes，可定位"哪一步写坏了"。→ 判据：长任务失败先看 history 的 writes，而不是从头重放猜。
+- **提升层**：工作流（检查点粒度）/ 工具（状态查询）。

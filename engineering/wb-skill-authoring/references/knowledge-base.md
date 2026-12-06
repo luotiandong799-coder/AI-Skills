@@ -6593,3 +6593,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **成功与失败分开反思；被拒编辑不丢**：失败批次用来纠重复错误，成功批次用来保住现有行为；被拒编辑进缓冲，留作 epoch 级慢更新与优化器侧 meta skill 的长程经验，但不进部署包。→ 判据：**拒绝记录是资产**，不是垃圾；但不要把它们塞进最终技能正文。
 - **结果口径**：7 个目标模型 × 6 个 benchmark × 2 个 harness，52/52 组最好或并列最好。→ 判据：技能优化的效果要按"模型 × 任务 × harness"分格报，不能只报一个平均分。
 - **提升层**：工作流（技能迭代闭环）/ 可复用 Skill（编辑预算与门禁脚本）。
+
+## r1133A · 工作区即技能：序列/架子/目录三原语，每步以检查收尾，用 walk test 验收（来源：GitHub `RinDig/icm-architect` README 995B，2026-12-06 一手 raw 实拉；逐串命中 `numbered folders carry sequencing, hierarchy carries context scoping, plain markdown files carry state` / `One agent, reading the right files at the right moment, does the work of a multi-agent framework` / `Every step ends at a check` / `walk test` / `catalog / contract / factory / product / dead`）
+
+- **★用结构替代编排代码**：编号文件夹承担顺序，层级承担上下文范围，纯 markdown 承担状态；一个 agent 在对的时机读对的文件，就能完成过去要多 agent 框架做的事。→ 判据：**能用目录顺序和文件边界表达的流程，不要先写编排代码**；结构是可读、可审、可手改的。
+- **★三原语足够拼出五种形态**：sequence（编号步骤，上一步输出是下一步输入）、shelf（同形文件的文件夹）、catalog（指向下层的小索引文件）；组合成 Pipeline / Record library / Knowledge bundle / Context map / System map，且可嵌套。→ 判据：新建工作区先问"这里需要序列、架子，还是目录"，不要从模板堆功能。
+- **★每一步以检查收尾**：检查者可以是人、脚本或小模型，目的是在错误被下一步放大之前拦住。→ 判据：**没有 check 的步骤就是错误放大器**；检查点要写进流程，不靠"最后一起验"。
+- **★walk test 是验收标准**：一个没有任何记忆的 agent，只凭文件必须能定位、行动、报告状态。→ 判据：交接文档写完，用一个"空记忆读者"试走一遍；走不通就是结构缺信息，不是模型笨。
+- **★重构先分类再迁移**：把现有文件分成 catalog / contract / factory / product / dead 五类，先出迁移图再动手。→ 判据：**dead 类先删再谈整理**；不分类直接搬，会把死文件搬进新结构。
+- **提升层**：工作流（工作区设计）/ 可复用 Skill（ICM 方法）。
