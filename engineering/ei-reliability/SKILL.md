@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.25.0
+version: 3.26.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1416,3 +1416,5 @@ version: 3.25.0
 ## r1133A · checkpoint 只在 super-step 边界；并行 pending writes 使已成功分支不重跑（来源：LangGraph《Persistence》2026-12-06 实拉；逐串命中 `Pending writes` / `you don't re-run the successful nodes`）（全文见 references/knowledge-base.md）
 
 ## r1138B · 护栏布点三档（input 首棒 / output 末棒 / tool 每次调用）· 并行 vs 阻塞的副作用代价 · 输出被拒时原载荷不入会话（来源：OpenAI Agents SDK《Guardrails》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1138C · 全局插件优先于局部回调（非空返回连局部一起跳过）· 本地解释器进口白名单与操作封顶 · 沙箱两拓扑的凭证分水岭 · 事件流「最后完成者即输出」的终态漂移（来源：Google ADK《Plugins》/ smolagents《Secure code execution》/ CrewAI《Flows》2026-12-06 实拉）（全文见 references/knowledge-base.md）

@@ -1004,3 +1004,34 @@
 - 无法安全脱敏的响应形状（如含 reasoning 等）：**丢弃整段当前响应后缀**，不做半保留。
 - 判据：**"拒绝"与"抹除"是两件事**——拒绝只挡交付，抹除要保证敏感内容不落任何可回放的面；日志/轨迹/缓存三处都要按同一规则处理。
 - **提升层**：可复用 Skill（失败留痕的脱敏契约）/ 工具（会话持久化面）。
+
+## r1138C · 全局插件优先于局部回调：非空返回会连局部回调一起跳过（来源：Google ADK《Plugins》2026-12-06 r1138C 实拉；逐串命中 `Plugin callbacks run before Agent Callbacks` / `the Agent, Model, or Tool-level callback is not executed` / `A Plugin is registered once on the Runner`）
+
+- 作用域：Plugin 注册一次挂在 `Runner` 上，对所有 agent / model / tool 生效；Agent Callback 只作用于被配置的那一个实例。
+- 顺序：同一事件点，Plugin 钩子**先于**对象级 Callback 执行；Plugin 返回非空值即短路，**后续 Plugin 与对象级 Callback 都不再执行**。
+- 三种介入方式：**观察**（返回 None，放行）· **干预**（返回对象，跳过原动作并以其为结果）· **改上下文**（改可变请求对象，不中断）。
+- 判据：**横切策略（鉴权、脱敏、配额、审计）必须放全局层**，放局部会随新增 agent 漏配；局部只放「这一个 agent 的特例」。
+- **提升层**：可复用 Skill（护栏打包成可复用模块）/ 工作流（执行顺序与覆盖）。
+
+## r1138C · 本地代码解释器的进口管控：默认禁 import、子模块单独授权、`random._os` 这类旁路、操作数封顶（来源：HuggingFace smolagents《Secure code execution》2026-12-06 r1138C 实拉；逐串命中 `imports are disallowed unless they have been explicitly added` / `access to submodules is disabled by default` / `random._os` / `Maximum number of 1000000 iterations`）
+
+- 机制：AST 逐操作执行而非直接 `exec`；**默认不导入任何包**，仅授权清单内的包；子模块也要单独授权（`numpy.*` 才放行全部子包）。
+- 两个真实旁路：看似无害的 `random` 可经 `random._os` 触到 os；`!echo` 这类 shell 语法直接语法错误。
+- 资源闸：循环/操作总数封顶（示例 1,000,000 次），防死循环与资源膨胀。
+- 边界：**本地解释器再加固也不是安全边界**（r1091C 已立此结论，此处补的是「加固到什么程度」）——授权包自身可被滥用（如 Pillow 批量写大图塞满磁盘）；要真隔离只能 Docker / E2B 等远端沙箱。
+- 判据：本地执行只当「防手滑」层，**授权清单按最小必要给、不给通配包**；对外暴露或跑不可信模型时必须换远端沙箱。
+- **提升层**：工具（执行器黑名单/白名单）/ 工作流（信任级别决定执行位置）。
+
+## r1138C · 沙箱两种拓扑：只把代码片段送进去 vs 整个 agent 系统搬进去，凭证是分水岭（来源：同上；逐串命中 `does not require transferring API keys to sandbox` / `prevents multi-agents` / `may require passing sensitive credentials`）
+
+- **只沙箱代码片段**：agent、模型调用留在本地，代码片段送远端执行、状态来回传。优点：**API Key 不进沙箱**；代价：沙箱内不能调模型，**多 agent 协作做不了**（托管 agent 需要模型凭证）。
+- **整个系统进沙箱**：隔离最彻底，但要把 API Key 等敏感凭证交进沙箱，攻击面反而扩大。
+- 判据：**先问「沙箱里要不要调模型」**——要，就得整系统入沙箱并承担凭证风险；不要，优先片段级沙箱，把密钥留在本地。
+- **提升层**：工作流（执行拓扑）/ 工具（凭证边界）。
+
+## r1138C · 事件流工作流的「最后完成者即输出」：并行分支下终态不确定，入口必须显式设门（来源：CrewAI《Flows》2026-12-06 r1138C 实拉；逐串命中 `the final output is determined by the last method that completes` / `All satisfied @start() methods will execute (often in parallel)`）
+
+- `kickoff()` 返回**最后完成的方法**的输出；而多个满足条件的 `@start()` 会（常常并行）同时执行 ⇒ 并行分支谁最后完成不确定，**终态输出随之漂移**。
+- 可用手段：`@start("method_or_label")` 把入口挂在指定前序或路由标签上；`@start(condition)` 用可调用条件控制是否触发；`@listen()` 按方法输出触发下游。
+- 判据：**有并行分支就把「谁是终态」显式声明**（汇总节点/显式 return），不要依赖完成顺序；否则同一输入两次跑出不同结果，排障会被误判为模型不稳定。
+- **提升层**：工作流（终态确定性）/ 可复用 Skill（并行编排的收口写法）。
