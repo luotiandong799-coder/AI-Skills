@@ -11414,3 +11414,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★修法是"描述留触发、细节进 system prompt"**：官方给的路径是把细节移进该子代理的 system prompt——它只在该子代理运行时加载，平时不占主会话窗口。→ 判据：**description 只回答"什么时候叫我"，正文回答"我怎么做"**；把怎么做写进 description，等于让所有会话为每个子代理的说明书付费。**提升层**：工具（渐进披露）/ 工作流。
 - **判非**：与 r652A「子 agent fork 缓存共享」、§子代理渐进披露分工——那两条管"什么时候加载、缓存是否复用"，本条管"常驻部分的**总量阈值**与超限后的迁移方向"，重叠 <35%。
 
+## r1142B · 记忆是可搬运对象：交接搬 `memory.steps`，长任务拆步跑（来源：smolagents《Manage your agent's memory》https://huggingface.co/docs/smolagents/tutorials/memory 2026-12-07 实拉；逐串命中 `agent.memory.steps = previous_agent.memory.steps` / `This can be useful in case you have tool calls that take days: you can just run your agents step by step` / `This will also let you update the memory on each step` / `agent.step(memory_step)`）
+
+- **★交接可以只搬记忆，不搬对话**：官方示例把上一个 agent 的 `memory.steps` 直接赋给新 agent，再追加一个 `TaskStep` 继续跑。→ 判据：**跨代理/跨会话交接的最小单位是"步骤记忆"**——比重新叙述历史省 token，也比整段对话粘贴更可控；搬之前先决定保留哪些步（错误步骤要不要带、二进制观察要不要清）。**提升层**：工作流（交接）/ 可复用 Skill。
+- **★工具调用可能耗到"天"级时，别用一次 `run()` 包住**：可以一次只跑 `agent.step(memory_step)`，每步之间改记忆、做检查、人工介入，再决定下一步。→ 判据：**把"长任务"拆成"可暂停的步"**——凡是单步可能阻塞数分钟以上（抓取、渲染、外部审批），就应暴露步进接口而不是黑盒长跑；顺带获得"每步后修剪"的插入点。**提升层**：工作流/工具。
+- **判非**：与 r1140C「每步回调按步距修剪截图」分工——那条讲"剪什么"，本条讲"记忆作为可搬运/可分步执行的载体"，重叠 <30%。
+

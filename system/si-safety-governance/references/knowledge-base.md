@@ -745,3 +745,9 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★子代理自己写的 permissionMode，在主会话宽模式下会被整体忽略**：主会话处于 `bypassPermissions`/`acceptEdits`/`auto` 时，子代理强制运行在同一模式，`permissionMode` 设置无效；主会话在 `plan` 时子代理锁死在 plan，若此时设 `dontAsk`，本该弹窗询问的动作直接变成拒绝。→ 判据：**收紧子代理权限不能靠"子代理文件里写"**——要么把主会话从宽模式拿下来，要么用工具池/deny 规则在更外层裁；否则"我给子代理设了最严模式"只是纸面配置。**提升层**：工具（权限继承）/ 工作流。
 - **判非**：与 r1141B「deny→ask→allow 固定次序」分工——那条管"规则之间谁赢"，本条管"钩子与权限模式失效时往哪边倒"，重叠 <25%。
 
+## r1142B · 脱敏必须与投递在同一个导出器内完成；关追踪不等于清缓存（来源：OpenAI Agents SDK《Tracing》https://openai.github.io/openai-agents-python/tracing/ 2026-12-07 实拉；逐串命中 `Trace processors are independent observers` / `The default provider catches a processor's callback exceptions and continues calling the other registered processors` / `A redaction processor registered before an exporter therefore does not prevent that exporter from receiving data if redaction fails` / `Disabling tracing prevents the default provider from creating new traces and spans, but it does not discard data that its processors already buffered` / `flush_traces() continues to flush that buffered data after tracing has been disabled`）
+
+- **★"先脱敏、再导出"是错误的心智模型**：处理器之间是独立观察者，默认 provider 会吞掉某个处理器的回调异常并继续调用其余处理器——所以在导出器之前挂一个脱敏处理器，**脱敏失败时导出器照样收到原始数据**。→ 判据：**脱敏和投递必须耦合在同一个应用自有的导出器里**（复制序列化载荷→脱敏副本→只把脱敏结果交给目的地；任一步失败就整批丢弃）；用 `set_trace_processors()` 替换默认处理器，而不是用 `add_trace_processor()` 追加。**提升层**：工具/工作流（审计管道）。
+- **★关掉追踪不清空已缓冲的数据**：禁用只阻止新建 trace/span，处理器里已缓冲的仍会在 `flush_traces()` 或退出时被导出。→ 判据：**"已关"要区分"不再采"和"不再发"**——合规场景要求"停采即停发"，就得在导出器侧加开关，不能只改采集开关。**提升层**：工作流（数据留存）。
+- **判非**：与既有"脱敏四道防线位置（SDK/collector/gateway）"分工——那条讲"在哪脱"，本条讲"脱敏与投递的耦合关系及失败方向"，重叠 <35%。
+

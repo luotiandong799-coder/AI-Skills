@@ -1444,4 +1444,10 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★带参数的 disallowedTools 仍按"整工具"生效，不是命令级拦截**：写 `Bash(git push *)` 会把整个 `Bash` 从子代理摘下，`git status` 也用不了；要只拦特定命令，得把规则放到 `permissions.deny`（对主会话与子代理同时生效）。→ 判据：**"限制某类操作"与"拿走整个能力"是两种手段**——前者用权限规则，后者才用工具池；混用会让子代理连读都读不了。**提升层**：工具/工作流。
 - **★`Agent(agent_type)` 括号白名单只对主线程生效**：用 `claude --agent` 跑主线程时，`tools: Agent(worker, researcher)` 才能限制可派生类型；写在子代理定义里，`Agent` 只表示"允许它再派子代理"，括号内容被忽略。→ 判据：**"限制下级"要挂在真正持有派生权的那一层**，写在下级自己身上等于没写。**提升层**：可复用 Skill（子代理定义规范）/ 工作流。
 - **判非**：与既有 OpenClaw「deny always wins / allow 非空即其余全封」分工——那条讲策略语义的胜负，本条讲 Claude 侧两份清单的执行次序与 specifier 的反直觉效果，重叠 <30%。
+## r1142B · 多代理通信的可信度锚在"文件写入成功"，不在"调用返回"（来源：Claude Code《Orchestrate teams of Claude Code sessions》https://code.claude.com/docs/en/agent-teams 2026-12-07 实拉；逐串命中 `Claude Code validates every entry when it reads a mailbox file` / `Entries that don't match the message format are reported as errors and removed from the file; the valid messages are still delivered` / `Claude Code reports a message as sent only when the write to the recipient's mailbox file succeeds` / `When the write fails ... the sending agent receives an error and nothing is sent` / `don't edit it by hand or pre-author it: your changes are overwritten on the next state update`）
+
+- **★"已发送"= 收件人邮箱文件写入成功**：每个 agent 一个 JSON 邮箱（`inboxes/{agent-name}.json`）；写失败（磁盘满、目录不可写）时发送方收到错误且什么都没发出。→ 判据：**消息投递要有"落盘确认"这一层**，别把"工具调用返回 ok"当送达；跨代理的交接凭据、结论、审批，都以对端文件里能读到为准。**提升层**：工作流（通信契约）/ 工具。
+- **★读侧是"部分接受"而不是全有全无**：读取时逐条校验，格式不符的条目报错并**从文件中删除**，合法条目照常投递。→ 判据：**邮箱是自愈队列，但坏消息会被静默销毁**——发送方格式错误不会重试也不会回执，只在接收侧留一条 error；关键消息要带可校验的结构化协议字段。**提升层**：工具/工作流。
+- **★team config 是运行时状态，不是配置文件**：`config.json` 存 session id、tmux pane id；手改或预写会在下次状态更新被覆盖；会话结束删 team config 目录，但任务列表目录保留（受 `cleanupPeriodDays` 管）。→ 判据：**别把自动生成的运行时状态当"可版本化的配置"**——要沉淀的是角色定义（subagent 定义），不是当前这次团队的成员表。**提升层**：可复用 Skill（角色定义）/ 工作流。
+- **判非**：与既有「Subagents vs Agent Teams 判据」（`wb-execute-discipline` KB:19081）分工——那条讲"什么时候该用团队"，本条讲"团队内部消息与状态的持久化语义"，重叠 <30%。
 
