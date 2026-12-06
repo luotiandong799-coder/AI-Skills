@@ -2,7 +2,7 @@
 name: wb-media-forensics
 description: 视频 / 图片类内容的取证与提取（反爬短链 → 拿到内容本体 → 抽帧读图）。当用户发来视频分享链接（抖音 / 快手 / B站 / 小红书 / 视频号短链）、要求"看看这个视频讲了什么""视频里推荐的工具/仓库是什么"、页面被反爬拦住拿不到正文、或视频没有可用字幕接口时使用。四步链路：短链解析 → Edge 无头渲染取播放地址 → 下载 + 本地解码抽帧 → 拼联络表多模态读图。触发词：抖音、快手、B站、小红书、视频链接、看看这个视频、视频讲了什么、逐帧、逐帧分析、口播、字幕、抓视频、video frames、media forensics。
 agent_created: true
-version: 1.3.0
+version: 1.4.0
 module: VI
 modules: VI
 ---
@@ -100,3 +100,36 @@ ELA 四种误用（useosint SKILL 中文全文逐字）：① 它对**内容**�
 - `www.aiimagedetector.com/blog/what-is-image-verification`（2026-08-27 独立一手全文逐字：missing credential does not prove manipulation / ELA detects compression differences / 13.33%·40% 误报 / 三层模型）
 - `skillselion.com/skills/useosint/osint-skills/is-this-photo-real`（英文原文镜像，搜索快照逐串交叉）；`timestampcamera.net/photo-guides/how-to-detect-ai-generated-images`（2026 指南，仅作 C2PA opt-in 交叉）
 - 立场登记：`timestampcamera.net` / `aiimagedetector.com` 均为检测器厂商内容，其产品段落一律判非不采信；C2PA 主页为倡导方立场，凡「adoption/成员数」类宣传数字不搬。
+
+## r1128A · 容器里的四个「看不见的字段」（r1128A 实拉 · 2026-12-06）
+
+> 前面 §11 讲「取到的画面能证明什么」；本节讲**还没看画面之前，容器已经写下了什么、又隐瞒了什么**。取证时先读这几个字段，能避免把「播放器显示的样子」当成「文件里存的样子」。与 r1127A（`rg-ffmpeg-tools` 的剪切/拼接）分工：那条管切点，本条管读数。
+
+### A1 播放起点与时长由 edit list 与 sample table 决定，不由「文件看起来多长」决定
+mov/mp4 demuxer 的两个默认值决定了这件事：`ignore_editlist` 默认 **false**，`advanced_editlist` 默认 **true**——即「modify the stream index to reflect the timeline described by the edit list」，包括初始 dwell time 与起始时间戳。也就是说，**样本表里有几帧 ≠ 播放器会播几帧**；前段被 edit list 跳过的帧仍在文件里，取帧取证时能抽到「观众没看到」的画面。
+时长本身是算出来的：`duration = (sample_count₁×delta₁ + … + sample_countₙ×deltaₙ) / timescale`。VFR 素材下这个值是采样表的合计，不是墙钟。
+判据：取证报告写「容器声明时长 / 首帧 PTS / edit list 是否非空」三行；只写一个 duration 等于放弃了「观众实际看到哪一段」的解释权。
+
+### A2 时基有三个，`movie_timescale` 默认 1000 会把秒四舍五入到毫秒
+muxer 侧 `movie_timescale` 默认 **1000**（只作用于 `mvhd`），`video_track_timescale` 默认 **0**（= 按流原生 time base 自动定）。所以同一文件里 mvhd 用毫秒、trak 用原生时基，`ffprobe` 的 `format.duration` 与 `stream.duration_ts × time_base` 可以不等。
+判据：跨段对齐时间必须用 `stream.time_base` 换算后的 PTS，不要拿 `format.duration` 做减法；差几毫秒在 30fps 上就是一帧。
+
+### A3 `creation_time` 名义上是 UTC，实际上经常是本地时间，且没有时区可依
+ExifTool 官方 QuickTime 页逐字：「According to the specification, integer-format QuickTime date/time tags **should be stored as UTC**. Unfortunately, digital cameras often store **local time** values instead (presumably because they don't know the time zone). For this reason, by default ExifTool **does not assume a time zone**」。同页 `MediaCreateDate` 等标签注明「converted from UTC to local time if the QuickTimeUTC option is set」。
+EXIF 侧同样分裂：`DateTimeOriginal` 本身不带时区，时区另存于 `OffsetTimeOriginal`（0x9011）/`OffsetTime`（0x9010）。
+判据：时间线证据只能写「文件声明时间 + 是否带偏移 + 由哪个标签给出」；**没有偏移的时间不能换算成绝对时刻**，也不能据此判定两地先后。
+
+### A4 旋转是元数据不是像素；转码会把它「烧进画面」并丢掉原字段
+`-display_rotation` 官方定义：「amount in degree by which the video should be rotated **counter-clockwise** before being displayed」，且「overrides the rotation/display transform metadata stored in the file」。`-autorotate` **默认开启**：转码时在 filter 阶段真的转像素；不转码（copy）时则把 metadata 写进支持的容器。
+判据：`-c copy` 出来的文件「看起来正了」可能只是播放器读了 display matrix，像素仍是横的；一旦再转码一次，旋转被烘进像素、原 metadata 消失，两次操作的字节与像素都不同。做画幅/构图取证必须声明走的是哪条路。
+
+### A5 重编码会静默改写元数据，取证副本必须 `-map_metadata -1` 或 `-bitexact`
+官方手册：重编码时「certain metadata keys that are likely to become stale (such as `iTunSMPB` or `encoded_by`) are **automatically discarded**」；`major_brand`/`minor_version`/`compatible_brands` **always removed**；`-map_metadata` 默认「global metadata is copied from the first input file」，且**任何一种 mapping 都会关掉该类型的默认拷贝**。
+`iTunSMPB` 丢失的后果不只是「少个标签」：它属于编码器填充/无缝播放补偿类字段，丢了可能让音频多出填充时长的静音，使「第几秒说了什么」整体偏移（该字段精确语义本轮未从一手规范核实，只作风险提示，不作为结论依据）。
+判据：任何「转码后再分析」的链路，先 `ffprobe -show_format -show_streams` 存一份原始快照；要可复现就加 `-bitexact`，要去源就显式 `-map_metadata -1`，不要依赖默认。
+
+### A6 颜色是三组独立标签，缺一组就无法确定该按哪个标准解释
+`color_primaries`（bt709/bt470m/bt470bg/smpte170m/bt2020/…）、`color_trc`（bt709/gamma22/gamma28/linear/log/bt2020_10/arib-std-b67/…）、`colorspace`（rgb/bt709/fcc/bt470bg/…）在 ffmpeg 里是**三个独立 codec 参数**，且存在「未知/未指定」状态（VP9 的 `colorspace` 可选 `unspecified`）。
+判据：HDR/SDR 判断不能只看分辨率或位深；读不到 trc 就写「传输函数未声明」，不要默认 bt709。转码时三组标签要么显式继承、要么显式重设，漏一组就是让下游播放器自己猜。
+
+**来源（r1128A 独立实拉 2026-12-06）**：`ffmpeg.org/ffmpeg-formats.html`（mov demuxer `ignore_editlist`/`advanced_editlist` 默认值；muxer `movie_timescale` 1000、`video_track_timescale` 0、`use_editlist auto`、`write_tmcd auto`、faststart 二次扫描）；`ffmpeg.org/ffmpeg.html`（`-display_rotation` 逆时针定义与覆盖语义、`-autorotate` 默认开、`-map_metadata` 默认映射、`-keep_metadata` 与 stale key 自动丢弃、`major_brand` 恒移除、`-bitexact`）；`ffmpeg.org/ffprobe.html`（`show_entries` 语法；MOV timecode 只来自 tmcd 轨）；`ffmpeg.org/ffmpeg-codecs.html`（color_primaries / color_trc / colorspace 三组独立枚举，含 unspecified）；`exiftool.org/TagNames/QuickTime.html`（UTC 规范 vs 相机存本地时间、默认不假设时区、QuickTimeUTC 选项）；`exiftool.org/TagNames/EXIF.html`（Orientation 八值、OffsetTime/OffsetTimeOriginal 分列）；`wiki.multimedia.cx/index.php/QuickTime_container`（mdhd 结构、stts 时长公式、moov/mdat 顶层结构）；`developer.apple.com/.../QTFFChap2/qtff2.html`（QTFF 是 MP4/JPEG-2000 基础，atom 容器模型）；`agentskills.io/specification`、`skills.sh`、`ghtrends.dev/daily/2026-12-06/`、`docs.n8n.io/.../binary-data/`、`pipedream.com/docs/code/nodejs/working-with-files/`（生态面交叉，无同主题增量）。
