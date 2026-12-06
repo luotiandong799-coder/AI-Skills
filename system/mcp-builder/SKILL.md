@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.63.0
+version: 1.64.0
 module: OI
 modules: OI
 ---
@@ -693,3 +693,5 @@ Load these resources as needed during development:
 ## r1137B · 工具设计三件：命名空间按服务/资源分组 · 响应预算 25k + 截断自救指引 · 错误要可操作（来源：Anthropic《Writing effective tools for AI agents》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1139B · MCP 白名单三态：未设置=不限制 / 空数组=全锁 / denylist 优先（来源：Claude Code《Settings》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1140B · flow 当 MCP 工具需 Chat Output · 建项目即自动注册且默认 API key · 生成的客户端配置带 owner key，key 放 args 不放 env（来源：Langflow《Use Langflow as an MCP server》2026-12-06 实拉）（全文见 references/knowledge-base.md）

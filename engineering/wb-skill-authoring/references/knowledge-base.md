@@ -6658,3 +6658,8 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★草稿自动保存但不生效，Publish 才产生可被引用的版本**：编辑实时存草稿，只有发布后的版本能被工作流引用；每次发布进版本历史，可回看与恢复。→ 判据：**"保存了"不等于"生效了"**；复用单元必须有独立的发布动作，否则一次半成品编辑会立刻污染所有引用方。**提升层**：可复用 Skill（版本契约）。
 - **★插入是副本不是活链接，改源不影响已插入的，反之亦然**：片段插入画布时复制成独立节点组；源片段后续编辑不会改已插入的工作流。→ 判据：**复用默认快照，升级必须显式**；live-link 看似省事，实际让"改一处、全网静默变"成为默认风险。需要统一升级时走版本号与显式替换，不共享可变对象。**提升层**：可复用 Skill/工作流。
 - **★外部依赖自动提升为输入变量，边界节点被禁止**：未选中的上游输出、环境变量等外部引用会变成片段的 `Input Variables`，插入后逐个接回；片段没有 Start/End 节点，Knowledge Retrieval 与 Human Input 暂不支持；LLM 若从环境变量取模型，则该模型配置被固定为片段设置（换环境不换模型）。→ 判据：**复用单元的接口=它显式声明的输入**；靠"隐式读全局"的片段不可移植；把模型等环境相关项固定，能避免同一片段在不同环境跑出不同行为。**提升层**：工作流（接口设计）。
+
+## r1140B · 清单校验三档与 `--strict` 门禁：只报警告的字段运行时会消失（来源：Claude Code《Plugins reference》https://docs.claude.com/en/docs/claude-code/plugins-reference 2026-12-06 实拉；逐串命中 `Validation passed with warnings` / `Pass --strict to turn warnings into failures in CI` / `a path that is missing or escapes the plugin root` / `an unknown key inside an`）
+
+- **★校验结果分三档，警告项就是"运行时会被静默 strip 的字段"**：`pass` / `pass with warnings` / `fail`；警告包括未知顶层字段（Claude Code 加载时会丢掉）、`name` 非 kebab-case、缺 `version`/`description`/`author`。→ 判据：**"校验通过"不等于"配置生效"**——警告项在运行时消失且不报错；发布流水线必须 `--strict` 把警告变失败，否则 CI 绿灯、线上字段缺失。**提升层**：可复用 Skill（打包门禁）。
+- **★失败项是结构性问题，不能靠重试绕过**：类型不匹配、路径缺失或**逃出 plugin root**、entry 内未知键都直接失败；MCP 条目另查 `${user_config.KEY}` 是否引用未声明选项、远端 `url` 是否为合法绝对地址（需 v2.1.281+）。→ 判据：**路径必须约束在包根内**，`../` 跳出包根的清单在安装前就该拒绝；MCP 变量先声明后引用，别指望运行时补。**提升层**：工具/可复用 Skill。

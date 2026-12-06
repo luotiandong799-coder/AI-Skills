@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.67.0
+version: 3.68.0
 module: SI
 modules: SI,EI
 ---
@@ -478,3 +478,10 @@ modules: SI,EI
 - **★session 不能当认证**：MCP 规范要求 server **MUST NOT use sessions for authentication**；session ID 必须安全随机、不可预测，并绑定用户身份（建议键 `<user_id>:<session_id>`）；否则攻击者拿到 session ID 就能注入事件（借 SSE 重投递）或直接冒充。→ 判据：**每个请求都要重新验 token，session 只做状态关联**；把 session ID 当"已登录"是经典越权。**提升层**：模型（认证/会话分离）/ 工具（会话键设计）。
 
 **来源与判非**：OWASP 官方 2026 博文给出 ASI01–ASI10 名称与定位（并注明由 2025 真实事件归纳）；MCP 官方 Security Best Practices 与 Authorization 两页给 confused deputy、token passthrough、session hijacking 的规范级 MUST/MUST NOT；Microsoft Learn 的 Conditional Access for agents 给三态主体与评估时机。判非：`scope 挑战/step-up 并集` 已在 r1111B 落地，本节不重复；`confused deputy` 在 mcp-builder/si-safety 有提及但未给"三条件同时成立"的攻击链，按新命题落地。
+
+
+## r1140B · 沙箱挂载的凭据暴露策略只能由可信应用侧声明（来源：OpenAI Agents SDK《Sandbox》https://openai.github.io/openai-agents-python/ref/sandbox/ 2026-12-06 实拉；逐串命中 `In-container mount credential exposure must be configured on a trusted Manifest instance, not in manifest input` / `This trusted application-side policy is runtime-only and is not serialized` / `mount_scoped` / `broad`）
+
+- **★被检查的清单不能自己批准自己的凭据暴露**：`Manifest` 的入口校验直接拒绝从 manifest input 传入 `credential_exposure_policy`（`_reject_mount_credential_exposure_policy_input`），该策略只能由应用侧在可信 `Manifest` 实例上设置，且标记为 runtime-only、不参与序列化。→ 判据：**安全开关的"声明者"必须比"被声明者"更可信**；凡是 `acknowledge_*` / `allow_*` 字段能从被检查的配置文件里读入，这个开关就等于没有——攻击者改配置即可自我批准。**提升层**：工具（沙箱策略）/ 工作流（信任边界）。
+- **★挂载凭据暴露分两档，按容器内精确路径逐条确认，且拒绝根路径**：`mount_scoped` 只承认该挂载路径范围内的凭据；`broad` 还包含 managed/workload identity 与外部凭据文件；确认按精确 in-container 路径匹配，`root` 被拒绝。→ 判据：**授权粒度跟路径走，不跟"整个沙箱"走**；给一个挂载点放行，不应该顺带把同容器其他挂载的凭据也放出去。**提升层**：工具。
+- **判非**：与既有"Auth Proxy / secrets 不进运行时"分工——那条讲凭据不落到沙箱；本条讲"谁有权声明凭据可以暴露"，是策略来源的可信性问题，重叠 <25%。

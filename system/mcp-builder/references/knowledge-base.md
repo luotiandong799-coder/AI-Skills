@@ -339,3 +339,9 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - `managed-mcp.json` 可整体接管 MCP 配置并覆盖用户配置；需要"只允许清单内"时用 `useEnterpriseMcpConfigOnly`。
 - 判据：**要"默认全禁、按需开"就写 `allowedMcpServers: []` 再逐个加**；留空等于放行，是治理里最常见的误配。
 - **提升层**：工具（MCP 准入配置）/ 工作流（企业策略落地）。
+
+## r1140B · flow-as-MCP-tool 的三个前置与密钥分发（来源：Langflow《Use Langflow as an MCP server》https://docs.langflow.org/mcp-server 2026-12-06 实拉；逐串命中 `A Chat Output component is required to use a flow as an MCP tool` / `Langflow automatically adds the project to your MCP server's configuration` / `Generated client configurations include an API key belonging to the project owner` / `Don't add API keys in the env object` / `/streamable`）
+
+- **★不是所有 flow 都能当工具：必须有 Chat Output 组件**：flow 作为 MCP tool 暴露的硬前置是含 `Chat Output`；没有稳定输出端的 flow 不应注册为工具。→ 判据：**先问"这个 flow 的返回值形状稳定吗"**，再谈暴露；把"能跑"当"能当工具"会让上游拿到不可解析的输出。**提升层**：可复用 Skill（暴露契约）。
+- **★建项目即自动注册，默认 API key 认证**：创建项目时自动把项目加入 MCP server 配置；新项目默认 API key 认证（即使 `LANGFLOW_AUTO_LOGIN=true`）；默认传输是 streamable HTTP `/streamable`，SSE 作回退；可用 `LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS=false` 关闭自动注册。→ 判据：**默认值就是暴露面**——团队没意识到"建项目"等于"发工具"时，应先关自动注册再按需开。**提升层**：工具。
+- **★生成的客户端配置带的是项目 owner 的 key，分发即授权**：官方明确生成的配置包含 owner 的 API key；API key 必须放 `args`，不能放 `env`（`env` 只传给 `mcp-proxy` 进程）。→ 判据：**别把"能连上"的配置直接发给别人**——那把 key 代表 owner 的全部权限；分发前换 scoped key，并确认 key 不在会被日志/进程列表读到的位置。**提升层**：工作流（凭据分发）。
