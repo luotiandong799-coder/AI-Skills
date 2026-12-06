@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.433.0
+version: 1.434.0
 agent_created: true
 module: EI
 modules: EI
@@ -514,3 +514,5 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 ## r1143A · 回滚只覆盖编辑工具碰过的文件：Bash 单改不追踪、后台子代理改动不还原、链接路径跳过、快照约 30 天过期（来源：Claude Code《Checkpointing》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1143B · 计划粒度 2–5 分钟/任务（带精确路径+完整代码+验证步骤）；评审先规范后质量；执行期只在四类情况停（来源：obra/superpowers 技能族 2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144A · 写入审计钩子的覆盖单位是"变更面"不是工具名：`Edit|Write` 漏 shell 写文件、`Bash` 也盖不住 PowerShell（来源：Claude Code《Automate actions with hooks》2026-12-07 实拉；逐串命中 `If your hook must see every file change` / `also match Bash|PowerShell` / `git status --porcelain` / `FileChanged`）（全文见 references/knowledge-base.md）

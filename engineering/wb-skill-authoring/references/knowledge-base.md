@@ -6681,3 +6681,9 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★`claude-plugins-official`/`claude-code-plugins`/`claude-community` 这类名字只对 `github.com/anthropics/` 的仓库开放**，其他来源用同名会被拒（`The name '<name>' is reserved...`）；市场顶层 `name` 全局唯一（同一用户不能有两个同名市场），发布前要取一个别人不会撞的名字。另外：插件"以你的权限运行"，第三方市场与官方市场在信任上没有区别，只有名字层级能提示来源。→ 判据：**看到"官方"字样先核仓库归属**，名字不是信任凭证。→ 提升层：可复用 Skill。
 - **★本地相对源与托管市场是两种更新语义**：本地目录注册的市场直接读源文件，改完下次会话或 `/reload-plugins` 即生效、**不用升版本**；从托管市场安装的人拿的是插件缓存副本，必须**升版本**才会更新。子模块只在插件目录内才被 clone（放在插件目录外的子模块不会被拉）。→ 判据：**自己调试走本地源，给别人发布才谈版本号**；把"我这儿好了"当成"用户会更新"是发布期最常见的误判。→ 提升层：工作流。
 - **判非**：OpenClaw 的 `openclaw.plugin.json` 打包技能（exec KB:3700）只讲"插件可含技能目录"，本条讲市场清单结构、路径基准与发布验收，工具不同，重叠 <30%。
+
+## r1144A · 子代理预加载技能上限 32 个，且不能预加载 `disable-model-invocation: true` 的技能——预加载池就是"模型可自行调用"的那个池（来源：Claude Code《Create custom subagents》2026-12-07 实拉；逐串命中 `up to the first 32 distinct names` / `You can't preload skills that set disable-model-invocation: true`）
+
+- **★`skills:` 预加载是"启动即注入全文"，不是"给子集白名单"**：写在子代理 frontmatter 的 `skills` 列表会把这些技能的**完整内容**在子代理启动时注入上下文，上限是**前 32 个不同名字**；但它**不限制**子代理能访问哪些技能——不加这个字段，子代理仍可在执行中通过 Skill 工具发现并调用项目/用户/插件技能。要彻底禁止调用，得从 `tools` 里去掉 `Skill` 或加进 `disallowedTools`。
+- **★预加载池与"模型可调用池"是同一个池**：官方明说不能预加载设了 `disable-model-invocation: true` 的技能（"preloading draws from the same set of skills Claude can invoke"），连内置 `/verify` 都因此不能预载；列表里的技能缺失或被组织策略禁用时**跳过并写 debug log**，不报错。→ 判据：**"藏起来不给模型自动用"和"我要预加载它"互斥**——需要预加载就别设那个开关；设了开关的技能只能靠用户斜杠触发，别在子代理里指望它。→ **提升层**：可复用 Skill（frontmatter 语义）/ 工具（上下文预算）。
+- **判非**：r1141B 讲 `allowed-tools` 的回合级授权，本条讲 `skills` 预加载的池与上限；compressor 的 `disable-model-invocation` 条目讲可见性三开关（KB:634/2412），本条讲它与预加载的互斥后果，重叠 <40%。

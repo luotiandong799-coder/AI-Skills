@@ -1457,3 +1457,10 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★默认路由不是"一人一会话"，而是按会话类型分**：什么都不配时，私聊共用该 agent 的主会话（连续性好、上下文不断），每个群聊单独一个会话（互不污染、各自有边界）；群内默认还要 `requireMention: true` 才响应，触发词集中在 `messages.groupChat.mentionPatterns`。→ 判据：**先按"信息该不该互相看见"分会话，再按人分**——私聊共享能省重复交代，群聊隔离能防串台与上下文互相稀释；多代理时同理，隔离单位是"会话边界"不是"人数"。**提升层**：工作流（会话路由）。
 - **★群聊默认要 @ 才响应，是成本与噪声的双重护栏**：不配允许列表时先锁 `allowFrom`，群组再叠 `requireMention`。→ 判据：**接入群聊的第一件事是把"什么时候该说话"写成显式条件**，否则每条消息都触发一次全量上下文（与 r1142C 的空闲成本同源）。**提升层**：工具（触发器治理）。
 - **判非**：与既有"子 Agent 会话级状态 own session"（compressor SKILL:3615）分工——那条讲子代理状态回传，本条讲人类频道到会话的默认映射，重叠 <25%。
+
+## r1144A · 子代理的 worktree 隔离从默认分支拉、不是父会话 HEAD；嵌套深度默认 3 层、到顶后非 fork 子代理被收回 Agent 工具（来源：Claude Code《Create custom subagents》2026-12-07 实拉；逐串命中 `branches from your default branch rather than the parent session's HEAD` / `up to three layers below the main conversation` / `withholds the Agent tool`）
+
+- **★`isolation: worktree` 给的是"默认分支的干净副本"，不是"你现在这棵树"**：官方明确这个临时 worktree **从默认分支创建，而不是父会话的 HEAD**，所以父会话里未提交的改动、当前分支上没合并的提交，子代理都看不到；子代理若没产生改动，Claude Code 会把 worktree 删掉。→ 判据：**worktree 隔离可以当"并行安全"，不能当"继承现场"**——需要子代理看到当前改动，就先提交或打 patch 再委派，否则它会在旧代码上给出"验证通过"。**提升层**：工具（隔离语义）。
+- **★嵌套子代理默认只到主会话下 3 层，到顶不是报错而是"收回工具"**：默认允许子代理再开子代理，深度上限 **3 层**；到限后 Claude Code **从每个子代理的工具表里拿掉 `Agent`**（fork 例外，保留但调用直接报错），迫使它自己把活干完、只回一份摘要。要改就设 `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`（如 `"2"` 表示只允许再委托一层）。→ 判据：**深度上限是"工具可见性"实现的，不是运行时拒绝**——设计多层委派时按"到顶即叶子"排任务，别指望第 4 层还能转包。**提升层**：工作流（委派拓扑）/ 工具（深度配置）。
+- **口径修正**：早前条目引 Anthropic 博客记"嵌套深度 cap 5"（compressor KB:10133），官方产品文档 2026-12-07 实拉为**主会话下 3 层且可配**；以产品文档为准，旧值仅作历史记录。
+- **判非**：既有 worktree 条目讲 OpenClaw 的容量驱逐与租约（KB:22465），本条讲子代理隔离的基线分支；嵌套深度条与 compressor 的"按需触发"分工——那条讲 description 加载，本条讲层级上限的实现方式，重叠 <30%。

@@ -26125,3 +26125,9 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★评审分两段过，顺序不能反**：先查"是否符合规格"（spec compliance），再查"代码质量"；质量问题不通过就阻塞推进，而不是记一笔待办。→ 判据：**先对错后好坏**——先做质量评审会在一个本就不该存在的实现上打磨；两段分开也让评审意见可归因。**提升层**：工作流（评审）。
 - **★执行期不逐任务请示，只有四类停点**：计划一旦批准就连续执行，不问"要不要继续"、不发进度总结；只有冲突/歧义、计划缺陷、需要突破上限、全部完成才停，其余自行裁决并留痕。→ 判据：**把"停下来问"限定成例外**——高频请示会把并行收益吃光；代价是必须把"裁决依据=规格优先于计划"写进指令。**提升层**：可复用 Skill（执行纪律）。
 - **判非**：r928B 已落 task-reviewer 的评审视野与定级（评什么、怎么定级），本条讲粒度与停点（切多大、什么时候停），重叠 <35%。
+
+## r1144A · 按工具名挂的写入审计钩子有天生盲区：`Edit|Write` 漏 shell 写文件，`Bash` 也盖不住 PowerShell 工具（来源：Claude Code《Automate actions with hooks》2026-12-07 实拉；逐串命中 `If your hook must see every file change` / `also match Bash|PowerShell` / `git status --porcelain` / `FileChanged`）
+
+- **★"每次文件变更都要看到"的钩子，不能只匹配 `Edit|Write`**：matcher 过滤的是**工具名**，而模型还能用 shell 改写文件——官方原话 "Claude can also create or modify files by running shell commands"，只挂 `Edit|Write` 的 `PostToolUse` 会静默漏掉一批改动（格式没跑、合规扫描没扫，且没有任何报错）。三档补法按覆盖强度递进：① matcher 加 `Bash|PowerShell`，脚本用 `git status --porcelain` 列出已改与未跟踪文件（官方特别点明**只匹配 `Bash` 不够**，PowerShell 工具同样能写文件）；② 挂 `Stop` 钩子，每回合结束扫一次工作树——按回合兜底，代价是延迟到轮末；③ 用 `FileChanged` 事件，按"磁盘上该文件变了"触发，与谁写的无关。
+- **判据**：**审计/格式化的覆盖单位是"变更面"，不是"工具名"**——先枚举"还有哪些路径能写这个文件"（shell、MCP 工具、后台子代理），再决定挂哪一层；只写 `Edit|Write` 的钩子会把"我扫过了"变成假阴性。**提升层**：工具（matcher 组合）/ 工作流（按回合或按磁盘变化兜底）。
+- **判非**：r1133B 讲钩子的执行契约（stdout 默认不回流、退出码 2 才阻断、多钩并行无序、stop 钩自锁），本条讲**匹配面漏检**；r1143A 讲 checkpoint 只追踪编辑工具（回滚面），本条讲审计面，同源不同用，重叠 <40%。
