@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.77.0
+version: 3.78.0
 module: SI
 modules: SI,EI
 ---
@@ -506,3 +506,5 @@ modules: SI,EI
 ## r1145A · 工具级护栏有覆盖盲区：hosted 工具、内置执行工具、handoff、`Agent.as_tool()` 都不走 FunctionTool 护栏管线；审批场景的预检要开 `pre_approval_tool_input_guardrails`（来源：OpenAI Agents SDK《Guardrails》2026-12-07 实拉；逐串命中 `do not use this guardrail pipeline` / `pre_approval_tool_input_guardrails`）（全文见 references/knowledge-base.md）
 
 ## r1145B · 配置层的两条不对称：列表型权限跨层"只加不减"，限制性安全键却"更严者胜"；放行要等文件夹信任、限制立即生效（来源：Claude Code《Settings files and precedence》`code.claude.com/docs/en/settings` 2026-12-07 实拉；逐串命中 `Lists merge instead of overriding` / `Claude Code honors a stricter value from a lower level over a managed value` / `The key waits for trust` / `deny` and `ask` rules apply right away / `an allow rule there doesn't outrank an ask rule from a project or managed file`）（全文见 references/knowledge-base.md）
+
+## r1145C · MCP 的会话不能当认证：`MUST NOT` 用 session 认证、session ID 必须不可猜且绑用户、共享队列 + 可恢复流会把事件注入成工具面变更（来源：MCP《Security Best Practices》`modelcontextprotocol.io/specification/2025-06-18/basic/security_best_practices` 2026-12-07 实拉；逐串命中 `MCP Servers MUST NOT use sessions for authentication` / `<user_id>:<session_id>` / `Session Hijack Prompt Injection` / `notifications/tools/list_changed`）（全文见 references/knowledge-base.md）

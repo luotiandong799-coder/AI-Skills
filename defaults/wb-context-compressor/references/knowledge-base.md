@@ -11447,3 +11447,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★超预算时的降级顺序是"保身份、压描述、最后才省描述"，不是整表截断**：渲染块超过 `skills.limits.maxSkillsPromptChars` 时，先把尽可能多的技能**身份（name + location）**塞进**无描述的紧凑格式**；还有余量才用**缩短后的描述**；描述预算耗尽则**直接省略描述**。只有在发生紧凑化或列表截断时，提示里才会附一条指向 `openclaw skills check` 的说明。→ 判据：**"模型说没这个技能"要分三层查**——不在目录（未发现/不可见）、在目录但没描述（模型不知道何时用）、截断到只剩部分技能；**身份保住了不等于可用性保住**，所以描述必须写成"何时用"的可判别信号，否则降级时最先失效的正是选择性。**提升层**：上下文/可复用 Skill。
 
 - **★小窗口下还有一层"只压描述"的兜底，且不改正文与快照**：对上下文窗口很小的嵌入式运行时，会在已准入的目录里进一步缩短描述，但**保留每个已准入技能的 name、location 与加载提示**，即使这些内容本身已超出描述预算；**完整技能指令与已保存快照不变**，Code Mode 仍能读到每个已准入技能。→ 判据：**"目录缩水"与"技能消失"是两件事**——前者是可发现性降级，后者才是配置/准入问题；排障顺序应是先看准入（allowlist/依赖），再看目录预算，最后才怀疑正文。**提升层**：工具/工作流。
+
+## r1145C 子代理的成本与窗口归属：fork 共享父缓存、非 fork 独立缓存；窗口随自身模型；后台工具面静默裁剪（来源：Claude Code《Create custom subagents》`code.claude.com/docs/en/sub-agents`，2026-12-07 实拉；逐串命中 `Because a fork's system prompt and tool definitions are identical to the parent, its first request reuses the parent's prompt cache` / `Separate cache` / `a subagent's context window is sized by its own model, not the parent's` / `Delegating to a model with a smaller window gives that subagent the smaller window` / `The removal reports no error unless it leaves the tools list resolving to nothing`）
+
+- **★缓存归属：fork 复用父的 prompt cache，普通子代理是独立 cache**：fork 的系统提示与工具定义与父对话完全一致，所以**首次请求就能命中父的前缀缓存**；非 fork 子代理有自己的系统提示与工具定义，表格里明确写 **Prompt cache = Separate cache**。→ 判据：**"派子代理很便宜"只在 fork 模式下成立**——普通子代理每次都是冷前缀，首轮全价；需要大量短任务时优先 fork，需要不同系统提示/工具面时才用非 fork，并预期额外缓存成本。与既有"fork 回滚边界"分工：那条管哪些改动能回滚，本条管**成本从哪来**。**提升层**：工作流（成本）/ 上下文。
+
+- **★窗口归属：子代理的上下文窗口由它自己的模型决定，不继承父窗口**：官方原文——"a subagent's context window is sized by its own model, not the parent's"，把任务委派给窗口更小的模型，该子代理就**只有那个小窗口**。→ 判据：**"父会话能装下"不代表"子代理能装下"**——把大文件、长日志整包丢给跑在小窗口模型上的子代理（常见于为省钱指定 haiku 类模型）会中途溢出；派活前先按目标模型窗口核算输入，必要时在委派消息里限定读取范围。**提升层**：工作流（委派预算）/ 上下文。
+
+- **★后台子代理的工具面是"静默裁剪"，不是继承全集**：前台子代理继承主会话工具后过两道滤网；**后台运行的子代理（默认形态）只保留一份固定白名单**（Read/Grep/Glob/LSP/Bash/PowerShell/Edit/Write/NotebookEdit/WebFetch/WebSearch/TodoWrite/Skill/ToolSearch/Monitor/TaskStop/SendMessage/Artifact 等）加**全部 MCP 工具**，其余内置工具被移除且**不报错**——只有 `tools` 列表**全部解析为空**时才会拒绝启动并报出未解析项。→ 判据：**"后台跑着跑着不会用某个工具了"先查是否被裁**，别怀疑模型能力；需要某个非白名单工具时改成前台运行，或在定义里把关键工具写进 `tools` 并确认它仍在白名单内。**提升层**：工具/工作流。

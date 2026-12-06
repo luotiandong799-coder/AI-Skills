@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.2.0
+version: 4.3.0
 module: CI
 modules: CI
 ---
@@ -5650,3 +5650,5 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 ## r1145A · 指令文件"只加载开头"有两级上限：按需文件按窗口给 40,000 / 200,000 / 150,000 字符，根 `CLAUDE.md` 超 4 MiB **整份不加载**；诊断"指令没生效"先查这三条（来源：Claude Code《How Claude remembers your project》2026-12-07 实拉；逐串命中 `40,000 characters` / `200,000 characters` / `skips a file over 4 MiB`）（全文见 references/knowledge-base.md）
 
 ## r1145B · 技能目录的常驻成本可算：约 97 字符/技能（≈24 token）再叠字段长；超预算按"先保 name+location、再压描述、最后省描述"三级降级（来源：OpenClaw《Skills》`docs.openclaw.ai/tools/skills` 2026-12-07 实拉；逐串命中 `~97 characters + your name, description, and location field lengths` / `97 chars ≈ 24 tokens per skill` / `first preserves as many skill identities (name and location)` / `descriptions are omitted`）（全文见 references/knowledge-base.md）
+
+## r1145C · 子代理的成本与窗口归属：fork 共享父缓存、非 fork 独立缓存，窗口随其自身模型而非父窗口；后台子代理工具面被静默裁剪（来源：Claude Code《Create custom subagents》`code.claude.com/docs/en/sub-agents` 2026-12-07 实拉；逐串命中 `reuses the parent's prompt cache` / `Separate cache` / `sized by its own model, not the parent's` / `The removal reports no error unless it leaves the tools list resolving to nothing`）（全文见 references/knowledge-base.md）

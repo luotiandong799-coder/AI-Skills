@@ -1486,3 +1486,11 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★OAuth 凭据只发往 HTTPS 或本机回环的 token endpoint，局域网 `http://` 直接登录失败**：规则是"HTTPS，或 `localhost` / `127.0.0.1` / `::1`"，**其余任何 `http://` 的 token endpoint 都拒绝发送凭据**——包括你自家局域网里那台设备的地址。→ 判据：**内网自建 MCP 的 OAuth 想跑通，必须给它配 TLS 或走本机回环转发**；"浏览器能打开"不代表"能登录"，因为拦的是发凭据那一步而不是连通性。**提升层**：安全/工具。
 
 - **`managedMcpServers` 压过所有作用域**：普通同名冲突的优先级是 Local > Project > User > Plugin 提供的 server > claude.ai connectors，**整条 server 条目取胜、字段不跨作用域合并**；但组织通过 managed 设置下发的 `managedMcpServers` **排在这全部之上**，重复时连的是组织那份（需 v2.1.259+）。→ 判据：**排障时先问"有没有组织下发"**——本地怎么改都改不动时，往上找 managed 层，而不是继续在 `.mcp.json` 里试。**提升层**：治理/工具。
+
+## r1145C 子代理持久记忆不是"一个目录"，是"一组被自动扩权的工具"（来源：Claude Code《Create custom subagents · Enable persistent memory》`code.claude.com/docs/en/sub-agents`，2026-12-07 实拉；逐串命中 `the memory field has no effect and the subagent launches without the memory instructions or the memory tool access` / `Claude Code adds Read, Write, and Edit to the subagent's tools, and they work outside the memory directory too` / `To remove one, list it in disallowedTools`）
+
+- **★记忆目录不是权限边界：开了 `memory`，子代理就多拿 Read/Write/Edit 三个全功能工具**：官方明确"Claude Code adds Read, Write, and Edit to the subagent's tools, **and they work outside the memory directory too**"——这三个工具并不被限制在 `agent-memory/<name>/` 内。要收，只能把对应工具写进 `disallowedTools`（但那样连记忆本身也写不了）。→ 判据：**"我只给了它一个记忆目录"是错觉**——想让它能记又不能改仓库，实际没有细粒度开关，只能二选一：要么不给 memory 字段，要么接受它具备写全盘的能力并用别的层（权限规则/工作区隔离）兜。**提升层**：安全/治理。
+
+- **★`memory` 字段受 auto memory 总开关联动，关了就整体失效且不报错**：用 `autoMemoryEnabled` 设置或 `CLAUDE_CODE_DISABLE_AUTO_MEMORY` 关掉自动记忆后，"the `memory` field has no effect and the subagent launches without the memory instructions or the memory tool access"——**既没有记忆指令，也没有记忆工具**。→ 判据：**"子代理怎么不记东西了"先查总开关**，而不是改它的 markdown；反过来，团队若为了省上下文关了 auto memory，所有依赖 `memory` 的子代理会静默降级成无记忆版本。**提升层**：工具/工作流。
+
+- **★"共享记忆"共享的是目录，不是上下文**：三档 `user`（`~/.claude/agent-memory/<name>/`）/`project`（`.claude/agent-memory/<name>/`，随仓库共享）/`local`（`.claude/agent-memory-local/<name>/`，不入库）决定的是**文件放哪、谁能看到**；官方推荐 `project` 作默认，理由是知识可随版本控制共享。读入侧仍有既有的行数/体积上限（r1138B 已记录），即每个子代理各自截断注入，**不会因为同目录就共享同一份理解**。→ 判据：**换 scope 只改"谁能看见"，不改"能看见多少"**——想让多个子代理对同一结论一致，得把结论写成开头可命中的短句/索引，而不是指望它们读全同一份长记忆。**提升层**：工作流/可复用 Skill。

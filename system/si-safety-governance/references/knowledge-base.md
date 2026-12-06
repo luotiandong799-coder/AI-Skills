@@ -809,3 +809,11 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★本地 `allow` 压不过项目或组织的 `ask`；`allow` 只在本地文件"未被 git 跟踪"时才跳过信任**：官方两条限定——①你在权限弹窗选 "Yes, and don't ask again" 只会写进 `.claude/settings.local.json`，这条 `allow` **不会盖过**项目或 managed 文件里的 `ask`；②项目本地的 `allow` 规则在文件**保持未跟踪**时无需 trust 即生效，**一旦被 git 跟踪就要走 trust**（VS Code 扩展的批准卡还能选写入共享项目文件，从而改变所有人的规则；CLI 只写本地）。→ 判据：**"我点过不再询问，怎么还问"不是 bug**——先看是不是更高层有 `ask`，再看本地文件是否被误提交进 git。**提升层**：工具/安全。
 
 - **云会话读不到大多数本地配置，别把"本机能跑"当"云端同样能跑"**：云端线程里，仓库 `.claude/settings.json` 的**权限规则、hooks、`env` 一律不生效**；多仓库会话只读每个仓库的 `enabledPlugins` 与 `extraKnownMarketplaces`（且这两个键声明的市场与插件在云会话里仍不加载）；用户级与项目本地设置**不读**；设备上的 `managed-settings.json` / MDM 也到不了云会话，只有**服务端下发的 managed 设置**能到（自托管环境还会读 runner 镜像里的 managed 文件）。→ 判据：**给云端会话配策略，唯一可靠入口是服务端 managed 设置或环境配置**；拿本机 `settings.json` 验证过的权限行为，不能推断云端一致。**提升层**：治理/工作流。
+
+## r1145C MCP 会话的三条硬规则：会话不是认证、ID 必须不可猜且绑用户、共享队列是可注入面（来源：MCP《Security Best Practices》`modelcontextprotocol.io/specification/2025-06-18/basic/security_best_practices`，2026-12-07 实拉；逐串命中 `MCP Servers MUST NOT use sessions for authentication` / `MUST use secure, non-deterministic session IDs` / `key format like <user_id>:<session_id>` / `Session Hijack Prompt Injection` / `notifications/tools/list_changed` / `deliberately terminating the request before receiving the response could lead to it being resumed`）
+
+- **★会话不是认证：每个入站请求都要独立验授权**：规范原文是强制条款——"MCP servers that implement authorization **MUST** verify all inbound requests. MCP Servers **MUST NOT** use sessions for authentication."→ 判据：**"他有 session ID 所以放行"就是漏洞本身**；session 只做关联/续传，身份与权限必须每次从 token 推导。自查问法：把别人的 session ID 拿来直接打工具，会不会过？**提升层**：治理/工具（接入评审）。
+
+- **★session ID 必须不可预测，并建议绑定用户身份**：要求用安全随机数生成（UUID 级），避免可猜或顺序 ID；建议轮换/过期；**存储或传输 session 相关数据（尤其进共享队列）时，用 `user_id:session_id` 这种键**，其中 `user_id` 来自已验证的 token 而不是客户端自报——这样即使 ID 被猜中，也无法冒充另一个用户。→ 判据：**只校验"ID 存在"不校验"ID 属于谁"**，等于把越权做成了一个查表动作；多租户/共享队列场景必须把用户维度拼进键。**提升层**：工具/治理。
+
+- **★共享队列 + 可恢复流 = 事件注入通道，最终能改工具面**：规范给出的攻击链是——客户端连 Server A 拿到 session ID；攻击者拿到同一 ID 后向 **Server B** 发恶意事件；B 把事件按 session ID 塞进**共享队列**；A 用同一 ID 轮询取出，作为异步/恢复响应回给客户端，客户端就执行了恶意载荷。规范还点名两种放大方式：**故意在收到响应前断开**可让请求被原客户端通过 GET 的 SSE **恢复**；若服务端会因 `notifications/tools/list_changed` 类事件改变可用工具，**客户端可能拿到自己并不知道已被启用的工具**。→ 判据：**"异步/断线重连"不是纯体验优化，是攻击面**——多实例部署时不要共用一张按 session ID 索引的事件表；恢复流要绑定同一已认证主体，工具清单变更要能对账（谁改的、改了什么）。**提升层**：安全/架构。
