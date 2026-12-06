@@ -765,3 +765,16 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★技能授权是"回合级"的，不是会话级**：`allowed-tools` 的免问授权在你发下一条消息后就清除；要整会话放行得写进权限设置。`disallowed-tools` 同理，只在该技能活跃期间摘掉工具，下一条消息恢复。→ 判据：**别指望"用一次技能"换来长期免问**；反过来说，技能级禁令也不能当长期护栏，长期策略必须落到权限设置。**提升层**：工具。
 - **★`disable-model-invocation` 挡的不止自动触发**：它还阻止该技能被预载进子代理，也阻止它作为 session 级定时任务的 prompt 被执行——即"手动专用"是三道门一起关。→ 判据：**要人肉确认才跑的高危流程**（部署、删库、发版）用它锁死自动入口，而不是只在描述里写"请先确认"。**提升层**：可复用 Skill。
 - **判非**：`allowed-tools` 字段定义与 portable subset 已在 r?（compressor SKILL:592/675）落过；本条只取"提权面、回合级时效、三处联动"三点，字段语法不重复。1,536 截断与未知字段静默忽略已在 r315/r526 落，不重复。
+
+## r1143C · 沙箱的两层是独立开关：默认只挡写不挡读，代理只看"客户端自称的 hostname"（来源：Claude Code《Configure the sandboxed Bash tool》https://code.claude.com/docs/en/sandboxing 2026-12-07 实拉；逐串命中 `Most of the machine, including credential files such as ~/.ssh`、`does not terminate or inspect TLS`、`domain fronting`）
+
+- **★默认值反直觉：读几乎全开、写只开工作目录**：写入默认只允许工作目录 + 每用户临时目录 + 显式添加的目录，敏感路径默认拒写；而读默认覆盖"整台机器"，原文明确包含 `~/.ssh` 与 `~/.aws/credentials`——所以"开了沙箱"不等于"密钥看不见"，必须显式 `filesystem.denyRead` 或 `credentials` 才收紧。→ 判据：**评估一个沙箱先问"读边界默认是白名单还是黑名单"**；默认读全开的，禁止把凭据放在其可读路径下。→ 提升层：工具/工作流。
+- **★文件层与网络层是两把独立锁，缺一即失效**：原文结论句是"Effective sandboxing requires both filesystem and network isolation"——没有网络隔离，被污染的 agent 可以把 SSH key 外传；没有文件隔离，它可以给系统资源后门以换取网络访问。`filesystem.disabled=true` 会保留网络白名单，但沙箱内命令可写 shell 启动文件、`$PATH` 上的可执行文件、`~/.claude/settings.json`，**在下一次运行里给自己提权**。→ 判据：**放宽任一侧前，先检查另一侧的 allowWrite 路径或 allowedDomains 是否已经把限制抵消**；该键只接受 user/managed/`--settings`，项目设置无权关闭（防仓库自带降级）。→ 提升层：工具/工作流。
+- **★网络白名单不是内容过滤**：出网无直连，走本机代理按域名校验，但代理默认**不终止也不检查 TLS**，允许决定来自"客户端自己声明的 hostname"，因此存在 domain fronting 一类绕过路径（把 `github.com` 这种宽域名放进白名单尤其危险）；纯 `ssh`、多数数据库驱动、UDP/QUIC/ICMP 根本不读代理变量，直接出不去。`allowUnixSockets` 放 `/var/run/docker.sock` 等于把整机交出去；`allowAppleEvents`（macOS）会移除代码执行隔离，`enableWeakerNestedSandbox` 显著削弱安全。→ 判据：**域名白名单要写具体子域不写大域；需要强保证就上会终止 TLS 的自建代理**，别把"能连上"当成"看得到内容"。→ 提升层：工具/工作流。
+- **判非**：与既有"沙箱兜底但 hook 先于每步且 bypass 也生效"（KB:2554）分工——那条讲拦截面优先级，本条讲两层默认值与绕过面；与 agent-guild 的 OpenClaw docker 沙箱（KB:372/378，讲 `docker.binds` 穿透）工具不同、结论互补，重叠 <30%。
+
+## r1143C · 无人值守 `-p` 的信任缺口：未信任目录照跑项目 hooks 与 `.mcp.json`，且没有弹窗（来源：Claude Code《Run Claude Code programmatically》https://code.claude.com/docs/en/headless 2026-12-07 实拉；逐串命中 `even in a folder you've never trusted`、`no workspace trust dialog and no per-server approval prompt`、`--permission-prompts none`）
+
+- **★`-p` 不是"更安全的自动化模式"，它跳过了交互式信任流程**：不加 `--bare` 时，`-p` 会执行项目 `.claude/settings.json` 里的 hooks、连接 `.mcp.json` 里的 server，**即使这个目录从未被信任**，而且不显示 workspace trust 弹窗、不做逐 server 批准。→ 判据：**对陌生仓库跑无人值守任务，默认加 `--bare`（跳过 hooks/skills/commands/subagents/plugins/MCP/auto memory/CLAUDE.md 的自动发现）或显式 `--strict-mcp-config` 只加载指定配置**；`--bare` 仍读设置里的权限规则，但不再读 OAuth 凭据（需 API key）。→ 提升层：工具/工作流。
+- **★无人值守要选"拒绝"而不是"等待"**：`--permission-prompts none` 让"本会弹窗"的调用一律被拒，并告诉模型没人能批、不要重试，运行继续；不设它时，带 `canUseTool` 回调或 `--permission-prompt-tool` 的运行会**挂在等待**上直到超时。要长期生效写 `permissions.denyInsteadOfPrompting`。`--max-budget-usd` 到顶会停掉剩余后台工作而不是继续等。→ 判据：**任何定时/CI 运行都要显式声明"无人可批"的处置方向**，是拒是等必须写死。→ 提升层：工具/工作流。
+- **判非**：`-p` 管道模式、`--bare` 确定性、`--max-budget-usd`/`--max-turns` 双上限已在 r250B（exec KB:5143 一节）落过；本条只取"未信任目录仍执行 hooks/MCP 且无弹窗"与"拒绝而非等待"两点，属信任边界增量，重叠约 35%。

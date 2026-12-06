@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.168.0
+version: 1.169.0
 module: CI
 modules: CI
 ---
@@ -681,3 +681,5 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## r1142C · 空闲触发者清单与并行乘数：没人打字也在发全量上下文（来源：Claude Code《Manage costs effectively》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1142C · 缓存未命中要二分：`expected rebuild` ≠ 真 miss；`/clear` 免费、`/compact` 是请求（来源：同上）（全文见 references/knowledge-base.md）
+
+## r1143C · 插件按回合收"目录税"：未调用的技能描述也计上下文；治理手段是停用不是卸载（来源：Claude Code《Plugins overview》2026-12-07 实拉）（全文见 references/knowledge-base.md）

@@ -6673,3 +6673,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 
 - **★授权只活到"调用技能那一轮结束后的下一条消息"**：主对话里，技能声明的 `allowed-tools` 在该轮结束后、你发出下一条消息时清除。→ 判据：**把 `allowed-tools` 当"最小必要 + 短时"授权**——跨轮任务别指望它一路放行，需要长期权限就写 `permissions.allow` 并单独审计。**提升层**：工具（权限生命周期）/ 可复用 Skill。
 - **★白名单不是封闭集**：未列出的工具仍可按用户权限设置被调用。→ 判据：**"声明了 allowed-tools"不等于"只能调这些"**——它是免提示的加速通道，不是排他边界；真正的边界在权限系统，安全评审要看两处而不是只看技能清单。**提升层**：工具/工作流。
+
+## r1143C · 市场清单的三条硬规则：source 从市场根算、validate 过不代表能装、官方名被保留（来源：Claude Code《Create a marketplace》https://code.claude.com/docs/en/plugin-marketplaces 2026-12-07 实拉；逐串命中 `Path contains ".."`、`Source path does not exist`、`reserved for official Anthropic marketplaces`）
+
+- **★相对 source 的基准是"含 `.claude-plugin/` 的那层目录"，不是 `.claude-plugin/` 自身**：`marketplace.json` 需 `name`/`owner`/`plugins` 三个字段，每个 entry 需 `name` + `source`；`source` 写成 `"./plugins/foo"` 时基准是市场根，因此**不能用 `..` 往回退**——带 `..` 的路径会被 `claude plugin validate` 直接判 invalid。→ 判据：**写完 entry 先自问"这个点开头的路径相对谁"**，路径写错是新建市场最常见的失败原因。→ 提升层：可复用 Skill。
+- **★validate 只查静态结构，装不装得上要等 install**：目录不存在时 `validate` **能过**，`install` 才报 `Source path does not exist: <绝对路径>`；`github`/`git-subdir` 等远程源写错 repo 或 path 同样要到 install 才暴露；entry 的 `name` 还必须与插件 `plugin.json` 里的 `name` 一致。→ 判据：**发布前必须在本机走一遍"add marketplace → install → plugin list 看 enabled"闭环**，不能拿 validate 通过当发布验收。→ 提升层：工作流。
+- **★`claude-plugins-official`/`claude-code-plugins`/`claude-community` 这类名字只对 `github.com/anthropics/` 的仓库开放**，其他来源用同名会被拒（`The name '<name>' is reserved...`）；市场顶层 `name` 全局唯一（同一用户不能有两个同名市场），发布前要取一个别人不会撞的名字。另外：插件"以你的权限运行"，第三方市场与官方市场在信任上没有区别，只有名字层级能提示来源。→ 判据：**看到"官方"字样先核仓库归属**，名字不是信任凭证。→ 提升层：可复用 Skill。
+- **★本地相对源与托管市场是两种更新语义**：本地目录注册的市场直接读源文件，改完下次会话或 `/reload-plugins` 即生效、**不用升版本**；从托管市场安装的人拿的是插件缓存副本，必须**升版本**才会更新。子模块只在插件目录内才被 clone（放在插件目录外的子模块不会被拉）。→ 判据：**自己调试走本地源，给别人发布才谈版本号**；把"我这儿好了"当成"用户会更新"是发布期最常见的误判。→ 提升层：工作流。
+- **判非**：OpenClaw 的 `openclaw.plugin.json` 打包技能（exec KB:3700）只讲"插件可含技能目录"，本条讲市场清单结构、路径基准与发布验收，工具不同，重叠 <30%。
