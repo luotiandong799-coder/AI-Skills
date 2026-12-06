@@ -6562,3 +6562,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **frontmatter 的硬约束补充**：`name` 禁连续连字符（`pdf--processing` 非法）、必须与父目录同名、1–64 字符；`metadata` 是 **string→string 映射**（数字要加引号）；`compatibility` ≤ 500 字符且大多数技能不需要；`allowed-tools` 是空格分隔的预授权工具串（实验性）。
 - **校验**：`skills-ref validate ./my-skill` 检查 frontmatter 与命名规范；发布前跑一次比事后修便宜。
 - 提升层：可复用 Skill。
+
+## r1132B · 指令文本要"消融"而不是"增补"：三分归箱、能自动化就下沉、A/B/C 盲测、预注册删除线（来源：Sulat News 转 poteto《pruning AGENTS.md and skills》完整提示词，2026-12-06 一手实拉；逐串命中 `Audit all unstructured agent-facing text` / `Restates code or types (delete)` / `Mechanically enforceable` / `Irreducible judgment call` / `Run 3 fresh isolated replicates per condition` / `Pre-register a prune rule` / `separate judge model` / `which files were actually opened`）
+
+- **三分归箱**：把 AGENTS.md、skills、cursor rules、架构/规格 md 里的每条断言归入①复述代码或类型（直接删）②可机械执行（转成 linter / 编译检查 / 类型 / 测试，然后删正文）③不可还原的判断（唯一候选，且必须短）。→ 判据：**先做"可执行化"，再谈保留文字**；能写进 CI 的规则不该以散文形式常驻上下文。
+- **A/B/C 三条件、每条件 3 次隔离重复**：A＝完整现行指令/技能，B＝只留领域指令，C＝只留最小根指令（0 技能与额外文档）；三次跑在"只差被测文本"的干净 commit 上。→ 判据：**一次跑分不清噪声与效果**；条件之间只能差文本，不能差代码。
+- **预注册删除线，先写后跑**：开跑前定规则（例：除非大文本集的中位数比小文本集高 ≥2 分，否则删大集）。→ 判据：**跑完再定标准，等于给自己找理由保留**。
+- **盲评 + 泄漏审计**：评分只看盲化后的 diff 与产物（去掉分支名/SHA/备注），用独立 judge 模型加自动探针；同时核对转录里"哪些文件真被打开"，而不是只躺在系统提示里。→ 判据：**文件在提示里 ≠ 被用过**；从未被打开的文本是纯成本。
+- **提升层**：工作流（技能/指令治理）/ 可复用 Skill（消融审计脚本）。

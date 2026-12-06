@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.420.0
+version: 1.421.0
 agent_created: true
 module: EI
 modules: EI
@@ -492,3 +492,4 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 ## r1131B · Wait 四增量：服务器时间不受工作流时区影响、多 Wait 顺序恢复、默认无限等、suffix 不自动拼（来源：docs.n8n.io `Wait` 2026-12-06 r1131B 实拉；逐串命中 `n8n server time is always used` / `resume each Wait node sequentially` / `Limit Wait Time` / `won't automatically include this suffix`）（全文见 references/knowledge-base.md）
 ## r1131C · 定时触发隐变量：实例默认时区 America/New_York、cron 六段首位是秒、变量只在发布时求值、31 日在短月不触发（来源：docs.n8n.io `Schedule Trigger` 2026-12-06 r1131C 实拉；逐串命中 `America/New York` / `six asterisks` / `only get evaluated when the workflow is published` / `If a month doesn't have this day`）（全文见 references/knowledge-base.md）
 ## r1132A · 工具调用被打印成文本：只允许一次原生重发，识别不等于授权执行（来源：docs.openclaw.ai `concepts/agent-loop` 2026-12-06 r1132A 实拉；逐串命中 `prints a complete tool call as text` / `one native correction` / `visible failure`）（全文见 references/knowledge-base.md）
+## r1132B · 极简 harness 的实测边界：0.35K token + 单 bash + 自管上下文，只在前沿模型上赢（来源：microsoft/FreeHand 官方 README，2026-12-06 实拉；逐串命中 `about 200 words` / `5.1 points higher at 49% lower cost` / `With lower-tier models the order reverses`）（全文见 references/knowledge-base.md）
