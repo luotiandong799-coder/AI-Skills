@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.2.0
+version: 1.3.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -79,3 +79,15 @@ version: 1.2.0
 
 - **★"可再生"是逐文件的证明题，不是类别标签**：官方只允许三类缓存进自动清理，且每类都有逐文件证据——`__pycache__` 要求 `.py` 源仍在、并用隔离子进程只 `compile()`（不执行模块代码）重编，字节码哈希逐字节一致；babel 缓存要求 source map 的 `sourcesContent` 与磁盘源文件逐字节一致；npm 缓存只有在你提供同范围、哈希匹配的独立 `.tgz` 恢复包时才删 blob，无备份的 blob 只报告不动；其余 18 类一律 report-only，并附官方维护命令。→ 判据：**"这是缓存所以能删"是按名字下结论，而缓存与用户数据经常同名同路径**——证明链要落到"删了能从现存源重建出同一份字节"，证不出来就只能报告；与既有三灯模型的增量：🟢 灯的判据从"明确可再生"收紧为"**逐文件可复算**"，🟡/🔴 不变。→ **提升层**：工具（清理资格判定）/ 工作流（清垃圾三步）。触发词：逐文件证明、byte-for-byte、隔离子进程 compile、sourcesContent 比对、恢复包哈希、report-only、官方维护命令。
 - **★破坏性批处理先写意图日志再动手，异常后用回执恢复而不是按路径重删**：批次意图在改动源文件之前同步进 `journal.jsonl`；掉电或进程被杀后先 `receipt` 看状态、再 `recover` 把暂存文件放回，禁止凭路径重跑删除。删除走同卷 `0700` 暂存目录 + 原子 rename，被占用则由内核拒绝并放回。→ 判据：**"删到一半"是清理工具最危险的状态**——重跑会二次删掉已恢复的文件，不重跑又不知道删到哪；所以状态必须先落盘，动作必须可逆到最后一步。同时把 `.git`/`.ssh`/`.sessions`/`.Trash` 等受保护路径恒排除，符号链接、云占位、跨设备挂载、硬链接（`nlink != 1`）一律跳过：这些不是"少删一点"，而是删了会穿透到别处。→ **提升层**：工具（事务化删除）/ 工作流（异常恢复顺序）。触发词：journal.jsonl、write-ahead、receipt、recover、不按路径重删、暂存目录、受保护路径、nlink、云占位。
+
+## r1125C · 删了不等于释放：剪枝的四个盲区与"免疫记录"（来源：n8n《Execution data》`docs.n8n.io/hosting/scaling/execution-data/` + 《Executions environment variables》，2026-12-06 r1125C 实拉；逐串命中 `pruning first marks targets for deletion, and then later permanently removes them` / `the disk space of any pruned data isn't automatically freed up but rather reused` / `Annotated executions ... are never pruned`）
+
+1. **★剪枝是"标记→硬删"两段，且只回收逻辑空间，不回收物理文件**：n8n 默认软删（60 分钟一轮）+ 硬删（15 分钟一轮，另有 1 小时缓冲），但这些只对数据库"行"生效。SQLite 下被删数据的磁盘空间**不会自动归还**，只会被后续执行复用；要真正缩小文件，得开 `DB_SQLITE_VACUUM_ON_STARTUP` 或手动 `VACUUM`。判据：**"清理完成"的验收看磁盘占用，不看删除条数**。
+2. **★打过标/评分的记录永久免疫剪枝**：`Annotated executions (for example, executions with tags or ratings) are never pruned`——数量上限也删不掉它。判据：**排障时随手打的 tag 等于给这条记录上了"永久保留"**；临时标记要有回收动作，否则库里会积累一批谁也删不掉的旧记录。
+3. **★剪枝有两把尺，满足其一就删：age 或 count**：默认 `EXECUTIONS_DATA_MAX_AGE=336`（14 天）、`EXECUTIONS_DATA_PRUNE_MAX_COUNT=10000`。判据：**只想按时间保留时，必须同时把 count 调大或设 0**，否则量一冲高，14 天内的记录也会被"从旧到新"删掉。
+4. **★只剪"当前存储模式"里的二进制**：从 S3 切到 filesystem 后，剪枝只扫 filesystem，S3 里的旧对象成为孤儿。判据：**换过存储后端，就要单独做一次旧后端盘点**；把"已开剪枝"当成"全清"是常见误判。
+5. **★"留什么"由保存开关决定，且默认值与直觉相反**：`SAVE_ON_SUCCESS` 默认可关、`SAVE_ON_ERROR` 默认全留、`SAVE_ON_PROGRESS` 默认不存、`SAVE_MANUAL_EXECUTIONS` **默认存**。注意这与计费口径相反——手动执行不计配额，却默认落盘。判据：**省空间先关"成功执行"和"节点进度"，别关"错误执行"**；排查用的证据链在错误侧。
+6. **★"它突然不跑了"可能是自动停用**：`N8N_WORKFLOW_AUTODEACTIVATION_ENABLED` 开启后，连续 3 次崩溃执行会自动下线工作流。判据：**排障顺序先看工作流是否还 active，再看节点**；否则会在一个已停用的流程里找逻辑错误。
+
+**提升层**：工作流（保留策略与验收口径）/ 工具（VACUUM、存储后端盘点）。
+**判非**：仓库已有"可再生逐文件证明"（r1103B）与"删除同事务存档"（r981B），本条只补"平台剪枝的物理/逻辑差、免疫记录、两把尺"三层，重叠 <50%。
