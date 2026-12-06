@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.30.0
+version: 3.31.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1428,3 +1428,5 @@ version: 3.30.0
 ## r1139C · 工具撞名默认 `warn` 且只暴露 dispatch winner：跨来源工具加命名空间并把 `tool_name_collision_policy` 设为 `error`（来源：OpenAI Agents SDK《Running agents》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1140A · 错误按 kind 建表（max_turns / model_refusal / invalid_final_output）· handler 收运行快照、返回 final_output + include_in_history · 降级话术默认排除出历史，审计留、推理不带（来源：OpenAI Agents SDK《Run error handlers》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1140C · 待批状态与代码版本一起存（版本标记+按版本路由反序列化）· `RunContextWrapper.context` 会落盘、密钥别放 · 恢复要接回同一 session（来源：OpenAI Agents SDK《Human-in-the-loop》2026-12-06 实拉）（全文见 references/knowledge-base.md）

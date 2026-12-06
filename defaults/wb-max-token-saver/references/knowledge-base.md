@@ -1358,3 +1358,8 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - **★MCP server 的份额只计“消耗了它工具结果的请求”**；v2.1.222 之前，调用过一次之后所有后续请求都算给该 server，份额被系统性高估。→ 判据：跨版本比较 MCP 归因没有意义；老版本截图里的高份额可能只是统计口径 bug。
 - **★spinner 旁的 token 数是“本轮输出”而非“本轮成本”**：只含本轮生成的文本/工具调用/思考与前台子代理输出，不含输入、历史与上下文；每轮开始和压缩后重置。→ 判据：它涨得快说明“这轮写得多”，不说明“上下文变大了”；后者要看 `/usage` 的 session 块。
 - **提升层**：工具（指标口径）/ 工作流（用归因排序优化项）。与 r1135B 分工：那条管缓存 miss 的成因归账，本条管使用归因与推荐份额的读法。
+
+## r1140C · 用每步回调按"步距离"修剪记忆：只留最近两步的截图（来源：smolagents《Manage your agent's memory》https://huggingface.co/docs/smolagents/tutorials/memory 2026-12-06 实拉；逐串命中 `step_callbacks` / `previous_memory_step` / `observations_images` / `remove the images from ancient steps`）
+
+- **★修剪挂在每步回调上，按步号而不是按 token 估算**：`step_callbacks` 能拿到 `memory_step` 与 `agent`，在每步结束时直接改记忆；官方示例在产生新截图后，找到 `step_number <= latest_step - 2` 的旧 `ActionStep`，把其 `observations_images` 清空，只保留当前截图。→ 判据：**旧截图对下一步决策价值低、占的上下文却最大**；用"距当前几步"这种可预测规则裁，比每次估 token 更稳。**提升层**：工具/可复用 Skill（长任务上下文治理）。
+- **★只裁二进制观察，不裁文本动作与结论**：示例清的是 `observations_images`，`ActionStep` 的文本观察与工具调用记录保留。→ 判据：**裁上下文要按"信息半衰期"分层**——图像衰减最快，文本动作次之，结论不该裁；一刀切删整步会把"为什么这么做"一起删掉。**提升层**：工作流。

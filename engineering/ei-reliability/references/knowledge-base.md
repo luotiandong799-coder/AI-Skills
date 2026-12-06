@@ -1085,3 +1085,9 @@
 - **★错误处理器按 error kind 建表，不在业务代码里散落 try**：`RunErrorHandlers` 是以错误类型为键的映射，内置三类 `max_turns`（轮数耗尽）、`model_refusal`（模型拒答）、`invalid_final_output`（最终输出不合法）；同类错误走同一处理器。→ 判据：**先给失败分类，再谈兜底话术**——"轮数到了"和"模型拒绝"要给不同出口；一个 except 全接住，等于放弃了按类降级。**提升层**：工作流（失败分类）。
 - **★处理器拿到的是运行快照，返回的是"最终输出 + 是否入历史"**：`RunErrorData` 含 `input` / `new_items` / `history` / `output` / `raw_responses` / `last_agent`；`RunErrorHandlerResult` 返回 `final_output`，并用 `include_in_history`（默认 `True`）决定这段兜底答复是否写回会话历史。→ 判据：**失败处理要同时回答两个问题**——"给用户看什么"和"这段要不要留痕给下一轮模型看"。**提升层**：工作流/工具。
 - **★降级话术默认应当排除出历史**：把 `include_in_history=False` 用于"占位/抱歉/请重试"这类非事实输出；否则下一轮模型会把兜底话术当成已经发生的事实继续推理，错误被固化。→ 判据：**审计要留、推理不要带**——trace 里保留，模型上下文里剔除；两者不是同一个存储。**提升层**：工作流（历史卫生）。
+
+## r1140C · 待批状态要带代码版本标记；序列化上下文按数据对待（来源：OpenAI Agents SDK《Human-in-the-loop》https://openai.github.io/openai-agents-python/human_in_the_loop/ 2026-12-06 实拉；逐串命中 `store a version marker for your agent definitions or SDK alongside the serialized state` / `route deserialization to the matching code path` / `RunContextWrapper.context` persisted as data）
+
+- **★待批状态与代码版本必须一起存**：人工审批可能挂很久，期间模型、提示词、工具定义都会变；官方建议在序列化状态旁存一个 agent 定义/SDK 的版本标记，反序列化时按版本路由到匹配的代码路径，避免不兼容。→ 判据：**"能反序列化"不等于"语义还对"**——字段没变但工具签名/提示词变了，恢复出来的 run 会按旧假设继续跑；版本标记是恢复前的第一道闸。**提升层**：工作流（中断恢复）。
+- **★`RunContextWrapper.context` 会被当持久化数据写盘**：放进去的东西会随状态一起走；密钥、令牌除非明确要随状态迁移，否则不要放。→ 判据：**上下文对象不是内存黑board，是会被序列化的载荷**；设计时按"会不会落盘/跨机器"来分层，敏感值走引用而非值。**提升层**：工具（状态设计）。
+- **★恢复要接回同一个 session**：续跑时传同一个 session 实例，或传另一个指向相同 session ID 与同一后端存储的实例，恢复的这一轮才会追加到同一段历史；否则历史分叉。→ 判据：**中断恢复的正确性取决于"历史接得上"**，不只看 run 能不能继续。**提升层**：工作流。

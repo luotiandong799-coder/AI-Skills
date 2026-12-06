@@ -6663,3 +6663,8 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 
 - **★校验结果分三档，警告项就是"运行时会被静默 strip 的字段"**：`pass` / `pass with warnings` / `fail`；警告包括未知顶层字段（Claude Code 加载时会丢掉）、`name` 非 kebab-case、缺 `version`/`description`/`author`。→ 判据：**"校验通过"不等于"配置生效"**——警告项在运行时消失且不报错；发布流水线必须 `--strict` 把警告变失败，否则 CI 绿灯、线上字段缺失。**提升层**：可复用 Skill（打包门禁）。
 - **★失败项是结构性问题，不能靠重试绕过**：类型不匹配、路径缺失或**逃出 plugin root**、entry 内未知键都直接失败；MCP 条目另查 `${user_config.KEY}` 是否引用未声明选项、远端 `url` 是否为合法绝对地址（需 v2.1.281+）。→ 判据：**路径必须约束在包根内**，`../` 跳出包根的清单在安装前就该拒绝；MCP 变量先声明后引用，别指望运行时补。**提升层**：工具/可复用 Skill。
+
+## r1140C · 跨环境粘贴只带配置，不带依赖：粘贴成功≠可用（来源：Dify Docs《Orchestration Logic》https://docs.dify.ai/en/self-host/use-dify/build/orchestrate-node.md 2026-12-06 实拉；逐串命中 `its configuration moves with it` / `availability of anything that depends on the surrounding environment is re-evaluated at the destination` / `requires the Dify page to be served over HTTPS or accessed via a loopback address`）
+
+- **★配置随节点走，环境依赖在目标端重新判定**：粘贴时节点配置一起过去，但工作流级资源（变量）与工作区级资源（集成、知识库）的可用性要在目标环境重新评估。→ 判据：**复用单元的可移植性 = 配置 + 依赖清单**；粘贴成功只证明结构合法，不证明依赖能解析；迁移后必须逐项重绑变量/集成/知识库。**提升层**：可复用 Skill（可移植性）。
+- **★跨工作流/跨实例粘贴受浏览器安全约束**：页面必须走 HTTPS 或回环地址（localhost/127.0.0.1），否则粘贴不可用；跨 Dify 版本还可能有兼容问题。→ 判据：**"复制按钮在"不代表"跨环境能粘"**——先确认访问协议与版本，再谈复用；把环境前提写进复用说明，别让使用者自己踩。**提升层**：工具/可复用 Skill。
