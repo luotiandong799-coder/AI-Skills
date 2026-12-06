@@ -1451,3 +1451,9 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★team config 是运行时状态，不是配置文件**：`config.json` 存 session id、tmux pane id；手改或预写会在下次状态更新被覆盖；会话结束删 team config 目录，但任务列表目录保留（受 `cleanupPeriodDays` 管）。→ 判据：**别把自动生成的运行时状态当"可版本化的配置"**——要沉淀的是角色定义（subagent 定义），不是当前这次团队的成员表。**提升层**：可复用 Skill（角色定义）/ 工作流。
 - **判非**：与既有「Subagents vs Agent Teams 判据」（`wb-execute-discipline` KB:19081）分工——那条讲"什么时候该用团队"，本条讲"团队内部消息与状态的持久化语义"，重叠 <30%。
 
+
+## r1143A · 会话隔离按"频道形状"默认：私聊共用主会话，群聊各开一个（来源：OpenClaw《Docs》https://docs.openclaw.ai/ 2026-12-07 实拉；逐串命中 `DMs share the agent's main session, and each group chat gets its own session` / `requireMention` / `mentionPatterns`）
+
+- **★默认路由不是"一人一会话"，而是按会话类型分**：什么都不配时，私聊共用该 agent 的主会话（连续性好、上下文不断），每个群聊单独一个会话（互不污染、各自有边界）；群内默认还要 `requireMention: true` 才响应，触发词集中在 `messages.groupChat.mentionPatterns`。→ 判据：**先按"信息该不该互相看见"分会话，再按人分**——私聊共享能省重复交代，群聊隔离能防串台与上下文互相稀释；多代理时同理，隔离单位是"会话边界"不是"人数"。**提升层**：工作流（会话路由）。
+- **★群聊默认要 @ 才响应，是成本与噪声的双重护栏**：不配允许列表时先锁 `allowFrom`，群组再叠 `requireMention`。→ 判据：**接入群聊的第一件事是把"什么时候该说话"写成显式条件**，否则每条消息都触发一次全量上下文（与 r1142C 的空闲成本同源）。**提升层**：工具（触发器治理）。
+- **判非**：与既有"子 Agent 会话级状态 own session"（compressor SKILL:3615）分工——那条讲子代理状态回传，本条讲人类频道到会话的默认映射，重叠 <25%。
