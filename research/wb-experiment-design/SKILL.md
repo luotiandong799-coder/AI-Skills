@@ -7,7 +7,7 @@ description: >-
   样本不够就改设计或明确放弃，不做"跑着看"。不适用：纯统计推导教学、
   非随机对照的因果推断（走对应研究方法技能）。
 agent_created: true
-version: 1.1.0
+version: 1.2.0
 ---
 
 # wb-experiment-design（对照实验设计）
@@ -76,3 +76,18 @@ version: 1.1.0
 - **★工程修复不自动算研究贡献，novelty 在证据前只能写成假设**：兼容补丁、环境修复、bug fix 必须明确标注；文献对比、消融、公平比较证据不足时，只能写 candidate idea / novelty hypothesis / possible contribution，禁止 proved novelty / verified contribution / SOTA claim。→ 判据：**把"跑通了"包装成"提出了"是研究里最常见的虚高**；措辞分级让读者知道哪一层已有证据支持。**提升层**：模型（表述纪律）/ 可复用 Skill（写作闸门）。
 
 触发词：comparability report、scientific changelog、patches.md、verified partial blocked、engineering fix vs research contribution、novelty hypothesis。
+
+## r1129A · 读结果先过三道门：SRM → 稀释 → 方差缩减的适用边界
+
+来源：Statsig《Managing SRM》、Harness FDE《Sample ratio check》、Datadog《Experiment Diagnostics》、Microsoft ExP《Patterns of Trustworthy Experimentation: Post-Experiment Stage》、Wayfair 工程博客《When Assigned Isn't Exposed》、Spotify Confidence《Variance Reduction (CUPED)》、PostHog《CUPED》、arXiv 2401.04062（ShareChat 比值指标方差缩减）、arXiv 1512.04922（Johari/Pekelis/Walsh, always-valid inference），2026-12-06 r1129A 逐站实拉。
+
+1. **★SRM 是体温计，不是病；阈值必须比 0.05 严一个量级**：检测用卡方拟合优度（观测 vs 配置比例），Harness FME 与 Datadog 都取 **p<0.001** 才报——理由是这条检查**每次计算都跑、不是顺序有效的**，用 0.05 会天天假阳性。判据：**评级卡出现 SRM 就等于"分组不再可比"**，lift 与置信区间一律不得用于决策，先定位再决定重跑或剔除该细分。→ **提升层**：工作流（结果可信度门禁）。
+2. **★SRM 不只在总分层面，单个率指标的"分母"也会 SRM**：微软 ExP 的例子——A/B 里某个率指标的分母本身被处理显著改变（如参与度上升带来更多首页加载），于是"每会话点击"和"每用户点击"给出方向相反甚至互相矛盾的结论。做法：**给分母单独立一个指标先测它有没有显著移动；然后在"分母未显著移动"的指标里选分母最细的那个**（例子里选 Clicks/Session）。→ 判据：**率指标动了，先问是分子动了还是分母动了**。→ **提升层**：模型（指标构造）/ 工作流。
+3. **★触发分析的触发条件必须"反事实"可判，且稀释公式分两种指标**：触发条件要有 **100% 召回 + 高精确**，控制组也要能算出"若在处理组会不会触发"；两条自检——**触发子集本身再做一次 SRM 检查**、**触发补集看起来像 A/A**（顶层指标应持平）。稀释：**计数型指标**（如每用户会话数）≈ 触发率 × 触发组相对提升；**率/比值型不能乘**（无可加性），要用"未触发人群的指标值 + 触发率"作协变量做方差缩减（Deng & Hu）。Wayfair 实例：全量 **4.2M/臂、触发率 34%、加购率 −0.01%（不显著）**；触发组 **1.4M/臂、+0.20% 显著**，34%×0.20%≈0.07% 与全量近零吻合。→ 判据：**"全量没效果"可能只是问错了人群**；但对外报的仍必须是稀释后的整体效应。→ **提升层**：工作流（读数路径）/ 可复用 Skill。
+4. **★CUPED 只有一个合法性条件：协变量必须早于曝光、且不被处理影响**：用暴露前数据回归调整，方差降幅上限是 **1−ρ²**；回看窗口是超参（PostHog 默认 **14 天，可设 1–30 天**），窗口越长分析越贵。PostHog 明确 CUPED **不作用于比值与留存指标**（会自动跳过）。→ 判据：**"开了 CUPED"不等于"每个指标都被调整了"**；先确认该指标在支持列表里，再解释置信区间为何变窄。→ **提升层**：工具（平台能力边界）。
+5. **★方差降了不等于灵敏度升了：比值指标上朴素 CUPED 可能反向**：ShareChat 13 组已知结论的 A/B（1.6–3.5M 用户/变体）上，纯"实验前指标"作协变量的 CUPED **方差降 72%，但只有 15% 的实验 p 值下降**——因为协变量把 ATE 估计带偏了；改用 **GBDT 预测值**作协变量：方差只降 46%，**77% 的实验 p 值下降**，中位 z 提升 1.19（≈ 少 30% 数据），A/A 上 type-I 4.8%；两者全塞进去只有 31%。→ 判据：**"方差缩减率"是中间量，验收看"同显著性下省了多少样本"与 A/A 的 type-I**；协变量不是越多越好。→ **提升层**：模型（估计量选择）。
+6. **提前看有两条合法路线，别混用**：**组序贯（alpha-spending）**要求**事先定好看几次**（如 4 次 interim），按 O'Brien-Fleming 等分配 α；**always-valid p 值（mSPRT）**才允许**任意数据依赖的停止时刻**仍控制 type-I，代价是样本需求略增。→ 判据：**"边跑边看、看到显著就停"若没声明 interim 次数，两条都不算**，得到的是被抬高的假阳性。→ **提升层**：模型（推断框架）。
+
+判非：本章只补"结果可信度三闸 + 估计量边界"，与既有"样本量/时长/多变体/提前看的代价"重叠 <40%（原 §6 只提"用顺序检验"，未区分组序贯与 always-valid 的合法停止条件）。
+
+触发词：SRM、sample ratio mismatch、卡方 0.001、metric SRM、分母移动、triggered analysis、触发率、稀释、dilution、counterfactual trigger、CUPED、pre-exposure covariate、lookback window、1−ρ²、GBDT covariate、always-valid p-value、mSPRT、alpha spending、interim analysis。
