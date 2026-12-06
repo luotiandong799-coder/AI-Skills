@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.22.0
+version: 3.23.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1410,3 +1410,5 @@ version: 3.22.0
 ## r1130B · 批处理的失败三策略改的是输出契约：保位补 null 还是丢元素（来源：docs.dify.ai/en/guides/workflow/node/iteration 2026-12-06 r1130B 实拉；逐串命中 `Continue on Error` / `outputting null for failed elements` / `Remove Failed Results` / `Up to 10 items processed simultaneously` / `index[number]`）（全文见 references/knowledge-base.md）
 ## r1131B · 循环 `done` 攒完才交、`loop` 逐批；`noItemsLeft` 判余量；Reset 必须配终止条件（来源：docs.n8n.io `Loop Over Items` 2026-12-06 r1131B 实拉；逐串命中 `combines all of the processed data` / `noItemsLeft` / `currentRunIndex` / `infinite loop`）（全文见 references/knowledge-base.md）
 ## r1131B · 跨执行去重：三种保留判据、History Size 默认 10,000、Node/Workflow 作用域决定共享面（来源：docs.n8n.io `Remove Duplicates` 2026-12-06 r1131B 实拉；逐串命中 `Remove Items Processed in Previous Executions` / `Value Is Higher than Any Previous Value` / `History Size` / `10,000 items` / `Clear Deduplication History`）（全文见 references/knowledge-base.md）
+## r1132A · 工具失败后的续跑门槛：要有"执行从未开始"的宿主证据，有副作用嫌疑一律阻止（来源：docs.openclaw.ai `concepts/agent-loop` 2026-12-06 r1132A 实拉；逐串命中 `host evidence that execution never started` / `Failures that may have caused side effects` / `does not replay the original task`）（全文见 references/knowledge-base.md）
+## r1132A · 键值存储边界：单次查询 1,024 条、超了 426、`clear()` 测试时也不可逆、`set(key,"")` 保键（来源：pipedream.com/docs `code/nodejs/using-data-stores` 2026-12-06 r1132A 实拉；逐串命中 `1,024 records` / `426 error` / `irreversible change` / `retain the key`）（全文见 references/knowledge-base.md）

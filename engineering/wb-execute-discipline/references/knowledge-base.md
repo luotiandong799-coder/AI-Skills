@@ -26012,3 +26012,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **按月触发遇到不存在的日子直接不触发**：`Trigger at Day of Month = 31` 在 2 月、4 月等没有 31 日的月份**整月不跑**，不是顺延到月末。要"月末"就得用 cron 的 `L` 语义或在流程里补。
 - **必须发布**：Schedule 触发的流程只保存不发布不会按计划跑。
 - 提升层：工作流。
+
+## r1132A · 工具调用被"打印成文本"时：只允许一次原生重发，识别不等于授权执行（来源：docs.openclaw.ai `/concepts/agent-loop` 2026-12-06 r1132A 实拉；逐串命中 `prints a complete tool call as text` / `one native correction` / `does not authorize executing a deferred call as text` / `a repeated text call produces a visible failure` / `dispatch_action`）
+
+- **现象与边界**：模型不通过工具接口，而是把完整工具调用（函数名 + 参数）写进回复正文。平台可以识别这段文本，但**识别 ≠ 授权执行**；原文明确"识别并不授权把 deferred call 当文本执行"。
+- **纠正只给一次**：在重放安全时，允许请求**一次**原生纠正——要求模型改用原生工具接口重新发出；重复出现文本调用必须产生**可见失败**（visible failure），不能把"看起来调用成功"记成执行成功。
+- **判据**：日志里出现"工具调用文字"而没有 tool 事件，就等于执行没发生；任何"看到文本就直接执行"的实现，等于给间接注入开了一个长得像工具的入口。
+- 提升层：工具（调用通道唯一）/ 输出校验（失败必须显式）。

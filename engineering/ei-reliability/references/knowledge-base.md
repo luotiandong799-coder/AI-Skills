@@ -950,3 +950,18 @@
 - **作用域决定共享面**：`Scope=Node`（默认）各节点独立历史，清历史不影响别人；`Scope=Workflow` 同工作流内所有 workflow 作用域节点共享一份。混用两种作用域会出现"同一个键在两个节点里判重结果不同"。
 - **`Clear Deduplication History` 只清历史库，不动当前输入**——排查"为什么这条被吞了"时先看历史，而不是看数据。
 - 提升层：工作流。
+
+## r1132A · 失败后能否续跑，取决于"执行是否真的没开始"有没有宿主证据（来源：docs.openclaw.ai `/concepts/agent-loop` 2026-12-06 r1132A 实拉；逐串命中 `host evidence that execution never started` / `Failures that may have caused side effects` / `unfinished tools` / `does not replay the original task or increase the retry budget`）
+
+- **可以续的唯一形态**：工具调用在**派发前**就被拒（如参数不合 schema），并且此前每个失败都带有"执行从未开始"的**宿主证据**、其结果已经排在本次拒绝响应之前 → 才允许从当前 transcript 继续一次。
+- **一律阻止续跑**：可能已产生副作用的失败、未完成的工具、异步未结算的工作。宁可停下来让人看，也不假定"应该没执行"。
+- **续跑的语义**：不重放原任务、**不增加重试预算**；是从已落定的位置继续，不是"再来一遍"。
+- **判据**：判定"没执行"必须靠宿主侧证据（派发前拒绝、无写入回执、无网络写出），模型自述"我没做"不算证据。与 §溢出恢复（不重放已完成动作）的区别：那条管上下文溢出后从哪继续，本条管**工具失败后有没有资格继续**。
+- 提升层：工作流（恢复边界）/ 可复用 Skill（重试的前置证据清单）。
+
+## r1132A · 键值存储三条硬边界：单次查询 1,024 条、超了 426、`clear()` 在构建器里也不可逆（来源：pipedream.com/docs `code/nodejs/using-data-stores` 2026-12-06 r1132A 实拉；逐串命中 `1,024 records` / `426 error` / `irreversible change, even when testing code in the workflow builder` / `retain the key` / `this.data.set('myKey','')`）
+
+- **查询有硬顶且是报错不是截断**：`entries()` / `keys()` 单次最多取 **1,024** 条，键数超过时直接返回 **426**。要把 store 当表扫，必须自己按 key 前缀分段，不能指望它自动分页。
+- **`clear()` 不可逆，测试模式也一样**：官方原文"即使在工作流构建器里测试代码，这也是不可逆变更"——在构建器里点一次测试，清的就是线上同一份数据。
+- **`set(key, '')` 是删值保键**：值清空但键仍在，`has(key)` 依旧返回 true。做幂等/去重时，"值为空"和"键不存在"必须分成两种状态判。
+- **判据**：拿 store 当幂等表/去重表前先估算键空间是否会破 1,024；把测试指向生产 store 是最常见的数据事故来源。提升层：工具（存储边界）/ 工作流（幂等表设计）。

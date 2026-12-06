@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.189.0
+version: 1.190.0
 module: VI
 modules: VI
 ---
@@ -567,3 +567,4 @@ modules: VI
 Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。多 agent trace、span 层级、handoff span、trace_include_sensitive_data、脱敏先于导出、flush_traces、group_id。、pass^k、MAST 十四类失败、三类失配、里程碑 KPI、拓扑对比、agent-as-a-judge、协调开销预算、委派环
 ## r1130C · 结构化抽取把失败当数据返回：`__is_success=0` + `__reason`，不抛异常（来源：docs.dify.ai/en/guides/workflow/node/parameter-extractor 2026-12-06 r1130C 实拉；逐串命中 `__is_success` / `__reason` / `Function Call/Tool Call` / `Prompt-based`）（全文见 references/knowledge-base.md）
 ## r1131B · Agent 输出面即评测面：迭代数/成功状态/推理轨迹/工具日志；手填工具参数会被钉成固定配置（来源：docs.dify.ai `workflow/node/agent` 2026-12-06 r1131B 实拉；逐串命中 `Reasoning Trace` / `Iteration Count` / `Success Status` / `Agent Logs` / `auto: false`）（全文见 references/knowledge-base.md）
+## r1132A · 工具评测三口径：任务多跳、验证器不过严、冗余调用计入指标（来源：anthropic.com/engineering/writing-tools-for-agents 2026-12-06 r1132A 实拉；逐串命中 `multiple tool calls—potentially dozens` / `Avoid overly strict verifiers` / `the total number of tool calls`）（全文见 references/knowledge-base.md）
