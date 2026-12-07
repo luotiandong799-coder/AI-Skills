@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.446.0
+version: 1.447.0
 module: KI
 modules: KI
 ---
@@ -1461,3 +1461,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★换 agent 只换两处**：从编码 agent 到客服 agent，"变的**主要是** instructions 和 tools"。所以新需求先判型：**是新骨架，还是同一骨架换 instructions+tools**；后者不该重写代码，只该写提示与工具白名单。
 - **★记忆要设计成"问一次即存"**：首次运行时询问用户偏好并落盘，后续运行直接复用，避免每轮重复问；写入时机属于骨架，不属于某条提示。
 - **★判据**：接到"再做一个 agent"的需求，先答这三问——骨架复用吗、instructions 写什么、tools 白名单有哪些；三问答不全，说明还在拼提示词而不是在做 agent。**提升层**：可复用 Skill（骨架模板）/ 工作流（新 agent 的落地顺序）。
+
+## r1159A-2 · 技能热更新的三条边界（来源：docs.claude.com/en/docs/claude-code/skills 2026-12 r1159A 实拉；逐串命中 `Adding, editing, or removing a skill under ~/.claude/skills/, the project .claude/skills/ ... takes effect within the current session without restarting` / `Creating a top-level skills directory that did not exist when the session started requires restarting` / `Claude Code automatically discovers skills from nested .claude/skills/ directories` / `.claude/skills/ within an added directory is loaded automatically` / `the combined description and when_to_use text is truncated at 1,536 characters`）
+
+- **既有目录内改即时生效，新建顶层目录要重启**：`~/.claude/skills/`、项目 `.claude/skills/`、`--add-dir` 目录内的 `.claude/skills/`，增删改在当前会话内即生效；但**会话启动时不存在的顶层 skills 目录**不被 watch，必须重启才会被加载。判据：**新建一类技能目录 = 开新会话；改已有技能 = 不用重开**。这条修正本文件 L521「改完技能必须开新会话」的绝对表述：那只适用于打包/宿主缓存型技能（豆包工作区随打包走），Claude Code 属 watch 型。
+- **嵌套目录是自动发现，不是覆盖**：在 `packages/frontend/` 下工作时自动发现 `packages/frontend/.claude/skills/`，与根技能同名则并存（以限定名区分）。判据：monorepo 里**别指望子包技能覆盖根技能**，以为改了新版、实际跑的仍是根上那份。
+- **`--add-dir` 只额外加载 skills**：该目录的 `.claude/skills/` 自动加载，但 subagents / commands / output styles 不加载；要连带加载 CLAUDE.md 需 `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`。判据：**只共享技能用 `--add-dir`；要共享子代理/命令得另配**。
+- **`when_to_use` 计入 1,536 字符预算**：`description` 与 `when_to_use` 在技能清单里合并后截断于 1,536 字符，超出部分模型看不到。判据：**触发词前置**——把关键触发场景写在 1,500 字之后等于没写。
+- **提升层**：工具 + 可复用 Skill。触发词：技能热更新、watch、新建顶层 skills 目录需重启、嵌套 .claude/skills、monorepo 技能、--add-dir 例外、CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD、when_to_use、1536 截断。

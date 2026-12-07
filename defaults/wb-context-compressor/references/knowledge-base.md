@@ -11637,3 +11637,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 **落地判据**：空结果按"后端是否可用 + 范围是否跨文件系统"两步排除，不直接下"没有"的结论。
 
 **提升层**：工具（检索后端）/ 工作流（空结果诊断顺序）。
+
+## r1159A-3 · ICM：用目录结构当编排（来源：GitHub RinDig/icm-architect README 2026-12 r1159A 实拉；逐串命中 `ICM (Interpretable Context Methodology) replaces orchestration code with structure` / `numbered folders carry sequencing, hierarchy carries context scoping, plain markdown files carry state` / `One agent, reading the right files at the right moment, does the work of a multi-agent framework`）
+
+- **三条映射**：**编号文件夹 = 执行顺序；目录层级 = 上下文作用域（进哪层只读哪层）；每层普通 md 文件 = 该阶段状态**。判据：流程固定、角色可分但不想写编排代码时，用目录顺序替代调度器——单 agent 按编号推进，每步只读本层文件。
+- **可解释性是副产品**：人打开任意文件夹就能看到系统当前状态（哪步完成、产出在哪），不需要 trace 工具。判据：**交接/审计优先要"能直接看"的状态**，而不是翻日志。
+- **边界**：适合线性/阶段化流程；不适合需要并行竞争、动态路由、强一致回滚的流程——那些仍要真编排。与本文件六层注入段分工：那条管"常驻指令按层注入"，本条管"用目录顺序驱动执行"。
+- **提升层**：可复用 Skill / 工作流。触发词：ICM、Interpretable Context Methodology、文件夹即架构、编号目录=顺序、层级=作用域、md=状态、单 agent 替代多 agent 框架。

@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.35.0
+version: 2.36.0
 agent_created: true
 module: OI
 modules: OI
@@ -991,3 +991,9 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **默认语义**：`send:false` 时按钮只把 prompt **预填进输入框**，用户确认后才进入下一步；`send:true` 才是自动接力。所以每个 handoff 天然是一个**人工审批点**。
 - **落法**：① 计划→实现、实现→评审这类高风险跨越一律留 `send:false`；② 纯机械搬运（如"把上一步结果格式化"）才设 `send:true`；③ handoff 的 `prompt` 写"已确认的前提 + 下一步的验收标准"，不要只写"继续"，否则接力后上下文等于重建；④ 需要不同成本档时用 `model` 在交接处降级。
 - **提升层**：工作流（多 agent 交接门）/ 可复用 Skill（交接 prompt 模板）。触发词：handoffs、send:false、交接按钮、自动接力、人工审批点。
+## r1159A-1 · 模型降级链与跨宿主 agent 文件双格式（来源：code.visualstudio.com/docs/copilot/customization/custom-agents 2026-12 r1159A 实拉；逐串命中 `Specify a single model name (string) or a prioritized list of models (array)` / `the system tries each model in order until an available one is found` / `tools: Comma-separated string of allowed tools (for example, "Read, Grep, Glob, Bash")` / `Both the VS Code .agent.md format (with YAML arrays for tools) and the Claude format (with comma-separated strings) are supported`）
+
+- **model 写数组 = 降级链**：自定义 agent 的 `model` 可写单个模型名或**优先级数组**，系统按序尝试直到找到可用模型；不写则沿用当前模型选择器。判据：**关键角色写 2–3 个模型**——单模型在额度耗尽/区域不可用/模型下线时整个角色直接不可用；数组让它在首选不可用时自动落到备用，而不是报错停摆。
+- **双格式互通但语法不同**：`.agent.md` 用 YAML 数组 `tools: ['edit','search/codebase']`；`.claude/agents/*.md` 用逗号字符串 `tools: "Read, Grep, Glob, Bash"` + `disallowedTools` 反向封禁；VS Code 同时扫 `.github/agents`、`.claude/agents` 两处并把 Claude 工具名映射到自家工具。判据：**同一角色跨两个宿主复用要维护两份或生成两份**——把 YAML 数组原样塞进 `.claude/agents` 不报错但工具全丢，等于该 agent 没有工具。
+- **`target` 决定字段是否生效**：`target: github-copilot` 才认 `mcp-servers`；`target: vscode` 写了也无效。判据：**复制 agent 文件先删目标不支持的字段**，别把"写了没生效"当成平台 bug。
+- **提升层**：工具 + 工作流。触发词：model 数组、模型降级链、按序取首个可用、.agent.md、.claude/agents、YAML 数组 vs 逗号字符串、disallowedTools、target github-copilot、mcp-servers。
