@@ -6361,3 +6361,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★豁免要成套**：ID + 规则 + 路径 + 理由 + 负责人 + 到期日；没有到期日的豁免等于永久削弱。
 - 与 §needs_validation 分工：那条管未决项表述，本条管"已定标准怎么写成可执行、可防绕的契约"。
 - **提升层**：工作流（质量门槛）/ 可复用 Skill（验收契约模板）。
+
+## r1149A · 交付闸门状态机（来源：GitHub `leonxlnx/taste-skill`·`skills/taste-skill/SKILL.md`，SHA `7dc7a9fed097364515581a28ec45ef955620eede`，2026-12-07 GitHub 工具实拉；逐串原文引用）
+- **先武装（逐字）**：`Then arm the finish gate, before any page exists:`，随后 `node <skill>/scripts/gate.mjs --start index.html --kind <kind> --category "<what is sold>" --primary "<main action>"`。
+- **终态（逐字）**：`Fix what it lists and run it again until its last line is GATE: PASS or GATE: OPEN, three rounds at most`；`GATE: SETUP (no page yet, a framework's source shell, a page that is not local): arm what a browser can open (step 1) and run it again. GATE: ERROR (the checks could not run) or GATE: OFF: put the line in the report and finish; do not rerun.`；`When the user tells you to stop, or to ship the page as it is, run gate.mjs --done "<what they said>" (GATE: DONE) and report the open FAILs.`
+- **不得作弊（逐字）**：`Never edit the kit's files or hide anything from the checker. A FAIL you judge false is waived in .taste-skill/waivers.json with its reason, never fixed by gaming the check`；另有 `Deleting or editing the kit's own files (assets/, scripts/) to clear a check: a check that flags a kit file is reported, and the page is checked again after any change.`
+- **Stop 钩子（逐字）**：`in Claude Code it also runs when you finish; a stop before your first gate run is no round`（即"没武装过就停"不算一轮，不消耗三轮预算）。
+- **判据**：① 判据先于产物；② 六态穷尽，ERROR/OFF 不算通过；③ 三轮封顶；④ 用户叫停记原话并列表 open FAIL；⑤ 误报走四要素豁免，不改检查器。

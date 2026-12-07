@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.433.0
+version: 1.434.0
 module: KI
 modules: KI
 ---
@@ -1336,3 +1336,17 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1147C · 坑点落位判据是「能否写出加载条件」而非篇幅：写不出触发条件的反常识坑必须留在 SKILL.md（放 references 等于没写）；每次被纠正就追加一条（来源：Agent Skills《Best practices》实拉）（全文见 references/knowledge-base.md）
 
 ## r1148A · 钩子三层过滤 event→matcher→if：matcher 只有纯词元才按精确串、含其它字符即未锚定正则（`Notebook` 连 `NotebookEdit` 一起中）；`if: Bash(rm *)` 按子命令收窄；`async` 不阻断、`asyncRewake` 退出码 2 唤醒并把 stderr 注回（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1149A · 装载契约的三种静默失败：description+when_to_use 合并后 1,536 字符截断 / 首行不是 `---` 就整份当正文 / YAML 解析失败仍加载但零字段（来源：code.claude.com/docs/en/skills 767,725B，2026-12-07 r1149A 一手实拉；逐串命中 `the combined description and when_to_use text is truncated at 1,536 characters in the skill listing to reduce context usage` / `If omitted, uses the first non-empty line of the markdown content` / `Claude Code reads the frontmatter only when the opening --- is the file's first line` / `If the YAML between the markers doesn't parse, the skill still loads with no fields set` / `A field name must match the table exactly, hyphens included: Claude Code ignores a field it doesn't recognize without reporting an error`）（全文见 references/knowledge-base.md）
+- **★触发预算 1,536 是合并后的硬上限**：description 与 when_to_use 拼接后按 1,536 字符截断再进技能清单——超出的不是"显示少一点"，是触发词根本没进模型视野；关键用例必须前置，长尾用例挪进正文。
+- **★省略 description = 取正文第一非空行**：正文首行若是标题（`# Find Skills`），触发契约就变成这句标题；"没写描述"不等于"用文件名"，等于把排版文字当触发器。
+- **★首行必须是 `---`**：前面有 BOM、空行、标题，整份 frontmatter 连同标记被当普通正文——技能装上了但永远不触发，且不报错。
+- **★YAML 坏掉仍加载但零字段**：name 退化为目录名、description 为空；未知字段（拼错、多余连字符）也静默忽略。⇒ 技能自检要断言"字段被读到了"（name/description 非空且等于期望），不是断言"文件存在"。
+- **提升层**：可复用 Skill（装载契约）/ 工具（技能自检断言）。
+
+## r1149A · 跨端分发只留六字段；`context: fork` 让技能变成一次性子代理，`paths` 让技能按工作对象自动激活（来源：同上；逐串命中 `name, description, license, compatibility, metadata, allowed-tools` / `Unexpected key(s) in SKILL.md frontmatter: argument-hint. Allowed properties are: allowed-tools, compatibility, description, license, metadata, name` / `Set to fork to run in a forked subagent context` / `Only applies with context: fork ... Default: true` / `Glob patterns for the files that activate this skill` / `Claude Code-only body features, such as dynamic context injection, don't function in claude.ai chat or through the API` / `MCP servers can provide skills ... Claude reads a skill's supporting files from the server as MCP resources`）（全文见 references/knowledge-base.md）
+- **★分发面三分**：Claude Code 读全字段；claude.ai 上传 / Skills API / 官方打包只认 `name, description, license, compatibility, metadata, allowed-tools` 六字段，多一个 `argument-hint` 直接报 `Unexpected key(s)`。⇒ 要跨端就砍到六字段，扩展能力写正文并写成"字段缺失即降级"。
+- **★`context: fork` = 技能在自己的子代理上下文里执行**：`agent` 指定子代理类型；`background: true` 是默认（要当轮拿结果必须显式 `false`）。技能因此有两种形态：注入指令（同上下文）与派一个带该指令的子代理（隔离上下文）——重产物、强隔离、需并行时选后者。
+- **★`paths` 是比描述更硬的触发条件**：glob 命中工作文件即激活，触发依据从"语义像不像"变成"手上是不是这类文件"。
+- **★技能来源扩到 MCP**（v2.1.331+）：服务端供技能、支持文件按 MCP resource 读——分发不再只靠本地目录，但读取面与信任面也随之扩大。
+- **提升层**：工具（调用形态）/ 工作流（按对象激活与隔离执行）。
