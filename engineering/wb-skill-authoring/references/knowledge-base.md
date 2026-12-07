@@ -6734,3 +6734,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **判据**：`description` 只写"什么时候该派它"，不写"怎么做"；一个子代理的描述超过两三行就该把方法挪进正文。写钩子 matcher 时凡遇到 `:`、`.`、`*`，先加锚点再测。
 - **边界**：15,000 是告警阈值不是硬上限，超了照样全部加载——所以"没报错"不等于"描述没膨胀"；插件作用域标识只在插件来源的子代理上出现，项目/用户级仍是裸 `name`。
 - **提升层**：可复用 Skill（描述与正文的分层）/ 工具（钩子 matcher 语义）。
+
+## r1147A 可分发工具必须自包含：import 进函数、__init__ 只接 self、引用只深一层（来源：HF smolagents《Tools》6,415B + agentskills.io《Specification》1,793B，2026-12-07 实拉）
+
+- **smolagents 硬规则（原文）**：「all imports should be defined directly within the tool's functions, else you will get an error when trying to call save() or push_to_hub()」；「If you subclass the __init__ method, you can give it no other argument than self. This is because arguments set during a specific tool instance's initialization are hard to track, which prevents from sharing them properly to the hub」——需要固定值就写成类属性，不要在初始化时注入。
+- **分发面还有信任门**：从 Hub 取工具要 `trust_remote_code=True`；stdio 型 MCP 服务器「will always execute code on your machine (that's their intended functionality)」，streamable HTTP 型不在本机执行代码但仍需谨慎。
+- **agentskills 规格**：技能内文件引用一律用相对 skill 根的路径，且「Keep file references one level deep from SKILL.md. Avoid deeply nested reference chains.」；`description` 必须同时写「做什么」和「何时用」，1–1,024 字符；正文建议 <5,000 token、主文件 <500 行。
+- **判据**：① 拆文件本身不省上下文——**只有按需加载才省**；A→B→C 的引用链等于把 C 也拖进上下文，且深链在跨环境迁移时最易断。② 可分发技能自检三问：脚本能否在干净环境单独跑起来（无外部 import 假设）？初始化参数是否都能从入参或类属性拿到？引用是否都只差一跳？③ 技能里凡是「从远端加载代码」的动作都要显式声明信任前提，别把信任写成默认值。
+- 提升层：可复用 Skill / 工具。

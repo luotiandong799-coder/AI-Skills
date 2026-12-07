@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离、状态前缀即生命周期
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.192.0
+version: 1.193.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -531,3 +531,5 @@ the CLI only adds atomicity and an audit trail.
 ## r1146B · MCP 错误二分：`isError` 执行错才带可自纠反馈、应交给模型；协议错是结构问题别让它重试；`outputSchema` 为 MUST，无参工具用 `additionalProperties:false`（来源：MCP《Tools》2025-11-25 实拉）（全文见 references/knowledge-base.md）
 
 ## r1146C · MCP 断线≠取消：取消要显式 `CancelledNotification`；续传只能 GET+`Last-Event-ID` 且不得跨流重放；session 404 必须重新 initialize（来源：MCP《Transports》2025-11-25 实拉）（全文见 references/knowledge-base.md）
+
+## r1147A · 护栏只覆盖首尾两个 agent：中间层裸奔；并行模式拦下时工具可能已执行；拒绝输出后调用参数仍在（来源：OpenAI Agents SDK《Guardrails》实拉）（全文见 references/knowledge-base.md）

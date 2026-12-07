@@ -1511,3 +1511,11 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **判据**：长工具调用超时/断流后**先续传（GET + Last-Event-ID）再决定是否重发**，直接重发会把"可能已执行"变成"执行两次"；收到 404 就重建会话并重放业务请求，而不是重试同一个 session id。
 - **边界**：续传只保证同一流上的重放，跨流不保证；`CancelledNotification` 是"请求取消"，服务端仍可能已经产生了副作用，取消后要按幂等键核对。
 - **提升层**：工具（传输契约）/ 工作流（超时与重试的正确姿势）。
+
+## r1147A 三层护栏的覆盖盲区与「拒绝不擦除」（来源：OpenAI Agents SDK《Guardrails》2026-12-07 实拉 3,874B）
+
+- **原文事实·只有首尾有护栏**：「Input guardrails run only for the first agent in the chain.」「Output guardrails run only for the agent that produces the final output.」「Tool guardrails run on every guarded function-tool invocation.」所以一个带 handoff / manager / 专家的链条里，**中间 agent 完全没有 agent 级护栏**。
+- **原文事实·并行默认意味着可能白跑**：默认 `run_in_parallel=True`，护栏与被护栏的 agent 同时启动；tripwire 触发时「the agent may have already consumed tokens and executed tools before being cancelled」。`run_in_parallel=False`（blocking）才保证 agent 一次都不执行，代价是串行等待。
+- **原文事实·拒绝不等于擦除**：输出 tripwire 拒绝候选终稿时，runner 仍要求 session 保存已完成的工具调用与输出（为了可重放），只剔除被拒的那段终稿；当 terminal function-tool 的输出被拒，SDK 把 `function_call_output` 换成占位文本 `Output withheld by an output guardrail.`，**但保留 function 调用参数**——「that metadata can contain data that also appeared in the rejected output」。
+- **判据**：① 挂错层等于裸奔——只要流程里有转交或分派，就必须给每次工具调用加 tool guardrail（输入侧执行前、输出侧执行后），不能只靠 agent 级首尾检查。② 按副作用选模式：读类工具可以并行省延迟；写盘、发信、下单、删除这类有副作用的工具必须 blocking，否则护栏只是事后报警。③ 拒绝输出后要单独复查「调用参数里是否已带出敏感值」——占位符换掉的是返回值，不是请求体。
+- 提升层：工作流 / 可复用 Skill。

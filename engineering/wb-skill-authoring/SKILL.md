@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.430.0
+version: 1.431.0
 module: KI
 modules: KI
 ---
@@ -1330,3 +1330,5 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1146B · 插件渠道摘掉子代理的 hooks/mcpServers/permissionMode（只给数据面）；但插件 monitor 不沙箱、与 hooks 同级信任、禁用插件不停已启动进程，`on-skill-invoke` 才惰性启动（来源：Claude Code《Plugins reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1146C · 子代理 description 合计 >15,000 token 只告警但仍全部加载（细节下沉 system prompt）；插件子代理作用域名含冒号、matcher 按未锚定正则求值须 `^...$`（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1147A · 可分发技能/工具的自包含三规则：import 写进函数、__init__ 只接 self、引用只深一层（拆文件不省 context，按需加载才省）（来源：smolagents《Tools》+ agentskills 规格实拉）（全文见 references/knowledge-base.md）

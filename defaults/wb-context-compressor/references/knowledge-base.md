@@ -11455,3 +11455,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★窗口归属：子代理的上下文窗口由它自己的模型决定，不继承父窗口**：官方原文——"a subagent's context window is sized by its own model, not the parent's"，把任务委派给窗口更小的模型，该子代理就**只有那个小窗口**。→ 判据：**"父会话能装下"不代表"子代理能装下"**——把大文件、长日志整包丢给跑在小窗口模型上的子代理（常见于为省钱指定 haiku 类模型）会中途溢出；派活前先按目标模型窗口核算输入，必要时在委派消息里限定读取范围。**提升层**：工作流（委派预算）/ 上下文。
 
 - **★后台子代理的工具面是"静默裁剪"，不是继承全集**：前台子代理继承主会话工具后过两道滤网；**后台运行的子代理（默认形态）只保留一份固定白名单**（Read/Grep/Glob/LSP/Bash/PowerShell/Edit/Write/NotebookEdit/WebFetch/WebSearch/TodoWrite/Skill/ToolSearch/Monitor/TaskStop/SendMessage/Artifact 等）加**全部 MCP 工具**，其余内置工具被移除且**不报错**——只有 `tools` 列表**全部解析为空**时才会拒绝启动并报出未解析项。→ 判据：**"后台跑着跑着不会用某个工具了"先查是否被裁**，别怀疑模型能力；需要某个非白名单工具时改成前台运行，或在定义里把关键工具写进 `tools` 并确认它仍在白名单内。**提升层**：工具/工作流。
+
+## r1147A 资源注解是上下文预算的三维排序信号（来源：MCP《Resources》2025-11-25 实拉 3,249B）
+
+- **原文事实**：resources、resource templates 与 content block 都可带 `annotations`——`audience`（数组，取值仅 `"user"` / `"assistant"`）、`priority`（0.0–1.0，「A value of 1 means "most important" (effectively required), while 0 means "least important" (entirely optional)」）、`lastModified`（ISO 8601）。
+- **原文用途**：「Filter resources based on their intended audience」「Prioritize which resources to include in context」「Display modification times or sort by recency」。
+- **判据**：① 裁剪顺序是**先受众后优先级**——只给用户看的说明（字段解释、操作提示）不该占模型预算，`audience:["user"]` 的条目在组装模型上下文时先出局。② `priority` 是声明式预算信号，可按 1→0 排序截断到预算上限，比按字符长度猜重要性可靠。③ `lastModified` 支撑「新者优先」，但与 `priority` 冲突时以任务相关性为准，别让新文件挤掉真正必需的那条。
+- **边界**：注解只是 hint，协议不强制；服务端不填时客户端必须自己定默认（建议默认 `priority=0.5`、`audience=["user","assistant"]`）。
+- 提升层：工具 / 工作流。
