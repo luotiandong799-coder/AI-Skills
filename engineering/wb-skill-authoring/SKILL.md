@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.445.0
+version: 1.446.0
 module: KI
 modules: KI
 ---
@@ -1455,3 +1455,9 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **CLI 配置事件名与命令键被转换**：Copilot CLI 的 `preToolUse` 被转成 `PreToolUse`；`bash`/`powershell` 映射到 osx/linux 与 windows → 按原事件名/原键名写的判断全不命中。
 - **落法（移植四步）**：① 移植后先放一条"命中即写日志"的探针，验证**触发范围**而不只看退出码 0；② 逐字段打印真实入参再写判断；③ 核心判断只用两工具都有的最小公共子集（路径 + 内容是否存在），工具特有字段只做增强；④ 在技能里写明"本 hook 仅在 X 工具生效"，禁止默认通用。
 - **提升层**：工具（移植校验）/ 可复用 Skill（移植检查单）。触发词：hook 移植、matcher 不生效、file_path 取不到、跨工具 hook、Claude 配置搬到 VS Code。
+## r1158C-3 · harness 的循环骨架是固定的，agent 之间只换 instructions 与 tools——先复用骨架，再写两处（来源：DeepLearning.AI《Agent Harness Engineering》课程页，2026-12-07 r1158C 实拉；逐串命中 `wraps an LLM in code that calls it in a loop, letting it decide which tool to call or action to take next` / `What changes from one agent to the next is mostly its instructions and its tools` / `asks how you like your files organized once, then reuses that preference on later runs`；全库 `循环骨架` 0 命中）
+
+- **★骨架定义**：harness = 包在模型外面的一段代码——循环调用模型，由模型决定下一步（调工具 / 其他动作 / 回用户）。骨架部分是：循环与中止条件、护栏挂点、记忆写入时机、工具分发。
+- **★换 agent 只换两处**：从编码 agent 到客服 agent，"变的**主要是** instructions 和 tools"。所以新需求先判型：**是新骨架，还是同一骨架换 instructions+tools**；后者不该重写代码，只该写提示与工具白名单。
+- **★记忆要设计成"问一次即存"**：首次运行时询问用户偏好并落盘，后续运行直接复用，避免每轮重复问；写入时机属于骨架，不属于某条提示。
+- **★判据**：接到"再做一个 agent"的需求，先答这三问——骨架复用吗、instructions 写什么、tools 白名单有哪些；三问答不全，说明还在拼提示词而不是在做 agent。**提升层**：可复用 Skill（骨架模板）/ 工作流（新 agent 的落地顺序）。

@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.67.0
+version: 1.68.0
 module: OI
 modules: OI
 ---
@@ -716,3 +716,9 @@ Load these resources as needed during development:
 - **★`--` 的边界**：`--` 之前是 Claude 自己的参数（`--transport` / `--scope` / `--env`），之后**整段**原样交给 server。所以 `--env KEY=value` 要放在 `--` 前，`python server.py --port 8080` 放后面；混了就会把 server 的参数当成 Claude 的参数。
 - **★排障判据**：Windows 上 stdio server 起不来，先看三件事——① 是否漏了 `cmd /c`；② 包名/脚本路径是否可执行；③ 是否把 server 参数写到了 `--` 前。三者排除后再怀疑 server 本身。
 - **提升层**：工具（MCP 安装命令构造）。触发词：Connection closed、cmd /c、npx MCP、Windows stdio server、双横线分隔符。
+## r1158C-1 · 同一台 MCP 服务器，两家客户端的授权与引用写法不同：VS Code 用 `server/*` + `#tool:`，Claude Code 用 `mcp__server` 且不支持通配（来源：code.visualstudio.com `copilot/customization/prompt-files` 6,067 字符与 docs.claude.com `claude-code/iam`，2026-12-07 r1158C 实拉；逐串命中 `tools` 列表里的 `<server name>/*` 与正文 `#tool:<tool-name>`，与 r1157A-1 的 `mcp__server` 整服务器写法对照；全库 `#tool:` / `server name/*` 均 0 命中）
+
+- **★症状**：把 Claude Code 的 `mcp__github` 搬进 VS Code 提示文件的 `tools` 列表，工具不出现；把 `github/*` 写进 Claude 权限规则，整台服务器不被放行。两边都"看起来写了授权"，但语法不通用。
+- **★两家写法**：VS Code `.prompt.md` frontmatter `tools: ['<server name>/*']` 表示**该 MCP 服务器下全部工具**，正文里再用 `#tool:<tool-name>` 点名"这一步具体用哪个"；Claude Code 的 allow 规则是 `mcp__server`（整台）或 `mcp__server__tool`（单个），**没有 `*` 通配**。
+- **★迁移副作用**：`#tool:` 只在 VS Code 提示文件里被解析，写进普通 `SKILL.md` 就是字面文本，没人执行。跨工具搬技能时，要按宿主改写这一段，别原样复制。
+- **★判据**：写授权前先确认宿主；"整台服务器"在 VS Code 记作 `server/*`、在 Claude Code 记作 `mcp__server`，两者不可互换。**提升层**：工具（MCP 授权写法）/ 可复用 Skill（跨宿主迁移）。

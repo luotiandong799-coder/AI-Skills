@@ -371,3 +371,9 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★`--` 的边界**：`--` 之前是 Claude 自己的参数（`--transport` / `--scope` / `--env`），之后**整段**原样交给 server。所以 `--env KEY=value` 要放在 `--` 前，`python server.py --port 8080` 放后面；混了就会把 server 的参数当成 Claude 的参数。
 - **★排障判据**：Windows 上 stdio server 起不来，先看三件事——① 是否漏了 `cmd /c`；② 包名/脚本路径是否可执行；③ 是否把 server 参数写到了 `--` 前。三者排除后再怀疑 server 本身。
 - **提升层**：工具（MCP 安装命令构造）。触发词：Connection closed、cmd /c、npx MCP、Windows stdio server、双横线分隔符。
+## r1158C-1 · 同一台 MCP 服务器，两家客户端的授权与引用写法不同：VS Code 用 `server/*` + `#tool:`，Claude Code 用 `mcp__server` 且不支持通配（来源：code.visualstudio.com `copilot/customization/prompt-files` 6,067 字符与 docs.claude.com `claude-code/iam`，2026-12-07 r1158C 实拉；逐串命中 `tools` 列表里的 `<server name>/*` 与正文 `#tool:<tool-name>`，与 r1157A-1 的 `mcp__server` 整服务器写法对照；全库 `#tool:` / `server name/*` 均 0 命中）
+
+- **★症状**：把 Claude Code 的 `mcp__github` 搬进 VS Code 提示文件的 `tools` 列表，工具不出现；把 `github/*` 写进 Claude 权限规则，整台服务器不被放行。两边都"看起来写了授权"，但语法不通用。
+- **★两家写法**：VS Code `.prompt.md` frontmatter `tools: ['<server name>/*']` 表示**该 MCP 服务器下全部工具**，正文里再用 `#tool:<tool-name>` 点名"这一步具体用哪个"；Claude Code 的 allow 规则是 `mcp__server`（整台）或 `mcp__server__tool`（单个），**没有 `*` 通配**。
+- **★迁移副作用**：`#tool:` 只在 VS Code 提示文件里被解析，写进普通 `SKILL.md` 就是字面文本，没人执行。跨工具搬技能时，要按宿主改写这一段，别原样复制。
+- **★判据**：写授权前先确认宿主；"整台服务器"在 VS Code 记作 `server/*`、在 Claude Code 记作 `mcp__server`，两者不可互换。**提升层**：工具（MCP 授权写法）/ 可复用 Skill（跨宿主迁移）。

@@ -919,3 +919,10 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 **落地判据**：权限链按「钩子 → 权限系统」的顺序理解，不按"规则写了就生效"理解；同一调用要问两次"谁先放行/谁后拦截"。
 
 **提升层**：工具（权限链顺序）/ 治理（拦截点选择）。
+
+## r1158C-2 · 护栏要挂在"工具响应进模型之前"，不是只挂在输出之后（来源：DeepLearning.AI《Agent Harness Engineering》课程页 `deeplearning.ai/short-courses/agent-harness-engineering/`，2026-12-07 r1158C 实拉，Andrew Ng；逐串命中 `Place guardrails on tool calls and tool responses so API keys never reach the LLM` / `redact API keys before the LLM sees them` / `ask for your approval before moving confidential files`；全库 `before the LLM sees` 0 命中）
+
+- **★三个挂点，不是一个**：请求侧（这次调用该不该发、参数合不合法、要不要人工批）、响应侧（工具返回**进上下文之前**脱敏/截断/降档）、输出侧（回复发出前查系统提示词、凭证、PII）。
+- **★为什么响应侧最容易被漏**：只在输出侧扫描，密钥其实已经进了上下文——已进日志、已进缓存、可能被复述或写进文件，再"拦住回复"只是止损不是防护。脱敏必须发生在"模型第一次看见这段文本"之前。
+- **★机密动作的批准点在动作前**：移动/删除/外发这类不可逆操作，护栏是"调用前要人批"，不是"做完再报告"；与 r1158B-1（PreToolUse 先于权限系统）配套——钩子正是这个批准点。
+- **★判据**：画一遍数据流，标出"模型第一次看见这段内容"的那一格；护栏没站在它前面，就等于没装。**提升层**：工具（护栏挂点）/ 治理（密钥与机密文件边界）。
