@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.9.0
+version: 4.10.0
 module: CI
 modules: CI
 ---
@@ -5687,3 +5687,17 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★降级要三处可见而不是只在日志里**（与 r762C `qualityDegraded` 接缝）：聊天里直接出警告（**即使用户关了压缩提示也出现**）、`/compact` 回执带同样警告、`/status` 持续显示 `degraded history` 直到新会话。
 - **判据**：① 压缩失败时**不要写半份摘要**——半份摘要比不摘要更危险，它会让模型以为"看到的旧信息是全部"；② 摘要末尾必须写清取回工具与"不许猜"；③ 降级提示要出现在用户与 agent 都会看到的位置。
 - **提升层**：工作流（可恢复压缩）/ 工具（检索回原文）。
+
+## r1151C · 压缩前钩子能"写摘要指令"也能"拦压缩"，但拦自动压缩有两种后果；压缩后钩子只读不能再改（来源：Claude Code《Hooks reference · PreCompact / PostCompact》`code.claude.com/docs/en/hooks.md` 2026-12-07 r1151C 一手实拉 277,949 字符；逐串命中 `Claude Code uses its stdout as instructions for the compaction summary` / `Keep that stdout under 10,000 characters per hook` / `Exit with code 2 to block compaction` / `If compaction was triggered proactively before the context limit, Claude Code skips it and the conversation continues uncompacted` / `If compaction was triggered to recover from a context-limit error already returned by the API, the underlying error surfaces and the current request fails` / `Claude Code discards a PreCompact hook's systemMessage and continue fields` / `PostCompact hooks have no decision control` / `compact_summary`）（全文见 references/knowledge-base.md）
+
+- **★PreCompact 的 stdout 不是日志，是摘要指令**：exit 0 且不拦时，钩子输出会被当作**压缩摘要的指令**使用，每钩上限 10,000 字符，超出截断并留标记。⇒ 落法：把"必须保留什么"（结论、文件路径、未完成项、红线）写成一段稳定文本从这里注入，比事后抱怨摘要丢东西有效得多。
+- **★拦压缩的后果取决于"为什么压"**：拦截在**主动提前压缩**时只是跳过、对话继续未压缩；但若是**已收到上下文超限错误后的补救压缩**，拦截会让底层错误直接冒出来、当前请求失败。⇒ 判据：只有"不想现在压"才拦；"已经爆窗了"绝不能拦——那是唯一还能救回请求的路径。
+- **★两个字段会被静默丢弃**：`systemMessage` 与 `continue` 在 Pre/PostCompact 里都无效；PostCompact 没有任何决策权，只拿 `compact_summary` 供记录/外同步。⇒ 落法：想在压缩后"钉回红线"不能靠这两个字段，得在 PostCompact 里写外部状态或在下一轮显式重注入。
+- 提升层：工作流（压缩治理）/ 工具（钩子契约）。
+
+## r1151C-2 · 指令文件有加载审计口：`load_reason` 能区分首次会话、嵌套遍历、路径规则命中、被 include 与压缩后重载，且该钩子不可拦（来源：同上《InstructionsLoaded》；逐串命中 `Fires when a CLAUDE.md or .claude/rules/*.md file is loaded into context` / `again later when files are lazily loaded` / `The matcher runs against load_reason` / `session_start` / `nested_traversal` / `path_glob_match` / `include` / `The "compact" value fires when instruction files are re-loaded after a compaction event` / `The hook doesn't support blocking or decision control` / `It runs asynchronously for observability purposes` / `doesn't fire when Claude reads AGENTS.md directly`）（全文见 references/knowledge-base.md）
+
+- **★"规则为什么会在这轮出现"可以查**：该钩子给出 `file_path` / `memory_type`（User/Project/Local/Managed）/ `load_reason` / `globs` / `trigger_file_path` / `parent_file_path`；match 的是 `load_reason`。⇒ 判据：规则突然生效或没生效，先看加载原因——`nested_traversal`（进了子目录）与 `path_glob_match`（路径规则命中）是两种完全不同的触发，改法也不同。
+- **★压缩后会重新加载指令文件**：`load_reason: "compact"` 明确表示压缩事件后重载。⇒ 落法：压缩后"规则还在不在"不用猜，用这个事件核对；它也解释了为什么压缩后某些硬约束会"又出现了"。
+- **★只读，且 AGENTS.md 直读不触发**：不能拦、不能改，JSON 输出被丢弃，异步执行；直接读 `AGENTS.md` 不触发，但 `CLAUDE.md` 通过 `@import` 引入它（`load_reason=include`）或符号链接到它时会触发。⇒ 判据：拿它做审计/合规留痕，不要拿它当门禁。
+- 提升层：工具（可观测）/ 工作流（规则治理）。

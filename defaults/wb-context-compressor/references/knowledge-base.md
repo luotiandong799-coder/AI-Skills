@@ -11511,3 +11511,21 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - `If the request fails, the reply is empty, cut off or refused, or the second reply is still missing a heading, OpenClaw makes a separate summary request that carries the full history of the session. The oldest tool results are shortened to placeholders until it fits. This request also gets one rewrite.`
 - `If that also fails, nothing is written: the history stays as it was. Before a model request, the turn continues when it still fits in the context window. When it does not, the turn ends with an error that suggests /new or a model with a larger context window. /compact reports the failure.`
 - `The chat gets a warning: "⚠️ Compaction completed with a degraded summary..." This warning appears even when compaction notices are off.` / `/status shows 🧹 Compactions: <count> · degraded history (details may be lost) until you start a new session.`
+
+## r1151C
+
+> 来源：Claude Code 官方文档 Hooks reference（`code.claude.com/docs/en/hooks.md`），2026-12-07 r1151C 独立 curl 实拉 299,973 字节 / 277,949 字符，逐串命中。
+
+- "PreCompact runs before Claude Code compacts the conversation."
+- "The matcher value is `manual` for `/compact` or `auto` for automatic compaction (including idle compaction)."
+- "Claude Code uses its stdout as instructions for the compaction summary. Keep that stdout under 10,000 characters per hook; longer output is truncated with a marker."
+- "Exit with code 2 to block compaction."
+- "PreCompact hooks can also block via JSON `\"decision\": \"block\"`."
+- "If compaction was triggered proactively before the context limit, Claude Code skips it and the conversation continues uncompacted."
+- "If compaction was triggered to recover from a context-limit error already returned by the API, the underlying error surfaces and the current request fails."
+- "Claude Code discards a PreCompact hook's `systemMessage` and `continue` fields."
+- "PostCompact runs after compaction completes and receives `compact_summary`. PostCompact hooks have no decision control."
+- InstructionsLoaded: "Fires when a `CLAUDE.md` or `.claude/rules/*.md` file is loaded into context ... again later when files are lazily loaded."
+- "The matcher runs against `load_reason`" — values `session_start` / `nested_traversal` / `path_glob_match` / `include` / `compact`; "The `\"compact\"` value fires when instruction files are re-loaded after a compaction event."
+- "The hook doesn't support blocking or decision control. It runs asynchronously for observability purposes."
+- "This event doesn't fire when Claude reads `AGENTS.md` directly ... It does fire when a `CLAUDE.md` imports your `AGENTS.md`, with `load_reason` set to `include`, and when `CLAUDE.md` is a symlink to it."

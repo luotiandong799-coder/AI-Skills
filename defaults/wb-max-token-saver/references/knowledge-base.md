@@ -1404,3 +1404,18 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - `Up to 16 concurrent agents by default, fewer when Claude Code has fewer CPUs available` / `set CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS to a value from 1 to 256`
 - `Up to 4,096 items in a single parallel() or pipeline() call: the runtime rejects a longer list with an error` / `A silent cap would drop part of the workload without telling the script`
 - `1,000 agent() calls per run` / `Prevents runaway loops`
+
+## r1151C
+
+> 来源：Claude Code 官方文档 Manage costs（`code.claude.com/docs/en/costs.md`，47,403 字节 / 47,104 字符）与 Hooks reference `PostToolBatch` 节，2026-12-07 r1151C 独立 curl 实拉，逐串命中。
+
+- "Instead of Claude reading a 10,000-line log file to find errors, a hook can grep for `ERROR` and return only matching lines, reducing context from tens of thousands of tokens to hundreds."
+- "A PreToolUse hook can rewrite the command before it runs, for example appending `2>&1 | tail -n 100` to a test command, so the model never sees the full output."
+- Hook output shape: `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": {...}}}` — the new input is merged into `tool_input` before the tool runs.
+- Verification: run with `claude --debug-file ./claude-debug.txt`; the log contains a `modified tool input keys` line listing the fields that changed (e.g. `command`).
+- "PostToolUse fires once per tool, which means it fires concurrently when Claude makes parallel tool calls. PostToolBatch fires exactly once with the full batch."
+- "PostToolBatch is the right place to inject context that depends on the set of tools that ran rather than on any single tool. There is no matcher for this event."
+- "`tool_response` contains the same content the model receives in the corresponding `tool_result` block ... For `Read`, that means line-numbered text rather than raw file contents."
+- "The `tool_response` shape differs from `PostToolUse`'s... `PostToolUse` passes the tool's structured `Output` object."
+- "`additionalContext` — Context string injected once before the next model call."
+- "Returning `decision: \"block\"` or `continue: false` stops the agentic loop before the next model call."

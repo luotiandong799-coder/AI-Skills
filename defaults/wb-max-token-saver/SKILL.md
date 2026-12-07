@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.172.0
+version: 1.173.0
 module: CI
 modules: CI
 ---
@@ -693,3 +693,17 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★同质并发共享前缀，但"同时发"会让它们各自冷算**：同模型、同 effort、同 agent 类型、同工具、同输出 schema、同工作目录的代理会构造出**同一个 tools+system-prompt 前缀**；运行时把除第一个外的代理**压住**，等第一个的响应开始后再一起放行，使它们的首个请求直接读那份已建好的前缀。默认最多压 5,000ms（`CLAUDE_CODE_WORKFLOW_PREFIX_STAGGER_MS`），设 0 关闭。⇒ 判据：**fan-out 的省钱点不在并发度，而在"首个请求之前有没有人把前缀算热"**；要并行就别让 N 个代理同时冷启动。**提升层**：工具（调度）/ 工作流（成本）。
 - **★缓存 TTL 按"桶"算，跨桶默认只有 5 分钟**：工作流代理的请求落在主对话缓存 TTL 桶之外，默认只保 5 分钟（订阅也一样）；要 1 小时需设 `subagentPromptCacheTtl: 1h`，且 1 小时写入按更高价计费。⇒ 落法：长 fan-out 中途有空档时，先算"空档 > 5 分钟吗"，否则续跑等于重新冷算。**提升层**：工作流（TTL 预算）。
 - **★并发与批次都有硬顶，超了是报错不是排队**：默认最多 16 个并发代理（CPU 少时更少，可调到 1–256）；单次 `parallel()` / `pipeline()` 最多 **4,096** 项（超出直接拒绝，防"静默丢一部分"）；每次运行最多 **1,000** 次 `agent()` 调用。⇒ 落法：大批量先按 4,096 分片、按 1,000 次调用预算估运行数，别等运行到一半才发现被拒。**提升层**：工具（限额）/ 工作流（分片）。
+
+## r1151C · 省 token 的钩子应该"改写命令"而不是"读完后裁剪"：PreToolUse 用 `updatedInput` 把 `npm test` 改成 `| tail -100`，模型从未见过全量输出（来源：Claude Code《Manage costs · Offload processing to hooks and skills》`code.claude.com/docs/en/costs.md` 2026-12-07 r1151C 一手实拉 47,104 字符；逐串命中 `Instead of Claude reading a 10,000-line log file to find errors, a hook can grep for ERROR and return only matching lines` / `reducing context from tens of thousands of tokens to hundreds` / `hookSpecificOutput` / `hookEventName: "PreToolUse"` / `updatedInput` / `modified tool input keys`）（全文见 references/knowledge-base.md）
+
+- **★两种省法成本不同**：让模型先读 10,000 行再裁剪，全量输出**已经进了上下文**，裁剪只是事后止损；在 `PreToolUse` 里改写 `tool_input.command`（如给测试命令追加 `2>&1 | tail -n 100`），模型**从未见过**全量输出。⇒ 判据：**能在工具执行前缩小的，不要留到执行后**；事后总结仍要付一次满额 token。
+- **★改写是"改入参"，不是"改结果"**：钩子返回 `hookSpecificOutput.updatedInput`，把新命令塞回 `tool_input`；不是过滤 `tool_response`。⇒ 落法：写钩子时匹配"哪些命令值得截断"（测试、构建、日志抓取），只对这些命令改写，其余原样放行，避免把需要全量的命令也截掉。
+- **★生效要有可观察证据**：`claude --debug-file` 里出现 `modified tool input keys` 并列出生效字段，才算真的改了；`/hooks` 只能证明钩子挂上了。⇒ 判据：**"钩子存在"≠"钩子改写了这次调用"**。
+- 提升层：工具（钩子改写）/ 工作流（上下文预算）。
+
+## r1151C-2 · 并行工具调用要用 `PostToolBatch` 而不是 `PostToolUse`：前者每批一次、拿到整批 `tool_calls`，后者每工具一次且并发触发；两者 payload 形状不同（来源：Claude Code《Hooks reference · PostToolBatch》`code.claude.com/docs/en/hooks.md` 2026-12-07 r1151C 一手实拉；逐串命中 `PostToolUse fires once per tool, which means it fires concurrently when Claude makes parallel tool calls` / `PostToolBatch fires exactly once with the full batch` / `inject context that depends on the set of tools that ran rather than on any single tool` / `tool_response contains the same content the model receives in the corresponding tool_result block` / `For Read, that means line-numbered text rather than raw file contents` / `The tool_response shape differs from PostToolUse's` / `Returning decision: "block" or continue: false stops the agentic loop before the next model call`）（全文见 references/knowledge-base.md）
+
+- **★粒度决定能不能做"跨工具判断"**：要判断"这三次 Read 合起来覆盖了哪些文件/有没有漏"，只能用 `PostToolBatch`（一次拿全批 `tool_calls[]`）；`PostToolUse` 在并行时是并发触发的，彼此看不到对方。⇒ 判据：**依赖"整批"的逻辑放 Batch，依赖"单个工具"的逻辑放 PostToolUse**。
+- **★payload 不是同一个东西**：Batch 的 `tool_response` 是**模型看到的序列化 tool_result**（Read 是带行号的文本），PostToolUse 给的是结构化 `Output` 对象。⇒ 落法：解析 Batch 结果要按"模型所见"的格式写，别拿 PostToolUse 的字段名硬套。
+- **★Batch 能注入一次、也能停循环**：`additionalContext` 在下次模型调用前注入一次；返回 `decision: "block"` 或 `continue: false` 会在下次模型调用前停掉 agentic loop，理由进 transcript 且留在对话里。⇒ 判据：要"整批跑完再统一提醒/统一熔断"，这是唯一正确挂点。
+- 提升层：工具（钩子选型）/ 工作流（批量治理）。
