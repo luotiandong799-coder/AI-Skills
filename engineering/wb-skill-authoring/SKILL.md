@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.438.0
+version: 1.439.0
 module: KI
 modules: KI
 ---
@@ -1399,3 +1399,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★exit 1 有一个窄豁免，exit≥2 没有**：默认 bash 下，搜索/比较类命令（`grep`、`git diff` 等）的 exit 1 视为正常结果并注入输出，exit≥2 仍算失败；PowerShell 的豁免集不同（含 `grep`/`git diff`，**不含 `find`/`diff`**）。⇒ 落法：`grep` 找不到东西是常态，可依赖豁免；`find`/`diff` 非零要自己处理。
 - **★超时与超量不中止，但形态变了**：命令被移到后台时技能仍然渲染，注入文本里报告"已转后台 + 任务名 + 输出文件"；不会被自动转后台的命令到点被杀并中止调用；输出超过内联上限时给的是**文件路径 + 短预览**，不是截断文本。⇒ 判据：技能里出现"输出文件路径"意味着模型只看到预览，需要它读文件才能拿到全量。
 - 提升层：可复用 Skill（注入契约）/ 工作流（失败处理）。
+
+## r1152A · `@import` 递归上限四跳，代码块与反引号内不解析，相对路径以"引用它的文件"为基准（来源：Claude Code《Memory》`code.claude.com/docs/en/memory.md` 2026-12-07 r1152A 实拉 55,208 字节；逐串命中 `@path/to/import` / `Imported files can recursively import other files, with a maximum depth of four hops` / `Relative paths resolve relative to the file containing the import, not the working directory` / `Import parsing skips Markdown code spans and fenced code blocks`）
+
+- **★递归四跳是硬顶**：A 引 B、B 引 C、C 引 D 可行，第五跳不再展开。⇒ 判据：把"总纲"放在第一跳，别做深链；深链到第四跳会静默断掉，不报错。
+- **★相对路径基准是"宿主文件"而不是 cwd**：同一段 `@docs/x.md` 从不同目录的文件里导入，指向不同文件。⇒ 落法：跨层引用优先写绝对路径或 `~` 路径，避免搬运文件后指向漂移。
+- **★代码块里写 `@x` 不会导入**：行内代码与围栏代码块被跳过，反引号包裹即可"只提不引"。⇒ 判据：文档里要举例讲导入语法，必须加反引号，否则举例本身会被当成真导入。
+- 提升层：可复用 Skill（指令文件组织）/ 工具。

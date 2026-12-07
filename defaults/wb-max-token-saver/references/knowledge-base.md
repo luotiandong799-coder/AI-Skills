@@ -1419,3 +1419,13 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - "The `tool_response` shape differs from `PostToolUse`'s... `PostToolUse` passes the tool's structured `Output` object."
 - "`additionalContext` — Context string injected once before the next model call."
 - "Returning `decision: \"block\"` or `continue: false` stops the agentic loop before the next model call."
+
+## r1152A
+
+> 来源：Claude Code 官方文档 MCP（`code.claude.com/docs/en/mcp.md`），2026-12-07 r1152A 实拉 191,057 字节，逐串命中。
+
+- "Output warning threshold: the transcript viewer displays a warning when any MCP tool output exceeds a fixed 10,000 tokens"
+- "Configurable limit: you can adjust the maximum allowed MCP output tokens using the `MAX_MCP_OUTPUT_TOKENS` environment variable"
+- "Default limit: the default maximum is 25,000 tokens"
+- "Tools that set `anthropic/maxResultSizeChars` use that value instead for text content, regardless of what `MAX_MCP_OUTPUT_TOKENS` is set to."
+- "Claude Code saves a successful result with no image content to a file once it's longer than 50,000 characters, whatever its token count."

@@ -6842,3 +6842,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 **Where you write the skill's name**：`At the start of your message | /deploy staging | Claude Code runs the skill directly` / `After plain text, as a separate word with no punctuation attached | go ahead and /deploy to staging | Nothing runs directly. The name counts as your permission for that message` / `To write about the skill without permitting a run, leave off the slash.`
 
 **Inject dynamic context / failures**：`The !` syntax runs shell commands before the skill content is sent to Claude. The command output replaces the placeholder` / `Substitution runs once over the original file. Command output is inserted as plain text and is not re-scanned for further placeholders` / `The inline form is only recognized when ! appears at the start of a line or immediately after whitespace.` / `A failed command aborts the entire skill invocation, not just its own placeholder. Claude never sees the skill content for that invocation.` / `With the default bash shell, any non-zero exit code counts as a failure. One carveout applies: Claude Code treats exit code 1 from search and comparison commands as a normal result and injects their output. Exit codes of 2 or higher fail even for those commands.` / `When the Bash tool moves a timed-out command to the background, the skill still renders.` / `output past the Bash tool's inline ceiling arrives as a file path plus a short preview, not truncated text.`
+
+## r1152A
+
+> 来源：Claude Code 官方文档 Memory（`code.claude.com/docs/en/memory.md`），2026-12-07 r1152A 实拉 55,208 字节，逐串命中。
+
+- "CLAUDE.md files can import additional files using `@path/to/import` syntax."
+- "Imported files can recursively import other files, with a maximum depth of four hops."
+- "Relative paths resolve relative to the file containing the import, not the working directory."
+- "Import parsing skips Markdown code spans and fenced code blocks. To mention a path in your CLAUDE.md without importing it, wrap it in backticks."

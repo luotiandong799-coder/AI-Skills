@@ -11529,3 +11529,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - "The matcher runs against `load_reason`" — values `session_start` / `nested_traversal` / `path_glob_match` / `include` / `compact`; "The `\"compact\"` value fires when instruction files are re-loaded after a compaction event."
 - "The hook doesn't support blocking or decision control. It runs asynchronously for observability purposes."
 - "This event doesn't fire when Claude reads `AGENTS.md` directly ... It does fire when a `CLAUDE.md` imports your `AGENTS.md`, with `load_reason` set to `include`, and when `CLAUDE.md` is a symlink to it."
+
+## r1152A
+
+> 来源：同上 Memory 页（2026-12-07 r1152A 实拉），逐串命中。
+
+- "Loaded into: Sessions with auto memory on, up to the first 200 lines or 25KB of `MEMORY.md`"
+- "Claude treats CLAUDE.md files and auto memory as context. They aren't enforced configuration."
+- "To block an action regardless of what Claude decides, use a `PreToolUse` hook instead."
+- "Subagents can also maintain their own auto memory."

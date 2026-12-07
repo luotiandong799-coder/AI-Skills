@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.173.0
+version: 1.174.0
 module: CI
 modules: CI
 ---
@@ -707,3 +707,12 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★payload 不是同一个东西**：Batch 的 `tool_response` 是**模型看到的序列化 tool_result**（Read 是带行号的文本），PostToolUse 给的是结构化 `Output` 对象。⇒ 落法：解析 Batch 结果要按"模型所见"的格式写，别拿 PostToolUse 的字段名硬套。
 - **★Batch 能注入一次、也能停循环**：`additionalContext` 在下次模型调用前注入一次；返回 `decision: "block"` 或 `continue: false` 会在下次模型调用前停掉 agentic loop，理由进 transcript 且留在对话里。⇒ 判据：要"整批跑完再统一提醒/统一熔断"，这是唯一正确挂点。
 - 提升层：工具（钩子选型）/ 工作流（批量治理）。
+
+## r1152A · MCP 工具输出有三档预算：10k 警示、25k 默认上限、50k 字符强制落盘，单工具可自带限额（来源：Claude Code《MCP》`code.claude.com/docs/en/mcp.md` 2026-12-07 r1152A 实拉 191,057 字节；逐串命中 `Output warning threshold` / `fixed 10,000 tokens` / `MAX_MCP_OUTPUT_TOKENS` / `The default maximum is 25,000 tokens` / `anthropic/maxResultSizeChars` / `longer than 50,000 characters, whatever its token count`）
+
+- **★三档不是一条线**：转写视图在**单次输出超 10,000 tokens** 时给警告；`MAX_MCP_OUTPUT_TOKENS` 控制**允许上限，默认 25,000**；而**纯文本结果超 50,000 字符时与 token 数无关、一律落盘成文件**。⇒ 判据：预警线、硬上限、落盘线是三个独立阀门，只调一个会漏。
+- **★单工具可覆盖全局上限**：声明了 `anthropic/maxResultSizeChars` 的工具按自己的值走，**无视 `MAX_MCP_OUTPUT_TOKENS`**；返回图片的工具另算。⇒ 落法：宽输出的工具单独设限，别拿全局上限当唯一闸门。
+- **★落盘是"字符"维度**：50,000 字符阈值不看你有没有超 token，长日志/长表格即使 token 不多也会被写成文件、只回路径。⇒ 判据：要模型读到全文就得主动分段取，别指望一次返回。
+- 提升层：工具（输出治理）/ 工作流（上下文预算）。
+
+
