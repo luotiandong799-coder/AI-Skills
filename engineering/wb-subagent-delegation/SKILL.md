@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.32.0
+version: 2.33.0
 agent_created: true
 module: OI
 modules: OI
@@ -945,3 +945,24 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★续跑是"同一个实例再跑一轮"，不是新建**：resume 保留完整历史（含此前工具调用、结果、推理，以及它自己派出的后台子代理交付的结果），并沿用**首次运行时的工具集**与**已预热的提示缓存**。⇒ 落法：长任务被 maxTurns/中断截断时，优先 resume 而非重派；重派会丢历史、重建缓存、且可能换到不同工具集。**提升层**：工具（续跑）/ 工作流（成本）。
 - **★"用户叫停"与"跑到一半失败"要分开处理**：被用户自己停掉的子代理**不会自动恢复**，后续消息会被**拒绝**并告知已取消；只有等它停下的那轮真正退出、或用户在该行里手动输入，才重新可续。⇒ 判据：**取消是终态语义，不能靠再发一条消息"唤醒"**；流程里要把"用户取消"记为终止原因，不要重试掩盖。**提升层**：工作流（终态）。
 - **★按名字续跑必须先验身份，名字可能已被新代理占用**：系统会检查该名字是否仍指向此前那个代理；若新代理（如重名的后台代理）接管了名字，**拒绝投递**并报告名字现在指向谁，让调用方改目标；要找回旧代理只能用它的 agent ID。重启后按名字续跑也可能失效（压缩前的名字不保留），此时用 ID。⇒ 落法：跨轮/跨重启的委派一律**存 agent ID 当主键，名字只当显示名**。**提升层**：工具（寻址）/ 工作流（防串台）。
+
+## r1151A · 子代理启动上下文的六件套与三类"不传递"：项目规则其实会到，输出风格与跨会话记忆不会（来源：Claude Code《Create custom subagents · Manage subagent context · What loads at startup》`code.claude.com/docs/en/sub-agents` 2026-12-07 r1151A 一手实拉 113,596 字符；逐串命中 `A non-fork subagent's initial context contains` / `every level of the CLAUDE.md hierarchy` / `A subdirectory's CLAUDE.md and matching path-scoped rules still load` / `omitClaudeMd` / `your output style doesn't shape their responses` / `The main conversation's auto memory isn't loaded` / `sized by its own model, not the parent's` / `Sibling roster`）（全文见 references/knowledge-base.md）
+
+- **★启动上下文是六件套，不是"一句任务"**：非 fork 子代理开局只有——它自己的 system prompt（不含宿主主系统提示）、委派消息、**全层级 CLAUDE.md/AGENTS.md**、git 状态快照、`skills` 字段预加载的技能全文、以及（有条件）兄弟名册。⇒ 判据：**"它不知道我们的约定"多数时候是伪命题**——项目规则会随启动注入；真正缺的是主对话历史、已调用技能、以及你在对话里临时说的口径。
+- **★三类东西明确不传递**：输出风格（`your output style doesn't shape their responses`）、主会话的 auto memory、以及主对话的上下文窗口大小（`sized by its own model`）。⇒ 落法：凡是交付格式、语气、个人偏好这类"靠输出风格兜底"的要求，委派时必须写进任务消息；依赖跨会话记忆的判断，子代理一律按"没有记忆"处理。
+- **★CLAUDE.md 的边界是反直觉的**：普通子代理读全层级；`omitClaudeMd: true` 只保留 managed policy（其余全砍）；内置 Explore/Plan 本来就跳过；但**子目录的 CLAUDE.md 与 path-scoped 规则会在它操作该目录文件时补加载**。⇒ 判据：需要"忽略 vendor/"这类规则的，别指望继承——主会话有、子代理可能没有，必须在委派提示里重述；反过来，不想让它受项目规则约束才用 `omitClaudeMd`。
+- **★兄弟名册是启动瞬间的快照**：只有工具里含 `SendMessage` 且会话里至少有一个具名代理时才出现，**之后才命名的代理不会补进名册**。⇒ 落法：多代理接力不要把"名册里有谁"当实时状态，收件方仍以 agent ID 寻址。
+- 提升层：工作流（委派契约）/ 可复用 Skill（子代理定义）。
+
+## r1151A-2 · 后台子代理弹出的权限框是"会话级开关"：一次长效授权会同时开给主会话，Esc 只拒当次不停代理（来源：同上《Run subagents in foreground or background》；逐串命中 `Claude Code surfaces the prompt in your main session and names the subagent that is asking` / `a choice that lasts beyond that one tool call, such as a grant that lasts for the rest of the session, Claude Code applies your answer to the whole session, including your main conversation` / `press Esc to deny that one tool call without stopping the subagent`）（全文见 references/knowledge-base.md）
+
+- **★后台代理的权限提示会在主会话里弹，且授权粒度是整会话**：在它弹的框里选"本会话都允许"这类长效选项，宿主会把答复应用到**整个会话，包括主对话**。⇒ 判据：**给人看的提示写清"这是后台代理在要权限"**；高风险工具（写盘、外发、删除）只用一次性允许，别勾"本会话"。把后台代理当低权限沙箱是错的——它借的是同一个会话的权限池。
+- **★Esc 是"拒这一次调用"，不是"停这个代理"**：拒绝后代理继续跑，可能换个方式再请求。⇒ 落法：要终止就用停止工具/面板停止；只想拦单步才按 Esc，并在流程里记录"该步被拒"，否则代理会绕路重试。
+- 提升层：工具（权限面）/ 工作流（审批粒度）。
+
+## r1151A-3 · 深度与并发上限的三条越界路径：默认 3 层/≥20 并发，resume 不查限、fork 占槽不被拦、到限不许重试（来源：同上《Let subagents spawn their own subagents》+《Concurrent subagent limit》；逐串命中 `up to three layers below the main conversation` / `withholds the Agent tool from every subagent except a fork` / `at least 20 subagents can run at once` / `Concurrent subagent limit reached` / `the error tells Claude not to retry` / `Resuming a subagent ... takes a fresh slot without checking the limit` / `takes a slot while it runs and is never blocked by the limit`）（全文见 references/knowledge-base.md）
+
+- **★深度上限是"收工具"而不是"报错"**：默认主对话下 3 层；到顶后除 fork 外**每个子代理的 Agent 工具被收回**（它就自己干完并只回一份摘要）；fork 保留该工具但调用直接报错。⇒ 判据：**"没派出去"先看层级**——递归委派在第 4 层会静默退化成单代理，看起来像"它偷懒没分工"。
+- **★并发上限不是硬墙，有两条绕过路径**：`resume` 一个已完成的子代理**不检查上限**、直接占新槽，能把运行数推过上限；`/subtask` 起的 fork 占槽但**永不被限**。⇒ 落法：算并发预算时给 resume 留余量；批量恢复会瞬间超限，恢复要排队而不是一把全发。
+- **★到限的错误语义是"等"，不是"换写法重试"**：错误文案明确 `do not retry`，槽位回落后再发即可。⇒ 判据：见到 `Concurrent subagent limit reached` 一律退避等待，重试只会放大失败。
+- 提升层：工作流（并发治理）/ 工具（委派上限）。

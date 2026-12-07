@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.440.0
+version: 1.441.0
 agent_created: true
 module: EI
 modules: EI
@@ -529,3 +529,10 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 ## r1148A · 需求对齐三件套：回放 200–300 字与提问交替、只问会改变产出的问题、评审问题分三堆（已答/次要自决/只有用户能答）；设计文档是施工门禁，spike 产物保留=新请求回门禁（来源：obra/superpowers《brainstorming》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1148C · 长任务状态用"一条消息原地编辑"，不是连发"还在处理"：真活开始才建草稿（默认延迟 1.5s）、过程读/计划/调工具/等审批都改同一条，结束时替换成最终答案；工具失败与非零退出默认不进草稿（`toolProgress: true` 才显示，仍留在权限内）；要流式正文改 `partial`、要关闭改 `off`（来源：OpenClaw《Progress drafts》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1151A · 前台子代理的"部分输出"是未完成：被截断只回半份、只调工具等于硬失败，降级模型要单独标注（来源：Claude Code《Create custom subagents · API errors in subagents》`code.claude.com/docs/en/sub-agents` 2026-12-07 r1151A 一手实拉；逐串命中 `returns that partial output with a note that the subagent was cut off and didn't finish its task` / `whose only output was tool calls, fails with Agent terminated early due to an API error` / `⚠ This agent switched to because its earlier model could not be used` / `ask Claude to retry the task or resume the subagent`）（全文见 references/knowledge-base.md）
+
+- **★"有输出"不等于"做完了"**：前台子代理被限流/过载/服务端错误打断时，若它已产出文本，调用方拿到的是**部分输出 + 一句"被截断、任务未完成"**；若它只调了工具、没有文本，则直接硬失败。⇒ 判据：**验收先看有没有"未完成"标记**，再看好不好；把半份报告当交付，是这类错误最常见的二次伤害。
+- **★截断后的动作只有两个：resume 或重派**：原文给的恢复路径就是 `retry the task or resume the subagent`；resume 保留历史与工具集（见 wb-subagent-delegation），重派则从干净上下文重来。⇒ 落法：先判断"差多少"——只差收尾就 resume，方向错了才重派；不要在截断输出上继续手工补全，那会把子代理的推断当成事实。
+- **★降级模型产出必须带横幅**：报告首行出现 `⚠ This agent switched to ... because its earlier model could not be used` 时，说明它换了回退模型继续干。⇒ 判据：**交付里保留这行**，并把"降级模型产出"作为复核强度依据；吞掉横幅等于隐瞒质量风险。
+- 提升层：工作流（验收门）/ 模型（降级可观测）。

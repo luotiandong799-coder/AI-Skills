@@ -26186,3 +26186,8 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 ## r1148C · Progress drafts（OpenClaw，2026-12-07 实拉，20,694 字符）
 - 原文串：`Progress drafts turn one channel message into a live status line while an agent works, instead of a stack of temporary "still working" replies` / `creates the message once real work starts, edits it as the agent reads, plans, calls tools, or waits for approval, then delivers the final answer` / `a start delay of 1.5 seconds` / `Intermediate tool failures and nonzero command exits stay out of the draft` / `Set streaming.progress.toolProgress: true to add a rolling tool log` / `Set mode: "partial" on either to stream answer text instead, or mode: "off" to disable previews`.
 - 判据：长任务的"进度"是同一个可变消息的状态演进；多条临时提示=噪音+互相覆盖。
+
+
+## r1151A · 前台子代理 API 错误的部分输出语义（来源：`code.claude.com/docs/en/sub-agents`《API errors in subagents》，2026-12-07 r1151A 一手实拉）
+
+`Foreground: if a rate limit, overload, or server error cuts off a subagent that already produced text output, the Agent tool returns that partial output with a note that the subagent was cut off and didn't finish its task. A subagent that produced nothing, or whose only output was tool calls, fails with Agent terminated early due to an API error, followed by the error detail.` / `Background: the subagent is marked failed, and the message Claude receives when it ends names the API error and includes the subagent's last output.` / `If a subagent's report opens with the following line, the subagent finished on a fallback model: ⚠ This agent switched to because its earlier model could not be used.` / `Once the underlying API error clears, ask Claude to retry the task or resume the subagent.`
