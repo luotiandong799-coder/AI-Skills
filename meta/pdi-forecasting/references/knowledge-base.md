@@ -92,3 +92,40 @@ Satopää / Baron / Foster / Mellers / Tetlock / Ungar《Combining multiple prob
 4. 画可靠性图必带每箱样本数；样本 <100 只作定性参考。
 5. 校准映射用独立集或 CV 拟合，禁止在同一批结算样本上自校准。
 
+
+
+## r1117B · 多 agent 预测聚合：几何均值赔率 + extremizing，α 由独立性定（PDI · 2026-12-06 实拉）
+
+> 定位：本节管「N 个 agent 各给一个概率，怎么合成一个数」。与 `meta/di-decision-tradeoff` r1117A 分工：那条管离散选项的投票前提；本条管**连续概率**的合成与 extremizing。
+
+**B1 · 别用算术平均，用几何均值赔率**
+Satopää 等的模型给出 MLE 形式的合成器：`p̂_G(a) = exp(a·ȳ)/(1+exp(a·ȳ))`，其中 `ȳ` 是各专家 **log-odds 的均值**；等价写法是「各预测赔率的几何均值，再取 a 次幂」。同文说明该形式便于扩展权重与交换聚合/变换次序。EA Forum 的实测总结：非 extremize 的几何均值赔率**稳健优于算术平均与中位数**，extremize 版本在该数据集上 Brier 最好。
+- 判据：拿到的是一串概率 p 时，先转 `o=p/(1-p)`，再取几何均值（等价于 log-odds 算术平均），最后 `p=o/(1+o)` 转回。**直接平均概率会系统性压向 50%**，把一致的高置信信号摊薄。
+- 反例：三个 agent 给 75%/75%/75%，算术平均仍是 75%；但在赔率空间它们是 3:1 的三份证据，合成应当高于 75%（见 B2）。
+
+**B2 · extremizing 的强度 a 由"独立性"决定，不是越大越好**
+Ornstein 的推导（贝叶斯更新视角）：若每人证据完全独立，`o_group = o_1×o_2×…×o_n`（等价 a=n，全贝叶斯更新）；若**完全没有**独立信息，a=1，合成退化为平均；现实在两者之间。同文给出经验值：**超级预测者数据集上 Satopää 等（2014）用 a≈2.5**。
+- 判据：多 agent 用同一模型、同一检索、同一上下文时，**a 应取接近 1**——它们不是独立证据，强行 extremize 等于伪造信心。
+- 判据：agent 之间有真正不同的信息来源（不同语料、不同工具、不同角色视角）时才把 a 调大；a 的取值要写下依据。
+- 反例：五个 agent 读同一份 PDF 各报 70%，主 agent 按 a=5 合成到 95% → 把一次证据放大了五倍。
+
+**B3 · 相关性吃掉有效样本量：团队要分享信息，不是分享结论**
+Ornstein 同文对实践的直接推论：读多方简报时要判断「each author is bringing a different perspective, or if everyone is relying on the same evidence」，并主张「Organize teams so that they **share information rather than just sharing conclusions**」。Satopää 等（arXiv:1406.2148）用"部分重叠信息集"模型把 extremizing 解释为**信息多样性**的函数——重叠越多，可 extremize 的空间越小。
+- 判据：多 agent 编排时，**先分流信息源，再汇总结论**；让 A 查官方文档、B 查 issue、C 跑实验，比让三人各自"综合判断"更有价值。
+- 判据：汇总时记录每个 agent 的**信息源清单**；来源高度重合的几条预测应当合并计为一条，而不是当成多票。
+- **提升层**：工作流（信息分流）/ 可复用 Skill（来源清单模板）。
+
+**B4 · 等权优先；加权需要强证据，否则是过拟合**
+Satopää 同文明确：多位作者（Armstrong 2001、Clemen 1989、Graefe 等 2014）都主张**除非有强证据支持不等权，否则用等权**；加权版本会引入 N 个参数，「computationally complex and susceptible to overfitting」。
+- 判据：没有该 agent 的历史校准记录（Brier/命中率）时，一律等权；有记录才按记录加权，且要留出样本外验证。
+- 判据：不要因为某个 agent"看起来更专业"就给它更高权重——那是印象，不是校准数据。
+- 反例：给"资深 agent"2 倍权重、其余 0.5 倍，却从未验证过它在同类问题上的准确率。
+
+**B5 · a 必须在历史事件上用 Brier 拟合，且不可跨人群移植**
+Satopää 同文的方法：用 K 个已知结果的事件及对应预测池，扫不同 a 的 mean score，取最优；EA Forum 亦载「the extremizing parameter a that attains the best Brier score」需在数据集上确定，并指出 log-odds 与概率两种聚合的最优 a 并不相同。
+- 判据：a 是**数据集属性**，不是通用常数；换任务域、换 agent 组合就要重新拟合，superforecaster 的 2.5 不能直接搬到"多 agent 技术决策"上。
+- 判据：没有历史结果可拟合时，**取 a=1（纯几何均值）并标注"未校准"**，不要拍一个 2 或 3。
+- 反例：把文献里的 a=2.5 直接用于内部 agent 池，且从不回测。
+
+来源：Joseph T. Ornstein《Aggregating Forecasts》课程讲义（贝叶斯更新推导、完全独立 a=n、完全不独立 a=1、superforecasters a≈2.5、共享信息而非结论）；EA Forum《When pooling forecasts, use the geometric mean of odds》（几何均值赔率优于算术平均与中位数、extremize 后 Brier 最优、两种聚合最优 a 不同）；Satopää et al. 2014《Combining Multiple Probability Predictions Using a Simple Logit Model》（`p̂_G(a)` 公式、几何均值赔率、等权主张、过拟合风险）；Satopää/Pemantle/Ungar《Combining Probability Forecasts and Understanding Probability Extremizing through Information Diversity》(arXiv:1406.2148)（部分重叠信息集、extremizing 与信息多样性）。
+

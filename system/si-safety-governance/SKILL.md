@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.80.0
+description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；
+version: 3.81.0
 module: SI
 modules: SI,EI
 ---
@@ -50,42 +50,7 @@ modules: SI,EI
 - 安装新 Skill/MCP 前 → SI 扫描（不执行被扫对象，仅静态+可选 LLM）。
 - 扫描结论 → **MI** 留痕；反复出现的中危 → **RI** 复盘。
 
-## 六、架构级安全方法论（2026-11-07 第二轮实拉深化）
-
-> 本技能上轮覆盖"扫描 17 类 + 风险评分"；本轮补"架构级防御"——光靠检测挡不住提示注入（LLM 分不清指令与数据），须靠架构让危险能力永不汇聚。
-
-### 6.1 致命三要素（Lethal Trifecta, Simon Willison）
-三项能力**单独都寻常**，仅当"在同一进程汇聚"时致命：
-1. **访问私有数据**（PII / 密钥 / 内部系统）
-2. **暴露不可信内容**（README / issue / 网页 / MCP 工具描述 / 检索片段）
-3. **外传通道**（网络出口 / 把数据送出的工具调用）
-注入内容可借此指挥 Agent 收集并外泄私有数据。架构目标：让三要素**永不落在同一步**。
-
-### 6.2 STRIDE ↔ Agent 攻击面映射
-| STRIDE | Agentic 表现 | 缓解 |
-|---|---|---|
-| Spoofing 仿冒 | 伪造 Agent 身份调用越权端点 | 会话盐化 XML 分隔符、强鉴权 |
-| Tampering 篡改 | 文档/DB/工具描述植入注入劫持推理 | 第三方文件/检索/DB 输入全部清洗 |
-| Repudiation 抵赖 | 缺动作日志无法溯源 | 独立不可变日志（查询/上下文/推理/工具调用） |
-| Info Disclosure 泄露 | 注入诱导抽取系统设置/密钥 | 输出净化、限 API、限制工具输出大小 |
-| DoS 拒绝服务 | 无限推理循环/超额 token | token 上限、递归深度上限、限流 |
-| EoP 提权 | 越权链式调用达成高危结果 | 最小权限 IAM + 破坏性动作 HITL |
-
-### 6.3 双 LLM 隔离（Dual-LLM / Split-Context）
-- **隔离 Worker（LLM1）**：沙箱、零工具、零网络，只把不可信内容转成**结构化校验数据**，不执行其中指令。
-- **受信 Controller（LLM2）**：只接收 Worker 的校验后 JSON，持工具与私有数据。
-- 注入载荷永远到不了"能行动"的上下文，三要素不汇聚。
-- 代价：多一次 LLM 推理（约 +80ms / 双倍 token 处理量），但中和约 99% 间接注入。
-
-### 6.4 沙箱 / Egress / RBAC / HITL
-- **Egress**：默认拒绝网络出口，按任务白名单放行。
-- **隔离运行时**：微 VM / gVisor / Firecracker / WASM，禁用网络、硬资源上限、短超时、只读根。
-- **RBAC**：工具权限按当前任务最小集，不用便利的全局服务账号。
-- **HITL**：转账/删数据/发布等不可逆动作需人类确认；闸门须"稀有、具体、展示将要发生什么"，否则一周内被橡皮图章化（频繁/模糊的批准对话会被点过）。
-
-### 6.5 DREAD 评分（补充 §四 的风险分级）
-对每项威胁：Damage / Reproducibility / Exploitability / Affected users / Discoverability 各 1–10，加权和定位 CRITICAL/HIGH。与 §四 的静态扫描评分互补：扫描给"代码风险"，DREAD 给"威胁业务影响"。
-
+## 六、架构级安全方法论（2026-11-07 实拉，致命三要素/STRIDE/双LLM隔离/沙箱/DREAD 五节）（全文见 references/knowledge-base.md 对应 §六）
 ## 七、来源（2026-11-07 实拉，含本轮深化）
 
 - NVIDIA/SkillSpector（71 规则 / 17 类 / 风险评分 / SARIF / MCP 工具）：github.com/NVIDIA/SkillSpector
@@ -494,3 +459,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★头必须走 TLS，UA 只在安全传输认它**：服务端非安全传输 MUST NOT 发 STS 头（§7.2），明文请求应回 301 改 scheme；UA 在明文响应 MUST 忽略 STS 头（§8.1），`<meta http-equiv>` 无效（§8.5），多头只认第一个；命中后把 http URI 改写 https（显式 80→443）、遇任意 TLS 错误 MUST 终止连接（§8.3/§8.4）。
 - **★bootstrap 首访漏洞是自身边界，preload 只是非规范缓解**：§14.6 明文首访未知 host 仍可被 MITM；RFC 未定义 `preload` 头指令，仅 §12.3 非规范性建议预加载列表；其他局限=不防钓鱼本身（§2.3.2.1）、可被用于 DoS（§14.5）、IP-literal 不适用（§8.1.1）。报四件=头是否仅 HTTPS 发 / max-age 与 includeSubDomains / 首访是否预加载覆盖 / 证书错误是否硬停。
 - 来源：IETF RFC 6797 官方全文（rfc-editor.org/rfc/rfc6797.html §5–§8/§11–§14 WebFetch 200 逐字）+ Wikiwand 中文词条与百度智能云配置指南两独立域交叉，2026-12-07；OWASP Cheat Sheet 直链 404 如实登记未纳入。
+
+## r900A · XSS 跨站脚本（CWE-79）：同一份输入落进不同上下文，需要的编码完全不同（SI · 2026-12-07 实拉，3 独立域一手交叉，3 独点；全文见 `references/r900A_XSS跨站脚本.md`）
+- **★三类型按"恶意脚本从哪来"分**：Reflected=脚本来自当前 HTTP 请求（请求即回、单请求响应周期、钓鱼链接投递）；Stored=来自数据库（先存后取、可来自 SMTP/社媒/包数据、OWASP 称更阴险因数据存储间接性使威胁难识别且影响多用户）；DOM-based=漏洞在客户端 JS（"processes data from an untrusted source in an unsafe way, usually by writing the data back to the DOM"，sink 如 innerHTML）；OWASP 另列 Blind XSS（后台 admin 触发、XSS Hunter 探测）。
+- **★输出编码按上下文分，CSP 只作最后防线**：HTML 元素文本编码 `<`/`>` 为实体；HTML 属性必须加引号（漏引号时 `some_id onmouseover=alert(1)` 注入新属性、反引号 payload 仍执行）；`<script>`/`<style>`/JavaScript/CSS 上下文几乎总不安全需专门转义；URL 用 URL 编码。入口过滤+出口上下文编码+净化（当要当 HTML 插入时用 DOMPurify/Trusted Types）+响应头（Content-Type/X-Content-Type-Options/关 TRACE）+strict CSP（nonce/hash，禁内联事件/javascript:/eval）。MDN 逐字 CSP 是 "backup defense"；PortSwigger 明言 CSP 可被绕过，不替代输入净化。
+- **★现代框架默认编码是起点非终点，找测四段式**：Django/React 默认做输出编码，但 `safe`/`dangerouslySetInnerHTML`、属性漏引号、进脚本标签即失效。手工测试=唯一输入→定位所有回显位置→逐位置测可执行性→判 context 再选 payload；Chrome 92（2021-07-20）起跨源 iframe 禁 `alert()` 改用 `print()` 作 PoC。XSS vs CSRF：XSS 让站点返回恶意 JS，CSRF 诱用户做非本意动作（XSS 可击穿 CSRF 防护）。报四件=类型（反射/存储/DOM/盲）/落点上下文/编码方案与净化库/CSP 是否 strict。
+- 判非：与 §r796K CSP（纵深第二层）、§二十二 CSRF（XSS 击穿其防护）、§r812A CORS（被信子域 XSS 放大）、§r894A CRLF（响应头拆分）分工——那些把 XSS 当配套词或别的面，本章给 XSS 本体首专节；豆包自留地 WB 0 落地。
+- 来源：PortSwigger Web Security Academy 官方全文 + MDN Web Docs 官方全文 + OWASP 官方页面三独立域 WebFetch 200 逐字，2026-12-07。

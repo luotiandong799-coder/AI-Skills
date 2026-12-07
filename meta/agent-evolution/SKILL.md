@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.7.0
-description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。
+version: 2.8.0
+description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；
 license: MIT
 metadata:
   layer: meta
@@ -485,3 +485,10 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **★采样策略 future/episode/random 与 k 定成败**：future=同回合后续状态的 k 个目标、episode=回合任意位置、random=训练历史；除 random 外都几乎解决推与拾取放置，滑动任务只有 future 且 k=4 或 8 近完美；k>8 因普通回放占比过小反而降性能。成功判据推/放置<7cm、滑<20cm。
 - **★实证与边界**：5 种子下无 HER 的 DDPG 三任务均失败，加计数探索仅滑动有进展，DDPG+HER 近完美解决三项（Edgepedia 交叉成功率推 98.5%/滑 62.3%/放置 64.8%）；简单塑形奖励 DDPG 与 DDPG+HER 都未解决任何任务；仿真策略迁移实体 Fetch 初 2/5，加 σ=1cm 观测噪声重训后 5/5（试验少只证明可迁移）。要求环境报 desired_goal/achieved_goal 且奖励可重算；SB3 v1.1.0 起 HER 以 HerReplayBuffer 类接入。报四件=目标条件且稀疏/是否离策略/采样策略与 k/是否有 achieved_goal 可重算。
 - 来源：Andrychowicz et al.《Hindsight Experience Replay》NeurIPS 2017 / arXiv:1707.01495——alphaXiv 中文全文逐字（WebFetch 200）+ Edgepedia/具身名词表/GitCode SB3 指南三域交叉，2026-12-07；ar5iv HTML 返图片壳如实登记。
+
+## r900B · IRL 逆强化学习：从演示反推奖励，奖励不唯一是本质困难（AI · 2026-12-07 实拉，3 独立域一手交叉，3 独点；全文见 `references/r900B_IRL逆强化学习.md`）
+- **★IRL 产出是奖励函数不是策略**：RL 给定 R 学 π，IRL 给定专家演示反推"使最优 agent 复现这些动作的奖励函数"再用 RL 生策略；GAIL 逐字"recover the expert's cost function with inverse reinforcement learning, then extract a policy from that cost function with reinforcement learning. This approach is indirect and can be slow"。本质困难=奖励不唯一：UT Austin 讲义逐字"there are infinite possible reward functions to generate a given policy"、"slight variations ... lead to wildly different policies"；专家非最优、多策略同轨迹、早分支偏好三重歧义 ⇒ 必须加消歧原则否则不可识别。
+- **★三法消歧原则各不同**：MaxEnt IRL（Ziebart et al. AAAI 2008 pp.1433-1438）=匹配专家特征期望的策略中选熵最大者，P(τ)∝exp(Σr)、梯度=专家特征−模型特征、前向-后向算法算轨迹概率；GAIL（Ho&Ermon arXiv:1606.03476）=绕开"先 IRL 再 RL"两步间接路径直接从数据抽策略，判别器分专家/学习者+生成器骗判别器，model-free 在高维复杂行为显著增益；CIRL（Hadfield-Menell/Dragan/Abbeel/Russell arXiv:1606.03137）=合作部分信息博弈，双方按人类奖励但机器人初始不知，产出 active teaching/active learning/communicative actions，可归约 POMDP，证"optimality in isolation is suboptimal in CIRL"。报"用了 IRL"必须点名哪一法。
+- **★边界=奖励可迁移性是真门槛**：classic IRL 三问题（rlworkbook 逐字）——需手工特征 f(s,a) 在图像机器人/运动控制崩塌（AIRL 用深度判别器替代）、窄轨迹学到的奖励在新状态（光照/姿态/动力学）漂移、匹配特征期望要在每次梯度步跑 RL 昂贵有噪不稳。MaxEnt 假设专家近最优+线性奖励；CIRL 是人类在环博弈；GAIL 需同分布状态访问。"匹配训练轨迹"≠"学到真奖励"。
+- 判非：与 §r733C OPE（propensity/IPS 评估新策略、奖励已知）、§r808B DPO（偏好对分类、以人类偏好为信号）、§r760A 安全探索（约束学的过程）分工——那些奖励已知或可评估，IRL 连奖励都未知是更前置层；与 §r784A MAML/§r792B 课程学习/§r801C SAC 分工（那些给定目标下优化，IRL 推断目标）。豆包自留地 WB 0 落地。
+- 来源：arXiv:1606.03476 GAIL（Ho&Ermon）摘要逐字 + arXiv:1606.03137 CIRL（Hadfield-Menell et al.）摘要逐字 WebFetch 200 + Ziebart 2008 MaxEnt IRL 经 Google Scholar 著录与 UT Austin CS391r 讲义 PDF（WebSearch 逐字）三独立域，2026-12-07；AAAI 官方 PDF 与 Wikipedia IRL 词条 WebFetch 本地回退禁用如实登记；初拉 1606.03137 误以为是 MaxEnt IRL 实为 CIRL，改作第二域独立点如实登记。
