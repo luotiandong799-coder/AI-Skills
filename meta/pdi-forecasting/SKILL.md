@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。题面可结算性（什么算/何时算/谁裁定·回退源）；回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe/单路径非证据）；事件预警（point-adjustment虚高F1/事件级检出/延迟/误报）；专家概率引出（X05/X50/X95/Cooke加权）；预测组合场景依赖（adaptation vs improvement/组合之谜/mAFTER 把简单平均当候选）；MCMC收敛（R-hat/ESS）；多变量评分（ES/VS·DM检验）；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL·报警非变点）；Prophet分解预测；GARCH波动率预测（波动率聚集·条件异方差·方差递推·α+β<1·Engle LM·EGARCH杠杆）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·差分平稳·ACF/PACF·AICc·ETS互补·区间偏窄）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV块最大/GPD超阈值·尾部外推非有限样本覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′定秩·β长期均衡·α调整速度·Johansen逐级定秩·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·分布参数·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·观测加权·重采样）。TFT时序融合Transformer（多视界分位·GRN）。卡尔曼滤波KF（线性高斯·五方程·Riccati·新息漂白）。临界慢化、tipping point。STL季节分解（LoESS·window·robust） TBATS复杂季节性（三角傅里叶谐波·非整数周期·Box-Cox·AIC选谐波）。灰色预测GM(1,1)（累加生成AGO·白化方程·背景值·小样本贫信息）。
 module: PDI
 modules: PDI,TI,DI
-version: 1.43.0
+version: 1.44.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -492,3 +492,9 @@ Satopää 同文的方法：用 K 个已知结果的事件及对应预测池，�
 - 反例：把文献里的 a=2.5 直接用于内部 agent 池，且从不回测。
 
 来源：Joseph T. Ornstein《Aggregating Forecasts》课程讲义（贝叶斯更新推导、完全独立 a=n、完全不独立 a=1、superforecasters a≈2.5、共享信息而非结论）；EA Forum《When pooling forecasts, use the geometric mean of odds》（几何均值赔率优于算术平均与中位数、extremize 后 Brier 最优、两种聚合最优 a 不同）；Satopää et al. 2014《Combining Multiple Probability Predictions Using a Simple Logit Model》（`p̂_G(a)` 公式、几何均值赔率、等权主张、过拟合风险）；Satopää/Pemantle/Ungar《Combining Probability Forecasts and Understanding Probability Extremizing through Information Diversity》(arXiv:1406.2148)（部分重叠信息集、extremizing 与信息多样性）。
+
+## r898C · Mann-Kendall + Theil-Sen 稳健趋势检验：非参数判单调趋势、中位斜率给速率（PDI · 2026-12-07 实拉，2 独立域一手交叉，3 独点；全文见 `references/r898C_MannKendall趋势检验.md`）
+- **★MK 不要求正态但要求独立**：基于秩、有同值/离群值优于参数 OLS；S=ΣΣsign(yj−yi)，Var(S)=[n(n−1)(2n+5)−Σtp(tp−1)(2tp+5)]/18（忽略同值修正会抬高 p 值降功效），连续性修正 Z；N>10 用正态、N≤10 要精确分布。正自相关会在无趋势时报显著正趋势→先查 lag-1 自相关，走预白化（Von Storch PWMK，AR(1) 去 lag-1）或方差膨胀；聚合到月/季不保证去自相关且受 MTUP 影响；季节性走 Hirsch 1982 seasonal MK。
+- **★Sen 斜率与置信区间**：β̂=median{(yj−yi)/(tj−ti)}，截距取 yi−b·xi 中位数；正态下约 OLS 95% 效率但远更抗离群；CI 由有序成对斜率的秩分位数导出、用 Var(S) 定秩（分布无关推断）。统计显著≠实际显著→同时报 Theil-Sen 中位斜率与相对均值变化百分比。
+- **★边界与分工**：样本需求随显著性水平/幅度/方差变（某研究 power0.9 时方差0.08 约50、方差1.7 约400）；确定趋势去趋势、随机趋势差分，用错有偏；不替代变点（Bayesian change point/CUSUM）与季节分解（STL）。报四件=lag-1 自相关与预白化 / 季节与同值修正 / 斜率+CI+实际变化百分比 / 与变点·STL·平稳性分栏。与 §r889C 临界慢化、§r896C GM(1,1)、§r892C STL 异命题。
+- 来源：MetricGate《Climate Trend Analysis》官方全文逐字（公式与 R 代码）+ Copernicus AMT amt-2020-178 与法国科学院 Comptes Rendus 两独立域交叉，2026-12-07；Copernicus PDF 直链本地回退禁用如实登记。

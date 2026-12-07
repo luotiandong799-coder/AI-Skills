@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.6.0
+version: 2.7.0
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。
 license: MIT
 metadata:
@@ -430,25 +430,8 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## r9007 下沉条目（原文已下沉 references/knowledge-base.md §r9007）
 
-## r9006 下沉条目（原文已下沉 references/knowledge-base.md §r9006）
-
-## r9005 下沉条目（原文已下沉 references/knowledge-base.md §r9005）
-
-## r9004 下沉条目（原文已下沉 references/knowledge-base.md §r9004）
-
-## r876C · 测试时计算扩展 TTS：固定权重推理侧换准确度，三轴 parallel/sequential/search + verifier 天花板（全文下沉 `references/r876C_测试时计算扩展TTS.md`）
-
-## r880B · TRPO 信任域策略优化（全文下沉 `references/r880B_TRPO信任域策略优化.md`）
-
-## r9003 下沉条目（原文已下沉 references/knowledge-base.md §r9003）
-
-## r889B · Uplift Modeling 增益模型（全文下沉 `references/r889B_Uplift增益模型.md`）
-
-## r892B · Dreamer 世界模型（全文下沉 `references/r892B_Dreamer世界模型.md`，含三组件/Vλ/20× 数据效率实证）
-
-## r9002 下沉条目（原文已下沉 references/knowledge-base.md §r9002）
-
-## r9001 下沉条目（原文已下沉 references/knowledge-base.md §r9001）
+## r9001–r9006 历史下沉条目（原文已下沉 references/knowledge-base.md 对应 §）：
+r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 
 ## r1117C · 多 agent 进化：档案库 + 双模型分工 + 可验证适应度 + 变异多样性（AI · 2026-12-06 实拉）
 
@@ -496,3 +479,9 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **结构匹配 + 触发预算**让召回不随上下文增长而漂移：TriggerBench（arXiv:2606.23459）显示前瞻召回随上下文变长而衰减，最终退化成"总是提醒"的启发式；因此必须给触发词/作用域（频道、发送者）/过期时间/**触发次数上限**/冷却。
 - 判据：建事件提醒必须写全"触发词 + 作用域 + 过期 + 次数上限 + 冷却"；**没写预算的提醒迟早变噪音**；用户说"别提醒了"要落状态（cancelled），不许靠"我记住了"。
 - **提升层**：工作流（提醒分档与状态机）/ 可复用 Skill（意图生命周期模板）。触发词：standing intent、事件型提醒、前瞻记忆、fire budget、触发预算、cooldown、fire_count、last_fired_at、armed、cancelled、显式取消、always-remind 漂移、TriggerBench。
+
+## r898B · HER 事后经验回放：把失败轨迹重标注成"已达目标"的成功经验（AI · 2026-12-07 实拉，2 独立域一手交叉，3 独点；全文见 `references/r898B_HER事后经验回放.md`）
+- **★稀疏二元奖励下 HER 改数据标签不改奖励函数**：把一条未达原目标的轨迹，按其中实际达成的状态改写 desired_goal 并重算奖励，存成一条成功转移；"改变目标改变奖励与策略输入，却不改变环境动力学"——这是它必须配离策略算法（DQN/DDPG/SAC/TD3）的原因；被作者称为隐式课程（解释非单独验证机制）。与 UVFA 分工：UVFA 给状态+目标条件价值函数，HER 的独特贡献是回放策略。
+- **★采样策略 future/episode/random 与 k 定成败**：future=同回合后续状态的 k 个目标、episode=回合任意位置、random=训练历史；除 random 外都几乎解决推与拾取放置，滑动任务只有 future 且 k=4 或 8 近完美；k>8 因普通回放占比过小反而降性能。成功判据推/放置<7cm、滑<20cm。
+- **★实证与边界**：5 种子下无 HER 的 DDPG 三任务均失败，加计数探索仅滑动有进展，DDPG+HER 近完美解决三项（Edgepedia 交叉成功率推 98.5%/滑 62.3%/放置 64.8%）；简单塑形奖励 DDPG 与 DDPG+HER 都未解决任何任务；仿真策略迁移实体 Fetch 初 2/5，加 σ=1cm 观测噪声重训后 5/5（试验少只证明可迁移）。要求环境报 desired_goal/achieved_goal 且奖励可重算；SB3 v1.1.0 起 HER 以 HerReplayBuffer 类接入。报四件=目标条件且稀疏/是否离策略/采样策略与 k/是否有 achieved_goal 可重算。
+- 来源：Andrychowicz et al.《Hindsight Experience Replay》NeurIPS 2017 / arXiv:1707.01495——alphaXiv 中文全文逐字（WebFetch 200）+ Edgepedia/具身名词表/GitCode SB3 指南三域交叉，2026-12-07；ar5iv HTML 返图片壳如实登记。

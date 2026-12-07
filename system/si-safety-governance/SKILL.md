@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。
-version: 3.79.0
+version: 3.80.0
 module: SI
 modules: SI,EI
 ---
@@ -486,27 +486,11 @@ modules: SI,EI
 - **★挂载凭据暴露分两档，按容器内精确路径逐条确认，且拒绝根路径**：`mount_scoped` 只承认该挂载路径范围内的凭据；`broad` 还包含 managed/workload identity 与外部凭据文件；确认按精确 in-container 路径匹配，`root` 被拒绝。→ 判据：**授权粒度跟路径走，不跟"整个沙箱"走**；给一个挂载点放行，不应该顺带把同容器其他挂载的凭据也放出去。**提升层**：工具。
 - **判非**：与既有"Auth Proxy / secrets 不进运行时"分工——那条讲凭据不落到沙箱；本条讲"谁有权声明凭据可以暴露"，是策略来源的可信性问题，重叠 <25%。
 
-## r1141A · 本地解释器四道闸（import 白名单/子模块单列/AST 逐操作/百万次上限）仍挡不住合法操作的资源耗尽，本地沙箱只是降险层（来源：smolagents《Secure code execution》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+## r1141A–r1146A 历史下沉条目（全文见 references/knowledge-base.md 对应 §）：
+r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→ask→allow 顺序不可改 · r1142A 钩子失败方向是放行 · r1142B trace 处理器是独立观察者 · r1143B 权限合并反直觉 · r1143B allowed-tools 是提权面 · r1143C 沙箱默认挡写不挡读 · r1144C 路径模式匹配深度分叉 · r1144C blockWritesOutsideWorkingDirectories 只锁三类写 · r1145A 工具级护栏覆盖盲区 · r1145B 列表型权限只加不减/限制性键更严者胜 · r1145C MCP 会话不能当认证 · r1146A classifierContext 注记不是用户授权。
 
-## r1141B · 权限判定固定 deny→ask→allow、specificity 不改顺序；宽 deny 不可被窄 allow 打洞；裸工具名摘除 vs 参数模式拦截（来源：Claude Code《Permissions》2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
-## r1142A · 钩子的失败方向是"放行"：exit 0 无输出只是"无决定"、JSON 解析失败照跑、stderr 模型看不见；子代理 permissionMode 会被主会话宽模式覆盖（来源：Claude Code《Hooks》《Subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
-## r1142B · trace 处理器是独立观察者：前置"脱敏处理器"拦不住后面的导出器；关闭追踪也不清空已缓冲数据（来源：OpenAI Agents SDK《Tracing》2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
-## r1143B · 权限合并反直觉：本地 allow 不压项目 ask；仓库规则等信任、deny/ask 立即生效（来源：Claude Code《Settings》2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
-## r1143B · 技能 allowed-tools 是提权面：未信任仓库的 `-p` 运行也生效；授权只到本回合末；`disable-model-invocation` 三处联动（来源：Claude Code《Extend Claude with skills》2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
-## r1143C · 沙箱默认只挡写不挡读，且文件层与网络层缺一即失效；`-p` 在未信任目录照跑项目 hooks 与 `.mcp.json` 且无弹窗（来源：Claude Code《Sandboxing》《Headless》2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
-## r1144C · 路径模式的匹配深度按规则类型分叉：allow 的 `src/**` 只配一级、deny/ask 的同写法配任意深度；裸文件名按 gitignore 任意深度（来源：Claude Code《Configure permissions》2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
-## r1144C · `blockWritesOutsideWorkingDirectories` 只锁 `Write/Edit/NotebookEdit`，不管 shell、MCP、hook 子进程——写边界要分层验三条路径（来源：同上）（全文见 references/knowledge-base.md）
-## r1145A · 工具级护栏有覆盖盲区：hosted 工具、内置执行工具、handoff、`Agent.as_tool()` 都不走 FunctionTool 护栏管线；审批场景的预检要开 `pre_approval_tool_input_guardrails`（来源：OpenAI Agents SDK《Guardrails》2026-12-07 实拉；逐串命中 `do not use this guardrail pipeline` / `pre_approval_tool_input_guardrails`）（全文见 references/knowledge-base.md）
-
-## r1145B · 配置层的两条不对称：列表型权限跨层"只加不减"，限制性安全键却"更严者胜"；放行要等文件夹信任、限制立即生效（来源：Claude Code《Settings files and precedence》`code.claude.com/docs/en/settings` 2026-12-07 实拉；逐串命中 `Lists merge instead of overriding` / `Claude Code honors a stricter value from a lower level over a managed value` / `The key waits for trust` / `deny` and `ask` rules apply right away / `an allow rule there doesn't outrank an ask rule from a project or managed file`）（全文见 references/knowledge-base.md）
-
-## r1145C · MCP 的会话不能当认证：`MUST NOT` 用 session 认证、session ID 必须不可猜且绑用户、共享队列 + 可恢复流会把事件注入成工具面变更（来源：MCP《Security Best Practices》`modelcontextprotocol.io/specification/2025-06-18/basic/security_best_practices` 2026-12-07 实拉；逐串命中 `MCP Servers MUST NOT use sessions for authentication` / `<user_id>:<session_id>` / `Session Hijack Prompt Injection` / `notifications/tools/list_changed`）（全文见 references/knowledge-base.md）
-
-## r1146A · `classifierContext` 注记不是用户授权（2,000 字符共享上限、async/只读工具丢弃、配置来源视为未验证）；沙箱只包 shell，Read/WebFetch/MCP/钩子在界外，allow 规则会连带批准脱箱重试（来源：Claude Code《Hooks reference》《Configure the sandboxed Bash tool》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+## r898A · HSTS 严格传输安全（RFC 6797）：头只在 HTTPS 发、UA 逢 http 强制升级、证书错误硬停（SI · 2026-12-07 实拉，2 独立域一手交叉，3 独点；全文见 `references/r898A_HSTS严格传输安全.md`）
+- **★max-age / includeSubDomains / max-age=0 三条语义分清**：max-age 为 REQUIRED 秒数，期间 host 是 Known HSTS Host；includeSubDomains 扩展到全部子域，缺位则 Secure-flagged 子域 cookie 可被劫（§14.4）；`max-age=0` 是删除信号，同头里的 includeSubDomains 一并被忽略（§6.1.1/§8.1），`max-age=0; includeSubDomains` 与单独 `max-age=0` 效果相同。
+- **★头必须走 TLS，UA 只在安全传输认它**：服务端非安全传输 MUST NOT 发 STS 头（§7.2），明文请求应回 301 改 scheme；UA 在明文响应 MUST 忽略 STS 头（§8.1），`<meta http-equiv>` 无效（§8.5），多头只认第一个；命中后把 http URI 改写 https（显式 80→443）、遇任意 TLS 错误 MUST 终止连接（§8.3/§8.4）。
+- **★bootstrap 首访漏洞是自身边界，preload 只是非规范缓解**：§14.6 明文首访未知 host 仍可被 MITM；RFC 未定义 `preload` 头指令，仅 §12.3 非规范性建议预加载列表；其他局限=不防钓鱼本身（§2.3.2.1）、可被用于 DoS（§14.5）、IP-literal 不适用（§8.1.1）。报四件=头是否仅 HTTPS 发 / max-age 与 includeSubDomains / 首访是否预加载覆盖 / 证书错误是否硬停。
+- 来源：IETF RFC 6797 官方全文（rfc-editor.org/rfc/rfc6797.html §5–§8/§11–§14 WebFetch 200 逐字）+ Wikiwand 中文词条与百度智能云配置指南两独立域交叉，2026-12-07；OWASP Cheat Sheet 直链 404 如实登记未纳入。
