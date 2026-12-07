@@ -11622,3 +11622,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **与技能 description 预算的区别**：技能清单那条的预算口径是"上下文窗口的 1%"，**与本条是两个独立通道**，各自溢出、各自静默；排查"模型不调用某命令"和"模型不加载某技能"要分别看。
 - **落法**：① 命令多时给每条写一句可判定的 description 并控长；② 定期 `/context` 看有没有 "M of N"；③ 只给"需要模型自动判断何时使用"的命令留元数据，纯人工触发的一律 `disable-model-invocation: true`；④ 新增命令后做一次真实触发验证，别假设它已进上下文。
 - **提升层**：工具（上下文预算通道）/ 工作流（命令治理）。触发词：SlashCommand 预算、15,000、M of N commands、命令没被调用、SLASH_COMMAND_TOOL_CHAR_BUDGET。
+## r1157B-1 · 子树里的指令文件是"读到才加载"，不是启动即生效；import 还有 5 跳上限（来源：docs.claude.com《Manage Claude's memory》本轮实拉）
+
+- **向上递归**：从 cwd 起逐级向上读到（**不含**）根目录，沿途 `CLAUDE.md` / `CLAUDE.local.md` 全部自动加载；**层级越高越先加载**，更具体的在其上叠加。
+- **子树懒加载（最易踩）**：cwd 子树下的 `CLAUDE.md` **不在启动时加载**，**只有 agent 真的读到该子树里的文件时才注入**。所以"我在 `services/pay/CLAUDE.md` 写了规则却没生效"，通常不是规则写错，而是本轮压根没读那个目录的文件。
+- **import 三条硬规则**：`@path/to/file` 支持相对与绝对路径；**代码块/行内代码里的 `@` 不解析**（避免把 `@anthropic-ai/claude-code` 当 import）；**递归 import 最大 5 跳**，超出的部分静默不加载。用 `/memory` 可看实际加载了哪些文件。
+- **`CLAUDE.local.md` 已废弃**：改用 import 一个 home 目录下的个人文件（`@~/.claude/my-project-instructions.md`），原因是前者在多个 git worktree 之间不通用。
+- **落法**：① 跨目录通用规则放上层，目录专属规则放该目录，并确认任务会读到该目录文件；② 引用链压到一层，别做 >5 跳的深链；③ 改完规则用 `/memory` 验证是否真的进了上下文，不靠"文件存在"自证。
+- **提升层**：工作流（指令生效范围）/ 工具（/memory 自检）。触发词：子目录规则没生效、CLAUDE.md 不加载、@import 5 跳、CLAUDE.local 废弃。

@@ -918,3 +918,17 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★三档写法**：`agents: ['Edit','Search']` 只允许列出的；`*` 全放开（默认）；`[]` 一律不许派。**显式列举优先于 `disable-model-invocation: true`**——受保护的 agent 仍可被特定协调者调用，形成"对外禁用、对内授权"。
 - **★为什么必须写白名单**：两个 agent 名字/描述相近时，模型会选到非预期的那个；TDD 场景里它会拿通用 coding agent 去写测试，而不是 Red/Green/Refactor。
 - **★判据**：**编排者（coordinator）自己定义"能派谁"**，而不是全局放开让模型自由选；工作流越固定，白名单写得越窄。**提升层**：工具（调用权限）/ 可复用 Skill（多代理编排）。
+## r1157B-2 · 子代理省略 `tools` 等于继承全部工具（含所有 MCP）；自动委派靠 description 里的祈使词（来源：docs.claude.com《Subagents》本轮实拉）
+
+- **权限默认是最宽的**：`tools` 字段**省略 = 继承主线程全部工具**，**包括主线程可用的所有 MCP 工具**。要最小权限必须显式列白名单；反过来"没写 tools 所以它很安全"是错的。
+- **委派由 description 决定**：自动委派看请求描述、子代理的 `description`、当前上下文与可用工具三者匹配。官方明确建议在 description 里写 `use PROACTIVELY` / `MUST BE USED` 这类祈使短语来提高触发率；反过来，描述写得含糊就基本不会被自动选中。
+- **不能再嵌套**：子代理**不能再生子代理**；plan mode 里的 Plan subagent 正是为"在禁止嵌套的前提下仍能调研"而存在。
+- **可恢复**：每次执行分配 `agentId`，transcript 落 `agent-{agentId}.jsonl`，用 `resume: <id>` 可带完整历史续跑（恢复期间不重复记录消息）。长调研可拆成多次调用而不丢上下文。
+- **落法**：① 建子代理第一件事是显式写 `tools`；② description 用"何时必须用"的祈使句，不写功能介绍；③ 长任务记下 agentId 以便续跑；④ 需要多级拆解时改由主 agent 编排，别指望子代理再分派。
+- **提升层**：工具（权限默认值）/ 工作流（委派触发条件、断点续跑）。触发词：tools 省略、继承全部工具、subagent 不触发、PROACTIVELY、agentId resume、子代理不嵌套。
+## r1157B-3 · agent 之间交接默认"只预填不自动发"：`send:false` 是人在环检查点，不是缺陷（来源：code.visualstudio.com/docs/copilot/customization/custom-agents 本轮实拉）
+
+- **handoff 五字段**：`label`（按钮文案）/ `agent`（目标 agent）/ `prompt`（预填提示）/ `send`（是否自动提交，**默认 false**）/ `model`（本次交接用的模型，格式 `Model Name (vendor)`）。
+- **默认语义**：`send:false` 时按钮只把 prompt **预填进输入框**，用户确认后才进入下一步；`send:true` 才是自动接力。所以每个 handoff 天然是一个**人工审批点**。
+- **落法**：① 计划→实现、实现→评审这类高风险跨越一律留 `send:false`；② 纯机械搬运（如"把上一步结果格式化"）才设 `send:true`；③ handoff 的 `prompt` 写"已确认的前提 + 下一步的验收标准"，不要只写"继续"，否则接力后上下文等于重建；④ 需要不同成本档时用 `model` 在交接处降级。
+- **提升层**：工作流（多 agent 交接门）/ 可复用 Skill（交接 prompt 模板）。触发词：handoffs、send:false、交接按钮、自动接力、人工审批点。
