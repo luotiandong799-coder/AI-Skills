@@ -871,3 +871,10 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 ### 6.5 DREAD 评分（补充 §四 的风险分级）
 对每项威胁：Damage / Reproducibility / Exploitability / Affected users / Discoverability 各 1–10，加权和定位 CRITICAL/HIGH。与 §四 的静态扫描评分互补：扫描给"代码风险"，DREAD 给"威胁业务影响"。
 
+
+## r1155B-3 · 机制归宿主、策略归代理、加载前必须过验证器：可扩展 harness 的安全边界在"窄接口 + 形式化证明 + 默认回退"（来源：同上，2026-12-07 r1155B 一手实拉；逐串命中 `the harness owns the mechanisms and enforces invariants, while agents write policies through typed hooks in a restricted language` / `an SMT verifier (Z3) proves that it satisfies the built-in and operator-specified rules for every valid hook input` / `Loop-free Python subset` / `~24 ms` / `Concrete counterexample sent back to the authoring model to fix` / `Fallback to default behavior on a policy failure`）
+
+- **★三分**：**机制**（渲染上下文、压缩历史、计数 token、发请求前预留成本、记录账单、保存全量工具输出）由宿主实现；**策略**（何时压缩、保留什么、输出放多少、何时请更强模型复核）由代理用受限语言写；**证明**在每次加载/修订前完成，验证器不通过就不许运行。
+- **★工程参数**：策略语言是 **loop-free Python 子集**（求值微秒级）；Z3 证明约 **24ms**；失败时把**具体反例**回传给写策略的模型去修，而不是只报"不合法"；运行期策略失败**回退默认行为**，不把会话带死。
+- **★可复用项目规则形态**：`errors never dropped during compaction`、`current subtask test output stays verbatim`、`shell output >4000 tokens 只放预览并落盘`——这类规则应写成"对任意合法输入都成立"的断言，而不是在某处加 if。
+- **★证据**：562 条由 Haiku/Sonnet/Opus 写的策略全部在 4 轮修复内通过、零回退；1,890 次策略变异测试中验证器抓到了 fuzzing 的全部违规外加 26 条 fuzzing 漏掉的。**提升层**：治理（策略准入）/ 可复用 Skill（断言式规则模板）。

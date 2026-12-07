@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；
-version: 3.81.0
+version: 3.82.0
 module: SI
 modules: SI,EI
 ---
@@ -466,3 +466,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★现代框架默认编码是起点非终点，找测四段式**：Django/React 默认做输出编码，但 `safe`/`dangerouslySetInnerHTML`、属性漏引号、进脚本标签即失效。手工测试=唯一输入→定位所有回显位置→逐位置测可执行性→判 context 再选 payload；Chrome 92（2021-07-20）起跨源 iframe 禁 `alert()` 改用 `print()` 作 PoC。XSS vs CSRF：XSS 让站点返回恶意 JS，CSRF 诱用户做非本意动作（XSS 可击穿 CSRF 防护）。报四件=类型（反射/存储/DOM/盲）/落点上下文/编码方案与净化库/CSP 是否 strict。
 - 判非：与 §r796K CSP（纵深第二层）、§二十二 CSRF（XSS 击穿其防护）、§r812A CORS（被信子域 XSS 放大）、§r894A CRLF（响应头拆分）分工——那些把 XSS 当配套词或别的面，本章给 XSS 本体首专节；豆包自留地 WB 0 落地。
 - 来源：PortSwigger Web Security Academy 官方全文 + MDN Web Docs 官方全文 + OWASP 官方页面三独立域 WebFetch 200 逐字，2026-12-07。
+
+## r1155B-3 · 机制归宿主、策略归代理、加载前必须过验证器：可扩展 harness 的安全边界在"窄接口 + 形式化证明 + 默认回退"（来源：同上，2026-12-07 r1155B 一手实拉；逐串命中 `the harness owns the mechanisms and enforces invariants, while agents write policies through typed hooks in a restricted language` / `an SMT verifier (Z3) proves that it satisfies the built-in and operator-specified rules for every valid hook input` / `Loop-free Python subset` / `~24 ms` / `Concrete counterexample sent back to the authoring model to fix` / `Fallback to default behavior on a policy failure`）
+
+- **★三分**：**机制**（渲染上下文、压缩历史、计数 token、发请求前预留成本、记录账单、保存全量工具输出）由宿主实现；**策略**（何时压缩、保留什么、输出放多少、何时请更强模型复核）由代理用受限语言写；**证明**在每次加载/修订前完成，验证器不通过就不许运行。
+- **★工程参数**：策略语言是 **loop-free Python 子集**（求值微秒级）；Z3 证明约 **24ms**；失败时把**具体反例**回传给写策略的模型去修，而不是只报"不合法"；运行期策略失败**回退默认行为**，不把会话带死。
+- **★可复用项目规则形态**：`errors never dropped during compaction`、`current subtask test output stays verbatim`、`shell output >4000 tokens 只放预览并落盘`——这类规则应写成"对任意合法输入都成立"的断言，而不是在某处加 if。
+- **★证据**：562 条由 Haiku/Sonnet/Opus 写的策略全部在 4 轮修复内通过、零回退；1,890 次策略变异测试中验证器抓到了 fuzzing 的全部违规外加 26 条 fuzzing 漏掉的。**提升层**：治理（策略准入）/ 可复用 Skill（断言式规则模板）。

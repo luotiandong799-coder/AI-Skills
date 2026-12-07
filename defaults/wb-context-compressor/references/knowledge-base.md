@@ -11597,3 +11597,14 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 **判据**：① 建会话变量时先问"它是单值还是列表"，列表一律 array[object]；② 每轮写入后抽查长度是否单调增长，长度不增就是覆盖写；③ 需要按内容删改时，走"读—改—写回"而不是找 Remove 参数。
 
 **提升层**：工具（变量写入契约）/ 工作流（记忆累积）。
+
+## r1155B-1 · 压缩抖动是独立的故障模式：压缩后"摘要+重挂文件"已占满窗口，一次大输出就能再触发压缩，连续三次回填即熔断（来源：UT Austin InfraAI《Agent Harnesses Need Their eBPF》`ut-infraai.github.io/2026/12/01/agent-harnesses-need-their-ebpf/` 2026-12-07 r1155B 一手实拉；逐串命中 `The summary and reattached files occupy most of the context window after compaction` / `a single large tool output can trigger another compaction within a few turns` / `After three consecutive refills, Claude Code's built-in breaker terminates the session` / `0/204 both times` / `10 model requests`）
+
+- **★现象**：压缩不是"腾出空间"，而是"把空间重新占掉一大半"——摘要本身 + 重新挂载的近期文件已经吃掉大部分窗口，此时**一次大文件读取/大命令输出**就足以再次触顶，形成"压缩→回填→再压缩"的抖动；连续 3 次回填后内置断路器直接终止会话，任务不是慢慢变差而是**当场死掉**。
+- **★证据**：Sonnet 4.6（200K 默认窗口）审 18 份事故档案共 204 个字段，原版两条 run 都是 0/204，仅 10 次模型请求、3 次压缩就被熔断。
+- **★判据**：压缩后必须看两个量——**剩余窗口**和**下一次工具输出可能多大**；只按"当前 token 占比"决定压不压，等于没算回填。**提升层**：工作流（上下文故障模式）。
+## r1155B-2 · 治抖动靠"限制单次工具输出入窗份额 + 全量存盘留检索余量"，不是换更大的窗口（来源：同上，2026-12-07 r1155B 一手实拉；逐串命中 `the full output is saved and can be retrieved when needed` / `capped how much of each oversized tool output entered context` / `61 requests and 4 compactions` / `204 of 204 checks passed` / `12 percentage points at 0.85x the run cost`）
+
+- **★机制**：工具原始输出先落盘保留全文，进上下文的只是**预览/切片**；策略决定"这一类输出最多放多少、要不要切片"。同任务同 200K 窗口，改成限额后 61 次请求、4 次压缩、204/204 全过（原版 10 次请求 0/204）。
+- **★规模验证**：SWE-Marathon 长构建在 100K 预算下通过率 +12 个百分点、成本 0.85×、压缩次数约减半；一个 Mastodon 任务从"22 次工具调用压 6 次、0/150 测试通过"变成"128 次调用压 10 次、147/150 通过"。
+- **★判据**：判断"该不该压缩"不能只看已用 token，要看**本步预计注入量**；大输出默认走"预览 + 可按需取全文"，否则每次大读都在给下一次压缩上发条。**提升层**：工具（输出整形）/ 工作流（压缩预算）。
