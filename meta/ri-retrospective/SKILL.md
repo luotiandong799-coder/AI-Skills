@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会第二道门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）、24Model（2层×4阶段·文化根源→体系根本→习惯→一次性行为+物态·三层责任）·多agent失败14模式·成败轨迹都查·致命分列·自动归因非定论·原始trace不只留摘要·Turner人为灾难孵化模型（六阶段名义常态→孵化→触发→灾难→救援调查→文化调整·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无诊断量表）
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会第二道门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·致命分列·自动归因非定论·原始trace不只留摘要·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/Start-Stop-Continue（Keep-Problem-Try·Try是实验须下次审判·Problem写成本·SSC只定一个start/stop+两周回看））
 module: RI
 modules: RI,EI
-version: 2.34.0
+version: 2.35.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -484,3 +484,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 1. **灾难长期孵化，1978 年前只研究"响应"不研究"前兆"**：APSF 逐字 "until 1978 the only interest in disasters was in the response (as opposed to the precursor) to them"；"the most important of which is incubation—disasters do not happen overnight"；"processes, other than simple human error, that contribute to disaster"。T&F 逐字 "major organisational failures do not erupt without warning; they incubate… warning signals… not correctly registered, interpreted, or acted upon"。⇒ 复盘不许只从触发事件/某人失误起笔，须追问孵化期起点与在场却未被登记/解释/行动的弱信号。
 2. **六阶段定位闭环缺口**：名义常态→孵化期→触发事件→灾难爆发→救援与调查→文化调整（墨马六阶段逐字；T&F "from notional normality through incubation to cultural readjustment"）。孵化期四类必查=信息不对称/认知盲点/忽视预警信号/监管漏洞，可持续数年。⇒ 报告按六阶段定位"停在哪"，只做到救援调查、缺文化调整 = 未闭环。
 3. **预警失败三机制 + 谱系分工**：T&F 逐字三机制 "rigidity of organisational belief systems / horizon problem of risk management processes designed for snapshots rather than trajectories / structural fragmentation of information across organisational silos"，并把它接到 Vaughan 偏差正常化、Perrow NAT、Reason 潜伏条件、Dekker drift into failure。⇒ 问"预警为何没变成纠正动作"按三机制分栏查，不笼统归"沟通不畅"；本条是更早的孵化期视角，与 §偏差正常化/HRO/瑞士奶酪各管一段；如实声明 Turner 是定性框架、无实务诊断量表。
+
+## r903B · KPT 与 Start/Stop/Continue：把复盘收敛到「一个实验 + 一个回看日期」（RI · 2026-12-07 实拉，FocusRetro + LeaderTools 官方全文，≥2 独立域一手，3 独点；全文见 `references/r903B_KPT与StartStopContinue.md`）
+- **KPT 三列是因果链**：Tries 回应投票出的 Problems，成功的 Try 下次升为 Keep；引擎是「每次开场先 review 上次 Try 并判 worked/dropped/needs another sprint」，跳过则 Try 列永远增长却不改变任何事。Problem 必须写成本（"reviews took three days and two tickets missed the sprint" 才可催生实验），Try 最多三条、每条带 owner 与两周判据；失败 Try 要显式记为结论不许静默删除。
+- **SSC 七步/30 分钟**：Set scope→静默写→先读 Continue→读 Start/Stop→聚类各 2 票→**只选一个 start 一个 stop**（各带 owner+date）→两周后回看 "Did the start happen? Did the stop stick?"。具体性三要素 Situation/Observed Behavior/Impact——"communicate better" 不可执行，"周五下午发客户更新" 才是行为。
+- **按阶段选格式**：问题已明确要改什么→SSC 快速定夺；还在「为什么会这样/该试什么」→KPT 先诊断再实验。两者都把改进变成可判定字段（成本+行为+owner+日期+回看判据）；与 r767C AAR（每次行动的 15min 薄门）分工：前者高频薄门、本条周期性收敛门。
