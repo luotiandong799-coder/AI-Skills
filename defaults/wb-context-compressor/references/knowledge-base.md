@@ -11485,3 +11485,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - Standing orders 原文串：`you define programs with clear scope, triggers, and escalation rules` / `existing files such as AGENTS.md are still injected by default, including any standing orders they contain` / `The automation job prompt should reference the standing order rather than duplicating it`.
 - Dify 原文串：`Once a knowledge base is created in the High Quality index method, it cannot switch to Economical later.` / `Using 10 keywords per chunk for retrieval, no tokens are consumed at the expense of reduced retrieval accuracy.` / `you can upgrade to the High-Quality indexing method in the Knowledge settings page`.
 - 判据：常设指令单一真源在 AGENTS.md，调度只是指针；索引模式先选可升级的那一侧。
+
+## r1150A（Claude Code《Extend Claude with skills·Skill content lifecycle》`https://code.claude.com/docs/en/skills.md`，2026-12-07 实拉）
+
+原文逐串：
+- `When you or Claude invoke a skill, the rendered SKILL.md content enters the conversation as a single message and stays there across later turns.`
+- `This persistence applies to the skill's instructions, not to its allowed-tools grant. Claude Code does not re-read the skill file on later turns, so write guidance that should apply throughout a task as standing instructions rather than one-time steps.`
+- `When Claude re-invokes a skill whose rendered content is identical to the copy already in context, Claude Code adds a short note that the skill is already loaded rather than a second copy of the content.`
+- `Auto-compaction carries invoked skills forward within a token budget. When the conversation is summarized to free context, Claude Code re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each. Re-attached skills share a combined budget of 25,000 tokens. Claude Code fills this budget starting from the most recently invoked skill, so older skills can be dropped entirely after compaction if you have invoked many in one session.`

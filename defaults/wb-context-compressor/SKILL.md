@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.7.0
+version: 4.8.0
 module: CI
 modules: CI
 ---
@@ -5662,3 +5662,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 ## r1148C · 常驻职责写进 AGENTS.md 默认注入，调度器只"引用"不"复制"：cron/automation 提示写 `Execute X per standing orders`，复制一份就变成两处漂移；每条常设指令必须自带 scope / triggers / escalation 三段（来源：OpenClaw《Standing orders》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1148C · 索引模式是方向不对称的决定：HQ 建后不能回退 Economical，Economical 可随时升 HQ ⇒ 需求不确定先 Economical（每 chunk 10 个关键词、零 embedding token、仅倒排），召回不达标再升级；不许"先建贵的以后再说"（来源：Dify《Setting indexing methods》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1150A · 压缩后技能按"最近一次、每技能前 5,000 token、合计 25,000"重挂载：调用越多的会话，越早的技能会被整份丢掉（来源：Claude Code《Extend Claude with skills·Skill content lifecycle》`code.claude.com/docs/en/skills.md`，2026-12-07 r1150A 一手实拉；逐串命中 `its rendered SKILL.md content enters the conversation as a single message and stays there across later turns` / `Claude Code does not re-read the skill file on later turns` / `adds a short note that the skill is already loaded rather than a second copy` / `re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each` / `Re-attached skills share a combined budget of 25,000 tokens` / `fills this budget starting from the most recently invoked skill, so older skills can be dropped entirely after compaction`）（全文见 references/knowledge-base.md）
+
+- **★技能的正文是"一次性注入、跨轮常驻"的常驻成本**：渲染后的 `SKILL.md` 以单条消息进入对话并留在后续轮次，宿主**不会在后续轮次重读文件**——所以"这条规则以后一直生效"必须写在正文里当常驻指令，而不是写成"第一步读一下文件"。
+- **★重复调用不重复计费，变了的才整份再灌**：渲染内容与上下文里已有副本完全一致时只加一句"已加载"；参数变了或动态上下文命令输出了新内容，则**整份再追加一次**。
+- **★压缩后不是全丢，而是按预算重挂**：自动压缩后，每个技能重挂**最近一次调用**的版本，每个保留**前 5,000 token**，全体共享 **25,000 token** 预算，且**从最近调用的开始填**——技能调得多的长会话，早期技能可能被整份丢掉。
+- **判据**：① 硬规则、判据、禁用清单放在技能正文**前 5,000 token**（后面的部分在压缩后大概率不在了）；② 长任务在阶段边界**重新显式调用**关键技能，别假设它还在上下文里；③ 一次会话里别堆十几个技能——它们互相挤占同一个 25,000 预算。
+- **提升层**：工作流（长任务技能保鲜）/ 模型（上下文预算）。

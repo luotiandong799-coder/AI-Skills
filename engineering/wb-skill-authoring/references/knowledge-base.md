@@ -6777,3 +6777,41 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - `If the value is 100000 or more and you still see no change, check for these causes:` / `The value isn't below the auto-compact window the subagent would otherwise inherit`
 - `the subagent uses the lowest of the autoCompactWindow value, the model's context window, and the window the variable sets.`
 - `Before v2.1.312, the field had no effect while the variable set the window.`
+
+## r1150A（Claude Code《Extend Claude with skills》`https://code.claude.com/docs/en/skills.md`，2026-12-07 实拉，Markdown 110,704 字符）
+
+### 同名解析 / 命名拒绝 / 保留名 原文逐串
+- `| Same name in | Which one runs |`
+- `Two of enterprise, personal, and project | Enterprise over personal, and personal over project.`
+- `A project-root skill and a nested skill | Both load. See monorepos and subdirectories`
+- `/deploy runs the root skill. Claude Code also lists the directory-qualified variants for Claude, with an instruction to invoke the one whose directory holds the files it's working on, so the nested skill still applies to work in apps/web/.`
+- `/apps/web:deploy runs the nested skill on its own. Its description names the directory it applies to.`
+- `An enterprise, personal, or project skill and a skill in an added directory outside the project | The enterprise, personal, or project skill, while the added directory's skill runs under a prefixed name.`
+- `Two added directories outside the project | The skill from the directory added first, in --add-dir or /add-dir order.`
+- `A plugin skill and a skill at any of the locations above | Both load, because plugin skills are namespaced as /plugin-name:skill-name`
+- `When it compares names, Claude Code ignores case, spacing, and invisible characters, and treats compatibility forms such as fullwidth letters and dash variants as their plain equivalents.`
+- `A name that differs only by a look-alike letter from another alphabet counts as a different name`
+- `A zero-width space or a control character` / `A private-use or unassigned character, such as a glyph from an icon font` / `A character that changes the direction of the text around it` / `A blank other than one plain space between words, such as a no-break space, two spaces in a row, or a space at the start or end`
+- `A custom command or skill doesn't load when Claude Code refuses its directory or file name.`
+- `A skill still loads when these characters are only in a plugin skill folder's name or in its frontmatter name:` / `these characters become hyphens in the skill's command name`
+- `To find out which name Claude Code refused, start it with claude --debug from your shell and search the debug log for [names].`
+- `Reserved name synced` / `Reserved name anthropic-skills` / `A skill or command of yours named ship, ship-local, or steward | Where /ship is available, the bundled /ship or /steward. Claude Code doesn't load yours.`
+
+### allowed-tools 授权边界 原文逐串
+- `The grant has limits such as these:` / `Duration: in the main conversation, the grant clears when you send a message after the turn that invokes the skill ends.`
+- `To pre-approve tools for the whole session, add allow rules to your permission settings instead.`
+- `Unlisted tools: Claude can still call tools that aren't listed, under your permission settings.`
+- `Auto mode: the classifier can block a Bash or PowerShell command listed in allowed-tools.`
+- `Claude Code applies a project skill's allowed-tools even in a -p run in a folder you've never trusted.`
+- `A skill can grant itself broad tool access, so review the allowed-tools of skills checked into a repository before you run Claude Code there.`
+- `Like deny rules, the field can't remove the EndConversation tool while any other tool remains.`
+
+### 技能内容生命周期 原文逐串
+- `the rendered SKILL.md content enters the conversation as a single message and stays there across later turns`
+- `Claude Code does not re-read the skill file on later turns`
+- `adds a short note that the skill is already loaded rather than a second copy of the content`
+- `When the rendered content differs, because the arguments changed or a dynamic context command produced new output, Claude Code appends the full content again.`
+- `Claude Code re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each.`
+- `Re-attached skills share a combined budget of 25,000 tokens.`
+- `Claude Code fills this budget starting from the most recently invoked skill, so older skills can be dropped entirely after compaction if you have invoked many in one session.`
+- `Keep the body itself concise. Once a skill loads, its content stays in context across turns, so every line is a recurring token cost.`

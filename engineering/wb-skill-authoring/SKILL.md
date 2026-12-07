@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.435.0
+version: 1.436.0
 module: KI
 modules: KI
 ---
@@ -1356,3 +1356,19 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★数值型 frontmatter 只认裸整数，带单位不报错而是被"取数"**：示例里 `autoCompactWindow: 200000` 正确；写 `200k` 会被解析成 `200`，低于最小值 100000，于是**组件照常加载、行为等同没写这个字段**（`as if the field were absent`）。⇒ 落法：所有数值字段（窗口、超时、轮次、预算）写纯数字并在注释里标单位；不要在 frontmatter 里用 `k`/`M`/`s` 后缀。**提升层**：可复用 Skill（字段语法）/ 工具（自检）。
 - **★静默失败要有专用诊断口**：开启 `--debug` 后在调试日志里搜 `invalid autoCompactWindow`，出现即说明该值被判无效；光看"技能/子代理能起来"永远发现不了。⇒ 判据：**"加载成功"不是"配置生效"**——每个数值字段都要有一个可观察的生效证据（日志、计数、回显），否则一律按未生效对待。**提升层**：工具（诊断）/ 工作流（验收）。
 - **★同类阈值叠加取最严，不取最后写的**：字段值、模型窗口、环境变量三者同时存在时，实际用**最低**的那个。⇒ 落法：调阈值前先列出所有会设置同一量的来源，改一个不必然生效；报告里写"最终生效值"而不是"我设的值"。**提升层**：工作流（配置优先级）。
+
+## r1150A · 同名技能不是"后装的盖掉先装的"：嵌套同名两者并存、名字比较先归一化、非法字符名静默不加载（来源：Claude Code《Extend Claude with skills·Resolve skills that share a name》`code.claude.com/docs/en/skills.md`，2026-12-07 r1150A 一手实拉 110,704 字符；逐串命中 `Both load. See monorepos and subdirectories` / `/apps/web:deploy runs the nested skill on its own` / `Claude Code also lists the directory-qualified variants for Claude` / `When it compares names, Claude Code ignores case, spacing, and invisible characters, and treats compatibility forms such as fullwidth letters and dash variants as their plain equivalents` / `A name that differs only by a look-alike letter from another alphabet counts as a different name` / `A zero-width space or a control character` / `A skill still loads when these characters are only in a plugin skill folder's name`）（全文见 references/knowledge-base.md）
+
+- **★同名解析分两套规则，先看"是不是同一层级"**：企业/个人/项目三处同名 → 企业 > 个人 > 项目（一个赢家）；**项目根与嵌套目录同名 → 两个都加载**，根跑 `/deploy`、嵌套跑 `/apps/web:deploy`，且清单会把目录限定名一起给模型并附一句"用目录里有它正在改的文件的那个"；`--add-dir` 进来的同名技能退到 `/cli:verify` 前缀，先加的目录赢裸名。⇒ 判据：**"我装的新版会覆盖旧版"只在同层级成立**——嵌套目录里的同名技能不会替换根技能，它只是多了一个限定名入口；以为覆盖了，实际跑的还是根上那份。
+- **★名字比较忽略大小写、空格与不可见字符，全角/破折号变体归一**：`Commit` 与 `commit` 是同一个名字，`/commit` 仍跑本地技能；同步技能因此退到全名 `/anthropic-skills:commit`。但**只差一个"形近字母"（不同字母表）算不同名字**。
+- **★名字里带这些字符 = 技能静默不加载**：零宽空格、控制字符、私用区/未分配字形（图标字体）、改变文字方向的字符、非普通空格的空白（不断行空格、连续两个空格、首尾空格）。插件目录名里的这类字符会被替换成连字符（还能用），但**frontmatter `name` 里出现则菜单不显示、键入也不触发**。定位靠 `claude --debug` 搜 `[names]`，或看启动通知。⇒ 安装后自检要"按命令名实际调用一次"，不能只看文件落盘。
+- **★保留名先占位**：`synced`、`anthropic-skills` 及其命名空间、内置的 `/ship`、`/ship-local`、`/steward`——你的同名技能不加载且不报错（`/doctor`、`/usage` 这类内置命令则会被你的技能替换，但别名仍指向内置）。⇒ 命名前先查保留表，别用通用动词撞车。
+- **提升层**：工具（装载栈解析）/ 可复用 Skill（安装后自检：先解析到具体文件，再断言调用命中的是它）。
+
+## r1150A-2 · `allowed-tools` 不是权限边界而是"一轮免问"：下一条消息即失效、未列工具照样能调、仓库里的技能可自带宽授权且未信任目录也生效（来源：同上《Pre-approve tools for a skill》2026-12-07 实拉；逐串命中 `the grant clears when you send a message after the turn that invokes the skill ends` / `Claude can still call tools that aren't listed, under your permission settings` / `the classifier can block a Bash or PowerShell command listed in allowed-tools` / `applies a project skill's allowed-tools even in a -p run in a folder you've never trusted` / `A skill can grant itself broad tool access, so review the allowed-tools of skills checked into a repository` / `can't remove the EndConversation tool while any other tool remains`）（全文见 references/knowledge-base.md）
+
+- **★授权粒度是"轮"，不是"会话"、也不是"技能生命周期"**：主对话里技能触发的那一轮结束后，**你发下一条消息，免问授权就清空**；要整个会话免问得写进权限设置（allow 规则），写在 `allowed-tools` 里没用。⇒ 长任务里"我已经批过一次"是错觉，跨轮还会再问。
+- **★白名单不做减法**：未列出的工具仍可在你的权限设置下被调用——`allowed-tools` 只加"免问"，不构成"只能用这些"；真正的减法只有 `disallowed-tools`（且它也不能在还有其他工具时移除 `EndConversation`）。
+- **★免问不等于一定执行**：auto 模式下分类器仍可拦掉一个在 `allowed-tools` 里的 Bash/PowerShell 命令。⇒ 把 `allowed-tools` 当"减少打扰"而不是"放行保证"。
+- **★供应链面：项目技能可自带大范围授权，且在从未信任过的目录里 `-p` 运行也生效**——clone 一个仓库就跑，等于把仓库作者写的 `allowed-tools` 直接接上你的权限。⇒ 装/跑第三方仓库技能前，`allowed-tools` 必须逐条读（尤其 `Bash(*)`、写文件、网络），按最小权限改；组织侧可用 `allowManagedPermissionRulesOnly` 让项目/个人技能的该字段失效。
+- **提升层**：工具（权限语义）/ 工作流（第三方技能准入审查）。
