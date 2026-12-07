@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 module: SI
 description: >-
@@ -81,3 +81,11 @@ node ...\triage.mjs localizable 25
 - **装卸前后各看一次足迹**：装前看官方市场给的 Context cost 估算；装后看 `Not used recently` 分组；要停就 `disable`（不是卸载）。
 - 判据：**任何"官方/社区"标签先追来源仓库**；`.claude/settings.json` 提交只同步启用意图，不同步安装结果。
 - **提升层**：工具（选型判据）/ 工作流（安装与信任治理）。触发词：插件市场分级、official/community/third-party、anthropics 来源、marketplace.json、安装作用域、user/project/local、已启用未安装、云会话不读本地设置、Context cost。
+
+## r1157C-2 · 插件组件放在插件根目录而不是 `.claude-plugin/` 内；本地改完必须"卸载→重装"才生效（来源：docs.claude.com《Plugins》本轮实拉，原文「Ensure your directories are at the plugin root, not inside `.claude-plugin/`」/「After making changes to your plugin code: Uninstall the current version ... Reinstall to test changes」/「When team members trust your repository folder, Claude Code automatically installs specified marketplaces and plugins」）
+
+- **★目录边界**：`.claude-plugin/` 里只放清单（`plugin.json`、marketplace 的 `marketplace.json`）；`commands/`、`agents/`、`skills/`、`hooks/hooks.json`、`.mcp.json` 必须在**插件根**。放进 `.claude-plugin/` 是最常见的"插件装了但命令不存在"原因。
+- **★开发循环是重装而不是热更**：改完插件代码要 `uninstall` 再 `install`（`/plugin uninstall x@m` → `/plugin install x@m`），没有热加载。把这条写进开发流程，否则会反复怀疑代码写错。
+- **★团队分发只同步"意图"**：把 marketplace 与插件写进仓库 `.claude/settings.json`，成员**信任该目录**后自动安装——信任动作是唯一的人工闸，别在文档里承诺"配置推上去人人可用"（未信任目录的人不会装）。
+- **★判据**：插件"装了但没效果"按序查——组件是否在根目录 → 是否重装过 → `/help` 与 `/agents` 里是否出现 → `/plugin` 的 Manage 页是否显示组件清单。
+- **提升层**：工作流（插件开发与分发循环）。触发词：plugin.json、.claude-plugin、命令不生效、卸载重装、团队插件、trust repository。

@@ -364,3 +364,10 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★合并规则**：相邻窄工具**默认合并**，只有"必须独立调用"时才拆；但另一条又要求"优先原语/通用工具而非专用包装"——两者不矛盾：**合并的是"总被连续调用的同一个决策链"，保留的是"模型需要自由组合的能力原语"**。
 - **★可恢复性是硬指标**：错误信息必须给出"改成什么再试"，只报 code/堆栈不算合格；这与"错误二分"（协议错 vs 执行错）配套——执行错要可自纠，协议错别让模型重试。
 - **★判据**：审一个工具面，先按五判据逐项打勾，再用"决策链"决定合并/拆分，最后用 50–80 条意图集验证。**提升层**：可复用 Skill（工具面审查表）/ 工具（错误契约）。
+## r1157C-1 · Windows 上 npx 型 stdio MCP 必须裹 `cmd /c`，且 `--` 之后才是 server 命令（来源：docs.claude.com《Connect Claude Code to tools via MCP》本轮实拉，原文「On native Windows (not WSL), local MCP servers that use `npx` require the `cmd /c` wrapper to ensure proper execution」/「Without the `cmd /c` wrapper, you'll encounter "Connection closed" errors because Windows cannot directly execute npx」/「The `--` (double dash) separates Claude's own CLI flags from the command and arguments that get passed to the MCP server」）
+
+- **★症状与病因**：原生 Windows（非 WSL）上 `claude mcp add --transport stdio my-server -- npx -y pkg` 会报 **"Connection closed"**——Windows 不能直接执行 `npx`（它是 .cmd 脚本），必须让 `cmd` 去解析。
+- **★正确写法**：`claude mcp add --transport stdio my-server -- cmd /c npx -y @some/package`；此时登记下来的 `command` 是 `cmd`，`args` 以 `/c npx ...` 开头。
+- **★`--` 的边界**：`--` 之前是 Claude 自己的参数（`--transport` / `--scope` / `--env`），之后**整段**原样交给 server。所以 `--env KEY=value` 要放在 `--` 前，`python server.py --port 8080` 放后面；混了就会把 server 的参数当成 Claude 的参数。
+- **★排障判据**：Windows 上 stdio server 起不来，先看三件事——① 是否漏了 `cmd /c`；② 包名/脚本路径是否可执行；③ 是否把 server 参数写到了 `--` 前。三者排除后再怀疑 server 本身。
+- **提升层**：工具（MCP 安装命令构造）。触发词：Connection closed、cmd /c、npx MCP、Windows stdio server、双横线分隔符。

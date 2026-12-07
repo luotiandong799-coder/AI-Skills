@@ -897,3 +897,10 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **平台边界**：沙箱目前只在 **macOS / Linux** 可用；**Windows 不提供**——Windows 上不能拿沙箱换自动批准，只能继续用 allow-list / 逐次确认。
 - **落法**：① 高频、只读、边界清晰的 server 才用沙箱换自动批准；② `allowWrite` 只给工作区，`allowedDomains` 只列必需域名，别用通配；③ 装之前仍要审发布者与配置（本地 server 可执行任意代码）；④ Windows 环境不要照抄这套配置，按"无沙箱"设计确认策略。
 - **提升层**：工具（MCP 沙箱配置）/ 治理（自动批准的前提条件）。触发词：sandboxEnabled、MCP 自动批准、沙箱换确认、Windows 沙箱、allowWrite。
+## r1157C-3 · 公开匿名隧道/端口转发 + 自动批准 = 用你的凭证执行命令的远程通道（来源：code.visualstudio.com/docs/copilot/security 本轮实拉，原文「Anonymous or public access combined with auto-approval modes lets anyone who discovers the URL execute commands with your credentials」/「Never expose tunnels or forwarded ports with anonymous or public access when AI auto-approval is active」/「Auto-approval rules use best-effort command parsing and have known limitations with shell aliases, quote concatenation, and complex shell syntax」）
+
+- **★因果链**（不是两个独立风险，是一条链）：把本机通过 dev tunnel / 端口转发暴露到公网（且允许匿名访问）→ 任何人拿到 URL 即可发起请求 → 本机 agent 处于自动批准模式 → 请求被当作正常任务执行，**用的是你的账号凭证与本机权限**。等于把"需要你点确认"降级成"任何人可触发"。
+- **★判据（骨架级）**：**"把本机暴露给不受控来源"与"自动批准"必须互斥**。任何一项开启前，先问另一项是否开着；两者同时成立就是 RCE 通道，与提示词写得多严无关。
+- **★自动批准只是"尽力解析"**：官方明说规则匹配对 shell alias、引号拼接、复杂语法有已知缺陷——所以**不能把自动批准的 allow-list 当安全边界**，它只是减摩擦。真边界是沙箱/容器/工作区信任。
+- **★落法**：① 隧道与端口转发一律要求认证，禁用匿名/公开访问；② 需要跑不可信内容时，把自动批准关掉或换沙箱/容器；③ 会话级授权优先于用户级（缩短高信任的有效期）；④ 定期审查"自动批准 + 外部可达"的组合是否被临时打开过。
+- **提升层**：模型（风险因果链）/ 治理（暴露面与批准策略互斥）。触发词：dev tunnel、端口转发、匿名访问、自动批准、RCE 通道、allow-list 不是边界。
