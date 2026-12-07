@@ -11577,3 +11577,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 **落地判据**：① 首尾都要留——只留头会丢掉用户最后一问，只留尾会丢掉系统约束；② 落盘检索优于塞进上下文，中段信息按需可查、不占常驻 token；③ 附件能不能被找到取决于模型能力，小模型可能漏掉只存在于附件里的事实 ⇒ 要么在提示里写死"先读附件"，要么把关键事实同时留在首尾。
 
 **提升层**：工作流（超长输入处理）+ 工具（附件回落）。
+
+## r1154B · 引用文件只允许「一层深」，超过 100 行的参考文件顶部必须有目录：模型会用 `head -100` 预览，深层链会把信息读残（来源：Anthropic《Skill authoring best practices · Avoid deeply nested references / Structure longer reference files with table of contents》`docs.claude.com/en/docs/agents-and-tools/agent-skills/best-practices` 2026-12-07 r1154B 实拉；逐串命中 `Claude may partially read files when they're referenced from other referenced files` / `might use commands like head -100 to preview content rather than reading entire files, resulting in incomplete information` / `Keep references one level deep from SKILL.md` / `For reference files longer than 100 lines, include a table of contents at the top`）
+
+**做法**：所有引用文件必须从 SKILL.md 直接挂出，不允许"SKILL.md → advanced.md → details.md"这种链式引用；单个参考文件超过 100 行时，顶部放目录（章节清单），让模型即使只预览前 100 行也能看到全貌并决定跳到哪节。
+
+**落地判据**：① 深层引用不是"结构更清晰"，而是"注定被读一半"——模型对二级引用常用 `head -100` 预览而非全读；② 目录是给"部分读取"兜底的元数据，不是装饰；③ 拆文件应按领域拆（finance/sales/product），让一次任务只读一个域，而不是按篇幅硬切。
+
+**提升层**：工作流（按需加载结构）+ 工具（文件组织）。

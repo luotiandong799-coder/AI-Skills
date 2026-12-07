@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.178.0
+version: 1.179.0
 module: CI
 modules: CI
 ---
@@ -743,3 +743,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 **落地判据**：① 收窄要可验证——看实际提交的工具清单，不看配置意图；② 结果变换放在持久化边界，一次生效、后续所有读取都受益；③ 参数按 schema 在调用前校验，别把结构错误留到执行后才发现。
 
 **提升层**：工具（工具面预算）+ 工作流（结果落盘治理）。
+
+## r1154B · 双输出端口等于双次模型调用：只要结构化数据就只接结构化端口，抽取行为由「输出格式说明」控制而非改 schema（来源：Langflow《Use Langflow agents · Agent component output》`docs.langflow.org/agents` 2026-12-07 r1154B 实拉 5,624 字节；逐串命中 `Both outputs can be connected at the same time, but each output produces a separate LLM call` / `If you only need structured data, connect Structured Response only` / `This does not modify the schema defined in Output Schema` / `the extraction behavior is configured in the Output Format Instructions field`）
+
+**做法**：同时接"文本回复"和"结构化回复"两个端口时，不要以为是一次调用的两种视图——每个端口各自触发一次独立 LLM 调用，token 与延迟都翻倍。只要下游要的是结构化数据，就只接结构化端口，文本端口断开。结构化抽取的行为由"输出格式说明"这段提示控制，schema 只定义字段与类型；想改抽取口径改提示，不要改 schema。
+
+**落地判据**：① 多端口要按"是否各自起调用"核对，不按界面上的连线直觉；② schema 是契约、提示是行为，两者分离维护，改一个不影响另一个；③ 同一份内容既要给人看又要给程序用时，先取结构化结果再本地渲染，别让模型生成两遍。
+
+**提升层**：工具（调用成本）+ 工作流（输出端口设计）。

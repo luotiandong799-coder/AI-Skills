@@ -6866,3 +6866,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - "If you invoke a skill with arguments but no placeholder in the skill's content receives one, Claude Code appends `ARGUMENTS: <your input>` to the end of the skill content."
 - "Indexed placeholder, such as `$1`: stays as literal text."
 - "Named placeholder, such as `$issue`: expands to an empty string."
+
+## r1154B · 指令的「自由度」要按任务脆弱度分三档：多路径给方向、有偏好给参数化模板、脆弱序列给不可改脚本（来源：Anthropic《Skill authoring best practices · Set appropriate degrees of freedom》`docs.claude.com/en/docs/agents-and-tools/agent-skills/best-practices` 2026-12-07 r1154B 实拉 9,267 字节；逐串命中 `High freedom (text-based instructions)` / `Medium freedom (pseudocode or scripts with parameters)` / `Low freedom (specific scripts, few or no parameters)` / `Narrow bridge with cliffs on both sides` / `Open field with no hazards` / `Do not modify the command or add additional flags`）
+
+**做法**：写技能正文前先判任务脆弱度，再选控制粒度——① 高自由（多条路都行、依赖上下文、靠启发式）：只给步骤与判断维度，如代码评审；② 中自由（有偏好模式、允许变化、配置影响行为）：给带参数的模板或伪代码；③ 低自由（易错、必须一致、顺序固定）：给精确脚本并写明"不要改参数、不要加 flag"，如数据库迁移。
+
+**落地判据**：① 判据不是"写细一点更保险"，而是"错了能不能发现、能不能回滚"——窄桥（迁移、批量改写、发布）必须低自由，开阔地（评审、方案设计）给高自由反而更好；② 同一技能可以分段用不同自由度，但每段要标清是哪一档，否则模型会把"示例"当"必须"或把"必须"当"建议"；③ 低自由段落要显式写禁止项（不加参数、不改顺序），只写"请严格"不够。
+
+**提升层**：可复用 Skill（指令粒度设计）+ 工作流（风险分级）。

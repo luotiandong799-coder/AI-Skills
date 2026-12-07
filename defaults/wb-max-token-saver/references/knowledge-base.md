@@ -1460,3 +1460,11 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 **落地判据**：① 收窄要可验证——看实际提交的工具清单，不看配置意图；② 结果变换放在持久化边界，一次生效、后续所有读取都受益；③ 参数按 schema 在调用前校验，别把结构错误留到执行后才发现。
 
 **提升层**：工具（工具面预算）+ 工作流（结果落盘治理）。
+
+## r1154B · 双输出端口等于双次模型调用：只要结构化数据就只接结构化端口，抽取行为由「输出格式说明」控制而非改 schema（来源：Langflow《Use Langflow agents · Agent component output》`docs.langflow.org/agents` 2026-12-07 r1154B 实拉 5,624 字节；逐串命中 `Both outputs can be connected at the same time, but each output produces a separate LLM call` / `If you only need structured data, connect Structured Response only` / `This does not modify the schema defined in Output Schema` / `the extraction behavior is configured in the Output Format Instructions field`）
+
+**做法**：同时接"文本回复"和"结构化回复"两个端口时，不要以为是一次调用的两种视图——每个端口各自触发一次独立 LLM 调用，token 与延迟都翻倍。只要下游要的是结构化数据，就只接结构化端口，文本端口断开。结构化抽取的行为由"输出格式说明"这段提示控制，schema 只定义字段与类型；想改抽取口径改提示，不要改 schema。
+
+**落地判据**：① 多端口要按"是否各自起调用"核对，不按界面上的连线直觉；② schema 是契约、提示是行为，两者分离维护，改一个不影响另一个；③ 同一份内容既要给人看又要给程序用时，先取结构化结果再本地渲染，别让模型生成两遍。
+
+**提升层**：工具（调用成本）+ 工作流（输出端口设计）。
