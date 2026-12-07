@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.5.0
+version: 2.6.0
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。
 license: MIT
 metadata:
@@ -486,3 +486,13 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **提升层**：安全（治理边界）/ 工作流（评审与回滚）。
 
 来源：Zhang et al.《Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents》(arXiv:2505.22954)（档案库、采样祖先、开放树、benchmark 实证验证、SWE-bench/Polyglot 数字、sandboxing 与 human oversight）；Guo et al.《EvoPrompt》(arXiv:2309.08532, ICLR 2024)（prompt 种群、LLM 作进化算子、BBH 最高 +25%）；Google DeepMind《AlphaEvolve》（快模型拓广度/强模型给深度、automated evaluators、program database 与分布式控制循环）。
+
+## r1150C · 意图分三档：时钟/事件/愿望，别把三者混成一个"提醒"（来源：OpenClaw《Standing intents》`docs.openclaw.ai/concepts/standing-intents` 249,271B / 35,506 字符，2026-12-07 r1150C 一手实拉；逐串命中 `A standing intent is an event-conditioned instruction such as "when the release candidate is mentioned, remind me to verify rollback ownership."` / `Standing intents are prospective memory. They remember what to do when a trigger appears; they do not schedule work for a clock time.` / `Put aspirations in MEMORY.md, a project note, or another maintained Markdown file with an explicit review date.`）
+
+- **三档分工**：时间型="周五 9 点提醒我"→定时任务；**事件型**="当有人提到上线清单，提醒我确认回滚负责人"→常驻意图（standing intent）；**愿望型**="这季度改进发布清单"→写进 MEMORY.md/项目笔记并**带复核日期**。三者混用，会让"目标"退化成待办清单、"提醒"退化成许愿。
+- **事件型意图是前瞻记忆，不是排期**：它只在"触发器出现"时被检查，不占时钟；存于该 agent 的 SQLite（`agents/<agentId>/agent/openclaw-agent.sqlite`），不新增配置键、不建 sidecar。
+- **生命周期六态**：`pending`（已存未武装）→`armed`（可匹配）→`fired`（命中、等冷却）→ 冷却后回 `armed`；`done`=触发预算耗尽；`expired`=过期；`cancelled`=显式取消后不可再触发。匹配一次 `fire_count++`、记 `last_fired_at`。
+- **取消永远是显式状态，不从对话推断**：把库里那一行移到 `cancelled` 才算取消；ProEvent（arXiv:2607.17701）发现主动式系统普遍**过度触发且不会取消**，所以取消是持久状态而不是模型判断。
+- **结构匹配 + 触发预算**让召回不随上下文增长而漂移：TriggerBench（arXiv:2606.23459）显示前瞻召回随上下文变长而衰减，最终退化成"总是提醒"的启发式；因此必须给触发词/作用域（频道、发送者）/过期时间/**触发次数上限**/冷却。
+- 判据：建事件提醒必须写全"触发词 + 作用域 + 过期 + 次数上限 + 冷却"；**没写预算的提醒迟早变噪音**；用户说"别提醒了"要落状态（cancelled），不许靠"我记住了"。
+- **提升层**：工作流（提醒分档与状态机）/ 可复用 Skill（意图生命周期模板）。触发词：standing intent、事件型提醒、前瞻记忆、fire budget、触发预算、cooldown、fire_count、last_fired_at、armed、cancelled、显式取消、always-remind 漂移、TriggerBench。

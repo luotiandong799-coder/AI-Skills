@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.3.0
+version: 1.4.0
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -159,3 +159,12 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **同名风格按“最近工作目录”取胜**：项目可在多层 `.claude/output-styles/` 定义同名风格，取最靠近当前工作目录的一份；插件也可随包提供风格。判据：**排查“风格没生效”先看是不是被更近的一份覆盖**。
 - **会话中切换从下一条消息生效**：切换会改变 system prompt 前缀，等于打断 prompt 缓存；旧版本甚至要 `/clear` 才生效。判据：**长会话中途换风格要按“缓存重建一次”算成本**，别在高频调用时来回切。
 - 提升层：模型（指令通道）/ 工作流。
+
+## r1150C · 指令二分：模型读的 vs harness 必执行的，五轴定归属（来源：Claude Code《Best practices》`code.claude.com/docs/en/best-practices.md` 52,474B / 52,095 字符，2026-12-07 r1150C 一手实拉；逐串命中 `Every instruction you give Claude Code is one of these:` / `Non-deterministic: you write the instruction, and Claude (the model) reads it.` / `Deterministic: you configure the instruction, and Claude Code (the harness) has to execute this.` / `If you keep adding emphasis to a CLAUDE.md line and Claude still misses it, that's a sign the line belongs in a hook. The reverse holds too: if you have hooks for things that are only preferences, delete them and let Claude decide.` / `"All tests pass" on its own tells you very little`）
+
+- **只有两类指令**：**非确定性**=你写、模型读、模型决定（prompt / CLAUDE.md / skill）；**确定性**=你配置、harness 必须执行（hook / deny 规则 / managed setting）。写规则前先归类，别把"必须发生"写成"请记得"。
+- **五轴归属表**：① 做什么——prompt/CLAUDE.md/模型自选 skill ↔ hooks 与只能用户启动的 skill；② 能碰什么——auto 模式分类器 ↔ deny 规则/strict 沙箱/managed settings；③ 何时算完成——要求证据/评审 ↔ 测试/类型检查/Stop 钩/CI；④ 花多少——effort/自定节奏 ↔ `--max-turns`/`--max-budget-usd`/花费上限；⑤ 谁说了算——模型的总结 ↔ 分支保护/人审合并。
+- **双向迁移判据**：反复给同一行加粗、模型仍漏 → **这行该进 hook**；反过来，只是偏好却挂了 hook → **删掉让模型决定**。两端都错：把硬约束写成叮嘱，把口味写成闸门。
+- **"完成"要有可核证据**：`"All tests pass"` 本身几乎不说明问题——要命令、要输出、要失败复现（如 `pnpm tsc --noEmit 1>&2 || exit 2`，把错误经 stderr 回给模型当理由）。
+- 判据：写每条规则先问"漏了会怎样"——**漏了会出事=确定性轨道；漏了只是不称心=偏好轨道**。
+- **提升层**：工作流（规则分层与验收）/ 模型（提示词不越权）。触发词：确定性指令、非确定性指令、指令放哪一层、hook 还是 CLAUDE.md、反复加粗仍漏、偏好挂了 hook、五轴归属、完成证据、All tests pass。

@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.0.0
+version: 1.1.0
 agent_created: true
 module: SI
 description: >-
@@ -71,3 +71,13 @@ node ...\triage.mjs localizable 25
 - 本技能只读目录数据，不安装任何插件；真要装走 `plugin_manager` 并单独确认。
 - `capabilities` 字段只能反映**危险面**，不能反推依赖是否可满足——判能否离线用要看描述里的服务名。
 - 星级只当噪声内的排序权重，不当质量证据。
+
+## r1150C · 市场分级看来源不看自称；作用域决定"谁能用"，不决定"谁已装"（来源：Claude Code《Plugins》`code.claude.com/docs/en/plugins.md` 14,453B / 14,405 字符，2026-12-07 r1150C 一手实拉；逐串命中 `A plugin marketplace isn't Claude Marketplace` / `Claude Code accepts the official and community names for marketplaces sourced from github.com/anthropics/ repositories` / `Third-party: every other marketplace. A marketplace your coworker or your organization publishes is third-party.` / `enabled for everyone who works in this repository, through the committed .claude/settings.json. Each collaborator still installs it on their own machine` / `A cloud session ... doesn't load the plugins in your local settings` / `Plugins in Anthropic's official marketplace show a Context cost estimate there`）
+
+- **三级市场名是"来源校验"不是"自称"**：`official` / `community` 这两个名字**只对来源为 `github.com/anthropics/` 的仓库生效**；其余一律 third-party——**同事或组织自建的市场也是 third-party**，名字起得再像也不算。判"是不是官方"看来源仓库，不看市场名。
+- **市场 ≠ Claude Marketplace**：前者是可 `add` 的仓库目录（`.claude-plugin/marketplace.json`），后者是 claude.com 的网站，两者不是一回事，别把网站当可信来源凭证。
+- **三作用域各管一段**：`user`=本机所有项目；`project`=写进提交的 `.claude/settings.json`，**团队共享"启用状态"，但每个协作者仍要在自己机器上安装**；`local`=本仓库仅自己。
+- **"已启用"≠"已安装"≠"本会话已加载"**：三层分别是 settings 列表 / 磁盘 `~/.claude/plugins/` / 会话启动（或 reload）。云会话**不读本地设置**，本地装了不等于云端可用。
+- **装卸前后各看一次足迹**：装前看官方市场给的 Context cost 估算；装后看 `Not used recently` 分组；要停就 `disable`（不是卸载）。
+- 判据：**任何"官方/社区"标签先追来源仓库**；`.claude/settings.json` 提交只同步启用意图，不同步安装结果。
+- **提升层**：工具（选型判据）/ 工作流（安装与信任治理）。触发词：插件市场分级、official/community/third-party、anthropics 来源、marketplace.json、安装作用域、user/project/local、已启用未安装、云会话不读本地设置、Context cost。

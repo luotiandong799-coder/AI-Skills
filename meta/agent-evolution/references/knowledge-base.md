@@ -270,3 +270,21 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 **独点2** 两时间尺度 actor-critic：critic 评 option-value `Q(s,ω)` 与 option 优势，actor 按策略梯度定理更新选项内策略 π_ω 与终止函数 β_ω；终止梯度方向是「终止会缩短 option、若继续更有价值则不终止」——梯度本身来自 advantage，不需手工设计 termination reward。用 SMDP（半马尔可夫决策过程）形式化 option 跨步执行。实验在离散与连续环境展示灵活性与效率；论文含四房间导航的恢复能力、pong 学习到的 option 特性、Arcade 学习环境（ALE）的有效性可解释性。报四件=option 数/终止梯度是否按 advantage/是否需子目标/时间尺度。
 **独点3** 边界与落点：Options 为分层控制提供形式化数学基础（时间抽象），现代大模型分层控制（HiRT/VPP 等）虽基于深度学习而非经典 RL，但「粗粒度高层决策+精粒度低层执行」思想一脉相承；层级代价=层间信息传递损失（粗粒度抽象丢细粒度物理信息）、层级延迟累积、频率比/接口/切换需大量工程调优（上层约下层 1/10–1/20）。与端到端学习取舍=分层刻意保留结构换可解释/可调试/安全保障，端到端联合优化更优但缺安全保证。作者自陈未来方向=学习 initiation sets、终止正则化/折扣。全库 0 专节；豆包自留地 WB 0 落地。
 **来源与判非**：一手1 mlanthology.org AAAI 2017 官方著录页 WebFetch200 全文逐字（Bacon/Harb/Precup《The Option-Critic Architecture》AAAI 2017 pp.1726-1734 doi:10.1609/AAAI.V31I1.10916，Abstract 逐字 two policy gradient theorems/without additional rewards or subgoals）；一手2 智源社区 AI 知识树《分层稳定控制》WebFetch200 全文逐字（§1.6 Options 框架三元组+时间延伸子策略+元控制器、发展历程 1999/2017、FAQ Q5 Options 与大模型分层控制关系、优缺点）。**失败来源如实登记**：AAAI ojs PDF 被 Anubis 反爬拦、arXiv:1709.04986 与 1606.02683 两个 ID 均抓错（实为 reactive systems / 硅胶介电质论文）弃用，不冒充已取全文。全库 0 专节（GAE §r768A/MAML §r784A/持续学习 §r764A 均异命题）；豆包自留地 WB 0 落地。
+
+## r1150C · Standing intents（事件型前瞻记忆）原文段
+
+来源：`https://docs.openclaw.ai/concepts/standing-intents`，2026-12-07 r1150C 一手 curl 实拉（249,271B，正文 35,506 字符）。
+
+原文关键串：
+- `A standing intent is an event-conditioned instruction such as "when the release candidate is mentioned, remind me to verify rollback ownership."`
+- `Standing intents are prospective memory. They remember what to do when a trigger appears; they do not schedule work for a clock time.`
+- 三档意图表：`Time-based — Scheduled tasks — "Remind me Friday at 9 AM"` / `Event-based — Standing intent — "When Alice mentions the launch, ask about rollback"` / `Aspiration — Markdown with a review date — "Improve the release checklist this quarter"`
+- `Put aspirations in MEMORY.md, a project note, or another maintained Markdown file with an explicit review date. They are neither clock jobs nor event triggers.`
+- `When someone mentions the launch checklist, remind me to confirm the rollback owner.`（创建示例：description + trigger keywords，可限定频道/发送者、设过期、增减 fire budget、改 cooldown）
+- `A fired intent becomes armed again only after its cooldown.` / `It becomes done when its fire budget is exhausted and expired when its expiry passes.` / `The Gateway's plugin scheduler runs expiry and cooldown maintenance at the next known deadline. ... no periodic database checks run when no active intents remain.`
+- 六态表：`pending — Stored but not yet armed` / `armed — Eligible for matching` / `fired — Matched and waiting for cooldown` / `done — Fire budget exhausted` / `cancelled — Explicitly cancelled` / `expired — Expiry reached`
+- `Cancellation is always explicit. Ask the agent to cancel a specific intent; the stored row moves to cancelled and can no longer fire. OpenClaw never infers cancellation from ordinary conversation.`
+- `ProEvent reports that proactive systems frequently overact and struggle with event cancellation (arXiv:2607.17701), so cancellation is durable state rather than a model judgment.`
+- `TriggerBench finds that prospective recall decays as context grows and can drift into an always-remind heuristic (arXiv:2606.23459).`
+- `Structural matching and fire budgets keep recall independent of conversational context while bounding false alarms.`
+- `Standing intents live in agents/<agentId>/agent/openclaw-agent.sqlite. They add no configuration keys and create no sidecar files.`
