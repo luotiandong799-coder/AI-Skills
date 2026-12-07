@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.65.0
+version: 1.66.0
 module: OI
 modules: OI
 ---
@@ -697,3 +697,15 @@ Load these resources as needed during development:
 ## r1140B · flow 当 MCP 工具需 Chat Output · 建项目即自动注册且默认 API key · 生成的客户端配置带 owner key，key 放 args 不放 env（来源：Langflow《Use Langflow as an MCP server》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1142C · 同名 server 整条取胜不合并 · endpoint 归一化去重 · 连接失败仅在 tool search 开启时才告知模型（来源：Claude Code《Connect Claude Code to tools via MCP》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1155C-1 · 工具面按"决策"而不是按"API 调用"切：链式 A→B 合并成一个粗工具，31 个工具 71% → 12 个工具 96%（来源：Pavel Duglas《Agent Tool Surface Design》`pavelduglas.com/en/blog/agent-tool-surface-design` 2026-12-07 r1155C 一手实拉；逐串命中 `one tool per decision, not per API call` / `if the agent will almost always call B right after A, make A+B one tool` / `71 percent top-1` / `96 percent with a 12-tool surface` / `phase-scoping writes` / `negative clauses`）
+
+- **★症状**：五个细工具（list_projects / get_project / list_subscriptions / get_invoice / get_payment_status）回答"这个客户付清了吗"要四次链式调用，每次都要把 ID 往前带——**选择错误与参数错误相乘**。合并成一个 `get_account_billing_summary(email_or_slug)` 返回扁平结果后，一次调用、一次决策、不再搬 ID。
+- **★实测**：31 工具基线 top-1 71%；合并链式工具为 4 个粗工具 + 给 9 条描述加负向子句（"什么时候不该用我"）+ 写操作按阶段（phase）限定暴露 → **96% @ 12 工具，未换模型、未重写提示**。
+- **★判据**：切分单位是**决策**不是接口。问"模型几乎总是连着调 A 再 B 吗"——是就合并；"模型需要按情况自由组合吗"——是就保留原语。**提升层**：工具（接口粒度）/ 可复用 Skill（工具面设计）。
+## r1155C-3 · 工具面五判据与"该不该合并"的决策规则：相邻窄工具默认合并，除非必须独立调用（来源：GitHub `muratcankoylan/Agent-Skills-for-Context-Engineering` → `skills/tool-design/SKILL.md` 2026-12-07 r1155C 一手实拉；逐串命中 `unambiguity, completeness, recoverability, efficiency, and consistency` / `each error tells the agent what to change before retrying` / `adjacent narrow tools are merged unless independent calls are required` / `Prefer primitive, general-purpose tools over specialized wrappers`）
+
+- **★五判据**：无歧义（激活场景唯一）、完整（成功/错误载荷都有文档且机器可读）、可恢复（错误要告诉 agent 下次改什么）、高效（大响应有 concise / 文件引用模式）、一致（命名与返回形状统一）。
+- **★合并规则**：相邻窄工具**默认合并**，只有"必须独立调用"时才拆；但另一条又要求"优先原语/通用工具而非专用包装"——两者不矛盾：**合并的是"总被连续调用的同一个决策链"，保留的是"模型需要自由组合的能力原语"**。
+- **★可恢复性是硬指标**：错误信息必须给出"改成什么再试"，只报 code/堆栈不算合格；这与"错误二分"（协议错 vs 执行错）配套——执行错要可自纠，协议错别让模型重试。
+- **★判据**：审一个工具面，先按五判据逐项打勾，再用"决策链"决定合并/拆分，最后用 50–80 条意图集验证。**提升层**：可复用 Skill（工具面审查表）/ 工具（错误契约）。

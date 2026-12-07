@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.8.0
-description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；
+version: 2.9.0
+description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；
 license: MIT
 metadata:
   layer: meta
@@ -370,19 +370,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **判非**：窄串词边界全库 SKILL.md：`peeking` / `always-valid` / `confidence sequence` / `mSPRT` / `family-wise` **全 0 命中**；`Bonferroni` 唯一命中在 `research/wb-experiment-design`（一般多重比较校正，无 anytime-valid 机制）；`bootstrap` 10 命中均为重采样取区间，无停止规则语义。与既有三节正交：§15 管「何时改（漂移门）」、§16 管「流量怎么分配（bandit vs A/B）」、r733C §十七 管「不部署怎么评估（OPE）」；本轮管「何时可以停」。豆包自留地 WB 0 落地。
 - **换道/未采纳**：换道：Statsig 的 Z*_{α/2} / τ / σ 闭式解、MetricGate 的 mtcars 具体数值属厂商实现细节，只取可迁移判据不作公式搬运；Adobe 的「宣告实验为有结论」产品行为不搬；r735A 的 SRM 已由 VI 模块落地，本轮仅把它列为数据质量门的一项，不重复立论。A/C 两轮结论一律不复用。
 
-## r9029 下沉条目（原文已下沉 references/knowledge-base.md §r9029）
-
-## r9028 下沉条目（原文已下沉 references/knowledge-base.md §r9028）
-
-## r9027 下沉条目（原文已下沉 references/knowledge-base.md §r9027）
-
-## r9026 下沉条目（原文已下沉 references/knowledge-base.md §r9026）
-
-## r9025 下沉条目（原文已下沉 references/knowledge-base.md §r9025）
-
 ## 二十三、安全探索：策略优化时「学的过程」本身要被约束，不只最终策略（r760A 独立实拉 2026-11-17，≥3 独立域一手交叉，3 独点；正文下沉 `references/down_AI_r760A_安全探索.md`，零丢失）
-
-## r9024 下沉条目（原文已下沉 references/knowledge-base.md §r9024）
 
 ## r9023 下沉条目（原文已下沉 references/knowledge-base.md §r9023）
 
@@ -492,3 +480,10 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **★边界=奖励可迁移性是真门槛**：classic IRL 三问题（rlworkbook 逐字）——需手工特征 f(s,a) 在图像机器人/运动控制崩塌（AIRL 用深度判别器替代）、窄轨迹学到的奖励在新状态（光照/姿态/动力学）漂移、匹配特征期望要在每次梯度步跑 RL 昂贵有噪不稳。MaxEnt 假设专家近最优+线性奖励；CIRL 是人类在环博弈；GAIL 需同分布状态访问。"匹配训练轨迹"≠"学到真奖励"。
 - 判非：与 §r733C OPE（propensity/IPS 评估新策略、奖励已知）、§r808B DPO（偏好对分类、以人类偏好为信号）、§r760A 安全探索（约束学的过程）分工——那些奖励已知或可评估，IRL 连奖励都未知是更前置层；与 §r784A MAML/§r792B 课程学习/§r801C SAC 分工（那些给定目标下优化，IRL 推断目标）。豆包自留地 WB 0 落地。
 - 来源：arXiv:1606.03476 GAIL（Ho&Ermon）摘要逐字 + arXiv:1606.03137 CIRL（Hadfield-Menell et al.）摘要逐字 WebFetch 200 + Ziebart 2008 MaxEnt IRL 经 Google Scholar 著录与 UT Austin CS391r 讲义 PDF（WebSearch 逐字）三独立域，2026-12-07；AAAI 官方 PDF 与 Wikipedia IRL 词条 WebFetch 本地回退禁用如实登记；初拉 1606.03137 误以为是 MaxEnt IRL 实为 CIRL，改作第二域独立点如实登记。
+
+## r902B · DDPG 确定性策略梯度：把 DQN 的经验回放搬到连续动作域（AI · 2026-12-07 实拉，2 独立域一手交叉，3 独点；全文见 `references/r902B_DDPG确定性策略梯度.md`）
+- **★定位=连续动作域的 actor-critic / model-free / 离策略**：arXiv:1509.02971 Lillicrap et al. 摘要逐字「We adapt the ideas underlying the success of Deep Q-Learning to the continuous action domain. We present an actor-critic, model-free algorithm based on the deterministic policy gradient that can operate over continuous action spaces.」；「robustly solves more than 20 simulated physics tasks, including classic problems such as cartpole swing-up, dexterous manipulation, legged locomotion and car driving」且「competitive with those found by a planning algorithm with full access to the dynamics of its derivatives」、可从 raw pixel 端到端学。SB3 官方逐字「combines the trick for DQN with the deterministic policy gradient, to obtain an algorithm for continuous actions」；动作空间表只有 Box ✅、Discrete/MultiDiscrete/MultiBinary/Dict ❌——与 §r863B DQN（离散价值）正交。DPG 定理出处 Silver et al. PMLR v32（2014）。
+- **★四件套与其默认参数**：①经验回放「Collect experiences and store them into a ReplayBuffer」（off-policy 才能复用）；②target 双网络 Polyak 软更新——SB3 逐字 tau 是「the soft update coefficient ("Polyak update", between 0 and 1)」默认 0.005；③探索噪声必须与确定性策略配对「action_noise ... Required for deterministic policy (e.g., TD3). This can help for hard exploration problem.」，SB3 提供 NormalActionNoise 与 OrnsteinUhlenbeckActionNoise；④actor 输出确定性动作（非随机策略采样）。SB3 构造函数默认：learning_rate=0.001 / buffer_size=1e6 / learning_starts=100 / batch_size=256 / tau=0.005 / gamma=0.99 / train_freq=1 / gradient_steps=1 / n_steps=1 / action_noise=None / policy_kwargs→TD3Policy（net_arch、activation_fn=ReLU、n_critics=2）。SB3 明确「we treat DDPG as a special case of its successor TD3」「they share the same policies and same implementation」——实现层同一不等于机制等价。
+- **★边界=它正是 TD3 三件套要修的对象**：§r825B TD3 逐字「TD3 is a direct successor of DDPG and improves it using three major tricks: clipped double Q-Learning, delayed policy update and target policy smoothing」——DDPG 的函数逼近误差 + Q 高估 + 自举误差累积是TD3 的动机，报「用了 DDPG」若不交代是否已上这三件套等于漏报风险。与 §r801C SAC（最大熵+squashed Gaussian+twin Q）、§r797C PPO（on-policy+clip）、§r817B MBPO（模型短分支）、§r898B HER（必须配离策略 DQN/DDPG/SAC/TD3）分工——那些改目标/采样/数据标签，DDPG 是连续确定性基线本身。报四件=连续动作/replay+target tau/探索噪声类型/是否已叠加 TD3 修正。
+- 判非：DDPG 在库内此前仅作 TD3/SAC/HER/DoubleQ 的配套词出现（§r825B/§r801C/§r898B/§r863B），无机制专节；本条补底座，与那些不并存。豆包自留地 WB 0 落地。
+- 来源：Stable-Baselines3 官方 DDPG 文档 WebFetch 200 全文逐字（构造签名/全部参数默认/动作空间表/action_noise/TD3Policy/net_arch/replay/target 更新）+ arXiv:1509.02971《Continuous control with deep reinforcement learning》(Lillicrap et al., 2015/2019 v6) 摘要 WebFetch 200 逐字，2026-12-07；OpenAI Spinning Up DDPG 页 WebFetch 本地回退禁用如实登记（其 DPG 引文经 SB3 官方 References 转录）。

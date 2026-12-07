@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；
-version: 3.82.0
+description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；
+version: 3.83.0
 module: SI
 modules: SI,EI
 ---
@@ -473,3 +473,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★工程参数**：策略语言是 **loop-free Python 子集**（求值微秒级）；Z3 证明约 **24ms**；失败时把**具体反例**回传给写策略的模型去修，而不是只报"不合法"；运行期策略失败**回退默认行为**，不把会话带死。
 - **★可复用项目规则形态**：`errors never dropped during compaction`、`current subtask test output stays verbatim`、`shell output >4000 tokens 只放预览并落盘`——这类规则应写成"对任意合法输入都成立"的断言，而不是在某处加 if。
 - **★证据**：562 条由 Haiku/Sonnet/Opus 写的策略全部在 4 轮修复内通过、零回退；1,890 次策略变异测试中验证器抓到了 fuzzing 的全部违规外加 26 条 fuzzing 漏掉的。**提升层**：治理（策略准入）/ 可复用 Skill（断言式规则模板）。
+
+## r902A · SQL 注入（CWE-89）：不可信数据进了 SQL 语法，不是"值"进了"位"（SI · 2026-12-07 实拉，2 独立域官方全文交叉，3 独点；全文见 `references/r902A_SQL注入CWE89.md`）
+- **★根因与表面形状**：OWASP 逐字「A SQL injection attack occurs when untrusted data (usually strings) becomes part of a query's SQL syntax, modifying the logic of the SQL request」，恶意数据源不止 HTTP（LDAP/邮件/第三方 REST/数据库自身）。CWE-89 是 Base 级「constructs all or part of an SQL command using externally-influenced input ... does not neutralize or incorrectly neutralizes special elements ... interpreted as SQL instead of ordinary user data」，与 §r896A CWE-78（数据进 shell 命令串）、§r825A SSTI（数据进模板文本）、§r820A XXE（数据进 XML 实体）是同一"数据当代码"族的不同 sink。三类经典后果：逻辑绕过（`name' OR 'a'='a` 让 WHERE 恒真、返回全表）、堆叠查询（分号后 `DELETE FROM items`、尾部 `--` 注释掉余句）、OS 命令（`'; exec master..xp_cmdshell 'dir' --`）；cookie 也不可信（CWE 示例 `$_COOKIE["mid"]` 被客户端改）。
+- **★主防线=绑定值 + 结构 allow-list，手工转义强烈不推荐**：OWASP「Resolution: define the SQL structure separately from its data values, then bind those values through the database API」；参数占位符只代表**数据值**，「Parameter markers represent data values, not table names, column names, or SQL keywords such as `ASC` and `DESC`」——表名/列名/排序方向必须映射到应用自有的固定 allow-list（switch 到 `roomTable`/`floorTable`，default 抛异常），不能拼接用户文本。"Concatenating untrusted values into the query before preparing it defeats this protection"。OWASP 把手工转义标为 **STRONGLY DISCOURAGED**：SQL 转义规则不直白、方言各异、MySQL `NO_BACKSLASH_ESCAPES` 会改行为；CWE 更直白「denylisting is riddled with loopholes」「Manually escaping characters in input to SQL queries can help, but it will not make your application secure」——CWE 的"output encoding 最有效"指**输出上下文**通用原则，不可拿来给 SQL 拼接背书。存储过程只保护**外层调用**（「Binding procedure arguments protects the call, not dynamic SQL constructed inside the procedure」），内部动态 SQL 仍要参数化（PostgreSQL `EXECUTE ... USING` + `format('%I', ...)` 引用标识符，但引用不授予表权限）。ORM 同样中招：JPQL/HQL 注入（CWE-564 是 CWE-89 的 child）。
+- **★纵深是最小权限，且报表四件**：OWASP「DO NOT ASSIGN DBA OR ADMIN TYPE ACCESS TO YOUR APPLICATION ACCOUNTS」，按"从零累加所需权限"而非"从全权往回削"；用 SQL view 把读权限收窄到字段/连接（如目录只暴露品名与零售价、隐去供应商成本），视图查询仍须参数化；DBMS 的 OS 账户也别用 root/system（MySQL 在 Windows 默认 system）。CWE 要求错误信息最小化（泄漏查询结构等于给攻击者试错反馈）、应用防火墙只 Moderate 且不可当全覆盖。输入验证是补充不替代绑定（「Validation of a value does not make it safe to concatenate into SQL」）。报四件=值是否绑定而非拼接/动态标识符是否应用自有 allow-list/应用与 DBMS 账户是否最小权限/存储过程与 ORM 内部查询是否同样审。
+- 判非：与 §r896A CWE-78（shell 命令 sink）、§r825A SSTI（模板 sink）、§r820A XXE（XML sink）、§r808C 质量分配（写字段面）分工——那些 sink 不同；与 §r812A CORS/§r900A XSS 异命题（那些管浏览器端）。豆包自留地 WB 0 落地，0 新建。
+- 来源：OWASP Cheat Sheet Series《SQL Injection Prevention Cheat Sheet》官方全文 WebFetch 200 逐字（Introduction/Basic/HQL/Stored Procedures/Primary Defenses/Allow-List/Manually escaping/Hardening/Testing）+ MITRE CWE-89 官方页 WebFetch 200 全文逐字（Base 定义/6 demonstrative examples/10 mitigations/detection methods），2026-12-07。

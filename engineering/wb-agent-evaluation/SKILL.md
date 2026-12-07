@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.193.0
+version: 1.194.0
 module: VI
 modules: VI
 ---
@@ -582,3 +582,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 **判据**：① 发版前问"有没有一组能覆盖边界的小用例 + 我能看出好坏吗"，答不出才需要先建指标；② 上线后问"这条修复有没有跑全量回归"，只跑单条 case 等于没验；③ 数据集的来源随阶段变化——前期靠手造，后期靠生产回填，不要一直用手造样本。
 
 **提升层**：工作流（评测生命周期）/ 可复用 Skill（回归清单）。
+
+## r1155C-2 · 工具路由要像代码一样进 CI：50–80 条真实首轮意图、三项指标、92% 阈值卡构建（来源：同上，2026-12-07 r1155C 一手实拉；逐串命中 `50 to 80 realistic first-turn user messages` / `Top-1 tool accuracy` / `Argument validity` / `Confusion pairs` / `a drop below 92 percent fails the build`）
+
+- **★三指标**：`Top-1 tool accuracy`（选对没）、`Argument validity`（参数过不过 schema）、`Confusion pairs`（错选成了谁）。前两个给体检分，第三个给**改进清单**——如果 `search_documents` 偷走了 8 次本该给 `find_customer_by_email` 的调用，要改的就是那一条描述的具体句子。
+- **★跑法**：只跑首轮工具选择、不必真执行，成本极低；每次"加工具 / 改描述"都重跑，与 PR 绑死，跌破 92% 直接 fail build。
+- **★判据**：没有这份 eval，"工具描述写得好不好"只能靠感觉；有了混淆矩阵，优化对象从"整体提示词"缩小到"某一对工具的边界句"。**提升层**：工作流（CI 门禁）/ 可复用 Skill（评测集构造）。
