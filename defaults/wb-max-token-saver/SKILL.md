@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.174.0
+version: 1.175.0
 module: CI
 modules: CI
 ---
@@ -715,4 +715,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★落盘是"字符"维度**：50,000 字符阈值不看你有没有超 token，长日志/长表格即使 token 不多也会被写成文件、只回路径。⇒ 判据：要模型读到全文就得主动分段取，别指望一次返回。
 - 提升层：工具（输出治理）/ 工作流（上下文预算）。
 
+## r1152B · 状态栏是"常驻预算仪表"：脚本从 stdin 收会话 JSON，可实时显示上下文占用与成本（来源：Claude Code《Statusline》`code.claude.com/docs/en/statusline.md` 2026-12-07 r1152B 实拉 62,656 字节；逐串命中 `The status line is a customizable bar` / `runs any shell script you configure` / `It receives JSON session data on stdin` / `monitor context window usage, costs, and git status` / `a color-coded context bar`）
 
+- **★预算要放在"每轮都看得见"的地方**：状态栏每屏可见，能显示上下文百分比与累计成本；比起事后看报表，它把"快满了/花多了"变成即时信号。⇒ 落法：把上下文占用与本次会话成本放进常驻状态，触发主动压缩/收尾，而不是等报错。
+- **★输入是结构化 JSON**：脚本从 stdin 拿会话数据再自行渲染，输出什么由脚本决定。⇒ 判据：要什么指标就解析什么字段，别在状态栏里跑重活（每次刷新都执行）。
+- **★多行可分组**：示例把 git 信息放第一行、上下文进度条+成本+时长放第二行。⇒ 落法：一行"环境"，一行"预算"，信息密度高且不干扰。
+- 提升层：工具（可观测）/ 工作流（预算治理）。

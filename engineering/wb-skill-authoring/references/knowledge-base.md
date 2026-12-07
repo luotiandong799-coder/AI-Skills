@@ -6851,3 +6851,9 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - "Imported files can recursively import other files, with a maximum depth of four hops."
 - "Relative paths resolve relative to the file containing the import, not the working directory."
 - "Import parsing skips Markdown code spans and fenced code blocks. To mention a path in your CLAUDE.md without importing it, wrap it in backticks."
+## r1152B
+
+> 来源：Claude Code 官方文档 Slash commands（`code.claude.com/docs/en/slash-commands.md`），2026-12-07 r1152B 实拉 112,188 字节，逐串命中。
+
+- "`/run-skill-generator` records the recipe instead. It gets your app running from a clean environment, captures what worked (the install commands, the env vars, the launch script), and commits it as a skill."
+- "`/run` and `/verify` work without setup. They infer the launch from your project type (CLI, server, TUI, browser-driven) and from what's in your README, `package.json`, or `Makefile`."

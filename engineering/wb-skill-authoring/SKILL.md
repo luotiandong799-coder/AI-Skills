@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.439.0
+version: 1.440.0
 module: KI
 modules: KI
 ---
@@ -1406,3 +1406,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★相对路径基准是"宿主文件"而不是 cwd**：同一段 `@docs/x.md` 从不同目录的文件里导入，指向不同文件。⇒ 落法：跨层引用优先写绝对路径或 `~` 路径，避免搬运文件后指向漂移。
 - **★代码块里写 `@x` 不会导入**：行内代码与围栏代码块被跳过，反引号包裹即可"只提不引"。⇒ 判据：文档里要举例讲导入语法，必须加反引号，否则举例本身会被当成真导入。
 - 提升层：可复用 Skill（指令文件组织）/ 工具。
+
+## r1152B · 把"怎么跑起来"自动固化成技能：从干净环境实跑、捕获安装命令/环境变量/启动脚本并提交（来源：Claude Code《Slash commands》`code.claude.com/docs/en/slash-commands.md` 2026-12-07 r1152B 实拉 112,188 字节；逐串命中 `/run-skill-generator` / `records the recipe instead` / `gets your app running from a clean environment` / `captures what worked (the install commands, the env vars, the launch script)` / `commits it as a skill`）
+
+- **★配方来自"实跑成功"而不是回忆**：它先把应用在**干净环境**里跑起来，再记录真正生效的安装命令、环境变量、启动脚本。⇒ 判据：技能里的启动步骤必须是"刚验证过能跑"的那一版，不能凭印象写。
+- **★推断优先，固化兜底**：`/run`、`/verify` 无配置时按项目类型与 README/package.json/Makefile 推断启动方式；推断不稳时才生成配方技能。⇒ 落法：一次性任务靠推断，重复三次以上的启动流程才值得固化成技能。
+- **★产物是技能文件本身**：捕获结果直接提交为技能，下次同项目直接复用。⇒ 判据：固化标准是"下次不用再想"，不是"写了一份文档"。
+- 提升层：可复用 Skill / 工作流。

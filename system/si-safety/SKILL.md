@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.38.0
+version: 1.39.0
 module: SI
 modules: SI
 ---
@@ -434,3 +434,10 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★`allowed-tools` 有两个失效场景**：deny/ask 规则命中时预批准无效；工作目录向上最近的仓库看起来是 **bare**（`HEAD` 与 `refs`/`commondir` 同级）时，含 `git` 或无法解析的 Bash 命令**直接忽略 `allowed-tools`**。⇒ 落法：在 bare 仓/镜像目录里跑技能前先确认权限，别假设技能自带的 `Bash(git *)` 生效。
 - **★fork 型技能仍会中止**：设了 `agent` 的 fork 技能里，auto 模式的豁免不适用；会话没有对应 shell 工具时同样中止。⇒ 判据：**隔离执行不等于放宽权限**，反而少一层回退。
 - 提升层：工具（权限预检）/ 工作流（装前审查）。
+
+## r1152B · 沙箱内的命令"免确认自动执行"，但三类规则仍然生效；沙箱之外才是常规权限流（来源：Claude Code《Sandboxing》`code.claude.com/docs/en/sandboxing.md` 2026-12-07 r1152B 实拉 111,673 字节；逐串命中 `Claude Code approves a command automatically, with no prompt, when the command runs inside the sandbox` / `A command in a form that a Bash deny rule matches is still blocked` / `Content-scoped ask rules like Bash(git push *) still force a prompt even for sandboxed commands` / `Excluded commands` / `Unsandboxed retries` / `A denyRead entry doesn't stop the Read tool, and allowedDomains doesn't stop WebFetch`）
+
+- **★"开了沙箱"不等于"全放行"**：沙箱内命令**免确认自动执行**，但 ① 命中 `Bash` deny 规则的形式仍被拦；② 内容级 ask 规则（如 `Bash(git push *)`）即使沙箱内也强制确认；③ `excludedCommands` 命中的命令直接**在沙箱外跑**，回到常规权限流。⇒ 判据：免确认的收益要以"deny/ask 仍然写对"为前提，否则等于放宽。
+- **★逃生口要有人工闸**：沙箱内失败后模型可请求"非沙箱重试"。⇒ 落法：这条永远手动拒绝或逐条审，不能配成自动同意，否则沙箱形同虚设。
+- **★沙箱与内置工具是两套边界**：`denyRead` 不拦 `Read` 工具、`allowedDomains` 不拦 `WebFetch/WebSearch`。⇒ 判据：要拦"读凭证/访问外网"，沙箱配置与工具权限规则必须各配一遍。
+- 提升层：工具（隔离）/ 工作流（权限设计）。

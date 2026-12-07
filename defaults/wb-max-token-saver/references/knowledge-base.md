@@ -1429,3 +1429,9 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - "Default limit: the default maximum is 25,000 tokens"
 - "Tools that set `anthropic/maxResultSizeChars` use that value instead for text content, regardless of what `MAX_MCP_OUTPUT_TOKENS` is set to."
 - "Claude Code saves a successful result with no image content to a file once it's longer than 50,000 characters, whatever its token count."
+## r1152B
+
+> 来源：Claude Code 官方文档 Statusline（`code.claude.com/docs/en/statusline.md`），2026-12-07 r1152B 实拉 62,656 字节，逐串命中。
+
+- "The status line is a customizable bar at the bottom of Claude Code that runs any shell script you configure. It receives JSON session data on stdin and displays whatever your script prints."
+- "Configure a custom status bar to monitor context window usage, costs, and git status."
