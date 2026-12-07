@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；
-version: 3.84.0
+version: 3.85.0
 module: SI
 modules: SI,EI
 ---
@@ -486,3 +486,17 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **为什么必须这样**：VS Code 明写 `If the agent has access to edit scripts run by hooks, then it has the ability to modify those scripts during its own run, and execute the code it writes`——护栏脚本若在 agent 可写路径且无人工批准，护栏就等于 agent 自己写的代码，形同不存在。另两条同源硬约束：hook 脚本以**与编辑器同等权限**执行；`PreToolUse` 可用 `updatedInput` **改写入参**，`permissionDecision` 冲突时取最严（deny > ask > allow）。
 - **落法**：① 护栏脚本放 agent 无写权限的目录，或把该目录加入 `chat.tools.edits.autoApprove` 禁列；② 会话启动读一次配置算基线 hash，运行期比对，变了只报警不重载；③ 升级护栏=新会话或显式复核，不在运行中热替换。
 - **提升层**：工具（护栏部署约束）/ 工作流（基线比对 + 复核门）。触发词：护栏脚本自己改、hook 被改、热加载护栏、会话中改规则、self-modifying guardrail、启动快照、/hooks 复核。
+## r1157A-1 · MCP 权限没有通配符：`mcp__server` 才是"全工具"，`mcp__server__*` 是无效写法（来源：docs.claude.com《Slash commands · MCP permissions and wildcards》本轮实拉，原文「wildcards are not supported」+ 正误三例）
+
+- **官方正误三例**：✅ `mcp__github`（放行该 server 的**全部**工具）；✅ `mcp__github__get_issue`（只放行单个工具）；❌ `mcp__github__*`（**不支持通配符**）。
+- **静默失效机制**：写 `mcp__x__*` 不会报错，但**不匹配任何工具**——既不授权也不拒绝。表现是"权限配了却照样逐次弹确认"或"deny 写了却照样被调用"，排查时容易误判成客户端 bug。
+- **纠错（本条修正历史条目）**：库内 `wb-execute-discipline` 早期 r301A 条目写的 `mcp__puppeteer__*（通配）` 与现行官方文档冲突，**以现行文档为准**，旧写法的 `mcp__*__*` 同理不成立。
+- **落法**：① 要"全放行/全拒绝"就写 server 名本身（`mcp__github`），不带 `__*`；② 要收敛就逐条列精确工具名；③ 改完权限用一次真实调用验证命中（看是否还弹确认/是否被拦），不靠读配置自证。
+- **提升层**：工具（MCP 权限语法）/ 治理（最小权限落地）。触发词：mcp__server__*、MCP 通配、权限没生效、deny 没拦住、mcp__github。
+## r1157A-2 · 沙箱是"自动批准"的替代品，不是叠加项：开了 sandbox 就不再逐次确认，且 Windows 没有这层（来源：code.visualstudio.com/docs/copilot/customization/mcp-servers 本轮实拉，原文「When sandboxing is enabled, tool calls from the server are auto-approved because they run in a controlled environment」+「Sandboxing is currently not available on Windows」）
+
+- **机制**：本地 stdio MCP server 设 `"sandboxEnabled": true` 后，用 `sandbox.filesystem.allowWrite`（如 `${workspaceFolder}`）与 `sandbox.network.allowedDomains` 划定边界；**在受控环境里运行的调用自动批准**，不再逐次问人。
+- **含义**：这是**治理方式的替换**——从"每次人工批准"换成"一次性圈定能力边界"。两者不是叠加关系：开了沙箱就没有逐次确认这道闸。
+- **平台边界**：沙箱目前只在 **macOS / Linux** 可用；**Windows 不提供**——Windows 上不能拿沙箱换自动批准，只能继续用 allow-list / 逐次确认。
+- **落法**：① 高频、只读、边界清晰的 server 才用沙箱换自动批准；② `allowWrite` 只给工作区，`allowedDomains` 只列必需域名，别用通配；③ 装之前仍要审发布者与配置（本地 server 可执行任意代码）；④ Windows 环境不要照抄这套配置，按"无沙箱"设计确认策略。
+- **提升层**：工具（MCP 沙箱配置）/ 治理（自动批准的前提条件）。触发词：sandboxEnabled、MCP 自动批准、沙箱换确认、Windows 沙箱、allowWrite。

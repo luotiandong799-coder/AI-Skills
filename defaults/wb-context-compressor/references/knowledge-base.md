@@ -11614,3 +11614,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - 落法：同一问题第 3 次纠正前先停手——把已确认的约束、反例、验收标准压成 3–5 行新提示，`/clear` 后用这份提示重开；旧会话只留结论，不留尝试过程。配套：`/compact <instructions>` 可定制保留项（如 `always preserve the full list of modified files and any test commands`），把"压缩必保清单"写进项目指令而非每次口头交代。
 - 与 r1155B 区别：那条讲压缩后如何防丢（事后补救），本条讲**何时不该继续压缩而该重开**（事前止损阈值）。
 - **提升层**：工作流（止损阈值）/ 可复用 Skill（纠错计数→重开话术）。触发词：改了两次还不对、越改越乱、上下文被污染、/clear 重开、纠错阈值、压缩必保清单。
+## r1157A-3 · 自定义命令的元数据有自己的字符预算（默认 15,000），超了模型只看到子集，且"没写 description 的命令根本不进上下文"（来源：docs.claude.com《Slash commands · SlashCommand tool / Character budget limit》本轮实拉）
+
+- **预算口径**：SlashCommand 工具把每个自定义命令的 **name + args + description** 注入上下文，**默认上限 15,000 字符**，可用 `SLASH_COMMAND_TOOL_CHAR_BUDGET` 覆盖。**超预算时不报错，只注入一部分**；`/context` 里显示 "M of N commands" 警告。
+- **入选条件（两个静默筛子）**：只支持**用户自定义**命令（`/compact`、`/init` 等内置命令不进）；**必须有 `description` 字段**（没写就不进上下文，模型也就永远想不起来用它）。
+- **`disable-model-invocation: true` 是双向的**：既阻止模型调用，也**把该命令的元数据从上下文移除**——纯人工执行的命令设它能省预算。
+- **与技能 description 预算的区别**：技能清单那条的预算口径是"上下文窗口的 1%"，**与本条是两个独立通道**，各自溢出、各自静默；排查"模型不调用某命令"和"模型不加载某技能"要分别看。
+- **落法**：① 命令多时给每条写一句可判定的 description 并控长；② 定期 `/context` 看有没有 "M of N"；③ 只给"需要模型自动判断何时使用"的命令留元数据，纯人工触发的一律 `disable-model-invocation: true`；④ 新增命令后做一次真实触发验证，别假设它已进上下文。
+- **提升层**：工具（上下文预算通道）/ 工作流（命令治理）。触发词：SlashCommand 预算、15,000、M of N commands、命令没被调用、SLASH_COMMAND_TOOL_CHAR_BUDGET。

@@ -13800,7 +13800,7 @@ px skills add <collection-url>（通用）/pip install modelscope && modelscope 
 - 提升层：工作流。触发词：maxRetries 默认 10、error listeners、批量 Replay Event、部署不可回滚、$attempt cancel_url。
 
 ### 7. MCP 权限与 CLAUDE.md 分层：Claude Code 配置面（来源：code.claude.com/docs/en/permissions + qiita.com/LemonCake/items/4f043eb440066319dfa6 + cloud.tencent.com/developer/article/2649076 + thepromptshelf.dev/blog/mcp-json-configuration-reference-2026 + claude-architect.dataopslabs.com/learn/3-4 2026-02-19/2026-04-01/2026-05-25/2026-06-02/2026-07-02/2026-09-26 实拉，与 r301A SubagentHooks 合并增量——那条管 subagent/hooks，本条管权限与分层）
-- **MCP 权限四语法**：mcp__servername__toolname（精确）/mcp__puppeteer__*（通配）/mcp__*__*（全部）+allow/deny 数组——"权限=精确/通配/全部"。
+- **MCP 权限语法（r1157A-1 已纠错，旧写法作废）**：`mcp__servername__toolname`（精确单个）/ `mcp__servername`（该 server 全部工具）+ allow/deny 数组。**旧记的 `mcp__puppeteer__*`、`mcp__*__*` 不成立**——现行官方文档明确「wildcards are not supported」，写通配不报错但不匹配任何工具，规则静默失效。详见 `system/si-safety-governance` r1157A-1。
 - **deny 危险命令**：Bash(rm -rf *)/git push --force*/git reset --hard*/sudo*/chmod 777*/Edit(.env*)——"deny=六类危险操作"。
 - **CLAUDE.md 四层**：Managed（系统配置目录组织级全用户）/Project（./CLAUDE.md git 共享）/User（~/.claude 个人偏好）/Local（./CLAUDE.local.md 不提交）——"分层=四层作用域"。
 - **.mcp.json+调试**：项目/全局/.mcp.json 配置 MCP server+--mcp-debug 排障——"配置=.mcp.json+--mcp-debug"。
