@@ -11630,3 +11630,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **`CLAUDE.local.md` 已废弃**：改用 import 一个 home 目录下的个人文件（`@~/.claude/my-project-instructions.md`），原因是前者在多个 git worktree 之间不通用。
 - **落法**：① 跨目录通用规则放上层，目录专属规则放该目录，并确认任务会读到该目录文件；② 引用链压到一层，别做 >5 跳的深链；③ 改完规则用 `/memory` 验证是否真的进了上下文，不靠"文件存在"自证。
 - **提升层**：工作流（指令生效范围）/ 工具（/memory 自检）。触发词：子目录规则没生效、CLAUDE.md 不加载、@import 5 跳、CLAUDE.local 废弃。
+## r1158B-3 · 搜索"没找到"先验证搜索后端：内置 ripgrep 缺失会让 Search / @file / 自定义命令一起失效，WSL 跨盘搜索会少结果但自检仍显示正常（来源：docs.claude.com/en/docs/claude-code/troubleshooting 2026-12-07 r1158B 实拉，原文「If Search tool, @file mentions, custom agents, and custom slash commands aren't working, install system ripgrep」/「set `USE_BUILTIN_RIPGREP=0`」/「Disk read performance penalties when working across file systems on WSL may result in fewer-than-expected matches ... `/doctor` will show Search as OK in this case」）
+
+**做法**：① 多个检索入口同时"搜不到"时，先怀疑搜索后端而不是内容不存在：装系统 ripgrep 并设 `USE_BUILTIN_RIPGREP=0` 让工具走系统二进制；② 自检显示 OK 不能证明搜索完整——WSL 在 `/mnt/c` 上跨文件系统读会少匹配；③ 缩小范围（指定目录、文件类型、具体包名）比全库扫描更可靠，也更快；④ 把项目放到 Linux 文件系统或用原生 Windows 跑，能消掉跨盘惩罚。
+
+**落地判据**：空结果按"后端是否可用 + 范围是否跨文件系统"两步排除，不直接下"没有"的结论。
+
+**提升层**：工具（检索后端）/ 工作流（空结果诊断顺序）。

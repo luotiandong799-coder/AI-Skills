@@ -26214,3 +26214,11 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 **落地判据**：撤销能力按「写入通道」核对，不按「是不是我改的」核对——同一处改动，走编辑器可回滚，走命令行就出保护范围。
 
 **提升层**：工作流（回滚边界）+ 工具（写入通道选择）。
+
+## r1158B-2 · 权限路径模式四种锚点：`//` 才是绝对路径，`/path` 是相对设置文件，`~/` 是家目录，`path` 是相对当前目录（来源：docs.claude.com/en/docs/claude-code/iam 2026-12-07 r1158B 实拉，原文「A pattern like `/Users/alice/file` is NOT an absolute path - it's relative to your settings file! Use `//Users/alice/file` for absolute paths」；四类为 `//path` / `~/path` / `/path` / `path 或 ./path`，均按 gitignore 规范）
+
+**做法**：① 写 Read/Edit 规则前先定锚点：文件系统根用 `//`，家目录用 `~/`，相对设置文件用 `/`，相对当前目录用 `path` 或 `./path`；② `/docs/**` 指的是"设置文件同级的 docs"，不是根目录 docs——放错锚点会让规则静默落到错误位置；③ Edit 规则对所有内置编辑工具生效，Read 规则对 Grep/Glob/LS 是 best-effort 覆盖，读类限制不能只靠 Read 规则。
+
+**落地判据**：看到 `/` 开头不要当绝对路径，先问"相对谁"；规则写完要回读实际匹配目录，而不是看写法像不像绝对路径。
+
+**提升层**：工具（权限规则锚点）/ 治理（读写边界）。

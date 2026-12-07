@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；
-version: 3.87.0
+version: 3.88.0
 module: SI
 modules: SI,EI
 ---
@@ -514,3 +514,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 **落地判据**：钩子之间是「覆盖 / 叠加 / 禁用」三种关系，按事件类型和来源分别判定，不能默认"写了就都生效"。
 
 **提升层**：工具（钩子配置优先级）/ 治理（失效与重复执行的排查）。
+
+## r1158B-1 · PreToolUse 钩子跑在权限系统之前，且能"代替"权限判定——钩子是比 allow/deny 更上游的闸门（来源：docs.claude.com/en/docs/claude-code/iam 2026-12-07 r1158B 实拉，原文「PreToolUse hooks run before the permission system runs, and the hook output can determine whether to approve or deny the tool call in place of the permission system」）
+
+**做法**：① 要真正拦住一类危险调用，优先写 PreToolUse 钩子而不是只配 deny 规则——钩子更早执行，且其输出可直接替代权限系统结论；② 排查"明明配了 deny 却被放行"时，先看是否有钩子先放行（钩子在上游）；③ 反过来，allow 规则通过不代表一定执行，钩子仍可拒绝——审计要把两层都记。
+
+**落地判据**：权限链按「钩子 → 权限系统」的顺序理解，不按"规则写了就生效"理解；同一调用要问两次"谁先放行/谁后拦截"。
+
+**提升层**：工具（权限链顺序）/ 治理（拦截点选择）。
