@@ -468,3 +468,11 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **原文事实·作用域**：风格只作用于主对话与 fork；其他子代理跑自己的系统提示，不受影响；切换风格从下一条消息生效，且首次请求要重读上下文（破坏缓存）。
 - **判据**：① 精简是默认档，不是绝对档——安全信息、失败证据、用户明确索要的解释永远不压缩，否则省下的是字，赔上的是判断依据。② 加一段「人格/语气」提示前先确认它是否挤掉了原有行为约束；人格与工程纪律应分段并存，不能互相替换。③ 枚举值写错通常不报错而是静默回落默认，配置类改动必须回读生效结果。
 - 提升层：模型（输出契约）/ 可复用 Skill。
+
+## r1159C-2 · output style 是"改系统提示"，不是"加提示"（来源：docs.claude.com/en/docs/claude-code/output-styles 2026-12 r1159C 实拉；逐串命中 `Output styles change how Claude responds, not what Claude knows` / `Custom output styles exclude instructions for coding ... unless keep-coding-instructions is true` / `changes take effect the next time you start a new session` / `force-for-plugin ... apply this style automatically whenever the plugin is enabled ... Overrides the user's outputStyle setting` / `If multiple enabled plugins set this, the first one loaded wins`）
+
+- **它会关掉默认工程指令**：自定义 output style 默认**排除**编码相关系统指令（含"用测试验证代码"），只有 `keep-coding-instructions: true` 才保留。判据：**写"只输出结论"的风格时想清楚要不要留验证纪律**——否则模型不再自测。
+- **改完要新会话**：style 在会话启动时写入系统提示，改动下个会话才生效（为保持前缀稳定、让 prompt cache 继续命中）。判据：**"我改了风格没反应"先看是不是旧会话**。
+- **`force-for-plugin` 是静默接管**：插件可在其 output style 上设 `force-for-plugin: true`，插件启用即强制套用、**覆盖用户选择**；多个插件都设时**先加载者赢**。判据：**装插件后发现输出风格变了，先查它的 output-styles 里有没有这个字段**——这是用户不可见的最高优先级。
+- **与相邻机制的分工**：CLAUDE.md 是"作为用户消息追加"；`--append-system-prompt` 是"往系统提示追加"；output style 是"替换系统提示的软件工程部分"。判据：要改口吻/格式用 style，要加项目事实用 CLAUDE.md。
+- **提升层**：工具 + 治理。触发词：output style、keep-coding-instructions、下个会话生效、prompt cache、force-for-plugin、覆盖用户设置、先加载者赢、--append-system-prompt 区别。

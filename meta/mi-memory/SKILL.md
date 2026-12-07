@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗再选对策）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆cryptomnesia（来源监控错误·高确信即特征·3-9%误归·流畅归己）·边界扩展boundary extension（commission型记多了边界外·合理预测·42ms即发生·场景表征非图片错误·与武器聚焦记少了互补·部分线索效应part-list cueing（给部分线索反损未提示项召回·提取抑制/竞争两派·Rundus采样模型·线索只给最少项））
-version: 2.37.0
+version: 2.38.0
 module: MI
 modules: MI,AI
 ---
@@ -478,3 +478,11 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **反直觉主效应**：Slamecka 1968 命名——回忆时给刚学过的部分项目作线索，剩余项目回忆反而比无线索差；「线索越多越好」是错误直觉。agent 落点：往上下文塞大量已 Recall 条目当提示，会系统性压低对其余内容的召回。
 - **竞争 vs 抑制两派 + 裁决**：Roediger/Stellon/Tulving 1977（216 被试）list-word context 抑制强于 extralist；放宽「只回忆目标项」限制后抑制减弱但未消除 ⇒ 检索时与目标词竞争；《心理学报》Stroop 效应量负相关、工作记忆容量正相关 ⇒ 认知抑制能力越强破坏越大，支持提取抑制假说。Bjork Lab：延长时间不能克服、允许输出线索项仍不消除负值（排除「核对线索」解释）；Rundus ratio rule + sampling with replacement 至今主导。
 - **监控盲点与分工**：首次自定步速学习后被试监控不到线索负面效应（ease-of-task 无差异），练习后才意识到并增加下次学习时间 ⇒「提示有害」须显式反馈。与 r767A RIF（反复检索才压低未练项）分工：本条是**呈现线索即损害**、不要求练习；提示只给必要最少项，并按未提示项实际召回率验收。
+
+## r1159C-1 · 记忆三作用域与两条过期机制（来源：code.visualstudio.com/docs/copilot/agents/memory 2026-12 r1159C 实拉；逐串命中 `User | /memories/ ... persists across sessions / workspaces` / `The first 200 lines are automatically loaded into the agent's context at the start of every session` / `Session ... cleared when chat ends` / `memories are deleted after 28 days` / `agents validate memories against the current codebase before applying them`）
+
+- **三作用域各管一段**：User `/memories/`（跨会话跨工作区，只自动加载**前 200 行**）、Repository `/memories/repo/`（跨会话、限本工作区）、Session `/memories/session/`（会话结束即清）。判据：**偏好写 User、项目事实写 Repository、临时计划写 Session**——把项目 URL 写进 User 会污染所有工作区，把长期偏好写进 Session 下轮就丢。
+- **本地记忆工具有 200 行硬顶**：User 记忆只有前 200 行进上下文，超出部分不加载。判据：**User 记忆按"最近/最常用"排序**，把过期条目删掉而不是继续追加。
+- **远端 Copilot Memory 是另一套**：仅仓库级、默认关闭、需在 GitHub 设置 + `github.copilot.chat.copilotMemory.enabled` 双开；**使用前会对照当前代码库校验**，**28 天自动过期**，跨 coding agent / code review / CLI 共享。
+- **删除粒度很粗**：本地记忆只能整组清空（Chat: Clear All Memory Files）或让 agent 改文件，不支持单文件删除。判据：**写入前就想好归类**，否则清理只能一刀切。
+- **提升层**：工具 + 工作流。触发词：/memories/、user/repository/session 三作用域、200 行自动加载、Copilot Memory、28 天过期、用前校验、Clear All Memory Files。

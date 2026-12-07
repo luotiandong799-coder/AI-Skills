@@ -2,7 +2,7 @@
 name: wb-ponytail
 description: >-
   写代码 / 实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性、修 bug 涉及编码时自动应用：先判断是否真需要、是否已有现成方案、能否用标准库 / 平台原生 / 已装依赖解决，最后才写最简可用代码。非代码任务（写作、文档、研究、数据分析）不套用；生成类视觉任务（生图/视频/网页）转 `wb-visual-gen`。触发词：少写代码、别造轮子、有没有现成的、能力基线、环境支持吗、这个能删吗、为什么会有这个、留着没用吧、别乱改别的、改动范围、你怎么理解成这样、顺手改一下、agent 架构、别上复杂编排、单一 agent、要不要拆子agent、内建工具还是 MCP、工具白名单、省了多少、收益数字、没有基线就别给数、装了没调用、下载不等于安装、资产清点、不欠改、半迁移状态、复用托底、工具重叠、选错工具、开关三态、默认值覆盖、只读声明、误拒比弱答案更糟、缺席构成语义、修好就是删掉、不改默认除非测量、no-op、本轮用不上、能力协商、能力清单会过期、一个服务一个专职通道。、先跑切片、子代理用什么模型、后台没工具、编排一层、最小架构优先、框架 boilerplate 技术债、确定性条件优先、语义路由闭域、场景枚举即出口、路由要不要用模型、能描述就别编程、默认声明式、例外清单要穷举、不确定就从声明式开始、标识与文案分离、改文案不丢数据、可见性互斥、跨档比较、选择偏差、同难度对照、不设参数、默认值不是中性、推理强度、换模型重置、模型专属档位、off不可用、默认就是off、推理要花钱、缓存前缀、子agent上下文包、记忆水位、20块回看
-version: 1.105.0
+version: 1.106.0
 module: CI
 modules: CI
 ---
@@ -370,3 +370,11 @@ modules: CI
 
 **来源与判非**：Anthropic 官方 prompt caching 页（前缀顺序、20 块回看、1.25/2/0.1 倍率、TTL 顺序）为一手；LlamaIndex 水位三参数与 priority 为一手；ADK `temp:` 与 LangGraph 子图 namespace 为一手。判非：`token/缓存治理 1:5:0.1` 已在别处作为经验比例出现，本节给的是官方计费倍率与前缀哈希机制，非同一命题；`子代理用什么模型` 已有，本节只补"上下文怎么切"。
 ## r1147B · 精简有五类例外不压缩（用户索要解释 / 错误报告 / 失败测试输出 / 安全警告 / 破坏性确认）；换输出风格默认会顶掉原有工程指令段（来源：Claude Code《Output styles》实拉）（全文见 references/knowledge-base.md）
+
+## r1159C-2 · output style 是"改系统提示"，不是"加提示"（来源：docs.claude.com/en/docs/claude-code/output-styles 2026-12 r1159C 实拉；逐串命中 `Output styles change how Claude responds, not what Claude knows` / `Custom output styles exclude instructions for coding ... unless keep-coding-instructions is true` / `changes take effect the next time you start a new session` / `force-for-plugin ... apply this style automatically whenever the plugin is enabled ... Overrides the user's outputStyle setting` / `If multiple enabled plugins set this, the first one loaded wins`）
+
+- **它会关掉默认工程指令**：自定义 output style 默认**排除**编码相关系统指令（含"用测试验证代码"），只有 `keep-coding-instructions: true` 才保留。判据：**写"只输出结论"的风格时想清楚要不要留验证纪律**——否则模型不再自测。
+- **改完要新会话**：style 在会话启动时写入系统提示，改动下个会话才生效（为保持前缀稳定、让 prompt cache 继续命中）。判据：**"我改了风格没反应"先看是不是旧会话**。
+- **`force-for-plugin` 是静默接管**：插件可在其 output style 上设 `force-for-plugin: true`，插件启用即强制套用、**覆盖用户选择**；多个插件都设时**先加载者赢**。判据：**装插件后发现输出风格变了，先查它的 output-styles 里有没有这个字段**——这是用户不可见的最高优先级。
+- **与相邻机制的分工**：CLAUDE.md 是"作为用户消息追加"；`--append-system-prompt` 是"往系统提示追加"；output style 是"替换系统提示的软件工程部分"。判据：要改口吻/格式用 style，要加项目事实用 CLAUDE.md。
+- **提升层**：工具 + 治理。触发词：output style、keep-coding-instructions、下个会话生效、prompt cache、force-for-plugin、覆盖用户设置、先加载者赢、--append-system-prompt 区别。

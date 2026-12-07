@@ -372,3 +372,11 @@ SKILL.md 的 `## rNNN 下沉条目` 索引指向本文件的 `## §rNNN` 小节�
 - **★匹配全规则、零模型调用、有扫描上限**：FTS 关键词预筛，文本小写 + NFC 归一（不改存储与注入文本），整词匹配，CJK 按字面子串（分词器会把无空格中文切成一个 token）；至少一个 trigger entry 的**全部** term 命中才触发；同一同步事务里复核 channel/sender 范围、过期、冷却与预算；每轮最多扫 256 个候选，命中注入有界隐藏块。→ 判据：意图匹配交给模型判断，会随上下文变长漂移成"总是提醒"（TriggerBench）；规则 + 预算才是防唠叨的结构。
 - **★生命周期显式，取消只能显式**：`pending / armed / fired / done / cancelled / expired` 六态；fired 过冷却才回 armed，预算耗尽 done，过期 expired；取消必须显式请求，绝不从普通对话推断（ProEvent：主动系统常过度行动且难取消）；钩子超时未拿到数据库准入时，迟到完成不得消耗一次 fire。→ 判据：没有状态机，"提醒过没有、还要不要提醒"只能靠模型记，必然重复或漏。
 - **提升层**：工作流（作用域与意图治理）/ 工具（意图状态机）。触发词：project annotation、origin remote 归一、worktree 同键、fork 分离、活跃键上限 4、全键合格才注入、standing intent、cooldownSeconds、maxFires、expiry 90 天、FTS 整词、CJK 子串、256 候选、六态生命周期、取消不可推断。
+
+## r1159C-1 · 记忆三作用域与两条过期机制（来源：code.visualstudio.com/docs/copilot/agents/memory 2026-12 r1159C 实拉；逐串命中 `User | /memories/ ... persists across sessions / workspaces` / `The first 200 lines are automatically loaded into the agent's context at the start of every session` / `Session ... cleared when chat ends` / `memories are deleted after 28 days` / `agents validate memories against the current codebase before applying them`）
+
+- **三作用域各管一段**：User `/memories/`（跨会话跨工作区，只自动加载**前 200 行**）、Repository `/memories/repo/`（跨会话、限本工作区）、Session `/memories/session/`（会话结束即清）。判据：**偏好写 User、项目事实写 Repository、临时计划写 Session**——把项目 URL 写进 User 会污染所有工作区，把长期偏好写进 Session 下轮就丢。
+- **本地记忆工具有 200 行硬顶**：User 记忆只有前 200 行进上下文，超出部分不加载。判据：**User 记忆按"最近/最常用"排序**，把过期条目删掉而不是继续追加。
+- **远端 Copilot Memory 是另一套**：仅仓库级、默认关闭、需在 GitHub 设置 + `github.copilot.chat.copilotMemory.enabled` 双开；**使用前会对照当前代码库校验**，**28 天自动过期**，跨 coding agent / code review / CLI 共享。
+- **删除粒度很粗**：本地记忆只能整组清空（Chat: Clear All Memory Files）或让 agent 改文件，不支持单文件删除。判据：**写入前就想好归类**，否则清理只能一刀切。
+- **提升层**：工具 + 工作流。触发词：/memories/、user/repository/session 三作用域、200 行自动加载、Copilot Memory、28 天过期、用前校验、Clear All Memory Files。

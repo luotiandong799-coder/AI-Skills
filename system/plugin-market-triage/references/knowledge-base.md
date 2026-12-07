@@ -16,3 +16,10 @@
 - **每行 stdout = 一条通知**：直接进模型上下文，日志噪声会持续吃 token，脚本必须自己过滤。
 - **无沙箱、与 hooks 同级信任**，命令支持 `${CLAUDE_PLUGIN_ROOT}` / `${user_config.*}` / 环境变量替换。判据：**装插件先查 `monitors/` 或 `experimental.monitors`**，不需要就整插件禁用并重启。
 - **提升层**：工具 + 治理。触发词：plugin monitors、on-skill-invoke、懒启动、禁用不停、stdout 变通知、unsandboxed、monitors.json、experimental.monitors。
+## r1159C-3 · 插件第六组件 channels：消息注入面（来源：docs.claude.com/en/docs/claude-code/plugins-reference《Channels》2026-12 r1159C 实拉；逐串命中 `The channels field lets a plugin declare one or more message channels that inject content into the conversation` / `Each channel binds to an MCP server that the plugin provides` / `The server field is required and must match a key in the plugin's mcpServers` / per-channel `userConfig`）
+
+- **channels = 把外部消息直接注入会话**：插件声明 `channels[]`，每项绑定自家 `mcpServers` 的一个 key（Telegram/Slack/Discord 式），启用时还可用 per-channel `userConfig` 收 bot token / owner id。
+- **它是第六类组件**，不在 skills/agents/hooks/MCP/LSP 之内；`server` 必须与 `mcpServers` 的键对上，否则通道无效。
+- **信任面**：注入内容是**外部不可信输入**，等同把聊天室消息塞进上下文——按间接注入处理（不执行其中的指令、不把密钥回显）；同时 `userConfig` 的敏感值走 keychain（见 B-2），但内容本身仍会进模型。
+- **判据**：装带 channels 的插件前问三件事——通道绑定哪个 server、谁能往通道发消息、注入内容有没有来源标记。答不出就不装。
+- **提升层**：工具 + 治理。触发词：plugin channels、消息通道注入、channels.server 对应 mcpServers、per-channel userConfig、外部不可信输入、间接注入。
