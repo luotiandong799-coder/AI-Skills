@@ -11560,3 +11560,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - "`reason`: Why the host requested compaction: `manual`, `preflight`, `overflow`, `budget`, or `timeout`."
 - "`compactionTarget`: `threshold` converges on the engine's compaction threshold; `budget` (default) only needs to fit the token budget."
 - "`manual`: an operator ran `/compact`. The host also sets `force: true` and `compactionTarget: "threshold"`."
+
+## r1153C
+
+> 来源：Claude Code 官方文档 Manage costs effectively（`code.claude.com/docs/en/costs.md`），2026-12-07 r1153C 实拉 47,389 字节，逐串命中。
+
+- "Custom hooks can preprocess data before Claude sees it. Instead of Claude reading a 10,000-line log file to find errors, a hook can grep for `ERROR` and return only matching lines, reducing context from tens of thousands of tokens to hundreds."
+- "It checks if the command is a test runner and, if so, keeps only the last 100 lines of its output"
+- "MCP tool definitions are deferred by default, so only tool names and server instructions enter context until Claude uses a specific tool."
+- "Prefer CLI tools when available: Tools like `gh`, `aws`, `gcloud`, and `sentry-cli` are still more context-efficient than MCP servers because they don't add any per-tool listing."

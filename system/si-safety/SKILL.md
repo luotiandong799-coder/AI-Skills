@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.41.0
+version: 1.43.0
 module: SI
 modules: SI
 ---
@@ -455,3 +455,17 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★保护清单要覆盖"生成物"**：示例明确保护 `.env`、`package-lock.json`、`.git/` 三类——密钥、锁文件、版本库元数据。⇒ 落法：锁文件被改往往意味着绕过包管理器，必须拦。
 - **★拦在工具层而非提示层**：拦截放在 `PreToolUse`，不依赖模型自觉。⇒ 判据：能造成不可逆后果的写操作，一律用钩子兜底。
 - 提升层：工具（钩子）/ 工作流（安全边界）。
+## r1153C · 规则缺失、非法、不可观测都必须显式失败；证据要区分「显式设置」与「默认值」（来源：OpenClaw《Author a policy file》《Policy findings, repair, and exit codes》`docs.openclaw.ai/cli/policy/authoring.md` 5,820B / `.../findings.md` 18,932B 2026-12-07 r1153C 实拉；逐串命中 `The plugin stays enabled even when policy.jsonc is missing, so doctor can report the missing artifact instead of silently skipping checks` / `unsupported sections or keys fail as policy/policy-jsonc-invalid instead of being silently ignored` / `policy/sandbox-container-posture-unobservable` / `"explicit": true`）
+
+**做法**：检查器的默认结果应是「未通过（缺失/不可判定）」，而不是「没发现问题=通过」。三类必须分开报：文件不存在、格式非法、后端根本观测不到该姿态（unobservable）。审计证据里同时记录该值是用户显式设置还是系统默认——默认值在未来版本可能变，把它当成用户意图是误判来源。
+
+**落地判据**：任何「跳过检查」的路径都要留下 finding id，不许静默 continue；对无法观测的项写 `unobservable`，不写 `pass`。
+
+**提升层**：工具（检查器契约）+ 工作流（审计证据分级）。
+## r1153C · 规则版本对比只能单向前进：白名单只能等宽或更窄、黑名单只能等宽或更宽、必需布尔不得反转、有序项只能更严格、精确列表必须一致（来源：OpenClaw《Run and configure policy checks》`docs.openclaw.ai/cli/policy/running-checks.md` 5,205B 2026-12-07 r1153C 实拉；逐串命中 `allowlists must stay equal or narrower` / `denylists must stay equal or broader` / `required booleans must keep their value` / `ordered strings may only move toward the stricter end` / `exact lists must match` / `A top-level checked rule can satisfy a scoped baseline rule when it is equally or more restrictive`）
+
+**做法**：把「改规则」当版本对比问题，而不是文本 diff。逐类判方向：允许清单变宽=放宽、拒绝清单变窄=放宽，两者都要拦；布尔开关只看是否保持；有序档位只允许往严格端走。作用域不同不算放宽——顶层同等或更严的规则可以满足下层的基线要求。
+
+**落地判据**：review 权限/白名单改动时，先问「这条改动让哪类集合变宽了」，再谈具体值；只比较条目增删会漏掉「同名同值但作用域被缩小」这类隐性放宽。
+
+**提升层**：工作流（规则评审判据）+ 可复用 Skill（策略对比）。

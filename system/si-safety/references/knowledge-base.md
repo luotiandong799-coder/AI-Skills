@@ -22,3 +22,13 @@
 - "Claude Code saves the rule to `.claude/settings.local.json` at the root of the git repository, resolved through the worktree."
 - "Block edits to protected files: Stop Claude's Edit and Write tools from modifying sensitive files like `.env`, `package-lock.json`, or anything in `.git/`."
 - "Claude receives feedback explaining why the edit was blocked, so it can adjust its approach."
+
+## r1153C
+
+> 来源：OpenClaw 官方文档 Author a policy file / Run and configure policy checks / Policy findings（`docs.openclaw.ai/cli/policy/*.md`），2026-12-07 r1153C 实拉 5,820B / 5,205B / 18,932B，逐串命中。
+
+- "The plugin stays enabled even when `policy.jsonc` is missing, so doctor can report the missing artifact instead of silently skipping checks."
+- "unsupported sections or keys fail as `policy/policy-jsonc-invalid` instead of being silently ignored"
+- "`policy/sandbox-container-posture-unobservable`: A container posture rule is enabled for a backend that cannot observe it."
+- "allowlists must stay equal or narrower, denylists must stay equal or broader, required booleans must keep their value, ordered strings may only move toward the stricter end of the configured order, and exact lists must match."
+- "A top-level checked rule can satisfy a scoped baseline rule when it is equally or more restrictive."
