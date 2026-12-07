@@ -12,7 +12,7 @@
   4. 总线核心文件齐全
 
 口径（2026-12-05 实测 + 2026-12-06 扩三方）:
-  - DSH 用户全局指令 = $DSH_HOME/AGENTS.md；实际注入正文 prompt-inject.md 由本脚本同步为 AGENTS 原文（2026-12-07 用户定，单一真身）
+  - DSH 用户全局指令 = $DSH_HOME/AGENTS.md；实际注入 prompt-inject.md 保留自有内容，只挂 AGENTS.md 指针，本脚本校验指针存在（2026-12-07 用户定）
   - DSH 技能根优先级：project-dsh 100 > project-agents 200 > custom 300 > user-dsh 400 > user-agents 500 > bundled 600
   - 本机把 D:\\腾讯AI\\skills 的 8 个分类目录写进 skill-filesystem 的 customSkillDirs，与 WorkBuddy 共用同一物理源
 """
@@ -80,26 +80,23 @@ def sync_agents(check_only=False):
     return lines, ok
 
 
-def sync_inject(check_only=False):
-    """DSH 实际注入正文 = AGENTS.md 原文（单一真身，2026-12-07 用户定）。"""
-    if not os.path.isfile(SRC):
-        return ['[ERR] 源 AGENTS.md 不存在: %s' % SRC], False
-    with open(SRC, 'rb') as f:
-        agents = f.read().rstrip()
-    want = INJECT_HEAD.encode('utf-8') + agents + b'\n'
-    cur = b''
-    if os.path.isfile(INJECT):
-        with open(INJECT, 'rb') as f:
-            cur = f.read()
-    if cur == want:
-        return ['[OK] DSH 实际注入与 AGENTS.md 一致 (%d B)' % len(want)], True
-    if check_only:
-        return ['[DRIFT] DSH 实际注入与 AGENTS.md 不一致，需同步'], False
-    with open(INJECT, 'wb') as f:
-        f.write(want)
-    with open(INJECT, 'rb') as f:
-        same = f.read() == want
-    return ['[%s] 已同步 DSH 注入正文（= AGENTS.md，%d B）' % ('OK' if same else 'FAIL', len(want))], same
+def check_inject(check_only=False):
+    """DSH 实际注入保留自有内容，只校验末尾挂有 AGENTS.md 全局指令指针（2026-12-07 用户定）。"""
+    if not os.path.isfile(INJECT):
+        return ['[ERR] DSH 注入文件不存在: %s' % INJECT], False
+    with open(INJECT, 'r', encoding='utf-8', errors='ignore') as f:
+        cur = f.read()
+    need = ['GLOBAL INSTRUCTIONS FILE', 'AGENTS.md', '§0.0', '§0.18', '20%']
+    miss = [k for k in need if k not in cur]
+    if not cur.startswith('<|im_start|>system:<project_instructions>'):
+        miss.insert(0, '起始包裹头')
+    if miss:
+        return ['[FAIL] DSH 注入缺: %s' % ', '.join(miss)], False
+    size = len(cur.encode('utf-8'))
+    note = ''
+    if size > 40000:
+        note = '（体积偏大，全文塞入模式已改回指针模式）'
+    return ['[OK] DSH 注入含全局指令指针 (%d B)%s' % (size, note)], True
 
 
 def check_members():
@@ -170,8 +167,8 @@ def main():
     lines += ['', '--- 总线文件 ---'] + sub
     sub, ok4 = check_entrypoints()
     lines += ['', '--- 入口接线 ---'] + sub
-    sub, ok5 = sync_inject(check_only)
-    lines += ['', '--- DSH 实际注入 ---'] + sub
+    sub, ok5 = check_inject(check_only)
+    lines += ['', '--- DSH 实际注入（指针校验） ---'] + sub
 
     skills = scan_skills()
     dup = {k: v for k, v in skills.items() if len(v) > 1}
