@@ -926,3 +926,11 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★为什么响应侧最容易被漏**：只在输出侧扫描，密钥其实已经进了上下文——已进日志、已进缓存、可能被复述或写进文件，再"拦住回复"只是止损不是防护。脱敏必须发生在"模型第一次看见这段文本"之前。
 - **★机密动作的批准点在动作前**：移动/删除/外发这类不可逆操作，护栏是"调用前要人批"，不是"做完再报告"；与 r1158B-1（PreToolUse 先于权限系统）配套——钩子正是这个批准点。
 - **★判据**：画一遍数据流，标出"模型第一次看见这段内容"的那一格；护栏没站在它前面，就等于没装。**提升层**：工具（护栏挂点）/ 治理（密钥与机密文件边界）。
+
+## r1159B-2 · 插件配置的敏感值存储边界（来源：docs.claude.com/en/docs/claude-code/plugins-reference《User configuration》2026-12 r1159B 实拉；逐串命中 `sensitive: If true, masks input and stores the value in secure storage instead of settings.json` / `Sensitive values go to the system keychain ... approximately 2 KB total limit` / `All values are exported to plugin subprocesses as CLAUDE_PLUGIN_OPTION_<KEY> environment variables` / `Non-sensitive values can also be substituted in skill and agent content`）
+
+- **只有 `sensitive: true` 才脱敏存储**：默认 false 的 token 会**明文**写进 `settings.json` 的 `pluginConfigs[<id>].options`；敏感值才进系统 keychain（无 keychain 时 `~/.claude/.credentials.json`）。
+- **keychain 是共享的 ~2KB 额度**（与 OAuth token 共用）：敏感值只放短 token，别塞证书/长密钥，否则写不进去。
+- **替换面分两级**：敏感值只能用于 MCP/LSP/hook/monitor 命令；**非敏感值还能替换进 skill/agent 正文**——等于进模型上下文，别把内部地址、账号写进非敏感字段。
+- **子进程一律拿到 `CLAUDE_PLUGIN_OPTION_<KEY>`**（含敏感值）：插件内任意脚本可读，等同于把密钥交给插件作者。判据：**装第三方插件前按"它会拿到全部配置"评估**；能不给就不给，能给短时 token 就别给长期密钥。
+- **提升层**：工具 + 治理。触发词：userConfig、sensitive、keychain 2KB、settings.json 明文、${user_config.KEY}、CLAUDE_PLUGIN_OPTION_、插件配置注入、子进程密钥。
