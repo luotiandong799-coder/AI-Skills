@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.180.0
+version: 1.181.0
 module: CI
 modules: CI
 ---
@@ -758,3 +758,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 **落地判据**：自动化成本按「每次运行的结构化字段」核算，不按感觉；续跑必须带 session id，不靠重放 prompt 重建上下文。
 
 **提升层**：工作流（自动化计量与续跑）+ 工具（审批外置通道）。
+
+## r1160C-1 · 把"每台机器的差异"挤进第一条用户消息（来源：docs.claude.com/en/docs/claude-code/cli-reference 2026-12 r1160C 实拉；逐串命中 `--exclude-dynamic-system-prompt-sections Move per-machine sections from the system prompt (working directory, environment info, memory paths, git-repo flag) into the first user message` / `Improves prompt-cache reuse across different users and machines running the same task` / `Only applies with the default system prompt; ignored when --system-prompt or --system-prompt-file is set` / `Use with -p for scripted, multi-user workloads`）
+
+- **缓存失效的根因常是系统提示里那几行动态值**：工作目录、环境信息、记忆路径、是否 git 仓——同一任务换机器/换人就不一样，前缀全废。
+- **这个开关把它们挪到首条用户消息**，系统提示变成跨机器一致的前缀，缓存才能复用。
+- **只对默认系统提示生效**：一旦用了 `--system-prompt`/`--system-prompt-file`，此开关被忽略——自定义提示要自己保证前缀稳定。
+- **判据**：多用户/多机器跑同一脚本（`-p`）才值得开；单人单机收益有限。
+- **提升层**：工具 + 工作流（成本）。触发词：exclude-dynamic-system-prompt-sections、跨机器前缀缓存、动态段移入首条用户消息、仅默认系统提示、-p 多用户脚本。

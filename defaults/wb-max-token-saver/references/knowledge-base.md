@@ -1475,3 +1475,11 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 **落地判据**：自动化成本按「每次运行的结构化字段」核算，不按感觉；续跑必须带 session id，不靠重放 prompt 重建上下文。
 
 **提升层**：工作流（自动化计量与续跑）+ 工具（审批外置通道）。
+
+## r1160C-1 · 把"每台机器的差异"挤进第一条用户消息（来源：docs.claude.com/en/docs/claude-code/cli-reference 2026-12 r1160C 实拉；逐串命中 `--exclude-dynamic-system-prompt-sections Move per-machine sections from the system prompt (working directory, environment info, memory paths, git-repo flag) into the first user message` / `Improves prompt-cache reuse across different users and machines running the same task` / `Only applies with the default system prompt; ignored when --system-prompt or --system-prompt-file is set` / `Use with -p for scripted, multi-user workloads`）
+
+- **缓存失效的根因常是系统提示里那几行动态值**：工作目录、环境信息、记忆路径、是否 git 仓——同一任务换机器/换人就不一样，前缀全废。
+- **这个开关把它们挪到首条用户消息**，系统提示变成跨机器一致的前缀，缓存才能复用。
+- **只对默认系统提示生效**：一旦用了 `--system-prompt`/`--system-prompt-file`，此开关被忽略——自定义提示要自己保证前缀稳定。
+- **判据**：多用户/多机器跑同一脚本（`-p`）才值得开；单人单机收益有限。
+- **提升层**：工具 + 工作流（成本）。触发词：exclude-dynamic-system-prompt-sections、跨机器前缀缓存、动态段移入首条用户消息、仅默认系统提示、-p 多用户脚本。

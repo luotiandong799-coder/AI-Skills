@@ -953,3 +953,11 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **先 `--dry-run` 再执行**：`-y` 直接跳过确认，`-i` 逐项确认，`--all` 清所有项目。
 - **判据**：把仓库给别人/换机前，`rm -rf` 只删了文件，**会话与编辑历史还在**；要清就清这六类。
 - **提升层**：治理 + 工具。触发词：project purge、本地残留、transcripts、file-edit history、prompt history、~/.claude.json、--dry-run。
+## r1160C-2 · 非交互场景的四个治理开关（来源：docs.claude.com/en/docs/claude-code/cli-reference 2026-12 r1160C 实拉；逐串命中 `--strict-mcp-config Only use MCP servers from --mcp-config, ignoring all other MCP configurations` / `--setting-sources Comma-separated list of setting sources to load (user, project, local)` / `--no-session-persistence ... sessions are not saved to disk and cannot be resumed` / `--permission-prompt-tool Specify an MCP tool to handle permission prompts in non-interactive mode`）
+
+- **`--strict-mcp-config`**：只认 `--mcp-config` 给的服务器，忽略用户/项目里所有其他 MCP 配置——跑脚本时把 MCP 面收死。
+- **`--setting-sources user,project`**：只加载指定层级的设置，避免机器上的个人配置污染批处理结果。
+- **`--no-session-persistence`**：会话不落盘、不可 resume——处理敏感内容时默认该开（仅 print 模式，或设同名环境变量）。
+- **`--permission-prompt-tool <mcp_tool>`**：非交互模式下把审批交给指定 MCP 工具，即"审批也是可编程的一环"，而不是一律 bypass。
+- **判据**：无人值守跑批的最小治理组合 = strict-mcp-config + setting-sources + no-session-persistence + permission-prompt-tool。
+- **提升层**：治理 + 工具。触发词：strict-mcp-config、setting-sources、no-session-persistence、permission-prompt-tool、非交互审批、无人值守。

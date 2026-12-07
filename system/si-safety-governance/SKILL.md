@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；
-version: 3.92.0
+version: 3.93.0
 module: SI
 modules: SI,EI
 ---
@@ -556,3 +556,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **先 `--dry-run` 再执行**：`-y` 直接跳过确认，`-i` 逐项确认，`--all` 清所有项目。
 - **判据**：把仓库给别人/换机前，`rm -rf` 只删了文件，**会话与编辑历史还在**；要清就清这六类。
 - **提升层**：治理 + 工具。触发词：project purge、本地残留、transcripts、file-edit history、prompt history、~/.claude.json、--dry-run。
+## r1160C-2 · 非交互场景的四个治理开关（来源：docs.claude.com/en/docs/claude-code/cli-reference 2026-12 r1160C 实拉；逐串命中 `--strict-mcp-config Only use MCP servers from --mcp-config, ignoring all other MCP configurations` / `--setting-sources Comma-separated list of setting sources to load (user, project, local)` / `--no-session-persistence ... sessions are not saved to disk and cannot be resumed` / `--permission-prompt-tool Specify an MCP tool to handle permission prompts in non-interactive mode`）
+
+- **`--strict-mcp-config`**：只认 `--mcp-config` 给的服务器，忽略用户/项目里所有其他 MCP 配置——跑脚本时把 MCP 面收死。
+- **`--setting-sources user,project`**：只加载指定层级的设置，避免机器上的个人配置污染批处理结果。
+- **`--no-session-persistence`**：会话不落盘、不可 resume——处理敏感内容时默认该开（仅 print 模式，或设同名环境变量）。
+- **`--permission-prompt-tool <mcp_tool>`**：非交互模式下把审批交给指定 MCP 工具，即"审批也是可编程的一环"，而不是一律 bypass。
+- **判据**：无人值守跑批的最小治理组合 = strict-mcp-config + setting-sources + no-session-persistence + permission-prompt-tool。
+- **提升层**：治理 + 工具。触发词：strict-mcp-config、setting-sources、no-session-persistence、permission-prompt-tool、非交互审批、无人值守。

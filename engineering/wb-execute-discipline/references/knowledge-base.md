@@ -26229,3 +26229,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **默认 30 分钟超时**，大仓要显式加 `--timeout`；要结构化结果加 `--json`。
 - **判据**：凡"提交前必须过一遍审查"的流程，用退出码卡，而不是靠人看日志；失败即阻断，不进入下一环。
 - **提升层**：工作流 + 工具。触发词：ultrareview、exit 0/1 审查闸门、--json、--timeout 30 分钟、CI 阻断。
+## r1160C-3 · 管道化输出的三条互锁约束（来源：docs.claude.com/en/docs/claude-code/cli-reference 2026-12 r1160C 实拉；逐串命中 `--json-schema Get validated JSON output matching a JSON Schema after agent completes its workflow (print mode only)` / `--include-partial-messages ... Requires --print and --output-format stream-json` / `--include-hook-events ... Requires --output-format stream-json` / `--replay-user-messages ... Requires --input-format stream-json and --output-format stream-json`）
+
+- **要结构化结果用 `--json-schema`**：agent 跑完后返回**经过该 schema 校验**的 JSON，不是让模型自觉输出 JSON。
+- **流式细节有前提**：`--include-partial-messages` 需 `--print` + `--output-format stream-json`；`--include-hook-events` 需 `--output-format stream-json`。
+- **回显用户消息要双端 stream-json**：`--replay-user-messages` 需同时 `--input-format stream-json` 与 `--output-format stream-json`。
+- **判据**：写管道脚本先定"要不要机器解析"——要就用 json/stream-json + schema 校验；不要就用 text，别混。
+- **提升层**：工具 + 输出校验。触发词：--json-schema、schema 校验输出、include-partial-messages、include-hook-events、replay-user-messages、stream-json 互锁。
