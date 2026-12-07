@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.440.0
+version: 1.441.0
 module: KI
 modules: KI
 ---
@@ -1413,3 +1413,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★推断优先，固化兜底**：`/run`、`/verify` 无配置时按项目类型与 README/package.json/Makefile 推断启动方式；推断不稳时才生成配方技能。⇒ 落法：一次性任务靠推断，重复三次以上的启动流程才值得固化成技能。
 - **★产物是技能文件本身**：捕获结果直接提交为技能，下次同项目直接复用。⇒ 判据：固化标准是"下次不用再想"，不是"写了一份文档"。
 - 提升层：可复用 Skill / 工作流。
+## r1153A · 技能参数占位符三种写法，缺参行为不同：`$ARGUMENTS` / `$N` / `$ARGUMENTS[N]`，无占位符时自动追加 `ARGUMENTS: <输入>`（来源：同上《Pass arguments to skills》；逐串命中 `Arguments are available via the $ARGUMENTS placeholder` / `Claude Code appends ARGUMENTS: <your input> to the end of the skill content` / `Indexed placeholder, such as $1: stays as literal text` / `Named placeholder, such as $issue: expands to an empty string`）
+
+**做法**：写带参技能时明确选型——整体透传用 `$ARGUMENTS`，按位取参用 `$N`，命名参数用 `$issue` 这类。
+
+**缺参语义**（决定要不要写默认值）：`$1` 这类索引占位符无参时**原样保留**，会以字面量进入正文；命名占位符则**展开为空串**。需要「参数可缺省」的技能，应在正文写「若 `$1` 仍是字面量则走默认分支」，不要假定空值。
+
+**提升层**：可复用 Skill（写作规范）+ 工具（参数接口）。

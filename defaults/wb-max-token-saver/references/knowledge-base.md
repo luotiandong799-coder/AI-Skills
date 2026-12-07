@@ -1435,3 +1435,12 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 
 - "The status line is a customizable bar at the bottom of Claude Code that runs any shell script you configure. It receives JSON session data on stdin and displays whatever your script prints."
 - "Configure a custom status bar to monitor context window usage, costs, and git status."
+
+## r1153A
+
+> 来源：同上《Skill descriptions are cut short》《Find unused skills》，2026-12-07 r1153A 实拉，逐串命中。
+
+- "The budget scales at 1% of the model's context window."
+- "When the listing overflows, Claude Code drops descriptions starting with the skills you invoke least, so the skills you use most keep their full text."
+- "The listing always contains every skill name."
+- "The Skills row in `/context` reports the size of the listing after the budget is applied, so it matches what the model receives."

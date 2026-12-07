@@ -11544,3 +11544,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 
 - "`cleanupPeriodDays`: Choose how many days Claude Code keeps transcripts before deleting them."
 - "Claude Code deletes each transcript once it's older than both this limit and `cleanupPeriodDays`, so with `cleanupPeriodDays` at its default of 30, a value of 7 still keeps them 30 days."
+
+## r1153A
+
+> 来源：Claude Code 官方文档 Extend Claude with skills（`code.claude.com/docs/en/skills.md`），2026-12-07 r1153A 实拉 112,188 字节，逐串命中。
+
+- "When the conversation is summarized to free context, Claude Code re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each."
+- "Re-attached skills share a combined budget of 25,000 tokens."
+- "Claude Code fills this budget starting from the most recently invoked skill, so older skills can be dropped entirely after compaction if you have invoked many in one session."

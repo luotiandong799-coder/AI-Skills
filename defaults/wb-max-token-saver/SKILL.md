@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.175.0
+version: 1.176.0
 module: CI
 modules: CI
 ---
@@ -721,3 +721,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★输入是结构化 JSON**：脚本从 stdin 拿会话数据再自行渲染，输出什么由脚本决定。⇒ 判据：要什么指标就解析什么字段，别在状态栏里跑重活（每次刷新都执行）。
 - **★多行可分组**：示例把 git 信息放第一行、上下文进度条+成本+时长放第二行。⇒ 落法：一行"环境"，一行"预算"，信息密度高且不干扰。
 - 提升层：工具（可观测）/ 工作流（预算治理）。
+## r1153A · 技能描述清单按上下文窗口的 1% 分预算，超限先丢「最少被调用」的描述——技能越多，长尾技能越先失去触发词（来源：同上《Skill descriptions are cut short》《Find unused skills》；逐串命中 `The budget scales at 1% of the model's context window` / `Claude Code drops descriptions starting with the skills you invoke least` / `The listing always contains every skill name` / `The Skills row in /context reports the size of the listing after the budget is applied`）
+
+**做法**：技能库规模本身就是每轮固定开销。清单只保证「名字全在」，描述按调用频次淘汰——高频技能保全文，低频技能只剩名字，触发词消失后更难被调用，形成「越冷越冷」的正反馈。
+
+**落地判据**：① 描述写「触发词前置 + 一句话职责」，别把长段说明塞进 description；② 定期按成本/使用率裁剪从未触发的技能，而不是只加不减；③ 无法读 `/context` 时，用「description 字数 × 技能数」粗估，控制在上下文 1% 以内。
+
+**提升层**：工具（上下文预算口径）+ 工作流（技能库退役）。

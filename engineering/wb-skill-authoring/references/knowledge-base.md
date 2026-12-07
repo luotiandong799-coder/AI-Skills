@@ -6857,3 +6857,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 
 - "`/run-skill-generator` records the recipe instead. It gets your app running from a clean environment, captures what worked (the install commands, the env vars, the launch script), and commits it as a skill."
 - "`/run` and `/verify` work without setup. They infer the launch from your project type (CLI, server, TUI, browser-driven) and from what's in your README, `package.json`, or `Makefile`."
+
+## r1153A
+
+> 来源：同上《Extend Claude with skills · Pass arguments to skills》，2026-12-07 r1153A 实拉，逐串命中。
+
+- "Arguments are available via the `$ARGUMENTS` placeholder."
+- "If you invoke a skill with arguments but no placeholder in the skill's content receives one, Claude Code appends `ARGUMENTS: <your input>` to the end of the skill content."
+- "Indexed placeholder, such as `$1`: stays as literal text."
+- "Named placeholder, such as `$issue`: expands to an empty string."
