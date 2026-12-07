@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.179.0
+version: 1.180.0
 module: CI
 modules: CI
 ---
@@ -751,3 +751,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 **落地判据**：① 多端口要按"是否各自起调用"核对，不按界面上的连线直觉；② schema 是契约、提示是行为，两者分离维护，改一个不影响另一个；③ 同一份内容既要给人看又要给程序用时，先取结构化结果再本地渲染，别让模型生成两遍。
 
 **提升层**：工具（调用成本）+ 工作流（输出端口设计）。
+## r1158A-3 · 自动化跑批的计量与续跑：从 JSON 输出取 cost/turns/session_id，按 session 续跑复用上下文，审批外置成工具（来源：docs.claude.com/en/docs/claude-code/headless 2026-12-07 r1158A 实拉，JSON 输出字段 `total_cost_usd` / `num_turns` / `duration_api_ms` / `session_id`；`--resume <session_id>`；`--permission-prompt-tool` 为 MCP tool for handling permission prompts, only with `--print`）
+
+**做法**：① 脚本化跑批不要只截最后一段文本，取 JSON 里的 `total_cost_usd` / `num_turns` / `duration_api_ms` 建每次基线；成本异常先看 `num_turns` 是否暴涨（多轮空转比单价更贵）；② 多轮同一任务用 `session_id` + `--resume` 续跑，复用已有上下文，不要每轮重新灌一遍；③ 无人值守只给最小 `--allowedTools` 白名单（可按命令粒度如 `Bash(npm install)`），权限询问交给 `--permission-prompt-tool` 指定的 MCP 工具处理，而不是开全放行；④ 要边跑边判用 `stream-json`，首条是 init、末条是带统计的 result。
+
+**落地判据**：自动化成本按「每次运行的结构化字段」核算，不按感觉；续跑必须带 session id，不靠重放 prompt 重建上下文。
+
+**提升层**：工作流（自动化计量与续跑）+ 工具（审批外置通道）。

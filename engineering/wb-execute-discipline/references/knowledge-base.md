@@ -26207,3 +26207,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 **落地判据**：① 把"没答案"与"故意不回"分开——前者是缺陷，后者必须显式声明；② 终局化只消费已结算结果，重跑已完成工具等于重复副作用；③ 失败要跟着终局答案一起出现，否则用户看到成功、实际有一步失败。
 
 **提升层**：工作流（终局化协议）+ 可复用 Skill（失败如实上报判据）。
+## r1158A-1 · 自动回滚只保护「编辑器通道」：脚本/命令改的文件不在快照内，回滚前先定恢复哪一层（来源：docs.claude.com/en/docs/claude-code/checkpointing 2026-12-07 r1158A 实拉，原文「Checkpointing does not track files modified by bash commands」/「Only direct file edits made through Claude's file editing tools are tracked」/「Every user prompt creates a new checkpoint」/「cleaned up along with sessions after 30 days」）
+
+**做法**：① 检查点/快照只覆盖"编辑器工具直接改的文件"，用 shell 做的 `rm` / `mv` / `cp` / 重定向 / 脚本生成**一律不可撤销**——动这类写入前自己先备份或先 commit；② 回滚先选粒度：仅对话、仅代码、两者都回，别把已想清楚的分析连着代码一起丢掉，也别把该撤的代码留下来；③ 检查点按会话 30 天自动清理，跨月要复用的状态必须落到版本库；④ 检查点是"本地撤销"，Git 是"永久历史"，两者互补不互替。
+
+**落地判据**：撤销能力按「写入通道」核对，不按「是不是我改的」核对——同一处改动，走编辑器可回滚，走命令行就出保护范围。
+
+**提升层**：工作流（回滚边界）+ 工具（写入通道选择）。

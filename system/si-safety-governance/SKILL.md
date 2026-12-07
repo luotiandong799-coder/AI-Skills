@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；
-version: 3.86.0
+version: 3.87.0
 module: SI
 modules: SI,EI
 ---
@@ -507,3 +507,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★自动批准只是"尽力解析"**：官方明说规则匹配对 shell alias、引号拼接、复杂语法有已知缺陷——所以**不能把自动批准的 allow-list 当安全边界**，它只是减摩擦。真边界是沙箱/容器/工作区信任。
 - **★落法**：① 隧道与端口转发一律要求认证，禁用匿名/公开访问；② 需要跑不可信内容时，把自动批准关掉或换沙箱/容器；③ 会话级授权优先于用户级（缩短高信任的有效期）；④ 定期审查"自动批准 + 外部可达"的组合是否被临时打开过。
 - **提升层**：模型（风险因果链）/ 治理（暴露面与批准策略互斥）。触发词：dev tunnel、端口转发、匿名访问、自动批准、RCE 通道、allow-list 不是边界。
+## r1158A-2 · 钩子治理三关系：同事件 workspace 覆盖 user（非叠加）、agent 级是叠加、可按来源整目录禁用、OS 三键覆写（来源：code.visualstudio.com/docs/copilot/customization/hooks 2026-12-07 r1158A 实拉，原文「Workspace hooks take precedence over user hooks for the same event type」/「Agent-scoped hooks run in addition to any workspace or user-level hooks」/「Set a path to false to disable loading hooks from that location, including the default locations」/「OS-specific commands are selected based on the extension host platform」）
+
+**做法**：① 规则"不生效"先查是否被 workspace 同名事件**顶掉**（同事件是覆盖，不是两条都跑）；② agent 级钩子不替代全局，而是**叠加**——全局已有一条格式化钩子时，agent 级再写一条会跑两遍；③ 要停某来源的钩子，把该路径在 `chat.hookFilesLocations` 设 `false`（可整目录、可单个 json，默认位置也能关），不是删其中一条命令；④ 跨平台命令用 `windows` / `linux` / `osx` 三键覆写，无匹配回退 `command`；选择依据是**扩展宿主平台**，SSH/容器/WSL 远程开发时可能与你本机 OS 不同；⑤ `timeout` 默认 30 秒，长任务显式放大。
+
+**落地判据**：钩子之间是「覆盖 / 叠加 / 禁用」三种关系，按事件类型和来源分别判定，不能默认"写了就都生效"。
+
+**提升层**：工具（钩子配置优先级）/ 治理（失效与重复执行的排查）。

@@ -1468,3 +1468,10 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 **落地判据**：① 多端口要按"是否各自起调用"核对，不按界面上的连线直觉；② schema 是契约、提示是行为，两者分离维护，改一个不影响另一个；③ 同一份内容既要给人看又要给程序用时，先取结构化结果再本地渲染，别让模型生成两遍。
 
 **提升层**：工具（调用成本）+ 工作流（输出端口设计）。
+## r1158A-3 · 自动化跑批的计量与续跑：从 JSON 输出取 cost/turns/session_id，按 session 续跑复用上下文，审批外置成工具（来源：docs.claude.com/en/docs/claude-code/headless 2026-12-07 r1158A 实拉，JSON 输出字段 `total_cost_usd` / `num_turns` / `duration_api_ms` / `session_id`；`--resume <session_id>`；`--permission-prompt-tool` 为 MCP tool for handling permission prompts, only with `--print`）
+
+**做法**：① 脚本化跑批不要只截最后一段文本，取 JSON 里的 `total_cost_usd` / `num_turns` / `duration_api_ms` 建每次基线；成本异常先看 `num_turns` 是否暴涨（多轮空转比单价更贵）；② 多轮同一任务用 `session_id` + `--resume` 续跑，复用已有上下文，不要每轮重新灌一遍；③ 无人值守只给最小 `--allowedTools` 白名单（可按命令粒度如 `Bash(npm install)`），权限询问交给 `--permission-prompt-tool` 指定的 MCP 工具处理，而不是开全放行；④ 要边跑边判用 `stream-json`，首条是 init、末条是带统计的 result。
+
+**落地判据**：自动化成本按「每次运行的结构化字段」核算，不按感觉；续跑必须带 session id，不靠重放 prompt 重建上下文。
+
+**提升层**：工作流（自动化计量与续跑）+ 工具（审批外置通道）。
