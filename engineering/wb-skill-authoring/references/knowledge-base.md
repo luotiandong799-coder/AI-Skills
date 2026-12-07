@@ -6874,3 +6874,19 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 **落地判据**：① 判据不是"写细一点更保险"，而是"错了能不能发现、能不能回滚"——窄桥（迁移、批量改写、发布）必须低自由，开阔地（评审、方案设计）给高自由反而更好；② 同一技能可以分段用不同自由度，但每段要标清是哪一档，否则模型会把"示例"当"必须"或把"必须"当"建议"；③ 低自由段落要显式写禁止项（不加参数、不改顺序），只写"请严格"不够。
 
 **提升层**：可复用 Skill（指令粒度设计）+ 工作流（风险分级）。
+## r1156A-1 · 指令文件有四层优先级，同层多文件"合并顺序不保证"——冲突会静默生效（来源：code.visualstudio.com/docs/copilot/customization/custom-instructions 2026-12-07 r1156A 一手实拉；逐串命中 `Personal instructions (user-level, highest priority)` / `Repository instructions` / `Organization instructions (lowest priority)` / `VS Code combines and adds them to the chat context, no specific order is guaranteed`）
+
+- **★四层**：个人（user-level）> 仓库（`.github/copilot-instructions.md` 或 `AGENTS.md`）> 组织（GitHub org 级）。冲突时高层胜出，但**四层全部会被注入**，不是覆盖式。
+- **★同一层里多文件是"合并"而不是"优先"**：官方明写顺序不保证 ⇒ 两条同层规则互相矛盾时，哪条生效取决于注入顺序这类不可控因素，表现为"有时听有时不听"。
+- **★判据**：写规则前先问"这条属于哪一层"；同一件事只在一层写一次，跨层重复=制造冲突。同层多条若涉及同一行为，必须合并成一句而不是并列两句。**提升层**：工作流（规则治理）/ 可复用 Skill（指令文件编写）。
+## r1156A-2 · 规则要按"文件/任务"条件加载，不要全部常驻：applyTo glob 与语义匹配双通道，嵌套 AGENTS.md 只注入相对路径由 agent 自选（来源：同上，2026-12-07 r1156A 一手实拉；逐串命中 `applied when files that the agent is working on match a specified pattern or if the description matches the current task` / `applyTo` / `chat.useNestedAgentsMdFiles` / `adds their relative path to the chat context` / `.claude/rules` uses a `paths` property instead of `applyTo`）
+
+- **★两通道**：`.instructions.md` 的 `applyTo`（glob，如 `**/*.ts,**/*.tsx`）按**正在编辑的文件**命中；未写 `applyTo` 则不自动生效、只能手动挂载；另一通道是 description 与当前任务**语义匹配**。
+- **★嵌套 AGENTS.md（实验性）**：递归搜索各子目录，命中后**只把相对路径加进上下文**，由 agent 自己决定读哪个——不是把全部内容塞进窗口。这是"按需发现"而不是"全量常驻"。
+- **★格式差异要记住**：`.claude/rules` 用 `paths` 数组（默认 `**`），VS Code 原生用 `applyTo` 字符串；两者写混会静默不生效。
+- **★判据**：常驻层只放"所有请求都成立"的少数规则（风格、技术栈、安全红线），语言/框架/目录级规则一律走条件文件；判断标准是"这条规则对 50% 以上的请求都不适用"→ 下沉到条件层。**提升层**：工作流（上下文预算）/ 工具（指令文件格式）。
+## r1156A-3 · 指令写法四则 + 把"一次纠正"直接抽成规则（来源：同上，2026-12-07 r1156A 一手实拉；逐串命中 `Each instruction should be a single, simple statement` / `Include the reasoning behind rules` / `Show preferred and avoided patterns with concrete code examples` / `Focus on non-obvious rules` / `extract an instruction from this`）
+
+- **★四则**：① **一句一规则**（多条信息就写多句，不写复合句）；② **写 why**——给出理由后模型在边界情况判断更准（例："用 date-fns 不用 moment，因为 moment 已弃用且增大包体"）；③ **正例 + 反例并列**，比抽象规则有效；④ **只写非显然的**——linter/formatter 已强制的不要重复写。
+- **★纠正即资产**：会话里被纠正过一次的写法（如 import 风格），当场用 `/create-instruction` 抽成带 `applyTo` 的规则文件；等价做法是让 agent"从这段对话里抽一条指令"。**一次纠正只留在对话里 = 下次必然复发**。
+- **★判据**：写规则时逐条自检四则；每出现一次"用户纠正"，要么改规则文件、要么承认它不值得固化成规则。**提升层**：可复用 Skill（指令编写）/ 工作流（纠错闭环）。
