@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.44.0
+version: 1.45.0
 module: SI
 modules: SI
 ---
@@ -481,3 +481,9 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 **判据**：① 要给某个调用方最小权限，先建一个低权账号、再用它的身份发 key；不要指望"给 key 限 scope"；② 看到 env 单 key 模式就检查部署是不是单租户，答不上来就别开；③ 排障"为什么这个 key 能删别人的东西"时，先查它属于谁，而不是查角色配置。
 
 **提升层**：治理（凭证即身份）/ 工具（key 发放与隔离）。
+
+## r1155A-3 · 审批门放哪决定控制流形状：流程级 gate 会分叉，工具级 gate 只在调用点暂停（来源：Langflow《Human-in-the-Loop》`docs.langflow.org/human-in-the-loop` 2026-12-07 r1155A 实拉；逐串命中 `pauses a flow, creates a checkpoint, and waits for a human decision` / `resumes from the checkpoint using the selected branch` / `The previously completed steps are not executed again` / `one output branch per configured User Action` / `pauses when the agent tries to call that tool, but doesn't add a branch`）
+
+- **★流程级 Human Input = 检查点 + 每个动作一条分支**：暂停时建 checkpoint，Approve/Reject 各自是一条输出分支，恢复时**已完成的步骤不重跑**。⇒ 适合"决策改变后续路径"（批准→提交，拒绝→退回修改），因为分支本身就是决策的落地。
+- **★工具级 Requires approval = 单点闸门，不加分支**：只在该工具被调用前暂停，批准后原调用继续；控制流形状不变。⇒ 适合"路径不变、只问这次能不能做"（这条 git commit 要不要放行）。
+- **★判据**：需要"批准后走 A、拒绝后走 B"→流程级；只需要"这次调用放不放行"→工具级。把工具级硬做成流程级会平白多出分支与合并；把流程级降成工具级则拒绝后无路可走。**提升层**：工作流（审批布点）/ 工具（HITL 组件选型）。

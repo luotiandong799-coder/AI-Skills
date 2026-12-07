@@ -1103,3 +1103,17 @@
 - 终止三条件：`Loop Termination Condition - Expression that determines when to exit (e.g., quality_score > 0.9)` / `Maximum Loop Count - Safety limit to prevent infinite loops` / `Exit Loop Node - Immediate termination when this node is reached`
 - `The loop terminates when either the termination condition is met, the maximum count is reached, or an Exit Loop node executes. If no conditions are specified, the loop continues until the maximum count.`
 - 进阶例：`num - Counter starting at 0, incrementing each iteration` / `verse - Text variable holding the current poem version` / `If-Else node checks if num > 3 to determine when to exit` / `Exit Loop node terminates after 4 refinement cycles`
+
+## r1155A-1 · 失败处理不是"重试/不重试"两档，而是选原子性边界：五类 handler 对应五种收尾事实（来源：Make《Error handlers》`help.make.com/error-handlers` 2026-12-07 r1155A 实拉；逐串命中 `disregard errors and allow the scenario to process subsequent bundles` / `store incomplete executions and enable automatic or manual retries` / `set a substitute value for a failed module and continue scenario processing` / `stop scenario execution when an error occurs and save the processed changes` / `stop scenario execution when an error occurs and revert changes`）
+
+- **★五类 = 五种"事后世界状态"**：`Skip` 丢弃该 bundle 错误、继续后续 bundle（部分成功，错误蒸发）；`Retry` 把本次执行落成 incomplete execution 稍后重跑（不丢数据，可能重复副作用）；`Resume` 给失败模块一个**替代值**后继续（降级但闭环）；`Commit` 停止但**保留已处理变更**（部分提交）；`Rollback` 停止并**撤销变更**（全无）。⇒ 判据：不要问"这个错误要不要重试"，先问"**下游看到的世界应该是什么样**"——要不要有这次变更、要不要有替代值、能不能晚点再补。
+- **★Resume 与 Retry 的区别是"现在补一个值"还是"等会儿重来一次"**：Resume 用替代值把流程推完，适合非关键字段缺失（头像、可选标签）；Retry 把执行挂起等待重跑，适合依赖的外部服务短暂不可用。⇒ 错配代价：对不可重复的写操作配 Retry = 重复下单；对关键依赖配 Resume = 用假数据污染下游。
+- **★Commit / Rollback 只在"能撤销"时才是真选择**：非事务性外部副作用（已发邮件、已扣款）Rollback 撤不回，只能 Commit 或人工补偿。⇒ 落法：选 handler 前先标注该步骤**可逆性**；不可逆步骤只允许 Commit（并记录已发生），把 Rollback 留给能真正回滚的段。
+**提升层**：工作流（失败原子性）/ 可复用 Skill（错误处理选型表）。
+
+## r1155A-2 · 自动退避只认两类错误，且"存不存中间执行"决定整套退避时刻表（来源：Make《Exponential backoff》`help.make.com/exponential-backoff` 2026-12-07 r1155A 实拉；逐串命中 `outputs a ConnectionError, or ModuleTimeoutError` / `Rerun number` / `Incomplete executions enabled` / `stops retrying after the 8th attempt` / `sequential processing`）
+
+- **★自动重试的触发面很窄**：只有 `ConnectionError` 与 `ModuleTimeoutError` 走指数退避；业务错误（400/校验失败/权限）不会自动重试——把它们当"等一会儿就好"是误判。
+- **★两套时刻表，上限 8 次**：启用 incomplete executions 时为 1、10、10、30、30、30 分钟、3、3 小时；未启用时为 1、2、5、10、60、180、720、1440 分钟。第 8 次后停止重试；启用存储时保留 incomplete execution 等人工处理，未启用则直接放弃。⇒ 判据：**要"不丢"就必须开存储**，否则长时断供（>24h）后任务静默消失；要"快失败"就别开，让上层告警接手。
+- **★退避重跑与正常调度会并行叠加**：默认下一次定时调度照常触发，可能与重跑撞车；开 `sequential processing` 才让后续调度等重跑结束。⇒ 落法：有共享写目标（同一表格/同一订单）时开顺序处理，否则退避重跑和正点任务会互相覆盖。
+**提升层**：工作流（重试时序）/ 工具（调度参数）。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.32.0
+version: 3.33.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1436,3 +1436,17 @@ version: 3.32.0
 - **★先判重复的耦合度，再选节点**：Iteration = 元素之间**互不依赖**，可并行、每项独立成败（批量转换、批量分析）；Loop = 第 N 轮**吃第 N-1 轮的输出**，顺序、状态累积（改写打磨、逐步求解、质量收敛）。⇒ 判据：**把上一轮结果摘掉还成立吗**——成立就是批处理，不成立才是循环；用 Iteration 跑"改写升级"会退化成 N 份互不相干的草稿，用 Loop 跑批量转换则白付串行时间。**提升层**：工作流。
 - **★循环状态要显式声明为循环变量，且循环结束后仍可读**：原文 `Variables persist and accumulate across cycles`，且这些变量"在循环结束后仍可访问"。⇒ 落法：每轮要用的中间态（当前稿、计数器、最佳分）一律登记成循环变量，不要靠节点局部输出隐式传递；循环外汇总时直接读变量，不再回溯每轮节点。**提升层**：工具（状态载体）/ 工作流（可变状态边界）。
 - **★终止要三保险，缺一就可能转成死循环或提前收尾**：① 条件终止（如 `quality_score > 0.9`）——质量达标即停；② 最大轮次——**不给条件时循环一直跑到上限**，所以上限不是可选项而是唯一兜底；③ 显式 Exit Loop 节点——在流程内部某点直接跳出（如"检测到无需再改"）。三者任一满足即停。⇒ 落法：任何自迭代（改写、修复、检索重试）都写"达标条件 + 硬上限 + 中途跳出"三件套，并在报告里记录**因哪一条停的**——因上限停说明没收敛，不能当成功。**提升层**：工作流（终止契约）/ 可复用 Skill（自迭代模板）。
+
+## r1155A-1 · 失败处理不是"重试/不重试"两档，而是选原子性边界：五类 handler 对应五种收尾事实（来源：Make《Error handlers》`help.make.com/error-handlers` 2026-12-07 r1155A 实拉；逐串命中 `disregard errors and allow the scenario to process subsequent bundles` / `store incomplete executions and enable automatic or manual retries` / `set a substitute value for a failed module and continue scenario processing` / `stop scenario execution when an error occurs and save the processed changes` / `stop scenario execution when an error occurs and revert changes`）
+
+- **★五类 = 五种"事后世界状态"**：`Skip` 丢弃该 bundle 错误、继续后续 bundle（部分成功，错误蒸发）；`Retry` 把本次执行落成 incomplete execution 稍后重跑（不丢数据，可能重复副作用）；`Resume` 给失败模块一个**替代值**后继续（降级但闭环）；`Commit` 停止但**保留已处理变更**（部分提交）；`Rollback` 停止并**撤销变更**（全无）。⇒ 判据：不要问"这个错误要不要重试"，先问"**下游看到的世界应该是什么样**"——要不要有这次变更、要不要有替代值、能不能晚点再补。
+- **★Resume 与 Retry 的区别是"现在补一个值"还是"等会儿重来一次"**：Resume 用替代值把流程推完，适合非关键字段缺失（头像、可选标签）；Retry 把执行挂起等待重跑，适合依赖的外部服务短暂不可用。⇒ 错配代价：对不可重复的写操作配 Retry = 重复下单；对关键依赖配 Resume = 用假数据污染下游。
+- **★Commit / Rollback 只在"能撤销"时才是真选择**：非事务性外部副作用（已发邮件、已扣款）Rollback 撤不回，只能 Commit 或人工补偿。⇒ 落法：选 handler 前先标注该步骤**可逆性**；不可逆步骤只允许 Commit（并记录已发生），把 Rollback 留给能真正回滚的段。
+**提升层**：工作流（失败原子性）/ 可复用 Skill（错误处理选型表）。
+
+## r1155A-2 · 自动退避只认两类错误，且"存不存中间执行"决定整套退避时刻表（来源：Make《Exponential backoff》`help.make.com/exponential-backoff` 2026-12-07 r1155A 实拉；逐串命中 `outputs a ConnectionError, or ModuleTimeoutError` / `Rerun number` / `Incomplete executions enabled` / `stops retrying after the 8th attempt` / `sequential processing`）
+
+- **★自动重试的触发面很窄**：只有 `ConnectionError` 与 `ModuleTimeoutError` 走指数退避；业务错误（400/校验失败/权限）不会自动重试——把它们当"等一会儿就好"是误判。
+- **★两套时刻表，上限 8 次**：启用 incomplete executions 时为 1、10、10、30、30、30 分钟、3、3 小时；未启用时为 1、2、5、10、60、180、720、1440 分钟。第 8 次后停止重试；启用存储时保留 incomplete execution 等人工处理，未启用则直接放弃。⇒ 判据：**要"不丢"就必须开存储**，否则长时断供（>24h）后任务静默消失；要"快失败"就别开，让上层告警接手。
+- **★退避重跑与正常调度会并行叠加**：默认下一次定时调度照常触发，可能与重跑撞车；开 `sequential processing` 才让后续调度等重跑结束。⇒ 落法：有共享写目标（同一表格/同一订单）时开顺序处理，否则退避重跑和正点任务会互相覆盖。
+**提升层**：工作流（重试时序）/ 工具（调度参数）。
