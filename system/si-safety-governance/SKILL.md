@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；
-version: 3.83.0
+version: 3.84.0
 module: SI
 modules: SI,EI
 ---
@@ -480,3 +480,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★纵深是最小权限，且报表四件**：OWASP「DO NOT ASSIGN DBA OR ADMIN TYPE ACCESS TO YOUR APPLICATION ACCOUNTS」，按"从零累加所需权限"而非"从全权往回削"；用 SQL view 把读权限收窄到字段/连接（如目录只暴露品名与零售价、隐去供应商成本），视图查询仍须参数化；DBMS 的 OS 账户也别用 root/system（MySQL 在 Windows 默认 system）。CWE 要求错误信息最小化（泄漏查询结构等于给攻击者试错反馈）、应用防火墙只 Moderate 且不可当全覆盖。输入验证是补充不替代绑定（「Validation of a value does not make it safe to concatenate into SQL」）。报四件=值是否绑定而非拼接/动态标识符是否应用自有 allow-list/应用与 DBMS 账户是否最小权限/存储过程与 ORM 内部查询是否同样审。
 - 判非：与 §r896A CWE-78（shell 命令 sink）、§r825A SSTI（模板 sink）、§r820A XXE（XML sink）、§r808C 质量分配（写字段面）分工——那些 sink 不同；与 §r812A CORS/§r900A XSS 异命题（那些管浏览器端）。豆包自留地 WB 0 落地，0 新建。
 - 来源：OWASP Cheat Sheet Series《SQL Injection Prevention Cheat Sheet》官方全文 WebFetch 200 逐字（Introduction/Basic/HQL/Stored Procedures/Primary Defenses/Allow-List/Manually escaping/Hardening/Testing）+ MITRE CWE-89 官方页 WebFetch 200 全文逐字（Base 定义/6 demonstrative examples/10 mitigations/detection methods），2026-12-07。
+
+## r1156C-1 · 护栏自身的"运行期不可改"要靠启动快照：外部改动只告警、须显式复核才生效（来源：Claude Code《Hooks reference · Configuration Safety》`docs.claude.com/en/docs/claude-code/hooks`；VS Code《Agent hooks · Security considerations》`code.visualstudio.com/docs/copilot/customization/hooks`，2026-12-07 r1156C 实拉）
+- **启动时快照、全程用快照**：Claude Code 启动即对 hooks 配置拍快照并在整个会话沿用；**运行期发现 hooks 被外部修改只告警，不热加载**；改动必须在 `/hooks` 菜单人工复核后才生效——原文 `Captures a snapshot of hooks at startup` / `Warns if hooks are modified externally` / `Requires review in /hooks menu for changes to apply` / `This prevents malicious hook modifications from affecting your current session`。
+- **为什么必须这样**：VS Code 明写 `If the agent has access to edit scripts run by hooks, then it has the ability to modify those scripts during its own run, and execute the code it writes`——护栏脚本若在 agent 可写路径且无人工批准，护栏就等于 agent 自己写的代码，形同不存在。另两条同源硬约束：hook 脚本以**与编辑器同等权限**执行；`PreToolUse` 可用 `updatedInput` **改写入参**，`permissionDecision` 冲突时取最严（deny > ask > allow）。
+- **落法**：① 护栏脚本放 agent 无写权限的目录，或把该目录加入 `chat.tools.edits.autoApprove` 禁列；② 会话启动读一次配置算基线 hash，运行期比对，变了只报警不重载；③ 升级护栏=新会话或显式复核，不在运行中热替换。
+- **提升层**：工具（护栏部署约束）/ 工作流（基线比对 + 复核门）。触发词：护栏脚本自己改、hook 被改、热加载护栏、会话中改规则、self-modifying guardrail、启动快照、/hooks 复核。

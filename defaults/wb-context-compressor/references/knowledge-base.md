@@ -11608,3 +11608,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★机制**：工具原始输出先落盘保留全文，进上下文的只是**预览/切片**；策略决定"这一类输出最多放多少、要不要切片"。同任务同 200K 窗口，改成限额后 61 次请求、4 次压缩、204/204 全过（原版 10 次请求 0/204）。
 - **★规模验证**：SWE-Marathon 长构建在 100K 预算下通过率 +12 个百分点、成本 0.85×、压缩次数约减半；一个 Mastodon 任务从"22 次工具调用压 6 次、0/150 测试通过"变成"128 次调用压 10 次、147/150 通过"。
 - **★判据**：判断"该不该压缩"不能只看已用 token，要看**本步预计注入量**；大输出默认走"预览 + 可按需取全文"，否则每次大读都在给下一次压缩上发条。**提升层**：工具（输出整形）/ 工作流（压缩预算）。
+## r1156C-2 · 同题纠错超过两次即判上下文被失败路径污染：换新会话比继续解释更省（来源：Anthropic《Best practices for Claude Code · Course-correct early and often》`anthropic.com/engineering/claude-code-best-practices`，2026-12-07 r1156C 实拉）
+- 原文判据：`If you've corrected Claude more than twice on the same issue in one session, the context is cluttered with failed approaches. Run /clear and start fresh with a more specific prompt that incorporates what you learned.`
+- 机制：失败尝试留在上下文里，模型反复参照"刚才那条错路"，纠错本身变成新噪声；继续用"我指的是…"澄清，常被旧失败样例拉回原路。
+- 落法：同一问题第 3 次纠正前先停手——把已确认的约束、反例、验收标准压成 3–5 行新提示，`/clear` 后用这份提示重开；旧会话只留结论，不留尝试过程。配套：`/compact <instructions>` 可定制保留项（如 `always preserve the full list of modified files and any test commands`），把"压缩必保清单"写进项目指令而非每次口头交代。
+- 与 r1155B 区别：那条讲压缩后如何防丢（事后补救），本条讲**何时不该继续压缩而该重开**（事前止损阈值）。
+- **提升层**：工作流（止损阈值）/ 可复用 Skill（纠错计数→重开话术）。触发词：改了两次还不对、越改越乱、上下文被污染、/clear 重开、纠错阈值、压缩必保清单。

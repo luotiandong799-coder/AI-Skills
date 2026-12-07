@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.444.0
+version: 1.445.0
 module: KI
 modules: KI
 ---
@@ -1449,3 +1449,9 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★三级加载**：① Discovery 只读 frontmatter 的 `name` + `description`（决定"要不要用"）；② 命中后把 `SKILL.md` 正文注入上下文；③ 正文里**引用到的**资源文件才按需读，未引用的一律不加载。
 - **★推论**：`examples/`、`scripts/` 里放了文件但正文没写链接 ⇒ 那个文件对 agent 不存在；写了相对链接 `[test template](./test-template.js)` 才算接入。**这是"打包完整"与"实际可用"的差别**。
 - **★判据**：交付技能前做一次"引用对账"——列目录树 vs 列 SKILL.md 内的相对链接，两边不一致就补链接或删文件；同时 `name` 必须等于父目录名，否则静默不加载（无报错）。**提升层**：可复用 Skill（打包校验）/ 工具（加载语义）。
+## r1156C-3 · 跨工具移植 hooks：解析成功≠语义生效，三处静默降级（来源：VS Code《Agent hooks · FAQ "How does VS Code handle Claude Code hook configurations?"》`code.visualstudio.com/docs/copilot/customization/hooks`，2026-12-07 r1156C 实拉）
+- **matcher 被解析但被忽略**：VS Code 读 `.claude/settings.json` 的 hook 配置与 matcher 语法，但当前**忽略 matcher 值**，`All hooks run on every matching event` → 本该只拦 `Edit|Write` 的护栏变成全工具全量执行（性能与误拦双风险）。
+- **字段命名与工具名不同**：Claude Code 用 `tool_input.file_path`（snake_case），VS Code 用 `tool_input.filePath`（camelCase）；工具名也不同（`Write`/`Edit` vs `create_file`/`replace_string_in_file`）→ 脚本取不到字段时静默按"无输入"走，护栏变成永远放行。
+- **CLI 配置事件名与命令键被转换**：Copilot CLI 的 `preToolUse` 被转成 `PreToolUse`；`bash`/`powershell` 映射到 osx/linux 与 windows → 按原事件名/原键名写的判断全不命中。
+- **落法（移植四步）**：① 移植后先放一条"命中即写日志"的探针，验证**触发范围**而不只看退出码 0；② 逐字段打印真实入参再写判断；③ 核心判断只用两工具都有的最小公共子集（路径 + 内容是否存在），工具特有字段只做增强；④ 在技能里写明"本 hook 仅在 X 工具生效"，禁止默认通用。
+- **提升层**：工具（移植校验）/ 可复用 Skill（移植检查单）。触发词：hook 移植、matcher 不生效、file_path 取不到、跨工具 hook、Claude 配置搬到 VS Code。

@@ -878,3 +878,8 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★工程参数**：策略语言是 **loop-free Python 子集**（求值微秒级）；Z3 证明约 **24ms**；失败时把**具体反例**回传给写策略的模型去修，而不是只报"不合法"；运行期策略失败**回退默认行为**，不把会话带死。
 - **★可复用项目规则形态**：`errors never dropped during compaction`、`current subtask test output stays verbatim`、`shell output >4000 tokens 只放预览并落盘`——这类规则应写成"对任意合法输入都成立"的断言，而不是在某处加 if。
 - **★证据**：562 条由 Haiku/Sonnet/Opus 写的策略全部在 4 轮修复内通过、零回退；1,890 次策略变异测试中验证器抓到了 fuzzing 的全部违规外加 26 条 fuzzing 漏掉的。**提升层**：治理（策略准入）/ 可复用 Skill（断言式规则模板）。
+## r1156C-1 · 护栏自身的"运行期不可改"要靠启动快照：外部改动只告警、须显式复核才生效（来源：Claude Code《Hooks reference · Configuration Safety》`docs.claude.com/en/docs/claude-code/hooks`；VS Code《Agent hooks · Security considerations》`code.visualstudio.com/docs/copilot/customization/hooks`，2026-12-07 r1156C 实拉）
+- **启动时快照、全程用快照**：Claude Code 启动即对 hooks 配置拍快照并在整个会话沿用；**运行期发现 hooks 被外部修改只告警，不热加载**；改动必须在 `/hooks` 菜单人工复核后才生效——原文 `Captures a snapshot of hooks at startup` / `Warns if hooks are modified externally` / `Requires review in /hooks menu for changes to apply` / `This prevents malicious hook modifications from affecting your current session`。
+- **为什么必须这样**：VS Code 明写 `If the agent has access to edit scripts run by hooks, then it has the ability to modify those scripts during its own run, and execute the code it writes`——护栏脚本若在 agent 可写路径且无人工批准，护栏就等于 agent 自己写的代码，形同不存在。另两条同源硬约束：hook 脚本以**与编辑器同等权限**执行；`PreToolUse` 可用 `updatedInput` **改写入参**，`permissionDecision` 冲突时取最严（deny > ask > allow）。
+- **落法**：① 护栏脚本放 agent 无写权限的目录，或把该目录加入 `chat.tools.edits.autoApprove` 禁列；② 会话启动读一次配置算基线 hash，运行期比对，变了只报警不重载；③ 升级护栏=新会话或显式复核，不在运行中热替换。
+- **提升层**：工具（护栏部署约束）/ 工作流（基线比对 + 复核门）。触发词：护栏脚本自己改、hook 被改、热加载护栏、会话中改规则、self-modifying guardrail、启动快照、/hooks 复核。
