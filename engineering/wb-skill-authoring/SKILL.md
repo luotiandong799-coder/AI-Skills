@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.447.0
+version: 1.448.0
 module: KI
 modules: KI
 ---
@@ -1469,3 +1469,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **`--add-dir` 只额外加载 skills**：该目录的 `.claude/skills/` 自动加载，但 subagents / commands / output styles 不加载；要连带加载 CLAUDE.md 需 `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`。判据：**只共享技能用 `--add-dir`；要共享子代理/命令得另配**。
 - **`when_to_use` 计入 1,536 字符预算**：`description` 与 `when_to_use` 在技能清单里合并后截断于 1,536 字符，超出部分模型看不到。判据：**触发词前置**——把关键触发场景写在 1,500 字之后等于没写。
 - **提升层**：工具 + 可复用 Skill。触发词：技能热更新、watch、新建顶层 skills 目录需重启、嵌套 .claude/skills、monorepo 技能、--add-dir 例外、CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD、when_to_use、1536 截断。
+## r1160A-3 · prompt file 的四个字段与三件套选型（来源：code.visualstudio.com/docs/copilot/customization/prompt-files 2026-12 r1160A 实拉；逐串命中 `.prompt.md` / `agent: ask, agent, plan, or the name of a custom agent` / `argument-hint` / `If tools are specified, the default agent is agent` / `chat.useCustomizationsInParentRepositories`）
+
+- **`.prompt.md` 是"手动触发的斜杠命令"**，与自动生效的 custom instructions 不同；放 `.github/prompts` 或用户 profile。
+- **`agent` 字段决定用哪个执行者**：`ask`（只答不改）/`agent`（可改文件）/`plan`（先规划）/某个 custom agent 名字；不写则用当前 agent，**一旦写了 tools 默认落到 `agent`**。
+- **`argument-hint` 决定调用体验**：输入框会显示提示文案，让"带参数的手动命令"不用背参数。
+- **monorepo 要开 `chat.useCustomizationsInParentRepositories`** 才能发现父仓的 prompt 文件。
+- **三件套选型**：单任务轻提示 → prompt file；需要固定人格+工具限制+handoffs → custom agent；需要多文件可移植能力（脚本/资源）→ skill。
+- **提升层**：工具 + 可复用 Skill。触发词：.prompt.md、agent ask/agent/plan 字段、argument-hint、tools 决定默认 agent、父仓发现、prompt file vs agent vs skill。

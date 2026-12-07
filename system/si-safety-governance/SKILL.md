@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；
-version: 3.90.0
+version: 3.91.0
 module: SI
 modules: SI,EI
 ---
@@ -537,3 +537,16 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **替换面分两级**：敏感值只能用于 MCP/LSP/hook/monitor 命令；**非敏感值还能替换进 skill/agent 正文**——等于进模型上下文，别把内部地址、账号写进非敏感字段。
 - **子进程一律拿到 `CLAUDE_PLUGIN_OPTION_<KEY>`**（含敏感值）：插件内任意脚本可读，等同于把密钥交给插件作者。判据：**装第三方插件前按"它会拿到全部配置"评估**；能不给就不给，能给短时 token 就别给长期密钥。
 - **提升层**：工具 + 治理。触发词：userConfig、sensitive、keychain 2KB、settings.json 明文、${user_config.KEY}、CLAUDE_PLUGIN_OPTION_、插件配置注入、子进程密钥。
+## r1160A-1 · 权限三态与"别再问"的三种记忆期（来源：docs.claude.com/en/docs/claude-code/iam + security 2026-12 r1160A 实拉；逐串命中 `Deny rules take precedence over allow and ask rules` / `Ask rules take precedence over allow rules` / `Permanently per project directory and command` / `File Modification ... Until session end` / `can only write to the folder where it was started and its subfolders`）
+
+- **优先级是 deny > ask > allow**：宽 allow（如 `Bash`）不会盖过更窄的 ask/deny；写规则时用 deny 做硬边界、ask 做危险动作卡点，allow 只放高频安全命令。
+- **"Yes, don't ask again" 不是一种记忆，是三种**：Bash 按**项目目录+具体命令**永久记住；文件修改类只记到**本次会话结束**；只读工具根本不需要批准。判据：批量改文件不会留永久放行，但一条 `Bash(git push:*)` 会永久生效——放行前看清是哪一类。
+- **写权限天生受限**：只能写启动目录及其子目录，读可以越界（依赖/系统库）。判据：要改仓外文件必须显式加目录授权，别指望一次批准全局通行。
+- **提升层**：治理 + 工具。触发词：deny>ask>allow、don't ask again 记忆期、Bash 永久放行、文件编辑到会话结束、写限于 cwd 子树。
+## r1160A-2 · allowlist 不是免死金牌：注入检测与隔离上下文（来源：docs.claude.com/en/docs/claude-code/security 2026-12 r1160A 实拉；逐串命中 `Command injection detection: Suspicious bash commands require manual approval even if previously allowlisted` / `Isolated context windows: Web fetch uses a separate context window` / `Command blocklist: Blocks risky commands that fetch arbitrary content from the web like curl and wget by default` / `Trust verification is disabled when running non-interactively with the -p flag`）
+
+- **可疑命令可以穿透 allowlist**：即便 `Bash(xxx)` 已放行，命中间接注入特征（命令替换、管道到 shell、可疑下载）时仍强制人工批准。判据：**别把"已加白"当成"永不再问"**，自动化脚本要预期会被拦。
+- **抓网页用独立上下文窗口**：WebFetch 的结果不进主上下文，避免把网页里的恶意指令当系统指令。判据：自己搭 RAG/抓取时照做——**抓取内容单独处理、只回传抽取后的字段**。
+- **默认拉黑 curl/wget**：从网上取任意内容的命令默认被拦；显式放行后仍受上面的注入检测约束。
+- **首次运行与新 MCP 要过信任验证**，但 `-p` 非交互模式会关掉——判据：**无人值守跑 Agent 时信任验证是缺省的**，必须自己在脚本层加白名单与审计。
+- **提升层**：治理 + 模型。触发词：command injection detection、allowlist 穿透、独立上下文窗口、WebFetch 隔离、curl/wget 黑名单、-p 关闭信任验证。
