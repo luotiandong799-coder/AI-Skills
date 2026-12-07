@@ -14,3 +14,11 @@
 - "**Excluded commands**: commands that match `excludedCommands` run unsandboxed."
 - "**Unsandboxed retries**: Claude can ask to run a command unsandboxed, usually after it fails in the sandbox."
 - "A `denyRead` entry doesn't stop the Read tool, and `allowedDomains` doesn't stop WebFetch/WebSearch."
+## r1152C
+
+> 来源：Claude Code 官方文档 Permissions（`code.claude.com/docs/en/permissions.md`）与 Hooks guide（`code.claude.com/docs/en/hooks-guide.md`），2026-12-07 r1152C 实拉，逐串命中。
+
+- "Rules are evaluated in order: deny, then ask, then allow. The first match in that order determines the outcome, and rule specificity doesn't change the order."
+- "Claude Code saves the rule to `.claude/settings.local.json` at the root of the git repository, resolved through the worktree."
+- "Block edits to protected files: Stop Claude's Edit and Write tools from modifying sensitive files like `.env`, `package-lock.json`, or anything in `.git/`."
+- "Claude receives feedback explaining why the edit was blocked, so it can adjust its approach."

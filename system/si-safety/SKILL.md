@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.39.0
+version: 1.41.0
 module: SI
 modules: SI
 ---
@@ -441,3 +441,17 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★逃生口要有人工闸**：沙箱内失败后模型可请求"非沙箱重试"。⇒ 落法：这条永远手动拒绝或逐条审，不能配成自动同意，否则沙箱形同虚设。
 - **★沙箱与内置工具是两套边界**：`denyRead` 不拦 `Read` 工具、`allowedDomains` 不拦 `WebFetch/WebSearch`。⇒ 判据：要拦"读凭证/访问外网"，沙箱配置与工具权限规则必须各配一遍。
 - 提升层：工具（隔离）/ 工作流（权限设计）。
+
+## r1152C · 权限规则按 deny → ask → allow 顺序求值、首个命中即定，规则写得多具体都不改变顺序（来源：Claude Code《Permissions》`code.claude.com/docs/en/permissions.md` 2026-12-07 r1152C 实拉 94,830 字节；逐串命中 `Rules are evaluated in order: deny, then ask, then allow` / `The first match in that order determines the outcome, and rule specificity doesn't change the order` / `saves the rule to .claude/settings.local.json`）
+
+- **★顺序压过具体度**：一条宽泛的 deny 会压掉更具体的 allow。⇒ 判据：写 allow 之前先看有没有同域 deny；"我明明允许了"多半是被更早的 deny 命中。
+- **★首个命中就结束**：不会继续找"更合适"的规则。⇒ 落法：规则集要按"先粗后细"排布时格外小心，粗规则放在 allow 侧会吞掉后面的细分。
+- **★"不再询问"落盘位置固定**：选择后写入仓库根的 `.claude/settings.local.json`（经 worktree 解析）。⇒ 判据：团队共享的允许项要提到共享配置，别只存在个人本地文件里。
+- 提升层：工具（权限）/ 工作流（规则治理）。
+
+## r1152C-2 · 拦截要给"可执行的反馈"：PreToolUse 以 exit 2 挡住敏感文件编辑，并把原因写 stderr 交还模型（来源：Claude Code《Hooks guide》`code.claude.com/docs/en/hooks-guide.md` 2026-12-07 r1152C 实拉 67,100 字节；逐串命中 `Block edits to protected files` / `Stop Claude's Edit and Write tools from modifying sensitive files like .env, package-lock.json, or anything in .git/` / `Claude receives feedback explaining why the edit was blocked, so it can adjust its approach` / `exits with code 2 to block the edit`）
+
+- **★拦截不是终点，反馈才是**：exit 2 拦下后，stderr 的内容会作为反馈给模型，让它换路径而不是原地重试。⇒ 判据：写拦截脚本必须输出"为什么 + 该怎么做"，只写 "Blocked" 等于制造死循环。
+- **★保护清单要覆盖"生成物"**：示例明确保护 `.env`、`package-lock.json`、`.git/` 三类——密钥、锁文件、版本库元数据。⇒ 落法：锁文件被改往往意味着绕过包管理器，必须拦。
+- **★拦在工具层而非提示层**：拦截放在 `PreToolUse`，不依赖模型自觉。⇒ 判据：能造成不可逆后果的写操作，一律用钩子兜底。
+- 提升层：工具（钩子）/ 工作流（安全边界）。

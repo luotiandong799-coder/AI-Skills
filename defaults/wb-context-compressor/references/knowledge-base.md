@@ -11538,3 +11538,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - "Claude treats CLAUDE.md files and auto memory as context. They aren't enforced configuration."
 - "To block an action regardless of what Claude decides, use a `PreToolUse` hook instead."
 - "Subagents can also maintain their own auto memory."
+## r1152C
+
+> 来源：Claude Code 官方文档 Settings reference（`code.claude.com/docs/en/settings-reference.md`），2026-12-07 r1152C 实拉 474,681 字节，逐串命中。
+
+- "`cleanupPeriodDays`: Choose how many days Claude Code keeps transcripts before deleting them."
+- "Claude Code deletes each transcript once it's older than both this limit and `cleanupPeriodDays`, so with `cleanupPeriodDays` at its default of 30, a value of 7 still keeps them 30 days."
