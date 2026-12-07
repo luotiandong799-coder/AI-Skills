@@ -1530,3 +1530,15 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 ## r1148C · Bot loop protection（OpenClaw，2026-12-07 实拉，6,840 字符）
 - 原文串：`Pair loop protection bounds rapid exchanges between two bot identities` / `Core tracks the participant pair in both directions (A to B and B to A count as the same pair)` / `maxEventsPerWindow 20` / `windowSeconds 60` / `cooldownSeconds 60` / `Precedence, narrowest first` / `One budget covers every topic of a forum chat, so a pair cannot reset it by changing topics` / `Qualified broadcast entries allow at most 4 rounds and 32 participant turns` / `maxRounds includes the initial round; maxTurns counts agent runs started, with slots reserved before parallel launch` / `Every participant passing, either limit, or cancellation stops further turns` / `The coordinator does not count those messages`.
 - 判据：机器人群中要先按"对"限速（双向同计），再按"轮"限并发；换房间不算重置，换 topic 也不算。
+
+## r1149C（Claude Code《Orchestrate teams · Enforce quality gates with hooks / Assign and claim tasks》`https://code.claude.com/docs/en/agent-teams`，2026-12-07 实拉）
+
+原文逐串：
+- `Use hooks to enforce rules when teammates finish work or tasks are created or completed:`
+- `TeammateIdle: runs when a teammate is about to go idle. Exit with code 2 to send feedback and keep the teammate working.`
+- `TaskCreated: runs when a task is being created. Exit with code 2 to prevent creation and send feedback.`
+- `TaskCompleted: runs when a task is being marked complete. Exit with code 2 to prevent completion and send feedback.`
+- `The shared task list coordinates work across the team. The lead creates tasks and teammates work through them.`
+- `Tasks have three states: pending, in progress, and completed. A task can also depend on other tasks and shows as blocked in the task list until they're completed.`
+- `Teammates don't self-claim a blocked task, but you or the lead can still assign it.`
+- `Task claiming uses file locking to prevent race conditions when multiple teammates try to claim the same task simultaneously.`

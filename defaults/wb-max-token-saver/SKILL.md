@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.171.0
+version: 1.172.0
 module: CI
 modules: CI
 ---
@@ -687,3 +687,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 ## r1144B · MCP 描述按"是否经 tool search"分两档截断（4,096 / 16,384），检索词必须前置；输出上限是 token/字符/字节四道门（来源：Claude Code《Connect Claude Code to tools via MCP》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1147B · 摘要别另起干净请求：复用同一 system prompt / 工具 / cache 标记再追加一条指令（成本≈一次缓存回合，且看全史）；任何改前缀的动作都让缓存归零（来源：OpenClaw《Compaction》Warm request 实拉）（全文见 references/knowledge-base.md）
+
+## r1149C · fan-out 的前缀缓存要"错峰放行"：先让一个跑起来，其余的等它首个响应再一起放（来源：Claude Code《Workflows · Prompt caching in a fan-out》`code.claude.com/docs/en/workflows` 2026-12-07 实拉；逐串命中 `build the same tools-and-system-prompt prefix` / `holds all but the first until the first agent's response begins` / `CLAUDE_CODE_WORKFLOW_PREFIX_STAGGER_MS` / `5000 by default` / `Set it to 0 to disable the hold` / `subagentPromptCacheTtl` / `Up to 16 concurrent agents by default` / `Up to 4,096 items in a single parallel() or pipeline() call` / `1,000 agent() calls per run`）（全文见 references/knowledge-base.md）
+
+- **★同质并发共享前缀，但"同时发"会让它们各自冷算**：同模型、同 effort、同 agent 类型、同工具、同输出 schema、同工作目录的代理会构造出**同一个 tools+system-prompt 前缀**；运行时把除第一个外的代理**压住**，等第一个的响应开始后再一起放行，使它们的首个请求直接读那份已建好的前缀。默认最多压 5,000ms（`CLAUDE_CODE_WORKFLOW_PREFIX_STAGGER_MS`），设 0 关闭。⇒ 判据：**fan-out 的省钱点不在并发度，而在"首个请求之前有没有人把前缀算热"**；要并行就别让 N 个代理同时冷启动。**提升层**：工具（调度）/ 工作流（成本）。
+- **★缓存 TTL 按"桶"算，跨桶默认只有 5 分钟**：工作流代理的请求落在主对话缓存 TTL 桶之外，默认只保 5 分钟（订阅也一样）；要 1 小时需设 `subagentPromptCacheTtl: 1h`，且 1 小时写入按更高价计费。⇒ 落法：长 fan-out 中途有空档时，先算"空档 > 5 分钟吗"，否则续跑等于重新冷算。**提升层**：工作流（TTL 预算）。
+- **★并发与批次都有硬顶，超了是报错不是排队**：默认最多 16 个并发代理（CPU 少时更少，可调到 1–256）；单次 `parallel()` / `pipeline()` 最多 **4,096** 项（超出直接拒绝，防"静默丢一部分"）；每次运行最多 **1,000** 次 `agent()` 调用。⇒ 落法：大批量先按 4,096 分片、按 1,000 次调用预算估运行数，别等运行到一半才发现被拒。**提升层**：工具（限额）/ 工作流（分片）。

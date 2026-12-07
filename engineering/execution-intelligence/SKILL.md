@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.6.0
+version: 1.7.0
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -216,3 +216,9 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★协调者只做决策，副作用与重活放执行者；fan-in 是单点**：Azure Durable 明确 orchestrator 会重放，禁止 CPU 密集、I/O、阻塞与多线程，这些必须放 activity（无状态、可水平扩）；fan-out 可并行，**fan-in 在单个 orchestrator 实例上跑**，量大时要拆 sub-orchestration；每 worker 的并发上限只限本地、不限总吞吐，某些情况下降低单 worker 并发反而因触发扩容而提高总吞吐。→ 判据：**主 agent 里不要跑长工具调用**；汇总步是瓶颈就分片汇总再二次归并。**提升层**：工作流（职责切分）。
 
 **来源与判非**：以上均本轮一手实拉（AWS/Anthropic/Azure/Temporal 官方文档与官方博客）。判非：`指数退避` 与 `幂等` 已在 r734C/§十一 出现，本节只采"三维配额 + 不可重试 429 + 平方级重试成本 + 生产者侧背压"这些新触发面；Temporal 任务队列的"poll 时才取、有闲才取"与本节"背压卡生产者"同源，不单列。OpenAI rate-limits 页本轮只返回导航壳、Google Cloud Tasks 页返回 site not supported，二者**未采任何数字**。
+
+## r1149C · 批量工作流的重放成本有硬边界：第一个"输入变了"的代理之后全部重跑，即使它已完成（来源：Claude Code《Workflows · Resume after a pause》`code.claude.com/docs/en/workflows` 2026-12-07 实拉；逐串命中 `the first agent whose prompt differs from the previous run ... runs again, and so does every agent after it, even ones that completed` / `Stopping one agent alone ... counts as failing` / `returns its saved result` / `If agents from the stopped run haven't exited yet, Claude Code refuses the relaunch`）（全文见 references/knowledge-base.md）
+
+- **★重放按启动顺序逐位比对，命中点即"断点"，其后一律重跑**：completed 的代理返回存档结果；**第一个 prompt 与前次不同的代理重跑，并且它之后的每一个都重跑**（哪怕它们上次已完成）。脚本顺序被改（A,B,C,D → A,C,B,D）时，第二个位置起全部重跑。⇒ 判据：**重放成本 = 第一个变更点之后的整段**，不是"只补失败那一步"；所以把**不稳定的探索**放在前面、把**贵的确定性步骤**放在后面，改脚本时不要调换位置。**提升层**：工作流（成本结构）/ 工具（重放语义）。
+- **★失败与"单停一个"都按失败处理，会连带重跑下游**：一个代理 Failed，则它和它之后的所有代理重跑（前面的走缓存）；在面板里单独停掉一个代理也算 failed；整轮停止则"正在跑的"下次从头跑、且不计为失败。⇒ 落法：`fan-out` 里不要把昂贵步骤排在易失败步骤之后；长跑前先确认前置步骤稳定。**提升层**：工作流（失败传播）。
+- **★重放前必须确认上一轮代理已真正退出**：若停止的运行里还有代理进程没退出，重启会被**拒绝**，避免两份同名代理并行。⇒ 判据：**"我点了停止"不等于"它停了"**——重启前查残留进程，否则会得到"重启失败"而不是"重复执行"。**提升层**：工具（生命周期）。

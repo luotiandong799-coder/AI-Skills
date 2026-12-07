@@ -1392,3 +1392,15 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - **判据**：① 想省钱的摘要不该另起一次干净请求，而应**复用同一前缀**再追加一条指令——省的是缓存命中，不是摘要长度。② 任何破坏前缀的动作（改 system prompt、换工具清单、改参数、换模型）都会让这个优化归零，等同重新全量读一次。③ 热请求失败要能无声退回有界摘要器，不能因为「省钱的路径失败」就把整轮任务挂掉。
 - **边界**：热请求的输入是完整历史，若历史已超模型窗口则根本发不出去——所以热请求只适合「接近但未溢出」的场合，真正溢出仍要前置裁剪。
 - 提升层：工具 / 工作流。
+
+## r1149C（Claude Code《Workflows · Prompt caching in a fan-out / Behavior and limits》`https://code.claude.com/docs/en/workflows`，2026-12-07 实拉）
+
+原文逐串：
+- `Agents in the same run can read each other's prompt cache.`
+- `Two agents that run with the same model, effort level, agent type, tools, output schema, and working directory build the same tools-and-system-prompt prefix, so an agent that starts after a matching sibling's response has begun reads that sibling's cache on its first request.`
+- `A workflow agent's requests fall outside the main conversation's cache TTL bucket, so its cache holds for five minutes by default, including on a Claude subscription. To keep it for an hour, set subagentPromptCacheTtl to 1h. The API bills 1-hour cache writes at a higher rate.`
+- `When a fan-out starts several matching agents at once, Claude Code holds all but the first until the first agent's response begins, then releases the held agents together so their first requests read the shared prefix instead of each processing it uncached.`
+- `Claude Code caps the hold at CLAUDE_CODE_WORKFLOW_PREFIX_STAGGER_MS milliseconds, 5000 by default. Set it to 0 to disable the hold.`
+- `Up to 16 concurrent agents by default, fewer when Claude Code has fewer CPUs available` / `set CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS to a value from 1 to 256`
+- `Up to 4,096 items in a single parallel() or pipeline() call: the runtime rejects a longer list with an error` / `A silent cap would drop part of the workload without telling the script`
+- `1,000 agent() calls per run` / `Prevents runaway loops`

@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离、状态前缀即生命周期
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.195.0
+version: 1.196.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -537,3 +537,9 @@ the CLI only adds atomicity and an audit trail.
 ## r1147B · 取消只能靠显式 `notifications/cancelled`（同方向+进行中；initialize 不可取消；任务请求用 tasks/cancel）；取消后不得回响应、迟到响应一律丢弃；停止≠回滚（来源：MCP《Cancellation》实拉）（全文见 references/knowledge-base.md）
 
 ## r1148C · 机器人互答按"参与者对"限速：一对双向合算、默认 20 事件/60s 超出冷却 60s、配置最窄优先；Telegram 一个预算跨全部 topic；群线程另走协调预算（4 轮 / 32 回合，槽位并行前预留，任一上限即停）（来源：OpenClaw《Bot loop protection》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1149C · 团队质量闸门不能靠任务板，要靠三个事件钩子；idle 是可拒绝状态而非结束（来源：Claude Code《Orchestrate teams · Enforce quality gates with hooks》`code.claude.com/docs/en/agent-teams` 2026-12-07 实拉；逐串命中 `TeammateIdle` / `runs when a teammate is about to go idle. Exit with code 2 to send feedback and keep the teammate working` / `TaskCreated` / `TaskCompleted` / `Exit with code 2 to prevent completion and send feedback`）（全文见 references/knowledge-base.md）
+
+- **★三个可拦截点，退出码 2 = 阻止 + 把反馈送回给代理**：`TeammateIdle`（代理**将要空闲**时触发，code 2 让它继续干活）、`TaskCreated`（任务创建时，code 2 阻止创建）、`TaskCompleted`（任务标记完成时，code 2 阻止完成）。⇒ 判据：**"完成"是一个可以被驳回的动作，不是代理自己说了算**；质量门要挂在"标记完成"这一刻，而不是事后抽查产物。**提升层**：工作流（闸门位置）/ 工具（钩子契约）。
+- **★"空闲"不等于"任务结束"，把它当结束会漏掉半成品**：idle 钩子能在代理准备停下时把它拉回来继续；只有放行后才真正空闲。⇒ 落法：团队编排里把"代理回报完成"与"任务状态置完成"分开两步，前者触发检查、后者才是终态。**提升层**：工作流（状态机）。
+- **★任务板只做协调，不做验收**：任务三态（pending / in progress / completed）+ 依赖阻塞，阻塞任务**不能自领**但可被指派；领取用文件锁防并发抢同一任务。⇒ 判据：**任务板保证"谁在做什么"，不保证"做得对不对"**；验收必须另挂钩子或检查器。**提升层**：工作流（协调与验收分离）。
