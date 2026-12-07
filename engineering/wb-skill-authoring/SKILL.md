@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.432.0
+version: 1.433.0
 module: KI
 modules: KI
 ---
@@ -1334,3 +1334,5 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 ## r1147A · 可分发技能/工具的自包含三规则：import 写进函数、__init__ 只接 self、引用只深一层（拆文件不省 context，按需加载才省）（来源：smolagents《Tools》+ agentskills 规格实拉）（全文见 references/knowledge-base.md）
 
 ## r1147C · 坑点落位判据是「能否写出加载条件」而非篇幅：写不出触发条件的反常识坑必须留在 SKILL.md（放 references 等于没写）；每次被纠正就追加一条（来源：Agent Skills《Best practices》实拉）（全文见 references/knowledge-base.md）
+
+## r1148A · 钩子三层过滤 event→matcher→if：matcher 只有纯词元才按精确串、含其它字符即未锚定正则（`Notebook` 连 `NotebookEdit` 一起中）；`if: Bash(rm *)` 按子命令收窄；`async` 不阻断、`asyncRewake` 退出码 2 唤醒并把 stderr 注回（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）

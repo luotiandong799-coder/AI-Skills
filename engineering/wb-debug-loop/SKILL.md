@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.421.0
+version: 1.422.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -492,3 +492,7 @@ modules: RI,TI
 ## r1131A · Aggregate 默认丢空值使聚合条数变少；单组件运行不跑上游、Freeze 冻旧输出（来源：docs.n8n.io `Aggregate` 与 docs.langflow.org `components-processing` 2026-12-06 r1131A 实拉；逐串命中 `Keep Missing And Null Values` / `Merge Lists` / `inputs_dict` / `doesn't automatically execute its upstream dependencies` / `preserves the last output state` / `Update available`）（全文见 references/knowledge-base.md）
 ## r1131C · Webhook 三边界：16MB 上限、测试/生产 URL 注册时机不同、1.103.0 起 HTML 进沙箱 iframe（认证头/相对 URL 失效）（来源：docs.n8n.io `Webhook` 2026-12-06 r1131C 实拉；逐串命中 `16MB` / `N8N_PAYLOAD_SIZE_MAX` / `registers a production webhook when you publish` / `sandboxed iframe` / `Relative URLs`）（全文见 references/knowledge-base.md）
 ## r1131C · 变量聚合器类型锁：第一个变量定整组类型、分组仍须组内同类型、它收敛分支不转换类型（来源：docs.dify.ai `workflow/node/variable-aggregator` 2026-12-06 r1131C 实拉；逐串命中 `can only aggregate variables of the same data type` / `the first variable added` / `aggregation grouping`）（全文见 references/knowledge-base.md）
+
+## r1148A · 三次修复失败=架构问题（新问题在别处冒、需大重构、新症状外溢），第 4 次修复前必须先谈架构；单假设单变量、先有失败用例再修（来源：obra/superpowers《systematic-debugging》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1148A · 错误工作流 payload 双形态：主流程失败有 execution.id/url，触发器自身失败改由 trigger.error.cause 提供且无 id/url——告警模板必须两形兼容（来源：docs.n8n.io《Handle errors gracefully》2026-12-07 实拉）（全文见 references/knowledge-base.md）

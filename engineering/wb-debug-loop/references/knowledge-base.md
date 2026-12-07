@@ -4207,3 +4207,18 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **分组后每组各自锁类型**：v0.6.10 起支持 Aggregation Grouping，一个聚合节点可有多组，但**每组内部仍须同类型**。不要把"分组"理解成"可以混类型"。
 - **用途是收敛分支，不是转换类型**：它把分类/条件分支的多路输出映射成同一个下游变量名，避免下游为每条分支各写一份引用。需要换类型要在前面加转换节点，不是靠聚合器。
 - 判据：聚合节点连不上某一路时，先看第一路是什么类型，再看要不要在前面插类型转换；不要反复删了重连。提升层：工作流。
+
+## r1148A 三次修复失败=架构问题，不是假设失败；单假设单变量，先有失败用例再修（来源：obra/superpowers《systematic-debugging》SKILL.md 9,227B，2026-12-07 r1148A 一手 raw 实拉）
+
+- **原文事实（铁律）**：`NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST`；`If you haven't completed Phase 1, you cannot propose fixes.`；四阶段=根因调查（读完整报错/稳定复现/查最近变更/多组件加边界探针/数据流回溯到源头）→ 模式分析（找同类可用实现、完整读参考实现）→ 单假设最小验证 → 先写失败用例再修。
+- **原文事实（三次规则）**：`If < 3: Return to Phase 1, re-analyze with new information`；**`If ≥ 3: STOP and question the architecture`**；`DON'T attempt Fix #4 without architectural discussion`；`This is NOT a failed hypothesis - this is a wrong architecture.` 架构征兆三条：`Each fix reveals new shared state/coupling/problem in different place` / `Fixes require "massive refactoring" to implement` / `Each fix creates new symptoms elsewhere`。
+- **原文事实（反合理化）**：`"Multiple fixes at once saves time" | Can't isolate what worked. Causes new bugs.`；`"I'll write test after confirming fix works" | Untested fixes don't stick.`；`"One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem.`；`95% of "no root cause" cases are incomplete investigation.`
+- **判据**：① 计数要显式：第 1、2 次失败回到根因阶段换假设，第 3 次失败停止修，转为"质疑架构"并与用户讨论。② 每次只改一处、不做"顺手重构"；一次多改无法归因。③ 修复前必须有能复现的失败用例（自动测试优先，无框架用一次性脚本）。④ 判断是不是架构问题看"新问题是否在别处冒出来"，而不是看修复次数本身。
+- 提升层：工作流（排障纪律）/ 模型（假设管理）。
+
+## r1148A 错误工作流 payload 双形态：主流程失败有 execution.id，触发器自身失败只有 trigger.error 且缺 id/url（来源：docs.n8n.io《Handle errors gracefully》Markdown 版 4,890 字符，2026-12-07 r1148A 实拉；逐串命中 `The error workflow must start with the Error Trigger` / `Not present if the error is in the trigger node of the main workflow, as the workflow doesn't execute` / `There's less information in execution{} and more in trigger{}`）
+
+- **原文事实**：每个 workflow 可在 Settings 指定 error workflow（可多个流程共用），它在该次执行失败时运行，首节点必须是 Error Trigger。默认错误数据：`execution{id,url,retryOf,error{message,stack},lastNodeExecuted,mode}` + `workflow{id,name}`。**`execution.id`/`execution.url` 需要执行已存库；错误发生在主流程触发器节点时不出现，因为工作流没有执行**；`retryOf` 只在重试时出现。
+- **原文事实（触发器失败形态）**：触发器自身报错时 `execution{}` 信息更少，改为 `trigger{error{context,name:"WorkflowActivationError",cause{message,stack},timestamp,message}}`。
+- **判据**：① 告警模板必须同时兼容两种形态：取错误消息时回退 `trigger.error.cause.message`，定位时接受"无 execution.id"。② "告警字段为空"先判断是不是触发器失败，而不是先怀疑告警系统丢字段。③ 用同一个错误工作流复用给多流程时，报错模板不能假设 `workflow.name` 一定存在。
+- 提升层：工具（告警契约）/ 工作流（错误处理）。

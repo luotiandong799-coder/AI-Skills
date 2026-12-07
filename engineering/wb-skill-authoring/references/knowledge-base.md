@@ -6748,3 +6748,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **原文事实**：「The highest-value content in many skills is a list of gotchas — environment-specific facts that defy reasonable assumptions.」；落位规则：「**Keep gotchas in `SKILL.md` where the agent reads them before encountering the situation.** A separate reference file works if you tell the agent when to load it, but **for non-obvious issues, the agent may not recognize the trigger.**」；维护方式：「When an agent makes a mistake you have to correct, add the correction to the gotchas section.」
 - **判据**：① 拆分文件的判据不是「内容多不多」，而是「**能不能写出加载条件**」——能写成「API 返回非 200 时读 api-errors.md」的才外置；写不出触发条件、又违反常识的坑，必须留在主文件，否则 agent 根本不知道自己需要它。② 每次被用户纠正一次，就把这条纠正写进坑点区——这是最便宜的迭代来源。③ 坑点是「反直觉的环境事实」，不是「注意处理错误」这类通用建议；后者占位置不产生行为差异。
 - 提升层：可复用 Skill（写作纪律）。
+
+## r1148A 钩子三层过滤：event → matcher（组级）→ if（handler 级）；matcher 只有纯词元才按精确串，含其它字符即未锚定正则；asyncRewake 让后台失败唤醒模型（来源：Claude Code《Hooks reference》2026-12-07 r1148A 实拉 1,171,377 字符正文；逐串命中 `Only letters, digits, _ , - , spaces, , , and |` / `Exact string, or list of exact strings separated by | or ,` / `Contains any other character` / `JavaScript regular expression, unanchored` / `The if condition narrows further to Bash subcommands matching rm *` / `asyncRewake`）
+
+- **原文事实（matcher 取值判定）**：`"*"`、`""` 或省略=匹配全部；**只含字母、数字、`_`、`-`、空格、`,`、`|`=精确串，或按 `|`/`,` 分隔的精确串列表（可带空白）**；**含任何其它字符=未锚定 JavaScript 正则**（原文示例：`^Notebook` 匹配所有以 Notebook 开头的工具名；不写 `^...$` 时 `Notebook` 会连 `NotebookEdit` 一起匹配）。对 agent 类型：matcher 指向具体 agent 类型时不匹配空的 `agent_type`，而省略/`""`/`*`/能匹配空串的正则会对空 `agent_type` 也触发。
+- **原文事实（if 字段）**：`For tool events, you can filter more narrowly by setting the if field on individual hook handlers`，语法同权限规则：`Bash(rm *)` 只在 `rm` 是子命令时命中（`rm -rf /tmp/build` 命中，`echo rm` 不命中）；文件工具用 `Edit(src/**)` 只匹配工作目录下 `src`。
+- **原文事实（异步）**：`async: true` = 后台运行、不阻塞；**`asyncRewake: true` = 后台运行且退出码 2 时唤醒 Claude**，`The hook's stderr, or stdout if stderr is empty, is shown to Claude as a system reminder so it can react to a long-running background failure`。
+- **判据**：① 想"只挡 rm -rf"必须 matcher 收窄到 Bash + `if: "Bash(rm *)"` 收窄子命令，不能只靠脚本里字符串判断。② 写 matcher 先问"里面有没有正则元字符"：有就补 `^...$`，否则静默过宽。③ 硬门禁（阻断/拒绝）只能用同步钩子；异步钩子只能观测，`asyncRewake` 是"事后唤醒"不是"事前拦截"。④ 长跑校验用 `asyncRewake` 把失败 stderr 注回上下文，而不是让失败只落在日志里。
+- 提升层：工具（钩子过滤契约）/ 工作流（后台失败回灌）。

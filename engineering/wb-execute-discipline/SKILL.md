@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.438.0
+version: 1.439.0
 agent_created: true
 module: EI
 modules: EI
@@ -525,3 +525,5 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 ## r1146C · 工具裁剪三陷阱：`disallowedTools` 先于 `tools`、带 specifier 摘整把工具、MCP 前缀连带兄弟 server；后台子代理静默剔除多数内置工具且不报错（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1147C · 优先级只给有界领先（前台最多超车 15s、后台 30s，额度用完回 FIFO）；运行中的一轮永不抢占；队列深度 0 ≠ 没在等（邮箱深度与 lane 占用是两个计数）（来源：OpenClaw《Command queue》实拉）（全文见 references/knowledge-base.md）
+
+## r1148A · 需求对齐三件套：回放 200–300 字与提问交替、只问会改变产出的问题、评审问题分三堆（已答/次要自决/只有用户能答）；设计文档是施工门禁，spike 产物保留=新请求回门禁（来源：obra/superpowers《brainstorming》2026-12-07 实拉）（全文见 references/knowledge-base.md）
