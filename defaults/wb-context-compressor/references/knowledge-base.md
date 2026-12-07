@@ -11569,3 +11569,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - "It checks if the command is a test runner and, if so, keeps only the last 100 lines of its output"
 - "MCP tool definitions are deferred by default, so only tool names and server instructions enter context until Claude uses a specific tool."
 - "Prefer CLI tools when available: Tools like `gh`, `aws`, `gcloud`, and `sentry-cli` are still more context-efficient than MCP servers because they don't add any per-tool listing."
+
+## r1154A · 超长输入不是截断而是「首尾保留 + 中部落盘」：中段换成标记、完整原文存成可检索附件（来源：OpenClaw《Agent loop · Prompt assembly》`docs.openclaw.ai/concepts/agent-loop.md` 2026-12-07 r1154A 实拉 9,920 字节；逐串命中 `accepts at most 1,048,576 characters of text per turn` / `the model sees the request's start and end` / `the complete request is saved as an inbound attachment named current-request.txt` / `with an instruction to search or read it before answering` / `Smaller models can be unreliable at finding a fact that is only in the attachment`）
+
+**做法**：单轮请求超过上限（示例 1,048,576 字符）时不要粗暴截尾。保留首尾两段——头部保住指令与不可信内容标记，尾部保住最近追问——中间用标记占位；若运行环境能读同机文件，把完整原文落成 `current-request.txt` 附件，把路径交给模型并明确要求"先检索/读取再回答"；读不到文件（沙箱、远程工作区、无 read 工具）才只做中间裁剪；transcript 永远保留完整原文。
+
+**落地判据**：① 首尾都要留——只留头会丢掉用户最后一问，只留尾会丢掉系统约束；② 落盘检索优于塞进上下文，中段信息按需可查、不占常驻 token；③ 附件能不能被找到取决于模型能力，小模型可能漏掉只存在于附件里的事实 ⇒ 要么在提示里写死"先读附件"，要么把关键事实同时留在首尾。
+
+**提升层**：工作流（超长输入处理）+ 工具（附件回落）。

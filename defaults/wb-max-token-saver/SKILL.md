@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.177.0
+version: 1.178.0
 module: CI
 modules: CI
 ---
@@ -735,3 +735,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 **落地判据**：改系统提示、增删工具、切换模型都会让「已测前缀」失效，此前的缓存计量全部作废；这也是「改配置后应重开会话」的量化解释。
 
 **提升层**：工具（计量口径）+ 工作流（预算前置拦截）。
+
+## r1154A · 工具面按轮收窄、工具结果在落盘前变换：`toolsAllow` 空数组=不挂可选工具，`tool_result_persist` 是同步改写点（来源：OpenClaw《Agent loop · Hooks / Tool execution》`docs.openclaw.ai/concepts/agent-loop.md` 2026-12-07 r1154A 实拉；逐串命中 `narrow it with toolsAllow` / `An empty toolsAllow submits no optional tools` / `Unsupported runtimes reject restrictive values instead of ignoring them` / `Synchronously transforms tool results before they are written` / `Tool arguments are validated against the tool's schema before execution`）
+
+**做法**：工具定义本身就是上下文成本。按轮动态收窄：在 `before_prompt_build` 阶段只提交本轮需要的可选工具（空数组 = 一个可选工具都不挂）；运行时若不支持收窄，必须显式拒绝该配置而不是静默忽略，否则你以为收窄了、实际全量在跑。工具结果在写入会话前用 `tool_result_persist` 同步变换（裁剪、脱敏、结构化），不要等下一轮再压缩。
+
+**落地判据**：① 收窄要可验证——看实际提交的工具清单，不看配置意图；② 结果变换放在持久化边界，一次生效、后续所有读取都受益；③ 参数按 schema 在调用前校验，别把结构错误留到执行后才发现。
+
+**提升层**：工具（工具面预算）+ 工作流（结果落盘治理）。

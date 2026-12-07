@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.442.0
+version: 1.443.0
 agent_created: true
 module: EI
 modules: EI
@@ -543,3 +543,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 **落地判据**：需要每轮临时追加的提示（当日重点、临时约束）挂在当轮输入里，不要改写 system prompt——system prompt 一变，整个前缀缓存失效，成本按全量重算。
 
 **提升层**：工作流（收尾解耦）+ 工具（缓存友好注入）。
+
+## r1154A · 空回复不等于静默：必需回复的轮次在工具全部结算后要补一次「无工具终局化」，失败工具未成功重试前不得声称完成（来源：OpenClaw《Agent loop · Reply shaping》`docs.openclaw.ai/concepts/agent-loop.md` 2026-12-07 r1154A 实拉；逐串命中 `An empty final is not silence` / `a tool-free finalization pass` / `does not repeat completed tools` / `the pass is told to report the failure rather than claim completion` / `Whitespace and zero-width characters alone do not count as a visible answer`）
+
+**做法**：一轮以"工具都跑完却没写答案"结束时，不要当作完成，也不要重跑工具；用已结算的结果补一次不调工具的终局化，把结果写成回答。若本轮有工具失败且从未成功重试，这次补写必须报告失败，不得改写成"已完成"。只有空白或零宽字符不算可见答案；显式 `NO_REPLY` 才是主动静默，且会丢弃本轮尚未发送的内容。
+
+**落地判据**：① 把"没答案"与"故意不回"分开——前者是缺陷，后者必须显式声明；② 终局化只消费已结算结果，重跑已完成工具等于重复副作用；③ 失败要跟着终局答案一起出现，否则用户看到成功、实际有一步失败。
+
+**提升层**：工作流（终局化协议）+ 可复用 Skill（失败如实上报判据）。

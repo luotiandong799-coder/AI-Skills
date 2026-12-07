@@ -1452,3 +1452,11 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - "When a request extends a matching measured prefix from the current run, the host anchors its estimate to that provider usage and counts the appended content."
 - "Otherwise, it estimates the actual system prompt, messages, and tools afresh."
 - "Requests that exceed the host's prompt budget enter recovery before reaching the provider. The engine's `estimatedTokens` does not control this decision."
+
+## r1154A · 工具面按轮收窄、工具结果在落盘前变换：`toolsAllow` 空数组=不挂可选工具，`tool_result_persist` 是同步改写点（来源：OpenClaw《Agent loop · Hooks / Tool execution》`docs.openclaw.ai/concepts/agent-loop.md` 2026-12-07 r1154A 实拉；逐串命中 `narrow it with toolsAllow` / `An empty toolsAllow submits no optional tools` / `Unsupported runtimes reject restrictive values instead of ignoring them` / `Synchronously transforms tool results before they are written` / `Tool arguments are validated against the tool's schema before execution`）
+
+**做法**：工具定义本身就是上下文成本。按轮动态收窄：在 `before_prompt_build` 阶段只提交本轮需要的可选工具（空数组 = 一个可选工具都不挂）；运行时若不支持收窄，必须显式拒绝该配置而不是静默忽略，否则你以为收窄了、实际全量在跑。工具结果在写入会话前用 `tool_result_persist` 同步变换（裁剪、脱敏、结构化），不要等下一轮再压缩。
+
+**落地判据**：① 收窄要可验证——看实际提交的工具清单，不看配置意图；② 结果变换放在持久化边界，一次生效、后续所有读取都受益；③ 参数按 schema 在调用前校验，别把结构错误留到执行后才发现。
+
+**提升层**：工具（工具面预算）+ 工作流（结果落盘治理）。

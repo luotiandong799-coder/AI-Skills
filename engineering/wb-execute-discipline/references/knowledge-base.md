@@ -26199,3 +26199,11 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - "Set `info.turnMaintenanceMode: "background"` to run it as deferred work instead of blocking the reply."
 - "Acceptance does not mean cleanup has finished."
 - "The CLI system prompt stays byte-identical across turns, so a per-turn addition does not invalidate the CLI's prompt cache or restart a warm CLI process."
+
+## r1154A · 空回复不等于静默：必需回复的轮次在工具全部结算后要补一次「无工具终局化」，失败工具未成功重试前不得声称完成（来源：OpenClaw《Agent loop · Reply shaping》`docs.openclaw.ai/concepts/agent-loop.md` 2026-12-07 r1154A 实拉；逐串命中 `An empty final is not silence` / `a tool-free finalization pass` / `does not repeat completed tools` / `the pass is told to report the failure rather than claim completion` / `Whitespace and zero-width characters alone do not count as a visible answer`）
+
+**做法**：一轮以"工具都跑完却没写答案"结束时，不要当作完成，也不要重跑工具；用已结算的结果补一次不调工具的终局化，把结果写成回答。若本轮有工具失败且从未成功重试，这次补写必须报告失败，不得改写成"已完成"。只有空白或零宽字符不算可见答案；显式 `NO_REPLY` 才是主动静默，且会丢弃本轮尚未发送的内容。
+
+**落地判据**：① 把"没答案"与"故意不回"分开——前者是缺陷，后者必须显式声明；② 终局化只消费已结算结果，重跑已完成工具等于重复副作用；③ 失败要跟着终局答案一起出现，否则用户看到成功、实际有一步失败。
+
+**提升层**：工作流（终局化协议）+ 可复用 Skill（失败如实上报判据）。
