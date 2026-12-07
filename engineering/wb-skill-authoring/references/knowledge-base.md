@@ -6742,3 +6742,9 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **agentskills 规格**：技能内文件引用一律用相对 skill 根的路径，且「Keep file references one level deep from SKILL.md. Avoid deeply nested reference chains.」；`description` 必须同时写「做什么」和「何时用」，1–1,024 字符；正文建议 <5,000 token、主文件 <500 行。
 - **判据**：① 拆文件本身不省上下文——**只有按需加载才省**；A→B→C 的引用链等于把 C 也拖进上下文，且深链在跨环境迁移时最易断。② 可分发技能自检三问：脚本能否在干净环境单独跑起来（无外部 import 假设）？初始化参数是否都能从入参或类属性拿到？引用是否都只差一跳？③ 技能里凡是「从远端加载代码」的动作都要显式声明信任前提，别把信任写成默认值。
 - 提升层：可复用 Skill / 工具。
+
+## r1147C 「坑点」的落位由能否说清加载条件决定，不由篇幅决定（来源：Agent Skills《Best practices for skill creators》2026-12-07 实拉）
+
+- **原文事实**：「The highest-value content in many skills is a list of gotchas — environment-specific facts that defy reasonable assumptions.」；落位规则：「**Keep gotchas in `SKILL.md` where the agent reads them before encountering the situation.** A separate reference file works if you tell the agent when to load it, but **for non-obvious issues, the agent may not recognize the trigger.**」；维护方式：「When an agent makes a mistake you have to correct, add the correction to the gotchas section.」
+- **判据**：① 拆分文件的判据不是「内容多不多」，而是「**能不能写出加载条件**」——能写成「API 返回非 200 时读 api-errors.md」的才外置；写不出触发条件、又违反常识的坑，必须留在主文件，否则 agent 根本不知道自己需要它。② 每次被用户纠正一次，就把这条纠正写进坑点区——这是最便宜的迭代来源。③ 坑点是「反直觉的环境事实」，不是「注意处理错误」这类通用建议；后者占位置不产生行为差异。
+- 提升层：可复用 Skill（写作纪律）。

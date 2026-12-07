@@ -11472,3 +11472,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **判据**：① 压缩预算要按「谁的话更贵」分配，不是按长度平均——用户的决策与纠正比模型自己的推理值钱，最新原文比陈旧摘要值钱。② 截断必须留头尾，否则退出码、错误码、文件路径这些关键短串会被腰斩。③ 切分前先对齐结构边界（工具对、代码块、表格行），不要切在结构中间。
 - **边界**：这是**摘要输入**的预算，不是转录文件的预算——原文仍应完整留在磁盘，下一次会话还能显式检索。
 - 提升层：工作流 / 工具。
+
+## r1147C 运行中的回合读「一致前缀」：新排队消息不使其失效，压缩/改写/删除/切分支才会（来源：OpenClaw《Command queue》2026-12-07 实拉）
+
+- **原文事实**：「Inbound messages can be persisted before their turn enters the mailbox. A running turn reads a consistent transcript prefix, so a later queued message does not invalidate its context read. **Rewrites, compaction, deletion, and branch changes still invalidate that read.**」
+- **原文事实·授权继承**：「Queued replies and progress updates retain their submitting request's authority. Completing another turn does not invalidate that queued request.」
+- **判据**：① 新消息**先落盘再入队**，正在跑的回合照旧读它启动时的那段前缀——追加消息本来是安全的，不要让「又来了一条」触发重读。② 真正让读失效的只有四类破坏性动作：**重写、压缩、删除、切换分支**；执行这四类动作前要确认没有在跑的回合依赖旧读，或明确让其重读。③ 排队中的回复与进度更新绑定它提交时的授权，别因为「另一个回合完成了」就把它作废。
+- **边界**：一致前缀只保证「读的时候一致」，不保证读完世界没变；有副作用的动作仍需在执行前重验。
+- 提升层：工作流 / 上下文管理。

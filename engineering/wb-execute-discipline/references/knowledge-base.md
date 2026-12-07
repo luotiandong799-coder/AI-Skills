@@ -26166,3 +26166,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **原文事实（后台子代理的静默降级）**：后台子代理只保留少量内置工具（`ToolSearch`、`EnterWorktree`/`ExitWorktree`、`Monitor`、`TaskStop`、`SendMessage`、`Artifact`、`ListPlugins`/`ListSkills`/`SearchPlugins`/`SearchSkills`、`REPL` 等），**其余内置工具无论继承还是显式写进 `tools` 都会被移除且不报错**；只有整个 `tools` 列表解析为空时才报错。`ListAgents` 后台不保留；agent team 的 teammate 才额外保留 Task/Cron 工具。
 - **判据**：验收子代理能力要看**实际可用工具清单**而不是 frontmatter 写了什么；"前台能跑、后台跑不通"先查内置工具被剔除；想禁单条命令用 permissions deny，不要用 `disallowedTools` 的 specifier。
 - **提升层**：工具（能力裁剪契约）/ 工作流（前后台一致性验收）。
+
+## r1147C 优先级只买「有界领先」，运行中的一轮永不被抢占（来源：OpenClaw《Command queue》2026-12-07 实拉 31,771B）
+
+- **原文事实**：lane-aware FIFO 队列，未配置的 lane 默认并发 1，`main` 用 `max(8, CPU 并行度*4)`，普通子代理每会话 8，Swarm 收集器每组 32。**「Priority has a bounded head start: foreground work can overtake normal work by up to 15 seconds and background work by up to 30 seconds. After that, newer foreground arrivals cannot keep passing the older work.」** 同一优先级内保序；**「running turns are never preempted」**；已占用的槽位与更早的排队工作仍会推迟准入。
+- **原文事实·可观测性**：排队超约 2 秒会打一条提示；`queueAhead` 记的是**入队时的积压**，不是对准入顺序的预测；**「A session can have queueDepth=0 while waiting here: session mailbox depth and global lane occupancy are different counts.」**
+- **判据**：① 优先级只能买「有限领先」，不能买无限插队权——没有上限的优先级会把旧任务饿死；领先额度用完就回到 FIFO。② 抢占是另一件事：正在跑的一轮不许被打断，只允许在批次/回合边界让位；这与「取消」是两种意图，不能混用。③ 判断「是不是在等」要看两个计数（会话邮箱深度 / lane 占用），单一深度为 0 不等于没在排队。
+- 提升层：工作流（调度公平性）/ 工具（可观测性）。
