@@ -11480,3 +11480,8 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **判据**：① 新消息**先落盘再入队**，正在跑的回合照旧读它启动时的那段前缀——追加消息本来是安全的，不要让「又来了一条」触发重读。② 真正让读失效的只有四类破坏性动作：**重写、压缩、删除、切换分支**；执行这四类动作前要确认没有在跑的回合依赖旧读，或明确让其重读。③ 排队中的回复与进度更新绑定它提交时的授权，别因为「另一个回合完成了」就把它作废。
 - **边界**：一致前缀只保证「读的时候一致」，不保证读完世界没变；有副作用的动作仍需在执行前重验。
 - 提升层：工作流 / 上下文管理。
+
+## r1148C · Standing orders + Dify indexing（OpenClaw / Dify，2026-12-07 实拉）
+- Standing orders 原文串：`you define programs with clear scope, triggers, and escalation rules` / `existing files such as AGENTS.md are still injected by default, including any standing orders they contain` / `The automation job prompt should reference the standing order rather than duplicating it`.
+- Dify 原文串：`Once a knowledge base is created in the High Quality index method, it cannot switch to Economical later.` / `Using 10 keywords per chunk for retrieval, no tokens are consumed at the expense of reduced retrieval accuracy.` / `you can upgrade to the High-Quality indexing method in the Knowledge settings page`.
+- 判据：常设指令单一真源在 AGENTS.md，调度只是指针；索引模式先选可升级的那一侧。

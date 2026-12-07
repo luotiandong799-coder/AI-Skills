@@ -1526,3 +1526,7 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **原文事实·接收方义务**：收到后应停止处理、释放资源、**不为被取消的请求发响应**；对未知请求、已完成、不可取消的可以忽略。发送方应**忽略此后到达的该请求的任何响应**。双方的实现说明都要求：取消原因要记日志，UI 要显示已请求取消。
 - **判据**：① 「没回音」不等于「取消」——超时、断线、进程消失都只是**未知**，不能当取消处理，否则会把仍在跑且可能已产生副作用的操作当成没发生。② 取消后的正确姿态是**丢弃迟到响应**，不是合并进结果；否则同一请求会出现两份互相矛盾的结论。③ 有副作用的请求取消后必须再验一次落地状态（是否已写盘/已发送），通知只保证「停止继续」，不保证「回滚已做」。
 - 提升层：工具 / 工作流。
+
+## r1148C · Bot loop protection（OpenClaw，2026-12-07 实拉，6,840 字符）
+- 原文串：`Pair loop protection bounds rapid exchanges between two bot identities` / `Core tracks the participant pair in both directions (A to B and B to A count as the same pair)` / `maxEventsPerWindow 20` / `windowSeconds 60` / `cooldownSeconds 60` / `Precedence, narrowest first` / `One budget covers every topic of a forum chat, so a pair cannot reset it by changing topics` / `Qualified broadcast entries allow at most 4 rounds and 32 participant turns` / `maxRounds includes the initial round; maxTurns counts agent runs started, with slots reserved before parallel launch` / `Every participant passing, either limit, or cancellation stops further turns` / `The coordinator does not count those messages`.
+- 判据：机器人群中要先按"对"限速（双向同计），再按"轮"限并发；换房间不算重置，换 topic 也不算。

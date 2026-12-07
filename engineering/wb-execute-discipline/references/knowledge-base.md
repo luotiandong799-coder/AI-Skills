@@ -26182,3 +26182,7 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **原文事实（规模与门禁）**：小改动=短设计（把已谈的写下来，一点一两行）；项目=完整设计（intent/why、goals、non-goals、**anti-goals**、constraints、approaches 及取舍、用户已定的怎么、留给构建者的）；`If it grows mid-task, stop, say so, and step up a size.`；`Nothing gets built until your human partner approves the design doc`；spike 例外：`Keeping it is a new request. Back through the gate.`；红榜：`"They said 'sounds good' to the idea" | Approval covers what you showed them. A design doc you haven't written isn't approved.`
 - **判据**：① 需求没对齐时，先回放再提问，回放与提问交替；回放里"对方说的"与"我补的"必须分色，补的标为自己的提案。② 一个问题值不值得问，只看"答案会不会改变要建的东西"；不会改变的一律自决并声明，流程性步骤不问。③ 先让对方用自己的话描述（开放题、不给选项），选项会引导答案。④ 设计文档是施工门禁：批准只覆盖已展示的内容；中途变大要停下升档。⑤ 评审问题只走一轮，按"已答/次要自决/只有用户能答"分堆，次要项标注为自己的决定。
 - 提升层：工作流（需求对齐与施工门禁）/ 可复用 Skill（对齐话术模板）。
+
+## r1148C · Progress drafts（OpenClaw，2026-12-07 实拉，20,694 字符）
+- 原文串：`Progress drafts turn one channel message into a live status line while an agent works, instead of a stack of temporary "still working" replies` / `creates the message once real work starts, edits it as the agent reads, plans, calls tools, or waits for approval, then delivers the final answer` / `a start delay of 1.5 seconds` / `Intermediate tool failures and nonzero command exits stay out of the draft` / `Set streaming.progress.toolProgress: true to add a rolling tool log` / `Set mode: "partial" on either to stream answer text instead, or mode: "off" to disable previews`.
+- 判据：长任务的"进度"是同一个可变消息的状态演进；多条临时提示=噪音+互相覆盖。
