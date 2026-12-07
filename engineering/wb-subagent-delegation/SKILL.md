@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.36.0
+version: 2.37.0
 agent_created: true
 module: OI
 modules: OI
@@ -997,3 +997,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **双格式互通但语法不同**：`.agent.md` 用 YAML 数组 `tools: ['edit','search/codebase']`；`.claude/agents/*.md` 用逗号字符串 `tools: "Read, Grep, Glob, Bash"` + `disallowedTools` 反向封禁；VS Code 同时扫 `.github/agents`、`.claude/agents` 两处并把 Claude 工具名映射到自家工具。判据：**同一角色跨两个宿主复用要维护两份或生成两份**——把 YAML 数组原样塞进 `.claude/agents` 不报错但工具全丢，等于该 agent 没有工具。
 - **`target` 决定字段是否生效**：`target: github-copilot` 才认 `mcp-servers`；`target: vscode` 写了也无效。判据：**复制 agent 文件先删目标不支持的字段**，别把"写了没生效"当成平台 bug。
 - **提升层**：工具 + 工作流。触发词：model 数组、模型降级链、按序取首个可用、.agent.md、.claude/agents、YAML 数组 vs 逗号字符串、disallowedTools、target github-copilot、mcp-servers。
+## r1160B-1 · 后台会话的可运维接口（来源：docs.claude.com/en/docs/claude-code/cli-reference 2026-12 r1160B 实拉；逐串命中 `claude agents ... monitor and dispatch parallel background sessions. When output is piped, lists configured subagents` / `claude attach <id>` / `claude logs <id>` / `claude respawn <id>` / `claude stop <id>` / `claude rm <id>`）
+
+- **并行不是开一堆窗口，是一条会话生命周期**：`agents` 看/派发、`attach` 接管、`logs` 回看输出、`stop` 停、`respawn` 带对话重启、`rm` 从列表移除。
+- **`claude agents` 的输出随管道变化**：交互时是 agent 视图，被管道接收时改列已配置的 subagents——脚本里别指望拿到运行态。
+- **`respawn` 保留对话**，适合"停掉后接着干"；`rm` 只从列表移除、不等于删数据（删数据走 `project purge`）。
+- **判据**：长任务拆后台会话时，先约定 id 命名与接管时机，否则多个会话的输出无从归并。
+- **提升层**：工具 + 工作流。触发词：background session、claude agents、attach/logs/respawn/stop/rm、管道输出列 subagents。

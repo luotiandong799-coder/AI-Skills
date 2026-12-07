@@ -26222,3 +26222,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 **落地判据**：看到 `/` 开头不要当绝对路径，先问"相对谁"；规则写完要回读实际匹配目录，而不是看写法像不像绝对路径。
 
 **提升层**：工具（权限规则锚点）/ 治理（读写边界）。
+
+## r1160B-3 · 把代码审查做成可判定的闸门（来源：docs.claude.com/en/docs/claude-code/cli-reference 2026-12 r1160B 实拉；逐串命中 `claude ultrareview [target] ... Prints findings to stdout and exits 0 on success or 1 on failure` / `--json` / `--timeout <minutes>` override the 30-minute default`）
+
+- **非交互、可退出码判定**：findings 打到 stdout，成功 0、失败 1——可直接当 CI/脚本的审查关口，不需要人读输出。
+- **默认 30 分钟超时**，大仓要显式加 `--timeout`；要结构化结果加 `--json`。
+- **判据**：凡"提交前必须过一遍审查"的流程，用退出码卡，而不是靠人看日志；失败即阻断，不进入下一环。
+- **提升层**：工作流 + 工具。触发词：ultrareview、exit 0/1 审查闸门、--json、--timeout 30 分钟、CI 阻断。

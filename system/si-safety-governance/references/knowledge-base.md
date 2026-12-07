@@ -947,3 +947,9 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **默认拉黑 curl/wget**：从网上取任意内容的命令默认被拦；显式放行后仍受上面的注入检测约束。
 - **首次运行与新 MCP 要过信任验证**，但 `-p` 非交互模式会关掉——判据：**无人值守跑 Agent 时信任验证是缺省的**，必须自己在脚本层加白名单与审计。
 - **提升层**：治理 + 模型。触发词：command injection detection、allowlist 穿透、独立上下文窗口、WebFetch 隔离、curl/wget 黑名单、-p 关闭信任验证。
+## r1160B-2 · `project purge` 才是"彻底清本地"（来源：docs.claude.com/en/docs/claude-code/cli-reference 2026-12 r1160B 实拉；逐串命中 `Delete all local Claude Code state for a project: transcripts, task lists, debug logs, file-edit history, prompt history lines, and the project's entry in ~/.claude.json` / `--dry-run` / `-i/--interactive` / `--all`）
+
+- **一条命令覆盖六类残留**：对话记录、任务列表、调试日志、文件编辑历史、prompt 历史行、`~/.claude.json` 里的项目条目。
+- **先 `--dry-run` 再执行**：`-y` 直接跳过确认，`-i` 逐项确认，`--all` 清所有项目。
+- **判据**：把仓库给别人/换机前，`rm -rf` 只删了文件，**会话与编辑历史还在**；要清就清这六类。
+- **提升层**：治理 + 工具。触发词：project purge、本地残留、transcripts、file-edit history、prompt history、~/.claude.json、--dry-run。
