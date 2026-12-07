@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.4.0
+version: 1.5.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -45,3 +45,9 @@ modules: EN
 - **★评审基线固定在"某个点"的 diff，不是浮动的工作树**：原文是 `the diff since a fixed point`。→ 判据：**必须先钉 base commit（或 tag）再开审**——否则评审者看到的是别人刚改过的内容，结论无法复现；与本文件 §r1104B"冻结工作树、只审 diff"配套：那条讲时序，本条讲**按什么轴切**。
 - **★"坏味道基线"要外部化，不靠评审者临场发挥**：标准轴明确带上 Fowler smell baseline 作对照集。→ 判据：**评审清单必须是可指名的条目**（重复代码/过长函数/发散式变化/ shotgun surgery 等），否则每次审出来的"味道"都不一样，横向不可比。
 - **提升层**：工作流（双轴并行 + 固定基点）/ 可复用 Skill（两套评审提示词）。触发词：双轴评审、Standards 轴、Spec 轴、parallel sub-agents、neither pollutes the other、fixed point diff、Fowler smell baseline、任一轴红即不通过。
+## r1148B · Review Focus：spec 沉默不等于允许崩——列五类"spec 暗示但没任务测过、最可能咬人"的输入，每行给"输入/条件 + 合理预期行为"，并把测试钉进拥有该代码的任务（来源：obra/superpowers《writing-plans》10,053 字符，2026-12-07 r1148B 一手 raw 实拉）
+
+- **原文事实**：`The five input classes or failure modes the spec implies but no task's tests exercise that are most likely to bite a person using this software — one line each, naming the input or condition and the behavior a reasonable person would expect, most likely first.`；`its silence on an input is not permission for that input to break the program`；`for each line, add the test that pins it to the task that owns the code`。
+- **原文事实（自审五项，写在计划里自查而非派子代理）**：① spec 覆盖——逐节指到实现它的任务，列缺口；② 步骤扫描——不决定事的行是缺口，签名+测试已定的函数体是转录；③ 类型一致性——`clearLayers()` 与 `clearFullLayers()` 并存是 bug；④ Review Focus 每行有测试；⑤ 比例——计划远长于 spec、代码块占大头 ⇒ 退回签名+测试名+断言。`An empty section means you checked and found none, not that you skipped the check.`
+- **判据**：① 评审关注点前置写在计划里一次，不留给评审者临场发挥；② 每条关注点必须有归属任务与钉住它的测试，否则只是担忧清单；③ 空白 Review Focus 只能表示"查过且没有"；④ 自审发现即改，不反复复审。
+- 提升层：工作流（评审前置）/ 可复用 Skill（Review Focus 模板）。
