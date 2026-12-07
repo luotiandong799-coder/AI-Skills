@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.43.0
+version: 1.44.0
 module: SI
 modules: SI
 ---
@@ -469,3 +469,15 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 **落地判据**：review 权限/白名单改动时，先问「这条改动让哪类集合变宽了」，再谈具体值；只比较条目增删会漏掉「同名同值但作用域被缩小」这类隐性放宽。
 
 **提升层**：工作流（规则评审判据）+ 可复用 Skill（策略对比）。
+
+## r1154C · API key 是「一个人的身份拷贝」不是「一份权限范围」：key 继承创建者全部权限，env 单 key 模式等于全站超管（来源：Langflow《API keys and authentication》`docs.langflow.org/api-keys-and-authentication` 1.13.x 2026-12-07 r1154C 实拉；逐串命中 `A Langflow API key adopts the privileges of the user who created it` / `including access to your flows, components, and Langflow database` / `In single-user environments, you are always a superuser` / `Superusers can only run their own flows` / `only a single API key can be used for the deployment` / `successful authentication grants superuser privileges` / `not multi-user environments`）
+
+**做法**：发 key 前先决定"这个 key 代表谁"，而不是"这个 key 能干什么"。
+
+- **权限跟着创建者走**：key 拿到的是创建者的全部权限（含其 flow、组件与数据库），没有独立的 scope 概念。单用户部署里创建者恒为 superuser，所以任何 key 都是超管。
+- **多用户下超管也不是万能的**：superuser 只能运行自己的 flow，不能跑别人的；因此"用超管 key 代跑所有用户的 flow"这条路本身不通。
+- **`LANGFLOW_API_KEY_SOURCE=env` 是单租户模式**：整个部署只认一个 key，认证通过即 superuser，只适合 CI/单租户自动化，**不能用于多用户环境**——否则所有人共享同一身份，审计与隔离同时失效。
+
+**判据**：① 要给某个调用方最小权限，先建一个低权账号、再用它的身份发 key；不要指望"给 key 限 scope"；② 看到 env 单 key 模式就检查部署是不是单租户，答不上来就别开；③ 排障"为什么这个 key 能删别人的东西"时，先查它属于谁，而不是查角色配置。
+
+**提升层**：治理（凭证即身份）/ 工具（key 发放与隔离）。

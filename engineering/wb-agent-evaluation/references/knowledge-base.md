@@ -1367,3 +1367,14 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★轨迹匹配选档由"偏离是否真的算错"决定**：`EXACT`（工具名/参数/顺序任何偏离即失败）用于回归与高精度任务；`IN_ORDER`（关键调用按序出现、允许穿插其他调用）用于流程校验；`ANY_ORDER`（关键调用都出现、顺序不限）用于同一概念的多次等价调用（如连发 5 次搜索）。→ 判据：**用 EXACT 测"多次等价搜索"会把正确行为判错**；匹配档位是评估口径，不是实现细节。**提升层**：工具（评估口径）/ 可复用 Skill（用例模板）。
 - **★工具风险四维打分，只对高风险加闸**：按 read-only vs write、可逆性、所需账号权限、资金影响四项给每个工具 low/medium/high；高风险调用前暂停做 guardrail 检查或转人工。→ 判据：**风险按"失败后能不能撤销"评，不按工具名或部门归属评**；全量加闸会拖垮效率，无闸则一次写操作就能造成不可逆损失。**提升层**：工作流（授权分级）/ 工具（工具元数据）。
 - 触发词：轨迹评估、终答评估、tool_trajectory_avg_score、response_match_score、evalset、初始 session state、EXACT/IN_ORDER/ANY_ORDER、工具风险评级、read-only vs write、可逆性、资金影响。
+
+## r1154C · 评测分两段而不是一套：上线前「轻评测」小样本目测，上线后「指标评测」从生产回填并全量回归（来源：n8n《What are evaluations?》`docs.n8n.io/advanced-ai/evaluations/overview/` 2026-12-07 r1154C 实拉；逐串命中 `Light evaluation (pre-deployment)` / `generate just a handful of examples` / `visually compare the results` / `without setting up formal metrics` / `Metric-based evaluation (post-deployment)` / `build a bigger, more representative dataset from production executions` / `run the whole dataset over the workflow again as a regression test` / `Expected outputs: Optional / Required (usually)`）
+
+**做法**：把评测拆成两个阶段，别一开始就追求"大而全的评测集"。
+
+- **上线前＝轻评测**：手工或 AI 生成少量用例（handful），有实际输出即可，**期望输出和指标都可选**；靠人眼看结果判断能不能发。此阶段每轮迭代的改善幅度最大。
+- **上线后＝指标评测**：数据集从生产执行里攒，样本更大更有代表性；**期望输出通常必填、指标必填**。发现 bug 就把触发它的输入补进数据集，修完后**拿整个数据集重跑一遍当回归**，确认没有把别处改坏。
+
+**判据**：① 发版前问"有没有一组能覆盖边界的小用例 + 我能看出好坏吗"，答不出才需要先建指标；② 上线后问"这条修复有没有跑全量回归"，只跑单条 case 等于没验；③ 数据集的来源随阶段变化——前期靠手造，后期靠生产回填，不要一直用手造样本。
+
+**提升层**：工作流（评测生命周期）/ 可复用 Skill（回归清单）。

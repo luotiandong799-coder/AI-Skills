@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.192.0
+version: 1.193.0
 module: VI
 modules: VI
 ---
@@ -571,3 +571,14 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 ## r1132C · 评估器进化：只标信号分歧对、实现检查与效果检查分离、W/R/B 深度优先、验证集逐次加严（来源：microsoft/EvalOpt 官方 README，2026-12-06 实拉；逐串命中 `signals disagree` / `37% more decisive labels` / `W = R = C` / `stricter threshold`）（全文见 references/knowledge-base.md）
 
 ## r1137C · 轨迹与终答分开评 · 工具风险四维分级 · 轨迹匹配三档 EXACT/IN_ORDER/ANY_ORDER（来源：Google ADK 评估文档 + OpenAI 建 agent 指南，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1154C · 评测分两段而不是一套：上线前「轻评测」小样本目测，上线后「指标评测」从生产回填并全量回归（来源：n8n《What are evaluations?》`docs.n8n.io/advanced-ai/evaluations/overview/` 2026-12-07 r1154C 实拉；逐串命中 `Light evaluation (pre-deployment)` / `generate just a handful of examples` / `visually compare the results` / `without setting up formal metrics` / `Metric-based evaluation (post-deployment)` / `build a bigger, more representative dataset from production executions` / `run the whole dataset over the workflow again as a regression test` / `Expected outputs: Optional / Required (usually)`）
+
+**做法**：把评测拆成两个阶段，别一开始就追求"大而全的评测集"。
+
+- **上线前＝轻评测**：手工或 AI 生成少量用例（handful），有实际输出即可，**期望输出和指标都可选**；靠人眼看结果判断能不能发。此阶段每轮迭代的改善幅度最大。
+- **上线后＝指标评测**：数据集从生产执行里攒，样本更大更有代表性；**期望输出通常必填、指标必填**。发现 bug 就把触发它的输入补进数据集，修完后**拿整个数据集重跑一遍当回归**，确认没有把别处改坏。
+
+**判据**：① 发版前问"有没有一组能覆盖边界的小用例 + 我能看出好坏吗"，答不出才需要先建指标；② 上线后问"这条修复有没有跑全量回归"，只跑单条 case 等于没验；③ 数据集的来源随阶段变化——前期靠手造，后期靠生产回填，不要一直用手造样本。
+
+**提升层**：工作流（评测生命周期）/ 可复用 Skill（回归清单）。

@@ -11585,3 +11585,15 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 **落地判据**：① 深层引用不是"结构更清晰"，而是"注定被读一半"——模型对二级引用常用 `head -100` 预览而非全读；② 目录是给"部分读取"兜底的元数据，不是装饰；③ 拆文件应按领域拆（finance/sales/product），让一次任务只读一个域，而不是按篇幅硬切。
 
 **提升层**：工作流（按需加载结构）+ 工具（文件组织）。
+
+## r1154C · 写记忆前先定容器类型：目标变量类型决定可用的写入操作，数组只能靠 Append 累积、Overwrite 会清掉历史（来源：Dify《Variable Assigner》`docs.dify.ai/en/guides/workflow/node/variable-assigner` 2026-12-07 r1154C 实拉；逐串命中 `The data type of the target variable determines its operation method` / `String • Overwrite / Clear / Set` / `Number • ... • Arithmetic` / `Array • Overwrite / Clear / Set / Append / Extend / Remove` / `Remove an element from the array, with options to remove from the first position (First) or the last position (Last)`）
+
+**做法**：把"写记忆"当成带类型契约的写操作，不是赋值语句。
+
+- **操作集由目标类型决定**：String/Object 只有 Overwrite / Clear / Set；Number 多一个 Arithmetic；只有 Array 才有 Append / Extend / Remove。想"追加一条记忆"而目标声明成 String，就只能整段覆盖。
+- **累积用 Append，别用 Overwrite**：`memories` 这类数组每轮新提取的内容要 Append（或 Extend 合并一批），用 Overwrite 会把前几轮的记忆全清掉，且现场看不出报错。
+- **删除能力有边界**：数组的 Remove 只能删首或删尾，**不能按值/按条件删**；要精确删除只能读出数组、在代码节点里过滤后再整体写回。
+
+**判据**：① 建会话变量时先问"它是单值还是列表"，列表一律 array[object]；② 每轮写入后抽查长度是否单调增长，长度不增就是覆盖写；③ 需要按内容删改时，走"读—改—写回"而不是找 Remove 参数。
+
+**提升层**：工具（变量写入契约）/ 工作流（记忆累积）。
