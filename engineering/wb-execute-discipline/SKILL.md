@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.0
+version: 1.442.0
 agent_created: true
 module: EI
 modules: EI
@@ -536,3 +536,10 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★截断后的动作只有两个：resume 或重派**：原文给的恢复路径就是 `retry the task or resume the subagent`；resume 保留历史与工具集（见 wb-subagent-delegation），重派则从干净上下文重来。⇒ 落法：先判断"差多少"——只差收尾就 resume，方向错了才重派；不要在截断输出上继续手工补全，那会把子代理的推断当成事实。
 - **★降级模型产出必须带横幅**：报告首行出现 `⚠ This agent switched to ... because its earlier model could not be used` 时，说明它换了回退模型继续干。⇒ 判据：**交付里保留这行**，并把"降级模型产出"作为复核强度依据；吞掉横幅等于隐瞒质量风险。
 - 提升层：工作流（验收门）/ 模型（降级可观测）。
+## r1153B · 维护类工作走后台、回复不被阻塞：接受≠清理完成；每轮附加指令放 turn 输入而非改 system prompt，避免打断前缀缓存（来源：同上《How it works》；逐串命中 `turnMaintenanceMode: "background"` / `Acceptance does not mean cleanup has finished` / `The CLI system prompt stays byte-identical across turns, so a per-turn addition does not invalidate the CLI's prompt cache`）
+
+**做法**：索引重建、归档、清理、摘要落盘这类收尾，放到回复之后异步做；主路径只保证「已受理」，不要在主回复里等它跑完。对外措辞区分「已接收」与「已完成」。
+
+**落地判据**：需要每轮临时追加的提示（当日重点、临时约束）挂在当轮输入里，不要改写 system prompt——system prompt 一变，整个前缀缓存失效，成本按全量重算。
+
+**提升层**：工作流（收尾解耦）+ 工具（缓存友好注入）。

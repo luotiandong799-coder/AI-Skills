@@ -1444,3 +1444,11 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - "When the listing overflows, Claude Code drops descriptions starting with the skills you invoke least, so the skills you use most keep their full text."
 - "The listing always contains every skill name."
 - "The Skills row in `/context` reports the size of the listing after the budget is applied, so it matches what the model receives."
+
+## r1153B
+
+> 来源：同上《Context engine · ownsCompaction: true》，2026-12-07 r1153B 实拉，逐串命中。
+
+- "When a request extends a matching measured prefix from the current run, the host anchors its estimate to that provider usage and counts the appended content."
+- "Otherwise, it estimates the actual system prompt, messages, and tools afresh."
+- "Requests that exceed the host's prompt budget enter recovery before reaching the provider. The engine's `estimatedTokens` does not control this decision."

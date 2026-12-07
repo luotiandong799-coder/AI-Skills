@@ -11552,3 +11552,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - "When the conversation is summarized to free context, Claude Code re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each."
 - "Re-attached skills share a combined budget of 25,000 tokens."
 - "Claude Code fills this budget starting from the most recently invoked skill, so older skills can be dropped entirely after compaction if you have invoked many in one session."
+
+## r1153B
+
+> 来源：OpenClaw 官方文档 Context engine（`docs.openclaw.ai/concepts/context-engine.md`），2026-12-07 r1153B 实拉 36,489 字节（HTML 版 347,014 字节），逐串命中。
+
+- "`reason`: Why the host requested compaction: `manual`, `preflight`, `overflow`, `budget`, or `timeout`."
+- "`compactionTarget`: `threshold` converges on the engine's compaction threshold; `budget` (default) only needs to fit the token budget."
+- "`manual`: an operator ran `/compact`. The host also sets `force: true` and `compactionTarget: "threshold"`."

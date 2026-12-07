@@ -26191,3 +26191,11 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 ## r1151A · 前台子代理 API 错误的部分输出语义（来源：`code.claude.com/docs/en/sub-agents`《API errors in subagents》，2026-12-07 r1151A 一手实拉）
 
 `Foreground: if a rate limit, overload, or server error cuts off a subagent that already produced text output, the Agent tool returns that partial output with a note that the subagent was cut off and didn't finish its task. A subagent that produced nothing, or whose only output was tool calls, fails with Agent terminated early due to an API error, followed by the error detail.` / `Background: the subagent is marked failed, and the message Claude receives when it ends names the API error and includes the subagent's last output.` / `If a subagent's report opens with the following line, the subagent finished on a fallback model: ⚠ This agent switched to because its earlier model could not be used.` / `Once the underlying API error clears, ask Claude to retry the task or resume the subagent.`
+
+## r1153B
+
+> 来源：同上《Context engine · How it works》，2026-12-07 r1153B 实拉，逐串命中。
+
+- "Set `info.turnMaintenanceMode: "background"` to run it as deferred work instead of blocking the reply."
+- "Acceptance does not mean cleanup has finished."
+- "The CLI system prompt stays byte-identical across turns, so a per-turn addition does not invalidate the CLI's prompt cache or restart a warm CLI process."
