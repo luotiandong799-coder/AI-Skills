@@ -961,3 +961,10 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **`--permission-prompt-tool <mcp_tool>`**：非交互模式下把审批交给指定 MCP 工具，即"审批也是可编程的一环"，而不是一律 bypass。
 - **判据**：无人值守跑批的最小治理组合 = strict-mcp-config + setting-sources + no-session-persistence + permission-prompt-tool。
 - **提升层**：治理 + 工具。触发词：strict-mcp-config、setting-sources、no-session-persistence、permission-prompt-tool、非交互审批、无人值守。
+## r1161A-1 · agent 级钩子：把护栏绑在"人格"上而不是全局（来源：code.visualstudio.com/docs/copilot/customization/hooks 2026-12 r1161A 实拉；逐串命中 `hooks field in .agent.md frontmatter` / `Agent-scoped hooks only run when that custom agent is active, either selected by the user or invoked as a subagent` / `set chat.useCustomAgentHooks to true` / `run in addition to any workspace or user-level hooks`）
+
+- **作用域**：写在 `.agent.md` frontmatter 的 `hooks` 字段，只有该自定义 agent 被选中或被当作 subagent 调起时才运行——一次性任务的拦截不必污染全局。
+- **叠加不替代**：agent 级钩子与该事件的工作区/用户级钩子**同时运行**，同一工具调用多钩子按最严格决策合并（deny > ask > allow）。
+- **开关**：需 `chat.useCustomAgentHooks: true`（Preview）。
+- **判据**：给"审查型/只读型/发布型"子代理各配自己的 PreToolUse 拦截，比全局装一把大锁误伤少；全局只留真正跨任务的红线。
+- **提升层**：工作流 + 可复用 Skill。触发词：agent-scoped hooks、.agent.md 的 hooks 字段、useCustomAgentHooks、人格级护栏、子代理护栏。

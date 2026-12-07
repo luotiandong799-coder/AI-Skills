@@ -6923,3 +6923,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **monorepo 要开 `chat.useCustomizationsInParentRepositories`** 才能发现父仓的 prompt 文件。
 - **三件套选型**：单任务轻提示 → prompt file；需要固定人格+工具限制+handoffs → custom agent；需要多文件可移植能力（脚本/资源）→ skill。
 - **提升层**：工具 + 可复用 Skill。触发词：.prompt.md、agent ask/agent/plan 字段、argument-hint、tools 决定默认 agent、父仓发现、prompt file vs agent vs skill。
+## r1161A-3 · 钩子命令的跨平台契约：一条主命令 + 三平台覆盖（来源：同上 hooks 页 Hook command properties / OS-specific commands / Hook file locations；逐串命中 `windows` / `linux` / `osx` / `selected based on the extension host platform` / `In remote development scenarios (SSH, Containers, WSL), this might differ from your local operating system` / `cwd` / `Timeout in seconds (default: 30)`）
+
+- **覆盖字段**：`command` 为默认，`windows`/`linux`/`osx` 按平台覆盖，无对应项则回退 `command`；`cwd` 相对仓库根，`env` 追加变量，`timeout` 默认 30 秒。
+- **平台判定看 extension host**：远程 SSH / 容器 / WSL 下判定的是远端平台，可能与本机 OS 不同——在 Windows 上写好的 `windows` 分支进 WSL 不会生效。
+- **加载位置与优先级**：`.github/hooks/*.json`、`.claude/settings.json`、`.claude/settings.local.json`、`~/.copilot/hooks`、插件 `hooks.json`；**工作区优先于用户**，同名事件多文件合并。
+- **来源可裁剪**：`chat.hookFilesLocations` 把某路径设为 `false` 即完全不加载（可用于屏蔽 Claude 格式配置），相对路径与 `~` 路径才生效。
+- **判据**：跨平台仓库别写死 `./scripts/x.sh`；每个 OS 一条覆盖命令，并显式设 `timeout`，否则慢脚本会在 30 秒被切断。
+- **提升层**：工具 + 可复用 Skill。触发词：hook windows/linux/osx 覆盖、extension host 平台、远程容器钩子、hookFilesLocations、hook timeout 30。

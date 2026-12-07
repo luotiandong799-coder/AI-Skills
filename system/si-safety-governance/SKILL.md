@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；
-version: 3.93.0
+version: 3.94.0
 module: SI
 modules: SI,EI
 ---
@@ -564,3 +564,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **`--permission-prompt-tool <mcp_tool>`**：非交互模式下把审批交给指定 MCP 工具，即"审批也是可编程的一环"，而不是一律 bypass。
 - **判据**：无人值守跑批的最小治理组合 = strict-mcp-config + setting-sources + no-session-persistence + permission-prompt-tool。
 - **提升层**：治理 + 工具。触发词：strict-mcp-config、setting-sources、no-session-persistence、permission-prompt-tool、非交互审批、无人值守。
+## r1161A-1 · agent 级钩子：把护栏绑在"人格"上而不是全局（来源：code.visualstudio.com/docs/copilot/customization/hooks 2026-12 r1161A 实拉；逐串命中 `hooks field in .agent.md frontmatter` / `Agent-scoped hooks only run when that custom agent is active, either selected by the user or invoked as a subagent` / `set chat.useCustomAgentHooks to true` / `run in addition to any workspace or user-level hooks`）
+
+- **作用域**：写在 `.agent.md` frontmatter 的 `hooks` 字段，只有该自定义 agent 被选中或被当作 subagent 调起时才运行——一次性任务的拦截不必污染全局。
+- **叠加不替代**：agent 级钩子与该事件的工作区/用户级钩子**同时运行**，同一工具调用多钩子按最严格决策合并（deny > ask > allow）。
+- **开关**：需 `chat.useCustomAgentHooks: true`（Preview）。
+- **判据**：给"审查型/只读型/发布型"子代理各配自己的 PreToolUse 拦截，比全局装一把大锁误伤少；全局只留真正跨任务的红线。
+- **提升层**：工作流 + 可复用 Skill。触发词：agent-scoped hooks、.agent.md 的 hooks 字段、useCustomAgentHooks、人格级护栏、子代理护栏。

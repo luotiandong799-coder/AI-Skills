@@ -26236,3 +26236,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **回显用户消息要双端 stream-json**：`--replay-user-messages` 需同时 `--input-format stream-json` 与 `--output-format stream-json`。
 - **判据**：写管道脚本先定"要不要机器解析"——要就用 json/stream-json + schema 校验；不要就用 text，别混。
 - **提升层**：工具 + 输出校验。触发词：--json-schema、schema 校验输出、include-partial-messages、include-hook-events、replay-user-messages、stream-json 互锁。
+## r1161A-2 · 钩子退出码有第三态：非 0/2 只是警告，拦不住（来源：同上 hooks 页 Exit codes / Choosing how to return data 两节实拉；逐串命中 `0 Success: parse stdout as JSON` / `2 Blocking error: stop processing and show error to model` / `Other Non-blocking warning: show warning to user, continue processing` / `the most restrictive wins`）
+
+- **三档退出码**：`0` 解析 stdout JSON；`2` 阻断并把 **stderr 作为上下文给模型**（不必写 JSON）；**其他任何码 = 非阻断警告，继续执行**。
+- **三种控制面**：退出码 / 顶层 `continue`+`stopReason` / `hookSpecificOutput.permissionDecision`；并存时最严格者胜——`continue:false` 即便同时给 `allow` 也会终止整个会话。
+- **粒度差**：阻断单次工具调用用 `permissionDecision:deny`（会话继续）；停整个 agent 用 `continue:false` + `stopReason`（会展示给用户）。
+- **判据**：脚本异常退出（1/127/超时）会被宿主当"警告"放行；凡"必须拦住"的钩子，成功路径显式 `exit 0`，失败路径显式 `exit 2`，别依赖默认码。
+- **提升层**：工作流 + 输出校验。触发词：hook exit 2、非阻断警告、continue false、stopReason、最严格者胜、permissionDecision。

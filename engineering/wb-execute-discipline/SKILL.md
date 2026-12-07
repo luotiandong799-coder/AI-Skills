@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.447.0
+version: 1.448.0
 agent_created: true
 module: EI
 modules: EI
@@ -580,3 +580,10 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **回显用户消息要双端 stream-json**：`--replay-user-messages` 需同时 `--input-format stream-json` 与 `--output-format stream-json`。
 - **判据**：写管道脚本先定"要不要机器解析"——要就用 json/stream-json + schema 校验；不要就用 text，别混。
 - **提升层**：工具 + 输出校验。触发词：--json-schema、schema 校验输出、include-partial-messages、include-hook-events、replay-user-messages、stream-json 互锁。
+## r1161A-2 · 钩子退出码有第三态：非 0/2 只是警告，拦不住（来源：同上 hooks 页 Exit codes / Choosing how to return data 两节实拉；逐串命中 `0 Success: parse stdout as JSON` / `2 Blocking error: stop processing and show error to model` / `Other Non-blocking warning: show warning to user, continue processing` / `the most restrictive wins`）
+
+- **三档退出码**：`0` 解析 stdout JSON；`2` 阻断并把 **stderr 作为上下文给模型**（不必写 JSON）；**其他任何码 = 非阻断警告，继续执行**。
+- **三种控制面**：退出码 / 顶层 `continue`+`stopReason` / `hookSpecificOutput.permissionDecision`；并存时最严格者胜——`continue:false` 即便同时给 `allow` 也会终止整个会话。
+- **粒度差**：阻断单次工具调用用 `permissionDecision:deny`（会话继续）；停整个 agent 用 `continue:false` + `stopReason`（会展示给用户）。
+- **判据**：脚本异常退出（1/127/超时）会被宿主当"警告"放行；凡"必须拦住"的钩子，成功路径显式 `exit 0`，失败路径显式 `exit 2`，别依赖默认码。
+- **提升层**：工作流 + 输出校验。触发词：hook exit 2、非阻断警告、continue false、stopReason、最严格者胜、permissionDecision。
