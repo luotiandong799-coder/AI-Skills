@@ -469,3 +469,7 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 ## r9001 下沉条目（原文已下沉 references/knowledge-base.md §r9001）
 
 ## r1137B · 一句话需求先扩成可验收 brief（八格）· riskiest first · the moment 当验收锚（来源：100x-engineer-skill 2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1148B · 计划的任务右尺寸（可独立测试且值得一个评审门；配置/脚手架/文档折进交付物）与步骤粒度（一动作一可检查结果）；计划=实施者无法独自决定的那部分决定，比代码长即转录（来源：obra/superpowers《writing-plans》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1148B · spec 只归纳不访谈：六段模板（Problem/Solution/长编号 User Stories/Implementation Decisions/Testing Decisions/Out of Scope）+ 最高缝且缝越少越好（理想 1 个）+ 不写文件路径与代码，除非片段本身就是决策（来源：mattpocock/skills `to-spec` 2026-12-07 实拉）（全文见 references/knowledge-base.md）

@@ -1502,3 +1502,20 @@ spec 的步骤约束不要落在两个极端：**代码写死流程**（控制�
 - **★先做最可能推翻方案的部分（riskiest first）**：第二步就做风险最高的那块，此时还有时间改计划；不要用容易的部分先攒进度。→ 判据：**风险留到后面，等于把"方案可能不成立"这个最贵的信息推到时间耗尽才拿到**。**提升层**：工作流（排程策略）。
 - **★"the moment"是验收锚点，不是文案**：明确用户一试就会想要的那个单一动作（输入一个 ticker，两条线同日起点都为 0%），把它写进 brief 与最终报告；所有验收项围绕它闭合。→ 判据：**没有 moment 的交付只能证明"功能都在"，不能证明"值得用"**；验收锚点必须是可操作的动作，不是形容词。**提升层**：可复用 Skill（验收模板）/ 工作流。
 - 触发词：可验收 brief、goal/rules/riskiest/asks、hard test 先失败、do-not 清单、the moment、riskiest first、1000 字 prompt。
+## r1148B 计划的任务右尺寸与步骤粒度：任务=可独立测试且值得一个评审门的最小单位，步骤=一个动作加一个可检查结果（来源：obra/superpowers《writing-plans》SKILL.md 10,053 字符，2026-12-07 r1148B 一手 raw 实拉）
+
+- **原文事实（任务边界）**：`A task is the smallest unit that carries its own test cycle and is worth a fresh reviewer's gate.` 切分规则：`fold setup, configuration, scaffolding, and documentation steps into the task whose deliverable needs them; split only where a reviewer could meaningfully reject one task while approving its neighbor. Each task ends with an independently testable deliverable.`
+- **原文事实（步骤粒度）**：`Each step is one action with a checkable result`，示例序列=写失败测试 → 跑它确认失败 → 写最小实现 → 跑测试确认通过 → 提交。
+- **原文事实（计划头部）**：`**Spec:** [path to the spec/design doc this plan implements — the plan argues from the spec, so the spec travels with it; executors read both]`；Global Constraints 与 spec 逐字一致、每个任务默认继承。
+- **原文事实（计划的定义）**：`A plan is the set of decisions the implementer cannot make alone. A plan longer than the code it describes has written the code instead.` 反向失败：`Lines that decide nothing ("TBD", "handle edge cases", "add appropriate validation", "write tests for the above", a type or function no task defines)`。
+- **判据**：① 切任务只问一句"评审者能不能拒一个而批准邻居"；能，就切；不能，就并。② 配置/脚手架/文档不单独成任务，折进需要它的交付物。③ 每步必须能被外人检查（跑什么、看到什么算过），否则不是步骤是愿望。④ 计划头必须带 spec 路径与逐字约束，执行者读两件。⑤ 计划里出现"TBD/处理边界/加适当校验"这类空洞行，等于把决策留给了实施者。
+- 提升层：工作流（计划粒度与验收）/ 可复用 Skill（计划模板）。
+
+## r1148B spec 只归纳不访谈：六段模板 + 最高缝、缝越少越好（理想 1 个）+ 不写文件路径与代码（除非片段本身就是决策）（来源：github.com/mattpocock/skills `skills/engineering/to-spec/SKILL.md` 2,911 字符，2026-12-07 r1148B 一手 raw 实拉）
+
+- **原文事实（不访谈）**：`This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.` 前置：用项目领域词汇、尊重该区域的 ADR；frontmatter `disable-model-invocation: true`（只许显式调用）。
+- **原文事实（缝）**：`Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one. Check with the user that these seams match their expectations.`
+- **原文事实（模板六段）**：Problem Statement（用户视角的问题）/ Solution（用户视角的解法）/ User Stories（**极长的编号列表**，格式 `As a <role>, I want a <capability>, so that <benefit>`）/ Implementation Decisions（模块、接口、技术澄清、架构决策、schema、API 契约、交互）/ Testing Decisions（什么算好测试=只测外部行为不测实现细节、测哪些模块、代码库里的先例）/ Out of Scope / Further Notes。
+- **原文事实（决策不写路径与代码）**：`Do NOT include specific file paths or code snippets. They may end up being outdated very quickly.` 例外：`if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it ... Trim to the decision-rich parts, not a working demo.`
+- **判据**：① 分工要清楚——访谈/盘问阶段产出的是"要什么"，to-spec 阶段只做归纳，不再回头问。② 缝（seam）先选既有、再选最高、数量越少越好，理想一个；写完先跟用户核对缝。③ spec 里不写文件路径与可运行代码，只写决策；唯一例外是"片段本身就是决策"（状态机/reducer/schema/type shape），且只留决策密集段。④ User Stories 要长而编号，覆盖所有方面，它是验收面对齐物而不是摘要。
+- 提升层：可复用 Skill（spec 模板）/ 工作流（问题到规格的收敛）。
