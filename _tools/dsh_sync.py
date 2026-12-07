@@ -81,22 +81,25 @@ def sync_agents(check_only=False):
 
 
 def check_inject(check_only=False):
-    """DSH 实际注入保留自有内容，只校验末尾挂有 AGENTS.md 全局指令指针（2026-12-07 用户定）。"""
+    """DSH 注入：AGENTS 规则内联（非指针），校验锚点齐全 + md5 版本一致（2026-12-07 用户定）。"""
     if not os.path.isfile(INJECT):
         return ['[ERR] DSH 注入文件不存在: %s' % INJECT], False
     with open(INJECT, 'r', encoding='utf-8', errors='ignore') as f:
         cur = f.read()
-    need = ['GLOBAL INSTRUCTIONS FILE', 'AGENTS.md', '§0.0', '§0.18', '20%']
+    need = ['GLOBAL RULES — INLINE', '0.0 用户命令最高', '0.11 Personal AI OS',
+            '0.17 三方互通', '0.18 论文', '20% 不合格', '6 证据优先', 'House Rules']
     miss = [k for k in need if k not in cur]
     if not cur.startswith('<|im_start|>system:<project_instructions>'):
         miss.insert(0, '起始包裹头')
     if miss:
         return ['[FAIL] DSH 注入缺: %s' % ', '.join(miss)], False
+    # 版本漂移：AGENTS 改过但注入里的内联段没重生成
+    with open(SRC, 'rb') as f:
+        amd5 = hashlib.md5(f.read()).hexdigest()[:12]
+    if ('md5 ' + amd5) not in cur:
+        return ['[DRIFT] 注入内联段过期：AGENTS md5=%s 不在注入中，需重新生成内联规则段' % amd5], False
     size = len(cur.encode('utf-8'))
-    note = ''
-    if size > 40000:
-        note = '（体积偏大，全文塞入模式已改回指针模式）'
-    return ['[OK] DSH 注入含全局指令指针 (%d B)%s' % (size, note)], True
+    return ['[OK] DSH 注入内联 %d B，锚点 8/8，md5 %s 一致' % (size, amd5)], True
 
 
 def check_members():
@@ -168,7 +171,7 @@ def main():
     sub, ok4 = check_entrypoints()
     lines += ['', '--- 入口接线 ---'] + sub
     sub, ok5 = check_inject(check_only)
-    lines += ['', '--- DSH 实际注入（指针校验） ---'] + sub
+    lines += ['', '--- DSH 注入内联校验 ---'] + sub
 
     skills = scan_skills()
     dup = {k: v for k, v in skills.items() if len(v) > 1}
