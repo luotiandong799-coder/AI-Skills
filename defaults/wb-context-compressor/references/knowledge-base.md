@@ -11493,3 +11493,21 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - `This persistence applies to the skill's instructions, not to its allowed-tools grant. Claude Code does not re-read the skill file on later turns, so write guidance that should apply throughout a task as standing instructions rather than one-time steps.`
 - `When Claude re-invokes a skill whose rendered content is identical to the copy already in context, Claude Code adds a short note that the skill is already loaded rather than a second copy of the content.`
 - `Auto-compaction carries invoked skills forward within a token budget. When the conversation is summarized to free context, Claude Code re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each. Re-attached skills share a combined budget of 25,000 tokens. Claude Code fills this budget starting from the most recently invoked skill, so older skills can be dropped entirely after compaction if you have invoked many in one session.`
+
+## r1150B（OpenClaw《Compaction》`https://docs.openclaw.ai/concepts/compaction`，2026-12-07 实拉，38,254 字符）
+
+原文逐串：
+- `The full conversation stays saved in the session. Compaction only changes what the model sees on later requests.`
+- `Every rule, preference or limit stated in the conversation, with its source.`
+- `Exact identifiers` / `File paths, commands, URLs, IDs, names, numbers and error messages, copied character for character.`
+- `A heading with nothing to record says (none); no heading is dropped. When a later message finishes, changes or cancels something, only the latest state is recorded.`
+- `The request states a budget of 6,000 tokens for the checkpoint. A reply more than half again over that budget is sent back for a rewrite.`
+- `When the session has been compacted before, the previous checkpoint is updated in place: unchanged items are kept word for word, finished items move to Done, new items are added, and when the result would exceed the budget the oldest Done items are removed first.`
+- `Your own messages are kept word for word. The checkpoint cites messages by number instead of paraphrasing them, and OpenClaw places the exact text of each cited message after the line that cites it. Every other message you sent in the compacted part of the conversation follows under Recent messages (verbatim), newest first.`
+- `A very long message (over about 2,000 tokens, such as a pasted document) keeps its opening and a pointer to the full text in the session history, so one paste cannot fill the compacted context again.`
+- `The most recent part of the conversation is not summarized at all. It stays after the checkpoint as it was, at least keepRecentTokens worth (20,000 tokens by default). Tool calls stay together with their results.`
+- `When the agent has the sessions_search and sessions_history tools, the checkpoint ends with a note telling it how to recover exact details from the saved conversation: search the current session with sessions_search, then read around the hit with sessions_history, including tool output. The agent is told not to guess.`
+- `If a reply is missing a heading, cites a message that does not exist, or is far over budget, OpenClaw asks for the checkpoint once more, stating what was wrong.`
+- `If the request fails, the reply is empty, cut off or refused, or the second reply is still missing a heading, OpenClaw makes a separate summary request that carries the full history of the session. The oldest tool results are shortened to placeholders until it fits. This request also gets one rewrite.`
+- `If that also fails, nothing is written: the history stays as it was. Before a model request, the turn continues when it still fits in the context window. When it does not, the turn ends with an error that suggests /new or a model with a larger context window. /compact reports the failure.`
+- `The chat gets a warning: "⚠️ Compaction completed with a degraded summary..." This warning appears even when compaction notices are off.` / `/status shows 🧹 Compactions: <count> · degraded history (details may be lost) until you start a new session.`

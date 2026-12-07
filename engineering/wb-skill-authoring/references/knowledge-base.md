@@ -6815,3 +6815,21 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - `Re-attached skills share a combined budget of 25,000 tokens.`
 - `Claude Code fills this budget starting from the most recently invoked skill, so older skills can be dropped entirely after compaction if you have invoked many in one session.`
 - `Keep the body itself concise. Once a skill loads, its content stays in context across turns, so every line is a recurring token cost.`
+
+## r1150B（Claude Code《Hooks guide》`https://code.claude.com/docs/en/hooks-guide.md`，2026-12-07 实拉，64,887 字符）
+
+原文逐串：
+- `If your hook prints valid JSON, but the decision doesn't take effect and no error appears in the transcript.`
+- `Extra output before the JSON: something else writes to stdout first, usually an unconditional echo in your shell profile, so the output no longer starts with {.`
+- `Hooks run in non-interactive shells, but Git Bash and some configurations, such as BASH_ENV pointing at ~/.bashrc, still source your profile, and anything the profile prints reaches stdout ahead of your hook's JSON:`
+- `Claude Code reads output that doesn't start with { as plain text, so your JSON is ignored. Because the hook exited 0, the transcript shows no error either.`
+- `search the debug log for Hook output does not start with {`
+- `if [[ $- == *i* ]]; then` / `echo "Shell ready"` / `fi`
+- `A field at the wrong level: compare each field's placement against the JSON output format. For example, permissionDecision belongs inside hookSpecificOutput, not at the top level.`
+- `When your hook returns permissionDecision or additionalContext at the top level instead of inside hookSpecificOutput, the JSON still parses, and Claude Code ignores the misplaced fields without reporting an error.`
+- `search the debug log for Hook JSON output had unrecognized keys`
+- `Stop hook hits the block cap` / `If your hook legitimately needs more than eight iterations to converge, raise the cap with CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`
+- `if [ "$(echo "$INPUT" | jq -r '.stop_hook_active')" = "true" ]; then` / `exit 0 # Allow Claude to stop`
+- `Press Ctrl+O to open the transcript view and look for the hook's outcome:`
+- `Blocking error: on most events you see the message that came with the block... On a few events, such as ConfigChange and Elicitation, you see no message.`
+- `Non-blocking error: if you see a PreToolUse: hook failed notice with your hook's stderr under it, your hook didn't stop the call.`

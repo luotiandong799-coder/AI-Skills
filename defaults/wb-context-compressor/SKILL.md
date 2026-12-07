@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.8.0
+version: 4.9.0
 module: CI
 modules: CI
 ---
@@ -5670,3 +5670,20 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★压缩后不是全丢，而是按预算重挂**：自动压缩后，每个技能重挂**最近一次调用**的版本，每个保留**前 5,000 token**，全体共享 **25,000 token** 预算，且**从最近调用的开始填**——技能调得多的长会话，早期技能可能被整份丢掉。
 - **判据**：① 硬规则、判据、禁用清单放在技能正文**前 5,000 token**（后面的部分在压缩后大概率不在了）；② 长任务在阶段边界**重新显式调用**关键技能，别假设它还在上下文里；③ 一次会话里别堆十几个技能——它们互相挤占同一个 25,000 预算。
 - **提升层**：工作流（长任务技能保鲜）/ 模型（上下文预算）。
+
+## r1150B · 压缩检查点是"原地更新的活文档"：6,000 token 预算、自己的话逐字留、完成项进 Done 超限先删最旧、最近 20,000 token 不摘要（来源：OpenClaw《Compaction》`docs.openclaw.ai/concepts/compaction`，2026-12-07 r1150B 一手实拉 38,254 字符；逐串命中 `The request states a budget of 6,000 tokens for the checkpoint` / `A reply more than half again over that budget is sent back for a rewrite` / `the previous checkpoint is updated in place` / `unchanged items are kept word for word, finished items move to Done, new items are added` / `the oldest Done items are removed first` / `Your own messages are kept word for word` / `cites messages by number instead of paraphrasing them` / `at least keepRecentTokens worth (20,000 tokens by default)` / `Tool calls stay together with their results`）（全文见 references/knowledge-base.md）
+
+- **★检查点是状态文档，不是每次重写的新摘要**：会话再次压缩时**原地更新上一份**——未变条目逐字保留、完成项移入 Done、新条目追加；超预算时**先删最旧的 Done 项**。⇒ 判据：压缩要维护"未变/完成/新增"三段，而不是每轮重新概括一遍；重写会丢掉上次已核准的措辞，还会让同一事实在两次摘要里说法不同。
+- **★用户原话逐字保留，其余靠"编号引用 + 原文附在引用行后"**：checkpoint 按消息编号引用而不是转述，每条引用行后面贴该消息原文；压缩段里用户发的其他消息全部进 `Recent messages (verbatim)`，最新在前。⇒ 判据：**结论可以概括，承诺与约束不能**——"用户说要 X"必须能回到原句。
+- **★单条超长消息只留开头 + 指针**：超过约 2,000 token 的单条（如整篇粘贴的文档）保留开头并指向会话历史里的全文，"一次粘贴不能再次撑满压缩后的上下文"。
+- **★最近段整段不摘要**：至少 `keepRecentTokens`（默认 20,000）原样留在 checkpoint 之后，且**工具调用与结果必须成对保留**（拆开就只剩"调了什么"没有"返回什么"）。
+- **★预算与退回是硬数**：checkpoint 预算 6,000 token；回复超过预算 1.5 倍即打回重写。⇒ 写摘要前先分配：状态/约束/标识符/未验证各占多少，超了先删 Done 而不是压缩关键标识符。
+- **提升层**：工作流（长任务状态交接）/ 模型（摘要预算）。
+
+## r1150B-2 · 摘要必须自带"怎么取回原文"的导航，且失败阶梯的终点是"宁可不写"（来源：同上《Recovering older detail / When the checkpoint fails》2026-12-07 实拉；逐串命中 `the checkpoint ends with a note telling it how to recover exact details from the saved conversation` / `search the current session with sessions_search, then read around the hit with sessions_history, including tool output` / `The agent is told not to guess` / `OpenClaw asks for the checkpoint once more, stating what was wrong` / `nothing is written: the history stays as it was` / `the turn ends with an error that suggests /new or a model with a larger context window`）（全文见 references/knowledge-base.md）
+
+- **★压缩产物要带取回路径**：checkpoint 末尾附一段说明，告诉 agent 如何从保存的会话里取回精确细节——先 `sessions_search` 搜当前会话，再用 `sessions_history` 读命中点前后（**含工具输出**），并明确要求"**不要猜**"。⇒ 判据：摘要的职责不是"装下所有细节"，而是"知道细节在哪、怎么去取"；没有取回指令的摘要，模型只能编。
+- **★失败阶梯：一次重写 → 换"全量历史"再摘一次（最旧工具结果缩成占位符）→ 再失败就什么都不写**：缺标题、引用不存在的消息、远超预算 → 打回一次并说明错在哪；请求失败/回复为空/被截断/拒绝，或第二次仍缺标题 → 另起一个带全量历史的摘要请求（同样给一次重写）；**这一层也失败就完全不落盘**，历史保持原样——还装得下就继续跑，装不下才报错并建议 `/new` 或更大窗口的模型。
+- **★降级要三处可见而不是只在日志里**（与 r762C `qualityDegraded` 接缝）：聊天里直接出警告（**即使用户关了压缩提示也出现**）、`/compact` 回执带同样警告、`/status` 持续显示 `degraded history` 直到新会话。
+- **判据**：① 压缩失败时**不要写半份摘要**——半份摘要比不摘要更危险，它会让模型以为"看到的旧信息是全部"；② 摘要末尾必须写清取回工具与"不许猜"；③ 降级提示要出现在用户与 agent 都会看到的位置。
+- **提升层**：工作流（可恢复压缩）/ 工具（检索回原文）。

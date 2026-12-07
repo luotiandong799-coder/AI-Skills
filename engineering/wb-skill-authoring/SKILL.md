@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.436.0
+version: 1.437.0
 module: KI
 modules: KI
 ---
@@ -1372,3 +1372,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★免问不等于一定执行**：auto 模式下分类器仍可拦掉一个在 `allowed-tools` 里的 Bash/PowerShell 命令。⇒ 把 `allowed-tools` 当"减少打扰"而不是"放行保证"。
 - **★供应链面：项目技能可自带大范围授权，且在从未信任过的目录里 `-p` 运行也生效**——clone 一个仓库就跑，等于把仓库作者写的 `allowed-tools` 直接接上你的权限。⇒ 装/跑第三方仓库技能前，`allowed-tools` 必须逐条读（尤其 `Bash(*)`、写文件、网络），按最小权限改；组织侧可用 `allowManagedPermissionRulesOnly` 让项目/个人技能的该字段失效。
 - **提升层**：工具（权限语义）/ 工作流（第三方技能准入审查）。
+
+## r1150B · 钩子"跑了但没生效"的三条静默路径：stdout 不以 `{` 开头、字段放错层级、Stop 钩 8 次阻断上限（来源：Claude Code《Hooks guide·Limitations and troubleshooting》`code.claude.com/docs/en/hooks-guide.md`，2026-12-07 r1150B 一手实拉 64,887 字符；逐串命中 `Claude Code reads output that doesn't start with { as plain text, so your JSON is ignored` / `BASH_ENV pointing at ~/.bashrc` / `Hook output does not start with {` / `permissionDecision belongs inside hookSpecificOutput, not at the top level` / `Hook JSON output had unrecognized keys` / `Stop hook hits the block cap` / `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` / `stop_hook_active`）（全文见 references/knowledge-base.md）
+
+- **★路径一：stdout 前面混进别的输出**——Git Bash 或 `BASH_ENV` 指向 `~/.bashrc` 时，profile 打印的一行会排在 JSON 前面；因为钩子退出码是 0，转录里**不报任何错**，JSON 被当普通文本丢掉。诊断：`claude --debug` 搜 `Hook output does not start with {`；修法：profile 里用 `if [[ $- == *i* ]]` 只在交互 shell 打印。⇒ 判据：**钩子的 stdout 是协议通道**，任何无关 print 都等于让钩子失效。
+- **★路径二：字段放错层级**——`permissionDecision` / `additionalContext` 应放在 `hookSpecificOutput` 内，放顶层 JSON 仍能解析但字段被忽略且不报错。诊断：debug 搜 `Hook JSON output had unrecognized keys`。⇒ 判据：写完钩子必须用 debug 日志确认"字段被识别"，而不是"脚本没报错"。
+- **★路径三：Stop 钩有 8 次阻断上限**——超过后不再阻断（需要更多轮收敛就设 `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`）；钩子内必须先读 `stop_hook_active`，为 true 时 `exit 0` 放行，否则会把"阻止停止"变成死循环。
+- **★验证钩子的三个观察点**：成功看 `systemMessage` 或实际副作用（文件被格式化）、阻断看 transcript 里的 block 文案（`ConfigChange`/`Elicitation` 等少数事件**不显示**阻断消息）、非阻断失败看 `PreToolUse: hook failed` + stderr。
+- **提升层**：工具（钩子输出契约）/ 工作流（钩子验收：debug 日志 + 副作用双证）。
