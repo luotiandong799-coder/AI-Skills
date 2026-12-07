@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.37.0
+version: 1.38.0
 module: SI
 modules: SI
 ---
@@ -426,3 +426,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★失败重试是节点级策略，有硬上限：最多 10 次、间隔最大 5000ms**；异常还可配 Error Handling 走兜底分支。→ 判据：重试上限之内仍失败，说明是确定性错误，继续重试只是拖长工作流。
 - **★危险代码会在保存时被 Cloudflare WAF 拦掉，表现为“存不进去”**，需到浏览器 Network 面板确认是被拦而非编辑器故障。→ 判据：遇到无法保存先看请求是否 403/WAF，别反复改代码。
 - **提升层**：工具（执行面能力边界）/ 工作流（自托管前置与失败分支）。
+
+## r1151B · 注入命令的权限预检有四个例外：auto 模式不中止、bare 仓忽略 allowed-tools、deny/ask 永远中止、fork 带 agent 仍中止（来源：Claude Code《Extend Claude with skills · Permission checks on injected commands》`code.claude.com/docs/en/skills.md` 2026-12-07 r1151B 一手实拉；逐串命中 `Injected commands never prompt for permission while the skill renders` / `A command a deny rule matches aborts the invocation` / `when a command's permission check returns anything other than allow, Claude Code aborts the invocation` / `In auto mode, a command that would otherwise need your approval doesn't abort the invocation` / `The skill loads with an instruction telling Claude to run the command first` / `When the closest repository at or above the working directory looks bare, Claude Code ignores allowed-tools for a Bash command that contains git or that Claude Code can't parse` / `The invocation still aborts in a forked skill that sets agent`）（全文见 references/knowledge-base.md）
+
+- **★渲染期不弹框，只做规则预检**：技能加载时注入命令**从不询问权限**，直接按 permission rules 判定；deny 规则命中 → 中止并报 `Shell command permission check failed`。⇒ 判据：**"我没被弹框"不等于"它没执行"**——注入命令的放行发生在你看不见的地方，只能靠事后读技能正文与 `/status`。
+- **★非 auto 模式下"非 allow 即中止"，auto 模式改成"加载 + 让模型自己跑"**：默认模式下权限检查返回任何非 allow 都中止整次调用；auto 模式下不中止，技能照常加载并在正文里附一条"先运行该命令"的指令，之后那次工具调用走 auto 分类器。⇒ 判据：**auto 模式把"渲染期执行"降级成"模型随后执行"**——危险命令在 auto 下不会被静默跑，但会被塞进上下文诱导模型去跑，风险从"自动执行"变成"提示注入面"。
+- **★`allowed-tools` 有两个失效场景**：deny/ask 规则命中时预批准无效；工作目录向上最近的仓库看起来是 **bare**（`HEAD` 与 `refs`/`commondir` 同级）时，含 `git` 或无法解析的 Bash 命令**直接忽略 `allowed-tools`**。⇒ 落法：在 bare 仓/镜像目录里跑技能前先确认权限，别假设技能自带的 `Bash(git *)` 生效。
+- **★fork 型技能仍会中止**：设了 `agent` 的 fork 技能里，auto 模式的豁免不适用；会话没有对应 shell 工具时同样中止。⇒ 判据：**隔离执行不等于放宽权限**，反而少一层回退。
+- 提升层：工具（权限预检）/ 工作流（装前审查）。

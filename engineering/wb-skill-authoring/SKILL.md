@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.437.0
+version: 1.438.0
 module: KI
 modules: KI
 ---
@@ -1380,3 +1380,22 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★路径三：Stop 钩有 8 次阻断上限**——超过后不再阻断（需要更多轮收敛就设 `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`）；钩子内必须先读 `stop_hook_active`，为 true 时 `exit 0` 放行，否则会把"阻止停止"变成死循环。
 - **★验证钩子的三个观察点**：成功看 `systemMessage` 或实际副作用（文件被格式化）、阻断看 transcript 里的 block 文案（`ConfigChange`/`Elicitation` 等少数事件**不显示**阻断消息）、非阻断失败看 `PreToolUse: hook failed` + stderr。
 - **提升层**：工具（钩子输出契约）/ 工作流（钩子验收：debug 日志 + 副作用双证）。
+
+## r1151B · 参数占位符三态与堆叠上限：缺参时索引留字面、命名变空串，无占位符才追加 ARGUMENTS（来源：Claude Code《Extend Claude with skills · Pass arguments to skills》`code.claude.com/docs/en/skills.md` 2026-12-07 r1151B 一手实拉 110,704 字符；逐串命中 `Arguments are available via the $ARGUMENTS placeholder` / `Claude Code appends ARGUMENTS: to the end of the skill content` / `Indexed placeholder, such as $1: stays as literal text` / `Named placeholder, such as $issue: expands to an empty string` / `Claude Code expands the first skill plus up to five more stacked after it` / `Expansion stops at the first token that isn't an inline user-invocable skill` / `such as /code-review, or one whose arguments may start with another command, such as /loop, expansion ends there`）（全文见 references/knowledge-base.md）
+
+- **★缺参不是报错，是三种不同结果**：正文里没有任何占位符 → 宿主把 `ARGUMENTS: ` 追加到内容末尾；用索引占位 `$1`/`$ARGUMENTS[0]` 而该位没给 → **原样留作字面量** `$1`；用命名占位 `$issue` 而没给 → **展开为空字符串**。⇒ 判据：**要"缺了就别跑"必须自己写校验**——索引型会把 `$1` 当参数喂给模型，命名型会静默变空，两种都不会报错。
+- **★堆叠最多 6 个，且遇到非内联技能就截断**：终端里 `第一技能 + 至多五个` 会被展开；碰到 fork 型技能（如 `/code-review`）或参数可能以命令开头的技能（如 `/loop`）时**就地停止**，该 token 及其后全部成为每个已展开技能的参数文本。⇒ 落法：靠"堆技能"拼流水线不可靠——超过 6 个、或中间夹一个 fork 型，后面的技能根本不会展开；组合流程要写成单个技能或显式编排。
+- 提升层：可复用 Skill（参数契约）/ 工具（调用形态）。
+
+## r1151B-2 · 技能名写在哪决定"执不执行"：行首=直接跑，正文中=只给授权，不带斜杠=只是提及（来源：同上《Where you write the skill's name》；逐串命中 `At the start of your message` / `After plain text, as a separate word with no punctuation attached` / `Nothing runs directly. The name counts as your permission for that message` / `To write about the skill without permitting a run, leave off the slash` / `Claude Code blocks the call`）（全文见 references/knowledge-base.md）
+
+- **★三种写法三种语义**：消息**行首**写 `/deploy staging` → 直接执行；在普通文字**之后**作为独立词写 `/deploy` → **不执行**，只表示"这条消息里你可以用它"，模型自行判断要不要跑；**去掉斜杠**只是提及，不构成授权。⇒ 判据：**"我提了技能名"不等于"我让它跑"**；要确定性执行就把技能名放行首，要只授权不强制就跑在句中，要讨论技能本身就别带斜杠。
+- **★这个授权只对"当条消息"有效**，不是会话级；对 `disable-model-invocation: true` 的技能，句中提及也不会解锁自动执行（必须行首或该字段为假）。⇒ 落法：写操作类技能保持 `disable-model-invocation: true`，把"什么时候跑"完全交给人的行首输入。
+- 提升层：可复用 Skill（触发契约）/ 工作流（人机权限）。
+
+## r1151B-3 · 注入命令失败会中止整次技能调用：一条非零退出=技能内容根本不进上下文，超时与输出上限各有不同收尾（来源：同上《When an injected command fails》+《How injected commands run》；逐串命中 `A failed command aborts the entire skill invocation, not just its own placeholder` / `Claude never sees the skill content for that invocation` / `any non-zero exit code counts as a failure` / `Claude Code treats exit code 1 from search and comparison commands as a normal result` / `Exit codes of 2 or higher fail even for those commands` / `the skill still renders` / `output past the Bash tool's inline ceiling arrives as a file path plus a short preview`）（全文见 references/knowledge-base.md）
+
+- **★失败粒度是"整次调用"，不是"那一行"**：任何一条 `!`cmd`` 非零退出，整个技能调用被中止，模型**看不到这份技能的任何内容**，报错 `Shell command failed for pattern "..."` 并附命令输出。⇒ 判据：**注入命令是硬依赖，不是可选装饰**——取数据的命令要么保证成功，要么显式 `|| true` 兜底；把"可能失败的探测"写进技能正文，会让整个技能随机消失。
+- **★exit 1 有一个窄豁免，exit≥2 没有**：默认 bash 下，搜索/比较类命令（`grep`、`git diff` 等）的 exit 1 视为正常结果并注入输出，exit≥2 仍算失败；PowerShell 的豁免集不同（含 `grep`/`git diff`，**不含 `find`/`diff`**）。⇒ 落法：`grep` 找不到东西是常态，可依赖豁免；`find`/`diff` 非零要自己处理。
+- **★超时与超量不中止，但形态变了**：命令被移到后台时技能仍然渲染，注入文本里报告"已转后台 + 任务名 + 输出文件"；不会被自动转后台的命令到点被杀并中止调用；输出超过内联上限时给的是**文件路径 + 短预览**，不是截断文本。⇒ 判据：技能里出现"输出文件路径"意味着模型只看到预览，需要它读文件才能拿到全量。
+- 提升层：可复用 Skill（注入契约）/ 工作流（失败处理）。
