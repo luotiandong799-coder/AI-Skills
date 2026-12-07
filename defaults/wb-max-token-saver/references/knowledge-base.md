@@ -1384,3 +1384,11 @@ autogen#8328：HeadAndTailChatCompletionContext 在头部删掉一条 tool-call�
 - **★输出上限是四道独立的门，不是"一个 token 上限"**：① 超过 10,000 token 在 transcript 里给警告；② 默认上限 25,000 token（`MAX_MCP_OUTPUT_TOKENS`，但工具自带 `anthropic/maxResultSizeChars` 时按注解走文本阈值）；③ **成功的纯文本结果一旦超过 50,000 字符就落盘**，与 token 数无关、改 token 变量也改不了它；④ HTTP/SSE 单响应超 16 MiB 直接停止读取并判失败、WebSocket 单消息超 16 MiB 断连；⑤ 错误结果超过约 11,000 字符只保留**首 5,000 + 尾 5,000**，中间用"删了多少字符"标记。
 - **判据**：**限流要按计量单位分别设，token 门挡不住字符爆炸**——一个装满短 token 的 JSON 可以在 token 没超时先撞 50k 字符；排障时先问"撞的是哪道门"（token / 字符 / 字节 / 错误文本），再决定是调变量、加注解还是让服务端分页。**提升层**：工具（描述预算）/ 工作流（上限分层）。
 - **判非**：r208C 已落"10k 警告 / 25k 上限 / `maxResultSizeChars` / 落盘替换"主干，本条补**两档描述截断 + 检索词前置 + 50k 字符独立门 + 16MiB 与错误文本掐头留尾**，增量 >40%，合并保留。
+
+## r1147B 摘要走「热请求」：把摘要当成会话的下一次正常请求，命中前缀缓存（来源：OpenClaw《Compaction》"Warm request compaction" 2026-12-07 实拉）
+
+- **原文事实**：「the boundary sends the summary request as the session's next normal request: the same system prompt, tools, request parameters, cache markers and every earlier message, plus one appended user item with the summary instructions」——因为前缀完全一致，提供方直接读自己的 prompt cache，「compaction costs about as much as one cached turn instead of a separate summarizer request」，而且模型看到的是**全史**而不是抽样后的片段。
+- **原文事实·失效条件**：若这次回复调用了工具、撞到输出上限、或没有文本，则什么都不保存，退回有界的客户端摘要器；属于独立 compaction model / 外部引擎 / memory-flush 的回合不使用热请求。
+- **判据**：① 想省钱的摘要不该另起一次干净请求，而应**复用同一前缀**再追加一条指令——省的是缓存命中，不是摘要长度。② 任何破坏前缀的动作（改 system prompt、换工具清单、改参数、换模型）都会让这个优化归零，等同重新全量读一次。③ 热请求失败要能无声退回有界摘要器，不能因为「省钱的路径失败」就把整轮任务挂掉。
+- **边界**：热请求的输入是完整历史，若历史已超模型窗口则根本发不出去——所以热请求只适合「接近但未溢出」的场合，真正溢出仍要前置裁剪。
+- 提升层：工具 / 工作流。
