@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.33.0
+version: 2.34.0
 agent_created: true
 module: OI
 modules: OI
@@ -966,3 +966,14 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★并发上限不是硬墙，有两条绕过路径**：`resume` 一个已完成的子代理**不检查上限**、直接占新槽，能把运行数推过上限；`/subtask` 起的 fork 占槽但**永不被限**。⇒ 落法：算并发预算时给 resume 留余量；批量恢复会瞬间超限，恢复要排队而不是一把全发。
 - **★到限的错误语义是"等"，不是"换写法重试"**：错误文案明确 `do not retry`，槽位回落后再发即可。⇒ 判据：见到 `Concurrent subagent limit reached` 一律退避等待，重试只会放大失败。
 - 提升层：工作流（并发治理）/ 工具（委派上限）。
+
+## r1156B-1 · 子代理的模型选择有三层优先级，且"不能超过主模型成本档"——超配一律回退主模型（来源：code.visualstudio.com/docs/copilot/agents/subagents 2026-12-07 r1156B 一手实拉；逐串命中 `Explicit model parameter` / `Agent-configured model` / `Main model` / `The requested model cannot exceed the cost tier of the main model` / `falls back to the main model`）
+
+- **★三级优先级**：① 主代理调用 `runSubagent` 时**显式传 model**（最高）；② 自定义 agent 的 `.agent.md` frontmatter `model`；③ 主会话模型（兜底）。前两级都可被下一级覆盖，规则单向向下。
+- **★成本天花板**：请求更贵的模型**会被静默降级**回主模型 —— 不是报错，是"你以为用了强模型，其实跑的是主模型"。这条把"成本档"变成权限位：**子代理的能力上限由主代理的成本档决定，不是由你写的 model 字段决定**。
+- **★判据**：编排设计时把"主模型档位"当作预算闸门——想让子代理跑更强模型，必须先把主会话换成该档，否则配置写了也不生效；验收时核对**实际使用的模型**而不是配置文件。**提升层**：工具（模型路由）/ 工作流（成本治理）。
+## r1156B-2 · `agents` 白名单 > 全局禁用：显式列举可覆盖 `disable-model-invocation`，空数组等于彻底禁止派子代理（来源：同上，2026-12-07 r1156B 一手实拉；逐串命中 `Explicitly listing an agent in the agents array overrides disable-model-invocation: true` / `An empty array [] to prevent any subagent use` / `*` / `the TDD agent might select a more generic coding agent`）
+
+- **★三档写法**：`agents: ['Edit','Search']` 只允许列出的；`*` 全放开（默认）；`[]` 一律不许派。**显式列举优先于 `disable-model-invocation: true`**——受保护的 agent 仍可被特定协调者调用，形成"对外禁用、对内授权"。
+- **★为什么必须写白名单**：两个 agent 名字/描述相近时，模型会选到非预期的那个；TDD 场景里它会拿通用 coding agent 去写测试，而不是 Red/Green/Refactor。
+- **★判据**：**编排者（coordinator）自己定义"能派谁"**，而不是全局放开让模型自由选；工作流越固定，白名单写得越窄。**提升层**：工具（调用权限）/ 可复用 Skill（多代理编排）。

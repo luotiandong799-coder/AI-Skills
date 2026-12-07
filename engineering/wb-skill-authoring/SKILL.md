@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.443.0
+version: 1.444.0
 module: KI
 modules: KI
 ---
@@ -1444,3 +1444,8 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★四则**：① **一句一规则**（多条信息就写多句，不写复合句）；② **写 why**——给出理由后模型在边界情况判断更准（例："用 date-fns 不用 moment，因为 moment 已弃用且增大包体"）；③ **正例 + 反例并列**，比抽象规则有效；④ **只写非显然的**——linter/formatter 已强制的不要重复写。
 - **★纠正即资产**：会话里被纠正过一次的写法（如 import 风格），当场用 `/create-instruction` 抽成带 `applyTo` 的规则文件；等价做法是让 agent"从这段对话里抽一条指令"。**一次纠正只留在对话里 = 下次必然复发**。
 - **★判据**：写规则时逐条自检四则；每出现一次"用户纠正"，要么改规则文件、要么承认它不值得固化成规则。**提升层**：可复用 Skill（指令编写）/ 工作流（纠错闭环）。
+## r1156B-3 · 技能目录里"没被引用的文件 = 不存在"：可见性由 SKILL.md 的相对链接决定，不是由文件在不在目录里决定（来源：code.visualstudio.com/docs/copilot/customization/agent-skills 2026-12-07 r1156B 一手实拉；逐串命中 `If a file isn't referenced in the instructions, it won't be loaded` / `Use Markdown link syntax with relative paths` / `Discovery` / `Instructions loading` / `Resource access`）
+
+- **★三级加载**：① Discovery 只读 frontmatter 的 `name` + `description`（决定"要不要用"）；② 命中后把 `SKILL.md` 正文注入上下文；③ 正文里**引用到的**资源文件才按需读，未引用的一律不加载。
+- **★推论**：`examples/`、`scripts/` 里放了文件但正文没写链接 ⇒ 那个文件对 agent 不存在；写了相对链接 `[test template](./test-template.js)` 才算接入。**这是"打包完整"与"实际可用"的差别**。
+- **★判据**：交付技能前做一次"引用对账"——列目录树 vs 列 SKILL.md 内的相对链接，两边不一致就补链接或删文件；同时 `name` 必须等于父目录名，否则静默不加载（无报错）。**提升层**：可复用 Skill（打包校验）/ 工具（加载语义）。

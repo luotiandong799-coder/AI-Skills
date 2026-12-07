@@ -907,3 +907,14 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 **深度与并发**：`By default, a subagent can spawn subagents of its own, up to three layers below the main conversation. At the depth limit, Claude Code withholds the Agent tool from every subagent except a fork` / `A fork at the limit keeps Agent in its inherited tool list, but the tool returns an error instead of spawning.` / `By default, at least 20 subagents can run at once` / `spawning another with the Agent tool fails with Concurrent subagent limit reached, and the error tells Claude not to retry` / `Resuming a subagent that already finished takes a fresh slot without checking the limit, so resumes can push the running count past it.` / `An in-session fork you start with /subtask takes a slot while it runs and is never blocked by the limit.`
 
 **API errors**：`if a rate limit, overload, or server error cuts off a subagent that already produced text output, the Agent tool returns that partial output with a note that the subagent was cut off and didn't finish its task. A subagent that produced nothing, or whose only output was tool calls, fails with Agent terminated early due to an API error` / `⚠ This agent switched to because its earlier model could not be used.` / `ask Claude to retry the task or resume the subagent.`
+
+## r1156B-1 · 子代理的模型选择有三层优先级，且"不能超过主模型成本档"——超配一律回退主模型（来源：code.visualstudio.com/docs/copilot/agents/subagents 2026-12-07 r1156B 一手实拉；逐串命中 `Explicit model parameter` / `Agent-configured model` / `Main model` / `The requested model cannot exceed the cost tier of the main model` / `falls back to the main model`）
+
+- **★三级优先级**：① 主代理调用 `runSubagent` 时**显式传 model**（最高）；② 自定义 agent 的 `.agent.md` frontmatter `model`；③ 主会话模型（兜底）。前两级都可被下一级覆盖，规则单向向下。
+- **★成本天花板**：请求更贵的模型**会被静默降级**回主模型 —— 不是报错，是"你以为用了强模型，其实跑的是主模型"。这条把"成本档"变成权限位：**子代理的能力上限由主代理的成本档决定，不是由你写的 model 字段决定**。
+- **★判据**：编排设计时把"主模型档位"当作预算闸门——想让子代理跑更强模型，必须先把主会话换成该档，否则配置写了也不生效；验收时核对**实际使用的模型**而不是配置文件。**提升层**：工具（模型路由）/ 工作流（成本治理）。
+## r1156B-2 · `agents` 白名单 > 全局禁用：显式列举可覆盖 `disable-model-invocation`，空数组等于彻底禁止派子代理（来源：同上，2026-12-07 r1156B 一手实拉；逐串命中 `Explicitly listing an agent in the agents array overrides disable-model-invocation: true` / `An empty array [] to prevent any subagent use` / `*` / `the TDD agent might select a more generic coding agent`）
+
+- **★三档写法**：`agents: ['Edit','Search']` 只允许列出的；`*` 全放开（默认）；`[]` 一律不许派。**显式列举优先于 `disable-model-invocation: true`**——受保护的 agent 仍可被特定协调者调用，形成"对外禁用、对内授权"。
+- **★为什么必须写白名单**：两个 agent 名字/描述相近时，模型会选到非预期的那个；TDD 场景里它会拿通用 coding agent 去写测试，而不是 Red/Green/Refactor。
+- **★判据**：**编排者（coordinator）自己定义"能派谁"**，而不是全局放开让模型自由选；工作流越固定，白名单写得越窄。**提升层**：工具（调用权限）/ 可复用 Skill（多代理编排）。
