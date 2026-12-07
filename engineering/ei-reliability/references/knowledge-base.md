@@ -1091,3 +1091,15 @@
 - **★待批状态与代码版本必须一起存**：人工审批可能挂很久，期间模型、提示词、工具定义都会变；官方建议在序列化状态旁存一个 agent 定义/SDK 的版本标记，反序列化时按版本路由到匹配的代码路径，避免不兼容。→ 判据：**"能反序列化"不等于"语义还对"**——字段没变但工具签名/提示词变了，恢复出来的 run 会按旧假设继续跑；版本标记是恢复前的第一道闸。**提升层**：工作流（中断恢复）。
 - **★`RunContextWrapper.context` 会被当持久化数据写盘**：放进去的东西会随状态一起走；密钥、令牌除非明确要随状态迁移，否则不要放。→ 判据：**上下文对象不是内存黑board，是会被序列化的载荷**；设计时按"会不会落盘/跨机器"来分层，敏感值走引用而非值。**提升层**：工具（状态设计）。
 - **★恢复要接回同一个 session**：续跑时传同一个 session 实例，或传另一个指向相同 session ID 与同一后端存储的实例，恢复的这一轮才会追加到同一段历史；否则历史分叉。→ 判据：**中断恢复的正确性取决于"历史接得上"**，不只看 run 能不能继续。**提升层**：工作流。
+
+## r1149B（Dify《Loop》`https://docs.dify.ai/en/cloud/use-dify/nodes/loop`，2026-12-07 实拉；页面 lastModified 2026-06-25）
+
+原文逐串：
+- `The Loop node executes repetitive workflows where each cycle builds on the results of the previous one.`
+- `Unlike iteration, which processes array elements independently, loops create progressive workflows that evolve with each repetition.`
+- Loop 侧：`Sequential Processing - Each cycle depends on previous results` / `Progressive Refinement - Outputs improve or evolve over iterations` / `State Management - Variables persist and accumulate across cycles` / `Use Cases - Content refinement, problem solving, quality assurance`
+- Iteration 侧：`Independent Processing - Each item processed separately` / `Parallel Execution - Items can be processed simultaneously` / `Batch Operations - Same operation applied to multiple data points`
+- `Define variables that persist across loop iterations and remain accessible after the loop completes.`
+- 终止三条件：`Loop Termination Condition - Expression that determines when to exit (e.g., quality_score > 0.9)` / `Maximum Loop Count - Safety limit to prevent infinite loops` / `Exit Loop Node - Immediate termination when this node is reached`
+- `The loop terminates when either the termination condition is met, the maximum count is reached, or an Exit Loop node executes. If no conditions are specified, the loop continues until the maximum count.`
+- 进阶例：`num - Counter starting at 0, incrementing each iteration` / `verse - Text variable holding the current poem version` / `If-Else node checks if num > 3 to determine when to exit` / `Exit Loop node terminates after 4 refinement cycles`

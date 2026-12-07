@@ -6766,3 +6766,14 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **paths（逐字）**：`paths No Glob patterns for the files that activate this skill, as a comma-separated string or a YAML list.`
 - **MCP 供技能（逐字）**：`MCP servers can provide skills . Using them requires Claude Code v2.1.331 or later. Claude reads a skill's supporting files from the server as MCP resources .`
 - **判据**：① 描述按"合并 1,536 字符"写，关键用例前置；② 自检断言 name/description 被读到而非文件存在；③ 跨端分发只留六字段；④ 需要隔离上下文用 `context: fork` + 显式 `background: false`；⑤ 按文件类型触发优先用 `paths`，比描述可靠。
+
+## r1149B（Claude Code《Create custom subagents · Auto-compaction`autoCompactWindow`》`https://code.claude.com/docs/en/sub-agents`，2026-12-07 实拉）
+
+原文逐串：
+- `To make one subagent compact earlier than it otherwise would, set autoCompactWindow in its frontmatter to a token count of 100000 or more. Requires Claude Code v2.1.296 or later.`
+- 示例：`autoCompactWindow: 200000`
+- `Write the value as a plain integer such as 200000, because in frontmatter Claude Code reads 200k as 200, which is below the minimum. The subagent still loads and compacts as if the field were absent.`
+- `To check whether Claude Code ignored your value, run claude --debug in your shell and search the debug log for invalid autoCompactWindow.`
+- `If the value is 100000 or more and you still see no change, check for these causes:` / `The value isn't below the auto-compact window the subagent would otherwise inherit`
+- `the subagent uses the lowest of the autoCompactWindow value, the model's context window, and the window the variable sets.`
+- `Before v2.1.312, the field had no effect while the variable set the window.`

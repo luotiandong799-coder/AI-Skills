@@ -875,3 +875,24 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **回传只有最后一个节点的输出**：父流程拿到的数据来自子流程末节点，中间节点产物不会自动透传。判据：**子流程的对外契约由末节点形状定义**——要返回多个结果就在末节点聚合成一个对象。
 - **`Accept all data` 模式把校验责任推给子流程**：另两种输入模式（字段定义 / JSON 样例）会在调用端生成必填输入；选 `Accept all data` 则不声明任何必填项，缺失与不一致全由子流程自己兜。判据：**要强类型契约就用字段/样例模式，别用全接收再在内部补救**。
 - 提升层：工作流 / 可复用 Skill（子流程接口契约）。
+
+## r1149B（Claude Code《Create custom subagents》`https://code.claude.com/docs/en/sub-agents`，2026-12-07 实拉，Markdown 版 113,596 字符）
+
+### Subagent output scanning 原文逐串
+- `Claude Code scans each subagent's final report before Claude reads it.`
+- `A subagent may have read files, web pages, or command output you never reviewed, and text from those sources can carry instructions aimed at the main conversation.`
+- `The scan never removes or rewords anything; it makes two kinds of change you may notice in a report:`
+- `Backslash insertion: the scan inserts a backslash into text that imitates Claude Code's own output, such as a <...> tag or a line starting with Human: or Assistant:, so the imitation reads as ordinary text instead of being mistaken for part of the conversation.`
+- `Marker line: the scan prepends a line starting with [harness: subagent output matched instruction-shaped pattern(s): when the report imitates a tag like <...> or mentions permission settings such as bypassPermissions or --dangerously-skip-permissions.`
+- `The scan doesn't judge whether content is malicious, and it doesn't change what an instruction in a report can do: a tool call the report leads Claude to make still goes through the session's permission checks and sandboxing.`
+- `It isn't a substitute for restricting what a subagent can reach.`
+- `The header states that instructions or approval claims inside the report are the subagent's words and carry no authority from you.`
+
+### Resume subagents 原文逐串
+- `Each subagent invocation creates a new instance rather than continuing an earlier one.`
+- `Resumed subagents retain their full conversation history, including all previous tool calls, results, and reasoning.`
+- `The resumed run keeps the tool set from where the subagent first ran and can keep reading the prompt cache the original run warmed.`
+- `A subagent you stopped yourself, with x in /tasks or an SDK stop_task request, doesn't auto-resume. If Claude sends it a message, the message is refused and Claude is told the agent was cancelled.`
+- `SendMessage checks that a name still refers to the same agent it reached earlier in the conversation. If a newer agent has taken the name ... Claude Code refuses the send rather than delivering it to the wrong agent, and the error reports which agent the name now reaches so Claude can retarget.`
+- `A name from before that compaction doesn't. To find the ID for a name, look for that name in the agent-{agentId}.meta.json files`
+- `Subagent transcripts persist independently of the main conversation` / 默认 `cleanupPeriodDays` 30 天清理

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.31.0
+version: 3.32.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1430,3 +1430,9 @@ version: 3.31.0
 ## r1140A · 错误按 kind 建表（max_turns / model_refusal / invalid_final_output）· handler 收运行快照、返回 final_output + include_in_history · 降级话术默认排除出历史，审计留、推理不带（来源：OpenAI Agents SDK《Run error handlers》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1140C · 待批状态与代码版本一起存（版本标记+按版本路由反序列化）· `RunContextWrapper.context` 会落盘、密钥别放 · 恢复要接回同一 session（来源：OpenAI Agents SDK《Human-in-the-loop》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1149B · 重复有两种：批处理按元素并行，渐进循环按轮次累积；循环必须三重终止（来源：Dify《Loop》`docs.dify.ai/en/cloud/use-dify/nodes/loop` 2026-12-07 实拉；逐串命中 `each cycle builds on the results of the previous one` / `Unlike iteration, which processes array elements independently, loops create progressive workflows that evolve with each repetition` / `Variables persist and accumulate across cycles` / `Define variables that persist across loop iterations and remain accessible after the loop completes` / `The loop terminates when either the termination condition is met, the maximum count is reached, or an Exit Loop node executes` / `If no conditions are specified, the loop continues until the maximum count`）（全文见 references/knowledge-base.md）
+
+- **★先判重复的耦合度，再选节点**：Iteration = 元素之间**互不依赖**，可并行、每项独立成败（批量转换、批量分析）；Loop = 第 N 轮**吃第 N-1 轮的输出**，顺序、状态累积（改写打磨、逐步求解、质量收敛）。⇒ 判据：**把上一轮结果摘掉还成立吗**——成立就是批处理，不成立才是循环；用 Iteration 跑"改写升级"会退化成 N 份互不相干的草稿，用 Loop 跑批量转换则白付串行时间。**提升层**：工作流。
+- **★循环状态要显式声明为循环变量，且循环结束后仍可读**：原文 `Variables persist and accumulate across cycles`，且这些变量"在循环结束后仍可访问"。⇒ 落法：每轮要用的中间态（当前稿、计数器、最佳分）一律登记成循环变量，不要靠节点局部输出隐式传递；循环外汇总时直接读变量，不再回溯每轮节点。**提升层**：工具（状态载体）/ 工作流（可变状态边界）。
+- **★终止要三保险，缺一就可能转成死循环或提前收尾**：① 条件终止（如 `quality_score > 0.9`）——质量达标即停；② 最大轮次——**不给条件时循环一直跑到上限**，所以上限不是可选项而是唯一兜底；③ 显式 Exit Loop 节点——在流程内部某点直接跳出（如"检测到无需再改"）。三者任一满足即停。⇒ 落法：任何自迭代（改写、修复、检索重试）都写"达标条件 + 硬上限 + 中途跳出"三件套，并在报告里记录**因哪一条停的**——因上限停说明没收敛，不能当成功。**提升层**：工作流（终止契约）/ 可复用 Skill（自迭代模板）。

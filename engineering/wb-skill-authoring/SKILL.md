@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.434.0
+version: 1.435.0
 module: KI
 modules: KI
 ---
@@ -1350,3 +1350,9 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★`paths` 是比描述更硬的触发条件**：glob 命中工作文件即激活，触发依据从"语义像不像"变成"手上是不是这类文件"。
 - **★技能来源扩到 MCP**（v2.1.331+）：服务端供技能、支持文件按 MCP resource 读——分发不再只靠本地目录，但读取面与信任面也随之扩大。
 - **提升层**：工具（调用形态）/ 工作流（按对象激活与隔离执行）。
+
+## r1149B · frontmatter 数值字段写错单位会静默降级：`200k` 被读成 200，组件照常加载但按"字段不存在"运行（来源：Claude Code《Create custom subagents·Auto-compaction》`code.claude.com/docs/en/sub-agents` 2026-12-07 实拉；逐串命中 `set autoCompactWindow in its frontmatter to a token count of 100000 or more` / `Claude Code reads 200k as 200, which is below the minimum` / `The subagent still loads and compacts as if the field were absent` / `search the debug log for invalid autoCompactWindow` / `the subagent uses the lowest of the autoCompactWindow value, the model's context window, and the window the variable sets`）（全文见 references/knowledge-base.md）
+
+- **★数值型 frontmatter 只认裸整数，带单位不报错而是被"取数"**：示例里 `autoCompactWindow: 200000` 正确；写 `200k` 会被解析成 `200`，低于最小值 100000，于是**组件照常加载、行为等同没写这个字段**（`as if the field were absent`）。⇒ 落法：所有数值字段（窗口、超时、轮次、预算）写纯数字并在注释里标单位；不要在 frontmatter 里用 `k`/`M`/`s` 后缀。**提升层**：可复用 Skill（字段语法）/ 工具（自检）。
+- **★静默失败要有专用诊断口**：开启 `--debug` 后在调试日志里搜 `invalid autoCompactWindow`，出现即说明该值被判无效；光看"技能/子代理能起来"永远发现不了。⇒ 判据：**"加载成功"不是"配置生效"**——每个数值字段都要有一个可观察的生效证据（日志、计数、回显），否则一律按未生效对待。**提升层**：工具（诊断）/ 工作流（验收）。
+- **★同类阈值叠加取最严，不取最后写的**：字段值、模型窗口、环境变量三者同时存在时，实际用**最低**的那个。⇒ 落法：调阈值前先列出所有会设置同一量的来源，改一个不必然生效；报告里写"最终生效值"而不是"我设的值"。**提升层**：工作流（配置优先级）。
