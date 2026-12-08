@@ -26316,3 +26316,9 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★成本与隐私要明说**：每次复盘是前台 provider 上的一次额外模型运行，可能为查看/编辑技能发多次请求；每次请求都重复会话前缀，通常按 cached-input 价格计费，但**仍会产生费用**；后台复盘与学习会话会把对话内容（含 tool inputs/results）发给配置的模型提供商。→ 判据：**自学习不是免费功能**；对隐私敏感的材料，先确认 provider 与模式，再开自动复盘。
 - **与 r757A/r794C 的边界**：r757A 管"10 次迭代触发、一次只改一处、让位前台、propose 草稿"；r794C 管"30 天归档、skill diet、undo、只在新会话生效"；本节补的是**复盘的请求构造、工具面收缩、归因窗口、私有会话与网关级退避**四个执行面，不重复触发条件与治理规则。
 - **提升层**：模型（共享前缀的复盘上下文）/ 工具（单一可执行工具、不可用错误语义、归因窗口）/ 工作流（网关级限流退避、待审合并、重启清零）/ 可复用 Skill（"后台学习只读上下文 + 单一写入口"）。触发词：skill_workshop、复盘 fork、prompt-cache key、exec is not available、20,000 events、8 MiB、15 分钟退避、pending reviews coalesce、计数器重启清零。
+## r1178A-3 · 模型 stall 的一次性续写（OpenClaw 2026.12.3）
+
+- 原文：`Gives a stalled model one chance to finish its reply from saved tool results without repeating completed actions. A second stall still ends the turn.`
+- 同页还有：`Lets a compatible backup model finish from the existing conversation without repeating commands after a rate limit. If a CLI backup cannot resume, OpenClaw tries the next eligible model.`
+- 判据：恢复只复用已保存的工具结果，不重放已完成动作；只给一次续写，第二次 stall 结束本轮；有副作用工具必须按“已执行”处理。
+- 与 r1177C-3 的边界：r1177C-3 是子代理重启后的父代理对账，本条是同轮模型 stall/限流的续写上限。

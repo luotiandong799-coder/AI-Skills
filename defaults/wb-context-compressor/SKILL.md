@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.27.0
+version: 4.28.0
 module: CI
 modules: CI
 ---
@@ -5844,3 +5844,19 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★默认配置要按"可观测 + 可恢复"读**：`enabled: true`、`keepRecentTokens: 20000`、`timeoutSeconds: 180`（流式输出会重置计时，整个压缩最多十个窗口）、`postIndexSync: "async"`、`notifyUser: false`、`maxActiveTranscriptBytes` 未设、`memoryFlush.enabled: true`、`memoryFlush.softThresholdTokens: 4000`、`forceFlushTranscriptBytes: "2mb"`。→ 判据：**默认静默不等于没有降级**；要把 `notifyUser` 打开才能看到开始/完成，但降级警告不受它控制。
 - **与 r855C 的边界**：r855C 已落地质门三查、截断摘要拒收、溢出 provider 清单、取消/超时语义、字节上限 quarter-cap，本条不重复；新增的是**85% 双阈值、四类触发、九段检查点、6,000 预算、用户原话逐字保留、20k 最近窗口、三级失败阶梯、pruning 与 `--max-lines` 的不可逆分界**。
 - **提升层**：模型（检查点的九段结构与逐字证据）/ 工作流（四类触发、三级失败阶梯、降级可见性、压缩/裁剪分界）/ 工具（`compaction.idle`、`keepRecentTokens`、`--max-lines` 的索引重建与永久删除）/ 可复用 Skill（"压缩失败不写坏摘要""删前先备份""旧检查点原地更新"）。触发词：85% 双阈值、850,000、compaction.idle、Pending asks、Exact identifiers、6,000 token、keepRecentTokens、qualityDegraded、--max-lines、rebuild search indexes。
+## r1178A-1 · 多模态检索的三种模式与模型配对矩阵（来源：docs.dify.ai `cloud/use-dify/knowledge-base/multimodal-retrieval.md` 2,604B，2026-12-08 r1178A 本轮实拉；逐串命中 `Text-to-image search` / `Image-to-image search` / `Image-to-text search` / `vision-capable embedding` / `vision-capable reasoning` / `re-indexes every document` / `Office files: no`）
+
+- **★先分清三种搜索，再选模型**：**文搜图**（文字问题找相关图片）与**图搜图**（拿一张图找相似图）都靠 **vision-capable embedding** 把图变成可比较的向量；**图搜文**（图片找相关文字块）靠 **vision-capable reasoning** 先把图描述成可检索的文字。要三种全通，embedding 与 reasoning 都必须支持视觉；只配一种就有一条路径是断的。
+- **★四种组合的行为矩阵**：
+
+| 模型组合 | 文搜图 | 图搜文 | 图搜图 | 说明 |
+|---|---|---|---|---|
+| embedding + reasoning 都视觉 | 通 | 通（Deep/Research） | 通 | 图被抽取，文字可按外观或 caption 命中；Fast 不走向量图搜文 |
+| 只有 embedding 视觉 | 通 | 不通 | 通 | 图能进向量空间，但没有模型把图译成文字块查询 |
+| 只有 reasoning 视觉 | 仅 caption/alt | 通 | 不通 | 文搜图只能命中图片说明文字；图不能进向量比较 |
+| 两者都不视觉 | 仅 caption/alt | 不通 | 不通 | Markdown/HTML 只留 caption，Office 图内文字不抽，纯图查询失败 |
+
+- **★换模型的重建代价不对称**：换 **embedding** 会重索引每一篇文档并计 token，换完还要对每个含图文档手动点 `Re-index`；换 **reasoning** 不花 token，旧文档继续保留旧模型产物，要按新模型重建同样逐篇 `Re-index`。判据：**“换模型”先问两件事——是否触发全量重算、由谁付 token**；以为换了更强的模型就自动生效，是典型空操作。
+- **★文件类型边界决定“图内文字能不能被检索”**：PDF 图内文字在任一模型接受图片时可读；Word/PPT/Excel 的图内文字**不读**，必须把要检索的内容写进图片周围的正文；Markdown/HTML 的 caption/alt 在任何模型组合下都可搜。判据：**Office 文档里的截图等于不可检索的装饰**——重要信息要另写文字摘要，不能只放在图里。
+- **判据**：先定用户会怎么问图（文搜图 / 图搜文 / 图搜图），再倒推模型组合；只有 caption 的文本检索不是多模态检索。与 §r718C“纯文本只靠 caption、换 vision embedding 要 Re-index”的边界：r718C 管“为什么图会丢”，本条管“三种模式各缺哪个模型、四组合各断哪条路、哪些文件类型根本读不到图内文字”，重叠 <60%。
+- **提升层**：模型（vision embedding 与 vision reasoning 的分工）/ 工具（Re-index 与 token 计费）/ 工作流（按搜索模式选模型、按文件类型补正文）。触发词：多模态检索、文搜图、图搜图、图搜文、vision embedding、vision reasoning、四组合矩阵、Re-index、Office 图内文字不读。

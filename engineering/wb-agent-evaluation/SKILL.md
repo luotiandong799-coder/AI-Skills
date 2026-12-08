@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.195.0
+version: 1.196.0
 module: VI
 modules: VI
 ---
@@ -596,3 +596,14 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **判据**：样例还只是"一两个"时，目测就够，别上打分；涨到"一把"以后再转 metric-based。数据集必须能被工作流**写回**，只读用例表不构成评测回路。
 - **提升层**：工作流（评测回路）/ 可复用 Skill（回归集结构）。
 - **判非**：仓库 r1154C 已立"轻评测/指标评测两段"，本条只补可执行接线契约（一行一跑、接线期限流、多触发合并、写回列），重叠 <60%。
+
+## r1178A-2 · 检索质量闭环：golden questions + bad cases + replay/promote（来源：docs.dify.ai `cloud/use-dify/knowledge-base/test-and-tune.md` 4,581B，2026-12-08 r1178A 本轮实拉；逐串命中 `golden questions` / `bad cases` / `Retrieval miss` / `Low score` / `Replay` / `Promote` / `Draft` / `Stale` / `Paused`）
+
+- **★用用户会问的完整问题测，不用关键词**：Retrieval Test 的输入应是真实用户的完整问法；同一个问题在每一个 retrieval depth 各跑一次，选“最稳定返回正确 chunk”的深度做默认。判据：关键词能命中不代表用户问法能命中；只测关键词是在测索引，不是测检索。
+- **★golden question 必须同时存“问题 + 必须返回的 chunk + 通过口径”**：把返回正确 chunk 的结果存为 golden，勾选必须返回的 chunk；通过口径可选 **all of them**（全部必须返回）或 **any one of them**（任一即可）。可从 Quality 页手加，也可 CSV 导入（≤1MB）。判据：没有 expected chunks 的用例不是 golden，只是普通查询。
+- **★三种 golden 会被评估跳过，先修状态再谈通过率**：`Draft`（还没设 expected chunks）、`Stale`（expected chunk 已不存在，常见于文档重传或同步删段）、`Paused`（expected chunk 所属文档被禁用）；文档重新启用后自动恢复计数。判据：评估结果里“少了一条”先看状态，不要把它当成检索退化。
+- **★bad case 要按病因开药，不是统一调参**：`Retrieval miss`（chunk 根本没回来）→ 先查文档的索引方式是否适合这类内容，再加深 retrieval depth、提高 Top K、降低 score threshold，但要接受噪声变多；`Low score`（回来了但排名低）→ 换 rerank 模型，让同一 chunk 排上去。修完必须 **Replay** 重跑当前设置；正确就补 expected chunk 并 **Promote** 成 golden，不修就 **Ignore** 关闭。判据：miss 是召回问题，low score 是排序问题，调错方向只会把噪声放大。
+- **★上线后 bad case 会自动产生，不能只看测试期列表**：生产 workflow/Agent 检索漏掉库里已有内容时，bad case 会自动进 Quality 列表；上线后仍要定期看，不能把“测试通过”当成“生产不会漏”。
+- **★每次改设置/模型后跑一次 evaluation，只跑 active golden**：按应用实际使用的 retrieval mode 跑；只有每个 active golden question 都找到 expected chunks 才算通过。点 `Passages found` 看具体漏了哪些 chunk；某条从通过变失败，**最近一次改动就是首要嫌疑**，先撤销或按 bad case 修，再重跑。判据：检索回归的单位是“已知必须命中的 chunk 是否仍然命中”，不是“整体感觉答得不错”。
+- **与既有条目的边界**：r718C 只用了 test-and-tune 页的计费与上限信息，未落 golden/bad case 闭环；r1154C 轻评测管通用 LLM 工作流的一行一跑，本条管知识库 chunk 级回归。重叠 <60%。
+- **提升层**：工作流（检索回归闭环：测问法 → 选深度 → 存 golden → 分诊 bad case → replay/promote → 改后重跑）/ 可复用 Skill（golden 与 bad case 协议）。触发词：golden question、bad case、Retrieval miss、Low score、Replay、Promote、Draft、Stale、Paused、Passages found。
