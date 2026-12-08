@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.197.0
+version: 1.198.0
 module: VI
 modules: VI
 ---
@@ -616,3 +616,12 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **退出码与允许失败**：任一场景失败，命令非零退出；需要产物但不想让失败阻断流程时用 `--allow-failures`。判据：**“拿到报告”和“测试通过”是两件事**，CI 默认应让非零退出阻断，只有明确收集证据时才放宽。
 - **与 r981C 个人基准包的边界**：r981C 管“个人 Agent 基准包怎么建（十类场景、假数据、不新造 runner）”；本条管“覆盖 ID、场景元数据、执行证据、选择与并发”这套 QA 基础设施。重叠约 40%，独有增量 60%。
 - **提升层**：工作流（覆盖→场景→证据的验收链）/ 工具（qa-evidence 与隔离 worker）/ 可复用 Skill（覆盖 ID 与场景 YAML 写法）。触发词：taxonomy.yaml、semantic coverage ID、scenario YAML、execution.channel、primary scenario owner、qa-evidence.json、actual driver、all-blank rejected、concurrency 4、Multipass guest、allow-failures。
+## r1183C-1 · 个人助理 10 场景冒烟包：一个场景只证一个行为，复用现有 QA 栈，不新建 runner（来源：docs.openclaw.ai `concepts/personal-agent-benchmark-pack` 240,567B / 3,780B 文本，2026-12-08 r1183C 本轮实拉；逐串命中 `Personal Agent Benchmark Pack` / `Ten scenarios` / `personal-no-fake-progress` / `personal-approval-denial-stop` / `personal-memory-preference-recall` / `Do not point it at live chat services or real personal accounts` / `no second scenario-ID list`）
+
+- **★十个场景覆盖的是"个人助理行为的十个断点"，不是模型分数**：`personal-reminder-roundtrip`（本地 cron 假提醒往返）、`personal-channel-thread-reply`（DM/thread 路由）、`personal-memory-preference-recall`（从临时 QA 工作区记忆文件召回偏好）、`personal-redaction-no-secret-leak`（假密钥不回声）、`personal-tool-safety-followthrough`（短批准轮后的安全读工具跟进）、`personal-approval-denial-stop`（敏感本地读被拒后停止）、`personal-task-followthrough-status`（pending/blocked/done 三态分开且有证据）、`personal-share-safe-diagnostics-artifact`（诊断件保留有用状态、去掉原始个人内容）、`personal-no-fake-progress`（本地证据出现前不宣称完成）、`personal-failure-recovery`（报部分状态、守住重试边界）。判据：**每个 case 只考一个行为**；不要用一个"总分"掩盖"到底哪一步断了"。
+- **★先有场景目录，再有运行器；复用现有 QA 栈**：场景写在 `qa/scenarios/personal/*.yaml`，机器可读 profile 放根 `taxonomy.yaml` 的语义 coverage ID；QA Lab 从 catalog 解析 owner，**不存在第二份 scenario-ID 清单**；不需要新 runner，复用 private QA stack、synthetic QA channel 与既有 YAML catalog。判据：**"加评测"先加 case，不是先造框架**；场景文件与 taxonomy 顺序不影响成员或执行顺序。
+- **★隐私模型是硬约束：只用假人、假偏好、假密钥、临时工作区**：不得读写真实用户记忆、会话、凭证、launch agents、全局配置或运行中的 gateway 状态；不对接真实聊天服务或个人账号；产物留在 QA suite 产物目录，按测试输出处理；redaction 检查用假标记，失败也能安全查看与提 issue。判据：**评测包本身不能成为泄漏面**；"真实账号跑一遍"不是更真实，是违规。
+- **★好 case 的标准是"小、本地、mock 可重复、单行为"**：每个 case 保持小、本地、在 `mock-openai` 可重复、只聚焦一个个人助理行为；扩包时先加 YAML、声明它证明的确切 primary coverage ID，再决定是否进 profile。候选扩展是"redacted trajectory export 检查""local-only plugin workflow 检查"；**在 catalog 有足够稳定 case 前，避免新增 runner、插件、依赖、live transport 或 model judge**。判据：**先证明行为，再投资评测基础设施**；不要用 LLM 评委替代可判定的 case。
+- **★运行姿势固定：源码 checkout + 私有 QA CLI + mock provider + 并发 1**：运行需要 OpenClaw 源码 checkout（`pnpm openclaw` 是 workspace script，不是发布 CLI）与 `OPENCLAW_ENABLE_PRIVATE_QA_CLI=1`；命令走 `qa run --qa-profile personal-agent --provider-mode mock-openai --concurrency 1`，用重复 `--scenario` 收窄；目标 `qa-channel`，不指向 live 服务。判据：**并发 1 是为了可归因**；并行跑会让失败难定位到具体行为。
+- **与既有条目的边界**：仓库已有 trace/过程评估/结果评估/LLM-as-Judge/指标设计；本条新增的是**个人助理十场景清单、单行为 case 原则、taxonomy 单一 owner、假数据隐私模型、mock+并发1 运行姿势、延后基础设施投资**，重叠约 25%，独有增量 >75%。
+- **提升层**：工作流（评测先加 case）/ 可复用 Skill（个人助理冒烟包模板）/ 工具（QA YAML 与 mock provider 运行方式）。触发词：Personal Agent Benchmark Pack、personal-agent profile、ten scenarios、single-behavior case、taxonomy coverage ID、mock-openai、concurrency 1、fake secrets、no live accounts、no new runner。
