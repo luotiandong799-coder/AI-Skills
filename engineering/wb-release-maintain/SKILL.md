@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.182.0
+version: 1.183.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -1632,3 +1632,11 @@ modules: EI
 ## r1136A · 供应商 EOL 三段判据：产品线≠账号体系、停服日≠删除日、结构导出≠可迁移（来源：Pipedream Workflows 停服公告 2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1146B · 插件版本二选一：省略 `version` = 每次 commit 都是新版本（回落 SHA），写了才钉住且 `plugin.json` 压过 marketplace；未知字段只警告、类型错才失败，`--strict` 进 CI（来源：Claude Code《Plugins reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1174B-3 · 导入 ≠ 上线：DSL 更新覆盖草稿（含未发布改动），发布才切换线上；URL/API key 保留（来源：docs.dify.ai/en/cli/create-and-update-apps-from-dsl-files 321,661B，2026-12-08 r1174B 本轮实拉；逐串命中 `Only Workflow and Chatflow apps can be updated from a file` / `Updating keeps the app's web app URL and API keys` / `The import replaces the app's draft, including any changes not yet published` / `The new workflow goes live when you publish`）
+
+- **★更新有类型门槛**：只有 **Workflow / Chatflow** 能从文件更新；其他应用类型只能"从 DSL 文件新建"，不能原地更新。→ 判据：流水线里先判 `mode`，否则会把"不支持更新"当成"导入失败"。
+- **★更新保留身份、覆盖内容**：更新保留应用的 **web app URL 与 API keys**（外部集成不会因换代断），但 import **直接替换当前草稿，包括尚未发布的改动**——本地/暂存区里没发布的修改会被无声覆盖。→ 判据：导入前先导出或快照当前草稿；要留"线上那一版"，必须先发布再导出，不能拿草稿当线上备份。
+- **★导入成功 ≠ 已上线**：新 workflow 只有在 **publish 之后**才生效；发布前线上仍跑旧版。→ 判据：把"导入成功"和"发布生效"拆成两个验收门，中间留验证/回滚窗口。
+- **★应用级操作不吃 PAT**：import / export / check / publish / rollback 必须用登录态；personal access token 不能做这些应用级动作（PAT 只适合跑应用或集成）。→ 判据：CI 里发布应用要用专用账号登录态，不要拿 PAT 硬顶。
+- **提升层**：工作流（导入→验证→发布三段门）/ 可复用 Skill（导入前快照与身份保留检查）。

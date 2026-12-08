@@ -1117,3 +1117,11 @@
 - **★两套时刻表，上限 8 次**：启用 incomplete executions 时为 1、10、10、30、30、30 分钟、3、3 小时；未启用时为 1、2、5、10、60、180、720、1440 分钟。第 8 次后停止重试；启用存储时保留 incomplete execution 等人工处理，未启用则直接放弃。⇒ 判据：**要"不丢"就必须开存储**，否则长时断供（>24h）后任务静默消失；要"快失败"就别开，让上层告警接手。
 - **★退避重跑与正常调度会并行叠加**：默认下一次定时调度照常触发，可能与重跑撞车；开 `sequential processing` 才让后续调度等重跑结束。⇒ 落法：有共享写目标（同一表格/同一订单）时开顺序处理，否则退避重跑和正点任务会互相覆盖。
 **提升层**：工作流（重试时序）/ 工具（调度参数）。
+
+## r1174B-2 · CLI 回执不是"退出码=成败"：stdout 出结果、stderr 出错误、status 三态、退出码七档（来源：docs.dify.ai/en/cli/reference/results-errors-and-exit-codes 305,464B，2026-12-08 r1174B 本轮实拉；逐串命中 `A command's result is always JSON on stdout` / `A run that finished, paused, or was cut off exits 0 all the same` / `A failed run prints its result on stdout like any other run` / `Branch on code`）
+
+- **★两条输出通道分工固定**：命令结果永远是 **stdout 的 JSON**；错误与提示走 **stderr**（重定向到文件/程序时错误变成 JSON；终端里加 `--json` 也变 JSON；notices 始终纯文本）。→ 判据：不要只抓 stdout 就宣布成功，也不要只抓 stderr 就宣布失败——两路都要读。
+- **★run 的终态看 `status`，不看退出码**：`ended` / `suspended` / `incomplete` **都退出 0**；只有 `failed` 退出 1。更反直觉的是 **failed run 仍把结果 JSON 打到 stdout、stderr 为空**，脚本若只读 stderr 会误判"没有任何输出"。→ 判据：先判 `status`，再判退出码；`suspended` 要接 Human Input 表单，`incomplete` 只拿到已到达的部分。
+- **★退出码是分层契约，不是布尔值**：0=成功（含暂停/截断）；1=failed run 或 server/network/keyring/skill/unknown；2=发送前被本地拒绝（未知 flag、缺必填、类型错、config 错）；4=未登录/登录过期/无权限；6=服务端没有该命令或 catalog 不可用；7=限流。分支读 `error.code`，`server_error` 再看 `http_status` / `server.code`，字段级校验读 `details[].field` 与 `flag`。→ 判据：按码分派修复动作，别把所有非 0 都当"重试一下"。
+- **★`incomplete` 是客户端断了、服务端还在跑**：Ctrl+C 截断时结果只含已到达内容；Workflow/Chatflow 仍继续执行，拿 `run_id` 去 `describe run` 看终态或 `stop run` 停止；没有 `run_id` 就到应用的 running runs 列表里找。→ 判据：客户端中断不等于任务终止，必须回服务端核对，否则会重复启动同一条 run。
+- **提升层**：工具（CLI 调用与回执解析）/ 工作流（CI 失败判定与中断恢复）。

@@ -1137,3 +1137,11 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **判据**：密钥的"来源"决定类型与可见性——环境来的必须不可见、不可扩作用域；把环境变量当普通配置导入，等于让密钥以明文进编辑器和导出。
 - **提升层**：工具（秘密注入与存储）/ 工作流（环境与配置分层）。
 - **判非**：仓库已有 SecretRef / 密钥不落盘等条，本条补"导入即降级 + 附加配置不带入 + 每人独立 Secret 命名"，重叠 <50%。
+
+## r1174B-1 · MCP 外部客户端认证与 UI 登录分离：默认 API key 绑定项目所有者，密钥进 args 不进 env（来源：docs.langflow.org/mcp-server 86,738B，2026-12-08 r1174B 本轮实拉；逐串命中 `New projects use API key authentication by default, including when LANGFLOW_AUTO_LOGIN=true` / `Automatic sign-in to the Langflow UI does not authenticate an external MCP client` / `Don't add API keys in the env object` / `registered as tools`）
+
+- **★UI 自动登录 ≠ 外部 MCP 已认证**：1.13.2 起新项目默认 API key 认证，**即使 `LANGFLOW_AUTO_LOGIN=true`**；自动登录只对浏览器 UI 生效，外部 MCP 客户端仍必须带**项目所有者**的 API key。→ 判据：把"我能打开 UI"当成"客户端已认证"是典型配置盲区，认证要按项目、按客户端逐份配置。
+- **★默认会回溯到存量项目，且只有窄例外**：启动时认证设置为 unset/empty 的存量项目获得同一默认；`LANGFLOW_AUTO_LOGIN=false` 时，显式 `None` 也会被改成 API key。唯一保留免认证的例外是 **superuser 且 `LANGFLOW_AUTO_LOGIN` 与 `LANGFLOW_SKIP_AUTH_AUTO_LOGIN` 同时为 true**，而且项目 owner 必须等于 `LANGFLOW_SUPERUSER`；其他用户的项目仍默认 API key。→ 判据：升级后不要假设"以前能连就还能连"，先核对项目认证模式和 owner。
+- **★密钥位置是契约，不是风格**：API key 必须放在 `args` 的三项 `--headers` / `x-api-key` / 值里；`env` 对象只给 **mcp-proxy 进程**用，不能把 key 塞进 `env`。连接成功后，项目里的每个 flow 注册为一个 tool，何时调用与是否授权由客户端决定。→ 判据：配置片段里的认证实参不能省、不能换位；换到 env 等于把凭据交给错误的进程。
+- **★升级后的重连清单**：曾无凭据连接的客户端，要重贴项目 MCP Server 页的新 JSON，或对受支持的本地客户端重跑 Auto install 再重启；Auto install 要求客户端装在本机（它要写客户端配置文件），客户端不受支持/装在远端时只能手工贴 JSON。→ 判据：升级验收要包含"外部客户端重连并成功列出 tools"，而不是只看服务端起来了。
+- **提升层**：工具（MCP 认证配置）/ 工作流（升级后重连验收）。

@@ -3073,3 +3073,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **原文事实（本地 vs 托管生效）**：本地相对路径 marketplace 直接读源文件，**编辑在下次会话开始或 `/reload-plugins` 后生效，不需要改 `version`**；托管安装拿的是插件缓存副本，**必须有新版本才会更新**。
 - **判据**：要么显式 semver 并把它当发布动作，要么接受"每次 commit 即发版"——两者不能混着以为"我改了但用户没收到"；本地调通≠托管用户已更新。多生态共用一份 manifest 时，用 `--strict` 在 CI 里兜住拼写与类型。
 - **提升层**：工具（清单与版本机制）/ 工作流（发布节奏与 CI 门）。
+
+## r1174B-3 · 导入 ≠ 上线：DSL 更新覆盖草稿（含未发布改动），发布才切换线上；URL/API key 保留（来源：docs.dify.ai/en/cli/create-and-update-apps-from-dsl-files 321,661B，2026-12-08 r1174B 本轮实拉；逐串命中 `Only Workflow and Chatflow apps can be updated from a file` / `Updating keeps the app's web app URL and API keys` / `The import replaces the app's draft, including any changes not yet published` / `The new workflow goes live when you publish`）
+
+- **★更新有类型门槛**：只有 **Workflow / Chatflow** 能从文件更新；其他应用类型只能"从 DSL 文件新建"，不能原地更新。→ 判据：流水线里先判 `mode`，否则会把"不支持更新"当成"导入失败"。
+- **★更新保留身份、覆盖内容**：更新保留应用的 **web app URL 与 API keys**（外部集成不会因换代断），但 import **直接替换当前草稿，包括尚未发布的改动**——本地/暂存区里没发布的修改会被无声覆盖。→ 判据：导入前先导出或快照当前草稿；要留"线上那一版"，必须先发布再导出，不能拿草稿当线上备份。
+- **★导入成功 ≠ 已上线**：新 workflow 只有在 **publish 之后**才生效；发布前线上仍跑旧版。→ 判据：把"导入成功"和"发布生效"拆成两个验收门，中间留验证/回滚窗口。
+- **★应用级操作不吃 PAT**：import / export / check / publish / rollback 必须用登录态；personal access token 不能做这些应用级动作（PAT 只适合跑应用或集成）。→ 判据：CI 里发布应用要用专用账号登录态，不要拿 PAT 硬顶。
+- **提升层**：工作流（导入→验证→发布三段门）/ 可复用 Skill（导入前快照与身份保留检查）。

@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.0.0
+version: 4.1.0
 module: SI
 modules: SI,EI
 ---
@@ -480,3 +480,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★绕过手法官方清单（PortSwigger 逐字推论）**：绝对路径直接从根引用（`filename=/etc/passwd`，无需 traversal 序列）；嵌套序列 `....//`/`....\/`（内层被剥离后还原成 `../`，对应非递归剥离）；URL 编码 `%2e%2e%2f` 与双重编码 `%252e%252e%252f`、非标准编码 `..%c0%af`/`..%ef%bc%8f`（对应 superfluous URL-decode）；前缀校验 "start with expected base folder" 可用 `/var/www/images/../../../etc/passwd` 绕过；后缀扩展名校验（须 `.png`）用空字节 `%00` 截断（`../../../etc/passwd%00.png`）。判据：**剥离/trim/首尾校验都是黑名单思维**，编码变形与嵌套能还原；URL 解码要在规范化之前做，不是用字符串匹配删 `../`。
 - **★两层防御 + canonicalize-then-check（官方原文）**：首选 "avoid passing user-supplied input to filesystem APIs altogether"——用 ID 映射/预定义文件名间接引用（下载接口只收 `file_id`，后端查表定位固定目录）；无法避免时两层：① "Validate the user input before processing it. Ideally, compare the user input with a whitelist of permitted values" 否则只许字母数字等允许字符集；② "append the input to the base directory and use a platform filesystem API to canonicalize the path. Verify that the canonicalized path starts with the expected base directory"，官方 Java 范例 `File file = new File(BASE_DIRECTORY, userInput); if (file.getCanonicalPath().startsWith(BASE_DIRECTORY)) {...}`。叠加层=资源放独立分区/最小权限账号兜底、实时监控 `..`/`%2e%2e` 特征、SAST 入 CI。**不防**=只对扩展名/后缀校验、只删一次 `../`、只靠 .htaccess 临时堵（根本是把 .env/.git/应用本体移出公开根目录）；符号链接逃逸需在规范化后仍校验 realpath。与 §r777C（canonicalize-then-check 同原则、场景为归档解压）、§r894A CRLF（同属"写进 header/path 前的中和"）、§r896A 命令注入（同属"数据进解释器语法"）分工不并存。
 - 来源：PortSwigger Web Security Academy《What is path traversal, and how to prevent it?》官方全文 WebFetch 200 逐字（含 6 个 lab 的绕过手法）+ itdef.net 中文词条《路徑遍歷》（CWE-22 引用/白名单与规范化/编码绕过）+ 云哨安全 jcnhome《目录遍历加固》五层防护 + WAFai.cn《路径遍历防御实战》交叉；均 2026-12-08。四态判「增＝加厚现有」；豆包自留地 WB 0 落地。
+
+## r1174B-1 · MCP 外部客户端认证与 UI 登录分离：默认 API key 绑定项目所有者，密钥进 args 不进 env（来源：docs.langflow.org/mcp-server 86,738B，2026-12-08 r1174B 本轮实拉；逐串命中 `New projects use API key authentication by default, including when LANGFLOW_AUTO_LOGIN=true` / `Automatic sign-in to the Langflow UI does not authenticate an external MCP client` / `Don't add API keys in the env object` / `registered as tools`）
+
+- **★UI 自动登录 ≠ 外部 MCP 已认证**：1.13.2 起新项目默认 API key 认证，**即使 `LANGFLOW_AUTO_LOGIN=true`**；自动登录只对浏览器 UI 生效，外部 MCP 客户端仍必须带**项目所有者**的 API key。→ 判据：把"我能打开 UI"当成"客户端已认证"是典型配置盲区，认证要按项目、按客户端逐份配置。
+- **★默认会回溯到存量项目，且只有窄例外**：启动时认证设置为 unset/empty 的存量项目获得同一默认；`LANGFLOW_AUTO_LOGIN=false` 时，显式 `None` 也会被改成 API key。唯一保留免认证的例外是 **superuser 且 `LANGFLOW_AUTO_LOGIN` 与 `LANGFLOW_SKIP_AUTH_AUTO_LOGIN` 同时为 true**，而且项目 owner 必须等于 `LANGFLOW_SUPERUSER`；其他用户的项目仍默认 API key。→ 判据：升级后不要假设"以前能连就还能连"，先核对项目认证模式和 owner。
+- **★密钥位置是契约，不是风格**：API key 必须放在 `args` 的三项 `--headers` / `x-api-key` / 值里；`env` 对象只给 **mcp-proxy 进程**用，不能把 key 塞进 `env`。连接成功后，项目里的每个 flow 注册为一个 tool，何时调用与是否授权由客户端决定。→ 判据：配置片段里的认证实参不能省、不能换位；换到 env 等于把凭据交给错误的进程。
+- **★升级后的重连清单**：曾无凭据连接的客户端，要重贴项目 MCP Server 页的新 JSON，或对受支持的本地客户端重跑 Auto install 再重启；Auto install 要求客户端装在本机（它要写客户端配置文件），客户端不受支持/装在远端时只能手工贴 JSON。→ 判据：升级验收要包含"外部客户端重连并成功列出 tools"，而不是只看服务端起来了。
+- **提升层**：工具（MCP 认证配置）/ 工作流（升级后重连验收）。
