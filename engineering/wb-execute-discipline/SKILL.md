@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.470.0
+version: 1.471.0
 agent_created: true
 module: EI
 modules: EI
@@ -818,3 +818,26 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **与既有条目的边界**：仓库已有 browser target 三层路由、`allowHostControl` 默认阻断、`chrome://settings`/密码管理器仅本人可达、passkey 同步阻塞导致应用冻结；本条新增的是**人工登录优先与锁号风险、owner 凭据可填但不进聊天、无头 passkey 自动 dismiss 与 headed 例外、headless shell 开不出登录窗、shell/full 数据目录不可复用、三处 headless 开关的优先级、切模式保 profile、CLI 与 agent 路由差异**，重叠约 30%，独有增量 >70%。
 - **提升层**：工具（browser profile/headed 切换）/ 工作流（登录交接与风控规避）/ 可复用 Skill（“登录交给人，agent 只做已登录后的动作”）。触发词：manual login、anti-bot lock account、passkey modal dismiss、headed profile security key、headless shell、executablePath、OPENCLAW_BROWSER_HEADLESS、reset-profile、allowHostControl、existing-session。
 
+
+
+## r1186A-1 · 进度卡是整卡替换的持久会话状态：每次写覆盖全部、省略即删除、失败保留旧卡（来源：docs.openclaw.ai `tools/progress-card` 294,995B / sha256 `202907fe5ec0`，2026-12-09 r1186A 本轮 curl 200 实拉；逐串命中 `Each call replaces the whole card` / `Omitting markdown removes the previous note` / `Failed or blocked writes leave the previous plan in place` / `at most 8,192 UTF-8 bytes` / `removes invisible Unicode and bidirectional control characters`）
+
+- **★卡片是“当前真相”不是追加日志**：`progress_card` 每次调用**替换整张卡**，最新一次写即后续读者看到的状态；`plan` 最多 **50 步**，每步 `step` 非空且 ≤512 UTF-8 字节，**最多一个 `in_progress`**；`markdown` 最多 **8,192 UTF-8 字节**。判据：**想“补一条进度”必须重发完整当前状态**，只发增量会把旧卡冲掉。
+- **★省略字段等于删除该字段，不是保留**：省略 `markdown` 会删掉上一条说明；省略 `plan` 会删掉上一份清单（**但不删说明，也不删任务本身未解决的活**）；两部分都空才清卡。成功写返回 `Progress card updated (rev N, x/y done)`；**失败或被阻塞的写保留上一份 plan**，活动中的频道预览保留一条安全失败提示。判据：**“更新后说明没了”是调用方漏传，不是系统丢数据**。
+- **★存储前会剥掉不可见 Unicode 与双向控制字符**：Markdown 与步骤文本入库前统一移除；不要让零宽/双向控制符进入进度卡制造“看起来一样但字节不同”的假差异。判据：**判重与展示都以清洗后的卡为准**。
+- **与既有条目的边界**：仓库已有“整卡替换/归父会话/建卡门槛/50 步/不编百分比”（r721A、r757C），本条新增**省略即删除、失败保留旧卡、字节上限、不可见字符清洗、回执 rev 语义**；重叠约 55%，独有增量 ≥45%。
+- **提升层**：工具（整卡替换与字段语义）/ 工作流（改卡前重读当前卡）/ 可复用 Skill（“进度是状态不是流水”）。
+
+## r1186A-2 · 交回答复时清单没做完，只追加一轮“复核授权”的跟进：不重放、不套娃、有 Goal 就让位（来源：同上；逐串命中 `queues one follow-up turn` / `rechecks the latest user instructions` / `A follow-up turn never queues another one` / `when the session has an active Goal`）
+
+- **★触发条件很窄**：一轮**欠用户可见回复**的聊天，**成功保存了未完成清单**，并且**以正常最终答复结束**——此时运行时才在**同一会话**排**一轮**跟进；它读现有 transcript 与已完成的工具结果，**不重放旧动作、不重启原请求**，开始前**重新核对当前授权**。
+- **★跟进只有一轮，且会被这些情况跳过**：用户先发新消息、停止会话、重置会话、会话有 **active Goal**（Goal 自己的续推拿下一轮）；定时/cron 轮、`openclaw agent`、会话 fork、Talk、子代理运行都不排跟进；**旧卡不会让空闲工作重启**；完成/清空/仅说明的替换不请求跟进。判据：**“它自己又跑了一轮”不是无限自治**，是这一条一次性收尾；不能把它当成后台常驻。
+- **★它只做三件事**：继续**可行且已授权**的活、对账已完成步骤、或**说清具体不能继续的原因**；若上一答复已解释过原因或确实无活可推进，跟进**静默结束**，用户不再收到消息；真做了新事才作为答复后的独立回复出现。判据：**跟进的价值是“收尾或说清阻塞”，不是再发一遍总结**。
+- **提升层**：工作流（答复后一次性收尾）/ 工具（progress_card 与 Goal 的让位关系）/ 可复用 Skill（“不套娃的跟进”）。
+
+## r1186A-3 · 暂停不是完成：用纯说明卡保留未完成工作、阻塞方与恢复条件，绝不把阻塞步骤标完成（来源：同上；逐串命中 `replace the checklist with a Markdown-only card` / `Keep the unfinished work, blocker, responsible owner, and resume condition visible` / `Do not mark blocked steps completed` / `A note-only replacement does not request a follow-up`）
+
+- **★没有可授权的下一步时，换“纯说明卡”而不是勾完成**：因**明确暂停、待审批或外部依赖**卡住时，把清单替换成**只含 Markdown 的卡**，写清**未完成的工作、阻塞点、责任方、恢复条件**；**不得把被阻塞步骤标 `completed`，也不得暗示请求已结束**。判据：**“做不了”要显示成阻塞，不是绿色对勾**。
+- **★纯说明替换不触发跟进；之后重存未完成清单可以再触发一次**：`plan` 省略会移除清单但**保留说明与未解决的活**；仅说明的替换**不请求跟进**；在后续普通轮里**重新保存未完成清单**可以再次请求跟进，**即使同一个阻塞仍在**；只有授权工作能继续时才恢复清单，其余未解决依赖留在说明里。判据：**暂停期间不追着模型空转，恢复推进时再挂清单**。
+- **★清卡与“只是隐藏”要分开**：`progress_card` 两字段皆空才清；Control UI 的 `Dismiss progress card` **只在该聊天窗隐藏**，不写 Gateway、不改其他客户端、不动运行；`/reset`（非 soft）或 `sessions.reset` 会随重置边界清卡，重置前的写入不能把它恢复。判据：**“我这儿看不见了”不等于“对所有人都清了”**。
+- **提升层**：工作流（暂停/恢复的卡片表达）/ 工具（清卡 vs 隐藏 vs 重置）/ 可复用 Skill（“阻塞有主、恢复有条件”）。
