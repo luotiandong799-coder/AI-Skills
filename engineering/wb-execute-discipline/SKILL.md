@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.468.0
+version: 1.469.0
 agent_created: true
 module: EI
 modules: EI
@@ -757,6 +757,25 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★计费按调用计，沙箱省事不等于省钱**：xAI 收 **$5 / 1,000 tool calls**，另加模型输入输出 token。判据：**批量小算术不要一次次打远端**；能一次任务算完就一次，能本地算就用本地。
 - **与既有条目的边界**：仓库已有 `group:runtime` 含 `code_execution`、动态工具超时层级、以及“代码执行默认容器隔离”的通用条；本条新增的是**远端沙箱的能力边界、单参数任务契约、三道可用性门、结构化缺凭据错误、按调用计费**，重叠约 25%，独有增量 >75%。
 - **提升层**：工具（code_execution 路由与契约）/ 工作流（先搜后算、单任务内联）/ 可复用 Skill（“远端算、本地读，两边不混”）。触发词：code_execution、xAI Responses、grok-4.7、no access to local files、ephemeral analysis、single task parameter、missing_xai_api_key、$5 per 1,000、cross-provider enabled。
+
+## r1185B-1 · 在场不是活跃：在线含闲置标签页、心跳时间不是用户活动时间、缺失活动是 null 而非“不在”（来源：docs.openclaw.ai `concepts/presence` 290,053B / sha256 `626540cb09fc`，2026-12-09 r1185B 本轮 curl 200 实拉；逐串命中 `Online means connected, including idle tabs` / `ts` / `This is not a user-activity timestamp` / `Missing activity is null, not evidence that someone is inactive` / `This is live presence, not retained activity history`）
+
+- **★`online` 的语义是“连接着”，不是“在操作”**：在线包含**闲置标签页**；`ts` 是最后一次 presence 更新的时间戳（含心跳更新），**不是用户活动时间**；`lastActivityAt` 是当前连续在线期内**最近一次被接受的交互**，**观察不到时直接缺失**。判据：**“显示在线”只能推出“连接还在”**，推不出“人坐在电脑前”。
+- **★缺失要有专门语义：activity 为 null 不等于不活跃，断开不等于“上次用的是这台”**：missing activity 明写 `not evidence that someone is inactive`；presence 是**实时快照，不保留活动历史**——断开的设备与旧 Gateway 进程都不能证明“最后一次使用的是哪台机器”。判据：**回答“他最近在用什么”必须说“当前快照看不到历史”**，不能拿空值倒推。
+- **提升层**：模型（在线/活跃/历史三件事分开）/ 可复用 Skill（“缺失≠否定”的在场表述）。
+
+## r1185B-2 · 浏览器客户端不等于一台物理电脑：同名同 IP 永远不能建立绑定，未认证设备只能单列（来源：同上 `concepts/presence`；逐串命中 `A browser client does not necessarily identify a physical computer` / `matching names or IP addresses never establish that association` / `Devices without an authenticated person association remain separate` / `one row per connection`）
+
+- **★客户端行与“人”不是一对一**：用户 WebSocket 每个连接一行（两个标签页看不同会话不会互相覆盖），person 维度再做聚合；**浏览器客户端不一定能对应到一台物理电脑**，**名字相同或 IP 相同永远不能建立这种关联**。判据：**“同一个 IP/同一个 host 名”只能证明网络或命名相似，不能证明同一台机器**。
+- **★没有认证人员关联的设备必须单列，不能硬塞给某个人**：这类共享或未识别机器要用 `list` 带 devices 单独看；`watchedSessions` 只是客户端声明“正在看哪些会话”，**且按接收方可见性单独过滤，隐藏/缺失的会话整条省略、不给计数**；**消息订阅本身不声明查看者在场**。判据：**“他在看这个会话”与“他在线”是两条独立证据**。
+- **提升层**：工作流（人员/连接/设备三层归属）/ 工具（person 聚合 vs 连接行 vs 设备单列）/ 可复用 Skill（“同 IP 不等于同机”）。
+
+## r1185B-3 · 位置是“粗粒度 IP 地理”不是 GPS：缺失与提供商不可用要分开、时区自报、IP 可能只是 VPN 出口（来源：同上 `concepts/presence`；逐串命中 `coarse IP geography with source attribution` / `Missing results and an unavailable provider are distinct` / `Time zones remain client-reported` / `IP geography may describe a VPN or network exit` / `Presence never requests GPS`）
+
+- **★位置三源要分开记**：`location` 懒加载既有 geolocation 插件，返回**带来源归属的粗粒度 IP 地理**；`timeZone` 是**客户端自报的 IANA 时区**（loopback、隧道、CGNAT 下仍可能有用）；`network` 最多给观察到的连接 IP。判据：**“城市”是 IP 推断，“时区”是客户端声明**，两者冲突时不要说谁一定对。
+- **★两种“没有”不是一种**：**查不到结果**与**提供商不可用**是不同状态，必须分别说；`location` **从不请求 GPS、也不改设备权限**；IP 地理**可能描述的是 VPN 或网络出口**。判据：**把 IP 城市当用户真实位置、或把缺结果当“不愿提供”都是越权推断**。
+- **提升层**：模型（位置证据分级）/ 工作流（三源分开查询与表述）/ 可复用 Skill（“粗粒度 IP≠GPS，缺失≠拒绝”）。
+
 
 ## r1185A-4 · 会话搬进项目是“根切换”不是复制：只能搬一次、搬完旧文件留在原工作区、有后台活就整体拒绝（来源：docs.openclaw.ai `tools/session-project` 236,852B / sha256 `0282b9d00752`，2026-12-09 r1185A 本轮 curl 200 实拉；逐串命中 `The conversation keeps its key, transcript, model and permissions` / `A conversation moves only once` / `Files from before the move stay in the original workspace` / `Running background exec, unfinished children, an open terminal or another run of the conversation refuse the move`）
 
