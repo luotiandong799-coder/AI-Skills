@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.472.0
+version: 1.473.0
 agent_created: true
 module: EI
 modules: EI
@@ -848,3 +848,15 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★整数/数值边界要保留为注释，不能为了省字符把边界删掉**：**输入提示保留整数与数值边界作为注释**，形如 `offset?: number /* integer, >= 1 */`。→ 判据：**边界是防错信息，不是装饰**；删掉边界省不了几个字符，却会让模型反复用 0 或负数撞校验。
 - **★核心文件与 Shell 工具签名固定排最前，目录增长不得把它们挤出索引；索引跟稳定前缀，目录变化不改写 `exec` schema**：**核心文件与 shell 工具签名始终排在有界索引最前**，随后才是**声明了输出提示的工具**，这样**目录增长不会藏掉它们的入参名**；**索引跟随稳定 prompt 前缀**，**catalog 变化不改写 `exec` schema**。→ 判据：**缓存稳定与核心工具可见性是硬约束**；为多塞几个新工具而重排前缀，会把省下的 token 又赔进缓存未命中。
 - **提升层**：模型（提示串的注意力预算）/ 工具（工具目录压缩与校验契约）/ 可复用 Skill（“必填先保”的压缩顺序）。触发词：300 characters、required arguments first、integer bounds as comments、nested optional elided、`...` omitted、core file and shell signatures first、stable prompt prefix、exec schema unchanged。
+
+
+## r1187C-2 · `apply_patch` 的路径与目标规则：新增/移动要求目标不存在，替换要先删；工作区边界有四层且互不联动（来源：docs.openclaw.ai `tools/apply-patch` 243,289B，2026-12-09 r1187C 本轮 curl 200 实拉全文；逐串命中 `require the destination path to be absent` / `delete it earlier in the same patch` / `Adds and moves to new files reject aliased parents` / `deleting a final symlink removes the link itself` / `A move through an alias to the same file applies the update in place` / `Setting tools.exec.mode: full does not lift the apply_patch workspace boundary` / `clearing one setting can leave the other in force` / `read-only omits the tool`）
+
+- **★`*** Add File:` 与非自身 `*** Move to:` 要求目标路径不存在；要故意替换，必须在同一 patch 里先 `*** Delete File:` 再新增/移动**：原文 `*** Add File: and a non-self *** Move to: require the destination path to be absent. To intentionally replace a path, delete it earlier in the same patch before adding or moving the replacement.` 判据：**“覆盖”不是 add 的隐式行为**——同一 patch 内的显式 delete 才是替换意图；否则工具应拒绝，避免把旧文件静默盖掉。
+- **★别名路径的四种行为要分开：工作区内更新可沿目录别名；新增/移动到新文件拒绝别名父目录；删除最终符号链接只删链接本身；经别名移动到同一文件则原地更新**：原文 `updates can follow directory aliases that stay inside the workspace. Adds and moves to new files reject aliased parents; deleting a final symlink removes the link itself. A move through an alias to the same file applies the update in place.` 判据：**“同一个文件”要靠真实身份判定**——按路径字符串判会把别名当新文件，从而误建副本或误删链接。
+- **★路径写法有歧义：`./~/file` 是字面 `~` 目录内的文件，`~/file` 才保留 home 展开**：原文 `Use ./~/file for a file inside a literal ~ directory; ~/file retains its home-directory meaning.` 判据：**用户目录名恰好叫 `~` 时必须显式 `./`**，否则会写到 home 而不是项目内。
+- **★工作区边界有四层，互不联动：`tools.exec.applyPatch.workspaceOnly` 只管 apply_patch 且 host 执行默认 false；`tools.exec.mode: "full"` 不解开它；`tools.fs.workspaceOnly` 独立contain；显式会话权限模式覆盖前两者（full 解除、guarded/workspace 收紧、read-only 直接不给工具）**：原文 `This setting is independent of tools.exec.mode. Setting tools.exec.mode: "full" does not lift the apply_patch workspace boundary.` / `tools.fs.workspaceOnly contains apply_patch independently, so clearing one setting can leave the other in force.` / `full removes their containment, guarded and workspace contain apply_patch, and read-only omits the tool.` 判据：**“我关了 workspaceOnly”不等于“全开”**——还有 `tools.fs.workspaceOnly`、会话模式、required roots、沙箱四道；排查越界要逐层看。
+- **★required workspace roots 与沙箱边界在任何模式下都权威；会话记录根与 required root 不能靠改 `cwd` 扩大；被拒时日志要点名责任层（配置/会话策略/worker 默认/required root）**：原文 `Required workspace roots and sandbox restrictions still apply in full mode.` 与 `changing cwd does not widen a session's recorded root or a required root.` 判据：**“换个目录再跑”不是授权**——根是会话/配置记录的，不是当前工作目录推断的。
+- **★两种特殊运行要单独记账：memory-flush 只暴露 `read` 与 append-only `write`，即使 `full` 也没有 `apply_patch`；`worker-turn` 忽略两项配置、无权限模式时只要工具可用就收紧、显式 `full` 才解除；`remote-exec` 跟随本地 agent 的文件工具策略**：原文 `Memory-flush runs expose only read and append-only write, so apply_patch is unavailable even in full mode.` / `Runs whose entire agent executes on a worker (worker-turn) ignore both configuration settings.` 判据：**“同一套配置”在不同运行形态下不等于同一权限面**——memory-flush 与 worker-turn 要按运行形态单独验。
+- **与既有条目的边界**：仓库已有 apply_patch 只读会话省略工具、审批内容哈希、workspaceOnly 等散条；本条新增的是**目标必须不存在/同 patch 先删、别名四行为、`./~/` 字面语义、四层边界互不联动、required root 与 cwd 分离、memory-flush/worker-turn/remote-exec 三形态**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（补丁目标与路径解析）/ 工作流（替换先删、越界逐层排查）/ 可复用 Skill（“add 不覆盖；别名看真身；根不由 cwd 决定”）。

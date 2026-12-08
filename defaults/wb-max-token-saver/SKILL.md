@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.183.0
+version: 1.184.0
 module: CI
 modules: CI
 ---
@@ -789,3 +789,16 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★工具族按整组显隐，不能只露一部分；轮询工具的重复豁免挂在 `dispatch_action` 上**：**一个工具族要么整组可见、要么整组延迟**——**委派族（`sessions_spawn` / `subagents` / `agents_wait`）只能一起出现**，避免模型以为能力缺了一半；**轮询类工具保持延迟**，**`dispatch_action` 携带它们的 repeat exemption**，所以通过它轮询**不会被误判为重复调用**；**`progress_card` 这类常驻卡在默认 runner 首请求里直接带完整 schema**。→ 判据：**半个工具族比没有更坏**；轮询要走 dispatch，别直接反复调原工具。
 - **★把技能名当工具 ID 调用时，错误要指回技能完整说明，不许把模型带进工具搜索**：**若模型把已准入的技能名误当工具 ID**，**错误要指回该技能的完整说明**，而不是让模型再去 tool search 里绕一圈。→ 判据：**错误路由要指向正确入口**；指错入口会让模型在错误的目录里反复找。
 - **提升层**：工具（参数校验错误的可修复性）/ 模型（少一轮猜参数）/ 工作流（工具族与轮询的调用路径）/ 可复用 Skill（“错误即修复指令”的接口验收）。触发词：rejected field、received type、8,192 characters、expected input signature、short scalar preview、registered secrets redacted、tool family as one unit、repeat exemption、skill name mistaken for tool ID、MCP no coercion。
+
+
+## r1187C-3 · 聊天流式不是 token delta：块流与预览流两层、75ms 合并、`text_end`/`message_end` 两种断点，未定尾只能在“尾”等（来源：docs.openclaw.ai `concepts/streaming` 330,860B，2026-12-09 r1187C 本轮 curl 200 实拉全文；逐串命中 `there is no true token-delta streaming to channel messages` / `75 ms cadence` / `blockStreamingBreak` / `message_end` / `splits on blank lines (paragraph boundaries), not every newline` / `Only that pending tail waits` / `does not reclassify earlier text as commentary` / `from the assistant text after the last tool call`）
+
+- **★通道消息没有真 token-delta：只有“块流”（完成块当普通消息发）与“预览流”（临时预览消息的 send+edit/append）两层；快速 delta 在预览回调与 worker 快照前按 75ms 合并，边界与最终结算会 flush 待发文本**：原文 `OpenClaw has two independent streaming layers, and there is no true token-delta streaming to channel messages.` 与 `Rapid provider deltas are coalesced before channel preview callbacks and worker preview snapshots, with a 75 ms cadence.` 判据：**“看起来像打字机”不等于“逐 token 发消息”**——渠道侧是块/预览，别按 token 级延迟做验收。
+- **★块断点二选一：`text_end` 一有块就发、每个 text_end flush；`message_end` 等整条消息完再 flush，但缓冲超过 `maxChars` 仍会切多块**：原文 `message_end: wait until the assistant message finishes, then flush buffered output. Still uses the chunker if the buffered text exceeds maxChars, so it can emit multiple chunks at the end.` 判据：**“等整条”不是“一定只发一条”**——上限仍然生效，大回复在末尾也会被切成多块。
+- **★`chunkMode: "newline"` 按空行（段落边界）切，不是每个换行都切；超限后才回退按长度切**：原文 `streaming.chunkMode: "newline" splits on blank lines (paragraph boundaries), not every newline, before falling back to length chunking once the text exceeds the limit.` 判据：**按行切会切碎列表项与代码块**——段落边界优先，长度只是兜底。
+- **★只让“未定的尾”等：最终答案块在尾部工具语法或 Markdown 归属仍歧义时等待；识别出的工具调用隐藏，字面示例与未完成文本在 text end 释放；普通正文与 fenced 示例继续流**：原文 `Final-answer blocks wait while trailing tool syntax or Markdown ownership is still ambiguous. Recognized calls are hidden; literal examples and unfinished text are released when the text ends.` 与 `Only that pending tail waits: ordinary prose and fenced examples keep streaming.` 判据：**不要为了防半截工具调用而冻结整段输出**——只冻结可能被语法改写的那一截尾部。
+- **★没有声明 text phase 的 provider（普通 Chat Completions、原生 Ollama）：可见文本边到边流，后续工具调用或 reasoning 续写不会把前面的文本追溯改判为 commentary；最终回复在 turn 末从“最后一次工具调用之后的助手文本”里选，但已展示在 live surface/预览里的文本不会被撤回**：原文 `A later tool call or reasoning continuation does not reclassify earlier text as commentary.` 与 `channels with block streaming off select their final text reply at turn end from the assistant text after the last tool call ... This selection does not retract text already shown in a live surface or channel preview.` 判据：**“最终回复”是事后选择，不是对已发内容的重写权**——已展示的不能靠“我改判了”收回。
+- **★成功结算的工具批若有意结束 turn，未分相的旁白仍算回复；不要用“缺答案”错误替代它，也不要再要一次模型响应；等子代理是另一回事，早先的工具旁白留在 transcript，但 Signal 这类不展示 commentary 的渠道不会把它当最终回复发**：原文 `If a successfully settled tool batch intentionally ends the turn, any unphased narration remains the reply. OpenClaw does not replace that narration with a missing-answer error or require another model response.` 判据：**“没有最终答案块”不等于“回答失败”**——旁白就是回复；只有等待子代理才需要另一条明确的等待/最终答案。
+- **★空白或不可见格式字符组成的回复要保持空，即使该字符跨 provider 块被切开**：原文 `Answers containing only whitespace or invisible formatting characters stay empty, including when a character is split across provider chunks.` 判据：**空回复判定要在拼接后做**——按块判会把跨块拼出的不可见字符漏成“有内容”。
+- **与既有条目的边界**：仓库已有进度播报、流式工具参数、压缩窗口等条；本条新增的是**两层流与 75ms 合并、text_end/message_end 断点、newline 按空行、只冻结未定尾、无 text phase 不改判、最终回复不撤回已展示、结算工具批旁白即回复、跨块空白判空**，重叠约 25%，独有增量 >70%。
+- **提升层**：模型（文本阶段语义）/ 工具（块流与预览流参数）/ 工作流（断点选择与最终回复选择）/ 可复用 Skill（“只等未定尾；最终回复不是撤回权”）。
