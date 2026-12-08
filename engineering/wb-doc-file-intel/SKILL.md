@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 module: KI
 modules: KI
@@ -92,3 +92,11 @@ modules: KI
 7. **★临时目录不是存储**：Pipedream `/tmp` 2GB、执行环境约 10 分钟无事件即销毁、文件"可能残留也可能不在"。判据：**跨步骤传文件要落对象存储或 File Store**，把 `/tmp` 当工作区会在高峰期随机读不到文件。
 - **提升层**：工具（解析器选型与开关）/ 工作流（抽取前后两道数量与质量门）。
 - 与 §输出前检查 分工：那条讲"交付前看完整性"，本条讲**管道内哪一步会静默丢内容**，以及可机检的计数器。
+
+## r1186C-1 · PDF 抽取回退按“页”配图：<200 字符的页才渲染，4,000,000 像素总预算按剩余页比例分，原生模式不支持 pages/password（来源：OpenClaw 官方《PDF tool》`docs.openclaw.ai/tools/pdf` 265,928 B / `432638e5065832`，2026-12-09 r1186C 本轮实拉；逐串命中 `fewer than 200 characters of extracted text` / `4,000,000 pixels total` / `allocated proportionally per remaining page, not per page` / `A text-rich page does not suppress image fallback for other selected pages` / `pages is not supported with native PDF providers` / `password is not supported with native PDF providers`）
+
+- **★配图按页判定，不是按整份判定**：抽取回退模式下，**每个选中页单独看抽出的字符数，少于 200 字符才把该页渲染成 PNG**；**某页文字够多，不会阻止其他页继续走图像回退**。→ 判据：**用整份平均字符数决定“要不要 OCR”会漏掉夹在中间的扫描页**；正确粒度是逐页计数。
+- **★4,000,000 像素是全局共享预算，按“剩余待渲染页”比例分，不是每页 4M**：渲染预算**在所有需要图像的页之间共享**，**按剩余页比例分配**（不是每页各给一份）；已经文字充足的页**直接跳过渲染**。→ 判据：**页数越多，单页分到的像素越少**；先算剩余页再定清晰度，别假设每页都能拿满预算。
+- **★原生模式与回退模式的参数支持不同：Anthropic/Google 原生 PDF 直接吃字节，不支持 `pages` 与 `password`，传了直接抛错**：原生模式把原始 PDF 字节作为 document/inline-PDF 发给 provider；**`pages` 会抛 `pages is not supported with native PDF providers`**，**`password` 会抛 `password is not supported with native PDF providers`**；**加密 PDF 必须显式选非原生模型**。回退模式用 `clawpdf`（PDFium WebAssembly）抽取，**默认最多 20 页**；`pdfMaxPages` **限制的是选中页数而不是页号范围**，超限时**PDF 模型与调用模型都会收到 partial-document 通知**。→ 判据：**“按页筛选/解密码”要先确认走的是回退模型**；同一套参数不是所有 provider 都认。
+- **★同一份分析同时写 `content[0].text` 与 `details.text`**：工具**把分析文本同时放在两处**，**Code Mode 与 Tool Search 才读得到同一结果**。→ 判据：**包装层只读一个字段就会把结果读丢**；跨编排面交付要按这两个入口验收。
+- **提升层**：工具（逐页字符阈值与渲染预算）/ 工作流（原生与回退模式的参数分流）/ 可复用 Skill（PDF 读取验收清单）。触发词：200 characters per page、4,000,000 pixels、proportional per remaining page、text-rich page、native PDF providers、pages not supported、password not supported、clawpdf、pdfMaxPages、partial-document notice、details.text。

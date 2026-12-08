@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.471.0
+version: 1.472.0
 agent_created: true
 module: EI
 modules: EI
@@ -841,3 +841,10 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★纯说明替换不触发跟进；之后重存未完成清单可以再触发一次**：`plan` 省略会移除清单但**保留说明与未解决的活**；仅说明的替换**不请求跟进**；在后续普通轮里**重新保存未完成清单**可以再次请求跟进，**即使同一个阻塞仍在**；只有授权工作能继续时才恢复清单，其余未解决依赖留在说明里。判据：**暂停期间不追着模型空转，恢复推进时再挂清单**。
 - **★清卡与“只是隐藏”要分开**：`progress_card` 两字段皆空才清；Control UI 的 `Dismiss progress card` **只在该聊天窗隐藏**，不写 Gateway、不改其他客户端、不动运行；`/reset`（非 soft）或 `sessions.reset` 会随重置边界清卡，重置前的写入不能把它恢复。判据：**“我这儿看不见了”不等于“对所有人都清了”**。
 - **提升层**：工作流（暂停/恢复的卡片表达）/ 工具（清卡 vs 隐藏 vs 重置）/ 可复用 Skill（“阻塞有主、恢复有条件”）。
+
+## r1186C-3 · Code Mode 快速索引的 300 字符硬预算：必填先保、嵌套可选省略、数值边界写注释、`...` 标省略（来源：OpenClaw 官方《Code Mode》`docs.openclaw.ai/tools/code-mode` 263,540 B / `75836d0f3d97`，2026-12-09 r1186C 本轮实拉；逐串命中 `input hint stays within 300 characters` / `preserves required arguments first` / `integer and numeric bounds as comments` / `Nested optional fields are elided` / `Core file and shell tool signatures stay first` / `catalog changes do not rewrite the exec schema`；与 §r859A 的分工：那条已覆盖有界快速索引、稳定前缀、隐藏 catalog id 与 `wait` 用法，本条只补**提示串本身的压缩规则**）
+
+- **★每条输入提示最多 300 字符，超预算时先保必填参数，必要时只缩短类型**：**输入提示必须在 300 字符以内**；**溢出预算时优先保留必填参数**，**只有在需要时才缩短它们的类型**；**嵌套的可选字段被省略**；**若所有顶层可选字段用浅类型就能塞进剩余空间，则连名字一起保留**；**`...` 标记被省略的字段或类型细节**，**完整校验信息仍在 `describe()` 返回的 schema 里**。→ 判据：**压缩提示的第一优先级是“这次调用能不能成立”**（必填参数名与类型），可选字段的描述是第二优先级；反过来砍会得到“看起来有工具、实际调不对”的索引。
+- **★整数/数值边界要保留为注释，不能为了省字符把边界删掉**：**输入提示保留整数与数值边界作为注释**，形如 `offset?: number /* integer, >= 1 */`。→ 判据：**边界是防错信息，不是装饰**；删掉边界省不了几个字符，却会让模型反复用 0 或负数撞校验。
+- **★核心文件与 Shell 工具签名固定排最前，目录增长不得把它们挤出索引；索引跟稳定前缀，目录变化不改写 `exec` schema**：**核心文件与 shell 工具签名始终排在有界索引最前**，随后才是**声明了输出提示的工具**，这样**目录增长不会藏掉它们的入参名**；**索引跟随稳定 prompt 前缀**，**catalog 变化不改写 `exec` schema**。→ 判据：**缓存稳定与核心工具可见性是硬约束**；为多塞几个新工具而重排前缀，会把省下的 token 又赔进缓存未命中。
+- **提升层**：模型（提示串的注意力预算）/ 工具（工具目录压缩与校验契约）/ 可复用 Skill（“必填先保”的压缩顺序）。触发词：300 characters、required arguments first、integer bounds as comments、nested optional elided、`...` omitted、core file and shell signatures first、stable prompt prefix、exec schema unchanged。

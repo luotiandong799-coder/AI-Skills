@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.182.0
+version: 1.183.0
 module: CI
 modules: CI
 ---
@@ -782,3 +782,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **footer 模式能力不同**：`/usage tokens` 只给 `Usage: X in / Y out` 与可用 cache 计数，缺一侧记 `?`，不把总数反推拆分；两侧都缺但有已知总数才 `Usage: 1.3k total`；该模式**从不估算 cost**。只有 `/usage full` 才带 model/reasoning/fast-slow/context window/cost。provider usage 缓存 60s，可用 `models.usage.cacheTtlMs` 调整，0 禁用复用。
 - **日期范围默认 UTC**：`usage.cost` / `sessions.usage` 的 `mode:"specific"` 用 IANA `timeZone` 才按本地日与 DST；无 timeZone 时 `utcOffset` 必须在 UTC-12:00～UTC+14:00，非法非空 offset 返回 `INVALID_REQUEST`，不静默回 UTC。管理账单用 Admin key，推理凭据绝不被送去 organization API；订阅配额与 API 计费是两个 surface。
 - **提升层**：工具（配额/成本分账与账号归属）/ 工作流（footer 状态机与日期口径）/ 可复用 Skill（“未知不猜、两条账不合并”的成本汇报规则）。触发词：provider-reported quota、local cost estimate、Quota account unknown、authProfileId、responseUsage、/usage off、/usage reset、tokens/full、60s cache、IANA timeZone、INVALID_REQUEST、Admin key。
+## r1186C-2 · Tool Search 的“一次修好”错误契约：字段+收到类型、schema ≤8,192 字符整份回传、敏感字段脱敏、工具族整组显隐（来源：OpenClaw 官方《Tool Search》`docs.openclaw.ai/tools/tool-search` 355,750 B / `3fc092ee492e`，2026-12-09 r1186C 本轮实拉；逐串命中 `names the rejected field and the received type` / `full input schema when it fits in 8,192 characters` / `Short scalar previews` / `Sensitive fields and registered secrets are redacted` / `A tool family is shown or deferred as one unit` / `dispatch_action carries their repeat exemption` / `points back to the skill’s complete instructions`）
+
+- **★非法参数错误必须点名“哪个字段、收到什么类型”，schema 放得下就整份回传，让模型一轮改对**：OpenClaw 自有工具与 MCP 工具**在目标执行前就拒绝非法参数**；**错误点名被拒字段与收到的类型**，并在**完整输入 schema 能塞进 8,192 字符时一并返回**，**模型无需再调 `tool_describe` 即可重试**；schema 更大时**返回有界 expected input signature + `tool_describe` 引用**。MCP 输入**不做类型强制转换**，**OpenClaw 编译不了的 MCP schema 仍交给 server**。→ 判据：**错误文本要能直接修参数**；只回 `invalid arguments` 等于把一次可修错误拖成两轮。
+- **★短标量预览只暴露“类型形态”，敏感字段、注册密钥、任意文本、容器内容一律脱敏或扣留**：**短标量预览能显示 `"10"` 写成字符串这类序列化错误**；**敏感字段与已注册密钥被脱敏**；**任意文本与容器内容被扣留**。→ 判据：**给“长什么样”不给“里面是什么”**；预览要停在能判断引号与类型的粒度。
+- **★工具族按整组显隐，不能只露一部分；轮询工具的重复豁免挂在 `dispatch_action` 上**：**一个工具族要么整组可见、要么整组延迟**——**委派族（`sessions_spawn` / `subagents` / `agents_wait`）只能一起出现**，避免模型以为能力缺了一半；**轮询类工具保持延迟**，**`dispatch_action` 携带它们的 repeat exemption**，所以通过它轮询**不会被误判为重复调用**；**`progress_card` 这类常驻卡在默认 runner 首请求里直接带完整 schema**。→ 判据：**半个工具族比没有更坏**；轮询要走 dispatch，别直接反复调原工具。
+- **★把技能名当工具 ID 调用时，错误要指回技能完整说明，不许把模型带进工具搜索**：**若模型把已准入的技能名误当工具 ID**，**错误要指回该技能的完整说明**，而不是让模型再去 tool search 里绕一圈。→ 判据：**错误路由要指向正确入口**；指错入口会让模型在错误的目录里反复找。
+- **提升层**：工具（参数校验错误的可修复性）/ 模型（少一轮猜参数）/ 工作流（工具族与轮询的调用路径）/ 可复用 Skill（“错误即修复指令”的接口验收）。触发词：rejected field、received type、8,192 characters、expected input signature、short scalar preview、registered secrets redacted、tool family as one unit、repeat exemption、skill name mistaken for tool ID、MCP no coercion。
