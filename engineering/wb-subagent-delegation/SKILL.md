@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.37.0
+version: 2.38.0
 agent_created: true
 module: OI
 modules: OI
@@ -1004,3 +1004,9 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **`respawn` 保留对话**，适合"停掉后接着干"；`rm` 只从列表移除、不等于删数据（删数据走 `project purge`）。
 - **判据**：长任务拆后台会话时，先约定 id 命名与接管时机，否则多个会话的输出无从归并。
 - **提升层**：工具 + 工作流。触发词：background session、claude agents、attach/logs/respawn/stop/rm、管道输出列 subagents。
+## r1177C-3 · 重启中断子代理后只做"对账回合"，不自动重启子代理（来源：OpenClaw 2026.10.5 release notes 787,894B 与 PR #175278，2026-12-08 r1177C 本轮实拉；逐串命中 `After a restart interrupts a quiet subagent, an affected parent can get a turn to reconcile unfinished work; this does not automatically relaunch the child` / `return delegated results to the parent conversation`）
+- **★重启恢复的语义是"对账"，不是"自动续跑"**：一次重启打断了安静运行中的子代理后，受影响的父代理**可以获得一个 turn 去核对未完成的工作**；系统**不会自动重新启动那个子代理**。恢复同时会把**已委派的结果送回父会话**，而不是留在失联的子会话里。→ 判据：**"恢复"= 把最后已知状态与结果拉回父会话 + 给父一次核对机会**；不是替父做决定再跑一遍。
+- **★对账回合必须回答三件事**：① 子代理最后停在哪、已经产出了什么（结果/文件/消息是否已发出）；② 哪些步骤只做了一半、哪些副作用已经发生；③ 接下来是续跑、重派还是收尾。**不能只报"已恢复"而不列未完成项**，也不能把"没有自动重启"当成"任务已经完成"。→ 判据：**没有对账记录的恢复等于把半成品留在暗处**；父会话的最终答复必须显式承接或明确标注未完成。
+- **★不要用"自动重启"替代对账**：自动 relaunch 会让已经成功的写操作、消息发送、外部调用再执行一次，制造重复副作用；而重启后的子代理也未必拿到中断前的完整状态。→ 判据：**有副作用的子任务，恢复默认是"先查后决"**；只有确认幂等、且没有已发生副作用时，才可以自动重派。
+- **★边界：不是所有中断都有父代理接住**：只有"受影响的父代理"才会得到对账 turn；没有父代理、父代理已结束、或中断发生在非委派链路上时，未完成工作**没有自动承接者**。→ 判据：长任务编排要预留"重启后的巡检/人工确认"入口；不能把平台的对账回合当成万能恢复。
+- **提升层**：工作流（重启恢复=对账而非重放；父会话承接未完成项）/ 工具（结果回传父会话、不自动 relaunch）/ 可复用 Skill（"恢复先查副作用再决定续跑"）。触发词：restart interrupts subagent、reconcile unfinished work、does not automatically relaunch、delegated results return、对账回合、重复副作用。
