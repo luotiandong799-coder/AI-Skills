@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.463.0
+version: 1.464.0
 agent_created: true
 module: EI
 modules: EI
@@ -706,3 +706,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★默认关闭意味着"没开就不可达"，排障先看开关**：该功能默认 disabled；客户端连不上时先确认 Access Point 里 MCP Server 是否已开启、URL 是否被重新生成过。判据：**"客户端配置没错但连不上"先查服务端开关与 URL 生命周期**，不要先怀疑网络。
 - **与既有条目的边界**：仓库已有 MCP 客户端配置矩阵、凭据不进上下文、per-project MCP 等通用条；本条新增的是**MCP Server URL 即凭据、regenerate 即时吊销、轮换要全客户端同步、默认关闭的排障顺序**，重叠约 25%，独有增量 >70%。
 - **提升层**：工具（MCP 暴露面的凭据属性与吊销）/ 工作流（轮换后同步客户端）/ 可复用 Skill（"URL 可能是密钥，换 URL 是吊销"）。触发词：MCP Server URL、authentication credentials、treat it like an API key、regenerate、old one immediately stops working、disabled by default、Access Point、cursor/mcp.json。
+## r1182B-2 · 运行中插话是“steer”不是新 turn：先断等待、顺序尾批跳过、并行批不跳（来源：docs.openclaw.ai `concepts/queue-steering` 57,105 字全文，2026-12-08 r1182B 本轮 curl 200 逐串命中）
+
+- **steer 结束的是“等待”，不是后台工作**：同一会话的新消息在 `steer` 模式（默认，Slack DM 默认 `followup`）会尝试送进 active runtime，工具执行中也送。它立即结束 `exec` 等结果、process poll、`agents_wait`、computer wait，工具结果标 `Interrupted by a new message.`；命令或子进程继续跑并稍后回报，steer 在同一 turn 到达模型。其他正在跑的工具不被打断。判据：**要停后台命令用 stop，不要以为 steer 会杀进程**。
+- **工具调用是已提交计划，steer 只在检查点改道**：顺序模式下第一个可执行调用启动前不检查 steering；一旦某个调用已启动，之后每个调用前都检查。若此时有 steer 等待，**尚未启动的顺序尾批全部跳过**，每个被跳过调用补配对的 tool start/end 事件与 synthetic result `Skipped to process an incoming message.`，按 assistant 源顺序交付。判据：**已经启动的调用必须跑完并配对结果，未启动的可以整批让路**。
+- **并行批没有 steer checkpoint**：并行模式把调用一起准备、一起启动，等待中的 steer **不会跳过并行批**。批结束后、stop hooks 或下一次模型调用前再检查；把排空的 steer 原文追加在 tool results 之后、下一次 LLM 调用之前，保证每个请求的工具调用都有 paired result，同时不丢弃刚请求的计划。
+- **谁能 steer 由授权与队列模式决定**：Discord guild channel/thread 默认把不同 authenticated requester 的普通消息拆成各自 `followup` turn；同一 requester 的纠正仍可 steer；显式 `/steer` `/tell` 保留原授权与协作规则；同一人的独立请求应走 `/followup`。协作式 steering 可关闭；关闭后他人输入静默排队为自己的 turn，只有 `collaborativeSteeringFallback: "reject"` 才显式拒绝。
+- **判据**：长任务中途改方向优先 steer，不必取消重跑；但改道只在批边界生效，并行批进行中不会被切开。需要独立任务用 followup，避免被当成纠正混进当前 turn。UI 的“Send now”能中断支持 tool-only interruption 的工具，但重复点击不会重投消息。
+- **提升层**：工作流（运行中改道与队列语义）/ 工具（tool call/result 配对与 synthetic skip 结果）。触发词：steer、followup、collect、queue mode、interrupt wait、Skipped to process an incoming message、parallel batch no checkpoint、collaborativeSteeringFallback、Send now。

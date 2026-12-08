@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索延迟衰减））
-version: 2.42.0
+version: 2.43.0
 module: MI
 modules: MI,AI
 ---
@@ -517,3 +517,8 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **forget 的操作风险**：默认立即删，只有 `--dry-run` 才预览；预览按当前状态现算、**不保存为删除计划**，也没有二次确认或 `--apply`。执行前要暂停直接 agent 编辑与外部 writer，因为它们**不共享 memory plugin 的 mutation lock**；失败可能留下部分清理，且必须保留 corpus/origin 证据直到依赖工件清完，不能手删证据“消错”。真正删除会先把会话记为 forgotten 再删工件，后续 ingestion/backfill/`memory index --force` 都检查该墓碑，所以**已忘会话不会被重新灌回**。
 - **判据**：① “排除来源”和“删除已产生记忆”必须分成两个动作、两个时点；只配准入策略就宣称“已删除”是错的。② 删除按**来源会话**选，不按人名选；混合来源条目只能整条删，不能假装能按贡献拆分。③ forget 必须先 dry-run 核对 `sessionResolutions` / `entryKeys` / `mixedLineageEntryKeys` / `artifacts`，并把“预览不是计划、无二次确认、可能部分失败”写进操作SOP。④ 删除后要留 forgotten 墓碑，否则下一次重建索引会把刚删的内容灌回来。
 - 提升层：工具（记忆存储与删除）/ 工作流（来源治理）。触发词：Chunk provenance、Entry origins、Curated-write records、mixedLineageEntryKeys、memory forget、--dry-run、forgotten session、excludeSessions、mutation lock、embedding cache。
+## r1182B-3 · 事件型前瞻记忆的运行时契约：FTS 预筛 + 同事务复核 + 有界触发预算；事件型走 standing intent，不塞进 cron（来源：docs.openclaw.ai `concepts/standing-intents` 35,390 字全文，2026-12-08 r1182B 本轮 curl 200 逐串命中）（全文见 references/r857B_前瞻记忆ProspectiveMemory.md §r1182B-3）
+
+- **★先按意图类型分流**：时钟型→scheduled task；事件型→standing intent（owner-directed，存 SQLite，eligible turn 前检查）；愿望型→带 review date 的 Markdown。判据：**“遇到事件做”不是“到点做”**，塞进 cron 会永远不触发或重复触发。
+- **★匹配不用模型，靠 FTS 预筛 + 事务复核 + 上限**：整 token 命中（CJK 走 literal substring），同一事务复核 channel/sender/expiry/cooldown/fire budget，每 turn 最多 256 个候选；命中给有界隐藏上下文并当场 `fire_count++`。默认 24h cooldown、3 次、90 天过期。
+- **★创建权限绑身份**：只有 owner 渠道能创建；admin/CLI 只能查看/取消；缺 authenticated channel 或 sender 就拒绝。host 不支持 hookInvocation 时跳过匹配且不消耗 intent。

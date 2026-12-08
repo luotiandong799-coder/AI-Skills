@@ -1542,3 +1542,13 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - `Tasks have three states: pending, in progress, and completed. A task can also depend on other tasks and shows as blocked in the task list until they're completed.`
 - `Teammates don't self-claim a blocked task, but you or the lead can still assign it.`
 - `Task claiming uses file locking to prevent race conditions when multiple teammates try to claim the same task simultaneously.`
+
+## r1182B-1 · Dreaming 三段相位：只有 deep 写 MEMORY.md，报告不进检索索引（来源：docs.openclaw.ai `concepts/dreaming` 50,823 字全文，2026-12-08 r1182B 本轮 curl 200 逐串命中）
+
+- **三段相位是固定流水线，不是三个可配模式**：每个 sweep 顺序跑 `light -> REM -> deep`。Light 读近期短期 recall、daily memory、可用时读 session transcript，去重后暂存候选行并记录 reinforcement 信号；REM 只从近期痕迹生成主题/反复想法摘要并记录 REM reinforcement；Deep 才用加权评分与三门阈值（`minScore` / `minRecallCount` / `minUniqueQueries` 必须全过）排序，写前从活 daily 文件 rehydrate，失效/删除片段跳过，再把通过来源门的候选交给 tool-free completion 选择 additions / merges / supersessions。Light 与 REM 都不写 MEMORY.md，只有 Deep 写。
+- **写失败要能退回旧路径**：Deep 组合 MEMORY.md 时保留无关条目与候选 source reference，受 prior-entry loss limit 与 bootstrap budget 约束；模型不可用或重写校验失败时回退到旧的 append-only promotion path，不把半成品写进去。
+- **晋升报告可解释但不泄露**：Deep 报告按 `rejection category` 只给计数，不复制被拒片段或 source identifier；计数只覆盖已进入 promotion 的候选，不含 ranking 阶段被排除的条目；候选在最后 apply check 时发生变化只记通用 change reason，不推断原因。`memory/dreaming/` 下的报告**不被 memory search 索引**——报告由已索引记忆生成，索引它会压过来源；旧版本已索引的报告行在下次 memory sync 删除。
+- **写入卫生**：每次接受 MEMORY.md 重写前把 preimage 存 SQLite；新晋升条目带最多 3 个概念标签 `<!-- trigger: phrase one, phrase two -->` 与 1–10 的 `<!-- importance: N -->`；已有注解条目逐字节保留，除非显式 merge/supersede。MEMORY.md 必须是常规文件；是符号链接时 promotion 停止，链接与目标都不动。
+- **会话摄入只收交互会话**：cron、heartbeat、subagent、unknown session 不进 durable candidate ingestion；转录不做 secret-mask，但 runtime-marked recalled context 必须移除，防止召回片段被当新记忆再学一遍；freshness 在每个 transcript 扫描时检查，后续 append 仍可入。admission policy 与 `memory forget` 两道闸都记录 reason；手工 session backfill 在 preview / REM / apply 三模式都应用两闸并保留 source-session origins。
+- **判据与边界**：既有 KB:74 管“什么能进长期记忆的三门”，r607C 管“DREAMS.md 人工复核面 + 乐观并发 + 回滚”；本条管“三段相位各写什么、报告为何不可检索、哪些会话不得摄入、失败回退到哪”。重叠约 55%，独有增量 45%。
+- **提升层**：工作流（后台巩固分段与失败回退）/ 工具（报告索引隔离、preimage、摄入双闸）/ 可复用 Skill（可解释晋升报告写法）。触发词：light REM deep、three cooperative phases、minScore、minRecallCount、minUniqueQueries、rehydrate、tool-free completion、rejection category、report not indexed、trigger importance metadata、interactive-only ingestion。

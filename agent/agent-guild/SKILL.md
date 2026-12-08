@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离、状态前缀即生命周期
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.196.0
+version: 1.197.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -543,3 +543,9 @@ the CLI only adds atomicity and an audit trail.
 - **★三个可拦截点，退出码 2 = 阻止 + 把反馈送回给代理**：`TeammateIdle`（代理**将要空闲**时触发，code 2 让它继续干活）、`TaskCreated`（任务创建时，code 2 阻止创建）、`TaskCompleted`（任务标记完成时，code 2 阻止完成）。⇒ 判据：**"完成"是一个可以被驳回的动作，不是代理自己说了算**；质量门要挂在"标记完成"这一刻，而不是事后抽查产物。**提升层**：工作流（闸门位置）/ 工具（钩子契约）。
 - **★"空闲"不等于"任务结束"，把它当结束会漏掉半成品**：idle 钩子能在代理准备停下时把它拉回来继续；只有放行后才真正空闲。⇒ 落法：团队编排里把"代理回报完成"与"任务状态置完成"分开两步，前者触发检查、后者才是终态。**提升层**：工作流（状态机）。
 - **★任务板只做协调，不做验收**：任务三态（pending / in progress / completed）+ 依赖阻塞，阻塞任务**不能自领**但可被指派；领取用文件锁防并发抢同一任务。⇒ 判据：**任务板保证"谁在做什么"，不保证"做得对不对"**；验收必须另挂钩子或检查器。**提升层**：工作流（协调与验收分离）。
+
+## r1182B-1 · Dreaming 三段相位：light/REM 只暂存与反思、只有 deep 写 MEMORY.md；晋升报告按拒绝类别给计数但不复制片段，且不进检索索引（来源：docs.openclaw.ai `concepts/dreaming` 50,823 字全文，2026-12-08 r1182B 本轮 curl 200 逐串命中）（全文见 references/knowledge-base.md §r1182B-1）
+
+- **★三段不是三种模式，是一条固定流水线**：light 读短期 recall/daily/transcript、去重暂存；REM 只生成主题与反复想法摘要；deep 过 `minScore`/`minRecallCount`/`minUniqueQueries` 三门后排序，写前 rehydrate，模型不可用或校验失败回退 append-only。判据：**看到“梦里整理记忆”先问哪一段在写盘**——只有 deep 有写权限。
+- **★报告要能解释但不能反客为主**：拒绝原因只给分类计数，不复制片段/source id；`memory/dreaming/` 报告不建索引，否则会压过它引用的来源。判据：**“为什么没晋升”可审计，“被拒内容”不外泄，报告不参与召回竞争**。
+- **★摄入闸决定“哪些会话算记忆来源”**：只收 interactive；cron/heartbeat/subagent/unknown 排除；recalled context 先移除，防止召回内容被再学习；admission policy 与 forget 墓碑都带 reason，backfill 三模式同样应用。
