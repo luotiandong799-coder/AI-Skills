@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 3.96.0
+version: 3.97.0
 module: SI
 modules: SI,EI
 ---
@@ -493,3 +493,16 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★一次性执行的审计会随临时目录一起没**：`openclaw agent exec` 默认**删除临时状态目录**，其审计证据**被有意丢弃**；要留证必须 `--state-dir <dir>`，并让同一个状态目录的 Gateway 去查。判据：事后查不到 exec 记录，不是账本坏了，是证据本来就没落盘。
 - **★账本只存身份/顺序/来源/动作/状态/归一化结果码，不存内容**；消息标识只以安装本地键控假名出现。判据：需要还原对话内容时走 transcript，不要向审计账本要正文。
 - **提升层**：工具（审计查询）/ 可复用 Skill（排障顺序：先活动页定位 run → 再 `--explain` 看准入 → 再按 cursor 翻页）。触发词：openclaw audit、--explain、run admission、cursor、agent exec state-dir。
+
+## r1173B-2 Langflow 自定义组件的可信模板模型
+
+来源：docs.langflow.org `deployment-block-custom-components`（1.13.x，2026-12-08 实拉）。
+
+- `LANGFLOW_ALLOW_CUSTOM_COMPONENTS=false` 同时阻断三件事：创建自定义组件、在可视化编辑器里改代码、运行已注册的内置代码执行组件；unset 或 true 时放行。**已有安装默认保持 true，必须显式收紧**，升级不会自动变严。
+- 官方标注该开关是 **beta**，不能作为生产唯一防线；只要可能执行不可信或 LLM 生成的代码，就应把运行时放进隔离容器。
+- 1.13.2 起，自定义组件创建与代码编辑**默认要求超级用户**；普通用户仍可用内置组件，但 Python Interpreter 这类代码执行组件除外。
+- 存量 flow 里的自定义源码要由管理员审核并安装为 **trusted server template** 后，普通用户才能执行。
+- 普通用户保存的组件源码必须与当前 trusted server template 一致；**过期源码在执行时被拒绝，而不是自动替换成新版本**。这条比“升级即生效”更安全，也意味着升级后旧 flow 会显式失败，需预留修复窗口。
+- 调用方的 code policy 禁止本地进程时，可选本地 MCP server 的注册会被跳过。
+- 可复用判据：判断一个“代码执行开关”是否够用，看四点——默认值是否安全、是否区分超级用户与普通用户、是否有审核后的可信模板、版本漂移时是拒绝还是静默替换。
+

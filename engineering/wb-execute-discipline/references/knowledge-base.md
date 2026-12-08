@@ -26250,3 +26250,15 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★聚合表达式要人工复核**：`first()/last()/all()` 不保证干净翻译，n8n 会给变量加 `_firstItem/_lastItem/_allItems` 后缀保序；`itemMatching` 的索引**必须是固定数字**，不能写表达式。判据：抽完逐个跑含这些函数的表达式，别信"自动更新"。
 - **★AI 子节点要整组选**：AI tools 这类子节点必须一起选，与其他 Agent 共用的节点**可能要先复制**再抽。
 - **提升层**：工作流（流程重构）/ 可复用 Skill（抽取前检查清单：连续、单入口单分支、单出口单分支、全包含、类型手设、聚合式复核）。触发词：convert to sub-workflow、single input branch、Merge/If 不可作边界、v1 ordering、itemMatching 固定索引。
+
+## r1173B-1 Dify 知识库请求额度的计数口径
+
+来源：docs.dify.ai `cloud/use-dify/knowledge/knowledge-request-rate-limit`（2026-12-08 实拉）。
+
+- 额度单位是 **workspace 每分钟**，按套餐定；classic 与 agent 两类知识库**共享同一份额度**，不能分别估算。
+- Agent 知识库计数的动作：创建/删除库、改设置、管理文档/数据源/元数据字段、下载文档；**每个上传文件计两次**（加入时一次、开始处理时一次）；在 Dify 内发起的每次同步；每次检索测试、golden question 变更与评估（**打开 golden question 编辑器就计数，即使不保存**）；每次 Service API 调用（**含只读**，流式查询在发起时计一次）。
+- Agent 知识库不计数的动作：应用内经 Agent Knowledge Retrieval 节点或新 Agent 的搜索、定时同步、查看知识库与文档、用 Dify CLI 读取。
+- Classic 知识库计数的动作：建/删库与改设置；上传/替换/删除/下载文档；启用/停用/归档/恢复；暂停/恢复/重试处理；增删改 chunk（含子 chunk 与批量导入）；每次检索测试；**每次 Knowledge Retrieval 节点运行，节点在 Iteration/Loop 内时每轮都算**，循环可单独打满额度；新 Agent 对其每次搜索；改文档/chunk/元数据的 Service API 调用与每次检索。
+- Classic 知识库不计数的动作：Chatbot、Text Generator、legacy Agent 应用的搜索；Notion/网站同步等由平台侧发起的写入。
+- 用法：排批量导入或循环检索前，按「最坏分支 = 循环项数 × 每轮 1 次节点运行」先算峰值，再决定分批或降并发；只读核对 golden question 时不要打开编辑器。服务端若有多个应用共用同一 workspace，需把它们的检索叠加后再估。
+
