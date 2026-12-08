@@ -1,6 +1,6 @@
 # wb-ppt-production · 知识库
 
-来源：GitHub `yb2460/harness-anything`（WPS/README.md、WPS/PPT制作/WPS-PPT自动化制作-完整工作流.md、WPS/ppt-engine/README.md），2026-12-06 实拉。以下只保留可迁移的骨架与判据；repo 内 16 套院校页是**实例**，配色与文案不可照搬。
+来源：GitHub `yb2460/harness-anything`（WPS/README.md、WPS/PPT制作/WPS-PPT自动化制作-完整工作流.md、WPS/ppt-engine/README.md），2026-12-06 实拉。以下只保留可迁移的骨架与判据；repo 内 16 套院校页是**实例**，配色与文案不可照搬。§11 另含 2026-12-08 实拉的 PPTAgent / CyberPPT 等 5 个仓库的出稿流程证据。
 
 ## 1. 为什么三文件分离
 
@@ -111,5 +111,32 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 ## 10. 提升层
 
 - **工具**：WPS/Office COM 自动化（`KWPP.Application`）、matplotlib 透明图表、矩形拼表格。
-- **工作流**：三文件分离 + 五步工序 + 坐标网格，把"设计"变成可复用版式、把"内容"变成数据。
+- **工作流**：出稿七步（任务单→结论式大纲→页面 brief→逐页生成→同页样片→逐页视觉审查）+ 三文件分离 + 五步工序 + 坐标网格，把"设计"变成可复用版式、把"内容"变成数据。
+- **模型**：视觉审查闭环——渲染成图 → 多模态模型逐页对照 → 当页改。QA 从"看全片"前移到"看单页"，这是省钱的关键动作。
 - **可复用 Skill**：本文件与 SKILL.md；下一项目只换 `template_bg.png`、品牌色常量与 slides 数据。
+
+## 11. 出稿流程的证据（2026-12-08 核验）
+
+结论：原六步（抖音图文）骨架成立——内容先于生成、修改点前移；但有一处该删、一处该改法、一处该补。
+
+| 原步骤 | 判定 | 证据 / 理由 |
+|---|---|---|
+| ① 任务单（受众/时长/带走什么） | 留，杠杆最高 | 所有能打的方案第一步都在定"每页要干什么"：PPTAgent 先抽参考稿的 slide-level functional type 与 content schema，再落到大纲 |
+| ② 读资料出大纲 | 留，加一条"先回报读了什么" | PPTAgent 两阶段即 analyze reference decks → draft outline；DeepPresenter 版本另加 Deep Research 与 MinerU/search 取材 |
+| ③ 先写演讲逐字稿 | 删或降级为备注 | PPTAgent、CyberPPT 两条流水线都没有这一步；先写逐字稿会把页面做成讲稿截图，与本文件 §六"每页 ≤80 中文字"直接冲突 |
+| ④ 拆逐页设计稿 | 留，核心 | CyberPPT 原文：AI 注意力会分散，一旦发现它"一次性把全部还原"，立即叫停并要求"严格按 Skill 逐页还原"，否则只出骨架图 |
+| ⑤ 每风格各做 1–3 页样片 | 改法 | 不同页做不同风格无法比较。CyberPPT 做法：8 张固定 16:9 风格样张先选，选完锁色板/网格/字号层级，省掉样片生成 |
+| ⑥ 首版到预期 80% | 当经验值，不当标准 | CyberPPT 作者的对应说法是"AI 搞定 90%，剩下 10% 自己收（换行、字号、小图标、曲线）"，并建议别追 100% 还原 |
+| （新增）逐页视觉审查 | 加，最关键 | PPTAgent 每页渲染成图交多模态模型审再改（环境反馈优于模型自评）；CyberPPT 有 Render QA / Strict QA / Container Overflow 等门禁 |
+
+**可参考的仓库（星数为 2026-12-08 实查）**
+
+| 仓库 | 星 | 可搬的东西 |
+|---|---|---|
+| `icip-cas/PPTAgent` | 5.3k | 两阶段流程 + 逐页编辑动作 + 视觉审查；PPTEval 三维评估（Content / Design / Coherence） |
+| `crazyykhllc-bit/CyberPPT` | 2.0k | 强制三阶段（资料→风格/蓝图→逐页还原）、证据表→SCR 故事线→逐页蓝图、十几道门禁 |
+| `hugohe3/ppt-master` | 83k | 文档/主题→原生 PPTX（形状、图表、动画），支持自带 .pptx 模板 |
+| `op7418/guizang-ppt-skill` | 31k | 杂志风 / 瑞士风 HTML 幻灯片，适合投屏讲 |
+| `GordenSun/GordenPPTSkill` | 4.4k | 17 套中文 PPTX 模板 + 只改文字的非破坏性编辑 |
+
+边界：这些是给 Claude Code / Codex 一类编程 Agent 的 SKILL，不是开箱网页工具。**流程可搬，工具链不必搬**——本项目仍走 WPS COM 三文件路线，只把"任务单 / 结论式大纲 / 页面 brief / 逐页审查"四件事嫁接进来。
