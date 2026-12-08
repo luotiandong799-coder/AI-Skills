@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.2.0
+version: 4.3.0
 module: SI
 modules: SI,EI
 ---
@@ -496,3 +496,13 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★确实需要被拦变量时上移，不下放**：官方给的出口是把变量设在 **gateway host process**，而不是 stdio server 的 `env`。→ 判据：下放只影响一个 server 但被拒；上移能生效但影响整台网关——接受全局影响再上移，不接受就换实现方式。
 - **★容器收尾也有固定语义**：受支持的 `docker run` 会分配容器 ownership label 与临时 CID 文件；关闭连接时发送容器配置的 stop signal，给 **2 秒 stdio 宽限**，然后只移除这个确切的容器。→ 判据：清理按记录的 CID 精确删，不要按名字前缀扫。
 - **提升层**：工具（MCP 进程启动）/ 工作流（宿主环境审计）。
+
+## r1175B-2 · 一个 Gateway 只承载一个信任边界：混合信任必须拆网关、拆凭据、拆 OS 用户（来源：docs.openclaw.ai `gateway/security` 260,327B，2026-12-08 r1175B 本轮实拉；逐串命中 `One trust boundary per gateway` / `OpenClaw is not a hostile multi-tenant security boundary for mutually adversarial users sharing one agent or gateway` / `split trust boundaries: separate gateway + credentials, ideally separate OS users or hosts` / `Agents with message-tool access can send across conversations and channel providers by default` / `configure cross-provider messaging restrictions`）
+
+- **“多用户能登录”不等于“多租户隔离”**：官方把边界写死为“一个 Gateway 一个信任边界”——单个 operator，或彼此信任的团队；群聊与多用户只是边界内的受支持用法。**互不信任的用户共用一个 agent/gateway 不构成安全边界**，要混合信任就拆：独立 Gateway + 独立凭据，最好再分 OS 用户或主机。→ 判据：**先问“这些人彼此信任吗”，再决定是加权限还是拆实例**；只在一个 Gateway 上叠角色，等于把“租户隔离”伪装成“权限配置”。
+- **消息工具默认跨会话、跨渠道**：有 message-tool 权限的 agent 默认能给其他会话和其他渠道发消息；要把消息限制在当前 provider/会话，必须显式配置 cross-provider 限制。→ 判据：**“它能回复当前用户”不意味着“它只能回复当前用户”**；给消息工具授权时，把“可发送范围”当成独立权限项审，而不是附赠能力。**提升层**：模型（信任边界）/ 工作流（多用户部署拆分）。
+
+## r1175B-3 · 凭据载荷与连接元数据分表：API 读取不合秘密，落库前按字段名剥离 api/key/token（来源：docs.langflow.org `memory` 57,615B，2026-12-08 r1175B 本轮实拉；逐串命中 `Store integration connection metadata separately from Fernet-encrypted credential payloads` / `API reads never join or return the secret payload` / `LANGFLOW_REMOVE_API_KEYS=True` / `any field marked as a password field that also has api, key, or token in its name is set to null before the flow is saved`）
+
+- **元数据表可以开放读，秘密表必须独立加密且不 join**：Langflow 把 Connection（归属、provider、授予 scope、执行身份、健康度）与 ConnectionSecret（Fernet 加密的凭据载荷）分表存；**API 读取永不 join、永不返回 secret payload**。→ 判据：**“连接列表”和“连接密码”是两种数据面**；前者可用于运维展示，后者只能在执行时按需解封，不能顺手带进列表响应。
+- **持久化前做字段级剥离**：`LANGFLOW_REMOVE_API_KEYS=True` 时，凡是标记为 password 且字段名含 `api`/`key`/`token` 的，在 flow 保存前置 `null`，避免把凭据写进数据库/版本快照。→ 判据：**脱敏要按“字段语义+名称”双条件命中，不能只靠人记得删**；保存流程/技能配置时，把这条作为持久化前的自动闸。**提升层**：工具（分表与加密）/ 工作流（落库前剥离）。
