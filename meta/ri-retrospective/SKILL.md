@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会第二道门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·致命分列·自动归因非定论·原始trace不只留摘要·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/Start-Stop-Continue（Keep-Problem-Try·Try是实验须下次审判·Problem写成本·SSC只定一个start/stop+两周回看））
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·归因非定论·原始trace留全·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try是实验须回看·Problem写成本·只定一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））
 module: RI
 modules: RI,EI
-version: 2.36.0
+version: 2.37.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -480,10 +480,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **DEFINE 前置**：维基条目指出 4D 之前有 DEFINE 步——「identifying what sponsors of the inquiry want more of」，且 AI 后来定位不是「problem-solving 的对立面」而是靠 generativity（"the creation of new ideas that people want to act on"）。⇒ 复盘开场先定义「我们要更多什么」，再进 4D；AI 不是禁止谈问题，是换生成式路径谈问题。
 - **边界与失效**：AI 假设「what we focus on becomes our reality」「the language we use creates our reality」是社会建构命题，不等于因果证据；巴西营养食品 700 人会谈后利润 200%、希尔咨询事业部收入 84%/利润 92% 均为单案例自述，非对照实验。⇒ 复盘报告把「积极叙事产出」与「绩效因果」分栏，案例数字标来源性质，不写成普适效应量。与既有 FRAM（成功失败同源）分工：FRAM 解释为何同一机制既致成也致败，AI 提供从成功侧取样的访谈流程。
 
-## r901B · Turner 组织脆性/人为灾难孵化模型：灾难不是一夜发生，是长期孵化后被引爆（RI · 2026-12-07 实拉，APSF 官方 + Routledge/Taylor & Francis 摘要 + 墨马中文，≥2 独立域一手，3 独点；全文见 `references/r901B_Turner组织脆性事故模型.md`）
-1. **灾难长期孵化，1978 年前只研究"响应"不研究"前兆"**：APSF 逐字 "until 1978 the only interest in disasters was in the response (as opposed to the precursor) to them"；"the most important of which is incubation—disasters do not happen overnight"；"processes, other than simple human error, that contribute to disaster"。T&F 逐字 "major organisational failures do not erupt without warning; they incubate… warning signals… not correctly registered, interpreted, or acted upon"。⇒ 复盘不许只从触发事件/某人失误起笔，须追问孵化期起点与在场却未被登记/解释/行动的弱信号。
-2. **六阶段定位闭环缺口**：名义常态→孵化期→触发事件→灾难爆发→救援与调查→文化调整（墨马六阶段逐字；T&F "from notional normality through incubation to cultural readjustment"）。孵化期四类必查=信息不对称/认知盲点/忽视预警信号/监管漏洞，可持续数年。⇒ 报告按六阶段定位"停在哪"，只做到救援调查、缺文化调整 = 未闭环。
-3. **预警失败三机制 + 谱系分工**：T&F 逐字三机制 "rigidity of organisational belief systems / horizon problem of risk management processes designed for snapshots rather than trajectories / structural fragmentation of information across organisational silos"，并把它接到 Vaughan 偏差正常化、Perrow NAT、Reason 潜伏条件、Dekker drift into failure。⇒ 问"预警为何没变成纠正动作"按三机制分栏查，不笼统归"沟通不畅"；本条是更早的孵化期视角，与 §偏差正常化/HRO/瑞士奶酪各管一段；如实声明 Turner 是定性框架、无实务诊断量表。
+## r901B · Turner 组织脆性/人为灾难孵化模型（全文见 `references/r901B_Turner组织脆性事故模型.md`，摘要：六阶段定位/孵化期四类必查/预警失败三机制；内容零丢失）
 
 ## r903B · KPT 与 Start/Stop/Continue：把复盘收敛到「一个实验 + 一个回看日期」（RI · 2026-12-07 实拉，FocusRetro + LeaderTools 官方全文，≥2 独立域一手，3 独点；全文见 `references/r903B_KPT与StartStopContinue.md`）
 - **KPT 三列是因果链**：Tries 回应投票出的 Problems，成功的 Try 下次升为 Keep；引擎是「每次开场先 review 上次 Try 并判 worked/dropped/needs another sprint」，跳过则 Try 列永远增长却不改变任何事。Problem 必须写成本（"reviews took three days and two tickets missed the sprint" 才可催生实验），Try 最多三条、每条带 owner 与两周判据；失败 Try 要显式记为结论不许静默删除。
@@ -494,3 +491,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **ECFC 结构**：首块=primary effect，每个 effect 的 cause 成为右侧下一 effect，cause 下方列两个「使其成立」理由，追到「可纠正以防复发」即根因；本身定性、不产频率（量化须接 FTA/ETA）。图卡符号：事件方框 / 条件椭圆 / 推测虚线 / 实线时序箭头+虚线影响箭头，事件从左到右按时间排、写「主词+动词」。
 - **NASA STEP**：多线性时序事件矩阵，事件用严格「actor+action」格式；缺口用逻辑树（Back STEP/FTA）系统假设；质量控制=poison word lists + event pairing + 每个 event/link 的必要充分逻辑检验，工作表通常改 3-5 次才定稿；产出 nonjudgmental descriptive product。
 - **判据**：HSE「start with a factual timeline；sequence alone does not prove causation」——事件发生时间与报告时间分开、冲突显示不确定、不可用叙事抹平缺口；事件≠条件≠causal factor（后者不自动是根因）；图上显示「当时知道什么」防后见之明；与 r767C AAR/r819B 鱼骨分工：ECFC/STEP 是二者底座，管时序+因果链可视化。
+
+## r907B · 因果回路图与系统基模：反复复发的不是同一个人犯错，而是同一个反馈结构（RI · 2026-12-08 实拉，Bohrium 玻尔百科系统动力学原型 + 百度百科因果回路图，≥2 独立域一手，3 独点；全文见 `references/r907B_因果回路与系统基模.md`）
+- **先画结构再定根因**：CLD 由变量（节点）+因果链接（+同向/−反向）构成；顺序=定系统边界→建因果链→判反馈环→读参考行为模式。负链接偶数=增强环（指数增长/崩溃），奇数=平衡环（趋稳）；平衡环带延迟（链上短线）即振荡。
+- **三类基模给可判的问题**：增长极限=增强增长被有限承载力的平衡环卡住，问瓶颈存量；饮鸩止渴 Fixes that Fail=症状解经延迟副作用**直接加剧原症状**；舍本逐末 Shifting the Burden=依赖症状解**侵蚀根本解能力**。两者结构不同，报告须写明是哪一种，禁笼统写「治标不治本」。
+- **延迟是政策阻力来源**：x′(t)=−k x(t−τ) 无延迟收敛，延迟达临界即振荡；把「干预→见效」时间差单列，过早判失败与过度加码都是忽略延迟。
+- **边界**：CLD 是定性结构图（为存量-流量模型提供框架），不产频率与因果强度，量化须接 FTA/ETA 或仿真；与 r888B STPA（事前交互危害）、r759C FRAM（绩效耦合）、r905B STEP（时序事实线）分工：本条解释「修了又复发」的结构。

@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并·FMI·贝叶斯因子BF（不设阈值·Lindley悖论））·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·边界值分析BVA/等价类划分EP（有序分区代表值+边界min/max·2值/3值·缺陷聚边界））
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
 module: VI
 modules: VI,EI
-version: 1.42.0
+version: 1.43.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -476,12 +476,7 @@ version: 1.42.0
 ## r1101C · 引用核验先用零成本逐字闸门拦三类假引用；判断题默认驳回、外部知识不可采信、足额支持要四要素齐（来源：raw.githubusercontent.com/tonydzi/verbatim-citation-gate/master/README.md 19,596B `aa45a958431d`，2026-12-05 r1101C 一手 raw 实拉；逐串命中 `fabricated` / `a frankenquote — every word is real, but the sentence was stitched together` / `misattributed — a real quote lifted from a different document` / `A judge model ... waves all three through` / `the match is contiguous, not bag-of-words` / `Default-refute` / `Outside knowledge is inadmissible` / `Full-strength support` / `If the judge's output does not parse it fails closed` / `A found verdict only means the words exist in the document. It does not mean the claim is true.`）（全文见 references/knowledge-base.md）
 
 
-## r899A · V&V 验证与确认：两套问题、两条证据链，不能互相替代（VI · 2026-12-07 实拉，NASA IV&V 官方 + IEEE Technav/IEEE 1012-2016 定义表 + Wikiwand 中文，≥2 独立域一手，3 独点；全文见 `references/r899A_V&V验证与确认.md`）
-- **两问分层**：Verification = "Are we building the product right?"——判定某 SDLC 阶段软件产品是否满足该阶段既定需求；Validation = "Are we building the right product?"——跨 SDLC 评估产品是否满足任务与客户真实需要。NASA 原文两句逐字命中。⇒ 报告分两栏写「符合规格吗 / 符合用途吗」；全绿 V 不能替代 V，反之亦然。
-- **验证四法按需求性质选**：IEEE V&V 给出 inspection（文档/代码评审不运行）、analysis（模型/仿真/工程计算）、demonstration（受控运行不采数据）、test（定义条件运行+对验收准则记定量结果）；结构性需求多用 inspection、动态性能需求须 test 或 analysis。⇒ 验收写「这条需求用哪法验、为什么」，禁全部default成 test。
-- **需求派生不完美是 V 存在的理由**：系统可通过全部形式化 verification 仍不满足用户——若需求未准确捕获运营需要，V-model 右端（运行场景演示/用户验收/代表性环境建模）才发现。⇒ 规格通过 ≠ 任务达成；高风险系统须把「已验证」与「已确认」写成两个独立门。
-- **独立性是第三维（IV&V）**：IEEE 定义三参数 technical/managerial/financial independence；技术独立=评估过程与产品独立于开发者，管理独立=组织分离且独立选取被测片段/技术/进度/问题，财务独立=预算归独立组织。NASA 原文"Most projects view V&V as sufficient and do not recognize the added value the independence brings"。⇒ 自验报告须声明独立性缺哪几维，不得把自验写成 IV&V。
-- **边界**：V&V 是过程集合而非单点测试；IEEE 1012 按完整度四级定最小任务集；FDA/生物标志物场景 validation 再分 analytical/clinical/construct/content/criterion 五类且"for most COAs criterion validity cannot be measured because there is no gold standard"——无金标准时 validation 结论须声明类型，不伪称已对标金标准。
+## r899A · V&V 验证与确认（全文见 `references/r899A_V&V验证与确认.md`，摘要：两问分层/四法按需求性质选/需求派生不完美/独立性三维；内容零丢失）
 
 ## r901A · 多重共线性与 VIF：诊断的是系数方差膨胀，不是模型预测失效（VI · 2026-12-07 实拉，MetricGate 官方 + 百度百科/科普中国 Hair 阈值，≥2 独立域一手，3 独点；全文见 `references/r901A_VIF多重共线性.md`）
 1. **阈值是经验法则不是假设检验，随推断/预测目标变**：官方 "VIF_j = 1/(1−Rj²)"、"Tolerance = 1/VIF"；VIF=1 无共线、>5 中度关注、>10 严重；但 "The VIF > 10 threshold is a rule of thumb, not a formal hypothesis test — context matters"，MetricGate 中文明写"没有任何单一门槛值绝对适用……若目标为统计推论应采取严格标准；若目标为大样本下的预测，即使中等 VIF 也可接受"。⇒ 报结论须写目标（解释系数 vs 预测）+ 阈值 + 来源惯例；单写"VIF>10 有害"无视推断目标 = 误用。
@@ -494,3 +489,9 @@ version: 1.42.0
 - **两定理 + 两前提**：e(X)=P(trt|X) 由 logistic 把多维 X 降一维；R&R1983「倾向得分是平衡得分」「CIA 成立则潜在结果给定 p(X) 后独立于干预」（ScienceDirect: Theorems 1-4）。前提=CIA（控制 X 后分配近似随机）+ common support/覆盖（每组每个 X 值概率为正、处理组每人能在对照组找到匹配）——无重叠即无可比个体。
 - **六步 + 协变量三类**：算 PS→四种匹配（NNM 带/不带卡尺、Radius r<PS sd/4、Kernel 加权、分层/IPW）→**评平衡性必做**（Duke: matched sample 查 ASD、画 PS density 看 overlap）→算 ATT→敏感性分析→报丢弃样本。协变量只取 pre-treatment：混杂 S 与预后 P 纳入、工具变量 I 排除（bias amplifier/M-bias）；post-treatment 变量入模必致偏。
 - **判据**：相关性≠因果——PSM 消不掉未观测混杂，只报 ATT 不报平衡性与共同支撑区等于没证明可比；与 r893A 先问分层变量/r888A 缺失机制互补，各管观察数据调整的一段。
+
+## r907A · 信号检测论 d′ 与判据 c/β：命中率会被反应倾向污染，先拆辨别力再谈准确率（VI · 2026-12-08 实拉，PolyU AAE Virtual Lab 官方全文 + 超星《实验心理学》教材页，≥2 独立域一手，3 独点；全文见 `references/r907A_信号检测论dprime与判据.md`）
+- **四格是前置门**：H/M/FA/CR 四计数满足 P(H)+P(M)=1、P(FA)+P(CR)=1；只报 accuracy 把「宽松判 yes」与「真能分辨」混为一谈——调判据就能抬命中率而 d′ 不变。
+- **两个正交量**：d′=z(H)−z(F)（以标准差为单位的信号/噪音分布距离），c=−(z(H)+z(F))/2（负=宽松、正=严格），β=O(H)/O(F)=e^(d′·c)；一个 d′ 对应一条 ROC，判据只沿曲线滑动，AUC=Φ(d′/√2)。⇒ 验收须同时报 H/F 与 c/β，只报命中率不算验证。
+- **基础率与成本决定最优判据**：p 很低时即便 d′=2 多数告警仍是虚警；真告警率=pH/(pH+(1−p)F)，期望成本=p(1−H)k+(1−p)F，最优 β=((1−p)/p)/k。⇒ 风险不对称时调阈值，不靠「多报命中」。
+- **边界**：等方差高斯+单判据是教学模型，方差不等则 ROC 倾斜、d′ 随测量点变，疲劳/期望造成判据漂移会污染跨时段对比；β 有逻辑自验预言嫌疑时优先报 c/CL。与 r879A PR/AP、r905A PSM 分工：那两条管指标/混杂，本条管 yes/no 判定自身的反应倾向。

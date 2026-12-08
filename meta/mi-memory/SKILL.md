@@ -1,7 +1,7 @@
 ---
 name: mi-memory
-description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗再选对策）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆cryptomnesia（来源监控错误·高确信即特征·3-9%误归·流畅归己）·边界扩展boundary extension（commission型记多了边界外·合理预测·42ms即发生·场景表征非图片错误·与武器聚焦记少了互补·部分线索效应part-list cueing（给部分线索反损未提示项召回·提取抑制/竞争两派·Rundus采样模型·线索只给最少项））
-version: 2.39.0
+description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索延迟衰减））
+version: 2.40.0
 module: MI
 modules: MI,AI
 ---
@@ -479,15 +479,16 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **竞争 vs 抑制两派 + 裁决**：Roediger/Stellon/Tulving 1977（216 被试）list-word context 抑制强于 extralist；放宽「只回忆目标项」限制后抑制减弱但未消除 ⇒ 检索时与目标词竞争；《心理学报》Stroop 效应量负相关、工作记忆容量正相关 ⇒ 认知抑制能力越强破坏越大，支持提取抑制假说。Bjork Lab：延长时间不能克服、允许输出线索项仍不消除负值（排除「核对线索」解释）；Rundus ratio rule + sampling with replacement 至今主导。
 - **监控盲点与分工**：首次自定步速学习后被试监控不到线索负面效应（ease-of-task 无差异），练习后才意识到并增加下次学习时间 ⇒「提示有害」须显式反馈。与 r767A RIF（反复检索才压低未练项）分工：本条是**呈现线索即损害**、不要求练习；提示只给必要最少项，并按未提示项实际召回率验收。
 
-## r1159C-1 · 记忆三作用域与两条过期机制（来源：code.visualstudio.com/docs/copilot/agents/memory 2026-12 r1159C 实拉；逐串命中 `User | /memories/ ... persists across sessions / workspaces` / `The first 200 lines are automatically loaded into the agent's context at the start of every session` / `Session ... cleared when chat ends` / `memories are deleted after 28 days` / `agents validate memories against the current codebase before applying them`）
+## r1159C-1 · 记忆三作用域与两条过期机制（全文见 `references/r907C_感觉记忆与部分报告法.md` 下沉节，摘要：User/Repo/Session 三作用域·200 行硬顶·Copilot Memory 28 天过期·删除粒度粗；内容零丢失）
 
-- **三作用域各管一段**：User `/memories/`（跨会话跨工作区，只自动加载**前 200 行**）、Repository `/memories/repo/`（跨会话、限本工作区）、Session `/memories/session/`（会话结束即清）。判据：**偏好写 User、项目事实写 Repository、临时计划写 Session**——把项目 URL 写进 User 会污染所有工作区，把长期偏好写进 Session 下轮就丢。
-- **本地记忆工具有 200 行硬顶**：User 记忆只有前 200 行进上下文，超出部分不加载。判据：**User 记忆按"最近/最常用"排序**，把过期条目删掉而不是继续追加。
-- **远端 Copilot Memory 是另一套**：仅仓库级、默认关闭、需在 GitHub 设置 + `github.copilot.chat.copilotMemory.enabled` 双开；**使用前会对照当前代码库校验**，**28 天自动过期**，跨 coding agent / code review / CLI 共享。
-- **删除粒度很粗**：本地记忆只能整组清空（Chat: Clear All Memory Files）或让 agent 改文件，不支持单文件删除。判据：**写入前就想好归类**，否则清理只能一刀切。
-- **提升层**：工具 + 工作流。触发词：/memories/、user/repository/session 三作用域、200 行自动加载、Copilot Memory、28 天过期、用前校验、Clear All Memory Files。
 
 ## r905C · 自传体记忆与 SMS：三层知识库 + 生成提取，回忆是重建不是回放（MI · 2026-12-08 实拉，百度百科 + Wikipedia + 中科院心理所 PDF + PMC2834574，≥2 独立域一手，3 独点；全文见 `references/r905C_自传体记忆与自我记忆系统.md`）
 - **SMS 模型**（Conway & Pleydell-Pearce 2000）：autobiographical knowledge base + working self；知识库按具体性三层=lifetime periods（主题+临时知识）/ general events（围绕目标成败聚类）/ ESK（感知细节、消退快、越多越像真经历）。提取靠 generative retrieval（retrieval template 调节、评估不合适则精细化再检索，五步线索→生活片断→一般事件→ESK），特异线索可走 direct retrieval。
 - **working self 塑形**：与当前目标不一致/挑战自我一致性的经历不被整合；「自传记忆主要是关于目标成败的记录」。过度概括化=生成提取过早截断（dysfacilitation）+ functional avoidance（创伤感知碎片被高层抑制），是可干预的（具体性训练改善抑郁）；音乐线索比面孔/文字唤起更多情景细节。
 - **判据**：分三层记——概括结论不许冒充具体事件作证（ESK 细节消退最快、须感知锚点）；亲身细节回忆不自动当高保真证据（重建非回放、working self 塑形），回来源锚点+编码记录+延迟复测；与 r819C 闪光灯（接收情境单列）/r783A 编码特异性/r805A 图式重构互补。
+
+## r907C · 感觉记忆与 Sperling 部分报告法：报告得少不等于记得少（MI · 2026-12-08 实拉，科普中国《感觉记忆》全文 + 超星《实验心理学》专题二，≥2 独立域一手，3 独点；全文见 `references/r907C_感觉记忆与部分报告法.md`）
+- **测量方法决定观测容量**：50ms 呈现 12 字母，全部报告法只报 ~4–4.5；部分报告法随机音调提示单行、每行 75% ⇒ 推测总量 12×75%=9。差值来自报告过程中的消退，不是「瞬间只存 4 个」；线索延迟 150ms→75%、300ms→55%、>0.5s 与全部报告无差异。
+- **两通道参数不同**：图像记忆约 0.25–1s、5–9 项；声像记忆可达 4s、约 5 项；按物理特征编码、形象鲜明、痕迹易衰退，只有被注意和加工才转入短时记忆。
+- **判据**：agent 不能用「当时能吐出多少」反推上下文瞬时保留量；感知缓冲数百毫秒内消退，须即时线索式抽取并声明延迟；缓冲≠工作记忆≠长期记忆，三层分别验收。
+- **边界**：9/9.1、4.5 是特定范式均值非固定脑容量，部分报告法给下限估计；与 r903C 部分线索效应（呈现已学线索损害其余回忆）分工：本条是编码后即时线索提升估计，那条是检索阶段竞争。
