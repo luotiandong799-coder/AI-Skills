@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.461.0
+version: 1.462.0
 agent_created: true
 module: EI
 modules: EI
@@ -689,3 +689,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★清理与站点动作是两件事：写成功了但清理失败，只能重试清理，不能重跑写**：`OPENCLI_CLOSE_OWNED_TAB=1` 只关闭**当前租约拥有的 tab**；**已有用户页面与其他会话保留**；bound tab 会被分离并保持打开；清理失败会**单独告警**，与站点动作结果分开；官方明确 **`do not repeat a completed site write`**。判据：**先看站点动作是否已成功，再看清理是否失败**——已完成的写操作再跑一次就是重复发布/重复提交；清理失败只重试 `browser close` 或手动关 tab。
 - **与既有条目的边界**：仓库已有浏览器会话、tab、ephemeral/persistent 的通用条目；本条新增的是**`--session` 必填、`tab new` 不改默认、`tab select` 才提升、one-shot 默认释放、`siteSession` 声明、slot 池独占借用与排队、活动 tab 渲染限制、清理与写动作分离且不重跑写**，重叠约 30%，独有增量 >70%。
 - **提升层**：工具（session/tab 租约、slot 池、清理边界）/ 工作流（按连续性选 one-shot/persistent、按渲染依赖定 poolSize、写后只重试清理）/ 可复用 Skill（"会话是租约，不是全局状态"）。触发词：--session、tab new、tab select、targetId、one-shot lease、siteSession persistent、--site-session ephemeral、OPENCLI_SITE_SLOTS、poolSize、borrows one slot exclusively、queues when busy、only active tab renders、lazy-loaded lists、OPENCLI_CLOSE_OWNED_TAB、do not repeat a completed site write、Bound tabs。
+
+## r1180A-3 · 变量脱敏只遮"输入"，不遮"输出"；删除变量不清理引用，下一次运行才炸（来源：activepieces `flows/project-variables.md` 3,982B，2026-12-08 r1180A 本轮实拉；逐串命中 `Run details show **REDACTED** in place of the value in a step's input` / `If a step returns the value in its output, the run details show that output in plain text` / `encrypted at rest and never displayed` / `Rotate value` / `The next run of each flow uses the new value` / `POST /v1/variables/:id/reveal` / `API keys cannot reveal a value` / `VARIABLE_VALUE_REVEALED` / `Deleting a variable doesn't touch the flows that reference it` / `will fail at runtime the next time it runs`）
+
+- **★变量脱敏是"输入侧遮盖"，不是"全链路遮盖"**：运行详情会把 step **输入**里的变量值显示为 `**REDACTED**`；但如果某个 step **把值放进了输出**，运行详情会**明文显示该输出**。判据：**"日志里没看到明文"不等于"变量没泄露"**——检查所有可能回显变量的 step 输出；不要把 secret 变量直接传给会原样返回它的节点。
+- **★变量值加密存储且不可回显，但存在受控 reveal 通道**：变量值**加密存储、变量列表和编辑框都不显示**；修改走 **Rotate value**，**下一次运行**才用新值。Editor/Admin 可以用**已登录会话**调 `POST /v1/variables/:id/reveal` 取明文；**API key 不能 reveal**；开启审计日志的平台会记录 `VARIABLE_VALUE_REVEALED` 事件。判据：**"加密存储"不等于"没人能读"**——权限要给到 Editor/Admin 这一层，并盯 reveal 审计；轮换后要确认下一次运行真的用了新值，而不是旧值还留在缓存里。
+- **★删除变量只删定义，不删引用；引用会在下一次运行时失败**：官方明写删除变量**不会动引用它的 flow**；任何仍写着 `{{variables['NAME']}}` 的 step **会在下一次运行时失败**。判据：**删变量前先全库搜引用并替换/移除**——不能只看变量页面删掉了就以为干净；删除是"定义层"动作，运行时才暴露"引用层"缺口。
+- **与既有条目的边界**：仓库已有 Activepieces 凭证加密存储与 OAuth scoped access 的通用条目；本条新增的是**输入 REDACTED / 输出明文的脱敏不对称、rotate 下一次运行生效、reveal 端点与 API key 禁令、VARIABLE_VALUE_REVEALED 审计、删除变量不清理引用**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（变量脱敏、轮换、reveal 权限）/ 工作流（删除前搜引用、轮换后验证下一运行）/ 可复用 Skill（"脱敏要问输出面，删除要问引用面"）。触发词：REDACTED、step input、output in plain text、encrypted at rest、never displayed、Rotate value、next run、reveal endpoint、API keys cannot reveal、VARIABLE_VALUE_REVEALED、Deleting a variable、doesn't touch the flows、fail at runtime。
