@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离、状态前缀即生命周期
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.197.0
+version: 1.198.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -549,3 +549,24 @@ the CLI only adds atomicity and an audit trail.
 - **★三段不是三种模式，是一条固定流水线**：light 读短期 recall/daily/transcript、去重暂存；REM 只生成主题与反复想法摘要；deep 过 `minScore`/`minRecallCount`/`minUniqueQueries` 三门后排序，写前 rehydrate，模型不可用或校验失败回退 append-only。判据：**看到“梦里整理记忆”先问哪一段在写盘**——只有 deep 有写权限。
 - **★报告要能解释但不能反客为主**：拒绝原因只给分类计数，不复制片段/source id；`memory/dreaming/` 报告不建索引，否则会压过它引用的来源。判据：**“为什么没晋升”可审计，“被拒内容”不外泄，报告不参与召回竞争**。
 - **★摄入闸决定“哪些会话算记忆来源”**：只收 interactive；cron/heartbeat/subagent/unknown 排除；recalled context 先移除，防止召回内容被再学习；admission policy 与 forget 墓碑都带 reason，backfill 三模式同样应用。
+
+## r1189B-1 · 跨机 peer 信任是五级能力梯度，不是可信/不可信二元；初始一律 UNTRUSTED，升级靠成功交互累计（来源：`ruvnet/ruflo` `docs/federation/README.md`，2026-12-09 r1189B 本轮 GitHub 连接器实拉全文；逐串命中 `UNTRUSTED → VERIFIED → ATTESTED → TRUSTED → PRIVILEGED` / `Each level unlocks a wider set of operations` / `UNTRUSTED until the trust-evaluator records enough successful interactions to promote` / `Trust is earned via repeated successful interactions`）
+
+- **★五级梯度按能力逐级解锁，不是按“好人/坏人”分类**：`UNTRUSTED` 只给 `discovery`；`VERIFIED` 加 `status`/`ping`；`ATTESTED` 才给 `send`/`receive`/`query-redacted`；`TRUSTED` 加 `share-context`/`collaborative-task`；`PRIVILEGED` 才给 `full-memory`/`remote-spawn`。判据：**先说“这一步要哪个能力”，再查该 peer 到没到对应级**——级数是能力表，不是分数标签。
+- **★初始态必须是最低级，升级由 TrustEvaluator 的分数与交互计数共同决定，降级不等人**：新 peer 握手并验签成功后仍是 `UNTRUSTED`；要升到 `ATTESTED` 得有足够成功交互记录。判据：**验签只证明“它是谁”，不证明“该给它什么”**——身份通过后仍从最小能力起跑。
+- **提升层**：工作流（peer 准入分级）/ 工具（trust gate）。触发词：five-level trust ladder、UNTRUSTED VERIFIED ATTESTED TRUSTED PRIVILEGED、capability matrix、TrustEvaluator、promotion threshold。
+
+## r1189B-2 · peer 级预算是双闸：额度与失败率任一越界即 SUSPENDED，继续失败才 EVICTED；恢复只能人工，健康探测只负责“确认”不负责“放行”（来源：同上 README 与 ADR-097 摘要段；逐串命中 `ACTIVE → SUSPENDED → EVICTED` / `peer's outbound sends short-circuit (PEER_SUSPENDED)` / `Existing sessions continue; new sends rejected` / `Session terminated. Operator must explicitly reactivate` / `The breaker does not auto-reactivate` / `50+ samples needed before suspend`）
+
+- **★SUSPEND 与 EVICT 的差别在“旧会话活不活”，不在“拦不拦新请求”**：SUSPEND 后旧会话继续、只短路新的出站发送（`PEER_SUSPENDED`）；EVICT 连会话一起终止（`PEER_EVICTED`）。判据：**要保住正在跑的任务就用 SUSPEND，要止损并清场才用 EVICT**——同一根熔断杆的两个档位，不是一个“更严格的超时”。
+- **★熔断器不自动复活，健康探测与放行是两件事**：持续失败自动升级到 EVICT，但回到 ACTIVE 必须 operator 显式 `federation_reactivate`；integrator 的健康探测只提供“它现在健康”的证据，不能替 operator 做决定。判据：**自动只允许往坏的方向走，往好的方向必须留一个人**。
+- **★阈值要有样本下限，避免两次抖动就熔断**：默认策略要求至少 50 个样本才允许 SUSPEND，失败率阈值取保守值。判据：**没有样本下限的失败率闸门会被启动期噪声打穿**。
+- **提升层**：工作流（peer 生命周期）/ 工具（每 peer 预算与三态熔断）。触发词：PEER_SUSPENDED、PEER_EVICTED、per-peer budget、ACTIVE SUSPENDED EVICTED、operator-only reactivate、50+ samples。
+
+## r1189B-3 · 信任状态要投影到网络层：SUSPEND 软断、EVICT 硬删；变更进 Ed25519 签名见证链，且破坏性网络变更必须人工审 staged 配置（来源：同上 README ADR-111 段 + `docs/federation/phase7-mesh-bringup.md`，同轮实拉；逐串命中 `Federation breaker SUSPEND → wg set ... allowed-ips ""` / `EVICT → wg set ... remove` / `append-only Ed25519-signed witness chain` / `Firewall projection contains only ATTESTED+ peers` / `AllowedIPs lists ONLY the peer's mesh IP — no broader CIDR` / `Default policy is drop` / `Phase 7 is destructive` / `Operator review of the staged configs is mandatory`）
+
+- **★L7 的信任决定必须落到 L3，否则被驱逐的 peer 仍能从网络层进来**：federation 层 SUSPEND → WireGuard `allowed-ips ""`（软断，保留配置可快速恢复）；EVICT → `wg set ... remove`（硬删，会话与路由一起没）；reactivate 才恢复 AllowedIPs。判据：**只改应用层状态的“隔离”是假隔离**——网络路径要跟着信任状态一起变。
+- **★网络规则按信任级生成，默认拒绝，且只允许 peer 自己的 mesh IP**：防火墙投影只包含 `ATTESTED+` 的 peer；`AllowedIPs` 只能写对方单个 mesh IP，不能写宽 CIDR；默认策略是 `drop`；`UNTRUSTED` 不得出现在任何规则里。判据：**一条宽 CIDR 就能把整段内网重新暴露**——信任分级必须体现在每条规则的粒度上。
+- **★破坏性变更先 staging 再人工审，审完才 `wg-quick up`**：Phase 7 明确标 destructive、要 root；流程是生成 staged 配置 → 人工核对 `[Peer]` 公钥/AllowedIPs/端口/防火墙默认策略 → 才安装并启用；任何一项不对就重 stage，不直接在线上改。判据：**网络变更的“生成”和“生效”必须分成两步，中间留一个能看懂配置的人**。
+- **★每次网络变更进 append-only 的 Ed25519 签名见证链**：WG 密钥生成、SUSPEND/EVICT/reactivate 的每次 mutation 都写 witness；可用 `verify.mjs` 验签并核链。判据：**“谁在什么时候把谁断了”要能密码学复核，不能只靠日志文本**。
+- **提升层**：工具（信任→L3 投影）/ 工作流（staged 审阅 + 见证链）/ 可复用 Skill（peer 隔离三件套）。触发词：allowed-ips soft block、wg set remove、WireGuard mesh、ATTESTED+ firewall、default drop、staged config review、witness chain。
