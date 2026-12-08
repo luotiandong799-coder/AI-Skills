@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.42.0
+version: 3.43.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1552,3 +1552,15 @@ version: 3.42.0
 - **★结果未知就记 unknown，不自动重放；pending 与 uncertain 要保留到 native settlement 才合并**：原文 `Report unknown writes as unknown and reconcile through the existing owner, never replay automatically.` 以及保留 pending/uncertain 区分直到结算。判据：**超时/崩溃后“再写一次”可能制造第二份副作用**——先对账，再决定重试。
 - **与既有条目的边界**：仓库已有乐观并发/版本号、幂等键、写前栅栏、不确定提交三态等分散条目；本条新增的是**“失效先于权威变更”的发布顺序、读者双检算一次 attempt、写者 native 前最后复核为线性化点、最终 COMMIT 必复验、完整写入者清单否定事后监听、unknown 不自动重放**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（授权迁移与提交顺序）/ 工具（revision/status 共享单元与线性化点）/ 可复用 Skill（“失效在前、双检在后、提交再验、未知不对账不重放”）。
+
+## r1188B-1 · 会话控制器三本账：单调度主 + 输入全生命周期 + 抢占与重启的可恢复边界（来源：docs.openclaw.ai `concepts/session-controller` 251,342B，2026-12-09 r1188B 本轮 curl 200 实拉全文；逐串命中 `At most one current scheduling owner per canonical session identity` / `Every accepted input remains queued, consumed, or terminal with a recorded cause, including merged and uncertain inputs` / `An interrupted lease is not a released writer` / `Preemption settlement is bounded to 15 seconds by default` / `Graceful shutdown writes one resume marker per running root session before aborting work` / `replays queued, unconsumed user-input rows in FIFO order using each row's original source and the sender's current authority` / `A same-key resend reconciles that committed input rather than starting another turn` / `restart-unrecoverable`；与既有 custody 条目（插件 reload、harness completion、投递队列）边界：那些管单段交接，本条管“会话身份的调度主 + 每个被接受输入的终态账 + 重启重放”）
+
+- **★同一会话身份只能有一个当前调度主，且“被接受”就要记账到终态**：原文两条不变量——`At most one current scheduling owner per canonical session identity`；`Every accepted input remains queued, consumed, or terminal with a recorded cause, including merged and uncertain inputs`。→ 判据：**并发问题的根不是“有没有锁”，是“谁有权选下一条输入”**；同一 canonical session 出现两个调度主，后面所有队列、重试、取消都会互相打架。**“收到消息”不等于“任务已入账”**——合并的、结果不确定的输入也必须落到 queued / consumed / terminal 三态之一并写原因，否则崩溃后没人能说清它到底跑没跑。
+
+- **★抢占预设有界，但“租约被打断”不等于“写者已释放”**：原文 `Preemption settlement is bounded to 15 seconds by default`，且 `An interrupted lease is not a released writer. Clearing a slot or expiring a wait cannot authorize reset or deletion while old write-capable work remains live`。→ 判据：**超时只证明“等的人不等了”，不证明“写的人停了”**；在旧的可写工作仍活着时，清槽位、过期等待都不能授权 reset 或删除——否则新主与旧写者会同时写同一份状态。正确动作是先撤销/确认旧写者的精确 claim，再放行继任；失败清理要保留 fence 和可操作的结果，不能“清不掉就当没有”。
+
+- **★重启恢复靠“耐久输入行 + 原来源 + 当前权限”重放，不靠进程内邮箱；同键重发只能对账，不能再起一轮**：原文 `The controller mailbox is process-local; accepted durable user-input custody is not`；优雅关停先为每个运行中的根会话写 resume marker，启动时先接纳该 marker 的一条普通系统输入，再按 FIFO 重放已排队未消费的用户输入，且 `using each row's original source and the sender's current authority`；崩溃恢复直接读同一批行，不需要 marker、也不重建旧进程的 mailbox claims。`A same-key resend reconciles that committed input rather than starting another turn`；无原始来源可恢复的输入记 `restart-unrecoverable`。→ 判据：**“重启后继续跑”要恢复的是输入所有权，不是内存里的队列对象**；重放必须用原来源 + 发送者当前权限（撤销过的授权不能借旧行复活）；同键重发是幂等对账，不是第二次执行；来源丢了就明确记 `restart-unrecoverable`，不要猜一个来源继续跑。
+
+- **与既有条目的边界**：仓库已有 pendingInputs 三态、durable send 四态、插件 reload custody、worktree 驱逐等分散条目；本条新增的是**单调度主不变量、接受即终态记账、抢占 15 秒有界与“打断租约≠释放写者”、resume marker + FIFO 原来源重放、同键对账与 restart-unrecoverable**，重叠约 30%，独有增量 >65%。
+
+- **提升层**：工作流（会话调度与输入生命周期）/ 工具（resume marker、durable input rows、preemption fence）/ 可复用 Skill（“一个身份一个调度主；接受即记账；租约未释放不许删；重启按原来源和当前权限重放”）。
