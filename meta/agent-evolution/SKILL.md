@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.9.0
-description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；
+version: 2.10.0
+description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；
 license: MIT
 metadata:
   layer: meta
@@ -487,3 +487,10 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **★边界=它正是 TD3 三件套要修的对象**：§r825B TD3 逐字「TD3 is a direct successor of DDPG and improves it using three major tricks: clipped double Q-Learning, delayed policy update and target policy smoothing」——DDPG 的函数逼近误差 + Q 高估 + 自举误差累积是TD3 的动机，报「用了 DDPG」若不交代是否已上这三件套等于漏报风险。与 §r801C SAC（最大熵+squashed Gaussian+twin Q）、§r797C PPO（on-policy+clip）、§r817B MBPO（模型短分支）、§r898B HER（必须配离策略 DQN/DDPG/SAC/TD3）分工——那些改目标/采样/数据标签，DDPG 是连续确定性基线本身。报四件=连续动作/replay+target tau/探索噪声类型/是否已叠加 TD3 修正。
 - 判非：DDPG 在库内此前仅作 TD3/SAC/HER/DoubleQ 的配套词出现（§r825B/§r801C/§r898B/§r863B），无机制专节；本条补底座，与那些不并存。豆包自留地 WB 0 落地。
 - 来源：Stable-Baselines3 官方 DDPG 文档 WebFetch 200 全文逐字（构造签名/全部参数默认/动作空间表/action_noise/TD3Policy/net_arch/replay/target 更新）+ arXiv:1509.02971《Continuous control with deep reinforcement learning》(Lillicrap et al., 2015/2019 v6) 摘要 WebFetch 200 逐字，2026-12-07；OpenAI Spinning Up DDPG 页 WebFetch 本地回退禁用如实登记（其 DPG 引文经 SB3 官方 References 转录）。
+
+
+## r904B · MAP-Elites 质量多样性：照亮的搜索空间，不是找单一最优（AI · 2026-12-08 实拉，3 独立域一手交叉，3 独点；全文见 `references/r904B_MAP-Elites质量多样性.md`）
+- **★定位=照亮搜索空间产出多样高质解集**：Edgepedia 逐字"maintains a grid archive of the best solution found in each cell of a user-defined feature space, so that it returns a large set of high-performing but qualitatively different solutions rather than a single optimum"；Mouret & Clune 2015 arXiv:1504.04909，与 NSLC 并列 QD 两大奠基算法。三好处=揭示性能与关注维度关系/产出多样强解/更广覆盖通常达更优整体结果。
+- **★机制=评价返回两样东西 + 网格存档**：逐字"a fitness value measuring quality, and an n-dimensional behavioral descriptor describing how the problem is solved"；行为空间切 niches 成 map/archive，每格只留该 descriptor 下最优 elite；迭代=均匀随机选格→变异/交叉→"a candidate is stored if its cell is empty or if it outperforms the current occupant"；初始固定分布采样、每轮固定方差各向同性高斯扰动。因选择均匀，"diversity is acquired passively ... once filled, they are not forgotten"。指标 QD-score（Pugh et al. 2015）。
+- **★变体谱系 + 报四件**：CMA-ME（存档+CMA-ES 全秩高斯、发现新格者排在只改善旧格者之上、标准 QD 指标翻倍）、MENOV（选择正比 novelty 修"original does not preferentially explore under-represented behaviors"）、MEPGD（每 bin 存俩抗停滞）、CVT MAP-Elites（Voronoi 质心划 niche）、ME-MAP-Elites（异质 emitter + bandit 动态选）、Differentiable QD；pyribs / pymap_elites 实现。与 NSLC 分工=NSLC 非结构化容器+距离阈值、MAP-Elites 显式结构化网格。PBT-MAP-ELITES（arXiv:2303.12803）把 PBT 与之结合，各 agent 独立 buffer 避 off-policy，"pursuit of diversity makes it possible to find high-fitness solutions that standard PBT misses"（陷阱/欺骗性奖励环境）。报四件=行为描述符是什么几维/存档粒度与更新规则/哪个 emitter 变体/指标报 QD-score 而非单最优 fitness。与 §r894B PBT（单一最优 schedule）、§r823B RND/§r792B 课程（改奖励或数据）、§r776A HB/§r780A BO/§r784A MAML（找单配置）分工；全库 0 专节、豆包自留地 WB 0 落地。
+- 来源：Edgepedia 中英双词条《MAP-Elites》全文 WebFetch 200 逐字（11 条原始文献著录）+ arXiv:1504.04909 + alphaXiv arXiv:2303.12803 交叉 + pyribs/pymap_elites 实现，2026-12-08。
