@@ -1,7 +1,7 @@
 ---
 name: computer-use-windows
 display_name: Windows桌面操控
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 description: >-
   Windows 桌面级操控（手）：鼠标移动/点击/拖拽、键盘输入、窗口切换与前置、截图、视觉与 OCR 定位、等待与桌面级交互。优先用 windows-mcp 的 Snapshot/Screenshot/Click/Type/Shortcut/Clipboard；中文输入走剪贴板+Ctrl+V（SendKeys 不支持非 ASCII）；坐标点击仅作兜底，能用控件/键盘解决就不点坐标。需要像素级或跨应用桌面交互时结合截图+视觉/OCR。触发词：computer use、桌面操控、鼠标点击、键盘输入、截图、视觉定位、OCR定位、窗口切换、屏幕交互、GUI点击、桌面自动化。
@@ -66,3 +66,24 @@ modules: PI,OI
 判非：原技能只有"SetForegroundWindow 常失败→AttachThreadInput"一句与 Snapshot/Click 原语，没有准入条件、UIPI 静默失败、DWM 边界、DPI 换算基准、PrintWindow 的绘制机制与 UIA 搜索 scope，重叠 <20%。
 
 触发词：SetForegroundWindow 返回 0、前台锁超时、AllowSetForegroundWindow、闪任务栏、UIPI、完整性级别、SendInput 返回 0、GetAsyncKeyState、DWMWA_EXTENDED_FRAME_BOUNDS、GetWindowRect 不可见边框、DPI 虚拟化、GetDpiForWindow、SetThreadDpiAwarenessContext、Per-Monitor V2、PrintWindow、WM_PRINT、TreeScope_Children、TreeScope_Descendants、FindAll 栈溢出、UIA 独立线程。
+
+## r1181C-1 · 状态表示先 AX 文本、截图只作兜底：省 token 且可做文本 diff（来源：WaytoAGI《Codex Computer-Use Harness 架构解析》2026-12-06 实拉，原文为 macOS 分析，机制学习不照搬 API）
+
+- **原文事实**：Computer-Use 两条状态路线——`Accessibility Snapshot`（读无障碍树，对节点执行 Action）与 `Screenshot`（截图，对坐标执行 Action）。原文判断：`AX Snapshot 是文本，经过格式化处理后，消耗的 Token 基本都要比 Screenshot 少的多`；`文本的 Diff 成本要远低于图像`，UI 布局变动很小时文本 diff 也小，`长程任务下可能会带来比较可观的 token 节省`；但 `部分页面内容无法被 Accessibility 记录（比如说基于 Canvas 的应用），这个时候 Screenshot 是唯一解`。Codex 的选择是 `第一选择的就是 Accessibility Snapshot，只有在特殊场景或卡壳后，才会使用 Screenshot 方案`。
+- **判据**：① 默认先取 UI 树/无障碍树，把界面变成**有节点编号的文本**；只有树里没有目标（Canvas、自绘、图像按钮、树明显不完整）才退截图。② 长任务里优先文本 diff 前后状态，别每一步都传整张图；截图是"像素证据"，不是默认状态通道。③ 卡住时允许一次截图兜底，但要把"为什么树不够"记下来，别把兜底变成常规。
+- **Windows 落地**：用 UIA 树（`AutomationElement`/`TreeWalker`）作第一状态源；截图仅用于 Canvas/自绘控件/视觉校验。不要照搬 macOS 的 AX API 名称。
+- 提升层：工具（状态采集）/ 工作流（长任务上下文成本）。触发词：AX Snapshot、Accessibility Tree、Screenshot fallback、文本 diff、Canvas、token 节省、先树后图。
+
+## r1181C-2 · 不抢控制权：焦点/鼠标/键盘/剪贴板四资源分治，优先进程内响应而非全局注入（来源：同上，2026-12-08 r1181C 实拉）
+
+- **原文事实（问题）**：`Agent 总是和人抢鼠标`会让 Computer-Use 无法落地；控制权主要体现在 `鼠标，键盘，剪贴板和焦点`四个方面。
+- **原文事实（分治）**：焦点——先暂停屏幕合成（`WindowServerSPI.disableUpdate()`），向目标 App 发合成的 `NSEventSubtypeApplicationActivated`，再恢复合成（`reenableUpdate()`），让后台 App 以为自己被激活但不真的切前台；鼠标——优先找控件的 `AXPress`/`AXPick` Action 在 App 内响应，不行才按目标窗口坐标合成事件并用 `CGEventPostToPid(pid, event)` 直接投给目标进程，不走全局 `CGEventPost`，最后画一个假光标；键盘——优先 `AXUIElementSetAttributeValue` 写值，其次 `CGEventKeyboardSetUnicodeString` + `CGEventPostToPid`，最后才借系统剪贴板 `⌘V`；剪贴板——写入前备份原内容，目标 App 消费后恢复，降低对人类的影响。
+- **判据**：① 能用**控件级 Action**（UIA Invoke/Value/Select Pattern）解决，就不要发全局鼠标键盘事件；全局事件是抢控制权的根因。② 必须注入时，事件要**定向到目标进程/窗口**，不要动系统全局指针与前台焦点。③ 焦点、鼠标、键盘、剪贴板是四个独立资源，各自要有"进入前备份、退出后恢复"的边界；只处理焦点不恢复剪贴板，仍会污染用户。④ 让用户看见"Agent 在操作"可以用非侵入式指示（如假光标/状态条），但指示不能变成真实抢占。
+- **Windows 落地**：优先 UIA Pattern；需要注入时用面向目标窗口的消息/输入路径，避免移动真实鼠标；剪贴板先读原值再恢复。原文 macOS API 只作分工参考，不直接套用。
+- 提升层：工具（输入执行）/ 工作流（人机共用一台机的协作纪律）。触发词：抢鼠标、控制权、焦点、AXPress、CGEventPostToPid、假光标、剪贴板恢复、UIA Pattern、进程内响应。
+
+## r1181C-3 · Harness 三段分层：模型只写最小动作，薄网关做校验与审批，重平台逻辑沉到服务层（来源：同上，2026-12-08 r1181C 实拉）
+
+- **原文事实（链路）**：模型结合用户需求、App 状态与 Computer-Use Skill Prompt，直接给一段 JS；代码跑在 `node_repl`，通过 `nodeRepl.rpc("sky", {type:"execute", method:"click", args:[...]})` 转发给**另一个 Node 服务进程**；该服务进程是 `很薄的网关层`，负责 `RPC 的转发`、`入参出参校验`、`权限审批`；再交给 `SkyComputerUseService` 这个后台 Swift 程序，后者承担 `很重的逻辑处理`：AXTree/Screenshot 处理、坐标 or 元素定位、Action 指令转发，最后附着到目标 App 执行。
+- **判据**：① 模型侧接口要薄：只表达"点哪个节点/做什么动作"，不要把坐标换算、树解析、权限判断写进提示词。② 模型与平台之间必须有**独立网关**做 schema 校验与权限审批；校验失败在网关拒绝，不要等平台层执行到一半才报错。③ 平台重逻辑（树/图/坐标/分发）沉到服务层，模型只拿结构化结果；这样换模型不换实现，换平台只换服务层。④ 每一段只做一件事：REPL 负责执行模型产出的脚本，网关负责准入，平台服务负责落地。
+- 提升层：工作流（Agent 工具架构）/ 工具（动作分发）。触发词：node_repl、薄网关、入参出参校验、权限审批、平台服务层、AXTree 处理、坐标定位、Action 转发、三段分层。
