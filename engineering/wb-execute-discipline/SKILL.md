@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.458.0
+version: 1.459.0
 agent_created: true
 module: EI
 modules: EI
@@ -656,3 +656,19 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★重启恢复分两种，崩溃默认不续跑**：优雅关闭后，对每个仍在运行的 root session **发一条普通 resume input**；**崩溃则故意什么都不恢复**；crash-loop breaker 保持控制面可达，同时**抑制 channel autostart**。判据：**"进程重启"不等于"任务继续"**——崩溃恢复必须由上层显式决定，不能让半截任务自动重放；防重启风暴要先保控制面，不要先拉起所有通道。
 - **★发布通道与"证明程度"分开看**：stable / extended-stable / beta / dev 四通道，calendar version + 不可变 npm publish；extended-stable 会**重新抓取并校验选中的确切包**，registry 缺失/不一致是 **error，绝不 fallback 到 latest**；另有 maturity scorecard 按 **50 surfaces / 280 capability areas** 分级。判据：**extended-stable 回答"支持多久"，scorecard 回答"验证到什么程度"**——选版本时两个都要看，别把"稳定通道"当成"已验证"。
 - **提升层**：工具（SQLite 单源、schema 双向闸门、doctor 唯一迁移入口）/ 工作流（备份旁路验证、崩溃不自动续跑、extended-stable 精确包）/ 可复用 Skill（"状态先入库、升级先验 schema、恢复不就地"）。触发词：database-first、SQLite store、JSON sidecar、schema version contract、doctor --fix、migration receipt、online-backup API、restore not in place、crash resume nothing、crash-loop breaker、extended-stable、fallback to latest、maturity scorecard。
+## r1179B-2 · 审批表单的"测试"会真发给收件人：三种试法作用面不同，Test message 永远只是链接（来源：docs.dify.ai `nodes/human-input.md` 33,986B，2026-12-08 r1179B 本轮实拉；逐串命中 `Test runs from the editor send real requests to your recipients` / `sends the request only to you` / `Run this step` / `sends nothing to anyone` / `always arrives as a link message` / `to see the card your recipients get` / `pre-fill it with static text such as None`）
+
+- **★编辑器里的测试不是沙箱：它会真的发给收件人**：官方明写 **`Test runs from the editor send real requests to your recipients`**。判据：**点"测试"前先假设它会打扰真实审批人**——调试审批流不要拿生产收件人当测试对象；要么改成自己，要么用不发请求的模式。
+- **★三种试法的作用面各不相同，按"要验证哪一层"选**：① **Debug Mode**（已连 IM 且自己的 IM 身份绑到联系人）会**走完整流程，但只把请求发给你**，且**到达形态与收件人一致**——要验投递与卡片就用它；② **Run this step** 只在编辑器里**显示表单**，**不给任何人发东西**——只验表单内容与字段时用它；③ **Test message** 只验消息模板，且**永远以链接消息到达，不会显示卡片**。判据：**"测试没收到卡片"不是卡片坏了**——Test message 本来只发链接；要看卡片必须在 Debug Mode 下实跑一次。
+- **★可选字段要预填静态 `None`，否则审批人会被"必须输入"卡住**：Paragraph 字段可以空着，也可以用变量或静态文本预填；官方给的做法是 **可选输入预填静态文本如 `None`，让收件人不打字也能提交**。判据：**"批准/驳回"这类二选一决定，备注应当是可选且预填**——表单把可选字段做成空白，实际是在逼人写点什么才能点按钮。
+- **★IM 卡片的标题来自节点标题，节点名要写清"在决定什么"**：卡片以 **节点标题** 为标题，所以节点名不能只写 `Human Input`，要写成审批人一眼能懂的动作。判据：**"收到一张不知道要干嘛的卡"先改节点标题**，不要先去改消息模板。
+- **与既有条目的边界**：r1030A 已写收件人可达性、先回者定、全局 7 天与局部超时、Select 不分支、User Actions 分支、文件字段降级；本条不重复这些，新增的是**测试会真发、Debug Mode / Run this step / Test message 三种试法的作用面、Test message 只发链接、可选字段预填 None、卡片标题取节点标题**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（审批流的测试面选择）/ 工具（Debug Mode 与 Run this step 的副作用边界）/ 可复用 Skill（"测试先问它会发给谁"）。触发词：test runs send real requests、Debug Mode、sends only to you、Run this step、sends nothing to anyone、Test message、always a link message、see the card、pre-fill None、submit without typing、node title。
+
+## r1179B-3 · 同一个导入有两种原子性：解析失败零写入，容量溢出却"部分成功且不报错"（来源：activepieces `tables/import-export.md` 3,058B，2026-12-08 r1179B 本轮实拉；逐串命中 `If a CSV can't be parsed, the import fails rather than importing part of it` / `only up to that limit and the remaining rows are dropped without an error` / `check the record count afterwards` / `A table holds 10,000 records` / `export a template first`）
+
+- **★解析失败是 all-or-nothing，容量溢出却是 partial success——同一个导入按钮，两种原子性**：CSV **解析不了时整次导入失败，不会只导入一部分**；但**文件行数超过表还能容纳的数量时，它仍会导入，只导入到上限为止，剩余行被丢弃且不报错**。判据：**"导入成功"有两种含义**——语法错是零写入，容量满是"写了一半还说自己成功"；不要用同一个成功判据覆盖两种失败。
+- **★容量溢出必须自己算、自己对账：导入后检查记录数**：表默认容纳 **10,000 条记录**（可由环境变量调整）；官方明确提示**要事后检查 record count**。判据：**导入后 `实际条数 == min(文件行数, 剩余容量)` 才算成功**——少了就按"静默丢弃"处理，不要因为界面没报错就当完整；行数接近容量时先拆文件或先清表。
+- **★先导出模板再填，能避开大多数解析失败**：官方建议**不确定形状时先导出模板、按模板填**，这样 headers 与字段对得上、分隔符也正确；解析失败时先查**表头是否匹配字段、文件是否真的是逗号分隔**。判据：**"导入报错"先排除形状问题**——模板是平台给出的形状契约，比手写 CSV 可靠；不要把解析失败与容量溢出混成一类。
+- **与既有条目的边界**：仓库已有"10,000 records→100-200 operations"的批处理成本示例，但那条讲分批调用、不讲导入原子性；CSV 部分导入、容量溢出静默丢行、导入后对账均无命中。本条独有增量 >70%。
+- **提升层**：工具（CSV 导入的两种原子性）/ 工作流（导入前算容量、导入后对账、先导出模板）/ 可复用 Skill（"成功提示不等于完整写入"）。触发词：CSV can't be parsed、fails rather than importing part、10,000 records default、remaining rows dropped without an error、check the record count、export a template first、headers match fields、comma-separated。
