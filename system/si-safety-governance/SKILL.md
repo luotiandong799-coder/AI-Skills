@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.8.0
+version: 4.9.0
 module: SI
 modules: SI,EI
 ---
@@ -537,3 +537,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★测试连接会发真实 provider 请求并可能消耗少量 token；界面只显示认证方式与 provider 回报的邮箱，API key 与 token 始终隐藏**：原文 `A check makes a real provider request and may consume a small number of tokens.` 与 `API keys and tokens stay hidden.` 判据：**“测一下”不是零成本动作**——批量重测前先算额度；展示层永远不回显密钥。
 - **与既有条目的边界**：仓库已有 key 优先级层级（`OPENCLAW_LIVE_<PROVIDER>_KEY` / `<PROVIDER>_API_KEYS`）与 DLP 脱敏等条；本条新增的是**保存/测试/刷新三结果分离、失败仍保存、轮换只认限流且非限流立即失败、删 key/删 provider/删凭据三种语义、测试消耗 token 与密钥不回显**，重叠约 35%，独有增量 >60%。
 - **提升层**：工具（凭据写入与可用性验证分离）/ 工作流（先保 key 再修目录、按错误类别决定是否换 key）/ 可复用 Skill（“保存≠可用；限流才轮换；删 key 不动默认”）。
+
+## r1189C-3 · 审计日志可以是准入门而不是旁路记录：写不进去就拒绝调用；保留量有界、轮转前先判、锁冲突即拒（来源：`ruvnet/ruflo` `docs/mcp-audit-retention.md`，2026-12-09 r1189C 本轮 GitHub 连接器实拉全文；逐串命中 `stdio tool calls require a successful audit write` / `invalid values deny mandatory audit writes instead of silently selecting another destination` / `New directories use mode 0700, and new logs use 0600` / `Rotation occurs before appending a record that would exceed the byte limit` / `Invalid settings, an oversized single record, or a failed write/rotation deny the tool call under the existing fail-closed policy` / `Contention denies that call instead of racing an audit-file rename` / `This is bounded local retention, not permanent archival or a tamper-evident log`）
+
+- **★审计写入是调用的前置条件，不是事后旁路**：开启强制策略后，stdio 工具调用**必须成功写审计**才放行；路径配置非法、单条记录超大、写/轮转失败，一律拒绝该调用。判据：**“审计没记上”应当阻止动作，而不是让动作照跑**——否则日志缺失时系统看起来一切正常。
+- **★路径优先级要写死，非法值必须拒绝而不是回落**：`auditLogPath`（策略内）优先于 `RUFLO_MCP_AUDIT_LOG_PATH`（进程环境），都缺才用项目默认，且记录带 `projectPath`；显式路径必须是非空字符串，非法就拒绝强制审计写，**不许静默换目的地**。判据：**审计去向不能“猜”**——回落到另一个目录等于把证据写到没人看的地方。
+- **★保留量是“有界本地保留”，不是永久归档也不是防篡改日志**：默认 10 MiB × 5 个备份 + 活动日志（`auditLogMaxBytes` 正整数、`auditLogMaxFiles` 1–100 且**备份数不含活动日志**）；`--` 轮转在追加前发生，`.1` 最新、最高号最旧；**没有按时间轮转**，调小保留量**不会**回头缩小已有段或删掉高号段；旧的机器级临时日志不迁移也不删除。判据：**“保留策略”要说明它不保证什么**——把它当合规归档会在审计时发现既非全量也非不可篡改。
+- **★目录 0700 / 日志 0600，且只作用于新建，既有权限不改**；共享同一路径的写者用独占 `<log>.lock` 包住轮转与追加，**争用就拒绝该调用（可重试）而不是抢着重命名**；进程崩溃可能留下 stale lock，必须停掉所有写者、核查无主后才手工删，**实现不猜锁归属、不删别人的锁**。判据：**并发下“先写后锁”会把审计文件改坏**——锁必须包住轮转与追加整段。
+- **提升层**：工具（fail-closed 审计写与轮转）/ 工作流（取证前先确认审计可用）/ 可复用 Skill（“审计是闸门、保留有界、锁冲突即拒”）。触发词：audit write required、auditLogPath precedence、0700/0600、auditLogMaxBytes、auditLogMaxFiles、rotation before append、contention denies、stale lock、bounded local retention、not tamper-evident。
