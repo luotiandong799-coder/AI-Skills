@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.28.0
+version: 4.29.0
 module: CI
 modules: CI
 ---
@@ -5860,3 +5860,18 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★文件类型边界决定“图内文字能不能被检索”**：PDF 图内文字在任一模型接受图片时可读；Word/PPT/Excel 的图内文字**不读**，必须把要检索的内容写进图片周围的正文；Markdown/HTML 的 caption/alt 在任何模型组合下都可搜。判据：**Office 文档里的截图等于不可检索的装饰**——重要信息要另写文字摘要，不能只放在图里。
 - **判据**：先定用户会怎么问图（文搜图 / 图搜文 / 图搜图），再倒推模型组合；只有 caption 的文本检索不是多模态检索。与 §r718C“纯文本只靠 caption、换 vision embedding 要 Re-index”的边界：r718C 管“为什么图会丢”，本条管“三种模式各缺哪个模型、四组合各断哪条路、哪些文件类型根本读不到图内文字”，重叠 <60%。
 - **提升层**：模型（vision embedding 与 vision reasoning 的分工）/ 工具（Re-index 与 token 计费）/ 工作流（按搜索模式选模型、按文件类型补正文）。触发词：多模态检索、文搜图、图搜图、图搜文、vision embedding、vision reasoning、四组合矩阵、Re-index、Office 图内文字不读。
+## r1178B-2 · 检索深度是三档成本阶梯：Fast 起步、Deep 追跨主题、Research 才拆多问题（来源：docs.dify.ai `cloud/use-dify/knowledge-base/retrieval-settings.md` 2,564B，2026-12-08 r1178B 本轮实拉；逐串命中 `Start here` / `follows the knowledge graph` / `Breaks a complex question into sub-questions` / `section titles and summaries` / `Deep and Research also use the reasoning model`）
+
+| 深度 | 做什么 | 什么时候用 | 成本 |
+|---|---|---|---|
+| **Fast** | 按语义 + 关键词匹配 chunk | 大多数直接问题，默认起点 | 最低 |
+| **Deep** | 比 Fast 撒得更宽，顺知识图谱从问题走到相关主题的 chunk | 答案跨多个相关主题、Fast 反复漏 | 中；额外用 reasoning |
+| **Research** | 把复杂问题拆成多个子问题，分别宽搜，再用 section titles 与 summaries 决定读哪些节 | 需要多次搜索才能答的问题 | 最高；最费 reasoning token |
+
+- **★默认从 Fast 起步**：官方明确 `Start here`；不要一上来开 Research。判据：先用真实问法跑 Fast，漏了再升 Deep，只有“问题本身需要拆”才升 Research。
+- **★Deep 加的是知识图谱，不是“更多同义词”**：它顺着问题在知识图谱里走到相关主题的 chunk；适合“答案分散在多个相关主题”而不是“同一个词换说法”。判据：Fast 漏的是**跨主题关联**才升 Deep；如果是术语错配，先做查询改写。
+- **★Research 才会拆子问题**：它把复杂问题拆成多个子问题分别宽搜，并用 section titles / summaries 选择要读的节；不适合“一句话就能问清”的直接问题。判据：问题里出现多个需要分别检索的子目标时才值得付这个成本。
+- **★三档都用 embedding 与 rerank，只有 Deep/Research 额外用 reasoning**：换 reasoning 模型不会让 Fast 变强；Research 的 token 成本也主要来自 reasoning。判据：排“为什么 Fast 没变好”时先看它根本不用 reasoning，别把模型换来换去当调参。
+- **★每次只改一个设置并重测**：官方在 Retrieval Settings 页明确 `Adjust one setting at a time and retest`；同时改深度、Top K、阈值，无法归因。判据：一次只动一档，用同一组真实问题对比 Records。
+- **与既有条目的边界**：仓库已有“query decomposition / 多跳 +27–35% recall”的证据，本条不重复该结论；新增的是**Dify 三档深度的成本阶梯、默认起点与逐档升级规则**，重叠 <60%。
+- **提升层**：工作流（按问题形状选深度、逐档升级、单变量重测）/ 工具（reasoning 只在 Deep/Research 生效）/ 可复用 Skill（“Fast 起步、Deep 跨主题、Research 拆问题”的选择规则）。触发词：Retrieval depth、Fast、Deep、Research、knowledge graph、sub-questions、section titles and summaries、Start here、one setting at a time。

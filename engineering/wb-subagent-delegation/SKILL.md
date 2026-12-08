@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.38.0
+version: 2.39.0
 agent_created: true
 module: OI
 modules: OI
@@ -1010,3 +1010,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★不要用"自动重启"替代对账**：自动 relaunch 会让已经成功的写操作、消息发送、外部调用再执行一次，制造重复副作用；而重启后的子代理也未必拿到中断前的完整状态。→ 判据：**有副作用的子任务，恢复默认是"先查后决"**；只有确认幂等、且没有已发生副作用时，才可以自动重派。
 - **★边界：不是所有中断都有父代理接住**：只有"受影响的父代理"才会得到对账 turn；没有父代理、父代理已结束、或中断发生在非委派链路上时，未完成工作**没有自动承接者**。→ 判据：长任务编排要预留"重启后的巡检/人工确认"入口；不能把平台的对账回合当成万能恢复。
 - **提升层**：工作流（重启恢复=对账而非重放；父会话承接未完成项）/ 工具（结果回传父会话、不自动 relaunch）/ 可复用 Skill（"恢复先查副作用再决定续跑"）。触发词：restart interrupts subagent、reconcile unfinished work、does not automatically relaunch、delegated results return、对账回合、重复副作用。
+## r1178B-3 · 把“每次都要一样的步骤”做成 Flow tool，Agent 只决定何时调用（来源：Activepieces `agents/tools.md` 3,857B，2026-12-08 r1178B 本轮实拉；逐串命中 `The agent chooses the moment. The flow guarantees the steps.` / `When part of a job has to happen the same way every time, build that part as a flow and hand it over`）
+
+- **★Flow tool 是确定性的子流程，不是另一个 Agent**：原文 `The agent chooses the moment. The flow guarantees the steps.`——Agent 决定什么时候调用，Flow 保证内部步骤每次一致。判据：**“何时做”归模型，“怎么做”归流程**；把稳定步骤写成 Flow，模型只保留调度权。
+- **★它解决的是“提示词管不住步骤”**：一段工作每次都必须按同一顺序、同一校验、同一写回执行时，靠 instructions 叮嘱会漂移；封装成 Flow tool 后，模型只能整段调用，不能改内部步骤。判据：**重复且必须一致的段落，固化为 Flow，不要写成更长的提示词**。
+- **★粒度仍是“单个动作/单个 Flow”，不是整个应用**：给 Agent 的每个 Flow 只做一件可命名的事；一个 Flow 里塞多个不相关动作，失败时无法定位，也无法单独复用。判据：Flow 的命名应回答“它保证了哪一组步骤”，而不是“它属于哪个系统”。
+- **★与 A-3 / r1177C-3 的边界**：r1178A-3 管模型 stall 后的同轮续写，r1177C-3 管子代理重启后的父代理对账；本条管“稳定子流程作为工具”的封装与调度分工，三者不重复。
+- **提升层**：工作流（稳定步骤固化、模型只调度）/ 工具（Flow tool 的调用边界）/ 可复用 Skill（“何时做 vs 怎么做”分工）。触发词：Flow tool、agent chooses the moment、flow guarantees the steps、deterministic subflow、固定步骤、只给调度权、单个 Flow 单件事。

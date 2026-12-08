@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.451.0
+version: 1.452.0
 module: KI
 modules: KI
 ---
@@ -1500,3 +1500,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★只读导入要用最小权限凭证**：GitHub 登录会给 n8n 账号可达的所有仓库写权限与组织管理员权限，而 n8n 只读技能；应改用 fine-grained token 或 GitHub App。→ 判据：接入方声明"只读"不算数，要看它拿到的授权范围；权限按"实际动作"授，不按"登录方式"授。
 - **★发现与容量边界要写进审查单**：只认 `https://github.com/`，不认 GitHub Enterprise Server、tag/commit 链接，只认分支；向下最多 8 层找 `SKILL.md`，最多列 200 个技能；跳过 `node_modules`、`.git`、`vendor`、`third_party`；技能内嵌技能归外层。字段上限：name 128、description 1,024、frontmatter 后指令 65,536 字符；v2.51 起 references 500 文件、单文本 1,048,576 字符、单二进制 1 MiB、总 2,097,152 字符。超限按 `references/` → `scripts/`/`assets/` → 其他 → 依赖目录的顺序舍弃，复核页列出被舍弃文件并标记脚本/二进制；n8n **从不执行技能里的脚本**。→ 判据：技能包体积要有"先保留什么"的优先级；被截掉的文件必须在导入前可见，不能等运行失败才发现。
 - **提升层**：工具（导入安全三桶、二次校验、只读凭证）/ 工作流（待审更新与显式升版、原子回滚）/ 可复用 Skill（"三态审查""复核绑哈希""更新不等于上线""只读用细粒度令牌"）。触发词：技能导入、Passed/Warning/Blocked、隐藏 Unicode、新域名、fine-grained token、GitHub App、技能更新待审、Update blocked、200 技能上限。
+## r1178B-1 · Agent Template 的封装边界：打包配置，不打包状态与凭据（来源：docs.openclaw.ai `releases/2026.12.1` 501,515B，2026-12-08 r1178B 本轮实拉；逐串命中 `Each Template bundles an agent's instructions, skills, plugins, and schedules into a clean starting point without copying your chats, memory, or credentials` / `openclaw templates add` / `without restarting the Gateway` / `create-template`）
+
+- **★Template 打包的是“可复用配置”，不是整台 Agent 的现场**：每个 Template 捆绑 **instructions、skills、plugins、schedules** 四类行为定义，作为干净起点；**不复制 chats、memory、credentials**。判据：分享/复用 Agent 时先把“行为定义”与“运行现场”分开——聊天记录属于现场，长期记忆属于现场，密钥属于权限，三者都不该进模板。
+- **★“干净”是安全属性，不是整洁属性**：带上 chats 会把别人的上下文带进新 Agent（可能含隐私或未核实断言）；带上 credentials 会把权限扩散出去（新 Agent 继承旧密钥）。判据：分享前逐项核对“这四类打包、这三类不打包”，不能因为“复制过去更方便”而全量搬运。
+- **★模板要能被描述，再谈打包**：可在任意 Agent 菜单点 `Share` 把现有配置转成可分享模板，也可用 `create-template` 从一段纯描述起草。判据：先写清“这个 Agent 做什么、用哪些技能/插件、按什么时间表跑”，再生成模板；描述不清的模板只是配置转储。
+- **★本地模板热装，开发回路要短**：`openclaw templates add ./my-template` 或 `+ Import` 可安装未发布的本地模板文件夹，**不需要重启 Gateway**。判据：模板开发按“改文件 → 热装 → 跑一个样例 → 再改”循环，不要每次重启宿主。
+- **提升层**：可复用 Skill（Agent 模板的四类打包/三类排除边界）/ 工作流（描述→模板→热装→验证）。触发词：Agent Template、instructions/skills/plugins/schedules、不复制 chats/memory/credentials、create-template、Share、templates add、热装、干净起点。
