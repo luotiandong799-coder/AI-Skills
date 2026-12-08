@@ -1145,3 +1145,11 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **★密钥位置是契约，不是风格**：API key 必须放在 `args` 的三项 `--headers` / `x-api-key` / 值里；`env` 对象只给 **mcp-proxy 进程**用，不能把 key 塞进 `env`。连接成功后，项目里的每个 flow 注册为一个 tool，何时调用与是否授权由客户端决定。→ 判据：配置片段里的认证实参不能省、不能换位；换到 env 等于把凭据交给错误的进程。
 - **★升级后的重连清单**：曾无凭据连接的客户端，要重贴项目 MCP Server 页的新 JSON，或对受支持的本地客户端重跑 Auto install 再重启；Auto install 要求客户端装在本机（它要写客户端配置文件），客户端不受支持/装在远端时只能手工贴 JSON。→ 判据：升级验收要包含"外部客户端重连并成功列出 tools"，而不是只看服务端起来了。
 - **提升层**：工具（MCP 认证配置）/ 工作流（升级后重连验收）。
+
+## r1174C-2 · stdio MCP 的环境变量安全过滤：解释器启动/加载器劫持/shell 初始化键一律拒绝，真正需要就上移到网关宿主进程（来源：docs.openclaw.ai/cli/mcp/transports 284,859B，2026-12-08 r1174C 本轮实拉；逐串命中 `OpenClaw rejects interpreter-startup, loader-hijack, and shell-init env keys before spawning a stdio MCP server` / `even if they appear in a server's env block` / `set it on the gateway host process instead of under the stdio server's env`）
+
+- **★过滤发生在 spawn 之前，写在 server 的 env block 里也照拒**：被拒的三类是 **interpreter-startup / loader-hijack / shell-init** 环境键——它们能改变解释器启动行为、劫持动态库加载、执行 shell 初始化脚本，等于把"配置"变成"代码执行"。→ 判据：不要用 env 给子进程注入运行时行为；这类键不是普通参数。
+- **★同一套宿主安全策略，不是单个 MCP 的私有白名单**：它与其他 OpenClaw 派生的进程共用 host environment security policy；换个 MCP server 不会换一套规则。→ 判据：审计时按宿主统一策略看，不要逐个 server 假设"它自己会放行"。
+- **★确实需要被拦变量时上移，不下放**：官方给的出口是把变量设在 **gateway host process**，而不是 stdio server 的 `env`。→ 判据：下放只影响一个 server 但被拒；上移能生效但影响整台网关——接受全局影响再上移，不接受就换实现方式。
+- **★容器收尾也有固定语义**：受支持的 `docker run` 会分配容器 ownership label 与临时 CID 文件；关闭连接时发送容器配置的 stop signal，给 **2 秒 stdio 宽限**，然后只移除这个确切的容器。→ 判据：清理按记录的 CID 精确删，不要按名字前缀扫。
+- **提升层**：工具（MCP 进程启动）/ 工作流（宿主环境审计）。

@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.68.0
+version: 1.69.0
 module: OI
 modules: OI
 ---
@@ -722,3 +722,11 @@ Load these resources as needed during development:
 - **★两家写法**：VS Code `.prompt.md` frontmatter `tools: ['<server name>/*']` 表示**该 MCP 服务器下全部工具**，正文里再用 `#tool:<tool-name>` 点名"这一步具体用哪个"；Claude Code 的 allow 规则是 `mcp__server`（整台）或 `mcp__server__tool`（单个），**没有 `*` 通配**。
 - **★迁移副作用**：`#tool:` 只在 VS Code 提示文件里被解析，写进普通 `SKILL.md` 就是字面文本，没人执行。跨工具搬技能时，要按宿主改写这一段，别原样复制。
 - **★判据**：写授权前先确认宿主；"整台服务器"在 VS Code 记作 `server/*`、在 Claude Code 记作 `mcp__server`，两者不可互换。**提升层**：工具（MCP 授权写法）/ 可复用 Skill（跨宿主迁移）。
+
+## r1174C-3 · MCP OAuth 凭据只认 SQLite 新库：旧 JSON 仅由 doctor --fix 迁移，运行时绝不回退；无凭据先收回该 server 工具而不是整轮失败（来源：docs.openclaw.ai/cli/mcp/transports 284,859B，2026-12-08 r1174C 本轮实拉；逐串命中 `mcp_oauth_stores` / `Runtime code never reads, writes, or falls back to those files` / `Static Authorization headers are ignored` / `withholds that server's account tools instead of failing the agent turn`）
+
+- **★凭据落在 owner-only 的共享 SQLite**：native MCP OAuth 会话存在 `<state-dir>/state/openclaw.sqlite` 的 `mcp_oauth_stores`；行内可含 access/refresh token、动态客户端注册 secret、discovery 元数据、临时 PKCE verifier。→ 判据：备份/加密范围要覆盖这个库，不能只备份配置文件。
+- **★旧 JSON 不是 fallback，只是迁移输入**：从已退役的 `<state-dir>/mcp-oauth/*.json` 迁移**只由 `openclaw doctor --fix` 执行**；runtime 代码**不读、不写、不回退**这些文件。→ 判据：升级后必须跑一次 doctor --fix 并核验新库；把旧 JSON 留在原地当保险是无效的，运行时根本不会读。
+- **★OAuth 模式会忽略静态 Authorization 头**：`auth: "oauth"` 开启时，静态 `Authorization` 头对该 server **被忽略**；默认凭据是共享、operator 管理的。→ 判据：不要在 OAuth 之外再塞一个静态 Bearer 当"双保险"，它不会生效，只会制造"配了却没用在预期路径"的误判。
+- **★凭据未就绪时降级的是工具面，不是整轮**：共享凭据可用前，先**收回该 server 的 account tools**，而不是让 agent turn 失败；owner 可在直聊里让 agent 连接，拿到登录按钮。→ 判据：认证缺失要表达为"这类工具暂不可用"，不要把它升级成整轮不可用。
+- **提升层**：工具（MCP 认证存储）/ 可复用 Skill（OAuth 迁移验收）。

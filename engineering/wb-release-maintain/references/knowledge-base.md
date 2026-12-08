@@ -3081,3 +3081,12 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★导入成功 ≠ 已上线**：新 workflow 只有在 **publish 之后**才生效；发布前线上仍跑旧版。→ 判据：把"导入成功"和"发布生效"拆成两个验收门，中间留验证/回滚窗口。
 - **★应用级操作不吃 PAT**：import / export / check / publish / rollback 必须用登录态；personal access token 不能做这些应用级动作（PAT 只适合跑应用或集成）。→ 判据：CI 里发布应用要用专用账号登录态，不要拿 PAT 硬顶。
 - **提升层**：工作流（导入→验证→发布三段门）/ 可复用 Skill（导入前快照与身份保留检查）。
+
+## r1174C-1 · CLI 大版本升级的三处残留：旧 build 会删新 token、旧会话仍有效 14 天、旧技能安装器把 SKILL.md 写进目录（来源：docs.dify.ai/en/cli/upgrade-across-1-18 324,907B，2026-12-08 r1174C 本轮实拉；逐串命中 `catalog_stale` / `can delete the new build's saved token` / `stays valid for up to 14 days by default` / `wrote SKILL.md straight into <dir>` / `"status": "suspended" instead of "paused"`）
+
+- **★触发信号先认对**：旧 CLI 报 `catalog_stale`（提示 "The request was built from a catalog that is not this server's current catalog"）不是网络/权限问题，而是**服务端已经升到 1.18.0+**，旧 build 的目录过期。→ 判据：见到该码先换 build，不要重试或改网络。
+- **★双 build 必须双目录，且旧 build 能删新 token**：还要用旧 build 连 1.17.x 时，用 `DIFYCTL_PREFIX` 装到独立目录、配独立 `DIFY_CONFIG_DIR` 并重新登录；**新 build 登录后再跑旧 build 的 `auth logout`，会删掉新 build 保存的 token**。→ 判据：新旧 build 不共用配置目录，卸载旧 build 前先确认它不会再执行 logout。
+- **★新登录不会结束旧会话**：旧 build 的会话默认仍有效 **14 天**；共享机器/复制过配置目录要显式 `delete account session --session-id` 结束。旧会话标签是 `difyctl on <machine>`，新会话只有机器名；删除命令**不二次确认**，先核对 ID 再执行。→ 判据：升级验收包含"旧会话已列出并处置"，不是登录成功就完事。
+- **★技能安装残留按目录核销**：`install skills <dir>` **只替换传入的那个目录**，每个还在用的 coding agent 目录都要各跑一次；旧 `skills install <dir>` 会把 `SKILL.md` 直接写进 `<dir>`，要删掉这个多出来的文件。→ 判据：升级后逐目录检查 `difyctl` 技能目录，避免旧安装器留下的裸 `SKILL.md` 被当成技能加载。
+- **★脚本字段会破坏性改名**：Human Input 暂停态从 `paused` 改为 `suspended`，判断 `paused` 的脚本会失效；位置参数改成命名 flag（如 `--app-id`），短旗标 `-v/-y/-w` 取消，`--yes` 取消（不再有确认），全局只剩 `--verbose/--json/--help`。→ 判据：升级清单按 **token / 会话 / 技能目录 / 脚本字段** 四项核销，不能只看二进制版本号。
+- **提升层**：工作流（升级核销清单）/ 可复用 Skill（CLI 迁移检查表）。
