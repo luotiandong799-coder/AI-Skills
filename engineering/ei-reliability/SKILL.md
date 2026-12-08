@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.36.0
+version: 3.37.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1473,3 +1473,21 @@ version: 3.36.0
 
 - **“在等”不等于“已暂停”**：事件历史只把 `$.flow.delay` / `$.flow.suspend` 产生的挂起标为 `Paused`；在 Node/Python 步骤里用语言原生 `setTimeout`/`sleep` 等待，事件仍显示 `Executing`。→ 判据：**运维面板的状态来自平台原语，不来自代码语义**；需要可观测、可恢复的长等待，必须用平台 delay/suspend，别用进程内 sleep 骗自己。
 - **批量重放保留原始执行顺序**：一次选多条事件重放，按它们最初执行的先后顺序重放，不是按勾选顺序；重放成功后可 `Delete` 把旧事件从历史中清掉。→ 判据：**重放前先确认依赖顺序**；有前后依赖的事件批量重放是安全的，但重放后要清理旧记录，避免同一事件被二次统计。**提升层**：工具（暂停/重放语义）/ 工作流（故障恢复顺序）。
+
+## r1176A-1 · 三类延迟必须分开算：触发轮询、队列排队、执行计时（来源：activepieces.com/docs `flows/managing-queues.md` 2026-12-08 r1176A 本轮实拉；逐串命中 `A waiting run isn't lost` / `Only queued and paused runs can be cancelled` / `Does time in the queue count toward the 10-minute run limit? No` / `If Redis loses its data, runs that were waiting stay in Queued and never start` / `That's the trigger's timer, not the queue`）
+
+- **“事件发生了但流程没跑”有三种原因，不能都归为队列**：①定时轮询型触发器默认每 5 分钟查一次，最多晚 5 分钟才启动；②项目并发到顶或 worker 全忙，运行进入 `Queued`；③真正开始执行后的 10 分钟计时。→ 判据：排障先看运行历史状态——`Queued` 才是排队；没进历史说明还在触发器轮询窗口。
+- **队列时间不计入执行超时，排队也不会丢**：等待中的运行“stays in line”，只有 `Queued`/`Paused` 可以取消；运行时钟从真正开始执行才起算。→ 判据：**不要为了“避免超时”盲目加 worker**；先分清是排队还是执行慢。
+- **队列依赖 Redis 持久化**：Redis 丢数据时，等待中的运行会永远停在 `Queued`，不会自动重启；自托管必须用落盘持久化的 Redis。→ 判据：**队列可靠性=Redis 持久化配置**，不是应用层重试。**提升层**：工具（队列/触发器参数）/ 工作流（延迟归因与容量规划）。
+
+## r1176A-2 · 运行内存是“全历史峰值”，不是“当前步骤占用”；三种失败状态要分开治（来源：activepieces.com/docs `flows/managing-memory.md` 2026-12-08 r1176A 本轮实拉；逐串命中 `The output of every step` / `The output of every round of a loop, not only the last round` / `Picking one field in a later step doesn't help` / `Memory Limit Exceeded` / `Log Size Exceeded` / `about 128 MB` / `Each run gets its own memory`）
+
+- **峰值=触发数据+所有步骤输出+每一轮循环输出+所有文件同时驻留**：步骤输出在流程结束前都不释放，循环保留每一轮而非最后一轮；因此“只取一个字段”若发生在下游步骤已经晚了——上游抓取步骤仍持有全量。→ 判据：**在取数入口过滤/分页/限字段**，不要指望下游裁剪；大文件传引用不转文本（转文本可能膨胀数倍）。
+- **三种失败状态对症下药**：`Memory Limit Exceeded`（工作集超限：大文件/长列表/多轮循环）、`Log Size Exceeded`（运行历史写不下：步骤或循环每轮都返回大对象）、`Timeout`（执行太久）。Code 步骤还有独立的约 128 MB 上限，可能先于整条流程爆掉。→ 判据：**先看状态再改结构**；内存问题拆子流程/流式批处理，日志问题减返回体，超时问题拆任务。
+- **每次运行内存隔离**：Cloud 上单次运行 1 GB、单步骤文件 10 MB、运行历史 25 MB；一次运行爆内存不会拖垮其他运行（自托管需 `AP_WORKER_CONCURRENCY=1` 才等价）。→ 判据：**隔离的前提是“一 worker 一次运行”**；并发调大后内存故障会互相传染。**提升层**：模型（资源预算）/ 工具（限额）/ 工作流（拆分与流式）。
+
+## r1176A-3 · 超时预算的“停表”规则：排队/审批/长 Delay 不计，短 Delay 反而计（来源：同上 `flows/managing-memory.md#fixing-timeout` 2026-12-08 r1176A 本轮实拉；逐串命中 `Only the time the flow spends working counts` / `time waiting for an approval` / `a Delay For of 10 seconds or less` / `or a Delay Until a minute or less away, runs inside the flow, so that time counts` / `with its own 10 minutes` / `A retry without changes usually fails the same way`）
+
+- **停表清单**：排队、等待审批、`Delay` 步骤的长时间等待都不计入 10 分钟执行上限；但**短延迟是例外**——`Delay For ≤10 秒`或`Delay Until ≤1 分钟`在流程内联执行，时间照算。→ 判据：**用长 Delay 让出预算，不要用短 sleep“喘口气”**；后者会吃掉超时额度。
+- **拆子流程=给每项独立的 10 分钟**：循环逐项调用子流程，每项有自己的运行与预算；主流程若 `Wait for Response`，等待期不计入主流程上限。→ 判据：**批量长任务按“每项一运行”拆**，比在单运行里硬扛更稳。
+- **失败不自动重试，原样重试通常同样失败**：平台把运行标记失败，不改流程直接 retry 多半复现。→ 判据：**先修因再重跑**；把“重试”当修复会浪费额度并掩盖问题。**提升层**：工作流（预算编排）/ 工具（Delay/子流程）。
