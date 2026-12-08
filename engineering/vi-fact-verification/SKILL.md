@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
 module: VI
 modules: VI,EI
-version: 1.43.0
+version: 1.44.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）

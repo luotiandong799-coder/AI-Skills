@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.39.0
+version: 3.40.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1513,6 +1513,15 @@ version: 3.39.0
 
 - **草稿与线上是两条时间线**：发布后的版本锁定不可编辑；再次编辑会新建草稿并从已发布版复制；线上始终跑已发布版，直到你再次 publish。→ 判据：**改流程不会即时影响线上**；要生效必须显式发布。
 - **回滚是“把旧版变成草稿”，不是直接切线上**：`Use as Draft` 会用旧版覆盖当前草稿，且不可撤销；随后仍需 publish 才上线。→ 判据：**回滚前先确认当前草稿有没有未发布改动**，覆盖即丢失；线上不受影响是安全垫。**提升层**：工作流（发布/回滚流程）/ 工具（版本面板）。
+
+## r1185A-3 · 长时作业恢复的“回执优先”纪律：未知提交先查账，不换键重发；取消只认对方终态（来源：docs.openclaw.ai `tools/deep-research` 267,431B / sha256 `25fb9aceca7a`，2026-12-09 r1185A 本轮 curl 200 实拉；逐串命中 `An interrupted operation without a recorded receipt is not automatically repeated` / `indeterminate` / `Do not create a new idempotency key as an automatic retry` / `Only a terminal provider response`）
+
+- **★恢复前先分三态：有终态回执 / 可恢复句柄 / 不确定提交**：有回执的直接复用；有可恢复句柄的走重鉴权恢复；**没有回执的被打断操作不自动重复**；托管提交若**没有可恢复远端句柄就是 indeterminate**，必须去原 provider 账号核对，**不得新建幂等键当自动重试**。判据：**“没收到结果”不等于“没提交成功”**。
+- **★恢复是重新鉴权，不是恢复旧权限**：每次唤醒重查来源身份、grant、模型限制、会话化身、共享与工具策略；**保存的目标与 native handle 都不构成授权**；不可恢复就进入明确的 unavailable/deferred。判据：**持久化的是“要做什么”，不是“还有权做”**。
+- **★取消也要回执：意图先落盘，结果只认终态**：取消意图在停止本地工作前持久化；托管调用一旦被接纳，取消要等回执后针对 handle 取消，不能靠中止本地请求丢掉回执；**HTTP 200 或本地 aborted 都不证明远端已停**，只有对方终态响应才算取消成功。判据：**“发出了取消”与“对方已停止”是两件事**。
+- **与既有条目的边界**：仓库已有幂等、断点续跑、重试退避、死信等条；本条新增的是**不确定提交的识别与处置顺序、恢复即重鉴权、取消回执与终态确认**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（长时作业恢复三态）/ 工具（回执与 handle）/ 可复用 Skill（“先查账再决定重发”）。触发词：operation receipt、indeterminate submission、new idempotency key、Saved targets are not authorization、pending cancellation、terminal provider response。
+
 
 ## r1176C-2 · 重试有两种语义：从失败步骤续跑（保留前序输出、跑旧版本）vs 用最新版本全量重跑（来源：activepieces.com/docs `flows/debugging-runs.md` 2,953B，2026-12-08 r1176C 本轮重拉；逐串命中 `From failed step` / `steps before it keep their output and do not run again` / `runs on the flow version that the run started on` / `On latest version` / `Every step runs again` / `A run older than the execution data retention`）
 

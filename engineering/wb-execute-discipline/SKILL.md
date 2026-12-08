@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.467.0
+version: 1.468.0
 agent_created: true
 module: EI
 modules: EI
@@ -757,6 +757,16 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★计费按调用计，沙箱省事不等于省钱**：xAI 收 **$5 / 1,000 tool calls**，另加模型输入输出 token。判据：**批量小算术不要一次次打远端**；能一次任务算完就一次，能本地算就用本地。
 - **与既有条目的边界**：仓库已有 `group:runtime` 含 `code_execution`、动态工具超时层级、以及“代码执行默认容器隔离”的通用条；本条新增的是**远端沙箱的能力边界、单参数任务契约、三道可用性门、结构化缺凭据错误、按调用计费**，重叠约 25%，独有增量 >75%。
 - **提升层**：工具（code_execution 路由与契约）/ 工作流（先搜后算、单任务内联）/ 可复用 Skill（“远端算、本地读，两边不混”）。触发词：code_execution、xAI Responses、grok-4.7、no access to local files、ephemeral analysis、single task parameter、missing_xai_api_key、$5 per 1,000、cross-provider enabled。
+
+## r1185A-4 · 会话搬进项目是“根切换”不是复制：只能搬一次、搬完旧文件留在原工作区、有后台活就整体拒绝（来源：docs.openclaw.ai `tools/session-project` 236,852B / sha256 `0282b9d00752`，2026-12-09 r1185A 本轮 curl 200 实拉；逐串命中 `The conversation keeps its key, transcript, model and permissions` / `A conversation moves only once` / `Files from before the move stay in the original workspace` / `Running background exec, unfinished children, an open terminal or another run of the conversation refuse the move`）
+
+- **★搬移保留身份与权限，更换的是工作根**：`session_project` 把**当前正在跑的会话**移入已注册项目；搬后会话在**该项目受管 checkout 的独立分支**上工作；**会话的 key、transcript、模型与权限都不变**。判据：**“换项目”不是“换会话”**——上下文与授权连续，只有 cwd/分支变。
+- **★一个会话只能搬一次；搬完不能靠再搬纠正**：会话已绑定项目、worktree、设备文件夹或远程工作区时，move **直接拒绝并给出替代**（用 `sessions_spawn(visible:true, projectId)` 在项目里开新会话）。判据：**搬错目标的成本是“开新会话”**，所以搬前先核对 projectId 与 checkout。
+- **★搬移前必须先停干净：后台 exec、未完成子进程、打开的终端、同一会话的另一条 run 都会让整次搬移拒绝，且什么都不停不搬**：判据：**“搬不动”先查在飞工作**——不要以为它会替你收尾。
+- **★旧文件不跟着走，旧链接仍在原工作区打开**：搬移前产生的文件留在**原工作区**，早先消息里的链接仍指向那里；带 `checkout` 时，只把会话工作区里**该项目 clone 文件夹**的当前 commit 作为新分支起点，未保存的改/增/删作为未保存变更带过去，**被 ignore 的文件留在原地**；与该 clone 共享历史或解析出工作区的 move 会被拒绝且**什么都没搬**。判据：**“搬完找不到旧产物”不是丢文件**——它在旧根；要连续访问就先整理路径或复制。
+- **与既有条目的边界**：仓库已有 worktree/工作区隔离、会话恢复、子会话派发等条，但**会话级 move 的一次性、身份保留、在飞工作拒绝、旧文件留在原根、checkout 起点语义**均未覆盖；本条新增的是**“会话根切换”的生命周期**，重叠约 25%，独有增量 >70%。
+- **提升层**：工作流（会话根切换与搬前收尾）/ 工具（session_project list/move）/ 可复用 Skill（“搬会话不等于搬文件”）。触发词：session_project、Move to project、managed checkout、moves only once、sessions_spawn projectId、Files from before the move。
+
 
 ## r1184C-2 · 登录是“人工在完整浏览器里做”的动作：无头 Chromium 会自动 dismiss passkey 弹窗，headless shell 根本开不出登录窗（来源：docs.openclaw.ai `tools/browser-login`，2026-12-08 r1184C 本轮 curl 200 实拉全文；逐串命中 `Automated logins often trigger anti-bot defenses and can lock the account` / `Keep credentials out of chat and replies` / `dismisses modal passkey requests in headless Chromium` / `headed profile to sign in with a passkey or security key` / `headless shell cannot show a login window` / `Do not reuse its data directory across shell/full distributions` / `Do not use reset-profile`）
 
