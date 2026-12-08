@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.462.0
+version: 1.463.0
 agent_created: true
 module: EI
 modules: EI
@@ -697,3 +697,12 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★删除变量只删定义，不删引用；引用会在下一次运行时失败**：官方明写删除变量**不会动引用它的 flow**；任何仍写着 `{{variables['NAME']}}` 的 step **会在下一次运行时失败**。判据：**删变量前先全库搜引用并替换/移除**——不能只看变量页面删掉了就以为干净；删除是"定义层"动作，运行时才暴露"引用层"缺口。
 - **与既有条目的边界**：仓库已有 Activepieces 凭证加密存储与 OAuth scoped access 的通用条目；本条新增的是**输入 REDACTED / 输出明文的脱敏不对称、rotate 下一次运行生效、reveal 端点与 API key 禁令、VARIABLE_VALUE_REVEALED 审计、删除变量不清理引用**，重叠约 30%，独有增量 >70%。
 - **提升层**：工具（变量脱敏、轮换、reveal 权限）/ 工作流（删除前搜引用、轮换后验证下一运行）/ 可复用 Skill（"脱敏要问输出面，删除要问引用面"）。触发词：REDACTED、step input、output in plain text、encrypted at rest、never displayed、Rotate value、next run、reveal endpoint、API keys cannot reveal、VARIABLE_VALUE_REVEALED、Deleting a variable、doesn't touch the flows、fail at runtime。
+
+
+## r1180B-3 · 应用暴露为 MCP Server 时，URL 本身就是凭据：轮换是"旧 URL 立即失效"，不是改配置项（来源：docs.dify.ai `cloud/use-dify/publish/publish-mcp.md` 2,853B，2026-12-08 r1180B 本轮实拉；逐串命中 `Your MCP Server URL contains authentication credentials` / `treat it like an API key` / `use the regenerate button to create a new URL` / `The old one will immediately stop working` / `The feature is disabled by default`）
+
+- **★MCP Server URL 不是"地址"，是"带认证凭据的密钥"**：在 Dify 应用 Access Point 的 MCP Server 卡片开启后，平台生成一个唯一地址；该地址**包含认证凭据**，官方要求按 API key 对待。判据：**日志、截图、聊天记录里出现完整 MCP URL = 泄露密钥**——脱敏要按密钥处理，不能只遮 token 参数。
+- **★轮换是吊销，不是"更新一个配置"**：怀疑泄露时点 regenerate 生成新 URL，**旧 URL 立即停止工作**。判据：**换 URL 必须同步所有客户端**（Claude Desktop 集成、Cursor `.cursor/mcp.json` 等）；只改服务端会让旧客户端全部断连，且不会给你"部分成功"的提示。
+- **★默认关闭意味着"没开就不可达"，排障先看开关**：该功能默认 disabled；客户端连不上时先确认 Access Point 里 MCP Server 是否已开启、URL 是否被重新生成过。判据：**"客户端配置没错但连不上"先查服务端开关与 URL 生命周期**，不要先怀疑网络。
+- **与既有条目的边界**：仓库已有 MCP 客户端配置矩阵、凭据不进上下文、per-project MCP 等通用条；本条新增的是**MCP Server URL 即凭据、regenerate 即时吊销、轮换要全客户端同步、默认关闭的排障顺序**，重叠约 25%，独有增量 >70%。
+- **提升层**：工具（MCP 暴露面的凭据属性与吊销）/ 工作流（轮换后同步客户端）/ 可复用 Skill（"URL 可能是密钥，换 URL 是吊销"）。触发词：MCP Server URL、authentication credentials、treat it like an API key、regenerate、old one immediately stops working、disabled by default、Access Point、cursor/mcp.json。
