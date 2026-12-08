@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.3.0
+version: 4.4.0
 module: SI
 modules: SI,EI
 ---
@@ -427,19 +427,7 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★账本只存身份/顺序/来源/动作/状态/归一化结果码，不存内容**；消息标识只以安装本地键控假名出现。判据：需要还原对话内容时走 transcript，不要向审计账本要正文。
 - **提升层**：工具（审计查询）/ 可复用 Skill（排障顺序：先活动页定位 run → 再 `--explain` 看准入 → 再按 cursor 翻页）。触发词：openclaw audit、--explain、run admission、cursor、agent exec state-dir。
 
-## r1173B-2 Langflow 自定义组件的可信模板模型
-
-来源：docs.langflow.org `deployment-block-custom-components`（1.13.x，2026-12-08 实拉）。
-
-- `LANGFLOW_ALLOW_CUSTOM_COMPONENTS=false` 同时阻断三件事：创建自定义组件、在可视化编辑器里改代码、运行已注册的内置代码执行组件；unset 或 true 时放行。**已有安装默认保持 true，必须显式收紧**，升级不会自动变严。
-- 官方标注该开关是 **beta**，不能作为生产唯一防线；只要可能执行不可信或 LLM 生成的代码，就应把运行时放进隔离容器。
-- 1.13.2 起，自定义组件创建与代码编辑**默认要求超级用户**；普通用户仍可用内置组件，但 Python Interpreter 这类代码执行组件除外。
-- 存量 flow 里的自定义源码要由管理员审核并安装为 **trusted server template** 后，普通用户才能执行。
-- 普通用户保存的组件源码必须与当前 trusted server template 一致；**过期源码在执行时被拒绝，而不是自动替换成新版本**。这条比“升级即生效”更安全，也意味着升级后旧 flow 会显式失败，需预留修复窗口。
-- 调用方的 code policy 禁止本地进程时，可选本地 MCP server 的注册会被跳过。
-- 可复用判据：判断一个“代码执行开关”是否够用，看四点——默认值是否安全、是否区分超级用户与普通用户、是否有审核后的可信模板、版本漂移时是拒绝还是静默替换。
-
-
+## r1173B-2 Langflow 自定义组件的可信模板模型（全文下沉 `system/si-safety-governance/references/r908A_down_guardrail_audit.md`，零丢失）
 ## r1173C-2 作用域策略叠加的单调加严规则
 
 来源：docs.openclaw.ai `cli/policy/scopes`（2026-12-08 实拉）。
@@ -452,18 +440,7 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - 可复用规则：写“更严覆盖”配置时校验三件事——选择器未命中不得静默放行、同字段重复声明必须单调加严、无法取证的规则要显式标为不可判定而不是默认通过。
 
 
-## r1173C-3 审批有效策略的合成与不确定态处理
-
-来源：docs.openclaw.ai `cli/approvals`（2026-12-08 实拉）。
-
-- `approvals get` 展示三层：请求的 `tools.exec` 策略、主机 approvals 文件策略、**合并后的有效结果**；带 host-native 策略的节点（如 Windows companion）直接显示该策略，不再套用文件策略的合并算法。
-- 优先级明确：**主机 approvals 文档是可执行的真相源**；请求策略只能表达意图（可收窄或放宽），有效结果由主机规则推导。`--node` 则把节点主机文档与 gateway 的 `tools.exec` 两者叠加，运行时都生效。
-- gateway 配置不可用时，CLI 回退到节点 approvals 快照并**注明这是快照**；无凭据、Gateway 版本过旧、回复不确定，**一律不回退为直接本地写入**。
-- 保存带 **snapshot-hash compare-and-set**；哈希过期必须重新加载并重放编辑，不能盲写覆盖。
-- 保存结果不确定时，先 `approvals get --json` 核对再重试；路由只改变写入传输通道，**不改变任何策略或授权能执行什么**。
-- `resolve` 的三态是 `allow-once` / `allow-always` / `deny`。
-- 可复用规则：审批系统要区分“请求意图 / 主机真相 / 有效合成”，并把“不确定”当作独立状态处理——不回退、不重放、先取证再动作。
-
+## r1173C-3 审批有效策略的合成与不确定态处理（全文下沉 `system/si-safety-governance/references/r908A_down_guardrail_audit.md`，零丢失）
 
 ## r1174A-3 · 环境注入的密钥一律降级为 Credential：只进名字和值，作用域配置不许随环境带进来（来源：Langflow 官方《Global Variables》`https://docs.langflow.org/configuration-global-variables`，2026-12-08 r1174A 一手实拉 67,989B；逐串命中 `Only the Name and Value are taken` / `assigned the Credential type` / `credential_ prefix`）
 
@@ -475,19 +452,7 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **判非**：仓库已有 SecretRef / 密钥不落盘等条，本条补"导入即降级 + 附加配置不带入 + 每人独立 Secret 命名"，重叠 <50%。
 
 
-## r906A · 路径遍历 / 目录穿越（CWE-22）：把用户输入拼进文件路径，../ 跳出应访问的目录（SI · 2026-12-08 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r906A_路径遍历CWE22.md`）
-- **★定位与根因（PortSwigger 官方逐字）**："Path traversal is also known as directory traversal. These vulnerabilities enable an attacker to read arbitrary files on the server that is running an application"——应用代码/后端凭据/操作系统敏感文件；部分情形还能写入任意文件→改应用行为甚至完全控制服务器。根因=把用户可控输入直接拼进文件系统 API 的基础目录（`/var/www/images/` + `filename`），`../` 在路径里合法、连跳三级到根读出 `/etc/passwd`；Windows 下 `../` 与 `..\` 都有效。与 r777C Zip Slip（归档解压时的路径规范化）分工：那条管"解压落盘边界"，本条管"Web 入参到文件系统 API"的通用读取/写入面；CWE-22 归 OWASP A01 访问控制失效。
-- **★绕过手法官方清单（PortSwigger 逐字推论）**：绝对路径直接从根引用（`filename=/etc/passwd`，无需 traversal 序列）；嵌套序列 `....//`/`....\/`（内层被剥离后还原成 `../`，对应非递归剥离）；URL 编码 `%2e%2e%2f` 与双重编码 `%252e%252e%252f`、非标准编码 `..%c0%af`/`..%ef%bc%8f`（对应 superfluous URL-decode）；前缀校验 "start with expected base folder" 可用 `/var/www/images/../../../etc/passwd` 绕过；后缀扩展名校验（须 `.png`）用空字节 `%00` 截断（`../../../etc/passwd%00.png`）。判据：**剥离/trim/首尾校验都是黑名单思维**，编码变形与嵌套能还原；URL 解码要在规范化之前做，不是用字符串匹配删 `../`。
-- **★两层防御 + canonicalize-then-check（官方原文）**：首选 "avoid passing user-supplied input to filesystem APIs altogether"——用 ID 映射/预定义文件名间接引用（下载接口只收 `file_id`，后端查表定位固定目录）；无法避免时两层：① "Validate the user input before processing it. Ideally, compare the user input with a whitelist of permitted values" 否则只许字母数字等允许字符集；② "append the input to the base directory and use a platform filesystem API to canonicalize the path. Verify that the canonicalized path starts with the expected base directory"，官方 Java 范例 `File file = new File(BASE_DIRECTORY, userInput); if (file.getCanonicalPath().startsWith(BASE_DIRECTORY)) {...}`。叠加层=资源放独立分区/最小权限账号兜底、实时监控 `..`/`%2e%2e` 特征、SAST 入 CI。**不防**=只对扩展名/后缀校验、只删一次 `../`、只靠 .htaccess 临时堵（根本是把 .env/.git/应用本体移出公开根目录）；符号链接逃逸需在规范化后仍校验 realpath。与 §r777C（canonicalize-then-check 同原则、场景为归档解压）、§r894A CRLF（同属"写进 header/path 前的中和"）、§r896A 命令注入（同属"数据进解释器语法"）分工不并存。
-- 来源：PortSwigger Web Security Academy《What is path traversal, and how to prevent it?》官方全文 WebFetch 200 逐字（含 6 个 lab 的绕过手法）+ itdef.net 中文词条《路徑遍歷》（CWE-22 引用/白名单与规范化/编码绕过）+ 云哨安全 jcnhome《目录遍历加固》五层防护 + WAFai.cn《路径遍历防御实战》交叉；均 2026-12-08。四态判「增＝加厚现有」；豆包自留地 WB 0 落地。
-
-## r1174B-1 · MCP 外部客户端认证与 UI 登录分离：默认 API key 绑定项目所有者，密钥进 args 不进 env（来源：docs.langflow.org/mcp-server 86,738B，2026-12-08 r1174B 本轮实拉；逐串命中 `New projects use API key authentication by default, including when LANGFLOW_AUTO_LOGIN=true` / `Automatic sign-in to the Langflow UI does not authenticate an external MCP client` / `Don't add API keys in the env object` / `registered as tools`）
-
-- **★UI 自动登录 ≠ 外部 MCP 已认证**：1.13.2 起新项目默认 API key 认证，**即使 `LANGFLOW_AUTO_LOGIN=true`**；自动登录只对浏览器 UI 生效，外部 MCP 客户端仍必须带**项目所有者**的 API key。→ 判据：把"我能打开 UI"当成"客户端已认证"是典型配置盲区，认证要按项目、按客户端逐份配置。
-- **★默认会回溯到存量项目，且只有窄例外**：启动时认证设置为 unset/empty 的存量项目获得同一默认；`LANGFLOW_AUTO_LOGIN=false` 时，显式 `None` 也会被改成 API key。唯一保留免认证的例外是 **superuser 且 `LANGFLOW_AUTO_LOGIN` 与 `LANGFLOW_SKIP_AUTH_AUTO_LOGIN` 同时为 true**，而且项目 owner 必须等于 `LANGFLOW_SUPERUSER`；其他用户的项目仍默认 API key。→ 判据：升级后不要假设"以前能连就还能连"，先核对项目认证模式和 owner。
-- **★密钥位置是契约，不是风格**：API key 必须放在 `args` 的三项 `--headers` / `x-api-key` / 值里；`env` 对象只给 **mcp-proxy 进程**用，不能把 key 塞进 `env`。连接成功后，项目里的每个 flow 注册为一个 tool，何时调用与是否授权由客户端决定。→ 判据：配置片段里的认证实参不能省、不能换位；换到 env 等于把凭据交给错误的进程。
-- **★升级后的重连清单**：曾无凭据连接的客户端，要重贴项目 MCP Server 页的新 JSON，或对受支持的本地客户端重跑 Auto install 再重启；Auto install 要求客户端装在本机（它要写客户端配置文件），客户端不受支持/装在远端时只能手工贴 JSON。→ 判据：升级验收要包含"外部客户端重连并成功列出 tools"，而不是只看服务端起来了。
-- **提升层**：工具（MCP 认证配置）/ 工作流（升级后重连验收）。
+## r906A · 路径遍历 / 目录穿越（CWE-22）：把用户输入拼进文件路径，../ 跳出应访问的目录（SI · 2026-12-08 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r906A_路径遍历CWE22.md`）（全文下沉 `system/si-safety-governance/references/r908A_down_guardrail_audit.md`，零丢失）
 
 ## r1174C-2 · stdio MCP 的环境变量安全过滤：解释器启动/加载器劫持/shell 初始化键一律拒绝，真正需要就上移到网关宿主进程（来源：docs.openclaw.ai/cli/mcp/transports 284,859B，2026-12-08 r1174C 本轮实拉；逐串命中 `OpenClaw rejects interpreter-startup, loader-hijack, and shell-init env keys before spawning a stdio MCP server` / `even if they appear in a server's env block` / `set it on the gateway host process instead of under the stdio server's env`）
 
@@ -506,3 +471,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 
 - **元数据表可以开放读，秘密表必须独立加密且不 join**：Langflow 把 Connection（归属、provider、授予 scope、执行身份、健康度）与 ConnectionSecret（Fernet 加密的凭据载荷）分表存；**API 读取永不 join、永不返回 secret payload**。→ 判据：**“连接列表”和“连接密码”是两种数据面**；前者可用于运维展示，后者只能在执行时按需解封，不能顺手带进列表响应。
 - **持久化前做字段级剥离**：`LANGFLOW_REMOVE_API_KEYS=True` 时，凡是标记为 password 且字段名含 `api`/`key`/`token` 的，在 flow 保存前置 `null`，避免把凭据写进数据库/版本快照。→ 判据：**脱敏要按“字段语义+名称”双条件命中，不能只靠人记得删**；保存流程/技能配置时，把这条作为持久化前的自动闸。**提升层**：工具（分表与加密）/ 工作流（落库前剥离）。
+
+## r908A · GraphQL API 安全（单一端点 + schema 自描述）：攻击面从「路径」移到「字段与嵌套」（SI · 2026-12-08 实拉，2 独立域官方全文交叉，3 独点；全文见 `references/r908A_GraphQL安全.md`）
+- **★端点发现 + 内省滥用 + 抗屏蔽绕过（OWASP/PortSwigger 全文逐字）**：每个 GraphQL 端点保留 `__typename` 字段，发 `query{__typename}` 响应含 `{"data":{"__typename":"query"}}` 可作通用探针（常见 /graphql /api /api/graphql）；`__schema` 在所有查询根类型可用，一次 IntrospectionQuery 拉全量 query/mutation/subscription/type/fragment/directive。生产应系统级禁内省 + 禁 GraphiQL，但两个残留必须一并关：①字段名 suggestion（"Did you mean user?"）即使内省关闭仍泄露 schema 片段、Clairvoyance 可凭此恢复；②正则屏蔽 `__schema` 可在关键字后插空格/换行/逗号绕过（GraphQL 忽略、正则不忽略），或改 GET（很多实现只禁 POST）。
+- **★字段级授权 + 嵌套 DoS 是它的专属面**：授权必须在 edge 与 node **两层**校验（只校验边、漏 node 是经典漏洞）；`node`/`nodes` 字段可按 ID 直取对象形成 IDOR。深度与单次数量默认无上限（`album→songs→album` 嵌套 N 层 / amount=99999999）→ 限深度（MaxQueryDepthInstrumentation / graphql-depth-limit）+ 分页 + 成本分析（MaxQueryComplexityInstrumentation / graphql-cost-analysis）；成本分析是最彻底但非必需，先在 staging 用恶劣查询压测再决定。输入 allowlist（scalar/enum、mutation 定义 schema、不靠 denylist）、错误屏蔽（includeStacktraceInErrorResponses:false、禁 debug）、只接受 JSON POST + 校验 content-type + CSRF token（GET/form-urlencoded 可被浏览器伪造）、超时挂应用层优于基础设施层、服务端 DataLoader 做批处理缓存。
+- **★批量/别名绕过限流：单请求多操作让「按请求数计数」全线失效**：批量是在一个网络调用里塞多条 query，别名是对同一对象多次命名调用——两者都把暴力破解（口令/OTP/token）、对象枚举、应用级 DoS 压进一条 HTTP 请求，Nginx 的请求数限流与 WAF/RASP/IDS 因只看「一条请求」而漏检。缓解必须在**业务逻辑层按对象/操作计数**：对象请求限流、敏感对象禁批量、限制同时运行的操作数；再加查询成本上限与字节上限。⇒ 判据：**「限流按 HTTP 请求数」对 GraphQL 不成立**——请求数不反映操作数与查询代价。报四件=内省/suggestion 状态、深度/成本上限、字段级授权是否覆盖 node、限流是否按对象计数。与 r804C 请求走私（前后端边界分歧）、r789C BOLA/IDOR（通用对象授权）、r904A Host 头、r906A 路径遍历分工——GraphQL 是单一端点 + schema 自描述 + 查询图嵌套，攻击面在字段与嵌套层，不在路径/头部。
+- 来源：OWASP Cheat Sheet Series《GraphQL Cheat Sheet》全文 WebFetch 200 逐字（allowlist/深度/成本/分页/限流/禁内省/字段授权/批量攻击/DoS/错误屏蔽十项 + 残留 suggestion 风险）；PortSwigger Web Security Academy《GraphQL API vulnerabilities》全文 WebFetch 200 逐字（通用查询/内省/绕过正则与改 GET/别名绕限流/GraphQL CSRF/五个 lab）。均 2026-12-08；全库 GraphQL 仅配套词面 0 专节、豆包自留地 WB 0 落地。
