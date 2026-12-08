@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.7.0
+version: 4.8.0
 module: SI
 modules: SI,EI
 ---
@@ -526,3 +526,14 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **与既有条目的边界**：仓库已有 `before_model_request` 默认关、`allowModelRequest` 与 `allowConversationAccess` 两道许可（r963A/r973C），但**改写不得动工具面/模型/Access program、覆盖形态清单、compaction/side question 例外、只洗出站不洗历史、tool_result_persist 配套**均 0 命中；本条新增的是**改写权的硬边界与覆盖缺口**，重叠约 30%，独有增量 >70%。
 - **提升层**：安全治理（出站请求的最终闸门与权限边界）/ 工具（hook 许可、requestKind、tool_result_persist）/ 可复用 Skill（“改写内容不改权限；出站干净不等于历史干净”）。触发词：before_model_request、rewritten payload、throw to withhold、tool surface model access_programs、requestKind compaction、side_question、not intercepted、redacts only outgoing、tool_result_persist、allowModelRequest。
 
+
+
+## r1187B-3 · 凭据“保存”和“可用”是两本账：测试失败仍保留已存 key；轮换只认限流，鉴权失败立刻停；删 key 不动模型默认（来源：docs.openclaw.ai `concepts/model-providers/control-ui-and-keys` 35,645B，2026-12-09 r1187B 本轮 curl 200 实拉全文；逐串命中 `the key stays saved, the form stays open with the reason` / `Saving a key and refreshing the catalog are separate outcomes` / `Requests are retried with the next key only on rate-limit responses` / `Non-rate-limit failures fail immediately; no key rotation is attempted` / `Removing a stored key keeps model defaults and provider connection settings` / `This leaves model defaults and models on the provider's server untouched`）
+
+- **★“保存 key”与“测试通过/目录刷新成功”是三个独立结果：provider 拒绝 key 时 key 仍保存、表单留开并给出原因；测试无法完成（服务端错误/超时）也仍保存，可稍后重测**：原文 `If the provider rejects the key, the key stays saved, the form stays open with the reason, and you can paste a different key.` 以及 `If the check can't finish ... the key stays saved and you can retry with Test access.` 判据：**不要把“测试失败”当成“没保存”**——凭据写入与可用性验证分开记账，否则用户会重复粘贴、留下多份半配置。
+- **★保存 key 与刷新模型目录也是分开的结果：刷新失败，已保存的 key 仍在，按报告给的恢复步骤走**：原文 `Saving a key and refreshing the catalog are separate outcomes. If refresh fails, the saved key remains; follow the reported recovery step.` 判据：**“目录没刷出来”不等于“key 无效”**——先保凭据，再修目录。
+- **★多 key 轮换只在限流类响应上发生（429 / `rate_limit` / `quota` / `resource exhausted` / 并发上限等）；非限流失败立即失败、不尝试下一把 key；全部候选失败时返回最后一次的错误**：原文 `Requests are retried with the next key only on rate-limit responses ... Non-rate-limit failures fail immediately; no key rotation is attempted.` 判据：**鉴权失败换 key 是掩盖配置错误**——401/403 类问题应直接暴露；只有“额度/并发”才值得换池。
+- **★删除的三种语义要分开：删已存 key 保留模型默认与 provider 连接设置；删 provider 删 Gateway 设置与配置的模型清单（provider 离线也能删），但不动 provider 服务端模型与模型默认；要删凭据本身用 Remove saved access**：原文 `Removing a stored key keeps model defaults and provider connection settings.` / `This leaves model defaults and models on the provider's server untouched. To remove credentials instead, use Remove saved access.` 判据：**“删连接”“删 key”“删默认”是三件事**——混用会把用户刚配好的模型默认一起清掉。
+- **★测试连接会发真实 provider 请求并可能消耗少量 token；界面只显示认证方式与 provider 回报的邮箱，API key 与 token 始终隐藏**：原文 `A check makes a real provider request and may consume a small number of tokens.` 与 `API keys and tokens stay hidden.` 判据：**“测一下”不是零成本动作**——批量重测前先算额度；展示层永远不回显密钥。
+- **与既有条目的边界**：仓库已有 key 优先级层级（`OPENCLAW_LIVE_<PROVIDER>_KEY` / `<PROVIDER>_API_KEYS`）与 DLP 脱敏等条；本条新增的是**保存/测试/刷新三结果分离、失败仍保存、轮换只认限流且非限流立即失败、删 key/删 provider/删凭据三种语义、测试消耗 token 与密钥不回显**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（凭据写入与可用性验证分离）/ 工作流（先保 key 再修目录、按错误类别决定是否换 key）/ 可复用 Skill（“保存≠可用；限流才轮换；删 key 不动默认”）。

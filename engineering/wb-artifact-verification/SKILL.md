@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.528.0
+version: 2.529.0
 agent_created: true
 module: VI
 modules: VI
@@ -517,3 +517,14 @@ modules: VI
 - **★保存件才进沙箱并复核访问；置顶副本另有身份与授权**：保存后的文档由 Control UI 经认证的 Gateway 连接读取，在**专用 origin 的双层 iframe 沙箱**中渲染；公开会话链接只读展示同一保存件，**不带 prompt 与宿主 API**；加载时会**再次检查会话访问权**，公开链接不需要独立登录。置顶到看板会**给看板副本独立身份与能力授权**，**内联预览永不继承这些授权**，浏览器**绝不在不可信 frame 内解析数据绑定**；嵌入高度被夹在 **48–8000 px**。判据：**“置顶版能做的事，内联版不一定能做”**——权限跟着副本走，不跟着代码走。
 - **与既有条目的边界**：仓库已有生成物 held/review、交付确认、HTML 落盘校验等条；本条新增的是**托管前逐脚本语法闸门与行列号拒绝、预览惰性且不持久、保存件替换与访问复核、置顶副本独立授权、iframe 高度夹取**，重叠约 25%，独有增量 >70%。
 - **提升层**：工具（HTML 脚本预校验与沙箱渲染）/ 工作流（预览≠验收、保存件才算交付）/ 可复用 Skill（“先语法闸门，再谈托管”）。
+
+
+## r1187B-2 · 输出契约只描述 `details`：完整闭合 schema 才换来“一轮字段直用”，半开 schema 只能 `API.read`；不合规 schema 连跑都不许（来源：docs.openclaw.ai `tools/code-mode/output` 46,064B，2026-12-09 r1187B 本轮 curl 200 实拉全文；逐串命中 `Describe the exact JSON-compatible details value, not rendered content blocks or a provider envelope` / `Close object layers with { additionalProperties: false } for a complete quick-index hint` / `Open, oversized, or otherwise partial schemas stay available through API.read declarations but do not enable one-turn field use` / `An invalid schema cannot run the tool; a mismatch fails without printing the value` / `A turn-authority gate returns guidance with gated: true` / `MCP entries remain absent from bare globals`）
+
+- **★`outputSchema` 描述的是结构化 `details` 的确切 JSON 值，不是渲染后的 content block，也不是 provider 信封**：原文 `Describe the exact JSON-compatible details value, not rendered content blocks or a provider envelope.` 还必须**枚举每一个不抛错的成功/错误变体**；没有稳定结构化结果就**省略 `outputSchema`**，不要硬编一个。判据：**“给人看的文本”与“给程序读的值”要分开声明**——拿展示文本当输出契约，下游只能靠猜。
+- **★只有“完整闭合”的 schema 才换来一轮字段直用：每层对象以 `{ additionalProperties: false }` 闭合，quick-index 才能给出紧凑输出提示；开放、超大或部分 schema 仍可 `API.read` 读全量声明，但不启用一轮字段直用**：原文 `Close object layers with { additionalProperties: false } for a complete quick-index hint. Open, oversized, or otherwise partial schemas stay available through API.read declarations but do not enable one-turn field use.` 判据：**“声明了 schema”不等于“模型能直接用字段”**——半开 schema 只配当参考文档，别指望省掉检查回合。
+- **★校验时机是“跑前编译、跑后校验”：坏 schema 连工具都不许跑；值不匹配要失败且不打印该值**：原文 `OpenClaw compiles the schema before running the tool, then validates final details after normal tool hooks and before a catalog call returns. An invalid schema cannot run the tool; a mismatch fails without printing the value.` 判据：**输出校验要放在副作用之后、返回之前**；把不匹配的值打出来等于把坏数据交给模型。
+- **★“宿主拒绝执行”与“工具执行报错”是两种通道：turn-authority gate 在 Code Mode 返回 `gated: true` 的指导语，不跑工具也不抛 call error；策略拦截仍保留 call-error**：原文 `A turn-authority gate returns guidance with gated: true and a message in Code Mode, without running the tool or throwing a call error. Policy blocks retain their existing call-error behavior for tools with declared outputs.` 且 **工具自己伪造的同名字段不能绕过输出校验**（`Tool-authored lookalike fields do not bypass output validation`）。判据：**“没跑”与“跑失败”要分开**——前者是可恢复的引导，后者才是执行错误；别把闸门拒执行记成工具故障。
+- **★MCP 条目不得混进“可信 quick index”：MCP 目录留在生成命名空间，裸全局、`catalog.all()` 与可信 quick-index 都不含它；只能经 `API.list("mcp")` / `API.read("mcp/<name>.d.ts")` 按需读签名**：原文 `MCP entries remain absent from bare globals, catalog.all(), and the trusted quick index`。判据：**远程/客户端元数据不可信，不能自动升格为受信声明**；否则一次上游 schema 变更就能污染提示前缀。
+- **与既有条目的边界**：仓库已有 r955A-2 的 quick-index 有界压缩、MCP `outputSchema` MUST、输出契约需 schema 等条；本条新增的是**`details` 而非渲染文本、闭合对象才启用一轮字段、半开 schema 降级只读、跑前编译/跑后校验、`gated:true` 与 call-error 分通道、伪造字段不绕过、MCP 不进可信索引**，重叠约 40%，独有增量 >55%。
+- **提升层**：工具（工具输出契约与 quick-index 准入）/ 工作流（先声明再组合、校验放在返回前）/ 可复用 Skill（“输出契约写 details；半开 schema 不算可直接用”）。

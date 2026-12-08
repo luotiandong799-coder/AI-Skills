@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.41.0
+version: 3.42.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1541,3 +1541,14 @@ version: 3.41.0
 - **★托管模式会拒收本地控制，别把“参数被忽略”误判成 bug**：Google research 拒绝 supplied documents/URLs、本地 source restrictions、model/auth overrides、本地 duration/call/search/token budgets；也拒绝 `durationMs`，因为它无法控制 provider 的 runtime 或 spend。需要文档/URL/域白名单/本地预算这些控制时，只能用 portable。判据：**先选执行体再设参数**——给托管引擎传本地预算不是“部分生效”，而是整类控制不可用。
 - **与既有条目的边界**：仓库已有 r1185A-3 的“终态回执/可恢复句柄/不确定提交三态、恢复即重鉴权、取消只认 provider 终态”，本条不复述这些；新增的是**单次有界对账+服务拥有下一次轮询与持久退避、无前台轮询、发起者三元绑定与重启不授权、托管拒收的本地控制清单**。重叠约 40%，独有增量 >55%。
 - **提升层**：工具（managed engine 的轮询与绑定契约）/ 工作流（先定执行体再配预算、恢复重鉴权）/ 可复用 Skill（“handle 不是权限，托管不吃本地控制”）。
+
+
+## r1187B-1 · 授权迁移的线性化点：先失效旧 revision，再改权威状态；读者“全读—判断—全复核”只算一次尝试，最终 COMMIT 仍要复验（来源：docs.openclaw.ai `architecture/writer-admission-authority` 42,413B，2026-12-09 r1187B 本轮 curl 200 实拉全文；逐串命中 `Synchronously invalidate the old revision/status before changing authoritative state or granting the native effect that changes it` / `A reader loads all dependency revisions/statuses, evaluates the typed operation, then rechecks all of them as one attempt before publishing its decision` / `The writer's final check of those references immediately before the native stage is that stage's authority linearization point` / `Final host COMMIT revalidation remains mandatory` / `A post-change listener cannot satisfy it` / `report unknown writes as unknown and reconcile through the existing owner, never replay automatically`）
+
+- **★发布顺序是硬约束：替换事实先备好但不暴露，旧 revision/status 必须“同步失效”在任何权威状态变更或 native 效果授权之前**：原文 `Prepare replacement facts without exposing them. Synchronously invalidate the old revision/status before changing authoritative state or granting the native effect that changes it.` 还要求**保留各 owner 自己的回滚语义**——永久退役就永久，不成立的试探性 config 激活不得撤销仍然有效的已接受来源。判据：**“先改再发通知”是把窗口留给旧授权**；失效必须在变更前完成，且回滚要分 owner 判，不能一律回滚。
+- **★读侧不是“读一次就信”：读全部依赖 revision/status → 执行类型化判断 → 把全部依赖再复核一遍，作为一个 attempt 才发布决定；写侧在 native 阶段前的最后一次复核才是该阶段的授权线性化点**：原文 `A reader loads all dependency revisions/statuses, evaluates the typed operation, then rechecks all of them as one attempt before publishing its decision. The writer's final check of those references immediately before the native stage is that stage's authority linearization point.` 任一边界观察到 revocation 都拒绝；更晚的 revocation 保留既有“下一道边界/回滚”语义。判据：**不要只验开始那一次**——await 之间状态会变；判断前后的双检 + 执行前最后一道才是可辩护的授权点。
+- **★这不是“一次授权永久可用”的 durable capability；`Final host COMMIT revalidation remains mandatory`，不能拿 await 前的答案当 COMMIT 许可**：原文明确 `This is not a durable capability or permission to use a prior answer after an await.` 判据：**任何跨 await、跨进程、跨重试的“已经批过了”都要在提交点重新证明**。
+- **★证明义务是“完整写入者清单”，不是事后监听：凡会改被消费事实的路径都必须先失效——worker COMMIT、config 激活、删除、修复、关停都算；`A post-change listener cannot satisfy it`**：还要在结果未定时**先发布 pending revision**；原文 `stalled publication may delay work but cannot grant stale work`，且测试要打真实 publisher，不能只测合成 revocation helper。判据：**“我加了变更监听”不构成证明**——监听发生在变更后，窗口已经漏了；要枚举所有写入路径并把失效前置。
+- **★结果未知就记 unknown，不自动重放；pending 与 uncertain 要保留到 native settlement 才合并**：原文 `Report unknown writes as unknown and reconcile through the existing owner, never replay automatically.` 以及保留 pending/uncertain 区分直到结算。判据：**超时/崩溃后“再写一次”可能制造第二份副作用**——先对账，再决定重试。
+- **与既有条目的边界**：仓库已有乐观并发/版本号、幂等键、写前栅栏、不确定提交三态等分散条目；本条新增的是**“失效先于权威变更”的发布顺序、读者双检算一次 attempt、写者 native 前最后复核为线性化点、最终 COMMIT 必复验、完整写入者清单否定事后监听、unknown 不自动重放**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（授权迁移与提交顺序）/ 工具（revision/status 共享单元与线性化点）/ 可复用 Skill（“失效在前、双检在后、提交再验、未知不对账不重放”）。
