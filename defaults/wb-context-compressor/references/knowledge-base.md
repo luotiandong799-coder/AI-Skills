@@ -11659,3 +11659,8 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - 语义检索撞到 **30 秒工具上限**时，若关键词结果已就绪，`memory_search` 返回这批结果并附 partial-result 警告；**会话 transcript 命中需要新鲜可见性校验，不参与超时兜底**；部分返回**不会把整个语料库打入超时冷却**。
 - 可复用规则：检索服务要按“隔离进程 + 进程上限 + 空闲退休 + 超时部分返回 + 冷却范围局部化”五项设计，而不是只调 top-k 和相似度阈值。
 
+
+## r1175C-2 · 会话 ID 的三条优先级：API 传参 > 组件设置 > 默认 flow ID；上游值向下游传播（来源：docs.langflow.org `session-id` 33,874B，2026-12-08 r1175C 本轮实拉；逐串命中 `A single session equals the duration of a client's connection to a server` / `The API session ID value takes precedence` / `If no session ID is specified, the flow ID is assigned` / `all downstream components use the upstream component's session ID value`；与 §session key 是上下文隔离键互补——那条管“为什么必须隔离”，本条管“键从哪来、缺省落到哪”）
+
+- **缺省不是“新会话”，而是整个 flow 共用一个 ID**：不传 `session_id` 时系统把 **flow ID** 当会话 ID；所有匿名调用者会落进同一个历史桶。API 传入的 `session_id` 优先级最高，组件里的设置次之；上游组件一旦定了 ID，**所有下游组件都继承上游值**。→ 判据：**在入口显式生成并透传 session_id**（按用户/线程/工单取键），不要指望“没传就是新会话”；在组件内部再设 ID 也覆盖不了上游。
+- **会话边界=连接边界，不是消息边界**：官方定义一个 session 等于客户端到服务器的一次连接时长；消息按 session_id 存库，Message History 组件用 sessionID 过滤。→ 判据：**断线重连要复用同一 ID**，否则同一用户会被切成两段上下文；反之，不同用户绝不能复用同一 ID。**提升层**：模型（上下文边界）/ 工作流（入口透传）。

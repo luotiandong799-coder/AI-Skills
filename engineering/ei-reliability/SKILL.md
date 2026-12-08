@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.35.0
+version: 3.36.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1463,3 +1463,13 @@ version: 3.35.0
 
 - **脱敏不是删记录，是"留骨去肉"**：开启后隐藏执行的输入/输出数据，但**保留 status、timing、节点名**等元数据。→ 判据：**排障需要的是"哪一步失败、耗时多久"，不是原始载荷**；共享执行记录给他人时，先脱敏再给，既保留定位能力又不泄露业务数据。把"脱敏"误解成"整条执行不可见"，会逼人绕过审计去拿明文。
 - **凭据权限会递归隐藏数据，连父流程都看不到子流程回传**：执行用了你无权使用的凭据，系统隐藏该次执行的数据，但状态与时间仍可见；**子工作流用了该凭据时，回传给父流程的数据也一并隐藏**，即使父流程自己没用这个凭据。同样的规则适用于 public API 与 n8n MCP server。→ 判据：**“我能看到父流程”不等于“我能看到子流程的数据”**；跨项目排障先确认凭据归属，否则会把“权限裁剪”误判成“数据丢失”。**提升层**：工具（执行记录权限）/ 工作流（跨流程排障取证）。
+
+## r1175C-1 · 并发与限流不是同一只旋钮：并发管顺序、限流管速率，队列满即丢事件（来源：pipedream.com/docs `workflows/building-workflows/settings/concurrency-and-throttling` 258,851B，2026-12-08 r1175C 本轮实拉；逐串命中 `no guarantee that they will execute in the order in which they were received` / `only one event will be processed at a time` / `fixed window throttling` / `this doesn't mean that executions will occur 5 seconds apart` / `Up to 100 events will be queued` / `events will be lost` / `not currently supported for native workflow triggers`）
+
+- **并发度决定“能否并行/是否保序”，限流决定“单位时间最多几次”**：不限制并发时，事件并行处理且**不保证按接收顺序执行**，会出竞态；并发设为 1 才变成单 worker，未处理事件进队列并**按顺序**执行。限流是**固定窗口**——设成“每 5 秒 1 次”只表示任意固定 5 秒窗口内最多执行 1 次，**不代表两次执行间隔 5 秒**（窗口边界可能连发两次）。→ 判据：**要保序用并发=1，要保护下游 API 用限流**；用限流当“串行开关”会在窗口边界破功。
+- **队列是缓冲不是无限背压**：免费工作区每 workflow 最多排队 **100 个事件**，超出即**丢事件**并报错/发邮件；事件队列只支持事件源触发的 workflow，**原生 HTTP、cron、SDK、email 触发不支持**。→ 判据：**“有限流”不等于“不丢数据”**；入口突发超过队列上限时，必须在入口做去重/落盘/拒绝，而不是指望平台排队。**提升层**：工具（并发/限流参数）/ 工作流（入口背压设计）。
+
+## r1175C-3 · 暂停状态只认平台原语：`setTimeout`/`sleep` 仍是 Executing，批量重放按原执行顺序（来源：pipedream.com/docs `workflows/event-history` 253,253B，2026-12-08 r1175C 本轮实拉；逐串命中 `suspended state from $.flow.delay or $.flow.suspend` / `If you're using setTimeout, or sleep, in Node.js or Python steps, the event will not be considered Paused` / `leaves your workflow in a Executing state` / `replayed in the order they were originally executed`）
+
+- **“在等”不等于“已暂停”**：事件历史只把 `$.flow.delay` / `$.flow.suspend` 产生的挂起标为 `Paused`；在 Node/Python 步骤里用语言原生 `setTimeout`/`sleep` 等待，事件仍显示 `Executing`。→ 判据：**运维面板的状态来自平台原语，不来自代码语义**；需要可观测、可恢复的长等待，必须用平台 delay/suspend，别用进程内 sleep 骗自己。
+- **批量重放保留原始执行顺序**：一次选多条事件重放，按它们最初执行的先后顺序重放，不是按勾选顺序；重放成功后可 `Delete` 把旧事件从历史中清掉。→ 判据：**重放前先确认依赖顺序**；有前后依赖的事件批量重放是安全的，但重放后要清理旧记录，避免同一事件被二次统计。**提升层**：工具（暂停/重放语义）/ 工作流（故障恢复顺序）。
