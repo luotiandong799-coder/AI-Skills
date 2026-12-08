@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.36.0
+version: 4.37.0
 module: CI
 modules: CI
 ---
@@ -5959,3 +5959,18 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★短链要求当前 Gateway；老 Gateway 会拒 `shortId`**：解析在**会话存储属主**处完成，Control UI 与 CLI 使用返回的**规范化 key 与属主 agent**（包括通过过期 URL 到达的 global 会话）；**旧的或自定义 Gateway 拒绝 `shortId` 选择器**时，要么升级 Gateway，要么改用完整会话 key。判据：**“短链突然失效”先查 Gateway 版本**，不要重发链接或重建会话。
 - **与既有条目的边界**：仓库已有 `sessions_search`/`sessions_history` 的检索与回读契约、`sessions.resolve` 仅 2 处提及；本条新增的是**短链构造规则、shortId 权威、slug 与 agent 段的装饰性、歧义 10 候选、解析可见性与元数据读取、Gateway 版本门槛**，重叠约 20%，独有增量 >75%。
 - **提升层**：工具（短链构造与 `sessions.resolve`）/ 工作流（复制链接、失败排查、归属判断）/ 可复用 Skill（“链接标识 ≠ 权限归属”）。
+
+## r1187A-1 · 修正：信任记录只认“它哈希过的那份内容”，改一个字使记录失配即回到 owner-controlled；原样保存不能洗白（来源：docs.openclaw.ai `concepts/memory-provenance` 282,430B / sha256 `d394f79b2752`，2026-12-09 r1187A 本轮 curl 200 实拉；逐串命中 `A record applies only to the exact content it hashed` / `counts as no record: the file is owner-controlled again` / `Saving identical content does not restore it; a one-character change does` / `A tracked write on top of unchanged untrusted content keeps the file untrusted`）
+
+- **★旧结论要改：不是“一旦 untrusted 就永远没有恢复路径”，而是“记录与内容哈希失配就当作没有记录”**。根 `MEMORY.md`、`USER.md`、个人 `users/<profile-id>/USER.md` 每个文件只保留一条信任记录（内容哈希、origin class、时间、最近一次被追踪写入的会话）。记录**只对它哈希过的那份内容生效**；Control UI 保存、shell、编辑器、git 或同步客户端改动了文件却没有被追踪写入，记录就与内容不匹配，**按“无记录”处理，文件回到 owner-controlled**。判据：**恢复信任的动作是“让内容变掉”，不是“重新声明可信”**——原样保存不恢复，改一个字才恢复；而在**未变的 untrusted 内容上再做一次被追踪写入**（含 dreaming promotion 与 `memory forget` 重写）仍保持 untrusted。
+- **★审计只指最近一次被追踪写入，不一定是隔离它的那次**：`openclaw doctor` 的 `core/doctor/memory-provenance` 会报文件、origin class、最近一次被追踪写入的时间与会话；这个记录**只说明最近一次**，不能直接当作“谁把它标成 untrusted”的证据。Gateway 日志每文件每进程只报一次 `excluding MEMORY.md from automatic memory context: memory provenance is untrusted`（`USER.md` 同构）。
+- **与既有条目的边界**：仓库已有 r957A-6/r976A-1 的“根记忆文件按写入来源+内容哈希判信任、untrusted 会被排除出自动上下文”，但把“哈希失配”只写成污染机制、并断言“没有任何改回来就恢复信任的路径”。本条新增的是**失配即无记录→owner-controlled 的恢复路径、原样保存无效/改一字有效的判定、未变内容上追踪写入仍 untrusted、审计只指最近写入**；重叠约 55%，独有增量 ≥45%，且直接修正旧结论。
+- **提升层**：模型（信任判定从“状态标签”改为“内容哈希匹配”）/ 工作流（恢复动作与审计取证） / 可复用 Skill（“改内容才换记录，原样保存不算”）。
+
+## r1187A-2 · 单轮污染标记是“来源事件驱动”的黑名单：非 owner 轮、网络工具结果、外部目录检索、Code Mode 网络格、插件网络内容都会把后续写入打成 untrusted（来源：同上 `concepts/memory-provenance`；逐串命中 `From the start of a non-owner turn` / `After a tool result, even in an owner turn` / `except from a local stdio tool that declares openWorldHint: false` / `A user message that starts a new run clears the previous run's marker` / `Retrying or steering an active run keeps its marker` / `once a memory flush records a daily file as untrusted, its lines stay out of promotion even after an edit`）
+
+- **★标记不是按“模型觉得可不可信”，而是按“这一轮碰过什么”**：① **非 owner 轮从轮次开始**就标记；② `web_search`、`web_fetch`、`browser`、`decision_evaluate` 在**工具结果之后**标记，**即使是在 owner 轮**；③ bundle MCP 工具在工具结果后标记，**例外是本地 stdio 且声明 `openWorldHint: false`**；④ Tool Search 在调用**带网络标记的工具之后**，或 `tool_search` / `tool_describe` 返回**外部目录条目**时标记；⑤ Code Mode 在收到**标记为 network-sourced 的 cell 结果**后标记；⑥ 插件工具返回**network-sourced 内容**后标记。判据：**“我只读了一下网页”就足以让这一轮后续写记忆不可信**——来源事件比内容意图更硬。
+- **★哪些不算、哪些会跨轮继承**：**网络标记的执行错误也算**；OpenClaw 自己的 preflight 拒绝与调用方取消原因**不加标记**；**本地文件读取不加**；显式 `memory_get` / `memory_search` 仍会返回隔离笔记，且其内容会让**同一轮后续被追踪写入保持 untrusted**。重启时，未落定的 recall、dispatcher 或 Code Mode 结果若保存的细节无法证明干净来源，**继续保持 untrusted**；OpenAI Responses 托管网页搜索完成后，同轮后续写入也标记 untrusted，**仅仅“搜索可用”不算**。
+- **★新用户消息开新一轮会清掉上一轮标记，重试/steer 则保留；日记文件一旦污染就永久出局**：`A user message that starts a new run clears the previous run's marker.`，但 `Retrying or steering an active run keeps its marker for later writes.`。根文件可靠“改内容”恢复；**`memory/*.md` 日记文件不同：一旦 memory flush 把它记为 untrusted，其行即使之后被编辑也仍被排除在 promotion 之外**。判据：**“同一轮里查完网页再写记忆”是污染路径**；要写干净记忆，先结束该轮或换新轮，再写；日记污染没有“改一字恢复”的待遇。
+- **与既有条目的边界**：仓库已有“记忆写入按来源分级、untrusted 整份排除、shell 编辑不更新记录”的通用条目；本条新增的是**逐来源的触发/豁免清单、错误与重启继承、新轮清除 vs 重试/steer 保留、日记文件永久隔离**。重叠约 45%，独有增量 >55%。
+- **提升层**：工具（来源事件与 `openWorldHint:false` 豁免）/ 模型（轮次级污染状态）/ 工作流（先查后写要分轮）/ 可复用 Skill（“查网页的轮次不要写长期记忆”）。

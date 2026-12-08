@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.40.0
+version: 3.41.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1533,3 +1533,11 @@ version: 3.40.0
 
 - **单节点三选一**：`无`（默认，整条工作流停止并抛原始错误，适合测试/不可跳过步骤）；`默认值`（类型必须与输出匹配，失败也继续，适合限流时给用户兜底话术）；`失败分支`（走独立错误路径：通知、备用服务、记录）。`error_type` / `error_message` 可用于分支判断。
 - **循环 vs 迭代不是同一套容错**：`循环节点`任何子节点失败都**立即整体停止**；`迭代节点`才可选 `terminated`（默认，遇错即停）、`continue-on-error`（跳过失败项继续，失败位置在输出数组里补 `null`，**长度与输入对齐**）、`remove-abnormal-output`（继续但从结果中剔除失败项，**数组变短**）。→ 判据：**下游按位置索引对齐就用 continue-on-error；只关心成功结果、能接受长度变化才用 remove-abnormal-output**。**提升层**：工作流（容错策略）/ 模型（错误语义）。
+
+## r1187A-3 · 托管研究引擎不是“本地 portable 的加速版”：它把轮询所有权交给服务、拒收本地控制，只保留一次有界对账（来源：docs.openclaw.ai `tools/deep-research` 267,431B / sha256 `25fb9aceca7a`，2026-12-09 r1187A 本轮 curl 200 实拉重判；逐串命中 `Each managed invocation performs one bounded reconciliation step` / `The service owns the next authorized poll and its persisted backoff` / `There is no foreground polling loop` / `Foreign sessions, reset or deleted incarnations, and changed credentials are rejected before native read or cancellation` / `Google research rejects supplied documents/URLs, local source restrictions, model/auth overrides, and local duration/call/search/token budgets`）
+
+- **★托管模式的每次调用只做一次有界对账，然后就把 running 远端作业以 paused 返回**：`Each managed invocation performs one bounded reconciliation step, then returns a running remote job as paused. The service owns the next authorized poll and its persisted backoff. There is no foreground polling loop.` 判据：**不要把托管作业写成“循环 sleep 再 poll”**——前台只允许一次核对；下一次轮询的授权与退避由服务持久化拥有，调用方不能自建忙轮询。
+- **★绑定的是“发起者身份”而非 handle 持有者**：provider 把每次交互绑定到 originating agent、conversation incarnation、选定的 API-key profile/account；**foreign sessions、reset/deleted incarnation、changed credentials 在 native read 或 cancel 之前就被拒绝**。绑定可跨进程重启存活，但 `The binding survives process restart; it does not grant authority to whoever possesses the handle.` 判据：**拿到 handle 不等于有权读/取消**——恢复必须重新证明同一 agent、同一会话化身、同一凭据。
+- **★托管模式会拒收本地控制，别把“参数被忽略”误判成 bug**：Google research 拒绝 supplied documents/URLs、本地 source restrictions、model/auth overrides、本地 duration/call/search/token budgets；也拒绝 `durationMs`，因为它无法控制 provider 的 runtime 或 spend。需要文档/URL/域白名单/本地预算这些控制时，只能用 portable。判据：**先选执行体再设参数**——给托管引擎传本地预算不是“部分生效”，而是整类控制不可用。
+- **与既有条目的边界**：仓库已有 r1185A-3 的“终态回执/可恢复句柄/不确定提交三态、恢复即重鉴权、取消只认 provider 终态”，本条不复述这些；新增的是**单次有界对账+服务拥有下一次轮询与持久退避、无前台轮询、发起者三元绑定与重启不授权、托管拒收的本地控制清单**。重叠约 40%，独有增量 >55%。
+- **提升层**：工具（managed engine 的轮询与绑定契约）/ 工作流（先定执行体再配预算、恢复重鉴权）/ 可复用 Skill（“handle 不是权限，托管不吃本地控制”）。
