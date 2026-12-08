@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.4.0
+version: 4.5.0
 module: SI
 modules: SI,EI
 ---
@@ -477,3 +477,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★字段级授权 + 嵌套 DoS 是它的专属面**：授权必须在 edge 与 node **两层**校验（只校验边、漏 node 是经典漏洞）；`node`/`nodes` 字段可按 ID 直取对象形成 IDOR。深度与单次数量默认无上限（`album→songs→album` 嵌套 N 层 / amount=99999999）→ 限深度（MaxQueryDepthInstrumentation / graphql-depth-limit）+ 分页 + 成本分析（MaxQueryComplexityInstrumentation / graphql-cost-analysis）；成本分析是最彻底但非必需，先在 staging 用恶劣查询压测再决定。输入 allowlist（scalar/enum、mutation 定义 schema、不靠 denylist）、错误屏蔽（includeStacktraceInErrorResponses:false、禁 debug）、只接受 JSON POST + 校验 content-type + CSRF token（GET/form-urlencoded 可被浏览器伪造）、超时挂应用层优于基础设施层、服务端 DataLoader 做批处理缓存。
 - **★批量/别名绕过限流：单请求多操作让「按请求数计数」全线失效**：批量是在一个网络调用里塞多条 query，别名是对同一对象多次命名调用——两者都把暴力破解（口令/OTP/token）、对象枚举、应用级 DoS 压进一条 HTTP 请求，Nginx 的请求数限流与 WAF/RASP/IDS 因只看「一条请求」而漏检。缓解必须在**业务逻辑层按对象/操作计数**：对象请求限流、敏感对象禁批量、限制同时运行的操作数；再加查询成本上限与字节上限。⇒ 判据：**「限流按 HTTP 请求数」对 GraphQL 不成立**——请求数不反映操作数与查询代价。报四件=内省/suggestion 状态、深度/成本上限、字段级授权是否覆盖 node、限流是否按对象计数。与 r804C 请求走私（前后端边界分歧）、r789C BOLA/IDOR（通用对象授权）、r904A Host 头、r906A 路径遍历分工——GraphQL 是单一端点 + schema 自描述 + 查询图嵌套，攻击面在字段与嵌套层，不在路径/头部。
 - 来源：OWASP Cheat Sheet Series《GraphQL Cheat Sheet》全文 WebFetch 200 逐字（allowlist/深度/成本/分页/限流/禁内省/字段授权/批量攻击/DoS/错误屏蔽十项 + 残留 suggestion 风险）；PortSwigger Web Security Academy《GraphQL API vulnerabilities》全文 WebFetch 200 逐字（通用查询/内省/绕过正则与改 GET/别名绕限流/GraphQL CSRF/五个 lab）。均 2026-12-08；全库 GraphQL 仅配套词面 0 专节、豆包自留地 WB 0 落地。
+
+## r1182A-3 · 策略叠加是加法不是替换：scope 名不是匹配键、弱重复声明被拒、不可观测规则报 unobservable（SI · 2026-12-08 实拉，OpenClaw 官方 `cli/policy/scopes` 32,484 字全文逐串命中，3 独点）
+- **overlay 只加不减**：`scopes.<scopeName>` 用于让指定 agent / channel 比基线更严；官方原文 `Overlays are additive: the global rule still runs, and the scoped rule can add its own finding against the same evidence`。基线规则照跑，scoped 规则只是在同一证据上追加一条 finding，不是把基线替换掉。
+- **scope 名只是标签，匹配靠 selector**：真正决定作用对象的是 scope 内的 `agentIds` 或 `channelIds`，不是 scope 名。一个 agent 没出现在 `agents.entries.*` 时，scoped 规则**仍按继承的 global/default posture 评估该运行时 id，而不是跳过**——跳过等于给未注册 agent 开白。
+- **同一 agent 可进多个 scope，但重复字段只能更严**：不同 scope 管不同字段可以并存；同一字段重复声明必须**同等或更严**，`allow` 列表只能是子集、`deny` 列表只能是超集、required boolean 固定，弱重复声明直接拒绝。这是策略组合的单调性约束：叠加不能把已有强度稀释。
+- **不可观测不等于通过**：容器姿态规则只在匹配 agent 的 sandbox backend 能暴露相应证据时才检查；后端看不到该规则时，报告 `policy/sandbox-container-posture-unobservable`，**不报 pass**。另外 `session.dmScope` 是全局顶层、不能按 channelIds 作用域化；每个出现的 scope 都必须 valid 且 enforceable。
+- **判据**：① 策略叠加必须验证“基线仍在跑 + scoped 只追加”，不能把 scoped 当覆盖写。② selector 与 scope 名分离：改名字不影响匹配，改 selector 才影响。③ 未注册对象要按继承基线评估，不能默认跳过。④ 组合策略要做单调性检查：重复字段只允许等强或更强，弱声明拒绝。⑤ 看不见的证据只能报 unobservable，不能算 pass；不可作用域化的全局字段要显式排除。
+- 提升层：工具（策略引擎）/ 工作流（分对象治理）。触发词：scoped policy overlays、scopeName、agentIds、channelIds、additive overlay、weaker duplicate rejected、inherited posture、policy/sandbox-container-posture-unobservable、session.dmScope。

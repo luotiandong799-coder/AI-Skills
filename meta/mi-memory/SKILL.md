@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索延迟衰减））
-version: 2.41.0
+version: 2.42.0
 module: MI
 modules: MI,AI
 ---
@@ -502,3 +502,18 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **判据**：① 记忆作用域要落成**命名空间**（`coding-agent::<repo>`），而不是靠提示词叮嘱“别串台”；作用域写进 bank 名，隔离才是结构性的。② 新仓库的记忆不应从零开始：冷启动先扫 git 历史与代码结构，把“项目是什么”自动播种，再谈增量。③ 知识页要按轮刷新而非只在写入时生成，否则代码变了、记忆页还是旧的。④ 自动写入必须有白名单：默认只对列入目录开启，未列入静默跳过，避免把私人目录/敏感仓库写进共享记忆。⑤ 记忆故障要能软降级（插件缺失不影响宿主启动），但不能把“降级”伪装成“记住了”。
 - **与既有分工**：`wb-context-compressor` r184C 已写“按仓库/项目共享、跨仓库隔离”；本条补的是**分库命名、冷启动播种参数、刷新节拍、opt-in 白名单与三部署接口**——前者是边界原则，后者是运维参数。
 - 提升层：工具（记忆库运维）/ 工作流（冷启动与刷新）。触发词：memory bank、coding-agent::repo、cold-start seed、seedLimit 300、gitIngest、codebaseSurvey、pageRefreshEveryTurns 10、optInOnly、optInPaths、127.0.0.1:9077、kind plugin。
+
+## r1182A-1 · Active Memory 两条召回车道：规则可信命中先注入，弱命中才升级深召回子代理（MI · 2026-12-08 实拉，OpenClaw 官方 `concepts/active-memory/how-it-works` 34,607 字全文逐串命中，3 独点）
+- **车道一：规则触发器召回**。每条用户消息先走 `Rule-Based Trigger Recall`；命中强且可信时直接 `Inject Bounded Hidden Context`（有界隐藏上下文），不启动子代理、不额外花推理。命中弱或为空才进入车道二。
+- **车道二：先判“是否真要回忆”，再决定深召回**。没有回忆意图 → 只注入一条 `Bounded Recall Outcome`；有意图 → 交给 `Active Memory Deep Recall Sub-Agent`，该子代理**只能调用配置好的 memory recall 工具**。返回 `NONE` 时主回复照常继续；不可用时也只加一条固定有界说明，不把“没查到”写成“没有”。
+- **运行面是硬边界**：官方明确它是 `conversational enrichment feature, not a platform-wide inference feature`。只对持久、面向用户的会话生效；headless one-shot、heartbeat/background、通用内部 agent-command、sub-agent/internal helper 一律不跑；inter-session 与 child completion 投递靠 **typed delivery origin** 直接跳过，不靠猜内容。
+- **判据**：① 记忆召回要分两级——**便宜、可信的规则命中先走**，弱命中才升级到“带工具的子代理”，不要每条消息都开深召回。② 深召回子代理的工具面要收窄到**只读记忆工具**，它没有写权、没有通用执行权。③ “没意图/不可用/无命中”是三种不同结果，必须分别给固定有界说明；混成一个“无相关记忆”会误导主模型。④ 作用面按会话类型写死，后台任务和子代理不得继承交互式记忆注入。
+- 提升层：工作流（记忆召回路由）/ 工具（子代理工具面）。触发词：Active Memory、Rule-Based Trigger Recall、Bounded Hidden Context、Deep Recall Sub-Agent、NONE、typed delivery origin、escalate/always/off、allowedChatTypes、deniedChatIds。
+
+## r1182A-2 · 记忆溯源与删除是两套控制：准入挡未来、forget 删已产生；混合来源整条删，遗忘会话留墓碑（MI · 2026-12-08 实拉，OpenClaw 官方 `concepts/memory-provenance` 46,868 字全文逐串命中，3 独点）
+- **三类记录各管一件事**：`Chunk provenance` 是索引块级分类码，用于信任门控与召回框架；`Entry origins` 把 entry key 绑到 agent + 源会话（SQLite），用于按会话找派生条目；`Curated-write records` 是记忆文件级写观察记录，用于删除时列出待复核文件。三者不能互相替代。
+- **删除粒度是“整条”而不是“按人减句”**：一个 tracked entry 只要含任一被选中的 origin，就**整条删除**（`mixedLineageEntryKeys` 会列出这类混合来源条目）；官方明确 `does not ask a model to subtract one person's contribution from merged prose`。合并/取代时 origins 会转移到存活条目；替换结果不确定时也保留替换条目的 origins，保证以后还能被 forget 命中。
+- **准入与删除分工**：`memoryPolicy.excludeSessions` 只对**未来**的 dreaming ingestion / backfill 生效，按会话元数据整会话排除，不按对话里的词匹配；它**不清除已有语料/候选/已提升条目**，也**不是文件系统权限**——被排除的会话仍可能直接写 MEMORY.md。要删已产生的数据必须走 `memory forget`。
+- **forget 的操作风险**：默认立即删，只有 `--dry-run` 才预览；预览按当前状态现算、**不保存为删除计划**，也没有二次确认或 `--apply`。执行前要暂停直接 agent 编辑与外部 writer，因为它们**不共享 memory plugin 的 mutation lock**；失败可能留下部分清理，且必须保留 corpus/origin 证据直到依赖工件清完，不能手删证据“消错”。真正删除会先把会话记为 forgotten 再删工件，后续 ingestion/backfill/`memory index --force` 都检查该墓碑，所以**已忘会话不会被重新灌回**。
+- **判据**：① “排除来源”和“删除已产生记忆”必须分成两个动作、两个时点；只配准入策略就宣称“已删除”是错的。② 删除按**来源会话**选，不按人名选；混合来源条目只能整条删，不能假装能按贡献拆分。③ forget 必须先 dry-run 核对 `sessionResolutions` / `entryKeys` / `mixedLineageEntryKeys` / `artifacts`，并把“预览不是计划、无二次确认、可能部分失败”写进操作SOP。④ 删除后要留 forgotten 墓碑，否则下一次重建索引会把刚删的内容灌回来。
+- 提升层：工具（记忆存储与删除）/ 工作流（来源治理）。触发词：Chunk provenance、Entry origins、Curated-write records、mixedLineageEntryKeys、memory forget、--dry-run、forgotten session、excludeSessions、mutation lock、embedding cache。
