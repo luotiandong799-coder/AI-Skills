@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.453.0
+version: 1.454.0
 module: KI
 modules: KI
 ---
@@ -1516,3 +1516,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★验证是独立命令，不是"我看它能跑"**：写完后跑 `opencli adapter test` / `recon verify`，把"能取到数据"与"输出列符合契约"分开验。判据：**适配器的交付物是稳定接口，不是一次成功截图**——至少要验正常路径、空结果、认证失效三种；只跑一次成功路径等于没验。
 - **与既有条目的边界**：仓库已有"技能脚本沉淀、产物自带说明、可重跑"等通用条目，但无**站点模式五分、端点发现五法、认证五路径、按站点 recon 持久化、adapter test 验收**；本条独有增量 >70%。
 - **提升层**：工作流（五段生产线与验证次序）/ 工具（模式判定、端点发现、认证路径）/ 可复用 Skill（"站点知识按站点落盘"）。触发词：adapter author、Recon、SPA/SSR/JSONP/Token/Streaming、network inspection、initial state、bundle search、token trace、interceptor fallback、PUBLIC/COOKIE/INTERCEPT/UI/LOCAL、decode fields、recon verify、adapter test、~/.opencli/sites。
+## r1186B-2 · 工作区是“私有记忆 + 技能最高优先目录”：同名 skill 以工作区 skills/ 为准，2 MiB 超限拒绝而不是截断，搬家先改路径再核对（来源：docs.openclaw.ai `concepts/agent-workspace` 288,326B，2026-12-09 r1186B 本轮 curl 200 实拉全文；逐串命中 `Highest-precedence skill location for that workspace` / `ahead of project agent skills, personal agent skills, managed skills, bundled skills` / `accept up to 2 MiB of UTF-8 text per file` / `rejected before replacing the existing document` / `Treat the workspace as private memory` / `confirm that the intended agent points to the cloned path`）
+
+- **★工作区 skills/ 是同名冲突时的最高优先**：工作区级技能位置**高于项目级 agent skills、个人 agent skills、托管 skills、内置 bundled skills 与 `skills.load.extraDirs`**；同名时先看工作区。判据：**“我改了技能却不生效”先查是否有同名工作区副本**——改底层文件不覆盖高优先层。
+- **★2 MiB 是整文件硬上限，超限在替换前拒绝**：工作区文档编辑器与 `agents.files.set` 每个文件最多 **2 MiB UTF-8 文本**；更大的保存**在替换现有文档之前就被拒**，不是截断后写入。该字节上限与提示截断设置、身份头像支持是两套限制。判据：**“保存成功但内容少了”不该发生**；若发生，问题不在这个上限，而是别的截断层。
+- **★工作区只放“人读的记忆与指令”，运行态不进去**：AGENTS.md 每会话加载、SOUL.md 每会话加载；USER.md 有**独立的 4,000 字符预算**；`MEMORY.md` 只在**主私有会话**加载，不用于共享/群聊上下文；缺必需 bootstrap 文件会注入“missing file”标记后继续，可选 USER/MEMORY 缺失则省略，大 bootstrap 注入时会截断（默认单文件 20,000、总 60,000 字符）。配置、`state/openclaw.sqlite`、per-agent `openclaw-agent.sqlite`、Codex home 等运行态都在 `~/.openclaw/` 下，**不属于工作区、不应提交**。判据：**“把 sqlite 一起备份”是错的**——备份记忆与指令，不备份凭据与运行态。
+- **★工作区按私有记忆治理：私有 Git 备份、绝不塞密钥**：把它当私有记忆放进**私有 Git 仓库**以便恢复；即便私有仓库也不要存 API key、OAuth token、密码、`~/.openclaw/` 内容、原始聊天转储或敏感附件；需要引用敏感值时用占位符，真值放密码管理器/环境变量/`~/.openclaw/`。判据：**“私有仓库”不是“可以放密钥”**——仓库一旦被克隆/分享，密钥就跟着走。
+- **★搬家是“克隆 → 改配置 → 核对 → 再启 Gateway”**：把仓库克隆到目标路径；在 `~/.openclaw/openclaw.json` 设 `agents.entries.<agentId>.workspace`（单 agent 无 per-agent 覆盖时可用 `agents.defaults.workspace`；多 agent roster 下它只改未固定条目的基目录）；**启动 Gateway 前先跑 `openclaw agents list` 确认目标 agent 指向克隆路径**；搬工作区**不需要重跑 onboarding**。要带会话再单独复制 `~/.openclaw/agents/<agentId>/agent/openclaw-agent.sqlite` 与 sessions。判据：**“克隆完就能用”少了核对步**——路径没指对时 Gateway 会开在旧工作区。
+- **与既有条目的边界**：仓库已有工作区注入、AGENTS/USER 分层、技能发现与加载优先级的零散条目；本条新增的是**skills/ 同名最高优先的完整顺序、2 MiB 替换前拒绝、USER 4,000 与 bootstrap 20,000/60,000 预算、运行态不属于工作区、私有 Git 与密钥边界、搬家四步核对**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（工作区治理与迁移）/ 工具（文件上限、agents list、配置路径）/ 可复用 Skill（“记忆与运行态分仓”）。

@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.527.0
+version: 2.528.0
 agent_created: true
 module: VI
 modules: VI
@@ -509,3 +509,11 @@ modules: VI
 - **与既有条目的边界**：仓库已有图片生成的模型槽、透明背景、超时、工具组归属；本条新增的是**review 队列状态机（held/deliver/supersede）、8 条分页与 cursor、批准≠送达、取消≠停止、重启不自动复核、已发不可撤回、回滚不批准、参考图需显式入参**，重叠约 20%，独有增量 >80%。
 - **提升层**：工作流（生成物交付闸门）/ 工具（task 队列与 review 分页）/ 可复用 Skill（“先 held 再交付；批准、送达、撤回三本账分开”）。触发词：deliveryMode review、held disposition、inspectionFiles、nextCursor、action=review、action=deliver、approval is not delivery confirmation、supersede、paid output retained、cancelling turn、startup does not start a review、already-started delivery cannot be retracted、reference does not automatically pass。
 
+
+## r1186B-3 · 内联 HTML 先过“脚本语法闸门”才允许托管；预览是惰性且不保存，只有保存件才继承权限（来源：docs.openclaw.ai `tools/show-widget` 344,302B，2026-12-09 r1186B 本轮 curl 200 实拉全文；逐串命中 `parsing every inline JavaScript <script>` / `rejects the call with the line and column of the first syntax error` / `never hosted` / `The preview ... cannot run scripts` / `Previews are not saved or restored on reload` / `Pinning gives the dashboard copy its own identity and capability grants` / `48 to 8000 pixels`）
+
+- **★托管前逐段解析内联脚本，语法错就带行列号拒绝**：核心会把 `widget_code` 里**每个内联 JavaScript `<script>`（classic 与 module）都解析一遍**，**跳过有 `src` 或非 JavaScript type 的脚本**，再把整段包进标准 HTML 文档；**首个语法错误直接带行号列号拒掉**，**坏脚本永远不会被托管**。未改动脚本的语法校验会被复用，大脚本在后台 worker 校验。判据：**“页面能打开”不等于“脚本能跑”**——交付 HTML 前先做同样的语法解析，别让用户替你在浏览器里撞错误。
+- **★预览是惰性的：不执行脚本、不连网、不碰宿主 API，也不保存**：内联 HTML/SVG 可以在模型还在写时就开始画（直接调用或经 tool search 且后端流式传参时）；但**预览不能运行脚本、不能响应控件、不能跟随链接、不能加载网络资源、不能访问宿主 API**；调用成功后被**保存件替换**，取消/校验失败/并非内联 HTML 时预览消失；**预览不保存、不在重载后恢复**。判据：**“预览里点了没反应”是设计**——验收必须看保存件，不能拿预览当功能已验证。
+- **★保存件才进沙箱并复核访问；置顶副本另有身份与授权**：保存后的文档由 Control UI 经认证的 Gateway 连接读取，在**专用 origin 的双层 iframe 沙箱**中渲染；公开会话链接只读展示同一保存件，**不带 prompt 与宿主 API**；加载时会**再次检查会话访问权**，公开链接不需要独立登录。置顶到看板会**给看板副本独立身份与能力授权**，**内联预览永不继承这些授权**，浏览器**绝不在不可信 frame 内解析数据绑定**；嵌入高度被夹在 **48–8000 px**。判据：**“置顶版能做的事，内联版不一定能做”**——权限跟着副本走，不跟着代码走。
+- **与既有条目的边界**：仓库已有生成物 held/review、交付确认、HTML 落盘校验等条；本条新增的是**托管前逐脚本语法闸门与行列号拒绝、预览惰性且不持久、保存件替换与访问复核、置顶副本独立授权、iframe 高度夹取**，重叠约 25%，独有增量 >70%。
+- **提升层**：工具（HTML 脚本预校验与沙箱渲染）/ 工作流（预览≠验收、保存件才算交付）/ 可复用 Skill（“先语法闸门，再谈托管”）。

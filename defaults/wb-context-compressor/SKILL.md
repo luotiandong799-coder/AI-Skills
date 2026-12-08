@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.35.0
+version: 4.36.0
 module: CI
 modules: CI
 ---
@@ -5951,3 +5951,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★90 秒是请求预算，60 秒是读取预算，超时不等于不存在**：每次检索请求最多 90 秒，给派发与授权留余量（读取器本身 60 秒，含 worker 准入）；超时后用 `sessionKey` 限定单会话或换更具体的词重试。**未限定搜索可能命中你刚问的这个问题**；若命中全在当前会话，不能据此排除更早的工作，应换几个有辨识度的主题词，或先用 `sessions_list` 找候选再 `sessions_history` 读。判据：**超时/命中当前会话都是"证据不足"，不是"没有记录"**。
 - **与既有条目的边界**：仓库已有 `sessions_search` / `sessions_history` 的存在与用途、32 KiB 总预算；本条新增的是**三件套回读契约、锚点读 omit offset、reset 前后封闭区间、可见性先于限额、4,096/25/300/32 KiB/90 秒硬边界、字面查询、超时与当前会话命中的误判纠正**，重叠约 40%，独有增量 >60%。
 - **提升层**：上下文（历史回读的边界与可见性）/ 工具（sessions_search + sessions_history 参数契约）/ 可复用 Skill（"先裁可见面、再套限额、锚点读不混期"的检索纪律）。触发词：sessionKey messageId sessionId、reset-relative tail、closed interval、anchor read、omit offset、4,096 UTF-16、25 hits、300 UTF-16、32 KiB、90 seconds、visibility all、agentToAgent、incognito、literal query。
+## r1186B-1 · 会话短链的权威是 shortId，slug 与 CLI 的 agent 段都只是装饰；歧义最多回 10 个近期候选（来源：docs.openclaw.ai `concepts/session-attachment` 267,789B，2026-12-09 r1186B 本轮 curl 200 实拉全文；逐串命中 `8 to 32 lowercase hexadecimal characters` / `The short ID is authoritative` / `The display-name slug is decorative` / `one exact slug match breaks the tie` / `the agent segment is also decorative` / `at most ten recent candidates` / `If an older or custom Gateway rejects the shortId selector`）
+
+- **★短链不是“把 key 缩短”，而是从 UUID 头部截一段十六进制**：Control UI 的聊天/看板路由为 `/{chat|dashboard}/<agentId>`、`/{chat|dashboard}/<agentId>/<slug>-<shortId>` 或 `/{chat|dashboard}/<agentId>/<literal-rest-segments...>`，可再被配置的 base path 前缀。会话键的 rest 以 UUID 结尾时，可分享短链取该 UUID **开头 8–32 个小写十六进制字符**、去掉 UUID 的连字符。判据：**短链长度可变但不是任意截断**——少于 8 或含大写/连字符都不是合法短链。
+- **★slug 只做展示，冲突时仅“完全相同的 slug”能破平局**：`shortId` 才是权威；显示名 slug 是装饰，**只有当两个会话共享同一前缀时**，一个**完全匹配的 slug** 才用来破平局。CLI 短链目标里，**URL 的 agent 段同样是装饰**：Gateway 解析 shortId 时**不受该 agent 约束**，因此不要把“链接里写的 agent”当成归属证明。判据：**复制短链给人，slug/agent 段写错不影响解析**，但也别拿它们做权限或归属判断。
+- **★解析归 `sessions.resolve`，歧义给近期候选而不是猜**：它统一处理精确 key、原始 session ID、label 与 shortId；发现类选择器还要按**调用客户端的会话可见性**过滤；短链歧义结果**最多 10 个近期候选**，让客户端回来问用户要更长前缀。key、完整 session ID 与 label 的解析**只读匹配的会话元数据，不等无关会话刷新**。判据：**“解析不出”先加长前缀，不要让模型猜一个**；候选上限是为了逼出更长前缀，不是分页。
+- **★短链要求当前 Gateway；老 Gateway 会拒 `shortId`**：解析在**会话存储属主**处完成，Control UI 与 CLI 使用返回的**规范化 key 与属主 agent**（包括通过过期 URL 到达的 global 会话）；**旧的或自定义 Gateway 拒绝 `shortId` 选择器**时，要么升级 Gateway，要么改用完整会话 key。判据：**“短链突然失效”先查 Gateway 版本**，不要重发链接或重建会话。
+- **与既有条目的边界**：仓库已有 `sessions_search`/`sessions_history` 的检索与回读契约、`sessions.resolve` 仅 2 处提及；本条新增的是**短链构造规则、shortId 权威、slug 与 agent 段的装饰性、歧义 10 候选、解析可见性与元数据读取、Gateway 版本门槛**，重叠约 20%，独有增量 >75%。
+- **提升层**：工具（短链构造与 `sessions.resolve`）/ 工作流（复制链接、失败排查、归属判断）/ 可复用 Skill（“链接标识 ≠ 权限归属”）。
