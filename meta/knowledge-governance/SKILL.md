@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.81.0
+version: 1.82.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -971,3 +971,19 @@ modules: MI,KI
 **来源与判非**：以上均本轮一手实拉（6 篇 arXiv 摘要页 + ADK/LangChain/Mem0/Letta 官方文档）。判非：r1114B 管"多 agent 之间谁能读写哪一层"的作用域与权限，本节管"写进来的东西可不可信、怎么晋升、怎么在检索期降权"，重叠 <40%；`PII`、`脱敏` 在 si-safety-governance 已有通用条，本节只采"记忆库按设计可检索、必须在写入前脱敏"这一记忆特有点。Mem0 官方文档明示 semantic/episodic 两种 memory_type **未实现**，故本节不写"按语义/情节分型"的做法。
 ## r1130C · 检索参数是两道串联的闸：库级先截池、节点级只能重排；多模态库缺多模态 rerank 会整批丢图（来源：docs.dify.ai/en/guides/workflow/node/knowledge-retrieval 2026-12-06 r1130C 实拉；逐串命中 `two consecutive filters` / `initial pool of results` / `further rerank` / `Weighted Score` / `multimodal rerank model` / `excluded from reranking`）（全文见 references/knowledge-base.md）
 ## r1134B · 动作敏感记忆：记行动边界、条件与有效期（来源：OpenClaw《Memory overview》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1175A-1 · 换模型不等于重建索引：推理模型只影响新文档，嵌入模型才全量重算并计费（来源：docs.dify.ai `en/cloud/use-dify/knowledge-base/retrieval-settings` 179,607B，2026-12-08 r1175A 本轮实拉；逐串命中 `Changing it costs no tokens` / `documents already indexed keep what the previous model built` / `click Re-index on it` / `Changing it regenerates vectors for every document and costs tokens` / `Adjust one setting at a time and retest`）
+
+- **两档成本要分开报账**：推理模型（负责按语义切 section、写摘要、建知识图）换掉**不花 token**，已索引文档**保留上一模型产物**，要逐篇点 `Re-index` 才重建；嵌入模型换掉则**为每篇文档重算向量并消耗 token**。→ 判据：**“换了模型”必须追问“旧索引是否已重建”**；只换推理模型会得到“新旧两种切分/摘要并存”的混合索引，检索结果按文档各自版本漂移。报价前把“模型调用费”和“全量重嵌入费”分两行，别把一次切换报成零成本。
+- **调参一次只动一个并复测**：页面明确要求 `Adjust one setting at a time and retest`，否则无法归因是哪一项改变了召回。`TOP K` 是返回上限（高=上下文多但噪声大，低=聚焦但漏召回），`Retrieval depth` 是搜索走多深，rerank 模型只负责给召回块打分排序——三者是串联关系，不是同一旋钮。→ 判据：**改检索质量先定位到“召回深度 / 返回上限 / 重排”哪一层**；一次改三项，等于把调参变成抽奖。**提升层**：工具（索引成本与检索参数）/ 工作流（换模与复测顺序）。
+
+## r1175A-2 · 黄金问题集是检索的回归契约：期望块 + ALL/ANY 判定，Draft/Stale 不得计入通过率（来源：docs.dify.ai `en/cloud/use-dify/knowledge-base/test-and-tune` 180,990B，2026-12-08 r1175A 本轮实拉；逐串命中 `Keep the runs that come back right as golden questions` / `Turn the ones that come back wrong into bad cases` / `choose whether all of them or any one of them has to return` / `Evaluations skip golden questions with these statuses` / `Draft` / `Stale` / `up to 1 MB`）
+
+- **黄金问题不是“测过一遍”，而是带期望块的契约**：用用户真实会问的完整问题（不是关键词）跑检索；命中的留作 golden，并**勾选必须返回的 chunk**，再选 `all`（全部命中才算过）或 `any`（命中任一即过）。错的转成 bad case 去修。→ 判据：**没有“期望返回哪一块”的用例只能叫试跑，不能叫回归**；ALL 适合“答案必须完整引用多条证据”，ANY 适合“同义表述命中一条即可”，判定口径要在建集时就写死。
+- **状态位是防假通过的闸**：`Draft`（还没选期望块）与 `Stale`（期望已过期）会被评估**跳过**，不计入通过率；批量导入 CSV 上限 1 MB。→ 判据：**“全部通过”先看跑了多少条、跳过了多少条**；把 Draft/Stale 算进分母或分子都会制造虚假绿灯。每次换模型/改检索设置后跑同一套 golden，才算“没有回归”。**提升层**：工作流（检索回归）/ 可复用 Skill（golden 集模板与判定口径）。
+
+## r1175A-3 · 知识库运维的三组“不等于”：源移除不删文档、同名上传不覆盖、索引失败仍服务旧版（来源：docs.dify.ai `en/cloud/use-dify/knowledge-base/maintain-knowledge-base` 179,325B，2026-12-08 r1175A 本轮实拉；逐串命中 `Removing a source doesn't delete its documents` / `Uploading a file with the same name adds a second document instead of replacing the first` / `retrieval keeps serving it until the update goes through` / `more than 7 days ago` / `Low confidence` / `only while Score Threshold is on`）
+
+- **源同步与文档生命周期是两套账**：source 超过 **7 天**没有成功同步（或从未成功）即 stale；但**移除 source 不会删除其文档**，文档留在库里只是停止刷新，必须另行删除。上传同名文件是**新增第二份文档，不是替换**；要更新上传文件只能“删旧再传新”。→ 判据：**“源已删/文件已换”都不能当作内容已下线**；下线验收要直接查文档清单，更新验收要确认旧文档已删。
+- **索引失败不打断服务，但会留下“旧版仍在跑”的假象**：最新版本索引失败时，**上一版已索引内容继续被检索**，直到更新成功。→ 判据：**“文档状态 Ready”不等于“最新内容已生效”**；发布后要核对索引版本/时间，而不是只看文档存在。
+- **查询结果按“有没有证据”分三档**：`No evidence`（什么都没召回）、`Low confidence`（召回了但全部低于分数阈值，**仅当 Score Threshold 开启时出现**）、`Answered`（其余）。→ 判据：**低置信与无证据要分开治理**——前者调阈值/重排，后者补内容或改切分；把两者合并成“效果不好”会永远修错地方。**提升层**：工作流（知识库运维）/ 工具（状态与查询结果分档）。
