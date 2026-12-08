@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会第二道门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环学习（改动作/改假设/改机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·致命分列·自动归因非定论·原始trace不只留摘要·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/Start-Stop-Continue（Keep-Problem-Try·Try是实验须下次审判·Problem写成本·SSC只定一个start/stop+两周回看））
 module: RI
 modules: RI,EI
-version: 2.35.0
+version: 2.36.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -489,3 +489,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **KPT 三列是因果链**：Tries 回应投票出的 Problems，成功的 Try 下次升为 Keep；引擎是「每次开场先 review 上次 Try 并判 worked/dropped/needs another sprint」，跳过则 Try 列永远增长却不改变任何事。Problem 必须写成本（"reviews took three days and two tickets missed the sprint" 才可催生实验），Try 最多三条、每条带 owner 与两周判据；失败 Try 要显式记为结论不许静默删除。
 - **SSC 七步/30 分钟**：Set scope→静默写→先读 Continue→读 Start/Stop→聚类各 2 票→**只选一个 start 一个 stop**（各带 owner+date）→两周后回看 "Did the start happen? Did the stop stick?"。具体性三要素 Situation/Observed Behavior/Impact——"communicate better" 不可执行，"周五下午发客户更新" 才是行为。
 - **按阶段选格式**：问题已明确要改什么→SSC 快速定夺；还在「为什么会这样/该试什么」→KPT 先诊断再实验。两者都把改进变成可判定字段（成本+行为+owner+日期+回看判据）；与 r767C AAR（每次行动的 15min 薄门）分工：前者高频薄门、本条周期性收敛门。
+
+## r905B · 时序事件图 ECFC / NASA STEP：先有时序事实线，再谈因果（RI · 2026-12-08 实拉，NASA NPR8621.1 I-3.1+I-3.3 官方全文 + 台湾 coapre ECFC 图卡 + improvement.company，≥2 独立域一手，3 独点；全文见 `references/r905B_时序事件图ECFC与STEP.md`）
+- **ECFC 结构**：首块=primary effect，每个 effect 的 cause 成为右侧下一 effect，cause 下方列两个「使其成立」理由，追到「可纠正以防复发」即根因；本身定性、不产频率（量化须接 FTA/ETA）。图卡符号：事件方框 / 条件椭圆 / 推测虚线 / 实线时序箭头+虚线影响箭头，事件从左到右按时间排、写「主词+动词」。
+- **NASA STEP**：多线性时序事件矩阵，事件用严格「actor+action」格式；缺口用逻辑树（Back STEP/FTA）系统假设；质量控制=poison word lists + event pairing + 每个 event/link 的必要充分逻辑检验，工作表通常改 3-5 次才定稿；产出 nonjudgmental descriptive product。
+- **判据**：HSE「start with a factual timeline；sequence alone does not prove causation」——事件发生时间与报告时间分开、冲突显示不确定、不可用叙事抹平缺口；事件≠条件≠causal factor（后者不自动是根因）；图上显示「当时知道什么」防后见之明；与 r767C AAR/r819B 鱼骨分工：ECFC/STEP 是二者底座，管时序+因果链可视化。

@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n与c定α/β·OC曲线·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin合并·FMI·贝叶斯因子BF（不设阈值·Lindley悖论））·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·边界值分析BVA/等价类划分EP（有序分区代表值+边界min/max·2值/3值·缺陷聚边界））
 module: VI
 modules: VI,EI
-version: 1.41.0
+version: 1.42.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -488,7 +488,9 @@ version: 1.41.0
 2. **VIF 只膨胀系数方差，不毁预测**：官方 "Multicollinearity diagnosed by VIF does not invalidate predictions from the model — only individual coefficient interpretation is affected."；"A high model R-squared paired with large VIFs and large standard errors is a classic sign of multicollinearity masking true predictive relationships."；>10 时系数可翻号/随小数据剧变。⇒ 预测任务不必因 VIF 高删变量（看交叉验证预测准确度）；要解释单系数、报显著性/符号时 VIF 才是一等诊断。
 3. **只测线性依赖；条件数补整体近奇异，结构性共线性用中心化而非删变量**：官方 "VIF only detects linear dependencies… nonlinear or rank-based correlations may be missed"；三变量以上 "VIF does not indicate which pair" 需补条件数/成对相关；"Adding polynomial terms (X and X²) or interaction terms often creates high VIF; centering variables before computing powers can reduce this"；正交设计实验 VIF 恒为 1，主用于观测数据。 remedy=删一对中一个/合并/PCA/岭回归（Ridge/PCR/PLS）。⇒ 多项式/交互项引起的先中心化再诊断，别误删变量。
 
-## r903A · 边界值分析 BVA 与等价类划分 EP：测分区代表 + 测边界，缺陷聚集在边界（VI · 2026-12-07 实拉，ISTQB 官方 BVA 白皮书 + CTFL v4.0.1 + 科普中国，≥2 独立域一手，3 独点；全文见 `references/r903A_边界值分析与等价类划分.md`）
-- **EP 用分组代替穷举**：ISTQB "all the elements of a given partition are to be processed in the same way" ⇒ 一区一个代表值即可；分区须不重叠且非空；有效/无效分区都要覆盖，多参数用 Each Choice coverage（**不覆盖组合**）。科普中国六条划分原则（取值范围→1有效2无效、布尔→1/1、n个分别处理→n有效1无效等）。
-- **BVA 只对有序分区，边界值≠border**：白皮书 "if two elements belong to the same partition, all elements between them must also belong to that partition"；min/max 才是边界值，border 是两区之间的分界；典型缺陷是 implemented boundaries misplaced above/below or omitted。取正好等于/刚大/刚小，输入输出域都测。
-- **3-value 比 2-value 严**：2-value 每边界 2 项（边界值+相邻区最近邻），3-value 每边界 3 项（边界值+两侧邻居，邻居可能非边界）；`if (x ≤ 10)` 误写为 `if (x = 10)` 时 2-value 的 x=10/11 测不出、3-value 的 x=9 能测出。高风险边界（≤/<、= 易混、整数溢出临界）用 3-value；与 r884A 数据切分/r792A 变异测试分工。
+## r903A · 边界值分析 BVA 与等价类划分 EP（全文下沉 `references/r903A_边界值分析与等价类划分.md`，摘要：EP 一区一代表值、BVA 只测有序分区边界 min/max、3-value 比 2-value 严；内容零丢失）
+
+## r905A · 倾向性评分匹配 PSM：观察数据只在「可观测混杂」内做匹配（VI · 2026-12-08 实拉，科普中国全文 + ScienceDirect(R&R1983 定理) + Duke 讲义，≥2 独立域一手，3 独点；全文见 `references/r905A_倾向性评分匹配PSM.md`）
+- **两定理 + 两前提**：e(X)=P(trt|X) 由 logistic 把多维 X 降一维；R&R1983「倾向得分是平衡得分」「CIA 成立则潜在结果给定 p(X) 后独立于干预」（ScienceDirect: Theorems 1-4）。前提=CIA（控制 X 后分配近似随机）+ common support/覆盖（每组每个 X 值概率为正、处理组每人能在对照组找到匹配）——无重叠即无可比个体。
+- **六步 + 协变量三类**：算 PS→四种匹配（NNM 带/不带卡尺、Radius r<PS sd/4、Kernel 加权、分层/IPW）→**评平衡性必做**（Duke: matched sample 查 ASD、画 PS density 看 overlap）→算 ATT→敏感性分析→报丢弃样本。协变量只取 pre-treatment：混杂 S 与预后 P 纳入、工具变量 I 排除（bias amplifier/M-bias）；post-treatment 变量入模必致偏。
+- **判据**：相关性≠因果——PSM 消不掉未观测混杂，只报 ATT 不报平衡性与共同支撑区等于没证明可比；与 r893A 先问分层变量/r888A 缺失机制互补，各管观察数据调整的一段。
