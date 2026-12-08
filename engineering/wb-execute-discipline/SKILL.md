@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.466.0
+version: 1.467.0
 agent_created: true
 module: EI
 modules: EI
@@ -747,4 +747,25 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **不该造的门**：**不要为已授权的用户编造审批或人工前置**；Goal 不活跃只停止自动追求，不停止当前用户请求的 turn；**不要在 ask_user 里等 Goal Resume 或任何需要空闲会话的原生控制**——需要就说明并结束当前 turn 让用户去操作。
 - **与既有 ask_user 条目的边界**：已有条只覆盖“问什么 / 可用面 / 凭据走 secrets / Other 由系统提供”；本条新增 **`requiredAction` 三字段写法、`ready_to_verify` 重查语义、`action_unresolved` 三分支、进程内非持久账本、回答不等于认证**，重叠约 30%，独有增量 >70%。
 - **提升层**：工作流（人工步骤交接与重查）/ 工具（question 生命周期与工具目录刷新）/ 可复用 Skill（“回答≠认证，未解决≠成功”）。触发词：requiredAction、human-only step、ready_to_verify、action_unresolved、process-local lifecycle、durable recovery ledger、Manual steps no free-text、Goal Resume。
+
+## r1184C-1 · 远端代码执行是“一次性沙箱分析”，不是本地 shell 的替代：无文件/无 shell/无仓库/无设备、调用间不持久，缺凭据回结构化 JSON 自纠（来源：docs.openclaw.ai `tools/code-execution`，2026-12-08 r1184C 本轮 curl 200 实拉全文；逐串命中 `runs sandboxed remote Python analysis on xAI` / `no access to local files, your shell, your repo, or paired devices` / `does not persist state between calls` / `treat each call as ephemeral analysis, not a notebook session` / `$5 per 1,000 tool calls` / `missing_xai_api_key` / `takes a single task parameter`）
+
+- **★能力边界先于性能：它是 xAI 服务器上的远程 Python，不是本机解释器**：`code_execution` 跑在 **xAI Responses API**（`https://api.x.ai/v1/responses`，与 `x_search` 同端点），由捆绑 xai 插件注册；**没有本地文件、shell、仓库、配对设备的访问**；**调用之间不持久任何状态**，每次都要当**一次性分析**，不是 notebook 会话。适合计算、制表、快速统计、图表式分析，以及把 `x_search`/`web_search` 返回的数据**再接一步处理**。判据：**“要读本地文件/跑仓库命令”就换 `exec`，不要许愿让远端工具看见本机**。
+- **★入口是单参数任务，数据要一起塞进 prompt**：工具只收**一个 `task` 参数**，所以要把完整请求与内联数据写成**一段任务描述**；新鲜 X 数据先 `x_search` 再“pipe”进来。判据：**分两次调用不会共享变量**；“先算 A 再拿 A 算 B”要写进同一次任务，或把 A 的结果带进第二次 prompt。
+- **★可用性有三道门，缺一道就整个工具隐藏**：省略 `enabled` 时，只有**活动模型 provider 是 xai 且 xAI 凭据可解析**才暴露；活动模型是**已知非 xAI provider** 时要显式 `plugins.entries.xai.config.codeExecution.enabled: true` 才跨 provider 用；**活动 provider 缺失/未解析时工具保持隐藏**；`enabled:false` 对所有 provider 关闭；**xAI 凭据始终必需**。默认 `grok-4.7`、`timeoutSeconds` 60、`maxTurns` 未设（由 xAI 内部限）。判据：**“工具没出现”先查三道门，不要先怀疑模型**；跨 provider 是显式 opt-in，不是自动。
+- **★缺凭据返回结构化错误而不是抛异常，模型应据此自纠**：无 auth 时返回**结构化 JSON**（`{"error":"missing_xai_api_key","message":...,"docs":...}`），不是异常，agent 可读 message 自行改走 OAuth/API key/config。判据：**“报错了”要区分可自纠的结构化错误与真故障**；前者下一步是补凭据，不是重试同一调用。
+- **★计费按调用计，沙箱省事不等于省钱**：xAI 收 **$5 / 1,000 tool calls**，另加模型输入输出 token。判据：**批量小算术不要一次次打远端**；能一次任务算完就一次，能本地算就用本地。
+- **与既有条目的边界**：仓库已有 `group:runtime` 含 `code_execution`、动态工具超时层级、以及“代码执行默认容器隔离”的通用条；本条新增的是**远端沙箱的能力边界、单参数任务契约、三道可用性门、结构化缺凭据错误、按调用计费**，重叠约 25%，独有增量 >75%。
+- **提升层**：工具（code_execution 路由与契约）/ 工作流（先搜后算、单任务内联）/ 可复用 Skill（“远端算、本地读，两边不混”）。触发词：code_execution、xAI Responses、grok-4.7、no access to local files、ephemeral analysis、single task parameter、missing_xai_api_key、$5 per 1,000、cross-provider enabled。
+
+## r1184C-2 · 登录是“人工在完整浏览器里做”的动作：无头 Chromium 会自动 dismiss passkey 弹窗，headless shell 根本开不出登录窗（来源：docs.openclaw.ai `tools/browser-login`，2026-12-08 r1184C 本轮 curl 200 实拉全文；逐串命中 `Automated logins often trigger anti-bot defenses and can lock the account` / `Keep credentials out of chat and replies` / `dismisses modal passkey requests in headless Chromium` / `headed profile to sign in with a passkey or security key` / `headless shell cannot show a login window` / `Do not reuse its data directory across shell/full distributions` / `Do not use reset-profile`）
+
+- **★默认路径是人工登录，自动登录会触发反爬并可能锁号**：站点要登录时，**在宿主浏览器的 `openclaw` profile 里手动登录**；自动登录常触发**反爬防御并可能锁账号**。owner 授权的任务里，agent **可以用 owner 提供的凭据填表单**，但**凭据不得进聊天与回复**。判据：**“能自动填”不等于“该自动填”**；登录失败一次就可能把账号推到风控，别拿真实账号试。
+- **★无头 Chromium 会自动 dismiss 模态 passkey，让站点回退到密码/一次性码**：Chrome 的不可见 passkey 弹窗会**挡住 headless 里的点击与按键**；OpenClaw 会**主动 dismiss 模态 passkey 请求**，让站点提供另一种登录方式（密码或 OTP）；**passkey autofill 请求与有头浏览器保持 Chrome 原行为**。要**用 passkey 或安全密钥登录，必须用有头 profile**；若页面在 OpenClaw 连上之前就已请求 passkey，**导航到同一 URL 重新加载**。**attached/remote 浏览器必须报告自己的 headless 启动标志**，检测失败会记日志；**existing-session profile 不受影响**。判据：**“点了没反应”先看是不是无头下的 passkey 模态**；这不是站点坏，是浏览器形态不对。
+- **★本地托管浏览器默认无头；手动登录要“完整浏览器 + 有头”，且不能跨 shell/full 复用数据目录**：本地 managed browser **默认 headless**；手动登录要用**有桌面会话的 browser host + 完整 Chrome/Chromium**，**headless shell 开不出登录窗口**；若 profile 用的是 headless shell，**另建一个 `executablePath` 指向完整浏览器的 profile 再登录**；**不要在 shell 与 full 两种发行版之间复用同一个 data directory**。判据：**“换了可执行文件但登录态丢了/坏了”**，先查是不是复用了不兼容的数据目录。
+- **★切有头要三处一起改，并先停旧浏览器**：在 browser host 上设 `browser.headless: false`；若该 profile 有自己的 headless 值，**也要设为 false**；**移除 Gateway 进程环境里的 `OPENCLAW_BROWSER_HEADLESS=1` 或改为 0**（它**优先于配置**）；**不要传 `start --headless`**。切之前**先 `openclaw browser stop`**，再 `config set`、`browser start`、`browser open`。判据：**“配置改了还是无头”**，按“profile 覆盖 → 环境变量 → 启动参数”三层查，别只改第一层。
+- **★切模式保留同一 profile，绝不 `reset-profile`**：同一完整浏览器在 headed/headless 之间切换要**保持同一个 profile**；**不要用 `reset-profile`**，它会**移除已保存的浏览器数据**（登录态一起没）。判据：**“登录后又让我重登”**多半是 profile 被重置或换错，不是站点会话短。
+- **★沙箱里的 browser 默认打沙箱浏览器；要控宿主得显式开 `allowHostControl`**：沙箱会话的 browser 工具调用**默认指向 sandbox browser，不是宿主**；要打宿主需 `agents.defaults.sandbox.mode:"non-main"` 且 `sandbox.browser.allowHostControl:true`；**CLI 调用始终打宿主浏览器**，不受该开关限制。判据：**“agent 看不到我已登录的页面”**先查 target 路由与这个开关；CLI 能开不代表 agent 能开。
+- **与既有条目的边界**：仓库已有 browser target 三层路由、`allowHostControl` 默认阻断、`chrome://settings`/密码管理器仅本人可达、passkey 同步阻塞导致应用冻结；本条新增的是**人工登录优先与锁号风险、owner 凭据可填但不进聊天、无头 passkey 自动 dismiss 与 headed 例外、headless shell 开不出登录窗、shell/full 数据目录不可复用、三处 headless 开关的优先级、切模式保 profile、CLI 与 agent 路由差异**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（browser profile/headed 切换）/ 工作流（登录交接与风控规避）/ 可复用 Skill（“登录交给人，agent 只做已登录后的动作”）。触发词：manual login、anti-bot lock account、passkey modal dismiss、headed profile security key、headless shell、executablePath、OPENCLAW_BROWSER_HEADLESS、reset-profile、allowHostControl、existing-session。
 

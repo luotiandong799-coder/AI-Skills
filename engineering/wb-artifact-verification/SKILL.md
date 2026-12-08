@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.526.0
+version: 2.527.0
 agent_created: true
 module: VI
 modules: VI
@@ -498,3 +498,14 @@ modules: VI
 - **★用户叫停要留原话**：`--done "<用户原话>"` 记成 DONE，并逐条列出 open FAIL——把"用户说算了"洗成 PASS 是伪造验收。
 - **★不得改检查器/套件文件让检查通过**：误报只能走书面豁免（rule / scope / reason / expiry 四要素）；"改检查比改产物便宜"这条路一旦打开，之后所有绿灯都不可信。
 - **提升层**：工作流（交付闸门）/ 可复用 Skill（自检脚本契约）。
+## r1184C-3 · 生成物先“held”再交付：review 模式最多列 8 个候选，deliver 只批准入队不等于已送达，supersede 只压自动交付但已付费产物仍保留（来源：docs.openclaw.ai `tools/image-generation`，2026-12-08 r1184C 本轮 curl 200 实拉全文；逐串命中 `action=generate deliveryMode=review` / `holds the candidate and its held disposition` / `private file references, not a visible image send` / `at most eight saved candidate summaries` / `cursor=nextCursor` / `approves only that candidate for the existing delivery queue` / `Approval is not delivery confirmation` / `suppresses only that older task's automatic delivery` / `paid output is retained` / `Cancelling the requesting turn does not cancel already accepted generation` / `startup does not start a review or provider inference`）
+
+- **★交付前复核是逐请求 opt-in，不是全局开关**：默认仍是**自动预览交付**；需要先看质量的创作可在该次请求加 `deliveryMode=review`。工具**立即返回 task ID**；生成完成后先把**候选与其 held 处置**写进**既有 durable delivery queue**，**再等原始 turn 或唤醒 agent 来复核**。复核完成只给**私有文件引用**，**不是可见图片发送**。判据：**“review 模式”不是“生成完自动发给我看”**；它把产物先扣在队列里，等人/agent 做决定。
+- **★复核列表是分页且稳定的，最多 8 条，跨重启保留**：`action=review` 在**当前原始 session** 里按**稳定 task 顺序**列**最多 8 条**已保存候选摘要，**重启后仍可列**；带 `cursor=nextCursor` 继续，`nextCursor` 为 null 才到底；**省略 cursor 是刷新这个实时列表**。加 `taskId` 才准备**单个候选的私有 `inspectionFiles`**，**不扩大文件系统访问**；原始沙箱引用仍在 `inspectionContext`。判据：**“候选太多”要靠 cursor 翻，不要一次拉全**；“想看得更细”传 taskId，不要靠放宽路径权限。
+- **★`deliver` 只批准入队，不等于送达；`supersede` 只压自动交付，不退款不删产物**：`action=deliver taskId=...` **只把该候选批准进既有交付队列**；**批准不是交付确认**，agent **不得再自己发同一批文件**。`action=supersede taskId=...` **只压掉那个更老任务的自动交付**；**已接受生成继续跑、已付费输出保留**，其他并发 job 不受影响；要正确版本就**另起一个 review 生成**。判据：**“我批准了”与“用户收到了”要分开记账**；**“我撤了”撤的是自动投递，不是账单**。
+- **★取消 turn 不取消已接受的生成；复核唤醒失败/重启只把候选留在 held**：**取消发起 turn 不会取消已接受的生成**；**reviewer 唤醒失败或 Gateway 重启会让候选保持 held**；**启动不会自动开始 review 或 provider 推理**；之后用 `action=review` 恢复决定。**已经开始交付的文件不能撤回**；**发送证据不明确时按原始回执对账，绝不盲目重发**。判据：**“我按了取消”不等于“任务停了”**；**“好像没发出去”先查回执，不要补发**，补发就是重复交付。
+- **★held 候选在回滚后也不会被自动批准；版本降级兼容性不能假设**：held 候选使用**惰性队列 payload kind** 与**候选专属命名**，放在既有 durable media spool；**回滚不会批准 held 候选**，但**更老版本可能拒绝更新 schema 写出的状态**；**不要假设可降级兼容**，换版本前**留可验证备份**；要决策就回到支持 review 的版本。判据：**“回滚一下就能放行”是错的**；状态在，决策权不在。
+- **★参考图“看过”不等于“传给生成器”**：creative-project 工作流会**先看现有构图再定方向、按用途选参考**，但**看参考不会自动把它作为生成输入**——**生成请求必须显式包含选中的输入**。判据：**“我明明给它看了参考图”**要检查请求里有没有把该图列进 references；视觉检查与生成入参是两件事。
+- **与既有条目的边界**：仓库已有图片生成的模型槽、透明背景、超时、工具组归属；本条新增的是**review 队列状态机（held/deliver/supersede）、8 条分页与 cursor、批准≠送达、取消≠停止、重启不自动复核、已发不可撤回、回滚不批准、参考图需显式入参**，重叠约 20%，独有增量 >80%。
+- **提升层**：工作流（生成物交付闸门）/ 工具（task 队列与 review 分页）/ 可复用 Skill（“先 held 再交付；批准、送达、撤回三本账分开”）。触发词：deliveryMode review、held disposition、inspectionFiles、nextCursor、action=review、action=deliver、approval is not delivery confirmation、supersede、paid output retained、cancelling turn、startup does not start a review、already-started delivery cannot be retracted、reference does not automatically pass。
+
