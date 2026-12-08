@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.450.0
+version: 1.451.0
 module: KI
 modules: KI
 ---
@@ -1492,3 +1492,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★密钥导入是显式闸门**：交互式 apply 会先问是否检查并导入凭据（默认 yes）；**非交互 `--yes` 必须再加 `--include-secrets`** 才导入。冲突目标默认不覆盖，要加 `--replace`。
 - **★迁移粒度可到单项**：`--skill <name|id>`、`--plugin <name|id>` 可重复指定；省略时交互式给复选框，非交互保留全部计划项。判据：先 `migrate list` 看 provider，再按项挑，不要整包搬。
 - **提升层**：工作流（环境迁移）/ 可复用 Skill（迁移四问：旧运行时停了吗、先 plan 了吗、密钥要不要带、冲突要不要覆盖）。触发词：openclaw migrate、plan/apply、exclusive state ownership、include-secrets、replace。
+
+## r1177B-1 · 技能导入是三桶安全闸 + 显式升版：Passed/Warning/Blocked，更新不自动生效，读完警告才放行；只读导入别用 OAuth 全权令牌（来源：docs.n8n.io `build/agentic-context-management/skills`，2026-12-08 r1177B 本轮实拉 40,035B；逐串命中 `sorts them into the **Warning**, **Passed**, and **Blocked** tabs` / `hidden Unicode characters` / `You can't import the skill, and nobody can override that` / `n8n checks the skills again when you import them` / `If the repository changes while you review, n8n applies none of the updates` / `A GitHub sign-in gives n8n write access to every repository that the account can reach, and admin access to its organizations` / `For read-only access, use a fine-grained token or a GitHub App` / `up to 8 folders below the link` / `at most 200 skills` / `up to 8 folders`）
+- **★三桶判定**：`Passed` 无问题；`Warning` 是"人必须先读"的问题（新域名链接、隐藏 Unicode 字符），读完再勾 `I have reviewed the warnings` 才能导入；`Blocked` 任何人不可覆盖，原因只三类——安全检查拦截、同 scope 已有同名技能、`SKILL.md` 不可读。→ 判据：安全审查输出必须是三态，不要压成"通过/不通过"两态；"需要人读"与"绝对禁止"混在一起，最后一定被人一键全选绕过。
+- **★复核到导入之间要再查一次，且失败是原子回滚**：n8n 在真正导入时对每个技能再跑安全检查，若 GitHub 上的内容在复核后变了且不再通过，就剔除并说明原因；更新场景下若仓库在复核期间变化，n8n **一条都不应用**，要求重新看最新变更。→ 判据：审查结论要绑定内容哈希而不是"刚才看过"；批量导入要么全按复核版本落地，要么全不做，禁止半新半旧。
+- **★更新不会自动生效，技能库是版本化制品库而不是仓库镜像**：n8n 每小时检查源，变更只登记为待审 `update`，代理继续用当前版本；接受更新才产生新版本，**已发布 agent 仍锁旧版直到重新发布**；`Update blocked` 时改 GitHub 再查。→ 判据：技能"更新"与"上线"是两次决策；把 `main` 分支直接当生产，等于让上游随时改你的行为。
+- **★只读导入要用最小权限凭证**：GitHub 登录会给 n8n 账号可达的所有仓库写权限与组织管理员权限，而 n8n 只读技能；应改用 fine-grained token 或 GitHub App。→ 判据：接入方声明"只读"不算数，要看它拿到的授权范围；权限按"实际动作"授，不按"登录方式"授。
+- **★发现与容量边界要写进审查单**：只认 `https://github.com/`，不认 GitHub Enterprise Server、tag/commit 链接，只认分支；向下最多 8 层找 `SKILL.md`，最多列 200 个技能；跳过 `node_modules`、`.git`、`vendor`、`third_party`；技能内嵌技能归外层。字段上限：name 128、description 1,024、frontmatter 后指令 65,536 字符；v2.51 起 references 500 文件、单文本 1,048,576 字符、单二进制 1 MiB、总 2,097,152 字符。超限按 `references/` → `scripts/`/`assets/` → 其他 → 依赖目录的顺序舍弃，复核页列出被舍弃文件并标记脚本/二进制；n8n **从不执行技能里的脚本**。→ 判据：技能包体积要有"先保留什么"的优先级；被截掉的文件必须在导入前可见，不能等运行失败才发现。
+- **提升层**：工具（导入安全三桶、二次校验、只读凭证）/ 工作流（待审更新与显式升版、原子回滚）/ 可复用 Skill（"三态审查""复核绑哈希""更新不等于上线""只读用细粒度令牌"）。触发词：技能导入、Passed/Warning/Blocked、隐藏 Unicode、新域名、fine-grained token、GitHub App、技能更新待审、Update blocked、200 技能上限。
