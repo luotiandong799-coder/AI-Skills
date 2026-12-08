@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -68,3 +68,11 @@ modules: VI,KI
 - `wb-skill-authoring` 管“单个技能写得对不对、触发准不准”；本条把技能库当作一个 harness 面来打分。
 - `harness-decision-reuse` 管“同一决策复用与缓存正确性”；本条管“配置基线与变更检测”，两者可组合：体检指纹可作为决策复用的版本键。
 - `system/skills-security-check` 管供应链与技能内容安全；本条的 toolSafety 只做配置面姿态分，不替代安全审查。
+
+## r1190C-3 · 漂移检测按取证速度分三档：现查 ~26s、给 key ~1.8s、给基线文件 ~1.4s；相似度阈值与新严重度是两道正交闸（来源：`ruvnet/ruflo` `docs/metaharness-user-guide.md` 19,607B，2026-12-09 r1190C 独立实拉全文；逐串命中 `Slow | (none) | ~26 s | Interactive — let it discover the baseline` / `Fast | --baseline-key | ~1.8 s | When you already know the key` / `Fastest | --baseline-file | ~1.4 s | CI artifact pipelines` / `skips memory entirely` / `--alert-on-new-severity is orthogonal to --threshold` / `a CRITICAL finding triggers even if structural similarity stays above the threshold` / `Accepts memory keys OR direct file paths`）
+
+- **★基线来源决定取证速度，三档不要混用**：不给参数时靠 `audit-list` 现场找最近记录，约 26 秒（交互式、不知道基线在哪时用）；已知 key 用 `--baseline-key`，约 1.8 秒；CI 直接给 `--baseline-file` 约 1.4 秒，且 `skips memory entirely`。判据：**“总是现查”会把 CI 拖慢一个数量级**——基线位置一旦确定，就应把它固化成 key 或文件。
+- **★CI 要把基线当构建产物传，不要依赖记忆库**：原文将 `--baseline-file` 定位给 `CI artifact pipelines`——本次输出重定向到文件并上传（示例保留 90 天），下次下载上一轮产物后直接 diff；`audit-trend` 也 `Accepts memory keys OR direct file paths`。判据：**记忆库是交互便利，构建产物才是可复现证据**；用文件路径能让“这次 vs 上次”在干净 runner 上重现。
+- **★相似度阈值与新严重度是两道正交闸，任一触发都要告警**：原文 `--alert-on-new-severity is orthogonal to --threshold`；`a CRITICAL finding triggers even if structural similarity stays above the threshold`。整体逻辑是“结构相似度跌破阈值 **OR** 新引入的发现达到严重度”。判据：**缓慢漂移和突然出现的致命项是两类回归**：只看相似度会放过一个分数没怎么变但新增 CRITICAL 的配置；只看严重度会放过整体结构悄悄退化。
+- **★CI 里先 `--dry-run` 拿纯 JSON，再做文件对比**：`oia-audit` 并行跑五项子审计并默认持久化到 `metaharness-audit` 命名空间；`--dry-run` 跳过记忆往返，适合把 stdout 直接重定向成 JSON 产物。判据：**先把报告变成文件，再谈对比**；就地读写记忆库会让 CI 结果依赖 runner 的历史状态。
+- **提升层**：工作流（三档取证与 CI 产物对比）/ 工具（基线 key/file 双入口、双闸告警）。

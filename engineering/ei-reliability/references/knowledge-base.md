@@ -1191,3 +1191,11 @@
 
 - **单节点三选一**：`无`（默认，整条工作流停止并抛原始错误，适合测试/不可跳过步骤）；`默认值`（类型必须与输出匹配，失败也继续，适合限流时给用户兜底话术）；`失败分支`（走独立错误路径：通知、备用服务、记录）。`error_type` / `error_message` 可用于分支判断。
 - **循环 vs 迭代不是同一套容错**：`循环节点`任何子节点失败都**立即整体停止**；`迭代节点`才可选 `terminated`（默认，遇错即停）、`continue-on-error`（跳过失败项继续，失败位置在输出数组里补 `null`，**长度与输入对齐**）、`remove-abnormal-output`（继续但从结果中剔除失败项，**数组变短**）。→ 判据：**下游按位置索引对齐就用 continue-on-error；只关心成功结果、能接受长度变化才用 remove-abnormal-output**。**提升层**：工作流（容错策略）/ 模型（错误语义）。
+
+## r1190C-1 可选子系统的四条承重不变量：可卸载、只进 optionalDependencies、降级成 degraded:true、CI 用“卸载后冒烟”守住（来源：raw.githubusercontent.com/ruvnet/ruflo/main/docs/metaharness-user-guide.md 19,607B，2026-12-09 r1190C 独立实拉全文；逐串命中 `Removable` / `npm ls --without @metaharness/* produces a working CLI` / `MUST be in optionalDependencies, never dependencies` / `Every code path catches MODULE_NOT_FOUND and falls back to a degraded: true payload` / `no-metaharness-smoke.yml enforces 1–3 by static grep + runtime drill on every PR` / `degraded: true, reason: "metaharness-not-installed"` / `and exits 0` / `Downstream tooling can branch on degraded to fall back or skip`）
+
+- **★“可卸载”是硬验收，不是代码风格**：原文约束 1——`Removable: npm ls --without @metaharness/* produces a working CLI`。判据：**验证方式必须是“卸掉再跑”**；只读代码里有没有 try/catch 不算证明，因为漏掉的调用路径只有卸载后才暴露。
+- **★可选依赖只能进 `optionalDependencies`，永远不能进 `dependencies`**：原文约束 2——`@metaharness/* packages MUST be in optionalDependencies, never dependencies`。判据：**manifest 就是契约**：optional 的语义是“缺了也合法”，一旦写进 dependencies，包管理器就会把缺失当安装失败，核心能力被可选能力绑架。
+- **★降级要返回结构化 `degraded:true` 并以 0 退出，而不是抛错或假装成功**：原文约束 3——每条路径捕获 `MODULE_NOT_FOUND`，回 `{degraded:true, reason:"metaharness-not-installed", hint, generatedAt}`，`and exits 0`；`Downstream tooling can branch on degraded to fall back or skip`。判据：**“降级”与“失败”是两种状态**：退出 0 表示核心流程可用，`degraded:true` + `reason` 表示这项能力没跑；既不能静默返回空结果冒充成功，也不能用非零退出把整条流水线拖死。
+- **★这四条不变量要靠 CI 的“卸载后冒烟”守住，不能靠口头约定**：原文约束 4——`.github/workflows/no-metaharness-smoke.yml` 用 static grep + runtime drill 在每个 PR 上验证 1–3。判据：**静态检查防“有人把 optional 改成 dependencies”，运行时演练防“某个路径忘写降级”**；两者缺一，不变量都会在几次重构后失效。
+- **提升层**：工具（可选能力包与 degraded 负载）/ 工作流（卸载式验收 + PR 冒烟）/ 可复用 Skill（“可选依赖四不变量”）。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.43.0
+version: 3.44.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1564,3 +1564,10 @@ version: 3.43.0
 - **与既有条目的边界**：仓库已有 pendingInputs 三态、durable send 四态、插件 reload custody、worktree 驱逐等分散条目；本条新增的是**单调度主不变量、接受即终态记账、抢占 15 秒有界与“打断租约≠释放写者”、resume marker + FIFO 原来源重放、同键对账与 restart-unrecoverable**，重叠约 30%，独有增量 >65%。
 
 - **提升层**：工作流（会话调度与输入生命周期）/ 工具（resume marker、durable input rows、preemption fence）/ 可复用 Skill（“一个身份一个调度主；接受即记账；租约未释放不许删；重启按原来源和当前权限重放”）。
+
+## r1190C-1 · 可选子系统四条承重不变量：可卸载、只进 optionalDependencies、降级成 degraded:true、CI 用“卸载后冒烟”守住（来源：`ruvnet/ruflo` `docs/metaharness-user-guide.md` 19,607B，2026-12-09 r1190C 独立实拉；全文见 references/knowledge-base.md）
+- **可卸载是硬验收**：`npm ls --without @metaharness/*` 仍产出可工作的 CLI；验证靠“卸掉再跑”，不靠读代码。
+- **只进 `optionalDependencies`，绝不进 `dependencies`**：optional 的语义是“缺了也合法”，写进 dependencies 就等于让可选能力绑架核心安装。
+- **降级返回 `degraded:true` + `reason` 且退出 0**：下游按 `degraded` 分支回退或跳过；降级不是失败，也不能静默冒充成功。
+- **CI 用 static grep + runtime drill 守四条**：静态防依赖清单被改，运行时防漏写降级路径。
+- 提升层：工具（可选包与降级负载）/ 工作流（卸载验收 + PR 冒烟）/ 可复用 Skill（“可选依赖四不变量”）。

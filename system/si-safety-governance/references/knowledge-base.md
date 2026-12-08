@@ -1178,3 +1178,11 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - **`--full` 是身份等价，不是“多几个按钮”**：它打开终端和 agent 标签页，**以你的身份运行**——等于把本机 shell 与登录态交给那台手机。
 - **配对码按密码管理，撤销按设备**：`A pairing code is a password`；用 `ruflo phone devices` 查已配对设备，用 `ruflo phone revoke <id>` 逐台移除。判据：**“远程看板”与“远程执行”必须是两个默认**——看默认开、执行默认关；配对码泄露按凭证泄露处理，不按邀请码处理。
 - **提升层**：安全（远程访问边界）/ 工具（只读默认、显式 full、设备撤销）/ 可复用 Skill（“远程默认只读、full=身份、配对码=密码”）。
+
+## r1190C-2 派生/导出的默认安全：dry-run 先印计划、target 不得落回源仓、默认落到全新临时目录、写入必须 --confirm（来源：raw.githubusercontent.com/ruvnet/ruflo/main/docs/metaharness-user-guide.md 19,607B，2026-12-09 r1190C 独立实拉全文；逐串命中 `Dry-run (default) — prints the plan and exits without writing` / `Eject for real` / `--confirm` / `Eject to a specific dir (must be OUTSIDE the calling repo)` / `Safety gate: refuses any --target inside the calling repo` / `The default target is /tmp/ruflo-eject-<ts>-<name>/ — a fresh location to prevent eject-on-top-of-source accidents`）
+
+- **★默认 dry-run：只打印计划、不写盘；真正写入必须显式 `--confirm`**：原文 `Dry-run (default) — prints the plan and exits without writing`，真跑用 `--confirm`。判据：**“导出/派生”属于会批量生成文件的重动作，默认必须是空转**；把确认放在执行前，而不是事后问“要不要撤销”。
+- **★目标目录必须在源仓之外，落在源仓内一律拒绝**：原文 `Eject to a specific dir (must be OUTSIDE the calling repo)`；`Safety gate: refuses any --target inside the calling repo`。判据：**源与目标重叠是最高危的导出事故**——既可能覆盖源文件，也会让“派生副本”和源共享同一份 Git 历史；边界要用硬拒绝，不要用 warning。
+- **★默认目标是带时间戳与名字的全新临时目录，专门防“在源上再铺一层”**：原文 `The default target is /tmp/ruflo-eject-<ts>-<name>/ — a fresh location to prevent eject-on-top-of-source accidents`。判据：**默认路径必须唯一且一次性**；复用固定目录名会让第二次导出混进第一次的残留。
+- **★适用场景是“原型转独立发行物”**：在既有 harness 上试出可用工作流后，导出一个改名、可独立发布/分发的副本。判据：**派生成功与否看“能否脱离源独立运行”**，不是看文件是否复制完整。
+- **提升层**：安全（导出边界）/ 工作流（dry-run→指定外部目标→confirm）/ 工具（eject 目标闸门）。

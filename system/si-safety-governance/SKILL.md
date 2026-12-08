@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.10.0
+version: 4.11.0
 module: SI
 modules: SI,EI
 ---
@@ -557,3 +557,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **`--full` 是身份等价**：开终端与 agent 标签页、以你的身份运行，等于交出本机 shell 与登录态。
 - **配对码按密码管，撤销按设备**：`ruflo phone devices` 查、`ruflo phone revoke <id>` 逐台移除。判据：**远程看板默认开、远程执行默认关**；配对码泄露按凭证泄露处理。
 - 提升层：安全（远程访问边界）/ 工具（只读默认/显式 full/设备撤销）。
+
+## r1190C-2 · 派生/导出的默认安全：dry-run 先印计划、target 不得落回源仓、默认全新临时目录、写入必须 --confirm（来源：同上 metaharness 指南；全文见 references/knowledge-base.md）
+- **默认空转**：`Dry-run (default)` 只打印计划、不写盘；`--confirm` 才真正执行。
+- **目标必须在源仓之外**：`refuses any --target inside the calling repo`，硬拒绝而非告警。
+- **默认目标唯一且一次性**：`/tmp/ruflo-eject-<ts>-<name>/`，防 eject-on-top-of-source 事故。
+- **验收看独立性**：派生副本要能脱离源独立运行，不是“文件拷全了”。
+- 提升层：安全（导出边界）/ 工作流（dry-run→外部目标→confirm）/ 工具（eject 闸门）。
