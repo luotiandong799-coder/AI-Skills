@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.455.0
+version: 1.456.0
 agent_created: true
 module: EI
 modules: EI
@@ -627,3 +627,13 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★一次机会用完就停**：只给一次续写机会，第二次 stall 结束本轮并把失败交回上层；不要把“再试一次”写成无限循环。判据：恢复次数要有硬上限，且上限按“轮”算，不按“工具调用次数”算。
 - **与 r1177C-3 的边界**：r1177C-3 管子代理被重启打断后的父代理对账（重新核对已完成/未完成），本条管单次模型 stall/限流后的**同轮续写**；两者都不自动 relaunch，但作用对象与触发点不同。
 - **提升层**：工具（复用已保存的工具结果）/ 工作流（stall 恢复的一次性上限与副作用边界）。触发词：模型卡住、stall、续写、saved tool results、不重放、第二次 stall、rate limit、备用模型。
+## r1178C-3 · 文件安全扫描只守"上传入口"：扫描范围有洞、旧文档不追溯、放行要显式选且不留标记（来源：docs.dify.ai `cloud/use-dify/knowledge/file-security-scan` 1,305 字符，2026-12-08 r1178C 本轮实拉；逐串命中 `Scanning covers files uploaded to classic and agent knowledge bases` / `isn’t scanned, and neither are files sent to apps, workflows, or chats` / `its documents are never scanned, even when they’re retried or re-indexed` / `Files allowed this way are indexed without a scan, and nothing marks them as unscanned` / `files found to contain malware are always blocked`）
+
+- **★扫描是"入口过滤"，不是"库内巡检"**：只覆盖**上传到经典/Agent 知识库的文件**（含知识管道的本地文件数据源）；**Notion、网站抓取、在线文档、在线网盘导入的内容不扫**；**发往 app、workflow、chat 的文件也不扫**。判据：**"开了扫描"只代表一个入口被守住**——把网页抓取、同步盘、应用上传当作"已扫"是错误假设；高风险来源要单独加校验。
+- **★开开关的时间决定覆盖，旧文档不会自动追溯**：扫描**只覆盖开启之后上传的文件**；想全量覆盖，先建空库→开扫描→再上传。已存在的文档：**经典库**要等下次处理（重试或改 chunk 设置）才扫，感染会显示 `Error`；**Agent 库的文档永远不扫，重试/重建索引也不扫**。判据：**Agent 库要更早开扫描**；已有文档要立即扫只能**删掉重传**，别等"重试"。
+- **★两种"扫不了"必须显式选放行还是拦截，放行不留标记**：① **扫描器不可用**（不可达、超时、服务端错误、返回无法解析）；② **文件无法扫描**（加密/有密码、超过扫描器大小、类型不支持）。两者都可选 **Allow files**；**被放行的文件会不扫描直接入索引，且没有任何"未扫描"标记**。判据：**放行等于静默降级**——只在"拿到文件比每个都扫更重要"时开；开了就要在库外自己记账，否则事后无法区分"扫过干净"与"根本没扫"。
+- **★恶意文件永远拦，凭据/配额问题也永远拦**：无论上面两项怎么选，**检出恶意软件的文件一律阻断**；**扫描器凭据被拒或配额用尽时提交的文件也一律阻断**。判据：**"放行"只放宽"没答案"，不放宽"答案是恶意"**；不要把 fail-open 理解成"全放"。
+- **★用 EICAR 假病毒做一次端到端验收**：下载 EICAR 测试文件、存成 `.txt` 上传，应被阻断并提示检出恶意软件；若被索引，先查**扫描是否在上传前开启并保存**，再查 **When the scanner is unavailable** 是否设成了 Allow files。判据：**扫描功能不做一次 EICAR 测试就等于没验证**——这是唯一能证明"链路真的在跑"的低成本方法。
+- **★被拦后按原因处理，不要盲目重试**：`Malware detected` → 直接排除该文件，**重试或重传只会再被拦**；`Encrypted / too large / unsupported` → 如确需入库，临时把对应项切 Allow files、经典库点重试、Agent 库删后重传，入库后再切回。判据：**重试只对"处理失败"有意义，对"内容被判定为恶意"没有意义**。
+- **与既有条目的边界**：仓库已有"上传文件/扫描器"的通用条目，但无 EICAR、无"Agent 库永不重扫"、无"放行不留未扫描标记"；本条独有增量 >70%。
+- **提升层**：工具（Dify File Security Scan 的覆盖边界与两个 fail-open 开关）/ 工作流（先开扫描再上传、EICAR 验收、按原因处置）/ 可复用 Skill（"入口扫描≠全库可信""放行要自己记账"）。触发词：File Security Scan、EICAR、malware always blocked、scanner unavailable、encrypted or too large、Allow files、nothing marks them as unscanned、agent knowledge base never scanned。

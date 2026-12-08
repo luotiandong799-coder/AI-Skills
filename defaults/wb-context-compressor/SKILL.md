@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.29.0
+version: 4.30.0
 module: CI
 modules: CI
 ---
@@ -5875,3 +5875,20 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★每次只改一个设置并重测**：官方在 Retrieval Settings 页明确 `Adjust one setting at a time and retest`；同时改深度、Top K、阈值，无法归因。判据：一次只动一档，用同一组真实问题对比 Records。
 - **与既有条目的边界**：仓库已有“query decomposition / 多跳 +27–35% recall”的证据，本条不重复该结论；新增的是**Dify 三档深度的成本阶梯、默认起点与逐档升级规则**，重叠 <60%。
 - **提升层**：工作流（按问题形状选深度、逐档升级、单变量重测）/ 工具（reasoning 只在 Deep/Research 生效）/ 可复用 Skill（“Fast 起步、Deep 跨主题、Research 拆问题”的选择规则）。触发词：Retrieval depth、Fast、Deep、Research、knowledge graph、sub-questions、section titles and summaries、Start here、one setting at a time。
+## r1178C-1 · 个人层不是全局层：USER.md 有三重作用域，子代理与隔离定时任务不得继承个人画像（来源：docs.openclaw.ai `concepts/user-model` 18,105 字符，2026-12-08 r1178C 本轮实拉；逐串命中 `sharedUserDir` / `in place of its workspace USER.md, which it then ignores` / `Each session selects one personal USER.md` / `delegated tasks never receive a personal USER.md file` / `Isolated cron sessions keep shared defaults only`）
+
+- **★`USER.md` 不是"一个文件"，而是三层作用域**：① **工作区根 `USER.md`**＝共享默认，任何人/会话都能加载；② **`sharedUserDir`**＝若干 agent 共同指向一个工作区外目录里的同一份 `USER.md`，每个 opt-in 的 agent **改读这份、并忽略自己工作区里的那份**；③ **个人文件 `users/<canonical-profile-id>/USER.md`**＝只在多用户 Gateway（至少两个未合并的个人档案）才启用。判据：**写个人偏好前先问"它该对谁生效"**——对全部 agent 生效放共享根，对一组 agent 生效用 `sharedUserDir`，只对某个人生效才放个人目录。
+- **★个人文件按"会话所属的人"选，不按当前说话的人选**：每个会话只选**一份**个人 `USER.md`——**优先分配给该会话的人类 owner，否则用已认证的人类创建者**；外部聊天轮次**先加载共享文件、再加载个人文件**；个人文件是**补充而非替换**，会覆盖冲突的共享用户偏好，但**不覆盖项目规则与安全策略**。判据：**"谁在说话"不能临时换画像**——多人排队消息、他人插话、子代理完成、`sessions_send`、cron/重启唤醒都沿用该会话的选择；改派会话要到**下一个新轮次**才换。
+- **★委派与隔离运行必须"降级到共享层"**：子代理会话**只加载它被允许的项目指令**，**委派任务永远拿不到个人 `USER.md`**；**隔离 cron 会话只保留共享默认**。判据：**个人画像不能顺着委派链扩散**——给子代理写任务时，必须把所需偏好显式写进 `subtask`，不要假设它会继承你看到的个人文件。
+- **★个人文件在工作区之外：文件工具看不到、也改不了**：`sharedUserDir` 目录**不属于任何工作区**，workspace 文件工具与 `Agents → Files` **不显示、不编辑**它，只能直接改；读取仍走**受限于该目录的 guarded reader**，每轮重读。判据：**"在工作区里找不到"不等于"没加载"**——个人层是独立挂载点，排障要去目录看，不要在工作区里翻。
+- **与 r786A 的边界**：r786A 已写"USER.md 是指令集、独立小预算、出处不可信整份排除"；本条新增的是**三层作用域、按会话 owner 选文件、委派/隔离运行降级**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（共享/组共享/个人三层选择、委派显式传偏好）/ 上下文（子代理与 cron 的画像降级）/ 可复用 Skill（"个人层不随委派扩散"）。触发词：USER.md 三层、sharedUserDir、per-person USER.md、assigned human owner、creator fallback、subagent 不继承、isolated cron、prompt selection。
+## r1178C-2 · 个人画像的准入是"整份进或整份不进"：4,000 字符超一个字就整份省略，且"选中"只是提示选择不是文件隔离（来源：docs.openclaw.ai `concepts/user-model` 18,105 字符，2026-12-08 r1178C 本轮实拉；逐串命中 `must fit wholly within the 4,000-character USER budget` / `omitted with a warning rather than partially injected` / `This is prompt selection, not filesystem secrecy` / `overriding conflicting shared user preferences, not project rules or security policy`）
+
+- **★个人 `USER.md` 是整文件准入，不是截断注入**：每个个人文件必须**完整落在 4,000 字符预算内**（或更低的配置上限）；**超出就整份省略并告警，绝不部分注入**。判据：**"超一点应该会截一点"是错的**——要么压到 4,000 内，要么这份画像整体不生效；写完必须按字符数验，不是按"看起来不长"验。
+- **★超预算的失败是静默降级，不是报错中断**：文件缺失、身份不达标、超预算都回落到**共享默认**；个人文件缺失只记警告，agent 继续跑。判据：排"我的偏好没生效"先查**文件是否整份超限**与**会话是否有合格的人类身份**，不要先怀疑模型没遵守。
+- **★"选中了个人文件"不等于"别人看不到"**：官方明写 `This is prompt selection, not filesystem secrecy`——**工作区工具、可信插件、共享 transcript、以及此前生成的回复都可能暴露其他上下文**；改派会话或换参与者**不会抹掉对话历史**。判据：**不要把秘密写进 `USER.md`**；需要真隔离时要用文件权限/独立工作区，不能靠"选了谁的文件"。
+- **★优先级是"个人覆盖共享偏好，但不能覆盖项目规则与安全策略"**：外部聊天轮次先共享、后个人；个人文件只**补充**共享文件，冲突时覆盖**共享用户偏好**，**项目规则与安全策略仍然优先**。判据：写个人文件时不要复制项目约束，也不要用它去绕安全策略；它只能改"用户偏好"这一层。
+- **★保存要带版本校验，冲突检测是尽力而为**：保存前先读当前文件并用**内容哈希**校验；别人改了文件就**保留草稿、重载后再存**；对宿主侧独立编辑器的冲突检测只是 best effort。判据：**不要同时用 UI 与宿主进程改同一份个人文件**——后写的一方可能覆盖前者。
+- **与 r1035C / r786A 的边界**：r1035C 已写 `USER.md` 4,000 字符独立上限；r786A 已写不可信出处整份排除；本条新增的是**超限整份省略而非部分注入、个人覆盖层级、提示选择≠文件隔离、保存哈希校验**，重叠约 40%，独有增量 >55%。
+- **提升层**：上下文（整文件准入与静默降级）/ 工作流（保存前哈希校验、避免双端同改）/ 可复用 Skill（"个人画像不是保密容器"）。触发词：4,000-character budget、omitted with a warning、partially injected、prompt selection not filesystem secrecy、supplements not replaces、content hash、best effort conflict detection。
