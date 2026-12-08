@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.82.0
+version: 1.83.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -987,3 +987,26 @@ modules: MI,KI
 - **源同步与文档生命周期是两套账**：source 超过 **7 天**没有成功同步（或从未成功）即 stale；但**移除 source 不会删除其文档**，文档留在库里只是停止刷新，必须另行删除。上传同名文件是**新增第二份文档，不是替换**；要更新上传文件只能“删旧再传新”。→ 判据：**“源已删/文件已换”都不能当作内容已下线**；下线验收要直接查文档清单，更新验收要确认旧文档已删。
 - **索引失败不打断服务，但会留下“旧版仍在跑”的假象**：最新版本索引失败时，**上一版已索引内容继续被检索**，直到更新成功。→ 判据：**“文档状态 Ready”不等于“最新内容已生效”**；发布后要核对索引版本/时间，而不是只看文档存在。
 - **查询结果按“有没有证据”分三档**：`No evidence`（什么都没召回）、`Low confidence`（召回了但全部低于分数阈值，**仅当 Score Threshold 开启时出现**）、`Answered`（其余）。→ 判据：**低置信与无证据要分开治理**——前者调阈值/重排，后者补内容或改切分；把两者合并成“效果不好”会永远修错地方。**提升层**：工作流（知识库运维）/ 工具（状态与查询结果分档）。
+
+## r1181A-1 · 本体覆盖是“整条定义替换”，不是深合并；组合优先级固定、页面与关系共用命名空间（来源：OpenClaw 官方《Knowledge records and ontology》`docs.openclaw.ai/plugins/knowledge/records-and-ontology`，2026-12-08 r1181A 本轮实拉；逐串命中 `An override replaces the whole definition` / `Fields, aliases, prefixes, endpoint constraints, and flags are not deep-merged` / `Precedence is child, then borrowed, then nearest parent, then earlier ancestors` / `One parent per manifest` / `Page and relationship names share one namespace` / `Changing an inherited name's kind is rejected` / `Aliases form a symmetric, transitive query graph` / `They do not rename records, activate types, widen endpoint constraints, or mean "subtype of"`）
+
+- **★本体覆盖是整条定义替换，旧字段不会“继承着保留”**：一个 manifest 只有一个父；同名定义被覆盖时，`fields`、`aliases`、`prefixes`、`endpoint constraints`、`flags` **全部按子定义整体生效，不做 deep-merge**。→ 判据：**“只改一个字段”在本体里等于重写整条定义**——子定义漏写父定义的字段，不是“沿用”，而是“删掉”；改本体必须拿父定义逐字段对照，不能假设合并器会补全。
+- **★组合优先级是固定链：child → borrowed → nearest parent → earlier ancestors**：本地子定义先于借用定义，借用定义先于最近父，最近父先于更早祖先；`extends` 只按 manifest 名解析，不按路径或 URL。→ 判据：**同名定义冲突时不要靠“谁后写谁赢”**——把优先级写进验收，才能解释为什么最终生效的是这一条。
+- **★页面与关系共用一个命名空间，别名不是改名也不是子类型**：page 名与 relationship 名同池，继承来的名字若被改成另一种 kind 直接拒绝；`aliases` 构成**对称、可传递的查询图**，只影响“搜得到”，不改记录名、不激活类型、不放宽端点约束、也不表示 subtype。→ 判据：**“别名命中”只能证明可达，不能证明类型兼容**——拿别名当类型继承，会在关系校验时放进不该放的端点。
+- **与既有条目的边界**：r960B-5 已写“extends 按 manifest 名、单活跃文件、无网络导入/无回退、单父与链长上限”；本条新增的是**override 整条替换不深合并、四级组合优先级、page/relationship 同命名空间与 kind 变更拒绝、aliases 只做查询图**，重叠约 40%，独有增量 >60%。
+- **提升层**：模型（本体组合语义）/ 可复用 Skill（本体评审清单）。触发词：override whole definition、no deep-merge、composition precedence、one parent per manifest、shared namespace、alias query graph、not subtype。
+
+## r1181A-2 · 本体指纹锁住“读到的定义”和“写入时的定义”，格式变化不算变更（来源：同上 `records-and-ontology`，2026-12-08 r1181A 实拉；逐串命中 `The SHA-256 fingerprint covers the canonical effective definitions plus the active name and version` / `Parent or donor edits that change effective definitions change it` / `formatting, comments, key order, and unused declarations do not` / `Assertion writes require the current fingerprint` / `an ontology change between read and write is rejected`）
+
+- **★指纹算的是“生效定义 + 活跃名 + 版本”，不是文件字节**：父/借用方的修改只要改变最终生效定义就改指纹；**格式化、注释、键顺序、未使用声明**不改指纹。→ 判据：**“文件变了”与“语义变了”要分开**——用文件哈希做并发控制会把纯格式改动误判成冲突，用语义指纹才能只挡真正会影响断言的变更。
+- **★写断言必须带当前指纹，读后本体被改就拒绝写入**：这不是“提示可能过期”，而是**硬拒绝**；调用方要重新读本体、重新计算后再写。→ 判据：**“读时合法、写时也合法”要由同一个指纹证明**——只校验 schema 形状、不校验生效版本，会把按旧本体生成的断言写进新本体。
+- **与既有条目的边界**：r960B-5 已写本体启动期硬校验与失败不回退；本条新增的是**指纹覆盖范围、格式噪声不触发变更、断言写入的指纹前置条件与读改写拒绝语义**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（语义指纹与写入栅栏）/ 工作流（读-改-写并发控制）。触发词：ontology fingerprint、canonical effective definitions、formatting/comments/key order、current fingerprint、reject on change。
+
+## r1181A-3 · Markdown 链接是导航不是证据；反链是每次扫描重算的派生视图（来源：同上 `records-and-ontology`，2026-12-08 r1181A 实拉；逐串命中 `A Markdown link is navigation, not evidence of a typed relationship` / `Native Markdown links strip literal fragments before decoding filenames` / `plan%23v2.md` / `plan%23v2.md#Details` / `both target plan#v2.md` / `Ambiguous and missing targets stay unlinked and are diagnosed` / `they do not invalidate the page` / `References and backlinks are recomputed from each scan, not stored` / `Code, image destinations, raw HTML, and generated`）
+
+- **★链接只证明“能跳过去”，不证明“存在类型化关系”**：要表达 `works_at`、`supersedes` 这类语义，必须写 relationship 记录；正文里放一个 Markdown 链接不算证据，也不能替代 relationship 的 `from/to/label/evidence`。→ 判据：**“页面上有链接”不能拿去做关系推理**——审计图谱时只数 typed edges，不数正文链接。
+- **★原生 Markdown 链接先剥字面 fragment 再解码文件名**：`plan%23v2.md` 与 `plan%23v2.md#Details` 都指向 `plan#v2.md`；普通 `plan.md#Details` 与 wiki-link 的 fragment 保持原义。歧义/缺失目标**保持未链接并进诊断，但不让整页失效**。→ 判据：**`#` 在文件名里和在 URL fragment 里是两回事**——不做“先剥 fragment 再解码”，带 `%23` 的文件会永远解析不到。
+- **★反链与引用是扫描时重算的派生视图，不落盘**：`<!-- backlinks:start --> … <!-- backlinks:end -->` 是生成段；代码、图片目标、raw HTML、生成段都不贡献链接；HTML 注释不渲染但留在文件里。→ 判据：**“反链表”不能当权威数据改**——它是投影，手改会被下一次扫描覆盖；要改关系就改源记录或 typed relationship。
+- **与既有条目的边界**：r960B-6 已写“页面原地重写、Timeline 派生、不追加按来源段落”；本条新增的是**链接≠证据、`%23` 先剥 fragment 再解码、歧义只诊断不废页、反链与引用是扫描重算不存储**，重叠约 25%，独有增量 >75%。
+- **提升层**：模型（链接与关系的语义分层）/ 工具（链接解析与派生反链）。触发词：Markdown link is navigation、typed relationship、plan%23v2、fragment stripping、ambiguous target、backlinks recomputed、derived view。
