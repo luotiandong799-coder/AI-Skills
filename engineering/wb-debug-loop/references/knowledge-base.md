@@ -4222,3 +4222,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **原文事实（触发器失败形态）**：触发器自身报错时 `execution{}` 信息更少，改为 `trigger{error{context,name:"WorkflowActivationError",cause{message,stack},timestamp,message}}`。
 - **判据**：① 告警模板必须同时兼容两种形态：取错误消息时回退 `trigger.error.cause.message`，定位时接受"无 execution.id"。② "告警字段为空"先判断是不是触发器失败，而不是先怀疑告警系统丢字段。③ 用同一个错误工作流复用给多流程时，报错模板不能假设 `workflow.name` 一定存在。
 - 提升层：工具（告警契约）/ 工作流（错误处理）。
+
+## r1190A 生产自愈调查的权限信封、触发闸门与复核爆炸半径（来源：docs.n8n.io《Self-healing workflows》6,203B，2026-12-09 r1190A 本轮 .md 实拉；逐串命中 `using the access of the person who enabled it` / `can't create credentials or edit data tables` / `skips failures while you have saved changes that you haven't published` / `Manual tests and retries don't trigger investigations` / `blocks another investigation for that workflow` / `waits 24 hours before investigating another failure of the same published version` / `Deleting the configuration also deletes its investigation history and results` / `A result can include changes to several workflows in the same project` / `A change to a shared sub-workflow can affect other workflows that call it` / `Verification can use simulations, so Fix ready doesn't guarantee`）
+
+- **原文事实（权限信封）**：自愈由 n8n Assistant 调查失败的生产工作流并把修复放进 Inbox。调查**使用启用该配置的那个人的访问权限**；团队项目里 reviewer 需要对被审工作流有 edit 权限，发布还需要 publish 权限；调查期间 **Assistant 不能创建凭据，也不能编辑 data tables**。Cloud 上每次调查消耗 Assistant credits，自托管消耗你自己的 AI provider tokens，**即使没能产出修复也照常计费**。该功能处于 Preview，官方明确“不要依赖它做生产恢复”。
+- **原文事实（触发闸门）**：只调查**已发布**工作流的生产失败；存在**已保存但未发布**的改动时跳过失败；**手动测试与重试不触发**调查。同一个工作流已有进行中的调查或未关闭的 review 时，**阻断**另一次调查。结果为 **Could not fix** 后，对**同一已发布版本**的下一次失败要等 **24 小时**才再调查；发布不同版本即结束等待，且必须发生新的生产失败才会启动。关闭 Active 停止新调查并取消进行中的，已有结果保留；**删除配置连调查历史与结果一起删除**。自托管需显式打开 `N8N_INSTANCE_AI_WORKFLOW_SUGGESTIONS_ENABLED=true`。
+- **原文事实（复核与爆炸半径）**：一个结果可包含**同一项目内多个工作流**的改动。Fix ready 时读 Report、检查 Changes，再选 **Apply and publish**（保存并发布）、**Discard and close**（拒绝），或 **Continue with Assistant / Editor**（把提议存为未发布改动，自己测试后再发布）。**改到共享子工作流会影响所有调用它的工作流**，必须逐个复核受影响工作流；**验证可能使用仿真，Fix ready 不保证下一次生产执行一定成功**。
+- **判据**：① 自愈是“**读+提议**”不是“全权修复”——权限跟着启用者走、凭据与数据表不可写、成本与成败脱钩，这三点决定它只能当助手不能当值班工程师；② 触发面按“已发布版本 + 新失败 + 无在办调查”三条件收窄，未发布改动期间的自愈结论不可信，因为线上跑的不是你正在改的那版；③ 复核要按**引用图**而不是按结果条目数——共享子流一改，调用方全在爆炸半径内；④ “Fix ready”只是“提议通过了一次验证”，不是“下次生产会成功”，发布权必须留在人手里。
+- **提升层**：工作流（自愈触发与复核）/ 工具（权限信封与成本口径）/ 可复用 Skill（AI 提议不得自动上生产）。
+
