@@ -1,0 +1,55 @@
+---
+name: wb-harness-audit
+description: >-
+  对 Agent harness、技能库与工具面做可版本化的体检：五维 readiness 评分、指纹化审计记录、结构距离漂移检测、相似度模板匹配。
+  用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
+  触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描。
+  不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
+version: 1.0.0
+agent_created: true
+module: VI
+modules: VI,KI
+---
+
+# wb-harness-audit（Agent 配置体检与漂移）
+
+**核心判断：Agent 的能力不是“模型多强”，而是模型外面那层 harness 是否配齐、是否安全、是否在升级后悄悄变了。体检要产出可比较的数字与可追的指纹，不能只写一段“感觉还行”。**
+
+来源：GitHub `ruvnet/ruflo`·`docs/metaharness-user-guide.md`（19,607B，2026-12-09 r1189A 本轮经 GitHub 连接器实拉；逐串命中 `5-dim readiness scorecard` / `harnessFit` / `compileConfidence` / `taskCoverage` / `toolSafety` / `memoryUsefulness` / `estCostPerRunUsd` / `recommendedMode` / `denormalized fingerprint: {score, genome}` / `structural distance` / `introduced, cleared` / `cosine over 9 numerics` / `categorical over 4 enums` / `jaccard over agent_topology`）。
+
+## 一、五维 readiness：把“能不能用”拆成五个可打分维度
+
+**做法**：每次体检给五项各打 0–100，再给出一个综合分；不要用一个总分掩盖短板。
+
+- **harnessFit（综合就绪度）**：五项加权后的总判断，只作索引，不替代分项。
+- **compileConfidence（可构建/可验证信号）**：这套配置能不能稳定跑起来、有没有测试或样例证明它跑通过。
+- **taskCoverage（任务覆盖面）**：声明的角色/技能是否覆盖你真实会派给它的任务，而不是“装了很多但用不上”。
+- **toolSafety（工具面安全姿态）**：工具权限是否最小、危险操作是否有审批、外部输入是否被隔离。
+- **memoryUsefulness（记忆有用性）**：该记的是否记得住、该召回的是否召得回，而不是“有个向量库就算有记忆”。
+
+同时记录两个决策字段：**estCostPerRunUsd**（跑一次的估算成本）与 **recommendedMode**（纯 CLI 够用，还是必须 CLI+MCP）。判据：**综合分高但 toolSafety 低，不能判“可上线”**；五项里任何一项低于自己的红线，先修该项再谈总分。提升层：工具（体检表）/ 工作流（升级前基线、升级后对照）。
+
+## 二、审计记录要带指纹：没有指纹的“体检报告”无法比较
+
+**做法**：把一次体检固化成一条记录，至少包含 `timestamp`、五项分数、`genome`（配置类型/拓扑/风险等级等分类字段）、以及一个由 `score + genome` 组成的 **fingerprint**。下一次体检用同一口径再生成一条。
+
+比较两次记录时输出四件事：**worst 变化**（最严重项是否变差）、**per-component 状态**（每项升/降/持平）、**introduced**（新出现的问题）、**cleared**（已消失的问题），再加一个 **structural distance**（结构距离，0–1，越小越像）。
+
+判据：**“这次感觉比上次好”不算回归结论**；没有指纹与结构距离，两次报告只是两段互不相干的文字。结构距离突然变小但 worst 变差，说明配置在向旧模板回退而不是改进。提升层：工作流（版本化体检）/ 工具（指纹与差异报告）。
+
+## 三、相似度不是玄学：数值余弦 + 分类匹配 + 角色集合 Jaccard
+
+**做法**：要判断两套 harness/技能库像不像，分三层算，再加权成 0–1 的总相似度：
+
+- **cosine**：对 9 个数值维度（五项分数、风险分、成本等）做余弦，衡量“强弱形状”是否接近。
+- **categorical**：对 4 个枚举字段（repo_type、recommendedMode、archetype、template）做逐项匹配，衡量“类型”是否同族。
+- **jaccard**：对 `agent_topology` 里的角色集合做交集/并集，衡量“班底”是否重叠。
+
+判据：**只看总分不看分项，会把“数值接近但角色完全不同”误判为同模板**；先看 jaccard，若角色集合几乎不重叠，总相似度高也不能直接套用对方模板。用途：新任务先找最接近的现有模板，低于阈值就自己起草，不要硬套。提升层：工具（相似度计算）/ 可复用 Skill（模板匹配与复用边界）。
+
+## 与现有技能的分工
+
+- `wb-agent-evaluation` 管“一次执行好不好”（trace、过程/结果评估、judge）；本条管“整套配置配得齐不齐、升级后有没有漂移”。
+- `wb-skill-authoring` 管“单个技能写得对不对、触发准不准”；本条把技能库当作一个 harness 面来打分。
+- `harness-decision-reuse` 管“同一决策复用与缓存正确性”；本条管“配置基线与变更检测”，两者可组合：体检指纹可作为决策复用的版本键。
+- `system/skills-security-check` 管供应链与技能内容安全；本条的 toolSafety 只做配置面姿态分，不替代安全审查。
