@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.181.0
+version: 1.182.0
 module: CI
 modules: CI
 ---
@@ -766,3 +766,19 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **只对默认系统提示生效**：一旦用了 `--system-prompt`/`--system-prompt-file`，此开关被忽略——自定义提示要自己保证前缀稳定。
 - **判据**：多用户/多机器跑同一脚本（`-p`）才值得开；单人单机收益有限。
 - **提升层**：工具 + 工作流（成本）。触发词：exclude-dynamic-system-prompt-sections、跨机器前缀缓存、动态段移入首条用户消息、仅默认系统提示、-p 多用户脚本。
+## r1182C-1 · 渠道输出先转 IR 再分块：预算按“渲染后大小”算，不按源 Markdown 算（来源：docs.openclaw.ai `concepts/markdown-formatting` 37,647 字全文，2026-12-08 r1182C 本轮 curl 200 逐串命中）
+
+- **一条流水线四步，格式化与分块不在同一层**：Markdown 先 parse 成共享 IR（plain text + style spans：bold/italic/strikethrough/code/code block/spoiler/blockquote/heading 1–6 + link spans，offset 用 UTF-16 code unit）；再 chunk IR（`chunkMarkdownIR` / `renderMarkdownIRChunksWithinLimit`），span 随文本一起切；然后按渠道 marker map 渲染。判据：**先切源 Markdown 再逐段格式化会切断 span**——必须在 IR 层切，渲染器才能在下一块重开未闭合样式。
+- **预算要量“渲染后”而不是源串**：渲染尺寸 chunker 对每个候选在**渠道转义与链接重写之后**测量，并同时返回被接受的源切片与渲染 payload。判据：转义、链接改写、列表/引用前缀都会增字符，按源串长度估预算会低估；分块上限取渠道 adapter/config 的单位，不取统一 token 数。
+- **表格是渠道能力，不是 Markdown 语义**：只有渠道 opt-in 才 parse 表格；模式 `code`（等宽 ASCII 兜底默认）/ `bullets`（每行转 label:value 子弹）/ `block`（传输支持才原生，否则回 code）/ `off`（不解析，原文透传）。各渠道默认不同（Matrix=block、Mattermost=off、Signal/WhatsApp=bullets、Telegram=block 但无 richMessages 时落 code）；无显式默认落 code。判据：**同一张表发不同渠道要按渠道模式预期长度**，`block` 失败会回 code，可能突然变长。
+- **分块不变量**：围栏代码块保持整块并带尾换行，确保闭合 fence 正确；列表与引用前缀属于 IR 文本，不在前缀中间切；列表项内的段落/标题/代码块在 IR 中保持分离；inline style 永不跨块切断，渲染器在下一块开头重开。判据：**分块后格式错乱，先查是不是在源串上切而非 IR 上切**。
+- **HTML/边缘字符**：raw inline HTML 词素保留原字节；属性值或可识别 inline comment 里的 Markdown marker/entity 不按 Markdown 解析；HTML block parsing 关闭，容器内 Markdown 仍生效；工作区文件名里的 CR/LF 继续转义，不制造块边界；生成 inline code 用 CommonMark padding 保留有意义的边缘空格（tab/NBSP），全空格值不 padding。
+- **提升层**：工作流（渠道输出与预算顺序）/ 工具（IR chunker 与 table mode）/ 可复用 Skill（跨渠道格式保真清单）。触发词：markdownToIR、chunkMarkdownIR、renderMarkdownIRChunksWithinLimit、UTF-16 offsets、table mode code/bullets/block/off、fenced code block、style reopen、CommonMark padding。
+## r1182C-2 · 配额与成本是两条账：provider-reported 不跟本地估算相加，账号不明就报 unknown（来源：docs.openclaw.ai `concepts/usage-tracking` 59,893 字全文，2026-12-08 r1182C 本轮 curl 200 逐串命中）
+
+- **provider 配额 ≠ 本地成本估算**：usage 只拉 provider usage endpoint 的 plan/quota window/balance/spend/budget/daily cost/token-model attribution，不做估算账单；本地 session token/cost 是另一条账。OpenClaw 明确**不把 provider-reported totals 与 local session estimates 合并**，两段回答不同问题。判据：**不能用“配额还剩多少”推“这次花了多少钱”**。
+- **账号归属先于数字**：配额事实只 join 到 session 当前选中的 auth profile，不 join 到“该 provider 的第一个响应”；自动选号、测量无归属、归属冲突一律显示 `Quota account unknown`，不猜；model picker/account summary 也不借别的账号的 plan 名。判据：**账号不明时数字宁可缺，不可错标**。
+- **三种 session 状态与优先级**：`unset` 落到 `messages.responseUsage` 配置默认再到 `off`；显式 `off` 永远 off，非 off 配置默认不能重新打开；显式 `tokens`/`full` 覆盖配置默认。优先级 = session override → channel config → default → off。`/usage off` 持久化字面量 `"off"`，`/usage reset`（default/inherit/clear/unpin）才清 override；`/reset` `/new`/session rollover 保留显式偏好。判据：**“关掉”和“没设”是两种状态**，不能用清配置代替用户关闭。
+- **footer 模式能力不同**：`/usage tokens` 只给 `Usage: X in / Y out` 与可用 cache 计数，缺一侧记 `?`，不把总数反推拆分；两侧都缺但有已知总数才 `Usage: 1.3k total`；该模式**从不估算 cost**。只有 `/usage full` 才带 model/reasoning/fast-slow/context window/cost。provider usage 缓存 60s，可用 `models.usage.cacheTtlMs` 调整，0 禁用复用。
+- **日期范围默认 UTC**：`usage.cost` / `sessions.usage` 的 `mode:"specific"` 用 IANA `timeZone` 才按本地日与 DST；无 timeZone 时 `utcOffset` 必须在 UTC-12:00～UTC+14:00，非法非空 offset 返回 `INVALID_REQUEST`，不静默回 UTC。管理账单用 Admin key，推理凭据绝不被送去 organization API；订阅配额与 API 计费是两个 surface。
+- **提升层**：工具（配额/成本分账与账号归属）/ 工作流（footer 状态机与日期口径）/ 可复用 Skill（“未知不猜、两条账不合并”的成本汇报规则）。触发词：provider-reported quota、local cost estimate、Quota account unknown、authProfileId、responseUsage、/usage off、/usage reset、tokens/full、60s cache、IANA timeZone、INVALID_REQUEST、Admin key。

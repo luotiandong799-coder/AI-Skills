@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.196.0
+version: 1.197.0
 module: VI
 modules: VI
 ---
@@ -607,3 +607,12 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★每次改设置/模型后跑一次 evaluation，只跑 active golden**：按应用实际使用的 retrieval mode 跑；只有每个 active golden question 都找到 expected chunks 才算通过。点 `Passages found` 看具体漏了哪些 chunk；某条从通过变失败，**最近一次改动就是首要嫌疑**，先撤销或按 bad case 修，再重跑。判据：检索回归的单位是“已知必须命中的 chunk 是否仍然命中”，不是“整体感觉答得不错”。
 - **与既有条目的边界**：r718C 只用了 test-and-tune 页的计费与上限信息，未落 golden/bad case 闭环；r1154C 轻评测管通用 LLM 工作流的一行一跑，本条管知识库 chunk 级回归。重叠 <60%。
 - **提升层**：工作流（检索回归闭环：测问法 → 选深度 → 存 golden → 分诊 bad case → replay/promote → 改后重跑）/ 可复用 Skill（golden 与 bad case 协议）。触发词：golden question、bad case、Retrieval miss、Low score、Replay、Promote、Draft、Stale、Paused、Passages found。
+## r1182C-3 · QA 的“覆盖 ID—场景—证据”三层分离：静态映射不算证明，只有 qa-evidence 记录执行结果才算（来源：docs.openclaw.ai `concepts/qa-e2e-automation` 31,836 字 + `concepts/qa-e2e-automation/scenario-coverage` 32,079 字，2026-12-08 r1182C 本轮 curl 200 逐串命中）
+
+- **三层各管一件事**：根 `taxonomy.yaml` 定义 semantic coverage IDs；`qa/scenarios/*.yaml` 把每个场景映射到覆盖 ID，并持有执行元数据；`execution.channel` / `execution.channels` 声明渠道要求。taxonomy profile 只选覆盖 ID 或整类，catalog 解析其 primary scenario owner；transport runner 按渠道/provider eligibility 过滤结果，不维护 scenario-ID allowlist。判据：**覆盖 ID 是能力词汇，场景是执行单元，渠道/driver 是报告维度**——三者不能混成一张清单。
+- **静态 coverage 输出不是证明**：静态输出只报 taxonomy→scenario 映射；真正的证明是 `qa-evidence.json`，内含 executed scenario、coverage IDs、channel、actual driver、result。判据：**“有场景文件/映射”不等于“跑过且通过”**，验收必须有 evidence 记录；没有执行证据的覆盖只是计划。
+- **场景选择必须显式非空**：`qa suite` / `qa run --qa-profile` / `qa telegram` 等省略 `--scenario` 时用默认选择；一旦显式传入，至少要有一个非空 scenario ID；周围空白与混在有效 ID 里的空值忽略，**全空选择在 dispatch 前拒绝**。判据：**空字符串不是“全选”**，要么省略，要么给真实 ID。
+- **执行隔离与并发**：host 与 Multipass suite 默认把多个选中场景跑在**隔离的 gateway worker** 中并行；`qa-channel` 默认 concurrency 4，且被选中场景数封顶；`--concurrency 1` 串行，`--concurrency N` 调 worker。Multipass lane 启一个全新 guest，在 guest 内装依赖、构建并跑 suite，通过挂载 workspace 把报告/摘要写回 host `.artifacts/qa-e2e/...`，**场景失败也写回**。判据：**并发单位是隔离 worker 不是同一进程协程**；失败也要保留证据。
+- **退出码与允许失败**：任一场景失败，命令非零退出；需要产物但不想让失败阻断流程时用 `--allow-failures`。判据：**“拿到报告”和“测试通过”是两件事**，CI 默认应让非零退出阻断，只有明确收集证据时才放宽。
+- **与 r981C 个人基准包的边界**：r981C 管“个人 Agent 基准包怎么建（十类场景、假数据、不新造 runner）”；本条管“覆盖 ID、场景元数据、执行证据、选择与并发”这套 QA 基础设施。重叠约 40%，独有增量 60%。
+- **提升层**：工作流（覆盖→场景→证据的验收链）/ 工具（qa-evidence 与隔离 worker）/ 可复用 Skill（覆盖 ID 与场景 YAML 写法）。触发词：taxonomy.yaml、semantic coverage ID、scenario YAML、execution.channel、primary scenario owner、qa-evidence.json、actual driver、all-blank rejected、concurrency 4、Multipass guest、allow-failures。
