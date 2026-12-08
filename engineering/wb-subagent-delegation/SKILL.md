@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.39.0
+version: 2.40.0
 agent_created: true
 module: OI
 modules: OI
@@ -1017,3 +1017,15 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★粒度仍是“单个动作/单个 Flow”，不是整个应用**：给 Agent 的每个 Flow 只做一件可命名的事；一个 Flow 里塞多个不相关动作，失败时无法定位，也无法单独复用。判据：Flow 的命名应回答“它保证了哪一组步骤”，而不是“它属于哪个系统”。
 - **★与 A-3 / r1177C-3 的边界**：r1178A-3 管模型 stall 后的同轮续写，r1177C-3 管子代理重启后的父代理对账；本条管“稳定子流程作为工具”的封装与调度分工，三者不重复。
 - **提升层**：工作流（稳定步骤固化、模型只调度）/ 工具（Flow tool 的调用边界）/ 可复用 Skill（“何时做 vs 怎么做”分工）。触发词：Flow tool、agent chooses the moment、flow guarantees the steps、deterministic subflow、固定步骤、只给调度权、单个 Flow 单件事。
+## r1183A-3 · `sessions_yield` 交还的是"执行"不是"任务"：注册表持有完成受众，`nothing_pending` 必须自己收尾（来源：docs.openclaw.ai `concepts/subagent-yield-handoff` 286,075B / 56,132B 文本，2026-12-08 r1183A 本轮实拉；逐串命中 `The subagent registry owns completion across` / `A yielded execution ends; the delegated task and its completion audience remain` / `returns nothing_pending` / `requires its own continuation source` / `yielded_without_result` / `requesterTurnRunId`）
+
+- **★yield 结束执行，不结束任务**：子代理注册表持有跨 yield 的完成责任；`sessions_yield` 后**执行结束，但被委派的任务与完成受众仍在**。注册表的 requester settlement batch 在子代理全部落定后启动后继轮；Gateway 在必要时把后继挂到暂停的子代理上，**保留原 requester**。交互会话启动的 orchestrator 与 cron 启动的 orchestrator 同样适用；cron 仍拥有定时结果的投递，注册表只管子编排器的续接。判据：**"我 yield 了"不等于"任务没人管"**；受众与后继责任要分开记。
+- **★接受 yield 就停止新 steer，但同响应里的工具调用先落定**：接受 yield 后立即停止新 steering；**同一模型响应中的工具调用会先完成并保留各自结果**，执行才结束；Stop、超时、权限撤销仍可取消这些调用。移交本身**不再发起另一次模型请求**。判据：**yield 是"停止接新输入"不是"立刻砍掉在途调用"**；工具结果不能被半途丢弃。
+- **★没有已注册唤醒源时返回 `nothing_pending`，轮次保持打开**：没有注册的 wake source，`sessions_yield` 返回 `nothing_pending` 并**保持模型轮次打开**——模型应直接回复用户，或开始它原本要等的工作。**保留 spawned session 不等于保留已完成任务**：该会话里来一条新人类消息，需要它自己的 continuation source；工具仍可用，不代表已经注册了等待。判据：**`nothing_pending` 是"没有可等的事"，不是"等一等就会来"**；不能靠 yield 挂起一个没有唤醒源的任务。
+- **★工具结果后的空停止不是"故意沉默"**：直接人类轮次里，显式 `NO_REPLY` 才是静默；**缺失回答会走恢复或 missing-reply 通知**；一旦工作落定，历史异步工具活动不能压掉该通知。保留的工具 handoff 在工具调用完成后仍拥有续接：当前轮释放所有权，handoff 结果再恢复会话。判据：**"没有输出"默认要补答复或提示**，只有显式 NO_REPLY 才算有意沉默。
+- **★已提交给 requester 的完成输入，宣布轮无回复也算已消费**：已提交到 requester transcript 的完成输入，在其宣布轮没有产生回复时**仍视为已消费**，不记为失败投递、不重放；尚未消费的结果仍欠 requester。后代投递已落定，就不能用未完成清理拖住更晚的完成；会话删除仍等清理。判据：**"没回复"不等于"没收到"**；消费状态与投递成功要分开记，避免重复补发。
+- **★移交的所有权分六段，每段有唯一 owner**：① 执行 requester——admitted agent turn，子代理用 `requesterTurnRunId` 认出生轮；② 显式 yield——注册表 requester-yield settlement，持久化 yield 意图、冻结 child run IDs、推进 batch generation、清旧 requester-turn 绑定；③ 等子代理——注册表生命周期 + `requesterSettleWake`，保留完成结果，**单个宣布不得启动竞争性续接**；④ settlement dispatch——requester 会话 mailbox + delivery owner，校验当前 batch 与 Gateway owner，为嵌套 requester 预留一个 controller input 并记录结果；⑤ 后继准入——Gateway task tracking + paused-run adoption，用新 run ID 续跑暂停任务，保留 requester lineage 与未结义务；⑥ 后继完成——注册表 completion delivery 把结果交给原 requester。判据：**每一段都要能回答"现在谁拥有这次完成"**；owner 不清就会出现两个续接或无人续接。
+- **★后台命令属于 session 不属于 run；yield 要等所有唤醒型命令**：后台命令归启动它的会话，不归某次 run；yield 会等该会话里**所有仍运行的 wake-armed 命令，包括更早 run 启动的**；命令退出变成子会话里普通的 exec wake turn。没有暂停任务时，wake 是独立 follow-up；未 yield 的隐藏子代理只得到被动通知，其 wake 回复不进 requester 聊天。判据：**"run 结束了"不代表"会话里的后台命令停了"**；yield 的等待面要按会话算。
+- **★`waitFor:"message"` 才算续接证据；不可达的等待要在 run 上记失败**：注册表接受 wait 后，显式 `waitFor:"message"` 才算 continuation evidence；被拒或未注册的 wait 不算。yield 轮没有可见输出不生成 fallback 聊天回复；自动化里调度器可以只投递子输出而不恢复会话。已记录 wait 变得不可达时，Gateway 在该 run 上记失败；收集器无记录结果时以 `yielded_without_result` 结束。判据：**"等消息"要显式声明并被接受**，否则只是普通 yield；不可达不是静默，必须落错误。
+- **与既有条目的边界**：仓库已有子代理重启后的父代理对账、handoff 授权与结果回传、`sessions_yield` 的一次提及；本条新增的是**yield 的完成受众与六段所有权、`nothing_pending` 语义、同响应工具先落定、空停止与 NO_REPLY 区分、已提交输入的消费规则、后台命令归属与 wake-armed 等待、waitFor 证据与 `yielded_without_result`**，重叠约 35%，独有增量 >65%。
+- **提升层**：工作流（yield/后继/完成投递的所有权链）/ 工具（sessions_yield 与 requesterSettleWake 契约）/ 可复用 Skill（"执行结束≠任务结束；每段 completion 有唯一 owner"）。触发词：sessions_yield、completion audience、requester settlement batch、paused subagent、nothing_pending、NO_REPLY、requesterTurnRunId、batch generation、requesterSettleWake、paused-run adoption、wake-armed command、waitFor message、yielded_without_result。
