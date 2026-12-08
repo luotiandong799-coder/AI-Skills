@@ -6971,3 +6971,19 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **内容按需流式读**：`streams lessons straight from this repo`，导师只持当前课与索引；`course-guide` 做主题路由（“注意力在哪课/loss NaN”直指课节）。
 - **边界**：已有六拍课节/每节交付/复习队列零散提法；本条新增一次一课三段、进度+队列落盘、定位测→计划文件、流式读课+主题路由；重叠约 30%，独有增量 >65%。
 - **提升层**：可复用 Skill（导师技能骨架）/ 工作流（定位→计划→单课循环）/ 工具（进度与队列文件）。触发词：tutor loop、warm-up recall、one lesson per session、review queue、placement quiz、LEARNING.md、course-guide。
+
+## r1191C-2 · 调用语法归宿主，不归可移植 SKILL.md；技能名必须等于文件夹名（来源：同上 README `Tutor setup and host commands` 与 Install 段，2026-12-09 r1191C 实拉；逐串命中 `Invocation syntax belongs to the host, not to the portable SKILL.md format` / `start-learning` / `/start-learning` / `Use start-learning to begin the course` / `a skill's name must match its folder`）
+
+- **正文边界**：`SKILL.md` 只写是什么/何时用/怎么做；`Invocation syntax belongs to the host, not to the portable SKILL.md format`——写死 `/skill-name` 换宿主即失效。
+- **三形态并列**：Codex `start-learning`（裸名）；Claude Code `/start-learning`；其他兼容宿主 `Use start-learning to begin the course.`。分发时给“宿主→调用形态”映射表。
+- **发现前提**：`a skill's name must match its folder`——改名先改文件夹；安装器只负责放到宿主，发现与调用由宿主决定，分发前在目标宿主实跑一次。
+- **边界**：已有跨工具迁移/name 规范/触发词设计；本条新增调用语法归宿主、三形态、名=文件夹；重叠约 35%，独有增量 >60%。
+- **提升层**：可复用 Skill（正文边界）/ 工作流（宿主映射）/ 工具（触发实测）。触发词：invocation syntax belongs to the host、portable SKILL.md、start-learning、name must match its folder。
+
+## r1191C-3 · 安装成功≠宿主发现：装完核对目标宿主认得的那个确切目录（来源：同上 README `With an AI tutor` 段，2026-12-09 r1191C 实拉；逐串命中 `The installer lists the hosts it can configure and asks where to install` / `Verify that the selected host discovers that exact destination` / `A repository clone is not needed to install or read the tutor`）
+
+- **两个事件**：安装器落盘 ≠ 宿主可用；必须 `Verify that the selected host discovers that exact destination`——在宿主自己的技能列表/触发面里看见它。
+- **作用域**：用户级 `.claude/skills/`、项目级 `.cursor/skills/`、`.codex/skills/` 相互独立；选错会出现“这个项目有、换项目没有”。先问给谁用、在哪个范围用。
+- **安装面≠运行面**：`A repository clone is not needed to install or read the tutor`，但可运行实验仍要 `python3` 等前置；装上了不等于能跑。
+- **边界**：已有安装后接线/同名优先级/2 MiB/批量清单；本条新增发现核对、作用域选择、远程安装≠运行前置；重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（安装→发现）/ 工具（宿主作用域目录）/ 可复用 Skill（“装完先让宿主看见”）。触发词：installer lists the hosts、where to install、verify selected host discovers exact destination、scope、no clone needed。

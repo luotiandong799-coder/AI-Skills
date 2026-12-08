@@ -6384,3 +6384,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **过关动作**：`make one small change without guessing`；能预测改动结果才算掌握，猜着改不算。
 - **边界**：已有到达标记/非零≠检出/独立证据源/禁副作用；本条新增五元组、输出可解释、小改动过关；重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（学习/执行验收）/ 可复用 Skill（证据模板）/ 工具（命令与产物记账）。触发词：keep evidence、working directory、exit code、meaningful output、artifact changed、one small change。
+
+## r1191C-1 · 技能发布五道验收面：契约/发现/调用/沙箱/发布评测+真实宿主（来源：raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/README.md 123,617B，2026-12-09 r1191C curl 200 实拉；逐串命中 `one coherent five-lesson route: contract, discovery, invocation, sandbox boundaries, then release evals and real-host portability`）
+
+- **五面**：contract（输入/输出契约）→ discovery（宿主能否在正确目录发现）→ invocation（宿主触发语法）→ sandbox boundaries（可碰/不可碰）→ release evals + real-host portability（发布评测与真实宿主可移植）。
+- **不可倒序**：契约没定就测调用会在错误层排查；发现没通就评测只是“手动贴进去”的假成功；沙箱没写就上真机则爆炸半径不可控。
+- **同一关两半**：本地 mock 跑通 ≠ 目标宿主能发现/调用/卸载；至少一个真实宿主留证。
+- **边界**：已有触发评测/盲测/no-skill 对照/安装审查/接线；本条新增五面门槛、不可倒序、评测与真实宿主合并；重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（发布验收）/ 可复用 Skill（五面清单）/ 工具（真实宿主证据）。触发词：contract、discovery、invocation、sandbox boundaries、release evals、real-host portability。

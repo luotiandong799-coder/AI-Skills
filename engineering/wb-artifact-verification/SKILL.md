@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.531.0
+version: 2.532.0
 agent_created: true
 module: VI
 modules: VI
@@ -544,3 +544,11 @@ modules: VI
 - **★过关动作是“不猜地做出一处小改动”**：`make one small change without guessing`。判据：**能改一点并预测结果**，比再读一遍更能证明掌握；猜着改说明模型还没进脑子。
 - **与既有条目的边界**：仓库已有“打到达标记、非零≠检出、证据源独立、验证通道禁副作用”；本条新增的是**五元组证据、有效输出需可解释、以小改动作为过关动作**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（学习/执行验收）/ 可复用 Skill（证据五元组模板）/ 工具（命令与产物记账）。触发词：keep evidence、command、working directory、exit code、meaningful output、artifact changed、one small change、without guessing。
+
+## r1191C-1 · 技能发布五道验收面：契约 → 发现 → 调用 → 沙箱边界 → 发布评测与真实宿主可移植（来源：GitHub `rohitg00/ai-engineering-from-scratch` README 123,617B，2026-12-09 r1191C 独立实拉；逐串命中 `one coherent five-lesson route: contract, discovery, invocation, sandbox boundaries, then release evals and real-host portability`）
+
+- **★五面是发布门槛，不是课程目录**：① **contract**——技能与调用方的输入/输出契约；② **discovery**——宿主能否在正确目录发现它；③ **invocation**——宿主以什么语法触发；④ **sandbox boundaries**——它能碰什么、不能碰什么；⑤ **release evals + real-host portability**——发布前评测与真实宿主上的可移植性。
+- **★顺序不能倒**：契约没定就测调用，只会在错误层反复；发现没通就评测，测的是“手动贴进去”的假成功；沙箱边界没写就上真机，爆炸半径不可控。
+- **★“发布评测”与“真实宿主可移植”是同一关的两半**：本地 mock 跑通不等于目标宿主能发现、能调用、能卸载；必须至少在一个真实宿主上留下证据。
+- **与既有条目的边界**：仓库已有触发评测、盲测、no-skill 对照、安装前审查、安装后接线；本条新增的是**五面发布门槛及其不可倒序、评测与真实宿主可移植合并为一关**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（技能发布验收）/ 可复用 Skill（五面清单）/ 工具（真实宿主证据）。触发词：contract、discovery、invocation、sandbox boundaries、release evals、real-host portability、five-surface release gate。

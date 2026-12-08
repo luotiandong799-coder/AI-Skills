@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.457.0
+version: 1.458.0
 module: KI
 modules: KI
 ---
@@ -1557,3 +1557,19 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★课程内容从源头流式读，不预拷贝整库**：`streams lessons straight from this repo`；另有 `course-guide` 做主题路由（“注意力在哪课/我的 loss 是 NaN”直接指到具体课节）。判据：**导师只持有当前课与索引，不把全课程塞进上下文**。
 - **与既有条目的边界**：仓库已有“学习单元六拍、每节交付产物、间隔重复/复习队列的零散提法”；本条新增的是**一次一课的三段顺序、进度+复习队列落盘、10 题定位测→LEARNING.md、流式读课+主题路由**，重叠约 30%，独有增量 >65%。
 - **提升层**：可复用 Skill（导师/课程技能骨架）/ 工作流（定位→计划→单课循环）/ 工具（进度与复习队列文件）。触发词：tutor loop、warm-up recall、one lesson per session、review queue、placement quiz、LEARNING.md、course-guide、stream lessons。
+
+## r1191C-2 · 调用语法归宿主，不归可移植 `SKILL.md`：同一技能在 Codex 用裸名、Claude 用斜杠、其他宿主用自然语言（来源：同上 README `Tutor setup and host commands` 段；逐串命中 `Invocation syntax belongs to the host, not to the portable SKILL.md format` / `start-learning` / `/start-learning` / `Use start-learning to begin the course`）
+
+- **★`SKILL.md` 只写“技能是什么、何时用、怎么做”，不写“怎么唤”**：原文 `Invocation syntax belongs to the host, not to the portable SKILL.md format`。判据：**把 `/skill-name` 写进正文，换宿主就失效**——可移植件里出现斜杠命令就是越界。
+- **★同一技能三套调用形态要并列写清，而不是二选一**：Codex 用 `start-learning`（裸名）；Claude Code 用 `/start-learning`；其他兼容宿主用自然语言 `Use start-learning to begin the course.`。判据：**技能分发时给“宿主→调用形态”映射表**，不要假设所有宿主同一套。
+- **★安装器只负责“放到宿主”，发现与调用由宿主决定**：技能名必须与文件夹名一致（`a skill's name must match its folder`），否则宿主找不到。判据：**改名先改文件夹**；分发前在目标宿主里实跑一次触发，不靠文档推断。
+- **与既有条目的边界**：仓库已有跨工具迁移、name 规范、触发词设计；本条新增的是**调用语法归宿主、三形态映射、技能名=文件夹名作为发现前提**，重叠约 35%，独有增量 >60%。
+- **提升层**：可复用 Skill（可移植技能正文边界）/ 工作流（分发时给宿主映射）/ 工具（宿主触发实测）。触发词：invocation syntax belongs to the host、portable SKILL.md、start-learning、/start-learning、name must match its folder。
+
+## r1191C-3 · 安装成功不等于宿主发现：装完必须核对“目标宿主认得的那个确切目录”（来源：同上 README `With an AI tutor` 段；逐串命中 `The installer lists the hosts it can configure and asks where to install` / `Verify that the selected host discovers that exact destination` / `A repository clone is not needed to install or read the tutor`）
+
+- **★安装器会列宿主、问作用域，但“装完”只证明文件落盘**：原文要求 `Verify that the selected host discovers that exact destination`。判据：**安装成功与技能可用是两个事件**——中间必须有一次“宿主在它自己的技能列表/触发面里看见它”的核对。
+- **★作用域是安装参数，不是猜出来的**：用户级 `.claude/skills/`、项目级 `.cursor/skills/`、`.codex/skills/` 各自独立；选错作用域会出现“这个项目有、换个项目没有”。判据：**先问“要给谁用、在哪个范围用”，再选目录**。
+- **★远程安装不需要克隆仓库，但运行依赖仍要预检**：`A repository clone is not needed to install or read the tutor`；可运行实验仍要 `python3` 等前置。判据：**“装上了”不等于“能跑”**——安装面与运行面分开验。
+- **与既有条目的边界**：仓库已有安装后接线、同名优先级、2 MiB 上限、批量安装清单；本条新增的是**安装后必须核对宿主发现的确切目录、作用域选择、远程安装≠运行前置满足**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（安装→发现核对）/ 工具（宿主作用域目录）/ 可复用 Skill（“装完先让宿主看见”）。触发词：installer lists the hosts、asks where to install、verify selected host discovers exact destination、scope、no clone needed、python3。
