@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.464.0
+version: 1.465.0
 agent_created: true
 module: EI
 modules: EI
@@ -714,3 +714,17 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **谁能 steer 由授权与队列模式决定**：Discord guild channel/thread 默认把不同 authenticated requester 的普通消息拆成各自 `followup` turn；同一 requester 的纠正仍可 steer；显式 `/steer` `/tell` 保留原授权与协作规则；同一人的独立请求应走 `/followup`。协作式 steering 可关闭；关闭后他人输入静默排队为自己的 turn，只有 `collaborativeSteeringFallback: "reject"` 才显式拒绝。
 - **判据**：长任务中途改方向优先 steer，不必取消重跑；但改道只在批边界生效，并行批进行中不会被切开。需要独立任务用 followup，避免被当成纠正混进当前 turn。UI 的“Send now”能中断支持 tool-only interruption 的工具，但重复点击不会重投消息。
 - **提升层**：工作流（运行中改道与队列语义）/ 工具（tool call/result 配对与 synthetic skip 结果）。触发词：steer、followup、collect、queue mode、interrupt wait、Skipped to process an incoming message、parallel batch no checkpoint、collaborativeSteeringFallback、Send now。
+## r1183B-1 · 重试要"按请求、按当前步、按已记录结果"：3 次信封 / 16 次限流 / 8 次瞬时 / 90 秒窗口，成功一次才清零（来源：docs.openclaw.ai `concepts/retry` 277,379B / 19,342B 文本，2026-12-08 r1183B 本轮实拉；逐串命中 `Retry per HTTP request, not per multi-step flow` / `Preserve ordering by retrying only the current step` / `up to 16 total attempts` / `eight retries within a 90-second retry window` / `A completed successful model response resets the retry count` / `only actions with unknown outcomes need inspection before retrying`）
+
+- **★重试单位是 HTTP 请求/当前步，不是整条多步流程**：目标是 per-request 重试、只重试当前步以保序、避免重复副作用。模型恢复继续**同一 transcript**，附指令保留已完成工作与原请求约束；**已记录的工具结果决定哪些完成了，只有结果未知的动作才需要在重试前检查**；若记录结果已满足剩余请求，就直接报告，不再调工具。判据：**"重跑整条流程"会把已成功的写操作再做一遍**；重试必须从"已知完成/未知结果"分界处接。
+- **★通道发送信封是 3 次 + 10% 抖动 + 最小延迟**：默认 attempts 3、jitter 0.1；共享通道最小延迟 400ms（Telegram 与无覆盖通道）、Discord 发送/REST 500ms；最大延迟上限共享 30,000ms、Discord REST 300,000ms。Discord Gateway WebSocket 重连是独立循环：最多 50 次，2,000ms 指数退避到 30,000ms，**无抖动**。判据：**"3 次"是每请求信封，不是整轮总预算**；WebSocket 重连不要套 HTTP 信封。
+- **★模型恢复有三套预算，按错误类型分**：连续故障里限流通常最多 **16 次总尝试（15 次重试）**；共享组织 TPM 耗尽且有 replay-safe fallback 时，同模型最多 **2 次**、限 **15 秒恢复窗**，随后转 fallback；无 fallback 则保留更长预算；其他瞬时失败允许 **90 秒窗口内 8 次重试**。有 replay-safe fallback 时，默认 provider 重试在**有界运行超时过半**后停止接纳，给 fallback 留时间。判据：**先分错误类型再谈次数**——16/2/8 是三套，不是同一个上限。
+- **★只有"完成的成功模型响应"清零；部分流、失败响应、工具活动都不算**：成功响应会重置重试计数、backoff 与故障窗口；partial streams、failed responses、tool activity alone 都不重置；外层恢复守卫也只在成功响应后重置。退避约 1 秒起、指数+抖动，限流上限 60 秒、其他瞬时限 30 秒；provider 给的最小等待更长时仍遵守（受 `maxRetryDelayMs` 约束）。判据：**"有工具在跑"不等于"恢复预算刷新"**；不要把中间活动当成功。
+- **★恢复不越过停止指令，也不重发原请求**：恢复可越过工具活动或部分输出继续，但**不覆盖"停止/不要重试"的指令**；不重提原始用户请求；等待时只显示一个 transient retry 指示且仍可取消；恢复过的尝试不落持久 assistant error，只有最终失败保留一条。计费失败、认证错误、provider 拒绝**不走**瞬时重试预算。判据：**"能续"与"该停"冲突时，停止优先**；计费/认证不是抖动问题。
+- **★空错误体不能让永久 4xx 变成可重试；空成功响应走另一套修复**：无 body 的 400/422 直接上浮，不做静默重发；带已知瞬时证据的客户端错误才走恢复；空成功响应保留自己的 response-repair 重试。判据：**"没看到错误文本"不是"可以重试"**；4xx 要看状态与证据，不靠错误体是否为空。
+- **★工具活动后的模型 idle 超时也可恢复，但必须"全部工具已落定"**：最新批每个工具都有记录结果、所有工具执行已 settle 时，下一次尝试保留工具继续完成任务（含处理已记录的工具失败）；**待审批、异步工具活动、有意终止、取消、运行 deadline 仍阻止续接**；已完成动作不重发。判据：**恢复的前置条件是"没有在途副作用"**；有 pending approval 或异步工具就不续。
+- **★流式解析失败要分"可恢复断流"与"任意 JSON 错误"**：OpenAI SDK 的 malformed SSE JSON 可走有界瞬时恢复；任意 JSON 解析/请求 schema 失败不走。Responses 流在 terminal event 前结束（即使工具调用未完成）可恢复；**部分工具参数永不执行**；工具调用身份不一致不算断流。Gemini/Vertex 在事件帧内结束同样可恢复，整帧 malformed JSON 不行。判据：**"流断了"可续，"格式本来就不对"不可续**；半截参数绝不能执行。
+- **★1,024 个连续尾随空白是退化输出熔断**：流式工具调用的参数累计 **1,024 个连续尾随空白字符**时提前停止（所有 provider）；限的是空白连续段，不是总参数大小；字符串里的换行/制表符会转义、不计入。前面工具已 settle 且尚未形成/投递答案时，可用记录结果在同模型重试一次；**绝不执行不完整调用、不重发已完成工具动作**；禁用 provider retries 同时禁用该续接。重试不可用或再次退化→`degenerate_output` 终态并提示早前动作可能已完成；不换 fallback；子代理/任务向父报失败；watchdog 恢复标 `session_watchdog`。判据：**"输出在打转"要早停**，别等它把整段预算烧完。
+- **★输出 token 上限打断工具调用也可续，但只有一次且不占 90 秒窗口**：嵌入运行时在生成工具调用时触顶，可在 admitted 工具 settle 后**同模型同账号**继续，保留已完成动作、绝不执行部分参数；共用重试计数与既有超时，但**不占 90 秒故障窗口**（生成完整响应可能更久）；单独的 one-continuation 限制覆盖整个 run、**不被成功响应重置**；取消、待审批、活跃异步工作、有意终止仍阻止。判据：**"触顶"不是"失败"**，但要区分它与限流窗口，别把长生成算进 90 秒。
+- **与既有条目的边界**：仓库已有一般性重试/退避/失败攻坚与 steer 队列；本条新增的是**per-request/当前步单位、3 次通道信封与抖动、16/2/8 三套模型预算、成功响应才清零、恢复不越过停止、空 body 4xx、工具全落定前置、流式断流分类、1,024 空白熔断、触顶单次续接**，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流（重试边界与恢复前置）/ 工具（provider 计时与流式解析）/ 可复用 Skill（"按请求、按当前步、按已记录结果"的重试模板）。触发词：per HTTP request、current step only、3 attempts、10% jitter、16 total attempts、2 retries 15 seconds、8 retries 90 seconds、completed successful response resets、replay-safe fallback、bodyless 400 422、1,024 trailing whitespace、degenerate_output、one-continuation。
