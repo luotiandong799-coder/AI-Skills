@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.449.0
+version: 1.450.0
 module: KI
 modules: KI
 ---
@@ -1485,3 +1485,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **来源可裁剪**：`chat.hookFilesLocations` 把某路径设为 `false` 即完全不加载（可用于屏蔽 Claude 格式配置），相对路径与 `~` 路径才生效。
 - **判据**：跨平台仓库别写死 `./scripts/x.sh`；每个 OS 一条覆盖命令，并显式设 `timeout`，否则慢脚本会在 30 秒被切断。
 - **提升层**：工具 + 可复用 Skill。触发词：hook windows/linux/osx 覆盖、extension host 平台、远程容器钩子、hookFilesLocations、hook timeout 30。
+## r1173A-1 · 跨系统迁移要拆成"计划/应用"两段，且先拿独占状态所有权（来源：docs.openclaw.ai/cli/migrate 305,646B，2026-12-08 r1173A 实拉；逐串命中 `exclusive local state ownership` / `refuses before loading a provider or changing state` / `openclaw migrate apply rejects it instead of applying` / `A flag placed on the subcommand overrides the same flag placed before it` / `Non-interactive --yes requires --include-secrets` / `--replace`）
+- **★先停 Gateway 再迁移**：provider 加载、预览、导入都要求**独占本地状态所有权**；Gateway 仍在占用状态目录时命令**在加载 provider 或改状态之前就拒绝**，不是"边跑边迁"。判据：迁移前先确认旧运行时已停（服务管理器或原终端），否则命令不是失败而是根本没开始。
+- **★plan 与 apply 分离，`--dry-run` 只属于 plan**：`migrate <provider>` 在 TTY 下是"计划→预览→确认→应用"；显式写时用 `migrate plan` / `migrate apply`。**apply 拒绝 `--dry-run`**——应用永远改状态，想要预览就换 plan。判据：脚本里把 dry-run 传给 apply 会直接报错，不是"安全演练"。
+- **★同名标志位置可前可后，子命令覆盖前置**：`migrate --no-auth-credentials apply hermes` 与 `migrate apply hermes --no-auth-credentials` 等价；**放在子命令上的覆盖放在前面的**。判据：包装脚本统一前置默认值时，要预留在子命令后覆盖的口子。
+- **★密钥导入是显式闸门**：交互式 apply 会先问是否检查并导入凭据（默认 yes）；**非交互 `--yes` 必须再加 `--include-secrets`** 才导入。冲突目标默认不覆盖，要加 `--replace`。
+- **★迁移粒度可到单项**：`--skill <name|id>`、`--plugin <name|id>` 可重复指定；省略时交互式给复选框，非交互保留全部计划项。判据：先 `migrate list` 看 provider，再按项挑，不要整包搬。
+- **提升层**：工作流（环境迁移）/ 可复用 Skill（迁移四问：旧运行时停了吗、先 plan 了吗、密钥要不要带、冲突要不要覆盖）。触发词：openclaw migrate、plan/apply、exclusive state ownership、include-secrets、replace。

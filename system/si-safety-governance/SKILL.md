@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 3.95.0
+version: 3.96.0
 module: SI
 modules: SI,EI
 ---
@@ -486,3 +486,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★七类利用 + 头号高危=密码重置投毒**：官方清单=密码重置投毒/Web 缓存投毒/经典服务端漏洞（SQLi）/绕过认证/虚拟主机爆破/基于路由的 SSRF/连接状态攻击。投毒链=替受害者提交重置→拦包改 Host 为攻击者域→受害者收到站点真邮件含有效 token 但域名指向攻击者→点击即交出 token→改密接管；邮件客户端不执行 JS 但 dangling markup 仍可注入 HTML。
 - **★防御六条 + 报四件**：首选服务端不用 Host 拼绝对 URL（改相对 URL）；必须用则配置文件写死域名、或 Host 白名单校验拒未知 host（Django ALLOWED_HOSTS）；关 X-Forwarded-Host 等覆盖头；负载均衡/反代只转发白名单域；内网 vhost 不与公网同服。报四件=是否用 Host 拼绝对 URL/是否白名单校验/是否关覆盖头/内网 vhost 是否隔离。探测改任意 Host 看是否反射、重复 Host、X-Forwarded-Host 覆盖，Param Miner 找 unkeyed header。与 §r834A 缓存投毒（Host 是触发面）、§r849A SSRF（路由型是其一类）、§r894A CRLF（sink 不同）、§r812A CORS 分工；SI 全库 0 专节、豆包自留地 WB 0 落地。
 - 来源：PortSwigger Web Security Academy《HTTP Host header attacks》官方全文 WebFetch 200 逐字 + GitHub securitycipher《Host Header Injection》一手 + cn-sec.com 中文一手三域交叉，2026-12-08；CWE-644/CWE-20 映射。
+
+## r1173A-3 · 审计账本查询：`--explain` 是"选一条执行看准入推理"，不是加个筛选器（来源：docs.openclaw.ai/cli/audit 282,399B，2026-12-08 r1173A 实拉；逐串命中 `requires exactly one of --run or --execution` / `accepts only --limit, --cursor, and --json` / `activity page size from 1 to 500` / `decision page size from 1 to 100` / `ambiguous execution-candidate page size from 1 to 50` / `deletes its temporary state directory by default` / `audit evidence is intentionally discarded`）
+- **★两种查询模式不能混**：普通模式按 `--agent/--session/--run/--kind/--status/--direction/--channel/--after/--before` 过滤活动；**`--explain` 必须且只能给 `--run` 或 `--execution` 之一**，并且**只接受 `--limit/--cursor/--json`**，其它过滤条件一律不适用。判据：想"在失败活动里解释某次执行"要分两步查，不能一条命令同时干两件事。
+- **★分页上限按页型不同**：活动页 **1–500**（默认 100）、决策页 **1–100**、`--explain` 的歧义执行候选页 **1–50**（默认 50）；翻页统一用 `--cursor <sequence>`。判据：拿活动页的 limit 去请求决策页会被夹到 100。
+- **★一次性执行的审计会随临时目录一起没**：`openclaw agent exec` 默认**删除临时状态目录**，其审计证据**被有意丢弃**；要留证必须 `--state-dir <dir>`，并让同一个状态目录的 Gateway 去查。判据：事后查不到 exec 记录，不是账本坏了，是证据本来就没落盘。
+- **★账本只存身份/顺序/来源/动作/状态/归一化结果码，不存内容**；消息标识只以安装本地键控假名出现。判据：需要还原对话内容时走 transcript，不要向审计账本要正文。
+- **提升层**：工具（审计查询）/ 可复用 Skill（排障顺序：先活动页定位 run → 再 `--explain` 看准入 → 再按 cursor 翻页）。触发词：openclaw audit、--explain、run admission、cursor、agent exec state-dir。

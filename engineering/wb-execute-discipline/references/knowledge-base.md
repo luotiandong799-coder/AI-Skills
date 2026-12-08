@@ -26243,3 +26243,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **粒度差**：阻断单次工具调用用 `permissionDecision:deny`（会话继续）；停整个 agent 用 `continue:false` + `stopReason`（会展示给用户）。
 - **判据**：脚本异常退出（1/127/超时）会被宿主当"警告"放行；凡"必须拦住"的钩子，成功路径显式 `exit 0`，失败路径显式 `exit 2`，别依赖默认码。
 - **提升层**：工作流 + 输出校验。触发词：hook exit 2、非阻断警告、continue false、stopReason、最严格者胜、permissionDecision。
+## r1173A-2 · 把一段流程抽成子流程：结构必须"单入口单出口且连续"，类型与表达式要另补（来源：docs.n8n.io/build/flow-logic/convert-to-sub-workflows 498,773B，2026-12-08 r1173A 实拉；逐串命中 `The selection must be continuous` / `at most one start node and one end node` / `can't be a Merge node` / `can't be an If node` / `include all nodes between the input and output nodes` / `type constraints for input and output manually` / `Uses v1 execution ordering` / `itemMatching function requires a fixed index`）
+- **★可抽样的形状先判死**：选中节点必须**连续**、**不含触发器**；**只有一个节点接收外部入边**（可有多个入边但**只能一条输入分支**，所以不能是 Merge），且它不能再接收选区内其它节点的入边；**只有一个节点有外部出边**（可多条但**只能一条输出分支**，所以不能是 If），且它不能再连到选区内其它节点；**入口到出口之间的节点必须全选**。判据：满足不了就先改图（拆 Merge/If 或补中间节点），不要硬抽。
+- **★类型约束不会自动带过去**：子流程输入输出**默认允许所有类型**，要在 Execute Sub-workflow Trigger 与 Return（Edit Fields）上**手工设定期望类型**。判据：抽取后第一次跑出现类型漂移，先查这里。
+- **★执行顺序会退回 v1**：新子流程**一律 v1 execution ordering**，与父流程设置无关，可在设置里改回。判据：父流程是 v1、抽出来后行为却变了，不是幻觉。
+- **★聚合表达式要人工复核**：`first()/last()/all()` 不保证干净翻译，n8n 会给变量加 `_firstItem/_lastItem/_allItems` 后缀保序；`itemMatching` 的索引**必须是固定数字**，不能写表达式。判据：抽完逐个跑含这些函数的表达式，别信"自动更新"。
+- **★AI 子节点要整组选**：AI tools 这类子节点必须一起选，与其他 Agent 共用的节点**可能要先复制**再抽。
+- **提升层**：工作流（流程重构）/ 可复用 Skill（抽取前检查清单：连续、单入口单分支、单出口单分支、全包含、类型手设、聚合式复核）。触发词：convert to sub-workflow、single input branch、Merge/If 不可作边界、v1 ordering、itemMatching 固定索引。
