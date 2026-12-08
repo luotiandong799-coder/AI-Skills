@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.459.0
+version: 1.461.0
 agent_created: true
 module: EI
 modules: EI
@@ -672,3 +672,20 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★先导出模板再填，能避开大多数解析失败**：官方建议**不确定形状时先导出模板、按模板填**，这样 headers 与字段对得上、分隔符也正确；解析失败时先查**表头是否匹配字段、文件是否真的是逗号分隔**。判据：**"导入报错"先排除形状问题**——模板是平台给出的形状契约，比手写 CSV 可靠；不要把解析失败与容量溢出混成一类。
 - **与既有条目的边界**：仓库已有"10,000 records→100-200 operations"的批处理成本示例，但那条讲分批调用、不讲导入原子性；CSV 部分导入、容量溢出静默丢行、导入后对账均无命中。本条独有增量 >70%。
 - **提升层**：工具（CSV 导入的两种原子性）/ 工作流（导入前算容量、导入后对账、先导出模板）/ 可复用 Skill（"成功提示不等于完整写入"）。触发词：CSV can't be parsed、fails rather than importing part、10,000 records default、remaining rows dropped without an error、check the record count、export a template first、headers match fields、comma-separated。
+## r1179C-2 · CLI 的退出码是"类型化失败通道"，不是布尔值：0/66/69/75/77/78/130 各自对应不同恢复动作（来源：github.com/jackwener/OpenCLI `README.md`，SHA `1563dc47acdd609c7e6f72789e7535e7cd7b3be9`，2026-12-08 r1179C 本轮经 GitHub 连接器实拉；逐串命中 `Commands default to JSON` / `failures return` / `on stdout with a nonzero exit code` / `Logs use stderr` / `browser follow modes use JSON Lines` / `66` / `empty result` / `69` / `Browser Bridge down` / `75` / `timeout` / `77` / `auth required` / `78` / `config error` / `130` / `Ctrl-C`）
+
+- **★stdout 只放结果，stderr 只放日志，失败也要有结构化 JSON**：命令默认输出 `{ "ok": true, "data": ... }`；失败输出 `{ "ok": false, "error": { "code": "...", "message": "...", "hint": "..." } }` 到 **stdout**，并以非零退出；日志走 **stderr**；help/version/completion/human format 保留自己的格式，browser follow 模式用 **JSON Lines**。判据：**不要把 stdout 与 stderr 混读**——混读会让日志行污染 JSON 解析；一次调用只解析一份 JSON 文档，日志单独留档。
+- **★退出码要按类型分支，不能统一当"失败"重试**：`0` 成功；`66` **空结果**（没数据但执行正常）；`69` **Browser Bridge 不可用**；`75` **超时**；`77` **需要认证**；`78` **配置错误**；`130` **用户 Ctrl-C**。判据：**`66` 是合法空结果，不是故障**——按 `len==0` 一律重试会把"今天没数据"变成死循环；`77` 要重新登录，`69` 要重启桥接，`75` 才能退避重试，`78` 改配置，`130` 停止而不是重跑。
+- **★能力发现要先分页读清单，再按命令读参数**：`list` 返回紧凑分页的 `commands` / `total` / `nextOffset`；参数用 `<command> --help -f json` 读，不要猜 flag。判据：**"命令不存在"与"参数名猜错"要分开**——先 `list` 确认能力在不在，再 `--help -f json` 确认参数形状；两步都过了才调用。
+- **与既有条目的边界**：r834C 已写 CLI `--json` 的 `ok:false/error` 契约、status/doctor/probe 分工与"非零但有完整结果 = 部分成功"；本条不重复这些，新增的是**stdout/stderr 分离、help/human/JSON Lines 的格式例外、sysexits 七码语义与对应恢复动作、list 分页 + help -f json 的发现顺序**，重叠约 45%，独有增量 >55%。
+- **提升层**：工具（机器可读输出与退出码契约）/ 工作流（按码分支恢复、先发现后调用）/ 可复用 Skill（"退出码是类型，不是布尔"）。触发词：ok true data、ok false error code message hint、stdout、stderr、JSON Lines、sysexits、66 empty result、69 Browser Bridge down、75 timeout、77 auth required、78 config error、130 Ctrl-C、list total nextOffset、help -f json。
+
+## r1179C-3 · 浏览器会话是"租约"不是全局状态：tab 选择、one-shot/persistent、slot 池、清理四件事各自独立（来源：github.com/jackwener/OpenCLI `README.md`，SHA `1563dc47acdd609c7e6f72789e7535e7cd7b3be9`，2026-12-08 r1179C 本轮经 GitHub 连接器实拉；逐串命中 `requires an explicit --session <name> option` / `tab new creates a new tab without changing the default browser target` / `only tab select <targetId> promotes that tab` / `release one-shot tab leases by default` / `siteSession: 'persistent'` / `--site-session ephemeral` / `Each command run borrows one slot tab exclusively (reads included) and queues when all are busy` / `only its active tab renders` / `render-dependent commands (lazy-loaded lists) can stall on background slots` / `do not repeat a completed site write` / `Bound tabs are detached and kept open` / `existing user pages and other sessions are preserved`）
+
+- **★`--session` 是显式作用域，新开 tab 不会自动变成默认目标**：页面操作必须带 `--session <name>`；`tab new` **只创建新 tab，不改变默认目标**，只有 `tab select <targetId>` 才把它提升为后续无 `--tab` 命令的默认目标。判据：**多 tab 自动化不能假设"最后开的那个就是当前"**——每次切换目标都显式 `tab select`，否则命令可能打到旧 tab。
+- **★one-shot 与 persistent 是两种租约，不是"开/关浏览器"**：浏览器型适配器默认用**后台适配器窗口**，并在命令结束后**释放 one-shot tab 租约**；交互型适配器可声明 `siteSession: 'persistent'` 保持同一站点 tab 连续；`--site-session ephemeral` 可对单次调用退租。判据：**多步交互要连续上下文就用 persistent；一次性读用 ephemeral**——把一次性读设成 persistent，会留下长期占用的 tab 与被风控的会话。
+- **★`OPENCLI_SITE_SLOTS` 是"按站点借槽"，读也会排队**：语法 `site:poolSize[:minMs[-maxMs]]`（如 `xiaohongshu:1:1500-3000,weibo:2`）；每次命令运行**独占借用一个槽 tab（连读操作也算）**，槽全忙就**排队**；可选间隔做**抖动延迟**。判据：**并发单位是"站点槽"，不是"全局并发数"**——同一站点读到一半也会占槽；不要用全局线程池的思路去调它。
+- **★`poolSize > 1` 对懒加载站点会反噬：只有活动 tab 在渲染**：多个槽共享一个自动化窗口，**只有当前活动 tab 会渲染**；所以 `poolSize > 1` 时，**依赖渲染的命令（懒加载列表）会在后台槽上卡住**。判据：**懒加载/风控站点把 poolSize 设 1**——加槽不会加吞吐，只会让后台槽拿不到渲染结果；无渲染依赖的接口型命令才适合多槽。
+- **★清理与站点动作是两件事：写成功了但清理失败，只能重试清理，不能重跑写**：`OPENCLI_CLOSE_OWNED_TAB=1` 只关闭**当前租约拥有的 tab**；**已有用户页面与其他会话保留**；bound tab 会被分离并保持打开；清理失败会**单独告警**，与站点动作结果分开；官方明确 **`do not repeat a completed site write`**。判据：**先看站点动作是否已成功，再看清理是否失败**——已完成的写操作再跑一次就是重复发布/重复提交；清理失败只重试 `browser close` 或手动关 tab。
+- **与既有条目的边界**：仓库已有浏览器会话、tab、ephemeral/persistent 的通用条目；本条新增的是**`--session` 必填、`tab new` 不改默认、`tab select` 才提升、one-shot 默认释放、`siteSession` 声明、slot 池独占借用与排队、活动 tab 渲染限制、清理与写动作分离且不重跑写**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（session/tab 租约、slot 池、清理边界）/ 工作流（按连续性选 one-shot/persistent、按渲染依赖定 poolSize、写后只重试清理）/ 可复用 Skill（"会话是租约，不是全局状态"）。触发词：--session、tab new、tab select、targetId、one-shot lease、siteSession persistent、--site-session ephemeral、OPENCLI_SITE_SLOTS、poolSize、borrows one slot exclusively、queues when busy、only active tab renders、lazy-loaded lists、OPENCLI_CLOSE_OWNED_TAB、do not repeat a completed site write、Bound tabs。

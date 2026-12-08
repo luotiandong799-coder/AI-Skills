@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.452.0
+version: 1.453.0
 module: KI
 modules: KI
 ---
@@ -1507,3 +1507,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★模板要能被描述，再谈打包**：可在任意 Agent 菜单点 `Share` 把现有配置转成可分享模板，也可用 `create-template` 从一段纯描述起草。判据：先写清“这个 Agent 做什么、用哪些技能/插件、按什么时间表跑”，再生成模板；描述不清的模板只是配置转储。
 - **★本地模板热装，开发回路要短**：`openclaw templates add ./my-template` 或 `+ Import` 可安装未发布的本地模板文件夹，**不需要重启 Gateway**。判据：模板开发按“改文件 → 热装 → 跑一个样例 → 再改”循环，不要每次重启宿主。
 - **提升层**：可复用 Skill（Agent 模板的四类打包/三类排除边界）/ 工作流（描述→模板→热装→验证）。触发词：Agent Template、instructions/skills/plugins/schedules、不复制 chats/memory/credentials、create-template、Share、templates add、热装、干净起点。
+## r1179C-1 · 把网站变成可复用 CLI：五段适配器生产线 + 按站点持久化 recon 记忆（来源：github.com/jackwener/OpenCLI `README.md`，SHA `1563dc47acdd609c7e6f72789e7535e7cd7b3be9`，2026-12-08 r1179C 本轮经 GitHub 连接器实拉；逐串命中 `Recon the site and pick a pattern (SPA / SSR / JSONP / Token / Streaming)` / `Discover the right endpoint — network inspection, initial state, bundle search, token trace, or interceptor fallback` / `Pick auth — PUBLIC / COOKIE / INTERCEPT / UI / LOCAL` / `Decode response fields and design output columns` / `Site knowledge persists to ~/.opencli/sites/<site>/ so the next adapter for the same site starts from context`）
+
+- **★适配器不是"打开网页抄接口"，而是一条五段生产线**：① **Recon** 站点并判定模式（`SPA` / `SSR` / `JSONP` / `Token` / `Streaming`）；② **Discover** 端点（网络抓包、初始状态、bundle 搜索、token 追踪、拦截器兜底）；③ **Pick auth**（`PUBLIC` / `COOKIE` / `INTERCEPT` / `UI` / `LOCAL`）；④ **Decode** 响应字段并设计输出列；⑤ 用 `recon analyze <url>` → `recon init <site>/<name>` → 写适配器 → `recon verify <site>/<name>` 验证。判据：**先定模式再找端点，顺序反了会一直在错误层排查**——SPA 的页面 HTML 没有数据，SSR 才从初始状态拿，JSONP 要看回调，Streaming 要按事件流读。
+- **★模式决定端点发现方法，不是五选一碰运气**：`SPA` 通常要**网络抓包**看 XHR/fetch；`SSR` 先看**页面初始状态**（`__NEXT_DATA__`、`window.__INITIAL_STATE__` 这类）；`JSONP` 找**回调函数名**与脚本参数；`Token` 要**追 token 的来源与刷新点**；`Streaming` 直接读 **SSE / chunked 事件流**。判据：**"页面里搜不到数据"不等于"没有接口"**——先判模式，再决定去 HTML、初始状态、bundle 还是网络层找；抓错层就会得出"这个站不能自动化"的错误结论。
+- **★认证是五条路径，不是默认"拿 Cookie"**：`PUBLIC` 用于无登录公开数据；`COOKIE` 复用浏览器现有会话；`INTERCEPT` 从真实请求里截 token；`UI` 驱动登录流程；`LOCAL` 读本机凭据文件（如本地客户端的登录态）。判据：**按"最少权限、最少脆性"选**——能公开就公开，能复用会话就不要重新登录，能截短期 token 就不要存长期密码；`UI` 是最后手段，`LOCAL` 只适用于本机已有凭据的场景。
+- **★站点知识要按站点落盘，下一个适配器从上下文起步**：recon 结果持久化到 `~/.opencli/sites/<site>/`，同一站点的下一个命令/适配器**不用从零再 recon 一遍**。判据：**把"这个站的模式、端点、认证、字段映射"当成可复用资产**，不是一次性草稿；换人/换会话/隔天再做同站，先读站点知识，再决定要不要重新抓包。
+- **★验证是独立命令，不是"我看它能跑"**：写完后跑 `opencli adapter test` / `recon verify`，把"能取到数据"与"输出列符合契约"分开验。判据：**适配器的交付物是稳定接口，不是一次成功截图**——至少要验正常路径、空结果、认证失效三种；只跑一次成功路径等于没验。
+- **与既有条目的边界**：仓库已有"技能脚本沉淀、产物自带说明、可重跑"等通用条目，但无**站点模式五分、端点发现五法、认证五路径、按站点 recon 持久化、adapter test 验收**；本条独有增量 >70%。
+- **提升层**：工作流（五段生产线与验证次序）/ 工具（模式判定、端点发现、认证路径）/ 可复用 Skill（"站点知识按站点落盘"）。触发词：adapter author、Recon、SPA/SSR/JSONP/Token/Streaming、network inspection、initial state、bundle search、token trace、interceptor fallback、PUBLIC/COOKIE/INTERCEPT/UI/LOCAL、decode fields、recon verify、adapter test、~/.opencli/sites。
