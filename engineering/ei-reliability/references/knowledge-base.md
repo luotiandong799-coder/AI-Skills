@@ -1175,3 +1175,19 @@
 - **批的可见性是“按引用裁剪”的闭包**：平台扫描批 body 实际引用了哪些步骤输出，只把这些传过去；批**不能引用外层循环当前迭代的值**（该值作用域在迭代内，无法跨运行）。→ 判据：**批前先把所需值落到批上方步骤或外部存储**；不要在批内引用 `loop.item`。
 - **批不在主运行列表里，日志按各自最后写入计时**：批只能从父运行进入；批日志保留期从该批自己的最后写入起算，可能比父运行先过期（通常差几分钟，批内审批可拉到几天），过期后显示 `Logs no longer available`。
 - **上游大输出有独立保留时钟，恢复运行不会续期**：大步骤输出写入时开始计时，父流程暂停再恢复也不延长；批读到过期值会以 `file not found` 失败。→ 判据：**大 payload 外置到有明确 TTL 的存储**，批按引用取；不要把它当“流程内永久变量”。**提升层**：工作流（数据闭包与保留）/ 工具（日志/存储）。
+
+## r1176C-1 · 发布版本是不可变快照：改已发布版只会生成新草稿，线上继续跑旧版（来源：activepieces.com/docs `flows/versioning.md` 1,680B，2026-12-08 r1176C 本轮重拉；逐串命中 `published version will be locked and uneditable` / `will create a new draft if there is none and copy the published version` / `live flow keeps running its published version` / `Use as Draft` / `this cannot be undone`）
+
+- **草稿与线上是两条时间线**：发布后的版本锁定不可编辑；再次编辑会新建草稿并从已发布版复制；线上始终跑已发布版，直到你再次 publish。→ 判据：**改流程不会即时影响线上**；要生效必须显式发布。
+- **回滚是“把旧版变成草稿”，不是直接切线上**：`Use as Draft` 会用旧版覆盖当前草稿，且不可撤销；随后仍需 publish 才上线。→ 判据：**回滚前先确认当前草稿有没有未发布改动**，覆盖即丢失；线上不受影响是安全垫。**提升层**：工作流（发布/回滚流程）/ 工具（版本面板）。
+
+## r1176C-2 · 重试有两种语义：从失败步骤续跑（保留前序输出、跑旧版本）vs 用最新版本全量重跑（来源：activepieces.com/docs `flows/debugging-runs.md` 2,953B，2026-12-08 r1176C 本轮重拉；逐串命中 `From failed step` / `steps before it keep their output and do not run again` / `runs on the flow version that the run started on` / `On latest version` / `Every step runs again` / `A run older than the execution data retention`）
+
+- **`From failed step`**：同一次运行从失败步骤继续，前序步骤输出保留且不重跑；**固定在运行启动时的流程版本**，之后改流程不生效。适合“外部原因已修好”（连接过期、服务宕机、数据修正）。
+- **`On latest version`**：用同一份触发数据**新起一次运行**，跑最新已发布版本，每一步全部重跑。适合“流程本身已修好”，且必须先发布修复。
+- **限制**：续跑只对失败运行可见；需要编辑运行权限；超过执行数据保留期的运行不能重试；支持在 Runs 表里批量重试。→ 判据：**先定位原因在流程内还是流程外**——流程内改完走 latest，流程外修完走 failed step；改完代码却点 failed step 会白改。**提升层**：工作流（故障恢复）/ 工具（重试入口）。
+
+## r1176C-3 · 错误策略要选“保长度”还是“保干净”：迭代节点 `continue-on-error` 补 null，`remove-abnormal-output` 缩短数组（来源：docs.dify.ai `zh/cloud/use-dify/build/predefined-error-handling-logic.md` 4,059B + `nodes/human-input.md` 8,525B，2026-12-08 r1176C 本轮重拉；逐串命中 `整个工作流停止` / `默认值必须与节点的输出类型匹配` / `触发一个单独的流程来处理错误` / `循环节点` / `总是在任何子节点失败时立即停止` / `continue-on-error` / `remove-abnormal-output` / `失败的项目在输出数组中返回 null` / `输出数组仅包含成功的结果`）
+
+- **单节点三选一**：`无`（默认，整条工作流停止并抛原始错误，适合测试/不可跳过步骤）；`默认值`（类型必须与输出匹配，失败也继续，适合限流时给用户兜底话术）；`失败分支`（走独立错误路径：通知、备用服务、记录）。`error_type` / `error_message` 可用于分支判断。
+- **循环 vs 迭代不是同一套容错**：`循环节点`任何子节点失败都**立即整体停止**；`迭代节点`才可选 `terminated`（默认，遇错即停）、`continue-on-error`（跳过失败项继续，失败位置在输出数组里补 `null`，**长度与输入对齐**）、`remove-abnormal-output`（继续但从结果中剔除失败项，**数组变短**）。→ 判据：**下游按位置索引对齐就用 continue-on-error；只关心成功结果、能接受长度变化才用 remove-abnormal-output**。**提升层**：工作流（容错策略）/ 模型（错误语义）。
