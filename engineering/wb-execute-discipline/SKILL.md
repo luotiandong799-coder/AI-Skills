@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.465.0
+version: 1.466.0
 agent_created: true
 module: EI
 modules: EI
@@ -727,4 +727,24 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★1,024 个连续尾随空白是退化输出熔断**：流式工具调用的参数累计 **1,024 个连续尾随空白字符**时提前停止（所有 provider）；限的是空白连续段，不是总参数大小；字符串里的换行/制表符会转义、不计入。前面工具已 settle 且尚未形成/投递答案时，可用记录结果在同模型重试一次；**绝不执行不完整调用、不重发已完成工具动作**；禁用 provider retries 同时禁用该续接。重试不可用或再次退化→`degenerate_output` 终态并提示早前动作可能已完成；不换 fallback；子代理/任务向父报失败；watchdog 恢复标 `session_watchdog`。判据：**"输出在打转"要早停**，别等它把整段预算烧完。
 - **★输出 token 上限打断工具调用也可续，但只有一次且不占 90 秒窗口**：嵌入运行时在生成工具调用时触顶，可在 admitted 工具 settle 后**同模型同账号**继续，保留已完成动作、绝不执行部分参数；共用重试计数与既有超时，但**不占 90 秒故障窗口**（生成完整响应可能更久）；单独的 one-continuation 限制覆盖整个 run、**不被成功响应重置**；取消、待审批、活跃异步工作、有意终止仍阻止。判据：**"触顶"不是"失败"**，但要区分它与限流窗口，别把长生成算进 90 秒。
 - **与既有条目的边界**：仓库已有一般性重试/退避/失败攻坚与 steer 队列；本条新增的是**per-request/当前步单位、3 次通道信封与抖动、16/2/8 三套模型预算、成功响应才清零、恢复不越过停止、空 body 4xx、工具全落定前置、流式断流分类、1,024 空白熔断、触顶单次续接**，重叠约 30%，独有增量 >70%。
-- **提升层**：工作流（重试边界与恢复前置）/ 工具（provider 计时与流式解析）/ 可复用 Skill（"按请求、按当前步、按已记录结果"的重试模板）。触发词：per HTTP request、current step only、3 attempts、10% jitter、16 total attempts、2 retries 15 seconds、8 retries 90 seconds、completed successful response resets、replay-safe fallback、bodyless 400 422、1,024 trailing whitespace、degenerate_output、one-continuation。
+- **提升层**：工作流（重试边界与恢复前置）/ 工具（provider 计时与流式解析）/ 可复用 Skill（"按请求、按当前步、按已记录结果"的重试模板）。触发词：per HTTP request、current step only、3 attempts、10% jitter、16 total attempts、2 retries 15 seconds、8 retries 90 seconds、completed successful response resets、replay-safe fallback、bodyless 400 422、1,024 trailing whitespace、degenerate_output、one-continuation。## r1184A-1 · 工具重复守卫是“3 次告警、20 次阻断”，不是 20 次才第一次提示（修正 r980A 阈值）（来源：docs.openclaw.ai `tools/loop-detection`，2026-12-08 r1184A 本轮 curl 200 实拉全文；逐串命中 `3rd identical call in a row` / `20th identical call in a row` / `It never compares results` / `A different call resets the count` / `A call to an unavailable tool counts by name only` / `repeatable: { actions: [...] }` / `tool.loop`）
+
+- **★比较面只有“紧邻上一次调用”的工具名 + 规范化参数，结果从不参与**：守卫把每次调用与**紧邻上一次**比较，只比**工具名与规范化参数（键序无关）**；**从不比较结果**，所以**重复失败与重复成功计数完全一样**。判据：**“上次失败了这次总该算不同”是错的**——失败不是免计数理由；要改的是参数或做法，不是重试次数。
+- **★第 3 次就介入，第 20 次才硬停**：**连续第 3 次相同调用仍执行**，但结果附一条系统注记，**点名工具并要求模型改变做法**；**第 20 次**只屏蔽该批中匹配的调用，**若全部被屏蔽则以 `tool_repeat_limit: OpenClaw stopped this turn: the model called <tool> with the same arguments 20 times in a row. Send a new message to continue.` 结束本轮**。**不同调用重置计数，新用户输入也重置**；**调用不可用工具只按工具名计数**——换参数照样会走到注记与停止。判据：**“20 次才第一次提醒”是旧记录的误读**；第 3 次的注记才是唯一低成本纠偏点，忽略它等于把剩下 17 次预算继续烧在同一路径上。
+- **★`repeatable` 是设计性轮询的唯一豁免，必须按“工具 + action”精确声明**：豁免名单是 `wait (Code Mode)`、`process` 的 `poll/log/list`、`agents_wait`、`sessions_yield`、`subagents ... list`、`computer` 的 `screenshot/wait`；插件可声明 `repeatable: true`，或用 `repeatable: { actions: [...] }` **只豁免列出的 action**。判据：**给一个会轮询的工具整体开 `true`，会把它的写操作也一起放过**；豁免范围要窄到 action。
+- **★worker 轮次同守卫，per-agent 可覆盖全局；旧阈值键已退役**：cloud/node worker 的所有工具跑同一守卫并跟随 `tools.loopDetection.enabled`；`agents.entries.*.tools.loopDetection` 覆盖全局。旧键 `warningThreshold` / `criticalThreshold` / `detectors` / `postCompactionGuard` 已退役，`openclaw doctor --fix` 会删除它们。判据：**“我配了 warningThreshold 却没生效”不是 bug，是键已经不存在**。
+- **可观测性两条**：每次注记/停止都写 `tool loop:` 诊断行与 `tool.loop` 诊断事件，`detector=tool_repeat`，注记 `action=warn`、停止 `action=block`。判据：**排障先看事件里的 action**，不要只看模型回复像不像在打转。
+- **与 r980A 的边界**：已有条只写“连续 20 次后先提示后终止”，本条修正为 **3 次 warn / 20 次 block**，并补齐精确 `repeatable` 豁免、worker 覆盖与 `tool.loop` 事件；重叠约 35%，独有增量 >65%。
+- **提升层**：工具（守卫阈值与豁免声明）/ 工作流（第 3 次注记即换路径）/ 可复用 Skill（“重复成功与重复失败同权计数”）。触发词：loop-detection、3rd identical call、20th identical call、tool_repeat_limit、repeatable actions、tool.loop、warningThreshold retired、doctor --fix。
+
+## r1184A-2 · `requiredAction` 是“等人做只有人能做的步骤”，回答不是认证，未解决也不是成功（来源：docs.openclaw.ai `tools/ask-user`，2026-12-08 r1184A 本轮 curl 200 实拉全文；逐串命中 `requiredAction waits for a necessary human-only step` / `status: "ready_to_verify"` / `The answer is not proof of authentication, permission, or successful completion` / `status: "action_unresolved"` / `process-local question lifecycle` / `not a durable recovery ledger` / `Manual steps do not accept free-text answers`）
+
+- **★问决策用 `ask_user`，等人做步骤用 `requiredAction`，两者不能混**：`ask_user` 只用于**真正属于用户的决策**，不做例行确认、不问能从请求/代码/合理默认推导的信息；`requiredAction` 只用于**观察到的人类专属步骤**（如浏览器登录）。工具只在 primary session（含 `sessions_spawn` 的 visible 会话）且 surface 支持问题输入时可用；hidden subagent、ACP、其他 non-primary 不提供，显式 tool denial 优先；无输入面的渠道改普通文本提问。判据：**把“请登录”写成选择题，是在用决策界面伪装阻塞**。
+- **★面板只放三样：简短阻塞、实际人工动作、可选链接；背景放普通助手消息**：`reason` 只写**简短观察到的阻塞**，`instructions` 只写**实际的人工动作**，`url` 必须是验证过的 HTTP(S) 且**不得内嵌凭据**；背景与详细步骤在调用前用普通 assistant 消息讲清。判据：**把排查过程塞进 `reason`，会让人看不到到底要他做什么**。
+- **★`ready_to_verify` 只表示“可以重查”，不表示“已经好了”**：用户点“Ready to recheck”后返回 `status:"ready_to_verify"`，agent**必须通过原目标所属工具重新观察**；OpenClaw runtime 会在继续前**刷新工具目录**，让完成的登录可能把工具变得可用。**回答不是认证、权限或成功的证明，也不授予任何额外权限**；只有**前置条件真的满足**才从会话已记录进度继续，**不重复已完成或结果不确定的副作用**。判据：**“他说登录了”≠“工具能用了”**——必须重查；也**不能借这一步顺手重跑已成功的写操作**。
+- **★`action_unresolved` 要按 nextAction 分叉：Stop 结束、Skip/过期只阻塞依赖工作**：`Stop (declined)` **结束任务**；`Skip (cancelled)` 或 `expired` **让依赖工作保持阻塞，但允许独立工作继续**；**新 composer 消息替换请求但不满足该步骤**；**不要重复交接**；**manual step 不接受自由文本答案**。判据：**“他发了条新消息”不等于“这一步做了”**；也不要把 Skip 当成完成。
+- **★等待归原 run、生命周期是进程内的，不是持久恢复账本**：等待归属原 run，保留取消与当前权限检查；用**进程内 question 生命周期**，**不是 durable recovery ledger**——**Gateway 重启或被中止/替换的 run 不会把未解决步骤变成成功**。复用已有审批/原生权限卡；**错误拒绝要在原门修**；工具**不夺取浏览器/桌面控制权**。判据：**重启后“看起来没待办了”= 丢账，不是完成**。
+- **不该造的门**：**不要为已授权的用户编造审批或人工前置**；Goal 不活跃只停止自动追求，不停止当前用户请求的 turn；**不要在 ask_user 里等 Goal Resume 或任何需要空闲会话的原生控制**——需要就说明并结束当前 turn 让用户去操作。
+- **与既有 ask_user 条目的边界**：已有条只覆盖“问什么 / 可用面 / 凭据走 secrets / Other 由系统提供”；本条新增 **`requiredAction` 三字段写法、`ready_to_verify` 重查语义、`action_unresolved` 三分支、进程内非持久账本、回答不等于认证**，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流（人工步骤交接与重查）/ 工具（question 生命周期与工具目录刷新）/ 可复用 Skill（“回答≠认证，未解决≠成功”）。触发词：requiredAction、human-only step、ready_to_verify、action_unresolved、process-local lifecycle、durable recovery ledger、Manual steps no free-text、Goal Resume。
+
