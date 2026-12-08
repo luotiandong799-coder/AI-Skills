@@ -1128,3 +1128,12 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 - `resolve` 的三态是 `allow-once` / `allow-always` / `deny`。
 - 可复用规则：审批系统要区分“请求意图 / 主机真相 / 有效合成”，并把“不确定”当作独立状态处理——不回退、不重放、先取证再动作。
 
+
+## r1174A-3 · 环境注入的密钥一律降级为 Credential：只进名字和值，作用域配置不许随环境带进来（来源：Langflow 官方《Global Variables》`https://docs.langflow.org/configuration-global-variables`，2026-12-08 r1174A 一手实拉 67,989B；逐串命中 `Only the Name and Value are taken` / `assigned the Credential type` / `credential_ prefix`）
+
+- **要解决什么**：把 API Key 从环境变量导入可视化编排器时，密钥以普通变量身份出现，在编辑器里明文可见，还能被顺手扩大作用域。
+- **★做法**：`LANGFLOW_VARIABLES_TO_GET_FROM_ENVIRONMENT` 支持逗号串或 JSON 列表，**只写变量名**，值由运行环境提供；命令行变量覆盖 `.env` 同名项。环境导入的全局变量**只取 Name 与 Value**，类型强制为 **Credential**、编辑器内掩码；`Apply To Fields` 等附加配置不会被带入，要进 Settings 手工补。
+- **存储**：数据库全局变量默认**加密**存放在 `langflow.db`；K8s 模式可改为每用户一个 **Opaque Secret**（以用户 UUID 命名），凭据键加 `credential_` 前缀，需自建 ServiceAccount / Role / RoleBinding。
+- **判据**：密钥的"来源"决定类型与可见性——环境来的必须不可见、不可扩作用域；把环境变量当普通配置导入，等于让密钥以明文进编辑器和导出。
+- **提升层**：工具（秘密注入与存储）/ 工作流（环境与配置分层）。
+- **判非**：仓库已有 SecretRef / 密钥不落盘等条，本条补"导入即降级 + 附加配置不带入 + 每人独立 Secret 命名"，重叠 <50%。

@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.194.0
+version: 1.195.0
 module: VI
 modules: VI
 ---
@@ -588,3 +588,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★三指标**：`Top-1 tool accuracy`（选对没）、`Argument validity`（参数过不过 schema）、`Confusion pairs`（错选成了谁）。前两个给体检分，第三个给**改进清单**——如果 `search_documents` 偷走了 8 次本该给 `find_customer_by_email` 的调用，要改的就是那一条描述的具体句子。
 - **★跑法**：只跑首轮工具选择、不必真执行，成本极低；每次"加工具 / 改描述"都重跑，与 PR 绑死，跌破 92% 直接 fail build。
 - **★判据**：没有这份 eval，"工具描述写得好不好"只能靠感觉；有了混淆矩阵，优化对象从"整体提示词"缩小到"某一对工具的边界句"。**提升层**：工作流（CI 门禁）/ 可复用 Skill（评测集构造）。
+
+## r1174A-1 · 轻评测是「一行一跑」的数据集回路，不是打分系统（来源：n8n 官方《Run quick evaluations》`https://docs.n8n.io/build/integrate-ai/test-and-improve-ai-workflows/run-quick-evaluations`，2026-12-08 r1174A 一手实拉 554,936B；逐串命中 `Evaluate all` / `Max rows to process` / `Set outputs`）
+
+- **要解决什么**：草稿期没有回归样例，改一句提示词只能凭感觉；一上来搭指标系统又太重。
+- **★做法**：数据集三列——输入、可选期望输出、实际输出（留空）；Evaluation Trigger 每次只输出**一行**；`Evaluate all` 按行**顺序**跑 N 次工作流；**接线阶段把 Max rows to process 设 1，或只点 Execute node**，避免误跑全量；有多个触发器必须先把分支 Merge；末端 `Set outputs` 把实际输出写回对应列。
+- **判据**：样例还只是"一两个"时，目测就够，别上打分；涨到"一把"以后再转 metric-based。数据集必须能被工作流**写回**，只读用例表不构成评测回路。
+- **提升层**：工作流（评测回路）/ 可复用 Skill（回归集结构）。
+- **判非**：仓库 r1154C 已立"轻评测/指标评测两段"，本条只补可执行接线契约（一行一跑、接线期限流、多触发合并、写回列），重叠 <60%。

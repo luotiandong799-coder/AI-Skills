@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.3.0
+version: 1.4.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -91,3 +91,15 @@ version: 1.3.0
 
 **提升层**：工作流（保留策略与验收口径）/ 工具（VACUUM、存储后端盘点）。
 **判非**：仓库已有"可再生逐文件证明"（r1103B）与"删除同事务存档"（r981B），本条只补"平台剪枝的物理/逻辑差、免疫记录、两把尺"三层，重叠 <50%。
+
+## r1174A-2 · 备份的可信度来自「单一根清单 + 逐条载荷验证 + 拒绝覆盖」，不是文件存在（来源：OpenClaw 官方《Backup》`https://docs.openclaw.ai/cli/backup`，2026-12-08 r1174A 一手实拉 420,339B；逐串命中 `exactly one root manifest` / `Existing archive files are never overwritten` / `changes ... during capture fail creation`）
+
+- **要解决什么**：备份脚本跑完、文件也在，就以为能还原；实际可能缺载荷、被路径穿越、或抓到一半变动中的配置。
+- **★做法**：归档在 Gateway 服务中创建，覆盖 state/config/auth/credentials/sessions，工作区可选；`--dry-run --json` 先预演、`--verify` 建后即验、`--only-config` / `--no-include-workspace` 收窄范围。
+- **★`verify` 四道门**：归档里**恰好一个**根 manifest；拒绝路径穿越式条目与不安全符号链接；manifest 声明的**每一项载荷都存在**；哈希校验通过。
+- **防自吞与防覆盖**：输出路径落在源 state/workspace 树内**直接拒绝**；已有归档文件**绝不覆盖**。
+- **抓取一致性**：配置保留作者字节、注释、环境占位符，但**不写入已解析密钥**；符号链接配置保留链接并单独抓解析目标与 `$include`；`$include` 图解析不了、抓取期间文件变动、别名无法安全表示——**直接失败**，不产出半份备份。
+- **检查点不等于灾备**：`local-companion` 重启检查点可回滚本地文件，但 **PostgreSQL 行不回滚**；restore 时该 profile 必须在解包前校验，并拒绝普通归档。
+- **判据**：验收看"能否独立还原出清单里每一项且哈希一致"，不看 tar.gz 大小；"文件在"不等于"数据在"（与 r953A-4 的 WAL-aware 互补）。
+- **提升层**：工具（归档格式 / verify）/ 工作流（备份验收门）。
+- **判非**：已有 r953A-4 讲 WAL 与离线还原，本条补归档结构、拒绝策略、抓取一致性、检查点≠灾备，重叠 <50%。
