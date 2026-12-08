@@ -26262,3 +26262,16 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - Classic 知识库不计数的动作：Chatbot、Text Generator、legacy Agent 应用的搜索；Notion/网站同步等由平台侧发起的写入。
 - 用法：排批量导入或循环检索前，按「最坏分支 = 循环项数 × 每轮 1 次节点运行」先算峰值，再决定分批或降并发；只读核对 golden question 时不要打开编辑器。服务端若有多个应用共用同一 workspace，需把它们的检索叠加后再估。
 
+
+## r1173C-1 多知识库检索节点的输入上限与失败即停
+
+来源：docs.dify.ai `cloud/use-dify/nodes/knowledge-retrieval-v2`（Agent Knowledge Retrieval，beta，2026-12-08 实拉）。
+
+- 查询文本上限 **16,000 字符**；查询图最多 **4 张**、单张 ≤10MB、合计 ≤32MB，超限或非图片文件会让节点**失败**（不是降级跳过）。Chatflow 里应把 File Upload 限制为仅图片、每条消息 ≤4 张。
+- 纯图片检索要求**每一个**被选中的知识库都配置了视觉能力的 embedding 或 reasoning 模型；否则节点失败且不返回结果。
+- 单节点最多选 **10 个知识库**；每次查询会检索全部所选库并合并结果。
+- **任一**所选知识库检索失败，节点**不返回部分结果**，当前运行停止——这是明确的 fail-closed，不做“能查到几个算几个”。
+- rerank 模型、Top K、score threshold 作用于**合并后的结果**；纯图片检索**不做 rerank**。Research 模式只返回命中的 chunk，不生成答案。
+- 可用 metadata 条件把检索限定到部分文档（典型场景：一个库服务多个应用，各应用只答自己那部分）。
+- 用法：设计多库检索时先算“10 库 × 单库失败概率”的可用性，接受 fail-closed 就必须配重试或前置健康检查；图片查询先在入口卡住大小与格式，别让节点在运行中炸掉。
+
