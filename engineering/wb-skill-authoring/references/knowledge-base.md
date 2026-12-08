@@ -6945,3 +6945,20 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **“装了插件”默认没有 hooks，也未必注册 MCP**：表里写明 `Hooks installed: No`；`MCP server registered: Only if ruflo-core is installed (it ships its own .mcp.json) — most other plugins don't`。判据：**能力清单要按“实际注册了什么”核，不按“装了什么包”核**——用户说“装了但没生效”，先查 hooks/MCP 是否真的注册。
 - **选安装面按目的，不按方便**：插件路径适合“试单个插件的命令、不承诺全量落地”；CLI 路径适合“生产用、按文档全能力”。判据：**试用装与生产装必须分开说清**——把零文件插件当完整安装，会在需要 hooks/记忆/MCP 时发现一半能力不存在。
 - **提升层**：工具（安装面与注册面）/ 工作流（试用→生产的升级路径）/ 可复用 Skill（“装包≠注册；零文件≠全能力”）。
+
+## r1191A-1 · 六拍课节骨架与“每节必交付”的产物形态选择（来源：raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/README.md 123,617B，2026-12-09 r1191A curl 200 实拉全文；逐串命中 `Every lesson follows six beats` / `MOTTO` / `one-line core idea` / `PROBLEM` / `concrete pain` / `CONCEPT` / `diagrams & intuition` / `BUILD IT` / `raw math, no frameworks` / `USE IT` / `same thing in PyTorch / sklearn` / `SHIP IT` / `prompt · skill · agent · MCP` / `Every lesson ships something` / `a reusable tool you can install or paste into your daily workflow`）
+
+- **原文骨架**：`MOTTO（one-line core idea）→ PROBLEM（concrete pain）→ CONCEPT（diagrams & intuition）→ BUILD IT（raw math, no frameworks）→ USE IT（same thing in PyTorch / sklearn）→ SHIP IT（prompt · skill · agent · MCP）`；并写明 `The Build It / Use It split is the spine — you implement the algorithm from scratch first, then run the same thing through the production library.`
+- **目录契约**：`phases/<NN>-<phase-name>/<NN>-<lesson-name>/` 下固定 `code/`（runnable implementations）、`docs/en.md`（lesson narrative）、`outputs/`（prompts, skills, agents, or MCP servers this lesson produces）。
+- **判据**：① 六拍是认知顺序，不是排版：先压一句话，再给痛点，再建直觉，再裸写，再调库，最后交付。② 没有 `outputs/` 的课节只是阅读材料，不是学习单元。③ 同一知识四种封装按使用面选：窄任务 prompt、通用 agent skill、自治循环 agent、跨客户端工具 MCP。
+- **边界**：仓库已有“模板字面起点/产物自带说明/可重跑/workflow 四块结构”，本条新增六拍顺序、三目录、四形态选择判据；重叠约 25%，独有增量 >70%。
+- **提升层**：可复用 Skill（教程/课节骨架）/ 工作流（概念→可装产物生产线）。触发词：six beats、MOTTO、PROBLEM、CONCEPT、BUILD IT、USE IT、SHIP IT、every lesson ships something、code/docs/outputs。
+
+## r1191A-2 · 批量装技能的防覆盖契约：默认列全冲突并退出 1，dry-run 预览，manifest 记账（来源：同上 README `Install lesson artifacts` 段，2026-12-09 r1191A 实拉；逐串命中 `By default the script refuses to overwrite an existing destination and exits with code 1 after listing every colliding path` / `Use --dry-run to preview collisions or --force to overwrite` / `Every non-dry-run run writes a manifest.json in the target with the full inventory grouped by type and phase` / `--layout skills` / `--layout by-phase` / `--layout flat`）
+
+- **默认态**：`refuses to overwrite an existing destination and exits with code 1 after listing every colliding path`——列全所有冲突路径后退出 1，不是撞第一个就停，也不是静默跳过。
+- **双闸**：`--dry-run` 只预览冲突、不写盘；`--force` 才覆盖。判据：先给冲突清单，再决定覆盖范围。
+- **记账**：`Every non-dry-run run writes a manifest.json in the target with the full inventory grouped by type and phase.` 判据：批量产物必须可审计、可卸载、可重装；无清单就无法判断新旧。
+- **布局**：`skills` = `<target>/<name>/SKILL.md`（嵌套约定）；`by-phase` = `<target>/phase-NN/<name>.md`；`flat` = `<target>/<name>.md`。判据：布局是宿主发现协议的一部分，路径不对则文件在但技能不被发现。
+- **边界**：已有安装前审查/接线/同名优先级/2 MiB 上限；本条新增默认防覆盖、全冲突列表+退出码、dry-run/force 双闸、manifest、三布局；重叠约 30%，独有增量 >65%。
+- **提升层**：工具（批量安装器契约）/ 工作流（预检→覆盖→清单）/ 可复用 Skill（“装”默认不改写既有件）。触发词：refuses to overwrite、colliding path、exit code 1、dry-run、force、manifest.json、by-phase、flat、install_skills。

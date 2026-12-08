@@ -6368,3 +6368,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **不得作弊（逐字）**：`Never edit the kit's files or hide anything from the checker. A FAIL you judge false is waived in .taste-skill/waivers.json with its reason, never fixed by gaming the check`；另有 `Deleting or editing the kit's own files (assets/, scripts/) to clear a check: a check that flags a kit file is reported, and the page is checked again after any change.`
 - **Stop 钩子（逐字）**：`in Claude Code it also runs when you finish; a stop before your first gate run is no round`（即"没武装过就停"不算一轮，不消耗三轮预算）。
 - **判据**：① 判据先于产物；② 六态穷尽，ERROR/OFF 不算通过；③ 三轮封顶；④ 用户叫停记原话并列表 open FAIL；⑤ 误报走四要素豁免，不改检查器。
+
+## r1191A-3 · 示例代码三级冒烟：语法默认、执行 10 秒超时、`# requires:` 依赖跳过记 `needs <deps>`（来源：raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/README.md 123,617B，2026-12-09 r1191A curl 200 实拉；逐串命中 `byte-compiles every .py file` / `Default mode is syntax-check only — no execution, no API keys, no heavy ML deps required` / `--execute` / `10-second timeout per lesson` / `# requires: pkg1, pkg2` / `skipped with reason needs <deps>` / `--strict` / `exit 1 if any lesson fails`）
+
+- **档 1 语法**：`scripts/lesson_run.py byte-compiles every .py file under each lesson's code/ directory. Default mode is syntax-check only — no execution, no API keys, no heavy ML deps required.` 挡住坏缩进、坏 f-string、误编辑。
+- **档 2 执行**：`--execute` 跑每节 `code/main.py`（或第一个 `.py`），`10-second timeout per lesson`；入口首行 `# requires: pkg1, pkg2` 列非标准库依赖的，`skipped with reason needs <deps>`。判据：跳过必须带可审计原因，不能记成成功或失败。
+- **档 3 阻断**：`--strict` 任一失败 `exit 1`；默认档只报告。判据：报告与阻断分开，本地巡检用报告，合并前用 strict。
+- **边界**：已有语法闸门/非零≠检出/到达标记/禁副作用；本条新增三级分档、10 秒单件超时、声明式依赖跳过与原因、仅标准库 Python 3.10+；重叠约 35%，独有增量 >60%。
+- **提升层**：工具（批量冒烟脚本）/ 工作流（廉价→执行→阻断）/ 可复用 Skill（“跳过要带依赖原因”）。触发词：byte-compile、syntax-check only、--execute、10-second timeout、# requires:、needs <deps>、--strict。

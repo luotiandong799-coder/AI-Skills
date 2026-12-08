@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.455.0
+version: 1.456.0
 module: KI
 modules: KI
 ---
@@ -1531,3 +1531,20 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **“装了插件”默认没有 hooks，也未必注册 MCP**：`Hooks installed: No`；`MCP server registered: Only if ruflo-core is installed — most other plugins don't`。判据：**能力清单按“实际注册了什么”核，不按“装了什么包”核**。
 - **选面按目的**：插件路径试单个命令、不承诺全量；CLI 路径生产用、全能力。判据：**零文件插件不是完整安装**——需要 hooks/记忆/MCP 时会发现一半能力不存在。
 - 提升层：工具（安装面/注册面）/ 工作流（试用→生产升级路径）/ 可复用 Skill（“装包≠注册；零文件≠全能力”）。
+
+## r1191A-1 · 六拍课节骨架：Motto → Problem → Concept → Build It → Use It → Ship It，每节必须交付一个可装可贴的产物（来源：GitHub `rohitg00/ai-engineering-from-scratch` README 123,617B，2026-12-09 r1191A 独立实拉；逐串命中 `Every lesson follows six beats` / `MOTTO` / `one-line core idea` / `PROBLEM` / `concrete pain` / `CONCEPT` / `diagrams & intuition` / `BUILD IT` / `raw math, no frameworks` / `USE IT` / `same thing in PyTorch / sklearn` / `SHIP IT` / `prompt · skill · agent · MCP` / `Every lesson ships something` / `a reusable tool you can install or paste into your daily workflow`）
+
+- **★六拍不是目录模板，是认知顺序**：先一句 `MOTTO` 把核心思想压成一行，再给 `PROBLEM` 的具体痛点，再用图与直觉讲 `CONCEPT`；然后 `BUILD IT` 只用原始数学/标准库实现一遍，`USE IT` 用生产库做同一件事，最后 `SHIP IT` 产出可复用件（prompt / skill / agent / MCP server）。判据：**先手写小版本再调库**——顺序反了，框架替你做掉的判断你永远看不见。
+- **★每节必须“交付一个东西”，不以“讲完了”收尾**：原文 `Every lesson ships something`、`a reusable tool you can install or paste into your daily workflow`；课节目录固定 `code/`（可运行实现）+ `docs/en.md`（叙述）+ `outputs/`（本节产出的 prompt/skill/agent/MCP）。判据：**学习单元的完成态是“多了一个能用的件”，不是“读过一遍”**——没有产物的课节只是阅读材料。
+- **★产物形态按使用面选，不按字数选**：窄任务给 prompt；要给任意读 `SKILL.md` 的 agent 用就给 skill；要自治循环就给 agent；要跨客户端接工具就给 MCP server。判据：**同一知识可以四种封装，选错形态会让它“存着但用不上”**。
+- **与既有条目的边界**：仓库已有“模板字面起点、产物自带说明、可重跑脚本、workflow 四块结构”；本条新增的是**六拍认知顺序、每节三目录、四种交付形态的选择判据**，重叠约 25%，独有增量 >70%。
+- **提升层**：可复用 Skill（课节/教程骨架）/ 工作流（从概念到可装产物的生产线）。触发词：six beats、MOTTO、PROBLEM、CONCEPT、BUILD IT、USE IT、SHIP IT、every lesson ships something、prompt/skill/agent/MCP、code/docs/outputs。
+
+## r1191A-2 · 批量装技能默认“不覆盖 + 列全冲突 + 退出 1”，先 dry-run 再 force，装完写 manifest 清单（来源：同上 README 的 `Install lesson artifacts` 段；逐串命中 `By default the script refuses to overwrite an existing destination and exits with code 1 after listing every colliding path` / `Use --dry-run to preview collisions or --force to overwrite` / `Every non-dry-run run writes a manifest.json in the target with the full inventory grouped by type and phase` / `--layout skills` / `--layout by-phase` / `--layout flat`）
+
+- **★默认拒绝覆盖，且把“所有冲突路径”一次列完再退 1**：不是撞到第一个就停，也不是静默跳过；原文 `refuses to overwrite an existing destination and exits with code 1 after listing every colliding path`。判据：**批量安装的默认态必须是“只读预检”**——想覆盖得显式 `--force`，不能把“装”默认成“覆盖”。
+- **★`--dry-run` 与 `--force` 是两道不同的闸**：dry-run 只预览冲突、不写盘；force 才写。判据：**先把冲突清单给用户看，再决定覆盖范围**——直接 force 等于放弃盘点机会。
+- **★非 dry-run 必须留 `manifest.json` 全量清单（按 type + phase 分组）**：装完能回答“装了什么、来自哪一期、什么类型”，不是只留下散文件。判据：**批量产物要可审计、可卸载、可重装**——没有清单，下一次安装就无法判断哪些是旧的。
+- **★落盘布局按宿主约定三选一**：`skills` = `<target>/<name>/SKILL.md`（Claude/Cursor/Codex/OpenClaw/Hermes 的嵌套约定）；`by-phase` = `<target>/phase-NN/<name>.md`；`flat` = `<target>/<name>.md`。判据：**布局是宿主发现协议的一部分**——路径不对，文件在但技能不会被发现。
+- **与既有条目的边界**：仓库已有“安装前安全审查、安装后接线、同名优先级、2 MiB 上限”；本条新增的是**批量安装的默认防覆盖、全冲突列表 + 退出码、dry-run/force 双闸、manifest 清单、三种布局**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（批量安装器契约）/ 工作流（预检→覆盖→清单）/ 可复用 Skill（“装”默认不改写既有件）。

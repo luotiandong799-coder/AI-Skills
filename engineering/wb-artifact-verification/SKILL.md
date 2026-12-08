@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.529.0
+version: 2.530.0
 agent_created: true
 module: VI
 modules: VI
@@ -528,3 +528,11 @@ modules: VI
 - **★MCP 条目不得混进“可信 quick index”：MCP 目录留在生成命名空间，裸全局、`catalog.all()` 与可信 quick-index 都不含它；只能经 `API.list("mcp")` / `API.read("mcp/<name>.d.ts")` 按需读签名**：原文 `MCP entries remain absent from bare globals, catalog.all(), and the trusted quick index`。判据：**远程/客户端元数据不可信，不能自动升格为受信声明**；否则一次上游 schema 变更就能污染提示前缀。
 - **与既有条目的边界**：仓库已有 r955A-2 的 quick-index 有界压缩、MCP `outputSchema` MUST、输出契约需 schema 等条；本条新增的是**`details` 而非渲染文本、闭合对象才启用一轮字段、半开 schema 降级只读、跑前编译/跑后校验、`gated:true` 与 call-error 分通道、伪造字段不绕过、MCP 不进可信索引**，重叠约 40%，独有增量 >55%。
 - **提升层**：工具（工具输出契约与 quick-index 准入）/ 工作流（先声明再组合、校验放在返回前）/ 可复用 Skill（“输出契约写 details；半开 schema 不算可直接用”）。
+
+## r1191A-3 · 示例代码三级冒烟：语法检查默认、执行检查带 10 秒超时、依赖课节按 `# requires:` 跳过并注明 `needs <deps>`（来源：GitHub `rohitg00/ai-engineering-from-scratch` README 123,617B，2026-12-09 r1191A 独立实拉；逐串命中 `byte-compiles every .py file` / `Default mode is syntax-check only — no execution, no API keys, no heavy ML deps required` / `--execute` / `10-second timeout per lesson` / `# requires: pkg1, pkg2` / `skipped with reason needs <deps>` / `--strict` / `exit 1 if any lesson fails`）
+
+- **★默认只做语法检查，不执行、不要 API key、不装重依赖**：`byte-compiles every .py file under each lesson's code/ directory`，默认 `syntax-check only`。判据：**批量校验的第一档必须廉价且无副作用**——语法档能在没有环境的情况下挡住坏缩进、坏 f-string、误编辑。
+- **★执行检查是第二档，必须带单件超时与依赖跳过**：`--execute` 只跑每节 `code/main.py`（或第一个 `.py`），**每节 10 秒超时**；入口文件首行 `# requires: pkg1, pkg2` 列出非标准库依赖的，**直接跳过并记 `needs <deps>`**，不伪装成通过。判据：**“跳过”要带原因，且原因可审计**——把缺依赖记成失败或记成成功都是错的。
+- **★第三档是严格门：`--strict` 任一课节失败即退出 1**：默认档只报告，strict 才阻断 CI。判据：**报告与阻断分开**——本地巡检用报告档，合并前用 strict 档。
+- **与既有条目的边界**：仓库已有“语法闸门、非零退出不等于检出、打到达标记、验证通道禁副作用”；本条新增的是**三级分档（语法/执行/strict）、10 秒单件超时、`# requires:` 声明式跳过 + `needs <deps>` 原因、仅标准库 Python 3.10+**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（批量代码冒烟脚本）/ 工作流（廉价档→执行档→阻断档）/ 可复用 Skill（“跳过要带依赖原因”）。触发词：byte-compile、syntax-check only、--execute、10-second timeout、# requires:、needs <deps>、--strict、lesson smoke check。
