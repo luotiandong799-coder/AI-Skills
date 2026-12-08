@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.469.0
+version: 1.470.0
 agent_created: true
 module: EI
 modules: EI
@@ -757,6 +757,26 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★计费按调用计，沙箱省事不等于省钱**：xAI 收 **$5 / 1,000 tool calls**，另加模型输入输出 token。判据：**批量小算术不要一次次打远端**；能一次任务算完就一次，能本地算就用本地。
 - **与既有条目的边界**：仓库已有 `group:runtime` 含 `code_execution`、动态工具超时层级、以及“代码执行默认容器隔离”的通用条；本条新增的是**远端沙箱的能力边界、单参数任务契约、三道可用性门、结构化缺凭据错误、按调用计费**，重叠约 25%，独有增量 >75%。
 - **提升层**：工具（code_execution 路由与契约）/ 工作流（先搜后算、单任务内联）/ 可复用 Skill（“远端算、本地读，两边不混”）。触发词：code_execution、xAI Responses、grok-4.7、no access to local files、ephemeral analysis、single task parameter、missing_xai_api_key、$5 per 1,000、cross-provider enabled。
+
+## r1185C-1 · 脚本化单回合调用的输入合同：一条消息源、UTF-8、4 MiB 上限、空提示直接拒发（来源：docs.openclaw.ai `tools/agent-send` 257,409B / sha256 `36e1956763e0`，2026-12-09 r1185C 本轮 curl 200 实拉；逐串命中 `runs a single agent turn from the command line without an inbound chat message` / `Pass exactly one of --message or --message-file` / `Invalid UTF-8, empty prompts, and input larger than 4 MiB are rejected before dispatch` / `preserve multiline content after removing an optional UTF-8 BOM`）
+
+- **★这是“无入站聊天消息的一次 agent 回合”，不是往会话里补一条用户消息**：`openclaw agent` 从命令行跑**单回合**，用于脚本化流程、测试与程序化投递；默认走 Gateway，`--local` 强制本机 embedded runtime。判据：**它产出的是一个回合结果**，不要把它当成“持续对话”的会话入口。
+- **★输入必须恰好一个来源，且发前就校验**：`--message` 与 `--message-file` **只能给一个**；`--message-file -` 读 stdin；文件与 stdin 都**要求合法 UTF-8、非空、≤4 MiB**，**不合法/空/超限在派发前就拒绝**；可选 UTF-8 BOM 会被去掉，多行内容保留。判据：**空提示不是“空转一圈”**，它根本不会发出去；脚本里要把这四类错误当输入错误处理，而不是重试。
+- **提升层**：工具（单回合调用与输入校验）/ 工作流（脚本化入口的前置检查）/ 可复用 Skill（“一条消息源 + 编码/大小/非空”三查）。
+
+## r1185C-2 · 传输失败不许“偷偷换本地重跑”：已接纳的回合可能仍在跑，重试前先查 Gateway 与会话状态（来源：同上 `tools/agent-send`；逐串命中 `the CLI never silently reruns the turn embedded` / `The Gateway may still finish an accepted turn` / `verify Gateway and session state before retrying or rerunning with --local`）
+
+- **★Gateway 超时/断连只报错，不自动回退 embedded**：握手瞬时失败会重试，但**Gateway 超时或连接关闭会以 stderr 提示失败**；CLI **绝不静默地把这个回合改到本地 embedded 重跑**。判据：**“CLI 失败”不等于“回合没发生”**。
+- **★已接纳的回合可能继续完成，重试前必须查状态**：Gateway 可能在客户端断开后仍跑完该回合；重试或改用 `--local` 之前，要**先核实 Gateway 与会话状态**。判据：**盲目重跑会制造第二个回合/重复副作用**；把“传输失败”和“执行失败”分开记。
+- **提升层**：工作流（失败三态：未派发/已接纳未回/已回失败）/ 工具（`--local` 是显式选择不是兜底）/ 可复用 Skill（“先查账再重跑”）。
+
+## r1185C-3 · 会话选择与投递是两条线：`--to` 派生键、`--session-key` 精确键、回复渠道只改投递不改会话（来源：同上 `tools/agent-send`；逐串命中 `--to derives the session key` / `Agent-prefixed keys must use agent:<agent-id>:<session-key>` / `--agent must match that agent id` / `--reply-channel and --reply-account affect delivery only`）
+
+- **★四种定位方式各有语义**：`--to` 从目标（手机号/chat id）**派生 session key**（群/频道目标保留隔离，私聊折叠到 main）；`--agent` 用该 agent 的 main session；`--session-id` 复用既有会话；`--session-key` 用显式键。判据：**“发给谁”与“在哪个会话里跑”是两件事**。
+- **★带 agent 前缀的键必须自洽，裸键按 agent 收窄**：`agent:<agent-id>:<session-key>` 形式要求 `--agent` 与其中 id 一致；裸的非哨兵键在给 `--agent` 时收窄为 `agent:<id>:<key>`，不给则收窄到默认 agent；只有不给 `--agent` 时，字面 global/unknown 才保持未限定。判据：**键与 agent 不一致会路由错**，不要靠“看起来像”猜。
+- **★回复渠道/账号只影响投递，思考与 verbose 会持久化**：`--reply-channel`/`--reply-account` **只改投递**，不改会话；`--thinking` 与 `--verbose` **写进 session store**，后续回合仍生效。判据：**“这次投到 Telegram”不等于“会话在 Telegram”**；临时调 verbose 要记得它会留痕。
+- **提升层**：工具（会话键解析规则）/ 工作流（投递与会话分离）/ 可复用 Skill（“发哪里/在哪跑/留什么设置”三分）。
+
 
 ## r1185B-1 · 在场不是活跃：在线含闲置标签页、心跳时间不是用户活动时间、缺失活动是 null 而非“不在”（来源：docs.openclaw.ai `concepts/presence` 290,053B / sha256 `626540cb09fc`，2026-12-09 r1185B 本轮 curl 200 实拉；逐串命中 `Online means connected, including idle tabs` / `ts` / `This is not a user-activity timestamp` / `Missing activity is null, not evidence that someone is inactive` / `This is live presence, not retained activity history`）
 
