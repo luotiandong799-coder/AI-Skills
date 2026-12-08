@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.456.0
+version: 1.458.0
 agent_created: true
 module: EI
 modules: EI
@@ -637,3 +637,22 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★被拦后按原因处理，不要盲目重试**：`Malware detected` → 直接排除该文件，**重试或重传只会再被拦**；`Encrypted / too large / unsupported` → 如确需入库，临时把对应项切 Allow files、经典库点重试、Agent 库删后重传，入库后再切回。判据：**重试只对"处理失败"有意义，对"内容被判定为恶意"没有意义**。
 - **与既有条目的边界**：仓库已有"上传文件/扫描器"的通用条目，但无 EICAR、无"Agent 库永不重扫"、无"放行不留未扫描标记"；本条独有增量 >70%。
 - **提升层**：工具（Dify File Security Scan 的覆盖边界与两个 fail-open 开关）/ 工作流（先开扫描再上传、EICAR 验收、按原因处置）/ 可复用 Skill（"入口扫描≠全库可信""放行要自己记账"）。触发词：File Security Scan、EICAR、malware always blocked、scanner unavailable、encrypted or too large、Allow files、nothing marks them as unscanned、agent knowledge base never scanned。
+
+## r1179A-1 · 批准绑定的是"执行指纹"，不是"命令字符串"：命令/工作目录/环境哈希/文件内容哈希任一漂移即拒绝（来源：docs.openclaw.ai `start/why-openclaw/policy-as-code` 31,744 字符，2026-12-08 r1179A 本轮实拉；逐串命中 `bind an approved run to its exact command, cwd, environment hash, and content-hashed file operands` / `deny on any drift after approval` / `When no approval UI is reachable, the answer is deny by default` / `strict cases (inline eval, heredocs) cannot be softened by any fallback setting` / `a read-only session omits edit , write , and apply_patch` / `its exec tool resolves to a deny policy at the call boundary`）
+
+- **★批准记录是四元组执行指纹，不是一句"允许运行"**：一次 exec 批准必须绑定 **exact command + cwd + environment hash + content-hashed file operands**；批准后其中任一项变化（换目录、改环境变量、换脚本内容、换被操作文件）都算 **drift，必须重新拒绝/重新批准**，不能复用旧批准。判据：**"同一个命令字符串"不等于"同一次执行"**——命令里引用的脚本/配置/输入文件改了，执行语义就变了。
+- **★没有审批 UI 就默认拒绝；严格形态不给任何 fallback**：审批 UI 不可达时，答案不是"先放行等会儿补"，而是 **deny by default**；**inline eval、heredoc 这类无法建立完整执行与文件绑定的严格形态，任何 fallback 设置都不能软化**。判据：**"批不了"必须等于"不执行"**；不要把超时/断连当成默认同意。
+- **★只读会话要在工具面上"没有"，不是在提示里"别用"**：read-only 会话直接 **omit `edit` / `write` / `apply_patch`**，其 `exec` 在调用边界解析为 deny policy。判据：**工具不存在 > 模型被叮嘱不要用**——靠提示词约束写操作，等于把安全性押在模型服从上。
+- **★批准不等于授权全域**：`full` 权限要求 `operator.admin`；scope 在 dispatch 前从请求参数推导，带特权参数的方法仍需对应特权 scope。判据：**"这个工具能调"不代表"这个参数能传"**——参数级权限要单独校验。
+- **与既有条目的边界**：仓库已写"允许/拒绝清单按名字过滤、不等于行为约束"与"`tools.elevated` 是 exec 逃生路线"；本条不重复这两点，新增的是**四元组批准指纹、drift 即拒绝、无 UI/严格形态 fail-closed、只读工具面收缩**，重叠 <50%，独有增量 >50%。
+- **提升层**：工具（审批记录存四元组并校验漂移）/ 工作流（无 UI 默认拒绝、严格形态不软化、只读先收工具面）/ 可复用 Skill（"批准一次 ≠ 批准一类"）。触发词：exec approval、command cwd environment hash、content-hashed file operands、drift、no approval UI、deny by default、inline eval、heredoc、read-only session、apply_patch、operator.admin、scope before dispatch。
+
+## r1179A-3 · 状态先入库：SQLite 单库 + schema 双向版本契约 + 迁移唯一入口，升级与恢复都不许"就地"（来源：docs.openclaw.ai `start/why-openclaw/versioned-state-guarded-upgrades` 31,414 字符，2026-12-08 r1179A 本轮实拉；逐串命中 `Runtime state is database-first` / `never reads or writes JSON sidecars as active state` / `refuses to open a database newer than itself` / `refuses targets whose declared schema support is older than your on-disk databases` / `doctor --fix is the single owner of file-to-SQLite migrations` / `restore never happens in place` / `crashes deliberately resume nothing` / `missing or inconsistent registry data is an error, never a fallback to latest`）
+
+- **★运行时状态以数据库为唯一活动源**：一个全局 SQLite store、每个 agent 一个；运行代码**不把 JSON sidecar 当活动状态读写**，这条契约在 CI 里机器校验。判据：**"文件还在"不等于"状态还在"**——排障先看库，不要把旁挂 JSON 当真相；迁移没跑完就改 JSON，会制造双源。
+- **★schema 版本是双向闸门**：数据库带 two-place version contract；**build 拒绝打开比自身新的库**；**update 拒绝声明 schema 支持比磁盘库更旧的 target**；没有 schema metadata 的 legacy target **无法预检，不能假装兼容**。判据：**升级不是"装上新版就行"**——先确认 target 的 schema 支持 ≥ 磁盘库版本，否则要么先迁库、要么不升。
+- **★迁移只有一个入口，且每次留回执**：`openclaw doctor --fix` 是 file-to-SQLite migration 的 **single owner**，每次迁移记录 receipt。判据：**不要手写迁移脚本绕过它**——绕过就没有回执，失败后无法判断哪一步已提交；迁移完按 receipt 对账，不要凭"看起来能启动"。
+- **★备份用 SQLite 在线备份 API，恢复不做就地覆盖**：备份快照通过 SQLite online-backup API 生成，创建与发布时都做 integrity + hash 校验；但**整包校验不把普通文件载荷绑定到内容哈希**；**restore never happens in place**。判据：**"备份成功"只证明库快照可读**，不证明所有附件/文件都对；恢复要先落到旁路目录验证，再切换，不要直接覆盖生产。
+- **★重启恢复分两种，崩溃默认不续跑**：优雅关闭后，对每个仍在运行的 root session **发一条普通 resume input**；**崩溃则故意什么都不恢复**；crash-loop breaker 保持控制面可达，同时**抑制 channel autostart**。判据：**"进程重启"不等于"任务继续"**——崩溃恢复必须由上层显式决定，不能让半截任务自动重放；防重启风暴要先保控制面，不要先拉起所有通道。
+- **★发布通道与"证明程度"分开看**：stable / extended-stable / beta / dev 四通道，calendar version + 不可变 npm publish；extended-stable 会**重新抓取并校验选中的确切包**，registry 缺失/不一致是 **error，绝不 fallback 到 latest**；另有 maturity scorecard 按 **50 surfaces / 280 capability areas** 分级。判据：**extended-stable 回答"支持多久"，scorecard 回答"验证到什么程度"**——选版本时两个都要看，别把"稳定通道"当成"已验证"。
+- **提升层**：工具（SQLite 单源、schema 双向闸门、doctor 唯一迁移入口）/ 工作流（备份旁路验证、崩溃不自动续跑、extended-stable 精确包）/ 可复用 Skill（"状态先入库、升级先验 schema、恢复不就地"）。触发词：database-first、SQLite store、JSON sidecar、schema version contract、doctor --fix、migration receipt、online-backup API、restore not in place、crash resume nothing、crash-loop breaker、extended-stable、fallback to latest、maturity scorecard。

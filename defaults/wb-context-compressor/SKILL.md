@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.30.0
+version: 4.31.0
 module: CI
 modules: CI
 ---
@@ -5892,3 +5892,14 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★保存要带版本校验，冲突检测是尽力而为**：保存前先读当前文件并用**内容哈希**校验；别人改了文件就**保留草稿、重载后再存**；对宿主侧独立编辑器的冲突检测只是 best effort。判据：**不要同时用 UI 与宿主进程改同一份个人文件**——后写的一方可能覆盖前者。
 - **与 r1035C / r786A 的边界**：r1035C 已写 `USER.md` 4,000 字符独立上限；r786A 已写不可信出处整份排除；本条新增的是**超限整份省略而非部分注入、个人覆盖层级、提示选择≠文件隔离、保存哈希校验**，重叠约 40%，独有增量 >55%。
 - **提升层**：上下文（整文件准入与静默降级）/ 工作流（保存前哈希校验、避免双端同改）/ 可复用 Skill（"个人画像不是保密容器"）。触发词：4,000-character budget、omitted with a warning、partially injected、prompt selection not filesystem secrecy、supplements not replaces、content hash、best effort conflict detection。
+
+## r1179A-2 · "忘记"只对参与的摄取路径生效：可清条目/引文/索引/向量/缓存/重写备份，但不等于全域抹除（来源：docs.openclaw.ai `start/why-openclaw/provenance` 34,300 字符，2026-12-08 r1179A 本轮实拉；逐串命中 `openclaw memory forget purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Neither admission nor forgetting is a general erasure guarantee` / `The audit ledger stores identity, ordering, action, and outcome codes. It never stores prompts, bodies, arguments, or filenames` / `absence of a row proves nothing`）
+
+- **★删除前先看"来源会话"是否被追踪**：自动 session ingestion / backfill 的条目在 consolidation 后仍保留 **origin sessions**；**origins 在 merge 时取并集、在 supersede 时 re-key**；**模型本身不携带 provenance**。判据：**条目能删，是因为来源会话还在账上**——来源链断了，先修摄取/回填，不要直接删了当"忘干净"。
+- **★`memory forget` 清的是"可归因副本"，不是"所有副本"**：它会清 **attributable entries、exact diary quotations、index rows、vectors、embedding caches、rewrite backups**，并用 **durable forgotten-session records** 阻止这些 session 经**参与的**摄取/回填/索引路径再次进入该 agent 的 store。判据：**清完要按清单对账**——条目、引文、索引、向量、embedding 缓存、重写备份逐项查；只删条目等于没删干净。
+- **★"按参与者删"选的是整段会话，不是几条消息**：participant selector 会选中**涉及该参与者的整段 session**，不只是他说的那几条消息。判据：**删一个人相关内容时，同会话里别人说的话也会一起被选中**——先确认会话边界，再决定是整段删还是只做条目级清理。
+- **★官方自己列了 non-claims，别把它当合规擦除**：direct edits、untracked memories / paraphrases、original transcripts、other agents' stores、exports、external copies 都要**单独 review**；admission 与 forgetting **都不是 general erasure guarantee**，也不构成"物理/加密层面已抹除"。判据：**对外承诺"已彻底删除"之前，先把这些边界逐条排除**；不能证明的就说不能证明。
+- **★审计台账不存内容，且"没有行"不能证明"没发生"**：audit ledger 只存 **identity / ordering / action / outcome codes**，**从不存 prompts、bodies、arguments、filenames**；查询有 **30-day retention cutoff + row caps**，物理 pruning 分批做；decision receipt 用封闭词表，**`enforced` 才表示真有 gate 管住了动作**，**bare success 不能升级成授权证明**；官方明写 **`absence of a row proves nothing`**，pseudonymization 只是 correlation 不是 anonymization；OTel 导出也可能因队列/采样/关闭/导出器失败丢数据，**不是无损合规档案**。判据：**台账用来查"谁在何时做了什么、结果码是什么"，不是用来还原内容**；别拿"查不到"当"没发生过"。
+- **★失败事件要落可检查的死信，但不是所有入口都覆盖**：参与的 channel ingress 队列对耗尽重试的事件保留 **inspectable / resubmittable dead-letter queue**；但 **IMAP trigger 走独立 hook path，没有 channel DLQ 重投**；出站消息有 staged terminal states。判据：**"有 DLQ"只覆盖列出的入口**——排"消息丢了"先确认入口类型；目标是"每个动作都有可见结果或记录在案的有意不结果"。
+- **与既有条目的边界**：仓库已有 memory provenance 的通用条目，但无 **forget 六类清理对象、durable forgotten-session records、participant 整段选择、audit ledger 非内容化与 30 天截断、absence of a row**；本条独有增量 >70%。
+- **提升层**：上下文（删除范围与来源链）/ 工作流（清理后逐项对账、non-claims 先排除、按入口判断 DLQ）/ 可复用 Skill（"忘记≠全域抹除，台账≠内容档案"）。触发词：memory forget、attributable entries、diary quotations、index rows、embedding caches、rewrite backups、forgotten-session records、participant selector、general erasure guarantee、audit ledger、30-day retention、absence of a row proves nothing、pseudonymization、dead-letter queue、IMAP hook path。
