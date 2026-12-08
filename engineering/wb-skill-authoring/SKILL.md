@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.454.0
+version: 1.455.0
 module: KI
 modules: KI
 ---
@@ -1525,3 +1525,9 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★搬家是“克隆 → 改配置 → 核对 → 再启 Gateway”**：把仓库克隆到目标路径；在 `~/.openclaw/openclaw.json` 设 `agents.entries.<agentId>.workspace`（单 agent 无 per-agent 覆盖时可用 `agents.defaults.workspace`；多 agent roster 下它只改未固定条目的基目录）；**启动 Gateway 前先跑 `openclaw agents list` 确认目标 agent 指向克隆路径**；搬工作区**不需要重跑 onboarding**。要带会话再单独复制 `~/.openclaw/agents/<agentId>/agent/openclaw-agent.sqlite` 与 sessions。判据：**“克隆完就能用”少了核对步**——路径没指对时 Gateway 会开在旧工作区。
 - **与既有条目的边界**：仓库已有工作区注入、AGENTS/USER 分层、技能发现与加载优先级的零散条目；本条新增的是**skills/ 同名最高优先的完整顺序、2 MiB 替换前拒绝、USER 4,000 与 bootstrap 20,000/60,000 预算、运行态不属于工作区、私有 Git 与密钥边界、搬家四步核对**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（工作区治理与迁移）/ 工具（文件上限、agents list、配置路径）/ 可复用 Skill（“记忆与运行态分仓”）。
+
+## r1190B-2 · “装了”不等于“全装”：插件路径零文件、无 hooks、多数不注册 MCP；按试用/生产选安装面（来源：raw.githubusercontent.com/ruvnet/ruflo/main/README.md 37,296B，2026-12-09 r1190B 独立实拉；逐串命中 `Files in your workspace` / `**Zero**` / `MCP server registered` / `Only if ruflo-core is installed` / `most other plugins don't` / `Hooks installed` / `No` / `Try a single plugin's commands without committing to the full install` / `Production use — everything works as documented`）（全文见 references/knowledge-base.md）
+- **两条安装路径的落盘面差一个量级**：插件路径工作区**零文件**，只给 slash commands + 少量 skills；CLI `init` 才铺 `.claude/`、`.claude-flow/`、`CLAUDE.md`、helpers、settings，并装 hooks、MCP、daemon。
+- **“装了插件”默认没有 hooks，也未必注册 MCP**：`Hooks installed: No`；`MCP server registered: Only if ruflo-core is installed — most other plugins don't`。判据：**能力清单按“实际注册了什么”核，不按“装了什么包”核**。
+- **选面按目的**：插件路径试单个命令、不承诺全量；CLI 路径生产用、全能力。判据：**零文件插件不是完整安装**——需要 hooks/记忆/MCP 时会发现一半能力不存在。
+- 提升层：工具（安装面/注册面）/ 工作流（试用→生产升级路径）/ 可复用 Skill（“装包≠注册；零文件≠全能力”）。

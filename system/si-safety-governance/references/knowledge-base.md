@@ -1163,3 +1163,18 @@ CSP 管「从哪加载」，SRI 管「字节是不是我要的那份」：外链
 
 - **元数据表可以开放读，秘密表必须独立加密且不 join**：Langflow 把 Connection（归属、provider、授予 scope、执行身份、健康度）与 ConnectionSecret（Fernet 加密的凭据载荷）分表存；**API 读取永不 join、永不返回 secret payload**。→ 判据：**“连接列表”和“连接密码”是两种数据面**；前者可用于运维展示，后者只能在执行时按需解封，不能顺手带进列表响应。
 - **持久化前做字段级剥离**：`LANGFLOW_REMOVE_API_KEYS=True` 时，凡是标记为 password 且字段名含 `api`/`key`/`token` 的，在 flow 保存前置 `null`，避免把凭据写进数据库/版本快照。→ 判据：**脱敏要按“字段语义+名称”双条件命中，不能只靠人记得删**；保存流程/技能配置时，把这条作为持久化前的自动闸。**提升层**：工具（分表与加密）/ 工作流（落库前剥离）。
+
+## r1190B-1 · 权限阶梯：级别之上的动作直接拒绝，auto 不覆盖网络/花钱/破坏性，且可随时收回控制（来源：raw.githubusercontent.com/ruvnet/ruflo/main/README.md 37,296B，2026-12-09 r1190B 独立实拉；逐串命中 `The default is **read + ask**` / `Available levels are `read`, `write`, `manage`, and `full`, with `ask` or `auto` approval` / `Actions above the selected level are refused` / `Network, spending, and destructive actions require confirmation even in `auto`` / `Take back control`）
+
+- **两级正交授权：能力级别 × 审批模式**：能力分 `read` / `write` / `manage` / `full`，审批分 `ask` / `auto`，默认 `read + ask`；**级别之上的动作不是“询问”，而是直接拒绝**。
+- **auto 有三类硬例外**：`Network, spending, and destructive actions require confirmation even in auto`——自动批准只覆盖“级别内的普通动作”，不覆盖外联、花钱、破坏性操作。
+- **控制可收回且立即生效**：`Take back control` 后再让 agent 操作控制台，控制台应拒绝，直到恢复访问。判据：**“给过权限”不是一次授予终身有效**；必须有运行时收回入口，且收回后下一次动作就被拒。
+- **判据**：**把审批模式当成总开关是错的**——`auto` 只省掉低风险确认，不改变能力边界，也不豁免三类硬例外；权限设计要同时写“能做什么级别”和“哪些动作永远要人点头”。
+- **提升层**：工具（权限级别与审批模式）/ 工作流（收回控制与复测）/ 可复用 Skill（“级别之上拒绝、auto 三例外、控制可收回”）。
+
+## r1190B-3 · 手机/远程连接默认只读；`--full` 等于用你的身份开终端；配对码就是密码，按设备撤销（来源：同上 README；逐串命中 `Read-only by default` / `With --full, it opens terminals and Claude, Codex and other agent tabs that run as you` / `A pairing code is a password` / `ruflo phone devices` / `ruflo phone revoke <id>`）
+
+- **默认只读是产品级默认，不是提示词约束**：手机默认只看到共享工作区与状态，`changes nothing`；要执行必须显式 `--full`。
+- **`--full` 是身份等价，不是“多几个按钮”**：它打开终端和 agent 标签页，**以你的身份运行**——等于把本机 shell 与登录态交给那台手机。
+- **配对码按密码管理，撤销按设备**：`A pairing code is a password`；用 `ruflo phone devices` 查已配对设备，用 `ruflo phone revoke <id>` 逐台移除。判据：**“远程看板”与“远程执行”必须是两个默认**——看默认开、执行默认关；配对码泄露按凭证泄露处理，不按邀请码处理。
+- **提升层**：安全（远程访问边界）/ 工具（只读默认、显式 full、设备撤销）/ 可复用 Skill（“远程默认只读、full=身份、配对码=密码”）。

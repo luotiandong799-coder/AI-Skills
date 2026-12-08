@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.9.0
+version: 4.10.0
 module: SI
 modules: SI,EI
 ---
@@ -545,3 +545,15 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★保留量是“有界本地保留”，不是永久归档也不是防篡改日志**：默认 10 MiB × 5 个备份 + 活动日志（`auditLogMaxBytes` 正整数、`auditLogMaxFiles` 1–100 且**备份数不含活动日志**）；`--` 轮转在追加前发生，`.1` 最新、最高号最旧；**没有按时间轮转**，调小保留量**不会**回头缩小已有段或删掉高号段；旧的机器级临时日志不迁移也不删除。判据：**“保留策略”要说明它不保证什么**——把它当合规归档会在审计时发现既非全量也非不可篡改。
 - **★目录 0700 / 日志 0600，且只作用于新建，既有权限不改**；共享同一路径的写者用独占 `<log>.lock` 包住轮转与追加，**争用就拒绝该调用（可重试）而不是抢着重命名**；进程崩溃可能留下 stale lock，必须停掉所有写者、核查无主后才手工删，**实现不猜锁归属、不删别人的锁**。判据：**并发下“先写后锁”会把审计文件改坏**——锁必须包住轮转与追加整段。
 - **提升层**：工具（fail-closed 审计写与轮转）/ 工作流（取证前先确认审计可用）/ 可复用 Skill（“审计是闸门、保留有界、锁冲突即拒”）。触发词：audit write required、auditLogPath precedence、0700/0600、auditLogMaxBytes、auditLogMaxFiles、rotation before append、contention denies、stale lock、bounded local retention、not tamper-evident。
+
+## r1190B-1 · 权限阶梯：级别之上的动作直接拒绝，auto 不覆盖网络/花钱/破坏性，且可随时收回控制（来源：raw.githubusercontent.com/ruvnet/ruflo/main/README.md 37,296B，2026-12-09 r1190B 独立实拉；逐串命中 `The default is **read + ask**` / `Available levels are `read`, `write`, `manage`, and `full`, with `ask` or `auto` approval` / `Actions above the selected level are refused` / `Network, spending, and destructive actions require confirmation even in `auto`` / `Take back control`）（全文见 references/knowledge-base.md）
+- **能力级别与审批模式是两根正交的轴**：`read`/`write`/`manage`/`full` × `ask`/`auto`，默认 `read + ask`；**级别之上直接拒绝，不是转审批**。
+- **auto 有三类硬例外**：网络、花钱、破坏性动作即使在 auto 也要确认。判据：**auto 只省低风险确认，不改能力边界**。
+- **控制可收回且立即生效**：`Take back control` 后下一次控制台动作应被拒，直到恢复访问。判据：**授权不是终身制**，必须能运行时收回并复测。
+- 提升层：工具（权限级别/审批模式）/ 工作流（收回控制与复测）/ 可复用 Skill（“级别之上拒绝、auto 三例外”）。
+
+## r1190B-3 · 手机/远程连接默认只读；`--full` 等于用你的身份开终端；配对码就是密码（来源：同上 README；逐串命中 `Read-only by default` / `With --full, it opens terminals ... that run as you` / `A pairing code is a password` / `ruflo phone revoke <id>`）（全文见 references/knowledge-base.md）
+- **默认只读是产品默认**：手机只看共享工作区与状态、`changes nothing`；执行必须显式 `--full`。
+- **`--full` 是身份等价**：开终端与 agent 标签页、以你的身份运行，等于交出本机 shell 与登录态。
+- **配对码按密码管，撤销按设备**：`ruflo phone devices` 查、`ruflo phone revoke <id>` 逐台移除。判据：**远程看板默认开、远程执行默认关**；配对码泄露按凭证泄露处理。
+- 提升层：安全（远程访问边界）/ 工具（只读默认/显式 full/设备撤销）。

@@ -6938,3 +6938,10 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★密钥导入是显式闸门**：交互式 apply 会先问是否检查并导入凭据（默认 yes）；**非交互 `--yes` 必须再加 `--include-secrets`** 才导入。冲突目标默认不覆盖，要加 `--replace`。
 - **★迁移粒度可到单项**：`--skill <name|id>`、`--plugin <name|id>` 可重复指定；省略时交互式给复选框，非交互保留全部计划项。判据：先 `migrate list` 看 provider，再按项挑，不要整包搬。
 - **提升层**：工作流（环境迁移）/ 可复用 Skill（迁移四问：旧运行时停了吗、先 plan 了吗、密钥要不要带、冲突要不要覆盖）。触发词：openclaw migrate、plan/apply、exclusive state ownership、include-secrets、replace。
+
+## r1190B-2 · “装了”不等于“全装”：插件路径零文件、无 hooks、多数不注册 MCP；按试用/生产选安装面（来源：raw.githubusercontent.com/ruvnet/ruflo/main/README.md 37,296B，2026-12-09 r1190B 独立实拉；逐串命中 `Files in your workspace` / `**Zero**` / `MCP server registered` / `Only if ruflo-core is installed` / `most other plugins don't` / `Hooks installed` / `No` / `Best for` / `Try a single plugin's commands without committing to the full install` / `Production use — everything works as documented`）
+
+- **同一产品两条安装路径，工作区落盘面差一个量级**：Claude Code 插件路径**工作区零文件**，只给 slash commands + 少量 skills + agent 定义；CLI `init` 路径才铺 `.claude/`、`.claude-flow/`、`CLAUDE.md`、helpers、settings，并装 hooks、MCP server、daemon。
+- **“装了插件”默认没有 hooks，也未必注册 MCP**：表里写明 `Hooks installed: No`；`MCP server registered: Only if ruflo-core is installed (it ships its own .mcp.json) — most other plugins don't`。判据：**能力清单要按“实际注册了什么”核，不按“装了什么包”核**——用户说“装了但没生效”，先查 hooks/MCP 是否真的注册。
+- **选安装面按目的，不按方便**：插件路径适合“试单个插件的命令、不承诺全量落地”；CLI 路径适合“生产用、按文档全能力”。判据：**试用装与生产装必须分开说清**——把零文件插件当完整安装，会在需要 hooks/记忆/MCP 时发现一半能力不存在。
+- **提升层**：工具（安装面与注册面）/ 工作流（试用→生产的升级路径）/ 可复用 Skill（“装包≠注册；零文件≠全能力”）。
