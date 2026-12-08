@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索延迟衰减））
-version: 2.40.0
+version: 2.41.0
 module: MI
 modules: MI,AI
 ---
@@ -492,3 +492,13 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **两通道参数不同**：图像记忆约 0.25–1s、5–9 项；声像记忆可达 4s、约 5 项；按物理特征编码、形象鲜明、痕迹易衰退，只有被注意和加工才转入短时记忆。
 - **判据**：agent 不能用「当时能吐出多少」反推上下文瞬时保留量；感知缓冲数百毫秒内消退，须即时线索式抽取并声明延迟；缓冲≠工作记忆≠长期记忆，三层分别验收。
 - **边界**：9/9.1、4.5 是特定范式均值非固定脑容量，部分报告法给下限估计；与 r903C 部分线索效应（呈现已学线索损害其余回忆）分工：本条是编码后即时线索提升估计，那条是检索阶段竞争。
+
+## r1181B-3 · 记忆银行按仓库分库 + 冷启动自动播种 + 按轮刷新 + opt-in 白名单静默跳过（来源：deepseek-plugin.org `vectorize-io/hindsight` 插件页 README，2026-12-08 r1181B 实拉，逐串命中原文）
+
+- **原文事实（分库与隔离）**：`Resolves working directory to independent "memory banks" (default naming coding-agent::<repo-name>)`；效果是 `multiple DSH sessions won't have data bleed-through, sub-agent sessions won't be duplicated`。同一仓库多会话共享，子 agent 会话不重复建库。
+- **原文事实（冷启动播种）**：监听 `agent/session-start` 做 cold-start checks，`automatically runs git history import and codebase structure analysis in the background`。开关与默认值：`autoSeed=true`、`seedLimit=300`（最多最近 300 条 commit）、`gitIngest="message"|"full"|"none"`、`codebaseSurvey=true`（只读结构勘察）、`surveyBudgetUsd=2`。
+- **原文事实（刷新与超时）**：`pageRefreshEveryTurns=10`（每 10 个用户轮刷新知识页）、`reflectTimeoutMs=120000`（会话起始 recall 超时 120s）、`maxParallelRetains=10`（并发写入上限，遇 429 调低）。
+- **原文事实（白名单与软开关）**：`optInOnly=false` 默认关闭；开启后 `optInPaths`（前缀匹配、自动展开 `~`），未列入目录 `silently skip writing`；`disabled=true` 才是硬停、连库都不建。三种部署（Cloud / self-hosted / local daemon `127.0.0.1:9077`）共用同一 HTTP 接口；每轮把命中知识以 `kind: 'plugin'` 注入模型输入。
+- **判据**：① 记忆作用域要落成**命名空间**（`coding-agent::<repo>`），而不是靠提示词叮嘱“别串台”；作用域写进 bank 名，隔离才是结构性的。② 新仓库的记忆不应从零开始：冷启动先扫 git 历史与代码结构，把“项目是什么”自动播种，再谈增量。③ 知识页要按轮刷新而非只在写入时生成，否则代码变了、记忆页还是旧的。④ 自动写入必须有白名单：默认只对列入目录开启，未列入静默跳过，避免把私人目录/敏感仓库写进共享记忆。⑤ 记忆故障要能软降级（插件缺失不影响宿主启动），但不能把“降级”伪装成“记住了”。
+- **与既有分工**：`wb-context-compressor` r184C 已写“按仓库/项目共享、跨仓库隔离”；本条补的是**分库命名、冷启动播种参数、刷新节拍、opt-in 白名单与三部署接口**——前者是边界原则，后者是运维参数。
+- 提升层：工具（记忆库运维）/ 工作流（冷启动与刷新）。触发词：memory bank、coding-agent::repo、cold-start seed、seedLimit 300、gitIngest、codebaseSurvey、pageRefreshEveryTurns 10、optInOnly、optInPaths、127.0.0.1:9077、kind plugin。

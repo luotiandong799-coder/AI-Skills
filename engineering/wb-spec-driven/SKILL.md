@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段。其余 8 条见正文「触发词（全量）」节（全量清单已随正文保留，无删减）。
-version: 1.162.0
+version: 1.163.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -473,3 +473,21 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 ## r1148B · 计划的任务右尺寸（可独立测试且值得一个评审门；配置/脚手架/文档折进交付物）与步骤粒度（一动作一可检查结果）；计划=实施者无法独自决定的那部分决定，比代码长即转录（来源：obra/superpowers《writing-plans》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 
 ## r1148B · spec 只归纳不访谈：六段模板（Problem/Solution/长编号 User Stories/Implementation Decisions/Testing Decisions/Out of Scope）+ 最高缝且缝越少越好（理想 1 个）+ 不写文件路径与代码，除非片段本身就是决策（来源：mattpocock/skills `to-spec` 2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1181B-1 · 模糊度不是一个形容词：加权清晰度公式 + ≤0.2 硬闸门 + 显式 force（来源：deepseek-plugin.org `Q00/ouroboros` 插件页 README，2026-12-08 r1181B 实拉，逐串命中原文）
+
+- **原文事实（公式与权重）**：`Ambiguity = 1 - Sum(clarity_i * weight_i)`。每个维度由 LLM 打 0.0–1.0（`temperature 0.1 for reproducibility`）。绿地权重：Goal Clarity 40% / Constraint Clarity 30% / Success Criteria 30%；棕地追加 Context Clarity 15%，其余为 35%/25%/25%。示例：`0.9*0.4 + 0.8*0.3 + 0.7*0.3 = 0.81`，故 `Ambiguity = 0.19`。
+- **原文事实（硬闸门）**：`Threshold: Ambiguity <= 0.2. A score above that blocks Seed generation.` 越过必须显式 `force`；原文把它定位成 `The gate is a default worth arguing with, not a lock.` 为什么是 0.2：`at 80% weighted clarity, the remaining unknowns are small enough that code-level decisions can resolve them`；再高就是在猜架构。
+- **判据**：① 不要用“我觉得够清楚了”当准入；把清晰度拆成可加权维度、打分并记账，才可复核、可比较、可回归。② 闸门拦的是 **Seed 生成**而不是“禁止提问”——分数不够时继续访谈，不是硬写。③ `force` 必须留痕：它是“我知道还模糊、我承担”，不是静默绕过。④ 棕地必须单列 Context Clarity，否则“旧代码没看懂”会被目标清晰掩盖。
+- **与既有分工**：r758 的模糊度闸门管“欠规格请求三路分流（澄清/升级/进生产）”；本条补的是**可计算准入公式、权重、阈值与 force 留痕**——前者是路由，后者是门禁读数。
+- 提升层：工作流（spec 准入门禁）/ 可复用 Skill（澄清评分表）。触发词：Ambiguity Score、加权清晰度、0.2 阈值、force、Goal/Constraint/Success/Context 权重、temperature 0.1。
+
+## r1181B-2 · 评审按成本三段升级，收敛用本体相似度与病理模式判定（来源：同上，2026-12-08 r1181B 实拉）
+
+- **原文事实（三段闸）**：`3-stage gate: Mechanical ($0) -> Semantic -> Multi-Model Consensus`。机械层明确标 `$0`（可脚本判定、零模型成本），不过不进语义层，更不进多模型共识。
+- **原文事实（收敛公式）**：`Similarity = 0.5 * name_overlap + 0.3 * type_match + 0.2 * exact_match`；`Threshold: Similarity >= 0.95 -- the loop converges and stops evolving.` 其中 exact_match 要求 name、type、description 三者全同，不是只看字段名。
+- **原文事实（病理模式）**：`Stagnation = Similarity >= 0.95 for 3 consecutive generations`；`Oscillation = Gen N ~ Gen N-2 (period-2 cycle)`；`Repetitive = feedback >= 70% question overlap across 3 generations`；另有 `Hard cap 30 generations` 作安全阀。相似度不是唯一信号，必须同时报这四类。
+- **原文事实（长循环可续跑）**：`ooo ralph` 跨会话持续跑；`Each step is stateless: the EventStore reconstructs the full lineage, so even if your machine restarts, the serpent picks up where it left off.`
+- **判据**：① 评审顺序按单位成本排：先跑零成本机械检查（编译/测试/schema/链接），失败就停，绝不先烧语义评审或多模型共识。② “稳定了”必须落到可比的结构指标：字段名重叠、类型一致、描述全同，三项加权；只报“感觉不再变”不算收敛。③ 收敛判据之外必须同时识别停滞、振荡、重复提问与代际硬顶，否则循环会把“卡住”误报成“收敛”。④ 长循环的每一步都要无状态、可由事件账本重建世系；靠进程内记忆续跑，一重启就断。
+- **与既有分工**：`wb-agent-evaluation` 已有机械验证优先与 LLM judge 校准；本条补的是**成本分段升级顺序、结构相似度公式、四类病理信号与事件账本重放**，不重复 judge 打分口径。
+- 提升层：工作流（评估编排）/ 工具（可重放事件账本）。触发词：3-stage gate、Mechanical $0、Multi-Model Consensus、ontology similarity 0.95、name/type/exact 权重、stagnation/oscillation/repetitive、30 代硬顶、EventStore lineage、ralph。
