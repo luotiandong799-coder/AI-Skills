@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.474.0
+version: 1.475.0
 agent_created: true
 module: EI
 modules: EI
@@ -874,3 +874,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **与既有条目的边界**：仓库已有通用循环终止四件套（done-check / iteration caps / token-time 预算 / no-progress）与 max_turns 错误 kind；本条新增的是**独立无工具评估器、无工具调用≠目标完成、defer 后台未回、出口不伪装完成、评估器错误保留活跃、单活跃 Goal 与恢复只恢复活跃条件、计数重置**，重叠约 35%，独有增量 >60%。
 
 - **提升层**：工作流（执行者/评估器分离与 Stop 边界）/ 工具（`evaluate_after_turn`、`defer`、`goal_status` 持久化）/ 可复用 Skill（"模型提议停，评估器决定续；上限交还人，不冒充完成"）。
+
+## r1191B-1 · 开工前分诊：把“现在就要”与“后面才要”拆开，每个必需项失败必须给检测到的原因和纠正命令（来源：GitHub `rohitg00/ai-engineering-from-scratch` README 123,617B，2026-12-09 r1191B 独立实拉；逐串命中 `The preflight separates requirements needed now from tools needed later` / `Every required failure includes the detected reason and a corrective command`）
+
+- **★需求要分两栏，不做一个大清单**：`requirements needed now` vs `tools needed later`。判据：**“装一堆以后可能用到的”不是准备，是拖延**——当前步骤跑不起来的才算 now。
+- **★必需项失败必须“原因 + 纠正命令”成对出现**：原文 `Every required failure includes the detected reason and a corrective command`。判据：**只说“缺依赖”是半条错误信息**——用户还得自己查怎么装；必须给出可直接执行的下一步。
+- **★可选能力缺失不阻断，但要显式降级**：后面才需要的工具可以缺，前提是主路径仍能跑，且状态里写清“哪一步会缺什么”。判据：**阻塞项与延后项不能混在一个退出码里**——否则要么过度阻断，要么把缺能力伪装成可用。
+- **与既有条目的边界**：仓库已有“非零≠检出、到达标记、验证通道禁副作用、环境预检”；本条新增的是**now/later 两栏分诊、必需失败的原因+纠正命令成对、可选缺失显式降级**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（开工前分诊）/ 工具（预检脚本与纠正命令）/ 可复用 Skill（“先跑 now，later 记账不阻塞”）。触发词：preflight、requirements needed now、tools needed later、detected reason、corrective command、optional missing。

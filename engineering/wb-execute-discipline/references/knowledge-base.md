@@ -26322,3 +26322,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - 同页还有：`Lets a compatible backup model finish from the existing conversation without repeating commands after a rate limit. If a CLI backup cannot resume, OpenClaw tries the next eligible model.`
 - 判据：恢复只复用已保存的工具结果，不重放已完成动作；只给一次续写，第二次 stall 结束本轮；有副作用工具必须按“已执行”处理。
 - 与 r1177C-3 的边界：r1177C-3 是子代理重启后的父代理对账，本条是同轮模型 stall/限流的续写上限。
+## r1191B-1 · 开工前把需求分“现在/以后”两栏，必需失败给原因+纠正命令（来源：raw.githubusercontent.com/rohitg00/ai-engineering-from-scratch/main/README.md 123,617B，2026-12-09 r1191B curl 200 实拉；逐串命中 `The preflight separates requirements needed now from tools needed later` / `Every required failure includes the detected reason and a corrective command`）
+
+- **两栏**：`requirements needed now` 与 `tools needed later` 分开列；当前步骤跑不起来的才算 now，避免“先装一堆以后可能用到的”。
+- **错误成对**：每个必需项失败都带 `the detected reason` 与 `a corrective command`；只说“缺依赖”是半条错误信息。
+- **可选缺失**：later 工具可缺，但主路径必须仍能跑，并在状态里写清哪一步会缺什么；阻塞项与延后项不能混进同一个退出码。
+- **边界**：已有非零≠检出/到达标记/禁副作用/环境预检；本条新增两栏分诊、原因+纠正命令成对、可选显式降级；重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（开工前分诊）/ 工具（预检脚本与纠正命令）/ 可复用 Skill（“先跑 now，later 记账不阻塞”）。触发词：preflight、needed now、needed later、detected reason、corrective command。

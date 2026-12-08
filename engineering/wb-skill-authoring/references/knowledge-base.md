@@ -6962,3 +6962,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **布局**：`skills` = `<target>/<name>/SKILL.md`（嵌套约定）；`by-phase` = `<target>/phase-NN/<name>.md`；`flat` = `<target>/<name>.md`。判据：布局是宿主发现协议的一部分，路径不对则文件在但技能不被发现。
 - **边界**：已有安装前审查/接线/同名优先级/2 MiB 上限；本条新增默认防覆盖、全冲突列表+退出码、dry-run/force 双闸、manifest、三布局；重叠约 30%，独有增量 >65%。
 - **提升层**：工具（批量安装器契约）/ 工作流（预检→覆盖→清单）/ 可复用 Skill（“装”默认不改写既有件）。触发词：refuses to overwrite、colliding path、exit code 1、dry-run、force、manifest.json、by-phase、flat、install_skills。
+
+## r1191B-2 · 导师型技能：一次一课、先回忆再新课再测验、进度与复习队列落盘（来源：同上 README `The learning skills` 段，2026-12-09 r1191B 实拉；逐串命中 `Warm-up recall, then the next lesson taught interactively, then its quiz; records progress and a review queue` / `teaches one lesson per session` / `A ten-question placement quiz maps what you already know to a starting phase and saves a personalized study plan to LEARNING.md` / `streams lessons straight from this repo` / `course-guide`）
+
+- **三段一课**：`Warm-up recall` → `next lesson taught interactively` → `its quiz`；一次只教一课，不灌整章。
+- **落盘两本账**：`records progress and a review queue`——进度回答“上次到哪”，复习队列让旧课按到期日回流。
+- **先测后教**：10 题定位测映射到起始阶段，个性化计划写 `LEARNING.md`；无定位就按固定顺序讲会错配。
+- **内容按需流式读**：`streams lessons straight from this repo`，导师只持当前课与索引；`course-guide` 做主题路由（“注意力在哪课/loss NaN”直指课节）。
+- **边界**：已有六拍课节/每节交付/复习队列零散提法；本条新增一次一课三段、进度+队列落盘、定位测→计划文件、流式读课+主题路由；重叠约 30%，独有增量 >65%。
+- **提升层**：可复用 Skill（导师技能骨架）/ 工作流（定位→计划→单课循环）/ 工具（进度与队列文件）。触发词：tutor loop、warm-up recall、one lesson per session、review queue、placement quiz、LEARNING.md、course-guide。

@@ -6376,3 +6376,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **档 3 阻断**：`--strict` 任一失败 `exit 1`；默认档只报告。判据：报告与阻断分开，本地巡检用报告，合并前用 strict。
 - **边界**：已有语法闸门/非零≠检出/到达标记/禁副作用；本条新增三级分档、10 秒单件超时、声明式依赖跳过与原因、仅标准库 Python 3.10+；重叠约 35%，独有增量 >60%。
 - **提升层**：工具（批量冒烟脚本）/ 工作流（廉价→执行→阻断）/ 可复用 Skill（“跳过要带依赖原因”）。触发词：byte-compile、syntax-check only、--execute、10-second timeout、# requires:、needs <deps>、--strict。
+
+## r1191B-3 · 证据五元组与“能改一处”过关：命令/工作目录/退出码/有效输出/被改产物（来源：同上 README `Use every lesson the same way` 段，2026-12-09 r1191B 实拉；逐串命中 `Keep evidence: the command, working directory, exit code, meaningful output, and the artifact you changed or produced` / `Continue only when you can explain the output and make one small change without guessing`）
+
+- **五元组**：`the command`、`working directory`、`exit code`、`meaningful output`、`the artifact you changed or produced`；缺一则不可复现或不可证功。
+- **有效输出**：不是贴日志，而是能 `explain the output`——用自己的话讲清为何长这样。
+- **过关动作**：`make one small change without guessing`；能预测改动结果才算掌握，猜着改不算。
+- **边界**：已有到达标记/非零≠检出/独立证据源/禁副作用；本条新增五元组、输出可解释、小改动过关；重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（学习/执行验收）/ 可复用 Skill（证据模板）/ 工具（命令与产物记账）。触发词：keep evidence、working directory、exit code、meaningful output、artifact changed、one small change。

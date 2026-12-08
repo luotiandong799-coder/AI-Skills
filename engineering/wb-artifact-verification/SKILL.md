@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.530.0
+version: 2.531.0
 agent_created: true
 module: VI
 modules: VI
@@ -536,3 +536,11 @@ modules: VI
 - **★第三档是严格门：`--strict` 任一课节失败即退出 1**：默认档只报告，strict 才阻断 CI。判据：**报告与阻断分开**——本地巡检用报告档，合并前用 strict 档。
 - **与既有条目的边界**：仓库已有“语法闸门、非零退出不等于检出、打到达标记、验证通道禁副作用”；本条新增的是**三级分档（语法/执行/strict）、10 秒单件超时、`# requires:` 声明式跳过 + `needs <deps>` 原因、仅标准库 Python 3.10+**，重叠约 35%，独有增量 >60%。
 - **提升层**：工具（批量代码冒烟脚本）/ 工作流（廉价档→执行档→阻断档）/ 可复用 Skill（“跳过要带依赖原因”）。触发词：byte-compile、syntax-check only、--execute、10-second timeout、# requires:、needs <deps>、--strict、lesson smoke check。
+
+## r1191B-3 · 学习/执行证据五元组：命令、工作目录、退出码、有效输出、被改或产出的文件；不能解释输出与做出一处小改动就不算学会（来源：同上 README `Use every lesson the same way` 段；逐串命中 `Keep evidence: the command, working directory, exit code, meaningful output, and the artifact you changed or produced` / `Continue only when you can explain the output and make one small change without guessing`）
+
+- **★证据不是“跑通了”，是五件套**：`the command, working directory, exit code, meaningful output, and the artifact you changed or produced`。判据：**缺工作目录，别人无法复现**；缺退出码，无法区分成功与静默失败；缺产物，无法证明改动真的发生。
+- **★“有效输出”要能解释，不是贴一大段日志**：原文要求 `meaningful output`，下一步是 `explain the output`。判据：**能用自己的话讲清输出为什么长这样**，否则只是看过。
+- **★过关动作是“不猜地做出一处小改动”**：`make one small change without guessing`。判据：**能改一点并预测结果**，比再读一遍更能证明掌握；猜着改说明模型还没进脑子。
+- **与既有条目的边界**：仓库已有“打到达标记、非零≠检出、证据源独立、验证通道禁副作用”；本条新增的是**五元组证据、有效输出需可解释、以小改动作为过关动作**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（学习/执行验收）/ 可复用 Skill（证据五元组模板）/ 工具（命令与产物记账）。触发词：keep evidence、command、working directory、exit code、meaningful output、artifact changed、one small change、without guessing。

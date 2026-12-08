@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.456.0
+version: 1.457.0
 module: KI
 modules: KI
 ---
@@ -1548,3 +1548,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★落盘布局按宿主约定三选一**：`skills` = `<target>/<name>/SKILL.md`（Claude/Cursor/Codex/OpenClaw/Hermes 的嵌套约定）；`by-phase` = `<target>/phase-NN/<name>.md`；`flat` = `<target>/<name>.md`。判据：**布局是宿主发现协议的一部分**——路径不对，文件在但技能不会被发现。
 - **与既有条目的边界**：仓库已有“安装前安全审查、安装后接线、同名优先级、2 MiB 上限”；本条新增的是**批量安装的默认防覆盖、全冲突列表 + 退出码、dry-run/force 双闸、manifest 清单、三种布局**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（批量安装器契约）/ 工作流（预检→覆盖→清单）/ 可复用 Skill（“装”默认不改写既有件）。
+
+## r1191B-2 · 导师型技能：一次只教一课，先回忆再新课再测验，进度与复习队列落盘（来源：同上 README 的 `The learning skills` 段；逐串命中 `Warm-up recall, then the next lesson taught interactively, then its quiz; records progress and a review queue` / `teaches one lesson per session` / `A ten-question placement quiz maps what you already know to a starting phase and saves a personalized study plan to LEARNING.md` / `streams lessons straight from this repo` / `course-guide`）
+
+- **★一次只教一课，三段固定**：`Warm-up recall`（先提取旧知）→ `next lesson taught interactively`（新课互动）→ `its quiz`（当堂测验）。判据：**不要一次灌一整章**——先回忆、再输入、再提取，三段的顺序就是记忆强度。
+- **★进度与复习队列必须落盘，不靠对话记忆**：原文 `records progress and a review queue`。判据：**“上次学到哪”要能从文件读出来**——否则换会话就归零；复习队列让旧课按到期日回流，而不是永远只学新的。
+- **★入口先做 10 题定位测，产出个性化计划文件**：`A ten-question placement quiz maps what you already know to a starting phase and saves a personalized study plan to LEARNING.md`。判据：**先测后教**——没有定位就按固定顺序讲，会的浪费时间、不会的跟不上。
+- **★课程内容从源头流式读，不预拷贝整库**：`streams lessons straight from this repo`；另有 `course-guide` 做主题路由（“注意力在哪课/我的 loss 是 NaN”直接指到具体课节）。判据：**导师只持有当前课与索引，不把全课程塞进上下文**。
+- **与既有条目的边界**：仓库已有“学习单元六拍、每节交付产物、间隔重复/复习队列的零散提法”；本条新增的是**一次一课的三段顺序、进度+复习队列落盘、10 题定位测→LEARNING.md、流式读课+主题路由**，重叠约 30%，独有增量 >65%。
+- **提升层**：可复用 Skill（导师/课程技能骨架）/ 工作流（定位→计划→单课循环）/ 工具（进度与复习队列文件）。触发词：tutor loop、warm-up recall、one lesson per session、review queue、placement quiz、LEARNING.md、course-guide、stream lessons。
