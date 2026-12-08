@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.38.0
+version: 1.39.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -488,3 +488,15 @@ Instead of: [被否掉的选项] - [为何不选]
 判据：同一段中文，`kinsoku=off` 会把标点顶到行首/行尾，行数与页数都变；跨渲染器比对版式时必须把这一项列为变量，而不是当成「大家都一样」。
 
 **来源（r1128B 独立实拉 2026-12-06）**：`learn.microsoft.com/.../wordprocessing.spacingbetweenlines`（276/240=1.15、twentieths of a point、段间距取最大）；`.../wordprocessing.docgrid`（每行字数/每页行数、snap 到网格、拉丁跨格、挂 sectPr）；`.../wordprocessing.runfonts`（ASCII/High/CS/EastAsian 四槽、按 Unicode 选字体、未设则任意兜底字体）；`.../wordprocessing.tablelayout`（省略即 auto、fixed 需显式）；`.../wordprocessing.lastrenderedpagebreak`（上次保存时的分页位置）；`.../wordprocessing.kinsoku`（避头尾默认生效、禁首/禁尾字符集）；`help.libreoffice.org/.../01100000.html`（文档属性含字体嵌入页）；`docs.langflow.org/components-data`（高级解析只处理第一个文件、不支持 csv/xlsx/parquet，OCR=None 可能产出破损结果）；`docs.n8n.io/.../n8n-nodes-base.extractfromfile/`（二进制→JSON 的格式清单与 CSV 行对象形态）。死链登记：`.../wordprocessing.compat`、Microsoft Support 行距页、`docs.dify.ai/guides/knowledge-base/chunk-and-clean`、make.com file-and-document、docs.activepieces.com 首页本轮不可达。
+
+## r1188C-3 · 演示稿的"原生深度"：不是导出可编辑就算完，要按 PowerPoint 真实对象模型与四条路线各自的保留契约交付（来源：github.com/hugohe3/ppt-master `README.md` 32,110B，2026-12-09 r1188C 本轮 raw 200 实拉；逐串命中 `Native depth means how much of PowerPoint's real object model you actually get` / `real slide masters and layouts` / `each route with an explicit preservation contract` / `SmartArt is a deliberate omission`）
+
+- **★"可编辑"要按对象模型分层验收，不是"导出的 pptx 能打开"就算**：原文把原生深度定义为"你到底拿到多少 PowerPoint 真实对象模型"——原生形状与连接线带活动调整手柄、数据驱动图表与表格、完整文字/图片/填充/效果系统，点任一元素都能当一等 PowerPoint 对象改；模板或结构化路线还要产出真实幻灯片母版与版式（`p:sldMaster` / `p:sldLayout` 继承）。→ 判据：**"能打开、能改字"只是最低层**——若图表是图片、形状是整页截图、母版是空白，返工仍要重画；验收要问"这一页的元素是不是原生对象、继承是不是真母版"。
+
+- **★四条路线各有显式保留契约，不能拿一条路线的默认去套另一条**：①从源文档生成新稿；②从参考稿蒸馏可复用品牌/风格/版式/整套模板；③把新内容填进既有 `.pptx` 并保留原设计；④给成品加原生转场、动画与旁白。原文 `each route with an explicit preservation contract`。→ 判据：**"保留原设计"必须写明保留哪些对象/母版/主题，允许改哪些**——不写契约就会出现"填内容时把母版改了"或"加动画时把版式压平"；路线不同，默认保护面不同。
+
+- **★能力边界要明说：SmartArt 是刻意不做，不是漏做；模型决定上限，工具只负责流程，最后打磨仍归人**：原文 `SmartArt is a deliberate omission, not a gap`；`harness + model = agent`，工具只拥有工作流，模型定天花板；并明确"别指望一次出完美稿"，原生可编辑的意义正是留给人继续改，而不是交一张改不动的死图。→ 判据：**把"没做"说成"都能做"是最贵的承诺**——交付前先声明不支持项；**把"生成完"说成"做完"会误导验收**——剩余打磨要显式留给用户，不能藏进"已交付"。
+
+- **与既有条目的边界**：`r1104C` 已覆盖"内容与渲染分离、生成后仍可编辑、主题先预览、导出可编辑 PPTX"；本条新增的是**原生对象模型分层验收、真母版/版式继承、四条路线各自的保留契约、SmartArt 刻意不做、模型上限与人工打磨边界**，重叠约 40%，独有增量 >55%。
+
+- **提升层**：工具（原生对象/母版继承与导出链）/ 工作流（四路线与保留契约）/ 可复用 Skill（"可编辑按对象模型验收，路线各有保护面，边界先声明"）。

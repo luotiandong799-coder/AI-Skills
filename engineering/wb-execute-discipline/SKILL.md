@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.473.0
+version: 1.474.0
 agent_created: true
 module: EI
 modules: EI
@@ -860,3 +860,17 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★两种特殊运行要单独记账：memory-flush 只暴露 `read` 与 append-only `write`，即使 `full` 也没有 `apply_patch`；`worker-turn` 忽略两项配置、无权限模式时只要工具可用就收紧、显式 `full` 才解除；`remote-exec` 跟随本地 agent 的文件工具策略**：原文 `Memory-flush runs expose only read and append-only write, so apply_patch is unavailable even in full mode.` / `Runs whose entire agent executes on a worker (worker-turn) ignore both configuration settings.` 判据：**“同一套配置”在不同运行形态下不等于同一权限面**——memory-flush 与 worker-turn 要按运行形态单独验。
 - **与既有条目的边界**：仓库已有 apply_patch 只读会话省略工具、审批内容哈希、workspaceOnly 等散条；本条新增的是**目标必须不存在/同 patch 先删、别名四行为、`./~/` 字面语义、四层边界互不联动、required root 与 cwd 分离、memory-flush/worker-turn/remote-exec 三形态**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（补丁目标与路径解析）/ 工作流（替换先删、越界逐层排查）/ 可复用 Skill（“add 不覆盖；别名看真身；根不由 cwd 决定”）。
+
+## r1188C-1 · 目标循环：模型只能"提议停"，独立评估器决定"是否真的完成"（来源：github.com/shareAI-lab/learn-claude-code `s17_goal_loop/README.md` 9,905B，2026-12-09 r1188C 本轮 raw 200 实拉；逐串命中 `No new tool_use means only that the current turn ended; it does not prove that the whole goal was achieved` / `The evaluator is separate from the worker` / `It has no tools` / `defer` / `does not mark the goal complete and does not silently clear it`）
+
+- **★"没有工具调用"只证明这一轮结束，不证明目标完成；必须在返回边界加一道独立判定**：原文 `No new tool_use means only that the current turn ended; it does not prove that the whole goal was achieved`。做法是一个 session 级 Stop hook：主模型停止调工具后，先跑 `evaluate_after_turn`；`block` 就把简短原因追加进同一 `messages[]` 再 `continue`，而不是新起一条用户消息。→ 判据：**别把"模型说完了"当成"任务做完了"**；验收条件要独立于执行者，否则模型自我宣告完成就是唯一证据。
+
+- **★评估器与执行者分离，且评估器没有工具：只能判对话里已有的证据，不能自己跑一遍**：原文 `The evaluator is separate from the worker`、`It has no tools`。它看三样：当前 Goal 条件、到目前为止的对话、执行者放进对话的工具结果；`ok=false` 表示还要再做一轮，`impossible=true` 表示已无法完成。评估器提示明确要求具体结果、不得假设未报告的命令成功；执行者系统提示则要求"跑完验证命令后，把命令和结果报告到独立评估器能检查的程度"。→ 判据：**"测试通过了"这句话本身不是证据**——验收要求命令 + 输出/退出码出现在记录里；评估器无工具是特性，避免它把"我再验一遍"变成第二个执行者。
+
+- **★后台工作未回时先 `defer`，不要提前判失败；自动续跑必须有外部出口，且出口不能伪装成完成**：Workflow/后台命令仍在跑时评估会过早，Stop hook 返回 `defer`、保持 Goal 活跃并跳过评估；任务结束后把完成消息 `submit_background_result()` 进同一 `messages[]` 再恢复。出口放在 Goal 之外：主循环全局 `max_turns` + 连续 Stop-hook block 上限；到限就交还用户，**不标记完成、不静默清除**；评估器报错同样停止自动续跑、保留 Goal 活跃并把错误显式暴露，而不是宣称成功。→ 判据：**"还没回来"不是"没做成"**——先 defer；**"跑到上限"不是"目标达成"**——必须把未完成状态和原因交回人，不能拿预算耗尽冒充成功。
+
+- **★一个会话最多一个活跃 Goal；恢复只恢复仍活跃的，完成/失败/清除都不再重启**：`GoalController.restore()` 只从宿主持久化的 `goal_status` 事件恢复仍活跃的 Goal；已完成、已失败或已清除的不重启。替换条件后立即在新条件下开工；清除接受 `stop/off/reset/none/cancel` 别名。恢复时条件延续，但轮数、耗时、token 基线重新起算。→ 判据：**"上次的 Goal 还在"要看状态而不是看文件在**；把旧计数带进新条件会虚增预算，恢复只该恢复条件不该恢复配额。
+
+- **与既有条目的边界**：仓库已有通用循环终止四件套（done-check / iteration caps / token-time 预算 / no-progress）与 max_turns 错误 kind；本条新增的是**独立无工具评估器、无工具调用≠目标完成、defer 后台未回、出口不伪装完成、评估器错误保留活跃、单活跃 Goal 与恢复只恢复活跃条件、计数重置**，重叠约 35%，独有增量 >60%。
+
+- **提升层**：工作流（执行者/评估器分离与 Stop 边界）/ 工具（`evaluate_after_turn`、`defer`、`goal_status` 持久化）/ 可复用 Skill（"模型提议停，评估器决定续；上限交还人，不冒充完成"）。

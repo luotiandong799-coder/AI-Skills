@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.41.0
+version: 2.42.0
 agent_created: true
 module: OI
 modules: OI
@@ -1039,3 +1039,14 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **与既有 ask_user 条目的边界**：已有条覆盖“问什么/可用面/凭据走 secrets/Other 由系统提供”；本条新增 **子会话停靠与双端解析、异步问题退休规则、历史不等于回答、outbox 重试与 discard、超时语义、多问题不猜测与凭据输入边界**，重叠约 30%，独有增量 >70%。
 - **提升层**：工作流（父子问题路由与投递状态）/ 工具（outbox 重试、timeout 与受保护输入）/ 可复用 Skill（“收面板≠取消，移历史≠回答”）。触发词：docks in parent、Asked by、either session resolves、async question、No longer pending、Retry answer、outbox、Discard、timeoutSeconds 900、no_answer、multi-question new instruction、credentials protected input。
 
+## r1188C-2 · 固定编排下沉成"已注册工作流 + 磁盘 journal"：模型只给名字/参数/runId，不给代码；恢复按语义键命中缓存（来源：github.com/shareAI-lab/learn-claude-code `s16_workflow_runtime/README.md` 15,757B，2026-12-09 r1188C 本轮 raw 200 实拉；逐串命中 `The model supplies only a saved workflow name, arguments, and an optional run ID to resume; it does not send executable code or metadata` / `deterministic semantic key` / `unchanged agent() calls hit the journal cache` / `Every fresh run reserves a new runId with exclusive file creation`）
+
+- **★编排形状固定后就写进代码，模型只选择与传参，不传可执行代码**：宿主注册由 `agent()` / `parallel()` / `pipeline()` / `phase()` 组成的可信脚本；模型侧 schema 只接受 `name`、`args`、可选 `resume_from_run_id`。未知名字或畸形参数变成一条错误工具结果，而不是终结宿主循环。运行器再校验注册元数据与权限，登记本地 workflow task，先发 `async_launched` 再执行，随后进度事件与最终 `task_notification`。→ 判据：**"让模型每次现编编排"既不可复现也不可审计**——固定形状进脚本，模型只做选择；名字/参数错误要能被工具层吸收成可恢复错误，不要让一次坏参数炸掉整个会话。
+
+- **★journal 是恢复的本体：每个 `agent()` 用确定性语义键记账，未变调用直接命中缓存，只有变更调用及其下游重跑**：每次运行在 `.runtime/` 下写 `<runId>.json` 快照、`<runId>.output.json`、`<runId>.journal.jsonl`、`<runId>.lock`。journal 一行一条 `agent()` 结果；恢复时重跑脚本，但同一份代码与参数得到同一语义键，键在 journal 里就返回已存结果、不再执行。→ 判据：**"从头再跑一遍"不是恢复**——恢复要证明哪些步骤没变、可以复用；语义键让"未变"可判定，否则只能靠人记。**变更调用要连带重跑下游**，不能拿旧结果冒充新依赖。
+
+- **★新 run 先独占建 runId，锁持有到执行与最终落盘结束；恢复要先校验快照与 journal 再改任何成功产物**：原文 `Every fresh run reserves a new runId with exclusive file creation before opening its journal`；`The run lock stays held through execution and final persistence`，所以另一个进程不能同时恢复同一 run；`resume validates the saved snapshot and journal before changing either successful artifact`。取消某个等待者也不立即关 journal，等到各分支落定，让成功调用把结果存下来供恢复。→ 判据：**"两个恢复撞在一起"会写坏同一份 journal**——用独占文件创建 + 运行锁；**"先改成功产物再校验"会在中途失败时留下半新半旧**——先验快照与 journal，再改。
+
+- **与既有条目的边界**：仓库已有子代理委派、后台任务、任务图与持久化条目；本条新增的是**固定编排脚本化、模型只给 name/args/runId 不给代码、语义键 journal 缓存与下游重跑、runId 独占创建 + 全周期锁、恢复先校验后改**，重叠约 30%，独有增量 >65%。
+
+- **提升层**：工作流（固定编排与可恢复运行）/ 工具（注册表、journal、run lock）/ 可复用 Skill（"编排进代码，恢复看 journal，未变命中、变了连带"）。
