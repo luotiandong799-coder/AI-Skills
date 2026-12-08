@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.37.0
+version: 3.38.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1491,3 +1491,20 @@ version: 3.37.0
 - **停表清单**：排队、等待审批、`Delay` 步骤的长时间等待都不计入 10 分钟执行上限；但**短延迟是例外**——`Delay For ≤10 秒`或`Delay Until ≤1 分钟`在流程内联执行，时间照算。→ 判据：**用长 Delay 让出预算，不要用短 sleep“喘口气”**；后者会吃掉超时额度。
 - **拆子流程=给每项独立的 10 分钟**：循环逐项调用子流程，每项有自己的运行与预算；主流程若 `Wait for Response`，等待期不计入主流程上限。→ 判据：**批量长任务按“每项一运行”拆**，比在单运行里硬扛更稳。
 - **失败不自动重试，原样重试通常同样失败**：平台把运行标记失败，不改流程直接 retry 多半复现。→ 判据：**先修因再重跑**；把“重试”当修复会浪费额度并掩盖问题。**提升层**：工作流（预算编排）/ 工具（Delay/子流程）。
+
+## r1176B-1 · 批大小的“膝盖公式”：批大小 ≈ 列表长度 ÷ 并发上限，低于膝盖只加开销不提速（来源：activepieces.com/docs `flows/process-in-batches.md` 10,468B，2026-12-08 r1176B 本轮重拉；逐串命中 `batch size ≈ list length ÷ how many runs your project can run at once` / `wall clock is flat` / `the overhead of extra runs keeps rising` / `may not dispatch more than 10 000 batches` / `raises the batch size` / `reports the size it actually used`）
+
+- **四个上限按顺序定批大小**：①下游服务可承受的并发（最先撞上，宽 fan-out 首次请求就可能被限流）；②`批大小 ≈ 列表长度 ÷ 项目并发上限`——低于这个膝盖，墙钟时间**持平**（批数翻倍但都排在同一容量后面），只增加运行开销；③单批必须能在流程超时内跑完；④失败重跑的影响面。→ 判据：**先问并发上限，再算膝盖**；不要用“批越小越快”的直觉。
+- **硬顶 10,000 批会自动抬高批大小**：单步派发批数超过 `AP_MAX_BARRIER_SIGNALS` 时，平台把批大小调大到能装下，并在 summary 的 `batchSize` 报告**实际使用值**；不会静默丢条目。→ 判据：**读 summary 的实际 batchSize**，不能按请求值反推处理量。**提升层**：工作流（容量规划）/ 工具（批参数）。
+
+## r1176B-2 · 批处理的失败重跑是“整段重放”：失败批重跑全批条目，重试步骤重跑整张列表（来源：同上 `#retrying-and-cancelling` / `#known-behaviour`，2026-12-08 r1176B 本轮重拉；逐串命中 `A failed batch re-runs all of its items` / `re-runs the whole list, every batch, including the ones that already succeeded` / `99 batches of external side effects happen a second time` / `A batch already running cannot be stopped` / `an approval nested inside one cannot be cancelled at all`）
+
+- **重跑粒度只有两级，没有“只重跑失败项”**：失败批会把**该批全部条目**重跑；从失败步骤 retry 会重跑**整张列表的每一批**，已成功的批次也重放。100 批里 1 批失败，重试会让 99 批外部副作用再发生一次。→ 判据：**外部写操作必须带幂等键/去重表**；否则重试=重复下单、重复发信、重复扣款。
+- **取消父流程停不下正在跑的批**：取消只停尚未创建、仍在 `Queued`/`Paused` 的批；已运行的批会跑到完成或超时；批内嵌套的审批**完全不能取消**，只能等 paused-run 超时（默认 30 天）。→ 判据：**取消不是成本刹车**；长批要设内部超时/心跳，别靠父级 cancel。
+- **`Continue on Failure` + 等待超时会伪装成成功**：summary 里 `timedOut: true`、`stillRunning > 0`，但运行状态是成功，且没有这些批的 id；只能靠 `barrierId` 让管理员查。→ 判据：**成功状态不等于全部落地**；必须检查 `failed`/`notDispatched`/`stillRunning` 三个计数。**提升层**：工作流（重试/幂等）/ 工具（取消语义）。
+
+## r1176B-3 · 批是独立运行：只传“被显式引用的输出”，循环当前迭代值过不去，日志也各自过期（来源：同上 `#what-a-batch-can-see` / `#watching-a-run` / `#known-behaviour`，2026-12-08 r1176B 本轮重拉；逐串命中 `it does not automatically carry everything the parent knows` / `sends exactly those step outputs` / `cannot reference a step belonging to an enclosing loop's current iteration` / `Batches do not appear in the main runs list` / `A batch's logs can expire before its parent's` / `starts when they are written and is not extended when the run resumes`）
+
+- **批的可见性是“按引用裁剪”的闭包**：平台扫描批 body 实际引用了哪些步骤输出，只把这些传过去；批**不能引用外层循环当前迭代的值**（该值作用域在迭代内，无法跨运行）。→ 判据：**批前先把所需值落到批上方步骤或外部存储**；不要在批内引用 `loop.item`。
+- **批不在主运行列表里，日志按各自最后写入计时**：批只能从父运行进入；批日志保留期从该批自己的最后写入起算，可能比父运行先过期（通常差几分钟，批内审批可拉到几天），过期后显示 `Logs no longer available`。
+- **上游大输出有独立保留时钟，恢复运行不会续期**：大步骤输出写入时开始计时，父流程暂停再恢复也不延长；批读到过期值会以 `file not found` 失败。→ 判据：**大 payload 外置到有明确 TTL 的存储**，批按引用取；不要把它当“流程内永久变量”。**提升层**：工作流（数据闭包与保留）/ 工具（日志/存储）。
