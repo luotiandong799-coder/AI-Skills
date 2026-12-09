@@ -12473,3 +12473,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★一个 home 只能有一个写者**：`two writers sharing one home will compound each other's entries into state neither of them (nor you) authored`。判据：**多进程/多设备共享记忆目录必须走单一写入口**；否则两边各自“整理”，会互相把对方的条目合并成谁都没写过的东西。
 - **与既有条目的边界**：仓库已有记忆分层、每日日志→长期记忆、注入预算与索引式召回；本条新增的是**硬上限的拒写语义、原子批量腾挪、80% 前置整理、冻结快照与缓存/生效时延的取舍、单写者约束**，重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（记忆写入与整理时序）/ 工具（批量 operations 与差额错误）/ 可复用 Skill（记忆容量治理规则）。触发词：does not auto-compact、returns an error、same turn、ONE operations batch、checked only on the batch result、80% capacity、frozen at session start、prefix cache、two writers。
+
+## r1200B-3 · 记忆三操作 retain/recall/reflect：bank 是隔离边界（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-09 实拉；逐串命中 `client.retain` / `bank_id` / `The Three Operations` / `disposition-aware` / `LLM Wrapper`）
+- `retain` 用 LLM 抽 key facts、时间、实体、关系，规范化成 canonical entities、time series、索引与 metadata，不存原文。
+- `recall` 检索；`reflect` 生成带 disposition 的回答；三者为写—查—用，不是一个 search 包打天下。
+- 记忆放 bank，`bank_id` 决定读写范围；多用户/项目/agent 分 bank。
+- LLM wrapper 调用前自动 recall、调用后自动 retain，两行接入获得跨轮学习。
+- 判据：**存聊天记录≠有记忆**；无抽取/索引/reflect 只是可搜索日志，不分 bank 会串库。提升层：工具/工作流。

@@ -3737,3 +3737,21 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 ## r1199B-2 · manifest 全量入账 + 三态 + 告警：导出清单必须“一个都不能少地记账”（来源：同上；逐串命中 `lists every workflow in the project, including workflows that were not exported` / `exported` / `skipped_never_deployed` / `skipped_export_limit` / `schema` `project-export/2026.01` / `workflow_schema` `workflow.json/2026.01` / `project_hashid` / `exported_at` / `truncated` / `truncated_reason` / `warnings`）
 
 ## r1199B-3 · 双阈值配额与单飞：500 workflows 或 256 MB 先到先截，一项目同时只能一份导出（来源：同上；逐串命中 `maximum of 500 workflows or 256 MB ... whichever comes first` / `truncated` is `true` / `skipped_export_limit` / `move some workflows to a different project and export each project` / `Export runs one project at a time` / `Each project can have one export at a time` / `delete the existing project_export-<project_id>.zip` / `your plan must include File Stores`）
+
+## r1200B-1 · 冷启动预热只省导入与建图：71× 总加速里 run 只占约 1×（来源：docs.langflow.org `lfx-prewarm` 32,074B，2026-12-09 实拉；逐串命中 `pre-warms core component imports` / `no benefit for single-shot` / `--freeze` / `not fork-safe`）
+- **两层**：核心导入（导入组件类 + 跑一个无网络无线程小 flow）与流程预热（构建/完整执行指定 flow JSON）。
+- **拆账**：总 4,709ms→66ms（71×），但 import 4,448→5.6ms（790×）、build 260→58ms（4×）、run 2.6→1.9ms（约 1×）。
+- **边界**：只对长命进程、fork worker、warm snapshot 有意义；单次 `lfx run` 无收益。
+- **选项**：`--freeze` 预热后 `gc.freeze()` 共享 COW 堆；`--unsafe-run-may-leak-connections` 完整执行但留活连接、非 fork-safe；`--skip-run` 只导包。
+- 判据：**先问进程会不会复用**；一次性命令不预热，要 fork 不用留连接选项。提升层：工具/工作流。
+
+## r1200C-1 · 升级检查六状态：只有 SAFE 自动写，CUSTOMIZED/RETIRED 必须人工决策（来源：docs.langflow.org `lfx-compatibility` 37,355B，2026-12-09 实拉；逐串命中六状态与 `langflow upgrade-check`）
+- `[OK]` 一致；`[SAFE]` 升级保住连接与存值，`--write` 可自动；`[BREAKING]` 会丢连接/存值或需无人提供的输入；`[BLOCKED]` 类型在当前 LFX 构建缺失（常为 bundle 未装）；`[CUSTOMIZED]` 代码被改或更新被 dismiss，仅 `--strict` 下失败；`[RETIRED]` 运行时必失败，行内给退役版本与替代，`--write` 不动且非零退出。
+- `lfx upgrade` 默认只读；`langflow upgrade-check` 在升级服务器前对数据库全量 flow 做只读体检；`--upgrade-flow=check/safe` 在 run/serve 时执行。
+- `lfx~=1.14.0` 只跟补丁不跨 minor。判据：**能自动修的只有 SAFE**。提升层：工具/工作流。
+
+## r1200C-3 · Agent 归档是下线不是删除：保留状态、断接入、恢复后仍要重新发布（来源：docs.n8n.io/changelog n8n 3.3 段 1,399,893B，2026-12-09 实拉；逐串命中 `archive an agent instead of deleting it` / `Show archived agents` / `Unarchive` / `archive_agent` / `includeArchived`）
+- 归档=取消发布+断渠道+停定时，保留配置/版本/会话/执行日志/记忆/知识/渠道设置；列表默认隐藏，`Show archived agents` 才见；归档态只读、不可发布/运行。
+- `Unarchive` 返回未发布态，必须重新 publish 才重连；永久删除须先归档。
+- sub-agent 引用保留 `Archived` 徽标，调用报错要求恢复；MCP `archive_agent` 取代 `delete_agent`；导出参数 `includeArchivedWorkflows`→`includeArchived`。
+- 判据：**归档前先查谁在调它**。提升层：工具/工作流。

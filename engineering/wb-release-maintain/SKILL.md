@@ -99,9 +99,9 @@ modules: EI
 - → 判据：**先问"这个进程会不会复用"**——一次性命令别预热；要 fork 就别用会留连接的选项。
 - **提升层**：工具（预热命令）/ 工作流（部署冷启动预算）。
 
-## r1200C-1 · 升级检查六状态：只有 SAFE 能自动写，CUSTOMIZED/RETIRED 必须人工决策（来源：docs.langflow.org `lfx-compatibility` 37,355B，2026-12-09 r1200C 实拉；逐串命中 `[OK]` / `[SAFE]` / `[BREAKING]` / `[BLOCKED]` / `[CUSTOMIZED]` / `[RETIRED]` / `_assets/component_index.json` / `langflow upgrade-check`）
+## r1200C-1 · 升级检查六状态：只有 SAFE 能自动写，CUSTOMIZED/RETIRED 必须人工决策（来源：docs.langflow.org `lfx-compatibility` 37,355B，2026-12-09 r1200C 实拉；逐串命中 `[OK]` / `[SAFE]` / `[BREAKING]` / `[BLOCKED]` / `[CUSTOMIZED]` / `[RETIRED]` / LFX 发布包内的 `component_index.json`（位于其 `_assets` 目录） / `langflow upgrade-check`）
 
-- **`lfx upgrade` 默认只读**：逐组件对照随 LFX 发布的 `_assets/component_index.json`，每个节点打一行状态，**不改文件**。
+- **`lfx upgrade` 默认只读**：逐组件对照随 LFX 发布的 LFX 发布包内的 `component_index.json`（位于其 `_assets` 目录），每个节点打一行状态，**不改文件**。
 - **六状态各管一件事**：`[OK]` 与当前注册表一致；`[SAFE]` 代码变了但升级能**保住每条连接和已存值**，`--write` 可自动应用；`[BREAKING]` 升级会丢连接/存值，或需要一个没人给的输入；`[BLOCKED]` 该组件类型在当前 LFX 构建里不存在（常见于 bundle 未安装）；`[CUSTOMIZED]` 组件代码在 flow 里被改过或在可视化编辑器里 dismiss 过更新；`[RETIRED]` 组件已退役，**运行时必失败**，行内会写清哪个版本退役、由谁替代。
 - **写回规则不对称**：`--write` 只应用 `[SAFE]`，对 `[CUSTOMIZED]` 和 `[RETIRED]` 一律不动；`[RETIRED]` 即使不加 `--strict` 也返回非零，`[CUSTOMIZED]` 只在 `--strict` 下失败。→ 判据：**"能自动修"只等于 SAFE**，别把 BREAKING/CUSTOMIZED 交给 `--write` 静默处理。
 - **升级服务器前先全库体检**：`langflow upgrade-check` 检查服务器数据库里所有已存 flow，是只读报告；`lfx run/serve --upgrade-flow=check` 要求全部最新否则非零，`=safe` 只在内存应用安全升级后运行。

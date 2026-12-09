@@ -2138,3 +2138,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★空白或不可见格式字符组成的回复要保持空，即使该字符跨 provider 块被切开**：原文 `Answers containing only whitespace or invisible formatting characters stay empty, including when a character is split across provider chunks.` 判据：**空回复判定要在拼接后做**——按块判会把跨块拼出的不可见字符漏成“有内容”。
 - **与既有条目的边界**：仓库已有进度播报、流式工具参数、压缩窗口等条；本条新增的是**两层流与 75ms 合并、text_end/message_end 断点、newline 按空行、只冻结未定尾、无 text phase 不改判、最终回复不撤回已展示、结算工具批旁白即回复、跨块空白判空**，重叠约 25%，独有增量 >70%。
 - **提升层**：模型（文本阶段语义）/ 工具（块流与预览流参数）/ 工作流（断点选择与最终回复选择）/ 可复用 Skill（“只等未定尾；最终回复不是撤回权”）。
+
+## r1200B-2 · 工具输出外置：大结果只进本地索引，模型按需取片段（来源：GitHub `mksglu/context-mode` README 50,105B，2026-12-09 实拉；逐串命中 `OUTPUT_CAP` 16,384 B / `REPLACE_TRIGGER_BYTES` 4,096 B / `STATE_BUDGET` 2,048 B / Porter+trigram / `RRF_K` 60 / `ctx_resume`）
+- **三闸**：PreToolUse 拦整文件 Read >16,384B 与单文件倾倒，带行范围 Read 放行；PostToolUse 对 >4,096B 输出整体入索引，只回最佳块 + `ctx_search` 指针；压缩状态块 ≤2,048B，每条长行变 `ctx_resume(seq)` 指针。
+- **索引**：≤4,096B 分块、Markdown 不跨标题；SQLite FTS5 Porter 词干表 + trigram 表；各表 BM25 后 RRF 融合（K=60），snippet ≤800B，空结果前做索引词拼写纠正。
+- Code Mode 脚本在沙箱跑，只把 stdout（≤16,384B）返回，超时 600s 杀进程组。
+- 判据：**截断≠外置**；外置要保留全量索引、稳定指针与可检索。提升层：工具/工作流。
