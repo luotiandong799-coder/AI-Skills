@@ -26899,3 +26899,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **原文事实（定时精度）**：scheduled deployment 到点直接创建 session、发送初始事件，不经过 inbox；POSIX cron + IANA 时区，最细到分钟；实际执行带抖动，两次运行间隔的 15%，最少 5 秒、最多 9 分钟；夏令时按墙钟字面匹配，春季跳过的时刻不触发、秋季重复的时刻触发两次；暂停后已在运行的 session 继续，恢复从下一次开始，错过不补跑；budget 复制到每次 run 的 session 上，是单次上限不是累计上限；每个组织最多 1,000 个 scheduled deployment。
 - **判据**：先画五原语归属表；inbox 只放可立即处理的事件，未来项留在 timer 表；定时 SLA 不按分钟承诺，时间敏感任务避开本地 1–3 点或改用 UTC，并显式决定补跑。
 - **提升层**：工作流（责任分界、定时拓扑、SLA 与补跑）/ 可复用 Skill（常驻 Agent 选型与定时部署验收清单）。
+
+## r1197A · n8n task runner 进程边界、四层硬化、发布/导入状态（来源：docs.n8n.io/hosting/configuration/task-runners/、hosting/securing/hardening-task-runners/、hosting/cli-commands/，2026-12-09 r1197A 实拉，逐串命中 `shares the same uid and gid as n8n` / `not recommended for production` / `n8nio/runners image version must match` / `>=1.111.0` / `N8N_RUNNERS_AUTH_TOKEN` / `-distroless` / `nobody user with user and group ID 65532` / `read-only root filesystem` / `emptyDir` / `publish:workflow doesn't support --all` / `changes don't take effect until you restart n8n` / `deactivates every imported workflow` / `--activeState=fromJson` / `cron triggers will remain running until you restart`）
+
+- **原文事实（进程边界）**：task runner 是执行 Code node 用户 JavaScript/Python 的机制；internal 模式下 n8n 把 runner 当子进程启动，runner 与 n8n **共用同一 `uid`/`gid`**，官方标注 **not recommended for production**；external 模式下 launcher 按需启动独立 sidecar 容器（`n8nio/runners`），与 n8n 进程分离。`n8nio/runners` 镜像版本必须与 `n8nio/n8n` 一致，n8n ≥1.111.0；broker 与 runner 共用 `N8N_RUNNERS_AUTH_TOKEN` 共享密钥；queue 模式每个 worker 都需要自己的 sidecar。
+- **原文事实（四层硬化）**：external sidecar；`-distroless` 镜像（无包管理器、shell、非运行期工具）；以 `nobody` 用户运行，**UID/GID 65532**；只读根文件系统，最小 `emptyDir` 挂到 `/tmp` 供临时存储。
+- **原文事实（发布/导入）**：n8n 2.0 以 `publish:workflow`/`unpublish:workflow` 取代旧 active/inactive 开关；`publish:workflow` 刻意不支持 `--all`（防生产误批量发布），`unpublish:workflow` 支持 `--all`；CLI 直接操作数据库，运行中执行需重启才生效。`import:workflow` 默认停用所有导入工作流；`--activeState=fromJson` 只在多主/队列模式可用；非多主实例上导入前已激活工作流的 cron 触发器会继续运行到重启。
+- **判据**：代码节点先问是否同 UID；生产用 external sidecar；容器四层硬化缺一不可；CLI 发布/导入后重启并以实际状态复核，迁移窗口防 cron 重复触发。
+- **提升层**：工具（task runner 契约）/ 工作流（sidecar 拓扑与发布状态机）/ 可复用 Skill（隔离与迁移验收清单）。
