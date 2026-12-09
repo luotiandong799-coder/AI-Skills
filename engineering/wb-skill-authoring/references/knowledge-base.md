@@ -8535,3 +8535,18 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★关闭分三级**：全局 `disableBundledSkills`；单命令环境开关 `DISABLE_DOCTOR_COMMAND`；按技能覆盖 `skillOverrides: {"doctor":"off"}`。判据：**先选最小关闭面，再动全局开关**。
 - **与既有条目的边界**：仓库已有插件/skill 形态选择、渐进披露、命令与技能分工；本条新增的是**bundled skill vs fixed-logic command 的双形态、feature gate、三级关闭开关**，重叠约 35%，独有增量 >60%。
 - **提升层**：可复用 Skill（能力包形态）/ 工具（关闭开关）/ 工作流（按确定性需求选形态）。触发词：bundled skills、prompt-based、fixed logic、feature gate、disableBundledSkills、DISABLE_DOCTOR_COMMAND、skillOverrides。
+
+## r1201B-3 · 清理内置技能的安全删除边界：只删“字节一致且未改动”，改过/装的/自写的一律留（来源：Hermes Agent 官方 Skills 文档 691,367B，2026-12-09 r1201B 实拉；逐串命中 `deletes bundled skills only when they are unmodified (byte-identical to the version Hermes installed)` / `Skills you have edited, skills installed from the hub, and skills you wrote yourself are always kept` / `only stops future seeding — it never deletes anything already on disk`）
+
+- **删除判据是字节比对**：`--remove` 只删与安装版本 byte-identical 的内置技能；内容改过一个字节就不算内置件。
+- **三类永久豁免**：用户改过的、从 hub 安装的、自己写的技能一律保留，任何清理命令都不动。
+- **`--opt-out` 只停未来**：关闭播种只影响后续不再写入，不会删掉磁盘上已有的文件；要清必须另外显式 `--remove`。
+- **提升层**：工具（清理命令边界）/ 可复用 Skill（技能库删除决策单）。
+
+## r1201C-1 · 技能库自动清理分两档：先标 stale 再归档，零使用先给完整宽限期（来源：Hermes Agent 官方 Curator 文档 376,328B，2026-12-09 r1201C 实拉；逐串命中 `stale_after_days` 14 / `archive_after_days` 30 / `Zero uses is absence of evidence, not proof the skill is disposable` / `skills referenced by any cron job` / `never auto-deletes`）
+
+- **两档节奏**：闲置 14 天只标 `stale`，30 天才移入 `.archive/`；首次安装先空跑一个完整周期（首个 tick 只记 `last_run_at`，不立刻动库）；可 `--dry-run` 先看报告。
+- **零使用 ≠ 可弃**：`use_count == 0` 的技能有宽限地板——至少存在满 `stale_after_days` 才可能归档。
+- **pin 与 cron 引用一律跳过**：被任何定时任务引用的技能（含暂停/禁用）视同 pin；合并时还要改写 cron 里的技能引用。
+- **永不自动删**：最坏只是归档，可恢复；hub 安装的技能永远不归 curator 管。
+- **提升层**：工具（技能库生命周期）/ 可复用 Skill（清理分级单）。

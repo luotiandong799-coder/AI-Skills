@@ -2144,3 +2144,19 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **索引**：≤4,096B 分块、Markdown 不跨标题；SQLite FTS5 Porter 词干表 + trigram 表；各表 BM25 后 RRF 融合（K=60），snippet ≤800B，空结果前做索引词拼写纠正。
 - Code Mode 脚本在沙箱跑，只把 stdout（≤16,384B）返回，超时 600s 杀进程组。
 - 判据：**截断≠外置**；外置要保留全量索引、稳定指针与可检索。提升层：工具/工作流。
+
+## r1201A-3 · 先跑零模型信号，再谈付费调用；每一段都能停（来源：GitHub `ethanplusai/sellbird` README 17,720B，2026-12-09 r1201A 实拉；逐串命中 `three HTTP requests each, no model call` / `Every paid search shows its cost before it runs` / `stop at any step`）
+
+- **先免费后付费**：公司官网信号按每家 3 次 HTTP 请求取，不调用模型；只有“查联系方式/决策人”这类必须推理的步骤才进付费检索。
+- **付费前显式报成本**：每一次付费检索运行前把本次预计花费显示出来，让调用方先决定是否继续，而不是跑完再报账。
+- **流水线可分段停**：任意一步都能停并导出 CSV（已抓的留下、未跑的不补），便于先验证前段信号质量再投入后段成本。
+- **提升层**：工作流（成本前置）/ 可复用 Skill（分段可停的采集脚本）。
+
+## r1201C-2 · 工具目录分级披露：预算按上下文百分比给，超载服务器单独降级（来源：Hermes Agent 官方 Tool Search 文档 227,845B，2026-12-09 r1201C 实拉；逐串命中 `listing_max_tokens` / `threshold_pct` 5 / `Tier` 0-2 / `Degradation is per server` / `available_sources` / `each entry gets its own scope check`）
+
+- **预算公式**：目录清单可用额度 = `min(threshold_pct% × 上下文长度, listing_max_tokens)`（默认 5% / 4,000 tokens）；预算随模型窗口缩放，不是固定字数。
+- **三档披露**：0 档无延迟工具→全部直载；1 档桥接 + 全部延迟工具的“名称+短描述”清单（超预算退化为仅名称）；2 档只留“桥接 + 每服务器一行（名称+工具数）”，具体工具靠检索发现。
+- **按服务器降级**：一个超大服务器（3,300 个工具、名字就 32K tokens）折叠成摘要行时，小服务器仍保留逐工具清单。
+- **空检索给可达域**：每个无命中 query 附带 `available_sources`，避免词面没命中被误判成“没有该能力”。
+- **调用仍走真身检查**：批量里本地工具逐条拆开，每条各自过 scope/schema/hook/审批；模型用真名调延迟工具时先改写成桥接调用，不能绕过检查。
+- **提升层**：工具（目录披露）/ 工作流（按档降级）/ 可复用 Skill（工具预算配置单）。
