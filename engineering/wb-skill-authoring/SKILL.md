@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.466.0
+version: 1.467.0
 module: KI
 modules: KI
 ---
@@ -62,8 +62,26 @@ modules: KI
 - → 判据：技能或工具一旦写“不联网/零外发/数据不出本机”，就必须同时给出**哨兵测试 + 外发白名单 + 新增即失败**；三者缺一，按“未核实声明”处理，不得写进宣传语。
 - **提升层**：可复用 Skill（声明可证伪化）/ 工具（源码哨兵）。
 
+## r1204C-1 · 叠加栈里 `active` 只标“谁排第一”，`hidden` 才标“被遮断”；合成策略下未胜出层仍在输出里（来源：GitHub `github/spec-kit`·`docs/overview/artifacts.md` SHA `35bbec9f4f2ad814cc4110fb3abeae4796e91018`，2026-12-10 r1204C 实拉；逐串命中 `stack is ordered by resolution precedence: index 0 is the winning layer` / `active and hidden are independent labels, not opposites` / `Composing strategies (wrap, prepend, append) keep lower layers in the composed output, so an inactive layer is not necessarily hidden: only layers below the first replace layer are marked hidden` / `active identifies the highest-precedence layer selected by the existing Spec Kit layer-resolution order; it does not validate that the layer content can be read or composed`）
+
+- 审“最终行为为什么是这样”时，不能只看 `active=true` 那一层。`active` 只回答“解析顺序谁第一”，不回答“其他层有没有参与”；只有第一个 `replace` 之下的层才会 `hidden=true`，`wrap`/`prepend`/`append` 的底层仍会拼进最终产物。
+- → 判据：① 排障先数 `replace` 出现在第几层，第一个之后才算被切断；② 看到 `active=false` 不能断言“没生效”，先问该层策略是替换还是合成；③ `active` 也不校验内容可读/可合成，它只是发现链标记，内容警告要另看 `sourcePath` 与合成结果。
+- **提升层**：模型（分层合成心智模型）/ 工作流（覆盖排障）。
+
+## r1204C-2 · 钩子层是“加法”不是“赢家通吃”：多个声明同时生效，同优先级执行顺序不作保证（来源：同 `artifacts.md`，2026-12-10 r1204C 实拉；逐串命中 `Hook stacks are additive rather than winner-based: multiple entries may be active` / `Stack entries are sorted by hook priority, with the resolver's deterministic declaration order used as the tiebreaker` / `This ordering describes the declaration inventory; it is not a promise that equal-priority hooks execute in the same order at runtime` / `active reports registration state from .specify/extensions.yml, not condition evaluation` / `Conditions are evaluated later when the hook executes`）
+
+- 钩子/回调/中间件这类“事件挂载”不能套用“高优先级覆盖低优先级”的模型。多个声明都 `active`，全部会跑；`priority` 只决定清单顺序，同优先级运行顺序无承诺。
+- → 判据：① 钩子必须彼此独立、可重复执行，不能靠“我排前面”向下游传状态；② `active` 只表示运行配置里有启用的绑定，不代表条件成立——声明可见、已注册、条件通过是三件事，缺一个都不执行；③ 运行配置缺失/损坏时只落 `registered:false`/`active:false`，不会报错，静默不跑要按这三态逐层查。
+- **提升层**：工作流（自动化确定性）/ 工具（钩子注册审计）。
+
+## r1204C-3 · 溯源 ID 用“安装目录 ID”而不是清单里的逻辑 ID：同名装两处必须留两条；内置层没有 `lookupId`（来源：同 `artifacts.md`，2026-12-10 r1204C 实拉；逐串命中 `Lookup IDs use the installed preset or extension ID, matching the identity and ordering used by the existing resolver` / `The installed ID is the registry/directory name and may differ from the logical id declared inside the manifest` / `Using the installed ID keeps separate installed directories distinct even when their manifests declare the same logical ID` / `Project-local overrides carry a synthetic project:_:{kind}:{name} ID, while built-in layers have no lookupId`）
+
+- 查“这个能力到底从哪来”时，键要用安装身份，不要用作者写的名字。两个目录各装一份、manifest 都写同一个 `logical id`，仍是两条来源；按逻辑名合并会把双装/双载藏起来。
+- → 判据：① 双装排查按安装目录 ID 逐条列，不按技能名去重；② `lookupId` 只对“清单声明”的层存在——项目覆盖是合成 `project:_:...`，内置层为空；查不到 `lookupId` ≠ 没这个文件，可能只是内置/合成层；③ `{kind}:{name}` 的 `id` 做往返键，`lookupId` 只作来源坐标，两者不能混用。
+- **提升层**：可复用 Skill（来源坐标）/ 工作流（双装排查）。
+
 ## 触发词与适用场景（全量）
 
-Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核。
+Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核、叠加栈、active 不等于 hidden、替换才遮断、合成策略、钩子加法、同优先级顺序、安装 ID、逻辑 ID、双装、lookupId。
 
 > 学习轮/来源条目共 413 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
