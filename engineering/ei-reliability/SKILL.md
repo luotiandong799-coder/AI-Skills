@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.46.0
+version: 3.47.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1596,3 +1596,11 @@ version: 3.46.0
 - **★手动 `Run once` 会忽略 Cycles per run，只跑一个 cycle**：该设置只在正常调度执行时生效。判据：**手工测试通过不等于批量周期跑得完**——验证多 cycle 必须走真实调度或专门构造，不能拿 Run once 的结果签字。
 - **与既有条目的边界**：仓库已有 Make 指数退避、incomplete executions、连续错误停用概念；本条新增的是**即时触发器忽略阈值首错即停、Run once 忽略 cycles 只跑一轮**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（入口类型决定容错边界）/ 工具（场景设置与手动执行语义）/ 可复用 Skill（“先看触发器类型再谈重试预算”）。触发词：errors in a row、instant trigger、deactivated immediately、Cycles per run、Run once。
+
+## r1194C-1 · HTTP 节点“失败自动重试”默认开启，对非幂等写是把一次变更做成两次（来源：docs.dify.ai/en/cloud/use-dify/nodes/http-request 240,283B，2026-12-09 r1194C 独立实拉；逐串命中 `Retry is on by default, so a failed request is sent again before the node gives up` / `You can set up to 10 retries, up to 5000 ms apart` / `A failed request, such as one that timed out, may still have gone through, so a retry can make the same change twice` / `turn off Retry on failure unless repeating the request is harmless` / `when the API accepts an idempotency key and the request includes one`）
+
+- **★默认值不是中性的：HTTP 节点开启 `Retry on failure` 时，失败会先自动重发再放弃**：默认开启，最多 10 次、间隔最多 5000ms。判据：**“我还没点重试，怎么发了两单”先查节点默认**；平台默认替你做重试，等于把重试策略藏进了错误处理之外。
+- **★超时失败不等于请求没落地：`A failed request, such as one that timed out, may still have gone through`**：所以对“创建/修改数据”的请求（下单、发消息），重试可能把同一次变更执行两遍。判据：**非幂等写必须显式关掉自动重试**；只有“把字段设成固定值”这类重复无害，或 API 接受且请求带了幂等键，才可保留。
+- **★“幂等键”要真的随请求发出，不是接口文档里有就算**：原文条件是 `the API accepts an idempotency key and the request includes one`。判据：**只勾重试不配幂等键 = 仍然会重复副作用**；先在请求头/体里验证幂等键真实送达，再谈重试预算。
+- **与既有条目的边界**：仓库已有 HTTP 三超时、hedged requests 的危害、指数退避与重试预算；本条新增的是**工作流节点默认自动重试、超时可能已落地、非幂等写必须显式关闭、幂等键需实际随请求发送**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（HTTP 节点默认参数）/ 工作流（写操作的重试边界）/ 可复用 Skill（“先判幂等再谈重试”）。触发词：Retry on failure、on by default、10 retries、5000 ms、may still have gone through、idempotency key、non-idempotent。

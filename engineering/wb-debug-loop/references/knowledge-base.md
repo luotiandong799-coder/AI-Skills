@@ -4264,3 +4264,9 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - 原文：`Make won't retain any of that data`；`Your logs will still show that a run happened, but without the actual payload`；`If enabled, there are very limited options to solve errors that occur in a scenario execution`。
 - 判据：开保密前先定恢复策略；无 payload 无法按原输入重放/修正；字段级脱敏保留可诊断结构，整批不落是更强隐私档。
 - 提升层：工作流/工具。
+
+## r1194C-3 · 触发器零 bundle 是正常终止，不是失败（来源：help.make.com/scenario-execution-flow 402,746B，2026-12-09 实拉）
+- 原文：`If it does not return any bundles, the scenario does not continue and ends after the first module`；`If a bundle is returned, the bundle then passes through the rest of the scenario`。
+- 判据：零输入在第一个模块后正常结束；监控不应当失败告警；需要通知必须显式建支路或心跳。
+- 边界：已有聚合器空聚合语义（r1193A-1）；本条是触发器入口语义，重叠约 25%，增量 >70%。
+- 提升层：工作流 / 工具 / 可复用 Skill。触发词：no bundles、ends after the first module、empty trigger。

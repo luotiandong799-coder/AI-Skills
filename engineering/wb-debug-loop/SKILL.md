@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.426.0
+version: 1.427.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -532,3 +532,11 @@ modules: RI,TI
 - **★敏感数据场景的正确顺序是“先脱敏可恢复，再整批不落”**：字段级脱敏/最小化仍保留可诊断结构；整批不落是更强的隐私档，适合“宁可丢可恢复性也不能留数据”的场景。判据：**把 Keep data confidential 当默认是过度安全**——它会把排障能力一并关掉。
 - **与既有条目的边界**：仓库已有该开关“整批不落 payload”的日志语义；本条新增的是**它与错误恢复能力的互斥关系、开启前必须先定恢复策略、脱敏与不落盘的分档顺序**，重叠约 45%，独有增量 >50%。
 - **提升层**：工作流（隐私档与可恢复性的取舍）/ 工具（Make 场景设置）/ 可复用 Skill（“保密等级要先于排障方案定”）。触发词：Keep data confidential、without the actual payload、very limited options、error recovery、redact vs no-retention。
+
+## r1194C-3 · 触发器零 bundle 是“正常结束”不是“执行失败”：场景在第一个模块后就收尾，下游根本不会跑（来源：help.make.com/scenario-execution-flow 402,746B，2026-12-09 r1194C 独立实拉；逐串命中 `If it does not return any bundles, the scenario does not continue and ends after the first module` / `If a bundle is returned, the bundle then passes through the rest of the scenario` / `If the bundles are processed correctly throughout all of the modules`）
+
+- **★零 bundle 的判定发生在触发器之后、下游之前**：触发器没取到数据，场景 `does not continue and ends after the first module`。判据：**“今天没跑下游”不等于“下游坏了”**——先看入口有没有产出 bundle，再查下游模块。
+- **★这是成功终止，不是错误终止**：原文把它与“bundle 正常走完全部模块”并列为正常路径；没有异常、没有 incomplete execution。判据：**监控不能把零输入当失败告警**；否则每次无新数据都会误报，真正的失败被淹没。
+- **★需要“零输入也要通知”时必须显式建支路**：触发器本身不会给你一个 empty 分支；要告警就在入口后加过滤器/聚合器判断，或另设心跳。判据：**默认语义是“没数据就安静结束”**；把“每天必须有人处理”当成默认，会得到静默跳过。
+- **与既有条目的边界**：仓库已有聚合器“空聚合默认成功但空”的语义（r1193A-1）；本条新增的是**触发器零 bundle 在第一个模块后终止、属于成功路径、要告警必须显式建支路**，重叠约 25%，独有增量 >70%。
+- **提升层**：工作流（入口零数据的终止语义）/ 工具（触发器与场景执行流）/ 可复用 Skill（“空输入先判正常终止还是异常”）。触发词：does not return any bundles、ends after the first module、does not continue、no bundles、empty trigger。

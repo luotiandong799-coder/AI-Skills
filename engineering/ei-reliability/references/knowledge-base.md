@@ -1222,3 +1222,9 @@
 - 原文：`You can set how many errors in a row Make accommodates before deactivating the scenario`；`If a scenario starts with an instant trigger, the setting is ignored and the scenario is deactivated immediately once the first error has occurred`；`Cycles per run`；`If you execute the scenario manually by clicking the Run once button, the setting is ignored and only one cycle will be performed`。
 - 判据：Webhook/即时触发容错必须流内接错误处理器；手工 Run once 不能验证多 cycle。
 - 提升层：工作流/工具。
+
+## r1194C-1 · HTTP 节点默认自动重试对非幂等写的风险（来源：docs.dify.ai/en/cloud/use-dify/nodes/http-request 240,283B，2026-12-09 实拉）
+- 原文：`Retry is on by default, so a failed request is sent again before the node gives up`；`You can set up to 10 retries, up to 5000 ms apart`；`A failed request, such as one that timed out, may still have gone through, so a retry can make the same change twice`；`turn off Retry on failure unless repeating the request is harmless`；`when the API accepts an idempotency key and the request includes one`。
+- 判据：非幂等写显式关闭自动重试；超时可能已落地；幂等键必须真实随请求发送；只有固定赋值或带幂等键才可重试。
+- 边界：已有 HTTP 三超时、hedged requests、退避预算；新增节点默认重试与写操作边界，重叠约 35%，增量 >60%。
+- 提升层：工具 / 工作流 / 可复用 Skill。触发词：Retry on failure、on by default、may still have gone through、idempotency key。

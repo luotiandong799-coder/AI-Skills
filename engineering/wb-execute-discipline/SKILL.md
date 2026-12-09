@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.480.0
+version: 1.481.0
 agent_created: true
 module: EI
 modules: EI
@@ -923,3 +923,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★用完必须显式 stop，且 stop 的时机会影响产物**：`Always stop sessions when you're done to avoid unnecessary billing`；计费按秒但**最低按一个浏览器分钟**，带 prompt 的会话 7 credits/分钟、不带 prompt 的 2 credits/分钟；更关键的是可写 profile 的变更 `saved when the session stops`——**先 stop 再读结果，等于把刚登录的 cookie 丢了**。判据：**stop 是收尾动作，不是清理动作**：先确认需要落盘的浏览器状态已保存，再停租；短任务即使 10 秒也按 1 分钟计费，批量小任务应合并会话而不是逐条开。
 - **与既有条目的边界**：仓库已有浏览器操作纪律、Playwright 快照与可访问性树、会话超时/恢复的一般条目；本条新增的是**“单动作调用 + scrapeId 复用同一会话”的编排粒度、TTL/无活动双阈值、最低一分钟计费与 stop 时点对 profile 落盘的影响**，重叠约 35%，独有增量 >60%。
 - **提升层**：工具（有状态浏览器会话的参数与生命周期）/ 工作流（多步网页任务拆步与续跑）/ 可复用 Skill（“租约式会话”编排模板）。触发词：single clear task、separate interact calls、scrapeId、TTL 10 minutes、inactivity 5 minutes、stop sessions、minimum one browser minute。
+
+## r1194C-2 · 停止不是“立刻断电”：当前模块会把手里所有 bundle 跑完才停，取消粒度是模块边界（来源：help.make.com/scenario-execution-flow 402,746B，2026-12-09 r1194C 独立实拉；逐串命中 `the currently running module will finish processing all of the bundles and then the scenario will stop` / `It is not possible to stop the module before it processes all bundles` / `the processing of the latter bundle will not start until the first bundle is converted and uploaded`）
+
+- **★点 Stop 后，正在跑的模块不会中途退出，而是把本次拿到的所有 bundle 处理完再停**：原文明确 `It is not possible to stop the module before it processes all bundles`。判据：**“停了怎么还在写”不是失控，是取消粒度只到模块边界**；要立刻止血只能在模块内部做可中断检查，不能靠外部 Stop。
+- **★bundle 是串行的：后一个 bundle 要等前一个完成才启动**：多 bundle 场景里，停止时“当前模块”可能还有一整队没开始；它们会在 Stop 生效前被继续消费。判据：**批量任务的实际停止延迟 ≈ 当前 bundle + 队列剩余 bundle 的处理时间**；估算取消耗时必须按最坏队列长度算，不能按单条算。
+- **★把“取消”设计成可收敛的收尾，而不是瞬时开关**：既然模块级事务要跑完，取消时应该停止接收新 bundle、让当前模块走完 Commit/Rollback，再在模块边界退出。判据：**外部 Stop 适合止损，不适合精确停点**；需要“处理到第 N 条就停”的任务，必须在流内用计数器/过滤器实现，不能交给按钮。
+- **与既有条目的边界**：仓库已有模块四步事务与 ACID 回滚边界、逐模块提交不能整体回滚；本条新增的是**Stop 不中断当前模块、必须跑完所有 bundle、bundle 串行导致的停止延迟估算**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（取消粒度与收尾顺序）/ 工具（Scenario Builder 的 Stop 语义）/ 可复用 Skill（“取消延迟按队列算”）。触发词：Stop button、currently running module、all bundles、not possible to stop、latter bundle、serial processing。

@@ -26363,3 +26363,9 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **★用完必须显式 stop，且 stop 的时机会影响产物**：`Always stop sessions when you're done to avoid unnecessary billing`；计费按秒但**最低按一个浏览器分钟**，带 prompt 的会话 7 credits/分钟、不带 prompt 的 2 credits/分钟；更关键的是可写 profile 的变更 `saved when the session stops`——**先 stop 再读结果，等于把刚登录的 cookie 丢了**。判据：**stop 是收尾动作，不是清理动作**：先确认需要落盘的浏览器状态已保存，再停租；短任务即使 10 秒也按 1 分钟计费，批量小任务应合并会话而不是逐条开。
 - **与既有条目的边界**：仓库已有浏览器操作纪律、Playwright 快照与可访问性树、会话超时/恢复的一般条目；本条新增的是**“单动作调用 + scrapeId 复用同一会话”的编排粒度、TTL/无活动双阈值、最低一分钟计费与 stop 时点对 profile 落盘的影响**，重叠约 35%，独有增量 >60%。
 - **提升层**：工具（有状态浏览器会话的参数与生命周期）/ 工作流（多步网页任务拆步与续跑）/ 可复用 Skill（“租约式会话”编排模板）。触发词：single clear task、separate interact calls、scrapeId、TTL 10 minutes、inactivity 5 minutes、stop sessions、minimum one browser minute。
+
+## r1194C-2 · Make Stop 的取消粒度是模块边界（来源：help.make.com/scenario-execution-flow 402,746B，2026-12-09 实拉）
+- 原文：`the currently running module will finish processing all of the bundles and then the scenario will stop`；`It is not possible to stop the module before it processes all bundles`；`the processing of the latter bundle will not start until the first bundle is converted and uploaded`。
+- 判据：Stop 不中断当前模块；当前模块跑完队列才停；停止延迟按剩余 bundle 估算；精确停点要在流内做计数器/过滤器。
+- 边界：已有模块四步事务、ACID 回滚边界；新增取消粒度与队列延迟，重叠约 40%，增量 >55%。
+- 提升层：工作流 / 工具 / 可复用 Skill。触发词：Stop button、all bundles、latter bundle、serial processing。
