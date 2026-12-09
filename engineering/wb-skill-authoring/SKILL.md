@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.458.0
+version: 1.459.0
 module: KI
 modules: KI
 ---
@@ -1573,3 +1573,20 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★远程安装不需要克隆仓库，但运行依赖仍要预检**：`A repository clone is not needed to install or read the tutor`；可运行实验仍要 `python3` 等前置。判据：**“装上了”不等于“能跑”**——安装面与运行面分开验。
 - **与既有条目的边界**：仓库已有安装后接线、同名优先级、2 MiB 上限、批量安装清单；本条新增的是**安装后必须核对宿主发现的确切目录、作用域选择、远程安装≠运行前置满足**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（安装→发现核对）/ 工具（宿主作用域目录）/ 可复用 Skill（“装完先让宿主看见”）。触发词：installer lists the hosts、asks where to install、verify selected host discovers exact destination、scope、no clone needed、python3。
+
+## r1193A-2 · MCP 分发的 skill 是“降级副本”：11 个 frontmatter 字段被忽略，`!`/`@`/占位符也不生效（来源：docs.claude.com/en/docs/claude-code/skills，2026-12-09 r1193A 实拉；逐串命中 `Because the server supplies the content, you can't use these features of local skills in an MCP skill` / `Claude Code ignores allowed-tools, disallowed-tools, hooks, model, effort, context, agent, background, shell, paths, and metadata` / `! commands: they don't run` / `@ references: the files aren't attached` / `${CLAUDE_PROJECT_DIR} and ${CLAUDE_SESSION_ID}: they aren't substituted` / `Claude reads a skill's supporting files from the server as MCP resources`）
+
+- **★MCP 只搬正文与资源，不搬本地执行契约**：经 MCP server 提供的 skill，`allowed-tools`、`disallowed-tools`、`hooks`、`model`、`effort`、`context`、`agent`、`background`、`shell`、`paths`、`metadata` 共 11 个字段全部被忽略。判据：**不能靠 frontmatter 授权、选模型、挂 hook、限定路径**——这些必须在宿主侧另配，否则“声明了但没生效”是静默失败。
+- **★正文里的三类本地取数也失效**：`!` 命令不执行、`@` 引用文件不附加、`${CLAUDE_PROJECT_DIR}` 与 `${CLAUDE_SESSION_ID}` 不替换。判据：**把本地上下文注入写进 MCP skill，等于写了一段字面文本**；需要动态上下文的技能必须留在本地/插件形态，或由宿主预取后作为参数传入。
+- **★仍然可用的是“正文 + supporting files as MCP resources”**：服务端可把支持文件作为 MCP resources 提供，读得到，但不等于本地文件系统路径可用。判据：**分发前按“正文/资源/宿主契约”三层拆包**——正文可移植，资源可读，权限与模型路由归宿主。
+- **与既有条目的边界**：r1149A 已覆盖“MCP 可提供 skills、支持文件读作 resources”；本条只补**被忽略的 11 字段清单、正文 `!`/`@`/占位符失效、以及分发形态选择**，重叠约 30%，独有增量 >65%。
+- **提升层**：可复用 Skill（跨宿主分发契约）/ 工具（MCP 分发面）。触发词：MCP skill、ignored frontmatter、allowed-tools ignored、hooks ignored、! commands don't run、@ references not attached、CLAUDE_PROJECT_DIR not substituted、MCP resources。
+
+## r1193A-3 · `context: fork` 不是“对话分叉”：子代理看不到历史，纯 guideline 技能会空转（来源：同上；逐串命中 `Despite the name, a skill with context: fork doesn't run in a fork of the current conversation` / `The subagent doesn't see your conversation history, so the skill's instructions have to stand on their own` / `When the task depends on that history, fork the conversation instead of using context: fork` / `context: fork only makes sense for skills with explicit instructions` / `the subagent receives the guidelines but no actionable prompt, and returns without meaningful output` / `A forked skill using agent: Explore starts with that content and the agent's own system prompt, and none of your CLAUDE.md files`）
+
+- **★名字是 fork，行为是“新起一个空上下文子代理”**：它不会把当前对话复制过去；子代理只看得到技能正文与指定 agent 的系统提示。判据：**任务依赖前文时必须 fork 对话，而不是给技能加 `context: fork`**；否则子代理在缺上下文的情况下自信地做错。
+- **★纯 guideline 技能在 fork 下没有可执行任务**：原文说这类技能只给子代理“guidelines but no actionable prompt”，会 `return without meaningful output`。判据：**`context: fork` 只配“带明确步骤/产物”的技能**；规范、风格、背景知识应留在主上下文按需加载，不要 fork。
+- **★`agent: Explore` 连 CLAUDE.md 都不带**：内置 Explore/Plan 以缩小上下文为目标，fork 到 Explore 时只有技能正文与该 agent 系统提示，没有任何 CLAUDE.md。判据：**技能必须自包含**——运行所需的路径、约束、验收标准都写进正文，别假设子代理读过项目说明。
+- **★`background` 默认 true，结果是后到**：fork 后默认后台跑，调用轮次不等待；要当轮拿结果必须 `background: false`。判据：**有后续依赖的 fork 必须显式 `false`**，否则下一步在结果未到时开跑。
+- **与既有条目的边界**：r1149A 已覆盖“context: fork = 子代理隔离上下文、background 默认 true”；本条新增的是**不是对话分叉、纯 guideline 空转、Explore 不带 CLAUDE.md、何时改用 fork conversation**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（何时隔离执行）/ 可复用 Skill（自包含技能写法）。触发词：context: fork、not a conversation fork、subagent doesn't see history、guidelines but no actionable prompt、Explore no CLAUDE.md、background false。

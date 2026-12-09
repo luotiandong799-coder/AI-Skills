@@ -26329,3 +26329,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **可选缺失**：later 工具可缺，但主路径必须仍能跑，并在状态里写清哪一步会缺什么；阻塞项与延后项不能混进同一个退出码。
 - **边界**：已有非零≠检出/到达标记/禁副作用/环境预检；本条新增两栏分诊、原因+纠正命令成对、可选显式降级；重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（开工前分诊）/ 工具（预检脚本与纠正命令）/ 可复用 Skill（“先跑 now，later 记账不阻塞”）。触发词：preflight、needed now、needed later、detected reason、corrective command。
+
+## r1193A-1 聚合器是作用域边界（Make，2026-12-09 实拉）
+
+- **原文**：“By default, the aggregator outputs the result of the aggregation even in case no bundles reached the aggregator (e.g. because they have been all filtered out on their way).” / “If the Stop processing after an empty aggregation option is enabled, the aggregator will not produce any output bundle in this case and the flow will stop.” / “The aggregator then outputs one bundle per each distinct formula's value. Each bundle contains two items: Key contains the distinct value. Array contains the aggregated data from the bundles for which the formula evaluated to the Key value.” / “Bundles outputted from the source module and any other modules between the source module and the aggregator module are not outputted by the aggregator and thus items in these bundles are not accessible by the modules in the flow after the aggregator.”
+- **判据**：空输入默认产出空结果而非停止；Group by 输出多 bundle（Key+Array）；聚合是字段可见性的截断点，需用 Aggregated fields 显式纳入。
+- **边界**：已有 Iterator→Aggregator 基数、批处理、合流拓扑；新增空聚合语义、分组形状、上游字段不可见。
+- **提升层**：工作流 / 工具 / 可复用 Skill。触发词：empty aggregation、Group by、Key、Array、Aggregated fields。

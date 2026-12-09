@@ -6987,3 +6987,17 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **安装面≠运行面**：`A repository clone is not needed to install or read the tutor`，但可运行实验仍要 `python3` 等前置；装上了不等于能跑。
 - **边界**：已有安装后接线/同名优先级/2 MiB/批量清单；本条新增发现核对、作用域选择、远程安装≠运行前置；重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（安装→发现）/ 工具（宿主作用域目录）/ 可复用 Skill（“装完先让宿主看见”）。触发词：installer lists the hosts、where to install、verify selected host discovers exact destination、scope、no clone needed。
+
+## r1193A-2 MCP skill 的降级面（Claude Code Skills，2026-12-09 实拉）
+
+- **原文**：“Because the server supplies the content, you can't use these features of local skills in an MCP skill: Frontmatter fields: Claude Code ignores allowed-tools, disallowed-tools, hooks, model, effort, context, agent, background, shell, paths, and metadata; ! commands: they don't run; @ references: the files aren't attached; ${CLAUDE_PROJECT_DIR} and ${CLAUDE_SESSION_ID}: they aren't substituted.” / “Claude reads a skill's supporting files from the server as MCP resources.”
+- **判据**：MCP 分发只保证正文与资源可读；授权、模型、hook、路径、本地命令与占位符替换全部归宿主。需要这些能力的技能不要走 MCP 形态。
+- **边界**：r1149A 已覆盖 MCP 可提供 skills / resources；新增 11 字段忽略清单、正文三类失效、分发形态选择。
+- **提升层**：可复用 Skill / 工具。触发词：MCP skill、ignored frontmatter、! commands、@ references、CLAUDE_PROJECT_DIR。
+
+## r1193A-3 context: fork 的真实语义（Claude Code Skills，2026-12-09 实拉）
+
+- **原文**：“Despite the name, a skill with context: fork doesn't run in a fork of the current conversation, which would hand the subagent everything you've discussed so far. When the task depends on that history, fork the conversation instead of using context: fork.” / “The subagent doesn't see your conversation history, so the skill's instructions have to stand on their own.” / “context: fork only makes sense for skills with explicit instructions. If your skill contains guidelines like 'use these API conventions' without a task, the subagent receives the guidelines but no actionable prompt, and returns without meaningful output.” / “A forked skill using agent: Explore starts with that content and the agent's own system prompt, and none of your CLAUDE.md files.”
+- **判据**：fork 技能必须自包含任务与上下文；依赖对话历史时改用 fork conversation；纯 guideline 不 fork；Explore 分支要自带项目约束；有后续依赖时 `background: false`。
+- **边界**：r1149A 已覆盖隔离上下文/background 默认 true；新增非对话分叉、guideline 空转、Explore 不带 CLAUDE.md。
+- **提升层**：工作流 / 可复用 Skill。触发词：context: fork、not a conversation fork、no history、no actionable prompt、Explore、background false。

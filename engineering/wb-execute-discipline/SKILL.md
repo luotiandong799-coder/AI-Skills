@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.475.0
+version: 1.476.0
 agent_created: true
 module: EI
 modules: EI
@@ -882,3 +882,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★可选能力缺失不阻断，但要显式降级**：后面才需要的工具可以缺，前提是主路径仍能跑，且状态里写清“哪一步会缺什么”。判据：**阻塞项与延后项不能混在一个退出码里**——否则要么过度阻断，要么把缺能力伪装成可用。
 - **与既有条目的边界**：仓库已有“非零≠检出、到达标记、验证通道禁副作用、环境预检”；本条新增的是**now/later 两栏分诊、必需失败的原因+纠正命令成对、可选缺失显式降级**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（开工前分诊）/ 工具（预检脚本与纠正命令）/ 可复用 Skill（“先跑 now，later 记账不阻塞”）。触发词：preflight、requirements needed now、tools needed later、detected reason、corrective command、optional missing。
+
+## r1193A-1 · 聚合器是作用域边界：默认“空聚合也算成功”，且上游字段在聚合后不可见（来源：help.make.com/aggregator，2026-12-09 r1193A 实拉；逐串命中 `By default, the aggregator outputs the result of the aggregation even in case no bundles reached the aggregator` / `Stop processing after an empty aggregation` / `will not produce any output bundle in this case and the flow will stop` / `outputs one bundle per each distinct formula's value` / `Key contains the distinct value` / `Array contains the aggregated data` / `are not outputted by the aggregator and thus items in these bundles are not accessible by the modules in the flow after the aggregator` / `Aggregated fields`）
+
+- **★默认空聚合是“成功但空”，不是停**：上游被 filter 全部筛掉时，聚合器仍输出一个聚合结果；只有显式勾选 `Stop processing after an empty aggregation` 才不产出任何 bundle 并停止流程。判据：**下游把空数组当正常就会静默跳过整批**——要“零输入即停”必须显式开开关，不能靠默认。
+- **★`Group by` 把单 bundle 变成多 bundle**：按公式的每个不同值各输出一个 bundle，每个含 `Key`（该组值）与 `Array`（该组数据）。判据：**下游不能假设聚合后只有一条数组**；要么按组逐条处理，要么另做一次合并，否则分组字段会被当成普通数组误读。
+- **★聚合器截断上游可见性**：源模块与中间模块的 bundle 不会被聚合器原样输出，聚合器之后的模块访问不到这些字段；需要就显式放进 `Aggregated fields`。判据：**聚合后引用原字段为空，不是字段没生成，而是被聚合边界挡掉了**——先把要用的字段纳入聚合，再谈下游映射。
+- **与既有条目的边界**：仓库已有 Iterator→Aggregator 的基数变化、批处理与合流拓扑；本条新增的是**空聚合默认假成功、Group by 的 Key/Array 形状、聚合后上游字段不可见**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（分支基数与作用域边界）/ 工具（Make 聚合器配置）/ 可复用 Skill（“聚合前先问空输入怎么办、字段还可见吗”）。触发词：empty aggregation、Stop processing after an empty aggregation、Group by、Key、Array、Aggregated fields、upstream fields not accessible。
