@@ -26875,3 +26875,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★把“取消”设计成可收敛的收尾，而不是瞬时开关**：既然模块级事务要跑完，取消时应该停止接收新 bundle、让当前模块走完 Commit/Rollback，再在模块边界退出。判据：**外部 Stop 适合止损，不适合精确停点**；需要“处理到第 N 条就停”的任务，必须在流内用计数器/过滤器实现，不能交给按钮。
 - **与既有条目的边界**：仓库已有模块四步事务与 ACID 回滚边界、逐模块提交不能整体回滚；本条新增的是**Stop 不中断当前模块、必须跑完所有 bundle、bundle 串行导致的停止延迟估算**，重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（取消粒度与收尾顺序）/ 工具（Scenario Builder 的 Stop 语义）/ 可复用 Skill（“取消延迟按队列算”）。触发词：Stop button、currently running module、all bundles、not possible to stop、latter bundle、serial processing。
+
+## r1196A · 常驻 Agent 的入口唯一、会话选择与共享页单写者（来源：WaytoAGI《常驻 Agent 系统架构分析：深度解读 Anthropic〈Building always-on agents〉》 https://www.waytoagi.com/kb/ai-agents/przjwgk0difdijk7tcocmyvsnsg ，2026-12-04 发布、2026-12-09 实拉，正文 8,807B；原文 57 条→41 条出自 Anthropic agent memory 研究文，报告内引用）
+
+- **原文事实（双入口）**：托管方案的 scheduled deployment「到点直接创建 session，并发送部署里配置的初始事件……不经过 inbox」；若自建 inbox 处理用户消息和 follow-up，「同一个用户就有两个启动 run 的入口，inbox『同时只有一个 worker』的保证对定时 session 不再成立。两个 run 可能同时读写同一个可写的 memory store。」报告给出的可选做法是「定时部署只往你的 inbox 写一个事件（让 Agent 调用一个自定义工具），或者在自建层加按用户的锁」。
+- **原文事实（会话选择）**：延续之前工作的事件（用户对上一条消息的回复、审批答复、同一任务的后续事件）恢复原 session；其他事件新建 session。恢复=带回全部消息与工具调用、连贯但随 run 增长更贵；新建=只有固定开销+触发事件、便宜但完全依赖记忆。
+- **原文事实（单写者）**：多个 Agent 同时写一个共享页面时，57 条合同事实只留下 41 条（72%）；改成每份合同一页、每页只有一个写者后，57 条全部保留。
+- **判据**：① 先数启动入口，多于一个就收敛或加锁；② 先判事件是不是上一件事的回声，再决定续旧还是新开；③ 记忆/进度按任务分页、单写者，共享页只做索引。
+- **提升层**：工作流（入口收敛、会话选择、写入拓扑）/ 可复用 Skill（常驻 Agent 启动面检查单）。

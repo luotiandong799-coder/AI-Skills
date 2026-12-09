@@ -890,3 +890,11 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★刷新粒度与冲突处理是"下一 turn"而不是"下一 token"**：USER.md 与会话开始时同 MEMORY.md 一起加载，有独立小 bootstrap 预算；长会话里编辑在**后续 turn**被拾取；文件缺席则启动继续、不报错；保存做 version check，独立 host 侧编辑器的冲突检测是 best effort，**避免 UI 与 host 进程同时改同一文件**；多用户 Gateway 用 token/password/device-token 的 shared-owner 登录会编辑 shared owner profile 的文件，要分人就用 individual sign-in。判据：**"刚改完没生效"先看 turn 边界**；并发编辑靠版本检查，不靠祈祷。
 - **与既有条目的边界**：仓库已有 USER.md bootstrap 预算、sharedUserDir、provenance、4,000 字符限制；本条新增的是**owner→creator 选择顺序、personal 覆盖 shared 用户偏好但不覆盖项目/安全、写目标只认请求者、canonical profile 路径与 worktree 不加载副本、不合并/不建 dossier、内部续接沿用与 isolated cron/subagent 例外、下一 turn 刷新与版本冲突**，重叠约 40%，独有增量 >60%。
 - **提升层**：记忆治理（个人层选择与写入边界）/ 工作流（owner/creator 回退、续接与隔离例外）/ 可复用 Skill（"一个会话一个 USER.md；personal 只压 shared 用户偏好"的模板）。触发词：USER.md、sharedUserDir、personal instructions、canonical-profile-id、owner first creator fallback、supplements not replaces、no dossier、worktree copy、isolated cron shared defaults、subagent no personal file、4,000 characters、content hash。
+
+## r1196A · 常驻 Agent 的入口唯一、会话选择与共享页单写者（来源：WaytoAGI《常驻 Agent 系统架构分析：深度解读 Anthropic〈Building always-on agents〉》 https://www.waytoagi.com/kb/ai-agents/przjwgk0difdijk7tcocmyvsnsg ，2026-12-04 发布、2026-12-09 实拉，正文 8,807B；原文 57 条→41 条出自 Anthropic agent memory 研究文，报告内引用）
+
+- **原文事实（双入口）**：托管方案的 scheduled deployment「到点直接创建 session，并发送部署里配置的初始事件……不经过 inbox」；若自建 inbox 处理用户消息和 follow-up，「同一个用户就有两个启动 run 的入口，inbox『同时只有一个 worker』的保证对定时 session 不再成立。两个 run 可能同时读写同一个可写的 memory store。」报告给出的可选做法是「定时部署只往你的 inbox 写一个事件（让 Agent 调用一个自定义工具），或者在自建层加按用户的锁」。
+- **原文事实（会话选择）**：延续之前工作的事件（用户对上一条消息的回复、审批答复、同一任务的后续事件）恢复原 session；其他事件新建 session。恢复=带回全部消息与工具调用、连贯但随 run 增长更贵；新建=只有固定开销+触发事件、便宜但完全依赖记忆。
+- **原文事实（单写者）**：多个 Agent 同时写一个共享页面时，57 条合同事实只留下 41 条（72%）；改成每份合同一页、每页只有一个写者后，57 条全部保留。
+- **判据**：① 先数启动入口，多于一个就收敛或加锁；② 先判事件是不是上一件事的回声，再决定续旧还是新开；③ 记忆/进度按任务分页、单写者，共享页只做索引。
+- **提升层**：工作流（入口收敛、会话选择、写入拓扑）/ 可复用 Skill（常驻 Agent 启动面检查单）。
