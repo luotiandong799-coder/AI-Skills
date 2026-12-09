@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.481.0
+version: 1.482.0
 agent_created: true
 module: EI
 modules: EI
@@ -931,3 +931,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★把“取消”设计成可收敛的收尾，而不是瞬时开关**：既然模块级事务要跑完，取消时应该停止接收新 bundle、让当前模块走完 Commit/Rollback，再在模块边界退出。判据：**外部 Stop 适合止损，不适合精确停点**；需要“处理到第 N 条就停”的任务，必须在流内用计数器/过滤器实现，不能交给按钮。
 - **与既有条目的边界**：仓库已有模块四步事务与 ACID 回滚边界、逐模块提交不能整体回滚；本条新增的是**Stop 不中断当前模块、必须跑完所有 bundle、bundle 串行导致的停止延迟估算**，重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（取消粒度与收尾顺序）/ 工具（Scenario Builder 的 Stop 语义）/ 可复用 Skill（“取消延迟按队列算”）。触发词：Stop button、currently running module、all bundles、not possible to stop、latter bundle、serial processing。
+
+## r1195A-1 · 过期保存不是覆盖：并发编辑走三方合并，冲突逐组件选边，自动保存暂停到解决为止（来源：docs.langflow.org/concurrent-editing 3,522B，2026-12-09 r1195A 独立实拉；逐串命中 `Langflow prevents one save from silently replacing another` / `your edits stay on the canvas until you review both versions and choose how to continue` / `the second save is refused because it was based on the older flow` / `Your edits remain on the canvas and auto-save pauses` / `A newer version of this flow is available` / `A conflict means both versions changed the same component` / `Keep my version` / `Duplicate Flow` / `Load Latest` / `the banner remains and auto-save remains paused until you resolve the changes`）
+
+- **原文**：同一流程在两个标签页打开，先保存的版本成为基线；第二个标签页基于旧版本保存时**保存被拒**，但**改动仍留在画布**、**自动保存暂停**；横幅显示最后保存者账号名或 `A newer version of this flow is available`；点 Review changes 打开 Review Version Changes，可勾选要纳入的已存版本改动，**逐行解决冲突**（`Keep my version` 或按保存者命名的那版），再选出口：`Update Current Flow`（先把被替换版本写入 Version History，再恢复自动保存）、`Duplicate Flow`（生成私有副本，原流程不变）、`Load Latest`（把当前画布存进 Version History 后加载服务器版本）、`Cancel`（横幅保留、自动保存继续暂停）。
+- **判据**：**并发编辑的正确模型是“拒绝过期写 + 三方合并”，不是后写覆盖**——拒绝保存必须保住用户改动（留在画布/浏览器），否则一次冲突等于一次数据丢失；冲突粒度要到**组件**，不能整份流程二选一，否则两边改不同部分也会被迫丢弃一侧；冲突未解决时自动保存必须停，否则会在用户没决策前把半成品写回。
+- **与既有条目的边界**：仓库已有 n8n/Pipedream 并发上限、单 worker 串行、队列背压等“执行并发”条目；本条新增的是**编辑期并发写入保护**（stale-save 拒绝、三方合并、逐组件冲突、自动保存暂停、三个出口），重叠约 20%，独有增量 >75%。
+- **提升层**：工作流（并发编辑的冲突解决工序）/ 工具（Review changes 与 Version History 的配合）/ 可复用 Skill（“拒绝过期写，不丢改动”）。
+- **触发词**：concurrent editing、stale save、save refused、基于旧版本、Review changes、Review Version Changes、Keep my version、Update Current Flow、Duplicate Flow、Load Latest、auto-save pauses、Version History。

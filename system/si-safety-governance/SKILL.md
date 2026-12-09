@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.12.0
+version: 4.13.0
 module: SI
 modules: SI,EI
 ---
@@ -571,3 +571,19 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★所有读路径同权，不能从 API/MCP 绕回**：公开 API、MCP server 读执行记录时套用同一套规则；可见性只在"读的人有没有该凭据权限"上判定，不因入口不同而放宽。→ 判据：**网页端遮住、API 却返回原文 = 脱敏只是 UI 效果**。
 - **与既有条目的边界**：仓库已有执行审计/日志脱敏的通用条目；本条新增的是**载荷与元数据分离、凭据权限向子流程产出继承、API/MCP 读路径同权**，重叠约 45%，独有增量 >55%。
 - **提升层**：安全（数据可见性继承）/ 工具（执行记录读路径）/ 工作流（脱敏与审计并存）。
+
+## r1195A-2 · 复制流程不是复制文件：Duplicate Flow 生成干净私有副本，不继承 endpoint/MCP/webhook/lock——复制前先想它会不会变成第二个对外入口（来源：docs.langflow.org/concurrent-editing 3,522B，2026-12-09 r1195A 独立实拉；逐串命中 `Click Duplicate Flow to create a private copy with the selected result` / `The original flow remains unchanged` / `The copy has no endpoint name, MCP exposure, webhook, or lock`）
+
+- **原文**：冲突解决时选 `Duplicate Flow` 会创建一个**私有副本**，原流程不变；副本**没有 endpoint name、MCP exposure、webhook、lock**。
+- **判据**：**复制一个已上线的流程，默认应剥掉它的全部对外暴露面**——endpoint、MCP 暴露、webhook、锁都是“入口/并发控制”，复制时若原样继承，等于凭空多出一个没人审计的公网入口，或两个副本争同一把锁；正确动作是复制后按“新入口”重新登记、重新授权、重新配锁，而不是把副本当成静态备份。推及技能/Agent 复制：触发器、凭据、发布通道都应在副本中清空或重新绑定。
+- **与既有条目的边界**：仓库已有“复制/派生默认安全”（dry-run、target 不落回源仓、临时目录、--confirm）；本条新增的是**运行态流程复制会剥离对外暴露面**（endpoint/MCP/webhook/lock 四件），重叠约 25%，独有增量 >70%。
+- **提升层**：安全（复制品的攻击面）/ 工具（Duplicate Flow 语义）/ 工作流（复制后重新登记入口）。
+- **触发词**：Duplicate Flow、private copy、no endpoint name、MCP exposure、webhook、lock、复制即新入口、复制后重新登记。
+
+## r1195A-3 · 拒绝保存的草稿缓存不存密钥：恢复后必须重填 secret，缓存可显式丢弃（来源：docs.langflow.org/concurrent-editing 3,522B，2026-12-09 r1195A 独立实拉；逐串命中 `Langflow stores refused edits in your browser so they can survive a reload or a closed tab` / `In the Unsaved changes from banner, click Restore` / `Re-enter any secret values` / `Saved edits do not save secrets` / `To remove the stored copy, click Discard`）
+
+- **原文**：被拒的编辑会存进**浏览器本地**，可跨刷新/关标签页恢复；恢复时点 `Restore`，并**必须重新输入任何 secret 值**，因为**保存的编辑不保存 secrets**；不需要时点 `Discard` 删除本地副本。
+- **判据**：**崩溃/冲突恢复缓存必须把 secret 排除在外**——把密钥写进本地恢复副本，等于把“方便恢复”变成“长期明文驻留”；恢复成功不等于完整恢复，**secret 必须人工重填**，这也是验证“恢复后能不能真正跑”的必检项；恢复缓存用完要显式丢弃，避免多人共用设备时残留。推及技能/Agent：断点缓存、草稿快照、浏览器恢复都应只存非敏感状态。
+- **与既有条目的边界**：仓库已有“脱敏是视图层不是数据层”“凭据桩不进交付物”；本条新增的是**恢复缓存的 secret 排除与重填工序**（浏览器持久化、Restore/Discard、secret 不保存），重叠约 30%，独有增量 >65%。
+- **提升层**：安全（恢复缓存的敏感面）/ 工作流（Restore→重填 secret→验证）/ 可复用 Skill（“缓存可恢复，密钥不缓存”）。
+- **触发词**：refused edits、browser storage、Restore、Discard、Re-enter secret values、Saved edits do not save secrets、恢复缓存、草稿快照。
