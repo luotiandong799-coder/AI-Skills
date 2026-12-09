@@ -11,6 +11,7 @@
 | `model_router.py` | 任务级模型路由决策 + 子任务 `model` 参数 | ✅ 已验证 | 标准库 |
 | `context_budget.py` | 上下文动态预算裁剪（优先级序） | ✅ 已验证 | 标准库 |
 | `guardian_precheck.py` | 运行时安全前置检查（No-Go 路径 / L2 确认门） | ✅ 已验证 | 标准库 |
+| `capability_probe.py` | 「有没有这个能力」的唯一可核实口径：技能真身/junction 探测 · pip 包实装 · 同名资产副本查找 | ✅ 2026-12-09 三类误判场景实测（正例/负例均正确） | 标准库 |
 | `ocr_tool.py` | 独立离线 OCR（图片不外传） | ✅ 已实测（RapidOCR，中文图识别通过） | `pip install rapidocr-onnxruntime pillow`（走 http://mirrors.aliyun.com/pypi/simple）；备选 paddleocr / Tesseract |
 | `dag_scheduler.py` | 多 Agent DAG 状态机底座：依赖/就绪队列/并行分层/循环依赖检测/质量门禁/重试上限/检查点恢复 | ✅ 已验证 | 标准库 |
 | `execution_intelligence.py` | EDG 编译校验 + Guard 求值 + GDR 决策复用 + CCS 执行证书账本 + Token 估算统计 | ✅ 自测 8/8 + 验收对照通过 | 标准库 |
@@ -45,6 +46,12 @@ python model_router.py "分析架构设计并给出多步推理方案"
 python context_budget.py
 python guardian_precheck.py "删除文件" "C:/Users/26719/Desktop/x"   # → deny
 python guardian_precheck.py "执行支付"                              # → confirm_required
+
+python capability_probe.py                              # 总览：技能根 junction / 技能数 / 关键包
+python capability_probe.py --skill agent-reach            # 技能真装没装、真身在哪
+python capability_probe.py --pkg PIL rapidocr_onnxruntime # 包实装状态
+python capability_probe.py --find 技能库                   # 同名资产已有几份（拉取前必查）
+python capability_probe.py --tool _tools/ocr_tool.py      # 工具脚本是否存在
 
 python execution_intelligence.py selftest                            # 8 组内置用例
 python execution_intelligence.py compile spec.json edg.json          # 结构/权限/参数三重校验
