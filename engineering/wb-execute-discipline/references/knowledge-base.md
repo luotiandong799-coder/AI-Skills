@@ -26891,3 +26891,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **原文事实（memory store）**：单条最大 100 KB（约 2.5 万 token），每个 store 最多 1 万条，每个 session 最多挂 8 个 store；文档建议多个小而聚焦的文件；每次修改生成不可变版本，可审计、可按时间点恢复；只能在创建 session 时挂载，运行中不能增减；默认可读写也可只读并由文件系统强制；不可信输入下可写 store 会被提示注入写毒，参考资料/共享知识应挂只读。
 - **判据**：webhook 只当唤醒信号，事件本体先落自己的 inbox，完整状态用 SSE/列表对账；权限按动作后果分层，不可逆动作永不只靠分类器；记忆按页拆分并保留不可变版本，不可信内容不写可写 store。
 - **提升层**：工作流（事件接入与对账、权限分层、记忆分页）/ 工具（存储上限）/ 可复用 Skill（三张上线检查单）。
+
+## r1196C · 五原语责任分界、定时器两类与定时精度（来源：WaytoAGI《常驻 Agent 系统架构分析：深度解读 Anthropic〈Building always-on agents〉》 https://www.waytoagi.com/kb/ai-agents/przjwgk0difdijk7tcocmyvsnsg ，2026-12-04 发布、2026-12-09 C 轮重新实拉 snippet 6,000 字）
+
+- **原文事实（五原语）**：常驻 Agent 的 loop 与普通 Agent 完全一样，区别全在外围架构；外围五原语 = event inbox、timers、memory、permissions、outbox。「五个原语各守一条不变量」：inbox 保证事件不丢、不并发执行；timers 让 Agent 能主动醒来；memory 让断续 run 保持连贯；permissions 让无人值守的动作有人把关；outbox 让输出克制、可重投。责任分界：Claude Managed Agents 托管 session、记忆、权限和固定节奏定时；inbox、follow-up 定时器和 outbox 仍要自己建。
+- **原文事实（定时器两类）**：follow-up 是 Agent 给自己设的截止时间（如过一会儿检查对方有没有回复），触发后就结束；schedule 是已知节奏的周期任务（如每日简报），还要记录重复规则。定时器放单独持久表，不与 inbox 混：「inbox 只应当存放可以立即处理的事件。如果把未来的事件也放进 inbox，worker 每次都要跳过它们，『pending』的含义也变得模糊。」scheduler 每轮扫描到期定时器：follow-up 标记完成；schedule 把到期时间改成下一次；往 inbox 写一个事件并唤醒 worker。
+- **原文事实（定时精度）**：scheduled deployment 到点直接创建 session、发送初始事件，不经过 inbox；POSIX cron + IANA 时区，最细到分钟；实际执行带抖动，两次运行间隔的 15%，最少 5 秒、最多 9 分钟；夏令时按墙钟字面匹配，春季跳过的时刻不触发、秋季重复的时刻触发两次；暂停后已在运行的 session 继续，恢复从下一次开始，错过不补跑；budget 复制到每次 run 的 session 上，是单次上限不是累计上限；每个组织最多 1,000 个 scheduled deployment。
+- **判据**：先画五原语归属表；inbox 只放可立即处理的事件，未来项留在 timer 表；定时 SLA 不按分钟承诺，时间敏感任务避开本地 1–3 点或改用 UTC，并显式决定补跑。
+- **提升层**：工作流（责任分界、定时拓扑、SLA 与补跑）/ 可复用 Skill（常驻 Agent 选型与定时部署验收清单）。
