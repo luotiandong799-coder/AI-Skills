@@ -7015,3 +7015,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **判据**：方法/细节/模板/脚本四层分工；模板与脚本属于工作区资产；脚本可选、无 shell 可跳过；模板只留结构不留业务值。
 - **边界**：已有渐进披露、references 按需、stdlib 脚本；新增四层职责与复制定位。
 - **提升层**：可复用 Skill / 工作流 / 工具。触发词：assets/templates、scripts、_tools、without a shell。
+
+## r1194B-3 · KB · 技能三级加载与热更新 · 技能发现用三级加载并把索引钉在系统提示里：装技能只发“一次性差异通知”，全量刷新留到压缩点（来源：Hermes Agent 官方文档 `user-guide/features/skills` 691,367B，2026-12-09 r1194B 本轮 raw 实拉；逐串命中 `Level 0: skills_list() -> [{name, description, category}, ...] (~3k tokens)` / `Level 1: skill_view(name) -> Full content + metadata` / `Level 2: skill_view(name, path) -> Specific reference file` / `The agent only loads the full skill content when it actually needs it` / `stays fixed so the provider's prompt cache keeps working` / `your next message to the agent carries a short note naming the new skills with their descriptions and the removed ones` / `The note is sent once per change` / `the system prompt itself picks up the change at the next compaction` / `/reload skills is not needed`）
+
+- **★三级加载的预算结构：索引约 3k tokens 常驻，正文与引用文件按需付费**：`Level 0: skills_list()` 只给 name/description/category，约 3k tokens；`Level 1: skill_view(name)` 才给全文；`Level 2: skill_view(name, path)` 只给某个 reference 文件。判据：**技能数量增长首先吃的是“索引常驻成本”**——每加一个技能，系统提示固定多一条描述；所以描述要写成“何时用”而不是“包含什么”，否则 3k 会随技能数线性膨胀，且每次请求都付。
+- **★技能索引固定在系统提示里，是为前缀缓存做的取舍**：`stays fixed so the provider's prompt cache keeps working`。判据：**运行时安装/删除技能不要立刻重写系统提示**；重写会让整段前缀缓存失效，省下的描述 token 远小于缓存损失。
+- **★变更用“一次性差异通知”过渡，全量索引等下一次压缩再合并**：会话中新增/删除技能时，`your next message ... carries a short note naming the new skills with their descriptions and the removed ones`，`The note is sent once per change`，`the system prompt itself picks up the change at the next compaction`，而且 `/reload skills is not needed`。判据：**技能热更新要分两层**：即时层只发“新增/删除了什么”的短通知（保证本轮能用对名字），权威层等压缩点重建索引（保证不破坏缓存）；通知只发一次，避免每轮重复占上下文。
+- **与既有条目的边界**：仓库已有渐进披露、references 按需读、技能包四层结构、MCP 降级副本；本条新增的是**索引/正文/引用文件的三级 token 预算、索引常驻导致“描述即成本”、热更新用一次性差异通知且全量刷新延到压缩点**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（技能热更新与索引刷新时机）/ 工具（skills_list/skill_view 两级接口）/ 可复用 Skill（技能描述写法与索引预算规则）。触发词：Level 0 skills_list、3k tokens、Level 1 full content、Level 2 reference file、system prompt stays fixed、prompt cache、short note naming、once per change、next compaction、reload skills not needed。

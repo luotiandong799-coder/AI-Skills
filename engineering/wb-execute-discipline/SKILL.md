@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.479.0
+version: 1.480.0
 agent_created: true
 module: EI
 modules: EI
@@ -915,3 +915,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★附件上限按类型分档：图片 10MB、文档 15MB、音频 50MB、视频 100MB；File List 最多 10 个**。判据：**上传失败先按类型查上限**，不要统一按 10MB 卡；表单收到的文件字段在下游是纯文本占位，不是可直接读取的二进制。
 - **与既有条目的边界**：仓库已有 Dify Human Input 的全局 7 天预算与 timeout 分支被截断（r1016C）、暂停/恢复事件契约（r510A）；本条新增的是**首响应关闭、必填字段硬门、未接 timeout 即终止、按类型附件上限与占位符语义**，重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（人工决策门的闭合条件）/ 工具（表单字段与附件限制）/ 可复用 Skill（“先问谁有资格投、投几次、没人投怎么办”）。触发词：first response、mandatory fields、timeout branch、3 days、10 MB images、File List。
+
+## r1194B-1 · 有状态浏览器会话是“租约”不是函数调用：一次一个动作、显式停租、TTL 与按分钟计费（来源：Firecrawl 官方文档 `features/interact` 737,930B，2026-12-09 r1194B 本轮 raw 实拉；逐串命中 `Prompts work best when each one is a single, clear task` / `Instead of asking the agent to do a complex multi-step workflow in one shot, break it into separate interact calls` / `Each call reuses the same browser session, so state carries over between them` / `Subsequent interact calls on the same scrapeId reuse the existing session` / `Sessions also expire automatically based on TTL (default: 10 minutes) or inactivity timeout (default: 5 minutes)` / `Always stop sessions when you're done to avoid unnecessary billing` / `a minimum charge of one browser minute` / `sessions with a prompt bill at 7 credits per browser minute` / `For writable profiles, changes are saved when the session stops`）
+
+- **★把多步网页操作拆成“一次一个动作”的连续调用，而不是塞进一个大 prompt**：官方原文 `Prompts work best when each one is a single, clear task`，并明确 `break it into separate interact calls`；同一 `scrapeId` 的后续调用复用同一会话，浏览器保持打开、状态跨调用延续。判据：**每一步都可观察、可重试、可在失败点续跑**；一次 prompt 里塞“登录→搜索→翻页→比价”，失败后无法知道错在哪一步，也无法只重跑一步。
+- **★会话有两条独立的死亡线：TTL 10 分钟 + 无活动 5 分钟**：`Sessions also expire automatically based on TTL (default: 10 minutes) or inactivity timeout (default: 5 minutes)`。判据：**长流程要在两次调用之间显式保活或分段重开**；“上一步成功了，下一步还在”不是默认成立，闲置超时会静默丢会话。
+- **★用完必须显式 stop，且 stop 的时机会影响产物**：`Always stop sessions when you're done to avoid unnecessary billing`；计费按秒但**最低按一个浏览器分钟**，带 prompt 的会话 7 credits/分钟、不带 prompt 的 2 credits/分钟；更关键的是可写 profile 的变更 `saved when the session stops`——**先 stop 再读结果，等于把刚登录的 cookie 丢了**。判据：**stop 是收尾动作，不是清理动作**：先确认需要落盘的浏览器状态已保存，再停租；短任务即使 10 秒也按 1 分钟计费，批量小任务应合并会话而不是逐条开。
+- **与既有条目的边界**：仓库已有浏览器操作纪律、Playwright 快照与可访问性树、会话超时/恢复的一般条目；本条新增的是**“单动作调用 + scrapeId 复用同一会话”的编排粒度、TTL/无活动双阈值、最低一分钟计费与 stop 时点对 profile 落盘的影响**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（有状态浏览器会话的参数与生命周期）/ 工作流（多步网页任务拆步与续跑）/ 可复用 Skill（“租约式会话”编排模板）。触发词：single clear task、separate interact calls、scrapeId、TTL 10 minutes、inactivity 5 minutes、stop sessions、minimum one browser minute。

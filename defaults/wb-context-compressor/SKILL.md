@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.39.0
+version: 4.40.0
 module: CI
 modules: CI
 ---
@@ -5989,3 +5989,13 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★mode 是任务类型，不是权限等级**：红队/蓝队切换改变调查视角，不重置 engagement 的资产与上下文。判据：**任务类型切换要显式声明，不要靠新开会话“顺便换模式”**，否则旧模式的假设会带进新任务。
 - **与既有条目的边界**：仓库已有 compact/clear、交接四要素、任务连续 vs 切换；本条新增的是**engagement/mode/session 三层作用域、`/new` 只清最内层、暂停会话可恢复、退出不停止后台**，重叠约 30%，独有增量 >60%。
 - **提升层**：工作流（会话生命周期）/ 可复用 Skill（三层作用域约定）/ 工具（new/resume/quit 语义）。触发词：same engagement and mode、fresh conversation、sessions/resume、Leave the chat、services keep running、mode red/blue。
+
+## r1194B-2 · 记忆写满要“拒绝并同轮腾挪”，不能静默截断；冻结快照是缓存取舍不是 bug（来源：Hermes Agent 官方文档 `user-guide/features/memory` 365,353B，2026-12-09 r1194B 本轮 raw 实拉；逐串命中 `Memory does not auto-compact` / `the memory tool returns an error instead of silently dropping entries` / `The agent then makes room itself — consolidating or removing entries in the same turn before retrying` / `Memory at 2,100/2,200 chars; adding this entry (250 chars) would exceed the limit by 153 chars` / `Retry as ONE operations batch that removes or shortens (patch) stale entries ... AND adds this entry` / `the limit is checked only on the batch result` / `When memory is above 80% capacity ... consolidate entries before adding new ones` / `captured once at session start and never changes mid-session` / `it preserves the LLM's prefix cache for performance` / `won't appear in the system prompt until the next session starts` / `Tool responses always show the live state` / `two writers sharing one home will compound each other's entries`）
+
+- **★写满时返回错误，把“腾地方”交回给写入方，而不是悄悄丢旧条目**：`Memory does not auto-compact`；超限时工具 `returns an error instead of silently dropping entries`，要求 agent `consolidating or removing entries in the same turn before retrying`。判据：**记忆系统的默认失败模式必须是“拒写 + 可执行的差额提示”**——错误里要给出当前用量、本次增量、超出多少，并要求一次批量操作同时“删/缩旧条目 + 加新条目”；分两次调用会在中间态继续超限。
+- **★限额按“批量结果”校验，不按单条校验**：原文错误消息要求 `Retry as ONE 'operations' batch that removes or shortens (patch) stale entries ... AND adds this entry — the limit is checked only on the batch result`。判据：**“先删后加”必须在一个原子批次里提交**；先删成功、再加失败，会留下一个被腾空但没写进新事实的记忆，等于净损失。
+- **★80% 是整理阈值，不是等到 100% 才动手**：`When memory is above 80% capacity ... consolidate entries before adding new ones`，示例是把三条“project uses X”合并成一条完整项目描述。判据：**容量治理要前置**；到满额才合并，往往要删掉仍有用的条目，且合并质量在赶时间时最差。
+- **★系统提示里的记忆是“会话开始时的冻结快照”，这是为前缀缓存付的代价**：`captured once at session start and never changes mid-session`、`preserves the LLM's prefix cache for performance`；会话中新增/删除会立即落盘，但 `won't appear in the system prompt until the next session starts`，工具响应里才能看到 live state。判据：**不要在同一会话里指望“刚记住的偏好立刻改变行为”**——需要立刻生效的约束应写进本轮指令或项目文件，而不是只写记忆；要验证记忆是否真的写入，读工具响应/文件，不听模型口头说“已记住”。
+- **★一个 home 只能有一个写者**：`two writers sharing one home will compound each other's entries into state neither of them (nor you) authored`。判据：**多进程/多设备共享记忆目录必须走单一写入口**；否则两边各自“整理”，会互相把对方的条目合并成谁都没写过的东西。
+- **与既有条目的边界**：仓库已有记忆分层、每日日志→长期记忆、注入预算与索引式召回；本条新增的是**硬上限的拒写语义、原子批量腾挪、80% 前置整理、冻结快照与缓存/生效时延的取舍、单写者约束**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（记忆写入与整理时序）/ 工具（批量 operations 与差额错误）/ 可复用 Skill（记忆容量治理规则）。触发词：does not auto-compact、returns an error、same turn、ONE operations batch、checked only on the batch result、80% capacity、frozen at session start、prefix cache、two writers。
