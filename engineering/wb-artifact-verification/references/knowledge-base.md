@@ -7165,3 +7165,14 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **验收看三件**：答案、来源 URL、来源是否真的支持该结论；来源缺失或与结论对不上，按未证实处理。
 - → 判据：**委托检索的交付物不是一个答案，而是“答案 + 可点开的来源”**；没有 sources 的 agent 结果只算线索，不算证据。
 - **提升层**：工作流（委托检索）/ 工具（agent + schema）/ 可复用 Skill（来源核对单）。
+
+## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3）
+
+来源：GitHub `ruvnet/ruflo`·`verification/README.md`（SHA `10eb19dad9b23b2fc0d064d5c9fd72f98bd02c7c`，2026-12-10 r1206A 实拉）；逐串命中 `sha256 changed but marker present → drift; marker missing → regression` / `A regression that deletes the load-bearing line of a fix flips its markerVerified to false` / `File hashes drift across platforms` / `Each OS produces its own truthful snapshot` / `Pick a unique substring from the diff that's specifically created by the fix`
+
+- **回归判据不是“文件变了”，而是“承重标记消失”**：每个已修 bug 登记一条独特子串（修复本身创造的那行），外加文件 SHA-256；`marker` 还在而哈希变了 = 漂移（重构/格式化），只记录不告警；`marker` 没了 = 回归，阻断发布。
+- **标记要挑“修复特有的那一段”**：`function`、`TODO`、`import` 这类通用词会假阳性或反复抖动；要取 diff 里只可能由该修复产生的那一行。
+- **哈希与标记分工**：哈希证明“文件字节变了”，标记证明“承重逻辑还在”；只看哈希会把无害重构当回归，只看标记会漏掉“标记还在但周边被改坏”。
+- **每平台单独出证、单独签名**：换行符、路径分隔符、预编译二进制会让同一文件在不同 OS 上哈希不同；Linux 的 manifest 不能复制给 macOS，各平台用自己的快照验证。
+- → 判据：**回归报告必须写清 `drift / regressed / missing` 三态**；只有 `marker missing` 才升级为回归，签名无效或哈希不匹配按“见证被篡改/未证”处理。
+- **提升层**：工具（fix witness 与签名 manifest）/ 工作流（发布门禁）/ 可复用 Skill（回归见证登记单）。

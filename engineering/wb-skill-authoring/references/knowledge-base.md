@@ -8578,3 +8578,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - 查“这个能力到底从哪来”时，键要用安装身份，不要用作者写的名字。两个目录各装一份、manifest 都写同一个 `logical id`，仍是两条来源；按逻辑名合并会把双装/双载藏起来。
 - → 判据：① 双装排查按安装目录 ID 逐条列，不按技能名去重；② `lookupId` 只对“清单声明”的层存在——项目覆盖是合成 `project:_:...`，内置层为空；查不到 `lookupId` ≠ 没这个文件，可能只是内置/合成层；③ `{kind}:{name}` 的 `id` 做往返键，`lookupId` 只作来源坐标，两者不能混用。
 - **提升层**：可复用 Skill（来源坐标）/ 工作流（双装排查）。
+
+## r1206A-1 · 技能激活要钉住“本次运行选中的那一版”，新运行才刷新（来源：GitHub `langbot-app/LangBot`·`ARCHITECTURE.md` SHA `b96677a56f5f0a9006c94ede17129b4125e47a62`，2026-12-10 r1206A 实拉；逐串命中 `Activation pins the first revision for a run in Host-owned run ledger metadata` / `A new run refreshes the Workspace catalog and resolves the current revision, ignoring old conversation activation state` / `the Host rejects them rather than silently resolving a new version` / `Published trees are never agent write targets`）
+
+- **一次运行只认一个版本**：激活时把“第一修订”写进运行账本；该次运行的指令、资源读取、执行挂载与依赖状态全部用同一个 publication。运行中途不换版，避免“读到一半、依赖变了”。
+- **换版发生在运行边界**：新运行刷新目录、解析当前修订；旧会话的激活状态不得把上一版带进新运行。
+- **进程重启后过期运行只能拒绝，不能静默换新版**：运行会话失效时 Host 直接拒绝工具调用；悄悄解析到新版本会让“旧任务用新脚本”，结果不可复现。
+- **发布树只读，作者写草稿**：已发布目录永远不是 agent 的写目标；改写发生在 Workspace 草稿区，显式注册/更新时原子发布下一修订。
+- → 判据：**运行内版本稳定、运行间可更新**；验收要能说出“这次用的是哪个 publication”，说不出来就是没钉住。
+- **提升层**：工具（运行级版本钉住）/ 工作流（草稿→注册→发布）/ 可复用 Skill（技能发布纪律）。
