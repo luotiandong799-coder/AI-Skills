@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段。其余 8 条见正文「触发词（全量）」节（全量清单已随正文保留，无删减）。
-version: 1.163.0
+version: 1.164.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -357,6 +357,16 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 
 
 ---
+
+## r1207A-2 · 实现不是终点：implement→converge 循环到机器可读 `Converged`
+
+来源：GitHub `github/spec-kit` README（SHA `31423e33e84ae6f998f83cd20ef3d0371f0cad22`），2026-12-10 r1207A 实拉；逐串命中 `Repeat implement and converge until convergence reports Converged` / `carried through planning, implementation, and convergence` / `Review the reports in .specify/bugs/login-crash/` / `only verified confirms a successful fix`。
+
+- **最小流是一条闭环，不是流水线**：每个项目只做一次 `constitution`；每个 feature 依次 `specify → plan → tasks → implement → converge`，然后**重复 implement 与 converge，直到 convergence 报告 `Converged`**。实现一次就交付，只证明了“写完了”，没有证明“收敛了”。
+- **收敛报告要是机器可读的终态**：报告必须给出明确结论而不是“看起来差不多了”；没有 `Converged` 就继续实现，不得把“编译过 / 测试过”当成收敛。
+- **评审要读报告文件本身**：报告落在固定目录，人审的是报告与证据，不是实现者的口头总结。
+- → 判据：**多步实现任务的完成条件不是“最后一次改动成功”，而是“收敛报告给出终态”**；没有终态报告，就还在循环里。
+- **提升层**：工作流（实现后收敛门）/ 可复用 Skill（终态报告模板）。
 
 ## 按需阅读（渐进披露，不要常驻加载）
 
