@@ -8527,3 +8527,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★变更用“一次性差异通知”过渡，全量索引等下一次压缩再合并**：会话中新增/删除技能时，`your next message ... carries a short note naming the new skills with their descriptions and the removed ones`，`The note is sent once per change`，`the system prompt itself picks up the change at the next compaction`，而且 `/reload skills is not needed`。判据：**技能热更新要分两层**：即时层只发“新增/删除了什么”的短通知（保证本轮能用对名字），权威层等压缩点重建索引（保证不破坏缓存）；通知只发一次，避免每轮重复占上下文。
 - **与既有条目的边界**：仓库已有渐进披露、references 按需读、技能包四层结构、MCP 降级副本；本条新增的是**索引/正文/引用文件的三级 token 预算、索引常驻导致“描述即成本”、热更新用一次性差异通知且全量刷新延到压缩点**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（技能热更新与索引刷新时机）/ 工具（skills_list/skill_view 两级接口）/ 可复用 Skill（技能描述写法与索引预算规则）。触发词：Level 0 skills_list、3k tokens、Level 1 full content、Level 2 reference file、system prompt stays fixed、prompt cache、short note naming、once per change、next compaction、reload skills not needed。
+
+## r1199A-3 · 能力包双形态：bundled skills 是 prompt-based，built-in commands 跑 fixed logic；关闭分三级（来源：`docs.claude.com/en/docs/claude-code/skills` 768,171B，2026-12-09 r1199A 实拉；逐串命中 `prompt-based` / `give Claude detailed instructions and let it orchestrate work using its tools` / `most built-in commands execute fixed logic directly` / `most bundled skills are available every session` / `only when dynamic workflows are enabled` / `disableBundledSkills` / `DISABLE_DOCTOR_COMMAND` / `skillOverrides` `"doctor": "off"`）
+
+- **★两种能力包别混为一谈**：bundled skills 是 prompt-based（给详细指令，由模型用工具编排）；多数 built-in commands 直接跑 fixed logic。判据：**需要模型临场编排→skill；需要确定性执行→command**。
+- **★可用性有 feature gate**：多数 bundled skills 每会话可用，少数只在特定功能开启时可用（如 `/workflow-authoring` 仅 dynamic workflows 开启）；写文档不能把“少数”说成“全都可用”。
+- **★关闭分三级**：全局 `disableBundledSkills`；单命令环境开关 `DISABLE_DOCTOR_COMMAND`；按技能覆盖 `skillOverrides: {"doctor":"off"}`。判据：**先选最小关闭面，再动全局开关**。
+- **与既有条目的边界**：仓库已有插件/skill 形态选择、渐进披露、命令与技能分工；本条新增的是**bundled skill vs fixed-logic command 的双形态、feature gate、三级关闭开关**，重叠约 35%，独有增量 >60%。
+- **提升层**：可复用 Skill（能力包形态）/ 工具（关闭开关）/ 工作流（按确定性需求选形态）。触发词：bundled skills、prompt-based、fixed logic、feature gate、disableBundledSkills、DISABLE_DOCTOR_COMMAND、skillOverrides。

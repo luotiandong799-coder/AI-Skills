@@ -3731,3 +3731,9 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 ## r1136A · 供应商 EOL 三段判据：产品线≠账号体系、停服日≠删除日、结构导出≠可迁移（来源：Pipedream Workflows 停服公告 2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1146B · 插件版本二选一：省略 `version` = 每次 commit 都是新版本（回落 SHA），写了才钉住且 `plugin.json` 压过 marketplace；未知字段只警告、类型错才失败，`--strict` 进 CI（来源：Claude Code《Plugins reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1199B-1 · 导出是“已部署版本的结构存档”，不是可运行迁移（来源：pipedream.com/docs/workflows/export-workflows.md 6,640B，2026-12-09 r1199B 实拉；逐串命中 `Each workflow file contains the latest deployed version` / `skipped_never_deployed` / `It does not contain their data or credentials` / `Credentials and OAuth tokens are never exported` / `The authProvisionId identifies the account only inside your Pipedream workspace` / `The export includes the component key, but not its code`）（全文见 references/knowledge-base.md）
+
+## r1199B-2 · manifest 全量入账 + 三态 + 告警：导出清单必须“一个都不能少地记账”（来源：同上；逐串命中 `lists every workflow in the project, including workflows that were not exported` / `exported` / `skipped_never_deployed` / `skipped_export_limit` / `schema` `project-export/2026.01` / `workflow_schema` `workflow.json/2026.01` / `project_hashid` / `exported_at` / `truncated` / `truncated_reason` / `warnings`）
+
+## r1199B-3 · 双阈值配额与单飞：500 workflows 或 256 MB 先到先截，一项目同时只能一份导出（来源：同上；逐串命中 `maximum of 500 workflows or 256 MB ... whichever comes first` / `truncated` is `true` / `skipped_export_limit` / `move some workflows to a different project and export each project` / `Export runs one project at a time` / `Each project can have one export at a time` / `delete the existing project_export-<project_id>.zip` / `your plan must include File Stores`）
