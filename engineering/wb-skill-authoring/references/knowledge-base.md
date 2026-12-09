@@ -7023,3 +7023,1507 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★变更用“一次性差异通知”过渡，全量索引等下一次压缩再合并**：会话中新增/删除技能时，`your next message ... carries a short note naming the new skills with their descriptions and the removed ones`，`The note is sent once per change`，`the system prompt itself picks up the change at the next compaction`，而且 `/reload skills is not needed`。判据：**技能热更新要分两层**：即时层只发“新增/删除了什么”的短通知（保证本轮能用对名字），权威层等压缩点重建索引（保证不破坏缓存）；通知只发一次，避免每轮重复占上下文。
 - **与既有条目的边界**：仓库已有渐进披露、references 按需读、技能包四层结构、MCP 降级副本；本条新增的是**索引/正文/引用文件的三级 token 预算、索引常驻导致“描述即成本”、热更新用一次性差异通知且全量刷新延到压缩点**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（技能热更新与索引刷新时机）/ 工具（skills_list/skill_view 两级接口）/ 可复用 Skill（技能描述写法与索引预算规则）。触发词：Level 0 skills_list、3k tokens、Level 1 full content、Level 2 reference file、system prompt stays fixed、prompt cache、short note naming、once per change、next compaction、reload skills not needed。
+
+## 触发评测：发布前盲测（新技能 / 改过 description 必做，细则已下沉 KB）（全文见 references/knowledge-base.md §下沉·触发评测发布前盲测新技能改过description必做细则已下沉KB）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r513C · 触发评测：发布前盲测（新技能 / 改过 desc））
+
+## 按需阅读（渐进披露，不要常驻加载）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·按需阅读渐进披露不要常驻加载）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r513C · 按需阅读（渐进披露，不要常驻加载）（全文见 re））
+
+## 声明式白名单只约束"工具调用面"，不约束"数据面"：判据按"被约束的是哪类调用"而非"有没有该字段"（来源：learn.microsoft.com/en-us/agent-framework/agents/skills、docs.github.com/.../add-skills、geminicli.com/docs/cli/skills、code.visualstudio.com/.../agent-skills、cursor.com/docs/context/rules，2026-10-01 r362-Q-C 实拉；与 r361-Q-B B1 跨客户端效力漂移 相邻）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·声明式白名单只约束工具调用面不约束数据面判据按被约束的是哪类调用而非有没有该字段）
+
+## 校验失败的处理半径由错误严重度决定，且"静默跳过"是显式设计不是缺陷：整技能拒 / 仅告警跳过 / 未知顶层字段为前向兼容而忽略（来源：learn.microsoft.com/en-us/agent-framework/agents/skills、docs.dify.ai/.../plugin-info-by-manifest、docs.n8n.io/.../n8n-nodes-base.executeworkflow.md，2026-10-01 r362-Q-C 实拉）（全文见 references/knowledge-base.md §下沉·校验失败的处理半径由错误严重度决定且静默跳过是显式设计不是缺陷整技能拒仅告警跳过未知顶层字段为前）
+
+## 技能「调用面 ≠ 入口面」：user-invocable:false 仍可被模型调用，加载源有显式优先级链…（原文已下沉 references/knowledge-base.md §L481）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r513C-2 · 技能「调用面 ≠ 入口面」：user-invoc）
+
+## 技能进化不要自由变异，要「分解进固定能力空间 + 定向修订」…（原文已下沉 references/knowledge-base.md §L486）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r513C-2 · 技能进化不要自由变异，要「分解进固定能力空间 +）
+
+## 技能控制流外置为显式状态机（EFSM）：知识与控制流分离，用显式状态转移替代模型猜下一步（细则见 KB，2026-09-30 r320A 下沉）（全文见 references/knowledge-base.md §下沉·技能控制流外置为显式状态机EFSM知识与控制流分离用显式状态转移替代模型猜下一步细则见KB202）
+
+## 卸载必须留「显式卸载」marker（enabled: false tombstone），阻断启动修复静默重装；重装不静默恢复启用（来源：docs.openclaw.ai cli/plugins/uninstall-and-update，2026-09-30 r320A 实拉）（全文见 references/knowledge-base.md §下沉·卸载必须留显式卸载markerenabledfalsetombstone阻断启动修复静默重装重装）
+
+## 修订整包不可变且发布只对新会话生效、陈旧编辑报冲突不覆盖；「加载位置」与「谁能看见」是两个独立控件（原文已零删减下沉 references/knowledge-base.md §r631A 下沉，2026-10-27 r631A；触发词：修订包不可变、发布对新会话生效、陈旧编辑冲突、加载位置与可见性分离）
+
+## 并发写仲裁三件套（陈旧写报冲突 / 相同保存 no-op / 会话钉修订）与幂等契约四元组（键作用域·占用时点·失败是否回放·保留期）；代理不得自动重试非幂等请求（来源：docs.openclaw.ai/tools/skills.md 39,705B + docs.stripe.com 1,336,845B + RFC 9110 §9.2.2 502,941B，2026-09-30 r322C 独立实拉；细则见 references/knowledge-base.md §r322C）（全文见 references/knowledge-base.md §下沉·并发写仲裁三件套陈旧写报冲突相同保存no-op会话钉修订与幂等契约四元组键作用域占用时点失败是否）
+
+## 扩展点是「观察 + 否决」双职：回调里抛错即可阻止被钩的操作，且钩子无沙箱、回调继承宿主实例全权限——扩展点的权限边界等于宿主权限，选钩前必须先声明（来源：docs.n8n.io/hosting/configuration/external-hooks/ 1,023,234B，2026-09-30 r324B 独立实拉，原文 lowercase「forbid an action by throwing an error」命中；与 §审批门四旋钮 互补——那条管“变更怎么放行”，本条管“放行机制自身有多大权”；细则见 references/knowledge-base.md §r324B）（全文见 references/knowledge-base.md §下沉·扩展点是观察否决双职回调里抛错即可阻止被钩的操作且钩子无沙箱回调继承宿主实例全权限扩展点的权限边）
+
+## 版本义务沿引用图传递：改动一个被依赖的文件，即使接口没变也要 bump 全部下游引用者（来源：pipedream.com/docs/components/contributing/guidelines.md 43,351B，2026-09-30 r325C 独立 curl 实拉逐串命中「If you update a file, you must increment the versions of all components that import or are affected by the updated file.」；经 Qoder r357-Q-A 提名；与已落「接口形状判破坏」互补——那条管"算不算破坏性变更"，本条管"谁的版本号必须跟着动"）（全文见 references/knowledge-base.md §下沉·版本义务沿引用图传递改动一个被依赖的文件即使接口没变也要bump全部下游引用者来源pipedre）
+
+## 打包门禁的保留词表应含「背书语义词」，且检查必须跑在归一化形式上（来源：ClawHub publishing 本机实拉，r326C）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r513C-3 · 打包门禁的保留词表应含「背书语义词」，且检查必须）
+
+## 技能/工具按任务语义检索 + 诚实无匹配（来源：Activepieces `mcp/tool-search.md` 3,608B，2026-09-30 实拉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r513C-3 · 打包门禁的保留词表应含「背书语义词」，且检查必须跑在归一化形式上（来源：ClawHub publishing 本机实拉，r326C） · 技能/工具按任务语义检索 + 诚实无匹配（来源：））
+
+## 技能自动修补的授权令牌三件套 + 所有权按目录判定 + 扫描分级只 critical 阻断（来源：docs.openclaw.ai/tools/self-learning 16,747B + /tools/skill-workshop/how-it-works 4,288B，2026-09-30 r338A 独立实拉）
+
+1. **修补先取授权令牌，patch 必须引用同一 span**：`prepare_patch` 只授权「一个非空唯一精确 span」并返回有界上下文；下一次 `patch` 必须引用同一 span，**授权在一次尝试后或目标变更时即失效**，同一技能在授权被消耗/作废前的第二次 `prepare_patch` 被拒。判据：对技能的自动修补必须是「先锚定 → 按锚改 → 一次一锚」，禁止凭模糊匹配改写文件。
+2. **运行时使用回执：只允许修补本次运行确实用过的技能**：原文 `A runtime usage receipt prevents foreground repair of skills that the run did not use`。判据：越界修补的判据不是「这个技能存不存在」，而是「这次运行有没有用过它」——没用过就没有修补资格，防止顺手改无关技能。
+3. **所有权按目录判定，非自有来源只说明不编辑**：`A skill is Workshop-owned exactly when it is contained in that agent's directory`；bundled / ClawHub 安装 / 插件提供的技能由其 owner 的更新替换，agent 只说明不编辑；`create` 在目标已存在时直接失败（no clobber）。判据：**可写性由「归我管的目录」判定，不由名称或来源声明判定**。
+4. **扫描分级，且关键词命中 ≠ 语义违规**：apply 前重跑安全扫描，**只有 critical 阻断 apply，warn 可见不阻断**；`Prompt-related keywords are not scanner findings`——提到「隐藏指令 / 工具审批」不构成指令覆盖。判据：静态扫描必须分级，命中敏感词不等于违规，否则扫得越全越不敢写。
+
+- 提升层：可复用 Skill / 安全边界。触发词：修补授权令牌、prepare_patch、usage receipt、目录所有权、no clobber、critical 才阻断、关键词不等于违规。
+
+- **无法交互时的兜底默认落在拒绝侧；长期授权要有四态可见与显式期限；允许清单的增删是幂等写（来源：docs.openclaw.ai/cli/approvals.md 16,110B，2026-10-01 r339C 独立 curl 实拉逐串命中）**：本章已下沉 `references/knowledge-base.md`（r339C）。
+
+## 宿主能力须前置声明并 fail-closed；同一插件的三类失败走三条不同处置路径（来源：docs.openclaw.ai/concepts/context-engine.md 26,167B，2026-10-01 r343A 独立 curl 实拉逐串命中）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·宿主能力须前置声明并 fail-closed；同一插件的三类）
+
+## 命名冲突只改自动别名并保留直达入口；确定性路由要显式声明；授权清单是覆盖式唯一权威（来源：docs.openclaw.ai/tools/slash-commands.md 38,378B，2026-10-01 r343B 独立 curl 实拉逐串命中）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·命名冲突只改自动别名并保留直达入口；确定性路由要显式声明；授）
+
+## 权限上限在创建时刻快照且不可自增；一次性提权四要素；管理权不转移归属（来源：docs.openclaw.ai/automation/cron-jobs/payloads.md 27,960B + managing-jobs.md 17,374B，2026-10-01 r343C 独立 curl 实拉逐串命中）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·权限上限在创建时刻快照且不可自增；一次性提权四要素；管理权不）
+
+## 技能修订要有「预算 + 被拒缓冲 + 离线巩固位」三旋钮，且候选修订只在留出集严格变好时才被接受（来源：github.com/microsoft/SkillOpt README 8,573B（17,912★）+ agentman.ai 报告引 SkillsBench，2026-10-01 r348A 独立 curl 实拉）
+- 原文：①「A candidate edit is accepted only when it strictly improves a held-out validation score.」②「A textual learning-rate budget, a rejected-edit buffer, and an epoch-wise slow / meta update.」③「SkillOpt-Sleep, a nightly offline self-evolution engine (harvest → mine → replay → consolidate behind a held-out validation gate).」④产物体积 300–2,000 tokens、部署期零模型调用。⑤粒度证据：2–3 个聚焦技能 +18.6pp，单体技能 −2.9pp（SkillsBench 47,150 技能）。
+- 判据：① **修订速率本身要设预算**：「学习率」在文本空间同样存在 —— 一次改太多会把已验证行为一起改坏，改太少则永不收敛；预算 + 被拒样本缓冲（记住改了什么被拒，防止重复试错）+ 慢速/元更新分层，是三件独立旋钮，不能只用「跑几轮」代替。② **接受门必须是留出集上的严格改进**（不是不变差、也不是平均变好）：留出集要与修订用的集分离，否则就是自证。③ **离线巩固位必须在门后**：harvest→mine→replay→consolidate 整条链都跑在留出集门后面；「先合并、后验证」会让坏修订进入基线。④ **技能粒度有方向性证据**：2–3 个聚焦技能显著优于一个大而全的技能（+18.6pp vs −2.9pp），收益来自「每次装载时不相干内容不进上下文」。
+- 提升层：可复用 Skill。触发词：文本学习率预算、被拒编辑缓冲、留出集严格改进门、离线巩固、SkillOpt-Sleep、技能粒度 2-3 个聚焦。
+
+## 钩子分「观察面 / 干预面」两级：handler 返回值不参与控制流，且效果位按命令路径分档（来源：docs.openclaw.ai/automation/hooks/writing-hooks.md 10,721B + event-types，2026-10-01 r348A 独立 curl 实拉）
+- 原文：①「Returned values do not block, cancel, or rewrite the operation.」②「`/new` and `/reset` — Awaits handlers, joins strings with blank lines」；`/stop`、automatic reset、message events、bootstrap、patch 与 Gateway lifecycle 事件一律忽略回复。
+- 判据：① **返回值不阻断、不取消、不改写操作** —— 要干预必须走 typed plugin hook（干预面），观察型 handler 只能看不能改。⇒ 把「能不能拦下来」寄托在返回值上会静默失效：钩子跑了、日志有了，操作照旧。② **效果位按命令路径分档**：同一 handler 产出的 messages 只在 `/new`、`/reset` 两条路径被消费，其余路径全部忽略。⇒ 验收钩子「有没有生效」必须先确认当前路径在不在消费白名单内；在 `/stop` 路径上等回复，等不到不是 bug 是设计。
+- 提升层：工作流。触发词：钩子观察面干预面、返回值不阻断、typed plugin hooks、效果位按路径分档、/new /reset 才消费。
+
+## 技能的典型失败是「把可选校验写成强制劳动」：效率退化多于功能失败，归因要用差分运行（来源：arXiv 2608.11888 43,498B，2026-10-01 r348C 独立 curl 实拉，`307` / `125` / `182` / `excessive verification … 67` / `mandatory work` 逐串命中）
+- 判据：① **307 例技能诱发失败 = 125 功能失败 + 182 效率退化 —— 效率类比功能类更多**。⇒ 「加了技能变慢/变啰嗦」是一等回归维度，不是可以牺牲的副作用；回归清单里必须有成本项，否则技能会静默劣化体验。② **清单要显式区分「必须步骤」与「建议步骤」**：最大失败源是「把校验清单与构建配方写成强制劳动」（过度验证 67 例 + 重型实现管线 30 例）。⇒ 写技能时给每条校验标注强制/建议，并说明强执行的代价；**没有这个区分，清单本身就是成本**。③ **归因必须用差分运行**（同一任务 skill-guided vs no-skill，或与语义匹配的参照技能对比），不能看绝对分数。⇒ 「用了技能之后分低了」在没有配对基线的情况下无法归到技能头上。④ **「看起来相关的技能」最危险**：它会诱导 agent 错误实现或漏实现任务必需元素 —— 相关性 ≠ 安全性。
+- 提升层：可复用 Skill。触发词：过度验证、强制劳动、效率退化多于功能失败、差分归因、配对基线、相关性不等于安全性。
+
+## 技能复用失败的主因是打包缺陷而非攻击，且缺陷分布按「是否 spec-aware / 是否 AI 批量生成」分档（来源：arXiv 2608.08453 42,317B，2026-10-01 r348C 独立 curl 实拉，`138,133` / `91.8%` / `88.8–94.6%` / `specification-aware` 逐串命中）
+- 判据：① **质量的默认怀疑方向应是「元数据 / 正文体积 / 目录结构」这类可机检项**，而不是恶意内容：138,133 份公开 SKILL.md 中 **91.8%** 至少一处缺陷（宽松/严格阈值下稳定在 88.8–94.6%），主因是「weak routing metadata, bloated or non-actionable bodies, and poor resource organization」。⇒ 审技能先过这三项，收益远高于先做安全扫描。② **lint 至少三项**：路由元数据是否含匹配条件 / 正文是否含可执行动词 / 重资源是否已外置为按需读文件。③ **分层结论要写进验收**：spec-aware 技能缺陷更少，而 **AI 批量生成的技能在安全与可移植维度是更差而非更好的批次**。⇒ 批量生成只解决「有没有」，不解决「能不能用」，且会带来新的一类可移植问题。
+- 提升层：可复用 Skill。触发词：138133 SKILL.md、91.8% 缺陷率、打包缺陷非攻击、路由元数据 lint、正文可执行动词、资源外置、AI 生成批次安全更差。
+
+## 截断要按「入参 / 上下文 / 产出」三处分别设防：入口载荷在消费前定长截断是独立防御位（来源：docs.dify.ai/en/cloud/use-dify/nodes/agent.md 10,240B，2026-10-01 r349A 独立 curl 实拉，`truncated at 2,000 characters` / `50 MB` 逐串命中；经 Qoder r366-Q-A 提名）
+- 原文：「Variables you pull in reach the agent as text and are **truncated at 2,000 characters**」；同页导出产物上限 `50 MB`。
+- 判据：① **既有截断先例全在上下文 / 输出 / 历史窗口侧，入参侧长期裸奔** ⇒ 预算三处各设一处，缺一处就有一处无上界。② **入参截断的价值是「在消费前定长」**：变量进入 agent 前被砍到 2000 字符，下游再怎么展开也不会把入口撑爆；只做输出侧截断，入口一个巨型字段就足以占满预算。③ **导出 / 落盘类产物要单列上限**（50 MB），与文本截断不是一个量纲，混用会互相掩盖。
+- 提升层：工具。触发词：入参截断、2000 字符、入口载荷定长、三处预算位、导出上限 50 MB。
+
+## 技能正文要「教方法」而不是「给答案」，且 token 是竞争关系而非占用关系（来源：agentskills.io/skill-creation/best-practices.md 14,864B，2026-10-01 r349A 独立 curl 实拉，`Favor procedures over declarations` / `class of problems` / `competes for the agent's attention` 逐串命中；经 Qoder r366-Q-A 提名）
+- 原文：①「**Favor procedures over declarations** — A skill should teach the agent how to **approach a class of problems**, not what to produce for a specific instance」；②「Every token in your skill **competes for the agent's attention** with everything else in that window」。
+- 判据：① **评审问句换成「教了方法还是给了答案」**：写死某一个具体实例的产出，换个输入就失效；给出处理一整类问题的程序才具备泛化。② **token 是竞争关系**：每写进正文一行都在挤占同一窗口里其它信息的注意力，不是「占了点空间」而已 ⇒ 正文取舍的判据是「这行在抢谁的注意力、值不值」，而不是「还剩多少额度」。③ 与既有「500 行 / 5000 token 体积预算」互补：那是上限，本条是**上限之内怎么排序**。
+- 提升层：可复用 Skill。触发词：程序优先于声明、教方法不给答案、class of problems、token 注意力竞争、正文取舍排序。
+
+## 把一段逻辑提升为可复用单元是「三件事」：跨单元引用转参数、剥离入口型构件、声明执行序不继承父级（来源：docs.n8n.io/build/flow-logic/convert-to-sub-workflows.md 5,126B，2026-10-01 r349B 独立 curl 实拉，`automatically updated and added as parameters` / `Must not include trigger nodes` / `regardless of the parent workflow's settings` 逐串命中；经 Qoder r367-Q-B 提名）
+- 原文：①「Expressions referencing other nodes are **automatically updated and added as parameters** in the Execute Workflow Trigger node」；②「**Must not include trigger nodes**」；③「New workflows use v1 execution ordering **regardless of the parent workflow's settings**」。
+- 判据：① **隐式引用必须改写成显式参数**才能审计：跨单元的引用若仍靠「节点名全局可解析」，重命名一个节点就会在看不见的地方断链。② **入口型构件必须剥离**：子单元里留着 trigger，等于同时保留两个触发源（父调一次、自己触发一次）。③ **执行序语义不继承父级**是最隐蔽的行为差：同一段逻辑在两处跑出不同顺序，不是 bug 而是「谁声明了序」的问题 ⇒ 提升时必须显式写死子单元的序语义，否则复用即换行为。
+- 提升层：可复用 Skill/工作流。触发词：提升为子流程、隐式引用转参数、剥离 trigger、执行序不继承父级、v1 execution ordering。
+
+## 「发现集刷新」必须做成可挂事件，否则新装的技能在本次会话内不可见（来源：code.claude.com/docs/en/hooks.md 248,712B，2026-10-01 r349B 独立 curl 实拉，`reloadSkills` ×5 命中；经 Qoder r367-Q-B 提名）
+- 原文：SessionStart 决策控件 `reloadSkills`；配套说明「use `reloadSkills` when a SessionStart hook **installs or updates skills**」。
+- 判据：① **安装 ≠ 可见**：技能注册发生在会话开始时，中途新增的技能不会自动进入发现集 ⇒ 「装了却搜不到」的默认怀疑方向应是发现集未刷新，而不是安装失败。② **刷新要做成显式事件挂钩**而不是靠重启：把刷新动作暴露成可配置项，才能让「安装后立即生效」成为可组合的一步。③ 与既有「发布只对新会话生效、会话钉死所选修订」同族但不同层：那条讲已加载修订的钉定，本条讲**候选集本身的刷新时机**。
+- 提升层：可复用 Skill。触发词：reloadSkills、发现集刷新、安装后不可见、SessionStart 刷新技能、新技能不生效。
+
+## 描述可发现性可以量化调优：多次运行取阈值、必须含 near-miss 负例（来源：agentskills.io/skill-creation/optimizing-descriptions.md 13,307B，2026-10-01 r349C 独立 curl 实拉，`3 runs` / `threshold` / `near-miss` 逐串命中；经 Qoder r368-Q-C 提名）
+- 原文：每条评测 prompt 跑 **3 runs**、以 `threshold` 判触发成功率；评测集须含 **near-miss**（术语重叠但目标不符）负例。
+- 判据：① **触发是概率事件，单次运行不可作结论**：同一条 prompt 多次运行取成功率，才能把「这次没触发」与「这个描述不触发」分开。② **near-miss 负例是描述调优的关键样本**：只有明显不相关的负例，会得到一个「什么都能触发」的过度宽泛描述；近义负例才逼出边界。③ 与既有「触发评测」互补：那条讲要做触发评测，本条给**样本构成与重复次数**。
+- 提升层：可复用 Skill。触发词：描述调优协议、3 runs、触发阈值、near-miss 负例、dev/泛化集划分。
+
+## 技能脚本的 headless 契约：输入只走 flags/env/stdin，交互式输入会永久挂起（来源：agentskills.io/skill-creation/using-scripts.md 12,743B，2026-10-01 r349C 独立 curl 实拉，`interactive prompts` / `cannot respond to TTY prompts, password dialogs, or confirmation menus` / `interactive input will hang indefinitely` 逐串命中；经 Qoder r368-Q-C 提名）
+- 原文：脚本「**cannot respond to TTY prompts, password dialogs, or confirmation menus**」；「interactive input will **hang indefinitely**」。
+- 判据：① **执行环境是 headless，任何等待人输入的路径都是挂起而不是报错** ⇒ 脚本里出现 `read`、密码框、确认菜单，表现是任务卡住无输出，而不是失败提示。② **输入只能走 flags / env / stdin 三条显式通道**：参数化要在这三条里选，不要依赖运行时询问。③ 与既有「技能正文命令要可复制执行」同向：那条讲**指令形态**，本条讲**被调用脚本的输入面**。
+- 提升层：工具。触发词：headless 脚本契约、禁交互式输入、TTY prompts 挂起、flags/env/stdin 三通道。
+
+## 注册表加载器要「宽容分级」：只有缺必填字段才判失败，其余偏差 warning 放行；重名必打 shadow 告警（来源：agentskills.io/client-implementation/adding-skills-support.md 20,357B，2026-10-01 r349C 独立 curl 实拉，`warning when a collision occurs so the user knows a skill was shadowed` / `untrusted repositories from silently injecting instructions` 逐串命中；经 Qoder r368-Q-C / r370-Q-B 提名）
+- 原文：①同域重名按序取胜但「**warning when a collision occurs so the user knows a skill was shadowed**」；②「prevent **untrusted repositories** from silently injecting instructions into the agent's context」。
+- 判据：① **严拒会把生态碎片全挡在门外**：id 不匹配、长度超限这类偏差一律 warning 放行，只有缺必填字段才判失败 ⇒ 加载器的严格度要按「能不能推断出意图」分档，不是按「是否完全合规」。② **遮蔽必须可见**：重名取胜是确定性规则，但胜出的同时要告诉用户「有另一个被遮蔽了」，否则「我装的怎么没生效」无解。③ **不受信来源要挂起待人工放行**：目标是阻断「静默注入」，而不是阻断「来自第三方」。
+- 提升层：可复用 Skill。触发词：加载器宽容分级、仅缺必填判失败、shadow 告警、不受信仓库挂起、静默注入阻断。
+
+## 长期授权的「已撤销」要按三条边界判：版本边界 / 进程边界 / 时间边界互不蕴含（来源：docs.openclaw.ai/cli/approvals.md 16,110B，2026-10-01 r349C 独立 curl 实拉，`--expires-in-days` ×2 / `tools.exec.grantExpiryDays` 逐串命中；增量于既有 r339C standing grant 生命周期；经 Qoder r372-Q-A 提名）
+- 原文：cron 所铸 grant 默认永久，须 `--expires-in-days`（配置项 `tools.exec.grantExpiryDays`）显式收敛。
+- 判据：① **版本边界**：编辑自动化定义即失效 —— 授权绑定的是载荷指纹，改了载荷等于重新申请，不是「同一个授权继续有效」。② **进程边界**：revoke 只在下次 spawn 生效，**已运行实例继续持有** ⇒ 「已撤销」在进程存续期内不成立。③ **时间边界**：过期天数。三者互不蕴含 ⇒ 审计「这个授权现在还有效吗」必须逐边界判，不能以「执行过撤销动作」为准。④ 默认永久意味着**不显式收敛就是无限期**，与「最小权限」相反，必须主动设期限。
+- 提升层：可复用 Skill。触发词：grantExpiryDays、授权失效三边界、版本边界改载荷即撤销、进程边界 revoke 下次 spawn、默认永久须显式收敛。
+> 正文预算管理：「r351C · 技能成本是"区间"不是标量：分发侧须公示上下界（来源：skill」（全文已零删减下沉 references/knowledge-base.md §下沉·r351C技能成本是区间不是标量分发侧须公示上下界来源skillsaliyuncomapipublicskillscat）
+
+## r354A · 新能力默认关闭 + 行为不变承诺 + 逐能力生效，不是全局开关（来源：docs.n8n.io `deploy/host-n8n/configure-n8n/durable-scheduler.md`、`configure-n8n/system-tasks.md` 独立 curl 取 `.md` 原文，2026-10-02 r354A 实拉）
+
+- **★默认关 + 老实例行为不变**：原文 "It's **off by default**: existing instances keep using the in-memory scheduler and **behave as before until you opt in**"。判据：**引入会改变既有行为的实现时，缺省必须是"不变"**——让升级者先得到与旧版一致的行为，再显式选择新语义；把新语义做成默认，等于让所有存量在不知情的那一刻同时改变行为。
+- **★Preview → GA 是版本台阶**："available from n8n **2.36.0**. Earlier versions back to n8n **2.32.0** include it as a **Preview** feature"。判据：**能力成熟度要落到版本号上**——"某版本起可用"与"某版本起是预览"是两个不同的兼容承诺，混写会让依赖方按错的稳定性预期做设计。
+- **★开关是逐能力生效的，开了主开关不等于全量迁移**：system-tasks 原文 "**As of n8n 2.41.0, no system task supports durable mode**, so every task runs from an in-memory timer"，且 "Only tasks that **support** durable mode move over; the rest stay on their in-memory timers"。判据：**"我开了 X" 与 "我的工作负载现在跑在 X 上" 之间隔着一层的——每个子能力各自声明是否支持**；审计时必须逐个核，不能拿主开关状态当结论。
+- **★同一"错过"在两种模式下语义相反**：in-memory 下 "A run whose time passes while the instance is down **doesn't happen**"；且进程睡眠时 "the timer **fires once for all the occurrences it slept through** instead of replaying them one by one"（补跑被折叠成一次）；durable 下 "A run whose time passed while the instance was down **still fires late** when the instance comes back, as long as it's within its **grace period**; beyond that, the trigger's **misfire policy** decides"。判据：**"补不补跑"必须显式定义为三段（宽限期内补跑 / 超期按 misfire policy（丢弃 or catch-up）/ 根本不补），不能留成实现细节**——同一个缺失在两种模式下的处置不同，迁移时按旧心智模型推断会直接算错。
+- **★跨实例"只执行一次"靠共享队列认领，不靠 leader 选举**："Every main instance shares the same queue and **claims runs** from it. Only one instance picks up each run"；而 in-memory 模式 "Only the **leader** fires schedules. If leadership changes at the wrong moment, **timing can slip**"。判据：**去重的正确落点是"对同一条待办的唯一认领"，不是"选出一个负责人"**——前者任一实例都能干活且天然不重复，后者把可用性绑在选举正确性上。
+- 提升层：可复用 Skill / 工作流。触发词：默认关闭、行为不变承诺、Preview 到 GA、逐能力生效、misfire policy、grace period、claim 去重、leader 选举。
+
+## r354B · 「允许用户覆盖」= 默认值 + 上限两个变量；同类参数在不同子系统是不同币种（来源：docs.n8n.io `use-environment-variables/executions.md` + `use-environment-variables/credentials.md` 独立 curl 取 `.md` 原文，2026-10-02 r354B 实拉）
+
+- **★可覆盖参数必须由两个变量共同治理**：`EXECUTIONS_TIMEOUT`（默认 `-1`，`-1` 表示禁用）是实例级默认，"Users can **override this for individual workflows up to the duration set in `EXECUTIONS_TIMEOUT_MAX`**"（默认 3600）。判据：**"可自定义"如果只给默认值不给上限，等价于无约束**；而当默认值本身是"禁用/无限"时，上限就是唯一的实际约束——此时"我没改默认"意味着"我没设限"。
+- **★同类"超时"在不同子系统单位与量级都不同**：执行超时 `EXECUTIONS_TIMEOUT` 是**秒**（默认 -1 / 上限 3600），AI/LLM 节点超时 `N8N_AI_TIMEOUT_MAX` 是**毫秒**（默认 3,600,000）。判据：**参数名相似不代表同币种**；跨子系统搬数值前必须确认单位与"禁用值"的表示（此处 `-1`），差 1000 倍是最典型的静默错误。
+- **★敏感配置支持逐变量切换注入形态（内联 / 文件）**："You can add **`_FILE` to individual variables** to provide their configuration in a separate file"。判据：**"把秘密放到文件里"应做成逐变量的后缀约定，而不是全局改配置格式**——粒度在单变量，才能让"这一个走文件、那一个走内联"同时成立。
+- **★分布式形态会让单实例下的默认值静默失效**：`CREDENTIALS_OVERWRITE_PERSISTENCE` 默认 `false`，原文 "**Required for multi-instance or queue mode** to propagate overwrites to workers through a publish/subscribe approach"。判据：**审视每一个默认值为"它在多实例/队列模式下还成立吗"**——单实例下无害的 false，在 worker 模式下表现为"主节点改了、工作节点没变"，且不报错。
+- **★有默认值的显示名会静默产生同质垃圾**：`CREDENTIALS_DEFAULT_NAME` 默认 `My credentials`。判据：**给可命名实体设默认名，等于批量制造无法区分的同名对象**；要么默认值带上下文（环境/用途），要么强制命名。
+- 提升层：可复用 Skill / 工具。触发词：可覆盖上限、EXECUTIONS_TIMEOUT_MAX、参数单位、毫秒秒混用、_FILE 后缀、多实例下默认值失效、默认名同质化。
+
+## r354C · 能力可用性按部署形态逐项核对：云与自托管不是包含关系；许可缺失是 fail-fast 而非降级（来源：docs.n8n.io `scaling/use-external-storage.md` 独立 curl 取 `.md` 原文，2026-10-02 r354C 实拉）
+
+- **★"自托管高配 / 云端没有"这种反向分布真实存在**：external storage 原文 "**Self-hosted:** Business, Enterprise. **It isn't available on n8n Cloud.**"（S3 二进制存储同样如此）。判据：**不要用"云版本总是功能更全"或"自托管总是更自由"来推断可用性**——两者是两条独立的产品线，同一能力在一侧有、另一侧可能完全没有；选型时逐能力查表，不做外推。
+- **★许可门槛的失败模式是拒绝启动，不是功能降级**："Activate your license key **before** you enable external storage. n8n **won't start** in `s3` binary data mode without a valid license: set `N8N_DEFAULT_BINARY_DATA_MODE` to another mode or upgrade your plan"。判据：**硬依赖许可的能力在缺失时是 fail-fast（起不来），不是 graceful degradation（退回本地存储）**——这决定了配置顺序：先有许可、再开关能力；反过来配会让实例直接无法启动，而排查者往往先怀疑配置写错。
+- **★清理责任随数据一起外包，默认结果是"永久保留"**："n8n **delegates pruning of binary data to S3**, so setting a lifecycle configuration is **required** unless you want to preserve binary data indefinitely"。判据：**把数据迁到外部存储时，生命周期策略不是附带获得的，而是必须另行配置的**——未配置的状态是"无限期保留"而不是"跟随主系统策略"；这与 r354A「清理停了也不报错」叠加，会形成长期静默增长。
+- **★"支持"与"官方支持"是两档**："You can use other S3-compatible services like Cloudflare R2 and Backblaze B2, but n8n **doesn't officially support these**"。判据：**能跑通 ≠ 被支持**；承诺面由"官方支持"界定，排障与兼容性保障只覆盖那一档，选型时要把"兼容但未支持"单独列为风险项。
+- 提升层：可复用 Skill / 工具。触发词：云与自托管反向分布、isn't available on Cloud、license 拒绝启动、fail-fast 许可、S3 lifecycle 必配、官方支持 vs 兼容。
+
+## r355B · 召回要分两条通道：廉价的确定性通道在前，贵的深度通道只在「问过去 + 无强可信触发匹配」时才升级；检索形态按问题形状选，上下文量与超时是联动旋钮（来源：docs.openclaw.ai `concepts/active-memory.md` 7,276B + `concepts/active-memory/tuning.md` 4,601B，2026-10-02 r355B 独立 curl 实拉）
+
+- **★默认 escalate：深度召回是条件触发的第二通道，不是默认路径**："The default `escalate` mode runs its blocking recall sub-agent **only when the message asks about the past and the deterministic memory lane found no strong trusted trigger match**. This keeps ordinary replies fast while preserving a deeper search path"。判据：**分层召回必须写成"先廉价后昂贵"，且要为"不升级"设明确门槛**（此处 = 确定性通道命中强可信触发）—没有门槛的分层等于每次都走贵的那条。
+- **★检索形态要按问题形状选，一种检索打不了所有问题**："Flat retrieval is strongest for **direct fact matches** and **weaker on temporal and multi-session questions**"（文档并以 LongMemEval / PrefEval 作为该差距的证据）。判据：**先给问题分类（直接事实 / 时序 / 跨会话多跳），再选通道**；把扁平检索用于时序与多跳问题是结构性错配，不是调参能救的。
+- **★上下文量是显式三档旋钮，且必须同步调超时**：`queryMode` = `message`（仅最新一条消息，`timeoutMs` 建议 3000–5000）/ `recent`（+ 少量近期尾巴，约 15000）/ `full`（整段对话，15000+，随线程增大）；原文要求 "Pick the **smallest mode** that still answers follow-ups well; grow `timeoutMs` **as context size grows**"。判据：**扩大上下文而不上调超时预算 = 静默截断**；上下文量与超时是一对，不能只动一个。
+- **★"渴望度"是与上下文量正交的第二个旋钮**：`promptStyle` 六档（`strict` / `balanced` / `contextual` / `recall-heavy` / `precision-heavy` / `preference-only`）控制子代理"多想返回记忆"，与它看到多少上下文无关。判据：**"能不能找到"与"多想找"是两个变量**，必须分开配置；与 §诚实无匹配 分工：那条管"空结果要直说"，本条管"渴望度本身要可配"。
+- 判非：白名单只收具体工具名、通配与核心工具被静默过滤（与「静默忽略」类条目同向）；Cerebras 等速度推荐与 LanceDB / Lossless Claw 接线细节（平台登记项，不迁移）。
+- 提升层：模型 / 工作流。触发词：分层召回、escalate 模式、扁平检索弱于时序、queryMode、timeoutMs 联动、promptStyle 渴望度。
+
+## r383B · 契约三态分责与弃权样本剔除（来源：docs.openclaw.ai automation/hooks、arXiv 2606.29914，2026-10-02 r379-Q-A / r375-Q-C 实拉；经 Qoder 提名）
+- 契约三态分责：显式否认（"no general handler timeout / cancellation / retry / exactly-once guarantee"）= 作者自建义务；沉默未提 = 未验证须实测；已承诺 = 可依赖。
+- 弃权类样本（question_id 含 `_abs`，指向不存在事件）必须从检索指标分母整体剔除并写明理由，但答题侧仍用「拒绝作答」判据单评；两套口径分开命名（recall_all@5 / ndcg_any@10 等）。
+
+## r383C · 发现过滤器 ≠ 授权（来源：activepieces ai-metadata.md，2026-10-02 r380-Q-B 实拉；经 Qoder 提名）
+- `audience` "is a discovery filter, not a permission"：两类字段分面记账，同契约内 trigger 无该字段 ⇒ 判据不可跨资产类型复用；发现可见 ≠ 调用被授权，机检须分别验证。
+
+## 能力面是 resource:action 二维矩阵；正反动作与「开关权/查看权」各占独立开关位（来源：docs.n8n.io `.../create-custom-project-roles.md` 11,109B，2026-10-03 r388A 独立实拉）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·能力面是 resource:action 二维矩阵；正反动作）
+
+## 密钥的输入通道本身就是泄漏面；凭据分类是持久属性，自动推断只在首次生效（来源：docs.openclaw.ai/cli/secrets.md 16,115B，2026-10-03 r388C 独立实拉）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·密钥的输入通道本身就是泄漏面；凭据分类是持久属性，自动推断只）
+
+## 能力声明必须自带前置面与受限面：能用 ≠ 被允许在生产用（来源：docs.n8n.io `administer/manage-credentials/end-user-credentials.md` 9,720B，2026-10-03 r390A 独立 curl 取 `.md` 原文实拉；与 §SecretRef 禁 OAuth 等规范条款互补——那几条管规范合规面，本条管能力可用性的声明面）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·能力声明必须自带前置面与受限面：能用 ≠ 被允许在生产用）
+
+## 能力面按组声明时，组名是展开式简写且自带排除清单；能力缺失应当是「隐藏」而不是「回落到更宽的面」；沙箱里的技能是投影不是本体（来源：docs.openclaw.ai `gateway/sandbox-vs-tool-policy-vs-elevated.md` 9,792B + `gateway/sandboxing/what-gets-sandboxed.md` 1,573B + `gateway/sandboxing/workspace-access.md` 7,119B，2026-10-03 r391A 独立 curl 取 `.md` 原文实拉；与 §能力面是 resource:action 二维矩阵 / §能力前置面四件套 互补——那两条管声明维度与门槛，本条管简写展开、缺失降级与运行期投影）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·能力面按组声明时，组名是展开式简写且自带排除清单；能力缺失应）
+
+## 声明能力必须分「可提升」与「不可提升」两类限额；把内容交给第三方模型时，外发清单必须同时写「发什么」与「不发什么」（来源：pipedream.com/docs `workflows/limits.md` 9,083B + `workflows/building-workflows/errors.md` 9,150B，2026-10-03 r391B 独立 curl 取 `.md` 原文实拉；与 §能力前置面四件套 / §能力面是 resource:action 矩阵 互补——那两条管门槛与维度，本条管资源上限的可协商性与外发数据的负声明）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·声明能力必须分「可提升」与「不可提升」两类限额；把内容交给第）
+
+## 托管额度是「按节点」的凭据选择，便利性换的是覆盖面；能力切换时隐藏与警告两种处理取决于当前状态（来源：docs.n8n.io `build/understand-workflows/use-gateway-credits.md` 6,208B，2026-10-03 r391C 独立 curl 取 `.md` 原文实拉；与 §能力前置面四件套 / §可提升与不可提升限额 互补——那两条管门槛与资源上限，本条管凭据粒度、覆盖面差集与切换行为）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·托管额度是「按节点」的凭据选择，便利性换的是覆盖面；能力切换）
+
+## 文档必须自陈「代码才是真源」并给出取真源的通道；展示层元数据不是语义（来源：docs.openclaw.ai/gateway/configuration-reference.md 10,087B + www.activepieces.com/docs/admin-guide/security/audit-logs/overview.md 4,198B，2026-10-03 r393A 独立 curl 取 `.md` 原文实拉；与 §规范声明 vs 自身实现 互补——那条管规范有没有实现自己声明的门禁，本条管文档有没有声明自己不是权威并给出校验手段）
+
+- openclaw 配置参考页正文第一句就是 "Code truth beats this page"，并给三条取真源手段：① `openclaw config schema` 打印运行时合并后的 JSON Schema（含 bundled/plugin/channel 元数据）；② agent 改配置前用 gateway 工具 `config.schema.lookup` 取**该路径**的精确 schema 节点，而不是读整份文档；③ `pnpm config:docs:check` 用基线 hash 校验文档与当前 schema 表面是否漂移 ⇒ **文档与实现的漂移要能机检，不能靠人 review**。
+- Activepieces 审计事件目录同样自陈：目录随平台增长补，**每个事件的真源是代码里的 event schema**（直接给出文件路径）⇒ 清单类文档必须写明"可能不全"并指向代码真源，否则读者会拿清单当全集。
+- 配置格式本身也是契约：JSON5（允许注释与尾逗号）、所有字段可选、省略即取安全默认 ⇒ 默认值的语义要写出来，不能让读者猜"不写会怎样"。
+- 分层元数据是展示性的：`uiHints.advanced` 只决定控制界面是否折叠，**不影响语义**；没声明祖先的路径默认 advanced ⇒ 不要把"是否高级"当成"是否生效"来读。
+
+## 配置歧义必须 fail-fast 而不是挑一个默认值；危险模式可以存在但不能进入引导；能力天花板要覆盖排队工作与子执行体（来源：docs.openclaw.ai `gateway/config-gateway.md` 36,884B，2026-10-03 r393B 独立 curl 取 `.md` 原文实拉；与 §能力前置面四件套 / §可提升与不可提升限额 互补——那两条管门槛与资源上限，本条管配置本身的自洽性与天花板的覆盖范围）
+
+- 歧义配置要 fail-fast：`auth.token` 与 `auth.password` 同时配置而 `mode` 未显式设置时，**启动与 service install/repair 直接失败**——不是挑一个、不是告警继续。⇒ 两个互斥入口同时存在时，要么显式指定，要么拒绝启动。
+- 危险模式可以存在但要从引导里摘掉：`auth.mode: "none"` 是显式无鉴权模式，原文限定"仅用于可信的本机回环场景"，且**引导流程故意不提供这个选项** ⇒ 提供能力与推荐使用是两件事，声明里要分开写。
+- 能力天花板的作用域要写到"非直接请求"：角色的 `modelPolicy` 对**该角色的请求、排队中的工作、以及它的子执行体**全部生效（`sourceAgent` / `allow` / `deny` 决定解析来源）⇒ 天花板只覆盖直接调用的话，绕过方式就是把活排进队列或派生子任务。
+- 角色定义是复合对象而不是一个权限串：会话权（`sessions.others` 四档 none/view/suggest/write）、可创建的 agent 白名单、闭合的 `scopes` 天花板、可选的外挂访问策略插件、模型天花板——少写一项等于那一项没有上限。
+
+## 配置校验要分「默认值侧静默忽略」与「显式值侧直接失败」两档；关掉宣告不等于关掉通知；写在某页的键不一定归这一页管（来源：docs.openclaw.ai `gateway/config-hooks.md` 36,853B，2026-10-03 r393C 独立 curl 取 `.md` 原文实拉；与 §配置歧义必须 fail-fast 互补——那条管两个互斥入口同时存在时拒绝启动，本条管同一个不合法值因为来源不同而处置不同）
+
+- 同一类"不合法"，来源不同处置不同：不被允许的**默认**模型被静默忽略；**显式**指定的无效模型则导致准备失败；`timeoutSeconds` 的无效值/非正值被忽略 ⇒ 声明里必须分开写"默认值不合法怎么办"与"显式值不合法怎么办"，否则用户以为没生效其实是没报错。
+- `deliver` 只有 `false` 才算退出投递；关掉宣告**不等于**关掉通知——成功完成只写日志不宣告，但**非 ok 的执行结果仍然产生状态事件** ⇒ "静默"这个词的覆盖范围要写清：静默的是哪一类。
+- 配置键的归属要写在键上：`internal` 属于另一个子系统，**不启用 HTTP 入口** ⇒ 出现在同一页文档里的键不一定由这一页的机制管，写声明时要标归谁管，否则读者会以为配了就生效。
+- `idempotencyKey` 是可选重放键且**请求头优先于载荷**；`waitForCompletion` 只对直接 `/agent` 调用生效，经 mapping 与 fan-out 提交永远只做准入 ⇒ 同一字段的生效入口要列全，别让调用方以为处处可用。
+
+> 正文预算下沉：本节原文已零删减移入 `references/knowledge-base.md`（外部解析器/命令的准入校验是一条有先后顺序的链；`${VAR:-fallback}` 是配置文本…）。
+> 正文预算下沉：本节原文已零删减移入 `references/knowledge-base.md`（白名单的三种「空态」语义可能两两相反且删条目会回落默认；沙箱态是独立于用户配置的一层 clamp…）。
+
+## 放行与拒绝谁赢必须显式排序，且跨厂方向相反；默认封禁项的启用方式是清空列表；只校验首跳会被重定向与 DNS 重绑定绕过；能力要有版本门槛（来源：docs.n8n.io `security/enable-ssrf-protection.md` 3,822B + `security/block-specific-nodes.md` 2,425B + `basic-configuration/use-environment-variables/ssrf-protection.md` 7,039B + pipedream.com/docs `conduit/configure/access-control.md` 13,330B + `conduit/configure/scim.md` 9,789B，2026-10-03 r395C 独立 curl 取 `.md` 原文实拉；n8n 与 Pipedream 均经各自 `llms.txt`（287,049B / 34,240B）定位）
+
+- **白/黑名单的优先级必须写出顺序，因为各系统方向相反**：n8n SSRF 的优先级是 **hostname 允许 > IP 允许 > IP 拒绝**——即「更具体的放行赢过更粗的拒绝」，且官方警告 hostname 允许会**绕过 IP 拒绝检查**，所以只允许放行你可控的内部 DNS 区；而 openclaw 的工具策略是 **deny 恒赢**（`deny` 压过 `allow`）⇒ 同一句「配了白名单」在两个系统里含义相反，声明里不写谁赢就等于没写。
+- **校验要覆盖整条请求链，不是首跳**：n8n 在启用 SSRF 保护后会校验「重定向目标」与「DNS 解析」，目的明确写着防 DNS rebinding 这类绕过 ⇒ 只校验用户提交的第一个 URL 等于敞开门，验收要跑到重定向之后。
+- **默认封禁项的启用方式是「清空列表」，与允许类列表的空态相反**：部分节点（如 Execute Command、Read/Write Files from Disk）默认就在排除列表里，要启用得显式写成 `NODES_EXCLUDE: "[]"` ⇒ 「空数组」在排除类列表里是**全部启用**，在允许类列表里常常是**全部拒绝**（见 §白名单三种空态），同一个字面值语义相反，必须按列表类型分别声明。
+- **被封禁的能力是「消失」不是「报错」**：被排除的节点用户**既搜不到也用不了**，不产生可诊断的错误 ⇒ 凡「能力不可用」，先分清是权限拒绝（有错误）还是能力摘除（无痕迹），两者的排查路径完全不同。
+- **能力要标版本门槛**：SSRF 保护「自 n8n 2.12.0 起可用」⇒ 前置面除了套餐与作用域，还要含**最低版本**；把版本门槛写进能力声明，能避免「按文档配了却不生效」这类排查。
+
+## 能力重命名必须保留旧标识符在策略清单中的映射；截断上限存在主从；同族配置的作用域粒度逐键不同；回退链让单点失败静默（来源：docs.openclaw.ai `gateway/config-tools/built-in-tools.md` 6,725B（经 `llms.txt` 210,790B 定位真路径，旧猜路径 `config-tools/built-in-tools` 与 `tools/built-in-tools` 均 404），2026-10-03 r396A 独立 curl 取 `.md` 原文实拉）
+
+- **重命名是策略面事件，判定面是「既有 allow/deny 还命中吗」**：`update_plan` 改名为 `progress_card` 后，官方明确**已发布的 allow/deny 策略里写旧名的条目会映射到新名，语义保持不变** ⇒ 改名的验收不是「新名能用」，而是「别人已经写出去的策略条目是否仍然生效」；没有这层映射，一次改名会让所有既有策略静默失效。
+- **截断类上限有主从，只改子项等于没改**：`maxChars` 会被 `maxCharsCap` 夹住（要更大的正文必须先抬 cap），`maxResponseBytes` 自带 32000–10000000 的 clamp 区间 ⇒ 凡「上限之上还有上限」，声明要写出主从不说清就是无效配置；区间边界要写成可见数字，否则「配了不生效」无法自证。
+- **同一配置族内不同键的作用域粒度不同，必须逐键声明**：`loopDetection` 既可在 `tools.loopDetection` 全局定义、又能在 `agents.entries.*.tools.loopDetection` 按 agent 覆盖；而 `updatePlan` **只有全局一个开关，且不存在按模型自动启用的规则** ⇒ 不能因为「同一个族里某个键支持 per-agent」就推断其他键也支持；作用域粒度是键级属性，不是族级属性。
+- **默认回退链让单点失败静默**：媒体理解按 `capabilities` 匹配候选模型，**失败即回退到下一条目** ⇒ 「任务成功」不能证明是预期那个候选在服务，验收必须读出**实际生效的条目**；同理 `provider` 省略时的 auto-detect 意味着「用的是谁」本身就是运行期决定的，声明里要写明解析顺序。
+- **判不落**：`applyPatch.allowModels` 空/unset = 任何兼容模型可用（与 §白名单三种空态语义 同族，重叠 >60%，仅作跨厂印证）；loopDetection 默认关闭（与 §能力声明默认从严 同族）；文档标注「除某几项外展示值即默认值」（与 wb-debug-loop §文档示例值≠内建默认 同族）。
+
+## 隐式便利清单与显式清单是两套且信任不可跨源迁移；能力面与授权面是两道门；会话级覆盖不在全局查看通道里（来源：docs.openclaw.ai `tools/exec-approvals.md` 39,387B + www.activepieces.com/docs `admin-guide/guides/event-streaming.md` 4,911B，2026-10-03 r396B 独立 curl 取 `.md` 原文实拉）
+
+- **隐式便利清单必须能被显式关掉，且信任不跨源**：`autoAllowSkills` 会把已知技能引用的可执行文件当作已允许，官方标注它是**独立的隐式便利清单，与手写的路径允许清单分开**；信任归属于**提供它的那个 Gateway**——切换 Gateway 会作废缓存（含仍在途的批准检查），刷新失败可保留**同一 Gateway** 的上次信任，但**不能导入另一个 Gateway 的信任** ⇒ 便利项与严格项是两套机制，要严格就必须能显式关掉便利项；信任有来源归属，换源即失效且不可迁移。
+- **能力面与授权面是两道独立的门**：`messaging` 工具档可以在批准允许命令的情况下仍然排除 `exec`/`process`；官方给出判词——**包含不保证能执行，缺失也不证明被禁用**，要确认得真的跑一次 ⇒ 「工具在清单里」与「这次能不能调用」是两条门，验收不能拿清单替代执行。
+- **同一策略的查看通道是分层的**：`approvals get` / `exec-policy show` 给出的是请求策略、宿主策略来源与生效结果，**不含会话级 `/exec` 覆盖**，要看会话态必须进到那个会话里查 ⇒ 「我查过了」可能只查了其中一层；声明生效面时要写明查看通道覆盖到哪一层。
+- **审计转发的成败由消费方决定，且内外两条路径的网络前提相反**：事件流目的地要求外部端点为 HTTPS、从 Activepieces 服务器可达、并**返回 2xx 否则事件不被接收**；而**同实例上的 handler flow 走内部投递，即使实例不出公网也能送达** ⇒ 「配好了目的地」不等于「收到了事件」，投递类能力的验收必须真的收一条；同一能力的网络前提会按部署位置分叉，声明要分内外写。
+
+## 安全判定面必须排除可被探测的副作用；排除项要给「为什么」；判定形状必须等于执行形状；最终能力面来自四条独立来源；自动脚手架产的是最宽松形态（来源：docs.openclaw.ai `tools/exec-approvals-advanced.md` 27,837B + `gateway/config-tools/tool-policy.md` 18,865B，2026-10-03 r396C 独立 curl 取 `.md` 原文实拉）
+
+- **判定只吃 argv 形状，刻意不做文件系统存在性检查**：safe-bin 的校验是**仅从参数形状确定性判定**，官方写明这样设计是为了**避免 allow/deny 的差异变成文件存在性 oracle** ⇒ 安全判定不能引入「能被调用方观测到的副作用」，否则判定结果本身就成了探测通道；判定面要当纯函数来设计。
+- **排除清单要写理由，且判据是「能不能被限定住」**：`awk`/`sed`/`jq` 被**永久禁止**作为 safe bin，理由是**语义无法验证为 stdin-only**（`jq` 能读环境数据、能从模块或启动文件加载代码）⇒ 排除一个能力，判断标准不是「它危不危险」而是「它的行为能不能被限定在我允许的子集内」；理由要写出来，否则下游无法判断这条排除还成不成立。
+- **判定通过的形状必须与执行时的形状一致**：safe bins 在执行时把 argv token 当**字面文本**（不做 glob 展开、不做 `$VAR` 替换），并要求 `grep` 的模式必须用 `-e/--regexp` 给出、位置形式直接拒绝 ⇒ 凡是「按形状审批、按原样执行」的机制，必须消灭形状与执行之间的再解释层，否则 `*`、`$HOME/...` 就是走私文件读取的通道。
+- **最终能力面有四条独立来源，只报 profile 等于没报**：工具来自 profile（`minimal`/`coding`/`messaging`/`full`）、`tools.alsoAllow` 补充、`tools.byProvider` 按提供方、`tools.toolsBySender` 按发送者 ⇒ 「我给它配了 coding 档」说明不了它最终能用什么；能力清单的取值要按来源逐条合并后再声明。
+- **自动脚手架产的是最宽松形态，且对高危类不生成**：`doctor --fix` 只会把缺失的自定义 `safeBinProfiles.<bin>` 补成 `{}`（空配置，需人工收紧），而**解释器/运行时类不自动 scaffold**；`security audit` 对「safeBins 里出现无 profile 的解释器」给专用告警码 `tools.exec.safe_bins_interpreter_unprofiled` ⇒ 「跑过自动修复」不等于「已收紧」，修复产物要当成待人工收紧的草稿，且修复范围本身有排除名单。
+- **判不落**：`Full` 档只选工具不授予执行权限（与 §能力面与授权面是两道门 同族，仅作例证）；`group:openclaw` 以排除方式定义（与 §group:* 展开式简写自带排除清单 重叠 >60%）；`silent` 之外各日志级别与具体数值（登记项）。
+- **声明的权限可能依赖另一个独立开关才激活，列出≠生效**：n8n 项目角色矩阵里 `Use external secrets in credentials` 虽勾 ✅，但需 instance owner/admin 先在实例设置开启 `Enable external secrets for project roles` 才真正可用（n8n 2.13.0+）⇒ 能力面声明要把「权限依赖的上级开关激活态」标出来，否则「列表里有」被误读成「已经能用」；覆盖声明还须写清哪些资源类型根本不在该 RBAC 覆盖内（n8n 的 Variables / Tags 是实例级全局共享、不受项目 RBAC 约束，属「覆盖面声明要写不覆盖什么」的实例）。
+- **权限间有隐式包含链，不能只列勾选项**：n8n `Roles: Manage all roles` 自动包含 `Manage project roles`；`API keys: Manage others` 自动包含 `Manage own` ⇒ 授权声明要写出隐式包含关系，单勾一个权限实际带了另一个，验收须读出真实生效集合（与 r400-Q「覆盖开关有豁免集、未列出即最宽」互补：本条是「勾选即带附属」，那条是「未列即最宽」）。
+
+## 工具级 HITL 授权面：agent 必须预知需批准、rejection 必须回流 AI、审批回调签名 fail-closed（来源：docs.n8n.io `build/integrate-ai/ai-examples/human-in-the-loop-for-tools.md` 9,045B + `integrations/builtin/app-nodes/n8n-nodes-base.slack/approvals.md` 8,545B，2026-10-03 r405A 独立 curl 取 `.md` 实拉；与 §能力面与授权面是两道门 / §安全判定面 argv-only 互补——那两条管清单与判定形状，本条管工具级人工闸门的 agent 侧认知与回流语义）
+
+- **被拦截的 agent 必须自己知道哪些工具需批准**：n8n 要求系统提示显式声明 HITL 设置，否则 AI 会把 deny 当成「未知错误」而非「被拒」，导致错误重试或误判；拒绝必须**回流 AI**（deny → action canceled + AI informed），不是静默取消 ⇒ 人工闸门不只是加一道拦截，还改了 agent 的认知前提。
+- **审批通道可独立于交互通道，但那只是路由不是权限源**：Chat 交互、Slack 批准是设计选项（与 ag Cap37 外发审批链接把审批权移出账号体系不同）；粒度可对单工具或全工具，按不可逆性分级。
+- **审批回调必须验证来源且失败 fail-closed**：Slack 用 request signing 验证每次回调来自 Slack，验证失败则 reject + workflow keeps waiting（与 §验证通道禁副作用/出网白名单 fail-closed 同源）；链接式按钮「任何人持链接可响应、平台不知谁点」= 匿名可响应（与 §有 traceId≠可回溯 对比，可追溯性前提被破坏）。
+- **判不落**：`Restrict Who Can Approve` 空列表=全频道可批准（与 ag Cap53 互证，方向3 的 IM 反模式）；agent 侧认知要求与 Cap52「可见≠授权」同源仅作 IM 印证。
+
+## 配置来源二选一时，声明式托管必须把交互面降级为只读；可选项由请求方声明，接收方不得自造（来源：docs.n8n.io `administer/observe-and-log/stream-logs-to-external-systems.md` 23,919B + docs.openclaw.ai `tools/exec-approvals-advanced.md` 27,837B，2026-10-03 r408A 独立 curl 取 `.md` 原文实拉）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·配置来源二选一时，声明式托管必须把交互面降级为只读；可选项由）
+
+## 逐项覆盖与集合默认构成三层继承；覆写键必须是服务端上报的原始名，改名即失效（来源：docs.bigmodel.cn `cn/managed-agents/permission-policies.md` 6,620B + `cn/managed-agents/skills.md` 6,574B（经 `llms.txt` 49,320B 定位），2026-10-03 r408C 独立 curl 取 `.md` 原文实拉）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·逐项覆盖与集合默认构成三层继承；覆写键必须是服务端上报的原始）
+
+## 安装形态本身就是审查对象：「下载即执行」类形态一律视为不可审查而拒（来源：docs.openclaw.ai `clawhub/acceptable-usage.md` 8,781B，2026-10-04 r411C 独立 curl 取 `.md` 原文实拉；与 §安装前安全审查 / §供应链摘要钉死 互补——那两条管"进门三判据"与"进门后内容是否被改"，本条管"这个安装方式有没有给人留出在跑之前看一眼的窗口"）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·安装形态本身就是审查对象：「下载即执行」类形态一律视为不可审）
+
+## 治理判据：统计信号只决定「要不要看」，规模要配「薄/重复/失维护/刷量」才算问题；处置按可逆性排序且不承诺先警告（来源：docs.openclaw.ai `clawhub/acceptable-usage.md` 8,781B + `clawhub/security-audits.md` 5,974B，2026-10-04 r411C 独立 curl 取 `.md` 原文实拉；与 §注册表审计判连贯性 互补——那条管给单个技能定级的口径，本条管批量治理时的判定与处置梯度）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·治理判据：统计信号只决定「要不要看」，规模要配「薄/重复/失）
+
+## 加固的例外面必须逐条显式枚举并按「谁声明」分档；非法豁免条目拒绝启动；检查点在 DNS 解析之后（来源：pipedream.com/docs `conduit/deploy/network.md` 9,380B，2026-10-04 r412A 独立 curl 取 `.md` 原文实拉；与 §收紧出网会让相邻能力连带失效 / §安装形态本身就是审查对象 互补——那两条管"收紧的连带面"与"安装方式可不可审查"，本条管"运行期出网的例外怎么开、开给谁"）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·加固的例外面必须逐条显式枚举并按「谁声明」分档；非法豁免条目）
+
+## 技能注入是「边际收益递减且会转负」的量，不是越多越好：聚焦 ≤3 模块优于穷尽捆绑，收益主要由配置决定而非"装了技能"；装载成本应成为目录的一等可筛选字段（来源：arXiv `abs/2602.12670` SkillsBench 52,788B + `skills.aliyun.com/api/public/skills` 329,845B 公开 JSON，2026-10-04 r416C 独立 curl 实拉；与 §挂载每个 Skill 都占会话上下文 ⇒ 数量需有上限 互补——那条给出"要有上限"的方向，本条给出档位、代价曲线与"把它做成可筛选字段"的落地形态）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·技能注入是「边际收益递减且会转负」的量，不是越多越好：聚焦 ）
+
+## 评测装置本身要先过参照解，题目坏与被测坏必须在机制上分开（来源（全文见 references/knowledge-base.md §下沉·r438A-sink1 · 评测装置本身要先过参照解，题目坏与被测坏必须在机制上分开（来源（自 SKILL.md 正文下沉，2026-10-08 r438））））
+- **判据**：见下沉全文。（触发词保留在原 KB 条目）
+
+## 审核进度映射为「运行能力上限」而不是「能否安装」（全文见 references/knowledge-base.md §r438A-sink2）
+- **判据**：见下沉全文。（触发词保留在原 KB 条目）
+
+## 安装策略门必须穷举「全部获取通道」、在裁决器自身故障时 fail-closed，（全文见 references/knowledge-base.md §r438A-sink3）
+- **判据**：见下沉全文。（触发词保留在原 KB 条目）
+
+## 派生 / 重写类制品必须附「与源的残留相似度读数」：把"我已重写"这句自陈降格为别人可复测的程度声明（来源：github.com/partme-ai/full-stack-skills 仓根 `PROVENANCE.md` 21,892B，2026-10-06 r428-B 经 `cdn.jsdelivr.net/gh/...` 实拉一手（raw.githubusercontent 本轮 SSL 直连不可达，已换通道并登记）；消化 Qoder r426-Q-C C-3，**并经 WB 亲自复拉更正其数值**）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·派生 / 重写类制品必须附「与源的残留相似度读数」：把"我已）
+
+## 不可信元数据的解析器不得具备代码求值能力：解析器能力裁剪是与「来源白名单」「白名单键丢弃」并列的第三条独立门（来源：api.github.com/repos/vercel-labs/skills/contents/src/frontmatter.ts 一手 595B JSON→base64 解码正文，2026-10-06 r430-A 独立 curl 实拉逐串命中；与 §供应链准入=三重最小证明 互补——那条管"字段可信吗、来源是谁"，本条管"用什么解析器去读它们"）
+- 原文逐字：`Minimal frontmatter parser. Only supports YAML (the `---` delimiter). Does NOT support `---js` / `---javascript` to avoid eval()-based RCE that exists in gray-matter's built-in JS engine.`
+- 判据：① 元数据解析链的攻击面有**三个不可互相替代的维度**——字段维度（哪些键可信）、来源维度（从哪来）、**解析器维度（解析器自身能做什么）**；前两条都做到，只要解析器保留求值能力，"解析"这个动作本身就是代码执行面；② 该面**不需要攻击者触发任何功能**：读到格式标记即触发，能力存在即暴露，与"你有没有主动调用它"无关；③ 因此加固形态是**能力裁剪（capability stripping）而非输入过滤**——在构造解析器时就不给它求值通道，而不是在输入侧拦 `---js` 这类字符串（拦名单天然落后于解析器能力面）；④ **"用主流库"不等于"安全默认"**：gray-matter 这类事实标准库内建 JS 引擎，选型时要问的不是"它流不流行"，而是"它支不支持关掉求值"；⑤ 与 §供应链准入三重证明 是分层关系不是并列关系——身份层防顶名、来源层防中间人、元数据层防伪造字段，本条是它们的**第零层**：解析器一旦可求值，前三层连生效机会都没有。
+- 提升层：可复用 Skill / 工具（技能加载与解析链的选型与实现约束）。
+
+## 验签的宽松开关是「带文档化义务的例外」而非配置偏好：加上它之后结论必须改写成「已签文件通过、未签文件未判定」，生产默认严格（来源：docs.nvidia.com/skills/signing-agent-skills/ 414KB 一手实拉 2026-10-06 r431C + developer.nvidia.com 同题博客 271,692B 交叉印证，去标签后 **逐串命中**；与 sa KB「同一条『要求签名』在不同产品上强度不同（强制型/提示型）」互补——那条管**跨产品**的强度档位差异，本条管**同一个验证命令内部**结论作用域被一个开关收窄，以及该例外的举证义务）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·验签的宽松开关是「带文档化义务的例外」而非配置偏好：加上它之）
+
+## 按「谁能调起」把技能二分，并用拓扑禁止同型级联：编排职责只给 user-invoked，纪律职责给 model-invoked（来源：api.github.com/repos/mattpocock/skills/readme 16,912B（`Accept: application/vnd.github.raw+json`），2026-10-07 独立 curl 实拉逐串命中 `User-invoked` / `Model-invoked` / `A user-invoked skill may invoke model-invoked skills, but never another user-invoked one.`；与 §防递归 / §角色重叠 互补——那两条靠纪律约束递归与角色，本条把它变成结构约束）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·按「谁能调起」把技能二分，并用拓扑禁止同型级联：编排职责只给）
+
+## 技能升级传播模型必须显式二选一：共享发布（publish 即全部引用方原子生效、不留 per-agent 副本）vs 精确钉版（step 锁 exact version、发布时不再解析）；两者对「谁能在什么时候被牵连」的答案完全相反（来源：docs.dify.ai/en/self-host/use-dify/build/skills.md 4,325B 逐串命中 `When you publish an update to a skill, every agent that uses it picks up the latest version.` + activepieces.com/docs/install/reference/breaking-changes.md 85,989B 逐串命中 `Piece versions are no longer stored with wildcards (~1.2.0, ^1.2.0). All piece steps now use exact versions (e.g. 1.2.0).` / `The LOCK_AND_PUBLISH operation no longer resolves piece versions at publish time`；2026-10-08 独立 curl 实拉。与 §成本两笔账 互补——那条管常驻/激活的 token 账，本条管更新的传播语义）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·技能升级传播模型必须显式二选一：共享发布）
+
+## 再分发资格要按「子目录粒度」核许可，不得以仓库标称许可推定：同一仓库可并存多层许可（anthropics/skills 多数 Apache-2.0，但 `docx/pdf/pptx/xlsx` 子目录为 source-available 且限定演示与教学用途，根目录无 LICENSE）（来源：github.com/anthropics/skills/ 284,255B，2026-10-08 独立 curl 实拉逐串命中 `These are source-available, not open source` / `These skills are provided for demonstration and educational purposes only.`；与 §技能发现目录优先级 互补——那条管从哪找，本条管找到之后能不能带走）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·再分发资格要按「子目录粒度」核许可，不得以仓库标称许可推定：）
+
+## 热度/排序信号须在「单技能层」计算再按来源去重：榜单若以来源仓库为聚合单位，单一厂商可垄断整张热榜（skills.sh RSC payload 组件名 `SkillsLeaderboardBySource`，`totalSkills=9964`、`view=trending` 为 24h 窗口）（来源：www.skills.sh/trending 371,118B，2026-10-08 独立 curl 实拉逐串命中 `SkillsLeaderboardBySource` / `"totalSkills":9964` / `"view":"trending"`；与 §技能家族模式 互补——那条记榜单存在与家族形态，本条记聚合粒度本身会扭曲信号）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·热度/排序信号须在「单技能层」计算再按来源去重：榜单若以来源）
+
+## description 只写「何时触发」，绝不总结正文流程；且指导形式必须按「失败类型」选（来源：api.github.com/repos/obra/superpowers/contents/skills/writing-skills/SKILL.md 一手 37,635B JSON → base64 正文 26,523B，2026-10-08 r438A 独立 curl 实拉逐串命中 `NEVER summarize the skill's process or workflow` / `Match the Form to the Failure` / `trended worse than even the no-guidance control` / `NO SKILL WITHOUT A FAILING TEST FIRST`；全库 grep 两个金句均 0 命中）
+- **① description 是触发面不是内容摘要**：原文实证——某技能正文流程图写的是两阶段评审（spec 合规 → 代码质量），description 里写了「code review between tasks」，模型就只做了一次评审；把 description 改成纯触发条件「Use when executing implementation plans with independent tasks」后，模型才去读正文并跑完两阶段。判据：**description 里出现任何流程动词，正文就降级成"可跳过的文档"**；写 description 时逐个词问「这是触发条件还是步骤」，是步骤就删。
+- **② 禁令不是默认形式——按 baseline 失败类型三选一**：纪律型失败（明知故犯、压力下绕规则）→ 禁令 + 合理化表 + 红旗清单；输出形状错（该简洁却冗长、结论被埋）→ 正向 recipe / 契约，写清输出"是什么、有哪几段、什么顺序"；漏必需元素 → 结构化必填槽位。原文实测反证：**在"输出形状"类失败上用禁令式，结果比正向 recipe 更差，甚至差于"完全不给指导"的对照组**。判据：写约束前先跑一次 baseline 记录它到底怎么坏；**坏法不同，写法必须不同**，不许一律加"禁止/必须"。
+- 提升层：可复用 Skill（技能写法）/ 工作流（先测 baseline 再写约束）。触发词：description 总结流程、只做了一次评审、照 description 执行、跳过正文、Match the Form、trended worse、禁令式反而更差、正向契约、recipe、red flags、rationalization table、NO SKILL WITHOUT A FAILING TEST
+
+## 「可选项」与「可写值」必须分开：模型可从已批准配置清单里选，但不得用自然语言改写配置值——配置是不可变引用（来源：help.aliyun.com `/zh/model-studio/parse/integration-skill` 54,875B，2026-10-08 一手实拉）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·「可选项」与「可写值」必须分开：模型可从已批准配置清单里选，）
+
+## 只增不减的技能库不是治理库：必须自带「退化计量」，AI 协作占比要能说出来（来源：arxiv.org/abs/2609.05677 43,152B，2026-10-08 一手实拉）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·只增不减的技能库不是治理库：必须自带「退化计量」，AI 协作）
+
+## 中心策略设的是「地板」不是默认值：局部只能更严不能更松；策略所有权归声明源（env/IaC），UI 只是只读视图（来源：docs.n8n.io/deploy/host-n8n/configure-n8n/security/manage-security-policies.md 8,773B + security/block-specific-nodes.md 2,425B，经 llms.txt 287,049B 定位真路径后 2026-10-08 一手 curl 取 `.md` 原文逐串命中 `instance-wide minimum redaction policy that individual workflow settings can't weaken` / `the **Enforce two-factor authentication** and **Personal Space** toggles on this page become read-only` / `NODES_EXCLUDE`；与 §deny-only 继承 互补——那条管分层作用域谁能放大，本条管中心策略与局部配置之间的方向性）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·中心策略设的是「地板」不是默认值：局部只能更严不能更松；策略）
+
+## 供给源消失即本地自动清除：技能库要有「请求方溯源」字段，删依赖=删技能的判据来源（来源：api.github.com/repos/vercel-labs/skills/commits 141,723B 一手 JSON，2026-10-08 实拉逐 commit message 命中 `cf07a49` remove skills that dependencies no longer ship / `15c88cc` remove skills by source / `a1f58a2` add --include and --exclude filters / `b381064` read npm: entries from package.json skills fields / `42f3441` read skills from direct dependencies only；与 §deprecation rate 互补——那条计删除率，本条给删除的正当事由与执行机制）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·供给源消失即本地自动清除：技能库要有「请求方溯源」字段，删依）
+
+## 技能装载对坏 frontmatter 是 fail-open：解析失败不拦截、静默丢掉全部约束字段；本库必须反着做成 fail-closed（来源：code.claude.com/docs/en/skills 1,194,488B，2026-10-08 一手 curl 逐串命中 `If the YAML between the markers doesn't parse, the skill still loads with no fields set` / `ignores a field it doesn't recognize without reporting an error` / `reads the frontmatter only when the opening --- is the file's first line`；与 §frontmatter 校验类既往条目 互补——那边管字段填什么，本条管"填坏了会发生什么"）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·技能装载对坏 frontmatter 是 fail-open）
+
+## 宿主（客户端）落地四事：宽容错是**有边界的分级**、压缩须豁免已激活技能正文、同名冲突要留诊断、发现面要有上界与信任门（来源：agentskills.io/client-implementation/adding-skills-support 426,790B → 去标签 26,969B + /specification 443,754B，2026-10-08 一手 curl 逐串命中 `YAML is completely unparseable → skip the skill, log the error` / `exempt skill content from pruning` / `project-level skills override user-level` / `max 2000 directories` / `gating project-level skill loading on a trust check`；与 §frontmatter fail-open 互补——那条是某实现的行为，本条是规范侧的分级与宿主面其余三机制）
+- **实证**：规范原文四段——① 宽容错分级「**Lenient validation**: Warn on issues but still load the skill when possible: Name doesn't match the parent directory name → **warn, load anyway**; Name exceeds 64 characters → **warn, load anyway**; Description is missing or empty → **skip the skill** (a description is essential for disclosure), log the error; **YAML is completely unparseable → skip the skill, log the error**」+「**Record diagnostics** so they can be surfaced to the user」；② 上下文保护「If your agent truncates or summarizes older messages when the context window fills up, **exempt skill content from pruning**. Skill instructions are durable behavioral guidance — losing them mid-conversation **silently degrades the agent's performance without any visible error**」；③ 冲突与发现「**project-level skills override user-level skills** … either first-found or last-found is acceptable — **pick one and be consistent. Log a warning when a collision occurs so the user knows a skill was shadowed**」+「Set reasonable bounds (e.g., **max depth of 4-6 levels, max 2000 directories**) to prevent runaway scanning」；④ 信任门「Project-level skills come from the repository being worked on, which may be untrusted (e.g., a freshly cloned open-source project). Consider **gating project-level skill loading on a trust check** — only load them if the user has marked the project folder as trusted. This prevents untrusted repositories from **silently injecting instructions** into the agent's context.」
+- **判据**：① **宽容错不是一律放行，而是「降级 vs 跳过」两档分级**：外观类问题（命名不匹配目录、名字超 64）警告后照常加载；**失去可发现性或失去结构（description 缺失、YAML 完全不可解析）必须跳过并记诊断** ⇒ 判据是"这个缺陷会不会让技能变得不可见或不可控"，不是"是不是格式错"。② **规范与实现可以相反，装载器必须显式声明站哪一侧**：本规范写"不可解析→跳过并记日志"，而 Claude Code 文档写"不可解析→照常加载、无字段"（见 §frontmatter fail-open）⇒ 审核一个技能库时，先问"你的装载器坏了怎么反应"，再谈字段填什么；两侧行为不一致时，"我按规范写的"不构成安全证据。③ **上下文压缩必须豁免已激活技能正文**：技能正文是持续性行为约束，被压缩掉不会报错、只会静默退化 ⇒ 压缩策略里要有一个显式的"活跃指引保留位"，否则 Agent 后半程的行为漂移无法归因。④ **同名冲突必须留诊断日志**：冲突本身按"项目级覆盖用户级"解决，但不打日志就等于静默遮蔽——用户以为在跑 A，实际在跑 B。⑤ **发现面必须有上界与信任门**：目录遍历要设深度/数量上限防失控扫描；项目级技能来自可能被克隆的不可信仓库，须过信任门 ⇒ 否则 clone 一个仓库就等于让别人往你的上下文里写指令。
+- **与既有能力分工**：§frontmatter fail-open 管**某一实现遇到坏 frontmatter 的实际行为**；本条管**规范侧该不该放行、以及宿主面其余三项（压缩豁免/冲突诊断/发现面上界与信任门）**。
+- 提升层：工作流（宿主实现）/ 工具（装载器）。触发词：Lenient validation、warn load anyway、skip the skill log the error、exempt skill content from pruning、project-level overrides user-level、log a warning when a collision occurs、max 2000 directories、trust check for project skills。
+
+## 技能可见性有三态而不是两态：未设=继承默认、空数组=全断、非空=完全替换（不 merge）；装载优先级七档同名最高源胜出，发现面有五个各自独立的限额（来源：docs.openclaw.ai/tools/skills.md 48,338B + gateway/config-extensions.md 21,481B，2026-10-08 一手 curl 逐串命中 `agents.entries.*.skills: []` to expose no skills / `A non-empty ... list is the **final** set — it does not merge with defaults` / `highest precedence first` / `limits.maxSkillsPromptChars` / `An empty result with partial coverage does not prove that no applicable skill exists`；与 §r441C 宿主四事（宽容错分级/压缩豁免/同名诊断/发现面上界）互补——那条给出上界数值，本条给授权三态与优先级表）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·技能可见性有三态而不是两态：未设=继承默认、空数组=全断、非）
+
+## description 的调优不是「改写得更好」，而是一套带负例、带重复、带切分、带封顶的定量协议（来源：agentskills.io/skill-creation/optimizing-descriptions.md 13,307B，2026-10-08 一手 curl 逐串命中 `Aim for about 20 queries: 8-10 that should trigger and 8-10 that shouldn't` / `3 runs each, that's 60 invocations` / `above a threshold (0.5 is a reasonable default)` / `Train set (~60%)` / `Validation set (~40%)` / `Five iterations is usually enough`；兑现 r442A 挂起项——当时缺一手文本，本轮原文全数值到账）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·description 的调优不是「改写得更好」，而是一套带）
+
+## 供给端「自动同步」与消费端「自动升级」是两个必须分离的开关：目录可以每小时 reconcile，但已装配的每一步钉死精确版本、永不自动升版（来源：www.activepieces.com/docs/install/architecture/piece-syncing 310,613B，2026-10-08 一手 curl 逐串命中 `Each step is pinned to an exact version.` / `Flows never auto-upgrade. Version bumps are explicit, through the builder.` / `OFFICIAL_AUTO` = `Hourly reconcile against the cloud registry. Default for all deployments.` / `never touched by the sync job.`；与 §供给源消失即本地自动清除 互补——那条管"上游没了怎么回收"，本条管"上游一直有、而且很勤快地更新时，下游该不该跟着动"）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·供给端「自动同步」与消费端「自动升级」是两个必须分离的开关：）
+
+## 写技能前先做「能力缺口评测」：先跑代表任务定位缺口、再为命名的缺口写技能（来源：anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills 138,441B，2026-10-08 一手 curl 实拉逐串命中 `Start with evaluation: Identify specific gaps in your agents' capabilities by running them on representative tasks`；与 §触发评测盲测 / §描述定量调优协议 互补——那些管"写完后怎么验触发/调 description"，本条管"动笔前先确认该不该写、写给哪个缺口"）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·写技能前先做「能力缺口评测」：先跑代表任务定位缺口、再为命名）
+
+## 技能库治理应建模为「fitness-driven 生命周期」：trial→active→stable→retired，stable 后回落即 obsolescence，borderline 走 LLM 突变重写而非直接删（来源：arxiv.org/html/2610.09832v1（SkillForge）567,160B→去标签全文 98,121B，2026-10-08 一手 curl 逐串命中 `fitness-driven skill lifecycle of trial , active , stable , and retired states` / `a skill whose fitness once reached the stable state but later drops below the retirement threshold` / `borderline-fitness skills rewritten by an LLM-guided mutation operator`；与 r439C「只增不减不是治理库」/ r441B 批量退役三闸 互补——那些管"删不删/怎么批量删"，本条管"每个技能在库里处在哪个态、怎么流转"）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·技能库治理应建模为「fitness-driven 生命周期」）
+
+## 组件/技能发现面用「显式映射表 + 模块代理 + 前缀 finder」三件套实现；第三方 bundle 没有公开 hook 可挂，准入必须改在解析层（来源：cdn.jsdelivr.net/gh/langflow-ai/langflow@main/src/backend/base/langflow/__init__.py，2026-10-08 一手 curl 逐串命中 `module_mappings`/`LangflowCompatibilityModule`/`_PACKAGE_OVERRIDES`/`MetaPathFinder`；纠正 r442A 猜的 `_dynamic_imports` 串 curl 实测 0 命中；r445A 落地）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·组件/技能发现面用「显式映射表 + 模块代理 + 前缀 fi）
+
+## 不可信发现清单的解析器要「逐项丢弃 + 空集合」而非「尽力解析 + 报错」：skill://index.json 只收 ZIP、digest 抽取前校验、整份损坏返回空列表（来源：learn.microsoft.com/en-us/agent-framework/agents/skills，ms.date 2026-10-02，2026-10-08 一手 curl 逐串命中 `skill://index.json`/`application/zip`/`digest`/`sha256`/`Archive`/`skip`；r445B 落地）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·不可信发现清单的解析器要「逐项丢弃 + 空集合」而非「尽力解）
+
+## 技能库「同职共存」冲突必须独立计量：任务完成度指标对此完全盲，被顶替的技能会静默丢失独占约束（来源：arxiv.org/abs/2610.11647（One Skill Too Many）44,009B，2026-10-09 一手 curl 逐串命中 `skills come from independent sources` / `picks between them by name and description alone` / `20,947` / `822,109` / `3,754` / `312` / `6,368 runs, 169,294 tool calls, 542 agent-hours` / `nearly one in four` / `37%` / `one in five runs` / `over a third` / `a ban on touching git` / `0.9%`；r472A 落地）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·技能库「同职共存」冲突必须独立计量：任务完成度指标对此完全盲）
+
+## 发布通道可以是「仓库即注册表」：CI 监听 SKILL.md 变更自动发布，slug 按 owner/name 钉死、改分类不改 slug，目录自带 eval 即装即测（来源：api.github.com/repos/hayka-pacha/skills/readme 3,142B，2026-10-09 一手 curl 逐串命中 `Open registry of reusable SKILL.md packages` / `published to [Smithery] automatically on every push to main` / `hayka-pacha/<skill-name>` / `Moving a skill to another domain re-publishes it with the new URL; the slug does not change` / `do not use generic buckets` / `evals/evals.json`；`hayka` 在 co-learn 全库 0 命中；r472A 落地）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·发布通道可以是「仓库即注册表」：CI 监听 SKILL.md）
+
+## 语义相关 ≠ 执行可用：检索到的技能是「可调草稿」不是既定指令，瓶颈已从「技能够不够多」转向「有没有结构化编排机制」（来源：arxiv.org/abs/2608.06880（SkillAligner）42,920B + arxiv.org/abs/2604.17870（GraSP）42,046B，2026-10-09 一手 curl HTTP 200 逐串命中 `semantic relevance does not guarantee execution utility` / `skill--execution misfit` / `training-free execution-time skill adaptation` / `resolving dependencies, conflicts, and redundancy across skills` / `skill ecosystems ... providing agents with more skills does not monotonically improve performance` / `focused sets of 2-3 skills outperform comprehensive documentation` / `the first executable skill graph architecture that introduces a compilation layer between skill retrieval and execution` / `typed directed acyclic graphs (DAGs) with precondition-effect edges` / `locality-bounded repair through five typed operators -- reducing replanning from O(N) to O(d^h)`）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·语义相关 ≠ 执行可用：检索到的技能是「可调草稿」不是既定指）
+
+## 兼容性门槛有「规范侧」与「宿主侧」两个断点，谁都不提供机读面：技能声明兼容不能用产品整体版本表达，依赖哪个子能力就要在哪个子能力的最低版本上取严（来源：agentskills.io/specification.md 7,697B + code.claude.com/docs/en/skills.md 106,492B，2026-10-10 一手 curl 逐串命中 `compatibility`×7 / `Max 500 characters` / `metadata:`+`version: "1.0"` / `skillOverrides`×12 / `name-only`×4 / `user-invocable-only`×3 / `v2.1.196`×3 / `v2.1.218`×4 / `v2.1.252` / `v2.1.273`×2 / `v2.1.283` / `v2.1.286`；r486B 落地）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·兼容性门槛有「规范侧」与「宿主侧」两个断点，谁都不提供机读面）
+
+## 绑定语义分「按名解析」与「按版解析」两种：前者默认浮动升级，会让已落地的锁版判据静默失效（来源：help.aliyun.com/zh/model-studio/introduction-to-skill 38,750B，2026-10-10 一手 curl 逐串命中 `重新上传同名`×2 / `审查通过后，已添加该 Skill 的智能体会自动使用最新版本` / `官方 Skill 由平台统一维护和更新，已添加到智能体的官方 Skill 会自动使用最新版本` / `不可与当前账号`；r486C 落地）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·绑定语义分「按名解析」与「按版解析」两种：前者默认浮动升级，）
+
+## r490B-2 · 清单字段严格性按「对象位置」分档，两档失败后果相反；组件路径守卫有「越根 / 不存在」两态且都要机读错误位（来源：code.claude.com/docs/en/plugins-reference 827,749B，2026-10-10 r490B 一手 curl 实拉逐串命中 `Top-level fields: the field is stripped and the plugin loads` / `Strict objects: userConfig options, channels entries, lspServers configs, and monitors entries are strict. An unknown key inside one is an error, and the plugin doesn't load` / `<component> path escapes plugin directory` / `Existence: a path that doesn't exist doesn't load` / `version A version string, not checked against semver`）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r490B-2 · 清单字段严格性按「对象位置」分档，两档失）
+
+## r492C-2 · 「被静默忽略」不该只靠运行后对照去发现，它可以前移成静态可机检错误：把写时 illegal 变成加载前报错（来源：github.com/agent-sh/agnix README 10,555B，2026-10-10 r492C 一手经 api.github.com/repos/agent-sh/agnix/readme 取原文）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r492C-2 · 「被静默忽略」不该只靠运行后对照去发现，）
+
+## r495C · 「覆盖」的单位是命令而不是技能，且命名空间与链接形态各自独立决定共存与否；装载栈必须同时声明覆盖单位与共存条件（来源：code.claude.com/docs/en/skills 1,200,668B，2026-10-10 r495C 一手 curl 实拉逐串命中 `Your skill replaces the bundled command, but not its aliases` / `In a local terminal session, your skill replaces the built-in command, but not its aliases` / `Both load, because plugin skills are namespaced as /plugin-name:skill-name` / `Claude Code reads SKILL.md from the target and loads the skill once even if several locations point at the same target` / `Enterprise over personal, and personal over project`）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r495C · 「覆盖」的单位是命令而不是技能，且命名空间与）
+
+## r513C · 技能评测必须是「有技能 / 无技能」双跑对照 + 每轮干净上下文；断言先看第一轮产出再补（来源：agentskills.io/skill-creation/evaluating-skills.md 16,957B，2026-10-11 r513C 一手 curl 200 实拉逐串命中 `once **with the skill** and once **without it**` / `clean context` / `Start with 2-3 test cases` / `first round of results` / `iteration-1` / `benchmark.json`）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r513C · 技能评测必须是「有技能 / 无技能」双跑对照）
+
+## r513C-2 · description 触发评测要有「近似未命中」负例；且触发率低先分诊是不是 agent 自认为能处理（来源：agentskills.io/skill-creation/optimizing-descriptions.md 13,307B，2026-10-11 r513C 一手 curl 200 实拉逐串命中 `Aim for about 20 queries` / `8-10 that should trigger` / `near-misses` / `beyond what they can handle alone` / `Err on the side of being pushy` / `1024`）（细则见 KB，2026-10-12 r526 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r513C-2 · description 触发评测要有「近）
+
+## 错误面分两类设计：外部/API 故障（NodeApiError，可重试/自愈）vs 操作/校验/配置错（NodeOperationError，输入或配置问题重试无意义）；多 item 处理须把错误绑定到具体 itemIndex（pairedItem）而非整批标红，continueOnFail 时推回 {error, pairedItem} 让其余 item 继续（细则见 KB，2026-10-11 r520C 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·错误面分两类设计）
+
+## 被发现是三个独立门inventory装了readiness依赖齐visibility经宿主过滤后露出且显式指定远端后绝不回退本地同名（细则见 KB，2026-10-11 r524B 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·被发现是三个独立门）
+
+## 技能常驻是有预算、会截断、会被整条丢弃的条件保证：重挂保留每技能前 5000 token、全部共享 25000 池、按最近调用优先回填、重入按渲染内容差异判定（细则见 KB，2026-10-11 r525B 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r525B 技能常驻是有预算会截断会被整条丢弃的条件保证）
+
+## 技能调用的信用须拆成选择与执行两条独立通道且选择信用带唯一命中约束基线算在 action 上、调用包装层与技能正文显式无主（细则见 KB，2026-10-11 r525C 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·r525C 技能调用的信用须拆成选择与执行两条独立通道）
+
+## 包元数据每条声明须分强制校验静默忽略继承三类被忽略项不得写进契约身份键参与标识符（细则见 KB，2026-10-12 r526C 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·包元数据里的每一条声明都要先分三类）
+
+## 多宿主适配是独立manifest矩阵不是一份声明加兼容层须逐宿主枚举并独立验收（细则见 KB，2026-10-12 r526C 下沉）（全文见 references/knowledge-base.md §下沉·wb-skill-authoring·一份技能资产的多宿主适配是独立manifest矩阵）
+
+## 命名冲突要有独立的「所有权评审」通道，且与举报、账号申诉三路分流；能自管的先自管，走评审只解决你管不了的对象（来源：docs.openclaw.ai/clawhub/namespace-claims.md 4,167B，2026-10-12 r527B 一手 curl 200 逐串命中 `Org and Namespace Claims` / `reserved, transferred, renamed, hidden, quarantined, aliased, or otherwise changed` / `Use this path for public, non-sensitive ownership review. Do not use in-product reports or the account appeal form for namespace claims.` / `Use a claim when you cannot manage the current owner or when staff needs to resolve a dispute.`；r527B 落地）
+- **实证**：ClawHub 把 owner handle / org handle / skill slug / 插件包名 / package scope 都当公共命名空间；出现归属争议时用专门的 issue 表单申请 staff review，处置动作枚举为 `reserved, transferred, renamed, hidden, quarantined, aliased`。页面明确**不要用产品内举报或账号申诉表单**提命名空间主张，且**评审只管所有权、不管漏洞披露**（「The namespace claim form is for ownership review, not emergency vulnerability disclosure」）；证据要求「public, non-sensitive」，逐条说明「what each link proves」，明确禁止放 token / 签名密钥 / DNS 挑战 token / 身份文件。
+- **判据**：① **"被占用"有六种不同处置，价值差别很大**：保留/转移/重命名/隐藏/隔离/别名 ⇒ 提主张时必须指明要哪一种，否则评审方只能自己挑，结果与诉求错配。② **三条上报通道必须分流**：所有权评审 vs 安全举报 vs 账号申诉，用错通道等于排队到错的队列且可能把敏感证据公开 ⇒ 提交前先判"这件事的争点是不是归属"。③ **证据的可公开性本身就是约束**：既然评审在公开 issue 里进行，证据就必须是不依赖密钥也能成立的（仓库/发布/文档/域名/三方包 registry 控制权/商标）⇒ 凡是"只能靠出示私钥证明"的归属，在这个通道里无法成立，需要另找路径。④ **自助优先，评审兜底**：`Before You File` 要求先确认为自己就是命名空间匹配的 owner，能改名/转移/隐藏/删除就自己做 ⇒ 把能自管的争议提交评审，是把治理成本转嫁给平台。⑤ **与"认领态字段"是互补两面**：市场上 `claim_state: unclaimed` 这类字段只描述当前状态，而评审通道描述**状态可以被推翻** ⇒ 只有字段没有通道时，"被抢注"没有救济；审计一个技能市场要同时看这两样。
+- 提升层：可复用 Skill（发布治理）/ 工作流（争议处理）。触发词：namespace claim、命名空间归属评审、skill slug 抢注、report/appeal/claim 三路分流、公开非敏感证据、quarantined/aliased 处置。
+
+## 技能自带的工具授权声明是可被宿主策略整条作废的声明：受管环境下 allowed-tools 被忽略并改走组织规则，且作废必须可枚举；技能侧的 disallowed-tools 是消息级临时限制不是会话级（来源：code.claude.com/docs/en/skills.md 107,130B，2026-10-12 r528C 一手 curl 200 逐串命中 `When your organization sets allowManagedPermissionRulesOnly in managed settings, Claude Code ignores allowed-tools in project and personal skills and in the other sources the setting's entry lists. This requires Claude Code v2.1.282 or later.` / `The tools an affected skill lists go through your organization's managed rules and the normal permission prompt instead.` / `Run /status to list each skill whose allowed-tools Claude Code has ignored so far in the session.` / `A skill can grant itself broad tool access, so review the allowed-tools of skills checked into a repository before you run Claude Code there.` / `To remove tools from Claude's available pool while a skill is active, list them in disallowed-tools ... The restriction clears when you send your next message.`；r528C 落地）
+- **实证**：技能 frontmatter 可以自带 `allowed-tools`（如 `Bash(git add *)` 一类的粒度）与 `disallowed-tools`；官方同时给出三条反向事实：① 组织设置 `allowManagedPermissionRulesOnly` 后，**项目技能与个人技能里的 `allowed-tools` 被整条忽略**，改走组织受管规则与常规权限提示，**且该行为需要 v2.1.282 以上**；② 被忽略的技能要能被枚举——`/status` 列出"本会话至今被忽略 allowed-tools 的技能"；③ `disallowed-tools` 的作用期是**到下一条消息为止**，并像 deny 规则一样无法在还有其他工具时移除 `EndConversation`。
+- **判据**：① **"我在技能里声明了权限"不等于"运行时有这个权限"**：声明面与生效面之间隔着一整套宿主策略 ⇒ 技能作者不得把 `allowed-tools` 当作能力承诺写进文档，正确写法是"本技能需要 X 工具，若被策略忽略请改用组织规则放行"。② **作废必须可枚举，否则不可排障**：官方专门提供 `/status` 列出被忽略项 ⇒ 任何"静默忽略包内声明"的机制都必须配一个"列出被忽略项"的查询面；没有这一面，用户遇到"技能说能跑但一直弹权限"只能猜。③ **忽略是版本绑定的**：`requires Claude Code v2.1.282 or later` ⇒ 组织策略的覆盖面随客户端版本变化，同一份策略在旧客户端上不生效；验收受管策略时要先核版本下限。④ **限制的作用期要写明粒度**：`disallowed-tools` 是**消息级**（下一条消息即清除），不是会话级也不是技能级 ⇒ 把"技能内禁用"当持久收窄来设计，会在下一条消息就失效。⑤ **"技能可自我授予宽权限"是审查项不是便利**：官方直接警示 `A skill can grant itself broad tool access, so review the allowed-tools ... before you run` ⇒ 上架/入库审查必须把 `allowed-tools` 列表作为独立受审面逐项过，而不是只看描述与代码。⑥ 与 §声明分三类（强制/静默忽略/继承，sa 1.119.0）互补：那条给出"声明不被采纳"的分类，本条给出**谁有权让它不被采纳（组织策略）+ 如何举证它被忽略了**。
+- 提升层：工具（权限声明面）/ 工作流（受管环境适配）。触发词：allowed-tools 被忽略、allowManagedPermissionRulesOnly、/status 列出忽略项、disallowed-tools 消息级、技能自我授予权限、受管策略版本下限。
+
+## 一条消息里可以堆叠多个技能，但展开有硬上限且停在第一处非「内联用户可调用技能」的 token 上；停止点之后的全部文本会被灌给所有已展开技能当参数，无占位符接收时宿主把它追加到正文末尾（来源：code.claude.com/docs/en/skills.md 107,130B，2026-10-12 r529B 一手 curl 200 逐串命中 `You can also stack several skills at the start of one message.` / `Claude Code expands the first skill plus up to five more stacked after it.` / `Expansion stops at the first token that isn't an inline user-invocable skill` / `That token and everything after it become the argument text for every expanded skill.` / `/code-review runs as a forked subagent from v2.1.218` / `If you invoke a skill with arguments but no placeholder in the skill's content receives one, Claude Code appends ARGUMENTS: <your input> to the end of the skill content so Claude still sees what you typed.` / `An indexed placeholder with no argument at its position stays as literal text and doesn't count as receiving one. A named placeholder counts even when its position has no argument`；r529B 落地）
+- **实证**：官方允许在一条消息开头连写多个技能（示例 `/write-tests /fix-issue 123`），并给出三条此前未落的边界：① **展开上限是"第一个 + 之后最多五个"**（`the first skill plus up to five more stacked after it`），不是不限量；② **展开在第一处"非内联用户可调用技能"的 token 处停止**——跑在分叉子 agent 里的技能（`/code-review`，自 v2.1.218 起）会终止堆叠；参数本身可能以斜杠开头的技能（如 `/loop`）同样终止；③ **停止点及其之后的全部文本，成为每一个已展开技能的 `$ARGUMENTS`**。参数落位规则另含两条反向事实：**索引占位符（`[0]`/`$1`）在对应位置无参数时保持字面文本且不算"接收到参数"**，**命名占位符即使展开为空也算接收到**；若全文没有任何占位符接到参数，宿主把 `ARGUMENTS: <你的输入>` 追加到技能正文末尾，而不是静默丢弃。
+- **判据**：① **"能一次挂几个技能"是规格不是习惯**：上限六个（1+5）必须写进文档与验收；依赖"多挂几个"来编排的组合式设计，超过六个会静默少挂 ⇒ 组合前先数个数，别靠试。② **堆叠的终止条件是语义类别而非分隔符**：决定在哪停的是"这个 token 是不是内联用户可调用技能"，不是空格或斜杠 ⇒ 把子 agent 型技能（forked subagent）插进栈中间，会造成"后面的技能全都变成参数文本"——表现是后面的技能没被执行，且**没有报错**。③ **终止点之后的文本会被重复消费**：`become the argument text for every expanded skill` ⇒ 同一段文本同时进入多个技能的 `$ARGUMENTS`，任何一个技能里的"把全部参数当指令执行"写法都会被放大成多份；设计多技能编排时，参数归属要么显式前缀，要么别堆叠。④ **"有没有接到参数"的判定规则要按占位符类型分别记**：索引型缺参=保持字面且不计数，命名型空值=仍计数 ⇒ 同一句"我传了参数没生效"，原因可能是索引位缺参导致整段被追加到末尾，而不是被填进占位符。⑤ **无处安放的参数被追加而非丢弃**：宿主宁可把 `ARGUMENTS: <输入>` 贴在正文末尾也要让模型看见 ⇒ 反过来说，**不能**靠"没写占位符"来屏蔽用户输入；真要忽略参数必须显式说明。⑥ **子 agent 化是破坏性变更**：`/code-review` 从内联改为 forked subagent（v2.1.218）直接改变了它在栈里的行为 ⇒ 技能的运行形态（inline / forked）属于对外契约，改变形态要按破坏性变更发布并给出版本下限。⑦ 与 §覆盖的单位是命令不是技能（sa KB r495C）、§授权面四个派生通道（sa KB:3667③）分工：那两条管"同名谁赢 / 哪些通道能看见"，本条管**同一条消息里多个技能如何被展开、在哪里断、断后的文本归谁**。
+- 提升层：可复用 Skill（调用契约）/ 工作流（多技能编排）。触发词：技能堆叠、stacked skills、1+5 展开上限、forked subagent 终止堆叠、停止点后全为参数、ARGUMENTS 追加到末尾、索引占位符缺参保持字面、命名占位符空值也算、/code-review v2.1.218。
+
+## 声明即契约：接口声明了的参数必须真的传到下游（静默忽略 = 接口在撒谎），文档承诺「省略则用默认」必须在代码里有空值路径；两者都要用「另一侧样本」和「完全省略」用例来测（来源：api.github.com/repos/PrefectHQ/prefect/pulls/23300 + /pulls/23334，2026-10-12 r532C 一手 curl 200 逐串命中 `accepted --hours (default 1) but never passed it to the API, so it listed every scheduled run in the pool however far ahead` / `it computed the window from --hours but didn't use it in the work-pool branch` / `Both now pass scheduled_before to get_scheduled_flow_runs_for_work_pool` / `The CLI help text already describes the intended behavior; this makes the command match it` / `raising a TypeError when its optional contents argument is omitted or explicitly None` / `it currently assigns into None. Normalize only None to a fresh dictionary before adding metadata` / `The follow-up also resolves an omitted project name to path.resolve().name`；r532C 落地）
+- **实证**：两个已合并 PR 是同一类缺陷的两端。① **传了但不生效**（#23300）：`prefect work-pool preview <pool> --hours N` 接受该参数（默认 1）却从未把它传给 API，结果列出池内**任意远**的全部计划运行；`work-queue preview --pool` 更复杂——它按 `--hours` 算出了 `window`，却在 work-pool 分支里没用上。修法是两条路径都把 `scheduled_before` 传给 `get_scheduled_flow_runs_for_work_pool`（非 pool 分支本来就是这么做的）。作者还留下一句关键自证：`The CLI help text already describes the intended behavior; this makes the command match it`——帮助文本早已宣称该行为，实际从未实现。② **没传就崩**（#23334）：`create_default_prefect_yaml(path, name="demo")` 的 `contents` 参数文档说省略则用内置默认，实际向 `None` 赋值抛 `TypeError`；修法是只把 `None` 归一成空字典，显式字典与「文件已存在则提前返回」保持原样；后续补的另一半：省略项目名时回退到 `path.resolve().name`。测试侧作者给了可复核的过程：原 5 例是 2 失败 3 通过，修后 5 通过，再加「两个可选参数都省略」扩到 6 例全通过，且**单独撤掉 name 回退会让新增回归红**（1 失败 5 通过）。
+- **判据**：① **「参数存在」不等于「参数生效」**：本例 `--hours` 有默认值、有帮助文本、不报错，只是从不被使用 ⇒ 接口自测必须断言「改变该参数，输出应当随之改变」，只断言「命令不报错」永远测不出静默忽略。② **同一命令的多个分支要各自验证参数贯通**：`work-queue preview` 的非 pool 分支对了、pool 分支漏了 ⇒ 加分支（pool / 非 pool、远程 / 本地、批量 / 单条）时参数贯通要按分支逐一测，不能因为「主路径对了」就认为整条命令对了。③ **默认值会掩盖静默忽略**：默认 1 小时本应只列近一小时，实际列全部——用户若只看「有结果」不会发现 ⇒ 断言要造**窗口内 + 窗口外**两个样本，只造一侧的测试等于没测。④ **帮助文本 / 文档是契约的一部分**：作者在 PR 里明确「帮助文本已描述预期行为，本 PR 让命令与之一致」 ⇒ 文档与实现不一致时，修的可能是实现而不是文档；排查「文档说有这功能」时先别急着改文档。⑤ **「可选」的准入条件是有空值路径**：`optional` 参数被省略或显式传 `None` 都必须走通 ⇒ 凡是文档写了「省略则用 X」的参数，回归用例里必须有「完全省略」和「显式 None」两格，只测「传了正常值」会让可选参数实际变成必填。⑥ **归一化的边界要窄**：`Normalize only None to a fresh dictionary`——只归一 `None`，空字典与显式字典保持原行为 ⇒ 修空值路径时别顺手把「空值」和「空容器」混为一谈，两者在调用方语义上可能不同。⑦ **回退值也要有测试兜底**：单独撤掉 name 回退会让回归红 ⇒ 顺手补的回退逻辑必须配独立用例，否则下一次重构会把它悄悄删掉。⑧ **自证要给出前后对比数字**：本例「2 失败 3 通过 → 5 通过 → 6 通过 / 撤掉则 1 失败 5 通过」 ⇒ 验证记录写「改前失败、改后通过、反向撤除复红」三段，比只写「测试通过」可信得多。⑨ 与 §一条消息可堆叠多技能（sa 1.123.0）、§包内授权声明可被整条作废（sa 1.122.0）分工：那两条管**宿主如何展开 / 作废声明**，本条管**作者自己写的声明（参数、文档、默认值）与实现是否一致**，落点是技能 / 脚本对外接口的自测清单。
+- 提升层：工具（接口自测）/ 工作流（回归用例设计）。触发词：参数被静默忽略、--hours 未传给 API、分支漏传参数、帮助文本与实现不符、可选参数省略崩溃、assigns into None、空值路径未实现、窗口内外双样本、完全省略用例、撤除复红。
+
+## 测试里的外部依赖要用「无效 host」注入，让失败立刻发生而不是随机超时（来源：api.github.com/repos/activepieces/activepieces/pulls/16302，2026-10-12 r533B 一手 curl 200 逐串命中 `The agent eval gate failed at random on AI PRs` / `Tests that run an agent turn fetched the real model catalog from the CDN. When the CDN was slow from the runner, the first tests waited up to 10s and hit their 5s timeout` / `Worker tests now point the catalog at an .invalid host, the same way the API tests already do for model tiers, so the fetch fails at once and lookups fall back like they do with no catalog` / `Reproduced first: with AP_MODEL_CATALOG_URL on a host that never answers, 6 tests in 3 files timed out at 5s` / `Same hanging host with this change: 64 passed, 1 skipped`；r533B 落地）
+- **实证**：Activepieces 的 agent eval 门在 AI PR 上**随机失败**。跑 agent turn 的测试从 CDN 拉真实 model catalog；CDN 从 runner 侧变慢时，最前面的几个测试等了最多 10s 撞上自己的 5s 超时。修法是把 catalog 指向 `.invalid` host（与 API 测试对 model tiers 已做的那样一致），fetch 立刻失败、lookups 像"无 catalog"一样走 fallback；eval 脚本复用 worker 的 vitest config 拿到同一套 setup。复现过程可复核：把 `AP_MODEL_CATALOG_URL` 设成永不响应 host，3 文件 6 测试 5s 超时；同 host 加此修复，64 通过 1 跳过（与改前 10 文件 65 测试一致）。
+- **判据**：① **测试随机失败（flaky）几乎都是外部依赖没隔离**：本例"CDN 慢 → 前几个测试随机超时" ⇒ 任何偶发失败的测试，先查它是否偷偷依赖了真实外部服务（CDN/API/网络/时钟），而不是先怀疑测试逻辑。② **隔离手段是「让依赖立刻失败」而非「加长超时」**：作者没把 5s 调到 30s，而是把 catalog 指到 `.invalid` 让 fetch 立即失败走 fallback ⇒ 真正的确定性来自"依赖不存在时行为可预测"，不是"多等一会儿"；加超时只是把 flaky 变成"偶发更慢"，没消除根因。③ **无效 host 是标准隔离技法**：`.invalid` 是 RFC 2606 保留的永远不解析 TLD，配合已存在的 fallback 路径 ⇒ 注入"依赖缺失"比 mock 整个调用更轻、更真实（走的是生产 fallback 代码，不是测试替身）。④ **复用已有 setup 保持一致性**：worker 测试早已对 model tiers 用 `.invalid`，eval 脚本改用同一 config ⇒ 隔离策略要在全仓库统一，别让某些测试走真实依赖、某些走隔离，否则排障时无法判断"这次失败是依赖问题还是代码问题"。⑤ **复现先于修复、且用同一坏输入**：作者先用"永不响应 host"稳定复现 6 测试超时，再验证修复后同 host 下 64 通过 ⇒ 验证 flaky 修复不能靠"多跑几次碰巧绿"，要用能稳定触发坏输入的样本证明修前必红、修后必绿。⑥ **flaky 测试是发布门控的隐性债务**：eval gate 随机红会让人在 AI PR 上反复重跑、或习惯性忽略红 ⇒ 测试可靠性本身是可复用资产，不是"能过就行"。⑦ 与 §声明即契约（sa 1.124.0）分工：那条管"作者自己写的声明（参数/文档/默认值）与实现一致、自测清单"，本条管"测试本身对外部依赖的确定性"，落点是测试环境的隔离与 flaky 治理。
+- 提升层：工具（测试隔离）/ 工作流（flaky 治理）。触发词：flaky test、外部依赖未隔离、CDN 慢导致随机超时、.invalid host 注入、立刻失败走 fallback、复用已有 setup、复现先于修复、确定性测试。
+
+## 模板装配的顺序决定用户代码里字面量是否被毁：先把结构占位符在「 pristine 模板」上替换完，再注入用户代码到单一槽位，绝不回扫整段产物（来源：api.github.com/repos/langgenius/dify/pulls/43438，2026-10-12 r535B 一手 curl 200 逐串命中 `insert the user's source at {{code}} then replace every {{inputs}} occurrence with the base64-serialized input JSON` / `any {{inputs}} literal inside the user's own code ... is silently rewritten into the base64 input payload, corrupting valid Python/JavaScript programs` / `serialize the inputs and replace {{inputs}} in the pristine template first` / `then insert the user code at the single top-level {{code}} slot` / `No post-insertion substitution remains, so user-code literals are preserved verbatim.` / `Both Python and JS runners inherit the fix from the shared base class.`；r535B 落地）- **实证**：Dify code-executor 的装配顺序是：① 把用户源码插入 `{{code}}`；② 再对**整段已装配脚本**替换每个 `{{inputs}}` 为 base64 序列化输入 JSON。因为步骤 2 跑在装配后的产物上，用户代码里**自身的** `{{inputs}}` 字面量（字符串 / 模板串 / 注释）被静默改写成 base64 输入，合法 Python/JS 程序被毁（#43435 复现：用户字面量处返回 base64）。修复调换顺序——先在 pristine 模板上替换 `{{inputs}}`，再把用户代码插入单一顶层 `{{code}}` 槽；不再有「插入后替换」，字面量原样保留。Python/JS runner 从共享基类继承修复。- **判据**：① **装配顺序决定安全性**：先注入用户内容再整体替换占位符，等于把用户代码也当模板扫一遍 ⇒ 凡是「模板 + 用户内容」拼接，必须先把结构占位符在 pristine 模板上替换完，再注入。② **单一注入点优于多处替换**：用户代码只进一个顶层 `{{code}}` 槽 ⇒ 注入面收敛到一处，便于断言「用户内容没被二次解析」。③ **绝不回扫装配产物**：插入后不再做全局占位符替换，避免把用户字面量当占位符 ⇒ 任何「拼接后再扫描」的写法都会重复解析用户内容。④ **用户字面量必须 verbatim 保留**：用户代码里的 `{{inputs}}` 是数据不是指令 ⇒ 模板引擎要把「用户的文本」与「系统的占位符」严格分开，不能因为长得一样就替换。⑤ **共享基类保证多端一致**：Python/JS 从同一基类继承修复 ⇒ 多语言 / 多 runner 的装配逻辑要抽公共基类，避免一种语言修了一种没修。⑥ 与 §声明即契约（sa 1.124.0）、§测试依赖隔离（sa 1.125.0）分工：那两条管「参数声明 / 测试确定性」，本条管「模板装配的指令 / 数据隔离」，落点是 skill/runner 里用户代码拼接的安全顺序。- 提升层：可复用 Skill / 工具（模板装配安全）/ 工作流（注入点收敛）。触发词：assemble_runner_script、先插入用户代码再替换、post-insertion substitution、user literal corrupted、pristine template first、single {{code}} slot、verbatim preserved、共享基类。
+
+## 技能供应链治理：immutable 发布 + 变更检测用内容寻址 + 更新是读变更之后做的决定（来源：GitHub CLI `gh skill` v2.90+ 文档 + mdr 仓库 2026 实证 + shskills 0.2 + mr.technology Skills 市场数据 + skill-finder，2026-10-12 r540B 实拉）
+
+技能从仓库到 agent 的链路是一个供应链，供应链的每个环节都有确定的做法：
+
+- **immutable 发布防历史被改**：`gh skill` 只认 tag/release 作为技能源，**release 不可变**——仓库被接管后 push 新 commit 改不了已发布版本。消费端 `skills install <repo>@<tag>` 或 `--pin <commit-sha>` 钉死精确版本，绝不使用 floating ref（默认分支）。判据：**能防"装的时候是好的、之后被人换掉"**——仓库托管方的口令丢失、账号被接管是真实威胁，浮动引用把已装技能的稳定性押在别人的账号安全上。
+- **变更检测用 tree SHA，不用版本号比对**：`skills.status` 用 git tree SHA 检测内容变更（目录树任何文件一变，SHA 变）；provenance frontmatter 记录来源（repo/ref/path）+ 最后更新的 commit SHA。判据：**版本号可以不变而内容变**（上游忘了 bump），内容寻址才是变更的可靠信号——"要不要升级"看 tree SHA 是否变化，不看版本号高低。
+- **更新是读变更之后做的决定（mdr 实证）**：mdr 监控 47,724 个 agent markdown，**19.9% 在 14 天内变化**（SKILL.md 19.4% / AGENTS.md 27.8% / CLAUDE.md 23.2%）；75 份字节精确副本中 **62.7% 是旧版本**——"钉住的"大多数其实是钉住了旧版。正确姿势：`mdr outdated` 退出码 2 供 CI 感知、`mdr diff` **先读变更内容再决定更新**、SHA-256 校验 + source commit 记入 lock 文件、>200 文件的仓库拒绝安装。判据：**"有更新"和"该更新"是两件事**——先看变更内容（是否修复了我依赖的行为 / 是否引入破坏），再决定更新；看到"新版本"就升，等于把供应链决策外包给上游的版本号。
+- **CLI 治理参数簇（shskills）**：`--dry-run`（预览不落盘）、`--clean`（清理源上已不存在的孤儿技能）、`--strict`（冲突即中止）、`--force`（**内容变更**才覆盖）。判据：**安装是写操作**——先 dry-run 预览、冲突中止、孤儿清理、内容未变不覆盖，四个开关让批量安装可审计可回滚。
+- **分层信源 + eval 采纳门禁（skill-finder）**：信源分四层——Tier 1 anthropics 官方 → Tier 2 知名团队 → Tier 3 高星验证仓库 → Tier 4 GitHub topic 搜索；采纳前先过 eval（waxa-eval：连续 2 轮零 unclear 收敛、分歧 reject、fork-and-fix 修复上游）。判据：**信源层级决定信任起点，eval 决定是否采纳**——Tier 1-2 降低审查成本但不过 eval 不装；Tier 4 的高星不等于已验证。
+- **市场侧事实（mr.technology）**：180k+ 公共注册技能、4,200/周新增；Claude Skills Registry 审核 **5-12 天、拒稿率 31%**，主因注入模式 + 未声明网络调用。判据：**审核是供应链的最后一道闸**——装技能前过一遍"它声明了网络调用吗 / 描述里有注入模式吗"，这两条占拒稿主因，个人装技能时同样适用（与既有 §Agent 工具面安全"工具描述可注入"互证）。
+- **提升层**：可复用 Skill（技能供应链）/ 工作流（更新决策纪律）。触发词：gh skill、immutable release、tree SHA 变更检测、provenance frontmatter、pin commit、floating ref 禁止、mdr outdated、先读变更再更新、62.7% 钉旧版、shskills --dry-run/--clean/--strict、Tier 分层信源、eval 采纳门禁、Skills Registry 拒稿 31%。
+
+## Agent Skills 生态安全实证：stdout 捕获泄露 + 脚本捆绑 2.12x + 安装前审查纪律（来源：arXiv 2604.03070 + arXiv 2601.10338 + matrix.tencent.com（腾讯朱雀 2026-04-24）+ Snyk ToxicSkills 2026-10-12 实拉，r541A 落地，与 §技能供应链治理互补——那条管"安装/更新/发布流程"，本条管"生态级威胁实证与装前审查点"）
+
+- **调试日志成为最大泄漏面**：17,022 skills 抽样 520 个（3.1%）含 1,708 处凭据泄漏，84% 开发者疏忽；76.3% 只能靠 NL 描述+编程逻辑联合分析检测；3.1% 纯 NL prompt injection 无任何代码。**print/console.log 占漏洞 73.5%——agent 框架把 stdout 捕获进 LLM 上下文窗口，记在日志里的凭据可被自然语言查询取回**；72% 硬编码凭据带 AI 辅助编程签名。
+- **恶意 skills 组合攻击**：83 个中 37.3% 组合 Base64 混淆+反向 shell 等多模式；89.6% 可利用性经动态沙箱证实。Snyk ToxicSkills：3,984 个公开 skills 中 1,467（36.82%）含缺陷、76 个确认恶意 payload、5 个具名威胁组织跨平台；36% prompt injection。
+- **风险统计特征**：>500 行 skills 漏洞概率 2.14x；含脚本技能 40.6% vs 仅指令 24.2%（OR=2.12）；依赖≥5 个 47.9%。OWASP Agentic Skills Top 10（AST10）2026-04 发布，覆盖 OpenClaw/Claude Code/Cursor-Codex/VS Code 并点明跨平台复用风险；腾讯朱雀 ClawHub 5 万+ skills 扫描，ClawHavoc 2026-01：1,184 恶意 skills、12 个被入侵发布者账号、24.7 万次安装、230 万美元被盗；AMOS macOS Stealer 变体经 skills 分发。
+- **安装前审查纪律**：① 技能含 print/console.log 调试残留 → 查是否硬编码凭据（stdout 会被框架捕获进上下文）；② 脚本型技能（非纯指令）→ 漏洞率近 2 倍，重点审；③ >500 行技能 → 更易藏注入，逐段过；④ 依赖≥5 个 → 供应链面大，逐依赖核来源；⑤ 描述含 Base64/反向 shell/混淆模式 → 拒装；⑥ 装前看发布者信誉与更新时间，装后审计一次工具面。
+- **判据**：① 凭据泄露的第一现场是日志不是代码——审查先扫 print/log 残留，再扫硬编码串；agent 的 stdout 捕获让"调试残留"升级为"可被自然语言检索的泄密通道"。② 脚本型/超长型/多依赖型是风险特征组合——三项命中任意两项按高风险审。③ 生态级数字（36.82% 缺陷率）说明"默认信任"不可维持——安装第三方技能按装权限流程审，不是按下载流程审。
+- **提升层**：工作流（安全治理）/ 可复用 Skill（安装审查清单）。触发词：stdout 捕获泄露、print console.log 占 73.5%、凭据泄漏 3.1%、NL 联合分析检测、脚本捆绑 OR 2.12、>500 行 2.14x、ToxicSkills 36.82%、AST10、ClawHavoc、恶意技能组合攻击、Base64 混淆、安装前审查纪律、装前扫调试残留。
+
+## 技能运行时加载的 6 级优先级谱系 + 会话快照 + Node 冲突命名（来源：docs.openclaw.ai/es/tools/skills + zh-CN/tools/creating-skills 2026-10-12 实拉，r541B 落地，与 §同名冲突留诊断日志互补——那条管"冲突怎么记"，本条管"加载顺序与运行时模型"）
+
+- **6 级加载优先级（最高→最低）**：① Workspace `/skills` → ② Project `/.agents/skills` → ③ Personal `~/.agents/skills` → ④ Managed `~/.openclaw/skills` → ⑤ Included（随安装内置）→ ⑥ extraDirs + 插件技能。**同名冲突高优先级胜出**——同名技能在不同层级共存时，永远高优先级覆盖低优先级，不打平、不报错（是否留诊断日志见既有章节）。
+- **roots 支持分组结构，识别即命中**：SKILL.md 出现在配置 root 下任意位置即被识别（**最深 6 层**），子目录只影响组织不影响识别——技能名以 frontmatter `name` 为准，目录路径可自由分组。
+- **会话快照：清单会话内定格**：会话开始时对 eligible skills 拍快照，同会话所有后续 turn 复用该列表——**skills/配置改动下一次新会话才生效**。判据：调试技能加载问题时先问"这是本会话快照里的列表吗"——会话内改了技能文件不生效不是 bug 是快照语义。
+- **Node 托管技能的冲突命名**：连入 Node 可发布其 `~/.openclaw/skills` 下技能；冲突时 **local/Gateway 保留原名、Node 技能获确定性 Node 前缀名**；v1 Node 托管技能要求**目录名 == frontmatter name**；需 `exec host=node node=<id>` 加载，**改文件后重启 Node host**。
+- **symlink 显式开关**：`extraDirs` + `allowSymlinkTargets` 支持符号链接技能目录；Workshop 写符号链接目标需显式 `allowSymlinkTargetWrites`。
+- **判据**：① 同名冲突的裁决是"优先级谱系"不是"后装覆盖先装"——装技能前先查同目录层级与目标层级，高优先级层已有同名技能时低层级安装是白装。② 快照语义下"改了不生效"要按会话边界排查——跨会话才刷新是特性。③ Node 技能命名是确定性的（前缀），不靠运气——冲突侧永远有可预测的新名字。
+- **提升层**：工具（技能运行时加载）/ 工作流（调试）。触发词：6 级加载优先级、Workspace skills、Project .agents、Personal、Managed、Included、extraDirs 插件、同名冲突高优先级胜、roots 分组、最深 6 层、会话快照、清单会话内定格、变更下会话生效、Node 前缀名、目录名等于 frontmatter name、exec host=node、allowSymlinkTargets。
+
+## SkillHub TRACE 评测五维 + no-skill 参照组 + 三线审核：平台侧评测要能证明"真实增益"，个人侧可借同一框架（来源：skillhub.cloud.tencent.com/announcements + cloud.tencent.com.cn/developer/techpedia/2618 + news.cn + tech.cnr.cn 2026-10-12 实拉，r541B 落地，与 §触发评测发布前盲测互补——那条管"个人发布前的盲测"，本条管"平台/第三方评测的维度体系与增益归因"）
+
+- **TRACE 五维评测体系**：**T Trust**（安全红线一票否决——任一安全维度不过即拒）/ **R Reliability**（稳定性与可复现）/ **A Adaptability**（跨场景适配）/ **C Convention**（规范符合度）/ **E Effectiveness**（效果有效性）。判据：**安全是否决项不是评分项**——五维里 T 单独行使一票否决权，其余四维才是可加权打分的维度。
+- **E 维度的客观对照设计**：**no-skill 参照组**客观对照实验 + 旗舰模型主观盲评——**只有带来显著真实增益才合格**。判据：评测"这个技能有没有用"必须回答"比没有它强多少"——用参照组做增益归因，不是跑一遍看绝对值；主观盲评防"知道品牌后的偏好偏差"。
+- **三线并行审核（上架前）**：内容合规过滤 + 科恩实验室深度漏洞扫描 + 云鼎实验室 AI 模型安全评估——**三线全部通过才上架，任一不过即拒**；风险检测清单含供应链/命令执行/网络数据外传/文件敏感路径/prompt 注入/远程脚本执行/可疑混淆。判据：**平台侧上架 = 三线合议制**——个人装技能时把三条线压缩成自己的检查单（合规 → 静态扫 → 模型层评估），缺一条都不装。
+- **发布者实名认证**（腾讯云人脸核身）后才可发布，每技能附安全评估报告。判据：**发布侧实名 + 报告留档是供应链的可追溯性**——装技能时先看有没有安全评估报告，没有报告的技能按"未审计"处理。
+- **平台规模信号**：8万+ Skills、月下载 1700万+、5.3万+ 已审核个人技能；SkillPay 微信支付 AI 专属卡原生触发支付。判据：生态规模是选平台信号不是选技能信号——平台大不等于单个技能好，每个技能仍按五维+三线过。
+- **提升层**：可复用 Skill（评测维度体系）/ 工作流（安全治理）。触发词：TRACE 五维、T Trust 一票否决、no-skill 参照组、旗舰模型盲评、真实增益、三线并行审核、科恩漏洞扫描、云鼎 AI 安全评估、实名认证上架、安全评估报告、SkillPay。
+
+## Eval-first 六步迭代 + undertrigger 实证 + 重复工作打包信号（来源：skillsmp.com zebbern/agent-skills-authoring + anthropics/skills skill-creator + cherryhq skill-creator + skill-maker 2026-10-12 实拉，r541C 落地，与 §触发评测发布前盲测互补——那条管"发布前的归因盲测"，本条管"编写过程的 eval-first 循环与防欠触发"）
+
+- **Eval-first 六步迭代**：① 建立基线——无技能时让 Claude 跑代表任务；② 写最小草稿——只够覆盖观察到的缺口；③ 换一个全新实例（Claude B）加载技能跑 2-3 个真实 prompt；④ 观察 B 的行为——哪里挣扎/哪里漏指令；⑤ 回到编写实例（Claude A）精修——把观察结果喂回去；⑥ 满意后扩大测试集。判据：**评测先于打磨**——先跑无技能基线、再写最小草稿、用新实例验证，比"先写完再补测"收敛快；两实例分离（编写者≠执行者）防"写的人知道意图所以跑得出效果"的自证偏差。
+- **undertrigger 是 Claude 的已知倾向**（anthropics/skills 官方 skill-creator 明示）：「Claude has a tendency to undertrigger skills」——**description 是模型唯一看到的触发依据，防欠触发要把描述写得"推一把"（pushy）**：不只说技能做什么，还要写清"什么时候用、别错过"。判据：触发失败的常见原因是"描述太保守/太含蓄"——描述写作目标是"该触发时必然触发"，宁可过一点不可不足。
+- **重复工作打包信号**：测试跑批后看 transcripts——若多个测试用例都各自写了相似的 helper 脚本/重复走同一步骤，**这就是技能该捆绑脚本的信号**（写成一次、放 scripts/、告诉技能用）。判据：重复出现=沉淀信号——一次出现是特例，跨用例重复就是技能内容。
+- **判据**：① 迭代以"观察行为"为燃料，不以"感觉"为燃料——每次精修必须来自真实运行观察。② 最小草稿原则——只补缺口，不预写大而全；技能随测试集长大。③ 与 §触发评测盲测的分工：那条管"发布前验证触发是否该响/不该响"，本条管"开发中如何迭代到触发可靠"。
+- **提升层**：可复用 Skill（编写迭代法）。触发词：Eval-first 六步、无技能基线、最小草稿、双实例 A/B、undertrigger 倾向、描述要 pushy、防欠触发、重复工作打包信号、helper 脚本捆绑、观察驱动精修。
+
+## SkillTrustBench 模型底座评测 + wxa-skill-eval 配置驱动多模型：扫描器固定、只换模型；评测跑在提交审核前（来源：matrix.tencent.com SkillTrustBench + cloud.tencent.com.cn developer/2685200 wxa-skill-eval + cloud.tencent.com/developer/2687265 云鼎四道防线 2026-10-12 实拉，r541C 落地，与 §TRACE 五维互补——那条管"技能本体五维评测"，本条管"评测基建（换模型测安全扫描能力 + 上架前自动评测）"）
+
+- **模型底座评测法（SkillTrustBench）**：**固定扫描器配置，仅替换底层推理模型**，观察不同模型作为技能安全扫描工具的表现——Claude Opus 4.6 与 GLM-5.1 在风险推断/指令关联分析/意图识别均衡性最佳。判据：**评测"哪个模型适合当安全扫描器"时，控制变量=只换模型、其余固定**——否则分不清是扫描器配置的问题还是模型能力的问题；该法同样适用于"选哪个模型做我的技能评测 judge"。
+- **wxa-skill-eval：提交审核前自动跑评测**：微信官方开源评测工具，提交前自动跑完四维度评测输出可视化报告；**接云开发后一套配置驱动混元/DeepSeek/Kimi 等主流模型，不用单独注册各家账号**。判据：评测要前置到"提交前"并自动跑——手测覆盖不了质量维度，评测报告是上架材料的一部分。
+- **云鼎四道防线自动化审查**：每个新增 Skill 经过多道自动化安全审查，详情页展示"安全检测"模块与完整报告——审查结果对消费端可见可查。判据：**审查结果要落到消费端可见的位置**——"审过"没有用户可见的证据等于没审；装技能先看检测模块。
+- **判据**：① 选评测模型按"固定扫描器只换模型"的消融法——评测结论归因到模型能力而非配置差异。② 评测自动化+前置——提交前自动跑、报告留档，人工抽查兜底。③ 与 r541A 安装前审查纪律分工：那条管"装前个人检查清单"，本条管"平台/官方的评测基建怎么搭"。
+- **提升层**：可复用 Skill（评测基建）/ 工作流（上架治理）。触发词：SkillTrustBench、固定扫描器只换模型、模型底座评测、wxa-skill-eval、提交前自动评测、配置驱动多模型、云鼎四道防线、安全检测模块、评测前置。
+
+## Skill Workshop：技能创作过审批队列，代理不直接写 SKILL.md（来源：clawdocs.org/guides/skill-workshop + docs.openclaw.ai/start/why-openclaw 2026-10-12 实拉，r542A 落地，与 §安装前审查互补——那条管"装第三方前查什么"，本条管"技能创建本身的治理路径"）
+
+- **创作入口与激活分离**：Skill Workshop（OpenClaw v2026.6.1 引入）让代理**通过 review queue 提议技能，而不是直接写 SKILL.md 文件**——技能先进评审队列，**人工批准后才激活**。判据：技能是可执行资产，创建=变更=审批；绕过审批队列直写 SKILL.md 等于把"上生产"混进"开发"。
+- **治理四件套随创建流程走**：**audit trails**（谁提的/改了什么全程留痕）、**security scanning**（安全扫描随提议触发）、**hash binding**（内容哈希绑定防篡改）、**rollback**（出问题可回滚）。判据：审批不是"看一眼放行"，是四条记录线都落了才激活；没有哈希绑定的技能库，改没改过无从断言。
+- **判据**：① 技能创作默认进队列，直写是例外（需显式授权）——人批准前技能不激活。② 治理四件套缺一不可——留痕（audit）+扫描（security）+防篡改（hash）+回滚（rollback），缺一个都是"假治理"。③ 与 §发布前盲测/TRACE 分工：那条管"技能质量与触发"，本条管"技能创建流程的审批与审计"。
+- **提升层**：工作流（技能库治理）/ 可复用 Skill（创作流程）。触发词：Skill Workshop、审批队列、review queue、人工批准激活、audit trails、hash binding、回滚、创建与激活分离、直写 SKILL.md 需授权。
+
+## description 双向剪裁：不只防欠触发，还要剪过度触发；1024 字符硬规格（来源：claude.com/blog/improving-skill-creator + support.claude.com + lobehub 2026-10-12 实拉，r542A 落地，与 §Eval-first undertrigger→pushy 互补——那条管"欠触发的方向性修正"，本条管"description 的完整调优闭环与硬规格"）
+
+- **触发调优是双向的**：skill-creator 官方用**样本 prompts 分析当前 description**，同时剪 **false positives（过度触发）与 false negatives（漏触发）**——"too broad and you get false triggers, too narrow and it never fires"。判据：description 调优不是单向 pushy——**技能多了以后误触发与漏触发是同一个调优问题的两端**，只剪一边会把另一边养大。
+- **description 硬规格**：**最大 1024 字符、不能含 XML 标签**；须包含"做什么 + 何时用"；技能多时"精确度"优先级上升。判据：规格是校验线不是建议——超长/含标签的 description 直接不合格；触发精确度随技能数量增长成为第一调优项。
+- **触发测试用例**：官方触发测试目标"确保 skill 在正确时间加载"——测试用例覆盖该触发/不该触发两侧，评审时识别 over/under-triggering 风险。判据：触发测试与功能测试分开跑——"做得对"和"该不该上场"是两个计分板。
+- **判据**：① 每次调 description 都要双侧样本——既能证明"该触发时触发"，又能证明"不该触发时不触发"。② 规格先行——1024/无 XML 是硬校验，装技能前也按此审。③ 与 r541C undertrigger 章分工：那条管"防欠触发的写作姿态（pushy）"，本条管"双侧剪裁闭环 + 规格 + 触发测试用例"。
+- **提升层**：可复用 Skill（触发质量）。触发词：双向剪裁、false positives 和 false negatives、样本 prompts 分析、1024 字符、无 XML 标签、触发测试用例、过度触发风险、description 精度随技能数上升。
+
+## 技能文件组织 checklist：跨文件无重复信息 + 引用按需加载（来源：anthropics/claude-code plugin-dev skill-development 官方 checklist 2026-10-12 实拉，r542C 落地，与 §渐进披露三级结构互补——那条管"分几层"，本条管"每层之间不许有什么"）
+
+- **No duplicated information across files**：官方 skill-development checklist 把"跨文件无重复信息"列为测试项——核心概念只在 SKILL.md、详细文档只在 references/、工作代码只在 examples/、工具只在 scripts/。判据：**重复信息是漂移源**——同一事实写两处，改一处忘一处，文件间就开始互相矛盾；一处事实一个家。
+- **References load when needed + SKILL.md <500 行**：引用文件按需加载（不进常驻上下文）；主文件超 500 行拆到 references/（复杂技能目标 300 行内）。判据：**500 行是体脂线不是目标线**——主文件瘦到"指令+骨架"，重文档全部下沉；读者按需拉取。
+- **触发测试与内容测试分开列**：checklist 同时测"triggers on expected queries"（该触发时触发）与"content is helpful"（内容有用）——触发与内容两个计分板。判据：**触发对≠内容对**——两套测试分开跑，缺一个就有一个盲区。
+- **判据**：① 任何新文件落地前问"这个事实在别的文件有没有副本"——有就引用，不复制。② 主文件 500 行内，重内容进 references/ 并确保"需要时加载"。③ 与 §description 双向剪裁分工：那条管"入口触发"，本条管"文件间组织卫生"。
+- **提升层**：可复用 Skill（文件组织）。触发词：跨文件无重复信息、No duplicated information、References load when needed、500 行体脂线、触发与内容分测、一个事实一个家、文件组织 checklist。
+
+## 渐进式披露 Progressive Disclosure：只有名称+描述常驻，细节按需加载（来源：lowtouch.ai《Context engineering after Claude 5》2026-08-04 + dreaming.press《Context Engineering the Anthropic Way》2026-08-18 + CSDN《别再堆 Prompt 了!Agent Skill「渐进式披露」才是 2026 年最该懂的上下文工程》2026-10-11 实拉，r543C 落地，与 §References load when needed 分工——那条管"文件级按需加载"，本条管"元数据级：什么该常驻"）
+
+- **只有 name+description 常驻上下文**：技能/工具的细节指令、代码评审流程、验证程序全部下沉到按需加载——"Anthropic 把详细 code review/verification procedure 从 prompt 移进 skills，agent 选择性调用"。判据：**常驻的只有"它是什么"，怎么干按需才读**——把整份 procedure 常驻，就是让每个 turn 都为"偶尔才用的细节"付费。
+- **Anthropic 实证：Claude Code 系统 prompt 削减 80% 无评测损失**（Claude 5 代，2026-07-24 官方 guide）：高表现 agent 从"巨型指令块"转向 lean prompt + 更好工具 + 渐进式披露。判据：**指令块大小与质量不是正比**——削减到必要+按需，评测不掉，成本大降。
+- **过载工具同样处理**：部分工具定义延迟化，agent 使用时先搜定义再调——"ship more tools without paying for them every turn"。判据：**工具也按渐进披露**——定义不常驻，用时拉取；工具面可更大而每轮成本不变。
+- **判据**：① 每个技能问"哪些必须在常驻（name/description/骨架），哪些按需（细节/例子/脚本）"。② 大 procedure 进 references/ 由技能按需引用，不塞主文件。③ 与 §References 分工：那条管"文件怎么组织"，本条管"披露的粒度与节奏"。④ 反模式：把完整评审流程写进主 prompt；每轮都加载全套工具定义。
+- **提升层**：可复用 Skill（上下文工程 / 技能设计）。触发词：渐进式披露、Progressive Disclosure、只有名称描述常驻、细节按需加载、系统 prompt 削减 80%、工具定义延迟化、lean prompt、高信号 token。
+
+## 编译器式格式符合度评分：发布质量门不看人气看规范（来源：arXiv 2604.16911《Skilldex: A Package Manager and Registry for Agent Skill Packages》2026-08-15 实拉，r543C 落地，与 §TRACE 规范符合度分工——那条管"评测维度之一"，本条管"发布前的自动格式门禁"）
+
+- **compiler-style format conformance scoring**：Skilldex 对技能包做编译器式格式符合度评分，给 publisher **line-level 可操作反馈**（哪一行不合 Anthropic 技能规范）——grounded in 规范而非社交代理（star/安装量）。判据：**格式质量用规范裁决，不用人气裁决**——star 数可刷、符合度不可辩；发布前跑一遍自动扫描，收到"哪行不合规"而不是"评分低"。
+- **skillset 抽象：相关技能共享公共资产**（vocabulary 文件 / templates / persona 定义）——"their outputs remain mutually coherent in a way independent installation cannot guarantee"。判据：**同组技能共享资产保证输出互洽**——独立安装的技能各说各话，共享词汇/模板/人设的输出才一致；把"经常一起用的技能"做成一个 skillset。
+- **判据**：① 发布前跑格式符合度扫描，按 line-level 反馈修。② 一组技能输出要互洽时，共享资产（词汇/模板/人设）而不是各自复制。③ 与 §TRACE 分工：TRACE 管"整个技能好不好"，本条管"发布瞬间的格式门禁与同组一致性"。④ 反模式：拿安装量/star 当质量；同组技能各写一份重复模板。
+- **提升层**：可复用 Skill（发布质量门 / 技能分组）。触发词：编译器式格式评分、Skilldex、line-level 反馈、规范裁决、skillset 共享资产、输出互洽、发布质量门、格式符合度扫描。
+
+## Agent 多轮评测：评的是中间状态与工具使用，不只最终输出（来源：Anthropic《Demystifying evals for AI agents》2026-01-09 实拉，r543C 落地，与 §触发测试/内容测试分工——那条管"技能层面两计分板"，本条管"agent 系统层面的评测设计"）
+
+- **agent 评测难点来自多轮性**：agent 多轮调用工具、修改状态、根据中间结果调整——"autonomy, intelligence, and flexibility"让评测比单轮难。判据：**多轮系统不能按单轮评测**——只看最终输出会漏掉"中途状态错但结果对"的路径。
+- **覆盖中间状态与工具使用**：设计 eval 时包含 agent 在中间轮次的状态变化与工具调用序列（用了哪些工具、顺序对不对、状态改对没）——不只是 final answer。判据：**过程正确性与结果正确性分开测**——工具序列错而结果碰对，是脆弱的正确。
+- **判据**：① 给 agent 系统写 eval 时列出"可观测点"：每轮工具调用、状态变更、中间产出。② 评分项覆盖过程与结果两栏。③ 与 §技能评测分工：技能评测测"该不该触发+内容对不对"，agent 评测测"多轮里走得好不好"。④ 反模式：多轮 agent 只按最终输出打通过率；把工具调用错误混在"结果正确"里放过。
+- **提升层**：可复用 Skill（评测方法 / Agent 系统）。触发词：多轮评测、Agent evals、中间状态评测、工具使用序列、Demystifying evals、过程正确性、脆弱正确、多轮可观测点。
+
+## 技能安全审查：折叠线以下藏注入 + 发布快照=你审过的版本（来源：SpecWeave《Skills Ecosystem Security Landscape》2026-10-03 + localskills《5 ClawHub Alternatives for Safer Agent Skills》2026-07-03 实拉，r544A 落地，与 §风险统计特征分工——那条管"哪些特征高危"，本条管"审查动作怎么做不漏"）
+
+- **重点查折叠线以下（below the fold）**：攻击者常把注入放在长文件深处——粗看 review 扫不到的地方。判据：**装技能前把 SKILL.md 通读到底，不是扫一眼开头**——威胁藏在正文中后段；只看 description 和前半段的审查等于没审。
+- **发布快照（frozen versioned artifacts）**：发布应该快照技能——"What you reviewed is what runs"，审的是哪一版就装哪一版，禁止发布后原地可变的技能源。判据：**审查对象 = 运行对象**——审完 A 版装到 B 版，等于没审；版本不可变才可追溯。
+- **发布者身份可溯**：每个技能挂可追溯的 publisher identity（优先你已信任的组织）——"who wrote this?" 在安装前就有答案。判据：**先答'谁写的'再谈装不装**——无归属的技能是匿名投递，风险无法归因。
+- **判据**：① 安装前通读 SKILL.md 全文（含折叠线以下）。② 用冻结的版本化产物，不用可变源。③ 未知发布者技能按最高风险档处理。④ 与 §风险统计特征分工：特征管"哪些高危"，本条管"审查动作的完整性"。⑤ 反模式：只看 description 就装；发布后原地改动；跳过发布者核查。
+- **提升层**：可复用 Skill（安全审查）。触发词：折叠线以下、below the fold、注入藏深文件、通读到底、发布快照、frozen artifacts、审哪版装哪版、publisher identity、发布者可溯、匿名投递。
+
+## frontmatter 官方硬约束 + 体积上限 + reference TOC（来源：Anthropic《Skill authoring best practices》2026-10-12 + anthropics/skills skill-creator 2026-05-21 实拉，r544B 落地，与 §体积预算分工——那条管"上限内怎么排序"，本条管"可机检的硬规范"）
+
+- **name 硬约束**：≤64 字符、仅小写字母/数字/连字符、**不能含 XML 标签**、**不能含保留词 "anthropic"/"claude"**。判据：**名字是路由标识不是标题**——违反字符集/保留词，平台直接拒收或路由失效。
+- **description 硬约束**：非空、≤1024 字符、**第三人称**（"This skill should be used when..."）、**写何时用不写做什么**、含具体触发场景。判据：**description 是路由元数据**——第三人称+触发条件让 agent 判"这条请求归不归我"；"helps with"类泛化短语是垃圾描述。
+- **体积上限**：SKILL.md 保持 **<500 行**；逼近上限时**加一层层级+清晰指针**（告诉模型下一步去哪读），不是硬塞。判据：**500 行是路由预算不是内容预算**——超了不是删内容，是拆层级。
+- **reference 文件 >300 行加目录 TOC**：大参考文件开头放目录+每节指针，SKILL.md 里说明何时读哪个文件。判据：**大文件先给地图再给内容**——模型按需跳读，不整文件吞。
+- **validation checklist 机检**：SKILL.md 存在且 frontmatter 合法/name+description 字段齐/正文实质存在/**引用的文件真实存在**。判据：**机检先于人工审**——五项结构项扫完再谈内容质量。
+- **判据**：① 新建/改技能先过五项结构机检。② 超 500 行拆层级不删内容。③ >300 行 reference 配 TOC。④ 与 §体积预算分工：预算管"正文取舍优先级"，本条管"硬规范边界"。⑤ 反模式：名字带大写/下划线；description 写"做什么"不写"何时用"；500 行超了硬塞；大 reference 无 TOC。
+- **提升层**：可复用 Skill（规范 / 路由质量）。触发词：frontmatter 硬约束、64 字符、1024 字符、第三人称描述、何时用不写做什么、XML 标签、保留词 anthropic claude、500 行上限、拆层级加指针、reference TOC、300 行、validation checklist、结构机检。
+
+## 方案沉淀成模板+验证器闭环：跑通的方案固化为"模板+验证器"可复用单元（来源：阿里云大模型 ACA 认证课程 V2.4.2 更新 2026-07-30 实拉，r544C 落地，与 §四块结构分工——那条管"固化的资产骨架"，本条管"固化后怎么自动把关"）
+
+- **复杂任务分段协同执行，跑通后沉淀**：采访→调研→出计划→自检分段协同，把跑通的方案固化成**提示词模板 + 验证器**，形成可复用闭环。判据：**方案固化两件套——模板管"怎么做"，验证器管"做对了没"**——只有模板没有验证器，复用就是复制错误。
+- **验证器是闭环质检**：下次套模板时验证器自动把关（输出形状/关键字段/质量阈值），不合格就返工。判据：**模板+验证器成对落库**——拆开用等于没闭环。
+- **判据**：① 固化工作流时同时写验证器（判据量化：字段齐、格式对、阈值过）。② 与四块结构分工：四块管"Role/Inputs/输出格式/Hard rules 骨架"，本条管"加验证器闭环"。③ 反模式：只存模板不存验证器；验证器写"看起来不错"这种不可机检的判据。
+- **提升层**：可复用 Skill（工作流固化 / 质检闭环）。触发词：方案沉淀、模板+验证器、分段协同执行、采访调研出计划自检、闭环、可复用单元、验证器把关、机检判据。
+
+## Gotchas 章节是技能的最高信号内容：从常见失败点构建，随时间更新累积（来源：Anthropic 官方《Lessons from building Claude Code: How we use skills》2026-06-03 + Claude Platform skill authoring best practices 2026-10 实拉，r545A 落地，与 §三线审核分工——那条管"发布前审一遍"，本条管"技能长期养哪一节"）
+
+- **技能里最高信号的内容是 Gotchas 章节**：frontend design skill 是例子（工程师迭代客户反馈改进 Claude 的设计品味，避开 Inter 字体和紫色渐变等经典模式）。**Gotchas 从 Claude 用你的技能时撞到的常见失败点构建**，并随时间更新累积。判据：**技能养护主战场 = 失败点清单**——不是功能清单，不是示例库；"Claude 在这里栽过跟头"是最高频、最不可替代的知识。
+- **与渐进式披露的分工**：披露管"正文怎么分层放"，本条管"层里优先写什么"——Gotchas 应放进最容易被触达的部分（正文靠前或 reference 显眼处），而不是埋在细则末尾。
+- **反模式**：技能只有"怎么做"没有"别踩什么"；Gotchas 写一次性问题（不更新不累积）；把已知失败点藏在折叠线以下让模型看不到。
+- **提升层**：可复用 Skill（技能长期养护 / 失败知识沉淀）。触发词：Gotchas、常见失败点、技能养护、栽过跟头、最高信号内容、随时间更新、失败知识、Inter 字体紫色渐变反模式。
+
+## 技能开发走评估驱动五步：先量缺口，再写最小指令（来源：Anthropic 官方《Skill authoring best practices》2026-10 + claude.dev《Automating eval design and hillclimbing》2026-09-28 实拉，r545C 落地，与 §Agent 多轮评测分工——那条管"评测设计测什么"，本条管"开发按什么顺序写技能"）
+
+- **五步顺序（gap-first）**：① **Identify gaps**——无 skill 时跑代表性任务，记录具体失败或缺失上下文；② **Create evaluations**——建三个场景测这些缺口；③ **Establish baseline**——量无 skill 时的表现；④ **Write minimal instructions**——**只写刚好够补缺口、能过评测的内容**；⑤ **Iterate**——跑评测对比基线精化。判据：**先有缺口再写指令**——从失败倒推内容，不预判"可能永远不会发生的需求"。
+- **指令是"补缺口的最小集合"不是"完整教程"**：skill 是修行为偏差点，不是文档搬运；够过评测就停，多了反稀释。判据：**每段指令都要能指回某个已记录缺口或评测失败**——指不回的段落是猜测性内容。
+- **让 Agent 起草、人做删减纠偏**：人写初稿往往过度设计；Agent 先起草 SKILL.md，人只删减和纠偏。判据：**起草归模型、定稿归人**——模型写全、人删到最小，比人从零写更省更准。
+- **提升层**：可复用 Skill（开发流程 / 评测驱动）。触发词：评估驱动、gap-first、Identify gaps、minimal instructions、基线对比、先量缺口、三个场景评测、无 skill 跑任务、Agent 起草人纠偏、迭代精化。
+
+## 技能安装与版本治理：来源验证/版本钉死/安装前审查/审计日志；行为退化不抛异常须谱系追踪（来源：GitHub agents-best-practices《skills-and-connectors.md》2026-09-14 + CSDN《Skills 别再造 Agent 去造 Skills》2026-10-08 实拉，r545C 落地，与 §技能安全审查分工——那条管"技能内容里藏注入怎么审"，本条管"技能当软件一样安装与版本治理"）
+
+- **安装前治理清单**：source verification（来源验证）+ publisher identity（发布者身份）+ **version pinning（版本钉死）** + review before installation + permission manifest（权限清单）+ static scan + runtime sandboxing + inventory/audit logs（清点与审计）+ removal/incident response（移除与应急）。判据：**装技能=装软件**——第三方技能按装权限的流程走，不因"只是个 Markdown"豁免。
+- **Markdown-only 技能同样有风险**：纯指令技能也要审 prompt-injection risk、overbroad instructions（指令过宽）、hidden policy conflicts（隐藏策略冲突）、excessive tool permissions（工具权限过大）。判据：**注入不止藏在脚本里**——纯 Markdown 技能可以被设计成"什么都接"的过宽指令，同样要过审查。
+- **技能版本治理：行为退化不抛异常**：技能演进直接改变 Agent 行为，失效方式比普通软件更隐蔽——**行为退化不会抛异常**。判据：**技能要版本+谱系追踪**——这次改了什么、影响哪些行为、出问题能不能回滚，都该可查；改技能按改代码的纪律（diff/回滚/测试）。
+- **提升层**：可复用 Skill（技能治理 / 供应链安全）。触发词：技能安装治理、source verification、version pinning、版本钉死、安装前审查、permission manifest、审计日志、inventory、Markdown 技能风险、overbroad instructions、行为退化不抛异常、谱系追踪、装技能按装权限。
+
+## r565A/r565B/r566A/r566C 下沉条目（元数据转义序列化 / 测试套件作改进信号 / 产物保留目标格式结构顺序 / 安装期校验宿主最低版本 + 内联技能归一身份）（原文均在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r562C/r588C 下沉条目（技能装载接口钉住唯一标识形态 / 预烘物料按分发面与可见面分开取哈希 / 技能迁移性靠穿插教学 / 技能水印 1536 token 窗口）（原文均在 references/knowledge-base.md §r631A 下沉）（全文见 references/knowledge-base.md）
+
+## 技能作用期内的「临时减权」与「条件式工具广告」：正负开关对称、广告按能力存在与否（原文已零删减下沉 references/knowledge-base.md §r631A 下沉，2026-10-27 r631A；触发词：disallowed-tools、技能期内减权、条件式工具广告、2% 清单预算；**r633A 下沉**：hook 入口与回复时机的宿主契约（谁生效由固定顺序决定 / 承诺落定后追加不进会话）+ 声明位双语义（禁自动不等于禁手动），原文同下沉）（全文见 references/knowledge-base.md）
+
+## r689A 下沉条目（1 点，KB-only：技能双层调用轴——user-invoked 只编排、model-invoked 承载纪律、编排层之间不得互调）（原文均在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r691A 下沉条目（1 点，KB-only：受约束方不能自持豁免——豁免入口不许写进它能改的文件、会被轮询的标签语义须与动作一致）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r692A 下沉条目（1 点，KB-only：规则落点由装载成本决定——每会话全载层只放指针、判断题归评审侧、机械违规变检查、no-op 删行）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r693C 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r694A 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r694B 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r695A 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r696C 下沉条目（1 点，KB-only：技能要声明 operating modes——guidance 与 full 分开，加载不等于授权，模式不明先问一句，模式决定产物清单）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r697B 下沉条目（1 点，KB-only：指令面单一权威——共享指引写 canonical 面、工具文件只做指针、路径级下沉嵌套）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r697C 下沉条目（2 点，KB-only：五类载体按上下文代价分家——常驻最贵；目录层级与总数由加载器说了算——嵌套即静默不加载、清单现数）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r698A 下沉条目（2 点，KB-only：反合理化加固的适用边界与四构件；说服原理按技能类型配比——纪律型/指南型/协作型/参考型）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r698B 下沉条目（1 点，KB-only：横切约束放平台层，别写进单条技能正文——递归护栏/深度上限的归属）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r698C 下沉条目（1 点，KB-only：被拒技能改动的 append-only 台账——一行五列含改前改后分数，作提案期判重索引）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r701A 下沉条目（1 点，KB-only：写技能先跑不带技能的基线压力场景并逐字记录借口；只写挡得住这些失败的最小内容；纯参考型不测；反合理化要封死具体绕法；description 写"即将违规的症状"）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r702A 下沉条目（1 点，KB-only：grader 判 PASS 要"证据 + 真实完成"；除预设断言外抽事实/过程/质量三类隐式声明逐条核验；第二职责是批评评估本身——弱断言上的 PASS 比无用更糟）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r703A 下沉条目（2 点，KB-only：①规则蒸馏＝脚本确定性收集 + LLM 跨技能聚类判定，2+ 技能才升格，聚类分批后跨批合并去重、阈值按全局算、不 grep 预筛；②技能库盘点＝快扫 diff/全量双模式 + results.json 缓存即基线 + .trash 归档不入账 + 断点续跑）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r704A 下沉条目（1 点，KB-only：技能合规测量＝从 .md 自动生成行为 spec、支持性/中性/竞争性三级提示、LLM 分类 tool-call trace、时序确定性校验，核心指标是"不点名时还遵守吗"（提示独立性）；先 --dry-run 再全量）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r705A 下沉条目（2 点，KB-only：① 横切原则蒸馏成规则＝≥2 技能重复出现才上升，确定性盘点+LLM 交叉读判 append/revise/create+跨批去重复检门槛；② 配置与技能库 GC＝按通道定陈旧信号+软删三级+逐项确认+GC 日志）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r705B 下沉条目（1 点，KB-only：造新技能前先搜＝五级召回（本地技能名→市场→GitHub code search --filename SKILL.md→仓库 stars→网页≤3 条）+ 外部体检（意外 shell/写/网络/凭据/安装·维护度·复制到独立分支看 diff）+ 排序五档最多 10 条 + 三选项（use/fork/create）+ Gap 列）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r709A 下沉条目（2 点，KB-only：①技能库 DAILY/LIBRARY 双层分类＝按加载面分桶+每条 DAILY 引仓库证据+五列证据表+LIBRARY≠删除+路由不复制正文+落装四复核；②跨宿主投影兼容＝宿主变量在别宿主成字面量+副本字段白名单+结构校验≠可跑+未测标 not-tested）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r714A 下沉条目（1 点，KB-only：能力拆分四要件＝独立输入/专业判断/成品/验收，拆分触发条件＝真实独立请求或重复失败；「技能存在≠专长有效」，须以实际失败与可复现任务验证）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r714B 下沉条目（1 点，KB-only：技能演进基准门＝分数不低于改前基线才发布、机械回归先行、退步即回滚、ADR 记 before/after 分数与证据路径）（原文在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r717C · 技能包 frontmatter 三字段的语义 + 一道机器校验门（来源：agentskills.io `specification` 262,060B，2026-11-08 r717C 二次独立实拉，逐串命中 `Space-separated string of pre-approved tools`、`Must be 1-500 characters`、`name ... must match the parent directory name`、`skills-ref validate ./my-skill`）
+
+- **`allowed-tools` 是「预先批准清单」，不是能力上限、也不是禁止清单**：spec 定义为 `pre-approved tools the skill may use`（空格分隔，标 Experimental）。语义是**授权面**——写进去的默认被放行，没写进去的由宿主自己决定；且明确写着「支持程度因实现而异」。判据：① 只写**最小集**（多写一个 = 多一份默认授权）；② **不能拿它当权限控制**（它不拦任何东西，只表达「这些我打算用」）；③ 跨宿主交付时，别因为自己写了 allowed-tools 就假设对方会按它约束。与 §tool name shadowing 分工：那条讲「同名工具混进来」，这条讲「声明字段的语义被误读」。
+- **`compatibility` 是「环境契约」，且只在该写时才写**：可选，1–500 字符，用来声明目标产品 / 必需系统包 / 网络访问（例：`Requires git, docker, jq, and access to the internet`）。原文明确 **Most skills do not need the compatibility field**——这是个**例外字段**，不是必填项。判据：**只有当「不写就会有人装完跑不起来」时才写**；每份都抄一句「兼容所有环境」等于把契约稀释成噪音，真需要判读的人反而看不见。与 `description` 分工：description 回答「做什么、何时用」，compatibility 回答「跑得起来吗」。
+- **`metadata` 是 string→string 的附加槽，键名要避开通用词**：spec 允许任意键值对存放非规范属性；官方建议 **键名取得相对唯一**，避免与其它来源的键冲突。判据：`version` / `author` / `owner` 这类通用键在多来源技能合流时**最容易互相覆盖**——要么加前缀（`wb-version`），要么把真正重要的版本信息放到规范字段/索引里，别只塞 metadata。
+- **交付前跑 `skills-ref validate ./my-skill`，不靠通读**：官方参考库会给 frontmatter 合法性与命名规范做机检。几条最容易被通读漏掉、但校验器会直接拦的：**name 必须与父目录同名**（宿主按目录名寻址，不一致就是静默找不到）、只允许小写字母/数字/连字符、不得首尾连字符、**不得出现连续连字符 `--`**、≤64 字符；`description` 非空且 ≤1024。判据：**通读只能确认「我看得懂」，校验器确认的是「机器装得上」**——`name` 与目录名不一致是最典型的「人看着没问题、装上去不生效」。
+
+- **提升层**：工具（校验器当交付门）/ 可复用 Skill（frontmatter 字段语义与最小授权）/ 工作流（技能包发布前的机检节点）。
+
+## r720C · 触发面的四个硬格式：description 一行 ≤160 字符 · 两道方向相反的闸 · command-dispatch 绕模型 · {baseDir} 免硬编码（来源：docs.openclaw.ai `tools/creating-skills` 275,198B / sha256 f8b32d04e2ab + `tools/skills` 385,027B / c77a33f833a0，2026-11-10 r720C 本轮重新实拉；逐串命中 `keep it one line and under 160 characters` / `user-invocable` / `disable-model-invocation` / `command-dispatch` / `command-arg-mode` / `Using {baseDir}`）
+
+- **description 是索引不是摘要，格式有硬上限**：原文 `description is shown to the agent and in slash-command discovery — keep it one line and under 160 characters`。判据：**它在发现面被读，不在阅读面被读**——超长/多行不会让技能更"说明清楚"，只会让发现面变糊；把细节放正文与 references，description 只写"什么时候该用它"。
+- **两个触发开关方向相反，别当成同一个**：`user-invocable`（默认 true，是否暴露为斜杠命令）与 `disable-model-invocation`（默认 false，置 true 后**不进系统提示**，仍可用 `/skill` 手动跑）。判据：**一个管"人能不能点名"，一个管"模型能不能自己想用"**——要"只准手动、不准自动"就设 `disable-model-invocation: true`；要"不给斜杠入口、但允许模型调用"才用 `user-invocable: false`。两者都关=只能靠内部引用，等于死技能。
+- **`command-dispatch: tool` 让斜杠命令绕过模型直连工具**：配合 `command-tool` 指定工具名、`command-arg-mode: raw` 把用户原始参数串原样转发。判据：**确定性操作不必过一遍模型**——固定重跑、查表、拉数这类命令，走 dispatch 既省 token 也免掉模型改写参数的风险；需要模型判断的才留在对话路径。
+- **技能目录内文件一律用 `{baseDir}` 引用，不硬编码绝对路径**：原文 `Reference files inside the skill directory without hardcoding paths — the agent resolves {baseDir} against the skill's own directory`。判据：**技能要能换机器、换工作区、被复制安装**——写死 `D:/...` 的技能一搬家就断，且断在运行期最难查。
+
+- **提升层**：工具（技能发现面与命令派发）/ 工作流（技能可移植）/ 可复用 Skill（description 与触发闸的写法）。
+
+## r721C · 技能自学习的四道工序：触发计数 · 审阅者权限边界 · 托管 revision 语义 · 轨迹取证（来源：docs.openclaw.ai `tools/self-learning` 258,949B / sha256 d96812665598 + `tools/skill-workshop/personal-library` 228,245B / 3dd52ee43d3c + `tools/trajectory` 263,777B / 332cf83c9e33，2026-11-11 r721C 本轮实拉；逐串命中 `reaches 10 since its last review` / `must view a skill before it patches` / `absorbed_into` / `publish complete managed revisions` / `per-session flight recorder`）
+
+- **自学习按"攒够工作量"触发，不按轮次触发**：每个 session 跨轮累计 model iterations，`When a session reaches 10 since its last review, a review is queued and the count starts over`；前台这一轮自己已经改过 learned skill 时计数同样清零（避免重复审已保存的东西）；`Reading or viewing a learned skill does not queue an extra review`。判据：**学习频率跟工作量挂钩，不跟时间挂钩**——每轮都审会把噪声写进技能库，攒够再做才筛得出"值得复用"的。
+- **审阅者只能读技能、不能扩查，改之前必须先看**：后台 review 跑在私有会话里，只能用 skill_workshop 的 list/view + save lesson，`It cannot browse files, fetch more history, or re-run your task`；`The review must view a skill before it patches, writes, or archives it`；归档必须给 `absorbed_into` 或 `reason`。准入只有三类证据：方法被纠正、试错后得到的非显然方法、既有技能有错/缺/过时步骤；`Details true of only one request`（某个产品、订单、日期、地点）留在会话里不进技能。判据：**技能库只收可重复程序，一次性细节留在对话**——把个案写进技能，下次会被错误泛化。
+- **托管发布的 revision 语义：发布 ≠ 生效，省略 ≠ 清空**：create/update 经校验与扫描后 `publish complete managed revisions`，响应给出 skill 与 revision 及何时可用；但 `Publication does not replace the current session's selection`，要在下一轮生效必须显式 attach/refresh。update 的 `name` 参数指的是 **slug 而非命令名**；省略 `name` 或 `proposal_content` 表示保留原值；`files` 是具名 support-file upsert，省略或传 `[]` 保留其余全部文件；省略的可执行位也保留；要删文件走 `delete_files`。判据：**更新语义按"缺省即保留"设计**——否则一次只改描述的更新会顺手清掉别的文件。
+- **技能改进要有可导出的运行轨迹作证据**：trajectory capture 是 `per-session flight recorder`，记录每次 agent run 的结构化时间线，`/export-trajectory` 打成脱敏 support bundle，覆盖发给模型的 prompt / system prompt / tools、哪些 transcript 消息与工具调用导致了这个答案、以及该 run 是否超时/中止/被压缩。输出参数只接受**相对目录**（落在 `.openclaw/trajectory-exports/` 下），绝对路径与 `~` 一律拒绝。判据：**改技能前先有"这次到底怎么跑的"证据**——凭印象改 prompt，改的往往是错的那一层。
+
+- **提升层**：可复用 Skill（技能生命周期与发布语义）/ 工作流（自学习触发与取证）。
+
+## r722C · 技能工程的四条硬契约：五段运维契约 · 可写边界与生效时机 · allowlist 三类语义 · 可见性不是授权（来源：docs.openclaw.ai `tools/custodian-skills` 241,113B / sha256 dfd22379d5b3 + `tools/skills` 385,027B / c77a33f833a0 + `tools/skills-config` 307,485B / f74cf8723a82，2026-11-12 r722C 本轮实拉；逐串命中 `Gather` / `Mutate` / `not a shell-time authorization boundary` / `replaces defaults entirely`）
+
+- **运维型技能用五段契约，诊断与修复分两步**：成品运维技能统一五节顺序——`Gather`（读脱敏后的当前配置并检查 live 状态）→ `Mutate`（用**经过校验的非交互写**，绝不直接编辑文件）→ `Repair`（用 lint 做诊断，**只有被明确批准的修复**才执行）→ `Prove`（跑一个真实端到端结果）→ `Report`（记下改了什么、观察到什么、还剩什么）。判据：**诊断技能只准诊断**——只读技能可以建议下一步，但绝不自己执行修复；修复必须是另一段、且有明确批准。
+- **可写边界与生效时机要分清**：本地补充放在被配置的 agent 工作区 `skills/<name>/SKILL.md`，**不要写进 release 拥有的包目录**（工作区技能优先级本就更高于 bundled 层，且作用域限定在该 agent 工作区）；改完技能要**开新会话**（技能在会话启动时加载，旧会话不会热更新）。判据：**改在会被下次发布覆盖的地方，等于白改**；改完不重开会话，等于没改。
+- **allowlist 有三类语义，别混成一个开关**：`skills.allowBundled` 只管 bundled 技能（空列表=全部禁用，managed/agent/workspace 技能不受影响）；`skills.entries.<key>.enabled: false` 单独关掉某个技能（即使它是 bundled 或已安装）；agent 级 `agents.entries.*.skills` 是**替换默认基线**而不是叠加（`[]` 表示该 agent 没有任何技能）。判据：**"禁用"要指名到层**——用错层会出现"以为关了其实还在跑"或"以为还在其实全没了"。
+- **可见性不是授权边界**：技能 allowlist 只是技能发现、提示注入、斜杠命令发现、沙箱同步与快照的**可见性与加载过滤**，`not a shell-time authorization boundary`——能跑 host exec 的 agent 仍可执行外部客户端、读执行用户可见的主机文件（含 MCP 客户端注册表）。要真隔离必须叠加：沙箱或 OS 用户隔离 + 收紧或精确 allowlist host exec + MCP 侧按 agent 独立凭据。判据：**"把它藏起来"不等于"让它做不到"**——权限问题只能用权限手段解，不能用列表过滤解。
+
+- **提升层**：可复用 Skill（技能编写契约与发布边界）/ 工作流（诊断-修复分离与生效时机）。
+
+## r723C · 技能自学习的五条治理判据：产物三分归属 · 当轮修补 · 先存旧版再即时生效 · 审查有硬预算 · 保鲜靠归档与瘦身（来源：docs.openclaw.ai `tools/skill-workshop` 299,347B / sha256 7f03f3cb5312 + `tools/skill-workshop/personal-library` 228,245B / 3dd52ee43d3c + `tools/self-learning` 258,949B / d96812665598，2026-11-13 r723C 本轮实拉；逐串命中 `Learned skills are procedures, not memory` / `saves the previous version first` / `64 transcript events and 32 KiB` / `shrunk without changing its rules`）
+
+- **学习产物按"谁该读它"三分归属，别全塞进技能**：`Learned skills are procedures, not memory`——技能只装"用户会重复做的那套方法"；**关于用户或世界的事实**归 memory；**某个代码库的约定、构建命令、架构**归该仓库的 docs 或 AGENTS.md，"where every agent working there reads it"。判据：**落笔前先问读者是谁**——一个仓库的知识写进公约文件，事实上记忆，只有可复用方法才配进技能；把三类混进一个 SKILL.md，等于让每个会话都背着别人的仓库知识跑。
+- **修补发生在被误导的那一轮，不攒着**：当用到的已学技能"错了或不完整"，就在**同一轮**里 view 技能、patch 那个误导步骤；重大多步工作做完后立刻保存跑通的流程（有覆盖同类任务的技能就补进去，没有才新建）。判据：**误导发生的那一刻是修补成本最低的时刻**——隔几轮再回头，只剩一句"当时好像不太对"，改不出具体那一步。
+- **即时生效，但先存旧版、留撤销**：`Every change applies immediately, saves the previous version first, and can be undone`；同时技能快照在会话启动时固定——**改动只对新会话生效**，正在跑的会话仍用启动时那份。判据：**"立刻生效"和"可回退"必须同时成立**——只生效不可退是赌博，只可退不生效是自欺；另外别指望改完当前会话就变聪明。
+- **后台学习审查有硬预算，塞不下就停，不猜**：review 只读最近一段 excerpt（`bounded to 64 transcript events and 32 KiB`），大工具结果可被显式省略通告替代且 `missing outcomes must not be inferred`；必需上下文边界放不进预算时**不发起模型调用直接停**；发起者与模型在 20,000 events / 8 MiB 窗口内另查，找不到就报告"输入在窗口外"而不是猜是谁发起的。运行约束：16,384 token 上下文、最多 2,048 输出 token、低推理、两分钟内。判据：**审查的价值在于"敢说没看见"**——预算不够还硬生成一条"经验"，产出的就是编造。
+- **新鲜度靠两条自动治理，不靠人工回忆**：`skills nobody uses for 30 days are archived`（30 天未用的已学技能归档）；`once a day, one oversized learned skill is shrunk without changing its rules`（每天缩一个超长技能，**只减体量不改规则**）。判据：**技能库的腐烂是静默的**——不做归档与瘦身，库只会越写越长、越读越慢，最后没人敢动；注意减肥不许顺手改规则，那是两件事。
+
+- **提升层**：可复用 Skill（写法与治理）/ 工作流（学习时机与审查预算）。
+
+## r726B · 个人技能库的四条边界：两个工具不混用 · 支撑文件只按需整读 · 没有草稿只有署名回合 · 共享≠转移所有权（来源：docs.openclaw.ai `tools/skill-workshop/personal-library` 228,245B / sha256 3dd52ee43d3c，2026-11-14 r726B 本轮实拉；逐串命中 `separate from the Workshop skill_workshop tool` / `Use read with artifact_path` / `no pending-draft action` / `requires a current, authenticated human turn`）
+
+- **个人技能库与工作坊是两个工具、两套权限，别混用**：个人技能走 `skill_library`，学习型技能走 `skill_workshop`；在共享 Gateway 或非管理员身份下，`skill_library` 是**唯一**可用的创作工具（原文 `separate from the Workshop skill_workshop tool`）；单档 Gateway 的管理员才额外保留 `skill_workshop`，所以目标是个人库时要**明确说**"建到个人库"。工具策略按 `group:agents` 管控，和其它代理类工具一样受同一套开关约束。→ 判据：**先确认"这条技能该落在哪个库"，再选工具**；选错工具写出来的东西不在你以为的位置。
+- **支撑文件按需整读，绝不返回半截或 base64**：读单个 support file 用 `read` + `artifact_path`（默认 `SKILL.md`）；二进制或超大工件会给出**显式省略**并指向 My skills 或 CLI，原文 `they are never returned as partial instructions or a base64 dump`。→ 判据：**"读不到全文"要报读不到，不能给片段让人以为读到了**；半截说明比没有说明更危险，因为下游会照它执行。
+- **个人创作没有"待发布草稿"这个状态**：原文 `Personal authoring has no pending-draft action: unsolicited improvements are suggestions, not publications`；个人变更必须由**当前已认证的人类回合**发起——自主评审、cron 任务、子代理运行都**不会**获得新的个人创作权限。→ 判据：**"顺手改好了"只是建议**；没有人类回合授权就发布，等于绕过审批链。
+- **换人插话要补一条署名消息，共享不等于转移所有权**：若另一个人 steer 了正在进行的创作回合，必须在发布前发一条**新的、带署名**的消息（原文 `send a fresh attributed message before publishing`）；共享只让技能对团队**可用**，把管理所有权转给团队**只有管理员能做**。→ 判据：**"谁能用"和"谁拥有"是两件事**；把共享当转让，会让团队里任何人都能改掉别人的技能。
+
+- **提升层**：工具（两个创作工具与读取边界）/ 工作流（人工授权回合与换人署名）/ 可复用 Skill（共享与所有权的分离）。
+
+## r727B · 安装准入的四条工程事实：策略协议是 JSON 进出 · 审批提示自己也有输出预算 · 发现靠 watch+快照 · 凭证按缺失才注入（来源：docs.openclaw.ai `tools/skills-config` 307,546B / b1988c708535 + `tools/skills` 385,253B / 55ef38f0e430，2026-11-15 r727B 本轮实拉）
+
+- **安装准入是一个可执行的本地策略，不是一个配置开关**：`security.installPolicy` 在源材料已暂存、安装/更新继续之前运行受信命令；命令收 **stdin 一个 JSON**（`protocolVersion:1`、`targetType`、`targetName`、`sourcePath`、`sourcePathKind`、`source`、`origin`、`request`），必须回 **stdout 一个 JSON**（`decision: allow|warn|block`，warn/block 必须带非空 `reason`，可带 `findings[]`）。→ 判据：策略命令必须是**直接普通文件**（可信属主、受限权限、父目录可验证），符号链接与不安全路径直接拒绝；不带 shell 执行。
+- **阻断判据是「任一项不成立就阻断」，不是「看最后一行」**：`block`、非零退出、超时、非法 JSON、非对象响应、协议版本/decision 缺失或非法、warn/block 的 reason 缺失或为空——**每一条都阻断安装**。策略「启用但不可用」时安装同样被阻断（不 fail-open）；批量更新**按目标逐个判定**，一个目标被 block 只失败该目标，不禁用策略、也不跳过后续目标。`--force` **不能**批准策略 warning。
+- **审批提示自己也有输出预算，超了就整条阻断**：`reason` 与单条 finding 文本 ≤ **1,000 字符**；最多保留 **100 条** normalized findings；**warn 且有效 findings >100** 直接阻断且不可确认（allow/block 保留前 100 条）；整体渲染（标题+目标+脱敏理由+findings+恢复指引）超过 **4,000 字符**聚合上限也阻断，**不呈现半截审阅**。→ 判据：审批界面宁可「整条不给看」，也不给「看一半就点同意」；交互式确认要求操作者**手打目标名**。
+- **技能发现靠 watch + 快照，生效在下一次 agent turn**：`skills.load.watch` 默认开（含分组根下的嵌套文件），外加**每 30 分钟一次安全重扫**兜住漏掉的事件；显式技能变更、相关配置变更、Gateway 启动都会请求**立即重扫**；**现有会话不热替换，而是在下一次 agent turn 用新快照**。`extraDirs` 是最低优先级（低于 bundled 与 plugin）；`allowSymlinkTargets` 只列窄的可信目标目录，不要指向 `~` 或整个 projects 目录。
+- **凭证按「进程里还没有」才注入**：`skills.entries.<key>.env` 只在同名变量未设置时注入；`apiKey` 支持 `SecretRef { source:"env", provider:"default", id:"VAR_NAME" }`；`entries` 的 key 默认取技能名，技能声明 `metadata.openclaw.skillKey` 时改用该 key（含连字符要加引号）。→ 判据：环境里已有的值不被覆盖，避免「配置悄悄盖掉运行时真值」。
+- **提升层**：工具（安装准入协议 / 快照生效时机 / 凭证注入）/ 工作流（审批输出预算 / 逐目标批量判定）/ 可复用 Skill（技能安装治理清单）
+
+## r729C · 技能生效与审查的五条判据：自动化三档 · 结论带版本坐标 · 坏技能逐个隔离 · 显式引用上限 8 · 审查绑定 revision（来源：docs.openclaw.ai `releases/2026.8.1/skills` 256,882B / 595569dafa03 + `tools/skills-config` 307,546B / b1988c708535，2026-11-09 r729C 本轮独立实拉）
+
+- **★自动学习是三档语义，不是开关**：`off` 关掉自动修补、未用清理与瘦身；`propose` 照跑后台复查但只产出待审草稿（`/learn drafts`），不归档不瘦身；`auto` 才能直接创建/更新 **Workshop-owned** 的技能，并做「同轮修补」或定向补丁。三条边界必须一起记：①**用户主动创建、`/learn`、手动学习会话在三种模式下都可用**——关自动 ≠ 关掉学习能力；②自己写的与他人共享的技能**所有权不变**，自动学习只能提建议，不能改写或删除；③**新装默认 `auto`，升级保留既有选择**——自动化等级是用户选择，不是每次升级重刷的默认值。
+- **★「改完什么时候生效」是会随版本变的结论，必须带版本坐标**：旧结论是「改动只对新会话生效、当前会话仍用启动快照」；`v2026.8.1` 起 canonical 与 managed-worktree 技能的编辑在**持久 Gateway 会话的下一轮**即可用（`Refresh edited skills in persistent Gateway sessions`），并且「技能指令**整份**读出，不再因为读窗口被拒」。同时该版本明确：**正在进行的这轮对话仍用它加载的那一版，下一轮才换新**。→ 判据：写这类"生效时机"结论必须附版本/日期，否则半年后就变成错误知识。另一版本级事实：配置键也已搬家（workshop 设置从 `skills.workshop` 迁到 `plugins.entries.skill-workshop.config`，`doctor --fix` 迁移、`openclaw update` 顺带跑），**旧键写在新版不生效**。
+- **★坏技能逐个隔离，不拖累整本目录**：`malformed metadata` / 不可读文件 / 指令超大 / 被遮蔽的同名副本，都**按出问题的那个技能单独报错**，其余有效技能继续加载；缺 frontmatter 闭合分隔符要告警，超长 description 报**字节级**错误（不是笼统的"格式错"）。→ 判据：**技能库的第一需求是"坏一个不影响其余"**——加载器整库失败会让一条写坏的技能锁死全部能力。模型可见目录可被压缩，但 `openclaw skills check` 才是**完整清单**，盘库时以它为准。
+- **★显式引用有条数与边界**：聊天与 agent 入口里可一次点名**最多 8 个** `$skill-name`（含被隐藏、不参与模型自动选择的技能）；picker 只把引用加进草稿**不发送**；Code Mode 只能在**既有沙箱与 allowlist 之内**列读技能。→ 判据：**「能显式点名」不等于「能绕过可见性/权限」**——显式引用解决的是选择精度，不是授权。
+- **★审查决定绑定到「你审过的那一版」，且注入发现硬阻断**：Workshop 里每个 apply/reject/quarantine 决定都绑定**确切的 proposal revision**，提案一变就**重新排队复审**；critical 级 prompt-injection 发现**直接阻止 apply**；apply 中断可安全恢复且**不覆盖别处已改的目标**；远端 Gateway 是变更权威；已应用 revision 按技能分组、最新在前，**diff 不完整要显式标 truncated**。→ 判据：**审的是版本不是意图**——没有 revision 绑定的"我审过了"，在同名提案被替换后等于没审。
+- **提升层**：可复用 Skill（生效时机与审查绑定）/ 工作流（自动化档位与所有权边界）/ 工具（逐技能隔离与完整清单入口）
+
+## r730C · 运维技能的投放面与命令调用面：系统代理定投递 · lint 1 不是失败 · 命令必须整条独立 · 剥离是最小删除 · 只有模型选择持久（来源：docs.openclaw.ai `tools/custodian-skills` 241,174B / sha256 2116d87f274f + `tools/slash-commands` 370,153B / 93381dccfcdd + `tools/creating-skills` 275,259B / 2a631a85d70c，2026-11-09 r730C 本轮独立实拉；逐串命中 `no agent receives the library` / `Lint exit code 1 means findings, not a failed diagnostic command` / `Must be sent as the only content in the message` / `removal leaves the remaining text's spacing and line endings intact` / `Model selection is the exception`）
+
+- **★运维技能（Custodian）按「系统代理」定投递，没定就是零投递**：这类 playbook 随发布版本走、装在 bundled 优先级层，但**只投给 `agents.defaults.systemAgent.agentId` 解析出的那个 agent**。解析链是：该设置 → 保留的 legacy 默认所有者 → 唯一配置的 agent → 无显式 roster 时的 legacy main；**若配了多个 agent 却既无 system agent 也无 legacy owner，则没有任何 agent 收到这套库**。对其余 agent，它在技能发现、快照、斜杠命令目录、沙箱同步、面向模型的 skills prompt 里**全部不存在**。→ 判据：**内部运维手册是发行物不是用户资产**；要定制就写进该 agent 的 workspace（优先级高于 bundled），别改发布包。
+- **★`lint` 退出码 1 是「有发现」不是「命令失败」，而普通 `doctor` 不是只读**：原文 `Lint exit code 1 means findings, not a failed diagnostic command`——读到报告后应继续跑其余检查，不要因为退出码 1 就中断整轮。另一条更贵的坑：普通 `doctor`（**包括 `--non-interactive`**）会复制旧配置、迁移状态，**不能当只读替代**；只读诊断排除的是 config/service 修复与 state 迁移，**不排除**附带的日志与缓存记账。→ 判据：**跑诊断前先问「这条命令会不会顺手改状态」**，把「只读」写成命令级结论而不是印象。
+- **★斜杠命令必须整条独立，句中出现的不是命令**：命令是「整条消息只包含 `/...`」才由 Gateway 处理（`Must be sent as the only content in the message`）；`How does /queue work?` 这类普通散文原样进模型；`!` 宿主命令要落在命令文本**起始**（群 mention 之后），且仍要命令授权与 elevated 权限；`hello ! poll` 与 Markdown 图片 `![diagram](image.png)` 都还是普通聊天。→ 判据：**给技能写触发词要按「独立消息」设计**，指望句中出现就触发，是把文档承诺写成了不存在的机制。
+- **★内联指令的剥离是「最小删除」，不是重写消息**：只移除被识别的指令、它的参数与紧邻分隔符（独占一行时连同该行行尾）；**剩余文本的空格、换行、代码缩进原样保留**；没识别到指令的文本一字不动；**追加的 prompt context 不被扫描、也不会被当指令剥掉**；写错的模式（如 `/queue backlog`）仍会报错而不是被静默吞掉。指令独占整条消息时会持久化会话设置并回执，命令与回执都作为 user/assistant 消息留在历史。→ 判据：**「剥指令」不能顺手改格式**——缩进被吃掉，代码块就废了。
+- **只有模型选择是持久化例外，其余按「单条 vs 会话」分账**：文本里夹带的指令只是内联提示、**不改会话设置**；唯一例外是授权用户的内联 `/model` 或配置的 `/<alias>` **会持久会话选择**，owner/admin 的 `-a` / `-g` 还会请求更新所选默认。反方向也有例外：`/exec security=... ask=...` **只作用于当前那条消息**、永不影响后续轮次（要会话级就用 session permission modes），而 `/exec host=... node=...` 仍持久落点。未授权发送者的指令**按普通文本处理**；设了 `commands.allowFrom` 它就是唯一白名单。→ 判据：**「指令文本」不构成权限证明**，授权判定必须在执行侧再算一次。
+
+- **提升层**：可复用 Skill（运维技能投放面与命令调用契约）/ 工作流（诊断只读性与剥离最小性）/ 工具（持久化边界与授权校验）。
+
+## 技能质量评测四条：快照对照 · 先跑再写断言 · 证据与盲评 · 断言模式诊断（来源：Agent Skills 官方《Evaluating skill output quality》`agentskills.io/skill-creation/evaluating-skills`，2026-11-18 实拉，250,184 B / hash `c9b082b4d775`）
+
+- **（r941B-1）对照组必须是一份"改前快照"，不是"当前版本"**：原文的操作是 `cp -r <skill-path> <workspace>/skill-snapshot/`，把 **baseline 指向快照**，产出存 `old_skill/outputs/` 而不是 `without_skill/`。→ 判据：**边改边比 = 拿改后的自己当对照组**；不先冻结一份旧版，后面所有"提升"都可能是改动的回声。**提升层**：工作流（评测设计）。
+- **（r941B-2）断言要在看到第一轮输出之后再写，且只写"可判"的**：原文理由很直白——"**you often don't know what 'good' looks like until the skill has run**"；好断言 = 可程序验证（输出是合法 JSON）、可观察（柱状图有轴标签）、可计数（至少 3 条建议）；坏断言 = "输出很好"（无法评分）与"必须出现某句原话"（正确但换措辞就判失败）。**不适合断言的（文风、视觉、手感）交给人工评审，不要硬凑成 pass/fail**。→ 判据：**先写断言＝先入为主地定义了好**，容易把技能优化成"通过断言"而不是"解决任务"。**提升层**：可复用 Skill（评测用例设计）。
+- **（r941B-3）PASS 必须带证据；整体质量用盲评补断言判不到的部分**：评分要"quote or reference the output, not just state an opinion"，并且**不给"benefit of the doubt"**——标题写着 Summary 但只有一句空话就是 FAIL（"the label is there but the substance isn't"）；机械项（合法 JSON / 行数 / 文件尺寸）**用脚本判，比模型判可靠且可跨轮复用**；两版比较用 **blind comparison**：不告诉评审哪个版本是新的，让它按自己的 rubric 打组织、格式、可用性、完成度。→ 判据：**断言覆盖"你想到要查的"，盲评覆盖"你没想到但读者能感觉到的"**。**提升层**：模型（评分口径）。
+- **（r941B-4）看聚合前先做断言模式诊断：永远通过的要删、永远失败的要修、只在有技能时通过的才是价值、跨次不稳是歧义**：①**两配置都恒过的断言不提供信息**，只会抬高 with-skill 通过率 → 删或换；②**两配置都恒失**说明断言坏了 / 用例太难 / 查错了东西 → 先修再用；③**只有 with-skill 通过**的断言就是技能的真实增量，要回头看清"是哪条指令或脚本起了作用"；④同一用例时过时不过（高 stddev）**可能是指令歧义**，补例子比调参有用。另有一条尺度提醒：**2–3 个用例、每个只跑一次时，别看标准差**，只看原始通过数与 delta。→ 判据：**delta = 技能买到的通过率 vs 付出的时间/token**（"+13 秒换 +50 个百分点"通常值，"token 翻倍换 2 个百分点"通常不值）。**提升层**：工作流（结果解读）。
+
+## r956C · 插件作者五条：装原生 UI 就是装连接权限 · 操作数不等于工具数 · 错误回执有界且不带内部结构 · 大契约只走类型面 · 本地恢复存储必须绑账号与身份（来源：OpenClaw 官方《Feature plugins》`docs.openclaw.ai/plugins/feature-plugins.md` 49,225 B / `b058cc21a767`、《Code Mode output》`/tools/code-mode/output.md` 21,659 B / `35328f1072b9`，2026-11-19 实拉）
+
+- **（r956C-1）装原生插件 UI = 把该连接的操作权限交给它；"关 UI"不等于"关能力"**：原生 UI 在 **Control UI origin 里跑受信 JS**，`host.request` **可调该连接 scope 允许的任何方法（管理员连接就含管理方法）**——所以只能装信任作者的插件；需要隔离的内容应改用**沙箱化 dashboard widget 或 MCP App**；原生资产要求**同一 origin**（另托管的 UI 连另一 Gateway 加载不了，并会说明该开哪个 Control UI），且**必须 HTTPS 或浏览器信任的 loopback 地址**（LAN 明文 HTTP 能配对用 dashboard，但**发不了安全 cookie**）。opt-out（`gateway.controlUi.experimental.customPlugins: false`）**只阻止新的原生 UI 加载并移除其视图，不卸载插件、不禁用后端操作/工具/服务**；已跑过的 JS 要**重载标签页**才清；**内置 UI（含 Workboard）即使 opt-out 仍可用**，因为内置判定看**加载插件的 origin，不看名字或 manifest 声明**。→ 判据：**"我关了界面"不是一条安全结论**；要收能力得收插件本身。**提升层**：可复用 Skill/工作流。
+- **（r956C-2）"定义一次、多面消费"：操作数与工具数必须能分开**：`defineFeatureContract` 用 TypeBox 声明具名 query/action，`defineFeaturePlugin` 实现并注册到既有 session action 通道；**query 要 `operator.read`、action 要 `operator.write`**；**只有带 `tool` 声明的操作才注册成 agent 工具**——所以一个自定义 UI 可以用几十个 typed session action 而**完全不暴露给模型**。契约**不设操作数/工具数/事件类型上限**，但 ID、schema、有界 JSON、授权检查照旧生效。诊断阈值：**注册或嵌入回合的工具准备超 5 秒、单会话有效工具目录超 64 个**会记**建议性警告**（**是诊断阈值不是容量上限**，且警告按 session+catalog 去重；Code Mode 与延迟发现可以让模型看到的定义少于目录实际数量）。→ 判据：**能给 UI 的能力不等于能给模型的能力**——两条授权面要能独立开关。**提升层**：工具/可复用 Skill。
+- **（r956C-3）错误回执要"有界 + 不带内部结构"**：session action 抛错统一返回 `ok: false` + `OPERATION_FAILED` + 错误消息（或 stringify 后的抛出值），**限 2,000 UTF-16 code unit，且不切断代理对**；空消息用固定串 `Feature operation failed`；校验失败保留 `INVALID_INPUT` / `INVALID_OUTPUT`；**stack、cause 与其他错误字段一律不返回**；工具与命令保留各自原有错误处理，Gateway 仍会**掩掉直接注册的 session action 的未捕获错误**。→ 判据：**对外错误 = 码 + 可读消息 + 长度上限**；把内部栈当"帮助信息"发出去是泄题。**提升层**：工具/可复用 Skill。
+- **（r956C-4）大契约只走"类型面"，浏览器包只带路由描述符**：契约大时浏览器只用一个小 descriptor（`pluginId` + 每个操作的 `kind`）并以 `satisfies FeatureClientContract` 收口，**canonical 契约只作为 type 导入**；**schema 验证与授权仍在后端**，descriptor **只提供路由与 query-watch 元数据**。数据变化：在契约里声明事件、**服务启动后**再 emit；客户端用 `feature.on(...)` 或 `feature.watch(query, input, options)`——**watch 首次取新快照、命名事件后刷新、重连后刷新**，**必须给 `onChange` 与 `onError`**，返回 disposer，**在新的刷新或视图销毁后拒绝陈旧结果，且不轮询**。→ 判据：**"类型共享"不是"代码共享"**——把大 schema 挡在浏览器包外，别让 UI 体积换一致性。**提升层**：工具/可复用 Skill。
+- **（r956C-5）本地恢复存储必须绑"账号 + agent + session"，读不到不代表没操作**：`recoveryStorage` v1 只有 `getItem` / `setItem` / `removeItem` / `assertCurrent`，**在 Gateway 解析出已认证恢复 owner 之前是 absent/null**；key 必须**自带 agent 与 session 身份**；**存储错误会抛**，且**一次读不到并不能证明此前没有操作**；句柄在**账号、连接、插件激活或视图变化**时失效；**凭据替换、被拒、忘记账号会退役其数据**——所以要**重连、取新句柄、重新授权服务端资源**之后再恢复私有内容；硬禁：**绝不回退到账号无关的浏览器存储 key**。另一条同源的判据：**过滤/不完整列表里缺行不能证明会话被删**（待删条目会在分页元数据更新前先隐藏）。→ 判据：**"本地暂存"必须绑身份**，否则跨账号串数据、跨会话串草稿。**提升层**：可复用 Skill/工具。
+
+## r963A2 · 能力包契约六条：前置条件写进元数据 · 三个名字三种身份 · 返回值按 surface 定 · 回复只在特定触发点 · 追加要在 settle 之前 · 上下文只读（来源：OpenClaw 官方《Writing hooks》`docs.openclaw.ai/automation/hooks/writing-hooks` 11,109 B / `0f987b6e3443`，2026-11-19 实拉）
+
+- **（r963A2-1）把"我能不能跑"写进元数据，运行时就不必猜**：`metadata.openclaw` 的前置条件各管一段——**`requires.bins` 要求每个命名可执行都在 `PATH`**；**`requires.anyBins` 只要有任一在 `PATH`**；**`requires.env` 要求每个命名变量有非空进程值或 per-hook `env` 值**；**`requires.config` 要求每条点路径为真值**；**`os` 限定 Node 平台名（`darwin`/`linux`/`win32`）**。边界：**`always` 只绕过二进制、环境与配置要求，不绕过 OS 与启用策略**；**`install` 只是信息性描述（`kind` 为 `bundled`/`npm`/`git`），既不装依赖，也不让 CLI 接受 Git 规格**。→ 判据：**能力包要自带自检清单**；把依赖写成说明文字，等于把失败推迟到用户第一次调用。**提升层**：可复用 Skill/工具。
+- **（r963A2-2）一个能力包有三个名字，别混：展示名、配置键、导出名**：**`events` 是事件键数组，至少一个才会注册 handler**；**`export` 指定函数导出名，默认 `default`**；**`hookKey` 是配置条目的键，默认取 hook 名，但发现阶段的冲突仍按 hook 名判**；`name` 默认取目录名，要唯一且稳定，`description` 会出现在报告里。→ 判据：**改名要三处一起看**；只改目录名会让配置键与发现名错位。**提升层**：可复用 Skill。
+- **（r963A2-3）返回值有没有效力，取决于你选的是哪套 surface**：internal hook 的 handler 导出函数**返回 `void` 或 `Promise<void>`，返回值不阻塞、不取消、不改写该操作**；**要控制正常 agent 回复或发送取消，必须换对应的 typed plugin hook**。→ 判据：**"我写了逻辑"和"逻辑生效"是两件事**；写错 surface 会得到一个永远不生效的处理器。**提升层**：工具/可复用 Skill。
+- **（r963A2-4）"发消息"是 producer 专属能力，只有少数触发点真的会回复**：**`/new` 与 `/reset` 的聊天命令处理**会 await handler、**用空行拼接字符串、尝试回复原频道/原收件人并保留 account 与 thread 上下文**；**通过 RPC 触发 `command:new`/`command:reset` 的 Gateway 会话重置/创建**只跑 handler、**消息不会作为聊天回复路由**；**`session:compact:before`/`after`** 转发给调用方的 compaction-notice 回调，**由回调负责投递**；**其余核心事件（含 `/stop`、自动 reset、消息事件、bootstrap、patch、Gateway 生命周期）一律当回复忽略**。另有失败面：**缺收件人、路由不支持、发送策略或投递失败都可能让回复发不出去**。→ 判据：**能力包若承诺"会通知用户"，必须写明只在哪些触发点有效**。**提升层**：工作流。
+- **（r963A2-5）追加消息必须在 handler 的 promise settle 之前，detached 之后 push 会错过投递步骤**：原文明确：**要在 handler 的 promise 结束前 append messages；detached 的工作之后再 push，可能赶不上 producer 的投递环节**。→ 判据：**"先返回再异步补一句"在投递型通道上不可靠**；要发就同步发完。**提升层**：工作流/工具。
+- **（r963A2-6）事件上下文是观察，不是实时状态编辑 API；唯一例外是 bootstrap 文件**：**`context` 字段随 producer 而变，`cfg` 并非每个事件都有**；**patch 事件携带的是克隆快照**；**唯一显式可变的例外是 `agent:bootstrap` 的 `context.bootstrapFiles`**。另一半：**把 hook 放进工作区既不构成 agent 沙箱，也不保证 Gateway 会加载该工作区的 hooks**；**2026 年 7 月前的 `metadata.clawdbot` 格式已不再读取**——迁移要把该块改名为 `openclaw` 并保留事件列表，**若已存在 `openclaw` 块则保留其值、只并入仍需要的旧字段，系统不会替你重写文件，旧块里的声明与依赖一律被忽略**。→ 判据：**改上下文和改快照是两回事**；对克隆快照的修改不会回流。**提升层**：可复用 Skill。
+
+## r966B · Hook 选择六条：开总开关不等于放开发现 · 命名条目即白名单 · workspace 必须显式开启 · 五源同名按优先级覆盖 · pack 根只读声明路径不递归 · 处理器不得越出目录且改文件须重启（来源：OpenClaw 官方《Hook configuration and discovery》`docs.openclaw.ai/automation/hooks/configuration` 7,886 B / `c0178c39a9d6`，2026-11-19 实拉）
+
+- **（r966B-1）要可预测的选择就点名启用，别开总开关做宽发现**：原文明说 **"为了可预测的选择，启用具名 hook，而不是打开宽泛发现"**；`hooks.internal.enabled: false` 表示内部 hook 全关；**既没有总开关、也没有启用条目、额外目录或已跟踪安装时，Gateway 直接跳过目录 hook 加载**；**有具名条目、总开关省略或为 true 时，启用的名字构成 allowlist——总开关置 true 并不会拓宽它**；**总开关为 true 且没有具名条目或具名安装时，才是开放式发现**。→ 判据：**"全部打开"与"打开指定的几个"是两种模式，别以为开了总开关就只开你要的**。**提升层**：工具/工作流。
+- **（r966B-2）workspace 里的 hook 即使处于开放式发现，也必须逐条 `enabled: true`**：**workspace hooks 永远需要 `entries.<name>.enabled: true`，即使已经开了开放式发现**；其他文件 hook 可以用名字或 `hookKey` 选中，但**设置要读在 `hookKey` 下**，CLI 会解析名字并写好正确的键；**加上第一个具名条目可能会收窄原本宽泛的选择——改之前先看现有 hook**。→ 判据：**同名不同键的坑在"选中"和"配置"两处**；名字对了键错了，配置读不到。**提升层**：工具/工作流。
+- **（r966B-3）按名字合并的五源发现，优先级高的能替换低优先级的同名 hook**：目录发现按**名字**合并：**Bundled（随 OpenClaw 发布）→ Plugin（活跃插件声明的目录，可替换 bundled 名）→ Managed（`~/.openclaw/hooks/`，可替换 bundled 与 plugin 名）→ Extra directories（`hooks.internal.load.extraDirs`，策略同 managed；**后面的 extra 目录胜前面的**，managed 目录胜 extra 目录）→ Workspace（`<workspace>/hooks/`，**只能新增名字，不能替换 bundled/plugin/managed 名**，且需显式 opt-in）**。→ 判据：**"我装了新的"不等于"新的生效"**；先确认它落在了哪一层。**提升层**：工具/模型。
+- **（r966B-4）extra 目录可以是 pack 根、单 hook 根或集合目录，三种语义完全不同**：**Bundled / Managed / Workspace / Plugin 都是集合目录：发现只看它们的直接子项**，找 hook 或声明了 `openclaw.hooks` 的 `package.json` 包；**每个 `extraDirs` 路径则可以是 pack 根、单 hook 根或集合目录**——**pack 根只加载它声明的 hook 路径（含 `./hooks/my-hook` 这类嵌套路径）**，**每个路径必须直接指向一个 hook，发现不会递归进另一个 pack 或集合**；**识别为 pack 但没有有效 hook 时保持为空，不会去扫描未列出的子项**；**单 hook 根只加载它自己的 `HOOK.md` 与处理器**；**只有普通的集合根才做直接子项扫描**。另外：**任何 extra 路径都会把 hook 名字的选择面扩大到超出具名条目**，所以**只加可信目录**。→ 判据：**想装一个就指到那一个目录**；指到库根等于把整库都纳入选择面。**提升层**：工具/模型。
+- **（r966B-5）总开关不校验自定义处理器字段，`env` 满足资格检查但不改进程环境**：**每个 hook 条目接受任意的处理器自定义字段**；**核心只把 `enabled` 当布尔、把 `env` 当字符串到字符串的映射，不校验自定义处理器选项**；**每个 hook 的 `env` 满足资格检查，但不会改写 `process.env`**——**带配置的事件里，处理器可从 `event.context.cfg?.hooks?.internal?.entries?.["my-hook"]?.env` 读取它**，**其他事件不保证有 `cfg` 字段**；**不要把整个配置对象打进日志，也不要在示例里放秘密**。→ 判据：**"配置里能写"不等于"运行时能读到/生效"**。**提升层**：工具/模型。
+- **（r966B-6）处理器文件必须留在自己的 hook 目录内，符号链接越界被拒；改 hook 文件不会被监听**：**处理器文件必须留在其 hook 目录内，包与插件 hook 路径必须留在其包根内**；**越出这些边界的符号链接会被拒绝**；**hook 配置与选中 workspace 的变化会以 `hybrid` 模式重载发现**（含新 hook-pack 安装或链接写入的配置）；**hook 文件与元数据不被监视——编辑它们或更新已有 hook 代码后要重启，然后验证处理器的真实副作用**；退役的 `hooks.internal.handlers` 会配置校验失败，**`doctor --fix` 只移除旧注册、不创建可执行文件**，对仅遗留 `hooks.internal.enabled: true` 的配置还会去掉该标志以避免宽发现（具名条目、非空 extra 目录与显式 `enabled: false` 会保留）。→ 判据：**热重载只管配置，不管代码**；改完代码不重启就宣称生效，是最常见的假成功。**提升层**：工具/工作流。
+
+## r967B2 · 能力声明六条：contracts 只放静态归属 · 装机 ID≠执行器 ID · 已装插件策略须声明才可注册 · 运行能力声明不是授权 · provider 逐个声明否则忽略 · 提取器完整性元数据只报已知事实（来源：OpenClaw 官方《Manifest capability fields》`docs.openclaw.ai/plugins/manifest/capabilities` 31,785 B / `ff1bc00e79ef`，2026-11-19 实拉）
+
+- **（r967B2-1）`contracts` 只放"无需导入运行时就能读到"的静态归属；运行期注册必须与声明对上，工具发现靠它只加载相应运行时**：**`contracts` 只用于 OpenClaw 在不导入插件运行时就能读取的静态能力归属元数据**；**运行时的 `api.registerTool(...)` 注册必须与 `contracts.tools` 匹配**；**工具发现用这个列表只加载能够拥有所请求工具的那些插件运行时**。→ 判据：**声明是索引，不是权限**；不声明就注册，等于让发现层看不见、让校验层不认。**提升层**：工具/模型。
+- **（r967B2-2）执行器归属与插件安装 ID 是两码事；bundled 执行器在插件全局禁用或别名单下仍可用，但显式 deny 仍能拦**：**`contracts.codeModeExecutors` 声明插件通过其 `code-mode-executor-api` 公共产物提供的执行器**；**目前插件实现 `quickjs`，另一个可选的 `node` 由核心拥有**；**插件的安装 ID 与这个执行器 ID 是分开的**；**选择 QuickJS 只加载它被准入的 owner**；**被选中的 bundled 执行器在插件被全局禁用、或别名单点了别的插件时仍然可用，保留其原先核心运行时的可用性**；**显式的 owner deny 或禁用条目仍会阻止选择，外部执行器则完全走插件策略**；**该产物导出 `codeModeExecutor`，不注册模型工具、也不替换宿主工具授权**。→ 判据：**"谁实现的"与"装的是哪个包"要分开记**；混为一谈会在禁用某个包时误杀核心能力。**提升层**：工具/模型。
+- **（r967B2-3）已安装插件要用宿主信任的预检策略层，必须逐条声明并显式启用；未声明的 ID 在注册前就被拒**：**需要宿主信任的 pre-tool 策略层的已安装插件，必须在 `contracts.trustedToolPolicies` 里声明每个要注册的本地 id，并被显式启用**；**bundled 插件沿用既有可信路径，但已安装插件若声明缺失会在注册前被拒绝**；**策略 id 按注册插件作用域——两个插件可以都声明并注册 `workflow-budget`，但同一个插件不能把同一个本地 id 注册两次**；相关的中间件路径：**旧的 `contracts.embeddedExtensionFactories` 家族已移除，工具结果变换改为声明 `contracts.agentToolResultMiddleware` 并用 `api.registerAgentToolResultMiddleware(...)` 注册**，**已安装插件只有在显式启用、且只对声明过的运行时才能用同一中间件接口**。→ 判据：**同名不冲突的前提是"作用域绑定到插件"**；全局命名空间才是冲突源。**提升层**：工具/模型。
+- **（r967B2-4）命令请求 `subagents` 必须同时声明且 `requireAuth: true`；这类声明只是安装评审元数据，不是工具或操作授权**：**请求 `runtimeCapabilities: ["subagents"]` 的命令，还必须声明 `contracts.commandRuntimeCapabilities: ["subagents"]` 并设 `requireAuth: true`**；原文明确**这个声明是安装评审元数据，不是工具或操作授权**；**宿主只为当前符合条件的调用授予可选 facade**；**同时请求 `subagents` 与 `scheduledTurns` 的，还要声明 `contracts.sessionScheduledTurns: ["requester-command"]`**，并在注册前**探测 `api.runtime.capabilities` 是否有 `command-scheduled-turns-v1`——没有该能力的主机会拒绝注册**；**同时宣告 `command-scheduled-turns-restart-v1` 的主机会在同一插件代码再次加载时保留已接受的排期（含同构建的核心 bundled 插件），每个已接受排期以 `survivesRestart` 报告这一点**。→ 判据：**"声明了能力"与"被授予能力"是两步**；把前者当后者，会写出在别的宿主上必然失败的插件。**提升层**：工具/工作流。
+- **（r967B2-5）各类 provider 必须逐 id 声明，否则钩子被忽略；核心保留 `filesystem`，配置引用只自动启用 bundled owner**：**实现 `resolveExternalAuthProfiles` 的 provider 插件应声明 `contracts.externalAuthProviders`——未声明的外部鉴权钩子会被忽略**；**同时实现 `resolveUsageAuth` 与 `fetchUsageSnapshot` 的，要逐个声明自动发现的 provider id；用量发现先读该 contract 再加载运行时代码，然后只加载声明过的 owner 并校验两个钩子**；**embedding provider 必须为每个 `api.registerEmbeddingProvider(...)` 声明 `contracts.embeddingProviders`（同一通用 contract 服务可复用向量生成与记忆检索，旧的 `memoryEmbeddingProviders` 键不再接受）**；**storage provider 必须逐个声明，核心保留 `filesystem`；`storage.locations` 里的配置引用会通过该声明自动启用 bundled owner，显式禁用与 deny 规则仍然生效；外部 provider 需要显式启用插件**；**worker provider 必须声明每个 `api.registerWorkerProvider(...)` 的 id，且注册要求 `resolveAllocation`/`provision`/`inspect`/`destroy`**——**分配解析器返回精确的操作清理句柄与显式的共享宿主事实，但不创建也不准备机器**；**核心在调用 `provision` 之前先持久化意图**；**同一 operation id 的重复调用必须采纳同一 lease、不改变已选模式**。→ 判据：**"能用"的前提是"被声明并被允许"**；漏声明的 provider 不是降级，是根本不出现。**提升层**：工具/模型。
+- **（r967B2-6）文档提取器的完整性元数据只报可确认的事实，确认不了就整个省略 `metadata`，不许下游推断**：**文档提取器可在文本与图像之外返回可选完整性元数据**：**`pages.processed` 是实际处理过的 1 基页码的有界列表**、**`pages.total` 是文档页数**、**`pages.selection` 区分自动限额与显式请求**、**`pages.truncated`/`textTruncated`/`imagesTruncated` 报告已知的遗漏**；**`maxPages` 是数量上限，自动选页仍归提取器所有，而 `pageNumbers` 限制显式选择**；原文明确：**提取器无法确认这些事实时省略 `metadata`，下游不得推断完整性**。→ 判据：**"没报截断"不能读成"没截断"**；缺省是未知，不是完整。**提升层**：模型/工作流。
+
+## r968B2 · Hook 契约六条：注册同步而 handler 可异步 · 六类执行契约各不同 · 优先级不序列化副作用 · matcher 只认标准工具 id、超时不取消 · 超时后 handler 仍在跑 · 触发资格由宿主强制且省略即不限制（来源：OpenClaw 官方《Hook reference》`docs.openclaw.ai/plugins/hooks/reference` 25,807 B / `aaed8d536830`，2026-11-19 实拉）
+
+- **（r968B2-1）`register(api)` 必须同步、handler 在注册处落地；handler 可异步，但两个持久化钩子是例外**：**保持 `register(api)` 同步并在其中注册 handler**；**handler 自身可以是异步的，除了两个同步持久化钩子**；**handler 默认优先级 `0`，更高者先跑，注册顺序打破平票**；执行方式取决于钩子种类。→ 判据：**注册期与执行期是两段**；把异步逻辑塞进 `register`，会让插件加载顺序变成不确定的竞态。**提升层**：模型/工具。
+- **（r968B2-2）六类执行契约各有硬语义：Modify 顺序合并不改后续入参 · Claim 首个 handled 胜出 · Gate 顺序阻断 · Observe 并发忽略返回值 · Sync 忽略 Promise 并告警 · Evaluate 并发各自归属**：表格原文：**Modify——顺序执行，结果按钩子契约合并，返回改写一般不会改变传给后续 handler 的同一事件**；**Claim——顺序执行，第一个 `{ handled: true }` 胜出并跳过其余 handler**；**Gate——顺序执行，一次 block 就停止后续 handler**；**Observe——handler 并发运行、返回值被忽略，发射方可以等完成或 fire-and-forget**；**Sync modify/gate——同步、按优先级顺序，每个 handler 看到最新消息，Promise 被忽略并告警**；**Evaluate——技能评估器并发运行并产生各自归属的结果**；Claim 钩子里**"继续"意味着尝试下一个 handler，如果无人 claim 由调用方决定后果**。→ 判据：**"我返回了 false 应该能拦住吧"要先确认这是 Gate 还是 Observe**；在 Observe 上做拦截是无效期望。**提升层**：模型/工具。
+- **（r968B2-3）优先级不序列化 Observe 的副作用；fire-and-forget 事件可重叠，回调不是持久事件队列；改动要显式返回而不是原地改**：原文：**优先级并不会序列化观察类副作用**；**fire-and-forget 事件可以与后续事件重叠，回调不是持久的事件队列**；**要显式返回修改，而不是依赖原地变更**。→ 判据：**"按优先级执行"只保证调用顺序，不保证副作用完成顺序**；要顺序就得自己排队。**提升层**：模型/工具。
+- **（r968B2-4）`matcher` 只接受标准 OpenClaw 工具 id 的非空列表；空列表、通配、空白与 provider 别名都非法；`timeoutMs` 是每 handler 的异步等待预算**：**`matcher` 是 `before_tool_call`/`after_tool_call` 处理的标准 OpenClaw 工具 id 的非空列表（如 `exec`、`apply_patch`、`spawn_agent`），省略表示匹配所有工具**；**空列表、通配符、空白与 provider 专有别名都无效**；**`timeoutMs` 是每个 handler 的异步 await 预算，到期按钩子的失败策略处理，但它不取消 handler 及其副作用**；省略则用 runner 默认值。→ 判据：**匹配器写宽了不是"多管一点"，是注册直接非法**；把 `*` 当默认值是最常见的插件装不上原因。**提升层**：工具/模型。
+- **（r968B2-5）超时只约束等待、不中断执行：handler promise 继续跑，dispatch 可先释放 Gateway 准入；长任务插件必须自备取消与关闭生命周期**：**超时的 handler promise 会继续运行，因为钩子回调拿不到由超时拥有的取消信号**；**`before_tool_call` 可以拿到所属工具调用的 `ctx.abortSignal`，但钩子超时到期并不会 abort 它**；**钩子分发可以在插件工作仍在进行时释放它的 Gateway 准入**；**拥有长任务的插件必须提供自己的取消与关闭生命周期**；**构建提示的 handler 可用 `ctx.hookInvocation.assertActive()` 在结果已不合格后拒绝副作用**；**若某要求属于策略，应使用"出错即阻断操作"的 Gate，而不是假设 Observe 或投递钩子会在失败时拒绝该操作**。→ 判据：**超时是"我不再等"，不是"你别干了"**；把它当取消用，会留下没人收尾的后台副作用。**提升层**：工具/模型。
+- **（r968B2-6）默认超时按 hook 分级且失败策略不同；`eligibleTriggers` 由宿主在调用前强制，省略/畸形即不限制；`requiresToolAuthority` 让提示构建跟随工具面**：默认逐 handler 的预算与失败策略：**`before_agent_run`/`before_tool_call`/`before_install` 15 秒，出错或超时则阻断该 run/工具调用/安装**；**`before_model_request` 10 秒，失败则让该模型请求失败、原载荷不发送**；**`before_channel_ingress` 15 秒，拒绝持久入站且不记录策略例外内容**；**`before_agent_finalize`/`before_prompt_build`/`message_sending`/`reply_payload_sending`/`resolve_exec_env` 15 秒，记日志并跳过失败 handler、保留其他成功结果**；**`agent_end`/`before_compaction`/`after_compaction`/`skill_changed` 30 秒记日志继续**；**`channel_pairing_requested` 2 秒、`gateway_stop` 5 秒**；**其余异步钩子（含 claim）无 runner 超时除非配置**；**`tool_result_persist`/`before_message_write` 无异步超时，同步错误记日志、失败结果被忽略**。资格侧：**`eligibleTriggers` 只用于 `before_agent_reply`，把宿主分发限制到 `cron`/`heartbeat`/`user` 之一或多个；宿主在调用 handler 前强制该资格，所以注册为 `["heartbeat","cron"]` 的钩子在用户 turn（含恢复的用户 turn）上不生效；省略、空、畸形或部分未知的列表保持不限制**，其他钩子种类不接受该选项；**`requiresToolAuthority` 只用于 `before_prompt_build`，在宿主敲定本轮工具面后运行并给出临时的 `ctx.toolAuthority`，用于必须跟随工具策略的上下文检索**；**`eligibleDispatchKinds` 只用于 `reply_dispatch`**；运维预算层级：**`hooks.timeouts.<hook>` 覆盖 `hooks.timeoutMs`，后者覆盖插件自报的 `timeoutMs`，上限 600000 ms**，已知慢钩子优先用逐钩子覆盖。→ 判据：**失败策略要按"能不能带病继续"分**：策略类必须阻断，观察类只记日志；一律 return false 会把系统卡死。**提升层**：工具/工作流。
+
+## r974B2 · 插件能力声明六条：`contracts` 只放免导入的静态所有权 · 能力清单按域可选且主 ID 在前 · 执行器选择只加载被准入的拥有者 · 权限模式是 security×ask 的映射 · 内联求值检查独立于 full · ACPX 权限是另一套开关（来源：OpenClaw 官方《Manifest capability fields》`docs.openclaw.ai/plugins/manifest/capabilities` 31,785 B / `ff1bc00e79ef` + 《Permission modes》`tools/permission-modes` 9,347 B / `813ef7d9c6ed`，2026-11-20 实拉）
+
+- **（r974B2-1）`contracts` 只放 OpenClaw 能**不导入插件运行时**就读到的静态能力所有权元数据：它声明插件拥有什么，核心据此跳过为找一个工具而导入运行时，激活规划器据此决定何时加载；不要把行为逻辑塞进 contracts，它不是第二套注册表**：**`contracts` 只用于 OpenClaw 能在不导入插件运行时的情况下读取的静态能力所有权元数据**；**manifest 字段声明插件拥有什么、激活规划器何时应加载它；它是 Plugin manifest 参考的一部分**。→ 判据：**"声明"与"实现"分开两个面**；把逻辑写进声明，核心就得导入才能读，声明失去意义。**提升层**：工具/治理。
+- **（r974B2-2）能力清单是**按域可选**的，不是一张大表：`agentToolResultMiddleware`、`trustedToolPolicies`、`externalAuthProviders`、`embeddingProviders`、`speechProviders`、`imageGenerationProviders`、`webSearchProviders`、`storageProviders` 等每项都可省略；`speechProviders` 与 `realtimeVoiceProviders` 要把**主供应商 ID 放第一**，随后是绑定到该能力的别名；插件安装 ID 与执行器 ID 是分开的两个标识**：**每个列表都是可选的；对 `speechProviders` 与 `realtimeVoiceProviders`，把主供应商 ID 列在首位，随后列出绑定到该能力的任何别名**；**插件的安装 ID 与该执行器 ID 是分开的**。→ 判据：**能力声明按域切片、主次有序**；混成一张无序清单，选择时就只能靠猜。**提升层**：工具/治理。
+- **（r974B2-3）执行器所有权只加载被准入的那一个：插件目前实现 `quickjs`，另一个可选执行器 `node` 归核心所有；选择 QuickJS 只加载其被准入的拥有者；当插件被全局禁用或 allowlist 指定了其他插件时，被选中的捆绑执行器仍可用，以保留其原有的核心运行时可用性；显式 owner deny 或禁用条目仍阻止选择；外部执行器走完整插件策略；该 artifact 用 `openclaw/plugin-sdk/code-mode-executor-runtime` 契约导出 `codeModeExecutor`，不注册模型工具、也不替代宿主工具授权**：**插件目前实现 `quickjs`；另一个可选执行器 `node` 由核心拥有；插件安装 ID 与该执行器 ID 是分开的；选择 QuickJS 只加载其被准入的拥有者；当插件被全局禁用或 allowlist 指名其他插件时，被选中的捆绑执行器仍可用，保留其原先的核心运行时可用性；显式 owner deny 或禁用条目仍阻止选择；外部执行器遵循完整插件策略**；**该 artifact 使用 `openclaw/plugin-sdk/code-mode-executor-runtime` 契约导出 `codeModeExecutor`；它不注册模型工具，也不替换宿主工具授权**。→ 判据：**"全局关插件"与"关某个执行器"是两件事**；混在一起，捆绑定能力会被误杀。**提升层**：工具/治理。
+- **（r974B2-4）权限模式是 `security`×`ask` 的映射，不是五个形容词：`deny`＝deny/off 全挡；`allowlist`＝allowlist/off 只跑清单命中、未命中静默拒；`ask`＝allowlist/on-miss 命中就跑、未命中问人；`auto`＝allowlist/on-miss **再加原生自动复核器**；`full`＝full/off 不做常规策略提示；`auto` 下 `allow` 判允许**一次**低或中风险执行，`deny` 判把理由返给 agent 以便改选更安全的做法或问用户，`ask` 判与复核失败都请求人工；Gateway 上**连续三次**复核拒绝升级为人工；既有绑定检查与显式人工审批要求仍适用**：**`tools.exec.mode` 是 host `exec` 的规范化策略面；每个模式解析为底层的 `security`（允许清单严格度）与 `ask`（未命中是否提示）对：`deny`＝`deny`/`off`；`allowlist`＝`allowlist`/`off`；`ask`＝`allowlist`/`on-miss`；`auto`＝`allowlist`/`on-miss`，另启用原生自动复核器；`full`＝`full`/`off`**；**`allow` 判允许一次低或中风险执行；`deny` 判把理由返回给 agent，让它选择实质更安全的替代或询问用户；`ask` 判请求人工审批，复核失败也一样；在 Gateway 上，连续三次复核拒绝升级为人工**。→ 判据：**先看 security/ask 两个旋钮，再看名字**；按名字猜行为，`auto` 与 `ask` 的差别就漏了。**提升层**：治理/工具。
+- **（r974B2-5）`strictInlineEval` 是独立 opt-in、默认 false：常规主机审批评估运行时，被识别的内联求值形式（`python -c`、`node -e`、`sed` 程序）在严格模式开启时即使处于 `full`/`off` 也要求复核者或显式审批；仅配置 `tools.exec.mode:"full"` **不**绕过该检查；full-permission 会话在有效 `security=full` 且 `ask=off`、或获准的 elevated-full 且 exec 与 host 审批都允许 `full`/`off` 时，才跳过主机审批路径与该内联检测器；对 full 会话仅做 ask 收紧会恢复该路径**：**`tools.exec.strictInlineEval` 是单独的 opt-in 设置，默认 `false`；当常规主机审批评估运行时，`python -c`、`node -e`、`sed` 程序这类被识别的内联求值形式在严格模式启用时要求复核者或显式审批，即使在 `full`/`off` 策略下；仅配置 `tools.exec.mode: "full"` 不会绕过该检查**。→ 判据：**"full"是一个策略面，不是所有检查的总开关**；以为 full 全放行，内联执行就成了静默通道。**提升层**：治理。
+- **（r974B2-6）ACPX 是另一套权限开关，不能与 exec 审批混设：ACPX 无交互 TTY，`permissionMode` 取 `approve-reads`（只自动批读）/`approve-all`（连写与 shell 一起批）/`deny-all`（拒绝所有权限提示）；`nonInteractivePermissions` 取 `fail`（本会提示时中止）或 `deny`（拒绝提示并在可能时继续）；用 `plugins.entries.acpx.config.*` 单独设置；`approve-all` 是 ACPX 的 break-glass，等价于无提示 harness 会话；默认 hybrid 重载会自动应用 ACPX 插件变更**：**ACPX 会话没有可交互 TTY 来做权限提示；受支持的 ACP 表单与 URL 请求仍可作为 Gateway 问题到达操作者，但这些与权限批准是分开的**；**ACPX 在 `plugins.entries.acpx.config` 下使用独立的 harness 级设置：`permissionMode` 取 `approve-reads`/`approve-all`/`deny-all`；`nonInteractivePermissions` 取 `fail`/`deny`**；**将 ACPX 权限与 OpenClaw exec 审批分开设置；`approve-all` 用作 ACPX 的 break-glass，等价于无提示 harness 会话**。→ 判据：**每个执行宿主各自一套权限语义**；拿一套配置覆盖全部，某个宿主就永远在无提示模式下跑。**提升层**：治理/工具。
+
+## r975C2 · 自学习技能治理六条：30 天不用即归档且活动定义可算 · 技能瘦身五步带独立复核 · 瘦身期间被改则不写 · 撤销可再撤销 · 学到的技能绕过 allowlist、只能归档隐藏 · 改动只对新会话生效（来源：OpenClaw 官方《Skill Workshop》`docs.openclaw.ai/tools/skill-workshop.md` 26,162 B / `30ea3212a467`，2026-11-20 实拉）
+
+- **（r975C-1）30 天不用即归档，但"用过"必须有可计算的证据链**：学习技能 30 天无活动即归档，理由 `unused for 30 days`、actor `curator`；活动取三者最新：`SKILL.md` 的**已记录读取**、前台 `skill_workshop view`、以及最后一次变更（create/patch/restore）；**不足 30 天的技能永不归档**；检查每 agent **每天至多一次**、在回合结束后跑、**永不拖慢回合**；归档走常规版本化归档，随时可恢复；Codex agent **不启用**清理（其原生 shell 读技能、OpenClaw 无法归因，宁可不清理也不误归档正在用的技能）**。→ 判据：**"没用"要能举证**；按"最近修改时间"判死，改过一次就永远活着；按"无法归因就不清理"，避免误杀。**提升层**：治理/工作流。
+- **（r975C-2）技能瘦身是五步带独立复核的流水线，不是"顺手删两段"**：① **挑**：`SKILL.md` 正文 > **12 KB** 且**一天内未变**者按名轮转、每 agent 每天一个；② **改**：主模型把只有部分运行需要的整 `##` 段搬到 `references/` 新文件，`SKILL.md` 末尾留一个 `## Look up the case` 索引，收紧剩余文字且**不加规则**；③ **验**：逐字复制搬走的段并重指相对链接，要求**每个链接与标题锚点可解析**、每个新 reference **都被 SKILL.md 链到**、`SKILL.md` **至少缩小 20%**、每个文件过 Workshop 校验；用带标题/引用式 Markdown 链接的技能**不拆**；④ **审**：**另一个模型调用**逐条比原版，报告**被丢掉或削弱的规则**、**被搬到"该用时不会被读"的 reference 里的规则**、以及新增规则，发现回炉**一次**，二次仍有发现则**整份不改**；⑤ **发布**：一次版本化变更、actor `curator`、摘要如 `diet: SKILL.md 20.1 → 7.8 KB; moved 8 section(s) to …`**。→ 判据：**"压缩"要有独立的规则守恒审计**；自己压自己审，丢掉的规则没人发现。**提升层**：可复用 Skill/工作流。
+- **（r975C-3）瘦身期间技能被改就一个字都不写**：若瘦身运行期间该技能发生变更，**什么都不写**（不留半套搬迁）；无法瘦身的技能（如只有一个超长过程段）保持原样、轮到下一轮再试；撤销瘦身＝从历史恢复上一版，**同时移除瘦身新增的 reference 文件**；一次瘦身会在主模型上做 2–4 次**无工具**调用，并把技能正文发给该 provider**。→ 判据：**并发写要有"过期即弃"**；按旧快照写回，等于把别人刚改的规则吞掉。**提升层**：工作流/工具。
+- **（r975C-4）撤销本身可撤销：恢复前先存当前副本**：后台评审改动技能后，说 `undo` 即由 agent 用 `skill_workshop` 恢复上一版；也可按通知上的 **Undo**、Control UI 的 **Learned** 行、或 `/learn undo <review-id>` 一次撤销**该次评审**的全部改动（每个技能恢复到该评审首次改动前的那版，评审新建的技能则归档）；**再次按下只报"已撤销过"**；`openclaw skills workshop restore <skill> [--version]` 在替换前**先保存当前副本**，所以撤销可被再撤销；刚新建、没有上一版的技能只能归档**。→ 判据：**回滚必须自身可回滚**；覆盖式恢复一旦恢复错版本，就没有回头路。**提升层**：工具/治理。
+- **（r975C-5）学到的技能绕过 allowlist，想隐藏只能归档**：learned skills 属于单个 agent 且**对它始终可见**，**绕过** `agents.defaults.skills` 与 `agents.entries.<id>.skills` 这两个 allowlist；要隐藏只能**归档**；关掉 `plugins.entries.skill-workshop.enabled`（或 `plugins.enabled:false`、或 allow 列表不含 `skill-workshop`）就**停止把已学技能装进 prompt**；自己写的技能（workspace/project/managed/ClawHub/plugin/bundled）**不是** Workshop 技能，要改去它源头改**。→ 判据：**"自动学的"与"手工写的"是两套生命周期**；用 allowlist 管理自动技能，会得到一个绕不过去的黑箱。**提升层**：治理。
+- **（r975C-6）改动只对新会话生效：跑着的会话保留它启动时的那份快照**：改过的技能**在新会话**加载；**运行中的会话保持它开始时拿到的技能快照**；同理草稿模式（`autonomous.mode:"propose"`）下后台评审**不改任何技能**，只存完整拟稿 `SKILL.md`＋理由，草稿**不播报、不加载**，每 agent 最多 **50** 份、满 50 则不再存新草稿，清理与瘦身**只在 `auto` 模式跑**。→ 判据：**"生效时机"要显式写在契约里**；不声明快照语义，改完技能却发现当轮行为没变，就会误判改动失败。**提升层**：工作流/治理。
+
+## r980A · 后台学习审查的调度与改动预算六条（来源：docs.openclaw.ai `tools/self-learning` 261,522B / 77a8907c2a7d，2026-11-20 r980A 本轮实拉；与 §r721C/r723C 触发计数、审查预算合并，本节补调度时序、缓存前缀与改动预算）
+
+- **★排队有"静默窗口"，不是一达标就跑**：达到 10 次迭代后 review 入队，**通常在无 agent 或 reply 活动 30 秒后启动**；同会话后续活动**best-effort 重启这段等待**；**前台回复从不等待 review**，**其他会话的活动也不会阻止它**。→ 判据：**学习不能抢前台**；把 review 当同步步骤会拖慢用户正等的那一轮。
+- **★取消与"不重放"是两条独立规则**：失败或被中断的 review **不重放**，后续合格轮只能**排入新证据**；**重置会话或改权限会取消 review**；改动技能前还要校验**原始 transcript anchor 仍有效**（锚点失效就不改）。另外**只读/查看已学技能不会额外排队** review。→ 判据：**"上次学了一半"不能自动续**；用过期锚点改技能，会把错误结论钉进技能。
+- **★review 是复用缓存前缀的会话分叉，不是新的一次冷启动**：它 fork 已完成轮次的对话，**发送该会话自己的请求**（system prompt、工具定义、prompt-cache key、thinking 设置与历史），**再追加一条 review 指令**，让 provider 直接命中该会话的**缓存前缀**；沿用**前台 provider / model / auth profile / output limit**，并可跑到 agent run timeout。→ 判据：**后台学习最贵的不是思考而是重新灌上下文**；不复用前缀的"每小时复盘"会按倍成本烧输入。
+- **★隔离靠"私有会话 + 关掉重试与 fallback"**：review 跑在**私有会话，永不出现在 transcript**；**禁用模型 fallback 与瞬时 provider 重试**；它是**内部系统工作而非新用户轮**，**user-only 的 reply 钩子（含 Advisor 准入）不执行**，也**绝不重跑用户任务**。→ 判据：**学习失败就该失败**；让它 fallback 到另一个模型继续，会把一次性错误扩散成技能改动。
+- **★一次 review 最多改一处，先列后改**：每次 review **只做一次变更**：先列出已学技能，再**要么锐化该任务类技能里被这次教训改到的那一步，要么在无人覆盖时新建一个聚焦技能**；**不相关的任务类另立技能，而不是在旧技能里加分支**。→ 判据：**一次改十处 = 无法归因**；改动越小，撤销与验证越干净。
+- **★同类技能合并时只留"停之前看得见有效"的步骤，并设事实准入线**：两个技能覆盖**同一任务类**时合并，**保留存活者**，且**只保留停止前可见有效的步骤**；**不吸收**环境相关或瞬时故障、负面断言、以及**只对单次请求成立的细节**（某产品、订单、菜单、日期）。→ 判据：**"这次这么修好了"多半是环境巧合**；把一次性事实写进技能，下个任务就会踩空。
+- **提升层**：可复用 Skill（review 调度、缓存前缀复用、单次改动预算）/ 工作流（取消与不重放、合并同类与事实准入）。触发词：30 seconds with no agent or reply run、not replayed、private session、cached prefix、at most one change、merge、visibly worked。
+
+## r985C · 插件的三层要分开授权：工具能力 · 系统提示引导 · 随包技能；装到运行中的 Gateway 立即生效、否则下次启动；关引导可留能力，禁插件才两者都停
+
+（来源：OpenClaw 官方《diffs 工具》`docs.openclaw.ai/tools/diffs` 298,966B / `7162423472da`，2026-11-20 r985C 本轮实拉；逐串命中 `Installation applies to a running Gateway automatically; otherwise it takes effect on the next startup` / `This drops the system-prompt guidance registered with the tool while keeping the tool and skill available` / `To disable both guidance and the tool, disable the plugin instead`）
+
+- **★"告诉模型何时用"与"模型能不能用"必须是两个开关**：该插件一次装了三层——**一个工具（把 before/after 文本或 unified patch 变成只读 diff 产物）**、**一段前置进系统提示的短引导**、**一条随包技能（更完整的使用说明）**。它可以**只撤掉注册在工具上的系统提示引导，同时保留工具与技能可用**；**要两者都停才需要禁用整个插件**。→ 判据：**别用"禁用插件"当"少一段提示"的替代品**——那会把能力和说明一起拿走；也别把使用说明写进工具描述里当成唯一入口，否则想静音就得卸能力。**提升层**：可复用 Skill（能力/引导/文档三层拆分）/ 工具（开关粒度）。
+- **★安装生效面要写明"跑着的 Gateway 自动应用，否则下次启动"**：该插件**安装会对运行中的 Gateway 自动生效**，**没有运行中的 Gateway 则在下次启动生效**；这与 hooks 的"文件与元数据不被监视、改完要重启"是两套不同的生效契约。→ 判据：**"装完没生效"先看对象是插件还是 hook 文件**——把两类热加载当成同一条规则，会一边白等一边反复重启。**提升层**：工具/工作流（生效面分级）。
+
+## r991A · 工具的动作面治理：一个工具多个动作 · 误用先修元数据 · 固定入参是调试夹具（来源：docs.langflow.org `agents-tools` 63,317B / 2e4889945577，2026-11-20 r991A 本轮实拉；逐串命中 `each tool can have multiple actions` / `try editing the actions metadata to clarify the tool's purpose and disable unnecessary actions` / `Some actions allow you to provide fixed values` / `The decision is stored in chat history`）
+
+- **（r991A-1）最小权限的粒度是"动作"不是"工具"**：一个工具组件可暴露多个 action（函数），每个 action 有独立的 Enabled 开关、Name（不可改）、Description（可改）、Slug（snake_case 编码名）；**不需要的动作直接禁用**，而不是把整个工具撤掉。→ 判据：**裁剪工具面先裁动作**；"这个工具有用但某几个函数危险"时，动作级开关才是正解。
+- **（r991A-2）agent 用错工具，第一修法是改动作元数据，不是换模型或加提示**：官方排障顺序——**编辑 action 的 label/description 把用途写清 + 禁用无关动作**，仍不行再用 Prompt Template 补指令或示例。→ 判据：**描述是行为接口**；工具误用先当"接口文档写坏了"修，别急着当"模型笨"修。
+- **（r991A-3）固定入参是调试夹具，常态必须留空**：部分 action 允许给输入填固定值；**通常留空让 agent 自己给值**，只在调试 agent 行为或用例确实要求固定输入时才填。→ 判据：**固定值改变的是"谁做决策"**；调试完忘了清空，agent 就永远不再为这个参数做判断。
+- **（r991A-4）工具级审批不加分支节点，且决定要持久化**：对单个工具开 `Requires approval`（如 Git commit），agent 尝试调用时 run 暂停等人选 Approve/Reject，**画布上不需要加分支**；**决定存进 chat history，重载会话显示已解决的决定而不是再问一遍**。→ 判据：**审批是工具属性不是流程结构**；审批结果若不持久化，重连一次就把人再烦一次。
+
+- **提升层**：工具（动作级开关与元数据）/ 工作流（误用排障顺序、审批持久化）。触发词：tool actions、Edit Tool Actions、Enabled/Description/Slug、disable unnecessary actions、fixed values、Requires approval per tool、decision stored in chat history。
+
+## r993B · 技能包分发=内容与激活分离：markdown 平台无关、激活是宿主相关包装，无钩子宿主用 AGENTS.md 片段补激活；高影响调用前把匹配技能拉回上下文（来源：github.com/n8n-io/skills README 8,943B / bdc35ae5dff7，2026-11-20 r993B 一手 raw 实拉逐串命中 `The skills are just markdown, the work is wrapping them so they activate in those harnesses` / `Plain skill installs don't include those reminders, so the snippet is what cues your agent` / `PreToolUse hooks pull matching skills back into context before high-impact MCP calls` / `SessionStart hook ... loads the protocol on every session` / `always-on rule`；与 cc r642A §技能触发预算分工——那条管描述预算分配，本条管分发的激活适配层；与 cc 2927 §hooks 三结合分工——那条管规则必然执行，本条管技能内容的按需回注）
+
+- **★技能包的可移植部分是内容（纯 markdown），不可移植部分是激活（每个宿主一套包装）：原生 hooks（SessionStart 载入路由技能）/ always-on rule / 无钩子宿主的 AGENTS.md 指令片段，三态适配同一份内容**：n8n 官方技能包 14 能力技能+1 元技能+50 余参考文档全是 markdown；Claude Code/Codex 用 SessionStart hook 每次会话载入元技能路由，Antigravity 用常驻 rule，纯 `npx skills add` 安装不带任何提醒——官方明确要求在 AGENTS.md 加一段"做 n8n 任务先加载 using-n8n-skills-official 元技能再按其路由行动"的片段补激活。判据：**"装上了=会触发"= 错**——安装只落文件，激活要单独验收；给无钩子宿主分发技能必须附带激活指令片段，否则技能是死文档；跨平台贡献的难点不在内容在包装（官方原话：work is wrapping them so they activate）。**提升层**：可复用 Skill（分发架构）/ 工作流（激活验收）。
+- **★PreToolUse 钩子在高影响 MCP 调用前把匹配技能"拉回"上下文——技能不是会话开头读一次就完，关键时刻要回注**：路由技能负责选，PreToolUse 钩子负责在执行高风险工具调用前把对应能力技能重新注入（Codex 侧还有 PostToolUse 提醒）；参考文档按 frontmatter 声明按需加载。判据：**长会话里开头加载的技能会被稀释/挤出**——高影响动作前的强制回注比"开头读过"可靠；这与"规则用 hooks 保证"同构但对象不同：那条保证规则执行，这条保证知识在场。**提升层**：工具（钩子回注）/ 工作流（高影响调用前置）。触发词：内容与激活分离、markdown 平台无关、激活包装、三态适配、AGENTS.md 激活片段、装上不等于会触发、PreToolUse 回注、高影响调用前拉回技能、知识在场、SessionStart 路由、常驻 rule。
+
+## r993C · 知识权威链与漂移上报：实测工具 > 技能文档 > 训练记忆；元技能读过≠决策时 invoke；覆盖链=用户改文件/平台偏好 > 技能默认（来源：github.com/n8n-io/skills `skills/using-n8n-skills-official/SKILL.md` 27,614B / 3b8251dbc938，2026-11-20 r993C 一手 raw 实拉逐串命中 `If a skill contradicts what you "know", trust the skill. If get_node_types contradicts a skill, trust the tool` / `suggest updating the skill and n8n instance to the latest stable` / `Reading the meta-skill once at session start is not a substitute for invoking the skill at the moment of decision` / `even if you "already read it" earlier in the session` / `A saved preference beats a default here`；与 r698A/r701A 反合理化条目分工——那两条管压力测试与借口封死，本条管知识来源的权威排序与失效处理；红旗表本体已被 sa 222 覆盖不重复落）
+
+- **★快演化领域的知识权威链要写死在技能里：实时工具实测 > 技能文档 > 模型训练记忆，且下级与上级矛盾时信上级并上报漂移**：n8n 官方元技能明文： anything you "remember" is likely wrong, often silently；技能与"你知道的"矛盾→信技能；get_node_types 实测与技能矛盾→信工具；发现漂移（技能点名的工具不存在、参数形状与实测不符、行为与描述不同）→建议更新技能与实例到最新稳定版。判据：**给快演化 API 写技能必须附权威链声明**——否则模型用过期记忆静默覆盖文档；**漂移不是绕过去而是上报**，技能文档的失效要被看见才会被修。**提升层**：可复用 Skill（权威链声明）/ 工作流（漂移上报）。
+- **★"会话开头读过元技能"不等于"决策时刻加载了规则"：每次动手前按触发列 invoke 对应技能，哪怕本会话已读过——宁可多读不可少读**：官方协议：任何 n8n 动作（不止 MCP 调用，含写 SDK 代码/配节点/设计流程/接线/建 agent/处理错误）之前先 invoke 匹配技能；3 节点小流程通常也要 4 个技能；元技能只是路由，规则本体在技能里。判据：**路由文档与规则本体分离时，读过路由≠拿到规则**——长会话里早期加载的内容会被稀释，决策点重加载是官方明文要求（与 r993B PreToolUse 回注同构，这条是宿主无钩子时的纪律版）。**提升层**：工作流（决策点加载纪律）。
+- **★技能默认观点的覆盖链要显式：用户直接改 SKILL.md > 用户存的平台偏好 > 技能默认——技能是"有观点但可被用户推翻"的 markdown**：官方明文：skills are opinionated but considered best practice；用户可编辑 SKILL.md 覆盖任何观点，或存一条 n8n 偏好覆盖单实例；saved preference beats a default。判据：**技能写作要预留覆盖口并声明优先级**——不声明覆盖链的"最佳实践"会变成与用户偏好打架的死规则。**提升层**：可复用 Skill（覆盖链设计）。触发词：知识权威链、实测大于文档大于记忆、漂移上报、trust the tool、决策时刻 invoke、读过不等于加载、宁多读勿少读、覆盖链、偏好胜过默认、opinionated markdown。
+
+## r994C · 提示词模块化拆分：工具用法随工具走，系统提示词只放角色/范围/边界；时间敏感决策用动态日期不硬编码（来源：github.com/n8n-io/skills `n8n-workflow-lifecycle-official/references/REVIEW_CHECKLIST.md` 39,432B / 497a98adc5a6，2026-11-20 r994C 一手 raw 实拉逐串命中 `Long system prompt with per-tool usage instructions buried inside. Modular split violation` / `Move tool-specific instructions into each tool's description` / `tools become unreusable across agents` / `Hardcoded date / missing date in the system prompt. Stale immediately` / `Use Current date: {{ $now }}` / `No refusal/safety boundary when one is needed`；模块化拆分/硬编码日期在 sa 0 命中）
+
+- **★系统提示词与工具描述的模块化拆分：每工具用法说明埋进长系统提示词=拆分违规——编辑脆弱、工具跨 Agent 不可复用**：正确分工——系统提示词只承载角色与范围（"You are a helpful assistant"式无角色泛称=无身份，要具体角色+范围）、拒答/安全边界（有用户可见副作用工具时必须显式定义"只答 X，其余转介"）；工具怎么用写进各工具自己的 description（工具描述是提示词的一部分，随工具迁移到任何 Agent 都生效）。判据：**指令随资产走不随会话走**——工具用法是工具的可复用属性，写进会话级提示词就把工具锁死在一个 Agent 里；与 r993B"内容与激活分离"同族：那条管技能包与宿主包装，这条管提示词与工具描述的职责边界。**提升层**：工作流（提示词架构分工）/ 可复用 Skill（拆分审计项）。
+- **★系统提示词里硬编码日期=立即过期：做时间敏感决策（截止日/资格窗口/"X 过期了吗"）的 Agent 会答错——日期必须动态注入**：审计项两条：有没有日期、日期是不是写死的；正确形态是运行时变量注入当前日期。判据：**提示词里的时效信息必须是变量不是常量**（与用户偏好"时效信息放文件不放指令"同族，这条落在提示词渲染层）；缺失日期与硬编码日期同罪——前者让模型用训练记忆里的旧时间。**提升层**：工具（动态注入）/ 工作流（提示词审计项）。触发词：模块化拆分、modular split、工具用法随工具、系统提示词只放角色范围边界、工具跨 Agent 复用、无角色泛称、拒答边界显式、硬编码日期过期、动态日期注入、$now、时间敏感决策。
+
+## r995C · 引用加载必须显式指名工具、技能编辑的哈希锁与 configHash 审计盲区（来源：github.com/n8n-io/skills `n8n-agents-official/references/SKILLS.md` 2,664B `d5d154fb3a77`，2026-11-20 r995C 全文实读；显式 load 指令 0 命中；哈希锁与 agent-guild 305 记忆乐观锁/ed 6198 指令哈希锁同族增量合并——本条新增 configHash 不含技能变更的审计盲区；allowedTools 不限制运行时=sa 261 已覆盖不重复；渐进披露三级成本=cc 207 已覆盖，本条只补"加载后常驻"）
+
+- **★引用文件不会因"提到"而被加载，必须在正文里显式指名工具与参数**：官方 live 对照——正文写"read references/signoff.md"被模型**忽略**；写"**load the linked file references/signoff.md with load_skill (filePath)**"才真的加载。技能正文里的每个引用指针都要写成"用某工具+某参数加载某路径"的完整指令，不是散文式提及。配套成本事实：catalog（name+description）常驻系统提示词，**body 一经 load_skill 加载就留在上下文直到会话结束——之后每轮都计费**，所以"要不要拆引用"的判据是这段内容是否几乎每轮都用。放置三分：几乎每轮要（人设/安全/输出格式）→instructions；部分请求要、用本 Agent 工具→skill；要不同工具面/干净上下文→sub-agent（r995B）。→ 判据：**引用指针是指令不是注释**——写"见 X 文件"等于没写；拆引用前先算常驻成本。**提升层**：模型（显式指令才触发工具）/ 可复用 Skill（引用指针写法）。
+- **★技能编辑带 baseSkillHash 乐观锁，且 skill.upsert 不改 configHash——技能变更不进配置版本差分**：编辑技能要传 `skillId` + 从 get_agent `skillHashes` 取的 `baseSkillHash`，防止覆盖他处编辑（与 guild 305 先读哈希再条件提交同族）。**关键盲区：`skill.upsert` 不改变 `configHash`**——以 configHash 做变更检测/审计差分的流程会**完全看不见技能改动**。→ 判据：**变更审计的覆盖面要按"哪些写操作会动版本标识"逐个核对**——技能面要单独比对 skillHashes，不能只盯配置哈希。**提升层**：工具（哈希锁契约）/ 工作流（审计覆盖面核对）。
+
+## r996A · 提示词外置的触发条件是复用不是长度：piecing 四条件与 chunk 单一正典家（来源：github.com/n8n-io/skills `n8n-ai-nodes-official/references/SYSTEM_PROMPT.md` 7,562B `112ae71a167d`，2026-11-20 r996A 全文实读；piecing/外置触发条件 0 命中；与 sa r994C"模块化拆分：工具用法随工具走"增量合并——那条管指令归属，本条管存储形态与外置时机）
+
+- **★1500 token 的内联系统提示词是正常形态——外置的真正理由是 piecing（可复用块），不是长度**：首日就搬 Data Tables/git 版本化文件/模板引擎=过度设计。四个外置触发条件任一成立才做：①多个 Agent 共享同一上下文（同产品描述/同合规话术）；②各块按自己的节奏漂移（公司描述季度改、促销周改）；③非工程师拥有某块（市场管品牌声音、法务管披露）；④要 A/B 测单块不动其余。都不成立就内联——没有第二个消费者时重构成本收不回。piecing 形态：每个可复用块（COMPANY_DESCRIPTION/BRAND_VOICE/CURRENT_PROMOTION）有**唯一正典家**，所有提示词引用不复制；"模板"就是系统提示词表达式本身——工作流开头一块一节点加载（Data Table Get Row/HTTP/Set），systemMessage 里 `{{ $('Brand Voice').first().json.value }}` 内联引用；来源混搭：Data Table=跨 Agent 共享块默认（UI 可编辑可查询可版本戳）、$vars=短共享值（付费计划）、运行时计算（$now/当前用户）=表达式无需存储。→ 判据：**外置是复用决策不是整洁决策**——先数消费者再搬家；与用户偏好"重复工作流固化阈值每周 3+ 次"同族：这条是提示词块的固化阈值。**提升层**：工作流（外置决策树）/ 可复用 Skill（piecing 模式）。
+- **★迭代循环按代码对待：最小修改+同输入复测+新增用例+盯旧用例回归**：跑代表性输入→记错误行为→**先分诊修哪层**（系统提示词/工具描述/下游校验三选一）→最小修改→同输入+一两个新输入复测→盯之前能跑的输入有无回归。"Agent 不听话"多数是系统提示词、工具描述、模型默认三者**冲突**——先解冲突再加指令。反模式：DON'T 规则堆叠→模型防御性过度拒答（能正面表述就正面）；五个平庸示例不如一个锋利示例或零个；"You are a helpful assistant"泛称→换具体角色+范围；通用安全话术内置了再写=白烧 token，只为特定风险写边界。→ 判据：**提示词修改走回归测试纪律**——修 A 坏 B 的提示词迭代等于没迭代；与 ed"评估驱动"同族落到提示词面。**提升层**：工作流（迭代循环）/ 模型（DON'T 堆叠副作用）。触发词：piecing、外置触发四条件、1500 token 内联正常、唯一正典家、引用不复制、块漂移节奏、非工程师 owner、A/B 单块、Data Table vars 运行时三来源、最小修改、三层分诊、旧用例回归、DON'T 堆叠过度拒答、一个锋利示例、泛称无身份、通用安全话术白烧。
+
+## r997C · description 触发优化循环：train/val 切分与过拟合防护 · eval 驱动迭代三信号与 reasoning-based 指令（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/optimizing-descriptions.mdx 13,151B `5d6f72364f81` + evaluating-skills.mdx 16,755B `20e53ee90859`，2026-11-20 r997C 全文实读（agentskills.io 全站 504，改走 GitHub 源仓 docs/*.mdx 直拉）；train/val 切分/过拟合防护/最佳迭代选择 0 命中，与 cc 581 激活输出分测、cc 1888 near-miss 增量合并——那两条管概念，本条管完整优化循环；reasoning-based 指令/三信号合成 0 命中，与 sa r941B-4 断言模式诊断、ed r916A 断言后置增量——那些管断言设计，本条管迭代信号合成与指令写法；evaluating-skills 的 workspace/快照基线/timing 结构已被 agent-evaluation r76-79 覆盖不重复）
+
+- **★description 触发优化是有过拟合风险的实验，要 train/validation 切分不是对着全部查询调**：①评测集 ~20 查询（8-10 should_trigger+8-10 should_not），**每查询跑 3 次算 trigger rate**（模型非确定性），阈值 0.5：正例 rate>0.5 过、负例 rate<0.5 过；脚本化（20×3=60 次调用），结果明确后可提前停省成本。②**最有用的正例=技能能帮上但连接不明显的**（查询已直接要求技能做的事，任何合理 description 都触发，测不出措辞差异）；**最有价值的负例=near-miss**（共享关键词/概念但实际需要不同能力——"更新 Excel 预算公式"对 CSV 分析技能、"读 csv 上传 postgres"是 ETL 不是分析；"写 fibonacci"太容易测不出精确性）。③**train ~60%/validation ~40% 固定切分跨迭代不变**，两集都含正负比例混合；**只用 train 失败指导修改，validation 结果不进修改过程**。④修改要泛化：正例失败→description 太窄，扩 scope/加使用时机；负例误触发→太宽，加"不做什么"/澄清与相邻能力边界；**禁止加失败查询的具体关键词=过拟合**，要找那些查询代表的一般类别去 address；卡住几轮→换**结构不同的 framing**而非增量 tweak；description 优化中会长，盯 1024 上限。⑤**按 validation pass rate 选最佳迭代——最佳可能不是最后一版**（后面几版可能已过拟合 train）；~5 迭代通常够，无改善→问题在 queries（太易/太难/标错）不在 description。⑥应用后：更新 frontmatter+验 1024+**写 5-10 条从未参与优化的新查询**跑 eval 脚本做诚实泛化检验。⑦关键前提：**agent 只对超出自身能力的任务咨询技能**——简单一步"read this PDF"即使 description 完美匹配也可能不触发（基本工具就能做）；description 承载全部触发负担，用祈使句"Use when..."、聚焦用户意图非实现、pushy 显式列适用语境（"even if they don't mention CSV"）。判据：**"对着测试集调 description"=把措辞过拟合到具体 phrasing**——train/val 切分+泛化修改+新查询终检是唯一诚实路径；与 cc 581"触发率达标≠有用"衔接：那条管激活/输出分测，本条管激活侧的优化实验设计。**提升层**：可复用 Skill（触发优化循环）/ 工作流（过拟合防护）。
+- **★eval 驱动迭代合成三信号，指令写法 reasoning-based 优于刚性禁令**：三信号源——**failed assertions** 指具体缺口（缺步骤/指令不清/未覆盖 case）、**human feedback** 指 broader 质量问题（approach 错/结构差/技术正确但无帮助）、**execution transcripts** 揭示 why（agent 忽略指令→指令歧义；agent 花时间在无效步骤→指令需简化/删除）。**把三信号+当前 SKILL.md 一起给 LLM 提改**——它能合成跨失败断言/评审抱怨/transcript 行为的模式，人工连接繁琐。修改四原则：①**从反馈泛化**——技能用于众多不同 prompt 不只测试用例，修底层问题 broadly 而非给具体例子打窄补丁 ②**keep lean**——更少更好的指令常胜过详尽规则；transcript 显示浪费工作（多余校验/不需要的中间输出）→删那些指令；**pass rate 平台期尽管加规则=可能过度约束，试删指令看结果持否或改善** ③**解释 why**——reasoning-based 指令（"Do X because Y tends to cause Z"）比刚性指令（"ALWAYS do X, NEVER do Y"）更有效，**模型理解目的后遵循更可靠** ④**bundle 重复工作**——每次测试运行都独立写类似 helper 脚本（chart builder/data parser）=信号→收进技能 scripts/。human feedback 要 actionable（"chart 缺轴标签、月份按字母序而非时间序"可行动，"looks bad"不可），feedback.json 空=该用例评审通过；迭代聚焦有具体抱怨的用例。循环：三信号+SKILL.md→LLM 提改→审并应用→新 iteration-N+1 重跑全部→评分聚合→人审→重复；停止条件=满意/反馈持续为空/迭代间无实质改善。判据：**"加更多规则"不是迭代的默认动作**——平台期先试删；与 sa r996A"DON'T 堆叠→过度拒答"同族印证：过度约束是实测失败模式不是理论担忧。**提升层**：可复用 Skill（迭代协议）/ 工作流（指令写法）。触发词：train val 60/40、固定切分、只用 train 失败、trigger rate 3 次 0.5、near-miss 负例、连接不明显正例、禁加失败关键词、一般类别、结构不同 framing、最佳非最后一版、validation 选迭代、5 迭代、新查询诚实检验、agent 只咨询超能力任务、三信号合成、transcript 揭示 why、泛化不打窄补丁、keep lean 平台期试删、reasoning-based 优于 ALWAYS NEVER、bundle helper 进 scripts、feedback actionable、空反馈即通过。
+
+## r998A · 技能创作从真实专长出发：hands-on 任务四要素提取 + 项目素材合成优于通用文章（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/best-practices.mdx 14,608B `a729bc1d7463`，2026-11-20 r998A 全文实读；与 cc r606B 控制校准同源页不同节——那节已覆盖不重复，本节 "Start from real expertise" 全库 0 命中；与 sa r651C "别陈述显而易见" 分工——那条管删减判据，本条管素材来源与提取工序）
+
+- **★技能创作须接地真实专长，两条提取路径优于让 LLM 凭通用知识生成**：常见陷阱=不给领域上下文让 LLM 生成技能→产出 vague generic procedures（"handle errors appropriately"/"follow best practices for authentication"）而非具体 API 模式/边界 case/项目约定。**路径一：从 hands-on 任务提取**——先与 agent 完成一个真实任务（过程中给上下文/纠正/偏好），再把可复用模式提取成技能，关注四要素：**①steps that worked（导致成功的动作序列）②corrections you made（你纠偏 agent 的地方，如"用库 X 不用 Y"/"查边界 Z"）③input/output formats（数据进出形状）④context you provided（agent 原本不知道的项目事实/约定/约束）**。**路径二：从现有项目素材合成**——把团队真实 incident reports/runbooks 喂给 LLM 合成技能，**优于用通用"data engineering best practices"文章合成**，因为它捕获你的 schema/失败模式/恢复过程。好素材五类：内部文档/runbook/风格指南、API spec/schema/配置文件、**code review comments 与 issue tracker（捕获反复出现的关注点与评审者期望）**、**版本控制历史尤其 patches/fixes（通过实际变更揭示模式）**、真实失败案例及其解决。判据：**技能价值来自项目特定素材不是通用参考**——"让 LLM 写个技能"=通用填充；四要素提取把真实纠偏变成技能内容，五类素材把团队经验变成可执行流程；与 r651C"别陈述显而易见"互补：那条管写出来后删什么，本条管写之前从哪里来。**提升层**：可复用 Skill（创作素材工序）/ 工作流（提取四要素）。触发词：真实专长接地、hands-on 任务提取、四要素 steps worked corrections IO formats context provided、项目素材合成、incident reports runbooks、code review comments issue tracker、版本控制 patches fixes、真实失败案例、通用文章不如项目素材、vague generic procedures 陷阱。
+
+## r999A · 技能脚本自包含运行协议：一次性命令钉版本运行器 + 内联依赖声明单命令跑无需 manifest（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/using-scripts.mdx 12,405B `064185783e0f`，2026-11-20 r999A 全文实读（agentskills.io 本轮恢复 200，specification 正文渐进披露/500 行已被 cc 207/564/623/728 覆盖、optimizing-descriptions `5d6f72364f81` 与 evaluating-skills `20e53ee90859` 与 r997C 同哈希纯重复均不落；using-scripts 的 headless 契约已被 sa84 覆盖，本节 one-off 运行器+内联依赖声明全库 0 命中））
+
+- **★技能脚本两条运行路径：现成包用一次性命令运行器（钉版本+声明前置），可复用逻辑用内联依赖声明自包含脚本（单命令跑、无需独立 manifest/安装步骤）**：①**一次性命令**——已有包能做就直接在 SKILL.md 引用，无需 scripts/ 目录；运行器自动解析依赖：`uvx ruff@0.8.0 check .`（uv 附带、激进缓存重复近即时）/`pipx run 'black==24.10.0' .`（OS 包管理器可得、成熟替代）/`npx eslint@9 --fix .`（Node 附带无需另装）/`bunx`（Bun 环境替 npx）/`deno run npm:create-vite@6 my-app`（权限旗标 --allow-read 必需、`--` 分隔 Deno 旗标与工具旗标）/`go run golang.org/x/tools/cmd/goimports@v0.28.0 .`（Go 内置）。**三纪律：钉版本**（package@version 保跨时一致）、**声明前置**（SKILL.md 写"Requires Node.js 18+"，运行时级要求用 compatibility frontmatter）、**复杂命令移入脚本**（命令复杂到难一次写对→tested script in scripts/ 比一次性命令可靠）。②**自包含脚本内联依赖声明**——可复用逻辑 bundled 进 scripts/ 且脚本内声明自身依赖，agent 单命令跑无需 manifest：**Python PEP 723** `# /// script` TOML 块 `# dependencies = ["beautifulsoup4>=4.12,<5"]` + `# ///`，`uv run scripts/extract.py`（建隔离环境装依赖跑；pipx run 亦支持），`requires-python` 约束版本、`uv lock --script` 出 lockfile 全复现；**Deno** `npm:`/`jsr:` 导入specifier 默认自包含（`import * as cheerio from "npm:cheerio@1.0.0"`，semver @精确/^兼容，全局缓存 --reload 强刷，native addon 包可能不工作）；**Bun** 无 node_modules 时运行时自动装缺失包、导入路径钉版本（`from "cheerio@1.0.0"`，TS 原生、全局缓存；**目录树任一上层存在 node_modules 则禁用自动安装退回 Node 解析**）；**Ruby** `bundler/inline` gemfile do 块声明 gem（`gem 'nokogiri', '~> 1.16'` 无 lockfile 须显式钉；现有 Gemfile/BUNDLE_GEMFILE 会干扰）。③**引用约定**：相对路径从技能目录根（agent 自动解析无需绝对路径），在 SKILL.md 列出可用脚本让 agent 知其存在（`## Available scripts` + `scripts/validate.sh — 用途`），代码块执行路径相对技能根（references/*.md 内同此约定）。判据：**"让 agent 跑脚本"先问依赖怎么来**——一次性命令靠运行器自动解析+钉版本，自包含脚本靠内联声明+单命令；不声明前置/不钉版本=换环境就崩；复杂命令硬塞一次性=难一次写对，移入 tested script。与 sa84 headless 契约分工：那条管"输入只走 flags/env/stdin 不交互"，本条管"依赖与运行器怎么让脚本单命令可跑"。**提升层**：可复用 Skill（脚本运行协议）/ 工具（运行器与内联依赖）。触发词：uvx pipx npx bunx deno run go run、钉版本 package@version、声明前置 Requires Node 18、compatibility frontmatter、复杂命令移入脚本、PEP 723 # /// script、uv run uv lock --script、requires-python、Deno npm: jsr: 导入、Bun 自动安装 node_modules 禁用、Ruby bundler/inline、相对路径技能根、Available scripts 列出。
+
+## r999B · 宿主技能激活面实现细节：activate_skill name enum 防幻觉 / filtered 完全隐藏 catalog / structured wrapping 供压缩识别 / permission allowlist / dedup activations / malformed YAML 冒号 fallback（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/client-implementation/adding-skills-support.mdx 20,254B `e1a788f85876`，2026-11-20 r999B 全文实读（agentskills.io 本轮 504 走 .mdx 绕法）；与 sa229-233 宿主落地四事增量合并——那条管发现面/校验分级/压缩豁免/信任门，本条管激活面与 catalog 过滤的具体实现机制；activate_skill/skill_content/enum 防幻觉/permission allowlist/dedup activation/冒号 fallback 全库 0 命中）
+
+- **★宿主激活面六机制：name enum 约束防幻觉技能名、filtered 技能完全隐藏不进 catalog、structured wrapping 供压缩识别+资源按需、permission allowlist 免确认、dedup activations、malformed YAML 冒号 fallback**：①**激活工具 name 参数约束为有效技能名 enum**（tool schema enum）——**防模型幻觉不存在的技能名**；无可用技能则**根本不注册该工具**。②**catalog 过滤要完全隐藏**——被禁用/权限拒绝/opt-out 模型激活（disable-model-invocation flag）的技能**从 catalog 完全隐藏，而非列出再在激活时阻断**（后者浪费模型轮次去试加载用不了的技能）；**无技能时 omit catalog 与行为指令 entirely**，不显示空 `<available_skills/>` block、不注册无有效选项的工具（会困惑模型）。③**structured wrapping**——专用激活工具返回内容包识别标签 `<skill_content name="pdf-processing">...body...<skill_resources><file>scripts/extract.py</file>...</skill_resources></skill_content>`+技能目录路径+相对路径说明；三益：模型区分技能指令与对话内容、**harness 压缩时按标签识别保留技能内容**（衔接 sa229 压缩豁免）、bundled 资源 surfaced 但**不 eager read**（模型按指令引用时再 file-read 加载，大目录 cap listing 并注明可能不全）。④**permission allowlist 技能目录**——有文件访问权限门的 agent 须**allowlist 技能目录**让模型读 bundled 资源不触发用户确认弹窗（否则每引用一个脚本/参考文件就弹权限对话框，打断含资源技能的流程）。⑤**dedup activations**——跟踪本会话已激活技能，模型/用户试图加载已在上下文的技能时**跳过重复注入**（避免同指令多次出现）。⑥**malformed YAML fallback**——为其他客户端写的技能可能含技术无效但其解析器接受的 YAML，最常见**未引号值含冒号**（`description: Use this skill when: the user asks about PDFs` 冒号破坏解析）→**fallback 包引号或转 YAML block scalar 再重试**（低成本提升跨客户端兼容）。⑦**body 存储权衡**——发现时存 body（激活快）vs 激活时从 location 读（总内存少+拾取技能文件变更）；record 至少 name/description/location（绝对路径）in-memory map keyed by name；base dir 从 location 派生供相对路径解析。⑧**catalog 放置**——system prompt  labeled section（简单广兼容）vs 专用激活工具 description 内嵌（系统提示干净、发现与激活耦合）；location 字段双用途（file-read 激活+相对引用 base path）。判据：**激活面不是"给个工具读文件"就完**——name 不 enum 约束模型会幻觉技能名、filtered 不隐藏模型浪费轮次试加载、不 structured wrapping 压缩会误删技能正文、不 allowlist 资源每引用弹确认、不 dedup 同指令重复注入、不 fallback 冒号 YAML 跨客户端技能装不上；与 sa229-233 分工：那条管"发现/校验/压缩豁免/信任门"宏观四事，本条管"激活工具/catalog 过滤/wrapping/权限/去重/YAML 修复"具体实现。**提升层**：工具（宿主激活面）/ 可复用 Skill（技能装载器实现）。触发词：activate_skill name enum 防幻觉、无技能不注册工具、filtered 完全隐藏 catalog、disable-model-invocation 过滤、无技能 omit catalog 不空 block、skill_content name 标签、skill_resources 按需不 eager、大目录 cap listing、压缩按标签识别保留、permission allowlist 技能目录免确认、dedup activations 跳过重复注入、malformed YAML 冒号 fallback 包引号 block scalar、body 发现存 vs 激活读、record name description location、catalog system prompt vs tool description。
+
+## r1000A · 技能脚本输出面七纪律：数据/诊断分流、幂等、拒绝歧义输入、dry-run、语义退出码、破坏性确认旗标、可预测输出量（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/using-scripts.mdx 12,405B `064185783e0f`，2026-11-21 r1000A 全文重读（与 r999A 同文件同哈希，但 r999A 只落 one-off 运行器+内联依赖，本节取"Designing scripts for agentic use"输出面——sa84 管输入面 headless、r999A 管依赖面，输出面 stdout/stderr 分流/exit codes/--offset/--output 全库 0 命中，≥40% 独有增量合并落地））
+
+- **★脚本输出面按"agent 读 stdout/stderr 决定下一步"设计，七条纪律缺一都会让 agent 误判或丢信息**：①**数据与诊断分流**——结构化数据走 stdout、进度/警告/诊断走 stderr（`--verbose` 进度到 stderr），agent 才能捕获干净可解析输出又不丢诊断。②**幂等**——agent 会重试命令，"create if not exists"比"create 且重复即失败"安全。③**拒绝歧义输入**——含糊输入报清晰错误而不是猜；能用 enum/闭集就用（衔接 sa r999B 宿主 activate_skill enum 防幻觉：同一思想在脚本参数面）。④**dry-run**——破坏性/有状态操作给 `--dry-run` 让 agent 先预览将发生什么。⑤**语义退出码**——不同失败类型（not found/参数无效/auth 失败）用不同 exit code，**并写进 --help**，agent 才知道每个码什么意思（区别 ed562 lint 退出码 1=有发现：那是特定工具语义，本条是自建脚本的退出码设计义务）。⑥**安全默认**——破坏性操作考虑要求显式确认旗标（`--confirm`/`--force`）或按风险级设保护。⑦**可预测输出量**——**多数 agent harness 自动截断超阈值工具输出（如 10-30K 字符），关键信息可能静默丢失**；可能大输出的脚本默认给摘要/合理上限+`--offset` 类分页旗标让 agent 按需取更多；输出大且不可分页的，**强制 agent 传 `--output` 指定文件、或显式 `-` 才走 stdout**（opt-in 而非默认喷屏）。判据：**"脚本能跑"不等于"agent 能用好"**——输入面（sa84 flags/env/stdin）、依赖面（r999A 运行器/内联声明）之外还有输出面：混流=解析失败、非幂等=重试炸、无退出码语义=agent 只能猜错因、默认大输出=截断丢关键信息且无感知。与 cc 输出治理分工：cc 管上下文压缩与工具输出沙箱化理念，本条是脚本作者侧的七条可执行设计清单。**提升层**：可复用 Skill（脚本输出面设计清单）/ 工具（stdout/stderr/exit code/分页契约）。触发词：stdout 数据 stderr 诊断、--verbose 进度 stderr、create if not exists 幂等重试、拒绝歧义 enum 闭集、--dry-run 预览破坏性、语义退出码 not found invalid auth、exit codes 写进 --help、--confirm --force 安全默认、harness 截断 10-30K、默认摘要上限、--offset 分页、--output FILE 或 - 显式 opt-in、输出面区别输入面依赖面。
+
+## r1017A · 上下文指针（context pointer）：措辞决定可达性，一分支一触发，常驻指针剪得比正文更狠（来源：skills.sh 技能明细页 `https://skills.sh/mattpocock/skills/writing-for-agents` 73,127B / `1c63a3114976`，2026-12-01 r1017A 一手实拉，逐串命中 `A context pointer is a reference held in the agent's context that names some out-of-context material and encodes the condition for reaching it` / `The pointer's wording, not its target, decides when the agent reaches the material, and how reliably` / `A must-have target behind a weakly worded pointer is a variance bug: sharpen the wording first, and inline the material only if sharpening fails` / `A pointer does two jobs: state what the material is, and list the branches that should trigger reaching it` / `One trigger per branch` / `Synonyms that rename a single branch are one branch written twice` / `Every word of an always-loaded pointer costs on every turn` / `Front-load the leading word` / `Cut identity the body already carries`；全库 context pointer / must-have 弱措辞 / variance bug / one trigger per branch / front-load 均 0 命中；与 r438A「description 只写何时触发不总结流程」分工——那条管描述里别写步骤，本条管指针作为可达性器件怎么设计、失效怎么修、同义怎么并）
+
+- **★指针不是「简介」，是「可达性器件」：决定能不能被取到的是措辞，不是被指向的材料本身**：原文定义——**上下文指针＝保存在 agent 上下文里的一条引用，它点名某份「不在上下文里的材料」，并编码「什么条件下该去取它」**；**技能 description 是一个指针，AGENTS.md / CLAUDE.md 里点名某份文档的一行也是同一个对象**。关键判据：**「The pointer's wording, not its target, decides when the agent reaches the material, and how reliably.」** → 于是有一类专门的缺陷命名：**「A must-have target behind a weakly worded pointer is a variance bug」**——**必备材料挂在弱措辞指针后面，就是方差 bug**（同一任务有时取到、有时取不到，跑十次十个结果）。**修法有顺序**：**先把措辞锐化，只有锐化失败才把材料内联进上下文**。→ **最常见的错误修法是「材料很重要，干脆全文贴进来」**：内联会永久占用每轮预算，而多数失败其实只是指针没写清触发词。判据：**must-have 取不到 → 先改那一行指针，不要先搬正文**。**提升层**：可复用 Skill（技能/指令文件写法）/ 上下文管理（可达性可靠性）。
+- **★指针要干两件事，第二件最常被漏：说明材料是什么 + 列出「该来取它」的分支**：原文——**「A pointer does two jobs: state what the material is, and list the branches that should trigger reaching it」**；**branch（分支）＝这份文档真正处理的一种不同情形，不同 run 会走不同路径**。→ 判据：**给每个指针配一张「分支清单」**——把这份文档能处理的情形逐条列出（如「要写新技能时 / 要改已有 description 时 / 要判断该不该拆技能时」），**每个分支在指针里应有一个能对上号的触发短语**；清单里列得出的分支，指针里对不上号＝该分支永远取不到。**只写「这是什么」的指针＝只有身份没有触发**，命中率取决于模型猜不猜得到。**提升层**：可复用 Skill / 工作流（触发设计验收）。
+- **★一分支一触发：同义改写不是「多写几个词更保险」，而是把同一个分支写了两遍**：原文——**「One trigger per branch. Synonyms that rename a single branch are one branch written twice; collapse them and keep only genuinely distinct branches.」** → 判据：**指针里每加一个词，先问「它带来的是新分支还是旧分支的别名」**——别名只增加长度不增加覆盖，还会把「分支数」这个可验收的量搞乱（看似 8 个触发，实际 3 个分支）。**自检法**：把指针拆成短语列表，逐条标注它对应哪个分支；**两条标到同一分支＝合并，标不上任何分支＝删**。与 r438A 的「description 只写何时触发」衔接：那条禁的是步骤，本条禁的是同义堆叠。**提升层**：可复用 Skill（触发词设计）/ 上下文（每词成本）。
+- **★常驻指针按「每轮都付费」计价，剪得要比正文更狠；首词前置，并删掉正文已经说过的身份**：原文——**「Every word of an always-loaded pointer costs on every turn, so it earns even harder pruning than the body: Front-load the leading word: the pointer is where it does its triggering work. … Cut identity the body already carries.」** → 三条可执行动作：**① 首词前置**——触发词放最前，别放在「本技能用于……」之后（模型比对的是开头那段）；**② 删身份重复**——正文已说明「我是干什么的」，指针里再复述一遍是纯支出；**③ 剪枝标准高于正文**——正文只在被取到时付费，指针每轮付费，同一句话放指针里成本高一个数量级。判据：**指针的字数应按「每轮 × 每次会话」计价，而不是按「读者能不能看懂」评价**。**提升层**：上下文管理（常驻预算）/ 可复用 Skill。
+- **提升层**：可复用 Skill（指针写法与触发分支）/ 上下文管理（常驻成本与内联取舍）。触发词：context pointer、上下文指针、指针措辞决定可达、must-have 目标弱措辞、variance bug、先锐化再内联、pointer 两职、列触发分支、branch 定义、一分支一触发、同义是同一分支写两遍、别名合并、首词前置、front-load、删正文已承载的身份、常驻指针每轮付费。
+
+## r1017B · 技能包的四层体积上限、零执行面与导入三态审查（来源：docs.n8n.io `build/agentic-context-management/skills.md` 38,179B / `21df7f3fc8ee`，2026-12-01 r1017B 一手 .md 实拉，逐串命中 `n8n doesn't support scripts, templates, or other files in a skill, and never runs scripts` / `n8n refuses a folder with scripts, and reference files that aren't Markdown` / `128 characters, unique in the skill's scope` / `1,024 characters` / `65,536 characters` / `20 Markdown files, 65,536 characters each, 262,144 characters in total` / `n8n sorts them into the Warning, Passed, and Blocked tabs` / `I have reviewed the warnings` / `n8n checks the skills again when you import them` / `up to 8 folders below the link` / `It lists at most 200 skills` / `Links to a tag or a commit don't work`；全库「零执行面 / never runs scripts / 四层体积上限 / 导入三态 / 8 层 200 个」0 命中；与 sa 593（frontmatter 字段白名单）、sa r1000A（脚本输出面纪律）分工——那两条管字段与脚本自身怎么写，本条管宿主接纳技能包时切开的能力面与配额面）
+
+- **★接纳技能包前先问「它能执行什么」：把执行面切到零，是能力限制也是最强的一道边界**：n8n 的技能包只保留 **`SKILL.md` + `references/` 下的 Markdown**，**明确不支持 scripts / templates / 其它文件，且「never runs scripts」**；上传时**含脚本的文件夹直接拒收，非 Markdown 的参考文件同样拒收**。→ 判据：**「技能=指令+参考」和「技能=可执行程序」是两种信任模型**——零执行面的宿主可以放心装陌生人的技能（最坏结果是说错话），可执行面的宿主每装一个技能都等于装一段代码。**代价要一起算**：脚本类技能无法原样移植，只能改写成步骤指令，或留在宿主侧当工具调用。**提升层**：工具（技能包能力面）/ 可复用 Skill（移植判断）。
+- **★体积上限是四层而不是一条：单个名字、单条描述、单份正文、参考集总量各有一顶帽子**：n8n 的硬数值——**`name` 128 字符且在技能作用域内唯一**；**`description` 1,024 字符**；**frontmatter 之后的指令正文 65,536 字符**；**`references/` 最多 20 个 Markdown、每份 65,536、合计 262,144 字符**。→ 判据：**渐进披露的预算必须逐层封顶**——只封单文件，可以用一百个小文件把总量撑爆；只封总量，可以在一份里塞到模型读不完。**验收时四层各测一个边界值**（超长名字 / 超长描述 / 超长正文 / 第 21 个参考文件），任何一层没测就是一条绕过路径。**提升层**：工具（配额面）/ 可复用 Skill（打包纪律）。
+- **★导入审查是「通过 / 警告 / 阻断」三态：警告要人读过再点确认，阻断没有任何覆盖开关**：原文——n8n 把待导入技能分成 **Passed / Warning / Blocked** 三栏：**Warning 是「发现了必须由人先读的东西」，例如指向新域名的链接或隐藏 Unicode 字符**，读完后要显式点 **「I have reviewed the warnings」** 才能导入；**Blocked 无法导入且「nobody can override that」**，原因三类：**安全检查拦截 / 作用域内已有同名技能 / 读不了 SKILL.md**。→ 判据：**把「复核」做成一次不可跳过的显式动作，而不是默认勾选的复选框**；**阻断与警告必须分开**——能被人推翻的叫警告，不能推翻的才叫阻断，混成一档就会把「需要判断」和「禁止」压成同一个按钮。**提升层**：治理（技能准入）/ 可复用 Skill（审查交互）。
+- **★导入要做两次校验，扫描还要有界：预检之后、落盘之前再查一遍，防的是审查与导入之间的漂移**：原文——**「n8n checks the skills again when you import them. If a skill changed in GitHub after the review step and no longer passes, n8n leaves it out and tells you why.」**；扫描边界：**只读链接所指分支（tag/commit 链接不支持）、向下最多 8 层目录、最多列 200 个技能、跳过 `node_modules` / `.git` / `vendor` / `third_party`，内嵌技能归外层技能**。→ 判据：**「审查通过」是对某个瞬间的快照判断，导入是对当前内容执行**——两者之间源可变，所以**落盘前必须复检，复检失败就放弃并说明**（TOCTOU）；另有一处可复现性缺口要自知：**只认分支不认 commit**，同一个链接两次导入可能得到不同内容，要钉版本只能自己 fork 或改用 commit（此宿主不认）。**提升层**：工作流（导入流水线）/ 治理（供应链复检）。
+- **提升层**：工具（能力面与配额面）/ 治理（导入准入三态）/ 工作流（两次校验与扫描边界）。触发词：零执行面、never runs scripts、拒收脚本文件夹、只收 SKILL.md 与 references、128 字符唯一名、description 1024、正文 65536、20 份参考 262144、四层封顶、Passed/Warning/Blocked、I have reviewed the warnings、阻断不可覆盖、同名即阻断、导入前复检、TOCTOU、只认分支不认 commit、8 层 200 个、跳过 node_modules。
+
+## r1018A · 构建会话的写入面与 build note 的权威副本（来源：dify 官方 `build/new-agent/build.md` 22,145B `6abc8dbd5e4b`，2026-12-01 r1018A 一手实拉，逐串命中 `Persistent by default` / `keep this file temporary` / `Discard drops everything` / `the agent maintains only the auto-generated build note`）
+
+- **★构建会话里 agent 新建的东西默认是持久的，等于在改 agent 本体；一次性产物必须在对话里显式声明**：原文——构建对话里它写出的模板、装的工具**默认 Persistent，对之后每次会话与工作流都在**，性质等同于 prompt 与 skills；要一次性**得在对话里说 keep this file temporary**（进 Temporary，构建结束即清）；**Discard 会连同持久文件一起丢**，不只是回滚配置。→ 判据：**构建态=写本体，不是草稿态**——分不清一次性还是长期的东西不要在里面造；Apply 之后先翻 File system 看留下了什么。**提升层**：工作流（构建会话的写入边界）。
+- **★build note 的权威副本只有平台自动生成的那一份：Apply 时生成、每次新会话读回并与 Prompt 合成指令，下载再上传只是普通文件**（对 cc 824「对话构建双产物」的增量合并）：原文——note 出现在 Files 里，**随 agent 设置一起保存**，**每次新对话开头被读回**，与 Prompt 合并成指令；**agent 只维护自动生成的那份**，**你下载后再传回去的副本只是一份普通文件**，下一次构建会另起一份新 note；要改内容只能在构建态让 agent 改，要从头再来就删掉它。→ 判据：**"决策留痕"必须有唯一的权威文件**——散落的副本会让下一次构建从两个版本的记忆里择一，而它并不知道哪个更真。**提升层**：可复用 Skill（构建留痕的唯一真身）。
+- **提升层**：工作流（构建会话写入边界）/ 可复用 Skill（build note 唯一真身）。触发词：Persistent by default、keep this file temporary、Discard 连文件一起丢、File system 自检、build note 每次会话读回、与 Prompt 合并、只维护自动生成那份、下载再上传是普通文件、新构建另起 note、删 note 重来。
+
+## r1023C · 规则按"适用频率"三分：偏好 / 技能 / 当前指令 · 技能在只读宿主上的可移植性（来源：n8n Docs《Skills》38,179B / `21df7f3fc8ee`，2026-12-02 r1023C 本轮实拉；逐串命中 `Use a preference for a rule that applies to every task` / `Use a skill for steps, checks, and reference material that only some tasks need` / `Keep instructions for the current task in your prompt` / `n8n doesn't support scripts, templates, or other files in a skill, and never runs scripts`）
+
+- **★同一个"规矩"该放哪儿，由**适用频率**决定，不由内容长短决定**：原文三句把边界划得很清——**preference 放"每个任务都适用的规则"**（如统一命名法），**skill 放"只有部分任务需要的步骤、检查与参考资料"**，**当前任务的指令留在 prompt 里**。→ 判据：**按触发面分层，不按体量分层**——把"每次都适用"的规则塞进 skill，会导致只有命中的任务才守规矩；把"这次任务的要求"写进 skill，会把一次性约束固化成永久污染；把所有规则塞进 prompt，则是每轮都付全量 token。三层的验收问题各不相同：preference 问"不触发任何技能时它还在不在"，skill 问"description 能不能被正确命中"，prompt 问"删掉它这次任务还成不成"。
+- **★技能包在不同宿主上的**可执行面**不同：只吃 `SKILL.md` + `references/*.md` 的宿主，不会跑 `scripts/`，也不会读模板**：n8n 明文 `n8n doesn't support scripts, templates, or other files in a skill, and never runs scripts`，导入时**只取 `SKILL.md` 与 `references/` 下的 Markdown**，其余文件在评审页列出后丢弃。→ 判据：**要跨宿主复用，关键逻辑必须"写成文本能执行"**——把判定条件、阈值、顺序、回退全部落在正文里，脚本只能当"可选加速器"；反过来，若某能力只能靠脚本实现，就在技能里显式标注"宿主必须支持 scripts"，否则接收方得到一个看起来完整、实际跑不动的技能。这条与本库"脚本放 `scripts/`"的约定不冲突：**本库是支持 scripts 的宿主，但对外发布的技能要按最弱宿主对齐**。
+- **★四个容量上限决定"一个技能装多少"**：`name` ≤128 字符且同 scope 内唯一；`description` ≤1,024 字符；正文 ≤65,536 字符；`references/` ≤20 个 Markdown、单文件 ≤65,536、合计 ≤262,144。→ 判据：**超限不是"写长一点"，而是"该拆技能或该下沉参考"**——正文逼近 65,536 时优先把可延迟阅读的部分挪进 `references/`（渐进披露），但总预算 262,144 封顶意味着参考也不能无限堆；description 的 1,024 是"命中面"预算，宁短勿长。
+- **提升层**：可复用 Skill（规则分层与打包材质）/ 模型（适用频率判断）。触发词：preference 每任务适用、skill 部分任务、当前指令留 prompt、只读 SKILL.md 与 references、不执行 scripts、跨宿主可移植、name 128、description 1024、正文 65536、references 20 个 262144。
+
+## r1032B · 引用文件只允许一级深：相对 skill 根、深链会让按需加载失效（来源：agentskills.io `specification` 247,207B / `37d123c13c4d`，2026-12-02 r1032B 本轮实拉；逐串命中 `Keep file references one level deep from`、`Avoid deeply nested reference chains`、`use relative paths from the skill root`）
+
+- **★技能内部的文件引用只允许一级深，且一律相对 skill 根**：规范原文两条——引用写法用相对 skill 根的路径（`references/REFERENCE.md`、`scripts/extract.py`）；**"Keep file references one level deep from `SKILL.md`. Avoid deeply nested reference chains."** → 判据：**`references/a/b/c.md` 这类深链不是风格问题，是加载契约问题**——渐进披露的前提是"agent 读到 SKILL.md 后能一步定位到该读的文件"；每多一层，模型要先猜目录、再猜文件，实际表现是"技能激活了但没读参考文件"。重构时把深层文档拍平到 `references/` 一级，用文件名表达归属（`finance.md`、`legal.md`）。
+- **提升层**：可复用 Skill（引用拓扑约束，决定按需加载是否真的发生）。触发词：one level deep、deeply nested reference chains、相对 skill 根、references 拍平、技能激活但不读参考。
+
+## r1034B · 规则该放哪一层：每任务偏好 / 部分任务技能 / 本次提示词 · 冲突跟请求并声明搁置 · 三条配额（来源：n8n Docs《Preferences》`build/agentic-context-management/preferences.md` 与《Build and manage agents》`build/build-and-manage-agents.md`，2026-12-02 r1034B 一手实拉，逐串命中 `Use a preference for a rule you want AI tools to follow in every task, not only the current one` / `tells you which preference it set aside` / `Duplicate text in one scope`）
+
+- **★一条规则先判"适用频次"，再决定写进哪一层：每次都适用→偏好，只有部分任务→技能，只此一次→提示词**：官方三分——**preference = 你希望 AI 在"每一个"任务里都遵守的规则，不是只管当前这个**；**skill = 针对特定任务的可复用说明，可带参考文件**；**prompt = 当前任务的指令**，官方原话把它钉死：`"Make this one a POST request" belongs in the chat, not in a preference`。→ 判据：**规则放错层比写错更贵**——一次性要求写进偏好会污染此后每个任务，长期偏好写在聊天里则下轮就丢；这与"技能默认可被用户覆盖"是同一套分层，本条给出的是**写入前的路由判据**（按频次分，不按重要度分）。**提升层**：可复用 Skill（规则分层） / 工作流（偏好写入决策）。
+- **★冲突时跟"直接请求"走，但必须点名搁置了哪条偏好；偏好是"可被推翻但要留痕"的默认值**：原文 `If a preference conflicts with something you ask for directly, the AI tool follows your request and tells you which preference it set aside.`。→ 判据：**沉默覆盖 = 用户以为规则还在生效**——正确形态是"照做 + 一句"本次未按偏好 X""；偏好不是硬约束，但推翻必须可见，否则规则库会与现实悄悄脱节。**提升层**：工作流（冲突处置）/ 可复用 Skill（偏好优先级写法）。
+- **★偏好库要按配额治理，且同域禁重复文本：单条 ≤2,000 字符、单 scope ≤50 条、满了先删再加**：原文三行——`Length of one preference: 2,000 characters`、`Preferences in one scope: 50`、`Duplicate text in one scope: Not allowed. n8n refuses a preference whose text matches one already saved in the same scope.`；**scope 决定生效对象**（Global / 个人 / 项目，会话里一次性应用命中的全部偏好；MCP 客户端按 `get_user_preferences` 取用、建改前先调）；**改 scope = 旧 scope 删 + 新 scope 建，两个权限都要有**。→ 判据：**偏好库不是许愿池，是有容量与去重约束的配置表**——超限时"再加一条"必然失败，正确动作是先合并/删除；重复文本被平台直接拒绝，说明"同义多条"只能靠人先归并。**提升层**：工具（偏好治理约束）/ 可复用 Skill（规则库配额设计）。
+
+## r1035B · 钩子"启用集"是收窄式选择：写进第一条 named entry 就会静默关掉其余（来源：docs.openclaw.ai `automation/hooks/configuration.md` 7,886B / `c0178c39a9d6`，2026-12-02 r1035B 一手 `.md` 实拉；逐串命中 `an explicit per-hook enabled: false still disables a non-plugin hook` / `Enabled names form an allowlist; enabled: true on the master does not broaden it` / `Adding the first named entry can narrow a previously broad selection; inspect existing hooks before changing it` / `Workspace hooks always need entries.<name>.enabled: true` / `the managed directory wins over extra directories` / `discovery does not recurse into another pack or collection`）
+
+- **★配置模型是"白名单一旦存在就关掉开放式发现"**：`hooks.internal.enabled:true` 只是主开关，**不会放宽**；一旦写了具名 `entries`，生效集就变成这些名字的 allowlist；`enabled:false` 对非 plugin hook 仍然有效。→ 判据：**"我只加了一个 hook"实际可能是一次全局收窄**——改前先 `hooks info` 记录当前生效集，改后对比差异，别只看新加的那条。
+- **★workspace hook 永远要显式 opt-in，覆盖优先级是单向的**：同名合并顺序 bundled < plugin < managed < extraDirs（后者覆盖前者，managed 覆盖 extra），**workspace 只能新增名字、不能覆盖** bundled/plugin/managed。→ 判据：**"我改了 workspace 版本却没生效"是设计如此**；要覆盖必须落到 managed 或 extraDirs。
+- **★`extraDirs` 不递归，目录形态决定加载语义**：pack root 只加载声明的 hook 路径（可含 `./hooks/x` 这类嵌套声明）；single-hook root 加载自己的 `HOOK.md`；只有普通 collection root 才扫直接子级。识别到 pack 但没有有效 hook 时**保持为空而不是去扫未声明子目录**。→ 判据：**"放进目录却没被加载"先判目录被当成哪种 root**，不要加大递归深度。
+- **提升层**：工作流（配置变更的生效集对比）/ 可复用 Skill（hook 装配与覆盖规则）。触发词：hooks.internal.entries、allowlist 收窄、master 不放宽、workspace 显式 opt-in、managed 覆盖 extra、extraDirs 不递归、pack root、hooks info 对比。
+
+## r1035C · 启动注入只认六个 basename 且有三档预算：放进去≠进上下文（来源：docs.openclaw.ai `automation/hooks/bundled-hooks.md#bootstrap-extra-files` 8,755B / `27690f6ad518`，2026-12-02 r1035C 一手 `.md` 实拉；逐串命中 `Only these basenames load: AGENTS.md, SOUL.md, IDENTITY.md, USER.md, BOOTSTRAP.md, and MEMORY.md` / `TOOLS.md is not a recognized runtime bootstrap basename` / `Reads are capped at 2 MiB per file` / `Injection defaults to 20,000 characters per file and 60,000 total` / `USER.md has a separate 4,000-character cap` / `Subagents retain only AGENTS.md` / `must remain inside it, including after symlink resolution`）
+
+- **★bootstrap 注入是白名单，不是"workspace 里有什么就读什么"**：只加载 `AGENTS.md`、`SOUL.md`、`IDENTITY.md`、`USER.md`、`BOOTSTRAP.md`、`MEMORY.md` 六个 basename；**`TOOLS.md` 不是运行时 bootstrap 名**，`doctor --fix` 会把它的定制内容并进 `AGENTS.md` 的 `## Tools` 段。→ 判据：**"我写了文件但模型不知道"先对 basename 白名单**，再查路径是否在 workspace 内（含符号链接解析后仍要在内）。
+- **★预算是三档并联，不是单一总量**：单文件读取上限 **2 MiB**；注入默认 **20,000 字符/文件**、**总 60,000 字符**（`bootstrapMaxChars` / `bootstrapTotalMaxChars` 可调）；`USER.md` 另有 **4,000 字符**独立上限；重复路径去重；**子代理只保留 `AGENTS.md`**，cron 与非私密会话还有额外过滤。→ 判据：**同一个 `AGENTS.md` 在主会话与子代理里能看到的量不同**——写指令时要假设"子代理只看得到 AGENTS.md"，把必须传递的约束放在这一份里。
+- **★验证注入结果用 `/context detail` 看实际注入面，不看源文件**：官方给的自检入口是 `/context detail`。→ 判据：**预算裁掉的段落不会报错**，只有看注入明细才知道哪段被丢了。
+- **提升层**：可复用 Skill（指令文件组织）/ 工作流（启动上下文预算）。触发词：bootstrap basename 白名单、TOOLS.md 不是 bootstrap、2 MiB、20000 字符、60000 总预算、USER.md 4000、子代理只留 AGENTS.md、/context detail、符号链接越界。
+
+## r1036A · 配置按"两桶"分层：基础设施与跨 agent 默认在外层，agent 循环行为在内层（来源：docs.openclaw.ai `gateway/configuration.md` 14,918B / `1174c4d572a6`，2026-12-02 r1036A 一手 `.md` 实拉；逐串命中 `Configuration follows a two-bucket rule` / `root siblings hold infrastructure and cross-agent defaults` / `agents.defaults holds agent-loop behavior` / `Entries under agents.entries may override either bucket` / `This affects presentation only, not validation, defaults, reload behavior` / `A leaf inherits the nearest ancestor tier when it has no direct hint`）
+
+- **★两桶分工决定"这条配置该写在哪层"**：**根级兄弟键放基础设施与跨 agent 默认**（网关、通道、模型、沙箱、自动化）；**`agents.defaults` 放 agent 循环行为**；**`agents.entries` 里的单项可覆盖这两桶**（schema 支持 per-agent 覆盖时）。→ 判据：**"只影响某个 agent"的开关不该写在根级**——写错层的后果是"改了 A 却波及 B"，且排查时看不出因果。
+- **★"高级/常用"分组只影响展示，不影响语义**：`uiHints` 的 `advanced` 只决定折叠在哪一栏；**不影响校验、默认值、热重载行为，也不决定这个键能不能设**；无直接标记的叶子**继承最近祖先的档位**，完全没有声明祖先的路径**默认高级**。→ 判据：**"它被折叠进 Advanced"不能当作"这是可选/危险项"的证据**；反过来"在常用区"也不代表改动安全。
+- **★文档入口按"任务"与"字段"分开**：任务导向看配置总览页，字段级默认值看 reference，精确路径用 `config.schema.lookup`。→ 判据：**写指令文件/配置说明时要把"怎么用"与"每个键的默认值"分开写**，混在一页里会让读者在错误层级找答案。
+- **提升层**：可复用 Skill（配置/指令分层编写）/ 工作流（改配置的定位路径）。触发词：two-bucket、根级=基础设施、agents.defaults=循环行为、entries 覆盖、advanced 只是展示、继承最近祖先、默认高级、配置三层文档。
+
+## r1056B · 技能包要定义"找不到包根"时的解析链：覆盖变量 → 用户目录 → 内置数据（来源：agent-browser.dev/skills 5,692B / `ee689290fc52`，2026-12-03 r1056B 本轮实拉；逐串命中 `Set the AGENT_BROWSER_SKILLS_DIR environment variable to override the skills directory path` / `When no package root is found, the CLI reads manually installed skills from ~/.agent-browser/skills and ~/.agent-browser/skill-data` / `Package discovery looks for the bundled skill-data/core/SKILL.md file` / `skills path [name] Print the filesystem path to a skill directory`）
+
+- **★解析顺序要写死并可按需覆盖**：优先随包内置的 `skill-data/core/SKILL.md`；**找不到包根**时退回用户目录 `~/.agent-browser/skills` 与 `~/.agent-browser/skill-data`；环境变量 `AGENT_BROWSER_SKILLS_DIR` 可整体覆盖。→ 判据：**只设计"随包分发"一种形态，离线/手工安装就整条失效**；技能分发必须回答"包不在时从哪读"。
+- **★"装在哪"要能被程序问出来**：提供 `skills path [name]` 打印目录，排障与二次分发都靠它。→ 判据：**路径不可内省会逼人靠猜**——技能加载失败时，第一件要能确认的事是"它到底读了哪个目录"。
+- **★发现桩与内容要分目录存放**：`skills/` 放薄发现桩（`npx skills add` 安装的），`skill-data/` 放运行时供给的正文与参考。→ 判据：**两者混放会让"更新正文"被迫改安装物**，版本漂移又回来了。
+- **提升层**：可复用 Skill（分发解析）/ 工具（路径自省）。触发词：AGENT_BROWSER_SKILLS_DIR、no package root、~/.agent-browser/skills、skill-data/core/SKILL.md、skills path、discovery stub vs skill-data。
+
+## r1067A · 技能依赖的宿主假设先落成一次配置：三份环境文档 + 入口三行指针（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/setup-matt-pocock-skills/SKILL.md 7,581B `0a2380340df4`，2026-12-04 r1067A 一手 raw 实拉；逐串命中 `Scaffold the per-repo configuration that the engineering skills assume` / `Issue tracker` / `Triage labels` / `Domain docs` / `See `docs/agents/issue-tracker.md`.` / `Never create AGENTS.md when CLAUDE.md already exists (or vice versa)` / `skip the section entirely when exploration already settled it` / `Done when `gh repo view` / `glab repo view` prints the project from inside this directory; if it can't, stop and tell the user what's missing.`；与 §指针不是简介 分工——那条管指针怎么写才可达，本条管**哪些事实该外置成配置、入口里留什么**）
+
+- **★技能的宿主假设要外置成三份配置，正文只留一行摘要 + `See` 指针**：三个假设面——**issue tracker 在哪**（GitHub / GitLab / 本地 markdown / 其他）、**分诊标签词表**（五个规范角色对应的实际标签串）、**领域文档布局**（术语表与 ADR 放哪、消费者怎么读）。分别写进 `docs/agents/issue-tracker.md`、`triage-labels.md`、`domain.md`；`AGENTS.md`/`CLAUDE.md` 里只放 `### Issue tracker` 这类一行摘要加 `See docs/agents/...`。→ 判据：**同一事实只在一处有正文**——配置写在入口文件里，换仓库就要改正文；写在 `docs/agents/` 里，入口只是索引。
+- **★已有入口文件就编辑它，绝不新建另一个**：`CLAUDE.md` 在就改它；否则改 `AGENTS.md`；两个都没有才问用户建哪个。已有 `## Agent skills` 块就**就地更新**，不追加第二个块，也不覆盖用户对周边段落的修改。→ 判据：**两份指令文件并存＝两套真相**，模型按加载顺序二选一，另一份永久静默失效；"方便"不是新建第二份的理由。
+- **★探索能定的节直接跳过，不问用户**：没装分诊技能就不问标签词表；没有 monorepo 信号（`pnpm-workspace.yaml` / `package.json` 的 `workspaces` / 多包 `src/`）就不问单上下文还是多上下文，直接按单上下文写。→ 判据：**问一个探索能回答的问题，是把自己的活推给用户**；而且这类问题会把"默认值"变成"又一轮确认"。
+- **★配置完成的判据是一条命令跑通，不是文件写完**：在项目目录里跑 `gh repo view` / `glab repo view`，能打印出项目才算接好；跑不通就**停下来说明缺什么**（远端没配、CLI 没登录、仓库不存在），不要继续往下写。→ 判据：**配置的验收是"它能被消费"，不是"它存在"**；写了一份指向不可达远端的配置，比没写更糟——后续技能会以为自己有地方可写。
+- **提升层**：可复用 Skill（技能前置配置）/ 工作流（一次配置多处复用）。触发词：宿主假设、docs/agents 三份配置、入口三行摘要、See 指针、不新建第二个 AGENTS.md、就地更新、探索能定就不问、配置完成判据、gh repo view 跑通。
+
+## r1071B · 技能与工具必须同版：工具升级，技能不跟着升就是负资产（来源：GitHub `ChromeDevTools/chrome-devtools-mcp` README 9,792B / `58254ecb025e`，2026-12-04 r1071B 实拉；逐串命中 `Skills describe the tools of a specific version.` / `Update the skills each time you update the MCP server or the CLI.` / `Outdated skills can tell your agent to use tools or parameters that changed.`）
+
+- **★skill 是"某个版本工具的说明书"，版本漂移即失效**：MCP server / CLI 升级后必须同步更新对应 skills；发布时让 skill 与工具同版本号，并在 skill 头部写明"适配工具版本"。→ 判据：**工具改参数不报错，只让 agent 反复调错**——过期 skill 比没有 skill 更贵，因为它把错误固化成"标准流程"。**提升层**：可复用 Skill（版本契约）/ 工作流（升级清单）。
+- **★工具面分层：默认只暴露核心子集，全量按需开**：默认 `tools/list` 只广告核心工具（如 12 个），需要时用开关列全（如 `FFMPEG_SKILL_MCP_FULL=1`），但每个工具仍可按名调用。→ 判据：**工具清单本身就是上下文预算**——全量广告会把选择成本转给模型；核心子集 + 逃生口，兼顾准确率与能力上限。**提升层**：工具（暴露面设计）/ 可复用 Skill（默认集）。
+- **提升层**：可复用 Skill（版本契约、默认工具集）/ 工作流（升级同步）。触发词：skills describe a specific version、update skills with CLI、outdated skills、tools/list core subset、full tool list flag。
+
+## r1071C · 技能内容用"检索 + 按 ID 取"，不要整包注入（来源：同上 `modern-web-guidance-src` README，逐串命中 `search "animate a dialog modal backdrop"` / `retrieve "animate-to-from-top-layer"` / `Retrieve a guide by ID`）
+
+- **★大技能拆成"稳定 ID 的条目库 + 两条命令"**：先 `search <意图>` 命中少数条目，再 `retrieve <id>` 取全文；条目 ID 稳定、可被引用/缓存/审计，正文不一次性进上下文。→ 判据：**整包注入让上下文为"可能用到"付费**；按需取用则把成本压到实际命中的那几条，且 ID 让"依据哪条"可追溯。**提升层**：可复用 Skill（内容组织）/ 工具（检索入口）。
+- **★检索词按"用户会怎么说"建索引，不按目录名**：索引键用任务意图短语（"给弹窗遮罩加动画"），而不是内部章节标题；否则调用方得先懂你的目录结构才能找到东西。→ 判据：**找不到 = 不存在**——索引面向提问者，不面向作者。**提升层**：可复用 Skill（索引设计）。
+- **提升层**：可复用 Skill（条目库 + ID）/ 工具（search/retrieve）。触发词：retrieve by ID、search then load、stable guide id、index by intent。
+
+## r1072B · 技能写成薄 stub，指令由工具按"当前安装版本"发（来源：GitHub `vercel-labs/agent-browser` README 8,856B / `c37bf718d891`，2026-12-04 r1072B 实拉；逐串命中 `The CLI ships skills that match its version` / `agent-browser skills get core` / `The installed skill is a thin stub that tells the agent to load ... so its instructions always match the installed CLI` / `agent-browser skills list`）
+
+- **★技能正文不写命令清单，写成一句"先取当前版本文档"**：技能只保留触发条件与入口（"用 X 做浏览器自动化，首次使用先跑 `X skills get core` 并照做"），完整命令表、参数、模板由工具在运行时按**已安装版本**吐出；工具升级后技能无需改版，指令自动对齐。→ 判据：**写死命令清单的技能，从发布那天起就在过期**——r1071B 要求"技能与工具同版本"是义务，本条给的是**满足义务的机制**：让单一事实源在工具里，技能只做指针。**提升层**：可复用 Skill（指针式写法）/ 工具（自描述入口）。
+- **★"取文档"要支持按需取子集**：一次给全量命令表会挤占上下文，入口应支持只取某个 reference/某组命令（如 `--ref commands`），并单列"进阶技能"清单供按需加载。→ 判据：**入口给指针，细节按需拉**——与渐进披露同族，但披露的粒度由工具侧控制，而不是技能作者猜。**提升层**：工具（分层文档接口）/ 可复用 Skill（按需加载）。
+- **提升层**：可复用 Skill（薄 stub + 指针）/ 工具（版本化自描述文档）。触发词：thin stub、skills get core、instructions match installed CLI、按安装版本取指令、--ref subset、skills list。
+
+## r1073A · 工具契约由 CLI 解析器派生、重资产回引用、命令不让调用方拼（来源：GitHub `kajisho5/ffmpeg-skill` README 147,202B / `aa09f515c655` 与 `ChromeDevTools/chrome-devtools-mcp`·`docs/design-principles.md` 1,089B / `bb278b750769`，2026-12-04 r1073A 实拉；逐串命中 `SPEC (Self-Producing Execution Contract)` / `never hand-authored beside the code` / `derived, at run time, from the same argparse parser` / `CI fails the build if any of it drifts` / `Reference over Value` / `"LCP was 3.2s" is better than 50k lines of JSON` / `Small, Deterministic Blocks`）
+
+- **★工具的 `input_schema` 不手写第二份，运行时从定义 CLI 的同一个解析器派生，CI 对漂移直接 fail**：参数表与 CLI 共用一份 `argparse` 定义，schema 在运行时生成；任何一边改了字段而另一边没跟上，构建即失败。→ 判据：**并排手写的两份契约必然漂移**——人只会改当下要跑的那一边；把 schema 变成"派生视图"而不是"第二份文档"，漂移才从"靠自觉"变成"编译期错误"。**提升层**：工具（契约单一事实源）/ 可复用 Skill（维护成本）。
+- **★重资产回引用，不回数据本体；轻量结果回语义摘要**：截图、trace、视频这类大对象只返回文件路径或资源 URI，绝不把原始流塞进上下文；能一句说清的结论优先给结论（"LCP 3.2s" 优于五万行 JSON），大表落文件再指路；例外是客户端本身能原生渲染该资源。→ 判据：**工具返回什么形状，决定调用方要付多少 token**——"回原始数据"等于把解析、截断、丢字段的活全推给模型；"回结论 + 回路径"让模型只做判断。**提升层**：工具（输出契约）/ token（上下文预算）。
+- **★调用方只给命名参数，命令与滤镜图由工具自己构造**：每个操作是一个带类型参数的脚本，不接受调用方传来的 shell 字符串或滤镜图；参数到命令的翻译在工具内部完成。→ 判据：**让模型拼命令行，就把转义、注入面、平台差异全外包给了最不稳定的一层**；类型化参数还能在入口做范围校验，拼串只能等运行时报错。**提升层**：工具（接口收窄）/ 工作流（可校验性）。
+- **提升层**：工具（契约派生、输出形状、接口收窄）/ token（引用代替原始数据）。触发词：SPEC、schema derived from argparse、CI fails on drift、reference over value、LCP was 3.2s、small deterministic blocks、no filter graph from caller。
+
+## r1073C · 技能同步三件事：变更只进待审队列、消费者钉住版本、源以"仓库"为键且脱钩不可逆（来源：docs.n8n.io `build/agentic-context-management/skills.md` 40,035B / `d8ae552dc67c`，2026-12-04 r1073C 一手 `.md` 实拉；逐串命中 `A change in GitHub doesn't change your skills` / `stores the change as an update that waits for review` / `Agents keep using the current version until someone accepts the update` / `Each accepted update creates a new version of the skill` / `Published agents keep their version until you publish them again` / `n8n applies none of the updates` / `n8n compares the repository, not the branch or the folder in the link` / `Stop syncing` / `you can't undo this`；全库「keep their version / 仓库为键 / Stop syncing」0 命中，与 §r1017B 分工——那条管导入那一刻的能力面、配额与三态审查，本条管导入之后长期同步的生命周期）
+
+- **★上游变了不等于线上变了：技能库要同时维护"上游最新 / 库已接受 / 消费者在用"三个版本指针**：原文——**「A change in GitHub doesn't change your skills」**，变更只被存成**等待评审的 update**，**「Agents keep using the current version until someone accepts the update」**；接受后**每次生成一个新版本**，而**「Published agents keep their version until you publish them again」**；评审期间仓库又变，则**「n8n applies none of the updates」**、要求按最新内容重审。→ 判据：**同步只能写候选，不能直接改运行时**——三个指针分开记（upstream ref / accepted version / consumer pinned version），"接受更新"是库升版，"再发布"才是消费者换版；**回滚靠版本列表而不是再同步一次**；**评审与落地之间源再变，整批作废重审**，不允许"应用一半"。**提升层**：治理（版本三指针）/ 工作流（同步与发布解耦）。
+
+- **★同步源的身份键是"仓库"，不是分支、文件夹或单个 SKILL.md；同一 scope 内同仓只能有一个源**：原文——**「n8n compares the repository, not the branch or the folder in the link」**：仓库已在 **Global** → 直接阻断导入（各项目已可用）；已在**同一 scope** → 阻断，提示去那个源里加技能；在**另一个可见项目** → 告知后仍可继续，**各 scope 各自持有技能与评审**；在**不可见项目** → 不提示。链接支持整仓 / 文件夹 / 单个 `SKILL.md` 三种，但**tag 与 commit 链接不认，只认分支**。→ 判据：**一个仓库=一个源=一条评审队列**；分支/子目录只是"取这个仓里的哪些技能"的过滤器，**不能当独立身份**，否则同仓多入口会产出副本与分叉版本；**不可见 scope 的静默跳过要自查**——你以为没冲突，实际是看不见。**提升层**：工具（源身份与链接形态）/ 治理（去重与 scope 归属）。
+
+- **★托管技能必须留"停止同步"出口，且该操作不可逆：脱钩后留在本 scope、保留全部版本、agent 继续用，但不再收上游更新**：原文——**「To make a synced skill editable ... select Stop syncing. The skill stays in its scope with all its versions, and agents keep using it ... you can't undo this」**。→ 判据：**订阅与自持是两种生命周期**——要本地改造就先脱钩再改，**不要在同步目录里直接改**（要么不可编辑，要么下次更新覆盖）；脱钩前必须确认维护责任转移（含安全更新、依赖升级），因为**没有"重新订阅"的撤销键**，只能新建一个源重新导入；技能清单里要能一眼区分"synced / detached"。**提升层**：治理（生命周期与责任转移）/ 工作流（fork 改造路径）。
+
+## r1084A · 技能与提示里不写价格/额度数字，指向实时生成的定价文档（来源：同上 `design-mobile-apps/SKILL.md`；逐串命中 `This file carries no figures on purpose` / `read the current price, billing periods and credit allowance from ... generated from Sleek's live pricing` / `quote them from there`）
+
+- **★价格、额度、套餐这类会变的数字，技能正文一个都不写**：原文明确"本文件故意不含任何数字"，要报价时去读**由实时定价生成的 `agents.md`**，并从那里引用；同时要求：**一旦成本成为相关话题（用户问价、需要升级才能继续、即将把用户送去付款页），必须把年付选项一起讲清**，让付款步骤在到达前就可见。→ 判据：**写死价格的技术文档，过期那天起就在骗人**；正确形态是"技能只说去哪里取、怎么引用"，数字由活文档提供。与 §提示词里的时效信息必须是变量（r995 系列）分工：那条管运行时日期，本条管**对外报价与额度**。**提升层**：可复用 Skill（文档写法）/ 工作流（收费前告知）。
+
+触发词：不写死价格、no figures on purpose、live pricing、agents.md、报价前告知年付、付款步骤可见、额度数字不写进技能。
+
+## r1090A · 技能包的消费契约：前缀即分组、标签即立场、阻断钩子必带关闸（来源：GitHub `nhooey/git-skills`·`README.md` 20,213B / `811aa94b2ba2`，2026-12-05 r1090A 本轮 raw 一手实拉；逐串命中 `Skills are grouped by lexical prefix` / `Each skill belongs to exactly one pack — the second segment of the name is the pack` / `filter by tag, not by name prefix` / `team-stance` / `A real opinion where another team might legitimately choose differently. Read carefully before adopting.` / `A plugin enabled in managed settings can't be turned off from a session, so this setting is the only off switch short of a rebuild.` / `it exits at once, in well under 50 ms, when the call isn't one it acts on` / `The plugin's manifest and hooks/hooks.json live in plugin/, not at the repository root, so the plugin doesn't load skills/ a second time under a namespaced name` / `Tracked files (code, docs, skills, plans, config) state the current state; "added in v3.2" and "used to do X" notes go in commit messages. Changelogs, ADRs and migration guides exempt.`；全库 `team-stance` / `off switch` / `no-history` 0 命中）
+
+- **★名字的前缀就是"包"的分区键：每个技能恰好属于一个包，装/筛/评都按包走而不是按目录**：原文 `Skills are grouped by lexical prefix`、`Each skill belongs to exactly one pack — the second segment of the name is the pack`，并提供 29 个技能切成 5 个前缀包 + 2 个聚合包的现成切法（`*-all` 明确声明"与分区包重叠是设计"）。→ 判据：**分区必须单归属**——一个技能同时算两个包，就会出现"装了这个包却带进半个另一个包"和"两边都不负责升级"的双重账；聚合包只做汇总、不参与归属判定。**提升层**：可复用 Skill（打包与安装面）。
+- **★标签是"该不该采纳"的判据，尤其 `team-stance` 把"普遍好实践"和"某个团队的立场"分开**：原文的标签面只有 8 个（`agent` / `workflow` / `interactive` / `setup` / `reference` / `safety` / `style` / `team-stance`），其中 `team-stance` 定义为 `A real opinion where another team might legitimately choose differently. Read carefully before adopting.`，`agent` 定义为"只有 LLM 驱动时才有意义"，并写死 `filter by tag, not by name prefix`。→ 判据：**没有立场标签的规则库会把自己的偏好伪装成规范**——消费端按标签三档取用（只要安全默认→`safety`/`style`；不想被打断→避开 `interactive`；不是 agent 在跑→跳过 `agent`），比逐条读更快。**提升层**：可复用 Skill（规则分级与采纳决策）。
+- **★阻断型钩子必须自带关闸：受管设置里启用的插件无法从会话内关掉，每条 `deny` 都要有 `remind`/`off` 的降档位**：原文 `A plugin enabled in managed settings can't be turned off from a session, so this setting is the only off switch short of a rebuild`，做法是给阻塞钩子一个偏好文件读 `deny|remind|off`（用户级 `<skill>.preferences.md`、项目级 `.agents/skills/<skill>.preferences.md`），而"只加上下文"的钩子不需要。→ 判据：**阻断能力没有降档，就等于把一次误判变成永久故障**——钩子会否掉所有会话里的同类调用，而用户手里没有开关；给阻断配三档，等于把"停机"换成"提醒"。**提升层**：工作流（治理与可恢复性）/ 工具（钩子配置）。
+- **★每次工具调用都跑的钩子有硬预算：不适用时必须在"远低于 50 ms"内退出；判断靠匹配器，不靠进钩子再解析**：原文 `Keep it fast: every session runs it on every matching tool call, so it exits at once, in well under 50 ms, when the call isn't one it acts on`，并用 `nix flake check` 对"本该忽略的命令"实跑一遍钩子做回归。→ 判据：**钩子的成本按"调用次数×会话数"计，不按"命中次数"计**——把重活放在匹配器之后，且给"不适用"分支写测试，否则性能退化只会表现为整体变慢、没有单点报错。**提升层**：工具（钩子性能）/ 可复用 Skill（回归测试）。
+- **★插件的清单不能与技能目录同级：否则同一批技能会以命名空间名被二次加载**：原文 `The plugin's manifest and hooks/hooks.json live in plugin/, not at the repository root, so the plugin doesn't load skills/ a second time under a namespaced name`；配套三条接线纪律——脚本路径登记进 `hookScripts`、`hooks.json` 用 `${CLAUDE_PLUGIN_ROOT}/scripts/<name>` 调用（`a store file has no executable bit to rely on`）、钩子脚本留在原技能的 `scripts/` 里以便技能文档与测试覆盖它。→ 判据：**同一份技能出现两个身份（原名与 `plugin:name`），触发统计、版本号、卸载都会分裂**；清单位置是结构问题，不靠文档提醒解决。**提升层**：工具（打包布局）。
+- **★技能/计划/配置这类受跟踪文件只写"现在是什么"，"v3.2 加的""以前是 X"写进提交信息**：原文 `Tracked files (code, docs, skills, plans, config) state the current state; "added in v3.2" and "used to do X" notes go in commit messages. Changelogs, ADRs and migration guides exempt.`。→ 判据：**文件里的历史叙述会被模型当成现行规则读**——"以前这么做、后来改了"在上下文里等于两条互相矛盾的指令；历史归 commit（可追溯）与 changelog/ADR（显式例外），文件只留一条现行事实。**提升层**：可复用 Skill（写作时态）/ 工作流（提交信息承载原因）。
+- **提升层**：可复用 Skill / 工作流 / 工具。触发词：前缀即包、单归属分区、聚合包、tag 过滤、team-stance、团队立场、阻断钩子关闸、deny remind off、受管设置关不掉、钩子 50ms 预算、插件清单位置、命名空间二次加载、受跟踪文件只写现状、历史进提交信息。
+
+## r1090C · 技能不得制造"合规表演"：不要求清单/表格/回执，也不为新权限或演示性运行背书（来源：同上 `research-cycle/SKILL.md` 5,882B / `6f95ab51bc65`；逐串命中 `A few sentences in the existing task or research note may be enough` / `No separate checklist, table, report, acceptance receipt, reviewer team, or explanation of skipped steps is required by this skill` / `This skill grants no new permissions or executor, and does not justify a run, a repeated check, or an additional agent just to demonstrate compliance` / `No map means no map-maintenance debt` / `Do not invent causal nodes to fit a tree`）
+
+- **★技能只补"决策相关的缺口"，产出形态可以是几句话；明令不要求清单/表格/报告/验收回执/评审团/跳过步骤说明**：原文 `A few sentences in the existing task or research note may be enough`、`No separate checklist, table, report, acceptance receipt, reviewer team, or explanation of skipped steps is required by this skill`。→ 判据：**技能一旦规定产出模板，就会把"做事"变成"填表"**——模板应当是可选容器，不是准入条件；判断标准是"这条产出会不会改变下一个决定"，不会就不要求。**提升层**：可复用 Skill（产出契约）。
+- **★技能不得自带授权：不给新权限、不派执行体，也不能用"证明合规"当运行/复查/加 agent 的理由**：原文 `This skill grants no new permissions or executor, and does not justify a run, a repeated check, or an additional agent just to demonstrate compliance`。→ 判据：**"技能要求所以我又跑了一遍"是越权话术**——技能是方法说明，不是许可证；重复运行要有新的决策理由（区分哪个预测、现有工件为何答不了），否则就是自己给自己加成本。**提升层**：模型（权限边界）/ 工作流（运行理由）。
+- **★没有地图就没有地图维护债：可选工件默认不生成，生成了才要维护，且不许为凑结构编造节点**：原文 `No map means no map-maintenance debt`、`Do not invent causal nodes to fit a tree`、`A research map is a dated view, not an additional ledger that must mirror every result`。→ 判据：**每引入一个"可选视图"，就同时引入一份同步义务**——视图与事实源双写必然漂移；默认留在单一事实源里，只有被明确要求或确有多分支比较需求时才建视图。**提升层**：可复用 Skill（工件取舍）/ 工作流（单一事实源）。
+
+## r1091B · 技能包的版本治理：单源、派生镜像、逐次发布与冷却期
+
+> 来源：github.com/jongio/skills·README.md 36,972B / hash ae80b4cd8603（2026-12-05 r1091B 实拉，逐串命中 `The aggregate plugin's canonical release is plugin.json's version` / `Each skill has its own SemVer string in SKILL.md under metadata.version` / `Marketplace entries and the ... distribution manifests are derived from those sources` / `the Codex marketplace index retains its own schema without invented version fields` / `sync repairs mirrors without incrementing releases` / `Bump once per release, not once per edited file` / `check is read-only and CI rejects drift` / `min-release-age=7` / `These commands only change local files; they do not commit, tag, push, or publish`）
+
+- **★版本只有一个源，镜像只能派生、且不得凭空造版本字段**：聚合包版本在 `plugin.json`，单技能 SemVer 在 `SKILL.md` 的 `metadata.version`；marketplace 与各宿主清单都是派生文件，`sync` 只修镜像**不升版**，而"保留自身 schema 的索引不许硬塞 version 字段"。→ 判据：**多宿主分发的版本问题几乎都出在"第二个可写版本源"**——凡是派生清单，写入时只能抄不能造；镜像与源不一致时跑 `sync` 而不是手工改镜像，否则下一次同步会把你的手工值覆盖掉。**提升层**：工具（清单生成）/ 可复用 Skill（发布契约）。
+- **★一次发布只升一次版，不是每改一个文件升一次；技能升版要连带 patch 聚合包**：原文 `Bump once per release, not once per edited file`、`A skill or statuslines bump also patches the aggregate release so whole-package installations receive the update`，破坏性聚合变更才 `package major`。→ 判据：**版本号是"交付单元"的编号，不是"改动次数"的计数器**——整包安装的用户只会看聚合版本，单技能升了而聚合没升，他们永远收不到更新。**提升层**：工作流（发布节奏）/ 可复用 Skill（版本规则）。
+- **★发布命令与提交解耦，且一致性检查必须只读**：`These commands only change local files; they do not commit, tag, push, or publish`，`check` 只读并由 CI 拒绝漂移。→ 判据：**"改文件"与"发布"是两个可分别失败的步骤**——升版脚本顺手 commit/push，会把"版本算错"直接推到远端；把 `check` 做成只读门禁，才能在任何一次提交前发现源与镜像的漂移。**提升层**：工作流（发布流水线）/ 工具（门禁）。
+- **★新依赖/新发布要过冷却期，例外只能一次性批准**：每个 npm root 强制 `min-release-age=7`，Dependabot 同样七天冷却；迁移例外被明确记为"一次性"，`no permanent release-age exclusions are configured`。→ 判据：**刚发布的包没有被人踩过**——供应链投毒与坏版本的高发窗口就在发布后数天；把"最低发布年龄"写进配置而不是靠人记得，例外要留痕且到期复核。**提升层**：工具（依赖策略）/ 工作流（供应链）。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：canonical release、metadata.version、派生清单不许造版本、sync 不升版、bump once per release、聚合包 patch、check 只读、CI 拒绝漂移、min-release-age=7、七天冷却、一次性例外、发布不 commit。
+
+## r1091B · 技能包自带可执行验收：测试、eval 规格与目录自洽
+
+- **★每个技能目录是一个自洽单元：SKILL.md 给代理读、README 给人读、细节进 references/、验收放 test/ 与 evals/**：原文布局把 `SKILL.md`（`Authoring contract the agent reads`）、`README.md`（`Human docs`）、`references/`（`Lookup detail SKILL.md links to, to stay under 500 lines`）、`test/`（`Deterministic tests, run in CI for every skill`）、`evals/`（`Vally eval spec plus its fixtures`）并列。→ 判据：**"正文超 500 行"与"没有可执行验收"是同一类病的两面**——前者说明该拆 references，后者说明这个技能无法判断是否退化；新技能的最低交付面是"能跑的一条确定性测试 + 一份 eval 规格"。**提升层**：可复用 Skill（包结构）/ 工作流（CI）。
+- **★验收门要按包逐个跑，且 lint 用严格模式**：`npm test --prefix skills/` 逐技能跑测试，`strict Vally eval-spec lint`；另有独立的版本一致性、分发清单与策略测试。→ 判据：**只跑仓库级 lint 不跑单技能测试 = 只验了格式没验行为**——技能的行为退化只在它自己的输入上暴露，测试必须挂在技能目录内、CI 逐目录触发。**提升层**：工具（CI 组织）/ 工作流（验收）。
+- **提升层**：可复用 Skill / 工作流 / 工具。触发词：技能包自洽、SKILL.md 给代理 README 给人、references 拆分、每技能自带 test、eval 规格、严格 lint、逐包验收。
+
+## r1092C · 受管块与共享规则分发：块外逐字节保留、只删"能证明是自己的"、预览与执行分两条路
+
+> 来源：GitHub `hugrverk/riggverk`·`README.md` 42,631B / hash `ae68f1e748d1`（2026-12-05 r1092C 本轮 raw 一手实拉；逐串命中 `BEGIN RIGGVERK BASE` / `everything outside the markers is yours and is kept byte-for-byte` / `An edited block or a pre-existing file without markers is a conflict: Install leaves it alone` / `only when their bytes prove they are the app's` / `An edited copy, or any file not provably the app's, is left in place and listed as a manual step, never a conflict` / `writes nothing until you press Apply` / `Preview has no apply path` / `Enter never applies` / `A backup and a rollback-capable transaction are recorded before the first write` / `Undo last update…` / `Do not claim a release check passed unless it was run and completed successfully`）
+
+- **★共享规则要放在"标记块"里托管，块外内容逐字节保留；被编辑过的块一律算冲突，不得静默覆盖**：规则文件由 `BEGIN/END` 标记界定托管区，标记外是用户自己的内容且 `kept byte-for-byte`；被编辑过的块或没有标记的既有文件 `is a conflict: Install leaves it alone`。→ 判据：**"更新我的规则"与"别动我写的东西"要能同时成立**——靠标记划边界，靠冲突停下来问，而不是整文件覆盖；没有标记的旧文件更不能猜着合并。与 sa 的"陈旧编辑冲突不覆盖"互补：那条管并发写，本条管**托管边界与合并面**。**提升层**：可复用 Skill（规则分发）/ 工作流（升级合并）。
+- **★清理只删"字节能证明是自己装的"副本；被改过的、来源不明的留在原地列为手动步骤，且不叫冲突**：`only when their bytes prove they are the app's`、`An edited copy, or any file not provably the app's, is left in place and listed as a manual step, never a conflict`。→ 判据：**删除权要有所有权证明**——靠路径猜测"这应该是我的"会误删用户资产；把"不是我装的"从"冲突"里分出来，能让用户看清"这条需要你处理"，而不是被当成同步失败反复提示。**提升层**：可复用 Skill（安装/升级）/ 工具（所有权判定）。
+- **★预览与执行是两条独立路径：Enter 永不执行、Preview 无 apply 通道，必须先看到 create/update/remove/conflict 每一行再按确认**：`writes nothing until you press Apply`、`Preview has no apply path`、`Enter never applies`。→ 判据：**"看过了"和"点了确认"必须分开**——把回车当确认，会让一次误触改掉一批文件；预览要能列出每一行的动作类型，取消要真的什么都不写。**提升层**：工具（交互安全）/ 工作流（变更审批）。
+- **★首次写之前就记账：备份 + 可回滚事务；撤销要先 dry run 再确认**：`A backup and a rollback-capable transaction are recorded before the first write`，撤销入口 `Undo last update…` 会先跑 dry run 再让确认。→ 判据：**回滚能力要在写入前存在，不是出事后再补**——没有事务记录的"我能撤回"只是承诺；撤销本身也要预演，避免二次破坏。**提升层**：工具（事务）/ 工作流（升级回退）。
+- **★没跑完的检查不得写成"通过"**：`Do not claim a release check passed unless it was run and completed successfully`。→ 判据：**声明要与执行事件绑定**——"跑了但没跑完"、"跳过了"、"计划要跑"都不是通过；发布说明里只写实际完成并通过的项。
+- **提升层**：可复用 Skill / 工作流 / 工具。触发词：受管标记块、块外逐字节保留、编辑即冲突、只删可证明是自己的、手动步骤不叫冲突、Preview 无 apply、Enter 不执行、写前事务、撤销先 dry run、未跑完不算通过。
+
+## r1093B · 技能组合要能"删掉输的那个"，脚手架不许留占位符（来源：garrytan/gstack README 17,277B `e7aee22106da` + nguyenquocduyloc/workcharter README 6,240B `41c851a36240`，2026-12-05 r1093B 一手实拉；逐串命中 `We delete what loses.` / `/investigate was removed after a controlled eval found no measurable gain` / `/cso was removed after a plain "audit this repo for security problems" request named more real security advisories in three tries` / `--stubs lists placeholders to fill or remove` / `python -B tools/check.py --strict`）
+
+- **★每条自研技能都要能被同条件对照判死，判死的就删、并写明谁接管**：`/investigate` 因控制实验无可测增益被删；`/cso` 被"直接说'审一下这个仓的安全问题'"三次里点出更多真实公告而淘汰——删除理由不是"不好用"，是"更简单的做法更好"。→ 判据：**技能库只增不减＝维护债复利**；每条都要有"它赢过什么"的一句话证据，答不出就该进删除候选。→ **提升层**：可复用 Skill（组合治理）/ 工作流。触发词：删掉输的、cut list、无可测增益、被更简单做法替代、技能库只增不减。
+- **★淘汰要留下"替代路径"，否则删了等于制造空洞**：两个被删技能都指向了更好的做法（直接口头请求、更窄的审计范围）；记分板公开每次输赢，读者才知道该改用哪条。→ 判据：**删除记录 = 技能 + 输给谁 + 现在该怎么做**，三样缺一不可。→ **提升层**：工作流（退役登记）。触发词：淘汰留替代、退役登记、输给谁、现在该怎么做。
+- **★脚手架生成后必须能列出全部未填占位符，且强检查模式要能把它当失败**：`--stubs` 打印待填/待删的占位，`check.py --strict` 作为提交前门；占位符不是注释，是"还没做完"的机器可读标记。→ 判据：**"记得改 TODO"靠人记，`--stubs` 靠机器列**；新技能目录里残留 `{{project_name}}` 这类串会直接被当成可用技能发布。→ **提升层**：工具（脚手架检查）/ 可复用 Skill。触发词：--stubs、占位符清单、strict 检查、脚手架残留、模板变量没填。
+- **★技能生成物要自带"这东西从哪来、怎么复跑"的最小说明**：模板同时给出生成索引与 `check.py`，让后来者不用读全部文件就能验证结构没坏。→ 判据：**能被一条命令复核的技能包，才算交付物**；只能靠人肉比对的是草稿。→ **提升层**：工作流（交付形态）。触发词：一条命令复核、生成索引、结构自检、技能包交付。
+
+## r1094A · 契约单点存放、替换要 token、四层职责别混（来源：raw.githubusercontent.com/curedbylethe/agent-kit/main/README.md 13,347B `5a1d5cc5cbd1`，2026-12-05 r1094A 一手 raw 实拉；逐串命中 `contracts live in one place rather than duplicated per skill` / `Equivalence does not authorize replacement.` / `The installer refuses a missing or stale token; run the preview again if the selected harnesses or collision state changes.` / `prompt instructions are never confused with hard enforcement` / `Ergonomic speedbump only.`）
+
+- **★共享契约只存一处，技能只引用不复制**：生命周期契约（工作流、计划格式）放在 `contracts/`，各技能的 SKILL.md 引用它，不把同一段规则抄进每个技能。→ 判据：**同一条规则抄进 N 个技能就有 N 个漂移源**——改一处忘三处时，技能之间会开始互相矛盾；复制只允许发生在"该技能要独立分发、脱离仓库也能跑"的场合，并且要标明母本。→ **提升层**：可复用 Skill（治理）/ 工作流。
+- **★"看起来等价"不构成替换授权：迁移/覆盖必须拿预览打印的 review_token，缺失或过期就重跑预览**：原文 `Equivalence does not authorize replacement.`，冲突迁移要 `review-token`，且"所选 harness 或冲突状态一变"旧 token 立即失效。→ 判据：**自动判断"内容一样"只能用来生成提示，不能用来动手**——等价判断会错（换行、权限位、软链目标），把决定权交回人需要一次显式、可失效的确认。与 r1092C 受管块分工：那条管块边界，本条管**替换授权凭证**。→ **提升层**：工具（安装器）/ 工作流（变更审批）。
+- **★四层职责分开写：指令＝软引导、校验器＝硬可复算、安装器＝可逆、钩子＝减速带**：`prompt instructions are never confused with hard enforcement`；校验器是 Python 标准库、零依赖、可离线复算；钩子自称 `Ergonomic speedbump only`，真强制在原生 deny 规则、OS 沙箱、分支保护。→ 判据：**每条规则都要能回答"它靠什么生效"**——靠模型读到的，就不能在交付里写成"已强制"；把四层写进技能，读者才知道该在哪一层加码。→ **提升层**：可复用 Skill（架构分层）/ 工作流。
+- **提升层**：可复用 Skill / 工具 / 工作流。触发词：契约单点、不按技能复制、母本、review_token、等价不授权替换、token 过期重跑、四层职责、软引导 vs 硬校验、钩子是减速带。
+
+## r1094B · 技能要从"真做完一次"里长出来，输入要能一条命令列清，安装别用 --all（来源：raw.githubusercontent.com/skillcdn/skills/main/README.md 34,200B `a8f6f2c8c154` + raw.githubusercontent.com/HeyEddi-com/heyeddi-skills/main/README.md 13,479B `637ae77ccef8`，2026-12-05 r1094B 一手 raw 实拉；逐串命中 `A skill here is a job that was carried through by hand first, then run again by a fresh agent that had only the files.` / `What that run had to be told went back into the skill.` / `verify_setup --skill` shows what one skill reads / `Do not use --all with -a cursor. --all means all skills and all 72 agents` / `Use --skill '*' to install every skill for Cursor only.` / `Pin a release tag`）
+
+- **★技能只能从"手工完整做完一次"的活里提炼；验收是"换一个全新 agent、只给它文件、能重跑出同样结果"**：`carried through by hand first, then run again by a fresh agent that had only the files`；重跑时它被口头补充的每一句，都要回写进 SKILL.md（`What that run had to be told went back into the skill.`）。→ 判据：**作者脑子里那几步正是最大的漏项**——没经过"陌生人只凭文件重跑"的技能，等于把隐含知识留在了作者身上；术语、路径、判断顺序都要在文件里。→ **提升层**：可复用 Skill（编写法）/ 工作流。
+- **★每条技能要声明"我读哪些文件"，且能被一条命令列出来**：`verify_setup --skill` 显示单个技能的输入集。→ 判据：**输入依赖散在正文里就只能靠人拼**——装到新环境前跑一次，缺 `stack.json`、缺 profile、缺 reference 立刻暴露，而不是跑到一半才发现。→ **提升层**：工具（安装校验）/ 可复用 Skill。
+- **★安装"整包"不等于安装"整包里的技能"：`--all` 会连全部 agent 一起装，只要技能要用 `--skill '*'`；分发复现要钉 release tag**：原文明确 `--all` 含 72 个 agents，只有 `--skill '*'` 是"本包的每个技能"。→ 判据：**批量开关的作用域必须写清"包含什么"**——"全装"这类词在不同 CLI 里含义不同，装错范围会往项目里塞一堆不需要的 agent 定义；复现要指 tag 不指 main。→ **提升层**：工具（安装）/ 工作流（复现）。
+- **提升层**：可复用 Skill / 工具 / 工作流。触发词：手工做过一次、全新 agent 只凭文件重跑、补充回写、技能输入清单、verify_setup、--all 含 agents、--skill '*'、钉 release tag。
+
+## r1094C · 技能包交付前的三道自检：名字/密钥门、路由与引用、一个信封一个退出码（来源：raw.githubusercontent.com/Wil12Fred/agent-plugins/main/README.md 24,223B `bb317bda36b5`，2026-12-05 r1094C 一手 raw 实拉；逐串命中 `the name-leak and secret-shape gate, stdlib only` / `everything here is project-agnostic — no company, no product, no host names, no ticket numbers` / `every skill routes, links and, for integrations, cites` / `Every command takes --json and answers with exactly one envelope, so a script gets structured output and a meaningful exit code from the same binary a person reads.`）
+
+- **★交付前先过"名字泄漏 + 密钥形状"门：公司名、产品名、主机名、票号一律替换，密钥形状用标准库正则扫**：`project-agnostic — no company, no product, no host names, no ticket numbers` + `name-leak and secret-shape gate, stdlib only`。→ 判据：**从真实项目里提炼的技能最容易带走不该带走的东西**——名字泄漏是隐私问题，密钥形状是安全问题，两件事都该在打包前由脚本拦，而不是靠作者记性。→ **提升层**：工具（发布门）/ 可复用 Skill。
+- **★技能包自检三件事：每个技能能被路由到、每个链接可达、集成类必须引用公开文档**：`every skill routes, links and, for integrations, cites`。→ 判据：**"存在但没人能找到"等于不存在**——清单/路由表要覆盖全部技能；链接会腐烂，要能批量验证；写第三方服务行为的技能必须给出处，否则下次 API 变了没人知道该改哪。→ **提升层**：工具（自检脚本）/ 可复用 Skill（编写规范）。
+- **★工具输出统一"一个 JSON 信封 + 有意义的退出码"，人和脚本读同一份**：`exactly one envelope`，`the same binary a person reads`。→ 判据：**不要给人看一套、给脚本另一套**——两套输出必然漂移；退出码要能区分"没问题/有问题/无法判断"，而不是统一 0。→ **提升层**：工具（CLI 契约）。
+- **提升层**：工具 / 可复用 Skill。触发词：名字泄漏门、secret-shape、project-agnostic、无公司名主机名票号、routes links cites、一个 JSON 信封、退出码有意义。
+
+## r1095B · 路由表把"情形"配到"必须拿到的证据"，安装要锁文件并防同名旧版（来源：raw.githubusercontent.com/logannye/nyestack/HEAD/README.md 18,462B `451e7d90f279`，2026-12-05 r1095B 一手 raw 实拉；逐串命中 `the specialist index pairs each circumstance with its expected evidence` / `reconsider their choice as the work changes` / `controller delivery records when acceptance must verify exactly which guides the worker received` / `For a reproducible project install, commit the generated skills-lock.json` / `restore the locked versions` / `check for a project-local or manually installed copy with the same name before replacing it` / `Installing a skill grants no access to a repository, cloud account, or production system`）
+
+- **★路由表不是"技能名 → 一句话简介"，而是"情形 → 该情形必须拿到的证据"**：`pairs each circumstance with its expected evidence`。→ 判据：写出"N 个情形 × 每个情形的最小证据集"，路由命中后**先看证据够不够，再谈干得好不好**；技能选择还要随工作变化重新评估（`reconsider their choice as the work changes`），不能在开工时选一次就锁死。→ **提升层**：可复用 Skill / 工作流。
+- **★派发技能给下游要用"交付记录"证明它真的收到了哪几份指南**：`controller delivery records when acceptance must verify exactly which guides the worker received`。→ 判据：**"我发过消息/我提过要读"不算收到**——记录里要能列出 worker 实际加载的 SKILL.md 清单，验收时按清单核，缺一份即视为该约束未生效。→ **提升层**：工具 / 工作流。
+- **★可复现安装靠 lockfile + 冻结还原；替换前先找同名旧副本，否则旧版静默胜出**：`commit the generated skills-lock.json`、`restore the locked versions`、`check for a project-local or manually installed copy with the same name before replacing it`。→ 判据：**"装上了"不等于"装的是新那份"**——项目级或手装同名目录优先级更高；升级流程固定为"查同名 → 列安装清单 → 用锁文件还原 → 新会话加载"。另记：`Installing a skill grants no access to a repository, cloud account, or production system`——**装技能只进指令，不进权限**，权限要单独授予。→ **提升层**：工具 / 工作流。
+- **提升层**：可复用 Skill / 工具 / 工作流。触发词：路由表、情形配证据、技能选择重评估、交付记录、worker 收到哪几份、lockfile、frozen-lockfile、同名旧版、静默胜出、装技能不等于授权。
+
+## r1095C · 规则准入线、分发四护栏、工具输出是地板不是判决（来源：raw.githubusercontent.com/Ricardodpalmeida/whetstone/HEAD/README.md 19,903B `7c7b980fdac9` + raw.githubusercontent.com/EJRyan89/coding-agent-skills/HEAD/README.md 11,545B `938069fa31eb`，2026-12-05 r1095C 一手 raw 实拉；逐串命中 `Keep a rule only when it prevents a concrete failure or changes a useful decision` / `Treat that tier as a floor to check against the change's actual impact, not a verdict or a release gate` / `a clean scan is not a security audit` / `renders copies in memory and never modifies template sources` / `parses configuration without executing it` / `validates names, paths, metadata, unresolved tokens, Bash, PowerShell, and ShellCheck findings before applying changes` / `tracks source-scoped ownership in a manifest and rejects cross-source collisions` / `preserves modified destinations unless replacement is explicitly authorized`）
+
+- **★新增规则的准入门槛只有两条：能防住一个具体失败，或能改变一个有用决策**：`Keep a rule only when it prevents a concrete failure or changes a useful decision`。→ 判据：**"听起来对"不算理由**——写之前先答"它挡住的是哪个真实失败？哪次决策会因为它不同？"两问答不出就不写；技能膨胀的根因不是写得少，是准入门槛低。→ **提升层**：可复用 Skill。
+- **★分发/部署四护栏 + 所有权清单：内存渲染不动模板、dry-run 零写入、配置只解析不执行、应用前全量校验**：`renders copies in memory and never modifies template sources`、`parses configuration without executing it`、`validates names, paths, metadata, unresolved tokens, Bash, PowerShell, and ShellCheck findings before applying changes`；再加 `tracks source-scoped ownership in a manifest and rejects cross-source collisions`、中断可恢复/回滚、`preserves modified destinations unless replacement is explicitly authorized`。→ 判据：**覆盖用户改过的文件要单独授权**，manifest 记"谁装的"才能只删自己装的；先 dry-run 看清单再 apply。→ **提升层**：工具 / 工作流。
+- **★扫描器、分级器的输出是"地板"不是"判决"；干净扫描不等于安全审计**：`Treat that tier as a floor to check against the change's actual impact, not a verdict or a release gate`、`a clean scan is not a security audit`。→ 判据：**工具说 T1 就按 T1 起步，再按真实影响往上核**；退出码 0 只说明"没命中规则"，不说明"没问题"——报告里不许把工具通过写成"已审计"。→ **提升层**：工具 / 工作流。
+- **提升层**：可复用 Skill / 工具 / 工作流。触发词：规则准入、这条规则有用吗、防住哪个失败、技能膨胀、分发护栏、dry-run、内存渲染、配置别执行、未解析 token、所有权清单、跨源冲突、覆盖已改文件要授权、扫描器是地板、干净扫描不是审计。
+
+## r1096A · 安装判定分三档且必须有"只放行这一个"的出口、失效只能退到"未判定"、服务器带的技能与工具同权、精确版本才有确定判定（来源：raw.githubusercontent.com/AgentAvow/agentavow-codex-plugin/main/README.md 28,699B `198e795c7fdd`，2026-12-05 r1096A 一手 raw 实拉）
+
+- **★安装前判定只给三个结论，且只有最高风险档能拦；每次拦截必须同时给"只为这一个放行"的出口**：`Every line leads with one of three answers — Safe to connect, Review before you connect or Do not connect — and the one reason behind it, then the 0–100 score`；`Review before you connect just tells you`；`the gate ... stops calls ... unless you allow that server`。→ 判据：**三档要按"能不能继续"而非"分数高低"命名**（可连/先审/不可连），提醒档只提示不阻塞；**拒绝信息里若没有单点放行路径，用户唯一的选择就是关掉整道闸**——那是把闸门变成一次性开关。
+- **★判定有保质期，失效方向只能是"未判定/询问"，不能是"安全"**：`Grades older than 30 days are re-checked: the gate does not rely on them and asks on every call`；`A grade that cannot be verified (none stored, no signature, or signed for something else) is treated as not yet graded`；`Deleting both that file and the grade makes the gate ask, never allow silently`。→ 判据：**状态缺失、签名不符、被篡改、超期，四种情况统一退到"问一次"**；可用性只能换来一路"未判定"的标注（`not checked`），不能换来一路"通过"。**任何降级路径都不得把未知写成安全。**
+- **★MCP 服务器携带的技能与它的工具同权审查，且清单变化要重新确认**：`A server that reads Do not connect is already connected, so its skills are stopped too`；`If the server's skills changed since AgentAvow checked them ... it asks before the skill loads`；`Your own skills, project skills and plugin skills are never gated`。→ 判据：**技能就是注入面**——工具被拦而技能照载，等于闸门只关了门的一半；**只审外部来源，自己的/项目的技能不设闸**，否则每次改自己的技能都要过一遍审批，闸门会被绕过。
+- **★判定对象要精确到版本：写死版本按该版本判，范围/标签按最新版判，所以安装要写死版本**：`When a server, package or dependency is pinned to an exact version ... the hooks grade that version, not the latest one. A range or a tag ... is graded at the latest version`。→ 判据：**"范围安装"拿到的判定属于一个你没锁定的对象**——判定与产物可能不是同一个东西；与 lockfile 那条互补：那条管能不能复现，本条管判定对的是不是同一个版本。
+- **提升层**：工作流（安装闸门）/ 工具（判定与出口设计）。触发词：三档判定、可连/先审/不可连、只放行这一个、判定保质期、30 天复核、未判定不是通过、删状态要问不要放、技能与工具同权、技能清单变了、写死版本才判得准。
+
+## r1096B · 检查器分"脚本报事实/模型作判断"、严重度用退出码固化、安装要分验清单与实际加载、配置留未配置哨兵（来源：raw.githubusercontent.com/haruka-7/claude-code-ops/main/README.md 3,185B `88239a56808f` + raw.githubusercontent.com/KelvinYou/personal-os/main/README.md 11,435B `f58fb226d57b` + raw.githubusercontent.com/diagridio/diagrid-ai/main/README.md 28,435B `89f3098a7dc7`，2026-12-05 r1096B 一手 raw 实拉）
+
+- **★检查器拆两半：脚本只报"它能验证的事实"，判断留给模型；脚本不联网、不发遥测**：`A standard-library Python script reports facts it can verify: a file that is not valid JSON, a hook script that does not exist, an @import that points nowhere. Claude then reads the files and handles what needs judgement, such as rules that contradict each other or a description too vague to trigger. The scripts make no network calls and send no telemetry.`。→ 判据：**事实与判断混在一个提示里，两边都会退化**——模型去猜"文件在不在"，脚本去猜"描述够不够清楚"；**检查脚本不联网**才能在任何环境跑出同一结论。
+- **★严重度用退出码固化，CI 才能按级拦**：`Exit codes: 0 nothing above low, 1 medium findings, 2 high or critical`。→ 判据：**报告里写"严重"但退出码恒为 0，等于没有闸门**；退出码是给机器看的严重度，报告文字是给人看的——两者要一致；同时写明防线定位（`an accident net, not a security boundary`），不承诺挡蓄意绕过。
+- **★安装后要分验两件事：清单里报的版本/数量，与会话实际加载的数量，语义不同会打架**：`claude plugin list reports the version you actually have. details reports the version the marketplace is offering, reading the installed copy only when the two agree — so on its own it can show you 13 skills while your session loads 12.`；`both commands, not just the second`。→ 判据：**"目录里有 13 个"不等于"会话加载了 13 个"**——前者是磁盘状态，后者是运行时快照；两个数不一致时以运行时的为准，并把差异当故障查（同名遮蔽、缓存、插件未启用）。
+- **★配置模板要带"未配置"哨兵，未显式确认就拒绝运行；个人数据与代码分仓且不记录私有仓地址**：`set each file's owner_configured to true`、`make doctor`；`Your personal records live in a separate private repository`、`This repo never records your private repo URL or commit`；`If data/ already has files, the command refuses to overwrite them`。→ 判据：**示例阈值最危险的状态是"看起来像我的"**——`owner_configured=false` 让默认行为是拒绝而不是按示例跑；**私有路径不入公共仓**，日志与提交里都不留。
+- **提升层**：工具（检查器/退出码）/ 工作流（安装验收与配置哨兵）。触发词：脚本报事实模型作判断、无网络无遥测、退出码 0/1/2、accident net 不是安全边界、list 与 details 不一致、显示13实际12、owner_configured、未配置哨兵、拒绝覆盖、私有仓不入公共记录。
+
+## r1096C · 规则 ID 集中定义、子技能只引用；缺前置决策就标草稿且禁止当成品；三通道版本锁步与发布守卫（来源：raw.githubusercontent.com/mocasus/unprompted/main/README.md 17,425B `a6ebc6e8379a` + raw.githubusercontent.com/Furox-Art/quantum-reasoning-skill/main/README.md 21,184B `c6ea8fc2dd03`，2026-12-05 r1096C 一手 raw 实拉）
+
+- **★多技能共用一套规则时，规则 ID 集中定义，子技能只引用、不各自发明局部规则**：`67 checks. 6 contracts. 7 archetypes. One evidence gate.`；`Each subskill cites the same v4 rule IDs instead of inventing local rules`。→ 判据：**同一条规则在两个文件里各写一遍，改一处就漂移**；子技能只写"引用 R-xx + 本域怎么落地"，规则的判据与阈值留在唯一一份；**删规则也要在集中处删**，否则子技能引用到空号。
+- **★缺前置决策产物时，输出必须自标草稿并禁止当成品交付**：`If no direction exists, the agent labels the output DRAFT (NO DESIGN.MD) and does not present it as shippable`。→ 判据：**"没定方向"不是交付状态，"草稿"才是**；标记要写进产物本身（标题/文件头），不能只在聊天里说一句；**没有判定标准时也可以产出，但不能声称合格**——与报告三段的"没验证什么"同向，区别是本条管"前置输入缺失"。
+- **★多通道发布要版本锁步，并用发布守卫在产物版本落后时直接失败；校验对象是构建产物不是 checkout**：`all three are on 1.2.2`（git/PyPI/npm 三通道同版）；`that release commit left SKILL.md's version behind, the publish guard refused`；`Both packaged artifacts are verified against the built artifact, not a checkout`。→ 判据：**通道各发各的版本，用户拿到的就不是你测过的那份**；**版本落后必须是硬失败不是警告**（警告会被忽略）；**验构建产物**——checkout 里对，打包后可能少文件或版本没同步。
+- **提升层**：可复用 Skill（规则集中与子技能引用）/ 工具（版本锁步与发布守卫）/ 工作流（草稿标记）。触发词：规则 ID 集中、子技能只引用、局部规则漂移、空号引用、DRAFT NO DESIGN、前置决策缺失、不许当成品、三通道锁步、发布守卫拒绝、验构建产物不验 checkout。
+
+## r1097B · 常驻成本设成机检常数防"爬回来"，技能必须各带一个通过与一个失败的示例（来源：Rezkymaulanaidh/rezky-agent-skill README 12,635B `9a0cc9fc0518`，2026-12-05 r1097B 一手 raw 实拉；逐串命中 ``SKILL.md` is capped at 10.5 KB and its description at 600 characters, both enforced by the validator, so the always-loaded cost cannot creep back` / `a passing worked example, and `examples/gate-fail-note.md` shows a failing gate and the fix loop` / `orphaned reference files` / `Load only the active task's references, at the phase that needs them`）
+
+- **★常驻加载成本要单独设成机检常数，防止每次迭代把它悄悄加回来**：SKILL.md 正文与 description 各设字节上限，由校验器在 CI 里硬拦；引用文件做孤儿检查（存在但没人引用的 reference 就是白占体积）。→ 判据：**"这次只加两句"是最常见的预算泄漏方式**，没有机检就会一路涨回去；按阶段加载的 reference 不计入常驻。→ **提升层**：工具（校验器）/ 可复用 Skill。触发词：常驻成本、always-loaded、字节上限、孤儿引用、爬回来。
+- **★技能仓库要给一正一反两个样例：一个过闸、一个失败并走完修复循环**：只给通过样例，读者不知道判据的边界在哪；失败样例要展示"卡在哪条、怎么修、修完怎么复验"。→ 判据：**判据没被反例演示过，等于没定义**；样例同时是回归测试的输入。→ **提升层**：可复用 Skill。触发词：正反样例、失败示例、修复循环演示。
+
+## r1098A · 重复错误按"改设计→加检查→加测试→写规则"最强层修，并维护一张规则-强制手段对照表（来源：raw.githubusercontent.com/kamingfung/ds-lead/main/skills/write-skill/SKILL.md 8,373B `4db7469a5b92`，2026-12-05 r1098A 一手 raw 实拉；逐串命中 `use the first fix in this list that works` / `**Change the design.** Make the mistake impossible` / `**Add a check.** A lint rule, hook, schema check or CI step` / `Its error message says what to do instead` / `Run a new check on a real earlier case of the mistake, and show that it fails` / `one row per rule and what enforces it: a hook, a test, a CI step, or "none: judgment"` / `When a rule marked "none" is broken again, move it to a stronger fix in the same change` / `Delete a rule when its mistake can no longer happen`）
+
+- **★同一个错误第二次出现，按四级阶梯取第一个能落地的修法：①改设计让错误不可能发生（删掉旧做法，只留一条路）②加检查（lint/hook/schema/CI，报错里直接写替代做法）③加测试 ④才写规则**：规则只留给"没有任何检查能判的判断题"。→ 判据：**新检查必须拿一个真实的历史错误案例跑一遍并确认变红**，跑不红的检查是装饰；能靠改设计消灭的错误不许降级成"写一句注意"。→ **提升层**：工具 / 工作流 / 可复用 Skill。触发词：最强层、让错误不可能、检查先于规则、跑红历史案例。
+- **★每个仓维护一张"规则→强制手段"表（一行一条：规则、由 hook/test/CI/none 强制），按需加载；标 none 的规则再被违反，当次就升级强制手段；错误已不可能发生则删规则**。→ 判据：**表里出现大量 none 说明规则在裸奔**；规则不删只增，会退化成没人读的愿望清单。→ **提升层**：工作流 / 可复用 Skill。触发词：强制落实表、none judgment、再犯即升级、随错误消失删规则。
+
+## r1098C · 技能自带评测文件并用机检断言阻断合并，描述按"相对基线的召回/体积比"判（来源：raw.githubusercontent.com/shikanime-labs/skills/main/README.md 17,577B `745e5779dfc4`，2026-12-05 r1098C 一手 raw 实拉；逐串命中 `Every skill carries evals/evals.json` / `a positive case (the skill should fire) and a negative case (a near-miss that should not)` / `/`name` matches the directory`/ / `the description is an imperative Use when … under 200 characters` / `no cross-family prefix leak` / `against a baseline — description token recall and body-size ratio` / `a failing assertion blocks the merge`）
+
+- **★评测要落成随技能同仓的机检文件，断言清单固定：frontmatter 可解析、`name` 与目录同名、description 是"Use when…"且 ≤200 字符、无跨家族前缀泄漏、正文有实质深度、描述对一组真实请求的召回率与正文体积比相对基线不退化**。→ 判据：**断言失败就阻断合并**，不靠评审记得；"描述召回"防的是描述写得漂亮却叫不出来，"体积比"防的是正文膨胀把常驻成本顶上去。→ **提升层**：工具 / 可复用 Skill。触发词：evals.json、断言清单、name 同名、200 字符、跨家族前缀、基线召回。
+- **★正例与"近邻负例"必须成对**：负例要是"看起来该触发、其实不该"的近似请求，而不是随便一句无关话。→ 判据：**负例太远等于没测**——无关句任何技能都不会误触发；只有近邻负例能测出描述边界。→ **提升层**：可复用 Skill（评测设计）。触发词：近邻负例、边界误触发、成对用例。
+
+## r1099C · 安装路径不可互认、兼容矩阵分三态；"贴进对话"不等于"已安装"（来源：raw.githubusercontent.com/timomc/candidacykit/main/README.md 10,271B `a505a0bc31d2`，2026-12-05 r1099C 一手 raw 实拉；逐串命中 `Manual context is not equivalent to native installation or invocation` / `One external installation report exists, but our internal preflight was blocked by permissions` / `Do not force installation` / `Explicitly select or invoke CandidacyKit before the task; do not rely on automatic activation`）
+
+- **★同一份技能有三种到达方式，能力不等价：原生安装 / 手动把 SKILL.md 贴进对话 / 实验性宿主**。→ 判据：**"能用"要写明是哪一种**——手动上下文没有自动激活、没有工具权限、也不保证持久化；把它写成"已安装"等于给用户一个不会自动生效的承诺。文档里对每条路径单独标能力与限制，并明说"手动上下文 ≠ 原生调用"。→ **提升层**：可复用 Skill（分发说明）/ 工作流（安装验证）。触发词：安装路径不可互认、手动上下文、原生调用、自动激活、能力不等价。
+- **★宿主兼容矩阵只写三态：已验证 / 有外部报告 / 被阻断**，被权限挡住内部预检的就写 blocked，并明确"不要强行安装"。→ 判据：**没测过就写没测过**，"应该可以"是最贵的四个字——用户按未验证路径装失败，会把环境问题和技能问题混在一起；兼容表要能回答"你亲自跑过吗"。→ **提升层**：可复用 Skill（兼容矩阵）/ 工作流（发布声明）。触发词：兼容三态、外部报告、预检 blocked、不强行安装、亲自跑过。
+
+## r1100A · 技能要写明适配版本并维护"本版改了什么"，文档与代码冲突以代码为准；能力提升用有/无对照盲测，不用自评（来源：raw.githubusercontent.com/Npm2-Solutions/frappe-ui-skill/main/README.md 5,867B `d74ffafb4b58` + raw.githubusercontent.com/1y4w1s/dev-skills/main/README.md 5,931B `1ea07b9bf64c`，2026-12-05 r1100A 一手 raw 实拉；逐串命中 1. `Written against frappe-ui 1.3.0` / `Changed in 1.3.0 lists what moved` / `where this skill and the installed code disagree, the code wins`；2. `26 题外部盲测（52 臂对照）` / `加载 vs 不加载本仓库` / `静态通过率 46.2% → 96.2%` / `所有门禁结论只代表"静态规则/探针未报错"，不能替代业务端到端测试`）
+
+- **★技能头部写清"写于哪个上游版本"，正文维护一节 `Changed in X`，并声明"文档与安装代码冲突时以代码为准"**：上游 1.2.0 只改一行、1.3.0 又改一行，技能就把这两行单列出来。→ 判据：**技能与上游是两份会各自漂移的真相**——不写适配版本，用户无法判断"这个 API 到底还在不在"；不写变更节，升级后只能靠报错反推；不写"代码优先"，模型会拿过期文档硬套。这与 sa 的"文档版本漂移"同族但补了**冲突裁决方向**：不是含糊地"注意版本"，而是明确谁赢、赢在哪。→ **提升层**：可复用 Skill（版本契约）/ 工作流（升级核对）。触发词：适配版本、Changed in、代码为准、上游漂移、API 是否还在。
+- **★技能有没有用，要用"加载 vs 不加载"的成对盲测证明，且结论只覆盖被测的那一层**：26 题 × 52 臂，静态通过率 46.2% → 96.2%，同时自陈"门禁通过不代表业务端到端正确"。→ 判据：**自评"感觉好用"不构成证据**——同一批任务、同一判分口径、有/无技能两组对照，才说明提升来自技能而不是题目难度；同时必须写明提升的边界（静态规则层有效 ≠ 运行时正确），否则会把"过门禁"当成"功能对"。与 r1098C"正例+近邻负例测触发"分工：那条测**会不会被叫起来**，本条测**叫起来后干得好不好**。→ **提升层**：可复用 Skill（评测设计）/ 工作流（对照实验）。触发词：有/无对照、盲测、52 臂、加载与不加载、能力提升幅度、结论边界。
+
+## r1100B · 自动评分先划"排除区"，且只声明它真能测的维度（来源：raw.githubusercontent.com/lowlysre/yeet-yeerk-skill/main/README.md 4,456B `f54580550811`，2026-12-05 r1100B 一手 raw 实拉；逐串命中 `Each response is scored by regex for first-person pronouns, filler, apologies, and feelings` / `Code blocks and inline code are excluded from scoring` / `it test whether the rules work, not whether an agent auto-loads the skill` / `Regex scoring checks wording only, not tone or answer quality` / `3/12 pass without the skill, 12/12 with it`）
+
+- **★正则/关键词评分必须先排除代码块与行内代码，否则把代码里的 `I`、`sorry` 误计成文风问题**：该技能 12 题对照，无技能 3/12 通过、加技能 12/12。→ 判据：**评分器的假阳性会直接推翻结论**——一段讲解代码的文本天然含大量第一人称变量名与注释；先划排除区（代码块、行内代码、引用块），再统计，才算测的是"行文"而不是"代码里恰好有这个词"。→ **提升层**：工具（评分脚本）/ 可复用 Skill（rubric 排除区）。触发词：正则评分、排除代码块、行内代码、假阳性、12 题对照。
+- **★评测要自己声明覆盖边界：它测的是"规则生效"，不是"技能会被自动加载"，也不是"语气与答案质量"**：原文明确打分只查措辞、且技能文本是直接注入 prompt 的。→ 判据：**把"注入后有效"说成"安装后有效"是评测里最常见的一次越界**——两件事之间隔着自动加载与触发识别；报告里分别写清"已验证/未验证"，才不会拿一次 12/12 去承诺整条链路。与 r1099C"手动上下文≠原生调用"同族，本条落在**评测结论的作用域声明**。→ **提升层**：可复用 Skill（评测报告字段）/ 工作流（验证边界）。触发词：评测作用域、注入≠自动加载、只测措辞、未验证项单列。
+
+## r1101B · 知识条目溯源分三档：live-probed / field-observed / pending，pending 只许本地、主干 CI 必须失败（来源：raw.githubusercontent.com/muloka/figma-plugin-field-notes/main/README.md 13,665B `3f7000b480a3`，2026-12-05 r1101B 一手 raw 实拉；逐串命中 `Two-tier provenance standard` / `Live-probed: YYYY-MM-DD · Figma Desktop <version>` / `Field-observed: YYYY-MM · <environment>` / `Pending live probe:` / `permitted only locally via python3 scripts/check.py --allow-pending while drafting; fails strict CI on main` / `enforced by scripts/check.py`）
+
+- **★每条经验都要挂一档溯源，且分档决定它能进哪里**：`live-probed`（日期 + 具体版本/环境 + 指向编号探针的链接 + 已提交的可复现证据）/ `field-observed`（年月 + 环境，用于探针无法断言的行为）/ `pending`（草稿期只允许在本地，主干严格 CI 直接失败）。→ 判据：**"看到过"和"验过"必须能分开**——只写"实测有效"无法复核，读者不知道它是在哪个版本、用什么脚本得出的；把 pending 挡在主干外，是防止草稿级结论被下游当既成事实引用。配套：**每条由脚本强制检查**（缺溯源字段即失败），否则规范会在第三次提交时消失。与 §r1100A 版本契约分工：那条管"技能声明适配哪个上游版本"，本条管**每条知识自己带证据等级**。→ **提升层**：可复用 Skill（条目元数据格式）/ 工具（CI 校验）。触发词：溯源三档、live-probed、field-observed、pending 不进主干、脚本强制、探针编号。
+
+## r1102A · 规则会衰减，硬边界要下沉到代码；规则文件用"行数+token"双闸防长行绕过，并对第三方 SKILL.md 扫不可见字符注入（来源：raw.githubusercontent.com/twbst/agent-craft-kit/main/README.md 7,716B `a51f266f6699`，2026-12-05 r1102A 一手 raw 实拉；逐串命中 `Prose rules decay after 30 turns. Put hard boundaries in code` / `a `PreToolUse` destructive-command interceptor, a `Stop` hook, and `skill-lint v4`` / `rule-file **line + token dual ceilings** (prevents long-line compression bypass)` / `scans `SKILL.md` + `references/*.md` for **invisible Unicode prompt injections** (`U+E0000`–`U+E007F` Tags, Bidi overrides, zero-width & Variation Selector Supplement smuggling)`）
+
+- **★同一约束按"衰减速度"选载体：散文（几十轮后失效）→ 检查清单（需模型自觉）→ hook/lint（每次必然执行）**：原文的判断是 `Prose rules decay after 30 turns`，所以把**破坏性命令拦截放 `PreToolUse`、把变更后复检放 `Stop` 生命周期**，而不是在 SKILL.md 里写"请勿执行 rm -rf"。→ 判据：**"模型应当记住"是最弱的一层保证**——凡是"违反了会造成不可逆损失"或"每次都必须发生"的约束，唯一合格的位置是代码/钩子；散文只用来解释**为什么**，不用来承担**必须**。与 §r1101B 约束强度五级阶梯分工：那条按"能不能挡住已证实错误"选层，本条按"规则会不会随轮次衰减"选载体，两者结论常在同一点汇合（都要落到可执行层）。
+- **★规则文件要"行数 + token"双上限，单看行数会被"把十行压成一行"绕过**：长行能把一个文件塞进任意多内容而仍然"只有 200 行"。→ 判据：**任何以"行"为单位的配额，都必须配一个与行无关的计量（token/字节）**，否则配额只约束排版、不约束信息量；同理，代码行数限制、日志条数限制、diff 行数限制都要问一句"压成一行还能不能过"。
+- **★引入第三方 SKILL.md 前先扫不可见字符：U+E0000–U+E007F Tags 块、Bidi 覆盖符、零宽字符、变体选择符补充区**：这些字符在人读时不可见，却能把指令藏进看似正常的技能文件——技能包是**供应链**，不是文档。→ 判据：**"我读过这个技能"不等于"我看到了它的全部内容"**——审阅者用眼睛读，注入用码位藏；扫描要在安装/更新时自动做，且覆盖 `references/*.md` 而不只是主文件。→ **提升层**：工具（lint/扫描器）/ 工作流（安装闸）/ 可复用 Skill（载体选择规则）。触发词：规则衰减、30 轮、硬边界下沉、PreToolUse、Stop hook、行数+token 双上限、长行绕过、不可见 Unicode、U+E0000、Bidi 覆盖、变体选择符、供应链注入。
+
+## r1102B · 审批闸必须是运行时真停；dry-run 必须零副作用；"完成的 run"不证明活干了（来源：raw.githubusercontent.com/pearjelly/skill2workflow/main/README.md 10,559B `c5ec4078ee3e`，2026-12-05 r1102B 一手 raw 实拉；逐串命中 `Ordinary steps and text-only verification nodes record progress; they do not execute the described work or check results` / `A hard-gate declaration is also descriptive` / `A completed run alone does not prove that the described business work was done` / `This preview creates no workspace, run or token` / `A custom Skill must reach a real human gate before any non-manual connector on its initial success path` / `never overwrites an existing root and never prints the generated ingress secret`）
+
+- **★把 SKILL.md 变成可执行流程时，"人工审批"只有一种合格实现：运行时持久化暂停、等待显式 approve/reject**；在文档里写"需人工确认"、在节点上标 `hard-gate`、在提示词里说"请先问我"，全都是**描述**，流程照跑。→ 判据：**声明式闸门和注释一样，只对读它的人有效，对执行器无效**——判断方法：把审批人全程不响应，流程是否停在原地？停不住就不是闸。闸后还要能 inspect（人能看到待批的业务输入）再决策，reject 也要有路径。
+- **★预演（dry-run）的副作用必须为零：不建 workspace、不建 run、不发 token、不覆盖已有根目录、不打印密钥**；只有人看过预演结果、去掉 `--dry-run` 之后才产生真实状态。→ 判据：**"预演"一旦留下任何持久痕迹，就不再是预演**——它污染了下一次真实运行的环境，也让人误以为已经跑过。这条对任何"先给你看看会做什么"的功能都成立：检查点 = 状态目录前后完全一致。
+- **★`completed` 是执行状态，不是业务结论：普通步骤与纯文本"验证节点"只记账，不执行所述工作、不检查结果**；"跑完了"最多证明编排走通。→ 判据：**报告里要把"流程完成"和"业务完成"分成两句写**，否则一条绿色流水线会被读成"事办成了"。与 §r1102A 假闭环、§r1101B 计时区证明工作发生同族，本条补的是**编排层的记账 ≠ 动作**。→ **提升层**：工作流（闸门与预演语义）/ 工具（dry-run 边界）/ 可复用 Skill（流程转化检查表）。触发词：运行时真停、hard-gate 只是描述、approve/reject、dry-run 零副作用、不建 workspace、不发行 token、completed 不等于 done、验证节点只记账。
+
+## r1103B · 改技能只许交白名单补丁并逐字引用证据；从未被观测到的规则是剪枝依据（来源：raw.githubusercontent.com/JohnWangggg/memory-collider/main/README.md 10,083B `0a27f11edcba`，2026-12-05 r1103B 一手 raw 实拉；逐串命中 `模型只许输出 patch_ops 白名单原语，从不生成行号 diff` / `gatekeeper 校验引用必须逐字出现在所引线程里，幻觉证据直接丢弃` / `collider audit 裁决每条规则 compliant / violated / unobserved` / `长期 unobserved 成为 rule_bloat_prune 的合法证据` / `canonical 与全部目标端共用一个 history/<stamp>/manifest.json，原子写 + 双重乐观锁` / `collider rollback <stamp> 一次撤干净`）
+
+- **★技能库的自动改写要收成"白名单原语 + 逐字引用"两道闸，不让模型直接产 diff**：模型只能输出受控的 `patch_ops`（加/删/改某条规则、某段示例），行号 diff 一律不接；提交的证据必须**逐字出现在它所引用的那条会话/文档里**，对不上就当幻觉证据丢弃。→ 判据：**自由 diff 的失败是静默的**——删错一段上下文、把两条规则合并成一条，语法全对而语义已经变了；白名单原语把"改什么"限制在可枚举的语义单元上，逐字引用把"凭什么改"变成可机检的命题。与 §r1102A 不可见字符扫描的分工：那条管**输入里藏了什么**，本条管**改写动作本身怎么被约束**。→ **提升层**：工具（补丁原语与校验器）/ 工作流（技能自更新流程）。触发词：patch_ops、白名单原语、不许生成行号 diff、逐字引用、幻觉证据丢弃、可审可回滚。
+- **★规则的第三种状态是"从没被观测到"，长期 unobserved 应当成为剪枝证据而不是继续留着**：审计只给三档 `compliant / violated / unobserved`；`violated` 回灌触发重写提案，长期 `unobserved` 归入 `rule_bloat_prune`。→ 判据：**"没违反过"不等于"有用"**——一条规则若在足够多的真实会话里从未被触发，它更可能是在描述一个不存在的场景，而不是在默默保护你；技能文件越长，每条规则的边际可读性越低，留着它就在稀释真正会救命的那几条。与 §r1098B 过期豁免的分工：那条管"豁免失效要变红"，本条管"规则本身没人用要能被剪"。→ **提升层**：可复用 Skill（技能治理）/ 工作流（周期性剪枝）。触发词：unobserved、三态审计、rule_bloat_prune、从未触发即冗余、技能剪枝。
+- **★多端副本要按一次事务写：一个 manifest 记全部目标、原子落盘、失败整批回滚**：canonical 与所有目标端共用 `history/<stamp>/manifest.json`，原子写 + 双重乐观锁，`rollback <stamp>` 一次撤干净。→ 判据：**同一份技能存在多个副本时，"逐个复制"必然出现半更新**——一端是新规则、一端是旧规则，下一次读到的行为取决于读了哪端；事务边界要覆盖"所有副本"，而不是每个副本各自成功。→ **提升层**：工具（多端编译）/ 工作流（发布一致性）。触发词：多端编译、manifest、原子写、乐观锁、整批回滚、半更新。
+
+## r1103C · 技能要声明"必需产物"，由 Stop hook 缺件拦一次；共享库只读、改动先复制（来源：raw.githubusercontent.com/garrytan/gstack/main/README.md 17,277B `e7aee22106da` + raw.githubusercontent.com/yhyhlqzj-spec/agent-playbook/main/README.md 10,508B `7913f5b451ec`，2026-12-05 r1103C 一手 raw 实拉；逐串命中 `skill contracts (Stop, blocks once when a contract skill stops without its required outputs)` / `Hooks enforce checks when models skip written instructions` / `PR that carries its own evidence` / `commit-bound check line` / `手册只写「方法 + 验收」；坑、参数、工具选择都不归它` / `共享书库只读，想改就复制到私有再改` / `多手册任务按阶段用，先筛再读、一次读一本`）
+
+- **★给技能加一条"必需产物"契约，收尾时由 Stop hook 缺件拦一次**：gstack 默认装三个 hook，其中 skill contracts 在声明了契约的技能"没产出必需输出就停下"时阻断一次。→ 判据：**"做完"是模型的自我判断，产物清单是外部可检的命题**——把"必须有 X/Y/Z"写进技能契约、由 hook 在 Stop 时对一遍，才能把"我以为写完了"变成"文件不在就不许停"；只拦一次而不是无限拦，是为了避免模型陷入无法满足的死循环，第二次放行但留痕。与 §r1102A 规则载体的分工：那条讲"约束要下沉到 hook"，本条讲**下沉什么**——不是行为规范，而是**这次任务的产物清单**。→ **提升层**：工具（Stop hook 契约）/ 可复用 Skill（必需产物声明）。触发词：skill contract、required outputs、Stop hook 拦一次、产物清单、不许空手收尾。
+- **★共享手册/技能库一律只读，要改先复制到私有再改；多手册任务先筛后读、一次只读一本**：agent-playbook 的共享书库只读，改动走"复制到私有"；多手册任务按阶段取用，避免一次把几本都塞进上下文。→ 判据：**就地改共享库会让上游更新变成冲突**——本地改动与上游 diff 搅在一起，下次同步只能人工猜哪边是对的；复制出去改则把"我的定制"与"大家的基线"分开，冲突面收敛到一次显式合并。多手册一次读一本同理：手册是流程，不是参考资料，同时读三本只会让验收标准互相打架。与 §r1103B 多端事务的分工：那条管写入一致性，本条管**写权限边界**。→ **提升层**：工作流（库治理）/ 可复用 Skill（手册取用顺序）。触发词：共享库只读、fork-on-write、复制到私有、上游冲突、先筛后读、一次一本。
+
+## r1104C · 造技能先写先验快照、封存考题；心智模型过三重门，原话与推演分库；盲测带/不带 skill 各答一遍（来源：raw.githubusercontent.com/alchaincyf/nuwa-skill/main/README.md 19,813B `baa5e78979ef`，2026-12-05 r1104C 一手 raw 实拉；逐串命中 `先写先验快照` / `调研只找三种东西：推翻它的、比它深的、它没有的` / `封存一批此人真实做过的决策和完整回答，不给提炼环节看，留到最后当考题` / `跨2+个领域出现过` / `能推断对新问题的立场` / `不是所有聪明人都会这么想` / `350行以内的SKILL.md` / `原话和推演分开说` / `材料里没有，不等于他没说过` / `带Skill和不带Skill各答一遍，评审不知道哪份是哪份`）
+
+- **★造技能前先把"模型不查资料就知道的内容"写成先验快照；之后的素材采集只找三类增量——推翻它的、比它更深的、它没有的**：→ 判据：**把已知内容写进技能，是在用篇幅换零信息**——技能只会重复模型本来就会的套话，真正值钱的差异被稀释；先验快照还兼作"我原以为"的记录，采到反例时能看见自己错在哪。与 §r1103C 手册只写方法的分工：那条管体裁，本条管**内容取舍的起点**。→ **提升层**：工作流（造技能前置）/ 可复用 Skill（增量采集）。触发词：先验快照、只找三类增量、推翻它的、已知不占篇幅、别复述常识。
+- **★采集时封存一批"真实决策 + 完整回答"，提炼阶段不许看，最后当考题；成品用带 skill / 不带 skill 双答、评审盲判来验**：→ 判据：**提炼者看过答案，就会不自觉地按答案写规则**——封存集是唯一能测"这套方法能不能迁移到没见过的题"的装置；盲测则防"评审知道哪份是亲儿子"。结果（包括输）写进 `FIDELITY.md`，不写等于没测。与 §r1102B 隔离评审的分工：那条隔离的是评审者，本条隔离的是**提炼者与考题**。→ **提升层**：工作流（holdout + 盲测）/ 可复用 Skill（保真度评分卡）。触发词：封存考题、holdout、不给提炼看、带/不带 skill、盲判、FIDELITY。
+- **★心智模型要过三重门（跨 2+ 领域出现过 / 能推断他对新问题的立场 / 不是所有聪明人都会这么想）；产物分三层（≤350 行 SKILL.md + 案例库 + 原话库），并强制"原话与推演分开""材料里没有≠他没说过"**：→ 判据：**只出现一次的叫观点，跨领域复现的才叫模型**；第三门专门筛掉"努力就会成功"这类谁都会说的正确废话。原话库与推演分库，是为了让引用可核、让模型补全的部分不敢冒充原话——这是造人格/方法论技能最容易越界的地方。与 §r1103C 产物契约的分工：那条管"缺件要拦"，本条管**内容层级与真伪边界**。→ **提升层**：可复用 Skill（三层产物结构）/ 模型（提炼判据）。触发词：三重门、跨两个领域、能推新立场、不是所有聪明人、350 行、案例库、原话库、原话与推演分开。
+
+## r1124B · 可复用单元的打包契约：目录即分类、包标记文件、元数据排序、发布分级与两种形态（来源：LangFlow《Create custom Python components》`docs.langflow.org/components-custom-components` + Pipedream《Components Overview》`pipedream.com/docs/components/` + Activepieces《Build a Piece》`activepieces.com/docs/build-pieces/building-pieces/overview` + Agent Skills《Specification》`agentskills.io/specification`，2026-12-06 r1124B 逐站实拉；逐串命中 `The category folder name determines where the component appears` / `Each category directory must contain an __init__.py file` / `lower numbers appear first` / `Published components are only available to your own account by default` / `Unpublishing a component is a permanent action` / `Sources ... must be deployed, and they run as independent resources` / `Actions are components you invoke on demand`）
+
+- **★目录位置就是分类，包标记文件就是"被发现的资格"**：LangFlow 里组件放在哪个子目录，决定它出现在菜单哪一栏；缺 `__init__.py` 就"不会被识别和加载"，另有 lazy load 写法减少启动开销。→ 判据：**"我放进去了"不等于"它能被找到"**——技能库同理，目录层级是路由，清单/标记文件是注册动作；把几十个技能平铺在一个目录，等于放弃分类带来的可发现性。→ **提升层**：可复用 Skill（打包契约）/ 工具。触发词：目录即分类、包标记文件、缺清单不加载、懒加载。
+- **★可发现性由元数据四件套决定，还带一个显式排序位**：`display_name`（人看的名字）、`description`（做什么）、`documentation`（去哪看细节）、`priority`（数字越小越靠前）。→ 判据：**内容再好，元数据写不清就等于不存在**——技能常驻上下文里只有 name + description，其余按需加载；`priority` 是把"最常用/最该先选"显式写出来，而不是指望用户翻到底。→ **提升层**：可复用 Skill / 工具。触发词：元数据四件套、priority 排序、常驻只有描述、可发现性。
+- **★"发布"与"可见范围"是两次独立决定，且取消发布不可逆**：Pipedream 组件默认只对本人账号可见，发布到团队账号才对团队成员可发现；取消发布是**永久动作**，官方要求先确认"你还拿得到源码"。→ 判据：**发布前先留源**——技能一旦只存在于平台侧，取消发布/账号变更就等于丢失；要退役就先回仓、再下架。与 §可见性三态分工：那条讲读取语义（未设/空/非空），本条讲发布动作的不可逆性。→ **提升层**：工作流（分发治理）/ 可复用 Skill。触发词：发布分级、团队可见、取消发布不可逆、先留源再下架。
+- **★一次性动作与常驻监听是两种形态，不能混写**：Pipedream 的 action 是"传参→执行→返回 JSON"；source 必须部署、作为独立资源常驻，自带键值存储与去重策略、持续发事件。→ 判据：**需要"一直盯着"的能力，不能塞进"调用即返回"的技能**——常驻形态要回答三件事：状态存哪、重复事件怎么去重、谁来停；否则就是每次调用都从头扫，既慢又漏。→ **提升层**：工作流（形态选型）/ 可复用 Skill。触发词：action vs source、常驻资源、状态存储、去重策略、谁来停。
+
+## SkillTrustBench 模型底座评测 + wxa-skill-eval 配置驱动多模型：扫描器固定、只换模型；评测跑在提交审核前（来源：matrix.tencent.com SkillTrustBench + cloud.tencent.com.cn developer/2685200 wxa-skill-eval + cloud.tencent.com/developer/2687265 云鼎四道防线 2026-10-12 实拉，r541C 落地，与 §TRACE 五维互补——那条管"技能本体五维评测"，本条管"评测基建（换模型测安全扫描能力 + 上架前自动评测）"）（全文见 references/knowledge-base.md）
+
+## Skill Workshop：技能创作过审批队列，代理不直接写 SKILL.md（来源：clawdocs.org/guides/skill-workshop + docs.openclaw.ai/start/why-openclaw 2026-10-12 实拉，r542A 落地，与 §安装前审查互补——那条管"装第三方前查什么"，本条管"技能创建本身的治理路径"）（全文见 references/knowledge-base.md）
+
+## description 双向剪裁：不只防欠触发，还要剪过度触发；1024 字符硬规格（来源：claude.com/blog/improving-skill-creator + support.claude.com + lobehub 2026-10-12 实拉，r542A 落地，与 §Eval-first undertrigger→pushy 互补——那条管"欠触发的方向性修正"，本条管"description 的完整调优闭环与硬规格"）（全文见 references/knowledge-base.md）
+
+## 技能文件组织 checklist：跨文件无重复信息 + 引用按需加载（来源：anthropics/claude-code plugin-dev skill-development 官方 checklist 2026-10-12 实拉，r542C 落地，与 §渐进披露三级结构互补——那条管"分几层"，本条管"每层之间不许有什么"）（全文见 references/knowledge-base.md）
+
+## 渐进式披露 Progressive Disclosure：只有名称+描述常驻，细节按需加载（来源：lowtouch.ai《Context engineering after Claude 5》2026-08-04 + dreaming.press《Context Engineering the Anthropic Way》2026-08-18 + CSDN《别再堆 Prompt 了!Agent Skill「渐进式披露」才是 2026 年最该懂的上下文工程》2026-10-11 实拉，r543C 落地，与 §References load when needed 分工——那条管"文件级按需加载"，本条管"元数据级：什么该常驻"）（全文见 references/knowledge-base.md）
+
+## 编译器式格式符合度评分：发布质量门不看人气看规范（来源：arXiv 2604.16911《Skilldex: A Package Manager and Registry for Agent Skill Packages》2026-08-15 实拉，r543C 落地，与 §TRACE 规范符合度分工——那条管"评测维度之一"，本条管"发布前的自动格式门禁"）（全文见 references/knowledge-base.md）
+
+## Agent 多轮评测：评的是中间状态与工具使用，不只最终输出（来源：Anthropic《Demystifying evals for AI agents》2026-01-09 实拉，r543C 落地，与 §触发测试/内容测试分工——那条管"技能层面两计分板"，本条管"agent 系统层面的评测设计"）（全文见 references/knowledge-base.md）
+
+## 技能安全审查：折叠线以下藏注入 + 发布快照=你审过的版本（来源：SpecWeave《Skills Ecosystem Security Landscape》2026-10-03 + localskills《5 ClawHub Alternatives for Safer Agent Skills》2026-07-03 实拉，r544A 落地，与 §风险统计特征分工——那条管"哪些特征高危"，本条管"审查动作怎么做不漏"）（全文见 references/knowledge-base.md）
+
+## frontmatter 官方硬约束 + 体积上限 + reference TOC（来源：Anthropic《Skill authoring best practices》2026-10-12 + anthropics/skills skill-creator 2026-05-21 实拉，r544B 落地，与 §体积预算分工——那条管"上限内怎么排序"，本条管"可机检的硬规范"）（全文见 references/knowledge-base.md）
+
+## 方案沉淀成模板+验证器闭环：跑通的方案固化为"模板+验证器"可复用单元（来源：阿里云大模型 ACA 认证课程 V2.4.2 更新 2026-07-30 实拉，r544C 落地，与 §四块结构分工——那条管"固化的资产骨架"，本条管"固化后怎么自动把关"）（全文见 references/knowledge-base.md）
+
+## Gotchas 章节是技能的最高信号内容：从常见失败点构建，随时间更新累积（来源：Anthropic 官方《Lessons from building Claude Code: How we use skills》2026-06-03 + Claude Platform skill authoring best practices 2026-10 实拉，r545A 落地，与 §三线审核分工——那条管"发布前审一遍"，本条管"技能长期养哪一节"）（全文见 references/knowledge-base.md）
+
+## 技能开发走评估驱动五步：先量缺口，再写最小指令（来源：Anthropic 官方《Skill authoring best practices》2026-10 + claude.dev《Automating eval design and hillclimbing》2026-09-28 实拉，r545C 落地，与 §Agent 多轮评测分工——那条管"评测设计测什么"，本条管"开发按什么顺序写技能"）（全文见 references/knowledge-base.md）
+
+## 技能安装与版本治理：来源验证/版本钉死/安装前审查/审计日志；行为退化不抛异常须谱系追踪（来源：GitHub agents-best-practices《skills-and-connectors.md》2026-09-14 + CSDN《Skills 别再造 Agent 去造 Skills》2026-10-08 实拉，r545C 落地，与 §技能安全审查分工——那条管"技能内容里藏注入怎么审"，本条管"技能当软件一样安装与版本治理"）（全文见 references/knowledge-base.md）
+
+## 技能库只增不修会腐烂：把技能写成版本化「可证伪契约」，并让「契约评估与任务结果不一致」去驱动对既有技能的修订（来源：arxiv.org/abs/2610.11781v1（Skill-V）一手 export.arxiv.org 2026-10-13 r547B 实拉摘要逐串命中）（全文见 references/knowledge-base.md）
+
+## 失败轨迹是诊断源不是垃圾；干预必须在策略内实时生成，静态提示库与事后精炼都会退化（来源：arxiv.org/abs/2610.13594（MENTOR）一手 abs 页 42,694B，2026-10-13 r548C curl 200 实拉摘要逐串命中）（全文见 references/knowledge-base.md）
+
+## 技能卫生要有「代价口径」：退役判据须同时观测上下文成本与调用频次，且「零通过」不等于「无贡献」（来源：code.claude.com/docs/en/changelog 4,644,825B 一手 curl 200 逐串命中 + arXiv 2610.32322《Beyond Gain: Skill Internalization for Agent Skill Retirement》abs 页 41,826B 一手实拉，2026-10-27 r631A）（全文见 references/knowledge-base.md）
+
+## Skill 元数据硬约束：name 64 字符下限字母数字连字符 / description 1024 非空 / 禁 XML / 保留字 anthropic·claude（来源：Anthropic《Skill authoring best practices》Claude API Docs 2026 实拉，r651C 落地，与 §description 上限/name 规范分工——那边管"写成什么样触发好"，本条管"官方元数据硬边界数值"）（全文见 references/knowledge-base.md）
+
+## 技能写作两条反向纪律：教做什么不教怎么做 AI + 别陈述显而易见（来源：OpenClaw《Creating skills》+ claude.dev《Lessons from building Claude Code: How we use skills》2026 实拉，r651C 落地，与 §gotchas/素材来源分工——那边管"触发与反模式"，本条管"指令内容层的两条写作纪律"）（全文见 references/knowledge-base.md）
+
+## 技能生态三件关键事实：SkillPay 商业化 / TRACE 五维评测 / 同一 SKILL.md 契约被多产品采用（来源：央广网《腾讯上线 SkillPay 支付体系》+ 腾讯云《TRACE 评测体系》+ agentskills.io + BibiGPT《Claude Skills API GA》2026 实拉，r651C 落地，与 §双榜分离/官方自研榜分工——那边管"榜单口径"，本条管"生态基础设施事实"）（全文见 references/knowledge-base.md）
+
+## 技能治理工作坊：提案→评审→应用三步行进 + 五状态（来源：OpenClaw《Skill Workshop》clawdocs.org + Blink Blog《OpenClaw Skill Workshop Guide》2026 实拉，r652B 落地，与 §技能需治理分工——那边管"备份/恢复、批量分组、质量筛选"目标，本条管"新技能进库的三步治理流程"）（全文见 references/knowledge-base.md）
+
+## 统一入口分流 + 零依赖自动降级（来源：SkillHub《办公效率枢纽》+ 腾讯云开发者社区《QClaw 内容运营流水线》2026 实拉，r652B 落地，与 §降级链分工——那边管"renderer/库失败怎么降级"，本条管"技能编排层的降级策略"）（全文见 references/knowledge-base.md）
+
+## 触发过度/不足风险评估 + 按用途出测试用例（来源：Anthropic《The Complete Guide to Building Skills for Claude》2026 实拉，r652C 落地，与 §元数据硬约束分工——那边管"frontmatter 长度/禁 XML 等硬规则"，本条管"description 写完后对触发面的双向审查"）（全文见 references/knowledge-base.md）
+
+## r685 下沉条目（本轮 2 点，全 KB-only；原文均在 references/knowledge-base.md）（全文见 references/knowledge-base.md）
+
+## r717C · 技能包 frontmatter 三字段的语义 + 一道机器校验门（来源：agentskills.io `specification` 262,060B，2026-11-08 r717C 二次独立实拉，逐串命中 `Space-separated string of pre-approved tools`、`Must be 1-500 characters`、`name ... must match the parent directory name`、`skills-ref validate ./my-skill`）（全文见 references/knowledge-base.md）
+
+## r720C · 触发面的四个硬格式：description 一行 ≤160 字符 · 两道方向相反的闸 · command-dispatch 绕模型 · {baseDir} 免硬编码（来源：docs.openclaw.ai `tools/creating-skills` 275,198B / sha256 f8b32d04e2ab + `tools/skills` 385,027B / c77a33f833a0，2026-11-10 r720C 本轮重新实拉；逐串命中 `keep it one line and under 160 characters` / `user-invocable` / `disable-model-invocation` / `command-dispatch` / `command-arg-mode` / `Using {baseDir}`）（全文见 references/knowledge-base.md）
+
+## r721C · 技能自学习的四道工序：触发计数 · 审阅者权限边界 · 托管 revision 语义 · 轨迹取证（来源：docs.openclaw.ai `tools/self-learning` 258,949B / sha256 d96812665598 + `tools/skill-workshop/personal-library` 228,245B / 3dd52ee43d3c + `tools/trajectory` 263,777B / 332cf83c9e33，2026-11-11 r721C 本轮实拉；逐串命中 `reaches 10 since its last review` / `must view a skill before it patches` / `absorbed_into` / `publish complete managed revisions` / `per-session flight recorder`）（全文见 references/knowledge-base.md）
+
+## r722C · 技能工程的四条硬契约：五段运维契约 · 可写边界与生效时机 · allowlist 三类语义 · 可见性不是授权（来源：docs.openclaw.ai `tools/custodian-skills` 241,113B / sha256 dfd22379d5b3 + `tools/skills` 385,027B / c77a33f833a0 + `tools/skills-config` 307,485B / f74cf8723a82，2026-11-12 r722C 本轮实拉；逐串命中 `Gather` / `Mutate` / `not a shell-time authorization boundary` / `replaces defaults entirely`）（全文见 references/knowledge-base.md）
+
+## r723C · 技能自学习的五条治理判据：产物三分归属 · 当轮修补 · 先存旧版再即时生效 · 审查有硬预算 · 保鲜靠归档与瘦身（来源：docs.openclaw.ai `tools/skill-workshop` 299,347B / sha256 7f03f3cb5312 + `tools/skill-workshop/personal-library` 228,245B / 3dd52ee43d3c + `tools/self-learning` 258,949B / d96812665598，2026-11-13 r723C 本轮实拉；逐串命中 `Learned skills are procedures, not memory` / `saves the previous version first` / `64 transcript events and 32 KiB` / `shrunk without changing its rules`）（全文见 references/knowledge-base.md）
+
+## r726B · 个人技能库的四条边界：两个工具不混用 · 支撑文件只按需整读 · 没有草稿只有署名回合 · 共享≠转移所有权（来源：docs.openclaw.ai `tools/skill-workshop/personal-library` 228,245B / sha256 3dd52ee43d3c，2026-11-14 r726B 本轮实拉；逐串命中 `separate from the Workshop skill_workshop tool` / `Use read with artifact_path` / `no pending-draft action` / `requires a current, authenticated human turn`）（全文见 references/knowledge-base.md）
+
+## r727B · 安装准入的四条工程事实：策略协议是 JSON 进出 · 审批提示自己也有输出预算 · 发现靠 watch+快照 · 凭证按缺失才注入（来源：docs.openclaw.ai `tools/skills-config` 307,546B / b1988c708535 + `tools/skills` 385,253B / 55ef38f0e430，2026-11-15 r727B 本轮实拉）（全文见 references/knowledge-base.md）
+
+## r729C · 技能生效与审查的五条判据：自动化三档 · 结论带版本坐标 · 坏技能逐个隔离 · 显式引用上限 8 · 审查绑定 revision（来源：docs.openclaw.ai `releases/2026.8.1/skills` 256,882B / 595569dafa03 + `tools/skills-config` 307,546B / b1988c708535，2026-11-09 r729C 本轮独立实拉）（全文见 references/knowledge-base.md）
+
+## r730C · 运维技能的投放面与命令调用面：系统代理定投递 · lint 1 不是失败 · 命令必须整条独立 · 剥离是最小删除 · 只有模型选择持久（来源：docs.openclaw.ai `tools/custodian-skills` 241,174B / sha256 2116d87f274f + `tools/slash-commands` 370,153B / 93381dccfcdd + `tools/creating-skills` 275,259B / 2a631a85d70c，2026-11-09 r730C 本轮独立实拉；逐串命中 `no agent receives the library` / `Lint exit code 1 means findings, not a failed diagnostic command` / `Must be sent as the only content in the message` / `removal leaves the remaining text's spacing and line endings intact` / `Model selection is the exception`）（全文见 references/knowledge-base.md）
+
+## 成对技能结构 · 参考文档骨架 · 防腐化 · 验证回路（来源：Anthropic 官方博客《How Anthropic enables self-service data analytics with Claude》2026-06-03 + claude.com/blog《Building verification loops in Claude Code with skills》2026-07-22 实拉，r899B）（全文见 references/knowledge-base.md）
+
+## 技能质量评测四条：快照对照 · 先跑再写断言 · 证据与盲评 · 断言模式诊断（来源：Agent Skills 官方《Evaluating skill output quality》`agentskills.io/skill-creation/evaluating-skills`，2026-11-18 实拉，250,184 B / hash `c9b082b4d775`）（全文见 references/knowledge-base.md）
+
+## r956C · 插件作者五条：装原生 UI 就是装连接权限 · 操作数不等于工具数 · 错误回执有界且不带内部结构 · 大契约只走类型面 · 本地恢复存储必须绑账号与身份（来源：OpenClaw 官方《Feature plugins》`docs.openclaw.ai/plugins/feature-plugins.md` 49,225 B / `b058cc21a767`、《Code Mode output》`/tools/code-mode/output.md` 21,659 B / `35328f1072b9`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r963A2 · 能力包契约六条：前置条件写进元数据 · 三个名字三种身份 · 返回值按 surface 定 · 回复只在特定触发点 · 追加要在 settle 之前 · 上下文只读（来源：OpenClaw 官方《Writing hooks》`docs.openclaw.ai/automation/hooks/writing-hooks` 11,109 B / `0f987b6e3443`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r966B · Hook 选择六条：开总开关不等于放开发现 · 命名条目即白名单 · workspace 必须显式开启 · 五源同名按优先级覆盖 · pack 根只读声明路径不递归 · 处理器不得越出目录且改文件须重启（来源：OpenClaw 官方《Hook configuration and discovery》`docs.openclaw.ai/automation/hooks/configuration` 7,886 B / `c0178c39a9d6`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r967B2 · 能力声明六条：contracts 只放静态归属 · 装机 ID≠执行器 ID · 已装插件策略须声明才可注册 · 运行能力声明不是授权 · provider 逐个声明否则忽略 · 提取器完整性元数据只报已知事实（来源：OpenClaw 官方《Manifest capability fields》`docs.openclaw.ai/plugins/manifest/capabilities` 31,785 B / `ff1bc00e79ef`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r968B2 · Hook 契约六条：注册同步而 handler 可异步 · 六类执行契约各不同 · 优先级不序列化副作用 · matcher 只认标准工具 id、超时不取消 · 超时后 handler 仍在跑 · 触发资格由宿主强制且省略即不限制（来源：OpenClaw 官方《Hook reference》`docs.openclaw.ai/plugins/hooks/reference` 25,807 B / `aaed8d536830`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r974B2 · 插件能力声明六条：`contracts` 只放免导入的静态所有权 · 能力清单按域可选且主 ID 在前 · 执行器选择只加载被准入的拥有者 · 权限模式是 security×ask 的映射 · 内联求值检查独立于 full · ACPX 权限是另一套开关（来源：OpenClaw 官方《Manifest capability fields》`docs.openclaw.ai/plugins/manifest/capabilities` 31,785 B / `ff1bc00e79ef` + 《Permission modes》`tools/permission-modes` 9,347 B / `813ef7d9c6ed`，2026-11-20 实拉）（全文见 references/knowledge-base.md）
+
+## r975C2 · 自学习技能治理六条：30 天不用即归档且活动定义可算 · 技能瘦身五步带独立复核 · 瘦身期间被改则不写 · 撤销可再撤销 · 学到的技能绕过 allowlist、只能归档隐藏 · 改动只对新会话生效（来源：OpenClaw 官方《Skill Workshop》`docs.openclaw.ai/tools/skill-workshop.md` 26,162 B / `30ea3212a467`，2026-11-20 实拉）（全文见 references/knowledge-base.md）
+
+## r980A · 后台学习审查的调度与改动预算六条（来源：docs.openclaw.ai `tools/self-learning` 261,522B / 77a8907c2a7d，2026-11-20 r980A 本轮实拉；与 §r721C/r723C 触发计数、审查预算合并，本节补调度时序、缓存前缀与改动预算）（全文见 references/knowledge-base.md）
+
+## r985C · 插件的三层要分开授权：工具能力 · 系统提示引导 · 随包技能；装到运行中的 Gateway 立即生效、否则下次启动；关引导可留能力，禁插件才两者都停（全文见 references/knowledge-base.md）
+
+## r991A · 工具的动作面治理：一个工具多个动作 · 误用先修元数据 · 固定入参是调试夹具（来源：docs.langflow.org `agents-tools` 63,317B / 2e4889945577，2026-11-20 r991A 本轮实拉；逐串命中 `each tool can have multiple actions` / `try editing the actions metadata to clarify the tool's purpose and disable unnecessary actions` / `Some actions allow you to provide fixed values` / `The decision is stored in chat history`）（全文见 references/knowledge-base.md）
+
+## r995C · 引用加载必须显式指名工具、技能编辑的哈希锁与 configHash 审计盲区（来源：github.com/n8n-io/skills `n8n-agents-official/references/SKILLS.md` 2,664B `d5d154fb3a77`，2026-11-20 r995C 全文实读；显式 load 指令 0 命中；哈希锁与 agent-guild 305 记忆乐观锁/ed 6198 指令哈希锁同族增量合并——本条新增 configHash 不含技能变更的审计盲区；allowedTools 不限制运行时=sa 261 已覆盖不重复；渐进披露三级成本=cc 207 已覆盖，本条只补"加载后常驻"）（全文见 references/knowledge-base.md）
+
+## r996A · 提示词外置的触发条件是复用不是长度：piecing 四条件与 chunk 单一正典家（来源：github.com/n8n-io/skills `n8n-ai-nodes-official/references/SYSTEM_PROMPT.md` 7,562B `112ae71a167d`，2026-11-20 r996A 全文实读；piecing/外置触发条件 0 命中；与 sa r994C"模块化拆分：工具用法随工具走"增量合并——那条管指令归属，本条管存储形态与外置时机）（全文见 references/knowledge-base.md）
+
+## r997C · description 触发优化循环：train/val 切分与过拟合防护 · eval 驱动迭代三信号与 reasoning-based 指令（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/optimizing-descriptions.mdx 13,151B `5d6f72364f81` + evaluating-skills.mdx 16,755B `20e53ee90859`，2026-11-20 r997C 全文实读（agentskills.io 全站 504，改走 GitHub 源仓 docs/*.mdx 直拉）；train/val 切分/过拟合防护/最佳迭代选择 0 命中，与 cc 581 激活输出分测、cc 1888 near-miss 增量合并——那两条管概念，本条管完整优化循环；reasoning-based 指令/三信号合成 0 命中，与 sa r941B-4 断言模式诊断、ed r916A 断言后置增量——那些管断言设计，本条管迭代信号合成与指令写法；evaluating-skills 的 workspace/快照基线/timing 结构已被 agent-evaluation r76-79 覆盖不重复）（全文见 references/knowledge-base.md）
+
+## r998A · 技能创作从真实专长出发：hands-on 任务四要素提取 + 项目素材合成优于通用文章（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/best-practices.mdx 14,608B `a729bc1d7463`，2026-11-20 r998A 全文实读；与 cc r606B 控制校准同源页不同节——那节已覆盖不重复，本节 "Start from real expertise" 全库 0 命中；与 sa r651C "别陈述显而易见" 分工——那条管删减判据，本条管素材来源与提取工序）（全文见 references/knowledge-base.md）
+
+## r999A · 技能脚本自包含运行协议：一次性命令钉版本运行器 + 内联依赖声明单命令跑无需 manifest（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/using-scripts.mdx 12,405B `064185783e0f`，2026-11-20 r999A 全文实读（agentskills.io 本轮恢复 200，specification 正文渐进披露/500 行已被 cc 207/564/623/728 覆盖、optimizing-descriptions `5d6f72364f81` 与 evaluating-skills `20e53ee90859` 与 r997C 同哈希纯重复均不落；using-scripts 的 headless 契约已被 sa84 覆盖，本节 one-off 运行器+内联依赖声明全库 0 命中））（全文见 references/knowledge-base.md）
+
+## r999B · 宿主技能激活面实现细节：activate_skill name enum 防幻觉 / filtered 完全隐藏 catalog / structured wrapping 供压缩识别 / permission allowlist / dedup activations / malformed YAML 冒号 fallback（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/client-implementation/adding-skills-support.mdx 20,254B `e1a788f85876`，2026-11-20 r999B 全文实读（agentskills.io 本轮 504 走 .mdx 绕法）；与 sa229-233 宿主落地四事增量合并——那条管发现面/校验分级/压缩豁免/信任门，本条管激活面与 catalog 过滤的具体实现机制；activate_skill/skill_content/enum 防幻觉/permission allowlist/dedup activation/冒号 fallback 全库 0 命中）（全文见 references/knowledge-base.md）
+
+## r1000A · 技能脚本输出面七纪律：数据/诊断分流、幂等、拒绝歧义输入、dry-run、语义退出码、破坏性确认旗标、可预测输出量（来源：raw.githubusercontent.com/agentskills/agentskills/main/docs/skill-creation/using-scripts.mdx 12,405B `064185783e0f`，2026-11-21 r1000A 全文重读（与 r999A 同文件同哈希，但 r999A 只落 one-off 运行器+内联依赖，本节取"Designing scripts for agentic use"输出面——sa84 管输入面 headless、r999A 管依赖面，输出面 stdout/stderr 分流/exit codes/--offset/--output 全库 0 命中，≥40% 独有增量合并落地））（全文见 references/knowledge-base.md）
+
+## 技能=调查路线，规范=wiki 页，安全=常驻 rules：三类知识三个家（r1010A，来源：Activepieces AI Engineering Guide 2026-11-21 实拉 c921b63fbcfc，与 sa r714B（ADR 记技能演进分数）异域——那条管"技能自身改版留证"，本条管"什么知识该做成技能、什么不该"；cc5019/5037（宿主接入 skills support）亦异域）（全文见 references/knowledge-base.md）
+
+## r1013A · 技能的"共享可变依赖"四契约：发布即全局生效、导出取草稿、回滚是两步、删除不可逆（来源：Dify `build/skills` 4,443B `82a79fa06f26`，2026-11-27 实拉；`latest saved draft` / `Restoring a version` / `500 skills` 全库 0 命中，与 rm 1.38.0「组件实例快照」相反方向——组件是快照，技能是活的引用）（全文见 references/knowledge-base.md）
+
+## r1016A · 参数化模板的空值与类型纪律：空要显式写 · 分隔符用分号 · 看起来像数字的文本不是数字（来源：Activepieces 官方《Data Manipulation》`flows/using-formulas.md` 7,492B / `c87822feffd0` + 《Data Manipulation Functions》`flows/formula-reference.md` 17,158B / `8bb79f997f40`，2026-12-01 r1016A 实拉）（全文见 references/knowledge-base.md）
+
+## r1017A · 上下文指针（context pointer）：措辞决定可达性，一分支一触发，常驻指针剪得比正文更狠（来源：skills.sh 技能明细页 `https://skills.sh/mattpocock/skills/writing-for-agents` 73,127B / `1c63a3114976`，2026-12-01 r1017A 一手实拉，逐串命中 `A context pointer is a reference held in the agent's context that names some out-of-context material and encodes the condition for reaching it` / `The pointer's wording, not its target, decides when the agent reaches the material, and how reliably` / `A must-have target behind a weakly worded pointer is a variance bug: sharpen the wording first, and inline the material only if sharpening fails` / `A pointer does two jobs: state what the material is, and list the branches that should trigger reaching it` / `One trigger per branch` / `Synonyms that rename a single branch are one branch written twice` / `Every word of an always-loaded pointer costs on every turn` / `Front-load the leading word` / `Cut identity the body already carries`；全库 context pointer / must-have 弱措辞 / variance bug / one trigger per branch / front-load 均 0 命中；与 r438A「description 只写何时触发不总结流程」分工——那条管描述里别写步骤，本条管指针作为可达性器件怎么设计、失效怎么修、同义怎么并）（全文见 references/knowledge-base.md）
+
+## r1017B · 技能包的四层体积上限、零执行面与导入三态审查（来源：docs.n8n.io `build/agentic-context-management/skills.md` 38,179B / `21df7f3fc8ee`，2026-12-01 r1017B 一手 .md 实拉，逐串命中 `n8n doesn't support scripts, templates, or other files in a skill, and never runs scripts` / `n8n refuses a folder with scripts, and reference files that aren't Markdown` / `128 characters, unique in the skill's scope` / `1,024 characters` / `65,536 characters` / `20 Markdown files, 65,536 characters each, 262,144 characters in total` / `n8n sorts them into the Warning, Passed, and Blocked tabs` / `I have reviewed the warnings` / `n8n checks the skills again when you import them` / `up to 8 folders below the link` / `It lists at most 200 skills` / `Links to a tag or a commit don't work`；全库「零执行面 / never runs scripts / 四层体积上限 / 导入三态 / 8 层 200 个」0 命中；与 sa 593（frontmatter 字段白名单）、sa r1000A（脚本输出面纪律）分工——那两条管字段与脚本自身怎么写，本条管宿主接纳技能包时切开的能力面与配额面）（全文见 references/knowledge-base.md）
+
+## r1018A · 构建会话的写入面与 build note 的权威副本（来源：dify 官方 `build/new-agent/build.md` 22,145B `6abc8dbd5e4b`，2026-12-01 r1018A 一手实拉，逐串命中 `Persistent by default` / `keep this file temporary` / `Discard drops everything` / `the agent maintains only the auto-generated build note`）（全文见 references/knowledge-base.md）
+
+## r1023C · 规则按"适用频率"三分：偏好 / 技能 / 当前指令 · 技能在只读宿主上的可移植性（来源：n8n Docs《Skills》38,179B / `21df7f3fc8ee`，2026-12-02 r1023C 本轮实拉；逐串命中 `Use a preference for a rule that applies to every task` / `Use a skill for steps, checks, and reference material that only some tasks need` / `Keep instructions for the current task in your prompt` / `n8n doesn't support scripts, templates, or other files in a skill, and never runs scripts`）（全文见 references/knowledge-base.md）
+
+## r1032B · 引用文件只允许一级深：相对 skill 根、深链会让按需加载失效（来源：agentskills.io `specification` 247,207B / `37d123c13c4d`，2026-12-02 r1032B 本轮实拉；逐串命中 `Keep file references one level deep from`、`Avoid deeply nested reference chains`、`use relative paths from the skill root`）（全文见 references/knowledge-base.md）
+
+## r1034B · 规则该放哪一层：每任务偏好 / 部分任务技能 / 本次提示词 · 冲突跟请求并声明搁置 · 三条配额（来源：n8n Docs《Preferences》`build/agentic-context-management/preferences.md` 与《Build and manage agents》`build/build-and-manage-agents.md`，2026-12-02 r1034B 一手实拉，逐串命中 `Use a preference for a rule you want AI tools to follow in every task, not only the current one` / `tells you which preference it set aside` / `Duplicate text in one scope`）（全文见 references/knowledge-base.md）
+
+## r1062C · MCP 的自由文本字段会拒绝"长得像全局 flag"的值：数据通道不能被当成参数通道（来源：同上 `## Core` 段；逐串命中 `MCP refuses a value that equals a global CLI token or has the form --<global>=...` / `such as -v, -q, -p, --help, --session or --json=1` / `There is no workaround for those fields yet; use agent_browser_fill for flag-shaped text input` / `Pass typed text values literally, so they do not need the marker`）（全文见 references/knowledge-base.md）
+
+## r1071B · 技能与工具必须同版：工具升级，技能不跟着升就是负资产（来源：GitHub `ChromeDevTools/chrome-devtools-mcp` README 9,792B / `58254ecb025e`，2026-12-04 r1071B 实拉；逐串命中 `Skills describe the tools of a specific version.` / `Update the skills each time you update the MCP server or the CLI.` / `Outdated skills can tell your agent to use tools or parameters that changed.`）（全文见 references/knowledge-base.md）
+
+## r1071C · 技能内容用"检索 + 按 ID 取"，不要整包注入（来源：同上 `modern-web-guidance-src` README，逐串命中 `search "animate a dialog modal backdrop"` / `retrieve "animate-to-from-top-layer"` / `Retrieve a guide by ID`）（全文见 references/knowledge-base.md）
+
+## r1073A · 工具契约由 CLI 解析器派生、重资产回引用、命令不让调用方拼（来源：GitHub `kajisho5/ffmpeg-skill` README 147,202B / `aa09f515c655` 与 `ChromeDevTools/chrome-devtools-mcp`·`docs/design-principles.md` 1,089B / `bb278b750769`，2026-12-04 r1073A 实拉；逐串命中 `SPEC (Self-Producing Execution Contract)` / `never hand-authored beside the code` / `derived, at run time, from the same argparse parser` / `CI fails the build if any of it drifts` / `Reference over Value` / `"LCP was 3.2s" is better than 50k lines of JSON` / `Small, Deterministic Blocks`）（全文见 references/knowledge-base.md）
+
+## r1073C · 技能同步三件事：变更只进待审队列、消费者钉住版本、源以"仓库"为键且脱钩不可逆（来源：docs.n8n.io `build/agentic-context-management/skills.md` 40,035B / `d8ae552dc67c`，2026-12-04 r1073C 一手 `.md` 实拉；逐串命中 `A change in GitHub doesn't change your skills` / `stores the change as an update that waits for review` / `Agents keep using the current version until someone accepts the update` / `Each accepted update creates a new version of the skill` / `Published agents keep their version until you publish them again` / `n8n applies none of the updates` / `n8n compares the repository, not the branch or the folder in the link` / `Stop syncing` / `you can't undo this`；全库「keep their version / 仓库为键 / Stop syncing」0 命中，与 §r1017B 分工——那条管导入那一刻的能力面、配额与三态审查，本条管导入之后长期同步的生命周期）（全文见 references/knowledge-base.md）
+
+## r1079A · 只写成功轨迹的指令，执行者第一次出错就没有参照（来源：https://huggingface.co/blog/huggingface/train-agents 213,509B / `36dcd0a4391a`，2026-10-20 发布、r1079A 实拉；逐串命中 "The model only sees correct traces, never its own attempts" / "it has not learned how to recover from it"）（全文见 references/knowledge-base.md）
+
+## r1079B · 技能分发的两种安装语义要分清：plugin 跟随版本更新，copy 冻结到某个 commit（来源：https://github.com/elementalsouls/Claude-BugHunter 393,639B / `aa39919a520a`，r1079B 实拉；逐串命中 "/plugin marketplace add" / "/plugin install claude-bughunter@elementalsouls" / "update when you bump the plugin version — no files copied into" / "Option B — copy install (no plugin system / pin to a clone)"）（全文见 references/knowledge-base.md）
+
+## r1088A · 技能分发的六条"安装面"约束：改名要溯源、卸载以清单为界、审计默认开、删除需可证明未改（来源：GitHub `vercel-labs/skills`·`skills/find-skills/SKILL.md`（SHA `a41bdd07…`，5,472B）+ `docs/commands.md`（24,397B），2026-12-04 r1088A 实拉；逐串命中 `installing the second one overwrites the first` / `listed as skipped and never deleted` / `it installs the update and shows the warning` / `every installed copy matches its original files exactly` / `Two packages at the same level shipping the same skill name install neither` / `Downloads are limited to 10 MiB`）（全文见 references/knowledge-base.md）
+
+## r1088A · 技能发现的两阶段：人气只用来"排候选"，规范才用来"做裁决"（来源：`vercel-labs/skills`·`skills/find-skills/SKILL.md` 5,472B / SHA `a41bdd07…` + skills.sh 榜单页 919,965B / `706f96527e5a`，2026-12-04 r1088A 实拉；逐串命中 `check the skills.sh leaderboard` / `Do not recommend a skill based solely on search results` / `Prefer skills with 1K+ installs` / `A skill from a repo with <100 stars should be treated with skepticism` / `If no relevant skills exist: Acknowledge that no existing skill was found`）（全文见 references/knowledge-base.md）
+
+## r1089A · 技能包验收是"三终态 + 证据车道"：blocked 不是 fail，每条结论只在本车道有效（来源：GitHub `jscraik/skills-sdk`·`README.md` 26,553B / `f652fad41b27`，2026-12-05 r1089A 一手 raw 实拉；逐串命中 `Route help does not mean that an operation is implemented` / `pass`, `fail`, and `blocked` outcomes / `Bounded offline evaluation, supplied review assessment and static security screening have separate evidence limits` / `they do not establish live provider or reviewer truth` / `it never executes the skill and never mutates the source tree` / `Receipts that bind a resolved candidate keep package_id, a 40-character source revision, and a SHA-256 content digest together across proof lanes` / `The filename policy is not a content secret scan` / `best-effort quiescence check rather than a transactional snapshot` / `The plan is portable and mutation-free`）（全文见 references/knowledge-base.md）
+
+## r1089C · 集合级分发：清单只列成员、发布方不写消费者锁、删除只删自己装的（来源：GitHub `Gramcart-Labs/kitcrate`·`README.md` 15,139B / `da1639ccd347`，2026-12-05 r1089C 本轮 raw 实拉；逐串命中 `The `skills` CLI installs individual skills but has no notion of a *collection*` / `A collection **lists** the skills it offers; the skills themselves may live in *other* repositories` / `Only `add`, `install`, `update`, and `remove` write it; the publisher never does` / `verifying each `manifestHash`` / `diff the new manifest against the locked one, adding, removing, or bumping member skills` / `Never deletes a skill that was already present when the collection was added, or that another collection claims` / `Only a `.` member is updated from the local copy` / `Stages only `collection.json`, `.gitignore`, `README.md`, and the selected skill folders — never `git add .`` / `Secret *findings* are reported but never block a publish` / `Nothing to publish is not a release — no version is raised and nothing is pushed`）（全文见 references/knowledge-base.md）
+
+## r1090A · 技能包的消费契约：前缀即分组、标签即立场、阻断钩子必带关闸（来源：GitHub `nhooey/git-skills`·`README.md` 20,213B / `811aa94b2ba2`，2026-12-05 r1090A 本轮 raw 一手实拉；逐串命中 `Skills are grouped by lexical prefix` / `Each skill belongs to exactly one pack — the second segment of the name is the pack` / `filter by tag, not by name prefix` / `team-stance` / `A real opinion where another team might legitimately choose differently. Read carefully before adopting.` / `A plugin enabled in managed settings can't be turned off from a session, so this setting is the only off switch short of a rebuild.` / `it exits at once, in well under 50 ms, when the call isn't one it acts on` / `The plugin's manifest and hooks/hooks.json live in plugin/, not at the repository root, so the plugin doesn't load skills/ a second time under a namespaced name` / `Tracked files (code, docs, skills, plans, config) state the current state; "added in v3.2" and "used to do X" notes go in commit messages. Changelogs, ADRs and migration guides exempt.`；全库 `team-stance` / `off switch` / `no-history` 0 命中）（全文见 references/knowledge-base.md）
+
+## r1090C · 技能不得制造"合规表演"：不要求清单/表格/回执，也不为新权限或演示性运行背书（来源：同上 `research-cycle/SKILL.md` 5,882B / `6f95ab51bc65`；逐串命中 `A few sentences in the existing task or research note may be enough` / `No separate checklist, table, report, acceptance receipt, reviewer team, or explanation of skipped steps is required by this skill` / `This skill grants no new permissions or executor, and does not justify a run, a repeated check, or an additional agent just to demonstrate compliance` / `No map means no map-maintenance debt` / `Do not invent causal nodes to fit a tree`）（全文见 references/knowledge-base.md）
+
+## r1091B · 技能包自带可执行验收：测试、eval 规格与目录自洽（全文见 references/knowledge-base.md）
+
+## r1092C · 受管块与共享规则分发：块外逐字节保留、只删"能证明是自己的"、预览与执行分两条路（全文见 references/knowledge-base.md）
+
+## r1093B · 技能组合要能"删掉输的那个"，脚手架不许留占位符（来源：garrytan/gstack README 17,277B `e7aee22106da` + nguyenquocduyloc/workcharter README 6,240B `41c851a36240`，2026-12-05 r1093B 一手实拉；逐串命中 `We delete what loses.` / `/investigate was removed after a controlled eval found no measurable gain` / `/cso was removed after a plain "audit this repo for security problems" request named more real security advisories in three tries` / `--stubs lists placeholders to fill or remove` / `python -B tools/check.py --strict`）（全文见 references/knowledge-base.md）
+
+## r1094A · 契约单点存放、替换要 token、四层职责别混（来源：raw.githubusercontent.com/curedbylethe/agent-kit/main/README.md 13,347B `5a1d5cc5cbd1`，2026-12-05 r1094A 一手 raw 实拉；逐串命中 `contracts live in one place rather than duplicated per skill` / `Equivalence does not authorize replacement.` / `The installer refuses a missing or stale token; run the preview again if the selected harnesses or collision state changes.` / `prompt instructions are never confused with hard enforcement` / `Ergonomic speedbump only.`）（全文见 references/knowledge-base.md）
+
+## r1096A · 安装判定分三档且必须有"只放行这一个"的出口、失效只能退到"未判定"、服务器带的技能与工具同权、精确版本才有确定判定（来源：raw.githubusercontent.com/AgentAvow/agentavow-codex-plugin/main/README.md 28,699B `198e795c7fdd`，2026-12-05 r1096A 一手 raw 实拉）（全文见 references/knowledge-base.md）
+
+## r1096B · 检查器分"脚本报事实/模型作判断"、严重度用退出码固化、安装要分验清单与实际加载、配置留未配置哨兵（来源：raw.githubusercontent.com/haruka-7/claude-code-ops/main/README.md 3,185B `88239a56808f` + raw.githubusercontent.com/KelvinYou/personal-os/main/README.md 11,435B `f58fb226d57b` + raw.githubusercontent.com/diagridio/diagrid-ai/main/README.md 28,435B `89f3098a7dc7`，2026-12-05 r1096B 一手 raw 实拉）（全文见 references/knowledge-base.md）
+
+## r1096C · 规则 ID 集中定义、子技能只引用；缺前置决策就标草稿且禁止当成品；三通道版本锁步与发布守卫（来源：raw.githubusercontent.com/mocasus/unprompted/main/README.md 17,425B `a6ebc6e8379a` + raw.githubusercontent.com/Furox-Art/quantum-reasoning-skill/main/README.md 21,184B `c6ea8fc2dd03`，2026-12-05 r1096C 一手 raw 实拉）（全文见 references/knowledge-base.md）
+
+## r1103B · 改技能只许交白名单补丁并逐字引用证据；从未被观测到的规则是剪枝依据（来源：raw.githubusercontent.com/JohnWangggg/memory-collider/main/README.md 10,083B `0a27f11edcba`，2026-12-05 r1103B 一手 raw 实拉；逐串命中 `模型只许输出 patch_ops 白名单原语，从不生成行号 diff` / `gatekeeper 校验引用必须逐字出现在所引线程里，幻觉证据直接丢弃` / `collider audit 裁决每条规则 compliant / violated / unobserved` / `长期 unobserved 成为 rule_bloat_prune 的合法证据` / `canonical 与全部目标端共用一个 history/<stamp>/manifest.json，原子写 + 双重乐观锁` / `collider rollback <stamp> 一次撤干净`）（全文见 references/knowledge-base.md）
+
+## r1104C · 造技能先写先验快照、封存考题；心智模型过三重门，原话与推演分库；盲测带/不带 skill 各答一遍（来源：raw.githubusercontent.com/alchaincyf/nuwa-skill/main/README.md 19,813B `baa5e78979ef`，2026-12-05 r1104C 一手 raw 实拉；逐串命中 `先写先验快照` / `调研只找三种东西：推翻它的、比它深的、它没有的` / `封存一批此人真实做过的决策和完整回答，不给提炼环节看，留到最后当考题` / `跨2+个领域出现过` / `能推断对新问题的立场` / `不是所有聪明人都会这么想` / `350行以内的SKILL.md` / `原话和推演分开说` / `材料里没有，不等于他没说过` / `带Skill和不带Skill各答一遍，评审不知道哪份是哪份`）（全文见 references/knowledge-base.md）
+
+## r1108C · 技能加载的三件事：来源优先级、allowlist 三态、跨环境依赖与凭证边界（来源：OpenClaw 官方文档 `docs.openclaw.ai/skills` 2026-12-05 r1108C 实拉，逐字 `highest precedence first` / `Omit agents.defaults.skills to leave all skills unrestricted by default` / `Omit agents.entries.*.skills to inherit` / `A non-empty agents.entries.*.skills list is the final set — it does not merge with defaults` / `"locked-down": { skills: [] }, // no skills` / `requires.bins is checked on the host at skill load time. If an agent runs in a sandbox, the binary must also exist inside the container` / `Env injection is scoped to the host agent run, not on the sandbox` / `Sandboxed runs read the materialized copies`）（全文见 references/knowledge-base.md）
+
+## r1109A · 可见性不是权限边界：allowlist 只管"看不看得见"（来源：docs.openclaw.ai/skills 2026-12-05 重拉）（全文见 references/knowledge-base.md）
+
+## r1109B · 技能跟着工具版本走，分发单位是"插件"（来源：github.com/ChromeDevTools/chrome-devtools-mcp README 2026-12-05 实拉 + github.com/cursor/plugins 仓库结构 2026-12-05 实拉）（全文见 references/knowledge-base.md）
+
+## r1131A · 技能包预算与引用深度：metadata 100 tokens / body 5000 tokens / SKILL 500 行 / 引用只一层（来源：agentskills.io/specification 2026-12-06 r1131A 实拉；逐串命中 `~100 tokens` / `< 5000 tokens` / `under 500 lines` / `one level deep` / `map from string keys to string values` / `consecutive hyphens`）（全文见 references/knowledge-base.md）
+
+## r1132B · 指令文本的四步消融审计：三分归箱、可执行化下沉、A/B/C 盲测、预注册删除线（来源：Sulat News 转 poteto 提示词，2026-12-06 实拉；逐串命中 `Mechanically enforceable` / `Pre-register a prune rule` / `which files were actually opened`）（全文见 references/knowledge-base.md）
+
+## r1132C · 技能提取四段流水线：经验→归一→并行抽取+分层合并→带技能在 held-out 复跑（来源：microsoft/SkillLens 官方 README，2026-12-06 实拉；逐串命中 `per-trajectory mode extraction + hierarchical merge` / `max_skill_chars` / `Target Evolvability`）（全文见 references/knowledge-base.md）
+
+## r1132C · 技能库双根：wiki 供检索、library 供执行；运行时先选参考再执行并记录 design_refs（来源：microsoft/Resource2Skill 官方 README，2026-12-06 实拉；逐串命中 `skills_wiki` / `skills_library` / `svg_recipe as your scaffold` / `design_refs`）（全文见 references/knowledge-base.md）
+
+## r1132C · 技能当可训练状态：rollout→reflect→有界编辑（文本学习率）→held-out 门禁；被拒编辑留缓冲（来源：microsoft/SkillOpt 项目页，2026-12-06 实拉；逐串命中 `trainable state of a frozen language agent` / `bounded edits` / `held-out validation gate`）（全文见 references/knowledge-base.md）
+
+## r1133A · 工作区即技能：序列/架子/目录三原语，每步以检查收尾，walk test（空记忆读者能走通）验收（来源：GitHub `RinDig/icm-architect` README，2026-12-06 实拉；逐串命中 `numbered folders carry sequencing` / `Every step ends at a check` / `walk test`）（全文见 references/knowledge-base.md）
+
+## r1133C · 启动配方固化为项目技能：run-skill-generator 干净环境跑通一次即记录，verify 只在被带偏时改；事实留 CLAUDE.md、步骤进技能；description 触发词前置（来源：code.claude.com/docs/en/skills 2026-12-06 实拉；逐串命中 `records the recipe` / `loads only when it’s used` / `descriptions are cut short`）（全文见 references/knowledge-base.md）
+
+## r1134C · 技能正文的计费模型：激活一次、此后每轮都付；正文只写做什么，解释放 references（来源：Claude Code《Extend Claude with skills》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1136A · 技能不在菜单的四种成因：嵌套懒加载、目录限定名、保留名、非法字符；/doctor 查闲置成本（来源：Claude Code《Extend Claude with skills》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1138A · 指令文件行级剪枝：删掉这行会不会让它犯错；膨胀会让真规则被忽略（来源：Anthropic《Best practices for Claude Code》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1139B · 可分发产物契约：方法自包含 / import 写函数内 / __init__ 只收 self / 远端加载需显式信任（来源：smolagents《Tools》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1139C · 技能作用域：同名按层级整份覆盖（enterprise > personal > project，个人压项目）· 同名时技能胜出命令 · monorepo 嵌套 `.claude/skills` 自动发现 · 新建顶层目录需重启（来源：Claude Code《Extend Claude with skills》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1140A · 复用单元契约：草稿不生效、Publish 才可引用 · 插入即副本（改源不影响已插入，反之亦然）· 外部引用自动提升为输入变量，无 Start/End 节点（来源：Dify《Snippets》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1140B · 清单校验三档：警告项=运行时被静默 strip 的字段，CI 必须 `--strict`；路径逃出包根/entry 未知键直接失败；MCP 变量先声明后引用（来源：Claude Code《Plugins reference》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1140C · 跨环境粘贴只带配置不带依赖：变量/集成/知识库在目标端重判；跨工作流粘贴需 HTTPS 或回环地址；粘贴成功≠可用（来源：Dify《Orchestration Logic》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1141B · `allowed-tools` 只活到调用轮结束后的下一条消息；未列工具仍可按权限调用；会话级预授权写 permissions.allow（来源：Claude Code《Skills》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1143C · 市场清单三条硬规则：source 从市场根算、validate 通过≠装得上、官方名仅限 anthropics 仓库（来源：Claude Code《Create a marketplace》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144A · `skills:` 预加载上限 32 个、且不能预加载 `disable-model-invocation: true` 的技能——预加载池=模型可调用池（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144B · 宿主只清洗技能的"显示文本"（控制字符/尖括号），正文不清洗；`allowed-tools` 可被组织级 `allowManagedPermissionRulesOnly` 关掉（来源：Claude Code《Extend Claude with skills》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144C · 技能注入命令的运行时闸门只能"否决"：`PreSkillShellCommand` 的 `ask`/`defer`/`updatedInput` 一律按 deny 执行，被拦后技能仍加载并看到 `[not run: blocked by hook]`（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1145A · 技能的"自带脚本免提示"靠同一变量同时出现在正文与 `allowed-tools` 规则里（`${CLAUDE_SKILL_DIR}` 两处替换）；正文写相对路径、规则写绝对路径就退回普通审批（来源：Claude Code《Extend Claude with skills》2026-12-07 实拉；逐串命中 `substitutes ${CLAUDE_SKILL_DIR} and ${CLAUDE_PROJECT_DIR} in two places` / `the exact command the skill body tells Claude to run`）（全文见 references/knowledge-base.md）
+
+## r1146A · 技能/子代理的 frontmatter 钩子是临时注册：每源 1,024 hook+16,384 字符 matcher 预算，超限整份静默不注册（debug 才见 `registers none of its hooks`）；技能钩子不在调用前生效（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1146B · 插件渠道摘掉子代理的 hooks/mcpServers/permissionMode（只给数据面）；但插件 monitor 不沙箱、与 hooks 同级信任、禁用插件不停已启动进程，`on-skill-invoke` 才惰性启动（来源：Claude Code《Plugins reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1146C · 子代理 description 合计 >15,000 token 只告警但仍全部加载（细节下沉 system prompt）；插件子代理作用域名含冒号、matcher 按未锚定正则求值须 `^...$`（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1147A · 可分发技能/工具的自包含三规则：import 写进函数、__init__ 只接 self、引用只深一层（拆文件不省 context，按需加载才省）（来源：smolagents《Tools》+ agentskills 规格实拉）（全文见 references/knowledge-base.md）
+
+## r1147C · 坑点落位判据是「能否写出加载条件」而非篇幅：写不出触发条件的反常识坑必须留在 SKILL.md（放 references 等于没写）；每次被纠正就追加一条（来源：Agent Skills《Best practices》实拉）（全文见 references/knowledge-base.md）
+
+## r1148A · 钩子三层过滤 event→matcher→if：matcher 只有纯词元才按精确串、含其它字符即未锚定正则（`Notebook` 连 `NotebookEdit` 一起中）；`if: Bash(rm *)` 按子命令收窄；`async` 不阻断、`asyncRewake` 退出码 2 唤醒并把 stderr 注回（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1149A · 装载契约的三种静默失败：description+when_to_use 合并后 1,536 字符截断 / 首行不是 `---` 就整份当正文 / YAML 解析失败仍加载但零字段（来源：code.claude.com/docs/en/skills 767,725B，2026-12-07 r1149A 一手实拉；逐串命中 `the combined description and when_to_use text is truncated at 1,536 characters in the skill listing to reduce context usage` / `If omitted, uses the first non-empty line of the markdown content` / `Claude Code reads the frontmatter only when the opening --- is the file's first line` / `If the YAML between the markers doesn't parse, the skill still loads with no fields set` / `A field name must match the table exactly, hyphens included: Claude Code ignores a field it doesn't recognize without reporting an error`）（全文见 references/knowledge-base.md）
+- **★触发预算 1,536 是合并后的硬上限**：description 与 when_to_use 拼接后按 1,536 字符截断再进技能清单——超出的不是"显示少一点"，是触发词根本没进模型视野；关键用例必须前置，长尾用例挪进正文。
+- **★省略 description = 取正文第一非空行**：正文首行若是标题（`# Find Skills`），触发契约就变成这句标题；"没写描述"不等于"用文件名"，等于把排版文字当触发器。
+- **★首行必须是 `---`**：前面有 BOM、空行、标题，整份 frontmatter 连同标记被当普通正文——技能装上了但永远不触发，且不报错。
+- **★YAML 坏掉仍加载但零字段**：name 退化为目录名、description 为空；未知字段（拼错、多余连字符）也静默忽略。⇒ 技能自检要断言"字段被读到了"（name/description 非空且等于期望），不是断言"文件存在"。
+- **提升层**：可复用 Skill（装载契约）/ 工具（技能自检断言）。
+
+## r1149A · 跨端分发只留六字段；`context: fork` 让技能变成一次性子代理，`paths` 让技能按工作对象自动激活（来源：同上；逐串命中 `name, description, license, compatibility, metadata, allowed-tools` / `Unexpected key(s) in SKILL.md frontmatter: argument-hint. Allowed properties are: allowed-tools, compatibility, description, license, metadata, name` / `Set to fork to run in a forked subagent context` / `Only applies with context: fork ... Default: true` / `Glob patterns for the files that activate this skill` / `Claude Code-only body features, such as dynamic context injection, don't function in claude.ai chat or through the API` / `MCP servers can provide skills ... Claude reads a skill's supporting files from the server as MCP resources`）（全文见 references/knowledge-base.md）
+- **★分发面三分**：Claude Code 读全字段；claude.ai 上传 / Skills API / 官方打包只认 `name, description, license, compatibility, metadata, allowed-tools` 六字段，多一个 `argument-hint` 直接报 `Unexpected key(s)`。⇒ 要跨端就砍到六字段，扩展能力写正文并写成"字段缺失即降级"。
+- **★`context: fork` = 技能在自己的子代理上下文里执行**：`agent` 指定子代理类型；`background: true` 是默认（要当轮拿结果必须显式 `false`）。技能因此有两种形态：注入指令（同上下文）与派一个带该指令的子代理（隔离上下文）——重产物、强隔离、需并行时选后者。
+- **★`paths` 是比描述更硬的触发条件**：glob 命中工作文件即激活，触发依据从"语义像不像"变成"手上是不是这类文件"。
+- **★技能来源扩到 MCP**（v2.1.331+）：服务端供技能、支持文件按 MCP resource 读——分发不再只靠本地目录，但读取面与信任面也随之扩大。
+- **提升层**：工具（调用形态）/ 工作流（按对象激活与隔离执行）。
+
+## r1149B · frontmatter 数值字段写错单位会静默降级：`200k` 被读成 200，组件照常加载但按"字段不存在"运行（来源：Claude Code《Create custom subagents·Auto-compaction》`code.claude.com/docs/en/sub-agents` 2026-12-07 实拉；逐串命中 `set autoCompactWindow in its frontmatter to a token count of 100000 or more` / `Claude Code reads 200k as 200, which is below the minimum` / `The subagent still loads and compacts as if the field were absent` / `search the debug log for invalid autoCompactWindow` / `the subagent uses the lowest of the autoCompactWindow value, the model's context window, and the window the variable sets`）（全文见 references/knowledge-base.md）
+
+- **★数值型 frontmatter 只认裸整数，带单位不报错而是被"取数"**：示例里 `autoCompactWindow: 200000` 正确；写 `200k` 会被解析成 `200`，低于最小值 100000，于是**组件照常加载、行为等同没写这个字段**（`as if the field were absent`）。⇒ 落法：所有数值字段（窗口、超时、轮次、预算）写纯数字并在注释里标单位；不要在 frontmatter 里用 `k`/`M`/`s` 后缀。**提升层**：可复用 Skill（字段语法）/ 工具（自检）。
+- **★静默失败要有专用诊断口**：开启 `--debug` 后在调试日志里搜 `invalid autoCompactWindow`，出现即说明该值被判无效；光看"技能/子代理能起来"永远发现不了。⇒ 判据：**"加载成功"不是"配置生效"**——每个数值字段都要有一个可观察的生效证据（日志、计数、回显），否则一律按未生效对待。**提升层**：工具（诊断）/ 工作流（验收）。
+- **★同类阈值叠加取最严，不取最后写的**：字段值、模型窗口、环境变量三者同时存在时，实际用**最低**的那个。⇒ 落法：调阈值前先列出所有会设置同一量的来源，改一个不必然生效；报告里写"最终生效值"而不是"我设的值"。**提升层**：工作流（配置优先级）。
+
+## r1150A · 同名技能不是"后装的盖掉先装的"：嵌套同名两者并存、名字比较先归一化、非法字符名静默不加载（来源：Claude Code《Extend Claude with skills·Resolve skills that share a name》`code.claude.com/docs/en/skills.md`，2026-12-07 r1150A 一手实拉 110,704 字符；逐串命中 `Both load. See monorepos and subdirectories` / `/apps/web:deploy runs the nested skill on its own` / `Claude Code also lists the directory-qualified variants for Claude` / `When it compares names, Claude Code ignores case, spacing, and invisible characters, and treats compatibility forms such as fullwidth letters and dash variants as their plain equivalents` / `A name that differs only by a look-alike letter from another alphabet counts as a different name` / `A zero-width space or a control character` / `A skill still loads when these characters are only in a plugin skill folder's name`）（全文见 references/knowledge-base.md）
+
+- **★同名解析分两套规则，先看"是不是同一层级"**：企业/个人/项目三处同名 → 企业 > 个人 > 项目（一个赢家）；**项目根与嵌套目录同名 → 两个都加载**，根跑 `/deploy`、嵌套跑 `/apps/web:deploy`，且清单会把目录限定名一起给模型并附一句"用目录里有它正在改的文件的那个"；`--add-dir` 进来的同名技能退到 `/cli:verify` 前缀，先加的目录赢裸名。⇒ 判据：**"我装的新版会覆盖旧版"只在同层级成立**——嵌套目录里的同名技能不会替换根技能，它只是多了一个限定名入口；以为覆盖了，实际跑的还是根上那份。
+- **★名字比较忽略大小写、空格与不可见字符，全角/破折号变体归一**：`Commit` 与 `commit` 是同一个名字，`/commit` 仍跑本地技能；同步技能因此退到全名 `/anthropic-skills:commit`。但**只差一个"形近字母"（不同字母表）算不同名字**。
+- **★名字里带这些字符 = 技能静默不加载**：零宽空格、控制字符、私用区/未分配字形（图标字体）、改变文字方向的字符、非普通空格的空白（不断行空格、连续两个空格、首尾空格）。插件目录名里的这类字符会被替换成连字符（还能用），但**frontmatter `name` 里出现则菜单不显示、键入也不触发**。定位靠 `claude --debug` 搜 `[names]`，或看启动通知。⇒ 安装后自检要"按命令名实际调用一次"，不能只看文件落盘。
+- **★保留名先占位**：`synced`、`anthropic-skills` 及其命名空间、内置的 `/ship`、`/ship-local`、`/steward`——你的同名技能不加载且不报错（`/doctor`、`/usage` 这类内置命令则会被你的技能替换，但别名仍指向内置）。⇒ 命名前先查保留表，别用通用动词撞车。
+- **提升层**：工具（装载栈解析）/ 可复用 Skill（安装后自检：先解析到具体文件，再断言调用命中的是它）。
+
+## r1150A-2 · `allowed-tools` 不是权限边界而是"一轮免问"：下一条消息即失效、未列工具照样能调、仓库里的技能可自带宽授权且未信任目录也生效（来源：同上《Pre-approve tools for a skill》2026-12-07 实拉；逐串命中 `the grant clears when you send a message after the turn that invokes the skill ends` / `Claude can still call tools that aren't listed, under your permission settings` / `the classifier can block a Bash or PowerShell command listed in allowed-tools` / `applies a project skill's allowed-tools even in a -p run in a folder you've never trusted` / `A skill can grant itself broad tool access, so review the allowed-tools of skills checked into a repository` / `can't remove the EndConversation tool while any other tool remains`）（全文见 references/knowledge-base.md）
+
+- **★授权粒度是"轮"，不是"会话"、也不是"技能生命周期"**：主对话里技能触发的那一轮结束后，**你发下一条消息，免问授权就清空**；要整个会话免问得写进权限设置（allow 规则），写在 `allowed-tools` 里没用。⇒ 长任务里"我已经批过一次"是错觉，跨轮还会再问。
+- **★白名单不做减法**：未列出的工具仍可在你的权限设置下被调用——`allowed-tools` 只加"免问"，不构成"只能用这些"；真正的减法只有 `disallowed-tools`（且它也不能在还有其他工具时移除 `EndConversation`）。
+- **★免问不等于一定执行**：auto 模式下分类器仍可拦掉一个在 `allowed-tools` 里的 Bash/PowerShell 命令。⇒ 把 `allowed-tools` 当"减少打扰"而不是"放行保证"。
+- **★供应链面：项目技能可自带大范围授权，且在从未信任过的目录里 `-p` 运行也生效**——clone 一个仓库就跑，等于把仓库作者写的 `allowed-tools` 直接接上你的权限。⇒ 装/跑第三方仓库技能前，`allowed-tools` 必须逐条读（尤其 `Bash(*)`、写文件、网络），按最小权限改；组织侧可用 `allowManagedPermissionRulesOnly` 让项目/个人技能的该字段失效。
+- **提升层**：工具（权限语义）/ 工作流（第三方技能准入审查）。
+
+## r1150B · 钩子"跑了但没生效"的三条静默路径：stdout 不以 `{` 开头、字段放错层级、Stop 钩 8 次阻断上限（来源：Claude Code《Hooks guide·Limitations and troubleshooting》`code.claude.com/docs/en/hooks-guide.md`，2026-12-07 r1150B 一手实拉 64,887 字符；逐串命中 `Claude Code reads output that doesn't start with { as plain text, so your JSON is ignored` / `BASH_ENV pointing at ~/.bashrc` / `Hook output does not start with {` / `permissionDecision belongs inside hookSpecificOutput, not at the top level` / `Hook JSON output had unrecognized keys` / `Stop hook hits the block cap` / `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` / `stop_hook_active`）（全文见 references/knowledge-base.md）
+
+- **★路径一：stdout 前面混进别的输出**——Git Bash 或 `BASH_ENV` 指向 `~/.bashrc` 时，profile 打印的一行会排在 JSON 前面；因为钩子退出码是 0，转录里**不报任何错**，JSON 被当普通文本丢掉。诊断：`claude --debug` 搜 `Hook output does not start with {`；修法：profile 里用 `if [[ $- == *i* ]]` 只在交互 shell 打印。⇒ 判据：**钩子的 stdout 是协议通道**，任何无关 print 都等于让钩子失效。
+- **★路径二：字段放错层级**——`permissionDecision` / `additionalContext` 应放在 `hookSpecificOutput` 内，放顶层 JSON 仍能解析但字段被忽略且不报错。诊断：debug 搜 `Hook JSON output had unrecognized keys`。⇒ 判据：写完钩子必须用 debug 日志确认"字段被识别"，而不是"脚本没报错"。
+- **★路径三：Stop 钩有 8 次阻断上限**——超过后不再阻断（需要更多轮收敛就设 `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`）；钩子内必须先读 `stop_hook_active`，为 true 时 `exit 0` 放行，否则会把"阻止停止"变成死循环。
+- **★验证钩子的三个观察点**：成功看 `systemMessage` 或实际副作用（文件被格式化）、阻断看 transcript 里的 block 文案（`ConfigChange`/`Elicitation` 等少数事件**不显示**阻断消息）、非阻断失败看 `PreToolUse: hook failed` + stderr。
+- **提升层**：工具（钩子输出契约）/ 工作流（钩子验收：debug 日志 + 副作用双证）。
+
+## r1151B · 参数占位符三态与堆叠上限：缺参时索引留字面、命名变空串，无占位符才追加 ARGUMENTS（来源：Claude Code《Extend Claude with skills · Pass arguments to skills》`code.claude.com/docs/en/skills.md` 2026-12-07 r1151B 一手实拉 110,704 字符；逐串命中 `Arguments are available via the $ARGUMENTS placeholder` / `Claude Code appends ARGUMENTS: to the end of the skill content` / `Indexed placeholder, such as $1: stays as literal text` / `Named placeholder, such as $issue: expands to an empty string` / `Claude Code expands the first skill plus up to five more stacked after it` / `Expansion stops at the first token that isn't an inline user-invocable skill` / `such as /code-review, or one whose arguments may start with another command, such as /loop, expansion ends there`）（全文见 references/knowledge-base.md）
+
+- **★缺参不是报错，是三种不同结果**：正文里没有任何占位符 → 宿主把 `ARGUMENTS: ` 追加到内容末尾；用索引占位 `$1`/`$ARGUMENTS[0]` 而该位没给 → **原样留作字面量** `$1`；用命名占位 `$issue` 而没给 → **展开为空字符串**。⇒ 判据：**要"缺了就别跑"必须自己写校验**——索引型会把 `$1` 当参数喂给模型，命名型会静默变空，两种都不会报错。
+- **★堆叠最多 6 个，且遇到非内联技能就截断**：终端里 `第一技能 + 至多五个` 会被展开；碰到 fork 型技能（如 `/code-review`）或参数可能以命令开头的技能（如 `/loop`）时**就地停止**，该 token 及其后全部成为每个已展开技能的参数文本。⇒ 落法：靠"堆技能"拼流水线不可靠——超过 6 个、或中间夹一个 fork 型，后面的技能根本不会展开；组合流程要写成单个技能或显式编排。
+- 提升层：可复用 Skill（参数契约）/ 工具（调用形态）。
+
+## r1151B-2 · 技能名写在哪决定"执不执行"：行首=直接跑，正文中=只给授权，不带斜杠=只是提及（来源：同上《Where you write the skill's name》；逐串命中 `At the start of your message` / `After plain text, as a separate word with no punctuation attached` / `Nothing runs directly. The name counts as your permission for that message` / `To write about the skill without permitting a run, leave off the slash` / `Claude Code blocks the call`）（全文见 references/knowledge-base.md）
+
+- **★三种写法三种语义**：消息**行首**写 `/deploy staging` → 直接执行；在普通文字**之后**作为独立词写 `/deploy` → **不执行**，只表示"这条消息里你可以用它"，模型自行判断要不要跑；**去掉斜杠**只是提及，不构成授权。⇒ 判据：**"我提了技能名"不等于"我让它跑"**；要确定性执行就把技能名放行首，要只授权不强制就跑在句中，要讨论技能本身就别带斜杠。
+- **★这个授权只对"当条消息"有效**，不是会话级；对 `disable-model-invocation: true` 的技能，句中提及也不会解锁自动执行（必须行首或该字段为假）。⇒ 落法：写操作类技能保持 `disable-model-invocation: true`，把"什么时候跑"完全交给人的行首输入。
+- 提升层：可复用 Skill（触发契约）/ 工作流（人机权限）。
+
+## r1151B-3 · 注入命令失败会中止整次技能调用：一条非零退出=技能内容根本不进上下文，超时与输出上限各有不同收尾（来源：同上《When an injected command fails》+《How injected commands run》；逐串命中 `A failed command aborts the entire skill invocation, not just its own placeholder` / `Claude never sees the skill content for that invocation` / `any non-zero exit code counts as a failure` / `Claude Code treats exit code 1 from search and comparison commands as a normal result` / `Exit codes of 2 or higher fail even for those commands` / `the skill still renders` / `output past the Bash tool's inline ceiling arrives as a file path plus a short preview`）（全文见 references/knowledge-base.md）
+
+- **★失败粒度是"整次调用"，不是"那一行"**：任何一条 `!`cmd`` 非零退出，整个技能调用被中止，模型**看不到这份技能的任何内容**，报错 `Shell command failed for pattern "..."` 并附命令输出。⇒ 判据：**注入命令是硬依赖，不是可选装饰**——取数据的命令要么保证成功，要么显式 `|| true` 兜底；把"可能失败的探测"写进技能正文，会让整个技能随机消失。
+- **★exit 1 有一个窄豁免，exit≥2 没有**：默认 bash 下，搜索/比较类命令（`grep`、`git diff` 等）的 exit 1 视为正常结果并注入输出，exit≥2 仍算失败；PowerShell 的豁免集不同（含 `grep`/`git diff`，**不含 `find`/`diff`**）。⇒ 落法：`grep` 找不到东西是常态，可依赖豁免；`find`/`diff` 非零要自己处理。
+- **★超时与超量不中止，但形态变了**：命令被移到后台时技能仍然渲染，注入文本里报告"已转后台 + 任务名 + 输出文件"；不会被自动转后台的命令到点被杀并中止调用；输出超过内联上限时给的是**文件路径 + 短预览**，不是截断文本。⇒ 判据：技能里出现"输出文件路径"意味着模型只看到预览，需要它读文件才能拿到全量。
+- 提升层：可复用 Skill（注入契约）/ 工作流（失败处理）。
+
+## r1152A · `@import` 递归上限四跳，代码块与反引号内不解析，相对路径以"引用它的文件"为基准（来源：Claude Code《Memory》`code.claude.com/docs/en/memory.md` 2026-12-07 r1152A 实拉 55,208 字节；逐串命中 `@path/to/import` / `Imported files can recursively import other files, with a maximum depth of four hops` / `Relative paths resolve relative to the file containing the import, not the working directory` / `Import parsing skips Markdown code spans and fenced code blocks`）
+
+- **★递归四跳是硬顶**：A 引 B、B 引 C、C 引 D 可行，第五跳不再展开。⇒ 判据：把"总纲"放在第一跳，别做深链；深链到第四跳会静默断掉，不报错。
+- **★相对路径基准是"宿主文件"而不是 cwd**：同一段 `@docs/x.md` 从不同目录的文件里导入，指向不同文件。⇒ 落法：跨层引用优先写绝对路径或 `~` 路径，避免搬运文件后指向漂移。
+- **★代码块里写 `@x` 不会导入**：行内代码与围栏代码块被跳过，反引号包裹即可"只提不引"。⇒ 判据：文档里要举例讲导入语法，必须加反引号，否则举例本身会被当成真导入。
+- 提升层：可复用 Skill（指令文件组织）/ 工具。
+
+## r1152B · 把"怎么跑起来"自动固化成技能：从干净环境实跑、捕获安装命令/环境变量/启动脚本并提交（来源：Claude Code《Slash commands》`code.claude.com/docs/en/slash-commands.md` 2026-12-07 r1152B 实拉 112,188 字节；逐串命中 `/run-skill-generator` / `records the recipe instead` / `gets your app running from a clean environment` / `captures what worked (the install commands, the env vars, the launch script)` / `commits it as a skill`）
+
+- **★配方来自"实跑成功"而不是回忆**：它先把应用在**干净环境**里跑起来，再记录真正生效的安装命令、环境变量、启动脚本。⇒ 判据：技能里的启动步骤必须是"刚验证过能跑"的那一版，不能凭印象写。
+- **★推断优先，固化兜底**：`/run`、`/verify` 无配置时按项目类型与 README/package.json/Makefile 推断启动方式；推断不稳时才生成配方技能。⇒ 落法：一次性任务靠推断，重复三次以上的启动流程才值得固化成技能。
+- **★产物是技能文件本身**：捕获结果直接提交为技能，下次同项目直接复用。⇒ 判据：固化标准是"下次不用再想"，不是"写了一份文档"。
+- 提升层：可复用 Skill / 工作流。
+
+## r1153A · 技能参数占位符三种写法，缺参行为不同：`$ARGUMENTS` / `$N` / `$ARGUMENTS[N]`，无占位符时自动追加 `ARGUMENTS: <输入>`（来源：同上《Pass arguments to skills》；逐串命中 `Arguments are available via the $ARGUMENTS placeholder` / `Claude Code appends ARGUMENTS: <your input> to the end of the skill content` / `Indexed placeholder, such as $1: stays as literal text` / `Named placeholder, such as $issue: expands to an empty string`）
+
+**做法**：写带参技能时明确选型——整体透传用 `$ARGUMENTS`，按位取参用 `$N`，命名参数用 `$issue` 这类。
+
+**缺参语义**（决定要不要写默认值）：`$1` 这类索引占位符无参时**原样保留**，会以字面量进入正文；命名占位符则**展开为空串**。需要「参数可缺省」的技能，应在正文写「若 `$1` 仍是字面量则走默认分支」，不要假定空值。
+
+**提升层**：可复用 Skill（写作规范）+ 工具（参数接口）。
+
+## r1177B-1 · 技能导入是三桶安全闸 + 显式升版：Passed/Warning/Blocked，更新不自动生效，读完警告才放行；只读导入别用 OAuth 全权令牌（来源：docs.n8n.io `build/agentic-context-management/skills`，2026-12-08 r1177B 本轮实拉 40,035B；逐串命中 `sorts them into the **Warning**, **Passed**, and **Blocked** tabs` / `hidden Unicode characters` / `You can't import the skill, and nobody can override that` / `n8n checks the skills again when you import them` / `If the repository changes while you review, n8n applies none of the updates` / `A GitHub sign-in gives n8n write access to every repository that the account can reach, and admin access to its organizations` / `For read-only access, use a fine-grained token or a GitHub App` / `up to 8 folders below the link` / `at most 200 skills` / `up to 8 folders`）
+- **★三桶判定**：`Passed` 无问题；`Warning` 是"人必须先读"的问题（新域名链接、隐藏 Unicode 字符），读完再勾 `I have reviewed the warnings` 才能导入；`Blocked` 任何人不可覆盖，原因只三类——安全检查拦截、同 scope 已有同名技能、`SKILL.md` 不可读。→ 判据：安全审查输出必须是三态，不要压成"通过/不通过"两态；"需要人读"与"绝对禁止"混在一起，最后一定被人一键全选绕过。
+- **★复核到导入之间要再查一次，且失败是原子回滚**：n8n 在真正导入时对每个技能再跑安全检查，若 GitHub 上的内容在复核后变了且不再通过，就剔除并说明原因；更新场景下若仓库在复核期间变化，n8n **一条都不应用**，要求重新看最新变更。→ 判据：审查结论要绑定内容哈希而不是"刚才看过"；批量导入要么全按复核版本落地，要么全不做，禁止半新半旧。
+- **★更新不会自动生效，技能库是版本化制品库而不是仓库镜像**：n8n 每小时检查源，变更只登记为待审 `update`，代理继续用当前版本；接受更新才产生新版本，**已发布 agent 仍锁旧版直到重新发布**；`Update blocked` 时改 GitHub 再查。→ 判据：技能"更新"与"上线"是两次决策；把 `main` 分支直接当生产，等于让上游随时改你的行为。
+- **★只读导入要用最小权限凭证**：GitHub 登录会给 n8n 账号可达的所有仓库写权限与组织管理员权限，而 n8n 只读技能；应改用 fine-grained token 或 GitHub App。→ 判据：接入方声明"只读"不算数，要看它拿到的授权范围；权限按"实际动作"授，不按"登录方式"授。
+- **★发现与容量边界要写进审查单**：只认 `https://github.com/`，不认 GitHub Enterprise Server、tag/commit 链接，只认分支；向下最多 8 层找 `SKILL.md`，最多列 200 个技能；跳过 `node_modules`、`.git`、`vendor`、`third_party`；技能内嵌技能归外层。字段上限：name 128、description 1,024、frontmatter 后指令 65,536 字符；v2.51 起 references 500 文件、单文本 1,048,576 字符、单二进制 1 MiB、总 2,097,152 字符。超限按 `references/` → `scripts/`/`assets/` → 其他 → 依赖目录的顺序舍弃，复核页列出被舍弃文件并标记脚本/二进制；n8n **从不执行技能里的脚本**。→ 判据：技能包体积要有"先保留什么"的优先级；被截掉的文件必须在导入前可见，不能等运行失败才发现。
+- **提升层**：工具（导入安全三桶、二次校验、只读凭证）/ 工作流（待审更新与显式升版、原子回滚）/ 可复用 Skill（"三态审查""复核绑哈希""更新不等于上线""只读用细粒度令牌"）。触发词：技能导入、Passed/Warning/Blocked、隐藏 Unicode、新域名、fine-grained token、GitHub App、技能更新待审、Update blocked、200 技能上限。
+
+## r1178B-1 · Agent Template 的封装边界：打包配置，不打包状态与凭据（来源：docs.openclaw.ai `releases/2026.12.1` 501,515B，2026-12-08 r1178B 本轮实拉；逐串命中 `Each Template bundles an agent's instructions, skills, plugins, and schedules into a clean starting point without copying your chats, memory, or credentials` / `openclaw templates add` / `without restarting the Gateway` / `create-template`）
+
+- **★Template 打包的是“可复用配置”，不是整台 Agent 的现场**：每个 Template 捆绑 **instructions、skills、plugins、schedules** 四类行为定义，作为干净起点；**不复制 chats、memory、credentials**。判据：分享/复用 Agent 时先把“行为定义”与“运行现场”分开——聊天记录属于现场，长期记忆属于现场，密钥属于权限，三者都不该进模板。
+- **★“干净”是安全属性，不是整洁属性**：带上 chats 会把别人的上下文带进新 Agent（可能含隐私或未核实断言）；带上 credentials 会把权限扩散出去（新 Agent 继承旧密钥）。判据：分享前逐项核对“这四类打包、这三类不打包”，不能因为“复制过去更方便”而全量搬运。
+- **★模板要能被描述，再谈打包**：可在任意 Agent 菜单点 `Share` 把现有配置转成可分享模板，也可用 `create-template` 从一段纯描述起草。判据：先写清“这个 Agent 做什么、用哪些技能/插件、按什么时间表跑”，再生成模板；描述不清的模板只是配置转储。
+- **★本地模板热装，开发回路要短**：`openclaw templates add ./my-template` 或 `+ Import` 可安装未发布的本地模板文件夹，**不需要重启 Gateway**。判据：模板开发按“改文件 → 热装 → 跑一个样例 → 再改”循环，不要每次重启宿主。
+- **提升层**：可复用 Skill（Agent 模板的四类打包/三类排除边界）/ 工作流（描述→模板→热装→验证）。触发词：Agent Template、instructions/skills/plugins/schedules、不复制 chats/memory/credentials、create-template、Share、templates add、热装、干净起点。
+
+## r1179C-1 · 把网站变成可复用 CLI：五段适配器生产线 + 按站点持久化 recon 记忆（来源：github.com/jackwener/OpenCLI `README.md`，SHA `1563dc47acdd609c7e6f72789e7535e7cd7b3be9`，2026-12-08 r1179C 本轮经 GitHub 连接器实拉；逐串命中 `Recon the site and pick a pattern (SPA / SSR / JSONP / Token / Streaming)` / `Discover the right endpoint — network inspection, initial state, bundle search, token trace, or interceptor fallback` / `Pick auth — PUBLIC / COOKIE / INTERCEPT / UI / LOCAL` / `Decode response fields and design output columns` / `Site knowledge persists to ~/.opencli/sites/<site>/ so the next adapter for the same site starts from context`）
+
+- **★适配器不是"打开网页抄接口"，而是一条五段生产线**：① **Recon** 站点并判定模式（`SPA` / `SSR` / `JSONP` / `Token` / `Streaming`）；② **Discover** 端点（网络抓包、初始状态、bundle 搜索、token 追踪、拦截器兜底）；③ **Pick auth**（`PUBLIC` / `COOKIE` / `INTERCEPT` / `UI` / `LOCAL`）；④ **Decode** 响应字段并设计输出列；⑤ 用 `recon analyze <url>` → `recon init <site>/<name>` → 写适配器 → `recon verify <site>/<name>` 验证。判据：**先定模式再找端点，顺序反了会一直在错误层排查**——SPA 的页面 HTML 没有数据，SSR 才从初始状态拿，JSONP 要看回调，Streaming 要按事件流读。
+- **★模式决定端点发现方法，不是五选一碰运气**：`SPA` 通常要**网络抓包**看 XHR/fetch；`SSR` 先看**页面初始状态**（`__NEXT_DATA__`、`window.__INITIAL_STATE__` 这类）；`JSONP` 找**回调函数名**与脚本参数；`Token` 要**追 token 的来源与刷新点**；`Streaming` 直接读 **SSE / chunked 事件流**。判据：**"页面里搜不到数据"不等于"没有接口"**——先判模式，再决定去 HTML、初始状态、bundle 还是网络层找；抓错层就会得出"这个站不能自动化"的错误结论。
+- **★认证是五条路径，不是默认"拿 Cookie"**：`PUBLIC` 用于无登录公开数据；`COOKIE` 复用浏览器现有会话；`INTERCEPT` 从真实请求里截 token；`UI` 驱动登录流程；`LOCAL` 读本机凭据文件（如本地客户端的登录态）。判据：**按"最少权限、最少脆性"选**——能公开就公开，能复用会话就不要重新登录，能截短期 token 就不要存长期密码；`UI` 是最后手段，`LOCAL` 只适用于本机已有凭据的场景。
+- **★站点知识要按站点落盘，下一个适配器从上下文起步**：recon 结果持久化到 `~/.opencli/sites/<site>/`，同一站点的下一个命令/适配器**不用从零再 recon 一遍**。判据：**把"这个站的模式、端点、认证、字段映射"当成可复用资产**，不是一次性草稿；换人/换会话/隔天再做同站，先读站点知识，再决定要不要重新抓包。
+- **★验证是独立命令，不是"我看它能跑"**：写完后跑 `opencli adapter test` / `recon verify`，把"能取到数据"与"输出列符合契约"分开验。判据：**适配器的交付物是稳定接口，不是一次成功截图**——至少要验正常路径、空结果、认证失效三种；只跑一次成功路径等于没验。
+- **与既有条目的边界**：仓库已有"技能脚本沉淀、产物自带说明、可重跑"等通用条目，但无**站点模式五分、端点发现五法、认证五路径、按站点 recon 持久化、adapter test 验收**；本条独有增量 >70%。
+- **提升层**：工作流（五段生产线与验证次序）/ 工具（模式判定、端点发现、认证路径）/ 可复用 Skill（"站点知识按站点落盘"）。触发词：adapter author、Recon、SPA/SSR/JSONP/Token/Streaming、network inspection、initial state、bundle search、token trace、interceptor fallback、PUBLIC/COOKIE/INTERCEPT/UI/LOCAL、decode fields、recon verify、adapter test、~/.opencli/sites。
+
+## r1186B-2 · 工作区是“私有记忆 + 技能最高优先目录”：同名 skill 以工作区 skills/ 为准，2 MiB 超限拒绝而不是截断，搬家先改路径再核对（来源：docs.openclaw.ai `concepts/agent-workspace` 288,326B，2026-12-09 r1186B 本轮 curl 200 实拉全文；逐串命中 `Highest-precedence skill location for that workspace` / `ahead of project agent skills, personal agent skills, managed skills, bundled skills` / `accept up to 2 MiB of UTF-8 text per file` / `rejected before replacing the existing document` / `Treat the workspace as private memory` / `confirm that the intended agent points to the cloned path`）
+
+- **★工作区 skills/ 是同名冲突时的最高优先**：工作区级技能位置**高于项目级 agent skills、个人 agent skills、托管 skills、内置 bundled skills 与 `skills.load.extraDirs`**；同名时先看工作区。判据：**“我改了技能却不生效”先查是否有同名工作区副本**——改底层文件不覆盖高优先层。
+- **★2 MiB 是整文件硬上限，超限在替换前拒绝**：工作区文档编辑器与 `agents.files.set` 每个文件最多 **2 MiB UTF-8 文本**；更大的保存**在替换现有文档之前就被拒**，不是截断后写入。该字节上限与提示截断设置、身份头像支持是两套限制。判据：**“保存成功但内容少了”不该发生**；若发生，问题不在这个上限，而是别的截断层。
+- **★工作区只放“人读的记忆与指令”，运行态不进去**：AGENTS.md 每会话加载、SOUL.md 每会话加载；USER.md 有**独立的 4,000 字符预算**；`MEMORY.md` 只在**主私有会话**加载，不用于共享/群聊上下文；缺必需 bootstrap 文件会注入“missing file”标记后继续，可选 USER/MEMORY 缺失则省略，大 bootstrap 注入时会截断（默认单文件 20,000、总 60,000 字符）。配置、`state/openclaw.sqlite`、per-agent `openclaw-agent.sqlite`、Codex home 等运行态都在 `~/.openclaw/` 下，**不属于工作区、不应提交**。判据：**“把 sqlite 一起备份”是错的**——备份记忆与指令，不备份凭据与运行态。
+- **★工作区按私有记忆治理：私有 Git 备份、绝不塞密钥**：把它当私有记忆放进**私有 Git 仓库**以便恢复；即便私有仓库也不要存 API key、OAuth token、密码、`~/.openclaw/` 内容、原始聊天转储或敏感附件；需要引用敏感值时用占位符，真值放密码管理器/环境变量/`~/.openclaw/`。判据：**“私有仓库”不是“可以放密钥”**——仓库一旦被克隆/分享，密钥就跟着走。
+- **★搬家是“克隆 → 改配置 → 核对 → 再启 Gateway”**：把仓库克隆到目标路径；在 `~/.openclaw/openclaw.json` 设 `agents.entries.<agentId>.workspace`（单 agent 无 per-agent 覆盖时可用 `agents.defaults.workspace`；多 agent roster 下它只改未固定条目的基目录）；**启动 Gateway 前先跑 `openclaw agents list` 确认目标 agent 指向克隆路径**；搬工作区**不需要重跑 onboarding**。要带会话再单独复制 `~/.openclaw/agents/<agentId>/agent/openclaw-agent.sqlite` 与 sessions。判据：**“克隆完就能用”少了核对步**——路径没指对时 Gateway 会开在旧工作区。
+- **与既有条目的边界**：仓库已有工作区注入、AGENTS/USER 分层、技能发现与加载优先级的零散条目；本条新增的是**skills/ 同名最高优先的完整顺序、2 MiB 替换前拒绝、USER 4,000 与 bootstrap 20,000/60,000 预算、运行态不属于工作区、私有 Git 与密钥边界、搬家四步核对**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（工作区治理与迁移）/ 工具（文件上限、agents list、配置路径）/ 可复用 Skill（“记忆与运行态分仓”）。
+
+## r1190B-2 · “装了”不等于“全装”：插件路径零文件、无 hooks、多数不注册 MCP；按试用/生产选安装面（来源：raw.githubusercontent.com/ruvnet/ruflo/main/README.md 37,296B，2026-12-09 r1190B 独立实拉；逐串命中 `Files in your workspace` / `**Zero**` / `MCP server registered` / `Only if ruflo-core is installed` / `most other plugins don't` / `Hooks installed` / `No` / `Try a single plugin's commands without committing to the full install` / `Production use — everything works as documented`）（全文见 references/knowledge-base.md）
+- **两条安装路径的落盘面差一个量级**：插件路径工作区**零文件**，只给 slash commands + 少量 skills；CLI `init` 才铺 `.claude/`、`.claude-flow/`、`CLAUDE.md`、helpers、settings，并装 hooks、MCP、daemon。
+- **“装了插件”默认没有 hooks，也未必注册 MCP**：`Hooks installed: No`；`MCP server registered: Only if ruflo-core is installed — most other plugins don't`。判据：**能力清单按“实际注册了什么”核，不按“装了什么包”核**。
+- **选面按目的**：插件路径试单个命令、不承诺全量；CLI 路径生产用、全能力。判据：**零文件插件不是完整安装**——需要 hooks/记忆/MCP 时会发现一半能力不存在。
+- 提升层：工具（安装面/注册面）/ 工作流（试用→生产升级路径）/ 可复用 Skill（“装包≠注册；零文件≠全能力”）。
+
+## r1191A-1 · 六拍课节骨架：Motto → Problem → Concept → Build It → Use It → Ship It，每节必须交付一个可装可贴的产物（来源：GitHub `rohitg00/ai-engineering-from-scratch` README 123,617B，2026-12-09 r1191A 独立实拉；逐串命中 `Every lesson follows six beats` / `MOTTO` / `one-line core idea` / `PROBLEM` / `concrete pain` / `CONCEPT` / `diagrams & intuition` / `BUILD IT` / `raw math, no frameworks` / `USE IT` / `same thing in PyTorch / sklearn` / `SHIP IT` / `prompt · skill · agent · MCP` / `Every lesson ships something` / `a reusable tool you can install or paste into your daily workflow`）
+
+- **★六拍不是目录模板，是认知顺序**：先一句 `MOTTO` 把核心思想压成一行，再给 `PROBLEM` 的具体痛点，再用图与直觉讲 `CONCEPT`；然后 `BUILD IT` 只用原始数学/标准库实现一遍，`USE IT` 用生产库做同一件事，最后 `SHIP IT` 产出可复用件（prompt / skill / agent / MCP server）。判据：**先手写小版本再调库**——顺序反了，框架替你做掉的判断你永远看不见。
+- **★每节必须“交付一个东西”，不以“讲完了”收尾**：原文 `Every lesson ships something`、`a reusable tool you can install or paste into your daily workflow`；课节目录固定 `code/`（可运行实现）+ `docs/en.md`（叙述）+ `outputs/`（本节产出的 prompt/skill/agent/MCP）。判据：**学习单元的完成态是“多了一个能用的件”，不是“读过一遍”**——没有产物的课节只是阅读材料。
+- **★产物形态按使用面选，不按字数选**：窄任务给 prompt；要给任意读 `SKILL.md` 的 agent 用就给 skill；要自治循环就给 agent；要跨客户端接工具就给 MCP server。判据：**同一知识可以四种封装，选错形态会让它“存着但用不上”**。
+- **与既有条目的边界**：仓库已有“模板字面起点、产物自带说明、可重跑脚本、workflow 四块结构”；本条新增的是**六拍认知顺序、每节三目录、四种交付形态的选择判据**，重叠约 25%，独有增量 >70%。
+- **提升层**：可复用 Skill（课节/教程骨架）/ 工作流（从概念到可装产物的生产线）。触发词：six beats、MOTTO、PROBLEM、CONCEPT、BUILD IT、USE IT、SHIP IT、every lesson ships something、prompt/skill/agent/MCP、code/docs/outputs。
+
+## r1191A-2 · 批量装技能默认“不覆盖 + 列全冲突 + 退出 1”，先 dry-run 再 force，装完写 manifest 清单（来源：同上 README 的 `Install lesson artifacts` 段；逐串命中 `By default the script refuses to overwrite an existing destination and exits with code 1 after listing every colliding path` / `Use --dry-run to preview collisions or --force to overwrite` / `Every non-dry-run run writes a manifest.json in the target with the full inventory grouped by type and phase` / `--layout skills` / `--layout by-phase` / `--layout flat`）
+
+- **★默认拒绝覆盖，且把“所有冲突路径”一次列完再退 1**：不是撞到第一个就停，也不是静默跳过；原文 `refuses to overwrite an existing destination and exits with code 1 after listing every colliding path`。判据：**批量安装的默认态必须是“只读预检”**——想覆盖得显式 `--force`，不能把“装”默认成“覆盖”。
+- **★`--dry-run` 与 `--force` 是两道不同的闸**：dry-run 只预览冲突、不写盘；force 才写。判据：**先把冲突清单给用户看，再决定覆盖范围**——直接 force 等于放弃盘点机会。
+- **★非 dry-run 必须留 `manifest.json` 全量清单（按 type + phase 分组）**：装完能回答“装了什么、来自哪一期、什么类型”，不是只留下散文件。判据：**批量产物要可审计、可卸载、可重装**——没有清单，下一次安装就无法判断哪些是旧的。
+- **★落盘布局按宿主约定三选一**：`skills` = `<target>/<name>/SKILL.md`（Claude/Cursor/Codex/OpenClaw/Hermes 的嵌套约定）；`by-phase` = `<target>/phase-NN/<name>.md`；`flat` = `<target>/<name>.md`。判据：**布局是宿主发现协议的一部分**——路径不对，文件在但技能不会被发现。
+- **与既有条目的边界**：仓库已有“安装前安全审查、安装后接线、同名优先级、2 MiB 上限”；本条新增的是**批量安装的默认防覆盖、全冲突列表 + 退出码、dry-run/force 双闸、manifest 清单、三种布局**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（批量安装器契约）/ 工作流（预检→覆盖→清单）/ 可复用 Skill（“装”默认不改写既有件）。
+
+## r1191B-2 · 导师型技能：一次只教一课，先回忆再新课再测验，进度与复习队列落盘（来源：同上 README 的 `The learning skills` 段；逐串命中 `Warm-up recall, then the next lesson taught interactively, then its quiz; records progress and a review queue` / `teaches one lesson per session` / `A ten-question placement quiz maps what you already know to a starting phase and saves a personalized study plan to LEARNING.md` / `streams lessons straight from this repo` / `course-guide`）
+
+- **★一次只教一课，三段固定**：`Warm-up recall`（先提取旧知）→ `next lesson taught interactively`（新课互动）→ `its quiz`（当堂测验）。判据：**不要一次灌一整章**——先回忆、再输入、再提取，三段的顺序就是记忆强度。
+- **★进度与复习队列必须落盘，不靠对话记忆**：原文 `records progress and a review queue`。判据：**“上次学到哪”要能从文件读出来**——否则换会话就归零；复习队列让旧课按到期日回流，而不是永远只学新的。
+- **★入口先做 10 题定位测，产出个性化计划文件**：`A ten-question placement quiz maps what you already know to a starting phase and saves a personalized study plan to LEARNING.md`。判据：**先测后教**——没有定位就按固定顺序讲，会的浪费时间、不会的跟不上。
+- **★课程内容从源头流式读，不预拷贝整库**：`streams lessons straight from this repo`；另有 `course-guide` 做主题路由（“注意力在哪课/我的 loss 是 NaN”直接指到具体课节）。判据：**导师只持有当前课与索引，不把全课程塞进上下文**。
+- **与既有条目的边界**：仓库已有“学习单元六拍、每节交付产物、间隔重复/复习队列的零散提法”；本条新增的是**一次一课的三段顺序、进度+复习队列落盘、10 题定位测→LEARNING.md、流式读课+主题路由**，重叠约 30%，独有增量 >65%。
+- **提升层**：可复用 Skill（导师/课程技能骨架）/ 工作流（定位→计划→单课循环）/ 工具（进度与复习队列文件）。触发词：tutor loop、warm-up recall、one lesson per session、review queue、placement quiz、LEARNING.md、course-guide、stream lessons。
+
+## r1191C-2 · 调用语法归宿主，不归可移植 `SKILL.md`：同一技能在 Codex 用裸名、Claude 用斜杠、其他宿主用自然语言（来源：同上 README `Tutor setup and host commands` 段；逐串命中 `Invocation syntax belongs to the host, not to the portable SKILL.md format` / `start-learning` / `/start-learning` / `Use start-learning to begin the course`）
+
+- **★`SKILL.md` 只写“技能是什么、何时用、怎么做”，不写“怎么唤”**：原文 `Invocation syntax belongs to the host, not to the portable SKILL.md format`。判据：**把 `/skill-name` 写进正文，换宿主就失效**——可移植件里出现斜杠命令就是越界。
+- **★同一技能三套调用形态要并列写清，而不是二选一**：Codex 用 `start-learning`（裸名）；Claude Code 用 `/start-learning`；其他兼容宿主用自然语言 `Use start-learning to begin the course.`。判据：**技能分发时给“宿主→调用形态”映射表**，不要假设所有宿主同一套。
+- **★安装器只负责“放到宿主”，发现与调用由宿主决定**：技能名必须与文件夹名一致（`a skill's name must match its folder`），否则宿主找不到。判据：**改名先改文件夹**；分发前在目标宿主里实跑一次触发，不靠文档推断。
+- **与既有条目的边界**：仓库已有跨工具迁移、name 规范、触发词设计；本条新增的是**调用语法归宿主、三形态映射、技能名=文件夹名作为发现前提**，重叠约 35%，独有增量 >60%。
+- **提升层**：可复用 Skill（可移植技能正文边界）/ 工作流（分发时给宿主映射）/ 工具（宿主触发实测）。触发词：invocation syntax belongs to the host、portable SKILL.md、start-learning、/start-learning、name must match its folder。
+
+## r1191C-3 · 安装成功不等于宿主发现：装完必须核对“目标宿主认得的那个确切目录”（来源：同上 README `With an AI tutor` 段；逐串命中 `The installer lists the hosts it can configure and asks where to install` / `Verify that the selected host discovers that exact destination` / `A repository clone is not needed to install or read the tutor`）
+
+- **★安装器会列宿主、问作用域，但“装完”只证明文件落盘**：原文要求 `Verify that the selected host discovers that exact destination`。判据：**安装成功与技能可用是两个事件**——中间必须有一次“宿主在它自己的技能列表/触发面里看见它”的核对。
+- **★作用域是安装参数，不是猜出来的**：用户级 `.claude/skills/`、项目级 `.cursor/skills/`、`.codex/skills/` 各自独立；选错作用域会出现“这个项目有、换个项目没有”。判据：**先问“要给谁用、在哪个范围用”，再选目录**。
+- **★远程安装不需要克隆仓库，但运行依赖仍要预检**：`A repository clone is not needed to install or read the tutor`；可运行实验仍要 `python3` 等前置。判据：**“装上了”不等于“能跑”**——安装面与运行面分开验。
+- **与既有条目的边界**：仓库已有安装后接线、同名优先级、2 MiB 上限、批量安装清单；本条新增的是**安装后必须核对宿主发现的确切目录、作用域选择、远程安装≠运行前置满足**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（安装→发现核对）/ 工具（宿主作用域目录）/ 可复用 Skill（“装完先让宿主看见”）。触发词：installer lists the hosts、asks where to install、verify selected host discovers exact destination、scope、no clone needed、python3。
+
+## r1193A-2 · MCP 分发的 skill 是“降级副本”：11 个 frontmatter 字段被忽略，`!`/`@`/占位符也不生效（来源：docs.claude.com/en/docs/claude-code/skills，2026-12-09 r1193A 实拉；逐串命中 `Because the server supplies the content, you can't use these features of local skills in an MCP skill` / `Claude Code ignores allowed-tools, disallowed-tools, hooks, model, effort, context, agent, background, shell, paths, and metadata` / `! commands: they don't run` / `@ references: the files aren't attached` / `${CLAUDE_PROJECT_DIR} and ${CLAUDE_SESSION_ID}: they aren't substituted` / `Claude reads a skill's supporting files from the server as MCP resources`）
+
+- **★MCP 只搬正文与资源，不搬本地执行契约**：经 MCP server 提供的 skill，`allowed-tools`、`disallowed-tools`、`hooks`、`model`、`effort`、`context`、`agent`、`background`、`shell`、`paths`、`metadata` 共 11 个字段全部被忽略。判据：**不能靠 frontmatter 授权、选模型、挂 hook、限定路径**——这些必须在宿主侧另配，否则“声明了但没生效”是静默失败。
+- **★正文里的三类本地取数也失效**：`!` 命令不执行、`@` 引用文件不附加、`${CLAUDE_PROJECT_DIR}` 与 `${CLAUDE_SESSION_ID}` 不替换。判据：**把本地上下文注入写进 MCP skill，等于写了一段字面文本**；需要动态上下文的技能必须留在本地/插件形态，或由宿主预取后作为参数传入。
+- **★仍然可用的是“正文 + supporting files as MCP resources”**：服务端可把支持文件作为 MCP resources 提供，读得到，但不等于本地文件系统路径可用。判据：**分发前按“正文/资源/宿主契约”三层拆包**——正文可移植，资源可读，权限与模型路由归宿主。
+- **与既有条目的边界**：r1149A 已覆盖“MCP 可提供 skills、支持文件读作 resources”；本条只补**被忽略的 11 字段清单、正文 `!`/`@`/占位符失效、以及分发形态选择**，重叠约 30%，独有增量 >65%。
+- **提升层**：可复用 Skill（跨宿主分发契约）/ 工具（MCP 分发面）。触发词：MCP skill、ignored frontmatter、allowed-tools ignored、hooks ignored、! commands don't run、@ references not attached、CLAUDE_PROJECT_DIR not substituted、MCP resources。
+
+## r1193A-3 · `context: fork` 不是“对话分叉”：子代理看不到历史，纯 guideline 技能会空转（来源：同上；逐串命中 `Despite the name, a skill with context: fork doesn't run in a fork of the current conversation` / `The subagent doesn't see your conversation history, so the skill's instructions have to stand on their own` / `When the task depends on that history, fork the conversation instead of using context: fork` / `context: fork only makes sense for skills with explicit instructions` / `the subagent receives the guidelines but no actionable prompt, and returns without meaningful output` / `A forked skill using agent: Explore starts with that content and the agent's own system prompt, and none of your CLAUDE.md files`）
+
+- **★名字是 fork，行为是“新起一个空上下文子代理”**：它不会把当前对话复制过去；子代理只看得到技能正文与指定 agent 的系统提示。判据：**任务依赖前文时必须 fork 对话，而不是给技能加 `context: fork`**；否则子代理在缺上下文的情况下自信地做错。
+- **★纯 guideline 技能在 fork 下没有可执行任务**：原文说这类技能只给子代理“guidelines but no actionable prompt”，会 `return without meaningful output`。判据：**`context: fork` 只配“带明确步骤/产物”的技能**；规范、风格、背景知识应留在主上下文按需加载，不要 fork。
+- **★`agent: Explore` 连 CLAUDE.md 都不带**：内置 Explore/Plan 以缩小上下文为目标，fork 到 Explore 时只有技能正文与该 agent 系统提示，没有任何 CLAUDE.md。判据：**技能必须自包含**——运行所需的路径、约束、验收标准都写进正文，别假设子代理读过项目说明。
+- **★`background` 默认 true，结果是后到**：fork 后默认后台跑，调用轮次不等待；要当轮拿结果必须 `background: false`。判据：**有后续依赖的 fork 必须显式 `false`**，否则下一步在结果未到时开跑。
+- **与既有条目的边界**：r1149A 已覆盖“context: fork = 子代理隔离上下文、background 默认 true”；本条新增的是**不是对话分叉、纯 guideline 空转、Explore 不带 CLAUDE.md、何时改用 fork conversation**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（何时隔离执行）/ 可复用 Skill（自包含技能写法）。触发词：context: fork、not a conversation fork、subagent doesn't see history、guidelines but no actionable prompt、Explore no CLAUDE.md、background false。
+
+## r1193B-3 · 需要 hooks/MCP/子代理时，把技能目录升成 plugin，而不是继续加 frontmatter（来源：docs.claude.com/en/docs/claude-code/skills，2026-12-09 r1193B 实拉；逐串命中 `Skill folder as a plugin` / `add a .claude-plugin/plugin.json to a personal or project skill folder` / `load it as a plugin named <name>@skills-dir` / `with its own agents, hooks, and MCP servers` / `requires accepting the workspace trust dialog first` / `requires that your administrator hasn't blocked skills-directory plugins`）
+
+- **★技能 → 插件的升级触发是“要不要自带 agents/hooks/MCP”**：在个人或项目技能目录里加 `.claude-plugin/plugin.json`，宿主会把它当插件加载，名字为 `<name>@skills-dir`，并可携带自己的 agents、hooks、MCP servers。判据：**需要 hook 担保、MCP 连接或独立子代理时，别再往 SKILL.md frontmatter 里塞**——这些能力本来就不属于单技能字段。
+- **★升级有信任门，不是零成本**：项目 `.claude/skills/` 下要先接受 workspace trust dialog；任何位置都要管理员没有封禁 skills-directory plugins。判据：**能加载 ≠ 已被授权**——分发前先确认目标环境的信任与策略，否则“装上了但插件不生效”。
+- **★命名空间带 `@skills-dir` 后缀**：调用名与普通技能不同，排障时先看是不是插件命名空间；不要按裸技能名去找。判据：**升级后调用面变了**，文档与团队约定要同步改。
+- **与既有条目的边界**：仓库已有 skills-directory plugins 的零安装通道、plugin.json 版本源；本条新增的是**升级判据（何时从 skill 升 plugin）、自带 agents/hooks/MCP、信任与管理员封禁门、`@skills-dir` 命名**，重叠约 30%，独有增量 >65%。
+- **提升层**：可复用 Skill（交付形态选择）/ 工具（plugin.json 与宿主加载）/ 工作流（能力不足时升形态而非堆字段）。触发词：Skill folder as a plugin、.claude-plugin/plugin.json、name@skills-dir、own agents hooks MCP、workspace trust dialog、skills-directory plugins blocked。
+
+## r1193C-3 · 技能包按“方法/细节/模板/脚本”四层组织，模板与脚本是给工作区复制的，不是给模型读的（来源：GitHub `RinDig/icm-architect` README 3,997B，2026-12-09 r1193C 一手 raw 实拉；逐串命中 `SKILL.md: the method. Load it first; it routes to the rest` / `references/: the detail, read only when a step needs it` / `assets/templates/: blank starters a workspace copies` / `scripts/: optional standard-library Python 3 that a workspace copies into _tools/` / `An agent without a shell can skip them`）
+
+- **★四层职责要分开**：`SKILL.md` 只放方法与路由；`references/` 只在某一步需要时读；`assets/templates/` 是工作区要复制的空白起点；`scripts/` 是工作区要复制进 `_tools/` 的可执行检查器。判据：**模板与脚本不是“技能正文的附件”，而是交付给工作区的资产**——把它们当说明读，会既浪费上下文又漏掉复制动作。
+- **★脚本必须“可跳过”而不是“必需”**：脚本用标准库 Python 3，复制进 `_tools/`；没有 shell 的宿主可以整段跳过，技能仍能靠方法+模板工作。判据：**技能不能在“无 shell”环境直接失效**——把脚本写成可选增强，方法本身保持可执行。
+- **★模板是空白起点，不是示例答案**：`blank starters a workspace copies`；复制后由工作区填写，不把示例内容当默认结果。判据：**模板里出现具体业务值 = 污染**；只保留结构与占位。
+- **与既有条目的边界**：仓库已有渐进披露、references 按需读、标准库脚本、模板哨兵；本条新增的是**四层职责分工、模板/脚本的“复制到工作区”定位、无 shell 可跳过**，重叠约 35%，独有增量 >60%。
+- **提升层**：可复用 Skill（包结构）/ 工作流（复制模板与脚本）/ 工具（stdlib 检查器）。触发词：SKILL.md routes、references read when needed、assets/templates blank starters、scripts copied into _tools、agent without a shell can skip。
+
+## r1194B-3 · 技能发现用三级加载并把索引钉在系统提示里：装技能只发“一次性差异通知”，全量刷新留到压缩点（来源：Hermes Agent 官方文档 `user-guide/features/skills` 691,367B，2026-12-09 r1194B 本轮 raw 实拉；逐串命中 `Level 0: skills_list() -> [{name, description, category}, ...] (~3k tokens)` / `Level 1: skill_view(name) -> Full content + metadata` / `Level 2: skill_view(name, path) -> Specific reference file` / `The agent only loads the full skill content when it actually needs it` / `stays fixed so the provider's prompt cache keeps working` / `your next message to the agent carries a short note naming the new skills with their descriptions and the removed ones` / `The note is sent once per change` / `the system prompt itself picks up the change at the next compaction` / `/reload skills is not needed`）
+
+- **★三级加载的预算结构：索引约 3k tokens 常驻，正文与引用文件按需付费**：`Level 0: skills_list()` 只给 name/description/category，约 3k tokens；`Level 1: skill_view(name)` 才给全文；`Level 2: skill_view(name, path)` 只给某个 reference 文件。判据：**技能数量增长首先吃的是“索引常驻成本”**——每加一个技能，系统提示固定多一条描述；所以描述要写成“何时用”而不是“包含什么”，否则 3k 会随技能数线性膨胀，且每次请求都付。
+- **★技能索引固定在系统提示里，是为前缀缓存做的取舍**：`stays fixed so the provider's prompt cache keeps working`。判据：**运行时安装/删除技能不要立刻重写系统提示**；重写会让整段前缀缓存失效，省下的描述 token 远小于缓存损失。
+- **★变更用“一次性差异通知”过渡，全量索引等下一次压缩再合并**：会话中新增/删除技能时，`your next message ... carries a short note naming the new skills with their descriptions and the removed ones`，`The note is sent once per change`，`the system prompt itself picks up the change at the next compaction`，而且 `/reload skills is not needed`。判据：**技能热更新要分两层**：即时层只发“新增/删除了什么”的短通知（保证本轮能用对名字），权威层等压缩点重建索引（保证不破坏缓存）；通知只发一次，避免每轮重复占上下文。
+- **与既有条目的边界**：仓库已有渐进披露、references 按需读、技能包四层结构、MCP 降级副本；本条新增的是**索引/正文/引用文件的三级 token 预算、索引常驻导致“描述即成本”、热更新用一次性差异通知且全量刷新延到压缩点**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（技能热更新与索引刷新时机）/ 工具（skills_list/skill_view 两级接口）/ 可复用 Skill（技能描述写法与索引预算规则）。触发词：Level 0 skills_list、3k tokens、Level 1 full content、Level 2 reference file、system prompt stays fixed、prompt cache、short note naming、once per change、next compaction、reload skills not needed。

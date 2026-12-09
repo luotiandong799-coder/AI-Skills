@@ -26369,3 +26369,509 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - 判据：Stop 不中断当前模块；当前模块跑完队列才停；停止延迟按剩余 bundle 估算；精确停点要在流内做计数器/过滤器。
 - 边界：已有模块四步事务、ACID 回滚边界；新增取消粒度与队列延迟，重叠约 40%，增量 >55%。
 - 提升层：工作流 / 工具 / 可复用 Skill。触发词：Stop button、all bundles、latter bundle、serial processing。
+
+## r1195A-1 · 过期保存不是覆盖：并发编辑走三方合并，冲突逐组件选边，自动保存暂停到解决为止（来源：docs.langflow.org/concurrent-editing 3,522B，2026-12-09 r1195A 独立实拉；逐串命中 `Langflow prevents one save from silently replacing another` / `your edits stay on the canvas until you review both versions and choose how to continue` / `the second save is refused because it was based on the older flow` / `Your edits remain on the canvas and auto-save pauses` / `A newer version of this flow is available` / `A conflict means both versions changed the same component` / `Keep my version` / `Duplicate Flow` / `Load Latest` / `the banner remains and auto-save remains paused until you resolve the changes`）
+
+- **原文**：同一流程在两个标签页打开，先保存的版本成为基线；第二个标签页基于旧版本保存时**保存被拒**，但**改动仍留在画布**、**自动保存暂停**；横幅显示最后保存者账号名或 `A newer version of this flow is available`；点 Review changes 打开 Review Version Changes，可勾选要纳入的已存版本改动，**逐行解决冲突**（`Keep my version` 或按保存者命名的那版），再选出口：`Update Current Flow`（先把被替换版本写入 Version History，再恢复自动保存）、`Duplicate Flow`（生成私有副本，原流程不变）、`Load Latest`（把当前画布存进 Version History 后加载服务器版本）、`Cancel`（横幅保留、自动保存继续暂停）。
+- **判据**：**并发编辑的正确模型是“拒绝过期写 + 三方合并”，不是后写覆盖**——拒绝保存必须保住用户改动（留在画布/浏览器），否则一次冲突等于一次数据丢失；冲突粒度要到**组件**，不能整份流程二选一，否则两边改不同部分也会被迫丢弃一侧；冲突未解决时自动保存必须停，否则会在用户没决策前把半成品写回。
+- **与既有条目的边界**：仓库已有 n8n/Pipedream 并发上限、单 worker 串行、队列背压等“执行并发”条目；本条新增的是**编辑期并发写入保护**（stale-save 拒绝、三方合并、逐组件冲突、自动保存暂停、三个出口），重叠约 20%，独有增量 >75%。
+- **提升层**：工作流（并发编辑的冲突解决工序）/ 工具（Review changes 与 Version History 的配合）/ 可复用 Skill（“拒绝过期写，不丢改动”）。
+- **触发词**：concurrent editing、stale save、save refused、基于旧版本、Review changes、Review Version Changes、Keep my version、Update Current Flow、Duplicate Flow、Load Latest、auto-save pauses、Version History。
+
+
+## r1195B-1 · 重试从失败模块续跑，不重放上游：上游副作用不重复，但快照可能已过期（来源：help.make.com `automatic-retry-of-incomplete-executions.md` 5,002B + `retry-error-handler.md` 5,871B，2026-12-09 r1195B 独立实拉；逐串命中 `Make runs the scenario again, starting with the module that caused the error` / `Make saves exactly what went wrong, including the error message and the data that caused it` / `Make processes the rest of the modules in the scenario flow` / `pulls the failing bundle out of the flow` / `For each scenario, there is a limit of 3 incomplete execution retries running in parallel` / `the retry doesn't start when the original scenario is running already`）
+
+- **原文**：Retry 处理器把失败 bundle **从流中取出**，保存错误信息、造成错误的数据、以及**剩余流程**，其余 bundle 继续跑；自动重试时 **从造成错误的那个模块开始**，不是从头重跑；同一 scenario 同时最多 **3 个**不完整执行在重试，且**原 scenario 正在跑时重试不启动**，多出的按批 3 个排队。
+- **判据**：**“重试”是断点续跑，不是整条重放**——上游模块已执行且不会被再次执行，所以上游副作用不会重复；代价是**上游数据是失败当时的快照**，等待期间源数据若变了，续跑用的仍是旧值。涉及上游读-改-写时，要么重跑整条并保证幂等，要么在续跑前重新取上游状态；并发的重试要限批，避免把下游限流打成二次故障。
+- **与既有条目的边界**：仓库已有 DLQ 单条 replay、不完整执行状态机、3 并行上限、运行中不启动；本条新增的是**续跑起点=失败模块、保存“剩余流程”、上游副作用不重放而快照会过期**这一因果，重叠约 50%，独有增量 >50%。
+- **提升层**：工作流（断点续跑的边界）/ 工具（Retry handler 保存内容）/ 可复用 Skill（“续跑保副作用，快照要复核”）。
+- **触发词**：Retry error handler、starting with the module that caused the error、remaining scenario flow、failed bundle、3 parallel retries、retry doesn't start、断点续跑、上游快照过期。
+
+
+## r1195B-2 · 队列满时拒绝新请求，不淘汰旧请求：背压是显式失败，不是静默丢最旧（来源：help.make.com/webhooks.md 12,165B，2026-12-09 r1195B 独立实拉；逐串命中 `When the webhook queue is full, Make rejects all incoming webhook data which is over the limit` / `For every 10,000 credits licensed per month, you can have up to 667 items in each webhook's queue` / `The maximum number is 10,000 items in the webhook's queue` / `When data arrives to a webhook and the call is not processed instantly, Make stores it in the webhook processing queue`）
+
+- **原文**：webhook 未被即时处理时进入该 webhook 的处理队列；容量按套餐折算（**每 10,000 credits/月 → 每个 webhook 667 条**，单 webhook 上限 **10,000 条**）；**队列满时，所有超过上限的入站数据被拒绝**，而不是丢掉队列里最旧的一条。
+- **判据**：**队列满必须表现为“新请求失败”，不是“旧请求被挤掉”**——淘汰旧数据会静默销毁已经承诺接收的工作，且调用方以为成功；拒绝新请求把背压传回调用方，让它重试/降速/告警。设计入口时要同时定：容量上限、满了返回什么错误、调用方如何退避；不要把“有队列”当成“不会丢”。
+- **与既有条目的边界**：仓库已有 Activepieces 队列两因、Redis 丢数据僵尸、cron 错峰、batch 双旋钮；本条新增的是**溢出策略的方向性**（拒绝新 vs 淘汰旧）与**按套餐折算的 per-webhook 容量**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（队列容量与拒绝语义）/ 工作流（背压与调用方退避）/ 可复用 Skill（“满了拒新，不丢旧”）。
+- **触发词**：webhook queue full、rejects all incoming、667 items、10,000 items、backpressure、overflow policy、拒绝新请求、不淘汰旧请求。
+
+
+## r1195C-3 · 同一 webhook 的失败阈值随调度模式变：立即执行一次错就停，定时执行要连续 3 次错才停（来源：help.make.com/webhooks.md 12,165B，2026-12-09 r1195C 独立实拉；逐串命中 `stops immediately` / `when the scenario is set to run Immediately` / `stops after 3 unsuccessful attempts (3 errors)` / `when the scenario is set to run as scheduled`）
+
+- **原文**：webhook 触发下 scenario 出错时，**立即执行模式立刻停**；**定时执行模式则在连续 3 次失败（3 errors）后才停**。
+- **判据**：**“失败几次才算失败”是调度模式的函数，不是全局常量**——同一段流程从即时改为定时，告警阈值、重试次数、幂等要求都会变；定时模式下前两次失败可能已产生部分副作用，第三次才停，排障要按“已尝试 3 次”而不是“只跑了一次”取证；监控不能按单一失败次数阈值套所有触发器。
+- **与既有条目的边界**：仓库已有 Make 不完整执行、重试限批、队列溢出、停止粒度；本条新增的是**触发器调度模式改变失败停止阈值（1 vs 3）**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（失败阈值的模式依赖）/ 工具（webhook 调度模式）/ 可复用 Skill（“阈值随模式变”）。
+- **触发词**：stops immediately、Immediately、3 unsuccessful attempts、3 errors、scheduled webhook、失败阈值、调度模式。
+
+## 〇、先查 GitHub 再动手：现成优先，能改就不从零写（用户 2026-09-16 规则）
+**任何工作任务开始前**，先做一步 GitHub 复用检查（用户原话："工作任务先看 GitHub 有没有现成的或者差不多拿来可以改的"）：
+- 搜索关键词 = 任务的核心动作 + 领域（如"agent skill document summarize"、repo 名 + 能力词），用 general_search / GitHub Search 代拉，找：**现成实现**（正好是这个功能）或**相近实现**（差不多的，可改造成本低）。
+- **判定优先级**：有现成的直接复用 → 有差不多的 clone 下来改 → 都没有才从零写。复用优先于重写，和"重复功能不重复投入"同一原则。
+- 复用检查结果留痕一行：找到什么（repo 链接）/ 判不判可改（为什么）/ 最终选择（复用 / 改造 / 自写）。找不到也留痕"已查无复用"，不跳过这一步。
+
+## 二·九、Agent 是一等实体：define once, use anywhere（来源：n8n 官方 blog《Introducing n8n Agents》2026-09-25 + Activepieces Changelog 2026-09 双源印证实拉）
+
+n8n 把 agent 从"工作流步骤里的一个设置包"升级为独立可命名实体：定义一次，即可在聊天界面、工作流节点、Slack 消息、定时任务里复用同一个实例；Activepieces 同期发布同形态（agent 可命名 / 简报 / 对话 / 一句文字创建）。与"工作流内嵌 AI Agent 节点"是两种东西：
+
+- **实体 vs 节点**：节点是"流程中的一步"，实体是"可跨入口调用的独立能力单元"。同一个 agent 定义一次，在 chat / 定时 / 消息平台 / 其他工作流节点都能挂载。
+- **判据**：要复用的"人设 + 工具集 + 简报"是否跨多个入口出现？是 → 提升为独立 agent 实体，不复制配置；配置复制是这类重复最常见的来源。
+- **提升层**：工作流 / 可复用 Skill。触发词：agent 一等实体、define once use anywhere、agent 复用、跨入口挂载、实体 vs 节点。
+
+## 二·十、Harness 层管执行治理，MCP 层管连接：先分两层再谈编排（来源：36氪《DeepSeek 的 Harness，为何是一头黑色鲸鱼？》2026-08-14 + 七牛云《DeepSeek Harness + MCP 开源部署指南》2026-09-21 实拉）
+
+MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外部数据 / 工具 / 工作流的接法），Harness 负责更上层的**执行治理**——何时把工具交给模型、调用前是否需要审批、结果如何写入会话、失败后是否重试、Agent 何时派出子任务、在什么条件下停止。把执行治理误放进连接层（或反之），编排就退化成"在工具里硬塞流程"。
+
+- **治理清单**：工具交接时机 / 调用前审批 / 结果写会话 / 失败重试 / 子任务派发 / 停止条件——六项都属于 Harness 层职责，不属于 MCP 协议。
+- **判据**：新增"该不该执行 / 何时执行 / 失败怎么处理"的规则时，落点应在执行治理层（编排、钩子、审批门），不要塞进工具描述或协议参数。
+- **提升层**：工作流 / 架构。触发词：Harness、执行治理层、MCP 只管连接、工具交接时机、停止条件、调用前审批。
+
+## 二·十一、gated tool：工具级人工审批闸门，用确定性控制替代提示词护栏（来源：n8n HITL for AI tool calls 文档 2026-09-30 实拉）
+
+把高风险工具声明为 gated：AI 可以发起调用意图，但**未经人工显式批准不执行**；批准动作在工具层强制，不依赖模型的提示词遵守。与"提示里写'这个工具要小心'"是两种安全模型：
+
+- **提示词护栏 vs 物理闸门**：前者靠模型记住规则（可被注入 / 遗忘绕过），后者在执行链路上设卡（批准前不触发副作用）。
+- **判据**：这个工具一旦误调用的代价是否不可逆 / 不可撤回？是 → 上 gated（人工批准才能执行），而不是在提示词里叮嘱；提示词叮嘱只作为闸门之外的补充说明。
+- **提升层**：工具 / 工作流。触发词：gated tool、HITL 工具审批、执行前批准、确定性控制替代提示词护栏、不可逆工具。
+
+## 下沉批次 1（错误工作流挂 AI 分析代理：错误触发把完整上下文交给 LLM 做根因/方案/影 … 人工审核节点五动作 + 超时处理（来源：Dify blog《The Human ，共 40 节，KB-only）（全文见 references/knowledge-base.md））》
+
+## 下沉批次 2（策略转可执行护栏 guarded tools + 节点级工具白名单（来源：Lan … 容器与服务更新：up -d 重建 vs restart 保留旧环境 + pin ，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 4（多智能体模式选择判据与何时避免并发：orchestrator-subagent  … Agent harness 生态与盲区（r582A），共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 5（组件级评估与轨迹评估流水线（r582A） … 工作流错误处理两层架构与可靠性模式（r590A），共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 6（人机审批=暂停非失败：HITL 状态化中断与风险分级（r590A） … Webhook 状态码语义与 acknowledge-immediately 模，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 7（Claude Code agent 会话管理与 auto mode（r594B） … 失败关闭原则与执行前安全阀：不能确认防护生效就拒绝执行 / 不可逆操作前置一问 ，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 9（自纠错触发判据：EIR≈0.5% 阈值 / reflection 与 re-ge … 执行架构三件套：调度与执行分离 / 先测后用 / 大文件引用流式（r607C，来，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 10（LLM 提供商三维选型 + 双 AI 通道 + 集中错误表（r607C，来源：M … 上下文隔离与动态工作流脚本：worker 独立窗口 + 编排逻辑写代码（r612，共 40 节，KB-only）（全文见 references/knowledge-base.md）））
+
+## 下沉批次 11（混合检索与 RRF 融合：dense+sparse 互补 + 按 rank 计分 … 错误分类决定重试边界：可重试 vs 不可重试清单 + 结构性错误重试无意义（来源，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 14（工具治理四因素与单 agent 上限：reversibility/impact/ … Dify 变量四级作用域与 append 记忆写法（来源：Dify docs +，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 15（建 Agent 七步框架 + Maia 自动记忆（来源：Make help 20 … 检索预算停止规则：stop after N steps / evidence s，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 16（技能发现与安装用官方CLI：gh skill（来源：GitHub CLI gh  … 自改先过"可证伪失败假设 → 可执行测试"（来源：arXiv 2608.0562，共 40 节，KB-only）（全文见 references/knowledge-base.md）））
+
+## 下沉批次 17（告警设计三件套：双阈值迟滞 / 保持时长 / 分级静默窗（来源：arXiv 26 … r721A · 工具面的四个新闸：工具目录的信任边界 · 审批只能收紧 · 结构，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 18（r722A · 执行面的三层控制与两道上限：沙箱/工具策略/提权分工 · 提权不 … r757A · 自学习技能的写入边界与后台复盘八条：流程≠记忆 · 归属与可见性，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 19（r757B · 技能编写与工具发现面七条：名字看 frontmatter · d … r770B · Telegram 保留路径不能当 webhook、Slack 传，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 20（r770C · Slack 语音只有"音频片段"能进、Slack 附件下载先验共 … r783C · 可隔离所有者降级启动且绝不换凭据、出网哨兵只认真形状、双位版本契，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 21（r784A · 授权代理的三条底线与能力分档、运行时边界只走公开 SDK、体检" … r797A · 个人 USER.md 的选择是有规则的覆盖层、装不进预算就整份不，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 22（r797B · 换引擎配置不搬数据、备份是"库+锚+外部文件"三件套、配置选中不 … r810B · 用量口径三处增量：工具结果的字符上限是窗口函数＋30% 护栏、大，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 23（r810C · 上下文卫生三处增量：运行时上下文不是用户发言（双投影）、失败轮次 … r823C · 执行审批三处增量：safe bin 有四道闸（禁解释器/可信目录，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 24（r824A · 网络暴露三处增量：共享 secret 是"全 operator  … r837A · 三点增量：宿主执行身份要在交接前捕获并私有绑定、运行时引用的存取，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 25（r837B · 三点增量：能力位必须配证明件、派生适配器不等于 durable（ … r850B · 七点增量：离线修复只认"精确观察 + 单事务整批"、状态工作的准，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 26（r850C · 七点增量：worker 入口要按 package 相对 dist … r863C · 七点增量：三包分工与"browser-safe / backen，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 27（r864A · 七点增量：principal-bound 远程 ingress  … r877A · 六点增量：派发云会话有**三道资格门，缺一就不出云目标**（`o，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 28（r877B · 六点增量：**必需 profile 模式**下 UI 不给选择器 … r890B · 四点增量：配对码**8 位大写无歧义字符（排除 `0O1I`）、，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 29（r890C · 四点增量：浏览器 **status/profile 列表是纯被动 … r903C · 三点增量：**方案对比必须独占一条消息（先砍两类弱项 + 推荐一，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 30（r904A · 三点增量：**12 条代码坏味基线的三条使用约束、"两轴子代理提 … r917A · 四点增量：**测试集按输出客观性分流（客观可验证才值得建）、脚本，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 31（r917B · 四点增量：**评估要盲比（去掉来源标签）、输了要归因到"执行模式 … r930B · 四点增量：**派发提示里不许粘历史摘要、评审包的 BASE 必须，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 32（r930C · 四点增量：**修复轮 1–3 回原实现者、4–5 换"新眼睛＋高 … r986A · 修复流程逐步重核发起人、提问答案只属于"等待中的那一轮"，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 33（r987A · 外部会话监测要过“出处门槛”：宁漏不误报，重复文本当压缩重放抑制 … r1005B · polling trigger 重发布钩子矩阵与 isRepu，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 34（r1005C · webhook trigger 注册/注销生命周期与握手策略矩 … r1031B · CSV 三种静默走形 · Webhook 收文件要 Raw b，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 35（r1032A · Iteration 并行上限与失败输出形状 · 内置变量只有  … r1054C · 注入类配置只在"第一次导航之前"生效：事后补挂是幻觉（来源：a，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 36（r1055A · 回放执行的三道闸：形状漂移要判死、写只发一次、直连只去公网（来 … r1092C · 门槛绑定"当前内容"：失效即重判、只重跑变了的文件、修轮有上限，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 37（r1092C · 豁免要绑身份、安全门不可豁免；钩子是绊线不是边界，保证项与模型 … r1112A · 消费前先验"生产者已执行"，错误载荷按失败源分形（来源：doc，共 30 节，KB-only）（全文见 references/knowledge-base.md））
+
+## r1131B · Wait 四增量：服务器时间不受工作流时区影响、多 Wait 顺序恢复、默认无限等、suffix 不自动拼（来源：docs.n8n.io `Wait` 2026-12-06 r1131B 实拉；逐串命中 `n8n server time is always used` / `resume each Wait node sequentially` / `Limit Wait Time` / `won't automatically include this suffix`）（全文见 references/knowledge-base.md）
+
+## r1131C · 定时触发隐变量：实例默认时区 America/New_York、cron 六段首位是秒、变量只在发布时求值、31 日在短月不触发（来源：docs.n8n.io `Schedule Trigger` 2026-12-06 r1131C 实拉；逐串命中 `America/New York` / `six asterisks` / `only get evaluated when the workflow is published` / `If a month doesn't have this day`）（全文见 references/knowledge-base.md）
+
+## r1132A · 工具调用被打印成文本：只允许一次原生重发，识别不等于授权执行（来源：docs.openclaw.ai `concepts/agent-loop` 2026-12-06 r1132A 实拉；逐串命中 `prints a complete tool call as text` / `one native correction` / `visible failure`）（全文见 references/knowledge-base.md）
+
+## r1132B · 极简 harness 的实测边界：0.35K token + 单 bash + 自管上下文，只在前沿模型上赢（来源：microsoft/FreeHand 官方 README，2026-12-06 实拉；逐串命中 `about 200 words` / `5.1 points higher at 49% lower cost` / `With lower-tier models the order reverses`）（全文见 references/knowledge-base.md）
+
+## r1133B · 钩子四个边角：stdout 默认不回流、退出码 2 才阻断、多钩并行无序、stop 钩查 stop_hook_active 自锁（来源：Claude Code《Hooks reference》2026-12-06 实拉；逐串命中 `Exit code 2` / `The tool already ran` / `stop_hook_active`）（全文见 references/knowledge-base.md）
+
+## r1133B · 计划门槛：一句话能说清 diff 就跳过规划；先只读探索再执行；派活先给验收判据（来源：Anthropic《Best practices for Claude Code》2026-12-06 实拉；逐串命中 `If you could describe the diff in one sentence, skip the plan`）（全文见 references/knowledge-base.md）
+
+## r1133C · 循环三件套：终止条件 + 最大次数 + 显式循环变量；Exit 节点立即退出；迭代并行有硬上限（Dify 10 并发），有依赖就走顺序（来源：Dify loop / iteration 文档 2026-12-06 实拉；逐串命中 `Loop Variables` / `Maximum Loop Count` / `Up to 10 items processed simultaneously`）（全文见 references/knowledge-base.md）
+
+## r1134B · 回滚的四个盲区：编辑工具、后台子代理、链接、中途消息（来源：Claude Code《Checkpointing》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1135A · 钩子并发与作用域边界：12 个判断钩排队、`if` 只一条且尽力而为、插件副本独立执行、`once` 仅技能生效（来源：Claude Code《Hooks reference》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1135B · 画布位置即执行顺序：多分支逐条跑完、顺序按纵向再横向、拖节点即改行为（来源：n8n《Execution order in multi-branch workflows》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1136A · Wait 是公开回调端点：默认无鉴权、白名单外 403、Ignore Bots 默认关（来源：n8n《Wait》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1137A · 长任务跨上下文三件套：初始化角色 + 只改状态的验收清单 + 开场三读（来源：Anthropic《Effective harnesses for long-running agents》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1138A · 批量扇出先跑 2-3 个样本校准提示词再全量，无人值守用 allowedTools 收口；多输出组件按分支 stop 不整组件抛错（来源：Anthropic《Best practices for Claude Code》+ Langflow《Create custom Python components》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1141B · 永久授权只在提示能展示全部后果时给出，否则仅一次性；规则只覆盖选项命名范围；命令/域名可落盘、文件改动只到会话结束（来源：Claude Code《Permissions》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1141C · Flow vs Agent 三行判据：逻辑能否写全/同输入是否同步骤/流程是否已知；Agent 只关进最小节点（来源：Activepieces《Agents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1143A · 回滚只覆盖编辑工具碰过的文件：Bash 单改不追踪、后台子代理改动不还原、链接路径跳过、快照约 30 天过期（来源：Claude Code《Checkpointing》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1143B · 计划粒度 2–5 分钟/任务（带精确路径+完整代码+验证步骤）；评审先规范后质量；执行期只在四类情况停（来源：obra/superpowers 技能族 2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144A · 写入审计钩子的覆盖单位是"变更面"不是工具名：`Edit|Write` 漏 shell 写文件、`Bash` 也盖不住 PowerShell（来源：Claude Code《Automate actions with hooks》2026-12-07 实拉；逐串命中 `If your hook must see every file change` / `also match Bash|PowerShell` / `git status --porcelain` / `FileChanged`）（全文见 references/knowledge-base.md）
+
+## r1144C · 钩子超时默认 fail-open（输出丢弃、提示照过），策略门要写 `onFailure:"block"`；Bash 的 `bashEditDiff` 清单是复核线索不是强制门（来源：Claude Code《Hooks reference》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1144C · 起始节点决定可复用性：`User Input` 与 trigger 互斥，只有 User Input 起步的工作流能发布为 Web App / MCP Server / API / 被当工具复用（来源：Dify《Start Node》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1145A · `/rewind` 的回滚边界：只留最近 100 个快照、约 30 天，且只追"文件工具改过"的文件——只被 Bash 改过的文件不追踪，后台子代理的改动不恢复（来源：Claude Code《Checkpointing》2026-12-07 实拉；逐串命中 `100 most recent checkpoints` / `Bash command changes not tracked` / `Subagent edits not restored`）（全文见 references/knowledge-base.md）
+
+## r1146C · 工具裁剪三陷阱：`disallowedTools` 先于 `tools`、带 specifier 摘整把工具、MCP 前缀连带兄弟 server；后台子代理静默剔除多数内置工具且不报错（来源：Claude Code《Create custom subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1147C · 优先级只给有界领先（前台最多超车 15s、后台 30s，额度用完回 FIFO）；运行中的一轮永不抢占；队列深度 0 ≠ 没在等（邮箱深度与 lane 占用是两个计数）（来源：OpenClaw《Command queue》实拉）（全文见 references/knowledge-base.md）
+
+## r1148A · 需求对齐三件套：回放 200–300 字与提问交替、只问会改变产出的问题、评审问题分三堆（已答/次要自决/只有用户能答）；设计文档是施工门禁，spike 产物保留=新请求回门禁（来源：obra/superpowers《brainstorming》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1148C · 长任务状态用"一条消息原地编辑"，不是连发"还在处理"：真活开始才建草稿（默认延迟 1.5s）、过程读/计划/调工具/等审批都改同一条，结束时替换成最终答案；工具失败与非零退出默认不进草稿（`toolProgress: true` 才显示，仍留在权限内）；要流式正文改 `partial`、要关闭改 `off`（来源：OpenClaw《Progress drafts》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1151A · 前台子代理的"部分输出"是未完成：被截断只回半份、只调工具等于硬失败，降级模型要单独标注（来源：Claude Code《Create custom subagents · API errors in subagents》`code.claude.com/docs/en/sub-agents` 2026-12-07 r1151A 一手实拉；逐串命中 `returns that partial output with a note that the subagent was cut off and didn't finish its task` / `whose only output was tool calls, fails with Agent terminated early due to an API error` / `⚠ This agent switched to because its earlier model could not be used` / `ask Claude to retry the task or resume the subagent`）（全文见 references/knowledge-base.md）
+
+- **★"有输出"不等于"做完了"**：前台子代理被限流/过载/服务端错误打断时，若它已产出文本，调用方拿到的是**部分输出 + 一句"被截断、任务未完成"**；若它只调了工具、没有文本，则直接硬失败。⇒ 判据：**验收先看有没有"未完成"标记**，再看好不好；把半份报告当交付，是这类错误最常见的二次伤害。
+- **★截断后的动作只有两个：resume 或重派**：原文给的恢复路径就是 `retry the task or resume the subagent`；resume 保留历史与工具集（见 wb-subagent-delegation），重派则从干净上下文重来。⇒ 落法：先判断"差多少"——只差收尾就 resume，方向错了才重派；不要在截断输出上继续手工补全，那会把子代理的推断当成事实。
+- **★降级模型产出必须带横幅**：报告首行出现 `⚠ This agent switched to ... because its earlier model could not be used` 时，说明它换了回退模型继续干。⇒ 判据：**交付里保留这行**，并把"降级模型产出"作为复核强度依据；吞掉横幅等于隐瞒质量风险。
+- 提升层：工作流（验收门）/ 模型（降级可观测）。
+
+## r1153B · 维护类工作走后台、回复不被阻塞：接受≠清理完成；每轮附加指令放 turn 输入而非改 system prompt，避免打断前缀缓存（来源：同上《How it works》；逐串命中 `turnMaintenanceMode: "background"` / `Acceptance does not mean cleanup has finished` / `The CLI system prompt stays byte-identical across turns, so a per-turn addition does not invalidate the CLI's prompt cache`）
+
+**做法**：索引重建、归档、清理、摘要落盘这类收尾，放到回复之后异步做；主路径只保证「已受理」，不要在主回复里等它跑完。对外措辞区分「已接收」与「已完成」。
+
+**落地判据**：需要每轮临时追加的提示（当日重点、临时约束）挂在当轮输入里，不要改写 system prompt——system prompt 一变，整个前缀缓存失效，成本按全量重算。
+
+**提升层**：工作流（收尾解耦）+ 工具（缓存友好注入）。
+
+## r1178A-3 · 模型卡住只给一次“从已保存工具结果续写”的机会（来源：docs.openclaw.ai `releases/2026.12.3` 448,166B，2026-12-08 r1178A 本轮实拉；逐串命中 `Gives a stalled model one chance to finish its reply from saved tool results without repeating completed actions` / `A second stall still ends the turn` / `without repeating commands after a rate limit`）
+
+- **★续写不是重跑**：模型 stall 后，允许它用**已保存的工具结果**把回复写完，**不重复已完成的动作**；第二次 stall 仍结束该轮。限流后的兼容备用模型也从现有对话续写，不重发命令；CLI 备用模型不能续跑时才换下一个可用模型。
+- **★有副作用的工具绝不因 stall 重放**：恢复的单位是“已经发生的工具结果”，不是“从头再来”。发消息、写文件、下单、提交表单这类动作一旦执行过，续写只能引用结果，不能再次调用；否则一次网络抖动会变成两次副作用。
+- **★一次机会用完就停**：只给一次续写机会，第二次 stall 结束本轮并把失败交回上层；不要把“再试一次”写成无限循环。判据：恢复次数要有硬上限，且上限按“轮”算，不按“工具调用次数”算。
+- **与 r1177C-3 的边界**：r1177C-3 管子代理被重启打断后的父代理对账（重新核对已完成/未完成），本条管单次模型 stall/限流后的**同轮续写**；两者都不自动 relaunch，但作用对象与触发点不同。
+- **提升层**：工具（复用已保存的工具结果）/ 工作流（stall 恢复的一次性上限与副作用边界）。触发词：模型卡住、stall、续写、saved tool results、不重放、第二次 stall、rate limit、备用模型。
+
+## r1178C-3 · 文件安全扫描只守"上传入口"：扫描范围有洞、旧文档不追溯、放行要显式选且不留标记（来源：docs.dify.ai `cloud/use-dify/knowledge/file-security-scan` 1,305 字符，2026-12-08 r1178C 本轮实拉；逐串命中 `Scanning covers files uploaded to classic and agent knowledge bases` / `isn’t scanned, and neither are files sent to apps, workflows, or chats` / `its documents are never scanned, even when they’re retried or re-indexed` / `Files allowed this way are indexed without a scan, and nothing marks them as unscanned` / `files found to contain malware are always blocked`）
+
+- **★扫描是"入口过滤"，不是"库内巡检"**：只覆盖**上传到经典/Agent 知识库的文件**（含知识管道的本地文件数据源）；**Notion、网站抓取、在线文档、在线网盘导入的内容不扫**；**发往 app、workflow、chat 的文件也不扫**。判据：**"开了扫描"只代表一个入口被守住**——把网页抓取、同步盘、应用上传当作"已扫"是错误假设；高风险来源要单独加校验。
+- **★开开关的时间决定覆盖，旧文档不会自动追溯**：扫描**只覆盖开启之后上传的文件**；想全量覆盖，先建空库→开扫描→再上传。已存在的文档：**经典库**要等下次处理（重试或改 chunk 设置）才扫，感染会显示 `Error`；**Agent 库的文档永远不扫，重试/重建索引也不扫**。判据：**Agent 库要更早开扫描**；已有文档要立即扫只能**删掉重传**，别等"重试"。
+- **★两种"扫不了"必须显式选放行还是拦截，放行不留标记**：① **扫描器不可用**（不可达、超时、服务端错误、返回无法解析）；② **文件无法扫描**（加密/有密码、超过扫描器大小、类型不支持）。两者都可选 **Allow files**；**被放行的文件会不扫描直接入索引，且没有任何"未扫描"标记**。判据：**放行等于静默降级**——只在"拿到文件比每个都扫更重要"时开；开了就要在库外自己记账，否则事后无法区分"扫过干净"与"根本没扫"。
+- **★恶意文件永远拦，凭据/配额问题也永远拦**：无论上面两项怎么选，**检出恶意软件的文件一律阻断**；**扫描器凭据被拒或配额用尽时提交的文件也一律阻断**。判据：**"放行"只放宽"没答案"，不放宽"答案是恶意"**；不要把 fail-open 理解成"全放"。
+- **★用 EICAR 假病毒做一次端到端验收**：下载 EICAR 测试文件、存成 `.txt` 上传，应被阻断并提示检出恶意软件；若被索引，先查**扫描是否在上传前开启并保存**，再查 **When the scanner is unavailable** 是否设成了 Allow files。判据：**扫描功能不做一次 EICAR 测试就等于没验证**——这是唯一能证明"链路真的在跑"的低成本方法。
+- **★被拦后按原因处理，不要盲目重试**：`Malware detected` → 直接排除该文件，**重试或重传只会再被拦**；`Encrypted / too large / unsupported` → 如确需入库，临时把对应项切 Allow files、经典库点重试、Agent 库删后重传，入库后再切回。判据：**重试只对"处理失败"有意义，对"内容被判定为恶意"没有意义**。
+- **与既有条目的边界**：仓库已有"上传文件/扫描器"的通用条目，但无 EICAR、无"Agent 库永不重扫"、无"放行不留未扫描标记"；本条独有增量 >70%。
+- **提升层**：工具（Dify File Security Scan 的覆盖边界与两个 fail-open 开关）/ 工作流（先开扫描再上传、EICAR 验收、按原因处置）/ 可复用 Skill（"入口扫描≠全库可信""放行要自己记账"）。触发词：File Security Scan、EICAR、malware always blocked、scanner unavailable、encrypted or too large、Allow files、nothing marks them as unscanned、agent knowledge base never scanned。
+
+## r1179A-1 · 批准绑定的是"执行指纹"，不是"命令字符串"：命令/工作目录/环境哈希/文件内容哈希任一漂移即拒绝（来源：docs.openclaw.ai `start/why-openclaw/policy-as-code` 31,744 字符，2026-12-08 r1179A 本轮实拉；逐串命中 `bind an approved run to its exact command, cwd, environment hash, and content-hashed file operands` / `deny on any drift after approval` / `When no approval UI is reachable, the answer is deny by default` / `strict cases (inline eval, heredocs) cannot be softened by any fallback setting` / `a read-only session omits edit , write , and apply_patch` / `its exec tool resolves to a deny policy at the call boundary`）
+
+- **★批准记录是四元组执行指纹，不是一句"允许运行"**：一次 exec 批准必须绑定 **exact command + cwd + environment hash + content-hashed file operands**；批准后其中任一项变化（换目录、改环境变量、换脚本内容、换被操作文件）都算 **drift，必须重新拒绝/重新批准**，不能复用旧批准。判据：**"同一个命令字符串"不等于"同一次执行"**——命令里引用的脚本/配置/输入文件改了，执行语义就变了。
+- **★没有审批 UI 就默认拒绝；严格形态不给任何 fallback**：审批 UI 不可达时，答案不是"先放行等会儿补"，而是 **deny by default**；**inline eval、heredoc 这类无法建立完整执行与文件绑定的严格形态，任何 fallback 设置都不能软化**。判据：**"批不了"必须等于"不执行"**；不要把超时/断连当成默认同意。
+- **★只读会话要在工具面上"没有"，不是在提示里"别用"**：read-only 会话直接 **omit `edit` / `write` / `apply_patch`**，其 `exec` 在调用边界解析为 deny policy。判据：**工具不存在 > 模型被叮嘱不要用**——靠提示词约束写操作，等于把安全性押在模型服从上。
+- **★批准不等于授权全域**：`full` 权限要求 `operator.admin`；scope 在 dispatch 前从请求参数推导，带特权参数的方法仍需对应特权 scope。判据：**"这个工具能调"不代表"这个参数能传"**——参数级权限要单独校验。
+- **与既有条目的边界**：仓库已写"允许/拒绝清单按名字过滤、不等于行为约束"与"`tools.elevated` 是 exec 逃生路线"；本条不重复这两点，新增的是**四元组批准指纹、drift 即拒绝、无 UI/严格形态 fail-closed、只读工具面收缩**，重叠 <50%，独有增量 >50%。
+- **提升层**：工具（审批记录存四元组并校验漂移）/ 工作流（无 UI 默认拒绝、严格形态不软化、只读先收工具面）/ 可复用 Skill（"批准一次 ≠ 批准一类"）。触发词：exec approval、command cwd environment hash、content-hashed file operands、drift、no approval UI、deny by default、inline eval、heredoc、read-only session、apply_patch、operator.admin、scope before dispatch。
+
+## r1179A-3 · 状态先入库：SQLite 单库 + schema 双向版本契约 + 迁移唯一入口，升级与恢复都不许"就地"（来源：docs.openclaw.ai `start/why-openclaw/versioned-state-guarded-upgrades` 31,414 字符，2026-12-08 r1179A 本轮实拉；逐串命中 `Runtime state is database-first` / `never reads or writes JSON sidecars as active state` / `refuses to open a database newer than itself` / `refuses targets whose declared schema support is older than your on-disk databases` / `doctor --fix is the single owner of file-to-SQLite migrations` / `restore never happens in place` / `crashes deliberately resume nothing` / `missing or inconsistent registry data is an error, never a fallback to latest`）
+
+- **★运行时状态以数据库为唯一活动源**：一个全局 SQLite store、每个 agent 一个；运行代码**不把 JSON sidecar 当活动状态读写**，这条契约在 CI 里机器校验。判据：**"文件还在"不等于"状态还在"**——排障先看库，不要把旁挂 JSON 当真相；迁移没跑完就改 JSON，会制造双源。
+- **★schema 版本是双向闸门**：数据库带 two-place version contract；**build 拒绝打开比自身新的库**；**update 拒绝声明 schema 支持比磁盘库更旧的 target**；没有 schema metadata 的 legacy target **无法预检，不能假装兼容**。判据：**升级不是"装上新版就行"**——先确认 target 的 schema 支持 ≥ 磁盘库版本，否则要么先迁库、要么不升。
+- **★迁移只有一个入口，且每次留回执**：`openclaw doctor --fix` 是 file-to-SQLite migration 的 **single owner**，每次迁移记录 receipt。判据：**不要手写迁移脚本绕过它**——绕过就没有回执，失败后无法判断哪一步已提交；迁移完按 receipt 对账，不要凭"看起来能启动"。
+- **★备份用 SQLite 在线备份 API，恢复不做就地覆盖**：备份快照通过 SQLite online-backup API 生成，创建与发布时都做 integrity + hash 校验；但**整包校验不把普通文件载荷绑定到内容哈希**；**restore never happens in place**。判据：**"备份成功"只证明库快照可读**，不证明所有附件/文件都对；恢复要先落到旁路目录验证，再切换，不要直接覆盖生产。
+- **★重启恢复分两种，崩溃默认不续跑**：优雅关闭后，对每个仍在运行的 root session **发一条普通 resume input**；**崩溃则故意什么都不恢复**；crash-loop breaker 保持控制面可达，同时**抑制 channel autostart**。判据：**"进程重启"不等于"任务继续"**——崩溃恢复必须由上层显式决定，不能让半截任务自动重放；防重启风暴要先保控制面，不要先拉起所有通道。
+- **★发布通道与"证明程度"分开看**：stable / extended-stable / beta / dev 四通道，calendar version + 不可变 npm publish；extended-stable 会**重新抓取并校验选中的确切包**，registry 缺失/不一致是 **error，绝不 fallback 到 latest**；另有 maturity scorecard 按 **50 surfaces / 280 capability areas** 分级。判据：**extended-stable 回答"支持多久"，scorecard 回答"验证到什么程度"**——选版本时两个都要看，别把"稳定通道"当成"已验证"。
+- **提升层**：工具（SQLite 单源、schema 双向闸门、doctor 唯一迁移入口）/ 工作流（备份旁路验证、崩溃不自动续跑、extended-stable 精确包）/ 可复用 Skill（"状态先入库、升级先验 schema、恢复不就地"）。触发词：database-first、SQLite store、JSON sidecar、schema version contract、doctor --fix、migration receipt、online-backup API、restore not in place、crash resume nothing、crash-loop breaker、extended-stable、fallback to latest、maturity scorecard。
+
+## r1179B-2 · 审批表单的"测试"会真发给收件人：三种试法作用面不同，Test message 永远只是链接（来源：docs.dify.ai `nodes/human-input.md` 33,986B，2026-12-08 r1179B 本轮实拉；逐串命中 `Test runs from the editor send real requests to your recipients` / `sends the request only to you` / `Run this step` / `sends nothing to anyone` / `always arrives as a link message` / `to see the card your recipients get` / `pre-fill it with static text such as None`）
+
+- **★编辑器里的测试不是沙箱：它会真的发给收件人**：官方明写 **`Test runs from the editor send real requests to your recipients`**。判据：**点"测试"前先假设它会打扰真实审批人**——调试审批流不要拿生产收件人当测试对象；要么改成自己，要么用不发请求的模式。
+- **★三种试法的作用面各不相同，按"要验证哪一层"选**：① **Debug Mode**（已连 IM 且自己的 IM 身份绑到联系人）会**走完整流程，但只把请求发给你**，且**到达形态与收件人一致**——要验投递与卡片就用它；② **Run this step** 只在编辑器里**显示表单**，**不给任何人发东西**——只验表单内容与字段时用它；③ **Test message** 只验消息模板，且**永远以链接消息到达，不会显示卡片**。判据：**"测试没收到卡片"不是卡片坏了**——Test message 本来只发链接；要看卡片必须在 Debug Mode 下实跑一次。
+- **★可选字段要预填静态 `None`，否则审批人会被"必须输入"卡住**：Paragraph 字段可以空着，也可以用变量或静态文本预填；官方给的做法是 **可选输入预填静态文本如 `None`，让收件人不打字也能提交**。判据：**"批准/驳回"这类二选一决定，备注应当是可选且预填**——表单把可选字段做成空白，实际是在逼人写点什么才能点按钮。
+- **★IM 卡片的标题来自节点标题，节点名要写清"在决定什么"**：卡片以 **节点标题** 为标题，所以节点名不能只写 `Human Input`，要写成审批人一眼能懂的动作。判据：**"收到一张不知道要干嘛的卡"先改节点标题**，不要先去改消息模板。
+- **与既有条目的边界**：r1030A 已写收件人可达性、先回者定、全局 7 天与局部超时、Select 不分支、User Actions 分支、文件字段降级；本条不重复这些，新增的是**测试会真发、Debug Mode / Run this step / Test message 三种试法的作用面、Test message 只发链接、可选字段预填 None、卡片标题取节点标题**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（审批流的测试面选择）/ 工具（Debug Mode 与 Run this step 的副作用边界）/ 可复用 Skill（"测试先问它会发给谁"）。触发词：test runs send real requests、Debug Mode、sends only to you、Run this step、sends nothing to anyone、Test message、always a link message、see the card、pre-fill None、submit without typing、node title。
+
+## r1179B-3 · 同一个导入有两种原子性：解析失败零写入，容量溢出却"部分成功且不报错"（来源：activepieces `tables/import-export.md` 3,058B，2026-12-08 r1179B 本轮实拉；逐串命中 `If a CSV can't be parsed, the import fails rather than importing part of it` / `only up to that limit and the remaining rows are dropped without an error` / `check the record count afterwards` / `A table holds 10,000 records` / `export a template first`）
+
+- **★解析失败是 all-or-nothing，容量溢出却是 partial success——同一个导入按钮，两种原子性**：CSV **解析不了时整次导入失败，不会只导入一部分**；但**文件行数超过表还能容纳的数量时，它仍会导入，只导入到上限为止，剩余行被丢弃且不报错**。判据：**"导入成功"有两种含义**——语法错是零写入，容量满是"写了一半还说自己成功"；不要用同一个成功判据覆盖两种失败。
+- **★容量溢出必须自己算、自己对账：导入后检查记录数**：表默认容纳 **10,000 条记录**（可由环境变量调整）；官方明确提示**要事后检查 record count**。判据：**导入后 `实际条数 == min(文件行数, 剩余容量)` 才算成功**——少了就按"静默丢弃"处理，不要因为界面没报错就当完整；行数接近容量时先拆文件或先清表。
+- **★先导出模板再填，能避开大多数解析失败**：官方建议**不确定形状时先导出模板、按模板填**，这样 headers 与字段对得上、分隔符也正确；解析失败时先查**表头是否匹配字段、文件是否真的是逗号分隔**。判据：**"导入报错"先排除形状问题**——模板是平台给出的形状契约，比手写 CSV 可靠；不要把解析失败与容量溢出混成一类。
+- **与既有条目的边界**：仓库已有"10,000 records→100-200 operations"的批处理成本示例，但那条讲分批调用、不讲导入原子性；CSV 部分导入、容量溢出静默丢行、导入后对账均无命中。本条独有增量 >70%。
+- **提升层**：工具（CSV 导入的两种原子性）/ 工作流（导入前算容量、导入后对账、先导出模板）/ 可复用 Skill（"成功提示不等于完整写入"）。触发词：CSV can't be parsed、fails rather than importing part、10,000 records default、remaining rows dropped without an error、check the record count、export a template first、headers match fields、comma-separated。
+
+## r1179C-2 · CLI 的退出码是"类型化失败通道"，不是布尔值：0/66/69/75/77/78/130 各自对应不同恢复动作（来源：github.com/jackwener/OpenCLI `README.md`，SHA `1563dc47acdd609c7e6f72789e7535e7cd7b3be9`，2026-12-08 r1179C 本轮经 GitHub 连接器实拉；逐串命中 `Commands default to JSON` / `failures return` / `on stdout with a nonzero exit code` / `Logs use stderr` / `browser follow modes use JSON Lines` / `66` / `empty result` / `69` / `Browser Bridge down` / `75` / `timeout` / `77` / `auth required` / `78` / `config error` / `130` / `Ctrl-C`）
+
+- **★stdout 只放结果，stderr 只放日志，失败也要有结构化 JSON**：命令默认输出 `{ "ok": true, "data": ... }`；失败输出 `{ "ok": false, "error": { "code": "...", "message": "...", "hint": "..." } }` 到 **stdout**，并以非零退出；日志走 **stderr**；help/version/completion/human format 保留自己的格式，browser follow 模式用 **JSON Lines**。判据：**不要把 stdout 与 stderr 混读**——混读会让日志行污染 JSON 解析；一次调用只解析一份 JSON 文档，日志单独留档。
+- **★退出码要按类型分支，不能统一当"失败"重试**：`0` 成功；`66` **空结果**（没数据但执行正常）；`69` **Browser Bridge 不可用**；`75` **超时**；`77` **需要认证**；`78` **配置错误**；`130` **用户 Ctrl-C**。判据：**`66` 是合法空结果，不是故障**——按 `len==0` 一律重试会把"今天没数据"变成死循环；`77` 要重新登录，`69` 要重启桥接，`75` 才能退避重试，`78` 改配置，`130` 停止而不是重跑。
+- **★能力发现要先分页读清单，再按命令读参数**：`list` 返回紧凑分页的 `commands` / `total` / `nextOffset`；参数用 `<command> --help -f json` 读，不要猜 flag。判据：**"命令不存在"与"参数名猜错"要分开**——先 `list` 确认能力在不在，再 `--help -f json` 确认参数形状；两步都过了才调用。
+- **与既有条目的边界**：r834C 已写 CLI `--json` 的 `ok:false/error` 契约、status/doctor/probe 分工与"非零但有完整结果 = 部分成功"；本条不重复这些，新增的是**stdout/stderr 分离、help/human/JSON Lines 的格式例外、sysexits 七码语义与对应恢复动作、list 分页 + help -f json 的发现顺序**，重叠约 45%，独有增量 >55%。
+- **提升层**：工具（机器可读输出与退出码契约）/ 工作流（按码分支恢复、先发现后调用）/ 可复用 Skill（"退出码是类型，不是布尔"）。触发词：ok true data、ok false error code message hint、stdout、stderr、JSON Lines、sysexits、66 empty result、69 Browser Bridge down、75 timeout、77 auth required、78 config error、130 Ctrl-C、list total nextOffset、help -f json。
+
+## r1179C-3 · 浏览器会话是"租约"不是全局状态：tab 选择、one-shot/persistent、slot 池、清理四件事各自独立（来源：github.com/jackwener/OpenCLI `README.md`，SHA `1563dc47acdd609c7e6f72789e7535e7cd7b3be9`，2026-12-08 r1179C 本轮经 GitHub 连接器实拉；逐串命中 `requires an explicit --session <name> option` / `tab new creates a new tab without changing the default browser target` / `only tab select <targetId> promotes that tab` / `release one-shot tab leases by default` / `siteSession: 'persistent'` / `--site-session ephemeral` / `Each command run borrows one slot tab exclusively (reads included) and queues when all are busy` / `only its active tab renders` / `render-dependent commands (lazy-loaded lists) can stall on background slots` / `do not repeat a completed site write` / `Bound tabs are detached and kept open` / `existing user pages and other sessions are preserved`）
+
+- **★`--session` 是显式作用域，新开 tab 不会自动变成默认目标**：页面操作必须带 `--session <name>`；`tab new` **只创建新 tab，不改变默认目标**，只有 `tab select <targetId>` 才把它提升为后续无 `--tab` 命令的默认目标。判据：**多 tab 自动化不能假设"最后开的那个就是当前"**——每次切换目标都显式 `tab select`，否则命令可能打到旧 tab。
+- **★one-shot 与 persistent 是两种租约，不是"开/关浏览器"**：浏览器型适配器默认用**后台适配器窗口**，并在命令结束后**释放 one-shot tab 租约**；交互型适配器可声明 `siteSession: 'persistent'` 保持同一站点 tab 连续；`--site-session ephemeral` 可对单次调用退租。判据：**多步交互要连续上下文就用 persistent；一次性读用 ephemeral**——把一次性读设成 persistent，会留下长期占用的 tab 与被风控的会话。
+- **★`OPENCLI_SITE_SLOTS` 是"按站点借槽"，读也会排队**：语法 `site:poolSize[:minMs[-maxMs]]`（如 `xiaohongshu:1:1500-3000,weibo:2`）；每次命令运行**独占借用一个槽 tab（连读操作也算）**，槽全忙就**排队**；可选间隔做**抖动延迟**。判据：**并发单位是"站点槽"，不是"全局并发数"**——同一站点读到一半也会占槽；不要用全局线程池的思路去调它。
+- **★`poolSize > 1` 对懒加载站点会反噬：只有活动 tab 在渲染**：多个槽共享一个自动化窗口，**只有当前活动 tab 会渲染**；所以 `poolSize > 1` 时，**依赖渲染的命令（懒加载列表）会在后台槽上卡住**。判据：**懒加载/风控站点把 poolSize 设 1**——加槽不会加吞吐，只会让后台槽拿不到渲染结果；无渲染依赖的接口型命令才适合多槽。
+- **★清理与站点动作是两件事：写成功了但清理失败，只能重试清理，不能重跑写**：`OPENCLI_CLOSE_OWNED_TAB=1` 只关闭**当前租约拥有的 tab**；**已有用户页面与其他会话保留**；bound tab 会被分离并保持打开；清理失败会**单独告警**，与站点动作结果分开；官方明确 **`do not repeat a completed site write`**。判据：**先看站点动作是否已成功，再看清理是否失败**——已完成的写操作再跑一次就是重复发布/重复提交；清理失败只重试 `browser close` 或手动关 tab。
+- **与既有条目的边界**：仓库已有浏览器会话、tab、ephemeral/persistent 的通用条目；本条新增的是**`--session` 必填、`tab new` 不改默认、`tab select` 才提升、one-shot 默认释放、`siteSession` 声明、slot 池独占借用与排队、活动 tab 渲染限制、清理与写动作分离且不重跑写**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（session/tab 租约、slot 池、清理边界）/ 工作流（按连续性选 one-shot/persistent、按渲染依赖定 poolSize、写后只重试清理）/ 可复用 Skill（"会话是租约，不是全局状态"）。触发词：--session、tab new、tab select、targetId、one-shot lease、siteSession persistent、--site-session ephemeral、OPENCLI_SITE_SLOTS、poolSize、borrows one slot exclusively、queues when busy、only active tab renders、lazy-loaded lists、OPENCLI_CLOSE_OWNED_TAB、do not repeat a completed site write、Bound tabs。
+
+## r1180A-3 · 变量脱敏只遮"输入"，不遮"输出"；删除变量不清理引用，下一次运行才炸（来源：activepieces `flows/project-variables.md` 3,982B，2026-12-08 r1180A 本轮实拉；逐串命中 `Run details show **REDACTED** in place of the value in a step's input` / `If a step returns the value in its output, the run details show that output in plain text` / `encrypted at rest and never displayed` / `Rotate value` / `The next run of each flow uses the new value` / `POST /v1/variables/:id/reveal` / `API keys cannot reveal a value` / `VARIABLE_VALUE_REVEALED` / `Deleting a variable doesn't touch the flows that reference it` / `will fail at runtime the next time it runs`）
+
+- **★变量脱敏是"输入侧遮盖"，不是"全链路遮盖"**：运行详情会把 step **输入**里的变量值显示为 `**REDACTED**`；但如果某个 step **把值放进了输出**，运行详情会**明文显示该输出**。判据：**"日志里没看到明文"不等于"变量没泄露"**——检查所有可能回显变量的 step 输出；不要把 secret 变量直接传给会原样返回它的节点。
+- **★变量值加密存储且不可回显，但存在受控 reveal 通道**：变量值**加密存储、变量列表和编辑框都不显示**；修改走 **Rotate value**，**下一次运行**才用新值。Editor/Admin 可以用**已登录会话**调 `POST /v1/variables/:id/reveal` 取明文；**API key 不能 reveal**；开启审计日志的平台会记录 `VARIABLE_VALUE_REVEALED` 事件。判据：**"加密存储"不等于"没人能读"**——权限要给到 Editor/Admin 这一层，并盯 reveal 审计；轮换后要确认下一次运行真的用了新值，而不是旧值还留在缓存里。
+- **★删除变量只删定义，不删引用；引用会在下一次运行时失败**：官方明写删除变量**不会动引用它的 flow**；任何仍写着 `{{variables['NAME']}}` 的 step **会在下一次运行时失败**。判据：**删变量前先全库搜引用并替换/移除**——不能只看变量页面删掉了就以为干净；删除是"定义层"动作，运行时才暴露"引用层"缺口。
+- **与既有条目的边界**：仓库已有 Activepieces 凭证加密存储与 OAuth scoped access 的通用条目；本条新增的是**输入 REDACTED / 输出明文的脱敏不对称、rotate 下一次运行生效、reveal 端点与 API key 禁令、VARIABLE_VALUE_REVEALED 审计、删除变量不清理引用**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（变量脱敏、轮换、reveal 权限）/ 工作流（删除前搜引用、轮换后验证下一运行）/ 可复用 Skill（"脱敏要问输出面，删除要问引用面"）。触发词：REDACTED、step input、output in plain text、encrypted at rest、never displayed、Rotate value、next run、reveal endpoint、API keys cannot reveal、VARIABLE_VALUE_REVEALED、Deleting a variable、doesn't touch the flows、fail at runtime。
+
+## r1180B-3 · 应用暴露为 MCP Server 时，URL 本身就是凭据：轮换是"旧 URL 立即失效"，不是改配置项（来源：docs.dify.ai `cloud/use-dify/publish/publish-mcp.md` 2,853B，2026-12-08 r1180B 本轮实拉；逐串命中 `Your MCP Server URL contains authentication credentials` / `treat it like an API key` / `use the regenerate button to create a new URL` / `The old one will immediately stop working` / `The feature is disabled by default`）
+
+- **★MCP Server URL 不是"地址"，是"带认证凭据的密钥"**：在 Dify 应用 Access Point 的 MCP Server 卡片开启后，平台生成一个唯一地址；该地址**包含认证凭据**，官方要求按 API key 对待。判据：**日志、截图、聊天记录里出现完整 MCP URL = 泄露密钥**——脱敏要按密钥处理，不能只遮 token 参数。
+- **★轮换是吊销，不是"更新一个配置"**：怀疑泄露时点 regenerate 生成新 URL，**旧 URL 立即停止工作**。判据：**换 URL 必须同步所有客户端**（Claude Desktop 集成、Cursor `.cursor/mcp.json` 等）；只改服务端会让旧客户端全部断连，且不会给你"部分成功"的提示。
+- **★默认关闭意味着"没开就不可达"，排障先看开关**：该功能默认 disabled；客户端连不上时先确认 Access Point 里 MCP Server 是否已开启、URL 是否被重新生成过。判据：**"客户端配置没错但连不上"先查服务端开关与 URL 生命周期**，不要先怀疑网络。
+- **与既有条目的边界**：仓库已有 MCP 客户端配置矩阵、凭据不进上下文、per-project MCP 等通用条；本条新增的是**MCP Server URL 即凭据、regenerate 即时吊销、轮换要全客户端同步、默认关闭的排障顺序**，重叠约 25%，独有增量 >70%。
+- **提升层**：工具（MCP 暴露面的凭据属性与吊销）/ 工作流（轮换后同步客户端）/ 可复用 Skill（"URL 可能是密钥，换 URL 是吊销"）。触发词：MCP Server URL、authentication credentials、treat it like an API key、regenerate、old one immediately stops working、disabled by default、Access Point、cursor/mcp.json。
+
+## r1182B-2 · 运行中插话是“steer”不是新 turn：先断等待、顺序尾批跳过、并行批不跳（来源：docs.openclaw.ai `concepts/queue-steering` 57,105 字全文，2026-12-08 r1182B 本轮 curl 200 逐串命中）
+
+- **steer 结束的是“等待”，不是后台工作**：同一会话的新消息在 `steer` 模式（默认，Slack DM 默认 `followup`）会尝试送进 active runtime，工具执行中也送。它立即结束 `exec` 等结果、process poll、`agents_wait`、computer wait，工具结果标 `Interrupted by a new message.`；命令或子进程继续跑并稍后回报，steer 在同一 turn 到达模型。其他正在跑的工具不被打断。判据：**要停后台命令用 stop，不要以为 steer 会杀进程**。
+- **工具调用是已提交计划，steer 只在检查点改道**：顺序模式下第一个可执行调用启动前不检查 steering；一旦某个调用已启动，之后每个调用前都检查。若此时有 steer 等待，**尚未启动的顺序尾批全部跳过**，每个被跳过调用补配对的 tool start/end 事件与 synthetic result `Skipped to process an incoming message.`，按 assistant 源顺序交付。判据：**已经启动的调用必须跑完并配对结果，未启动的可以整批让路**。
+- **并行批没有 steer checkpoint**：并行模式把调用一起准备、一起启动，等待中的 steer **不会跳过并行批**。批结束后、stop hooks 或下一次模型调用前再检查；把排空的 steer 原文追加在 tool results 之后、下一次 LLM 调用之前，保证每个请求的工具调用都有 paired result，同时不丢弃刚请求的计划。
+- **谁能 steer 由授权与队列模式决定**：Discord guild channel/thread 默认把不同 authenticated requester 的普通消息拆成各自 `followup` turn；同一 requester 的纠正仍可 steer；显式 `/steer` `/tell` 保留原授权与协作规则；同一人的独立请求应走 `/followup`。协作式 steering 可关闭；关闭后他人输入静默排队为自己的 turn，只有 `collaborativeSteeringFallback: "reject"` 才显式拒绝。
+- **判据**：长任务中途改方向优先 steer，不必取消重跑；但改道只在批边界生效，并行批进行中不会被切开。需要独立任务用 followup，避免被当成纠正混进当前 turn。UI 的“Send now”能中断支持 tool-only interruption 的工具，但重复点击不会重投消息。
+- **提升层**：工作流（运行中改道与队列语义）/ 工具（tool call/result 配对与 synthetic skip 结果）。触发词：steer、followup、collect、queue mode、interrupt wait、Skipped to process an incoming message、parallel batch no checkpoint、collaborativeSteeringFallback、Send now。
+
+## r1183B-1 · 重试要"按请求、按当前步、按已记录结果"：3 次信封 / 16 次限流 / 8 次瞬时 / 90 秒窗口，成功一次才清零（来源：docs.openclaw.ai `concepts/retry` 277,379B / 19,342B 文本，2026-12-08 r1183B 本轮实拉；逐串命中 `Retry per HTTP request, not per multi-step flow` / `Preserve ordering by retrying only the current step` / `up to 16 total attempts` / `eight retries within a 90-second retry window` / `A completed successful model response resets the retry count` / `only actions with unknown outcomes need inspection before retrying`）
+
+- **★重试单位是 HTTP 请求/当前步，不是整条多步流程**：目标是 per-request 重试、只重试当前步以保序、避免重复副作用。模型恢复继续**同一 transcript**，附指令保留已完成工作与原请求约束；**已记录的工具结果决定哪些完成了，只有结果未知的动作才需要在重试前检查**；若记录结果已满足剩余请求，就直接报告，不再调工具。判据：**"重跑整条流程"会把已成功的写操作再做一遍**；重试必须从"已知完成/未知结果"分界处接。
+- **★通道发送信封是 3 次 + 10% 抖动 + 最小延迟**：默认 attempts 3、jitter 0.1；共享通道最小延迟 400ms（Telegram 与无覆盖通道）、Discord 发送/REST 500ms；最大延迟上限共享 30,000ms、Discord REST 300,000ms。Discord Gateway WebSocket 重连是独立循环：最多 50 次，2,000ms 指数退避到 30,000ms，**无抖动**。判据：**"3 次"是每请求信封，不是整轮总预算**；WebSocket 重连不要套 HTTP 信封。
+- **★模型恢复有三套预算，按错误类型分**：连续故障里限流通常最多 **16 次总尝试（15 次重试）**；共享组织 TPM 耗尽且有 replay-safe fallback 时，同模型最多 **2 次**、限 **15 秒恢复窗**，随后转 fallback；无 fallback 则保留更长预算；其他瞬时失败允许 **90 秒窗口内 8 次重试**。有 replay-safe fallback 时，默认 provider 重试在**有界运行超时过半**后停止接纳，给 fallback 留时间。判据：**先分错误类型再谈次数**——16/2/8 是三套，不是同一个上限。
+- **★只有"完成的成功模型响应"清零；部分流、失败响应、工具活动都不算**：成功响应会重置重试计数、backoff 与故障窗口；partial streams、failed responses、tool activity alone 都不重置；外层恢复守卫也只在成功响应后重置。退避约 1 秒起、指数+抖动，限流上限 60 秒、其他瞬时限 30 秒；provider 给的最小等待更长时仍遵守（受 `maxRetryDelayMs` 约束）。判据：**"有工具在跑"不等于"恢复预算刷新"**；不要把中间活动当成功。
+- **★恢复不越过停止指令，也不重发原请求**：恢复可越过工具活动或部分输出继续，但**不覆盖"停止/不要重试"的指令**；不重提原始用户请求；等待时只显示一个 transient retry 指示且仍可取消；恢复过的尝试不落持久 assistant error，只有最终失败保留一条。计费失败、认证错误、provider 拒绝**不走**瞬时重试预算。判据：**"能续"与"该停"冲突时，停止优先**；计费/认证不是抖动问题。
+- **★空错误体不能让永久 4xx 变成可重试；空成功响应走另一套修复**：无 body 的 400/422 直接上浮，不做静默重发；带已知瞬时证据的客户端错误才走恢复；空成功响应保留自己的 response-repair 重试。判据：**"没看到错误文本"不是"可以重试"**；4xx 要看状态与证据，不靠错误体是否为空。
+- **★工具活动后的模型 idle 超时也可恢复，但必须"全部工具已落定"**：最新批每个工具都有记录结果、所有工具执行已 settle 时，下一次尝试保留工具继续完成任务（含处理已记录的工具失败）；**待审批、异步工具活动、有意终止、取消、运行 deadline 仍阻止续接**；已完成动作不重发。判据：**恢复的前置条件是"没有在途副作用"**；有 pending approval 或异步工具就不续。
+- **★流式解析失败要分"可恢复断流"与"任意 JSON 错误"**：OpenAI SDK 的 malformed SSE JSON 可走有界瞬时恢复；任意 JSON 解析/请求 schema 失败不走。Responses 流在 terminal event 前结束（即使工具调用未完成）可恢复；**部分工具参数永不执行**；工具调用身份不一致不算断流。Gemini/Vertex 在事件帧内结束同样可恢复，整帧 malformed JSON 不行。判据：**"流断了"可续，"格式本来就不对"不可续**；半截参数绝不能执行。
+- **★1,024 个连续尾随空白是退化输出熔断**：流式工具调用的参数累计 **1,024 个连续尾随空白字符**时提前停止（所有 provider）；限的是空白连续段，不是总参数大小；字符串里的换行/制表符会转义、不计入。前面工具已 settle 且尚未形成/投递答案时，可用记录结果在同模型重试一次；**绝不执行不完整调用、不重发已完成工具动作**；禁用 provider retries 同时禁用该续接。重试不可用或再次退化→`degenerate_output` 终态并提示早前动作可能已完成；不换 fallback；子代理/任务向父报失败；watchdog 恢复标 `session_watchdog`。判据：**"输出在打转"要早停**，别等它把整段预算烧完。
+- **★输出 token 上限打断工具调用也可续，但只有一次且不占 90 秒窗口**：嵌入运行时在生成工具调用时触顶，可在 admitted 工具 settle 后**同模型同账号**继续，保留已完成动作、绝不执行部分参数；共用重试计数与既有超时，但**不占 90 秒故障窗口**（生成完整响应可能更久）；单独的 one-continuation 限制覆盖整个 run、**不被成功响应重置**；取消、待审批、活跃异步工作、有意终止仍阻止。判据：**"触顶"不是"失败"**，但要区分它与限流窗口，别把长生成算进 90 秒。
+- **与既有条目的边界**：仓库已有一般性重试/退避/失败攻坚与 steer 队列；本条新增的是**per-request/当前步单位、3 次通道信封与抖动、16/2/8 三套模型预算、成功响应才清零、恢复不越过停止、空 body 4xx、工具全落定前置、流式断流分类、1,024 空白熔断、触顶单次续接**，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流（重试边界与恢复前置）/ 工具（provider 计时与流式解析）/ 可复用 Skill（"按请求、按当前步、按已记录结果"的重试模板）。触发词：per HTTP request、current step only、3 attempts、10% jitter、16 total attempts、2 retries 15 seconds、8 retries 90 seconds、completed successful response resets、replay-safe fallback、bodyless 400 422、1,024 trailing whitespace、degenerate_output、one-continuation。## r1184A-1 · 工具重复守卫是“3 次告警、20 次阻断”，不是 20 次才第一次提示（修正 r980A 阈值）（来源：docs.openclaw.ai `tools/loop-detection`，2026-12-08 r1184A 本轮 curl 200 实拉全文；逐串命中 `3rd identical call in a row` / `20th identical call in a row` / `It never compares results` / `A different call resets the count` / `A call to an unavailable tool counts by name only` / `repeatable: { actions: [...] }` / `tool.loop`）
+
+- **★比较面只有“紧邻上一次调用”的工具名 + 规范化参数，结果从不参与**：守卫把每次调用与**紧邻上一次**比较，只比**工具名与规范化参数（键序无关）**；**从不比较结果**，所以**重复失败与重复成功计数完全一样**。判据：**“上次失败了这次总该算不同”是错的**——失败不是免计数理由；要改的是参数或做法，不是重试次数。
+- **★第 3 次就介入，第 20 次才硬停**：**连续第 3 次相同调用仍执行**，但结果附一条系统注记，**点名工具并要求模型改变做法**；**第 20 次**只屏蔽该批中匹配的调用，**若全部被屏蔽则以 `tool_repeat_limit: OpenClaw stopped this turn: the model called <tool> with the same arguments 20 times in a row. Send a new message to continue.` 结束本轮**。**不同调用重置计数，新用户输入也重置**；**调用不可用工具只按工具名计数**——换参数照样会走到注记与停止。判据：**“20 次才第一次提醒”是旧记录的误读**；第 3 次的注记才是唯一低成本纠偏点，忽略它等于把剩下 17 次预算继续烧在同一路径上。
+- **★`repeatable` 是设计性轮询的唯一豁免，必须按“工具 + action”精确声明**：豁免名单是 `wait (Code Mode)`、`process` 的 `poll/log/list`、`agents_wait`、`sessions_yield`、`subagents ... list`、`computer` 的 `screenshot/wait`；插件可声明 `repeatable: true`，或用 `repeatable: { actions: [...] }` **只豁免列出的 action**。判据：**给一个会轮询的工具整体开 `true`，会把它的写操作也一起放过**；豁免范围要窄到 action。
+- **★worker 轮次同守卫，per-agent 可覆盖全局；旧阈值键已退役**：cloud/node worker 的所有工具跑同一守卫并跟随 `tools.loopDetection.enabled`；`agents.entries.*.tools.loopDetection` 覆盖全局。旧键 `warningThreshold` / `criticalThreshold` / `detectors` / `postCompactionGuard` 已退役，`openclaw doctor --fix` 会删除它们。判据：**“我配了 warningThreshold 却没生效”不是 bug，是键已经不存在**。
+- **可观测性两条**：每次注记/停止都写 `tool loop:` 诊断行与 `tool.loop` 诊断事件，`detector=tool_repeat`，注记 `action=warn`、停止 `action=block`。判据：**排障先看事件里的 action**，不要只看模型回复像不像在打转。
+- **与 r980A 的边界**：已有条只写“连续 20 次后先提示后终止”，本条修正为 **3 次 warn / 20 次 block**，并补齐精确 `repeatable` 豁免、worker 覆盖与 `tool.loop` 事件；重叠约 35%，独有增量 >65%。
+- **提升层**：工具（守卫阈值与豁免声明）/ 工作流（第 3 次注记即换路径）/ 可复用 Skill（“重复成功与重复失败同权计数”）。触发词：loop-detection、3rd identical call、20th identical call、tool_repeat_limit、repeatable actions、tool.loop、warningThreshold retired、doctor --fix。
+
+## r1184A-2 · `requiredAction` 是“等人做只有人能做的步骤”，回答不是认证，未解决也不是成功（来源：docs.openclaw.ai `tools/ask-user`，2026-12-08 r1184A 本轮 curl 200 实拉全文；逐串命中 `requiredAction waits for a necessary human-only step` / `status: "ready_to_verify"` / `The answer is not proof of authentication, permission, or successful completion` / `status: "action_unresolved"` / `process-local question lifecycle` / `not a durable recovery ledger` / `Manual steps do not accept free-text answers`）
+
+- **★问决策用 `ask_user`，等人做步骤用 `requiredAction`，两者不能混**：`ask_user` 只用于**真正属于用户的决策**，不做例行确认、不问能从请求/代码/合理默认推导的信息；`requiredAction` 只用于**观察到的人类专属步骤**（如浏览器登录）。工具只在 primary session（含 `sessions_spawn` 的 visible 会话）且 surface 支持问题输入时可用；hidden subagent、ACP、其他 non-primary 不提供，显式 tool denial 优先；无输入面的渠道改普通文本提问。判据：**把“请登录”写成选择题，是在用决策界面伪装阻塞**。
+- **★面板只放三样：简短阻塞、实际人工动作、可选链接；背景放普通助手消息**：`reason` 只写**简短观察到的阻塞**，`instructions` 只写**实际的人工动作**，`url` 必须是验证过的 HTTP(S) 且**不得内嵌凭据**；背景与详细步骤在调用前用普通 assistant 消息讲清。判据：**把排查过程塞进 `reason`，会让人看不到到底要他做什么**。
+- **★`ready_to_verify` 只表示“可以重查”，不表示“已经好了”**：用户点“Ready to recheck”后返回 `status:"ready_to_verify"`，agent**必须通过原目标所属工具重新观察**；OpenClaw runtime 会在继续前**刷新工具目录**，让完成的登录可能把工具变得可用。**回答不是认证、权限或成功的证明，也不授予任何额外权限**；只有**前置条件真的满足**才从会话已记录进度继续，**不重复已完成或结果不确定的副作用**。判据：**“他说登录了”≠“工具能用了”**——必须重查；也**不能借这一步顺手重跑已成功的写操作**。
+- **★`action_unresolved` 要按 nextAction 分叉：Stop 结束、Skip/过期只阻塞依赖工作**：`Stop (declined)` **结束任务**；`Skip (cancelled)` 或 `expired` **让依赖工作保持阻塞，但允许独立工作继续**；**新 composer 消息替换请求但不满足该步骤**；**不要重复交接**；**manual step 不接受自由文本答案**。判据：**“他发了条新消息”不等于“这一步做了”**；也不要把 Skip 当成完成。
+- **★等待归原 run、生命周期是进程内的，不是持久恢复账本**：等待归属原 run，保留取消与当前权限检查；用**进程内 question 生命周期**，**不是 durable recovery ledger**——**Gateway 重启或被中止/替换的 run 不会把未解决步骤变成成功**。复用已有审批/原生权限卡；**错误拒绝要在原门修**；工具**不夺取浏览器/桌面控制权**。判据：**重启后“看起来没待办了”= 丢账，不是完成**。
+- **不该造的门**：**不要为已授权的用户编造审批或人工前置**；Goal 不活跃只停止自动追求，不停止当前用户请求的 turn；**不要在 ask_user 里等 Goal Resume 或任何需要空闲会话的原生控制**——需要就说明并结束当前 turn 让用户去操作。
+- **与既有 ask_user 条目的边界**：已有条只覆盖“问什么 / 可用面 / 凭据走 secrets / Other 由系统提供”；本条新增 **`requiredAction` 三字段写法、`ready_to_verify` 重查语义、`action_unresolved` 三分支、进程内非持久账本、回答不等于认证**，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流（人工步骤交接与重查）/ 工具（question 生命周期与工具目录刷新）/ 可复用 Skill（“回答≠认证，未解决≠成功”）。触发词：requiredAction、human-only step、ready_to_verify、action_unresolved、process-local lifecycle、durable recovery ledger、Manual steps no free-text、Goal Resume。
+
+## r1184C-1 · 远端代码执行是“一次性沙箱分析”，不是本地 shell 的替代：无文件/无 shell/无仓库/无设备、调用间不持久，缺凭据回结构化 JSON 自纠（来源：docs.openclaw.ai `tools/code-execution`，2026-12-08 r1184C 本轮 curl 200 实拉全文；逐串命中 `runs sandboxed remote Python analysis on xAI` / `no access to local files, your shell, your repo, or paired devices` / `does not persist state between calls` / `treat each call as ephemeral analysis, not a notebook session` / `$5 per 1,000 tool calls` / `missing_xai_api_key` / `takes a single task parameter`）
+
+- **★能力边界先于性能：它是 xAI 服务器上的远程 Python，不是本机解释器**：`code_execution` 跑在 **xAI Responses API**（`https://api.x.ai/v1/responses`，与 `x_search` 同端点），由捆绑 xai 插件注册；**没有本地文件、shell、仓库、配对设备的访问**；**调用之间不持久任何状态**，每次都要当**一次性分析**，不是 notebook 会话。适合计算、制表、快速统计、图表式分析，以及把 `x_search`/`web_search` 返回的数据**再接一步处理**。判据：**“要读本地文件/跑仓库命令”就换 `exec`，不要许愿让远端工具看见本机**。
+- **★入口是单参数任务，数据要一起塞进 prompt**：工具只收**一个 `task` 参数**，所以要把完整请求与内联数据写成**一段任务描述**；新鲜 X 数据先 `x_search` 再“pipe”进来。判据：**分两次调用不会共享变量**；“先算 A 再拿 A 算 B”要写进同一次任务，或把 A 的结果带进第二次 prompt。
+- **★可用性有三道门，缺一道就整个工具隐藏**：省略 `enabled` 时，只有**活动模型 provider 是 xai 且 xAI 凭据可解析**才暴露；活动模型是**已知非 xAI provider** 时要显式 `plugins.entries.xai.config.codeExecution.enabled: true` 才跨 provider 用；**活动 provider 缺失/未解析时工具保持隐藏**；`enabled:false` 对所有 provider 关闭；**xAI 凭据始终必需**。默认 `grok-4.7`、`timeoutSeconds` 60、`maxTurns` 未设（由 xAI 内部限）。判据：**“工具没出现”先查三道门，不要先怀疑模型**；跨 provider 是显式 opt-in，不是自动。
+- **★缺凭据返回结构化错误而不是抛异常，模型应据此自纠**：无 auth 时返回**结构化 JSON**（`{"error":"missing_xai_api_key","message":...,"docs":...}`），不是异常，agent 可读 message 自行改走 OAuth/API key/config。判据：**“报错了”要区分可自纠的结构化错误与真故障**；前者下一步是补凭据，不是重试同一调用。
+- **★计费按调用计，沙箱省事不等于省钱**：xAI 收 **$5 / 1,000 tool calls**，另加模型输入输出 token。判据：**批量小算术不要一次次打远端**；能一次任务算完就一次，能本地算就用本地。
+- **与既有条目的边界**：仓库已有 `group:runtime` 含 `code_execution`、动态工具超时层级、以及“代码执行默认容器隔离”的通用条；本条新增的是**远端沙箱的能力边界、单参数任务契约、三道可用性门、结构化缺凭据错误、按调用计费**，重叠约 25%，独有增量 >75%。
+- **提升层**：工具（code_execution 路由与契约）/ 工作流（先搜后算、单任务内联）/ 可复用 Skill（“远端算、本地读，两边不混”）。触发词：code_execution、xAI Responses、grok-4.7、no access to local files、ephemeral analysis、single task parameter、missing_xai_api_key、$5 per 1,000、cross-provider enabled。
+
+## r1185C-1 · 脚本化单回合调用的输入合同：一条消息源、UTF-8、4 MiB 上限、空提示直接拒发（来源：docs.openclaw.ai `tools/agent-send` 257,409B / sha256 `36e1956763e0`，2026-12-09 r1185C 本轮 curl 200 实拉；逐串命中 `runs a single agent turn from the command line without an inbound chat message` / `Pass exactly one of --message or --message-file` / `Invalid UTF-8, empty prompts, and input larger than 4 MiB are rejected before dispatch` / `preserve multiline content after removing an optional UTF-8 BOM`）
+
+- **★这是“无入站聊天消息的一次 agent 回合”，不是往会话里补一条用户消息**：`openclaw agent` 从命令行跑**单回合**，用于脚本化流程、测试与程序化投递；默认走 Gateway，`--local` 强制本机 embedded runtime。判据：**它产出的是一个回合结果**，不要把它当成“持续对话”的会话入口。
+- **★输入必须恰好一个来源，且发前就校验**：`--message` 与 `--message-file` **只能给一个**；`--message-file -` 读 stdin；文件与 stdin 都**要求合法 UTF-8、非空、≤4 MiB**，**不合法/空/超限在派发前就拒绝**；可选 UTF-8 BOM 会被去掉，多行内容保留。判据：**空提示不是“空转一圈”**，它根本不会发出去；脚本里要把这四类错误当输入错误处理，而不是重试。
+- **提升层**：工具（单回合调用与输入校验）/ 工作流（脚本化入口的前置检查）/ 可复用 Skill（“一条消息源 + 编码/大小/非空”三查）。
+
+## r1185C-2 · 传输失败不许“偷偷换本地重跑”：已接纳的回合可能仍在跑，重试前先查 Gateway 与会话状态（来源：同上 `tools/agent-send`；逐串命中 `the CLI never silently reruns the turn embedded` / `The Gateway may still finish an accepted turn` / `verify Gateway and session state before retrying or rerunning with --local`）
+
+- **★Gateway 超时/断连只报错，不自动回退 embedded**：握手瞬时失败会重试，但**Gateway 超时或连接关闭会以 stderr 提示失败**；CLI **绝不静默地把这个回合改到本地 embedded 重跑**。判据：**“CLI 失败”不等于“回合没发生”**。
+- **★已接纳的回合可能继续完成，重试前必须查状态**：Gateway 可能在客户端断开后仍跑完该回合；重试或改用 `--local` 之前，要**先核实 Gateway 与会话状态**。判据：**盲目重跑会制造第二个回合/重复副作用**；把“传输失败”和“执行失败”分开记。
+- **提升层**：工作流（失败三态：未派发/已接纳未回/已回失败）/ 工具（`--local` 是显式选择不是兜底）/ 可复用 Skill（“先查账再重跑”）。
+
+## r1185C-3 · 会话选择与投递是两条线：`--to` 派生键、`--session-key` 精确键、回复渠道只改投递不改会话（来源：同上 `tools/agent-send`；逐串命中 `--to derives the session key` / `Agent-prefixed keys must use agent:<agent-id>:<session-key>` / `--agent must match that agent id` / `--reply-channel and --reply-account affect delivery only`）
+
+- **★四种定位方式各有语义**：`--to` 从目标（手机号/chat id）**派生 session key**（群/频道目标保留隔离，私聊折叠到 main）；`--agent` 用该 agent 的 main session；`--session-id` 复用既有会话；`--session-key` 用显式键。判据：**“发给谁”与“在哪个会话里跑”是两件事**。
+- **★带 agent 前缀的键必须自洽，裸键按 agent 收窄**：`agent:<agent-id>:<session-key>` 形式要求 `--agent` 与其中 id 一致；裸的非哨兵键在给 `--agent` 时收窄为 `agent:<id>:<key>`，不给则收窄到默认 agent；只有不给 `--agent` 时，字面 global/unknown 才保持未限定。判据：**键与 agent 不一致会路由错**，不要靠“看起来像”猜。
+- **★回复渠道/账号只影响投递，思考与 verbose 会持久化**：`--reply-channel`/`--reply-account` **只改投递**，不改会话；`--thinking` 与 `--verbose` **写进 session store**，后续回合仍生效。判据：**“这次投到 Telegram”不等于“会话在 Telegram”**；临时调 verbose 要记得它会留痕。
+- **提升层**：工具（会话键解析规则）/ 工作流（投递与会话分离）/ 可复用 Skill（“发哪里/在哪跑/留什么设置”三分）。
+
+## r1185B-1 · 在场不是活跃：在线含闲置标签页、心跳时间不是用户活动时间、缺失活动是 null 而非“不在”（来源：docs.openclaw.ai `concepts/presence` 290,053B / sha256 `626540cb09fc`，2026-12-09 r1185B 本轮 curl 200 实拉；逐串命中 `Online means connected, including idle tabs` / `ts` / `This is not a user-activity timestamp` / `Missing activity is null, not evidence that someone is inactive` / `This is live presence, not retained activity history`）
+
+- **★`online` 的语义是“连接着”，不是“在操作”**：在线包含**闲置标签页**；`ts` 是最后一次 presence 更新的时间戳（含心跳更新），**不是用户活动时间**；`lastActivityAt` 是当前连续在线期内**最近一次被接受的交互**，**观察不到时直接缺失**。判据：**“显示在线”只能推出“连接还在”**，推不出“人坐在电脑前”。
+- **★缺失要有专门语义：activity 为 null 不等于不活跃，断开不等于“上次用的是这台”**：missing activity 明写 `not evidence that someone is inactive`；presence 是**实时快照，不保留活动历史**——断开的设备与旧 Gateway 进程都不能证明“最后一次使用的是哪台机器”。判据：**回答“他最近在用什么”必须说“当前快照看不到历史”**，不能拿空值倒推。
+- **提升层**：模型（在线/活跃/历史三件事分开）/ 可复用 Skill（“缺失≠否定”的在场表述）。
+
+## r1185B-2 · 浏览器客户端不等于一台物理电脑：同名同 IP 永远不能建立绑定，未认证设备只能单列（来源：同上 `concepts/presence`；逐串命中 `A browser client does not necessarily identify a physical computer` / `matching names or IP addresses never establish that association` / `Devices without an authenticated person association remain separate` / `one row per connection`）
+
+- **★客户端行与“人”不是一对一**：用户 WebSocket 每个连接一行（两个标签页看不同会话不会互相覆盖），person 维度再做聚合；**浏览器客户端不一定能对应到一台物理电脑**，**名字相同或 IP 相同永远不能建立这种关联**。判据：**“同一个 IP/同一个 host 名”只能证明网络或命名相似，不能证明同一台机器**。
+- **★没有认证人员关联的设备必须单列，不能硬塞给某个人**：这类共享或未识别机器要用 `list` 带 devices 单独看；`watchedSessions` 只是客户端声明“正在看哪些会话”，**且按接收方可见性单独过滤，隐藏/缺失的会话整条省略、不给计数**；**消息订阅本身不声明查看者在场**。判据：**“他在看这个会话”与“他在线”是两条独立证据**。
+- **提升层**：工作流（人员/连接/设备三层归属）/ 工具（person 聚合 vs 连接行 vs 设备单列）/ 可复用 Skill（“同 IP 不等于同机”）。
+
+## r1185B-3 · 位置是“粗粒度 IP 地理”不是 GPS：缺失与提供商不可用要分开、时区自报、IP 可能只是 VPN 出口（来源：同上 `concepts/presence`；逐串命中 `coarse IP geography with source attribution` / `Missing results and an unavailable provider are distinct` / `Time zones remain client-reported` / `IP geography may describe a VPN or network exit` / `Presence never requests GPS`）
+
+- **★位置三源要分开记**：`location` 懒加载既有 geolocation 插件，返回**带来源归属的粗粒度 IP 地理**；`timeZone` 是**客户端自报的 IANA 时区**（loopback、隧道、CGNAT 下仍可能有用）；`network` 最多给观察到的连接 IP。判据：**“城市”是 IP 推断，“时区”是客户端声明**，两者冲突时不要说谁一定对。
+- **★两种“没有”不是一种**：**查不到结果**与**提供商不可用**是不同状态，必须分别说；`location` **从不请求 GPS、也不改设备权限**；IP 地理**可能描述的是 VPN 或网络出口**。判据：**把 IP 城市当用户真实位置、或把缺结果当“不愿提供”都是越权推断**。
+- **提升层**：模型（位置证据分级）/ 工作流（三源分开查询与表述）/ 可复用 Skill（“粗粒度 IP≠GPS，缺失≠拒绝”）。
+
+## r1185A-4 · 会话搬进项目是“根切换”不是复制：只能搬一次、搬完旧文件留在原工作区、有后台活就整体拒绝（来源：docs.openclaw.ai `tools/session-project` 236,852B / sha256 `0282b9d00752`，2026-12-09 r1185A 本轮 curl 200 实拉；逐串命中 `The conversation keeps its key, transcript, model and permissions` / `A conversation moves only once` / `Files from before the move stay in the original workspace` / `Running background exec, unfinished children, an open terminal or another run of the conversation refuse the move`）
+
+- **★搬移保留身份与权限，更换的是工作根**：`session_project` 把**当前正在跑的会话**移入已注册项目；搬后会话在**该项目受管 checkout 的独立分支**上工作；**会话的 key、transcript、模型与权限都不变**。判据：**“换项目”不是“换会话”**——上下文与授权连续，只有 cwd/分支变。
+- **★一个会话只能搬一次；搬完不能靠再搬纠正**：会话已绑定项目、worktree、设备文件夹或远程工作区时，move **直接拒绝并给出替代**（用 `sessions_spawn(visible:true, projectId)` 在项目里开新会话）。判据：**搬错目标的成本是“开新会话”**，所以搬前先核对 projectId 与 checkout。
+- **★搬移前必须先停干净：后台 exec、未完成子进程、打开的终端、同一会话的另一条 run 都会让整次搬移拒绝，且什么都不停不搬**：判据：**“搬不动”先查在飞工作**——不要以为它会替你收尾。
+- **★旧文件不跟着走，旧链接仍在原工作区打开**：搬移前产生的文件留在**原工作区**，早先消息里的链接仍指向那里；带 `checkout` 时，只把会话工作区里**该项目 clone 文件夹**的当前 commit 作为新分支起点，未保存的改/增/删作为未保存变更带过去，**被 ignore 的文件留在原地**；与该 clone 共享历史或解析出工作区的 move 会被拒绝且**什么都没搬**。判据：**“搬完找不到旧产物”不是丢文件**——它在旧根；要连续访问就先整理路径或复制。
+- **与既有条目的边界**：仓库已有 worktree/工作区隔离、会话恢复、子会话派发等条，但**会话级 move 的一次性、身份保留、在飞工作拒绝、旧文件留在原根、checkout 起点语义**均未覆盖；本条新增的是**“会话根切换”的生命周期**，重叠约 25%，独有增量 >70%。
+- **提升层**：工作流（会话根切换与搬前收尾）/ 工具（session_project list/move）/ 可复用 Skill（“搬会话不等于搬文件”）。触发词：session_project、Move to project、managed checkout、moves only once、sessions_spawn projectId、Files from before the move。
+
+## r1184C-2 · 登录是“人工在完整浏览器里做”的动作：无头 Chromium 会自动 dismiss passkey 弹窗，headless shell 根本开不出登录窗（来源：docs.openclaw.ai `tools/browser-login`，2026-12-08 r1184C 本轮 curl 200 实拉全文；逐串命中 `Automated logins often trigger anti-bot defenses and can lock the account` / `Keep credentials out of chat and replies` / `dismisses modal passkey requests in headless Chromium` / `headed profile to sign in with a passkey or security key` / `headless shell cannot show a login window` / `Do not reuse its data directory across shell/full distributions` / `Do not use reset-profile`）
+
+- **★默认路径是人工登录，自动登录会触发反爬并可能锁号**：站点要登录时，**在宿主浏览器的 `openclaw` profile 里手动登录**；自动登录常触发**反爬防御并可能锁账号**。owner 授权的任务里，agent **可以用 owner 提供的凭据填表单**，但**凭据不得进聊天与回复**。判据：**“能自动填”不等于“该自动填”**；登录失败一次就可能把账号推到风控，别拿真实账号试。
+- **★无头 Chromium 会自动 dismiss 模态 passkey，让站点回退到密码/一次性码**：Chrome 的不可见 passkey 弹窗会**挡住 headless 里的点击与按键**；OpenClaw 会**主动 dismiss 模态 passkey 请求**，让站点提供另一种登录方式（密码或 OTP）；**passkey autofill 请求与有头浏览器保持 Chrome 原行为**。要**用 passkey 或安全密钥登录，必须用有头 profile**；若页面在 OpenClaw 连上之前就已请求 passkey，**导航到同一 URL 重新加载**。**attached/remote 浏览器必须报告自己的 headless 启动标志**，检测失败会记日志；**existing-session profile 不受影响**。判据：**“点了没反应”先看是不是无头下的 passkey 模态**；这不是站点坏，是浏览器形态不对。
+- **★本地托管浏览器默认无头；手动登录要“完整浏览器 + 有头”，且不能跨 shell/full 复用数据目录**：本地 managed browser **默认 headless**；手动登录要用**有桌面会话的 browser host + 完整 Chrome/Chromium**，**headless shell 开不出登录窗口**；若 profile 用的是 headless shell，**另建一个 `executablePath` 指向完整浏览器的 profile 再登录**；**不要在 shell 与 full 两种发行版之间复用同一个 data directory**。判据：**“换了可执行文件但登录态丢了/坏了”**，先查是不是复用了不兼容的数据目录。
+- **★切有头要三处一起改，并先停旧浏览器**：在 browser host 上设 `browser.headless: false`；若该 profile 有自己的 headless 值，**也要设为 false**；**移除 Gateway 进程环境里的 `OPENCLAW_BROWSER_HEADLESS=1` 或改为 0**（它**优先于配置**）；**不要传 `start --headless`**。切之前**先 `openclaw browser stop`**，再 `config set`、`browser start`、`browser open`。判据：**“配置改了还是无头”**，按“profile 覆盖 → 环境变量 → 启动参数”三层查，别只改第一层。
+- **★切模式保留同一 profile，绝不 `reset-profile`**：同一完整浏览器在 headed/headless 之间切换要**保持同一个 profile**；**不要用 `reset-profile`**，它会**移除已保存的浏览器数据**（登录态一起没）。判据：**“登录后又让我重登”**多半是 profile 被重置或换错，不是站点会话短。
+- **★沙箱里的 browser 默认打沙箱浏览器；要控宿主得显式开 `allowHostControl`**：沙箱会话的 browser 工具调用**默认指向 sandbox browser，不是宿主**；要打宿主需 `agents.defaults.sandbox.mode:"non-main"` 且 `sandbox.browser.allowHostControl:true`；**CLI 调用始终打宿主浏览器**，不受该开关限制。判据：**“agent 看不到我已登录的页面”**先查 target 路由与这个开关；CLI 能开不代表 agent 能开。
+- **与既有条目的边界**：仓库已有 browser target 三层路由、`allowHostControl` 默认阻断、`chrome://settings`/密码管理器仅本人可达、passkey 同步阻塞导致应用冻结；本条新增的是**人工登录优先与锁号风险、owner 凭据可填但不进聊天、无头 passkey 自动 dismiss 与 headed 例外、headless shell 开不出登录窗、shell/full 数据目录不可复用、三处 headless 开关的优先级、切模式保 profile、CLI 与 agent 路由差异**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（browser profile/headed 切换）/ 工作流（登录交接与风控规避）/ 可复用 Skill（“登录交给人，agent 只做已登录后的动作”）。触发词：manual login、anti-bot lock account、passkey modal dismiss、headed profile security key、headless shell、executablePath、OPENCLAW_BROWSER_HEADLESS、reset-profile、allowHostControl、existing-session。
+
+## r1186A-1 · 进度卡是整卡替换的持久会话状态：每次写覆盖全部、省略即删除、失败保留旧卡（来源：docs.openclaw.ai `tools/progress-card` 294,995B / sha256 `202907fe5ec0`，2026-12-09 r1186A 本轮 curl 200 实拉；逐串命中 `Each call replaces the whole card` / `Omitting markdown removes the previous note` / `Failed or blocked writes leave the previous plan in place` / `at most 8,192 UTF-8 bytes` / `removes invisible Unicode and bidirectional control characters`）
+
+- **★卡片是“当前真相”不是追加日志**：`progress_card` 每次调用**替换整张卡**，最新一次写即后续读者看到的状态；`plan` 最多 **50 步**，每步 `step` 非空且 ≤512 UTF-8 字节，**最多一个 `in_progress`**；`markdown` 最多 **8,192 UTF-8 字节**。判据：**想“补一条进度”必须重发完整当前状态**，只发增量会把旧卡冲掉。
+- **★省略字段等于删除该字段，不是保留**：省略 `markdown` 会删掉上一条说明；省略 `plan` 会删掉上一份清单（**但不删说明，也不删任务本身未解决的活**）；两部分都空才清卡。成功写返回 `Progress card updated (rev N, x/y done)`；**失败或被阻塞的写保留上一份 plan**，活动中的频道预览保留一条安全失败提示。判据：**“更新后说明没了”是调用方漏传，不是系统丢数据**。
+- **★存储前会剥掉不可见 Unicode 与双向控制字符**：Markdown 与步骤文本入库前统一移除；不要让零宽/双向控制符进入进度卡制造“看起来一样但字节不同”的假差异。判据：**判重与展示都以清洗后的卡为准**。
+- **与既有条目的边界**：仓库已有“整卡替换/归父会话/建卡门槛/50 步/不编百分比”（r721A、r757C），本条新增**省略即删除、失败保留旧卡、字节上限、不可见字符清洗、回执 rev 语义**；重叠约 55%，独有增量 ≥45%。
+- **提升层**：工具（整卡替换与字段语义）/ 工作流（改卡前重读当前卡）/ 可复用 Skill（“进度是状态不是流水”）。
+
+## r1186A-2 · 交回答复时清单没做完，只追加一轮“复核授权”的跟进：不重放、不套娃、有 Goal 就让位（来源：同上；逐串命中 `queues one follow-up turn` / `rechecks the latest user instructions` / `A follow-up turn never queues another one` / `when the session has an active Goal`）
+
+- **★触发条件很窄**：一轮**欠用户可见回复**的聊天，**成功保存了未完成清单**，并且**以正常最终答复结束**——此时运行时才在**同一会话**排**一轮**跟进；它读现有 transcript 与已完成的工具结果，**不重放旧动作、不重启原请求**，开始前**重新核对当前授权**。
+- **★跟进只有一轮，且会被这些情况跳过**：用户先发新消息、停止会话、重置会话、会话有 **active Goal**（Goal 自己的续推拿下一轮）；定时/cron 轮、`openclaw agent`、会话 fork、Talk、子代理运行都不排跟进；**旧卡不会让空闲工作重启**；完成/清空/仅说明的替换不请求跟进。判据：**“它自己又跑了一轮”不是无限自治**，是这一条一次性收尾；不能把它当成后台常驻。
+- **★它只做三件事**：继续**可行且已授权**的活、对账已完成步骤、或**说清具体不能继续的原因**；若上一答复已解释过原因或确实无活可推进，跟进**静默结束**，用户不再收到消息；真做了新事才作为答复后的独立回复出现。判据：**跟进的价值是“收尾或说清阻塞”，不是再发一遍总结**。
+- **提升层**：工作流（答复后一次性收尾）/ 工具（progress_card 与 Goal 的让位关系）/ 可复用 Skill（“不套娃的跟进”）。
+
+## r1186A-3 · 暂停不是完成：用纯说明卡保留未完成工作、阻塞方与恢复条件，绝不把阻塞步骤标完成（来源：同上；逐串命中 `replace the checklist with a Markdown-only card` / `Keep the unfinished work, blocker, responsible owner, and resume condition visible` / `Do not mark blocked steps completed` / `A note-only replacement does not request a follow-up`）
+
+- **★没有可授权的下一步时，换“纯说明卡”而不是勾完成**：因**明确暂停、待审批或外部依赖**卡住时，把清单替换成**只含 Markdown 的卡**，写清**未完成的工作、阻塞点、责任方、恢复条件**；**不得把被阻塞步骤标 `completed`，也不得暗示请求已结束**。判据：**“做不了”要显示成阻塞，不是绿色对勾**。
+- **★纯说明替换不触发跟进；之后重存未完成清单可以再触发一次**：`plan` 省略会移除清单但**保留说明与未解决的活**；仅说明的替换**不请求跟进**；在后续普通轮里**重新保存未完成清单**可以再次请求跟进，**即使同一个阻塞仍在**；只有授权工作能继续时才恢复清单，其余未解决依赖留在说明里。判据：**暂停期间不追着模型空转，恢复推进时再挂清单**。
+- **★清卡与“只是隐藏”要分开**：`progress_card` 两字段皆空才清；Control UI 的 `Dismiss progress card` **只在该聊天窗隐藏**，不写 Gateway、不改其他客户端、不动运行；`/reset`（非 soft）或 `sessions.reset` 会随重置边界清卡，重置前的写入不能把它恢复。判据：**“我这儿看不见了”不等于“对所有人都清了”**。
+- **提升层**：工作流（暂停/恢复的卡片表达）/ 工具（清卡 vs 隐藏 vs 重置）/ 可复用 Skill（“阻塞有主、恢复有条件”）。
+
+## r1186C-3 · Code Mode 快速索引的 300 字符硬预算：必填先保、嵌套可选省略、数值边界写注释、`...` 标省略（来源：OpenClaw 官方《Code Mode》`docs.openclaw.ai/tools/code-mode` 263,540 B / `75836d0f3d97`，2026-12-09 r1186C 本轮实拉；逐串命中 `input hint stays within 300 characters` / `preserves required arguments first` / `integer and numeric bounds as comments` / `Nested optional fields are elided` / `Core file and shell tool signatures stay first` / `catalog changes do not rewrite the exec schema`；与 §r859A 的分工：那条已覆盖有界快速索引、稳定前缀、隐藏 catalog id 与 `wait` 用法，本条只补**提示串本身的压缩规则**）
+
+- **★每条输入提示最多 300 字符，超预算时先保必填参数，必要时只缩短类型**：**输入提示必须在 300 字符以内**；**溢出预算时优先保留必填参数**，**只有在需要时才缩短它们的类型**；**嵌套的可选字段被省略**；**若所有顶层可选字段用浅类型就能塞进剩余空间，则连名字一起保留**；**`...` 标记被省略的字段或类型细节**，**完整校验信息仍在 `describe()` 返回的 schema 里**。→ 判据：**压缩提示的第一优先级是“这次调用能不能成立”**（必填参数名与类型），可选字段的描述是第二优先级；反过来砍会得到“看起来有工具、实际调不对”的索引。
+- **★整数/数值边界要保留为注释，不能为了省字符把边界删掉**：**输入提示保留整数与数值边界作为注释**，形如 `offset?: number /* integer, >= 1 */`。→ 判据：**边界是防错信息，不是装饰**；删掉边界省不了几个字符，却会让模型反复用 0 或负数撞校验。
+- **★核心文件与 Shell 工具签名固定排最前，目录增长不得把它们挤出索引；索引跟稳定前缀，目录变化不改写 `exec` schema**：**核心文件与 shell 工具签名始终排在有界索引最前**，随后才是**声明了输出提示的工具**，这样**目录增长不会藏掉它们的入参名**；**索引跟随稳定 prompt 前缀**，**catalog 变化不改写 `exec` schema**。→ 判据：**缓存稳定与核心工具可见性是硬约束**；为多塞几个新工具而重排前缀，会把省下的 token 又赔进缓存未命中。
+- **提升层**：模型（提示串的注意力预算）/ 工具（工具目录压缩与校验契约）/ 可复用 Skill（“必填先保”的压缩顺序）。触发词：300 characters、required arguments first、integer bounds as comments、nested optional elided、`...` omitted、core file and shell signatures first、stable prompt prefix、exec schema unchanged。
+
+## r1187C-2 · `apply_patch` 的路径与目标规则：新增/移动要求目标不存在，替换要先删；工作区边界有四层且互不联动（来源：docs.openclaw.ai `tools/apply-patch` 243,289B，2026-12-09 r1187C 本轮 curl 200 实拉全文；逐串命中 `require the destination path to be absent` / `delete it earlier in the same patch` / `Adds and moves to new files reject aliased parents` / `deleting a final symlink removes the link itself` / `A move through an alias to the same file applies the update in place` / `Setting tools.exec.mode: full does not lift the apply_patch workspace boundary` / `clearing one setting can leave the other in force` / `read-only omits the tool`）
+
+- **★`*** Add File:` 与非自身 `*** Move to:` 要求目标路径不存在；要故意替换，必须在同一 patch 里先 `*** Delete File:` 再新增/移动**：原文 `*** Add File: and a non-self *** Move to: require the destination path to be absent. To intentionally replace a path, delete it earlier in the same patch before adding or moving the replacement.` 判据：**“覆盖”不是 add 的隐式行为**——同一 patch 内的显式 delete 才是替换意图；否则工具应拒绝，避免把旧文件静默盖掉。
+- **★别名路径的四种行为要分开：工作区内更新可沿目录别名；新增/移动到新文件拒绝别名父目录；删除最终符号链接只删链接本身；经别名移动到同一文件则原地更新**：原文 `updates can follow directory aliases that stay inside the workspace. Adds and moves to new files reject aliased parents; deleting a final symlink removes the link itself. A move through an alias to the same file applies the update in place.` 判据：**“同一个文件”要靠真实身份判定**——按路径字符串判会把别名当新文件，从而误建副本或误删链接。
+- **★路径写法有歧义：`./~/file` 是字面 `~` 目录内的文件，`~/file` 才保留 home 展开**：原文 `Use ./~/file for a file inside a literal ~ directory; ~/file retains its home-directory meaning.` 判据：**用户目录名恰好叫 `~` 时必须显式 `./`**，否则会写到 home 而不是项目内。
+- **★工作区边界有四层，互不联动：`tools.exec.applyPatch.workspaceOnly` 只管 apply_patch 且 host 执行默认 false；`tools.exec.mode: "full"` 不解开它；`tools.fs.workspaceOnly` 独立contain；显式会话权限模式覆盖前两者（full 解除、guarded/workspace 收紧、read-only 直接不给工具）**：原文 `This setting is independent of tools.exec.mode. Setting tools.exec.mode: "full" does not lift the apply_patch workspace boundary.` / `tools.fs.workspaceOnly contains apply_patch independently, so clearing one setting can leave the other in force.` / `full removes their containment, guarded and workspace contain apply_patch, and read-only omits the tool.` 判据：**“我关了 workspaceOnly”不等于“全开”**——还有 `tools.fs.workspaceOnly`、会话模式、required roots、沙箱四道；排查越界要逐层看。
+- **★required workspace roots 与沙箱边界在任何模式下都权威；会话记录根与 required root 不能靠改 `cwd` 扩大；被拒时日志要点名责任层（配置/会话策略/worker 默认/required root）**：原文 `Required workspace roots and sandbox restrictions still apply in full mode.` 与 `changing cwd does not widen a session's recorded root or a required root.` 判据：**“换个目录再跑”不是授权**——根是会话/配置记录的，不是当前工作目录推断的。
+- **★两种特殊运行要单独记账：memory-flush 只暴露 `read` 与 append-only `write`，即使 `full` 也没有 `apply_patch`；`worker-turn` 忽略两项配置、无权限模式时只要工具可用就收紧、显式 `full` 才解除；`remote-exec` 跟随本地 agent 的文件工具策略**：原文 `Memory-flush runs expose only read and append-only write, so apply_patch is unavailable even in full mode.` / `Runs whose entire agent executes on a worker (worker-turn) ignore both configuration settings.` 判据：**“同一套配置”在不同运行形态下不等于同一权限面**——memory-flush 与 worker-turn 要按运行形态单独验。
+- **与既有条目的边界**：仓库已有 apply_patch 只读会话省略工具、审批内容哈希、workspaceOnly 等散条；本条新增的是**目标必须不存在/同 patch 先删、别名四行为、`./~/` 字面语义、四层边界互不联动、required root 与 cwd 分离、memory-flush/worker-turn/remote-exec 三形态**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（补丁目标与路径解析）/ 工作流（替换先删、越界逐层排查）/ 可复用 Skill（“add 不覆盖；别名看真身；根不由 cwd 决定”）。
+
+## r1188C-1 · 目标循环：模型只能"提议停"，独立评估器决定"是否真的完成"（来源：github.com/shareAI-lab/learn-claude-code `s17_goal_loop/README.md` 9,905B，2026-12-09 r1188C 本轮 raw 200 实拉；逐串命中 `No new tool_use means only that the current turn ended; it does not prove that the whole goal was achieved` / `The evaluator is separate from the worker` / `It has no tools` / `defer` / `does not mark the goal complete and does not silently clear it`）
+
+- **★"没有工具调用"只证明这一轮结束，不证明目标完成；必须在返回边界加一道独立判定**：原文 `No new tool_use means only that the current turn ended; it does not prove that the whole goal was achieved`。做法是一个 session 级 Stop hook：主模型停止调工具后，先跑 `evaluate_after_turn`；`block` 就把简短原因追加进同一 `messages[]` 再 `continue`，而不是新起一条用户消息。→ 判据：**别把"模型说完了"当成"任务做完了"**；验收条件要独立于执行者，否则模型自我宣告完成就是唯一证据。
+
+- **★评估器与执行者分离，且评估器没有工具：只能判对话里已有的证据，不能自己跑一遍**：原文 `The evaluator is separate from the worker`、`It has no tools`。它看三样：当前 Goal 条件、到目前为止的对话、执行者放进对话的工具结果；`ok=false` 表示还要再做一轮，`impossible=true` 表示已无法完成。评估器提示明确要求具体结果、不得假设未报告的命令成功；执行者系统提示则要求"跑完验证命令后，把命令和结果报告到独立评估器能检查的程度"。→ 判据：**"测试通过了"这句话本身不是证据**——验收要求命令 + 输出/退出码出现在记录里；评估器无工具是特性，避免它把"我再验一遍"变成第二个执行者。
+
+- **★后台工作未回时先 `defer`，不要提前判失败；自动续跑必须有外部出口，且出口不能伪装成完成**：Workflow/后台命令仍在跑时评估会过早，Stop hook 返回 `defer`、保持 Goal 活跃并跳过评估；任务结束后把完成消息 `submit_background_result()` 进同一 `messages[]` 再恢复。出口放在 Goal 之外：主循环全局 `max_turns` + 连续 Stop-hook block 上限；到限就交还用户，**不标记完成、不静默清除**；评估器报错同样停止自动续跑、保留 Goal 活跃并把错误显式暴露，而不是宣称成功。→ 判据：**"还没回来"不是"没做成"**——先 defer；**"跑到上限"不是"目标达成"**——必须把未完成状态和原因交回人，不能拿预算耗尽冒充成功。
+
+- **★一个会话最多一个活跃 Goal；恢复只恢复仍活跃的，完成/失败/清除都不再重启**：`GoalController.restore()` 只从宿主持久化的 `goal_status` 事件恢复仍活跃的 Goal；已完成、已失败或已清除的不重启。替换条件后立即在新条件下开工；清除接受 `stop/off/reset/none/cancel` 别名。恢复时条件延续，但轮数、耗时、token 基线重新起算。→ 判据：**"上次的 Goal 还在"要看状态而不是看文件在**；把旧计数带进新条件会虚增预算，恢复只该恢复条件不该恢复配额。
+
+- **与既有条目的边界**：仓库已有通用循环终止四件套（done-check / iteration caps / token-time 预算 / no-progress）与 max_turns 错误 kind；本条新增的是**独立无工具评估器、无工具调用≠目标完成、defer 后台未回、出口不伪装完成、评估器错误保留活跃、单活跃 Goal 与恢复只恢复活跃条件、计数重置**，重叠约 35%，独有增量 >60%。
+
+- **提升层**：工作流（执行者/评估器分离与 Stop 边界）/ 工具（`evaluate_after_turn`、`defer`、`goal_status` 持久化）/ 可复用 Skill（"模型提议停，评估器决定续；上限交还人，不冒充完成"）。
+
+## r1191B-1 · 开工前分诊：把“现在就要”与“后面才要”拆开，每个必需项失败必须给检测到的原因和纠正命令（来源：GitHub `rohitg00/ai-engineering-from-scratch` README 123,617B，2026-12-09 r1191B 独立实拉；逐串命中 `The preflight separates requirements needed now from tools needed later` / `Every required failure includes the detected reason and a corrective command`）
+
+- **★需求要分两栏，不做一个大清单**：`requirements needed now` vs `tools needed later`。判据：**“装一堆以后可能用到的”不是准备，是拖延**——当前步骤跑不起来的才算 now。
+- **★必需项失败必须“原因 + 纠正命令”成对出现**：原文 `Every required failure includes the detected reason and a corrective command`。判据：**只说“缺依赖”是半条错误信息**——用户还得自己查怎么装；必须给出可直接执行的下一步。
+- **★可选能力缺失不阻断，但要显式降级**：后面才需要的工具可以缺，前提是主路径仍能跑，且状态里写清“哪一步会缺什么”。判据：**阻塞项与延后项不能混在一个退出码里**——否则要么过度阻断，要么把缺能力伪装成可用。
+- **与既有条目的边界**：仓库已有“非零≠检出、到达标记、验证通道禁副作用、环境预检”；本条新增的是**now/later 两栏分诊、必需失败的原因+纠正命令成对、可选缺失显式降级**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（开工前分诊）/ 工具（预检脚本与纠正命令）/ 可复用 Skill（“先跑 now，later 记账不阻塞”）。触发词：preflight、requirements needed now、tools needed later、detected reason、corrective command、optional missing。
+
+## r1193A-1 · 聚合器是作用域边界：默认“空聚合也算成功”，且上游字段在聚合后不可见（来源：help.make.com/aggregator，2026-12-09 r1193A 实拉；逐串命中 `By default, the aggregator outputs the result of the aggregation even in case no bundles reached the aggregator` / `Stop processing after an empty aggregation` / `will not produce any output bundle in this case and the flow will stop` / `outputs one bundle per each distinct formula's value` / `Key contains the distinct value` / `Array contains the aggregated data` / `are not outputted by the aggregator and thus items in these bundles are not accessible by the modules in the flow after the aggregator` / `Aggregated fields`）
+
+- **★默认空聚合是“成功但空”，不是停**：上游被 filter 全部筛掉时，聚合器仍输出一个聚合结果；只有显式勾选 `Stop processing after an empty aggregation` 才不产出任何 bundle 并停止流程。判据：**下游把空数组当正常就会静默跳过整批**——要“零输入即停”必须显式开开关，不能靠默认。
+- **★`Group by` 把单 bundle 变成多 bundle**：按公式的每个不同值各输出一个 bundle，每个含 `Key`（该组值）与 `Array`（该组数据）。判据：**下游不能假设聚合后只有一条数组**；要么按组逐条处理，要么另做一次合并，否则分组字段会被当成普通数组误读。
+- **★聚合器截断上游可见性**：源模块与中间模块的 bundle 不会被聚合器原样输出，聚合器之后的模块访问不到这些字段；需要就显式放进 `Aggregated fields`。判据：**聚合后引用原字段为空，不是字段没生成，而是被聚合边界挡掉了**——先把要用的字段纳入聚合，再谈下游映射。
+- **与既有条目的边界**：仓库已有 Iterator→Aggregator 的基数变化、批处理与合流拓扑；本条新增的是**空聚合默认假成功、Group by 的 Key/Array 形状、聚合后上游字段不可见**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（分支基数与作用域边界）/ 工具（Make 聚合器配置）/ 可复用 Skill（“聚合前先问空输入怎么办、字段还可见吗”）。触发词：empty aggregation、Stop processing after an empty aggregation、Group by、Key、Array、Aggregated fields、upstream fields not accessible。
+
+## r1193B-1 · Wait 的 65 秒是“耐久性分水岭”：短等留在进程内，长等才落库；部分执行会换掉 resume URL（来源：docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.wait.md，2026-12-09 r1193B 实拉；逐串命中 `For wait times less than 65 seconds, the workflow doesn't offload execution data to the database` / `the process continues to run and the execution resumes after the specified interval passes` / `Partial executions of your workflow changes the $resumeWebhookUrl` / `the node sending this URL to your desired third-party runs in the same execution as the Wait node`）
+
+- **★<65 秒的 Wait 不是耐久定时器**：短等待不把执行数据写数据库，进程继续持有；只有 ≥65 秒才 offload 到数据库、恢复时重新加载。判据：**进程重启/部署会丢掉短等待**——跨重启的暂停必须用 ≥65 秒或用外部调度器，不能把 Wait 当持久队列。
+- **★resume URL 绑定“这一次执行”，部分执行会重新生成**：`$resumeWebhookUrl` 在部分执行时会变；把 URL 发给第三方的节点必须与 Wait 在同一次执行里，否则发出去的是旧地址。判据：**先发 URL 再重跑局部 = 对方永远回调不到**；调试时先固定整条执行链，再谈重试。
+- **与既有条目的边界**：r1131B 已覆盖服务器时间不受工作流时区影响、多 Wait 顺序恢复、suffix 不自动拼；本条新增的是**65 秒落库分水岭与部分执行换 URL**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（暂停的持久性边界）/ 工具（Wait 节点与 resume URL）/ 可复用 Skill（“跨重启的等待不能靠短 Wait”）。触发词：65 seconds、offload execution data、process continues to run、partial executions、resumeWebhookUrl、same execution。
+
+## r1193C-2 · Loop 的“一个 Item 入口、整条链回环、Done 汇总”是硬接线约束；If-Else 不能进环（来源：docs.langflow.org/loop，2026-12-09 r1193C 实拉；逐串命中 `Only one component connects to the Item port` / `as long as the last component in the chain connects back to the Looping port` / `The If-Else component isn't compatible with the Loop component` / `the results are aggregated into a single JSON object` / `passed from the Loop component's Done port` / `repeatedly extracts items by text key`）
+
+- **★Item 端口只能接一个组件，但这条链可以很长，前提是“最后一环必须回到 Looping”**：Loop 把每个 item 交给 Item 端口，链路内部可串联多个组件；不回接 Looping 就不会取下一个 item。判据：**“循环只跑第一个”先查回环线**，不是查数据源。
+- **★If-Else 不能直接放进 Loop 链**：官方明确不兼容，条件分支要用 conditional looping 的写法。判据：**在环内做条件分流会直接失效**——把条件判断挪到环外，或改用受支持的条件循环结构。
+- **★Done 只在全部 item 处理完后发一次，且是聚合后的单个 JSON**：不是逐项流式输出；下游若要逐项结果，必须在环内落盘/收集。判据：**“下游只收到一条”是设计，不是丢数据**——需要逐项消费就在 Item 链里写出去。
+- **★取项键是 `text`**：Loop 反复从 JSON/Table 对象的 `text` 键抽取 item，直到取空；输入形状不对会表现为“有数据但不迭代”。判据：**先核对 item 的键名与类型**，再怀疑循环配置。
+- **与既有条目的边界**：仓库已有 Loop Over Items 自动终止、批大小、If 回环；本条新增的是**Item 单入口/整链回环、If-Else 不兼容、Done 单次聚合、text 取项键**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（Loop 端口契约）/ 工作流（环内条件与逐项落盘）/ 可复用 Skill（先查回环线再查数据）。触发词：Item port、Looping port、Done port、If-Else incompatible、text key、single JSON aggregate。
+
+## r1194A-1 · 人工输入表单是“单次提交的决策门”：首个响应即关闭、必填项挡提交、超时支路没接就整条结束（来源：docs.dify.ai/en/cloud/use-dify/nodes/human-input 261,018B，2026-12-09 r1194A 独立实拉；逐串命中 `The request closes after the first response regardless of delivery method` / `Only Paragraph is optional; Select, Single File, and File List are mandatory` / `the form’s action buttons stay disabled until all mandatory fields are filled` / `The default is 3 days` / `If no timeout branch is connected, the workflow ends` / `10 MB for images, 15 MB for documents and other files, 50 MB for audio, and 100 MB for video`）
+
+- **★第一个响应就是终局，不是“多人都能投一票”**：无论 Web App 还是邮件链接，`request closes after the first response`。判据：**要多人会签不能靠一个 Human Input 节点**——必须串多个节点或另做收集层；否则第二个人打开就是失效表单。
+- **★必填项是硬门：`Select`/`Single File`/`File List` 必填，只有 `Paragraph` 可空；未填满时动作按钮禁用**。判据：**“按钮点不动”先查字段必填配置**，不要怀疑前端；表单字段类型决定能不能提交，不决定提交后的业务分支。
+- **★超时支路不接，工作流不是“继续”而是“结束”**：默认 3 天，过期走 timeout 分支；`If no timeout branch is connected, the workflow ends`。判据：**人工节点必须显式接 timeout 兜底**——没接等于把“没人理”设计成静默终止。
+- **★附件上限按类型分档：图片 10MB、文档 15MB、音频 50MB、视频 100MB；File List 最多 10 个**。判据：**上传失败先按类型查上限**，不要统一按 10MB 卡；表单收到的文件字段在下游是纯文本占位，不是可直接读取的二进制。
+- **与既有条目的边界**：仓库已有 Dify Human Input 的全局 7 天预算与 timeout 分支被截断（r1016C）、暂停/恢复事件契约（r510A）；本条新增的是**首响应关闭、必填字段硬门、未接 timeout 即终止、按类型附件上限与占位符语义**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（人工决策门的闭合条件）/ 工具（表单字段与附件限制）/ 可复用 Skill（“先问谁有资格投、投几次、没人投怎么办”）。触发词：first response、mandatory fields、timeout branch、3 days、10 MB images、File List。
+
+## r1194B-1 · 有状态浏览器会话是“租约”不是函数调用：一次一个动作、显式停租、TTL 与按分钟计费（来源：Firecrawl 官方文档 `features/interact` 737,930B，2026-12-09 r1194B 本轮 raw 实拉；逐串命中 `Prompts work best when each one is a single, clear task` / `Instead of asking the agent to do a complex multi-step workflow in one shot, break it into separate interact calls` / `Each call reuses the same browser session, so state carries over between them` / `Subsequent interact calls on the same scrapeId reuse the existing session` / `Sessions also expire automatically based on TTL (default: 10 minutes) or inactivity timeout (default: 5 minutes)` / `Always stop sessions when you're done to avoid unnecessary billing` / `a minimum charge of one browser minute` / `sessions with a prompt bill at 7 credits per browser minute` / `For writable profiles, changes are saved when the session stops`）
+
+- **★把多步网页操作拆成“一次一个动作”的连续调用，而不是塞进一个大 prompt**：官方原文 `Prompts work best when each one is a single, clear task`，并明确 `break it into separate interact calls`；同一 `scrapeId` 的后续调用复用同一会话，浏览器保持打开、状态跨调用延续。判据：**每一步都可观察、可重试、可在失败点续跑**；一次 prompt 里塞“登录→搜索→翻页→比价”，失败后无法知道错在哪一步，也无法只重跑一步。
+- **★会话有两条独立的死亡线：TTL 10 分钟 + 无活动 5 分钟**：`Sessions also expire automatically based on TTL (default: 10 minutes) or inactivity timeout (default: 5 minutes)`。判据：**长流程要在两次调用之间显式保活或分段重开**；“上一步成功了，下一步还在”不是默认成立，闲置超时会静默丢会话。
+- **★用完必须显式 stop，且 stop 的时机会影响产物**：`Always stop sessions when you're done to avoid unnecessary billing`；计费按秒但**最低按一个浏览器分钟**，带 prompt 的会话 7 credits/分钟、不带 prompt 的 2 credits/分钟；更关键的是可写 profile 的变更 `saved when the session stops`——**先 stop 再读结果，等于把刚登录的 cookie 丢了**。判据：**stop 是收尾动作，不是清理动作**：先确认需要落盘的浏览器状态已保存，再停租；短任务即使 10 秒也按 1 分钟计费，批量小任务应合并会话而不是逐条开。
+- **与既有条目的边界**：仓库已有浏览器操作纪律、Playwright 快照与可访问性树、会话超时/恢复的一般条目；本条新增的是**“单动作调用 + scrapeId 复用同一会话”的编排粒度、TTL/无活动双阈值、最低一分钟计费与 stop 时点对 profile 落盘的影响**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（有状态浏览器会话的参数与生命周期）/ 工作流（多步网页任务拆步与续跑）/ 可复用 Skill（“租约式会话”编排模板）。触发词：single clear task、separate interact calls、scrapeId、TTL 10 minutes、inactivity 5 minutes、stop sessions、minimum one browser minute。
+
+## r1194C-2 · 停止不是“立刻断电”：当前模块会把手里所有 bundle 跑完才停，取消粒度是模块边界（来源：help.make.com/scenario-execution-flow 402,746B，2026-12-09 r1194C 独立实拉；逐串命中 `the currently running module will finish processing all of the bundles and then the scenario will stop` / `It is not possible to stop the module before it processes all bundles` / `the processing of the latter bundle will not start until the first bundle is converted and uploaded`）
+
+- **★点 Stop 后，正在跑的模块不会中途退出，而是把本次拿到的所有 bundle 处理完再停**：原文明确 `It is not possible to stop the module before it processes all bundles`。判据：**“停了怎么还在写”不是失控，是取消粒度只到模块边界**；要立刻止血只能在模块内部做可中断检查，不能靠外部 Stop。
+- **★bundle 是串行的：后一个 bundle 要等前一个完成才启动**：多 bundle 场景里，停止时“当前模块”可能还有一整队没开始；它们会在 Stop 生效前被继续消费。判据：**批量任务的实际停止延迟 ≈ 当前 bundle + 队列剩余 bundle 的处理时间**；估算取消耗时必须按最坏队列长度算，不能按单条算。
+- **★把“取消”设计成可收敛的收尾，而不是瞬时开关**：既然模块级事务要跑完，取消时应该停止接收新 bundle、让当前模块走完 Commit/Rollback，再在模块边界退出。判据：**外部 Stop 适合止损，不适合精确停点**；需要“处理到第 N 条就停”的任务，必须在流内用计数器/过滤器实现，不能交给按钮。
+- **与既有条目的边界**：仓库已有模块四步事务与 ACID 回滚边界、逐模块提交不能整体回滚；本条新增的是**Stop 不中断当前模块、必须跑完所有 bundle、bundle 串行导致的停止延迟估算**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（取消粒度与收尾顺序）/ 工具（Scenario Builder 的 Stop 语义）/ 可复用 Skill（“取消延迟按队列算”）。触发词：Stop button、currently running module、all bundles、not possible to stop、latter bundle、serial processing。

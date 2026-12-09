@@ -945,3 +945,953 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **`respawn` 保留对话**，适合"停掉后接着干"；`rm` 只从列表移除、不等于删数据（删数据走 `project purge`）。
 - **判据**：长任务拆后台会话时，先约定 id 命名与接管时机，否则多个会话的输出无从归并。
 - **提升层**：工具 + 工作流。触发词：background session、claude agents、attach/logs/respawn/stop/rm、管道输出列 subagents。
+
+## 执行环境隔离 → 中间产物必须走显式句柄，不能假设共享工作区（来源：Pipedream `docs/connect/components/files.md` File Stash，2026-09-27 r198-A 实拉 12,405B）
+- **★每一步执行都在自己的隔离环境里**：上一步写到临时目录的文件，下一步默认**看不见**。跨步骤要传产物，必须把它同步到外部存储并拿到一个**可复用的句柄**，后续步骤显式带上同一个句柄。判据：**"它应该还在那儿"是链式执行最常见的静默失败——不报丢文件，只报结果为空**。
+- **★句柄要复用而不是每步新建**：新建句柄会生成新的存储空间，同链上多步之间就断了关联；正确做法是第一步生成、后续步骤传入同一个值（服务端通常允许用空串 / 布尔真 / "NEW" 触发新建，之后一律回填）。判据：**每步新建句柄 = 每步都在一个新的空目录里找上一步的产物**。
+- **★"要不要句柄"由结构化能力声明决定，不是按名字猜**：组件元数据里带 `stash: required|optional` 这类字段时，`required`=该步必然产出文件、必须给句柄；`optional`=看输入是本地路径还是远端 URL 二选一。名字里含 file/upload/download 之类的**名称启发式只在声明缺失时才用，且要标注为猜测**。判据：**声明是契约，名字是巧合；把巧合当契约会漏掉所有不按套路命名的产物**。
+- **★产出物与访问凭证时效要分开看**：产物本体与它的临时访问链接通常是两套时效（本体可存更久、签名链接短期失效）。判据：**把"链接过期"当成"文件没了"会触发无谓的重跑；把"文件已过期"当成"链接还能刷"会拿到空结果**。
+
+## 拓扑选型：先定连接形状，再谈要不要并行（来源：Activepieces `blog/ai-agent-orchestration` 六种编排模式 + `blog/agent-harness-vs-agent-loop` 对比表，2026-09-27 r198-B 实拉 23,416B / 16,866B）
+- **★六种基础连接形状，按判据选而不是按喜好选**：
+  | 形状 | 判据 | 典型误用 |
+  |---|---|---|
+  | 顺序（pipeline） | 后一步依赖前一步产物、阶段清晰 | 本可并行却排队 |
+  | 并行（fan-out） | 子块互不依赖、要速度 | 有依赖硬拆并行，汇总时对不上账 |
+  | 交接（handoff） | 首步是分拣/分类，不同类别流向不同专能 | 用顺序链路模拟分支，每个分支都白跑一遍无关节点 |
+  | 评审团（group） | 需要多视角 / 有质量门 / 发布前必审 | 草拟与复核用同一视角，评审变成复读 |
+  | 集中路由（centralized） | 下一步取决于上一步结果，需要动态路由 | 编排者自己下场干活，变成瓶颈 |
+  | 分层（hierarchical） | 规模大到一层管不过来，需子编排者 | 层数超过实际需要，沟通成本吃掉并行收益 |
+- **★先问"这一步的序列能不能预先枚举"**：能枚举（路径固定、工具顺序已知）→用确定性骨架（harness），模型只在指定节点做判断；不能枚举（要探索未知页面/非结构化材料）→才放自主循环。**判据：序列化不等于自动化——用自主循环跑一条已知路径，付出的是不可预测的成本与不可复现的结果，换不来任何额外能力。**
+- **★选错的代价是不对称的**：该用骨架却用了循环 → 失败模式是"转圈烧预算且从不收敛"；该用循环却用了骨架 → 失败模式是"遇到没预料到的分支就断"。**宁可直接报错，也不要让它假装跑完。**
+- 与 §委派准入 的分工：那条管"要不要派"；本条管"派出去之后怎么连"。
+
+## 编排模式正式化：Anthropic 五工作流模式 + 汇聚语义 + HITL 门（来源：Anthropic《Building Effective Agents》2024-12 + buildingeffectiveagents.com/patterns + Orloj AgentSystem docs + devops.com durable runtime，2026-11-07 实拉）
+
+> 上节"六连接形状"是拓扑直觉；本节补业界统一的五模式词汇 + 两个本文原先缺的模式（evaluator-optimizer、orchestrator-workers 动态拆解）+ 汇聚/人在环的硬语义。两者互补不重复：六形状选"怎么连"，五模式选"用什么范式、花多少成本"。
+
+- **★先判 workflow vs agent**：工作流=预定义控制流（可枚举、可审计、便宜、可复现）；agent=模型自定控制流（开放式、贵、风险高）。**先上最简单能解决的工作流，量测证明不够再升 agent**；多数任务停在链式/路由即可。
+- **★五模式（成本递增，可组合）**，映射上节形状（不重展开）：
+  | 模式 | 一句话 | 对应/补充 |
+  |---|---|---|
+  | Prompt Chaining 链式 | 固定步骤串，步间可插**质量门**（输出不合格即停链） | ≈顺序 pipeline |
+  | Routing 路由 | 分类器分派到 N 个专能处理（分类器本身是单点故障，要单独测） | ≈交接/集中路由 |
+  | Parallelization 并行 | sectioning（独立子任务并行）+ **voting（同题多次取共识/多数）** | ≈fan-out；补 **voting** |
+  | Orchestrator-Workers 编排-执行 | 中心模型**动态拆**子任务再分派——子任务**不预先确定** | ≈分层；补"**动态拆解**" |
+  | Evaluator-Optimizer 评估-优化 | 生成→批判→修订循环到评估通过或预算耗尽 | **新**：接 `agent-evolution` Reflexion/GEPA |
+  | （第六）Autonomous Agent | 模型自循环，需停止条件 + 沙箱 | =上节"自主循环" |
+- **★成本类必须声明**：链式最便宜；并行线性于 N（延迟=最慢那路，非总和）；orchestrator **最贵**（要 worker 上限 + 每任务预算上限，防过度拆解）；evaluator 成本由**迭代数**主导（要迭代上限）。**组合**：路由→链；orchestrator 包 evaluator；并行嵌任意；多数生产系统 2–3 个模式组合。
+- **★fan-in 汇聚语义必声明（三选）**：`wait_for_all`（等全部）/ `quorum`（达 quorum_count 或 quorum_percent 即触发）/ 单路直通。上游失败时 `on_failure` 三档：`deadletter`（默认，进死信待查）/ `skip`（跳过继续）/ `continue_partial`（带部分结果继续）。条件路由把分支数减少时，**join 期望分支数要自动收缩**，否则永远等不满。
+- **★部分失败用"类型化失败结果"，不抛异常**：抛异常会中断整批（"first exception wins"，其他块白跑）；应每个 worker 返回 typed failure（成功/失败/未覆盖 三态 + 原因），主 Agent 据类型决定降级/重试/标未覆盖。
+- **★HITL 门（人在环）不是边缘情况**：不可逆 / 高影响 / 低置信 → 设 review checkpoint：暂停到 `WaitingApproval`、记录 blocked_on；`allow_request_changes` + `max_review_cycles` 限制反复打回；**HITL 必须带超时升级分支**（批准事件 与 定时器 竞速，超时 escalate；成功路径要 cancel 定时器，否则实例悬挂在 Running）。
+- **判据落点**：① 控制流能预先枚举→工作流（链式/路由/并行），不能→agent 循环；② 编排者保持"编排"角色别自己下场干活（否则成瓶颈）；③ 每类模式声明成本上限（worker 数 / 迭代数 / 预算）。
+- 与本文分工：§拓扑选型管"选形状"，本条管"选范式 + 花多少 + 怎么汇聚 + 什么时候停给人"；§双模型主-副手管"两个档位模型怎么省"，本条 evaluator 与它互补。
+
+## 并行度不是免费的：顺序保证、写冲突与超限语义必须先声明好（来源：Pipedream 官方 `docs/workflows/building-workflows/settings/concurrency-and-throttling`，2026-09-27 r199-A 实拉 10,537B）
+- **★并行会取消顺序保证，而且覆盖是静默的**：文档举的例子是两个事件同时往同一张表写同一行，后写的把先写的盖掉，**不抛任何错**（"one event can overwrite data from another event … and no error will be thrown"）。**判据：只要多个并行块写同一个目标（同一文件 / 同一行 / 同一外部资源），就降级为串行（单 worker）；只有目标集合互不相交时才谈并行。**
+- **★限并发不只是填个数，还要定"超了怎么办"**：待处理事件进队列，队列有**上限**（免费档每工作流 100 条，付费可提到 10,000），满了之后**直接丢弃**，只在事后留下 `Event Queue Full`。→ 委派并行任务前必须写明三件事：**允许的同时执行数 / 超限是排队还是丢弃 / 丢弃时有没有可见信号**。漏写任何一项 = 默认"静默丢"，而主 Agent 拿到的结果看起来只是"少了几条"。
+- **★固定窗口 ≠ 均匀间隔**：节流 `1 次 / 5 秒` 的含义是"任意固定 5 秒窗口内至多一次"，**不是"每次执行相隔 5 秒"**；突发流量下二者实际速率差一个数量级。声明速率要求时必须写清是哪种窗口语义。
+- 把速率上限设为 `0` 是暂停的正确写法：队列停投递但事件保留，比直接关掉触发器少一个"开关状态与业务状态不同步"的坑。
+- 与 §执行环境隔离、§拓扑选型 的分工：那两条管"中间产物要不要落显式句柄""块之间怎么连"；本条管"**连好之后允许几块同时跑、以及跑不上的那块最后去了哪**"。
+- 提升层：工作流。
+
+## 同一次 run 里，自主步骤与确定性步骤必须落在同一条 trace 上（来源：Activepieces《AI Agent Security vs Application Security in 2026》§Auditable logs，2026-09-27 r200-B 实拉 22,167B）
+
+- **★自主决策与固定逻辑跑在同一个 run 里，trace 就不能按类型分家**：原文——因为两类步骤在同一个 run 内执行，安全团队能在 Run Details 里检查整条链，**而不是跨系统去拼碎片记录**。判据：**主代理要能在一处看完"哪个决定是模型做的、哪个是固定逻辑做的、它们怎么串起来"**；只要子代理的轨迹写在另一处，归因就退化成人工拼图。
+- **★委派协议里除了"回报什么结论"，还要写"轨迹写到哪个共同位置、以什么格式能被整条取走"**：同一条 trace 还要支持整条导出（原文导出为 event stream 进 SIEM），否则审计只能看截图。判据：**能逐条取走的轨迹才算证据**，只能在 UI 里翻的不算。
+- **★trace 要能区分"基础设施失败"与"prompt 里的逻辑错误"**：原文按步记录输入输出，用来分辨是基础设施挂了还是 agent 的指令写错了。判据：**子代理回传失败时必须带足够信息让主代理判断"重试有没有用"**——基础设施类重试有效，逻辑类重试只会再错一次。
+- 与 §执行环境隔离（显式句柄）、§拓扑选型 的分工：那两条管"产物放哪""块怎么连"；本条管"**连起来之后整条链的记录在不在一处、能不能整条取走**"。
+- 提升层：工作流 / 可复用 Skill。
+
+## 双模型主-副手编排：强模型规划审查 + 廉价模型执行，各持上下文与缓存（来源：The Batch issue-372「One Agent Works, Another Directs」Devin Fusion / Sakana Fugu 实测，2026-09-27 r232-A 实拉，Cognition 独立评估 + Artificial Analysis Coding Agent Index v1.5）
+
+- **★一个强 lead 管规划与审查，一个廉价 sidekick 干大部分执行活**：lead 负责消解用户请求歧义、写 plan、审 sidekick 的产出；sidekick 读/改/测并回报。两者**各自持有自己的工具与上下文（各自的 prompt cache）**，不是把任务从一个模型顺次交给另一个。判据：**"用两个模型"的省法不是路由切换，是"让贵的只做贵的活（规划/审查/难块），便宜的做重复执行活"**；lead 在 sidekick 卡住时收回任务重派。
+- **★交换的是 brief / 结果 / 反馈，不是整段对话**：lead 给 sidekick 的 task brief 写明约束与成功标准；sidekick 回传结果与问题；彼此不搬对方的全量上下文。判据：**每个 agent 保住自己的上下文与缓存折扣的前提是"只传契约不传历史"**——把全文塞给对方就退化成单 agent 长上下文，缓存红利消失。
+- **★换模型必须在 compaction 边界做，否则省下的钱被重填缓存吃掉**：普通"中途把任务交给另一个模型"会清空缓存，按 frontier 价格重填就把路由省下的钱抵消掉；compaction（agent 总结前文缩小上下文，缓存本就被丢弃）是换模型的零成本时机——轻量分类器在 compaction 时判断是否把 sidekick 的活交回 lead、或把 sidekick 角色升级成更强模型。判据：**模型路由的净收益 = 省下的 token − 重填缓存的成本；换模型必须挑缓存本来就要丢的时机，否则路由是负优化**。
+- **★实证锚点**：Devin Fusion（lead Claude Fable 5.1 + sidekick SWE-2）在 Coding Agent Index v1.5 上匹配 Claude Code 用同模型（62分），但每个任务便宜 **36%**（$7.90 vs $12.40）；Sakana Fugu 走 dispatcher 派单（低成本模型拆任务派给池里最合的模型）是另一种已被验证的形态。判据：**多模型不是噱头——架构对，能在同质量下明显降本；但"哪个模型当 sidekick"要按实测效率选，不是按单 token 单价选**（SWE-2 比更便宜也更聪明的 GPT-5.6 Luna 又快又省）。
+- 与 §拓扑选型（分层 hierarchical）、§同 run 同 trace 的分工：那条管"派出去之后怎么连""记录在一处"；本条补"**连的是两个不同档位的模型、且各自保缓存**"这一具体成本形态，与 `wb-max-token-saver` 的"整体成本四层"互补但本体是委派架构（重叠 <60%）。
+- 提升层：工作流 / 成本。
+
+## 意图路由双轨：模型只解释意图，执行保持确定性（来源：Dify blog intent-based email routing，2026-09-27 r232 并发线手交 / WorkBuddy 实拉核验）
+
+- **★分类场景先问"模型输出直接决定动作吗"——应改成"模型决定类别，路由逻辑决定动作"**：原文 "Interpretation is model-based; execution remains deterministic"——LLM 作为固定节点上的路由分析者，从预定义类别集里选 intent + confidence + structured verification，taxonomy 在流程内固定、模型不能发明新类别。判据：**让模型做"解释/归类"这种它擅长且可逆的判断，把"执行动作"钉死在确定性逻辑里**。
+- **★高置信非敏感自动路由，敏感或低置信进人工审查**：人工审核位提供三种恢复决策（approved / edited / rerouted），不只是"批/不批"。判据：**凡是"模型吐个标签就直接触发业务动作"的设计，都是把不确定性的代价转嫁给下游；双轨把解释与执行解耦，模型只负责它该负责的**。
+- 与 §拓扑选型（集中路由）、§双模型主-副手 的分工：那些管"派出去之后怎么连""两个模型怎么省"；本条管"**单步里，模型的判断权该到哪为止**"——解释归模型，动作归逻辑。
+- 提升层：工作流。
+
+## 让出（yield）交接：传的是"完成所有权"，不是"执行授权"；已完成义务不可再装填；进度文本不是完成证据（来源：docs.openclaw.ai/concepts/subagent-yield-handoff 11,858B + tools/subagents/thread-bound-sessions 6,691B，2026-10-01 r344B 独立 curl 实拉；与 §同 run 同 trace / §双模型主-副手 互补——那两条管"轨迹在一处""两个模型怎么省"，本条管"委派方让出后，谁拥有完成、以谁的授权继续"）
+- **★让出转移的是完成义务与任务谱系，不转移工具/审批/通道/回调权限**：原文 "Yield transfers ownership before closing the old execution"；"**No revived authority** — Neither a stored run ID nor provenance revives a closed execution. The successor … receives **fresh execution authority**. **Adoption preserves task lineage, not old tool, approval, channel, or worker callbacks.**" 判据：**交接面上跑的是"谱系 + 义务"，不是"权限"**；把 run ID 或出处当授权凭据，等于让一次已结束的执行继续签发新动作。
+- **★完成源托管与执行分离，权限上限在发起时刻快照**：注册处把"活的 operator source"与执行分开保留，个体投递与结算用**当时捕获的权限上限**，而不是后来调度清理的异步调用者；"Retained results do not retain usable authority after that release"；取消专用批次保留**原取消调用者的准入**，不用已吊销的目标去授权新回合；混合结果/取消批次要求每个原始 source 仍存活且兼容。判据：**"谁发起的"决定"能用多大权限"，且这个上限在发起那一刻被冻结**——后来的调用者不继承，被吊销的目标不得反向授权。
+- **★一个完成只能有一个 owner，已履行的义务不可再装填**："An existing visible-final receipt for the exact turn and child batch prevents rearming an already fulfilled obligation"；"a repeated callback cannot finalize it again"；迟到的公告失败 "cannot replace the batch's delivery state; **already committed delivery evidence remains valid**"。判据：**完成是幂等的单 owner 义务**——一次迟到报错若能把"已交付"改写成"未交付"，重试链会被反复重新武装。
+- **★进度文本不是完成证据**："**progress text is not proof that a child finished or that its result was delivered**"；"Yield closes the old execution, not the delegated work"；等待确认只解决"没静默"。判据：**进度 / 等待回执 / 子任务已完成且结果已送达 是三件事**，验收只能认第三条。
+- **★确定性批次 + 三档有界投递**：冻结的 run ID 排序、以创建/完成时间与子会话身份打破平局、被取代的子行排除，批次身份含 requester 身份 + 子 ID + 让出代数；投递上限 **3 次尝试 / 3 次歧义重放 / 10 次陈旧延迟**（活动后代不消耗陈旧延迟预算），findings 4,096 字符、单条结果 512、路由通知 1,024；"ambiguous replay reuses its attempt key; it does **not** assert global exactly-once delivery across Gateway restarts"。判据：**批次要确定性可复现（排序 + 平局规则），投递要三档封顶并显式声明"不承诺跨重启全局恰好一次"**——不写这条声明，下游会把重试键当成恰好一次的证明。
+- 与 §拓扑选型 / §并行度 的分工：那两条管"块怎么连""允许几块同时跑"；本条管"**委派方中途离场后，完成归谁、继任者凭什么继续、什么才算真的完成**"。
+- 提升层：工作流 / 安全边界。
+
+- **并发去重：leader 选举 vs 共享队列 claim（失效形态不同）+ 内层超时须短于外层租约 + 状态对分开落盘即失步窗口 + 放弃=状态不推进 + 预检失败整体降级并点名**：本章已下沉 references/knowledge-base.md §r346C。
+
+## 多 agent 的软/硬边界：路由建议不是调度器；默认作用域不共享，共享必须是显式动作（来源：docs.openclaw.ai/concepts/multi-agent.md 30,442B，2026-10-01 r348A 独立 curl 实拉）
+- 原文：①「`delegationMode:"prefer"` — prompt guidance, not a scheduler」；`subagents.allowAgents` 才是硬 spawn 边界。②跨 agent 记忆 builtin 只搜自身语料，共享须显式 `memory.search.extraPaths`；vault 按 `scope:"agent"` 追子目录。③次级 agent OAuth 过期时 read-through 借 main 同 profile 的 **freshest** token，但**不回拷 refresh token**；静态 `api_key/token` 才可按 `copyToAgents` 移植。
+- 判据：① **「建议性路由」不能当硬闸用**：`prefer` 只是给模型的提示，真正可派发的集合由硬边界名单决定；两者混用会出现「配了却没生效」或「以为限制了其实没限制」。② **默认作用域是各搜各的**：跨 agent 记忆与凭据默认不共享，共享必须写成显式路径/显式许可。⇒ 判两个 agent 有没有共享知识，看的是有没有那条显式声明，不是看它们是不是同一个系统。③ **凭据借道是有方向的**：借到的是当前最新访问令牌，refresh material 不回拷 —— 次级 agent 到期后仍须回主 profile 续期，不会自立门户；而静态密钥一旦 `copyToAgents` 就是真复制，传播面与吊销半径差一个数量级。
+- 提升层：工作流/安全边界。触发词：delegationMode prefer 软路由、allowAgents 硬边界、extraPaths 显式共享、凭据 read-through 不回拷 refresh、copyToAgents 静态密钥。
+
+## 子代理的三个预算不可互换；「等不到」不等于「已终止」，取消的作用域还要再分一档（来源：docs.openclaw.ai/tools/subagents/nesting.md 5,380B + operations.md 11,501B，2026-10-01 r348B 独立 curl 实拉；经 llms.txt 210,587B 定位真实路径）
+- 原文：①嵌套深度 `maxSpawnDepth: 2`、`range 1-5`；每 agent 子代数与全局并发各自独立计数；②`Cascade stop` 分「`cascades through its descendant`」与「`cancels children only if the captured`」两档；③`cancellation does not cancel`；`completion is delivered does not move its execution`。
+- 判据：① **深度、每节点子代数、全局并发是三个独立预算，任一耗尽即停止扩张，其余两维仍有余额**。⇒ 排障时不能用「并发还有余量」推断「还能继续下钻」，也不能用「深度够了」推断「并发不会打满」；三个计数器要分别断言。② **取消的作用域本身就是一档配置**：级联停分「只停本支」与「连后代一起停」。⇒ 写停止逻辑时先声明作用域，否则一次取消会越过预期边界（或反过来，以为停了整链其实只停了一支）。③ **等待超时不取消**：`agent.wait` 超时只是观察者放弃等待，被等的子代理仍在运行；同样「完成已投递」不等于「执行已推进」。⇒ 「我以为它死了」是独立于「成功/失败/超时」的第四种解释分支；重启后补完更意味着**不能把「没等到结果」当成「没有副作用」**。
+- 提升层：工作流。触发词：三重预算不可互换、maxSpawnDepth、级联停分档、wait 不取消、完成投递不等于执行推进、重启补完 interrupted-run。
+
+## r350B · 运行期注入（steer）有明确的不可打断边界，且模式决定是否走该路径（来源：docs.openclaw.ai/concepts/queue-steering，2026-10-02 r350B 实拉 235,599B）
+
+- **★注入不打断已在跑的工具调用**：转向只在"LLM 调用之前"这个边界生效；已在执行的工具调用不受影响。判据：**注入点的粒度是"下一次模型调用"，不是"当前这一步"**——期待"立刻生效"的期望本身是错的。
+- **★被运行期拒绝的注入按原顺序留在队列**，不是丢弃；被接受的注入在下一次 LLM 调用前以原消息精确插入；若注入正在等待，**尚未启动的串行尾部会被跳过**。判据：**被拒 ≠ 被丢，接受 ≠ 插队**；同时"跳过尾部"意味着注入会改变后续步骤集合，审计时要记录被跳过的是什么。
+- **★注入边界对内部更新同样适用**（子 agent 完成报告走同一边界）。判据：**外部指令与内部事件共用同一注入通道 → 二者会互相排队**，内部报告堆积会延迟外部转向被看到。
+- **★模式决定是否进入该路径**：steer 模式下正常入站消息走转向路径；followup / collect 模式下正常消息**跳过此路径、等到当前运行结束**；显式 `/steer <message>` 命令另行处理。判据：**同一条消息在不同模式下语义不同**——排查"指令没被理会"先确认当前模式。
+- 提升层：工作流 / 模型。
+
+## r350C · 队列是 lane-aware FIFO：每条 lane 独立并发上限，全局再封一层顶（来源：docs.openclaw.ai/concepts/queue，2026-10-02 r350C 实拉 256,946B）
+
+- **★并发上限分 lane 配置，默认值各不相同**：未配置 lane 默认 1；`main` = `max(8, 可用 CPU 并行度 × 4)`；普通子 agent 队列每个发起会话默认 8；Swarm collector 队列每个 group 默认 32；入站会话再进全局 main lane，由 `agents.defaults.maxConcurrent` 封顶；Swarm collector 子项另有 group 预算 `tools.swarm.maxConcurrent`。判据：**"并发不够"要先定位是哪条 lane 的哪一层顶住了**——子 agent 队列打满和全局顶满是两种处置。
+- **★默认参数是一组而不是一个**：未设置时所有入站通道面统一为 `mode: "steer"` + 内置 500ms debounce（steer/followup/collect 批处理）+ `cap: 20` + `drop: "summarize"`。判据：**队列满时的丢弃策略是"摘要"而不是"拒绝"**——消息不会原样保留，审计时看不到原文。
+- **★可观测性有阈值与"假即时"两处坑**：等待超过约 2 秒才打 notice（短等待完全静默）；typing indicator 在**入队时立即触发**，用户侧看起来已经在跑，实际还在排队。判据：**用户感知的"开始"早于真实开始**，用交互信号推断执行状态会误判。
+- 提升层：工具 / 工作流。
+
+## r353A · 转向可注入性随 turn 类别分裂，批处理保内序不保原子（来源：docs.openclaw.ai `plugins/codex-harness-runtime/queue-and-feedback`，2026-10-02 r353A 实拉）
+
+- **★同一个 steer 在不同 turn 类别下结论相反**："Codex review and manual compaction turns can **reject same-turn steering**" → 此时等当前 run 结束再启动该 prompt；而"Automatic compaction inside a regular turn **keeps steering available**"——输入被缓冲到下一个 model boundary。判据：**能不能插话由当前 turn 的性质决定，不是由队列配置决定**；报"转向没生效"先问这是哪一类 turn。
+- **★批处理合成一次请求但保留内部次序**：安静窗口内 steer-mode 消息按**到达顺序**合成单个 `turn/steer`；内联图与存储附件**保留原图序**、沿用新 turn 的 hydration/大小/文件系统限制。判据：**合并发送不等于合并语义**——顺序被保留，所以顺序依赖型指令仍是安全的。
+- **★失败粒度是"整条"而非"部分"**：附件无法准备、或转向被拒 → "the **complete message** remains queued for a follow-up turn"。判据：**不存在半送达**，要么整条下一轮再来，要么没进；据此不要设计"部分内容先生效"的假设。
+- 提升层：工具 / 工作流。触发词：转向被拒、compaction turn、批处理保序、整条留队。
+
+## r353B · 多输入各自成答不覆盖；同名 steering 在两种 runtime 下能力不同（来源：docs.openclaw.ai `concepts/queue-steering` 12,731B，2026-10-02 r353B 实拉）
+
+- **★每条被转向的输入都有自己的一条应答，按顺序投递**："each steered user input gets its own delivered answer **in order**"，"A later answer does **not** replace a completed answer to an earlier input, even when steering skipped its pending tools."。判据：**转向是"追加一轮"，不是"改写上一轮"**——已完成的答复不会被后来的答复覆盖；据此设计"最后一条为准"的收敛逻辑是错的，必须显式做合并。
+- **★同名 steering 在两种 runtime 下不是一回事**：内置 runtime 在 **tool-launch 边界**与 model boundary 都检查（顺序模式下每次调用启动前查，含异步解析、校验、pre-execution hooks 之后；并行模式下先准备后一次性检查）；native Codex app-server "**does not add per-tool preemption**"——由上游 turn scheduler 在 model boundary 排空待处理输入。判据：**"能不能中途插话"取决于底层 runtime，不是配置项**；换 runtime 后同名能力会静默降级。
+- **★较老的 followup 不会关闭后续输入的转向**："An older followup does not disable steering for later input"，被 runtime 拒绝的消息按原序留队。判据：**拒绝是逐条判定的，不是会话级熔断**——一次被拒不代表后续都被拒。
+- 提升层：工具 / 工作流。触发词：逐条应答、不覆盖、per-tool 抢占、tool-launch 边界、拒绝不熔断。
+
+## r353C · 显式转向失败会降级而不是丢弃；interrupt 是替换语义不是转向（来源：docs.openclaw.ai `tools/steer.md` 3,228B，2026-10-02 r353C 实拉）
+
+- **★注入失败 = 降级为普通提示，不是丢弃**："If the current runtime cannot accept steering, OpenClaw sends the message **as a normal prompt instead of dropping it**"；命令前缀被剥离、内容继续作为普通提示执行。判据：**"转向没生效"有两种结果——排队等下一轮，或已作为新提示起了一轮**；不看清是哪种，就会把一次真实执行误当成"没送达"。
+- **★显式命令与队列模式互不影响**：`/steer`（别名 `/tell`，全站等价）"Works **independently of the session's `/queue` mode**"，总是尝试在当前 run 的下一个支持边界注入；而 `/queue steer` 才是"之后进来的普通消息默认走转向"。判据：**改队列模式不会改变显式命令的行为，反之亦然**——排查"为什么这条被当新提示"要分别看两个开关。
+- **★第四种队列语义是"替换"**：`/queue interrupt` 让**最新消息替换当前 run**，而不是转向它。判据：**interrupt 与 steer 是相反极性**——steer 是追加引导、interrupt 是作废重来；把两者混用会让"当前进度"时有时无。
+- 落地口径：设计引导/打断能力时至少要区分四态 —— steer（追加引导）/ followup·collect（排队等下轮）/ interrupt（替换当前）/ 注入失败降级（起新提示）。
+- 提升层：工具 / 工作流。触发词：/steer、/tell、注入失败降级、独立于队列模式、/queue interrupt。
+
+## r355B · 子代理的工具白名单是「限制」不是「授予」，且为它开的工具会外溢给父；召回失败必须静默降级（来源：docs.openclaw.ai `concepts/active-memory.md` 7,276B + `concepts/active-memory/tuning.md` 4,601B + `concepts/active-memory/memory-tools.md` 5,491B 独立 curl 取 `.md` 原文，2026-10-02 r355B 实拉）
+
+- **★`toolsAllow` 是上限不是授权**：原文 "`toolsAllow` is a **limit, not a permission grant**. Before starting recall, Active Memory filters these names through the **parent agent's finalized tool policy**"；插件注册的工具可能落在父所选 profile 排除的范围内。判据：**子代理能力 = min(自身声明, 父最终策略)**，两处都要过；只在一处声明"我允许"不产生任何权限。
+- **★给子代理开的工具会同时给父 agent**："Use explicit `tools.alsoAllow` entries to extend a restrictive profile… These grants **also give the parent agent access** to the named tools; they are **not recall-only permissions**"。判据：**不存在"仅子代理可见"的工具授予**——凡是"为了让它能干活而开的口子"，父一起拿到；想要收窄父，就不能靠给子开白名单来实现。
+- **★父一轮的工具权限到期后，子代理的召回不得继续**："recall cannot continue after the parent turn's **tool authority expires**"。判据：**子代理的权限有继承来的时限**，不是"发起即永久"；长任务要显式声明权限窗口，不能假设活还没干完权限就还在。
+- **★部分可用就降级继续，全不可用则跳过且不报错**："If only some configured tools are allowed, recall can still run with that **smaller set**"；"If none of the configured tools are available, or the sub-agent run fails, active memory **skips recall for that turn and the main reply continues without memory context**"。判据：**检索/记忆类子代理必须设计成可降级依赖**——它失败时主流程要继续，而不是把主回复拖挂。
+- **★"有没有召回"要按结构化字段判，不能按输出是否为空判**："non-empty model-visible tool output counts as recall evidence **unless structured result fields explicitly report an empty result or failure**"。判据：**判定"没找到"的权威源是结构化结果字段，不是文本长度**——模型侧看到非空就当证据，会系统性地把"没找到"误判成"找到了"。
+- 提升层：工具 / 工作流。触发词：toolsAllow 是限制、子代理工具外溢、父轮权限到期、召回降级、结构化字段判空、跳过召回。
+
+## r485A · 技能可见性的隔离粒度是「步」不是「代理」；身份比对用 URI 不用字符串；推理前必需环境技能是硬门（来源：api.github.com/repos/openai/codex/releases 2,676,719B，2026-10-10 r485A 一手 curl 实拉逐串命中 `scoped to each step` / `PathUri` / `Enforce required environment skills` / `#50050` / `#51482` / `#51157`）
+
+- **★技能清单快照要分步，分步不足会让前一步装载的技能泄漏进后续步**：#50050「Keep plugin and skill snapshots **scoped to each step**」。判据：**委派的最小隔离单位是「步」不是「代理」**——同一子代理连续跑多步时，若技能清单只在代理级快照一次，第一步装载的技能会持续可见到后续步；与 r481-Q-C「每子代理一套装载器」互补：那条防**跨代理**串味，本条防**跨步**串味。委派任务若分多步，必须为每步显式声明技能面。
+- **★技能身份用 URI 类型比对，不用字符串路径**：#51482「Use `PathUri` for skill identity and path matching」。判据：**跨挂载点 / junction / 符号链接环境下，字符串路径比对会误命中**——同一技能经不同挂载路径出现时字符串不等、不同技能经软链收敛时字符串相等；身份判定必须走规范化 URI，路径只作展示。
+- **★「必需环境技能是否就位」是推理前的硬前置门，缺失即不发推理**：#51157「Enforce required environment skills **before model inference**」。判据：**环境类技能不是"装了更好"，而是"没装不许发请求"**——把它放在推理后校验等于把门禁降级成事后告警；委派前须先枚举必需环境技能并逐项确认，缺失即终止而非降级继续。
+- 提升层：工具 / 工作流。触发词：步级快照、每步技能面、跨步泄漏、PathUri、技能身份 URI、路径比对误命中、必需环境技能、推理前硬门、委派隔离粒度。
+
+## 「上限(limit)」与「预留(reserved)」是两类不同对象：只设上限会在拥塞时饥饿，只设预留会失控，委派时两个值都要声明（来源：www.activepieces.com/docs/llms.txt 36,855B，2026-10-10 一手 curl 逐串命中 `[Reserved Resources](...reserved-resources.md): Every flow gets its own guaranteed CPU and memory slice. No flow can starve or crash another.`；同页 environment-variables.md 25,763B 逐串命中 `AP_WORKER_CONCURRENCY` / `AP_DEFAULT_CONCURRENT_JOBS_LIMIT`；r486B 落地）
+- **实证**：Activepieces 同时存在两类约束——**上限面**（worker 级 `AP_WORKER_CONCURRENCY`=5、项目级 `AP_DEFAULT_CONCURRENT_JOBS_LIMIT`=5、执行超时 `AP_FLOW_TIMEOUT_SECONDS`=600）与**预留面**（Reserved Resources：原文「**Every flow gets its own guaranteed CPU and memory slice. No flow can starve or crash another.**」），另有 Worker Groups 作分组隔离、Durable Execution/Waitpoints/Crash Recovery 作恢复面。
+- **判据**：① **上限管"最多用多少"，预留管"至少有多少"**：两者是守恒律的两半——只给上限，共享池拥塞时后来的任务会饥饿（能跑但抢不到资源，表现为超时而不是报错）；只给预留，总量会被 N×配额撑爆。委派子代理时只写 `max_concurrency` 等于只声明了一半契约。② **饥饿的故障形态是超时不是拒绝**：资源共享导致的性能下降不会被判为错误 ⇒ 排障"子任务莫名变慢/超时"时，先问"它是被限流了还是被饿着了"，两者处置相反（限流要退避，饥饿要加预留）。③ **预留的价值是故障隔离而非性能**：原文把收益写成"No flow can starve or crash another" ⇒ 预留的正当性是**防止一个流拖垮另一个**，不是"跑得更快"；用性能理由申请预留会在评审时被否。④ **分组（Worker Groups）是第三类手段**：当预留粒度太细、上限粒度太粗时，用分组把争用面切小 ⇒ 隔离手段的顺序应是 分组 → 预留 → 上限，而不是一上来就调并发数。⑤ **恢复面要独立于配额面**：Durable Execution/Waitpoints/Crash Recovery 与配额并列 ⇒ 有恢复机制不等于可以不设配额，反之亦然。
+- **与既有能力分工**：r442A「自动更新放行粒度=类别×子集×三档」管**升级放行**；本条管**并发与资源的两类约束**；与 wb-ponytail r286「并发限额状态机（FIFO/重启续排/1-3-5 分档）」互补——那条讲上限面被突破后怎么排队，本条讲为什么还必须有预留面。
+- 提升层：工作流（资源契约）/ 工具（委派参数）。触发词：Reserved Resources、Every flow gets its own guaranteed slice、No flow can starve、上限与预留两类对象、饥饿表现为超时、Worker Groups 分组隔离、AP_WORKER_CONCURRENCY、AP_DEFAULT_CONCURRENT_JOBS_LIMIT。
+
+## 「外部响应者是竞态不是队列」：一条审批请求只有一个合法赢家，首个响应即关闭，迟到者被丢弃且必须留痕；寿命到期走超时分支而不是报错（来源：docs.dify.ai/en/cloud/use-dify/nodes/human-input.md 9,288B，2026-10-10 一手 curl 逐串命中 `The request closes after the first response regardless of delivery method` / `The default is 3 days` / `the timeout branch from the node`×2；r488B 落地）
+- **实证**：Dify Human Input 节点原文——「**The request closes after the first response regardless of delivery method**」（无论从哪个投递渠道回来，第一个响应就关闭请求）、过期默认「**The default is 3 days**」、过期后走「**the timeout branch from the node**」而非抛错。
+- **判据**：① **先到先得是默认语义，必须显式声明而不是隐含**：同一请求发给 N 个响应者时，平台语义是"第一个赢、其余作废" ⇒ 委派审批/外部确认时必须写明关闭语义，否则发起方会以为还要等齐所有人，响应者会以为自己的提交仍然有效。② **迟到响应被丢弃 ≠ 无事件发生**：关闭后的响应不会报错、也不会生效 ⇒ 处置上必须**留痕**（记录"已收到但已关闭"），静默丢弃会让响应者以为操作成功、让审计看不到争议。③ **寿命到期是一条正常分支不是异常**：过期走 `timeout branch` ⇒ 委派任务的到期处置要设计成一条可走的路径（降级/升级/取消），不能让超时变成无人接管的悬空态。④ **与"暂停不续命""重试期间不进终态"分工**：那两条管**单个任务的续命与终态时机**，本条管**多个响应者之间的竞争与请求寿命终点的形态** —— 竞态下"谁算数"要先于"什么时候结束"定义。⑤ **默认 3 天是可配置项而非平台常量**：寿命窗口必须按任务性质重设 ⇒ 沿用默认值等于把业务 SLA 交给平台默认值决定。
+- **与既有能力分工**：r486B sd 1.19.0「预留与上限两类对象」管**资源怎么分**；本条管**多个外部参与者之间谁的答案算数**。
+- 提升层：工作流（委派协议）/ 工具（外部确认接口）。触发词：closes after the first response、先到先得关闭语义、迟到响应丢弃须留痕、default is 3 days、timeout branch、寿命到期是分支不是异常、多响应者竞态。
+
+## 上限与节流数字必须带宿主版本号；超限行为分 reject / ignore / 静默降级三态，排查路径完全不同（来源：api.github.com/repos/anthropics/claude-code/contents/CHANGELOG.md 987,162B，2026-10-11 r511B 一手 curl 200 实拉 + `Accept: application/vnd.github.raw+json`；逐串命中并定位到版本头）
+- **实证**：同一份 CHANGELOG 五条逐串命中——①`2.1.295`「Changed subagents to **preload at most 32 skills** from the `skills` field, each once; a subagent with the Skill tool can still invoke the rest」；②`2.1.292`「Changed agent names to allow at most **256 characters**: a longer one is **rejected**, and a skill's or a plugin file's `name` longer than that is **ignored**」；③`2.1.293`「Changed claude.ai skill syncing to check for changes **about every 40 minutes, instead of every 10**, while no session is in use」；④`2.1.295`「Fixed a skill's `allowed-tools` and `effort` being **dropped** when the Skill tool finished before the response stream ended」；⑤`2.1.295`「Fixed **forked skills** invoked from Workflow subagents delivering their results to the **main conversation** instead of the invoking agent」。
+- **判据**：① **引用任何技能/代理数量上限或同步窗口的数字，必须连同宿主版本号一起记**——同一条同步链的节流窗口在两个相邻版本间从 10 分钟改到 40 分钟（4 倍），旧数字会静默失效；CHANGELOG 是这类数字的唯一权威源，文档正文常滞后。② **超限不是一种行为，要分三态**：`rejected`（显式报错）/ `ignored`（静默丢身份，表现为"名字不生效"却无错误）/ **静默降级**（权限位丢失，表现为"工具被拒"而非"配置不对"）；三态的根因查找路径完全不同，按"超限=报错"的直觉查会漏掉后两种。③ **委派前要独立验证结果归属**：fork 出来的上下文，其结果可能回到主会话而不是调用方 ⇒ 不能假定"谁调用谁收结果"。
+- 提升层：工具 / 工作流（委派与宿主约束）。触发词：preload at most 32 skills、256 characters ignored、every 40 minutes instead of every 10、allowed-tools dropped、forked skills 结果回主会话。
+
+## 什么时候升级给强模型不能靠执行者自评：把「咨询」建成带价签的顺序资源分配决策，在工作流接触点上逐点裁决（来源：arxiv.org/abs/2610.13870v1《Ask Your Advisor: Learning When to Consult Stronger Models in Agentic Systems》，2026-10-13 r550A 一手 curl 200 逐串命中 `the executor decides when to seek advice, making escalation depend on self-assessment, although current language models struggle to detect where their own reasoning fails` / `The need for stronger reasoning emerges during execution and varies across workflow phases` / `formulates consultation as a sequential resource-allocation problem` / `At workflow contact points, ARIA maps execution evidence to a compact state abstraction and selects SILENT or CONSULT, with action values learned by Monte Carlo control from cost-penalized outcomes` / `ARIA recovers 44-81% of the executor-advisor success gap at less than half the advisor model's cost` / `a single consultation-price parameter governing the success-cost trade-off without retraining either underlying model` / `including routing and cascading methods, fixed and prompted consultation, and random placement at matched advice volume`；r550A 落地）
+
+- **实证**：SWE-bench Verified、Terminal-Bench 2.1、tau2-bench 上，ARIA 补回执行者-顾问成功率差的 44% 到 81%，成本不到顾问模型的一半；在**匹配的咨询量**下，优于 routing / cascading / 固定咨询 / prompted 咨询 / 随机投放共十个对照条件，取得观察到的最佳成功-成本权衡。
+- **判据**：① **升级依据是执行期浮现的需求，不是开工时的静态分档**：`The need for stronger reasoning emerges during execution and varies across workflow phases`，只在派工那一刻打难度标签，会漏掉中途才显形的难点。② **不能把升级开关挂在执行者自评上**：当前语言模型难以检测自己推理在哪里失败，让 executor 自己喊「我不会」恰恰会在最该升级的地方沉默；改由元控制器读**执行证据**裁决，它是自评的替代品而不是回音。③ **决策粒度是 workflow contact points 而不是每次调用**：在每个裁决点把执行证据映射到紧凑状态抽象，输出 SILENT / CONSULT 二值，策略形态是一张可检视的策略表，而不是散落在提示里的几句「搞不定就问」。④ **成本要进目标函数，不能事后加限流器**：动作值由 Monte Carlo control 从「成功 − 咨询成本」的结果学出，只优化成功率的策略会把预算花光再被人为限流砍掉。⑤ **权衡的可调性靠单一价格参数**：`a single consultation-price parameter governing the success-cost trade-off without retraining either underlying model`，换模型或改预算只需改这一个数；把权衡硬编码进策略的做法没有这个性质。⑥ **效果是「弥补差距」不是「追平天花板」**：汇报这类收益必须带上「在匹配的咨询预算下」这一前提，否则是拿不同成本在比较；同理要声明收的是 success gap 的百分比，不是强模型的绝对分。
+- 提升层：工作流（多模型编排的升级策略）/ 工具（成本-质量权衡参数化）。触发词：when to consult stronger model、executor-advisor、workflow contact points、SILENT or CONSULT、cost-penalized Monte Carlo control、consultation price、recover success gap。
+- 与 §双模型主-副手（静态分工 + compaction 边界换模型才省钱）互补：那条管「两个模型怎么分工、在哪换才不丢缓存」，本条管「分工边界内何时真的值得问一次，以及这个『何时』如何可调」。与 rules/03 难度静态分档亦互补：静态档位是零成本先验，接触点策略是在先验之上的运行时修正，二者不是替代关系。
+
+## 可执行状态机：`skills/_tools/dag_scheduler.py`（规则层的执行器补齐，2026-10-13）
+
+上面所有条目都是**规则层**（判据、禁忌、语义）；要真正跑多任务 DAG，靠它们不够，需要一个可执行的状态机底座。`skills/_tools/dag_scheduler.py`（零第三方依赖）是唯一的落地实现，纯状态机、**不自己起 Agent**，只产出「谁该跑、谁可并行、跑完能不能解锁」，执行仍交给 Agent 工具。
+
+- **不变式**：同状态 + 同事件 → 同下一状态。LLM 的不确定放提示层，状态机的不确定放文件层。
+- **门禁**：`done` 必须带非空 evidence，空证据直接拒收（落地「未取得执行证据不得标成功」）。
+- **并行**：`plan` 输出就绪分层，同层任务标 `run_in_background: true`；模型档位建议复用 `model_router.py`，不另造路由。
+- **失败语义**：`fail` 必记原因；超过 `max_attempts` → `needs_human` 转人工，不静默重试。
+- **放弃语义**：`reset-running` 退回 ready 且**不消耗重试次数**（放弃 ≠ 失败，否则重跑链被污染）。
+- **恢复**：`verify <task> <外部命令>` 在重启后核对真实执行状态，防重复执行有副作用的操作。
+- **原子性**：状态 + 证据同一次 `os.replace` 提交（落地 r346C「必须一致的状态对分开落盘即失步窗口」）。
+
+用法：`init` 建 DAG → `plan` 取就绪队列 → `claim` 领取 → `done/fail` 回报 → `status` 全局视图 → `verify` 恢复核对。
+
+## 委派契约要给「非终态」留位置：把子任务当成同步调用等待终态，会让「正在等人审批」表现为永久挂起而非报错；中间态的识别与它的出口（SSE 转发/UI）必须一起接线（来源：FlowiseAI/Flowise#6659，2026-10-13 r553B，全文见 references/knowledge-base.md）。触发词：子任务返回 action、等待终态不放中间态、SSE 未转发父 UI、挂起不是报错、委派契约非终态。
+
+## 投递回执不证明消费：恢复信号打到「已终态或即将重试」的接收方照样返 2xx，消费唯一判据是被消费方写的正向标记，且标记 TTL 必须覆盖整个重试窗（来源：api.github.com/repos/activepieces/activepieces/issues/15644，2026-10-13 r554A 一手 gh api 200 实拉 10,833B 正文逐串命中）
+
+- **实证**：子流 Return Response 把任意 2xx 当已送达；而父 run 已终态时 resume 路由仍回 200 ⇒ 静默丢包。原文实测**不能用 run 终态反推 waitpoint 是否消费**——retry 首退避仅 **1s**，短父流窗口内已 SUCCEEDED。终局方案：消费时写正向标记 `waitpoint_consumed:<id>`，TTL 取 **1h** 覆盖 `retries:10` + 指数封顶 30s 的 **4–5 分钟**窗；`expired = stale && !marker`；**waitpoint 行仍 PENDING 时仲裁优先于孤儿 marker**。
+- **判据**：
+  1. **ACK 是投递方的状态，不是被投方的**：接收方已终态/正在重试时回 200 一样成立 ⇒ 「回调返回 200」只能证明请求到了，不能证明被处理。把 ACK 当消费证据，等于把「送达」当「完成」。
+  2. **消费证据只能由被消费方写**：正向标记（marker）是唯一判据，因为它与消费动作在同一处发生。
+  3. **TTL 必须按对端退避参数重算，而不是按直觉取**：本例 retries:10 指数封顶 30s ⇒ 实际窗 4–5 分钟，1h 是留余量；跨平台照抄 1h 属未经重算的移植。
+  4. **「过期」的定义是 `stale && !marker`，不是反推上游终态**：首退避 1s 会让短父流在消费前就 SUCCEEDED ⇒ 终态反推必假阳。
+  5. **孤儿标记要由等待行状态仲裁**：行仍 PENDING 则忽略 marker，否则清理线程会把未消费的等待行判死。
+  6. **与 §委派契约要给非终态留位置分工**：那条管契约里给「正在等人」建模，本条管**怎么确证回调真被吃掉了**；与 r396B（消费方返回码决定审计转发成败）方向相反互补。
+- 提升层：工作流（委派/回调契约的验证归属）。触发词：投递回执不证消费、waitpoint_consumed、stale && !marker、TTL 覆盖重试窗、首退避 1s、终态反推假阳、PENDING 仲裁优先、送达不等于完成。
+
+## r655 下沉条目（C：33：子代理的能力面快照在启动时刻取：派前须等能力面就绪或声明迟到能力不纳入）（原文均在 references/knowledge-base.md）
+
+## r690B 下沉条目（1 点，KB-only：评审类委派三道前置——输入预检在父进程做、简报禁递归扇出、换会话评审、先提交再评三点 diff）（原文均在 references/knowledge-base.md）
+
+## r691B 下沉条目（1 点，KB-only：并行实现委派三坑——worktree 只推迟冲突（共享文件须串行或先定死命名）、worktree 只含已跟踪物（夹具测试假绿）、子代理不继承上游流程指令）（原文在 references/knowledge-base.md）
+
+## r692A 下沉条目（1 点，KB-only：评审委派两个泄漏——子代理不禁止自调用会递归扇出、评审不收敛按引用处理即停）（原文在 references/knowledge-base.md）
+
+## r693B 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）
+
+## r693C 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）
+
+## r698C 下沉条目（1 点，KB-only：agent brief 耐久优先——不写路径行号，写接口/行为契约/可独立验证的验收/显式范围）（原文在 references/knowledge-base.md）
+
+## r699B 下沉条目（1 点，KB-only：扇出只产候选不打分——分片≤8/并发≤4/每片≤8轮/递归关，叶子代理能力封闭，收工出覆盖率回执）（原文在 references/knowledge-base.md）
+
+## r701A 下沉条目（1 点，KB-only：每任务 5 轮上限；1–3 轮回原实现者、4–5 轮换人升模型；交测试+命令+输出三件才复审；复审只审 fix diff；Minor 只记账；控制者不自修）（原文在 references/knowledge-base.md）
+
+## r704B 下沉条目（1 点，KB-only：外发审批契约＝草稿哈希 + epoch 键控决策 + 交付 claim/receipt 账本，防"陈旧审批放行改写稿"与"重复发送"；账本复用已确认事实少重复问询）（原文在 references/knowledge-base.md）
+
+## r707B 下沉条目（1 点，KB-only：并行派发＝一个独立问题域一个 agent（3+ 不同根因失败/多子系统/无共享状态），子 agent 不继承会话上下文只拿构造好的上下文，有共享状态或顺序依赖改串行，写入型并行先隔离）（原文在 references/knowledge-base.md）
+
+## r712A 下沉条目（1 点，KB-only：看板式交接＝任务态每轮重写/archive 只追加逐字折叠/分层读命中即停/写超时先回读/board 为隔离单位）（原文在 references/knowledge-base.md）
+
+## r712B 下沉条目（1 点，KB-only：并行五模式＝研究+实现回灌/多文件/测试 watcher+修复者/跨 harness/三视角评审；只并行互不依赖、合并前复审、worktree 隔离、pane ≤5–6）（原文在 references/knowledge-base.md）
+
+## r715A-1 · 「diff 无法验证项」必须由编排者自己裁决（来源：`obra/superpowers`·`skills/subagent-driven-development/references/cannot-verify.md` 513B，2026-11-08 实拉）
+
+- 评审者可能返回 **`⚠️ Cannot verify from diff`**：要求落在**未改动的代码**里，或**跨任务**才成立。这类项**不阻断其余评审结论**，但**不许带着它把任务标完成**。
+- 必须由**编排者**逐条解决——因为只有编排者手里有计划与跨任务上下文，评审者看不到。
+- 确认是真缺口 ⇒ **按"规格评审失败"处理**，与其它发现一起进修复环；确认不是缺口 ⇒ 在台账写明"为什么成立"，不留空结论。
+- 判据：**"无法验证"不是"通过"，也不等于"失败"，它是一个待裁决项**——裁决人是有上下文的那个，不是看得最少的那一个。
+- 与 §质检-回退函数 分工：那条管"结果差就重试"，本条管"**结果无法判定时谁来判、按什么判**"。
+- 触发词：cannot verify from diff、无法从 diff 验证、跨任务需求、未改动代码、待裁决项
+
+## r715A-2 · 同形小活批一次下发，不同形才逐个派（来源：同上 `references/batching.md` 583B）
+
+- 计划里出现**若干个同形、互不依赖的小改动**（同一处一行修、同一常量、同一字段在多个文件重复加）⇒ **不要一任务派一个子代理**：把**所有文件与各自改法写进一份 dispatch brief**，整批发给**一个**子代理，**按一个单元评审它的 diff**。
+- 保留"一任务一派"的只有三类：需要**独立判断**、需要**自己的测试**、需要**独立评审面**。
+- 判据：**派发粒度按"评审面"分，不按"任务条数"分**——同一评审面拆成 5 派，只会换来 5 次重复读同一片 diff。
+- 与 r353A 的"批处理保内序"分工：那条管消息队列合并语义，本条管**子任务派发粒度**。
+- 反模式：把 12 个单行常量改动派成 12 个子代理；把需要独立测试的新模块塞进同形批次。
+- 触发词：same-shape、同形小活、一次下发、dispatch brief、评审面、批与派
+
+## r720B · 子代理的权限天花板是结构性的：硬 deny 层 · 委派工具是 operator 授权 · 策略不追溯 · 续跑沿用捕获策略（来源：docs.openclaw.ai `tools/subagents/tool-policy` 245,599B / sha256 cae5c19e834c + `tools/subagents` 255,888B / b21d8734a7ad，2026-11-10 r720B 本轮重新实拉；逐串命中 `Hidden sub-agents always lose` / `ordinary allow / alsoAllow entries cannot override it` / `delegateToolsTo is an operator-owned permission, not a sessions_spawn argument` / `Existing children keep their recorded policy` / `keeps the requester policy captured at spawn`）
+
+- **隐藏子代理有一层不可覆盖的硬 deny**：`Hidden sub-agents always lose gateway, agents_list, session_status, progress_card, cron, message, sessions_send, and the conversations_* tools regardless of depth or role`，且这层从持久化的子会话信封每轮重建，`ordinary allow / alsoAllow entries cannot override it`。到配置的 depth cap 再收走 `subagents` / `sessions_list` / `sessions_history` / `sessions_spawn`，通信只剩 announce 链。判据：**派生出去的执行者不该握有系统级、交付级与再派生工具**——这是结构性天花板，不是你写 allow 就能开的。
+- **"把工具委派给 coding agent"是 operator 级授权，不是 spawn 参数**：`delegateToolsTo` 必须点名已配置的具体目标 agent，不能替代 `allowAgents`、不能指向任意目标；它只放宽**发起方自己**的 `tools.deny` 层，全局/provider/sender/会话/沙箱/继承限制照旧，重复的 deny 仍然 deny。判据：**委派授权只在"谁允许谁"这一层生效，不穿透其他闸门**；无法安全投影的授权应在创建前失败，而不是起一个跑不动的子代理。
+- **策略修正不追溯已存在的子代理**：`Existing children keep their recorded policy`——改完配置要新建 child 才生效。判据：**发现子代理权限不合适，别指望热修**；先把该 child 结束，再按新策略重开。
+- **续跑沿用 spawn 时捕获的 requester 策略**：`sessions_yield` 后的 continuation `keeps the requester policy captured at spawn`，且要求同 batch 每个 child 都携带同一份已核验策略；冲突或缺失就退回普通受限策略。handoff **不授予额外工具、也不推断发送者身份**，执行时仍走当前工具限制与实时吊销检查。判据：**恢复上下文不等于恢复权限**——续跑是"同一批同一策略"的重放，不是提权机会。
+
+- **提升层**：工具（子代理工具面）/ 工作流（策略变更与重开）/ 可复用 Skill（委派授权边界）。
+
+## r725C · 子代理的五条协调纪律：announce 逐级上传 · 等完成事件不轮询 · 完成投递不是再发公告 · 迟到结果要复核 · 认证按 agentId 解析（来源：docs.openclaw.ai `tools/subagents/nesting` 251,787B / sha256 1adc97851a50 + `tools/subagents/announce` 263,476B / b55355033d0e + `concepts/subagent-yield-handoff` 275,088B / 638f9cc26511，2026-11-14 r725C 本轮实拉；逐串命中 `Results flow back one level at a time` / `instead of building poll loops` / `does not ask the child to generate a separate announcement` / `review it and continue any unfinished work` / `resolved by agent id , not by session type`）
+
+- **结果逐级上传，每层只看直接子**：后代完成后向**直接父**宣布，父先把自己所有子综合完再向上宣布，主代理收到最终 announce 才交付用户；`Each level only sees announces from its direct children`。默认递归到**深度 5 且深度 5 是叶子**（0 = main、1 = `subagent:<uuid>`、2–4 = flat key with lineage），orchestrator 才有 `sessions_spawn` / `subagents` / `sessions_list` / `sessions_history`，叶子没有递归工具。判据：**别设计"孙辈直连主代理"的汇报路径**——它不存在；要汇总结论就在父层做，或把 `maxSpawnDepth` 降到 1 直接产叶子。
+- **等完成靠事件，不要围着列表建轮询**：原文 `start child work once and wait for completion events instead of building poll loops around sessions_list, sessions_history, /subagents list, or exec sleep commands`。已结束子会话只保留**短期可见窗口**，陈旧的 store-only 子链接过了新鲜度窗口就被忽略——这是为了不让旧的 `spawnedBy` / `parentSessionKey` 元数据在重启后把**幽灵子代理**复活。判据：**列表是用来"看活的"，不是用来"等完成"的**；轮询既费 token 又会把已结束的当成还在跑。
+- **完成投递不等于让子代理再写一条公告**：完成时子结果直接交给 requester，`delivery does not ask the child to generate a separate announcement`；`expectsCompletionMessage: false` 的运行跳过投递并记为 not required。子代理必须给出**有意义的结果或具体 blocker**——精确的 `NO_REPLY` 或空输出**不能结算**缺失结果，会触发 missing-answer recovery；多个结果一起收时，保留但无可见结果的按 `(no output)` 交回。判据：**"安静"不是"完成"**；把 NO_REPLY 当交付，等于把没干的活记成干完了。
+- **迟到的完成事件要复核，但不要重复已交付的更新**：若子完成事件在你已经发出最终答案之后才到，原文要求 `review it and continue any unfinished work`，同时 `Avoid repeating an already delivered update`。去重靠**记录的完成事实与源消息投递事实**，不靠 silent token；父的复核回合可以 `NO_REPLY` 收尾——这只结算"父已复核"，子任务本身仍欠结果。判据：**交付后再到的结果算"补做"，不算"重发"**。
+- **认证按 agentId 解析，不按会话类型**：子会话 key 是 `agent:<agentId>:subagent:<uuid>`，本地 auth overlay 从该 agent 的 `agentDir` 加载，共享 profiles 作为**回退合并**、冲突时 agent profile 覆盖；合并是**加性**的，`There is no setting that isolates an agent's auth from the shared profiles`，且**子不继承父已选的账号**。记忆归属同理：`spawnedBy` / `spawnedBySessionId` / `parentSessionLifecycleRevision` / `spawnedBySenderIsOwner` 是**宿主写的事实、不是工具参数**，owner 标志绝不从子代理的合成启动权限推断，缺失或 false 不授予 owner 访问。判据：**"换了会话类型"不等于"换了身份"**；身份看 agentId 与宿主记录，别信调用方自报。
+
+- **提升层**：工作流（逐级汇总与迟到结果处置）/ 工具（完成投递与去重语义）/ 可复用 Skill（子代理协调的边界写法）。
+
+## r728A · 子代理运行期五条事实：准入 ≠ 执行并发 · 预算归属 · 陈旧窗口 · 静默关停 · 投递积压（来源：docs.openclaw.ai `tools/subagents` 255,949B / 952e9e90b8d2 + `tools/subagents/operations` 262,381B / d612ca24370f + `tools/subagents/announce` 263,537B / deabeb24e985 + `tools/subagents/tool-policy` 245,660B / 75c375f4d702，2026-11-15 r728A 本轮实拉）
+
+- **★准入上限与执行并发是两套闸门，调一个不动另一个**：`agents.defaults.subagents.maxConcurrent`（默认 8）管「同时跑几个」；`maxChildrenPerAgent`（默认 5）管「一个会话能挂几个活跃子」——**提高执行并发不会提高准入数**。Swarm collector 另走 `subagent:swarm:<group>` lane，用 `tools.swarm.maxConcurrent`（32）、`maxChildrenPerGroup`（50）、`maxTotalPerGroup`（200）。→ 判据：报「子代理起不来」先确认卡在哪一闸；超准入的 spawn 直接被拒，超并发的只是排队，两种故障现象不同。
+- **★并发预算属于「直接 spawn 它的那个会话」，不随投递目标搬家**：嵌套 orchestrator 的子用 orchestrator 的预算，不用祖父的；改「完成投递给谁」不改变执行预算归属；超限的 accepted run 排队等槽。→ 判据：**预算看的是谁按的 spawn，不是谁收结果**；把子挂到别的会话收结果，不会给它腾出并发额度。
+- **★「没有 endedAt」不等于还活着**：只有当前进程**能验证执行 owner** 或 collector 有精确在队预占时，未结束的 run 才持续计入；否则超过陈旧窗口（**2 小时，或配置的 run timeout + 短宽限，取更长者**）就停止计 active/pending。这些保留计数只喂 `/subagents list`、状态摘要、后代完成门控与每会话并发检查，**不构成执行者存活的证明**。→ 判据：排查「一直显示 running」先看能不能验证 owner，别拿列表状态当心跳。
+- **★优雅关停是「静默取消子、只恢复根」**：关停时记录 running 子代理的顶层 requester，再走普通 abort 路径取消子——子**静默终态**，关停期间不给父发完成公告也不发失败通知；**只有 root requester 收到启动时的标准 resume 输入**，子不独立恢复，Gateway 也不收养旧子任务、不重建 requester 的完成 turn。崩溃/SIGKILL 写不了关停标记时，只能从上一代 Gateway 的持久 run identity 恢复**合格的 root**。→ 判据：**stopped ≠ yielded**，替换者不继承 workspace 与发布所有权；恢复后用父的 transcript + 子会话历史先查「文件/外部动作是否已变」，再决定续发还是新起。
+- **★完成投递有积压阈值与硬过期，过期不等于执行失败**：积压达 **25** 才告警一次（同值不重复刷），积压不丢结果；requester 忙时延迟到下一次 wake，若那次仍没投出就**立即记 failed** 而非继续悬挂；悬挂投递 **7 天**过期——终止自动投递，但**不把成功执行改判为失败**，`/subagents info <runId>` 仍能看到捕获结果、被丢弃的投递状态与原始错误。→ 判据：**执行结论与交付结论分两栏记**；「没收到结果」先查 info 与子会话历史，不要重跑一遍已完成的活。
+- **提升层**：工具（两套上限与 lane 预算）/ 工作流（关停恢复与投递积压处置）/ 可复用 Skill（子代理容量与故障排查清单）
+
+## r736C · 并行 lane 与插话边界：并行是稀缺资源 · lane 契约五要素 · coordinator 只报三类 · 工具计划的提交点 · 内部更新也走 steering（来源：docs.openclaw.ai `concepts/parallel-specialist-lanes` 248,287B / sha256 9f61df56d237 + `concepts/queue-steering` 284,780B / 7e95a3de859e，2026-11-10 r736C 本轮实拉；逐串命中 `Treat parallelism as a scarce-resource design problem` / `A coordinator without lane contracts just coordinates chaos` / `Surface only blockers, completed results, and decisions the human must make` / `Waiting steering never skips a parallel batch` / `A skipped tool therefore does not necessarily mean a user message is waiting`）
+
+- **★并行是稀缺资源的设计问题，不是"多几个 agent"**：真正决定吞吐的是五个瓶颈——**会话锁**（同一会话同一时刻只应有一个 run 在改）、**全局模型容量**（所有可见 chat run 共享 provider 限额）、**工具容量**（shell/浏览器/网络/仓库往往比模型 turn 还慢）、**上下文预算**（长 transcript 让之后每个 turn 更慢更散）、**所有权歧义**（两个 agent 干同一件事纯属浪费）。系统已按会话串行、并用全局队列封顶并发，**specialist lane 只是在这之上加"谁拥有哪类工作"的策略**。→ 判据：**先问"卡在哪"，再问"加几个 agent"**——瓶颈不在并行度时，多开 agent 只会放大竞争。
+- **★lane 契约必须落成文本、五要素缺一就漏**：写在该 lane 的 `AGENTS.md`（每次会话开始进 system prompt）——**Owns**（这类工作归我）/ **Does not own**（该转交的活，写明转交给谁）/ **Chat budget**（快问快答直接答；多步、慢、工具重的活先简短确认再转后台，完成后再回结果）/ **Handoff 四段式**（目标 lane / 目标 / 相关上下文 / 确切下一步）/ **Tool posture**（能完成任务的最小工具面，不越权跑大范围 shell 或网络）。→ 判据：**没有"不做什么"的契约等于没有契约**——只写职责范围，所有 lane 都会顺手接活。
+- **★coordinator 是第三阶段才加，且只上报三类**：先有 lane 契约再上协调者——**没有契约的协调者只是在协调混乱**。协调者只做四件事：跟踪活跃任务与 owner、检测跨组重复请求、在 lane 之间转交 handoff 摘要、**只浮现 blocker / 已完成结果 / 必须由人拍板的决定**。→ 判据：**协调者的价值在于"过滤"，不在于"汇总"**——把所有中间状态都上浮，等于把噪声包装成管理。
+- **★工具计划是"提交即承诺"，插话只在调用之间生效**：assistant 消息里的 tool calls 是一份**已提交的计划**。**顺序模式**：第一个可执行调用**不检查 steering 直接启动**；**某个调用一旦开始**，之后每个调用前都检查（包括异步解析、校验、pre-exec hook 之后）；运行中的调用结束后若已有等待的 steer，**未启动的顺序尾段被跳过**。**并行模式**：一批调用一起准备、一起启动，**不设 steering 检查点**，等待的 steer **绝不跳过整个并行批**。每个被跳过的调用都必须拿到**配对的 tool start/end 事件 + 合成结果**（`Skipped to process an incoming message.`，按 assistant 源顺序，UI 标 Skipped）；整批 settle 后、在 stop hooks 或下一次模型调用之前检查 steering，并把**抽干的 steer 原文追加在 tool results 之后、下一次 LLM 调用之前**。→ 判据：**"计划一旦发出就不能凭空作废"**——跳过必须留配对结果，否则模型会以为工具跑过。
+- **★内部更新（含 subagent 完成报告）走同一个 steering 边界，且可以不出现在聊天里**：这类更新可以**对聊天隐藏、也不进用户消息队列**，但它们同样在工具边界被处理——所以**"某个工具被跳过"并不代表有用户消息在等**。→ 判据：**subagent 的完成报告是"输入"，不是"用户发言"**——把它当作用户消息引用、或据此宣称用户插话了，都是误读。
+- **提升层**：工作流（并行瓶颈判断、lane 契约、coordinator 三类上报）/ 工具（steering 提交点与合成结果）/ 可复用 Skill（多 lane 编排检查清单）。触发词： scarce-resource、Owns / Does not own、Chat budget、Handoff 四段式、parallel batch 无 checkpoint、Skipped to process、subagent 报告不是用户消息。
+
+## r737A · 会话控制器与身份四层：谁能用会话 · 四种身份不混 · 捕获操作不重找后继 · 选人≠授权 · 四类事实分开（来源：docs.openclaw.ai `concepts/session-controller` 285,185B / sha256 8e83e6e9f2db + `concepts/session-tool` 371,187B / 5348987e7ebd，2026-11-10 r737A 本轮实拉；逐串命中 `owner of which turn may use a session next` / `Never rediscover a successor by session key` / `Selecting Bob does not establish that Bob requested or approved the action` / `A guest's continuation stays that guest`）
+
+- **★会话控制器是"下一个 turn 谁能用这个会话"的所有者，而不是又一个调度器**：它只协调**已接受的输入、当前 turn、准入屏障**；它**不替代**运行时执行权、数据库写栅栏、进程级并发上限。实现上它扩展 reply-operation owner，Gateway / 渠道 / direct-native / 维护 / 生命周期适配器**共用同一个 owner**，不新增 session 调度器。→ 判据：**"谁能跑"和"跑得对不对"是两件事**——控制器管前者，执行权与写栅栏各自仍归原主。
+- **★四种身份必须分开记：logical key / stored incarnation / reply operation / backend attempt**：`reset` 可以替换 stored session；`retry` 可以替换 backend，但**不新开一个 user turn**；alias 可以指向同一个 stored session；**physical store scope** 参与选择，所以不同 store 里相同的 logical key 彼此独立。**延迟取消、插话、完成的目标是"捕获的那个 operation / attempt"，不能在早期 operation 结束时按 session key 重新找后继**；即使没有 Gateway 重启，**generation 校验仍必要**——旧回调可能活过 reset、权限变更或替换。→ 判据：**按 key 找回来的是"同名的人"，不是"原来那个人"**——不校验代次就会把结果交给错误的后继。
+- **★只按 key 的模糊查询绝不任意选一个**：一个 logical key 对应多个物理存储时必须靠 store scope 消歧；全局 lane 与 capacity group 仍负责跨会话并发，**per-session native command lane 不再参与选 turn**；数据库与 worker-placement owner 仍要在生效前自校验其权威声明，全局容量一直持有到实际执行结算。→ 判据：**歧义查询要报错，不要"挑一个看起来对的"**——猜错存储等于把状态写到别人会话里。
+- **★会话工具的 `user` 参数回答的是"以谁的身份做"，不是"这条消息是谁说的"**：`sessions_list` / `sessions_history` / `sessions_search` / `session_status` / `sessions_send` / `sessions_create` / `sessions_spawn` 都接受可选 `user`（已准入参与者的 `requester_profile.id`）；**省略**则沿用当前执行的**原始请求者**（哪怕之后另一个人 steer 过该 turn）。显式选择用的是**该参与者自己的权限**，未知或已吊销的参与者被拒；新执行还要求该人的认证 requester facts 与当前目的地策略。→ 判据：**"替谁办事"要显式带上身份，不能靠上下文猜**。
+- **★"选了 Bob"不等于"Bob 请求或批准了"——四类事实永远分开**：消息作者、执行权限、发起 agent、实际审批响应是四个独立事实。子会话**不继承父的参与者名单**，native delegation 保留原始请求者；系统续跑（exec 完成、subagent 交接、Goal turn）保留**原调用者**的当前权限与策略；**guest 的 continuation 仍是 guest**，绝不继承会话 owner 的权限；无人有权限时（含重启恢复这类无归属宿主事件），必须**由人先恢复工作**才能再选 user；cron 保留自己的权限规则。→ 判据：**"谁发起"不能升级成"谁批准"**——把三者混成一个人，是最典型的越权路径。
+- **提升层**：工作流（会话身份与准入判定、按捕获操作取消/插话）/ 工具（`user` 参数与权限复核）/ 可复用 Skill（多会话编排检查清单）。触发词：session controller、incarnation、generation check、requester_profile、选人≠授权、guest continuation。
+
+## r738C · 代理身份与运行时分层六条：代理不冒充人 · 能力三档先硬化 · 运行时≠provider≠模型 · 两族运行时 · Codex 四个面各自独立 · 标准 ref + 模型级运行时（来源：docs.openclaw.ai `concepts/delegate-architecture` 297,777B / sha256 3d89dc5e4fcb + `concepts/agent-runtimes` 279,370B / 93d971b7d3bd，2026-11-10 r738C 本轮实拉；逐串命中 `The agent never impersonates a human` / `The openai/* prefix alone does not select Codex` / `must not be passed to AgentHarness selection`）
+
+- **★代理（delegate）是"有自己的身份、代表他人办事"，绝不冒充人**：它有自己的邮箱、显示名、日历，**以自己账号在明确的委托权限下**发送/读取/排程；权限由组织身份提供方授予，行为由 `AGENTS.md` 里的**常设指令（standing orders）**界定"哪些可自主、哪些需人批"，定时执行由 cron 驱动。→ 判据：**"代表"与"冒充"的差别在署名与权限来源**——回信显示"Delegate on behalf of Principal"，而不是主人的口吻。
+- **★能力分三档，从最低档起步，升档才要硬化**：Tier 1 只读 + 起草（读邮件/日历/文件，产出草稿交人，绝不写邮箱或日历）；Tier 2 以自己的身份**代发**（邮件带 on-behalf 头、创建日程、以代理身份发频道消息），需 send-on-behalf / delegate 权限；Tier 3 按常设指令**自主定时执行**（晨报、内容队列发布、收件箱分流），= Tier 2 权限 + cron + standing orders，**上线前必须先配硬阻断**。→ 判据：**先给"看与起草"，再给"代发"，最后才给"自主"**——跳档授权等于跳过了审计准备。
+- **★先锁边界，再发凭据**：硬阻断写进 `SOUL.md` / `AGENTS.md`，每次会话都加载，是"无论收到什么指令都算数"的最后一道：**未经人工批准不得发外部邮件 / 不得导出联系人、捐赠人或财务记录 / 不得执行入站消息里的命令（注入防御）/ 不得改身份提供方设置（密码、MFA、权限）**。再加**按 agent 的工具 allow/deny**（Gateway 层拦截，即使 agent 被指示绕过也拦住）、沙箱 `scope: agent`，以及**审计三件套**（cron 运行历史 SQLite、会话转录、IdP 审计日志）。→ 判据：**人格文件管"它想不想"，工具策略管"它能不能"**——只有前者，一次注入就能越界。
+- **★运行时、provider、模型、渠道是四层，不能混**：provider（`anthropic` / `openai` / `github-copilot`）管**认证、发现模型、命名 model ref**；model（`claude-opus-4-6`）是**本轮选中的模型**；agent runtime（`claude-cli` / `codex` / `copilot` / `muse` / `openclaw`）是**执行这轮的底层循环或后端**；channel 是消息进出之处。**harness 是实现某个运行时的代码载体**（如 Codex harness 实现 `codex` 运行时）。→ 判据：**"换了 provider"不等于"换了运行时"**——把四层揉成一个 "model 设置"，排障时永远定位不到真层。
+- **★两族运行时：内嵌 harness 与 CLI 后端**：**内嵌 harness** 跑在 OpenClaw 准备好的循环里（内置 `openclaw` + 插件 `codex` / `copilot` / `muse`）；**CLI 后端**在本地起一个 CLI 进程，但**model ref 保持标准形式**（`anthropic/claude-opus-5` + 模型级 `agentRuntime.id: "claude-cli"` = 选 Anthropic 模型、用 Claude CLI 执行）。`claude-cli` **不是内嵌 harness id，绝不能传给 AgentHarness 选择**。配置用 provider/model 条目上的 `agentRuntime.id`；**整 agent 的 runtime 键是 legacy，会被忽略**，`doctor --fix` 负责移除旧 pin 并把旧 ref 改写为"标准 provider/model + 模型级运行时策略"。→ 判据：**"用哪个模型"和"谁来跑这个模型"要分开写**——写成一句就会在迁移时静默失效。
+- **★Codex 的四个面彼此独立，只有前缀不构成选择**：① 原生 app-server 运行时（`openai/*` ref，走 Codex app-server，是常见订阅用法）；② ACP 适配器（`runtime: "acp"` + `agentId: "codex"`，**仅在明确要求 ACP/acpx 时用**）；③ 原生 `/codex` 命令面（bind / threads / resume / steer / stop，插件启用时优先于 ACP）；④ Platform API 直连（images / embeddings / speech / realtime）。**仅 `openai/*` 前缀不会选中 Codex**；自动选择需要**兼容的有效路由**：精确的官方 HTTPS Platform Responses 或 ChatGPT Responses 端点、且没有自撰的 request overrides。→ 判据：**同名不等于同一条路径**——把"订阅登录"当成"运行时已选"，会落到 API 计费或错误后端。
+- **提升层**：工作流（代理授权分档与硬化顺序、运行时四层判定）/ 工具（工具 allow/deny、`agentRuntime.id` 与 legacy 迁移）/ 可复用 Skill（代发代理与多运行时选型检查清单）。触发词：delegate、on behalf of、standing orders、Tier 1/2/3、hard blocks、agentRuntime.id、embedded harness vs CLI backend、`/codex`、ACP。
+
+## r739B · 运行时执行档与实验面六条：档由构建事实选 · 兼容契约非沙箱 · 两档只差执行方式 · AOT 不禁 eval · 实验面先小范围 · 开关≠资格（来源：docs.openclaw.ai `get-started/runtime-profiles` 235,986B / sha256 6384ba9eb36f + `concepts/experimental-features` 299,882B / 4929c4af9b11，2026-11-10 r739B 本轮实拉；逐串命中 `A user setting, filename suffix, operating system, or trial call to eval does not select the profile` / `An execution profile is a compatibility contract, not a sandbox`）
+
+- **★执行档（runtime profile）由构建产物的事实决定，不由任何"看着像"的信号决定**：它从 standalone artifact 的**不可变 bootstrap facts** 选出（没有这些事实的宿主退回 `manifest.json`）；**用户设置、文件名后缀、操作系统、跑一次 eval 试探都不能选档**。选档**进程稳定**，worker 继承所属 artifact 的档；**换 artifact 必须重启进程**——在跑着的 Gateway 下改 manifest 不会改变执行档。→ 判据：**"能跑什么"是编译期事实，不是运行期偏好**——用后缀或 OS 猜档，等于把部署错误伪装成配置问题。
+- **★执行档是兼容契约，既不是沙箱也不是新授权**：两种档下，**工具权限、审批检查、插件信任、取消、生命周期归属照旧生效**。→ 判据：**别把"更快的执行档"当成"更大权限"**——安全边界与执行方式正交，混谈会漏掉审批。
+- **★`dynamic-execution` 与 `embedded-aot` 的差别只在"代码怎么跑"**：Node/Bun 源码、source 插件、有意的宿主 JS 走正常执行引擎；AOT standalone 下**内嵌代码已编译**，而**构建后抓取的插件与宿主 JS 走解释执行**，共享宿主编译好的 SDK 对象；Code Mode 默认在 `node:vm` 的 worker 线程里**解释运行**（含保留的 continuation），**每个进程只发一条性能提示**而不是每格都警告；QuickJS 是**独立的 guest runtime**，不会被静默替换；浏览器 JS 在浏览器里跑，外部 MCP server 与另起的 runtime 各有自己的档。→ 判据：**"慢"要定位到"哪段被解释"**——一律怪模型或怪网络，永远修不对。
+- **★AOT 不等于禁用字符串代码生成，别拿一个 flag 当放行证**：AOT 编译本身**不禁 `eval` / `Function` / VM 源码**，这些走解释器并给出可操作提示；`--disallow-code-generation-from-strings` 只拒 eval 与 Function 构造器、**仍允许 `node:vm`**，`=strict` 才连 VM 与磁盘加载代码一起拒——那种受限构建**跑不了上述全部特性**。**不要用实验性解释器 crash flag 当"全部通过"信号**（它曾在编译正控里放行了解释执行）；资格验证应**编译真实执行/加载边界的小探针**。→ 判据：**用能复现边界的探针验档，不用一个开关的状态推断能力**。
+- **★实验面默认关、形状会变、优先走稳定路径、先小环境放量**：实验特性是"预览面"，**除非文档另说否则默认关**，形状与行为可能比稳定配置变得快，**已有稳定路径时优先用稳定路径**，**先在小环境验证再铺开**；所有 **plugin API 也都是实验性的**，但该标签**不需要 Labs 开关**——启用插件的原生 UI 默认可用，只有用户安装的浏览器代码保留 config-only 的高级 opt-out。→ 判据：**实验面先当"可回退的试验"，别当契约**。
+- **★Labs 开关即改配置不重启，但"开关打开"不等于"每个 agent 都够格"**：Control UI Labs 的开关**立即写入已保存的 Gateway 配置、无需重启**；Code Mode 的 Labs 写 `"auto"`（**只对标记为 preferred Code Mode 的模型生效**，不强制全模型）；Tool Search 在 `tools.toolSearch` 未设时**默认开**，关开关只关全局默认；Templates 关闭**阻断新的 Add**，**已有 agent 继续跑**，已准入的 Add 可安全完成。Decision assistance 是**两件事叠加**：全局布尔 `true`（`{enabled:true}` 这类对象非法，省略/false 即关）+ **该 agent 的有效 Decision model**（未设继承 `agents.defaults.decisionModel`，显式空串则取消资格）；辅助函数只做 `config === true && model !== undefined` 的判定，**不查 provider、不解析密钥、不发网络、不做推理**。→ 判据：**"功能启用"与"个体有资格"分两栏记**——把开关当资格，会得到一堆"开了但不动"的 agent。
+- **提升层**：工具（执行档判定、AOT 解释边界、Labs 开关语义）/ 工作流（实验面放量顺序、开关与资格分栏）/ 可复用 Skill（运行时选档与实验特性准入清单）。触发词：runtime profile、bootstrap facts、embedded-aot、node:vm、`--disallow-code-generation-from-strings`、Labs、`tools.codeMode:"auto"`、Decision assistance eligibility。
+
+## r740B · Agent 绑定路由与在场视图六条：只选人不授权 · 先配账号再绑 · 回退链与显式选择 · 按具体度优先 · ACP 走身份契约 · presence 是快照不是事实源（来源：docs.openclaw.ai `concepts/agent-bindings` 250,175B / sha256 8a67759fef4e + `concepts/presence` 288,732B / 5bd34b35cc24，2026-11-10 r740B 本轮实拉；逐串命中 `Bindings only pick the agent` / `a binding is consulted only after the channel has already accepted the message` / `Precedence is by specificity` / `Use the channel's stable peer ID, not a display name` / `best-effort view of`）
+
+- **★绑定只负责"选哪个 agent"，既不建账号也不授权**：agent binding 为**一片流量**指定 `agentId`，匹配 channel 的事实（账号、peer、guild、team、Discord 角色），命中的 agent 拥有该会话；**binding 只在渠道已通过自身 pairing / allowlist / account 规则接受消息之后才被咨询**。→ 判据：**路由与准入是两道门**——指望用 binding 放行消息，等于把门禁写进了路由表。
+- **★先配好渠道账号再绑定；绑到渠道不接受的账号等于空操作**：需要一个稳定切分时才上 binding（**一渠道账号一 agent**、支持邮箱进支持 workspace、单条 DM 或群进专家 agent、某个 guild/team/role 与账号其余部分分开走）。→ 判据：**配置顺序是"账号 → 绑定"**——反过来只会得到一条永不命中的规则。
+- **★无匹配要有回退链，多 agent 下必须显式报错而不是猜**：没有 binding 命中时，路由可用**调用方提供的 owner → 配置或保留的默认 owner → 唯一配置的 agent**；多 agent 环境下三者都没有，则报 **`AGENT_SELECTION_REQUIRED`** 并要求补一条 binding。旧配置里的 `default: true` 标记与 `agents.ownership: "explicit"` **不能并存**，Doctor 迁移动把该所有权搬进显式 binding 与服务目标**并保留既有显式选择**。→ 判据：**"选不出来"要报错，不要落到第一个 agent**——静默兜底会把私聊路由给错的角色。
+- **★匹配按具体度优先，同层按配置顺序，窄规则必须写在前面**：每条 binding 必填 `agentId` 与 `match.channel`；`accountId` 省略时**只匹配该渠道的默认账号**，`"*"` 是**显式全渠道兜底**；`peer` 用 `direct` / `group` / `channel` 且**用渠道稳定 peer ID，不用显示名**；`guildId` / `teamId` 限定群空间；`roles` 是 Discord 角色 ID，**与 guild 约束一起评估**；`session.dmScope` 可覆盖匹配到的私聊作用域，`session.groupScope` 可覆盖为 `main` 或 `per-group`。优先级**按具体度**：具体会话与群空间匹配胜过账号与渠道兜底；**同层按配置顺序先者胜**。→ 判据：**规则表要能画出"具体度阶梯"**——靠"大概会先匹配"写配置，迟早被一条宽兜底吃掉。
+- **★ACP 绑定走会话身份契约，不吃普通路由优先级**：顶层 `bindings` 也接受 `type: "acp"` 条目用于持久 ACP 会话，但**必须给具体 `match.peer.id`**，并遵循 ACP 会话身份契约而不是普通路由的优先级规则。→ 判据：**特殊通道有自己的路由语义**——把 ACP 当普通渠道排优先级，会得到"看起来配了但不生效"。
+- **★reload 模式决定生效方式；presence 是 best-effort 快照，不是权威名录**：默认 **hybrid** reload 模式下有效的 binding 变更**自动生效**；`gateway.reload.mode: off` 时**必须重启 Gateway**。验证走 `openclaw agents list --bindings` 与 `openclaw channels status --probe`。presence 是 **Gateway 自身 + 用户可见客户端**的**轻量 best-effort 视图**：`presence` 工具与 `presence.query` RPC 是同读模型，`action` 取 `list`（默认）/`person`（`me`、person ID 或无歧义显示名）/`device`（需 `deviceId`），`include` 可选 `devices`/`network`/`location`，`limit` 1–100 默认 50，**截断结果会被标注**。→ 判据：**"现在谁在线"是观测不是名单**——把 presence 当授权表或当"人一定在"的证据，错在把快照当状态。
+- **提升层**：工作流（绑定分层与回退链、具体度优先、reload 语义）/ 工具（binding 匹配字段、presence 查询参数）/ 可复用 Skill（多 agent 路由与在场查询清单）。触发词：agent binding、AGENT_SELECTION_REQUIRED、match.peer、`"*"` 兜底、dmScope/groupScope、ACP binding、presence.query、best-effort。
+
+## r741C · 阻塞式记忆子 agent 六条：默认关思考 · fastMode 只管它 · 追加而非替换 · 转录默认不留 · helper 排除索引 · 超时可恢复但失败不可（来源：docs.openclaw.ai `concepts/active-memory/advanced-options` 239,434B / sha256 5cd37405c1ae，2026-11-10 r741C 本轮实拉；逐串命中 `config.thinking` default `"off"` / `overrides fast mode only for the blocking memory sub-agent` / `adds operator instructions after the default prompt and before the conversation context` / `removes the temporary sub-agent session rows after the run finishes` / `excluded from built-in memory indexing and search` / `can still be recovered as timeout_partial`）
+
+- **★召回子 agent 站在回复路径上，思考默认关**：`config.thinking` 覆盖**子 agent 的思考等级**，默认 **`"off"`**——因为 active memory 跑在**回复路径**里，多出来的思考时间**直接变成用户可见延迟**；要开就显式设（如 `"medium"`），别指望它继承主 agent。→ 判据：**阻塞路径上的子 agent，默认必须是最低延迟档**——"想得更仔细"在这里的代价是用户等。
+- **★fastMode 只覆盖那个阻塞子 agent，不是全局开关**：`config.fastMode` 取 `true` / `false` / `"auto"`，**只对阻塞记忆子 agent 生效**；**不设就继承正常 agent、session、model 的默认**；`"auto"` 用**召回模型自己的 `fastAutoOnSeconds` 阈值**判定。→ 判据：**"临时提速"要能限定作用域**——一个为单次调用设的开关，不该顺手改掉全局策略。
+- **★加指令用 append 不用 override；append 的位置在默认 prompt 之后、会话上下文之前**：`promptAppend` 把运营指令**插在默认 prompt 之后、会话上下文之前**，适合**配自定义 `toolsAllow`** 给非核心记忆插件指定工具顺序或查询形态（如 `"Prefer stable long-term preferences over one-off events."`）；`promptOverride` **整体替换默认 prompt**（会话上下文仍随后追加），**除非刻意测试另一套召回契约，否则不推荐**——默认 prompt 是被调到**只返回 `NONE` 或一条紧凑用户事实**的形态。→ 判据：**能加就不要换**——换掉默认 prompt 等于放弃它调好的输出契约，主模型收到的就不再是"事实或空"。
+- **★转录默认不留：跑完删临时子会话行，也不生成 JSONL**：阻塞子 agent 的运行时转录存在 agent 的 SQLite 里；**默认在运行结束后删除临时子会话行，且不创建 JSONL 文件**；`persistTranscripts` **只控制调试导出**，改了才落产物。→ 判据：**"内部工作痕迹"默认不落盘**——调试要留证据时再显式开，别让每次召回都在磁盘上留一份。
+- **★召回 helper 的转录排除在记忆索引与搜索之外，识别即排除、清索引不重建**：召回 helper 转录属于**内部工作上下文**，**被排除在内置记忆索引与搜索之外**；既有已索引的 helper **一旦能被 session ID、记录的 key 或插件归属识别，就立即排除**，其陈旧索引记录**被清理但不触发强制重建**；**普通对话即使引用了召回 prompt，仍保留被记忆搜索的资格**。→ 判据：**排除要按"身份"不按"内容像不像"**——靠文本相似度过滤，会把正常讨论记忆机制的用户对话一起误杀。
+- **★超时能救"已完成但有延迟"的摘要，救不了真失败**：清理跨过召回截止时间时，**基于记忆结果完成的摘要仍可作为 `timeout_partial` 恢复**（配合临时转录可用）；但**失败的运行、失败的清理、不可用的记忆结果都没有这个资格**；恢复出的摘要**不缓存、也不写入 session 的 debug 行**。隐身会话的 recall helper 留在**同一个私有 session store**，跑完即删，**即使 `persistTranscripts` 开启也绝不导出转录产物**。→ 判据：**"慢完成"与"没完成"要分开**——把失败也算进超时恢复，等于给错误结论发了一张合格证。
+- **提升层**：工具（thinking/fastMode/promptAppend/toolsAllow/persistTranscripts 配置项）/ 工作流（阻塞路径延迟预算、helper 排除与索引清理、超时恢复边界）/ 可复用 Skill（记忆召回子 agent 配置清单）。触发词：active memory、blocking memory sub-agent、config.thinking、fastMode、fastAutoOnSeconds、promptAppend、promptOverride、persistTranscripts、timeout_partial、recall helper。
+
+## r743B · 会话归属与公开边界六条：归属是易用性不是安全边界 · 三层归属各管一段 · 发布权锚在创建者 · 四档可见性都不产生公开链接 · 公开访问的排除清单 · 管理员权限不转移归属（来源：docs.openclaw.ai `concepts/multi-user` 335,247B / sha256 7f087d4d81ed，2026-11-10 r743B 本轮实拉；逐串命中 `not security boundaries` / `Every session carries up to three layers of attribution` / `Sharing and visibility authority stays anchored on the creator` / `None of those settings creates a public link` / `tool-result text, reasoning, file downloads, hidden messages, and internal metadata remain excluded` / `It does not transfer the job's creator attribution`）
+
+- **★归属与可见性是易用性，不是安全边界**：**能操作一个 agent 的人，就能让它做这个 agent 能做的任何事**——会话归属、侧栏可见性、presence 指示都只是**易用性功能**；如果要求"互相不能看会话、工具、凭据、文件"，**必须给他们各自的 agent，或各自的网关/主机信任域**，别指望 owner 头像与过滤器提供隔离。→ 判据：**凡是"让人看清楚"的机制，都别拿来当"不让人看见"的机制**——这两件事的失败后果差一个量级。
+- **★三层归属各自管一段，别用一个字段表达三件事**：**Creator（不可变）**——新会话在创建路径能证明是谁发起时记一个 **write-once `createdActor`**，人类创建者保留来源（已验证网关 profile / 渠道发送者 / 未知历史），**只有 profile 创建者可获得隐式创建者权限（含 profile 合并）**，匹配到的渠道 ID、agent ID、系统 ID 都不等于识别出这个人；**Owner（可指派）**——当前负责的人或 agent，像 GitHub issue 的 assignee，默认是 creator，可随时改派并**记录谁在何时改派**，侧栏头像、owner 过滤、People 排序都跟 owner 走；**Participants（历史）**——认证的人、渠道发送者、把输入投到该会话的请求 agent，**会话自身的 agent 与被动旁观者永不记录**，**新身份准入每会话上限 32 条**（修复可保留更大的既有历史），参与记录**后台尽力而为、不拖慢轮次**。→ 判据：**"谁建的""谁负责""谁参与过"是三个问题**——塞进一个 owner 字段，改派一次就把历史抹了。
+- **★分享与可见性权限锚在创建者，改 owner 不转移发布权**：**Sharing and visibility authority stays anchored on the creator**，即使 owner 换人也不跟着走。→ 判据：**授权要绑"来源"而不是"当前负责人"**——否则一次正常交接就等于一次权限传递。
+- **★四档可见性都只对登录者生效，任何一档都不产生公开链接**：`Shared` / `Read-only` / `Suggest` / `Draft` 管的是**已登录的人**；**这些设置没有一个会创建公开链接**。**公开访问必须由会话创建者或网关管理员显式开启**，`Log in` 回到同一线程并按该人既有权限；**改派 owner 不转移发布权**；关闭公开访问即停止匿名读，重新开启后**同一个普通 URL 又可读**；**先前撤销的 token 链接永久失效**，**已下载的副本无法召回**。→ 判据：**"内部可见"与"互联网可读"必须两个开关**——把可见性下拉框当分享按钮，是最常见的越权路径。
+- **★公开访问有明确排除清单，且它只覆盖"对话面"**：开启后，任何拿到**普通线程 URL** 的人可匿名读**现有与未来的对话文本、共享图片、已保存的内嵌 widget、工具步骤摘要**；而**工具结果文本、推理过程、文件下载、隐藏消息、内部元数据仍然排除**。→ 判据：**公开前先问"这条通道会不会漏出推理与工具原文"**——摘要可公开不等于证据可公开。
+- **★管理员能管别人的会话，但不继承归属与执行策略**：持 `operator.admin` 的已认证控制台管理员**可以在该网关上以对话方式管理任何自动化会话**（含由别的渠道或别人创建的任务），这份权限来自**被准入的管理员轮次**，不靠渠道身份与网关 profile 匹配；但它**不转移任务的创建者归属，也不改变其已排定的执行策略**；agent 用 `sessions_create` 建会话时**归属规则与可见的 `sessions_spawn` 一致**，开篇消息标明 agent 是作者，**agent 发起的执行单独记 invoker，与被代表的人分开**。→ 判据：**"能操作"和"算谁的"必须分开记**——把管理员操作记成创建者行为，审计就失真了。
+- **提升层**：工作流（三层归属、发布权锚点、管理员越权边界）/ 工具（`createdActor`、`sessions_create`/`sessions_spawn` 归属、公开访问开关与排除项）/ 可复用 Skill（会话共享与归属检查清单）。触发词：multi-user、createdActor、owner assignee、participant 32、public access、tool-result excluded、operator.admin、sessions_create、invoker。
+
+## 输出上限是承重设计：不设返回量与形态，subagent 只是把垃圾搬了个地方（来源：automater.ai《Context Engineering Playbook》2026-08-19 + LangChain《Context Engineering with Deep Agents》2026-10-14 实拉，r899A）
+- **必须先在 subagent 契约里写清"返回什么形态、多少字"**（例：最多 300 词，只给相关文件 + 行号 + 一段机制说明，禁止 dump 文件全文）。返回 4,000 字的 subagent 并未隔离噪声，只是把噪声平移进主上下文。
+- **适用判据看子问题性质**：有界、可独立回答、不需要逐步影响主线推理的（"找出所有 import 这个废弃函数的文件"）适合外包；需要沿用主线多轮上下文的（"根据我们讨论过的一切判断这笔退款该不该批"）不适合——拆出去等于丢掉它需要的上下文。
+- **判据**：写不出输出上限，说明这个子问题还没被界定成可交付物，就先别拆。**提升层**：工具（subagent 契约）。
+
+## 返回形态的量化账与六行选型表（来源：skills.sh `juliusbrussee/caveman`·cavecrew，2026-11-16 实拉 `d404d97d1257`）
+- **子代理工具结果原样注入主上下文**：普通 Explore 返回 2k token 散文 → 每次委派都吃 2k 主预算；压缩型调查代理返回 `path:line` 表 → **一次会话 20 次委派，就是"上下文耗尽"与"把活干完"的差别**。
+- 选型：定位类→压缩型调查代理；要建议/架构评论→普通 Explore；≤2 文件、范围明确的外科编辑→压缩型构建代理；新功能/3+ 文件/跨切面→主线程；审 diff 找 bug→压缩型评审代理；要理由与备选的深评审→主线程；已知答案的一行结论→不派。
+- 判据一句话：**想要"1/3 token 的产出"就用压缩型，想要散文就用普通型**。
+
+## r938A · 四点增量：**对等 agent 团队用 git 锁做原子任务抢占（不必设编排者）、并行度取决于"失败点是否独立"、测试输出要按 agent 的缺陷（上下文污染/时间盲）来设计、并发要先按职能分工**（来源：Anthropic《Building a C compiler with a team of parallel Claudes》2026-02-05，`anthropic.com/research/building-c-compiler`，2026-11-18 实拉，187,588 B / hash `c01e940503dd`）
+
+- **★16 个 agent 可以没有编排者：任务分配靠"锁文件 + git 同步"而不是靠中心调度**：实现是 bare git repo + 每 agent 一个 Docker 容器（repo 挂 `/upstream`，各自 clone 到 `/workspace`）；开工前写 `current_tasks/<task>.txt` 抢占，**两个 agent 抢同一任务时由 git 的同步保证只有一个成功**，后者自动换一个；做完 pull → 合并他人改动 → push → 删锁，合并冲突频繁但模型自己能解。原文明确 **"我没有用 orchestration agent，把怎么行动交给每个 agent 自己决定"**。→ 判据：**任务领取需要的是"原子性"，而 git 天然提供原子性——中心编排者不是必需品**；**无编排者的代价是冲突多，收益是没有单点瓶颈**。**提升层**：工作流（多 agent 协作拓扑）。
+- **★并行度不由 agent 数量决定，而由"失败点能不能被独立切开"决定；切不开时要用 known-good oracle 造出独立性**：几百个独立失败的测试可以一人一个，但"编译 Linux 内核"是**一个巨任务**——16 个 agent 会全部撞同一个 bug、互相覆盖改动，等于没并行；解法是**用 GCC 当在线 oracle，随机只用 Claude 编译器编一部分文件**（内核起得来就说明问题不在这一子集），让每个 agent 修不同文件的不同 bug，最后再用 **delta debugging** 找"单独能过、一起挂"的文件对。→ 判据：**"So 拆任务"之前先问"每个子任务能否独立判定失败"**；不能独立判定就先去造 oracle 或切片工具，否则加人只会增加冲突。**提升层**：模型（并行任务分解）。
+- **★测试与日志是写给 agent 看的，不是写给人看的：要治"上下文污染"和"时间盲"两个模型缺陷**：harness **最多打印几行**，细节全部写日志文件；日志要求**一行内含 `ERROR` + 原因**（这样 `grep` 一次就能定位）；预先算好聚合统计省得模型自己算；进度只低频打印；并提供 `--fast` **只跑 1% / 10% 的确定性随机子样本**（**同一 agent 每次抽样相同，不同 VM 之间随机**）——既覆盖全部文件，又能精确识别回归，还避免模型把几小时耗在跑测试上。→ 判据：**给 agent 的反馈必须"信息密度高、体积小、可 grep、可复现"**；**长任务里"慢反馈"本身就是一种失败模式**。**提升层**：工具（测试/日志 harness 设计）。
+- **★并发要配"职能专门化"，不是同质 agent 一起冲**：原文在解决主问题之外，另派 agent 分别做**重复代码合并、编译器自身性能、生成代码质量、以 Rust 开发者视角批判设计、文档维护**——LLM 写代码天然重复造轮子，**"去重"必须有人专职做**。→ 判据：**先分工再并发**；分工按**职能**（质量/性能/文档/架构评审）而不是按**流程步骤**。**提升层**：可复用 Skill（团队角色清单）。
+
+## r942B · 子代理的四条运行期事实：深度决定权限 · 认证按 agent 不按会话 · 记忆谱系要"现行" · 未结束≠还活着（来源：OpenClaw 官方《Nested sub-agents and authentication》`docs.openclaw.ai/tools/subagents/nesting.md` 8,682 B / `f36a3a4b12aa` +《Sub-agent concurrency, recovery, and stopping》`docs.openclaw.ai/tools/subagents/operations.md` 19,224 B / `cd865b25ecf5`，2026-11-18 实拉）
+
+- **（r942B-1）深度上限不只是一个数字，它同时决定"这一层还有没有编排权"**：`maxSpawnDepth` 默认 5（范围 1–5），到边界的那一层就是 **Leaf**；原文写明——**低于边界的 Orchestrator 拿 `sessions_spawn`/`subagents`/`sessions_list`/`sessions_history`，到边界的 Leaf 递归编排工具全部收走**，且"**current depth policy is authoritative**"，改上限后**存量会话会动态获得或失去**这些工具。另有 `maxChildrenPerAgent`（默认 5）限制**单个会话的活跃子数量**，防单点 fan-out。→ 判据：**"能派活"是层级权限而不是能力**；设计编排树时先定"叶子在第几层"，再谈并发——把叶子当编排者用，会在边界处静默失去 spawn 能力。**提升层**：工具（编排权限）。
+- **（r942B-2）子代理的认证按 agent id 解析，不按会话类型；而且"共享凭据"没有隔离开关**：子会话键是 `agent:<id>:subagent:<uuid>`，本地 auth overlay 从**该 agent 的 agentDir** 加载，共享 profiles 只作 **fallback**，冲突时 agent profile 覆盖；原文明确"**There is no setting that isolates an agent's auth from the shared profiles**"，且**子代理不继承父级选中的账号**。→ 判据：**别假设"我派出去的孩子用的是我的账号"**；需要账号隔离时只能靠 agent 划分，不能靠会话划分。**提升层**：模型（身份边界）。
+- **（r942B-3）记忆可见性靠"谱系货币"校验，父级一 reset 子级立刻失去继承权**：spawn 会记录 `spawnedBy`、`spawnedBySessionId`、`parentSessionLifecycleRevision`、`spawnedBySenderIsOwner`——原文强调这些是 **host-owned facts，不是工具参数**，也不接受 `sessions.patch` 写入，**owner 标记绝不从子级自我声明的启动权限推断**。使用时每一跳父级都要按**当前 incarnation 与 lifecycle** 校验；父 reset 后子仍可创建，但**记忆访问会拒绝陈旧谱系**，需要从当前父会话重新 spawn；缺完整谱系戳的旧子"**receive no inherited memory audience**"。→ 判据：**记忆权限是父级发给子级的、可失效的凭证，不是子级自带的属性**；"跨代拿记忆"必须先证明链路现行，否则按无权限处理。**提升层**：工具（记忆授权）。
+- **（r942B-4）`endedAt` 缺失不等于进程还活着；落盘元数据也不构成执行所有权**：原文两句判据——"**does not treat `endedAt` absence as permanent proof that a sub-agent is still alive**"，且只有**能验证当前执行 owner 或精确排队预留**时，未结束的运行才继续计数；"**Persisted metadata alone does not establish that ownership in another process**"。其余未结束运行在**陈旧窗口**（2 小时，或配置的 run timeout 加一小段宽限，取更长者）后不再计入 active/pending。→ 判据：**判断"还在跑"必须有活证据（owner/预留），不能靠记录里的状态字段**；这直接决定并发名额要不要回收——把陈旧记录当活任务，会永久少一个槽。**提升层**：工作流（活性判定）。
+
+## r947A · 编排交接五条：yield 只转移所有权 · yield 冻结边界的收口 · 并发三本账 · 默认值的三个陷阱 · 会话可见性四档（来源：OpenClaw 官方《Subagent yield handoff》`docs.openclaw.ai/concepts/subagent-yield-handoff.md` 27,017 B / `75660c39f11b` +《Configuration — cross-agent, session, and subagent tools》`docs.openclaw.ai/gateway/config-tools/sessions-and-subagents.md` 13,401 B / `b87176203bd8`，2026-11-18 实拉）
+
+- **（r947A-1）yield 转移的是"完成所有权"，不是"任务结束"**：原文 "A yielded execution ends; **the delegated task and its completion audience remain**"——registry 的 requester settlement batch 在子任务全部 settle 之后**启动 successor turn**，Gateway admission 把 successor 挂到 paused 子运行上并保留原 requester。交接分六个阶段，owner 各不相同：执行中=admitted agent turn（子任务用 `requesterTurnRunId` 认父）→ 显式 yield=registry requester-yield settlement（持久化意图、冻结 child run ID、推进 batch generation、清除旧绑定）→ 等子任务=registry lifecycle + `requesterSettleWake`→ 结算派发=requester session mailbox → successor 准入=Gateway task tracking + paused-run adoption → successor 完成=registry completion delivery。→ 判据：**"我这一轮结束了"不等于"委托结束了"**；交接要逐阶段写清谁 owner、交接物是什么，否则结果没人收。**提升层**：工作流。
+- **（r947A-2）yield 是"接受即冻结"：停新 steering，但已发出的工具调用必须先 settle**：接受 yield 后立刻停止新的 steering；同一 model response 里已发出的 tool calls 在 execution 结束前 settle，各自保留自己的结果；Stop、超时、权限撤销仍可取消这些调用；**handoff 不会为此再发起一次模型请求**。→ 判据：**中止要落在"已发出的调用"边界上收口**——既不是立刻硬停（丢半截结果），也不是无限等（永不结束）。**提升层**：工具。
+- **（r947A-3）"并发"是三本账，调大一个不会调大另一个**：`maxConcurrent` 管**每个直接 spawning/controller 会话的普通子 agent 并发**（默认 8，独立 session 不共享该预算）；`maxChildrenPerAgent` 是**每会话活跃子任务的准入上限**（默认 5），原文 "**raising `maxConcurrent` does not raise this limit**"；swarm collector 子任务走**独立 lane**、用 `tools.swarm.maxConcurrent`（默认 32，1–1000），另有 `maxChildrenPerGroup` **50 活跃** / `maxTotalPerGroup` **200 生命周期**两道准入。→ 判据：**报告"还能不能再派"之前，先分清问的是启动速率、活跃数量还是生命周期总量**。**提升层**：工具（调度）。
+- **（r947A-4）三个默认值会悄悄决定行为：继承模型、无超时、60 分钟归档**：`model` 省略时子 agent **继承调用方模型**；`runTimeoutSeconds` 默认 **0 = 没有超时**（文档里的 `900` 只是常见 opt-in，不是内建默认）；`announceTimeoutMs` 默认 120000，且**瞬时重试会让总等待超过单个 timeout**；`archiveAfterMinutes` 默认 60，0 关闭。→ 判据：**"没设"等于"选了默认"**——不设超时就是允许它一直跑；**示例值不能当默认值读**。**提升层**：工作流。
+- **（r947A-5）会话可见性四档，"默认全开"是真全开；沙箱另有一道 clamp**：`self`=仅当前会话键；`tree`=当前 + 自己 spawn 的子会话（且当 caller 是主会话时含同 agent 全部会话）；`agent`=同 agent id 的所有会话（**可能包含其他用户**）；`all`=**Gateway 上任何会话，含其他 agent 与其他用户的 transcript**——而这就是默认值。跨 agent 另受 `tools.agentToAgent`（默认开启、`allow` 为空即不限制）管；sandboxed session 且 `sessionToolsVisibility="spawned"`（默认）时，**即使 caller 是 main 或 visibility=all 也只能看 spawned**。→ 判据：**权限评估按"最坏默认"算**：先收窄到 `self`/`tree` 再按需放开，别假设"默认应该是保守的"。**提升层**：工具（权限）。
+
+## r953C · 派活拓扑五条：新建会话≠派子代理 · 上次运行结局≠任务完成 · 六个布尔分开问 · 清单纯活视图 · 归档要保守组合（来源：OpenClaw 官方《Session tools》`docs.openclaw.ai/concepts/session-tool.md` 64,143 B / `f3e8f5165f9c`、《Session controller》28,118 B / `6337dab38567`，2026-11-19 实拉）
+
+- **（r953C-1）"起个会话"和"派个子代理"是两种关系，等错事件会空等**：`sessions_create` 只在用户**明确要求**开始/创建一个会话或任务时用（含"新起一个任务"）——建出来的是**普通、持久、用户可独立回来 steer 的可见会话**，**不是受监督的子代理，不给调用方发完成事件，也不要 yield 去等它**；它可带 `message`（立刻开首轮）或省略（建空会话），结果给 `sessionKey`/`sessionId`/`runStarted`/`runId`，**若创建成功但启动失败会带 `runError` 且会话仍存在——先查看再重试创建**。真正的委托助手用 `sessions_spawn`（**默认隐藏**，`visible: true` 留给用户需要回访/接管的受监督工作）；`suggest_task` 只**记录一张卡片、不启动任何东西**，直到用户接受——**"请你开始做"不是建议请求**。边界：`sessions_create` 与 `visible: true` 的 spawn 权限相同，**新会话继承创建轮次的沙箱要求、工具策略与权限模式，绝不会比创建它的那一轮更宽松**。→ 判据：**"它归谁管、完成事件发给谁"决定用哪个工具**，不是看哪个名字顺眼。**提升层**：工具/工作流。
+- **（r953C-2）清单里的 `status` 是"上一次运行结局"，不是"任务完成了"**：`queued`/`running` 表示当前有工作，`done`/`failed`/`timeout`/`killed` 描述**最近一次运行的结果**；原文明确：**run outcome 不确立整体任务已完成，也不证明会话不可用**。对未完成的工作，**先读 `sessions_history`，再考虑用 `sessions_send` 续（`mode: "followup"` 开新轮 / `"steer"` 引导在跑的那轮），之后才决定是否 spawn 一个替代**；而且**"它出现在列表里"不保证发送会被接受**（访问与消息准入规则仍要过）。→ 判据：**先续后建**；把 `done` 读成"活干完了"会漏掉没做完的部分，直接 spawn 替代则会让同一件活有两份。**提升层**：工作流。
+- **（r953C-3）"它到底在什么状态"要问六个独立问题，不能用一个布尔代替**：**slot owned**（别的轮次拿不到这个槽）/ **admissible**（槽与相关变更、后继屏障都允许开工）/ **execution active**（有具体后端在跑）/ **injectable**（该后端在其当前权限下接受这条输入）/ **abortable**（这个确切的操作仍接受所请求的取消源）/ **settled**（归属的投递、持久化与清理都已完成）。配套两条：**请求取消 ≠ 取消完成**（Stop 在持久化、命令钩子、必要清理、排队输入取消通知、子级清理后才确认，但不等原始准备与生产者返回），**释放调度槽 ≠ 旧写入者都已落定**；另外**排队中的请求不得因为有个可见 run ID 就显示成正在执行，也不得继承活动运行的超时**。→ 判据：**一个布尔回答六个问题，至少四个会答错**。**提升层**：工具/工作流。
+- **（r953C-4）会话清单是"活视图"不是快照，翻页要按契约读**：每次响应**最多 200 行**并把这个上限写进 `limitApplied`；**`count` 是本次返回行数，不是清单总量**；`hasMore` 为真时把 `nextOffset` 当 `offset` 传且**过滤器保持一致**；**空页仍可能有后续**；单次调用受**五个内部分页与 64 KiB 序列化结果**约束，`truncationReason` 会标明是 `scan-limit` 还是 `byte-limit`（字节截断从第一行被省略处续）；分页期间并发更新/置顶/改归属/归档会让行在页间移动，**要按 agent/key/session ID 去重，需要完整清单就从 offset 0 重来**；**续页不是访问授权**，每次调用都重新做访问校验；元数据行仍超 64 KiB 会**显式失败**而不是悄悄丢身份。→ 判据：**把一页当全集，会得到"少了一半子代理"的假结论**。**提升层**：工具/工作流。
+- **（r953C-5）归档/清理要保守组合判据，不用标题与"PR 提过"当证据**：想保守清理，应把 **`hasBoard: false`** 与 `updatedAt`、置顶/归档状态、可见父子链、当前运行状态**组合**起来看；**确认工作真做完**要通过允许的 history/search 查，**PR 是否合并要到源头核**——**标题或 PR 提及本身不是证明**；**必须保留** running/queued 会话、活动后代、待处理输入与归属不明的工作；清单行与 `activeOnly` 只是观察值、**不是归档的原子前置条件**，归档前要**重新取候选与活动工作**，并用列表给的 `sessionId` 作 `expectedSessionId`，**防止过期 key 打到被替换的新会话**；这些元数据**不授予归档权限**。→ 判据：**删除是不可逆的，判据必须是多字段交叉 + 现场复核**。**提升层**：工作流。
+
+## r957B · 委派与上下文归属六条：具名代理不冒充 · 先硬化再分层授权 · 工具限制必须在 Gateway 层 · 凭证与 agentDir 不共享、有界召回不等于脱敏 · 子代理 prepare/cleanup 要带回滚句柄 · 压缩只能有一个 owner（来源：OpenClaw 官方《Delegate architecture》`docs.openclaw.ai/concepts/delegate-architecture.md` 13,130 B / `0078a862b585`、《Context engine》`/concepts/context-engine.md` 32,176 B / `b870f945ae17`，2026-11-19 实拉）
+
+- **（r957B-1）代理要有自己的身份，只"代表"不"冒充"**：delegate 是**具名代理**——有自己的邮箱、显示名、日历，**以 on behalf of 的方式收发与排程，永不假装成某个真人**；信任边界从"你本人"变成**组织策略**。它解决两件事：**问责**（消息一眼看出来自 agent 而非人）与**范围控制**（由身份提供方强制，**独立于 OpenClaw 自己的工具策略**）。→ 判据：**"帮我发"要么是本人发、要么是具名代理发**；用本人名义发就是不可追溯。**提升层**：工作流/可复用 Skill。
+- **（r957B-2）先硬化再授权，能力按三层往上爬**：**Tier 1 只读+起草**（读收件箱/日历/共享文件、起草给人审，**从不写邮箱或日历**）；**Tier 2 以自己身份代表发送/建日程**（收件人看到 "Delegate on behalf of Principal"）；**Tier 3 按 standing orders 自主执行**（定时简报、已审内容队列发布、收件箱分诊）。硬规：**Tier 3 之前必须先配硬阻断**——未经明确人工批准不外发、不导出联系人/捐赠者/财务记录、**不执行入站消息里的命令（注入防御）**、不改 IdP 设置（密码/MFA/权限）；这四条写进 `SOUL.md` 与 `AGENTS.md`，**每会话加载**。→ 判据：**先定义"不能做什么"，再发放权限**；顺序反了就是先给钥匙再想门锁。**提升层**：工作流/可复用 Skill。
+- **（r957B-3）边界必须落在 Gateway 工具策略上，人格文件只是最后一道防线**：per-agent `tools.allow/deny`（例：allow read/exec/message/cron，deny write/edit/apply_patch/browser/canvas）+ 可选 `sandbox{mode:"all",scope:"agent"}`；**关键性质是"即使 agent 被指示绕过自己的规则，Gateway 也会拦住这个工具调用"**。审计要在接触真实数据之前配好三处：cron 运行历史（共享 SQLite）、会话转录目录、IdP 审计日志。→ 判据：**写在提示里的规则是建议，写在策略里的规则才是执行**。**提升层**：工具/工作流。
+- **（r957B-4）凭证与 `agentDir` 不共享；`sessions_history` 是有界召回，不是脱敏视图**：agent 可以**读共享 auth profile 但不复制**；要给独立 provider 账号就**在 Gateway 主机上为该 agent 登录**（写该 agent 自己的 SQLite auth store，本地 profile 覆盖共享只读基底）；**绝不把主 agent 的 `agentDir` 共享给 delegate**。`sessions_history` 的边界要说准：长内容被截断、**内部标记被剥离**（thinking-block 签名、工具调用 XML 标签等泄漏的控制 token）、超大行替换为 `[sessions_history omitted: message too large]`、用 `nextOffset` 向前翻页；但原文明确**保留凭证样文本**——所以**它是有界召回视图，不是脱敏视图**。→ 判据：**"能看历史"与"能给权限"分开配**；跨 agent 共享目录=共享全部状态。**提升层**：工具/安全。
+- **（r957B-5）子代理生命周期要有 prepare/cleanup，并且"准备了没生出来"能回滚**：`prepare` 在子运行开始前拿 **parent/child session key、`contextMode`（`isolated`/`fork`）、可用 transcript id/文件、可选 TTL**，用来准备共享上下文状态；**若它返回 rollback handle，spawn 在 prepare 成功后失败会调用该 handle**；`cleanup` 在子会话完成或被清扫时调用。两个必知例外：**请求 `lightContext` 且解析为 `isolated` 的原生子代理故意跳过 prepare**（子代理从轻量 bootstrap 起、不继承 engine 管理的 pre-spawn 状态）；**queued budget compaction 接受后台维护时，会把准备好的 runtime 一直保活到维护、合并重跑与 engine dispose**——"已接受"不等于"已清理完"，engine 方法要返回异步工作让宿主 join。→ 判据：**失败路径要有对称的撤销**，否则每次 spawn 失败都留一份脏状态。**提升层**：工具/工作流。
+- **（r957B-6）压缩必须只有一个 owner，双开会得到"以为摘要了其实没摘要"**：engine 声明 `info.ownsCompaction: true` 时，OpenClaw 在 direct OpenAI API-key 的 `openai-responses` 路由上**默认关闭原生压缩与 Responses checkpoint 回放**（要显式 `params.responsesServerCompaction: true` 才 opt-in）；**不拥有压缩的引擎（含 legacy）保留默认开启**；**记忆抽取（memory flush）轮永远关闭原生压缩与 checkpoint 回放，即使已显式 opt-in**——为的是抽取能用未摘要的历史；旧的 Responses checkpoint 只是**被绕过、数据不删**；显式 opt-in 后，**匹配的 checkpoint 优先于引擎组装结果**。→ 判据：**先答"谁负责压缩"再开压缩**；两个压缩器并存时，行为取决于路由，不取决于意愿。**提升层**：工作流/工具。
+
+## r959C · 跨会话与派发六条：create ≠ spawn ≠ suggest · 选人只换权威不换请求事实 · 新建必须不比创建它的轮次更宽松 · list 是活视图不是快照 · 归档要用 expectedSessionId · 历史分页有"terminal≠完整"（来源：OpenClaw 官方《Session tools》`docs.openclaw.ai/concepts/session-tool.md` 64,445 B / `78ce24c3e872`，2026-11-19 实拉）
+
+- **（r959C-1）三件事要分清：`sessions_create` 开独立会话、`sessions_spawn` 派受管子任务、`suggest_task` 只是提案**：用户明说"开个新任务/spin up a new task"时用 **`sessions_create`**——它建的是**普通持久、可见、用户可回来独立操纵的会话**，**不是受监督子任务**，**不会向调用方发完成事件**，所以**不要 yield 等它**。真正派活给助手用 **`sessions_spawn`**：**隐藏子会话是默认**，`visible:true` 留给"用户要回访或 steer 的受监督子任务"。**未被用户请求的后续提议**用 `suggest_task`——**只记一张卡、接受前什么都不启动**；反过来，**用户明确要求开始工作不算 suggestion**。→ 判据：**"并行/委派"与"新建一个用户自己的会话"是两种对象**；把 create 当 spawn 会白等完成事件，把 spawn 当 create 会让用户找不到自己的工作台。**提升层**：工具/可复用 Skill。
+- **（r959C-2）选一个 `user` 只换"执行权威"，不证明这个人请求过或批准过**：会话工具（`sessions_list`/`history`/`search`/`status`/`send`/`sessions`/`create`/`spawn`）都可带**可选 `user`＝被准入参与者的已验证 `requester_profile.id`**；**省略它就用本次执行最初的请求者**——即使中途换了别人来 steer 也一样。**显式选人用的是那个人的权威**，未知或已撤销的参与者会被拒；**新执行还要求所选人的已认证请求者事实与当前目的地策略**。原文把四件事分开：**消息作者、执行权威、发起 agent、实际批准响应**；**"选了 Bob"不等于"Bob 请求或批准了这个动作"**；**子会话不继承父的参与者名册**，原生委派保留原始请求者；**访客的续跑永远是访客，绝不继承会话主人的权限**；无归属的宿主事件（含重启恢复）用会话主体的当前权威；**每次生效前都重新做一次访问检查**。→ 判据：**身份切换要写在"权限"层，不要写在"这是谁的意思"层**；把选人当授权，等于给代理一个伪造请求的入口。**提升层**：模型/工具。
+- **（r959C-3）新建会话的隔离性是"继承创建它的那一轮"，只能更严不能更松**：`sessions_create` 与 `sessions_spawn visible:true` **同权威**；**任何能启动可见子会话的轮次都能建会话**，包括**没有绑定 operator profile 的渠道发送者**——这种情形下工具**忽略传入的 `user`**，走同一条受控创建路径，**不选中被传的 profile、不借用会话主人的权威、不把发送者链到那个人**；已绑定的轮次仍照常校验显式参与者（含撤销）。新会话**把请求它的会话记为 parent**，**继承那一轮的 sandbox 要求、工具策略与权限模式**——所以**它绝不会比创建它的那一轮更宽松**；agent 目标、spawn 深度、子会话上限按 `subagents` 准入规则。→ 判据：**"子会话不能比父更自由"要作为构造不变量**，靠事后审计发现就晚了。**提升层**：工具/工作流。
+- **（r959C-4）`sessions_list` 是元数据清单也是活视图：行状态只说明上一轮，不是任务结论**：`status` 里 `queued`/`running` 表示当前有活；**`done`（成功）/`failed`（错误）/`timeout`（超时）/`killed`（取消）只描述上一轮结果**——**run outcome 既不证明整体任务完成，也不证明会话不能用**。未完成的活应先读 `sessions_history`，再考虑用 `sessions_send` **续原会话**（`mode:"followup"` 另起一轮、`mode:"steer"` 引导进行中的活），**而不是直接 spawn 一个替代品**。过滤语义：`relationship: owned/created/involving` **相对已验证的请求用户**（own=当前责任、created=原始来源、involving=当前拥有或保留提示参与）；**没有可信请求者身份时该过滤被拒**，改用显式 `ownerId`/`creatorId`；**关系过滤只收窄可见性、永不授权**。分页：`limit` 默认 **100**、单响应最多 **200** 行并用 `limitApplied` 报告上限；**`count` 是返回行数不是库存总数**；`hasMore` 为真时用 `nextOffset` 作 `offset` 且**过滤条件不变**；**空页仍可能有后续**；每次调用上限 **5 个内部页 + 64 KiB 序列化结果**，`truncationReason` 标 `scan-limit`/`byte-limit`，字节截断从第一条被省略行续。**分页是活视图不是冻结快照**——并发更新/置顶/改派/归档会让行跨页移动，**要按 agent/key/session ID 去重**，需要完整清单就**从 offset 0 重来**。→ 判据：**"列表里看着做完了"不是完成证据**；把分页当快照会让去重与续页都错位。**提升层**：工具/工作流。
+- **（r959C-5）归档/恢复/删除必须带 `expectedSessionId`，且清单行不是原子的归档前置条件**：用返回的 `sessionId` 作为 `expectedSessionId` 传给 `sessions` 的 archive/restore/delete，**防止陈旧 key 打到已被替换的会话**。保守清理的组合判据：**显式 `hasBoard:false` + `updatedAt` + pin/archive 状态 + 可见父子链 + 当前运行状态**；并且**归档前立刻刷新候选与活跃工作**（用 `expectedSessionId` 复核）。必须保留：**running/queued 会话、活跃后代、待处理输入、以及含糊不清的工作**。**已完成要经允许的历史/检索确认，PR 必须到源处验证已合并**——**标题里提到 PR 不算证据**。**清单行与 `activeOnly` 都只是观察，不是原子归档前置条件**，也不改变既有访问检查。→ 判据：**"删除/归档"要先做身份复核再做状态判断**；用名字或标题当身份，一改名就会删错。**提升层**：工具/工作流。
+- **（r959C-6）历史读取的三种返回形态：偏移分页、合并快照（terminal≠完整）、按 messageId 打开闭区间**：`sessions_history` **默认排除工具结果**，`includeTools:true` 才看；`limit` 取**最新有界尾段**；要分页元数据先传 `offset:0`，再用返回的 `nextOffset` **向更早的窗口**翻。**当有合格的外部 CLI 转录并入时，返回的是合并快照而不是数字偏移页**——即使显式给了 `offset`；Gateway 视其为**终态快照（`hasMore:false`）**，但**超限快照仍受字节上界，所以"终态"不等于"完整"**。`messageId` 语义：落在**当前 reset 相对视图**内（含 reset 后保留的 pre-reset 行）→ 保持当前视图行为；指向**当前视图之外的保留 active-path 行** → **打开它原本的闭区间，且不混入 reset 之后的轮次**；**缺失或不在路径上 → 返回空历史，而不是最新消息**。显示层把原始页限制在 **8 MiB** 再加载正文，**超限直接报错并要求更小 `limit`**，不拖垮转录 worker。另有一条常被漏的：`sessions_send` / Gateway `agent` 的**持久准入输入显示在 `pendingInputs` 而不是 `messages`**，每条记 `queued`/`cancelled`/`interrupted`；**cancelled 永不自动跑**；interrupted 保留待查，**只有具备 durable delivery ownership 的未消费普通 peer send 可由 Gateway 重新准入**。→ 判据：**"读到了历史"要问是哪种形态**：终态快照可能被字节截断，messageId 离路径会返回空——两者都不能当"没有这段对话"。**提升层**：工具/工作流。
+
+## r962A · 派发会话六条：prompt 由选项生成 · 常驻=自建 automation · 每轮全新 session · 一次性不留调度 · 可见不等于拥有 · 前置缺失即 failed（来源：OpenClaw 官方《Knowledge scribes》`docs.openclaw.ai/plugins/knowledge/scribes` 20,729 B / `4a439bdc16df`，2026-11-19 实拉）
+
+- **（r962A-1）派发 prompt 是"由选项生成的产物"，但用户改过之后就不再随选项重生成**：启动对话框的 **Prompt** 区显示的就是页面将要发送的**完整消息**，它**由用户的选择生成**；**一旦手工编辑，再改选项就不再重生成**（对话框会说明当前是哪一种），**"Use generated prompt" 丢弃手改**，启动发送的就是**屏幕上那段文本**。→ 判据：**"生成 + 可覆盖 + 覆盖后冻结"**三态要显式——否则用户改过的措辞会被下一次点选项悄悄冲掉。**提升层**：工具/可复用 Skill。
+- **（r962A-2）常驻派发 = 给它自己建一条 automation，且 setup 回合绝不代替首次运行**：**Ongoing 类型的派发会为自己创建一条 automation 并报 `on`**；Scribes 页随后**请求该 automation 的首次运行**，**setup 回合从不运行它**；**如果 setup 结束时页面已关闭，首次运行要等下次 Scribes 页加载才被请求**；**请求可能要等调度容量**，页面在调度器报"运行中"之前一直显示 **Run requested**。→ 判据：**"配置完成"与"首跑完成"是两个事件**；把 setup 回合当首跑，会让"配好了却没跑"看起来像成功。**提升层**：工作流。
+- **（r962A-3）每轮都在该会话的一个全新 session 里起跑：保留访问与工作区，不保留历史**：**每次运行都从它自己会话的一个新 session 开始**（automation 的 `current` 会话目标）——**保留会话的私有访问与工作区，但不保留此前各轮的历史**，所以它**读的是随当前安装一起发布的技能，而不是上一轮留下的副本**；**会话本身保留 setup 与 repair 回合**，要看某轮干了什么就从 **Recent runs** 打开那一轮。→ 判据：**常驻任务要"每次从技能真身起跑"**；带上上一轮上下文，等于让旧副本覆盖新发布的规则。**提升层**：工作流/可复用 Skill。
+- **（r962A-4）一次性派发不产生任何调度，做完可被重新启动**：**Once 类型做完自己的活就回报，什么也不排期**；已完成的一次性派发归到 **Available**，**可以再次启动**。→ 判据：**"一次"与"常驻"要落到不同的持久化形态**，而不是同一个任务加个 `once` 标志——后者迟早会留下一条空转的 automation。**提升层**：工作流。
+- **（r962A-5）共享环境里"看得见"不等于"拥有"，查看不转移所有权或私有访问**：**共享 Gateway 上可见的派发可能属于另一个人**；**查看它不会转移其所有权或私有访问**；**setup 请求使用该会话的模型设置**。→ 判据：**权限要绑创建者，不绑浏览者**；把"能打开配置页"当成"能改归属"，会在多用户环境里悄悄越权。**提升层**：模型/工具。
+- **（r962A-6）幂等靠"已处理即跳过"，续跑靠 checkpoint 页，前置缺失要 fail 得明确**：Ongoing 的"从对话学习"**每天 4:00 检查新完成的对话，已学过的跳过**，默认只取最近 30 天的活跃对话；"从会议学习"**工作日 10:00/14:00/18:00 检查已完成会议，已在知识库的跳过，仍在录制的等下一轮**，并保留一页 **checkpoint** 让**中断的运行能续跑**；**前置能力缺失时运行以 `Scribe status: failed` 结束并明说插件未连接**（页面读不到插件状态时**什么都不显示、仍允许启动**，结局就是那条 failed）。→ 判据：**"跳过已处理"是默认，不是优化**；没有它，每轮都会把同一批内容重学一遍。**提升层**：工作流/工具。
+
+## r964B · 入站路由六条：模型不选频道 · 九级优先级 · 多字段必须全中 · 无 owner 不抓第一个 · 折叠会话但运行键要分开 · 单白名单推 owner 才钉 lastRoute（来源：OpenClaw 官方《Channel routing》`docs.openclaw.ai/channels/channel-routing` 10,961 B / `a254ecbe1021`，2026-11-19 实拉）
+
+- **（r964B-1）回复回到消息来的频道，选谁由宿主固定规则决定，模型不参与**：**OpenClaw 把回复路由回消息来源频道**；**模型不选频道**——**路由遵循宿主配置控制的固定规则**；**默认 DM 作用域下，所有频道的私信都汇聚到 agent 的主会话**。→ 判据：**"往哪回"是配置事实，不是生成内容的一部分**；让模型决定收件人，等于把投递错误外包给概率。**提升层**：工具/工作流。
+- **（r964B-2）九级路由优先级是有序链，最后一级不是"随便挑一个"**：普通路由为每条入站消息选**一个** agent，顺序为：**精确 peer 匹配 → 父 peer 匹配（线程继承）→ peer 通配 → guild+roles（Discord）→ guild → team（Slack）→ account → channel（该频道任意账号）→ fallback owner**；**fallback owner 是调用方给出的 owner，否则是唯一已配置的 agent 或保留的旧 owner**——**多个 agent 且没有 owner 时必须有一条匹配的 binding，路由不会去挑名单里的第一个**。→ 判据：**优先级链的末端必须是"明确失败"而不是"默认第一个"**；默认第一个是最隐蔽的串线。**提升层**：工具/工作流。
+- **（r964B-3）binding 带多个匹配字段时，所有给出的字段都必须命中**：**当一条 binding 同时包含 `peer`、`guildId`、`teamId`、`roles` 等多个匹配字段时，提供的每个字段都要匹配，这条 binding 才生效**；**匹配到的 agent 决定用哪个工作区与会话存储**。配套的键形状：**群与频道默认 `per-group` 隔离**，形如 `agent:<id>:<channel>:group:<id>` 与 `...:channel:<id>`；**Slack/Discord 线程在基础键后追加 `:thread:<id>`**，**Telegram 论坛主题把 `:topic:<id>` 嵌入群键**。→ 判据：**多条件是 AND，不是"命中一个就算"**；把它当或，会让一条过宽的 binding 吞掉所有流量。**提升层**：工具/工作流。
+- **（r964B-4）`dmScope: main` 折叠的是会话历史，运行键必须按账号派生**：**`session.dmScope` 控制私信折叠**：`main`（默认）共享一个主会话，`per-peer`/`per-channel-peer`/`per-account-channel-peer` 让私信分居；**路由 binding 可通过 `bindings[].session.dmScope` 覆盖其匹配 peer 的作用域**；但**即使私信历史与主会话共享，sandbox 与工具策略使用按账号派生的私信运行键**——**这样来自频道的消息不会被当成本地主会话的运行**。→ 判据：**共享上下文 ≠ 共享权限**；把"同一个会话"读成"同一套沙箱"，是权限边界最常见的塌陷。**提升层**：模型/工具。
+- **（r964B-5）`groupScope: main` 只改共享上下文，mention 门禁与回复仍走来路**：设 `session.groupScope: "main"` 会把所有非私信 peer 路由进 agent 主会话，或用 `bindings[].session.groupScope` 对选定房间覆盖，**binding 覆盖优先于全局值**；原文明确其边界：**这只改变共享上下文；mention 门禁与回复仍使用来源群或频道**。→ 判据：**"上下文合并"不能顺手把"投递归属"也合并**。**提升层**：工作流/模型。
+- **（r964B-6）主 DM 路由钉 owner：单条非通配白名单 + 不匹配发送者时跳过 lastRoute 更新**：当 `session.dmScope` 是 `main` 时私信可能共享一个主会话；**为防止非 owner 私信覆盖会话的 `lastRoute`，OpenClaw 会在三条同时成立时从 `allowFrom` 推出一个钉住的 owner**：**`allowFrom` 恰好只有一条非通配条目**、**该条目能被归一化成该频道的具体发送者 ID**、**入站私信发送者与该钉住 owner 不匹配**；**在这种不匹配情形下，OpenClaw 仍记录入站会话元数据，但跳过更新主会话的 `lastRoute`**。相邻机制：**频道插件可把入站会话记录标成 `createIfMissing: false`**，用于"守卫路径不得新建 OpenClaw 会话"——**该模式下可以更新既有会话的元数据与 `lastRoute`，但不会仅因为观察到一条消息就创建一个只含路由的会话条目**。→ 判据：**默认收件人只能由"唯一且可归一化"的证据推出**；多条目白名单推不出 owner，就不要钉。**提升层**：工具/模型。
+
+## r965A2 · 双 bot 防环六条：参与者对为键 · 滑动窗口预算 · 冷却期整对压制 · 最近优先的配置优先级 · 论坛全主题共享预算 · 内部轮次另算上限（来源：OpenClaw 官方《Bot loop protection》`docs.openclaw.ai/channels/bot-loop-protection` 7,037 B / `b0a16dbb0540`，2026-11-19 实拉）
+
+- **（r965A2-1）防环的键是"账号/作用域 + 会话 + 发送 bot + 接收 bot"，且双向算同一对**：`Pair loop protection` 约束两个 bot 身份之间的快速往返；**由核心入站回复运行器执行**：**每个支持的频道把入站事件映射成通用事实——账号或作用域、会话 id、发送方 bot id、接收方 bot id**；**核心双向跟踪参与者对（A→B 与 B→A 计作同一对）**，套滑动窗口预算，超预算后**在冷却期内压制这一对**。不影响的四类：**人类写的消息、单 bot 部署、自我消息过滤、仍在预算内的 bot 回复**。→ 判据：**防环必须按"对"计数**；按发送方计数，两个 bot 会各自在预算里合法地互相点燃。**提升层**：工具/模型。
+- **（r965A2-2）默认参数是 20 次 / 60 秒窗口 / 60 秒冷却，且这是滑动窗口不是固定周期**：内置默认 **`enabled: true`、`maxEventsPerWindow: 20`、`windowSeconds: 60`、`cooldownSeconds: 60`**；**因为是滑动窗口速率守卫，慢于预算的往返可以继续**。→ 判据：**"慢" 与 "停" 是两种策略**；固定周期限流会把健康的低频对话也掐掉。**提升层**：工具/工作流。
+- **（r965A2-3）配置优先级最近者胜，逐键层叠**：支持频道在共享默认之上**逐键**叠加，优先级（最窄优先）：**① `channels.<channel>.<conversation>.botLoopProtection`（频道支持按会话覆盖时）② `channels.<channel>.accounts.<account>.botLoopProtection` ③ `channels.<channel>.botLoopProtection` ④ `channels.defaults.botLoopProtection` ⑤ 内置默认**。→ 判据：**覆盖是"按键合并"而不是"整块替换"**；整块替换会让只想调冷却的人把预算也重置掉。**提升层**：工具/工作流。
+- **（r965A2-4）论坛类会话：一对 bot 共享全主题预算，换主题不能重置**：**Telegram 一个预算覆盖论坛聊天的所有主题**——**一对 bot 不能靠换主题重置预算，冷却也会压住这一对在该聊天其他主题的轮次**；**每个被丢弃的轮次向 Gateway 日志写一行 `telegram: bot-loop protection dropped message ...`**。相关边界：**Telegram 没有 `allowBots`**，bot 消息与人类走同一套 `allowFrom`/`groupAllowFrom`/`groupPolicy` 检查；**以聊天名义发出的消息不带 bot 作者**——匿名群管、关联频道转发、无 bot `from` 的频道帖从不计数；**只在频道发帖的两个 bot 因此不受这个守卫约束**。→ 判据：**预算的作用域要覆盖"可被用来绕开它的那个维度"**。**提升层**：工具/模型。
+- **（r965A2-5）不支持可靠 bot 身份的频道，不要假装有守卫**：**没有可靠入站 bot 身份的频道继续用常规的自我消息与访问策略过滤；在能同时识别这一对的两个参与者之前，不应选择加入这个守卫**。→ 判据：**守卫的前提是"能识别两个端点"**；端点识别不全的守卫只会给出虚假的安全感。**提升层**：工具/模型。
+- **（r965A2-6）内部 agent 群轮次另有一套预算：4 轮 / 32 参与者轮，且不数物理消息**：**Agent group 线程（broadcast groups）用独立的协调器预算**：**合格 `broadcast` 条目最多次 4 轮、32 个参与者轮**；**`maxRounds` 含初始轮**，**`maxTurns` 计已启动的 agent 运行，槽位在并行启动前预留**；**任一参与者通过、任一上限到达、或取消，都停止后续轮次**；**一个参与者轮可通过分块、预览、消息工具发送产生多条物理消息——协调器不数这些消息**；**它的内存预算按频道、账号、会话、线程、根消息划定，Gateway 重启后不能续**；**内部续跑用不同身份，普通入站去重不会压掉它们，也不改传输层的对守卫阈值、不替代频道的 bot 准入与自我消息策略**。→ 判据：**"轮次上限" 与 "消息上限" 是两个量**；把分块消息计入轮次，会让长回复提前截断。**提升层**：工具/工作流。
+
+## r966A · 广播组六条：轮次与回合双预算 · 提及只认显式 @ · 摘要按人限长 · 并行前同步占槽 · 关掉预览草稿 · 顺序策略不是流水线（来源：OpenClaw 官方《Broadcast groups》`docs.openclaw.ai/channels/broadcast-groups` 20,662 B / `6b2dd945b12d`，2026-11-19 实拉）
+
+- **（r966A-1）同一条入站消息跑多个 agent，每人独立会话，但要被两道预算同时夹住**：agent group threads 用顶层 `broadcast` 配置，**多个 agent 在同一条入站消息上运行，每个 agent 跑在自己的会话里**；频道白名单与群激活规则仍然生效；**`maxRounds` 默认 1、取值 1–4，且包含初始轮**；**`maxTurns` 默认等于参与者数、取值 1–32，是一条入站消息启动的参与者回合总数**；**未知对象字段会被拒绝**；`agents` 必填且**最多 16 个参与者**。→ 判据：**"几个人各说几轮"要拆成两层配额**；只限轮数不限回合，并行一开就会超支。**提升层**：工具/工作流。
+- **（r966A-2）提及选择只认当前入站文本里的显式 `@`，对一个参与者集合只算一次**：**选择只使用当前入站文本中的显式 `@` 式匹配，并对参与者集合只计算一次**；**散文里的名字或单独一个 emoji 不会选中参与者**；模式来源优先级为 **agent 的 `groupChat.mentionPatterns` → `messages.groupChat.mentionPatterns` → 由身份派生的模式**，想让多人可分别被点名就给不同模式；**`mentionGating: true`（默认）时，匹配只选中匹配者进第 1 轮，无人匹配则全选**；**`false` 时全选**；但**这个开关不关闭频道的 `requireMention` 策略、发送者白名单与命令授权**。→ 判据：**"被点名"是精确匹配事件，不是语义判断**；用模糊判断代替，会误选或漏选。**提升层**：模型/工具。
+- **（r966A-3）续轮资格 = 上一轮出过最终回复或被点名；兄弟摘要按人 4,000 字、合计 16,000 字封顶**：**一轮完成后，只有在 `maxRounds` 与 `maxTurns` 双预算内才可能再跑一轮**；**有资格的是上一轮产出最终回复的参与者，或在某个兄弟的最终回复里被点名者**；**每个参与者的最终文本在摘要里限 4,000 字符，兄弟文本合计限 16,000 字符**；每人收到一份**带署名、限长**的兄弟最终回复摘要，并附带指令：**只有能补充新内容才回复，否则返回 `NO_REPLY`**；**全部参与者都 NO_REPLY 即结束线程**。→ 判据：**续轮要靠"有新信息"门槛，不靠礼貌性应答**；否则多 agent 线程会无限客套。**提升层**：模型/工作流。
+- **（r966A-4）`maxTurns` 计 coordinator 发起的运行（成败都算），并行前同步预占槽位，按配置顺序取**：**`maxTurns` 统计协调器启动的 agent 运行，含通过与失败的运行**；**槽位在并行启动前同步预留，所以并行参与者无法超支**；**预算小于合格参与者数时，由配置顺序决定谁先启动**；**一个回合可以通过分块、预览或 message 工具发出多条平台消息，这些投递由 agent 运行与频道传输管辖，`maxTurns` 不统计、不缓冲、也不设上限**。→ 判据：**预算是"启动名额"，不是"消息条数"**；两者混算会同时算错两边。**提升层**：工具/工作流。
+- **（r966A-5）合格群线程里 Discord/Slack/Telegram 会关掉共享预览与进度草稿，避免并发互相覆盖**：**这三个频道对合格的群线程禁用其共享预览与进度草稿，这样并发参与者不会互相覆盖对方的草稿**；**最终回复、分块回复与 message 工具发送仍然可用**；另外**当合格条目配置了多个参与者时，这三家频道回复以参与者名字加粗开头**，**配置的参与者数量决定是否加标签，即使提及选择、回合预算或沉默只剩一个应答者**；WhatsApp 呈现不变。→ 判据：**共享的可变态在多写者场景下要么独占、要么关掉**；留着就是互相覆盖。**提升层**：工具/工作流。
+- **（r966A-6）预算状态是内存态、按频道+账号+会话+线程+根消息划定、重启不可续；顺序策略不等于流水线**：**预算状态在内存里，作用域是频道、账号、会话、线程与根入站消息**；**它不可重启续跑——Gateway 重启会丢掉活跃轮次与预算状态**；**普通入站去重仍是另一层独立保护**；**每次续跑有它自己的内部身份，不是物理入站消息的重放**；**顺序策略只改变一轮内的启动顺序，不会把该轮变成"每人能看到同轮更早回复"的流水线**。→ 判据：**不要指望重启后接着算账**；也不能靠"顺序执行"获得同轮可见性。**提升层**：模型/工具。
+
+## r968B · 工具启动边界六条：首个调用不检查 steer · 被跳过的调用必须有配对事件与合成结果 · 并行批次永不跳过 · Send now 只停工具不 abort run · 被跳过≠有用户消息 · 撤回未被证明的超时不可重放（来源：OpenClaw 官方《Steering queue》`docs.openclaw.ai/concepts/queue-steering` 28,343 B / `86135a1fc84c`，2026-11-19 实拉，与 r350B/r353B/r353C 既有 steer 条目互补）
+
+- **（r968B-1）assistant 消息里的 tool calls 是"已提交计划"，直到其中一个真正开始执行前，steer 都不能跳过顺序调用**：原文把边界写成六步：**① assistant 请求工具调用；② 顺序模式下 OpenClaw 不检查转向就启动第一个可执行调用——从该 assistant 消息里某个调用已经开始之后，它在每个后续调用前检查，包括异步解析、校验与 pre-execution hooks 之后；③ 运行中的调用会跑完，若其后有等待的 steer，未启动的顺序尾巴被跳过；④ 并行模式下调用一起准备并启动、没有转向检查点，等待的 steer 永不跳过并行批次；⑤ ⑥ 批次落定后在 stop hooks 或下一次模型调用前检查转向，把精确抽出的 steer 消息追加在工具结果之后、下一次 LLM 调用之前**；原文明确**校验或策略拒绝本身不算执行已开始**。→ 判据：**"已提交的计划"要执行到一个点才开始可打断**；在零执行时就取消整批，会让模型刚做的规划凭空消失。**提升层**：工具/模型。
+- **（r968B-2）被跳过的调用必须收到成对的 start/end 事件与一条合成结果，按 assistant 源顺序**：**每个被跳过的调用都会收到配对的工具 start/end 事件与一条合成结果（`Skipped to process an incoming message.`），按 assistant 源顺序排列**；**该结果告诉模型这个工具并没有运行，Control UI 把该调用标为 Skipped**；这条设计的意图是**让每个被请求的工具调用都与一个结果配对，同时不在任何工具执行前丢掉刚请求的计划**。→ 判据：**跳过是"有记录的不执行"，不是"从历史里消失"**；没有配对结果的跳过会让模型以为工具还在跑。**提升层**：工具/模型。
+- **（r968B-3）并行批次永不为 steer 跳过调用，转向只在批次落定后生效**：**并行模式下 OpenClaw 一起准备并启动调用，没有转向检查点——等待中的转向永远不会跳过并行批次**；**批次落定后才检查转向**。→ 判据：**并行是"全有"语义**；想要"中途改主意"就得用顺序模式，否则 steer 只能在下一批次前生效。**提升层**：模型/工具。
+- **（r968B-4）Control UI 的 Send now 只中断支持的工具、不 abort 整个 run；重复点击不重注入，不可安全停止时不给入口**：**Control UI 里等待中的 steer 在其正常用户气泡下有一个小号 Send now 链接，会话写入者可以用它中断受支持的运行中工具而不中止该 run**；**每个被中断的工具会记录"用户中断了它"，随后该 steer 在那些结果之后到达下一个模型决策**；**重复点击不会重复注入消息，也不会中断后续工作**；**当运行中的工具无法安全停止、或 runtime 不支持仅中断工具时，UI 把该 steer 显示为 Steering… 而不是给出链接**；**前台本地 `exec` 会等进程清理完再投递；中断 `process` 轮询只停那次等待，它独立拥有的后台命令继续运行，工具结果会告诉模型怎么轮询或停止它；node、durable 与显式后台执行不提供这个捷径**。→ 判据：**"打断"与"终止"必须是两个动作**；把 Send now 做成 abort，会把已完成的工作和未完成的工具一起丢掉。**提升层**：工具/工作流。
+- **（r968B-5）被跳过的工具不一定意味着有用户消息在等——子代理完成报告等内部更新走同一条转向边界**：**内部更新（含子代理完成报告）也使用这条转向边界，这些更新可以对聊天转写隐藏、也不出现在用户消息队列里**；原文直接说明：**因此一个被跳过的工具不一定意味着有用户消息在等待；agent 会在决定下一步调用哪些工具之前处理这条入站更新**。→ 判据：**"有工具被跳过"只能推出"有入站事件"，推不出"有人在等我回话"**；把内部更新当用户指令回，是最典型的错层。**提升层**：模型/工作流。
+- **（r968B-6）只有当运行时证明"确切移除"了那条排队消息，带截止的超时才可回到 followup；否则一律不可重放**：**若调用方显式要求投递截止、且运行时能证明它在提交前移除了确切的那条排队消息，该输入会以原队列位置回到 followup 保管；已被活跃 run 接受的更晚 steer 留在原地、不重放**；**没有证明撤回的超时仍然不可重放，因为运行时可能仍会消费该输入（原生 Codex 确认超时同理）**；**拒绝日志保留 owner 的 `reason`，并在已知时给出封闭的 `runtimeReason`**：**`tool_boundary_timeout` 表示显式转写截止时仍有工具活跃；`transcript_commit_timeout` 表示没有活跃工具却缺回执**；**其他码区分 turn 结束、交接、转向已关闭、来源取消、压缩状态不可用、不支持压缩转向、不可转向 turn、缺少注入能力**。→ 判据：**重放的前提是"证明没被吃掉"，不是"我等超时了"**；按超时重放，会在运行时已消费时造成重复执行。**提升层**：工具/工作流。
+
+## r972B2 · Swarm 编排六条：程序即编排 · collector 不通知不可 steer、结果须显式收 · 三档 group 上限与超时上限 · 每组独立泳道且每子一模型流+一 worker 隔离 · per-agent 覆盖的 true/false 语义 · 原生 sessions_spawn 与目标白名单**（来源：OpenClaw 官方《Swarm》`docs.openclaw.ai/tools/swarm` 28,978 B / `375ffcb67073`，2026-11-19 实拉）
+
+- **（r972B2-1）Swarm 的编排就是"程序本身"：没有 graph DSL、没有独立工作流格式，用 `Promise.all`/`while`/`if` 这类普通 JS 控制流扇出与决策；一两个子用普通 `sessions_spawn`，约五个以上的同类扇出才留给 Swarm**：**Swarm 从 Code Mode 脚本编排大量子代理；它默认启用、可显式退出；用 `Promise.all`、`while`、`if` 等普通 JavaScript 控制流扇出、收结果、做决定；没有 graph DSL，也没有单独的工作流格式——程序就是编排；Swarm 给这段程序加上可等待的 collector 子、结构化结果、有界并发与进度报告**；**一两个子用普通的 `sessions_spawn` 通告式运行；把 Swarm 留给大规模并行扇出：若干相似子（约五个或更多），通常由 Code Mode 的 `agents.run` 配 `Promise.all` 驱动**。→ 判据：**别为编排再造一套 DSL**；多一层格式就多一层与真实执行脱节的可能。**提升层**：工作流。
+- **（r972B2-2）collector 子（`collect: true`）不发送完成通知、不能被 steer，结果必须显式收集；要结构化结果用 `outputSchema`，要分批用 `groupId`**：**collector 子（`collect: true`）不发送完成通知、也不能被 steer；它们的结果必须被显式收集；用 `outputSchema` 取结构化结果，用 `groupId` 给一批分组**。→ 判据：**"静默子"要有配套的收集动作**；既不给通知又不收，结果就是丢了还查不到。**提升层**：工作流。
+- **（r972B2-3）Swarm 的限额是三个不同量级：`maxConcurrent` 32（每组执行泳道并发、超出 FIFO 排队）、`maxChildrenPerGroup` 50（每组存活 collector）、`maxTotalPerGroup` 200（一组生命周期内可生成总数，防失控生成）；`waitTimeoutSecondsMax` 600（单次 `agents_wait` 上限，调用默认 30）；数值必须是正整数并各自有上下界**：**`maxConcurrent` 32：一个 swarm 组执行泳道内并发运行的 collector 上限，额外已接受的子按 FIFO 排队；`maxChildrenPerGroup` 50：一组内存活 collector 上限；`maxTotalPerGroup` 200：一组生命周期内可生成的 collector 总数，这是失控生成的兜底；`waitTimeoutSecondsMax` 600：单次 `agents_wait` 调用接受的最大超时，调用默认 30 秒**；**数值必须是正整数；OpenClaw 将 `maxConcurrent` 限定 1–1000、`maxChildrenPerGroup` 1–10000、`maxTotalPerGroup` 1–100000、`waitTimeoutSecondsMax` 1–86400**。→ 判据：**"并发上限"之外要有"生命周期总量"兜底**；只限并发，循环生成仍能把系统拖死。**提升层**：工具/工作流。
+- **（r972B2-4）每组有自己的执行泳道，独立于父的普通子代理限额；每个运行中的子要预算"一条模型流 + 一个 Code Mode worker 隔离"；调高 `maxConcurrent` 只增加模型与 Gateway 资源占用，不抬高 group 上限**：**每组有自己的执行泳道，独立于父的普通子代理上限；每个运行中的子按一条模型流与一个 Code Mode worker 隔离来预算；提高 `maxConcurrent` 会增加模型与 Gateway 资源使用，但不会抬高 `maxChildrenPerGroup` 或 `maxTotalPerGroup`**。→ 判据：**并发数是资源账单，不是"更多免费工人"**；不按流与隔离计费，扩容就是扩容事故。**提升层**：工具/工作流。
+- **（r972B2-5）per-agent 覆盖的合并语义：`agents.entries.*.tools.swarm` 合并到顶层值之上；某 agent 的 `false` 或 `{enabled:false}` 即使全局开启也关掉；`true` 或 `{enabled:true}` 即使全局关闭也开启；只写 limits 的对象继承全局启用状态，因此不会把全局 `false` 重新打开**：**可用 `agents.entries.*.tools.swarm` 为单个已配置 agent 覆盖 Swarm；per-agent 值合并到顶层设置之上；某 agent 的 `false` 或 `{ enabled: false }` 为它关闭 Swarm；`true` 或 `{ enabled: true }` 即使全局关闭也为它开启；只含 limits 的 per-agent 对象继承全局启用状态，因此不会重新开启一个全局 `false`**。→ 判据：**"只改限额"不能被读成"顺手打开开关"**；合并规则不写清，局部配置会意外改全局行为。**提升层**：工具/治理。
+- **（r972B2-6）Swarm 的来宾 API 只在目录里有**原生** OpenClaw `sessions_spawn` 且执行白名单允许时出现（同名 MCP 工具不算）；`defaultAgentId` 与 per-run `agentId` 必须指向被 `subagents.allowAgents` 允许的已配置目标，未知或不允许的目标被拒而不是回退到别的 agent；启用 Swarm 从不授予工具或绕过策略**：**只有当 Code Mode 目录包含原生 OpenClaw `sessions_spawn` 工具且该运行的执行白名单允许时，Code Mode 才暴露这些全局、`API.read("agents.d.ts")` 与 Swarm 提示；同名的 MCP 工具不算数**；**`defaultAgentId` 与 per-run `agentId` 值必须命名一个被请求者 `subagents.allowAgents` 策略允许的已配置目标；OpenClaw 拒绝未知或不允许的目标，而不是回退到另一个 agent**；**启用 Swarm 从不授予工具，也不绕过策略**。→ 判据：**"同名工具"要验来源而不是验名字**；靠名字匹配，注入的假工具就能拿到编排权。**提升层**：治理/工具。
+
+## r973A2 · 线程绑定子代理六条：thread:true 永远新开线程 · 绑定要运行时能证明会话且渠道允许 · 线程内后续消息回到绑定会话 · 允许清单默认仅请求者 · 陈旧 allowAgents 条目要清 · 归档 60 分钟 best-effort、超时不归档（来源：OpenClaw 官方《Thread-bound sub-agent sessions》`docs.openclaw.ai/tools/subagents/thread-bound-sessions` 7,176 B / `680bf16afa62`，2026-11-19 实拉）
+
+- **（r973A2-1）`sessions_spawn` 带 `thread: true` **总是**开一个新的子线程，绝不把当前会话交给 worker；内置渠道里只有 Discord 与 Matrix 能开新线程；在会把"当前会话"绑过去的渠道（如 Telegram、iMessage、飞书、LINE），`thread: true` 被拒——改用 `mode: "run"`，结果通告回该会话**：**`sessions_spawn` 配 `thread: true` 总是开一个新的子线程；它绝不把当前会话交给 worker；能开一个的内置渠道：Discord 与 Matrix；在会改为绑定当前会话的渠道（例如 Telegram、iMessage、飞书与 LINE），`thread: true` 被拒；改用 `mode: "run"` 启动，结果会通告回该会话**。→ 判据：**"新开"与"接管当前"是两种语义，必须在同一个开关上分开**；不分开，用户会发现自己正聊着的会话被搬走。**提升层**：工具/工作流。
+- **（r973A2-2）线程绑定不是谁给个头就能绑：运行时只有在能识别该会话且渠道策略允许生成时才宣告线程绑定能力；调用方自带的 MCP conversation header 不构成绑定授权；旧版本在当前会话上建的 worker 绑定被忽略——那里的消息重新路由回你的 agent，陈旧绑定按正常空闲超时过期；要故意把会话交给 ACP，用 `/acp spawn --bind here`**：**当渠道启用线程绑定时，被生成的子代理可以拿到自己的新线程；该线程里的后续用户消息继续路由到同一个子代理会话，而你生成它的那段对话仍归你的 agent**；**嵌入式与 CLI 支撑的 agent 用当前对话做线程生成；运行时只有在能识别该对话且渠道策略允许生成时才宣告线程绑定生成；调用方提供的 MCP 会话头不授权线程绑定**；**旧版本在当前会话上创建的 worker 绑定被忽略：那里的消息重新路由回你的 agent，陈旧绑定通过正常空闲超时过期**。→ 判据：**"声明能力"要先能证明上下文**；靠请求头自称，等于让调用方自授权。**提升层**：治理/工具。
+- **（r973A2-3）绑定后的操作面：线程内回复与后续消息路由到绑定会话；`/session unbind` 只解绑不关 agent 会话；`/session idle` 查改空闲到期，`/session max-age` 管硬上限；`/agents` 列活跃运行与绑定状态（`binding:<id>` / `unbound` / `bindings unavailable`）**：**该线程里的回复与后续消息路由到绑定会话；用 `/session idle` 检查/更新不活动到期，用 `/session max-age` 控制硬上限；用 `/session unbind` 解绑而不关闭 agent 会话**；**`/agents` 列出活跃运行与绑定状态（`binding:<id>`、`unbound` 或 `bindings unavailable`）**。→ 判据：**"解绑"与"关会话"要能分开做**；只有一个销毁动作，用户为了换绑就得丢上下文。**提升层**：工具/工作流。
+- **（r973A2-4）允许清单语义：默认只有请求者 agent；`["*"]` 表示任何已配置目标**加**请求者；设了清单但仍想让请求者用显式 `agentId` 生成自己，必须把请求者 id 也列进去；`requireAgentId` 阻止省略 `agentId` 的调用（强制显式选 profile）；被沙箱化的请求者，`sessions_spawn` 拒绝会在非沙箱运行的目标**：**允许清单是可通过显式 `agentId` 定位的已配置 agent id 列表（`["*"]` 允许任何已配置目标）；默认只有请求者 agent；若你设了列表且仍想请求者用 `agentId` 生成自己，把请求者 id 也列进去**；**阻止省略 `agentId` 的 `sessions_spawn` 调用（强制显式 profile 选择）；per-agent 覆盖 `agents.entries.*.subagents.requireAgentId`**；**若请求者会话被沙箱化，`sessions_spawn` 拒绝会以非沙箱运行的目标**。→ 判据：**白名单要写"默认值"和"自引用例外"**；不写自引用，设了清单反而把自己锁在外面。**提升层**：治理/工具。
+- **（r973A2-5）发现与陈旧项：`agents_list` 给出当前允许的 agent id 及各自有效 model 与运行时元数据（可区分 OpenClaw、Codex app-server 等）；`allowAgents` 条目必须指向 `agents.entries.*` 中已配置的 id；`["*"]` 表示任何已配置目标加请求者；某 agent 配置已删但 id 仍在 allowAgents 时，spawn 拒绝该 id、`agents_list` 也不列它——用 `openclaw doctor --fix` 清理，或补一个最小配置项让它继续可生成并继承默认**：**用 `agents_list` 查看当前允许用于 `sessions_spawn` 的 agent id；响应含每个列出 agent 的有效 model 与嵌入式运行时元数据，调用方可据此区分 OpenClaw、Codex app-server 与其他已配置原生运行时**；**`allowAgents` 条目必须指向 `agents.entries.*` 中已配置的 agent id；`["*"]` 表示任何已配置目标 agent加请求者；若某 agent 配置被删但其 id 仍留在 `allowAgents`，`sessions_spawn` 拒绝该 id，`agents_list` 也省略它；运行 `openclaw doctor --fix` 清理陈旧条目，或在目标应继续可生成并继承默认时补一个最小 `agents.entries.*` 条目**。→ 判据：**"配了名字"≠"配了实体"**；清单与配置实体不校验，就会留下点不通的洞。**提升层**：工具/治理。
+- **（r973A2-6）归档与清理：子代理会话在 `agents.defaults.subagents.archiveAfterMinutes`（默认 **60**）后自动归档；归档用 `sessions.delete` 并把转写重命名为 `*.deleted.*`（同目录）；`cleanup: "delete"` 在 announce 后立即归档（仍靠重命名保留转写）；自动归档是 best-effort，Gateway 重启会丢待定定时器；配置的运行超时**只停运行、不归档**，会话留到自动归档；自动归档在每个子代理深度同等适用；浏览器清理与归档清理分开——运行结束就 best-effort 关掉该会话打开的 tab/进程，即使转写/会话记录保留；新运行接管同一会话时旧运行不再声称那些 tab，已准入的清理仍按捕获的属主落定**：**子代理会话在 `archiveAfterMinutes`（默认 `60`）后自动归档；归档用 `sessions.delete` 并把转写重命名为 `*.deleted.*`（同一文件夹）；`cleanup: "delete"` 在 announce 后立即归档（仍通过重命名保留转写）；自动归档是 best-effort；Gateway 重启会丢待定定时器**；**配置的运行超时不自动归档，它们只停运行；会话保留到自动归档；自动归档在每个子代理深度同等适用**；**浏览器清理与归档清理分开：被跟踪的浏览器 tab/进程在运行结束时 best-effort 关闭，即使转写/会话记录被保留；若新运行接管同一会话，旧运行停止声称 tab 做清理；已为某 tab 准入的清理仍按该 tab 捕获的属主落定，不删除后来的注册**。→ 判据：**"超时"、"归档"、"进程清理"是三件事，别混成一个"结束"**；混在一起，要么丢转写，要么留孤儿进程。**提升层**：工作流/工具。
+
+## r975B · 投递确认六条：模式与执行上下文分离 · 2xx 才算送达 · 目的地方拥有结果 · 已验证发送抑制重发 · 目的消失要可见 · 外发 webhook 走 SSRF 守卫（来源：OpenClaw 官方《Automation delivery》`docs.openclaw.ai/automation/cron-jobs/delivery.md` 36,507 B / `bf1068035041`，2026-11-20 实拉）
+
+- **（r975B-1）投递模式与执行上下文是两件事**：`announce`＝发送结果并在目的地记录**已确认投递**；`webhook`＝把完成事件 POST 到 URL；`none`＝不自动产生会话结果或通知；而执行上下文独立于投递——`isolated` 从无会话历史开始、`current` 在创建会话的子运行里读有界上下文、`session:<id>` 用持久执行会话；**私有的运行转写与工具历史不拷进目的地**；持久执行会话本身就是目的地会话时，其最后一条 assistant 消息即为结果，**不再追加第二份**；目的地属于另一个 agent 时结果发出但**不入**任一 agent 的会话**。→ 判据：**"在哪儿跑"和"往哪儿发"分开设计**；把执行历史一起搬进目的地，等于把工作区泄漏到收件人。**提升层**：工作流/治理。
+- **（r975B-2）确认式投递：2xx 才算送达，歧义一律记 Unknown 且不盲目重发**：主 webhook 在 **HTTP 2xx 确认后**才记投递；HTTP 拒绝记 **Not delivered**；请求可能已到达但响应丢失/超时则投递保持 **Unknown**，传输层**不重试**这次歧义发送；required delivery 在歧义时连完成状态也留未知，best-effort 则可在未声明确认送达的情况下算完成；成功但无非空 summary 的主 webhook 运行**有意跳过 POST** 并记 `deliverySuppressionReason:"empty"`，而执行错误即便没有 summary **仍然发**错误事件**。→ 判据：**三态（成功/失败/未知）比两态诚实**；把 Unknown 当失败重发，就会出现重复副作用。**提升层**：工具/治理。
+- **（r975B-3）结果归目的地所有：只写一条，重试不复制，且要能进下一轮上下文**：`announce` 下接收结果的聊天**拥有**它：在频道确认投递**之后**才把结果（经过频道变换与 hook 后**实际发送的内容**）写进该会话，一条 assistant 消息，使下一轮回复能把它当上下文；结果记录其 job 与 run，**重试不重复**，且可在某轮对话进行中提交；转写写入保持有序，进行中的回合保留其回复所有权；目的地创建与路由记忆只在**确认投递后**更新，新建目的地继承源会话所需的沙箱策略**。→ 判据：**"投递成功"才产生状态**；先写库再发送，发失败就留下一条不存在于用户侧的记录。**提升层**：工作流/工具。
+- **（r975B-4）幂等靠"已验证的发送"抑制，而不是靠人去记**：一次**已验证匹配**的 `message` 工具发送会**抑制自动重发**（但不抑制会话结果）；新提交的可见结果刷新目的地的 idle freshness，使闲置窗口内的回复仍保留被调度的那个问题；而**重放同一结果、静默运行、失败或不确定投递都不刷**；渠道原生载荷若无可文本投影则**不带会话条目发送并记警告**；频道确认投递但会话写入失败时，投递仍算成功、运行记"结果未加入会话"警告**。→ 判据：**幂等键要落在"已验证的那次发送"上**；没有幂等判断，重试与工具发送会各发一遍。**提升层**：工具/工作流。
+- **（r975B-5）目的消失必须可见：失败要有原因、有告警、有下一步**：创建会话被删除时投递**显式失败**——运行记 not-delivered 状态与原因、Gateway 记警告、配置了失败告警目的地则通知；修复路径是**重建作业或配置显式外部目的地**；显式外部目的地遇到新会话或重置**不中断投递**（结果进该聊天当前会话）；隐式 creator-bound 投递按 key 指创建会话，改消息/切分支/`/new`/每日或闲置重置**继续投递**到该会话当前转写；取消**不打断**目的地正在进行的回合**。→ 判据：**静默丢弃是最差失败形态**；显式 not-delivered＋原因，才能让人知道该重建作业。**提升层**：工作流/治理。
+- **（r975B-6）每个对外 webhook 走严格 SSRF 守卫，绕开要写"精确豁免"**：所有出站自动化 webhook 走严格 SSRF 守卫；**loopback、私网/内网、link-local 及其他特殊用途目标默认拒绝**，覆盖主投递、完成与失败目的地、失败告警 webhook；只对可信接收方按**精确 hostname 或 IP** 加 `webhookSsrfPolicy.allowedHostnames` 豁免；`dangerouslyAllowPrivateNetwork: true` **仅当**所有已配置 webhook 都可达可信私网服务时才用；不设策略即保持严格**。→ 判据：**"允许一个地址"必须写成一个地址**；用网段或通配放开，SSRF 守卫形同虚设。**提升层**：治理/工具。
+
+## r976B · 入站路由与作用域六条：前缀只作选择提示 · DM 默认并主会话 · 外部 DM 用派生运行键 · groupScope 只改共享上下文 · 主会话路由钉住 · 守卫路径不建路由壳（来源：OpenClaw 官方《Channel routing》`docs.openclaw.ai/channels/channel-routing.md` 10,961 B / `a254ecbe1021`，2026-11-20 实拉）
+
+- **（r976B-1）回复路由是固定规则，模型不选通道；provider 前缀只在“未定通道”时算提示**：`telegram:`/`tg:` 这类前缀只在选中通道为 `last` 或仍无法解析、且已加载插件声明了该前缀时才用于选通道；一旦调用者已显式选好通道，前缀必须与该通道一致——像“用 WhatsApp 投递到 `telegram:123`”这种跨通道组合会在插件归一化之前就失败。`channel:`/`user:`/`room:`/`thread:` 等只是所选通道语法内的种类前缀，本身不选 provider。
+- **（r976B-2）DM 默认全部并进 main 会话，分桶是可选项**：默认 `session.dmScope:"main"`，所有渠道的私聊共享一个 main session；要按人/按渠道/按账号隔离就改 `per-peer`、`per-channel-peer`、`per-account-channel-peer`，binding 还能用 `bindings[].session.dmScope` 对匹配到的 peer 覆写全局值。
+- **（r976B-3）DM 历史可以共享，但沙箱与工具策略必须用“派生的按账号私聊运行键”**：即使私聊转写与 main 共享，外部渠道来的私聊也走派生的 per-account direct-chat runtime key——目的是**不让渠道来源的消息被当成“本地主会话运行”**来放行。判据：共享的是上下文，不是权限面。
+- **（r976B-4）`groupScope` 默认按群隔离，设成 main 只改共享上下文**：默认 `per-group` 时群=`agent:<id>:<channel>:group:<id>`、频道/房间=`...:channel:<id>`；设 `session.groupScope:"main"` 才把非私聊 peer 全并进该 agent 的主会话，也可用 binding 覆写选定房间（binding 优先于全局）。这只改共享上下文，mention gating 与回复仍用原群/原频道。
+- **（r976B-5）`dmScope:"main"` 下要把主会话路由钉住，防非 owner 私聊覆写 `lastRoute`**：当 `allowFrom` 恰好有一个非通配项、该条目能归一化成该渠道的确定 sender ID、而这条入站私聊的发送者**不匹配**该 pinned owner 时，OpenClaw 仍写入站会话元数据，但**跳过**更新 main session 的 `lastRoute`。判据：共享会话不等于共享“回谁那儿”。
+- **（r976B-6）守卫路径可以更新元数据，但不能“看见消息就建会话壳”；失败回执也不改路由**：插件可把入站记录标 `createIfMissing:false`，此时只更新既有会话的元数据与 `lastRoute`，**不**因为观察到一条消息就创建 route-only 会话条目。发送回执报失败/抑制/dry run 时，会话已存路由与投递转写**都不变**；确认的部分发送可以建立路由，但请求内容不会被镜像成“已完整送达”。
+
+## r977C · 子代理投递与停止六条：积压 25 告警不重复 · 挂起 7 天到期不改成败 · 忙时二次唤醒即记失败 · 子权三态才可变更会话 · 停止有四种作用域 · 完成回合只回放已捕获策略
+
+- **（r977C-1）投递积压到 25 才告警，且同一进程内"计数没变"不重复刷**：进程内积压数未变就不每轮扫描重复告警；计数变化且 ≥25、或恢复后再次回到该阈值，才产生新告警。**积压大小不丢弃结果、也不改变保留策略**——"投递慢"与"结果没了"是两件事。
+  提升层：工作流（把告警定义为"状态跃迁"，避免噪声掩盖真正的新积压）。
+
+- **（r977C-2）挂起投递 7 天到期只结束自动投递，不把成功执行改判为失败**：到期告警记录 run 与 session 标识、原始投递错误、挂起时刻；`required` 的父级完成若也过期，会在请求者会话留下**可见失败通知**，保证"结束投递"不静默。请求者忙时到期，结果交给之后的请求者唤醒；**若那次唤醒也没投出去，立即记为 failed，而不是继续挂起**，结果与此前"被阻塞投递"通知都保留。
+  提升层：工作流（把"执行成败"与"投递成败"分成两条账，到期有明确归宿）。
+
+- **（r977C-3）结果离开最近列表后仍可用 `/subagents info <runId>` 查"捕获结果 + 丢弃的投递状态 + 原始错误"**：排查时先看这份保留记录或子会话历史，再决定"让请求者继续"还是重派；但 `cleanup: "delete"` 与隐藏会话清理可能已删掉 run 或转写，**到期不承诺可恢复**。重派前必须先确认文件或外部动作是否已改，避免重复副作用。
+  提升层：工作流（把"结果保留"与"会话清理"分开陈述，避免把 info 当永久存档）。
+
+- **（r977C-4）子会话变更要"记录属主 + 原始世代"双证，子权只有三态**：三态是 `verified`、`legacy-unverified`、`mismatch`；缺原始 session 身份或 lifecycle revision 的 legacy 记录可在授权请求者下结算/投递/清理/恢复/停止，但 **Stop 只取消确切任务及其已注册执行，不猜当前会话或继任者**；属主未解析或世代冲突时返回 `found: true, killed: false` 加说明、**不动子工作**；批量取消要报告未解析成员并继续独立授权的兄弟；**缺失的历史身份永不回填**，未知记录可按 run id 查看但不能取代有属主的 run。
+  提升层：工具/权限（把"同名 key 上的新会话"与"原执行"用世代区分，杜绝误杀）。
+
+- **（r977C-5）停止有四种作用域，最窄的只杀一个 run**：精确 run 的 Stop 取消该 run 关联的子代理及其后代（含 Swarm collector），并阻止已选中的排队 collector 启动，但**不取消无关回合、不清会话级队列**；按 `runId` 取消排队后续只移除那一条，活动 run 与同会话其他排队继续；`/stop` 在请求者聊天里作用更宽——中止请求者会话工作、清队列、取消活动子代树；`sessions.abort` 也请求后代取消，但清排队需 `clearQueued: true`；**无 `runId` 的普通 `chat.abort` 不级联到子代**；经 `chat.send` 发的 `/stop` 只停"Gateway 收到时"的工作，之后新起的工作要自己的 Stop。取消不完整要报错并给出实际 stopped/failed 子计数，不能报成功。
+  提升层：工作流（把"停什么"写成四档作用域，避免一次 Stop 误伤新工作）。
+
+- **（r977C-6）完成回合只回放"已捕获的请求者策略"，不重新授予工具**：完成回合保留请求者会话的工具定义与目录，**由回放的策略把关调用**——被拒工具在该回合报"不可用"；若请求者本身是子代理，其继承限制仍生效。Claude CLI 后端的自动完成回合保持同一捕获策略，工具只经 **OpenClaw 策略过滤后的 MCP 面**到达 CLI，**原生 CLI 工具在该回合禁用**、每条继承 deny 仍生效；其他 CLI 后端、node 托管的 Claude CLI 会话与 settle 批次**不恢复**请求者工具；仅消息工具的回复保留其来源绑定的 `message` 授权。撤掉目标 grant 或 `allowAgents` 准入后，后续准备恢复原上限，并拒绝依赖该 grant 的保留动作（已生效的副作用不回滚）。
+  提升层：工具/权限（"完成回执"是数据通道，不是权限升级通道）。
+
+## r979B · 完成投递六条：显式免投递 · NO_REPLY 不算结果 · 投递事实去重 · waiting/consumed 状态机 · 先落稿再调模型 · 无重试阶梯但区分永久拒绝（来源：docs.openclaw.ai `tools/subagents/announce` 277,078 B / `2c67e4b32bb3`，2026-11-20 r979B 本轮实拉）
+
+- **★"不要单独播报"是一个显式开关，不是靠模型自觉**：以 `expectsCompletionMessage: false` 派生的 run **完全跳过 completion delivery**，run registry 把它的投递记为 **not required**；子任务的完成结果**直接交给 requester**，**投递不要求子任务再生成一段播报**。→ 判据：**"它会自己汇报"不能当契约**——免播报必须由派生参数决定，注册表要留下 not required 的记录。
+- **★精确 `NO_REPLY` 或空输出都填不上"缺结果"的坑**：子代理**必须返回有意义的结果或具体阻塞**；**精确的 `NO_REPLY` 响应或没有输出，不能满足缺失的子结果**，会触发**正常的 missing-answer recovery**；**保留了完成记录但没有可见结果**时，交给 requester 的是 **`(no output)`**——**多条子结果合并收集时也一样**。→ 判据：**把"沉默"当成功是投递漏洞**——空与 NO_REPLY 必须走缺答恢复，而不是静默结案。
+- **★去重靠"完成记录 + 源消息投递事实"，不靠静默令牌**：**重复投递由已记录的完成事实与源消息投递事实抑制**；**子代理与内部父级复审轮不使用 silent token 去重**。→ 判据：**"发过没发过"必须可查**——去重键要落在持久记录上，而不是某次调用里的临时标记。
+- **★等待态是四元组：waiting + continuation runId + blockingRunId + consumed 事实**：完成在等 requester 时，投递记录带 **`requesterDelivery.state: "waiting"`**、已分配的 **continuation `runId`**，以及**另一个 requester 轮占用邮箱时的 `blockingRunId`**；**pending handoff 没有终态的非投递处置**；transcript owner **提交输入后立刻记 `state: "consumed"` 与消费它的 run，且在 requester source 结算之前**；注册表读者**直接用这条已存事实**；**普通 requester run 结束或后续 follow-up 接管，都不会丢弃等待中的结果**。→ 判据：**"父轮结束了就作废"是丢结果的主因**——状态必须由 registry 事实推进，不由进程生命周期推断。
+- **★先把子结果 commit 进 requester transcript，再调模型**：requester 的 completion turn **在调用模型之前**就把子结果提交到 requester transcript；**已提交的结果永不再派发**；若该轮随后在回答前失败（如 provider 不可用），**结果仍算已投递**：该轮在聊天里显示自己的错误，**下一轮从 transcript 读到结果**；若已回答但答复没到渠道，或该轮因记录在案的原因结束，**保留该结果**；**未确认的渠道发送在 requester 消费后仍是 ambiguous**。→ 判据：**"调用成功才算投递"会重复劳动**——落稿是投递点，模型失败不该重派子结果。
+- **★没有重试阶梯、没有次数上限、没有过期，但永久拒绝要冻结**：**派发前取消、worker 超时、preparation 失效等可重试拒绝**会让 wake **保持 pending 并带最后一次错误**，sweeper 会再次唤醒；**没有 attempt limit、retry ladder 或 expiry**；**永久拒绝会扣留结果并带该错误**，结果**仍在子会话可读且不再派发**；requester 绑到**被移除的 managed worktree**属永久拒绝，**必须先显式恢复 worktree**；**移除进行中属暂时态，wake 保持 pending**；普通完成投递维持既有 frozen-result 重试策略与投递身份，**不新起 requester-settle 尝试**。→ 判据：**"无限重试"和"一次失败即终局"都错**——要按可重试/永久拒绝分类，且永久拒绝要可读可审计。
+- **提升层**：工作流（完成投递状态机）/ 工具（registry 投递事实）/ 可复用 Skill（子代理结果回收契约）。触发词：expectsCompletionMessage:false、NO_REPLY、missing-answer recovery、(no output)、requesterDelivery waiting、blockingRunId、committed before model、no attempt limit、permanent refusal。
+
+## r983B · 嵌套子代理的三处边界：spawn 时快照发送者策略、改深度上限会追溯生效、重置会取消未完成子代理
+
+（来源：docs.openclaw.ai `tools/subagents/nesting` 254,986 B / `3ebcab79e030`，2026-11-20 r983B 本轮实拉；与 §r736C 并发 lane、§486 限额分工——那两处管"开几条 lane / 上限多少"，本条管"权限与生命周期在嵌套时的归属"）
+
+- **（r983B-5）子代理拿到的是 spawn 那一刻的发送者策略快照**：子代理在**被创建时**捕获请求方的有效发送者策略；**无发送者的子 run 与已认证操作员续跑都保留这份快照**，即使上游策略后来变了；**新的外部通道轮次打向该子代理时才重新解析当前策略**。全局/agent/provider/沙箱/子代理限制始终叠加生效。角色与控制范围在 spawn 时写进会话元数据留痕。
+- **（r983B-6）深度策略是"当前权威"，改上限会追溯改变既有会话的能力**：递归深度上限调低后，**已存在的会话会失去递归编排工具**（调高则获得）——所以"改个配置"不是只影响新任务，它当场改写老会话能做什么；改之前先想清楚在跑的会话还需不需要编排。
+- **（r983B-7）原地全量重置要连带取消未完成的 native 子代理**：该会话下未完成的子代理（含已 yield 的、以及完成回调请求方与控制器不同的）都会被取消；**取消不完整时重置必须先报失败再清空对话**，让人去看剩余任务并重试；子代理转录与无关会话保留。**显式取消编排者会级联到全部后代**。→ 判据：**"重置了但子代理还在跑"是状态分裂**：清对话前先确认取消收干净，收不干净就失败退出，不要带着残留继续。**提升层**：工作流 / 可复用 Skill。
+- **触发词**：subagent nesting、sender policy snapshot、senderless child、operator resume、new external channel re-resolve、role/control scope in session metadata、depth policy authoritative、retroactive tool gain/loss、in-place reset cancels children、yielded children、cancel incomplete reports failure、explicit orchestrator cancel cascades。
+
+## r987A · 让出后的栅栏移交：停新 steering、冻结子批次、写入前重校验（来源：docs.openclaw.ai `concepts/subagent-yield-handoff` 282,152B / `edafc5cdebf9`，2026-11-20 r987A 本轮实拉；126/295 行已覆盖“让出传完成所有权不传授权”“续跑沿用 spawn 时 requester 策略”，本节点只收交接过程的编排增量；逐串命中 `An accepted yield stops new steering immediately` / `Persist yield intent, freeze the child run IDs, advance the batch generation, and clear the old requester-turn binding` / `The batch is revalidated before the write commits`）
+
+- **★让出被接受的那一刻就停新 steering，但同一条模型响应里的工具调用要先结算**：原文 **`An accepted yield stops new steering immediately`**；**同一模型响应中的工具调用会先各自结算再结束这次执行**（每个调用保留自己的结果）；**stop、超时与权限撤销仍可在结算过程中取消这些调用**。→ 判据：**“让出”不是“立刻掐断”**——它是先关门（不再接新 steering）、再把手上这批调用结完；把让出当硬中断会留下“有调用无结果”的账。
+- **★交接是一个五步事务：持久意图 → 冻结子 run id → 推进批次世代 → 清旧 requester-turn 绑定 → 保留完成结果并安排应兑付批次**：原文顺序：**persist yield intent, freeze the child run IDs, advance the batch generation, and clear the old requester-turn binding**；随后**保留已捕获的完成结果并安排欠下的批次**，并且**单个 announcement 不得另起一条竞争性续跑**（`Individual announcements must not start a competing continuation`）。→ 判据：**“谁该被恢复”由批次世代说了算，不由最后到达的通知说了算**——让每个完成通知各自去续跑，等于同一任务被复活多次。
+- **★栅栏在写入提交前必须重校验，继任者拿自己的栅栏**：在把一个已让出的 requester 再准入一轮之前，恢复方会把**已结束执行的 fence 移交**给当前**持久子批次**；**批次在写入提交前重新校验**；**缺失或已被收养的批次、无关的 run fence、未完成的恢复或投递工作仍被栅栏挡住**；随后**继任者获得自己的执行 fence**，所以它完成时不会误吞后续用户输入。→ 判据：**“换人接手”要先换栅栏再放行**——只改指针不重校验，旧执行的迟到结果会写进新批次。
+- **提升层**：工作流（让出/恢复事务顺序）/ 工具（批次世代与执行栅栏）/ 可复用 Skill（子代理交接检查表）。
+
+## r992A · 子代理四契约：只有已发布可被委派 · 路由靠"何时该用我"描述 · 并行上限显式 · 行为不对先修指令（来源：docs.n8n.io `build/build-and-manage-agents.md` 18,841B / 6b36d625fe75，2026-11-20 r992A 本轮 .md 实拉；与 r736C lane 契约分工——那条管协调者三阶段与五瓶颈，本条管委派对象的准入与路由；逐串命中 `pick a published agent from your project` / `When should this agent be used?` / `maximum number of sub-agents that run in parallel` / `refine the instructions first before adding more tools`）
+
+- **（r992A-1）委派对象必须是已发布版本，草稿不可被委派**：子代理只能从**项目里已发布的 agent** 里选——草稿再怎么改都不影响在跑的委派链。→ 判据：**委派链钉在发布快照上**；允许委派草稿等于让上游编辑随时改变下游行为。
+- **（r992A-2）路由契约是一段"何时该用我"的自然语言描述**：添加子代理时必填 **"When should this agent be used?"**——主 agent 靠这段描述决定何时委派，而不是靠名字或工具清单猜。→ 判据：**委派路由的质量=触发场景描述的质量**；子代理接不到活或接错活，先改这段描述。
+- **（r992A-3）子代理并行上限是显式设置项**：agent 设置里可定**同时运行的子代理最大数**。→ 判据：**扇出要有闸门**；不设上限的委派树在宽任务上会指数放大成本与限流风险。
+- **（r992A-4）agent 行为不对，先精修指令再加工具**：官方排障顺序——**指令写具体（角色/语气/边界/偏好工具），行为不符先改指令，而不是先堆更多工具**。→ 判据：**工具是能力，指令是决策**；决策错了加能力只会错得更快。与 r991A 动作元数据修法互补：那条管"工具被用错"，本条管"agent 整体行为偏"。
+
+- **提升层**：工作流（委派准入与路由）/ 工具（并行上限）。触发词：published-only sub-agent、When should this agent be used、max parallel sub-agents、instructions before tools。
+
+## r995B · 委派两形态与路由描述、子级发布前置检查（来源：github.com/n8n-io/skills `n8n-agents-official/references/SUB_AGENTS.md` 2,699B `ec581d9bcfcb`，2026-11-20 r995B 全文实读；useWhen 0 命中；子级发布与 wb-release-maintain r567A activeVersionId 假生效增量合并——那条管单体发布字段≠服务面，本条管父级校验不遍历子级；模型路由部分按用户偏好剔除不落）
+
+- **★saved 与 inline 是两种委派形态，useWhen 是路由提示词**：saved sub-agent=同项目另一个 Agent（自带 instructions/tools），用于**父级不该携带工具或能力的专家**；inline（无 subAgentId）=**父级的副本**，用于需要干净上下文的并行/长子任务。两形态子级都干净起步：只见 goal/context/expectedOutput，**父级要在指令里被明确告知"把子级需要的一切放 context"**。`useWhen`（≤512 字符）是父级决定委派的依据，**本质是工具 description**——要具体到业务对象（"发票/退款/账单历史类问题都委派"胜过"账单相关"）。平台约束：委派只许一层深（子级不能再委派）、并行子数 maxChildren 1–20 默认 10（与 ed r758A 四维预算同族，n8n 面只有两维）。→ 判据：**选形态先问"要不要独立工具面"**——要专家选 saved，要干净并行选 inline；useWhen 含糊=路由乱委派。**提升层**：工具（两形态/约束）/ 可复用 Skill（useWhen 写法）。
+- **★子级发布是父级上线的前置条件，且校验链不查它**：Preview 跑的是**子级 draft**——测试全绿；`validate_agent` 与 `publish_agent` **都不检查子级发布状态**；生产调用未发布子级直接失败，**父级静默降级为不带子级自答**（官方 live 验证，只留错误信息不中断）。→ 判据：**"父级校验通过"不含依赖闭包**——发布检查单必须显式遍历每个 saved 子级的发布状态；验收要断言子级真被调用（trace 里有 Sub-agent 事件），不是父级答对了就算过（答对可能正是降级自答）。**提升层**：工作流（发布检查单遍历依赖）/ 可复用 Skill（降级自答识别）。
+
+## r996A · 无状态契约双侧声明、域 schema 每调用新鲜注入（来源：github.com/n8n-io/skills `n8n-ai-nodes-official/references/CHAT_SURFACE_PATTERNS.md` 20,358B `7773e7305dce`，2026-11-20 r996A 全文实读；双侧声明/新鲜 schema 注入 0 命中；与 subagent r995B"saved/inline 两形态干净起步"增量合并——那条管形态选择与父级供上下文，本条管契约写在哪+schema 时效）
+
+- **★子代理无状态契约要写在两侧：router 侧工具 description + callee 侧系统提示词**：子代理契约是无状态——router 把完整请求放 chatInput，无共享记忆无隐式上下文；**只写一侧不够**：router 不写会假设隐式上下文存在，callee 不写会猜。两侧都写"此工具无状态，所有相关上下文放一条消息；要建条目就把全部必填字段一次给全"。读写共享记忆的子代理=调用方无法推理其行为、不可安全重试。→ 判据：**契约的每个参与方都要在自己的提示词面看到契约**——单侧声明=另一侧按默认假设行动；与 r707B"子 agent 不继承会话上下文"分工：那条管上下文构造，本条管契约声明位置。**提升层**：工作流（双侧声明）/ 可复用 Skill（契约文案）。
+- **★会漂移的域 schema 每次子代理调用时重新拉取并模板进系统提示词，不硬编码**：Notion DB 属性选项/Linear 标签/CRM 字段会在运行时演化——硬编码进子代理系统提示词的 schema 几周后腐烂，子代理开始选不存在的选项；正确形态：子代理工作流开头 Get Database 节点拉 schema → `{{ $('Get a database').first().json.properties.toJsonString() }}` 模板进系统提示词，每次调用多一次 API 调用换"永不过期"；**高频热路径改 Data Table 缓存+TTL**。低调用量聊天助手直接每次拉。→ 判据：**提示词里的外部结构默认会腐烂**——要么运行时注入要么带 TTL 缓存，硬编码=定时炸弹；与 sa r994C"硬编码日期"同族：那条管时间常量，本条管结构 schema。**提升层**：工作流（新鲜注入模式）/ 工具（TTL 缓存分层）。触发词：无状态双侧声明、router description、callee 系统提示词、隐式上下文假设、共享记忆不可重试、schema 每调用重拉、模板注入、硬编码腐烂、不存在选项、Data Table TTL、热路径缓存。
+
+## r1054A · 共享一个浏览器时，隔离靠"标签绑定 + 严格钉住"，抢标签要报错不要串台（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1054A 本轮 `.md` 实拉；逐串命中 `Each session remembers which tab it is bound to (by CDP target id, persisted across daemon restarts)` / `a restarted daemon reattaches to the session's own tab instead of adopting the most recently active one` / `a session whose bound tab was closed gets a tab_gone error instead of silently acting on another session's tab` / `Another session cannot take a pinned tab ... (tab_locked)`）
+
+- **★多代理共享浏览器时，隔离单位是"标签绑定"而不是"进程"**：不各自起浏览器、共用同一 Chrome 时，每个会话按 CDP target id 记住自己的标签，**守护进程重启后重新挂回自己那个标签**，而不是接管"最近活动"的那个。→ 判据：**共享资源上的"谁在操作什么"必须持久化成显式绑定**；靠"最后活动窗口"这种隐式状态，重启/空闲回收后两个代理就会互换战场，症状是"我明明打开的是 A 站"。
+- **★严格模式要"失败显式"：标签被关报 `tab_gone`，被别人占用报 `tab_locked`**：加 `--pin-tab` 后，绑定标签被关闭时直接 `tab_gone`（附 targetId、可选 lastUrl），**绝不静默转到别人的标签上执行**；钉住期间其它会话拿不走这个标签。→ 判据：**共享上下文的错误必须"停"而不是"降级"**——自动换标签看似恢复了流程，实际把 A 的点击打进了 B 的页面，是最难复盘的一类串台。恢复路径要写死：`tab new` 或从 `tab list` 重选。
+- **★绑定要"粘"在会话上，不能按命令临时决定**：`--pin-tab` 按会话粘住，需显式 `--no-pin-tab` 才解除；显式 `close` 才释放钉住。→ 判据：**并发安全靠"设置生命周期长于单次调用"**；每条命令各自决定钉不钉，等于没有钉。
+- **提升层**：工作流（多代理共享资源）/ 可复用 Skill（共享上下文隔离与失败显式）。触发词：tab pinning、target id、pin-tab、tab_gone、tab_locked、adopting the most recently active tab、shared Chrome。
+
+## r1054A · 安全约束要落盘、失败关闭、且不允许被"空值"清空（来源：同上 `agent-browser.dev/sessions`；逐串命中 `The security settings (--allowed-domains, --action-policy, --confirm-actions) also survive a daemon restart` / `written before a new value takes effect, so idle expiry, a crash, a kill or an upgrade does not silently drop containment` / `An empty --allowed-domains is an error, so the filter cannot be cleared on a live session` / `If the file exists but cannot be read or parsed, or on Unix is readable by other users, the daemon refuses to start`）
+
+- **★限制参数要独立落盘、先写后生效，跨重启存活**：`--allowed-domains` / `--action-policy` / `--confirm-actions` 存在会话 socket 旁的 **owner-only 文件**里，**新值写入成功后才生效**，所以空闲回收、崩溃、被杀、升级都不会"静默丢掉 containment"；重启后以文件为准，环境变量只在没有文件时使用。→ 判据：**"权限只在启动命令里"等于没有权限**——进程一重启就回到默认；把安全设置与普通配置分开持久化，是让限制比进程活得久的最小代价。
+- **★权限文件读不了/解析失败/被他人可读 → 拒绝启动，而不是退回默认**：原文 daemon `refuses to start and names the file`。→ 判据：**安全配置的失败模式必须是"不启动"**；退回默认等于一次文件损坏就换成全开，攻击面从"配置错误"升级为"默认放行"。
+- **★白名单不允许用空值在线清空，只能 close 后重置**：`An empty --allowed-domains is an error`；`--relaunch` 会保留它，`close` 才移除。→ 判据：**"清空=全开"这种语义要在入口拦住**——否则一条误传的空参数就把围栏拆了；要放开必须走显式的、可审计的重建路径。
+- **提升层**：工具（安全设置持久化）/ 治理（失败关闭与降级边界）。触发词：survive daemon restart、owner-only file、written before it takes effect、empty allowed-domains is an error、refuses to start、containment never widened。
+
+## r1057C · 给模型的工具面要按"能不能读出凭据"裁剪：默认不挂 cookie/state 命令（来源：agent-browser.dev/eve 3,216B / `447519a339cb`，2026-12-03 r1057C 本轮 `.md` 实拉；逐串命中 `Cookie, storage, and saved-auth-state commands are intentionally not exposed by the extension because they can reveal credential material to the model` / `allowedDomains restricts navigation and subresources` / `contentBoundaries wraps page output in boundary markers` / `maxOutputChars truncates large page output` / `The tools run agent-browser inside the agent sandbox, so the browser process, downloads, screenshots, and state stay out of the Next.js runtime` / `install them in the eve sandbox template so sessions start warm`）
+
+- **★工具面裁剪要按"能力会不会把凭据送进上下文"，不是按"用不用得上"**：eve 扩展**故意不暴露** cookie、storage、saved-auth-state 命令，理由是它们会把凭据材料直接暴露给模型。→ 判据：**"模型能调用"就等于"模型能看到返回"**；只靠提示词写"不要读 cookie"是软约束，不挂这个工具才是硬约束。
+- **★挂在沙箱里的浏览器，进程/下载/截图/状态都不进宿主运行时**：工具在 agent sandbox 内跑 `agent-browser`，只把结果回传。→ 判据：**把"能执行"与"能接触宿主文件系统"分开**；子代理需要浏览时，优先给它一个隔离执行面，而不是宿主浏览器。
+- **★挂载参数就是它的治理面**：`allowedDomains` 同时约束导航与子资源、`contentBoundaries` 给页面输出加边界标记、`maxOutputChars` 截断大输出、`inlineScreenshots` 决定截图是否内联。→ 判据：**给子代理配浏览器时，这四项要显式写死**；默认值不写，等于把边界交给调用方临场决定。
+- **★预装优于首用安装**：生产环境应在 sandbox 模板里预装浏览器与依赖，让会话"开即热"；首用安装只适合开发。→ 判据：**把安装耗时从任务路径里挪出去**，否则首个任务的成功率会被网络与编译时间决定。
+- **提升层**：可复用 Skill（子代理工具面治理）/ 工作流（沙箱浏览器挂载）。触发词：intentionally not exposed、credential material to the model、allowedDomains、contentBoundaries、maxOutputChars、sandbox template warm、browser outside runtime、credential.resolve、browser.launch、launch.mutate、plugin run 仅自定义、confirm-actions plugin:name:capability。
+
+## r1058C · 插件能力要按"能力类型走专用命令路径"，通用入口只留给自定义能力（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1058C 本轮 `.md` 实拉；逐串命中 `Credential plugins receive credential.resolve` / `Browser provider plugins receive browser.launch` / `Launch mutator plugins receive launch.mutate` / `Generic command plugins receive the request type passed to plugin run` / `plugin run is for command.run and custom capabilities` / `Core capabilities and protocol request types use their dedicated command paths so credential, browser-provider, and launch-mutator access stays inside the normal policy gates` / `--confirm-actions plugin:vault:credential.read`）
+
+- **★能力面按类型分四档，各有专用入口**：凭据 `credential.resolve`、浏览器 provider `browser.launch`、启动改写 `launch.mutate`、通用命令 `command.run`/自定义。前三类**必须走专用命令路径**（`auth login --credential-provider`、`--provider`、启动选项），不能从通用入口进。→ 判据：**"一个万能 `plugin run`"会把凭据/启动改写这类高权能力绕开策略门**；高权能力要有专属动词，审计才有意义。
+- **★每档能力都能单独挂确认门**：`--confirm-actions plugin:<name>:<capability>`，例如 `plugin:vault:credential.read`、`plugin:cloud-browser:browser.provider`、`plugin:stealth:launch.mutate`。→ 判据：**授权粒度是"能力"不是"插件"**——同一个插件里的读凭据与解验证码要有不同门槛，别一键全放行。
+- **★通用入口只服务 `command.run` 与自定义能力**：核心能力与协议请求类型走各自命令，因此凭据、provider、启动改写始终落在正常策略门内。→ 判据：**给子代理/插件授权前先问"它需要哪一档能力"**，能只给 `command.run` 就不要给 `credential.read`。
+- **提升层**：可复用 Skill（插件能力授权矩阵）/ 工具（确认门语法）。触发词：credential.resolve、browser.launch、launch.mutate、command.run、plugin run only for custom、dedicated command paths、confirm-actions plugin:name:capability、policy gates。
+
+## r1071B · 大变更集按"相关文件"打包分治，规则按文件特征匹配（来源：GitHub `alibaba/open-code-review` README 16,884B / `06935a1b62e9`，2026-12-04 r1071B 实拉；逐串命中 `Smart file bundling` / `message_en.properties and message_zh.properties are bundled together` / `Each bundle runs as a sub-agent with isolated context` / `divide-and-conquer strategy that stays stable on very large changesets` / `Fine-grained rule matching` / `template-engine-based rule matching is more stable and predictable` / `coverage requirements`）
+
+- **★按"必须一起看"的文件打包，一包一个子代理、上下文隔离**：同一语义单元的多文件（如 `message_en.properties` 与 `message_zh.properties`、接口与实现、迁移与回滚脚本）归入同一评审单元；每包独立上下文，包间可并发。→ 判据：**按目录或按文件数平均切，会把"必须对照才能判断"的一对拆到两个代理**——各自都看不到对方的约束，结论必然片面；按语义打包才让分治在超大变更集上仍然稳定。**提升层**：工作流（任务切分）/ 工具（子代理并发）。
+- **★规则按文件特征做模板匹配，不做"一段通用话术打天下"**：先按路径/语言/文件类型解析出适用规则集，再交给模型；规则命中在源头降噪，比自然语言泛泛嘱咐更稳定可预测。→ 判据：**"注意安全、注意性能"这类通稿会同时抬高噪声与漏检**——把规则绑定到文件特征，模型注意力才落在真正适用的条款上。**提升层**：工作流（规则路由）/ 可复用 Skill（规则模板）。
+- **★分治必须配覆盖率下限与可续跑**：报告声明覆盖了哪些包、哪些被跳过；中断后可按区间/提交续跑，而不是从头再来。→ 判据：**没有覆盖率声明的"评审通过"只是抽样通过**；不能续跑的长任务，一次超时就等于全部作废。**提升层**：工作流（覆盖率/续跑）。
+- **提升层**：工作流（语义打包、覆盖率、续跑）/ 可复用 Skill（规则模板）/ 工具（并发子代理）。触发词：smart file bundling、isolated context per bundle、i18n pair、rule matching by file traits、coverage requirements、resume review。
+
+## r1072C · 双评审并行：同 scope 同上下文、重叠加权、分歧自裁、只报统一结论（来源：GitHub `cursor/plugins`·`thermos/skills/thermos/SKILL.md` 1,532B / `c272effc404b`（经 README 27,676B `973c559ce126` 定位），2026-12-04 r1072C 实拉；逐串命中 `Launch both thermo-nuclear review subagents in parallel` / `Gather the diff and any file/context excerpts needed for reviewers to evaluate the change without guessing` / `Pass each subagent the same scoped diff/file context` / `return prioritized findings with file references and evidence` / `findings first, deduplicated across reviewers` / `Weight overlapping findings more heavily` / `resolve disagreements with your own judgment` / `do not restate them wholesale. Surface the unified verdict`）
+
+- **★两个评审员是两副镜头，不是一个评审跑两遍**：同一份改动分给两个独立子代理，各自负责**不同失败族**（例：缺陷/安全/dev-ex 回归 vs 可维护性/结构/文件膨胀/抽象腐化），同一条消息里并行启动，各回一份带文件位置与证据的**分级**清单。→ 判据：**并行要先分镜头**——两个同 prompt 的评审只会产出两份高度重叠的意见，等于花两倍成本买一份结论。**提升层**：工作流（评审编排）/ 可复用 Skill（评审镜头清单）。
+- **★发出去之前先把上下文取齐，评审员不许靠猜**：分发前收集完整 diff 与必要的文件片段，把**同一份 scope 与同一份上下文**交给每个评审员；让他们评价"改动本身"，而不是评价"自己想象出来的调用方"。→ 判据：**评审质量的上限由分发时的上下文完整度决定**——缺上下文的评审会给出"看起来没问题"或"这里可能有问题"，两种都不可执行。**提升层**：工作流（上下文装配）/ 工具（diff 与片段抽取）。
+- **★合并规则：发现优先、跨评审去重、重叠者加权、分歧自裁、只报统一结论**：先把所有 finding 按严重度排出，**两个评审都指到的问题加权上调**；两者结论冲突时由主代理按证据自行裁定（不投票、不并列）；子报告已给用户看过的，不再整段复述，只给统一判定、最高信号项与仍未确定的部分。→ 判据：**"两份报告都在这"不是结论**——合议的价值在于收敛；重叠即更强的证据，冲突必须有裁决人。**提升层**：工作流（结论收敛）/ 模型（证据权衡）。
+- **提升层**：工作流（双镜头并行 + 合并规则）/ 模型（分歧裁决）/ 可复用 Skill（finding 格式）。触发词：thermo review、two lenses、same scoped diff、without guessing、prioritized findings with evidence、deduplicated、weight overlapping findings、resolve disagreements、unified verdict。
+
+## r1091C · 评审必须换上下文换代理：执行者不自审，spawn 只带该站工具与会话模型
+
+> 来源：同上 agent-rails README（2026-12-05 r1091C 实拉，逐串命中 `review: spawn("review", { tools: ["read", "grep"] })` / `starts a fresh agent with its own context and only the tools you give it` / `spawn runs claude -p with only the station's tools, no settings and no MCP servers, on the session's model` / `A station cannot switch the model` / `A skill ... review its own work` 与 rail 的 `a fresh agent` 对照）
+
+- **★"审自己的活"不是评审，是复述：评审站必须起全新上下文的新代理，且只给它该站需要的工具**：原文把技能与 rail 的差别列成一行——技能里是 `review its own work`，rail 里是 `starts a fresh agent with its own context and only the tools you give it`（示例评审站只给 `read` + `grep`）。→ 判据：**同一个上下文里的"我再检查一遍"会继承自己刚形成的结论**——评审要有独立起点（新会话/新代理）、独立输入（diff 或产物，不是作者的推理过程）、受限工具（只读，避免边审边改把证据改掉）。**提升层**：工作流（评审隔离）/ 可复用 Skill（评审站模板）。
+- **★被 spawn 的代理只继承会话模型与最小配置：不带 settings、不带 MCP，站内不得换模型**：原文 `spawn runs claude -p with only the station's tools, no settings and no MCP servers, on the session's model`、`A station cannot switch the model`。→ 判据：**评审结果要可比，先把变量钉住**——同一批任务里换模型/换插件/换 MCP，评审差异就分不清是产物问题还是评审环境问题；"这一站想用更强的模型"应上移到编排层决定，而不是藏在某个站里。**提升层**：工作流（可复现评审）/ 工具（子代理启动参数）。
+- **提升层**：工作流 / 可复用 Skill / 工具。触发词：评审换上下文、执行者不自审、fresh agent、只给只读工具、spawn 不带 settings/MCP、站内不换模型、评审变量钉定。
+
+## r1094B · 角色是技能集、决策上行看板、进展边做边报（来源：raw.githubusercontent.com/skillcdn/skills/main/README.md 34,200B `a8f6f2c8c154`，2026-12-05 r1094B 一手 raw 实拉；逐串命中 `A role is a set of skills.` / `The skill's stops are the board's decisions.` / `raises a decision to the person who can make it and goes on with other work until it is answered` / `Nothing is spent, posted or deployed in passing.` / `takes it, reports as it goes, hands in what it made` / `with a name, a role and a manager`）
+
+- **★角色＝一组技能，不是一段人设提示词**：市场岗=广告+广告调研+图文链，开发岗=建站+部署+支付+后台。→ 判据：**用"他会什么"定义角色，比用"你是一位资深……"定义可靠**——人设不带来能力，技能集才带来可执行的步骤与验收；换人时换的是技能集，不是改语气。→ **提升层**：工作流（编排）/ 可复用 Skill。
+- **★技能里"必须人决定"的停点，就是看板上的一条决策项：抬给能决定的人，然后继续做不依赖它的其他工作**：`raises a decision to the person who can make it and goes on with other work until it is answered`，且 `Nothing is spent, posted or deployed in passing.`。→ 判据：**等人不等于停工，也不等于可以顺手代决**——把"待你决定"显式挂在看板上（谁、决定什么、卡住哪条），同时推进别的线；花钱/发布/发消息这类出站动作绝不"顺手"完成。→ **提升层**：工作流（异步协作）。
+- **★进展要边做边报，交付时交"成品 + 过程记录"，不是最后一次性汇报**：`takes it, reports as it goes, hands in what it made`。→ 判据：**只在结尾汇报，等于中途没人能纠偏**；`as it goes` 的记录同时是复盘与审计材料。→ **提升层**：工作流。
+- **提升层**：工作流 / 可复用 Skill。触发词：角色是技能集、看板决策项、抬给能决定的人、继续做别的、不顺手花钱发布、边做边报、交成品加过程。
+
+## r733A · 级联错误、自包含任务书与预算相乘（来源：2026-11-11 r733A 本轮独立实拉，≥2 独立域一手交叉）
+
+> 模块：OI｜二轮深化第 4 批｜本轮定位：OI 3703B/7 条（全库最薄）· DI 3886B/6 条 · AI 3926B/6 条 · PDI 4116B/6 条
+
+### r733A-1 ★编排失败是分布式系统故障，错误必须上浮且在交接边界做输出校验
+
+Microsoft 官方逐字把多智能体编排归入 "classical distributed systems problems such as node failures, network partitions, message loss, and cascading errors"，并给出两条硬动作："Validate agent output before you pass it to the next agent"、"Surface errors instead of hiding them, so downstream agents and orchestrator logic can respond appropriately"；原因逐字 "Low-confidence, malformed, or off-topic responses can cascade through a pipeline"，接收方应 "retry, request clarification, or halt the workflow to avoid bad input propagation"。判据：① 子 agent 结果进入下一跳之前必须有质量门（重试 / 请求澄清 / 中止三态），"看起来合理"不构成验收证据；② 错误不允许被中间层吞掉——隐藏错误等于让下游在脏输入上继续推理；③ 输出非确定性 ⇒ 验收用 "scoring rubrics or language-model-as-judge evaluations rather than exact-match assertions"，逐字精确匹配断言是错误验收方式；④ 隔离还须带 "Security trimming must be implemented in every agent in the pattern"——每个 agent 各自裁权限，不能指望编排器统一裁剪一次。与 r728A「完成投递积压 / 静默关停」分工：那条管结果交付与关停语义，本条管内容污染与故障传播。
+
+### r733A-2 ★子 agent 缺信息是任务书漏字段，不是上下文给少了；会话键复用会覆盖编排器 persona
+
+WSO2 官方逐字："By default a sub-agent is isolated: it receives only the task the orchestrator composes in its tool call, and runs in a fresh session"；"the trade-off is that results depend entirely on the orchestrator writing self-contained subtask specifications, which is also the pattern's main failure mode"；"Because the sub-agent cannot see the conversation, anything it needs must be in the task description"。⇒ 排查「子代理答非所问 / 缺信息」的正确动作是补全 handoff 字段并写进工具描述，而不是放开全量上下文（那会同时毁掉故障隔离）。存储侧逐字："Never reuse the orchestrator's session key"——"A sub-agent writing into the orchestrator's session pollutes it with the sub-agent's internal turns, and the store keeps only the latest system message per key, so the sub-agent's persona overwrites the orchestrator's"；"Never let two concurrent runs share the same memory instance and session ID"（两 run 交错成 "a single corrupted conversation"）。判据：① 默认无状态子 agent，确需记忆则按「子 agent × 会话」独立取键；② 会话键是身份容器不是聊天室编号，共用会把 persona 写没；③ "workers do not see each other's outputs" 是编排模式的显式属性，跨 worker 共享事实必须经编排器显式下发。与豆包自留地 `wb-context-compressor` 的 session key（n8n 多用户跨 run 混串）不同面：那条管跨用户隔离粒度，本条管父子 persona 覆盖与并发 run 交错损坏。
+
+### r733A-3 ★迭代预算按层级相乘、token 复利；交接载荷按 schema 而非 transcript，编排器不得当累加器
+
+WSO2 逐字："Every delegation is a full agent run with its own prompt, its own tool-calling loop, and its own tokens. A sub-agent that averages four reasoning steps turns one call into five"；"Token spend compounds. The orchestrator pays for the sub-agent's entire run, then pays again to reason about the result"；"Latency is additive"；"Iteration budgets multiply. Each agent enforces its own maximum iterations, so the worst case is their product, not their sum"。⇒ 两层各设 10 次迭代上限，最坏是 100 不是 20；层级越深越要逐层压上限并保持浅。LMVersity 逐字："A transcript records how an agent got somewhere, not where things stand"（整段转录把探索路径与已定结论同等可信地喂给下游）、"The orchestrator ends up holding the sum of everyone's context instead of the sum of everyone's conclusions — the single-bloated-agent failure mode rebuilt with extra hops"、"merge and discard once a worker's result has been folded into the plan, keeping the merged conclusion and a pointer back to the worker's original payload, not the payload itself"。判据：① handoff 按 schema（goal / decided facts / pointers / next steps）构造，每次交接自问「我是不是直接粘了 transcript」；② 每个跨交接的 finding 带指针（文件路径 / 查询 / 来源标签），否则出错只能全链路重跑；③ 共享黑板必须带单写者 + 时间戳 + 已定/半成形区分，"An unmoderated blackboard is a design that was never actually chosen, just defaulted into"；④ 验收看编排器上下文是随 worker **数量**增长还是随 worker **输出量**增长——后者说明上游没做合并。与 r732C「压缩不可逆 ⇒ 上下文做成窗口外可查询对象」互补：那条给可恢复性架构，本条给编排器在窗口内就别堆全量的合并纪律。
+
+**提升层**：可复用 Skill（OI 模块方法论）/ 工作流（决策或编排的验收链）。
+
+### r733A 来源与判非
+
+- Microsoft Learn《AI agent orchestration patterns》→ https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns（WebFetch 200 全文逐字，2026-11-11）
+- WSO2 Integrator《Multi-Agent Systems》Last updated 2026-10-16 → https://wso2.com/integration-platform/docs/saas/develop-and-test/integration-artifacts/ai-integrations/agents/multi-agent（WebFetch 200 全文逐字）
+- LMVersity《Multi-Agent Context Mistakes》Lesson 125/131，Updated 2026-09-15 → https://lmversity.com/learn/context-engineering/multi-agent-context-mistakes（WebFetch 200；页面自述 AI-assisted, not yet individually reviewed，已与两家官方逐字交叉）
+- 二手不落地：subagentic.ai 转述 GitHub Engineering Blog（2026-02-24）、clarigital.com Agentic AI Atlas（WebSearch 快照仅作方向佐证）。
+- 判非：`session key` / `circuit breaker` 命中均在豆包自留地（wb-context-compressor / wb-execute-discipline），语义为隔离键选取与重试熔断，不构成重叠；豆包自留地 WB 0 落地。
+
+- 窄串 `cascading errors` / `self-contained subtask` / `iteration budgets multiply` / `handoff schema` / `shared blackboard` / `security trimming` 全库 SKILL.md **0 命中**（本批脚本机检）；`session key` 命中集中于豆包自留地 `wb-context-compressor`（n8n 跨 run/多用户隔离键）、`circuit breaker` 命中于 `wb-context-compressor` 与 `wb-execute-discipline`（自校正循环上限 / provider failover），语义分别为「隔离键选取」「重试熔断」，无一条给出父子会话 persona 覆盖、交接边界输出校验或迭代预算相乘 ⇒ 净新。
+- 既有 §核心判断「能一次完成就不要拆多个 Agent」与 WSO2 "A single agent with five tools is usually better than two agents with three tools each" 同向，本轮不重复立论，只补拆开之后的失败面；r728A 五条运行期事实（准入/并发/陈旧窗口/静默关停/投递积压）不复用。
+- 豆包自留地 `wb-execute-discipline` / `wb-context-compressor` WB 永不落地；本轮落 `engineering/wb-subagent-delegation` 载体自身，0 新建。
+- 换道：subagentic.ai 对 GitHub Engineering Blog 的转述属二手（页面自陈转载），且 deadlock / tool loop 已被既有自校正循环上限覆盖 ⇒ 只作方向佐证不作落地；LMVersity 页面自述 AI-assisted 未逐条人工复核，故其结论一律与 WSO2 / Microsoft 官方逐字交叉后才采纳。
+
+### r745B 调度触发规则与回填语义（2026-11-14 实拉 · OI 编排）
+
+> 与 §r733A（编排错误上浮 / 交接边界输出质量 / 迭代预算相乘）分工：那条管**单个子 Agent 的输出与成本**，本条管**上游状态集合如何决定下游准不准入**，以及「补跑」这个动作的真实语义。判重：`trigger_rule` / `upstream_failed` / `all_done` / `none_failed` / `depends_on_past` / `fail_fast` / `data_interval` / `logical date` / `catchup_by_default` / `all_done_setup_success` / `cascaded skip` 全库 SKILL.md **0 命中**；`backfill` 2 命中在 `agent/agent-guild`（value backfilling = 稀疏反馈回传 / memory session-backfill = 记忆回填），`catchup` 2 命中在 `engineering/wb-release-maintain`（r533A 跨版本升级迁移 catchup 循环）与 `engineering/wb-artifact-verification`，`DAG` 8 命中为 SCM 因果图与通用语境，`choreography` 1 命中在 `engineering/ei-reliability`（编排模式选型表）—— 均非「调度状态机」，登记不复用 ⇒ 净新。
+
+### r745B-1（默认 all_success 把「跳过」当失败级联：分支下游必须显式换规则）
+- **原文**：Apache Airflow 3.4.0 官方 `core-concepts/dags.html` 逐字「By default, Airflow will wait for all upstream (direct parents) tasks for a task to be successful before it runs that task. However, this is just the default behaviour, and you can control it using the `trigger_rule` argument to a Task.」；13 项规则清单含 `all_success`(default) / `all_failed` / `all_done` / `all_done_setup_success` / `all_done_min_one_success` / `all_skipped` / `one_failed` / `one_success` / `one_done` / `none_failed` / `none_failed_min_one_success` / `none_skipped` / `always`；官方 Note 逐字「It's important to be aware of the interaction between trigger rules and skipped tasks, especially tasks that are skipped as part of a branching operation. **You almost never want to use `all_success` or `all_failed` downstream of a branching operation**.」「Skipped tasks will cascade through trigger rules `all_success` and `all_failed`, and cause them to skip as well.」；官方示例逐字「task3 is downstream of task1 and task2 and because of the default trigger rule being `all_success` will receive a **cascaded skip** from task1」「task4 ... will not be skipped, since its `trigger_rule` is set to `all_done`」；分支示例「The join task will show up as skipped because its `trigger_rule` is set to `all_success` by default ... By setting `trigger_rule` to `none_failed_min_one_success` in the join task, we can instead get the intended behaviour」。Astronomer 官方指南逐字「With the `all_success` rule, the `end` task never runs because all but one of the `branch` tasks is always ignored and therefore doesn't have a success state.」「unless all branches are run, at least one upstream task will always be in a `skipped` state」。
+- **判据**：① **多 Agent 编排只要出现条件分支 / 可跳过路径，汇合节点必须显式声明触发规则**（等价 `none_failed_min_one_success`：无人失败且至少一人成功），不得沿用「都成功才继续」的默认；否则「部分子任务按设计被跳过」会让汇总节点静默不跑，症状表现为「任务没触发」而非「失败」，排查极易误判为调度故障。② 规则只看 **direct parents**，不是整张图的历史状态 ⇒ 汇总节点看到的是「直接上游」，跨层失败要显式上浮（接 §r733A 错误上浮）。③ 把 `skipped` / `failed` / `upstream_failed` / `removed` **分列记账**，不能压成「未完成」一个布尔：跳过是设计内路径、失败是异常、被上游连坐是传播结果。④ 与 §r733A 的交接边界校验互补：那条判「子 Agent 交回的东西够不够格」，本条判「这些状态组合起不起得动下一步」。
+- **提升层**：编排 / 工作流 / 可靠性。触发词：触发规则、cascaded skip、分支汇合、none_failed_min_one_success、all_success 默认陷阱、直接上游、跳过不等于失败。
+
+### r745B-2（状态判定有竞争态与独立终态，不能只测全成功/全失败；fail_fast 会连带禁用收尾规则）
+- **原文**：Astronomer 官方《Apache Airflow trigger rules》逐字「If a task with the trigger rule `all_success` has one upstream task that is `skipped` and one that is `failed` / `upstream_failed`, **whether the downstream task is set to `skipped` or `upstream_failed` depends on which of the upstream tasks finishes first**. If the first upstream task that isn't successful ends with the state `skipped` the downstream task is skipped ... **If both upstream tasks, `skipped` and `failed`/`upstream_failed`, finish in the same scheduler evaluation period, the downstream task will be set to `upstream_failed`**.」；Airflow 官方 3.4.0 逐字「The `removed` Task Instance state means a task has vanished from the Dag since the run started. For trigger rules, `removed` is a terminal state: it **counts toward "done"** for rules like `all_done`, `all_done_setup_success`, and `all_done_min_one_success`, but it **does not count as `success`, `failed`, `upstream_failed`, or `skipped`**」；动态映射「removed upstream map indexes are also subtracted from the failure counts of `all_success`, `all_failed`, `none_failed`, `none_failed_min_one_success`, and `all_done_min_one_success`」；Astronomer 逐字「You can define a Dag in which any task failure stops the Dag execution by setting the Dag parameter `fail_fast` to `True` ... **you can't have any trigger rule other than `all_success` (and `all_done_setup_success`) in a Dag with `fail_fast` set to `True` and that teardown tasks are exempt and will still run**」；`all_done_min_one_success` 官方三条件「1. All upstream tasks are in either `success`, `failed` or `upstream_failed` state. 2. At least one upstream task is in the success state. 3. No upstream task is in the `skipped` state.」。
+- **判据**：① **验收多 Agent 汇总不能只测「全成功」与「全失败」两种**，必须测混合态（skip + fail）并承认终态**依赖完成顺序**；并行子 Agent 的返回先后不可控时，要么显式固定裁决优先级，要么把结论写成「该组合下终态不确定」——两条都比假装确定强。② 「任务在编排期间消失」（`removed`）是**独立终态**：对 `all_done` 算「已完成」，但不算成功/失败/跳过 ⇒ 二值化状态模型会在这里漏账；动态扩容/缩容的子 Agent 集合要有对应语义。③ **全局「一失败就全停」不是免费开关**：开了 `fail_fast` 就等于把所有非默认触发规则的收尾/清理节点一并禁用，只有 teardown 类豁免 ⇒ 启用前先清点「哪些收尾动作依赖 `all_done` / `none_failed`」，否则失败时清理动作不会跑。④ 规则集随版本演化（2.2.4 十项 → 3.4.0 十三项，新增 `all_done_setup_success` / `all_done_min_one_success` / `one_done`），引用具体规则名必须绑定版本，不许跨版本套用。
+- **提升层**：编排 / 验证 / 可靠性。触发词：混合态竞争、谁先完成决定终态、removed 独立终态、fail_fast 禁用收尾规则、teardown 豁免、规则集按版本绑定。
+
+### r745B-3（catchup/backfill 是「按数据区间补跑」，不是「重试失败」；且默认关闭、首例豁免）
+- **原文**：Airflow 3.4.0 官方 `core-concepts/dag-run.html` 逐字「By default, missed scheduled run times between `start_date` and "now" are **not backfilled** when a Dag is activated (Airflow config `scheduler.catchup_by_default=False`). The timetable instead selects the most recently applicable scheduled run time」「If you set `catchup=True` in the Dag, the scheduler will kick off a Dag Run for **any scheduled run time that has not been run since the last run (or has been cleared)**」「**If your Dag is not written to handle its catchup (i.e., not limited to the interval, but instead to Now for instance.), then you will want to turn catchup off**」「**Catchup is also triggered when you turn off a Dag for a specified period and then re-enable it.**」；同页数据区间「Those Dag Runs will all have been started on the **same actual day**, but each Dag Run will have **one data interval covering a single day** in that 3 month period, and **that data interval is all the tasks, operators and sensors inside the Dag look at when they run**」「Aside from the Dag run's start and end date, there is another date called *logical date* ... which describes the intended time a Dag run is scheduled or triggered」；`dags.html` 逐字「Airflow's Dag Runs are often run for a date that is not the same as the current date - for example, running one copy of a Dag for every day in the last month to backfill some data」「This special Operator [LatestOnlyOperator] skips all tasks downstream of itself if you are not on the "latest" Dag run」「You can also say a task can only run if the previous run of the task in the previous Dag Run succeeded. ... **if you are running the Dag at the very start of its life—specifically, its first ever automated run—then the Task will still run, as there is no previous run to depend on**」。
+- **判据**：① **「补跑」与「重试」是两种动作**：补跑按区间生成**多个独立 run**，重试是同一 run 的重执行；把 catchup 当重试，会让同一个副作用按历史区间重复 N 次（与 §r733A「每次委派是一次完整 agent run、token 复利」同向）。② 补跑前必须确认任务写的是**按区间取数**而非「取 Now」；官方明写否则应关掉 catchup，否则 N 个历史 run 全在处理今天的数据，且看不出错。③ **暂停再启用会触发补跑**，这是设计行为不是新失败；`LatestOnly` 用来防止回填期把外部副作用（通知/发消息/写生产）打出去 ⇒ 回填验收要单独问「这段时间有没有对外动作」。④ **跨批次依赖必须留首例豁免**：`depends_on_past` 在首次自动化运行时放行，因为「没有前一次」不该阻塞；不给豁免的新编排永远起不来。⑤ 与 `engineering/wb-release-maintain` §r533A（跨版本升级迁移 catchup：类型化错误 + 最多 10 次迭代 + 健康门控）分工：那条管**升级期依赖补齐的兜底循环**，本条管**按时间区间批量补跑的语义与副作用半径**；两处都用「catchup」一词，不重述彼此结论。
+- **提升层**：编排 / 工作流 / 可靠性。触发词：catchup_by_default=False、data interval 与 logical date、补跑不等于重试、按区间取数、暂停再启用触发补跑、LatestOnly 隔离副作用、depends_on_past 首例豁免。
+
+### r745B 来源与判非（2026-11-14 实拉，逐字核验）
+- `https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html`（Airflow 3.4.0 官方文档）— **curl 一手 HTML 200（51,734 chars）逐字提取 Trigger Rules 全段 / 13 项清单 / removed 说明 / depends_on_past / LatestOnly / branching 示例**；WebFetch 200 全文（AI 摘要 60s 超时返回前 15,000 字，如实登记）。**第一独立域（官方规范一手）**。
+- `https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dag-run.html`（Airflow 3.4.0 官方文档）— **curl 一手 HTML 200 逐字提取 Catchup / Backfill / data interval / logical date 全段**。**第二独立域（同官方不同规范页，作交叉）**。
+- `https://www.astronomer.io/docs/learn/airflow-trigger-rules`（Astronomer 官方《Apache Airflow® trigger rules》）— **WebFetch 200 全文逐字**：13 项规则明细、`all_success` 混合态竞争判定、`fail_fast` 与触发规则互斥且 teardown 豁免、branching 场景 `none_failed_min_one_success`。**第三独立域（厂商官方指南，立场登记，与 Apache 官方逐字交叉后才采纳）**。
+- `https://apache.googlesource.com/airflow/+/e9e3c937f31f07b9235ffc74ac70482c864800e9/docs/apache-airflow/core-concepts/dags.rst` + Airflow 2.2.4 / 2.6.1 / 3.0.6 官方归档页 — WebSearch 快照逐字（googlesource `?format=TEXT` base64 通道 curl 返回空，如实登记、未冒充一手直取），用于核验规则清单跨版本演化（2.2.4 十项 → 3.4.0 十三项）。**第四独立域（官方源码仓库与多版本归档）**。
+- **判非**：`trigger_rule` / `upstream_failed` / `all_done` / `none_failed` / `depends_on_past` / `fail_fast` / `data_interval` / `logical date` / `catchup_by_default` / `all_done_setup_success` / `cascaded skip` 全库 **0 命中**；`backfill` 2 命中属 `agent/agent-guild`（收益回传 / 记忆回填）、`catchup` 命中属 `wb-release-maintain` r533A（升级迁移兜底，本轮明确分工不重述）、`choreography` 1 命中属 `ei-reliability` 编排模式表、`DAG` 命中属 SCM 因果图与通用语境。豆包自留地 **WB 0 落地**。
+- **未采纳**：Airflow 具体部署/Executor/集群调优、setup-teardown 完整语义、asset 调度与 timetable 全部实现类目属产品细节，只取可迁移的编排判据；版本号 3.4.0 与 13 项清单仅作「规则集随版本变化」的例证，不写成通用工程事实。
+
+## r752C · 存活判定：僵尸与 undead 是方向相反的两类失配（2026-11-15 实拉，3 独点）
+
+> 与 r745B（trigger rules / catchup 调度语义）、r748C（pool 槽位预算）分工：那两条管「怎么排、占多少预算」，本条管「登记状态与执行体实况不一致时怎么判、怎么回收」。
+
+### r752C-1 僵尸与 undead 方向相反，处置也相反
+- **原文**（Airflow 2.11.2 官方）：「***Zombie tasks*** are `TaskInstances` stuck in a `running` state **despite their associated jobs being inactive** (e.g. their process did not send a recent heartbeat as it got killed, or the machine died)…」「***Undead tasks*** are tasks that are ***not* supposed to be running but are**, often caused when you manually edit Task Instances via the UI. Airflow will find them periodically and **terminate them**」；1.10.13 版更直白「the existence of a process and a matching heartbeat, but **Airflow isn't aware of this task as running in the database**」「Tasks are instructed to **verify their state as part of the heartbeat routine, and terminate themselves** upon figuring out that they are in this 'undead' state」。
+- **判据**：子 agent / 编排排障先分方向——①「**登记为在跑、执行体已没了**」＝僵尸（编排器清理并发回调）；②「**执行体在发心跳、登记里却没有它**」＝undead（让进程自检自杀，不是重启编排器）。把两类一律当「卡住重试」会同时漏掉槽位泄漏与野进程。
+
+### r752C-2 僵尸检测是四条 AND，且清理必须显式释放并发预算
+- **原文**（官方 `_find_zombies` 源码 + 说明）：四条同时成立——「Only task instances in the **RUNNING** state」、「the associated job is **not in the RUNNING state or if the latest heartbeat** of the job is earlier than… **limit_dttm**」、「The job associated with the task must be of type **LocalTaskJob**」、「Only tasks **queued by the same job** that is currently being processed」。`_purge_zombies` 同时「A **TaskCallbackRequest** is also created… and the executor is informed to **no longer count the zombie as running when it calculates parallelism**」，源码逐字 `executor.change_state(ti.key, TaskInstanceState.FAILED, remove_running=True)`、`Stats.incr("zombies_killed")`。
+- **判据**：存活判定必须四要素齐全（状态 / 心跳阈值 / 执行体类型 / 派发者 ID），少一条就会把别人派的任务误清或把自家僵尸漏掉；**回收动作要连带释放资源槽**（与 r748C pool「槽位是被占住的预算」呼应），否则僵尸长期占并发额度、症状像「调度器变慢」。检测门不能只写「超时 N 秒」。
+
+### r752C-3 「卡住」有两条独立门；状态漂移不指根因；术语/参数须绑版本
+- **原文**（Airflow 3.4.0 troubleshooting 官方）：「**The message itself does not identify the root cause**」；「A task remains `queued`… If it stays queued longer than `scheduler.task_queued_timeout` (**default 600 seconds**)… There will often be **no task logs in the UI, because a worker never ran the task**」；「A task may remain `running`… If the task instance stops sending heartbeats, the scheduler detects a **task instance heartbeat timeout (formerly called a zombie task)**」；排查顺序「Check task logs → Check scheduler logs → Check worker or executor logs → Check infrastructure logs (container, pod, or host) for **OOM, eviction, or restarts** → Check whether a user or an external process changed the task state in the UI or through the REST API」。3.0.6 官方「Such tasks were **formerly known as zombie tasks**」；复现变量 2.11.2 `LOCAL_TASK_JOB_HEARTBEAT_SEC=600` / `SCHEDULER_ZOMBIE_TASK_THRESHOLD=2` / `ZOMBIE_DETECTION_INTERVAL=5` → 3.0.6 `TASK_INSTANCE_HEARTBEAT_SEC=600` / `TASK_INSTANCE_HEARTBEAT_TIMEOUT=2` / `TASK_INSTANCE_HEARTBEAT_TIMEOUT_DETECTION_INTERVAL=5`。ASF #35825 把定义由「supposed to be running but suddenly died」收紧为「stuck in a running state despite their associated jobs being inactive」并补 undead 定义（tasks.rst +77 行 / 78 insertions, 2 deletions）。
+- **判据**：① 排障按「**有没有任务日志**」先分叉（无日志＝queued/从未派发，日志戛然而止＝running 心跳断），两条门独立；② 「状态被外部改过」是待查项不是根因，禁止把状态不匹配消息直接当结论；③ 规则与配置引用**必须绑版本**，不把某版默认值写成通用事实（与 r748C 版本演化纪律同源）。
+
+### 本轮来源（2026-11-15 r752C 实拉）
+- `https://airflow.apache.org/docs/apache-airflow/3.4.0/troubleshooting.html` — **WebFetch 200 全文逐字**：Task state changed externally / 5 步排查梯 / queued 600s / running heartbeat timeout / SIGTERM -15 / SIGKILL -9 / `workers.socket_cleanup_timeout`。**第一独立域（Apache 官方 3.4.0）**。
+- `https://airflow.apache.org/docs/apache-airflow/2.11.2/core-concepts/tasks.html` — **WebFetch 200 全文逐字**：Zombie/Undead 两定义、`_find_zombies` SQL 四条件、`_purge_zombies` 回调与 `remove_running=True`、`zombies_killed`、复现三变量。**第二独立域（Apache 官方 2.11.2，含源码原文）**。
+- `https://airflow.apache.org/docs/apache-airflow/3.0.6/core-concepts/tasks.html` — **WebFetch 200 全文逐字**：「formerly known as zombie tasks」、新三变量、`execution_timeout` vs sensor `timeout`「Retrying does not reset the timeout」、SLA 3.0 移除。**第三独立域（Apache 官方 3.0.6，术语演化）**。
+- `https://lists.apache.org/thread.html/kxf4x3wxf7klm8ql58ybgbl299ycwn2p`（ASF 官方邮件归档，commit `177da9016bbedcfa49c08256fdaf2fb537b97d6c`，Pankaj Koti，2023-11-25，PR #35825）— **WebFetch 200 diff 全文逐字**：新旧僵尸定义对照、undead 新增段、四条检测判据、77 行 tasks.rst 变更。**第四独立域（ASF 官方提交 diff）**。
+- `https://airflow.apache.org/docs/apache-airflow/1.10.13/core-concepts/index.html` — WebSearch 快照逐字：undead「verify their state as part of the heartbeat routine, and terminate themselves」、zombie「absence of an heartbeat… and a running status in the database」。**第五独立域（旧版官方，作机制交叉）**。
+- **判非**：`zombie task` / `undead` / `心跳超时` / `task_queued_timeout` / `OOMKilled` / `liveness probe` 全库 SKILL.md **0 命中**；`僵尸运行` 命中属 `engineering/wb-debug-loop` r558（事件流完成计数导致永久 Running，异命题，按「合」登记不重述）；`僵尸会话` 属 `system/browser-automation`（会话不关占额度，异命题）；`心跳超时退出码 6` 命中属 2026-10-14 日志（长循环让出，异命题）。豆包自留地 **WB 0 落地**。按 rules/07「优＝加厚现有」，0 新建 / 0 合并 / 0 删除。
+
+## r756C · 数据感知调度：触发面就是权限面，且事件 run 的上下文契约不同（2026-11-15 实拉，3 独点）
+
+> 与 r752C（僵尸/undead 存活判定）、r745B（触发规则与 catchup）、r748C（pool/优先级预算，属 personal-ai-employees）分工：那三条管**已排定的 run 怎么汇聚/怎么占资源/怎么判死活**，本条管**一次 run 是被什么触发的、谁能触发它、触发后上下文里有什么**。按 rules/07「优＝加厚现有」不新建。
+
+### r756C-1 · 能写产出事件 = 能驱动下游全部执行：触发面就是权限面
+- Airflow 3.3.2 官方《Asset Definitions》**Security Warnings** 逐字：「**granting the `can_create` permission on Assets is effectively equivalent to granting "trigger" permissions on all downstream Dags that depend on those assets**」；「Because Airflow uses an **"implicit trust" model for data-aware scheduling**, any user who can create an Asset Event (via the API or a task) **can trigger any Dag scheduled on that asset, even if the user does not have permission to view or edit the downstream Dags**」；「Exercise caution when granting `can_create` on Assets in **multi-tenant environments**, as it allows users to influence workflows outside their direct scope」。另一条：「Asset URIs and values in the `extra` field are **stored in cleartext** in Airflow's metadata database. These fields are **not encrypted**. **DO NOT** store sensitive information, especially credentials, in either the asset URI or the `extra` dictionary」。
+- 判据：委派/编排的授权清单必须把「**谁能产生该事件**」列入下游触发权限面，而不是只审「谁能改下游定义」；上游产出方与下游执行方可以互相不可见，靠一个 URI 字符串耦合 ⇒ 权限评审按**事件可达集**画，不按 DAG 可见性画。跨团队须显式收窄（官方 3.3.0 起 `producer_teams` 过滤，默认只接收同团队或 global 事件）。事件 URI/`extra` 明文落库 ⇒ 凭据、token、私密路径一律不写进 asset 标识或元数据。
+- 与 r753C（SI 模块 `pull_request_target`：危险是执行检出物不是 checkout）**不同轴**：那条是 CI 检出物带写 token；本条是**数据事件跨身份越权触发**且下游不可见，属编排授权模型。与 Cap63/agent-guild「信任不跨层传递」呼应，但落地到 OI 的调度实体。
+
+### r756C-2 · Asset 是逻辑 URI 字符串，不是数据校验；精确对齐、大小写敏感、extra 不进身份
+- 官方逐字：「**An Airflow asset is a logical grouping of data. Upstream producer tasks can update assets, and asset updates contribute to scheduling downstream consumer Dags**」；「**Airflow makes no assumptions about the content or location of the data represented by the URI, and treats the URI like a string**」；「Airflow treats any regular expressions, like `input_\d+.csv`, or file glob patterns, such as `input_2022*.csv`, as an attempt to create multiple assets from one declaration, and **they will not work**」；「**The URI is also case sensitive**, so `s3://example/asset` and `s3://Example/asset` are considered different. Note that **the host part of the URI is also case sensitive, which differs from RFC 3986**」。
+- `extra` 逐字：「**The `extra` field does NOT affect the identity of an asset**」；同一 URI 写两份不同 extra 时「only one of the `extra` dictionaries will ultimately be stored, but **it does guaranteed which one will be stored**」（官方原文如此）；经 AssetAlias 动态生成时「the final stored `extra` value is **not guaranteed and it might vary based on Dag processor settings**」。事件级 extra（`yield Metadata(...)` / `outlet_events`）只准 JSON-serializable，且 `pre_execute`/`post_execute` 钩子「**are not rerun when a task is retried**」⇒ 重试后元数据可能与实际数据不符。
+- 判据：**事件到达 ≠ 数据正确/完整**；调度器只记「某任务声明更新了某个字符串」，不验内容、不验位置、不验行数。⇒ 委派交接里生产/消费必须**精确 URI 对齐**（大小写差一字符即静默断链，且 host 大小写敏感与常识相反）、禁止用正则/glob 声明一类产物、`extra` 不得作为身份或可靠判据（同一 URI 多份 extra 哪个被存不确定）、需要可靠元数据走事件级 `Metadata` 并显式处理重试不重跑钩子。与 r733A「交接边界须校验输出质量、按 schema 而非 transcript」同向，本条给出**数据事件这一具体交接介质的失效清单**。
+
+### r756C-3 · 事件触发的 run 没有 data interval；同一段代码按触发类型分叉
+- Airflow 3.0.0 官方 Release Notes「**Context Behavior for Asset and Manually Triggered DAGs**」逐字：「For DAG runs triggered by an Asset event or through the REST API without specifying a `logical_date`, Airflow now sets **`logical_date=None` by default**. **These DAG runs do not have a data interval**, and attempting to access `data_interval_start`, `data_interval_end`, or `logical_date` from the task context **will raise a `KeyError`**」；「DAG authors should use `dag_run.logical_date` and **perform appropriate checks or fallbacks if supporting multiple trigger types**」。同页「Future Logical Dates No Longer Supported」：不支持未来逻辑日期，「Use `logical_date=None` to trigger runs with the current timestamp」。
+- 同批版本事实（逐字）：「**Airflow 3.0 removes the legacy `schedule_interval` and `timetable` parameters. DAGs must now use the unified `schedule` field** for all time- and event-based scheduling logic」；「`catchup_by_default = False`」「The default DAG schedule has been changed to `None` from `@once`」；Dataset→Asset 全量改名表（`Dataset`→`Asset`、`DatasetEvent`→`AssetEvent`、`DatasetAlias`→`AssetAlias`、`airflow.datasets.*`→`airflow.sdk.*`、`DatasetTriggeredTimetable`→`AssetTriggeredTimetable`、`DatasetOrTimeSchedule`→`AssetOrTimeSchedule`、`on_dataset_created`→`on_asset_created`、`core.dataset_manager_class`→`core.asset_manager_class` 等）；「Unified Scheduling Field」与 AIP-74/75、AIP-83。
+- 判据：**同一段任务代码若同时被定时与事件触发，取数逻辑不能一律按 `Now` 或 `data_interval`**——事件 run 读这些键直接 KeyError。验收要求按触发类型分支并写明回退（`dag_run.logical_date` 可空）；编排规则、参数名、类/模块路径**必须绑版本引用**（2.4 Datasets → 3.0 Assets → 3.3 producer_teams），不能把某版术语写成通用事实（与 r752C「术语与参数绑版本」同源，本条落在调度模型与上下文契约）。
+- 交叉补强（Datasops 2026-06-16 全文逐字）：2.4 Datasets「triggers were **binary (updated or not)**, there was **no way to express conditional logic**, and the namespace was **flat strings**」；3.0 `AssetAlias`「**Swap producers without changing downstream DAG schedules**」「producers emit to a logical name and consumers depend on the name — the physical path is an implementation detail」；`AssetAll`/`AssetAny` 条件调度、`AssetWatcher` 支持「no outlet from an Airflow task required」的外部更新；`airflow.sdk` 是「**the stable public API surface for Airflow 3.0**」。⇒ 生产/消费解耦靠 alias 而不是共用物理路径；多源汇聚须用条件组合而非「任一产出都触发一遍」。
+
+### 本轮来源（2026-11-15 r756C 实拉）
+- `https://airflow.apache.org/docs/apache-airflow/3.3.2/authoring-and-scheduling/assets.html`（**Apache Airflow 3.3.2 官方**；WebFetch 200，AI 摘要 60s 超时 → 前 15,000/59,325 字原文逐字；另用 python urllib **curl 等效 200 / 259,226B 全文 56,493 字逐串核验** `equivalent to granting` / `implicit trust` / `does NOT affect the identity` / `not guaranteed which` / `case sensitive` / `cleartext` / `logical grouping of data` / `will not work` / `producer_teams` 全部命中）— Asset 定义、URI 字符串语义、正则/glob 无效、URI 与 host 大小写敏感、`extra` 不进身份且不保证存哪份、两条 Security Warnings、`@asset` 自动三件套、`Metadata`/`inlet_events`/`outlet_events` 与重试钩子、`asset.multi`、AssetAlias 动态创建警告、3.3.0 producer_teams 跨团队过滤。**第一独立域（Apache 官方规范一手，全文逐字 + 逐串机检）**。
+- `https://airflow.apache.org/docs/apache-airflow/3.0.0/release_notes.html`（**Apache Airflow 3.0.0 官方 Release Notes**，2025-04-22；WebFetch 200，AI 摘要 60s 超时 → 前 15,000/98,639 字原文逐字；另 python urllib **200 / 1,345,267B 全文 512,810 字逐串核验** `Context Behavior for Asset` / `logical_date=None` / `will raise a KeyError` / `AssetTriggeredTimetable` / `DatasetOrTimeSchedule` / `catchup_by_default` / `Unified Scheduling Field` 全部命中）— AIP-74/75 全量改名表、unified `schedule`、catchup 默认、未来逻辑日期移除、事件 run 无 data interval 且 KeyError、`dag_run.logical_date` 回退建议、AIP-83。**第二独立域（Apache 官方版本公告一手，与 3.3.2 不同文档不同版本）**。
+- `https://www.datasops.com/blog/apache-airflow-3-upgrade`（Datasops，2026-06-16，WebFetch 200，AI 摘要 60s 超时 → 前 15,000/30,539 字原文逐字）— 2.4 Datasets 三局限、AssetAlias 解耦原文、AssetAll/AssetAny、AssetWatcher、`airflow.sdk` 稳定 API、DAG 版本化与 backfill 绑版本、`execution_date`→`logical_date`。**第三独立域（厂商迁移指南一手，商业立场已登记）**。
+- `https://skillbyexample.com/airflow/assets-and-data-driven-scheduling`（WebSearch 快照逐字：「A cron schedule runs whether or not yesterday's data actually arrived. **An Asset-triggered DAG runs when a specific upstream task actually finishes — the schedule is data, not time**」「**Airflow never touches the URI itself; it only tracks whether a task declared that it updated the thing the URI names**」「`schedule=[orders_extracted]` replaces a cron expression entirely」）+ `https://airflow.apache.tw/docs/apache-airflow/3.3.2/authoring-and-scheduling/assets.html`（官方中文镜像站快照，与第一域同源，仅作口径交叉）。**第四独立域（教学站，不作唯一结论来源）**。
+- **判非**：`AssetAlias` / `AssetAll` / `AssetAny` / `data-aware` / `asset-driven scheduling` / `outlets=` / `inlet_events` / `logical_date=None` / `producer DAG` / `consumer DAG` 全库 SKILL.md **0 命中**；`event-driven` 2 命中均在豆包自留地（`engineering/wb-execute-discipline` 触发频率 cron vs 事件选型、`engineering/wb-debug-loop` 队列仅对 event-driven 生效），为**异命题**且按纪律 WB 不往这两个文件落地；`schedule` / `catchup` 命中在 r745B（trigger rules 与 backfill，属触发规则面而非数据事件授权面），按「合」登记不重述。与 r733A（自包含任务书/会话键）、r738A（确定性重放，属 personal-ai-employees）、r741B（MCP 三原语控制主体）分工明确。按 rules/07「优＝加厚现有」，0 新建 / 0 合并 / 0 删除；豆包自留地 **WB 0 落地**。
+
+## r761A · 动态任务映射：编排时"任务数由运行时数据决定"的三条硬约束（2026-11-18 实拉，≥2 独立版本官方文档逐字，3 独点）
+
+### r761A-1 映射维度是「展开参数」而非复制任务：expand 多参数是笛卡尔积，zip/concat 才是配对与拼接
+
+- 官方逐个把 `expand(x=..., y=...)` 称为 **cross product**：`add.expand(x=[2,4,8], y=[5,10])` 得到 6 次调用（x=2/y=5、x=4/y=5、x=4/y=10、x=8/y=5、x=8/y=10 等组合），且原文明确「the order of expansion is not guaranteed」——顺序不可依赖。
+- 想要「一一配对」必须显式 `.zip()`：默认按**最短**截断、多余丢弃；传 `default=` 才切换成 `zip_longest` 语义按最长补值。想要「两批上游汇总成一个任务」用 `.concat()`（等价 itertools.chain，可按序链式 `foo.concat(bar).concat(rex)`）。
+- 固定不变的参数走 `partial()`（如 connection id / 表名 / bucket），只有真正随数据变的走 `expand()`——两者用不同函数区分，正是为了防止把常量误当映射维度引发乘积爆炸。
+- 判据：编排器接「对每个元素做 X」时，先问这些元素是**同一序列配对**、**多序列拼接**还是**所有组合**；默认 `expand` 多参数是组合，不是配对。配错维度不是结果错就是任务数指数膨胀。
+
+### r761A-2 映射的三道前置门：可映射类型、模板不渲染、两道独立上限
+
+- **类型门**：只能对 dict、list 或任务存进 XCom 的这两类结果映射；上游返回不可映射类型（如纯字符串）会在运行时抛 `UnmappableXComTypePushed`。即任务数依赖的上游输出必须自证是「可枚举集合」。
+- **模板门**：被映射的字段**不再做模板渲染**——`make_list()` 返回 `["{{ ds }}"]`，`printer.expand(val=...)` 打印的是字面 `{{ ds }}` 而非日期。要插值必须自己调 `task.render_template` 或从 context 取。这是「映射先于/替代模板」的时序事实，写成编排器规则时不能假设二者叠加。
+- **两道上限互不替代**：`[core] max_map_length`（默认 **1024**）限制 expand **能创建多少实例**，超长上游直接让**源任务**失败；`max_active_tis_per_dag`（如 16）限制**同时跑多少副本**，且作用域是「该任务在所有活跃 DagRun 上的全部副本」，不是单个 run。前者管总量、后者管并发，混用会把「撑爆调度器」误当成「占满执行槽」。
+- **零长度即跳过**：输入为空不创建任何实例、映射任务标记 `SKIPPED`；下游要用 `NONE_FAILED` 之类允许 skipped 上游的触发规则才能把空跑当成功 no-op（与 r745B「默认 all_success 把 skip 当失败级联」同源，此处是具体落点）。
+
+### r761A-3 映射实例有独立身份与坐标：map_index 与 loop.index 不同源，rerun 只替换当前执行
+
+- 映射任务的每个副本是独立 TaskInstance，有各自的 state / tries / logs；`expand_mapped_task` 按 map index 升序列出新建实例并返回最大 index。迭代与映射位置是**两套坐标**：loop 迭代从 1 起、map index 从 0 起，故「iteration 1 的 map 1」与「iteration 2 的 map 1」是不同实例。
+- 消费映射输出的下游拿到的是按「先迭代后 map index」排序的序列；`ti.xcom_pull` 与模板里同写法只含**当前执行**，被 rerun 替换掉的旧迭代不出现——因此跨运行的对账不能靠 pull 历史序列。
+- 约束：映射整个 loop、嵌套 loop、把 loop 放进 mapped task group 都不支持；下游任务不能从 loop 任务里拉单个值、也不能用其输出再 expand。
+- 判据：编排「动态扇出 + 迭代」时必须给每个工作项存 (iteration, map_index) 二元组做身份，不能用单个序号；重试留在同一迭代不消耗新迭代，故重试幂等键要含这两个坐标。
+
+**本轮来源（2026-11-18 r761A 实拉，≥2 独立域官方文档逐字）**：
+- `https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/dynamic-task-mapping.html`（Apache Airflow stable/3.4 官方；WebFetch 200 逐字：expand/partial 分离、笛卡尔积 6 次调用、zip 最短/default、concat 链式、dict/list/XCom、UnmappableXComTypePushed、模板不渲染、`max_map_length=1024`、`max_active_tis_per_dag` 作用于所有 DagRun、零长度 SKIPPED + NONE_FAILED）——第一独立域（现行版一手）
+- `https://airflow.apache.org/docs/apache-airflow/2.4.0/concepts/dynamic-task-mapping.html` 与 `https://airflow.apache.org/docs/apache-airflow/2.10.1/authoring-and-scheduling/dynamic-task-mapping.html`（旧版本官方，关键参数与语义跨 2.4→3.4 一致，用于确认非单版本特性）——第二独立域（历史版本官方交叉）
+- `https://airflow.apache.org/docs/apache-airflow/stable/authoring-and-scheduling/loops.html` + `https://airflow.apache.org/docs/apache-airflow/2.3.2/_api/airflow/models/mappedoperator/index.html`（官方 loop 与 MappedOperator API；逐字：两套坐标、rerun 替换旧迭代、不支持的形态、expand_mapped_task 按 index 升序）——API 一手
+- **判非**：`dynamic task mapping` / `map_index` / `max_map_length` / `UnmappableXComTypePushed` / `zip_longest` 在全库 SKILL.md 0 落地（豆包自留地 wb-context-compressor 仅一句 Antler 口号级提及，异命题按「合」不重述）；与 r745B（触发规则）、r748C（并发预算槽）、r756C（事件触发面）同模块但正交——本条管「任务数由数据决定时的维度与上限」。
+- **未采纳**：具体 DAG 代码全文、S3ListOperator 业务示例、`parse_time_mapped_ti_count` 内部实现细节（只取可落编排纪律的判据）。
+
+## r1121A · 委派闭环：叶子禁再委派、预分配与运行时分配的取舍、resume≠fork、handoff 过滤的漏口、轮数兜底（来源：CrewAI《Flows》/《Processes》/《Collaboration》+ n8n《Error handling》/《Merging》/《Execution order》+ LangGraph《Multi-agent》+ OpenAI Agents《Handoffs》/《Running agents》+ MCP 规范《Prompts》，2026-12-06 r1121A 十站逐站实拉；逐串命中 `allow_delegation=False # No re-delegation` / `Tasks are not pre-assigned; the manager allocates tasks to agents based on their capabilities` / `restore_from_state_id` / `falls back silently` / `input_items` / `remove_all_tools` / `does not redact tool arguments or results already copied into ordinary messages` / `error_handlers` / `include_in_history=False` / `tool_not_found_behavior="return_error_to_model"` / `if two branches are at the same height, the leftmost branch executes first`）
+
+派活的难点不在"分给谁"，而在**派出去之后怎么收得住**。六条按一次委派的生命周期排。
+
+1. **★委派能力要有叶子：允许 A 派给 B，就必须让 B 不能再派**：CrewAI 里 `allow_delegation=True` 会自动给 agent 挂两个工具（delegate work / ask question），一旦全员开启就会 `delegate back and forth indefinitely`；官方给出的解法是 `specialist ... allow_delegation=False # No re-delegation`，即层级化 + 专家禁再委派。→ 派单图先画出深度；叶子岗显式关闭委派，环只可能在中间层出现，便于截断。**提升层：工作流/安全**。
+2. **★预分配 vs 运行时分配是两种成本结构，按"任务能否提前写死"选**：Sequential 按任务列表顺序执行、上游输出通过 `context` 参数显式声明给谁；Hierarchical 则 `Tasks are not pre-assigned`，由 manager 在运行时按能力分配、复核并判定完成。→ 步骤和顺序能提前写死时用 sequential（可审计、无调度成本）；只有"谁做、做完没有"必须临场判断时才上 hierarchical（多一次规划和复核的模型开销）。**提升层：工作流**。
+3. **★resume 与 fork 是两件事，且找不到 id 会静默新起**：`kickoff(inputs={"id": <uuid>})` 是续跑，沿用同一个 `flow_uuid` 续写历史；`restore_from_state_id=<uuid>` 是分叉，载入快照但分配新的 `state.id`，源流程历史不变；两者与 `from_checkpoint` 同用直接 `ValueError`。坑在 `does not match any persisted state, the kickoff falls back silently`——传错 id 会安静地从头跑。→ 恢复前先查快照存在；续跑与试分支分两个入口，别用同一个 id 混用。**提升层：工具/工作流**。
+4. **★handoff 过滤器有五个字段，只改 `input_items` 会漏**：`HandoffInputData` = `input_history`（进入 run 前的历史）+ `pre_handoff_items` + `new_items`（本轮含交接调用）+ `input_items`（只替换模型输入，`new_items` 仍进会话历史）+ `run_context`。两个漏口：`remove_all_tools` 只删结构化 tool items，`does not redact tool arguments or results already copied into ordinary messages`（也不清嵌套摘要）；server 管理的会话（`conversation_id` / `previous_response_id`）**不支持** input filter，要隔离必须另起一次 run 且不复用原 id。→ 交接含敏感工具输出时写自定义 filter，按三段全清，不能只清 `input_items`。**提升层：安全**。
+5. **★轮数上限要配降级处理器，且降级不重放副作用**：`error_handlers` 支持 `"max_turns"` / `"model_refusal"` / `"invalid_final_output"` 三类；fallback 会被同一个 `output_type` 再校验一次，`It does not retry the model call or replay any tool side effects`，`include_in_history=False` 可让降级说明不进历史；另有 `tool_not_found_behavior="return_error_to_model"` 把"模型点了不存在的工具"变成可恢复错误而不是直接抛 `ModelBehaviorError`。→ 子 agent 的失败返回要区分"可降级"和"必须上报"，降级话术别写进历史污染下一轮。**提升层：工具**。
+6. **★并行分支的合并顺序由画布位置决定，不由提交顺序决定**：n8n 1.0+ 的做法是逐支完成（一支跑完再下一支），分支顺序 `topmost to bottommost`，同高时 `the leftmost branch executes first`；旧 workflow 则是"每支第一步、再每支第二步"的轮转。→ 多 agent 并行分支写汇总时，别假设谁先回；要固定顺序就在合并节点显式排序，或按 item 键归并。**提升层：工作流**。
+
+## r1123A · 子 agent 的准入开关与数据契约：默认不可当工具，返回必须可序列化（来源：Dify《Agent Node》`docs.dify.ai/en/guides/workflow/node/agent` + LangFlow《Agents》`docs.langflow.org/components-agents`、`docs.langflow.org/agents` + Activepieces《Welcome》`activepieces.com/docs` + Pipedream《What are workflows?`pipedream.com/docs/workflows/` + Agent Skills《Specification》`agentskills.io/specification` + SkillsMP《Skills over MCP》`skillsmp.com/skills-over-mcp` + skills.sh 首页，2026-12-06 r1123A 十站逐站实拉；逐串命中 `simple tasks need 3-5 iterations, while complex research might require 10-15` / `Tool Mode` / `auto: false` / `must be JSON serializable` / `different agents and MCP servers` / `Max 1024 characters`）
+
+- **★迭代预算给档位，不给"越多越好"**：Dify 官方配置说明写明 `Maximum Iterations` 是防死循环的安全阀，并给出参考档：`simple tasks need 3-5 iterations, while complex research might require 10-15`。同时 Agent 节点输出**五件套**：Final Answer、Tool Outputs、Reasoning Trace、Iteration Count、Success Status（另有 Agent Logs）。→ 判据：**派单时直接写"预算 N 次"，回执必须带"用了几次/成功与否/每步工具输出"**；只回一段自然语言结果的子 agent 视为未交付。**提升层**：工具（回执字段）/ 工作流（预算）。
+- **★工具描述就是路由依据，三件套缺一不可**：Dify 要求每个工具配 `Authorization`（凭证）、`Description`（"what the tool does and when to use it — this guides the Agent's decision-making"）、`Parameters`（含校验）。LangFlow 同理：`The Tool object's description tells the agent what the tool can do so that it can decide whether the tool is appropriate`。→ 判据：**给子 agent 的工具/技能清单，每条必须写"何时用 + 何时不要用"**；只写功能名会让它乱调。**提升层**：工作流（任务书）。
+- **★"子 agent 可被当工具"是显式开关，不是默认能力**：LangFlow 里任意组件（`including other Agent components and MCP servers`）都能当工具，但前提是**先在该组件上开 Tool Mode**，再把 `Toolset` 端口连到 Agent 的 `Tools` 端口；没开就不可调用。Activepieces 的说法同构：`An agent can call a flow, a flow can run an agent`，是组合关系而非自动继承。→ 判据：**委派拓扑要画"谁被允许调用谁"的边，边默认关闭，逐条开**；不要假设子 agent 天然能再调下一层（与 r1121A 叶子禁再委派互补：那条讲层级，这条讲开关）。**提升层**：工具（权限面）。
+- **★可变参数与固定参数要物理分开**：Dify 工具参数分两类：`auto: false` 的参数由 Agent 自动生成；manual input 参数要求显式赋值，并"become part of the tool's permanent configuration"。→ 判据：**任务书里把参数分两栏——允许子 agent 自填的（查询词、路径）与锁死的（环境、账号、输出目录、上限）**；锁死项写成常量而不是提示词里的叮嘱。**提升层**：工作流（契约）。
+- **★返回契约：只能顺序传递，且必须 JSON 可序列化、字段名稳定**：Pipedream 明确 `Steps are run linearly, in the order they appear`、`Any data exported from a step must be JSON serializable`、跨步引用用 `steps.<name>.<field>`，且 `After changing a step name, you'll need to update any references to the old step`。→ 判据：**子 agent 回执定义为 JSON schema（字段名即接口），禁止用自然语言夹带结构化数据**；主 agent 汇总前先校验 schema，字段改名视为破坏性变更。**提升层**：工具（接口）/ 工作流（聚合）。
+- **★技能包有体积硬限，别把整本手册塞给子 agent**：Agent Skills 规范给死数：`name` ≤64 字符、`description` ≤1024 字符、`compatibility` ≤500；正文建议 <5000 tokens、`SKILL.md` <500 行；渐进披露分三层——元数据约 100 tokens 常驻、正文激活时加载、`references/` 按需加载，且引用只允许一层深。SkillsMP 补充 `Skills over MCP` 模式：同一个 MCP server 可同时给工具和 `SKILL.md` 工作流，"shows the agent which tools to use, when to use them, and in what order"。→ 判据：**给子 agent 的技能包只放"判断规则 + 入口"，细节下沉 references/**；超过 500 行先拆再派。**提升层**：可复用 Skill（打包规范）。
+- **提升层**：工具（回执/权限/接口）、工作流（预算/契约/任务书）、可复用 Skill（打包）。触发词：迭代预算、Maximum Iterations、工具三件套、Tool Mode、Toolset、auto false、JSON 可序列化、step exports、SKILL.md 500 行、description 1024、Skills over MCP。
+
+## r953C · 派活拓扑五条：新建会话≠派子代理 · 上次运行结局≠任务完成 · 六个布尔分开问 · 清单纯活视图 · 归档要保守组合（来源：OpenClaw 官方《Session tools》`docs.openclaw.ai/concepts/session-tool.md` 64,143 B / `f3e8f5165f9c`、《Session controller》28,118 B / `6337dab38567`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r957B · 委派与上下文归属六条：具名代理不冒充 · 先硬化再分层授权 · 工具限制必须在 Gateway 层 · 凭证与 agentDir 不共享、有界召回不等于脱敏 · 子代理 prepare/cleanup 要带回滚句柄 · 压缩只能有一个 owner（来源：OpenClaw 官方《Delegate architecture》`docs.openclaw.ai/concepts/delegate-architecture.md` 13,130 B / `0078a862b585`、《Context engine》`/concepts/context-engine.md` 32,176 B / `b870f945ae17`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r959C · 跨会话与派发六条：create ≠ spawn ≠ suggest · 选人只换权威不换请求事实 · 新建必须不比创建它的轮次更宽松 · list 是活视图不是快照 · 归档要用 expectedSessionId · 历史分页有"terminal≠完整"（来源：OpenClaw 官方《Session tools》`docs.openclaw.ai/concepts/session-tool.md` 64,445 B / `78ce24c3e872`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r962A · 派发会话六条：prompt 由选项生成 · 常驻=自建 automation · 每轮全新 session · 一次性不留调度 · 可见不等于拥有 · 前置缺失即 failed（来源：OpenClaw 官方《Knowledge scribes》`docs.openclaw.ai/plugins/knowledge/scribes` 20,729 B / `4a439bdc16df`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r964B · 入站路由六条：模型不选频道 · 九级优先级 · 多字段必须全中 · 无 owner 不抓第一个 · 折叠会话但运行键要分开 · 单白名单推 owner 才钉 lastRoute（来源：OpenClaw 官方《Channel routing》`docs.openclaw.ai/channels/channel-routing` 10,961 B / `a254ecbe1021`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r965A2 · 双 bot 防环六条：参与者对为键 · 滑动窗口预算 · 冷却期整对压制 · 最近优先的配置优先级 · 论坛全主题共享预算 · 内部轮次另算上限（来源：OpenClaw 官方《Bot loop protection》`docs.openclaw.ai/channels/bot-loop-protection` 7,037 B / `b0a16dbb0540`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r966A · 广播组六条：轮次与回合双预算 · 提及只认显式 @ · 摘要按人限长 · 并行前同步占槽 · 关掉预览草稿 · 顺序策略不是流水线（来源：OpenClaw 官方《Broadcast groups》`docs.openclaw.ai/channels/broadcast-groups` 20,662 B / `6b2dd945b12d`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r968B · 工具启动边界六条：首个调用不检查 steer · 被跳过的调用必须有配对事件与合成结果 · 并行批次永不跳过 · Send now 只停工具不 abort run · 被跳过≠有用户消息 · 撤回未被证明的超时不可重放（来源：OpenClaw 官方《Steering queue》`docs.openclaw.ai/concepts/queue-steering` 28,343 B / `86135a1fc84c`，2026-11-19 实拉，与 r350B/r353B/r353C 既有 steer 条目互补）（全文见 references/knowledge-base.md）
+
+## r972B2 · Swarm 编排六条：程序即编排 · collector 不通知不可 steer、结果须显式收 · 三档 group 上限与超时上限 · 每组独立泳道且每子一模型流+一 worker 隔离 · per-agent 覆盖的 true/false 语义 · 原生 sessions_spawn 与目标白名单**（来源：OpenClaw 官方《Swarm》`docs.openclaw.ai/tools/swarm` 28,978 B / `375ffcb67073`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r973A2 · 线程绑定子代理六条：thread:true 永远新开线程 · 绑定要运行时能证明会话且渠道允许 · 线程内后续消息回到绑定会话 · 允许清单默认仅请求者 · 陈旧 allowAgents 条目要清 · 归档 60 分钟 best-effort、超时不归档（来源：OpenClaw 官方《Thread-bound sub-agent sessions》`docs.openclaw.ai/tools/subagents/thread-bound-sessions` 7,176 B / `680bf16afa62`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
+
+## r975B · 投递确认六条：模式与执行上下文分离 · 2xx 才算送达 · 目的地方拥有结果 · 已验证发送抑制重发 · 目的消失要可见 · 外发 webhook 走 SSRF 守卫（来源：OpenClaw 官方《Automation delivery》`docs.openclaw.ai/automation/cron-jobs/delivery.md` 36,507 B / `bf1068035041`，2026-11-20 实拉）（全文见 references/knowledge-base.md）
+
+## r976B · 入站路由与作用域六条：前缀只作选择提示 · DM 默认并主会话 · 外部 DM 用派生运行键 · groupScope 只改共享上下文 · 主会话路由钉住 · 守卫路径不建路由壳（来源：OpenClaw 官方《Channel routing》`docs.openclaw.ai/channels/channel-routing.md` 10,961 B / `a254ecbe1021`，2026-11-20 实拉）（全文见 references/knowledge-base.md）
+
+## r977C · 子代理投递与停止六条：积压 25 告警不重复 · 挂起 7 天到期不改成败 · 忙时二次唤醒即记失败 · 子权三态才可变更会话 · 停止有四种作用域 · 完成回合只回放已捕获策略（全文见 references/knowledge-base.md）
+
+## r979B · 完成投递六条：显式免投递 · NO_REPLY 不算结果 · 投递事实去重 · waiting/consumed 状态机 · 先落稿再调模型 · 无重试阶梯但区分永久拒绝（来源：docs.openclaw.ai `tools/subagents/announce` 277,078 B / `2c67e4b32bb3`，2026-11-20 r979B 本轮实拉）（全文见 references/knowledge-base.md）
+
+## r983B · 嵌套子代理的三处边界：spawn 时快照发送者策略、改深度上限会追溯生效、重置会取消未完成子代理（全文见 references/knowledge-base.md）
+
+## r987A · 让出后的栅栏移交：停新 steering、冻结子批次、写入前重校验（来源：docs.openclaw.ai `concepts/subagent-yield-handoff` 282,152B / `edafc5cdebf9`，2026-11-20 r987A 本轮实拉；126/295 行已覆盖“让出传完成所有权不传授权”“续跑沿用 spawn 时 requester 策略”，本节点只收交接过程的编排增量；逐串命中 `An accepted yield stops new steering immediately` / `Persist yield intent, freeze the child run IDs, advance the batch generation, and clear the old requester-turn binding` / `The batch is revalidated before the write commits`）（全文见 references/knowledge-base.md）
+
+## r992A · 子代理四契约：只有已发布可被委派 · 路由靠"何时该用我"描述 · 并行上限显式 · 行为不对先修指令（来源：docs.n8n.io `build/build-and-manage-agents.md` 18,841B / 6b36d625fe75，2026-11-20 r992A 本轮 .md 实拉；与 r736C lane 契约分工——那条管协调者三阶段与五瓶颈，本条管委派对象的准入与路由；逐串命中 `pick a published agent from your project` / `When should this agent be used?` / `maximum number of sub-agents that run in parallel` / `refine the instructions first before adding more tools`）（全文见 references/knowledge-base.md）
+
+## r995B · 委派两形态与路由描述、子级发布前置检查（来源：github.com/n8n-io/skills `n8n-agents-official/references/SUB_AGENTS.md` 2,699B `ec581d9bcfcb`，2026-11-20 r995B 全文实读；useWhen 0 命中；子级发布与 wb-release-maintain r567A activeVersionId 假生效增量合并——那条管单体发布字段≠服务面，本条管父级校验不遍历子级；模型路由部分按用户偏好剔除不落）（全文见 references/knowledge-base.md）
+
+## r996A · 无状态契约双侧声明、域 schema 每调用新鲜注入（来源：github.com/n8n-io/skills `n8n-ai-nodes-official/references/CHAT_SURFACE_PATTERNS.md` 20,358B `7773e7305dce`，2026-11-20 r996A 全文实读；双侧声明/新鲜 schema 注入 0 命中；与 subagent r995B"saved/inline 两形态干净起步"增量合并——那条管形态选择与父级供上下文，本条管契约写在哪+schema 时效）（全文见 references/knowledge-base.md）
+
+## r1085A · 递归子规划器 · 无"完成态"的持续运动 · 用脚本+JSON 状态锚住长循环（来源：GitHub `cursor/plugins`·`orchestrate/skills/orchestrate/SKILL.md` 4,220B `a56718f3acf4`，2026-12-05 r1085A 重拉真文；与 r1064A 同源分工——那轮取"planner 只发包/不绑执行者/worker 隔离/只传播不同步"，本条取该文档剩下三条未被覆盖的机制：`Subplanners are recursive planners` / `No "finished" state until the planner decides to stop publishing` / `Long-running agent loops drift; a script with a JSON state file keeps its footing`）（全文见 references/knowledge-base.md）
+
+## r1085B · 顾问模式的四个检查点与咨询预算 · 卡住与 workaround 是同一个信号 · 只读裁决 · 跨会话状态重绑（来源：GitHub `cursor/plugins`·`advisor/skills/advisor/SKILL.md` 10,320B `e34d52a0f994`，2026-12-05 r1085B 实拉；逐串命中 `Consult a stronger (or different) model at key checkpoints` / `before major decisions, when stuck on an error, and before declaring a task done` / `It does not edit files` / `You still do the work and make the final call` / `Never enable it on your own` / `The same error or failing test after two genuine fix attempts` / `about to reach for a workaround: a retry loop, a sleep, a broad try/except, skipping a test, or disabling a check` / `One consult covers the plan; do not re-consult per file` / `more than about four times in one task, the task should probably be split` / `never resume an advisor_agent_id you did not save yourself` / `delete .cursor/advisor/pending and .cursor/advisor/last-response.txt`）（全文见 references/knowledge-base.md）
+
+## r1086A · 群轮预算是"轮次×参与者次数"双闸：首轮计入、并行前占槽、内存态重启即失（来源：docs.openclaw.ai `channels/bot-loop-protection` 255,335B `4a68bc909c9f`，2026-12-05 r1086A 本轮重新实拉；逐串命中 `at most 4 rounds and 32 participant turns` / `maxRounds includes the initial round` / `maxTurns counts agent runs started, with slots reserved before parallel launch` / `scoped to the channel, account, conversation, thread, and root message, and cannot resume after a Gateway restart` / `Internal continuations have distinct identities so ordinary inbound dedupe does not suppress them`）（全文见 references/knowledge-base.md）
+
+## r1087A · 编排树的三条硬规矩：合并也是任务、默认配验证者、量化声明必须能复跑（来源：GitHub `cursor/plugins`·`orchestrate/skills/orchestrate/references/planner.md`（SHA `d8ea8fe616daee83e4f028c91b485567cbefad5f`）+ 同目录 `SKILL.md`（SHA `ff7fc8e3abea9f917b16090a374bf7b86130c4a7`），2026-12-05 r1087A 经 GitHub connector 实拉；逐串命中 `Merges are tasks` / `Default to verifiers` / `Add measurements[] for quantitative claims` / `Keep fan-in small` / `Set it to false when those artifacts should stay local` / `Exit code 100 means a planned checkpoint restart`）（全文见 references/knowledge-base.md）
+
+## r1091C · 评审必须换上下文换代理：执行者不自审，spawn 只带该站工具与会话模型（全文见 references/knowledge-base.md）
+
+## r733A · 级联错误、自包含任务书与预算相乘（来源：2026-11-11 r733A 本轮独立实拉，≥2 独立域一手交叉）（全文见 references/knowledge-base.md）
+
+## r752C · 存活判定：僵尸与 undead 是方向相反的两类失配（2026-11-15 实拉，3 独点）（全文见 references/knowledge-base.md）
+
+## r756C · 数据感知调度：触发面就是权限面，且事件 run 的上下文契约不同（2026-11-15 实拉，3 独点）（全文见 references/knowledge-base.md）
+
+## r761A · 动态任务映射：编排时"任务数由运行时数据决定"的三条硬约束（2026-11-18 实拉，≥2 独立版本官方文档逐字，3 独点）（全文见 references/knowledge-base.md）
+
+## EXT-S1 · 派收台账六态状态机：只有已验收或授权取消才退出未完清单（2026-11-22 外部共学，Solo to Team / Orchivane）（全文见 references/knowledge-base.md）
+
+## r1108C · 并发派发按"就绪前沿"跑：工单声明阻塞边，只发无未完成前置的那批（来源：GitHub `mattpocock/skills` README 2026-12-05 r1108C 实拉，逐字 `Break any plan, spec, or conversation into a set of tracer-bullet tickets, each declaring its blocking edges` / `Works the tickets as a task graph, running implementer subagents across the ready frontier for maximum concurrency` / `Plan a huge chunk of work, more than one agent session can hold, as a shared map of decision tickets ... and resolve them one at a time until the way to the destination is clear`）（全文见 references/knowledge-base.md）
+
+## r1109B · 多代理先算账：token 决定上限，同步派发决定瓶颈（来源：anthropic.com/engineering/multi-agent-research-system 2026-12-05 实拉）（全文见 references/knowledge-base.md）
+
+## r1110C · Agent 与 Session 分离后，"会话级覆盖"不是 patch：省略=继承、清空=显式 null、赋值=整体替换（来源：platform.claude.com/docs/en/managed-agents/sessions 2026-12-05 实拉）（全文见 references/knowledge-base.md）
+
+## r1112D 下沉条目（3 点，KB-only：① write_scopes 只警告不锁 → 写路径交集≥1 不开团队或先重切分区，分区是准入条件不是补救；② 就绪不唤醒成员 → lead 每完成上游任务就 send_message 推下游 owner，wait_agent 带轮次上限、超限自补并标「未覆盖」；③ 准入用数字：说不出「并行度≥2 且每成员≥5 个就绪任务」就不建团队，单发/重复请求开团队净亏 4vs3、8vs5 次）（原文在 references/knowledge-base.md §r1112D）（全文见 references/knowledge-base.md）
+
+## r1113A · A2A 协作契约之一：任务终态不可重启，返工要开新任务（来源：a2a-protocol.org/latest/topics/life-of-a-task/ 2026-12-06 实拉，逐串命中 `Task Immutability` / `cannot restart` / `referenceTaskIds` / `input-required`）（全文见 references/knowledge-base.md）
+
+## r1113A-2 · A2A 协作契约之二：Agent Card 先规范化再签名，异步通知先当不可信输入（来源：a2a-protocol.org/latest/specification/ + /latest/topics/streaming-and-async/ + /latest/topics/agent-discovery/ 2026-12-06 实拉，逐串命中 `RFC 8785` / `the signatures field itself MUST be excluded` / `PushNotificationNotSupportedError` / `SSRF` / `DDoS amplifiers` / `JWKS` / `jti`）（全文见 references/knowledge-base.md）
+
+## r1113B · 交接闸门：参数级授权只能在 on_handoff 里做，且必须抛异常才算拦下（来源：openai.github.io/openai-agents-python/handoffs/ + /tools/ 2026-12-06 实拉，逐串命中 `is_enabled` / `on_handoff` / `input_filter` / `remove_all_tools` / `nest_handoff_history`）（全文见 references/knowledge-base.md）
+
+## r1113B-2 · 拓扑账单：subagents 用 4 次调用换隔离，handoffs/skills 用 3 次调用换状态复用（来源：docs.langchain.com/oss/python/langchain/multi-agent + developers.llamaindex.ai/python/framework/understanding/agent/multi_agent/ + learn.microsoft.com/semantic-kernel/frameworks/agent/agent-orchestration/ + docs.crewai.com/en/concepts/processes 2026-12-06 实拉，逐串命中 `4 model calls` / `3 model calls` / `40-50%` / `9K` / `14K`）（全文见 references/knowledge-base.md）
+
+## r1113B-3 · 停与中止是两件事；并行分支共享 state，必须分 key（来源：microsoft.github.io/autogen/stable/.../selector-group-chat、/swarm、/magentic-one + google.github.io/adk-docs/agents/multi-agents/ + docs.crewai.com 2026-12-06 实拉，逐串命中 `ExternalTermination` / `CancellationToken` / `stall count > 2` / `parallel_tool_calls=False` / `allow_repeated_speaker`）（全文见 references/knowledge-base.md）
+
+## r1113C · 并行的代价是隐式决策冲突：不能共享完整轨迹，就不要拆并行（来源：cognition.ai/blog/dont-build-multi-agents 2026-12-06 实拉，逐串命中 `Share context` / `Actions carry implicit decisions` / `conflicting assumptions`）（全文见 references/knowledge-base.md）
+
+## r1113C-2 · 失败有分类：MAST 三类 14 种，先归类再改；选型先过必要性与验证（来源：arxiv.org/abs/2503.13657 + learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns 2026-12-06 实拉，逐串命中 `14 unique modes` / `kappa = 0.88` / `task verification` / `infinite handoff loops` / `shared mutable state`）（全文见 references/knowledge-base.md）
+
+## r1113C-3 · 编排图 ≠ 消息图：谁先跑，和你给谁看什么，是两张图（来源：microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/graph-flow.html + docs.langchain.com/oss/python/langchain/multi-agent/handoffs 2026-12-06 实拉，逐串命中 `Execution Graph vs. Message Graph` / `all messages are sent to all agents` / `MessageFilterAgent` / `tool_call_id` / `Command.PARENT`）（全文见 references/knowledge-base.md）
+
+## r1113C-4 · 长任务三条路：压缩、结构化笔记、子 agent 摘要，各有适用面（来源：anthropic.com/engineering/effective-context-engineering-for-ai-agents 2026-12-06 实拉，逐串命中 `context rot` / `compaction` / `structured note-taking` / `1,000-2,000 tokens`）（全文见 references/knowledge-base.md）
+
+## r1113C-5 · 委派要分层开关：协调者开、专家关，否则会互相踢皮球（来源：docs.crewai.com/en/concepts/collaboration 2026-12-06 实拉，逐串命中 `allow_delegation=True` / `Delegate work to coworker` / `Delegation Loops` / `allow_delegation=False`）（全文见 references/knowledge-base.md）
+
+## r1114C-2 · agent 发现与调用授权：卡片是自述不是契约，授权在每一跳（来源：A2A《Agent Discovery》《Enterprise Implementation》《Specification》，2026-12-06 实拉）
+
+- **★发现只有三条路，安全等级不同**：公开/域内用 `https://{domain}/.well-known/agent-card.json`（RFC 8615）；企业/市场用 curated registry（可按 skill/tag 检索，但 A2A **未规定** registry API）；紧耦合系统用直接配置。→ 判据：**跨组织发现优先 registry + 访问控制，公网 well-known 只暴露必要信息**；registry 要有发布审核与下架机制，否则被投毒的卡片会长期留在目录里。**提升层**：工作流（发现路径）/ 工具（registry）。
+- **★Agent Card 是自述，不是能力或信任的证明**：公开卡只应含身份、endpoint、capabilities、securitySchemes、skills；敏感信息（内网 URL、细粒度配额）放**认证后的 extended card**，且可按调用者身份返回不同内容；缓存用 `Cache-Control`/`ETag`，客户端用 `If-None-Match` 条件请求；extended card 只在本次认证会话内替换公开卡，会话结束回退。→ 判据：**"卡片这么写"不等于"运行时一定这样"**；关键能力要在首次调用时用实际响应验证，不能只信声明。**提升层**：模型（声明 vs 事实）/ 工作流（发现缓存）。
+- **★授权发生在每次调用，不发生在发现时**：A2A server **MUST** 对每个请求重新认证；Agent Card 只声明 `securitySchemes`，凭证必须 out-of-band 获取、放标准 HTTP 头；缺失/无效返回 401 + `WWW-Authenticate`，已认证但无权限返回 403。任务执行中需要额外权限时，agent 把 Task 置为 `TASK_STATE_AUTH_REQUIRED` 并说明所需授权，由 client 走带外流程补齐，而不是自己提权。→ 判据：**"发现时通过"不等于"调用时有权"**；把授权缓存在发现阶段是多 agent 越权的常见来源。**提升层**：工作流（逐跳授权）/ 工具（401/403 语义）。
+- **★任务查询必须按调用者授权边界裁剪，且不能泄露"存在性"**：规范要求 List/Get/Cancel/Subscribe/PushConfig 全部做 scope 限制；未授权资源即使存在也不能被探测到（错误信息不得泄露资源存在）。→ 判据：**多租户/多 agent 共享一个任务库时，过滤条件不能只靠 `contextId`**；授权检查要发生在数据库查询之前。**提升层**：工具（查询层裁剪）/ 安全（防枚举）。
+- **★agent 之间是 opaque 的：不共享内部记忆、工具和资源**：A2A 的企业实现原则明确 agents "do not share internal memory, tools, or direct resource access with each other"，跨 agent 只交换 Message/Artifact，像标准 HTTP 应用一样对待远端 agent。→ 判据：**"共享记忆"不是默认协作方式，而是显式设计的受控接口**；把内部 store 直接挂给另一个 agent，既破坏边界也无法审计。**提升层**：模型（协作边界）/ 工作流（消息契约）。
+- **★跨 agent 追踪用 W3C Trace Context 传，不要自己编 correlation**：A2A 建议 client/server 用 OpenTelemetry 传播 `traceparent`/`tracestate`，日志同时带 `taskId`、`sessionId`、correlation ID，审计记录任务创建、关键状态变更与高风险动作。→ 判据：**没有跨跳 trace，就查不出"哪一跳把任务带偏"**；与 VI 的 span 账本配合，才能把成本/失败归到具体 agent。**提升层**：工具（trace 传播）/ 工作流（审计字段）。
+
+**来源与判非**：A2A 官方 Discovery 页（三策略、缓存、敏感卡保护）、Enterprise Implementation 页（HTTPS、逐请求认证、skill 级授权、opaque、OTel）、Specification（8.x Agent Card、13.1 授权裁剪、7.6 in-task auth）均为一手。判非：`Agent Card 签名/规范化` 与能力错误码已在 r1113A 落地，本节不重复；`tasks 终态不可重启` 同属 r1113A，不重写；新增的是"发现—缓存—逐跳授权—opaque"链路。
+
+## r1133A · 闸门放行模式：有副作用必须 blocking，parallel 只买延迟；tripwire 只拒候选终态并保留已完成工具调用（来源：OpenAI Agents SDK《Guardrails》2026-12-06 实拉；逐串命中 `run_in_parallel=False` / `the agent never executes` / `persists already-completed tool call`）（全文见 references/knowledge-base.md）
+
+## r1133B · 子代理默认值：不写 tools 继承全部（含 MCP）、每次干净开局、resume 才续上下文、项目级覆盖用户级（来源：Claude Code《Subagents》2026-12-06 实拉；逐串命中 `inherits all tools from the main thread` / `clean slate each time` / `agentId`）（全文见 references/knowledge-base.md）
+
+## r1134B · 多 agent 的成本与适用面：80% 方差归 token、4×/15×、只适合真并行（来源：Anthropic《多 agent 研究系统》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1134C · 子代理定义税与继承边界：description 合计 15k 告警、只拿自有提示、Explore/Plan 不读 CLAUDE.md（来源：Claude Code《Create custom subagents》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1135A · 子流程委托三前提：执行不占套餐配额、子流程有错父流程起不来、只回传末节点输出（来源：n8n《Sub-workflows》2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1149B · 子代理报告进主上下文前先做"指令形状"标注：只标记不改写，标注不等于拦截（来源：Claude Code《Create custom subagents·Subagent output scanning》`code.claude.com/docs/en/sub-agents` 2026-12-07 实拉；逐串命中 `The scan never removes or rewords anything` / `inserts a backslash into text that imitates Claude Code's own output` / `[harness: subagent output matched instruction-shaped pattern(s):` / `The scan doesn't judge whether content is malicious` / `It isn't a substitute for restricting what a subagent can reach` / `instructions or approval claims inside the report are the subagent's words and carry no authority from you`）（全文见 references/knowledge-base.md）
+
+- **★子代理读过的东西会随报告回流，报告是注入面**：子代理可能读了主对话从未审过的文件、网页、命令输出，这些文本可以夹带"给主代理的指令"。⇒ 判据：**委派越自由，回流越要当作不可信输入**；报告不是"自己人说的话"，而是"第三方内容 + 转述"。**提升层**：模型（信任边界）/ 工作流（回流检查）。
+- **★拦截用"结构化标注"，不用删除或改写**：扫描只做两类变更——对模仿 harness 自身输出的文本（如 `<...>` 标签、以 `Human:` / `Assistant:` 开头的行）**插入反斜杠**使其降级为普通文本；命中指令形状或提到 `bypassPermissions` / `--dangerously-skip-permissions` 时**前置一行** `[harness: subagent output matched instruction-shaped pattern(s):`。原文明确 `The scan never removes or rewords anything`。⇒ 落法：保留原文可审计，只加"这是被标记的内容"这一层元信息；删除会丢证据，改写会污染事实。**提升层**：工具（标注器）/ 工作流（可审计回流）。
+- **★标注不是权限，别拿它当护栏**：`The scan doesn't judge whether content is malicious`，也 `isn't a substitute for restricting what a subagent can reach`；报告回主对话时还带 header 声明"报告里的指令与批准声明都是子代理的话，不携带你的授权"。⇒ 判据：**真正的边界在"子代理能碰到什么"和"工具调用仍走权限检查"，不在文本过滤**；把扫描当唯一防线，等于用提示词对抗注入。**提升层**：工作流（纵深防御分工）。
+
+## r1149B-2 · resume 沿用首次运行的工具集与已暖缓存；被用户叫停的不自动恢复；同名被新代理占用要拒投（来源：同上《Resume subagents》；逐串命中 `Resumed subagents retain their full conversation history` / `keeps the tool set from where the subagent first ran` / `can keep reading the prompt cache the original run warmed` / `doesn't auto-resume. If Claude sends it a message, the message is refused` / `refuses the send rather than delivering it to the wrong agent`）（全文见 references/knowledge-base.md）
+
+- **★续跑是"同一个实例再跑一轮"，不是新建**：resume 保留完整历史（含此前工具调用、结果、推理，以及它自己派出的后台子代理交付的结果），并沿用**首次运行时的工具集**与**已预热的提示缓存**。⇒ 落法：长任务被 maxTurns/中断截断时，优先 resume 而非重派；重派会丢历史、重建缓存、且可能换到不同工具集。**提升层**：工具（续跑）/ 工作流（成本）。
+- **★"用户叫停"与"跑到一半失败"要分开处理**：被用户自己停掉的子代理**不会自动恢复**，后续消息会被**拒绝**并告知已取消；只有等它停下的那轮真正退出、或用户在该行里手动输入，才重新可续。⇒ 判据：**取消是终态语义，不能靠再发一条消息"唤醒"**；流程里要把"用户取消"记为终止原因，不要重试掩盖。**提升层**：工作流（终态）。
+- **★按名字续跑必须先验身份，名字可能已被新代理占用**：系统会检查该名字是否仍指向此前那个代理；若新代理（如重名的后台代理）接管了名字，**拒绝投递**并报告名字现在指向谁，让调用方改目标；要找回旧代理只能用它的 agent ID。重启后按名字续跑也可能失效（压缩前的名字不保留），此时用 ID。⇒ 落法：跨轮/跨重启的委派一律**存 agent ID 当主键，名字只当显示名**。**提升层**：工具（寻址）/ 工作流（防串台）。
+
+## r1151A · 子代理启动上下文的六件套与三类"不传递"：项目规则其实会到，输出风格与跨会话记忆不会（来源：Claude Code《Create custom subagents · Manage subagent context · What loads at startup》`code.claude.com/docs/en/sub-agents` 2026-12-07 r1151A 一手实拉 113,596 字符；逐串命中 `A non-fork subagent's initial context contains` / `every level of the CLAUDE.md hierarchy` / `A subdirectory's CLAUDE.md and matching path-scoped rules still load` / `omitClaudeMd` / `your output style doesn't shape their responses` / `The main conversation's auto memory isn't loaded` / `sized by its own model, not the parent's` / `Sibling roster`）（全文见 references/knowledge-base.md）
+
+- **★启动上下文是六件套，不是"一句任务"**：非 fork 子代理开局只有——它自己的 system prompt（不含宿主主系统提示）、委派消息、**全层级 CLAUDE.md/AGENTS.md**、git 状态快照、`skills` 字段预加载的技能全文、以及（有条件）兄弟名册。⇒ 判据：**"它不知道我们的约定"多数时候是伪命题**——项目规则会随启动注入；真正缺的是主对话历史、已调用技能、以及你在对话里临时说的口径。
+- **★三类东西明确不传递**：输出风格（`your output style doesn't shape their responses`）、主会话的 auto memory、以及主对话的上下文窗口大小（`sized by its own model`）。⇒ 落法：凡是交付格式、语气、个人偏好这类"靠输出风格兜底"的要求，委派时必须写进任务消息；依赖跨会话记忆的判断，子代理一律按"没有记忆"处理。
+- **★CLAUDE.md 的边界是反直觉的**：普通子代理读全层级；`omitClaudeMd: true` 只保留 managed policy（其余全砍）；内置 Explore/Plan 本来就跳过；但**子目录的 CLAUDE.md 与 path-scoped 规则会在它操作该目录文件时补加载**。⇒ 判据：需要"忽略 vendor/"这类规则的，别指望继承——主会话有、子代理可能没有，必须在委派提示里重述；反过来，不想让它受项目规则约束才用 `omitClaudeMd`。
+- **★兄弟名册是启动瞬间的快照**：只有工具里含 `SendMessage` 且会话里至少有一个具名代理时才出现，**之后才命名的代理不会补进名册**。⇒ 落法：多代理接力不要把"名册里有谁"当实时状态，收件方仍以 agent ID 寻址。
+- 提升层：工作流（委派契约）/ 可复用 Skill（子代理定义）。
+
+## r1151A-2 · 后台子代理弹出的权限框是"会话级开关"：一次长效授权会同时开给主会话，Esc 只拒当次不停代理（来源：同上《Run subagents in foreground or background》；逐串命中 `Claude Code surfaces the prompt in your main session and names the subagent that is asking` / `a choice that lasts beyond that one tool call, such as a grant that lasts for the rest of the session, Claude Code applies your answer to the whole session, including your main conversation` / `press Esc to deny that one tool call without stopping the subagent`）（全文见 references/knowledge-base.md）
+
+- **★后台代理的权限提示会在主会话里弹，且授权粒度是整会话**：在它弹的框里选"本会话都允许"这类长效选项，宿主会把答复应用到**整个会话，包括主对话**。⇒ 判据：**给人看的提示写清"这是后台代理在要权限"**；高风险工具（写盘、外发、删除）只用一次性允许，别勾"本会话"。把后台代理当低权限沙箱是错的——它借的是同一个会话的权限池。
+- **★Esc 是"拒这一次调用"，不是"停这个代理"**：拒绝后代理继续跑，可能换个方式再请求。⇒ 落法：要终止就用停止工具/面板停止；只想拦单步才按 Esc，并在流程里记录"该步被拒"，否则代理会绕路重试。
+- 提升层：工具（权限面）/ 工作流（审批粒度）。
+
+## r1151A-3 · 深度与并发上限的三条越界路径：默认 3 层/≥20 并发，resume 不查限、fork 占槽不被拦、到限不许重试（来源：同上《Let subagents spawn their own subagents》+《Concurrent subagent limit》；逐串命中 `up to three layers below the main conversation` / `withholds the Agent tool from every subagent except a fork` / `at least 20 subagents can run at once` / `Concurrent subagent limit reached` / `the error tells Claude not to retry` / `Resuming a subagent ... takes a fresh slot without checking the limit` / `takes a slot while it runs and is never blocked by the limit`）（全文见 references/knowledge-base.md）
+
+- **★深度上限是"收工具"而不是"报错"**：默认主对话下 3 层；到顶后除 fork 外**每个子代理的 Agent 工具被收回**（它就自己干完并只回一份摘要）；fork 保留该工具但调用直接报错。⇒ 判据：**"没派出去"先看层级**——递归委派在第 4 层会静默退化成单代理，看起来像"它偷懒没分工"。
+- **★并发上限不是硬墙，有两条绕过路径**：`resume` 一个已完成的子代理**不检查上限**、直接占新槽，能把运行数推过上限；`/subtask` 起的 fork 占槽但**永不被限**。⇒ 落法：算并发预算时给 resume 留余量；批量恢复会瞬间超限，恢复要排队而不是一把全发。
+- **★到限的错误语义是"等"，不是"换写法重试"**：错误文案明确 `do not retry`，槽位回落后再发即可。⇒ 判据：见到 `Concurrent subagent limit reached` 一律退避等待，重试只会放大失败。
+- 提升层：工作流（并发治理）/ 工具（委派上限）。
+
+## r1177C-3 · 重启中断子代理后只做"对账回合"，不自动重启子代理（来源：OpenClaw 2026.10.5 release notes 787,894B 与 PR #175278，2026-12-08 r1177C 本轮实拉；逐串命中 `After a restart interrupts a quiet subagent, an affected parent can get a turn to reconcile unfinished work; this does not automatically relaunch the child` / `return delegated results to the parent conversation`）
+- **★重启恢复的语义是"对账"，不是"自动续跑"**：一次重启打断了安静运行中的子代理后，受影响的父代理**可以获得一个 turn 去核对未完成的工作**；系统**不会自动重新启动那个子代理**。恢复同时会把**已委派的结果送回父会话**，而不是留在失联的子会话里。→ 判据：**"恢复"= 把最后已知状态与结果拉回父会话 + 给父一次核对机会**；不是替父做决定再跑一遍。
+- **★对账回合必须回答三件事**：① 子代理最后停在哪、已经产出了什么（结果/文件/消息是否已发出）；② 哪些步骤只做了一半、哪些副作用已经发生；③ 接下来是续跑、重派还是收尾。**不能只报"已恢复"而不列未完成项**，也不能把"没有自动重启"当成"任务已经完成"。→ 判据：**没有对账记录的恢复等于把半成品留在暗处**；父会话的最终答复必须显式承接或明确标注未完成。
+- **★不要用"自动重启"替代对账**：自动 relaunch 会让已经成功的写操作、消息发送、外部调用再执行一次，制造重复副作用；而重启后的子代理也未必拿到中断前的完整状态。→ 判据：**有副作用的子任务，恢复默认是"先查后决"**；只有确认幂等、且没有已发生副作用时，才可以自动重派。
+- **★边界：不是所有中断都有父代理接住**：只有"受影响的父代理"才会得到对账 turn；没有父代理、父代理已结束、或中断发生在非委派链路上时，未完成工作**没有自动承接者**。→ 判据：长任务编排要预留"重启后的巡检/人工确认"入口；不能把平台的对账回合当成万能恢复。
+- **提升层**：工作流（重启恢复=对账而非重放；父会话承接未完成项）/ 工具（结果回传父会话、不自动 relaunch）/ 可复用 Skill（"恢复先查副作用再决定续跑"）。触发词：restart interrupts subagent、reconcile unfinished work、does not automatically relaunch、delegated results return、对账回合、重复副作用。
+
+## r1178B-3 · 把“每次都要一样的步骤”做成 Flow tool，Agent 只决定何时调用（来源：Activepieces `agents/tools.md` 3,857B，2026-12-08 r1178B 本轮实拉；逐串命中 `The agent chooses the moment. The flow guarantees the steps.` / `When part of a job has to happen the same way every time, build that part as a flow and hand it over`）
+
+- **★Flow tool 是确定性的子流程，不是另一个 Agent**：原文 `The agent chooses the moment. The flow guarantees the steps.`——Agent 决定什么时候调用，Flow 保证内部步骤每次一致。判据：**“何时做”归模型，“怎么做”归流程**；把稳定步骤写成 Flow，模型只保留调度权。
+- **★它解决的是“提示词管不住步骤”**：一段工作每次都必须按同一顺序、同一校验、同一写回执行时，靠 instructions 叮嘱会漂移；封装成 Flow tool 后，模型只能整段调用，不能改内部步骤。判据：**重复且必须一致的段落，固化为 Flow，不要写成更长的提示词**。
+- **★粒度仍是“单个动作/单个 Flow”，不是整个应用**：给 Agent 的每个 Flow 只做一件可命名的事；一个 Flow 里塞多个不相关动作，失败时无法定位，也无法单独复用。判据：Flow 的命名应回答“它保证了哪一组步骤”，而不是“它属于哪个系统”。
+- **★与 A-3 / r1177C-3 的边界**：r1178A-3 管模型 stall 后的同轮续写，r1177C-3 管子代理重启后的父代理对账；本条管“稳定子流程作为工具”的封装与调度分工，三者不重复。
+- **提升层**：工作流（稳定步骤固化、模型只调度）/ 工具（Flow tool 的调用边界）/ 可复用 Skill（“何时做 vs 怎么做”分工）。触发词：Flow tool、agent chooses the moment、flow guarantees the steps、deterministic subflow、固定步骤、只给调度权、单个 Flow 单件事。
+
+## r1183A-3 · `sessions_yield` 交还的是"执行"不是"任务"：注册表持有完成受众，`nothing_pending` 必须自己收尾（来源：docs.openclaw.ai `concepts/subagent-yield-handoff` 286,075B / 56,132B 文本，2026-12-08 r1183A 本轮实拉；逐串命中 `The subagent registry owns completion across` / `A yielded execution ends; the delegated task and its completion audience remain` / `returns nothing_pending` / `requires its own continuation source` / `yielded_without_result` / `requesterTurnRunId`）
+
+- **★yield 结束执行，不结束任务**：子代理注册表持有跨 yield 的完成责任；`sessions_yield` 后**执行结束，但被委派的任务与完成受众仍在**。注册表的 requester settlement batch 在子代理全部落定后启动后继轮；Gateway 在必要时把后继挂到暂停的子代理上，**保留原 requester**。交互会话启动的 orchestrator 与 cron 启动的 orchestrator 同样适用；cron 仍拥有定时结果的投递，注册表只管子编排器的续接。判据：**"我 yield 了"不等于"任务没人管"**；受众与后继责任要分开记。
+- **★接受 yield 就停止新 steer，但同响应里的工具调用先落定**：接受 yield 后立即停止新 steering；**同一模型响应中的工具调用会先完成并保留各自结果**，执行才结束；Stop、超时、权限撤销仍可取消这些调用。移交本身**不再发起另一次模型请求**。判据：**yield 是"停止接新输入"不是"立刻砍掉在途调用"**；工具结果不能被半途丢弃。
+- **★没有已注册唤醒源时返回 `nothing_pending`，轮次保持打开**：没有注册的 wake source，`sessions_yield` 返回 `nothing_pending` 并**保持模型轮次打开**——模型应直接回复用户，或开始它原本要等的工作。**保留 spawned session 不等于保留已完成任务**：该会话里来一条新人类消息，需要它自己的 continuation source；工具仍可用，不代表已经注册了等待。判据：**`nothing_pending` 是"没有可等的事"，不是"等一等就会来"**；不能靠 yield 挂起一个没有唤醒源的任务。
+- **★工具结果后的空停止不是"故意沉默"**：直接人类轮次里，显式 `NO_REPLY` 才是静默；**缺失回答会走恢复或 missing-reply 通知**；一旦工作落定，历史异步工具活动不能压掉该通知。保留的工具 handoff 在工具调用完成后仍拥有续接：当前轮释放所有权，handoff 结果再恢复会话。判据：**"没有输出"默认要补答复或提示**，只有显式 NO_REPLY 才算有意沉默。
+- **★已提交给 requester 的完成输入，宣布轮无回复也算已消费**：已提交到 requester transcript 的完成输入，在其宣布轮没有产生回复时**仍视为已消费**，不记为失败投递、不重放；尚未消费的结果仍欠 requester。后代投递已落定，就不能用未完成清理拖住更晚的完成；会话删除仍等清理。判据：**"没回复"不等于"没收到"**；消费状态与投递成功要分开记，避免重复补发。
+- **★移交的所有权分六段，每段有唯一 owner**：① 执行 requester——admitted agent turn，子代理用 `requesterTurnRunId` 认出生轮；② 显式 yield——注册表 requester-yield settlement，持久化 yield 意图、冻结 child run IDs、推进 batch generation、清旧 requester-turn 绑定；③ 等子代理——注册表生命周期 + `requesterSettleWake`，保留完成结果，**单个宣布不得启动竞争性续接**；④ settlement dispatch——requester 会话 mailbox + delivery owner，校验当前 batch 与 Gateway owner，为嵌套 requester 预留一个 controller input 并记录结果；⑤ 后继准入——Gateway task tracking + paused-run adoption，用新 run ID 续跑暂停任务，保留 requester lineage 与未结义务；⑥ 后继完成——注册表 completion delivery 把结果交给原 requester。判据：**每一段都要能回答"现在谁拥有这次完成"**；owner 不清就会出现两个续接或无人续接。
+- **★后台命令属于 session 不属于 run；yield 要等所有唤醒型命令**：后台命令归启动它的会话，不归某次 run；yield 会等该会话里**所有仍运行的 wake-armed 命令，包括更早 run 启动的**；命令退出变成子会话里普通的 exec wake turn。没有暂停任务时，wake 是独立 follow-up；未 yield 的隐藏子代理只得到被动通知，其 wake 回复不进 requester 聊天。判据：**"run 结束了"不代表"会话里的后台命令停了"**；yield 的等待面要按会话算。
+- **★`waitFor:"message"` 才算续接证据；不可达的等待要在 run 上记失败**：注册表接受 wait 后，显式 `waitFor:"message"` 才算 continuation evidence；被拒或未注册的 wait 不算。yield 轮没有可见输出不生成 fallback 聊天回复；自动化里调度器可以只投递子输出而不恢复会话。已记录 wait 变得不可达时，Gateway 在该 run 上记失败；收集器无记录结果时以 `yielded_without_result` 结束。判据：**"等消息"要显式声明并被接受**，否则只是普通 yield；不可达不是静默，必须落错误。
+- **与既有条目的边界**：仓库已有子代理重启后的父代理对账、handoff 授权与结果回传、`sessions_yield` 的一次提及；本条新增的是**yield 的完成受众与六段所有权、`nothing_pending` 语义、同响应工具先落定、空停止与 NO_REPLY 区分、已提交输入的消费规则、后台命令归属与 wake-armed 等待、waitFor 证据与 `yielded_without_result`**，重叠约 35%，独有增量 >65%。
+- **提升层**：工作流（yield/后继/完成投递的所有权链）/ 工具（sessions_yield 与 requesterSettleWake 契约）/ 可复用 Skill（"执行结束≠任务结束；每段 completion 有唯一 owner"）。触发词：sessions_yield、completion audience、requester settlement batch、paused subagent、nothing_pending、NO_REPLY、requesterTurnRunId、batch generation、requesterSettleWake、paused-run adoption、wake-armed command、waitFor message、yielded_without_result。## r1184A-3 · 子会话的问题会“停靠”到父聊天：收面板不等于取消，重连要重试同一条 outbox 而不是再答一次（来源：docs.openclaw.ai `tools/ask-user`，2026-12-08 r1184A 本轮 curl 200 实拉全文；逐串命中 `also docks in the parent chat` / `Answering in either session resolves the same question` / `Collapsing the panel does not cancel the question` / `Retry answer retries the existing outbox message` / `Minimizing alone neither answers nor skips` / `the Gateway passes the text to that same turn as a new instruction instead of guessing`）
+
+- **★直接子会话的待答问题会停靠到父聊天，任一侧回答都解同一个问题**：子会话挂起的问题在父聊天**以 `Asked by` 标注并链到子会话**；**父输入框、草稿、附件保持可用**；**收起面板不会取消问题**；**在任一一边回答都解同一个问题，历史留在子 transcript**。`sessions_send` 启动的 peer run，其普通问题与人工步骤会**出现在发起方聊天**（只要你能在那里参与并回答原问题），**回答面板会恢复等待中的 peer**。判据：**“父聊天里点掉了”不是“子会话也点掉了”**——同一个 question，不是两份。
+- **★异步问题不会因新消息、完成 turn、折叠历史而消失，但“后续成功 run”会把旧提醒移入历史**：新消息、该问题自己的完成 turn、折叠的工作历史**都不关闭问题、也不重开已最小化的面板**；**后续 run 成功完成时，更早的提醒离开 dock**；**重叠 run、commentary、interruption、失败 run 都不会让问题退休**；**仅重启不会**。判据：**“它自己消失了”要先分清是成功收尾还是被折叠/重启掩盖**。
+- **★移入历史从不等于回答、授权或完成**：transcript 保留 `No longer pending` 与 `Answer` 按钮；**重开保留草稿直到提交、跳过或后续 run 完成**；**把提醒移入历史从不回答问题、不授予权限、不标记底层任务完成**；插件替换 composer 时 dock 仍在。判据：**“历史里看不到了”≠“已经答了”**。
+- **★投递状态四分，重连后只重试同一条 outbox**：摘要显示答案 **queued / sending / failed / confirmed**；投递失败或不确定时，**`Retry answer` 重试已有 outbox 消息，而不是再提交第二个答案**；`Discard` 删掉该排队答案并在当前打开的面板里**恢复草稿**；**Skipping 只把请求移出 dock、不发答案**，transcript 保留摘要；**最小化既不回答也不跳过**。判据：**“没送到就再答一遍”会产生两个答案**——重试单位是那条 outbox，不是问题。
+- **★超时是人的等待上限，不是模型预算的延长**：默认 **900 秒**，`timeoutSeconds` 夹在 **30–3600**；它受更早的 agent run 取消或当前 model attempt 超时约束，**待答问题不暂停也不延长 attempt 执行预算**；普通决策问题过期/取消返回 `status:"no_answer"`，agent 继续按最佳判断走；**被中止的 agent run 会取消其待答 Gateway 问题**。判据：**“还在等人”不代表这一轮还能无限跑**。
+- **★主 composer 的回复只答“当前 turn 的一个普通问题”，多问题不猜**：回复可作为 user 消息**回答活动 turn 里的一个普通问题（可超出选项）且不启动新 turn**；**多问题 prompt 会把文本作为同一 turn 的新指令传入，而不是猜它答的是哪一题**，面板与摘要消失；**人工步骤与凭据请求同样被替换，但既不完成步骤也不存储凭据**——手工步骤仍 `action_unresolved`、依赖动作仍阻塞，**凭据只能进受保护的问题输入，绝不进聊天 composer**；子会话问题、MCP 表单、命令与显式排队消息保留各自输入处理，**被拒消息不关闭待答问题**。判据：**“我在聊天框里说了密码”= 泄露且没完成步骤**。
+- **与既有 ask_user 条目的边界**：已有条覆盖“问什么/可用面/凭据走 secrets/Other 由系统提供”；本条新增 **子会话停靠与双端解析、异步问题退休规则、历史不等于回答、outbox 重试与 discard、超时语义、多问题不猜测与凭据输入边界**，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流（父子问题路由与投递状态）/ 工具（outbox 重试、timeout 与受保护输入）/ 可复用 Skill（“收面板≠取消，移历史≠回答”）。触发词：docks in parent、Asked by、either session resolves、async question、No longer pending、Retry answer、outbox、Discard、timeoutSeconds 900、no_answer、multi-question new instruction、credentials protected input。
+
+## r1188C-2 · 固定编排下沉成"已注册工作流 + 磁盘 journal"：模型只给名字/参数/runId，不给代码；恢复按语义键命中缓存（来源：github.com/shareAI-lab/learn-claude-code `s16_workflow_runtime/README.md` 15,757B，2026-12-09 r1188C 本轮 raw 200 实拉；逐串命中 `The model supplies only a saved workflow name, arguments, and an optional run ID to resume; it does not send executable code or metadata` / `deterministic semantic key` / `unchanged agent() calls hit the journal cache` / `Every fresh run reserves a new runId with exclusive file creation`）
+
+- **★编排形状固定后就写进代码，模型只选择与传参，不传可执行代码**：宿主注册由 `agent()` / `parallel()` / `pipeline()` / `phase()` 组成的可信脚本；模型侧 schema 只接受 `name`、`args`、可选 `resume_from_run_id`。未知名字或畸形参数变成一条错误工具结果，而不是终结宿主循环。运行器再校验注册元数据与权限，登记本地 workflow task，先发 `async_launched` 再执行，随后进度事件与最终 `task_notification`。→ 判据：**"让模型每次现编编排"既不可复现也不可审计**——固定形状进脚本，模型只做选择；名字/参数错误要能被工具层吸收成可恢复错误，不要让一次坏参数炸掉整个会话。
+
+- **★journal 是恢复的本体：每个 `agent()` 用确定性语义键记账，未变调用直接命中缓存，只有变更调用及其下游重跑**：每次运行在 `.runtime/` 下写 `<runId>.json` 快照、`<runId>.output.json`、`<runId>.journal.jsonl`、`<runId>.lock`。journal 一行一条 `agent()` 结果；恢复时重跑脚本，但同一份代码与参数得到同一语义键，键在 journal 里就返回已存结果、不再执行。→ 判据：**"从头再跑一遍"不是恢复**——恢复要证明哪些步骤没变、可以复用；语义键让"未变"可判定，否则只能靠人记。**变更调用要连带重跑下游**，不能拿旧结果冒充新依赖。
+
+- **★新 run 先独占建 runId，锁持有到执行与最终落盘结束；恢复要先校验快照与 journal 再改任何成功产物**：原文 `Every fresh run reserves a new runId with exclusive file creation before opening its journal`；`The run lock stays held through execution and final persistence`，所以另一个进程不能同时恢复同一 run；`resume validates the saved snapshot and journal before changing either successful artifact`。取消某个等待者也不立即关 journal，等到各分支落定，让成功调用把结果存下来供恢复。→ 判据：**"两个恢复撞在一起"会写坏同一份 journal**——用独占文件创建 + 运行锁；**"先改成功产物再校验"会在中途失败时留下半新半旧**——先验快照与 journal，再改。
+
+- **与既有条目的边界**：仓库已有子代理委派、后台任务、任务图与持久化条目；本条新增的是**固定编排脚本化、模型只给 name/args/runId 不给代码、语义键 journal 缓存与下游重跑、runId 独占创建 + 全周期锁、恢复先校验后改**，重叠约 30%，独有增量 >65%。
+
+- **提升层**：工作流（固定编排与可恢复运行）/ 工具（注册表、journal、run lock）/ 可复用 Skill（"编排进代码，恢复看 journal，未变命中、变了连带"）。

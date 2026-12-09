@@ -11688,3 +11688,788 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★一个 home 只能有一个写者**：`two writers sharing one home will compound each other's entries into state neither of them (nor you) authored`。判据：**多进程/多设备共享记忆目录必须走单一写入口**；否则两边各自“整理”，会互相把对方的条目合并成谁都没写过的东西。
 - **与既有条目的边界**：仓库已有记忆分层、每日日志→长期记忆、注入预算与索引式召回；本条新增的是**硬上限的拒写语义、原子批量腾挪、80% 前置整理、冻结快照与缓存/生效时延的取舍、单写者约束**，重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（记忆写入与整理时序）/ 工具（批量 operations 与差额错误）/ 可复用 Skill（记忆容量治理规则）。触发词：does not auto-compact、returns an error、same turn、ONE operations batch、checked only on the batch result、80% capacity、frozen at session start、prefix cache、two writers。
+
+## 长任务持久化：跨会话恢复不靠聊天窗口（来源：DeepSeek Harness 设计解析 OSCHINA 2026-08-19 + CSDN《控制平面》2026-09-04 + 掘金 OpenClaw.NET PR#174 2026-07-05 实拉）
+长任务最怕"只能靠越来越长的聊天窗口维持状态"——压缩、中断、换会话都会失忆。把任务状态落成外部文件（PROGRESS/DECISIONS），恢复时读文件重建上下文，不依赖窗口：
+- **决策日志只追加**：关键决策 + 原因写进 `DECISIONS.md`（只追加不覆写），后续会话直接读，**不重新讨论已解决的选择**；进展单独记 `PROGRESS.md`（已完成/下一步/已尝试但失败的办法），新执行体从这里续跑。
+- **恢复点最小集**：只持久化"未来继续工作所需的事实"——当前版本、已决/未决门、下一步动作、预算状态、外部副作用回执；**不保存冗长私有推理**（可重建），权威事实必须能从状态/事件重新投影。
+- **检查点时机在"接缝处"**：工具调用批次完成、准备下一步推理时写入（第一个能安全恢复而不重复执行的点）；不搞完整运行时快照（太占空间），每批工具后落一次。
+- 判据：任务跨会话后能回答"进行到哪/做过什么/为什么走这条路/下一步/未解决风险"五问，答不全 = 持久化没做好。
+
+## 复用体逐出须先实测收益（来源 Qoder r265-C 审计落地，Activepieces #15786，2026-09-26 实拉）
+- 对复用体做 LRU 逐出 + 强制 GC 经 3000 次 A/B 实测 CPU 占比 60–77% 且内存反而更差（分配快于回收），官方整体回滚；可复用判据 = 先实测逐出收益再引入，且逐出可行性依赖加载方式不变式（ESM ModuleWrap 句柄被 realm 钉死，逐出须以 require 为前提）。提升层：工具/工作流。
+
+## 关键约束位置敏感放置（首尾硬约束，中间折叠）来源：CSDN《Agent-Skills-for-Context-Engineering 完整实操指南》2026-09-08 实拉。
+- 把上下文当**注意力预算**而非存储桶：任务目标与硬约束放在**开头和结尾**（位置敏感放置），中间放可折叠详情；
+- 启动时只加载技能名+摘要，**用到再展开全文**（渐进式披露，与「工具定义按需发现」同源）；
+- 压缩效果按「每任务 token 数」核算而非每次请求省多少，把重新取数的成本算进去。
+
+## 压缩边界的结构保全（来源：docs.openclaw.ai `concepts/compaction` 2026-10-04 r414A 独立 curl 取 `.md` 原文实拉）
+"何时压"由上一节管；"压的时候边界怎么切、压完哪些东西必须还在"是另一组规则。四点均来自 OpenClaw 压缩实现，与既有"不丢关键错误/数据"互补而非重复：
+- **切分点配对**：选压缩切分点时，把 `tool_call` 与其匹配的 `tool_result` 配对保留——切分点若落在某个工具块中间，移动边界让这对完整、未被摘要的尾部仍保留。压掉半个工具调用对会让"调用了但结果被摘要掉"的痕迹断链，下游无法判断那一步到底做没做。⇒ 切分永远落在结构边界之外，不切断正在进行的工具对。
+- **标识符逐字保留（`identifierPolicy: strict`）**：文件路径 / ID / 变量名 / URL 等精确标识符在摘要里**原样保留**，绝不改写、归一化、意译。意译过的路径（"`/tmp/a`"变成"临时目录"）会静默破坏下游引用，比丢失更糟——丢失至少会发现，错引会带着错误继续跑。⇒ 摘要可压缩叙述，但凡出现精确标识符就原封不动。
+- **红线 / 不变量重注入（`postCompactionSections`）**：摘要会稀释简短硬约束——一行红线在几千字叙事里最容易被压没。压缩完成后，把 AGENTS.md 的红线 / 硬约束段（如 "Session Startup" / "Red Lines"）**重新注入尾部**，作为摘要之后强制带上的不变层。⇒ 压缩不是"规则也一起压"，而是"压完再把规则钉回去"。
+- **轮内增量预算检查（`midTurnPrecheck`）**：工具结果追加后、下一次模型调用**发出前**检查上下文压力；放不下了就**中止这次待发的调用**、走截断 / 压缩恢复，而不是发了再等溢出报错。⇒ 预算检查在工具循环里做，不止在回合边界做。
+
+---
+
+## 双杠杆：修剪（pruning）与压缩（compaction）（来源：docs.openclaw.ai `concepts/session-pruning` 2026-10-04 r414C 独立 curl 取 `.md` 原文实拉）
+压缩（compaction）不是唯一的上下文瘦身手段；在两次压缩之间，先"修剪（pruning）"工具结果能更便宜地止胀。两者是**互补双杠杆**，不是替代：
+- **修剪只裁 tool-result，不碰对话文本**：把超长的工具输出（命令结果 / 文件读取 / 搜索结果）就地裁短，正常对话叙述原封不动。压缩是"总结整段对话"，修剪是"只削工具载荷"——后者更便宜、更安全，因为它不改写语义内容。
+- **soft-trim 阈值模式（>4000 字 → 保留首尾各 1500 + `...`）**：超长工具结果只留开头与结尾各 1500 字符、中间用省略号代替，保留"输入了什么、得到了什么结论"两端锚点，丢掉中间过程噪声。⇒ 凡是要裁长输出，先用"首尾锚点 + 省略号"而不是直接整段丢或整段摘要。
+- **hard-clear 占位符模式**：实在超阈且上下文仍撑满时，把整条结果替换为固定占位符（如 `[Old tool result content cleared]`），而不是静默删掉——下游读到占位符知道"这里曾有过结果"，不会误以为"这一步没做"。
+- **安全规则（修剪也守边界）**：① **末 3 轮 assistant 永不裁**（最近上下文是活跃推理，裁了断链）；② **首条用户消息之前的 bootstrap 上下文（如 SOUL.md / USER.md / 身份与红线文件）永不裁**——这是启动期被读取的锚点，裁掉会让 agent 失忆自己是谁、该守什么红线。⇒ 修剪的"安全区"与压缩的"红线重注入"同源：无论哪种瘦身，最近轮 + bootstrap 不动。
+
+与上文「压缩边界的结构保全」互补：结构保全管"压的时候边界怎么切、压完红线怎么钉回去"；本节点管"两次压缩之间用修剪止胀、且修剪也守安全区"。两条合起来才是完整的"上下文瘦身纪律"。
+
+## 事实密集 handoff：可检索全文 + 检索 > 压缩摘要（来源：kerpopule/hermes-jev-skills 实测 scorecard，2026-09-27 r203-B 核验；修正 Qoder r303 C3 误读）
+- **★实测数字**：Jev 摘要法 handoff 召回率 58.7%（+1 次检索 75.0%），**高于**基线 37.5% / 68.3%——即压缩摘要法**优于旧摘要法**，但**整段 plain transcript 仍得分最高**。Qoder 原表述"压缩摘要降召回 58.7%"是把"召回率 58.7%"误读为"损失 58.7%"。
+- **★结论（校准）**：不是"别压缩"，而是**事实密集型交接（含可验证事实 / 数字 / 引用）默认保留可检索的全文，压缩只用于低密度叙述**。需要 distill 时保留指向原文的检索入口，别只交摘要。
+- **判据**：交接对象若"丢一句就错"（数字、字段名、引用），给全文 + 检索；若"只讲大概意思"，摘要即可。与 §位置真源 / §引用类证据 同源：那些条管"引用能不能落地"，本条管"交接给下游时原文要不要带"。
+- **提升层**：模型 / 上下文。
+
+## 长期记忆文件只在主会话加载：共享上下文不加载（来源：docs.openclaw.ai/reference/AGENTS.default.md 2026-09-28 实拉）
+
+MEMORY.md（长期记忆）只在**主会话**（与主人的直接对话）加载，**绝不在共享上下文**（群聊、他人会话、多用户场景）加载；小写 memory.md 仅作 legacy 修复输入，不刻意同时保留两个根文件；会话开始时读 today + yesterday + MEMORY.md。
+
+- **判据**：长期记忆是"写给主人看的"，不是"写给所有看到这个 agent 的人看的"——把记忆投进共享上下文等于跨会话 / 跨人泄露偏好与事实，也是记忆投毒跨会话的入口。⇒ 部署多入口 agent（群聊 + 私聊）时，记忆文件按"是否主会话"分流加载。
+- **提升层**：工作流 / 安全。触发词：主会话限定加载、共享上下文不加载长期记忆、MEMORY.md、记忆投毒跨会话。
+
+## 统一 Context Database：记忆 + RAG 知识库 + Skill 元数据放同一库（来源：火山引擎 OpenViking，CSDN 2026-10-08 实拉，31k stars）
+
+OpenViking 是火山引擎开源的 AI Agent Context Database：把 Agent 的记忆、RAG 知识库、Skill 元数据放进同一个 Context DB，统一检索供给 Agent，而不是记忆一库、知识一库、技能索引又一库。
+
+- **判据**：当三类检索（记忆召回 / 知识召回 / 技能定位）要互相引用或需要统一过滤时，分库导致三套检索逻辑和三份维护成本；统一 Context DB 让"这次任务该带哪段记忆 + 哪块知识 + 哪个技能"能用同一查询面求解。个人库落到可执行：记忆、知识、技能清单至少共享同一索引规范与检索入口，而不是三个互不相通的目录。
+- **提升层**：工具 / 架构。触发词：Context Database、记忆知识技能统一检索、OpenViking、统一上下文库。
+
+## 记忆系统运维三件套：压缩前冲刷 / test phrase 验证 / memory_get 优雅降级（来源：docs.openclaw.ai/concepts/memory 2026-10-12 实拉，r540B 落地）
+
+长期记忆系统除了读写，还要运维——三个保障动作：
+
+- **压缩前冲刷（pre-compaction memory flush）**：压缩/截断发生前，若剩余上下文低于阈值（`softThresholdTokens` 默认 4000），agent 先跑一个**静默 agentic turn** 把当前会话值得记住的内容写进持久记忆，**再**执行压缩；该 turn 用 `NO_REPLY` 标记对用户不可见。判据：**压缩是破坏性的，冲刷是压缩前的保险**——先落地再压缩，避免"压缩把唯一一份重要内容扔了"；与既有 §压缩后规则重声明互补：那条管压缩后指令还活不活，本条管压缩前内容先存没存。
+- **test phrase 验证法**：在 memory 里留一条**独特、难以自然出现**的测试短语，检索后验证能否取回，取不到即记忆检索链路（写入/索引/召回）故障。判据：**记忆是隐形的，坏了不报错**——用一条"不该自然出现"的哨兵短语定期探测检索健康度，比"以为在存其实没存"强；测试短语要独特到不可能从对话里自然冒出。
+- **memory_get 优雅降级**：记忆检索失败（插件/后端不可用）时返回**空 + 提示语**，让 agent 走默认注入路径，而不是抛错中断任务。判据：**记忆是增强不是依赖**——检索坏了任务还要能跑；降级路径要显式声明（"记忆不可用，按默认上下文处理"），不静默假装有记忆。
+- **提升层**：记忆流水线 / 工作流。触发词：pre-compaction memory flush、softThresholdTokens、NO_REPLY 静默 turn、test phrase 验证、哨兵短语、memory_get 优雅降级、压缩前先落盘。
+
+## 记忆检索后处理管线：双路召回 → 加权合并 → 时间衰减 → 排序 → MMR 去重 → Top-K（来源：docs.openclaw.ai/concepts/memory 2026-10-12 实拉，r540B 落地）
+
+检索结果不是"召回完直接注入"，而是一条确定的后处理管线：**Vector + Keyword 双路召回 → Weighted Merge（加权合并）→ Temporal Decay（时间衰减，halfLifeDays 默认 30）→ Sort（排序）→ MMR（多样性重排，lambda 0.7）→ Top-K（截断）**。
+
+- **判据**：① **排序层与召回层分离**：召回负责"有哪些"，排序负责"哪些在前"——混在一起时加一种排序策略就要重写召回。② **时间衰减是记忆特有的排序因子**：越久远的记忆权重越低（半衰期 30 天可配），语义相似度再高、过时内容也不该压过近期相关内容。③ **MMR 管多样性**：top 结果高度同质时（多条讲同一件事），MMR（lambda 0.7 平衡相关性与多样性）重排让注入面覆盖不同侧面——与既有 §统一 Context DB 互补：那条管"存哪"，本条管"取出来怎么排"。④ **Top-K 截断是预算闸门**：后处理管线末端截断，而不是召回端截断——召回可以宽，注入必须窄。
+- **提升层**：记忆流水线 / RAG 检索工程。触发词：Weighted Merge、Temporal Decay、halfLifeDays、MMR 多样性重排、lambda 0.7、检索后处理管线、Top-K 截断、召回宽注入窄。
+
+## RAG 检索工程：agentic RAG 自适应追加检索 / RAG triad 评估 / 检索基础分层（来源：deeplearning.ai《Retrieval Augmented Generation》全课程（Zain Hasan）2026-10-12 实拉，r540B 落地）
+
+- **agentic RAG：依据初步发现决定追加检索**——多文档 / 多步任务中，agent 依据第一次检索的发现决定下一步再取什么（自适应追加检索），而不是"一次检索完就生成"；配合 router→tool calling→多步推理的检索决策链。判据：**检索是循环不是单发**——一次检索不足以为复杂问题供电；"要不要再查"由中间发现驱动，不是预设次数。与既有 §Agentic 检索决策 分工：那条管"检索决策怎么路由"，本条管"agent 在检索循环里怎么追加"。
+- **RAG triad 评估**：生产 RAG 三条评估轴——**context relevance**（检索回的上下文与问题相关吗）、**groundedness**（生成内容有没有忠实于检索上下文）、**answer relevance**（答案回答了问题吗）。判据：**三轴分开测，一轴红了不改另一轴**——检索回错了改生成提示没用；答案没接上下文，光调召回也白搭；每一轮改动先定位是哪条轴的问题。
+- **检索基础分层**：query parsing（查询解析）→ metadata filtering（元数据过滤）→ hybrid search（TF-IDF/BM25 + 语义双路）→ reranking（cross-encoder / ColBERT 精排）→ 评估指标（recall@k / MRR）。判据：**检索质量是层叠的**——查询没解析好，后面再精排也救不回；每层有独立指标，层与层之间按序调优，不跳层。
+- **提升层**：RAG 检索工程 / 工作流。触发词：agentic RAG、自适应追加检索、多文档 agent、RAG triad、context relevance、groundedness、answer relevance、query parsing、metadata filtering、hybrid search、cross-encoder reranking、recall@k、MRR、检索循环不是单发。
+
+## 混合检索的分数量纲校准：先归一再融合，ts_rank 不是 BM25（来源：docs.openclaw.ai/concepts/memory 2026-11-07 实拉，r688A）
+
+**两路分数不同量纲时先校准再融合，不要直接把原始 rank 与 cosine 相加**：关键词路的未归一化排名 `r` 先过 `r / (r + 0.0027)` 压到 0–1 再进入共享 hybrid merge；该校准拟合到既有关键词分数量纲，给关键词有用权重，同时不按整段长度惩罚长 chunk。
+
+- **判据一：融合前必须做量纲对齐**——原始 `ts_rank` 是无上界整数、向量分是 0–1 相似度，直接加权等于让关键词路按分数尺度压过语义路；校准常数按本库历史分数分布拟合，换库要重拟合，不能照抄。
+- **判据二：PostgreSQL 原生 rank 不是 BM25**——它缺语料级 IDF（inverse document frequency），常见词与混合词的区分度会失真；因此**不能把 FTS 排序分当 BM25 分调参**，缺少 IDF 的那部分区分力要靠向量路或应用层 IDF 补。
+- **判据三：长 chunk 不要用长度惩罚型打分**——未校准的 rank 随块变长而变大，长块被系统性抬高或压低（取决于实现），会把"上下文完整的块"挤出候选；校准后的分数与长度解耦，长块靠内容而不是长度竞争。
+- **提升层**：工具 / 可复用 Skill。触发词：hybrid merge、分数量纲校准、r/(r+0.0027)、ts_rank、IDF、不是 BM25、长 chunk 长度惩罚、关键词与向量融合、归一化后再加权。
+
+## 会话维护治理范式：剪枝归档配置化 / enforce-warn 双模式 / 跨会话召回是显式开关（来源：docs.openclaw.ai/concepts/session + reference/memory-config 2026-10-12 实拉，r540C 落地）
+
+会话堆积是记忆系统的一等治理项，**剪枝是自动化配置不是手工活**：`session.maintenance` 提供 `mode: "enforce" | "warn"`（enforce 强制应用清理 / warn 只报告不清理）、`pruneAfter: "30d"`（超过 30 天剪枝）、`archiveDashboardAfter: "7d"`（7 天归档进仪表盘）、`maxEntries: 5000`（会话条目上限）、`preserveRecent: "7d"`（保留最近 7 天不被剪）。同时，**跨会话私有召回是显式开关不是默认**：`rememberAcrossConversations` 个人安装默认开、配置 DM 隔离时默认关——"能否跨会话想起"是策略决定，不是既成事实。
+
+- **判据**：① **清理要有保护窗口**——preserveRecent 让最近内容免剪，避免"剪枝刚把正在用的上下文剪了"；无保护窗口的 TTL 是破坏性默认。② **enforce/warn 双模式分两步走**——先 warn 观察会剪什么、再 enforce 执行；一步到位 enforce 等于没给人类复核窗口。③ 跨会话召回按隐私面分档：个人主会话可开，隔离/群组上下文默认关——与既有 §长期记忆只在主会话加载 互补：那条管"记忆在哪加载"，本条管"会话留存多久、跨会话召回开不开"。④ 上限是配置不是墙：maxEntries 触顶时先看 preserveRecent/归档是否把"还要用的"留住了，而不是盲目扩上限。
+- **提升层**：工具 / 记忆治理。触发词：session maintenance、pruneAfter、archiveDashboardAfter、maxEntries、preserveRecent 保护窗口、enforce/warn 双模式、rememberAcrossConversations、跨会话召回开关、会话剪枝配置化、清理是配置不是手工活。
+
+## r732B · 上下文引擎的五条判据：四生命周期点 · 压缩所有权连带 checkpoint · 失败隔离三档 · 预算由宿主自估 · 子代理准备钩子要能回滚（来源：docs.openclaw.ai `concepts/context-engine` 332,342B / sha256 dce6ce6fd82b，2026-11-09 r732B 本轮实拉；逐串命中 `participates at four lifecycle points` / `disables native compaction and stored Responses checkpoint replay by default` / `memory-extraction (memory flush) turns always disable native compaction and checkpoint replay` / `quarantines that engine for the current Gateway process` / `does not control this decision` / `If it returns a rollback handle, OpenClaw calls it when spawn fails`）
+
+- **★上下文引擎有四个生命周期点，缺一个就丢一类状态**：`Ingest`（会话新增一条消息时，引擎可自行存储/索引）、`Assemble`（每次模型 run 前返回**预算内的有序消息** + 可选的 `systemPromptAddition`）、`Compact`（窗口满或用户 `/compact` 时摘要旧历史）、`After turn`（run 结束后持久化状态、触发后台压缩、更新索引）；另有可选 `maintain()` 做 transcript 维护，设 `info.turnMaintenanceMode: "background"` 可把它变成延迟工作而不是阻塞回复。→ 判据：**别把上下文管理写成"一个压缩函数"**——Ingest 决定"能不能按需召回"，Assemble 决定"这次喂什么"，After-turn 决定"下一轮还认不认得"，三者不可互相替代。
+- **★引擎一旦声称拥有压缩，运行时连"存下来的 provider checkpoint 重放"一起关掉**：在直连 OpenAI API-key + `openai-responses` 路由上，`ownsCompaction: true` 时运行时默认关闭原生压缩**与已存储的 Responses checkpoint 重放**；要显式 `params.responsesServerCompaction: true` 才 opt-in（已有 checkpoint 只是被绕过、不删除）。更硬的一条：`memory-extraction (memory flush) turns always disable native compaction and checkpoint replay`，**即使显式 opt-in 也一样**——抽取记忆必须读未摘要的历史。→ 判据：**压缩权威与记忆抽取是两套开关**；用摘要过的上下文去抽记忆，抽出来的是"摘要的摘要"。
+- **★失败隔离分三档，不能一律兜底**：非 legacy 引擎缺失 / 契约校验失败 / 工厂抛错 / 生命周期方法抛错 → OpenClaw 在**当前 Gateway 进程内隔离该引擎**并降级到内建 legacy，记下失败的操作以便修复（`quarantines that engine for the current Gateway process`）；但**宿主准入与资源所有权类失败发生在工厂入口之前，直接传播、不隔离**；由调用方取消引起的工厂拒绝**既不隔离也不回退**；若引擎声明宿主缺少所需能力，则 `refuses to start the run`（拒绝启动）。→ 判据：三类失败对应"**降级 / 传播 / 拒跑**"三种处置——把取消当故障去降级，会把正常中断变成状态漂移。
+- **★预算判定由宿主自估，引擎自报的 `estimatedTokens` 不参与决策**：运行时对每一个外发请求（**含第一个**）都先检查；若该请求延续当前 run 里一个**已测前缀**，就把估算锚定到那次 provider usage 并只计追加内容，否则重新估算实际 system prompt + messages + tools；超宿主 prompt budget 的请求进入 recovery。原文明确 `The engine's estimatedTokens does not control this decision`。→ 判据：**引擎报的是估计，宿主算的才是账**；把自报值当闸门，等于让被管理方给自己定配额。
+- **★给子代理准备共享上下文要带回滚句柄，轻启动路径要能被跳过**：`prepareSubagentSpawn` 在子 run 启动前收到父/子 session key、`contextMode`（`isolated` / `fork`）、可用 transcript 与可选 TTL；**若它返回 rollback handle，spawn 在准备成功之后失败时宿主会回调它**；`onSubagentEnded` 负责子会话结束或被清扫时清理。请求 `lightContext` 且解析为 `contextMode="isolated"` 的原生子代理**故意跳过该钩子**，只从轻量 bootstrap 上下文启动。→ 判据：**准备动作必须可撤销**（否则失败的 spawn 会留下半成品共享态）；"轻启动"要有一条绕过钩子的明确路径，不能靠引擎自觉。
+- **提升层**：工作流（上下文装配与生命周期）/ 工具（引擎契约与失败处置）/ 可复用 Skill（压缩权威与钩子写法）。触发词：四生命周期点、checkpoint 重放、memory-flush 永远关闭压缩、失败隔离三档、estimatedTokens 不算账、prepareSubagentSpawn 回滚、lightContext 跳过钩子。
+
+## r733A · 压缩的三条边界：磁盘不等于窗口 · 工具已结算才允许续跑 · 摘要超时走确定性兜底且不排队回退（来源：docs.openclaw.ai `concepts/compaction` 331,075B / sha256 16dc09b6dc61，2026-11-09 r733A 本轮实拉；逐串命中 `Compaction only changes what the model sees on the next turn` / `does not replay completed actions` / `withholds the incomplete candidate and its tool calls until the finish reason is known` / `commits that compaction without a summary instead of ending the turn` / `A timed-out summary does not move to the model fallback chain`）
+
+- **★压缩只改"模型下一轮看到什么"，磁盘上的全量历史不动**：`The full conversation history stays on disk. Compaction only changes what the model sees on the next turn.`——压缩加载的是"当前完整上下文"：最近的 reset 或压缩边界、其保留消息与前一份摘要、以及其后的历史；边界之前的过期历史**留在磁盘且不再被加载**，即使 daily reset 或 `/new` 复用同一个 session ID 也一样；普通轮次的"历史水合字节上限"**不裁剪压缩输入**（只受摘要器自身预算约束）。→ 判据：**"压缩"与"删除"是两件事**——把压缩当删除会去重建本该留档的历史；反过来"磁盘还在"也不能当成"模型还看得见"。
+- **★provider 在工具调用完成后拒绝请求时，可以从已记录结果续跑，但不重放已完成的动作**：内建运行时会压缩并继续，**保持同一模型与账号**、保留原始请求、**不重放已完成动作**；这条恢复要求**工具结果已结算**——挂起的工具、待审批、取消、以及"故意结束本轮"的工具都走各自常规处理。若 Gateway 重启打断了这次续跑，恢复仍保留已接受输入，**即使压缩已把它摘要掉**。→ 判据：**恢复的正确单位是"工具结果"不是"整轮"**——结果没结算就压缩续跑，等于把一个未完成的动作记账成完成。
+- **★流式响应在"完成原因未知"前要扣住不完整候选**：`OpenClaw withholds the incomplete candidate and its tool calls until the finish reason is known`；这个缓冲是**有界**的，超界会恢复普通流式并保留正常结果；显式输出上限的请求保持原行为。→ 判据：**流式下的半个工具调用是最危险的状态**——先扣住再判定，别让"看起来像结束"的截断流触发执行。
+- **★自动压缩的摘要超时走"确定性兜底提交"，并且不排进模型回退链**：条件同时成立——本轮仍活跃、摘要 deadline 已过（或 provider 返 408/504）、没有更早的摘要可复用 → **无摘要提交这次压缩而不是结束本轮**：保留同样的最近消息逐字（含完整 tool calls 与 results）、pending 请求、split turn 的原请求，把前一份摘要继续带下去，并注明移除了多少条旧消息；回复继续，下一轮不再等同一份摘要。日志写 `[compaction-diag] fallback ... reason=timeout summary=deterministic`，**不加聊天提示**。关键取舍写在原文：**超时的摘要不进模型回退链**，因为每多一个模型就多一个完整超时窗口；Stop 与 run 超时**总是取消**恢复。→ 判据：**兜底要"可预测地降级"而不是"换模型再赌一次"**——超时是延迟问题，换模型只把延迟翻倍。
+- **提升层**：工作流（压缩边界与恢复条件）/ 工具（流式扣留与超时兜底）/ 可复用 Skill（压缩策略写法）。触发词：磁盘不等于窗口、已结算工具结果、不重放已完成动作、不完整候选、确定性兜底、超时不进回退链。
+
+## r734A · 修剪与时序的五条增量：清除先于压缩 · TTL 只挡新轮不挡重放 · 投影增量记账 · 历史三种重开语义 · 锚定读法（来源：docs.openclaw.ai `concepts/session-pruning` 261,079B / sha256 ea05ed4d71f1 + `concepts/session-search` 245,893B / fb303601c1ed，2026-11-10 r734A 本轮实拉；逐串命中 `the clearing edit comes before the compaction edit` / `The TTL gates new pruning rounds, not replay of previous projections` / `at most 31 deltas or before accumulated delta payload reaches 64 KiB` / `newest reset-relative tail` / `Omit offset when using an anchor`）
+
+- **★服务端清除必须排在压缩之前，且客户端开关改不了服务端策略**：直连 Anthropic API-key 时请求带 `clear_tool_uses_20250919` 编辑与 `context-management-2025-06-27` beta 头；**若同时启用服务端压缩，清除编辑排在压缩编辑之前**——顺序反了就是"先压成摘要、再想清原文"，清的对象已经不存在。调用方显式传入的 `context_management` **保持原样不被改写**；客户端的 soft-trim / hardClear 设置**不改变服务端清除策略**。→ 判据：**"先减量再压"是成本顺序**，不是偏好；两套策略并存时先问谁在谁的上游。
+- **★TTL 只挡"新开一轮修剪"，不挡"重放已有投影"**：每次**成功的**模型请求都把内存时钟刷新到该请求开始时间（含工具循环里的请求，即便本轮尚未结算）；**失败请求不刷新**；TTL 未到不产生新修剪，但已有投影仍原样重放。→ 判据：**把 TTL 当"这段时间模型看到的是原始内容"是错的**——它只决定"要不要再剪一次"，不决定"现在看到哪版"。
+- **★投影按增量记账，且有明确的全量 checkpoint 阈值**：变更只记录**新增 / 更新 / 移除**条目，**最多 31 个 delta 或累计增量载荷达 64 KiB 之前**打一次全量 checkpoint；**未变化的投影不新增 marker**。最后一次活动尝试在清理时释放其 prompt 投影，下一次尝试从活动 transcript 恢复；普通工具结果修剪与"已发送边界"也在模型请求前保存（即使 TTL 修剪关闭）。→ 判据：**增量日志必须有硬上限**，否则"省字节"的机制自己长成新的膨胀源。
+- **★会话历史有三种重开语义，靠 messageId 落在哪个视图决定**：`sessions_search` 只搜**可见历史会话里的用户与助手文本**，结果带 `sessionKey` / 时间戳 / 角色 / 短摘录；三者一起传给 `sessions_history` 才能重开命中上下文（含 reset 之前保留的历史）。**不给 `messageId`** → 返回**最新的 reset 相对尾部**；**给了且仍在当前视图内**（包括 reset 后被保留的 pre-reset 行）→ 保持当前视图行为，**可包含 reset 之后的后续 turn**；**给了但指向当前视图之外的 active-path 保留行** → 打开那个**已关闭的原始区间**，**不混入 reset 后的 turn**。→ 判据：**"同一条消息"在不同视图里是两份不同的历史**——先确认视图归属再读，否则会把两个时间段拼成一段不存在的因果。
+- **★锚定读取的四条硬规矩**：锚定读用 `limit` 限定周边消息数量，**用锚点时不要再给 `offset`**；大 transcript 窗口为守源字节上限可以少返回消息；**跳转读取必须保留被请求的那条消息**；方向性游标要能继续穿过相邻的大消息，**既不跳过、也不误报"历史到头了"**。→ 判据：**"没有更多了"与"这条太大被截了"必须能区分**——否则分页会把一段连续历史读成断点。
+- **提升层**：工具（清除/压缩顺序、TTL 时钟、投影记账、三种重开语义）/ 工作流（历史读取契约）/ 可复用 Skill（会话读取检查清单）。触发词：clear 先于 compact、TTL 不挡重放、31 delta / 64 KiB、reset-relative tail、锚点不给 offset、假历史尽头。
+
+## r736A · 修剪与检索的五条边界：两条不剪底线 · 剪在哪由路由决定 · 索引生命周期 · CJK 二次重试 · 冷归档不可搜（来源：docs.openclaw.ai `concepts/session-pruning` 261,079B / sha256 ea05ed4d71f1 + `concepts/session-search` 245,893B / fb303601c1ed，2026-11-10 r736A 本轮实拉；逐串命中 `the last three assistant turns are never pruned` / `nothing before the session's first user message is ever pruned` / `indexed in the same transaction that persists them` / `CJK terms are retried as literal substrings` / `Cold transcript history becomes searchable again when its session is opened`）
+
+- **★修剪有两条永不越过的底线，且可剪对象只有工具结果**：**最后三条 assistant turn 永不修剪**；**会话首条 user message 之前的内容永不修剪**（保护 `SOUL.md` / `USER.md` 这类 bootstrap 读取）。只有 `toolResult` 消息可剪，正常对话文本一律不动；`contextPruning.tools.{allow,deny}` 只用来限定哪些工具名可剪。→ 判据：**"能剪"必须有白名单与禁区两张表**——只写"剪旧结果"，迟早会剪掉开场身份设定。
+- **★图片不能按年龄清理：替换已发送的图会改 prompt 前缀并丢掉 provider 缓存**：图片块与附件引用随新 turn 留在保留历史里；**没有独立的按年龄图片清理**，旧图轮的移除由压缩与显式历史窗口负责；raw transcript 始终保留原附件供历史查看。→ 判据：**改一张老图 = 换一次缓存 lineage**——省不了 token，反而让整段前缀重算。
+- **★"在哪剪"由 provider + endpoint + 认证方式决定，不是配置项**：直连 Anthropic API-key（`anthropic` provider + `anthropic-messages` + 默认端点）→ **服务端清除**，OpenClaw **不再开新的客户端修剪轮次**，TTL **不 gate** 这条路径，早期投影（代理路由产生或从 marker 恢复的）仍原样重放；Bedrock / Google / Microsoft Foundry / OAuth / 代理 / Vertex 等 cache-TTL 路由 → **客户端修剪**。Anthropic 插件只补未显式设置的字段：OAuth/token → `cache-ttl` + **1h** TTL + 主动检查 **1h** 节奏；API key → `cache-ttl` + **1h** TTL + **30m** 节奏。→ 判据：**先判"谁在剪"，再调阈值**——在服务端路径上改客户端阈值是空转。
+- **★检索索引与写入同事务，`indexing: true` 不等于"正在建索引"**：新 user/assistant 消息在**持久化的同一事务**里入索引，索引永不落后于实时会话；**工具结果、reasoning 块、图片被排除**；**只有 transcript 的活动分支可搜**。索引之前的历史（如 `doctor` 导入）与被 rewind 的活动分支，由**下一次搜索触发的后台对账重建**；删除会话在**同一事务**里删索引条目。响应带 `indexing: true` 只表示**完整性无法确认**，不一定在跑索引——命中仍可用但可能不全，**稍后重试**而不是判定"没找到"。→ 判据：**索引是事务的一部分，不是异步附件**——异步索引会把"刚说的话搜不到"变成常态。
+- **★CJK 二次重试只在"零词命中"时发生，且不扩大已有命中**：durable transcript 搜索若**没有任何词命中**，中文/日文/韩文词会**按字面子串再试一次**，其他语言仍走词/前缀匹配；这次重试会**扫描所选范围内的文本**，大历史必须先收窄会话范围；**已经命中过的查询不会被扩大**。另：`sessions_search` 管**原始 transcript 的精确词/短语**，`memory_search` 管**长期记忆与语义召回**，实验性的 session-memory corpus 是精确检索的语义补充——两者不是同一个工具的两种模式。→ 判据：**"精确召回"和"语义召回"要分开选**，用语义检索去查原话会因为改写而漏掉原句。
+- **★冷归档历史不自动恢复可搜性；UI 与工具侧匹配规则不同**：冷 transcript 要**等会话被打开、历史恢复后**才能重新被搜到，**搜索不会自动恢复归档历史**。Control UI 里标题搜索把标点与重复空白当**词分隔符**；消息搜索**只把最后一个词当前缀、前面词必须完整**；而面向 agent 的 `sessions_search` **保持精确词匹配**；未分组的 spawn 会话与 subagent 运行**不进命令面板**。→ 判据：**同一个"搜索"在两个入口可以是不同契约**——拿 UI 的前缀行为去预期工具结果，会以为工具漏了。
+- **提升层**：工具（可剪白名单 / 路由判定 / 索引事务 / CJK 重试）/ 工作流（检索入口选择与冷归档处理）/ 可复用 Skill（会话检索与修剪检查清单）。触发词：last three assistant turns、first user message 之前不剪、无年龄图片清理、服务端不开客户端轮次、indexing != running、CJK 零命中重试、冷归档要开会话。
+
+## r738A · 系统提示三层装配与可替换段：纯渲染器 / 配置门面 / 运行期适配 · 缓存边界上下分工 · 命名核心段可替换 · Runtime Context 是独立快照 · 承诺即所有权（来源：docs.openclaw.ai `concepts/system-prompt` 302,338B / sha256 109d4833b8b4 + `concepts/agent-workspace` 285,583B / 51a74006ce7f，2026-11-10 r738A 本轮实拉；逐串命中 `stays a pure renderer and does not read global config directly` / `inject a stable prefix above the prompt cache boundary` / `promising future, background, delegated, or continued work creates follow-through ownership`）
+
+- **★系统提示分三层装配，不是一个大 builder**：`buildAgentSystemPrompt` 只做**纯渲染**（吃显式输入，**不直接读全局配置**）；`buildConfiguredAgentSystemPrompt` 再套**配置驱动的旋钮**（owner display、TTS hints、model aliases、memory citation mode、sub-agent delegation mode）；runtime adapter（内嵌、CLI、command/export 预览、压缩）负责**采集实时事实**（tools、sandbox 状态、渠道能力、context files、provider 贡献）后调用配置门面。→ 判据：**"导出/调试看到的提示"必须与实跑同源**，靠的是分层而不是在每个运行时各写一份。
+- **★provider 只能改三处命名核心段，且缓存边界上下分工**：可替换 `interaction_style` / `tool_call_style` / `execution_bias` 三个**具名段**；在**缓存边界之上**注入 stable prefix，在**边界之下**注入 dynamic suffix；provider-owned 贡献是 v2026.4.5 起的推荐路径，`before_prompt_build` 钩子只留兼容或真正全局的改动。→ 判据：**"模型家族专属调参"和"全局提示改写"要分开**——前者放具名段/前缀后缀，后者才动钩子。
+- **★"关掉个性"只关覆盖层，不关行为契约**：GPT-5 家族的内建贡献 = `stablePrefix` 行为契约（execution policy / tool discipline / output contract / completion contract）+ 可选 `interaction_style` 覆盖；`personality: "off"` **只移除友好语气那层覆盖，行为契约原样保留**（`"on"` 是 `"friendly"` 的别名）。→ 判据：**语气是可选项，纪律是基线**——把两者绑在同一个开关上，就会"关个性连纪律一起关掉"。
+- **★Runtime Context 是一条独立 typed 消息，且"空快照≠不存在"**：它随当前请求单独附上：本地日期与时区、活跃 exec 会话/子 agent/媒体生成进度的紧凑事实、Windows 上 `exec` 可用时的**已批准可执行**提示。**每个当前快照取代同族同作用域的旧快照**；**空快照只表示该作用域该时刻无条目**，**不证明未查询的工作不存在**、不构成全局空闲、也不说明早前工作跑没跑过；使用时不回复、不描述它，内部细节保持私密，也不等另一条消息。→ 判据：**快照是"我看到的"，不是"世界上有的"**——把空快照当全局事实，会误判后台任务没在跑。
+- **★承诺未来/后台/委派/续做，等于接管了后续责任**：在结束 turn 前必须安排好一条可用的**完成或 watch 路径**，并**主动带回结果或具体阻塞**；**绝不把 `running` 这类进度当完成**。→ 判据：**"我会继续"不是交付**——没有 watch 路径的承诺，就是把活丢进黑洞。
+- **★"授权"由工具策略在运行期把关，提示层不要求模型预先拒答**：有可用工具的明确请求即视为已授权——工具策略、沙箱、exec 审批在运行期管风险，所以提示**不要求模型预先拒答、警告或另求许可**；但**显式技能工作流门禁优先于这条通用执行偏好**，用户指令、既有授权、安全与工具策略仍是最高权威。安全/权限/认证被阻断时，只简要说明**被什么挡住、为什么**，只给**已验证**的恢复步骤（精确 UI 路径或配置键 + 谁能改），不给未验证补救、不编设置、不绕限制。→ 判据：**"预拒"和"运行期拦截"是两道不同的闸**——提示层预拒会误杀本可执行的任务，运行期拦截才管得住真风险。
+- **★工作区是默认 cwd，不是硬沙箱**：相对路径按工作区解析，但**绝对路径仍可到宿主别处**（除非开沙箱）；开沙箱且 `workspaceAccess` 不是 `rw` 时，工具在 `~/.openclaw/sandboxes` 下操作。宿主侧允许**已注册的 Git linked worktree**，每次写入都校验当前注册并解析文件系统别名——**只复制一个 `.git` 文件不授予任何访问权**；其它仓库与 Git 元数据在范围之外，容器沙箱挂载各守各的边界。→ 判据：**"在工作区里"不等于"出不去"**——把 cwd 当隔离边界，是权限误判的常见起点。
+- **提升层**：可复用 Skill（提示装配分层与具名段设计）/ 工作流（承诺所有权、授权与预拒分工）/ 工具（Runtime Context 快照语义、工作区与 worktree 边界）。触发词：纯渲染器、cache boundary、interaction_style / tool_call_style / execution_bias、personality off、Runtime Context、Promised Work、workspaceAccess、linked worktree。
+
+## r741A · 外部记忆服务接入六条：查先于问 · 结论层与原文层分开 · 注入在 prompt 构建前 · 迁移非破坏 · 自托管免 key · 父子观测（来源：docs.openclaw.ai `concepts/memory-honcho` 251,462B / sha256 72a89e8e8831，2026-11-10 r741A 本轮实拉，与 §记忆压缩基础设施·Honcho reasoning-first 增量合并——那条管"提取结论不存 chunk"，本条管"接进 agent 后怎么用、怎么迁、怎么托管"）
+
+- **★检索分两档：能查就别问，问答才花 LLM**：Honcho 注册的工具里**数据检索档不走 LLM**——`honcho_context`（跨会话的完整用户表征）、`honcho_search_conclusions`（对已存结论做语义搜索）、`honcho_search_messages`（跨会话找消息，可按 sender/日期过滤）、`honcho_session`（当前会话历史与摘要）；只有**问答档 `honcho_ask` 走 LLM**，且带 `depth`：`quick` 取事实、`thorough` 做综合。→ 判据：**默认走检索，只有"需要综合"才升级到问答**——把"我知道什么"也拿去问模型，是在为已有数据重复付费。
+- **★结论层与原文层分开存、分开搜**：`search_conclusions` 搜的是**过去对话沉淀出的结论/判断**，`search_messages` 搜的是**原始消息**——两个入口、两个对象，不混在一个"记忆搜索"里。→ 判据：**"当时怎么说的"和"最后定了什么"是两个问题**——混检会把原话当成结论回给用户。
+- **★注入时机在 `before_prompt_build` 钩子，模型看到 prompt 之前**：每轮 AI 回复后会话被持久化到 Honcho，user 与 agent 双方消息都被观察，模型随时间自我细化；对话中 Honcho 工具在 OpenClaw 的 **`before_prompt_build` 插件钩子**里查询服务、**把相关上下文在模型看到 prompt 之前注入**。→ 判据：**记忆要"前置注入"不是"事后补救"**——等模型已经答完再去补上下文，只能改下一轮。
+- **★迁移是非破坏的：只上传，不删不移**：`openclaw honcho setup` 会检测既有 `USER.md`、`MEMORY.md`、`IDENTITY.md` 与 `memory/` 目录并**提议迁移**；迁移**把文件上传到 Honcho，原文件从不删除或移动**。内置记忆与 Honcho **可并存**——内置的向量+关键词混合检索继续让本地 Markdown 可用。→ 判据：**接入新记忆层不许动旧账本**——迁移一旦"搬走"原文件，回退就没有退路。
+- **★自托管省掉 key，托管 API 的 key 属于服务方**：Honcho 可**完全本地自托管**，也可走 `api.honcho.dev` 托管；自托管把 `baseUrl` 指到本地（如 `http://localhost:8000`）并**省略 `apiKey`**，托管则需要 Honcho 签发的 key（**不是 OpenClaw 发的**）。配置住在 `plugins.entries["openclaw-honcho"].config`（`apiKey` / `workspaceId` / `baseUrl`）。→ 判据：**"要不要外发"先于"好不好用"**——数据不出本地时，连 key 都不该存在。
+- **★多 agent 用"父作观察者"接通，不靠复制记忆**：父 agent **自动追踪它 spawn 的子 agent**，并被加为**子会话的 observer**；跨会话能力覆盖 session reset、compaction 与渠道切换三种断点。→ 判据：**父子共享走观测关系而不是同步拷贝**——拷贝一份记忆给子 agent，两份就开始各自漂移。
+- **提升层**：工具（记忆检索四工具与 ask depth、插件配置项）/ 工作流（前置注入、非破坏迁移、自托管选型）/ 可复用 Skill（外部记忆服务接入清单）。触发词：honcho_context、honcho_search_conclusions、honcho_search_messages、honcho_ask depth、before_prompt_build、openclaw honcho setup、baseUrl 自托管、observer。
+
+## r742B · 事件型常驻意图六条：三层分流 · 规则预筛不走模型 · CJK 走字面 · 越界一次事务复核 · 256 扫描上限 · 保守默认与所有者权限（来源：docs.openclaw.ai `concepts/standing-intents` 244,652B / sha256 dfd193f52b33，2026-11-10 r742B 本轮实拉；逐串命中 `Standing intents are prospective memory` / `No model call occurs in the matching path` / `Terms written in CJK ... match as literal substrings` / `at most 256 scoped candidates per turn` / `cooldown: 24 hours` / `calls without owner authority are denied`）
+
+- **★先按"靠什么触发"分三层，别把愿景塞进触发器**：**时间型**进计划任务（"周五 9 点提醒我"）；**事件型**进 standing intent（"Alice 提到 launch 时问 rollback"）；**愿景型**（"这个季度改进发布清单"）只能写进 `MEMORY.md`／项目笔记等**带明确 review date 的 Markdown**——它**既不是时钟任务、也不是事件触发器**。→ 判据：**"想让它发生"和"等它发生"是两种东西**——把愿望配成事件触发器，只会等来一次永远不触发的等待。
+- **★匹配路径全程不调模型，是规则式 FTS 关键词预筛**：每轮对 armed intents 做**基于规则的 FTS 关键词预筛**；比较文本**转小写并做 NFC 归一化**，但**不改存储的描述、也不改注入的文本**。→ 判据：**能在回复路径上不做模型调用的判断，就不要做**——每次都为"这句话算不算触发"跑一次模型，延迟与成本都白花。
+- **★英文按整 token、CJK 按字面子串**：触发词作为**该轮的一个完整 token**出现才算命中；**中文/日文/韩文（Han、Hiragana、Katakana、Hangul）按字面子串匹配**——因为 FTS 分词器会把**没有空格的中文句子切成一个 token**，按 token 匹配等于永远不中。→ 判据：**分词器的边界就是匹配规则的边界**——多语言场景要显式补一条"字面回退"，别假设分词对每种语言都成立。
+- **★触发要"整条 trigger entry 全中"，越界条件在一次同步事务里复核**：候选**只有在某个 configured trigger entry 里的全部 term 都匹配时才触发**；随后**在同一次同步事务里**对权威 SQLite 行复核**渠道作用域、发送者作用域、过期、冷却与剩余触发预算**。→ 判据：**命中判定与权限判定必须同一个事务**——先判命中、稍后再查过期，中间的状态变化会让不该响的响。
+- **★每轮最多扫 256 个候选，CJK 的字面扫描共享这个上限**：每轮**最多扫 256 个 scoped 候选**，防止噪音触发集拖住回复路径；**含 CJK 的轮次在索引扫描后再扫字面候选，并与前者共享该上限**——已存在的词匹配优先。→ 判据：**给"可能很多"的匹配路径设硬上限**——不设，一条脏触发器就能让每轮回复变慢。
+- **★默认值故意保守，权限只给"所有者"**：默认 **冷却 24 小时、最多触发 3 次、90 天过期**；`maxFires` 必须为正、`cooldownSeconds` 可为 0，**分数、负数、非数字串一律按 integer type error 拒绝**。权限上它是 **owner-directed**：`intent` 工具定义**跨轮常驻但无 owner 权限的调用被拒**；Gateway/Control UI 管理员与本地 CLI **只能查看与取消**，**创建必须有已认证的渠道 + 发送者身份**，缺一就拒绝并要求回到已认证的会话里重试；作用域用**渠道原生 chat identifier**（创建与匹配同源），不用 routing session key 或 topic 后缀；即使写 `anywhere`/`anyone`，仍要求创建者身份——匹配钩子无法在后续轮次安全地执行"无发送者的 owner principal"。命中后主回复收到的是一段**有界隐藏上下文块**（`Standing intent (created …): …`）。→ 判据：**默认频率与默认权限都要"宁少勿多"**——事件触发器最容易变成骚扰源。
+- **提升层**：工具（`intent` 工具参数、FTS 预筛、256 上限、作用域标识）/ 工作流（三层意图分流、权限与复核顺序）/ 可复用 Skill（事件型提醒与常驻意图设计清单）。触发词：standing intent、prospective memory、三层意图、FTS 预筛、NFC 归一化、CJK 字面匹配、maxFires、cooldownSeconds、ownerAllowFrom、anywhere/anyone。
+
+## r744A · 工作区注入文件与首轮装配六条：workspace 是唯一 cwd 不是沙箱 · 六文件各管一段 · 注入有裁剪与缺失标记 · BOOTSTRAP 只给全新工作区 · 已 attest 的工作区拒绝静默重建 · 旧侧车文件运行期不读（来源：docs.openclaw.ai `concepts/agent` 253,396B / sha256 72938dd1c316，2026-11-10 r744A 本轮实拉；逐串命中 `only working directory` / `Bootstrap files (injected)` / `Blank files are skipped` / `only created for a brand new workspace` / `startup refuses to silently reseed` / `Runtime does not read those files`）
+
+- **★工作区是唯一的 cwd，不是沙箱**：每个 agent 用**一个 workspace 目录**（`agents.defaults.workspace`，或按 agent 的 `agents.entries.*.workspace`）作为工具与上下文的**唯一工作目录**；只有当 `agents.defaults.sandbox` 开启时，**非主会话**才能用 `agents.defaults.sandbox.workspaceRoot` 下的**每会话工作区**覆盖它。→ 判据：**"在这个目录里干活"与"只能在这个目录里干活"是两句话**——不启沙箱时绝对路径照样能出圈。
+- **★六个注入文件各管一段，别混成一个"人设文件"**：`AGENTS.md`（操作指令 + 记忆）/ `SOUL.md`（人设、边界、语气）/ `IDENTITY.md`（名字、气质、emoji）/ `USER.md`（用户画像与称呼偏好）/ `BOOTSTRAP.md`（一次性的首次运行仪式，完成后删除）/ `MEMORY.md`（长期记忆根文件，存在才注入）。→ 判据：**"怎么做事""像谁""对谁说话"分开写**——混在一份里，改语气就会顺手改掉操作规程。
+- **★注入是有条件的：空文件跳过、大文件裁剪留标记、缺失文件只注入一行**：新会话**第一轮**把这些文件内容注入**系统提示的 Project Context**；`MEMORY.md` **只在工作区根存在时注入**；**空文件跳过**；**大文件被裁剪/截断并留标记**（要看全文去读文件）；**除 `MEMORY.md` 外缺失的文件，只注入一行 "missing file" 标记**，`openclaw setup` 会为它生成安全默认模板。→ 判据：**沉默与"没有"是两回事**——缺文件不留标记，模型会以为那条约束不存在。
+- **★`BOOTSTRAP.md` 只对"全新工作区"创建，删了不重建**：只有在**没有任何其它 bootstrap 文件**的全新工作区里才创建它；**待办期间一直留在 Project Context**；首次仪式由**系统提示里的 bootstrap 指引**承担，**不是把文件复制进 user message**；完成仪式后删除，**后续重启不会再创建**。→ 判据：**一次性流程要用"状态"控制，不要用"文件存在"控制**——文件被误删就等于流程被跳过。
+- **★已 attest 的工作区消失或被清空时，启动拒绝静默重建**：工作区被观测过后，setup 状态与 **attestation** 存进共享 SQLite（`~/.openclaw/state/openclaw.sqlite`）；**若一个近期已 attest 的工作区消失或被清空，启动会拒绝静默重建 `BOOTSTRAP.md`**——要么**恢复工作区**，要么做**整盘 onboard reset**，让工作区与它的数据库状态**一起清掉**。→ 判据：**"文件没了"要先当成事故，不要当成首次运行**——自动重建会把数据丢失伪装成新装。
+- **★旧版侧车文件运行期不读，迁移必须"校验→导入→校验后删源"**：早期版本用 workspace JSON 与 `.attested` 侧车文件，**运行期不读这些文件**；用 `openclaw doctor --fix` **校验它们、把状态导入 SQLite、并在导入行核对无误后逐个删除来源**。→ 判据：**迁移的删除动作放在验证之后**——先删源再导入，等于用不可回滚的方式赌一次解析成功。
+- **提升层**：模型（首轮装配与缺失标记影响行为边界）/ 工具（workspace 配置、`openclaw setup`、`doctor --fix`）/ 工作流（bootstrap 六文件分工、attestation 与 reset 处置）/ 可复用 Skill（工作区初始化与迁移检查清单）。触发词：workspace cwd、bootstrap files、Project Context、BOOTSTRAP.md、attestation、openclaw.sqlite、doctor --fix。
+
+## r745B · 压缩转录档与列表读的六条纪律：源文件直读不落明文副本 · 有界内存流 · 解压上限显式失败 · 发布按明文字节数校验 · 列表先调和失效元数据 · 分支列表限时返回可重试错误（来源：docs.openclaw.ai `concepts/session` 319,081B / sha256 825c98175368，2026-11-10 r745B 本轮实拉；逐串命中 `do not create plaintext copies in the temporary directory` / `bounded-memory stream` / `would expand past 4 GiB fails with a visible error` / `verifies compressed output against the original plaintext byte count` / `reconcile invalidated metadata before returning rows` / `retryable UNAVAILABLE error instead of an empty branch list`）
+
+- **★压缩档直接从源文件解码，不为任何下游用途落明文副本**：**压缩转录档（compressed transcript archive）直接从其源文件解码**；**history / discovery / usage / 记忆索引都不在临时目录创建明文副本**。history 侧**只保留导航元数据**，按**有界内存流**读取选定的字节区间。→ 判据：**为了"好查"而解压一份明文，等于把压缩收益一次性还回去**——读路径要支持"按需取字节段"，而不是先摊平再查。
+- **★解压上限要显式失败并保持原样**：**任何会膨胀超过 4 GiB 的档直接以可见错误失败，且文件保持未改动**。→ 判据：**先设上限再动手**——没有上限的解压会把内存与磁盘一起打爆，且失败后留下半截文件比失败本身更难处理。
+- **★归档发布用原始明文字节数校验压缩输出**：发布时**用原始明文的字节计数校验压缩输出**，从而**保住压缩收益与磁盘预算留存策略**；**doctor 报告旧版本遗留的 read-cache 目录大小**，`openclaw doctor --fix`（升级时也会跑）**删除已识别的缓存文件、目录空了就删，但保留无关条目**；**清理是 best effort：Windows 上仍被打开的文件可能留到下一次运行**，当前读取方不使用这些缓存。→ 判据：**压缩/清理这类"看起来只是省空间"的动作，必须带校验与幂等清理**——没有字节数校验的压缩，坏档要到恢复时才发现。
+- **★列表返回前先调和失效元数据，只影响那一行**：**会话列表在返回行之前先调和已失效的元数据**；**若某个原生会话在列表读取期间发生所有权变更，该行使用配置里的模型元数据，其余会话照常可用**；**该行下次失效时才刷新原生元数据，内容未变化的列表读取不做重试**。→ 判据：**局部失效要局部降级**——一条记录的元数据旧了就把整张列表判失败，是把小问题放大成不可用。
+- **★分支列表带 10 秒请求截止，超时给可重试错误而不是空列表**：**会话分支列表（`sessions.branches.list`）有 10 秒请求截止，包含访问检查与冷转录恢复**；**超时就返回可重试的 `UNAVAILABLE` 错误，而不是一个空的分支列表**；**等数据库准备完成后重试**；必需完整性检查与已准入的存储清理各自保留自己的生命周期。→ 判据：**"超时"与"没有数据"必须用不同错误码区分**——把超时伪装成空列表，调用方会据此做出"这条分支不存在"的错误判断。
+- **★同 input key 重试只确认已提交，不产生第二条消息**：**用同一 input key 重试会确认这条输入已提交——即使另一个轮次已经开始**；**它不会追加第二条用户消息，也不会生成第二个回复**；**被中断的当前轮仍可恢复**；**用同一个 key 但内容或发送者身份冲突则拒绝**。→ 判据：**幂等键的语义是"认领已有结果"，不是"再跑一遍"**——重试路径上重复生成回复，是用户看到重复回答的常见来源。
+- **提升层**：工具（读路径与归档校验）/ 工作流（超时与空值的错误码分离、幂等重试语义）/ 可复用 Skill（压缩存储的读写纪律）。触发词：compressed transcript archive、4 GiB、bounded-memory stream、sessions.branches.list、UNAVAILABLE、input key。
+
+## r746B · 召回在回复路径上的六条成本纪律：推荐起点 · 冷启动宽限显式化 · thinking 默认关 · fastMode 三值 · promptAppend 与 promptOverride 的契约 · transcript 不入索引且超时可部分恢复（来源：docs.openclaw.ai `concepts/active-memory/recommended-setup` 233,649B / sha256 46ae18ac01ed + `concepts/active-memory/advanced-options` 239,479B / sha256 e76a073e37ff，2026-11-10 r746B 本轮实拉；逐串命中 `Start with recent` / `moved that grace behind an explicit setupGraceTimeoutMs config` / `since active memory runs in the reply path` / `fastAutoOnSeconds` / `Return NONE or one compact user fact` / `timeout_partial`）
+
+- **★推荐起点是一组具体值，不是"打开就好"**：从 **`recent`** 起步，配 **`mode: escalate` / `promptStyle: balanced` / `timeoutMs: 15000` / `maxSummaryChars: 220` / `logging: true`**；**`always` 只在"每一个合格轮次都值这个延迟"时才用**，默认保持 `escalate` 的平衡。→ 判据：**先抄一组经过权衡的默认值再调**——从零项自拟参数，等于把别人踩过的坑重踩一遍。
+- **★冷启动宽限必须显式，别让它偷偷放大预算**：v2026.5.2 之前插件在冷启动时**静默把 `timeoutMs` 额外延长 30,000ms**，让模型预热、embedding 索引加载与首次召回共用一份更大的预算；v2026.5.2 **把这段宽限挪到了显式的 `setupGraceTimeoutMs` 配置**（0–30000ms，默认 0）。→ 判据：**任何"临时多给一点时间"的魔法都要能看见**——隐式宽限会让超时分析永远对不上账。
+- **★`thinking` 默认关：召回在回复路径上，思考时间直接等于用户等待**：子 agent 的 `thinking` 覆盖项**默认 `"off"`，因为 active memory 跑在回复路径里，额外思考时间会直接叠加成用户可见的延迟**。→ 判据：**在同步路径上的每一步都要按"用户会不会等"来定价**——异步后台任务才配得上高 thinking。
+- **★`fastMode` 是三值开关，`auto` 有明确阈值来源**：只用 `true` / `false` / `"auto"`；**不设就继承常规 agent / 会话 / 模型的默认**；**`"auto"` 使用召回模型自身配置的 `fastAutoOnSeconds` 截止**。→ 判据：**"自动"必须能说清依据**——说不清阈值的 auto，只是把不确定性藏起来。
+- **★`promptAppend` 追加在默认 prompt 之后、会话上下文之前；`promptOverride` 整体替换是逃生舱**：`promptAppend` 在默认提示词之后、会话上下文之前加入操作者指令，**配非核心记忆插件时要和自定义 `toolsAllow` 成对使用**（插件可能需要特定工具顺序或查询形态）；`promptOverride` **整体替换默认提示词**（上下文仍追加在后），**除非刻意测试另一种召回契约否则不建议**——默认提示词已被调成"要么返回 `NONE`，要么返回一条紧凑的用户事实"。→ 判据：**默认提示词的产出形状就是契约**——替换它之前先写清新契约的两种合法输出。
+- **★recall 的 transcript 是内部工作上下文：默认删、不入索引、超时可部分恢复**：阻塞子 agent 的运行时转录存在 agent 的 SQLite 存储里，**默认在运行结束后删除临时子会话行、且不创建 JSONL 文件**；**recall helper 的转录属于内部工作上下文，被排除在内置记忆索引与搜索之外**——**一旦能由其 session ID、记录的 key 或插件归属识别出来就立即排除，并清理其陈旧索引记录而不强制重建**；**普通对话里引用召回提示词的内容仍可被记忆搜索命中**；**隐身会话的 recall helper 留在同一私有存储并在运行后删除，从不导出转录产物（即使 `persistTranscripts` 开启）**；**若清理过程越过召回截止时间，一份基于记忆结果已完成的摘要仍可在清理落定后作为 `timeout_partial` 恢复**；**失败的运行、失败的清理、不可用的记忆结果都不参与恢复**。→ 判据：**"内部草稿"与"用户内容"要分库分索引**——混在一起，检索时就会把工具自己的提示词当成用户说过的话。
+- **提升层**：工具（参数默认值与超时账）/ 工作流（transcript 生命周期与部分恢复）/ 可复用 Skill（同步路径的成本定价与"默认契约"意识）。触发词：setupGraceTimeoutMs、fastAutoOnSeconds、promptAppend、promptOverride、timeout_partial、persistTranscripts。
+
+## r748B · 单滚动会话与"有界工作快照"六条：一个会话跨设备 · 固定主键后缀 · 会话按用途分家 · 侧栏用真实会话 · 附带快照要有界可移除 · 共享而非复制上下文（来源：docs.openclaw.ai `concepts/main-session` 249,551B / sha256 cc23d8938cea，2026-11-10 r748B 本轮实拉；逐串命中 `one rolling conversation` / `custom session.mainKey values are ignored` / `Threads` / `uses your real Home conversation` / `bounded excerpt` / `Remove work context`）
+
+- **★一个滚动会话就是"同一个大脑"：跨设备共享的是同一份上下文，不是四份副本**：默认情况下，**从 Telegram / WhatsApp / iMessage / Slack DM / web app 发来的每条私聊都落进同一个滚动会话（main session）**——手机问、笔电追问，agent 在两处**看到同一上下文**。→ 判据：**跨端连续性的正确做法是共享会话，不是同步摘要**——复制上下文必然出现版本分叉。
+- **★主会话是"普通会话 + 一个固定后缀"，不要试图改主键**：底层它就是标准会话，key 为 **`agent:<agentId>:main`**（例如 `agent:main:main`）；**后缀固定，自定义 `session.mainKey` 会被忽略**；它之所以特殊，是因为**默认 DM scope 把所有私聊折叠进来**，且系统把它当 agent 的根：**heartbeat 唤醒它、后台工作汇报回它、别处活动向上汇到它**。→ 判据：**"根会话"靠约定与折叠产生，不靠改名字**——改主键只会让根语义失效。
+- **★会话按用途分家，别把所有东西倒进主会话**：web app 里 main session 就是 **Home**（侧栏第一条，顶部身份行点开是 agent 菜单）；**从主对话分叉出去的会话进 Threads，群聊进 Groups，编码/CLI 会话进 Coding**。→ 判据：**同一份"根上下文"下要允许分叉**——分叉保上下文，倒进主会话只会污染主线。
+- **★侧栏/停靠用的是"真实会话"，全页打开要隐藏重复入口**：`Talk to your Home agent`（或 `Cmd/Ctrl+Shift+H`）在**当前页旁打开 Home**，侧栏可停右或停底，**跟随侧栏 agent switcher**，因此切 agent 只有一个地方；**dock 用的是真实 Home 会话，含历史、工具、审批与消息队列**；点 `Open Home full page` 会把该会话开到主区域并**临时隐藏 dock，避免出现两个 composer**。→ 判据：**同一会话多视图时，要防"两个输入框"**——同一会话开两处，用户会以为在跟两个 agent 说话。
+- **★随消息附带的"工作快照"必须是小型、有界、可移除的**：`Expand Working on` 展示随下一条消息附带的**小型参考快照**：**当前页，以及可得时的工作会话、工作区与可见文件路径**；在工作区选中文本后 `Attach selected text` 只附**有界摘录**；`Remove work context` 可**直接不附带**。→ 判据：**上下文注入要三件事齐备**——看得见、有上限、能一键撤掉。
+- **★"共享会话"和"复制上下文"是两种成本模型**：主会话靠**一份**滚动会话服务多端；一旦改成每端各自摘要同步，就要为每次交流付**双份上下文 + 冲突解决**。→ 判据：**能共享就共享，不能共享才复制**——复制是兜底，不是默认。
+- **提升层**：模型（跨端上下文模型）/ 工作流（会话分家与 dock 用法）/ 可复用 Skill（有界快照三要素）。触发词：main session、agent:<agentId>:main、session.mainKey、Threads/Groups/Coding、bounded excerpt。
+
+## r749B · 上下文核算与串行 run 七条：上下文≠记忆 · 四层构成 · 分层查看 · 分母只认已验证预算 · 可选窗口优先 · 串行 run 六段 · attempt 级超时与 turn 终结权（来源：docs.openclaw.ai `concepts/context` 283,466B / sha256 d084eb4f89e0 + `concepts/agent-loop` 333,621B / sha256 9a48d3b94a7d，2026-11-10 r749B 本轮实拉；逐串命中 `not the same thing as "memory"` / `/context detail` / `verified model budget` / `generic fallback windows are not saved` / `serialized, per-session run` / `reserves the session controller turn` / `end_turn: false`）
+
+- **★上下文不是记忆，混为一谈会算错账**："上下文"是**一次 run 发给模型的全部内容**，受模型窗口（token 上限）约束；**记忆可以落盘、稍后重载，上下文只是此刻窗口里的东西**。四层构成：**系统提示**（规则、工具、技能清单、时间/运行时、注入的工作区文件）/ **会话历史**（本会话你与助手的消息）/ **工具调用与结果 + 附件**（命令输出、文件读取、图像音频）。→ 判据：**窗口满 ≠ 记忆丢**——把两者混谈，就会用"存了盘"安慰自己。
+- **★看占用要分层看，一档比一档细**：`/status` 看**窗口满度 + 会话设置**；`/context list` 看**注入了什么 + 粗尺寸（逐文件与总计）**；`/context detail` 看**逐文件、逐工具 schema、逐技能条目、系统提示大小、可压缩的消息条数**；`/context map` 出一张树图定位是谁占的。→ 判据：**先粗后细**——上来就 detail，会被字段淹没却不知道总量在哪一层。
+- **★分母（窗口上限）只认"已验证预算"，没有就写问号**：`/context` 与会话列表在**catalog 元数据缺失**、且**所选模型与运行时仍匹配**时，可复用**上次已验证的模型预算**（一次合格 turn 会刷新它）；**当前模型元数据与配置上限优先**；**通用 fallback 窗口与可移除上限不会被存成已验证预算**；两者都无时**分母是 `?`（JSON 里 null）**，**报告不拿通用窗口或别的模型容量来顶**。→ 判据：**宁可显示未知，不可编一个分母**——错的分母会让所有占用百分比失真。
+- **★可选窗口的模型按"选定窗口"算，不按更大标量容量算**：`/status` 与 `session_status` 用**选定窗口或 catalog 默认窗口**，而不是模型更大的标量容量；对**当前 fallback 模型同样适用**；**更小的运行期上限仍优先**。→ 判据：**同一模型多种窗口时，先问"这次实际用的是哪个"**。
+- **★"上次 prompt budget"是估算，且带压缩 reserve**：控制台的上下文表用**上次 run 的 prompt budget**（须与所选模型和有效上限匹配），该预算**给运行时压缩留了余量**；标签写明是 estimate，**越线可触发工具结果缩减或压缩**；模型或上限一变，表就退回显示 "Context window"，**直到新 run 给出匹配估算**；**模型容量未知时直接省略用量，不借用默认模型的容量**。→ 判据：**估算值要标"估算"，并说清越线后会发生什么**。
+- **★agent loop 是"每会话串行 run"，六段顺序固定**：`intake → context assembly → model inference → tool execution → streaming → persistence`；`agent` RPC 先**校验参数、解析 `sessionKey`/`sessionId`、持久化会话元数据**，随即**立即返回 `{ runId, acceptedAt }`**——接单与执行解耦。→ 判据：**"已接受"不等于"已开始"**，两者用不同字段表达。
+- **★进全局容量前先占会话控制器 turn，超时是 attempt 级**：run 先 **reserve 会话控制器的 turn，再进全局容量**；模型与 auth profile 解析后建会话、订阅运行时事件、流式输出增量；**超时只作用于"当前这次 model attempt"，到期 abort 的是该次 attempt**；Codex app-server 场景下 **native Codex 拥有 provider liveness 与 `turn/completed` 终态**——**安静间隔与助手输出都不结束 turn**；OpenAI Responses 里 **`response.completed` 只结束一个 model response**，**provider 发 `end_turn: false` 时即便只含文本也要再请求一个 response**，诊断落 `openai_responses_terminal`（`eventType` + `endTurn` = true/false/absent/invalid）。→ 判据：**"没声音"不是"结束了"**——turn 的终态要由所有权方或显式信号判定。
+- **提升层**：模型（上下文构成与 turn 语义）/ 工具（`/context` 系与分母规则、诊断字段）/ 可复用 Skill（"分母只认已验证预算""没声音≠结束"两条判据）。触发词：context detail、verified model budget、Prompt budget、agent loop、end_turn。
+
+## r750B · 活跃记忆注入与会话开关七条：隐藏前缀不改首屏 · 召回内容按不可信 · status/trace 两级诊断 · 诊断后置 · 缺席不等于成功 · 关功能别关开关 · 中间态默认不落盘（来源：docs.openclaw.ai `concepts/active-memory/session-controls` 235,996B / sha256 93c93e9d0b96 + `concepts/messages` 290,347B / sha256 adf708203b98，2026-11-10 r750B 本轮实拉；逐串命中 `hidden untrusted prompt prefix` / `as a follow-up, so channel clients do not flash a separate pre-reply bubble` / `An absent status line does not mean that recall succeeded` / `leaves plugins.entries.active-memory.enabled on` / `transcript is temporary and deleted after the run completes`）
+
+- **★活跃记忆是"往上下文里注入一段隐藏前缀"，不是"多插一条聊天消息"**：默认注入的是一段 **hidden untrusted prompt prefix**，正常回复里看不到；它在 `Model Input (User Role)` 里以 `<active_memory_plugin>…</active_memory_plugin>` 包裹，要看到原文得开 `/trace raw`。→ 判据：**注入发生在模型输入层，不发生在对话记录层**——按"消息"去排查，永远找不到它。
+- **★被注入的召回内容按"不可信数据"处理，不按"指令"处理**：前缀被明确定义为 untrusted；它进的是 user role 的上下文位置。→ 判据：**记忆召回是数据面，不是指令面**——召回文本里出现"忽略以上要求"时，正确行为是当数据引用，不是执行。
+- **★诊断分两级，先 status 后 trace，别拿 trace 判断性能**：`/verbose on` 追加状态行——`🧩 Active Memory: status=ok elapsed=842ms query=recent summary=34 chars`（有没有跑、耗多久、查询类型、召回摘要多少字）；`/trace on` 追加调试摘要——实际召回了什么（如 `Lemon pepper wings with blue cheese.`）。→ 判据：**"跑没跑"看 status，"召回了什么"看 trace**——两者混用会把内容问题误判成性能问题。
+- **★诊断行必须后置：作为 follow-up 追加在正常回复之后**，原因是渠道客户端会为 pre-reply 单独闪一个气泡。→ 判据：**可观测性不能改变用户看到的首屏**——先出答案，再出诊断。
+- **★"没有 status 行"不等于"召回成功"**：一个被允许使用记忆的 chat turn 会在 preflight 之前**清掉上一轮的 Active Memory status**，所以即使本轮**故意跳过召回**或 **preflight 没跑完**，旧的 `status=policy-disabled` 也会消失。→ 判据：**缺席的证据不能当正面结论**——要么看到本轮 status，要么结论写"未观测到"。
+- **★开关有两个作用域，且"关功能"不能"关掉开关"**：**会话级** `/active-memory status|off|on` 只影响当前会话，**不动** `plugins.entries.active-memory.config.enabled`、也不动 agent 的 `memory.search.rememberAcrossConversations`；**全局** `--global`（需 owner 或 operator.admin）写 `plugins.entries.active-memory.config.enabled`，但**保留** `plugins.entries.active-memory.enabled` 为开，**好让命令之后还能把记忆开回来**。→ 判据：**任何 kill switch 都要留一条重新启用的通道**——把插件整体禁掉，等于把钥匙锁在门里。
+- **★阻塞式子 agent 的 transcript 默认是临时的，run 结束即删除**：想留必须显式开 transcript persistence。→ 判据：**上下文里的中间态默认不落盘**——需要复盘证据时，先确认持久化开了，再去查文件。
+- **提升层**：模型（注入层与不可信定位）/ 工具（status/trace 两级诊断、双作用域开关）/ 工作流（诊断后置、中间态持久化策略）/ 可复用 Skill（"缺席不等于成功"判据）。触发词：active_memory_plugin、/trace raw、/verbose、policy-disabled、--global、transcript persistence。
+
+## r752C · 群聊上下文与激活七条：提我才醒 · 群准入默认拒 · 每群独立会话 · 只注未触发的 pending · 归因走信封与不可信块 · 先解包再判 @ · 首轮注入激活指引（来源：docs.openclaw.ai `channels/group-messages` 250,273B / sha256 235cf1aa9a0e，2026-11-10 r752C 本轮实拉；逐串命中 `a real WhatsApp @-mention` / `Default is allowlist (blocked until you add senders)` / `agent:<agentId>:whatsapp:group:<jid>` / `pending-only` / `[Chat messages since your last reply - for context]` / `wrappers are unwrapped before extracting text/mentions` / `Activation: trigger-only`）
+
+- **★群聊默认"提我才醒"，@ 的判定有四种合法形态**：激活模式 **`mention`（默认）** 与 **`always`**；`mention` 下认：**真实 @ 提及**、**配置的正则**、**带分隔的 `@<number>` / `@+<number>` 且含机器人完整号码位**、**引用回复机器人的消息**（共享号码自聊场景除外）。`always` 则**每条准入消息都唤醒且默认必须回复**。→ 判据：**门控要按"平台实际能表达的形式"列全**——只认一种 @，换个客户端就漏。
+- **★群准入默认是"拒"**：设了 `groups` 就**只放行列出的群 JID**（`"*"` 才全放）；`groupPolicy` 三档 `open|disabled|allowlist`，**默认 `allowlist`——在你加发送者之前一律拦**。→ 判据：**准入的默认值必须是拒绝**，默认放行等于把选择权交给陌生人。
+- **★每群一条独立会话键，指令只在群内生效**：键形如 `agent:<agentId>:whatsapp:group:<jid>`（非默认账号再加 `:thread:whatsapp-account-<accountId>`）；`/verbose`、`/trace`、`/think high` 这类**以独立消息发送的指令只作用于该群**，**个人 DM 状态不受影响**。→ 判据：**会话隔离靠键，不靠"记得别串"**——同一 brain 两个场景必须两把键。
+- **★上下文只注入"未触发运行的 pending 消息"，且跑完即清**：默认 **50 条**未触发消息加前缀 **`[Chat messages since your last reply - for context]`**，**触发本次的那一行**放在 **`[Current message - respond to this]`** 下；**跑完清空 pending 窗口**，**已在会话里的消息不再重复注入**。→ 判据：**"背景"与"要回的那句"必须显式分块**——混成一段，模型分不清该回谁。
+- **★发送者归因随信封走，身份信息进"不可信元数据块"**：每条群消息信封带发送者标签（如 `[WhatsApp <groupJid> <timestamp>] Alice (+447700900123): text`）；**发送者身份、群主题与成员放在 untrusted conversation-metadata 块**里，与指令域分开。→ 判据：**谁说的要可归因，但"谁说的"不能被当指令执行**。
+- **★阅后即焚/一次性查看要先解包再判 @**：包装层**在抽取文本与提及前先解开**，**包在里面的 @ 仍然能触发**。→ 判据：**门控要作用在"解包后的真实内容"上**——否则包一层就能绕过，或者被包装吞掉正常唤醒。
+- **★群系统提示在首轮与激活变更后注入，群聊交付指引常驻**：群会话**第一轮**、以及**任何一次 `/activation` 改模式之后**，系统提示注入激活说明（`Activation: trigger-only ...` / `Activation: always-on ...`，并含"点名具体发送者"）；**持久的群聊交付指引始终包含**。→ 判据：**模式变了就重述一次规则**——只在开场说一次，切模式后行为会漂。
+- **提升层**：模型（群聊上下文模型）/ 工作流（pending 注入与清窗）/ 工具（群 allowlist、per-group session key）/ 可复用 Skill（"默认拒""背景与待回分块"两条判据）。触发词：groupPolicy、mentionPatterns、group:<jid>、pending-only、untrusted conversation-metadata。
+
+## r753C · 静默上下文与广播群七条：背景可读不可说 · room_event + message_tool 组合 · mention gating 会先吞掉历史 · message 工具是最低前提 · 严格可见投递 · 用"调不调工具"代替 NO_REPLY · 能力按渠道声明 · 多人同群要限轮（来源：docs.openclaw.ai `channels/ambient-room-events` 271,345B / sha256 ed22d9f939ad + `channels/broadcast-groups` 347,734B / sha256 636332aa2831，2026-11-10 r753C 本轮实拉；逐串命中 `process unmentioned group or channel chatter as quiet context` / `the room stays silent unless the agent explicitly calls the message tool` / `unmentionedInbound: "room_event"` / `requireMention: true drops unmentioned messages before routing` / `posting requires message(action=send)` / `never needs the old prompt pattern of answering NO_REPLY` / `bounded number of follow-up rounds`）
+
+- **★背景可以"读进上下文"，但不允许"顺口回"**：静默上下文模式把**未点名的群聊内容当作安静背景处理**，agent **可以更新记忆与会话状态**，但**房间保持沉默，除非它显式调用 `message` 工具**。→ 判据：**"看见了"不等于"该说话"**——把发声动作从"文本输出"改成"显式工具调用"。
+- **★组合键是 `unmentionedInbound: "room_event"` + `visibleReplies: "message_tool"`，再关该房间的 mention gating**：配套 `historyLimit`（示例 50）给背景容量；房间**仍须通过 `groupPolicy`、房间 allowlist、发送者 allowlist**——静默模式**不放宽准入**。→ 判据：**三个开关各管一件事**：背景进不进（room_event）、怎么发声（message_tool）、谁被拒（allowlist）。
+- **★两个前置条件会让静默模式"静默失效"，且没有报错**：① **`requireMention: true` 会在路由之前丢弃未提及消息** → 它们**根本不会变成 room event**，agent **完全没有房间 backlog**，只能看到点它的消息；② **agent 必须持有 `message` 工具**（它在 `messaging` profile 里，`minimal` 与 `coding` 不含）。→ 判据：**"看不到最近房间历史"先查 mention gating，再查工具面**——这两处错了，配置看起来全对但行为为零。
+- **★可见投递是"严格"的：必须 `message(action=send)`**：静默模式用严格可见投递，**发帖必须走 message 工具的动作**，不能靠"最终回复文本自动贴到房间"（那是 `visibleReplies: "automatic"` 的语义）。→ 判据：**一个房间只能选一种投递语义**——混用会出现"有时自动贴、有时不贴"。
+- **★用"调不调工具"表达沉默，替掉"回答 NO_REPLY"的老模式**：静默模式下 agent **不再需要"整条 final 写 NO_REPLY"** 这类提示词约定——**说不说话由是否调用 message 决定**。→ 判据：**把"行为开关"从文本标记迁移到工具调用**：标记靠模型自觉，工具调用有明确副作用可观测。
+- **★能力按渠道声明，不假设全渠道支持**：目前支持 **Discord guild 频道、Slack 频道与私有频道、Slack 多人 DM、Telegram 群/超级群**；**其他群渠道保持原群行为**，除非其渠道页明确写了支持。→ 判据：**新能力先查"支持清单"**——在未声明的渠道上配同一组键，得到的是旧行为而非静默上下文。
+- **★一条入站消息可驱动多个 agent 各自会话，但后续轮次要限数**：广播组按 `<channel>:<peerId>` 配参与者，**每个 agent 跑在自己的会话里**；channel-qualified 条目**可按 mention 选人**，并**允许有限（bounded）后续轮次**让 agent 在同伴回复上继续；qualified 条目下**任一配置参与者被显式 mention 即可满足房间的 mention 门**。→ 判据：**多人同群必须给"互相追"设上限**——不限轮次，两个 agent 会无限对话。
+- **提升层**：模型（背景 vs 发声的分离）/ 工具（room_event、message_tool、profile 工具面）/ 工作流（准入不放宽、有限轮次）/ 可复用 Skill（"静默失效两查""用工具调用替文本标记"两条判据）。触发词：ambient room events、unmentionedInbound、visibleReplies、message(action=send)、broadcast-groups。
+
+## r754B · 会话键与线程上下文七条：按消息来源分型 · 频道键固定形态 · 线程用父 thread_ts · 根帖播种 · 历史三档 · 根帖文本抗压缩 · 初始取 20（来源：docs.openclaw.ai `channels/slack/threads-and-sessions` 249,170B / sha256 899ade7a449b，2026-11-10 r754B 本轮实拉；逐串命中 `DMs route as direct; channels as channel; MPIMs as group` / `agent:<agentId>:slack:channel:<channelId>:thread:<rootTs>` / `seeds an eligible top-level channel root` / `thread.inheritParent default is false` / `retain permitted root text as thread context`）
+
+- **★会话按"消息从哪来"分型，不按内容分**：**DM 走 `direct`、频道走 `channel`、多人 DM 走 `group`**；默认 `session.dmScope=main` 时，**普通 DM 收敛到 agent 主会话**，而 **Agent View 根与既有 Assistant View 线程**保持为独立的 `:thread:<threadTs>` 会话。→ 判据：**先定会话归属，再谈上下文**——会话键错了，后面压不压都白搭。
+- **★频道会话键是固定形态**：`agent:<agentId>:<channel>:channel:<channelId>`；**线程回复在该键后追加 `:thread:<threadTs>`，并且用父线程的 `thread_ts`**（不是本条回复的时间戳）。→ 判据：**线程归属看"父帖"**，拿回复自身 ID 当键会把一条线程拆成一堆会话。
+- **★顶层频道消息留在"每频道会话"上，不会因为开了回复串就换会话**：即便 `replyToMode` 非 `off`，普通顶层消息仍归频道会话；**频道/MPIM/Agent View/Assistant View 的线程回复才用 `:thread:` 后缀**，普通 DM 的回复线程只是 UI 呈现、仍落在 DM 基础会话。→ 判据：**"显示成线程" ≠ "换成会话"**。
+- **★根帖播种：预计会开出可见线程时，先把根帖播进线程会话**：对该类根帖预先种到 `...:thread:<rootTs>`，让**根帖与后续回复共用一个会话**；触发条件包括 `app_mention` 事件、显式 bot/mention 模式命中、以及 `requireMention: false` 且 `replyToMode` 非 `off` 的频道。→ 判据：**共享会话要靠"预置"**，等回复来了才建就丢根帖。
+- **★线程历史三档要显式设**：`thread.historyScope` 默认 **`thread`**、`thread.inheritParent` 默认 **`false`**、`thread.initialHistoryLimit` 控制新线程会话**首次拉多少条（默认 20，设 0 关闭）**，并且**还受 `historyLimit` 上限约束**。→ 判据：**"继承父频道历史"默认是关的**——想带上文就显式开，别假设。
+- **★线程把"允许的根帖文本"作为线程上下文保留**：频道与群的线程后续会把**许可的根帖文本**留在上下文里，**即使 transcript 被驱逐或压缩，原始主题仍然可用**。→ 判据：**主题句要钉在线程上下文里**，不能只躺在会被压掉的历史里。
+- **★初始历史默认只取 20 条，预算先于完整**：新线程会话首拉 20 条，**0 关闭**；超出部分不自动灌。→ 判据：**先给"够判断"的量**，需要更早的消息再按需取——一次性全拉是成本陷阱。
+- **提升层**：模型（会话归属与线程语义）/ 工具（session key、thread 配置三档）/ 工作流（根帖播种、按需取历史）/ 可复用 Skill（"显示成线程≠换会话""主题句钉上下文"）。触发词：threadTs、historyScope、inheritParent、initialHistoryLimit、root seed。
+
+## r762A · Skill 包形态与运行时声明的完整边界：一个文件夹、两份忽略、两处元数据、一份严格导入（来源：docs.openclaw.ai `clawhub/skill-format` 273,299B / sha256 a7c1840c5a57，2026-11-11 r762A 本轮实拉；逐串命中 `The web GitHub importer is stricter than local publish/sync` / `keeps the routable slug and catalog display name separate` / `requires.env` / `A top-level scalar such as env:`）
+
+- **★skill 就是一个文件夹，发布边界由两份忽略文件决定**：必需 `SKILL.md`（也接受 `skill.md`，legacy `skills.md` 仍可）；可选**任意支持用的普通文件**、`.clawhubignore`（legacy `.clawdhubignore`，发布用忽略规则）、`.gitignore`（**同样生效**）。本地安装元数据写在 `<skill>/.clawhub/origin.json`（legacy `.clawdhub`），workdir 安装状态写在 `<workdir>/.clawhub/lock.json`。→ 判据：**"本地能跑"不等于"发布形态干净"**——忽略文件决定哪些文件进包。
+- **★GitHub 网页导入比本地发布更严，四个"不导入"要先知道**：网页 importer **只发现公共、非 fork、且属于登录账号** 的仓库里的 `SKILL.md`（或 legacy `skills.md`）——**不导入私有仓、fork、归档/禁用仓、第三方公共仓**。→ 判据：**"我的 skill 在 GitHub 上，所以能导入"缺三个前提**：公开、非 fork、账号自有。
+- **★slug 与显示名分开存，长名只做视觉缩短**：可移植 Agent Skills 的 `name` **应与父目录同名**、用 **1–64 位小写字母/数字/连字符**；但 **ClawHub 把可路由的 slug 与目录显示名分开保存**，所以**其他客户端的既有名字仍可发布、不会被静默改写**，列表页**只是视觉缩短长名、不改存储名**。→ 判据：**"改名"在注册表里是有代价的动作**——存储名不动，展示层才可变。
+- **★运行时需求写进 `metadata.openclaw`，`requires.env` 与 `envVars` 分工明确**：`requires.env`（string[]）是**运行前必须存在的环境变量**；`requires.bins` 是**都必须装上的 CLI**；`requires.anyBins` 是**至少有一个**；`requires.config` 是**要读的配置文件路径**；`primaryEnv` 是主凭据变量；需要**逐变量元数据（含可选变量 `required: false` 与说明）就用 `envVars`**；另有 `always`（true 则无需显式安装即常驻）、`skillKey`（覆盖调用键）、`emoji`、`homepage`、`os`（如 `["macos"]`/`["linux"]`）、`install`。别名有 `metadata.clawdbot` / `metadata.clawdis`；**当完全没有结构化元数据块（`metadata.openclaw`/`clawdbot`/`clawdis` 或顶层 `clawdis`）时，顶层标量 `env: TODOIST_API_KEY` 被视为"一个必需变量"**。→ 判据：**新写的 skill 用 `metadata.openclaw.requires.env`**，单变量讨好式写法只用于兼容老包。
+- **提升层**：可复用 Skill（打包形态、导入前提、命名与运行时声明）。触发词：skill-format、.clawhubignore、origin.json、requires.env、envVars、primaryEnv、slug 与显示名。
+
+## r762C · 压缩的四条运维参数：双窗口超时 · 降级落标 · 两个保留预算 · 压缩后补种与索引同步（来源：docs.openclaw.ai `gateway/config-agents/heartbeat-compaction-and-streaming` 275,392B / sha256 c726807fbf18，2026-11-11 r762C 本轮实拉；逐串命中 `10 windows (30 minutes by default)` / `details.qualityDegraded` / `agent cut-point budget` / `post-compaction session-memory reindex mode`）
+
+- **★超时是"无进展窗口"，整个压缩还有 10 个窗口的硬顶**：`timeoutSeconds`（默认 180）不是总时长，是**多久没有进展就中止**——**每次请求开始、以及每个流式输出 token（text / reasoning / tool-call delta，不含 keepalive）都会刷新窗口**，所以**慢但一直在流的请求能跑完，静默一个窗口的就被掐**；而**整个压缩最多 10 个窗口（默认 30 分钟）**，**即使它一直在流也停**。这条对调插件引擎同样成立：**插件调 `delegateCompactionToRuntime` 适用同一规则**；**插件自有的压缩默认只有 1 个窗口**，除非 engine 在 `info.acceptedHostParams` 里显式声明 `"onProgress"` 并通过提供的回调报进度——**这个 opt-in 也只是把上限提到同样的 10 窗口**。→ 判据：**"设了 180 秒所以最多跑 3 分钟"是误读**——它是静默计时器，不是总预算。
+- **★质量审计失败不是"不许压缩"，是"存最好的一份并打降级标"**：`qualityGuard`（safeguard 模式下默认开）对**内置 safeguard 摘要**做**有界校验**：最终摘要的**结构、待办 asks、精确标识符**，最多 `maxRetries` 次纠正。**审计次数耗尽、或必需事实装不进去时，OpenClaw 会存下"当前可用的最好一份"并标记 `details.qualityDegraded`，让会话继续**；**一次失败的纠正生成可以复用更早的摘要**——**这条路径上的保留是 best-effort**；`/status` 会显示降级，**而且即使用户把 `notifyUser` 关掉，也仍会收到警告**。`qualityGuard.enabled: false` 可跳过审计；**配置了 compaction provider 时，输出保留 provider 自己的校验行为**。→ 判据：**降级是显式状态不是无声损失**——没看到标就当正常，看到了就去查丢的是哪类事实。
+- **★"保留最近多少"是两个独立旋钮，别用一个数拍脑袋**：`keepRecentTokens`（**默认 20000**）是**agent 的 cut-point 预算**，决定**逐字保留多长的最近 transcript 尾巴**；`recentTurnsPreserve`（**默认 3**）是**safeguard 摘要在外逐字保留的最近 user/assistant 轮数**——**一个是 token 量、一个是轮次量，服务的是两件不同的事**。另有 `maxSummaryChars`（**默认 16000，整数范围 1000–200000**，可按 `agents.entries.<id>.compaction` 单 agent 覆盖）是**持久化到客户端的摘要上限**（含其上下文小节），但**活跃模型的 token 预算可能要求更小的摘要**；值调大**会增加回放成本**，**provider 原生压缩不受此限**。→ 判据：**"最近的多留一点"要写清是留尾巴 token 还是留完整轮次**，否则调了一个另一个没动。
+- **★压缩后要补种，索引同步要选节奏；摘要可以单独换模型**：`postCompactionSections` 是**压缩后重新注入的 AGENTS.md H2/H3 节名**（safeguard 摘要从**生效 agent workspace** 读，**文件读不到或配置的节缺失就记 warning**）。`postIndexSync` 是**压缩后的 session-memory 重建索引模式**：`async`（默认，**压缩返回前就启动索引但不等待**，压缩延迟低）/ `await`（最新鲜）/ `off`（**仅当别处已负责 session-memory 同步**）——**async 下冷记忆初始化仍可能加延迟**。`model` 可给 `provider/model-id` 或 `agents.defaults.models` 里的**裸别名，只用于压缩摘要**：**裸别名在派发前解析，配置的字面 model ID 在冲突时优先**；不设就用会话主模型。→ 判据：**"主会话用一个模型、摘要用另一个"是受支持的正当配置**，不是只能整体换模型。
+- **提升层**：工具（超时窗口与参数语义）/ 工作流（降级处置与索引节奏）/ 可复用 Skill（压缩"预算-审计-补种"三段检查）。触发词：timeoutSeconds 10 windows、qualityDegraded、keepRecentTokens、recentTurnsPreserve、postIndexSync、压缩专用 model。
+
+## r763A · Skill 加载谱系补全与发现语义（来源：docs.openclaw.ai `tools/skills` 385,767B / sha256 ad169168fcbb，2026-11-11 r763A 本轮实拉；逐串命中 `Worktree provenance uses the converted worktreeRoot` 段落、`up to 6 levels deep`、`workspace-skill://`、`identical content stays silent`）
+
+- **★加载谱系是 8 级，不是 3 级；"执行 workspace"会额外叠一层**：同名技能**最高源胜出**——① `<workspace>/skills`（最高）② `<workspace>/.agents/skills` ③ `~/.agents/skills`（**仅默认 state**）④ `<state-dir>/skills` ⑤ workshop skills（`<state-dir>/agents/<agentId>/agent/workshop-skills`）⑥ bundled skills **与 Custodian skills 同级**（Custodian 只对配置的 Custodian agent 生效）⑦ 最低：`skills.load.extraDirs` + plugin skills。另有两条容易被漏的口径：**会话用不同执行 workspace 时，会额外加载那个 workspace 的 `skills/` 与 `.agents/skills/`**（跟随整份 agent catalog 的优先级与 prompt 顺序，**workspace 内 `skills/` 胜过 `.agents/skills/`**），两个目录**都参与 snapshot 刷新与沙箱同步**，**沙箱运行读的是物化副本**；**personal library 技能按 identity + revision 选择，不靠扫描每个人的文件**。→ 判据：**"我把技能放对目录了"要先问是哪个 workspace 在跑**——主 workspace 放对、执行 workspace 没放，运行时就是读不到。
+- **★worktree 与节点场景的"源"是锁定的，不能靠路径猜**：**managed worktree 会话保留"记录的源 workspace"作为技能源**，该源在 **Gateway** 上被读取与监听——即使 File Transfer 插件从配对节点服务 agent workspace；**节点只读它自己配置的 agent skill roots，不会收到 Gateway 的源路径**；选中的技能文件与支撑资源**从各自 owning host 交付**；面向模型的 workspace-hosted 条目使用 **`workspace-skill://` 读位置**，所以**同一个 Gateway 路径无法把读取重定向到节点**。另两条边界：**配置的 agent workspace 始终是主技能源**，会话在 worktree 里执行也如此——**只有把该 worktree 选成 agent workspace 才让它拥有主优先级**；**选中的嵌套 workspace 保持嵌套，发现不会向上走到父仓库**；**从仓库安装 OpenClaw 不会让该仓库的 `.agents/skills/` 变成全局 bundled 源**；worktree provenance 用配置的 `worktreeRoot`（默认 state 目录的 `worktrees/`），**不检查 Git**。→ 判据：**"技能读到了但是旧版本"先查源 host 与读定位**，别去改路径。
+- **★发现语义：任意层级出现 SKILL.md 即算，找到即止；名字不来自目录**：OpenClaw **在配置根下任意位置发现 SKILL.md**（**最深 6 层**），**分组布局可共存同名**（`skills/research/SKILL.md` 与 `skills/personal/research/SKILL.md` **都被发现为 `research`**），且**发现到 SKILL.md 就终止该目录下的遍历**；**目录路径只用于组织**——**技能名与 slash 命令来自 frontmatter 的 `name`（缺省才用目录名）**，**agent allowlist 也按这个 name 匹配**；**非法技能文件报错并跳过，同级合法文件照常加载**。→ 判据：**按目录名判断"装没装、叫什么"会错**；同名不同源时按前一条谱系判胜者。
+- **★碰撞要分级报，且"没变就不重复报"**：每次发现**为每个胜/负的 discovery root 与 source kind 报一条摘要**——**技能数 + 最多 3 个示例名**；**workspace / project 技能覆盖 bundled、managed-worktree 技能覆盖 project checkout 记为 warning**，**其他碰撞为 informational**；**内容完全相同的碰撞保持静默**；**未变的 root-pair 摘要在刷新或切换执行 workspace / agent-only catalog 时不重复报**，只有**内容、声明元数据或碰撞成员变化**才更新摘要；**优先级本身不变**。→ 判据：**把"覆盖"当故障去救会白忙**——它是设计好的覆盖，warning 只是让你知道谁盖了谁。
+- **提升层**：工具（加载谱系与发现规则）/ 工作流（源 host 与执行 workspace 的排查顺序）/ 可复用 Skill（本仓库自身的目录与命名纪律）。触发词：8 级加载谱系、workshop-skills、workspace-skill://、6 层发现、frontmatter name、碰撞分级。
+
+## r763B · MCP 服务端指引的 2,000 字符共享预算与 instructionsHint（来源：docs.openclaw.ai `tools/mcp` 279,490B / sha256 08d5dbaa81ca，2026-11-11 r763B 本轮实拉；逐串命中 `keeps at most the first 2,000 characters per server` / `load the server guidance with tool_describe`）
+
+- **★服务端用法指引进上下文时有 2,000 字符硬预算，且三条通道共享同一段截断文本**：MCP server 在初始化时发布的 **usage instructions** 会随可用工具一起交给 agent——**直连工具把它写进 system prompt**；**被 Tool Search 或 Code Mode 延后的工具通过 discovery 提供**；为限制 prompt 成本，**每个 server 最多保留前 2,000 字符，需要时后接截断标记**，**system prompt / Tool Search / Code Mode 共用这段被截文本**；**native Claude CLI loopback 连接仍收到完整指引**（它不走这条预算）。→ 判据：**"指引没生效"先查它是不是被延后了**——延后工具的指引不在 system prompt 里。
+- **★延后工具读不到指引时，`instructionsHint` 是显式信号**：**若 discovery 里出现 `instructionsHint`，必须在调用工具前用 `tool_describe`（或 Code Mode handle 的 `describe()`）把 server 指引加载进来**；不先 describe 就调，等于在缺用法约束的情况下调用。→ 判据：**看到 hint 就是"先去读说明书"**，不是提示可忽略的提示。
+- **★连接不等于放权；反向桥接是另一条命令**：server 定义在 `mcp.servers`，**它暴露的工具仍走同一套 tool-profile 与 tool-policy**——**连一个 server 不会绕过策略**；会话级 server/tool denial 由**实际 runtime 在下一回合开始前执行**（内置会话读进程内 MCP catalog，native harness 可能贡献它 thread-owned 的 catalog）；`--include 'search,read_*'` 之类只暴露部分工具。**要把 OpenClaw 的渠道会话暴露给别的 MCP 客户端，用 `openclaw mcp serve`**，不是这条连接路径。→ 判据：**"接上了"≠"能调了"**——还有 profile、policy、会话 denial 三层。
+- **提升层**：工具（MCP 指引预算）/ 工作流（describe 前置）。触发词：2,000 characters per server、instructionsHint、tool_describe、mcp serve。
+
+## r768A · 上下文引擎拿到的是"可写副本"，投影靠返回值与 epoch；自持消息库用不透明游标追平宿主（来源：docs.openclaw.ai `plugins/architecture-internals/context-engines` 245,330B / sha256 49dd97f4b70b，2026-11-11 本轮实拉）
+
+- **★引擎改的是副本，只有"返回"才进入模型上下文**：上下文引擎插件通过 `api.registerContextEngine(id, factory)` 注册，再用 `plugins.slots.contextEngine` 选定当前引擎，**接管 ingest / assemble / compaction 三段会话上下文编排**。关键所有权：**传给注册引擎的消息输入是"可写的隔离副本"**——引擎可以在 `assemble()`、`afterTurn()`、`ingest()`、`ingestBatch()`、`commitTurn()` 里改嵌套内容，**但不会改动宿主保留的 transcript**；**只有在 `assemble()` 里把这些消息返回出去，这些编辑才成为模型上下文**。另一条同步性约束：**宿主要在调用非 legacy 引擎的 `assemble()` 之前，完成已注册的异步 memory prompt 准备**；`buildMemorySystemPromptAddition(...)` **保持同步，并在 `assemble()` 活跃期间读那份不可变的 run 快照**——**必须把传入的工具与引用上下文原样透传，这份快照才不会跨 run 边界**。→ 判据：**"我改过了"不等于"模型看到了"**——没返回的编辑只存在于副本里；**改副本是安全动作，返回才是生效动作**。
+- **★持久后端线程用 `thread_bootstrap` 投影，靠 epoch 决定何时失效**：当活跃 harness 有持久后端线程时，`assemble()` 可以返回 `contextProjection`；**legacy 的逐回合投影则不要返回它**。返回 `{ mode: "thread_bootstrap", epoch }` 表示**这段组装好的上下文只注入后端线程一次、之后一直复用，直到 epoch 变化**；**引擎自己的语义上下文改变后（例如引擎自有的一次压缩）必须换 epoch**。宿主**可能在线程引导投影里保留工具调用元数据、输入形状与工具结果，好让新线程保持工具连续性**；**但工具结果的文本不做 secret-masking**。→ 判据：**epoch 是"这段上下文还有效吗"的开关**——语义变了不换 epoch，等于把旧上下文当新上下文继续喂；**投影里带着工具结果，就等于带着可能未脱敏的内容**。
+- **★自持消息库的引擎要用"不透明游标 + reset-window"追平宿主，而不是自己数偏移**：保留自己消息存储的引擎，用 `openclaw/plugin-sdk/context-engine-transcript-runtime` 的 `readSessionTranscriptVisibleMessageDelta(...)` **跟随宿主的 transcript**；**把返回的不透明 cursor 持久化为引擎的 watermark**，这样**每次 bootstrap 只读新增条目**；**并传 `start: "reset-window"`，让一次全新的排空从最近一次同会话 reset 开始**。→ 判据：**cursor 是 watermark 不是 offset**——别自己算索引、也别假设它可解析；**reset 之后从最新 reset 点开始排空，不是从头重放整段历史**。
+- **提升层**：工具（`registerContextEngine` 的副本/返回语义、`thread_bootstrap` 投影）/ 工作流（epoch 变更时机、bootstrap 增量读）/ 可复用 Skill（"改了副本≠生效""cursor 是 watermark 不是 offset"）。触发词：registerContextEngine、contextProjection、thread_bootstrap、reset-window。
+
+## 压缩后先找"已完成的证据"，再决定重做（来源：mattpocock/skills·triage 续接 + executing-plans 台账，2026-11-18 实拉）
+
+- **压缩会抹掉"我做过"，但不会抹掉"做过的痕迹"**：恢复任务时先读台账/留痕/`git log` 里的完成标记（`Task N: complete`），再决定起点；**凭记忆判断"还没做"是重复劳动的最大来源**。
+- **留痕要写"已确认"栏**：把已经解决的问题显式记下来（不是只记未决项），压缩后这就是唯一能防止二次提问的锚点。
+- **判据**：**恢复顺序 = 读记录 → 对齐未决项 → 才动手**；反过来就是"以为从零开始，实际把已完成的再做一遍"。
+
+## 压缩后先校准"看的是渲染态还是骨架"（来源：anthropics/skills·webapp-testing + 本批 r935 判重，2026-11-18 实拉）
+
+- **拿到一段状态就先问它是哪一阶段的状态**：页面在 `networkidle` 前抓到的是骨架，代码在构建完成前读到的是中间产物，对话在压缩后的摘要是折叠版——**三者都"看起来可用"，但都缺关键信息**。
+- **恢复动作固定为两步**：确认阶段（等渲染/等构建/回读原文或台账）→ 再基于它做判断。
+- **判据**：**基于半成品状态做的结论，比没做结论更贵**——它会被当成事实继续往下传。
+
+## r970A · 压缩六条：切点保工具配对 · 摘要输入预算四段 · 工具结果投影两档 · 截断摘要拒收 · 降级摘要留痕 · 文件改动元数据的保守判定（来源：OpenClaw 官方《Compaction》`docs.openclaw.ai/concepts/compaction` 42,582 B / `7cfc6cabef07`，2026-11-19 实拉）
+
+- **（r970A-1）切点必须保住 assistant 工具调用与其 `toolResult` 的配对；切点落在工具块内时移动边界，未摘要的尾部要完整保留**：**OpenClaw 选压缩切点时，把 assistant 工具调用与匹配的 `toolResult` 条目成对保留；若切点落在工具块内，就把边界移开，让这对保持在一起，并保留当前未摘要的尾部**。→ 判据：**压缩可以丢内容，但不能制造"有调用没结果"的残段**；残段会让模型把工具当失败或重复调用。**提升层**：工具/工作流。
+- **（r970A-2）摘要输入硬预算 160,000 字符，按"最新逐字一半 → 你的旧消息四分之一 → 最老十分之一 → 均匀采样的其余片段"填充；缺口标条数、禁止猜内容**：**内置压缩无论会话多长、窗口多大，只发一次模型请求；每请求的对话输入上限 160,000 字符（约 40,000 tokens），摘要器自身窗口更小时更低；更大历史按顺序填充：最新消息逐字占一半预算；你的较旧消息（承载请求、决定与纠正）占四分之一，每条裁到最多 2,000 字符并在放不下时沿历史均匀铺开；最老消息占十分之一；其余消息的均匀片段每段裁到 6,000 字符；每个缺口标注被略过的消息条数，并告知摘要器不要猜测其内容、保留上一份摘要中的事实；中日韩字符按近似 token 权重计**；**该上限只作用于摘要器输入，转写仍保留每条消息**。→ 判据：**摘要预算要按"谁的信息密度高"分配，不是按时间顺序截断**；均匀采样 + 缺口标注比"只取最近 N 条"更能保住跨度事实。**提升层**：工具/工作流。
+- **（r970A-3）工具结果两级投影：常规模 2,000 字符保头尾（终端退出码能活），历史超上限时旧结果降到 500 字符；短结果原样通过**：**普通长工具结果用 2,000 字符的摘要输入投影，含显式截断标记，保留开头与结尾以让终端结果码存活；当历史超过摘要输入上限时，比最新消息更旧的工具结果改用 500 字符投影，给用户消息与 assistant 回复腾出空间；既有诊断保留规则不变，短结果原样通过；被略过的中段文本仍可能丢失，但完整结果留在转写中**。→ 判据：**投影是"给摘要器看的视图"，不是删数据**；头尾保留是为了错误码与结论，中段可丢。**提升层**：工具。
+- **（r970A-4）被输出上限截断的摘要一律拒收；自动压缩重试一次、手动不重试；没有有效摘要就保留原历史且不写压缩条目**：**内置摘要拒绝被模型输出 token 上限截断的响应，即使其中含有摘要文本；`mode: "default"` 下自动压缩对无效摘要重试一次，手动压缩只报告失败不重试；若没有产出有效摘要，原历史留在上下文中、不写入压缩条目；分支导航同样拒收截断摘要并保持当前分支不变**；**若摘要输出预算耗尽而无可见文本，可能是推理模型把额度花在思考上：可把 `agents.defaults.compaction.thinkingLevel` 设为 `"off"`，或用 `agents.defaults.compaction.model` 选一个能在可用输出预算内完成摘要的模型；错误会指出所选模型、摘要额度与该模型配置的 `maxTokens`；摘要额度还受压缩保留预算限制，只加 `maxTokens` 未必能提高**。→ 判据：**"有文字"不等于"摘要完整"**；截断摘要会把半句话固化成事实，宁可保留原历史。**提升层**：工具/模型。
+- **（r970A-5）safeguard 默认开：CJK 感知预算 + 结构/待办请求/精确标识符三项校验；重试耗尽后写"降级摘要"并在 `/status` 与告警里显式可见**：**新配置把 `agents.defaults.compaction.mode` 默认设为 `"safeguard"`（更严的护栏与摘要质量审计），要退出须显式设 `mode: "default"`**；**safeguard 用 CJK 感知的 token 估算给最终摘要做预算，然后校验其结构、待处理请求与精确标识符；失败只给配置数量的纠错尝试；尝试耗尽或必需事实放不下时，仍存下最好的可用摘要以便会话继续；失败的纠错生成也可复用更早的摘要**；**该回退刻意有损：保留生成事实的结构化主体，并尽量保住最新请求上下文、精确标识符、分段轮次进度与近期轮次；放不下时先丢最长的标识符，再放宽必需事实保留；更旧的细节、标识符与待办请求可能因此离开模型上下文；压缩条目记录 `details.qualityDegraded`，`/status` 显示降级状态，并给出可见告警建议 `/new` 或换更大模型——即使 `notifyUser` 为 `false` 也会出现**。→ 判据：**降级可以发生，但必须留痕且用户可见**；静默降级会让用户以为上下文完整。**提升层**：工具/工作流。
+- **（r970A-6）文件改动元数据的保守判定：只有工具结果显式 `changed: false` 才省略该次编辑；错误本身不证明没改动**：**压缩与分支摘要会省略一次编辑/写入的"已修改文件"元数据，条件是其匹配的工具结果显式报告 `changed: false`；同一路径更早的改动仍被记录；缺失结果与没有该显式结论的错误保持保守——仅凭错误不能证明文件没变**；**恢复时在摘要中保留活动人类请求的有界副本，包括其原始消息离开当前上下文后的多次重复压缩；内部更新保留来源标签而不替换该请求；更新的人类 steer 可更新它；独立内部运行不会复活已完成的人类工作；已接纳但未处理的输入必须原样保留**。→ 判据：**"没报错"与"没改动"是两件事**；把错误当无改动，会在回滚与审计时丢事实。**提升层**：工作流/工具。
+
+## r973B2 · 上下文装配六条：超长请求保留首尾、可读文件才挂附件 · 附件里的事实不可假定模型能找到 · 设置快照按会话复用与失效点 · 系统提示四段装配 + 压缩预留 · 尝试级保活与释放（来源：OpenClaw 官方《Agent loop》`docs.openclaw.ai/concepts/agent-loop` 50,469 B / `bd6dd153adc1`，2026-11-19 实拉）
+
+- **（r973B2-1）Codex 运行时每轮最多接受 1,048,576 字符文本；当前请求更大时，模型看到请求的**开头与结尾**（保留指令与任何不可信内容标记），中间由一个标记替代**：**Codex 运行时每轮最多接受 1,048,576 个字符的文本；当前请求更大时，模型看到请求的开头与结尾，它们保留其指令与任何不可信内容标记，中间以一个标记替代**。→ 判据：**截断要保留"指令与不可信标记"两端**；只留开头或只留结尾，安全边界或任务目标会被切掉。**提升层**：模型/上下文。
+- **（r973B2-2）超长请求的两种降级：运行可在同一主机读文件时，完整请求保存为入站附件 `current-request.txt`，模型拿到路径并被告知"回答前先搜索或读取它"；否则（沙箱、远程工作区或无 `read` 工具）只切掉中间；转写始终保留完整原始请求，Gateway 记 `current input oversize: chars=… budget=… action=attached|cut`**：**当运行可在同一主机读文件时，完整请求保存为名为 `current-request.txt` 的入站附件，模型得到其路径与"回答前先搜索或读取它"的指令；否则，例如在沙箱、远程工作区或没有 `read` 工具时，只切掉中间；转写保留完整原始请求，Gateway 记录 `current input oversize: chars=… budget=… action=attached|cut`**。→ 判据：**降级路径要写"能力前提"**；假设处处能读文件，沙箱里就只剩被切过的残页。**提升层**：工具/上下文。
+- **（r973B2-3）不要假定模型会去附件里找事实：较小的模型可能不可靠地找到只存在于附件中的事实——关键约束必须留在可见的首尾段，或显式要求先读附件再答**：**较小的模型可能不可靠地找到只存在于附件中的事实**。→ 判据：**"已保存"不等于"已读到"**；把关键前提只放附件，等于把正确率交给检索运气。**提升层**：模型/工作流。
+- **（r973B2-4）嵌入的 global/plugin/project 设置每会话准备一次并在轮次间复用；配置或 plugin 变更、工作区或 agent 目录变更、会话重置会刷新该快照；直接编辑 `settings.json` 只在新建或重置会话后生效；认证与模型运行时不在该缓存内；模型特定的压缩限额与尝试局部设置每轮保持新鲜**：**嵌入的 global、plugin 与 project 设置每会话准备一次并在轮次间复用；配置或 plugin 变更、工作区或 agent 目录变更、以及会话重置会刷新该快照；直接编辑 `settings.json` 在新会话或重置会话后才生效；认证与模型运行时仍在设置缓存之外；模型特定的压缩限额与尝试局部设置每轮保持新鲜**。→ 判据：**快照要配一张"何时失效"清单**；不写失效点，用户改配置后会以为没生效。**提升层**：上下文/工具。
+- **（r973B2-5）系统提示由 OpenClaw 基础提示、技能提示、引导上下文与逐轮覆盖四段装配；模型特定限额与压缩预留 token 在此强制；不要把这些当成"模型自己会记得"，它们是被装配进去的**：**系统提示由 OpenClaw 的基础提示、技能提示、引导上下文与逐轮覆盖构建；模型特定限额与压缩预留 token 被强制执行**。→ 判据：**提示的每一段都要能说出"谁装的"**；说不出来，出问题时就找不到该改哪一层。**提升层**：上下文/工作流。
+- **（r973B2-6）尝试级保活与释放：恢复历史在同一次运行的各次尝试间保持可用；运行在**替换恢复信封**时与结束时释放消息载荷（含被复制尝试参数保留的信封）；每次被接受的转写写入保留其原尝试的持久化回调直到完成，即使复用管理器已绑定更新的尝试、或宽限拆除等待已到期；已落定的工具调用从继承的异步上下文释放其待输入观察者，这些上下文保留助手与工具调用归属但不通过观察者保活已完成 agent 与其转写管理器；尝试拆除还释放 abort 与 deferred-lifecycle 回调，即使保留的取消原因让已完成属主可达**：**恢复历史在同一次运行的各次尝试间保持可用；运行在替换恢复信封时与结束时释放消息载荷，包括被复制的尝试参数所保留的信封；每次被接受的转写写入保留其原尝试的持久化回调直到完成，即使一个复用管理器已绑定更新的尝试、或有界拆除等待已到期；已完成的尝试结果留在被保留 harness 回调所捕获的作用域之外，因此这些回调不能保活已完成的消息快照；最终化与重试属主在处理它们期间仍可访问结果；已落定的工具调用从继承的异步上下文释放其待输入观察者**。→ 判据：**"还在用"与"还被引用着"要能分开查**；只关任务不释放引用，长会话的内存只会单调上涨。**提升层**：上下文/工具。
+
+## r977A · 压缩触发与恢复的六条硬语义：双阈值取小 · V2 的 90% 也要整请求装得下 · 工具后拒请求可续压不重放 · `length` 先扣住再判 · 摘要超时提交"无摘要压缩" · 手动 /compact 的 60+15 与取消边界（来源：OpenClaw 官方《Compaction》`docs.openclaw.ai/concepts/compaction.md` 42,582 B / `7cfc6cabef07`，2026-11-20 r977A 本轮实拉；`min(75% of the active window` / `not 480,000` / `does not replay completed actions` / `minimum output budget equal to one eighth` / `summary=deterministic` / `up to 60 seconds` 均 0 命中）
+
+- **（r977A-1）触发点是两个数取小：75% 活跃窗口 与 窗口减压缩预留；即使关掉主动压缩，请求边界仍按"含新工具结果的投影占用"拦超窗提交**：内置客户端维护在**`min(75% 的活跃窗口, 窗口 − 压缩预留)`** 处启动——**1,000,000 token 窗口因此在 750,000 启动，预留仍是 20,000**；**工具循环里完成的 provider usage 会在下一次请求之前触发这次维护**；**请求边界还会用"含新工具结果"的投影占用对整窗再查一遍，即使主动压缩被禁用也照查**——**发现会超窗就停止提交，走既有的安全恢复路径**。**原生 Codex 与 Claude CLI 保留各自的压缩策略**，不套这套阈值。→ 判据：**"阈值"要写成 min(比例, 窗口−预留) 而不是单写 75%**——大窗口下 75% 会先到，小窗口下预留先到，只抄一个数必有一端失效。**提升层**：工具/工作流。
+
+- **（r977A-2）原生 ChatGPT 登录走 V2 压缩，阈值是 min(基于预留的提示预算, 90% 窗口)；但整条出站请求仍须装进窗口，一条大的待发消息就能吃掉余量**：**内置运行时里原生 ChatGPT 登录在正常请求边界（含已完成工具轮次之间）用 V2 压缩：已知或投影占用到达 `min(基于预留的提示预算, 90% 上下文窗口向下取整)` 时启动**——**500,000 窗口配 20,000 预留是 450,000，不是 480,000**。**但整条出站请求仍必须装进模型窗口：单条很大的待发消息或工具结果可能在安全边界之前就吃掉剩余余量，这时 OpenClaw 保留既有客户端兜底，而不是丢弃待发内容**。其他 provider、手动 `/compact` 与溢出恢复各自保留原阈值与行为。→ 判据：**"到 90% 就压"必须加一句"且整请求装得下"**——压缩阈值管历史，装不装得下管这一条请求。**提升层**：工具/模型。
+
+- **（r977A-3）provider 在工具调用完成后拒请求时，可从已记录结果压缩后继续：不换模型/账号、保留原始请求、绝不重放已完成动作**：**若 provider 在工具调用已完成之后拒了请求，内置运行时可以压缩并从已记录的结果继续**；**它保持当前模型与账号、保留原始请求，并且不重放已完成的动作**。**前提是工具结果已落定**——待处理工具、审批中、取消、以及"工具主动结束回合"都保持正常处理。**若 Gateway 重启随后中断了这次续跑，恢复会保留已接受的输入，即使压缩已经把它摘要过**。→ 判据：**"重试"与"重放"是两回事**——续跑只能接在已落定结果之后，把带副作用的工具再跑一遍是把恢复做成了重复执行。**提升层**：工作流/工具。
+
+- **（r977A-4）OpenAI 兼容的 `length` 先扣住不完整候选与其工具调用，finish reason 已知再放行；自动下调输出预算前有"1/8 声明上限、16–2048"的最低预算**：**对 OpenAI 兼容的 Chat Completions，因上下文自动截断且以 `length` 结束的响应也进入这条恢复**——**OpenClaw 在 finish reason 已知之前扣住不完整的候选与其工具调用**；**这种缓冲是有界的，超大响应会退回普通流式并保留其正常的 `length` 结果**；**显式输出上限保留原行为**。**在自动把输出预算调低之前，OpenClaw 用"模型声明最大输出的 1/8、并限制在 16–2,048 token"作为最低输出预算；连这个最低预算都装不下就先跑压缩再发请求**；**不带工具的请求保留 16 token 下限，能装下的显式输出上限继续有效**。→ 判据：**"被截断的响应"不能当完整答案用**——先看 finish reason，再决定是重试、压缩还是接受截断。**提升层**：工具。
+
+- **（r977A-5）摘要超时（deadline 或 408/504）且无旧摘要可复用时，提交"无摘要的确定性压缩"而不是结束回合；不进模型 fallback 链**：**若自动压缩的摘要在回合仍活跃时超时（摘要截止到点，或 provider 回 HTTP 408/504），且没有更早的摘要可复用，OpenClaw 会提交一份没有摘要的压缩，而不是结束这个回合**：**它原样保留最近消息（含完整工具调用与结果）、待处理请求、以及 split turn 的原始请求，携带上一份摘要，并记下移除了多少条旧消息**；**回复继续，下一回合不再为同一份摘要等待**；**Gateway 日志记 `[compaction-diag] fallback ... reason=timeout summary=deterministic`，不加聊天提示**。**超时的摘要不进入模型 fallback 链——每个额外模型都可能再加一个完整超时窗口**；**停止与运行超时始终取消恢复**；**手动 `/compact` 与其他摘要错误在无旧摘要可复用时仍报告失败**。→ 判据：**"没有摘要"是可以接受的状态，"整轮卡死"不是**——降级要确定性、可重放、且不连锁加时。**提升层**：工作流/工具。
+
+- **（r977A-6）手动 `/compact`：活跃回合先给 60 秒再取消、取消成功后再等 15 秒；focus 限 800 code points 且当 prompt data 转义；Codex 不接收 focus 也不能手动压；取消不是回滚**：**若回合仍在活跃，`/compact` 给它最多 60 秒完成，再取消并最多再等 15 秒让它停下；取消成功时，命令回复会让用户重发被中断的请求**（即使运行还在停止、压缩无法继续也照此）。**在 Telegram 这类频道上，`/compact` 会先确认收到的命令，再去中断活跃运行或开始压缩，以免频道的 5 分钟 adoption watchdog 中止并重放它**。**客户端压缩把 focus 同时传给旧历史与 split-turn 前缀两份摘要；宿主把操作者给的 focus 限制在 800 个 Unicode code points，并作为 prompt data 转义后再加进模型请求**。**原生 Codex 会话（Codex 登录或 API key）可用裸 `/compact`，focus 指令不传给 Codex；用 ChatGPT 登录的 Codex 会话支持自动压缩，但不能运行手动 `/compact`**。**取消不是回滚**：已完成的压缩留在转写里并照样计入，取消后不再启动恢复钩子、维护、转写截断或重试，也不会补发迟到的回复。→ 判据：**"我按了取消"不等于"什么都没发生"**——先看转写里有没有已提交的压缩条目；**"focus 没生效"先看是不是跑在 Codex 上**。**提升层**：工具/工作流。
+
+## r980B · 预压缩冲刷的数值与静默控制行六条（来源：docs.openclaw.ai `reference/session-management-compaction/housekeeping` 239,549B / c2a6137bb2f2，2026-11-20 r980B 本轮实拉；与 §227/§2729 的 flush 协议合并，本节落阈值换算、并发语义与静默行判定）
+
+- **★预留与软边距是两个上限叠加，不是固定数**：默认 **20,000 token reserve**，但**封顶为上下文窗口的四分之一**；默认 **4,000 token soft margin**，但**封顶为"扣掉 reserve 后剩余窗口"的一半**。以 **32,768** 窗口为例：host 实际用 **8,192 reserve + 4,000 margin**，**早期冲刷从 20,576 投影 token 开始**，**阻断式压缩从 24,576 开始**（若服务端阈值更高则以更高者为准）；两者之间**允许只冲刷不压缩**。**transcript-byte guard 默认 2 MiB 且独立**；非正阈值等于关掉对应触发。→ 判据：**小窗口不能照抄大窗口的绝对数**——把 20,000 当固定值会直接压穿 32K 窗口。
+- **★冲刷跑在"私有分离视图"上，不污染原 transcript**：flush 使用对话的**私有、detached 视图**，其内部 prompt 与回复**永不进入原始 transcript**，**即使中途被新用户消息打断也一样**；**记忆文件写入仍然持久**。冲刷期间的压缩**只作用于私有视图**，原对话另有独立压缩步骤。→ 判据：**"冲刷把上下文搞乱了"查视图边界**，不是查 flush 本身。
+- **★preflight 与 post-reply 的可见范围不同**：**required preflight 排除"已准入但仍在等待"的用户消息**；**post-reply flush 则包含刚完成的那一轮**。→ 判据：**同一套阈值，两种时机的输入不同**；把等待中的用户话算进冲刷，会把未回答的问题写进记忆。
+- **★超大 prompt 被拒时先补一次检查点，且这次要关掉自动压缩**：reply owner 在 recovery compaction 之前尝试 checkpoint（若本轮的 preflight 已试过则不重复）；它用**当前会话模型与同一 context 预算**，但**禁用自动 SDK / provider-native / overflow-recovery 压缩**——**装不下就直接失败，让恢复流程继续**；Gateway 日志记录 completed/skipped/failed 三种结局**先于**压缩。→ 判据：**"能不能塞下"要在不自动压缩的前提下判定**，否则检查点永远"成功"。
+- **★静默控制行只认"单独一行的大写标记"，且由产出方一次性判定**：assistant 的整段 final **trim 后全大写匹配**才请求"无可见文本"；**小写、标点、引号、JSON、尾随 token 都会让它可见**；**终态产出方记录这个决定并只准备一次输出**，投递与客户端**消费这个事实而不是再解析文本**；**只剥离开头那一行控制行，其余保留为可见文本**；流式控制缓冲属于产出方准备阶段，**可能的控制行不会漏进 draft 或 typing 事件**。→ 判据：**"我说了 NO_REPLY 还是发出去了"先查大小写与是否独占一行**。
+- **★静默是给"有意无声"的，不能拿来掩盖缺失输出**：它用于**有意的沉默**而不是缺输出；**外部轮次即使要求回复也照此执行**，但**内部 result-required 轮仍必须给出答案**。→ 判据：**用静默行吞掉内部结果** = 让下游等一个永远不来的答复。
+- **提升层**：工作流（预压缩冲刷的阈值换算与时机）/ 工具（静默控制行的判定与流式缓冲）。触发词：20,000-token reserve、4,000-token soft margin、2 MiB、20,576、24,576、private detached view、uppercase、terminal producer。
+
+## r981A · 修剪的两处未覆盖边界：低占用跳过与图像无按龄清理（来源：docs.openclaw.ai `concepts/session-pruning` 264,225B / sha256 ca01bc5f24ea，2026-11-20 r981A 本轮实拉；逐串命中 `Below roughly 30% usage, pruning is skipped and the TTL clock keeps running` / `there is no separate age-based image cleanup` / `discards the provider's cached context` / `The last active attempt releases its prompt projections after cleanup`）
+
+- **占用低于约 30% 直接跳过，TTL 时钟照走**：TTL 到期后先估总量，**低于约 30% 不修剪且时钟继续跑**；**仍≥约 50%、且可剪工具内容≥50,000 字符**才进入硬清那一档。→ 判据：**"到点了就一定剪"是错的**——低占用时剪只会白付一次缓存重写；阈值是内建行为不是配置项。
+- **图像/附件没有"按龄清理"这回事**：图像块与附件引用**随新轮次留在保留历史里**；**把已发送的图像换成清理标记会改前缀、丢掉 provider 缓存**；旧图像由 compaction 与显式历史窗口负责移除——**没有独立的按龄图像清理**。→ 判据：**别在会话中途把图片替换成占位符来"省 token"**，代价是整段前缀缓存失效；要清就在压缩/重开时清。
+- **投影是"按 attempt 释放、按 active transcript 恢复"的**：**最后一个活跃 attempt 清理时释放它的 prompt 投影**，**下一次 attempt 从活跃 transcript 重建**；重启从最近 checkpoint + 后续 delta 恢复，**到 reset 为止**。
+- **修剪只动工具结果，正文与"已发送边界"另账**：普通工具结果裁剪与已发送边界在投影变化时**先落盘再发请求**（即使 TTL 修剪关闭也如此）；**变更的投影只记增/改/删**，**最多 31 条 delta 或累计 64 KiB 前做一次全量 checkpoint**；未变化的投影不加新标记。
+→ **提升层**：工具（上下文修剪）/ 工作流（会话成本治理）。触发词：30% 跳过、TTL 时钟照走、50% 硬清、50,000 字符、无按龄图像清理、替换图片丢缓存、投影释放与恢复、delta checkpoint。
+
+## r982A · 回放洁净化的六条确定性规则（来源：OpenClaw 官方《Transcript hygiene》`docs.openclaw.ai/reference/transcript-hygiene` 289,735 B / `eaa7d2b9054f`，2026-11-20 r982A 本轮实拉）
+
+- **★脱敏只发生在"日志与诊断导出"这一层，模型上下文与持久转写里工具参数/结果/对话文本都不脱敏**：原文把边界写死——**`Tool arguments, results, and conversation text are not secret-masked in model context or persisted transcripts`**，而**`Logging and diagnostic exports retain secret masking`**；被读取文件的原文同样保留。→ 判据：**"我上了脱敏"必须问清在哪一层**——在交付给模型的上下文里脱敏会破坏可执行性（路径、token、命令参数都得原样），所以脱敏只该出现在外发面；反过来，把"日志已脱敏"当成"模型没看到秘密"是彻底的误读。**提升层**：安全边界/工具（脱敏分层）。
+- **★被脱敏过的输入不能用于精确重试校验：旧版中断的私有补全若已提交的输入被遮罩，精确输入重试会被判不一致并持续拒绝，正解是查清上次结果后开新请求**：原文写**重试仍被拒绝，而不是把不同的秘密值当成同一输入**；并给出动作——**`Start a new request after checking the previous attempt's outcome; do not blindly repeat`**。→ 判据：**"原样重试"在脱敏输入上不成立**——哈希对不上不是故障，是保护；先确认上次是否已产生副作用，再决定重发。**提升层**：工作流（重试纪律）/ 工具。
+- **★空块与空轮清理是分类型的，不能一刀切删**：**无签名的空白 user/assistant 文本块在回放时移除**；**带 provider 回放签名的空白 assistant 文本按字节保留**（含纯空白消息，否则后续推理会丢签名）；**变成空的 assistant 轮被丢弃，除非它拥有 opaque provider 回放状态**；**变成空的 user 轮补一个非空"内容已省略"占位符**；**工具结果的文本（含空白块）一律保留**，交给各 provider 传输层统一编码。→ 判据：**"空"分四种：可删、必须留、留壳、补占位**——按角色与签名删，不按长度删。**提升层**：工具（回放规范化）。
+- **★只有推理、没有可见输出的轮次在"内存回放副本"里被丢弃，但持久转写永不改写**：两类触发——**provider 输出上限导致推理状态不完整**、**静默回复清理把该轮唯一可见内容移走**；丢弃只发生在内存副本，**空长度轮与带可见文本/工具调用/未知块的轮不动**；**只有语音的 assistant 轮把语音当文本回放**，让后续轮次仍看得到答案。→ 判据：**"清理"与"改写"必须分开**——存储层是审计事实，回放层才是可裁剪的视图；把回放裁剪当成删数据，会让"当时到底说了什么"永久不可查。**提升层**：工具/工作流。
+- **★工具调用配对按"每次出现"而不是按 provider ID；ID 重复时实时运行器重写，历史转写仍按出现序配对**：结果先绑到**每个 assistant 轮内的调用出现**，再重写 provider 调用 ID；**provider 生成的 ID 可能在后续轮重复**，所以紧邻重复调用的结果跟着那一次出现走；**一个被挪位的结果只有在恰好一个未解析出现能认领时才移动**，**歧义的多余结果丢弃，缺失的出现补合成错误结果**；切模型时把延迟的异步结果移到原调用旁再删源模型的 async 元数据，**匹配前先 trim ID 两侧空白**。→ 判据：**"ID 相同"不等于"同一次调用"**——按出现序配对，才不会被重复 ID 把结果挂错轮次。**提升层**：工具（转写配对）/ 工作流。
+- **★合成缺失结果与占位符都"不证明工具没跑"，重试要分只读与有副作用**：合成错误结果告诉模型**结果未知**——**只重试只读操作或可安全重复的操作**，**可能已有副作用的操作必须先核当前状态再重试**；Responses 家族传输保留占位符；**`Neither placeholder proves that the tool did not run`**。→ 判据：**把"没收到结果"当"没执行"是最贵的误判**——尤其在写盘、发消息、提交订单这类动作上，重试前先看世界状态。**提升层**：工作流（失败恢复）/ 安全边界。
+
+## r984A · 记忆不靠"记得多"，靠"开头给索引、按层付费"：观察者旁记 + 三阶检索 + 每层成本可见（来源：GitHub `thedotmack/claude-mem` README 25,713B / `a5b0a2482a68`，2026-11-20 r984A 本轮实拉；逐串命中 `a compact index of past observations, layered so the agent opens full details only when it needs them` / `the header can show what each layer costs in tokens` / `searches your project history in three steps (index, timeline, details)` / `Memory injection starts on your second session in a project`；与 §r802A/r804A 分裂索引与嵌入缓存分工——那边管"索引本身怎么建"，本条管"跨会话开场怎么喂"）
+
+- **（r984A-4）写入交给旁观的第二个 agent，主 agent 只管干活**：宿主 hooks 把每次工具调用（读了什么、改了什么、跑了什么）交给一个本地小 worker，**由第二个 agent（observer）把这些活动压成短观察，并在会话结束时写一份总结**；主 agent 不需要"记得去记"。→ 判据：**"让主 agent自己总结自己"会挤占它干活的预算**，另开一路只读活动流的记录者，才拿得到干净的事实；但**它必须是可选/可关的旁路**（本项目里 observer 是独立 provider 档），不能被绑成主路径。
+
+- **（r984A-5）跨会话开场只给"分层索引"，并且把每层要花多少 token 写在头上**：新会话拿到的是**过去观察的紧凑索引**，**分层组织，agent 只在需要时打开细节**；**这个头部可以显示每一层各自的 token 成本**。另有**观察 ID 可被引用**（worker API 或查看器打开），让"我上次说过这件事"能被指向而不是复述。→ 判据：**注入记忆的预算要"标价"**——不标价的分层索引仍会被整段塞进上下文；**能引用 ID** 才谈得上"低损折叠"（保留结论与出处，而不是模糊摘要）。
+
+- **（r984A-6）检索是三阶漏斗：索引→时间线→细节，且注入从第二个会话才开始**：搜索技能按**三步**走——**先命中索引，再看时间线，最后才取细节**，所以**token 只花在真正打开的那几条**；**记忆注入在项目的第二个会话才开始**（首个会话先积累，避免拿噪声当基线），要一次性预热整个仓库则用显式的**全库学习命令**（约 5 分钟量级），而不是指望开场自动扫完。→ 判据：**"记忆没生效"常是轮次没到**——首会话空转属设计；**"一次问全库"要走显式预热**，不要用三阶检索硬翻。
+
+- **提升层**：工作流（跨会话开场与检索漏斗）/ 工具（旁路观察者、可引用 ID、层成本标价）/ 可复用 Skill（"索引→时间线→细节"的三阶查法）。触发词：second agent takes notes、observer、compact index、layered disclosure、header shows token cost per layer、citation by observation ID、index timeline details、injection starts on second session、learn-codebase front-load。
+
+## r991A · 共享偏好上下文：存一次供所有 AI 面 · 三级作用域 · 生效时机按读取方式分（来源：docs.n8n.io `build/agentic-context-management` 443,249B / cc983340f11e，2026-11-20 r991A 本轮实拉，经 build/sitemap-pages.xml 26,247B / cf9e865ed224 定位；逐串命中 `stores it once and passes it to every AI surface` / `reads context on every message` / `each time they call them` / `for yourself, for a project, or for everyone on the instance` / `Preview ... Avoid relying on it in production`）
+
+- **（r991A-1）可复用偏好存一份，供所有 AI 消费面共享，不在每个提示里重复**：n8n 把命名规则、偏好节点这类反复要说的指令存进 Settings > Context，**每个读它的 AI 面自动拿到**——与"项目指令文件写成指令而非文档"同一原则的平台化实现：**重复出现在多个提示里的约束，就该上移为共享上下文**。→ 判据：**同一条约束写进第三个提示时，触发上移**。
+- **（r991A-2）生效时机由消费面的读取方式决定，不是统一"立即生效"**：Assistant **每条消息都重读** context，编辑从下一条消息生效；MCP 客户端**每次调用工具时**通过 MCP 读——两次调用之间改了 context，正在跑的那次不感知。→ 判据：**问"什么时候生效"先问"谁在什么时机读"**；把共享存储当实时广播，会误判生效边界。
+- **（r991A-3）作用域三级 + 权限裁剪：自己 / 项目 / 全实例，且各人只拿到有权看的部分**：preference 是短指令（如"总是接一个 error workflow"），可存给自己、项目或实例全员；**context 跟随平台权限——每人只收到自己有权看的内容，改影响他人的 context 需要相应角色**。→ 判据：**共享上下文要有作用域和写权限分层**；"全员偏好"是治理对象不是随手便签。
+- **（r991A-4）Preview 功能不进生产依赖**：官方明示该功能 Preview、后续可能变，**避免在生产依赖它**。→ 判据：**Preview 标记 = 契约未定**；学到的模式可以内化，但工作流别把关键路径押在未定契约上。
+
+- **提升层**：工作流（共享偏好的上移与分层）/ 工具（读取时机语义）。触发词：agentic context management、preference、self/project/instance、reads on every message、each time they call、permission-scoped context、Preview avoid production。
+
+## r991B · 偏好系统的冲突披露与叠加合成：直接请求优先且须声明弃用了哪条 · 作用域叠加按消费面裁剪 · 移动作用域=删旧+建新（来源：docs.n8n.io `build/agentic-context-management/preferences.md` 14,721B / 381059df41b0，2026-11-20 r991B 本轮 .md 实拉；与 r991A 共享偏好条目分工——那条管上移时机与读取时机，本条管冲突与合成契约；逐串命中 `follows your request and tells you which preference it set aside` / `grouped by project` / `passes a projectId receives that one project's preferences` / `permission to delete it from the old scope and to create it in the new one` / `2,000 characters`）
+
+- **（r991B-1）偏好与当前请求冲突：请求赢，但必须声明弃用了哪条偏好**：官方契约——直接请求与已存偏好冲突时，AI 工具**服从请求并告知哪条偏好被搁置**。→ 判据：**覆盖要可见**；静默忽略偏好，用户会以为偏好坏了；静默服从偏好，用户会以为指令没生效。
+- **（r991B-2）作用域是叠加不是就近覆盖，且按消费面裁剪**：Assistant 收到 **Global + 本人 + 当前打开项目** 三层偏好同时生效；MCP 客户端默认收到 **Global + 本人 + 所有可读项目（按项目分组）**，**传 `projectId` 则只收那一个项目的**。→ 判据：**"哪层生效"先问消费面与参数**；把 MCP 的宽默认当成 Assistant 的窄上下文，会误判偏好来源。
+- **（r991B-3）移动作用域是两次权限动作，不是一次改名**：把偏好挪到别的作用域，需要**旧域的删除权 + 新域的创建权**；项目级偏好只有 admin/editor 能改，viewer 只读。→ 判据：**作用域迁移按"删+建"审计**；只查"能不能写新位置"会漏掉旧位置的残留。
+- **（r991B-4）偏好有硬容量，且"本次任务指令"不进偏好**：单条 ≤2,000 字符、每作用域 ≤50 条；**"这次改成 POST"属于聊天提示，不属于偏好**——偏好只放"每个任务都要遵守"的规则（节点/凭据选择、命名、组织方式、禁用模式、沟通风格五类）。→ 判据：**偏好库要当预算管**；把一次性指令存成永久偏好，就是给未来所有任务埋噪声。
+
+- **提升层**：工作流（偏好冲突披露与作用域治理）/ 工具（projectId 裁剪、容量上限）。触发词：preference conflict、set aside、Global+personal+project overlay、projectId narrowing、scope move = delete + create、2000 chars / 50 per scope、task instruction stays in prompt。
+
+## r992B · 环境上下文用指针不用内容：有界初始摘要 + 逐消息增量 + 聚合只给计数（来源：docs.n8n.io `build/ways-of-building-workflows/n8n-assistant.md` 17,379B / f4713f8f8e33，2026-11-20 r992B 本轮 .md 实拉；与 167 行增量摘要分工——那条管会话历史压缩，本条管环境状态注入；逐串命中 `Instance context holds pointers, not contents` / `each message carries only what changed since then` / `Every line carries an ID` / `If n8n has pruned an activity entry, n8n Assistant continues without it` / `It reports counts of node types, never parameter values` / `To follow a convention rather than just name it, n8n Assistant reads one workflow in full`）
+
+- **（r992B-1）环境摘要给指针不给内容，首包有界、后续只带增量**：会话开始注入一份**限量**的项目摘要（工作流清单/近期变更/执行失败概况，各有条数上限），**每条后续消息只携带自上次以来的变化**；要看细节就按行内 ID 现取活记录；换话题开新会话则从头重读。→ 判据：**环境上下文=有界快照+增量流+按需回源**；把全量环境塞进每条消息，既贵又会把旧状态当新状态。
+- **（r992B-2）被裁剪的条目按"缺席"处理，不阻塞也不补造**：摘要引用的活动/执行记录遵循保留策略，**已被清理的条目直接跳过继续**；活动日志只记"发生了变更"不记变更内容——要答结构问题必须去读对象本身。→ 判据：**指针可能悬空，消费端要容忍缺席**；把"日志里有这条"当"内容还在"会读出空。
+- **（r992B-3）学惯例用聚合计数，不用全量读取**：节点类型计数是独立开关——**只报"多少个工作流用了某类节点"，从不报参数值**；助手由此知道"你 10 个工作流全用 Slack 节点"，但**要真正模仿配置惯例时才完整读一个工作流**。→ 判据：**惯例发现走聚合，细节模仿走单样本**；为学命名习惯读全部工作流，是把统计问题做成了全量扫描，还顺带暴露了所有参数。
+
+- **提升层**：工作流（环境注入协议）/ 工具（指针+ID 回源、聚合计数）。触发词：pointers not contents、bounded initial summary、per-message delta、pruned entry continues、counts never values、read one in full。
+
+## r1002A · 执行预算隔离与计时边界：短 Delay 内联执行计入 timeout（cc2127"暂停不计时"的例外）+ 循环每轮累积→子流逐项三重预算独立（memory/timeout/log 各刷新）+ Stream CSV 内存=batch 非文件 + Code step 独立小限额（来源：Activepieces 官方文档 `flows/managing-memory.md` 16,275B `98282a996488`，2026-11-21 r1002A 一手实拉逐串命中 `a Delay For of 10 seconds or less, or a Delay Until a minute or less away, runs inside the flow, so that time counts` / `keeps the results of every round in memory until the flow finishes` / `Each item now runs in its own flow, with its own memory` / `The memory it uses depends on the Rows per batch setting, not on the size of the file` / `Code steps can have a smaller memory limit of their own, about 128 MB` / `Each value can be at most 512 KB`；与 cc2127/debug-loop204"暂停不计时"增量合并补边界例外，与 cc1149 子流并发分工——那条管并发数依据，本条管预算隔离机制）
+
+- **★"暂停不计时"有短延迟例外：Delay For ≤10s 或 Delay Until ≤1min 在 flow 内联执行，这段时间计入 timeout**：cc2127 与 debug-loop204 的"Wait/Delay 暂停不计入 run timeout"要补边界——**极短延迟不走挂起路径而是内联跑**，所以计时。判据：**"我加了 Delay 怎么还超时"先看延迟长度**——≤10s/≤1min 的 Delay 是执行时间不是暂停时间；长延迟才挂起不计时；设计"用短 Delay 错峰"时要把这段时间算进执行预算。
+- **★循环是内存累积器：每轮输出都留到 flow 结束——逐项子流把三重预算（memory/timeout/log）全部刷新**：主 flow 循环 N 轮= N 份输出同时驻留；**Callable Flow 触发器 + Call Flow 动作**让每项独立 run（自己的内存/自己的 10min/自己的运行历史），主 flow 只留轻量调用；要回结果开 **Wait for Response** + 子流 **Return Response**（等待时间不计主 flow timeout）。**Stream CSV to Subflows** 按批读文件送子流，**内存取决于 Rows per batch（默认 100）而非文件大小**——超大文件给 URL 不给内容（步骤间传文件受 10MB 单步限）。配套纪律：**传文件不传内容**（转文本体积翻数倍）；**Code step 有独立小限额（约 128MB）先于主 flow 爆**——只返回下游需要的；**Storage 只存 ≤512KB 小值（游标/计数/日期），列表记录进 Tables**；子流计入项目并发限额，大循环会排队（见 Managing Queues）。判据：**"循环跑着跑着挂了"不是单项太大是累积**——逐项隔离才是结构解，调大限额只是推迟；**批大小是内存旋钮**，文件大小不是；**三重预算独立刷新**是子流隔离的完整收益，只算内存不算 timeout/log 会漏判。**提升层**：工作流（预算隔离结构）/ 可复用 Skill（循环→子流改造模式）。触发词：短 Delay 内联计时、10 秒 1 分钟例外、循环每轮累积、Callable Flow、Call Flow、Wait for Response、Return Response、逐项三重预算、Stream CSV to Subflows、Rows per batch 定内存、传文件不传内容、Code step 128MB 独立限额、Storage 512KB 小值、Tables 存列表、子流并发排队。
+
+## r1018B · TopK 与 Score 只在重排阶段生效（来源：dify 官方 `knowledge/create-knowledge/setting-indexing-methods.md` 12,720B `53b21c11fa42`，2026-12-01 r1018B 一手实拉，逐串命中 `only effective during the Rerank phase` / `The default value is 3` / `default value is 0.5` / `only the TopK setting`）
+
+- **★不开重排模型，TopK 与 Score Threshold 就是两个死参数**：原文——两个参数**"只在 Rerank 阶段生效"，因此要用它们必须先添加并启用 Rerank 模型**；默认 **TopK=3、Score Threshold=0.5**，且 TopK 会**按所选模型的上下文窗口自动调整**。→ 判据：**调参前先看这一层的开关**——在没开重排的检索上拧 TopK/阈值，改的是不生效的旋钮；"我调了没变化"多半不是缓存，是参数根本没接进链路。
+- **★索引方式决定可调的旋钮集：Economical 倒排只有 TopK，没有相似度阈值**：`Economical` 模式**只提供倒排索引一种检索**、**只支持 TopK**（10 关键词/chunk）；阈值属于向量相似度概念，在纯关键词检索里不存在。→ 判据：**配置项的数量本身是索引方式的指纹**——如果界面上找不到阈值，不是藏起来了，是这一层用不上。
+- **★混合检索的两端不是"更多"与"更少"，而是两种失配的解法**：权重 `semantic=1` 只走向量——**查询词不在文中也能靠距离命中，跨语言尤其有效**；`keyword=1` 只走全文——**按输入文本全匹配，适合已知确切术语、算力更省**；可自定义比例。且**权重法与重排模型是二选一的两条路**（选权重就不必配 rerank API）。→ 判据：**先判失配类型再调权重**——"用户换个说法就搜不到"加语义，"专有名词/编号搜不准"加关键词；两边都差才上重排模型。
+- **提升层**：工具（检索参数依赖关系）/ 工作流（失配类型选权重）。触发词：TopK 不生效、Score Threshold 只在 Rerank 阶段、默认 TopK 3、默认 0.5、不开重排白调、Economical 只有 TopK、倒排无阈值、semantic=1 跨语言、keyword=1 精确术语、权重与重排二选一。
+
+## r1019C · 会话隔离的默认值是"全挤一个会话"，而测试面板直接写记忆表（来源：Langflow 官方 `concepts-playground` 45,239B `a5ec97eb3410`，2026-12-01 r1019C 一手实拉，逐串命中 `The default session ID is the flow ID` / `Edits Langflow's internal messages table, which is the default chat memory storage`）
+
+- **★不给 session_id 就等于没有会话隔离：默认值就是 flow ID，一个 flow 的所有对话挤进同一个巨大会话**：原文——"The default session ID is the flow ID, which means that all chat messages for a flow are stored under the same session ID as one enormous chat session."；自定义 session_id 的用途：一个 flow 多个并发用户各自隔离、跨多次运行保留记忆、调试时认出自己的会话；生产别硬编码，用变量传。→ 判据：**"默认能跑"和"默认能多用户"是两回事**——上线前必须检查这个默认值，否则第二个用户会读到第一个人的上下文；这一条比"要不要加记忆"更早、更致命。
+- **★调试面板不是只读视图：在 Playground 里删/改消息，改的是内部 messages 表，也就是默认的聊天记忆存储**：原文——"Editing message logs edits Langflow's internal `messages` table, which is the default chat memory storage."；且"Modifying memories influences the behavior of the chatbot responses if you continue the chat session or if you preserve memories over multiple chat sessions."。→ 判据：**"清掉测试产生的脏消息"与"删掉线上记忆"是同一个动作**——调试前后要能分清哪张表、哪个 session；凡是"为了测试干净"去删消息，先确认它不是在删生产记忆。
+- **提升层**：模型（记忆默认值与作用域）/ 工作流（调试即写入的隔离纪律）。触发词：default session ID is the flow ID、one enormous chat session、custom session_id、messages table、default chat memory storage、Playground 改记忆、测试污染生产记忆。
+
+## r1021B · 用户行合并发生在"提交时、当前输入解析之后"（来源：openclaw 官方 `reference/transcript-hygiene.md` 23,578B `ced5a3271745`，2026-12-02 r1021B 一手实拉，逐串命中 `User-row merging happens at submission, after the current input is resolved` / `Bedrock Converse still merges all adjacent user rows`）
+
+- **★相邻用户行合并发生在提交时、且在当前输入解析之后；运行时上下文载体与运维更新保持独立，不并进用户输入，以保住各自的权限与缓存边界**：原文——"User-row merging happens at submission, after the current input is resolved. Runtime-context carriers and operator updates remain separate from user input, preserving their authority and cache boundaries."。→ 判据：**"合并用户消息"不是排版动作，是权限动作**——把系统注入的上下文并进用户话里，等于把两者的权威级别混成一个；要合只能合"同一权威来源"的行。
+- **★Bedrock Converse 为了满足严格交替要求，会把所有相邻用户行都合并（包括 `/btw` 请求）；在走合并的路由上，历史条数限制把相邻输入行按一个 turn 计**：原文——"Bedrock Converse still merges all adjacent user rows to satisfy its alternation requirement, including `/btw` requests. History limits count adjacent input rows as one turn on merging routes."。→ 判据：**同一个"轮数预算"在不同 provider 上含义不同**——合并路由上 5 条相邻输入只算 1 轮，按条数估算上下文占用会系统性低估。
+- **提升层**：模型（轮次语义的 provider 差异）/ 工作流（合并与权限边界）。触发词：user-row merging at submission、运行时载体不并入用户输入、authority 与 cache boundary、Bedrock Converse 强制交替、相邻输入行算一个 turn、/btw 也被合并。
+
+## r1029C · 检索设置的层级归属 · Weighted Score 的索引前提 · Top K 被模型改写 · 多模态三处丢图（来源：docs.dify.ai `nodes/knowledge-retrieval.md` 6,894B / `ad1f0c444fb6`，2026-12-02 r1029C 本轮 `.md` 实拉；逐串命中 `only when all added knowledge bases are indexed with High Quality mode` / `These apply only when the node searches two or more knowledge bases` / `With one, that knowledge base's own retrieval settings decide the order` / `automatically adjusted based on the model's maximum input capacity` / `retrieved images will be excluded from reranking and the final output` / `2 MB or smaller by default` / `ATTACHMENT_IMAGE_FILE_SIZE_LIMIT`）
+
+- **★检索设置分两层且只在多库时才归节点：单库听库自己的**：原文——节点级 Rerank Settings "apply only when the node searches two or more knowledge bases"，只挂一个库时"that knowledge base's own retrieval settings decide the order"。配套硬前提：`Weighted Score`（语义 vs 关键词权重）**只有当加入的全部知识库都是 High Quality 索引时才可用**，有任一库走 Economical 该选项就不给。→ 判据：**"调了没反应"先看调在哪一层**——单库场景改节点参数无效、要改库设置；多库场景改单个库的 rerank 也无效、要改节点；混档索引时别规划 Weighted Score，直接用 rerank 模型。
+- **★Top K 不是你能定的：选了 rerank 模型后按模型最大输入容量自动调整**：原文"this value will be automatically adjusted based on the model's maximum input capacity"。→ 判据：**"我设了 20 却只回来 8 条"不是 bug**，是模型一次吃不下；要稳定拿到 N 条要么换更大上下文的 rerank 模型，要么在节点后自己截断而不是指望模型前截断。
+- **★多模态检索有三处会静默丢图，缺一个开关就看不到图**：①**rerank 模型**——加入任一多模态库后必须选带 **Vision** 标记的多模态 rerank，否则"retrieved images will be excluded from reranking and the final output"；②**LLM 节点 Vision**——开了才自动读取检索结果里的图片，**不需要**把 `files` 显式接成视觉输入，不开则图被忽略；③**查询图默认 2 MB 上限**（`ATTACHMENT_IMAGE_FILE_SIZE_LIMIT` 可调），超限的查询图不参与检索。→ 判据：**"知识库明明有图，回答里没有图"按这三处顺序查**；检索结果变量是 `result`，图片在其中的 `files` 字段。
+
+**提升层**：工具（检索参数层级与前置条件）/ 工作流（多模态检索验收清单）/ 可复用 Skill（"参数归属层"判据）。触发词：node-level 还是 KB-level、单库用库设置、多库才 Rerank Settings、Weighted Score 需要 High Quality、Economical 索引、Top K 被自动调整、rerank 模型容量、多模态 rerank Vision、LLM Vision 自动带图、files 字段、查询图 2MB、ATTACHMENT_IMAGE_FILE_SIZE_LIMIT。
+
+## r1035C · 记忆落盘看"事件"不看"日历"：自动滚转发独立事件，过期在下一轮准入时才检查（来源：docs.openclaw.ai `automation/hooks/bundled-hooks.md` 8,755B / `27690f6ad518`，2026-12-02 r1035C 一手 `.md` 实拉；逐串命中 `on /new, /reset (including soft reset), or automatic daily/idle rollover` / `Automatic rollover emits session:auto-reset, not a synthetic command event` / `Expiry is checked when a subsequent turn is admitted; this is not a timer that writes memory at the daily boundary` / `A before notice without an after notice can indicate a skipped, failed, or interrupted compaction, not a stuck hook` / `Manual /compact does not supply this hook-message delivery callback`）
+
+- **★日/闲滚转只发 `session:auto-reset`，不会伪造一条 command 事件**：内置 `session-memory` 的写入触发面是 `/new`、`/reset`（含 soft reset）、自动日/闲滚转三种；**自动滚转走独立事件键**。→ 判据：**只订阅 `command:new`/`command:reset` 的记忆 hook 会漏掉"放着不管自然过期"这一路**——这正是最需要沉淀的那类会话；订阅面要覆盖 auto-reset。
+- **★过期是"下一轮准入时检查"，不是日界定时器**：官方原文明确 expiry 在后续回合被接纳时检查，**不是**在日界写记忆的 timer。→ 判据：**空闲会话不会在零点自动落盘**；"昨天聊的东西今天没了"先看有没有下一轮把它触发，而不是怀疑存储坏了。要准时落盘得另设定时任务，不能指望会话记忆。
+- **★压缩通知"有 before 没 after"是压缩被跳过/失败/中断，不是 hook 卡住**：`compaction-notifier` 的 before 与 after 走压缩调用方的 notice 回调，回调缺失就不保证可见。→ 判据：**把 before/after 配对当压缩健康信号**，缺 after 去查压缩本身，别去重启 hook。
+- **提升层**：工作流（记忆落盘时机）/ 工具（事件键语义）。触发词：session:auto-reset、日界不写盘、下一轮准入才检查、session-memory 三种触发、soft reset、before 无 after、压缩被跳过、notice 回调。
+
+## r1068C · 构思到拆票要一条不断裂的上下文窗口；实现每票新开；压缩只发生在阶段边界（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/ask-matt/SKILL.md 12,594B `1371f5ce005d`，2026-12-04 r1068C 一手 raw 实拉；逐串命中 `Keep steps 1–3 in one unbroken context window (don't compact or clear until after /to-tickets)` / `Each /implement then starts fresh, working from the ticket` / `Run /retro in the session it's looking back on, before you clear` / `the smart zone ... the window (~150k tokens on state-of-the-art models) within which the model still reasons sharply` / `If a session approaches it before /to-tickets, don't push on degraded; /compact at the nearest phase boundary`）
+
+- **★"想清楚"这一段（澄清→规格→拆票）必须一条窗口跑完，别在中途压缩或清空**：这三步互相引用同一份思考，压缩会把"为什么这样拆"的依据抹掉，后面每一步都要重新推导。**实现阶段则相反：每张票新开窗口、只带票本身**——票是自包含的，上一张的上下文是可丢弃的。→ 判据：**在错误的位置省上下文**（构思期压缩、实现期复用）会同时损失规格依据与实现专注。**提升层**：工作流（上下文分段）。
+- **★上下文有"清醒区"上限（约 150k tokens），逼近时在最近的阶段边界压缩一次，而不是硬撑到退化**：压缩点选在"一个阶段交付物已经落盘"的位置，压缩后才不会丢未落盘的推理。→ 判据：**"还能继续"不等于"还在清醒区"**——超过边界后继续跑，错误率上升但没有任何报警。**提升层**：工作流（预算与降级）。
+- **提升层**：工作流（会话分段）/ 可复用 Skill（阶段边界清单）。触发词：unbroken context window、don't compact until tickets、implement fresh per ticket、retro before clear、smart zone、150k、compact at phase boundary、阶段边界压缩。
+
+## r1083B · 工具结果修剪的经济学：双门控、清够量、保住调用参数（来源：docs.openclaw.ai `concepts/session-pruning` 265,635B / `36a805619634`，2026-12-04 r1083B 本轮重拉全文；逐串命中 `trigger` = `max(50000, floor(contextWindow * 0.3))` / `keep` = `The 3 most recent tool uses and their results` / `clear_at_least` = `max(12500, floor(contextWindow * 0.05))` / `clear_tool_inputs` = `false, preserving tool-call arguments` / `Below roughly 30% usage, pruning is skipped` / `at least 50,000 characters of prunable tool content remain` / `Clearing invalidates the prompt cache from the first cleared result` / `the clearing edit comes before the compaction edit` / `Failed requests do not refresh it`）
+
+- **★修剪要双门控：缓存 TTL 过期 + 上下文占用够高**：TTL 未到不剪（剪了就要重写缓存）；**占用低于约 30% 直接跳过、但 TTL 时钟继续走**，等到下次占用上来才动手；**软修阈值之上再要"可修剪工具内容仍 ≥50,000 字符"才升级到硬清**。→ 判据：**"每轮都剪一点"是最贵的做法**——省下的 token 抵不上被作废的前缀缓存；修剪是**事件**，不是例行公事。**提升层**：工作流（上下文瘦身时机）/ 可复用 Skill（双门控）。
+- **★一次要清够量：`clear_at_least` ≈ max(12,500 字符, 窗口的 5%)**：因为**清理会让"从第一条被清结果起"的整个 prompt cache 失效**——清得太少，新写缓存的成本大于省下的输入。→ 判据：**"能清就一直清"会越清越贵**；要么攒到够量再清，要么别清。**提升层**：工具（缓存成本模型）/ 工作流。
+- **★保住最近 3 个工具调用及其结果，且不清工具入参**：只清更早的结果；**`clear_tool_inputs: false`**——调用参数（当时查了什么、传了什么）必须留着，否则剩下一个"结果占位符"却不知道它对应哪个问题。→ 判据：**"结果没了、问题也没了"= 这条历史彻底不可用**；保留参数才能让占位符可解释。**提升层**：工作流（修剪边界）。
+- **★顺序是先清后压，且排除名单要跟随工具权限**：同一次请求里**清理编辑必须排在压缩编辑之前**（先削载荷再总结，反过来会把要清的内容先写进摘要）；**被 `tools.deny` 拒绝、或不在 `tools.allow` 内的工具，其历史不进清理范围**。→ 判据：**顺序错了等于白清**；排除名单不同步，会去清一些本来就不该出现在上下文里的东西。**提升层**：工具（请求编排）/ 可复用 Skill。
+- **★只有成功的模型请求才刷新 TTL 时钟**：失败请求不刷新——连续失败时不会误判"刚用过缓存"而提前修剪。→ 判据：**时钟要绑"有效使用"，不能绑"发出过请求"**。**提升层**：工具（缓存时钟语义）。
+
+触发词：session pruning、修剪双门控、cache-ttl、30% 跳过、clear_at_least、12500、5% 窗口、keep 3、clear_tool_inputs、先清后压、deny 名单、失败不刷新 TTL。
+
+## r1093A · 重产物下沉子上下文：主会话只收"指针 + 待决项"（来源：raw.githubusercontent.com/AlmogBaku/visual-plan/main/README.md 7,079B `8a97bd8caa26`，2026-12-05 r1093A 一手实拉；逐串命中 `The page builder writes, packs, and lints the page in its own context and returns only a path and the open decisions, so your main session stays clean.` / `the page builder reads and writes about 15k tokens ... and returns about 0.2k` / `The YAML, the HTML, and the lint rounds never enter your main session's context.`）
+
+- **★"生成—打包—lint 修错"整条循环放在子上下文里跑，返回值只有产物路径 + 待决项清单**：实测约 15k 进、0.2k 出；YAML 源、HTML 成品、每一轮 lint 报错都留在子上下文，主会话只拿到"文件在哪、还有哪几个决定等你选"。→ 判据：**别把中间形态当成果搬回主线**——回传 YAML 和报错清单，主上下文就被同一份内容重复计费。→ **提升层**：工具（委派契约）/ 工作流。触发词：子上下文、只回路径、lint 轮次不进主会话、15k 进 0.2k 出。
+- **★回传最小集要固定成三样：路径、待决项、未通过项**：路径让主会话能随时打开，待决项决定下一步问什么，未通过项说明还不能交付；三者之外的内容默认不回。→ 判据：**回传字段定了，子任务才可并行**——否则每次都得回读全文才知道进度。→ **提升层**：可复用 Skill（委派返回值契约）。触发词：回传三样、路径+待决+未通过、委派返回值。
+- **★没有子 agent 能力的运行时要在技能里写降级路径，而不是假装隔离**：明文声明"无子 agent 时在当前会话内联构建"，让读者知道此时上下文会涨、需要额外预算或提前压缩。→ 判据：**声明降级比隐藏降级安全**——不写，用户会按隔离的预算去用，然后在半程被截断。→ **提升层**：工作流（能力探测）。触发词：无子agent降级、内联构建、隔离声明、预算差异。
+
+## r1098B · 标准与状态必须分家（老化速度不同），常驻块只放指针并设硬上限，手改偏差只报告不覆盖（来源：raw.githubusercontent.com/lore-plugin 仓库 `andresanemic/lore-plugin` main/README.md 75,638B `770457bd2ca4`，2026-12-05 r1098B 一手 raw 实拉；逐串命中 `Lore is criteria (it persists); FASES.md is state (it advances)` / `They never mix` / `they age at different speeds` / `half the sentences expired and nothing says which half` / `hard ceiling of 25 lines` / `The block never reproduces a clue` / `stamped idempotently` / `a hand-edited divergence is reported, never overwritten`）
+
+- **★"长期标准"与"当前状态"分文件存放，理由是两者老化速度不同**：身份/原则/领域经验下个月仍成立，阶段/路线图下个月就过期；混写会让文档变成"一半句子已失效，却没人知道是哪一半"。→ 判据：**状态文件每次推进都改，标准文件按证据改**；状态永远不放进标准目录，标准也不抄进状态。→ **提升层**：工作流 / 可复用 Skill。触发词：标准与状态分家、老化速度、半份过期文档。
+- **★常驻注入块只放指针、设硬行数上限（如 25 行）、由工具幂等写入，且手改造成的偏差只报告不覆盖**：常驻块的职责是"指路 + 说清何时调用"，不是复述内容。→ 判据：**幂等 = 重复执行不产生漂移**；发现人改过的段落时，报告冲突让人裁决，比静默重写安全（重写会抹掉人补的关键上下文）。→ **提升层**：工具 / 工作流。触发词：常驻块只放指针、25 行上限、幂等盖章、只报告不覆盖。
+
+## r1099A · 分层阈值只给"资格"，六类护栏才决定"该不该动"（来源：raw.githubusercontent.com/zulpham/artifact-lorekeeper/main/README.md 17,867B `350695b17b8e`，2026-12-05 r1099A 一手 raw 实拉；逐串命中 `Hot`/`[0, 30 days)`/`[365 days, ∞)`/`Pins, trust state, relation brakes, policy settings, fixity status, and dry-run approval can block a transition regardless of age.`；r1091A 已占该仓"日志为真相/维护性读取/首哈希/未知事件"四点，本条只取新版新增的分层语义，增量 >40%）
+
+- **★年龄阈值只回答"可不可以考虑"，不回答"该不该做"**：四层按确切已过时长分档（Hot `[0,30d)` / Warm `[30,90d)` / Cold `[90,365d)` / Frozen `[365d,∞)`），但 `pins / trust state / relation brakes / policy settings / fixity status / dry-run approval` 六类护栏**可以无视年龄直接阻断迁移**。→ 判据：**把"到期"当触发器是最常见的误删来源**——阈值给的只是候选资格；真正执行前要逐项过护栏，任一为真就停在原层并写出被哪一条挡住。同理，上下文分层（热对话 / 温摘要 / 冷归档 / 冻结存档）也不能只按轮数或天数推进。→ **提升层**：模型（资格 vs 命令的区分）/ 工作流（分层迁移门）。触发词：年龄只给资格、六类护栏、到期不等于该动、分层迁移、pin 阻断。
+
+## r1105C · 长任务的状态只存一份 JSON，派生文件全部重生成；"实际为真"与"对方已知"分两本账（来源：raw.githubusercontent.com/zenstory-ai/oh-story-claudecode/main/README.md 24,820B `db85cc18f901`，2026-12-05 r1105C 一手 raw 实拉；逐串命中 `追踪数据统一记在 追踪/_tracking-state.json 里` / `自动生成状态卡、伏笔清单、角色状态与「作者真相 / 读者已知」双时间线` / `压缩上下文或换新会话后照样从文件接着写` / `全部由 state 重生成，0 警告、0 漂移` / `防止角色未卜先知或提前漏出伏笔`）
+
+- **★长任务只维护一个状态源（state.json），状态卡/清单/时间线等派生文件全部由它重生成，禁止手改派生文件；每次提交后跑一次"重生成对账"，要求 0 漂移**：→ 判据：**手改派生文件 = 制造第二份真相**——改了一处忘了另一处，压缩或换会话后就按错的那份继续；单一状态源让"当前是什么"只有一个答案，派生文件随时可丢弃重建。与 §压缩靠显式状态文件 的分工：那条说"要有状态文件"，本条说**只能有一个源，其余都是投影**。→ **提升层**：工作流（状态对账）/ 可复用 Skill（state schema）。触发词：单一状态源、派生重生成、0 漂移、禁止手改派生、换会话接着写。
+- **★"实际为真"与"对方已知"要分两本账：内部事实、推断、计划记一本；已经对用户/读者说过的记另一本；压缩后两本账不得合并**：→ 判据：**合并两本账会同时犯两种错**——把内部推断当"对方已知"去引用（未卜先知），或把还没披露的计划提前说出来（剧透/漏底）；分账后，"能不能说"变成一个可查的表，而不是靠记性。与 §状态恢复 的分工：那条管"恢复出什么"，本条管**恢复出来的信息按谁知道分层**。→ **提升层**：模型（信息不对称建模）/ 可复用 Skill（双账模板）。触发词：作者真相、读者已知、双时间线、未卜先知、提前漏底、信息不对称。
+
+## r1123C · 事件型输出的折叠：折过程、留终态与未完成分片（来源：A2A《Specification》`a2a-protocol.org/latest/specification/` + AG-UI《Overview》`docs.ag-ui.com`，2026-12-06 r1123C 一手实拉；逐串命中 `exactly one of the following` / `append` / `lastChunk`）
+
+- **★别按文本块折，按事件类型折**：流式输出里 `statusUpdate`（进度、心跳、中间态）可以折叠成"已完成 N 步"一行；但**终态快照**（COMPLETED/FAILED/CANCELED/REJECTED）、**中断态**（INPUT_REQUIRED/AUTH_REQUIRED）与**未收完的 artifact 分片**必须原样保留——它们是"任务到底成没成、产物全不全"的唯一判据。
+- **判据**：折叠前先给每条事件打标 `过程 / 终态 / 中断 / 产物分片`；只允许压"过程"。压缩产物若说不出"最后一帧是什么状态、哪个 artifact 还缺片"，就是压坏了。
+- **与 r1105C 分工**：那条管"状态只存一份 JSON、派生可重生成"；本条管"流式事件在折叠时哪一类不能进摘要"。
+- **提升层**：工具（输出契约）+ 工作流（长任务交接）。
+
+## 学习轮条目（r541A 起）指针
+
+r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末尾「下沉区」（2026-12-02 无损下沉，原文零删减）。上方「学习轮条目索引」「学习轮沉淀区」两节保留作检索入口。
+
+## 下沉批次 2（官方评估驱动开发六步 + eval 三覆盖规格（来源：Anthropic con … 插件生态与集成管理：Dify 六类型+发布三通道 + Activepieces ，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 5（记忆因果链与演化链（r582B） … 四层记忆架构与 working memory 主动管理（r590B），共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 7（Memory 文件模式与记忆库（r594C） … 推理深度路由与任务分类：按 effort 匹配路由而非模型大小 / knee 平，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 9（IPI 检测新技术：潜伏空间过聚焦签名 / 消融归因选择性净化 / 计划一致性验 … 技能命名硬规范 + Skilldex 质量评分 + 分组目录树（r608A，来源，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 11（窗口与分层上下文策略：上限摘要 + 语义检索替代时间倒灌（r612C，来源：AI … 子 Agent 会话级状态与流式反馈：own session + 响应流回父级 ，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 15（RAG 评估签核清单与回归集（来源：StackPractices checkli … 检索结果写文件路径委托：不把全文塞进 context（来源：LangChain ，共 40 节，KB-only）（全文见 references/knowledge-base.md）））
+
+## 下沉批次 16（MCP server 命令 allowlist 与 harness 强制权限：配 … r733A · 压缩的三条边界：磁盘不等于窗口 · 工具已结算才允许续跑 · 摘，共 40 节，KB-only）（全文见 references/knowledge-base.md）
+
+## 下沉批次 17（r734A · 修剪与时序的五条增量：清除先于压缩 · TTL 只挡新轮不挡重放 … 评估回灌要连通过项一起看，别只修失败（来源：agentskills.io·`sk，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 18（引用别用 `@` 强制预加载，用技能名 + 必需标记（来源：GitHub obr … r1051A · 技能引导语会在压缩后消失：压缩后必须重注入，宿主没有该钩子就只，共 40 节，KB-only）（全文见 references/knowledge-base.md））
+
+## 下沉批次 19（r1053B · 用"项目术语表"把长描述压成一个词：省的是每次会话的思考 to … r1108A · 驾驭假设会过期：context reset 在旧模型上是必需品，共 13 节，KB-only）（全文见 references/knowledge-base.md）
+
+## r1131A · 压缩触发 = min(预留后预算, 窗口85%)：500k+20k 预留落在 425k；每轮最多让一次（来源：docs.openclaw.ai `concepts/compaction` 与 `reference/session-management-compaction/compaction` 2026-12-06 r1131A 实拉；逐串命中 `85% of the context window` / `425,000` / `keepRecentTokens` / `20,000` / `at most one such deferral per turn`）（全文见 references/knowledge-base.md）
+
+## r1132B · 把预算表交给模型：回显 context/tokens(cached)/cost/elapsed，让模型自己决定裁什么（来源：microsoft/FreeHand 官方 README，2026-12-06 实拉；逐串命中 `sees its own meter` / `the cached share` / `manages its own context at runtime`）（全文见 references/knowledge-base.md）
+
+## r1133B · 上下文三分：模型态瞬时 / 工具态持久 / 生命周期态持久，对应 runtime/state/store 三源（来源：LangChain《Context engineering in agents》2026-12-06 实拉；逐串命中 `Model Context` / `Tool Context` / `Life-cycle Context` / `Cross-conversation`）（全文见 references/knowledge-base.md）
+
+## r1134A · auto memory 四类与只存推不出的（来源：Claude Code《How Claude remembers your project》，2026-12-06 实拉）（全文见 references/knowledge-base.md）
+
+## r1141A · 检查点三件事：rewind 后须再发一轮才落盘（否则消息回弹）· summarize 不动文件不删原文 · 快照只留最近 100 个且每文件首份永留、约 30 天清理（来源：Claude Code《Checkpointing》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1141C · resume 恢复清单：对话/模型/权限模式/active goal/会话级定时任务会回，后台 Bash 与 monitor 任务不回；旧权限档会一起恢复（来源：Claude Code《Sessions》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1142A · 子代理 description 有 15,000 token 聚合预算，超了启动告警；细节要移进该子代理的 system prompt（只在运行时加载）（来源：Claude Code《Subagents》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1142B · 跨 agent 交接可以直接搬 memory.steps；超长工具调用改为逐步运行、每步之间改记忆（来源：smolagents《Manage your agent's memory》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1142C · 缓存未命中二分：自己压出来的重建不算 miss，`/compact` 本身是一次大请求（来源：Claude Code《Manage costs effectively》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1143A · 压缩有方向：`Summarize from here` 保前压后 / `Summarize up to here` 保后压前；摘要是视图不是删除，重点可指定（来源：Claude Code《Checkpointing》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1145A · 指令文件"只加载开头"有两级上限：按需文件按窗口给 40,000 / 200,000 / 150,000 字符，根 `CLAUDE.md` 超 4 MiB **整份不加载**；诊断"指令没生效"先查这三条（来源：Claude Code《How Claude remembers your project》2026-12-07 实拉；逐串命中 `40,000 characters` / `200,000 characters` / `skips a file over 4 MiB`）（全文见 references/knowledge-base.md）
+
+## r1145B · 技能目录的常驻成本可算：约 97 字符/技能（≈24 token）再叠字段长；超预算按"先保 name+location、再压描述、最后省描述"三级降级（来源：OpenClaw《Skills》`docs.openclaw.ai/tools/skills` 2026-12-07 实拉；逐串命中 `~97 characters + your name, description, and location field lengths` / `97 chars ≈ 24 tokens per skill` / `first preserves as many skill identities (name and location)` / `descriptions are omitted`）（全文见 references/knowledge-base.md）
+
+## r1145C · 子代理的成本与窗口归属：fork 共享父缓存、非 fork 独立缓存，窗口随其自身模型而非父窗口；后台子代理工具面被静默裁剪（来源：Claude Code《Create custom subagents》`code.claude.com/docs/en/sub-agents` 2026-12-07 实拉；逐串命中 `reuses the parent's prompt cache` / `Separate cache` / `sized by its own model, not the parent's` / `The removal reports no error unless it leaves the tools list resolving to nothing`）（全文见 references/knowledge-base.md）
+
+## r1147A · 上下文资源带 audience / priority / lastModified 三注解：先按受众过滤、再按 priority 截断预算、lastModified 只在同优先级内做新者优先（来源：MCP《Resources》实拉）（全文见 references/knowledge-base.md）
+
+## r1147B · 压缩预算按角色配额分（最新原文 1/2、用户话 1/4、最旧 1/10）+ 工具结果截断留头尾（结果码在尾部）+ 工具调用与结果必须成对保留（来源：OpenClaw《Compaction》实拉）（全文见 references/knowledge-base.md）
+
+## r1147C · 在跑的回合读一致前缀：新排队消息不失效，只有重写/压缩/删除/切分支才失效；压缩前先确认没有在跑的回合依赖旧读（来源：OpenClaw《Command queue》实拉）（全文见 references/knowledge-base.md）
+
+## r1148C · 常驻职责写进 AGENTS.md 默认注入，调度器只"引用"不"复制"：cron/automation 提示写 `Execute X per standing orders`，复制一份就变成两处漂移；每条常设指令必须自带 scope / triggers / escalation 三段（来源：OpenClaw《Standing orders》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1148C · 索引模式是方向不对称的决定：HQ 建后不能回退 Economical，Economical 可随时升 HQ ⇒ 需求不确定先 Economical（每 chunk 10 个关键词、零 embedding token、仅倒排），召回不达标再升级；不许"先建贵的以后再说"（来源：Dify《Setting indexing methods》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1150A · 压缩后技能按"最近一次、每技能前 5,000 token、合计 25,000"重挂载：调用越多的会话，越早的技能会被整份丢掉（来源：Claude Code《Extend Claude with skills·Skill content lifecycle》`code.claude.com/docs/en/skills.md`，2026-12-07 r1150A 一手实拉；逐串命中 `its rendered SKILL.md content enters the conversation as a single message and stays there across later turns` / `Claude Code does not re-read the skill file on later turns` / `adds a short note that the skill is already loaded rather than a second copy` / `re-attaches the most recent invocation of each skill after the summary, keeping the first 5,000 tokens of each` / `Re-attached skills share a combined budget of 25,000 tokens` / `fills this budget starting from the most recently invoked skill, so older skills can be dropped entirely after compaction`）（全文见 references/knowledge-base.md）
+
+- **★技能的正文是"一次性注入、跨轮常驻"的常驻成本**：渲染后的 `SKILL.md` 以单条消息进入对话并留在后续轮次，宿主**不会在后续轮次重读文件**——所以"这条规则以后一直生效"必须写在正文里当常驻指令，而不是写成"第一步读一下文件"。
+- **★重复调用不重复计费，变了的才整份再灌**：渲染内容与上下文里已有副本完全一致时只加一句"已加载"；参数变了或动态上下文命令输出了新内容，则**整份再追加一次**。
+- **★压缩后不是全丢，而是按预算重挂**：自动压缩后，每个技能重挂**最近一次调用**的版本，每个保留**前 5,000 token**，全体共享 **25,000 token** 预算，且**从最近调用的开始填**——技能调得多的长会话，早期技能可能被整份丢掉。
+- **判据**：① 硬规则、判据、禁用清单放在技能正文**前 5,000 token**（后面的部分在压缩后大概率不在了）；② 长任务在阶段边界**重新显式调用**关键技能，别假设它还在上下文里；③ 一次会话里别堆十几个技能——它们互相挤占同一个 25,000 预算。
+- **提升层**：工作流（长任务技能保鲜）/ 模型（上下文预算）。
+
+## r1150B · 压缩检查点是"原地更新的活文档"：6,000 token 预算、自己的话逐字留、完成项进 Done 超限先删最旧、最近 20,000 token 不摘要（来源：OpenClaw《Compaction》`docs.openclaw.ai/concepts/compaction`，2026-12-07 r1150B 一手实拉 38,254 字符；逐串命中 `The request states a budget of 6,000 tokens for the checkpoint` / `A reply more than half again over that budget is sent back for a rewrite` / `the previous checkpoint is updated in place` / `unchanged items are kept word for word, finished items move to Done, new items are added` / `the oldest Done items are removed first` / `Your own messages are kept word for word` / `cites messages by number instead of paraphrasing them` / `at least keepRecentTokens worth (20,000 tokens by default)` / `Tool calls stay together with their results`）（全文见 references/knowledge-base.md）
+
+- **★检查点是状态文档，不是每次重写的新摘要**：会话再次压缩时**原地更新上一份**——未变条目逐字保留、完成项移入 Done、新条目追加；超预算时**先删最旧的 Done 项**。⇒ 判据：压缩要维护"未变/完成/新增"三段，而不是每轮重新概括一遍；重写会丢掉上次已核准的措辞，还会让同一事实在两次摘要里说法不同。
+- **★用户原话逐字保留，其余靠"编号引用 + 原文附在引用行后"**：checkpoint 按消息编号引用而不是转述，每条引用行后面贴该消息原文；压缩段里用户发的其他消息全部进 `Recent messages (verbatim)`，最新在前。⇒ 判据：**结论可以概括，承诺与约束不能**——"用户说要 X"必须能回到原句。
+- **★单条超长消息只留开头 + 指针**：超过约 2,000 token 的单条（如整篇粘贴的文档）保留开头并指向会话历史里的全文，"一次粘贴不能再次撑满压缩后的上下文"。
+- **★最近段整段不摘要**：至少 `keepRecentTokens`（默认 20,000）原样留在 checkpoint 之后，且**工具调用与结果必须成对保留**（拆开就只剩"调了什么"没有"返回什么"）。
+- **★预算与退回是硬数**：checkpoint 预算 6,000 token；回复超过预算 1.5 倍即打回重写。⇒ 写摘要前先分配：状态/约束/标识符/未验证各占多少，超了先删 Done 而不是压缩关键标识符。
+- **提升层**：工作流（长任务状态交接）/ 模型（摘要预算）。
+
+## r1150B-2 · 摘要必须自带"怎么取回原文"的导航，且失败阶梯的终点是"宁可不写"（来源：同上《Recovering older detail / When the checkpoint fails》2026-12-07 实拉；逐串命中 `the checkpoint ends with a note telling it how to recover exact details from the saved conversation` / `search the current session with sessions_search, then read around the hit with sessions_history, including tool output` / `The agent is told not to guess` / `OpenClaw asks for the checkpoint once more, stating what was wrong` / `nothing is written: the history stays as it was` / `the turn ends with an error that suggests /new or a model with a larger context window`）（全文见 references/knowledge-base.md）
+
+- **★压缩产物要带取回路径**：checkpoint 末尾附一段说明，告诉 agent 如何从保存的会话里取回精确细节——先 `sessions_search` 搜当前会话，再用 `sessions_history` 读命中点前后（**含工具输出**），并明确要求"**不要猜**"。⇒ 判据：摘要的职责不是"装下所有细节"，而是"知道细节在哪、怎么去取"；没有取回指令的摘要，模型只能编。
+- **★失败阶梯：一次重写 → 换"全量历史"再摘一次（最旧工具结果缩成占位符）→ 再失败就什么都不写**：缺标题、引用不存在的消息、远超预算 → 打回一次并说明错在哪；请求失败/回复为空/被截断/拒绝，或第二次仍缺标题 → 另起一个带全量历史的摘要请求（同样给一次重写）；**这一层也失败就完全不落盘**，历史保持原样——还装得下就继续跑，装不下才报错并建议 `/new` 或更大窗口的模型。
+- **★降级要三处可见而不是只在日志里**（与 r762C `qualityDegraded` 接缝）：聊天里直接出警告（**即使用户关了压缩提示也出现**）、`/compact` 回执带同样警告、`/status` 持续显示 `degraded history` 直到新会话。
+- **判据**：① 压缩失败时**不要写半份摘要**——半份摘要比不摘要更危险，它会让模型以为"看到的旧信息是全部"；② 摘要末尾必须写清取回工具与"不许猜"；③ 降级提示要出现在用户与 agent 都会看到的位置。
+- **提升层**：工作流（可恢复压缩）/ 工具（检索回原文）。
+
+## r1151C · 压缩前钩子能"写摘要指令"也能"拦压缩"，但拦自动压缩有两种后果；压缩后钩子只读不能再改（来源：Claude Code《Hooks reference · PreCompact / PostCompact》`code.claude.com/docs/en/hooks.md` 2026-12-07 r1151C 一手实拉 277,949 字符；逐串命中 `Claude Code uses its stdout as instructions for the compaction summary` / `Keep that stdout under 10,000 characters per hook` / `Exit with code 2 to block compaction` / `If compaction was triggered proactively before the context limit, Claude Code skips it and the conversation continues uncompacted` / `If compaction was triggered to recover from a context-limit error already returned by the API, the underlying error surfaces and the current request fails` / `Claude Code discards a PreCompact hook's systemMessage and continue fields` / `PostCompact hooks have no decision control` / `compact_summary`）（全文见 references/knowledge-base.md）
+
+- **★PreCompact 的 stdout 不是日志，是摘要指令**：exit 0 且不拦时，钩子输出会被当作**压缩摘要的指令**使用，每钩上限 10,000 字符，超出截断并留标记。⇒ 落法：把"必须保留什么"（结论、文件路径、未完成项、红线）写成一段稳定文本从这里注入，比事后抱怨摘要丢东西有效得多。
+- **★拦压缩的后果取决于"为什么压"**：拦截在**主动提前压缩**时只是跳过、对话继续未压缩；但若是**已收到上下文超限错误后的补救压缩**，拦截会让底层错误直接冒出来、当前请求失败。⇒ 判据：只有"不想现在压"才拦；"已经爆窗了"绝不能拦——那是唯一还能救回请求的路径。
+- **★两个字段会被静默丢弃**：`systemMessage` 与 `continue` 在 Pre/PostCompact 里都无效；PostCompact 没有任何决策权，只拿 `compact_summary` 供记录/外同步。⇒ 落法：想在压缩后"钉回红线"不能靠这两个字段，得在 PostCompact 里写外部状态或在下一轮显式重注入。
+- 提升层：工作流（压缩治理）/ 工具（钩子契约）。
+
+## r1151C-2 · 指令文件有加载审计口：`load_reason` 能区分首次会话、嵌套遍历、路径规则命中、被 include 与压缩后重载，且该钩子不可拦（来源：同上《InstructionsLoaded》；逐串命中 `Fires when a CLAUDE.md or .claude/rules/*.md file is loaded into context` / `again later when files are lazily loaded` / `The matcher runs against load_reason` / `session_start` / `nested_traversal` / `path_glob_match` / `include` / `The "compact" value fires when instruction files are re-loaded after a compaction event` / `The hook doesn't support blocking or decision control` / `It runs asynchronously for observability purposes` / `doesn't fire when Claude reads AGENTS.md directly`）（全文见 references/knowledge-base.md）
+
+- **★"规则为什么会在这轮出现"可以查**：该钩子给出 `file_path` / `memory_type`（User/Project/Local/Managed）/ `load_reason` / `globs` / `trigger_file_path` / `parent_file_path`；match 的是 `load_reason`。⇒ 判据：规则突然生效或没生效，先看加载原因——`nested_traversal`（进了子目录）与 `path_glob_match`（路径规则命中）是两种完全不同的触发，改法也不同。
+- **★压缩后会重新加载指令文件**：`load_reason: "compact"` 明确表示压缩事件后重载。⇒ 落法：压缩后"规则还在不在"不用猜，用这个事件核对；它也解释了为什么压缩后某些硬约束会"又出现了"。
+- **★只读，且 AGENTS.md 直读不触发**：不能拦、不能改，JSON 输出被丢弃，异步执行；直接读 `AGENTS.md` 不触发，但 `CLAUDE.md` 通过 `@import` 引入它（`load_reason=include`）或符号链接到它时会触发。⇒ 判据：拿它做审计/合规留痕，不要拿它当门禁。
+- 提升层：工具（可观测）/ 工作流（规则治理）。
+
+## r1152A · 自动记忆是"有预算的上下文"而不是配置：只注入 MEMORY.md 前 200 行或 25KB，且子代理各有独立记忆（来源：Claude Code《Memory》`code.claude.com/docs/en/memory.md` 2026-12-07 r1152A 实拉；逐串命中 `up to the first 200 lines or 25KB of MEMORY.md` / `Claude treats CLAUDE.md files and auto memory as context. They aren't enforced configuration` / `To block an action regardless of what Claude decides, use a PreToolUse hook instead` / `Subagents can also maintain their own auto memory`）
+
+- **★注入有上限，写多等于没写**：自动记忆只加载 `MEMORY.md` 的**前 200 行或 25KB（先到为准）**。⇒ 判据：新事实要往前放；靠"追加到末尾"的记录在超预算后根本进不了上下文。
+- **★记忆不是强制配置**：官方明确"CLAUDE.md 与自动记忆都是上下文、不是强制配置"，要**无条件拦截某动作只能用 `PreToolUse` 钩子**。⇒ 落法：把"禁止/必须"写成钩子，把"偏好/背景"写成记忆，两者别混。
+- **★子代理有各自的自动记忆**：子代理可维护自己的 auto memory，与主会话不共享。⇒ 判据：跨子代理要复用的事实必须写回共享文件，不能指望子代理"记得"。
+- 提升层：工作流（记忆分层）/ 模型（上下文注入）。
+
+## r1152C · 双保留期是"取更晚"而不是取更早：桌面端 7 天 + 主清理 30 天，实际仍留 30 天（来源：Claude Code《Settings reference》`code.claude.com/docs/en/settings-reference.md` 2026-12-07 r1152C 实拉 474,681 字节；逐串命中 `cleanupPeriodDays` / `with cleanupPeriodDays at its default of 30, a value of 7 still keeps them 30 days` / `deletes each transcript once it's older than both this limit and cleanupPeriodDays`）
+
+- **★两个保留期是 AND 关系**：转录要"同时超过两个上限"才删——桌面端设 7 天、主清理默认 30 天，结果仍是 30 天。⇒ 判据：想缩短保留，**必须两个阈值一起改**；只改一个等于没改。
+- **★默认值是隐性下限**：主清理默认 30 天，任何更短的单项设置都会被它兜住。⇒ 落法：定保留策略先读默认值，再定专项值。
+- **★清理是"按会话最后一次保存"起算**：不是按创建时间。⇒ 判据：活跃会话不会因为"开得早"被清掉。
+- 提升层：工作流（数据保留治理）/ 工具。
+
+## r1153A · 压缩后技能重建是双层预算：每技能留前 5,000 tokens、合计 25,000，从最近调用倒序填充，旧技能可能整条丢弃（来源：Claude Code《Extend Claude with skills · Skill content lifecycle》`code.claude.com/docs/en/skills.md` 2026-12-07 r1153A 实拉 112,188 字节；逐串命中 `keeping the first 5,000 tokens of each` / `Re-attached skills share a combined budget of 25,000 tokens` / `starting from the most recently invoked skill` / `older skills can be dropped entirely`）
+
+**做法**：压缩后不要把「技能已加载」当永久事实。恢复顺序 = 最近调用优先，预算按两层算：单技能 ≤5,000 tokens，全体 ≤25,000 tokens；一次会话里技能调得越多，越早调用的越可能被整条丢掉。
+
+**落地判据**：同一会话里先调 A、再调 B、再调 C，压缩后只保证 C 与 B 完整，A 可能只剩空壳——需要 A 的约束持续生效时，写进项目指令文件或 `PreToolUse` 钩子，不依赖技能内容常驻。
+
+**提升层**：工作流（压缩恢复顺序设计）+ 工具（预算参数 5000/25000）。
+
+## r1153B · 压缩请求必须带「为什么压」和「压到哪里」：reason 五种、target 两种，manual 强制压到阈值（来源：OpenClaw《Context engine · Compaction requests》`docs.openclaw.ai/concepts/context-engine.md` 2026-12-07 r1153B 实拉 36,489 字节；逐串命中 `manual`, `preflight`, `overflow`, `budget`, or `timeout` / `threshold` converges on the engine's compaction threshold; `budget` (default) only needs to fit the token budget / an operator ran `/compact` / `force: true` / `compactionTarget: "threshold"`）
+
+**做法**：压缩前先分类触发原因——手动、提交前腾位、provider 溢出、预算越线、超时兜底；再选目标：`threshold` 压到本引擎的常规阈值，`budget` 只压到刚好不超预算。手动压缩要额外 `force`，否则低于阈值时不会动。
+
+**落地判据**：把「压到安全线」和「压到够用」分开，能省掉大量无谓压缩——溢出后的恢复只求装下，日常预算越线才逐步逼近阈值；两者混用会导致每次都压到最深，丢掉本可保留的近期上下文。
+
+**提升层**：工作流（压缩触发分级）+ 工具（目标参数）。
+
+## r1153C · 过滤要前移到钩子：日志/测试输出在进上下文前裁剪，MCP 优先换成 CLI（来源：Claude Code《Manage costs effectively · Offload processing to hooks and skills / Reduce MCP server overhead》`code.claude.com/docs/en/costs.md` 2026-12-07 r1153C 实拉 47,389 字节；逐串命中 `a hook can grep for ERROR and return only matching lines, reducing context from tens of thousands of tokens to hundreds` / `keeps only the last 100 lines` / `MCP tool definitions are deferred by default` / `Prefer CLI tools when available`）
+
+**做法**：不要「先全量读进来再让模型筛」。在工具返回前就裁：测试输出只留尾部固定行数（示例是 100 行），日志只留匹配 `ERROR` 的行；规则写在 `PreToolUse` 钩子里，对所有同类命令统一生效，而不是靠每次提示词叮嘱。
+
+**落地判据**：同类长输出出现两次以上，就该写钩子而不是手动截断。工具选型同样按上下文成本排序：能 CLI（`gh`/`aws`/`gcloud`）就不挂 MCP，因为 CLI 不产生逐工具定义开销；MCP 工具定义默认延迟加载，只进名字与服务说明。
+
+**提升层**：工具（钩子前置过滤）+ 工作流（工具选型的成本口径）。
+
+## r1177C-2 · 压缩契约（2026-12 版）：85% 双阈值、四类触发、九段检查点与 6,000 token 预算（来源：docs.openclaw.ai `concepts/compaction` 57,842B，2026-12-08 r1177C 本轮实拉；逐串命中 `the smaller of 85% of the window and the window minus the output reserve` / `At most one compaction runs per turn` / `The request states a budget of 6,000 tokens` / `Your own messages are kept word for word` / `keepRecentTokens` / `Manual --max-lines trimming` / `rebuilds retained search indexes before reporting success` / `permanently deleted without an archive`）
+- **★触发阈值以 2026-12 版为准：`min(窗口 85%, 窗口 − 输出预留)`，不再是 75%**。每次模型请求前估算占用，达到阈值就先压缩；检查发生在请求边界（包括已完成的工具轮之间），会**等运行中的工具结束**，且**每个 turn 最多压一次**。1,000,000 token 窗口对应 **850,000** 开始，剩余空间留给新工具结果和摘要请求本身。→ 判据：**旧记录 r855C 的 75% 是 2026-11 版数值，按新版更新为 85%**；不要把两个数当成互相矛盾，也不要把 85% 当成"等满了再压"。
+- **★四类触发要分清**：① 请求前达到上述阈值；② 手动 `/compact`，命令后的 focus 文本**最多 800 字符**，用于引导检查点；③ provider 以"请求过大"拒绝时，**压缩一次、重试一次**，第二次仍被拒就报错，不再第三次；④ 空闲缓存过期后的首个请求（opt-in `agents.defaults.compaction.idle: true`，默认关）：会话至少 **150,000 token** 且空闲时，在 prompt cache 还热着写检查点；回来时缓存已过期就先应用该检查点，缓存仍热则不压；这条**跳过 memory flush**。关掉 `compaction.enabled` 只停"请求前自动压缩"和 idle，`/compact` 与 overflow 恢复仍在。→ 判据：**"压缩没触发"要逐条对四类触发**，不要只查阈值。
+- **★检查点固定九段、顺序固定、空段写 `(none)`、一段都不能少**：`Goal`（会话目标）/ `Pending asks`（每个尚未答完的请求，逐条引用消息）/ `In progress`（压缩时在做什么）/ `Next`（下一步）/ `Done`（已完成）/ `Decisions`（做过的选择）/ `Constraints`（对话里说过的每条规则、偏好、限制，带来源）/ `Exact identifiers`（路径、命令、URL、ID、名称、数字、错误串，逐字符照抄）/ `Unverified`（没人核过的断言、猜测、结果）。后续消息完成/修改/取消某事时，**只记最新状态**。→ 判据：**检查点不是自由摘要**；缺 `Pending asks` 会漏活，缺 `Exact identifiers` 会丢可执行信息，缺 `Unverified` 会把猜测洗成事实。
+- **★预算 6,000 token，超 1.5 倍打回重写；旧检查点是原地更新不是重生成**：请求里声明 6,000 token 预算，回复超出预算一半以上会被退回重写。已有检查点时**原地更新**：没变的条目逐字保留，完成的移到 `Done`，新增的追加；超出预算时**先删最老的 `Done` 条目**。→ 判据：**压缩要"保旧增新"而不是每轮重写一遍**；重写会丢措辞与来源，删条目也只能从最老的完成项开始。
+- **★用户原话逐字保留，最近一段完全不摘要**：检查点引用消息时**按消息编号引用**，并在引用行后放**该消息的精确原文**；压缩部分里用户发过的**每一条其他消息**按 `Recent messages (verbatim)` 倒序保留。单条超过约 **2,000 token** 的长消息（如粘贴的文档）只保留开头 + 指向会话历史全文的指针，避免一次粘贴再次撑满上下文。最近对话**不摘要**，至少保留 `keepRecentTokens`（默认 **20,000** token）；工具调用与结果**成对保留**。→ 判据：**"用户说过的约束"不能靠模型转述**；长粘贴要留指针，不要整段回灌。
+- **★失败是三级阶梯，最后一级"什么都不写"**：① 缺标题、引用了不存在的消息、或远超预算 → **再要一次**，并说明哪里错；② 原请求太大或产不出可用检查点 → 另发一次摘要请求，图片换成文字占位，为装下先**缩短最老的 tool results**，不够再省略更老的消息，这次也只有**一次**重写机会；③ 仍失败 → **不写任何检查点**，历史保持原样；请求前若还装得下就继续，装不下就以错误结束并建议 `/new` 或更大窗口模型，`/compact` 直接报失败。→ 判据：**"压缩失败"不能写一个坏摘要进去**；保留原历史比"看起来压过"正确。
+- **★降级检查点 `qualityDegraded` 有三类触发，警告强制可见**：重写后的检查点结构齐全但引用了未知消息；摘要请求为装下而省略了更老消息；或更老历史已在活动上下文之外且没有更早检查点覆盖。出现时聊天里给警告（**即使 `notifyUser: false` 也显示**），`/compact` 与 `openclaw sessions compact` 的回复带同一警告，`/status` 显示 `degraded history` 直到新会话。→ 判据：**降级不是删除 transcript**，但老细节、精确标识符、待答请求可能已离开模型上下文；重要内容要重新发或让 agent 回查。
+- **★压缩、pruning、`--max-lines` 是三件不同的事**：压缩把老历史换成一个检查点，**存进 session transcript**，作用于整个会话；pruning 只裁旧 tool results，**只在内存、按请求生效、不保存**；手动 `--max-lines` 是**磁盘级裁剪**：报告成功前会**重建保留的搜索索引**，被移除的 transcript 文本**永久删除、没有备份归档**。→ 判据：**要可逆、要语义保留用压缩；只想省即时上下文用 pruning；`--max-lines` 删前必须先导出/备份**，绝不能把它当 pruning 用。
+- **★默认配置要按"可观测 + 可恢复"读**：`enabled: true`、`keepRecentTokens: 20000`、`timeoutSeconds: 180`（流式输出会重置计时，整个压缩最多十个窗口）、`postIndexSync: "async"`、`notifyUser: false`、`maxActiveTranscriptBytes` 未设、`memoryFlush.enabled: true`、`memoryFlush.softThresholdTokens: 4000`、`forceFlushTranscriptBytes: "2mb"`。→ 判据：**默认静默不等于没有降级**；要把 `notifyUser` 打开才能看到开始/完成，但降级警告不受它控制。
+- **与 r855C 的边界**：r855C 已落地质门三查、截断摘要拒收、溢出 provider 清单、取消/超时语义、字节上限 quarter-cap，本条不重复；新增的是**85% 双阈值、四类触发、九段检查点、6,000 预算、用户原话逐字保留、20k 最近窗口、三级失败阶梯、pruning 与 `--max-lines` 的不可逆分界**。
+- **提升层**：模型（检查点的九段结构与逐字证据）/ 工作流（四类触发、三级失败阶梯、降级可见性、压缩/裁剪分界）/ 工具（`compaction.idle`、`keepRecentTokens`、`--max-lines` 的索引重建与永久删除）/ 可复用 Skill（"压缩失败不写坏摘要""删前先备份""旧检查点原地更新"）。触发词：85% 双阈值、850,000、compaction.idle、Pending asks、Exact identifiers、6,000 token、keepRecentTokens、qualityDegraded、--max-lines、rebuild search indexes。
+
+## r1178A-1 · 多模态检索的三种模式与模型配对矩阵（来源：docs.dify.ai `cloud/use-dify/knowledge-base/multimodal-retrieval.md` 2,604B，2026-12-08 r1178A 本轮实拉；逐串命中 `Text-to-image search` / `Image-to-image search` / `Image-to-text search` / `vision-capable embedding` / `vision-capable reasoning` / `re-indexes every document` / `Office files: no`）
+
+- **★先分清三种搜索，再选模型**：**文搜图**（文字问题找相关图片）与**图搜图**（拿一张图找相似图）都靠 **vision-capable embedding** 把图变成可比较的向量；**图搜文**（图片找相关文字块）靠 **vision-capable reasoning** 先把图描述成可检索的文字。要三种全通，embedding 与 reasoning 都必须支持视觉；只配一种就有一条路径是断的。
+- **★四种组合的行为矩阵**：
+
+| 模型组合 | 文搜图 | 图搜文 | 图搜图 | 说明 |
+|---|---|---|---|---|
+| embedding + reasoning 都视觉 | 通 | 通（Deep/Research） | 通 | 图被抽取，文字可按外观或 caption 命中；Fast 不走向量图搜文 |
+| 只有 embedding 视觉 | 通 | 不通 | 通 | 图能进向量空间，但没有模型把图译成文字块查询 |
+| 只有 reasoning 视觉 | 仅 caption/alt | 通 | 不通 | 文搜图只能命中图片说明文字；图不能进向量比较 |
+| 两者都不视觉 | 仅 caption/alt | 不通 | 不通 | Markdown/HTML 只留 caption，Office 图内文字不抽，纯图查询失败 |
+
+- **★换模型的重建代价不对称**：换 **embedding** 会重索引每一篇文档并计 token，换完还要对每个含图文档手动点 `Re-index`；换 **reasoning** 不花 token，旧文档继续保留旧模型产物，要按新模型重建同样逐篇 `Re-index`。判据：**“换模型”先问两件事——是否触发全量重算、由谁付 token**；以为换了更强的模型就自动生效，是典型空操作。
+- **★文件类型边界决定“图内文字能不能被检索”**：PDF 图内文字在任一模型接受图片时可读；Word/PPT/Excel 的图内文字**不读**，必须把要检索的内容写进图片周围的正文；Markdown/HTML 的 caption/alt 在任何模型组合下都可搜。判据：**Office 文档里的截图等于不可检索的装饰**——重要信息要另写文字摘要，不能只放在图里。
+- **判据**：先定用户会怎么问图（文搜图 / 图搜文 / 图搜图），再倒推模型组合；只有 caption 的文本检索不是多模态检索。与 §r718C“纯文本只靠 caption、换 vision embedding 要 Re-index”的边界：r718C 管“为什么图会丢”，本条管“三种模式各缺哪个模型、四组合各断哪条路、哪些文件类型根本读不到图内文字”，重叠 <60%。
+- **提升层**：模型（vision embedding 与 vision reasoning 的分工）/ 工具（Re-index 与 token 计费）/ 工作流（按搜索模式选模型、按文件类型补正文）。触发词：多模态检索、文搜图、图搜图、图搜文、vision embedding、vision reasoning、四组合矩阵、Re-index、Office 图内文字不读。
+
+## r1178B-2 · 检索深度是三档成本阶梯：Fast 起步、Deep 追跨主题、Research 才拆多问题（来源：docs.dify.ai `cloud/use-dify/knowledge-base/retrieval-settings.md` 2,564B，2026-12-08 r1178B 本轮实拉；逐串命中 `Start here` / `follows the knowledge graph` / `Breaks a complex question into sub-questions` / `section titles and summaries` / `Deep and Research also use the reasoning model`）
+
+| 深度 | 做什么 | 什么时候用 | 成本 |
+|---|---|---|---|
+| **Fast** | 按语义 + 关键词匹配 chunk | 大多数直接问题，默认起点 | 最低 |
+| **Deep** | 比 Fast 撒得更宽，顺知识图谱从问题走到相关主题的 chunk | 答案跨多个相关主题、Fast 反复漏 | 中；额外用 reasoning |
+| **Research** | 把复杂问题拆成多个子问题，分别宽搜，再用 section titles 与 summaries 决定读哪些节 | 需要多次搜索才能答的问题 | 最高；最费 reasoning token |
+
+- **★默认从 Fast 起步**：官方明确 `Start here`；不要一上来开 Research。判据：先用真实问法跑 Fast，漏了再升 Deep，只有“问题本身需要拆”才升 Research。
+- **★Deep 加的是知识图谱，不是“更多同义词”**：它顺着问题在知识图谱里走到相关主题的 chunk；适合“答案分散在多个相关主题”而不是“同一个词换说法”。判据：Fast 漏的是**跨主题关联**才升 Deep；如果是术语错配，先做查询改写。
+- **★Research 才会拆子问题**：它把复杂问题拆成多个子问题分别宽搜，并用 section titles / summaries 选择要读的节；不适合“一句话就能问清”的直接问题。判据：问题里出现多个需要分别检索的子目标时才值得付这个成本。
+- **★三档都用 embedding 与 rerank，只有 Deep/Research 额外用 reasoning**：换 reasoning 模型不会让 Fast 变强；Research 的 token 成本也主要来自 reasoning。判据：排“为什么 Fast 没变好”时先看它根本不用 reasoning，别把模型换来换去当调参。
+- **★每次只改一个设置并重测**：官方在 Retrieval Settings 页明确 `Adjust one setting at a time and retest`；同时改深度、Top K、阈值，无法归因。判据：一次只动一档，用同一组真实问题对比 Records。
+- **与既有条目的边界**：仓库已有“query decomposition / 多跳 +27–35% recall”的证据，本条不重复该结论；新增的是**Dify 三档深度的成本阶梯、默认起点与逐档升级规则**，重叠 <60%。
+- **提升层**：工作流（按问题形状选深度、逐档升级、单变量重测）/ 工具（reasoning 只在 Deep/Research 生效）/ 可复用 Skill（“Fast 起步、Deep 跨主题、Research 拆问题”的选择规则）。触发词：Retrieval depth、Fast、Deep、Research、knowledge graph、sub-questions、section titles and summaries、Start here、one setting at a time。
+
+## r1178C-1 · 个人层不是全局层：USER.md 有三重作用域，子代理与隔离定时任务不得继承个人画像（来源：docs.openclaw.ai `concepts/user-model` 18,105 字符，2026-12-08 r1178C 本轮实拉；逐串命中 `sharedUserDir` / `in place of its workspace USER.md, which it then ignores` / `Each session selects one personal USER.md` / `delegated tasks never receive a personal USER.md file` / `Isolated cron sessions keep shared defaults only`）
+
+- **★`USER.md` 不是"一个文件"，而是三层作用域**：① **工作区根 `USER.md`**＝共享默认，任何人/会话都能加载；② **`sharedUserDir`**＝若干 agent 共同指向一个工作区外目录里的同一份 `USER.md`，每个 opt-in 的 agent **改读这份、并忽略自己工作区里的那份**；③ **个人文件 `users/<canonical-profile-id>/USER.md`**＝只在多用户 Gateway（至少两个未合并的个人档案）才启用。判据：**写个人偏好前先问"它该对谁生效"**——对全部 agent 生效放共享根，对一组 agent 生效用 `sharedUserDir`，只对某个人生效才放个人目录。
+- **★个人文件按"会话所属的人"选，不按当前说话的人选**：每个会话只选**一份**个人 `USER.md`——**优先分配给该会话的人类 owner，否则用已认证的人类创建者**；外部聊天轮次**先加载共享文件、再加载个人文件**；个人文件是**补充而非替换**，会覆盖冲突的共享用户偏好，但**不覆盖项目规则与安全策略**。判据：**"谁在说话"不能临时换画像**——多人排队消息、他人插话、子代理完成、`sessions_send`、cron/重启唤醒都沿用该会话的选择；改派会话要到**下一个新轮次**才换。
+- **★委派与隔离运行必须"降级到共享层"**：子代理会话**只加载它被允许的项目指令**，**委派任务永远拿不到个人 `USER.md`**；**隔离 cron 会话只保留共享默认**。判据：**个人画像不能顺着委派链扩散**——给子代理写任务时，必须把所需偏好显式写进 `subtask`，不要假设它会继承你看到的个人文件。
+- **★个人文件在工作区之外：文件工具看不到、也改不了**：`sharedUserDir` 目录**不属于任何工作区**，workspace 文件工具与 `Agents → Files` **不显示、不编辑**它，只能直接改；读取仍走**受限于该目录的 guarded reader**，每轮重读。判据：**"在工作区里找不到"不等于"没加载"**——个人层是独立挂载点，排障要去目录看，不要在工作区里翻。
+- **与 r786A 的边界**：r786A 已写"USER.md 是指令集、独立小预算、出处不可信整份排除"；本条新增的是**三层作用域、按会话 owner 选文件、委派/隔离运行降级**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（共享/组共享/个人三层选择、委派显式传偏好）/ 上下文（子代理与 cron 的画像降级）/ 可复用 Skill（"个人层不随委派扩散"）。触发词：USER.md 三层、sharedUserDir、per-person USER.md、assigned human owner、creator fallback、subagent 不继承、isolated cron、prompt selection。
+
+## r1178C-2 · 个人画像的准入是"整份进或整份不进"：4,000 字符超一个字就整份省略，且"选中"只是提示选择不是文件隔离（来源：docs.openclaw.ai `concepts/user-model` 18,105 字符，2026-12-08 r1178C 本轮实拉；逐串命中 `must fit wholly within the 4,000-character USER budget` / `omitted with a warning rather than partially injected` / `This is prompt selection, not filesystem secrecy` / `overriding conflicting shared user preferences, not project rules or security policy`）
+
+- **★个人 `USER.md` 是整文件准入，不是截断注入**：每个个人文件必须**完整落在 4,000 字符预算内**（或更低的配置上限）；**超出就整份省略并告警，绝不部分注入**。判据：**"超一点应该会截一点"是错的**——要么压到 4,000 内，要么这份画像整体不生效；写完必须按字符数验，不是按"看起来不长"验。
+- **★超预算的失败是静默降级，不是报错中断**：文件缺失、身份不达标、超预算都回落到**共享默认**；个人文件缺失只记警告，agent 继续跑。判据：排"我的偏好没生效"先查**文件是否整份超限**与**会话是否有合格的人类身份**，不要先怀疑模型没遵守。
+- **★"选中了个人文件"不等于"别人看不到"**：官方明写 `This is prompt selection, not filesystem secrecy`——**工作区工具、可信插件、共享 transcript、以及此前生成的回复都可能暴露其他上下文**；改派会话或换参与者**不会抹掉对话历史**。判据：**不要把秘密写进 `USER.md`**；需要真隔离时要用文件权限/独立工作区，不能靠"选了谁的文件"。
+- **★优先级是"个人覆盖共享偏好，但不能覆盖项目规则与安全策略"**：外部聊天轮次先共享、后个人；个人文件只**补充**共享文件，冲突时覆盖**共享用户偏好**，**项目规则与安全策略仍然优先**。判据：写个人文件时不要复制项目约束，也不要用它去绕安全策略；它只能改"用户偏好"这一层。
+- **★保存要带版本校验，冲突检测是尽力而为**：保存前先读当前文件并用**内容哈希**校验；别人改了文件就**保留草稿、重载后再存**；对宿主侧独立编辑器的冲突检测只是 best effort。判据：**不要同时用 UI 与宿主进程改同一份个人文件**——后写的一方可能覆盖前者。
+- **与 r1035C / r786A 的边界**：r1035C 已写 `USER.md` 4,000 字符独立上限；r786A 已写不可信出处整份排除；本条新增的是**超限整份省略而非部分注入、个人覆盖层级、提示选择≠文件隔离、保存哈希校验**，重叠约 40%，独有增量 >55%。
+- **提升层**：上下文（整文件准入与静默降级）/ 工作流（保存前哈希校验、避免双端同改）/ 可复用 Skill（"个人画像不是保密容器"）。触发词：4,000-character budget、omitted with a warning、partially injected、prompt selection not filesystem secrecy、supplements not replaces、content hash、best effort conflict detection。
+
+## r1179A-2 · "忘记"只对参与的摄取路径生效：可清条目/引文/索引/向量/缓存/重写备份，但不等于全域抹除（来源：docs.openclaw.ai `start/why-openclaw/provenance` 34,300 字符，2026-12-08 r1179A 本轮实拉；逐串命中 `openclaw memory forget purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Neither admission nor forgetting is a general erasure guarantee` / `The audit ledger stores identity, ordering, action, and outcome codes. It never stores prompts, bodies, arguments, or filenames` / `absence of a row proves nothing`）
+
+- **★删除前先看"来源会话"是否被追踪**：自动 session ingestion / backfill 的条目在 consolidation 后仍保留 **origin sessions**；**origins 在 merge 时取并集、在 supersede 时 re-key**；**模型本身不携带 provenance**。判据：**条目能删，是因为来源会话还在账上**——来源链断了，先修摄取/回填，不要直接删了当"忘干净"。
+- **★`memory forget` 清的是"可归因副本"，不是"所有副本"**：它会清 **attributable entries、exact diary quotations、index rows、vectors、embedding caches、rewrite backups**，并用 **durable forgotten-session records** 阻止这些 session 经**参与的**摄取/回填/索引路径再次进入该 agent 的 store。判据：**清完要按清单对账**——条目、引文、索引、向量、embedding 缓存、重写备份逐项查；只删条目等于没删干净。
+- **★"按参与者删"选的是整段会话，不是几条消息**：participant selector 会选中**涉及该参与者的整段 session**，不只是他说的那几条消息。判据：**删一个人相关内容时，同会话里别人说的话也会一起被选中**——先确认会话边界，再决定是整段删还是只做条目级清理。
+- **★官方自己列了 non-claims，别把它当合规擦除**：direct edits、untracked memories / paraphrases、original transcripts、other agents' stores、exports、external copies 都要**单独 review**；admission 与 forgetting **都不是 general erasure guarantee**，也不构成"物理/加密层面已抹除"。判据：**对外承诺"已彻底删除"之前，先把这些边界逐条排除**；不能证明的就说不能证明。
+- **★审计台账不存内容，且"没有行"不能证明"没发生"**：audit ledger 只存 **identity / ordering / action / outcome codes**，**从不存 prompts、bodies、arguments、filenames**；查询有 **30-day retention cutoff + row caps**，物理 pruning 分批做；decision receipt 用封闭词表，**`enforced` 才表示真有 gate 管住了动作**，**bare success 不能升级成授权证明**；官方明写 **`absence of a row proves nothing`**，pseudonymization 只是 correlation 不是 anonymization；OTel 导出也可能因队列/采样/关闭/导出器失败丢数据，**不是无损合规档案**。判据：**台账用来查"谁在何时做了什么、结果码是什么"，不是用来还原内容**；别拿"查不到"当"没发生过"。
+- **★失败事件要落可检查的死信，但不是所有入口都覆盖**：参与的 channel ingress 队列对耗尽重试的事件保留 **inspectable / resubmittable dead-letter queue**；但 **IMAP trigger 走独立 hook path，没有 channel DLQ 重投**；出站消息有 staged terminal states。判据：**"有 DLQ"只覆盖列出的入口**——排"消息丢了"先确认入口类型；目标是"每个动作都有可见结果或记录在案的有意不结果"。
+- **与既有条目的边界**：仓库已有 memory provenance 的通用条目，但无 **forget 六类清理对象、durable forgotten-session records、participant 整段选择、audit ledger 非内容化与 30 天截断、absence of a row**；本条独有增量 >70%。
+- **提升层**：上下文（删除范围与来源链）/ 工作流（清理后逐项对账、non-claims 先排除、按入口判断 DLQ）/ 可复用 Skill（"忘记≠全域抹除，台账≠内容档案"）。触发词：memory forget、attributable entries、diary quotations、index rows、embedding caches、rewrite backups、forgotten-session records、participant selector、general erasure guarantee、audit ledger、30-day retention、absence of a row proves nothing、pseudonymization、dead-letter queue、IMAP hook path。
+
+## r1179B-1 · 检索预算是"每条 2,000 + 整次 12,000"两道闸：Top K 调大可能把尾部挤掉，Custom query 先于 agent 且不可见（来源：docs.dify.ai `build/new-agent/build.md` 22,145B，2026-12-08 r1179B 本轮实拉；逐串命中 `Each result reaches the agent cut to 2,000 characters` / `All the results of one search together are cut to 12,000 characters` / `with a high Top K, the last ones can be cut or dropped` / `Custom query` / `runs before the agent begins` / `knowledge_base_search` / `Answers don't cite these knowledge bases`）
+
+- **★每条结果先被砍到 2,000 字符，整次检索再被砍到 12,000 字符——两道闸不是一道**：单条结果到达 agent 时**按 2,000 字符截断**，所以**长 chunk（例如 Parent-child 的父块）会丢掉结尾**；同一次检索的**所有结果合计再按 12,000 字符截断**，于是**Top K 调得越高，越靠后的结果越可能被截掉或直接丢弃**。判据：**"召回更多"不等于"模型看到更多"**——尾部被截时，答案缺失不是检索没命中，而是预算在出口处被砍；先看 chunk 长度，再决定降 Top K 还是把长块切短。
+- **★`Agent decide` 与 `Custom query` 是两种检索时机，不是两种措辞**：`Agent decide` 由 agent **自己判断要不要搜、并从对话里写查询**，每次搜索在构建对话里显示为 **`knowledge_base_search` 步骤**，可展开看它写的 query 与返回段落；`Custom query` 是**你写死查询、在 agent 开始前先跑检索**，agent 只消费返回结果，**构建对话里不会出现检索步骤**。判据：**"为什么没看到检索步骤"先看模式**——固定查询本来就不在 agent 回合里；问题多变用 Agent decide，来源每次都必须同一种查法才用 Custom query。
+- **★检索条目的 description 写"何时查"，不写"里面有什么"**：agent 在 `Agent decide` 模式下**只凭每个 retrieval 的 name 与 description 选择**；官方要求 description 写成**使用指引**——哪些问题该从这里答、哪些不该，例如 `Use for questions about employee benefits, leave, and expense policy. Don't use for IT or security questions.`。判据：**description 是路由条件，不是内容摘要**——写"包含员工手册与报销政策"不会告诉 agent 何时该选它；写"福利/请假/报销走这里，IT 与安全不要走"才会。
+- **★`Weighted Score` 有前置条件，不是所有知识库都能选**：只有当一次 retrieval 里的**所有知识库都用 High Quality 索引、且使用同一 provider 的同一 embedding 模型、且没有外部知识库**时，`Weighted Score` 才出现；否则只能在 Rerank Model 与默认排序之间选。判据：**"为什么没有加权分数"先查索引质量与 embedding 是否同源**——混了 Economical 或外部库，这个选项根本不会给。
+- **★这些知识库的答案不会产引用，即使开了引用开关**：官方明写 **`Answers don't cite these knowledge bases, even with Citations and Attributions turned on`**。判据：**"答案没有出处"不是引用功能坏了**——agent 的知识检索走的是另一条投递面；需要可核对出处时，不要假设打开引用开关就会自动带上这些库。
+- **与既有条目的边界**：仓库已有"变量进入 agent 前截断到 2,000 字符"的入参预算条目，也有 Top K / score threshold 的通用说明；本条新增的是**每条 2,000 + 整次 12,000 的双闸、长 chunk 尾部丢失、Top K 反噬、Custom query 先跑且不可见、description 写何时查、Weighted Score 前置、答案不引用**，重叠 <40%，独有增量 >60%。
+- **提升层**：工具（检索出口的双层预算与参数前置）/ 工作流（按问题稳定性选查询模式、按 chunk 长度定 Top K）/ 可复用 Skill（"description 写路由条件，不写内容摘要"）。触发词：2,000 characters per result、12,000 characters per search、parent chunk loses its end、high Top K drops tail、Agent decide、Custom query、runs before the agent begins、knowledge_base_search、description as guidance、Weighted Score、High Quality indexing、same embedding model、Answers don't cite。
+
+## r1180A-1 · 当前轮工具结果只能"折叠一次、字节稳定"：`activeTurnProjection: "tool-results"` 是可拒绝的窄契约，不是任意改写（来源：docs.openclaw.ai `concepts/context-engine.md` 38,000B，2026-12-08 r1180A 本轮实拉；逐串命中 `info.activeTurnProjection: "tool-results"` / `Return the current turn last and in the same order` / `You may replace the content of its tool results, for example with a short digest` / `Any other change to the current turn is refused, and that request is sent unassembled with a warning` / `The current turn still enters the engine's store only through commitTurn()` / `Replacing tool output that an earlier request already carried rewrites the cached prompt prefix, so fold each result once and return the same bytes afterwards`）
+
+- **★当前轮投影只允许"换工具结果的 content"，别的一律拒绝**：开启 `activeTurnProjection: "tool-results"` 后，工具循环的 `assemble()` 会拿到**当前轮**（已准入的用户消息 + 此后所有 assistant / tool / runtime-context 消息）；引擎必须**把当前轮放在最后、保持原顺序**，且**只能替换其中 tool result 的 `content`**（例如换成短摘要）。**任何其他改动都会被拒绝**，该请求改为**未组装发送并告警**。判据：**投影是"窄契约"，不是"重写当前轮"**——把 assistant 文本、消息顺序、工具调用结构也改掉，不会静默生效，而是整次降级为未组装。
+- **★折叠必须在"第一次进入请求"时定稿，之后逐字节相同**：如果替换的工具输出**已经被更早的请求带过**，改写它会**重写已缓存的 prompt 前缀**；因此官方要求**每个结果只折叠一次，之后返回同样的字节**。判据：**折叠不是"每次 assemble 都重新摘要"**——同一结果第二次生成不同摘要，会打断前缀缓存；把摘要结果缓存/落盘，后续按原字节返回。
+- **★当前轮仍只通过 `commitTurn()` 入库，投影不等于持久化**：`assemble()` 返回的当前轮只是**本次请求的视图**；当前轮要进入引擎的 store，仍然只能走 `commitTurn()`。判据：**"模型看到了"与"store 里有了"是两件事**——不要把投影结果当成已提交状态，也不要在投影阶段写 store。
+- **与既有条目的边界**：仓库已有 observation masking / 旧工具输出渐进遮蔽（按预算百分比把旧结果换指针），本条新增的是**当前轮 tool-results 投影的允许面、拒绝即未组装、折叠一次与字节稳定、投影不入库**，重叠约 35%，独有增量 >60%。
+- **提升层**：上下文（当前轮工具输出预算）/ 工作流（折叠一次、缓存前缀稳定）/ 可复用 Skill（"窄契约：只改允许的字段，越界即降级"）。触发词：activeTurnProjection、tool-results、current turn last、replace content of tool results、short digest、any other change refused、sent unassembled with a warning、commitTurn、rewrites cached prompt prefix、fold each result once、same bytes afterwards。
+
+## r1180A-2 · 知识库有"文档数"和"索引数据"两条独立配额：原文件不计，Economical 不计向量，超限是"部分可写"而不是全停（来源：docs.dify.ai `cloud/use-dify/knowledge/knowledge-storage-limit.md` 4,713B，2026-12-08 r1180A 本轮实拉；逐串命中 `two knowledge base quotas` / `whether you upload them or import them from a source` / `including ones that are disabled, archived, or failed to process` / `Your original files don't count` / `Economical` / `keyword indexing instead, which doesn't count toward knowledge data storage` / `every chunk is stored both as a vector ... and as text` / `vision-capable embedding model adds a vector for each image` / `usage figure isn't live` / `The refused document stays in the list with an Error status` / `the Service API can still change their status` / `Searching and deleting keep working` / `nothing is deleted, and your apps can still search these knowledge bases`）
+
+- **★文档配额数"条目"，不数"有效条目"**：工作区文档配额统计**所有知识库里的文档总数**，不管是上传还是从 source 导入，**禁用、归档、处理失败的文档也照样计数**。判据：**"删了内容但没删文档"不会释放文档配额**——清配额要删文档实体，不是只把它禁用/归档；失败文档也占位，处理失败后要删掉重传，不要留着当"没建成"。
+- **★索引存储配额数"chunk 的文本+向量"，不数原文件大小**：原文件**不计入** knowledge data storage；计入的是索引后产生的 chunk。Classic 知识库里 **High Quality** 每个 chunk（或 parent-child 的每个 child chunk）存一个向量；**Economical 用关键词倒排索引，不计入存储配额**。Agent 知识库里每个 chunk **同时存向量和文本**；知识图谱还会为实体与关系加向量；**支持视觉的 embedding 模型会给每张图加一个向量**；embedding 模型决定向量维度（如 `text-embedding-3-large` 默认是 `text-embedding-3-small` 的两倍）。判据：**"文件不大"不等于"索引不占"**——PDF 小但切出大量 chunk、或用高维 embedding，存储照样涨；要省存储，先降 chunk 数/换 Economical，而不是压缩原文件。
+- **★超限不是"全停"，而是按知识库类型分面降级**：Classic 超限会阻止上传、增改 chunk、重新索引；Dify UI 里启用/禁用/归档/恢复也被挡，但 **Service API 仍可改文档状态**；即使该库用 Economical，**整个工作区仍被挡**。Agent 知识库超限会阻止新内容处理，已在上传/同步/重建索引的文档会失败，embedding 模型也换不了；但**搜索和删除继续可用**。降级/订阅到期导致超限时，**数据不会被删，应用仍可搜索，只是不能加内容**。判据：**"写入被挡"不等于"读也挂了"**——排障先分"读取/删除仍可用"与"写入/索引被挡"，不要把搜索正常误判成配额没满。
+- **★配额用量不是实时值，释放空间也不会立刻可重试**：usage 数字**可能滞后几分钟**才更新；Classic 上传因预估超限被拒后，文档会**留在列表里并标 Error**，要升级或腾空间后点 **Retry**；但刚释放的空间**可能不会立刻计入重试**（尤其同工作区还有文档在索引）；Agent 知识库删除是后台进行，空间也要几分钟才回来。判据：**"刚删了还是失败"先等计量追上**——不要在释放后立刻连续重试；先看 Knowledge Data Storage 已低于上限，再重试失败文档。
+- **与既有条目的边界**：仓库已有 Dify 知识库分档容量（Sandbox 50MB / Pro 5GB / Team 20GB）与 High Quality/Economical 成本差异；本条新增的是**文档配额计数口径、索引存储计数对象、vision/维度影响、超限分面降级、API 例外、用量滞后与 Error 文档重试**，重叠约 40%，独有增量 >55%。
+- **提升层**：工具（Dify 两条配额与超限面）/ 工作流（先算 chunk 与向量、再选索引方法；释放后等计量再重试）/ 可复用 Skill（"配额要按计量对象算，不按原文件算"）。触发词：document quota、knowledge data storage、disabled archived failed、original files don't count、High Quality、Economical、keyword indexing、vector and text、vision-capable embedding、text-embedding-3-large、usage isn't live、Error status、Retry、Service API can still change status、searching and deleting keep working、downgrade。
+
+## r1183A-1 · 压缩检查点是"固定标题+预算"的合同：85% 触发、9 个标题不丢、6,000 token 超 1.5 倍退回、失败不写历史（来源：docs.openclaw.ai `concepts/compaction` 267,165B / 37,375B 文本，2026-12-08 r1183A 本轮实拉；逐串命中 `smaller of 85% of the window and the window minus the output reserve` / `At most one compaction runs per turn` / `budget of 6,000 tokens` / `more than half again over that budget is sent back for a rewrite` / `keepRecentTokens` / `qualityDegraded`）
+
+- **★触发是"窗口比例+输出余量"取小，不是单看 85%**：每次模型请求前估算将占多少窗口，达到 **min(窗口 85%, 窗口−输出储备)** 就先压缩；100 万窗口即 850,000 token。检查发生在请求边界（含工具轮之间），**等运行中的工具结束**，每轮最多压一次。判据：**"85%"只是上限，输出储备才是下限**；小窗口模型要先给回答留余量，不能压到刚好满。
+- **★检查点是 9 个固定标题的结构合同，空也要写 (none)**：顺序固定为 Goal / Pending asks / In progress / Next / Done / Decisions / Constraints / Exact identifiers / Unverified；**空标题写 (none)，任何标题都不许删**。预算 **6,000 token**，超出 1.5 倍退回重写；再次压缩时**原地更新上一份检查点**——未变项逐字保留、完成项移入 Done、新项追加，超预算先删最老的 Done。判据：**可回放的检查点靠"标题齐全+逐字保留"**，不是靠模型自由摘要。
+- **★精确标识符与用户原话必须逐字，长粘贴只留开头+指针**：文件路径、命令、URL、ID、数字、错误串原样复制；检查点按**消息编号引用**，OpenClaw 在引用行后放该消息原文；用户自己发的其他消息以 `Recent messages (verbatim)` 按新到旧附上；单条超过约 2,000 token 的长消息只保留开头+会话历史中的全文指针。判据：**"引用编号+原文回填"防改写，"长文指针"防一次粘贴重新撑满上下文**。
+- **★最近段完全不摘要，工具调用与结果不拆开**：最近对话至少保留 `keepRecentTokens`（默认 20,000 token）原样，位于检查点之后；工具调用与其结果保持成对。压缩只改模型后续看到的内容，**完整会话仍保存在 session transcript**。判据：**压缩是"视图替换"不是"历史删除"**；最近段和工具对是回放与续跑的最低保证。
+- **★失败分两级：先退回重写，仍失败就"什么都不写"**：缺标题、引用不存在消息、严重超预算→要求重写一次并说明错在哪；原请求过大或产不出可用检查点→另发一次摘要请求（图片换文字占位、先缩最老工具结果、再省老消息，同样只重写一次）；仍失败则**历史保持原样，不落半成品**。判据：**没有合格检查点就不提交**；宁可这轮报错/建议 /new，也不要用坏摘要覆盖历史。
+- **★降级是显式状态：三种情况打 `qualityDegraded`，警告不受 notify 开关影响**：重写后标题齐全但仍引用未知消息；摘要请求为装下而省略老消息；更老历史已在活动上下文外且无更早检查点覆盖。聊天会出固定警告（"degraded summary…resend important context"），`/compact` 回复与 `/status` 同样显示；**即使通知关闭也警告**。判据：**看到降级标就当作"可能丢精确标识符/待办"，不要当正常压缩**。
+- **★空闲压缩是缓存优化，不是常规压缩**：`compaction.idle: true`（默认关）时，≥150,000 token 的会话在空闲且 **prompt cache 仍热**时先写检查点；回来时缓存已过期就在请求前套用该检查点，省掉重写全史的成本；缓存仍热则不压。该路径**跳过 memory flush**。判据：**空闲压缩只在"缓存热"时预写**；冷缓存回来直接用，不再花一次全史重写。
+- **与既有条目的边界**：仓库已有 `keepRecentTokens` 双旋钮、`qualityDegraded` 落标、85% 自动摘要与四步降级；本条新增的是**触发取小公式、9 标题合同与空标题规则、6,000/1.5 倍退回、原地更新与 Done 淘汰顺序、按消息号引用回填、长消息指针、失败不写历史、空闲压缩缓存条件**，重叠约 45%，独有增量 >55%。
+- **提升层**：上下文（压缩触发与检查点合同）/ 工作流（失败不落半成品、空闲预写）/ 可复用 Skill（"固定标题+预算+引用回填"的压缩模板）。触发词：85% window、output reserve、one compaction per turn、6,000 token、half again、nine headings、(none)、in place、keepRecentTokens、qualityDegraded、idle compaction、150,000 tokens、cache warm。
+
+## r1183A-2 · 会话检索是"有界窗口+可见性先于限额"：4,096 UTF-16 / 25 命中 / 300 字符摘要 / 32 KiB / 90 秒，锚点读不混重置后轮次（来源：docs.openclaw.ai `concepts/session-search` 249,314B / 36,019B 文本，2026-12-08 r1183A 本轮实拉；逐串命中 `4,096 UTF-16 code units` / `at most 25 hits` / `300 UTF-16 code units` / `32 KiB result budget` / `up to 90 seconds` / `omit offset when using an anchor` / `removed before result limits are applied`）
+
+- **★检索结果是"会话键+消息号+短摘录"，回读必须三件套一起传**：返回 `sessionKey`、timestamp、role 和短摘录；把 `sessionKey`、`messageId`、`sessionId` 一起传给 `sessions_history` 才能重开命中上下文，**包括 reset 前保留的历史**。不带 `messageId` 只返回最新的 reset 相对尾部；显式 `messageId` 若仍在当前视图（含 reset 后保留的前 reset 行）就按当前视图行为，可带出 reset 后的轮次；若是**当前视图外的保留活动路径行**，则打开它原来的封闭区间，**不混入 reset 后的轮次**。判据：**"搜到"不等于"读到同一段"**；三件套缺一个就可能读到错误的尾段。
+- **★锚点读只给 limit，不给 offset**：用锚点回读时用 `limit` 限定前后消息数，**不要再传 `offset`**；大 transcript 窗口可能少返回消息以守住源字节上限，但**跳转读会保留被请求的那条**，方向游标遇到大消息继续走，不跳过也不误报历史结束。SQLite 历史中缺失或不在路径上的消息返回**空历史**而不是最新尾部；`sessionId` 不属于所选 session key 会被拒绝。判据：**锚点读是"围绕消息"不是"从头翻页"**；返回空要当"这条不在"，不要当"没有历史"。
+- **★可见性检查在结果限额之前，跨 agent 默认开**：默认 `tools.sessions.visibility: "all"` 允许未沙箱调用者跨 agent 搜（含其他用户对话）；跨 agent 由 `tools.agentToAgent` 管，`enabled: false` 挡普通跨 agent，`allow` 限定配对；requester 拥有的原生子代理与 ACP 子会话在 `tree`/`all` 下仍可达。要更窄就显式 `agent`/`tree`/`self`；**作用域外的结果在套用结果上限前就被移除**；沙箱 agent 只看自己 spawn 的会话；incognito 始终排除。判据：**先裁可见面再算 25 条**，否则限额会被无权结果吃掉。
+- **★查询与输出都有硬边界：文本必填、4,096 UTF-16、25 命中、300 字符、32 KiB**：查询必须含文本，≤4,096 UTF-16 code units；最多 25 条命中；每条摘录裁到 300 UTF-16 + 省略号；总响应 32 KiB；查询词是**字面文本**，标点不会变成数据库语法。宽搜会直接查 transcript 索引（含归档会话），匹配的 session key 先过当前可见性再套结果上限；传 `sessionKey` 可限定单会话。判据：**"搜不到"先看边界**——超长查询、要 100 条、要完整段落，都不是这个工具的契约。
+- **★90 秒是请求预算，60 秒是读取预算，超时不等于不存在**：每次检索请求最多 90 秒，给派发与授权留余量（读取器本身 60 秒，含 worker 准入）；超时后用 `sessionKey` 限定单会话或换更具体的词重试。**未限定搜索可能命中你刚问的这个问题**；若命中全在当前会话，不能据此排除更早的工作，应换几个有辨识度的主题词，或先用 `sessions_list` 找候选再 `sessions_history` 读。判据：**超时/命中当前会话都是"证据不足"，不是"没有记录"**。
+- **与既有条目的边界**：仓库已有 `sessions_search` / `sessions_history` 的存在与用途、32 KiB 总预算；本条新增的是**三件套回读契约、锚点读 omit offset、reset 前后封闭区间、可见性先于限额、4,096/25/300/32 KiB/90 秒硬边界、字面查询、超时与当前会话命中的误判纠正**，重叠约 40%，独有增量 >60%。
+- **提升层**：上下文（历史回读的边界与可见性）/ 工具（sessions_search + sessions_history 参数契约）/ 可复用 Skill（"先裁可见面、再套限额、锚点读不混期"的检索纪律）。触发词：sessionKey messageId sessionId、reset-relative tail、closed interval、anchor read、omit offset、4,096 UTF-16、25 hits、300 UTF-16、32 KiB、90 seconds、visibility all、agentToAgent、incognito、literal query。
+
+## r1186B-1 · 会话短链的权威是 shortId，slug 与 CLI 的 agent 段都只是装饰；歧义最多回 10 个近期候选（来源：docs.openclaw.ai `concepts/session-attachment` 267,789B，2026-12-09 r1186B 本轮 curl 200 实拉全文；逐串命中 `8 to 32 lowercase hexadecimal characters` / `The short ID is authoritative` / `The display-name slug is decorative` / `one exact slug match breaks the tie` / `the agent segment is also decorative` / `at most ten recent candidates` / `If an older or custom Gateway rejects the shortId selector`）
+
+- **★短链不是“把 key 缩短”，而是从 UUID 头部截一段十六进制**：Control UI 的聊天/看板路由为 `/{chat|dashboard}/<agentId>`、`/{chat|dashboard}/<agentId>/<slug>-<shortId>` 或 `/{chat|dashboard}/<agentId>/<literal-rest-segments...>`，可再被配置的 base path 前缀。会话键的 rest 以 UUID 结尾时，可分享短链取该 UUID **开头 8–32 个小写十六进制字符**、去掉 UUID 的连字符。判据：**短链长度可变但不是任意截断**——少于 8 或含大写/连字符都不是合法短链。
+- **★slug 只做展示，冲突时仅“完全相同的 slug”能破平局**：`shortId` 才是权威；显示名 slug 是装饰，**只有当两个会话共享同一前缀时**，一个**完全匹配的 slug** 才用来破平局。CLI 短链目标里，**URL 的 agent 段同样是装饰**：Gateway 解析 shortId 时**不受该 agent 约束**，因此不要把“链接里写的 agent”当成归属证明。判据：**复制短链给人，slug/agent 段写错不影响解析**，但也别拿它们做权限或归属判断。
+- **★解析归 `sessions.resolve`，歧义给近期候选而不是猜**：它统一处理精确 key、原始 session ID、label 与 shortId；发现类选择器还要按**调用客户端的会话可见性**过滤；短链歧义结果**最多 10 个近期候选**，让客户端回来问用户要更长前缀。key、完整 session ID 与 label 的解析**只读匹配的会话元数据，不等无关会话刷新**。判据：**“解析不出”先加长前缀，不要让模型猜一个**；候选上限是为了逼出更长前缀，不是分页。
+- **★短链要求当前 Gateway；老 Gateway 会拒 `shortId`**：解析在**会话存储属主**处完成，Control UI 与 CLI 使用返回的**规范化 key 与属主 agent**（包括通过过期 URL 到达的 global 会话）；**旧的或自定义 Gateway 拒绝 `shortId` 选择器**时，要么升级 Gateway，要么改用完整会话 key。判据：**“短链突然失效”先查 Gateway 版本**，不要重发链接或重建会话。
+- **与既有条目的边界**：仓库已有 `sessions_search`/`sessions_history` 的检索与回读契约、`sessions.resolve` 仅 2 处提及；本条新增的是**短链构造规则、shortId 权威、slug 与 agent 段的装饰性、歧义 10 候选、解析可见性与元数据读取、Gateway 版本门槛**，重叠约 20%，独有增量 >75%。
+- **提升层**：工具（短链构造与 `sessions.resolve`）/ 工作流（复制链接、失败排查、归属判断）/ 可复用 Skill（“链接标识 ≠ 权限归属”）。
+
+## r1187A-1 · 修正：信任记录只认“它哈希过的那份内容”，改一个字使记录失配即回到 owner-controlled；原样保存不能洗白（来源：docs.openclaw.ai `concepts/memory-provenance` 282,430B / sha256 `d394f79b2752`，2026-12-09 r1187A 本轮 curl 200 实拉；逐串命中 `A record applies only to the exact content it hashed` / `counts as no record: the file is owner-controlled again` / `Saving identical content does not restore it; a one-character change does` / `A tracked write on top of unchanged untrusted content keeps the file untrusted`）
+
+- **★旧结论要改：不是“一旦 untrusted 就永远没有恢复路径”，而是“记录与内容哈希失配就当作没有记录”**。根 `MEMORY.md`、`USER.md`、个人 `users/<profile-id>/USER.md` 每个文件只保留一条信任记录（内容哈希、origin class、时间、最近一次被追踪写入的会话）。记录**只对它哈希过的那份内容生效**；Control UI 保存、shell、编辑器、git 或同步客户端改动了文件却没有被追踪写入，记录就与内容不匹配，**按“无记录”处理，文件回到 owner-controlled**。判据：**恢复信任的动作是“让内容变掉”，不是“重新声明可信”**——原样保存不恢复，改一个字才恢复；而在**未变的 untrusted 内容上再做一次被追踪写入**（含 dreaming promotion 与 `memory forget` 重写）仍保持 untrusted。
+- **★审计只指最近一次被追踪写入，不一定是隔离它的那次**：`openclaw doctor` 的 `core/doctor/memory-provenance` 会报文件、origin class、最近一次被追踪写入的时间与会话；这个记录**只说明最近一次**，不能直接当作“谁把它标成 untrusted”的证据。Gateway 日志每文件每进程只报一次 `excluding MEMORY.md from automatic memory context: memory provenance is untrusted`（`USER.md` 同构）。
+- **与既有条目的边界**：仓库已有 r957A-6/r976A-1 的“根记忆文件按写入来源+内容哈希判信任、untrusted 会被排除出自动上下文”，但把“哈希失配”只写成污染机制、并断言“没有任何改回来就恢复信任的路径”。本条新增的是**失配即无记录→owner-controlled 的恢复路径、原样保存无效/改一字有效的判定、未变内容上追踪写入仍 untrusted、审计只指最近写入**；重叠约 55%，独有增量 ≥45%，且直接修正旧结论。
+- **提升层**：模型（信任判定从“状态标签”改为“内容哈希匹配”）/ 工作流（恢复动作与审计取证） / 可复用 Skill（“改内容才换记录，原样保存不算”）。
+
+## r1187A-2 · 单轮污染标记是“来源事件驱动”的黑名单：非 owner 轮、网络工具结果、外部目录检索、Code Mode 网络格、插件网络内容都会把后续写入打成 untrusted（来源：同上 `concepts/memory-provenance`；逐串命中 `From the start of a non-owner turn` / `After a tool result, even in an owner turn` / `except from a local stdio tool that declares openWorldHint: false` / `A user message that starts a new run clears the previous run's marker` / `Retrying or steering an active run keeps its marker` / `once a memory flush records a daily file as untrusted, its lines stay out of promotion even after an edit`）
+
+- **★标记不是按“模型觉得可不可信”，而是按“这一轮碰过什么”**：① **非 owner 轮从轮次开始**就标记；② `web_search`、`web_fetch`、`browser`、`decision_evaluate` 在**工具结果之后**标记，**即使是在 owner 轮**；③ bundle MCP 工具在工具结果后标记，**例外是本地 stdio 且声明 `openWorldHint: false`**；④ Tool Search 在调用**带网络标记的工具之后**，或 `tool_search` / `tool_describe` 返回**外部目录条目**时标记；⑤ Code Mode 在收到**标记为 network-sourced 的 cell 结果**后标记；⑥ 插件工具返回**network-sourced 内容**后标记。判据：**“我只读了一下网页”就足以让这一轮后续写记忆不可信**——来源事件比内容意图更硬。
+- **★哪些不算、哪些会跨轮继承**：**网络标记的执行错误也算**；OpenClaw 自己的 preflight 拒绝与调用方取消原因**不加标记**；**本地文件读取不加**；显式 `memory_get` / `memory_search` 仍会返回隔离笔记，且其内容会让**同一轮后续被追踪写入保持 untrusted**。重启时，未落定的 recall、dispatcher 或 Code Mode 结果若保存的细节无法证明干净来源，**继续保持 untrusted**；OpenAI Responses 托管网页搜索完成后，同轮后续写入也标记 untrusted，**仅仅“搜索可用”不算**。
+- **★新用户消息开新一轮会清掉上一轮标记，重试/steer 则保留；日记文件一旦污染就永久出局**：`A user message that starts a new run clears the previous run's marker.`，但 `Retrying or steering an active run keeps its marker for later writes.`。根文件可靠“改内容”恢复；**`memory/*.md` 日记文件不同：一旦 memory flush 把它记为 untrusted，其行即使之后被编辑也仍被排除在 promotion 之外**。判据：**“同一轮里查完网页再写记忆”是污染路径**；要写干净记忆，先结束该轮或换新轮，再写；日记污染没有“改一字恢复”的待遇。
+- **与既有条目的边界**：仓库已有“记忆写入按来源分级、untrusted 整份排除、shell 编辑不更新记录”的通用条目；本条新增的是**逐来源的触发/豁免清单、错误与重启继承、新轮清除 vs 重试/steer 保留、日记文件永久隔离**。重叠约 45%，独有增量 >55%。
+- **提升层**：工具（来源事件与 `openWorldHint:false` 豁免）/ 模型（轮次级污染状态）/ 工作流（先查后写要分轮）/ 可复用 Skill（“查网页的轮次不要写长期记忆”）。
+
+## r1193C-1 · 会话有三层作用域：engagement（项目）/ mode（任务类型）/ session（对话）；新建只清最内层（来源：GitHub `BitterSecurity/Decepticon` README 17,353B，2026-12-09 r1193C 一手 raw 实拉；逐串命中 `Start a fresh conversation in the same engagement and mode when idle` / `Browse saved conversations or continue paused work` / `Return to Red or select Blue investigation` / `Leave the chat; services and server work keep running`）
+
+- **★`/new` 不是“回到空白”，而是“同一 engagement、同一 mode 下新开一段对话”**：engagement 保存项目/目标，mode 保存任务类型（红队/蓝队），session 只保存这段对话。判据：**换话题但还要用同一批资料/权限时，应该开新 session，不是开新项目**；否则每换一个话题就重配目录与授权。
+- **★session 可暂停、可恢复，且退出聊天不等于停止后台工作**：`/sessions`/`/resume` 浏览并续跑暂停的对话；`/quit` 只离开聊天，服务与服务器工作继续跑。判据：**“关掉窗口”与“结束任务”要分开**——先确认后台是否仍在执行，再决定是否真的终止。
+- **★mode 是任务类型，不是权限等级**：红队/蓝队切换改变调查视角，不重置 engagement 的资产与上下文。判据：**任务类型切换要显式声明，不要靠新开会话“顺便换模式”**，否则旧模式的假设会带进新任务。
+- **与既有条目的边界**：仓库已有 compact/clear、交接四要素、任务连续 vs 切换；本条新增的是**engagement/mode/session 三层作用域、`/new` 只清最内层、暂停会话可恢复、退出不停止后台**，重叠约 30%，独有增量 >60%。
+- **提升层**：工作流（会话生命周期）/ 可复用 Skill（三层作用域约定）/ 工具（new/resume/quit 语义）。触发词：same engagement and mode、fresh conversation、sessions/resume、Leave the chat、services keep running、mode red/blue。
+
+## r1194B-2 · 记忆写满要“拒绝并同轮腾挪”，不能静默截断；冻结快照是缓存取舍不是 bug（来源：Hermes Agent 官方文档 `user-guide/features/memory` 365,353B，2026-12-09 r1194B 本轮 raw 实拉；逐串命中 `Memory does not auto-compact` / `the memory tool returns an error instead of silently dropping entries` / `The agent then makes room itself — consolidating or removing entries in the same turn before retrying` / `Memory at 2,100/2,200 chars; adding this entry (250 chars) would exceed the limit by 153 chars` / `Retry as ONE operations batch that removes or shortens (patch) stale entries ... AND adds this entry` / `the limit is checked only on the batch result` / `When memory is above 80% capacity ... consolidate entries before adding new ones` / `captured once at session start and never changes mid-session` / `it preserves the LLM's prefix cache for performance` / `won't appear in the system prompt until the next session starts` / `Tool responses always show the live state` / `two writers sharing one home will compound each other's entries`）
+
+- **★写满时返回错误，把“腾地方”交回给写入方，而不是悄悄丢旧条目**：`Memory does not auto-compact`；超限时工具 `returns an error instead of silently dropping entries`，要求 agent `consolidating or removing entries in the same turn before retrying`。判据：**记忆系统的默认失败模式必须是“拒写 + 可执行的差额提示”**——错误里要给出当前用量、本次增量、超出多少，并要求一次批量操作同时“删/缩旧条目 + 加新条目”；分两次调用会在中间态继续超限。
+- **★限额按“批量结果”校验，不按单条校验**：原文错误消息要求 `Retry as ONE 'operations' batch that removes or shortens (patch) stale entries ... AND adds this entry — the limit is checked only on the batch result`。判据：**“先删后加”必须在一个原子批次里提交**；先删成功、再加失败，会留下一个被腾空但没写进新事实的记忆，等于净损失。
+- **★80% 是整理阈值，不是等到 100% 才动手**：`When memory is above 80% capacity ... consolidate entries before adding new ones`，示例是把三条“project uses X”合并成一条完整项目描述。判据：**容量治理要前置**；到满额才合并，往往要删掉仍有用的条目，且合并质量在赶时间时最差。
+- **★系统提示里的记忆是“会话开始时的冻结快照”，这是为前缀缓存付的代价**：`captured once at session start and never changes mid-session`、`preserves the LLM's prefix cache for performance`；会话中新增/删除会立即落盘，但 `won't appear in the system prompt until the next session starts`，工具响应里才能看到 live state。判据：**不要在同一会话里指望“刚记住的偏好立刻改变行为”**——需要立刻生效的约束应写进本轮指令或项目文件，而不是只写记忆；要验证记忆是否真的写入，读工具响应/文件，不听模型口头说“已记住”。
+- **★一个 home 只能有一个写者**：`two writers sharing one home will compound each other's entries into state neither of them (nor you) authored`。判据：**多进程/多设备共享记忆目录必须走单一写入口**；否则两边各自“整理”，会互相把对方的条目合并成谁都没写过的东西。
+- **与既有条目的边界**：仓库已有记忆分层、每日日志→长期记忆、注入预算与索引式召回；本条新增的是**硬上限的拒写语义、原子批量腾挪、80% 前置整理、冻结快照与缓存/生效时延的取舍、单写者约束**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（记忆写入与整理时序）/ 工具（批量 operations 与差额错误）/ 可复用 Skill（记忆容量治理规则）。触发词：does not auto-compact、returns an error、same turn、ONE operations batch、checked only on the batch result、80% capacity、frozen at session start、prefix cache、two writers。

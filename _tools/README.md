@@ -69,3 +69,10 @@ python decision_model.py --json '{"state":...,"questions":...}'                 
 python decision_model.py --file req.json --raw                                         # 原样返回
 ```
 口径：输出 choice / confidence / probabilities，无自然语言包裹；一次请求可混合 choice / noul / score。**不进 models.json**——返回结构非 OpenAI chat 协议，聊天客户端不兼容。实测 3 条判定 ≈148ms、423 tokens。
+
+**skill_gap_audit.py** — 全库技能缺口硬门（2026-12-09 接入）：
+```
+python skill_gap_audit.py                                  # 结构硬缺口，exit 1
+python skill_gap_audit.py --full --kb-diff origin/main      # 加三表与 KB 同步门
+```
+口径：硬失败只认 YAML 合法、name=目录名、description≤1024、无重名、无重复 H2、无本地断链、本次新增 r 条目已进 KB；行数预算与无 version 只告警。`pre-commit` 跑结构门，`pre-push` 跑全量门。
