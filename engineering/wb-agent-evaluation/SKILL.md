@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.199.0
+version: 1.200.0
 module: VI
 modules: VI
 ---
@@ -50,6 +50,26 @@ modules: VI
 - **让模型基于这三样重写 instructions**：把“现状指令 + 实际执行步骤 + 每步想法”一起交给 LLM 改写；把新指令放回后**用同一输入复跑**，不行就重复，直到达到预期。
 - **结构先于措辞**：instructions 用标题 / 项目符号 / 编号分节；可让 LLM 改写成 Markdown，但改完要人工核对冗余与流程是否一致。
 - → 判据：**多数错误来自“指令含糊 / 误导”，不是模型能力**；只把提示改得“读起来更顺”不算修好，必须同输入 before/after 复跑。
+
+## 六、可评测性是一道前置门槛：不是"能跑"就能"评"（r1200A-1）
+
+来源：LangFlow docs `evaluations`（2026-12-09 r1200A 实拉，逐串命中 `Chat Input` / `Chat Output` / `without pausing for human approval` / `Output to score` / `lfx serve has no database`）
+
+- **四个硬前提**：① 必须有 Chat Input 与 Chat Output；② 流程必须一路跑到输出，**不能中途暂停等人审批**；③ 必须有数据库，`lfx serve` 没有数据库因此不支持评测；④ 多输出时必须用 `Output to score` 指定评哪一个输出。
+- **先探测后批量**：Setup 会先跑数据集前几行做可评性探测；不能评时**直接点名被哪条要求阻断**，不是等整批跑完才报错。
+- → 判据：**"流程能运行"不等于"流程可评测"**；批量前先用一行 smoke 验证四项前提，四项缺一就整批空跑。
+- **提升层**：工作流（评测入口门槛）/ 可复用 Skill（先探测后批量）。
+
+## 七、计分不是单指标：多方法取平均过阈值，比较跑是版本序列（r1200A-2）
+
+来源：LangFlow docs `evaluations` 评分与 Setup 段（2026-12-09 r1200A 实拉，逐串命中 `Pass when the average score` / `An errored row fails` / `neither passed nor failed` / `left out of the average` / `2 to 8 flow versions` / `Edits made after the evaluation run starts`）
+
+- **三件套**：一个评测连接**一个 flow、一个 dataset、一个 scoring method**（可选多个评分方法）。
+- **聚合规则**：每个方法给 0~1；行分是所选方法的**平均**；平均达到阈值才算 pass，默认阈值 **0.5**。
+- **三种边界不能混**：出错行必 fail；**没有任何方法能评的行既非 pass 也非 fail**（不能并进失败率）；需要 Expected output 的方法在该行没有 expected 时**从平均里剔除**，不是记 0。
+- **版本比较**：`Compare with other models` 一次跑 **2~8 个 flow 版本**，串行执行；某个版本失败**不阻断**后面的版本。运行可选 `Latest (current saved draft)` 或历史快照；**评测开始后再编辑不影响该次运行**。
+- → 判据：**先锁定三件套、方法与阈值再开跑**；跨版本比较必须同 dataset、同 scoring、同阈值，且把"无法评分"单列。
+- **提升层**：工作流（评测口径）/ 可复用 Skill（可比性检查表）。
 
 ## 触发词与适用场景（全量）
 
