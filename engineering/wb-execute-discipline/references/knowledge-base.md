@@ -26928,3 +26928,7 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - 修剪：默认开启；先标记后按 `EXECUTIONS_DATA_HARD_DELETE_BUFFER` 默认 1h 永久删除；age 默认 336h、count 默认 10,000，任一满足从旧到新删；new/running/waiting 不参与；annotated（标签/评分）永不修剪；SQLite 空间不自动归还，需 `DB_SQLITE_VACUUM_ON_STARTUP` 或手动 VACUUM。来源：https://docs.n8n.io/hosting/scaling/execution-data/
 - 二进制：常规自托管默认 filesystem；queue mode 默认 database；queue + filesystem 要求所有 main/worker/webhook processor 同一共享卷同一路径；修剪只作用于当前 active 模式，S3→filesystem 后旧 S3 对象不修剪。来源：https://docs.n8n.io/hosting/scaling/binary-data/
 - 并发：常规模式默认不限生产并发；`N8N_CONCURRENCY_PRODUCTION_LIMIT` 只约束 webhook/trigger 生产执行，手动/子工作流/错误/CLI 不受控；排队 FIFO、不能 retry、取消即出队；启动时按上限恢复并重排其余；评估并发独立，默认按 license 1/3/5，`N8N_CONCURRENCY_EVALUATION_LIMIT` 可覆盖。来源：https://docs.n8n.io/hosting/scaling/concurrency-control/
+## §r1198B · Pipedream 挂起状态 / Git 合并门 / 批量重放顺序（2026-12-09 实拉）
+- Paused 只认 `$.flow.delay` 或 `$.flow.suspend`；Node `setTimeout`、Python `sleep` 不进入 Paused，执行保持 Executing。来源：https://pipedream.com/docs/workflows/event-history
+- Git-backed project：创建/编辑/删除/启用/停用/改名，以及并发、VPC、auto-retries 设置，全部必须在 development branch 改；一次 merge 会把项目内全部改动资源一起部署，可能同时部署/修改/删除多个工作流；PR reviews cannot be required（Business 档路线图）。来源：https://pipedream.com/docs/workflows/git
+- Event History 批量重放按事件最初执行顺序串行；Replay/Delete 为批量动作，官方建议确认重放成功后再删除原事件。来源：https://pipedream.com/docs/workflows/event-history
