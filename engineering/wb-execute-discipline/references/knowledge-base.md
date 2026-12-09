@@ -26932,3 +26932,6 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - Paused 只认 `$.flow.delay` 或 `$.flow.suspend`；Node `setTimeout`、Python `sleep` 不进入 Paused，执行保持 Executing。来源：https://pipedream.com/docs/workflows/event-history
 - Git-backed project：创建/编辑/删除/启用/停用/改名，以及并发、VPC、auto-retries 设置，全部必须在 development branch 改；一次 merge 会把项目内全部改动资源一起部署，可能同时部署/修改/删除多个工作流；PR reviews cannot be required（Business 档路线图）。来源：https://pipedream.com/docs/workflows/git
 - Event History 批量重放按事件最初执行顺序串行；Replay/Delete 为批量动作，官方建议确认重放成功后再删除原事件。来源：https://pipedream.com/docs/workflows/event-history
+## §r1198C · Gateway 单主锁 / 重启恢复授权延续（2026-12-09 实拉）
+- 一个 Gateway 进程独占一个 state 目录；多实例必须独立 profile、state 目录、配置、端口。启动等他主释放最多 5 分钟，普通争用每 250ms 检查；跨 Linux PID namespace 最多等 95 秒（覆盖 90 秒 heartbeat 过期）。`OPENCLAW_ALLOW_MULTI_GATEWAY=1` 不允许共享可变 state；HTTP/WebSocket 为独占 TCP 绑定。来源：https://docs.openclaw.ai/gateway/gateway-lock
+- 优雅停止记录工作中/等待中会话；被中断轮 shutdown marker 保留原发起者的有界认证来源，启动重验来源与当前会话访问权后才准入；共享会话 owner/参与者不能替代，来源撤销/不可用则明确拒绝并要求新消息。定时自动化保留 cron owner，重试与下一跳由 scheduler 负责，不转成 operator resume。来源：https://docs.openclaw.ai/gateway/restart-recovery
