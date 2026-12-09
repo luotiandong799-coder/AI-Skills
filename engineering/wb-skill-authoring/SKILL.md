@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.464.0
+version: 1.465.0
 module: KI
 modules: KI
 ---
@@ -44,6 +44,15 @@ modules: KI
 - **停播种 ≠ 删盘**：`opt-out` 只阻止以后再把内置技能铺进来，不动磁盘上已有文件；要清才显式加 `--remove`，且先确认。
 - → 判据：**清理技能库前先做“来源+改动”双判**——来源是 bundled、且哈希等于安装基线，才可删；其余按用户产物处理。用“目录归属”当删除依据，早晚误删用户改过的技能。
 - **提升层**：工具（技能库清理）/ 可复用 Skill（删除前双判检查单）。
+
+## r1201C-1 · 技能库自动清理分两档：先标 stale 再归档，零使用先给完整宽限期（来源：Hermes Agent 官方 Curator 文档 376,328B，2026-12-09 r1201C 实拉；逐串命中 `stale_after_days` 14 / `archive_after_days` 30 / `Zero uses is absence of evidence, not proof the skill is disposable` / `skills referenced by any cron job` / `never auto-deletes`）
+
+- **两档节奏**：闲置 14 天只标 `stale`，30 天才移入 `.archive/`；首次安装先空跑一个完整周期（首个 tick 只记 `last_run_at`，不立刻动库），留出复核窗口；可 `--dry-run` 先看报告。
+- **零使用 ≠ 可弃**：`use_count == 0` 的技能有宽限地板——至少存在满 `stale_after_days` 才可能归档，因为“没用过”是证据缺失，不是“没用”。
+- **pin 与 cron 引用一律跳过**：被任何定时任务引用的技能（含暂停/禁用的任务）视同 pin，自动清理不动它；合并时还要改写 cron 里的技能引用。
+- **永不自动删**：最坏只是归档，可恢复；hub 安装的技能永远不归 curator 管。
+- → 判据：**清理动作要可逆、要有观察期、要把“被依赖”当 pin**；拿“零使用”直接删，是最容易删掉刚需技能的做法。
+- **提升层**：工具（技能库生命周期）/ 可复用 Skill（清理分级单）。
 
 ## 触发词与适用场景（全量）
 
