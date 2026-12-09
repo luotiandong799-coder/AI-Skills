@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.21.0
+version: 4.22.0
 module: SI
 modules: SI,EI
 ---
@@ -123,6 +123,16 @@ modules: SI,EI
 - 这类机制的正确用法是“省 token + 留完整索引”，不是“把不可信代码关起来”。要真隔离，得用容器/独立用户/只读挂载；同时保留 agent 自己的权限确认。
 - → 判据：给一个工具贴“沙箱”标签前，先回答三问：**它隔离输出、隔离命令文本、还是隔离进程与文件系统？**只做到前一两项的，不得按第三项宣传。
 - **提升层**：安全策略（隔离级别三分）/ 可复用 Skill（沙箱能力核对单）。
+
+## 十五、侧任务调用要跑“净室配置”：隔离不了就暂停，不要降级裸跑（r1205A-1）
+
+来源：GitHub `ethanplusai/sellbird`·`docs/how-it-works.md`（SHA `402fb60841bd6503457377c044e51956a0bd490d`，2026-12-10 r1205A 实拉）；逐串命中 `no CLAUDE.md (yours, the project's or any parent folder's), no hooks, skills, plugins, MCP servers or settings files, no tools, in an empty temporary folder, and nothing saved to your Claude transcripts` / `with an older one Sellbird pauses instead of sending prompts unisolated and says to run claude update` / `SELLBIRD_CLAUDE_CLI_TESTS=1 pytest tests/test_claude_cli_isolation.py`
+
+- **侧任务（写文案、判分类、做摘要）不要继承用户主会话的 Agent 配置**：项目的 `CLAUDE.md`、hooks、skills、plugins、MCP servers、settings 与全部工具都不带，进程在空临时目录里起，输出不进主会话 transcript。继承配置等于让**别人的项目指令和工具权限**参与这次生成。
+- **隔离失败是硬停条件，不是“凑合跑”**：CLI 版本不支持 safe mode 时，程序**暂停并提示升级**，绝不把 prompt 发进未隔离的进程。能隔离再跑，不能隔离就不跑。
+- **隔离能力要离线自证**：用不联网、不带凭证的测试跑一遍（`SELLBIRD_CLAUDE_CLI_TESTS=1 pytest tests/test_claude_cli_isolation.py`），证明空目录/无配置/无工具是实际生效的，不是 README 里的承诺。
+- → 判据：**先问“这次调用会继承谁的配置和工具”，再问“隔离失败时是继续还是停”**；只写“已隔离”而没有离线测试和硬停分支的，按未隔离处理。
+- **提升层**：安全策略（上下文/权限隔离）/ 工具（离线隔离测试）/ 可复用 Skill（净室调用核对单）。
 
 ## 五、与 OS 协作
 

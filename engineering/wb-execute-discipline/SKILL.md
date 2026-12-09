@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.490.0
+version: 1.491.0
 agent_created: true
 module: EI
 modules: EI
@@ -355,6 +355,16 @@ modules: EI
 - **证据落盘**：每轮产出 `qa-evidence.json`（逐场景）、`qa-suite-summary.json`（汇总）、`qa-suite-report.md`（人读）三件；报告从总线时间线导出，不靠回忆。
 - **判据**：报告拿不出“卡在哪”，下一轮一定重复撞同一堵墙。
 - **提升层**：工作流（验证报告）/ 可复用 Skill（批末报告模板）。
+
+## 三十九、自主循环的下一步由“可数状态”决定，不花模型调用做调度（r1205A-3）
+
+来源：GitHub `ethanplusai/sellbird`·`docs/how-it-works.md`（SHA `402fb60841bd6503457377c044e51956a0bd490d`，2026-12-10 r1205A 实拉）；逐串命中 `It decides deterministically, not by asking a model what to do — that would burn a call on something derivable from four counts` / `handle replies  >  send campaigns  >  write campaigns  >  prospect  >  idle (analyze)` / `Profiling and outbox draining ride along on every cycle regardless, because they cost nothing and have to happen on schedule`
+
+- **每轮“做什么”从计数推导，不让模型投票**：回复待处理数、待发活动数、待写活动数、可拓客数四个计数一排，按固定优先级取第一个非零动作（回回复 > 发活动 > 写活动 > 拓客 > 空闲分析）。优先级写死，模型只负责执行被选中的那一步。
+- **零成本且有期限的步骤“搭车”每轮跑**：资料补全与发件箱排空不参与优先级竞争，固定随每轮执行——它们不花模型调用，但漏一轮就会积压。
+- **调度与执行分离**：调度器只读状态、选动作、记日志；执行器才调模型。把“下一步做什么”也交给模型，会让一个可数问题变成一次不可复现的生成。
+- → 判据：**能由计数决定的事不要开模型；每轮固定搭车的步骤要单列，不塞进优先级队列**。
+- **提升层**：工作流（自主循环调度）/ 工具（状态计数）/ 可复用 Skill（优先级表）。
 
 ## 触发词与适用场景（全量）
 
