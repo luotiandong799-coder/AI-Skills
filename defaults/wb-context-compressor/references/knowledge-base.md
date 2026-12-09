@@ -12489,3 +12489,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **只展开“本人这条消息”里的引用**：引用回复、频道历史、他人转发的文件不当作你的引用；平台自动附加的预览/名片/地名也不展开。
 - **压缩后不留原文**：被注入的大文件会进摘要，后续压缩只留摘要不保原文——大文件要用行范围。
 - **提升层**：工具（注入闸门）/ 安全策略（凭证路径黑名单）/ 工作流（大文件只取行段）。
+
+## r1202B-1 · 消息洪水不丢文本：cap 限轮数，超出合并成一整轮（来源：OpenClaw `concepts/queue` 313,827B，2026-12-09 r1202B 实拉；逐串命中 `mode: "steer"` / `cap: 20` / `drop: "summarize"` / `move the oldest queued messages out of the cap` / `Each message keeps its full text and its own sender and conversation context` / `[Queued messages while agent was busy]`）
+
+- 默认 `mode:"steer"`、`cap:20`、`drop:"summarize"`、500ms 去抖；Slack DM 默认 `followup`（第二条单独开一轮）。
+- **cap 的语义是“积压能占几轮”，不是“模型能读到多少字”**：超出 cap 的最旧消息移出队列，但仍全文保留发送者与会话上下文，合并成一个 `[Queued messages while agent was busy]` 轮次。
+- **`drop:"old"` 才是真的不读**：被丢弃的文本模型永远看不到，只留一条系统通知（丢几条、最后发送者）。
+- 判据：洪水场景先问“限轮数还是限文本”；限轮数用 summarize 合并，别默认丢消息。合并轮变大由压缩/分块兜，不由丢消息兜。
+- 提升层：工作流（队列溢出）/ 可复用 Skill（长任务中断恢复的收件策略）。

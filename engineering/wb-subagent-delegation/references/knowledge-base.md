@@ -1895,3 +1895,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **与既有条目的边界**：仓库已有子代理委派、后台任务、任务图与持久化条目；本条新增的是**固定编排脚本化、模型只给 name/args/runId 不给代码、语义键 journal 缓存与下游重跑、runId 独占创建 + 全周期锁、恢复先校验后改**，重叠约 30%，独有增量 >65%。
 
 - **提升层**：工作流（固定编排与可恢复运行）/ 工具（注册表、journal、run lock）/ 可复用 Skill（"编排进代码，恢复看 journal，未变命中、变了连带"）。
+
+## r1202B-3 · 专线合同五段式（来源：OpenClaw `concepts/parallel-specialist-lanes` 249,669B，2026-12-09 r1202B 实拉；逐串命中 `## Does not own` / `Chat budget` / `exact next action` / `Tool posture` / `Use the smallest tool surface that can complete the task`）
+
+- 五段写进常驻 AGENTS.md：Owns（负责什么）/ Does not own（交给谁）/ Chat budget（快问直答；多步慢活先简短确认再转后台）/ Handoff（目标专线、目标、上下文、精确下一步动作）/ Tool posture（能完成任务的最小工具面）。
+- 判据：没有 `Does not own` 的专线会重复干活；Handoff 缺“精确下一步”只是转发问题不是交接；Tool posture 写不出最小面说明边界没定。
+- 顺序：先合同后并发/协调器；没有合同的协调器只是把混乱集中起来。
+- 提升层：工作流（多专线分工）/ 可复用 Skill（AGENTS.md 专线模板）。
