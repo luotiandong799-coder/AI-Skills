@@ -26907,3 +26907,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **原文事实（发布/导入）**：n8n 2.0 以 `publish:workflow`/`unpublish:workflow` 取代旧 active/inactive 开关；`publish:workflow` 刻意不支持 `--all`（防生产误批量发布），`unpublish:workflow` 支持 `--all`；CLI 直接操作数据库，运行中执行需重启才生效。`import:workflow` 默认停用所有导入工作流；`--activeState=fromJson` 只在多主/队列模式可用；非多主实例上导入前已激活工作流的 cron 触发器会继续运行到重启。
 - **判据**：代码节点先问是否同 UID；生产用 external sidecar；容器四层硬化缺一不可；CLI 发布/导入后重启并以实际状态复核，迁移窗口防 cron 重复触发。
 - **提升层**：工具（task runner 契约）/ 工作流（sidecar 拓扑与发布状态机）/ 可复用 Skill（隔离与迁移验收清单）。
+
+## r1197B · 源码管理权限不对称、拉取自动发布三档、数据表结构同步删列（来源：docs.n8n.io/source-control-environments/using/push-pull/ 与 understand/，2026-12-09 r1197B 重新实拉；逐串命中 `instance owner or instance admin to pull` / `instance owner, instance admin, or project admin to push` / `Off` / `If workflow already published` / `Attempt to publish all pulled workflows` / `never auto publishes archived workflows` / `unpublishes the workflow while pulling, then republishes it` / `Row data isn't synced` / `removing columns that no longer exist in the remote version` / `deletes those columns and their data. This can't be undone`）
+
+- **原文事实（权限）**：拉取（Pull）要求实例 owner 或 instance admin；推送（Push）允许实例 owner、instance admin 或 project admin。即 project admin 是 push-only 角色。
+- **原文事实（自动发布）**：拉取弹窗的 `Auto publish` 三档——`Off` 默认不发布、保留本地发布态；`If workflow already published` 只发布本实例原本已发布的工作流、新工作流不发布；`On` 尝试发布全部拉取项。已归档工作流任何档都不自动发布。发布失败可能因校验错误或缺凭据，拉取后显示成功/失败清单。拉取命中已发布工作流时先取消发布、再重新发布，可能几秒停机。
+- **原文事实（数据表）**：只同步 schema（表名、列名、类型、顺序），不同步行数据；拉取时远端缺列会删除本地对应列及其数据，不可撤销，弹窗会警告。
+- **判据**：权限按方向拆开验收；自动发布默认关且失败要逐条看；数据表结构同步按破坏性操作处理，先导出再拉。
+- **提升层**：工具（权限矩阵与数据表边界）/ 工作流（拉取发布状态机与变更窗口）/ 可复用 Skill（同步前检查单）。
