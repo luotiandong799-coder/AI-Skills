@@ -2160,3 +2160,20 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **空检索给可达域**：每个无命中 query 附带 `available_sources`，避免词面没命中被误判成“没有该能力”。
 - **调用仍走真身检查**：批量里本地工具逐条拆开，每条各自过 scope/schema/hook/审批；模型用真名调延迟工具时先改写成桥接调用，不能绕过检查。
 - **提升层**：工具（目录披露）/ 工作流（按档降级）/ 可复用 Skill（工具预算配置单）。
+
+## r1203A-2 · 把反复要回答的问题预编译成“心智模型页”：读它是一次数据库读，不再检索不再调模型（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `A mental model is a standing answer to a question about a bank` / `rewrites it in the background` / `Reading one is a database read — no retrieval, no LLM call` / `boot with a page of settled knowledge`）
+
+- 对每次会话都要重新查一遍的稳定问题（用户偏好、项目架构、约定），先定义成一个 **standing question**，把答案写成可读页并后台随新证据重写。
+- 读取该页是 **DB read**：不走向量检索、不调 LLM；agent 启动直接拿“已定知识”，避免每轮重新发现。
+- 页面可投影成普通 Markdown 存放，便于审阅与版本化；后台重写要有触发条件，不能每轮全量重算。
+- → 判据：**“每次都搜一遍”与“先读已定结论”**是两种成本结构；高频稳定问题应预编译，长尾问题才走检索。
+- **提升层**：工具（预编译页）/ 工作流（启动读页→例外才检索）/ 可复用 Skill（standing question 模板）。
+
+## r1203B-3 · 观察树先给“可 ls/grep 的目录”，再决定要不要问：按实体分组、无 LLM、路径确定（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `Observation Tree` / `one file per topic` / `an agent can \`ls\` and \`grep\` it` / `grouped by the entities the observations mention, with no LLM call` / `the same bank always gives the same paths` / `Open Knowledge Format`）
+
+- 把观察导出成**文件夹式 Markdown 树**：一个主题一个文件，每个文件夹一个 `index.md` 说明里面有什么。
+- 分组按观察提到的**实体**，**不调 LLM**；同一记忆库每次重建给出**相同路径**，可稳定引用与 diff。
+- agent 可以先 `ls` / `grep` 看“这个库知道什么”，再决定要不要发起检索或提问；人也能直接浏览审计。
+- 输出遵循 **Open Knowledge Format（OKF）**，外部工具可直接读；这是“先看目录再取内容”的渐进披露，不是把全库塞进上下文。
+- → 判据：**“有没有相关知识”与“相关知识是什么”是两个问题**——先给目录回答前者，成本远低于先跑一次语义检索。
+- **提升层**：工具（可浏览知识树）/ 工作流（ls/grep 预检→按需检索）/ 可复用 Skill（OKF 目录约定）。

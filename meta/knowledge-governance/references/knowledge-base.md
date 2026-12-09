@@ -1306,3 +1306,20 @@
 - **★反链与引用是扫描时重算的派生视图，不落盘**：`<!-- backlinks:start --> … <!-- backlinks:end -->` 是生成段；代码、图片目标、raw HTML、生成段都不贡献链接；HTML 注释不渲染但留在文件里。→ 判据：**“反链表”不能当权威数据改**——它是投影，手改会被下一次扫描覆盖；要改关系就改源记录或 typed relationship。
 - **与既有条目的边界**：r960B-6 已写“页面原地重写、Timeline 派生、不追加按来源段落”；本条新增的是**链接≠证据、`%23` 先剥 fragment 再解码、歧义只诊断不废页、反链与引用是扫描重算不存储**，重叠约 25%，独有增量 >75%。
 - **提升层**：模型（链接与关系的语义分层）/ 工具（链接解析与派生反链）。触发词：Markdown link is navigation、typed relationship、plan%23v2、fragment stripping、ambiguous target、backlinks recomputed、derived view。
+
+## r1203A-3 · 多语言记忆保真：事实留在原语言，实体保留原书写，不做拉丁化归一（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `Input language is detected and preserved end to end` / `facts stay in their original language` / `entities keep their native script` / `张伟 stays 张伟, not "Zhang Wei"`）
+
+- 多语言记忆写入时检测输入语言并端到端保留：事实原文是什么语言就存什么语言，不要先翻译成英文再入库。
+- 实体名保留 native script：`张伟` 仍是 `张伟`，不归一成 `Zhang Wei`；别名/音译另存为 alias，不替换主名。
+- 检索时查询语言与记忆语言可以不同，但匹配应走多语言嵌入/别名表，而不是靠翻译后的单一英文键。
+- → 判据：**统一成英文不是“规范化”，是实体丢失**——翻译会切断原话证据、音译会产生一对多映射；主名保原书写，别名做旁路。
+- **提升层**：工作流（多语言写入/检索）/ 可复用 Skill（实体别名表）。
+
+## r1203B-2 · 近重复观察的自动和解：0.97 余弦只是候选门，数字/否定/实体/语言差异必须保住（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `HINDSIGHT_API_CONSOLIDATION_DEDUP_THRESHOLD` / `0.97` / `a number, a negation, a named entity or language` / `within the same tag scope` / `observation_scopes: "shared"`）
+
+- 观察创建或更新时，与最相似的既有观察做一次**定向比较**：高度相似才进入“合并 or 分开”的二选一，不是全库聚类。
+- 阈值是余弦相似度，默认 **0.97**；调低更激进、`1.0` 关闭。合并要把两边的支持证据一起折叠，不能只留新文本。
+- 比较必须读全文：**数字、否定、命名实体、语言不同**的观察要正确分开——`0.97` 只说明“像”，不说明“同义”。
+- 和解只在**同一 tag scope** 内发生。每次用唯一 `session-id` 打标签会让每个会话各自成 scope、永远不去重；要跨会话合并用 `observation_scopes: "shared"`，把会话标签留在源事实供召回过滤。
+- → 判据：**“相似度高”是候选条件，不是合并许可**——先看差异维度，再看 scope 是否同一；合并错一条，召回就会把两个不同事实当同一个。
+- **提升层**：工作流（候选→定向比较→合并/分开）/ 可复用 Skill（近重复和解清单）。

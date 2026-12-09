@@ -12497,3 +12497,19 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **`drop:"old"` 才是真的不读**：被丢弃的文本模型永远看不到，只留一条系统通知（丢几条、最后发送者）。
 - 判据：洪水场景先问“限轮数还是限文本”；限轮数用 summarize 合并，别默认丢消息。合并轮变大由压缩/分块兜，不由丢消息兜。
 - 提升层：工作流（队列溢出）/ 可复用 Skill（长任务中断恢复的收件策略）。
+
+## r1203A-1 · 观察不是覆盖写：信念带证据原话与证据计数，遇新证据做强化/削弱/延展（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `Each observation keeps its supporting evidence with exact quotes and a proof count` / `refined rather than overwritten` / `strengthens, weakens or extends an existing belief`）
+
+- 记忆分层里的 observations 是“多条记忆合并出的、带证据的信念”，不是又一条聊天摘要。
+- 每条 observation 必须保留 **exact quotes**（原话）与 **proof count**（支持它的证据条数）；新证据到来时对原信念做 **refine**（强化/削弱/延展），不得整条静默替换。
+- 只有新信息与原信念冲突且无法调和时，才新建一条并让两条并存，保留冲突证据，而不是覆盖旧信念。
+- → 判据：**“更新记忆”不等于“用新版本覆盖旧版本”**——没有证据原话与计数的信念无法复核，没有 weaken 路径的记忆只会越来越自信。
+- **提升层**：工作流（记忆证据链）/ 可复用 Skill（observation 数据结构）。
+
+## r1203B-1 · 观察有过期态：先读心智模型，再用观察，最后拿原始事实复核（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `Freshness awareness` / `stale observations` / `hierarchical retrieval` / `Mental Models` / `Observations` / `Raw Facts`）
+
+- 观察（observation）记录 `last updated`；`reflect` 时**新鲜观察可直接用，过期观察必须先回原始事实复核**，不能把旧结论当现状。
+- 检索按 **三级优先级**：Mental Models（用户策展的总结，最高）→ Observations（带新鲜度意识）→ Raw Facts（真相源，用于验证）。
+- 复核不是重写观察：观察保留，只是本轮回答引用原始事实；否则一次复核会把历史证据链打散。
+- → 判据：**“记忆里有这条”不等于“这条还现在有效”**——没有 freshness 字段的记忆系统，越旧的知识越容易被当成事实。
+- **提升层**：工作流（三级检索+过期复核）/ 可复用 Skill（observation freshness 字段）。
