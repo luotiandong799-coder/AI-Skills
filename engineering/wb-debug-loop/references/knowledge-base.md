@@ -4247,3 +4247,10 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **HITL 最后手段**：人工步骤脚本化，人只提供代理拿不到的动作、不承担判断；捕获输出回灌，循环可复跑。
 - **边界**：已有一次一变量/边界打点/清理原型；本条新增唯一前缀清场判据与 HITL 模板；重叠约 40%，增量 >55%。
 - **提升层**：工具 / 工作流 / 可复用 Skill。
+
+## r1193B-2 Make Iterator 映射面板只剩两字段（2026-12-09 实拉）
+
+- **原文**：“When an Iterator does not have information about the structure of the array's items, the mapping panel in the modules following the Iterator will display only two items under the Iterator: Total number of bundles and Bundle order position.” / “in Make each module is responsible for providing information about items it outputs” / “JSON > Parse JSON or Webhooks > Custom Webhook modules with missing data structure” / “manually execute the scenario to make the module learn about the items it outputs” / “Run this module only”.
+- **判据**：两字段症状指向上游 schema 缺失；补 data structure 或跑一次模块让 it 学结构；不要重搭 Iterator。
+- **边界**：已有 Iterator 基数/空聚合/批处理；新增映射症状、schema 传染、Run this module only。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：Total number of bundles、Bundle order position、mapping panel、missing data structure。

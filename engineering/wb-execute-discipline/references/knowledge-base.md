@@ -26336,3 +26336,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **判据**：空输入默认产出空结果而非停止；Group by 输出多 bundle（Key+Array）；聚合是字段可见性的截断点，需用 Aggregated fields 显式纳入。
 - **边界**：已有 Iterator→Aggregator 基数、批处理、合流拓扑；新增空聚合语义、分组形状、上游字段不可见。
 - **提升层**：工作流 / 工具 / 可复用 Skill。触发词：empty aggregation、Group by、Key、Array、Aggregated fields。
+
+## r1193B-1 Wait 的 65 秒耐久分水岭（n8n，2026-12-09 实拉）
+
+- **原文**：“For wait times less than 65 seconds, the workflow doesn't offload execution data to the database. Instead, the process continues to run and the execution resumes after the specified interval passes.” / “Partial executions of your workflow changes the $resumeWebhookUrl, so be sure that the node sending this URL to your desired third-party runs in the same execution as the Wait node.”
+- **判据**：短等待不持久化，进程重启即丢；跨重启暂停用 ≥65 秒或外部调度器；resume URL 与 Wait 必须同一次执行。
+- **边界**：r1131B 已有服务器时间、顺序恢复、suffix；本条只补 65 秒与部分执行换 URL。
+- **提升层**：工作流 / 工具 / 可复用 Skill。触发词：65 seconds、offload、resumeWebhookUrl、partial executions。

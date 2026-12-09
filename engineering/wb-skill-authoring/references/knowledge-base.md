@@ -7001,3 +7001,10 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **判据**：fork 技能必须自包含任务与上下文；依赖对话历史时改用 fork conversation；纯 guideline 不 fork；Explore 分支要自带项目约束；有后续依赖时 `background: false`。
 - **边界**：r1149A 已覆盖隔离上下文/background 默认 true；新增非对话分叉、guideline 空转、Explore 不带 CLAUDE.md。
 - **提升层**：工作流 / 可复用 Skill。触发词：context: fork、not a conversation fork、no history、no actionable prompt、Explore、background false。
+
+## r1193B-3 技能升插件的判据（Claude Code Skills，2026-12-09 实拉）
+
+- **原文**：“Skill folder as a plugin: add a .claude-plugin/plugin.json to a personal or project skill folder and Claude Code can load it as a plugin named <name>@skills-dir with its own agents, hooks, and MCP servers.” / “In a project's .claude/skills/, this requires accepting the workspace trust dialog first, and in either location it requires that your administrator hasn't blocked skills-directory plugins.”
+- **判据**：需要自带 agents/hooks/MCP 时升 plugin；升级后调用名为 `<name>@skills-dir`；项目目录有 trust 门、全域有管理员策略门。
+- **边界**：已有零安装通道与 plugin.json 版本源；新增升级判据、能力包、双门与命名空间。
+- **提升层**：可复用 Skill / 工具 / 工作流。触发词：Skill folder as a plugin、plugin.json、@skills-dir、own agents hooks MCP、workspace trust。

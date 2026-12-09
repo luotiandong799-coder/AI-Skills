@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.476.0
+version: 1.477.0
 agent_created: true
 module: EI
 modules: EI
@@ -890,3 +890,10 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★聚合器截断上游可见性**：源模块与中间模块的 bundle 不会被聚合器原样输出，聚合器之后的模块访问不到这些字段；需要就显式放进 `Aggregated fields`。判据：**聚合后引用原字段为空，不是字段没生成，而是被聚合边界挡掉了**——先把要用的字段纳入聚合，再谈下游映射。
 - **与既有条目的边界**：仓库已有 Iterator→Aggregator 的基数变化、批处理与合流拓扑；本条新增的是**空聚合默认假成功、Group by 的 Key/Array 形状、聚合后上游字段不可见**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（分支基数与作用域边界）/ 工具（Make 聚合器配置）/ 可复用 Skill（“聚合前先问空输入怎么办、字段还可见吗”）。触发词：empty aggregation、Stop processing after an empty aggregation、Group by、Key、Array、Aggregated fields、upstream fields not accessible。
+
+## r1193B-1 · Wait 的 65 秒是“耐久性分水岭”：短等留在进程内，长等才落库；部分执行会换掉 resume URL（来源：docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.wait.md，2026-12-09 r1193B 实拉；逐串命中 `For wait times less than 65 seconds, the workflow doesn't offload execution data to the database` / `the process continues to run and the execution resumes after the specified interval passes` / `Partial executions of your workflow changes the $resumeWebhookUrl` / `the node sending this URL to your desired third-party runs in the same execution as the Wait node`）
+
+- **★<65 秒的 Wait 不是耐久定时器**：短等待不把执行数据写数据库，进程继续持有；只有 ≥65 秒才 offload 到数据库、恢复时重新加载。判据：**进程重启/部署会丢掉短等待**——跨重启的暂停必须用 ≥65 秒或用外部调度器，不能把 Wait 当持久队列。
+- **★resume URL 绑定“这一次执行”，部分执行会重新生成**：`$resumeWebhookUrl` 在部分执行时会变；把 URL 发给第三方的节点必须与 Wait 在同一次执行里，否则发出去的是旧地址。判据：**先发 URL 再重跑局部 = 对方永远回调不到**；调试时先固定整条执行链，再谈重试。
+- **与既有条目的边界**：r1131B 已覆盖服务器时间不受工作流时区影响、多 Wait 顺序恢复、suffix 不自动拼；本条新增的是**65 秒落库分水岭与部分执行换 URL**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（暂停的持久性边界）/ 工具（Wait 节点与 resume URL）/ 可复用 Skill（“跨重启的等待不能靠短 Wait”）。触发词：65 seconds、offload execution data、process continues to run、partial executions、resumeWebhookUrl、same execution。

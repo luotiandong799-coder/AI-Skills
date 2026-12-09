@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.424.0
+version: 1.425.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -517,3 +517,11 @@ modules: RI,TI
 - **★人必须点击时，也要把人工步骤脚本化**：最后手段用 `scripts/hitl-loop.template.sh` 驱动人按固定步骤操作，捕获输出回灌代理；判据是**人只提供代理拿不到的动作，不承担判断**，循环仍结构化、可复跑。
 - **与既有条目的边界**：仓库已有一次一变量、边界打点、清理临时原型；本条新增的是**唯一前缀→单 grep 清场的可删除性判据、HITL 模板把人工步骤纳入循环**，重叠约 40%，独有增量 >55%。
 - **提升层**：工具（探针标记与清场）/ 工作流（HITL 回放）/ 可复用 Skill。
+
+## r1193B-2 · 映射面板只剩两个字段，不是 Iterator 坏了，是上游没交出 item schema（来源：help.make.com/iterator.md，2026-12-09 r1193B 实拉；逐串命中 `the mapping panel in the modules following the Iterator will display only two items under the Iterator` / `Total number of bundles` / `Bundle order position` / `each module is responsible for providing information about items it outputs` / `JSON > Parse JSON` / `Webhooks > Custom Webhook modules with missing data structure` / `manually execute the scenario` / `Run this module only`）
+
+- **★症状是“只剩 Total number of bundles / Bundle order position”**：Iterator 不知道数组元素的形状时，后续模块只能映射这两个通用字段，真实字段全不出现。判据：**先怀疑上游没给 schema，不要重搭 Iterator**。
+- **★根因是上游模块没声明输出结构**：Make 里每个模块负责提供自己输出的 item 信息；`JSON > Parse JSON`、缺 data structure 的 `Custom Webhook` 等在未执行前无法提供，后接的 Iterator 和下游就看不到字段。判据：**schema 缺失会沿链路向下传染**——补 data structure 或在源头固定结构，比在下游硬写映射可靠。
+- **★让模块“学一次”即可解锁映射**：手动跑整条场景，或右键上游模块 `Run this module only`；模块执行后学到输出 item，并把信息提供给所有后续模块。判据：**这是“先跑一次再配”的合法场景**——不是靠猜字段名，而是让模块产出真实样例后再映射。
+- **与既有条目的边界**：仓库已有 Iterator→Aggregator 基数、空聚合、批处理；本条新增的是**映射面板两字段症状、上游 schema 缺失传染、Run this module only 解锁**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（Make 映射与 data structure）/ 工作流（先产样例再配下游）/ 可复用 Skill（“看不到字段先查 schema，不查节点”）。触发词：Total number of bundles、Bundle order position、mapping panel、missing data structure、Run this module only、learn items。

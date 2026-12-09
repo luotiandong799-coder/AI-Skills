@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.459.0
+version: 1.460.0
 module: KI
 modules: KI
 ---
@@ -1590,3 +1590,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★`background` 默认 true，结果是后到**：fork 后默认后台跑，调用轮次不等待；要当轮拿结果必须 `background: false`。判据：**有后续依赖的 fork 必须显式 `false`**，否则下一步在结果未到时开跑。
 - **与既有条目的边界**：r1149A 已覆盖“context: fork = 子代理隔离上下文、background 默认 true”；本条新增的是**不是对话分叉、纯 guideline 空转、Explore 不带 CLAUDE.md、何时改用 fork conversation**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（何时隔离执行）/ 可复用 Skill（自包含技能写法）。触发词：context: fork、not a conversation fork、subagent doesn't see history、guidelines but no actionable prompt、Explore no CLAUDE.md、background false。
+
+## r1193B-3 · 需要 hooks/MCP/子代理时，把技能目录升成 plugin，而不是继续加 frontmatter（来源：docs.claude.com/en/docs/claude-code/skills，2026-12-09 r1193B 实拉；逐串命中 `Skill folder as a plugin` / `add a .claude-plugin/plugin.json to a personal or project skill folder` / `load it as a plugin named <name>@skills-dir` / `with its own agents, hooks, and MCP servers` / `requires accepting the workspace trust dialog first` / `requires that your administrator hasn't blocked skills-directory plugins`）
+
+- **★技能 → 插件的升级触发是“要不要自带 agents/hooks/MCP”**：在个人或项目技能目录里加 `.claude-plugin/plugin.json`，宿主会把它当插件加载，名字为 `<name>@skills-dir`，并可携带自己的 agents、hooks、MCP servers。判据：**需要 hook 担保、MCP 连接或独立子代理时，别再往 SKILL.md frontmatter 里塞**——这些能力本来就不属于单技能字段。
+- **★升级有信任门，不是零成本**：项目 `.claude/skills/` 下要先接受 workspace trust dialog；任何位置都要管理员没有封禁 skills-directory plugins。判据：**能加载 ≠ 已被授权**——分发前先确认目标环境的信任与策略，否则“装上了但插件不生效”。
+- **★命名空间带 `@skills-dir` 后缀**：调用名与普通技能不同，排障时先看是不是插件命名空间；不要按裸技能名去找。判据：**升级后调用面变了**，文档与团队约定要同步改。
+- **与既有条目的边界**：仓库已有 skills-directory plugins 的零安装通道、plugin.json 版本源；本条新增的是**升级判据（何时从 skill 升 plugin）、自带 agents/hooks/MCP、信任与管理员封禁门、`@skills-dir` 命名**，重叠约 30%，独有增量 >65%。
+- **提升层**：可复用 Skill（交付形态选择）/ 工具（plugin.json 与宿主加载）/ 工作流（能力不足时升形态而非堆字段）。触发词：Skill folder as a plugin、.claude-plugin/plugin.json、name@skills-dir、own agents hooks MCP、workspace trust dialog、skills-directory plugins blocked。
