@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.535.0
+version: 2.536.0
 agent_created: true
 module: VI
 modules: VI
@@ -55,6 +55,16 @@ modules: VI
 - **验收要查分母，不只查结果**：报告必须同时给 `attempted / succeeded / failed / empty` 四个数；`failed > 0 && succeeded == 0` 时只能判“未完成”，不能判“没有”。
 - → 判据：**看到 0 先问“是查过了没有，还是没查成”**；答案缺分母或错误计数的，按“不可判定”处理。
 - **提升层**：工作流（空结果诊断）/ 工具（四计数验收）/ 可复用 Skill（零结果报告模板）。
+
+## 源码合并不等于运行版本：验收要打正在跑的那个制品（r1205B-2）
+
+来源：GitHub `BitterSecurity/Decepticon`·`README.md`（SHA `fa62db1fd2b3a7f7f29e9110c7ac50f7d4e18b76`，2026-12-10 r1205B 实拉）；逐串命中 `A source merge does not update installed images` / `See version history` / `upgrade behavior`
+
+- **合并进主干的代码不会自动进入已安装镜像**：安装时的镜像固定了当时的构建；`git pull`/merge 只改源码树，正在跑的服务仍是旧字节。把它当“已修复”是典型的验错对象。
+- **验收对象三选一，必须说清**：源码树、构建产物、正在运行的进程。声称“修好了”时，要给出后两者的证据（构建 ID / 镜像 digest / 运行中 `/version` 返回），不能只给 commit。
+- **升级是显式动作**：重建镜像/重装包/重启服务是三步；只做其中一步会出现“新代码旧进程”或“旧镜像新配置”。版本历史与升级说明是独立于源码的第二个账本。
+- → 判据：**先问“我验的是哪一层”，再拿该层的版本标识**；拿不到运行中版本时，只能报“源码已改，运行态未证”。
+- **提升层**：工作流（部署验收分层）/ 工具（版本端点与镜像 digest）/ 可复用 Skill（运行态验收单）。
 
 ## 触发词与适用场景（全量）
 
