@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.17.0
+version: 4.18.0
 module: SI
 modules: SI,EI
 ---
@@ -64,6 +64,24 @@ modules: SI,EI
 - **三件套**：给 agent 单独签发**有限触达**的 key，**绝不复用 dashboard token**；agent 每次调用都记日志；提供**一键断流开关**。读、起草、计划、解释可以交给 agent；**批准、发送、购买、恢复执行必须回到应用里由人点击**。
 - → 判据：**“能读能写”不是一把钥匙**——把只读/起草与不可逆动作拆成两种凭据；断流开关要能立刻生效，而不是等 token 过期。
 - **提升层**：安全策略（凭据分层与断流）/ 工具（调用审计）/ 可复用 Skill（第三方 agent 接入契约）。
+
+## 九、审批策略按“上下文栈”组合：任一 deny 就 deny（r1201B-1）
+
+来源：Hermes Agent 官方 Security 文档 680,828B，2026-12-09 r1201B 实拉；逐串命中 `when contexts stack, any deny blocks` / `deny blocks the command instantly` / `These surfaces have no human who can answer /approve`
+
+- **三套模式不是三选一，是叠加**：`cron_mode`（定时任务）、`single_query_mode`（一次性 `-q`）、`unattended_mode`（webhook/API 与 agent 自己发起的 turn）各自给 deny/approve；同一 run 同时属于多个上下文时**任一 deny 即阻断**。定时任务即使跑在无人值守平台上，也跟 `cron_mode` 而不是 `unattended_mode`。
+- **无人值守面要“立即拒绝”，不是“等满 300 秒超时”**：那里没有人能点 `/approve`；等超时等于把执行拖死。只有客户端能回审批卡（如 `/v1/runs`）时才发卡。
+- → 判据：**默认值要按最坏上下文设**——给“自己发起的 turn、一次性会话、定时任务”都设 deny；要放宽只能放宽一层，且叠加时仍由 deny 兜底。
+- **提升层**：安全策略（审批组合）/ 工作流（无人值守降级）。
+
+## 十、审批人要独立于请求人：发起者不因“是它提的”自动获准（r1201B-2）
+
+来源：同上 Security 文档 680,828B；逐串命中 `the requester is not automatically trusted` / `only explicitly listed ids or chat-scope admins may approve` / `Use a finite approvers list (not ["*"] )` / `Any admitted chat member can deny`
+
+- **`approvers_only` 打开后**：请求人不再自动有批准权，只有显式列出的 id 或 chat-scope 管理员能批；默认通配 `["*"]` **不再授予批准权**（显式管理员仍可批）。批准名单要**有限**，不要用通配。
+- **拒绝权可以更宽**：任何已准入的成员都能 deny——**拦下比放行门槛低**是对的，别把拒绝也收紧到同一小名单。
+- → 判据：**共享房间里另一个 bot 能发命令时，靠“请求人身份”防不住**；要开独立审批，把批准人写成具体 id，并注意别把 bot id 放进名单（列出的请求人仍可自批）。
+- **提升层**：安全策略（职责分离）/ 可复用 Skill（审批名单配置单）。
 
 ## 五、与 OS 协作
 

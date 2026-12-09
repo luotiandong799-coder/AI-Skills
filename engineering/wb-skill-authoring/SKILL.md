@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.463.0
+version: 1.464.0
 module: KI
 modules: KI
 ---
@@ -37,6 +37,13 @@ modules: KI
 - **★“没触发”先查 feature gate，再查触发词**：多数 bundled skills 每会话可用，少数依赖功能开关（如 `/workflow-authoring` 仅在 dynamic workflows 开启时）。判据：**功能没开时改 description 是白改**；排查顺序固定为 功能开关 → 是否被 disable → 描述/触发词。
 - **★关闭是三级，不是一刀切**：`disableBundledSkills` 关整包；但 `/doctor` 这类仍可输入，要 `DISABLE_DOCTOR_COMMAND` 或 `skillOverrides: {"doctor":"off"}` 才真正隐藏。判据：**验收要按入口逐个试**——总开关、单技能 override、环境变量各管一层，配置里关了不等于用户敲不出来。
 - **提升层**：可复用 Skill（能力包形态与可用性分层）/ 工作流（触发排查顺序）。
+
+## r1201B-3 · 清理内置技能的安全删除边界：只删“字节一致且未改动”，改过/装的/自写的一律留（来源：Hermes Agent 官方 Skills 文档 691,367B，2026-12-09 r1201B 实拉；逐串命中 `deletes bundled skills only when they are unmodified (byte-identical to the version Hermes installed)` / `Skills you have edited, skills installed from the hub, and skills you wrote yourself are always kept` / `only stops future seeding — it never deletes anything already on disk`）
+
+- **删除判据不是“它在内置目录里”，而是“它与安装版本字节完全一致且从未改动”**：`--remove` 只删 byte-identical 的内置件；改过一个字的、从 hub 装的、自己写的，永远保留。
+- **停播种 ≠ 删盘**：`opt-out` 只阻止以后再把内置技能铺进来，不动磁盘上已有文件；要清才显式加 `--remove`，且先确认。
+- → 判据：**清理技能库前先做“来源+改动”双判**——来源是 bundled、且哈希等于安装基线，才可删；其余按用户产物处理。用“目录归属”当删除依据，早晚误删用户改过的技能。
+- **提升层**：工具（技能库清理）/ 可复用 Skill（删除前双判检查单）。
 
 ## 触发词与适用场景（全量）
 
