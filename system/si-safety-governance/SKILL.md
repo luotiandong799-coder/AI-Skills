@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.20.0
+version: 4.21.0
 module: SI
 modules: SI,EI
 ---
@@ -102,6 +102,27 @@ modules: SI,EI
 - 同理，`--fileNavigations=false` 只限制导航，**不是文件系统沙箱**；浏览器仍可通过其他方式触达文件系统。
 - → 判据：**能力开关只减少“明确入口”，不改变执行环境**。要真正隔离，用 OS/容器级沙箱；把 `--no-js` 当沙箱是安全误标。
 - **提升层**：安全策略（能力边界标注）/ 可复用 Skill（浏览器工具隔离级别判定）。
+
+## 十三、拦截检查要按“等效到达路径”固定排序：后置的宽检查会遮住前置的窄检查（r1204A-1）
+
+来源：GitHub `mksglu/context-mode`·`README.md`（SHA `eba4e62f1c1240156790558ffa814233b3066307`），2026-12-10 r1204A 实拉；逐串命中 `checks the call in a fixed order` / `the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over OUTPUT_CAP (16,384 B) and one-file shell dumps such as cat or tail`
+
+- 同一份内容有很多条到达路径：直接读文件、`cat`/`tail`、`curl`/`wget`、WebFetch、代码里内联 HTTP、构建命令。**只拦“Read 工具”等于只堵一扇门**。
+- 检查必须排成**固定顺序**：用户 deny list → WebFetch → curl/wget → 内联 HTTP/构建命令 → 超过上限的整文件 Read → 单文件 shell 倾倒。**显式禁令人最先裁决，宽泛的“大文件”检查最后兜底**；顺序反了，先命中的宽检查会放行本应被 deny 的路径。
+- 上限只对“整文件读”生效，**带行范围的 Read 照常放行**——拦截面要窄，否则正常分页读取被误伤，用户会关掉护栏。
+- 拦截回复要给出**精确的替代调用**（工具名 + 参数形态），不是只说“已阻止”；否则模型会换一条更绕的路重试。
+- → 判据：**先列“同一目标还能怎么到”，再定检查顺序和拦截粒度**。策略测试要逐条跑等效路径，不能只测主入口。
+- **提升层**：工作流（拦截顺序设计）/ 工具（策略测试面）/ 可复用 Skill（等效路径清单）。
+
+## 十四、“数据沙箱”只保证输出不进上下文，不保证执行隔离（r1204A-2）
+
+来源：同上 `README.md`，2026-12-10 r1204A 实拉；逐串命中 `Code from ctx_execute runs on your host as your user, with your files, your network and your environment` / `Here "sandbox" means the output stays in the sandbox and out of the context` / `A command the code builds while it runs, by joining or decoding strings, stays outside that text, and your operating system decides which files the code can open`
+
+- 同一个词“sandbox”在这里指**上下文沙箱**：脚本照常以当前用户身份跑在本机，能读你的文件、用你的网络和环境；被隔离的只是“输出不回灌上下文”。**它不是执行隔离，也不是文件系统沙箱**。
+- 命令护栏只匹配**提交上来的代码文本**；运行期用字符串拼接/解码构造出来的命令不在文本里，**匹配不到**，最终由 OS 权限决定它能开哪些文件。
+- 这类机制的正确用法是“省 token + 留完整索引”，不是“把不可信代码关起来”。要真隔离，得用容器/独立用户/只读挂载；同时保留 agent 自己的权限确认。
+- → 判据：给一个工具贴“沙箱”标签前，先回答三问：**它隔离输出、隔离命令文本、还是隔离进程与文件系统？**只做到前一两项的，不得按第三项宣传。
+- **提升层**：安全策略（隔离级别三分）/ 可复用 Skill（沙箱能力核对单）。
 
 ## 五、与 OS 协作
 

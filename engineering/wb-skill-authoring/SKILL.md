@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.465.0
+version: 1.466.0
 module: KI
 modules: KI
 ---
@@ -53,6 +53,14 @@ modules: KI
 - **永不自动删**：最坏只是归档，可恢复；hub 安装的技能永远不归 curator 管。
 - → 判据：**清理动作要可逆、要有观察期、要把“被依赖”当 pin**；拿“零使用”直接删，是最容易删掉刚需技能的做法。
 - **提升层**：工具（技能库生命周期）/ 可复用 Skill（清理分级单）。
+
+## r1204A-3 · “零遥测/零外发”要由源码级哨兵测试守住，不能只写在 README（来源：GitHub `mksglu/context-mode`·`README.md` SHA `eba4e62f1c1240156790558ffa814233b3066307`，2026-12-10 r1204A 实拉；逐串命中 `The guard test D-PRIVACY-NET-1 ... scans the source for HTTP clients, sockets, DNS lookups, git network calls and gh or npm spawns` / `It flags each new call site, so this table stays true` / `Doctor and the debug report remove secrets by their structure before they print`）
+
+- 声明“零遥测/本地运行”很容易，**难的是让这句话可被证伪**。该项目的做法是加一条静态哨兵测试：扫描源码里的 HTTP 客户端、socket、DNS 查询、git 网络调用、`gh`/`npm` 子进程，**每出现一个新调用点就标红**，直到维护者把它登记进“何时、传什么、失败怎么办”的外发表。
+- 外发表不是装饰：每一行要有**触发条件 + 发往哪里 + 发什么字段 + 失败姿势**；新增网络点未经登记就过不了测试。这样“网络调用只有四条”从口号变成可执行断言。
+- 打印诊断/调试报告前按**结构**剥离密钥（不是按关键词碰运气）；测试要能抓到“新加的客户端库”，不能只 grep `http://`。
+- → 判据：技能或工具一旦写“不联网/零外发/数据不出本机”，就必须同时给出**哨兵测试 + 外发白名单 + 新增即失败**；三者缺一，按“未核实声明”处理，不得写进宣传语。
+- **提升层**：可复用 Skill（声明可证伪化）/ 工具（源码哨兵）。
 
 ## 触发词与适用场景（全量）
 
