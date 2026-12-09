@@ -465,3 +465,16 @@ modules: MI,AI
 
 | 关键词搜索但内置 `web_search` 不可用（402 欠费）/ 要消耗套餐附赠的「联网搜索增强版」额度 | `bailian-mcp`（百炼 `EnhancedSearch` 直连） | 技能 |
 | 调用别人托管的 MCP（百炼 / DashScope Streamable HTTP）、`bl` CLI、MCP 额度与鉴权排障 | `bailian-mcp`（建 server 走 `mcp-builder`） | 技能 |
+
+## 能力归属路由（2026-12-09 补，正文常驻）
+
+接需求先看这张表，别自己另造一套：
+
+| 需求 | 走谁 |
+|---|---|
+| 定时任务 / 到点提醒 / 每天固定时间做某事 | `automation_update`（一次性给 `scheduledAt`，周期给 `rrule`；时间必须是具体值，不说"稍后"） |
+| 本地目录按内容归档、批量改名归位 | `system/file-semantic-filing`（第一遍只出清单，确认后分批移动 + manifest 可回滚） |
+| 扫描件 / 截图取字（离线、图片不外传） | `python skills/_tools/ocr_tool.py <图片> ch`（RapidOCR 后端，纯 pip 无外部二进制） |
+| 录音 / 会议转写（中英方言、说话人分离） | 内置 `AudioTranscribe`；**本地 `whisper` / `faster_whisper` 包未装，不要试图 import** |
+| 论文的具体操作步骤（排版 / 图表 / 角标 / 痕迹清理 / 降 AIGC） | `D:\论文参考\索引\技能库\`（44 卡）→ 判据回 `writing/supply-chain-thesis-master` §三之二 |
+
