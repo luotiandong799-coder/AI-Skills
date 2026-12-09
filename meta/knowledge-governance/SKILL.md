@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.83.2
+version: 1.84.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -100,6 +100,14 @@ modules: MI,KI
 4. 拿不准倾向 KEEP（宁保守不错杀）
 只输出 JSON 数组：{"id","action","reason","merged_with","output_text"}。无任何额外内容。
 ```
+
+## r1203A-3 · 多语言记忆保真：事实留在原语言，实体保留原书写，不做拉丁化归一（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `Input language is detected and preserved end to end` / `facts stay in their original language` / `entities keep their native script` / `张伟 stays 张伟, not "Zhang Wei"`）
+
+- 多语言记忆写入时检测输入语言并端到端保留：事实原文是什么语言就存什么语言，不要先翻译成英文再入库。
+- 实体名保留 native script：`张伟` 仍是 `张伟`，不归一成 `Zhang Wei`；别名/音译另存为 alias，不替换主名。
+- 检索时查询语言与记忆语言可以不同，但匹配应走多语言嵌入/别名表，而不是靠翻译后的单一英文键。
+- → 判据：**统一成英文不是“规范化”，是实体丢失**——翻译会切断原话证据、音译会产生一对多映射；主名保原书写，别名做旁路。
+- **提升层**：工作流（多语言写入/检索）/ 可复用 Skill（实体别名表）。
 
 ## 写入五问（防新增膨胀——写新记忆前自问）
 

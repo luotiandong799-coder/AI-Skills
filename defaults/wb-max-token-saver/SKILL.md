@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.187.0
+version: 1.188.0
 module: CI
 modules: CI
 ---
@@ -77,6 +77,14 @@ modules: CI
 - **调用仍走真身检查**：批量里本地工具逐条拆开，每条各自过 scope/schema/hook/审批；模型用真名调延迟工具时先改写成桥接调用，不能绕过检查。
 - → 判据：**“工具太多”先降目录可见度，不要删工具**——工具留着可检索，只是不常驻 schema。
 - **提升层**：工具（目录披露）/ 工作流（按档降级）/ 可复用 Skill（工具预算配置单）。
+
+## r1203A-2 · 把反复要回答的问题预编译成“心智模型页”：读它是一次数据库读，不再检索不再调模型（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `A mental model is a standing answer to a question about a bank` / `rewrites it in the background` / `Reading one is a database read — no retrieval, no LLM call` / `boot with a page of settled knowledge`）
+
+- 对每次会话都要重新查一遍的稳定问题（用户偏好、项目架构、约定），先定义成一个 **standing question**，把答案写成可读页并后台随新证据重写。
+- 读取该页是 **DB read**：不走向量检索、不调 LLM；agent 启动直接拿“已定知识”，避免每轮重新发现。
+- 页面可投影成普通 Markdown 存放，便于审阅与版本化；后台重写要有触发条件，不能每轮全量重算。
+- → 判据：**“每次都搜一遍”与“先读已定结论”**是两种成本结构；高频稳定问题应预编译，长尾问题才走检索。
+- **提升层**：工具（预编译页）/ 工作流（启动读页→例外才检索）/ 可复用 Skill（standing question 模板）。
 
 ## 学习轮条目索引（正文已归档至 references/knowledge-base.md「学习轮条目归档」区）
 
