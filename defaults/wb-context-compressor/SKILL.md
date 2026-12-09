@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、命中还跑钩子、工具结果缓存、缓存键盲区、什么能进键、纯读才可缓存、媒体绕过缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、策展答案、绕过生成、换模型重建、既读又改、自改指令跨轮、读完不改配置
-version: 4.37.0
+version: 4.38.0
 module: CI
 modules: CI
 ---
@@ -5974,3 +5974,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★新用户消息开新一轮会清掉上一轮标记，重试/steer 则保留；日记文件一旦污染就永久出局**：`A user message that starts a new run clears the previous run's marker.`，但 `Retrying or steering an active run keeps its marker for later writes.`。根文件可靠“改内容”恢复；**`memory/*.md` 日记文件不同：一旦 memory flush 把它记为 untrusted，其行即使之后被编辑也仍被排除在 promotion 之外**。判据：**“同一轮里查完网页再写记忆”是污染路径**；要写干净记忆，先结束该轮或换新轮，再写；日记污染没有“改一字恢复”的待遇。
 - **与既有条目的边界**：仓库已有“记忆写入按来源分级、untrusted 整份排除、shell 编辑不更新记录”的通用条目；本条新增的是**逐来源的触发/豁免清单、错误与重启继承、新轮清除 vs 重试/steer 保留、日记文件永久隔离**。重叠约 45%，独有增量 >55%。
 - **提升层**：工具（来源事件与 `openWorldHint:false` 豁免）/ 模型（轮次级污染状态）/ 工作流（先查后写要分轮）/ 可复用 Skill（“查网页的轮次不要写长期记忆”）。
+
+## r1192B-1 · 阶段边界是五选一：先把 continue 排除，再按"是否跨容器/是否只需紧范围"选 handoff/subagent，compact 只是兜底默认（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/ask-matt/SKILL.md 12,621B，2026-12-09 r1192B 一手 raw 实拉；逐串命中 `At the boundary between two of them you have five options` / `Continue: stay put. Costs nothing, loses nothing.` / `why the primary-source cost makes Continue the one to rule out first` / `handoff ... only for a new harness, a new directory, a colleague, or forking a side task mid-phase` / `What it buys is portability` / `Subagent: send a tightly-scoped task to its own window and get a report back` / `/compact ... The default, at the bottom of the tree rather than the first reach`）
+- **★边界决策是五选一，不是"compact 或 clear"二选一**：`continue / clear / handoff / subagent / compact` 各解决不同问题——继续（留在原地）、清空（下一步什么都不需要）、交接（跨容器可携带）、子代理（紧范围任务拿回报告）、压缩（把当前上下文带着走）。→ 判据：**把阶段边界默认成"压缩一下继续"= 用一个选项吞掉另外四个问题**。
+- **★先排除 continue：它的"零成本"只在同一容器内成立**：继续本身不花动作，但若不落盘、下一阶段又要换 harness/换目录/跨会话，继续就把决策留成"后面还得重读原始来源"的隐形成本；所以标准决策树把 continue 放在最先排除的位置，而不是默认保留。→ 判据：**"还能继续"不等于"该继续"**——先问下一步是否需要可携带的交接物。
+- **★handoff 只值"可携带"，不是日常压缩**：只在换新 harness、换新目录、交给同事、或在一个阶段中途开岔路时使用；它买的是 portability，不是省 token。紧范围任务才用 subagent（自己的窗口 + 回一份报告）；下一步什么都不需要才 clear；compact 是树的底部默认，不是第一反应。→ 判据：**用 handoff 代替 compact = 为不需要移植的会话付一份文件成本**；用 subagent 接宽任务 = 把上下文问题变成协调问题。
+- **与既有条目的边界**：仓库已有 r1068C 的"构思到拆票一条不断裂上下文 + 实现每票新开 + 压缩只在阶段边界 + 150k 清醒区"；本条新增的是**边界五选项的分工、continue 的最先排除、handoff 的四种适用条件、subagent 的紧范围约束、compact 的兜底位置**，重叠约 45%，独有增量 >55%。
+- **提升层**：工作流（阶段边界决策树）/ 可复用 Skill（边界选项清单）/ 上下文（可携带性）。

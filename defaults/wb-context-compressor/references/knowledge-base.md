@@ -11664,3 +11664,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 
 - **缺省不是“新会话”，而是整个 flow 共用一个 ID**：不传 `session_id` 时系统把 **flow ID** 当会话 ID；所有匿名调用者会落进同一个历史桶。API 传入的 `session_id` 优先级最高，组件里的设置次之；上游组件一旦定了 ID，**所有下游组件都继承上游值**。→ 判据：**在入口显式生成并透传 session_id**（按用户/线程/工单取键），不要指望“没传就是新会话”；在组件内部再设 ID 也覆盖不了上游。
 - **会话边界=连接边界，不是消息边界**：官方定义一个 session 等于客户端到服务器的一次连接时长；消息按 session_id 存库，Message History 组件用 sessionID 过滤。→ 判据：**断线重连要复用同一 ID**，否则同一用户会被切成两段上下文；反之，不同用户绝不能复用同一 ID。**提升层**：模型（上下文边界）/ 工作流（入口透传）。
+
+## r1192B-1 · 阶段边界是五选一：先把 continue 排除，再按"是否跨容器/是否只需紧范围"选 handoff/subagent，compact 只是兜底默认（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/ask-matt/SKILL.md 12,621B，2026-12-09 r1192B 一手 raw 实拉；逐串命中 `At the boundary between two of them you have five options` / `Continue: stay put. Costs nothing, loses nothing.` / `why the primary-source cost makes Continue the one to rule out first` / `handoff ... only for a new harness, a new directory, a colleague, or forking a side task mid-phase` / `What it buys is portability` / `Subagent: send a tightly-scoped task to its own window and get a report back` / `/compact ... The default, at the bottom of the tree rather than the first reach`）
+- **★边界决策是五选一，不是"compact 或 clear"二选一**：`continue / clear / handoff / subagent / compact` 各解决不同问题——继续（留在原地）、清空（下一步什么都不需要）、交接（跨容器可携带）、子代理（紧范围任务拿回报告）、压缩（把当前上下文带着走）。→ 判据：**把阶段边界默认成"压缩一下继续"= 用一个选项吞掉另外四个问题**。
+- **★先排除 continue：它的"零成本"只在同一容器内成立**：继续本身不花动作，但若不落盘、下一阶段又要换 harness/换目录/跨会话，继续就把决策留成"后面还得重读原始来源"的隐形成本；所以标准决策树把 continue 放在最先排除的位置，而不是默认保留。→ 判据：**"还能继续"不等于"该继续"**——先问下一步是否需要可携带的交接物。
+- **★handoff 只值"可携带"，不是日常压缩**：只在换新 harness、换新目录、交给同事、或在一个阶段中途开岔路时使用；它买的是 portability，不是省 token。紧范围任务才用 subagent（自己的窗口 + 回一份报告）；下一步什么都不需要才 clear；compact 是树的底部默认，不是第一反应。→ 判据：**用 handoff 代替 compact = 为不需要移植的会话付一份文件成本**；用 subagent 接宽任务 = 把上下文问题变成协调问题。
+- **与既有条目的边界**：仓库已有 r1068C 的"构思到拆票一条不断裂上下文 + 实现每票新开 + 压缩只在阶段边界 + 150k 清醒区"；本条新增的是**边界五选项的分工、continue 的最先排除、handoff 的四种适用条件、subagent 的紧范围约束、compact 的兜底位置**，重叠约 45%，独有增量 >55%。
+- **提升层**：工作流（阶段边界决策树）/ 可复用 Skill（边界选项清单）/ 上下文（可携带性）。

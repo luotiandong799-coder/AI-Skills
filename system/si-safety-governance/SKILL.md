@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.11.0
+version: 4.12.0
 module: SI
 modules: SI,EI
 ---
@@ -564,3 +564,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **默认目标唯一且一次性**：`/tmp/ruflo-eject-<ts>-<name>/`，防 eject-on-top-of-source 事故。
 - **验收看独立性**：派生副本要能脱离源独立运行，不是“文件拷全了”。
 - 提升层：安全（导出边界）/ 工作流（dry-run→外部目标→confirm）/ 工具（eject 闸门）。
+
+## r1192B-3 · 执行记录的脱敏按"凭据可见性"继承：藏输入输出、留状态耗时；子流程与 API/MCP 读路径同权（来源：docs.n8n.io `build/understand-workflows/understand-executions.md` 6,446B，2026-12-09 r1192B 一手 `.md` 实拉；逐串命中 `Redaction hides the input and output data of workflow executions while preserving execution metadata like status, timing, and node names` / `If an execution used a credential you can't use, n8n hides its data from you` / `You still see the execution's status and timing` / `This includes data that came back from a sub-workflow that used the credential, even when the parent workflow doesn't use it itself` / `The same rules apply to executions you read through the public API or the n8n MCP server`）
+- **★脱敏是"藏载荷、留元数据"，不是"删记录"**：把输入/输出数据遮掉，但保留状态、耗时、节点名等执行元数据。→ 判据：**用删执行记录来保护秘密 = 连审计线索一起删掉**——出事后无法回答"这条跑过没有、跑了多久、卡在哪个节点"。
+- **★可见性跟着凭据权限走，并沿派生关系继承**：一条执行用了你看不到的凭据，就把它的数据对你看不见；**即使父流程自己没用该凭据，子流程用该凭据产出的数据也同样隐藏**。→ 判据：**"父流程可见"不等于"其子流程产出可见"**——派生数据要按实际产生它的凭据判权限。
+- **★所有读路径同权，不能从 API/MCP 绕回**：公开 API、MCP server 读执行记录时套用同一套规则；可见性只在"读的人有没有该凭据权限"上判定，不因入口不同而放宽。→ 判据：**网页端遮住、API 却返回原文 = 脱敏只是 UI 效果**。
+- **与既有条目的边界**：仓库已有执行审计/日志脱敏的通用条目；本条新增的是**载荷与元数据分离、凭据权限向子流程产出继承、API/MCP 读路径同权**，重叠约 45%，独有增量 >55%。
+- **提升层**：安全（数据可见性继承）/ 工具（执行记录读路径）/ 工作流（脱敏与审计并存）。

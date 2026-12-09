@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.3.0
+version: 1.4.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -43,3 +43,10 @@ modules: EI
 - **★默认输出面向人读，机器格式要显式选**：默认 Markdown，`--output-format=json` 才给结构化。→ 判据：**默认值决定 agent 的第一眼体验**；默认 JSON 会把可读性成本转给每次调用，默认 Markdown 只在需要解析时付一次转换费。
 - **★危险默认必须显式收紧，并在帮助里说清楚**：该 CLI 默认给**完整文件系统访问**，要限制到临时目录得 `--allowUnrestrictedPaths=false`。→ 判据：**"默认全开"型工具在 agent 手里等于把爆炸半径设为整台机器**；接进自动化前先显式传收紧参数，而不是等出事再补。
 - **提升层**：工具（CLI 契约设计）/ 工作流（调用顺序与排障路径）。触发词：daemon starts implicitly、start status stop、rpc-timeout、tool timeout vs rpc timeout、output-format json、allowUnrestrictedPaths。
+
+## r1192B-2 · 临时资源清场要独立动作 + 对端确认：清理失败与业务动作分开报，已完成写入绝不重放（来源：raw.githubusercontent.com/jackwener/OpenCLI/main/README.md 24,207B，2026-12-09 r1192B 一手 raw 实拉；逐串命中 `Cleanup uses a dedicated action, so older extensions reject it without releasing the lease, and requires an extension acknowledgement` / `If cleanup fails or the extension is too old, a warning reports it separately from the site action` / `Retry explicit browser cleanup, or close a remaining one-shot adapter tab manually; do not repeat a completed site write` / `This opts into closing only the current lease's owned tab ... existing user pages and other sessions are preserved`）
+- **★清场不是业务命令的收尾副作用，而是一条独立动作**：临时标签页/租约的关闭要走 `close` 这类专用动作，并等对端确认；老版本对端没有这个动作时会**拒绝请求且不释放租约**，不能假装清理成功。→ 判据：**"业务返回成功"不等于"临时资源已收干净"**——把清理做成隐藏收尾，失败时无人知道租约还挂着。
+- **★业务结果与清理结果分开报，清理失败不回滚已完成业务**：站点动作已成功、清理失败或对端太旧时，另发一条警告；重试只重试显式清理，或让用户手动关掉残留的一次性标签页，**绝不用重跑业务动作来"顺便"清理**。→ 判据：**用重放已完成写入来修清理问题 = 把一次成功变成两次副作用**。
+- **★只关本次租约拥有的临时页，用户页面与其它会话保持原样**：清场范围按 lease/owned tab 划，不能按"浏览器里所有页"划；这样清理才是可选的收尾，而不是破坏用户现场。→ 判据：**清场权限必须与创建权限同界**——谁开的临时资源谁关，未拥有的页面一律不碰。
+- **与既有条目的边界**：仓库已有 r1069B 的"CLI 四约束（可组合/自描述/JSON/确定性）"、r1087B 的"隐式守护/双层超时/默认人读/危险默认显式关"与 r1070C 的"非交互优先/幂等重试/dry-run"；本条新增的是**清场独立动作、对端 ack、业务与清理分报、只重试清理不重放业务、owned-tab 边界**，重叠约 40%，独有增量 >60%。
+- **提升层**：工具（清场动作与 ack 契约）/ 工作流（成功与清理分账）/ 可复用 Skill（租约边界）。
