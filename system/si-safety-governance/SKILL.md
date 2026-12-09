@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.14.0
+version: 4.15.0
 module: SI
 modules: SI,EI
 ---
@@ -595,3 +595,19 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **与既有条目的边界**：仓库已有“脱敏是视图层不是数据层”“执行记录脱敏不加密”“凭据桩不进交付物”；本条新增的是**入站队列无视机密标记、处理完才删、日志另计 3/30 天**的保留事实，重叠约 30%，独有增量 >65%。
 - **提升层**：安全（传输队列的持久化面）/ 工作流（敏感数据的入口选择）/ 可复用 Skill（“机密标记不等于不落盘”）。
 - **触发词**：confidential option、always stored in the queue、permanently deleted、webhook logs 3 days、30 days Enterprise、机密数据开关、队列保留期。
+
+## r1195C-1 · 审批门由被治理角色自己开关：Sensitive 默认关、Write Project 可切换；API key 既能绕过发布门、又能审批自己（来源：activepieces.com/docs `flows/flow-approvals.md` 3,086B，2026-12-09 r1195C 独立实拉；逐串命中 `Sensitive is a per-project switch, off by default` / `Anyone with the Write Project permission (the Admin role, by default) can toggle it` / `Admins publish directly and approve requests — the gate is skipped for them` / `A publish made with an API key skips the gate, and an API key can also approve or reject a request`）
+
+- **原文**：Sensitive 是**按项目**的开关，**默认关闭**；任何有 **Write Project** 权限的人（默认 Admin 角色）都能切换它；管理员**直接发布并审批**，门对他们跳过；**用 API key 发起的发布会跳过门，而同一类 API key 还能审批或驳回请求**。
+- **判据**：**审批门的三个自毁条件要同时查**——① 默认关：没人开就等于没有门；② 被治理者能开关：能改生产的人也能把门关掉；③ 同一凭据既是提交者又是审批者：API key 可以“自己批自己”，职责分离失效。设计门时必须把“谁来开/谁能关/谁能提交/谁能批”拆成四个不同主体，且默认值不能是关闭；用 API key 自动化时，发布 key 与审批 key 必须分开授权。
+- **与既有条目的边界**：仓库已有审批门四旋钮（启用、豁免、在途隔离、超时）与“API key 可发布且可审批”的 0 命中增量；本条新增的是**开关主体=被治理角色、默认关闭、同一 API key 双角色**三个结构性缺陷，重叠约 45%，独有增量 >50%。
+- **提升层**：安全（职责分离与默认值）/ 工具（Sensitive 项目开关、API key 权限）/ 工作流（发布 key 与审批 key 分权）。
+- **触发词**：Sensitive Project、off by default、Write Project permission、Admins publish directly、API key skips the gate、API key can approve、职责分离、自己批自己。
+
+## r1195C-2 · “不导出 API key”开关只覆盖 API key 变量：非 API key 变量无论如何都进导出包（来源：docs.langflow.org `concepts-flows-import` 67,125B，2026-12-09 r1195C 独立实拉；逐串命中 `Non-API key variables are included in the export regardless of the Save with my API keys setting` / `you can select Save with my API keys to export the flow and any defined API key variables`）
+
+- **原文**：`Save with my API keys` 只决定**是否连带导出 API key 变量**；**非 API key 变量不受该开关影响，始终包含在导出里**。
+- **判据**：**“关掉密钥导出”只封了一类字段，不是“整包无敏感”**——导出前要按变量类型列清单：API key 类受开关控制，其余变量（URL、账号、项目 ID、内部 token 命名空间等）默认随包走。发布/分享流程必须做一次“导出包字段审计”，不能把开关状态当成脱敏证明；高敏配置应改为实例侧引用，而不是变量值。
+- **与既有条目的边界**：仓库已有“字面 key 会导出明文、全局变量只导名字”“凭据桩不进交付物”；本条新增的是**开关的作用域只到 API key 变量，其他变量无条件导出**，重叠约 35%，独有增量 >60%。
+- **提升层**：安全（导出包字段面）/ 工具（Save with my API keys 作用域）/ 工作流（导出前字段审计）。
+- **触发词**：Non-API key variables、regardless of the setting、Save with my API keys、导出包审计、变量类型清单、开关不是脱敏。

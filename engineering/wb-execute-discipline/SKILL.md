@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.483.0
+version: 1.484.0
 agent_created: true
 module: EI
 modules: EI
@@ -955,3 +955,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **与既有条目的边界**：仓库已有 Activepieces 队列两因、Redis 丢数据僵尸、cron 错峰、batch 双旋钮；本条新增的是**溢出策略的方向性**（拒绝新 vs 淘汰旧）与**按套餐折算的 per-webhook 容量**，重叠约 35%，独有增量 >60%。
 - **提升层**：工具（队列容量与拒绝语义）/ 工作流（背压与调用方退避）/ 可复用 Skill（“满了拒新，不丢旧”）。
 - **触发词**：webhook queue full、rejects all incoming、667 items、10,000 items、backpressure、overflow policy、拒绝新请求、不淘汰旧请求。
+
+## r1195C-3 · 同一 webhook 的失败阈值随调度模式变：立即执行一次错就停，定时执行要连续 3 次错才停（来源：help.make.com/webhooks.md 12,165B，2026-12-09 r1195C 独立实拉；逐串命中 `stops immediately` / `when the scenario is set to run Immediately` / `stops after 3 unsuccessful attempts (3 errors)` / `when the scenario is set to run as scheduled`）
+
+- **原文**：webhook 触发下 scenario 出错时，**立即执行模式立刻停**；**定时执行模式则在连续 3 次失败（3 errors）后才停**。
+- **判据**：**“失败几次才算失败”是调度模式的函数，不是全局常量**——同一段流程从即时改为定时，告警阈值、重试次数、幂等要求都会变；定时模式下前两次失败可能已产生部分副作用，第三次才停，排障要按“已尝试 3 次”而不是“只跑了一次”取证；监控不能按单一失败次数阈值套所有触发器。
+- **与既有条目的边界**：仓库已有 Make 不完整执行、重试限批、队列溢出、停止粒度；本条新增的是**触发器调度模式改变失败停止阈值（1 vs 3）**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（失败阈值的模式依赖）/ 工具（webhook 调度模式）/ 可复用 Skill（“阈值随模式变”）。
+- **触发词**：stops immediately、Immediately、3 unsuccessful attempts、3 errors、scheduled webhook、失败阈值、调度模式。
