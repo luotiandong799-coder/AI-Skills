@@ -26915,3 +26915,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **原文事实（数据表）**：只同步 schema（表名、列名、类型、顺序），不同步行数据；拉取时远端缺列会删除本地对应列及其数据，不可撤销，弹窗会警告。
 - **判据**：权限按方向拆开验收；自动发布默认关且失败要逐条看；数据表结构同步按破坏性操作处理，先导出再拉。
 - **提升层**：工具（权限矩阵与数据表边界）/ 工作流（拉取发布状态机与变更窗口）/ 可复用 Skill（同步前检查单）。
+
+## r1197C · n8n 安全审计五类报告、官方高风险节点、实例三查（来源：docs.n8n.io/hosting/securing/security-audit/，2026-12-09 r1197C 重新实拉；逐串命中 `five risk reports` / `Credentials not used in a workflow` / `Credentials not used in an active workflow` / `Credentials not use in a recently active workflow` / `Expressions used in Execute Query` / `Unused Query Parameters` / `nodes that interact with the file system` / `Official risky nodes` / `fetch and run any code on the host system` / `OFFICIAL_RISKY_NODE_TYPES` / `Community nodes` / `Custom nodes` / `Unprotected webhooks` / `Missing security settings` / `If your instance is outdated`）
+
+- **原文事实（运行方式）**：`n8n audit`（Server CLI）；`POST /audit`（须以 instance owner 认证）；工作流里加 n8n 节点的 Resource=Audit / Operation=Generate。
+- **原文事实（五类报告）**：Credentials 三段（未被任何工作流使用 / 未被激活工作流使用 / 未在近期活跃工作流使用）；Database 三项（`Execute Query` 里的表达式、`Query Parameters` 里的表达式、未使用的 `Query Parameters`）；File system 列出接触文件系统的节点；Nodes 列官方 risky nodes + 社区节点 + 自定义节点；Instance 列未受保护 webhook + 缺失安全设置 + 实例过期。
+- **原文事实（risky node 定义）**：官方 risky nodes 是 n8n 内置节点，能用来在宿主系统上获取并运行任意代码；清单在 n8n 源码 `packages/cli/src/security-audit/constants.ts` 的 `OFFICIAL_RISKY_NODE_TYPES`。
+- **判据**：审计只覆盖五面，发现项 0 ≠ 无风险；节点风险按能力不按来源；实例面先关未受保护 webhook。
+- **提升层**：工具（审计接口与节点分类）/ 工作流（上线前审计门）/ 可复用 Skill（审计报告读法与实例基线）。
