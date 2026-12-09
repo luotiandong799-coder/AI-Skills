@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.489.0
+version: 1.490.0
 agent_created: true
 module: EI
 modules: EI
@@ -345,6 +345,16 @@ modules: EI
 - **A-2 克隆加速按文件系统选原生快照，不可用就整体回退 Git，绝不“半加速”**：Linux 用 Btrfs 原生快照或 XFS 逐文件 reflink，macOS 用 APFS 目录 clone，Windows 用 ReFS block clone；模板必须与新 checkout 在同一可写文件系统；NTFS/ext4/HFS+ 等不支持的文件系统走普通 Git；`worktreeAcceleration:false` 显式关闭；加速路径内不得悄悄用普通复制冒充 clone。（来源同上；逐串命中 `worktreeAcceleration` / `native Btrfs snapshots` / `per-file reflinks on XFS` / `APFS directory clone` / `ReFS block clones` / `never silently substitute ordinary file copies`）
 - **A-3 退役 detached HEAD 用“实测状态围栏”，任一漂移即拒**：`--exact-state` JSON 必须带 ownerKind/ownerId/createdAt/lastActiveAt/head/branchHead/indexSha256 的真实观测值；有活 run lease、外部 Git lock、owner/生命周期变化、或 HEAD/分支/index/捕获文件变化，一律保留 checkout；不得与 `--force`/`--if-lossless` 并用；它只授权退役“故意 detached”的托管 checkout，不授权删别的会话在跑的工作。（来源同上；逐串命中 `--exact-state` / `indexSha256` / `live run lease, foreign Git lock` / `changed HEAD, branch, index, or captured files preserves the checkout` / `cannot be combined with --force`）
 - **判据**：源码选择写成“仓库内可审计清单”，克隆加速写成“要么原生要么 Git”，破坏性退役写成“先核对观测状态再动手”。三者都是**工具/工作流**层，不靠操作者记忆。
+
+## 三十八、验证报告只答四问：成了什么 / 败了什么 / 卡在哪 / 下一批该补什么（r1202C-1）
+
+来源：OpenClaw QA 报告 `concepts/qa-e2e-automation/qa-reporting`（200 / 41122 字，2026-12-09 r1202C 实拉）。原文要求报告回答 `What worked / What failed / What stayed blocked / What follow-up scenarios are worth adding`。
+
+- **四问缺一不可**：只写“通过/失败”会丢掉“阻塞”和“下一批补什么”，而这两项才决定下一轮做什么。
+- **阻塞单独记**：`blocked` ≠ `failed`。失败是跑了但结果不对；阻塞是根本没跑到（缺凭证、缺环境、被门禁挡）。把阻塞混进失败会让人去修错的东西。
+- **证据落盘**：每轮产出 `qa-evidence.json`（逐场景）、`qa-suite-summary.json`（汇总）、`qa-suite-report.md`（人读）三件；报告从总线时间线导出，不靠回忆。
+- **判据**：报告拿不出“卡在哪”，下一轮一定重复撞同一堵墙。
+- **提升层**：工作流（验证报告）/ 可复用 Skill（批末报告模板）。
 
 ## 触发词与适用场景（全量）
 

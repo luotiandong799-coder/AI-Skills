@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.200.0
+version: 1.201.0
 module: VI
 modules: VI
 ---
@@ -70,6 +70,24 @@ modules: VI
 - **版本比较**：`Compare with other models` 一次跑 **2~8 个 flow 版本**，串行执行；某个版本失败**不阻断**后面的版本。运行可选 `Latest (current saved draft)` 或历史快照；**评测开始后再编辑不影响该次运行**。
 - → 判据：**先锁定三件套、方法与阈值再开跑**；跨版本比较必须同 dataset、同 scoring、同阈值，且把"无法评分"单列。
 - **提升层**：工作流（评测口径）/ 可复用 Skill（可比性检查表）。
+
+## 八、覆盖清单是“发现工具”，不是“验收门”（r1202C-2）
+
+来源：OpenClaw QA `qa-reporting`（200 / 41122 字，2026-12-09 r1202C 实拉），原文 `Treat coverage output as a discovery aid, not a gate replacement`。
+
+- **用途分离**：`coverage` 用来找“有没有对应用例、该跑哪个”，`coverage --match <改动点>` 按场景元数据/文档引用/代码引用/覆盖 ID/插件/ provider 需求匹配出 `qa suite --scenario` 目标。
+- **不能代替验收**：覆盖表里有这一行，不等于该行为被真实跑过；选中场景仍需正确的 provider 模式、真实传输、外部环境或发布通道。
+- **判据**：把“覆盖到了”当“验证过了”是最常见的假绿；覆盖只回答“该跑什么”，证据文件才回答“跑成什么样”。
+- **提升层**：工作流（选测范围）/ 模型（评测口径）。
+
+## 九、`null` 不是 pass；不同 attempt 的通过行不能互相补洞（r1202C-3）
+
+来源同上，原文 `a null result means no result was recorded, not a pass`、`Passing rows from different attempts cannot fill each other's gaps`。
+
+- **空值语义**：未记录结果 = `null`/missing，**不是通过**；只有显式 `pass` 才算过。
+- **重试语义**：重试保留原始观测与产物，但**有效计数只认被选中的那次 attempt**；不能从多次尝试里挑通过的行拼成一份“全绿”。
+- **错误判定优先级**：工具结果里显式的 error 标志优先于返回文本里的关键词；显式 error 块一律算失败；无 error 标志时才做文本错误检测（避免一次成功读取因为正文含 “failed” 被误判）。
+- **提升层**：模型（证据判定）/ 工作流（重试与验收）。
 
 ## 触发词与适用场景（全量）
 
