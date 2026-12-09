@@ -26343,3 +26343,10 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **判据**：短等待不持久化，进程重启即丢；跨重启暂停用 ≥65 秒或外部调度器；resume URL 与 Wait 必须同一次执行。
 - **边界**：r1131B 已有服务器时间、顺序恢复、suffix；本条只补 65 秒与部分执行换 URL。
 - **提升层**：工作流 / 工具 / 可复用 Skill。触发词：65 seconds、offload、resumeWebhookUrl、partial executions。
+
+## r1193C-2 Langflow Loop 端口契约（2026-12-09 实拉）
+
+- **原文**：“Only one component connects to the Item port, but you can pass the data through as many components as you need, as long as the last component in the chain connects back to the Looping port.” / “The If-Else component isn't compatible with the Loop component.” / “the results are aggregated into a single JSON object ... passed from the Loop component's Done port” / “repeatedly extracts items by text key”.
+- **判据**：Item 单入口、链尾回 Looping；If-Else 不进环；Done 单次聚合；取项键是 text。
+- **边界**：已有 Loop Over Items、批大小；新增端口硬约束与不兼容组件。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：Item port、Looping port、Done port、If-Else、text key。

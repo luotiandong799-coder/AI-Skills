@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.477.0
+version: 1.478.0
 agent_created: true
 module: EI
 modules: EI
@@ -897,3 +897,12 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★resume URL 绑定“这一次执行”，部分执行会重新生成**：`$resumeWebhookUrl` 在部分执行时会变；把 URL 发给第三方的节点必须与 Wait 在同一次执行里，否则发出去的是旧地址。判据：**先发 URL 再重跑局部 = 对方永远回调不到**；调试时先固定整条执行链，再谈重试。
 - **与既有条目的边界**：r1131B 已覆盖服务器时间不受工作流时区影响、多 Wait 顺序恢复、suffix 不自动拼；本条新增的是**65 秒落库分水岭与部分执行换 URL**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（暂停的持久性边界）/ 工具（Wait 节点与 resume URL）/ 可复用 Skill（“跨重启的等待不能靠短 Wait”）。触发词：65 seconds、offload execution data、process continues to run、partial executions、resumeWebhookUrl、same execution。
+
+## r1193C-2 · Loop 的“一个 Item 入口、整条链回环、Done 汇总”是硬接线约束；If-Else 不能进环（来源：docs.langflow.org/loop，2026-12-09 r1193C 实拉；逐串命中 `Only one component connects to the Item port` / `as long as the last component in the chain connects back to the Looping port` / `The If-Else component isn't compatible with the Loop component` / `the results are aggregated into a single JSON object` / `passed from the Loop component's Done port` / `repeatedly extracts items by text key`）
+
+- **★Item 端口只能接一个组件，但这条链可以很长，前提是“最后一环必须回到 Looping”**：Loop 把每个 item 交给 Item 端口，链路内部可串联多个组件；不回接 Looping 就不会取下一个 item。判据：**“循环只跑第一个”先查回环线**，不是查数据源。
+- **★If-Else 不能直接放进 Loop 链**：官方明确不兼容，条件分支要用 conditional looping 的写法。判据：**在环内做条件分流会直接失效**——把条件判断挪到环外，或改用受支持的条件循环结构。
+- **★Done 只在全部 item 处理完后发一次，且是聚合后的单个 JSON**：不是逐项流式输出；下游若要逐项结果，必须在环内落盘/收集。判据：**“下游只收到一条”是设计，不是丢数据**——需要逐项消费就在 Item 链里写出去。
+- **★取项键是 `text`**：Loop 反复从 JSON/Table 对象的 `text` 键抽取 item，直到取空；输入形状不对会表现为“有数据但不迭代”。判据：**先核对 item 的键名与类型**，再怀疑循环配置。
+- **与既有条目的边界**：仓库已有 Loop Over Items 自动终止、批大小、If 回环；本条新增的是**Item 单入口/整链回环、If-Else 不兼容、Done 单次聚合、text 取项键**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（Loop 端口契约）/ 工作流（环内条件与逐项落盘）/ 可复用 Skill（先查回环线再查数据）。触发词：Item port、Looping port、Done port、If-Else incompatible、text key、single JSON aggregate。

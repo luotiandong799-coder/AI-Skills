@@ -11671,3 +11671,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★handoff 只值"可携带"，不是日常压缩**：只在换新 harness、换新目录、交给同事、或在一个阶段中途开岔路时使用；它买的是 portability，不是省 token。紧范围任务才用 subagent（自己的窗口 + 回一份报告）；下一步什么都不需要才 clear；compact 是树的底部默认，不是第一反应。→ 判据：**用 handoff 代替 compact = 为不需要移植的会话付一份文件成本**；用 subagent 接宽任务 = 把上下文问题变成协调问题。
 - **与既有条目的边界**：仓库已有 r1068C 的"构思到拆票一条不断裂上下文 + 实现每票新开 + 压缩只在阶段边界 + 150k 清醒区"；本条新增的是**边界五选项的分工、continue 的最先排除、handoff 的四种适用条件、subagent 的紧范围约束、compact 的兜底位置**，重叠约 45%，独有增量 >55%。
 - **提升层**：工作流（阶段边界决策树）/ 可复用 Skill（边界选项清单）/ 上下文（可携带性）。
+
+## r1193C-1 会话三层作用域（Decepticon README，2026-12-09 实拉）
+
+- **原文**：“Start a fresh conversation in the same engagement and mode when idle” / “Browse saved conversations or continue paused work” / “Return to Red or select Blue investigation” / “Leave the chat; services and server work keep running”.
+- **判据**：engagement=项目/目标、mode=任务类型、session=这段对话；`/new` 只清 session；暂停会话可 resume；退出聊天不停止后台服务。
+- **边界**：已有 compact/clear 与交接四要素；新增三层作用域与生命周期语义。
+- **提升层**：工作流 / 可复用 Skill / 工具。触发词：engagement、mode、session、resume、quit。

@@ -7008,3 +7008,10 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **判据**：需要自带 agents/hooks/MCP 时升 plugin；升级后调用名为 `<name>@skills-dir`；项目目录有 trust 门、全域有管理员策略门。
 - **边界**：已有零安装通道与 plugin.json 版本源；新增升级判据、能力包、双门与命名空间。
 - **提升层**：可复用 Skill / 工具 / 工作流。触发词：Skill folder as a plugin、plugin.json、@skills-dir、own agents hooks MCP、workspace trust。
+
+## r1193C-3 技能包四层与可复制资产（icm-architect，2026-12-09 实拉）
+
+- **原文**：“SKILL.md: the method. Load it first; it routes to the rest.” / “references/: the detail, read only when a step needs it.” / “assets/templates/: blank starters a workspace copies.” / “scripts/: optional standard-library Python 3 that a workspace copies into _tools/.” / “An agent without a shell can skip them.”
+- **判据**：方法/细节/模板/脚本四层分工；模板与脚本属于工作区资产；脚本可选、无 shell 可跳过；模板只留结构不留业务值。
+- **边界**：已有渐进披露、references 按需、stdlib 脚本；新增四层职责与复制定位。
+- **提升层**：可复用 Skill / 工作流 / 工具。触发词：assets/templates、scripts、_tools、without a shell。

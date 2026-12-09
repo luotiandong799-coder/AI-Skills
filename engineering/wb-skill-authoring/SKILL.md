@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.460.0
+version: 1.461.0
 module: KI
 modules: KI
 ---
@@ -1598,3 +1598,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★命名空间带 `@skills-dir` 后缀**：调用名与普通技能不同，排障时先看是不是插件命名空间；不要按裸技能名去找。判据：**升级后调用面变了**，文档与团队约定要同步改。
 - **与既有条目的边界**：仓库已有 skills-directory plugins 的零安装通道、plugin.json 版本源；本条新增的是**升级判据（何时从 skill 升 plugin）、自带 agents/hooks/MCP、信任与管理员封禁门、`@skills-dir` 命名**，重叠约 30%，独有增量 >65%。
 - **提升层**：可复用 Skill（交付形态选择）/ 工具（plugin.json 与宿主加载）/ 工作流（能力不足时升形态而非堆字段）。触发词：Skill folder as a plugin、.claude-plugin/plugin.json、name@skills-dir、own agents hooks MCP、workspace trust dialog、skills-directory plugins blocked。
+
+## r1193C-3 · 技能包按“方法/细节/模板/脚本”四层组织，模板与脚本是给工作区复制的，不是给模型读的（来源：GitHub `RinDig/icm-architect` README 3,997B，2026-12-09 r1193C 一手 raw 实拉；逐串命中 `SKILL.md: the method. Load it first; it routes to the rest` / `references/: the detail, read only when a step needs it` / `assets/templates/: blank starters a workspace copies` / `scripts/: optional standard-library Python 3 that a workspace copies into _tools/` / `An agent without a shell can skip them`）
+
+- **★四层职责要分开**：`SKILL.md` 只放方法与路由；`references/` 只在某一步需要时读；`assets/templates/` 是工作区要复制的空白起点；`scripts/` 是工作区要复制进 `_tools/` 的可执行检查器。判据：**模板与脚本不是“技能正文的附件”，而是交付给工作区的资产**——把它们当说明读，会既浪费上下文又漏掉复制动作。
+- **★脚本必须“可跳过”而不是“必需”**：脚本用标准库 Python 3，复制进 `_tools/`；没有 shell 的宿主可以整段跳过，技能仍能靠方法+模板工作。判据：**技能不能在“无 shell”环境直接失效**——把脚本写成可选增强，方法本身保持可执行。
+- **★模板是空白起点，不是示例答案**：`blank starters a workspace copies`；复制后由工作区填写，不把示例内容当默认结果。判据：**模板里出现具体业务值 = 污染**；只保留结构与占位。
+- **与既有条目的边界**：仓库已有渐进披露、references 按需读、标准库脚本、模板哨兵；本条新增的是**四层职责分工、模板/脚本的“复制到工作区”定位、无 shell 可跳过**，重叠约 35%，独有增量 >60%。
+- **提升层**：可复用 Skill（包结构）/ 工作流（复制模板与脚本）/ 工具（stdlib 检查器）。触发词：SKILL.md routes、references read when needed、assets/templates blank starters、scripts copied into _tools、agent without a shell can skip。
