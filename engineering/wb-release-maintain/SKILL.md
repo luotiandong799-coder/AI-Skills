@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.185.0
+version: 1.186.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -89,6 +89,15 @@ modules: EI
 - **★导出是项目级单飞**：一次只导一个项目；同一个项目同时只能有一份导出，要重导必须先删掉 File Store 里的旧 `project_export-<project_id>.zip`。判据：**“再点一次”不会覆盖，而是被旧包挡住**——操作顺序固定为删旧包 → 重导 → 校验新包。
 - **★导出落地依赖 File Store，迁移计划必须把它算进去**：归档写到项目 File Store，所以套餐必须包含 File Stores；不含则导不出来。判据：**迁移前置不只查权限，还要查存储能力**——否则到最后一步才发现没有落盘位置。
 - **提升层**：工作流（迁移配额与重导顺序）/ 工具（File Store 依赖前置）。
+
+## r1200B-1 · 冷启动预热只省"导入与建图"，不省单次运行：先判断进程是否长命（来源：docs.langflow.org `lfx-prewarm` 32,074B，2026-12-09 r1200B 实拉；逐串命中 `pre-warms core component imports` / `no benefit for single-shot` / `--freeze` / `not fork-safe` / `--skip-run`）
+
+- **两层预热**：① 核心导入——导入内置组件类，并跑一个**无网络、无线程**的小流程来预热图执行机制；② 流程预热——构建或完整执行指定 flow JSON，把该 flow 的热度拉到最大。
+- **实测拆开看**：冷启动总耗时 4,709ms → 预热 66ms（约 71×），但分阶段是 import 4,448→5.6ms（约 790×）、build 260→58ms（约 4×）、run 2.6→1.9ms（约 1×）——**预热几乎不改变单次运行时间，只砍导入与建图**。
+- **适用边界**：只对**长命进程**有意义（准备 fork worker、抓 warm snapshot）；`lfx prewarm` 对**单次 `lfx run` 调用无收益**。
+- **两个危险选项**：`--freeze` 在预热后 `gc.freeze()`，让 fork 共享 copy-on-write 堆；`--unsafe-run-may-leak-connections` 完整执行每个 flow 换取最大热度，但会**留下活连接、不是 fork-safe**；`--skip-run` 只导包不跑小流程。
+- → 判据：**先问"这个进程会不会复用"**——一次性命令别预热；要 fork 就别用会留连接的选项。
+- **提升层**：工具（预热命令）/ 工作流（部署冷启动预算）。
 
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）

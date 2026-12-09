@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.184.1
+version: 1.185.0
 module: CI
 modules: CI
 ---
@@ -52,6 +52,14 @@ modules: CI
 
 ## 输入侧省 token（输出侧之外的另一半）（细则已下沉 KB）
 - 完整论证见 [references/knowledge-base.md](references/knowledge-base.md) §输入侧省 token（输出侧之外的另一半）。
+## r1200B-2 · 工具输出外置：大结果不进上下文，只进本地索引，模型按需取片段（来源：GitHub `mksglu/context-mode` README 50,105B，2026-12-09 r1200B 实拉；逐串命中 `OUTPUT_CAP` 16,384 B / `REPLACE_TRIGGER_BYTES` 4,096 B / `STATE_BUDGET` 2,048 B / `Porter-stemmed` / `trigram` / `RRF_K` 60 / `ctx_resume`）
+
+- **三道闸**：① PreToolUse 拦整文件 Read > **16,384B** 与 `cat`/`tail` 单文件倾倒；**带行范围的 Read 照常放行**；拦截时直接给出精确的 `ctx_execute` 替代调用。② PostToolUse 对 > **4,096B** 的输出整体入索引，只回最佳匹配块 + 一行 `ctx_search` 指针。③ 压缩后状态块 ≤ **2,048B**，每条长行变成 `ctx_resume(seq)` 指针，单次 resume 回复也 ≤2,048B。
+- **索引契约**：按 ≤ **4,096B** 分块，Markdown 块不跨标题；SQLite FTS5 **双表**——Porter 词干表（词）+ trigram 表（路径、名称、词片段）；检索各表 BM25 后做 RRF 融合（`RRF_K`=60），snippet ≤ **800B**；返回空列表前先用索引词做拼写纠正。
+- **Code Mode**：让 agent 写短脚本在沙箱里读数据，**只有脚本 print 的内容进上下文**（上限同样 16,384B）；超时 600s，超时杀整个进程组。
+- → 判据：**别把"截断"当"外置"**——截断丢信息且不可回查；外置必须保留全量索引 + 稳定指针 + 可检索。
+- **提升层**：工具（输出闸与索引）/ 工作流（大输出先脚本后上下文）。
+
 ## 学习轮条目索引（正文已归档至 references/knowledge-base.md「学习轮条目归档」区）
 
 | 条目 | KB 锚点 |
