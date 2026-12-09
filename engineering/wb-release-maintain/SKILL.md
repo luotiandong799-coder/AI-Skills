@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.186.0
+version: 1.187.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -98,6 +98,24 @@ modules: EI
 - **两个危险选项**：`--freeze` 在预热后 `gc.freeze()`，让 fork 共享 copy-on-write 堆；`--unsafe-run-may-leak-connections` 完整执行每个 flow 换取最大热度，但会**留下活连接、不是 fork-safe**；`--skip-run` 只导包不跑小流程。
 - → 判据：**先问"这个进程会不会复用"**——一次性命令别预热；要 fork 就别用会留连接的选项。
 - **提升层**：工具（预热命令）/ 工作流（部署冷启动预算）。
+
+## r1200C-1 · 升级检查六状态：只有 SAFE 能自动写，CUSTOMIZED/RETIRED 必须人工决策（来源：docs.langflow.org `lfx-compatibility` 37,355B，2026-12-09 r1200C 实拉；逐串命中 `[OK]` / `[SAFE]` / `[BREAKING]` / `[BLOCKED]` / `[CUSTOMIZED]` / `[RETIRED]` / `_assets/component_index.json` / `langflow upgrade-check`）
+
+- **`lfx upgrade` 默认只读**：逐组件对照随 LFX 发布的 `_assets/component_index.json`，每个节点打一行状态，**不改文件**。
+- **六状态各管一件事**：`[OK]` 与当前注册表一致；`[SAFE]` 代码变了但升级能**保住每条连接和已存值**，`--write` 可自动应用；`[BREAKING]` 升级会丢连接/存值，或需要一个没人给的输入；`[BLOCKED]` 该组件类型在当前 LFX 构建里不存在（常见于 bundle 未安装）；`[CUSTOMIZED]` 组件代码在 flow 里被改过或在可视化编辑器里 dismiss 过更新；`[RETIRED]` 组件已退役，**运行时必失败**，行内会写清哪个版本退役、由谁替代。
+- **写回规则不对称**：`--write` 只应用 `[SAFE]`，对 `[CUSTOMIZED]` 和 `[RETIRED]` 一律不动；`[RETIRED]` 即使不加 `--strict` 也返回非零，`[CUSTOMIZED]` 只在 `--strict` 下失败。→ 判据：**"能自动修"只等于 SAFE**，别把 BREAKING/CUSTOMIZED 交给 `--write` 静默处理。
+- **升级服务器前先全库体检**：`langflow upgrade-check` 检查服务器数据库里所有已存 flow，是只读报告；`lfx run/serve --upgrade-flow=check` 要求全部最新否则非零，`=safe` 只在内存应用安全升级后运行。
+- **版本钉法**：`lfx~=1.14.0` 允许 1.14.x 的补丁、不跨到 1.15；主次版本必须与导出 flow 的 Langflow 对齐。
+- **提升层**：工具（六状态判读）/ 工作流（升级前体检与写回边界）。
+
+## r1200C-3 · 归档是"下线"不是"删除"：保留状态、切断接入、恢复要重新发布（来源：docs.n8n.io/changelog n8n 3.3 段 1,399,893B，2026-12-09 r1200C 实拉；逐串命中 `archive an agent instead of deleting it` / `Show archived agents` / `Unarchive` / `archive_agent` / `includeArchived`）
+
+- **归档动作 = 取消发布 + 断渠道 + 停定时**：n8n 归档 agent 时**取消发布**，断开它的渠道、停掉定时任务，但**保留配置、版本、会话、执行日志、记忆、知识库与渠道设置**；不是删除数据。
+- **归档态是只读且默认隐藏**：从 agent 列表消失，打开 `Show archived agents` 才看得到；仍可在 builder 打开，但**只读、不能发布、不能运行**。
+- **恢复不等于回到原状**：`Unarchive` 后返回的是**未发布态**，必须再次 publish 才会重连渠道与定时；要永久删除也必须**先归档再删除**。
+- **调用方会留下悬空引用**：把归档 agent 当 sub-agent 的 agent 会保留引用并显示 `Archived` 徽标，调用时报错要求先恢复。→ 判据：**归档前先查"谁在调它"**，否则断的是下游。
+- **接口与导出同步改名**：MCP 的 `archive_agent` 取代 `delete_agent`；项目导出参数 `includeArchivedWorkflows` 改为 `includeArchived`，置位后连归档 agent 一起导出。
+- **提升层**：工具（归档/恢复接口）/ 工作流（下线前依赖盘点与恢复后重发布）。
 
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）

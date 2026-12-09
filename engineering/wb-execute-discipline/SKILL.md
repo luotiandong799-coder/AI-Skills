@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.486.0
+version: 1.487.0
 agent_created: true
 module: EI
 modules: EI
@@ -319,6 +319,17 @@ modules: EI
 - **删除与留存语义**：删 dataset **保留**已写入每条结果的 input/expected 副本；删 flow **保留**评测结果但 Re-run 失效；删 evaluation 才连 runs/results 一起删；**项目导出不含 datasets/evals**，但 flow 迁到别的项目仍保留其 evaluations。
 - → 判据：**"相同失败"计数是熔断器不是重试器**——连续同错说明系统性坏，不要用 0 关掉；批量前按 1,000 行 / 300s / 并发 2 估算墙钟与费用。
 - **提升层**：工具（运行限额）/ 工作流（批处理预算与留存策略）。
+
+## 三十五、Webhook 入口的接受契约：先落库再返回 202，同秒同体只算一次，拒绝不进事件史（r1200C-2）
+
+来源：docs.langflow.org `deployment-trigger-webhooks` 47,919B，2026-12-09 r1200C 实拉；逐串命中 `Treat 202 as accepted` / `Two identical bodies in the same second count as one event` / `Rejected requests do not appear in the trigger's event history` / `one trigger node` / `Slack retries when it does not get a success response in three seconds`
+
+- **入口只负责收事件，不负责跑 flow**：请求先记录事件再返回，flow 之后以**触发器所有者**身份运行；`202` 才算接受，`404` 表示未接受。→ 判据：**把 202 当"已经跑完"会误判**，它只证明事件已落库。
+- **同秒同体是天然幂等键**：同一秒内两个**完全相同的 body** 只算一个事件；要发两次必须让 body 不同。Slack 若 3 秒内没拿到成功响应会重试，但**flow 仍只跑一次**；若观察到跑两次，先查是不是**同一来源装了两个触发器**（一个 provider 事件不会让一个触发器跑两次）。
+- **拒绝不污染事件史**：鉴权失败一律返回**同样的 404 body**，原因只进授权审计日志（`LANGFLOW_AUTHZ_AUDIT_ENABLED=true` 后用 `/api/v1/authz/audit` 查）；**被拒请求不会出现在触发器事件历史里**，历史只含已接受事件。
+- **签名字段固定**：自有系统用 `X-Langflow-Signature: v1=<hmac>` 与 `X-Langflow-Timestamp`，签名覆盖 `v1:timestamp:raw body`；时间戳容差 300s，body 上限 1 MiB；secret 只显示一次，**地址不变、旧 secret 立即失效**。Slack 用 `X-Slack-Signature` 且时间戳不超过 5 分钟；Microsoft 用 `clientState`；Google 用 `X-Goog-Channel-Token`。
+- **一个画布只能有一个触发器节点**：API 保存/导入会直接拒绝多触发器画布；已有画布可打开修复，但**多余节点删掉前触发器不能激活**。→ 判据：**"装两个触发器做冗余"不是高可用，是重复执行**。
+- **提升层**：工具（202/404、签名与限额）/ 工作流（事件入口幂等与审计）。
 
 ## 触发词与适用场景（全量）
 
