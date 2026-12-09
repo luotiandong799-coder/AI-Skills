@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.19.0
+version: 4.20.0
 module: SI
 modules: SI,EI
 ---
@@ -82,6 +82,26 @@ modules: SI,EI
 - **拒绝权可以更宽**：任何已准入的成员都能 deny——**拦下比放行门槛低**是对的，别把拒绝也收紧到同一小名单。
 - → 判据：**共享房间里另一个 bot 能发命令时，靠“请求人身份”防不住**；要开独立审批，把批准人写成具体 id，并注意别把 bot id 放进名单（列出的请求人仍可自批）。
 - **提升层**：安全策略（职责分离）/ 可复用 Skill（审批名单配置单）。
+
+## 十一、安全配置本身是权限对象：配置文件与父目录不得 agent 可写（r1203C-2）
+
+来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`docs/configuration.md`，2026-12-10 r1203C 实拉；逐串命中 `Ensure that the configuration file and its parent directory are not writable by the agent` / `executablePath` / `chromeArg` / `allowedUrlPattern` / `blockedUrlPattern`
+
+- 配置文件能设置 `executablePath`、`chromeArg`、`allowedUrlPattern`、`blockedUrlPattern` 等安全敏感项。**agent 只要能创建或改写配置文件，就能把限制整个换掉**。
+- 防护对象不只是文件本身：**文件所在的父目录也不能让 agent 写**——能换目录就能换文件，权限只锁文件等于没锁。
+- 配置查找有多处候选（`--config`、插件目录、全局配置目录），每一处都要纳入同一权限基线；只加固一处会被另一处绕过。
+- → 判据：**“把开关写进配置”只是第一步，配置的写权限才是开关的开关**。审计先查 `ls -ld` 配置目录的 owner/ACL，再谈白名单内容。
+- **提升层**：安全策略（配置托管边界）/ 工作流（权限审计顺序）/ 可复用 Skill（安全配置加固清单）。
+
+## 十二、“关掉调用方 JS 求值”不是沙箱：页面脚本与点击触发的 JS 照跑（r1203C-3）
+
+来源：同上 `docs/configuration.md`，2026-12-10 r1203C 实拉；逐串命中 `--javascriptEvaluation` / `This is not a JavaScript sandbox` / `page scripts and JavaScript triggered through other permitted browser interactions (e.g. clicks or typing) still run` / `the DevTools UI, including the Console ... is not restricted by this option` / `Use OS sandboxing for full filesystem confinement`
+
+- `--javascriptEvaluation=false` 只关**调用方直接提交**的求值入口（evaluate_script、set_logpoints、initScript、`javascript:`/`data:`/`vbscript:` 导航）；**页面自身脚本、以及点击/输入间接触发的 JS 继续运行**。
+- 若同时开了 `--experimentalDevtools`，DevTools 控制台可被自动化，**这条路径不受该开关约束**。
+- 同理，`--fileNavigations=false` 只限制导航，**不是文件系统沙箱**；浏览器仍可通过其他方式触达文件系统。
+- → 判据：**能力开关只减少“明确入口”，不改变执行环境**。要真正隔离，用 OS/容器级沙箱；把 `--no-js` 当沙箱是安全误标。
+- **提升层**：安全策略（能力边界标注）/ 可复用 Skill（浏览器工具隔离级别判定）。
 
 ## 五、与 OS 协作
 

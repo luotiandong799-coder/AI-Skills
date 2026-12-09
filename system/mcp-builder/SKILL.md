@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.70.0
+version: 1.71.0
 module: OI
 modules: OI
 ---
@@ -249,5 +249,15 @@ Load these resources as needed during development:
   - XML format specifications
   - Example questions and answers
   - Running an evaluation with the provided scripts
+
+## 出网白名单要写到“端口与主机写法”这一层，且热更新不追溯已打开目标（r1203C-1）
+
+来源：GitHub `ChromeDevTools/chrome-devtools-mcp`·`docs/configuration.md`，2026-12-10 r1203C 实拉；逐串命中 `--allowedUrlPattern` / `--blockedUrlPattern` / `an omitted port matches only the scheme's default port` / `the hostname must match exactly` / `a regexp group ... is rejected` / `targets already open ... remain attached`
+
+- 出网限制用 **URL Pattern**，不是正则：带 regexp 分组、命名分组、部分 IPv4 通配（`127.0.0.*`）的写法会被拒绝，因为它在重定向与子资源上无法保证执行。要写就写**精确值或 `*` 通配**。
+- 省略端口**只匹配该 scheme 的默认端口**：`https://internal.corp/*` 不匹配 `https://internal.corp:8443/*`；要覆盖任意端口得写 `:*`。主机名必须**完全相等**，`internal.corp.`（末尾点）是另一台主机。
+- 策略热更新只约束**之后**的请求与导航；更新前已经打开的目标仍保持连接。→ 判据：**“我加了白名单”不等于“当前会话已收口”**——改完策略要关掉旧页面/旧会话，否则既有的口子还在。
+- 同上，`--allowedUrlPattern` 需要 Chrome 149+。→ 判据：**安全开关有版本依赖，部署前先验目标浏览器版本**，别在低版本上以为已生效。
+- **提升层**：工具（出网白名单配置）/ 安全策略（策略生效边界）/ 可复用 Skill（URL Pattern 写法清单）。
 
 > 学习轮/来源条目共 119 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
