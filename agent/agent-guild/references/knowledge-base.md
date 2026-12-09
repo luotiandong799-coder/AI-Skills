@@ -2044,3 +2044,17 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★破坏性变更先 staging 再人工审，审完才 `wg-quick up`**：Phase 7 明确标 destructive、要 root；流程是生成 staged 配置 → 人工核对 `[Peer]` 公钥/AllowedIPs/端口/防火墙默认策略 → 才安装并启用；任何一项不对就重 stage，不直接在线上改。判据：**网络变更的“生成”和“生效”必须分成两步，中间留一个能看懂配置的人**。
 - **★每次网络变更进 append-only 的 Ed25519 签名见证链**：WG 密钥生成、SUSPEND/EVICT/reactivate 的每次 mutation 都写 witness；可用 `verify.mjs` 验签并核链。判据：**“谁在什么时候把谁断了”要能密码学复核，不能只靠日志文本**。
 - **提升层**：工具（信任→L3 投影）/ 工作流（staged 审阅 + 见证链）/ 可复用 Skill（peer 隔离三件套）。触发词：allowed-ips soft block、wg set remove、WireGuard mesh、ATTESTED+ firewall、default drop、staged config review、witness chain。
+
+## r1207B · 多 Agent 通信审计：终局准确率会把“纠正”和“污染”合并成一个数
+
+来源：arXiv `2610.01042`《Beyond Final Accuracy: Auditing Communication in LLM Multi-Agent Systems》（2026-10 一手实拉摘要与正文，`https://arxiv.org/abs/2610.01042` / `https://arxiv.org/pdf/2610.01042`）；逐串命中 `Final accuracy further merges corrected errors and corrupted answers into a single outcome, obscuring how communication changes decisions` / `Independent--Communicate--Revise (ICR)` / `fixes initial reasoning trajectories, measures correction and preservation conditional on both agents' initial correctness, and uses a no-message revision control to quantify gains beyond additional reasoning` / `similar aggregate accuracy can conceal substantially different revision behaviors` / `full reasoning increases correction while reducing preservation on all four benchmarks` / `richer messages amplify beneficial and harmful influence alike` / `structured verification policy shifts every channel toward greater preservation and lower correction`
+
+- **★只看终局分数，分不清通信是“纠错”还是“带偏”**：准确率把“本来错、被对方改对”和“本来对、被对方改错”加成一个数。→ 判据：**通信效果必须条件化在双方初始对错上分别计数**，否则“准确率涨了”可能只是错得更多也改得更多。
+- **★用 ICR 三步做通信审计**：① 固定双方独立推理轨迹（Independent）；② 只让消息通过一轮（Communicate）；③ 观察修订（Revise）；同时跑一个**无消息的修订对照**，把“多推理一轮”的收益从“通信”的收益里扣掉。→ 判据：**没有 no-message 对照，就无法证明收益来自消息而不是第二轮思考**。
+- **★更丰富的消息会同时放大好影响与坏影响**：传完整推理比只传答案提高纠正率，但在四个基准上同时降低保持率；不是“信息越多越稳”。→ 判据：**交接内容增加时，必须同时监控“保持率”下降**，不能只庆祝纠正率上升。
+- **★通道质量不是通道的固有属性，接收方策略会改变它**：在 MedQA / GPQA-D 上，结构化验证策略把所有通道推向更高保持、更低纠正；选择性随通道与任务变化。→ 判据：**同一个消息格式换一个接收方策略就换一种效果**，评估要写成“消息内容 × 接收方策略”的组合，不给通道贴单一好坏标签。
+- **提升层**：工作流（跨 agent 交接验收）/ 可复用 Skill（通信审计四指标：纠正、保持、无消息增益、选择性）。
+
+触发词：multi-agent communication audit、ICR、Independent Communicate Revise、correction vs preservation、no-message control、richer messages amplify、receiver policy、structured verification、final accuracy hides。
+
+> 学习轮/来源条目共 94 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。

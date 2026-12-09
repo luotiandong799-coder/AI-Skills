@@ -1519,3 +1519,13 @@ spec 的步骤约束不要落在两个极端：**代码写死流程**（控制�
 - **原文事实（决策不写路径与代码）**：`Do NOT include specific file paths or code snippets. They may end up being outdated very quickly.` 例外：`if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it ... Trim to the decision-rich parts, not a working demo.`
 - **判据**：① 分工要清楚——访谈/盘问阶段产出的是"要什么"，to-spec 阶段只做归纳，不再回头问。② 缝（seam）先选既有、再选最高、数量越少越好，理想一个；写完先跟用户核对缝。③ spec 里不写文件路径与可运行代码，只写决策；唯一例外是"片段本身就是决策"（状态机/reducer/schema/type shape），且只留决策密集段。④ User Stories 要长而编号，覆盖所有方面，它是验收面对齐物而不是摘要。
 - 提升层：可复用 Skill（spec 模板）/ 工作流（问题到规格的收敛）。
+
+## r1207A-2 · 实现不是终点：implement→converge 循环到机器可读 `Converged`
+
+来源：GitHub `github/spec-kit` README（SHA `31423e33e84ae6f998f83cd20ef3d0371f0cad22`），2026-12-10 r1207A 实拉；逐串命中 `Repeat implement and converge until convergence reports Converged` / `carried through planning, implementation, and convergence` / `Review the reports in .specify/bugs/login-crash/` / `only verified confirms a successful fix`。
+
+- **最小流是一条闭环，不是流水线**：每个项目只做一次 `constitution`；每个 feature 依次 `specify → plan → tasks → implement → converge`，然后**重复 implement 与 converge，直到 convergence 报告 `Converged`**。实现一次就交付，只证明了“写完了”，没有证明“收敛了”。
+- **收敛报告要是机器可读的终态**：报告必须给出明确结论而不是“看起来差不多了”；没有 `Converged` 就继续实现，不得把“编译过 / 测试过”当成收敛。
+- **评审要读报告文件本身**：报告落在固定目录，人审的是报告与证据，不是实现者的口头总结。
+- → 判据：**多步实现任务的完成条件不是“最后一次改动成功”，而是“收敛报告给出终态”**；没有终态报告，就还在循环里。
+- **提升层**：工作流（实现后收敛门）/ 可复用 Skill（终态报告模板）。

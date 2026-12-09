@@ -476,3 +476,14 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **`force-for-plugin` 是静默接管**：插件可在其 output style 上设 `force-for-plugin: true`，插件启用即强制套用、**覆盖用户选择**；多个插件都设时**先加载者赢**。判据：**装插件后发现输出风格变了，先查它的 output-styles 里有没有这个字段**——这是用户不可见的最高优先级。
 - **与相邻机制的分工**：CLAUDE.md 是"作为用户消息追加"；`--append-system-prompt` 是"往系统提示追加"；output style 是"替换系统提示的软件工程部分"。判据：要改口吻/格式用 style，要加项目事实用 CLAUDE.md。
 - **提升层**：工具 + 治理。触发词：output style、keep-coding-instructions、下个会话生效、prompt cache、force-for-plugin、覆盖用户设置、先加载者赢、--append-system-prompt 区别。
+
+### r1207A-3 · 查重按“领域概念”搜，不按请求措辞；找到实现只指位置，不写进拒绝清单
+
+来源：GitHub `mattpocock/skills`·`skills/engineering/triage/SKILL.md`（SHA `3fd5617e906cf9b71a6b17424791adb905fc248b`），2026-12-10 r1207A 实拉；逐串命中 `search for an existing implementation of the requested behavior by domain concept (not just the request's wording), and report where you looked` / `If found, it's an already-implemented wontfix` / `do not write to .out-of-scope/ (that KB is for rejected requests, not built ones)`。
+
+- **查重词要换成领域概念**：用户说“加个自动重试”，不要只搜“自动重试”这四个字；按领域里真正描述该行为的词（retry policy / backoff / idempotency / 失败重放）搜，否则同义不同词必然漏。
+- **“没找到”也要能复核**：报告里写清搜过哪些概念、哪些路径/入口、各自结果；只说“没找到”不算查重完成。
+- **找到就指位置，不重复实现**：已有实现 → 归为“已实现”，给出文件/函数/入口指针；不要为了走流程再造一份。
+- **“已实现”和“已拒绝”是两本账**：已实现只指位置，**不写入拒绝清单**；只有明确决定不做的 enhancement 才进 `.out-of-scope/` 并链接理由，bug 拒绝则给解释后关闭。把“已经做了”记成“拒绝做”，会让后来的人重复提案或误删功能。
+- → 判据：**“先找后写”的“找”必须留下可复核的检索足迹**；没有足迹的“找过了”等于没找。
+- **提升层**：工作流（准入前查重）/ 可复用 Skill（三类处置：已实现指位置 / 拒绝入清单 / bug 解释关闭）。

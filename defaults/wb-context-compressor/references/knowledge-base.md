@@ -12513,3 +12513,15 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - 复核不是重写观察：观察保留，只是本轮回答引用原始事实；否则一次复核会把历史证据链打散。
 - → 判据：**“记忆里有这条”不等于“这条还现在有效”**——没有 freshness 字段的记忆系统，越旧的知识越容易被当成事实。
 - **提升层**：工作流（三级检索+过期复核）/ 可复用 Skill（observation freshness 字段）。
+
+## r1207A-1 · trim-2：按“当前问题”逐行保留工具结果，折叠处带可验证注记，原件始终留盘
+
+来源：GitHub `JuliusBrussee/caveman` README（SHA `d4a620ab75fc1bb64e36695a7fc7c3b8109017b3`），2026-12-10 r1207A 实拉；逐串命中 `keeps only the lines of each tool result that answer it` / `Same bytes, same order` / `verified summaries on folded runs` / `Code, UI, SQL, HCL, and diffs ... pass through verbatim` / `Say "continue" or ask for a full-file review and it keeps everything` / `Every original stays on your disk`。
+
+- **选行条件不是“重要不重要”，是“回不回答当前 ask”**：本地 3.6MB 小模型读当前问题，对每条工具结果只保留能回答它的行；同一结果里与问题无关的行整段折叠，不做“看起来重要就留”的猜测。
+- **保留必须字节级稳定**：留下的行保持原字节、原顺序，不重排、不改写、不合并；这样缓存前缀不被破坏，模型也不会因重写而误读。
+- **折叠段要带可验证注记**：折叠处写明“0 errors/warnings”、被折叠的符号范围、章节标题，让模型能直接答，不必回头再读原文；注记本身是可核对的事实，不是“已省略若干行”的空话。
+- **代码类默认直通**：代码、UI、SQL、HCL、diff 在“收益不明显”时原样通过，优先保住编辑目标；说 `continue` 或要求 full-file review 时全量保留。
+- **原件永远在盘**：所有被裁内容先落盘，任何时候可 retrieve；裁剪只改变“这次读什么”，不改变“原文还在不在”。
+- → 判据：**压缩的默认对象是工具输出，不是用户问题**；没有“按问题选行 + 同字节同序”的能力时，退回“外置落盘 + 按需检索”，不要做会改写字节的摘要。
+- **提升层**：工具（问题条件选行器）/ 工作流（折叠后直接答，不二次回读）。
