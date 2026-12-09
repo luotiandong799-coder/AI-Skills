@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.25.0
+version: 4.26.0
 module: SI
 modules: SI,EI
 ---
@@ -164,6 +164,16 @@ modules: SI,EI
 - **范围要可见**：执行前显示命中行数或条件摘要；命中 0 行与“没执行”要分开报，不能都显示成功。
 - → 判据：**“提示词里写了要加条件”不算护栏**；护栏是接口层拒绝无条件写、拒绝空条件删、拒绝静默清空列。
 - **提升层**：工具（条件必填与部分更新语义）/ 安全（批量破坏面收敛）/ 可复用 Skill（破坏性写核对单）。
+
+## 十九、浏览器代填是“秘密不进模型”的凭据经纪，不是把密码交给 agent（r1207B-1）
+
+来源：OpenClaw Docs `gateway/1password`（`https://docs.openclaw.ai/gateway/1password`，2026-12-10 r1207B 实拉 10,251 字，本地缓存 `sites/r1207B/deep/onepassword.txt`）；逐串命中 `the secret never enters the model context, the transcript, or OpenClaw` / `One-time passcodes are filled by 1Password on the same page; never relay verification codes or passwords through chat.` / `every credential use shows a 1Password prompt confirmed there (for example with Touch ID)` / `Headless or remote gateways cannot use this flow today because the approval and the browser both live on the gateway host.` / `secret values are not returned to the MCP client or model` / `check that the claude-in-chrome tools include the credential tools`
+
+- **★秘密的终点是网页输入框，不是对话上下文**：1Password 浏览器扩展经加密通道把凭据直接填进页面，密码不进入模型上下文、不进入转写、不进入 OpenClaw。→ 判据：**任何“把密码发给 agent 让它登录”的方案都已经越过了这条边界**；agent 只发起登录请求，值由凭据管理器交给页面。
+- **★OTP 也必须同页代填，绝不转发到聊天**：一次性验证码由 1Password 在同一页面填入；原文明确 `never relay verification codes or passwords through chat`。→ 判据：**聊天窗口里出现过验证码，就已经泄露**，不是“用完即弃”。
+- **★每次使用都要有人在网关主机上确认**：每次凭据使用弹 1Password 提示（如 Touch ID），审批与浏览器都必须在同一台机器；因此 headless/remote gateway 今天用不了这条链路。→ 判据：**“无人值守 + 自动登录”不是可配置项，是这条链路的设计边界**；需要无人值守时应走受限的服务账号/SecretRef，不得把交互式登录伪装成自动。
+- **接入前先在交互会话里验工具面**：在网关主机跑 `claude --chrome`，确认扩展连上、`claude-in-chrome` 工具里出现 credential 工具；这里没有，经 OpenClaw 也不会出现。→ 判据：**先验“工具在不在”，再谈流程**；跳过这步会把“模型不会调”误判成“网站不支持”。
+- **提升层**：工具（凭据代填链路）/ 安全（秘密与模型上下文物理隔离）/ 可复用 Skill（登录类任务准入核对单）。
 
 ## 五、与 OS 协作
 
