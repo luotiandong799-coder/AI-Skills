@@ -1,3 +1,6 @@
 #!/bin/sh
 # 阻止结构缺口进入历史：YAML/name/description/本地引用/重复标题
-python3 _tools/skill_gap_audit.py || exit 1
+# Windows Git Bash 没有 python3，自动回落到 python
+PY=python3
+python3 -c "import sys" >/dev/null 2>&1 || PY=python
+"$PY" _tools/skill_gap_audit.py || exit 1

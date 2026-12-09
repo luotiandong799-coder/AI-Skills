@@ -1,4 +1,7 @@
 #!/bin/sh
 # 推送前全量门：三表实时一致 + 本次推送新增 r 条目必须已同步 KB
+# Windows Git Bash 没有 python3，自动回落到 python
+PY=python3
+python3 -c "import sys" >/dev/null 2>&1 || PY=python
 BASE=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo origin/main)
-python3 _tools/skill_gap_audit.py --full --kb-diff "$BASE" || exit 1
+"$PY" _tools/skill_gap_audit.py --full --kb-diff "$BASE" || exit 1
