@@ -3,9 +3,9 @@ name: wb-harness-audit
 description: >-
   对 Agent harness、技能库与工具面做可版本化的体检：五维 readiness 评分、指纹化审计记录、结构距离漂移检测、相似度模板匹配。
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
-  触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描。
+  触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -76,3 +76,18 @@ modules: VI,KI
 - **★相似度阈值与新严重度是两道正交闸，任一触发都要告警**：原文 `--alert-on-new-severity is orthogonal to --threshold`；`a CRITICAL finding triggers even if structural similarity stays above the threshold`。整体逻辑是“结构相似度跌破阈值 **OR** 新引入的发现达到严重度”。判据：**缓慢漂移和突然出现的致命项是两类回归**：只看相似度会放过一个分数没怎么变但新增 CRITICAL 的配置；只看严重度会放过整体结构悄悄退化。
 - **★CI 里先 `--dry-run` 拿纯 JSON，再做文件对比**：`oia-audit` 并行跑五项子审计并默认持久化到 `metaharness-audit` 命名空间；`--dry-run` 跳过记忆往返，适合把 stdout 直接重定向成 JSON 产物。判据：**先把报告变成文件，再谈对比**；就地读写记忆库会让 CI 结果依赖 runner 的历史状态。
 - **提升层**：工作流（三档取证与 CI 产物对比）/ 工具（基线 key/file 双入口、双闸告警）。
+
+## r1199A-1 · 体检要分三个漂移面：指令过期（prompt-audit）、安装健康（doctor）、harness 代码按旧模型写死（harness-audit）；第三面输出的是 diff 不是自动改（来源：Anthropic 官方 `docs.claude.com/en/docs/claude-code/skills` 768,171B，2026-12-09 r1199A 本轮实拉；逐串命中 `Flag agent harness code written for older models` / `such as loop limits, subagents, or context management` / `and propose fixes as a diff` / `v2.1.335 or later` / `prompt-audit` `outdated or conflicting instructions` / `v2.1.283 or later`）
+
+- **★三类漂移必须分开检，混在一起会漏掉最贵的一类**：`prompt-audit` 查的是 CLAUDE.md、技能与其他配置里“过期或互相冲突的指令”；`/doctor` 查安装与运行健康；`harness-audit` 查的是 **harness 代码本身按旧模型能力写死**——循环上限、子代理、上下文管理这些“当年为了补模型短板加的脚手架”，模型变强后反而成为约束。判据：**指令层、安装层、代码层各自会漂，体检清单必须三项齐全**；只跑前两项，升级后最常见的“旧脚手架拖慢新模型”永远发现不了。
+- **★harness 漂移的修法是“给 diff”，不是“替你改”**：官方定义就是 flag + propose fixes as a diff。判据：**脚手架改动影响面大且需要人判断“这条限制还要不要”**，所以体检只出证据与补丁草案，应用与否由人决定；这与 `--json` 不得与 `--fix` 同用的原则一致——取证面与写面分离。
+- **★版本门槛要写进体检前置**：`harness-audit` 需 v2.1.335+、`prompt-audit` 需 v2.1.283+；低于门槛不是“没发现问题”，而是“这项没跑”。判据：**体检报告必须区分 pass / fail / not-run**，不能把命令不存在当成通过。
+- **提升层**：工作流（三面体检清单与升级前后对照）/ 可复用 Skill（新增体检项与版本前置）。
+
+## r1199A-2 · 成本/延迟优化按“证据窗口 + 一次一变量”做：usage 看最近 7 天，cost-optimize 一次只改一个变量，能自己改的改、改不了的只给建议（来源：同上 Anthropic 官方页同轮实拉；逐串命中 `measured over the last 7 days` / `propose savings from options such as prompt caching, trimming unneeded input and output tokens, batch processing, effort, and model choice` / `one change at a time` / `Find where the time goes in existing Claude API code and propose changes` / `Claude proposes changes it can make itself and reports the rest as advice` / `requires v2.1.305 or later`）
+
+- **★优化前先钉证据窗口：usage 只看最近 7 天**：`/doctor` 的 usage 检查以最近 7 天为口径，列出 `/usage` 建议的降耗项，并区分“Claude 自己能改的”和“只能给建议的”。判据：**没有时间窗的成本结论不可复现**——7 天滚动窗口既避开单日尖峰，也能在改完后用同一口径复测；报告要写明窗口，否则“省了 30%”无法验证。
+- **★一次只改一个变量，否则省了多少归因不了**：`cost-optimize` 的候选面包括 prompt caching、裁掉多余输入/输出 token、batch processing、effort、model choice；官方要求 **one change at a time**。判据：**成本优化是多变量同时可动的场景，最容易被“全都调一遍”毁掉归因**；每轮只动一个，记录改动前后同一窗口的花费与质量，再决定下一个。
+- **★先定位“时间去哪”，再谈延迟优化**：`latency-optimize` 的职责是 find where the time goes in existing API code，然后 propose changes；不是直接换更快的模型。判据：**延迟问题要先分排队、首 token、生成、网络四段**，否则会把“等待在队列”误判成“模型慢”，换模型也无效。
+- **★建议与执行分两栏**：能自己改的直接改并留记录，不能改的只输出 advice。判据：**报告里每条优化项都要带“谁执行、执行了没有”**，否则建议栏会被当成已完成。
+- **提升层**：工作流（7 天窗口基线 → 单变量改动 → 同窗口复测）/ 工具（cost/latency/usage 三命令分工）。
