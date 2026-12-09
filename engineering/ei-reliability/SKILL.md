@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.45.0
+version: 3.46.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1589,3 +1589,10 @@ version: 3.45.0
 - **★“数据稍后才可得”用 Retry 轮询建模，不用固定 sleep**：HTTP 模块 + Retry handler 设为 later；第二场景用 Custom Webhook 接；查询模块打开 `Continue the execution of the route even if the module returns no results`，Router 分两支，Webhook response 复制错误。判据：**把“现在还查不到”建成可重试失败**，比睡固定秒数更可靠，也不会白占一个执行槽。
 - **与既有条目的边界**：仓库已有 Make 指数退避、错误处理指令、incomplete executions 概念；本条新增的是**“无原生 Throw 的条件失败建模 + 可失败模块两种实现 + 四指令按副作用语义选 + Retry 轮询替代 sleep”**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（条件失败与错误路由）/ 工具（可失败模块与错误指令）/ 可复用 Skill（“用可失败模块当断言”）。触发词：conditionally throw、purposely fail、BundleValidationError、evaluate all states as errors、Rollback/Commit/Skip/Retry、incomplete executions。
+
+## r1194A-3 · 连续错误阈值对即时触发器无效：首错即停用，配置的次数根本不参与（来源：help.make.com/scenario-settings 411,967B，2026-12-09 r1194A 独立实拉；逐串命中 `You can set how many errors in a row Make accommodates before deactivating the scenario` / `If a scenario starts with an instant trigger, the setting is ignored and the scenario is deactivated immediately once the first error has occurred` / `Cycles per run` / `If you execute the scenario manually by clicking the Run once button, the setting is ignored and only one cycle will be performed`）
+
+- **★“连续错误 N 次后停用”只对轮询/定时生效；即时触发器第一次错就停用**：配置项被明确忽略，不是“N=1”的等价。判据：**Webhook/即时触发的容错不能靠这个阈值**——要抗瞬时错误必须在流内自己接错误处理器，否则一次第三方 5xx 就把入口停掉。
+- **★手动 `Run once` 会忽略 Cycles per run，只跑一个 cycle**：该设置只在正常调度执行时生效。判据：**手工测试通过不等于批量周期跑得完**——验证多 cycle 必须走真实调度或专门构造，不能拿 Run once 的结果签字。
+- **与既有条目的边界**：仓库已有 Make 指数退避、incomplete executions、连续错误停用概念；本条新增的是**即时触发器忽略阈值首错即停、Run once 忽略 cycles 只跑一轮**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（入口类型决定容错边界）/ 工具（场景设置与手动执行语义）/ 可复用 Skill（“先看触发器类型再谈重试预算”）。触发词：errors in a row、instant trigger、deactivated immediately、Cycles per run、Run once。

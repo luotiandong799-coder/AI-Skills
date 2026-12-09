@@ -4254,3 +4254,13 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **判据**：两字段症状指向上游 schema 缺失；补 data structure 或跑一次模块让 it 学结构；不要重搭 Iterator。
 - **边界**：已有 Iterator 基数/空聚合/批处理；新增映射症状、schema 传染、Run this module only。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：Total number of bundles、Bundle order position、mapping panel、missing data structure。
+
+## r1194A-1 · 人工输入表单：首响应关闭 / 必填硬门 / 未接超时即终止（来源：docs.dify.ai Human Input，2026-12-09 实拉）
+- 原文：`The request closes after the first response regardless of delivery method`；`Only Paragraph is optional; Select, Single File, and File List are mandatory`；`the form’s action buttons stay disabled until all mandatory fields are filled`；`The default is 3 days`；`If no timeout branch is connected, the workflow ends`；`10 MB for images, 15 MB for documents and other files, 50 MB for audio, and 100 MB for video`。
+- 判据：多人会签不能靠单节点；按钮不可点是必填门；人工节点必须显式接 timeout 兜底，否则没人响应=静默结束；附件按类型分档，Form 文件在下游是文本占位。
+- 提升层：工作流（决策门闭合）/ 工具（表单限制）。
+
+## r1194A-2 · Keep data confidential 与可恢复性互斥（来源：help.make.com/scenario-settings，2026-12-09 实拉）
+- 原文：`Make won't retain any of that data`；`Your logs will still show that a run happened, but without the actual payload`；`If enabled, there are very limited options to solve errors that occur in a scenario execution`。
+- 判据：开保密前先定恢复策略；无 payload 无法按原输入重放/修正；字段级脱敏保留可诊断结构，整批不落是更强隐私档。
+- 提升层：工作流/工具。

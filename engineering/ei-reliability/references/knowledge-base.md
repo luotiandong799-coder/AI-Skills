@@ -1217,3 +1217,8 @@
 - **延迟可得数据用 Retry 轮询**：HTTP + Retry(later)、第二场景 Custom Webhook、查询开“无结果也继续”、Router 分支、Webhook response 复制错误。
 - **边界**：已有 Make 退避/错误处理/incomplete executions；本条新增无原生 Throw 的条件失败建模与四指令语义选择；重叠约 30%，增量 >65%。
 - **提升层**：工作流 / 工具 / 可复用 Skill。
+
+## r1194A-3 · 即时触发器忽略连续错误阈值，首错即停用；Run once 只跑一轮（来源：help.make.com/scenario-settings，2026-12-09 实拉）
+- 原文：`You can set how many errors in a row Make accommodates before deactivating the scenario`；`If a scenario starts with an instant trigger, the setting is ignored and the scenario is deactivated immediately once the first error has occurred`；`Cycles per run`；`If you execute the scenario manually by clicking the Run once button, the setting is ignored and only one cycle will be performed`。
+- 判据：Webhook/即时触发容错必须流内接错误处理器；手工 Run once 不能验证多 cycle。
+- 提升层：工作流/工具。

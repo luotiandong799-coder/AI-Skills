@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.425.0
+version: 1.426.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -525,3 +525,10 @@ modules: RI,TI
 - **★让模块“学一次”即可解锁映射**：手动跑整条场景，或右键上游模块 `Run this module only`；模块执行后学到输出 item，并把信息提供给所有后续模块。判据：**这是“先跑一次再配”的合法场景**——不是靠猜字段名，而是让模块产出真实样例后再映射。
 - **与既有条目的边界**：仓库已有 Iterator→Aggregator 基数、空聚合、批处理；本条新增的是**映射面板两字段症状、上游 schema 缺失传染、Run this module only 解锁**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（Make 映射与 data structure）/ 工作流（先产样例再配下游）/ 可复用 Skill（“看不到字段先查 schema，不查节点”）。触发词：Total number of bundles、Bundle order position、mapping panel、missing data structure、Run this module only、learn items。
+
+## r1194A-2 · “日志保密”与“可恢复”是互斥开关：Keep data confidential 一开，错误只剩很少的处理选项（来源：help.make.com/scenario-settings 411,967B，2026-12-09 r1194A 独立实拉；逐串命中 `Make won't retain any of that data` / `Your logs will still show that a run happened, but without the actual payload` / `If enabled, there are very limited options to solve errors that occur in a scenario execution`）
+
+- **★保密开关保的是“日志不留 payload”，代价是“错误现场也没了”**：日志仍记 run 发生，但没有实际数据；官方同时写明错误处理选项变得非常有限。判据：**开保密前先定错误恢复策略**——没有 payload 就无法按原输入重放/修正，只能走回滚或人工补齐。
+- **★敏感数据场景的正确顺序是“先脱敏可恢复，再整批不落”**：字段级脱敏/最小化仍保留可诊断结构；整批不落是更强的隐私档，适合“宁可丢可恢复性也不能留数据”的场景。判据：**把 Keep data confidential 当默认是过度安全**——它会把排障能力一并关掉。
+- **与既有条目的边界**：仓库已有该开关“整批不落 payload”的日志语义；本条新增的是**它与错误恢复能力的互斥关系、开启前必须先定恢复策略、脱敏与不落盘的分档顺序**，重叠约 45%，独有增量 >50%。
+- **提升层**：工作流（隐私档与可恢复性的取舍）/ 工具（Make 场景设置）/ 可复用 Skill（“保密等级要先于排障方案定”）。触发词：Keep data confidential、without the actual payload、very limited options、error recovery、redact vs no-retention。

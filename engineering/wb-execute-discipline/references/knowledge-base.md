@@ -26350,3 +26350,8 @@ r540B–末轮全部学习轮章节已下沉 `references/knowledge-base.md` 末�
 - **判据**：Item 单入口、链尾回 Looping；If-Else 不进环；Done 单次聚合；取项键是 text。
 - **边界**：已有 Loop Over Items、批大小；新增端口硬约束与不兼容组件。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：Item port、Looping port、Done port、If-Else、text key。
+
+## r1194A-1 · 人工输入表单：首响应关闭 / 必填硬门 / 未接超时即终止（来源：docs.dify.ai/en/cloud/use-dify/nodes/human-input 261,018B，2026-12-09 实拉）
+- 原文：`The request closes after the first response regardless of delivery method`；`Only Paragraph is optional; Select, Single File, and File List are mandatory`；`the form’s action buttons stay disabled until all mandatory fields are filled`；`The default is 3 days`；`If no timeout branch is connected, the workflow ends`；`10 MB for images, 15 MB for documents and other files, 50 MB for audio, and 100 MB for video`。
+- 判据：多人会签不能靠单节点；按钮不可点是必填门；人工节点必须显式接 timeout 兜底，否则没人响应=静默结束；附件按类型分档，Form 文件在下游是文本占位。
+- 提升层：工作流（决策门闭合）/ 工具（表单限制）。

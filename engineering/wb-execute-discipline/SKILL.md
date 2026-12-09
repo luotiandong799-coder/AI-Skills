@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.478.0
+version: 1.479.0
 agent_created: true
 module: EI
 modules: EI
@@ -906,3 +906,12 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★取项键是 `text`**：Loop 反复从 JSON/Table 对象的 `text` 键抽取 item，直到取空；输入形状不对会表现为“有数据但不迭代”。判据：**先核对 item 的键名与类型**，再怀疑循环配置。
 - **与既有条目的边界**：仓库已有 Loop Over Items 自动终止、批大小、If 回环；本条新增的是**Item 单入口/整链回环、If-Else 不兼容、Done 单次聚合、text 取项键**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（Loop 端口契约）/ 工作流（环内条件与逐项落盘）/ 可复用 Skill（先查回环线再查数据）。触发词：Item port、Looping port、Done port、If-Else incompatible、text key、single JSON aggregate。
+
+## r1194A-1 · 人工输入表单是“单次提交的决策门”：首个响应即关闭、必填项挡提交、超时支路没接就整条结束（来源：docs.dify.ai/en/cloud/use-dify/nodes/human-input 261,018B，2026-12-09 r1194A 独立实拉；逐串命中 `The request closes after the first response regardless of delivery method` / `Only Paragraph is optional; Select, Single File, and File List are mandatory` / `the form’s action buttons stay disabled until all mandatory fields are filled` / `The default is 3 days` / `If no timeout branch is connected, the workflow ends` / `10 MB for images, 15 MB for documents and other files, 50 MB for audio, and 100 MB for video`）
+
+- **★第一个响应就是终局，不是“多人都能投一票”**：无论 Web App 还是邮件链接，`request closes after the first response`。判据：**要多人会签不能靠一个 Human Input 节点**——必须串多个节点或另做收集层；否则第二个人打开就是失效表单。
+- **★必填项是硬门：`Select`/`Single File`/`File List` 必填，只有 `Paragraph` 可空；未填满时动作按钮禁用**。判据：**“按钮点不动”先查字段必填配置**，不要怀疑前端；表单字段类型决定能不能提交，不决定提交后的业务分支。
+- **★超时支路不接，工作流不是“继续”而是“结束”**：默认 3 天，过期走 timeout 分支；`If no timeout branch is connected, the workflow ends`。判据：**人工节点必须显式接 timeout 兜底**——没接等于把“没人理”设计成静默终止。
+- **★附件上限按类型分档：图片 10MB、文档 15MB、音频 50MB、视频 100MB；File List 最多 10 个**。判据：**上传失败先按类型查上限**，不要统一按 10MB 卡；表单收到的文件字段在下游是纯文本占位，不是可直接读取的二进制。
+- **与既有条目的边界**：仓库已有 Dify Human Input 的全局 7 天预算与 timeout 分支被截断（r1016C）、暂停/恢复事件契约（r510A）；本条新增的是**首响应关闭、必填字段硬门、未接 timeout 即终止、按类型附件上限与占位符语义**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（人工决策门的闭合条件）/ 工具（表单字段与附件限制）/ 可复用 Skill（“先问谁有资格投、投几次、没人投怎么办”）。触发词：first response、mandatory fields、timeout branch、3 days、10 MB images、File List。
