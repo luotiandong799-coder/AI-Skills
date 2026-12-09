@@ -83,3 +83,10 @@ python skill_gap_audit.py                                  # 结构硬缺口，e
 python skill_gap_audit.py --full --kb-diff origin/main      # 加三表与 KB 同步门
 ```
 口径：硬失败只认 YAML 合法、name=目录名、description≤1024、无重名、无重复 H2、无本地断链、本次新增 r 条目已进 KB；行数预算与无 version 只告警。`pre-commit` 跑结构门，`pre-push` 跑全量门。
+
+**harness_distill.py** — 个人 Harness 周蒸馏（2026-12-09 接入）：
+```
+python harness_distill.py                  # 只出提案，不改手册
+python harness_distill.py --apply 1,3,5    # 用户点头后只并入选中的
+```
+口径：收件箱一行一条 `- [ ] 日期 | 成员 | 纠正/确认 | 内容 | 目标手册`；提案落 `inbox/_蒸馏提案_YYYY-MM-DD.md/.json`；未选中保持 `[ ]`，已并入标 `[x]` 留审计。

@@ -41,6 +41,11 @@ BUS_FILES = [
     'rules/universal.md',
     'projects/active.md',
     'learnings/LEARNINGS.md',
+    'manuals/01_about-me.md',
+    'manuals/02_writing.md',
+    'manuals/03_video-editing.md',
+    'manuals/04_visual-cover.md',
+    'inbox/README.md',
 ]
 BUS_TOKEN = 'agent-guild'
 ENTRYPOINTS = [
@@ -87,7 +92,7 @@ def check_inject(check_only=False):
     with open(INJECT, 'r', encoding='utf-8', errors='ignore') as f:
         cur = f.read()
     need = ['GLOBAL RULES — INLINE', '0.0 用户命令最高', '0.11 Personal AI OS',
-            '0.17 三方互通', '0.18 论文', '20% 不合格', '6 证据优先', 'House Rules']
+            '0.17 三方互通', '0.18 论文', '0.19 个人 Harness', '20% 不合格', '6 证据优先', 'House Rules']
     miss = [k for k in need if k not in cur]
     if not cur.startswith('<|im_start|>system:<project_instructions>'):
         miss.insert(0, '起始包裹头')
@@ -99,7 +104,7 @@ def check_inject(check_only=False):
     if ('md5 ' + amd5) not in cur:
         return ['[DRIFT] 注入内联段过期：AGENTS md5=%s 不在注入中，需重新生成内联规则段' % amd5], False
     size = len(cur.encode('utf-8'))
-    return ['[OK] DSH 注入内联 %d B，锚点 8/8，md5 %s 一致' % (size, amd5)], True
+    return ['[OK] DSH 注入内联 %d B，锚点 %d/%d，md5 %s 一致' % (size, len(need), len(need), amd5)], True
 
 
 def check_members():
