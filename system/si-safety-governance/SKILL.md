@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.15.1
+version: 4.15.2
 module: SI
 modules: SI,EI
 ---
@@ -43,6 +43,13 @@ modules: SI,EI
 - 评分：CRITICAL +50 / HIGH +25 / MEDIUM +10 / LOW +5；可执行脚本 ×1.3。
 - 级别：0–20 **SAFE**；21–50 **CAUTION**；51–80 **DO NOT INSTALL**；81–100 **CRITICAL**。
 - 门禁：`--fail-on-findings` 高风险即非零退出；CI 集成（SARIF 2.1.0）。
+
+## 六、自动模式分类器是“降噪”，不是“担保”（r1196B）
+
+- **真实指标**：Claude Code auto mode 在 1 万条真实流量上误报率 0.4%；在 52 个真实越权动作上漏报率 17%。分类器只看用户消息和工具调用，剥掉 Claude 自己的文字与工具输出；两阶段判定，第一阶段倾向拦截；连续 3 次或累计 20 次拒绝后停手交人。
+- **判据**：按后果分层——可逆/低额走 auto；不可逆、对外发送、删除、付款、IAM/凭证/基础设施变更必须人审或固定规则（always_ask/hook）。不要把“误报 0.4%”当成“可以全自动”的证据；17% 漏报正是不能用概率分类器守住不可逆动作的理由。
+- **外部内容不得伪装成 user.message**：auto 只把 `user.message` 当用户意图；把 webhook 内容、第三方邮件原文包成 `user.message` 会让外部内容获得用户意图的权威，可能放行本该拒绝的调用。外部事件作为数据传入，敏感工具 always_ask。
+- **提升层**：安全策略（动作分层）/ 可复用 Skill（auto 模式上线检查）。触发词：auto mode、误报 0.4%、漏报 17%、不可逆动作人审、外部内容不得当用户意图。
 
 ## 五、与 OS 协作
 
