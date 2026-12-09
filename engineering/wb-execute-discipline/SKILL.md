@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.488.0
+version: 1.489.0
 agent_created: true
 module: EI
 modules: EI
@@ -338,6 +338,13 @@ modules: EI
 - **闸门内容**：所有外发邮件先过**不调用模型**的 pre-send check，至少拒绝：未替换的 merge tag、禁用短语、超长、多余链接、不可投递地址；自动发送仍会扣下两类：**链接到不属于你的域名**、**引用了系统自身指令原文**。另有全局 `sending pause` 一次停掉全部外发。
 - → 判据：**不要让生成模型给自己放行**——模型能写内容，但不能做最终安全判定；外发前用确定性规则检查结构、域名白名单与指令泄露，规则失败就扣下等人。
 - **提升层**：工作流（外发闸门）/ 工具（确定性校验）/ 可复用 Skill（外发内容验收单）。
+
+## 三十七、托管 worktree 三契约：源码选择、加速克隆与状态围栏退役（r1202A）
+
+- **A-1 源码选择是仓库自有的稀疏配置，不是运行时 profile**：`--source-profile` 只选源码，运行时状态仍走 `--profile`；定义放 `.openclaw/worktree-profiles/<name>`，一行一个被跟踪目录，禁注释/glob/绝对路径/`..`，名字小写字母数字连字符且≤64；多个 profile 按排序取并集；定义从不可变提交读，不从工作区未提交文件读；已复用/恢复的 worktree 不能缩容，只能新建。（来源：OpenClaw `concepts/managed-worktrees` 617,589B，2026-12-09 r1202A 实拉；逐串命中 `source-profile` / `worktree-profiles` / `do not use comments, globs, absolute paths or parent traversal` / `sorted union` / `immutable checkout commit` / `cannot reshrink reused or restored worktrees`）
+- **A-2 克隆加速按文件系统选原生快照，不可用就整体回退 Git，绝不“半加速”**：Linux 用 Btrfs 原生快照或 XFS 逐文件 reflink，macOS 用 APFS 目录 clone，Windows 用 ReFS block clone；模板必须与新 checkout 在同一可写文件系统；NTFS/ext4/HFS+ 等不支持的文件系统走普通 Git；`worktreeAcceleration:false` 显式关闭；加速路径内不得悄悄用普通复制冒充 clone。（来源同上；逐串命中 `worktreeAcceleration` / `native Btrfs snapshots` / `per-file reflinks on XFS` / `APFS directory clone` / `ReFS block clones` / `never silently substitute ordinary file copies`）
+- **A-3 退役 detached HEAD 用“实测状态围栏”，任一漂移即拒**：`--exact-state` JSON 必须带 ownerKind/ownerId/createdAt/lastActiveAt/head/branchHead/indexSha256 的真实观测值；有活 run lease、外部 Git lock、owner/生命周期变化、或 HEAD/分支/index/捕获文件变化，一律保留 checkout；不得与 `--force`/`--if-lossless` 并用；它只授权退役“故意 detached”的托管 checkout，不授权删别的会话在跑的工作。（来源同上；逐串命中 `--exact-state` / `indexSha256` / `live run lease, foreign Git lock` / `changed HEAD, branch, index, or captured files preserves the checkout` / `cannot be combined with --force`）
+- **判据**：源码选择写成“仓库内可审计清单”，克隆加速写成“要么原生要么 Git”，破坏性退役写成“先核对观测状态再动手”。三者都是**工具/工作流**层，不靠操作者记忆。
 
 ## 触发词与适用场景（全量）
 
