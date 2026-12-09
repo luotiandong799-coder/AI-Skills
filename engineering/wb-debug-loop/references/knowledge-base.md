@@ -4231,3 +4231,19 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **判据**：① 自愈是“**读+提议**”不是“全权修复”——权限跟着启用者走、凭据与数据表不可写、成本与成败脱钩，这三点决定它只能当助手不能当值班工程师；② 触发面按“已发布版本 + 新失败 + 无在办调查”三条件收窄，未发布改动期间的自愈结论不可信，因为线上跑的不是你正在改的那版；③ 复核要按**引用图**而不是按结果条目数——共享子流一改，调用方全在爆炸半径内；④ “Fix ready”只是“提议通过了一次验证”，不是“下次生产会成功”，发布权必须留在人手里。
 - **提升层**：工作流（自愈触发与复核）/ 工具（权限信封与成本口径）/ 可复用 Skill（AI 提议不得自动上生产）。
 
+
+## r1192A-1 · 最小复现“每块承重”与正确接缝（来源：raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/diagnosing-bugs/SKILL.md 8,664B，2026-12-09 r1192A 实拉；逐串命中 `every remaining element is load-bearing` / `removing any one of them makes the loop go green` / `If no correct seam exists, that itself is the finding` / `exercises the real bug pattern as it occurs at the call site`）
+
+- **最小化判据**：一次剪一项并重跑；剩下每个元素承重，删任一即转绿。达不到就仍在缩小假设空间中，不能进假设阶段。
+- **正确接缝**：测试须复现调用点真实 bug 形态；浅接缝（单调用方/单测复刻不了触发链）只给假信心。
+- **无接缝即发现**：说明架构让 bug 锁不住，作为架构问题上报；强行制造红色须与 pristine 副本 diff 证明改动落地。
+- **边界**：已有 red-capable 紧循环、3–5 假设、性能基线；本条新增逐项删减判据、四条件接缝、无接缝即架构发现；重叠约 35%，增量 >60%。
+- **提升层**：工作流 / 可复用 Skill / 工具。
+
+## r1192A-2 · 调试探针唯一前缀与 HITL 模板（来源：同上 diagnosing-bugs 8,664B；逐串命中 `[DEBUG-a4f2]` / `Cleanup at the end becomes a single grep` / `Untagged logs survive; tagged logs die` / `HITL bash script. Last resort` / `scripts/hitl-loop.template.sh`）
+
+- **可删除性**：每行调试日志带唯一前缀，清场一次 grep；未标记日志会活到生产。
+- **一个探针对应一个预测**：先调试器/REPL，再在区分假设的边界打点；禁止全量日志再 grep。
+- **HITL 最后手段**：人工步骤脚本化，人只提供代理拿不到的动作、不承担判断；捕获输出回灌，循环可复跑。
+- **边界**：已有一次一变量/边界打点/清理原型；本条新增唯一前缀清场判据与 HITL 模板；重叠约 40%，增量 >55%。
+- **提升层**：工具 / 工作流 / 可复用 Skill。

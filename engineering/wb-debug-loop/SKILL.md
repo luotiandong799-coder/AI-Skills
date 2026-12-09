@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.423.0
+version: 1.424.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -501,3 +501,19 @@ modules: RI,TI
 - **权限信封**：用启用者权限跑；不能创建凭据、不能编辑 data tables；按次计费，**没产出修复也收费**；发布权在人。
 - **触发闸门**：只查已发布工作流的生产失败；有未发布改动即跳过；手动测试/重试不触发；同流同时只允许一个调查；Could not fix 后同版本冷却 24h。
 - **复核爆炸半径**：一个结果可改多个流；共享子流一改，所有调用方逐个复核；Fix ready 可能只过仿真，**不等于下次生产成功**——自愈只能“读+提议”。
+
+## r1192A-1 · 最小复现的验收线是“每一块都承重”，回归测试只在“正确接缝”上写（来源：GitHub `mattpocock/skills` `skills/engineering/diagnosing-bugs/SKILL.md` 8,664B，2026-12-09 r1192A raw 实拉；逐串命中 `every remaining element is load-bearing` / `removing any one of them makes the loop go green` / `If no correct seam exists, that itself is the finding` / `exercises the real bug pattern as it occurs at the call site`）
+
+- **★最小化的完成判据不是“看起来很小”，而是逐项可删性**：剪输入、调用方、配置、数据、步骤**一次只剪一项**，每剪一次重跑循环；**剩下的每个元素都必须承重——删掉任意一个，循环就转绿**。达不到这条就还在缩小假设空间的中途，不能进假设阶段。
+- **★回归测试先问“有没有正确接缝”，而不是先写测试**：正确接缝 = 测试能复现**调用点上真实发生的 bug 形态**。单调用方测试若 bug 需要多调用方链路、单测复刻不了触发链，写出来的测试只给假信心。
+- **★没有正确接缝本身就是发现**：说明代码结构让这个 bug 锁不住，要把它作为架构问题上报，而不是用浅接缝补一个“通过”的测试。若强行制造红色（改代码或 fixture），必须与 pristine 副本 `diff`，证明改动真的落地再信。
+- **与既有条目的边界**：仓库已有 red-capable 紧循环、Phase 1 反馈回路、3–5 假设、性能基线；本条新增的是**最小化的逐项删减判据、正确接缝的四条件、无接缝即架构发现**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（诊断收尾）/ 可复用 Skill（最小复现验收）/ 工具（pristine diff）。
+
+## r1192A-2 · 探针生命周期：唯一前缀标记 → 单次 grep 清场；人必须点时用 HITL 模板把“人”也变成可回放环节（来源：同上 diagnosing-bugs；逐串命中 `[DEBUG-a4f2]` / `Cleanup at the end becomes a single grep` / `Untagged logs survive; tagged logs die` / `HITL bash script. Last resort` / `scripts/hitl-loop.template.sh`）
+
+- **★每行调试日志带唯一前缀（如 `[DEBUG-a4f2]`），清场只做一次 grep**：原文判据 `Untagged logs survive; tagged logs die`——没标记的日志会活到生产。前缀不是装饰，是**可删除性**：一个前缀 = 一次精确删除，而不是靠记忆逐行找。
+- **★一个探针对应一个假设预测，一次只改一个变量**：先调试器/REPL，再在**区分假设的边界**打点；禁止“全打日志再 grep”。日志多不是信息多，是变量混淆。
+- **★人必须点击时，也要把人工步骤脚本化**：最后手段用 `scripts/hitl-loop.template.sh` 驱动人按固定步骤操作，捕获输出回灌代理；判据是**人只提供代理拿不到的动作，不承担判断**，循环仍结构化、可复跑。
+- **与既有条目的边界**：仓库已有一次一变量、边界打点、清理临时原型；本条新增的是**唯一前缀→单 grep 清场的可删除性判据、HITL 模板把人工步骤纳入循环**，重叠约 40%，独有增量 >55%。
+- **提升层**：工具（探针标记与清场）/ 工作流（HITL 回放）/ 可复用 Skill。

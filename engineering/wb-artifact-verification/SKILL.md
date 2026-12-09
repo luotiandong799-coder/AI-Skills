@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.532.0
+version: 2.533.0
 agent_created: true
 module: VI
 modules: VI
@@ -552,3 +552,11 @@ modules: VI
 - **★“发布评测”与“真实宿主可移植”是同一关的两半**：本地 mock 跑通不等于目标宿主能发现、能调用、能卸载；必须至少在一个真实宿主上留下证据。
 - **与既有条目的边界**：仓库已有触发评测、盲测、no-skill 对照、安装前审查、安装后接线；本条新增的是**五面发布门槛及其不可倒序、评测与真实宿主可移植合并为一关**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（技能发布验收）/ 可复用 Skill（五面清单）/ 工具（真实宿主证据）。触发词：contract、discovery、invocation、sandbox boundaries、release evals、real-host portability、five-surface release gate。
+
+## r1192A-3 · 重建式验证：用“原始实现的批量用例”做差分回归，而不是拿一个演示当通过（来源：GitHub `morluto/rea` README 13,836B，2026-12-09 r1192A raw 实拉；逐串命中 `The DX-Ball sound-pan calculation, from the function at 0x00406400 to maintained C code checked against 3,205 original cases` / `Rebuild it with a speed slider` / `show the evidence`）
+
+- **★重建一个行为后，验收要跑“原始实现的用例库”做差分**：DX-Ball 的音效声像定位从 `0x00406400` 还原成可维护 C 代码后，**用 3,205 个原始用例逐一比对**；一个能演示的滑块不算通过，**批量差分才算**。
+- **★用例库来自原实现，不来自重建者的想象**：先采集原实现的输入/输出对（含边界与异常），再让重建版逐例对齐；判据是**同一输入两边输出一致**，不是“看起来像”。
+- **★演示通过只能证明一条路径，差分通过才证明行为覆盖**：单例演示适合展示，批量用例适合验收；两者不能互相替代。
+- **与既有条目的边界**：仓库已有证据契约（r1090B：Evidence subject/provider/confidence/limitations）、差分测试一般概念；本条新增的是**重建场景下“原始用例库→批量差分”的验收顺序与单例演示不可替代**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（重建验收）/ 可复用 Skill（差分用例库）/ 工具（批量比对）。

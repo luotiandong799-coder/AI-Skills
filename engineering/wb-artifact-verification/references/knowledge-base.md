@@ -6392,3 +6392,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **同一关两半**：本地 mock 跑通 ≠ 目标宿主能发现/调用/卸载；至少一个真实宿主留证。
 - **边界**：已有触发评测/盲测/no-skill 对照/安装审查/接线；本条新增五面门槛、不可倒序、评测与真实宿主合并；重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（发布验收）/ 可复用 Skill（五面清单）/ 工具（真实宿主证据）。触发词：contract、discovery、invocation、sandbox boundaries、release evals、real-host portability。
+
+## r1192A-3 · 重建式验证用原始用例库做差分（来源：raw.githubusercontent.com/morluto/rea/main/README.md 13,836B，2026-12-09 r1192A 实拉；逐串命中 `checked against 3,205 original cases` / `Rebuild it with a speed slider` / `show the evidence`）
+
+- **验收顺序**：先采原实现输入/输出用例库（含边界异常），重建版逐例对齐；同一输入两边输出一致才算通过。
+- **单例演示≠覆盖**：演示证明一条路径，批量差分证明行为覆盖，不能互相替代。
+- **实例**：DX-Ball 声像定位从 `0x00406400` 还原为 C 后用 3,205 原始用例比对。
+- **边界**：已有证据契约（r1090B）与差分测试概念；本条新增原始用例库→批量差分的重建验收顺序；重叠约 30%，增量 >65%。
+- **提升层**：工作流 / 可复用 Skill / 工具。
