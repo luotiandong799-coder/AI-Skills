@@ -1759,3 +1759,35 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - 这类机制的正确用法是“省 token + 留完整索引”，不是“把不可信代码关起来”。要真隔离，得用容器/独立用户/只读挂载；同时保留 agent 自己的权限确认。
 - → 判据：给一个工具贴“沙箱”标签前，先回答三问：**它隔离输出、隔离命令文本、还是隔离进程与文件系统？**只做到前一两项的，不得按第三项宣传。
 - **提升层**：安全策略（隔离级别三分）/ 可复用 Skill（沙箱能力核对单）。
+
+## 下沉·r1205 批次新增节（A/B/C 轮原文）
+
+## 十五、侧任务调用要跑“净室配置”：隔离不了就暂停，不要降级裸跑（r1205A-1）
+
+来源：GitHub `ethanplusai/sellbird`·`docs/how-it-works.md`（SHA `402fb60841bd6503457377c044e51956a0bd490d`，2026-12-10 r1205A 实拉）；逐串命中 `no CLAUDE.md (yours, the project's or any parent folder's), no hooks, skills, plugins, MCP servers or settings files, no tools, in an empty temporary folder, and nothing saved to your Claude transcripts` / `with an older one Sellbird pauses instead of sending prompts unisolated and says to run claude update` / `SELLBIRD_CLAUDE_CLI_TESTS=1 pytest tests/test_claude_cli_isolation.py`
+
+- **侧任务（写文案、判分类、做摘要）不要继承用户主会话的 Agent 配置**：项目的 `CLAUDE.md`、hooks、skills、plugins、MCP servers、settings 与全部工具都不带，进程在空临时目录里起，输出不进主会话 transcript。继承配置等于让**别人的项目指令和工具权限**参与这次生成。
+- **隔离失败是硬停条件，不是“凑合跑”**：CLI 版本不支持 safe mode 时，程序**暂停并提示升级**，绝不把 prompt 发进未隔离的进程。能隔离再跑，不能隔离就不跑。
+- **隔离能力要离线自证**：用不联网、不带凭证的测试跑一遍（`SELLBIRD_CLAUDE_CLI_TESTS=1 pytest tests/test_claude_cli_isolation.py`），证明空目录/无配置/无工具是实际生效的，不是 README 里的承诺。
+- → 判据：**先问“这次调用会继承谁的配置和工具”，再问“隔离失败时是继续还是停”**；只写“已隔离”而没有离线测试和硬停分支的，按未隔离处理。
+- **提升层**：安全策略（上下文/权限隔离）/ 工具（离线隔离测试）/ 可复用 Skill（净室调用核对单）。
+
+## 十六、授权范围是只读基准，执行计划不能改它（r1205B-3）
+
+来源：GitHub `BitterSecurity/Decepticon`·`README.md`（SHA `fa62db1fd2b3a7f7f29e9110c7ac50f7d4e18b76`，2026-12-10 r1205B 实拉）；逐串命中 `Every Red engagement starts with an operator-approved target and RoE` / `seven planning documents alongside the read-only RoE` / `The execution orchestrator owns OPPLAN; Plan is not required for Red` / `does not create another engagement or change target authorization`
+
+- **RoE（授权范围）是只读基准**：目标、允许动作、时间窗由操作者批准后固定；规划文档只能“ alongside”它，不能改写它。执行编排器拥有 OPPLAN，但 OPPLAN 是“怎么打”，不是“能不能打”。
+- **计划被批准 ≠ 授权被扩大**：Plan 模式产出的七份规划文档即使全票通过，也不新增目标、不延长窗口、不放宽动作。两者是不同账本，不能互相引用当授权。
+- **换会话不等于换授权**：`/new` 只新开同一 engagement 的对话，保留会话与终端回滚，不创建新 engagement、不改变目标授权。上下文重置不能被当成“重新授权”。
+- → 判据：**每次执行前先读授权范围原件，再读计划**；计划里出现原件没有的目标/动作，直接拒绝，不问“计划里不是写了吗”。
+- **提升层**：安全策略（授权与计划分离）/ 工作流（执行前双读）/ 可复用 Skill（授权核对单）。
+
+## 十七、本地执行失败转远端时，结果必须标执行者，并留一个总开关（r1205C-3）
+
+来源：GitHub `firecrawl/firecrawl`·`README.md`（SHA `fbf0dbe521fa0fb14fe36277224f146efd33f5b6`，2026-12-10 r1205C 实拉）；逐串命中 `a single-page scrape that won't load there is fetched by Firecrawl Cloud instead and marked "source": "firecrawl-cloud" in the result` / `Set FIRECRAWL_CLOUD=off to keep everything on your machine`
+
+- **回退可以，但不能匿名**：本地单页抓取失败时默认由云端补抓，返回结果里明确写 `"source": "firecrawl-cloud"`。不标来源，下游会把远端抓的内容误当成本地证据。
+- **留总开关**：`FIRECRAWL_CLOUD=off` 把全部抓取压回本机，适用于数据不得出机的场景；开关是环境级，不是每次调用临时决定。
+- **默认方便 ≠ 默认合规**：默认允许远端回退是为了成功率；涉及隐私、内网、未公开材料时必须先关。关掉后失败就按失败处理，不许悄悄走远端。
+- → 判据：**任何跨执行器的回退，都要能在结果里看出“谁干的”，也要能一键禁止**；缺一项就当没有回退治理。与既有「执行器不可用不许静默换面」分工：那条禁止无告知降级，本条管获准回退后的可审计与可关闭。
+- **提升层**：安全策略（数据出机治理）/ 工具（来源字段与总开关）/ 可复用 Skill（回退核对单）。

@@ -26935,3 +26935,34 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 ## §r1198C · Gateway 单主锁 / 重启恢复授权延续（2026-12-09 实拉）
 - 一个 Gateway 进程独占一个 state 目录；多实例必须独立 profile、state 目录、配置、端口。启动等他主释放最多 5 分钟，普通争用每 250ms 检查；跨 Linux PID namespace 最多等 95 秒（覆盖 90 秒 heartbeat 过期）。`OPENCLAW_ALLOW_MULTI_GATEWAY=1` 不允许共享可变 state；HTTP/WebSocket 为独占 TCP 绑定。来源：https://docs.openclaw.ai/gateway/gateway-lock
 - 优雅停止记录工作中/等待中会话；被中断轮 shutdown marker 保留原发起者的有界认证来源，启动重验来源与当前会话访问权后才准入；共享会话 owner/参与者不能替代，来源撤销/不可用则明确拒绝并要求新消息。定时自动化保留 cron owner，重试与下一跳由 scheduler 负责，不转成 operator resume。来源：https://docs.openclaw.ai/gateway/restart-recovery
+## 下沉·r1205 批次新增节（A/B/C 轮原文）
+
+## 三十九、自主循环的下一步由“可数状态”决定，不花模型调用做调度（r1205A-3）
+
+来源：GitHub `ethanplusai/sellbird`·`docs/how-it-works.md`（SHA `402fb60841bd6503457377c044e51956a0bd490d`，2026-12-10 r1205A 实拉）；逐串命中 `It decides deterministically, not by asking a model what to do — that would burn a call on something derivable from four counts` / `handle replies  >  send campaigns  >  write campaigns  >  prospect  >  idle (analyze)` / `Profiling and outbox draining ride along on every cycle regardless, because they cost nothing and have to happen on schedule`
+
+- **每轮“做什么”从计数推导，不让模型投票**：回复待处理数、待发活动数、待写活动数、可拓客数四个计数一排，按固定优先级取第一个非零动作（回回复 > 发活动 > 写活动 > 拓客 > 空闲分析）。优先级写死，模型只负责执行被选中的那一步。
+- **零成本且有期限的步骤“搭车”每轮跑**：资料补全与发件箱排空不参与优先级竞争，固定随每轮执行——它们不花模型调用，但漏一轮就会积压。
+- **调度与执行分离**：调度器只读状态、选动作、记日志；执行器才调模型。把“下一步做什么”也交给模型，会让一个可数问题变成一次不可复现的生成。
+- → 判据：**能由计数决定的事不要开模型；每轮固定搭车的步骤要单列，不塞进优先级队列**。
+- **提升层**：工作流（自主循环调度）/ 工具（状态计数）/ 可复用 Skill（优先级表）。
+
+## 四十、交互式命令要养在持久终端里，靠提示符检测接话（r1205B-1）
+
+来源：GitHub `BitterSecurity/Decepticon`·`README.md`（SHA `fa62db1fd2b3a7f7f29e9110c7ac50f7d4e18b76`，2026-12-10 r1205B 实拉）；逐串命中 `Decepticon runs every command inside persistent tmux sessions with automatic prompt detection` / `when a tool drops into an interactive prompt, the agent sends follow-up commands without workarounds`
+
+- **真实工具是交互式的**：`msfconsole`、`ssh`、数据库 CLI、REPL 都不会“一条命令跑完就退出”。每条命令新起一个进程，会丢掉会话状态（当前目录、登录态、未提交的上下文）。
+- **正确形态是持久会话 + 提示符检测**：命令在同一个 tmux 会话里执行；执行器监听终端输出，等出现新的提示符才判定“这一步结束、可以发下一条”。不是靠固定 sleep，也不是靠猜输出结束。
+- **不要把交互式工具塞进一次性 `subprocess.run`**：它只能拿到第一批输出，后续提示符无人应答，最后超时被杀，看起来像“工具失败”，实际是没接话。
+- → 判据：**工具会停下来等人输入时，执行器必须能识别“它在等”并继续喂命令**；一次一进程的写法只适用于非交互命令。
+- **提升层**：工具（持久终端与提示符检测）/ 工作流（交互式命令编排）/ 可复用 Skill（交互工具接入单）。
+
+## 四十一、先做“带查询的站点地图”，只抓相关候选，不盲爬全站（r1205C-1）
+
+来源：GitHub `firecrawl/firecrawl`·`README.md`（SHA `fbf0dbe521fa0fb14fe36277224f146efd33f5b6`，2026-12-10 r1205C 实拉）；逐串命中 `app.map("https://firecrawl.dev", search="pricing")` / `Returns URLs ordered by relevance to "pricing"`
+
+- **站点发现与页面抓取分两步**：先 `map` 拿站内 URL；带 `search` 查询时返回按相关性排序的 URL 列表，只取前 N 条进抓取。先排序再抓，抓取预算按候选数分配。
+- **不要“从首页递归爬全站”**：全站爬会先烧掉无关页面（登录、隐私、旧定价页），命中率低且不知道何时停；带查询的 `map` 把“哪些页相关”先算出来，再决定抓谁。
+- **短名单要留证据**：记录查询词、返回 URL 数、实际抓取数；三者不一致时写明为何截断，避免“只抓了 3 页却声称看完整个站”。
+- → 判据：**先问“这站有哪些页、哪些与本次问题相关”，再问“抓哪几页”**；没有排序依据就全站抓，是把发现成本转成抓取成本。
+- **提升层**：工作流（站点发现→候选排序→定向抓取）/ 工具（map + search）/ 可复用 Skill（站点调研单）。

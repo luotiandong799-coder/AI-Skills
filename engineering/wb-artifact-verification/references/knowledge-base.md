@@ -7133,3 +7133,35 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★一条发现要保留“证据→独立验证→报告”的依赖链**：原文 `Proof, independent verification and reporting retain their dependencies for each finding.` 判据：**缺独立验证的发现只能算候选**，不能因为叙事完整就升级为结论；报告阶段也不能绕过前两段。
 - **与既有条目的边界**：仓库已有证据契约、非零≠检出、验证通道禁副作用、差分验收；本条新增的是**无发现时的四件套覆盖账、失败/缺失/受阻三态不入覆盖、发现的三段依赖链**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（验收与报告口径）/ 可复用 Skill（覆盖账模板）/ 工具（三态记账）。触发词：no findings、tested surface、negative results、untested coverage、limitations、not successful coverage、independent verification。
+
+## 下沉·r1205 批次新增节（A/B/C 轮原文）
+
+## 空结果必须带“为什么空”：抓取失败不得计成零结果（r1205A-2）
+
+来源：GitHub `ethanplusai/sellbird`·`docs/how-it-works.md`（SHA `402fb60841bd6503457377c044e51956a0bd490d`，2026-12-10 r1205A 实拉）；逐串命中 `A failure is an observation, not silence` / `"No team page found" is a finding` / `"Overpass is throttling" is a finding` / `Silent failures look exactly like clean results, which is how a broken run gets mistaken for an empty market`
+
+- **空数组不是结论，是待解释的观测**：搜到 0 条时，至少要能说清“查了哪些源、每个源的成功/失败计数、失败原因码”。“没有团队页”是一个 finding，“上游限流”是另一个 finding；两者都不能写成“这个市场没有”。
+- **最危险的误判是“坏 run 被当成空市场”**：静默失败与干净结果长得一模一样——都是 0 条、都没有异常。把抓取错误吞掉，等于用“零结果”给下游一个看似合法的结论。
+- **验收要查分母，不只查结果**：报告必须同时给 `attempted / succeeded / failed / empty` 四个数；`failed > 0 && succeeded == 0` 时只能判“未完成”，不能判“没有”。
+- → 判据：**看到 0 先问“是查过了没有，还是没查成”**；答案缺分母或错误计数的，按“不可判定”处理。
+- **提升层**：工作流（空结果诊断）/ 工具（四计数验收）/ 可复用 Skill（零结果报告模板）。
+
+## 源码合并不等于运行版本：验收要打正在跑的那个制品（r1205B-2）
+
+来源：GitHub `BitterSecurity/Decepticon`·`README.md`（SHA `fa62db1fd2b3a7f7f29e9110c7ac50f7d4e18b76`，2026-12-10 r1205B 实拉）；逐串命中 `A source merge does not update installed images` / `See version history` / `upgrade behavior`
+
+- **合并进主干的代码不会自动进入已安装镜像**：安装时的镜像固定了当时的构建；`git pull`/merge 只改源码树，正在跑的服务仍是旧字节。把它当“已修复”是典型的验错对象。
+- **验收对象三选一，必须说清**：源码树、构建产物、正在运行的进程。声称“修好了”时，要给出后两者的证据（构建 ID / 镜像 digest / 运行中 `/version` 返回），不能只给 commit。
+- **升级是显式动作**：重建镜像/重装包/重启服务是三步；只做其中一步会出现“新代码旧进程”或“旧镜像新配置”。版本历史与升级说明是独立于源码的第二个账本。
+- → 判据：**先问“我验的是哪一层”，再拿该层的版本标识**；拿不到运行中版本时，只能报“源码已改，运行态未证”。
+- **提升层**：工作流（部署验收分层）/ 工具（版本端点与镜像 digest）/ 可复用 Skill（运行态验收单）。
+
+## Agentic 检索要同时收“答案 + 来源清单”，别只收一段结论（r1205C-2）
+
+来源：GitHub `firecrawl/firecrawl`·`README.md`（SHA `fbf0dbe521fa0fb14fe36277224f146efd33f5b6`，2026-12-10 r1205C 实拉）；逐串命中 `Describe what you need, and our AI agent searches, navigates and retrieves it with no URLs required` / `"sources": ["https://www.notion.so/pricing"]` / `Pass a schema to get structured data back`
+
+- **没有 URL 也能查，但必须回来源**：委托检索可以不给起始链接，由 agent 自己搜索、导航、取回；返回结构里同时有答案与 `sources`。只取答案不取来源，结论无法回溯。
+- **要字段化就传 schema**：需要结构化结果时传 schema，拿 `data` 而不是一段自然语言；schema 给字段描述，减少字段错位。
+- **验收看三件**：答案、来源 URL、来源是否真的支持该结论；来源缺失或与结论对不上，按未证实处理。
+- → 判据：**委托检索的交付物不是一个答案，而是“答案 + 可点开的来源”**；没有 sources 的 agent 结果只算线索，不算证据。
+- **提升层**：工作流（委托检索）/ 工具（agent + schema）/ 可复用 Skill（来源核对单）。
