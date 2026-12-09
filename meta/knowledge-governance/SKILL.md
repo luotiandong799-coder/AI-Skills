@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.84.0
+version: 1.85.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -108,6 +108,15 @@ modules: MI,KI
 - 检索时查询语言与记忆语言可以不同，但匹配应走多语言嵌入/别名表，而不是靠翻译后的单一英文键。
 - → 判据：**统一成英文不是“规范化”，是实体丢失**——翻译会切断原话证据、音译会产生一对多映射；主名保原书写，别名做旁路。
 - **提升层**：工作流（多语言写入/检索）/ 可复用 Skill（实体别名表）。
+
+## r1203B-2 · 近重复观察的自动和解：0.97 余弦只是候选门，数字/否定/实体/语言差异必须保住（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `HINDSIGHT_API_CONSOLIDATION_DEDUP_THRESHOLD` / `0.97` / `a number, a negation, a named entity or language` / `within the same tag scope` / `observation_scopes: "shared"`）
+
+- 观察创建或更新时，与最相似的既有观察做一次**定向比较**：高度相似才进入“合并 or 分开”的二选一，不是全库聚类。
+- 阈值是余弦相似度，默认 **0.97**；调低更激进、`1.0` 关闭。合并要把两边的支持证据一起折叠，不能只留新文本。
+- 比较必须读全文：**数字、否定、命名实体、语言不同**的观察要正确分开——`0.97` 只说明“像”，不说明“同义”。
+- 和解只在**同一 tag scope** 内发生。每次用唯一 `session-id` 打标签会让每个会话各自成 scope、永远不去重；要跨会话合并用 `observation_scopes: "shared"`，把会话标签留在源事实供召回过滤。
+- → 判据：**“相似度高”是候选条件，不是合并许可**——先看差异维度，再看 scope 是否同一；合并错一条，召回就会把两个不同事实当同一个。
+- **提升层**：工作流（候选→定向比较→合并/分开）/ 可复用 Skill（近重复和解清单）。
 
 ## 写入五问（防新增膨胀——写新记忆前自问）
 

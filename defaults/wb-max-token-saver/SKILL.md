@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.188.0
+version: 1.189.0
 module: CI
 modules: CI
 ---
@@ -85,6 +85,15 @@ modules: CI
 - 页面可投影成普通 Markdown 存放，便于审阅与版本化；后台重写要有触发条件，不能每轮全量重算。
 - → 判据：**“每次都搜一遍”与“先读已定结论”**是两种成本结构；高频稳定问题应预编译，长尾问题才走检索。
 - **提升层**：工具（预编译页）/ 工作流（启动读页→例外才检索）/ 可复用 Skill（standing question 模板）。
+
+## r1203B-3 · 观察树先给“可 ls/grep 的目录”，再决定要不要问：按实体分组、无 LLM、路径确定（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `Observation Tree` / `one file per topic` / `an agent can \`ls\` and \`grep\` it` / `grouped by the entities the observations mention, with no LLM call` / `the same bank always gives the same paths` / `Open Knowledge Format`）
+
+- 把观察导出成**文件夹式 Markdown 树**：一个主题一个文件，每个文件夹一个 `index.md` 说明里面有什么。
+- 分组按观察提到的**实体**，**不调 LLM**；同一记忆库每次重建给出**相同路径**，可稳定引用与 diff。
+- agent 可以先 `ls` / `grep` 看“这个库知道什么”，再决定要不要发起检索或提问；人也能直接浏览审计。
+- 输出遵循 **Open Knowledge Format（OKF）**，外部工具可直接读；这是“先看目录再取内容”的渐进披露，不是把全库塞进上下文。
+- → 判据：**“有没有相关知识”与“相关知识是什么”是两个问题**——先给目录回答前者，成本远低于先跑一次语义检索。
+- **提升层**：工具（可浏览知识树）/ 工作流（ls/grep 预检→按需检索）/ 可复用 Skill（OKF 目录约定）。
 
 ## 学习轮条目索引（正文已归档至 references/knowledge-base.md「学习轮条目归档」区）
 
