@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.69.1
+version: 1.70.0
 module: OI
 modules: OI
 ---
@@ -38,6 +38,16 @@ Agents benefit from concise tool descriptions and the ability to filter/paginate
 
 **Actionable Error Messages:**
 Error messages should guide agents toward solutions with specific suggestions and next steps.
+
+#### 工具契约是给外置 agent 的接口（r1199C-1）
+
+来源：`help.make.com/make-ai-agent-new-best-practices`（2026-01-19，2026-12-09 r1199C 实拉）
+
+- **名字写动作、描述写“做什么 + 何时调用 + 何时禁止”**：示例名 `Add customer email to spreadsheet`，描述 `Adds a new customer email address to the Customer Contacts spreadsheet. Do not add if email address is invalid or already exists.`。外置 agent 只靠 tool metadata 选工具，不读你的系统提示。
+- **输入/输出要成契约**：字段至少声明 name / type / description / default / required / multi-line；在 instructions 里放一组 JSON 输入与输出示例，让 agent 知道该传什么、会收回什么。
+- **改名要全链路同步**：工具名一改，instructions / Inputs 里所有引用同步改；只改声明不改提示，agent 会按旧名找不到工具。
+- **排障就近原则**：输出不理想先改这一个工具的名字 / 描述 / schema；只有当改动对所有工具都成立时，才动全局系统提示。
+- → 判据：**工具选错先查“工具契约文本”，不要先怪模型**；契约里没写“何时不该调用”，等于把拒绝条件留给模型猜。
 
 #### 1.2 Study MCP Protocol Documentation
 
