@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.487.0
+version: 1.488.0
 agent_created: true
 module: EI
 modules: EI
@@ -330,6 +330,14 @@ modules: EI
 - **签名字段固定**：自有系统用 `X-Langflow-Signature: v1=<hmac>` 与 `X-Langflow-Timestamp`，签名覆盖 `v1:timestamp:raw body`；时间戳容差 300s，body 上限 1 MiB；secret 只显示一次，**地址不变、旧 secret 立即失效**。Slack 用 `X-Slack-Signature` 且时间戳不超过 5 分钟；Microsoft 用 `clientState`；Google 用 `X-Goog-Channel-Token`。
 - **一个画布只能有一个触发器节点**：API 保存/导入会直接拒绝多触发器画布；已有画布可打开修复，但**多余节点删掉前触发器不能激活**。→ 判据：**"装两个触发器做冗余"不是高可用，是重复执行**。
 - **提升层**：工具（202/404、签名与限额）/ 工作流（事件入口幂等与审计）。
+
+## 三十六、对外发送前过“无模型确定性闸”，别让生成模型自审（r1201A-2）
+
+来源：GitHub `ethanplusai/sellbird` README 17,720B，2026-12-09 r1201A 实拉；逐串命中 `a pre-send check with no model involved` / `rejects unfilled merge tags, banned phrases, overlong emails, extra links and undeliverable addresses` / `still holds back any email that links to a domain that isn't yours or quotes Sellbird's own instructions`
+
+- **闸门内容**：所有外发邮件先过**不调用模型**的 pre-send check，至少拒绝：未替换的 merge tag、禁用短语、超长、多余链接、不可投递地址；自动发送仍会扣下两类：**链接到不属于你的域名**、**引用了系统自身指令原文**。另有全局 `sending pause` 一次停掉全部外发。
+- → 判据：**不要让生成模型给自己放行**——模型能写内容，但不能做最终安全判定；外发前用确定性规则检查结构、域名白名单与指令泄露，规则失败就扣下等人。
+- **提升层**：工作流（外发闸门）/ 工具（确定性校验）/ 可复用 Skill（外发内容验收单）。
 
 ## 触发词与适用场景（全量）
 

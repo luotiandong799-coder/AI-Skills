@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.16.0
+version: 4.17.0
 module: SI
 modules: SI,EI
 ---
@@ -56,6 +56,14 @@ modules: SI,EI
 - **只记元数据**：Gateway 审计台账是有界账本，只存身份、顺序、来源、动作、状态与归一化结果码；**永不存 prompt、消息正文、工具参数、工具结果、附件、文件名、URL、命令输出、原始错误文本**。→ 判据：它能回答“谁在何时跑了什么、怎么结束”，不能回答“他说了什么”；要内容证据必须另设受控存储，别把审计台账当取证库。
 - **空结果不等于没发生**：查询无记录可能来自队列延迟、未覆盖路径、写入失败或保留期上限；**“记录了一条批准”也不证明被批准的动作真的执行了**。→ 判据：**审计缺失只能说明“该视图没有留存证据”**，不能当“无此动作”的证明；高风险动作要把批准回执与执行回执分开取证。
 - **提升层**：安全策略（审计边界）/ 可复用 Skill（证据链核验）。
+
+## 八、嵌入第三方 agent 的钥匙要“窄权限 + 全审计 + 可断流”（r1201A-1）
+
+来源：GitHub `ethanplusai/sellbird` README 17,720B，2026-12-09 r1201A 实拉；逐串命中 `its own key with limited reach, never your dashboard token` / `logs every call it makes and has a switch that cuts it off` / `Approving, sending, buying and resuming are always your clicks`
+
+- **三件套**：给 agent 单独签发**有限触达**的 key，**绝不复用 dashboard token**；agent 每次调用都记日志；提供**一键断流开关**。读、起草、计划、解释可以交给 agent；**批准、发送、购买、恢复执行必须回到应用里由人点击**。
+- → 判据：**“能读能写”不是一把钥匙**——把只读/起草与不可逆动作拆成两种凭据；断流开关要能立刻生效，而不是等 token 过期。
+- **提升层**：安全策略（凭据分层与断流）/ 工具（调用审计）/ 可复用 Skill（第三方 agent 接入契约）。
 
 ## 五、与 OS 协作
 
