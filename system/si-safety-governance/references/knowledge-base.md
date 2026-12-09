@@ -1736,3 +1736,26 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 
 ## §r1198C · Gateway 审计台账的元数据边界（2026-12-09 实拉）
 - 有界、metadata-only 审计账本：只存身份、顺序、来源、动作、状态、归一化结果码；永不存 prompt、消息正文、工具参数、工具结果、附件、文件名、URL、命令输出、原始错误文本。空结果可能来自队列延迟、未覆盖路径、写入失败、保留期上限；记录一条 approval 不证明被批准动作真的执行。来源：https://docs.openclaw.ai/gateway/audit
+
+## 下沉·r1204 批次新增节（A/B/C 轮原文）
+
+## 十三、拦截检查要按“等效到达路径”固定排序：后置的宽检查会遮住前置的窄检查（r1204A-1）
+
+来源：GitHub `mksglu/context-mode`·`README.md`（SHA `eba4e62f1c1240156790558ffa814233b3066307`），2026-12-10 r1204A 实拉；逐串命中 `checks the call in a fixed order` / `the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over OUTPUT_CAP (16,384 B) and one-file shell dumps such as cat or tail`
+
+- 同一份内容有很多条到达路径：直接读文件、`cat`/`tail`、`curl`/`wget`、WebFetch、代码里内联 HTTP、构建命令。**只拦“Read 工具”等于只堵一扇门**。
+- 检查必须排成**固定顺序**：用户 deny list → WebFetch → curl/wget → 内联 HTTP/构建命令 → 超过上限的整文件 Read → 单文件 shell 倾倒。**显式禁令人最先裁决，宽泛的“大文件”检查最后兜底**；顺序反了，先命中的宽检查会放行本应被 deny 的路径。
+- 上限只对“整文件读”生效，**带行范围的 Read 照常放行**——拦截面要窄，否则正常分页读取被误伤，用户会关掉护栏。
+- 拦截回复要给出**精确的替代调用**（工具名 + 参数形态），不是只说“已阻止”；否则模型会换一条更绕的路重试。
+- → 判据：**先列“同一目标还能怎么到”，再定检查顺序和拦截粒度**。策略测试要逐条跑等效路径，不能只测主入口。
+- **提升层**：工作流（拦截顺序设计）/ 工具（策略测试面）/ 可复用 Skill（等效路径清单）。
+
+## 十四、“数据沙箱”只保证输出不进上下文，不保证执行隔离（r1204A-2）
+
+来源：同上 `README.md`，2026-12-10 r1204A 实拉；逐串命中 `Code from ctx_execute runs on your host as your user, with your files, your network and your environment` / `Here "sandbox" means the output stays in the sandbox and out of the context` / `A command the code builds while it runs, by joining or decoding strings, stays outside that text, and your operating system decides which files the code can open`
+
+- 同一个词“sandbox”在这里指**上下文沙箱**：脚本照常以当前用户身份跑在本机，能读你的文件、用你的网络和环境；被隔离的只是“输出不回灌上下文”。**它不是执行隔离，也不是文件系统沙箱**。
+- 命令护栏只匹配**提交上来的代码文本**；运行期用字符串拼接/解码构造出来的命令不在文本里，**匹配不到**，最终由 OS 权限决定它能开哪些文件。
+- 这类机制的正确用法是“省 token + 留完整索引”，不是“把不可信代码关起来”。要真隔离，得用容器/独立用户/只读挂载；同时保留 agent 自己的权限确认。
+- → 判据：给一个工具贴“沙箱”标签前，先回答三问：**它隔离输出、隔离命令文本、还是隔离进程与文件系统？**只做到前一两项的，不得按第三项宣传。
+- **提升层**：安全策略（隔离级别三分）/ 可复用 Skill（沙箱能力核对单）。

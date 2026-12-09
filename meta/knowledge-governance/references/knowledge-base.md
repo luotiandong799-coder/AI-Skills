@@ -1323,3 +1323,30 @@
 - 和解只在**同一 tag scope** 内发生。每次用唯一 `session-id` 打标签会让每个会话各自成 scope、永远不去重；要跨会话合并用 `observation_scopes: "shared"`，把会话标签留在源事实供召回过滤。
 - → 判据：**“相似度高”是候选条件，不是合并许可**——先看差异维度，再看 scope 是否同一；合并错一条，召回就会把两个不同事实当同一个。
 - **提升层**：工作流（候选→定向比较→合并/分开）/ 可复用 Skill（近重复和解清单）。
+
+## 下沉·r1204 批次新增节（A/B/C 轮原文）
+
+## r1204B-1 · 记忆归属按“说话人”判，不按第一人称代词判：用户说“我买了”是世界事实，不是 agent 经历（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/retain.md` 17,115B / SHA `0445835b64434128e4c50fc8b294a35a797b080d`，2026-12-10 r1204B 实拉；逐串命中 `The split is decided by **who is speaking**, not by grammar` / `A first-person statement is an experience only when the speaker *is* the bank's agent` / `"I bought a Tesla" → world` / `"Customer Maria is speaking"` / `"The assistant is speaking"`）
+
+- 写入记忆时每条都要带**说话人归属**：agent 自己的动作/观察 → 经历（experience）；用户或第三方说的事实 → 世界事实（world）。
+- 判据是**谁在说**，不是句子里有没有“我”。用户说“我买了特斯拉”是关于用户的世界事实；同一句话若来自 agent 自己的日志，才是 agent 经历。
+- 转录/第三方内容必须在 `context` 里写明说话人：`Customer Maria is speaking` 把她的第一人称存成关于 Maria 的事实；agent 日志写 `The assistant is speaking` 才归到 agent 经历。
+- → 判据：**第一人称是语法，不是身份**——不标说话人就把用户的自述污染成 agent 的“亲身经历”，后续回忆会把“用户做过”答成“我做过”。
+- **提升层**：模型（归属语义）/ 工作流（写入时标说话人）/ 可复用 Skill（说话人标注清单）。
+
+## r1204B-2 · “零事实”也是成功返回：过滤太紧会把原文变成不可召回的黑洞，必须查 count=0 并可重提取（来源：同上 `retain.md`；逐串命中 `content that produces no facts produces no memories at all` / `The document itself is still stored` / `a document with zero memories cannot be found by either` / `This is a normal outcome, not an error` / `data.memory_unit_count: 0` / `outcome="no_facts"` / `memory_unit_count` per document / `reprocess` / `no re-upload is needed` / `Treat a zero as "this document needs another pass" rather than as a permanent verdict`）
+
+- 提取任务（retain mission）收得太窄时，文档可能产出 0 条事实：**原文仍存着，但 recall 与 reflect 都搜不到它**，等于进了黑洞。
+- 这种结果是**正常完成、不是报错**：接口照样成功，只有两个信号能看出来——`retain.completed` 里 `memory_unit_count: 0`，或指标 `outcome="no_facts"`。
+- 审计入口是逐文档的 `memory_unit_count`：筛出所有 `0`，就是当前不可召回的清单；放宽 mission 后用 `reprocess` 重提取，原文已在库，**不需要重新上传**。
+- 提取不是完全确定性的：一次 0 只说明“这份要再跑一遍”，不是永久判决；恢复后要复查 count。
+- → 判据：**“入库成功”不等于“可被找到”**——每次批量写入后断言事实数 >0；零事实是管道故障信号，不能当空内容放过。
+- **提升层**：工作流（写入后计数断言 + 零清单复跑）/ 工具（`memory_unit_count`、`no_facts` 指标）。
+
+## r1204B-3 · 受控词表标签只做精确匹配，不参与实体模糊合并：分类词是标识，不是人名（来源：同上 `retain.md`；逐串命中 `entity_labels` / `key:value` / `label entities never merge by name similarity` / `distinct label values must stay distinct` / `resolve by exact match only` / `excluded from fuzzy name matching altogether` / `pedagogy:scaffolding` / `engagement:active`）
+
+- 分类标签（如 `pedagogy:scaffolding`、`engagement:active`）是**受控词表的标识符**，不是自然语言里的人名/机构名；写入时按 `key:value` 精确存储。
+- 标签实体**永不按名称相似度合并**，也不进入模糊实体匹配：值再像也必须保持独立，只按精确匹配解析。
+- 理由：模糊匹配会把相近但语义不同的分类（如 `active` 与 `actively`、`scaffolding` 与 `scaffold`）并成一个，之后按标签过滤/统计就会串类。
+- → 判据：**人名可以模糊归并，分类词不行**——实体消解和受控词表是两套身份规则；标签要独立命名空间、精确匹配、改值走版本而不是靠相似度吸收。
+- **提升层**：模型（标识 vs 提及的身份语义）/ 工作流（标签治理）/ 可复用 Skill（受控词表注册表）。

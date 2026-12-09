@@ -8550,3 +8550,31 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **pin 与 cron 引用一律跳过**：被任何定时任务引用的技能（含暂停/禁用）视同 pin；合并时还要改写 cron 里的技能引用。
 - **永不自动删**：最坏只是归档，可恢复；hub 安装的技能永远不归 curator 管。
 - **提升层**：工具（技能库生命周期）/ 可复用 Skill（清理分级单）。
+
+## 下沉·r1204 批次新增节（A/B/C 轮原文）
+
+## r1204A-3 · “零遥测/零外发”要由源码级哨兵测试守住，不能只写在 README（来源：GitHub `mksglu/context-mode`·`README.md` SHA `eba4e62f1c1240156790558ffa814233b3066307`，2026-12-10 r1204A 实拉；逐串命中 `The guard test D-PRIVACY-NET-1 ... scans the source for HTTP clients, sockets, DNS lookups, git network calls and gh or npm spawns` / `It flags each new call site, so this table stays true` / `Doctor and the debug report remove secrets by their structure before they print`）
+
+- 声明“零遥测/本地运行”很容易，**难的是让这句话可被证伪**。该项目的做法是加一条静态哨兵测试：扫描源码里的 HTTP 客户端、socket、DNS 查询、git 网络调用、`gh`/`npm` 子进程，**每出现一个新调用点就标红**，直到维护者把它登记进“何时、传什么、失败怎么办”的外发表。
+- 外发表不是装饰：每一行要有**触发条件 + 发往哪里 + 发什么字段 + 失败姿势**；新增网络点未经登记就过不了测试。这样“网络调用只有四条”从口号变成可执行断言。
+- 打印诊断/调试报告前按**结构**剥离密钥（不是按关键词碰运气）；测试要能抓到“新加的客户端库”，不能只 grep `http://`。
+- → 判据：技能或工具一旦写“不联网/零外发/数据不出本机”，就必须同时给出**哨兵测试 + 外发白名单 + 新增即失败**；三者缺一，按“未核实声明”处理，不得写进宣传语。
+- **提升层**：可复用 Skill（声明可证伪化）/ 工具（源码哨兵）。
+
+## r1204C-1 · 叠加栈里 `active` 只标“谁排第一”，`hidden` 才标“被遮断”；合成策略下未胜出层仍在输出里（来源：GitHub `github/spec-kit`·`docs/overview/artifacts.md` SHA `35bbec9f4f2ad814cc4110fb3abeae4796e91018`，2026-12-10 r1204C 实拉；逐串命中 `stack is ordered by resolution precedence: index 0 is the winning layer` / `active and hidden are independent labels, not opposites` / `Composing strategies (wrap, prepend, append) keep lower layers in the composed output, so an inactive layer is not necessarily hidden: only layers below the first replace layer are marked hidden` / `active identifies the highest-precedence layer selected by the existing Spec Kit layer-resolution order; it does not validate that the layer content can be read or composed`）
+
+- 审“最终行为为什么是这样”时，不能只看 `active=true` 那一层。`active` 只回答“解析顺序谁第一”，不回答“其他层有没有参与”；只有第一个 `replace` 之下的层才会 `hidden=true`，`wrap`/`prepend`/`append` 的底层仍会拼进最终产物。
+- → 判据：① 排障先数 `replace` 出现在第几层，第一个之后才算被切断；② 看到 `active=false` 不能断言“没生效”，先问该层策略是替换还是合成；③ `active` 也不校验内容可读/可合成，它只是发现链标记，内容警告要另看 `sourcePath` 与合成结果。
+- **提升层**：模型（分层合成心智模型）/ 工作流（覆盖排障）。
+
+## r1204C-2 · 钩子层是“加法”不是“赢家通吃”：多个声明同时生效，同优先级执行顺序不作保证（来源：同 `artifacts.md`，2026-12-10 r1204C 实拉；逐串命中 `Hook stacks are additive rather than winner-based: multiple entries may be active` / `Stack entries are sorted by hook priority, with the resolver's deterministic declaration order used as the tiebreaker` / `This ordering describes the declaration inventory; it is not a promise that equal-priority hooks execute in the same order at runtime` / `active reports registration state from .specify/extensions.yml, not condition evaluation` / `Conditions are evaluated later when the hook executes`）
+
+- 钩子/回调/中间件这类“事件挂载”不能套用“高优先级覆盖低优先级”的模型。多个声明都 `active`，全部会跑；`priority` 只决定清单顺序，同优先级运行顺序无承诺。
+- → 判据：① 钩子必须彼此独立、可重复执行，不能靠“我排前面”向下游传状态；② `active` 只表示运行配置里有启用的绑定，不代表条件成立——声明可见、已注册、条件通过是三件事，缺一个都不执行；③ 运行配置缺失/损坏时只落 `registered:false`/`active:false`，不会报错，静默不跑要按这三态逐层查。
+- **提升层**：工作流（自动化确定性）/ 工具（钩子注册审计）。
+
+## r1204C-3 · 溯源 ID 用“安装目录 ID”而不是清单里的逻辑 ID：同名装两处必须留两条；内置层没有 `lookupId`（来源：同 `artifacts.md`，2026-12-10 r1204C 实拉；逐串命中 `Lookup IDs use the installed preset or extension ID, matching the identity and ordering used by the existing resolver` / `The installed ID is the registry/directory name and may differ from the logical id declared inside the manifest` / `Using the installed ID keeps separate installed directories distinct even when their manifests declare the same logical ID` / `Project-local overrides carry a synthetic project:_:{kind}:{name} ID, while built-in layers have no lookupId`）
+
+- 查“这个能力到底从哪来”时，键要用安装身份，不要用作者写的名字。两个目录各装一份、manifest 都写同一个 `logical id`，仍是两条来源；按逻辑名合并会把双装/双载藏起来。
+- → 判据：① 双装排查按安装目录 ID 逐条列，不按技能名去重；② `lookupId` 只对“清单声明”的层存在——项目覆盖是合成 `project:_:...`，内置层为空；查不到 `lookupId` ≠ 没这个文件，可能只是内置/合成层；③ `{kind}:{name}` 的 `id` 做往返键，`lookupId` 只作来源坐标，两者不能混用。
+- **提升层**：可复用 Skill（来源坐标）/ 工作流（双装排查）。
