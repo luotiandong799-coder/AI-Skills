@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.34.0
+version: 1.35.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -374,3 +374,14 @@ modules: PI
 - **★改稿的最小单位是面板**：用户只质疑某一块时，只重生成该面板并保留其余；整页重生成会把他没意见的部分也换掉，等于每改一次就重新验收一次。
 - 与 §r1106B 布局验收分工：那条管"排版别崩"，本条管"长答案的信息架构与修订粒度"。
 - **提升层**：工作流（富内容交付）/ 可复用 Skill（解释器骨架）。
+
+## r1207C · HTML 时间线视频要“逐帧寻址暂停时间线”，不是实时播放录制：每次渲染必须逐像素一致（来源：raw.githubusercontent.com/heygen-com/hyperframes/main/skills/hyperframes/SKILL.md 8,227B `main`，2026-12-10 r1207C 一手 raw 实拉，本地缓存 `sites/r1207C/deep/hyperframes.md`；逐串命中 `renders HTML to video by seeking a paused timeline frame by frame, so every render is identical` / `No Date.now(), unseeded Math.random(), network fetches, timers or repeat: -1` / `Everything visible is a function of timeline time` / `data-start and data-duration in seconds, and shows over [start, start + duration)` / `land an end state just before its end` / `Content stays inside the 90% action-safe box, captions and key text inside 80% title-safe` / `npx hyperframes check --json` / `fix every error, weigh every warning`）
+
+- **★渲染方式决定可复现性：按“暂停的时间线”逐帧 seek，而不是实时播放再录屏**：实时播放会受帧率、加载与机器负载影响，同一份源每次得到不同帧；暂停后逐帧求值，画面只是时间 `t` 的函数，每次渲染才可能逐像素一致。→ 判据：**要“改一个字只重渲这一段、其余不变”，就必须能按时间点确定性求值**；只能实时播放的方案不适合做可迭代的视频工程。
+- **★把四类“非时间输入”全部禁掉**：`Date.now()`、未播种的 `Math.random()`、网络请求、定时器与 `repeat: -1` 都会让画面依赖时间之外的状态；原文要求 `Everything visible is a function of timeline time`。→ 判据：**渲染前先搜这五类调用**；有一个就说明这条时间线不可复现，先改成由 `t` 驱动再谈渲染。
+- **★每个定时元素都要有 `data-start` 与 `data-duration`，按半开区间 `[start, start + duration)` 显示，并在结束前落好终态**：结束时刻不显示该元素，动画的最后一帧要落在结束前一帧，否则会闪回或跳变。→ 判据：**时间轴是显式数据，不是靠动画库自己猜**；剪辑点必须能在源文件里读出来，不能只存在于渲染结果里。
+- **★视频总长由根节点的 `data-duration` 决定：超长被裁、提前结束保持最后一帧**：各场景不能各自决定长度。→ 判据：**先定总时长，再排场景**；否则局部改长会把后面的镜头挤掉。
+- **★安全框是硬约束：内容在 90% action-safe 内，字幕与关键文字在 80% title-safe 内；安全框由预览器画，不写进成品**：→ 判据：**不同平台裁切比例不同，靠“看起来没出屏”不可靠**；按 90/80 两档留边，竖屏与横屏共用一套内容也能活。
+- **★交付前先跑机器检查，再逐段截图复核；错误必须清零，警告要逐条判断**：原文流程是 `check --json` 后 `fix every error, weigh every warning`，整片再 `snapshot --review` 出 `REVIEW.md`；小改只看改动区间。→ 判据：**“能渲染”不等于“可交付”**；检查器管结构违约，截图复核管观感与遮挡，两道都过才算完。
+- **★保持可编辑：定时元素写在 HTML 里、带稳定 id，文案/品牌色/可换素材做成变量，一条轨道只放一种内容**：这样用户改一个词或换一张图时，只动对应变量，不必重搭时间线。→ 判据：**产物要能被人接着改**；全是脚本动态生成、没有稳定 id 的视频，第二次修改只能整段重做。
+- **与 §五步流水线分工**：五步管“生成什么”，本条管“生成后怎么保证同一份源每次渲成同一片、且能被局部修改”。→ **提升层**：工作流（确定性渲染与复核）/ 工具（时间线契约）/ 可复用 Skill（视频工程验收单）。触发词：逐帧寻址、暂停时间线、每次渲染一致、data-start/data-duration、90% action-safe、check 后 snapshot。
