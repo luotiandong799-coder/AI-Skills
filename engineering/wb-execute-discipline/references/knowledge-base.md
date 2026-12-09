@@ -26923,3 +26923,8 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **原文事实（risky node 定义）**：官方 risky nodes 是 n8n 内置节点，能用来在宿主系统上获取并运行任意代码；清单在 n8n 源码 `packages/cli/src/security-audit/constants.ts` 的 `OFFICIAL_RISKY_NODE_TYPES`。
 - **判据**：审计只覆盖五面，发现项 0 ≠ 无风险；节点风险按能力不按来源；实例面先关未受保护 webhook。
 - **提升层**：工具（审计接口与节点分类）/ 工作流（上线前审计门）/ 可复用 Skill（审计报告读法与实例基线）。
+
+## §r1198A · n8n 执行数据修剪 / 二进制存储模式 / 生产并发（2026-12-09 实拉）
+- 修剪：默认开启；先标记后按 `EXECUTIONS_DATA_HARD_DELETE_BUFFER` 默认 1h 永久删除；age 默认 336h、count 默认 10,000，任一满足从旧到新删；new/running/waiting 不参与；annotated（标签/评分）永不修剪；SQLite 空间不自动归还，需 `DB_SQLITE_VACUUM_ON_STARTUP` 或手动 VACUUM。来源：https://docs.n8n.io/hosting/scaling/execution-data/
+- 二进制：常规自托管默认 filesystem；queue mode 默认 database；queue + filesystem 要求所有 main/worker/webhook processor 同一共享卷同一路径；修剪只作用于当前 active 模式，S3→filesystem 后旧 S3 对象不修剪。来源：https://docs.n8n.io/hosting/scaling/binary-data/
+- 并发：常规模式默认不限生产并发；`N8N_CONCURRENCY_PRODUCTION_LIMIT` 只约束 webhook/trigger 生产执行，手动/子工作流/错误/CLI 不受控；排队 FIFO、不能 retry、取消即出队；启动时按上限恢复并重排其余；评估并发独立，默认按 license 1/3/5，`N8N_CONCURRENCY_EVALUATION_LIMIT` 可覆盖。来源：https://docs.n8n.io/hosting/scaling/concurrency-control/
