@@ -11,7 +11,7 @@
 | `model_router.py` | 任务级模型路由决策 + 子任务 `model` 参数 | ✅ 已验证 | 标准库 |
 | `context_budget.py` | 上下文动态预算裁剪（优先级序） | ✅ 已验证 | 标准库 |
 | `guardian_precheck.py` | 运行时安全前置检查（No-Go 路径 / L2 确认门） | ✅ 已验证 | 标准库 |
-| `ocr_tool.py` | 独立 OCR 引擎壳 | ⏳ 代码就绪，依赖未装 | 系统 Tesseract 或 `pip install paddleocr` |
+| `ocr_tool.py` | 独立离线 OCR（图片不外传） | ✅ 已实测（RapidOCR，中文图识别通过） | `pip install rapidocr-onnxruntime pillow`（走 http://mirrors.aliyun.com/pypi/simple）；备选 paddleocr / Tesseract |
 | `dag_scheduler.py` | 多 Agent DAG 状态机底座：依赖/就绪队列/并行分层/循环依赖检测/质量门禁/重试上限/检查点恢复 | ✅ 已验证 | 标准库 |
 | `execution_intelligence.py` | EDG 编译校验 + Guard 求值 + GDR 决策复用 + CCS 执行证书账本 + Token 估算统计 | ✅ 自测 8/8 + 验收对照通过 | 标准库 |
 
@@ -21,7 +21,7 @@
 ## 诚实边界（不得宣称已解决）
 
 1. **LocalSearch 真语义已落地**：sentence-transformers 多语言模型（paraphrase-multilingual-MiniLM-L12-v2，1.9GB）已通过 modelscope 国内镜像下载至 `skills/_tools/models/`，引擎自动检测启用，无需联网即可真语义检索（已验证排序正确）；字符 n-gram 降级向量保留作离线兜底。
-2. **OCR 依赖未装**：`ocr_tool.py` 在 Tesseract / paddleocr 缺失时返回依赖缺失提示，不假装已具备能力。
+2. **OCR 已可用但别当权威**：`ocr_tool.py` 默认 RapidOCR 后端（离线、模型随包），实测中文图可识别；单字仍有错（"拣"→"掠"），**关键字段（姓名/金额/日期/编号）必须人工复核**，不能直接引用。
 3. **Model Router 主会话不自切**：仅生成路由建议 + 子任务 `model` 参数分派，受 WB 产品限制。
 4. **Guardian 非进程级拦截**：规则 + precheck 形态，非系统级沙箱。
 5. **执行智能引擎不代宿主跳过模型回调**：`plan` 只输出「该步是否需要模型重新判断」，真实跳过由宿主执行；`tokens_saved_estimate` 为估算口径（默认 1200 输入 + 300 输出/次），非实测计数。

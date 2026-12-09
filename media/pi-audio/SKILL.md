@@ -48,6 +48,8 @@ version: "1.8.0"
 
 **模型档**：`large-v3` 最准（多语/低资源，~10GB 显存）；`large-v3-turbo` 英文/日常~6–8× 快（~6GB），多语稍降；CPU 用 `tiny/base`+int8 或 whisper.cpp。
 
+**本机现状（2026-12-09 实测）**：`pip` 环境里 `whisper`、`faster_whisper`、`pyannote` 均**未安装**，`torch` 亦无；下表后三行是「要装才用得上」的选型，不是现成能力。**当前唯一开箱可用后端 = `AudioTranscribe`**，需要更快/更省时再按 §三 决定是否装依赖，不要直接 import 报错就断言"转写不可用"。
+
 ## 四、长音频与分段（防误差累积）
 
 - 超长文件按**静音边界切 ~2 分钟 chunk 并行**（多 worker），拼接时段间留 overlap 并 trim 重叠防重复句。
