@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.537.0
+version: 2.538.0
 agent_created: true
 module: VI
 modules: VI
@@ -76,8 +76,19 @@ modules: VI
 - → 判据：**委托检索的交付物不是一个答案，而是“答案 + 可点开的来源”**；没有 sources 的 agent 结果只算线索，不算证据。
 - **提升层**：工作流（委托检索）/ 工具（agent + schema）/ 可复用 Skill（来源核对单）。
 
+## 修复见证按“标记是否还在”判回归，文件哈希变了只算漂移；每平台各自签名（r1206A-3）
+
+来源：GitHub `ruvnet/ruflo`·`verification/README.md`（SHA `10eb19dad9b23b2fc0d064d5c9fd72f98bd02c7c`，2026-12-10 r1206A 实拉）；逐串命中 `sha256 changed but marker present → drift; marker missing → regression` / `A regression that deletes the load-bearing line of a fix flips its markerVerified to false` / `File hashes drift across platforms` / `Each OS produces its own truthful snapshot` / `Pick a unique substring from the diff that's specifically created by the fix`
+
+- **回归判据不是“文件变了”，而是“承重标记消失”**：每个已修 bug 登记一条独特子串（修复本身创造的那行），外加文件 SHA-256；`marker` 还在而哈希变了 = 漂移（重构/格式化），只记录不告警；`marker` 没了 = 回归，阻断发布。
+- **标记要挑“修复特有的那一段”**：`function`、`TODO`、`import` 这类通用词会假阳性或反复抖动；要取 diff 里只可能由该修复产生的那一行。
+- **哈希与标记分工**：哈希证明“文件字节变了”，标记证明“承重逻辑还在”；只看哈希会把无害重构当回归，只看标记会漏掉“标记还在但周边被改坏”。
+- **每平台单独出证、单独签名**：换行符、路径分隔符、预编译二进制会让同一文件在不同 OS 上哈希不同；Linux 的 manifest 不能复制给 macOS，各平台用自己的快照验证。
+- → 判据：**回归报告必须写清 `drift / regressed / missing` 三态**；只有 `marker missing` 才升级为回归，签名无效或哈希不匹配按“见证被篡改/未证”处理。
+- **提升层**：工具（fix witness 与签名 manifest）/ 工作流（发布门禁）/ 可复用 Skill（回归见证登记单）。
+
 ## 触发词与适用场景（全量）
 
-对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥、答案+来源、sources、agent 检索来源。
+对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥、答案+来源、sources、agent 检索来源、markerVerified、承重标记、漂移不等于回归、每平台出证。
 
-> 学习轮/来源条目共 262 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+> 学习轮/来源条目共 263 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。

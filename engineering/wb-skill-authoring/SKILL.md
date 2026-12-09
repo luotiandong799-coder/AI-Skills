@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.467.0
+version: 1.468.0
 module: KI
 modules: KI
 ---
@@ -80,8 +80,17 @@ modules: KI
 - → 判据：① 双装排查按安装目录 ID 逐条列，不按技能名去重；② `lookupId` 只对“清单声明”的层存在——项目覆盖是合成 `project:_:...`，内置层为空；查不到 `lookupId` ≠ 没这个文件，可能只是内置/合成层；③ `{kind}:{name}` 的 `id` 做往返键，`lookupId` 只作来源坐标，两者不能混用。
 - **提升层**：可复用 Skill（来源坐标）/ 工作流（双装排查）。
 
+## r1206A-1 · 技能激活要钉住“本次运行选中的那一版”，新运行才刷新（来源：GitHub `langbot-app/LangBot`·`ARCHITECTURE.md` SHA `b96677a56f5f0a9006c94ede17129b4125e47a62`，2026-12-10 r1206A 实拉；逐串命中 `Activation pins the first revision for a run in Host-owned run ledger metadata` / `A new run refreshes the Workspace catalog and resolves the current revision, ignoring old conversation activation state` / `the Host rejects them rather than silently resolving a new version` / `Published trees are never agent write targets`）
+
+- **一次运行只认一个版本**：激活时把“第一修订”写进运行账本；该次运行的指令、资源读取、执行挂载与依赖状态全部用同一个 publication。运行中途不换版，避免“读到一半、依赖变了”。
+- **换版发生在运行边界**：新运行刷新目录、解析当前修订；旧会话的激活状态不得把上一版带进新运行。
+- **进程重启后过期运行只能拒绝，不能静默换新版**：运行会话失效时 Host 直接拒绝工具调用；悄悄解析到新版本会让“旧任务用新脚本”，结果不可复现。
+- **发布树只读，作者写草稿**：已发布目录永远不是 agent 的写目标；改写发生在 Workspace 草稿区，显式注册/更新时原子发布下一修订。
+- → 判据：**运行内版本稳定、运行间可更新**；验收要能说出“这次用的是哪个 publication”，说不出来就是没钉住。
+- **提升层**：工具（运行级版本钉住）/ 工作流（草稿→注册→发布）/ 可复用 Skill（技能发布纪律）。
+
 ## 触发词与适用场景（全量）
 
-Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核、叠加栈、active 不等于 hidden、替换才遮断、合成策略、钩子加法、同优先级顺序、安装 ID、逻辑 ID、双装、lookupId。
+Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测、盲测、诱饵用例、no-skill 对照、效果归因、技能无增益、技能抢触发、误触发、负向边界、不适用于、审计技能、技能过期、拼写错误、乱码、失效工具名、重复触发、技能快速路径表、双路由、meta-router、description 上限、name 规范、快照基线、触发率、近失、指令改写、改了指令还是不行、改了两遍还是这样、调指令算修了吗、别再加一句必须、拆技能、技能合并、技能去重、查重、技能素材来源、gotchas、控制度校准、给默认不给菜单。、规则该写多少、AGENTS.md 变长、allowed-tools 是限制吗、禁用工具、权限叠加、停用还是删除、参数分发、万能技能、专用子代理、防递归、显式契约、靠推断、角色重叠、示例与考题要不相交、自动放行的兜底层、硬禁清单、技能选择准确性评测、不需要却加载、选错 skill、评委团、集成必须留子分、ensemble、多评委同签名、judge_scores、可溯源、provenance、CI 出证、无旁路、禁读环境变量与文件系统、输入走显式参数、审计面等于参数表、一个包一个服务、代理层不受理、可重跑产物、脚本沉淀、不许硬编码结果、连跑两次存证、产物自带说明、版本号不塞 description、双榜分离、社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、能力判定单一真身、默认模块不设也开、hook 入口顺序、pass/fail/blocked、blocked 不是 fail、证据车道、proof lane、route help 不等于已实现、planned 与 available、denylist 不覆盖内容扫描、quiescence 非快照、plan 不等于执行、collection.json、集合分发、发布方不写消费者锁、manifestHash、清单 diff、只删自己装的、暂存白名单、凭据扫描必须阻断、前缀即包、单归属分区、team-stance、阻断钩子关闸、钩子 50ms 预算、插件清单位置、受跟踪文件只写现状、合规表演、技能不授权、无地图无维护债、可选视图取舍、受管标记块、块外逐字节、只删可证自有、Preview 无 apply、撤销先 dry run、删掉输的、cut list、淘汰留替代、--stubs、占位符清单、strict 检查、一条命令复核、叠加栈、active 不等于 hidden、替换才遮断、合成策略、钩子加法、同优先级顺序、安装 ID、逻辑 ID、双装、lookupId、运行级钉版、publication、草稿区、发布树只读、静默换版。
 
-> 学习轮/来源条目共 413 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+> 学习轮/来源条目共 414 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
