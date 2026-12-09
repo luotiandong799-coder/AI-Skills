@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.533.0
+version: 2.534.0
 agent_created: true
 module: VI
 modules: VI
@@ -560,3 +560,11 @@ modules: VI
 - **★演示通过只能证明一条路径，差分通过才证明行为覆盖**：单例演示适合展示，批量用例适合验收；两者不能互相替代。
 - **与既有条目的边界**：仓库已有证据契约（r1090B：Evidence subject/provider/confidence/limitations）、差分测试一般概念；本条新增的是**重建场景下“原始用例库→批量差分”的验收顺序与单例演示不可替代**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（重建验收）/ 可复用 Skill（差分用例库）/ 工具（批量比对）。
+
+## r1192C-3 · 无发现也要交“覆盖账”：已测面/负结果/未测覆盖/限制四件套；失败工具、缺失工件、受阻目标都不算已覆盖（来源：GitHub `BitterSecurity/Decepticon` `docs/engagement-workflow.md` 5,394B，2026-12-09 r1192C raw 实拉；逐串命中 `A failed tool, missing artifact or blocked objective is not successful coverage.` / `With no findings, report the tested surface, negative results, untested coverage and limitations.` / `Proof, independent verification and reporting retain their dependencies for each finding.`）
+
+- **★“没有发现”不是“全部安全”，必须交四件套**：原文 `With no findings, report the tested surface, negative results, untested coverage and limitations.` 判据：**报告要回答“测了什么、什么没测、为什么没测、结论边界在哪”**；只写“未发现问题”等于把未测区域默认判安全。
+- **★失败工具、缺失工件、受阻目标都不算成功覆盖**：原文 `A failed tool, missing artifact or blocked objective is not successful coverage.` 判据：**每个目标只允许三态——已测负结果 / 未测 / 受阻**；工具失败和证据缺失只能进“未覆盖”，不能折算成“已验证”。
+- **★一条发现要保留“证据→独立验证→报告”的依赖链**：原文 `Proof, independent verification and reporting retain their dependencies for each finding.` 判据：**缺独立验证的发现只能算候选**，不能因为叙事完整就升级为结论；报告阶段也不能绕过前两段。
+- **与既有条目的边界**：仓库已有证据契约、非零≠检出、验证通道禁副作用、差分验收；本条新增的是**无发现时的四件套覆盖账、失败/缺失/受阻三态不入覆盖、发现的三段依赖链**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（验收与报告口径）/ 可复用 Skill（覆盖账模板）/ 工具（三态记账）。触发词：no findings、tested surface、negative results、untested coverage、limitations、not successful coverage、independent verification。

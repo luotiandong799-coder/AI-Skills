@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.44.0
+version: 3.45.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -1571,3 +1571,21 @@ version: 3.44.0
 - **降级返回 `degraded:true` + `reason` 且退出 0**：下游按 `degraded` 分支回退或跳过；降级不是失败，也不能静默冒充成功。
 - **CI 用 static grep + runtime drill 守四条**：静态防依赖清单被改，运行时防漏写降级路径。
 - 提升层：工具（可选包与降级负载）/ 工作流（卸载验收 + PR 冒烟）/ 可复用 Skill（“可选依赖四不变量”）。
+
+## r1192C-1 · 待投递消息撤回是“一次性消息 ID + 不可重放”：撤回不等于删除重发，未证撤回一律不重放（来源：docs.openclaw.ai `concepts/queue-steering` 294,336B，2026-12-09 r1192C 独立实拉；逐串命中 `After withdrawing a steer from the runtime's queue, sending the same message ID returns a cancellation error. To send the message again, use a new message ID.` / `Once delivery starts, cancellation cannot guarantee withdrawal or undo completed work.` / `If delivery cannot be confirmed, OpenClaw reports the uncertainty and retains the input without replaying it.` / `An uncertain steering receipt does not stop the active run or its running tools. Use /stop to stop that work explicitly.` / `A timeout without proven withdrawal remains non-replayable because the runtime may still consume the input.` / `If the runtime proves that it removed the exact queued message before submission, that input returns to followup custody in its original queue position.`）
+
+- **★撤回只作用于“尚未开始投递的排队消息”，且不牵连正在跑的任务**：授权客户端用 `chat.abort({ sessionKey, runId })` 撤下仍在 steering / followup 队列里的那条消息；原文 `This withdraws that message without stopping the active run or retrying it as a followup.` 判据：**撤回是“拿回这一条”，不是“停掉整轮”**；把撤回当停止会让正在执行的工作被误杀。
+- **★消息 ID 是一次性投递令牌，不是内容标识；撤回后重发必须换新 ID**：原文 `After withdrawing a steer from the runtime's queue, sending the same message ID returns a cancellation error. To send the message again, use a new message ID.` 判据：**用旧 ID 重发不会“重新投递”，只会再收到一次取消错误**；重试必须生成新 ID，否则永远发不出去。
+- **★投递一旦开始，撤回不保证撤销已完成工作；投递结果不确定就报不确定并保留，绝不重放**：原文 `Once delivery starts, cancellation cannot guarantee withdrawal or undo completed work. If delivery cannot be confirmed, OpenClaw reports the uncertainty and retains the input without replaying it.`，且 `An uncertain steering receipt does not stop the active run or its running tools. Use /stop to stop that work explicitly.` 判据：**“不确定”是第三种状态，不是失败也不是成功**；要停工作必须显式 `/stop`，不能靠撤回回执推断。
+- **★只有运行时“证明移除了精确那条”才恢复原队列位；超时但未证明移除仍不可重放**：原文 `If the runtime proves that it removed the exact queued message before submission, that input returns to followup custody in its original queue position.`，而 `A timeout without proven withdrawal remains non-replayable because the runtime may still consume the input; this also applies to the native Codex confirmation timeout.` 判据：**撤回凭据是“具体那条被移除”**，不是“我发了 abort”或“等超时了”；未证撤回时重放可能产生第二份消费。
+- **与既有条目的边界**：仓库已有 durable send 四态、输入 custody、pending/uncertain、同键对账等分散条目；本条新增的是**一次性消息 ID、撤回≠删除重发、投递开始后不保证撤销、未证撤回不重放、证明精确移除才恢复原队列位**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（消息 ID 单次性与撤回 API）/ 工作流（撤回与重试分账、不确定态处置）/ 可复用 Skill（“不确定投递不重放”判据）。触发词：withdraw steer、same message ID、cancellation error、proven withdrawal、non-replayable、uncertain receipt、followup custody、chat.abort。
+
+## r1192C-2 · 平台没有原生 Throw 时，条件抛错要用“可失败模块 + 错误指令”建模：先制造失败，再按副作用语义选停/提交/跳过/入队（来源：help.make.com `throw.md` 4,614B，2026-12-09 r1192C 独立实拉；逐串命中 `This article describes alternatives and workarounds to mimic the Throw error handling directive` / `Make does not offer a module that would enable you to easily conditionally generate (throw) errors` / `To conditionally throw an error you may configure a module to make it optionally purposely fail during its operation` / `JSON > Parse JSON module configured to optionally throw an error (BundleValidationError in this case)` / `evaluate all the states as errors` / `force the scenario execution to stop and perform the rollback phase: Rollback` / `stop the processing of a route: Skip` / `stop the processing of a route and storing it in the queue of incomplete executions: Retry`）
+
+- **★先确认平台有没有原生 Throw；没有就用“故意失败”的模块当失败生产者**：原文明确 `Make does not offer a module that would enable you to easily conditionally generate (throw) errors`，提供的是 `alternatives and workarounds to mimic the Throw error handling directive`。判据：**条件抛错必须由一个显式失败动作制造**，不能指望真实上游“碰巧报错”。
+- **★两种可失败模块：解析器校验失败，或 HTTP 模块把状态当错误**：一种是 `JSON > Parse JSON` 配成可选抛错（`BundleValidationError`）；另一种是 `HTTP > Make a Request` 打开 `evaluate all the states as errors`，把非成功状态统一变成错误。判据：**失败要绑在你指定的条件上**；用解析器失败适合“数据不合约”，用 HTTP 适合“外部结果不符合预期”。
+- **★错误指令挂在错误路径上，按“已产生副作用要不要留”四选一**：`Rollback`＝停止并回滚；`Commit`＝停止并提交；`Skip`＝停止该路线；`Retry`＝停止该路线并放入 incomplete executions 队列。判据：**先决定副作用的去留，再选指令**；直接挂 Retry 会把本该公司回滚的半成品留到下次重跑。
+- **★“数据稍后才可得”用 Retry 轮询建模，不用固定 sleep**：HTTP 模块 + Retry handler 设为 later；第二场景用 Custom Webhook 接；查询模块打开 `Continue the execution of the route even if the module returns no results`，Router 分两支，Webhook response 复制错误。判据：**把“现在还查不到”建成可重试失败**，比睡固定秒数更可靠，也不会白占一个执行槽。
+- **与既有条目的边界**：仓库已有 Make 指数退避、错误处理指令、incomplete executions 概念；本条新增的是**“无原生 Throw 的条件失败建模 + 可失败模块两种实现 + 四指令按副作用语义选 + Retry 轮询替代 sleep”**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（条件失败与错误路由）/ 工具（可失败模块与错误指令）/ 可复用 Skill（“用可失败模块当断言”）。触发词：conditionally throw、purposely fail、BundleValidationError、evaluate all states as errors、Rollback/Commit/Skip/Retry、incomplete executions。

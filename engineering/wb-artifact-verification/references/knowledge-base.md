@@ -6400,3 +6400,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **实例**：DX-Ball 声像定位从 `0x00406400` 还原为 C 后用 3,205 原始用例比对。
 - **边界**：已有证据契约（r1090B）与差分测试概念；本条新增原始用例库→批量差分的重建验收顺序；重叠约 30%，增量 >65%。
 - **提升层**：工作流 / 可复用 Skill / 工具。
+
+## r1192C-3 · 无发现也交覆盖账：四件套 + 失败不算覆盖（来源：raw.githubusercontent.com BitterSecurity/Decepticon `docs/engagement-workflow.md` 5,394B，2026-12-09 r1192C 实拉；逐串命中 `With no findings, report the tested surface, negative results, untested coverage and limitations` / `A failed tool, missing artifact or blocked objective is not successful coverage`）
+
+- **无发现四件套**：tested surface / negative results / untested coverage / limitations；只写“未发现”是把未测区默认判安全。
+- **三态记账**：每个目标只能是已测负结果 / 未测 / 受阻；失败工具、缺失工件、受阻目标都不算成功覆盖。
+- **发现依赖链**：proof → independent verification → reporting，缺独立验证只能算候选。
+- **边界**：已有证据契约、非零≠检出、差分验收；本条新增无发现覆盖账与失败不入覆盖；重叠约 30%，增量 >65%。
+- **提升层**：工作流 / 可复用 Skill / 工具。

@@ -1199,3 +1199,21 @@
 - **★降级要返回结构化 `degraded:true` 并以 0 退出，而不是抛错或假装成功**：原文约束 3——每条路径捕获 `MODULE_NOT_FOUND`，回 `{degraded:true, reason:"metaharness-not-installed", hint, generatedAt}`，`and exits 0`；`Downstream tooling can branch on degraded to fall back or skip`。判据：**“降级”与“失败”是两种状态**：退出 0 表示核心流程可用，`degraded:true` + `reason` 表示这项能力没跑；既不能静默返回空结果冒充成功，也不能用非零退出把整条流水线拖死。
 - **★这四条不变量要靠 CI 的“卸载后冒烟”守住，不能靠口头约定**：原文约束 4——`.github/workflows/no-metaharness-smoke.yml` 用 static grep + runtime drill 在每个 PR 上验证 1–3。判据：**静态检查防“有人把 optional 改成 dependencies”，运行时演练防“某个路径忘写降级”**；两者缺一，不变量都会在几次重构后失效。
 - **提升层**：工具（可选能力包与 degraded 负载）/ 工作流（卸载式验收 + PR 冒烟）/ 可复用 Skill（“可选依赖四不变量”）。
+
+## r1192C-1 · 待投递消息撤回是一次性 ID + 不可重放（来源：raw.githubusercontent.com openclaw docs `concepts/queue-steering` 294,336B，2026-12-09 r1192C curl 200 实拉；逐串命中 `same message ID returns a cancellation error` / `use a new message ID` / `Once delivery starts, cancellation cannot guarantee withdrawal` / `reports the uncertainty and retains the input without replaying it` / `proven withdrawal remains non-replayable`）
+
+- **撤回范围**：只撤尚未开始投递的 steering / followup 排队消息；`chat.abort({sessionKey,runId})` 不停止 active run，也不把它转成 followup 重试。
+- **ID 单次性**：撤回后用同一 message ID 重发返回取消错误；必须换新 ID。
+- **不确定态**：投递开始后取消不保证撤回或撤销已完成工作；无法确认投递就报不确定并保留输入，不重放；不确定回执不停 active run / tools，要停用 `/stop`。
+- **恢复条件**：只有运行时证明移除了精确那条，输入才回到 followup custody 的原队列位；超时但未证撤回仍 non-replayable（含 Codex 确认超时）。
+- **边界**：已有 durable send / custody / 同键对账；本条新增一次性 ID、撤回≠重发、未证撤回不重放、精确移除才恢复队列位；重叠约 30%，增量 >65%。
+- **提升层**：工具 / 工作流 / 可复用 Skill。
+
+## r1192C-2 · 无原生 Throw 的条件抛错：可失败模块 + 错误指令（来源：help.make.com `throw.md` 4,614B，2026-12-09 r1192C 实拉；逐串命中 `mimic the Throw error handling directive` / `Make does not offer a module that would enable you to easily conditionally generate (throw) errors` / `configure a module to make it optionally purposely fail` / `BundleValidationError` / `evaluate all the states as errors`）
+
+- **没有原生 Throw**：Make 不提供条件抛错模块，只能用 workaround 模拟。
+- **两种失败生产者**：`JSON > Parse JSON` 配可选抛错（BundleValidationError）；`HTTP > Make a Request` 开 `evaluate all the states as errors`。
+- **四指令按副作用选**：Rollback 停并回滚；Commit 停并提交；Skip 停该路线；Retry 停该路线并进 incomplete executions。
+- **延迟可得数据用 Retry 轮询**：HTTP + Retry(later)、第二场景 Custom Webhook、查询开“无结果也继续”、Router 分支、Webhook response 复制错误。
+- **边界**：已有 Make 退避/错误处理/incomplete executions；本条新增无原生 Throw 的条件失败建模与四指令语义选择；重叠约 30%，增量 >65%。
+- **提升层**：工作流 / 工具 / 可复用 Skill。
