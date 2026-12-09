@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.42.1
+version: 2.43.0
 agent_created: true
 module: OI
 modules: OI
@@ -44,6 +44,13 @@ modules: OI
 | 跨Agent共享记忆 / 交接 | `agent-guild` | 子Agent共享身份 / 规则 / 记忆走它；本技能管运行时委派纪律 |
 | 子任务需规约驱动实现 | `wb-spec-driven` | 每个子任务落地可交给它的计划-实现-验证循环 |
 | 子任务内部失败根因 | `wb-debug-loop` | 子Agent内部排障走它，本技能不管具体排障 |
+
+## r1202B-3 · 专线合同五段式：Owns / Does not own / Chat budget / Handoff / Tool posture（来源：OpenClaw `concepts/parallel-specialist-lanes` 249,669B，2026-12-09 r1202B 实拉；逐串命中 `## Does not own` / `Chat budget` / `exact next action` / `Tool posture` / `Use the smallest tool surface that can complete the task`）
+
+- **五段写进常驻 AGENTS.md**：① Owns（这条专线负责什么）；② Does not own（明确交给谁，避免重复调查）；③ Chat budget（快问快答留在聊天；多步/慢/重工具先简短确认，再转后台或子代理，完成回结果）；④ Handoff（目标专线、目标、相关上下文、**精确下一步动作**）；⑤ Tool posture（用能完成任务的最小工具面，不越界跑宽 shell/网络）。
+- **判据**：没有 “Does not own” 的专线一定会重复干活；Handoff 缺“精确下一步”只是转发问题不是交接；Tool posture 写不出最小面就说明边界没定。
+- **顺序**：先写合同再谈并发/协调器；没有合同的协调器只是把混乱集中起来。
+- **提升层**：工作流（多专线分工）/ 可复用 Skill（AGENTS.md 专线模板）。
 
 ## 失败处理
 - 子Agent失败 / 超时：主Agent先**重试一次并收紧范围 / 澄清输入**；仍失败则主Agent**自己补做该块**或明确标注"未覆盖 + 原因 + 可继续位置"。
