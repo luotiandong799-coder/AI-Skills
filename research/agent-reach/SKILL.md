@@ -19,7 +19,7 @@ modules: OI,PI
 
 # Agent Reach — 互联网能力路由器
 
-15 平台、多后端。**本 skill 存在时必须用它访问这些平台，不要自己发明方案。**
+14 渠道（5 默认 + 6 可选 + 3 实验）、多后端。**本 skill 存在时必须用它访问这些平台，不要自己发明方案。**
 
 ## 常驻规则（全程适用）
 
@@ -60,6 +60,14 @@ modules: OI,PI
 
 **提升层**：工具（错误码路由、doctor 状态机、端口/回滚）/ 工作流（验收口径、反封禁边界、共存优先）/ 可复用 Skill（单真本 + 链接分发）。触发词：NEED_LOGIN、NEED_SETUP、UPSTREAM_BROKEN、RATE_LIMITED、error.hint、doctor、search_ready、needs_user_action、regressed、fresh_actions、fingerprint、attempts、BUSY、update --sync-only、browser-port、skill link/unlink。
 
+## 1.6.1 回归类：空成功、登录复制假成功、上游原话透传（2026-12-09 经 GitHub 工具实拉 `CHANGELOG.md` / `llms.txt`，仓库 commit `8d9ecc1`；本 skill 早前读的是 1.6.0 文档与 1.6.1 实测，以下三条是 1.6.1 补丁的增量修订）
+
+- **★`ok: true` 不等于有结果：空 `items` 必须按失败处理**：1.6.1 修的是"明明能查却报错"和"显示成功但内容是空的"两类回归（全网搜索、Reddit、小红书、B站）。→ 判据：验收看**非空 `items` + 目标字段有值**（笔记正文/评论、B站字幕、网页正文），不能只看顶层 `ok`；空结果先查后端是否被反爬降级或返回 HTML，不要把它当"该平台没内容"。
+- **★登录复制的"0 条"是失败，不是成功**：1.6.1 规定浏览器后台没开时不再记"复制了 0 条"；手动 `login <渠道> --import-existing` 一条都没复制到会明确报错。→ 判据：看到"复制 0 条 / 已保存会话"一律不算登录成功，必须 `check <channel> --search` 拿到真实搜索结果；复制失败就如实告诉用户，不要假装成功。
+- **★上游错误原话透传，不用自己的建议覆盖**：1.6 起平台报错保留上游原始 message 与 help，由 Agent 用平台名告诉用户"哪个平台暂时不可用"；只有 `NEED_LOGIN` 仍给 Reach 自己的专用浏览器登录步骤。→ 判据：不要改写上游错误为"网络问题/反爬"等自编归因；用户要的是平台名 + 原话 + 下一条命令。
+
+**提升层**：工具（结果验收口径、登录复制契约、错误透传）/ 工作流（空成功排查、登录态验收）。触发词：空结果、成功但空、复制 0 条、import-existing、上游原话、1.6.1。
+
 ## 路由表
 
 | 用户意图 | 分类 | 详细文档 |
@@ -96,14 +104,13 @@ bili search "query" --type video -n 5
 
 ## 需登录态的平台（按 doctor 的 active_backend 选命令）
 
-Twitter 注意：`agent-reach configure twitter-cookies` 保存的 Cookie 只供
-`doctor` 检查配置是否齐全；`doctor` 不执行 `twitter status`，也不会设置当前
-Shell。直接运行 `twitter` 前，必须在子进程环境中显式提供
-`TWITTER_AUTH_TOKEN` 和 `TWITTER_CT0`，不得在日志或命令回显中暴露值。
+Twitter 注意：1.6 起已移除 `configure twitter-cookies`，登录统一走
+`agent-reach login twitter` 的专用浏览器；不要把旧 Cookie 配置流程当现行做法。
 
-小红书注意：Agent Reach 不替用户登录，也不读取浏览器 Cookie。OpenCLI 只用
-用户已有且明确控制的 Chrome 会话；没有现成会话时不要自动登录，改用
-Cookie-Editor 手工导出后配置 xiaohongshu-mcp / 存量工具。
+小红书注意：1.6 起登录态由 Agent Reach 自己的专用浏览器承载，首次用某站时
+只读复制本机 Chrome 里**这一个站**的登录（原浏览器不变、不读密码库），不弹窗、
+不占用户浏览器；没有现成会话时让用户本人运行 `agent-reach login xiaohongshu`，
+不得自动登录、不得索要 Cookie 或密码。复制来的通常是主账号，建议换小号。
 
 ```bash
 # Twitter 搜索（twitter-cli 首选；失败重试链见 social.md）
