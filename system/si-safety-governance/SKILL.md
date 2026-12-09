@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.23.0
+version: 4.24.0
 module: SI
 modules: SI,EI
 ---
@@ -144,10 +144,20 @@ modules: SI,EI
 - → 判据：**每次执行前先读授权范围原件，再读计划**；计划里出现原件没有的目标/动作，直接拒绝，不问“计划里不是写了吗”。
 - **提升层**：安全策略（授权与计划分离）/ 工作流（执行前双读）/ 可复用 Skill（授权核对单）。
 
+## 十七、本地执行失败转远端时，结果必须标执行者，并留一个总开关（r1205C-3）
+
+来源：GitHub `firecrawl/firecrawl`·`README.md`（SHA `fbf0dbe521fa0fb14fe36277224f146efd33f5b6`，2026-12-10 r1205C 实拉）；逐串命中 `a single-page scrape that won't load there is fetched by Firecrawl Cloud instead and marked "source": "firecrawl-cloud" in the result` / `Set FIRECRAWL_CLOUD=off to keep everything on your machine`
+
+- **回退可以，但不能匿名**：本地单页抓取失败时默认由云端补抓，返回结果里明确写 `"source": "firecrawl-cloud"`。不标来源，下游会把远端抓的内容误当成本地证据。
+- **留总开关**：`FIRECRAWL_CLOUD=off` 把全部抓取压回本机，适用于数据不得出机的场景；开关是环境级，不是每次调用临时决定。
+- **默认方便 ≠ 默认合规**：默认允许远端回退是为了成功率；涉及隐私、内网、未公开材料时必须先关。关掉后失败就按失败处理，不许悄悄走远端。
+- → 判据：**任何跨执行器的回退，都要能在结果里看出“谁干的”，也要能一键禁止**；缺一项就当没有回退治理。与既有「执行器不可用不许静默换面」分工：那条禁止无告知降级，本条管获准回退后的可审计与可关闭。
+- **提升层**：安全策略（数据出机治理）/ 工具（来源字段与总开关）/ 可复用 Skill（回退核对单）。
+
 ## 五、与 OS 协作
 
 - 任何中/高风险动作前 → **SI** 评估 → 高风险须用户明确授权（接既有确认机制）。
 - 安装新 Skill/MCP 前 → SI 扫描（不执行被扫对象，仅静态+可选 LLM）。
 - 扫描结论 → **MI** 留痕；反复出现的中危 → **RI** 复盘。
 
-> 学习轮/来源条目共 182 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+> 学习轮/来源条目共 183 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
