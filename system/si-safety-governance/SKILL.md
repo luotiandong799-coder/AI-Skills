@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.13.0
+version: 4.14.0
 module: SI
 modules: SI,EI
 ---
@@ -587,3 +587,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **与既有条目的边界**：仓库已有“脱敏是视图层不是数据层”“凭据桩不进交付物”；本条新增的是**恢复缓存的 secret 排除与重填工序**（浏览器持久化、Restore/Discard、secret 不保存），重叠约 30%，独有增量 >65%。
 - **提升层**：安全（恢复缓存的敏感面）/ 工作流（Restore→重填 secret→验证）/ 可复用 Skill（“缓存可恢复，密钥不缓存”）。
 - **触发词**：refused edits、browser storage、Restore、Discard、Re-enter secret values、Saved edits do not save secrets、恢复缓存、草稿快照。
+
+## r1195B-3 · “机密数据”开关不阻止队列落盘：入站队列一律存，处理完才永久删除；日志另按 3 天保留（来源：help.make.com/webhooks.md 12,165B，2026-12-09 r1195B 独立实拉；逐串命中 `Incoming webhook data is always stored in the queue regardless of the data is confidential option settings` / `As soon as the data is processed in a scenario, it is permanently deleted` / `Make stores webhook logs for 3 days` / `For the organizations on the Enterprise plan, Make keeps the webhook logs for 30 days`）
+
+- **原文**：webhook 数据**无论“机密数据”选项怎么设，都一律存进队列**；只有在 scenario 处理完之后才**永久删除**；webhook 日志默认保留 **3 天**（Enterprise 30 天），过期删除。
+- **判据**：**“机密”是展示/处理层标记，不是传输层豁免**——只要走 webhook 队列，载荷就会在平台侧落盘一段时间，处理完才删；不能把“勾了机密”当成“不会持久化”。判定一条数据能不能走该入口，要看**队列保留窗口 + 日志保留窗口**，而不是看界面上的机密开关；高敏数据要么改走端到端加密/直连，要么把保留期与访问面写进数据处理说明。
+- **与既有条目的边界**：仓库已有“脱敏是视图层不是数据层”“执行记录脱敏不加密”“凭据桩不进交付物”；本条新增的是**入站队列无视机密标记、处理完才删、日志另计 3/30 天**的保留事实，重叠约 30%，独有增量 >65%。
+- **提升层**：安全（传输队列的持久化面）/ 工作流（敏感数据的入口选择）/ 可复用 Skill（“机密标记不等于不落盘”）。
+- **触发词**：confidential option、always stored in the queue、permanently deleted、webhook logs 3 days、30 days Enterprise、机密数据开关、队列保留期。

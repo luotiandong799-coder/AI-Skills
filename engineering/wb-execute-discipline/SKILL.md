@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.482.0
+version: 1.483.0
 agent_created: true
 module: EI
 modules: EI
@@ -939,3 +939,19 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **与既有条目的边界**：仓库已有 n8n/Pipedream 并发上限、单 worker 串行、队列背压等“执行并发”条目；本条新增的是**编辑期并发写入保护**（stale-save 拒绝、三方合并、逐组件冲突、自动保存暂停、三个出口），重叠约 20%，独有增量 >75%。
 - **提升层**：工作流（并发编辑的冲突解决工序）/ 工具（Review changes 与 Version History 的配合）/ 可复用 Skill（“拒绝过期写，不丢改动”）。
 - **触发词**：concurrent editing、stale save、save refused、基于旧版本、Review changes、Review Version Changes、Keep my version、Update Current Flow、Duplicate Flow、Load Latest、auto-save pauses、Version History。
+
+## r1195B-1 · 重试从失败模块续跑，不重放上游：上游副作用不重复，但快照可能已过期（来源：help.make.com `automatic-retry-of-incomplete-executions.md` 5,002B + `retry-error-handler.md` 5,871B，2026-12-09 r1195B 独立实拉；逐串命中 `Make runs the scenario again, starting with the module that caused the error` / `Make saves exactly what went wrong, including the error message and the data that caused it` / `Make processes the rest of the modules in the scenario flow` / `pulls the failing bundle out of the flow` / `For each scenario, there is a limit of 3 incomplete execution retries running in parallel` / `the retry doesn't start when the original scenario is running already`）
+
+- **原文**：Retry 处理器把失败 bundle **从流中取出**，保存错误信息、造成错误的数据、以及**剩余流程**，其余 bundle 继续跑；自动重试时 **从造成错误的那个模块开始**，不是从头重跑；同一 scenario 同时最多 **3 个**不完整执行在重试，且**原 scenario 正在跑时重试不启动**，多出的按批 3 个排队。
+- **判据**：**“重试”是断点续跑，不是整条重放**——上游模块已执行且不会被再次执行，所以上游副作用不会重复；代价是**上游数据是失败当时的快照**，等待期间源数据若变了，续跑用的仍是旧值。涉及上游读-改-写时，要么重跑整条并保证幂等，要么在续跑前重新取上游状态；并发的重试要限批，避免把下游限流打成二次故障。
+- **与既有条目的边界**：仓库已有 DLQ 单条 replay、不完整执行状态机、3 并行上限、运行中不启动；本条新增的是**续跑起点=失败模块、保存“剩余流程”、上游副作用不重放而快照会过期**这一因果，重叠约 50%，独有增量 >50%。
+- **提升层**：工作流（断点续跑的边界）/ 工具（Retry handler 保存内容）/ 可复用 Skill（“续跑保副作用，快照要复核”）。
+- **触发词**：Retry error handler、starting with the module that caused the error、remaining scenario flow、failed bundle、3 parallel retries、retry doesn't start、断点续跑、上游快照过期。
+
+## r1195B-2 · 队列满时拒绝新请求，不淘汰旧请求：背压是显式失败，不是静默丢最旧（来源：help.make.com/webhooks.md 12,165B，2026-12-09 r1195B 独立实拉；逐串命中 `When the webhook queue is full, Make rejects all incoming webhook data which is over the limit` / `For every 10,000 credits licensed per month, you can have up to 667 items in each webhook's queue` / `The maximum number is 10,000 items in the webhook's queue` / `When data arrives to a webhook and the call is not processed instantly, Make stores it in the webhook processing queue`）
+
+- **原文**：webhook 未被即时处理时进入该 webhook 的处理队列；容量按套餐折算（**每 10,000 credits/月 → 每个 webhook 667 条**，单 webhook 上限 **10,000 条**）；**队列满时，所有超过上限的入站数据被拒绝**，而不是丢掉队列里最旧的一条。
+- **判据**：**队列满必须表现为“新请求失败”，不是“旧请求被挤掉”**——淘汰旧数据会静默销毁已经承诺接收的工作，且调用方以为成功；拒绝新请求把背压传回调用方，让它重试/降速/告警。设计入口时要同时定：容量上限、满了返回什么错误、调用方如何退避；不要把“有队列”当成“不会丢”。
+- **与既有条目的边界**：仓库已有 Activepieces 队列两因、Redis 丢数据僵尸、cron 错峰、batch 双旋钮；本条新增的是**溢出策略的方向性**（拒绝新 vs 淘汰旧）与**按套餐折算的 per-webhook 容量**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（队列容量与拒绝语义）/ 工作流（背压与调用方退避）/ 可复用 Skill（“满了拒新，不丢旧”）。
+- **触发词**：webhook queue full、rejects all incoming、667 items、10,000 items、backpressure、overflow policy、拒绝新请求、不淘汰旧请求。
