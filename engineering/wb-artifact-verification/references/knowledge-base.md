@@ -7221,3 +7221,16 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **建 feature map**：`features/README.md` 索引+每个用户可见功能一文件，固定四节 `Sub-features` / `How to get to it (user POV)` / `Driving it with <harness>` / `Gotchas`；先覆盖 top 3-5（从路由/命令/菜单/文档找）；precondition 缺失就让旅程报失败并写进 Gotchas，绝不削弱旅程让它通过。
 - **生成后自己跑一遍才算交付**：launch→doctor→drive 一个已映射功能→留证→cleanup→确认证据还在；失败迭代也要跑 cleanup，避免遗留进程/端口。没执行过的生成技能只是草稿。在替身环境（容器代 VM、本地栈代远端）跑过，要列出真目标不会做的步骤，标未验证。
 - **提升层**：工具（doctor/驱动脚本/证据目录）/ 工作流（访谈→生成→建图→自证→清理）/ 可复用 Skill（`verify-<app>` 模板）。触发词：create-verification-skill、control skill、drive the real app、feature map、user POV、Doctor、evidence survives cleanup、generated skill never executed。
+
+## r1219C-1 · 验证技能按“功能”定期维护：源码波 + 活体波，一次只出一个已证 PR（来源：GitHub `backnotprop/pstack`·`skills/maintain-verification-skill/SKILL.md`，SHA `f2a3cdc24b6882b12d634528ca13b917b66259f0`，2026-12-10 r1219C 实拉）
+
+- **先声明本轮结局，三选一**：`clean`＝每个功能都有源码与活体覆盖，没有值得发的东西，不开分支不建 PR；`changed`＝一个 PR 只装已证的文档/驱动/地图修正；`blocked`＝覆盖没跑完或已证修正不能安全发布，必须说清卡在哪。
+- **编辑范围只限验证技能自己的目录**（`SKILL.md`、`features/`、它拥有的驱动脚本）；维护轮不动产品代码：地图描述的行为应用已经不做，要么是文档漂移（改地图），要么是产品回归（报告，不在文档里糊过去）。
+- **0 定位目标**：找带 launch/drive 段与 feature map 的项目内 `verify-*`；多个候选先问是哪一个，找不到就指向 `/create-verification-skill`，不凭空造目标。
+- **1 索引卫生**：读 feature map 的 README 并 glob 同级文件，修缺失、多余、重复、死条目；轻量做，不生成全量清单。
+- **2 源码波**：每个功能文件一个只读子代理并发跑，回答“这个用户可见功能从源码看怎么工作”，标出疑似漂移并给引用，返回一条活体验证 recipe；子代理不驱动应用、不改文件。返回固定四段：功能摘要 / 源码入口 / 疑似漂移或无 / 一条 recipe。
+- **3 对账**：每个功能文件都要有返回；合并重叠 recipe 到尽量少的应用状态；只抽查被引用的漂移，不重证干净声明；扫最近改动里可能漏进地图的用户可见面，必须有具体源码路径才算“漏”。
+- **4 活体波（源码全绿也要跑）**：协调者独占驱动，按验证技能自己的 Launch 模型（服务器/UI 一条长活实例串行驱动；短命 CLI 每次独立会话）。每个功能至少走一次，全程守三条不变量：① 每次异常后先 doctor 再驱动，doctor 看不到的卡死态就重置或重启，不赌；② 已采证据在每次清理后仍在指定位置；③ 驱动启动的东西不超出本次用途，失败迭代残留也清（共享实例只清残留，不杀实例）。doctor 因技能漂移失败，按编辑范围修一次并只重启被修坏的部分，再判 blocked；功能到不了只能在给出具体前置（鉴权/权益/OS/外部状态）与尝试路径时标 `verified-unreachable`，地图漏写该前置就是漂移。驱动脚本的修正必须重新活体跑过才发。
+- **5 分诊**：用户视角描述错/缺 → 文档漂移，改地图；行为正常但驱动不了 → 驱动缺口，修脚本；应用真坏 → 产品缺口，记给用户，不进这个 PR。
+- **6 发布或停**：`changed` 只出一个已证修正的 PR，发前重读每个改动文件；`clean`/`blocked` 不建 PR，如实报覆盖与结局。运行笔记（覆盖了哪些功能、到不了的前置、确认的漂移、结局）放草稿位置，不提交。
+- **提升层**：工作流（定位→索引→源码波→对账→活体波→分诊→单 PR）/ 工具（doctor 与驱动脚本）/ 可复用 Skill（验证技能维护轮检查单）。触发词：maintain-verification-skill、feature map rots、source wave、live pass、clean/changed/blocked、verified-unreachable、product gap、one PR of proven corrections。

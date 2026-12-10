@@ -507,3 +507,10 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **★最小脚本，不造框架**：工具只需覆盖“做掉或证明这件事”的最小动作；不要为了一个迁移写出抽象层、插件系统、配置 DSL。判据：**杠杆的价值是复跑与证明，不是可扩展性**；框架化会让维护成本超过手工。
 - **与既有“命令复杂就固化脚本”的分工**：那条按“第一次难跑对”触发，解决的是命令拼装；本条按**任务非琐碎**触发，要求工具成为可复核的交付物，并用第一单元证明，重叠约 45%，独有增量 >55%。
 - **提升层**：工具（脚本/codemod/生成器/可重跑检查）/ 工作流（手工基准→工具→复跑证明→提交）/ 可复用 Skill（委派配方与验证契约）。触发词：build the lever、triviality not repetition、first unit by hand、prove by rerunning、safe to rerun、deterministic tool beats fan-out、tool in the diff、smallest script not a framework。
+## r1219C-2 · 多步工作按“可验证单元”推进：每单元从已知好态→一改→检查→前进，交付顺序本身证明工作（来源：GitHub `backnotprop/pstack`·`skills/principle-sequence-verifiable-units/SKILL.md`，SHA `3998185a29f287f6f30f0909c98ac4e2af5ddb97`，2026-12-10 r1219C 实拉）
+
+- **单元是一个括号，不是一批改动**：已知好态 → 只做一个改动 → 跑检查 → 绿了才进下一个；不绿不前进，不用“后面一起修”把红态带进下一单元。
+- **扫式/迁移/同类编辑也按单元跑检查**：即使改动由脚本、codemod 或生成器批量完成，每个单元仍要单独跑一次检查；工具只负责改，不负责证明。
+- **交付顺序要能自证**：先交能复现问题的失败测试，再交修复；先交减法，再交重塑；先交基线，再交处理；每个 commit 单独落地、单独可回退，不把“证明”和“改动”塞进同一个不可拆的提交。
+- **与 r1219A-2 的分工**：A2 管“非琐碎工作先造可重跑杠杆”，本条管“把工作切成可验证单元并排对提交顺序”，重叠约 30%；两者合用是“先造尺，再逐段量”。
+- **提升层**：工作流（单元边界与提交顺序）/ 可复用 Skill（多步工作单元检查单）。触发词：verifiable units、known-good state、one change run the check、sweep、migration、failing test first、subtraction before reshape、baseline before treatment、each commit lands on its own。
