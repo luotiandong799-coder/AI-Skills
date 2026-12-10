@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe）；事件预警（point-adjustment虚高F1/事件级检出/误报）；X05/X50/X95/Cooke 引出；预测组合场景（adaptation vs improvement/组合之谜/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（波动率聚集·α+β<1·EGARCH）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·平稳·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·观测加权·重采样）。TFT时序融合Transformer（多视界分位·GRN）。卡尔曼滤波KF（线性高斯·五方程）。临界慢化、tipping point。STL季节分解（LoESS·robust） TBATS复杂季节性（傅里叶谐波·非整数周期）。灰色预测GM(1,1)（AGO·白化方程·小样本）。ARFIMA长记忆（分数差分d·|d|<0.5·ACF拖尾·区别短记忆）；小波多分辨率预测（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·趋势季节栈·多速率分层插值）；Chronos 时序基础模型（量化 token+T5·零样本概率预测·Bolt/2/3）；
 module: PDI
 modules: PDI,TI,DI
-version: 1.50.0
+version: 1.51.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -485,3 +485,8 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **★为何有效与边界/分工**：线性预测模型崛起质疑重型 Transformer；倒置扩大局部感受野、变 token 聚合全局序列特征，attention 可换高效变体（FlashAttention 等）、训练/推理 token 数可不同（任意变量数）、更好利用任意回看窗；是 PatchTST 的极端情形（patch = 整条序列）。→ 报四件：变量数/回看窗、token 化维度、是否需跨变量相关（通道独立场景 PatchTST 更合适）、是否需重训（与 §r908C Chronos 预训练零样本不同，iTransformer 在新数据集重训）。与 §r904C PatchTST/§r906C N-BEATS 分工明确。
 - 来源：ICLR 2024 Virtual《iTransformer: Inverted Transformers Are Effective for Time Series Forecasting》Spotlight 摘要页全文；ICLR proceedings 官方 PDF (paper 2024 file 2ea18fdc…)(公式1-3/组件重分工/位置编码说明)；今日头条《iTransformer: 倒置Transformer》全文（中文引言/结构/蚂蚁部署）；腾讯云开发者《时序必读论文08 iTransformer解读》；CSDN ICLR2024 Spotlight 解读（六大基准/三类结构设计策略）。均 2026-12-10 逐字。
 
+## r1221C · TimesNet：把 1D 序列按多个周期折成 2D 张量，让视觉 2D 核同时看见周期内与周期间变化（PDI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1221C_TimesNet时序二维变化建模.md`）
+- **★观察与升维**：论文逐字「real-world time series usually present multi-periodicity ... overlap and interact」，每个时间点的变化既受同周期相邻时刻（intraperiod 短期）又受相邻周期同相位（interperiod 长期趋势）影响；1D「can only present the variations among adjacent time points」。→ 判据：多周期叠加 + 两类变化是升维动机，无清晰周期时退化为无限周期、只剩 intraperiod。
+- **★1D→2D 变换与 TimesBlock**：FFT 取 top-k 幅值频率 → `p_i=⌈T/f_i⌉` → 零填充后 `Reshape_{p_i,f_i}` 成 k 个 2D 张量，**列=intraperiod、行=interperiod**（逐字）；每个 TimesBlock 残差 `X^l=TimesBlock(X^{l-1})+X^{l-1}`，对**深层特征**做变换（非仅原始输入，消融 85.49%→84.85%）、共享参数 Inception 多尺度 2D 核、按 FFT 幅值 softmax 加权融合 k 个表示，模型规模与 k 无关。→ 报四件：top-k 与 p_i、行列映射、是否每层变换、共享 Inception+幅值聚合。
+- **★五任务通用与边界**：论文逐字「consistent state-of-the-art in five mainstream time series analysis tasks」短/长期预测·插补·分类·异常检测；分类均 accuracy 73.6% 超 Rocket 72.5%/Flowformer 73.0%。边界=k 对预测/异常检测更敏感、只取 top-k 丢高频弱周期、不给有限样本覆盖（§r794C conformal）、不替变点(§r808C/§r851A)/趋势显著(§r898C)/临界慢化(§r889C)判定。→ 与 §r904C PatchTST（patch+通道独立）/§r1219L iTransformer（变量成 token）/§r908C Chronos（预训练零样本）/§r902C 小波（时频分解+重构）分工：本条是 FFT 发现周期+2D 视觉骨干+幅值融合的任务通用 backbone。
+- 来源：arXiv:2210.02186v3 HTML 全文 WebFetch200 逐字 + 清华官方 PDF（Table 8/9 消融）+ alphaXiv 中文全文 + 腾讯新闻 ICLR2023 解读。均 2026-12-10；arXiv:2302.06360 误命中群机器人论文如实登记弃用。

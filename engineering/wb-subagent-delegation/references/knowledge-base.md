@@ -1946,3 +1946,12 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★报告只收 PASS / ISSUES / BLOCKED + 证据，能证明缺陷就列全**：不允许“看起来可以”；一个 worker 能证明多个缺陷时，必须把所有能证的都列出，不能只报第一个。→ 判据：**只报第一个会把后面的真问题留在盲区**。
 - **★汇总时先丢不合格结果，再重派一次；第二次仍缺就是 gap，gap 不算 pass**：结果没记录 brief 要求的 SHA 与方法，直接丢弃并重派同一 worker 一次；仍缺则记为缺口。覆盖型必须每个切片都有结果；竞速型严格按事先规则选；不粘贴 worker 原始长文，只出一张结果表 + 每条问题一行 + 缺口/掉线 + 使用的竞速规则。→ 判据：**把缺口当通过，是扇出最常见的假绿**；掉一个 worker 可以 N-1 继续，但必须显式记录。
 - **与既有 OpenClaw swarm 条目的分工**：已有条目管“程序即编排、collector、并发/总量上限、per-agent 开关”；本条补**完成谓词、三种形状与竞速规则前置、每 worker 输出隔离、SHA/方法证据契约、缺证据重派一次与 gap≠pass**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（扇出协议）/ 可复用 Skill（swarm brief 与汇总表）。触发词：swarm、done predicate、partition/race/mixed、first pass、rank all、best-of、exact SHAs、measurement method、PASS ISSUES BLOCKED、gap is not a pass。
+
+
+## r1221C-1 · 多智能体上生产是三阶段而非一步到位：先验证架构、再建验证集、最后做可观测与可复用仓（来源：DeepLearning.AI《Engineering Multi-Agent Systems: A Path from Prototype to Production》`https://www.deeplearning.ai/blog/engineering-multi-agent-systems-a-path-from-prototype-to-production`，2026-12-10 r1221C 本轮实拉；逐串命中 `Phase 1 — Concept to Prototype` / `Phase 2 — Prototype to Reliability` / `Phase 3 — Reliability to Production` / `opt-in agency` / `adding AI decision-making only where it provides clear value` / `Create a validation set to measure improvements objectively`）
+
+- **★Phase 1 概念到原型：先画业务流程，再定义角色与任务，第一版只验证架构**：给每个角色写清 role / goal / backstory，给每个任务写清 description 与 expected output；本地跑通第一版，观察 agent 之间怎么交互、哪里卡住。→ 判据：**原型阶段的成功标准是“架构被验证”，不是“输出已经漂亮”**；过早打磨文案会掩盖编排缺陷。
+- **★Phase 2 原型到可靠：加确定性控制、记忆与关键决策 HITL，并建固定 validation set**：guardrails 能用代码判定就不要只写进 prompt；关键决策留人工检查点；每次改 instruction / tool / model 都用同一套代表任务与难例回归。→ 判据：**没有固定验证集的“感觉更好了”不算改进**；验证集是后续所有改动的共同标尺。
+- **★Phase 3 可靠到生产：Flows 细粒度编排 + 全链路 tracing + 可复用 agent/tool 仓 + 持续评估**：生产化补的不是更强模型，而是可观测（每次决策与工具调用可追）、可复用（常用 agent/tool 不重复造）、可持续评估（发布前后能对比）。→ 判据：**上生产看“可观测、可复用、可持续评估”三件事，缺一件就还是原型**。
+- **★opt-in agency：只在 AI 决策确实创造价值处放开自治**：Crews 适合自主探索，Flows 适合受控顺序流程；两者可组合，但每一步先问“这里让模型自由决定是否真的比写死流程更好”，否则用确定性代码。→ 判据：**自治是逐点选择，不是整套系统默认放开**。
+- **与 r1214A-3 的分工**：那条只管“任务定义占八成、persona 占两成、专才优于通才”；本条补**三阶段门槛、validation set、生产可观测与可复用仓、opt-in agency 的逐点选择**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（多智能体生产化阶段门）/ 可复用 Skill（阶段检查单与验证集模板）。触发词：concept to prototype、prototype to reliability、reliability to production、validation set、opt-in agency、Crews vs Flows、guardrails、HITL、tracing、reusable agent repository。

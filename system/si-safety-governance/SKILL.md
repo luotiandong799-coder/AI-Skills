@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only）
-version: 4.30.0
+description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））
+version: 4.31.0
 module: SI
 modules: SI,EI
 ---
@@ -219,5 +219,11 @@ modules: SI,EI
 - **★site 的定义会反直觉**：web.dev 逐字「The 'site' is the combination of domain suffix and the part of domain immediately preceding it」，由 Public Suffix List 决定——`www.web.dev` 请求 `static.web.dev` 是同站；但 `your-project.github.io` 与 `my-project.github.io` 因 github.io 是公共后缀，算**跨站**。→ 判据：判断同站/跨站查 PSL，别按「看起来同一个域」猜；多租户共享后缀平台尤其要验。
 - **★前缀把来源锁成安全边界**：MDN 逐字——`__Secure-` 必须由安全页(HTTPS)设置且带 `Secure`；`__Host-` 额外禁 `Domain` 且 `Path=/`，「guarantees such cookies are only sent to the host that set them」，是最接近「来源即安全边界」的 cookie。`HttpOnly` 挡 JS 读（缓解 XSS，但 XSS 发起的请求仍会带 cookie）；`Partitioned`(CHIPS) 须配 `Secure`；省略 `Domain` 即 host-only 更严；`Path` 逐字「not intended as a security measure」。→ 报四件：SameSite 取值、是否 Secure/HttpOnly、前缀与 Domain/Path、site 判定依据。与 §CSRF/§XSS 分工：那些是攻击类型，本条是 cookie 侧的最小权限配置。
 - 来源：MDN《Set-Cookie header》英文全文（Domain/Expires/HttpOnly/Partitioned/Path/SameSite/Cookie prefixes 全属性）；web.dev《SameSite cookies explained》简繁双页（site 定义/PSL/github.io 例/Strict-Lax 语义/RFC6265bis）；MDN 中文《Set-Cookie》（None+Secure 报错原文）；MDN《Document.cookie》（__Secure-/__Host- 前缀约束）。均 2026-12-10 逐字。
+
+## r1221A · Web 缓存欺骗：缓存按静态规则存、源站按动态路由回，一个后缀就把私密页存成公共资源（SI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1221A_Web缓存欺骗.md`）
+- **★根因是两套解析器的差异，不是投毒**：PortSwigger 逐字「trick a web cache into storing sensitive, dynamic content ... caused by discrepancies between how the cache server and origin server handle requests」。受害者带会话访问「动态路径+静态后缀」，源站仍返回私密体、缓存按静态规则存下，攻击者无凭证取回。→ 判据：authenticated store + unauthenticated read 才算成立；与 §r834A 缓存投毒（unkeyed 输入诱导恶意响应再分发）分工——那条投毒内容，本条欺骗缓存误分类。
+- **★三类缓存规则方向相反，不可混用**：静态扩展名（`.css`/`.js`，多数 CDN 默认，让 cache 见后缀而 origin 忽略，测 `%00`/`%0A`/`%09` 截断）；静态目录（`/static` 前缀，规范化差异 `/static/..%2fprofile` → origin 归 `/profile`、cache 按前缀存，**每个点段须编码**否则浏览器先解析）；精确文件名（`index.html`/`favicon.ico`，官方逐字「only exploit a discrepancy where the cache server resolves encoded dot-segments, but the origin server doesn't」——与目录规则方向相反）。→ 探测 origin 用不可缓存资源+`POST` 加 `/aaa/..%2f`；探测 cache 用已缓存静态资源加 traversal 看 MISS→HIT 翻转。
+- **★防御四件 + 升级链**：官方五条——动态资源 `Cache-Control: no-store, private`；CDN 规则不得覆盖 `Cache-Control`；启用 CDN 防护（Cloudflare Cache Deception Armor 校验 Content-Type 与 URL 扩展名匹配）；消除 origin/cache 路径解析差异；应用层 `Vary: Cookie/Authorization` + 路由锚定结尾 + 敏感路径绕过缓存。头号危害=泄露 CSRF/session/reset token→账户接管。→ 报四件：no-store/private、CDN 是否覆盖、Content-Type 校验、解析差异是否消除；不防请求走私/源站鉴权缺失/缓存投毒。
+- 来源：PortSwigger Web Security Academy《Web cache deception》官方全文 WebFetch200 逐字 + payloadplayground/hacking-notes.jord4n.pro 两 cheat sheet + hacktricks.wiki 中文（SPA 令牌泄露链）+ 77169.net/CSDN 中文一手。均 2026-12-10。
 
 > 学习轮/来源条目共 184 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。

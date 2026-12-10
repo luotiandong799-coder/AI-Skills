@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.13.0
-description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心探索（稀疏奖励蒙特祖玛ε-greedy撞首奖励10^-18·ICM前向预测误差作内在奖励+逆向模型滤不可控噪声·RND 固定随机目标vs可训练预测 r_int=||z_pred−z_target||²·不需动作/逆向模型解noisy-TV·知识型vs能力型·NGU/Agent57 长短探索57 Atari超人类）
+version: 2.14.0
+description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心探索（稀疏奖励蒙特祖玛ε-greedy撞首奖励10^-18·ICM前向预测误差作内在奖励+逆向模型滤不可控噪声·RND 固定随机目标vs可训练预测 r_int=||z_pred−z_target||²·不需动作/逆向模型解noisy-TV·知识型vs能力型·NGU/Agent57 长短探索57 Atari超人类；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））
 license: MIT
 metadata:
   layer: meta
@@ -472,3 +472,8 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **★noisy-TV 是试金石 + 长短探索**：Edgepedia 逐字「基于预测误差的智能体会被不可预测的噪声吸引，即『白噪声/噪声电视』问题」；jovana 逐字「任何奖励『原始不可预测性』的好奇心，都会盯住无法化约的随机性」。特征空间法（ICM 逆向模型）与固定随机目标法（RND）正是为抵抗它。方法分知识型（新颖性/预测）与能力型（奖励学习进展）；NGU/Agent57 同时管短期(单回合内)+长期(跨回合)探索，Agent57 是首个在 57 款 Atari 全部超人类的算法。→ 报四件：奖励类型（外/内/混合+β）、「新奇」口径（预测误差/伪计数/学习进展）、抗 noisy-TV 机制、探索时间尺度。与 §UCB-Thompson 分工：那些是臂级不确定性，本条是状态级内在奖励。
 - 来源：Walking Labs《12.1 内在动机与探索》全文（10⁻¹⁸/ICM/RND/NGU/Agent57）；Edgepedia《内在动机与好奇心驱动的探索》中英要点表（分类/标志算法/noisy-TV/Agent57）；Washington University 学位论文《Comparative Analysis of Intrinsic Reward-Based RL Algorithms》PDF（RND 两网络/MSE 内在奖励/PPO 集成伪代码）；NeurIPS 2006《Intrinsically Motivated Reinforcement Learning》(Oudeyer) 摘要与正文。均 2026-12-10 逐字。
 
+## r1221B · Diffusion Policy：策略不输出动作，而是学动作分布的 score 梯度、迭代去噪出一段动作序列（AI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1221B_DiffusionPolicy扩散策略.md`）
+- **★表示换了：从「输出一个动作」到「条件去噪扩散过程」**：原论文逐字「representing a robot's visuomotor policy as a conditional denoising diffusion process」「learns the gradient of the action-distribution score function and iteratively optimizes ... via a series of stochastic Langevin dynamics steps」。三分=显式（直接出动作）／隐式（学能量函数取最小）／扩散（推 action-score 梯度、K 次去噪迭代）。→ 判据：这是**策略表示族**（模仿学习），不是从奖励在线优化，与 §r797C PPO/§r801C SAC/§r812B GRPO 正交。
+- **★三个技术贡献 + 多模态锁定**：摘要逐字「receding horizon control, visual conditioning, and the time-series diffusion transformer」；推理从噪声出发去噪出**一段动作序列**、执行一段后按新观测重规划（MPC 式闭环）。官方项目页逐字「learns multi-modal behavior and commits to only one mode within each rollout」——LSTM-GMM/IBC 偏向单模态、BET 无法锁定，扩散既表达多峰又每次 rollout 锁定一个模式。→ 判据：多模态价值在「多可行解里稳定选一个并坚持」。
+- **★实证口径与边界**：12 任务/4 基准平均成功率提升 46.9%（论文设定口径，不普适化）；真实 Push-T 抗遮挡扰动、Mug Flipping 近运动学极限平滑 6-DoF、Sauce 周期动作。边界=推理要跑 K 步去噪（实时性权衡）、每任务约 100–200 条演示（中文二手口径如实登记）、欠驱动可能出不可行轨迹、3D-DP 用 3D 表示改善泛化。→ 报四件：action representation（单步 vs 序列+horizon）、CNN vs time-series transformer、视觉条件注入方式、去噪步数 K 与 receding 执行切分；与 §r820B Decision Transformer（自回归+RTG conditioning）分工。
+- 来源：arXiv:2303.04137 原论文摘要 WebFetch200 逐字（RSS2023/IJRR2024）+ 官方项目页 diffusion-policy.cs.columbia.edu WebFetch200（Highlights/4 基准/真实任务逐字）+ 百度百科/网易/腾讯新闻/澎湃多域交叉。均 2026-12-10。

@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.193.0
+version: 1.194.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -192,3 +192,11 @@ modules: EI
 仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿、停服窗口零工作、候选自检只读、恢复凭证前置、raised-floor preimage、restore manifest 契约、null preimage、旧备份不盖新数据、跨账户只换包、runuser 探测、node 服务占库、service-definition warning 不回滚、候选代判准入、admission installed、不代启 node、wrapper 不改写、报告脱敏闭集 code、candidate-config-read、单子进程读取、Control UI helper、managed-service-stop-failed、restart-unhealthy 竞态、ownership deadline、第一跳修不了自己、快慢双轨校验、路径按值重写、运行时由服务钉、插件故障不进 readiness、安全拒绝不换源、诊断可后置实证不可、每秒回问授权、进度不顶替原因、预演只带引用、分期预算绝对总限、恢复作业活过更新器、回滚以迁移为界、前置闸门零改动、读连接先交还、元数据只读快照一次、停服前查插件、回滚保留后改动、恢复票一票一操作、权限只修位、收据非授权、修复验现装、外部替换只退役、缺租约看是否已动、关账不清场、补装空隙、五类拒绝、交接只观察、三验不看时间戳、回滚不重放、内容先行版本后发、每库恢复归档、提交即分水岭、号同不等于物同、确认三绑、通知先解析身份、等通知10秒、报告为准、授权随活、按副作用授权、回收持有者白名单、sd-pam不算持有、未启用插件结算、结算不等于已迁移、二十分钟预捕获、我停的我起、清理只放弃迁移原件、中断条目不是否决项、收据不跨单、目标选定即冻结、按回滚状态分流、unit卸载重载身份、报告失败不回滚、空闲七类持有、形状精确匹配、倒计时不可重置、按副作用退避、同版本补欠账、状态未知要显式、失败归档看现役、读不抢写锁、选择不等于可用、回滚换锚点、校验面写死、三处身份独立、降级三道硬墙、指纹定资格、未停即手工、恢复记录总闸、中性库两问
 
 > 学习轮/来源条目共 369 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1221C-3 · Agent 生命周期七阶段：每阶段有门，退役要写进计划（来源：Dify《AI Agent Lifecycle Management: Stages, Challenges, and Best Practices》`https://dify.ai/blog/ai-agent-lifecycle-management`，2026-12-10 r1221C 本轮实拉；逐串命中 `1. Plan` / `2. Build` / `3. Test` / `4. Deploy` / `5. Operate` / `6. Improve` / `7. Retire` / `Keep a small set of representative cases and expected outcomes` / `Match oversight to impact` / `Make retirement part of the plan`）
+
+- **★七阶段各有一道门，不能跳到“上线”再补**：Plan 定 task / owner / success criteria / limits，并先问“更简单的规则能否可靠处理”；Build 连 instructions / model / knowledge / tools / safeguards；Test 覆盖普通请求+缺信息+过期政策+工具失败+需人工审批，看步骤不只答案，留一小套代表案例与预期结果；Deploy 小范围发布、有 owner、有 fallback、记录上线版本；Operate 看真实请求的任务完成、错误、时延、成本；Improve 先找受影响请求与根因，改知识/指令/工具后重测再发，也可缩范围或转人工；Retire 通知用户、禁用、撤权、留记录。→ 判据：**每个阶段缺门，问题就会延迟到生产才暴露**。
+- **★每个 agent 一张轻量生命周期记录**：purpose / owner / current version / connected data & tools / permitted actions / test results / recent review decisions。→ 判据：**下一个人能凭这张表说清“它为什么这样运行”**；记录不必复杂，但必须能交接。
+- **★监管强度按影响配，不搞一刀切**：只起草建议的 agent 用轻量复查；会改客户记录或触发付款的 agent 要更严的测试、审批与复查频率。→ 判据：**所有 agent 一套监管=没有监管**；先写清它能访问什么、错了会怎样，再定检查强度。
+- **★退役是计划的一部分，不是失败后的临时动作**：先定谁能禁用、访问怎么撤、工作谁接管；任务消失、被新流程替代、维护不划算时就退；无明确目的或 owner 的 agent 不能因为还在跑就保留。→ 判据：**没有退役路径的 agent 最终会变成无人负责的活连接**。
+- **与 r1216A-1 的分工**：那条管三层环境、生产保护与发布晋升；本条补**七阶段门、生命周期记录、按影响配监管、退役清单**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（Agent 全生命周期治理）/ 可复用 Skill（阶段门检查单与生命周期记录模板）。触发词：agent lifecycle、Plan/Build/Test/Deploy/Operate/Improve/Retire、representative cases、limited release、fallback、oversight to impact、retirement plan、named owner。

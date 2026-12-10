@@ -3825,3 +3825,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **适用边界**：只用于有计划阶段边界的重写/迁移；在线用户、无回退位、外部契约连续的场景不适用。
 - **分工**：r1215C 管平台迁移与切流；本条管计划内代码重写的终态收敛与阶段门。
 - **提升层**：工作流 / 可复用 Skill。
+
+## r1221C-3 · Agent 生命周期七阶段：每阶段有门，退役要写进计划（来源：Dify《AI Agent Lifecycle Management: Stages, Challenges, and Best Practices》`https://dify.ai/blog/ai-agent-lifecycle-management`，2026-12-10 r1221C 本轮实拉；逐串命中 `1. Plan` / `2. Build` / `3. Test` / `4. Deploy` / `5. Operate` / `6. Improve` / `7. Retire` / `Keep a small set of representative cases and expected outcomes` / `Match oversight to impact` / `Make retirement part of the plan`）
+
+- **★七阶段各有一道门，不能跳到“上线”再补**：Plan 定 task / owner / success criteria / limits，并先问“更简单的规则能否可靠处理”；Build 连 instructions / model / knowledge / tools / safeguards；Test 覆盖普通请求+缺信息+过期政策+工具失败+需人工审批，看步骤不只答案，留一小套代表案例与预期结果；Deploy 小范围发布、有 owner、有 fallback、记录上线版本；Operate 看真实请求的任务完成、错误、时延、成本；Improve 先找受影响请求与根因，改知识/指令/工具后重测再发，也可缩范围或转人工；Retire 通知用户、禁用、撤权、留记录。→ 判据：**每个阶段缺门，问题就会延迟到生产才暴露**。
+- **★每个 agent 一张轻量生命周期记录**：purpose / owner / current version / connected data & tools / permitted actions / test results / recent review decisions。→ 判据：**下一个人能凭这张表说清“它为什么这样运行”**；记录不必复杂，但必须能交接。
+- **★监管强度按影响配，不搞一刀切**：只起草建议的 agent 用轻量复查；会改客户记录或触发付款的 agent 要更严的测试、审批与复查频率。→ 判据：**所有 agent 一套监管=没有监管**；先写清它能访问什么、错了会怎样，再定检查强度。
+- **★退役是计划的一部分，不是失败后的临时动作**：先定谁能禁用、访问怎么撤、工作谁接管；任务消失、被新流程替代、维护不划算时就退；无明确目的或 owner 的 agent 不能因为还在跑就保留。→ 判据：**没有退役路径的 agent 最终会变成无人负责的活连接**。
+- **与 r1216A-1 的分工**：那条管三层环境、生产保护与发布晋升；本条补**七阶段门、生命周期记录、按影响配监管、退役清单**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（Agent 全生命周期治理）/ 可复用 Skill（阶段门检查单与生命周期记录模板）。触发词：agent lifecycle、Plan/Build/Test/Deploy/Operate/Improve/Retire、representative cases、limited release、fallback、oversight to impact、retirement plan、named owner。
