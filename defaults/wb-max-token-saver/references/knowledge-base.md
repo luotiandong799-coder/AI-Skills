@@ -2183,3 +2183,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★缓存键必须包含“会改变输出形状”的参数，不能只含 URL**：`maxResponseBytes` 决定抓下来的正文是否被截断；把上限调大后，若缓存仍按 URL 命中，就会把上次的短结果原样复用，看起来“参数没生效”。→ 判据：**凡是输出长度/格式/页数会变的上限，都要进缓存键**——URL 相同不等于结果相同，截断与否是结果的一部分。
 - **★“截断结果”要标记为不完整，不能被当作完整内容继续消费**：缓存里存的是 cut short 的结果时，后续摘要/引用都要知道它不完整；调大上限应触发重取，而不是在旧短文本上继续加工。→ 判据：**先问“这份缓存是不是被截过”，再决定能不能复用**；不完整结果进入上下文，会把“没抓到”误报成“原文就这些”。
 - **与既有 maxChars/maxCharsCap/maxResponseBytes 三层钳制分工**：那三层管“一次能取多少”；本条管“取过之后能不能复用”——上限是输入参数，缓存键是复用条件，两者必须同时正确。→ **提升层**：工具（缓存键设计）/ 工作流（重取判定）/ 可复用 Skill（抓取缓存验收单）。
+
+## r1209C · 外部记忆召回默认整段注入，溢出才走“首尾预览+文件指针”，但中段相关性最高的部分会看不见（来源：Hermes Agent 官方 Memory 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/memory`，2026-12-10 r1209C 实拉 366,504B；逐串命中 `External memory providers return their full prefetched context by default, up to a safety ceiling of 10× hooks.output_spill.max_chars` / `at least 100,000 characters` / `memory.prefetch_spill_enabled: true` / `replacing oversized recall with a head/tail preview and a file path` / `the relevance-ranked middle is no longer immediately visible to the model` / `Prefer your provider's own recall budget when available` / `Settings are captured at provider registration`）
+
+- **★召回结果默认整段给，只有超过安全上限才溢出**：外部记忆 provider 默认返回完整预取上下文，上限是 `10× hooks.output_spill.max_chars`（至少 100,000 字符）；超过才落盘。→ 判据：**先让 provider 自己裁，再让宿主兜底**——宿主的上限是防爆闸，不是首选裁剪器。
+- **★溢出用“首尾预览+文件路径”会丢掉中段，而中段常是相关性最高的部分**：`prefetch_spill_enabled: true` 把超长召回换成 head/tail preview + file path；省了回放上下文，但 `the relevance-ranked middle is no longer immediately visible to the model`。→ 判据：**按相关性排序的召回，截中间等于截掉答案**；要用溢出，先确认列表不是按分数排的，或让模型能按指针回读。
+- **★优先用 provider 自己的召回预算**：原文 `Prefer your provider's own recall budget when available`；并且这些设置 `captured at provider registration`，改完要重启 provider 才生效。→ 判据：**预算该在召回侧裁，不该在展示侧砍**；在入口按相关性取 top-k，比在出口按位置砍头尾更不容易丢关键证据。
+- **与 §r1208C 抓取缓存分键分工**：那条管“抓回来的网页能不能复用”；本条管**已召回的 memory 上下文怎么进窗口、溢出时砍哪一段**。→ **提升层**：工作流（召回预算与溢出策略）/ 工具（spill 阈值与指针）/ 可复用 Skill（召回溢出检查单）。

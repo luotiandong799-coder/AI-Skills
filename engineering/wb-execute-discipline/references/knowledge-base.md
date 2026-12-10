@@ -26987,3 +26987,12 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **正式运行**：才进入仪表盘执行记录与对外投递；试运行单独记为调试运行，不混入生产统计。
 - → 判据：**模拟绿 ≠ 试运行绿 ≠ 生产可用**；要验效果必须走试运行，要验副作用必须显式打开真实写；三档记录要能分开检索。
 - **提升层**：工作流（三档执行与副作用开关）/ 工具（试运行隔离区与调试标记）/ 可复用 Skill（上线前三档检查单）。
+
+## 四十四、非安全型钩子失败必须“开放”：写一行错日志、给宿主 allow，别把主流程卡死（r1209A）
+
+来源：GitHub `mksglu/context-mode`·`README.md`（SHA `eba4e62f1c1240156790558ffa814233b3066307`，50,105B），2026-12-10 r1209A 实拉；逐串命中 `A hook always ends with exit 0` / `gives the host's allow reply` / `writes one log line` / `~/.context-mode/hook-errors.log` / `HOOK_TIMEOUT_MS` (5,000 ms)
+
+- **★钩子自身异常时，默认给宿主 `allow` 而不是 `deny`**：`A hook always ends with exit 0`；出错时 `gives the host's allow reply`，并且只 `writes one log line` 到 `~/.context-mode/hook-errors.log`。→ 判据：**省 token、记录、观察类钩子失败要开放**——它们只是优化，挂掉不该让整轮对话停摆；错误写一行日志，既留证据又不刷屏。
+- **★超时要有硬上限**：spawned hook 受 `HOOK_TIMEOUT_MS`（5,000 ms）约束，到点即断，不无限等。→ 判据：**钩子是旁路，不能成为主路径的单点**；没有超时，一个卡住的脚本能把整次执行拖死。
+- **★“失败开放”不能泛化到安全拦截型钩子**：真正的权限/安全 guardrail 仍应失败关闭（fail-closed）——拦不住就不放行。→ 判据：**先给钩子分类，再决定失败方向**：优化类 fail-open、安全类 fail-closed；把两者混为一谈，等于给攻击者留了一条“弄挂钩子即放行”的路。
+- **与 §r962C/§r1050A 分工**：那两节管“事件串行、无重试无队列、热替换原子、在途用旧集”；本条管**钩子自身抛错/超时时对主流程的影响面**。→ **提升层**：工具（超时与日志）/ 工作流（执行不中断）/ 可复用 Skill（钩子失败方向检查单）。

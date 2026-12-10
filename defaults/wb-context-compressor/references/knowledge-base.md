@@ -12531,3 +12531,16 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★每份输入都要有一条“完成”记录，重跑时按“未变且已完成”跳过**：第二次拿同一批文件再学，只跳过上次确实学完且内容没变的；内容变了或上次没学完的，必须重新检查。→ 判据：**“启动过”不等于“学完了”**——只记批次开始时间，会把半截文件当已处理，越跑越漏；完成账要细到单文件，才能既省重复阅读又不漏增量。
 - **★中断恢复要能自己接着跑，不能要求人从头再点一遍**：可恢复的运行在进程重启后继续，未完成的文件留在待办里；不可恢复的失败要显式标失败，不能混进“已完成”。→ 判据：**恢复的粒度与完成账是同一个**——没有单文件状态，就只能整批重跑；有了它，重启后从第一个未完成项继续。
 - **和已有“增量摘要 delta”分工**：delta 管**对话历史压缩**只从上次边界往后推；本条管**外部资料入库**按文件记账、跳过未变项。两者都是增量，但一个按消息边界、一个按文件完成状态，不能互相替代。→ **提升层**：工作流（增量摄取）/ 工具（完成账与续跑）。
+
+## r1209A · 压缩后的状态块是“预算内的确定性贪心选择”，不是让模型再写一遍摘要（来源：GitHub `mksglu/context-mode`·`docs/architecture/adr/0009-compaction-and-memory.md`（SHA `0d707255c6f1887de8831b3fd31b8eccba3a3d84`），2026-12-10 r1209A 实拉；逐串命中 `whole items are selected, or an item becomes a pointer` / `Budget B = 2,048 UTF-8 bytes` / `w = open error 900 · prompt 500 · edit 400 · index 200` / `decay = 0.25 + 0.75 · 2^(−age/4)` / `ratio = score · 0.7^k / bytes` / `over 640 B is never cut` / `Same rows → same bytes` / `byte-identical across every request within a turn` / `resolved structurally, when the same command or input later succeeds`）
+
+- **★状态块是 journal rows 的确定性函数：不调 LLM、不跑正则、绝不截断文本，整项入选或整项变指针**：固定预算 **B = 2,048 UTF-8 bytes**；候选按 last request / open errors / changed files / earlier requests / indexed sources 分段，每段最多 85 个候选。→ 判据：**压缩要可复算**——同一批输入必须得到同一段字节，才能解释“为什么这条进了、那条没进”；让模型自由摘要，等于每次压缩都换一个版本，无法回归也无法缓存。
+- **★打分用整数权重 + 年龄半衰期 + 重复次数，选品按“分数×0.7^k/字节”**：`w = open error 900 · prompt 500 · edit 400 · index 200`；年龄衰减 `0.25 + 0.75 · 2^(−age/4)`（半衰期 4 轮）；重复次数加成 `1 + ⌊log2(repeat count)⌋`；按 `ratio = score · 0.7^k / bytes` 从高到低装，`k` 是同一来源已入选次数。单项超过 **640B** 不切半，直接变 `#<seq> (<bytes> B) ctx_resume(seq:<seq>)` 指针。→ 判据：**先保未修复错误与当前请求，再保改动与索引**；按“每字节买到的分”排序，才不会让一条长日志挤掉五条关键事实。
+- **★未修复错误要结构化消解，不要靠语义猜**：只有当“同一命令/同一输入后来成功”时，才把先前错误标为已消解（`resolved structurally, when the same command or input later succeeds`）；渲染不带时钟、不带用户角色、用裸工具名、按固定段序与 seq 序。→ 判据：**同一批 rows 必须字节相同，同一 turn 内每次请求注入的状态块也必须完全一致**，否则前缀缓存每轮失效。
+- **与 §r1200B-2 分工**：那条讲“三闸 + 索引 + 指针”（多大的输出怎么外置、怎么用 `ctx_resume` 取回）；本条讲**状态块怎么选、怎么打分、怎么保证字节稳定**。→ **提升层**：工作流（压缩产物可复算）/ 工具（预算与指针）/ 可复用 Skill（状态块选择算法）。
+
+## r1209B · 会话中途新增/删除技能不改系统提示：下一条消息只发一次“变更便条”，等下次压缩再并入（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`，2026-12-10 r1209B 实拉 692,518B；逐串命中 `The list of skills the agent picks from is part of the conversation's system prompt, which stays fixed so the provider's prompt cache keeps working` / `your next message to the agent carries a short note naming the new skills with their descriptions and the removed ones` / `The note is sent once per change` / `the system prompt itself picks up the change at the next compaction`）
+
+- **★技能清单留在系统提示里不动，才能保住前缀缓存**：可加载的技能列表属于系统提示，系统提示一改，整段前缀缓存就失效。中途安装/创建/删除技能时，不要立刻重写系统提示。→ 判据：**“新技能马上可见”与“前缀缓存不掉”要同时成立**，靠的不是刷新系统提示，而是旁路通知。
+- **★变更用“一次性便条”送到下一条用户消息**：下一条消息附带一条短注，点名新增技能及其描述、以及被移除的技能；`The note is sent once per change`，同一变更只发一次，不重复刷。系统提示本身等到**下一次压缩**时才吸收变更。→ 判据：**通知走消息、状态走压缩**——两者分开，既让模型当轮知道新能力，又不破坏缓存块。
+- **与 §r1208B 文件完成账分工**：那条管外部资料的增量摄取；本条管**技能目录这类系统级上下文在会话中途变化**时，怎么在不破坏缓存的前提下让模型知情。→ **提升层**：模型（变更可见性）/ 工作流（一次性便条 + 压缩时并入）/ 可复用 Skill（会话中技能变更检查单）。

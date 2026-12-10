@@ -1350,3 +1350,10 @@
 - 理由：模糊匹配会把相近但语义不同的分类（如 `active` 与 `actively`、`scaffolding` 与 `scaffold`）并成一个，之后按标签过滤/统计就会串类。
 - → 判据：**人名可以模糊归并，分类词不行**——实体消解和受控词表是两套身份规则；标签要独立命名空间、精确匹配、改值走版本而不是靠相似度吸收。
 - **提升层**：模型（标识 vs 提及的身份语义）/ 工作流（标签治理）/ 可复用 Skill（受控词表注册表）。
+
+## r1209B · 大资料来源做“知识库技能”：瘦 SKILL.md 带核心心智模型 + 索引，按章一文件下沉 references，重学折入旧技能不另起（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`，2026-12-10 r1209B 实拉 692,518B；逐串命中 `expansive knowledge-base skill` / `a lean SKILL.md carrying the source's core mental models plus an index` / `one distilled file per chapter or topic under references/` / `plus a glossary or cheatsheet when the source earns them` / `Reference files cost nothing until a question needs one` / `Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate` / `synthesizes structure` / `never reproduces passages of the source text`）
+
+- **★一本书/一叠论文不压成一个文件，而是做成“知识库技能”**：`SKILL.md` 保持瘦，只放源材料的核心心智模型 + 一份索引；`references/` 下按章或按主题**一章一文件**，必要时再加术语表/速查表。→ 判据：**索引常驻、正文按需**——参考文件在被问到之前不占上下文，查询成本跟答案大小走，不跟原书厚度走。
+- **★蒸馏要“炼结构”，不是抄段落**：产出应是框架、定义、决策规则、反模式这类可复用结构，`never reproduces passages of the source text`。→ 判据：**能用自己的话重建判断规则，才算学进去**；成段复刻只是把原书换了个存放位置。
+- **★同主题再学要折入旧技能，不建第二条**：`Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate`。→ 判据：**先按主题查现有技能，再决定新建还是扩充**；每次新资料都另起一页，最后必然出现一堆近重复。
+- **与“写入五问”分工**：五问管“写不写、写哪一层”；本条管**长资料来源怎么组织成技能包**——瘦索引 + 分章参考 + 折入去重。→ **提升层**：工作流（长资料摄取）/ 工具（references 按需加载）/ 可复用 Skill（知识库技能骨架）。

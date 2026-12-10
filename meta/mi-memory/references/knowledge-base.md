@@ -912,3 +912,16 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★别名是独立索引，增删别名不得重写正文**：页面正文是内容，别名只是检索入口；把别名当正文改，会把“换个叫法”变成“改了一次内容”，版本历史和事实都可能被污染。→ 判据：**改检索入口与改内容要分成两种操作**；别名重复先归一化，不产生第二条同义记录。
 - **★身份键在“同类型页面”内唯一，冲突时拒绝并点名已占用的那页**：身份键不是全局字符串，而是按页面类型分命名空间；新建/改键撞上同类型已有页面时，报错要带占用者，才能让人直接去合并或改名。→ 判据：**“键冲突”必须可定位**——只说“已存在”会让人反复试；点名占用页，才把冲突变成一次可执行的决策。
 - **与 §十 实体解析分工**：§十 管“两次抽取是不是同一实体、错合怎么修”；本条管**知识页存储层的三件套边界**——别名可编辑、正文不动、身份键按类型唯一。→ **提升层**：工具（页面身份模型）/ 工作流（别名维护）/ 可复用 Skill（知识页写入检查单）。
+
+## r1209A · 决策捕获只认两种结构信号：问题应答与选项回显，禁用标记词表（来源：GitHub `mksglu/context-mode`·`README.md`（SHA `eba4e62f1c1240156790558ffa814233b3066307`，50,105B），2026-12-10 r1209A 实拉；逐串命中 `Tool answer` / `PostToolUse` for `AskUserQuestion` with a JSON `tool_response.answers` / `Q: <question> → A: <label>` / `Option echo` / `Plain string compare, no regex` / `No marker-word list` / `a casual phrase frozen as a standing directive` / `#856` / `decision (user)`）
+
+- **★只写两种决策记录**：① **Tool answer**——`AskUserQuestion` 的 `PostToolUse` 返回 JSON `tool_response.answers` 时，写成 `Q: <question> → A: <label>`，多选用 ` | ` 连接；返回不是 JSON 就不写（fail-safe，宁缺勿错）。② **Option echo**——用户下一条 prompt 去空白、case-fold 后，逐字等于上一轮某个选项标签，或等于上一轮助手的编号/字母选项（行首 `1.` `2.` `A)` `B)`），写成 `A: <label>` 并附 `ref: #<seq>`。比较是 `Plain string compare, no regex`。→ 判据：**只有“用户明确点了某个选项”才算决策**。
+- **★不用标记词表**：不要用 `"decision:"`、`"let's go with"` 之类词表判定。理由有两条：词表只覆盖一种语言，换语言就漏；更严重的是会把随口一句冻结成常设指令（源文件点名 `#856` 的生产事故：`a casual phrase frozen as a standing directive`）。→ 判据：**错标一条决策的代价，远高于漏召回一句闲聊**；自由散文里像决策的话仍只当普通 prompt。
+- **保留标签与改名规则**：`decision` 是保留 source label；用户若已有同名索引页，写入时改名为 `decision (user)`，不覆盖系统决策流。→ **提升层**：模型（判定边界）/ 工具（结构化写入）/ 可复用 Skill（决策捕获检查单）。
+
+## r1209C · 记忆写入闸门只管“工具口”，不是文件锁；关掉一个 store 要把工具和提示一起摘掉（来源：Hermes Agent 官方 Memory 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/memory`，2026-12-10 r1209C 实拉 366,504B；逐串命中 `memory.write_approval: true` / `staged for review with /memory pending` / `The gate covers writes made through the memory tool` / `It is not a file-system lock` / `its tool whitelist denies those write tools` / `the memory tool is dropped from the schema and its guidance block is dropped from the system prompt` / `so the model is never told about a tool it cannot use` / `rejects USER.md writes`）
+
+- **★写入闸门要标清作用面：管工具，不管文件系统**：`memory.write_approval: true` 时，前台写入可就地弹确认；消息平台/脚本/后台自改进复核的写入 `staged for review with /memory pending`，再 `/memory approve <id>` 或 `/memory reject <id>`。但 `The gate covers writes made through the memory tool`，`It is not a file-system lock`——同一轮里 `write_file` / `patch` / 终端仍能直接改 `MEMORY.md`。→ 判据：**开了闸不等于封死**；要真封，得同时收掉通用写文件工具或加路径权限，不能只靠 memory 工具这一个口。
+- **★后台复核不能自己给自己放行**：后台自改进复核的工具白名单 `denies those write tools`，所以它的保存只能走闸门进待审队列。→ 判据：**自动写入越“自动”，越要让它无路可绕**；白名单是闸门成立的前提，否则后台进程一条 `write_file` 就把审批绕过去了。
+- **★关掉一个 store，要把工具与提示一并摘掉**：`memory_enabled` 与 `user_profile_enabled` 都关时，`the memory tool is dropped from the schema and its guidance block is dropped from the system prompt`，`so the model is never told about a tool it cannot use`；只关一半时，工具仍在但系统提示换成窄版，schema 只宣告剩下的 target，并 `rejects USER.md writes`。→ 判据：**能力不可用就别在提示里露脸**——只删执行、不删说明书，模型会反复调用一个注定失败的工具。
+- **与 §九 store 硬边界分工**：§九 管容量、版本、只读挂载；本条管**写入审批的作用面，以及禁用后 schema/提示的同步收缩**。→ **提升层**：工具（写入闸门与 schema 收缩）/ 工作流（待审-批准-拒绝）/ 可复用 Skill（记忆开关检查单）。
