@@ -1902,3 +1902,11 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - 判据：没有 `Does not own` 的专线会重复干活；Handoff 缺“精确下一步”只是转发问题不是交接；Tool posture 写不出最小面说明边界没定。
 - 顺序：先合同后并发/协调器；没有合同的协调器只是把混乱集中起来。
 - 提升层：工作流（多专线分工）/ 可复用 Skill（AGENTS.md 专线模板）。
+
+## r1210C · 多 agent 协调面：五表任务树、独立沙箱与双监控、难度重估（来源：Anthropic `claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/` 2026-11-09，2026-12-10 r1210C 本轮重拉 151,477B / 正文 19,308B；逐串命中 `The lead set up five tables in the database` / `Subtasks: A to-do list where any agent can add a task and the first helper to claim it owns it` / `ultimately reaching 2,418 tasks up to 10 levels deep` / `Each piece could assume the pieces beneath it, so hundreds of helpers could work in parallel before those pieces were proved` / `A single shared machine hit its limits at about 100 agents` / `With 1,000 separate sandboxes` / `The gateway tagged each request with the agent's identity outside the sandbox` / `Each SQL statement had a five-second time limit, and writes were refused above 256 MiB` / `An agent could push only to its own Git branch` / `monitors that viewed the agents' chain of thought (CoT) and interagent communication` / `In parallel, we run an action-based version of the same monitor` / `Only a block on the lead would have ended the run; a block on a helper removed just that helper` / `Agents tend to give up on hard problems and misjudge their difficulty` / `helper judged 47 of the 60 statements infeasible` / `Human encouragement at such moments` / `do not wait for me`）
+
+- **r1210C-1 五表任务树**：lead 前 10 分钟建 `Announce/Assign/Notes/Subtasks/Landed`；任何 agent 可加子任务，第一个认领者拥有；任务过大由执行者继续拆，树到 2,418 节点/10 层；父任务可先假设子任务成立，数百 helper 在子任务证明前并行。判据：协调靠共享账本状态，不靠固定专家角色与消息工具；重叠约 35%（r346C 的 claim 队列），独有 >60%。
+- **r1210C-2 扇出隔离四件套**：一 agent 一沙箱（单机约 100 个就 OOM/磁盘/CPU 崩，1000 独立沙箱才扩）；网关在沙箱外打身份防冒充；共享库无特权角色 + 每条 SQL 5 秒 + 单写 >256 MiB 拒绝；只 push 自己分支并开 MR，独立作业合入 main。判据：独立计算/外部断言身份/共享资源有界三者同时成立才可安全扇出。
+- **r1210C-3 双监控与拦截分级**：CoT+互通信监控抓协同型破坏（红队分解攻击全检出）；并行动作版监控只看动作、不被 agent 推理说服；离线监控回查跨 agent 动作；拦 helper 只移除该 helper，拦 lead 才全队停 + 人工复核。判据：分别监控“怎么想”与“做了什么”，拦截爆炸半径按角色预定义。
+- **r1210C-4 难度暂定与动态重排**：60 命题中 helper 初判 47 个本轮不可行，后来多数被证明；按实际吞吐先把人集中到可完成项，再调回硬任务；告诉空闲 helper“不要等我”；agent 想停时人类鼓励可阻止过早收工。判据：早期可行性投票不是最终范围，检查点看事实增量/完成速率。
+- **提升层**：工作流（共享账本/扇出资源账/拦截分级/动态重排）/ 工具（沙箱、网关身份、限额、双监控）/ 可复用 Skill（五表 schema、扇出检查单、监控面清单）。
