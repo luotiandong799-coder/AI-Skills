@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.191.0
+version: 1.192.0
 module: CI
 modules: CI
 ---
@@ -189,3 +189,12 @@ modules: CI
 - **★溢出用“首尾预览+文件路径”会丢掉中段，而中段常是相关性最高的部分**：`prefetch_spill_enabled: true` 把超长召回换成 head/tail preview + file path；省了回放上下文，但 `the relevance-ranked middle is no longer immediately visible to the model`。→ 判据：**按相关性排序的召回，截中间等于截掉答案**；要用溢出，先确认列表不是按分数排的，或让模型能按指针回读。
 - **★优先用 provider 自己的召回预算**：原文 `Prefer your provider's own recall budget when available`；并且这些设置 `captured at provider registration`，改完要重启 provider 才生效。→ 判据：**预算该在召回侧裁，不该在展示侧砍**；在入口按相关性取 top-k，比在出口按位置砍头尾更不容易丢关键证据。
 - **与 §r1208C 抓取缓存分键分工**：那条管“抓回来的网页能不能复用”；本条管**已召回的 memory 上下文怎么进窗口、溢出时砍哪一段**。→ **提升层**：工作流（召回预算与溢出策略）/ 工具（spill 阈值与指针）/ 可复用 Skill（召回溢出检查单）。
+
+## r1222A-1 · Agentic FinOps：按「成功任务」计价，不按 token 账单决定去留（来源：Dify《Beyond the Token Bill: Tracking Real AI Agent Costs and Value》`https://dify.ai/blog/beyond-the-token-bill-tracking-real-ai-agent-costs-and-value`，2026-12-10 r1222A 实拉；逐串命中 `Cost per successful task = Total cost of all attempts ÷ Number of successful tasks` / `including failed runs, retries, and required human review` / `Retry and failure cost rate` / `Quality-adjusted cost` / `verified business outcomes` / `same task cohort, time period, and cost scope`）
+
+- **★先定任务 cohort 与成功标准，再算钱**：同一任务范围、同一时间窗、同一成本口径；分母只数「达到事先约定业务标准」的任务（如已核准的财务分录、已解决的工单），不数技术跑完。还没把基础设施与人工成本并进来时，只能叫 **estimated model cost per successful task**，不能对外说全成本。→ 判据：**口径不一致的“降本”只是把成本挪到别的科目**。
+- **★成本分子要覆盖六类投入，不能只算 prompt/completion token**：模型调用（含路由、多步推理、fallback、LLM 评审）、知识与检索（解析/索引/向量存储/查询/Agentic RAG 多轮）、工具与付费 API、基础设施与运行时、重试与失败（超时、废弃 run、恢复路径）、评估与人工复核（审批、升级、员工返工）。→ 判据：**换低价模型若引发重试或人工改写，单任务总成本反而更高**。
+- **★六个指标各自绑定一个决策**：cost per run（平均消耗是否漂移）/ cost per successful task（产出是否经济）/ cost per business outcome（是否推动业务结果）/ cost per human intervention（还剩多少人工负担）/ retry and failure cost rate（可靠性是否在偷偷烧钱）/ quality-adjusted cost（同等质量下哪种配置更值）。→ 判据：**只报一个总账单，无法决定 scale / optimize / restrict / retire**。
+- **★三层证据分开，不从活动量推 ROI**：系统活动（runs/messages/tokens/tool calls/latency）→ 任务结果（检索准确、工具成功、输出可用、守住政策）→ 业务结果（周转更快、处理量更高、单次服务成本更低）。三层要能用业务标识（ticket ID / transaction ID）串起来。→ 判据：**高活跃可能是反复失败**；活动量不是价值。
+- **★按证据做四种组合动作**：稳定产出且单位成本可持续→scale；被重试/慢工具/超长上下文/过配模型拖累→optimize；标准任务经济但边缘案例不可靠→restrict scope；重复能力或维护费不划算→consolidate/retire。→ 判据：**每条结论都要能回到“哪个 workflow、哪个 owner、哪个版本、哪类请求”**。
+- **与既有 token 压缩条目的分工**：既有条目管“怎么少花 token、怎么压缩输出”；本条管**花出去的钱怎么归因、按什么单位衡量、用哪个指标做去留决策**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（成本归因与组合治理）/ 可复用 Skill（成功任务成本表与六指标检查单）。触发词：cost per successful task、Agentic FinOps、cost per run、cost per business outcome、cost per human intervention、retry and failure cost rate、quality-adjusted cost、task cohort、verified business outcome。

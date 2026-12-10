@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.480.0
+version: 1.481.0
 module: KI
 modules: KI
 ---
@@ -204,3 +204,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **上下文账**：技能装得多不等于上下文大，常驻只算每个技能的 name+description；一旦激活，全文进上下文，所以“正文短、引用按需”是硬约束，不是风格偏好。
 - **与既有条目的分工**：r1209B 管“技能是整包、搬包要重挂路径”，r1219A-3 管“常驻根文件只留不可编码判断”；本条管官方三段式加载边界与三目录职责，重叠约 35%，独有增量 >65%。
 - **提升层**：工具（技能目录与按需加载）/ 工作流（description 触发面→正文→脚本/引用）/ 可复用 Skill（渐进披露打包检查单）。触发词：progressive disclosure、Discovery/Activation/Execution、name and description only、full SKILL.md on match、scripts executed not read、references on demand、small context footprint。
+
+## r1222A-3 · 技能源同步：GitHub 是源、运行时是消费端，变更必须过「待接受」闸门（来源：n8n《Skill Sync in n8n》`https://blog.n8n.io/skill-sync-in-n8n/`，2026-12-07，2026-12-10 r1222A 实拉；逐串命中 `GitHub stays the source of truth` / `checks the source for changes every hour` / `waits as an update for you to review` / `Published agents keep the version they were published with until you publish them again` / `Passed, Warning or Blocked` / `cannot edit its content in n8n` / `Stop syncing`）
+
+- **★把“写技能”和“用技能”拆成两端，中间只做同步**：GitHub 保留 branch / PR / code review；运行时只负责把源里的技能发给 agent、Assistant、MCP client。同步器不成为第二编辑面。→ 判据：**两处都能改，就一定会漂移**；要改内容回源仓库改，再回来接受更新。
+- **★更新默认不即时生效：先变成“待接受”，当前版本继续服务**：源每小时检查一次；有变更只标 update available，展示 changed files，等人接受后才生成新版本。已发布 agent 继续用发布时钉住的版本，直到重新发布。→ 判据：**“源变了”与“生产变了”必须分开**；自动跟随 main 等于把未评审改动直接推给用户。
+- **★入口安全门分三档，Blocked 不可覆盖**：Passed 直接导入；Warning（如指向新域名、隐藏 Unicode 字符）必须由人读过再决定；Blocked 直接拒绝，没有 override。每个来源再绑定 scope（global / team project / personal project），同一来源的技能继承同一 scope。→ 判据：**警告要有人读，阻断不能点“仍要继续”**；只做二值通过/拒绝会逼人绕过。
+- **★同步来的技能在消费端只读，版本历史可 diff**：不能就地编辑；要改就 Open in GitHub。接受更新前看 changed files，接受后进 version history。`Stop syncing` 是单向门，断开后不能恢复。→ 判据：**消费端可写会让“源”失去权威**；停止同步要当不可逆操作确认。
+- **★来源边界要写清，脚本能力要单独声明**：支持整个 repo、文件夹或单个 `SKILL.md`，但必须指向 github.com 上的 branch；tag、commit、GitHub Enterprise Server 不支持。同步会保留全部文件，但运行时当前不执行技能里的脚本。→ 判据：**“文件同步成功”不等于“脚本能跑”**；不要把不可执行脚本当成已生效能力。
+- **与既有版本 pin / 供应链条目的分工**：既有条目管“钉版本、审来源、装前验货”；本条管**源到运行时的持续同步、待接受闸门、发布版本钉住、只读消费端**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（技能源同步与发布治理）/ 工具（source、scope、update gate）/ 可复用 Skill（技能同步验收单）。触发词：Skill Sync、source of truth、hourly check、update available、accept update、published version pin、Passed/Warning/Blocked、read-only synced skill、Stop syncing、scope inheritance。
