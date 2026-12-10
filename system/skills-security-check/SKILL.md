@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.301.0
+version: 1.302.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -108,3 +108,11 @@ modules: SI
 - **不能误伤同一消息里的普通内容**：带 reaction 的普通消息仍要正常投递；只拒“把该 reaction 当决议”，不拒消息本身。
 - **判据**：**审批通道与被审批方共用时，任何自发信号都要打来源标签**；没有 actor 身份的“同意”一律不算同意。
 - **提升层**：工具（审批 resolver）/ 可复用 Skill（审批信号来源检查）。
+
+## r1212B-1 · Agent 沙箱是“实时边界”不是“后悔药”：六项边界 + 失败即拒绝（全文见 references/knowledge-base.md）
+
+- **事后快照不等于执行时挡得住**：密钥外发、宿主文件被删都发生在命令执行那一刻，回滚再干净也没用。审“给 AI 用的命令执行器”，先看执行时越不越得过边界。
+- **逐条查六项**：① 统一命令入口并拿 stdout/stderr/退出码；② 文件 `read-only` 与 `workspace-write`（只写工作区+临时目录，敏感目录不可见）；③ 进程与资源（孙子进程、超时连根杀、主退子亡、CPU/内存上限）；④ 环境变量与密钥隔离（宿主密钥不进，只给 PATH 类基础变量）；⑤ 网络默认断或白名单代理注入鉴权头；⑥ 失败兜底且 **Fail-Closed**（不可用报 `SANDBOX_UNAVAILABLE`，绝不静默裸跑）。
+- **进程树别只 `child.kill()`**：`sleep 100 &` 会成孤儿被 init/launchd 收养。POSIX 用 `detached:true` 单独成组 → `process.kill(-pid,'SIGTERM')` → 500ms → `SIGKILL`，捕 `ESRCH`；Windows 用 Job Object 或 `taskkill /T /F`。
+- **判据**：六项缺一即不是沙箱；“失败自动降级裸跑”直接判不安全。
+- **提升层**：工具（进程组/Job Object/代理注入）/ 工作流（六项验收）/ 可复用 Skill（执行器安全清单）。触发词：实时边界、六项边界、read-only、workspace-write、SANDBOX_UNAVAILABLE、fail-closed、孤儿进程、负 PID、Job Object、taskkill /T、密钥隔离。

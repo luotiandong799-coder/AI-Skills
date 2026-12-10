@@ -3341,3 +3341,16 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **不能误伤普通内容**：带 reaction 的普通消息仍要正常投递；只拒“把该 reaction 当决议”，不拒消息本身。
 - **判据**：审批通道与被审批方共用时，任何自发信号都要打来源标签；没有 actor 身份的“同意”一律不算同意。
 - **提升层**：工具（审批 resolver）/ 可复用 Skill（审批信号来源检查）。触发词：审批信号来源、actor 校验、agent 自加 emoji、reaction 当决议、普通消息仍投递。
+## r1212B-1 · Agent 沙箱是“实时边界”不是“后悔药”：六项边界 + 失败即拒绝（来源：WaytoAGI 转载《从零设计一个 Agent Sandbox：沙箱到底能做到什么？》 https://waytoagi.feishu.cn/wiki/UhMrwEMDRiwatukL6X4cuylanwh 与同系列《怎么防止子进程“往外跑”？》 https://waytoagi.feishu.cn/wiki/EnNTw9PTciPBsWkuLSKcFBp3n7g，2026-12-10 r1212B 逐页实拉；逐串命中 `沙箱不是“后悔药”，而是“实时边界”` / `read-only` / `workspace-write` / `SANDBOX_UNAVAILABLE` / `孤儿进程` / `detached` / `process.kill(-pid, 'SIGTERM')` / `SIGKILL`）
+
+- **事后还原只解决“环境污染”，不解决“执行瞬间越界”**：AI 在跑命令的那一刻把 API Key 发出去、顺着挂载目录删宿主文件，事后快照再干净也没有意义。沙箱的验收点是**执行时越不过边界**，不是“跑完能回滚”。
+- **六项实时边界，逐项都要能回答“拿什么挡”**：
+  1. **命令入口**：拉起命令并实时拿 stdout/stderr/退出码；所有限制都挂在这个唯一入口上，不另开旁路。
+  2. **文件边界**：分清 `read-only` 与 `workspace-write`——只准写当前工作区与临时目录，工作区外一律拦截，`~/.ssh`、`.env` 等敏感目录直接不可见；不要只靠“路径前缀比较”。
+  3. **进程与资源**：不仅管子进程，还要管它派生的孙子进程；超时连根杀、主程序退出时子孙一起销毁、限制 CPU/内存。
+  4. **环境变量与密钥隔离**：宿主密钥/Token 不进沙箱，只给 `PATH` 这类基础变量；透传一个 `DEEPSEEK_API_KEY`，里面一句 `env` 就能全部打印。
+  5. **网络边界**：默认断网，或只经受控代理访问白名单域名；鉴权头由代理在转发时注入，沙箱内部始终拿不到真实密钥。
+  6. **失败兜底**：任务后可清理/还原；更硬的一条是 **Fail-Closed**——沙箱启动失败或系统不支持就报 `SANDBOX_UNAVAILABLE` 拒绝执行，**绝不静默退化成“无保护裸跑”**。
+- **进程树是最容易漏的那条缝**：只写“超时后 `child.kill()`”会只杀掉外层 `sh`；命令里的 `sleep 100 &` 会变成**孤儿进程**被 init/launchd 收养，继续吃 CPU。POSIX 的正确最小动作是：`detached: true` 让子进程单独成组 → 用 `process.kill(-pid, 'SIGTERM')` 按组发信号 → 给 500ms 宽限 → 再 `SIGKILL`；捕获 `ESRCH` 处理已退出竞争。Windows 上 `detached` 不生效，要用 **Job Object** 或 `taskkill /PID <pid> /T /F` 杀整棵树，杀完按父进程链核对没有残留。
+- **审计判据**：拿到一个“给 AI 用的命令执行器”，先让它逐条回答六项边界；任何一项答“没有/以后加”就不是沙箱。再问失败方向：**沙箱不可用是拒绝还是裸跑**；答“自动降级”直接判不安全。
+- **提升层**：工具（进程组/Job Object/代理注入）/ 工作流（六项边界验收）/ 可复用 Skill（Agent 命令执行器安全清单）。触发词：实时边界、六项边界、read-only、workspace-write、SANDBOX_UNAVAILABLE、fail-closed、孤儿进程、进程组、负 PID、Job Object、taskkill /T、密钥隔离、网络白名单代理。
