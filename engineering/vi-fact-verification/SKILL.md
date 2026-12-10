@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
 module: VI
 modules: VI,EI
-version: 1.45.0
+version: 1.46.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -474,11 +474,6 @@ version: 1.45.0
 - **六步 + 协变量三类**：算 PS→四种匹配（NNM 带/不带卡尺、Radius r<PS sd/4、Kernel 加权、分层/IPW）→**评平衡性必做**（Duke: matched sample 查 ASD、画 PS density 看 overlap）→算 ATT→敏感性分析→报丢弃样本。协变量只取 pre-treatment：混杂 S 与预后 P 纳入、工具变量 I 排除（bias amplifier/M-bias）；post-treatment 变量入模必致偏。
 - **判据**：相关性≠因果——PSM 消不掉未观测混杂，只报 ATT 不报平衡性与共同支撑区等于没证明可比；与 r893A 先问分层变量/r888A 缺失机制互补，各管观察数据调整的一段。
 
-## r907A · 信号检测论 d′ 与判据 c/β：命中率会被反应倾向污染，先拆辨别力再谈准确率（VI · 2026-12-08 实拉，PolyU AAE Virtual Lab 官方全文 + 超星《实验心理学》教材页，≥2 独立域一手，3 独点；全文见 `references/r907A_信号检测论dprime与判据.md`）
-- **四格是前置门**：H/M/FA/CR 四计数满足 P(H)+P(M)=1、P(FA)+P(CR)=1；只报 accuracy 把「宽松判 yes」与「真能分辨」混为一谈——调判据就能抬命中率而 d′ 不变。
-- **两个正交量**：d′=z(H)−z(F)（以标准差为单位的信号/噪音分布距离），c=−(z(H)+z(F))/2（负=宽松、正=严格），β=O(H)/O(F)=e^(d′·c)；一个 d′ 对应一条 ROC，判据只沿曲线滑动，AUC=Φ(d′/√2)。⇒ 验收须同时报 H/F 与 c/β，只报命中率不算验证。
-- **基础率与成本决定最优判据**：p 很低时即便 d′=2 多数告警仍是虚警；真告警率=pH/(pH+(1−p)F)，期望成本=p(1−H)k+(1−p)F，最优 β=((1−p)/p)/k。⇒ 风险不对称时调阈值，不靠「多报命中」。
-- **边界**：等方差高斯+单判据是教学模型，方差不等则 ROC 倾斜、d′ 随测量点变，疲劳/期望造成判据漂移会污染跨时段对比；β 有逻辑自验预言嫌疑时优先报 c/CL。与 r879A PR/AP、r905A PSM 分工：那两条管指标/混杂，本条管 yes/no 判定自身的反应倾向。
 
 ## r1219D · 元分析异质性：Q 只回答「有没有」，I² 才回答「有多强」，两者都要报区间（VI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219D_元分析异质性Q与I2.md`）
 - **★Cochran's Q 的三个限制**：`Q = Σ wi(θ̂i − θ̂)²`，H0 下近似 χ²(k−1)。PMC 逐字「the Q test alone does not suffice to describe the amount of heterogeneity because only P-values are produced to indicate a binary decision」；且「particularly unreliable in meta-analyses with a small number of studies (e.g. <10)」，研究数多时微小异质性也显著。→ 判据：Q 显著不等于「不能合并」，Q 不显著也不等于「没有异质性」；必须配 I² 与森林图、临床背景。
@@ -486,3 +481,9 @@ version: 1.45.0
 - **★模型选择不能只看 I²**：MetricGate——0–25% 固定效应多可、25–75% 随机效应+探调节变量、75–100% 亚组/回归且质疑合并意义；但要结合研究设计、剂量、结局、随访是否一致。解螺旋逐字「I²低也可能是样本太少统计上看不出来」「阈值不是机械判卷线，是风险提示」。→ 报四件：k 与研究样本量、Q 的 p、I² 及 CI、τ² 与模型选择理由。与 §GRADE/§Egger 漏斗图分工：那些管证据等级与发表偏倚，本条管「结果之间能不能合」。
 - 来源：PMC11759644《Comparisons of various estimates of the I² statistic》全文（Q 分布/I² 定义/Cochrane 区间/95%CI 建议/四缺陷）；MetricGate 繁中《統合分析中的異質性》《為何不同研究之間的效果量會不一致》（Q/I²/τ² 公式与阈值表、赢者诅咒）；国家学术搜索维生素D-高血压荟萃实例（I²=29% 取固定效应）；解螺旋《卡方检验与 I²如何有效衡量Meta分析异质性》。均 2026-12-10 逐字。
 
+## r907A · 信号检测论 d′ 与判据 c/β（全文下沉 `references/r1220A_down_sdt.md`，摘要：H/M/FA/CR 四格是前置门、d′=z(H)−z(F) 与 c/β 正交、基础率与成本定最优判据；内容零丢失）
+
+## r1220A · McDonald's ω 内部一致性信度：α 有 τ-等价隐含前提，载荷不等就报 ω（VI · 2026-12-10 实拉，ChatSRS 中文全文 + MetricGate 官方 + ERIC EJ1417464 + Cogn-IQ，≥2 独立域一手，3 独点；全文见 `references/r1220A_McDonald_omega信度.md`）
+- **★α 的前提与 ω 的公式**：Cronbach α 隐含 τ-等价——每题对潜在构念载荷相等（误差方差可不同；连误差也相等是更严的平行测量）。载荷不等（congeneric）时 α 是**有偏低估**，差异越大低估越重。ω=(Σλ_i)²/[(Σλ_i)²+Σθ_i]，θ_i=1−λ_i²；载荷全相等时分子分母退化成 α 公式，故 **α 是 ω 的 congeneric 特例下界、ω≥α**，Δ 反映 τ-等价被违背程度。MetricGate：至少 3 题才能识别因子。→ 判据：先查载荷齐不齐，再决定报谁。
+- **★ω 有两版本，报哪个取决于是否用总分**：ω_total 含因子间相关、估总分信度（单因子或多因子总分）；ω_hierarchical 只取一般因子 g 载荷、剔除组因子，回答「总分有多少比例来自单一公共因子」。单维量表报 ω_t（=ω）；多维量表用总分**必须报 ω_h**，否则把子维度贡献误当单一构念；只用子量表得分则逐维度算 ω_t。
+- **★选用判据与报告四件**：CFA 载荷相差 >.15 → ω；Δ<.03 实质等价、.03≤Δ<.08 注明差值原因、Δ≥.08 优先报 ω（引 McNeish 2018 / Hayes & Coutts 2020）。阈值 0.70/0.80/0.90。报题项数+样本量+系数两位小数+CI；算了两者就都报，不 cherry-pick。→ 边界：小样本 N<200 且题项少时 α 反而更准（Edwards 2021）、omega 估计有偏；ω 需先确认基本单维，多维/分类偏态要换 hierarchical/polychoric 变体。ω>α 不是「更宽松」，是修正低估；两者都不证明单维或效度。与 §IRR（kappa/ICC/alpha）、§Bland-Altman 分工：那些管评分者一致/测量一致，本条管量表内部一致性系数的假设选择。

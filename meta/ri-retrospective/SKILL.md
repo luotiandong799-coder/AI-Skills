@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·归因非定论·原始trace留全·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try是实验须回看·Problem写成本·只定一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））
 module: RI
 modules: RI,EI
-version: 2.38.0
+version: 2.39.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -478,11 +478,6 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **NASA STEP**：多线性时序事件矩阵，事件用严格「actor+action」格式；缺口用逻辑树（Back STEP/FTA）系统假设；质量控制=poison word lists + event pairing + 每个 event/link 的必要充分逻辑检验，工作表通常改 3-5 次才定稿；产出 nonjudgmental descriptive product。
 - **判据**：HSE「start with a factual timeline；sequence alone does not prove causation」——事件发生时间与报告时间分开、冲突显示不确定、不可用叙事抹平缺口；事件≠条件≠causal factor（后者不自动是根因）；图上显示「当时知道什么」防后见之明；与 r767C AAR/r819B 鱼骨分工：ECFC/STEP 是二者底座，管时序+因果链可视化。
 
-## r907B · 因果回路图与系统基模：反复复发的不是同一个人犯错，而是同一个反馈结构（RI · 2026-12-08 实拉，Bohrium 玻尔百科系统动力学原型 + 百度百科因果回路图，≥2 独立域一手，3 独点；全文见 `references/r907B_因果回路与系统基模.md`）
-- **先画结构再定根因**：CLD 由变量（节点）+因果链接（+同向/−反向）构成；顺序=定系统边界→建因果链→判反馈环→读参考行为模式。负链接偶数=增强环（指数增长/崩溃），奇数=平衡环（趋稳）；平衡环带延迟（链上短线）即振荡。
-- **三类基模给可判的问题**：增长极限=增强增长被有限承载力的平衡环卡住，问瓶颈存量；饮鸩止渴 Fixes that Fail=症状解经延迟副作用**直接加剧原症状**；舍本逐末 Shifting the Burden=依赖症状解**侵蚀根本解能力**。两者结构不同，报告须写明是哪一种，禁笼统写「治标不治本」。
-- **延迟是政策阻力来源**：x′(t)=−k x(t−τ) 无延迟收敛，延迟达临界即振荡；把「干预→见效」时间差单列，过早判失败与过度加码都是忽略延迟。
-- **边界**：CLD 是定性结构图（为存量-流量模型提供框架），不产频率与因果强度，量化须接 FTA/ETA 或仿真；与 r888B STPA（事前交互危害）、r759C FRAM（绩效耦合）、r905B STEP（时序事实线）分工：本条解释「修了又复发」的结构。
 
 ## r1219E · 个人构念储备格栅：复盘「我凭哪几把尺子把方案分成好坏」（RI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219E_个人构念与储备格栅.md`）
 - **★三步法：元素→三元组引构念→打分成网格**：Kelly 1955 个人建构心理学——人以自己的两极构念（conservative–radical、premium–generic）解释与预期事件。CLP/Winter 逐字：先引出元素（角色头衔「我欣赏的人/我不喜欢的人/我的伙伴」或「现在的我/我想成为的我」），再对元素三元组问「哪两个相似、与第三个有何不同」得出构念两极，最后所有元素在所有构念上按 1–7 打分或排序成网格。→ 判据：构念是被访者自己的话，不是研究者预设量表——复盘时先挖尺子，别先套框架。
@@ -490,3 +485,10 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **★元素选择塑造结果、构念随时间变**：CURTH+ROTH 逐字「The choice of elements shapes the results and should be carefully justified」「Constructs can change over time」；MBA 智库补稳定性论点——稳定与不稳定都在被测对象里，不在测量本身。→ 报四件：元素集与选取理由、引出的构念两极、1–7 打分矩阵、聚类/两难结论与「何时重测」。与 §鱼骨图/§5 Whys 分工：那些找事件根因，本条找「评价者自己的隐含分类体系」。
 - 来源：commonlanguagepsychotherapy.org《REPERTORY GRID TECHNIQUE》David Winter 全文（定义/元素/triad/1–7/分析/Kelly1955 与 Fransella2004 著录）；MBA 智库百科《贮备格栅法》简繁双页；science-education-research.com《The repertory grid technique》（construct repertory test / Kelly triads / 聚类树）；CURTH+ROTH《Repertory Grid (RepGrid)》德英词条（laddering/元素选择/样本量）。均 2026-12-10 逐字。
 
+## r907B · 因果回路图与系统基模（全文下沉 `references/r1220B_down_cld.md`，摘要：CLD 先画结构再定根因、R/B 环负链接奇偶、饮鸩止渴 vs 舍本逐末、延迟致振荡；内容零丢失）
+
+## r1220B · 帆船复盘 Sailboat Retro：视觉隐喻把「拖累/风险/目标」摆到同一张图上（RI · 2026-12-10 实拉，RetroFlow 官方全文 + BoardSnap 词条全文 + Creately + Parabol，≥2 独立域一手，3 独点；全文见 `references/r1220B_帆船复盘Sailboat.md`）
+- **★四区隐喻 + 先定岛**：
+- Wind 推进力 / Anchor 当前拖累 / Rocks 前方风险 / Island 目的地目标，Sun（可选）近况正向；Speedboat 只有 engine+anchor，Sailboat 多了 rocks 与 island。它把抽象列名换成可视叙事，且 island+rocks 天然把讨论拉出当前 sprint。→ 硬判据：**先达成 island 共识再贴任何便签**——CoolRetrospectives 逐字「without an agreed destination, wind and anchors are just vibes with no direction to be judged against」。
+- **★六步时间盒（45–60min）**：Set stage 5min（定岛）→Silent brainstorm 10min（一便签一想法）→Share&discuss 20min（顺序 Island→Wind→Anchor→Rocks，追「这个 anchor 会不会撞上那个 rock」的关联）→Dot voting 5min→Action 10min（Anchor 怎么砍/Rock 怎么绕/Wind 怎么维持，各带 owner+date）→Close 5min。→ 判据：讨论聚焦 anchors 与 rocks，因二者产出最清晰行动项；**每条 rock 必须有 watcher**（「a rock that never gets discussed is a risk nobody owns」），否则只是好看的图。
+- **★分工与边界**：<30min→Start Stop Continue；纯情绪→Mad Sad Glad；行动导向→DAKI/Starfish；首次复盘→更简单格式；3–12 人，大组分组各画船。与 §KPT/§SSC（诊断与快定）、§AAR（每次行动 15min 薄门）、§个人构念格栅（挖评价尺子）分工：帆船复盘管「可视化 + 目标对齐 + 前瞻风险 + 落 owner/date」。→ 边界：无 dot voting 收敛、无 action owner/date、无 rock watcher 时，视觉化反而掩盖「没做出决定」。
