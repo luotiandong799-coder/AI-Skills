@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.210.0
+version: 1.211.0
 module: VI
 modules: VI
 ---
@@ -99,6 +99,15 @@ modules: VI
 - **三态结论**：一致 / 不一致 / 判不准；证据不足不许硬给名字。
 - **新模型看新颖度**：库内 0.01–0.03、新模型 0.16/0.24，阈值 0.10；但小版本静默更新看“得分差/标志短语出现率的时间变化点”，6–8 份样本九成以上检出，单看新颖度约三成。
 - **提升层**：模型（版本识别）/ 工作流（探针建库→检测→三态归因）/ 可复用 Skill（指纹协议）。触发词：模型指纹、主动探针、十道题、四份样本、[[1]]、按词平均对数似然、词对频率、softmax、判不准、新颖度 0.10、静默小版本、变化点。
+
+## r1217B-1 · 性能数字先过“可比性”再谈快慢：两侧同生产配置、微基准要报端到端占比、说不清 limiter 就判 inconclusive（来源：GitHub `backnotprop/pstack`·`skills/benchmark-checklist/SKILL.md`（SHA `88546fa684c003625a13d61b975ced97b8fcb90e`）+ `skills/principle-explain-the-number/SKILL.md`（SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`），2026-12-10 r1217B 本轮实拉；逐串命中 `Run every side the way production runs it` / `If one side runs on defaults, you compared configurations, not implementations` / `A limiter that is a setting ... means that side is untuned` / `If you cannot tune it, do not pick a winner from that run` / `narrowing the claim to the code as it ships today does not fix this, because they adopt the option, not today's settings` / `measure the end-to-end path a user waits on` / `A helper that takes 1% of a request can make the request at most 1% faster` / `Call the verdict inconclusive when you claim a difference but cannot name the limiter, when a side ran untuned, or when you could not check questions 4 and 7` / `Keep a PR body to one primary number`）
+
+- **★“两侧同生产配置”是可比性的前置条件，不是细枝末节**：每一侧都要按生产环境跑——release 构建、生产 flag 与环境、批处理与事务设置、连接池、缓存冷热、同版本同数据；**只有一侧跑默认值，比较的是配置而不是实现**。→ 判据：**若 limiter 本身是一个设置（逐行提交、debug 构建、缺索引），那一侧就是未调优**；先调优再复测，调不了就不许从这次跑里选赢家。**把结论缩窄成“按今天上线配置”也救不了**——用户采用的是那个选项，不是今天的设置。
+- **★微基准必须报“占端到端多少”**：任何局部提速都要在旁边测用户真正等待的端到端路径（真实数据规模与并发），并给出微结果占整体的比例。→ 判据：**一个只占请求 1% 的 helper，无论它快多少倍，整个请求最多快 1%**；不报占比的“提速 N 倍”没有决策价值。
+- **★三种情况必须判 `inconclusive` 并点名缺口**：声称有差异但说不清 limiter；任一侧未调优；无法核对“有没有报错/工作是否真在计时区内发生”。→ 判据：**“说不清为什么快”就不是可信的差异**——limiter 要来自运行期 profile 或计数器，读代码猜的不算；缺口要写出来，不许用模糊的“大致更好”糊过去。
+- **★PR 正文只放一个主数字，跑次/范围/limiter 放链接产物**：主结论先写 faster / slower / no measurable difference / inconclusive，再给单位、跑次、范围与 limiter。→ 判据：**正文堆五个数字等于没有结论**；把支撑证据放 notes 或 artifact，评审者才能复核而不被淹没。
+- **与 r1101B 的分工**：r1101B 已覆盖“先写主张、物理上界、5 轮交替、计时区内工作真发生”；本条补**生产配置对齐、端到端占比、limiter 缺失即 inconclusive、单主数字**，重叠约 45%，独有增量 >55%。
+- **提升层**：工作流（性能声明的可比性门）/ 可复用 Skill（性能报告模板）。触发词：was it tuned、production parity、compared configurations、untuned side、cannot tune no winner、end-to-end share、1% helper、inconclusive、cannot name the limiter、one primary number。
 
 ## 触发词与适用场景（全量）
 

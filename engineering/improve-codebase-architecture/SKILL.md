@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.7.0
+version: 1.8.0
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -75,6 +75,21 @@ modules: EI,TI
 - 不在此阶段直接写实现代码；先对齐再交 `wb-spec-driven` 的计划-实现-验证循环落地。
 
 ---
+
+## r1217B-2 · 校验只在边界收口：边界外解析成领域类型，边界内信任类型；传输/框架类型不得出现在公共接口（来源：GitHub `backnotprop/pstack`·`skills/principle-boundary-discipline/SKILL.md`（SHA `95b2209ce7d15ddbca7c2bf6ef3626ffdc8d595e`），2026-12-10 r1217B 本轮实拉；逐串命中 `Concentrate guards at system boundaries` / `Inside, trust the types: no re-validation and no redundant nil checks` / `Parse raw data into domain types at the boundary` / `keep transport and framework types out of the public surface` / `Business logic lives in pure functions with no framework dependencies` / `The shell that calls them is thin` / `Is this data crossing a boundary right now? If not, the validation is redundant` / `Can this be a pure function the shell just calls? If yes, extract it`）
+
+- **★校验密度应按“跨不跨边界”分布，而不是处处都校验**：CLI 参数、配置文件、外部 API、网络这些**系统边界**才做验证、类型收窄与错误处理；一旦进入内部，就**信任类型**——重复校验与冗余 nil 检查是噪声，会掩盖真正的契约缺口。→ 判据：**问“这份数据此刻正在跨边界吗？”** 答否则这次校验是多余的；答是才加守卫。
+- **★边界处把 raw 解析成领域类型，并把传输/框架类型挡在公共接口之外**：边界内传的是 `Order` 这类领域对象，不是 HTTP request、ORM row、框架 DTO；公共接口一旦泄漏 transport type，调用方就被绑死在某个框架上。→ 判据：**看公共签名里有没有 `Request` / `Response` / `Row` / 框架句柄**——有就是边界没收干净。
+- **★业务逻辑放进无框架依赖的纯函数，外壳保持薄**：纯函数承担规则与计算，shell 只做“取参→调用→回写”。→ 判据：**如果一段逻辑能写成 shell 直接调用的纯函数，就把它抽出来**；抽不出的部分才是真正需要框架的接线。
+- **提升层**：可复用 Skill（边界校验与接口洁净度）/ 工作流（实现前先划边界再写逻辑）。触发词：boundary discipline、validate at boundary、trust internal types、no re-validation、redundant nil check、parse into domain types、transport types out、pure functions、thin shell、is this crossing a boundary。
+
+## r1217B-3 · 先定数据形状再写逻辑：核心类型早定、按主路径选结构、共享状态先问“另一个 actor 改它会怎样”（来源：同上 `skills/principle-foundational-thinking/SKILL.md`（SHA `4571b23e34a5037d44c152d966e37650450c9724`），2026-12-10 r1217B 本轮实拉；逐串命中 `Get the data shape right before writing logic` / `Define core types early, trace every access pattern` / `choose structures that match the dominant paths` / `DRY the structure, not every line` / `Before sharing state between actors, ask what happens if another actor modifies it concurrently` / `If the answer is not "nothing", isolate` / `Scaffold first` / `after removing dead code` / `Keep commits small and single-purpose`）
+
+- **★数据形状是逻辑的地基，核心类型要早定**：动手写逻辑前先定义核心类型、把**每一种访问模式**走一遍，再选与**主路径**匹配的数据结构；结构选对了，后面的代码会“变得显然”。→ 判据：**先在纸上跑三条最常用访问路径**（读多/写多/遍历），选不匹配就会在实现里用补丁还债。
+- **★DRY 的是结构，不是每一行**：去重应发生在数据形状与结构层；为消灭几行相似代码而抽抽象，往往把两个本就不同的生命周期硬绑在一起。→ 判据：**两个东西只是“长得像”而不是“变化原因相同”，就不要合并**。
+- **★共享状态前先做并发反问**：把状态交给多个 actor 前，问“另一个 actor 并发改它时会发生什么”；**答案不是“什么也不会发生”就隔离**（各自持有/显式 handoff/不可变快照），不要靠事后加锁补救。→ 判据：**“最后写入者赢”就是没隔离**；能隔离就不要共享。
+- **★脚手架先行，但先删死代码**：对后续每个阶段都有用的东西（CI、测试、共享类型）先落地；清掉死代码再铺脚手架，提交保持小而单一目的。→ 判据：**脚手架阶段混入功能改动**，后面就分不清失败是地基还是功能引起的。
+- **提升层**：工作流（实现前的数据建模与并发反问）/ 可复用 Skill（结构去重与脚手架顺序）。触发词：data shape before logic、core types early、trace access patterns、dominant paths、DRY the structure、concurrent modification、isolate、scaffold first、remove dead code、small single-purpose commits。
 
 > 出处：改编自 [mattpocock/skills](https://github.com/mattpocock/skills)（MIT），已适配 WorkBuddy，去除 Claude 专有字段（disable-model-invocation 等）。
 ## 接口与深度的判定定义：深度是杠杆不是行数比，缝要等第二个 adapter 才切（来源：GitHub `mattpocock/skills`·`docs/engineering/codebase-design.md` 12,196B，2026-11-08 实拉 API 原文 · r692C）

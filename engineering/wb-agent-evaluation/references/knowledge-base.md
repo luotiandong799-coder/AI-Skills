@@ -2064,3 +2064,11 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **覆盖矩阵**：API 覆盖合法/缺必填/类型错/鉴权无效/边界值；E2E 覆盖表单校验/导航/错误提示/流程中断/多步事务。判据：每条主流程配至少一条失败或边界路径。
 - **与既有条目的分工**：已有条目管 schema 与语义分离、技术完成≠任务成功；本条补五段流水线、双校验、四字段、变更驱动优先级、覆盖矩阵。重叠约 45%，独有增量 >55%。
 - **提升层**：工作流 / 可复用 Skill / 工具。触发词：test case generation、test_name precondition steps expected_result、JSON schema validation、requirements-based validation、ambiguous acceptance criteria、executable scripts、changed components、regression prioritization、boundary values、multi-step transactions。
+## r1217B-1 性能数字先过"可比性"：生产配置对齐 · 端到端占比 · limiter 缺失即 inconclusive · 单主数字（来源：GitHub `backnotprop/pstack`·`skills/benchmark-checklist/SKILL.md` SHA `88546fa684c003625a13d61b975ced97b8fcb90e` + `principle-explain-the-number/SKILL.md` SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`，2026-12-10 r1217B 本轮实拉；逐串命中 `Run every side the way production runs it` / `If one side runs on defaults, you compared configurations, not implementations` / `A limiter that is a setting ... means that side is untuned` / `If you cannot tune it, do not pick a winner from that run` / `narrowing the claim ... they adopt the option, not today's settings` / `A helper that takes 1% of a request can make the request at most 1% faster` / `Call the verdict inconclusive when you claim a difference but cannot name the limiter` / `Keep a PR body to one primary number`）
+
+- **★两侧同生产配置**：release 构建、生产 flag/env、批处理与事务、连接池、缓存冷热、同版本同数据；一侧跑默认值＝比较配置不是实现。limiter 是设置（逐行提交/debug 构建/缺索引）说明该侧未调优；调不了不许选赢家；缩窄成"按今天上线配置"也不成立，因为用户采用选项本身。
+- **★微基准报端到端占比**：局部 helper 占请求 1%，无论快多少，整请求最多快 1%；不报占比的倍数无决策价值。
+- **★三种 inconclusive**：说不清 limiter（须来自运行期 profile/计数器，读代码猜不算）、任一侧未调优、无法核对报错/计时区内工作真发生；缺口必须点名。
+- **★PR 正文一个主数字**：先 verdict（faster/slower/no measurable difference/inconclusive），再单位/跑次/范围/limiter；跑次与证据放链接 notes/artifact。
+- **与 r1101B 分工**：r1101B 管主张、物理上界、5 轮交替、工作真发生；本条补生产配置对齐、端到端占比、limiter 缺失即 inconclusive、单主数字，重叠约 45%，独有增量 >55%。
+- **提升层**：工作流 / 可复用 Skill。触发词：was it tuned、production parity、compared configurations、untuned side、end-to-end share、1% helper、inconclusive、one primary number。
