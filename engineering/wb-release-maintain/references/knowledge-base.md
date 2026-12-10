@@ -3766,3 +3766,25 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **报告可给 agent 做重复搬运，行为要人工复验**：报告能被 MCP 客户端读取并批量迁移；机器做“改配置、搬节点”，升级后行为等价仍要人跑关键路径。自动化只覆盖“改”，验收必须覆盖“跑”。
 - **与既有迁移条目分工**：已有条目管破坏性变更三件套、数据库单向迁移、静默忽略与报告自查；本条补影响级别排序、按运行量排优先级、won't fix 终态、跨版本路径与预发顺序，重叠约 35%，独有增量 >65%。
 - **提升层**：工作流/工具/可复用 Skill。触发词：Migration Report、Upgrade blocked、Capability removed、most runs first、won't fix、no direct path、one way、staging first。
+
+## r1215C-1 · 无导入器的平台迁移：资产表→关键度排序→同输入双跑→切触发后暂停不删
+
+- **来源**：Activepieces《How to Migrate From Gumloop to Activepieces by Hand》2026-12-10，180,193B / 19,394 字，2026-12-10 r1215C 本轮实拉；逐串命中 `Rebuild each Gumloop workflow by hand` / `there is no automated import` / `Inventory every workflow: its trigger, its steps, the apps it touches, who depends on its output, and how often it runs` / `Document each one well enough that someone else could rebuild it without opening Gumloop` / `Rebuild the smallest workflow first` / `Rank by criticality first, then by app count. The simplest valuable workflow goes first` / `run both side by side on the same inputs and compare outputs until they match` / `Switch the trigger to the new workflow, then pause the Gumloop one rather than deleting it` / `A rebuild has a real price in hours and risk, and a migration with no clear gain only spends both`。
+- **按重建排期，不按导入排期**：两边都没有 export-to-import 时，每个流程都是一次手写重建；计划里不能出现“导入完成”，只能有“某流程重建并验收完成”。
+- **工作流资产表九列**：流程名 / 触发方式 / 涉及应用 / AI 步骤 / 凭据 / owner / 月运行量 / 关键度 / 重建顺序；写到“别人不打开旧平台也能重建”的程度。
+- **第一个按关键度选，不按复杂度选**：先做“应用少、凭据少、风险低，但坏了团队会立刻注意到”的最小有价值流程；同关键度再按应用数从少到多，不要拿无人关心的玩具流程练手。
+- **双跑是唯一验收证据**：新旧吃同一批真实输入、逐字段比到一致；切流顺序固定“先切触发源 → 再暂停旧系统”，旧系统暂停而非删除，保留回退位。
+- **先问不迁会怎样**：流程正常、团队熟悉、成本/托管/控制无推力时不迁；没有明确收益的迁移只花掉小时数与风险。
+- **与既有条目分工**：Strangler 条目管代码模块叶→中→根，数据库条目管 expand-contract；本条补自动化平台无导入器的资产表、关键度排序、双跑验收、切触发后暂停不删、无收益不迁，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流 / 可复用 Skill。触发词：no importer、rebuild not import、workflow inventory sheet、criticality first、smallest valuable、side by side、switch the trigger、pause not delete、no clear gain。
+
+## r1215C-3 · 迁移前盘“画布外依赖”：连接不随平台走、专用账号、旧 key 视为暴露、调用方最后改指
+
+- **来源**：同上，2026-12-10 r1215C 本轮实拉；逐串命中 `Find credentials and webhooks that live outside the workflows` / `workflows hide dependencies in places the canvas doesn't show` / `every app the workflow touches needs a fresh connection created from scratch` / `an account dedicated to automation where you can, not a personal login that disappears when someone leaves` / `treat it as exposed once the migration ends` / `Revoke the old keys only after the side-by-side stage confirms the new flow is carrying the load` / `Only after the later side-by-side stage should you repoint real senders`。
+- **画布只显示节点，不显示依赖**：迁移前单独盘三样——账号已保存连接、节点里粘贴的 API key、画布外调用旧 webhook URL 的系统；依赖清单必须含“谁在调这个 URL”。
+- **连接从零新建**：每个应用都要重新授权；用自动化专用账号，不用个人登录（个人登录会随人离职失效，把流程变孤儿）。
+- **旧 key 按已暴露处理**：它长期住在一个你正在离开的系统；吊销在双跑确认新流程承载负载之后，不是迁移一开始就删。
+- **真实调用方最后改指**：试点只用手工构造的真实历史 payload 打新 webhook，旧发送方不动；双跑通过前旧流程仍是 source of truth。
+- **切流后四类故障按因修**：sender 408→先立即应答再异步处理；payload 过大→传链接或拆请求；运行超时→拆小流程、裁慢步骤；认证/连接不存在→重连账号并用真实数据重跑。先修应答模式，避免 sender 重试造成重复运行。
+- **与既有 webhook 条目分工**：已有条目管签名、幂等键、200 只代表准入；本条补迁移域外依赖盘点、专用账号、旧 key 暴露与吊销时机、调用方改指顺序、切流四症状，重叠约 30%，独有增量 >70%。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：credentials outside workflows、saved connections、dedicated automation account、treat as exposed、revoke after side-by-side、repoint senders、inbound webhook callers、408、payload too large、connection not found。

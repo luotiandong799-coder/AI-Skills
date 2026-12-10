@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.188.0
+version: 1.189.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -127,6 +127,26 @@ modules: EI
 - **报告可交给 agent 做重复搬运，但行为要人工复验**：报告能被 MCP 客户端读取并批量迁移；机器适合做“改配置、搬节点”的重复部分，升级后行为是否等价仍要人跑关键路径。→ 判据：**自动化只覆盖“改”，验收必须覆盖“跑”**。
 - **与既有迁移条目的分工**：已有条目管破坏性变更三件套、数据库单向迁移、静默忽略与迁移报告自查入口；本条补**影响级别排序、按运行量排优先级、won't fix 终态、跨版本路径与预发顺序**，重叠约 35%，独有增量 >65%。
 - **提升层**：工作流（升级排序与预发门禁）/ 工具（Migration Report 与批量状态）/ 可复用 Skill（升级排期检查单）。触发词：Migration Report、Upgrade blocked、Capability removed、most runs first、won't fix、no direct path、one way、staging first。
+
+## r1215C-1 · 无导入器的平台迁移：先盘点成资产表→按“关键度”而非复杂度选第一个→同输入双跑→先切触发再暂停旧系统（来源：Activepieces《How to Migrate From Gumloop to Activepieces by Hand》2026-12-10，180,193B / 19,394 字，2026-12-10 r1215C 本轮实拉；逐串命中 `Rebuild each Gumloop workflow by hand` / `there is no automated import` / `Inventory every workflow: its trigger, its steps, the apps it touches, who depends on its output, and how often it runs` / `Document each one well enough that someone else could rebuild it without opening Gumloop` / `Rebuild the smallest workflow first` / `Rank by criticality first, then by app count. The simplest valuable workflow goes first` / `run both side by side on the same inputs and compare outputs until they match` / `Switch the trigger to the new workflow, then pause the Gumloop one rather than deleting it` / `A rebuild has a real price in hours and risk, and a migration with no clear gain only spends both`）
+
+- **没有导入器就按“重建”排期，不按“导入”排期**：源与目标都没有 export-to-import 路径时，每个流程都是一次手写重建；这反而给了你一次“哪些流程值得活下来”的筛选机会。→ 判据：**计划里不能出现“导入完成”这种里程碑**，只能有“某流程重建并验收完成”。
+- **先盘成一张工作流资产表**：每行至少 **流程名 / 触发方式 / 涉及应用 / AI 步骤 / 凭据 / owner / 月运行量 / 关键度 / 重建顺序**。文档要写到“别人不打开旧平台也能重建”的程度；这张表是旧平台关掉后唯一的地图。
+- **第一个重建对象按关键度选，不按复杂度选**：先做“应用少、凭据少、风险低，但坏了团队会立刻注意到”的最小有价值流程；不要拿一个无人关心的玩具流程练手，也不要一上来啃业务关键流程。同关键度下再按应用数从少到多。
+- **同输入双跑是唯一验收证据**：新旧两套吃同一批真实输入，逐字段比到一致；触发源不能在两边不同。切流顺序固定为 **先切触发源 → 再暂停旧系统**，旧系统暂停而不是删除，保留回退位。
+- **先问“不迁会怎样”**：流程正常、团队熟悉、成本/托管/控制都没有推力时，不迁。重建的小时数与风险是真实成本，没有明确收益的迁移只会同时花掉两者。
+- **与既有迁移条目的分工**：已有 Strangler 条目管代码模块的叶→中→根替换，数据库条目管 expand-contract；本条补**自动化平台无导入器时的资产表、关键度排序、双跑验收、切触发后暂停不删、无收益不迁**，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流（迁移排期与回退位）/ 可复用 Skill（平台迁移检查单）。触发词：no importer、rebuild not import、workflow inventory sheet、criticality first、smallest valuable、side by side、switch the trigger、pause not delete、no clear gain。
+
+## r1215C-3 · 迁移前先盘“画布外依赖”：连接与凭据不随平台走，新建自动化专用账号、旧 key 视为暴露、入站调用方最后改指（来源：同上，2026-12-10 r1215C 本轮实拉；逐串命中 `Find credentials and webhooks that live outside the workflows` / `workflows hide dependencies in places the canvas doesn't show` / `every app the workflow touches needs a fresh connection created from scratch` / `an account dedicated to automation where you can, not a personal login that disappears when someone leaves` / `treat it as exposed once the migration ends` / `Revoke the old keys only after the side-by-side stage confirms the new flow is carrying the load` / `Only after the later side-by-side stage should you repoint real senders`）
+
+- **画布只显示节点，不显示依赖**：迁移前要单独盘三样——账号里的已保存连接、节点里粘贴的 API key、以及画布外调用旧 webhook URL 的系统。→ 判据：**依赖清单要包含“谁在调这个 URL”，否则切流当天才发现漏了调用方**。
+- **连接不随平台迁移，每个应用都要从零新建**：用**自动化专用账号**授权，不用某个人的登录；个人登录会随人离职一起失效，把整条流程变成孤儿。
+- **旧平台的 key 一律按“已暴露”处理**：它曾长期住在一个你正在离开的系统里；吊销时机在双跑确认新流程已承载负载之后，不是迁移开始就删。
+- **真实调用方最后才改指**：试点阶段只用手工构造的真实历史 payload 打新 webhook，旧发送方保持不动；直到双跑通过，旧流程仍是 source of truth，再把真实 sender 指到新地址。
+- **切流后四类典型故障按因修**：sender 408→先立即应答再异步处理；payload 过大→传链接或拆请求；运行超时→拆小流程、裁慢步骤；认证/连接不存在→重连账号并用真实数据重跑。先修应答模式，避免 sender 重试造成重复运行。
+- **与既有 webhook 条目的分工**：已有条目管签名校验、幂等键、200 只代表准入；本条补**迁移场景的域外依赖盘点、专用账号、旧 key 暴露与吊销时机、调用方改指顺序、切流四症状**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（连接与凭据盘点）/ 工作流（切流顺序与回滚位）/ 可复用 Skill（迁移依赖清单）。触发词：credentials outside workflows、saved connections、dedicated automation account、treat as exposed、revoke after side-by-side、repoint senders、inbound webhook callers、408、payload too large、connection not found。
 
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）
