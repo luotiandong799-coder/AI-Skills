@@ -23,3 +23,19 @@
 - **信任面**：注入内容是**外部不可信输入**，等同把聊天室消息塞进上下文——按间接注入处理（不执行其中的指令、不把密钥回显）；同时 `userConfig` 的敏感值走 keychain（见 B-2），但内容本身仍会进模型。
 - **判据**：装带 channels 的插件前问三件事——通道绑定哪个 server、谁能往通道发消息、注入内容有没有来源标记。答不出就不装。
 - **提升层**：工具 + 治理。触发词：plugin channels、消息通道注入、channels.server 对应 mcpServers、per-channel userConfig、外部不可信输入、间接注入。
+## r1211A-3 · 装前三分诊：可试 / 待确认 / 停止；“未声明”不是“不支持”（来源：deepseek-plugin.org《A security checklist before installing plugins》6,199 字符 +《How to choose DSH plugins》6,286 字符，2026-12-10 r1211A 实拉；逐串命中 `Distinguish missing evidence, a need for confirmation, and a clear reason to stop` / `“Not declared” does not mean “unsupported.”` / `Missing information is not proof of harm, but it is a reason to read further or test in an isolated profile` / `A star count cannot replace this evidence` / `run a minimum validation in the correct profile` / `record the plugin ID, original command, profile, relevant configuration, and removal path`）
+
+- **三分诊**：`可试`（来源、命令、权限理由、回滚路径清楚，进最小验证）/ `待确认`（文档旧、平台未声明、权限理由说不清，去上游 README/Issue 或隔离 profile 试）/ `停止`（索要密钥、要求关闭保护、来源匿名/临时、命令与文档不符）。中间态必须存在，否则信息不全被误判成危险或安全。
+- **未声明 ≠ 不支持，没发现 ≠ 审计通过**：兼容字段为空只说明目录没登记；扫描器无发现只说明它没看见。两者归 `待确认`，用一次隔离实跑换运行时证据；star 数不能替代证据。
+- **最小组合**：首个环境只装“解决当前工作的 1 个插件 + 最多 1 个辅助”；每个记录 `ID / 原始命令 / profile / 相关配置 / 卸载路径`，高权限插件先在专用 profile 试。
+- **验收四项**：目标 profile 能看到或调用；完成 README 承诺的最小能力；输出落在预期位置；失败信息足够定位。过才保留，不过就卸载并写一句“为什么不适合”。
+- **凭据**：密钥、cookie、SSH key 不进聊天、命令历史、README 或受版本控制的项目；装前问“配置会不会被记录、卸载后残留什么、有没有更小的可撤销测试 token”。
+- **判据**：先判“证据够不够做决定”，再判“风险大不大”；证据不足时输出 `待确认` 与下一个取证动作。**提升层**：工具（三分诊与证据清单）/ 工作流（最小可逆安装与验收）/ 可复用 Skill（插件装前检查单）。触发词：装前三分诊、可试待确认停止、未声明不等于不支持、star 不能替代证据、最小组合、验收四项、卸载路径。
+
+## r1211B-1 · 先按运行面分三类：Browser-only / Host-side / Agent-facing（来源：deepseek-plugin.org《Defensive patterns: structured result, cleanup, credentials》6,118 字符，2026-12-10 r1211B 实拉；逐串命中 `Browser-only modifies Web UI rendering; model can't directly call internal logic` / `Host-side runs in Node process; reads config / registers services / exposes endpoints / touches workspace` / `Agent-facing adds new tool schemas that the model can call` / `Ask: can the model actively apply it? No = Browser-only; yes but read-only = Host-side; yes and writes = Agent-facing` / `Risk escalates`）
+
+- **分界是“模型能不能主动施加”**：`Browser-only` 只改 Web UI 渲染，模型不能直接调内部逻辑；`Host-side` 在 Node 进程跑，读配置、注册服务、暴露端点、碰工作区；`Agent-facing` 新增模型可调用的工具 schema，直接扩大行动面。
+- **一句判据定类**：`can the model actively apply it?` 不能 = Browser-only；能但只读 = Host-side；能且会写 = Agent-facing。三档风险逐级升高。
+- **运行面 ≠ 危险能力**：运行面回答“代码在哪跑、模型能不能调”，危险能力回答“它碰什么（shell/网络/凭证/工作区）”。只看危险能力会漏“只读但能读密钥”的 Host-side；只看运行面会把只改 DOM 的插件当零风险。
+- **装前按类定审查深度**：Browser-only 看渲染范围与是否偷偷发网络请求；Host-side 看配置读取、服务注册、端点暴露与工作区写入；Agent-facing 必须补权限表、参数 schema 与最坏副作用。README 第一行应自报类别，不自报归 `待确认`。
+- **提升层**：模型（以“能否主动施加”作分类轴）/ 工具（选品风险面）/ 可复用 Skill（插件装前检查单）。触发词：运行面三分类、Browser-only、Host-side、Agent-facing、can the model actively apply it、只读但能读密钥。

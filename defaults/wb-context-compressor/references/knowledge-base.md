@@ -12544,3 +12544,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★技能清单留在系统提示里不动，才能保住前缀缓存**：可加载的技能列表属于系统提示，系统提示一改，整段前缀缓存就失效。中途安装/创建/删除技能时，不要立刻重写系统提示。→ 判据：**“新技能马上可见”与“前缀缓存不掉”要同时成立**，靠的不是刷新系统提示，而是旁路通知。
 - **★变更用“一次性便条”送到下一条用户消息**：下一条消息附带一条短注，点名新增技能及其描述、以及被移除的技能；`The note is sent once per change`，同一变更只发一次，不重复刷。系统提示本身等到**下一次压缩**时才吸收变更。→ 判据：**通知走消息、状态走压缩**——两者分开，既让模型当轮知道新能力，又不破坏缓存块。
 - **与 §r1208B 文件完成账分工**：那条管外部资料的增量摄取；本条管**技能目录这类系统级上下文在会话中途变化**时，怎么在不破坏缓存的前提下让模型知情。→ **提升层**：模型（变更可见性）/ 工作流（一次性便条 + 压缩时并入）/ 可复用 Skill（会话中技能变更检查单）。
+
+## r1211C-1 · 中途压缩只能在工具步之间请求，装配失败要出声（来源：OpenClaw `releases/2026.12.5`，2026-12-10 r1211C 实拉 295,441B；逐串命中 `request it at a safe point between tool steps` / `allowing the current turn to continue` / `receive runtime context and an estimated budget` / `mid-turn assembly failures now produce a warning` / `shorten tool results from the current turn` / `allowance can reflect prior provider measurements`）
+
+- **压缩请求要有安全点**：自管压缩的 context engine 只能在工具步之间请求压缩，让当前轮继续；不能在工具调用中途换掉上下文，否则半截工具结果会与压缩后状态错配，模型拿旧参数配新上下文。
+- **中途装配失败必须告警**：压缩片段装配失败不得静默退化成“没压缩/少压缩”，必须产生 warning；否则后续轮次以为上下文完整，实际缺块。
+- **本轮工具结果可缩短但额度要有依据**：允许只缩短当前轮 tool results；额度参考此前 provider 实测值，不按固定比例拍脑袋；超过额度的大请求仍走既有恢复路径，不在压缩层硬吞。
+- **与 r732B 分工**：那条管预算由宿主自估，本条管请求时机（工具步之间）+ 失败可见性 + 当前轮缩短的证据额度。
+- **提升层**：工作流（安全点与告警）/ 工具（缩短额度）。触发词：中途压缩安全点、between tool steps、mid-turn assembly warning、只缩短本轮 tool results、provider 实测额度。

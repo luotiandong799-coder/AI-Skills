@@ -27005,3 +27005,10 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **r1210A-4 真实资源信号**：6,000 token/12 工单倒计时见底即停，写没人接手的 handoff，最后 5 张只解决 41%；40,000 预算下 100%；只给超时不给已用/剩余会让模型误判；boosters 是未校准次级努力信号，“每张都格外小心” +11% 成本；用 effort 控深度；说明快做完还是用满资源，保留硬上限作 backstop。判据：过小预算等于提前告诉模型不要做完。
 - **r1210A-5 强制子代理反模式**：预定义专家团常不如单 agent+skills；只提供专家与强制派给专家差别大，强制事实查找交专家 +55% 成本且重复查同一订单；分工按每块所需上下文，不按组织架构；专家应是可调用资源而非必经流程。判据：先问是否需要独立上下文/并行，再设专家。
 - **提升层**：模型（自检与 effort 响应）/ 工具（异步结果契约、mock/版本历史）/ 工作流（步骤级重跑、完成点验收、资源信号与委派准入）/ 可复用 Skill（长工具并发单、工作流即文档、预算展示单、专家可选规则）。
+
+## r1211C-2 · 手动重置必须连带撤销公开分享；自动轮换不是同一事件（来源：OpenClaw `releases/2026.12.5`，2026-12-10 r1211C 实拉；逐串命中 `a shared chat could remain public after you manually reset it and clear its context, exposing the new conversation` / `Automatic daily and idle rollovers keep sharing active` / `You can choose to share again after a manual reset`）
+
+- **公开分享是独立授权**：手动 reset + clear context 后，原公开链接仍指向同一会话，新内容会直接暴露；reset 语义必须包含撤销公开分享，或明确要求用户重新分享。
+- **自动轮换与手动重置分开**：每日/空闲自动 rollover 不是用户主动关闭，可保留分享；手动 reset 才是撤权事件，两者不能共用一个“是否分享”布尔。
+- **判据**：“清空内容”不等于“撤回访问”；内容生命周期与访问授权是两本账，重置后要检查公开链接、分享 token、看板副本等派生入口。
+- **提升层**：工作流（重置检查单）/ 工具（分享状态与 reset 绑定）。触发词：手动重置、clear context、公开分享残留、自动 rollover、撤回访问、派生入口。

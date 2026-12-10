@@ -3326,3 +3326,18 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★污点随整合传播，不能经"日记→反思→长期记忆"洗白**：晋升门检查候选来源而不只是分数；整档 flush 记最不可信类别，同文件里的可信行不因哈希共享而获资格。审计动作：画一条"外部内容 → 长期记忆"的完整路径，逐跳确认来源标签仍在。→ 判据：只查最后一跳的分数，等于允许洗白链存在。
 - **★审查面可回溯**：每次整合写变更摘要与前像到 review 文件，要能回答"什么进了长期记忆、从哪来"。审计动作：抽查最近 N 次晋升，能否给出前像 + 来源 + 变更摘要；答不出即判"不可审计"，与没做防御同档。→ 判据：没有前像的记忆系统，出了投毒也无法界定污染范围。
 - **提升层**：安全边界（记忆投毒）/ 可复用 Skill（审计清单）。触发词：memory poisoning、ASI06、MINJA、不可伪造来源、origin 列、按层隔离、自动注入名单、污点随整合传播、洗白链、review surface、前像、可审计。
+
+## r1211B-2 · 审计要看 README 权限表里的 `never` 承诺；凭据三不（来源：deepseek-plugin.org《Defensive patterns: structured result, cleanup, credentials》6,118 字符，2026-12-10 r1211B 实拉；逐串命中 `Writing "never" in those cells is the strongest defensive commitment you can make — written promises beat silence` / `API keys / tokens only via ctx.config.get('plugin.xxx.token')` / `Pass debug output through redact(obj)` / `Credential files must land with 0600 permissions`）
+
+- **权限表四列且把不用的能力写死为 `never`**：`Type / Scope / Required / Source`，逐行写这类操作、具体范围、是否必需、来源。原文 `Writing "never" in those cells is the strongest defensive commitment you can make — written promises beat silence`；沉默不是“没有权限”，而是“没人审过”。
+- **审计判据**：权限表缺失或通篇只有“需要”没有“不需要”，归 `待确认` 并要求补 `never` 行；把“未声明 shell”当成“无 shell”是误判。`never` 与代码实际行为矛盾（README 说 never 却出现 `child_process`）直接升 `Suspicious`。
+- **凭据三不**：只经 `ctx.config.get('plugin.xxx.token')` 取，不硬编码、不写进 README/示例/命令行；调试输出过 `redact(obj)`，错误栈 token 替换成 `***`；落盘凭据文件 `0600`，不进版本控制。
+- **为什么是审计项**：凭据出现在日志/示例会随截图、issue、聊天记录二次扩散；`0600` 缺失让同机其他账户直接读走。两者都可验证，不靠“作者说会注意”。
+- **判据**：先看它敢不敢写 `never`，再看代码有没有违背；没有权限表的插件，风险不是“未知”，而是“未审”。**提升层**：工具（权限表模板与审计清单）/ 可复用 Skill（第三方插件安全审查）。触发词：权限表四列、never 承诺、written promises beat silence、凭据只走 config、redact、0600。
+
+## r1211C-3 · agent 自己的确认信号不能当人的审批（来源：OpenClaw `releases/2026.12.5`，2026-12-10 r1211C 实拉；逐串命中 `WhatsApp approval requests being settled when OpenClaw’s own reaction is mistaken for a person’s decision` / `Authorized people can still decide requests from their phones` / `Ordinary messages received with the reaction can still be delivered`）
+
+- **审批事实由“谁做的”决定，不由“出现了同意符号”决定**：agent 自己加的确认 emoji 被当人类决议，会让审批自闭环。resolver 必须同时校验 actor 身份（人类/授权人）与决议类型（reply/reaction），排除 agent 自身信号。
+- **不能误伤普通内容**：带 reaction 的普通消息仍要正常投递；只拒“把该 reaction 当决议”，不拒消息本身。
+- **判据**：审批通道与被审批方共用时，任何自发信号都要打来源标签；没有 actor 身份的“同意”一律不算同意。
+- **提升层**：工具（审批 resolver）/ 可复用 Skill（审批信号来源检查）。触发词：审批信号来源、actor 校验、agent 自加 emoji、reaction 当决议、普通消息仍投递。
