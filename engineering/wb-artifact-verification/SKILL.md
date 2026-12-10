@@ -9,9 +9,9 @@ description: >-
   commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、
   first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
-  explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、
+  explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.538.0
+version: 2.539.0
 agent_created: true
 module: VI
 modules: VI
@@ -86,6 +86,47 @@ modules: VI
 - **每平台单独出证、单独签名**：换行符、路径分隔符、预编译二进制会让同一文件在不同 OS 上哈希不同；Linux 的 manifest 不能复制给 macOS，各平台用自己的快照验证。
 - → 判据：**回归报告必须写清 `drift / regressed / missing` 三态**；只有 `marker missing` 才升级为回归，签名无效或哈希不匹配按“见证被篡改/未证”处理。
 - **提升层**：工具（fix witness 与签名 manifest）/ 工作流（发布门禁）/ 可复用 Skill（回归见证登记单）。
+
+## 验收清单按触发器取子集：39 条只跑命中的 3–10 条（r1210B-1）
+
+来源：Anthropic `claude.dev/blog/how-the-claude-code-team-thinks-about-verification/`（2026-11-16，2026-12-10 r1210B 本轮重拉 289,591B）；逐串命中 `We maintain a reliability checklist with 39 items, each with a trigger that can be read from a diff, a check, and the incidents or PRs behind it` / `Claude reads the diff and checks only the items whose trigger matches–usually 3 to 10–so nobody has to memorize past outages`
+
+- **每条检查必须是三件套**：触发器（从本次改动本身就能读出的信号）、检查动作、它背后的真实事故/变更记录。缺触发器就只剩“每次都全跑”，缺事故记录就不知道为什么留着。
+- **只跑触发器命中的子集**：39 条清单常规只命中 3–10 条；清单是外部记忆，不是每次都要背一遍的仪式。触发器读不出来，说明这条检查还没被写成可执行形态。
+- **触发器要能从“改了什么”直接判断**：改会话存储 → 查旧记录能否安全加载；改序列化 → 查往返；改权限 → 查越权路径。不能从改动判断的条目，要么改写触发器，要么降级为定期巡检。
+- → 判据：**全量清单每轮都跑＝成本固定、注意力稀释；没有清单＝同类事故反复发生**。正确形态是“改动 → 命中触发器 → 只跑命中项”。
+- **提升层**：工作流（按改动取检查子集）/ 可复用 Skill（触发器索引清单）。
+
+## 判据不能由被验对象改，规则从基线读、验收钉在具体版本（r1210B-2）
+
+来源：同上，2026-12-10 r1210B 实拉；逐串命中 `If a change can modify the check that judges it, the check is broken` / `Code Review reads the REVIEW.md file from the base or default branch, never from the pull request's changes` / `reserves reviews for commits` / `A passing review on an out-of-date commit means nothing` / `Claude runs the tests, build, and linter before opening a pull request`
+
+- **判据与被判物必须分层**：验收脚本、评分规则、检查清单放在被验产物之外，并由基线/默认分支读取，绝不从本次改动里读。被验对象能改判它的尺子，尺子已经失效。
+- **验收钉在具体版本**：只认已提交的快照；验收后又改内容，原结论作废。“在过期版本上通过”不等于通过。
+- **先跑便宜的自检，再占共享门禁**：本地测试、构建、静态检查先过，再开 PR/提交评审；否则把本可自捕的问题转成共享 CI 的排队成本。
+- → 判据：**“谁有权改判据”是验收设计的第一个问题**；判据可写、可版本化，但不能由本次交付物写入。报告要同时写清 `判据版本 / 被验版本`，两者任一变动都重验。
+- **提升层**：工作流（判据分层与版本钉住）/ 工具（基线读取与提交级验收）/ 可复用 Skill（验收权限面清单）。
+
+## 验收戳要能表示 none；新门禁先 observe 再 enforce，连续两次拦截后放行一次（r1210B-3）
+
+来源：同上，2026-12-10 r1210B 实拉；逐串命中 `We stamp each commit with how it was verified. The stamp even includes "none" so we can query for commits that weren't verified` / `commit gate ... off, observe, and enforce modes` / `Observe mode will log what would have been blocked` / `Enforce mode will block the commit` / `Any commit can carry an explanation in its message as to why it didn't get verified` / `If commits have been blocked twice in the session, the next one will be allowed through so Claude doesn't get stuck`
+
+- **验收状态不是二值**：至少 `verified / unverified(none) / waived(理由)` 三态；必须能查询“哪些交付没验过”。只记“验过”的账本，会把未验的静默混进已验。
+- **新门禁三档上线**：`off` → `observe`（只记录“本来会拦什么”，先看假阳性）→ `enforce`（真拦）。跳过 observe 直接强制，通常先拦住正常工作而不是风险。
+- **强制档要留两个出口**：允许在交付说明里写“为什么本次未验”；同一会话连续被拦两次后，下一次放行，避免流程把自己锁死。
+- → 判据：**没有 none 态的验收账＝不可审计；没有 observe 的门禁＝拿生产试假阳性；没有放行出口的门禁＝必然被绕过**。
+- **提升层**：工作流（门禁三档与豁免）/ 工具（验收戳与查询）/ 可复用 Skill（门禁上线检查单）。
+
+## 漏检要升级成规则，规则要有准入门槛和淘汰机制（r1210B-4）
+
+来源：同上，2026-12-10 r1210B 实拉；逐串命中 `These must occur in at least two PRs and be identifiable from a diff to be considered a potential rule` / `Three agents will try to disprove them` / `they will be reviewed and approved by a human in a PR` / `If at least two find the bug, it's a detectable bug` / `If the bug is missed on a small diff, this is a gap that is worth turning into a rule` / `Claude can't skip them, add sleeps or retry until they pass` / `If it can't find the root cause, it deletes the test and writes down why` / `Rules need cleaning up too`
+
+- **单次事故不立规则**：候选规则要至少在两次真实变更里出现，且能从改动本身识别；再由三个独立检查者尝试反证，最后人工批准。一次例外就写死规则，会把偶然当规律。
+- **“可检出”要用复现验证**：拿已知事故对应的变更，让三个找 bug 的 agent 各自跑；至少两个找到才算这条规则真能检出。小改动上仍漏，就是规则缺口。
+- **不稳定的检查不许靠重试变绿**：不能跳过、不能加 sleep、不能“重跑到过为止”；找不到根因就删掉该检查并写下删除原因，留着它只会训练出“重试即通过”。
+- **规则要定期清理**：测试、验收步骤、说明文件只会越长越多，按固定周期合并、降级、删除；清理记录与新增记录同等重要。
+- → 判据：**规则库的质量由“准入反证 + 复现检出 + 定期淘汰”三件事决定**；只加不减的规则库，最终会让所有检查都失去可信度。
+- **提升层**：工作流（规则准入/复现/淘汰）/ 可复用 Skill（规则生命周期单）。
 
 ## 触发词与适用场景（全量）
 
