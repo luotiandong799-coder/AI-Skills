@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索延迟衰减））
-version: 2.46.0
+version: 2.47.0
 module: MI
 modules: MI,AI
 ---
@@ -53,3 +53,9 @@ modules: MI,AI
 - **★别名是独立索引，增删别名不得重写正文**：页面正文是内容，别名只是检索入口；把别名当正文改，会把“换个叫法”变成“改了一次内容”，版本历史和事实都可能被污染。→ 判据：**改检索入口与改内容要分成两种操作**；别名重复先归一化，不产生第二条同义记录。
 - **★身份键在“同类型页面”内唯一，冲突时拒绝并点名已占用的那页**：身份键不是全局字符串，而是按页面类型分命名空间；新建/改键撞上同类型已有页面时，报错要带占用者，才能让人直接去合并或改名。→ 判据：**“键冲突”必须可定位**——只说“已存在”会让人反复试；点名占用页，才把冲突变成一次可执行的决策。
 - **与 §十 实体解析分工**：§十 管“两次抽取是不是同一实体、错合怎么修”；本条管**知识页存储层的三件套边界**——别名可编辑、正文不动、身份键按类型唯一。→ **提升层**：工具（页面身份模型）/ 工作流（别名维护）/ 可复用 Skill（知识页写入检查单）。
+
+## r1209A · 决策捕获只认两种结构信号：问题应答与选项回显，禁用标记词表（来源：GitHub `mksglu/context-mode`·`README.md`（SHA `eba4e62f1c1240156790558ffa814233b3066307`，50,105B），2026-12-10 r1209A 实拉；逐串命中 `Tool answer` / `PostToolUse` for `AskUserQuestion` with a JSON `tool_response.answers` / `Q: <question> → A: <label>` / `Option echo` / `Plain string compare, no regex` / `No marker-word list` / `a casual phrase frozen as a standing directive` / `#856` / `decision (user)`）
+
+- **★只写两种决策记录**：① **Tool answer**——`AskUserQuestion` 的 `PostToolUse` 返回 JSON `tool_response.answers` 时，写成 `Q: <question> → A: <label>`，多选用 ` | ` 连接；返回不是 JSON 就不写（fail-safe，宁缺勿错）。② **Option echo**——用户下一条 prompt 去空白、case-fold 后，逐字等于上一轮某个选项标签，或等于上一轮助手的编号/字母选项（行首 `1.` `2.` `A)` `B)`），写成 `A: <label>` 并附 `ref: #<seq>`。比较是 `Plain string compare, no regex`。→ 判据：**只有“用户明确点了某个选项”才算决策**。
+- **★不用标记词表**：不要用 `"decision:"`、`"let's go with"` 之类词表判定。理由有两条：词表只覆盖一种语言，换语言就漏；更严重的是会把随口一句冻结成常设指令（源文件点名 `#856` 的生产事故：`a casual phrase frozen as a standing directive`）。→ 判据：**错标一条决策的代价，远高于漏召回一句闲聊**；自由散文里像决策的话仍只当普通 prompt。
+- **保留标签与改名规则**：`decision` 是保留 source label；用户若已有同名索引页，写入时改名为 `decision (user)`，不覆盖系统决策流。→ **提升层**：模型（判定边界）/ 工具（结构化写入）/ 可复用 Skill（决策捕获检查单）。
