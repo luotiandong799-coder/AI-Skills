@@ -4904,3 +4904,14 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★需要“零输入也要通知”时必须显式建支路**：触发器本身不会给你一个 empty 分支；要告警就在入口后加过滤器/聚合器判断，或另设心跳。判据：**默认语义是“没数据就安静结束”**；把“每天必须有人处理”当成默认，会得到静默跳过。
 - **与既有条目的边界**：仓库已有聚合器“空聚合默认成功但空”的语义（r1193A-1）；本条新增的是**触发器零 bundle 在第一个模块后终止、属于成功路径、要告警必须显式建支路**，重叠约 25%，独有增量 >70%。
 - **提升层**：工作流（入口零数据的终止语义）/ 工具（触发器与场景执行流）/ 可复用 Skill（“空输入先判正常终止还是异常”）。触发词：does not return any bundles、ends after the first module、does not continue、no bundles、empty trigger。
+
+## r1212A-1 · 安装失败先分五阶段再修，不重装全局：命令→取包→构建→写入→加载，四件证据同框，构建授权只给到包（来源：deepseek-plugin.org `learn/plugin-install-troubleshooting` 71,601B，2026-12-10 r1212A 实拉；逐串命中 `Do not reinstall yet: sort the failure into five stages` / `Command` / `Fetch` / `Build` / `Write` / `Load` / `Keep the raw error, install command, profile name, and system version together` / `Change one variable at a time and keep a rollback path` / `Grant approval only in the current profile for that package` / `A safe repair record`）
+
+- **★先分五阶段，再决定修哪一段**：`Command`（`dsh: command not found`→确认 DSH 与 shell PATH）→ `Fetch`（GitHub/npm 超时、403、仓库不存在→查网络、拼写、仓库可见性）→ `Build`（`prepare`/`postinstall`/`allowBuilds`→先读依赖为何需要构建，再给窄授权）→ `Write`（安装成功但列表没有→查目标 profile）→ `Load`（重启后仍无工具→按 README 做 enable/配置）。判据：**“装不上”先定位阶段，不要同时升级 Node、重装 DSH、改 shell 配置**——一次只改一个变量，每步保留回滚路径。
+- **★四件证据必须同框**：原始错误、安装命令、profile 名、系统版本。原文判据：`"It will not install" is hard to reproduce; those four facts usually reveal the path`。→ 缺任何一件，排障就退化成猜。
+- **★构建授权是安全控制，不是普通报错**：记录错误里的精确包名→读清插件与该依赖为什么需要构建→**只在当前 profile 给这个包授权**→原命令只重试一次；仍失败就**撤销授权再检查实际脚本**。禁止抄“允许所有 build scripts”的偏方——构建权限等于让依赖在本机执行代码，窄授权才可审计、可回滚。
+- **★“装好但没出现”先查 profile，不要重装**：把命令里的 `--profile` 与当前打开的 web/TUI/headless 环境对照；不知道哪个 profile 正确之前，再装一次只会把问题铺到第二个 profile。安装完成但能力不出现，再重启/刷新 UI，并按 README 配 API key、环境变量、外部二进制或首次运行设置，最后用最小真实任务验证。
+- **★修复记录要含回滚字段**：`Plugin / Profile / Command / Symptom / Checked / Smallest repair / Result / Rollback` 八项；回滚要能执行（撤销授权并 `remove`）。→ 判据：**没有回滚方案的“修好了”只是暂时压住**。
+- **★停止排障的硬边界**：被要求关闭保护、执行自己解释不了的 shell 代码、把 token 粘进不明脚本、或命令与 README 相矛盾时，立即停止并保留日志向上游核实；不要为了“先跑通”越过这四条。
+- **与既有条目的边界**：仓库已有“先复现再改”“一次一变量”“失败类型三分”；本条新增**安装链五阶段分流、四件证据同框、build 授权的包级最小化、八字段修复记录与停止边界**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（安装失败五阶段分流）/ 工具（profile 与 allowBuilds 窄授权）/ 可复用 Skill（八字段安全修复记录）。触发词：Do not reinstall yet、five stages、command not found、allowBuilds、prepare/postinstall、installed but missing、wrong profile、safe repair record、rollback。

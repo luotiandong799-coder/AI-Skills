@@ -27012,3 +27012,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **自动轮换与手动重置分开**：每日/空闲自动 rollover 不是用户主动关闭，可保留分享；手动 reset 才是撤权事件，两者不能共用一个“是否分享”布尔。
 - **判据**：“清空内容”不等于“撤回访问”；内容生命周期与访问授权是两本账，重置后要检查公开链接、分享 token、看板副本等派生入口。
 - **提升层**：工作流（重置检查单）/ 工具（分享状态与 reset 绑定）。触发词：手动重置、clear context、公开分享残留、自动 rollover、撤回访问、派生入口。
+
+## r1212A-3 · 能力晋升阶梯：一次性 CLI 留在沙箱 → 反复出现升 Skill → 需跨 Agent 可靠才升共享 API/MCP/插件/Workflow Tool（来源：Dify《Introducing New Agent》128,339B，2026-12-10 r1212A 实拉；逐串命中 `instead of adding it to the Agent's permanent setup, the Agent can install and run CLI tools directly in its current Sandbox session` / `If the same CLI setup starts showing up again and again, turn it into a Skill` / `when that capability needs to work reliably across Agents, make it a shared Dify capability through an API, MCP server, plugin, or Workflow Tool` / `Each part can be maintained on its own` / `A Skill packages instructions, reference material, and scripts that belong together`）
+
+- **★三层能力各有正确住处，不要第一次用就固化**：① **一次性 CLI** → 装在当前沙箱会话里直接跑，**不进 Agent 的 permanent setup**；② 同一套 CLI 反复出现 → 升级成 **Skill**（把指令、参考资料、脚本打包在一起）；③ 需要**跨 Agent 稳定复用** → 才升级成共享能力（API / MCP server / 插件 / Workflow Tool）。→ 判据：**晋升看两个信号——重复频率 + 可靠性半径**；只出现一次就写进永久配置，是把一次性噪声变成长期维护债。
+- **★每层维护边界不同**：一次性层只影响本次会话，坏了下轮重来；Skill 层可单独改指令/脚本，不污染 Agent 主体；共享层要承担跨调用方的版本、权限与故障处理。原文另有一条配套：`Each part can be maintained on its own. You can replace a tool or refine a skill without rewriting the entire prompt.`→ 判据：**能独立维护的能力部件，不要塞回一段大 prompt**；否则换一个工具就要重写整段指令。
+- **★共享化不是“复制给所有人”，而是加一层契约**：Skill 是“指令+资料+脚本”的包；共享能力要提供稳定接口与调用边界（API/MCP/插件/Workflow Tool），让不同 Agent 不必各自复制一套脚本。→ 判据：**跨 Agent 复用的成本主要在接口与故障语义，不在文件拷贝**；只复制 Skill 文件而不定义接口，下一次仍会漂移。
+- **与既有条目的边界**：仓库已有“工具集可只属于本次请求”（r? 25987）、“agent 定义一次多处用”；本条新增的是**从临时 CLI 到 Skill 到共享能力的升级判据与各层维护边界**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（能力固化时机）/ 工具（沙箱临时 CLI 与共享接口）/ 可复用 Skill（Skill 包结构：指令+资料+脚本）。触发词：permanent setup、CLI tools in the sandbox、same CLI setup again and again、turn it into a Skill、shared Dify capability、API/MCP/plugin/Workflow Tool、capability ladder。

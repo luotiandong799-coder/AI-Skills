@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.470.0
+version: 1.471.0
 module: KI
 modules: KI
 ---
@@ -88,6 +88,8 @@ modules: KI
 - **发布树只读，作者写草稿**：已发布目录永远不是 agent 的写目标；改写发生在 Workspace 草稿区，显式注册/更新时原子发布下一修订。
 - → 判据：**运行内版本稳定、运行间可更新**；验收要能说出“这次用的是哪个 publication”，说不出来就是没钉住。
 - **提升层**：工具（运行级版本钉住）/ 工作流（草稿→注册→发布）/ 可复用 Skill（技能发布纪律）。
+
+## r1212A-2 · 分发渠道按成熟度毕业：迭代用 GitHub ref、稳定后进 npm、tarball 只做内部/测试；发布前六项自检与 N/5 徽章同源（全文见 references/knowledge-base.md §r1212A-2；触发词：GitHub ref、npm 毕业、tarball 内部、six checks before publishing、N/5 badge、dshTarget、README 三句）
 
 ## 触发词与适用场景（全量）
 
