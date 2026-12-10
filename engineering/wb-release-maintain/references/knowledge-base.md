@@ -3755,3 +3755,14 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - `Unarchive` 返回未发布态，必须重新 publish 才重连；永久删除须先归档。
 - sub-agent 引用保留 `Archived` 徽标，调用报错要求恢复；MCP `archive_agent` 取代 `delete_agent`；导出参数 `includeArchivedWorkflows`→`includeArchived`。
 - 判据：**归档前先查谁在调它**。提升层：工具/工作流。
+
+## r1215A-3 · 升级按“影响级别 + 运行量”排序：Blocked 先修、最忙先修、won't fix 有终态（来源：n8n《n8n v3 is here - what you need to know》2026-12-02，32,344B / 7,209 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Every issue has one, from 'Upgrade blocked' to 'Capability removed', so you know what to fix first` / `sort by most runs to fix your busiest workflows first` / `mark them 'won't fix' in one go` / `there's no direct path from 1.x to 3.x` / `Upgrade a test or staging instance first, then production` / `moving to 3.x is one way`）
+
+- **影响级别决定修复顺序**：报告把问题归到 `Upgrade blocked` → `Capability removed`；先修挡升级的，再修能力被移除的。升级计划必须有“影响级别”列，只写 P0/P1 不写挡不挡升级，排序仍是拍脑袋。
+- **按运行量排序**：同级别下先修跑得最多的；修一个高频流程等于消掉大部分暴露面。修复清单要带近 30 天运行次数，别把时间花在僵尸流程上。
+- **won't fix 也要成批落终态**：报告支持批量迁移、通知 owner、一次性标 `won't fix`；每条发现必须有终态（已修/不会修/待定）和 owner，只留“待定”等于把风险留到升级当天。
+- **跨大版本无直达路径**：1.x 先到 2.x 再到 3.x；升级单向，回退只能靠完整备份恢复。升级单要写“从哪版到哪版、经不经过中间版、回滚靠什么”。
+- **先测试/预发再生产**：Cloud 也不自动跨大版本，保持原大版本直到主动切；没有预发验证记录的升级不算可执行计划。
+- **报告可给 agent 做重复搬运，行为要人工复验**：报告能被 MCP 客户端读取并批量迁移；机器做“改配置、搬节点”，升级后行为等价仍要人跑关键路径。自动化只覆盖“改”，验收必须覆盖“跑”。
+- **与既有迁移条目分工**：已有条目管破坏性变更三件套、数据库单向迁移、静默忽略与报告自查；本条补影响级别排序、按运行量排优先级、won't fix 终态、跨版本路径与预发顺序，重叠约 35%，独有增量 >65%。
+- **提升层**：工作流/工具/可复用 Skill。触发词：Migration Report、Upgrade blocked、Capability removed、most runs first、won't fix、no direct path、one way、staging first。

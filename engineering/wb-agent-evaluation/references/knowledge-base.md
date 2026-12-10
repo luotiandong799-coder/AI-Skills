@@ -2005,3 +2005,13 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **口径标签**：只把模型成本估算与已验证业务结果配对时，写 `estimated model cost per successful task`；必须同任务批次、同周期、同成本范围，否则会把“把活转给人”当成降本。
 - **与既有 cost-per-success 条目分工**：已有条目给公式与分布报告；本条补六类成本边界、分母的业务达标定义、低价模型陷阱、三层证据与口径标签，重叠约 40%，独有增量 >60%。
 - **提升层**：工作流（成本口径与批次对照）/ 工具（逐次归因与人工复核记录）/ 可复用 Skill（成本复盘表）。触发词：cost per successful task、six cost areas、task cohort、verified business outcome、estimated model cost、cheaper model retries。
+
+## r1215A-1 · 一次可重建运行：run record 十段、三层观测、技术完成≠任务成功（来源：Dify《AI agent monitoring and evaluation》2026-11-13 / 11-18 更新，119,322B / 15,692 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Start With One Reconstructable Run` / `A useful run record connects the request to the agent and release, trigger source, workflow, user or system context, model and knowledge operations, tool calls, approvals, timing, usage, and final outcome` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions` / `collection, redaction, access, sampling, and retention` / `Technical completion and task success must remain separate`）
+
+- **最小观测单元=一次可重建运行**：run record 必须连接 request → agent 与 release 版本 → 触发源 → 工作流 → 用户/系统上下文 → 模型与知识操作 → 工具调用 → 审批 → 时序与用量 → 最终结果。判据：换个人只拿这条记录，能否不问执行者就重建这次运行。
+- **不抓私有思维链**：只留可检查的输入、输出、动作、依赖、分支决定；记录要能回答“做了什么、依据哪份输入、走了哪条分支”，不是“当时在想什么”。
+- **三层观测**：run 层看单次任务/来源/模型/知识/工具/审批/时序/结果；workflow 层看路径、节点输入输出、失败态；agent/portfolio 层看跨运行稳定性与退化。只有 run 层会漏系统性退化，只有总分找不到单次根因。
+- **技术完成 ≠ 任务成功**：原文要求两者分开；流程跑完只证明技术完成，答案可用性与人工返修率要另设业务判据。面板“成功率 100%”必须能与“人工返修率”对上。
+- **采集治理前置**：prompt、检索文档、工具参数、用户消息都可能含机密；设计阶段先定采集范围、脱敏、访问、采样与保留，事后补脱敏通常已泄露。
+- **与既有 trace/audit 条目分工**：已有条目管跨服务 trace 接续、采样完整性与审计字段；本条管 run record 十段内容边界、三层观测分工、技术完成与任务成功分离、采集治理前置，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流/工具/可复用 Skill。触发词：reconstructable run、run record、trigger source、agent and release、approvals、timing and usage、technical completion、task success、redaction、retention。

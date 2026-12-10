@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.187.0
+version: 1.188.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -116,6 +116,17 @@ modules: EI
 - **调用方会留下悬空引用**：把归档 agent 当 sub-agent 的 agent 会保留引用并显示 `Archived` 徽标，调用时报错要求先恢复。→ 判据：**归档前先查"谁在调它"**，否则断的是下游。
 - **接口与导出同步改名**：MCP 的 `archive_agent` 取代 `delete_agent`；项目导出参数 `includeArchivedWorkflows` 改为 `includeArchived`，置位后连归档 agent 一起导出。
 - **提升层**：工具（归档/恢复接口）/ 工作流（下线前依赖盘点与恢复后重发布）。
+
+## r1215A-3 · 升级先按“影响级别 + 运行量”排序，再按发现顺序修（来源：n8n《n8n v3 is here - what you need to know》2026-12-02，32,344B / 7,209 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Every issue has one, from 'Upgrade blocked' to 'Capability removed', so you know what to fix first` / `sort by most runs to fix your busiest workflows first` / `mark them 'won't fix' in one go` / `there's no direct path from 1.x to 3.x` / `Upgrade a test or staging instance first, then production` / `moving to 3.x is one way`）
+
+- **影响级别决定修复顺序，不是严重程度形容词**：报告把每个问题归到 `Upgrade blocked` → `Capability removed` 等级别；先修“会挡住升级”的，再修“能力被移除”的。→ 判据：**升级计划里必须有一列“影响级别”，只写 P0/P1 而不写它挡不挡升级，排序仍是拍脑袋**。
+- **按运行量排序，先修最忙的工作流**：`sort by most runs to fix your busiest workflows first`——同样级别下，先处理跑得最多的；修一个高频流程等于消掉大部分暴露面。→ 判据：**修复清单要带“近 30 天运行次数”**，否则会把时间花在几乎不跑的僵尸流程上。
+- **“不会修”也要成批落状态，不能留在待办里**：报告支持批量选中后迁移、通知 owner、或一次性标 `won't fix`。→ 判据：**每条发现必须有终态（已修 / 不会修 / 待定）和 owner**；只标“待定”等于把风险留到升级当天。
+- **跨大版本没有直达路径**：1.x 必须先到 2.x，再到 3.x；升级是单向的，回退只能靠完整备份恢复。→ 判据：**升级单要写“从哪版到哪版、经不经过中间版、回滚靠什么”**，不能写“直接升最新”。
+- **先在测试/预发跑，再上生产**：`Upgrade a test or staging instance first, then production`；Cloud 也不会自动跨大版本，保持原大版本直到你主动切。→ 判据：**没有预发验证记录的升级，不算可执行计划**。
+- **报告可交给 agent 做重复搬运，但行为要人工复验**：报告能被 MCP 客户端读取并批量迁移；机器适合做“改配置、搬节点”的重复部分，升级后行为是否等价仍要人跑关键路径。→ 判据：**自动化只覆盖“改”，验收必须覆盖“跑”**。
+- **与既有迁移条目的分工**：已有条目管破坏性变更三件套、数据库单向迁移、静默忽略与迁移报告自查入口；本条补**影响级别排序、按运行量排优先级、won't fix 终态、跨版本路径与预发顺序**，重叠约 35%，独有增量 >65%。
+- **提升层**：工作流（升级排序与预发门禁）/ 工具（Migration Report 与批量状态）/ 可复用 Skill（升级排期检查单）。触发词：Migration Report、Upgrade blocked、Capability removed、most runs first、won't fix、no direct path、one way、staging first。
 
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）

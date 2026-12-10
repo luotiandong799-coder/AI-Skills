@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.205.0
+version: 1.206.0
 module: VI
 modules: VI
 ---
@@ -138,3 +138,13 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **比较必须同批次、同周期、同成本范围**：只把模型成本估算与已验证的业务结果配对时，指标名要写成 `estimated model cost per successful task`；把基础设施与人工也算进去后，才能叫全成本。→ 判据：**口径不写清，就会把“把活转给人”当成“成本下降”**。
 - **与既有 cost-per-success 条目的分工**：已有条目给公式与分布报告；本条补**六类成本边界、分母的业务达标定义、低价模型的反向陷阱、三层证据与口径标签**，重叠约 40%，独有增量 >60%。
 - **提升层**：工作流（成本口径与批次对照）/ 工具（逐次归因与人工复核记录）/ 可复用 Skill（成本复盘表）。触发词：cost per successful task、six cost areas、task cohort、verified business outcome、estimated model cost、cheaper model retries、system activity / task outcome / business outcome。
+
+## r1215A-1 · 一次可重建运行：以 run record 为最小观测单元，而不是“翻日志”（来源：Dify《AI agent monitoring and evaluation》2026-11-13 / 11-18 更新，119,322B / 15,692 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Start With One Reconstructable Run` / `A useful run record connects the request to the agent and release, trigger source, workflow, user or system context, model and knowledge operations, tool calls, approvals, timing, usage, and final outcome` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions` / `collection, redaction, access, sampling, and retention` / `Technical completion and task success must remain separate`）
+
+- **最小观测单元是“一次可重建运行”，不是一张日志表**：一条 run record 要连接 **request → agent 与 release 版本 → 触发源 → 工作流 → 用户/系统上下文 → 模型与知识操作 → 工具调用 → 审批 → 时序与用量 → 最终结果** 十段。→ 判据：**换一个人，只拿这条记录，能不能在不问执行者的情况下重建这次运行**；缺任何一段都不算完整。
+- **不抓私有思维链，只留可检查的痕迹**：保留输入、输出、动作、依赖、工作流分支决定即可；不要为了“看懂”去存模型内部推理。→ 判据：**记录里应能回答“它做了什么、依据哪份输入、走了哪条分支”，而不是“它当时在想什么”**。
+- **三层观测各答一问**：run 层看单次任务、来源、模型、知识、工具、审批、时序与结果；workflow 层看路径、节点输入输出、失败态；agent/portfolio 层看跨运行的稳定性与退化。→ 判据：**只有 run 层会漏掉系统性退化，只有总分则找不到单次根因**。
+- **成功状态 ≠ 任务成功**：`Technical completion and task success must remain separate`——流程跑完只证明技术完成；答案是否可用、是否被人工返修，要另设业务判据。→ 判据：**监控面板上“成功率 100%”必须能和“人工返修率”对上**，对不上就是口径错。
+- **采集、脱敏、访问、采样、保留是监控设计的一部分**：prompt、检索文档、工具参数、用户消息都可能含机密；设计阶段就要定谁可看、看多久、怎么脱敏、采样多少。→ 判据：**先写保留与访问规则，再开采集**；事后补脱敏通常已经泄露。
+- **与既有 trace / audit 条目的分工**：已有条目管跨服务 trace 接续、采样完整性与审计字段；本条管**run record 的十段内容边界、三层观测分工、技术完成与任务成功的分离、以及采集治理前置**，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流（观测设计与排障入口）/ 工具（run record 字段与检索键）/ 可复用 Skill（运行重建检查单）。触发词：reconstructable run、run record、trigger source、agent and release、approvals、timing and usage、technical completion、task success、redaction、retention。

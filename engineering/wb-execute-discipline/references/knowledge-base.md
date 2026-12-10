@@ -27040,3 +27040,13 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **恢复后第一动作是核对，不是继续**：判据——从检查点恢复后，是否先验证“上一次动作在世界里的实际结果”，再推进下一步；不是就还没校验。
 - **与 r391C 等错误分类条的分工**：那些管错误类型与响应策略；本条管**什么状态有资格写进检查点、恢复时先信什么**。
 - **提升层**：工作流（校验后落点、未知态核对）/ 工具（动作 ID 与幂等键、回查接口）/ 可复用 Skill（断点恢复检查单）。触发词：validated checkpoint、preserve earlier mistakes、unknown outcome、reconcile before resume、action ID、next safe step、survive the failure。
+
+## r1215A-2 · 四类并行拓扑：简单 / 嵌套 / 迭代 / 条件，按依赖形态选型（来源：Dify《Accelerating workflow processing with parallel branch》2024-09-10 / 2026-07-08 更新，115,649B / 9,305 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Simple parallelism` / `Nested parallelism allows for multi-level parallel structures` / `Iterative parallelism` / `Conditional branch parallelism runs different parallel task branches based on conditions` / `The branches will execute in parallel and combine their outputs`）
+
+- **简单并行**：同一固定节点后扇出多条同类子任务，各支互不依赖，最后合并；适合同一输入的多视角/多模型/多检索源一次展开。
+- **嵌套并行**：分支内部再扇出，两层以上；原文示例第一层从分类器分两支，第二层主题提取支再并行做背景检索与学习计划。判据：只有“第二阶段依赖第一阶段结果、阶段内可并行”才用；否则失败面变大。
+- **迭代并行**：循环体内对同构元素并行（每个 URL 各自抓取、抽取观点、总结）。判据：元素同构且互不依赖才并行；有共享状态或先后依赖退回顺序。
+- **条件并行**：先按状态分流（IF/ELSE），再在分支内并行；原文先按对话轮次分，再按缺公司信息/缺面试问题二次分，多节点同时生成不同问题。判据：条件分支必须写默认出口，否则未命中事件静默丢失。
+- **选型看依赖形态不看节点数量**：固定扇出→简单；阶段内并行、阶段间依赖→嵌套；批量同构元素→迭代；先分类再并行→条件。所有分支都要有合并点，并明确冲突时谁覆盖谁。
+- **与既有迭代并行条目分工**：已有条目给“迭代并行有硬上限、有依赖走顺序”；本条补简单/嵌套/条件三类拓扑、按依赖形态选型、默认出口与合并规则，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流/工具/可复用 Skill。触发词：simple parallelism、nested parallelism、iterative parallelism、conditional branch parallelism、combine outputs、default branch、merge rule。
