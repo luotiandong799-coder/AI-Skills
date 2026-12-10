@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））
-version: 4.31.0
+version: 4.32.0
 module: SI
 modules: SI,EI
 ---
@@ -227,3 +227,10 @@ modules: SI,EI
 - 来源：PortSwigger Web Security Academy《Web cache deception》官方全文 WebFetch200 逐字 + payloadplayground/hacking-notes.jord4n.pro 两 cheat sheet + hacktricks.wiki 中文（SPA 令牌泄露链）+ 77169.net/CSDN 中文一手。均 2026-12-10。
 
 > 学习轮/来源条目共 184 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+
+## r1223A · IDOR / BOLA 对象级授权：持有合法凭证也能改 ID 读到别人的对象（SI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1223A_IDOR对象级授权.md`）
+- **★定义与判据（OWASP API1:2023 逐字）**："manipulating the ID of an object that is sent within the request"，ID 可为顺序整数/UUID/字符串、位于 path/query/header/body 任一处；服务端不跟踪客户端状态、依赖客户端 ID 决定访问对象，响应即告知成败。IDOR=可篡改引用、BOLA=漏掉的对象级授权，同一 bug 两面。→ **BOLA vs BFLA 判据**：BOLA=有权访问该端点但改 ID 越权到他人对象；BFLA=根本无权访问该功能/端点（OWASP 逐字，会话 user_id 与 ID 参数简单比对只覆盖很小子集，不是解）。CWE-639 主项 → CWE-284/285，SQL 实现 CWE-566。
+- **★随机 UUID 不是修复，只是加固**："Random UUIDs make record IDs harder to guess ... but they do not fix broken object level authorization ... The ownership check is the control."（Safeguard 逐字）。三态=顺序整数无校验→枚举读全部／随机 UUID 无校验→拿到一个有效 ID 即读／随机 UUID 有校验→他人 ID 被拒；ID 常从列表接口/分享链接/日志/前员工泄露。OWASP 三场景：改 shopName 遍历店铺营收、VIN 未校验归属操控他人车、GraphQL deleteReports 删他人文档。
+- **★防御=scope-in-query + 单一策略层 + 两账户测试**：OWASP 四条逐字——依赖用户策略层级的授权机制、每个用客户端 ID 取记录的函数都验权、优先用不可预测 GUID、写授权测试且测试挂了不许部署。Pentrova：授权条件写进查询本身 `.filter_by(id=…, tenant_id=current_user.tenant_id)` 让无权对象不被加载；"missing" 与 "not yours" 同返 404（403 只对存在对象返会确认 ID 真）；身份只从已验证 token session 取、不从 URL/body/X-Account-Id 取；决策收进单一 `can(user,action,obj)` 层 + 默认拒绝，覆盖写/列表/GraphQL resolver；user A 建、user B 取、期望拒的两账户测试进 CI。→ 与 §r834A 缓存投毒/§r1221A 缓存欺骗（缓存层）、§r808C 质量分配、§r862B CSRF 分工。
+- 来源：OWASP API Security Top 10 2023 官方 API1 全文 WebFetch200 逐字 + Authgear/Safeguard.sh/SentinelOne/Pentrova.ai 四独立域交叉。均 2026-12-10。
