@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.206.0
+version: 1.207.0
 module: VI
 modules: VI
 ---
@@ -148,3 +148,23 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **采集、脱敏、访问、采样、保留是监控设计的一部分**：prompt、检索文档、工具参数、用户消息都可能含机密；设计阶段就要定谁可看、看多久、怎么脱敏、采样多少。→ 判据：**先写保留与访问规则，再开采集**；事后补脱敏通常已经泄露。
 - **与既有 trace / audit 条目的分工**：已有条目管跨服务 trace 接续、采样完整性与审计字段；本条管**run record 的十段内容边界、三层观测分工、技术完成与任务成功的分离、以及采集治理前置**，重叠约 30%，独有增量 >70%。
 - **提升层**：工作流（观测设计与排障入口）/ 工具（run record 字段与检索键）/ 可复用 Skill（运行重建检查单）。触发词：reconstructable run、run record、trigger source、agent and release、approvals、timing and usage、technical completion、task success、redaction、retention。
+
+
+## r1215B-1 · 断言要按“带/不带技能”的二维结果做差分，不按总分：双过删、双败查、只带技能过才是增值、反被拖累是回归（来源：agentskills.io《Evaluating skill output quality》2026-12-10 r1215B 本轮实拉 248,480B / 96,294 字；逐串命中 `Remove or replace assertions that always pass in both configurations` / `These don't tell you anything useful` / `They inflate the with-skill pass rate without reflecting actual skill value` / `Investigate assertions that always fail in both configurations` / `Study assertions that pass with the skill but fail without` / `This is where the skill is clearly adding value` / `Understand why — which instructions or scripts made the difference?`）
+
+- **把每条断言放进二维格子，而不是只看总分**：横轴是“带技能是否通过”，纵轴是“不带技能是否通过”。四个格子各有处置：**双过**（带也过、不带也过）→ 删或换，它对技能价值零信息，只会把带技能的通过率抬高；**双败**（两边都失败）→ 先查断言本身，常见是断言写坏、用例太难、或检查对象错了；**带过不带败**→ 这才是技能真正增值处，要追是哪条指令、哪个脚本、哪个示例起了作用；**带败不带过**（本条按二维逻辑推出的第四格）→ 视为回归，先回滚或定位新增指令的副作用，不能当“模型随机”放过。
+- **双过不是“稳”，是“没测到”**：一条在裸模型上本来就过的断言，无法证明技能带来任何东西。→ 判据：**删掉这条断言后，带技能的通过率会不会掉**；不会掉，它就只是分母。
+- **双败不是“技能差”，先怀疑尺子**：两边都过不了的断言，要么问的是模型根本做不到的事，要么用例超出技能职责，要么断言在检查一个输出里不存在的东西。→ 判据：**先修断言/改用例，再改技能**；不修尺子就改技能，只会把技能写成为一条坏断言服务。
+- **只带技能过的那一格要写成“归因句”**：不要只记“+1”，要写“因为 SKILL.md 第几步要求先校验再执行 / 因为脚本 X 处理了边界 / 因为示例 Y 给了默认”。→ 判据：**说不出是哪条指令起的作用，就无法在下次改动时保护它**。
+- **跨次不稳先当歧义处理**：同一用例有时过有时不过（高 stddev），先怀疑用例 flaky 或指令歧义，加示例、收紧措辞；不要用“多跑几次取平均”掩盖。
+- **与既有评测条目的分工**：r916A 已给“断言后置、2–3 例起步、上一版快照、delta 成本收益、stddev 高先修歧义”；本条补**二维差分四格与每格处置**，重叠约 45%，独有增量 >55%。
+- **提升层**：工作流（断言组合诊断）/ 可复用 Skill（评测断言组合表）。触发词：always pass in both、always fail in both、pass with the skill but fail without、inflate the pass rate、which instructions or scripts、regression quadrant、assertion portfolio。
+
+## r1215B-2 · 断言只写“可客观判定”的：程序可校验 > 可观察可数，模糊与脆断言都不算；风格/设计留给人工复核（来源：agentskills.io《Evaluating skill output quality》2026-12-10 r1215B 本轮实拉；逐串命中 `programmatically verifiable` / `specific and observable` / `countable` / `too vague to grade` / `too brittle; correct output with different wording would fail` / `Not everything needs an assertion` / `These are better caught during human review` / `Reserve assertions for things that can be checked objectively`）
+
+- **优先程序化校验**：能由脚本判的（JSON 合法性、行数、字段存在、文件尺寸、schema）一律交给脚本，比 LLM 判更稳、还能跨 iteration 复用。→ 判据：**能用代码判的，不要请模型判**。
+- **其次可观察、可数**：图有没有坐标轴标签、报告是否至少 3 条建议、输出是否含某类文件——具体、能指向产物里的一个事实。→ 判据：**断言要能被第三个人拿产物复核，不用问作者**。
+- **两类坏断言要拆**：`The output is good` 这类**太虚**，无法评分；`必须出现某句原话` 这类**太脆**，措辞不同但正确的输出会被误杀。→ 改法：把“好”拆成可数事实；把“原话”改成“语义/结构/要素”检查。
+- **不是所有质量都要变成 PASS/FAIL**：文风、视觉设计、整体“对不对味”很难拆成断言，应留给人工复核（或盲评），不要硬编一条永远判不准的规则。→ 判据：**断言只覆盖可客观判定的部分，主观部分单列复核**。
+- **与 r1215B-1 分工**：B-1 管“哪些断言该留、该删、该查”，本条管“一条断言本身该怎么写才算尺子”；两条合起来才是断言组合的入口与出口。
+- **提升层**：可复用 Skill（断言写法模板）/ 工作流（脚本判机械项 + 人工判主观项）。触发词：programmatically verifiable、specific and observable、countable、too vague to grade、too brittle、reserve assertions、human review。

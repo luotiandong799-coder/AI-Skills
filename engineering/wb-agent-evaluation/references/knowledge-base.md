@@ -2015,3 +2015,24 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **采集治理前置**：prompt、检索文档、工具参数、用户消息都可能含机密；设计阶段先定采集范围、脱敏、访问、采样与保留，事后补脱敏通常已泄露。
 - **与既有 trace/audit 条目分工**：已有条目管跨服务 trace 接续、采样完整性与审计字段；本条管 run record 十段内容边界、三层观测分工、技术完成与任务成功分离、采集治理前置，重叠约 30%，独有增量 >70%。
 - **提升层**：工作流/工具/可复用 Skill。触发词：reconstructable run、run record、trigger source、agent and release、approvals、timing and usage、technical completion、task success、redaction、retention。
+
+
+## r1215B-1 · 断言要按“带/不带技能”的二维结果做差分，不按总分：双过删、双败查、只带技能过才是增值、反被拖累是回归
+
+- **来源**：agentskills.io《Evaluating skill output quality》2026-12-10 r1215B 本轮实拉 248,480B / 96,294 字；逐串命中 `Remove or replace assertions that always pass in both configurations` / `These don't tell you anything useful` / `They inflate the with-skill pass rate without reflecting actual skill value` / `Investigate assertions that always fail in both configurations` / `Study assertions that pass with the skill but fail without` / `This is where the skill is clearly adding value` / `Understand why — which instructions or scripts made the difference?`。
+- **二维四格**：带技能过/不过 × 不带技能过/不过。双过→删或换；双败→查断言/用例/检查对象；带过不带败→增值，追是哪条指令或脚本；带败不带过（按二维逻辑推出的第四格）→回归，先回滚或定位新增指令副作用。
+- **双过不是稳，是没测到**：裸模型本来就过，删掉它带技能通过率不掉，说明只是分母。
+- **双败先怀疑尺子**：断言写坏、用例太难、检查对象错；先修断言/改用例，再改技能。
+- **归因句**：只带技能过的那格必须写清“因为哪一步/哪个脚本/哪个示例”，否则下次改动保不住它。
+- **跨次不稳先当歧义**：高 stddev 先查用例 flaky 或指令歧义，加示例、收紧措辞，不用多跑取平均掩盖。
+- **与 r916A 分工**：r916A 给断言后置、2–3 例、上一版快照、delta 成本收益、stddev 高先修歧义；本条补二维差分四格与处置，重叠约 45%，独有增量 >55%。
+- **提升层**：工作流 / 可复用 Skill。触发词：always pass in both、always fail in both、pass with the skill but fail without、inflate the pass rate、which instructions or scripts、regression quadrant、assertion portfolio。
+
+## r1215B-2 · 断言只写“可客观判定”的：程序可校验 > 可观察可数，模糊与脆断言都不算；风格/设计留给人工复核
+
+- **来源**：agentskills.io《Evaluating skill output quality》2026-12-10 r1215B 本轮实拉；逐串命中 `programmatically verifiable` / `specific and observable` / `countable` / `too vague to grade` / `too brittle; correct output with different wording would fail` / `Not everything needs an assertion` / `These are better caught during human review` / `Reserve assertions for things that can be checked objectively`。
+- **优先级**：程序化校验（JSON 合法性/行数/字段/schema/文件尺寸）> 可观察可数（坐标轴标签/至少 3 条建议/含某类文件）> LLM 判语义。能代码判的不请模型判。
+- **两类坏断言**：`The output is good` 太虚，无法评分；必须出现某句原话太脆，正确但措辞不同的输出会被误杀。改法：把“好”拆成可数事实，把“原话”改成语义/结构/要素检查。
+- **不是所有质量都要 PASS/FAIL**：文风、视觉设计、整体对味留给人工复核或盲评；断言只覆盖可客观判定部分。
+- **与 r1215B-1 分工**：B-1 管断言组合留删查，本条管单条断言怎么写才算尺子。
+- **提升层**：可复用 Skill / 工作流。触发词：programmatically verifiable、specific and observable、countable、too vague to grade、too brittle、reserve assertions、human review。

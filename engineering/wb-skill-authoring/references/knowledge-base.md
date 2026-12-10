@@ -8628,3 +8628,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **persona 超预算是一个信号**：当角色设定写到停不下来，往往是在用“人设”掩盖任务边界不清；先把 task 的输入/输出/失败分支补齐，再回来写角色。
 - **与 r1213B-2 三问的分工**：三问决定“要不要 Agent”；本条决定“Agent 内部的精力怎么分配、要不要拆专才”。
 - **提升层**：模型（任务上下文质量）/ 可复用 Skill（task 合同模板）/ 工作流（专才拆分与验收）。触发词：80/20、well-structured tasks、agent personas、specialist agents、persona is seasoning、expected output、task contract。
+
+## r1215B-3 · 改技能要先读执行轨迹，不只看最终产物：三类无效步骤各自对应一种改法（指令太泛 / 指令不适用 / 选项无默认）
+
+- **来源**：agentskills.io《Skill authoring best practices》2026-12-10 r1215B 本轮实拉 238,783B / 84,750 字；逐串命中 `Read agent execution traces, not just final outputs` / `instructions that are too vague` / `the agent tries several approaches before finding one that works` / `instructions that don't apply to the current task` / `the agent follows them anyway` / `too many options presented without a clear default`。
+- **核心**：最终产物只说明成了没有；执行轨迹说明为什么绕路。同一份合格产物可能试了三条路才碰对，换输入就崩。
+- **三型症状→改法**：① 反复试错=指令太泛→指名具体做法并给默认；② 照做但没用=指令不适用→加前置/退出条件，或移进按需 reference；③ 长时间犹豫/比较=选项太多无默认→选一个默认并说明何时改用备选。
+- **归因顺序**：先定位轨迹里哪一步浪费，再改对应那一条指令，改完重跑同一用例确认浪费消失。判据：轨迹应变短变直，不只让最终答案看起来更好。
+- **与 r916A 分工**：r916A 管评测断言与基线；本条管从轨迹症状反推改哪条指令；与“给默认不给菜单”相邻，但那条讲写法，本条讲诊断到改法。重叠约 40%，独有增量 >60%。
+- **提升层**：工作流 / 可复用 Skill。触发词：execution traces、unproductive steps、instructions too vague、don't apply、too many options、clear default、trace-driven revision。

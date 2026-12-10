@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.473.0
+version: 1.474.0
 module: KI
 modules: KI
 ---
@@ -128,3 +128,14 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **落地顺序**：先手动跑通 3–5 次任务形成验收样例，再写 persona/编排；不要先给角色写一大段人设，再倒推它能干什么。
 - → 判据：**去掉 persona 这段，task 还能不能被独立执行并验收**；不能，说明精力分配反了。
 - **提升层**：模型（任务上下文质量）/ 可复用 Skill（task 合同模板）/ 工作流（专才拆分与验收）。
+
+
+## r1215B-3 · 改技能要先读执行轨迹，不只看最终产物：三类无效步骤各自对应一种改法（指令太泛 / 指令不适用 / 选项无默认）（来源：agentskills.io《Skill authoring best practices》2026-12-10 r1215B 本轮实拉 238,783B / 84,750 字；逐串命中 `Read agent execution traces, not just final outputs` / `instructions that are too vague` / `the agent tries several approaches before finding one that works` / `instructions that don't apply to the current task` / `the agent follows them anyway` / `too many options presented without a clear default`）
+
+- **最终产物只告诉你“成了没有”，执行轨迹才告诉你“为什么绕路”**：同一份合格产物，可能是一次做对，也可能是试了三条路才碰对；后者下次换个输入就会崩。→ 判据：**改技能前先看一遍轨迹里的步骤序列**，不要只对着最后那份输出改措辞。
+- **轨迹里出现反复试错 → 指令太泛**：模型在几个方案之间来回，说明它没被告知该用哪一个。→ 改法：把“选择合适的工具/方法”改成**指名道姓的具体做法**，并给一个默认。
+- **轨迹里出现“照做但没用”的步骤 → 指令不适用当前任务**：模型仍执行了某条只在特定场景成立的规则，说明缺**适用条件/退出条件**。→ 改法：给这条规则加前置判据（什么时候不适用），或移进按需加载的 reference。
+- **轨迹里出现长时间犹豫/比较 → 选项太多且没有默认**：把 A/B/C 并列摆着，模型每次都要重新选。→ 改法：**选一个默认并说明何时改用备选**，不要保留开放菜单。
+- **归因顺序**：先看轨迹定位“哪一步浪费”，再改对应那一条指令；改完重跑同一用例，确认浪费步骤消失。→ 判据：**改动应能让轨迹变短或变直，而不是只让最终答案看起来更好**。
+- **与既有条目的分工**：r916A 管“评测断言与基线”，本条管**从执行轨迹反推该改哪一条指令**；与“给默认不给菜单”相邻，但那条讲写法，本条讲**从轨迹症状定位到改法**，重叠约 40%，独有增量 >60%。
+- **提升层**：工作流（轨迹诊断→定点改指令）/ 可复用 Skill（无效步骤三型对照表）。触发词：execution traces、unproductive steps、instructions too vague、don't apply、too many options、clear default、trace-driven revision。
