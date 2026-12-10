@@ -8637,3 +8637,13 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **归因顺序**：先定位轨迹里哪一步浪费，再改对应那一条指令，改完重跑同一用例确认浪费消失。判据：轨迹应变短变直，不只让最终答案看起来更好。
 - **与 r916A 分工**：r916A 管评测断言与基线；本条管从轨迹症状反推改哪条指令；与“给默认不给菜单”相邻，但那条讲写法，本条讲诊断到改法。重叠约 40%，独有增量 >60%。
 - **提升层**：工作流 / 可复用 Skill。触发词：execution traces、unproductive steps、instructions too vague、don't apply、too many options、clear default、trace-driven revision。
+
+## r1216A-2 · 市场指标先定义“数的哪一群人”：标签数≠在维护数、安装≠调用、缺计数的绝对值只能看趋势
+- **来源**：dify.ai《Trust Is a Feature: How Dify Is Governing a Growing Plugin Ecosystem》2026-09-09，22,436 字，2026-12-10 r1216A 本轮实拉；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `The 263 figure describes labeling ... 99 describes the operational baseline ... Treating one as proof of the other would be neat, convenient, and wrong` / `Installation records show distribution, while invocations show observed use ... neither alone measures reliability, business value, or maintenance health` / `underreported by roughly two to five times ... use it for relative trends, share, and ranking` / `A metric without a denominator is often just a confident-looking anecdote` / `60% invocation percentile and 40% install percentile` / `criticality score from 1 to 5`。
+- **五个合法但回答不同问题的数**：928 可见条目 / 907 有安装记录 / 263 带 Official 标签 / 262 官方仓库唯一 ID / 99 评审员确认仍在维护。判据：“官方插件多少”先问标签数还是在维护数；263 不能当 99 的证据。
+- **安装≠调用，都不等于可靠或价值**：安装说明分发，调用说明窗口内实际使用；单看任一都测不出可靠性、业务价值、维护健康。判据：选品/排期要同时看装了多少、有没有人在跑。
+- **缺计数的绝对值只能看趋势**：调用统计因 pod 身份缺失与计数器重置可能少报 2–5 倍，只用于相对趋势/份额/排名；发布指标要带快照日期、定义、局限。判据：没分母与采集窗口的“多少”，只是自信轶事；跨口径不可比大小。
+- **维护优先级=同队列需求分位+关键度**：四队列（官方模型/官方非模型/社区模型/社区非模型）；demand index=60% 调用分位+40% 安装分位；关键度 1–5。P0=前 20% 且≥4（或 criticality-5 override）；P1=前 40% 且≥3，或任何≥4；P2=前 70% 或≥3；其余 Watch。判据：人气≠运行重要性，少调用但挂认证/数据连接器仍可 P0。
+- **新鲜度与产能写进同一张表**：Fresh≤30 天、Maintained 31–90、Older>90；季度返工 S=1–2、M=3–5、L=6–10 人日；30/60/120 是规划包络不是 SLA。判据：没有产能上限的维护计划不是计划。
+- **与既有市场条目分工**：已有条目管标签追来源仓库、权限面分级、可本地替代；本条补多口径计数、安装 vs 调用、缺计数只做趋势、分队列需求分位+关键度+新鲜度+产能。重叠约 30%，独有增量 >70%。
+- **提升层**：可复用 Skill / 工作流 / 工具。触发词：count the right thing、listed vs install records、official label vs actively maintained、invocation percentile、demand index、criticality 1-5、P0/P1/P2、freshness 30/90、person-days per quarter。

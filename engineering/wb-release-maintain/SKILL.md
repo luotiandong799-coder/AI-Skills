@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.189.0
+version: 1.190.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -147,6 +147,16 @@ modules: EI
 - **切流后四类典型故障按因修**：sender 408→先立即应答再异步处理；payload 过大→传链接或拆请求；运行超时→拆小流程、裁慢步骤；认证/连接不存在→重连账号并用真实数据重跑。先修应答模式，避免 sender 重试造成重复运行。
 - **与既有 webhook 条目的分工**：已有条目管签名校验、幂等键、200 只代表准入；本条补**迁移场景的域外依赖盘点、专用账号、旧 key 暴露与吊销时机、调用方改指顺序、切流四症状**，重叠约 30%，独有增量 >70%。
 - **提升层**：工具（连接与凭据盘点）/ 工作流（切流顺序与回滚位）/ 可复用 Skill（迁移依赖清单）。触发词：credentials outside workflows、saved connections、dedicated automation account、treat as exposed、revoke after side-by-side、repoint senders、inbound webhook callers、408、payload too large、connection not found。
+
+## r1216A-1 · 环境不是“多开一个实例”，是三层各堵一个洞：构建隔离 / 变更留痕 / 单向晋升（来源：blog.n8n.io《Why you need environments: how one tweak can have consequences》2026-12-01，43,363B / 14,234 字，2026-12-10 r1216A 本轮实拉；逐串命中 `One instance did three jobs` / `Test data was real data` / `There was no record of the previous version` / `There was no way back` / `n8n doesn't sync credential or variable values between environments, only stubs` / `users can't edit source-controlled resources in that instance. Changes have to arrive from Git` / `Pulling overwrites changes in n8n that aren't stored in Git, so push your work before you pull` / `n8n also pushes the saved version of a workflow, not the published one` / `n8n recommends against pushing to and pulling from the same instance`）
+
+- **单实例同时承担构建、测试、生产，是环境缺失而不是操作失误**：原文的周五事故里，同一个人在生产画布上改规则、拿真实线索当测试数据、没有上一版可回退；四件事合起来才导致“改完就上线、坏了只能凭记忆重建”。→ 判据：**一次改动同时要负责“试”和“跑”，就没有环境**；不是靠提醒“小心一点”能补的。
+- **第一层：两个实例 + 生产受保护 + 凭证值各自配**：开发/生产分实例，开发用沙箱 CRM 的独立凭据；`Protected instance` 打开后，生产里的源码受控资源不能手改，变更只能从 Git 进来。环境同步的只有 credential/variable **stubs**，值必须各实例自己填——这正是让开发连沙箱、生产连真实系统的机制。→ 判据：**验收不是“有两个 URL”，而是“生产不可手改 + 两套凭证值确实不同”**。
+- **第二层：Git 记作者与一句话变更，但 n8n 里是保存版不是发布版**：每次 push 带上选中的工作流、tag、凭据/变量桩，形成一条有作者和 message 的 commit；`Pulling overwrites changes ... not stored in Git`，所以 **先 push 再 pull**；push 的是 saved version，生产还要单独 publish。→ 判据：**“Git 里有”只证明草稿在，不证明线上在跑**；pull 前没 push 的本地改动会被静默覆盖。
+- **第三层：晋升门放在 Git 的 merge，回滚是 revert 后 pull**：多实例多分支=PR 合并后在生产的 Pull，安全层更厚、支持两个以上实例但手工步骤多；多实例单分支=一实例 push 另一实例 pull，最快但误推可直达生产。回滚不靠重建：在 Git provider revert 那次 merge，再在生产 Pull，上一版规则回来。官方明确不建议同一实例既 push 又 pull，工作流应单向（要么流向 Git，要么从 Git 流出）。→ 判据：**“谁批准上线”发生在 merge，不在 n8n 的发布按钮**；没有 merge 门就没有晋升，只有直接改生产。
+- **何时值得上**：自己一个人、周末实验，一个实例够用；一旦有别人依赖这条工作流，就必须先决定“在哪构建、在哪测试、谁批准”。合理的第一步是两个环境 + 一种分支模式，团队变大再加 Protected instance 与 review。→ 判据：**先有依赖者，再有环境**；在周五下午之前搭，比周一早上收拾便宜。
+- **与既有发布条目的分工**：已有条目管发布说明、依赖破坏面、版本与回滚语义；本条补**环境三层的职责划分、Protected instance 的“只能从 Git 来”、stubs 与值分离、单向流、merge 门与 revert+pull 回滚**，重叠约 35%，独有增量 >65%。
+- **提升层**：工作流（环境晋升与回滚）/ 工具（Protected instance、credential stubs、两种分支模式）/ 可复用 Skill（环境上线检查单）。触发词：environment、Protected instance、credential stubs、push before pull、saved not published、multi-branch、single branch、revert then pull、one-way flow。
 
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）

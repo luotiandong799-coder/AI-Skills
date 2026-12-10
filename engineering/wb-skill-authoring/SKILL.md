@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.474.0
+version: 1.475.0
 module: KI
 modules: KI
 ---
@@ -139,3 +139,13 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **归因顺序**：先看轨迹定位“哪一步浪费”，再改对应那一条指令；改完重跑同一用例，确认浪费步骤消失。→ 判据：**改动应能让轨迹变短或变直，而不是只让最终答案看起来更好**。
 - **与既有条目的分工**：r916A 管“评测断言与基线”，本条管**从执行轨迹反推该改哪一条指令**；与“给默认不给菜单”相邻，但那条讲写法，本条讲**从轨迹症状定位到改法**，重叠约 40%，独有增量 >60%。
 - **提升层**：工作流（轨迹诊断→定点改指令）/ 可复用 Skill（无效步骤三型对照表）。触发词：execution traces、unproductive steps、instructions too vague、don't apply、too many options、clear default、trace-driven revision。
+
+## r1216A-2 · 市场指标先定义“数的哪一群人”：标签数≠在维护数、安装≠调用、缺计数的绝对值只能看趋势（来源：dify.ai《Trust Is a Feature: How Dify Is Governing a Growing Plugin Ecosystem》2026-09-09，22,436 字，2026-12-10 r1216A 本轮实拉；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `The 263 figure describes labeling ... 99 describes the operational baseline ... Treating one as proof of the other would be neat, convenient, and wrong` / `Installation records show distribution, while invocations show observed use ... neither alone measures reliability, business value, or maintenance health` / `underreported by roughly two to five times ... use it for relative trends, share, and ranking` / `A metric without a denominator is often just a confident-looking anecdote` / `60% invocation percentile and 40% install percentile` / `criticality score from 1 to 5`）
+
+- **同一个市场能数出五个合法但回答不同问题的数**：928 是可见条目、907 是有安装记录的条目、263 是带 Official 标签的记录、262 是官方仓库里的唯一插件 ID、99 是评审员确认“仍在维护”的运行基线。→ 判据：**“官方插件有多少”必须先问是标签数还是在维护数**；拿 263 当 99 的证据，是最典型的“数字都对、结论是错的”。
+- **安装量与调用量是两种事实，都不等于可靠或价值**：安装记录说明分发，调用说明某个窗口内的实际使用；单看任何一个都测不出可靠性、业务价值与维护健康。→ 判据：**选品/排期要同时看“装了多少”和“有没有人在跑”**，只看安装会奖励“装完就忘”的插件。
+- **缺计数的绝对值只能当趋势用**：调用统计因 pod 身份缺失与计数器重置，可能少报 2–5 倍；原文明确只用于相对趋势、份额与排名，不做精确总量声明。发布任何指标都要同时给快照日期、定义与局限。→ 判据：**没写分母与采集窗口的“多少多少”，只是看起来自信的轶事**；跨口径数字不可直接比大小。
+- **维护优先级 = 同队列内的需求分位 + 关键度，不是全局人气**：先分四个队列（官方模型 / 官方非模型 / 社区模型 / 社区非模型），在队列内算 demand index（60% 调用分位 + 40% 安装分位），再配 1–5 的关键度。P0=队列前 20% 且关键度≥4（或有书面 criticality-5 override）；P1=前 40% 且≥3，或任何≥4；P2=前 70% 或≥3；其余 Watch。→ 判据：**人气与运行重要性相关但不等同**；一个很少被调用但挂着认证/数据连接器的插件，仍可能是 P0。
+- **新鲜度与产能要写进同一张表**：Fresh=30 天内更新、Maintained=31–90 天、Older=>90 天；季度返工估算 S=1–2、M=3–5、L=6–10 人日。原文强调 30/60/120 人日是规划包络不是 SLA，“A maintenance plan without capacity is a wish wearing a spreadsheet.”→ 判据：**没有产能上限的维护计划不是计划**；优先级必须能被工时约束证伪。
+- **与既有市场条目的分工**：已有条目管官方/社区标签追来源仓库、权限面分级、可本地替代；本条补**多口径计数、安装 vs 调用、缺计数只做趋势、分队列需求分位+关键度+新鲜度+产能的排期公式**，重叠约 30%，独有增量 >70%。
+- **提升层**：可复用 Skill（市场指标口径表）/ 工作流（按队列与产能排维护优先级）/ 工具（分位与关键度打分）。触发词：count the right thing、listed vs install records、official label vs actively maintained、invocation percentile、demand index、criticality 1-5、P0/P1/P2、freshness 30/90、person-days per quarter。

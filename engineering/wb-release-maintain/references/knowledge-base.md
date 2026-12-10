@@ -3788,3 +3788,13 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **切流后四类故障按因修**：sender 408→先立即应答再异步处理；payload 过大→传链接或拆请求；运行超时→拆小流程、裁慢步骤；认证/连接不存在→重连账号并用真实数据重跑。先修应答模式，避免 sender 重试造成重复运行。
 - **与既有 webhook 条目分工**：已有条目管签名、幂等键、200 只代表准入；本条补迁移域外依赖盘点、专用账号、旧 key 暴露与吊销时机、调用方改指顺序、切流四症状，重叠约 30%，独有增量 >70%。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：credentials outside workflows、saved connections、dedicated automation account、treat as exposed、revoke after side-by-side、repoint senders、inbound webhook callers、408、payload too large、connection not found。
+
+## r1216A-1 · 环境不是“多开一个实例”，是三层各堵一个洞：构建隔离 / 变更留痕 / 单向晋升
+- **来源**：blog.n8n.io《Why you need environments: how one tweak can have consequences》2026-12-01，43,363B / 14,234 字，2026-12-10 r1216A 本轮实拉；逐串命中 `One instance did three jobs` / `Test data was real data` / `There was no record of the previous version` / `There was no way back` / `n8n doesn't sync credential or variable values between environments, only stubs` / `users can't edit source-controlled resources in that instance. Changes have to arrive from Git` / `Pulling overwrites changes in n8n that aren't stored in Git, so push your work before you pull` / `n8n also pushes the saved version of a workflow, not the published one` / `n8n recommends against pushing to and pulling from the same instance`。
+- **单实例三职=环境缺失**：同一实例同时做构建、测试、生产；测试数据就是真实数据；没有上一版记录；坏了只能凭记忆重建。判据：一次改动同时负责“试”和“跑”，就没有环境。
+- **第一层：两实例+生产受保护+凭证值各自配**：开发/生产分实例，开发连沙箱 CRM；`Protected instance` 打开后生产源码受控资源不可手改，只能从 Git 来。环境只同步 credential/variable stubs，值必须各实例自己填。判据：验收是“生产不可手改 + 两套凭证值不同”，不是“有两个 URL”。
+- **第二层：Git 记作者与一句话变更，push 的是保存版不是发布版**：每次 push 选中工作流、tag、凭据/变量桩，形成有作者和 message 的 commit；pull 会覆盖不在 Git 里的改动，必须先 push；push 的 saved version 还要在生产单独 publish。判据：“Git 里有”只证明草稿在。
+- **第三层：晋升门在 Git 的 merge，回滚是 revert 后 pull**：多实例多分支=PR 合并后生产 Pull，安全层厚、支持 >2 实例但手工多；多实例单分支=一实例 push 另一实例 pull，快但误推可直达生产。回滚在 Git provider revert 那次 merge，再 Pull。官方不建议同一实例既 push 又 pull，工作流应单向。判据：谁批准上线发生在 merge，不在 n8n 发布按钮。
+- **何时值得上**：一个人周末实验一个实例够；一旦有别人依赖，就必须先决定在哪构建、在哪测试、谁批准。第一步两个环境 + 一种分支模式，团队变大再加 Protected instance 与 review。判据：先有依赖者，再有环境。
+- **与既有发布条目分工**：已有条目管发布说明、依赖破坏面、版本与回滚语义；本条补环境三层职责、Protected instance、stubs 与值分离、单向流、merge 门与 revert+pull 回滚。重叠约 35%，独有增量 >65%。
+- **提升层**：工作流 / 工具 / 可复用 Skill。触发词：environment、Protected instance、credential stubs、push before pull、saved not published、multi-branch、single branch、revert then pull、one-way flow。

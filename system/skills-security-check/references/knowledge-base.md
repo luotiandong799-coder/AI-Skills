@@ -3364,3 +3364,13 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **按 bank 开关**：不同库敏感度不同，不能全局默认；建库要记录防线状态，“没开”不等于“干净”。
 - **覆盖所有写入路径**：世界事实/经验两条通路、批量导入、LLM wrapper 自动 retain、MCP retain 都要过同一闸。
 - **提升层**：工具 / 工作流 / 可复用 Skill。
+
+## r1216A-3 · 包内卫生是供应链控制，不是审美：本地先扫→CI 阻断/告警分轨→合并后再验→按当前版本重新评级
+- **来源**：dify.ai《Trust Is a Feature》2026-09-09，22,436 字，2026-12-10 r1216A 本轮实拉；逐串命中 `we have observed .difypkg archives containing .env files, .git metadata that may expose credentials, entire virtual environments, .DS_Store, __pycache__, logs, and platform-specific binaries` / `A plugin package should contain a plugin, not the author's entire laptop autobiography` / `Developers can run the Dify Marketplace Toolkit locally before opening a pull request` / `safe archive extraction, package contents, secret patterns, binaries, manifest fields` / `dependencies with OSV vulnerability checks` / `dynamically constructed SDK URLs can evade static analysis` / `CI separates blocking errors from warnings` / `the package is revalidated after merge before upload` / `does not acquire judgment merely because the YAML is green` / `The model evaluates only the current version and requires a rescan after every upgrade` / `an old grade should never follow new code by inertia`。
+- **先看包里有什么，再看作者是谁**：实际见过 .difypkg 带 .env、可能泄凭据的 .git 元数据、整个 virtualenv、.DS_Store、__pycache__、日志、平台二进制；安装时解包进运行时，可能对插件进程可读。判据：包卫生是供应链控制，不是打包风格；官方作者不能替代版本内容证据。
+- **本地前置扫描**：开 PR 前跑 Dify Marketplace Toolkit；贡献模板记录 author / plugin / version / source repo / contact / 一个 risk level / 隐私安全披露。本地校验覆盖安全解包、包内容、secret 模式、二进制、manifest 字段、README、依赖 OSV、Python 编译与安全模式、违规金融告警，并检查实际访问域名、支持可选 network.domains。判据：能声明域名却没声明的动态访问，是扫描盲区。
+- **CI 阻断/告警分轨 + 合并后再验**：`pr-risk-label.yaml` / `pre-check-plugin.yaml` / `pre-check-plugin-sandbox.yaml` / `upload-merged-plugin.yaml` 分别做风险标注、自动检查、沙箱验证、合并后上传控制；blocking 停在定义线前，warnings 只给上下文；包在合并后上传前重新验证。判据：告警当阻断会让异常实现变成宪法危机，阻断降告警会放危险包过关。
+- **评级绑定当前版本**：S=完整扫描无高中危、依赖/权限/域名完整、作者已验证并加审；A=完整扫描无高危、依赖与域名基本完整；B=旧依赖/低中危/作者未验证/扫描或域名不完整；C=高危/异常权限/未声明敏感外部访问/可疑历史；Unscanned=未扫完/失败/证据不足。旧评级不得凭作者或插件名继承到新代码；官方/Partner/Verified 只辅助，不替代工件证据；确认恶意直接限制/下架/人工复审。判据：看“这个版本”的证据，不看“这个作者”的名声。
+- **启用前看见数据往哪走**：三种形态=纯本地、客户自带 key 连外部、Dify 托管连接；启用前展示外部域名/服务与可能离开的数据类别（prompts、outputs、files、account/workspace data、metadata、logs、credentials），并说明为什么处理、存哪、留多久、是否训练、适用哪份隐私声明/DPA/条款。判据：没列出的 endpoint 不会因为低调就无害；透明度要在还能选择不装之前。
+- **与既有供应链条目分工**：已有条目管上架三线审核、本地不出设备扫描、凭据三不、权限表 never；本条补包内卫生清单、本地 toolkit 检查面、动态域名声明、CI 分轨与合并后复验、版本级评级、三种数据流形态披露。重叠约 35%，独有增量 >65%。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：difypkg、package hygiene、.env in package、.git metadata、OSV、network.domains、blocking vs warnings、revalidate after merge、current-version grade、rescan after upgrade、local-only vs customer-connected。
