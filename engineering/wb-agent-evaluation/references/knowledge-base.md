@@ -2080,3 +2080,11 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★列出这个数还可能在测什么，并逐条用证据排除**：报错、被跳过/被缓存的工作、根本没跑到的代码、只调了一侧、噪声、小到可忽略的片段。→ 判据：**“变快了”可能只是“少干了”**；不排除替代解释，速度提升就是误归因。
 - **★数字必须和运行次数、波动范围、limiter 一起保存**：单个均值不可复核，也不能判断下次变化是否超出噪声。→ 判据：**只留一个数等于把测量变成传闻**；三件套齐了，别人才能重跑与质疑。
 - **与 `wb-agent-evaluation` 既有条目的分工**：既有条目已管 limiter 必须来自运行期、噪声底、三态结论；本条补**跑前预注册判定线与效应量、`why not double` 的上限追问、替代解释清单、数字三件套**，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（测量前置与归因）/ 可复用 Skill（数字说明模板）。触发词：explain the number、write the decision first、noise floor、why not double、limiter、what else it could be measuring、run count and spread。
+
+## r1221A-1 · 长跑/无人值守任务留一份可审计决策台账：一行一决策、证据用指针、追加不改写（来源：GitHub `backnotprop/pstack`·`skills/show-me-your-work/SKILL.md`（SHA `81f9dc16b7964f00d0044b99bef5259af9db7584`），2026-12-10 r1221A 本轮实拉；逐串命中 `one row per decision` / `Evidence is a pointer, not prose` / `Append-only. A wrong call gets a new row that supersedes it` / `Audit the log against the transcript` / `Cross-model review of the trail`）
+
+- **★台账固定六列，一行只记一个决策**：`ts / phase / decision / why / evidence / result`；evidence 只放能解析的指针（commit SHA、PR 号、`file:line`、artifact/trace/screenshot 路径），不写段落；result 必须是谓词态（`tests green`、`reverted`、`pixel-diff 0`、`INCONCLUSIVE`、`open`）。→ 判据：**点不开、对不上的证据，等于把结论写成传闻**。
+- **★只记决策点与检查点，不记每个动作**：选定的分叉、带验证结果的单元完成、转向/回滚及其触发、暴露的阻塞、修好的闸门；循环任务按迭代各一行；琐碎自明动作跳过。新 run 接旧台账时首行 `phase=start`，并写明它没写的那段 `ts` 范围。→ 判据：**流水账会淹没真正需要复核的转折点**。
+- **★追加不改写；错判用新行覆盖**：错误调用只能新增一行说明“原行作废 + 实际发生了什么 + 可解析指针”，历史行永久保留。→ 判据：**能改历史就能伪造一致性**；审计要看的正是“当时为什么那么想、后来怎么纠偏”。
+- **★交付前拿台账对 transcript 逐段审计，再做跨模型复核**：每个 run 从其 `start` 行到下一个他 run 的 `start` 行为止；逐行核对是否真发生、evidence 是否能解析到所声称的内容；漏记的分叉/回滚/放弃要补行。然后让另一厂商模型的子代理只读台账与 transcript，标出弱证据、未证明的验证、事后看冒险的选择、用户会漏看的缺口；结尾用 `Attention` + `reviewed by <model>` 呈现，`No flags` 合法但模型名不能省。→ 判据：**自审不算复核**；没有独立读者，台账只会重复作者的盲区。
+- **与既有 trace/observability 条目的分工**：已有条目管工具调用、时序、输入输出与指标；本条补**决策/理由/证据指针/谓词结果、追加式纠偏、对 transcript 的审计与跨模型复核**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（长跑任务的可审计交接）/ 可复用 Skill（决策台账模板与复核清单）。触发词：decisions.tsv、one row per decision、evidence pointer、result predicate、append-only、supersede、audit against transcript、reviewed by、Attention。

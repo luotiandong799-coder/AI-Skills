@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.7.0
+version: 1.8.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -69,3 +69,11 @@ modules: EN
 - **★规则表要与执行器成对**：在 agent 指令文件里维护“规则 ↔ 由什么强制执行”的对照。用户再次纠正时：修错并补规则；若规则本来就有却没人执行，这就是 repeat，必须在同一次改动里补到最高层级。→ 判据：**只写规则不写执行器，等于把纪律交给记性**；规则一旦挡不住，就删掉它，别留成装饰。
 - **★例外必须可追踪**：只能写在触发的代码行上，带原因、到期日、人工批准。→ 判据：**无到期日的例外会永久化**，最后没人知道它为什么存在。
 - **与既有代码审查条目的分工**：`wb-code-review` 的 r1218A-1 管“读代码时降低读者负担”；本条管**把重复出现的纠正升级为架构/类型/lint/测试约束，并用真实历史错误验证闸门**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（纠错升级路径）/ 可复用 Skill（错误类→执行器检查单）。触发词：correct、mistake classes、happened twice、architecture first、error names the fix、prove the check fails、rule table、exception expiry。
+
+## r1221A-2 · 小 diff 的爆炸半径：先找“它之所以安全的那一个事实”，按五级证据阶梯证到“跑过真代码”（来源：GitHub `backnotprop/pstack`·`skills/blast-radius/SKILL.md`（SHA `1f5c95140597b8aa42fadf165e1aa0bca01639ff`），2026-12-10 r1221A 本轮实拉；逐串命中 `Listing the callers is not the job` / `Find the one fact it's safe because of` / `You said so. Worthless on its own` / `You ran it` / `You reproduced it in the running app` / `never make up a caller or an API`）
+
+- **★列调用者不是爆炸半径，grep 看不到的才是**：真正要查的是库自身源码与钉住的版本/本地补丁、运行时机（microtask、卸载与 teardown）、API 返回的 JSON、DB 列、wire format、另一语言读同一批字节、feature flag、下游三跳。→ 判据：**符号搜索只能找到同名引用，找不到“格式/时序/契约”层面的断点**；只交调用者清单等于没做。
+- **★先找“这个改动之所以安全的那一个事实”**：多数看着危险的改动只靠一个事实成立，例如“这次调用只丢弃已死的缓存项，别的什么都不做”。这个事实成立，大类风险一次清掉；时间花在这里，不要摊在长长的 maybe 清单上。→ 判据：**找不到承重事实，就还没有爆炸半径结论**。
+- **★证据分五级，必须说停在哪一级**：① 你说安全（单独无价值）→ ② 指到真实 `file:line` 或库源码 → ③ 走一遍失败路径，证明到不了 → ④ 写脚本/测试调用真实代码，错了就大声失败 → ⑤ 在运行中的应用里复现。第 4 级通常只是一个导入同版本库、调用被担心函数的小脚本。→ 判据：**没跑过真代码的“安全”，只能标 unproven**；搜索不到也是答案，但不能编造调用者或 API。
+- **★风险分行记账，确认与已排除分开**：每条风险写“怎么坏 + `file:line` + 发生概率 + 代价 + 怎么查”；已查且排除的单列，并说明为什么没事；最后给合并前最便宜的复现脚本。宽改动再用多模型 arena 同题互查。→ 判据：**确认风险与已排除风险混在一张表里，读者无法判断还剩多少未知**。
+- **与既有审查条目的分工**：`wb-code-review` 的 r1218A-1 管读代码时的层数与状态负担，r1218C-1 管重复纠正升级为结构约束；本条补**diff 之外的跨边界断点、单一承重事实、五级证据与确认/排除分账**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（发布前爆炸半径核查）/ 可复用 Skill（承重事实与证据阶梯模板）。触发词：blast radius、what could this break、one fact it's safe because of、file:line、ran it、reproduced in the running app、unproven、cleared。
