@@ -8587,3 +8587,10 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **发布树只读，作者写草稿**：已发布目录永远不是 agent 的写目标；改写发生在 Workspace 草稿区，显式注册/更新时原子发布下一修订。
 - → 判据：**运行内版本稳定、运行间可更新**；验收要能说出“这次用的是哪个 publication”，说不出来就是没钉住。
 - **提升层**：工具（运行级版本钉住）/ 工作流（草稿→注册→发布）/ 可复用 Skill（技能发布纪律）。
+
+## r1208B · 技能版本撤销要做“比较并交换”，不能拿旧快照覆盖现在的库（来源：OpenClaw 发布说明 `https://docs.openclaw.ai/releases/2026.12.6`，2026-12-10 r1208B 实拉；逐串命中 `Undo also refuses stale actions and keeps any edits or replacement skill that appeared while it ran` / `Undoing an old Skill Workshop review no longer archives or overwrites a different skill that was later created with the same name` / `automatic cleanup no longer archives a skill you edited recently, even when that change has dropped out of the recent changes feed or an edit lands while cleanup is running`）
+
+- **★撤销/恢复必须先校验“动作是否已过期”，执行期间新出现的编辑或替换技能一律保留**：旧动作携带的基准版本与当前不一致时拒绝执行，而不是强行回滚；如果撤销运行期间用户又改了文件或换了技能，保住新的那份。→ 判据：**撤销是写操作，不是时间旅行**——拿旧快照覆盖当前状态，会把用户在等待期间做的修复一起抹掉；先比对基准再写，才叫可撤销。
+- **★按“旧审核记录”撤销时，不得归档或覆盖后来同名新建的另一份技能**：身份要绑创建实例（路径/ID/创建时间），不能只按名字找回；名字复用是常态，按名定位必然误伤。→ 判据：**“同名”不是“同一个”**——删错一份同名新技能，比不撤销更糟；身份键至少要到实例级。
+- **★自动清理在“最近编辑”与“清理运行中发生的编辑”两处都要复查，不能只信上一次扫描的清单**：编辑已掉出最近变更列表、或在清理执行途中刚发生，都必须重新拦下；清理前的候选清单只是线索，不是删除许可。→ 判据：**破坏性维护要用“执行前再读一次”收口**——扫描与删除之间的时间窗，正是误删用户刚改内容的窗口。
+- **与 §r1201C 清理分级分工**：那条管 stale/archive 的天数与宽限；本条管**撤销与清理的并发安全**——即使到了该归档的时候，也要先确认对象身份与最近编辑。→ **提升层**：工具（版本 CAS）/ 工作流（撤销与清理的二次确认）/ 可复用 Skill（技能库并发写检查单）。
