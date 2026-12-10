@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.191.0
+version: 1.192.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -170,6 +170,14 @@ modules: EI
 
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）
+
+## r1217C-1 · 外壳操作一律按“现状 → 目标 → 只补差值”实现：任何残留都要能被下一次运行证明已过期（来源：GitHub `backnotprop/pstack`·`skills/principle-make-operations-idempotent/SKILL.md`（SHA `7c61fe4b203bfae1de7db570af4c57fd0ba0a3d3`），2026-12-10 r1217C 本轮实拉；逐串命中 `Design every state-changing operation to converge to the correct state however many times it runs` / `Derive each step from the state that exists, not from what the previous run meant to do` / `Read the current state, compare it to the goal, and apply only the difference` / `Anything a run leaves behind ... must be recognizable as stale by the next run` / `by evidence that holds wherever the previous run could have stopped` / `Write to a temporary path and rename it into place` / `what happens if this runs twice? What if the previous run crashed at every possible point?` / `If the answer depends on what was left behind, add a reconciliation step`；与 `wb-agent-native-cli` 的「重试安全：幂等 + dry-run + 机器可读成功输出」重叠约 30%，那条管 CLI 副作用契约，本条管发布/恢复/迁移步骤的状态收敛与残留可判）
+
+- **★每一步都从“现在有什么”推导，不从“上次想做什么”推导**：读当前状态 → 对比目标 → **只应用差值**。→ 判据：**依赖上次运行意图的步骤一旦中途崩溃就会重复或漏做**；发布、回滚、迁移、恢复都按现状重算，才能在任意断点重入。
+- **★残留必须能被下一次运行证明“已过期”，且证据要在上次可能停下的任何位置都成立**：锁、临时文件、半写记录、已认领作业——都要带上可判定的过期证据（内容哈希、版本号、时间戳+归属、目标状态）。→ 判据：**“看起来像残留”不算证据**；判不了就让下一次运行卡死或误判“已完成”。
+- **★写入走“临时路径 + 原子改名”，不做原地半写**：任何对外可见的文件/配置先写临时路径，校验通过再 rename 就位。→ 判据：**原地写到一半就崩＝留下一个既非旧态也非新态的文件**，下次运行无法从现状推导。
+- **★两次运行测试 + 每个崩溃点测试**：问“这段再跑一次会怎样？上次在每一个可能的位置崩掉会怎样？”→ 判据：**答案取决于“留下了什么”就必须加一步对账（reconciliation）**；答不出崩溃点行为就不是幂等设计。
+- **提升层**：工作流（发布/恢复步骤的状态收敛）/ 可复用 Skill（幂等步骤与对账检查清单）。触发词：idempotent、runs twice、converge、derive from current state、apply only the difference、stale leftover、recognizable as stale、temp path rename、crashed at every point、reconciliation step。
 
 ## 触发词与适用场景（全量）
 

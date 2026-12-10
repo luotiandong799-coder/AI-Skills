@@ -3808,3 +3808,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **契约测试钉版本**：x-api-key、JSON body、三模式结构、422 条件写成可重复用例；升级先跑用例，不靠上次能通推断。
 - **与既有条目的分工**：已有条目管三模式与鉴权、同步/异步/流式选择；本条补冻结的发布门含义、返回身份差异、逐模式输入约束与 422、两项破坏性变更前置扫描、契约用例。重叠约 40%，独有增量 >60%。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：API contract frozen、sync stream background、job_id、stop job、job events、registered adapter、422、globals field、X-LANGFLOW-GLOBAL-VAR、Python 3.10 EOL、contract tests。
+## r1217C-1 · 外壳操作一律按“现状 → 目标 → 只补差值”实现：任何残留都要能被下一次运行证明已过期（来源：GitHub `backnotprop/pstack`·`skills/principle-make-operations-idempotent/SKILL.md`（SHA `7c61fe4b203bfae1de7db570af4c57fd0ba0a3d3`），2026-12-10 r1217C 本轮实拉；逐串命中 `Design every state-changing operation to converge to the correct state however many times it runs` / `Derive each step from the state that exists, not from what the previous run meant to do` / `Read the current state, compare it to the goal, and apply only the difference` / `Anything a run leaves behind ... must be recognizable as stale by the next run` / `by evidence that holds wherever the previous run could have stopped` / `Write to a temporary path and rename it into place` / `what happens if this runs twice? What if the previous run crashed at every possible point?` / `If the answer depends on what was left behind, add a reconciliation step`；与 `wb-agent-native-cli` 的「重试安全：幂等 + dry-run + 机器可读成功输出」重叠约 30%，那条管 CLI 副作用契约，本条管发布/恢复/迁移步骤的状态收敛与残留可判）
+
+- **现状推导**：读当前 → 对比目标 → 只补差值；依赖上次意图会在崩溃点重复或漏做。
+- **残留可证过期**：锁/临时文件/半写记录/认领作业带内容哈希、版本、时间戳+归属或目标状态，证据要在上次可能停下处都成立；"看起来像残留"不算。
+- **原子写入**：临时路径写、校验、rename 就位；原地半写会留下既非旧态也非新态的文件。
+- **两次+崩溃点测试**：答案取决于"留下了什么"就加对账步骤。
+- **与 wb-agent-native-cli 分工**：那条管 CLI 副作用/重试契约，本条管发布/恢复/迁移的状态收敛，重叠约 30%。
+- **提升层**：工作流 / 可复用 Skill。触发词：idempotent、runs twice、converge、apply only the difference、stale leftover、temp path rename、crashed at every point、reconciliation。

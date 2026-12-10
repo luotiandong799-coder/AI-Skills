@@ -2071,3 +2071,12 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **交付末尾固定 `Attention` 段**：首行 `reviewed by <model>`，逐条指向具体行或时刻。→ 判据：**缺这段等于没做复核**。
 - **与 Guild 日志分工**：`LEARNINGS`/日誌存团队级耐久经验（跨任务复用）；`decisions.tsv` 存单次 run 内可复核的决策轨迹（任务结束归档或按需提交）；两者都 append-only，但读者与生命周期不同，不合并成一个文件。
 - **提升层**：工作流（长任务可审计轨迹）/ 工具（TSV 写入与列校验）/ 可复用 Skill（决策轨迹模板 + Attention 复核段）。
+
+## r1217C-3 · 共享写入先拆后串行：默认各写各的文件/键，读时合并；只有“一个写者”是真不变量时才上锁（来源：GitHub `backnotprop/pstack`·`skills/principle-separate-before-serializing-shared-state/SKILL.md`（SHA `6a4c3b876b694097a12003996588f557d2b55d0e`），2026-12-10 r1217C 本轮实拉；逐串命中 `first ask whether they need one shared object or are publishing independent facts` / `Default to giving each actor its own file, key, branch, or state directory, and merge only where the state is read` / `Two workers writing their own field into one state.json is still shared mutation` / `Only when one shared write target is a real invariant, serialize access structurally` / `a lockfile, a single writer, sequential phases, compare-and-swap` / `Instructions are not concurrency control` / `"we need a lock" is a smell to check first`；与既有 Actor 私有状态、LWW/版本化/CRDT 四方案重叠约 45%，本条补**“先拆再串行”的判定顺序与单文件多字段仍属共享突变**）
+
+- **先分类**：同一对象 vs 各自独立事实；默认各写各的文件/键/分支/状态目录，只在读时合并。
+- **单文件多字段≠分权**：两名 worker 各写一个字段进同一 `state.json` 仍是共享突变，写覆盖/半写/锁争用全在。
+- **串行是例外**：先证明"必须同一目标"（总额、单一日志序号），再上 lockfile/单写者/顺序阶段/CAS。
+- **约束进结构**：文档或提示里的"别同时写"不是并发控制；必须靠文件分离、单写者、CAS 落到结构里。
+- **与既有条目分工**：Actor 私有状态与 LWW/版本化/CRDT 讲选型，本条讲"先拆再串行"的顺序与单文件多字段识别，重叠约 45%。
+- **提升层**：工作流 / 可复用 Skill。触发词：separate before serializing、shared state、own file、merge at read、state.json shared mutation、single writer、lockfile、compare-and-swap、instructions are not concurrency control。

@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.200.0
+version: 1.201.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -168,5 +168,13 @@ the CLI only adds atomicity and an audit trail.
 - **每条交付末尾固定 `Attention` 段**：首行 `reviewed by <model>`，下面逐条指向具体行或时刻。判据：**没有这段，等于没做复核**。
 - **与 Guild 现有 append-only 日志的分工**：日誌/`LEARNINGS` 存**团队级耐久经验**（跨任务复用），`decisions.tsv` 存**单次 run 内可复核的决策轨迹**（任务结束即归档/按需提交）；两者都 append-only，但读者与生命周期不同，不合并成一个文件。
 - **提升层**：工作流（长任务可审计轨迹）/ 工具（TSV 日志脚本与列校验）/ 可复用 Skill（决策轨迹模板与 Attention 复核段）。触发词：show me your work、decisions.tsv、decision trail、evidence pointer、predicate state、start row、run lineage、transcript audit、cross-model review、Attention section。
+
+## r1217C-3 · 共享写入先拆后串行：默认各写各的文件/键，读时合并；只有“一个写者”是真不变量时才上锁（来源：GitHub `backnotprop/pstack`·`skills/principle-separate-before-serializing-shared-state/SKILL.md`（SHA `6a4c3b876b694097a12003996588f557d2b55d0e`），2026-12-10 r1217C 本轮实拉；逐串命中 `first ask whether they need one shared object or are publishing independent facts` / `Default to giving each actor its own file, key, branch, or state directory, and merge only where the state is read` / `Two workers writing their own field into one state.json is still shared mutation` / `Only when one shared write target is a real invariant, serialize access structurally` / `a lockfile, a single writer, sequential phases, compare-and-swap` / `Instructions are not concurrency control` / `"we need a lock" is a smell to check first`；与既有 Actor 私有状态、LWW/版本化/CRDT 四方案重叠约 45%，本条补**“先拆再串行”的判定顺序与单文件多字段仍属共享突变**）
+
+- **★先问“他们需要同一个对象，还是在发布各自的事实”**：默认给每个 actor **自己的文件、键、分支或状态目录**，只在**读**的时候合并。→ 判据：**能拆成独立事实就不要共享写目标**；共享写目标是并发冲突的根，不是“顺手放一起”的便利。
+- **★“两人各写一个字段到同一个 `state.json`”仍是共享突变**：不同字段不等于不同所有权，写覆盖、读到半写、锁争用都还在。→ 判据：**看写目标是不是同一个文件/键**，不看字段是否不同；要共享就按下面的串行化条件处理。
+- **★只有“一个共享写目标”是真不变量时才结构化串行**：lockfile、单写者、顺序阶段、compare-and-swap。→ 判据：**先证明“必须同一个目标”**（如总额、单一日志序号），证明不了就回到拆开；串行化是例外不是默认。
+- **★指令不是并发控制，“我们需要一把锁”是先要检查的坏味道**：写在文档/提示里的“别同时写”拦不住并发。→ 判据：**约束必须落在结构里**（文件分离、单写者、CAS）；只写叮嘱等于没有控制。
+- **提升层**：工作流（多 agent 共享状态的拆分顺序）/ 可复用 Skill（拆-合并-串行三段判据）。触发词：separate before serializing、shared state、independent facts、own file/key/branch、merge at read、state.json shared mutation、single writer invariant、lockfile、compare-and-swap、instructions are not concurrency control。
 
 > 学习轮/来源条目共 94 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
