@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·归因非定论·原始trace留全·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try是实验须回看·Problem写成本·只定一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））
 module: RI
 modules: RI,EI
-version: 2.39.0
+version: 2.40.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -479,11 +479,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **判据**：HSE「start with a factual timeline；sequence alone does not prove causation」——事件发生时间与报告时间分开、冲突显示不确定、不可用叙事抹平缺口；事件≠条件≠causal factor（后者不自动是根因）；图上显示「当时知道什么」防后见之明；与 r767C AAR/r819B 鱼骨分工：ECFC/STEP 是二者底座，管时序+因果链可视化。
 
 
-## r1219E · 个人构念储备格栅：复盘「我凭哪几把尺子把方案分成好坏」（RI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219E_个人构念与储备格栅.md`）
-- **★三步法：元素→三元组引构念→打分成网格**：Kelly 1955 个人建构心理学——人以自己的两极构念（conservative–radical、premium–generic）解释与预期事件。CLP/Winter 逐字：先引出元素（角色头衔「我欣赏的人/我不喜欢的人/我的伙伴」或「现在的我/我想成为的我」），再对元素三元组问「哪两个相似、与第三个有何不同」得出构念两极，最后所有元素在所有构念上按 1–7 打分或排序成网格。→ 判据：构念是被访者自己的话，不是研究者预设量表——复盘时先挖尺子，别先套框架。
-- **★聚类/PCA 显出两难与盲点，laddering 追深层价值**：CLP 逐字可「reveal similarities and differences / relationships between constructs / conflicts and dilemmas」；也可不跑统计直接 eyeball。CURTH+ROTH：随后常接 laddering 追问「为什么」，挖出构念背后的动机与价值。→ 判据：复盘产出不是「哪个方案好」，而是「我用哪几把尺子、这些尺子彼此冲突在哪、我在替什么价值辩护」。
-- **★元素选择塑造结果、构念随时间变**：CURTH+ROTH 逐字「The choice of elements shapes the results and should be carefully justified」「Constructs can change over time」；MBA 智库补稳定性论点——稳定与不稳定都在被测对象里，不在测量本身。→ 报四件：元素集与选取理由、引出的构念两极、1–7 打分矩阵、聚类/两难结论与「何时重测」。与 §鱼骨图/§5 Whys 分工：那些找事件根因，本条找「评价者自己的隐含分类体系」。
-- 来源：commonlanguagepsychotherapy.org《REPERTORY GRID TECHNIQUE》David Winter 全文（定义/元素/triad/1–7/分析/Kelly1955 与 Fransella2004 著录）；MBA 智库百科《贮备格栅法》简繁双页；science-education-research.com《The repertory grid technique》（construct repertory test / Kelly triads / 聚类树）；CURTH+ROTH《Repertory Grid (RepGrid)》德英词条（laddering/元素选择/样本量）。均 2026-12-10 逐字。
+## r1219E · 个人构念储备格栅（全文下沉 `references/r1219E_个人构念与储备格栅.md`，摘要：元素→三元组引两极构念→1-7 打分成网格、聚类/PCA 显两难、构念随时间变；内容零丢失）
 
 ## r907B · 因果回路图与系统基模（全文下沉 `references/r1220B_down_cld.md`，摘要：CLD 先画结构再定根因、R/B 环负链接奇偶、饮鸩止渴 vs 舍本逐末、延迟致振荡；内容零丢失）
 
@@ -492,3 +488,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - Wind 推进力 / Anchor 当前拖累 / Rocks 前方风险 / Island 目的地目标，Sun（可选）近况正向；Speedboat 只有 engine+anchor，Sailboat 多了 rocks 与 island。它把抽象列名换成可视叙事，且 island+rocks 天然把讨论拉出当前 sprint。→ 硬判据：**先达成 island 共识再贴任何便签**——CoolRetrospectives 逐字「without an agreed destination, wind and anchors are just vibes with no direction to be judged against」。
 - **★六步时间盒（45–60min）**：Set stage 5min（定岛）→Silent brainstorm 10min（一便签一想法）→Share&discuss 20min（顺序 Island→Wind→Anchor→Rocks，追「这个 anchor 会不会撞上那个 rock」的关联）→Dot voting 5min→Action 10min（Anchor 怎么砍/Rock 怎么绕/Wind 怎么维持，各带 owner+date）→Close 5min。→ 判据：讨论聚焦 anchors 与 rocks，因二者产出最清晰行动项；**每条 rock 必须有 watcher**（「a rock that never gets discussed is a risk nobody owns」），否则只是好看的图。
 - **★分工与边界**：<30min→Start Stop Continue；纯情绪→Mad Sad Glad；行动导向→DAKI/Starfish；首次复盘→更简单格式；3–12 人，大组分组各画船。与 §KPT/§SSC（诊断与快定）、§AAR（每次行动 15min 薄门）、§个人构念格栅（挖评价尺子）分工：帆船复盘管「可视化 + 目标对齐 + 前瞻风险 + 落 owner/date」。→ 边界：无 dot voting 收敛、无 action owner/date、无 rock watcher 时，视觉化反而掩盖「没做出决定」。
+
+
+## r1222B · ORID 焦点讨论法：对话按 事实→感受→意义→决定 四层推进，跳层即会议失败常态（RI · 2026-12-10 实拉，ICA Associates 官方全文 + 北京市教委督导论文 + 百度百科/心创国际 ToP 起源，≥2 独立域一手，3 独点；全文见 `references/r1222B_ORID焦点讨论法.md`）
+- **★四层各问什么、反应层最常被砍但砍是错**：Objective「deals only in observable facts」先把组锚在共享信息、人人可答；Reflective 邀情绪/联想/记忆，ICA 逐字「Cutting it is a mistake. Feelings shape interpretation whether or not they are voiced... resurface later as resistance that appears to come from nowhere」；Interpretive 连事实与反应成 shared meaning；Decisional 落 what/who/by when，决定才 genuine 非 nominal。→ 判据：四层问题串缺 R 层=未完成。
+- **★顺序是硬约束 + 参与分配**：逐字「Used out of sequence, or with levels skipped, a group tends to argue about implications before it has agreed on facts, which is the ordinary way meetings fail」；常见失败=前五分钟就提行动、情境从未检视。客观层「answerable by everyone」、决定层只有资深/自信者舒服回答——从客观层起步使**安静者在风险升高前已发言**；真技能是「holding that structure without steering the outcome」。共识=人人被听见/理解推理/可支持方向，**非全员无异议**。
+- **★与复盘格式分工 + 落点**：ICA 明确适用 evaluation and debriefs（turning what happened into something the group has actually learned）；与 §AAR（15min 薄门）/§帆船（可视化+owner/date）/§KPT-SSC（收敛格式）分工——ORID 管对话提问层次与顺序，可叠用（先 ORID 不跳层，再 KPT/帆船收敛行动项）。验收四件：四层齐且按序、客观层纯事实无归因、决定层带 owner/date、共识按「听见/理解/可支持」判。**agent 边界**：人类群体引导法，迁移多 agent 复盘属类比，仅「产物分层」与「决定带 owner/date」两条可机检。
