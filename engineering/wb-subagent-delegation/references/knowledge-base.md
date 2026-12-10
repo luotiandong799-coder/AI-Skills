@@ -1910,3 +1910,13 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **r1210C-3 双监控与拦截分级**：CoT+互通信监控抓协同型破坏（红队分解攻击全检出）；并行动作版监控只看动作、不被 agent 推理说服；离线监控回查跨 agent 动作；拦 helper 只移除该 helper，拦 lead 才全队停 + 人工复核。判据：分别监控“怎么想”与“做了什么”，拦截爆炸半径按角色预定义。
 - **r1210C-4 难度暂定与动态重排**：60 命题中 helper 初判 47 个本轮不可行，后来多数被证明；按实际吞吐先把人集中到可完成项，再调回硬任务；告诉空闲 helper“不要等我”；agent 想停时人类鼓励可阻止过早收工。判据：早期可行性投票不是最终范围，检查点看事实增量/完成速率。
 - **提升层**：工作流（共享账本/扇出资源账/拦截分级/动态重排）/ 工具（沙箱、网关身份、限额、双监控）/ 可复用 Skill（五表 schema、扇出检查单、监控面清单）。
+
+## r1214B-2 · 托管工作树：删前先快照 tracked+非忽略 untracked；快照失败就不许回收（来源：OpenClaw 官方《Managed worktrees》`https://docs.openclaw.ai/concepts/managed-worktrees` 617,780B / 193,528 字，2026-12-10 r1214B 独立实拉；逐串命中 `Managed worktrees give an agent task its own git branch and checkout without placing temporary directories inside the source repository.` / `OpenClaw records them in the shared state database and snapshots their tracked and non-ignored untracked contents before ordinary removal.` / `Capacity eviction also preserves the checkout if its recovery snapshot cannot be completed.` / `Keep disposable builds and temporary clones in the session's .openclaw/tmp/` / `Do not create task worktrees inside a shared` / `start a new project session to leave a previously selected shared checkout` / `Background work does not extend the 24-hour window.`）
+
+- **工作树是“任务隔离”不是“临时目录”**：原文 `give an agent task its own git branch and checkout without placing temporary directories inside the source repository`；工作树由共享状态库登记，普通删除前会快照。判据：**任务级隔离走 worktree，一次性构建走 tmp**，两者别混。
+- **快照范围只有两类：tracked 与 non-ignored untracked**：原文 `snapshots their tracked and non-ignored untracked contents before ordinary removal`。被 `.gitignore` 排除的文件不在快照内，删了就没有。判据：**“删前有快照”不等于“什么都不丢”**；重要的被忽略产物要单独落盘。
+- **快照失败时保留检出，删除让位给数据**：原文 `Capacity eviction also preserves the checkout if its recovery snapshot cannot be completed.` 回收容量时若恢复快照做不完，宁可不回收。判据：**清理脚本遇到快照错误必须停在保留态**，禁止继续删。
+- **临时构建放会话 `.openclaw/tmp/`，任务工作树不得建在共享 checkout 内**：原文分别要求 `Keep disposable builds and temporary clones in the session's .openclaw/tmp/` 与 `Do not create task worktrees inside a shared`；要离开已选共享检出，新开项目会话。判据：**“临时”与“隔离”两个目录，混用会把垃圾写进别人的分支**。
+- **后台准备不延长 24 小时资格窗口**：原文 `Background work does not extend the 24-hour window.`；资格按实际活动算，不按后台任务续命。判据：**别用“后台还在跑”解释工作树为何仍可回收**。
+- **与既有条目分工**：仓库已有“子代理 worktree 从默认分支拉、嵌套 3 层”（r1144A），本条补**回收前的数据保全、快照范围与失败方向**；重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（工作树生命周期与回收）/ 工具（快照与容量回退）/ 可复用 Skill（删前快照检查单）。触发词：managed worktree、tracked + non-ignored untracked、snapshot before removal、eviction preserves checkout、.openclaw/tmp、不要建在 shared checkout、24-hour window。

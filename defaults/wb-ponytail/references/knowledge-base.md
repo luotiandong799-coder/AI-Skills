@@ -487,3 +487,12 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **“已实现”和“已拒绝”是两本账**：已实现只指位置，**不写入拒绝清单**；只有明确决定不做的 enhancement 才进 `.out-of-scope/` 并链接理由，bug 拒绝则给解释后关闭。把“已经做了”记成“拒绝做”，会让后来的人重复提案或误删功能。
 - → 判据：**“先找后写”的“找”必须留下可复核的检索足迹**；没有足迹的“找过了”等于没找。
 - **提升层**：工作流（准入前查重）/ 可复用 Skill（三类处置：已实现指位置 / 拒绝入清单 / bug 解释关闭）。
+
+## r1214B-1 · 48 小时原型：四阶段时间盒 · 三件证据物 · 拒绝 vanity demo（来源：DeepLearning.AI《A practical playbook for GenAI fast prototyping》`https://www.deeplearning.ai/blog/a-practical-playbook-for-genai-fast-prototyping` 114,560B / 9,061 字，2026-12-10 r1214B 独立实拉；逐串命中 `A prototype doesn’t need to impress—it needs to test.` / `keeping track of what you test ... saving prompts, retrieved contexts, and outputs` / `avoid vanity demos` / `It’s a lightweight demo that reveals what users really ask and where the idea needs refining`）
+
+- **原型的功能是“测”，不是“炫”**：原文明确 `A prototype doesn’t need to impress—it needs to test.` 最小的输入框+按钮就够验证「模型能否把评论总结成经理可用的东西」；先确认值得做，再加仪表盘、过滤器与可视化。
+- **48 小时四阶段**：① **Frame the problem**——只选一个用户、一个 job-to-be-done，定义“好答案”并准备几组测试用例，把范围压到短周期内可评估；② **Build a minimal loop**——裸界面即可，允许硬编码输出，先确认用户能看见并测试流程；③ **Ground and refine**——接小数据集与检索（RAG），加 role/format/examples，开始量准确率与相关性；④ **Share and observe**——部署可分享版本，观察真人卡在哪，同时记录成功与失败模式，再决定继续或转向。
+- **证据物三件：prompts / retrieved contexts / outputs**：原文 `keeping track of what you test ... saving prompts, retrieved contexts, and outputs as part of the MVP playbook`；它们让迭代可比较、改进可复现、短板可定位。没有记录，测试洞察会丢。
+- **三类坑**：过早打磨 UI（真实用户一上手界面就要变）、提示过虚（`summarize this text` 不可测，要写受众与格式，如“给忙碌高管三条要点，突出客户痛点”）、**vanity demo**（好看但不挂明确指标与测试用例，只能靠感觉判断，违背原型目的）。
+- → 判据：**48 小时结束时必须能回答“验证了什么、还缺什么、下一步是继续还是转向”**；答不出就是没做原型，只是做了个演示。
+- **与 wb-spec-driven 的分工**：那条管“已决定做之后怎么立规约与交付”；本条管“还没决定要不要做时，用最短时间盒换真实证据”。**提升层**：工作流（立项前原型准入）/ 可复用 Skill（四阶段检查单+证据包）。触发词：48-hour prototype、Frame/Build/Ground/Share、vanity demo、prompts/contexts/outputs 证据包、先原型后生产。

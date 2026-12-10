@@ -2,7 +2,7 @@
 name: wb-ponytail
 description: >-
   写代码 / 实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性、修 bug 涉及编码时自动应用：先判断是否真需要、是否已有现成方案、能否用标准库 / 平台原生 / 已装依赖解决，最后才写最简可用代码。非代码任务（写作、文档、研究、数据分析）不套用；生成类视觉任务（生图/视频/网页）转 `wb-visual-gen`。触发词：少写代码、别造轮子、有没有现成的、能力基线、环境支持吗、这个能删吗、为什么会有这个、留着没用吧、别乱改别的、改动范围、你怎么理解成这样、顺手改一下、agent 架构、别上复杂编排、单一 agent、要不要拆子agent、内建工具还是 MCP、工具白名单、省了多少、收益数字、没有基线就别给数、装了没调用、下载不等于安装、资产清点、不欠改、半迁移状态、复用托底、工具重叠、选错工具、开关三态、默认值覆盖、只读声明、误拒比弱答案更糟、缺席构成语义、修好就是删掉、不改默认除非测量、no-op、本轮用不上、能力协商、能力清单会过期、一个服务一个专职通道。、先跑切片、子代理用什么模型、后台没工具、编排一层、最小架构优先、框架 boilerplate 技术债、确定性条件优先、语义路由闭域、场景枚举即出口、路由要不要用模型、能描述就别编程、默认声明式、例外清单要穷举、不确定就从声明式开始、标识与文案分离、改文案不丢数据、可见性互斥、跨档比较、选择偏差、同难度对照、不设参数、默认值不是中性、推理强度、换模型重置、模型专属档位、off不可用、默认就是off、推理要花钱、缓存前缀、子agent上下文包、记忆水位、20块回看
-version: 1.107.0
+version: 1.108.0
 module: CI
 modules: CI
 ---
@@ -390,3 +390,12 @@ modules: CI
 - **`force-for-plugin` 是静默接管**：插件可在其 output style 上设 `force-for-plugin: true`，插件启用即强制套用、**覆盖用户选择**；多个插件都设时**先加载者赢**。判据：**装插件后发现输出风格变了，先查它的 output-styles 里有没有这个字段**——这是用户不可见的最高优先级。
 - **与相邻机制的分工**：CLAUDE.md 是"作为用户消息追加"；`--append-system-prompt` 是"往系统提示追加"；output style 是"替换系统提示的软件工程部分"。判据：要改口吻/格式用 style，要加项目事实用 CLAUDE.md。
 - **提升层**：工具 + 治理。触发词：output style、keep-coding-instructions、下个会话生效、prompt cache、force-for-plugin、覆盖用户设置、先加载者赢、--append-system-prompt 区别。
+
+## r1214B-1 · 48 小时原型：四阶段时间盒 · 三件证据物 · 拒绝 vanity demo（来源：DeepLearning.AI《A practical playbook for GenAI fast prototyping》`deeplearning.ai/blog/a-practical-playbook-for-genai-fast-prototyping` 114,560B，2026-12-10 r1214B 实拉；逐串命中 `A prototype doesn’t need to impress—it needs to test.` / `keeping track of what you test ... saving prompts, retrieved contexts, and outputs` / `avoid vanity demos`）
+
+- **先做能测的原型，再决定要不要写生产实现**：48 小时不是交付期，而是「验证方向或学到足够多去转向」的时间盒；原型的最低验收是别人能自己上手试，不是界面好看。
+- **四阶段固定顺序**：① Frame——一个用户、一个 job-to-be-done、写清「好答案长什么样」、备几组测试用例；② Build minimal loop——只有输入与响应的裸界面，允许先硬编码输出，先确认流程能跑；③ Ground and refine——接小数据集与检索，补 role/format/examples，开始量准确率与相关性；④ Share and observe——给几个人真用，记卡点、成功与失败模式，再决定继续或转向。
+- **三件证据物必须随原型保存**：prompts、retrieved contexts、outputs；没有这三样，下一轮无法比较、无法复现改进，测试得到的洞察会丢。判据：**交付原型时同时交付证据包**，而不是只给一个能点的页面。
+- **三类典型坑**：过早打磨 UI（真实用户一上手界面就会变）、提示过虚（“summarize this text” 不可评估，要写清受众与格式）、vanity demo（好看但不挂指标与测试用例，只能靠“感觉”判断）。
+- → 判据：**动手写生产代码前，先用时间盒原型换一次真实证据**；说不清「哪个用例、哪个指标、失败模式是什么」的演示不算验证。
+- **提升层**：工作流（立项前的原型准入）/ 可复用 Skill（48 小时四阶段检查单与证据包清单）。

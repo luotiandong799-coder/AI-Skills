@@ -4915,3 +4915,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★停止排障的硬边界**：被要求关闭保护、执行自己解释不了的 shell 代码、把 token 粘进不明脚本、或命令与 README 相矛盾时，立即停止并保留日志向上游核实；不要为了“先跑通”越过这四条。
 - **与既有条目的边界**：仓库已有“先复现再改”“一次一变量”“失败类型三分”；本条新增**安装链五阶段分流、四件证据同框、build 授权的包级最小化、八字段修复记录与停止边界**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（安装失败五阶段分流）/ 工具（profile 与 allowBuilds 窄授权）/ 可复用 Skill（八字段安全修复记录）。触发词：Do not reinstall yet、five stages、command not found、allowBuilds、prepare/postinstall、installed but missing、wrong profile、safe repair record、rollback。
+
+## r1214B-3 · 修错组件比改措辞重要：先定位 knowledge / instructions / skill / tools / permissions 哪一层，再发布重测（来源：Dify 官方《AI agent lifecycle management》`https://dify.ai/blog/ai-agent-lifecycle-management` 111,209B / 11,064 字，2026-12-10 r1214B 独立实拉；逐串命中 `identify the affected requests and the source of the problem` / `Update the relevant knowledge, instructions, or tool, then retest before publishing` / `A run that completes without an error may still give the wrong answer or take an unhelpful step` / `revise its prompt, skill, knowledge, or tools` / `Sometimes the best improvement is to narrow the agent's scope or hand more requests to a person.`）
+
+- **“没有报错”不是“答案对”**：原文 `A run that completes without an error may still give the wrong answer or take an unhelpful step.` 运行成功只证明链路跑通；要按计划阶段定义的验收标准看代表性结果，必要时看它走过的步骤而不只看最终答复。
+- **先定位造成行为的那一个组件**：失败可能来自**知识**（政策过期/检索错）、**指令**（含糊/冲突）、**技能**（边界或步骤错）、**工具**（返回错/超时）、**权限**（能做的事超出应做）。原文 `identify the affected requests and the source of the problem`，再 `Update the relevant knowledge, instructions, or tool, then retest before publishing`。判据：**禁止把所有坏行为默认归因给“prompt 不够好”**；改错层会让症状换处复发。
+- **修复动作按组件分列，发布前必须重测同一批用例**：Dify 把可改面写成 `revise its prompt, skill, knowledge, or tools`，在 Preview 检查草稿，再发布新版本；测试集要保留一小批代表性用例与期望结果，供后续变更复用。
+- **收窄范围也是修复**：原文 `Sometimes the best improvement is to narrow the agent's scope or hand more requests to a person.` 当失败集中在能力边界之外的请求，缩 scope 或转人工比继续加提示更可靠。
+- **与既有条目的边界**：`wb-debug-loop` 已有“修因不修症/兜底不是修复”，`ci-context` 已有“上下文四层变化”；本条补**行为组件的五类归属判定 + 发布前重测 + 收窄选项**，重叠约 40%，独有增量 >60%。
+- **提升层**：工作流（缺陷分诊到组件）/ 可复用 Skill（五组件分诊表与发布前重测清单）。触发词：source of the problem、knowledge/instructions/skill/tools/permissions、no error but wrong answer、retest before publishing、narrow scope or hand to human、Preview 草稿。

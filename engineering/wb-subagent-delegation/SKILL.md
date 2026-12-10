@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.44.0
+version: 2.45.0
 agent_created: true
 module: OI
 modules: OI
@@ -97,5 +97,14 @@ modules: OI
 - **在 agent 想停的时刻给人一句鼓励**：agent 倾向在难题前放弃并误判难度；人类在这些节点介入，能阻止团队过早收工。
 - → 判据：**难度估计是暂定值，实际吞吐才是调度依据**；检查点看“事实增量/完成速率”，而不是看早期可行性投票。若 agent 集体想停，先复核是不是低估，再决定缩范围。
 - **提升层**：工作流（动态重排与人类鼓励节点）/ 可复用 Skill（难度复核与停摆检查单）。
+
+## r1214B-2 · 托管工作树：删前先快照 tracked+非忽略 untracked；快照失败就不许回收（来源：OpenClaw `docs.openclaw.ai/concepts/managed-worktrees` 617,780B / 193,528 字，2026-12-10 r1214B 独立实拉；逐串命中 `snapshots their tracked and non-ignored untracked contents before ordinary removal` / `Capacity eviction also preserves the checkout if its recovery snapshot cannot be completed.` / `Keep disposable builds and temporary clones in the session's .openclaw/tmp/` / `Do not create task worktrees inside a shared`）
+
+- **一个 agent 任务一个分支与检出，但不建在源仓库里**：托管工作树由共享状态库登记，任务结束/回收时才删；它的价值是隔离，不是把临时目录塞进源仓库。
+- **删除前必须先快照，快照范围=tracked + 非忽略的 untracked**：原文只保证这两类；被 `.gitignore` 排除的产物不在快照里，别把“有快照”当成“什么都不会丢”。判据：**回收 agent 工作树前先确认快照完成**，否则未提交的草稿、临时脚本、生成的中间物会直接消失。
+- **快照失败时宁可保留检出**：容量回收（capacity eviction）在恢复快照做不完时会保留该检出；这是“删除动作可以失败、数据不能失败”的方向。判据：**清理脚本遇到快照报错必须停在保留态**，不许继续 rm。
+- **临时构建放会话的 `.openclaw/tmp/`，任务工作树不要建在共享检出内部**；要离开共享 checkout 就新开一个项目会话。判据：**“临时”与“任务隔离”分两个目录**，混用会把垃圾写进别人的分支。
+- **与既有 worktree 条目的边界**：已有“子代理从默认分支拉 worktree、嵌套 3 层”；本条补**回收前的数据保全与失败方向**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（工作树生命周期与回收）/ 工具（快照与容量回退）/ 可复用 Skill（删前快照检查单）。触发词：managed worktree、tracked + non-ignored untracked、snapshot before removal、eviction preserves checkout、.openclaw/tmp、不要建在 shared checkout。
 
 > 学习轮/来源条目共 164 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
