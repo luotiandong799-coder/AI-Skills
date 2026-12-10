@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.4.0
+version: 1.5.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -103,3 +103,12 @@ version: 1.4.0
 - **判据**：验收看"能否独立还原出清单里每一项且哈希一致"，不看 tar.gz 大小；"文件在"不等于"数据在"（与 r953A-4 的 WAL-aware 互补）。
 - **提升层**：工具（归档格式 / verify）/ 工作流（备份验收门）。
 - **判非**：已有 r953A-4 讲 WAL 与离线还原，本条补归档结构、拒绝策略、抓取一致性、检查点≠灾备，重叠 <50%。
+
+## r1211B-3 · 清理所有权按作用域：带状态目录/profile 只清本状态，共享缓存只有无作用域默认清理才可动（来源：OpenClaw 官方《2026.12.7》`https://docs.openclaw.ai/releases/2026.12.7` 420,647B，2026-12-10 r1211B 一手实拉；逐串命中 `Scoped Doctor runs now clean only legacy caches inside the selected state, while unscoped default runs keep cleaning the shared legacy cache` / `inspecting or deleting shared session archive read-cache files used by another installation on the same host` / `OPENCLAW_STATE_DIR` / `OPENCLAW_PROFILE`）
+
+- **★带作用域的清理只能清“本状态内”的东西**：用 `OPENCLAW_STATE_DIR` 或命名 `OPENCLAW_PROFILE` 跑 scoped Doctor 时，旧版本会去检查/删除**同机另一套安装正在用的共享 session 归档 read-cache**；修复后 **scoped 跑只清所选状态内的 legacy cache，只有 unscoped 默认跑才继续清共享 legacy cache**。
+- **判据：清理权 = 作用域 × 所有权**：一个缓存目录可能被多套安装/多个 profile 共用。先问三件事——这次清理绑定的是哪个 state/profile、目标是否在它之内、目标是否被别的实例引用；三问答不全就只能报告不能删。
+- **不要把“默认清理”当“安全清理”**：unscoped 默认跑清共享缓存，是因为它假定自己管整机；一旦你是“我只修这一套”的 scoped 场景，沿用默认路径就会误删别人的在途数据。**收窄作用域时，清理范围必须同步收窄**，不能只换状态目录、清理逻辑还扫全局。
+- **与既有清理纪律的增量**：r1103B 管“这个文件是否可再生”，r981B 管“删了怎么留档”，本条管“**这块地是不是归我清**”——三者是资格、事务、所有权三个独立门；缺所有权门，前两道全过也会删到别人的数据。
+- → **提升层**：工具（state/profile 作用域）/ 工作流（清理前所有权三问）/ 可复用 Skill（多实例同机清理）。
+- **判非**：既有条目均未按“作用域×所有权”判清理资格，本条补第三道门，重叠 <40%。触发词：scoped Doctor、共享 legacy cache、OPENCLAW_STATE_DIR、OPENCLAW_PROFILE、清理所有权、收窄作用域同步收窄清理范围。

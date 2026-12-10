@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 module: SI
 description: >-
@@ -122,3 +122,12 @@ node ...\triage.mjs localizable 25
 - **凭据只进设置/环境变量**：密钥、cookie、SSH key 不进聊天、命令历史、README 或受版本控制的项目；装前问“配置会不会被记录、卸载后残留什么、有没有更小的可撤销测试 token”。
 - → 判据：**先判“证据够不够做决定”，再判“风险大不大”**；证据不足时输出 `待确认` 与下一个取证动作，不硬给“安全/不安全”。
 - **提升层**：工具（三分诊与证据清单）/ 工作流（最小可逆安装与验收）/ 可复用 Skill（插件装前检查单）。
+
+## r1211B-1 · 先按运行面分三类：Browser-only / Host-side / Agent-facing（来源：deepseek-plugin.org《Defensive patterns: structured result, cleanup, credentials》6,118 字符，2026-12-10 r1211B 实拉；逐串命中 `Browser-only modifies Web UI rendering; model can't directly call internal logic` / `Host-side runs in Node process; reads config / registers services / exposes endpoints / touches workspace` / `Agent-facing adds new tool schemas that the model can call` / `Ask: can the model actively apply it? No = Browser-only; yes but read-only = Host-side; yes and writes = Agent-facing` / `Risk escalates`）
+
+- **三类的分界不是“功能大小”，是“模型能不能主动施加”**：`Browser-only` 只改 Web UI 渲染，模型不能直接调它的内部逻辑；`Host-side` 在 Node 进程里跑，会读配置、注册服务、暴露端点、碰工作区；`Agent-facing` 新增模型可调用的工具 schema，直接扩大行动面。
+- **一句判据定类**：问 `can the model actively apply it?`——不能 = Browser-only；能但只读 = Host-side；能且会写 = Agent-facing。三档风险逐级升高，同一个“主题皮肤”若伸手拿 shell，就是分类错误而不是功能增强。
+- **运行面 ≠ 危险能力，两个轴都要看**：运行面回答“代码在哪跑、模型能不能调”，危险能力回答“它碰什么（shell/网络/凭证/工作区）”。只看危险能力会漏掉“只读但能读密钥”的 Host-side；只看运行面会把只改 DOM 的插件当成零风险。
+- **装前按类定审查深度**：Browser-only 看渲染范围与是否偷偷发网络请求；Host-side 看配置读取、服务注册、端点暴露与工作区写入；Agent-facing 必须补权限表、参数 schema 与最坏副作用。README 第一行应自报属于哪一类，不自报就归 `待确认`。
+- → 判据：**先定类，再定审多深**；把 Agent-facing 当 Browser-only 审，是最常见的漏审路径。
+- **提升层**：模型（用“能否主动施加”作分类轴）/ 工具（选品风险面）/ 可复用 Skill（插件装前检查单）。触发词：运行面三分类、Browser-only、Host-side、Agent-facing、can the model actively apply it、只读但能读密钥、装前审查深度。

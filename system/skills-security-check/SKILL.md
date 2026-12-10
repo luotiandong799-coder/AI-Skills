@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.299.1
+version: 1.300.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -92,3 +92,12 @@ modules: SI
 ---
 
 ## ✅ 审计结论（全文见 references/knowledge-base.md）
+
+## r1211B-2 · 审计要看 README 权限表里的 `never` 承诺；凭据三不（来源：deepseek-plugin.org《Defensive patterns: structured result, cleanup, credentials》6,118 字符，2026-12-10 r1211B 实拉；逐串命中 `Writing "never" in those cells is the strongest defensive commitment you can make — written promises beat silence` / `API keys / tokens only via ctx.config.get('plugin.xxx.token')` / `Pass debug output through redact(obj)` / `Credential files must land with 0600 permissions` / `never strings with error codes that force the model to parse`）
+
+- **权限表要有四列且把不用的能力写死为 `never`**：`Type / Scope / Required / Source`，逐行写“这类操作、具体范围、是否必需、来源”。例：`Shell | bash -c '<inline cmd>' | never`。原文明确 `Writing "never" in those cells is the strongest defensive commitment you can make — written promises beat silence`——沉默不是“没有权限”，而是“没人审过”。
+- **审计判据**：权限表缺失或通篇只有“需要”没有“不需要”，归 `待确认` 并要求补 `never` 行；把“未声明 shell”当成“无 shell”是误判。`never` 行与代码实际行为矛盾（README 说 never 却出现 `child_process`）直接升 `Suspicious`。
+- **凭据三不**：只经 `ctx.config.get('plugin.xxx.token')` 取，不硬编码、不写进 README/示例/命令行；调试输出必须过 `redact(obj)`，错误栈里的 token 要替换成 `***`；落盘凭据文件权限 `0600`，且不进版本控制。
+- **为什么这是审计项而不是风格项**：凭据出现在日志/示例里会随截图、issue、聊天记录二次扩散；`0600` 缺失让同机其他账户直接读走。两者都是可验证的检查点，不靠“作者说会注意”。
+- → 判据：**先看它敢不敢写 `never`，再看代码有没有违背**；没有权限表的插件，风险不是“未知”，而是“未审”。
+- **提升层**：工具（权限表模板与审计清单）/ 可复用 Skill（第三方插件安全审查）。触发词：权限表四列、never 承诺、written promises beat silence、凭据只走 config、redact、0600、未声明不等于无权限。
