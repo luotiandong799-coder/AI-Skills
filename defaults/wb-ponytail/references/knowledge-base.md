@@ -523,3 +523,12 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **★执行循环：一单元一假设，最小改动，对真实工件测谓词，推进则留、未推进则回滚**：验证靠检查工件，不信自报；过得太容易先怀疑观察方法而不是系统；委派工作配 judge，worker 钻闸门就重置并加固契约；**闸门本身错了，就在独立改动里修闸门**，不要绕过；结论只有 VERIFIED / NOT VERIFIED / INCONCLUSIVE，inconclusive 不算 pass。→ 判据：**把 inconclusive 写成 pass，会把“没测出来”伪装成“通过”**。
 - **★收尾：整件对 frame 谓词在真实产品上验收，重复纠正编码成闸门/lint/脚本**：决策轨迹按 r1221A-1 台账逐段落行；最终回答交代“设计了什么 playbook、严格度为何、轨迹在哪、对谓词验了什么、还开什么口”。→ 判据：**只验 harness 不验真实产品，是通过了替身而不是任务**。
 - **与 A 轮条目的分工**：r1221A-1 管决策台账格式，r1221A-2 管爆炸半径，r1219A-2 管可重跑杠杆；本条补**无 playbook 时的阶段化设计、风险配严格度、最未知优先、预改动基线、VERIFIED/NOT VERIFIED/INCONCLUSIVE 三态**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（长任务工作流设计）/ 可复用 Skill（figure-it-out 阶段模板）。触发词：figure it out、no playbook、workflow as deliverable、falsifiable done predicate、rigor level、riskiest unknown first、baseline before change、VERIFIED NOT VERIFIED INCONCLUSIVE。
+
+## r1222B-3 · 先定谁决定下一步：workflow / agent / hybrid 三分（来源：Dify《AI Agent or Workflow? How to Choose the Right Approach》`https://dify.ai/blog/ai-agent-or-workflow-how-to-choose-the-right-approach`，2026-10-16，2026-12-10 r1222B 实拉；逐串命中 `The distinction is who decides the next step` / `The model selects from approved tools` / `The builder defines the sequence` / `Keep the agent's role narrow and observable` / `Start with a small test set` / `record failures as well as successes`）
+
+- **★先问“谁决定下一步”，不是“有没有用 AI”**：workflow 由 builder 预先定义步骤、条件和分支；agent 由模型在运行时从已批准工具/动作里选下一步。两者都可以用 AI。→ 判据：**用不用模型不是分类轴，控制权在哪才是**；控制权说不清，方案一定会在异常路径上失控。
+- **★agent 只在“路线随请求变化、无法完全预先枚举、且有可评估结果”时上**：适合重复发生、需要判断、结果可验收的工作；设计重点是限工具、限权限、定暂停条件。一次性的聊天请求不必上 agent；步骤和规则已知的流程优先 workflow，把异常与失败路径写显式。→ 判据：**为了“智能”把已知 SOP 交给模型，是拿确定性换不确定性**。
+- **★hybrid 是默认的中间解：workflow 定边界，agent node 只处理一个变量步骤**：前后步骤由 workflow 负责校验、取上下文、审结果、路由/建单；agent 只在节点内选诊断工具或起草。→ 判据：**agent 的角色要窄且可观察**；它不能顺手改流程边界。
+- **★建之前对齐四件事**：outcome（好结果长什么样）、boundaries & auth（谁能用、怎么认证、每个用户能访问哪些工具/数据、哪些动作要审批）、quality（结果/错误/升级怎么测）、ownership（上线后谁维护应用与知识）。→ 判据：**四问答不清就开工，后面一定返工**。
+- **★先小测再放权**：测试集覆盖不清楚的请求、冲突信息、不可用工具、越界任务；指标看任务完成、解决时长、正确升级、人工修正量；成功与失败都记录。早期只让 agent 推荐/起草，结果稳定后再逐步扩权。→ 判据：**一开始就给写权限，是在用真实数据做压力测试**。
+- **与既有“workflow 即第一交付物”条目的分工**：那条管“没有 playbook 时先把工作流做出来、用谓词验收”；本条管**在 workflow / agent / hybrid 之间怎么选、权限怎么渐进放开**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（方案形态选择）/ 可复用 Skill（agent 上线前四问与测试集）。触发词：who decides the next step、agent vs workflow、hybrid agent node、approved tools、pause conditions、outcome/boundaries/quality/ownership、small test set、recommend or draft first、expand permissions。

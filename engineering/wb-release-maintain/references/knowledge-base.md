@@ -3833,3 +3833,13 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★监管强度按影响配，不搞一刀切**：只起草建议的 agent 用轻量复查；会改客户记录或触发付款的 agent 要更严的测试、审批与复查频率。→ 判据：**所有 agent 一套监管=没有监管**；先写清它能访问什么、错了会怎样，再定检查强度。
 - **★退役是计划的一部分，不是失败后的临时动作**：先定谁能禁用、访问怎么撤、工作谁接管；任务消失、被新流程替代、维护不划算时就退；无明确目的或 owner 的 agent 不能因为还在跑就保留。→ 判据：**没有退役路径的 agent 最终会变成无人负责的活连接**。
 - **与 r1216A-1 的分工**：那条管三层环境、生产保护与发布晋升；本条补**七阶段门、生命周期记录、按影响配监管、退役清单**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（Agent 全生命周期治理）/ 可复用 Skill（阶段门检查单与生命周期记录模板）。触发词：agent lifecycle、Plan/Build/Test/Deploy/Operate/Improve/Retire、representative cases、limited release、fallback、oversight to impact、retirement plan、named owner。
+
+## r1222B-1 · 状态升级不是换包：数据库契约、双向版本门、备份可验、恢复不在原地（来源：OpenClaw《Versioned state, guarded upgrades》`https://docs.openclaw.ai/start/why-openclaw/versioned-state-guarded-upgrades`，2026-12-10 r1222B 逐字复拉 550B；逐串命中 `Runtime state is database-first` / `a build refuses to open a database newer than itself` / `refuses targets whose declared schema support is older than your on-disk databases` / `single owner of file-to-SQLite migrations and records a receipt` / `restore never happens in place` / `crashes deliberately resume nothing` / `missing or inconsistent registry data is an error, never a fallback to latest`）
+
+- **★运行时状态数据库优先，JSON sidecar 不得当活动状态**：一个全局 SQLite + 每个 agent 一个库；书面契约明确 runtime code 不读写 JSON sidecar，契约由 CI 机器校验。→ 判据：**两套状态源并存，迟早出现“文件改了、库没改”**；迁移只能用单一入口。
+- **★schema 版本是双向门，不是单向兼容**：数据库带两处版本契约；构建拒绝打开比自身新的数据库；更新器拒绝 schema 支持比磁盘库更旧的 target。没有 schema 元数据的旧包无法预检，不能假设能升。→ 判据：**“新代码读旧库”和“旧代码读新库”都要判**；只防一个方向，另一半会在回滚时爆。
+- **★迁移只有一个 owner，并且每次留 receipt**：`doctor --fix` 是 file-to-SQLite migration 的唯一拥有者，每次迁移记录 receipt。→ 判据：**迁移散落在启动脚本/插件/手工命令里，失败后无法知道哪一步做过**；receipt 是恢复与审计的锚点。
+- **★备份要可验，恢复不能原地覆盖**：SQLite 备份走 online-backup API，创建与发布时都做完整性和哈希校验；整包哈希不绑定普通文件载荷，所以恢复不能 in-place。→ 判据：**备份文件存在 ≠ 可恢复**；先验哈希与完整性，再恢复到旁路路径，确认后再切换。
+- **★优雅重启与崩溃恢复是两套策略**：优雅关停后，每个仍在运行的 root session 发一条普通 resume 输入；崩溃则故意不恢复任何 session；crash-loop breaker 保持 control plane 可达，但抑制 channel autostart。→ 判据：**“重启后自动接着跑”只适用于优雅关停**；崩溃后盲目重放会把半完成副作用再执行一遍。
+- **★发布走不可变包与保守通道，缺数据就报错不回退 latest**：四条通道（stable / extended-stable / beta / dev）+ 日历版本 + 不可变 npm publish；extended-stable 重新抓取并校验所选精确包，registry 缺失或不一致直接报错，绝不 fallback `latest`；发布串行化并有 Sigstore/npm provenance。→ 判据：**“找不到指定版本就装最新”是把可复现升级变成赌博**；升级目标必须可预检、可验证、可回滚。
+- **与既有发布/回滚条目的分工**：既有条目管 canary/回滚/版本钉住；本条管**有状态 agent 的数据库契约、schema 双向门、迁移 receipt、备份验证与崩溃恢复策略**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（有状态升级与恢复）/ 工具（schema 门与备份校验）/ 可复用 Skill（升级前检查单）。触发词：database-first、schema two-place version、build refuses newer DB、doctor --fix receipt、online-backup hash、restore never in place、graceful resume、crash resume nothing、crash-loop breaker、never fallback latest。

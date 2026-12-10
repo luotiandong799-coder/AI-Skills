@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.430.0
+version: 1.431.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -54,3 +54,13 @@ modules: RI,TI
 - **提升层**：工作流（缺陷分诊到组件）/ 可复用 Skill（五组件分诊表+发布前重测清单）。触发词：source of the problem、knowledge/instructions/skill/tools/permissions、no error but wrong answer、retest before publishing、narrow scope or hand to human。
 
 > 学习轮/来源条目共 208 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1222B-2 · 容错不是重试：先分四层故障，再选重试/熔断/检查点/隔离（来源：n8n《How Fault Tolerance Supports Reliable AI Workflows》`https://blog.n8n.io/fault-tolerance/`，2026-11-27，2026-12-10 r1222B 实拉；逐串命中 `what if the component reports success` / `Retrying may produce another plausible mistake` / `Valid JSON doesn't prove that a customer ID exists` / `checkpoints can preserve earlier mistakes` / `fallback models meet the same acceptance criteria` / `Monitor incorrect outcomes alongside execution errors`）
+
+- **★先分清“有备用”与“真容错”**：冗余只是有备件；容错要能检测故障、把工作改道、并让替代件拿到所需状态。高可用允许短暂中断，容错要求穿过故障继续正确运行。两者都要先消除共享单点（两台服务器共用同一数据库，数据库挂了都救不了）。→ 判据：**没有检测+改道+状态转移的“双机”只是摆设**。
+- **★按操作选恢复模式，不默认重试**：瞬时故障用有界重试 + 指数退避 + jitter，次数与总等待都封顶；写操作配幂等键，防重试重复已成功动作。持续故障用熔断：连续失败后暂停调用，等待后只放少量探测，熔断打开时必须有显式响应（排队/降级/转人工），不能静默卡住。→ 判据：**重试管瞬时、熔断管持续、检查点管已完成的进度**；三种模式混用会把故障放大。
+- **★检查点要能活过它所防的故障，并记录“下一步安全动作”**：只存“处理到哪”不够，要能识别已完成工作和下一安全步骤；检查点本身要持久化到故障域之外。→ 判据：**检查点跟着进程一起死，等于没有**；恢复后先验证保存状态，再继续。
+- **★隔离舱按故障风险切资源，不按团队切**：独立 worker pool / 并发上限可防慢 API 拖垮无关流程；但独立队列若仍共享同一内存或数据库连接，保护有限。→ 判据：**隔离边界要覆盖真正会一起耗尽的那一层**。
+- **★AI agent 的故障分四层，错误不都报在错误里**：LLM（编事实、误读指令、选错工具；重试可能再给一个“看起来合理”的错答案）；工具/API（超时前已部分成功）；状态（过期记录/上下文腐烂；检查点可能把早期错误一起保存）；安全（检索内容里的恶意指令；权限与审批必须独立于基础设施健康）。→ 判据：**HTTP 200 只证明调用完成，不证明业务动作正确**；静默错误要和执行错误一起监控。
+- **★设计容错工作流先定“允许做什么、怎么验成功”**：执行有界（步骤序列/显式停止条件/工具调用、时长、花费上限）；工具契约精确（名称、目的、必填输入、期望输出、敏感参数不由模型控制、最小权限）；结果先验业务规则（合法 JSON 不等于客户 ID 存在、退款金额合规）；在恢复边界保存已验证状态、动作 ID、确认结果，不确定的结果先对账再重放；测试超时/畸形响应/部分成功，fallback 模型必须过同一验收标准，并定义人工升级点。→ 判据：**没验过恢复路径的容错只是纸面设计**。
+- **与既有重试/熔断/持久执行条目的分工**：既有条目散落讲 retry/backoff、熔断三态、checkpoint；本条把它们收成**按故障层选模式 + 静默成功验证 + fallback 同验收**的一页判据，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（容错架构选择）/ 可复用 Skill（故障分层与恢复检查单）。触发词：fault tolerance vs redundancy、bounded retry、jitter、circuit breaker open response、checkpoint next safe step、bulkhead、silent success、partial success、valid JSON not business validity、fallback same acceptance criteria。
