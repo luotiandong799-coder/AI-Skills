@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
 module: VI
 modules: VI,EI
-version: 1.47.0
+version: 1.48.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -425,18 +425,7 @@ version: 1.47.0
 
 ## r879A · PR 曲线与 Average Precision · 全文下沉 `references/down_VI_r879A_PR曲线与平均精度.md`（摘要：precision 与流行度 π 由贝叶斯式绑定、π=0.001 时 precision≈0.087，"AUPRC 普遍优越"是误引（424/167/135 + ρ=0.905），报 AP 须写明 π 与基线）
 
-## r881A · NRI / IDI 净重分类改善：AUC 没动也可能"预测变好了"，先问这个指标是不是 proper（VI · 2026-12-01 实拉，Pencina 2008/2011 原论文 + Pepe 2014 批评原文 + MetricGate 官方文档，≥2 独立域一手，3 独点；全文见 `references/r881A_NRI与IDI净重分类改善.md`）
-
-与 §r822A DeLong（比两条 ROC 的 AUC 差）、§r810A Youden（选阈值）、§r835A DCA（净获益）分工：本章专管**按重分类比例 / 预测概率位移**计改善的指标及其非 proper 陷阱。
-
-**独点1** 分类 NRI（Pencina 2008）= 正确重分类比例 − 错误重分类比例 = (P_up_ev−P_down_ev)+(P_down_ne−P_up_ne)；事件向上、非事件向下算改善，只按预设切点计数——切点过窄微小概率波动就跨类、过宽掩盖真实改善。IDI（integrated discrimination improvement）= (P̄_new,events−P̄_old,events)−(P̄_new,nonevent−P̄_old,nonevent) = 新旧模型 discrimination slope 之差，跨 0–1 全阈值，是 NRI 的连续版；Pepe 证明 IDI 等价 logistic 回归 R² 变化。经验阈值：ΔC>0.01 且 NRI>10% 才算有意义改善（Folsom 2013 经 ScienceDirect）。
-
-**独点2** 连续 / 无类别 NRI（Pencina 2011, NRI>0）：事件概率任何上升、非事件任何下降均算改善，不需临床风险分层；两成分各在 [−1,+1]、总量 [−2,+2]，用 bootstrap 百分位 CI；适用于风险分层有争议或不存在时。动机正是分类 NRI 对分层选择敏感。
-
-**独点3** 硬边界（Pepe 等 2014 PMC4615606 全文逐字）：NRI **不是 proper prediction improvement measure**——大样本反例中含无信息 marker 的过拟合模型在独立测试集仍得 NRI>0，而真风险函数 NRI=0；"即使独立测试集，NRI 倾向为正指向该统计量的根本问题"，偏倚非小样本现象、多塞无用变量更放大。判断新 marker 有无预测信息应检验其回归系数（"equivalent and more powerful"），量化改善优先 Δ标准化净获益及其 TPR/FPR 变化（proper 且有临床意义）；ΔAUC/ΔBrier 亦 proper。实操把 NRI/IDI 与 AUC 变化、校准、DCA 并列报，禁止单指标定论（MetricGate）。来源判非：tsight.io 对 IDI=ROC 平均垂直距离的说法与 Pencina/PMC4895000 原始定义（discrimination slope 差）不符，不采信。
-
-**来源与判非**：PMC4895000（Stata adperd 模块全文，Pencina IDI/NRI 公式逐字）· Springer 2014 Bayesian framework PDF（NRI="正确重分类比例净增"、IDI=跨 0–1 连续版、IDI≡ΔR² 逐字）· PMC4615606 Pepe 等《The Net Reclassification Index (NRI): a Misleading Measure of Prediction Improvement Even with Independent Test Data Sets》全文逐字（proper 反例/过拟合正偏/回归系数检验/ΔSNB 推荐）· ScienceDirect 2023 modified NRI（非 proper + 高假阳性两宗罪、L1 距离修正）· MetricGate 连续 NRI 官方中文文档（范围 −2~+2、bootstrap、并列回报）· spssau NRI/IDI 公式（2026-12-01 WebFetch/WebSearch 全文逐字）。豆包自留地 WB 0 落地。
-
+## r881A · NRI/IDI 净重分类改善（全文见 `references/r881A_NRI与IDI净重分类改善.md`，摘要：AUC 不动也可能预测改善、continuous/categorical NRI 定义、NRI 非 proper 须配校准与 DCA；内容零丢失）
 ## r884A · 嵌套交叉验证：同一份数据既选超参又报性能，分数必然乐观（VI · 2026-12-02 实拉，Cawley & Talbot JMLR 2010 原论文 + scikit-learn 官方 + EMDGroup 官方，≥2 独立域一手，3 独点；全文见 `references/r884A_嵌套交叉验证与选择偏差.md`）（全文下沉 `references/r895A_Bootstrap乐观偏差校正.md` 留路由行，零丢失）
 
 ## r888A · 多重插补（MI）与 Rubin 合并规则：缺失值不是"填一下"，方差要把"填的不确定性"算进去（VI · 2026-12-04 实拉，≥2 独立域一手，3 独点；全文见 `references/r888A_多重插补与Rubin规则.md`）
@@ -489,3 +478,8 @@ version: 1.47.0
 - **★27 条覆盖 + D/E 适用分类**：BMJ 2024;385:e078378 把 TRIPOD 从回归扩展到回归+机器学习建模，删并 6 条、纳 19 条新条目、共 27 项；每条标 `D`（仅开发）/`E`（仅评估）/`D;E`。新增含适用背景(3b/3c)、数据准备(7)、结局与预测因子评估(8b/9a/9c)、公平(14)、模型输出(15)、伦理与开放科学(17/18a-f)、患者参与(19)、性能与实用性(23b/27a/27b)。→ 判据：先声明本研究 D/E/两者，按适用栏逐条勾，**一套条目套所有研究=不合格**。
 - **★三类性能同报，不能只报 AUC**：条目 12e 要求声明所有测度与图及原理——区分度(discrimination)/校准度(calibration)/临床效用(clinical utility)；23a 逐字要 performance estimates with **confidence intervals** 且含关键亚组。独立域逐字「AUC measures discrimination, not calibration... TRIPOD-AI asks for a calibration plot; its absence is the first question a regulator asks」。→ 与 §Brier/§Youden/§DCA 分工：那些给单指标，本条要求三类同报带 CI 与亚组。
 - **★报告规范≠偏倚风险工具，且外部验证≠时间验证**：TRIPOD+AI=报告标准（作者「写全了吗」）、PROBAST+AI=偏倚风险工具（评价者「可信吗」），关系单向——完整报告使评估可能，好报告是低偏倚前提但不充分；真外部验证须跨中心/设备/人群，**同一中心不同时段时间验证不算**。华西跌倒 31 模型全高偏倚、TRIPOD+AI 依从中位 56.4%；细胞衰老 18 研究 83.33% 高偏倚、0% 预注册、44.4% 公开代码。→ 验收四件：D/E 声明逐条勾 + 三类性能带 CI/亚组 + 内外验证真伪 + 注册/代码/缺失/公平硬项。
+
+## r1224A · 内容效度指数 CVI：条目够不够「代表构念」用专家评分一致性判（VI · 2026-12-10 实拉，CitationEasy 官方计算器全文 + PMC 中文 ITQ 效度论文 + UiTM 量表阈值表 + ChatSPSS APA 模板，≥2 独立域一手，3 独点；全文见 `references/r1224A_内容效度指数CVI.md`）
+- **★三层公式 + 4 点量表二分化**：专家用 Davis 4 分量表（1 不相关/2 有些/3 相当/4 高度）评每条，**先二分 3/4=相关、1/2=不相关**，其余全靠计数。I-CVI=A÷N（评 3/4 的专家数/总专家数）；S-CVI/Ave=各 I-CVI 均值；S-CVI/UA=全体专家都评 3/4 的条目占比。→ 判据：Ave 与 UA 必须同报——六专家八条目算例 Ave=0.85/UA=0.50，删两弱条后 Ave=0.94 但 UA=0.67，正是 Polit&Beck 警告的「删弱项抬均值、全体一致仍差」陷阱。
+- **★阈值随专家数变 + k\* 校正偶然一致**：Lynn(1986)——3–5 位专家 I-CVI 必须=1.00；6–10 位最低 5/6、6/7、7/8、7/9、8/10 且绝不低于 0.78；>10 位仍用 0.78 下限；至少 3 位、超 10 位无必要。k\*=(I-CVI−Pc)/(1−Pc)，Pc=N!÷(A!×(N−A)!)×0.5^N；k\*>0.74 优秀、0.60–0.74 良好、0.40–0.59 一般。→ 两规则冲突须声明采用哪条：5 专家时 Lynn 要 5/5，但 4/5 时 k\*=0.76 被 Polit 评优秀；报告顺序先 Ave→同时 UA→再 I-CVI 范围。
+- **★边界：CVI 只管相关性一致 + CVR≠CVI**：官方逐字「CVI 只衡量专家在相关性上的一致程度……不能说明条目是否清晰、是否覆盖整个构念、真实受访者表现」——须另问清晰度/覆盖面 + 预试 + 信度跟进。CVR(Lawshe1975)=(nₑ−N/2)÷(N/2) 问「必要/有用但非必要/不必要」，与 CVI 不可互换。→ 与 §r798B Kappa/§r1220A ω/§r1222A TRIPOD 分工：本条专管「条目代表性」的内容效度。验收四件=I-CVI 按 N 达标 + k\* 校正 + Ave/UA 同报 + 清晰度/覆盖/预试另查。agent 边界：仅「二分计数 + 按 N 选阈值 + k\* 公式 + Ave/UA 同报」可机检，不得声称替代结构效度或真实作答。
