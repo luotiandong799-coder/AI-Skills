@@ -23,3 +23,12 @@
 - **★git 仓库外只查当前目录，父目录一律不看**：`Outside a git repository, only the working directory itself is checked`，`parents are never consulted`，所以 `/tmp` 或 `$HOME` 里放的 `AGENTS.md` `can't leak into unrelated sessions`。→ 判据：**没有仓库边界就没有可信的父链**；把家目录当父目录，会把无关项目的规则带进当前会话。
 - **★子目录指令与启动指令过同一道安全扫描**：`same security scan as startup context files`，恶意文件直接拦。→ 判据：**按需加载不是免检通道**；晚进来的文件同样能注入，扫描不能只在启动时做一次。
 - **与 §r1134A 分工**：§r1134A 讲“子目录指令不在启动时加载、首次读写该目录文件才加载”；本条补**每目录只查一次、父目录回溯、来源头与去重、git 外父链禁用、同扫描**五个边界。→ **提升层**：工作流（按需发现与优先级）/ 工具（来源头与去重）/ 可复用 Skill（上下文文件加载检查单）。
+
+
+## r1219A-1 · 任务要变深不变量大：改写提示前先过四问，再按“可实验 / 偏好”分路（来源：GitHub `backnotprop/pstack`·`skills/sharpen/SKILL.md`（SHA `2a03402b704012a626e9351b4db9c05cfd3afd20`），2026-12-10 r1219A 实拉；逐串命中 `Say what a top professional in this field would do here that I am not asking for` / `Name the rawest material they would start from instead of what has already been digested for me` / `Name the specific methods and tools they would use` / `Say what, other than you or me, would show the result is right` / `Then rewrite my prompt to ask for exactly that` / `prototype any choice an experiment can settle and recommend an option based on what it observed` / `Leave product or preference choices that no experiment can settle for me to make`）
+
+- **★“更深”不是“更大”**：改写前先答四问——① 这个领域的高手会多做哪一步（而我没要求）；② 他们会从什么**最原始的材料**起步，而不是我已经嚼过的二手总结；③ 会用哪些**具体方法与工具**；④ 除了你我之外，**什么能证明结果是对的**。判据：**只增加页数、步骤、交付物，四项一问没变，就是变大不是变深**。
+- **★按四问重写提示，不按“多写一点”重写**：新提示要明确要求“高手会做的那一步 + 原始材料 + 具体方法 + 独立验证物”，并删掉原来那些只增加工作量的部分。判据：**改写后任务范围可以不变，但输入层级、方法密度、验收独立性必须至少一项上移**。
+- **★能靠实验定的先做原型，靠偏好定的留给人**：任何可以用一次小实验分出优劣的选择（格式、阈值、检索策略、交互路径），要求先做最小原型并按观察结果推荐；产品取舍、审美、风险偏好这类实验定不了的，列成待用户拍板项。判据：**把偏好伪装成实验结论，是越权；把可实验项丢给用户选，是偷懒**。
+- **与既有“一句话需求扩 brief”的分工**：既有条目管把模糊需求扩成可验收的八格 brief；本条管**在扩写之前先把任务的专业深度提上去**，并明确哪些选择该实验、哪些该由人定，重叠约 35%，独有增量 >65%。
+- **提升层**：模型（任务定义从“做完”上移到“做深”）/ 工作流（四问→重写→实验/偏好分路）/ 可复用 Skill（提示锐化模板）。触发词：sharpen、deeper not bigger、top professional、rawest material、specific methods、independent proof、prototype what an experiment can settle、leave preferences to the user。

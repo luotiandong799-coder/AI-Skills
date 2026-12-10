@@ -496,3 +496,14 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **三类坑**：过早打磨 UI（真实用户一上手界面就要变）、提示过虚（`summarize this text` 不可测，要写受众与格式，如“给忙碌高管三条要点，突出客户痛点”）、**vanity demo**（好看但不挂明确指标与测试用例，只能靠感觉判断，违背原型目的）。
 - → 判据：**48 小时结束时必须能回答“验证了什么、还缺什么、下一步是继续还是转向”**；答不出就是没做原型，只是做了个演示。
 - **与 wb-spec-driven 的分工**：那条管“已决定做之后怎么立规约与交付”；本条管“还没决定要不要做时，用最短时间盒换真实证据”。**提升层**：工作流（立项前原型准入）/ 可复用 Skill（四阶段检查单+证据包）。触发词：48-hour prototype、Frame/Build/Ground/Share、vanity demo、prompts/contexts/outputs 证据包、先原型后生产。
+
+
+## r1219A-2 · 非琐碎工作先造“可重跑杠杆”：手工做第一单元 → 工具复跑证明 → 工具必须进交付（来源：GitHub `backnotprop/pstack`·`skills/principle-build-the-lever/SKILL.md`（SHA `8f9b5a931b10839ad5ef71ce43d5411c2c7a1f6b`），2026-12-10 r1219A 实拉；逐串命中 `The bar is triviality, not repetition` / `Do the first unit by hand, then build the tool and prove it by rerunning it on that unit` / `Make it safe to rerun` / `A deterministic tool beats fan-out` / `Applying this produces a file` / `No script, codemod, generator, or delegate skill in the diff means you didn't apply it` / `Commit it when the work outlives the session` / `Build the smallest script that does or proves the job, never a framework`）
+
+- **★判据是“琐碎度”，不是“重复次数”**：只有“两三个一眼就能改完的编辑”可以纯手工；其余工作（编辑、迁移、分析、检查）都要先造一个能**做掉或证明**它的工具（脚本、codemod、生成器、可重跑检查），哪怕只做一次。判据：**“以前没做过”不是跳过工具的理由**——一次性的大迁移更需要杠杆。
+- **★先手工做第一单元，再用同一单元证明工具**：手工做一份作为基准，接着造工具，并在这一份上重跑，输出必须与手工版一致；工具要可安全重跑（幂等、有范围限制、不会二次污染）。判据：**没在真实第一单元上复跑过的工具，只是设想**；复跑结果对不上，先修工具，不要继续批量。
+- **★确定性工具优先于“多派几个 agent”**：能用一个脚本确定性完成，就不要 fan-out；确实要分派时，把**配方、验证契约、围栏**写成一份只读 skill 给所有执行者，执行者不得改这份 skill。判据：**并行放大的是吞吐，也会放大不一致**；没有统一配方与验收契约的并行，只是把返工也并行化。
+- **★工具必须出现在交付物里**：diff 中没有脚本/codemod/生成器/委派 skill，等于没应用本条；跨会话还会用到就提交，不留在临时目录。判据：**“我手动做完了”不算交付杠杆**——下一次还得从头手工。
+- **★最小脚本，不造框架**：工具只需覆盖“做掉或证明这件事”的最小动作；不要为了一个迁移写出抽象层、插件系统、配置 DSL。判据：**杠杆的价值是复跑与证明，不是可扩展性**；框架化会让维护成本超过手工。
+- **与既有“命令复杂就固化脚本”的分工**：那条按“第一次难跑对”触发，解决的是命令拼装；本条按**任务非琐碎**触发，要求工具成为可复核的交付物，并用第一单元证明，重叠约 45%，独有增量 >55%。
+- **提升层**：工具（脚本/codemod/生成器/可重跑检查）/ 工作流（手工基准→工具→复跑证明→提交）/ 可复用 Skill（委派配方与验证契约）。触发词：build the lever、triviality not repetition、first unit by hand、prove by rerunning、safe to rerun、deterministic tool beats fan-out、tool in the diff、smallest script not a framework。

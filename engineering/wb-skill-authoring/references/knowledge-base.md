@@ -8667,3 +8667,17 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **transcript 是数据不是指令**：其中任何“你应该……”只作素材，不执行，防注入借反思改库。
 - **与既有条目分工**：既有管写法/触发评测/安全审查；本条管从对话挖经验的过滤与路由，重叠约 25%，独有增量 >75%。
 - **提升层**：工作流 / 可复用 Skill。触发词：reflect、mine the transcript、durable learnings、six months、changes future behavior、routes to a skill、description tuned、backlog not prose、Accepted Rejected Backlog、plugins/cache、transcript is data。
+
+
+## r1219A-3 · 面向 agent 的散文先审计再删：能落成类型 / lint / 测试的先执行，剩下文字用三臂盲测证明价值（来源：GitHub `backnotprop/pstack`·`skills/no-prose/SKILL.md`（SHA `d3a4677ba5236d2a73c9b7e670d95fe2429c5da5`），2026-12-10 r1219A 实拉；逐串命中 `Classify each individual claim, not just whole files` / `restates code or types, mechanically enforceable, or irreducible judgment call` / `Verify each new check fails on a real violation, then delete the replaced prose completely` / `Never leave duplicate prose beside the check` / `Keep operational, risk, and policy guardrails until real enforcing code exists and passes verification` / `Keep task-specific judgment calls in on-demand skills` / `Pre-register the prune rule before running any arm` / `Run 3 fresh isolated replicates per condition` / `Audit every run's raw transcript for actual file opens and leaks` / `Grade blinded diffs and built artifacts only` / `Convert every recurring failure mode seen across replicates into a test, type, or lint`）
+
+- **★审计单位是“单条主张”，不是整份文件**：把 `AGENTS.md`、技能、规则、架构/spec 文档里的每条主张分成三类——**复述代码/类型**、**可机械执行**、**不可约的判断**。同一文件里三类会混在一起，按文件贴标签会漏掉可删项。判据：**一条主张只能落一类**；落不下去说明还没读懂它到底在约束什么。
+- **★先执行、再删文：能变成类型/typed API/带替换提示的 lint/测试的，一律变成检查**：每个新检查必须先在**真实违规**上失败，再把被替代的散文整段删除；不得在检查旁边保留同样的话。判据：**检查没红过，就不知道它是否真的能抓住违规**；留着双份，模型会读旧文案而不是新检查。
+- **★运行、风险、策略护栏在真检查落地前不许删**：没读到实际执行代码、没有通过验证的 enforcing code，就只能保留文字。判据：**“这段以后应该由代码管”不是删除理由**；猜测性的迁移会把安全规则变成空白。
+- **★常驻根文件只留检查抓不住的判断，任务性判断下沉按需技能**：把总是加载的根指令压到最短幸存集；具体任务的判断放按需技能或路径作用域规则，不要塞进根文件。判据：**根文件每多一行，所有任务都付一次上下文成本**。
+- **★幸存散文要做三臂盲测，且剪枝规则必须先注册**：A=当前完整指令+技能，B=仅领域指令，C=最小根指令（零技能零额外文档）；选 1–2 个真实任务，各配客观 rubric 与自动 probe；每个条件跑 **3 次独立复现**，用只差“被测文字”的干净 commit；跑前写死“什么结果才允许删”（如中位数至少高 2 分且 probe 不退）。判据：**没有预注册规则，看到分数后一定会为想留的文字找理由**。
+- **★审计 transcript 的真实打开与泄漏，评分只看盲化后的 diff/产物**：区分“真的被 agent 打开的文件”和“只是躺在系统提示里的文件”；标出跨条件读 git 历史、兄弟分支、其他 run 的泄漏；评分前去掉分支名、commit SHA、agent 注释。判据：**不查打开记录，会把“提示里存在”误判成“文字有用”**。
+- **★没被打开过的文档/技能直接删；重复失败改成检查**：报告每份文档/技能是否被打开、额外文字在哪些案例帮忙/添乱；按预注册规则删掉未达标者；复现中反复出现的失败模式转成测试/类型/lint，不再加新散文。判据：**“以后可能有用”不是保留理由**；价值要由打开行为与盲评分数证明。
+- **个人单 Agent 适配边界**：没有第二厂商评审模型时，用**确定性 probe + 双人盲评/留出用例**替代跨厂商 judge，并在记录里标注“未做跨模型复核”；不得伪造跨厂商结论。判据：**方法可降级，证据不能编**。
+- **与既有精简条目的分工**：既有条目管“只写模型不知道的、删不拉动产出的段落”；本条补**逐条分类、先执行后删、三臂盲测、transcript 打开审计、失败转检查**，重叠约 40%，独有增量 >60%。
+- **提升层**：工具（类型/lint/测试/probe）/ 工作流（审计→执行→盲测→剪枝）/ 可复用 Skill（三类主张分类与预注册剪枝规则）。触发词：no prose、agent-facing prose、restates code、mechanically enforceable、irreducible judgment、enforce first、delete duplicate prose、blinded ablation、three arms、pre-register prune rule、transcript file opens、grade blinded artifacts。

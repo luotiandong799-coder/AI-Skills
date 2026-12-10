@@ -2,7 +2,7 @@
 name: wb-ponytail
 description: >-
   写代码 / 实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性、修 bug 涉及编码时自动应用：先判断是否真需要、是否已有现成方案、能否用标准库 / 平台原生 / 已装依赖解决，最后才写最简可用代码。非代码任务（写作、文档、研究、数据分析）不套用；生成类视觉任务（生图/视频/网页）转 `wb-visual-gen`。触发词：少写代码、别造轮子、有没有现成的、能力基线、环境支持吗、这个能删吗、为什么会有这个、留着没用吧、别乱改别的、改动范围、你怎么理解成这样、顺手改一下、agent 架构、别上复杂编排、单一 agent、要不要拆子agent、内建工具还是 MCP、工具白名单、省了多少、收益数字、没有基线就别给数、装了没调用、下载不等于安装、资产清点、不欠改、半迁移状态、复用托底、工具重叠、选错工具、开关三态、默认值覆盖、只读声明、误拒比弱答案更糟、缺席构成语义、修好就是删掉、不改默认除非测量、no-op、本轮用不上、能力协商、能力清单会过期、一个服务一个专职通道。、先跑切片、子代理用什么模型、后台没工具、编排一层、最小架构优先、框架 boilerplate 技术债、确定性条件优先、语义路由闭域、场景枚举即出口、路由要不要用模型、能描述就别编程、默认声明式、例外清单要穷举、不确定就从声明式开始、标识与文案分离、改文案不丢数据、可见性互斥、跨档比较、选择偏差、同难度对照、不设参数、默认值不是中性、推理强度、换模型重置、模型专属档位、off不可用、默认就是off、推理要花钱、缓存前缀、子agent上下文包、记忆水位、20块回看
-version: 1.108.0
+version: 1.109.0
 module: CI
 modules: CI
 ---
@@ -399,3 +399,13 @@ modules: CI
 - **三类典型坑**：过早打磨 UI（真实用户一上手界面就会变）、提示过虚（“summarize this text” 不可评估，要写清受众与格式）、vanity demo（好看但不挂指标与测试用例，只能靠“感觉”判断）。
 - → 判据：**动手写生产代码前，先用时间盒原型换一次真实证据**；说不清「哪个用例、哪个指标、失败模式是什么」的演示不算验证。
 - **提升层**：工作流（立项前的原型准入）/ 可复用 Skill（48 小时四阶段检查单与证据包清单）。
+
+## r1219A-2 · 非琐碎工作先造“可重跑杠杆”：手工做第一单元 → 工具复跑证明 → 工具必须进交付（来源：GitHub `backnotprop/pstack`·`skills/principle-build-the-lever/SKILL.md`（SHA `8f9b5a931b10839ad5ef71ce43d5411c2c7a1f6b`），2026-12-10 r1219A 实拉；逐串命中 `The bar is triviality, not repetition` / `Do the first unit by hand, then build the tool and prove it by rerunning it on that unit` / `Make it safe to rerun` / `A deterministic tool beats fan-out` / `Applying this produces a file` / `No script, codemod, generator, or delegate skill in the diff means you didn't apply it` / `Commit it when the work outlives the session` / `Build the smallest script that does or proves the job, never a framework`）
+
+- **★判据是“琐碎度”，不是“重复次数”**：只有“两三个一眼就能改完的编辑”可以纯手工；其余工作（编辑、迁移、分析、检查）都要先造一个能**做掉或证明**它的工具（脚本、codemod、生成器、可重跑检查），哪怕只做一次。判据：**“以前没做过”不是跳过工具的理由**——一次性的大迁移更需要杠杆。
+- **★先手工做第一单元，再用同一单元证明工具**：手工做一份作为基准，接着造工具，并在这一份上重跑，输出必须与手工版一致；工具要可安全重跑（幂等、有范围限制、不会二次污染）。判据：**没在真实第一单元上复跑过的工具，只是设想**；复跑结果对不上，先修工具，不要继续批量。
+- **★确定性工具优先于“多派几个 agent”**：能用一个脚本确定性完成，就不要 fan-out；确实要分派时，把**配方、验证契约、围栏**写成一份只读 skill 给所有执行者，执行者不得改这份 skill。判据：**并行放大的是吞吐，也会放大不一致**；没有统一配方与验收契约的并行，只是把返工也并行化。
+- **★工具必须出现在交付物里**：diff 中没有脚本/codemod/生成器/委派 skill，等于没应用本条；跨会话还会用到就提交，不留在临时目录。判据：**“我手动做完了”不算交付杠杆**——下一次还得从头手工。
+- **★最小脚本，不造框架**：工具只需覆盖“做掉或证明这件事”的最小动作；不要为了一个迁移写出抽象层、插件系统、配置 DSL。判据：**杠杆的价值是复跑与证明，不是可扩展性**；框架化会让维护成本超过手工。
+- **与既有“命令复杂就固化脚本”的分工**：那条按“第一次难跑对”触发，解决的是命令拼装；本条按**任务非琐碎**触发，要求工具成为可复核的交付物，并用第一单元证明，重叠约 45%，独有增量 >55%。
+- **提升层**：工具（脚本/codemod/生成器/可重跑检查）/ 工作流（手工基准→工具→复跑证明→提交）/ 可复用 Skill（委派配方与验证契约）。触发词：build the lever、triviality not repetition、first unit by hand、prove by rerunning、safe to rerun、deterministic tool beats fan-out、tool in the diff、smallest script not a framework。
