@@ -8681,3 +8681,13 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **个人单 Agent 适配边界**：没有第二厂商评审模型时，用**确定性 probe + 双人盲评/留出用例**替代跨厂商 judge，并在记录里标注“未做跨模型复核”；不得伪造跨厂商结论。判据：**方法可降级，证据不能编**。
 - **与既有精简条目的分工**：既有条目管“只写模型不知道的、删不拉动产出的段落”；本条补**逐条分类、先执行后删、三臂盲测、transcript 打开审计、失败转检查**，重叠约 40%，独有增量 >60%。
 - **提升层**：工具（类型/lint/测试/probe）/ 工作流（审计→执行→盲测→剪枝）/ 可复用 Skill（三类主张分类与预注册剪枝规则）。触发词：no prose、agent-facing prose、restates code、mechanically enforceable、irreducible judgment、enforce first、delete duplicate prose、blinded ablation、three arms、pre-register prune rule、transcript file opens、grade blinded artifacts。
+## r1219B-3 · 从工作痕迹生成个人 mode 技能：切片挖掘、2+ 片交叉、只写非默认规则（来源：GitHub `backnotprop/pstack`·`skills/automate-me/SKILL.md`，SHA `c316d723475091312b39e833d3fec1c9e65c0312`，2026-12-10 r1219B 实拉）
+
+- **只挖当前工作区的会话目录**，不跨项目 glob（那会读到无关项目的私聊）；把最近 2-4 周切成 3 片并行读，每片返回带证据指针的模式清单，而不是一段自由总结。
+- **七类信号**：回复偏好（长度/语气/格式/“说人话”纠正）、委派习惯（子代理/并行/专用流程）、验证姿态（什么算 done、单测还是真机复现）、代码与散文纪律（风格/lint/引用原则）、流程惯例（worktree/commit/PR/review）、元偏好（改技能/提新技能）、自主边界。**2+ 片重复才是高置信，单片信号默认丢弃**——一个偏好出现一次又被反例推翻，是噪声，不固化。
+- **先多选题再自由补充**：1-2 题、每题 4-6 个选项、可多选；先问“哪些领域最重要”，再对选中领域追问具体规则；最后一题自由文本收选项漏掉的；不要一次抛 20 题。
+- **聚类只写非默认规则**：响应风格/自主性/先理解/子代理/散文代码纪律/评审验证/流程/技能；像“沟通清晰”这种默认要求不立节；用户没有流程规则就整节省略；不强行对称。
+- **生成 `<handle>-mode/SKILL.md`**：description 触发写“名字 + `/<handle>-mode` + 按其风格工作”，不写 write code/review PR 这类通用词；默认 `disable-model-invocation: true`，只有用户明确要求每轮生效才关；更新模式只挖该 skill 最后修改之后的记录（`git log -1 --format=%cI <path>`），保留未被新证据推翻的旧节。
+- **引用不内联**：别的技能写路径引用，不粘贴全文；不发明比喻、不为 agent 写“诗”；模式技能是操作手册不是自传。
+- **交付前 vibe-check**：像不像本人、漏了什么；主观产物不用 create-skill 的 benchmark 循环，只有触发准确率真出问题才做 description 优化。改动走 worktree + PR，不直推 main。
+- **提升层**：工作流（切片挖掘→2+ 片交叉→结构化问→聚类→draft→迭代）/ 可复用 Skill（mode 技能模板）/ 模型（只写非默认规则）。触发词：automate me、-mode skill、working style、transcript slices、2+ slices、high-confidence pattern、only non-default rules、reference don't inline。

@@ -7212,3 +7212,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **风险栏与清除栏分开**：每条风险写清怎么坏、`file:line`、可能性、代价、怎么检查；查过并排除的单独列。搜不到也是答案，但**不得编造调用方或 API**。
 - **多模型同题只在宽变更上用**：原文 `arena` 让多个模型回答同一问题再合并，因为不同模型能撞出不同的真 bug；窄 diff 不必默认上。
 - **提升层**：工作流（变更影响验收）/ 工具（会大声失败的真实代码脚本）/ 可复用 Skill（承重事实+证据等级报告格式）。
+
+## r1219B-2 · 为项目生成可反复驱动真应用的验证技能（来源：GitHub `backnotprop/pstack`·`skills/create-verification-skill/SKILL.md`，SHA `442292dc607c81a421a2714066c14a338e061500`，2026-12-10 r1219B 实拉）
+
+- **访谈仓库，不是访谈用户**：从代码/脚本/README 答五问——用户碰什么界面（web/CLI/桌面/API/库，选主界面并记其余）、怎么本地启动（端口/环境变量/种子数据/鉴权）、agent 怎么程序化驱动（优先复用 Playwright/Cypress/expect/PTY/curl，再选通用 recipe）、能留什么证据（截图/终端 transcript/响应体/日志/退出码/DB 状态）、能否并行起两套（端口/数据目录/配置隔离）。答不出的才问人；仓库起不来先修或精确报告，不在坏基线上写验证步骤。
+- **生成 `verify-<app>/SKILL.md` 六段**：`Launch`（准确启动命令+可用就绪判据+teardown，空数据目录也要跑到可用，含迁移与种子）、`Doctor`（只读自检：进程/版本/端口归属/鉴权，异常先跑它）、`Drive`（真实选择器与命令，优先 ARIA/数据属性/路由/提示串而非坐标与 Tab 顺序）、`Evidence`（真实用户路径、动作+结果状态、副作用、生产边界才 mock；dry-run 要实测它到底跳过了什么）、`Cleanup`（只杀自己启动的，不按进程名杀；证据在清理后仍在指定位置）、`Helpers`（脚本可执行，调用写在正文，别让读者反推）。
+- **就绪=可用，不是进程应答**：数据库健康检查通过时 init 脚本可能还在跑；启动验收要能完成一次真实操作，不是端口 listen 就算好。
+- **建 feature map**：`features/README.md` 索引+每个用户可见功能一文件，固定四节 `Sub-features` / `How to get to it (user POV)` / `Driving it with <harness>` / `Gotchas`；先覆盖 top 3-5（从路由/命令/菜单/文档找）；precondition 缺失就让旅程报失败并写进 Gotchas，绝不削弱旅程让它通过。
+- **生成后自己跑一遍才算交付**：launch→doctor→drive 一个已映射功能→留证→cleanup→确认证据还在；失败迭代也要跑 cleanup，避免遗留进程/端口。没执行过的生成技能只是草稿。在替身环境（容器代 VM、本地栈代远端）跑过，要列出真目标不会做的步骤，标未验证。
+- **提升层**：工具（doctor/驱动脚本/证据目录）/ 工作流（访谈→生成→建图→自证→清理）/ 可复用 Skill（`verify-<app>` 模板）。触发词：create-verification-skill、control skill、drive the real app、feature map、user POV、Doctor、evidence survives cleanup、generated skill never executed。

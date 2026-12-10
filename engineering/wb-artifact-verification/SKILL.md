@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.542.0
+version: 2.543.0
 agent_created: true
 module: VI
 modules: VI
@@ -174,3 +174,12 @@ modules: VI
 对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥、答案+来源、sources、agent 检索来源、markerVerified、承重标记、漂移不等于回归、每平台出证。
 
 > 学习轮/来源条目共 263 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1219B-2 · 为项目生成可反复驱动真应用的验证技能（来源：GitHub `backnotprop/pstack`·`skills/create-verification-skill/SKILL.md`，SHA `442292dc607c81a421a2714066c14a338e061500`，2026-12-10 r1219B 实拉）
+
+- **访谈仓库，不是访谈用户**：从代码/脚本/README 答五问——用户碰什么界面（web/CLI/桌面/API/库，选主界面并记其余）、怎么本地启动（端口/环境变量/种子数据/鉴权）、agent 怎么程序化驱动（优先复用 Playwright/Cypress/expect/PTY/curl，再选通用 recipe）、能留什么证据（截图/终端 transcript/响应体/日志/退出码/DB 状态）、能否并行起两套（端口/数据目录/配置隔离）。答不出的才问人；仓库起不来先修或精确报告，不在坏基线上写验证步骤。
+- **生成 `verify-<app>/SKILL.md` 六段**：`Launch`（准确启动命令+可用就绪判据+teardown，空数据目录也要跑到可用，含迁移与种子）、`Doctor`（只读自检：进程/版本/端口归属/鉴权，异常先跑它）、`Drive`（真实选择器与命令，优先 ARIA/数据属性/路由/提示串而非坐标与 Tab 顺序）、`Evidence`（真实用户路径、动作+结果状态、副作用、生产边界才 mock；dry-run 要实测它到底跳过了什么）、`Cleanup`（只杀自己启动的，不按进程名杀；证据在清理后仍在指定位置）、`Helpers`（脚本可执行，调用写在正文，别让读者反推）。
+- **就绪=可用，不是进程应答**：数据库健康检查通过时 init 脚本可能还在跑；启动验收要能完成一次真实操作，不是端口 listen 就算好。
+- **建 feature map**：`features/README.md` 索引+每个用户可见功能一文件，固定四节 `Sub-features` / `How to get to it (user POV)` / `Driving it with <harness>` / `Gotchas`；先覆盖 top 3-5（从路由/命令/菜单/文档找）；precondition 缺失就让旅程报失败并写进 Gotchas，绝不削弱旅程让它通过。
+- **生成后自己跑一遍才算交付**：launch→doctor→drive 一个已映射功能→留证→cleanup→确认证据还在；失败迭代也要跑 cleanup，避免遗留进程/端口。没执行过的生成技能只是草稿。在替身环境（容器代 VM、本地栈代远端）跑过，要列出真目标不会做的步骤，标未验证。
+- **提升层**：工具（doctor/驱动脚本/证据目录）/ 工作流（访谈→生成→建图→自证→清理）/ 可复用 Skill（`verify-<app>` 模板）。触发词：create-verification-skill、control skill、drive the real app、feature map、user POV、Doctor、evidence survives cleanup、generated skill never executed。
