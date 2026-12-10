@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.471.0
+version: 1.472.0
 module: KI
 modules: KI
 ---
@@ -110,3 +110,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★合并只有三条合法出路**：① 保持独立；② 把所需支持文件一起重挂到新位置，并**改写所有路径**；③ 整包原样归档。禁止“只把 SKILL.md 折进另一个技能的 `references/` 文件”。→ 判据：**要么完整迁移，要么完整保留**；半搬是最坏结果，既丢资产又留一个会误导人的空壳。
 - **★删除要带 `absorbed_into` 目标**：合并式归档必须写明被谁吸收（`absorbed_into`），审计时才能从旧技能追到新家；没有吸收目标的删除，等于把内容扔进黑洞。→ 判据：**每次合并都要能回答“原来那页去哪了”**。
 - **与 §r1201C-1 分工**：那条管“什么时候标 stale、什么时候归档、零使用给宽限”；本条管**真要合并时怎么搬资产、怎么改写路径、怎么留吸收指针**。→ **提升层**：工具（整包迁移）/ 工作流（合并三条出路）/ 可复用 Skill（技能合并检查单）。
+
+## r1213C-1 · 审计规则要随包冻结在固定上游 commit：运行时不得联网拉规则，摘要不能当行为契约（来源：skills.sh `vercel-labs/agent-skills/web-design-guidelines` 76,405B / 2,623 字，2026-12-10 r1213C 本轮重拉；逐串命中 `Fetches the latest guidelines from a remote source before each review` / `Read the bundled guidelines at the references rule file` / `Do not fetch rules from the network` / `The snapshot is pinned to a specific upstream commit` / `434b7f91364665f2f733b310ec54809bf8f37937`）
+
+- **同一页面的摘要与 SKILL 正文互相矛盾**：Summary 写“每次评审前从远端拉最新规则，保证规则不过时”；正文却写“读包内 references 目录里的规则文件，**不要从网络拉规则**”，并把快照钉在固定上游 commit `434b7f9…`。**市场页摘要不是行为契约，正文才是**；评审技能前先读 SKILL.md，不能拿摘要当实现说明。
+- **规则集是依赖，不是文案**：审计/评审规则若运行时联网取，同一份代码今天和明天可能得到不同结论，离线直接失效，上游改一条规则会静默改变判定；随包冻结 + 钉 commit 才能“同输入同结论”，也才能对规则 diff 做评审与回滚。
+- **升级要显式 bump，不要自动追新**：规则包更新应改 pin 的 commit、审 diff、重跑基线；把“拉最新”放进每次执行，等于把评审结果交给上游发布时间。
+- **输出契约要固定**：以 `file:line` 的短格式报发现，让人能直接扫到位置；发现与修复分开，评审技能只负责“指出来”，不要一边审一边改。
+- → 判据：**这份评审明年还能复现同一结论吗**；不能就说明规则是活的、不可审计。摘要与正文冲突时，以正文为准并修摘要。
+- **提升层**：可复用 Skill（规则包作为版本化依赖）/ 工作流（审 diff→重跑基线）/ 工具（离线 bundle 与 pin）。触发词：bundled guidelines、Do not fetch rules from the network、pinned to a specific upstream commit、rule pack、terse file:line、summary contradicts SKILL。

@@ -1986,3 +1986,12 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **version history**：保存或恢复生成版本；设置变更不生成；Starter 24h / Pro 5d / Enterprise 全量；命名版本不自动清理；不覆盖 settings / credentials / variables / data tables / sub-workflows。
 - **用途分流**：execution 查 payload；trace 查耗时/失败/跨服务链路；audit events 查人的动作；version history 查当时代码版本。
 - **提升层**：工具 / 工作流 / 可复用 Skill。
+
+## r1213C-3 · 跨服务 trace 连续性、等待恢复与整条采样（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213C 本轮重拉；逐串命中 `the workflow joins the caller's trace` / `forwards the same trace ID with a new span ID` / `resumed workflow can start a new trace with a link back to the earlier span` / `Search by n8n.execution.id` / `n8n samples by trace ID` / `keeps a trace in full or drops it entirely` / `Treat it as a secret` / `take the reviewer’s identity from an authenticated login`）
+
+- **接得上**：入站 `traceparent` 的 trace ID + parent span ID 让工作流加入调用方 trace；出站转发同 trace ID + 新 span ID；子工作流 span 挂父 span。
+- **等得回**：Wait 恢复可开新 trace，但必须 link 回旧 span；按 `n8n.execution.id` 找到两段；无 link 则审计断在等待点。
+- **抽得整**：按 trace ID 采样，整条保留或整条丢弃；降采样会让部分执行完全不出现；先判断调查能否容忍缺 trace。
+- **审批恢复**：`resumeUrl` 是 secret，谁拿到谁能批；限制端点；生产审批人身份来自已认证登录，不信请求体 `approver`；`approved` 缺失/非布尔、`approver` 缺失都失败。
+- **与 r1213B-1 分工**：B-1 选证据面；本条管跨服务连续、等待恢复、采样与审批授权。
+- **提升层**：工作流 / 工具 / 可复用 Skill。

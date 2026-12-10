@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.203.0
+version: 1.204.0
 module: VI
 modules: VI
 ---
@@ -119,3 +119,12 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **item count 是会骗人的**：一个 item 可以装空数组，AI 子节点成功调用后也可能报 0 items；要判断实际内容必须回 execution 看 payload。
 - → 判据：**问“这个决定一个月后还能不能重建”**；答不出“输入、版本、调用链、人的动作”四件事，就还没过审计线。
 - **提升层**：工具（证据字段与检索键）/ 工作流（按用途选证据面）/ 可复用 Skill（审计证据面清单）。触发词：audit gap、saved execution、custom executions data、caseId、decision tag、workflow.execute、node.execute、traceparent、audit events、version history、item counts。
+
+## r1213C-3 · 跨服务 trace 要“接得上、等得回、抽得整”：traceparent 继承、Wait 新 trace link 回旧 span、按 trace ID 整条采样（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213C 本轮重拉；逐串命中 `the workflow joins the caller's trace` / `forwards the same trace ID with a new span ID` / `resumed workflow can start a new trace with a link back to the earlier span` / `Search by n8n.execution.id` / `n8n samples by trace ID` / `keeps a trace in full or drops it entirely` / `Treat it as a secret` / `take the reviewer’s identity from an authenticated login`）
+
+- **接得上**：入站请求带有效 `traceparent` 时，用它的 trace ID 与 parent span ID，工作流直接加入调用方 trace；出站开启注入后，HTTP 节点转发**同一 trace ID、新的 span ID**，下游被埋点的服务把工作记进同一条 trace；子工作流 span 挂在父工作流 span 下。→ 判据：**跨系统只对时间不够，必须能从一个入口追到下游**。
+- **等得回**：经过 Wait 恢复的那一段可以开**新 trace**，但必须用 link 指回之前的 span；按 `n8n.execution.id` 搜能把两段都找回来。没有 link 就会把一次业务拆成两条互不相认的时间线，审计断在等待点。
+- **抽得整**：n8n 按 **trace ID** 采样，一条 trace 要么整条保留、要么整条丢弃；降低采样率会让部分执行完全不出现。→ 判据：**先问“调查能不能容忍缺 trace”，再决定采样率**；为了省存储把关键链路抽没，等于把审计能力换成磁盘。
+- **审批恢复 URL 是 secret**：`resumeUrl` 带签名查询串，谁拿到谁能批准；要当秘密保管并限制 resume 端点访问。生产环境的审批人身份必须来自**已认证登录**，不能信请求体里的 `approver` 字段；`approved` 缺失/非布尔、`approver` 缺失都要校验失败。
+- **与 r1213B-1 分工**：B-1 管“选哪几个证据面回答哪类问题”，本条管“跨服务是否同一条 trace、等待恢复是否接回、采样是否整条、审批恢复是否授权到人”。
+- **提升层**：工作流（跨服务/等待恢复审计）/ 工具（span link 与采样）/ 可复用 Skill（审批恢复检查单）。触发词：traceparent、joins the caller's trace、new span ID、link back、n8n.execution.id、samples by trace ID、full or drop、resumeUrl、Treat it as a secret、authenticated login、approver field。

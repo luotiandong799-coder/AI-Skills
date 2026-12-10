@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.71.0
+version: 1.72.0
 module: OI
 modules: OI
 ---
@@ -261,3 +261,12 @@ Load these resources as needed during development:
 - **提升层**：工具（出网白名单配置）/ 安全策略（策略生效边界）/ 可复用 Skill（URL Pattern 写法清单）。
 
 > 学习轮/来源条目共 119 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1213C-2 · 先读 OpenAPI 再包 MCP 工具：成功 envelope / 兄弟分页 / 不透明 ID / 204 与图片字节都要按契约分支（来源：skills.sh `designed-by-ai/skills/design-mobile-apps` 77,368B / 2,145 字，2026-12-10 r1213C 本轮重拉；逐串命中 `Successful JSON wraps its payload in data` / `lists also include sibling pagination` / `Errors use top-level code, status and message` / `opaque 11-character tokens` / `no type prefix` / `track each one by the response field it arrived in` / `write the body to a file` / `Piping JSON through echo corrupts it` / `204 has no body` / `image bytes` / `OpenAPI spec`）
+
+- **先读 spec，再生成工具**：该 API 在 `/api/v1/*`，Bearer 认证，OpenAPI 在 `/api/v1/spec.json`；**契约细节不在摘要里，必须拉 spec**。不要按“常见 REST 习惯”猜端点、字段或错误形状。
+- **成功与失败是两套形状**：成功 JSON 把载荷包在 `data` 里，列表另带**同级分页**（sibling pagination）；错误是顶层 `code/status/message`，可选 `data.url`。MCP 工具的输出 schema 要保留这层结构，不要随手 flatten 成“直接返回数组”，否则调用方拿不到分页游标与错误码。
+- **ID 是不透明令牌，不能从形状推断类型**：11 字符如 `V1StGXR8Z5j`，**没有类型前缀**；同一个 ID 可能是 project / screen / component / version / theme，只能按“它从哪个响应字段来”追踪。→ 判据：**变量名与参数名必须带实体语义**（`project_id` / `screen_id`），不能叫 `id` 后靠猜；也不要用正则从 ID 解析类型。
+- **响应类型按状态/内容分支**：截图与分享卡返回图片字节，`204` 无 body；包装层不能无条件 `json.loads`，要先看 status 与 content-type，再决定走 JSON、二进制还是空返回。
+- **解析前先落盘**：把 body 写到文件（`curl -o run.json`）再解析；用 `echo` 管道传 JSON 会被 shell 破坏——zsh 会把字符串值里的转义 `\n` 展开成真换行，JSON 直接失效。→ 判据：**工具代码里 JSON 一律走 argv/stdin 或临时文件，绝不做 shell 字符串插值**。
+- **提升层**：工具（MCP 输出契约）/ 工作流（spec → 工具生成 → 契约测试）/ 可复用 Skill（API 包装检查单）。触发词：OpenAPI spec、success envelope、data wrapper、sibling pagination、top-level code/status/message、opaque 11-character token、no type prefix、track by response field、204 no body、image bytes、curl -o run.json、echo corrupts JSON。

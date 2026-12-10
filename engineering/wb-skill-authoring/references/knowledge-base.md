@@ -8609,3 +8609,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★失败模式按证据反查**：`command not found` 通常是入口路径错、CLI 找不到 `apply` 导出；`bundle manifest missing` 会退回通用 npm 安装并丢掉 Cordis 兼容保护；发布到 npm 却零安装，常见原因是包名没有 `dsh-` 前缀、难以被发现（要提交到 awesome 列表）。→ 判据：**先确认“机器能不能找到入口/清单/发现标签”，再谈推广**。
 - **与既有条目的边界**：仓库已有 GitHub topic 分发、`dshTarget` 兼容声明、SPDX 许可、发布 provenance；本条新增的是**三渠道的成熟度毕业顺序、tarball 的内部定位、六项自检与 N/5 徽章的派生关系、三个失败模式反查**，重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（渠道毕业与发布顺序）/ 工具（六项自检）/ 可复用 Skill（发布前检查单）。触发词：GitHub ref、graduate to npm、tarball internal、six checks、self-test install、README header three sentences、dshTarget、SPDX、dsh-plugin topic、N/5 badge。
+
+## r1213C-1 · 审计规则随包冻结并钉上游 commit（来源：skills.sh `vercel-labs/agent-skills/web-design-guidelines` 76,405B / 2,623 字，2026-12-10 r1213C 本轮重拉；逐串命中 `Fetches the latest guidelines from a remote source before each review` / `Read the bundled guidelines at references 目录里的规则文件` / `Do not fetch rules from the network` / `The snapshot is pinned to a specific upstream commit`）
+
+- **摘要与正文矛盾实例**：Summary 说每次评审前从远端拉最新规则；SKILL 正文说读包内 references 目录里的规则文件，不要联网，快照钉在 `434b7f91364665f2f733b310ec54809bf8f37937`。
+- **规则集是依赖**：运行时拉取会让同一输入在不同时间得到不同结论、离线失效、上游改动静默改变判定；随包冻结 + pin commit 才能复现与 diff。
+- **升级显式**：bump pin → 审规则 diff → 重跑基线；不要把“拉最新”放进每次执行。
+- **输出契约**：`file:line` 短格式；发现与修复分离。
+- **判据**：这份评审明年还能复现同一结论吗；摘要与正文冲突以正文为准。
+- **提升层**：可复用 Skill / 工作流 / 工具。

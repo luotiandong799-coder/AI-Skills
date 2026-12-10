@@ -764,3 +764,12 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 ## r1140B · flow 当 MCP 工具需 Chat Output · 建项目即自动注册且默认 API key · 生成的客户端配置带 owner key，key 放 args 不放 env（来源：Langflow《Use Langflow as an MCP server》2026-12-06 实拉）（全文见 references/knowledge-base.md）
 
 ## r1142C · 同名 server 整条取胜不合并 · endpoint 归一化去重 · 连接失败仅在 tool search 开启时才告知模型（来源：Claude Code《Connect Claude Code to tools via MCP》2026-12-07 实拉）（全文见 references/knowledge-base.md）
+
+## r1213C-2 · 先读 OpenAPI 再包 MCP 工具（来源：skills.sh `designed-by-ai/skills/design-mobile-apps` 77,368B / 2,145 字，2026-12-10 r1213C 本轮重拉；逐串命中 `Successful JSON wraps its payload in data` / `lists also include sibling pagination` / `Errors use top-level code, status and message` / `opaque 11-character tokens` / `no type prefix` / `track each one by the response field it arrived in` / `write the body to a file` / `Piping JSON through echo corrupts it` / `204 has no body` / `image bytes` / `OpenAPI spec`）
+
+- **先读 spec**：`/api/v1/*`，Bearer，OpenAPI `https://sleek.design/api/v1/spec.json`；不要按常见 REST 习惯猜端点/字段/错误形状。
+- **形状**：成功 JSON 包在 `data`；列表带 sibling pagination；错误顶层 `code/status/message` + 可选 `data.url`；MCP 输出 schema 保留结构，不 flatten。
+- **ID**：opaque 11-character tokens（如 `V1StGXR8Z5j`），无类型前缀；可能是 project/screen/component/version/theme；按响应字段追踪，变量名带实体语义，不从形状推断。
+- **分支**：截图/分享卡返回 image bytes；204 无 body；先看 status/content-type，再决定 JSON/二进制/空。
+- **解析**：body 落文件（`curl -o run.json`）再 parse；`echo` 管道会被 zsh 把转义 `\n` 展开成真换行，JSON 失效；工具代码走 argv/stdin/临时文件，不做 shell 插值。
+- **提升层**：工具 / 工作流 / 可复用 Skill。
