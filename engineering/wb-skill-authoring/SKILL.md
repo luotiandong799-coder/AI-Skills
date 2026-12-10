@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.475.0
+version: 1.476.0
 module: KI
 modules: KI
 ---
@@ -149,3 +149,14 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **新鲜度与产能要写进同一张表**：Fresh=30 天内更新、Maintained=31–90 天、Older=>90 天；季度返工估算 S=1–2、M=3–5、L=6–10 人日。原文强调 30/60/120 人日是规划包络不是 SLA，“A maintenance plan without capacity is a wish wearing a spreadsheet.”→ 判据：**没有产能上限的维护计划不是计划**；优先级必须能被工时约束证伪。
 - **与既有市场条目的分工**：已有条目管官方/社区标签追来源仓库、权限面分级、可本地替代；本条补**多口径计数、安装 vs 调用、缺计数只做趋势、分队列需求分位+关键度+新鲜度+产能的排期公式**，重叠约 30%，独有增量 >70%。
 - **提升层**：可复用 Skill（市场指标口径表）/ 工作流（按队列与产能排维护优先级）/ 工具（分位与关键度打分）。触发词：count the right thing、listed vs install records、official label vs actively maintained、invocation percentile、demand index、criticality 1-5、P0/P1/P2、freshness 30/90、person-days per quarter。
+
+## r1216C-1 · SaaS 补丁式造技能：真实任务跑通 → Build draft 审过 → 才落 Skill；连外部系统先只读探测，密钥只进环境变量（来源：dify.ai《I Patched Calendly with New Agent》2026-09-04 / 更新 09-08，9,618 字 +《Why We Redesigned Dify's Agent?》2026-08-27，10,081 字，2026-12-10 r1216C 本轮实拉；逐串命中 `A SaaS patch does not modify the product or unlock functionality inside it` / `the Agent connects to the product, reads the data available to me, applies my rules, and performs the missing action through another tool` / `Dify can turn the repeatable method into a Skill and preserve important setup decisions in a Build Note` / `review these proposed changes in the Build draft before applying them` / `Do not paste the real value into the Build conversation, Prompt, Build Note, Skill, or a File` / `Do not create, change, or cancel an event, and do not send any emails` / `A single successful run is not a system`）
+
+- **★SaaS 补丁：不改产品、不解锁功能，只补“产品与原工作方式之间那道缝”**：Agent 连上产品、读你有权读的数据、套你的规则、再通过另一个工具完成缺失动作；产品继续管它的核心功能。判据：**先问“这是缺一个功能，还是缺一个动作”**——缺动作就用补丁，别为了一个提醒去重做整套系统。
+- **★技能要从真实任务里长出来，不能先写想象版**：Build Mode 让人带着 Agent 跑几遍真实任务，边做边纠正；跑顺后 `Dify can turn the repeatable method into a Skill`，并把关键设置决策写进 `Build Note`。→ 判据：**先在真实任务上跑 3–5 次再固化**；一次成功只是样例，不是方法。
+- **★落 Skill 前必须有一道 Build draft 审**：系统把提议的改动先放进草稿，`review these proposed changes in the Build draft before applying them`；审的是“方法是否真的可重复、设置是否写对”，不是只看它跑通。判据：**草稿未审不得直接应用**；否则把一次偶然成功固化成长期指令。
+- **★连外部系统先做只读探测，第一次调用禁止写**：接好 MCP 后先让它 `list today's meetings and invitees`，同时明确 `Do not create, change, or cancel an event, and do not send any emails`；确认读得到、字段对，再测写动作。判据：**“连接成功”不等于“有权写”**——首次调用必须是只读，写动作要单独授权、单独试。
+- **★密钥只进环境变量，绝不进对话/提示词/Build Note/Skill/文件**：原文明确这些位置 `are for instructions and reference material, not secrets`。判据：**Skill 文件会被导出、分享、提交**；密钥写进去等于随技能一起泄漏。接第三方时只给它需要的 scope（本例只 `list scheduled events` 与 `retrieve invitees`），不要一上来给全量 API。
+- **★单次成功不是系统**：把补丁包进工作流，给清楚边界——`defined inputs and outputs, a schedule, permissions, failure handling, and monitoring`；否则它只是一次演示。判据：**能定时、能监控、能失败处理，才算交付**。
+- **与既有条目的分工**：r206C 已落 Build Note 六组件；本条补**SaaS 补丁判定、真实任务→Skill 的草稿审门、只读探测优先、密钥五处禁放、最小 scope、单次成功≠系统**，重叠约 35%，独有增量 >65%。
+- **提升层**：工作流（真实任务→技能固化→工作流包装）/ 工具（MCP 只读探测与环境变量）/ 可复用 Skill（SaaS 补丁与连接验证检查单）。触发词：SaaS patch、missing action not missing product、Build Mode、Build Note、Build draft、review before applying、read-only probe、do not create change cancel、secrets only in env、minimum scope、single run is not a system。

@@ -8647,3 +8647,14 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **新鲜度与产能写进同一张表**：Fresh≤30 天、Maintained 31–90、Older>90；季度返工 S=1–2、M=3–5、L=6–10 人日；30/60/120 是规划包络不是 SLA。判据：没有产能上限的维护计划不是计划。
 - **与既有市场条目分工**：已有条目管标签追来源仓库、权限面分级、可本地替代；本条补多口径计数、安装 vs 调用、缺计数只做趋势、分队列需求分位+关键度+新鲜度+产能。重叠约 30%，独有增量 >70%。
 - **提升层**：可复用 Skill / 工作流 / 工具。触发词：count the right thing、listed vs install records、official label vs actively maintained、invocation percentile、demand index、criticality 1-5、P0/P1/P2、freshness 30/90、person-days per quarter。
+
+## r1216C-1 · SaaS 补丁式造技能与连接验证
+
+- **SaaS 补丁不改产品**：Agent 连产品、读有权读的数据、套用户规则、经另一工具补缺失动作；产品核心功能不动。判据：先分清缺功能还是缺动作。
+- **真实任务跑通再固化**：Build Mode 用真实任务边做边纠正；可重复方法才转 Skill，关键设置决策进 Build Note。
+- **Build draft 审过才应用**：系统先列提议改动，审“方法可重复、设置正确”后再应用；不把一次偶然成功固化成长期指令。
+- **首次调用只读**：接 MCP 后先只列当天会议与邀请人，并明确禁止创建/修改/取消/发邮件；确认字段对再测写。
+- **密钥只进环境变量**：真实值不进对话、Prompt、Build Note、Skill、File；这些位置只放指令与参考材料。scope 只给必需动作。
+- **单次成功不是系统**：包进工作流，给输入输出、调度、权限、失败处理、监控。判据：能定时、能监控、能失败处理才算交付。
+- **与既有条目分工**：r206C 管 Build Note 六组件；本条补补丁判定、草稿审门、只读探测、密钥五处禁放、最小 scope。重叠约 35%，独有增量 >65%。
+- **提升层**：工作流 / 工具 / 可复用 Skill。触发词：SaaS patch、missing action not missing product、Build Mode、Build Note、Build draft、read-only probe、do not create change cancel、secrets only in env、minimum scope、single run is not a system。

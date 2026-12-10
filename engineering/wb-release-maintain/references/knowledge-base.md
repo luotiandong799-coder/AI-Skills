@@ -3798,3 +3798,13 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **何时值得上**：一个人周末实验一个实例够；一旦有别人依赖，就必须先决定在哪构建、在哪测试、谁批准。第一步两个环境 + 一种分支模式，团队变大再加 Protected instance 与 review。判据：先有依赖者，再有环境。
 - **与既有发布条目分工**：已有条目管发布说明、依赖破坏面、版本与回滚语义；本条补环境三层职责、Protected instance、stubs 与值分离、单向流、merge 门与 revert+pull 回滚。重叠约 35%，独有增量 >65%。
 - **提升层**：工作流 / 工具 / 可复用 Skill。触发词：environment、Protected instance、credential stubs、push before pull、saved not published、multi-branch、single branch、revert then pull、one-way flow。
+
+## r1216C-2 · API 契约冻结与三模式输入约束
+
+- **契约冻结=破坏性变更要走流程**：Workflow API 从 beta 转正式并冻结；客户端按版本钉住，每次破坏显式列清单与迁移路径。判据：发布门问“改契约没有”，不是“是不是 GA”。
+- **三模式返回身份不同**：sync 返回 outputs+session_id；background 先返 job_id，再 GET 读结果、POST stop、GET events；stream 走事件流。判据：按模式写三套处理，不能拿 sync 字段解析 background。
+- **输入约束逐模式**：globals 只在 sync 收；stream/background 带 globals 返回 422；stream_protocol 必须是已注册 adapter，未知值 422。判据：发送前按模式校验；422 是契约拒绝，不重试。
+- **破坏性变更单列**：X-LANGFLOW-GLOBAL-VAR-* header 不再接受，改 JSON body globals；Python 3.10 EOL 不再支持；3.15 仍 preview。判据：升级前扫旧 header、Python 版本、模式专属参数。
+- **契约测试钉版本**：x-api-key、JSON body、三模式结构、422 条件写成可重复用例；升级先跑用例，不靠上次能通推断。
+- **与既有条目的分工**：已有条目管三模式与鉴权、同步/异步/流式选择；本条补冻结的发布门含义、返回身份差异、逐模式输入约束与 422、两项破坏性变更前置扫描、契约用例。重叠约 40%，独有增量 >60%。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：API contract frozen、sync stream background、job_id、stop job、job events、registered adapter、422、globals field、X-LANGFLOW-GLOBAL-VAR、Python 3.10 EOL、contract tests。

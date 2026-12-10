@@ -2054,3 +2054,13 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **观测后端端点退役也是兼容契约**：Langfuse 旧接收端点退役迁 v4，内置集成保证既有设置继续工作、不重建看板。判据：升级先问现有看板与告警会不会断。
 - **与既有 trace 条目分工**：已有条目管 run record 十段、三层观测、技术完成≠任务成功；本条补嵌套“第几次”、步骤级输入输出用量、OTel 分组、端点迁移兼容契约。重叠约 40%，独有增量 >60%。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：nested workflow tracing、every pass in order、which invocation、step-level input output usage、OpenTelemetry、business function grouping、Langfuse v4 endpoint retirement、no rebuild dashboards。
+
+## r1216C-3 · AI 生成测试用例的五段流水线与双校验
+
+- **五段流水线**：应用信息→生成场景（步骤/条件/预期）→校验格式与正确性→转 PyTest/Jest/Playwright 脚本→跑测试汇总。判据：没转脚本、没真跑只是测试想法。
+- **两道校验分开**：JSON schema 只查必填字段与类型；requirements-based 另查步骤与预期是否匹配需求，可能需人工复核；验收标准含糊会让模型编假设。判据：schema 全绿≠用例正确。
+- **四字段结构**：test_name、precondition、steps、expected_result；稳定结构才能校验、转脚本、算覆盖。判据：没有前置条件与预期结果无法判通过/失败。
+- **变更驱动回归**：用变更组件、需求、现有覆盖、历史缺陷与结果四类输入，优先跑受影响区域；不全量平均跑，也不随机抽样。
+- **覆盖矩阵**：API 覆盖合法/缺必填/类型错/鉴权无效/边界值；E2E 覆盖表单校验/导航/错误提示/流程中断/多步事务。判据：每条主流程配至少一条失败或边界路径。
+- **与既有条目的分工**：已有条目管 schema 与语义分离、技术完成≠任务成功；本条补五段流水线、双校验、四字段、变更驱动优先级、覆盖矩阵。重叠约 45%，独有增量 >55%。
+- **提升层**：工作流 / 可复用 Skill / 工具。触发词：test case generation、test_name precondition steps expected_result、JSON schema validation、requirements-based validation、ambiguous acceptance criteria、executable scripts、changed components、regression prioritization、boundary values、multi-step transactions。

@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.190.0
+version: 1.191.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -157,6 +157,16 @@ modules: EI
 - **何时值得上**：自己一个人、周末实验，一个实例够用；一旦有别人依赖这条工作流，就必须先决定“在哪构建、在哪测试、谁批准”。合理的第一步是两个环境 + 一种分支模式，团队变大再加 Protected instance 与 review。→ 判据：**先有依赖者，再有环境**；在周五下午之前搭，比周一早上收拾便宜。
 - **与既有发布条目的分工**：已有条目管发布说明、依赖破坏面、版本与回滚语义；本条补**环境三层的职责划分、Protected instance 的“只能从 Git 来”、stubs 与值分离、单向流、merge 门与 revert+pull 回滚**，重叠约 35%，独有增量 >65%。
 - **提升层**：工作流（环境晋升与回滚）/ 工具（Protected instance、credential stubs、两种分支模式）/ 可复用 Skill（环境上线检查单）。触发词：environment、Protected instance、credential stubs、push before pull、saved not published、multi-branch、single branch、revert then pull、one-way flow。
+
+## r1216C-2 · API 契约冻结要进发布门：三模式各自能收什么、未知适配器 422、破坏性变更先列清单（来源：Langflow《Langflow 1.14》2026-12-08，6,035 字，2026-12-10 r1216C 本轮实拉；逐串命中 `The API contract is now frozen` / `POST /api/v2/workflows runs a flow in sync, stream, or background mode` / `A sync response, and a completed background result, include outputs and session_id` / `Submitting a background run returns a job_id` / `stream_protocol must name a registered adapter. An unknown value returns 422` / `Request-level variables are passed in the globals field in sync mode. A stream or background request that includes globals returns 422` / `The Workflow API no longer accepts X-LANGFLOW-GLOBAL-VAR-* headers` / `Python 3.10 is end of life, and Langflow 1.14 no longer supports it`）
+
+- **★“契约冻结”不是“以后不会变”，而是“再变必须走破坏性变更流程”**：Workflow API 从 beta 转正式并冻结契约；冻结的价值是客户端可以按版本钉住，代价是每次破坏都要显式列清单、给迁移路径。→ 判据：**发布门要问“这次改了契约没有”，而不是“这次是不是 GA”**；GA 只说明稳定承诺开始生效。
+- **★三种模式不是同一个接口的三种性能档，返回值与身份都不同**：`sync` 直接返回 `outputs` 与 `session_id`；`background` 先返回 `job_id`，再靠 `GET /api/v2/workflows?job_id` 读结果、`POST /api/v2/workflows/stop` 停止、`GET /api/v2/workflows/{job_id}/events` 读事件；`stream` 走事件流。→ 判据：**调用方要按模式写三套处理**，不能拿 sync 的字段去解析 background。
+- **★输入约束是逐模式的，不是全局的**：请求级变量只在 `sync` 的 `globals` 字段里收；`stream` 或 `background` 带 `globals` 直接 422。`stream_protocol` 必须写已注册的 adapter，未知值同样 422。→ 判据：**发送前先按模式校验参数**；422 是契约拒绝，不是可重试的瞬时错误，重试只会再撞一次。
+- **★破坏性变更要单独列，不要混在“新功能”里**：`X-LANGFLOW-GLOBAL-VAR-*` 请求头不再接受，必须改到 JSON body 的 `globals`；Python 3.10 已 EOL、1.14 不再支持；Python 3.15 仍是 preview。→ 判据：**升级前置扫描三件事**——旧 header、Python 版本、模式专属参数；三项任一命中就先迁移再升。
+- **★契约冻结后，客户端要钉版本并跑契约测试**：把 `x-api-key`、JSON body、三模式返回结构、422 条件写成可重复的契约用例；每次升级先跑用例，不靠“上次能通”推断这次能通。判据：**没有契约测试的升级只是祈祷**。
+- **与既有 API 条目的分工**：已有条目管三模式与鉴权、同步/异步/流式选择；本条补**契约冻结的发布门含义、三模式返回身份差异、逐模式输入约束与 422 判据、两个破坏性变更的前置扫描、契约用例钉版本**，重叠约 40%，独有增量 >60%。
+- **提升层**：工具（三模式客户端与契约用例）/ 工作流（升级前置扫描→迁移→回归）/ 可复用 Skill（API 契约冻结检查单）。触发词：API contract frozen、sync stream background、job_id、stop job、job events、registered adapter、422、globals field、X-LANGFLOW-GLOBAL-VAR、Python 3.10 EOL、contract tests。
 
 ## 学习轮沉淀区（本段）
 （r历史 起的连续学习轮章节共 262 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）
