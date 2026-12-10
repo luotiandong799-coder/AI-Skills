@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.199.0
+version: 1.200.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -155,5 +155,18 @@ the CLI only adds atomicity and an audit trail.
 - **提升层**：工作流（跨 agent 交接验收）/ 可复用 Skill（通信审计四指标：纠正、保持、无消息增益、选择性）。
 
 触发词：multi-agent communication audit、ICR、Independent Communicate Revise、correction vs preservation、no-message control、richer messages amplify、receiver policy、structured verification、final accuracy hides。
+
+## r1217A-3 · 长任务决策轨迹用固定六列 TSV：证据只放指针、结果写谓词态、`start` 行标血统、交付前对 transcript 审计并跨厂商复核（来源：GitHub `backnotprop/pstack`·`skills/show-me-your-work/SKILL.md` SHA `81f9dc16b7964f00d0044b99bef5259af9db7584`，2026-12-10 r1217A 实拉）
+
+- **一列一个语义，六列固定**：`ts`（ISO8601）/ `phase` / `decision`（选了什么或做了什么，一行）/ `why`（人话理由，引用原则就说人话不贴术语标签）/ `evidence` / `result`。判据：**列固定才可被下一个人扫读，也才可被脚本校验**；单元格保持单行。
+- **证据是"指针"不是段落**：原文 `A link or path that proves it: commit SHA, PR number, file:line, or an artifact, trace, or screenshot path. Never a paragraph.` 判据：**证据要能被点开并显示该行声称的东西**；写一段解释等于没有证据。
+- **结果是谓词态，不是形容词**：原文示例 `tests green` / `reverted` / `pixel-diff 0` / `INCONCLUSIVE` / `open`。判据：**`done`、`ok`、`已处理` 这类词不可核验**——必须写成"哪个检查成立、哪个动作已回退、哪个判定仍未定"。
+- **只记决策点与检查点，不记每步**：记录对象=分叉、带验证结果的单元完成、带触发原因的转向/回滚、暴露的阻塞、修好的门；循环任务一轮一行；`Log decision points and checkpoints, not every action.`
+- **`start` 行是血统，不是普通阶段**：一次 run = 一次 agent 会话（含后续轮与摘要）；pickup/换 agent/新会话都是新 run。run 往已有日志追加时，它的第一行 `phase=start`（另一 run 的 `start` 之后第一行也要 `start`）；**`start` 行要写清它没写的那段 ts 范围，并在 evidence 里点名本次 run（如 agent id）**。判据：**没有 `start` 行就分不清哪几行是谁写的**，跨会话交接会把责任糊掉。
+- **append-only，错判用新行取代旧行**：`A wrong call gets a new row that supersedes it. Never edit or delete history.` 判据：**改日志等于篡改证据**；审计发现漏记/假证据时，也只能追加"取代行"写实际发生了什么。
+- **交付前对 transcript 审计，再做跨厂商复核**：按本次 run 的 `start` 段落逐行核对"是否对应真实决策/动作、evidence 是否解析得到且内容相符"；分叉/转向漏记就是 gap，补行。然后**派一个不同厂商模型的子代理**读日志+transcript，只挑"证据弱/验证被跳过或只在口头上/事后看有风险/用户会漏掉的缺口"，不做重做。判据：**自审不能替代跨厂商复核**；`No flags` 是合法结论，但复核者模型名不能省。
+- **每条交付末尾固定 `Attention` 段**：首行 `reviewed by <model>`，下面逐条指向具体行或时刻。判据：**没有这段，等于没做复核**。
+- **与 Guild 现有 append-only 日志的分工**：日誌/`LEARNINGS` 存**团队级耐久经验**（跨任务复用），`decisions.tsv` 存**单次 run 内可复核的决策轨迹**（任务结束即归档/按需提交）；两者都 append-only，但读者与生命周期不同，不合并成一个文件。
+- **提升层**：工作流（长任务可审计轨迹）/ 工具（TSV 日志脚本与列校验）/ 可复用 Skill（决策轨迹模板与 Attention 复核段）。触发词：show me your work、decisions.tsv、decision trail、evidence pointer、predicate state、start row、run lineage、transcript audit、cross-model review、Attention section。
 
 > 学习轮/来源条目共 94 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。

@@ -4924,3 +4924,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **收窄范围也是修复**：原文 `Sometimes the best improvement is to narrow the agent's scope or hand more requests to a person.` 当失败集中在能力边界之外的请求，缩 scope 或转人工比继续加提示更可靠。
 - **与既有条目的边界**：`wb-debug-loop` 已有“修因不修症/兜底不是修复”，`ci-context` 已有“上下文四层变化”；本条补**行为组件的五类归属判定 + 发布前重测 + 收窄选项**，重叠约 40%，独有增量 >60%。
 - **提升层**：工作流（缺陷分诊到组件）/ 可复用 Skill（五组件分诊表与发布前重测清单）。触发词：source of the problem、knowledge/instructions/skill/tools/permissions、no error but wrong answer、retest before publishing、narrow scope or hand to human、Preview 草稿。
+
+## r1217A-2 · 两次修同一道门失败即怀疑共享前提：写下那一句、先做证伪观察、看失败分布（来源：GitHub `backnotprop/pstack`·`skills/principle-attack-the-premise/SKILL.md` SHA `b5042111923c99c03c87b637ce3609a0a286533d`，2026-12-10 r1217A 实拉；逐串命中 `When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes` / `Write the premise down: the one sentence every failed fix assumed` / `Find an observation that would come out differently if the premise were false, and make it` / `Look at how the failures are distributed, not only at how large they are` / `If one part always lands on the losing side, change what puts it there instead of adding a mechanism that cleans up after it` / `Do not start the next fix before the premise is written down and tested`）
+
+- **触发点早于"三次修复"**：两个以上修复共享同一个前提、又都卡在同一道门，就该怀疑前提而不是继续改修法。→ 判据：**同一门连续两次红、且两次修默认了同一句话，第三次修不许直接开工**。
+- **前提必须写成一句人话**：`the one sentence every failed fix assumed`。写不出来说明还没找到共同假设，此时换修法只是换皮。
+- **先做"前提为假时会不同"的观察，再做下一次修**：找一条若前提是假就会呈现不同结果的观测并真的做出来。→ 判据：**证据先于修复**，不能边修边找支持自己的观察。
+- **看失败分布而非失败幅度**：失败都集中在同一部分、总落在输的一侧，说明是结构性错位；此时要改"是什么把它放到那儿"的机制，而不是再加一层清理/兜底。→ 判据：**幅度小但分布单侧，比幅度大而随机更值得先查前提**。
+- **与既有诊断纪律的边界**：库内已有"red-capable 紧回路 / 3–5 条可证伪假设 / 三次修复触发架构反思"；本条新增的是**更早的触发条件（2 次同门）、把共享前提显式写下、失败分布作为前提证据**，重叠约 35%，独有增量 >60%。
+- **提升层**：模型（根因从修法上移到假设）/ 工作流（重复失败分诊门）/ 可复用 Skill（前提证伪记录）。

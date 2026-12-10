@@ -7203,3 +7203,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **续写不重述**：用户说“继续”时，从标记处直接写，不重复前文摘要、不重新解释背景、不再列一遍目录；重述既费 token 又容易把已交付内容改出差异。
 - **分片要保结构闭合**：每片自身语法/结构可解析（括号闭合、表格表头重复、章节标题完整）；不能交一个“半个 JSON”让用户自己拼。
 - **提升层**：工作流（预估→选断点→分片→续写）/ 工具（续写标记与锚点）/ 可复用 Skill（长输出分片协议）。触发词：token limit、logical breakpoint、resumption marker、continue without recap、函数边界、章节边界、半截 JSON、分片闭合。
+## r1217A-1 · 只证"安全所依赖的那一个事实"：五级证据阶梯，第 4 级跑真实代码，风险与已清除分两栏（来源：GitHub `backnotprop/pstack`·`skills/blast-radius/SKILL.md` SHA `1f5c95140597b8aa42fadf165e1aa0bca01639ff`，2026-12-10 r1217A 实拉；逐串命中 `Listing the callers is not the job` / `The job is the breakage grep won't show you` / `Find the one fact it's safe because of` / `A blast-radius writeup that sounds right is worthless` / `You said so. Worthless on its own.` / `You pointed at the line` / `You showed the bad case can't happen` / `You ran it. A script or test that calls the real code and fails loud if you're wrong` / `Step 4 is usually one small script that imports the same library the app ships` / `List the ones you checked and cleared separately` / `a search that finds nothing is still an answer` / `Ask more than one model the same question and merge the answers`）
+
+- **影响评估的对象是 grep 看不到的破法**：调用方、符号引用一秒就能搜到；真正的活是库源码与钉版/本地补丁、微任务与卸载/拆除时序、API 返回 JSON、DB 列、线格式、另一个语言读同一批字节、feature flag、三跳下游。→ 判据：**报告里只有调用方清单，等于没做 blast radius**。
+- **先找"整个变更之所以安全"的那一个事实**：多数看着危险的变更只因一个事实而安全（例：`this call only drops already-dead cache entries and does nothing else`）。它一旦成立，大量吓人场景一次清空；时间要花在这里，不是花在长长的"可能有问题"清单上。
+- **五级证据阶梯，逐条写明停在哪一级**：① 你说的（本身无价值）；② 指到真实 `file:line` 或库自带源码；③ 把坏路径逐步走一遍证明不可达；④ 写脚本/测试调用真实代码，错了就大声失败；⑤ 在运行中的应用复现。→ 判据：**第 4 级是分水岭**，通常是一段 import 应用同款库、直接调你担心的那个函数的小脚本；只到第 1 级的"安全"不算结论。
+- **"写得像真的"不构成证据**：这种报告无论真假都读起来很可信，所以不要交作文——交出脚本与真实输出；证不出就标 `unproven`，不得用措辞掩饰。
+- **风险栏与清除栏分开**：每条风险写清怎么坏、`file:line`、可能性、代价、怎么检查；查过并排除的单独列。搜不到也是答案，但**不得编造调用方或 API**。
+- **多模型同题只在宽变更上用**：原文 `arena` 让多个模型回答同一问题再合并，因为不同模型能撞出不同的真 bug；窄 diff 不必默认上。
+- **提升层**：工作流（变更影响验收）/ 工具（会大声失败的真实代码脚本）/ 可复用 Skill（承重事实+证据等级报告格式）。

@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.541.0
+version: 2.542.0
 agent_created: true
 module: VI
 modules: VI
@@ -158,6 +158,16 @@ modules: VI
 - **续写不重述**：用户说“继续”就从标记处写，不重复摘要、背景、目录。
 - **每片结构闭合**：括号闭合、表格表头重复、章节标题完整；不交半个 JSON 让用户拼。
 - **提升层**：工作流（预估→选断点→分片→续写）/ 工具（续写标记）/ 可复用 Skill（长输出分片协议）。触发词：logical breakpoint、resumption marker、continue without recap、半截 JSON、分片闭合。
+
+## r1217A-1 · 变更影响评估只证"安全所依赖的那一个事实"：五级证据阶梯，第 4 级跑真实代码；"已确认"与"已排查清除"分两栏（来源：GitHub `backnotprop/pstack`·`skills/blast-radius/SKILL.md` SHA `1f5c95140597b8aa42fadf165e1aa0bca01639ff`，2026-12-10 r1217A 实拉）
+
+- **列调用方不是这件事**：原文 `Listing the callers is not the job. The agent can grep those in a second. The job is the breakage grep won't show you.` 判据：**grep 一秒能得到的东西不构成影响评估**——要查库源码与钉住的版本/本地补丁、微任务与卸载时序、API 返回的 JSON、DB 列、线格式、另一语言读同一批字节、feature flag、三跳下游。
+- **先找"整个变更之所以安全"的那一个事实**：原文 `Find the one fact it's safe because of.` 例：`this call only drops already-dead cache entries and does nothing else`。若它成立，大多数吓人的场景一次清空。判据：**找不到这一个事实，说明还没看懂变更，不要开始罗列"可能有问题"**。
+- **每个承重事实按五级阶梯尽量往下走，并写明停在哪一级**：① `You said so. Worthless on its own.` ② 指到真实 `file:line` 或库源码；③ 逐步走失败路径证明不可达；④ **`You ran it. A script or test that calls the real code and fails loud if you're wrong.`**；⑤ 在运行中的应用复现。判据：**第 4 级是分水岭**——通常就是一小段 `import` 应用同款库并调用你担心的那个函数；第 1 级单独不算证据。
+- **写出来"听起来对"等于没做**：原文 `A blast-radius writeup that sounds right is worthless. It reads as convincing whether or not it's true.` 判据：**必须贴脚本与真实输出；证不出就写 `unproven`，不许用措辞补齐**。
+- **风险与清除分两栏**：每条风险给"怎么坏、`file:line`、可能性、代价、怎么查"；**查过并排除的单独列，不混进风险栏**；`a search that finds nothing is still an answer`，但不得编造调用方或 API。
+- **大范围变更才值得多模型同题**：原文 `Ask more than one model the same question and merge the answers. Different models catch different real bugs.` 判据：**窄 diff 单模型足够，宽变更才用 `arena`**，别把"多问几个模型"当默认流程。
+- **提升层**：工作流（变更影响验收）/ 工具（会大声失败的真实代码脚本）/ 可复用 Skill（承重事实+证据等级的报告格式）。触发词：blast radius、what could this break、one safety fact、prove the one、step 4、fails loud、checked and cleared、unproven、grep won't show。
 
 ## 触发词与适用场景（全量）
 
