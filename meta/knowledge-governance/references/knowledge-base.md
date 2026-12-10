@@ -1368,3 +1368,13 @@
 - **Plan 阶段先问“更简单的规则能否可靠完成”**：能用确定性规则/工作流解决的，不引入 Agent 推理；引入后再用上面的记录与退役机制管住。
 - **与 r1121B 等相邻条目的分工**：那些管知识/记忆的挂载与来源；本条管**上线对象的登记、交接、缩权与退役**。
 - **提升层**：治理（登记卡与退役清单）/ 工作流（发布前 owner 门、影响分级）/ 可复用 Skill（技能库生命周期模板）。触发词：lifecycle record、purpose owner current version、permitted actions、retire、remove access、simpler rule、oversight by impact。
+
+## r1214C-2 · 日志不是证据：签名方与操作方分离、离线可验、允许/拒绝双签（来源：Dify《From Logs to Evidence: Asqav Joins Dify Marketplace to Make Every Agent Action Verifiable》2026，116,955B / 11,728 字，2026-12-10 r1214C 本轮实拉；逐串命中 `Signed receipts add another layer: evidence that can be verified outside the system that produced it` / `Because Asqav holds the keys and is not the agent’s operator, the recorded party cannot forge or backdate its own record` / `without access to the originating Dify workspace or an Asqav API key` / `The same call that signs the record checks the action against configured policies` / `creates signed records for both allowed and blocked actions` / `binds intent, the policy decision, execution, the hash chain, and the timestamp`）
+
+- **日志 vs 回执**：日志解释“工作流怎么跑的”；签名回执提供**能在产出系统之外独立验证**的证据。只有本系统可读的日志，不构成可对外辩护的证据。
+- **签名方独立性**：第三方持钥、服务端签名，且不是 agent 的 operator；记录方 `cannot forge or backdate`。谁运行 agent，谁就不能同时持有为它作证的私钥。
+- **离线可验**：任何人持回执即可独立验签，无需原始工作区访问权，也无需签名服务 API key；验证入口不能依赖被审计方的账号或密钥。
+- **签名即门禁**：同一个调用在签记录的同时按策略检查动作；未授权则分支停在不可逆动作之前；允许与阻止都签名留证——只给通过的动作留痕，等于抹掉拒绝记录。
+- **回执五绑定**：intent、policy decision、execution、hash chain、timestamp；高风险动作加多方签署（Request Action）。
+- **与既有 hash-chain 条目分工**：已有条目管哈希链、签名算法与保留；本条补签名方独立性、离线可验、双签与门禁同调用，重叠约 45%，独有增量 >55%。
+- **提升层**：治理（审计证据设计）/ 工作流（敏感动作前签名与门禁）/ 可复用 Skill（证据回执检查单）。触发词：logs vs evidence、independent signing layer、holds the keys、cannot forge or backdate、verify without API key、allowed and blocked。

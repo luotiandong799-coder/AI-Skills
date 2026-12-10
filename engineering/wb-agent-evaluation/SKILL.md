@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.204.0
+version: 1.205.0
 module: VI
 modules: VI
 ---
@@ -128,3 +128,13 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **审批恢复 URL 是 secret**：`resumeUrl` 带签名查询串，谁拿到谁能批准；要当秘密保管并限制 resume 端点访问。生产环境的审批人身份必须来自**已认证登录**，不能信请求体里的 `approver` 字段；`approved` 缺失/非布尔、`approver` 缺失都要校验失败。
 - **与 r1213B-1 分工**：B-1 管“选哪几个证据面回答哪类问题”，本条管“跨服务是否同一条 trace、等待恢复是否接回、采样是否整条、审批恢复是否授权到人”。
 - **提升层**：工作流（跨服务/等待恢复审计）/ 工具（span link 与采样）/ 可复用 Skill（审批恢复检查单）。触发词：traceparent、joins the caller's trace、new span ID、link back、n8n.execution.id、samples by trace ID、full or drop、resumeUrl、Treat it as a secret、authenticated login、approver field。
+
+## r1214C-1 · 成本要按“成功任务”结账：六本账、一条公式、三种证据层级（来源：Dify《Beyond the Token Bill》2026，122,033B / 18,197 字，2026-12-10 r1214C 本轮实拉；逐串命中 `measure cost per successful task` / `Cost per successful task = Total cost of all attempts ÷ Number of successful tasks` / `a workflow can be marked as successful while still producing an inaccurate or unusable answer` / `your total cost per completed task actually goes up` / `Always match the same task cohort, time period, and cost scope` / `label it estimated model cost per successful task`）
+
+- **六本账，不是一张 token 单**：完整成本视图覆盖 Models（路由/多步推理/回退/LLM 评审）、Knowledge and retrieval（解析/索引/向量存储/检索/Agentic RAG 迭代）、Tools and APIs（付费搜索/CRM/订单/支付/沙箱代码）、Infrastructure and runtime（平台/算力/数据库/日志留存/外部 tracing）、Retries and failures（重复调用/超时/废弃运行/恢复路径）、Evaluation and human review（质检/审批/升级/人工返修）。→ 判据：**只看 prompt+completion token，等于把最贵的返工与人工漏在账外**。
+- **公式的分母只算“达标”的任务**：`Cost per successful task = Total cost of all attempts ÷ Number of successful tasks`；分子含该任务批次内所有尝试（失败、重试、必要人工复核），分母只数达到约定业务标准的任务（如已入账的凭证、已解决的工单）。→ 判据：**“跑完没报错”不能进分母**；无错误但答案不可用，仍是失败。
+- **便宜模型可能更贵**：换成低价模型后若重试变多、参数传错、员工要手工改写，`total cost per completed task` 反而上升。→ 判据：**比价要比“完成一个任务的总成本”，不是单价表**；先查低价配置是否制造了额外重试与复核。
+- **三层证据分开记**：System activity（runs/messages/tokens/tool calls/latency）→ Task outcomes（检索准不准、工具是否有效执行、输出可不可用）→ Business outcomes（周转更快、处理量更大、单次服务成本更低）。→ 判据：**活跃度高不等于 ROI 高**，它也可能只是反复试错；三层要能逐层对上。
+- **比较必须同批次、同周期、同成本范围**：只把模型成本估算与已验证的业务结果配对时，指标名要写成 `estimated model cost per successful task`；把基础设施与人工也算进去后，才能叫全成本。→ 判据：**口径不写清，就会把“把活转给人”当成“成本下降”**。
+- **与既有 cost-per-success 条目的分工**：已有条目给公式与分布报告；本条补**六类成本边界、分母的业务达标定义、低价模型的反向陷阱、三层证据与口径标签**，重叠约 40%，独有增量 >60%。
+- **提升层**：工作流（成本口径与批次对照）/ 工具（逐次归因与人工复核记录）/ 可复用 Skill（成本复盘表）。触发词：cost per successful task、six cost areas、task cohort、verified business outcome、estimated model cost、cheaper model retries、system activity / task outcome / business outcome。

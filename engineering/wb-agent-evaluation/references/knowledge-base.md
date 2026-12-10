@@ -1995,3 +1995,13 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **审批恢复**：`resumeUrl` 是 secret，谁拿到谁能批；限制端点；生产审批人身份来自已认证登录，不信请求体 `approver`；`approved` 缺失/非布尔、`approver` 缺失都失败。
 - **与 r1213B-1 分工**：B-1 选证据面；本条管跨服务连续、等待恢复、采样与审批授权。
 - **提升层**：工作流 / 工具 / 可复用 Skill。
+
+## r1214C-1 · 成本按“成功任务”结账：六本账、分母只数达标任务、低价模型的反向陷阱、三层证据（来源：Dify《Beyond the Token Bill: Tracking Real AI Agent Costs and Value》2026，122,033B / 18,197 字，2026-12-10 r1214C 本轮实拉；逐串命中 `measure cost per successful task` / `Cost per successful task = Total cost of all attempts ÷ Number of successful tasks` / `a workflow can be marked as successful while still producing an inaccurate or unusable answer` / `your total cost per completed task actually goes up` / `Always match the same task cohort, time period, and cost scope` / `label it estimated model cost per successful task`）
+
+- **六本账**：Models（路由/多步推理/回退/LLM 评审）/ Knowledge and retrieval（解析/索引/向量存储/检索/Agentic RAG）/ Tools and APIs（付费搜索/CRM/订单/支付/沙箱代码）/ Infrastructure and runtime（平台/算力/数据库/日志留存/外部 tracing）/ Retries and failures（重复调用/超时/废弃运行/恢复）/ Evaluation and human review（质检/审批/升级/人工返修）。只追 token 会把返工与人工漏在账外。
+- **公式**：`Cost per successful task = Total cost of all attempts ÷ Number of successful tasks`；分子含批次内所有尝试（失败、重试、必要人工复核），分母只数达到约定业务标准的任务（已入账凭证、已解决工单）。跑完无错但答案不可用，不进分母。
+- **低价模型反向陷阱**：低价模型若带来更多重试、错误参数、人工改写，`total cost per completed task` 反而上升；比价要比完成一个任务的总成本。
+- **三层证据**：System activity（runs/messages/tokens/tool calls/latency）→ Task outcomes（检索准不准、工具是否有效执行、输出是否可用）→ Business outcomes（周转、处理量、单次服务成本）；活跃度高不等于 ROI 高。
+- **口径标签**：只把模型成本估算与已验证业务结果配对时，写 `estimated model cost per successful task`；必须同任务批次、同周期、同成本范围，否则会把“把活转给人”当成降本。
+- **与既有 cost-per-success 条目分工**：已有条目给公式与分布报告；本条补六类成本边界、分母的业务达标定义、低价模型陷阱、三层证据与口径标签，重叠约 40%，独有增量 >60%。
+- **提升层**：工作流（成本口径与批次对照）/ 工具（逐次归因与人工复核记录）/ 可复用 Skill（成本复盘表）。触发词：cost per successful task、six cost areas、task cohort、verified business outcome、estimated model cost、cheaper model retries。

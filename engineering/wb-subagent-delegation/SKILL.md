@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.45.0
+version: 2.46.0
 agent_created: true
 module: OI
 modules: OI
@@ -106,5 +106,14 @@ modules: OI
 - **临时构建放会话的 `.openclaw/tmp/`，任务工作树不要建在共享检出内部**；要离开共享 checkout 就新开一个项目会话。判据：**“临时”与“任务隔离”分两个目录**，混用会把垃圾写进别人的分支。
 - **与既有 worktree 条目的边界**：已有“子代理从默认分支拉 worktree、嵌套 3 层”；本条补**回收前的数据保全与失败方向**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（工作树生命周期与回收）/ 工具（快照与容量回退）/ 可复用 Skill（删前快照检查单）。触发词：managed worktree、tracked + non-ignored untracked、snapshot before removal、eviction preserves checkout、.openclaw/tmp、不要建在 shared checkout。
+
+## r1214C-3 · 控制事件要有“超车道”：中断先同步占位，再取消；停止不得排在被停的工作后面（来源：OpenClaw《Session controller》2026，290,445B / 54,072 字，2026-12-10 r1214C 本轮实拉；逐串命中 `Stop and lifecycle requests are control events. They must not wait behind the work they are supposed to cancel, or be dropped by ordinary mailbox overflow` / `An interrupt reserves its priority synchronously before cancellation or any settlement wait can wake an older drain` / `Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`）
+
+- **控制事件与普通输入走两条通道**：Stop / lifecycle 请求是控制事件，不能排在它们要取消的工作后面，也不能被普通邮箱溢出丢掉。→ 判据：**取消请求的时延上限，不能由被取消任务的队列深度决定**；否则“停止”只是排在队尾的愿望。
+- **中断先同步预留优先级，再执行取消**：`An interrupt reserves its priority synchronously before cancellation or any settlement wait can wake an older drain`。→ 判据：**先把优先级钉住，再去等旧工作收尾**；反过来，旧工作的排空可能先把后来者挤掉。
+- **优先级属于那一条具体输入，不随“旧的被撤”消失**：`Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`。→ 判据：**撤旧中断不能顺手撤掉新中断的预约**；按“会话级中断标志”实现，会把后来的高优请求一起清掉。
+- **相邻边界**：排队中的请求不得因有可见 run ID 就显示成执行中，也不得继承活动运行的超时（该条已由 r953C 覆盖，本条不重复落）。→ 本条只补**控制事件的通道隔离、同步预留与预约身份**。
+- **与既有条目分工**：已有条目管“一个布尔答不了六个状态”“取消≠完成”；本条管**中断的优先级预约时序与身份归属**，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（中断预约与队列旁路）/ 工作流（停止/中断的时序契约）/ 可复用 Skill（取消路径检查单）。触发词：control events、Stop and lifecycle、mailbox overflow、interrupt reserves priority synchronously、priority belongs to that exact input、newer reservation。
 
 > 学习轮/来源条目共 164 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。

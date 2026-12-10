@@ -1920,3 +1920,12 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **后台准备不延长 24 小时资格窗口**：原文 `Background work does not extend the 24-hour window.`；资格按实际活动算，不按后台任务续命。判据：**别用“后台还在跑”解释工作树为何仍可回收**。
 - **与既有条目分工**：仓库已有“子代理 worktree 从默认分支拉、嵌套 3 层”（r1144A），本条补**回收前的数据保全、快照范围与失败方向**；重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（工作树生命周期与回收）/ 工具（快照与容量回退）/ 可复用 Skill（删前快照检查单）。触发词：managed worktree、tracked + non-ignored untracked、snapshot before removal、eviction preserves checkout、.openclaw/tmp、不要建在 shared checkout、24-hour window。
+
+## r1214C-3 · 控制事件超车道：停止不排在要被停的工作后面，中断先同步占位再取消（来源：OpenClaw《Session controller》2026，290,445B / 54,072 字，2026-12-10 r1214C 本轮实拉；逐串命中 `Stop and lifecycle requests are control events. They must not wait behind the work they are supposed to cancel, or be dropped by ordinary mailbox overflow` / `An interrupt reserves its priority synchronously before cancellation or any settlement wait can wake an older drain` / `Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`）
+
+- **控制事件旁路**：Stop / lifecycle 请求不得排在它们要取消的工作后面，也不得被普通邮箱溢出丢弃；取消时延不能被被取消任务的队列深度决定。
+- **先占位再取消**：中断同步预留优先级，然后才做取消或等待排空；反过来，旧工作的排空可能先把后来者挤掉。
+- **预约身份归该条输入**：`Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`；撤旧中断不得顺手撤掉新中断的预约。按“会话级中断标志”实现会把后来的高优请求一起清掉。
+- **相邻边界**：排队请求不得因有可见 run ID 就显示成执行中，也不得继承活动运行超时（r953C 已覆盖，本条不重复）。
+- **与既有条目分工**：已有条目管“一个布尔答不了六个状态”“取消≠完成”；本条管中断的优先级预约时序与身份归属，重叠约 30%，独有增量 >70%。
+- **提升层**：工具（中断预约与队列旁路）/ 工作流（停止/中断时序契约）/ 可复用 Skill（取消路径检查单）。触发词：control events、Stop and lifecycle、mailbox overflow、interrupt reserves priority synchronously、priority belongs to that exact input、newer reservation。
