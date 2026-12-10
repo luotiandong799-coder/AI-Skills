@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.7.1
+version: 2.7.2
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -303,3 +303,10 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★站点边界是 flow 自己记的，不是 allowlist 给的**：每个请求必须留在录制时的站点内；`flow save` 按 public suffix 记 base domain，`a.vercel.app` 不放行 `b.vercel.app`；命令重放里每个 URL 都按浏览器解析方式检查（tab/换行/控制字符藏不住 host）。→ 判据：**"allowlist 放行"≠"这个 flow 可以跨站"**，重定向出站要拒绝。
 - **★直连只发公网地址，解析时与每次重定向各查一次**：解析到 loopback/私网/link-local（如 `169.254.169.254` 云元数据）直接拒绝、一个字节都不发；录制在 localhost 的 flow 只跑回环，本地 IP 的只跑本地，文件里记 `reach: loopback|local`。→ 判据：**SSRF 防护要卡"解析后的地址"而不是"域名字符串"**，DNS 重绑定与 302 都要复查。
 - **提升层**：工作流（抓取分层与预算）/ 工具（flow 复用）。触发词：direct HTTP first、in-page request、replay recorded commands、starts at the tier that worked、stay on the flow's site、public address only、169.254.169.254 refused、reach loopback。
+
+## r1208B · 标签页故障要分“渲染器崩了、连不上、在后台”三种，别都报成超时（来源：OpenClaw 发布说明 `https://docs.openclaw.ai/releases/2026.12.6`，2026-12-10 r1208B 实拉；逐串命中 `reports that tab as crashed and suggests opening a new one instead of showing a generic timeout` / `healthy tabs in the same browser keep working` / `logs the warning once instead of flooding the logs, and the tab can come back without reconnecting` / `Screenshots of a background tab ... no longer bring that tab to the front`）
+
+- **★渲染器崩溃必须单独报“crashed”，并建议开新标签页；同一浏览器的其他健康标签继续可用**：崩溃页重试多少次都不会自己活过来，把它归进“超时/加载慢”会让人一直重试同一个死页。→ 判据：**“再等等”与“换一个”是两种处置**——崩溃给“开新页”，超时给“加预算/换等待策略”；并且故障范围只到那个标签，不要因为一个页崩了就判定整条浏览器通道不可用。
+- **★Chrome 反复拒绝 attach 同一标签时，告警只记一次，标签恢复后不强制重连**：重复 attach 失败会刷爆日志、掩盖真正原因；标签自己回来时应直接继续用。→ 判据：**“连不上”要按标签记状态，不是按会话判死**——一次 attach 失败只说明这一刻这个标签不可接，不能推出整个浏览器会话失效。
+- **★后台标签的截图是只读观察，不得把该标签提到前台**：截后台页是为了取证/比对，不是为了切换用户当前工作页；提到前台会改变用户界面状态，还可能触发页面的 visibility/focus 逻辑。→ 判据：**“看一眼”不能有副作用**——读后台状态用截图/DOM 查询，确需交互才显式切前台，且切换前说明。
+- **与既有“借不抢”分工**：那条管借用户标签要先确认、用完归还；本条管**不借也能看**的后台只读观察，以及崩溃/attach 失败/超时三类故障的分流。→ **提升层**：工具（标签级故障状态）/ 工作流（后台取证不切页）/ 可复用 Skill（浏览器故障分流单）。
