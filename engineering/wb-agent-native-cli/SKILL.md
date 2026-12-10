@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.4.0
+version: 1.5.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -50,3 +50,11 @@ modules: EI
 - **★只关本次租约拥有的临时页，用户页面与其它会话保持原样**：清场范围按 lease/owned tab 划，不能按"浏览器里所有页"划；这样清理才是可选的收尾，而不是破坏用户现场。→ 判据：**清场权限必须与创建权限同界**——谁开的临时资源谁关，未拥有的页面一律不碰。
 - **与既有条目的边界**：仓库已有 r1069B 的"CLI 四约束（可组合/自描述/JSON/确定性）"、r1087B 的"隐式守护/双层超时/默认人读/危险默认显式关"与 r1070C 的"非交互优先/幂等重试/dry-run"；本条新增的是**清场独立动作、对端 ack、业务与清理分报、只重试清理不重放业务、owned-tab 边界**，重叠约 40%，独有增量 >60%。
 - **提升层**：工具（清场动作与 ack 契约）/ 工作流（成功与清理分账）/ 可复用 Skill（租约边界）。
+
+## r1222C-3 · 网站对 agent 的可达性要打分，不是靠“应该能用”（来源：DeepLearning.AI《Adapting Web Applications for AI Agents》`https://www.deeplearning.ai/courses/adapting-web-applications-for-ai-agents/`，Updated 2026-12-09，2026-12-10 r1222C 实拉；逐串命中 `score a website's agent readiness` / `identify where agents get stuck` / `measure how each change affects the score` / `WebMCP exposes website actions directly as tools` / `MCP Apps bring an interactive interface`）
+
+- **★先给网站打 agent-readiness 分，再改**：课程方法是让 agent 在为人设计的网站上跑一个任务，看它卡在哪；给站点打 readiness 分，定位问题，改一处，再跑同一评估看分数变化。→ 判据：**“人能用”不是“agent 能用”**；没有基线分与同一任务重测，改版只是猜。
+- **★发现层与操作层分开补**：AI catalogs 帮 agent 发现应用提供什么、是否该选它；agent skills 指导具体任务怎么做；WebMCP 把网站动作直接暴露为工具，让 agent 不必全靠点击和表单。→ 判据：**agent 卡住先分“不知道有这个功能”还是“知道但点不到”**；两层对应不同修法，混改会反复。
+- **★授权与支付要显式，关键选择要把人拉回环**：课程覆盖 agent 代表用户行事的授权确认、支付的新做法，以及 MCP Apps 在需要用户选择或批准时把交互界面带进 agent 工作流。→ 判据：**能让 agent 操作 ≠ 能让 agent 替用户签字**；授权、支付、不可逆动作必须有独立确认面。
+- **★改完要证明原任务能过**：用 coding agent 改网站，评估改动，再让最初卡住的 agent 跑原任务；能完成才算修好。→ 判据：**回归任务必须是当初失败的那一条**，换简单任务通过不算修复。
+- **与既有 CLI/浏览器条目的分工**：`wb-agent-native-cli` 管“把 GUI 软件包成 CLI”；本条补**网站侧 agent-readiness 评分、WebMCP 动作即工具、MCP Apps 人在环**，是 HTTP/网页入口的另一半，重叠约 30%，独有增量 >70%。→ **提升层**：工具（WebMCP/动作暴露）/ 工作流（评分-修改-重测）/ 可复用 Skill（agent 可达性检查单）。触发词：agent readiness score、where agents get stuck、AI catalogs、agent skills、WebMCP actions as tools、agent authorization、payments、MCP Apps human in the loop、rerun the original task。

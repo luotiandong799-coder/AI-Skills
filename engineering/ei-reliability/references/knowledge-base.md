@@ -2439,3 +2439,12 @@
 - **何时值得**：自用少量工作流内置凭据够；key 一旦被多条工作流/项目/人共享，就必须决定住哪、谁用。共享是触发器，不是规模。
 - **与既有条目分工**：已有条目管 key 不进 traces/export、只写不读、代理值/身份键不可变；本条补引用只解析于凭据字段、vault 默认全局与项目 scope、三处最小权限、删旧值先于轮换、共享即迁移阈值。重叠约 45%，独有增量 >55%。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：external secrets、$secrets、credential field only、vault global by default、project-scoped vault、IAM User vs Auto Detect、Secrets vaults vs Secrets、delete old value before rotate。
+
+## r1222C-2 · 自愈的边界：只提案不发布，只修它验过的（来源：n8n《Introducing Self-healing workflows》`https://blog.n8n.io/introducing-self-healing-workflows/`，2026-12-01，2026-12-10 r1222C 实拉；逐串命中 `when a covered workflow fails in production` / `Nothing is published until someone reviews it and says yes` / `A change that makes an error go away isn't the same as one that makes the workflow do the right thing` / `doesn't create or change credentials or data tables` / `a check that couldn't use real credentials isn't proof`）
+
+- **★只对“已发布工作流的生产失败”启动调查**：手动测试运行与 evaluations 不触发；调查读错误与执行数据，推断可能原因、起草改动、在能验的地方先验，最后把“失败什么/查到什么/想改什么/验了什么”放进复核收件箱。→ 判据：**测试环境的失败不该自动改生产**；触发面按“已发布 + 生产执行 + 失败”三重限定。
+- **★自愈只提案，发布权留在人**：复核后可 Apply and publish、打开编辑器继续改（保存到最新版但不发布）、或丢弃；多个 workflow 同一项目可合并复核。→ 判据：**“谁改的、改了什么、是否真修好”三问必须在复核页答清**；自动发布再好的补丁也会破坏责任链。
+- **★“错误消失”不等于“做对了”**：官方明确 `A change that makes an error go away isn't the same as one that makes the workflow do the right thing`；复核要显示哪些验证做了、哪些没做。→ 判据：**只验证不报错、不验证业务结果，就是把静默错误洗白**。
+- **★能力边界写死，越界就停**：不创建/修改凭据与数据表；需要新凭据时提示并停下；无法用真实凭据的检查不算生产验证；只修同一项目内，开 “Include sub-workflows” 才能提子工作流，跨项目不修。→ 判据：**自愈系统的权限边界要比修复能力窄**；越界修复比不修更危险。
+- **★复核结果分三态，失败也要给“排除了什么”**：Fix ready（有 diff 可审）/ Needs attention（缺凭据或需人决策）/ Could not fix（说明试过什么、排除了什么）。→ 判据：**修不了也要留下排除路径**，否则下一班人仍从零开始。
+- **与既有自愈条目的分工**：`wb-context-compressor` 有自愈编排/恢复预算/验证器；本条补**生产事故自愈的触发面、提案-复核-发布三段权限、凭据与项目边界、三态复核**，重叠约 55%，独有增量 >45%。→ **提升层**：工作流（事故自愈权限链）/ 工具（复核 diff 与验证披露）/ 可复用 Skill（自愈上线检查单）。触发词：self-healing workflows、failed production execution only、review before publish、diff review、fix ready / needs attention / could not fix、no credential changes、project boundary。
