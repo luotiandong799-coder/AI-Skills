@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、工具结果缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、既读又改
-version: 4.51.0
+version: 4.52.0
 module: CI
 modules: CI
 ---
@@ -291,3 +291,20 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **中途装配失败要显式告警**：压缩片段装配失败不得静默降级为“没压缩/少压缩”，必须产生 warning；否则后续轮次以为上下文完整，实际缺块。
 - **当前轮工具结果可缩短，但额度要有依据**：允许只缩短本轮 tool results；可用额度参考此前 provider 的实测值，不凭固定比例拍脑袋。超过额度的大请求仍走既有恢复路径，不在压缩层硬吞。
 - 与 r732B“预算由宿主自估”分工：那条管预算归属，本条管**请求时机（工具步之间）+ 失败可见性 + 当前轮缩短的证据额度**。→ **提升层**：工作流（安全点与告警）/ 工具（缩短额度）。
+
+## r1213A-1 · 工具输出入口四道闸：16,384B 拒整文件读、4,096B 替换/分块、2,048B 状态块；命中后必须回精确 `ctx_*` 调用（来源：GitHub `mksglu/context-mode`·`README.md` SHA `6acebb7a998bc9d2f4259aa9c6152ee1127237f1`，2026-12-10 r1213A 实拉；逐串命中 `the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over` / `OUTPUT_CAP` (16,384 B) / `the hook stops the call and its reply names the exact` / `ctx_*` call to use / `line range runs as usual` / `only what it prints comes back` / `EXEC_TIMEOUT_MS` (600,000 ms, default and maximum) / `taskkill /F /T` / `PostToolUse` / `REPLACE_TRIGGER_BYTES` (4,096 B) / `HOOK_TIMEOUT_MS` (5,000 ms) / `A hook always ends with exit 0`)
+
+- **★入口闸按固定顺序逐类拦，不做“大就拦”的一刀切**：`用户 deny list → WebFetch → curl/wget → inline HTTP/build → 整文件 Read 超过 OUTPUT_CAP=16,384B → cat/tail 单文件 dump`；**带行范围的 Read 正常放行**。→ 判据：真正该外置的是“整份无目标读”，不是所有长内容；按行读本来就只取需要的段。
+- **★拒绝必须带“下一步精确调用”，不能只报错**：命中后 hook 停下调用，回复直接给出 `ctx_execute` 的完整参数（`{"language":"shell","code":"<the command>","intent":"<what you need>"}`）；WebFetch 则给 `ctx_index` 再 `ctx_search`。→ 判据：**拦截的产出是替代路径**；只说“太大，请缩小”等于把重试成本推回模型。
+- **★Code Mode 只让“脚本打印的那几行”进上下文**：脚本在本地 sandbox 读数据，stdout 受 `OUTPUT_CAP` 限制；超时 `EXEC_TIMEOUT_MS=600,000ms`（默认也是上限），到点杀整个进程组（Windows `taskkill /F /T`）。→ 判据：**大数据用代码算，不用眼睛读**；只回结论，不回中间过程。
+- **★运行后替换也有一道闸**：`PostToolUse` 对超过 `REPLACE_TRIGGER_BYTES=4,096B` 的结果整段入索引，上下文只给最匹配 chunks + 一行 `ctx_search` 指针。→ 判据：入口没拦住（如宿主直接运行工具）时，出口仍要兜住。
+- **★hook 永不阻断 Agent**：任何错误都 `exit 0`，给宿主 allow 回复，并写 `~/.context-mode/hook-errors.log`；hook 自身 `HOOK_TIMEOUT_MS=5,000ms`。→ 判据：**上下文优化器不能成为新的单点故障**；失败要降级为“这次不优化”，不是“这次不能干活”。
+- **与 r1209A 分工**：r1209A 管压缩后 2,048B 状态块怎么选；本条管**进入上下文之前的四道闸、命中后的精确替代调用、hook 失败降级**。`STATE_BUDGET`/`RESUME_CAP` 均为 2,048B，只作为同一条链路的末端参数。→ **提升层**：工具（阈值与 `ctx_*` 路由）/ 工作流（先外置再检索）/ 可复用 Skill（工具输出分流单）。触发词：OUTPUT_CAP、REPLACE_TRIGGER_BYTES、EXEC_TIMEOUT_MS、HOOK_TIMEOUT_MS、精确 ctx 调用、带行范围 Read、taskkill /F /T、hook exit 0。
+
+## r1213A-2 · 双 FTS5 索引：Porter 管词、trigram 管路径/名字/词片段；分块不跨标题，RRF_K=60 合并（来源：同上 `README.md`；逐串命中 `MAX_CHUNK_BYTES` (4,096 B) / `A Markdown chunk stays inside one heading section, and a code block that fits stays whole` / `two SQLite FTS5 tables: a Porter-stemmed table for words and a trigram table for paths, names and parts of words` / `ranks each table with BM25 and joins the two lists with Reciprocal Rank Fusion` / `RRF_K` = 60 / `tries a spelling fix from the indexed words` / `SNIPPET_MAX_BYTES` (800 B) / `this session, this worktree (the default) or the whole project`)
+
+- **★一个 chunk 同时进两张表**：每块 ≤ `MAX_CHUNK_BYTES=4,096B`，同一份内容写进 Porter 词干表（自然语言词）和 trigram 表（路径、文件名、标识符片段、词的一部分）。→ 判据：**单一分词器必漏一类查询**——查概念靠词干，查 `foo_bar.ts` 或 `onClick` 靠 trigram。
+- **★分块边界服从文档结构**：Markdown 块不跨 heading；能放下的 code block 保持完整，不从一个函数中间切开。→ 判据：**检索命中要给可读上下文**；切碎代码块会让 snippet 变成半截语句。
+- **★两路各排各的，再 RRF 合并**：两张表分别用 BM25 排序，`1/(RRF_K + rank)`，`RRF_K=60`；返回前用索引词做一次拼写修正，空结果才修正后重查；snippet 上限 `SNIPPET_MAX_BYTES=800B`。→ 判据：**不要先拼一个混合分再做一次排序**；保留两路原始名次，融合才不被量纲差压垮。
+- **★检索范围三级**：session / worktree（默认）/ project；同一次 `ctx_search` 还可读 `AGENTS.md` 等记忆文件。→ 判据：**默认范围要最小可用**，跨项目检索必须显式扩大。
+- **与既有“BM25+向量+RRF”分工**：已有路线是语义+关键词异路融合；本条补的是**纯关键词内部的词干/子串双索引**——没有向量时也能查标识符和路径，且分块规则决定 snippet 是否可读。→ **提升层**：工具（双 FTS5/RRF）/ 工作流（按查询类型选范围）/ 可复用 Skill（本地代码索引检查单）。触发词：Porter、trigram、MAX_CHUNK_BYTES、RRF_K 60、SNIPPET_MAX_BYTES、不跨 heading、code block 完整、拼写修正。

@@ -2,7 +2,7 @@
 name: wb-outreach
 description: >-
   一对一对外沟通写作（不是群发）：冷邮件 / 自荐信 / 内推与引荐请求 / 会面后的跟进与更新。当用户要"给某公司 HR 发一封自荐邮件""请学长帮我内推""给招聘方写一封 cold email""上次聊完写封跟进""约人做访谈/请教"时使用。核心纪律：每封都必须为收信人单独个性化（写清"为什么是你"）、把请求降到最低摩擦（只给一个具体下一步）、用证据替代形容词、跟进有明确止损点；收信人只从公开页找、最多两人，地址先分 verified/risky/guess/invalid 只发可投递的，回复分自动/退订/真人三种。触发词：冷邮件、cold email、自荐信、内推、求引荐、warm intro、跟进邮件、first touch、 outreach、约访谈、请教信、投递附信。不适用：群发营销与投放文案（走 doubao-multiplatform-rewrite 一类平台技能）；简历正文改写（走 resume-ai-help）；技术文档与长报告（走 wb-doc-writing）。
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 sources:
   - GitHub `affaan-m/ECC`·`.agents/skills/investor-outreach/SKILL.md` 2,644B（2026-11-08 r709C 一手 contents API 实拉）
@@ -114,3 +114,13 @@ sources:
 - **真人意向才进下一步**：有兴趣/要材料/提了具体问题 → 按 §四 的节奏回；纯异议 → 先回应问题，不重复 pitch。
 - → 判据：**自动回复、退订、真人意向是三种状态，不是“都回了”**；分错类会让跟进打到不该打的人。
 - **提升层**：工作流（回复四分类与抑制名单）/ 工具（自动回复识别与退订标记）/ 可复用 Skill（收件箱分流单）。
+
+## 十三、发送前硬闸不调模型：五项静态拒绝 + autopilot 双扣 + 受限 agent key（r1213A-3）
+
+来源：GitHub `ethanplusai/sellbird`·`README.md`（SHA `f6ee95b542ee7879f339a68b88ddb9430bad7256`），2026-12-10 r1213A 实拉；逐串命中 `a pre-send check with no model involved rejects unfilled merge tags, banned phrases, overlong emails, extra links and undeliverable addresses` / `Autopilot still holds back any email that links to a domain that isn't yours or quotes Sellbird's own instructions` / `Every outgoing email waits in the Outbox for your approval until you turn on autopilot yourself` / `Your agent gets its own key with limited reach, never your dashboard token` / `logs every call it makes and has a switch that cuts it off` / `sellbird sending pause` stops everything at once
+
+- **★发送前校验不能交给模型**：pre-send check 不调用模型，直接静态拒绝五类：未填 merge tag、禁用短语、邮件过长、额外链接、不可投递地址。→ 判据：**能用规则判的，绝不消耗一次生成**；模型审自己的稿会放过“看起来合理”的错误。
+- **★autopilot 也有两条硬扣**：即使开了自动发送，链接到非自己域名、或引用 Sellbird 自身指令文本的邮件仍被扣下。→ 判据：**自动化的例外清单要写死**；否则提示注入或模板串台会把外发变成开放通道。
+- **★默认全部进 Outbox，人工点 Approve 才发**：autopilot 必须用户本人显式开启；`sellbird sending pause` 一键全停。→ 判据：**默认拒绝、显式放行**；批量外发的默认状态不是“发”，是“等”。
+- **★Agent 只拿受限 key，不拿 dashboard token**：每次调用留日志、有 kill switch；审批/发送/购买/恢复只能人点。→ 判据：**权限按动作分面**——能读能起草，不等于能批准能花钱。
+- **与十/十一/十二节分工**：那三节管找谁、地址分级、回复分流；本条管**发送动作本身的三道锁（静态预检、autopilot 例外、人工 Outbox）与凭据面**。→ **提升层**：工作流（预检→审批→发送）/ 工具（Outbox、暂停、受限 key）/ 可复用 Skill（外发前硬校验单）。触发词：pre-send check、no model involved、merge tag、banned phrases、Outbox、Approve、autopilot 双扣、受限 agent key、kill switch、sending pause。

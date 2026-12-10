@@ -12552,3 +12552,19 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **本轮工具结果可缩短但额度要有依据**：允许只缩短当前轮 tool results；额度参考此前 provider 实测值，不按固定比例拍脑袋；超过额度的大请求仍走既有恢复路径，不在压缩层硬吞。
 - **与 r732B 分工**：那条管预算由宿主自估，本条管请求时机（工具步之间）+ 失败可见性 + 当前轮缩短的证据额度。
 - **提升层**：工作流（安全点与告警）/ 工具（缩短额度）。触发词：中途压缩安全点、between tool steps、mid-turn assembly warning、只缩短本轮 tool results、provider 实测额度。
+
+## r1213A-1 · 工具输出入口四道闸：16,384B 拒整文件读、4,096B 替换/分块、2,048B 状态块；命中后必须回精确 `ctx_*` 调用
+
+来源：GitHub `mksglu/context-mode`·`README.md` SHA `6acebb7a998bc9d2f4259aa9c6152ee1127237f1`，2026-12-10 r1213A 实拉。
+
+原文关键串：`the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over` / `OUTPUT_CAP` (16,384 B) / `the hook stops the call and its reply names the exact` / `ctx_*` call to use / `line range runs as usual` / `only what it prints comes back` / `EXEC_TIMEOUT_MS` (600,000 ms, default and maximum) / `taskkill /F /T` / `PostToolUse` / `REPLACE_TRIGGER_BYTES` (4,096 B) / `HOOK_TIMEOUT_MS` (5,000 ms) / `A hook always ends with exit 0`。
+
+口径：入口按固定顺序拦整文件 Read 与单文件 dump，带行范围 Read 放行；命中后回复精确 `ctx_*` 调用；Code Mode 只回 stdout，600,000ms 超时杀进程组；PostToolUse 超 4,096B 整段索引；hook 永远 exit 0 并留错误日志。与 r1209A 的分工：r1209A 管状态块选择，本条管入口/出口闸与替代调用。
+
+## r1213A-2 · 双 FTS5 索引：Porter 管词、trigram 管路径/名字/词片段；分块不跨标题，RRF_K=60 合并
+
+来源：GitHub `mksglu/context-mode`·`README.md` SHA `6acebb7a998bc9d2f4259aa9c6152ee1127237f1`，2026-12-10 r1213A 实拉。
+
+原文关键串：`MAX_CHUNK_BYTES` (4,096 B) / `A Markdown chunk stays inside one heading section, and a code block that fits stays whole` / `two SQLite FTS5 tables: a Porter-stemmed table for words and a trigram table for paths, names and parts of words` / `ranks each table with BM25 and joins the two lists with Reciprocal Rank Fusion` / `RRF_K` = 60 / `tries a spelling fix from the indexed words` / `SNIPPET_MAX_BYTES` (800 B) / `this session, this worktree (the default) or the whole project`。
+
+口径：4,096B 分块，Markdown 不跨 heading，完整 code block 不切；Porter 词干表与 trigram 表并行 BM25，RRF k=60；空结果先拼写修正；snippet ≤800B；范围 session/worktree/project，默认 worktree。

@@ -30,3 +30,11 @@
 - **真人意向才进下一步**：有兴趣/要材料/提了具体问题 → 按 §四 的节奏回；纯异议 → 先回应问题，不重复 pitch。
 - → 判据：**自动回复、退订、真人意向是三种状态，不是“都回了”**；分错类会让跟进打到不该打的人。
 - **提升层**：工作流（回复四分类与抑制名单）/ 工具（自动回复识别与退订标记）/ 可复用 Skill（收件箱分流单）。
+
+## 十三、发送前硬闸不调模型：五项静态拒绝 + autopilot 双扣 + 受限 agent key（r1213A-3）
+
+来源：GitHub `ethanplusai/sellbird`·`README.md`（SHA `f6ee95b542ee7879f339a68b88ddb9430bad7256`），2026-12-10 r1213A 实拉。
+
+原文关键串：`a pre-send check with no model involved rejects unfilled merge tags, banned phrases, overlong emails, extra links and undeliverable addresses` / `Autopilot still holds back any email that links to a domain that isn't yours or quotes Sellbird's own instructions` / `Every outgoing email waits in the Outbox for your approval until you turn on autopilot yourself` / `Your agent gets its own key with limited reach, never your dashboard token` / `logs every call it makes and has a switch that cuts it off` / `sellbird sending pause`。
+
+口径：发送前五项静态拒绝，不调模型；autopilot 仍扣非自有域名链接与引用自身指令的邮件；默认 Outbox 人工 Approve；agent 只用受限 key 并有日志与 kill switch；发送暂停一键全停。
