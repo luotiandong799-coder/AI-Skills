@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
 module: VI
 modules: VI,EI
-version: 1.44.0
+version: 1.45.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -87,23 +87,7 @@ version: 1.44.0
 - core.cz/en/blog/2025/ai-testing-automation（property + LLM-as-judge 评测管线）
 - argonsys.com（神经元覆盖 / FGSM-PGD 对抗 / 形式化验证 Marabou / CROWN）
 
-## r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026-11-08 实拉）
-
-> 与既有「证据链 / 来源分级 / 原子主张分解」分工：那些管**怎么找证据、怎么标来源**；本节管**什么时候有资格下"已验证"结论**，以及**带数字/单位的声称该由谁算**。判重：全库 `证据族/来源族` 0 命中，`FEVER` / `NotEnoughInfo` 词边界 0 命中，"拆原子主张"已由 co-learn 豆包线落地 ⇒ 不重复。
-
-- **三态而非二值**：`Supported / Refuted / NotEnoughInfo(NEI)`。FEVER 一手（ACL N18-1074）：**185,445 条**人工核验声称、标注者 Fleiss κ=0.6841、**前两类必须记录构成判断所必需的句子**；NEI 是**一等输出**，不是"暂时没查到"的占位。
-- **证据充分性先于判真**：高模型置信度**不得**直接产出二值结论。判真/判假要同时满足 `p(标签) ≥ τ` **且** `证据充分度 s_evid ≥ τ_E`（所需变量是否都可观测）；缺任一，落 NEI 而非硬判。多份高置信证据互相矛盾 → 触发**歧义条件**，不做多数投票。判据：**"没有反证"不构成 SUPPORTED**。
-- **置信度要校准并单独报**：温度缩放校准用留出集；ECE 与分类质量**并列报告**——F1 上升但变得更过度自信，不算更可靠。弃权阈值（`when to abstain`）、top-k 截断、风险-覆盖曲线是同一组可调旋钮。
-- **"带正确证据"反而更差是硬证据**：FEVER 原文——给出正确证据时标签准确率 **31.87%**，忽略证据反是 **50.91%**。⇒ **检索到证据不等于会用证据**；验证管线要单独评测"证据选择"这一环（Evidence F1），FEVER Score 要求**标签正确 + 证据集完整**双达成，单看标签分会把"蒙对"当"验对"。
-- **数值声称交给确定性代码，不交给模型口算**：LLM 生成的数值最常错在**报告期 / 单位 / 口径 / 公式**（不是算术）。管道固定三步：① Verification Planner 声明 `metric / period / unit / operands / computation` → ② Provenance Verifier 把操作数落到**权威事实**（如 XBRL 字段）并从**候选无关的来源**授权公式 → ③ 用约束求解器（Z3）验候选值，输出 `Verified / Violated / Abstain`：**事实或公式无法唯一确定时必须弃权**，不许脑补。不一致时用 **unsatisfiable core** 直接点名冲突的「事实 / 公式 / 候选值」，便于定向修。判据：验收指标是 **false accept（错误数值被放行）**，不是平均分。
-- **跨源冲突先对齐口径再比**：单位、人口/总体、地域、期间、阈值、比较基线各自归一；**不对冲突数字取平均**（`$20` 与 `$18` 不报 `$19`，按主源报并附条件）；发布日期 ≠ 所述期间；`Unsupported ≠ Contradicted`、`Mixed ≠ Unverifiable`、`Misleading` 不要求每个细节都假、`Outdated` 必须有时间依据。
-- 判据：**一次验证的产出是「标签 + 证据集 + 充分性判定 + 校准后的置信度」四元组**，缺证据集或充分性判定的"已验证"是虚报。
-
-**来源（2026-11-08 实拉，逐串核验）**：
-- `aclanthology.org/N18-1074/`（FEVER, Thorne et al. NAACL 2018）— HTTP 200 / 41,998B，命中 185,445·NotEnoughInfo·31.87·50.91·Fleiss·evidence。
-- `arxiv.org/html/2608.10213v1`（VeriFin）— HTTP 200 / 213,480B，命中 Abstain·Verified·Violated·Z3·unsatisfiable core·false accept·Provenance Verifier·reporting period·unit。
-- 交叉：`github.com/sandbaseai/awesome-workbuddy/.../evidence-standards.md`（权威/邻近性/独立性分维、冲突不取平均、单位归一）；`github.com/moshiur00/claim-polygraph.../PROJECT_SPECIFICATION_AND_PLAN.md`（数值/时间确定性检查、判定分类学）；`ijsrtjournal.com/article/aeris-chart...`（证据充分性门 + 温度缩放 ECE + 矛盾触发 NEI）；`readever.app/zh/blogs/how-to-triangulate-sources`（对齐定义与时间框架、证据族独立性）。
-
+> 旧节「r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026」全文已下沉 `references/r1219D_down.md`（零丢失，按原顺序 retained）。
 ## 八、无 Oracle 时的验证：判据谱系 / 形式约束 / 属性测试闭环（2026-11-09 r731B 实拉，3 独点）
 
 > 来源（≥3 独立域、一手逐字）：`computer.org/csdl/journal/ts/2015/05/06963470/13rRUx0geBw`（Barr et al., IEEE TSE 41(5) 2015《The Oracle Problem in Software Testing: A Survey》，2026-11-09 WebFetch 一手全文）；`earlbarr.com/publications/testoracles.pdf` + `web.eecs.umich.edu/~weimerw/2024-481F/readings/testoracles.pdf`（同论文 PDF 镜像，WebSearch 一手逐字；curl 下载 45s 超时、WebFetch 返回 application/pdf 被丢弃，如实登记不冒充直读）；`hypothesis.readthedocs.io/en/hypothesis-python-4.57.1/quickstart.html` 与 `/en/latest/quickstart.html`（Hypothesis 官方文档两版本，WebFetch 一手全文）。
@@ -495,3 +479,10 @@ version: 1.44.0
 - **两个正交量**：d′=z(H)−z(F)（以标准差为单位的信号/噪音分布距离），c=−(z(H)+z(F))/2（负=宽松、正=严格），β=O(H)/O(F)=e^(d′·c)；一个 d′ 对应一条 ROC，判据只沿曲线滑动，AUC=Φ(d′/√2)。⇒ 验收须同时报 H/F 与 c/β，只报命中率不算验证。
 - **基础率与成本决定最优判据**：p 很低时即便 d′=2 多数告警仍是虚警；真告警率=pH/(pH+(1−p)F)，期望成本=p(1−H)k+(1−p)F，最优 β=((1−p)/p)/k。⇒ 风险不对称时调阈值，不靠「多报命中」。
 - **边界**：等方差高斯+单判据是教学模型，方差不等则 ROC 倾斜、d′ 随测量点变，疲劳/期望造成判据漂移会污染跨时段对比；β 有逻辑自验预言嫌疑时优先报 c/CL。与 r879A PR/AP、r905A PSM 分工：那两条管指标/混杂，本条管 yes/no 判定自身的反应倾向。
+
+## r1219D · 元分析异质性：Q 只回答「有没有」，I² 才回答「有多强」，两者都要报区间（VI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219D_元分析异质性Q与I2.md`）
+- **★Cochran's Q 的三个限制**：`Q = Σ wi(θ̂i − θ̂)²`，H0 下近似 χ²(k−1)。PMC 逐字「the Q test alone does not suffice to describe the amount of heterogeneity because only P-values are produced to indicate a binary decision」；且「particularly unreliable in meta-analyses with a small number of studies (e.g. <10)」，研究数多时微小异质性也显著。→ 判据：Q 显著不等于「不能合并」，Q 不显著也不等于「没有异质性」；必须配 I² 与森林图、临床背景。
+- **★I² 是比例、τ² 是绝对量，都要报 95% CI**：`I² = (Q−(k−1))/Q ×100% = τ²/(τ²+σ²)×100%`，0–100%。Cochrane 粗判 0–40% 不重要 / 30–60% 中等 / 50–90% 大 / 75–100% 极大——区间彼此重叠、「vague」，不可机械套。PMC 逐字「the associated 95% confidence interval (CI) should be reported to accompany the I² statistic」，因点估计在小样本下不可靠。τ² 与效应量同尺度、不依赖研究数。→ 判据：报异质性写「I² 点估计 + CI + τ²」，只报一个百分点等于没报不确定性。
+- **★模型选择不能只看 I²**：MetricGate——0–25% 固定效应多可、25–75% 随机效应+探调节变量、75–100% 亚组/回归且质疑合并意义；但要结合研究设计、剂量、结局、随访是否一致。解螺旋逐字「I²低也可能是样本太少统计上看不出来」「阈值不是机械判卷线，是风险提示」。→ 报四件：k 与研究样本量、Q 的 p、I² 及 CI、τ² 与模型选择理由。与 §GRADE/§Egger 漏斗图分工：那些管证据等级与发表偏倚，本条管「结果之间能不能合」。
+- 来源：PMC11759644《Comparisons of various estimates of the I² statistic》全文（Q 分布/I² 定义/Cochrane 区间/95%CI 建议/四缺陷）；MetricGate 繁中《統合分析中的異質性》《為何不同研究之間的效果量會不一致》（Q/I²/τ² 公式与阈值表、赢者诅咒）；国家学术搜索维生素D-高血压荟萃实例（I²=29% 取固定效应）；解螺旋《卡方检验与 I²如何有效衡量Meta分析异质性》。均 2026-12-10 逐字。
+

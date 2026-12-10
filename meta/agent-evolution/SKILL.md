@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.12.0
-description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；
+version: 2.13.0
+description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心探索（稀疏奖励蒙特祖玛ε-greedy撞首奖励10^-18·ICM前向预测误差作内在奖励+逆向模型滤不可控噪声·RND 固定随机目标vs可训练预测 r_int=||z_pred−z_target||²·不需动作/逆向模型解noisy-TV·知识型vs能力型·NGU/Agent57 长短探索57 Atari超人类）
 license: MIT
 metadata:
   layer: meta
@@ -465,3 +465,10 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **★UCT 公式与探索项**：`UCT(v_i)=w_i/n_i + C·sqrt(ln n_p / n_i)`（w_i/n_i 是利用项即平均收益，第二项是探索项，C≈√2 通常经验取，n_p 父访问数、n_i 自身访问数；源自 Auer/Cesa-Bianchi/Fischer 的 UCB1，n_i=0 视为无穷大确保每个动作至少被尝试一次）。即"在高平均胜率的利用与对少数模拟动作的探索间保持平衡"，这是 MCTS 的精要所在。AlphaZero 以学习而来的价值-策略网络替换随机 rollout，提供先验与叶节点评估。
 - **★anytime + 收敛前提 + 偏置随深度衰减**：MCTS 是 anytime 基于模型的规划器——思考越久答案越好，但**依赖模拟器或已知动态**（无模型无法展开节点）；一致性/有限样本界只在有限视界或折扣 MDP 成立，收敛到最优需无限时间与内存且要建完整搜索树并充分走遍每条路径（此时广度优先可能更优）。P-game 树实验：UCT 收敛到正确走法约需 `O(B^(D/2))` 叶节点、与 alpha-beta 同阶，允许小失败率时更快，纯 MC/均匀采样明显更差；偏置序列随深度衰减 `c_{t,s}=(ln t/s)^((D+d)/(2D+d))`（D=估计游戏长度、d=节点深度，因确定性问题的价值收敛更快）。⇒ 报四件=是否有模拟器/已知动态、C 取值与是否随深度衰减、rollout 是随机还是学习网络先验、预算（迭代数/时间）与是否需 anytime 近似。与 §r717A 多臂老虎机（平铺臂、regret 最小化 vs 估计方差分叉）、r880B TRPO/r797C PPO（一阶策略梯度）、r906B ES（零阶黑盒）、r894B PBT/r904B MAP-Elites（超参与质量多样性）分工——MCTS 是在线树搜索规划、不是学参数；全库 MCTS 无专节，豆包自留地 WB 0 落地。
 - 来源：Kocsis & Szepesvári《Bandit based Monte-Carlo Planning》ECML 2006(LNAI 4212) Springer PDF 摘要/正文逐字检索片段（WebFetch PDF 直链本地回退禁用如实登记，经 WebSearch 命中摘要与正文）；Wikiwand 中文《蒙特卡洛树搜索》四阶段 + UCT 提出者 + UCB1 承继全文；聚合数据/AI 智能范式网 MCTS 四阶段与 UCT 公式逐字交叉。均 2026-12-08。
+
+## r1219K · 内在动机：外部奖励还没来，先用「新奇/预测误差」给自己发工资（AI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219K_内在动机与RND.md`）
+- **★稀疏奖励为什么要内在奖励**：Walking Labs 逐字——蒙特祖玛的复仇里 `ε-greedy` 撞到第一个奖励的概率只有 `10⁻¹⁸`；内在奖励在外部奖励出现前就提供学习信号。Oudeyer/NIPS 2006 定义：内在动机是「为行为本身而做」，发展出可复用技能层级而非针对单一任务。→ 判据：UCB 在无状态老虎机有效，但高维视觉长时程任务需要独立的探索机制，不能靠调 ε。
+- **★ICM 与 RND 的机制差别**：ICM（Pathak 2017）以「学习特征空间里前向模型预测不准」作内在奖励，另用逆向模型学出忽略不可控噪声的特征；RND（Burda 2018）更简单——一个随机初始化后冻结的 target 网络 + 一个被训练的 predictor，`r_int(s)=‖z_pred(s)−z_target(s)‖²`，少见状态预测误差大→奖励高，学过→降低，常配 β 缩放到总奖励 `r_ext + β·r_int`。→ 判据：RND 不需要动作信息也不需要逆向模型，实现更轻；ICM 需前向+逆向双模型。
+- **★noisy-TV 是试金石 + 长短探索**：Edgepedia 逐字「基于预测误差的智能体会被不可预测的噪声吸引，即『白噪声/噪声电视』问题」；jovana 逐字「任何奖励『原始不可预测性』的好奇心，都会盯住无法化约的随机性」。特征空间法（ICM 逆向模型）与固定随机目标法（RND）正是为抵抗它。方法分知识型（新颖性/预测）与能力型（奖励学习进展）；NGU/Agent57 同时管短期(单回合内)+长期(跨回合)探索，Agent57 是首个在 57 款 Atari 全部超人类的算法。→ 报四件：奖励类型（外/内/混合+β）、「新奇」口径（预测误差/伪计数/学习进展）、抗 noisy-TV 机制、探索时间尺度。与 §UCB-Thompson 分工：那些是臂级不确定性，本条是状态级内在奖励。
+- 来源：Walking Labs《12.1 内在动机与探索》全文（10⁻¹⁸/ICM/RND/NGU/Agent57）；Edgepedia《内在动机与好奇心驱动的探索》中英要点表（分类/标志算法/noisy-TV/Agent57）；Washington University 学位论文《Comparative Analysis of Intrinsic Reward-Based RL Algorithms》PDF（RND 两网络/MSE 内在奖励/PPO 集成伪代码）；NeurIPS 2006《Intrinsically Motivated Reinforcement Learning》(Oudeyer) 摘要与正文。均 2026-12-10 逐字。
+

@@ -1,9 +1,9 @@
 ---
 name: pi-audio
-description: 音频感知（Audio/Speech Perception）。当需要把录音/会议/播客/通话转成文字、标"谁在什么时候说了什么"、生成字幕、做语音合成（TTS）、识别音频事件（警报/音乐/故障声）或理解音频内容时调用。提供 ASR 选型（AudioTranscribe 本地/Whisper API/faster-whisper/whisperX）、长音频分段并行、VAD 去静音防幻觉、pyannote 说话人分离与时间戳对齐、LLM 后处理、SRT/VTT 输出、TTS 与隐私护栏。不用于音视频格式转码（走 rg-ffmpeg-tools）、图像理解（走 multimodal-intelligence）。；响度归一化与 LUFS 测量口径（K-weighting/双门控/M·S·I 三时间常数/真峰 dBTP）；声音事件检测 SED 评测口径（segment-based F1/ER vs event-based collar F1 vs PSDS 交集匹配/DTC·GTC·αCT·αST 参数/50 工作点/threshold-independent/跨数据集与年份分数不可比）。；语音反欺骗评测（ASVspoof 三任务 LA/PA/DF/有 ASV 看 min t-DCF 含 C0·C1·C2 串联 ASV 性能、无 ASV 的 DF 看 EER 不可跨任务比/progress→eval EER 崩塌是过拟合泛化失败/四基线 CQCC-GMM·LFCC-GMM·LFCC-LCNN·RawNet2 用 2019 数据无增强）。；DTW 动态时间规整（非等长序列模板匹配·规整路径三约束边界/连续/单调·O(mn) DP 递推·不满足三角不等式非真距离·Sakoe-Chiba 带与 Itakura 平行四边形约束·soft-DTW 可微损失·与 MFCC/log mel 前端配合的孤立词识别）。
+description: 音频感知（Audio/Speech Perception）。当需要把录音/会议/播客/通话转成文字、标"谁在什么时候说了什么"、生成字幕、做语音合成（TTS）、识别音频事件（警报/音乐/故障声）或理解音频内容时调用。提供 ASR 选型（AudioTranscribe 本地/Whisper API/faster-whisper/whisperX）、长音频分段并行、VAD 去静音防幻觉、pyannote 说话人分离与时间戳对齐、LLM 后处理、SRT/VTT 输出、TTS 与隐私护栏。不用于音视频格式转码（走 rg-ffmpeg-tools）、图像理解（走 multimodal-intelligence）。；响度归一化与 LUFS 测量口径（K-weighting/双门控/M·S·I 三时间常数/真峰 dBTP）；声音事件检测 SED 评测口径（segment-based F1/ER vs event-based collar F1 vs PSDS 交集匹配/DTC·GTC·αCT·αST 参数/50 工作点/threshold-independent/跨数据集与年份分数不可比）。；语音反欺骗评测（ASVspoof 三任务 LA/PA/DF/有 ASV 看 min t-DCF 含 C0·C1·C2 串联 ASV 性能、无 ASV 的 DF 看 EER 不可跨任务比/progress→eval EER 崩塌是过拟合泛化失败/四基线 CQCC-GMM·LFCC-GMM·LFCC-LCNN·RawNet2 用 2019 数据无增强）。；DTW 动态时间规整（非等长序列模板匹配·规整路径三约束边界/连续/单调·O(mn) DP 递推·不满足三角不等式非真距离·Sakoe-Chiba 带与 Itakura 平行四边形约束·soft-DTW 可微损失·与 MFCC/log mel 前端配合的孤立词识别）。；GCC-PHAT 声源定位（TDOA 模型 r1=s+n1/r2=s(t−D)+n2·互相关取峰·PHAT 权重 G12=S12/|S12| 只留相位·IFFT 取峰·抗混响降峰展宽·单对只估 broadside sinβ=cτ/L·多对非共线最小二乘解方位俯仰·早期反射20dB/框长5.3ms/SNR>5dB误差<3°·温度补偿c(T)）
 module: PI
 modules: PI
-version: "1.8.0"
+version: 1.9.0
 ---
 
 # PI · 音频感知（Audio / Speech Perception）
@@ -250,3 +250,10 @@ ffmpeg 官方 resampler 逐字：`cutoff`「Set cutoff frequency (swr: **6dB poi
 
 ### 18.6（r1127B-6）★重采样器有内部延迟样本，不 flush 就少尾巴；AAC 的 VBR 质量档在 6 以上无意义
 SoXR 官方 FAQ 逐字：「A resampler **holds a few samples in memory** to meet the needs of the resampling filter. In order to 'flush' the last few samples through to the output, the resampler must be told to do so ... then the application must continue to read output samples until no more are available」；质量档官方（经 ffmpeg 转述）：`precision` 默认 20「with suitable dithering, is appropriate for a destination bit-depth of 16) gives SoX's 'High Quality'; a value of **28** gives 'Very High Quality'」。ffmpeg 官方 codecs 逐字（AAC VBR）：「`1` lands near 128 kbps for typical stereo music, and each doubling of the value raises the rate by roughly a third; **values above about 6 make no further difference**」。→ 判据：① 自写管线（libsoxr/libswresample）不 flush，**输出比输入短几毫秒到几十毫秒**，表现为末尾字被切；ffmpeg CLI 内部会 flush，自写代码不会自动帮你。② AAC VBR 追到 q=6 就够，再往上只涨码率不涨质量，别把"档位更高"当质量保证。**提升层**：工具（flush/编码档位）。
+
+## r1219I · GCC-PHAT：只留相位把互相关峰「锐化」，用到达时间差定位声源（PI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219I_GCCPHAT声源定位.md`）
+- **★TDOA → 互相关取峰**：MathWorks 逐字模型 `r1(t)=s(t)+n1(t)`、`r2(t)=s(t−D)+n2(t)`，通过找两信号互相关峰估时延 `D̂=argmax R(τ)`；SNR 高时峰对应真实 D。峰越尖锐性能越好。→ 判据：先把「定位」化归成「估两路到达时间差」，再谈几何解算。
+- **★PHAT 权重只留相位，抗混响**：`S12=X1·conj(X2)`，`G12=S12/|S12|`（幅度归一化），`r12(τ)=IFFT(G12)`，`τ̂=argmax|r12|`。CSDN/OpenVela 逐字「只保留相位信息,忽略幅度差异,因为相位差更能反映时间延迟的本质」；ScienceDirect 实证 8 通道线性阵 GCC-PHAT「extracted DoA with errors lower than 3° when SNR higher than 5 dB」，PHAT 权重减轻长混响下峰展宽。→ 判据：低 SNR/长 RT 场景用 PHAT 而非裸 GCC；零填充可提分辨率。
+- **★几何解算与边界**：单对传感器只能估 broadside 角 `sinβ = cτ/L`；多对非共线用最小二乘解方位/俯仰（MathWorks 公式）；百度智能云给二维双曲线方程与温度补偿 `c(T)=331.3+0.606T`。边界：强早期反射（20 dB 内）显著影响精听度但 ±3.2° 内仍可；实时框长约 5.3ms；低 SNR + 强混响性能急降。→ 报四件：麦克风对基线 L、PHAT 是否加权、SNR/RT 与框长、单对还是多对解算。与 §MFCC/log mel 前端分工：那条提取「是什么声音」，本条算「声音从哪来」。
+- 来源：MathWorks《gccphat》官方参考页全文（模型/互相关/GCC-PHAT 公式/broadside 与最小二乘/Knapp&Carter1976 著录）；ScienceDirect《Impact of early reflection on real-time DoA estimation》摘要与要点（8通道阵/5.3ms/<3°/早期反射）；OpenVela CSDN《AC108多麦克风阵列增强小智音箱波束成形》GCC-PHAT 数学推导与 Python；百度智能云《声源定位技术全解析》（TDOA/双曲线/温度补偿/N源EM）。均 2026-12-10 逐字。
+

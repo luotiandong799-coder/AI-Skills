@@ -1,8 +1,8 @@
 ---
 name: personal-ai-employees
 description: >-
-  个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标自动分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗统一走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有 wb-* / 专家技能，不新建重复能力。多员工协作加五段泳道契约、并发双上限、isolated与fork分用、子员工注入面收敛、群聊双发言模式。触发词：个人AI员工、AI员工体系、AI战略顾问、AI供应链、AI职业发展、AI销售顾问、AI学习教练、AI信息分析、AI自动化工程师、AI知识管理、哪岗来做、分派任务、员工路由、agency、个人AI公司、我的AI团队。多 agent 组织时岗位卡格式校验、层级封顶两层、工具权限显式收窄、预算四件套、记忆私有/共享域、guardrail 三处放置、SOP 编译为产物契约。finalizer、终结器、两阶段删除、deletionTimestamp、finalizers 清空、删除钩子、owner reference 清理、卡住的 finalizer、强制删除 unsafe-delete、孤儿资源清理。Actor模型、actor、消息传递、mailbox、无共享状态、位置透明、有状态worker。工作流确定性、非确定性错误、replay重放、Event History、Command比对、版本化patch、Worker Versioning、SideEffect、计时器顺序
-version: 1.19.0
+  个人 AI 员工体系（8 岗）总路由与五步执行协议。把用户目标自动分派给 8 个专职 AI 员工（战略顾问/供应链专家/职业发展顾问/销售顾问/学习教练/信息分析师/自动化工程师/知识管理专家），每岗统一走「任务分析→执行方案→输出结果→复盘优化→Skill沉淀」，并复用 personal-ai-os 与现有 wb-* / 专家技能，不新建重复能力。多员工协作加五段泳道契约、并发双上限、isolated与fork分用、子员工注入面收敛、群聊双发言模式。触发词：个人AI员工、AI员工体系、AI战略顾问、AI供应链、AI职业发展、AI销售顾问、AI学习教练、AI信息分析、AI自动化工程师、AI知识管理、哪岗来做、分派任务、员工路由、agency、个人AI公司、我的AI团队。多 agent 组织时岗位卡格式校验、层级封顶两层、工具权限显式收窄、预算四件套、记忆私有/共享域、guardrail 三处放置、SOP 编译为产物契约。finalizer、终结器、两阶段删除、deletionTimestamp、finalizers 清空、删除钩子、owner reference 清理、卡住的 finalizer、强制删除 unsafe-delete、孤儿资源清理。Actor模型、actor、消息传递、mailbox、无共享状态、位置透明、有状态worker。工作流确定性、非确定性错误、replay重放、Event History、Command比对、版本化patch、Worker Versioning、SideEffect、计时器顺序；竞争消费者 competing consumers（N worker 挂同一队列·每消息只一个消费者·吞吐×N+吸收尖峰·前提消息独立或分区/幂等/受最慢下游约束·严格全局顺序是错误优化·receive-and-delete at-most-once vs peek-lock at-least-once·session 保组内序·按队列年龄扩缩并 cap 实例）
+version: 1.20.0
 agent_created: true
 module: OI
 modules: OI,MI
@@ -433,3 +433,10 @@ modules: OI,MI
 - **★子员工只注入必要文件，派单立即回执而不是阻塞等**：子 agent 上下文只注入 `AGENTS.md` 与 `TOOLS.md`，不带 `SOUL.md`/`IDENTITY.md`/`USER.md`；`sessions_spawn` 非阻塞，立即返回 `{ status: "accepted", runId, childSessionKey }`，需要结果时用 `sessions_yield` 等 announce；子 agent 的 timeout 不会变成父的唤醒预算（父用自己的预算，默认 48 小时）。→ 判据：**回执三字段（accepted/runId/sessionKey）作为派单成功凭据**；不要把"已派出"当"已完成"。**提升层**：工具（回执）。
 - **★群聊式协作要选发言模式，并留人类打断权**：AgentMore 单群最多 5 个 agent，提供两种发言模式——**头脑风暴**（自由发言，适合创意碰撞/观点辩论）与**任务分配**（按需发言，适合有序分工）；共享工作区公共与私密并存；群主可**一键打断 AI 之间的对话**。SkillHub 的"专家包"是另一种组织法：多个 Skills 连续协作，从任务输入推进到完整交付。→ 判据：**创意阶段用自由发言、执行阶段切按需发言**；没有打断权的多 agent 群聊会陷入互相附和。**提升层**：工作流（协作模式）。
 - **提升层**：工具（并发/准入/回执）、工作流（契约/上下文/发言模式）。触发词：泳道契约、lane contract、maxChildrenPerAgent、allowAgents、isolated、fork、defaultSpawnContext、sessions_spawn、accepted、头脑风暴、任务分配、专家包。
+
+## r1219H · 竞争消费者：多 worker 挂同一队列，吞吐上去了但顺序与幂等要自己兜（OI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219H_竞争消费者模式.md`）
+- **★模式与硬前提**：N 个独立消费者从同一队列取消息，每条只交给一个可用消费者 → 横向扩展、容错、吸收突发（ediverse 逐字「throughput ×3」）。但 jandaris 逐字「works only when messages are independent or partitioned, processing is idempotent and scaling respects the slowest downstream dependency」；严格全局顺序时「competing consumers are usually the wrong optimization」。→ 判据：上多 worker 前先证明消息可独立/可分区且 handler 幂等，否则并行只会放大重复业务结果。
+- **★接收模式决定交付语义**：Microsoft Service Bus 逐字——`Receive and delete` 是 at-most-once（消费者收到后崩溃会丢消息）；`Peek lock` 是 at-least-once（锁超时/abandon 后重投给同一或另一竞争消费者，崩溃未 complete 会重启重投），重复需额外去重。→ 判据：选模式=选「允许丢」还是「允许重」；后者必须配幂等键（接 §幂等消费）。
+- **★保序与扩缩**：需要顺序时用 session/message group，session id 作分区键且限制组内并行；扩缩按队列年龄与吞吐而非仅消息数，并 cap 实例数保护下游 API/库。生产检查单=jandaris 六条（handler 幂等/只在需顺序处分区/并发上限=下游容量/测队列年龄与锁丢失/故障重试重放路径/业务标识跨系统可查）。→ 报四件：消息边界与独立性、交付语义、保序粒度、并发上限依据。与 §r743B Outbox/§CQRS 分工：那些管写与发同事务、读写分离，本条管同一队列上的多消费者并行。
+- 来源：Microsoft Learn《競爭消費者模式》（使用时机/不适用/Well-Architected 三支柱）；Microsoft Learn《Service Bus queues, topics, and subscriptions》英文全文（FIFO 给竞争消费者/load-leveling/pull-based/receive-delete vs peek-lock 语义）；jandaris《Competing Consumers: Scale Integration Workers Safely》（六条生产检查单/扩缩按队列年龄/cap）；ediverse《Competing Consumers》词条（EIP 著录 Hohpe & Woolf 2003/noisy ordering caveat）。均 2026-12-10 逐字。
+

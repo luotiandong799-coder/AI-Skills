@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.29.0
+description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only）
+version: 4.30.0
 module: SI
 modules: SI,EI
 ---
@@ -213,5 +213,11 @@ modules: SI,EI
 - 任何中/高风险动作前 → **SI** 评估 → 高风险须用户明确授权（接既有确认机制）。
 - 安装新 Skill/MCP 前 → SI 扫描（不执行被扫对象，仅静态+可选 LLM）。
 - 扫描结论 → **MI** 留痕；反复出现的中危 → **RI** 复盘。
+
+## r1219J · SameSite 与 Cookie 前缀：跨站带不带、谁能设、发给谁，三件事分层锁（SI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219J_SameSite与Cookie前缀.md`）
+- **★SameSite 三值 = CSRF 第一道闸**：MDN 逐字——Strict「仅同站请求发送，跨站链接进来也不发」；Lax「跨站子资源不发，但从外站点链接进源站会发」，是未设置时的现代默认，「足以用户跟踪但挡掉许多 CSRF」；None「跨站同站都发」，必须同时 `Secure`，否则浏览器拒绝（逐字报错 `rejected because it has the "SameSite=None" attribute but is missing the "secure" attribute`）。→ 判据：会话 cookie 默认 Lax；确需跨站（嵌入/单点）用 None+Secure 并另配 CSRF token。
+- **★site 的定义会反直觉**：web.dev 逐字「The 'site' is the combination of domain suffix and the part of domain immediately preceding it」，由 Public Suffix List 决定——`www.web.dev` 请求 `static.web.dev` 是同站；但 `your-project.github.io` 与 `my-project.github.io` 因 github.io 是公共后缀，算**跨站**。→ 判据：判断同站/跨站查 PSL，别按「看起来同一个域」猜；多租户共享后缀平台尤其要验。
+- **★前缀把来源锁成安全边界**：MDN 逐字——`__Secure-` 必须由安全页(HTTPS)设置且带 `Secure`；`__Host-` 额外禁 `Domain` 且 `Path=/`，「guarantees such cookies are only sent to the host that set them」，是最接近「来源即安全边界」的 cookie。`HttpOnly` 挡 JS 读（缓解 XSS，但 XSS 发起的请求仍会带 cookie）；`Partitioned`(CHIPS) 须配 `Secure`；省略 `Domain` 即 host-only 更严；`Path` 逐字「not intended as a security measure」。→ 报四件：SameSite 取值、是否 Secure/HttpOnly、前缀与 Domain/Path、site 判定依据。与 §CSRF/§XSS 分工：那些是攻击类型，本条是 cookie 侧的最小权限配置。
+- 来源：MDN《Set-Cookie header》英文全文（Domain/Expires/HttpOnly/Partitioned/Path/SameSite/Cookie prefixes 全属性）；web.dev《SameSite cookies explained》简繁双页（site 定义/PSL/github.io 例/Strict-Lax 语义/RFC6265bis）；MDN 中文《Set-Cookie》（None+Secure 报错原文）；MDN《Document.cookie》（__Secure-/__Host- 前缀约束）。均 2026-12-10 逐字。
 
 > 学习轮/来源条目共 184 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。

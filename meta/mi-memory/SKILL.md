@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索延迟衰减））
-version: 2.48.0
+version: 2.49.0
 module: MI
 modules: MI,AI
 ---
@@ -45,6 +45,12 @@ modules: MI,AI
 - **硬上限**：单条记忆最大 100 KB（约 2.5 万 token），每个 store 最多 1 万条，每个 session 最多挂 8 个 store；文档建议多个小而聚焦的文件。每次修改生成不可变版本，可审计、可按时间点恢复；只能在创建 session 时挂载，运行中不能增减；默认可读写，也可设为只读并由文件系统强制。
 - **判据**：单条记忆当“一页”而不是“一库”；超 100KB 先拆主题页。可恢复版本是审计资产，不能拿“覆盖省空间”换掉。不可信输入下可写 store 会被提示注入写毒，参考资料/共享知识应挂只读。
 - **提升层**：工具（存储约束）/ 工作流（记忆分页与审计）。触发词：100KB、1 万条、8 个 store、不可变版本、按时间点恢复、只读挂载。
+
+## r1219F · 组块化：7±2 是组块数，不是原始项数；真人核心容量约 4（MI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219F_组块化与容量4项.md`）
+- **★7±2 vs 4：差别全在「组块」定义**：Miller 1956 的魔数 7±2 指 7 个独立 chunk；Cowan 2001 综述 200+ 研究逐字「when chunking is experimentally controlled, 4 items is the consistent limit」，核心容量 3–5（成人约 4、7–8 岁约 3）。科普中国：Cowan 框架核心「注意焦点约 4 个要素，不同于长时记忆中被激活的表征」。→ 判据：报「容量」必须说清是被试自己组的块还是实验控制的独立项，否则 7 与 4 会打架。
+- **★专家不是容量大，是组块大**：homo-deus 逐字「A chess master 'remembers' more pieces because they chunk familiar patterns, not because they have more raw storage」；`F,B,I,C,I,A` 对儿童是 6 项、对成人是 `FBI`/`CIA` 两块。→ 判据：提升记忆吞吐靠建领域图式（把低层信息打成高层块），不靠「练更宽的 span」。
+- **★时长限与「别扩容量、按容量设计」**：无复述时信息约 15–30 秒衰减（Peterson 倒减实验 18 秒后回忆降到约 10%）。Cowan 2014 教育综合结论：不要试图扩大容量，要按容量设计——避免同时呈现过多未整合信息（12 条要点超限、3–4 个标注组件匹配）、分层组织、子元素先自动化、匹配已有图式、外部化（写下来）。→ 报四件：块的定义、块数是否≤4、维持机制（复述/图式/外部化）、无复述时的衰减窗口。与 §工作记忆 Baddeley 四成分分工：那条讲结构，本条讲容量口径与设计含义。
+- 来源：科普中国《记忆容量有限论》（Miller1956/Baddeley-Hitch1974/Cowan2001 神奇数字4/Daneman-Carpenter 2–5.5）；homo-deus《Cognitive Load: The Limits of Working Memory》（Cowan 200+ 研究/棋手组块/三类型负荷）；psychologic.online《Working Memory: Why It Matters》（Cowan2010 3/4/5 表/2014 教学含义）；longtermemory.com 与认知偏差学院米勒定律词条（FBI/CIA 例/Peterson18s）。均 2026-12-10 逐字。
 
 > 学习轮/来源条目共 88 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
