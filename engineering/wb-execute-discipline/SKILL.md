@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.496.0
+version: 1.497.0
 agent_created: true
 module: EI
 modules: EI
@@ -416,8 +416,61 @@ modules: EI
 - **★“失败开放”不能泛化到安全拦截型钩子**：真正的权限/安全 guardrail 仍应失败关闭（fail-closed）——拦不住就不放行。→ 判据：**先给钩子分类，再决定失败方向**：优化类 fail-open、安全类 fail-closed；把两者混为一谈，等于给攻击者留了一条“弄挂钩子即放行”的路。
 - **与 §r962C/§r1050A 分工**：那两节管“事件串行、无重试无队列、热替换原子、在途用旧集”；本条管**钩子自身抛错/超时时对主流程的影响面**。→ **提升层**：工具（超时与日志）/ 工作流（执行不中断）/ 可复用 Skill（钩子失败方向检查单）。
 
+## 异步工具：结果晚到不阻塞，按调用逐次决定哪些后发（r1210A-1）
+
+来源：Anthropic `claude.com/resources/articles/async-tools`（2026-12-09，2026-12-10 r1210A 实拉 587,765B）；逐串命中 `With async tools, your application can tell Claude that a result is coming later, so Claude can move on to other work` / `You can keep your existing tool definitions and decide, call by call, which results to send later` / `When the tests finish, your application sends the results, and Claude can look into any failures` / `In Claude Managed Agents, turn on async tools when you create a session, and Claude and its subagents can keep working while their tools run` / `Claude can also respond to your messages in the meantime` / `available on Claude Opus 4.8 and newer models`
+
+- **默认形态是同步等待**：Claude 要等每次工具调用的结果才继续。异步工具把“结果晚到”变成显式状态：应用先告诉 Claude“还在跑、稍后送结果”，Claude 转去做别的。
+- **工具定义不用重写，按调用决定**：保留现有 schema，逐次选择哪些结果后发；结果到达后再处理失败。适合测试套件、大数据分析、多文档检索——前提是**确实有另一件可做的工作**。
+- **主 agent 与子 agent 都能在工具运行期间继续**：Managed Agents 在创建 session 时开启后，主/子 agent 都不被工具阻塞，期间还能回应用户消息。
+- → 判据：**长工具不该冻结整条任务，但异步也不是免费并行**——没有独立可做的工作时，后发只是把等待挪个位置；有独立工作时，才把“等”变成“重叠”。
+- **提升层**：工具（异步结果契约）/ 工作流（等待期任务重排）/ 可复用 Skill（长工具并发检查单）。
+
+## 工作流本身就是文档：只重跑坏掉那步，回放旧 run 或 mock 数据（r1210A-2）
+
+来源：n8n 首页（`https://n8n.io/`，476,059B，2026-12-10 r1210A 实拉）；逐串命中 `The workflow is the documentation. No separate docs. No handover write-ups.` / `Spot errors at a glance, Re-run just the step that broke.` / `Replay a past run or mock the data. Skip waiting on external systems.` / `Version history shows who changed what, and when.` / `Watch agents work live, or open any past run, all inside the same workflow.`
+
+- **不要另写交接文档**：编排本身就是说明书；步骤、分支、错误处理都在同一张可视化工作流里，单独维护的交接文档必然落后于实际流程。
+- **错误按步骤级重跑**：看到哪一步坏了，只重跑那一步；不必整条链路从头再来，避免重复外部副作用。
+- **回放与 mock 是两条加速路径**：回放历史 run 用真实输入复现；mock 数据跳过外部系统等待。两者都在同一工作流内完成。
+- **版本历史与实时观察是同一账本**：谁在何时改了什么、当前 agent 在做什么、过去 run 长什么样，都在同一处可查。
+- → 判据：**如果流程本身是交付物，活工作流 + run 历史才是唯一真源**；另写的文档只算导读，不能当运行事实。
+- **提升层**：工作流（步骤级重跑/回放）/ 工具（mock 与版本历史）/ 可复用 Skill（工作流即文档的交接方式）。
+
+## 删掉验证仪式：只在完成点按明确标准验收，具体失败回传、限制重试（r1210A-3）
+
+来源：Anthropic `claude.dev/blog/unhobbling-agent-harnesses/`（2026-12-08，2026-12-10 r1210A 实拉 141,644B）；逐串命中 `Verification rituals` / `a verification ritual telling Claude Opus 5.5 to look an order up again after any refund or escalation, we saw cost increase ~23% due to unnecessary lookups without any gain in performance` / `a reviewer that checks every tool call raised cost per ticket by ~89% and didn’t improve accuracy` / `Run checks on finished work against clear completion criteria` / `Send specific verification failures back to Claude, and limit retries` / `Avoid redundant verification instructions or intermediate quality review steps`
+
+- **“再查一遍”是旧模型的补丁**：Opus 5 起模型会自检；再注入“退款/升级后再查一次订单”使成本 +23%，性能零增益。
+- **每步都审更贵且不更准**：每个工具调用都挂 reviewer，成本 +89%、准确率无提升；中间阶段的 evaluator 应移到最终完成检查（如 `/goal`、动态工作流）。
+- **验收放在完成点，失败要具体**：按明确完成标准跑检查；把具体失败项回传，让模型知道改哪里；限制重试次数，避免“再试一次”变成无限循环。
+- **推理脚手架也可能过时**：要求模型把推理写出来，在 Opus 5.5 上可能直接导致请求被拒；原生 interleaved thinking 已不需要专用 think 工具。
+- → 判据：**验证的频率应匹配“完成点”，不是匹配“每个动作”**；验证指令写成“何时算完成 + 失败具体是什么”，不写“要格外小心”。
+- **提升层**：模型（自检能力变化）/ 工作流（完成点验收与重试上限）/ 可复用 Skill（验收标准模板）。
+
+## 资源信号要真实：预算按任务量给足，用 effort 控深度，不堆 boosters（r1210A-4）
+
+来源：同上，2026-12-10 r1210A 实拉；逐串命中 `we gave Claude a 6,000-token budget for a shift of 12 tickets and showed it a countdown` / `Nothing enforced the limit, but as the countdown ran low, Claude stopped and wrote hand-off notes that nothing picked up` / `It resolved only 41% of the last five tickets in each shift, compared with 100% for a 40,000-token budget` / `Without a clock that shows elapsed time against that limit, Claude can misjudge how long it has worked` / `“be extra careful on every ticket” added a check of the customer’s refund history on refund tickets, raising cost about 11%` / `Boosters are now a secondary, uncalibrated effort signal` / `Show Claude the real time and token limits it should plan around` / `Avoid resource limits that are too small for the task, but keep hard limits as backstops`
+
+- **过小预算会让模型提前收工**：6,000 token 跑 12 张工单，虽未强制限制，倒计时见底时模型就停并写没人接手的 handoff；最后 5 张只解决 41%，40,000 预算下 100%。预算不是“越省越好”，它同时是规划信号。
+- **时间也要可见**：只给超时不给“已用/剩余”，模型会误判，可能开始做不完的活，也可能明明有时间却提前停。给真实时间轴，模型才能排节奏、决定子 agent 并行度。
+- **boosters 是未校准的次级努力信号**：IMPORTANT/MUST/CRITICAL、“每张都格外小心”会让模型多做检查（案例 +11% 成本）；控制深度用 effort 参数，觉得做得浅先升 effort，而不是加感叹号。
+- **明确“快做完还是用满资源”**：说明本次目标；若模型提前停，点名“哪些停法不要”；保留硬上限作 backstop，但下限要按任务量给足。
+- → 判据：**预算既管上限也管心理下限**；只给一个很小的数，等于提前告诉模型“不要做完”。
+- **提升层**：模型（effort 与预算响应）/ 工作流（资源信号与停摆检查）/ 可复用 Skill（预算与时间展示单）。
+
+## 强制子代理是反模式：单 agent + skills 常胜预定义专家团，按上下文需要分工（r1210A-5）
+
+来源：同上，2026-12-10 r1210A 实拉；逐串命中 `a single agent using skills to manage its context often outperformed a pre-defined team of specialist sub-agents` / `requiring Claude to send fact-finding to a specialist, rather than just making one available, raised cost per ticket by ~55%` / `The specialist ran its own lookups, and Claude often looked up the same order anyway` / `Tell Claude when sub-agent delegation is worthwhile` / `Avoid mandatory delegation` / `Let Claude divide work by the context each part needs` / `Avoid fixed sub-agent roles (e.g., roles that mirror your org chart)`
+
+- **预定义专家团常不如单 agent + skills**：多个企业部署里，一个 agent 用 skills 管上下文，表现常优于按角色切好的专家团。
+- **“提供专家”与“强制派给专家”差别很大**：只把专家作为可选项，模型会按需要决定；强制把事实查找交给专家，成本 +55%，专家自己又查一遍，主 agent 也常重复查同一订单。
+- **分工按上下文需要，不按组织架构**：固定角色镜像组织图，会把任务切成模型并不需要的边界；让模型按每块所需的上下文自己分。
+- → 判据：**先问“这块是否真的需要独立上下文/并行”，再决定是否设专家**；专家应是可调用资源，不是必经流程。
+- **提升层**：工作流（委派准入与上下文分工）/ 可复用 Skill（专家可选而非强制）。
+
 ## 触发词与适用场景（全量）
 
 任务执行纪律（覆盖零省略 + 失败持续攻坚 + 失败≥2次必根因诊断）。当用户点名一批目标（站点 / 仓库 / 文件 / 信源 / 清单）要求"全部学完 / 全部处理 / 一个都不能少"，或执行中出现失败（访问失败、超时、被拦、报错）时应用：用户点名的每一个目标必须真实执行，不得抽样、轮换、以旧代新、静默跳过；失败不等于放弃，必须逐级换路径继续攻（直连 → 镜像/备用域名/API → 浏览器渲染 → 替代入口）；同一目标失败 ≥2 次必须先停手写根因假设、用最小探针验证、纠正后再试新路径，禁止对同一命令原样重试。触发词：一个都不能少、全部学完、全量、零省略、不能跳过、失败了继续、别放弃、再试、换条路、为什么错、不再犯、失败两次、老是失败、重复失败、信源全拉、全量实访、定时任务执行、周期任务执行、重试有意义吗、200但没内容、空壳页、重放幂等、崩溃恢复、限流预防、分批、批大小、条件循环、终止条件、无限循环、缺信息要问、把失败当空结果、毒化产物、传输损坏、固定字段、编造身份。不适用：单个 bug / 报错的技术诊断循环细节（走 wb-debug-loop）、强删、清理被拒、结果树重跑、确认词、验证边界、不重跑、定点修复、全量验证、格式化不重跑、CI 兜底。、注入失败测韧性、hook 担保硬约束、部分完成度连续分、并发上限、槽位释放、暂停占槽、超限行为、队列代价、并发不是限流、可用余量、容量快照、自己记账、跑完不释放、客户端超时不等于取消、等待时释放、检查点重放、不死锁、占槽还是放手、可重放性、失败传播、部分成功、下游被跳过、跳过传染、旁支是绿的、停了不等于收权、令牌leeway、工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接、resume 与 cancel、挂起等回调、热替换整集原子、在途用旧集、不重放启动事件、同事件串行、无优先级、无重试无队列、副作用短有界幂等、25秒动作超时、30秒CLI读超时、只读自动重试、写命令不重发、page_wedged、Target crashed、CDP session detached、私有桌面、整棵 Chrome 进程树、daemon 退出连坐、attach 外部所有、content-addressed 门禁、最小重跑集、RED 后 GREEN、豁免绑身份、hooks 是绊线、先map、站点地图排序、盲爬全站、测试运行、收回复不外发、runtime-operation、外发计数为0、模拟运行、试运行、真的发送请求、三档执行。
 
-> 学习轮/来源条目共 144 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+> 学习轮/来源条目共 149 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
