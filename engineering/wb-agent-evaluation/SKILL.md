@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.208.0
+version: 1.209.0
 module: VI
 modules: VI
 ---
@@ -177,3 +177,12 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **写外部系统的副本先指测试目的地**：否则新旧两套会互相覆盖，或给客户发重复邮件；读入侧则要把同一批真实提交路由到两边。→ 判据：**双跑前先隔离写副作用，只共享读输入**。
 - **与 r1215B-1 的分工**：B-1 是“带技能/不带技能”的能力差分；本条是“旧平台/新平台”的迁移等价验收，重叠在“对照跑”这一层约 35%，独有增量是 AI 输出的匹配口径与运行历史并比 >65%。
 - **提升层**：工作流（迁移验收口径）/ 可复用 Skill（双跑验收表）。触发词：pass criteria before the first run、same structure same decision same classification、never match word for word、compare run history、fails intermittently、retries silently、test destination。
+
+## r1216B-3 · 嵌套工作流的“第几次”必须是一等维度：同一子流程一次案例跑多次，每次都要按序可辨（来源：Dify《Smoother Approvals, Clearer Visibility: What’s New in Dify》2026-12-09，9,635 字，2026-12-10 r1216B 本轮实拉；逐串命中 `Even when a workflow runs the same nested workflow several times on one case, every pass appears clearly in order` / `the step-by-step view ... now travels straight into your external monitoring tool` / `you can see what went into that specific step, where it stumbled, what the AI replied, and the usage behind it` / `Export app and agent traces to any standard observability tool via OpenTelemetry` / `organize activity by business function or stage` / `Following the retirement of Langfuse’s older data-receiving endpoint and the move to Langfuse v4` / `with no broken visibility and no need to rebuild dashboards`）
+
+- **★同一子流程在同一个案例里跑多次时，只按 workflow id 归并会把多次执行压成一次**：客服案例里 ticket review 子流程可能对一张工单跑好几遍；追踪必须把“第几次调用”当作独立维度，按序展示每次的输入、卡点、AI 回复与用量。→ 判据：**trace 身份 = 父运行 + 子调用序号 + 步骤**，不能只有 workflow 名；否则你看到的是“一个结果”，不是“哪一遍出错”。
+- **★追踪要能回答“这一具体步骤吃了什么、在哪卡住”**：原文要求外部监控里直接看到 `what went into that specific step, where it stumbled, what the AI replied, and the usage behind it`，不用切回 Dify 控制台。→ 判据：**观测数据要细到步骤级输入/输出/用量**，只给总耗时和最终状态无法定位子流程问题。
+- **★用标准协议外送，不锁死某一个后端**：OpenTelemetry 把 app 与 agent 的执行记录、时序、状态、AI 用量送到任意标准平台；还能按业务功能或阶段分组（如线上客服 vs 内部测试）。→ 判据：**生产与测试要在同一套观测里分得开**；否则一条测试流量会把线上基线搅乱。
+- **★观测后端的端点退役也是兼容契约**：Langfuse 旧的数据接收端点退役、迁到 v4，Dify 内置集成要保证既有设置继续工作、不重建看板。→ 判据：**升级观测后端先问“现有看板与告警会不会断”**；只改 endpoint 不管兼容，等于把可观测性清零。
+- **与既有 trace 条目的分工**：已有条目管 run record 十段、三层观测、技术完成≠任务成功；本条补**嵌套调用的“第几次”维度、步骤级输入/输出/用量、OTel 标准外送与业务阶段分组、观测后端端点迁移的兼容契约**，重叠约 40%，独有增量 >60%。
+- **提升层**：工具（OTel 导出与分组）/ 工作流（嵌套调用追踪）/ 可复用 Skill（子流程追踪检查单）。触发词：nested workflow tracing、every pass in order、which invocation、step-level input output usage、OpenTelemetry、business function grouping、Langfuse v4 endpoint retirement、no rebuild dashboards。

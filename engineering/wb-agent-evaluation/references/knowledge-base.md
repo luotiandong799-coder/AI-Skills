@@ -2045,3 +2045,12 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **写侧隔离**：写外部系统的副本先指测试目的地，避免两套互相覆盖或发重复邮件；读入侧把同一批真实提交路由到两边。
 - **与 r1215B-1 分工**：B-1 是带/不带技能的能力差分；本条是旧/新平台的迁移等价验收，重叠在“对照跑”约 35%，独有增量是 AI 输出匹配口径与运行历史并比 >65%。
 - **提升层**：工作流 / 可复用 Skill。触发词：pass criteria before the first run、same structure same decision same classification、never match word for word、compare run history、fails intermittently、retries silently、test destination。
+
+## r1216B-3 · 嵌套工作流的“第几次”必须是一等维度：同一子流程一次案例跑多次，每次都要按序可辨
+- **来源**：Dify《Smoother Approvals, Clearer Visibility: What’s New in Dify》2026-12-09，9,635 字，2026-12-10 r1216B 本轮实拉；逐串命中 `Even when a workflow runs the same nested workflow several times on one case, every pass appears clearly in order` / `the step-by-step view ... now travels straight into your external monitoring tool` / `you can see what went into that specific step, where it stumbled, what the AI replied, and the usage behind it` / `Export app and agent traces to any standard observability tool via OpenTelemetry` / `organize activity by business function or stage` / `Following the retirement of Langfuse’s older data-receiving endpoint and the move to Langfuse v4` / `with no broken visibility and no need to rebuild dashboards`。
+- **同一子流程多次执行不能按 workflow id 合并**：客服案例里 ticket review 子流程可能对一张工单跑多遍；追踪要把“第几次调用”作为独立维度，按序展示每次输入、卡点、AI 回复与用量。判据：trace 身份=父运行+子调用序号+步骤，不能只有 workflow 名。
+- **步骤级证据**：外部监控要直接看到这一步吃了什么、在哪卡住、AI 回了什么、用量多少。判据：只给总耗时和最终状态无法定位子流程问题。
+- **标准协议外送**：OTel 送执行记录、时序、状态、AI 用量到任意标准平台；按业务功能/阶段分组（线上客服 vs 内部测试）。判据：生产与测试要在一套观测里分得开。
+- **观测后端端点退役也是兼容契约**：Langfuse 旧接收端点退役迁 v4，内置集成保证既有设置继续工作、不重建看板。判据：升级先问现有看板与告警会不会断。
+- **与既有 trace 条目分工**：已有条目管 run record 十段、三层观测、技术完成≠任务成功；本条补嵌套“第几次”、步骤级输入输出用量、OTel 分组、端点迁移兼容契约。重叠约 40%，独有增量 >60%。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：nested workflow tracing、every pass in order、which invocation、step-level input output usage、OpenTelemetry、business function grouping、Langfuse v4 endpoint retirement、no rebuild dashboards。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。
 module: EI
 modules: EI,VI
-version: 3.47.1
+version: 3.48.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -56,5 +56,16 @@ version: 3.47.1
 
 - **用 Saga**：单一业务操作要更新多个"各自拥有数据"的服务，且要一致性又不要分布式锁（下单 / 支付 / 预订 / 开通）。
 - **不用**：操作落在单一服务库内 → 本地 ACID 事务即可；若疯狂写 8 步跨 6 服务的 saga → 设计异味，数据本该在一起。
+
+## r1216B-2 · 外置密钥是“引用”不是“搬家”：只在凭据字段解析、vault 默认全局、三处最小权限（来源：blog.n8n.io《The key in the screenshot: one pasted credential, one very long week》2026-12-09，39,240B / 11,377 字，2026-12-10 r1216B 本轮实拉；逐串命中 `The key was sitting in the HTTP Request node's header, in plain text, so it went into the export` / `One key was copied into four workflows` / `Secrets resolve only in credential fields, not in other node fields, and values must be plain text` / `a vault is global by default, so credentials across the instance can reference it` / `only credentials in that project can reference its secrets` / `The identity n8n uses to read your vault should only see the secrets it needs` / `Per-vault scoping needs the IAM User option, because vaults set to Auto Detect share one identity` / `Custom project roles separate two permissions. Secrets vaults controls who can manage vaults, and Secrets controls who can use secrets` / `The moment a key is shared between workflows, projects, or people, someone has to decide where it lives and who can use it`）
+
+- **泄露点在“值住在哪”，不在“谁不小心”**：key 被直接敲进 HTTP Request 节点 header，导出工作流就把明文 key 一起导出；同一 key 复制进四条工作流，轮换要逐条翻；还是 admin 权限 key；任何能打开工作流的人都能读到。→ 判据：先问“这个值现在住在哪、谁能打开它”，再谈员工意识。
+- **第一层：vault + 凭据字段里的引用**：值放外部 vault（AWS Secrets Manager / Azure Key Vault / Google Secret Manager / HashiCorp Vault），凭据 value 字段写 `{{ $secrets.finance.invoices_api_key }}`；导出件里只剩凭据名，不含 key。原文明确 `Secrets resolve only in credential fields, not in other node fields, and values must be plain text`——引用放在 node header/body 不解析，这正好逼你把值搬进 credential。→ 判据：导出件应只出现 credential 名称；出现 `$secrets` 之外的明文即失败。
+- **第二层：vault 默认是全局的，必须显式收窄到项目**：默认任何项目的凭据都能引用该 vault 的 secret；Share→Scope=Project 后，只有该项目里的凭据能引用（v2.11.0+）。项目角色要显式打开 external secrets（v2.13.0+）：project editor 可用，project admin 才可建改删 vault。→ 判据：“放进 vault”只解决“值不在工作流里”，没解决“谁能用”；默认全局是第二个洞。
+- **第三层：最小权限要同时落在三处**：① 供应商侧 key 只给最小 scope（如只读 invoices）；② n8n 读 vault 的身份只能看见它需要的 secrets（AWS 要按 vault 收窄就得用 IAM User，Auto Detect 会让多个 vault 共用同一身份）；③ 人这边用自定义项目角色把 `Secrets vaults`（管 vault）与 `Secrets`（用 secret，靠 List 勾选）拆开——多数 editor 只给后者，不给前者。→ 判据：只做一层最小权限，泄露后仍能横向扩散。
+- **迁移顺序不能反**：先按最小 scope 建 secret → 加 vault → 凭据填引用 → 可选项目 scope → 从工作流里删掉旧值 → 再轮换旧 key。先把旧 key 轮换掉、旧值还留在工作流里，等于换了锁没拆旧门。→ 判据：“删旧值”必须发生在“轮换旧 key”之前。
+- **何时才值得上**：自己一个人、少量工作流、key 没人共享，内置凭据够用；一旦 key 被多条工作流、多个项目或多人共享，就必须决定它住哪、谁能用。第一步先把最敏感的 key 搬进 vault，再收项目 scope，再收紧角色。→ 判据：共享是触发器，不是规模；等泄露后再搬，成本是“一周清理”。
+- **与既有凭据条目的分工**：已有条目管“API key 不进 traces/export”“凭据只写不读”“代理值/身份键不可变”；本条补外置 vault 的引用只解析于凭据字段、vault 默认全局与项目 scope、三处最小权限（key/身份/人）、删旧值先于轮换、共享即迁移阈值。重叠约 45%，独有增量 >55%。
+- **提升层**：工具（vault 与项目 scope）/ 工作流（迁移顺序与轮换）/ 可复用 Skill（密钥共享检查单）。触发词：external secrets、$secrets、credential field only、vault global by default、project-scoped vault、IAM User vs Auto Detect、Secrets vaults vs Secrets、delete old value before rotate。
 
 > 学习轮/来源条目共 287 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。

@@ -2428,3 +2428,14 @@
 - **★“幂等键”要真的随请求发出，不是接口文档里有就算**：原文条件是 `the API accepts an idempotency key and the request includes one`。判据：**只勾重试不配幂等键 = 仍然会重复副作用**；先在请求头/体里验证幂等键真实送达，再谈重试预算。
 - **与既有条目的边界**：仓库已有 HTTP 三超时、hedged requests 的危害、指数退避与重试预算；本条新增的是**工作流节点默认自动重试、超时可能已落地、非幂等写必须显式关闭、幂等键需实际随请求发送**，重叠约 35%，独有增量 >60%。
 - **提升层**：工具（HTTP 节点默认参数）/ 工作流（写操作的重试边界）/ 可复用 Skill（“先判幂等再谈重试”）。触发词：Retry on failure、on by default、10 retries、5000 ms、may still have gone through、idempotency key、non-idempotent。
+
+## r1216B-2 · 外置密钥是“引用”不是“搬家”：只在凭据字段解析、vault 默认全局、三处最小权限
+- **来源**：blog.n8n.io《The key in the screenshot: one pasted credential, one very long week》2026-12-09，39,240B / 11,377 字，2026-12-10 r1216B 本轮实拉；逐串命中 `The key was sitting in the HTTP Request node's header, in plain text, so it went into the export` / `One key was copied into four workflows` / `Secrets resolve only in credential fields, not in other node fields, and values must be plain text` / `a vault is global by default, so credentials across the instance can reference its secrets` / `only credentials in that project can reference its secrets` / `The identity n8n uses to read your vault should only see the secrets it needs` / `Per-vault scoping needs the IAM User option, because vaults set to Auto Detect share one identity` / `Custom project roles separate two permissions. Secrets vaults controls who can manage vaults, and Secrets controls who can use secrets` / `The moment a key is shared between workflows, projects, or people, someone has to decide where it lives and who can use it`。
+- **泄露点在值住哪**：key 敲进 HTTP 节点 header，导出即带明文；同一 key 复制四条工作流，轮换逐条翻；admin key；任何能打开工作流的人都能读。判据：先问值住哪、谁能打开，再谈意识。
+- **第一层 vault+引用**：凭据 value 写 `{{ $secrets.finance.invoices_api_key }}`；导出件只剩凭据名。引用只解析于 credential fields，放 header/body 不解析。判据：导出件只出现 credential 名称；出现明文即失败。
+- **第二层项目 scope**：vault 默认全局，任何项目凭据都能引用；Share→Scope=Project 后只该项目可引用（v2.11.0+）。项目角色需显式开 external secrets（v2.13.0+）：editor 用、admin 管。判据：放进 vault 只解决值不在工作流，没解决谁能用。
+- **第三层三处最小权限**：供应商 key 最小 scope；n8n 读 vault 身份只见所需（AWS 按 vault 收窄用 IAM User，Auto Detect 共用身份）；人用自定义角色拆 `Secrets vaults`（管）与 `Secrets`（用，List 勾选），多数 editor 只给后者。
+- **迁移顺序**：建最小 scope secret → 加 vault → 填引用 → 可选项目 scope → 从工作流删旧值 → 再轮换旧 key。判据：删旧值必须在轮换之前。
+- **何时值得**：自用少量工作流内置凭据够；key 一旦被多条工作流/项目/人共享，就必须决定住哪、谁用。共享是触发器，不是规模。
+- **与既有条目分工**：已有条目管 key 不进 traces/export、只写不读、代理值/身份键不可变；本条补引用只解析于凭据字段、vault 默认全局与项目 scope、三处最小权限、删旧值先于轮换、共享即迁移阈值。重叠约 45%，独有增量 >55%。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：external secrets、$secrets、credential field only、vault global by default、project-scoped vault、IAM User vs Auto Detect、Secrets vaults vs Secrets、delete old value before rotate。

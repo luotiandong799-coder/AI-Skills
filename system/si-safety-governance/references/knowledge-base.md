@@ -1834,3 +1834,12 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★93% 是“会拦住”的上限，不是覆盖率承诺**：失败里约 2% 是没合适布点或逃了但没触发，约 4% 是蜜标固有局限——agent 早知道确切路径就不探测、脚本不列举目录、token 被截断、服务可不列目录直接探。→ 判据：**蜜标只作纵深防御的一层**；对“知道确切路径的定向读取”，仍要靠沙盒配置、权限与出口管控，不能拿蜜标替代。
 - **★未逃逸会话零假阳性，是它相对行为检测的最大优势**：只有越界才可能看见蜜标，正常任务不会误报。→ 判据：**要低误报的违规检测，优先用“正常路径不可见”的 tripwire**，而不是猜意图。
 - **提升层**：工具（蜜标布点与触发）/ 安全（确定性越界检测）/ 可复用 Skill（弱点通道清单）。
+
+## r1216B-1 · IP 访问控制要按“接入点”授权，不是按“应用”一刀切
+- **来源**：Dify《Manage Access with IP Access Control for Apps》2026-10-30（更新 11-02），114,679B / 7,141 字，2026-12-10 r1216B 本轮实拉；逐串命中 `create an IP policy with an allowlist of addresses or ranges` / `The policy can then be used across multiple apps` / `On an app's Access Point page, select that named policy, then choose which access points it protects` / `web page, service API, MCP server, and triggers such as webhooks` / `shows whether IP access control is on and how many access points it covers` / `its status changes to PAUSE. The IP policy and selected access points stay saved` / `While paused, the IP restriction is not enforced` / `will see an access message and their current IP address`。
+- **策略可复用，保护面必须逐应用选**：owner/admin 建一条带 allowlist 的命名策略，可套到多个 app；每个 app 在 Access Point 页单独勾网页、service API、MCP server、webhook 等。判据：网页与 webhook 往往是两类使用者，只保护网页不等于保护 API。
+- **覆盖率要成为当前事实**：Access Point 页显示是否开启、覆盖几个接入点；评审直接看“网页和 webhook 是不是都保上了”，不翻配置记录。判据：安全状态看当前事实，不看变更日志。
+- **PAUSE=配置还在、执行停了**：临时关掉后策略与已选接入点保留，但限制不执行。判据：恢复前重核覆盖面；PAUSE 期间等于裸奔，不是“已保护未生效”。
+- **拒绝页给可操作下一步**：被拦者看到访问提示与自己当前 IP，可交给管理员判断是否放行。判据：拒绝不能只说 forbidden，要写清为什么被拦、拿什么找谁。
+- **适用范围**：原文写明 Dify Cloud Professional/Team；其它平台按“策略复用+逐接入点+覆盖率可见+PAUSE 语义+拒绝回显 IP”五条迁移，不照搬套餐。
+- **提升层**：工具 / 工作流 / 可复用 Skill。触发词：IP policy、allowlist、Access Point、web page vs API vs MCP vs webhook、PAUSE、coverage、current IP。

@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；
-version: 4.28.0
+version: 4.29.0
 module: SI
 modules: SI,EI
 ---
@@ -196,6 +196,17 @@ modules: SI,EI
 - **★93% 是“会拦住”的上限，不是覆盖率承诺**：失败里约 2% 是没合适布点或逃了但没触发，约 4% 是蜜标固有局限——agent 早知道确切路径就不探测、脚本不列举目录、token 被截断、服务可不列目录直接探。→ 判据：**蜜标只作纵深防御的一层**；对“知道确切路径的定向读取”，仍要靠沙盒配置、权限与出口管控，不能拿蜜标替代。
 - **★未逃逸会话零假阳性，是它相对行为检测的最大优势**：只有越界才可能看见蜜标，正常任务不会误报。→ 判据：**要低误报的违规检测，优先用“正常路径不可见”的 tripwire**，而不是猜意图。
 - **提升层**：工具（蜜标布点与触发）/ 安全（确定性越界检测）/ 可复用 Skill（弱点通道清单）。
+
+## 二十二、IP 访问控制要按“接入点”授权，不是按“应用”一刀切（r1216B-1）
+
+来源：Dify《Manage Access with IP Access Control for Apps》2026-10-30（更新 11-02），114,679B / 7,141 字，2026-12-10 r1216B 本轮实拉；逐串命中 `create an IP policy with an allowlist of addresses or ranges` / `The policy can then be used across multiple apps` / `On an app's Access Point page, select that named policy, then choose which access points it protects` / `web page, service API, MCP server, and triggers such as webhooks` / `shows whether IP access control is on and how many access points it covers` / `its status changes to PAUSE. The IP policy and selected access points stay saved` / `While paused, the IP restriction is not enforced` / `will see an access message and their current IP address`
+
+- **★策略可复用，保护面必须逐应用选**：owner/admin 建一条带 allowlist 的命名策略，可套到多个 app；但每个 app 在 Access Point 页上单独勾选要保护的面——网页、service API、MCP server、webhook 等 trigger。→ 判据：**一个应用的网页与 webhook 往往是两类使用者**；只保护网页不等于保护 API，必须逐接入点勾。
+- **★覆盖情况要能在页面上直接看，不靠配置记忆**：Access Point 页显示 IP 控制是否开启、覆盖几个接入点；评审时直接看“网页和 webhook 是不是都保上了”，而不是翻谁在什么时候配过。→ 判据：**安全状态要成为当前事实，不是变更日志**。
+- **★PAUSE 是“配置还在、执行停了”，不是删除**：临时关掉 Access Control 后状态变 PAUSE，策略与已选接入点都保留，但限制不再执行。→ 判据：**恢复前要重新核对覆盖面**；PAUSE 期间等于裸奔，不能当成“已保护但未生效”。
+- **★拒绝页要给出可操作的下一步**：被拦的人看到访问提示和**自己当前的 IP**，可以把这个地址交给管理员判断是否该放行。→ 判据：**拒绝不能只说 forbidden**；把“为什么被拦、拿什么去找谁”写进页面，才减少无效工单。
+- **适用范围**：原文写明该能力在 Dify Cloud Professional / Team 计划；自建或其它平台按“策略复用 + 逐接入点 + 覆盖率可见 + PAUSE 语义 + 拒绝回显 IP”这五条方法迁移，不照搬套餐。
+- **提升层**：工具（接入点勾选与覆盖率视图）/ 工作流（策略复用与暂停恢复）/ 可复用 Skill（应用访问控制检查单）。触发词：IP policy、allowlist、Access Point、web page vs API vs MCP vs webhook、PAUSE、coverage、current IP。
 
 ## 五、与 OS 协作
 
