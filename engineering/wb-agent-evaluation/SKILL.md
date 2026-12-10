@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.202.0
+version: 1.203.0
 module: VI
 modules: VI
 ---
@@ -105,3 +105,17 @@ modules: VI
 Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。多 agent trace、span 层级、handoff span、trace_include_sensitive_data、脱敏先于导出、flush_traces、group_id。、pass^k、MAST 十四类失败、三类失配、里程碑 KPI、拓扑对比、agent-as-a-judge、协调开销预算、委派环
 
 > 学习轮/来源条目共 100 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1213B-1 · 审计缺口要按五个证据面补：执行记录答“输入是什么”，trace 答“跨服务怎么走”，audit events 答“人做了什么”（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213B 实拉；逐串命中 `audit gap` / `custom executions data` / `workflow.execute span` / `node.execute` / `audit events` / `version history`）
+
+- **审计缺口的定义**：今天打开工作流解释不了一个月前的决定——prompt 已改两次、订单记录已变、没人记下是哪次运行做的决定。**不可重建的决定，只能靠记忆辩护**；补缺口靠“保留决定背后的证据”，不是把当前工作流再读一遍。
+- **五类证据面各答一个不同问题，不能互相替代**：
+  1. **saved execution**：单次运行的节点输入/输出与模型日志，回答“它当时看到了什么、回了什么”。成功状态也可能藏着不被数据支持的回复——要拿 lookup 结果与回复对照。
+  2. **custom execution data**：给每次运行打 `caseId` / `decision` 等检索标签（`$execution.customData.set(...)`，`getAll()` 读回）；键 ≤50 字符、值 ≤255、每次运行 ≤10 条，写前要校验，超限走 Stop and Error 而不是静默截断。
+  3. **OpenTelemetry traces**：`workflow.execute` span 记工作流版本、execution ID、mode、status；`node.execute` 记节点名/类型/item 数；失败带异常与栈。回答“时间花在哪、哪步失败、跨服务/子工作流怎么串”。
+  4. **audit events**：工作流创建/更新/发布/下线、登录成功失败、凭据变更；AI 节点另记工具调用、模型响应、模型错误。回答“人做了什么”。
+  5. **version history**：保存或恢复产生版本；设置变更不产生版本；Starter 24h / Pro 5d / Enterprise 全量；命名版本不自动清理；**不覆盖 settings / credentials / variables / data tables / sub-workflows**。
+- **取数要按用途分流**：查载荷用 execution；查耗时、失败点、跨系统调用链用 trace（它有自己的保留期，execution 被清理后仍可查）；查“谁改的、谁批的”用 audit events；查“当时跑的是哪版代码”用 version history。**只有一层证据就下结论，等于把审计做成猜测。**
+- **item count 是会骗人的**：一个 item 可以装空数组，AI 子节点成功调用后也可能报 0 items；要判断实际内容必须回 execution 看 payload。
+- → 判据：**问“这个决定一个月后还能不能重建”**；答不出“输入、版本、调用链、人的动作”四件事，就还没过审计线。
+- **提升层**：工具（证据字段与检索键）/ 工作流（按用途选证据面）/ 可复用 Skill（审计证据面清单）。触发词：audit gap、saved execution、custom executions data、caseId、decision tag、workflow.execute、node.execute、traceparent、audit events、version history、item counts。

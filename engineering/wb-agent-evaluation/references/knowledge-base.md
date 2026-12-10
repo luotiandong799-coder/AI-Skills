@@ -1975,3 +1975,14 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **小版本静默更新要看“得分差的时间变化点”**：固定同一批题长期采样，监控目标模型得分差、以及标志性短语出现率；6–8 份样本就能九成以上检出变化点，而单看新颖度只有约三成。多个渠道同一时间一起变，先怀疑上游模型更新，而不是自己的 prompt 坏了。
 - **可执行的最小协议**：10 道题 / 每题 4 份建库 → 冻结题库与原始回答 → 每次检测只发 1 个请求（十题同框）→ 三态结论 → 每月重采一次基线；对外只报“一致/不一致/判不准”，不报内部概率当事实。
 - **提升层**：模型（小版本识别）/ 工作流（探针建库→检测→三态归因）/ 可复用 Skill（模型指纹协议）。触发词：模型指纹、主动探针、十道题、四份样本、[[1]]、按词平均对数似然、词对频率、softmax、两两对决、判不准、新颖度 0.10、静默小版本、变化点、6–8 份。
+
+## r1213B-1 · 审计缺口的五个证据面（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213B 实拉；逐串命中 `audit gap` / `custom executions data` / `workflow.execute span` / `node.execute` / `audit events` / `version history`）
+
+- **审计缺口**：工作流现场已变（prompt 改过、订单记录变了、没记哪次运行做的决定），所以今天的工作流解释不了上个月的决定；不可重建的决定只能靠记忆辩护。
+- **saved execution**：节点输入/输出 + 模型日志；成功也可能出现“回复不被 lookup 数据支持”，必须对照原始输入判断。
+- **custom execution data**：`$execution.customData.set("caseId","ORD-1001")`、`set("decision","refund_approved")`，`getAll()` 读回；键 ≤50 字符、值 ≤255、每次执行 ≤10 条；写前用 IF 校验，超限走 Stop and Error；列表可按 Highlighted data 的 key/value 精确过滤（Pro/Enterprise，Starter 无）。
+- **OpenTelemetry**：`workflow.execute` 记 workflow version / execution ID / mode / status；`node.execute` 记节点名/类型/item 数；失败含异常与栈；trace 存在采集端，按 execution ID 或 trace ID 跨工作流搜，execution 被 prune 后仍保留；item 数不可靠（空数组、AI 子节点成功报 0），payload 回 execution 看。
+- **audit events**：工作流创建/更新/发布/下线、登录成功/失败、凭据变更；AI 节点工具调用/模型响应/模型错误。
+- **version history**：保存或恢复生成版本；设置变更不生成；Starter 24h / Pro 5d / Enterprise 全量；命名版本不自动清理；不覆盖 settings / credentials / variables / data tables / sub-workflows。
+- **用途分流**：execution 查 payload；trace 查耗时/失败/跨服务链路；audit events 查人的动作；version history 查当时代码版本。
+- **提升层**：工具 / 工作流 / 可复用 Skill。

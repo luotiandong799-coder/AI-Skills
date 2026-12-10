@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.302.0
+version: 1.303.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -116,3 +116,13 @@ modules: SI
 - **进程树别只 `child.kill()`**：`sleep 100 &` 会成孤儿被 init/launchd 收养。POSIX 用 `detached:true` 单独成组 → `process.kill(-pid,'SIGTERM')` → 500ms → `SIGKILL`，捕 `ESRCH`；Windows 用 Job Object 或 `taskkill /T /F`。
 - **判据**：六项缺一即不是沙箱；“失败自动降级裸跑”直接判不安全。
 - **提升层**：工具（进程组/Job Object/代理注入）/ 工作流（六项验收）/ 可复用 Skill（执行器安全清单）。触发词：实时边界、六项边界、read-only、workspace-write、SANDBOX_UNAVAILABLE、fail-closed、孤儿进程、负 PID、Job Object、taskkill /T、密钥隔离。
+
+## r1213B-3 · 记忆写入前先过 45 模式防线：命中可脱敏或整条阻断，策略按 bank 开关（来源：GitHub `hindsightai/hindsight` README 26,042B / SHA `2f7a33856ca20af2883c34090ba591b0c9169352`，2026-12-10 r1213B 实拉；逐串命中 `Memory Defense` / `scans every retain for secrets and PII against 45 patterns` / `either redacts the match` / `blocks the item before it reaches storage`）
+
+- **防线位置在“进存储之前”**：每次 `retain` 都按 45 个模式扫 secrets/PII，命中后二选一——把值替换成带类型标签的 `[REDACTED:github_token]`，或整条阻断、根本不写入。**入库后再扫已经晚了**：备份、副本、索引、导出都已经带走了原文。
+- **脱敏要保留“被删的是什么类型”**：只留 `[REDACTED:github_token]` 这种标签，既不让值进入记忆，又让审计知道这里原本是 GitHub token；直接抹成空白会丢掉判断线索。
+- **阻断与脱敏按风险分工**：秘密类（token/密码/私钥）应整条阻断或严格 fail-closed；低风险 PII 可在保留可用性的前提下脱敏。判据是“这段内容进记忆后还有没有正当用途”，不是“能不能匹配到模式”。
+- **策略按 bank 开关，不搞全局默认**：Memory Defense 是 per-bank opt-in；不同用户/项目/agent 的敏感度不同，共享库与个人库不能用同一档。开户/建库时要显式记录该 bank 的防线状态，否则“没开”会被误读成“扫过且干净”。
+- **写入闸要覆盖所有路径**：世界事实与经验两条通路、批量导入、LLM wrapper 自动 retain、MCP retain 工具都必须过同一闸；只拦手动 API 等于留侧门。
+- → 判据：**“存进去以后再脱敏”不是防御，是事后清理**；审计记忆库先问“retain 前有没有闸、闸后有没有留下类型标签、哪些 bank 没开”。
+- **提升层**：工具（写入闸与标签）/ 工作流（retain 前扫描→脱敏或阻断）/ 可复用 Skill（记忆库安全策略单）。触发词：Memory Defense、45 patterns、secrets and PII、REDACTED:github_token、blocks before storage、per-bank policy、retain 前扫描、fail-closed。

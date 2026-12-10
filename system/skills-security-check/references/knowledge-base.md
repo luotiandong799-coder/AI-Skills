@@ -3354,3 +3354,13 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **进程树是最容易漏的那条缝**：只写“超时后 `child.kill()`”会只杀掉外层 `sh`；命令里的 `sleep 100 &` 会变成**孤儿进程**被 init/launchd 收养，继续吃 CPU。POSIX 的正确最小动作是：`detached: true` 让子进程单独成组 → 用 `process.kill(-pid, 'SIGTERM')` 按组发信号 → 给 500ms 宽限 → 再 `SIGKILL`；捕获 `ESRCH` 处理已退出竞争。Windows 上 `detached` 不生效，要用 **Job Object** 或 `taskkill /PID <pid> /T /F` 杀整棵树，杀完按父进程链核对没有残留。
 - **审计判据**：拿到一个“给 AI 用的命令执行器”，先让它逐条回答六项边界；任何一项答“没有/以后加”就不是沙箱。再问失败方向：**沙箱不可用是拒绝还是裸跑**；答“自动降级”直接判不安全。
 - **提升层**：工具（进程组/Job Object/代理注入）/ 工作流（六项边界验收）/ 可复用 Skill（Agent 命令执行器安全清单）。触发词：实时边界、六项边界、read-only、workspace-write、SANDBOX_UNAVAILABLE、fail-closed、孤儿进程、进程组、负 PID、Job Object、taskkill /T、密钥隔离、网络白名单代理。
+
+## r1213B-3 · 记忆写入前的 45 模式防线（来源：GitHub `hindsightai/hindsight` README 26,042B / SHA `2f7a33856ca20af2883c34090ba591b0c9169352`，2026-12-10 r1213B 实拉；逐串命中 `Memory Defense` / `scans every retain for secrets and PII against 45 patterns` / `either redacts the match` / `blocks the item before it reaches storage`）
+
+- **Memory Defense**：per-bank、opt-in；每次 retain 扫 secrets/PII 的 45 个模式；命中可脱敏（`[REDACTED:github_token]`）或整条阻断，均在进存储前完成。
+- **为什么必须在写入前**：入库后原文会进备份、副本、索引、导出；检索/输出时再过滤已经来不及。
+- **脱敏保留类型标签**：让审计知道被删的是哪类秘密，不保留值。
+- **阻断 vs 脱敏**：秘密类 fail-closed；低风险 PII 可脱敏保可用性；判据是“进记忆后还有没有正当用途”。
+- **按 bank 开关**：不同库敏感度不同，不能全局默认；建库要记录防线状态，“没开”不等于“干净”。
+- **覆盖所有写入路径**：世界事实/经验两条通路、批量导入、LLM wrapper 自动 retain、MCP retain 都要过同一闸。
+- **提升层**：工具 / 工作流 / 可复用 Skill。

@@ -27020,3 +27020,12 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★共享化不是“复制给所有人”，而是加一层契约**：Skill 是“指令+资料+脚本”的包；共享能力要提供稳定接口与调用边界（API/MCP/插件/Workflow Tool），让不同 Agent 不必各自复制一套脚本。→ 判据：**跨 Agent 复用的成本主要在接口与故障语义，不在文件拷贝**；只复制 Skill 文件而不定义接口，下一次仍会漂移。
 - **与既有条目的边界**：仓库已有“工具集可只属于本次请求”（r? 25987）、“agent 定义一次多处用”；本条新增的是**从临时 CLI 到 Skill 到共享能力的升级判据与各层维护边界**，重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（能力固化时机）/ 工具（沙箱临时 CLI 与共享接口）/ 可复用 Skill（Skill 包结构：指令+资料+脚本）。触发词：permanent setup、CLI tools in the sandbox、same CLI setup again and again、turn it into a Skill、shared Dify capability、API/MCP/plugin/Workflow Tool、capability ladder。
+
+## r1213B-2 · 三问决定提示词/工作流/Agent（来源：n8n《Easy today, costly tomorrow》2026-12-07，42,318B，2026-12-10 r1213B 实拉；逐串命中 `Does it repeat?` / `Do you know the steps in advance?` / `Does it need to be reliable?` / `It reasons through every step, every time` / `a log only covers the run that already happened`）
+
+- **三问**：是否重复？步骤是否事先已知？是否需要可靠？
+- **路由**：一次性 → prompt；重复 + 步骤已知 + 可靠 → code/visual workflow，AI 只在判断步骤；重复但步骤无法预先映射 → agent，且每个动作仍做成 workflow/code。
+- **为什么**：Agent 每次从零推理，遇阻会继续试；原文案例为拿不到的信息花半小时、$20 token 找绕路，而不是报“没有连 X”。日志只覆盖过去一次运行，prompt 改动不保证下次；5–10% 上下文错误难复现。
+- **工具不等于工作**：工具定义单次调用 I/O，但用哪些、什么顺序、失败/空结果怎么办仍由 Agent 每次决定。
+- **判据**：三条同时成立仍让 Agent 自由编排 = 重复付推理费与维护费；“Day 2 维护”要在建之前算。
+- **提升层**：工作流 / 模型 / 可复用 Skill。
