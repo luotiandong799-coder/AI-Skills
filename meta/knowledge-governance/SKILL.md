@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.87.0
+version: 1.88.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -249,3 +249,12 @@ modules: MI,KI
 （r319 起的连续学习轮章节共 5 章已下沉 references/knowledge-base.md §≤200迁移，正文留此指针）
 
 > 学习轮/来源条目共 140 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1214A-1 · Agent/技能上线前先建“生命周期记录”：八字段可交接，退役要写清谁接手、收回什么权限（来源：Dify《AI agent lifecycle management best practices》2026-12-10 r1214A 实拉；逐串命中 `purpose, owner, current version, connected data and tools, permitted actions, test results, and recent review decisions` / `Tell users what will handle their requests, disable the agent, remove access it no longer needs, and retain required records` / `An agent that no longer has a clear purpose or owner should not remain in use simply because it still runs`）
+
+- **每个上线对象至少有一份八字段记录**：purpose / owner / current version / connected data and tools / permitted actions / test results / recent review decisions。判据：**换一个人接手，能否只看这份记录就知道它为什么存在、凭什么权限在跑、上次凭什么被放行**；答不出就是没有记录。
+- **owner 必须在发布前指定**，不是上线后再补：能回答“它是干什么的、结果由谁复核、什么时候该改或停”。没有明确 purpose 与 owner 的对象，不应因为“还在跑”而继续留着。
+- **退役是五件事，不是关开关**：告知用户后续由谁处理 → 停用对象 → 收回不再需要的访问权 → 保留必要记录 → 记录退役状态。判据：**只停进程不收权限，等于留了一把还能开的钥匙**。
+- **规划期先问“更简单的规则能不能可靠完成”**；能，就别上 Agent。监督强度按影响分级：只起草建议的，和会改记录/触发付款的，不走同一套测试与审批。
+- → 判据：**这份记录能不能让下一个人在不问你本人的情况下做“保留/改进/缩权/退役”四选一**。
+- **提升层**：治理（生命周期记录与退役清单）/ 工作流（发布前 owner 门、按影响分级）/ 可复用 Skill（技能库登记卡）。

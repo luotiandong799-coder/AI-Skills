@@ -27029,3 +27029,14 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **工具不等于工作**：工具定义单次调用 I/O，但用哪些、什么顺序、失败/空结果怎么办仍由 Agent 每次决定。
 - **判据**：三条同时成立仍让 Agent 自由编排 = 重复付推理费与维护费；“Day 2 维护”要在建之前算。
 - **提升层**：工作流 / 模型 / 可复用 Skill。
+
+## r1214A-2 · 检查点必须存“已校验的结果”：未校验状态会把旧错误固化成进度（来源：n8n《How fault tolerance supports reliable AI workflows》2026-11-27，2026-12-10 r1214A 实拉；逐串命中 `checkpoints can preserve earlier mistakes unless the saved state is validated` / `record enough state to identify completed work and the next safe step` / `The checkpoint needs to survive the failure it’s meant to protect against.`）
+
+- **核心反例**：检查点保存了未校验的模型输出/未确认的写入，恢复时系统把它当作“这一步已经完成”，后续步骤继续在错误结果上推进；错误没有当场报出，反而被恢复机制固化，定位成本高于从头重跑。
+- **落点三要件**：① 结构校验（schema/必填字段/类型）；② 业务校验（ID 存在、金额在允许范围、目标记录状态符合预期）；③ 副作用确认（动作 ID、返回码、必要时回查目标系统）。三者都过，才允许把这一步写为 completed。
+- **未知结果单列状态**：超时、连接中断、只收到半截响应 → `unknown/pending-reconcile`，恢复第一步是去目标系统核对，再决定重发、跳过或补偿；不能默认成功，也不能默认失败就重跑。
+- **检查点存两样，不只存步骤号**：已完成动作的**确认结果**（动作 ID/幂等键/回查结果）+ 下一个安全起点。只存“跑到第 5 步”无法证明第 5 步的副作用真的发生了。
+- **检查点要能活过它防的故障**：放在进程内存、或与被保护数据同盘同宿主，宿主一挂就一起消失；恢复边界必须能被新进程读取，必要时落到独立持久层。
+- **恢复后第一动作是核对，不是继续**：判据——从检查点恢复后，是否先验证“上一次动作在世界里的实际结果”，再推进下一步；不是就还没校验。
+- **与 r391C 等错误分类条的分工**：那些管错误类型与响应策略；本条管**什么状态有资格写进检查点、恢复时先信什么**。
+- **提升层**：工作流（校验后落点、未知态核对）/ 工具（动作 ID 与幂等键、回查接口）/ 可复用 Skill（断点恢复检查单）。触发词：validated checkpoint、preserve earlier mistakes、unknown outcome、reconcile before resume、action ID、next safe step、survive the failure。

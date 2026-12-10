@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.501.0
+version: 1.502.0
 agent_created: true
 module: EI
 modules: EI
@@ -505,3 +505,12 @@ modules: EI
 - **英文不是好的“编程语言”**：多步骤 + 分支 + 异常的长提示词仍留大量解释空间；这类工作应把路径与规则写进工作流，把判断留给模型。
 - → 判据：**“重复 + 步骤已知 + 要可靠”三条同时成立时还让 Agent 自由编排，就是在为每次运行重复付推理费与维护费。**
 - **提升层**：工作流（任务形态选型）/ 模型（减少无谓推理）/ 可复用 Skill（三问路由卡）。触发词：Does it repeat、steps in advance、need reliability、one-off prompt、visual workflow、agent only for judgment、reasons every step、log only covers past run、Day 2 problem。
+
+## r1214A-2 · 检查点只存“已校验的结果”，否则恢复会把旧错误当进度继续推进（来源：n8n《How fault tolerance supports reliable AI workflows》2026-11-27，2026-12-10 r1214A 实拉；逐串命中 `checkpoints can preserve earlier mistakes unless the saved state is validated` / `record enough state to identify completed work and the next safe step` / `The checkpoint needs to survive the failure it’s meant to protect against.`）
+
+- **检查点不是“存了就算数”**：保存的状态必须已经通过结构校验与业务校验；未校验的输出一旦写进检查点，恢复时会被当成“已完成”，后续步骤继续在错误基础上推进，比从头重跑更难发现。
+- **检查点至少记录两样**：① 哪些工作已完成且**有确认结果**（动作 ID、返回码、目标系统回查结果）；② 下一个安全起点。只记“跑到第几步”不够，步骤号不能证明副作用真的发生了。
+- **未知结果不得标完成**：超时、连接中断、只拿到半截响应时，状态写“未知/待核对”，恢复先去目标系统查，再决定重发还是跳过；不能默认成功，也不能默认失败重跑。
+- **检查点要能活过它所防的故障**：存在同一个进程内存里、或和待保护数据在同一块盘上，宿主一挂就一起没了，等于没有检查点。恢复边界还要能跨进程重启读取。
+- → 判据：**从检查点恢复后，第一步是不是“核对上一次的副作用”而不是“直接做下一步”**；不是就还没校验。
+- **提升层**：工作流（校验后落点、未知态核对）/ 工具（动作 ID 与回查）/ 可复用 Skill（断点恢复检查单）。

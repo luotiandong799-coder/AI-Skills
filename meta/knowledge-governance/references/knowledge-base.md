@@ -1357,3 +1357,14 @@
 - **★蒸馏要“炼结构”，不是抄段落**：产出应是框架、定义、决策规则、反模式这类可复用结构，`never reproduces passages of the source text`。→ 判据：**能用自己的话重建判断规则，才算学进去**；成段复刻只是把原书换了个存放位置。
 - **★同主题再学要折入旧技能，不建第二条**：`Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate`。→ 判据：**先按主题查现有技能，再决定新建还是扩充**；每次新资料都另起一页，最后必然出现一堆近重复。
 - **与“写入五问”分工**：五问管“写不写、写哪一层”；本条管**长资料来源怎么组织成技能包**——瘦索引 + 分章参考 + 折入去重。→ **提升层**：工作流（长资料摄取）/ 工具（references 按需加载）/ 可复用 Skill（知识库技能骨架）。
+
+## r1214A-1 · 生命周期记录：八字段、发布前 owner、退役五动作与按影响分级监督（来源：Dify《AI agent lifecycle management best practices》2026-12-10 r1214A 实拉；逐串命中 `purpose, owner, current version, connected data and tools, permitted actions, test results, and recent review decisions` / `Tell users what will handle their requests, disable the agent, remove access it no longer needs, and retain required records` / `An agent that no longer has a clear purpose or owner should not remain in use simply because it still runs`）
+
+- **七阶段**：Plan → Build → Test → Deploy → Operate → Improve → Retire。阶段名不是重点，重点是每个阶段留可复核的证据，而不是只留“已完成”状态。
+- **八字段最小记录**：purpose（解决什么问题）/ owner（谁对结果负责）/ current version（当前版本）/ connected data and tools（接了哪些数据与工具）/ permitted actions（允许做什么动作）/ test results（测过什么、结果如何）/ recent review decisions（最近谁批准了什么）。判据：**接手人只看记录，能否判断“为什么存在、凭什么权限在跑、上次凭什么放行”**。
+- **owner 是发布前置条件**：没有明确 purpose 与 owner 的对象，不应因为“它还在跑”而继续留在生产；无人负责的运行本身就是风险。
+- **退役五动作**：告知用户后续由谁接管 → 停用对象 → 收回不再需要的访问权 → 保留必要记录 → 记录退役状态。只停进程不收权限，等于留了一把还能开的钥匙；只删对象不留记录，下一次会重复造同一个东西。
+- **监督按影响分级**：只产出草稿/建议的，与会改记录、发消息、触发付款的，不走同一套测试、审批与复核频率；影响越大，人工门越多。
+- **Plan 阶段先问“更简单的规则能否可靠完成”**：能用确定性规则/工作流解决的，不引入 Agent 推理；引入后再用上面的记录与退役机制管住。
+- **与 r1121B 等相邻条目的分工**：那些管知识/记忆的挂载与来源；本条管**上线对象的登记、交接、缩权与退役**。
+- **提升层**：治理（登记卡与退役清单）/ 工作流（发布前 owner 门、影响分级）/ 可复用 Skill（技能库生命周期模板）。触发词：lifecycle record、purpose owner current version、permitted actions、retire、remove access、simpler rule、oversight by impact。

@@ -8618,3 +8618,13 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **输出契约**：`file:line` 短格式；发现与修复分离。
 - **判据**：这份评审明年还能复现同一结论吗；摘要与正文冲突以正文为准。
 - **提升层**：可复用 Skill / 工作流 / 工具。
+
+## r1214A-3 · 80/20 构建预算：task 定义占八成、persona 占两成；专才优于通才（来源：DeepLearning.AI《Engineering multi-agent systems: a path from prototype to production》2026-12-10 r1214A 实拉；逐串命中 `80% of your effort should go into defining well-structured tasks, and 20% into defining agent personas` / `Specialist agents outperform generalist agents` / `personas are just the seasoning`）
+
+- **预算分配**：80% 的构建精力放在 task——输入、输出形状、边界条件、失败/空结果处理、验收标准与示例；20% 放在 persona——角色、目标、背景故事。persona 是调味，不是主菜。
+- **task 要能独立验收**：写清 expected output 的形状与一个正例/反例；判据——换一个没参与设计的人，能否只按 task 描述做出可验收的结果。做不到，说明任务定义还没完成。
+- **专才优先**：一个 agent 只承担一类判断，工具与权限围绕这类判断收窄；通才 agent 的提示词会不断膨胀，且每次在多个目标间摇摆。需要多类判断时拆成多个专才，而不是写一个更大的通才。
+- **顺序反过来会返工**：先写一大段 persona，再倒推“它能干什么”，通常得到职责模糊、工具越权、验收不了的 agent；正确顺序是先手动跑 3–5 次任务形成验收样例，再补 persona 与编排。
+- **persona 超预算是一个信号**：当角色设定写到停不下来，往往是在用“人设”掩盖任务边界不清；先把 task 的输入/输出/失败分支补齐，再回来写角色。
+- **与 r1213B-2 三问的分工**：三问决定“要不要 Agent”；本条决定“Agent 内部的精力怎么分配、要不要拆专才”。
+- **提升层**：模型（任务上下文质量）/ 可复用 Skill（task 合同模板）/ 工作流（专才拆分与验收）。触发词：80/20、well-structured tasks、agent personas、specialist agents、persona is seasoning、expected output、task contract。

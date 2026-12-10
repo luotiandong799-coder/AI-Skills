@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.472.0
+version: 1.473.0
 module: KI
 modules: KI
 ---
@@ -119,3 +119,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **输出契约要固定**：以 `file:line` 的短格式报发现，让人能直接扫到位置；发现与修复分开，评审技能只负责“指出来”，不要一边审一边改。
 - → 判据：**这份评审明年还能复现同一结论吗**；不能就说明规则是活的、不可审计。摘要与正文冲突时，以正文为准并修摘要。
 - **提升层**：可复用 Skill（规则包作为版本化依赖）/ 工作流（审 diff→重跑基线）/ 工具（离线 bundle 与 pin）。触发词：bundled guidelines、Do not fetch rules from the network、pinned to a specific upstream commit、rule pack、terse file:line、summary contradicts SKILL。
+
+## r1214A-3 · 80/20 分配：八成精力写清 task，两成再写 persona；专才 agent 胜过通才 agent（来源：DeepLearning.AI《Engineering multi-agent systems: a path from prototype to production》2026-12-10 r1214A 实拉；逐串命中 `80% of your effort should go into defining well-structured tasks, and 20% into defining agent personas` / `Specialist agents outperform generalist agents` / `personas are just the seasoning`）
+
+- **先写任务，再写角色**：80% 的构建精力放在 task 的输入、输出、边界条件、失败处理与验收标准；20% 放在 persona 的角色、目标、背景故事。**persona 只是调味，不是主菜**；persona 写到超过两成，通常说明任务本身还没定义清楚。
+- **任务描述要具体到“交付什么”**：expected output 写形状与示例，而不是“帮我分析一下”。判据：**换一个没参与设计的人，能否按这段 task 独立做出可验收的结果**。
+- **优先拆专才，不造通才**：一个 agent 只负责一类判断，工具与权限围着这类判断收窄；通才 agent 的提示词会不断膨胀，且每次都在多个目标之间摇摆。
+- **落地顺序**：先手动跑通 3–5 次任务形成验收样例，再写 persona/编排；不要先给角色写一大段人设，再倒推它能干什么。
+- → 判据：**去掉 persona 这段，task 还能不能被独立执行并验收**；不能，说明精力分配反了。
+- **提升层**：模型（任务上下文质量）/ 可复用 Skill（task 合同模板）/ 工作流（专才拆分与验收）。
