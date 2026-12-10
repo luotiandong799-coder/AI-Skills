@@ -2072,3 +2072,11 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★PR 正文一个主数字**：先 verdict（faster/slower/no measurable difference/inconclusive），再单位/跑次/范围/limiter；跑次与证据放链接 notes/artifact。
 - **与 r1101B 分工**：r1101B 管主张、物理上界、5 轮交替、工作真发生；本条补生产配置对齐、端到端占比、limiter 缺失即 inconclusive、单主数字，重叠约 45%，独有增量 >55%。
 - **提升层**：工作流 / 可复用 Skill。触发词：was it tuned、production parity、compared configurations、untuned side、end-to-end share、1% helper、inconclusive、one primary number。
+
+## r1218C-3 · 测一个数之前先写“哪个结果会改变决定”，测完把运行次数/波动/上限一起带走（来源：GitHub `backnotprop/pstack`·`skills/principle-explain-the-number/SKILL.md`（SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`），2026-12-10 r1218C 本轮实拉；逐串命中 `Write the decision before you run` / `Name the result that would change it, and the noise floor` / `Stop when the run-to-run spread is larger than the effect` / `Ask "why not double?"` / `Name the resource or code path that bounds the result, from a profile or counters taken during a run` / `List what else the number could be measuring` / `Keep the run count, the spread, and the limiter with the number`）
+
+- **★跑之前先写下“哪个结果会改变决定”和噪声底**：没有预设判定线的测量，跑完只会围着数字找解释；当运行间波动大于待测效应时直接停，不要继续加样本硬凑显著。→ 判据：**先有决定，才有测量**；否则测的是“能不能讲出一个故事”。
+- **★问一句“为什么没有翻倍”**：结果受哪个资源或代码路径限制，必须来自运行期 profile/计数器，不能靠读代码猜。→ 判据：**说不出上限的数，不能用来比较优劣**；上限也解释了“继续优化还值不值”。
+- **★列出这个数还可能在测什么，并逐条用证据排除**：报错、被跳过/被缓存的工作、根本没跑到的代码、只调了一侧、噪声、小到可忽略的片段。→ 判据：**“变快了”可能只是“少干了”**；不排除替代解释，速度提升就是误归因。
+- **★数字必须和运行次数、波动范围、limiter 一起保存**：单个均值不可复核，也不能判断下次变化是否超出噪声。→ 判据：**只留一个数等于把测量变成传闻**；三件套齐了，别人才能重跑与质疑。
+- **与 `wb-agent-evaluation` 既有条目的分工**：既有条目已管 limiter 必须来自运行期、噪声底、三态结论；本条补**跑前预注册判定线与效应量、`why not double` 的上限追问、替代解释清单、数字三件套**，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（测量前置与归因）/ 可复用 Skill（数字说明模板）。触发词：explain the number、write the decision first、noise floor、why not double、limiter、what else it could be measuring、run count and spread。

@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.211.0
+version: 1.212.0
 module: VI
 modules: VI
 ---
@@ -205,3 +205,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★覆盖矩阵要显式列边界，别只写 happy path**：API 至少覆盖合法请求、缺必填、类型错、鉴权无效、边界值；端到端至少覆盖表单校验、导航、错误提示、流程中断、多步事务。→ 判据：**每条主流程配至少一条失败/边界路径**；只测成功路径的套件会在真实输入下集体失灵。
 - **与既有评估条目的分工**：已有条目管 schema 有效性与语义质量分离、技术完成≠任务成功；本条补**测试用例生成五段流水线、schema/需求两段校验、四字段用例结构、变更驱动回归优先级、API 与 E2E 覆盖矩阵**，重叠约 45%，独有增量 >55%。
 - **提升层**：工作流（生成→双校验→转脚本→跑回归）/ 可复用 Skill（测试用例生成检查单与覆盖矩阵）/ 工具（PyTest/Jest/Playwright 执行）。触发词：test case generation、test_name precondition steps expected_result、JSON schema validation、requirements-based validation、ambiguous acceptance criteria、executable scripts、changed components、regression prioritization、boundary values、multi-step transactions。
+## r1218C-3 · 测一个数之前先写“哪个结果会改变决定”，测完把运行次数/波动/上限一起带走（来源：GitHub `backnotprop/pstack`·`skills/principle-explain-the-number/SKILL.md`（SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`），2026-12-10 r1218C 本轮实拉；逐串命中 `Write the decision before you run` / `Name the result that would change it, and the noise floor` / `Stop when the run-to-run spread is larger than the effect` / `Ask "why not double?"` / `Name the resource or code path that bounds the result, from a profile or counters taken during a run` / `List what else the number could be measuring` / `Keep the run count, the spread, and the limiter with the number`）
+
+- **★跑之前先写下“哪个结果会改变决定”和噪声底**：没有预设判定线的测量，跑完只会围着数字找解释；当运行间波动大于待测效应时直接停，不要继续加样本硬凑显著。→ 判据：**先有决定，才有测量**；否则测的是“能不能讲出一个故事”。
+- **★问一句“为什么没有翻倍”**：结果受哪个资源或代码路径限制，必须来自运行期 profile/计数器，不能靠读代码猜。→ 判据：**说不出上限的数，不能用来比较优劣**；上限也解释了“继续优化还值不值”。
+- **★列出这个数还可能在测什么，并逐条用证据排除**：报错、被跳过/被缓存的工作、根本没跑到的代码、只调了一侧、噪声、小到可忽略的片段。→ 判据：**“变快了”可能只是“少干了”**；不排除替代解释，速度提升就是误归因。
+- **★数字必须和运行次数、波动范围、limiter 一起保存**：单个均值不可复核，也不能判断下次变化是否超出噪声。→ 判据：**只留一个数等于把测量变成传闻**；三件套齐了，别人才能重跑与质疑。
+- **与 `wb-agent-evaluation` 既有条目的分工**：既有条目已管 limiter 必须来自运行期、噪声底、三态结论；本条补**跑前预注册判定线与效应量、`why not double` 的上限追问、替代解释清单、数字三件套**，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（测量前置与归因）/ 可复用 Skill（数字说明模板）。触发词：explain the number、write the decision first、noise floor、why not double、limiter、what else it could be measuring、run count and spread。
