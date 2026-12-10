@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.300.0
+version: 1.301.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -101,3 +101,10 @@ modules: SI
 - **为什么这是审计项而不是风格项**：凭据出现在日志/示例里会随截图、issue、聊天记录二次扩散；`0600` 缺失让同机其他账户直接读走。两者都是可验证的检查点，不靠“作者说会注意”。
 - → 判据：**先看它敢不敢写 `never`，再看代码有没有违背**；没有权限表的插件，风险不是“未知”，而是“未审”。
 - **提升层**：工具（权限表模板与审计清单）/ 可复用 Skill（第三方插件安全审查）。触发词：权限表四列、never 承诺、written promises beat silence、凭据只走 config、redact、0600、未声明不等于无权限。
+
+## r1211C-3 · agent 自己的确认信号不能当人的审批（来源：OpenClaw `releases/2026.12.5`，2026-12-10 r1211C 实拉；逐串命中 `WhatsApp approval requests being settled when OpenClaw’s own reaction is mistaken for a person’s decision` / `Authorized people can still decide requests from their phones` / `Ordinary messages received with the reaction can still be delivered`）
+
+- **审批事实必须由“谁做的”决定，不由“出现了同意符号”决定**：agent 自己加的确认 emoji 被当成人类决议，会让审批自闭环。审批 resolver 要同时校验 actor 身份（人类/授权人）与决议类型（reply/reaction），排除 agent 自身产生的信号。
+- **不能误伤同一消息里的普通内容**：带 reaction 的普通消息仍要正常投递；只拒“把该 reaction 当决议”，不拒消息本身。
+- **判据**：**审批通道与被审批方共用时，任何自发信号都要打来源标签**；没有 actor 身份的“同意”一律不算同意。
+- **提升层**：工具（审批 resolver）/ 可复用 Skill（审批信号来源检查）。
