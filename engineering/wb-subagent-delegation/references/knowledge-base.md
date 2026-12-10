@@ -1937,3 +1937,12 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★主控逐条复跑验证，只留“输出显示失败且失败破坏意图”的**：风格、命名、结构、未来风险一律丢；同一根因合并；不采用 arena 的“选一个赢家”阶段——对抗者找到的是不同失败，verdict 保留全部已证 finding。→ 判据：**听起来对但没复跑过的 finding 不算 finding**；合并根因是为了不把同一 bug 报十遍。
 - **★输出三块，且不顺手修**：`Intent`（复述）→ `Findings`（命令、实际输出、如何破坏意图、哪些对抗者命中）→ `Dropped`（每个对抗者丢了几条、为什么）。→ 判据：**评审与修复分离**，才能先看清真实失败面，不被“边修边改目标”带跑。
 - **与既有评审条目的分工**：`wb-code-review` 管门槛、阻断项与结构优先级，r1221A-2 管爆炸半径；本条补**多路对抗生成、run-proof 准入、逐条复跑与根因合并、只报不修**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（对抗评审协议）/ 可复用 Skill（对抗者 brief 与 finding 格式）。触发词：interrogate、adversarial review、break this change、run proves it、repro、verified finding、dropped、do not apply fixes。
+
+## r1221B-2 · 扇出前先声明形状与选择规则，worker 结果缺 SHA/方法就丢弃重派（来源：GitHub `backnotprop/pstack`·`skills/swarm/SKILL.md`（SHA `cf6d20c87258bc7753076d86f26a22c5734aae93`），2026-12-10 r1221B 本轮实拉；逐串命中 `State the done predicate and the artifact or report` / `Partition into slices, race N workers on identical briefs, or mix both` / `declare first pass, rank all, or best-of before spawning` / `each brief names the exact SHAs` / `A measurement brief also names the method` / `PASS, ISSUES, or BLOCKED with evidence` / `A gap does not count as a pass`）
+
+- **★开跑前先写完成谓词与要交的单一报告/工件**：扇出不是“多派几个”，而是先定“什么算完成、最后必须返回什么”。→ 判据：**完成谓词不写，worker 各自定义成功，汇总时无法判定**。
+- **★先选形状，再选规则，且规则必须在 spawn 前声明**：形状只有三种——按切片分区、同一 brief 多 worker 竞速、两者混合；竞速/混合必须先说清 `first pass`（第一个通过即收）、`rank all`（全排序取优）、`best-of`（取最好）。→ 判据：**跑完再选“取哪个结果”，就是事后挑赢家**；规则前置，结果才可比较。
+- **★每个 worker 有自己的可写输出；验证/测量 brief 必须带精确 SHA 与方法**：写文件就各给独立路径/工作树；验提交必须点名确切 SHA；测性能必须点名样本数、一个样本是什么、运行顺序；worker 在结果里同时记录 SHA 与方法。→ 判据：**没有 SHA 的“我验过了”无法复跑，没有方法的“快了”无法比较**。
+- **★报告只收 PASS / ISSUES / BLOCKED + 证据，能证明缺陷就列全**：不允许“看起来可以”；一个 worker 能证明多个缺陷时，必须把所有能证的都列出，不能只报第一个。→ 判据：**只报第一个会把后面的真问题留在盲区**。
+- **★汇总时先丢不合格结果，再重派一次；第二次仍缺就是 gap，gap 不算 pass**：结果没记录 brief 要求的 SHA 与方法，直接丢弃并重派同一 worker 一次；仍缺则记为缺口。覆盖型必须每个切片都有结果；竞速型严格按事先规则选；不粘贴 worker 原始长文，只出一张结果表 + 每条问题一行 + 缺口/掉线 + 使用的竞速规则。→ 判据：**把缺口当通过，是扇出最常见的假绿**；掉一个 worker 可以 N-1 继续，但必须显式记录。
+- **与既有 OpenClaw swarm 条目的分工**：已有条目管“程序即编排、collector、并发/总量上限、per-agent 开关”；本条补**完成谓词、三种形状与竞速规则前置、每 worker 输出隔离、SHA/方法证据契约、缺证据重派一次与 gap≠pass**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（扇出协议）/ 可复用 Skill（swarm brief 与汇总表）。触发词：swarm、done predicate、partition/race/mixed、first pass、rank all、best-of、exact SHAs、measurement method、PASS ISSUES BLOCKED、gap is not a pass。

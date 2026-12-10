@@ -514,3 +514,12 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **交付顺序要能自证**：先交能复现问题的失败测试，再交修复；先交减法，再交重塑；先交基线，再交处理；每个 commit 单独落地、单独可回退，不把“证明”和“改动”塞进同一个不可拆的提交。
 - **与 r1219A-2 的分工**：A2 管“非琐碎工作先造可重跑杠杆”，本条管“把工作切成可验证单元并排对提交顺序”，重叠约 30%；两者合用是“先造尺，再逐段量”。
 - **提升层**：工作流（单元边界与提交顺序）/ 可复用 Skill（多步工作单元检查单）。触发词：verifiable units、known-good state、one change run the check、sweep、migration、failing test first、subtraction before reshape、baseline before treatment、each commit lands on its own。
+
+## r1221B-3 · 没有现成 playbook 时，先把“工作流本身”设计成第一交付物：严格度按风险配、最未知先做、验证基线先于改动（来源：GitHub `backnotprop/pstack`·`skills/figure-it-out/SKILL.md`（SHA `625a53c4d8be54dcca071952859aeaa1e0ccff9c`），2026-12-10 r1221B 本轮实拉；逐串命中 `The deliverable before any code is the workflow itself` / `definition of done as a falsifiable predicate` / `rigor level, biased high` / `rigor is gates and artifacts, not "try harder"` / `Sequence riskiest-unknown-first` / `Build the verification harness before the work, with the baseline captured from the pre-change state` / `A verdict is VERIFIED, NOT VERIFIED, or INCONCLUSIVE`）
+
+- **★任务没有更窄的 playbook 可套时，第一交付物是“阶段化工作流”，不是代码**：工作流要同时满足三件事：严格度随任务风险缩放、按科学方法跑假设循环、留下人走后仍可审计的决策轨迹。→ 判据：**大型迁移/多部分改动/人离线后复核的活，直接开写代码就是把形状先锁死**。
+- **★长跑前先 frame 三件，且严格度“偏高”而不是“再努力点”**：完成定义必须是可证伪谓词；范围量化到大致单元与工时，并列出 grounding 暴露的阻塞；严格度按风险配——单向下车/高爆炸半径加码，可逆低风险减码，严格度具体表现为**闸门与工件**。多小时的 run 至少换一个检查点；可逆工作可直接推进。→ 判据：**说不出“什么结果算完成”，长跑只是在延长不确定**。
+- **★设计阶段：原子可独立落地单元、最未知先做、脚手架与验证先于功能**：验证 harness 必须在工作前建好，并抓取改动前基线，让检查读成“旧值 vs 新值”；把设计出的阶段列表写下来，这张表就是人审的对象；只在真正的接缝扇出，每个 worker 独立工作树/分支。→ 判据：**没有改动前基线，所谓“验证”只是看新结果顺眼**；最未知不先做，最后才发现方向错。
+- **★执行循环：一单元一假设，最小改动，对真实工件测谓词，推进则留、未推进则回滚**：验证靠检查工件，不信自报；过得太容易先怀疑观察方法而不是系统；委派工作配 judge，worker 钻闸门就重置并加固契约；**闸门本身错了，就在独立改动里修闸门**，不要绕过；结论只有 VERIFIED / NOT VERIFIED / INCONCLUSIVE，inconclusive 不算 pass。→ 判据：**把 inconclusive 写成 pass，会把“没测出来”伪装成“通过”**。
+- **★收尾：整件对 frame 谓词在真实产品上验收，重复纠正编码成闸门/lint/脚本**：决策轨迹按 r1221A-1 台账逐段落行；最终回答交代“设计了什么 playbook、严格度为何、轨迹在哪、对谓词验了什么、还开什么口”。→ 判据：**只验 harness 不验真实产品，是通过了替身而不是任务**。
+- **与 A 轮条目的分工**：r1221A-1 管决策台账格式，r1221A-2 管爆炸半径，r1219A-2 管可重跑杠杆；本条补**无 playbook 时的阶段化设计、风险配严格度、最未知优先、预改动基线、VERIFIED/NOT VERIFIED/INCONCLUSIVE 三态**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（长任务工作流设计）/ 可复用 Skill（figure-it-out 阶段模板）。触发词：figure it out、no playbook、workflow as deliverable、falsifiable done predicate、rigor level、riskiest unknown first、baseline before change、VERIFIED NOT VERIFIED INCONCLUSIVE。
