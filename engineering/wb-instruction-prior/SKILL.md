@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.4.0
+version: 1.5.0
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -168,3 +168,12 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **"完成"要有可核证据**：`"All tests pass"` 本身几乎不说明问题——要命令、要输出、要失败复现（如 `pnpm tsc --noEmit 1>&2 || exit 2`，把错误经 stderr 回给模型当理由）。
 - 判据：写每条规则先问"漏了会怎样"——**漏了会出事=确定性轨道；漏了只是不称心=偏好轨道**。
 - **提升层**：工作流（规则分层与验收）/ 模型（提示词不越权）。触发词：确定性指令、非确定性指令、指令放哪一层、hook 还是 CLAUDE.md、反复加粗仍漏、偏好挂了 hook、五轴归属、完成证据、All tests pass。
+
+## r1209C · 子目录指令要“走到才加载、每目录只查一次、父目录逐级回溯”；git 外只查当前目录，防止 /tmp 或 $HOME 的指令泄漏进来（来源：Hermes Agent 官方 Context Files 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/context-files`，2026-12-10 r1209C 实拉 239,397B；逐串命中 `Prompt cache preservation` / `Each subdirectory is checked at most once per session` / `walks up parent directories` / `Each file gets its own provenance header` / `identical copies along the chain are deduplicated` / `Outside a git repository, only the working directory itself is checked` / `parents are never consulted` / `can't leak into unrelated sessions` / `same security scan as startup context files`）
+
+- **★启动只装当前目录的指令，子目录的等“真读到那里”再装**：这样 `No system prompt bloat`，且 `Prompt cache preservation`——系统提示跨轮保持稳定。→ 判据：**别在启动时把整棵树扫进来**；按需注入既省 token，又不破坏前缀缓存。
+- **★每个子目录一个会话只查一次，但要向父目录逐级回溯**：`Each subdirectory is checked at most once per session`；读 `backend/src/main.py` 时，即便 `backend/src/` 自己没有指令文件，`walks up parent directories` 也会找到 `backend/AGENTS.md`。→ 判据：**“只查一次”防重复，“向上回溯”防漏层**——两者一起，才既不会反复注入，也不会因为中间目录缺文件就断链。
+- **★加载顺序按“越深越后”，每份带来源头，相同副本去重**：Deeper files appear later，更具体的指导优先；`Each file gets its own provenance header`（如 `## ../../AGENTS.md`），`identical copies along the chain are deduplicated`。→ 判据：**冲突时先看来源路径再判优先级**；没有出处头的“更具体”，很容易变成“不知道哪份在说话”。
+- **★git 仓库外只查当前目录，父目录一律不看**：`Outside a git repository, only the working directory itself is checked`，`parents are never consulted`，所以 `/tmp` 或 `$HOME` 里放的 `AGENTS.md` `can't leak into unrelated sessions`。→ 判据：**没有仓库边界就没有可信的父链**；把家目录当父目录，会把无关项目的规则带进当前会话。
+- **★子目录指令与启动指令过同一道安全扫描**：`same security scan as startup context files`，恶意文件直接拦。→ 判据：**按需加载不是免检通道**；晚进来的文件同样能注入，扫描不能只在启动时做一次。
+- **与 §r1134A 分工**：§r1134A 讲“子目录指令不在启动时加载、首次读写该目录文件才加载”；本条补**每目录只查一次、父目录回溯、来源头与去重、git 外父链禁用、同扫描**五个边界。→ **提升层**：工作流（按需发现与优先级）/ 工具（来源头与去重）/ 可复用 Skill（上下文文件加载检查单）。
