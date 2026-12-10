@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.469.0
+version: 1.470.0
 module: KI
 modules: KI
 ---
@@ -101,3 +101,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★按“旧审核记录”撤销时，不得归档或覆盖后来同名新建的另一份技能**：身份要绑创建实例（路径/ID/创建时间），不能只按名字找回；名字复用是常态，按名定位必然误伤。→ 判据：**“同名”不是“同一个”**——删错一份同名新技能，比不撤销更糟；身份键至少要到实例级。
 - **★自动清理在“最近编辑”与“清理运行中发生的编辑”两处都要复查，不能只信上一次扫描的清单**：编辑已掉出最近变更列表、或在清理执行途中刚发生，都必须重新拦下；清理前的候选清单只是线索，不是删除许可。→ 判据：**破坏性维护要用“执行前再读一次”收口**——扫描与删除之间的时间窗，正是误删用户刚改内容的窗口。
 - **与 §r1201C 清理分级分工**：那条管 stale/archive 的天数与宽限；本条管**撤销与清理的并发安全**——即使到了该归档的时候，也要先确认对象身份与最近编辑。→ **提升层**：工具（版本 CAS）/ 工作流（撤销与清理的二次确认）/ 可复用 Skill（技能库并发写检查单）。
+
+## r1209B · 合并技能要按“整包”搬：references/templates/scripts/assets 与相对链接要么重挂并改路径，要么整包归档，不能只把 SKILL.md 折进别人的 references（来源：Hermes Agent 官方 Curator 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/curator`，2026-12-10 r1209B 实拉 377,483B；逐串命中 `Consolidation treats a skill as a full package` / `references/` / `templates/` / `scripts/` / `assets/` / `relative links to those paths` / `must either keep it standalone, re-home the needed support files and rewrite paths, or archive the entire package unchanged` / `not flatten only SKILL.md into another skill's references/ file` / `absorbed_into`）
+
+- **★技能是整包，不是单个 SKILL.md**：一个技能可能带 `references/`、`templates/`、`scripts/`、`assets/`，正文里还有指向这些路径的相对链接。合并时若只搬正文，脚本找不到模板、引用指向空路径，技能表面还在、实际已坏。→ 判据：**先列包内文件与相对链接，再决定搬不搬**。
+- **★合并只有三条合法出路**：① 保持独立；② 把所需支持文件一起重挂到新位置，并**改写所有路径**；③ 整包原样归档。禁止“只把 SKILL.md 折进另一个技能的 `references/` 文件”。→ 判据：**要么完整迁移，要么完整保留**；半搬是最坏结果，既丢资产又留一个会误导人的空壳。
+- **★删除要带 `absorbed_into` 目标**：合并式归档必须写明被谁吸收（`absorbed_into`），审计时才能从旧技能追到新家；没有吸收目标的删除，等于把内容扔进黑洞。→ 判据：**每次合并都要能回答“原来那页去哪了”**。
+- **与 §r1201C-1 分工**：那条管“什么时候标 stale、什么时候归档、零使用给宽限”；本条管**真要合并时怎么搬资产、怎么改写路径、怎么留吸收指针**。→ **提升层**：工具（整包迁移）/ 工作流（合并三条出路）/ 可复用 Skill（技能合并检查单）。

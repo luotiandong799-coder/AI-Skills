@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.86.0
+version: 1.87.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -142,6 +142,13 @@ modules: MI,KI
 - 和解只在**同一 tag scope** 内发生。每次用唯一 `session-id` 打标签会让每个会话各自成 scope、永远不去重；要跨会话合并用 `observation_scopes: "shared"`，把会话标签留在源事实供召回过滤。
 - → 判据：**“相似度高”是候选条件，不是合并许可**——先看差异维度，再看 scope 是否同一；合并错一条，召回就会把两个不同事实当同一个。
 - **提升层**：工作流（候选→定向比较→合并/分开）/ 可复用 Skill（近重复和解清单）。
+
+## r1209B · 大资料来源做“知识库技能”：瘦 SKILL.md 带核心心智模型 + 索引，按章一文件下沉 references，重学折入旧技能不另起（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`，2026-12-10 r1209B 实拉 692,518B；逐串命中 `expansive knowledge-base skill` / `a lean SKILL.md carrying the source's core mental models plus an index` / `one distilled file per chapter or topic under references/` / `plus a glossary or cheatsheet when the source earns them` / `Reference files cost nothing until a question needs one` / `Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate` / `synthesizes structure` / `never reproduces passages of the source text`）
+
+- **★一本书/一叠论文不压成一个文件，而是做成“知识库技能”**：`SKILL.md` 保持瘦，只放源材料的核心心智模型 + 一份索引；`references/` 下按章或按主题**一章一文件**，必要时再加术语表/速查表。→ 判据：**索引常驻、正文按需**——参考文件在被问到之前不占上下文，查询成本跟答案大小走，不跟原书厚度走。
+- **★蒸馏要“炼结构”，不是抄段落**：产出应是框架、定义、决策规则、反模式这类可复用结构，`never reproduces passages of the source text`。→ 判据：**能用自己的话重建判断规则，才算学进去**；成段复刻只是把原书换了个存放位置。
+- **★同主题再学要折入旧技能，不建第二条**：`Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate`。→ 判据：**先按主题查现有技能，再决定新建还是扩充**；每次新资料都另起一页，最后必然出现一堆近重复。
+- **与“写入五问”分工**：五问管“写不写、写哪一层”；本条管**长资料来源怎么组织成技能包**——瘦索引 + 分章参考 + 折入去重。→ **提升层**：工作流（长资料摄取）/ 工具（references 按需加载）/ 可复用 Skill（知识库技能骨架）。
 
 ## 写入五问（防新增膨胀——写新记忆前自问）
 
