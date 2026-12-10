@@ -7184,3 +7184,22 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **r1210B-3 验收戳与门禁三档**：状态三态 `verified / none / waived(理由)`，必须能查未验项；门禁 `off → observe（记录本会拦什么）→ enforce（真拦）`；强制档允许说明豁免，同会话连续两次拦截后下一次放行。判据：无 none=不可审计；跳 observe=拿生产试假阳性；无出口=必被绕过。
 - **r1210B-4 规则准入与淘汰**：候选规则至少出现两次且可从改动识别，三个 agent 反证，人工批准；用已知事故变更让三个找 bug agent 复跑，≥2 找到才算可检出；不稳定检查不许跳过/加 sleep/重跑到过，根因不明就删除并写原因；规则定期清理。判据：只加不减的规则库会整体失去可信度。
 - **提升层**：工作流（按改动取检查子集/门禁上线/规则生命周期）/ 可复用 Skill（触发器索引清单、验收权限面、规则生命周期单）。
+
+## r1212C-1 · 完整性契约：部分输出=坏输出，先禁截断模式再谈交付（来源：skills.sh `leonxlnx/taste-skill`·`full-output-enforcement` 页面 66,969B（401.1K installs / 127.6K stars），2026-12-10 r1212C 实拉；逐串命中 `Treat every task as production-critical. A partial output is a broken output.` / `Do not optimize for brevity — optimize for completeness` / `// ...` / `// rest of code` / `// TODO` / `for brevity` / `the rest follows the same pattern` / `Outputting a skeleton when the request was for a full implementation`）
+
+- **先定“这次要的是不是完整件”**：用户要整份文件、5 个组件、全套章节时，**部分输出就是坏输出**；普通问答仍走简洁，不能拿“完整性”当灌水借口。判据是**请求形态**，不是模型心情。
+- **硬禁三类截断模式**：
+  1. **代码占位**：`// ...`、`// rest of code`、`// implement here`、`// TODO`、`/* ... */`、`// similar to above`、`// continue pattern`、`// add more as needed`、裸 `...` 代替被省略的代码。
+  2. **话术推迟**：“需要的话我可以继续”“篇幅所限”“其余同理”“就不一一展开了”“留作练习”——这些不是在交付，是在把工作退回给用户。
+  3. **结构偷工**：要完整实现却只给骨架；只给首尾跳过中间；重复逻辑只写一个示例加一句“其余类似”；用“应该怎么做”的描述代替真正写出来。
+- **交付前跑一遍自检三问**：① 有没有残留上述禁用串？② 用户点名的每一项交付物都在不在？③ 代码是能跑的实体还是“说明性代码”？三问有一问答否，就不算完成。
+- **边界**：完整性契约管“被点名的交付物”，不管“把思考过程全倒出来”；解释、取舍、风险仍要简短。**完整的是产物，不是废话**。
+- **提升层**：工作流（交付前完整性自检）/ 工具（禁用串扫描）/ 可复用 Skill（完整件验收单）。触发词：full-output、partial is broken、production-critical、禁用占位、// TODO、for brevity、skeleton、完整件、交付前自检。
+
+## r1212C-2 · 长输出断点续写：在逻辑边界暂停、留续写标记、续写不 recap（来源：同上 `full-output-enforcement` 页面；逐串命中 `pausing at logical breakpoints (end of function, end of file)` / `with a resumption marker` / `continuing without recap on "continue"`）
+
+- **撞 token 上限不是“写到哪算哪”，要提前选断点**：输出前先估算体量；注定超限就按**逻辑边界**分片——函数结束、文件结束、章节结束、表格一行结束——绝不在函数中间、句子中间、JSON 字符串中间硬切。
+- **断点要留可接续的锚**：在切点写一行明确标记（如 `<!-- CONTINUE: part 2/3 -->` 或 `[CONTINUE]`），并写清“下一片从哪个函数/哪一节/哪一行开始”；锚是给下一次执行的接口，不是给人看的注释。
+- **续写不重述**：用户说“继续”时，从标记处直接写，不重复前文摘要、不重新解释背景、不再列一遍目录；重述既费 token 又容易把已交付内容改出差异。
+- **分片要保结构闭合**：每片自身语法/结构可解析（括号闭合、表格表头重复、章节标题完整）；不能交一个“半个 JSON”让用户自己拼。
+- **提升层**：工作流（预估→选断点→分片→续写）/ 工具（续写标记与锚点）/ 可复用 Skill（长输出分片协议）。触发词：token limit、logical breakpoint、resumption marker、continue without recap、函数边界、章节边界、半截 JSON、分片闭合。

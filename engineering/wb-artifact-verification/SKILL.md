@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.540.0
+version: 2.541.0
 agent_created: true
 module: VI
 modules: VI
@@ -138,6 +138,26 @@ modules: VI
 - **标签只改呈现，不改权限与执行**：换一种更顺眼的说法不等于放宽校验；报告里的措辞与工具的真实权限必须分开治理。
 - → 判据：**先说“我有没有回执”，再决定用哪个动词**；`已发送` 必须能追到源会话回执（与 r969B-1 同一条证据链），`已生成` 必须能追到产物路径/哈希，`已发布` 必须能追到发布记录。
 - **提升层**：工作流（状态措辞与回执绑定）/ 可复用 Skill（交付状态词汇表）。
+
+## 完整性契约：部分输出=坏输出，先禁截断模式再谈交付（r1212C-1，全文见 references/knowledge-base.md）
+
+来源：skills.sh `full-output-enforcement`（401.1K installs / 127.6K stars），2026-12-10 r1212C 实拉。
+
+- **按请求形态启用**：用户要整份文件、5 个组件、全套章节时，部分输出就是坏输出；普通问答仍走简洁，不拿“完整性”灌水。
+- **硬禁三类截断**：代码占位（`// ...`、`// TODO`、`// rest of code`、裸 `...`）；话术推迟（“需要的话可以继续”“篇幅所限”“其余同理”）；结构偷工（只给骨架、只给首尾、一个示例加“其余类似”、用描述代替实现）。
+- **交付前自检三问**：禁用串清没清？点名的交付物全不全？代码能跑还是只是说明？三问有一否，不算完成。
+- **边界**：完整的是产物，不是废话；解释与风险仍简短。
+- **提升层**：工作流（交付前完整性自检）/ 工具（禁用串扫描）/ 可复用 Skill（完整件验收单）。触发词：partial is broken、// TODO、for brevity、skeleton、完整件、交付前自检。
+
+## 长输出断点续写：逻辑边界暂停、留续写标记、续写不 recap（r1212C-2，全文见 references/knowledge-base.md）
+
+来源：同上 `full-output-enforcement` 页面。
+
+- **先估体量再选断点**：注定超限就按函数结束、文件结束、章节结束、表格行结束分片，绝不在函数/句子/JSON 字符串中间硬切。
+- **断点留锚**：写 `[CONTINUE]` 或 `<!-- CONTINUE: part 2/3 -->`，并写清下一片从哪个函数/章节/行开始。
+- **续写不重述**：用户说“继续”就从标记处写，不重复摘要、背景、目录。
+- **每片结构闭合**：括号闭合、表格表头重复、章节标题完整；不交半个 JSON 让用户拼。
+- **提升层**：工作流（预估→选断点→分片→续写）/ 工具（续写标记）/ 可复用 Skill（长输出分片协议）。触发词：logical breakpoint、resumption marker、continue without recap、半截 JSON、分片闭合。
 
 ## 触发词与适用场景（全量）
 

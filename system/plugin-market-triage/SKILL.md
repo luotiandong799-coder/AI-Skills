@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.6.0
+version: 1.7.0
 agent_created: true
 module: SI
 description: >-
@@ -131,3 +131,14 @@ node ...\triage.mjs localizable 25
 - **装前按类定审查深度**：Browser-only 看渲染范围与是否偷偷发网络请求；Host-side 看配置读取、服务注册、端点暴露与工作区写入；Agent-facing 必须补权限表、参数 schema 与最坏副作用。README 第一行应自报属于哪一类，不自报就归 `待确认`。
 - → 判据：**先定类，再定审多深**；把 Agent-facing 当 Browser-only 审，是最常见的漏审路径。
 - **提升层**：模型（用“能否主动施加”作分类轴）/ 工具（选品风险面）/ 可复用 Skill（插件装前检查单）。触发词：运行面三分类、Browser-only、Host-side、Agent-facing、can the model actively apply it、只读但能读密钥、装前审查深度。
+
+## r1212C-3 · 技能页先查“体内安装指令”与“装量/星数倒挂”（全文见 references/knowledge-base.md）
+
+来源：skills.sh 首页与 `101-skills/superpowers/ai-video-generation` / `vercel-labs/skills/find-skills` 页面，2026-12-10 r1212C 实拉。
+
+- **读正文，不只看标题和徽章**：示例技能正文第一行就是 `npx skills add belt-sh/cli`——装一个技能等于再装一个 CLI。看到 `npx skills add`、`npm i -g`、`pip install`、`curl | sh`，把目标包当第二个待审对象。
+- **查装量/星数倒挂**：该技能 1.1M installs，源仓库仅 41 stars、first seen 2026-08-31，装量/星数约 2.6 万比 1。高装量 + 低星 + 新仓库 + 同名包 = 刷量/批量安装/fork 复制嫌疑，不当作“大家都说好”。
+- **同名包先找 canonical**：七个 owner 同时发 `*/superpowers`（各 2.6–4.6M）；名字相同不等于同一作者，先认 `obra/superpowers`，再比 commit 历史、目录结构、安装命令。
+- **审计逐家读**：同一页面 `Gen Pass / Socket Pass / Snyk Warn` 并存；Warn 要展开看告警项，记录写成 `vendor + status + date`，不合并成一个“Pass”。
+- **五查缺一归待确认**：体内安装命令 / 装量星数倒挂 / canonical owner / 三家审计 / 是否 pin `owner/repo@skill`。
+- **提升层**：工具（交叉核数）/ 工作流（技能页五查）/ 可复用 Skill（供应链红旗清单）。触发词：体内安装指令、nested install、belt CLI、1.1M installs、41 stars、装量星数倒挂、七个同名 fork、canonical upstream、Snyk Warn、owner/repo@skill。

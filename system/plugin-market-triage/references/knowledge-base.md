@@ -39,3 +39,11 @@
 - **运行面 ≠ 危险能力**：运行面回答“代码在哪跑、模型能不能调”，危险能力回答“它碰什么（shell/网络/凭证/工作区）”。只看危险能力会漏“只读但能读密钥”的 Host-side；只看运行面会把只改 DOM 的插件当零风险。
 - **装前按类定审查深度**：Browser-only 看渲染范围与是否偷偷发网络请求；Host-side 看配置读取、服务注册、端点暴露与工作区写入；Agent-facing 必须补权限表、参数 schema 与最坏副作用。README 第一行应自报类别，不自报归 `待确认`。
 - **提升层**：模型（以“能否主动施加”作分类轴）/ 工具（选品风险面）/ 可复用 Skill（插件装前检查单）。触发词：运行面三分类、Browser-only、Host-side、Agent-facing、can the model actively apply it、只读但能读密钥。
+## r1212C-3 · 技能页先查“体内安装指令”与“装量/星数倒挂”：1.1M 装量、41 星、七个同名 fork 是供应链红旗（来源：skills.sh 首页与 `101-skills/superpowers/ai-video-generation` / `vercel-labs/skills/find-skills` 页面，2026-12-10 r1212C 实拉；逐串命中 `Install the belt CLI skill:npx skills add belt-sh/cli` / `1.1M` / `GitHub Stars 41` / `First Seen Aug 31, 2026` / `Gen Agent Trust HubPass` / `SocketPass` / `SnykWarn`）
+
+- **先读技能正文，不只看标题和徽章**：`101-skills/superpowers/ai-video-generation` 正文第一行就是 `Install the belt CLI skill:npx skills add belt-sh/cli`——装一个技能等于再装一个 CLI/包。**技能可以是“安装器”**，爆炸半径因此多一跳；看到 `npx skills add`、`npm i -g`、`pip install`、`curl | sh` 就把它当第二个待审对象，单独核来源与权限。
+- **装量不是质量，先做倒挂检查**：该技能 1.1M installs，但源仓库只有 **41 stars**、first seen **2026-08-31**；装量/星数约 2.6 万比 1。**高装量 + 低星 + 新仓库 + 同名包**，优先怀疑刷量、批量脚本安装或 fork 复制，而不是“大家都说好”。
+- **同名包按“命名空间”查重**：同一轮榜单里 `101-skills/superpowers`、`magentosh/superpowers`、`qu-skills/superpowers`、`skills-shell/superpowers`、`bankai-skills/superpowers`、`its-a-skill-issue/superpowers`、`beltsh/superpowers` 七个 owner 发同一套 `superpowers`（各自总量 2.6–4.6M）。**名字相同不等于同一作者**；先找 canonical upstream（`obra/superpowers`），再比对 commit 历史、目录结构、安装命令，不能凭包名信任。
+- **审计徽章逐家读，不合并成一个“Pass”**：同一个 top 技能页面同时显示 `Gen Agent Trust Hub Pass`、`Socket Pass`、`Snyk Warn`。三家结论不一致时，**Warn 要展开看告警项**；“总体通过”是错误归纳，记录要写成 `vendor + status + date`。
+- **装前最小检查单**：① 正文有无体内安装命令；② 装量/星数是否倒挂；③ owner 是否为 canonical；④ 三家审计各自状态；⑤ 安装命令是否 pin 到具体 `owner/repo@skill`。五项缺一，归 `待确认`。
+- **提升层**：工具（审计/星数/装量交叉核）/ 工作流（技能页五查）/ 可复用 Skill（技能供应链红旗清单）。触发词：体内安装指令、nested install、belt CLI、1.1M installs、41 stars、装量星数倒挂、七个同名 fork、canonical upstream、Gen/Socket/Snyk 不一致、Warn 展开、owner/repo@skill。
