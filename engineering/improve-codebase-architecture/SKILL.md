@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.9.0
+version: 1.10.0
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -159,3 +159,19 @@ modules: EI,TI
 - **★先问"谁在仓库外调用它"再决定兼容面**：`grep` 仓库内调用只能证明内部迁移完成，不能证明外部无依赖；有外部调用方时改为"新接口 + 弃用期 + 遥测确认零调用 + 删除"。→ 判据：**兼容层的存在理由是外部契约，不是作者怕改**；内部也留兼容层，通常只是没把调用方找全。
 - **与既有条目的分工**：`wb-release-maintain` 的 r1215C 系列管平台迁移的资产表、双跑与切流；`wb-release-maintain` 的 expand-contract 管数据库列扩缩；本条管**内部代码 API 的同波迁移、测试换代、三条适用前提与外部调用方判定**，重叠约 25%，独有增量 >75%。
 - **提升层**：工作流（重构波次与完成定义）/ 可复用 Skill（内部 API 换代检查单）。触发词：same wave、migrate callers、delete legacy API、compatibility layer、no external users、coordinated breaking change、tests assert new contract、implementation-detail tests、deprecation window、zero-call telemetry。
+
+## r1218B-2 · 写代码前先画两个形状，用“状态单一所有者 / 任务一条路径 / 调用方知道最少”选一个（来源：GitHub `backnotprop/pstack`·`skills/architect/SKILL.md`（SHA `0c1a1338ff46497bf9086abab9dd9c44d244cd66`），2026-12-10 r1218B 本轮实拉；逐串命中 `trace every system the change touches` / `sketch two different shapes for it (types, signatures, module boundaries)` / `each piece of state has one owner` / `each task has one way to do it` / `callers need to know least` / `Redesign instead of patching if workarounds repeat`）
+
+- **★非平凡改动先追系统接触面，再画形状**：把这次改动会碰到的每个系统都追一遍，然后用类型、签名、模块边界画出**两个不同形状**——不是一段散文方案，而是能看出状态放哪、调用怎么走、边界切在哪的具体草图。→ 判据：**直接开写会把错误形状锁进代码**；先画两个，才有比较对象。
+- **★三个选形判据按顺序过**：① 每块状态只有一个所有者；② 每件事只有一种做法；③ 调用方需要知道的最少。→ 判据：**三条同时满足才选**；只满足“代码少”或“看起来简单”的形状不算。单一所有者防双写与漂移，一条路径防同类逻辑分叉，最少知识防抽象泄漏。
+- **★workaround 重复出现就是重画信号**：同一个绕法出现第二次，不要再打补丁，回到形状层重画。→ 判据：**补丁数量是形状错误的计数器**；每次绕过都在给错误结构付利息。
+- **★大而争议的设计不要一个人画**：改用并列方案评审（arena 类方法），让多个形状正面对撞后再选。→ 判据：**争议大说明约束没被摆全**；单人草图容易只优化自己熟悉的那一维。
+- **与既有条目的分工**：`improve-codebase-architecture` 的 r1069C 管“先出候选报告、选中后再谈接口”；r1218A-2 管“新接口落地后同波迁调用方并删旧接口”；本条管**动手前用两个形状和三条判据做选形**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（写前设计动作）/ 可复用 Skill（选形检查单）。触发词：architect this、sketch two shapes、one owner、one way、callers know least、workarounds repeat、design before code。
+
+## r1218B-3 · 新需求不是补丁：按“它一开始就存在”重画，再一次交付（来源：GitHub `backnotprop/pstack`·`skills/principle-redesign-from-first-principles/SKILL.md`（SHA `5ca5246cbb0fa08884ce17b0d22c117ae1ad67b8`），2026-12-10 r1218B 本轮实拉；逐串命中 `don't bolt it onto the existing design` / `Redesign as if the requirement had been a foundational assumption from the start` / `Read all affected files and understand the current design` / `if we were writing this from scratch with this new requirement, what would we build?` / `Propagate the change through every reference: types, docs, examples, rationale sections` / `Think about the whole redesign, then deliver it incrementally` / `preserving option value`）
+
+- **★先读全部受影响文件，再问“如果一开始就有这个需求，我们会怎么建”**：不是把新需求塞进现有结构，而是把它当原始假设重画一遍。→ 判据：**“能塞进去”不等于“结构对”**；塞进去通常保住旧形状、牺牲新需求的自然表达。
+- **★变更要沿所有引用传播，不止改主实现**：类型、文档、示例、理由说明（rationale）四处都要跟着改。→ 判据：**只改代码不改示例与理由，等于留下四份互相矛盾的解释**；下一轮维护会按旧文档把新结构改回去。
+- **★整体先想完，再增量交付**：重画要在脑子里/纸面上闭合（状态、边界、调用、迁移），交付可以分步。→ 判据：**边写边想整体，会出现前半段按旧结构、后半段按新结构的缝合线**；增量是交付节奏，不是设计节奏。
+- **★适用边界**：这条用于“把新需求整合进既有设计”，目标是保住未来选择权（option value）；一次性原型、明确要保留旧契约的兼容改造不适用。→ 判据：**原型是回答一个问题，不需要重画生产结构**；有外部兼容契约时先走弃用期，不能直接重画。
+- **与 r1218A-3 的分工**：A-3 管“计划内重写按可验证终态收敛、过渡代码带删除日期”；本条管**需求整合时先做整体重画、再把变更传播到全部引用**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（需求整合顺序）/ 可复用 Skill（重画传播检查单）。触发词：redesign from first principles、don't bolt on、foundational assumption、from scratch、propagate every reference、rationale、option value、deliver incrementally。
