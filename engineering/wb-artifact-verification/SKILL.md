@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.539.0
+version: 2.540.0
 agent_created: true
 module: VI
 modules: VI
@@ -127,6 +127,17 @@ modules: VI
 - **规则要定期清理**：测试、验收步骤、说明文件只会越长越多，按固定周期合并、降级、删除；清理记录与新增记录同等重要。
 - → 判据：**规则库的质量由“准入反证 + 复现检出 + 定期淘汰”三件事决定**；只加不减的规则库，最终会让所有检查都失去可信度。
 - **提升层**：工作流（规则准入/复现/淘汰）/ 可复用 Skill（规则生命周期单）。
+
+## 只报有回执的状态：sent / generated / published 未确认前一律中性（r1211A-1）
+
+来源：OpenClaw `docs.openclaw.ai/releases/2026.12.6`（2026-12-10 r1211A 实拉 395,843B）；逐串命中 `they only claim a message was sent, a result was generated, or a change was published when the recorded receipt confirms it` / `Refused, dry-run and unconfirmed actions stay neutral` / `collapsed rows hide routing details and private captions` / `Labels change presentation only, so tool execution and permissions are unchanged`
+
+- **状态动词要有回执才配用**：`已发送 / 已生成 / 已发布 / 已完成` 只允许在拿到记录回执时出现；没有回执时写 `已发起 / 待确认 / 结果未知`，不要把“动作已调用”升格成“结果已达成”。
+- **拒绝、预演、未确认都是中性态**：`refused`（被拒）、`dry-run`（仅预演）、`unconfirmed`（未确认）必须保留各自词，不得合并成“完成”或只留一个灰色图标；三种状态对应的下一步不同（改权限 / 直接执行 / 补确认）。
+- **折叠视图不丢身份与隐私**：收起时隐藏路由细节、私有说明，但保留“这是哪个动作、处于哪一态”；展开才给参数与路径。隐藏的是噪声，不是状态。
+- **标签只改呈现，不改权限与执行**：换一种更顺眼的说法不等于放宽校验；报告里的措辞与工具的真实权限必须分开治理。
+- → 判据：**先说“我有没有回执”，再决定用哪个动词**；`已发送` 必须能追到源会话回执（与 r969B-1 同一条证据链），`已生成` 必须能追到产物路径/哈希，`已发布` 必须能追到发布记录。
+- **提升层**：工作流（状态措辞与回执绑定）/ 可复用 Skill（交付状态词汇表）。
 
 ## 触发词与适用场景（全量）
 

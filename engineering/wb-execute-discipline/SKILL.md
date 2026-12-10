@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.497.0
+version: 1.498.0
 agent_created: true
 module: EI
 modules: EI
@@ -468,6 +468,18 @@ modules: EI
 - **分工按上下文需要，不按组织架构**：固定角色镜像组织图，会把任务切成模型并不需要的边界；让模型按每块所需的上下文自己分。
 - → 判据：**先问“这块是否真的需要独立上下文/并行”，再决定是否设专家**；专家应是可调用资源，不是必经流程。
 - **提升层**：工作流（委派准入与上下文分工）/ 可复用 Skill（专家可选而非强制）。
+
+## 审批摘要可截断但不可成为决策依据；交付链分“没发出 / 等回复 / 已答复”（r1211A-2）
+
+来源：OpenClaw `releases/2026.12.7`（81,958B）与 Dify `blog/smoother-approvals-clearer-visibility`（9,385B），2026-12-10 r1211A 实拉；逐串命中 `truncating long descriptions at 512 characters before you grant them` / `Shortened summaries are now marked and lead to a review page that displays the full reviewer-safe pending change with invisible characters escaped` / `keeping the evidence and Allow button steady across background refreshes of the same proposal` / `Send yourself a test message before going live` / `check delivery records anytime to see whether a request failed to send or is simply waiting on a reply` / `Standalone approval forms verify the recipient's identity before accepting a decision`
+
+- **截断可以，但不能让人对着残缺摘要点允许**：摘要超过展示上限时，必须显式标“已缩短”，并给一个完整待审变更页；完整页要脱敏但不可省略关键参数与不可见字符（零宽、双向控制符要转义显示），否则“看起来一样”的载荷会骗过审阅。
+- **刷新不能换掉被审对象**：后台轮询、同一提案重渲染时，证据区与 `Allow` 按钮必须绑定同一提案版本；版本变了要收起旧按钮、提示“提案已更新”，不能让用户以为自己在批 A、实际批了 B。
+- **上线前先发一条测试消息**：审批通道要能自测可达；交付记录至少分 `failed to send`（没发出）/ `waiting on reply`（已送达待回复）/ `answered`（已答复）三态，不能把“没发出去”写成“等对方回复”。
+- **接收方身份单独验**：独立审批表单在收决议前验证接收人身份；群聊里的“有人点了同意”不等于有权人同意。
+- → 判据：**摘要、完整证据、决议按钮三者的版本必须一致**；任一刷新导致错位，本次审批作废重发。
+- 与 r339C 的“紧凑视图缩短不得成为操作依据、Full request text 无损块”是同一权限面；本条新增**截断标记、不可见字符转义、刷新稳定性、交付三态**四项执行要求。
+- **提升层**：工作流（审批交付链）/ 工具（完整审阅页与送达记录）/ 可复用 Skill（审批上线检查单）。
 
 ## 触发词与适用场景（全量）
 
