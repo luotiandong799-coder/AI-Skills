@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.8.0
+version: 1.9.0
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -150,3 +150,12 @@ modules: EI,TI
 - **★被否决的候选，若理由是"承重的"，就把它写成 ADR——目的不是记录历史，是让下一次巡检不再提它**：提议话术固定为"要不要记成 ADR，好让以后的架构巡检不再重复建议这个？"。→ 判据：**同一个重构被反复提出，通常是"否决理由只存在于上次对话里"**；ADR 是给未来扫描器的输入，不是给人看的检讨。
 - **★只给"未来探索者真的需要知道"的理由建档**：临时性理由（"现在不值得"）、自明理由（"这样会更复杂"）都不写。→ 判据：**ADR 里塞进一次性理由，等于把决策库变成情绪日志**——下次没人愿意读，真正承重的那条也被淹掉。
 - **提升层**：工作流（评审报告的收口节奏与决策归档）。触发词：do not propose interfaces yet、which would you like to explore、load-bearing reason、re-suggest、ephemeral reason。
+
+## r1218A-2 · 内部 API 换代要在同一波里迁完调用方并删旧接口：留下兼容层就是把迁移变成永久债（来源：GitHub `backnotprop/pstack`·`skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md`（SHA `57ddd7b27d06ba4ee9e2d3811880476a18b88df6`），2026-12-10 r1218A 本轮实拉；逐串命中 `Migrate callers and delete the old API in the same wave instead of preserving compatibility layers` / `Update tests to assert the new contract, and delete tests that only protect pre-refactor implementation details` / `No external users depend on backward compatibility` / `The project can absorb coordinated breaking changes` / `The new API is part of a simplification or refactor initiative`）
+
+- **★同一波完成三件事：新接口落地 → 全部调用方迁完 → 旧接口删除**：不要把"迁调用方"拆成后续待办；旧接口只要还在，就会继续长出新调用方，兼容层从临时安排变成永久结构。→ 判据：**迁移的完成定义是"旧入口不存在"**，不是"新入口可用"；只加新不减旧，等于同时维护两套真相。
+- **★测试也跟着换代，而不是给旧实现留纪念**：测试改成断言新契约；只保护重构前实现细节的测试直接删。→ 判据：**测试若在旧接口删除后仍能通过，它测的就不是对外行为**；保留它只会把旧形状钉死。
+- **★三条适用前提必须同时成立**：没有外部用户依赖向后兼容；项目能承受一次协调好的破坏性变更；新接口属于简化/重构而非并行试验。→ 判据：**任一不成立就不许用"同波删除"**——公开 API、插件市场契约、带版本号的 SDK 需要弃用窗口与迁移指引，内部模块才可以一刀切。
+- **★先问"谁在仓库外调用它"再决定兼容面**：`grep` 仓库内调用只能证明内部迁移完成，不能证明外部无依赖；有外部调用方时改为"新接口 + 弃用期 + 遥测确认零调用 + 删除"。→ 判据：**兼容层的存在理由是外部契约，不是作者怕改**；内部也留兼容层，通常只是没把调用方找全。
+- **与既有条目的分工**：`wb-release-maintain` 的 r1215C 系列管平台迁移的资产表、双跑与切流；`wb-release-maintain` 的 expand-contract 管数据库列扩缩；本条管**内部代码 API 的同波迁移、测试换代、三条适用前提与外部调用方判定**，重叠约 25%，独有增量 >75%。
+- **提升层**：工作流（重构波次与完成定义）/ 可复用 Skill（内部 API 换代检查单）。触发词：same wave、migrate callers、delete legacy API、compatibility layer、no external users、coordinated breaking change、tests assert new contract、implementation-detail tests、deprecation window、zero-call telemetry。

@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.192.0
+version: 1.193.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -179,7 +179,15 @@ modules: EI
 - **★两次运行测试 + 每个崩溃点测试**：问“这段再跑一次会怎样？上次在每一个可能的位置崩掉会怎样？”→ 判据：**答案取决于“留下了什么”就必须加一步对账（reconciliation）**；答不出崩溃点行为就不是幂等设计。
 - **提升层**：工作流（发布/恢复步骤的状态收敛）/ 可复用 Skill（幂等步骤与对账检查清单）。触发词：idempotent、runs twice、converge、derive from current state、apply only the difference、stale leftover、recognizable as stale、temp path rename、crashed at every point、reconciliation step。
 
-## 触发词与适用场景（全量）
+## r1218A-3 · 计划内重写按终态收敛：过渡期可断，但断点必须声明、可逆、完成时全量验证（来源：GitHub `backnotprop/pstack`·`skills/principle-outcome-oriented-execution/SKILL.md`（SHA `c49be0bc74783f0dee013101365ae09b2abb48a2`），2026-12-10 r1218A 本轮实拉；逐串命中 `Optimize for the intended, verifiable end state rather than preserving smooth intermediate states` / `Keeping every intermediate step fully stable often creates temporary compatibility code that becomes long-lived debt` / `Prioritize end-state integrity over transitional stability` / `Intermediate breakage is acceptable when it is planned, scoped, and reversible` / `Use this for planned rewrites and migrations with explicit phase boundaries` / `Declare where temporary breakage is acceptable` / `Keep high-signal checks for actively touched areas while migrating` / `Require full static and runtime verification at plan completion`）
+
+- **★优化目标写成"可验证的终态"，不是"每一步都平滑"**：为了让每个中间步骤都保持完全可用，常会造出一批临时兼容代码；迁移结束后它们变成长期债。→ 判据：**过渡代码必须有删除日期与删除条件**，否则它不是过渡，是新架构的一部分。
+- **★允许中间断，但断点必须同时满足三点：计划内、范围受限、可逆**：没有回退路径的"先断再说"不是本原则，是事故。→ 判据：**断之前先写清"断哪一块、影响谁、怎么退回去"**；三项缺一就改用 expand-contract / Strangler 的并存式迁移。
+- **★迁移中只保留"正在改的区域"的高信号检查，完成时再上全量静态 + 运行时验证**：中途追求全绿会迫使你维护大量临时兼容代码；完全不检查又会把错误带进终态。→ 判据：**检查强度随阶段变化**——迁移中盯 touched area 的核心路径，收口时静态检查与真实运行全量跑一遍，不能拿"中途一直绿"代替终态验证。
+- **★这条只适用于有计划阶段边界的重写/迁移**：真实用户在线、无回退位、或外部契约必须连续的场景，不能拿"终态优先"当借口跳步。→ 判据：**先确认有没有"计划阶段边界"与"回退位"**；没有就老老实实并存迁移。
+- **与既有条目的分工**：r1215C-1/3 管平台迁移的资产表、双跑、切流与画布外依赖；expand-contract 管数据库扩缩；本条管**计划内代码重写的终态优先、过渡债清除、断点三条件与阶段化验证**，重叠约 30%，独有增量 >70%。
+- **提升层**：工作流（重写阶段门与回退位）/ 可复用 Skill（终态收敛检查单）。触发词：outcome-oriented execution、end-state integrity、transitional stability、intermediate breakage、planned rewrite、explicit phase boundaries、temporary compatibility code、long-lived debt、full static and runtime verification、reversibility。
+
 
 仓库发布与依赖维护（合并 Claude Code 自动化 Skill 的 Changelog Miner、Release Notes、Dependency Guard 三个能力：从代码改动找关键变更补遗漏、从 diff 提炼用户可读的更新说明、升级依赖前先看破坏面）。当需要为仓库写更新说明/发布说明、梳理一段改动里哪些是关键变更哪些有遗漏风险、升级依赖前评估影响范围时使用。不用于日常 git 操作（走 github skill / gh CLI）、不用于排障（走 wb-debug-loop）。、输入集版本化、评测集版本、复现门票、未版本化不许续、增量版本、旧引用钉旧版、兼容面判定、存量自动升级、新老行为并存、版本区间声明、特性声明单一来源、轻量版本化、发布态语义、草稿发布不可变快照、回滚重发旧版、提升扇出、停用挡在用、交付证据门槛、3 个真实可访问不重复案例、完整交互过程、评分项与否决项分列、证据可复跑、配对按稳定 id 优先于名称、改名因此降为非破坏性、rename-column、破坏性判定只留丢数据操作、拒绝集显式枚举且拒写、swap cycle 拒绝、id 跨表冲突、包内重复 id 拒绝、旧包按名配对静默采纳包 id、竞态限制诚实声明、diff 面板锚点、top panel 将被更新的一方、推拉面板互换、节点级 JSON diff、trustedSource、clearBindings、credential blanking、一路由一读模型、license 只 gate 写、RBAC_ACCESS_POLICY_BINDING_LOCKED、replace vs append、aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId 计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists 对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父、删除失败保留行可重试、重发布不影响在飞、恢复前先落定草稿、停服窗口零工作、候选自检只读、恢复凭证前置、raised-floor preimage、restore manifest 契约、null preimage、旧备份不盖新数据、跨账户只换包、runuser 探测、node 服务占库、service-definition warning 不回滚、候选代判准入、admission installed、不代启 node、wrapper 不改写、报告脱敏闭集 code、candidate-config-read、单子进程读取、Control UI helper、managed-service-stop-failed、restart-unhealthy 竞态、ownership deadline、第一跳修不了自己、快慢双轨校验、路径按值重写、运行时由服务钉、插件故障不进 readiness、安全拒绝不换源、诊断可后置实证不可、每秒回问授权、进度不顶替原因、预演只带引用、分期预算绝对总限、恢复作业活过更新器、回滚以迁移为界、前置闸门零改动、读连接先交还、元数据只读快照一次、停服前查插件、回滚保留后改动、恢复票一票一操作、权限只修位、收据非授权、修复验现装、外部替换只退役、缺租约看是否已动、关账不清场、补装空隙、五类拒绝、交接只观察、三验不看时间戳、回滚不重放、内容先行版本后发、每库恢复归档、提交即分水岭、号同不等于物同、确认三绑、通知先解析身份、等通知10秒、报告为准、授权随活、按副作用授权、回收持有者白名单、sd-pam不算持有、未启用插件结算、结算不等于已迁移、二十分钟预捕获、我停的我起、清理只放弃迁移原件、中断条目不是否决项、收据不跨单、目标选定即冻结、按回滚状态分流、unit卸载重载身份、报告失败不回滚、空闲七类持有、形状精确匹配、倒计时不可重置、按副作用退避、同版本补欠账、状态未知要显式、失败归档看现役、读不抢写锁、选择不等于可用、回滚换锚点、校验面写死、三处身份独立、降级三道硬墙、指纹定资格、未停即手工、恢复记录总闸、中性库两问
 

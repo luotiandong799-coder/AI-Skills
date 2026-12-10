@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.5.0
+version: 1.6.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -51,3 +51,12 @@ modules: EN
 - **原文事实（自审五项，写在计划里自查而非派子代理）**：① spec 覆盖——逐节指到实现它的任务，列缺口；② 步骤扫描——不决定事的行是缺口，签名+测试已定的函数体是转录；③ 类型一致性——`clearLayers()` 与 `clearFullLayers()` 并存是 bug；④ Review Focus 每行有测试；⑤ 比例——计划远长于 spec、代码块占大头 ⇒ 退回签名+测试名+断言。`An empty section means you checked and found none, not that you skipped the check.`
 - **判据**：① 评审关注点前置写在计划里一次，不留给评审者临场发挥；② 每条关注点必须有归属任务与钉住它的测试，否则只是担忧清单；③ 空白 Review Focus 只能表示"查过且没有"；④ 自审发现即改，不反复复审。
 - 提升层：工作流（评审前置）/ 可复用 Skill（Review Focus 模板）。
+
+## r1218A-1 · 读者负担是两轴：要追几层 + 要记多少可变状态；透传层删掉，状态按阶梯收窄（来源：GitHub `backnotprop/pstack`·`skills/principle-minimize-reader-load/SKILL.md`（SHA `19dd4876d6e92c04caa2729d37ac87ac126d20ed`），2026-12-10 r1218A 本轮实拉；逐串命中 `Reader load is the work a reader must do to understand code` / `two independent axes: layers to trace between the question and the answer, and hidden or mutable state to hold in their head` / `Collapse layers that only forward: wrappers with one caller, adapters with no second implementation, pass-through methods. Inline them.` / `Shrink state scope: returns over mutations, locals over fields, fields over module state, module state over globals. Derive instead of sync.` / `Name an invariant once at the boundary, not in every consumer.` / `can a new reader answer "where does X come from?" and "what can change X?" in under 30 seconds?`）
+
+- **★读者负担拆成两个独立轴，评审时分开放行**：① 从问题到答案要追几层；② 读者脑子里要同时记住多少隐藏/可变状态。只压其中一个轴，另一个轴仍会把代码变得难读。→ 判据：**不要笼统说"这代码复杂"**，要指出是层数多还是状态面大。
+- **★只转发不判断的层一律内联**：只有一个调用方的 wrapper、没有第二个实现的 adapter、原样转手的 pass-through method，都是纯成本。→ 判据：**删掉它之后复杂度消失＝透传；复杂度在 N 个调用处重新长出来＝它在挣位置**（与 §r1087C"身份包装/透传 helper 是推定阻断项"同向，本条给出可执行的删除判据）。
+- **★状态范围按阶梯收窄：返回值 > 局部变量 > 字段 > 模块状态 > 全局**：能返回就别改写入参，能局部就别升字段，能派生就别双写同步；不变量只在边界命名一次，不要让每个消费者各记一份。→ 判据：**"这个值还能被谁改"的答案越长，读者负担越重**；双写同步是隐藏状态的高发区。
+- **★30 秒测试是验收线**：让没看过这段代码的人回答"X 从哪来""什么能改 X"；两问都要在 30 秒内答出。答不出就继续砍层或砍状态，不要靠加注释补救。→ 判据：**注释解释的是读者已经看到的东西，砍层/砍状态才减少他必须记住的东西**。
+- **与既有条目的分工**：§r1087C 已把薄抽象、identity wrapper、pass-through helper 列为推定阻断项；本条补**双轴分解、删除判据、状态阶梯与 30 秒验收**，重叠约 35%，独有增量 >65%。
+- **提升层**：可复用 Skill（可读性评审透镜）/ 工作流（审查时的删层与收状态动作）。触发词：reader load、layers to trace、hidden state、mutable state、one-caller wrapper、no second implementation、pass-through method、returns over mutations、derive instead of sync、where does X come from、what can change X、under 30 seconds。

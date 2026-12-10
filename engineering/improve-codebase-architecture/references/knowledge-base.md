@@ -16,3 +16,11 @@
 - **共享状态先做并发反问**：另一个 actor 并发改它会怎样？答案不是"什么都不会"就隔离；最后写入者赢＝没隔离。
 - **脚手架先行但先删死代码**：CI/测试/共享类型先落地；提交小而单一目的，功能改动不混进脚手架。
 - **提升层**：工作流 / 可复用 Skill。触发词：data shape before logic、core types early、dominant paths、DRY the structure、concurrent modification、isolate、scaffold first、remove dead code。
+## r1218A-2 · 内部 API 换代要在同一波里迁完调用方并删旧接口：留下兼容层就是把迁移变成永久债（来源：GitHub `backnotprop/pstack`·`skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md`（SHA `57ddd7b27d06ba4ee9e2d3811880476a18b88df6`），2026-12-10 r1218A 本轮实拉；逐串命中 `Migrate callers and delete the old API in the same wave instead of preserving compatibility layers` / `Update tests to assert the new contract, and delete tests that only protect pre-refactor implementation details` / `No external users depend on backward compatibility` / `The project can absorb coordinated breaking changes` / `The new API is part of a simplification or refactor initiative`）
+
+- **同波三步**：新接口落地 → 全部调用方迁完 → 旧接口删除；完成定义是旧入口不存在。
+- **测试换代**：断言新契约；只保护重构前实现细节的测试删除。
+- **三条前提**：无外部向后兼容用户；能承受协调破坏；属于简化/重构。缺一改用弃用窗口。
+- **先查仓库外调用**：外部有调用方→新接口+弃用期+遥测零调用+再删。
+- **分工**：平台迁移（r1215C）与数据库 expand-contract 各管一面，本条管内部代码 API 同波换代。
+- **提升层**：工作流 / 可复用 Skill。

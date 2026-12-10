@@ -3816,3 +3816,12 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **两次+崩溃点测试**：答案取决于"留下了什么"就加对账步骤。
 - **与 wb-agent-native-cli 分工**：那条管 CLI 副作用/重试契约，本条管发布/恢复/迁移的状态收敛，重叠约 30%。
 - **提升层**：工作流 / 可复用 Skill。触发词：idempotent、runs twice、converge、apply only the difference、stale leftover、temp path rename、crashed at every point、reconciliation。
+
+## r1218A-3 · 计划内重写按终态收敛：过渡期可断，但断点必须声明、可逆、完成时全量验证（来源：GitHub `backnotprop/pstack`·`skills/principle-outcome-oriented-execution/SKILL.md`（SHA `c49be0bc74783f0dee013101365ae09b2abb48a2`），2026-12-10 r1218A 本轮实拉；逐串命中 `Optimize for the intended, verifiable end state rather than preserving smooth intermediate states` / `Keeping every intermediate step fully stable often creates temporary compatibility code that becomes long-lived debt` / `Prioritize end-state integrity over transitional stability` / `Intermediate breakage is acceptable when it is planned, scoped, and reversible` / `Use this for planned rewrites and migrations with explicit phase boundaries` / `Declare where temporary breakage is acceptable` / `Keep high-signal checks for actively touched areas while migrating` / `Require full static and runtime verification at plan completion`）
+
+- **终态优先**：优化可验证终态，不为每步平滑制造临时兼容代码；过渡代码必须有删除日期与条件。
+- **断点三条件**：计划内、范围受限、可逆；缺一改用 expand-contract / Strangler 并存迁移。
+- **阶段化验证**：迁移中只盯 touched area 高信号检查，收口时全量静态+真实运行验证。
+- **适用边界**：只用于有计划阶段边界的重写/迁移；在线用户、无回退位、外部契约连续的场景不适用。
+- **分工**：r1215C 管平台迁移与切流；本条管计划内代码重写的终态收敛与阶段门。
+- **提升层**：工作流 / 可复用 Skill。
