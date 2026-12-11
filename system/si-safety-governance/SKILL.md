@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.37.0
+version: 4.38.0
 module: SI
 modules: SI,EI
 ---
@@ -275,3 +275,11 @@ modules: SI,EI
 - **★接收端全等校验 + 形状校验，六种「看似校验」都不算**：MDN 逐字「always verify the sender's identity using the `origin` and possibly `source` properties」「Failure to check the `origin` and possibly `source` properties enables cross-site scripting attacks」，且验完身份还要「always verify the syntax of the received message」。event.origin 是**调用时刻**来源，「not guaranteed to be the current or future origin of that window」；HackTricks 绕过清单——① `indexOf('trusted.com')` 被 `attacker-trusted.com` 骗；② `search()`/`match()` 把字符串隐式转正则，`.` 成通配；③ `e.origin == window.origin` 在 sandbox 无 allow-same-origin 时双方都是字符串 `"null"` 却**不同源**（不同 opaque origin 永不相等）；④ 只信 `e.source` 不够——frame 文档导航后 WindowProxy 还是同一对象，另一 iframe 发完立即删除还能把 source 置 null；⑤ `event.isTrusted` 只证明浏览器派发而非 `dispatchEvent` 伪造，**不证明可信来源**；⑥ 消息里含 `http:` 就当 URL 用，可被 `javascript:print()//http:` 绕过。→ 判据：`event.origin === 精确常量` 全等 + 校 source + 校验消息结构 + 绝不把消息直送 eval/innerHTML/location。
 - **★可信源不是边界：trusted relay 与 origin→script-src 供应链 pivot**：HackTricks 逐字——「A strict `event.origin` check only works if the trusted origin cannot run attacker JS」；同一 trusted origin 上的营销/分析/OAuth 错误 gadget 会把 URL 参数回显进 postMessage，攻击者借它把任意字段伪装成来自可信源的消息，过 origin 校验后触发特权态（含拿 OAuth code/token）。CAPIG 案例把 `event.origin` 存进 localStorage 再拼 `${host}/sdk/${pixel_id}/iwl.js`，消息信任被升级成脚本加载源；partner iframe 只要自身一处 XSS 就成桥。→ 判据：**origin 只证明「消息自称从哪来」，不证明「那个源没被攻破、没在回显参数」**；不需要跨站消息就别监听 `message`（MDN 逐字「completely foolproof way」）；扩展 content script 用 `runtime.sendMessage` 而非 postMessage。与 §r1219J SameSite（跨站请求带不带 cookie）/§r796K CSP/§r800C 原型污染（消息喂 `__proto__` 是下游）分工，不并存。
 - 来源：MDN《Window: postMessage() method》官方 WebFetch 200 全文逐字（targetOrigin 精确匹配/默认 `"/"`/`*` 泄密/security concerns/origin 不保证当前未来/isTrusted 语义/扩展 source=null）+ HackTricks《PostMessage Vulnerabilities》WebFetch 200 全文逐字（wildcard+frame 导航劫持/六种 origin check bypass/trusted relay/CAPIG origin→script-src/opaque null/e.source 绕过）+ Fluid Attacks SAST 规则库（2026-05-21）与 PentesterLab Glossary 交叉。均 2026-12-11。
+## r1243B-3 · 准入用有界同意队列：码有寿命、队列有上限、批准只授一项、拒绝不是封禁（来源：docs.openclaw.ai `channels/pairing` 2,309 词，2026-12-11 r1243B 本轮实拉；逐串命中 `Expire after 1 hour` / `capped at 3 per channel account` / `Approval grants direct-message access only` / `Dismissal is not a permanent block`）
+
+- **配对码要有寿命与可读性约束**：8 位大写、剔除 `0O1I` 一类易混字符；**1 小时后过期**；同一发送者在已有待批请求时重复来信**不再回码**（避免码被刷成广播）。判据：码是“一次性凭证”，不是常驻口令。
+- **待批队列必须有上限**：每渠道账号最多 **3** 条待批；队列满时对新的申请者只回“稍后再试”、**不发码**，同时记一条 `queue-full` 告警；只有某条过期/被批准/被驳回后才恢复收件。判据：**没有上限的审批队列等于给攻击者一个免费排队口**。
+- **批准只授它说的那一项**：DM 批准只给私聊访问，**不连带群组权限**；对话框里的“通知请求者 / 设为首个命令 owner / 关联到具体人”是**并列的可选侧效**，而**批准本身即使这些侧效失败也算成功**——所以不要因为通知或关联失败就重复批准；owner 只在该渠道尚无 owner 时设置，一旦已有 owner，后续批准永不替换或追加。
+- **Dismiss 不是封禁**：驳回只移除待批请求，对方之后仍可再申请；要真封禁得走黑名单，别把“驳回”当“拉黑”用。
+- **落地写法：审批四件事分开记账**——① 准入决定（唯一权威）② 通知请求者 ③ 身份关联 ④ 权限提升（owner）。①失败则整体失败；②③④任一失败不推翻①，但必须单独补做并在台账留痕。
+- **提升层**：工具（审批队列参数与码规则）/ 工作流（侧效分离记账）/ 可复用 Skill（访问审批写入模板）。

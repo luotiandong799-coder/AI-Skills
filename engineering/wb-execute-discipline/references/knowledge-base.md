@@ -27117,3 +27117,11 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **★复用同名 worktree 会覆盖分支且不查未合并提交**：`git worktree remove` 后再用同名 `--worktree`，会直接覆盖 `worktree-<name>` 分支；丢提交只能用 `git fsck --no-reflogs` 捞。⇒ 判据：**复用名前先确认该分支已合并/已推送**。
 - 其他硬事实：`-p` 跑完没有退出提示，**不自动清理 worktree**，创建时的 lock 留到之后的 sweep；`WorktreeCreate` 钩子造的非 git 目录必须在任何仓库之外，否则会被 `git resolves its working tree to` 拒；hook 里 `${CLAUDE_PROJECT_DIR}` 仍指会话启动的项目根，`cwd` 才跟 worktree。
 - 提升层：工具（隔离边界）/ 工作流（并行编辑）。触发词：worktree 隔离检查、cp 越界写、授权漏回主检出、同名 worktree 覆盖分支、-p 不清理、CLAUDE_PROJECT_DIR 不跟随。
+
+## r1243B-1 · 取消是三档作用域，授权只在“选中 run”那一刻检查一次（来源：docs.openclaw.ai `tools/subagents/operations` 3,539 词，2026-12-11 r1243B 本轮实拉；逐串命中 `Exact-run cancellation does not cancel unrelated turns` / `checked once , while the Stop selects its runs` / `Incomplete cancellation is reported as an error`）
+
+- **三档作用域先分清再动手**：① **exact-run**（`chat.abort` / `sessions.abort` 带 `runId`）只停该 run 绑定的子代理与其后代，不动无关 turn、不清无关会话队列；② **session 级**（`sessions.abort` 不带 runId、`/stop`）停本会话在跑的工作、队列与活跃子代理树，并包括“上一轮已结束的 turn 启动、现在还在跑”的子代理；③ **key-only `sessions.abort`** 默认保留排队中的 follow-up（它们会被执行），除非显式 `clearQueued: true`。判据：**说“停掉”之前先问停哪一档**——档位选错，要么停不干净，要么误伤别的活。
+- **授权是一次性检查，不是持续鉴权**：调用者的停止权限只在 Stop **选择 run 的那一刻**核一次；此后即使调用者失去控制，或 Stop 本身结束了发起它的父回合，已选中的 run 仍会被停完，撤销只对调用者的**下一次**请求生效。判据：**不要在取消流程中途再插鉴权点**——那会把“停一半”做成常态；要防越权应把校验前移到“选 run”这一步。
+- **取消账目不许合并记账**：已提交的子取消即使后续清理失败、或父会话被替换，仍计入“已停”；未完成的取消按**错误**上报，并给出实际已停与失败子数，不能报成干净成功。反向边界同样要记：父回合正常完成、yield、超时都**不自动取消**已接受的子代理，要停必须显式再发 Stop。
+- **提升层**：工作流（取消作用域与账目）/ 工具（abort 的 runId / clearQueued 语义）。`
+
