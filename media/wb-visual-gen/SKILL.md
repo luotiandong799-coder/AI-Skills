@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.39.0
+version: 1.41.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -416,3 +416,23 @@ modules: PI
 - **★跨镜一致性的验收单位是"同一实体在不同片段是否逐字一致"，不是"整体像不像"**：拿两个片段的角色块做逐字比对，不一致即视为失败。→ 判据：**"看起来是一个角色"容易被姿势与光线的相似骗过**；逐字比对是可复算的判据。
 - 与既有"一句一镜"的分工：那条管镜头写法（一行一镜、先写后拍）；本条管**提示词的常量/变量分层与锁定块的复制式一致**，重叠约 25%，独有增量 >70%。
 - 提升层：工作流（分镜提示词生产）/ 可复用 Skill（shot-template 三层模板）。触发词：角色锁定块、三层结构、锁定层复制、shot-template、跨镜一致、逐字比对、常量与变量分层。
+
+## r1253B-1 · 先选图型再动手：十类图各有必填字段，缺字段就换图型而不是硬画（来源：GitHub `tt-a1i/archify` README（SHA `2e70f4b742ad`，2026-12-12 r1253B 经 GitHub MCP 实拉；逐串命中 `10 diagram types` / `Include in your prompt` / `fails closed when authored owners, region placement, private database scope, or named crossings are missing` / `Architecture is not a general-purpose drawing editor or a Mermaid theme`）
+
+- **★先判"这张图要回答什么问题"，再选十类中的一类**：架构（组件/服务/存储/边界）、工作流（参与者/顺序/分支/异常）、时序（调用者/被调者/返回/时序）、数据流（来源/变换/存储/边界）、生命周期（状态/事件/重试/取消）、ERD（表/列/键/基数）、类图（类型/成员/继承/依赖）、树（根/层级/分支内容）、时间线（带时区的时间戳/事件/泳道/是实测还是示意）、瀑布（跨度/起止/嵌套/是否实测）。→ 判据：**选错图型比画得丑更致命**——用时序图讲状态机，读者永远看不到重试与终态。
+- **★每类图有自己的"必填字段"，写 prompt 时就要给全**：不给齐字段就画，agent 只能编。→ 判据：**"画个流程图"不是需求**；需求是"参与者有谁、主路径怎么走、分支卡在哪、异常怎么收"。
+- **★可选档案缺项必须 fail closed，不许默认脑补**：架构图的 `deployment-ownership` 档案，缺 owner、区域位置、私有库范围或具名跨域关系时直接判不成立，不隐式补。→ 判据：**"没写就按默认"是幻觉的入口**；宁可拒绝出图，也不要产出一张看起来完整但 ownership 全是猜的架构图。
+- **★图型不是装饰风格**：原文明确它不是通用绘图编辑器、也不是 Mermaid 主题。→ 判据：**换主题解决不了"图讲不清"**；讲不清是图型选错或字段缺失。
+- **★拿不准就先问"哪类图"**：用一张按场景描述的选型表（"一个 API 请求带 Redis 缓存未命中"→ 时序；"Kafka topic/消费组/重放/DLQ"→ 数据流或生命周期），把选择变成可复述的一句话，而不是让 agent 猜。→ 判据：**能一句话说清场景，就能定位图型**。
+- 与既有"反 AI 味设计基线"的分工：那条管**画面像不像模板**；本条管**结构选型与字段完备**，重叠约 25%，独有增量 >70%。
+- 提升层：工具（图型选择矩阵）/ 工作流（画前选型）/ 可复用 Skill（每类图必填字段清单）。触发词：diagram type、图型选择、必填字段、fail closed、deployment-ownership、选错图型。
+
+## r1253B-2 · 交付承诺前置门：说"动效片"却 80% 静帧，渲染前就该被拦（来源：GitHub `OpenMontageInc/OpenMontage` README（SHA `add26aa3313c`，2026-12-12 r1253B 经 GitHub MCP 实拉；逐串命中 `blocks render if the delivery promise is violated (e.g. "motion-led" video with 80% still images)` / `slideshow risk score is critical` / `6-dimension analysis (repetition, decorative visuals, weak motion, shot intent, typography overreliance, unsupported cinematic claims)` / `prevents "animated PowerPoint" outputs` / `render_runtime` / `Silent swaps between runtimes are a governance violation`）
+
+- **★把"交付承诺"写成可被机器判的句子，再拿片子去对**：承诺"动效主导"，就用"静帧占比"去量；承诺"真人素材"，就用"素材来源"去核；承诺"有解说"，就用"音轨是否存在语音"去验。→ 判据：**承诺不落成可测量指标，等于没承诺**；成片与承诺不符时，最该拦的地方是渲染前，不是交付后。
+- **★幻灯片风险六维打分，任一维崩到临界就不许出片**：① 画面重复度；② 装饰性画面占比；③ 运动强度；④ 镜头意图（每个镜头是否在叙事里承担作用）；⑤ 字体依赖（靠大字撑场面）；⑥ 未被支撑的电影感宣称。→ 判据：**"PPT 加转场"是最常见的伪视频**；六维里"弱运动 + 字体依赖"同时高，基本就是幻灯片。
+- **★渲染器在提案阶段就锁定，之后不许静默换**：选 Remotion 还是 HTML/GSAP 渲染，在 proposal 时写进 `render_runtime` 并由后续决策锁死；中途悄悄换引擎记为治理违规。→ 判据：**换引擎会换掉整片的运动语法**；不记录切换，等于把返工原因藏起来。
+- **★门禁要拦在"浪费 GPU 之前"**：原文的 pre-compose validation 拦三件事——承诺被违背、幻灯片风险 critical、渲染器族缺失。→ 判据：**渲染后再发现"这片像 PPT"，成本已经付完了**；前置门是省钱手段，不是审美偏好。
+- **★自检失败就不呈现**：成片必须先过自检（参数校验、抽帧查黑帧与坏叠层、音频电平查静音与削波、字幕存在性），失败则不出现在用户面前。→ 判据：**"生成了文件"不等于"可以交付"**；把未过检的片子交出去，等于让用户替你发现黑帧。
+- 与既有"生成→自动评分→未达标迭代"的分工：那条管**单张图/单条片的质量回路**；本条管**整片交付承诺与前置门**，重叠约 30%，独有增量 >65%。
+- 提升层：工作流（前置门与承诺量化）/ 可复用 Skill（六维幻灯片风险表）。触发词：delivery promise、slideshow risk、animated PowerPoint、pre-compose gate、render_runtime 锁定、自检失败不呈现。
