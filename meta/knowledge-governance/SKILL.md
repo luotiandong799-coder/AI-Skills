@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.101.0
+version: 1.102.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -401,3 +401,13 @@ modules: MI,KI
 - **★`ignore` 是整目录语义**（示例、第三方 vendored）：既不产出规则也不参与检查，需要时显式点名。→ 判据：**排除要给范围，不给理由的单文件豁免会漏掉同类问题**。
 - 与既有“基线/快照/告警对比”条重叠约 35%；独有增量是**定位键设计（去行号）、prune 语义、增长需理由、ignore 整目录语义、旧仓接入顺序**，>60%。
 - 提升层：工作流（治理接入顺序）/ 可复用 Skill（基线文件规范）。触发词：baseline、no line number、--prune、--strict、--reason、ignore 目录。
+
+## r1256C-3 · 知识条目要带证据档与“不适用边界”，并标出自己推断的那部分（来源：GitHub `crow-rojas/rails-lessons`·`README.md`（SHA `393b57606b84f37e95ca2ed6bb3284ad1548f291`，2026-12-12 r1256C 经 GitHub MCP 实拉）；逐串命中 `graded by the strength of its evidence` / `scoped to when it applies and when it doesn't` / `confidence is flat` / `Strong` = several independent talks + measured production figures or a concrete incident / `(ours, verify)` / `checked for contradictions` / `agree, disagree or stay silent`）
+
+- **★每条知识强制三件套：证据档、适用范围、原始出处**：Strong = 多场独立来源一致且至少一场给出生产数字或具体事故；Moderate = 有生产故事无论数字、或单一公司数据；Weak = 单场/演示/观点。另写清"什么时候不适用"。→ 判据：**模型对"某篇博客的一句话"和"多年生产事故"给出同等自信，就是扁平自信**；把档位写进条目，才谈得上权衡。
+- **★自己推断的要显式标记**：原始材料没说过、由整理者补的版本事实标 `(ours, verify)`，并指明回去核哪里（锁文件/官方文档）。→ 判据：**摘要最容易在细节上"顺手补全"**；标记出来，读者才知道哪句需要二次核。
+- **★蒸馏要走六步，不能一步到位**：全量清点 → 按主题筛除无关 → 转写 → 逐条笔记（主张/证据/适用条件）→ 归主题合并同类并查矛盾 → 与同类开源资料交叉核对（记录"一致/冲突/沉默"）。→ 判据：**没有"查矛盾"和交叉核对的知识库，只是把一堆说法搬了个位置**；冲突处才是需要人判断的地方。
+- **★发布前拿真实场景审一遍**：用一份真实项目/生产应用对照条目，至少能纠正一条过时注记。→ 判据：**没在真实材料上跑过的知识条目，等于未编译的代码**。
+- **★边界与样本偏差一起写**：会议样本偏大公司成功故事、摘要可能误读细节，所以"结论只用于决策方向，真正落地要回看一手"。→ 判据：**知识库的价值在可追溯，不在显得权威**。
+- 与既有"证据等级 / 适用边界"条分工：那些已覆盖分级词汇，本条补**三件套强制同现、`(ours, verify)` 自推断标记、六步蒸馏与"一致/冲突/沉默"交叉核对、真实场景审校**；重叠约 50%，独有增量 >50%。
+- 提升层：工作流（六步蒸馏）/ 可复用 Skill（条目三件套模板）/ 模型（扁平自信反模式）。触发词：证据档、not when、ours verify、查矛盾、agree-disagree-silent、真实场景审校。
