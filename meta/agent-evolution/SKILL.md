@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.16.0
+version: 2.17.0
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心探索（稀疏奖励蒙特祖玛ε-greedy撞首奖励10^-18·ICM前向预测误差作内在奖励+逆向模型滤不可控噪声·RND 固定随机目标vs可训练预测 r_int=||z_pred−z_target||²·不需动作/逆向模型解noisy-TV·知识型vs能力型·NGU/Agent57 长短探索57 Atari超人类；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）
 license: MIT
 metadata:
@@ -487,3 +487,26 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **★因式分解省随机数 + 替换启发式的实证边界**：独立高斯每权重一噪声（pq+q 个随机变量）；因式分解逐字 `εw_(i,j)=f(ε_i)f(ε_j)`、`εb_j=f(ε_j)`、`f(x)=sgn(x)√|x|`（p+q 个），理由逐字「reduce the compute time of random number generation ... especially prohibitive in the case of single-thread agents such as DQN and Duelling」→ DQN/Dueling 用因式、分布式 A3C 用独立。替换=DQN/Dueling 去 ε-greedy 改对随机化 Q 贪心、每 replay 步重采样；A3C 去熵奖励、策略网络全连接层换噪声层、用 n-step return 且「noise ... consistent for the whole roll-out」即 `∀i, ε_i=ε` 才无偏。57 款 Atari 中位 human-normalized DQN 83→123(+48%)/Dueling 132→172(+30%)/A3C 80→94(+18%)；边界=参数随机化**不保证深度探索、不估贝叶斯后验**，论文未做固定噪声对照故不能把增益全归给探索，Dueling 均值反降（中位升）。与 §r825B TD3（目标策略平滑）/§r906B ES（零阶只传标量）分工。
 - 来源：arXiv:1706.10295《Noisy Networks for Exploration》官方摘要页 + arXiv HTML v3 全文 WebFetch200 逐字（摘要/式9–13/初始化/替换细节/表1）+ Gatsby UCL 作者 PDF 全文（A3C rollout ε 一致/57 游戏 human-normalized 口径）+ alphaXiv 中英全文 + AI-Practices 开源实现 noisy.py 交叉。均 2026-12-11。
 
+## r1244C-3 跨宿主技能分发：按"适配后字节"判漂移，写前全目标预检（2026-12-11 实拉）
+
+来源：`https://github.com/Crynge/skillferry`（README，2026-12-11 抓取，MIT，Python 3.11+，仅标准库）。落地层：**工具**。
+
+### 三个非显然设计
+
+1. **按适配后的字节算哈希**。每个宿主有自己认的 frontmatter 字段（如 Claude Code 的 `model`、`allowed-tools`，Codex/Cursor 不认），安装时会被剥离。如果拿"源文件哈希"和"目标文件"比，剥离是正确的、却会永远报漂移。skillferry 的做法是：先算出该宿主的**适配字节**，再拿它和副本比——正确的适配不再被误报，真正的改动才会红。
+2. **适配只动 frontmatter，且剥离必须报告**。公共字段 + 宿主自有字段保留，其余字段剥离后逐条打印"stripped fields this host does not use: …"，绝不静默丢弃、也不凭空发明。正文一个字节都不改。
+3. **写前先检查全部目标，覆盖前先备份**。多宿主安装时先验证所有目标可写，避免"三个装了两个、留一个半成品"；`install --force`、`sync --apply` 乃至 `rollback` 自身都会先存时间戳备份到 `<host skills dir>/.skillferry-backups/<skill>/<timestamp>/`，所以回滚也可逆，删配置也不会丢备份。
+
+### 可直接用的外围约定
+
+- `sync` 以退出码 1 结束，CI 里"仓库中的技能与已安装副本不一致"就能当失败处理。
+- `list/sync/doctor/hosts/validate/describe` 全部支持 `--json`，便于被 agent 驱动。
+- 核心不联网、不执行技能内容；只在用户自带 key 时才启用可选模型环节。
+
+### 落地做法
+
+多端维护同一份技能时，把「适配规则（每个宿主保留/剥离哪些字段）→ 适配字节哈希 → 预检 → 备份 → 同步 → 退出码进 CI」作为固定链路；任何一次性手改副本都必须在下一次 sync 前合并回源目录，否则按漂移处理。
+
+### 判据
+
+同一技能在两端"内容相同但字段不同"时不得报漂移｜剥离字段有清单可查｜任一次覆盖都能找到对应备份目录并回滚｜`sync` 在 CI 中能真实失败。

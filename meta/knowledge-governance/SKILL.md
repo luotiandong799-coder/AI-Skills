@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.96.0
+version: 1.97.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -333,3 +333,31 @@ modules: MI,KI
 - **为什么**：HorizonBench（arXiv:2604.17283）记录系统常在用户改过偏好后仍选最初那条；只追加矛盾历史正好把这种失败模式重建出来。
 - **判据**：同一小节出现两个方向相反的祈使句 → 视为未完成取代；同义重复两条 → 合并成一条。
 - **提升层**：可复用 Skill（记忆改写规则）/ 工作流（偏好变更的处理次序：先取代、再记史）。触发词：supersede in place、contradictory directives、HorizonBench、observation date、取代关系。
+
+## r1244C-1 按读者进度截断的知识库：cutoff 投影 + 剧透校验（2026-12-11 实拉）
+
+来源：`https://github.com/cxknotjj/chinese-novel-atlas`（README 与 `skills/novel-atlas/references/schema.md` 说明，2026-12-11 抓取，MIT，版本 3.3.22）。落地层：**可复用 Skill**（知识库治理）。
+
+### 核心机制
+
+一份档案同时服务"全知视图"和"读到第 N 章的读者"：用 `cutoff_ch` 把人物、关系、伏笔、地点、地图层统一截断到第 N 章，未来内容默认锁定；同一份数据换个 cutoff 就是另一个视图，不需要为"防剧透"维护第二套内容。
+
+配套三条硬约束：
+
+1. **每条结论带坐标**：实体、关系、地点、伏笔、地图节点都记 `chN:pM`（章 + 段），没有证据的推断**不写入档案**。
+2. **剧透校验靠写法识别**：若 `desc` 或伏笔正文写成"回收期口吻"（「后来…」「后被…」「最终…」「才知道…」），`validate.py` 直接报「剧透」。处置方式是**按埋设章整条截断**，不改写原文——避免模型顺手把未来信息"洗"进当前视图。
+3. **覆盖率做成 KPI**：首页实时给出多少实体/关系/地点/伏笔带章节坐标、其中多少精确到段落，并随 cutoff 重算。这让"证据够不够"变成可看见的数，而不是自我声明。
+
+### 工程细节
+
+- 按域加载：link 形态首屏只取 `manifest.js` + `core.js`，点图谱才取 entities/relations，点地图才取 places/spatial，避免首屏背全量。
+- 旧档迁移：`slices.py migrate` 把历史数据转成 atlas 切片格式，保证 cutoff 字段齐全。
+- 视图即地址：`?view=graph`、`?cutoff=349` 可直接分享，读者拿到的是同一进度下的同一份视图。
+
+### 迁移到通用场景
+
+给用户写"分阶段材料"（课程讲义、项目进展、书稿）时同样适用：读者只该看到自己阶段的信息；凡结论带位置坐标（页码/章节/时间戳/日志行号）；凡写法泄漏后续结论即判失败并按所属阶段整条切除。
+
+### 判据
+
+任一视图都能说出"截断在第几条"｜每条结论可点回原位｜故意写一句"后来…"必须被校验打红｜覆盖率数字与抽样核对一致。
