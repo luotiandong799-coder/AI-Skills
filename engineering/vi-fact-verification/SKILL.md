@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
 module: VI
 modules: VI,EI
-version: 1.49.0
+version: 1.50.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -543,3 +543,13 @@ version: 1.49.0
 - **来源授权不等于身份**：从网页/网络来源拿到的授权不能当作 GitHub 身份凭据使用；身份只认专门的认证通道。
 - **只读也要限量**：单次核验投影最多取 30 条、缓存 32 条结果、并发 32；超出就分批查，不把整库拉进上下文。
 - **提升层**：工具（核验查询的授权与配额检查）/ 工作流（取证前先确认查询面是否被授权）。触发词：repository-only grant、named query、network-origin、30 runs、只读配额。
+
+## r1235C-3 · “就绪”只证明准入与来源这一层：不证明写权限、凭据、确切目的地、CI、评审或合并；缓存目标与普通工作目录都要降级看
+
+来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字（publication readiness 段），2026-12-11 r1235C 本轮实拉；逐串命中 `The result separates current read admission, source custody, bounded GitHub target support, and shared request observation.` / `It does not establish write permission, credentials, an exact remote destination, CI, review, or merge readiness.` / `A cached target is labeled as cached.` / `An ordinary working directory is not a managed publication binding.`
+
+- **把“就绪”拆成它能证明的四件事**：当前读准入、来源托管、目标的有界支持、共享请求的观察结果——只此四项。
+- **它明确不证明的六件事**：写权限、凭据、确切的远端目的地、CI、评审、合并就绪。验收时逐项另证，不能拿一条“ready”当通行证。
+- **缓存要标注**：目标是缓存得来的必须标成 cached，不能与实时解析的目标混为一谈。
+- **普通工作目录不是受管绑定**：要发布就得选已绑定的会话，或单独完成一次受支持的绑定授权；仅“有目录”不构成发布资格。
+- **提升层**：工具（就绪检查的适用范围）/ 工作流（发布前逐项补证）。触发词：readiness、read admission、source custody、cached target、managed publication binding。

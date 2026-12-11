@@ -465,3 +465,13 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 - **★写失败保留旧计划，通道预览跟随整卡状态**：成功写入返回 **revision 与 completed/total 计数**，并**用完整计划状态更新通道预览**；**失败或阻塞的写入保留上一版计划**，活跃通道预览保留一条**安全失败提示**。→ 判据：**"卡没更新"先看写是否成功**，别当成模型没干活。
 - **★欠一次可见回复时，最多做一次收尾自检；阻塞时把清单换成纯说明卡**：运行**成功保存了未完成清单、随后又给出正常最终回答**时，内置运行时**最多做一次 completion self-check**：复查最新用户指令，继续**可行且已授权**的工作、对账已完成步骤，或**说明具体不能继续的原因**；上一回复已解释过原因则**静默结束、保留原回复**。自检**沿用同一活跃运行的 transcript/权限/时限/已完成工具结果**，**不重放旧动作、不重启原请求**；**纯说明卡替换不会触发自检**，旧的已完成/已清除卡**不会重启闲置工作**。若因明确暂停、待审批或外部依赖无步可走，**把清单换成 Markdown-only 卡**，保留未完成工作、阻塞点、责任方与恢复条件，**不把阻塞步骤标完成、不暗示任务结束**。→ 判据：**"卡还开着"不等于"还要再答一次"**；只有"未完成清单 + 正常回答"这一组合才配一次自检。
 - **提升层**：工作流（状态卡的整卡语义与收尾自检）/ 工具（持久卡与通道预览）/ 可复用 Skill（进度汇报的计数与阻塞表达）。触发词：progress_card、replaces the whole card、sub-agents never receive、at most one completion self-check、never invent percentages、resume condition。
+
+## r1235C-2 · 失败告警先“回创建会话修复”再通知人：首条告警走修复优先，判定条件与两条绕过路径要写清
+
+来源：docs.openclaw.ai `automation/cron-jobs/delivery.md` 6,123 字，2026-12-11 r1235C 本轮实拉；逐串命中 `the first failure notice of a failure streak goes to the conversation that created the job instead of to chat, so its agent can fix the job before you see an error.` / `If that turn cannot start, or fails before it replies (for example, the conversation's models are out of quota too), the normal alert is sent instead.` / `An explicitly selected job-level failure destination bypasses repair` / `A job with failureAlert: false gets neither.`
+
+- **修复优先（repair-first）**：连续失败中的第一条告警不直接发给人，而是发回“创建这个任务的那个会话”，让那里的 agent 先修任务；修不动才惊动人。
+- **回退条件要显式**：该会话这一回合起不来、或在回复前就失败（连额度都不够时），改为发常规告警；所以修复优先必须配一条可观测的回退路径，否则会静默吞掉故障。
+- **两条绕过**：显式指定 job 级失败目的地（channel / to / accountId）直接走该目的地，不经过修复；`failureAlert: false` 则两条路都不发。只调阈值/冷却/`mode` 的覆盖不算绕过。
+- **落地口径**：告警配置要分“目的地来源”（继承 vs 显式）与“是否修复优先”两维来判断，别只看阈值。
+- **提升层**：工作流（失败告警路由）/ 可复用 Skill（告警策略三分：修复优先、显式直发、静默）。触发词：repair-first、failure streak、owner conversation、failureAlert、bypass repair。

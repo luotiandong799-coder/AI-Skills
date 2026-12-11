@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.54.0
+version: 3.55.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -143,3 +143,13 @@ version: 3.54.0
 - **绝不为了等变化而阻塞**：等代际是一种轮询，会卡住整条事件循环；把状态作为返回值交出去，让上层决定是否再试。
 - **代际被替换后的重做范围**：只重做“准入”（重新读当前 owner 的配置快照），**不重放**已经发出的模型请求与工具调用，避免重复副作用。
 - **提升层**：工作流（重试三条件）/ 可复用 Skill（代际与归属判据）。触发词：changed owner、publication gate、generation、retryable error、不重放、准入重做。
+
+## r1235C-1 · 并行命令共享一份资源额度：起更多不会成倍放大，I/O 按会话分桶，取消只回收自己那棵命令树
+
+来源：docs.openclaw.ai `tools/exec.md` 10,538 字，2026-12-11 r1235C 本轮实拉；逐串命中 `A single command can use the unused allowance; starting more commands does not multiply it.` / `The RAM allowance starts from physical memory or the Gateway's cgroup constraint, whichever is smaller.` / `Commands with the same session key share a child ceiling of half that aggregate read/write bandwidth and IOPS budget. Starting more commands in one session does not increase its share.` / `Command cancellation and memory-limit enforcement still target the owned command tree.`
+
+- **并行≠扩容**：前台、PTY、后台、持久命令共用同一份内存额度；单条能用“没人用的那部分”，但多开几条不会把额度翻倍——按并行数估算吞吐会高估。
+- **额度取小值再预留**：内存额度从物理内存与 cgroup 约束中取更小的那个，并为宿主机与网关留出比例预留；小主机上退化为“单条命令”的额度口径，不会因为多开而变宽松。
+- **I/O 按会话分桶**：同一 session key 的命令共享“总量一半”的读/写带宽与 IOPS 子上限，多开不增加份额；无 session key 的命令另享一个子上限。分桶是防单会话独占，不是均分调度。
+- **取消的范围要精确**：取消与内存限制只作用于自己那棵命令树，不连带终止同会话其他命令——清理时要按进程树回收，不能按“整个会话”一刀切。
+- **提升层**：工作流（并行度与资源预算的估算口径）/ 工具（取消范围判定）。触发词：shared workload budget、does not multiply、child ceiling、session key、owned command tree。

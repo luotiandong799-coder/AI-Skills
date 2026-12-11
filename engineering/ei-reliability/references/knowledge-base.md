@@ -2513,3 +2513,13 @@
 - 来源：SREference《Multiwindow, multi-burn-rate alerting》全文（四性/公式/阈值表/28 天变体）；sre.wang《可靠性度量不是堆指标》多窗口燃烧率段（14.4 推导）；vedgupta《SLOs and error budgets》交互推演（预算消耗/告警时间线）；RousselTM《Alerting on error budget burn rate》PromQL 与低流量。均 2026-12-10 逐字。
 
 > 学习轮/来源条目共 287 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1235C-1 · 并行命令共享一份资源额度：起更多不会成倍放大，I/O 按会话分桶，取消只回收自己那棵命令树
+
+来源：docs.openclaw.ai `tools/exec.md` 10,538 字，2026-12-11 r1235C 本轮实拉；逐串命中 `A single command can use the unused allowance; starting more commands does not multiply it.` / `The RAM allowance starts from physical memory or the Gateway's cgroup constraint, whichever is smaller.` / `Commands with the same session key share a child ceiling of half that aggregate read/write bandwidth and IOPS budget. Starting more commands in one session does not increase its share.` / `Command cancellation and memory-limit enforcement still target the owned command tree.`
+
+- **并行≠扩容**：前台、PTY、后台、持久命令共用同一份内存额度；单条能用“没人用的那部分”，但多开几条不会把额度翻倍——按并行数估算吞吐会高估。
+- **额度取小值再预留**：内存额度从物理内存与 cgroup 约束中取更小的那个，并为宿主机与网关留出比例预留；小主机上退化为“单条命令”的额度口径，不会因为多开而变宽松。
+- **I/O 按会话分桶**：同一 session key 的命令共享“总量一半”的读/写带宽与 IOPS 子上限，多开不增加份额；无 session key 的命令另享一个子上限。分桶是防单会话独占，不是均分调度。
+- **取消的范围要精确**：取消与内存限制只作用于自己那棵命令树，不连带终止同会话其他命令——清理时要按进程树回收，不能按“整个会话”一刀切。
+- **提升层**：工作流（并行度与资源预算的估算口径）/ 工具（取消范围判定）。触发词：shared workload budget、does not multiply、child ceiling、session key、owned command tree。

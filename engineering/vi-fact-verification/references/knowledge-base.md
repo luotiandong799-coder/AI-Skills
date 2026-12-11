@@ -138,3 +138,12 @@
 
 ## r907A · 信号检测论 d′ 与判据 c/β（全文下沉 `references/r1220A_down_sdt.md`，摘要：H/M/FA/CR 四格是前置门、d′=z(H)−z(F) 与 c/β 正交、基础率与成本定最优判据；内容零丢失）
 
+## r1235C-3 · “就绪”只证明准入与来源这一层：不证明写权限、凭据、确切目的地、CI、评审或合并；缓存目标与普通工作目录都要降级看
+
+来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字（publication readiness 段），2026-12-11 r1235C 本轮实拉；逐串命中 `The result separates current read admission, source custody, bounded GitHub target support, and shared request observation.` / `It does not establish write permission, credentials, an exact remote destination, CI, review, or merge readiness.` / `A cached target is labeled as cached.` / `An ordinary working directory is not a managed publication binding.`
+
+- **把“就绪”拆成它能证明的四件事**：当前读准入、来源托管、目标的有界支持、共享请求的观察结果——只此四项。
+- **它明确不证明的六件事**：写权限、凭据、确切的远端目的地、CI、评审、合并就绪。验收时逐项另证，不能拿一条“ready”当通行证。
+- **缓存要标注**：目标是缓存得来的必须标成 cached，不能与实时解析的目标混为一谈。
+- **普通工作目录不是受管绑定**：要发布就得选已绑定的会话，或单独完成一次受支持的绑定授权；仅“有目录”不构成发布资格。
+- **提升层**：工具（就绪检查的适用范围）/ 工作流（发布前逐项补证）。触发词：readiness、read admission、source custody、cached target、managed publication binding。
