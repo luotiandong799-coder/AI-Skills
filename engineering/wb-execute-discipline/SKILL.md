@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.509.0
+version: 1.510.0
 agent_created: true
 module: EI
 modules: EI
@@ -575,3 +575,10 @@ modules: EI
 - **★输出的三档上限要分清，调错变量等于白调**：命令输出写到工作文件，超过 5 GB 直接杀掉；正常结果默认内联约 30,000 字符，超出改为「文件路径 + 最多 2,000 字符预览」，文件超过 64 MiB 再截断；`BASH_MAX_OUTPUT_LENGTH` 只调「从工作文件读回多少」（默认 30,000，硬顶 150,000），**不抬高内联上限**；要同时改内联上限与读回窗口用 `bashOutputMaxChars`（最高 128,000，设了它 `BASH_MAX_OUTPUT_LENGTH` 就被忽略）。**（原文）Inline up to roughly 30,000 characters by default... It doesn't raise the inline ceilings: a valid result over the inline ceiling arrives as a file path plus preview regardless of this variable**。→ 判据：**「日志太长读不全就调 BASH_MAX_OUTPUT_LENGTH」**：只扩读回窗口，内联仍截；**「输出大就让它全进上下文」**：正解是先落文件再按需检索。
 - **★无人值守会话的后台命令另有时间限制，且 `-p` 传文本时更短**：`-p`、Agent SDK、CI、云会话里后台命令默认 30 分钟、上限 2 小时（`timeout` 可指定到上限）；`-p` 且提示词以文本传入时两个默认都变 10 分钟；本地终端/桌面端/VS Code 会话没有这条限制。到点会停掉并说明原因，模型可带更长 `timeout` 重开。另：`TaskOutput` 在 v2.1.277 已移除，改读后台任务的输出文件。**（原文）A command that Claude starts in the background gets 30 minutes, or the timeout Claude passes with run_in_background, up to a maximum of 2 hours... both defaults are 10 minutes instead of 30**。→ 判据：**「后台跑就一定能跑完」**：无人值守有硬时限；**「用 TaskOutput 取结果」**：该工具已下线。
 
+## r1239A-3 · 沙箱只包 shell：八类东西仍在墙外，`denyRead` 挡不住 Read 工具、`allowedDomains` 管不住 WebFetch（来源：code.claude.com/docs/en/sandboxing.md 15,406 词，2026-12-11 r1239A 本轮实拉；KB 已有「权限 vs 沙箱两层」只讲了 denyRead 与 Bash 的关系，`What runs outside the sandbox`/`excludedCommands`/`unsandboxed retries` 全 0 命中）
+
+- **★默认边界是「写得窄、读得宽、网络全封」**：写入默认只允许工作目录、每用户临时目录和你加进来的目录（受保护路径保持写拒绝）；读取默认放开机器大部分内容，但 `~/.ssh`、`~/.aws` 这类常见凭据位置除外；网络**没有直连出口**，连接走本机代理、按允许域名逐个校验，而允许列表初始为空，其他域名怎么处理由权限模式决定；环境变量从 Claude Code 继承，**包括其中的密钥**。沙箱默认关闭，要 `/sandbox` 或 `sandbox.enabled` 才开。**（原文）Reads: Most of the machine, except common credential locations such as ~/.ssh and ~/.aws；Network: No direct route out... allowed domains, which start empty**。→ 判据：**「开了沙箱就断网」**：是断直连，代理仍按空白名单放行；**「沙箱会帮忙脱敏环境变量」**：默认不脱，要配 `credentials` 或 `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`。
+- **★墙外第一类：内置文件与网页工具走权限规则，不走沙箱**：`Read`/`Edit`/`Write`/`WebFetch`/`WebSearch` 等由权限规则管；**`denyRead` 的条目拦不住 `Read` 工具**，`allowedDomains` 也**不限制 `WebFetch`**。**（原文）A denyRead entry doesn't stop the Read tool, and allowedDomains doesn't limit WebFetch**。→ 判据：**「denyRead 里写了 .env 就安全了」**：只挡住 shell 那条路，模型用 Read 工具照样能读；两套规则要各写一遍，或干脆把路径 deny 到工具层。
+- **★墙外第二类：Claude Code 自己起的其他进程全在墙外**：命令钩子、本地 MCP server、插件 monitors、LSP server，以及 **mod**——mod 在 Claude Code 内部跑自己的代码，文件访问、网络请求和用 `$.process` 起的程序都**不受沙箱约束**。**（原文）Mods: a mod runs its own code inside Claude Code, so its file access, network requests, and programs started with $.process aren't sandboxed**。→ 判据：**「沙箱开着，插件也一起被关住了」**：没有，插件与 MCP 是平行进程；**审计沙箱覆盖率要按「谁起的进程」分类**，不是按「是不是 Claude 干的」。
+- **★墙外第三类：三类命令会绕过沙箱**：用户在 `!` shell 模式里自己敲的命令（多数会话里不走沙箱）；命中 `excludedCommands` 的命令；以及 Claude 在沙箱里失败后申请的**非沙箱重试**。**（原文）Unsandboxed retries: Claude can ask to run a command unsandboxed, usually after it fails in the sandbox**。→ 判据：**「失败会自动降级到外面重跑」**：它是**申请**，不是静默降级；**「沙箱里失败=命令有问题」**：也可能是边界挡的，重试前要看清失败原因。
+- **★要一个边界罩住全部，得把 Claude Code 进程本身关进容器/虚拟机/沙箱运行时**：把工具、进程、命令都圈进同一层，靠的是外层环境，不是内部的 shell 沙箱；macOS 用系统 Seatbelt，Linux/WSL2 依赖 `bubblewrap` 与 `socat`。**（原文）To put the tools, processes, and commands in this section behind one boundary, run the Claude Code process itself in a container, virtual machine, or the sandbox runtime**。→ 判据：**「沙箱=纵深防御全部」**：它只是一层，且只覆盖 shell；要全罩就换外层隔离，并接受它同时限制住 MCP 与插件。
