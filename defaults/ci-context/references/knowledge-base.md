@@ -621,3 +621,11 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★可选的 usage-ranked 索引默认关；开了也只影响延后目录的排序，保留既有预算、给新工具留位置、并冻结该 prompt 系列的偏好；它不排搜索结果、不改权限、不影响 Codex 原生面**：原文 `It is off by default and keeps the existing budgets, reserves room for newcomers, and freezes the selection preference for the prompt series. It does not rank search results, change permissions, or affect Codex-native surfaces.` 判据：**排序优化不能变成“强者恒强”**——必须给新工具留曝光位，否则目录会自我固化。
 - **与既有条目的边界**：仓库已有 r955A-2 的“目录有界降级有序”、r955A-1 的“压缩不一定更便宜”；本条新增的是**族级原子可见性、选择器 AND/OR 与排除恒赢、空数组语义、展示≠授权、同名精确 catalog ID、8,192 字符错误 schema、技能名误用分流、13,000 字节均分预算、usage 索引留新位**，重叠约 35%，独有增量 >60%。
 - **提升层**：模型（目录可见性与族语义）/ 工具（选择器、错误反馈、预算）/ 工作流（先授权后展示、同名用 ID）/ 可复用 Skill（“可见性不是权限；空数组不是默认”）。
+
+## r1219G · 上下文蒸馏：把长上下文压进参数，但要管住「压进去以后怎么选、怎么停」（CI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219G_上下文蒸馏.md`）
+- **★目标函数与谱系**：arXiv:2605.28889 逐字，context distillation 最小化 `D_KL(π_θ(·|q,c) ‖ π_{θ+Δθ}(·|q))`，把上下文内化进参数；Snell 2022 首提，后续 prompt baking、Charakorn 超网络、OPCD/OPSDL on-policy 蒸馏。→ 判据：蒸馏是「把 c 的效果搬进权重」，与上下文分页（MemGPT）、draft 投机解码、KV 淘汰是不同位——别混称。
+- **★累积蒸馏的遗忘与误激活坑**：逐字「newly distilled contexts can overwrite earlier ones ... leading to severe forgetting」「lacks an explicit mechanism to select among memories or to deactivate them when a query does not require contextual knowledge」。改进=每段上下文蒸成独立 LoRA adapter 组成 memory bank + 两阶段检索 + Self-Gating 决定是否激活 + cache-sharing 摊薄编码。→ 判据：多段知识入参不能只往一个状态里叠；要有「取哪段/是否取」的显式门，否则无关查询也会被旧上下文带偏。
+- **★KV 压缩是另一路 + OPSDL 自教师**：KV-cache 压缩（Cartridges/C3/Latent Context Compilation）走 15–30× 压成短 latent token；OPSDL 反过来——用同一模型读「证据摘要短上下文」当教师，point-wise reverse KL 在 token 级监督读长上下文的学生，128K 处较基座 +48.70/+34.25/+30.29（7B/14B/32B），不需外部标注，但实验只在单一 Qwen2.5 家族。→ 报四件：目标是压进参数还是压 KV、单段还是多段、有无选择/停用门、教师信号来自短上下文还是外部标注。
+- 来源：arXiv:2605.28889《Context Distillation as Latent Memory Management》PDF 全文（公式1-3/累积遗忘/LoRA bank/Self-Gating/cache-sharing）；arXiv:2604.17535《OPSDL》PDF 全文（RULER/LongBench V2 128K 提升/Qwen2.5 7-32B）；GitHub llm-self-improvement-papers 镜像 OPSDL 方法段（reverse KL/短_context 教师）；memorypapers.org《KV-Distill》（25% KV retention 86.6%/混合 KL）。PDF 直链本地回退禁用如实登记。均 2026-12-10。
+
+> 学习轮/来源条目共 47 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。

@@ -288,3 +288,24 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 - `TriggerBench finds that prospective recall decays as context grows and can drift into an always-remind heuristic (arXiv:2606.23459).`
 - `Structural matching and fire budgets keep recall independent of conversational context while bounding false alarms.`
 - `Standing intents live in agents/<agentId>/agent/openclaw-agent.sqlite. They add no configuration keys and create no sidecar files.`
+
+## r1219K · 内在动机：外部奖励还没来，先用「新奇/预测误差」给自己发工资（AI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219K_内在动机与RND.md`）
+- **★稀疏奖励为什么要内在奖励**：Walking Labs 逐字——蒙特祖玛的复仇里 `ε-greedy` 撞到第一个奖励的概率只有 `10⁻¹⁸`；内在奖励在外部奖励出现前就提供学习信号。Oudeyer/NIPS 2006 定义：内在动机是「为行为本身而做」，发展出可复用技能层级而非针对单一任务。→ 判据：UCB 在无状态老虎机有效，但高维视觉长时程任务需要独立的探索机制，不能靠调 ε。
+- **★ICM 与 RND 的机制差别**：ICM（Pathak 2017）以「学习特征空间里前向模型预测不准」作内在奖励，另用逆向模型学出忽略不可控噪声的特征；RND（Burda 2018）更简单——一个随机初始化后冻结的 target 网络 + 一个被训练的 predictor，`r_int(s)=‖z_pred(s)−z_target(s)‖²`，少见状态预测误差大→奖励高，学过→降低，常配 β 缩放到总奖励 `r_ext + β·r_int`。→ 判据：RND 不需要动作信息也不需要逆向模型，实现更轻；ICM 需前向+逆向双模型。
+- **★noisy-TV 是试金石 + 长短探索**：Edgepedia 逐字「基于预测误差的智能体会被不可预测的噪声吸引，即『白噪声/噪声电视』问题」；jovana 逐字「任何奖励『原始不可预测性』的好奇心，都会盯住无法化约的随机性」。特征空间法（ICM 逆向模型）与固定随机目标法（RND）正是为抵抗它。方法分知识型（新颖性/预测）与能力型（奖励学习进展）；NGU/Agent57 同时管短期(单回合内)+长期(跨回合)探索，Agent57 是首个在 57 款 Atari 全部超人类的算法。→ 报四件：奖励类型（外/内/混合+β）、「新奇」口径（预测误差/伪计数/学习进展）、抗 noisy-TV 机制、探索时间尺度。与 §UCB-Thompson 分工：那些是臂级不确定性，本条是状态级内在奖励。
+- 来源：Walking Labs《12.1 内在动机与探索》全文（10⁻¹⁸/ICM/RND/NGU/Agent57）；Edgepedia《内在动机与好奇心驱动的探索》中英要点表（分类/标志算法/noisy-TV/Agent57）；Washington University 学位论文《Comparative Analysis of Intrinsic Reward-Based RL Algorithms》PDF（RND 两网络/MSE 内在奖励/PPO 集成伪代码）；NeurIPS 2006《Intrinsically Motivated Reinforcement Learning》(Oudeyer) 摘要与正文。均 2026-12-10 逐字。
+
+## r1221B · Diffusion Policy：策略不输出动作，而是学动作分布的 score 梯度、迭代去噪出一段动作序列（AI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1221B_DiffusionPolicy扩散策略.md`）
+- **★表示换了：从「输出一个动作」到「条件去噪扩散过程」**：原论文逐字「representing a robot's visuomotor policy as a conditional denoising diffusion process」「learns the gradient of the action-distribution score function and iteratively optimizes ... via a series of stochastic Langevin dynamics steps」。三分=显式（直接出动作）／隐式（学能量函数取最小）／扩散（推 action-score 梯度、K 次去噪迭代）。→ 判据：这是**策略表示族**（模仿学习），不是从奖励在线优化，与 §r797C PPO/§r801C SAC/§r812B GRPO 正交。
+- **★三个技术贡献 + 多模态锁定**：摘要逐字「receding horizon control, visual conditioning, and the time-series diffusion transformer」；推理从噪声出发去噪出**一段动作序列**、执行一段后按新观测重规划（MPC 式闭环）。官方项目页逐字「learns multi-modal behavior and commits to only one mode within each rollout」——LSTM-GMM/IBC 偏向单模态、BET 无法锁定，扩散既表达多峰又每次 rollout 锁定一个模式。→ 判据：多模态价值在「多可行解里稳定选一个并坚持」。
+- **★实证口径与边界**：12 任务/4 基准平均成功率提升 46.9%（论文设定口径，不普适化）；真实 Push-T 抗遮挡扰动、Mug Flipping 近运动学极限平滑 6-DoF、Sauce 周期动作。边界=推理要跑 K 步去噪（实时性权衡）、每任务约 100–200 条演示（中文二手口径如实登记）、欠驱动可能出不可行轨迹、3D-DP 用 3D 表示改善泛化。→ 报四件：action representation（单步 vs 序列+horizon）、CNN vs time-series transformer、视觉条件注入方式、去噪步数 K 与 receding 执行切分；与 §r820B Decision Transformer（自回归+RTG conditioning）分工。
+- 来源：arXiv:2303.04137 原论文摘要 WebFetch200 逐字（RSS2023/IJRR2024）+ 官方项目页 diffusion-policy.cs.columbia.edu WebFetch200（Highlights/4 基准/真实任务逐字）+ 百度百科/网易/腾讯新闻/澎湃多域交叉。均 2026-12-10。
+
+## r1223B · AWAC：离线预训练→在线微调，靠指数优势权重隐式贴近数据分布（AI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1223B_AWAC优势加权ActorCritic.md`）
+- **★目标=最大化优势 + KL 贴近行为策略 π_β（公式 8/9 逐字）**：`π_{k+1}=argmax_π E_{a~π}[A^{π_k}(s,a)]` s.t. `D_KL(π‖π_β)≤ε`，`A^{π_k}=Q^{π_k}−V^{π_k}`。critic 走标准离线 TD `L_Q=E[(Q_φ−(r+γ max Q_{φ′}))²]`、回放池同存离线+在线数据。→ 约束对象是**数据分布 π_β**（抑制 OOD 动作），不是在线 PPO 的更新步幅；本条是「离线到在线过渡」算法，与 §r797C PPO/§r801C SAC（纯在线）正交。
+- **★隐式约束=KKT 闭式解 + 监督加权回归（最易被误判处）**：不显式学 π_β——KKT 拉格朗日 `L(π,λ)=E[A]+λ(ε−D_KL)`，闭式解逐字 `π*(a|s) ∝ π_β(a|s)·exp((1/λ)A^{π_k}(s,a))`；投影到参数策略化为 `J(φ)=E_{(s,a)~D}[log π_φ(a|s)·exp((1/λ)A^π(s,a))]`（d3rlpy 逐字 `A=Q(s,a)−Q(s,a′)`）。d3rlpy 点明与 AWR 差别=AWAC 用 TD 训练的 Q（样本效率更高）而非 MC 回报。→ 判据：说"离线 RL 就得显式建行为模型"时，AWAC 证明可省；λ→∞ 退化为行为克隆，exp 权重需 clamp（实现 max_weight=20）。
+- **★分工与边界**：vs §r815B CQL（改 Q 目标加保守下界，α 太大退化 BC）AWAC 改 actor 目标；vs §r832B IQL（expectile 上分位映射）二者皆隐式但机制正交；vs §r900B GAIL（对抗判别模仿、需同分布状态访问）AWAC 用 Q 优势加权、不需偏好标签（与 §r808B DPO 分工）。实证=三域高维稀疏奖励，Shadow Hand 笔旋转约 12 万步（~20 分钟真实交互）学会、竞争方法开门/重定位全败。边界=离线数据须覆盖目标状态动作（没有的动作权重 0）、λ 需调、数据差时优势估计噪声大；不替在线探索/保守离线。报四件=critic TD vs MC、约束对象、是否显式行为模型、λ/权重 clamp。论文真号 arXiv:2006.09359（初拉误记 2006.04779 已更正）。
+- 来源：arXiv:2006.09359 官方 PDF 全文逐字（摘要+§IV 公式 8/9/10+闭式解）+ alphaXiv 中英全文 + d3rlpy 官方实现文档。均 2026-12-10。
+
+## r900B · IRL 逆强化学习：从演示反推奖励，奖励不唯一是本质困难（正文下沉 `references/r900B_IRL逆强化学习.md`，零丢失）
+

@@ -196,3 +196,26 @@ incident.io 逐字归纳（"How actions die"）：
 - **面向超出直接团队的读者**：Background / Glossary 不能空，术语先解释（接 §三 模板，补其缺项）。
 - **行动项五要素**：owner + tracking number + priority + verifiable end state + 按主题分组并区分 **Prevent / Mitigate**（本条只作为 SRE 原文归档，不与 §5.4 的三要素重复主张）。
 - **深度**：不止查故障邻近区域，跨团队看影响与系统缺陷。
+
+## r1219E · 个人构念储备格栅（全文下沉 `references/r1219E_个人构念与储备格栅.md`，摘要：元素→三元组引两极构念→1-7 打分成网格、聚类/PCA 显两难、构念随时间变；内容零丢失）
+
+## r1220B · 帆船复盘 Sailboat Retro：视觉隐喻把「拖累/风险/目标」摆到同一张图上（RI · 2026-12-10 实拉，RetroFlow 官方全文 + BoardSnap 词条全文 + Creately + Parabol，≥2 独立域一手，3 独点；全文见 `references/r1220B_帆船复盘Sailboat.md`）
+- **★四区隐喻 + 先定岛**：
+- Wind 推进力 / Anchor 当前拖累 / Rocks 前方风险 / Island 目的地目标，Sun（可选）近况正向；Speedboat 只有 engine+anchor，Sailboat 多了 rocks 与 island。它把抽象列名换成可视叙事，且 island+rocks 天然把讨论拉出当前 sprint。→ 硬判据：**先达成 island 共识再贴任何便签**——CoolRetrospectives 逐字「without an agreed destination, wind and anchors are just vibes with no direction to be judged against」。
+- **★六步时间盒（45–60min）**：Set stage 5min（定岛）→Silent brainstorm 10min（一便签一想法）→Share&discuss 20min（顺序 Island→Wind→Anchor→Rocks，追「这个 anchor 会不会撞上那个 rock」的关联）→Dot voting 5min→Action 10min（Anchor 怎么砍/Rock 怎么绕/Wind 怎么维持，各带 owner+date）→Close 5min。→ 判据：讨论聚焦 anchors 与 rocks，因二者产出最清晰行动项；**每条 rock 必须有 watcher**（「a rock that never gets discussed is a risk nobody owns」），否则只是好看的图。
+- **★分工与边界**：<30min→Start Stop Continue；纯情绪→Mad Sad Glad；行动导向→DAKI/Starfish；首次复盘→更简单格式；3–12 人，大组分组各画船。与 §KPT/§SSC（诊断与快定）、§AAR（每次行动 15min 薄门）、§个人构念格栅（挖评价尺子）分工：帆船复盘管「可视化 + 目标对齐 + 前瞻风险 + 落 owner/date」。→ 边界：无 dot voting 收敛、无 action owner/date、无 rock watcher 时，视觉化反而掩盖「没做出决定」。
+
+## r1222B · ORID 焦点讨论法：对话按 事实→感受→意义→决定 四层推进，跳层即会议失败常态（RI · 2026-12-10 实拉，ICA Associates 官方全文 + 北京市教委督导论文 + 百度百科/心创国际 ToP 起源，≥2 独立域一手，3 独点；全文见 `references/r1222B_ORID焦点讨论法.md`）
+- **★四层各问什么、反应层最常被砍但砍是错**：Objective「deals only in observable facts」先把组锚在共享信息、人人可答；Reflective 邀情绪/联想/记忆，ICA 逐字「Cutting it is a mistake. Feelings shape interpretation whether or not they are voiced... resurface later as resistance that appears to come from nowhere」；Interpretive 连事实与反应成 shared meaning；Decisional 落 what/who/by when，决定才 genuine 非 nominal。→ 判据：四层问题串缺 R 层=未完成。
+- **★顺序是硬约束 + 参与分配**：逐字「Used out of sequence, or with levels skipped, a group tends to argue about implications before it has agreed on facts, which is the ordinary way meetings fail」；常见失败=前五分钟就提行动、情境从未检视。客观层「answerable by everyone」、决定层只有资深/自信者舒服回答——从客观层起步使**安静者在风险升高前已发言**；真技能是「holding that structure without steering the outcome」。共识=人人被听见/理解推理/可支持方向，**非全员无异议**。
+- **★与复盘格式分工 + 落点**：ICA 明确适用 evaluation and debriefs（turning what happened into something the group has actually learned）；与 §AAR（15min 薄门）/§帆船（可视化+owner/date）/§KPT-SSC（收敛格式）分工——ORID 管对话提问层次与顺序，可叠用（先 ORID 不跳层，再 KPT/帆船收敛行动项）。验收四件：四层齐且按序、客观层纯事实无归因、决定层带 owner/date、共识按「听见/理解/可支持」判。**agent 边界**：人类群体引导法，迁移多 agent 复盘属类比，仅「产物分层」与「决定带 owner/date」两条可机检。
+
+## r1224B · 柯氏四级评估（Kirkpatrick/New World KM）：从结果倒推定义各层，多数评估卡在 L1 满意度（RI · 2026-12-10 实拉，台湾公务员培训 PDF + ERIC ED605969 实证全文 + PMC7241512 + MBA智库 + eslearning 2026，≥2 独立域一手，3 独点；全文见 `references/r1224B_柯氏四级培训评估.md`）
+- **★四层问什么 + 新柯氏拆子项**：原版（Donald Kirkpatrick 1959，4R）L1 反应（满意度，只作改进参考不能当结果）→L2 学习（知识/技能/态度，笔试实操）→L3 行为（岗位行为改变，靠上级/同事/客户观察）→L4 结果（事故率/生产率/离职率/客户满意）。新柯氏（父子 2010/2016）拆：L1=参与度+关联度+顾客满意；L2=知识/技能/态度/**信心+承诺**；L3 加**必要驱动因子 Required Drivers**（增强/鼓励/酬偿关键行为的制度）；L4 加**领先指标 Leading Indicators**（结果出来前的短期信号）。→ 判据：L3 无 drivers 行为不迁移；L4 用 leading 补早期信号。
+- **★两个结构性主张：从 L4 倒推 + 四层非彼此独立**：NWKM 逐字「definitions ... determined backwards from L4 (result) to L1 (reaction)」使评价反哺设计(washback)；并主张 L1+L2 一簇、L3+L4 一簇，理由是簇内相关高于 L2↔L3 跨簇最弱（Liao&Hsu 以 192h 针灸培训做 H1/H2 检验）。呼应「过程量 vs 结果量」——结果量应加权更重，L3/L4 比满意度更有意义但更难证明。
+- **★边界：多数卡在 L1 + 与相邻模型分工**：2026 综述逐字多数项目只停在 L1「smile sheets」、仅约 12% 受训者迁移所学。→ 判据：只报满意度的「培训有效」不合格，须至少给 L2 习得 + L3 行为证据。Phillips ROI 第五层(结果货币化)/CIRO(Context/Input/Reaction/Output)/Kaufman 五层(加社会回报)是扩展替代不混报；与 §r822B Kolb（单次学习怎么发生）、§r767C AAR（行动薄门）分工——本条管「干预后分层验收 + 从 L4 倒推设计」。agent 边界：可机检两条=「有无 L3 行为改变证据（非仅满意度）」与「有无从期望结果倒推定义」，L4 业务数据须人类提供不自证。
+
+## r819B · 鱼骨图/石川图（全文见 `references/r819B_鱼骨图.md`，摘要：6M 分类穷举可能因→逐层 Why 追因果、同一原因可挂多类、「治病因不治症状」、复杂问题需配 check sheet 定频；内容零丢失）
+
+## r907B · 因果回路图与系统基模（全文下沉 `references/r1220B_down_cld.md`，摘要：CLD 先画结构再定根因、R/B 环负链接奇偶、饮鸩止渴 vs 舍本逐末、延迟致振荡；内容零丢失）
+

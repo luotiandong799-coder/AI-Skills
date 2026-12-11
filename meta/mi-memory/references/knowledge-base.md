@@ -925,3 +925,26 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★后台复核不能自己给自己放行**：后台自改进复核的工具白名单 `denies those write tools`，所以它的保存只能走闸门进待审队列。→ 判据：**自动写入越“自动”，越要让它无路可绕**；白名单是闸门成立的前提，否则后台进程一条 `write_file` 就把审批绕过去了。
 - **★关掉一个 store，要把工具与提示一并摘掉**：`memory_enabled` 与 `user_profile_enabled` 都关时，`the memory tool is dropped from the schema and its guidance block is dropped from the system prompt`，`so the model is never told about a tool it cannot use`；只关一半时，工具仍在但系统提示换成窄版，schema 只宣告剩下的 target，并 `rejects USER.md writes`。→ 判据：**能力不可用就别在提示里露脸**——只删执行、不删说明书，模型会反复调用一个注定失败的工具。
 - **与 §九 store 硬边界分工**：§九 管容量、版本、只读挂载；本条管**写入审批的作用面，以及禁用后 schema/提示的同步收缩**。→ **提升层**：工具（写入闸门与 schema 收缩）/ 工作流（待审-批准-拒绝）/ 可复用 Skill（记忆开关检查单）。
+
+## r1219F · 组块化：7±2 是组块数，不是原始项数；真人核心容量约 4（MI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219F_组块化与容量4项.md`）
+- **★7±2 vs 4：差别全在「组块」定义**：Miller 1956 的魔数 7±2 指 7 个独立 chunk；Cowan 2001 综述 200+ 研究逐字「when chunking is experimentally controlled, 4 items is the consistent limit」，核心容量 3–5（成人约 4、7–8 岁约 3）。科普中国：Cowan 框架核心「注意焦点约 4 个要素，不同于长时记忆中被激活的表征」。→ 判据：报「容量」必须说清是被试自己组的块还是实验控制的独立项，否则 7 与 4 会打架。
+- **★专家不是容量大，是组块大**：homo-deus 逐字「A chess master 'remembers' more pieces because they chunk familiar patterns, not because they have more raw storage」；`F,B,I,C,I,A` 对儿童是 6 项、对成人是 `FBI`/`CIA` 两块。→ 判据：提升记忆吞吐靠建领域图式（把低层信息打成高层块），不靠「练更宽的 span」。
+- **★时长限与「别扩容量、按容量设计」**：无复述时信息约 15–30 秒衰减（Peterson 倒减实验 18 秒后回忆降到约 10%）。Cowan 2014 教育综合结论：不要试图扩大容量，要按容量设计——避免同时呈现过多未整合信息（12 条要点超限、3–4 个标注组件匹配）、分层组织、子元素先自动化、匹配已有图式、外部化（写下来）。→ 报四件：块的定义、块数是否≤4、维持机制（复述/图式/外部化）、无复述时的衰减窗口。与 §工作记忆 Baddeley 四成分分工：那条讲结构，本条讲容量口径与设计含义。
+- 来源：科普中国《记忆容量有限论》（Miller1956/Baddeley-Hitch1974/Cowan2001 神奇数字4/Daneman-Carpenter 2–5.5）；homo-deus《Cognitive Load: The Limits of Working Memory》（Cowan 200+ 研究/棋手组块/三类型负荷）；psychologic.online《Working Memory: Why It Matters》（Cowan2010 3/4/5 表/2014 教学含义）；longtermemory.com 与认知偏差学院米勒定律词条（FBI/CIA 例/Peterson18s）。均 2026-12-10 逐字。
+
+> 学习轮/来源条目共 88 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1220C · 情绪增强效应 EEM：唤醒经杏仁核增强巩固，代价是中心-周边权衡（MI · 2026-12-10 实拉，LaBar PMC2443097 全文 + 科普中国全文 + NAP 官方 ch13 + LaBar&Cabeza Key Points，≥2 独立域一手，3 独点；全文见 `references/r1220C_情绪增强效应EEM.md`）
+- **★机制双侧证据**：McGaugh 记忆调制假说——情绪唤醒后杏仁核调动肾上腺素能与皮质醇系统，与皮层交互促进存储。双侧证据：杏仁核损伤者只损故事情绪部分细节、非情绪部分正常（Cahill 1995）；健康成人学习前给 propranolol 阻断肾上腺素能，出现同样选择性缺损（Cahill 1994）。科普中国「杏仁核像一个情绪标签机，向海马发信号：这条重要，重点保存」。→ 判据：情绪标记影响的是**巩固通路**，不是笼统「记性好」。
+- **★巩固必须用延迟判据，且学习后唤醒也有效**：LaBar 逐字「in order to specifically implicate consolidation, the emotion effects must be augmented after a delay」；Phelps 1998 对照组中性词随时间衰减、唤醒词相对上升，杏仁核损伤者两类同速遗忘。学习词表后 30min 内看唤醒视频、或课后看唤醒视频，都增强 1 周/2 周后记忆（Nielson 2007/2012）。效价正负不关键（Canli），关键是唤醒强度；中等急性肾上腺素/皮质醇增强，慢性或高急性应激反损检索与海马（PTSD）。→ 判据：只有即时优势不能断定为巩固，看延迟曲线分化。
+- **★精准性代价与 agent 边界**：情绪把注意收窄到核心 gist、牺牲周边（Adolphs 2005：情绪语境下控制组中心>周边、杏仁核损伤者相反；24h 延迟）；现实对应武器聚焦与 PTSD 隧道视野。→ 判据：情绪强化的是「核心+确信感」不是保真度，**高置信≠高保真**，核心情绪与周边事实分开存、周边标低保证；回忆时情绪被重新激活=重构非回放。与 §武器聚焦（管现象与注意）、r798A SRE（自我关联加深编码）、r805A 图式重构、r819C 闪光灯分工：本条管唤醒-杏仁核-巩固通路与粒度权衡；agent 无杏仁核，「给条目情绪权重提检索」属类比推断，不得当实证照搬。
+
+## r1222C · 扩散激活与语义网络：检索是激活沿带权关联边自动蔓延（MI · 2026-12-10 实拉，cognitivepsychology.com 机制/公式/启动/扇形效应逐字 + Open Knowledge Graph 层级模型失败点 + Edgepedia 中文 Collins&Loftus 1975，≥2 独立域一手，3 独点；全文见 `references/r1222C_扩散激活语义网络.md`）
+- **★模型本体与公式**：Collins & Loftus 1975 用语义网络替换 Collins & Quillian 1969 层级树——节点=概念、边=联想且边强=语义相关度（非分类层级）；激活沿所有边扩散、随距离衰减、在各出边分流(fan effect)、随时间衰减。`A(j)=Σ w_ij·A(i)·d`（w_ij 边强、A(i) 源激活、d 衰减因子 0<d<1），2–3 跳趋近零。层级树被典型性效应证伪（robin 比 penguin 快，尽管都离 bird 一条边）；特征模型(Smith 1974)是平行替代路线，二者并存无定论。→ 可机检四要素=带权边+距离衰减+出边分流+阈值触发。
+- **★两类核心证据**：语义启动(Meyer&Schvaneveldt 1971)——BREAD  primes BUTTER 快 20–50ms，掩蔽启动(短到无意识)仍有效⇒自动无意识；扇形效应(Anderson 1974)——doctor 关联三地点比关联一处验证更慢，因激活分流到所有关联节点「like water pressure dropping when more hoses are connected」。→ 与 §r791A 前摄/倒摄、§r767A RIF 分工：本条给「线索越泛用越稀释」的网络机制。
+- **★现象与 agent 三口径**：解释线索依赖检索、自由回忆语义聚类、创造性洞察的多概念汇聚、语义痴呆非随机损失(先丢非典型/细粒度/外围，因连接稀);边界=不解释巩固/来源错误(TOT 近阈值仅类比)。agent 三条机检(按 rules/08 §五标推断)：① 建**带权**关联边非无差别共现；② 检索走多线索交汇叠加——单词过宽、交汇点才过阈；③ **扇出惩罚**——单节点挂过多关联稀释每条检索，须控度数/分层别什么都挂同一枢纽。
+
+## r1224C · 内隐学习 SRT 序列反应时：用「随机段 RT 反跳」分离无意识序列习得与练习效应（MI · 2026-12-10 实拉，三百科 SRT 词条 + ScienceDirect 帕金森 SRT 论文 + 华东师大《内隐学习及其特征研究》PDF，≥2 独立域一手，3 独点；全文见 `references/r1224C_内隐学习SRT序列反应时.md`）
+- **★定义与操作化指标**：implicit learning（Cleeremans 1998）逐字「acquiring new information without intending to do so, and in such a way that the resulting knowledge is hard to express」——无意图习得 + 知识难言说两条同时满足。SRT（Nissen&Bullemer 1987《Cognitive Psychology》19:1–32）4 位置对应 4 键，亮点按固定但不明显序列（原实验 4-2-3-1-3-2-4-3-2-1、循环 6–10 次成组段、共 8–12 组段）呈现，中段插随机段再恢复；被试只知反应时测试。**学习量=随机序列 RT − 固定序列 RT**（减数法：两条件同样刺激同样选择反应，RT 差只能来自固定序列心理过程被易化）。
+- **★练习效应是竞争解释，必须随机段反跳做判据**：逐字「RT 随固定序列重复下降……并不一定代表学会规则，因为反应动作的练习效应也是可能解释」→ 判据：**只有插随机段后 RT 显著上升（random>fixed）才说明序列学习发生**，只看 RT 下降不够。生成任务测外显知识：**RT 差与外显知识准确度低相关才确认内隐**；视觉/听觉均可内隐习得与任务无关的知觉序列。关键分离——练习效应(随机段也快) vs 序列特异学习(仅固定段快、随机段反跳)，反跳是唯一干净分界。
+- **★范式分工 + agent 边界**：华东师大列内隐学习四大程式——Reber 人工语法 / Broadbent 复杂系统控制(糖生产线/MAX) / SRT 序列学习 / Lewicki 共变学习(人脸类别)；SRT 专管序列规则无意识习得不替代其余。与 §r891C 程序性记忆分工：SRT 给「无意识习得」的实验分离法、程序性记忆给记忆类型本体。agent 边界：无 RT/无意识属类比不可实证照搬，可机检两条——① 设「随机/打乱」对照段，打乱段同样好则所谓「学会规律」可能只是通用能力提升(练习效应)、真序列学习须在打乱段退化；② 外显报告与行为低相关才算内隐，能清楚说出规则的按外显归类不混入内隐证据。

@@ -89,3 +89,8 @@
 - **判非**：窄串全库 `SKILL.md` 精确扫描 —— `接种理论` / `inoculation` / `认知免疫` / `prebunk` / `refutational` **目标技能 0 命中**；命中仅 `defaults/wb-context-compressor/references/knowledge-base.md`（RLHF 对齐语境的「inoculation」异命题，**豆包自留地 WB 永不落地**）与 co-learn 历史记录。按 rules/07 四态判「**优＝加厚现有 `meta/ti-critical-reasoning`**」，补的是「判断的抗侵蚀工程」这一正交层，不重述 §八 steelmanning / §十 CoT 忠实度 / §十一 溯因 / §十三 因果识别。TI 模块记忆前 15 条结论不复用。豆包自留地 WB 0 落地。与 r760(AI/VI/DI)/r761(OI/EI/SI) 九模块结论不复用；B/C 两轮结论亦不复用。
 - **未采纳**：Bad News / Go Viral! 等具体游戏化 prebunk 产品的交互设计与大样本数值、Maertens 2021 三纵向实验的衰减曲线具体值、跨 cultures 五国实验数值、心理反应理论（reactance）与 post-inoculation talk 的社会网络扩散模型 —— 属应用产品与专项实验设计，不迁移为通用判据。
 
+## r1219A · 推论阶梯：把「我看到→我认定」之间那几级看不见的梯子摊开（TI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219A_推论阶梯.md`）
+- **★七级阶梯，他人只看见首尾两级**：Argyris 1970 提出、Senge《第五项修炼 Fieldbook》(Ross 等 1994) 推广——可观察事实→选择数据→赋予意义→假设→结论→信念→行动。原书逐字「Only the observable data at the bottom and the action at the top are visible to other people. The rungs in between happen inside one person's head.」→ 判据：冲突双方常只交换了「事实」与「行动」，中间五级各自脑内完成，所以「这不明摆着吗」不是对方瞎，是梯子被跳过了。
+- **★reflexive loop：信念回头决定你下次看见什么**：Fieldbook 把「beliefs influence what data we select next time」叫 reflexive loop——第 6 级信念反过来筛第 2 级数据，形成自我强化闭环。→ 判据：确认偏误不是独立偏差，而是梯子自带回路；要跳出循环不能靠「更努力地看」，得显式下梯。
+- **★逐级下梯测试 + 摄像机标准**：每级配一个反问（Rework 表逐字）——7 行动「有无别的行动也符合事实」、6 信念「若当初看到不同数据我还持此信念吗」、5 结论「还有别的解释吗」、4 假设「我把什么当理所当然」、3 意义「我加了什么意义」、2 选择「我过滤掉了什么」、1 事实「摄像机拍到了什么」。Fieldbook 标准：「客户在通话中沉默」是事实，「客户失去兴趣」不是。→ 报四件：哪级数据被选中/过滤、加了什么意义、哪些假设未检验、若换数据结论是否翻转。与 §r1102A 证据来源分工：那条管证据来自谁，本条管推理本身哪一级跳了。
+- 来源：Rework Resources《Ladder of Inference: How to Stop Jumping to Conclusions》全文（七级表 + 下梯反问 + Fieldbook 引文）；Asana 繁中《推理階梯》七级逐步 + 现实检查；关键评论网 TED-Ed《推論階梯》七阶段；百度百科《推论阶梯》1970 Argyris / 1992 Senge 发展史。均 2026-12-10 WebFetch/WebSearch 逐字。
