@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.39.0
+version: 4.40.0
 module: SI
 modules: SI,EI
 ---
@@ -289,3 +289,9 @@ modules: SI,EI
 - **自动批准只对“可验证的官方客户端”开放**：官方 iOS/Android App 在 **setup-code 元数据匹配**时自动通过；非官方客户端或元数据不匹配的请求进入 **Pending approval**，必须先看它的 **role 与 scopes** 再批。判据：**信任来自可校验的客户端身份，不来自“它说自己是官方”**。
 - **发起者权限决定能不能发码**：当前 Control UI 会话没有管理员权限时，“Connect a device”按钮直接禁用，必须回到 Gateway 主机走 CLI 批准流程；不要让低权限会话“代发”高权限码。
 - **提升层**：工具（设备入网码与权限档）/ 安全边界（客户端身份校验与人工复核分流）。
+
+## r1244A · 审核机器人要按“岗位”拆成五段、模型永不持可写凭证也永不执行被审代码、限流必须 fail-closed 且按“已启动的 run”计数（来源：GitHub `openaccountants/openaccountants` `docs/AUTOMATED-REVIEW.md` 12,214B / README 7,796B，2026-12-11 r1244A 经 GitHub contents API 实拉）
+- **★把“审 PR”拆成五段互不共享权限的作业，模型只坐在其中两段、且两段都没有写权限**：`gate`（纯脚本、无 AI，判定这个 PR 该不该被审）→ `review`（模型只读、**no shell**、只给只读 `GITHUB_TOKEN`，外加 WebFetch 读官方源）→ `publish`（纯 shell 发一条 verdict 评论与标签）→ `fix`（模型只在 FIX 时按**编号的 `[auto]` 项**改 PR 副本）→ `push-fix`（纯 shell，用独立的仓库级 writer 凭证提交，提交信息逐项写“项号/旧值/新值/来源”）。原文三条硬边界：**“It never runs the PR’s code. Claude never holds a token that can write and has no shell”**、**“No model receives this writer, and it never merges the skill PR”**、**“the subscription token and the GitHub token are not in any file or tool it can reach”**。→ 判据：**审别人的代码，必须让审的那一方物理上“读得到、写不了、跑不了”**——把“只读”写成提示词是没有用的，要让它手里根本没有写凭证、没有 shell；“模型 + 写凭证”同处一段，等于把审核权和发布权合成一个可以被说服的对象。
+- **★修复段的权限要按“文件清单 + 字段清单”双白名单收，而不是按“别改坏”的叮嘱收**：push-fix 会**拒绝**任何试图：改 `skills/` 与 `library/` 之外的文件、改 PR 未涉及的文件、新建/删除/改名文件、碰指定辖区（`MT`/`AU` 及其前缀，按目录或 frontmatter 的 `jurisdiction:` 判）、碰受制裁国家、碰带 `reviewed_by` 或 `tier: 1` 的文件、改 `reviewed_by`/`reviewed_on`/`verified_by`/`tier`/`jurisdiction` 或平台写的键（`approved_by`/`drafted_by`/`validation_status`/`validated`/`license`）；对 fork PR 还要求**先按同一套规则校验 PR 的全部文件（不只修的那几个）**，并且 `main` 自卫分支以来动过这些文件就拒（要求先 rebase）。→ 判据：**“自动修复”的风险不在改错一行，而在它顺手扩大了变更面**——白名单外的任何新增/删除/改名都该在提交前被脚本拦掉，而不是事后 review；**审批字段必须列为不可写**，否则机器人可以给自己盖章。
+- **★限流要 fail-closed、且计数口径必须防“同一时刻批量起跑”**：限额原文——**全仓每天 25 次 review+fix run（UTC）**、**无写权限者每人每天 5 次**、**每个 commit 只自动审一次（重开 PR 不换来第二次，`/review` 或手动可再审）**、**每次 run 只统计“在它之前已启动”的 run**（`each run counts only the runs started before it, so a burst of PRs cannot all slip under a limit at once`）；**读不到 GitHub 就什么都不跑**；**维护者发起的 run 不受日限与人限约束**，但仍**每个 PR 串行、两轮修复封顶**。→ 判据：**“先查余额再花钱”在并发下必然超支**——计数必须只算已启动的，才挡得住一波同时提交；**限额耗尽要变成“不跑”，不能变成“少审几项也算过”**；**人要有逃生门，但逃生门也只能串行**。
+- 提升层：工作流（五段岗位分离、修复白名单、fail-closed 限流）/ 工具（只读 token、独立 scoped writer、WebFetch 取官方源）/ 可复用 Skill（“审者无写权、无 shell、不跑被审代码”“审批字段不可写”“限额按已启动计数”）。

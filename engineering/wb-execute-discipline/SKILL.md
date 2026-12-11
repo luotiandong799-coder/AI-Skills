@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.512.0
+version: 1.513.0
 agent_created: true
 module: EI
 modules: EI
@@ -599,3 +599,9 @@ modules: EI
 - **状态机的边界要写死**：一个会话同时只有一个目标；目标完成后**不能再编辑**，只能显式 resume 或直接起一个新目标（=新身份 + 新计费，对话历史保留）；预算耗尽进入 `budget_limited`，resume 时**开新的预算窗口**；`/new`、`/reset` 会清掉目标，因为它们本来就是“新上下文”。判据：**“完成”是终态而不是可编辑态**，别把已交付目标的改写当成迭代。
 - **“目标不活跃”不是权限闸门**：暂停/阻塞/完成只停**自动续跑**，不禁止用户新开一轮；新回合仍按实际工具权限执行，只是不改变也不恢复目标；也不允许 agent 自己弹一个“请你 resume 目标”的阻塞式提问（原生会话控制可能要求当前轮先结束）。
 - **提升层**：工作流（长任务状态机与替换协议）/ 工具（resume/预算窗口/终态语义）。
+
+## r1244A · 审核判定只对“本次改动行”负责、主干既有缺陷单列并自动开 issue、覆盖率不完整必须 HOLD、修复只能逐项应用编号项（来源：GitHub `openaccountants/openaccountants` `docs/AUTOMATED-REVIEW.md`，2026-12-11 r1244A 实拉）
+- **★判定范围写死为“PR 增/删/改的行以及它们直接喂养的内容”，主干上原有的毛病不进本次判定**：原文：**“The verdict judges only what the PR changes (its added, changed and removed lines and what they directly feed). Faults in lines the PR does not touch go under "Found on main (not caused by this PR)" and never change the verdict.”** 这些主干缺陷**每个文件开一个 issue（`Found by review: <path>`，标签 `found-by-review`；首次新建，之后在同 issue 下追加评论）**。→ 判据：**“顺手把主干老问题算到这次 PR 头上”会让所有 PR 永远合不了，也会让作者学会忽略判定**——**改动范围与存量债务必须分账**：本次只对本次改动负责，存量问题转成可跟踪的 issue；**分账的同时不能把发现丢掉**，否则“审过”就成了免责。
+- **★覆盖不完整必须 HOLD，而不是“审到哪算哪”；报告要给出“发现数 vs 已核对数”的分项账**：reviewer 要**按文件报告 figures found versus checked、examples found versus checked**，并且**“It must return HOLD if coverage is incomplete.”**；post 的评论以 **`VERDICT: MERGE` / `FIX` / `HOLD`** 开头，FIX 附**编号的精确改动清单**，修复作业**只应用这些 `[auto]` 编号项、别的一概不动**；`HOLD` 的常见原因是**两轮修复已用完、或遇到它不被允许改的东西**，此时打 `needs-figure-check` 转人工。另有两条边界：**metadata-only 的维护性修正只记录“正文未变”并只查元数据，不得宣称做了新的法律核验**；**绿色 workflow 或 MERGE 判定都不等于专业批准**（专业批准仍归该技能的那位具名审核人）。→ 判据：**审核的产出必须是三态而不是“通过/不通过”**——MERGE / FIX（可自动修且有编号清单）/ HOLD（人或额度不够）；**“没审完”要显式变成 HOLD**，不能悄悄降级成 MERGE；**自动修复只执行被点名的项**，防止它借修复之名做未被审的改动。
+- **★只有“客观可判”的项才允许进自动修复，风格与版式一律降为可选建议**：原文把可修项限定为**错数、缺源/非官方源/无日期源、算术、丢失内容、过期税年、缺核心条目**；**“Style and layout are optional notes, never fixes.”** 还有一条 **25% 规则**：相对 `main` **丢失内容超过阈值**要被判为内容丢失（`content lost against main (the 25% rule)`）。→ 判据：**自动修复的准入是“对错可分”，不是“我觉得更好”**——把风格建议放进自动修复，等于让机器人替作者改文风且每次 commit 都产生 diff；**“删了太多”要当成缺陷而不是精简**，阈值要写死。
+- 提升层：工作流（改动范围分账、三态判定、客观项才自动修）/ 工具（figures/examples 覆盖账、按文件开 issue、编号修复清单）/ 可复用 Skill（“存量问题单列不翻旧账”“没审完就 HOLD”“风格不进自动修复”）。

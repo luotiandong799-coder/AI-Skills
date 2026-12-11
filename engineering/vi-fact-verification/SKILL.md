@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
+description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验校正（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR曲线/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/α）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ等级一致性（协同/不协同对·τa/τb/τc结校正·概率差效应量·小样本优先））
 module: VI
 modules: VI,EI
-version: 1.51.0
+version: 1.53.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -220,17 +220,7 @@ version: 1.51.0
 - **判非 / 去重**：`覆盖率引导模糊测试` / `coverage-guided fuzzing` / `SanitizerCoverage` / `corpus 最小化` 全库 SKILL.md 本体 0 命中（§6.5「对抗/红队测试」是异命题，管人为构造对抗样例；§8.3 shrinking 是属性测试反例简化，不依赖覆盖反馈，分工不并存）。与 §8 蜕变/属性、§9 变异逐条分工：§8 管「oracle 缺口怎么写断言」、§9 管「测试套件能不能抓错」，本章管「输入空间枚举不完时怎么系统性找触发输入」。与 r772B conformal（集合覆盖保证）是「概率覆盖承诺」vs「代码覆盖反馈」两件事，不并存。与 r771/r770/r769 九模块结论不复用。**豆包自留地 WB 0 落地**。
 - **未采纳**：AFL++ 的 edge coverage 位图与确定性/随机变异阶段细节、libFuzzer 的 entropic power schedule 数学、Fuzz Vector 完整清单（页 404 或建模细节，留给后续）。
 
-## 十七、基准污染验证：分数虚高的第一嫌疑也可能是「题目在训练数据里」（r780B 独立实拉 2026-11-20，≥2 独立域一手交叉，3 独点）
-> §10 管「建模时用了预测时拿不到的信息」的管线泄漏，本章管一个更靠前、更隐蔽的泄漏：**测试题或其近重复进入训练语料，模型靠记忆而非泛化拿到高分**。「测出来准确率高」在第一嫌疑上不再是「模型好」，而是「评测集脏没脏」。
-- **r780B-1 ★去污阈值是各家自定的经验值，且 exact n-gram 去重挡不住模糊重复**：一手逐字（arXiv 2405.15523 Mosaic Memory）：GPT-3 用「equivalent of n=25 tokens」重叠检测，比训练预处理常用的 n=50「notably more aggressive」；PaLM「removes samples with at least 70% overlap in 8-grams」，GPT-4「excludes those for which any of 3 random sequences of 50 characters overlap」，Llama-2「filters samples where over 20% of the tokens appear in 10-grams ... allowing a 'skipgram budget' of 4 tokens」，Llama-3 用「the decontamination threshold for which model performance diverges the most」。但「exact n-gram deduplication alone fails to eliminate all fuzzy duplicates」——n=25 下仍残留 Levenshtein 距离 20–50 的模糊重复（「at a Levenshtein distance of 20 an average of 2,500 fuzzy duplicates per sequence persist」，30 时 6,000），且这些重复「still contribute substantially to memorization」。⇒ 验收一份评测报告，先看它写没写去污阈值与 n 的口径；「已做去重」不等于「评测集干净」，尤其对推理题。
-- **r780B-2 ★canary/GUID 是事后验证手段，但会被精确去重自己抹掉**：逐字：canary 记忆「has been used as a tool to infer whether certain content was used to train an LLM」，做法是「include exact repetitions of unique sequences — either random token sequences or synthetically generated copyright traps」，BIG-bench 加了「a unique GUID string ... both to facilitate model developers to filter out benchmark files ... and to enable post-hoc verification」。矛盾在于「exact deduplication would likely remove such canaries」——copyright traps「only yield meaningful memorization for 100-token sequences repeated 1,000 times，which would be trivially removed by commonly deployed deduplication techniques」。⇒ 报告「用 canary 验过没污染」必须说明 canary 的序列长度/重复次数与去污是否把它删了；否则 canary 阴性是默认态不是安全证据（同 §11 阴性证据不可反推）。
-- **r780B-3 ★黑盒只能做输出侧纠正，白盒修补会在干净题上掉分，detect-then-filter 会改变被测分布**：污染三级（arXiv 2601.19334）逐字：Exact（训练含测试原题）/ Semantic-level（释义或语义等价改写）/ Domain-level（同分布另一次切分）；「Data contamination ... can inflate reported performance by inducing memorization rather than genuine generalization」。黑盒修复：TED「frames decontamination as distribution calibration ... approximates a 'clean' output distribution via repeated stochastic decoding」，ITD「rewrites potentially contaminated prompts using an auxiliary model」——但「prompt rewriting may alter semantics or task difficulty」。白盒修复：neuron/activation patching、attention short-circuiting、ECO prompts，共同问题是「interventions strong enough to reduce contamination often alter model behavior on uncontaminated inputs, leading to non-trivial drops in clean accuracy」。detect-then-filter 用 MIA 剔除疑似泄漏题，但「any non-zero false-negative rate leaves residual leaked items unfiltered」且「filtering contaminated samples fundamentally alters the benchmark, making the resulting evaluation set no longer directly comparable」。⇒ VI 落地：去污方案报三件事——在哪一层（exact/semantic/domain）、是否改了题（改写/剔除）及因此与原始 benchmark 不可比、干净题上的掉分幅度；三者缺一的「去污后分数」不可直接和公开榜单对比。
-**来源（B 独立实拉 2026-11-20，≥2 独立域一手交叉）**：
-- `https://arxiv.org/html/2405.15523v2`（《The Mosaic Memory of Large Language Models》WebFetch 200 全文逐字）— 各模型去污阈值口径表、n=25 vs n=50、Levenshtein 20–50 残留 2,500/6,000、canary/GUID 双重用途、100-token×1000 次重复。**第一独立域·一手论文全文**。
-- `https://arxiv.org/html/2601.19334v1`（《When Benchmarks Leak: Inference-Time Decontamination for LLMs》WebFetch 200 全文逐字）— 污染三级定义、Inflation 公式、TED/ITD 黑盒与局限、neuron patching/attention short-circuiting/ECO 白盒与 clean-evaluation drop、MIA detect-then-filter 的 FNR 与分布改变。**第二独立域·一手论文全文**。
-- 交叉快照（不冒充一手全文）：`https://arxiv.org/pdf/2405.05455`（APR benchmark 去污综述：GPT-3 n-gram vs GPT-4 multi-sample substring、「standard decontamination method has not yet emerged」、near-duplicate 可使指标虚高至 100%）· `https://arxiv.org/html/2605.19999v1`（污染抵抗型 benchmark：n-gram/hash/精确串/embedding 相似四法与 recall-precision 权衡、去污管线 fixed point 不覆盖持续预训练间接泄漏）。
-- **判非 / 去重**：`benchmark contamination` / `decontamination` / `n-gram overlap` / `canary string` / `成员推断MIA` 在本技能正文 0 命中；全库命中在豆包自留地 `wb-execute-discipline` §评测数据完整性（GPT-4 污染率 1-25%、continuation testing、log-prob、golden dataset 版本化，WB 0 落地）与 `multimodal-intelligence` 的 SPICE n-gram 指标评价（异命题：图像描述自动指标不是训练语料泄漏）。本章取「去污阈值口径/模糊重复残留/canary 自毁/推理时去污与检测过滤副作用」正交子面，按「优＝加厚现有」落 VI 本技能，不改豆包自留地。与 §10 fit/transform 管线泄漏、§11 阴性证据不可反推、§15 conformal 逐条分工。与 r779 三轮结论不复用。
-- **未采纳**：machine unlearning 的权重级实现、MIA 统计检验的完整构造、污染抵抗型 benchmark 的 CRD 架构（异命题与建模细节，留后续）。
+## 十七、基准污染验证（r780B · 全文下沉 `references/r780B_down_基准污染验证.md`，摘要：分数虚高先查题目是否在训练数据里·污染检测统计；内容零丢失）
 
 ## 十八、对抗验证：先验「测试集到底是不是同一分布」，再谈交叉验证分数（r784B 独立实拉 2026-11-20，≥2 独立域一手交叉，3 独点）
 > §10 管建模时用了预测时拿不到的信息的管线泄漏、§17 管题目进训练语料的基准污染；本章管一个更早的问题：**训练集与测试集/生产集本身是否可比**。CV 分数再高，若测试分布已偏移，生产仍会静默崩。
@@ -257,17 +247,7 @@ version: 1.51.0
 - **判非/去重**：`Bland-Altman`/`limits of agreement`/`一致性界限`/`一致性评价`/`相关不是一致` 全库 SKILL.md 本体 0（命中"一致性"多为 LLM-as-Judge 一致率、Cronbach、模型集成语义，异命题）。与 §十三谱依赖、§十四似然比、§十八对抗验证逐条分工。豆包自留地 WB 0 落地。
 - **未采纳**：Passing–Bablok / Deming 回归椭圆与截距斜率检验细节（是 刻画系统误差的补充，不直接回答"是否在可接受界限内"，异命题）；Cohen's kappa / ICC 用于分类与评分者间信度（变量类型不同，留后续）。
 
-## 二十、变异测试：验的是「测试套件的检错能力」，不是代码覆盖率（r792A 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
-> §r776B 覆盖率引导 fuzz 管「喂畸形输入找实现缺陷」、§十三蜕变测试管「没有 oracle 时靠派生关系判对错」；本章管另一个盲点：**覆盖率只证明代码被执行过，不证明断言在验对错**——一行 `apply_discount(100,10)` 无断言即 100% 行覆盖却零检错。变异测试故意往代码里注入小错（mutant），看测试是否失败来反测测试本身。
-- **r792A-1 ★两大基础假说是 CPH + 耦合效应，决定了「只测简单变异体」为何有意义**：Mutation Testing Repository 逐字：Competent Programmer Hypothesis（DeMillo et al. 1978）"programmers … tend to develop programs close to the correct version … faults are merely a few simple faults which can be corrected by a few small syntactical changes"；Coupling Effect "Test data that distinguishes all programs differing from a correct one by only simple errors is so sensitive that it also implicitly distinguishes more complex errors"。Offutt 扩展成 Coupling Effect Hypothesis「complex faults are coupled to simple faults … a test data set that detects all simple faults … will detect a high percentage of the complex faults」⇒ 传统变异只取 simple mutants 不是偷懒，是假说支撑的抽样。mutant = 单点语法变换（算术/关系/条件算子替换、语句删除、变量替换）；killed = 至少一个测试在其上失败，survived = 全过。
-- **r792A-2 ★等价变异体不可判定，MS 的分母要减等价、100% 不是可达目标**：等价 mutant「syntactically different but functionally equivalent」（如 `a+b`→`b+a`），任何测试都杀不死，仓库逐字 "Automatically detecting equivalent mutants is impossible [BuddA82, OffuttP97], because the problem would involve detecting equivalence" ⇒ 只能人工判定排除。Mutation Score = killed /（total − equivalent）；仓库把 MS→1 表述为「目标」，GitHub 实践页立刻更正「never treat 100% as an achievable target」，建基线后要求**不回退 + 新代码门槛高于遗留**才是可持续门禁。另注 human oracle problem——「checking the original program's output with each test case … oracle cost is often the most expensive part of the overall test activity」，变异让用例变多会同步抬高 oracle 成本。
-- **r792A-3 ★survivor 要逐条分诊，别追分数；成本靠增量+稳定测试+排除无信号码压下来**：每个 survivor 是一个可复现缺口，GitHub 页给四分类处置——缺断言→补断言、缺边界→补边界测试、不可达/等价→标等价记理由、死代码→删；「Never chase the score. Read the mutants.」。成本侧：先要快速稳定的测试（flaky 失败会把 mutant 误判 killed 抬分）、按 diff 增量只跑改动文件、排除生成码/DTO/样板、用增量缓存与并行分片；「Applying it uniformly across a whole legacy codebase on day one」是反模式。另两条易错：timeout 未必算 killed（须确认工具分类）；它测不到缺失功能（只变异已存在的代码）。与 fuzz 分工逐字：fuzz 生成随机/畸形输入找崩溃，mutation 改代码本身验现有测试，互补不可替代。
-**来源（r792A 独立实拉 2026-11-22，≥2 独立域一手交叉）**：
-- `https://mutationtesting.uni.lu/theory.php`（WebFetch 200 全文逐字）— CPH、Coupling Effect、Offutt 扩展假说、mutant/operator/killed/survived/equivalent 定义、MS 公式、等价不可判定（BuddA82/OffuttP97）、high computational cost、human oracle problem。**第一独立域·一手学术库**。
-- `https://github.com/gbb-acelerators/awesome-harness-primitives/blob/main/harness/claude-code/skills/mutation-testing/SKILL.md`（WebSearch 一手逐字）— 无断言的 100% 行覆盖例、MS 口径、survivor 四分类、「never treat 100% as achievable target」、非回退基线、增量/diff/并行/排除生成码、flaky 污染、timeout 分类、fuzz vs mutation 分工、输出模板与质量门。**第二独立域·一手实践规范**。
-- 交叉快照（WebSearch 逐字）：`https://etheses.whiterose.ac.uk/id/eprint/36618/1/Roslan_Firhard_MinorCorrections.pdf`（White Rose 论文：RIPR 模型、killed/survived/equivalent/stubborn/trivial 四分、mutation score 定义与 CPH 起源）· `https://inferensys.com/glossary/recursive-error-correction/verification-and-validation-pipelines/mutation-testing`（算子表、mutant sampling/higher-order/weak mutation/并行四类优化、与覆盖率对照表）· `https://byteledger.vizleo.com/blog/what-is-mutation-testing-2026`（Stryker/PIT 增量变异、mutation score 50–75% 健康区间、与 fuzz/property-based 组合）。
-- **判非/去重**：`变异测试`/`mutation testing`/`mutation score`/`变异体`/`等价变异体`/`胜任程序员假设`/`耦合效应`/`human oracle` 全库 SKILL.md 本体 0（§r776B fuzz 命中「变异策略」是覆盖率引导的输入变异，异命题）。与 §r776B fuzz（改输入找崩溃）、§十三蜕变测试（造 oracle）、§r784B 对抗验证（验分布）逐条分工，不并存。豆包自留地 WB 0 落地。
-- **未采纳**：RIPR 模型的感染/传播形式化（属检错链路分解，不直接给测试套件验收动作）、higher-order/weak mutation 的实现细节（是降本变体，单元操作仍以 simple mutant 为主）、各语言工具的具体 CLI 配置（工程操作细节，留后续）。
+## 二十、变异测试（r792A · 全文下沉 `references/r792A_down_变异测试检错能力.md`，摘要：验的是测试套件检错能力非代码覆盖率·与九节互补；内容零丢失）
 
 ## EXT-S1 · 核验结论与接受权限分记 + 证据复用边界（2026-11-22 外部共学，Solo to Team）
 - **★核验≠接受**：证据支持什么就报告什么；「核验通过」本身不授予验收权。先确认当前版本核验通过，再确认接受决定或明确适用的既有授权——两项都满足才记「已验收」；仅有核验时如实记「核验通过，待有权者决定」，保留未完。核验人已有该项授权则直接沿用不重复报批；执行人自查不替代独立核验（独审=非制作的真实上下文实际打开同版成品，见过已有结论不称盲审）。
@@ -448,7 +428,6 @@ version: 1.51.0
 ## r1081A · 一手证据优先：本人发言是一等证据，互动关系在零赞时也成立（来源：同上 SKILL.md；逐串命中 `First-Party Posts are First-Class Evidence` / weigh the subject's own `from:{handle}` posts as primary signal / `interaction:→@handle` denotes the subject's reply/mention and is a relationship signal even at near-zero engagement / Do not substitute third-party coverage for the subject's available voice / if identity is uncertain, say so）（全文见 references/knowledge-base.md）
 ## r1101C · 引用核验先用零成本逐字闸门拦三类假引用；判断题默认驳回、外部知识不可采信、足额支持要四要素齐（来源：raw.githubusercontent.com/tonydzi/verbatim-citation-gate/master/README.md 19,596B `aa45a958431d`，2026-12-05 r1101C 一手 raw 实拉；逐串命中 `fabricated` / `a frankenquote — every word is real, but the sentence was stitched together` / `misattributed — a real quote lifted from a different document` / `A judge model ... waves all three through` / `the match is contiguous, not bag-of-words` / `Default-refute` / `Outside knowledge is inadmissible` / `Full-strength support` / `If the judge's output does not parse it fails closed` / `A found verdict only means the words exist in the document. It does not mean the claim is true.`）（全文见 references/knowledge-base.md）
 
-
 ## r899A · V&V 验证与确认（全文见 `references/r899A_V&V验证与确认.md`，摘要：两问分层/四法按需求性质选/需求派生不完美/独立性三维；内容零丢失）
 
 ## r901A · 多重共线性与 VIF：诊断的是系数方差膨胀，不是模型预测失效（VI · 2026-12-07 实拉，MetricGate 官方 + 百度百科/科普中国 Hair 阈值，≥2 独立域一手，3 独点；全文见 `references/r901A_VIF多重共线性.md`）
@@ -463,26 +442,15 @@ version: 1.51.0
 - **六步 + 协变量三类**：算 PS→四种匹配（NNM 带/不带卡尺、Radius r<PS sd/4、Kernel 加权、分层/IPW）→**评平衡性必做**（Duke: matched sample 查 ASD、画 PS density 看 overlap）→算 ATT→敏感性分析→报丢弃样本。协变量只取 pre-treatment：混杂 S 与预后 P 纳入、工具变量 I 排除（bias amplifier/M-bias）；post-treatment 变量入模必致偏。
 - **判据**：相关性≠因果——PSM 消不掉未观测混杂，只报 ATT 不报平衡性与共同支撑区等于没证明可比；与 r893A 先问分层变量/r888A 缺失机制互补，各管观察数据调整的一段。
 
-
 ## r1219D · 元分析异质性 Q/I²（全文下沉 `references/r1219D_元分析异质性Q与I2.md`，摘要：Q 只答有无、I² 答强度且须报 95%CI、τ² 是绝对量、模型选择不只看 I²；内容零丢失）
 
 ## r907A · 信号检测论 d′ 与判据 c/β（全文下沉 `references/r1220A_down_sdt.md`，摘要：H/M/FA/CR 四格是前置门、d′=z(H)−z(F) 与 c/β 正交、基础率与成本定最优判据；内容零丢失）
 
-## r1220A · McDonald's ω 内部一致性信度：α 有 τ-等价隐含前提，载荷不等就报 ω（VI · 2026-12-10 实拉，ChatSRS 中文全文 + MetricGate 官方 + ERIC EJ1417464 + Cogn-IQ，≥2 独立域一手，3 独点；全文见 `references/r1220A_McDonald_omega信度.md`）
-- **★α 的前提与 ω 的公式**：Cronbach α 隐含 τ-等价——每题对潜在构念载荷相等（误差方差可不同；连误差也相等是更严的平行测量）。载荷不等（congeneric）时 α 是**有偏低估**，差异越大低估越重。ω=(Σλ_i)²/[(Σλ_i)²+Σθ_i]，θ_i=1−λ_i²；载荷全相等时分子分母退化成 α 公式，故 **α 是 ω 的 congeneric 特例下界、ω≥α**，Δ 反映 τ-等价被违背程度。MetricGate：至少 3 题才能识别因子。→ 判据：先查载荷齐不齐，再决定报谁。
-- **★ω 有两版本，报哪个取决于是否用总分**：ω_total 含因子间相关、估总分信度（单因子或多因子总分）；ω_hierarchical 只取一般因子 g 载荷、剔除组因子，回答「总分有多少比例来自单一公共因子」。单维量表报 ω_t（=ω）；多维量表用总分**必须报 ω_h**，否则把子维度贡献误当单一构念；只用子量表得分则逐维度算 ω_t。
-- **★选用判据与报告四件**：CFA 载荷相差 >.15 → ω；Δ<.03 实质等价、.03≤Δ<.08 注明差值原因、Δ≥.08 优先报 ω（引 McNeish 2018 / Hayes & Coutts 2020）。阈值 0.70/0.80/0.90。报题项数+样本量+系数两位小数+CI；算了两者就都报，不 cherry-pick。→ 边界：小样本 N<200 且题项少时 α 反而更准（Edwards 2021）、omega 估计有偏；ω 需先确认基本单维，多维/分类偏态要换 hierarchical/polychoric 变体。ω>α 不是「更宽松」，是修正低估；两者都不证明单维或效度。与 §IRR（kappa/ICC/alpha）、§Bland-Altman 分工：那些管评分者一致/测量一致，本条管量表内部一致性系数的假设选择。
+## r1220A · McDonald's ω 内部一致性信度（全文下沉 `references/r1220A_McDonald_omega信度.md`，摘要：α 有τ等价隐含前提·载荷不等报ω；内容零丢失）
 
+## r1222A · TRIPOD+AI 预测模型报告规范（全文下沉 `references/r1222A_TRIPODAI预测模型报告规范.md`，摘要：27条·D/E分类·报告规范≠偏倚工具；内容零丢失）
 
-## r1222A · TRIPOD+AI 预测模型报告规范：27 条覆盖 + D/E 分类 + 报告规范≠偏倚工具（VI · 2026-12-10 实拉，BMJ 官方 27 项清单 PDF 全文 + 中华流行病学杂志 2025 解读 + PROBAST+AI 分工多域，≥2 独立域一手，3 独点；全文见 `references/r1222A_TRIPODAI预测模型报告规范.md`）
-- **★27 条覆盖 + D/E 适用分类**：BMJ 2024;385:e078378 把 TRIPOD 从回归扩展到回归+机器学习建模，删并 6 条、纳 19 条新条目、共 27 项；每条标 `D`（仅开发）/`E`（仅评估）/`D;E`。新增含适用背景(3b/3c)、数据准备(7)、结局与预测因子评估(8b/9a/9c)、公平(14)、模型输出(15)、伦理与开放科学(17/18a-f)、患者参与(19)、性能与实用性(23b/27a/27b)。→ 判据：先声明本研究 D/E/两者，按适用栏逐条勾，**一套条目套所有研究=不合格**。
-- **★三类性能同报，不能只报 AUC**：条目 12e 要求声明所有测度与图及原理——区分度(discrimination)/校准度(calibration)/临床效用(clinical utility)；23a 逐字要 performance estimates with **confidence intervals** 且含关键亚组。独立域逐字「AUC measures discrimination, not calibration... TRIPOD-AI asks for a calibration plot; its absence is the first question a regulator asks」。→ 与 §Brier/§Youden/§DCA 分工：那些给单指标，本条要求三类同报带 CI 与亚组。
-- **★报告规范≠偏倚风险工具，且外部验证≠时间验证**：TRIPOD+AI=报告标准（作者「写全了吗」）、PROBAST+AI=偏倚风险工具（评价者「可信吗」），关系单向——完整报告使评估可能，好报告是低偏倚前提但不充分；真外部验证须跨中心/设备/人群，**同一中心不同时段时间验证不算**。华西跌倒 31 模型全高偏倚、TRIPOD+AI 依从中位 56.4%；细胞衰老 18 研究 83.33% 高偏倚、0% 预注册、44.4% 公开代码。→ 验收四件：D/E 声明逐条勾 + 三类性能带 CI/亚组 + 内外验证真伪 + 注册/代码/缺失/公平硬项。
-
-## r1224A · 内容效度指数 CVI：条目够不够「代表构念」用专家评分一致性判（VI · 2026-12-10 实拉，CitationEasy 官方计算器全文 + PMC 中文 ITQ 效度论文 + UiTM 量表阈值表 + ChatSPSS APA 模板，≥2 独立域一手，3 独点；全文见 `references/r1224A_内容效度指数CVI.md`）
-- **★三层公式 + 4 点量表二分化**：专家用 Davis 4 分量表（1 不相关/2 有些/3 相当/4 高度）评每条，**先二分 3/4=相关、1/2=不相关**，其余全靠计数。I-CVI=A÷N（评 3/4 的专家数/总专家数）；S-CVI/Ave=各 I-CVI 均值；S-CVI/UA=全体专家都评 3/4 的条目占比。→ 判据：Ave 与 UA 必须同报——六专家八条目算例 Ave=0.85/UA=0.50，删两弱条后 Ave=0.94 但 UA=0.67，正是 Polit&Beck 警告的「删弱项抬均值、全体一致仍差」陷阱。
-- **★阈值随专家数变 + k\* 校正偶然一致**：Lynn(1986)——3–5 位专家 I-CVI 必须=1.00；6–10 位最低 5/6、6/7、7/8、7/9、8/10 且绝不低于 0.78；>10 位仍用 0.78 下限；至少 3 位、超 10 位无必要。k\*=(I-CVI−Pc)/(1−Pc)，Pc=N!÷(A!×(N−A)!)×0.5^N；k\*>0.74 优秀、0.60–0.74 良好、0.40–0.59 一般。→ 两规则冲突须声明采用哪条：5 专家时 Lynn 要 5/5，但 4/5 时 k\*=0.76 被 Polit 评优秀；报告顺序先 Ave→同时 UA→再 I-CVI 范围。
-- **★边界：CVI 只管相关性一致 + CVR≠CVI**：官方逐字「CVI 只衡量专家在相关性上的一致程度……不能说明条目是否清晰、是否覆盖整个构念、真实受访者表现」——须另问清晰度/覆盖面 + 预试 + 信度跟进。CVR(Lawshe1975)=(nₑ−N/2)÷(N/2) 问「必要/有用但非必要/不必要」，与 CVI 不可互换。→ 与 §r798B Kappa/§r1220A ω/§r1222A TRIPOD 分工：本条专管「条目代表性」的内容效度。验收四件=I-CVI 按 N 达标 + k\* 校正 + Ave/UA 同报 + 清晰度/覆盖/预试另查。agent 边界：仅「二分计数 + 按 N 选阈值 + k\* 公式 + Ave/UA 同报」可机检，不得声称替代结构效度或真实作答。
+## r1224A · 内容效度指数 CVI（全文下沉 `references/r1224A_down_内容效度指数CVI.md`，摘要：条目代表性用专家评分一致性判·I-CVI/S-CVI·k 修正；内容零丢失）
 
 ## r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026-11-08 实拉）
 
@@ -501,23 +469,9 @@ version: 1.51.0
 - `arxiv.org/html/2608.10213v1`（VeriFin）— HTTP 200 / 213,480B，命中 Abstain·Verified·Violated·Z3·unsatisfiable core·false accept·Provenance Verifier·reporting period·unit。
 - 交叉：`github.com/sandbaseai/awesome-workbuddy/.../evidence-standards.md`（权威/邻近性/独立性分维、冲突不取平均、单位归一）；`github.com/moshiur00/claim-polygraph.../PROJECT_SPECIFICATION_AND_PLAN.md`（数值/时间确定性检查、判定分类学）；`ijsrtjournal.com/article/aeris-chart...`（证据充分性门 + 温度缩放 ECE + 矛盾触发 NEI）；`readever.app/zh/blogs/how-to-triangulate-sources`（对齐定义与时间框架、证据族独立性）。
 
-## r881A · NRI / IDI 净重分类改善：AUC 没动也可能"预测变好了"，先问这个指标是不是 proper（VI · 2026-12-01 实拉，Pencina 2008/2011 原论文 + Pepe 2014 批评原文 + MetricGate 官方文档，≥2 独立域一手，3 独点；全文见 `references/r881A_NRI与IDI净重分类改善.md`）
+## r881A · NRI / IDI 净重分类改善（全文下沉 `references/r881A_NRI与IDI净重分类改善.md`，摘要：AUC没动也可能预测变好·先问指标是否proper；内容零丢失）
 
-与 §r822A DeLong（比两条 ROC 的 AUC 差）、§r810A Youden（选阈值）、§r835A DCA（净获益）分工：本章专管**按重分类比例 / 预测概率位移**计改善的指标及其非 proper 陷阱。
-
-**独点1** 分类 NRI（Pencina 2008）= 正确重分类比例 − 错误重分类比例 = (P_up_ev−P_down_ev)+(P_down_ne−P_up_ne)；事件向上、非事件向下算改善，只按预设切点计数——切点过窄微小概率波动就跨类、过宽掩盖真实改善。IDI（integrated discrimination improvement）= (P̄_new,events−P̄_old,events)−(P̄_new,nonevent−P̄_old,nonevent) = 新旧模型 discrimination slope 之差，跨 0–1 全阈值，是 NRI 的连续版；Pepe 证明 IDI 等价 logistic 回归 R² 变化。经验阈值：ΔC>0.01 且 NRI>10% 才算有意义改善（Folsom 2013 经 ScienceDirect）。
-
-**独点2** 连续 / 无类别 NRI（Pencina 2011, NRI>0）：事件概率任何上升、非事件任何下降均算改善，不需临床风险分层；两成分各在 [−1,+1]、总量 [−2,+2]，用 bootstrap 百分位 CI；适用于风险分层有争议或不存在时。动机正是分类 NRI 对分层选择敏感。
-
-**独点3** 硬边界（Pepe 等 2014 PMC4615606 全文逐字）：NRI **不是 proper prediction improvement measure**——大样本反例中含无信息 marker 的过拟合模型在独立测试集仍得 NRI>0，而真风险函数 NRI=0；"即使独立测试集，NRI 倾向为正指向该统计量的根本问题"，偏倚非小样本现象、多塞无用变量更放大。判断新 marker 有无预测信息应检验其回归系数（"equivalent and more powerful"），量化改善优先 Δ标准化净获益及其 TPR/FPR 变化（proper 且有临床意义）；ΔAUC/ΔBrier 亦 proper。实操把 NRI/IDI 与 AUC 变化、校准、DCA 并列报，禁止单指标定论（MetricGate）。来源判非：tsight.io 对 IDI=ROC 平均垂直距离的说法与 Pencina/PMC4895000 原始定义（discrimination slope 差）不符，不采信。
-
-**来源与判非**：PMC4895000（Stata adperd 模块全文，Pencina IDI/NRI 公式逐字）· Springer 2014 Bayesian framework PDF（NRI="正确重分类比例净增"、IDI=跨 0–1 连续版、IDI≡ΔR² 逐字）· PMC4615606 Pepe 等《The Net Reclassification Index (NRI): a Misleading Measure of Prediction Improvement Even with Independent Test Data Sets》全文逐字（proper 反例/过拟合正偏/回归系数检验/ΔSNB 推荐）· ScienceDirect 2023 modified NRI（非 proper + 高假阳性两宗罪、L1 距离修正）· MetricGate 连续 NRI 官方中文文档（范围 −2~+2、bootstrap、并列回报）· spssau NRI/IDI 公式（2026-12-01 WebFetch/WebSearch 全文逐字）。豆包自留地 WB 0 落地。
-
-## r907A · 信号检测论 d′ 与判据 c/β：命中率会被反应倾向污染，先拆辨别力再谈准确率（VI · 2026-12-08 实拉，PolyU AAE Virtual Lab 官方全文 + 超星《实验心理学》教材页，≥2 独立域一手，3 独点；全文见 `references/r907A_信号检测论dprime与判据.md`）
-- **四格是前置门**：H/M/FA/CR 四计数满足 P(H)+P(M)=1、P(FA)+P(CR)=1；只报 accuracy 把「宽松判 yes」与「真能分辨」混为一谈——调判据就能抬命中率而 d′ 不变。
-- **两个正交量**：d′=z(H)−z(F)（以标准差为单位的信号/噪音分布距离），c=−(z(H)+z(F))/2（负=宽松、正=严格），β=O(H)/O(F)=e^(d′·c)；一个 d′ 对应一条 ROC，判据只沿曲线滑动，AUC=Φ(d′/√2)。⇒ 验收须同时报 H/F 与 c/β，只报命中率不算验证。
-- **基础率与成本决定最优判据**：p 很低时即便 d′=2 多数告警仍是虚警；真告警率=pH/(pH+(1−p)F)，期望成本=p(1−H)k+(1−p)F，最优 β=((1−p)/p)/k。⇒ 风险不对称时调阈值，不靠「多报命中」。
-- **边界**：等方差高斯+单判据是教学模型，方差不等则 ROC 倾斜、d′ 随测量点变，疲劳/期望造成判据漂移会污染跨时段对比；β 有逻辑自验预言嫌疑时优先报 c/CL。与 r879A PR/AP、r905A PSM 分工：那两条管指标/混杂，本条管 yes/no 判定自身的反应倾向。
+## r907A · 信号检测论 d′ 与判据 c/β（全文下沉 `references/r907A_信号检测论dprime与判据.md`，摘要：辨别力vs反应倾向·H/FA·成本定最优判据；内容零丢失）
 
 ## r1225B-1 · 传闻台账用四态而不是“真假二元”：Unconfirmed 是“官方没说过”，Confirmed 要带生效范围（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `Rumor Fact-Check Ledger` / `Debunked` / `Unconfirmed` / `Confirmed` / `Clarified` / `Verified directly against api-docs.deepseek.com/quick_start/pricing` / `neither DeepSeek's official news, API Change Log, nor GitHub has announced a release date` / `only returned context tokens are billed` / `Standalone /v1/tools/search remains $0.75 per 1,000` / `Both are retired`）
 
@@ -535,31 +489,18 @@ version: 1.51.0
 - **与 §跨源冲突先对齐口径分工**：已有条管**多来源冲突时的单位/总体/期间对齐**；本条补**单来源内部多个合法计数如何各自定位、以及已知低估的可用边界**，重叠约 45%，独有增量 >50%。
 - **提升层**：模型（引用纪律）/ 工作流（数字发布格式：数 + 日期 + 定义 + 局限）/ 可复用 Skill（口径卡）。触发词：listed vs install records、official label vs maintained baseline、underreported 2–5x、relative trend only、metric without denominator、snapshot date and limitations。
 
-## r1234C-3 · 只读核验的授权粒度：仓库级授权不覆盖具名查询，网络来源授权不产生身份权，单次投影有上限
+## r1234C / r1235C · 授权粒度与就绪边界（全文下沉 `references/r1234C_r1235C_down_授权与就绪粒度.md`，摘要：仓库级授权不覆盖具名查询·网络来源授权不产生身份权·单次投影有上限；"就绪"只证准入与来源不证写权限/凭据/目的地/CI/评审/合并，缓存目标要标注；内容零丢失）
 
-来源：docs.openclaw.ai/web/dashboard-architecture 5,880 字，2026-12-11 r1234C 本轮实拉；逐串命中 `Existing repository-only grants do not authorize named queries.` / `Network-origin grants never supply GitHub identity authority.` / `projects at most 30 runs into a small response, without raw repository objects or secrets.` / `A Gateway-local cache holds at most 32 successful results.`
+## r1236A · 事实核查三件套（全文下沉 `references/r1236A_down_事实核查三件套.md`，摘要：每条结论直链一手源 + 页面标最后核验时间 + 传闻另建台账；内容零丢失）
 
-- **授权按查询形态分**：能读某个仓库 ≠ 能跑任意具名查询；要新增查询面就得单独授权，不能靠“我已经连了这个仓库”默认放行。
-- **来源授权不等于身份**：从网页/网络来源拿到的授权不能当作 GitHub 身份凭据使用；身份只认专门的认证通道。
-- **只读也要限量**：单次核验投影最多取 30 条、缓存 32 条结果、并发 32；超出就分批查，不把整库拉进上下文。
-- **提升层**：工具（核验查询的授权与配额检查）/ 工作流（取证前先确认查询面是否被授权）。触发词：repository-only grant、named query、network-origin、30 runs、只读配额。
+## r1244A · Kendall τ 等级一致性：先数协同/不协同对，再看结把分母改成什么（VI · 2026-12-11 实拉，≥2 独立域一手，3 独点；全文见 references/r1244A_Kendall等级一致性.md）
 
-## r1235C-3 · “就绪”只证明准入与来源这一层：不证明写权限、凭据、确切目的地、CI、评审或合并；缓存目标与普通工作目录都要降级看
+- **独点1 · τ 是概率差效应量**：τ=(C−D)/n₀=P(随机一对协同)−P(不协同)，自带效应量；同数据 τ 系统性小于 Spearman ρ（测的不是一回事，不可互换引用）；协同=sign(Xi−Xj)=sign(Yi−Yj)，反之为不协同，有相等为结。报告若拿 ρ 和 τ 当同一相关互换比较，结论无效。
+- **独点2 · 结决定变体**：τa 分母全对 n₀=n(n−1)/2（结多被稀释）、τb 分母 √[(n₀−n₁)(n₀−n₂)]（只数可判方向的对，Likert 默认）、τc（Stuart 1953）矩形边际可达 ±1（X 连续 0–100/Y 二值≥50 时 τc=1 而 τb=0.707）；结多时 |τb| 上限 <1 是数据分辨率天花板不是相关性不足。
+- **独点3 · 小样本/结多优先 τ**：只要求至少有序+单调+对独立；无结 n 小走精确零分布、有结走结校正正态近似；Cohen 适配 0.10/0.30/0.50；18 人读片 τb=0.64/z=3.35/p<.001，5 项排序 ρ=0.80(p=.104) vs τb=0.60(exact p=.233)；n 大 τ 的 O(n²) 劣于 Spearman O(n log n)；判重全库 0 本体专节（r798B IRR/r822A DeLong jackknife 异命题词面）。
 
-来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字（publication readiness 段），2026-12-11 r1235C 本轮实拉；逐串命中 `The result separates current read admission, source custody, bounded GitHub target support, and shared request observation.` / `It does not establish write permission, credentials, an exact remote destination, CI, review, or merge readiness.` / `A cached target is labeled as cached.` / `An ordinary working directory is not a managed publication binding.`
-
-- **把“就绪”拆成它能证明的四件事**：当前读准入、来源托管、目标的有界支持、共享请求的观察结果——只此四项。
-- **它明确不证明的六件事**：写权限、凭据、确切的远端目的地、CI、评审、合并就绪。验收时逐项另证，不能拿一条“ready”当通行证。
-- **缓存要标注**：目标是缓存得来的必须标成 cached，不能与实时解析的目标混为一谈。
-- **普通工作目录不是受管绑定**：要发布就得选已绑定的会话，或单独完成一次受支持的绑定授权；仅“有目录”不构成发布资格。
-- **提升层**：工具（就绪检查的适用范围）/ 工作流（发布前逐项补证）。触发词：readiness、read admission、source custody、cached target、managed publication binding。
-
-## r1236A-3 · 事实核查三件套：每条结论直链一手源 + 页面标“最后核验时间” + 另设传闻台账
-
-来源：deepseek-plugin.org/news 713 词，2026-12-11 r1236A 本轮实拉；逐串命中 `Every briefing links directly to first-party DeepSeek documentation or GitHub releases, paired with a live rumor verification ledger.` / `Last verified: 2026-12-11 · 04:15 UTC` / `Verify primary source: GitHub Releases`。
-
-- **直链一手源**：每条简报后面直接给一手文档或 Release 链接，不给二手转述；读者能一键回到原始出处。
-- **最后核验时间写在页面上**：整页给一个 `Last verified: <日期 时间 UTC>`，读到的人先知道这份内容何时被核过，过期与否自己判断。
-- **传闻单独建台账**：事实与传闻分开两条轨道——简报放已验证的事实，台账逐条记录传闻的核验状态；不把“待核”混进“已证”里。
-- **落地口径**：对外给结论时，附“核验时间 + 一手链接”；核不到的先入台账标“未核实”，不写成结论。
-- **提升层**：工作流（核查与交付的绑定方式）/ 可复用 Skill（台账与时间戳模板）。触发词：rumor verification ledger、last verified、primary source、一手源。
+## r1244A · 事实型技能库的四道数值闸门：行级同源、PR 回链核对、官方页快照归档、示例每次重算（来源：GitHub `openaccountants/openaccountants` README 7,796B + `docs/AUTOMATED-REVIEW.md`，2026-12-11 r1244A 实拉）
+- **★“有来源”要落到“同一行里有数值 + 官方链接”，而不是文末挂一排参考链接**：该库的做法是每个 rates 表都有一列 `Source`，**每个数字与它来自的官方页面在同一行**（示例：马耳他 VAT 的注册门槛 €35,000 / 退出阈值 €28,000 各自链到 `legislation.mt` 的同一份法条页）；且**只接受法律、公报、税务机关页面，明确排除博客与事务所摘要**。→ 判据：**“文末参考”无法证明某个具体数字出自哪一页**——**把数字与链接绑在同一行，才谈得上逐数核对**；**二手摘要不能当来源**，因为它本身可能就是错的转述。
+- **★PR 时做“回链核对”：数字必须能在它自己链到的那一页上找到，找不到就阻断合并；官方页要另存快照**：原文：**“On every pull request, each figure in a rates table is looked for on the page its row links to. A figure that is not there blocks the merge until it is fixed or explained.”** 同时**来源页的快照与工作台账存进独立的 evidence 仓库**（`openaccountants/evidence`），理由是**政府站点改版后数字仍要能追溯**；引用还要带**日期/税年**，过期即判 stale。→ 判据：**核对要“拿数字回原文搜一遍”，而不是“看链接像官方”**——链接有效≠数字在页面上；**快照是给未来的人留的**，只留链接等于把证据托管给一个会改版的站点。
+- **★算例当回归测试：每个技能的 worked examples 在每次 PR 都重算，加不起来就失败**：原文：**“Every skill’s examples are recomputed on every pull request (`scripts/check-examples.py`).”** 另有独立脚本在 PR 上先跑、输出落到文件，供模型对照。→ 判据：**示例不是装饰，是这条规则的可执行断言**——**一条算例能被重算通过，才证明规则里的数字与公式自洽**；只写结论不写算例的技能，错误只能等用户撞上。
+- 提升层：工作流（行级同源、回链阻断、快照归档、算例回归）/ 工具（`check-examples.py`、evidence 仓、PR 自动核对）/ 可复用 Skill（“数字与链接同一行”“链接有效不等于数字在页面上”“示例必须可重算”）。

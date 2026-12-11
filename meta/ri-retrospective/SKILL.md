@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb体验学习循环CE/RO/AC/AE、产出复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·原文锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·归因非定论·原始trace留全·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try是实验须回看·Problem写成本·只定一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））
+description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb循环CE/RO/AC/AE、复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·归因非定论·原始trace留全·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try是实验须回看·Problem写成本·只定一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））·决策日志（过程vs结果·事前写理由·置信度校准·延迟回填）
 module: RI
 modules: RI,EI
-version: 2.41.0
+version: 2.42.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -441,3 +441,12 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **★四层问什么 + 新柯氏拆子项**：原版（Donald Kirkpatrick 1959，4R）L1 反应（满意度，只作改进参考不能当结果）→L2 学习（知识/技能/态度，笔试实操）→L3 行为（岗位行为改变，靠上级/同事/客户观察）→L4 结果（事故率/生产率/离职率/客户满意）。新柯氏（父子 2010/2016）拆：L1=参与度+关联度+顾客满意；L2=知识/技能/态度/**信心+承诺**；L3 加**必要驱动因子 Required Drivers**（增强/鼓励/酬偿关键行为的制度）；L4 加**领先指标 Leading Indicators**（结果出来前的短期信号）。→ 判据：L3 无 drivers 行为不迁移；L4 用 leading 补早期信号。
 - **★两个结构性主张：从 L4 倒推 + 四层非彼此独立**：NWKM 逐字「definitions ... determined backwards from L4 (result) to L1 (reaction)」使评价反哺设计(washback)；并主张 L1+L2 一簇、L3+L4 一簇，理由是簇内相关高于 L2↔L3 跨簇最弱（Liao&Hsu 以 192h 针灸培训做 H1/H2 检验）。呼应「过程量 vs 结果量」——结果量应加权更重，L3/L4 比满意度更有意义但更难证明。
 - **★边界：多数卡在 L1 + 与相邻模型分工**：2026 综述逐字多数项目只停在 L1「smile sheets」、仅约 12% 受训者迁移所学。→ 判据：只报满意度的「培训有效」不合格，须至少给 L2 习得 + L3 行为证据。Phillips ROI 第五层(结果货币化)/CIRO(Context/Input/Reaction/Output)/Kaufman 五层(加社会回报)是扩展替代不混报；与 §r822B Kolb（单次学习怎么发生）、§r767C AAR（行动薄门）分工——本条管「干预后分层验收 + 从 L4 倒推设计」。agent 边界：可机检两条=「有无 L3 行为改变证据（非仅满意度）」与「有无从期望结果倒推定义」，L4 业务数据须人类提供不自证。
+
+## r1244B · 决策日志：把「怎么选」和「选得好不好」拆开，判断在结果出来前写下（RI · 2026-12-11 实拉，≥4 独立域一手，3 独点）
+
+来源：AVT Business School《The Decision Journal》白皮书（2026-06，PDF 一手）+ Leaders Loop《Decision journals & calibration: judge the choice, not the result》+ 费马测试《用决策日志观察自己怎么选，而不是给选择打分》+ LoomJournals《Printable Decision Journal》，2026-12-11 WebSearch 四域逐字片段交叉（WebFetch 本地回退禁用如实登记）。
+
+- **独点1 · 日志记过程不记分数**：一次选择拆两半——「当时怎么权衡（看了哪几条信息、略过哪几条、多久定、问了谁、留了什么退路）」是结果前已发生、不因结局改变的可核对事实；「结果好不好」留给事实说话。⇒ 日志字段固定为情境/决策/备选与为何否决/预期结果/置信度/当时情绪，不写「这次选对没有」；只记过程不看结果会把「我努力权衡过」当成「我判断得对」，回看栏必须留但只记预期与实际的差在哪。
+- **独点2 · 结果出来前写理由，是防结果偏差与后见之明的机械动作，不是靠意志**：Annie Duke 的 resulting（用结果给决策打分）与 hindsight（事后改写「我早就知道」）都无法靠回忆纠正——大脑会把预决策逻辑重写成与实际一致。⇒ 判断理由、置信度、备选必须在结果未知时落到纸上，30/90/365 天再回填结果；与 §八 r717C 措辞门、§十二 r742C 两栏评分互补——那两条管模板措辞与评分分离，本条管**时间戳**：理由条目的写入时间早于结果，才可被事后核对。
+- **独点3 · 置信度要可校准，且复盘要等情绪退潮**：写 0–100% 置信度并定期回填结果，看的是「说 70% 时对约 70% 吗」（Lichtenstein & Fischhoff：题越难，自信越超出正确率；Tetlock 预测锦标赛/CEO 过度自信 Ben-David Graham Harvey QJE——80% 区间实际只覆盖约三分之一）；刚做完决定写「复盘」多是辩护词（Nisbett & Wilson 1977 人对自己心理过程能读取的有限），隔 30 天才分得清当时依据与后来结果。⇒ 验收看三件事：置信度是否留了可回填的数值、条目写入时间是否早于结果日期、回看是否在延迟之后；缺一即退化为单向乐观记录。判重：decision journal/决策日志/resulting/calibration 在 RI 正文/refs/module-memory/co-learn 全库 0 专节（r742C 结果偏差、r824B premortem 异命题——那条管事前验尸、本条管决策时留痕）。
+
