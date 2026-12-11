@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.551.0
+version: 2.552.0
 agent_created: true
 module: VI
 modules: VI
@@ -267,3 +267,14 @@ modules: VI
 - **★ `--scope` 不是增量**：只审某目录的 scope 模式会漏掉"域内文件与域外文件之间"的缺陷，那种要靠全仓 cross-unit pass；要"审上次以来"就用增量，不要用 scope 冒充。
 
 **分工**：本条管"多轮审计怎么复用已有结果"，不重复单轮怎么审；`coverage-ledger` 的账本写法沿用 `wb-artifact-verification` 既有条目，本条只补基线与增量三跑法。**提升层**：工作流层（多轮审计调度）+ 工具层（基线/内容 id/`--stale-only` 判据）。**触发词**：增量审计、baseline、只审改动、diff review、finding 编号、二次审计合并。
+
+## r1253A-1 · 验收账本先行：GATES.md 每行 CHECK/EXPECT/EVIDENCE，判据只认声明的命令 oracle（来源：GitHub `Leonxlnx/unlazy` README（SHA `18f48c03dee2`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `Write the acceptance ledger first. Execute reviewed checks. Reverify returned work. Report only what the evidence supports.` / `A runnable gate passes only when its process exits 0 and EXPECT: matches combined output` / `The checker can prove only the command oracle you declare` / `print a success-only marker after all assertions pass` / `test an absence check against a known positive control` / `measure supplied figures instead of copying them into EXPECT:` / `--status is the only mode that is always non-executing` / `A valid abandonment is terminal handoff rather than success`）
+
+- **★先写验收账本，再动手做活**：`GATES.md` 一行一条可跑闸门，字段固定为 `CHECK:`（真实 shell 命令）、`EXPECT:`（成功才出现的字串）、`EVIDENCE:`（证据，初始 pending）。→ 判据：**没有账本就开工，等于事后自己给自己出题**；账本写在前面，"做完"才有可反驳的定义。
+- **★一条闸门通过的充要条件是两件事同时成立：进程退出 0 **且** `EXPECT:` 命中合并输出**。只查退出码不行——import 报错、构建失败也是非零，但反过来"退出 0 却什么都没做"同样常见。→ 判据：**成功标记必须由断言之后打印**；把"跑完了"当"跑对了"是最常见的假通过。
+- **★检查器只能证明你声明的那条命令，不能从英文标题推断语义**："G1: pricing fixtures render the expected tiers" 与任意 shell 代码之间没有自动等价关系。→ 判据：**闸门必须读它声称的那个产物/服务**；标题写得再漂亮，CHECK 不读产物就是空转。
+- **★四条写闸门的硬规矩**：① 读产物本身；② 所有断言通过后才打印成功标记；③ 做"应该没有 X"的缺席检查时，要配一个已知的正对照（否则永远绿）；④ 报告里的数字要**实测**，不许抄进 `EXPECT:` 当常量。→ 判据：**"期望值抄自需求文档"会让闸门变成复读机**；常量对常量永远相等。
+- **★证据要绑定义，不绑"上次跑过"**：自动证据以 `CHECK`/`EXPECT`/`CWD` 的定义哈希开头，定义一改旧证据即失效（stale），必须 `--reverify` 重跑；输出超过 1 MiB 直接判不通过，**绝不把超限输出截断成成功**。→ 判据：**"昨天跑过"不是证据**；改了一行命令而沿用旧证据，是最隐蔽的假绿。
+- **★`--status` 只做不执行的静态检查，批准后才允许跑；放弃必须写成终态交接**：未批准的新 oracle 只打印解析出的命令、期望、CWD、shell 与 PATH 而不执行；`abandon --reason` 是 `HANDOFF REQUIRED`（退出 1），**不能升级成父任务完成**。→ 判据：**"静默跳过"和"交接"要分开**；把放弃记成成功，等于把债藏进账本。
+- 与既有"三层证据源＋变异测试"的分工：那条管**验证器本身有没有检出能力**；本条管**验收账本的格式、通过判据与证据失效**，重叠约 30%，独有增量 >65%。
+- 提升层：工作流（验收前置）/ 可复用 Skill（GATES.md 账本契约与四条闸门规矩）。触发词：GATES.md、验收账本、CHECK/EXPECT、成功标记、正对照、定义哈希、reverify、HANDOFF。

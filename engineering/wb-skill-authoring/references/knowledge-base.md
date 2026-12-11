@@ -8804,3 +8804,13 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★与"先手动跑 3-5 次再固化"的分工**：那条管**固化阈值**（够不够稳定到值得写成 skill）；本条管**捕获时机**（在对话内边做边抽，避免二次回忆），重叠约 35%，独有增量是"捕获点前移到过程内＋上下文随 skill 一起存"。
 - 落地动作：长任务里出现第二次同类处理时，当场起草 skill 草稿（步骤＋参数＋失败路径＋适用边界），把这段对话的关键上下文一并附上；收工时确认它能被下一段流程直接调用。
 - 提升层：工作流（捕获时机从"事后"前移到"过程内"）/ 可复用 Skill（草稿含上下文与接口的写法）。触发词：对话即构建、边聊边抽 skill、build agents by chatting、保留上下文、skill 当流程一段、捕获时机。
+
+## r1253A-2 · 技能库要分"已推广/草稿/废弃"三档，且清单、插件注册、文档页三处必须同源（来源：GitHub `mattpocock/skills`·`AGENTS.md`（SHA `cc3dbb34`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `the promoted buckets` / `must have a reference in the top-level README.md and an entry in .claude-plugin/plugin.json's skills array` / `Skills in misc/, in-progress/, and deprecated/ must not appear in either` / `A finished page carries four sections` / `It's working if` / `a new skill it never mentions, or a stale one it still routes to, is a router that lies`）
+
+- **★技能按"是否对外发布"分桶，而不是按主题分**：`engineering/` 与 `productivity/` 是 promoted（对外发布集），`misc/`（留着但少用）、`in-progress/`（故意公开收反馈但不上架）、`deprecated/`（不再用）都不进发布集。→ 判据：**"写了但没上架"必须是显式状态**；混在同一个目录里，用户与 agent 都分不清哪些算数。
+- **★promoted 的技能必须在三处同时存在，非 promoted 必须三处都不出现**：① 顶层 README 有条目且技能名链到它的 `SKILL.md`；② 插件清单 `plugin.json` 的 `skills` 数组有它；③ `docs/<bucket>/<skill>.md` 有独立文档页。→ 判据：**只写 SKILL.md 不改清单 = 技能存在但装不上**；只改清单不加文档 = 装上了但没人知道何时用。
+- **★文档页固定四节，最后一节是"怎么算它起作用了"**：`What it does` / `When to reach for it` / `Common questions` / `It's working if`。第四节不是客套，是**可观察的成功判据**（用户看到什么现象即认为技能生效）。→ 判据：**写不出 `It's working if` 的技能，多半也没想清楚它解决什么问题**。
+- **★路由技能必须跟着清单一起改，否则它就是在说谎**：`ask-matt` 是"哪个技能接哪类活"的路由地图；新增、改名、删除、改流程后必须重读并更新它；判据是两条——**它提到了一个不存在的技能**，或**存在一个它从没提到的用户可达技能**。→ 判据：**路由表过期比没有路由表更糟**：agent 会自信地走错门。
+- **★"改名/删除"有连带义务**：promoted 技能被整体移除时，它的文档页不删，改为标注 archived；这样旧链接与旧引用有落点，不会变成 404 式的知识断裂。→ 判据：**删除要留墓碑**，否则历史对话里的引用全部失效。
+- 与既有"技能分桶/双榜/去重"条的分工：既有条管**内容质量与触发评测**；本条管**发布态与三处注册的一致性**，重叠约 35%，独有增量 >60%。
+- 提升层：工作流（技能发布流程）/ 可复用 Skill（技能库治理清单）。触发词：promoted bucket、三处注册、plugin.json skills、docs 四节、It's working if、router that lies、archived 墓碑。

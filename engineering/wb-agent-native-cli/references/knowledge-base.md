@@ -20,3 +20,14 @@
 - **提升层**：工具（CLI 生命周期与退出码）/ 工作流（脚本化调用的收尾契约）。
 - **判非**：既有 `--bare` 条目讲的是「跳过什么、信任边界」；本条讲退出阶段的等待、丢失与信号语义，重叠 <30%。
 - **触发词**：claude -p 退出、10 分钟空等、PRINT_BG_WAIT、exit 143、SIGINT、Nothing reads the output、MCP 任务恢复。
+
+## r1253A-3 · 只人类能做的步骤，交给一个"向导脚本"并逐步确认；agent 不许自己端到端跑（来源：GitHub `mattpocock/skills`·`skills/engineering/wizard/SKILL.md`（SHA `c4294ad8`，2026-12-12 r1253A 经 GitHub MCP 实拉；逐串命中 `walks a human, step by step, through a manual procedure` / `opens each URL, says exactly what to click and copy, captures the values, writes them where they belong` / `shows how many stages are left` / `Don't run it end-to-end yourself: it opens browsers and blocks on human input. Trace it statically instead` / `ask_secret for anything secret` / `set_secret only the values CI actually needs` / `confirm before any irreversible action` / `A wizard is ephemeral by default`）
+
+- **★把"只有人能做"的步骤固化成向导脚本，而不是每次口头重讲**：开哪个 URL、点哪几个菜单、复制哪个值、写进 `.env` 还是 CI secret——全部写成 `stage`，一屏一步、显示还剩几阶段。→ 判据：**同一个开通流程被讲第二遍就是浪费**；脚本化后，下一次是"跑脚本"而不是"再问一遍 AI"。
+- **★先读仓库再定阶段，不许冷启动开问**：扫 `.env*`、README、`docker-compose*`、框架配置、`.github/workflows/*` 里的每个 `secrets.*` / `vars.*` 引用——**每一个被引用的 secret 都是向导必须产出的值**。→ 判据：**"CI 里少一个 secret"这类故障，在写阶段时就该被穷举掉**。
+- **★每个值要能回答三件事才算定清楚**：人在哪里拿到它、它写到哪里（`.env` / GitHub secret / 两者 / 纯动作不产出值）、它是秘密还是公开（秘密必须走隐藏输入 `ask_secret`）。→ 判据：**说不清落点的值，最后一定落在聊天记录里**——那是最差的存放位置。
+- **★库代码整块复用，只写阶段**：模板里 `STAGES` 标记以上的部分每个向导都相同（进度、确认门、跨平台开 URL、隐藏输入、幂等 `.env` upsert、`gh secret` 写入、收尾摘要），**永不手改**；agent 只负责替换阶段。→ 判据：**手改库代码会让每个向导各长一套 bug**；一致性本身就是可用性。
+- **★agent 不许端到端自跑，改静态追踪验收**：向导会开浏览器并阻塞等人输入；正确做法是 `bash -n` + shellcheck + **逐条核对"阶段一列出的每个值都被捕获且落到声明的位置"、"每个 `set_secret` 名字与 CI 里的 `secrets.*` 完全一致"**。→ 判据：**"我跑过了"在需要人操作的脚本上是假证据**；静态追踪才是这里的一等验收。
+- **★默认一次性，只有"要长期复用的开通路径"才入库**：一次性迁移/开通跑完即删；确需重复的，提交并 README 链接，让下一个人跑脚本而不是再问 AI。→ 判据：**把一次性脚本当资产囤积，等于给仓库加垃圾**。
+- 与既有"把软件包成 agent CLI"的分工：那条是**给 agent 用的 CLI**；本条是**给人用的向导 CLI**，方向相反但同一套脚本化纪律，重叠约 20%，独有增量 >75%。
+- 提升层：工具（wizard 模板与 helpers）/ 工作流（人工步骤脚本化） / 可复用 Skill（向导阶段设计法）。触发词：wizard、向导脚本、ask_secret、set_secret、幂等 upsert、静态追踪、一次性脚本。
