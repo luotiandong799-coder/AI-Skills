@@ -1584,3 +1584,12 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★所有工作流读同一份文件**：单元审查、diff 审查、六阶段共用一份威胁模型，避免同一仓库出现两套口径。→ 判据：**口径分裂比没有口径更危险**，因为两边都自称有依据。
 - 与既有条分工：既有条管“安全发现怎么写、怎么裁决”，本条管**前置约束文件的四栏、可选性与越界说明**，重叠约 30%，独有增量 >65%。
 - 提升层：工作流（前置约束文件）/ 可复用 Skill（威胁模型四栏模板）/ 模型（假设显式化）。触发词：THREAT-MODEL.md、who can attack、properties must hold、not act on、strong guidance not a hard filter、assumed attacker、same file every workflow。
+
+## r1255B-3 · 大改造只许"一次一单元、每步可回退、副作用计入"：前门分流到回退率归零才算完成，交付前把"原件提供什么"逐项绑证据（来源：GitHub `erkamyaman/rust-anything`·`README.md`（SHA `a75cf35bd173067046adc24388178fb375553b61`，2026-12-12 r1255B 经 GitHub MCP 实拉；逐串命中 `One function at a time` / `Callers keep the same API` / `disable switches back` / `A Rust front door sits in front of a CLI or server` / `app replay must stay at 100% while the fallback rate drops to zero` / `Side effects count` / `--effects http,smtp` / `--db-dump` / `obligations --check` / `each decision writes an ADR` / `app drift replays the original against its recording` / `Rust is not automatically faster`）
+
+- **★一次只迁一个单元，调用方 API 不变，且留一个能立刻切回的开关**：别的部分原地不动，`disable` 就把调用方切回旧实现；整应用先搭"前门"——一个新入口把未迁的请求照旧转给原件，于是每一步应用都还能跑。→ 判据：**任何时刻都必须能回答"关掉新实现，怎么回旧实现"**；答不出就不许开工，也不许"全部改完再一起上"。→ **提升层**：工作流（渐进改造）/ 可复用 Skill（可回退单元清单）。
+- **★完成判据是"回退率降到零 + 重放保持 100%"，不是"新代码写完了多少"**：重放期间旧路径承接的真实请求必须一直是 100% 通过，同时新实现承接比例逐单元升到全量。→ 判据：**把"还有多少请求走旧路"做成仪表**；只报"已迁移 N 个模块"是过程指标，不是完成指标。→ **提升层**：工作流（迁移仪表）/ 工具（重放统计）。触发词：front-door、fallback rate、回退率归零、旧路径还剩多少、迁移仪表。
+- **★副作用与外部效果必须计入等价比对**：外发 webhook / 邮件用本地替身记录，数据库每次请求后 dump，漏发一封邮件、漏写一行库都要判失败。→ 判据：**只比返回值会放过最贵的一类 bug——"该发没发"**；验收清单里副作用与返回值同等权重。→ **提升层**：工具（effects/db-dump）/ 可复用 Skill（副作用验收单）。触发词：side effects count、漏发 webhook、db-dump、外部效果、该发没发。
+- **★交付前把"原件提供什么"逐项绑证据**：导出、命令、flag、路由、环境变量、故意失败点列成 obligations，每项链到真正跑过它的录制用例；`--check` 列出仍阻塞项——没被任何用例覆盖的项、无人认证的族、带 `...` 省略的期望文件、以及"前门走了没人解释的回退"。免检/豁免必须写理由并落一条 ADR。→ 判据：**没有证据绑定的"已覆盖"是自评**；清单的价值在于把"我们觉得都迁了"变成"每一项都有用例为证"。→ **提升层**：工作流（验收证据链）/ 可复用 Skill（obligations 模板）。触发词：obligations、证据绑定、阻塞项、豁免写理由、ADR。
+- **★上游会变，持续等价靠漂移重放**：重放原件对照它自己的录制，列出"现在答得不一样"的用例；CI 每次 push 跑一次门禁。→ 判据：**录制是一次性快照，只有漂移重放能证明"今天仍然等价"**；交接时把 drift 结果当交付物的一部分。→ **提升层**：工作流（持续等价）/ 工具（drift + CI）。触发词：drift、原件漂移、持续等价、CI 每次 push。
+- **★反直觉事实：换语言/换实现不等于更快**：跨桥逐次调用常比 JIT 慢；只有热点函数或批量化才划算，`bench` 会把桥接开销一起计时。→ 判据：**迁移前先出"热点 + 可批量"两列**，拿不出就不动手；规划/分析不花 token，真正迁移才花，别把预算烧在"先全量改"。→ **提升层**：模型（性能判断）/ 工作流（先测后迁）。触发词：Rust 不自动更快、跨桥开销、bench、只迁热点、批量化。
