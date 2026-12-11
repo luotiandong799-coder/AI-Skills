@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.51.0
+version: 3.52.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -115,3 +115,13 @@ version: 3.51.0
 - **★落地动作**：接到一个跨层失败，先按谱系定位到具体子步骤，再判断是入参错、工具错还是模型选择错；三层混在一起看，只会得到"整个流程不稳"这种无法修的结论。
 - **★反例**：只给父层错误码、或只给一张截图，等于让人重跑一遍才能定位；把"能重跑"当成可观测性是偷懒，必须同时给出可核对的入参与返回。
 - **提升层**：工具（观测接入）/ 工作流（跨层定位）。触发词：nested workflow visibility、OpenTelemetry export、Langfuse v4、live agent tool activity、跨层谱系。
+
+## r1234A-2 · 回复路径上的记忆步骤“失败不阻塞回复”：每步有超时/降级，失败只降回忆质量；会话类型先门控再记账
+
+来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `Failures never block replies. Every memory step in the reply path has` / `recall quality; it never eats a turn` / `Session-kind gating. Cron, heartbeat, and sub-agent sessions do not` / `multiple list entries, and recall never starts Git once per message`
+
+- **区分两类失败**：回复路径上的记忆/检索步骤失败 → **降级继续**（少一点回忆质量，绝不吃掉整轮）；写入与固化步骤失败 → 可重试、可丢弃，但不许把错误写进长期记忆。
+- **每步都有预算**：召回、注入、冲刷各自带独立超时，超时按“空结果 + 标记”返回，不做同步等待。
+- **先门控再记账**：cron、heartbeat、子 Agent 会话不参与记忆候选计数，避免后台轮次污染“哪些对话值得记”的判断。
+- **别为每条消息拉一次仓库**：检索固定在会话开始或显式触发时做，逐条消息重跑会把延迟累加到每轮。
+- **提升层**：工作流（回复路径降级链）/ 工具（超时与空态标记）。触发词：never block replies、记忆降级、recall 超时、session-kind gating、不做同步等待。

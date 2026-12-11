@@ -12638,3 +12638,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★token 计数陈旧时用字节兜底**：`forceFlushTranscriptBytes` 默认 `"2mb"`，活动 transcript 达此估算字节数就强制冲刷，即使计数器没动；置 `0` 关闭。判据：**只信 token 计数会在长工具输出下漏刷**——要给“计数不动但体量在涨”留一条独立触发线。
 - **★超限被拒时的补救检查点每轮只试一次，且必须关掉三类自动压缩**：用当前会话模型与同一预算，禁用 SDK / provider-native / overflow-recovery 自动压缩；装不下就失败并继续 recovery，日志必须记 completed / skipped / failed。判据：**“补救”不能再顺手触发一次压缩**，否则一边救一边压，永远收敛不了。
 - **提升层**：工具（静默令牌与 flush 配置）/ 工作流（后台存盘与主记录隔离）/ 可复用 Skill（小窗口额度换算表）。
+
+## r1234A-3 · 上下文注入要设双配额：每回合最多三条项目记忆 + 多 Agent 共享工作区的启动配额取“各 Agent 上限最小值”
+
+来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `context block, at most three per turn.` / `per-file bootstrap limit among agents sharing the workspace, capped by the` / `writer's own limit. If an append still cannot fit after older generated`
+
+- **每回合注入上限**：项目记忆块单回合最多注入三条；要更多就让模型显式再查，而不是把整库塞进上下文。
+- **共享工作区取最小**：多个 Agent 共享同一工作区时，每个文件的启动注入配额取各 Agent 配置上限的**最小值**，防止某一个 Agent 放开额度把所有人的上下文吃满。
+- **超额先淘汰旧生成内容**：额度不足时按“较早的生成内容”先出局（用户原文与结论保留），不是随机截断。
+- **提升层**：工具（上下文预算计算）/ 工作流（注入前先算配额）。触发词：at most three per turn、注入配额、bootstrap limit、共享工作区、上下文吃满。

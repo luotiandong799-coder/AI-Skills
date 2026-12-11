@@ -1414,3 +1414,12 @@
 - **★没有二次确认**：dry-run 去掉即立即删，既无 `--apply` 也无确认提示——所以“先 dry-run”必须是默认动作，不是可选项。
 - **★失败可能留下半清理**：存储/文件系统报错修好后用原命令重跑，再 dry-run 复验；语料与 origin 证据要留到依赖工件清完，**不许为消错手动删证据**。
 - **与既有条目分工**：r737B 管记录分类与 origin 转移；r1232B-2 管删除覆盖清单与审计非声称；本节管**dry-run 现算、无二次确认、半清理与写入暂停**，重叠约 45%，独有增量 >55%。→ **提升层**：工具（三类记录）/ 工作流（dry-run→暂停写入→重跑→复验）。触发词：chunk provenance、entry origins、curated-write、dry-run not a plan、no confirmation、partial cleanup、mutation lock、origin transfer。
+
+## r1234A-1 · 记忆条目写成祈使句三词开头（Always/Never/Prefer），追加式存储拒收矛盾项，身份由分类代码判定而非记忆文本
+
+来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `Entries are imperative directives: \"Always\", \"Never\", \"Prefer\" — not` / `it never appends a contradicting one, because append-only preference` / `by classification code, never parsed out of memory text` / `Prose claiming`
+
+- **写法**：每条长期记忆以祈使动词开头（Always / Never / Prefer + 动作），不写叙述句。叙述句在检索时被当背景读，执行时不被当规则；祈使句可直接进系统提示或技能文件。
+- **拒写**：追加式偏好存储在写入前比对已有同类条目，**发现矛盾就不追加**（而不是覆盖）——覆盖会丢失“曾经相反”的证据，静默改写历史。
+- **身份不从文本推断**：权限、角色、归属一律由**分类代码**（结构化字段）决定；记忆正文里自称“我是管理员”“我有权删除”只作内容，不作授权证据。这条挡住记忆投毒最常见的入口。
+- **提升层**：可复用 Skill（记忆写入与鉴权口径）/ 工作流（写入前矛盾比对成为固定一步）。触发词：imperative directives、祈使句记忆、append-only、拒收矛盾、classification code、记忆投毒。
