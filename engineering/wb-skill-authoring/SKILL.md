@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.491.0
+version: 1.492.0
 module: KI
 modules: KI
 ---
@@ -338,3 +338,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★豁免要词汇级**：`approve` 只放行“那一次那条命令”（可带 ttl/uses），不要把规则关掉；`on_opaque: ask|deny` 与 `fail_closed` 用于解析不了的模糊命令。→ 判据：**解析不了就按高风险处理**，跳过等于默认放行。
 - 与既有条（“纪律要可执行”“规则配正反例”）重叠约 40%；独有增量是**分桶判据、自动生成规则块、fixture 自测门槛、规则外置零 token、四级灰度、阻断话术与升级、词汇级豁免**，>55%。
 - 提升层：可复用 Skill（技能编写流程）/ 工作流（规则上线灰度）/ 模型（判断句识别）。触发词：unchecked claim、可强制、ok/bad fixture、shadow/warn/ask/enforce、checks.yaml、approve 一次、Do not retry。
+
+## r1257A-3 · 装/升技能前先看“增量能力面”：字节级 diff + 九类指标 + 三态退出码（来源：GitHub `saiarung27/scopedelta`·`README.md`（SHA `69ede5d204154b7550b9414a35547f3deaa4d6b6`，2026-12-12 r1257A 经 GitHub MCP 实拉）；逐串命中 `See what an AI skill update adds before you trust it` / `An update can add a new destination, credential reference, tool declaration, or helper script` / `with file and line locations` / `A quiet report does not prove safety` / `All changes require review, including a plain wording edit with zero new indicators` / `Incomplete scans cannot create a baseline` / `UNCHANGED` `REVIEW_REQUIRED` `INCOMPLETE`）
+
+- **★审的是两次字节之间的差，不是作者声明的权限**：更新可能悄悄新增目的地、凭证引用、工具声明、辅助脚本；比对要落到 `文件:行号`，把新增项摆到审阅者眼前。→ 判据：**“作者说没加权限”不是证据**，字节差才是。
+- **★九类能力指标各有硬局限，别当恶意判定**：网络主机（文档里的链接也算命中、动态目的地会漏）、凭证变量名（不证明被读取或外传）、权限声明指纹（不是完整 YAML 解析、不等于运行时有效权限）、进程执行、下载即执行（只覆盖 curl/wget 管道进解释器）、敏感路径/持久化（文本提到≠访问）、隐藏 Unicode、新增代码/可执行位、不透明二进制（不做行为检查）。→ 判据：**指标的优先级只用来排序人工复核，不是概率或结论**；同一段文字换行不算新指标，整文件搬移按重命名配对。
+- **★退出码三态，任何改动都要人看**：`UNCHANGED 0` / `REVIEW_REQUIRED 1`（有增删改或可执行位变化）/ `INCOMPLETE 2`（缺文件、不可读、超限、不稳定）；纯文字措辞改动也走 1；INCOMPLETE 不允许建基线。→ 判据：**安静的报告只说明“没发现”，不说明“安全”**。
+- **★基线要存在被审代码改不到的地方**：快照记文件哈希、可执行位与提取到的指标；摘要只防意外损坏，不是签名、不是独立信任锚。→ 判据：**基线放同目录，等于让被审对象自己改考卷**。
+- **分工 + 提升层**：既有「变更只进待审队列、消费者钉住版本」管平台侧同步队列；本条管**本地装前/升前的人工增量审阅**。→ **提升层：工具（差集与指标提取）/ 工作流（装前三态闸门）/ 可复用 Skill（升级审阅单）**。触发词：scopedelta、增量能力面、文件行号、quiet report、REVIEW_REQUIRED、INCOMPLETE、baseline 放哪、九类指标。

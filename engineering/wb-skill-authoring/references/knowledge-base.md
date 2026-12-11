@@ -8825,3 +8825,5 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★豁免要词汇级**：`approve` 只放行“那一次那条命令”（可带 ttl/uses），不要把规则关掉；`on_opaque: ask|deny` 与 `fail_closed` 用于解析不了的模糊命令。→ 判据：**解析不了就按高风险处理**，跳过等于默认放行。
 - 与既有条（“纪律要可执行”“规则配正反例”）重叠约 40%；独有增量是**分桶判据、自动生成规则块、fixture 自测门槛、规则外置零 token、四级灰度、阻断话术与升级、词汇级豁免**，>55%。
 - 提升层：可复用 Skill（技能编写流程）/ 工作流（规则上线灰度）/ 模型（判断句识别）。触发词：unchecked claim、可强制、ok/bad fixture、shadow/warn/ask/enforce、checks.yaml、approve 一次、Do not retry。
+
+- r1257A-3（技能升级增量审阅）：审两次字节之差（新增目的地/凭证/工具声明/脚本）并给 `文件:行号`；九类指标（网络主机/凭证变量/权限声明指纹/进程执行/下载即执行/敏感路径/隐藏 Unicode/新增代码与可执行位/不透明二进制）各带局限，只用于排序复核；退出码 UNCHANGED0 / REVIEW_REQUIRED1（纯措辞改动也走1）/ INCOMPLETE2（不得建基线）；基线放被审代码改不到处，摘要≠签名。判据：安静报告≠安全。提升层：工具/工作流/可复用Skill。触发词：scopedelta、增量能力面、quiet report、REVIEW_REQUIRED、INCOMPLETE。
