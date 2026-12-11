@@ -12701,3 +12701,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - 周期任务 30 天过期（旧版 7 天），最后一次触发后自删；单会话 50 个、8 字符 ID；5 字段 cron，不支持 L/W/?/MON；本地时区。
 - feature-flag 关闭时存 `.claude/scheduled_tasks.json`，符号链接直接报错；`CLAUDE_CODE_DISABLE_CRON=1` 停调度但保留 list/delete。
 - 提升层：工具 / 工作流。触发词：jitter、90 秒提前、no catch-up、30 天过期、DISABLE_CRON。
+
+## r1245B-2 · 压缩即记忆提取 + 夜间核对（来源：`https://github.com/cortexkit/magic-context` README 34,990 B，2026-12-11 实拉）
+
+- historian：压缩历史的同时把决策/约束/约定抬进项目记忆；记忆是压缩的副产物而非第二套系统。
+- dreamer：按周期拿记忆核对代码库、去重、淘汰陈旧、把复现项升格。
+- 关闭宿主自动 compaction 与 prune，避免与自身的缓存感知延迟操作叠加成“双重压缩”。
+- 记忆边界=项目而非会话；检索面含记忆、历史会话、git 历史；可跨宿主共用。
+- 空模型配置必须显式失败（提示 history compacting needs attention）；关 embedding 只失去语义检索。
