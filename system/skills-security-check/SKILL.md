@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.310.0
+version: 1.311.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -190,3 +190,13 @@ modules: SI
 - **主凭证单独标注**：`primaryEnv` 标主身份凭证，与辅助变量分开，审查时先看它。
 - **发布边界写进审查单**：只从本人公开非 fork 仓库导入（私有、fork、归档、第三方仓库不收）；包上限 50MB，索引只取 SKILL.md 加约 40 个 UTF-8 文件；slug 有命名约束；全站统一 MIT-0，不支持付费与定价元数据。→ 判据：**能不能装看来源与包体，授权是什么看许可证**，两件事都不由作者自述。
 - **与权限表 never 条目分工**：那条管“写了没写的权限”；本条管**依赖与凭证的三态声明和一致性校验**，重叠约 40%，独有增量 >60%。→ **提升层**：工具（依赖声明三态模板）/ 可复用 Skill（技能声明审查清单）。触发词：requires.env、envVars required false、anyBins、primaryEnv、metadata mismatch、50MB、non-fork、MIT-0。
+
+## r1234B-2 · 凭据“能否复制到别的 Agent”要白名单判：provider 明确 opt-in 且材料内联才复制，个人账户与已轮换的 refresh 材料永不外流
+
+来源：docs.openclaw.ai/auth-credential-semantics 6,460 字，2026-12-11 r1234B 本轮实拉；逐串命中 `` `api_key` and `token` profiles are portable unless `copyToAgents: false`. `` / `` Provider-owned OAuth flows may opt in with `copyToAgents: true` only when copying refresh material across agents is known safe; the opt-in only applies when the profile carries inline access/refresh material. `` / `These accounts never copy to other agents, even with `copyToAgents: true`.` / `Agent-local peers never receive copied rotated refresh material.` / `The optional `refreshExpiresAt` is the refresh grant's end time in epoch milliseconds.`
+
+- **默认不复制**：只有 API key / token 这类无刷新语义的凭据默认可移植（且可显式关掉）；OAuth 刷新材料必须由 provider 明确标注安全才允许跨 Agent 复制，标注只在“profile 自带内联 access/refresh”时生效。
+- **个人账户是硬边界**：个人模型账户即使打了 `copyToAgents: true` 也不复制——个人额度与身份不能共享。
+- **轮换后不外流**：已经轮换过的 refresh 材料不发给本地 peer，peer 收到失效材料就自行摘除。
+- **刷新授权有独立到期**：`refreshExpiresAt` 到期后账号不可再刷新，只能重新登录；不能用 access token 的有效期反推“还能撑多久”。
+- **提升层**：工具（凭据可移植性检查）/ 可复用 Skill（凭据复制白名单）。触发词：copyToAgents、凭据复制、个人账户、rotated refresh、refreshExpiresAt。

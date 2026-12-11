@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.52.0
+version: 3.53.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -125,3 +125,12 @@ version: 3.52.0
 - **先门控再记账**：cron、heartbeat、子 Agent 会话不参与记忆候选计数，避免后台轮次污染“哪些对话值得记”的判断。
 - **别为每条消息拉一次仓库**：检索固定在会话开始或显式触发时做，逐条消息重跑会把延迟累加到每轮。
 - **提升层**：工作流（回复路径降级链）/ 工具（超时与空态标记）。触发词：never block replies、记忆降级、recall 超时、session-kind gating、不做同步等待。
+
+## r1234B-1 · 中断后能否重试看“派发是否真的开始”：只有正面证据才能重放，丢失/不可读响应一律按“可能已执行”处理
+
+来源：docs.openclaw.ai/auth-credential-semantics 6,460 字，2026-12-11 r1234B 本轮实拉；逐串命中 `only with positive evidence that dispatch never began, a documented` / `grants or do not document reuse. A lost or unreadable response, timeout` / `normal bounded transient cooldown (initially 30 seconds, at most five minutes)`
+
+- **三分判定**：①有正面证据未派发（连接失败在发送前、明确的 4xx 拒绝）→ 可安全重试；②已派发但结果未知（超时、连接断在响应前、响应体不可读）→ **按已执行处理**，只能走对账/查询补偿，不能重放；③已派发且成功 → 不再重试。
+- **别把“没收到回执”当失败**：多数重复扣款、重复发货都出自这里。缺回执等于状态未知，不等于失败。
+- **瞬态冷却有界**：限流类失败用“初始 30 秒、上限 5 分钟”的有界冷却退避，到上限就报给人，不做无限指数退避。
+- **提升层**：工作流（重试前先判派发态）/ 可复用 Skill（幂等判据三态）。触发词：dispatch never began、正面证据、state unknown、重放、对账补偿、有界冷却。

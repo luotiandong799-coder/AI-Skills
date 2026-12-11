@@ -7243,3 +7243,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★防后改还要防重排**：每 agent 一条哈希链 + 时间戳锚定，使事后修改或重排可检出；签名算法可选后量子标准 **ML-DSA-65（NIST FIPS 204）**，为长期验证留余量。
 - **与既有 r1213B-1 五证据面分工**：那条管“内部能否重建决定”（执行记录/trace/audit events/版本）；本条管“外部能否独立核验”，重叠约 40%，独有增量 >55%。
 - **提升层**：工具（回执字段与验签）/ 工作流（敏感步骤闸门与多方签署）/ 可复用 Skill（证据分层清单）。触发词：signed receipt、verifiable outside、tamper-evident、authorization decision、live gate、hash chain、timestamp anchoring、ML-DSA-65。
+
+## r1234B-3 · 附件可下载性绑定“当前可见消息”：授权跟着可见性走，排队中/已停止但保留的输入也算可见
+
+来源：docs.openclaw.ai/web/control-ui/security-model 2,842 字，2026-12-11 r1234B 本轮实拉；逐串命中 `Saved message attachments also carry `messageId`. Readers with `operator.sessions.read` can open an attachment only when its current, visible message belongs to a conversation they can read, including retained queued or stopped inputs.` / `The Gateway verifies the source against that message’s saved attachment references` / `Anonymous readers receive a separate, read-only document, never an operator`
+
+- **判据不是“文件在不在”，而是“它挂的那条消息此刻可见不可见”**：消息被删、被撤回、被移出可读会话，附件随之不可下载；反之排队中、已停止但仍保留的输入仍算可见。
+- **用消息引用反查来源**：下载前核对附件确实是该消息保存的引用，防止拿 messageId 拼路径越权。
+- **匿名读者拿独立只读文档**：对外分享/公开阅读不得复用操作员的渲染结果与权限，否则一次分享就泄漏会话内其他内容。
+- **提升层**：工作流（交付前附件可见性核对）/ 工具（按 messageId 反查引用）。触发词：messageId、附件可见性、retained queued、匿名只读、不复用渲染。

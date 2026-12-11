@@ -3422,3 +3422,13 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **主凭证单独标注**：`primaryEnv` 标主身份凭证，与辅助变量分开，审查时先看它。
 - **发布边界写进审查单**：只从本人公开非 fork 仓库导入（私有、fork、归档、第三方仓库不收）；包上限 50MB，索引只取 SKILL.md 加约 40 个 UTF-8 文件；slug 有命名约束；全站统一 MIT-0，不支持付费与定价元数据。→ 判据：**能不能装看来源与包体，授权是什么看许可证**，两件事都不由作者自述。
 - **与权限表 never 条目分工**：那条管“写了没写的权限”；本条管**依赖与凭证的三态声明和一致性校验**，重叠约 40%，独有增量 >60%。→ **提升层**：工具（依赖声明三态模板）/ 可复用 Skill（技能声明审查清单）。触发词：requires.env、envVars required false、anyBins、primaryEnv、metadata mismatch、50MB、non-fork、MIT-0。
+
+## r1234B-2 · 凭据“能否复制到别的 Agent”要白名单判：provider 明确 opt-in 且材料内联才复制，个人账户与已轮换的 refresh 材料永不外流
+
+来源：docs.openclaw.ai/auth-credential-semantics 6,460 字，2026-12-11 r1234B 本轮实拉；逐串命中 `` `api_key` and `token` profiles are portable unless `copyToAgents: false`. `` / `` Provider-owned OAuth flows may opt in with `copyToAgents: true` only when copying refresh material across agents is known safe; the opt-in only applies when the profile carries inline access/refresh material. `` / `These accounts never copy to other agents, even with `copyToAgents: true`.` / `Agent-local peers never receive copied rotated refresh material.` / `The optional `refreshExpiresAt` is the refresh grant's end time in epoch milliseconds.`
+
+- **默认不复制**：只有 API key / token 这类无刷新语义的凭据默认可移植（且可显式关掉）；OAuth 刷新材料必须由 provider 明确标注安全才允许跨 Agent 复制，标注只在“profile 自带内联 access/refresh”时生效。
+- **个人账户是硬边界**：个人模型账户即使打了 `copyToAgents: true` 也不复制——个人额度与身份不能共享。
+- **轮换后不外流**：已经轮换过的 refresh 材料不发给本地 peer，peer 收到失效材料就自行摘除。
+- **刷新授权有独立到期**：`refreshExpiresAt` 到期后账号不可再刷新，只能重新登录；不能用 access token 的有效期反推“还能撑多久”。
+- **提升层**：工具（凭据可移植性检查）/ 可复用 Skill（凭据复制白名单）。触发词：copyToAgents、凭据复制、个人账户、rotated refresh、refreshExpiresAt。
