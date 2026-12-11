@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。回测（purge+embargo/CPCV/PBO+Deflated Sharpe）；事件预警（point-adjustment虚高F1/事件级检出/误报）；X05/X50/X95/Cooke 引出；预测组合（adaptation vs improvement/组合之谜/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（适当·min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（波动率聚集·α+β<1·EGARCH）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局模型·自回归LSTM·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·加权·重采样）。TFT（多视界分位·GRN）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust） TBATS复杂季节性（傅里叶谐波·非整数周期）。灰色预测GM(1,1)（AGO·白化方程·小样本）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾·区别短记忆）；小波多分辨率预测（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·趋势季节栈·多速率插值）；Chronos 时序基础模型（量化token+T5·零样本·Bolt/2/3）；；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）
+description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1/事件级检出/误报）；X05/X50/X95/Cooke 引出；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（适当·min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化·小样本）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾·区别短记忆）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·趋势季节栈·多速率插值）；Chronos（量化token+T5·零样本·Bolt/2/3）；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）；Informer概率稀疏注意力ProbSparse(O(LlogL)·蒸馏减半·生成式解码一次前向·AAAI2021最佳论文)
 module: PDI
 modules: PDI,TI,DI
-version: 1.53.0
+version: 1.54.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -392,40 +392,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 **独点3** 可解释三用途（跨全数据集聚合而非单例）=VSN 权重看变量重要性（Retail 上 item/store number 与促销/假日权重最大）/ 固定 lag 注意力看持续季节（电力交通 24h 日模式）/ 注意力分布距离 `dist(t)>0.3` 标 regime（2008 高波动期模式偏移）。实证 TFT 全数据集最优，中位「7% lower P50 and 9% lower P90 losses」vs 次优（Electricity 0.055 vs DeepAR 0.075 +36%、Retail 0.354 vs MQRNN 0.379），消融时间组件影响最大。边界=分位 loss 非有限样本覆盖保证、注意力是聚合洞察非因果、成本随 τ_max 增长。报四件=三类输入可得性切分 / 分位集合 / 可解释落地方式 / 数据规模与门控需求。
 **来源与判非**：arXiv:1912.09363 原论文 ar5iv/html/pdf 全文（WebFetch 200 全文逐字）+ arXiv:2405.08293 机场延误应用（三类输入优势 / 回看 8 步预测 16 步，WebFetch 200 逐字）。与 DeepAR 自回归路径、Prophet 分解拟合、GPR 核后验、conformal r794C（有限样本覆盖）分工。豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
 
-## r851A · PELT 变点检测（全文下沉 `references/r851A_PELT变点检测.md`）
-
-PELT 剪枝掉"未来永不可能最优"的候选点求带惩罚最优分割，平均 O(n) 全局精确最优（vs binary segmentation 近似）；β=2log n 对应 BIC、β=2 对应 AIC，过低误报过高漏检须 penalty sensitivity。与 §r808C CUSUM 分工（在线监控 vs 离线全段分割）。
-
-## r864B · Conformal Prediction（全文下沉 `references/r864B_Conformal预测区间.md`）
-
-Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是有限样本保证关键；保证是边际/平均覆盖非条件覆盖（小值99.1%/大值66.1%）；时序用序列切分保可交换性、漂移用 adaptive conformal 调 α。与 §r851A PELT 分工：PELT 离线定位变点，conformal 套覆盖区间。
-
-## r877C · 加权区间调度 + 最优停止：什么时候做、做哪个，都是可递推的最优决策
-
-加权区间调度按结束时间排序 + OPT(j)=max{OPT(j−1), w_j+OPT(p(j))}，贪心对加权版可任意坏须用 DP；最优停止用 α/β 边界判「再观察还是拍板」，同秘书问题族。预测给分布、调度/停止把分布变成行动决策。全文见 `references/r877C_加权区间调度与最优停止.md`。
-
-## r880C · 粒子滤波 / SMC（全文下沉 `references/r880C_粒子滤波SMC.md`）
-
-## r885C · 卡尔曼滤波 KF（全文下沉 `references/r885C_卡尔曼滤波.md`）
-
-## r889C · 临界慢化与早期预警信号：临界点前「恢复变慢」留下 AR1↑/方差↑ 足迹（PDI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r889C_临界慢化早期预警.md`）
-> 独点 1-3 + 来源判非全文已下沉 `references/r889C_临界慢化早期预警.md`（含 Scheffer2009 统计足迹/IOP 诚信边界/报四件与 PELT·conformal 分栏），零丢失。
-
-## r892C · STL 季节分解（全文下沉 `references/r892C_STL季节分解.md`，含四优势/两窗口/robust/不自动日历效应）
-
-## r894C · TBATS 复杂季节性预测：三角傅里叶把长周期/非整数季节压成少量谐波（PDI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r894C_TBATS复杂季节性预测.md`）
-**独点1** TBATS=Trigonometric seasonality+Box-Cox+ARMA errors+Trend+Seasonal（De Livera/Hyndman/Snyder 2011 JASA 106(496):1513-1527）。ETS/ARIMA「CANNOT handle」复杂季节的根因「Too Many seasonal components lead to over-parameterization」；BATS 每季需 m_i 个 seed state 长周期 intractable、「DOES NOT solve the complex seasonality problem」。适用=多重（每小时 24/168、每日 7/365.25、半小时 48/336）+非整数(365.25)+长周期/双历法。与 §r892C STL（分解非预测区间）、§r830C Holt-Winters（单季）、§r820C ARIMA（单整季）分工。
-**独点2** 季节分量傅里叶对 `s_t^(i)=Σ_j[s_{j,t}cosλ_j+s*_{j,t}sinλ_j]`、`λ_j=2πj/m_i`，谐波上限 k_i=m_i/2(偶)/(m_i−1)/2(奇)；「most seasonal components will require fewer harmonics」⇒参数量 O(k)≪O(m)、可建非整数频率。实证 seed states BATS52 vs TBATS `2×5=10`。Box-Cox 稳定方差(需正值)、ARMA(p,q) 抓残余短期自相关、阻尼 φ 衰减长期趋势；AIC 自动选 λ/ARMA 阶/阻尼/谐波/是否趋势。识别式 TBATS(ω,φ,p,q,{m₁,k₁},…)。
-**独点3** 边界=多谐波长序列计算昂贵、不能纳外生回归变量（改 SARIMAX/Prophet）、假设季节稳定不建突发体制转变、Box-Cox 需正值、Ljung-Box 显著=仍漏结构。步骤 msts→tbats()→forecast→保留集→残差诊断。报告四件=季节周期+谐波/Box-Cox λ/ARMA 阶与阻尼/逆变换区间与 Ljung-Box。
-**来源与判非**：一手1 MetricGate TBATS 文档 WebFetch200 全文逐字；一手2 Chen Xing《Why TBATS?》WebFetch200 全文逐字（BATS vs TBATS/seed 52→10/AIC/R 实测）。交叉 docs.rs scirs2-series + 巴黎萨克雷 NY Taxis 报告。全库 0 专节（ETS reference 仅一句提及）、豆包自留地 0 落地。
-
-## r896C · 灰色预测 GM(1,1)：小样本贫信息下用累加生成把随机序列「白化」成微分方程（PDI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r896C_灰色预测GM11.md`）
-**独点1** 灰色系统=部分信息已知部分未知，邓聚龙 1982 提出，研究对象是「小样本、贫信息」不确定系统；白/黑/灰按信息明确程度分。GM(m,n) 中 m=累加生成次数、n=变量个数，m=n=1 即单变量一阶 GM(1,1)。**适用数据条件**=原始数据非负、近似指数增长且增长速度不很快；长度 n≥4（一组文献给下界）。核心机制=通过灰色序列生成把随机数据列变有规律序列，在时间轴建连续微分方程、微分拟合完成「白化」。与 §r803C ETS（状态空间可自动选模给区间）、§r820C ARIMA（自相关结构）、§r830C Holt-Winters（单季）分工，本条管「少数据+弱规律」这一适用域，不与其并用同一序列。
-**独点2** 完整建模链（逐字公式，多域交叉一致）：①1-AGO 累加生成 `x⁽¹⁾(k)=Σᵢ₌₁ᵏ x⁽⁰⁾(i)`，把非负/摆动序列转成非减递增、弱化随机性（累加越多随机性越弱、多次累加多可用指数曲线逼近）；②白化方程 `dx⁽¹⁾/dt + a x⁽¹⁾ = u`，灰微分方程 `x⁽⁰⁾(k)+a z⁽¹⁾(k)=u`，背景值 `z⁽¹⁾(k)=½[x⁽¹⁾(k)+x⁽¹⁾(k−1)]`（相邻均值）；③最小二乘估 `[a,u]ᵀ=(AᵀA)⁻¹AᵀB`，A 列为 `−z⁽¹⁾(k)` 与 1、B 为 `x⁽⁰⁾(2..n)`；④时间响应 `x̂⁽¹⁾(k+1)=[x⁽⁰⁾(1)−u/a]e^(−ak)+u/a`；⑤IAGO 累减还原 `x̂⁽⁰⁾(k+1)=x̂⁽¹⁾(k+1)−x̂⁽¹⁾(k)=[x⁽⁰⁾(1)−u/a](1−e^a)e^(−ak)`。a=发展灰数、u=内生控制灰数。
-**独点3** 检验与边界：残差检验 `φ(i)=[x⁽⁰⁾(i)−x̂⁽⁰⁾(i)]/x⁽⁰⁾(i)×100%`，另有后验差检验（方差比 C + 小误差概率 P 定精度等级，灰色预测通用）；改进方向=原始数据序列变换、背景值系数优化、初值修正、首项进入 FGM(1,1)（更充分提取原始序列信息）、GM(1,1)-马尔可夫组合（残差状态转移修正）。局限=只适合近似指数/单调趋势，波动/无规律序列预测差，纯数学外推无区间与不确定性量化——与 conformal/PINBALL 分位评分互补而非替代。报四件=数据是否满足非负近指数/序列长度/背景值与 a·u/残差与后验差等级。
-**来源与判非**：一手1 MDPI Information《Forecasting Electricity Consumption Using an Improved Grey Prediction Model》DOI 10.3390/INFO9080204（搜索结果全文逐字：GM(1,1) 完整建模程序/1-AGO/白化方程/背景值/最小二乘/时间响应/还原式/FGM 改进方向；MDPI 直链变体 404 如实登记）；一手2 武汉大学《加权灰色预测模型及其计算实现》PDF（搜索结果全文逐字：GM(1,1) 白化方程 dx/dt+ax=u、最小二乘 (AᵀA)⁻¹AᵀB、背景值 z=½(x_k+x_{k−1})、时间响应式）；交叉科普中国《灰色预测控制》WebFetch200 全文逐字（灰系统定义/邓聚龙1982/GM(m,n)/AGO/IAGO/适用数据条件）+ 鲁东大学学报 GM(1,1)-马尔可夫 PDF。全库 0 专节；豆包自留地 WB 0 落地。
-
-## r003 下沉条目（原文已下沉 references/knowledge-base.md §r003）
+> 历史条目（r851A PELT / r864B Conformal / r877C 加权区间调度+最优停止 / r880C 粒子滤波SMC / r885C 卡尔曼KF / r889C 临界慢化 / r892C STL / r894C TBATS / r896C 灰色GM(1,1) / r003 下沉）已下沉 `references/knowledge-base.md` 或对应全文文件，零丢失。
 
 ## r939C · 预警工程四条：结构化 finding · severity 与 category 正交 · detect/repair 分离 · 修复后定向复检（来源：OpenClaw 官方《Structured health check contract》`docs.openclaw.ai/cli/doctor/health-contract`，2026-11-18 实拉，237,642 B / hash `aafe2be28bc3`；同站 `automation/cron-jobs/troubleshooting` 253,694 B / `01b595589fbe` 为旁证，无新增独立点）（全文下沉 `meta/pdi-forecasting/references/r908C_down_capacity.md`，零丢失）
 ## r945C · 容量预测五条：额度按"面/键/并发"建模 · 错误形状决定可预测性 · 只算错的不算对的 · 优先级只是有界抢跑 · 合并看准入生命周期（来源：OpenClaw 官方《Rate limiting》`docs.openclaw.ai/gateway/security/rate-limiting.md` 13,490 B / `327af7244423` +《Command queue》`docs.openclaw.ai/concepts/queue.md` 31,190 B / `b3d7e7378044`，2026-11-18 实拉）
@@ -493,3 +460,10 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **★FMM 每尺度独立预测器求和 + 效率边界口径**：摘要逐字「FMM further ensembles multiple predictors to utilize complementary forecasting capabilities in multiscale observations」——每个尺度一个 predictor 映到未来长度后相加，不是混完特征只出一个预测；消融 PEMS04（in96/out12）去掉 FMM 只用最细尺度 MAE 19.21→21.67。实证=18 个基准子集/15 基线，Weather 长期 MSE 0.240 vs PatchTST 0.265（−9.4%，四种预测长度平均、3 run 统一超参）；效率 ETTh1 长 3072 batch16：0.016s/iter·1411MiB vs PatchTST 0.094s·16119MiB（训练时间与显存，非推理速度）。边界=全面调参后对 PatchTST 优势缩小（headline margin 属统一设置）、参数随输入长度增长不利移动端；SCINet/Pyraformer 也提取多尺度但不在未来预测同时使用。与 §r904C PatchTST / §r1219L iTransformer / §r1221C TimesNet / §r908C Chronos 分工。
 - 来源：arXiv:2405.14616《TimeMixer》官方摘要 + alphaXiv 英文全文 WebFetch200 逐字（摘要/PDM 双向公式/FMM 消融/效率表/边界）+ 腾讯云开发者 ICLR2024 论文精读全文（PDM/FMM 结构、下采样、各尺度预测相加）+ CSDN 清华蚂蚁解读（分解后分向混消融、效率近 DLinear）。均 2026-12-11；arXiv 官方 PDF 直链本地回退禁用如实登记，改以 alphaXiv / 腾讯云全文为逐字依据。
 
+
+## r1246C · Informer / ProbSparse Attention：不是「所有 query 都看所有 key」，按查询稀疏性挑重要对把 LSTF 从 O(L²) 压到 O(L log L)（PDI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1246C_Informer概率稀疏注意力.md`）
+
+- **三大特征与 LSTF 问题定义**（AAAI 2021 官方 PDF 摘要逐字，周号益等，AAAI最佳论文）：LSTF 要 `capture precise long-range dependency coupling between output and input efficiently`，Transformer 直接用于 LSTF 有三障碍 `quadratic time complexity, high memory usage, and inherent limitation of the encoder-decoder architecture`；Informer 三特征逐字 ① `ProbSparse self-attention ... achieves O(L log L) in time complexity and memory usage, and has comparable performance on sequences' dependency alignment` ② `self-attention distilling highlights dominating attention by halving cascading layer input` ③ `generative style decoder ... predicts the long time-series sequences at one forward operation rather than a step-by-step way`。`Extensive experiments on four large-scale datasets demonstrate that Informer significantly outperforms existing methods`。→ 判据：**LSTF 的瓶颈是「长程依赖 + 效率」双约束**，只堆更深的注意力不看复杂度与解码方式不算解决。
+- **ProbSparse 的判据与两个配套机制**（北航官方新闻 + 百度百科 + HyperAI 中文逐字交叉）：ProbSparse 用 `非启发式` 方式对自注意力做 `长尾显著性分析`，摘取长序列中重要的前后相关性对，按采样方案把复杂度降到对数线性；蒸馏把级联层输入减半以突出主导注意力、让堆叠更深且能吃超长输入；生成式解码一次前向输出整段而非逐步（step-by-step）解码，大幅提推理速度。→ 判据：**「稀疏」不是随机丢 token，而是按 query 的显著性挑对**；与「只取 top-k 周期」的 TimesNet（§r1221C）分工=那是 FFT 找周期折 2D，本条是注意力矩阵本身稀疏化。
+- **实证口径与边界/分工**：AAAI 论文在四个大规模数据集上显著优于既有方法（论文设定口径，不普适成「Informer 全面最优」）；百度百科逐字记 2020 提出/AAAI2021 发表并获最佳论文、代码 github.com/zhouhaoyi/Informer2020 开源。边界=后续 PatchTST（§r904C）用 patch+通道独立重新赢过线性/Informer 系、DLinear（§r1223C）证明分解+线性在多数数据集更优——**Informer 是 LSTF 效率-能力平衡的一个历史解，不是终局**；论文自身给的是「依赖对齐相当 + 复杂度降阶」，不是「预测精度全面第一」。与 Chronos（§r908C，预训练零样本）、TimeMixer（§r1242C，多尺度混合）、iTransformer（§r1219L，变量成 token）分工：那些改 token 轴/尺度/预训练范式，本条改**注意力的稀疏计算方式 + 蒸馏 + 生成式解码三件套**。
+- **提升层**：PDI（长序列预测的复杂度-能力权衡）/ 可复用 Skill（LSTF 模型选型表：序列长度 vs O(L²)/O(L log L)/线性复杂度）。触发词：Informer、ProbSparse、长序列时间序列预测 LSTF、self-attention distilling、generative decoder、O(L log L)、AAAI 2021 best paper。

@@ -147,3 +147,40 @@ Satopää 同文的方法：用 K 个已知结果的事件及对应预测池，�
 ### r1242C
 - **★多尺度混合视角替代「单一尺度分解/多周期」**：摘要逐字「time series present distinct patterns in different sampling scales. The microscopic and the macroscopic information are reflected in fine and coarse scales respectively, and thereby complex variations can be inherently disentangled」；做法=平均池化下采样成 x₀..x_M（x₀ 最细含微观季节、x_M 最粗含宏观趋势），投射嵌入后堆叠，全 MLP 只有 PDM + FMM 两块。→ 判据：**细尺度看季节、粗尺度看趋势是设计假设不是数据自动给出**；与 §r906C N-BEATS / §r1223C DLinear（都在单尺度做分解+线性）分工，不并存。
 - **★PDM 两分量反向混合，方向由「微观/宏观分别聚合」定**：每尺度先移动平均分解（借 Autoformer）得季节 S/趋势 T；季节 fine→coarse 逐字 `S_i^mixed=MLP(S_i, Upsample(S_{i+1}^mixed))`（把细粒度季节细节往上聚），趋势 coarse→fine 逐字 `T_i^mixed=MLP(T_i, Downsample(T_{i−1}^mixed))`（拿粗尺度稳定宏观趋势往下引）。消融逐字：分解后分开混优于不分解直接混，且季节 bottom-up + 趋势 top-down 双向最优、反转方向变差。→ 判据：**分解后按分量走相反方向是消融验证的设计，不是随便拼接**；方向是作者设计理由非独立因果证明。
+
+## r1246 下沉（自 SKILL.md 正文 395-428 行 · 2026-12-11）
+
+## r851A · PELT 变点检测（全文下沉 `references/r851A_PELT变点检测.md`）
+
+PELT 剪枝掉"未来永不可能最优"的候选点求带惩罚最优分割，平均 O(n) 全局精确最优（vs binary segmentation 近似）；β=2log n 对应 BIC、β=2 对应 AIC，过低误报过高漏检须 penalty sensitivity。与 §r808C CUSUM 分工（在线监控 vs 离线全段分割）。
+
+## r864B · Conformal Prediction（全文下沉 `references/r864B_Conformal预测区间.md`）
+
+Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是有限样本保证关键；保证是边际/平均覆盖非条件覆盖（小值99.1%/大值66.1%）；时序用序列切分保可交换性、漂移用 adaptive conformal 调 α。与 §r851A PELT 分工：PELT 离线定位变点，conformal 套覆盖区间。
+
+## r877C · 加权区间调度 + 最优停止：什么时候做、做哪个，都是可递推的最优决策
+
+加权区间调度按结束时间排序 + OPT(j)=max{OPT(j−1), w_j+OPT(p(j))}，贪心对加权版可任意坏须用 DP；最优停止用 α/β 边界判「再观察还是拍板」，同秘书问题族。预测给分布、调度/停止把分布变成行动决策。全文见 `references/r877C_加权区间调度与最优停止.md`。
+
+## r880C · 粒子滤波 / SMC（全文下沉 `references/r880C_粒子滤波SMC.md`）
+
+## r885C · 卡尔曼滤波 KF（全文下沉 `references/r885C_卡尔曼滤波.md`）
+
+## r889C · 临界慢化与早期预警信号：临界点前「恢复变慢」留下 AR1↑/方差↑ 足迹（PDI · 2026-12-04 实拉，2 独立域一手交叉，3 独点；全文见 `references/r889C_临界慢化早期预警.md`）
+> 独点 1-3 + 来源判非全文已下沉 `references/r889C_临界慢化早期预警.md`（含 Scheffer2009 统计足迹/IOP 诚信边界/报四件与 PELT·conformal 分栏），零丢失。
+
+## r892C · STL 季节分解（全文下沉 `references/r892C_STL季节分解.md`，含四优势/两窗口/robust/不自动日历效应）
+
+## r894C · TBATS 复杂季节性预测：三角傅里叶把长周期/非整数季节压成少量谐波（PDI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r894C_TBATS复杂季节性预测.md`）
+**独点1** TBATS=Trigonometric seasonality+Box-Cox+ARMA errors+Trend+Seasonal（De Livera/Hyndman/Snyder 2011 JASA 106(496):1513-1527）。ETS/ARIMA「CANNOT handle」复杂季节的根因「Too Many seasonal components lead to over-parameterization」；BATS 每季需 m_i 个 seed state 长周期 intractable、「DOES NOT solve the complex seasonality problem」。适用=多重（每小时 24/168、每日 7/365.25、半小时 48/336）+非整数(365.25)+长周期/双历法。与 §r892C STL（分解非预测区间）、§r830C Holt-Winters（单季）、§r820C ARIMA（单整季）分工。
+**独点2** 季节分量傅里叶对 `s_t^(i)=Σ_j[s_{j,t}cosλ_j+s*_{j,t}sinλ_j]`、`λ_j=2πj/m_i`，谐波上限 k_i=m_i/2(偶)/(m_i−1)/2(奇)；「most seasonal components will require fewer harmonics」⇒参数量 O(k)≪O(m)、可建非整数频率。实证 seed states BATS52 vs TBATS `2×5=10`。Box-Cox 稳定方差(需正值)、ARMA(p,q) 抓残余短期自相关、阻尼 φ 衰减长期趋势；AIC 自动选 λ/ARMA 阶/阻尼/谐波/是否趋势。识别式 TBATS(ω,φ,p,q,{m₁,k₁},…)。
+**独点3** 边界=多谐波长序列计算昂贵、不能纳外生回归变量（改 SARIMAX/Prophet）、假设季节稳定不建突发体制转变、Box-Cox 需正值、Ljung-Box 显著=仍漏结构。步骤 msts→tbats()→forecast→保留集→残差诊断。报告四件=季节周期+谐波/Box-Cox λ/ARMA 阶与阻尼/逆变换区间与 Ljung-Box。
+**来源与判非**：一手1 MetricGate TBATS 文档 WebFetch200 全文逐字；一手2 Chen Xing《Why TBATS?》WebFetch200 全文逐字（BATS vs TBATS/seed 52→10/AIC/R 实测）。交叉 docs.rs scirs2-series + 巴黎萨克雷 NY Taxis 报告。全库 0 专节（ETS reference 仅一句提及）、豆包自留地 0 落地。
+
+## r896C · 灰色预测 GM(1,1)：小样本贫信息下用累加生成把随机序列「白化」成微分方程（PDI · 2026-12-05 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r896C_灰色预测GM11.md`）
+**独点1** 灰色系统=部分信息已知部分未知，邓聚龙 1982 提出，研究对象是「小样本、贫信息」不确定系统；白/黑/灰按信息明确程度分。GM(m,n) 中 m=累加生成次数、n=变量个数，m=n=1 即单变量一阶 GM(1,1)。**适用数据条件**=原始数据非负、近似指数增长且增长速度不很快；长度 n≥4（一组文献给下界）。核心机制=通过灰色序列生成把随机数据列变有规律序列，在时间轴建连续微分方程、微分拟合完成「白化」。与 §r803C ETS（状态空间可自动选模给区间）、§r820C ARIMA（自相关结构）、§r830C Holt-Winters（单季）分工，本条管「少数据+弱规律」这一适用域，不与其并用同一序列。
+**独点2** 完整建模链（逐字公式，多域交叉一致）：①1-AGO 累加生成 `x⁽¹⁾(k)=Σᵢ₌₁ᵏ x⁽⁰⁾(i)`，把非负/摆动序列转成非减递增、弱化随机性（累加越多随机性越弱、多次累加多可用指数曲线逼近）；②白化方程 `dx⁽¹⁾/dt + a x⁽¹⁾ = u`，灰微分方程 `x⁽⁰⁾(k)+a z⁽¹⁾(k)=u`，背景值 `z⁽¹⁾(k)=½[x⁽¹⁾(k)+x⁽¹⁾(k−1)]`（相邻均值）；③最小二乘估 `[a,u]ᵀ=(AᵀA)⁻¹AᵀB`，A 列为 `−z⁽¹⁾(k)` 与 1、B 为 `x⁽⁰⁾(2..n)`；④时间响应 `x̂⁽¹⁾(k+1)=[x⁽⁰⁾(1)−u/a]e^(−ak)+u/a`；⑤IAGO 累减还原 `x̂⁽⁰⁾(k+1)=x̂⁽¹⁾(k+1)−x̂⁽¹⁾(k)=[x⁽⁰⁾(1)−u/a](1−e^a)e^(−ak)`。a=发展灰数、u=内生控制灰数。
+**独点3** 检验与边界：残差检验 `φ(i)=[x⁽⁰⁾(i)−x̂⁽⁰⁾(i)]/x⁽⁰⁾(i)×100%`，另有后验差检验（方差比 C + 小误差概率 P 定精度等级，灰色预测通用）；改进方向=原始数据序列变换、背景值系数优化、初值修正、首项进入 FGM(1,1)（更充分提取原始序列信息）、GM(1,1)-马尔可夫组合（残差状态转移修正）。局限=只适合近似指数/单调趋势，波动/无规律序列预测差，纯数学外推无区间与不确定性量化——与 conformal/PINBALL 分位评分互补而非替代。报四件=数据是否满足非负近指数/序列长度/背景值与 a·u/残差与后验差等级。
+**来源与判非**：一手1 MDPI Information《Forecasting Electricity Consumption Using an Improved Grey Prediction Model》DOI 10.3390/INFO9080204（搜索结果全文逐字：GM(1,1) 完整建模程序/1-AGO/白化方程/背景值/最小二乘/时间响应/还原式/FGM 改进方向；MDPI 直链变体 404 如实登记）；一手2 武汉大学《加权灰色预测模型及其计算实现》PDF（搜索结果全文逐字：GM(1,1) 白化方程 dx/dt+ax=u、最小二乘 (AᵀA)⁻¹AᵀB、背景值 z=½(x_k+x_{k−1})、时间响应式）；交叉科普中国《灰色预测控制》WebFetch200 全文逐字（灰系统定义/邓聚龙1982/GM(m,n)/AGO/IAGO/适用数据条件）+ 鲁东大学学报 GM(1,1)-马尔可夫 PDF。全库 0 专节；豆包自留地 WB 0 落地。
+
+## r003 下沉条目（原文已下沉 references/knowledge-base.md §r003）
