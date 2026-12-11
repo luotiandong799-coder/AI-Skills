@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.49.0
+version: 1.50.0
 module: SI
 modules: SI
 ---
@@ -521,3 +521,12 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 ## r1237C-3 · 粘贴文本的不可见字符净化要“剥得对、留得对”：剥离 tag/双向控制/零宽，保留连写控制符与 emoji 选择符，清理后按两种通知决定送或复核
 - **原文事实**（Claude Code《Interactive mode》`https://code.claude.com/docs/en/interactive-mode.md` 8,910 词，2026-12-11 r1237C 本轮实拉；逐串命中 `Pasted text can carry Unicode characters that a terminal draws as nothing at all, such as tag characters, bidirectional controls, and zero-width spaces` / `Claude Code removes those characters when you press Enter, before sending anything` / `It cleans both the prompt and the contents of any collapsed pasted-text reference` / `Claude Code keeps the joiners that Persian and Indic scripts write and the selectors inside emoji sequences` / `Removed 3 invisible characters from your prompt` / `Removed 3 invisible characters · review your prompt · Enter to send` / `If the cleaned prompt would begin with `/`, Claude Code puts it in the input box for you to review and send instead`）
 - **判据**：① **剥离清单**：Unicode tag 字符、双向控制符（含 RLO/LRO 这类可重排显示的）、零宽空格；这三类能让人“看到的字”和“真实指令”不一致。② **保留白名单**：波斯/印度文字的连写控制符（joiner）与 emoji 序列里的选择符——一刀切全删会把正常文字和 emoji 弄坏。③ **净化对象包含折叠粘贴引用**，不只输入框可见部分。④ 净化后**分流**：通知为“已移除 N 个”且输入框为空 ⇒ 已发送（这是静默改写，要接受它）；通知带 `review your prompt` ⇒ 未发送，需复核后回车；清理后若以 `/` 开头必须强制回填输入框复核，避免隐藏的斜杠命令被净化后显露执行。⑤ 判重与展示都以**清洗后**的文本为准，否则会制造“看起来一样、字节不同”的假差异。
+
+## r1238C-1 · 往运行中会话推事件的第二把锁：注册要显式点名，审批权会顺带外溢给聊天对方（来源：code.claude.com/docs/en/channels.md 3,289 词，2026-12-11 r1238C 本轮实拉；此前 KB 的 sender allowlist 条目只覆盖 OpenClaw 的访问组/群授权，`--channels`/`permission relay`/`channelsEnabled` 全 0 命中，只补入站事件这一层）
+
+- **★入站事件是「推」进正在跑的会话，不是另起一个云会话**：一个 channel 就是一台把事件推进你当前会话的 MCP server，可以是双向的（Claude 读完回同一个 channel）。事件只在会话开着时到达，要常开就得把 Claude 跑在后台进程或常驻终端里。终端上只看到工具调用与「已发送」确认，真正的回复出现在对方平台。**（原文）A channel is an MCP server that pushes events into your running Claude Code session... Events only arrive while the session is open, so for an always-on setup you run Claude in a background process or persistent terminal**。→ 判据：**「装上插件就等于随时能收到消息」**：会话没开就没有投递口；**「我在终端里能看到它回了什么」**：看不到正文，只有投递确认。
+- **★注册要第二把锁：光在 `.mcp.json` 里不够，服务器还得在 `--channels` 里被点名**：`.mcp.json` 只证明「这台 MCP 可连」，`--channels` 才表示「这一场允许它往会话里注入」。提示词里的事件以 `<channel source="plugin:fakechat:fakechat">` 形式进入模型，用的是插件的 scoped server 名。**（原文）Being in .mcp.json isn't enough to push messages: a server also has to be named in --channels**。→ 判据：**「MCP 都连上了，为什么消息进不来」**：注入面与会话是分开两次授权的；**审计「谁能往会话里说话」要查启动命令行，不是查 mcp 配置**。
+- **★审批权会顺着同一个白名单外溢：能通过 channel 回话的人，就能批准或拒绝你这场会话里的工具调用**：声明了 permission relay 能力的 channel 会把权限提示转发给对方，于是「谁在白名单里」等价于「谁握有工具审批权」。iMessage 的自聊默认直接绕过访问控制，其余联系人要 `/imessage:access allow` 手工加。**（原文）Anyone who can reply through the channel can approve or deny tool use in your session, so only allowlist senders you trust with that authority**。→ 判据：**「加个同事进白名单只是让他能发消息」**：不是，他同时拿到了「能不能执行这条命令」的票；**「自聊最安全」**：自聊是默认全通，不是最严。
+- **★两级托管开关的失效方向不一样：`channelsEnabled` 是总闸，`allowedChannelPlugins` 只替换插件清单**：总闸关掉时连开发标志都挡；清单设成空数组只挡住官方清单里的插件，`--dangerously-load-development-channels` 仍能本地测试绕过——**要连开发标志一起挡，就别设 `channelsEnabled`**（不设即默认封禁）。用户在场次层面用 `--channels` 逐个 opt-in，两者都不能代替对方。**（原文）If you set an empty array, you block all channel plugins from the allowlist, but --dangerously-load-development-channels can still bypass that block... leave channelsEnabled unset instead**。→ 判据：**「白名单清空就彻底封死了」**：只封了清单这条路径；**「总闸开了就等于允许某个插件」**：总闸只是必要条件。
+- **★非交互模式会主动砍掉要人操作的工具，避免整场卡死**：用 `-p` 跑 channel 时，需要终端输入的工具（多选提问、计划模式批准）被禁用，所以会话不会停在那儿等一个永远不会来的按键；另外 v2 MCP 运行时下，协商 `2026-07-28` 协议版本的 channel 服务器不会被注册。**（原文）When you run channels in non-interactive mode with -p, tools that need terminal input … are disabled so the session never stalls**。→ 判据：**「无人值守时模型会弹个选择框问我」**：在这条链路上它不会弹，而是直接不具备该工具；**「channel 配好了却没反应」**：先查协议版本协商，不是先查 token。
+

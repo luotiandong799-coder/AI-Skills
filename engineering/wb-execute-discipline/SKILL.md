@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.508.0
+version: 1.509.0
 agent_created: true
 module: EI
 modules: EI
@@ -566,3 +566,12 @@ modules: EI
 - **★用户设定的安静不算迟到，系统造成的延迟才算**：静默小时**不计入三小时 late-start 上限**，但**窗口打开之后的延迟照计**。
 - **★手动跑不消耗排期**：手动运行仍保留作业的循环节奏或未来的一次性 occurrence；对**暂停中的未来一次性作业**手动跑，它**仍保持暂停并保留已保存的 occurrence**；在调度时间前被接受、却在命令队列里等到超过该时间的手动运行，**该 occurrence 在重新启用或重启后仍然可用**。
 - → 判据：**"晚了多久"必须先说"从哪算"**——起算点错一个，监控就会把用户自己设定的安静时段报成故障；**提升层**：工作流（迟到计量与窗口编辑）/ 可复用 Skill（"触发词：late-start、measured from accepted、original scheduled time、quiet hours not counted、window replacement keeps history"）。
+
+## r1238C-3 · 命令执行的三段预算：等人、等命令、读输出各有一套上限与逃逸口（来源：code.claude.com/docs/en/tools-reference.md 13,344 词，2026-12-11 r1238C 本轮实拉；`askUserQuestionTimeout`/`BASH_MAX_OUTPUT_LENGTH`/`bashOutputMaxChars`/`CLAUDE_ENV_FILE` 全 0 命中，旧条只覆盖过「超时转后台」这一现象）
+
+- **★等人的上限是可配置的，而且超时后会「代你按已选项」继续**：`askUserQuestionTimeout` 取 `60s`/`5m`/`10m`；到点对话框自动关闭，提交你已勾选的选项，并告诉模型你可能不在键盘前，让它按自己的判断往下走、必要时再问一次；最后 20 秒有倒计时，按任意键重置计时，终端窗口处于聚焦状态时不计时。后台会话、屏幕阅读器模式、Remote Control 下不适用超时。**（原文）After a question sits that long with no input, the dialog closes on its own: it submits any options you'd already selected and tells Claude you may be away... While your terminal reports that its window is focused, the timer doesn't count down**。→ 判据：**「人走开任务就僵在那儿」**：设了超时就会按已选部分继续；**「选了超时等于自动同意全部」**：只提交已勾选项，没勾的不算。
+- **★命令之间的环境不自动继承，要持久化得显式给文件或钩子**：一条命令里的 `export` 不会带到下一条；跨命令要持久就用 `CLAUDE_ENV_FILE` 指向一个 shell 脚本，或用 SessionStart 钩子动态写入；虚拟环境应在启动 Claude Code 之前激活。**（原文）Environment variables don't persist... set CLAUDE_ENV_FILE to a shell script before launching Claude Code, or use a SessionStart hook to populate it dynamically**。→ 判据：**「上一条已经 export 过了」**：没有，每条命令是新的 shell；**「靠提示词提醒模型先 export」**：那是自觉，钩子才是保证。
+- **★命令超时有两层：默认值和天花板，实际取两者中较大者；前台超时会转后台而不是被杀**：`BASH_DEFAULT_TIMEOUT_MS` 默认 2 分钟，`BASH_MAX_TIMEOUT_MS` 默认 10 分钟；前台命令到点未完成会被移到后台（以 `sleep` 开头的除外），结果里会写明「未在 120s 内完成并已移到后台」与输出文件路径；`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` 或 bare 模式可关掉自动转后台。**（原文）BASH_DEFAULT_TIMEOUT_MS — the default when Claude passes no timeout; two minutes out of the box；the effective ceiling is the larger of the two, ten minutes out of the box**。→ 判据：**「超时就是失败」**：在交互会话里它先变成后台任务；**「调大默认值就能跑长任务」**：还得看天花板那个数。
+- **★输出的三档上限要分清，调错变量等于白调**：命令输出写到工作文件，超过 5 GB 直接杀掉；正常结果默认内联约 30,000 字符，超出改为「文件路径 + 最多 2,000 字符预览」，文件超过 64 MiB 再截断；`BASH_MAX_OUTPUT_LENGTH` 只调「从工作文件读回多少」（默认 30,000，硬顶 150,000），**不抬高内联上限**；要同时改内联上限与读回窗口用 `bashOutputMaxChars`（最高 128,000，设了它 `BASH_MAX_OUTPUT_LENGTH` 就被忽略）。**（原文）Inline up to roughly 30,000 characters by default... It doesn't raise the inline ceilings: a valid result over the inline ceiling arrives as a file path plus preview regardless of this variable**。→ 判据：**「日志太长读不全就调 BASH_MAX_OUTPUT_LENGTH」**：只扩读回窗口，内联仍截；**「输出大就让它全进上下文」**：正解是先落文件再按需检索。
+- **★无人值守会话的后台命令另有时间限制，且 `-p` 传文本时更短**：`-p`、Agent SDK、CI、云会话里后台命令默认 30 分钟、上限 2 小时（`timeout` 可指定到上限）；`-p` 且提示词以文本传入时两个默认都变 10 分钟；本地终端/桌面端/VS Code 会话没有这条限制。到点会停掉并说明原因，模型可带更长 `timeout` 重开。另：`TaskOutput` 在 v2.1.277 已移除，改读后台任务的输出文件。**（原文）A command that Claude starts in the background gets 30 minutes, or the timeout Claude passes with run_in_background, up to a maximum of 2 hours... both defaults are 10 minutes instead of 30**。→ 判据：**「后台跑就一定能跑完」**：无人值守有硬时限；**「用 TaskOutput 取结果」**：该工具已下线。
+
