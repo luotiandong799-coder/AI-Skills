@@ -2,7 +2,7 @@
 name: wb-ponytail
 description: >-
   写代码 / 实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性、修 bug 涉及编码时自动应用：先判断是否真需要、是否已有现成方案、能否用标准库 / 平台原生 / 已装依赖解决，最后才写最简可用代码。非代码任务（写作、文档、研究、数据分析）不套用；生成类视觉任务（生图/视频/网页）转 `wb-visual-gen`。触发词：少写代码、别造轮子、有没有现成的、能力基线、环境支持吗、这个能删吗、为什么会有这个、留着没用吧、别乱改别的、改动范围、你怎么理解成这样、顺手改一下、agent 架构、别上复杂编排、单一 agent、要不要拆子agent、内建工具还是 MCP、工具白名单、省了多少、收益数字、没有基线就别给数、装了没调用、下载不等于安装、资产清点、不欠改、半迁移状态、复用托底、工具重叠、选错工具、开关三态、默认值覆盖、只读声明、误拒比弱答案更糟、缺席构成语义、修好就是删掉、不改默认除非测量、no-op、本轮用不上、能力协商、能力清单会过期、一个服务一个专职通道。、先跑切片、子代理用什么模型、后台没工具、编排一层、最小架构优先、框架 boilerplate 技术债、确定性条件优先、语义路由闭域、场景枚举即出口、路由要不要用模型、能描述就别编程、默认声明式、例外清单要穷举、不确定就从声明式开始、标识与文案分离、改文案不丢数据、可见性互斥、跨档比较、选择偏差、同难度对照、不设参数、默认值不是中性、推理强度、换模型重置、模型专属档位、off不可用、默认就是off、推理要花钱、缓存前缀、子agent上下文包、记忆水位、20块回看
-version: 1.112.0
+version: 1.113.0
 module: CI
 modules: CI
 ---
@@ -434,3 +434,12 @@ modules: CI
 - **★建之前对齐四件事**：outcome（好结果长什么样）、boundaries & auth（谁能用、怎么认证、每个用户能访问哪些工具/数据、哪些动作要审批）、quality（结果/错误/升级怎么测）、ownership（上线后谁维护应用与知识）。→ 判据：**四问答不清就开工，后面一定返工**。
 - **★先小测再放权**：测试集覆盖不清楚的请求、冲突信息、不可用工具、越界任务；指标看任务完成、解决时长、正确升级、人工修正量；成功与失败都记录。早期只让 agent 推荐/起草，结果稳定后再逐步扩权。→ 判据：**一开始就给写权限，是在用真实数据做压力测试**。
 - **与既有“workflow 即第一交付物”条目的分工**：那条管“没有 playbook 时先把工作流做出来、用谓词验收”；本条管**在 workflow / agent / hybrid 之间怎么选、权限怎么渐进放开**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（方案形态选择）/ 可复用 Skill（agent 上线前四问与测试集）。触发词：who decides the next step、agent vs workflow、hybrid agent node、approved tools、pause conditions、outcome/boundaries/quality/ownership、small test set、recommend or draft first、expand permissions。
+
+## r1251A-1 · 循环的出口要枚举，不能只有"跑完/超时"：七个 completion_reason + 三道刹车 + 死循环与健康轮询的分界线（来源：GitHub `MervinPraison/PraisonAI`·README 72,843 字符，2026-12-12 r1251A 经 GitHub API 实拉；逐串命中 `Hard iteration caps, budget ceilings, no-progress detection and completion checks — every brake is explicit` / `completion_reason` / `goal | no_tool_calls | max_iterations | timeout | doom_loop | needs_help | error` / `Doom-loop detection is on by default` / `Repeated identical tool calls and A→B→A→B oscillation get caught — while a poller whose output keeps changing does not` / `on_budget_exceeded="stop"`）
+
+- **★退出原因是返回值的一等字段，不是日志里的一句话**：循环结束时必须给出**七选一**的枚举——`goal`（达成目标）、`no_tool_calls`（模型不再调工具，等价"它认为做完了"）、`max_iterations`、`timeout`、`doom_loop`、`needs_help`（需要人介入）、`error`（含预算超限）。判据：**只区分"成功/失败"会把"跑满上限"误报成失败、把"模型自己说完了"误报成成功**；七值里只有 `goal` 能算达成，`no_tool_calls` 是"自称完成"，需另验。
+- **★刹车三道都要显式给数，缺一道就有无限跑的路径**：最大迭代 `max_iter`、预算上限 `max_budget`、超限行为 `on_budget_exceeded`（如 `stop`，超限抛 `BudgetExceededError` 并在 `completion_reason` 里落成 `error`）。判据：**只设迭代上限，会在长工具调用里烧钱；只设预算，会在廉价死循环里磨时间**；两者与超限动作三者同框才算闭环。
+- **★死循环的判据是"重复"与"振荡"，不是"轮次多"**：被抓的是**重复的相同工具调用**与 **A→B→A→B 振荡**；一个每次输出都在变的轮询（poller）**不会被误杀**。判据：**按"调用指纹序列"判死循环，不按轮数判**——按轮数判会把正常的长轮询掐死；重复型病灶修"给它的输入/前置条件"，振荡型病灶修"状态谓词"（让一个动作做完后另一个不再成立）。
+- **★自主循环要区分"谁在驱动"**：`autonomy=True` + `run_autonomous(..., max_iterations=5)` 才是自驱循环；普通 `start()` 是一次委托。判据：**自驱模式的每一次迭代都要能被外部审计**（记 fingerprint、记退出原因），否则长跑结束只剩一个结果，无法解释为什么停。
+- 落地动作：任何自建循环/定时任务/重试器，收尾都返回 `completion_reason` 七值之一；日志头行固定打印 max_iter / 预算 / 已用轮次；死循环用"调用指纹重复或 A→B→A 振荡"判定，触发时保留最后一段调用序列。
+- 提升层：工作流（循环契约）/ 工具（退出枚举与刹车参数）。触发词：completion_reason、七种退出原因、max_iter、max_budget、on_budget_exceeded、doom loop、A→B→A 振荡、poller 不误杀。
