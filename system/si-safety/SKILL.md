@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.47.0
+version: 1.48.0
 module: SI
 modules: SI
 ---
@@ -508,3 +508,8 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★审批要把批准钉死在四要素上，任何漂移即拒**：批准绑定到确切命令、cwd、环境哈希、按内容哈希的文件操作数；批准后这四项任一变化就拒绝执行。判据：**“批准过一次”不等于“批准这一类”**——审批 UI 不在可达范围时默认拒，strict 形态（inline eval、heredoc）任何 fallback 设置都不能软化。
 - **与既有审批条目的分工**：既有条目管“审批门放哪决定控制流形状”与执行身份；本条补**四要素绑定、漂移即拒、工具缺失式只读、deny 名称语义**，重叠约 40%，独有增量 >55%。
 - **提升层**：工具（权限模式与审批绑定）/ 可复用 Skill（“在哪/有什么/这次准不准”三问检查单）。触发词：policy as code、read-only omits tools、deny wins、name not side effects、approval binding、cwd/env hash、drift deny、deny by default、inline eval heredoc。
+
+## r1237B-2 · 权限规则的通配是“前缀锚定 + 尾部通配”，写宽一格就等于放行整段子命令
+- **原文事实**（Claude Code《Configure permissions》`https://code.claude.com/docs/en/permissions.md`，2026-12-11 r1237B 本轮实拉 12,223 词；逐串命中 `Claude Code matches everything before the first `*` as written` / `Bash(git log * main)` / `Bash(git * main)` / `A `*` at the end, with a space before it, also matches the bare command` / `That holds only when the trailing `*` is the rule's only wildcard` / `The `:*` suffix is an equivalent way to write a trailing wildcard` / `Without `*` the match is exact`）
+- **语义三条**：① 第一个 `*` 之前的部分必须原样前缀匹配，`*` 之后的部分按位匹配，不是正则、不跨位；② 末尾“空格 + `*`”同时匹配裸命令（`Bash(ls *)` 也放行 `ls`），但仅当它是规则里唯一的通配；③ `Bash(cmd:*)` 与 `Bash(cmd *)` 等价。
+- **判据**：`Bash(git * main)` 会把**任意** git 子命令连同前面的选项一起放行（含 `-c core.fsmonitor=...` 这类可改行为的参数），所以“给某个子命令开口”要写成 `Bash(git log * main)`，不要图省事写成 `Bash(git * main)`。写规则后用“最坏参数”反测一遍：能在 `*` 位置塞进 `-c`/`--output=`/重定向的，就等于开了任意执行。

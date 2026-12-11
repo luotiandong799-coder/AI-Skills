@@ -12666,3 +12666,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **分页读要验算长度**：拿 `totalChars` 与 `nextOffset` 反算应有字符数，与实际 `content.length` 比对（UTF-16 单位）；对不上就判定这一页不可信。
 - **坏页不拼接**：页面不可解析、带原生截断提示、或长度不符时，整页丢弃，用相同 offset 与 revision、更小的 `maxChars` 重取，宁可多一次请求也不要把半页塞进上下文。
 - **提升层**：工作流（静默上下文预算）/ 工具（分页自校验与降额重取）。触发词：job scratch、256 KiB、bounded run context、totalChars、nextOffset、truncation、maxChars。
+
+## r1237B-3 · 压缩后什么会回来、什么会被总结掉：按“存活表”写指令，别把必须留的东西放在会被折叠的位置
+- **原文事实**（Claude Code《Explore the context window》`https://code.claude.com/docs/en/context-window.md`，2026-12-11 r1237B 本轮实拉 1,625 词；逐串命中 `What survives compaction` / `Project-root CLAUDE.md and unscoped rules | Reloaded from disk` / `Rules with `paths:` frontmatter | Claude Code reloads them on demand` / `Path-scoped rules and nested CLAUDE.md files load into message history when Claude reads, writes, or edits their trigger file, so compaction summarizes them away with everything else` / `If a rule must persist across compaction, drop the `paths:` frontmatter or move it to the project-root CLAUDE.md` / `Claude gets back up to five of the most recently modified files` / `Referenced file` / `a file over 5,000 tokens` / `Truncation keeps the start of the file, so put the most important instructions near the top of `SKILL.md`` / `SessionStart hooks that match the `compact` source` / `Background commands and background subagents | Keep running … so it doesn't start a duplicate`）
+- **存活表（可依赖）**：系统提示与输出风格、项目根 CLAUDE.md 与无作用域规则、auto memory、skill 描述、git 状态快照、plan mode 的计划、`compact` 源的 SessionStart 钩子输出——压缩后都重新加载。
+- **会消失（不可依赖）**：带 `paths:` 的规则与子目录 CLAUDE.md（它们随消息历史一起被摘要掉）；钩子早先注入的内容；除最近 5 个被改文件之外的一切文件内容，且 >5,000 token 的文件只给路径（终端显示为 `Referenced file`）。
+- **判据**：① **跨压缩必须留的规则，要么去掉 `paths:` 上提到项目根，要么用 `compact` 源的 SessionStart 钩子重新注入**；靠“写在某个按需加载的规则文件里”是不可靠的。② skill 正文压缩后按 per-skill 与总量预算加回，超限从**最早调用**的开始丢、截断只保留开头 ⇒ 关键指令必须写在 `SKILL.md` 靠前位置，长尾细节沉到 references。③ 压缩后后台命令与子代理仍在跑，会用提醒防止重复启动——不要以为“压缩=全清空”而重开同类任务。
