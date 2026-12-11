@@ -399,3 +399,15 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 - **★并行是稀缺资源设计问题，不是“多上几个 agent”**：原文 **`Treat parallelism as a scarce-resource design problem, not just "more agents"`**；**一条专家车道只有在减少真实瓶颈竞争时才提升吞吐**（`only improves throughput when it reduces contention for the real bottlenecks`）。→ 判据：**加车道前先问“它削掉了哪一项竞争”**——答不出就是把并发变成排队加开销。
 - **★五类瓶颈要逐项体检，别只盯模型并发数**：①**会话锁**——同一会话同时只应有一个 run 在改；②**全局模型容量**——所有可见聊天 run 共享 provider 限额；③**工具容量**——shell/浏览器/网络/仓库操作可能比模型轮更慢；④**上下文预算**——长转录让之后每一轮都更慢更散；⑤**归属歧义**——重复 agent 做同一件事纯浪费容量。OpenClaw 本身已按会话串行、并用命令队列封顶全局并发，车道只是在此之上加“谁拥有哪类工作”的策略。→ 判据：**并发瓶颈不在模型侧时，调 `maxConcurrent` 只会更堵**；先量工具耗时与上下文长度，再决定要不要拆车道。
 - **提升层**：工作流（瓶颈体检顺序）/ 模型（并发与上下文成本的取舍）/ 可复用 Skill（多 agent 拆分前的五项检查）。
+
+### r1117C · 多 agent 进化：档案库 + 双模型分工 + 可验证适应度 + 变异多样性（AI · 2026-12-06 实拉）
+
+- 判据：技能/agent 迭代要留**多版本档案**（含失败版本），新版本从档案中采样祖先再改，而不是把当前版本改到面目全非、丢掉可回退的支线。
+- 判据：并行探索多条路线（不同提示风格、不同工具组合）并存，比单线反复微调更容易跳出局部最优。
+
+
+### r1244B+1 · PER 优先经验回放：均匀采样按「经历频率」复盘，PER 按「TD 误差/惊讶度」挑着复盘，再用 IS 权重把分布偏移付账（AI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1244B1_PER优先经验回放.md`）
+
+- **原论文主张与实证口径**（arXiv:1511.05952 Schaul/Quan/Antonoglou/Silver, ICLR2016，摘要 WebFetch 逐字）：`Experience transitions were uniformly sampled ... regardless of their significance`；`replay important transitions more frequently, and therefore learn more efficiently`；`DQN with prioritized experience replay achieves a new state-of-the-art, outperforming DQN with uniform replay on 41 out of 49 games`。→ 判据：**41/49 是论文设定下的对比数，不普适成「PER 总赢」**；价值命题是「高 TD 误差=当前价值估计最不准、最有学习潜力」，不是「最近的经验更重要」。
+- **三公式两种优先级变体**（PyTorch RL 官方 PrioritizedSampler 文档 + alphaXiv 原论文中文全文逐字交叉）：优先级 `p_i=|δ_i|+ε`（ε 防零优先级永不采样）；采样概率 `P(i)=p_i^α / Σ_j p_j^α`（α=0 退化为均匀、α=1 全按 TD 误差、常用 0.4–0.7）；IS 权重 `w_i=(N·P(i))^{-β}`（β=0 偏向高优先级不纠偏、β=1 完全纠偏但可能不稳，训练中 0.4–0.6 退火到 1.0）。**比例式**（proportional）用 sum tree 叶子存优先级、内部节点存和，采样/更新 O(log N)；**排序式**（rank-based）`p_i=1/rank(i)` 配二叉堆 + 分层采样，对离群点更鲁棒。→ 判据：**ε 与 β 退火缺一都会出隐性故障**：ε 太小数值不稳、太大优先级失效；β 不退火则分布偏移带来的偏差不纠正。
+

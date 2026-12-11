@@ -184,3 +184,9 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 **来源与判非**：一手1 MDPI Information《Forecasting Electricity Consumption Using an Improved Grey Prediction Model》DOI 10.3390/INFO9080204（搜索结果全文逐字：GM(1,1) 完整建模程序/1-AGO/白化方程/背景值/最小二乘/时间响应/还原式/FGM 改进方向；MDPI 直链变体 404 如实登记）；一手2 武汉大学《加权灰色预测模型及其计算实现》PDF（搜索结果全文逐字：GM(1,1) 白化方程 dx/dt+ax=u、最小二乘 (AᵀA)⁻¹AᵀB、背景值 z=½(x_k+x_{k−1})、时间响应式）；交叉科普中国《灰色预测控制》WebFetch200 全文逐字（灰系统定义/邓聚龙1982/GM(m,n)/AGO/IAGO/适用数据条件）+ 鲁东大学学报 GM(1,1)-马尔可夫 PDF。全库 0 专节；豆包自留地 WB 0 落地。
 
 ## r003 下沉条目（原文已下沉 references/knowledge-base.md §r003）
+
+### r1246C · Informer / ProbSparse Attention：不是「所有 query 都看所有 key」，按查询稀疏性挑重要对把 LSTF 从 O(L²) 压到 O(L log L)（PDI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1246C_Informer概率稀疏注意力.md`）
+
+- **三大特征与 LSTF 问题定义**（AAAI 2021 官方 PDF 摘要逐字，周号益等，AAAI最佳论文）：LSTF 要 `capture precise long-range dependency coupling between output and input efficiently`，Transformer 直接用于 LSTF 有三障碍 `quadratic time complexity, high memory usage, and inherent limitation of the encoder-decoder architecture`；Informer 三特征逐字 ① `ProbSparse self-attention ... achieves O(L log L) in time complexity and memory usage, and has comparable performance on sequences' dependency alignment` ② `self-attention distilling highlights dominating attention by halving cascading layer input` ③ `generative style decoder ... predicts the long time-series sequences at one forward operation rather than a step-by-step way`。`Extensive experiments on four large-scale datasets demonstrate that Informer significantly outperforms existing methods`。→ 判据：**LSTF 的瓶颈是「长程依赖 + 效率」双约束**，只堆更深的注意力不看复杂度与解码方式不算解决。
+- **ProbSparse 的判据与两个配套机制**（北航官方新闻 + 百度百科 + HyperAI 中文逐字交叉）：ProbSparse 用 `非启发式` 方式对自注意力做 `长尾显著性分析`，摘取长序列中重要的前后相关性对，按采样方案把复杂度降到对数线性；蒸馏把级联层输入减半以突出主导注意力、让堆叠更深且能吃超长输入；生成式解码一次前向输出整段而非逐步（step-by-step）解码，大幅提推理速度。→ 判据：**「稀疏」不是随机丢 token，而是按 query 的显著性挑对**；与「只取 top-k 周期」的 TimesNet（§r1221C）分工=那是 FFT 找周期折 2D，本条是注意力矩阵本身稀疏化。
+

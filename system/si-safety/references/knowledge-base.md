@@ -186,3 +186,177 @@
 - **★流程级 Human Input = 检查点 + 每个动作一条分支**：暂停时建 checkpoint，Approve/Reject 各自是一条输出分支，恢复时**已完成的步骤不重跑**。⇒ 适合"决策改变后续路径"（批准→提交，拒绝→退回修改），因为分支本身就是决策的落地。
 - **★工具级 Requires approval = 单点闸门，不加分支**：只在该工具被调用前暂停，批准后原调用继续；控制流形状不变。⇒ 适合"路径不变、只问这次能不能做"（这条 git commit 要不要放行）。
 - **★判据**：需要"批准后走 A、拒绝后走 B"→流程级；只需要"这次调用放不放行"→工具级。把工具级硬做成流程级会平白多出分支与合并；把流程级降成工具级则拒绝后无路可走。**提升层**：工作流（审批布点）/ 工具（HITL 组件选型）。
+
+### r1052B · 自动发现的配置只能拿到"无害子集"：仓库里的配置文件不得成为提权入口（来源：agent-browser.dev/security 604,278B / `c40667beeb0e`，2026-12-03 r1052B 本轮实拉；逐串命中 `Project config trust`（`The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, ... Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning`））
+
+- **★"自动发现"和"显式加载"必须是两个信任级**：从工作目录自动读到的 `./agent-browser.json`（可能来自别人的仓库）只放行**外观/输出类**键；`initScripts`、`extensions`、`state`、`policy`、`session`、`connection`、`path` 一律忽略并告警。→ 判据：**自动加载的配置只能影响"看起来怎样"，不能影响"执行什么"**；能注入脚本、扩展、连接目标、路径的键，只能来自用户显式指定（`--config` / 环境变量）的可信文件。
+- **★忽略要"可见地忽略"**：不是静默丢弃，而是打 warning。→ 判据：**被拒绝的配置项要出现在日志/响应里**，否则用户以为自己配的功能生效了。
+
+
+### r1054B · 外部内容边界要带"不可预测 nonce"，而且只能算纵深防御（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1054B 本轮 `.md` 实拉；逐串命中 `Content boundary markers (--content-boundaries)` / `the per-process CSPRNG nonce makes this impractical to predict` / `Content boundaries are defense-in-depth` / `A sufficiently capable adversarial page could attempt to mimic the boundary format`）
+
+- **★边界标记必须是"随机不可猜"的，不能是固定字符串**：页面内容用 `--content-boundaries` 包裹时，标记内含**进程级 CSPRNG nonce**——恶意页可以照着格式伪造 `<page_content>`，但猜不到 nonce。→ 判据：**凡是"用标记区分可信/不可信"的方案，先问标记可不可预测**；固定标签（`<document>`、`===END===`）只能防误读，防不了伪造。
+- **★边界只是纵深防御的一层，要照实标注**：原文明确它是 defense-in-depth，依赖编排层尊重结构标记；能力足够强的对手仍可尝试模仿格式（nonce 让其不现实）。→ 判据：**不要把"打了边界"当作"内容已隔离"**；真正的隔离是"读不可信内容的模型没有工具权限"，边界标记只降低误判概率。
+
+
+### r1054C · 外部扩展的错误按"出口"分级脱敏：对外一条 ≤240 字符的干净消息，对内保留原文（来源：agent-browser.dev/plugins.md 14,198B / `6008e10ffd46`；逐串命中 `reads one JSON request from stdin and writes one JSON response to stdout` / `omits plugin response error text and unsupported protocol values from diagnostics` / `at most 240 characters with no control, bidi, or line-separator characters` / `Raw \`error\` text and plugin stderr stay redacted` / `does not sandbox them`）
+
+- **★插件是"单请求单响应"的本地可执行文件，能力必须自报**：stdin 读一个 JSON 请求、stdout 写一个 JSON 响应；manifest 声明 capabilities，没有 manifest 时必须显式 `--capability`，**不按 README 猜它能干什么**。→ 判据：**引入外部扩展先让它自报能力面，再决定给不给它位置**；"装上了"不等于"知道它能碰什么"。
+- **★什么放核心、什么做成插件，分界线是"变更速度 + 依赖面"**：验证码、云浏览器、vault、厂商登录这类带第三方 API/凭据/快速变化对抗的，放插件；浏览器驱动这类稳定原语留核心。→ 判据：**每加一个依赖就问"它多久变一次、坏了会不会拖垮核心"**；答案越不稳定，越该隔离在进程边界外。
+
+
+### r1055A · 回放文件不是第二个凭据库：只存占位符，秘密值一律打码（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`，2026-12-03 r1055A 实拉；逐串命中 `It never saves cookies, authorization, or token and CSRF headers. Each run reads cookies from the live session` / `A value typed into a secret field is stored as {{secret}} and listed in redactedSteps` / `Values shorter than three characters are still params but are not replaced inside request URLs and bodies` / `Any request that carried the value ... is dropped from the flow` / `a credential query parameter, such as token, access_token, csrf, auth, apikey, signature or password` / `pagination cursors like pageToken are kept`）
+
+- **★认证材料不进回放文件，只从活会话取**：保存的流程**从不写 cookie、`authorization`、token 与 CSRF 头**，每次运行读当前浏览器的 cookie。→ 判据：**回放文件能否被单独拿走复用**——能，就说明它把凭据复制了一份；"为了方便离线跑"而存 auth 头是红线。
+- **★输入值只有两种归宿：参数占位符或打码**：`fill/type/inserttext` 的每个值要么变成命名 param（文件里只留 `{{name}}`，运行时 `--param` 传入），要么进 `redactedSteps`；密钥字段判定不只看 `type=password`，还包括 `autocomplete` 的 `current-password/new-password/one-time-code/cc-*`，以及 name/id/label/placeholder/aria-label 含 `pass/secret/otp/pin/cvv/card`。→ 判据：**"字段没标 password 就不算密码"是漏判**——按语义信号多路判定。
+
+
+### r1055B · 页面自报的工具目录：按 origin 分流，发现不等于授权（来源：agent-browser.dev/webmcp 7,319B / `9d9698dda7d7`，2026-12-03 r1055B 实拉；逐串命中 `[cross-origin <origin>] when the tool comes from an embedded frame on another origin` / `Before invoking a cross-origin tool, confirm that its origin matches the user's task` / `Discovery does not execute tools or grant authority` / `A one-time status: "ready" update with tools: [] clears previously advertised tools` / `status: "unavailable" invalidates them when observation fails` / `These labels are provenance cues, not a prompt-injection security boundary`）
+
+- **★工具按"注册帧的 origin"分流，跨域工具要单独过任务匹配**：同源工具可直接用，`[cross-origin …]` 来自嵌入帧的工具**必须先确认其 origin 与用户任务一致**；同名的多帧工具要用 frame id 消歧。→ 判据：**"页面上有这个工具"不等于"这个任务该用它"**——来源不同就是另一个信任域。
+- **★发现（discovery）零授权**：列举工具不执行、不授予权限；`readOnlyHint`/`untrustedContentHint` 之类页面自述不能绕过宿主的确认策略；域名过滤只限制可见 origin 与执行，不替代隔离。→ 判据：**目录是"候选清单"不是"能力凭证"**；看到工具就自动调用=把页面文本提升成了指令。
+
+
+### r1055C · CDP 鉴权头只发"命令点名的端点"：跳过就丢弃，https 目标不降级明文（来源：agent-browser.dev/cdp-mode 12,336B / `079255223e50`，2026-12-03 r1055C 实拉；逐串命中 `Headers go only to the endpoint they were given for` / `AGENT_BROWSER_CDP_HEADERS follows AGENT_BROWSER_CDP` / `If the endpoint a command names is skipped because the session stays attached to another, its headers are dropped rather than sent to the attached endpoint` / `For an https:// CDP URL, discovery keeps the encryption of the input ... there is no fallback to an unencrypted scheme` / `Only pass --cdp-headers with http:// or ws:// targets on networks you trust`）
+
+- **★鉴权头的生命周期绑定"它被给的那个端点"**：`--cdp-headers` 只发给同一条命令点名的端点；环境变量版本跟随 `AGENT_BROWSER_CDP`；**若命令指定端点被跳过（会话已连别处），头被丢弃，绝不转发给已连端点**。→ 判据：**"连接没切过去但头发出去了"是最隐蔽的凭据外泄**——头与会话必须同源，不能"顺手复用"。
+- **★加密按输入保持，不静默回退**：`https://` 的 CDP URL 发现与握手都走 `https/wss`，没有明文回退；`http/ws` 才需要额外信任前提。→ 判据：**"连不上就降级"是安全反模式**——降级必须由人显式决定，不能由重试逻辑决定。
+
+
+### r1056A · 动作策略按"定位器 + 动作"双检查，策略装载失败一律全阻（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1056A 本轮实拉；逐串命中 `A find command is checked as two actions` / `A command that loads a URL before it reads the page is checked as navigate too: a11y <url>, vitals <url>, and diff url` / `A missing or invalid policy file blocks every command until it is fixed` / `an empty allow list falls back to default` / `Pending confirmations auto-deny after 60 seconds`）
+
+- **★组合命令要拆成"零件级"检查**：`find role button click` 被算作两次判定——定位器（`getbyrole/getbytext/getbylabel/getbyplaceholder/getbyalttext/getbytitle/getbytestid/nth`）加其上的动作（`click/fill/check/hover/gettext`）。→ 判据：**只按整条命令名做白名单，会被 `find … click` 这类组合绕过**；策略必须覆盖"动词的每个组成部分"。
+- **★"读页面"也可能先导航**：`a11y <url>`、`vitals <url>`、`diff url` 在读取前会加载 URL，因此同时按 `navigate` 检查。→ 判据：**分类要按"实际副作用"而非命令字面**；名字像 read 的命令也可能发起导航。
+
+
+### r1056B · "添加插件"本身就是一次执行：manifest 探针先跑一遍代码，来源形态决定你拿到的是什么（来源：agent-browser.dev/plugins 14,198B / `6008e10ffd46`，2026-12-03 r1056B 本轮实拉；逐串命中 `During add, agent-browser runs the package once and asks for plugin.manifest` / `name → npm package` / `@scope/name → scoped npm package` / `owner/repo → GitHub repository` / `--project` to write ./agent-browser.json instead (only used with --config)`）
+
+- **★安装动作会执行代码，审查必须发生在 add 之前**：`plugin add <ref>` 解析引用后**会把包跑一次**，向它要 `plugin.manifest`；没有 manifest 才退回手工 `--capability ... --no-manifest`。→ 判据：**"先装上再说"在插件体系里等于先执行一次陌生代码**——装前确认包名、发布者、版本，必要时在隔离环境里先跑；不要把 add 当纯配置写入。
+- **★引用形态决定信任面**：裸名=**npm 包**、`@scope/name`=**作用域 npm 包**、`owner/repo`=**GitHub 仓库**。→ 判据：**同名不同源是抢注的入口**——写清"我要的是 npm 还是 GitHub"，核对 owner；只在文档里写裸名，等于把来源交给解析规则。
+
+
+### r1057B · 切到外部浏览器时必须剥离"本地启动凭据"：attach 模式忽略启动设置，继承值一律丢弃（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1057B 本轮 `.md` 重新实拉；逐串命中 `are ignored for a session attached over --cdp, --auto-connect or a provider` / `appear in lifecycle.settings.changes with effect: "ignored"` / `Values of the sensitive ones (--state, --profile, --extension, --proxy and its credentials, --executable-path, --args) inherited from before the switch are dropped` / `a state file or proxy credentials from a local launch are never applied to an external browser` / `An empty --provider resets a provider session to a local launch` / `--cdp-headers values are credentials of an endpoint, not a target, and go only to the endpoint they were given for`）
+
+- **★连接的瞬间是"信任边界切换"，不是"参数继续沿用"**：一旦会话挂到 `--cdp` / `--auto-connect` / provider 上，`--profile`、`--args`、`--executable-path`、`--extension`、`--proxy`、`--state` 这类**只描述"本地自启浏览器"的设置全部被忽略**，在 `lifecycle.settings.changes` 里标 `effect: "ignored"`。→ 判据：**别指望"先本地调好再连远端"把配置带过去**；要按目标浏览器重新声明它能接受的设置，读 `effect` 确认是真生效还是被忽略。
+- **★切换前继承的敏感值会被主动丢弃，这是防泄漏而不是不便**：`--state`、`--profile`、`--extension`、`--proxy`（含其凭据）、`--executable-path`、`--args` 在切换后**不再沿用**，原文明确目的是"本地启动的状态文件或代理凭据永远不会被应用到外部浏览器"。→ 判据：**跨环境切换必须默认"凭据不跟随"**；如果业务确实需要，应在目标侧用目标侧的方式重新提供，而不是让旧值静默漂过去。
+
+
+### r1058B · 仓库里的项目配置是不可信输入：自动发现只认 12 个良性键，其余"忽略并告警"（来源：agent-browser.dev/configuration 27,797B / `bccd2f9fb2ee`，2026-12-03 r1058B 本轮 `.md` 实拉；逐串命中 `The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, hideScrollbars, annotate, colorScheme, maxOutput, screenshotQuality, screenshotFormat, and idleTimeout` / `Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning` / `The $schema metadata key is ignored silently` / `Put advanced settings in ~/.agent-browser/config.json or load a trusted file with --config`）
+
+- **★配置分层要写死优先级，且"就近文件"必须降权**：四级为 `~/.agent-browser/config.json`（最低）< `./agent-browser.json`（项目）< `AGENT_BROWSER_*` 环境变量 < CLI flags（最高）。→ 判据：**"项目里有个配置文件"不等于它该有全部权限**——工作目录可能来自 clone/下载，层级越高越可信，不能反过来。
+- **★自动发现的项目配置只允许"良性展示键"**：仅 11 个（headed/json/debug/userAgent/hideScrollbars/annotate/colorScheme/maxOutput/screenshotQuality/screenshotFormat/idleTimeout）；`extensions`、`initScripts`、`state`、`trust`、`policy`、`session`、`connection`、路径类设置**一律忽略并告警**；`$schema` 静默忽略。→ 判据：**能被仓库文件改写的只应是"看起来怎样"，不能是"加载什么代码/复用哪份状态/连到哪里"**；`initScripts`/`extensions` 这类等于任意代码执行入口，必须走用户级或显式 `--config`。
+
+
+### r1058C · 安全告警要"只提醒不阻塞"，且它的静默条件必须写清（来源：agent-browser.dev/security 23,788B / `20e4cfe4ac9f`，2026-12-03 r1058C 本轮 `.md` 实拉；逐串命中 `reads the browser version and compares it with the Stable Channel Update for Desktop posts on the Chrome Releases blog` / `the command response includes a warning with the CVE count and up to three IDs` / `The warning appears once per browser version in each session. It never blocks a command` / `If the blog cannot be reached within a few seconds, or no CVEs are listed for later releases, nothing is shown` / `a proxy that requires a custom CA blocks it and no warning appears` / `Cloud provider sessions are not checked` / `AGENT_BROWSER_NO_VERSION_CHECK=1`）
+
+- **★版本安全告警是"带 CVE 计数的 warning"，不是门禁**：把驱动中的 Chrome/Chromium/HeadlessChrome 版本与 Chrome Releases 的 Stable 公告比对，落后且后续版本修过 CVE 时在响应里给 `warning`（计数 + 最多 3 个 ID）；**每会话每个版本只出现一次，且从不阻塞命令**。→ 判据：**"没有 warning"不等于"版本安全"**——它只是没到提醒条件；把告警当审批门或当通过证书都错。
+- **★静默有四种条件，排障时要能分辨"没查到"与"没问题"**：博客几秒内不可达、后续版本未列 CVE、自定义 CA 代理挡住请求、cloud provider 会话不检查（非 Chrome 系产品也不查）。→ 判据：**在需要版本合规证据的场景，不能依赖这条 warning 的存在性**；要么显式记录关闭原因，要么用独立清单核对。
+
+
+### r1059A · 插件故障信息分级脱敏：只放行"可公开的一句话"（来源：agent-browser.dev/plugins 14,198B / `6008e10ffd46`，2026-12-03 r1059A 实拉；逐串命中 `omit plugin response error text` / `may opt in to one public message with userMessage` / `at most 240 characters with no control, bidi, or line-separator characters` / `Raw error text and plugin stderr stay redacted` / `Generic plugin run keeps plugin error text` / `Only stdout is parsed`）
+
+- **★核心集成默认抹掉插件的错误原文**：`credential.resolve` / `browser.launch` / `launch.mutate` 的诊断不含插件 `error` 文本与不支持的协议值；插件只能主动用 `userMessage` 放行**一条**公开消息——trim 后非空、≤240 字符、无控制/双向/行分隔符。→ 判据：**故障信息要按"给谁看"分级**，插件不该能把任意文本注入宿主错误流。
+- **★同一插件在不同入口的可见度不同**：`plugin run` 是开发者命令，保留详细错误；核心路径只给脱敏结论。→ 判据：**排障去 `plugin run`，不要把详细错误硬塞回核心路径**，否则凭据/内部路径会漏进用户可见输出。
+
+
+### r1059B · 会话设置的"生效语义"与安全设置的落盘：隔离不能因重启而丢（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1059B 实拉；逐串命中 `A setting you omit keeps its running value` / `A setting equal to the running value does nothing` / `apply in place` / `relaunch the browser` / `lifecycle.settings.changes` / `written before a new value takes effect` / `idle expiry, a crash, a kill or an upgrade does not silently drop containment` / `the daemon refuses to start and names the file` / `which stays installed after a failed launch so containment is never widened`）
+
+- **★设置变更分三类，先判"这条属于哪类"再改**：省略=保持运行值；与运行值相同=**空操作**（每条命令都带同一个 `--profile` 不会反复重启）；超时/`--action-policy`/`--confirm-actions`/`--no-auto-dialog`/pin **就地生效**；`--profile`/`--args`/`--headed`/`--proxy`/`--state`/`--allowed-domains` 会**重启浏览器但 daemon 不重启**。→ 判据：**"改了参数没反应"先看它是否属于就地生效类**，别急着重启整个会话。
+- **★每次变更都要能审计**：生效的变更逐条打 stderr，JSON 里 `lifecycle.settings.changes` 标 `applied: true/false`；启动失败时保留旧的 launch 设置。→ 判据：**"以为设上了"是配置类事故的主因**——以 `changes` 为准，不以命令退出码为准。
+
+
+### r1059C · 预览端点的准入是"同源 + 回环"，不是"有端口就能连"（来源：agent-browser.dev/streaming 12,743B / `73f62007a22c`，2026-12-03 r1059C 实拉；逐串命中 `The Origin must have the same host and port as the Host the client connected to` / `that host must be localhost, 127.0.0.1 or [::1]` / `a file:// page (browsers send Origin: null) ... get a 403` / `a proxy that rewrites Host to the stream address fails the check` / `Sec-Fetch-Site: cross-site` / `Anything else gets a 403 with no CORS headers`）
+
+- **★WebSocket 升级要过"Origin == Host 且 Host 是回环"双条件**：`Origin` 的 host:port 必须与客户端连接的 `Host` 一致，且该 host 只能是 `localhost`/`127.0.0.1`/`[::1]`（服务端本身只听 127.0.0.1）；`file://` 页面的 `Origin: null`、其他端口、其他 origin 一律 **403**。→ 判据：**"端口开着"不等于"谁都能连"**；本机任意网页都别想静默接管浏览器画面与输入。
+- **★反代必须保留原始 Host，改写 Host 等于自断通路**：自定义 viewer 只有在其页面与 WebSocket 同 authority 时才能用；把 `Host` 改写成流地址的反代会过不了校验。→ 判据：**代理要转发原 Host，不是重写成后端地址**；改了就表现为 403，而不是"连上了但没画面"。
+
+
+### r1060B · 告警必须走带外通道，不能让页面控制的 JSON 伪造（来源：agent-browser.dev/changelog 100,569B / `951ab4c7a03c`（v0.44.0 Security 条目），2026-12-03 r1060B 实拉；逐串命中 `Daemon warnings travel out of band, so page-controlled JSON can no longer forge postActionWarning or sessionSetupWarning` / `MCP tool arguments can no longer be read as global CLI flags` / `flag-shaped values in fields that are not passed literally are refused`）
+
+- **★daemon 告警与动作结果必须分通道**：`postActionWarning` / `sessionSetupWarning` 这类字段若和页面返回的 JSON 混在同一响应体里，恶意页面可以伪造"操作成功但有警告"来误导上层。现在告警带外传输，页面数据无法写入该字段。→ 判据：**任何"可信状态字段"都不能由不可信内容所在的同一通道承载**；设计输出协议时，把 status/warning/error 放独立信封，页面内容只进 data。
+- **★MCP 工具参数不能被解析成全局 CLI flag**：历史实现把工具参数拼回命令行，攻击者可在字段值里塞 `--config`、`--allowed-domains` 之类改变宿主策略；现在 flag 形状的值在非字面传递字段中直接拒绝。→ 判据：**"参数透传"等于把工具调用降级成命令注入**；工具层必须做类型化字段白名单，拒绝以 `-` 开头的策略型值。
+
+
+### r1060C · 参数化的硬保证：值永不落地，密钥按"信号 + 编码 + 位置"三重擦除（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`（Saved flows → Params / Redaction），2026-12-03 r1060C 实拉；逐串命中 `a step never stores it as a literal` / `with source: typed` / `The step keeps a {{name}} placeholder and the file keeps no copy of the value` / `secret fields are redacted whatever their length` / `Any request that carried the value, as is or form-encoded, percent-encoded or JSON-escaped, is dropped` / `A value is encoded for where it lands`）
+
+- **★录制的输入一律变参数，文件里不留字面值**：键入值成为 `{{name}}`，来源标注 `typed`（用户输入）/ `query`（URL 查询值）/ `response`（从先前响应里取的 id 或 session key）；复用必须显式传参。短于 3 字符的值仍是参数，但**不在 URL/body 里替换**以免误伤无关文本；secret 字段不受长度限制一律脱敏。→ 判据：**"模板里没有密码"要靠结构保证，不靠人记得删**；参数化顺带让同一流程可换城市/关键词复用。
+- **★密钥识别看字段信号，不看字段名是否显眼**：`type=password`、`autocomplete=current-password/new-password/one-time-code/cc-*`，以及 name/id/label/placeholder/aria-label/selector 中含 `pass/secret/otp/pin/cvv/card` 都算 secret；粘贴进 secret 字段的整段内容也按 secret 处理。→ 判据：**无 label 的输入框也要覆盖**——读的是字段自身属性，不只是命令文本。
+
+
+### r1061A · 归属不明的历史登录态：保留、核实、移出托管目录，绝不"按最新/按像的"加载（来源：agent-browser.dev/sessions 22,924B / `3115c1249cfd`，2026-12-03 r1061A 本轮 `.md` 实拉；逐串命中 `Preserve the files, including any backups` / `Verify each file's owner from your own records. If you cannot confirm ownership, keep the file preserved and do not load it.` / `Move each reported ambiguous file to a secure location outside the managed sessions directory` / `Keep its filename and suffix, including .json.enc or .json.enc.previous` / `Encrypted files require the original AGENT_BROWSER_ENCRYPTION_KEY in the daemon's environment` / `display suggests ... could not be confirmed` / `reports it rather than picking one`）
+
+- **★"看起来像我的"不是归属证据**：当历史状态文件无法唯一对应到当前会话（旧的默认命名、多份备份、display 只能"暗示"），工具**报告而不挑一个**；处置顺序写死：① 原样保留文件和备份；② 用自己的记录核对每个文件属主，**核不实就不加载**；③ 把每个被报为 ambiguous 的文件移到托管目录之外的安全位置；④ 确认属主后才 `state load <path>` 显式加载。→ 判据：**登录态是凭据不是缓存**——自动挑一个等于把别人的账号登进你的会话；"先保留"永远优于"先清理"。
+- **★移动时必须保留原文件名与后缀**：`.json.enc` 与 `.json.enc.previous` 的后缀是解密/回滚语义的一部分，改名会让加密文件再也读不出来；加密状态还依赖 daemon 环境里的**原始** `AGENT_BROWSER_ENCRYPTION_KEY`，换 key 等于把文件作废。→ 判据：**迁移加密状态要"文件 + 后缀 + 原 key"三件套一起保留**；只搬文件不搬 key 是最常见的"备份了但恢复不了"。
+
+
+### r1061B · 本地预览端口不是鉴权边界：Origin/Host 校验只挡浏览器，不带 Origin 的客户端一路放行（来源：agent-browser.dev/streaming 12,743B / `73f62007a22c`，2026-12-03 r1061B 本轮 `.md` 实拉；逐串命中 `The Origin must have the same host and port as the Host the client connected to, and that host must be localhost, 127.0.0.1 or [::1]` / `a file:// page (browsers send Origin: null) and any other origin get a 403` / `a proxy that rewrites Host to the stream address fails the check` / `Clients that send no Origin header, such as a server-side WebSocket client, are not restricted` / `Requests marked Sec-Fetch-Site: cross-site or same-site are refused` / `Anything else gets a 403 with no CORS headers`）
+
+- **★这层校验的威胁模型是"别的网页来连"，不是"本机别的进程来连"**：WebSocket 升级要求 `Origin` 的 host+port 与 `Host` 一致，且 host 只能是 `localhost`/`127.0.0.1`/`[::1]`；`file://` 页面（`Origin: null`）与非回环源一律 403；反代改写 `Host` 会失败。但**不带 `Origin` 的服务端客户端不受限**。→ 判据：**回环 + Origin 校验只防 CSRF/DNS-rebinding 类浏览器越权，不构成认证**；把本地端口当"只有我能连"是错的，同机任意进程都能连。
+- **★HTTP API 的同源规则更细，且拒绝时不带 CORS 头**：`GET` 需要同源 `Origin`/`Referer`，或两者都无且 `Host` 为回环；`POST`/`OPTIONS` 必须带匹配回环 `Host` 的同源 `Origin`/`Referer`；`Sec-Fetch-Site: cross-site|same-site` 直接拒；其余 403 且**不返回 CORS 头**（别的源读不到响应）。→ 判据：**"浏览器打不开"与"别人读不到"是两件事**——无 CORS 头是防读取，403 是防调用，验收要分别断言。
+
+
+### r1061C · 凭据送进登录态时的四条最小暴露面：stdin 不进 argv、列表/详情不回显、provider 一次性不落盘、字段被替换就失败（来源：agent-browser.dev/commands 75,000B 量级 / 本节逐串取自 `## Auth vault` 段，2026-12-03 r1061C 本轮 `.md` 实拉；逐串命中 `--password-stdin: read password from stdin (recommended to avoid shell history exposure)` / `auth list  # List saved profiles (names and URLs only)` / `auth show <name>  # Show profile metadata (no passwords)` / `Credential provider plugins run out-of-process over the agent-browser.plugin.v1 stdio JSON protocol` / `They return credentials to the daemon for a single login and agent-browser does not save those credentials locally` / `If a selected credential field is replaced or redirects focus before entry, the command fails without submitting`）
+
+- **★密码只走 stdin，不进命令行**：`--password <pass>` 存在但官方把 `--password-stdin` 标为推荐，理由是 **shell history 暴露**。→ 判据：**argv 是公开面**（history、`ps`、进程审计、CI 日志都会留），凭据类参数一律走 stdin/文件描述符/环境注入；"本地跑一下无所谓"是把长期凭据写进永久历史。
+- **★列举与详情按"够用就好"分两级，任何路径都不回显密码**：`auth list` 只给**名字与 URL**，`auth show` 只给**元数据（明确 no passwords）**。→ 判据：**凭据库的读接口要按用途裁剪字段**——"列个账号"不需要 secret；能一次导出全量 secret 的接口，等于把整库的泄露面开到一次误操作。
+
+
+### r1063A · 恢复键是文件名的一部分：字符集即注入面，路径穿越在入口就被拒（来源：同上 `agent-browser.dev/sessions`；逐串命中 `Session and restore names accept Unicode letters and numbers, hyphens, and underscores only` / `café-東京_7 is valid, while my session is rejected because it contains a space` / `agent-browser --session "../bad" --restore open example.com    # path traversal` / `agent-browser --session "foo/bar" ... # slashes` / `agent-browser session id --scope worktree --prefix my-project`）
+
+- **★会话名/恢复键只允许 Unicode 字母、数字、`-`、`_`**：空格、斜杠、`..` 一律拒绝，官方直接把 `../bad` 标成 path traversal。→ 判据：**任何会进文件名的用户输入都要用白名单字符集**，而不是"过滤掉几个危险字符"；状态文件按 `v2@.<restore-key>.<session-id>.json` 命名，键里一个斜杠就能改写入目录。
+- **★键要"生成"而不是"手拼"**：用 `session id --scope worktree --prefix <name>` 产出稳定键，作用域绑到工作树，避免同名项目互相覆盖。→ 判据：**稳定标识由工具生成、调用方只提供人类可读前缀**；手拼字符串是路径穿越与碰撞的共同来源。
+
+
+### r1064B · 旁路观测服务的边界默认是"本机"：跨机必须显式 origin、非法配置直接拒启（来源：agent-browser.dev/dashboard.md 7,244B / `247f50da643f`，2026-12-03 r1064B `.md` 实拉；逐串命中 `Local loopback origins are allowed automatically over IPv4 and IPv6 without an access token` / `use a comma-separated list of exact origins with --allowed-origins` / `this lets the dashboard reject cross-origin requests and DNS-rebinding attacks` / `Every configured origin must be valid, and custom ports must be integers from 1 to 65535. Unknown options, missing values, invalid ports, and malformed origins fail without starting the server` / `The command prints private tokenized access URLs only for external origins` / `Its unguessable token stays in the initial URL fragment, then the browser stores it in a Secure, host-bound, same-site cookie` / `the external token is never written to a loopback cookie` / `Configure the reverse proxy to redact cookies from logs` / `the server proxies per-session tabs, status, and stream traffic internally, so session ports do not need to be exposed`）
+
+- **★默认只信回环**：IPv4/IPv6 的 localhost 自动放行且不要 token；一旦经反代或端口转发暴露，必须显式列出**精确 origin**（逗号分隔、端口 1–65535 整数）。→ 判据：**"能访问"和"被授权访问"必须分开**——靠 URL 猜不出边界，白名单要写死到 origin。
+- **★配置错误要拒绝启动，不要"尽力启动"**：未知选项、缺值、端口非法、origin 畸形一律不启动。→ 判据：**安全配置的解析失败必须 fail-closed**；带着半个白名单跑起来，比不跑更危险。
+
+
+### r1064C · 三类"写别人文件"的加固姿势：凭据文件防穿越、加密库强写先备份、不可信 XML 走安全解析器（来源：同上 `CLI-Anything/README.md` 变更记录；逐串命中 `Sketch CLI token-file handling was hardened against path traversal and symlink escapes (#304)` / `Rekordbox CLI merged (#252) with guarded SQLCipher write paths, backup-required forced writes` / `XML/SVG/ODF/MLT/MusicXML/CSL parsing now routes untrusted input through defusedxml (#296)`）
+
+- **★存放 token 的路径必须同时挡"路径穿越"和"符号链接逃逸"**：只做 `..` 过滤不够，链接可以指向白名单目录之外。→ 判据：**校验要在解析后的真实路径上做**（先解析到最深已存在祖先，再比较根），与既有"绑定校验两次"同源。
+- **★对加密数据库的写入要"带守卫 + 强制写必须先备份"**：路径受守卫，`--force` 类操作前先产备份。→ 判据：**强写是恢复手段不是常规路径**；没有备份的强制写入，失败一次就是数据丢失。
+
+
+### r1124C · 交付物的凭据边界：桩进库、值走实例、单向同步、装到对目录（来源：LangFlow《Import and export flows》`docs.langflow.org/concepts-flows-import` + n8n《Push and pull》`docs.n8n.io/source-control-environments/using/push-pull/` + 《External secrets》`docs.n8n.io/external-secrets/` + Pipedream《Connected Accounts》`pipedream.com/docs/connected-accounts/` + SkillHub《安装与优先源配置》`skillhub.cn/install/skillhub.md` + SkillsMP 首页，2026-12-06 r1124C 逐站实拉；逐串命中 `If you enter the literal key into a component's API key field, then Save with my API keys exports the literal key value` / `exports only the variable name` / `Credential stubs - ID, name and type` / `n8n's implementation of source control is opinionated. It resolves merge conflicts for credentials and variables automatically. n8n can't detect conflicts on workflows` / `n8n pushes the current saved version, not the published version` / `Don't make edits on the production instance and push them` / `must use --dir ... otherwise ... won't be recognized` / `it does not certify that every skill is safe or high quality`）
+
+- **★交付物只能带"凭据桩"，值必须留在实例侧**：LangFlow 导出时，字段里写的是**字面 key 就连值一起导出**，写成全局变量则**只导出变量名**；n8n 推 Git 只带 credential stub 的 `ID / name / type`。→ 判据：**"能不能安全分享"取决于字段里放的是值还是引用**——交付前逐个字段检查"这是引用还是明文"；导入端缺同名变量时，正确动作是补变量，不是把值填回去。→ **提升层**：工具 / 工作流（交付契约）。触发词：凭据桩、只导变量名、字面值泄露、导入补变量。
+- **★跨环境的差异用"各接各的库"解决，不用"多份密钥文件"**：n8n 明确源控**不支持不同实例使用不同凭据**，官方给的路子是每个实例接不同的 external secrets vault / 项目环境（dev、prod 各一套 token）。→ 判据：**把 dev/prod 密钥写进同一份交付物，等于把两套权限绑在一起**——环境差异应落在实例配置，交付物只描述"需要哪些变量名"。→ **提升层**：工作流（环境治理）/ 工具。触发词：实例侧注入、一环境一 vault、变量名清单、不要多份密钥文件。
+
+
+### r1125B · 脱敏是视图层，不是数据层：五条覆盖盲区与一条 fail-closed（来源：n8n《Execution data redaction》`docs.n8n.io/workflows/executions/execution-data-redaction/`，2026-12-06 r1125B 实拉；逐串命中 `n8n replaces the actual data payload ... with a redacted indicator` / `redaction doesn't encrypt or change execution data in the database` / `Redaction controls the visibility of execution data when users view executions` / `n8n fully redacts all output data for that node`）
+
+- **★脱敏保的是"元数据"，删的是"载荷"**：开启后 status/timing/node names 仍可见，`item.json` 被替换为空对象、`item.binary` 被移除。判据：**脱敏只能回答"哪一步、多久、成没成"，回答不了"数据对不对"**——所以"开了脱敏"不等于"排障能力保留"，关键链路的正确性校验要另放（断言、计数、哈希）。
+- **★错误信息也被脱敏，只剩错误类型 + HTTP 状态码**：`NodeApiError` 之类仍保留，message/stack 中的业务数据被抹掉。判据：**排障表要按"错误类型 × 状态码"建索引**，不能只靠人读 message；否则脱敏一开，历史经验全部失效。
+
+
+### r1110A · 代码执行模式的隐私边界：中间结果默认不进上下文 + PII 令牌化往返（来源：anthropic.com/engineering/code-execution-with-mcp 5,535B，2026-12-05 实拉）
+
+- **★中间结果默认留在执行环境**：agent 只看脚本显式写出的内容；这与直接调用工具、把每次返回值灌进上下文是两种默认值。→ 判据：先定"哪些字段允许进模型"，其余在执行环境内过滤/聚合/只回统计量（如"1 万行里 37 条 pending"）。
+- **★PII 令牌化由客户端拦截，不靠模型自律**：MCP client 把 email/phone/name 换成 `[EMAIL_1]`/`[PHONE_1]`/`[NAME_1]`，模型只见令牌；令牌在另一次工具调用时由 client 查表还原，真实值全程不经模型。→ 判据：敏感字段的可见性由 client 决定；"提示词叮嘱模型别记 PII"不是控制。
+
+
+### r1110B · 凭据绑定签发者：换授权服务器必须重新注册（来源：modelcontextprotocol.io/specification/2026-07-28/changelog 2,339B，2026-12-05 实拉）
+
+- **★持久化凭据必须按 issuer 建档，禁止跨 AS 复用**：规范原文要求 clients **MUST** key persisted credentials by the issuer identifier、**MUST NOT** reuse them with a different authorization server、AS 变更时 **MUST** re-register。→ 判据：凭据存储的主键是 `issuer + client_id`，不是 `client_id`；把一套凭据指向新 AS，等于把身份交给不认识的签发者。
+- **★授权响应要带 `iss`，兑换前必须比对**：AS **SHOULD** 按 RFC 9207 返回 `iss`；client **MUST** 在兑换授权码前校验 `iss` 与记录的 issuer 一致。→ 判据：不做这一步就会有 mix-up 攻击面——攻击者用自己的 AS 发码，client 拿受害者 AS 的凭据去兑换。
+
+
+### r1111A · 征询分两路：表单只收非机密，机密必须走带外 URL（来源：modelcontextprotocol.io/specification/2026-07-28/client/elicitation 5,954B，2026-12-05 实拉）
+
+- **★两种模式的数据暴露面不同**：form 模式的数据经 client 传输、可被 client 校验与展示；URL 模式只有 URL 本身进 client，其余数据不经 client。→ 判据：先定"这条信息 client 该不该看见"，再选模式；按"哪个好实现"选，等于把凭据路径交给实现便利性。
+- **★机密字段硬禁止走表单**：servers **MUST NOT** 用 form 请求 passwords、API keys、access tokens、payment credentials；这类交互 **MUST** 用 URL 模式。一般联系方式（姓名、邮箱、用户名）不在硬禁之列，但仍须可复核、可拒绝。→ 判据：凡是"拿到就能授权/扣款"的值，一律 out-of-band；把 token 塞进表单，等于让它穿过模型上下文与日志。
+
+
+### r1111B · 高危写盘别让模型直接写：决策与执行分离 + 乐观并发 + 有界损失（来源：docs.openclaw.ai/concepts/memory-architecture 7,281B / concepts/dreaming 5,429B，2026-12-05 实拉）
+
+- **★模型只出操作决策，写入器在模型调用外执行**：整合轮返回 add/merge/supersede 这类**操作决策**，不是替换后的正文；写入器按 schema 校验后应用到现有文件，合并时血缘/来源行由代码转移，**模型不拥有来源记录**。→ 判据：提示注入可以操纵"决策"，但操纵不了执行器的校验、预算与并发检查；让模型直接产出整篇正文，等于把校验点全放在生成侧。
+- **★乐观并发：内容哈希在原子替换前再校验一次**：构建整合输入时捕获目标文件内容哈希，真正 rename 前重新比对；期间被编辑器、另一会话改过则**本轮放弃重写**，改走 append 回退。→ 判据：纯文本文件无法要求所有编辑者共享锁，CAS + 回退是既不丢别人写入、又能自动化的唯一组合；只在开头校验等于没校验。
+
+
+### r1246A · XS-Leaks 跨站泄漏：同源策略挡住「读内容」，没挡住「观察行为差异」——把跨域接口变成 1-bit oracle 逐字符拼出用户数据（SI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1246A_XSLeaks跨站泄漏.md`）
+
+- **原理论证与 oracle 定义**（xsleaks.dev 官方 wiki 逐字）：`Cross-site leaks (aka XS-Leaks, XSLeaks) are a class of vulnerabilities derived from side-channels built into the web platform` / `The pieces of information used for an XS-Leak usually have a binary form and are referred to as "oracles"` / `infer sensitive information about users, such as their data in other web applications`；与 CSRF 的分工逐字 `instead of allowing other websites to perform actions on behalf of a user, XS-Leaks can be used to infer information about a user`。**根因逐字**：`Oftentimes applications are vulnerable to some cross-site information leaks without having done anything wrong`，浏览器层难根治因 `doing so would break existing websites`，故防御多是**站点 opt-in 的响应头**。→ 判据：**「同源策略 protecting 了我的数据」不等于「别人看不出我的数据」**；XS-Leaks 是读不到 body 但能观测 onload/onerror、frame 数、缓存命中、加载耗时这类行为差异。
+- **XS-Search 四步与九类 oracle**（OWASP 速查表 + 微信安全长文逐字交叉）：① 定义 Hit/Miss（`<script>`/`Image` 的 onerror=404→Miss、onload=200→Hit，浏览器自动带 Cookie）；② 逐字符爆破（`?q=h`→Hit、`?q=ha`→Hit、`?q=hb`→Miss，_lock 已锁定前缀_）；③ 部分匹配歧义用「长字符串回退」优先取更长；④ 在**攻击者域**上下文外带结果。九向量=XS-Search / Error Events / Frame Counting(`window.length`) / Navigation 重定向链 / Cache Probing / ID Attribute / PostMessage 监听 / CORB/CORP 阻断差异 / Timing(clock·network·execution·connection pool)。→ 判据：**一次 oracle 只拿 1 bit，靠高频相似请求拼全串**；看到 `?search=` 这类 query endpoint 要自问「每天几十万次相似请求会漏什么」。
+
