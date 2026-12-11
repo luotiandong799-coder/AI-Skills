@@ -333,3 +333,8 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 
 同一技能在两端"内容相同但字段不同"时不得报漂移｜剥离字段有清单可查｜任一次覆盖都能找到对应备份目录并回滚｜`sync` 在 CI 中能真实失败。
 
+
+
+### r1242B
+- **★探索对象从动作层搬到权重层，得到「跨步一致、状态相关」的探索**：原论文逐字「We introduce NoisyNet, a deep reinforcement learning agent with parametric noise added to its weights, and show that the induced stochasticity of the agent's policy can be used to aid efficient exploration」；噪声线性层 `y=(μw+σw⊙εw)x + μb+σb⊙εb`（μ/σ 可学习、ε 零均值固定统计）。关键洞察逐字「a single change to the weight vector can induce a consistent, and potentially very complex, state-dependent change in policy over multiple time steps」——对比 dithering 方法每步注入去相关、且 ε-greedy 是 state-independent 噪声。→ 判据：**一次采样=一个策略，在多步内一致且随状态分化**；"权重不确定性更大→策略决定变化更多"是探索来源。与 §r801C SAC（熵目标）/§r1219K RND（新奇奖励）分工：那些改目标/奖励，本条改权重分布本身。
+- **★噪声尺度由 RL 损失自己学，不需手调退火表**：逐字「The variance of the perturbation is a parameter that can be considered as the energy of the injected noise. These variance parameters are learned using gradients from the reinforcement learning loss function, along side the other parameters of the agent.」梯度 `∇L̄(ζ)=∇E[L(θ)]=E[∇_(μ,Σ) L(μ+Σ⊙ε)]≈∇_(μ,Σ) L(μ+Σ⊙ξ)`（单样本 Monte Carlo）。结论逐字「the amount of noise injected in the network is tuned automatically by the RL algorithm. This alleviates the need for any hyper parameter tuning (required with standard entropy bonus and ε-greedy types of exploration)」。初始化逐字：非因式 σ 全设 0.017；因式 μ~U[−1/√p,+1/√p]、σ=σ₀/√p、σ₀=0.5。⚠️**纠偏**：`σ=softplus(μ_σ)` 出自同期 Plappert et al.2017《Parameter Space Noise for Exploration》，**不在本文**——NoisyNet 的 σ 直接是可学习参数、噪声分布限高斯；原文逐字区分「Our method thus differs by the ability of the network to adapt the noise injection with time and it is not restricted to Gaussian noise distributions」。

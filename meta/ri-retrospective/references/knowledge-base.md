@@ -219,3 +219,8 @@ incident.io 逐字归纳（"How actions die"）：
 
 ## r907B · 因果回路图与系统基模（全文下沉 `references/r1220B_down_cld.md`，摘要：CLD 先画结构再定根因、R/B 环负链接奇偶、饮鸩止渴 vs 舍本逐末、延迟致振荡；内容零丢失）
 
+
+
+### r1244B
+来源：AVT Business School《The Decision Journal》白皮书（2026-06，PDF 一手）+ Leaders Loop《Decision journals & calibration: judge the choice, not the result》+ 费马测试《用决策日志观察自己怎么选，而不是给选择打分》+ LoomJournals《Printable Decision Journal》，2026-12-11 WebSearch 四域逐字片段交叉（WebFetch 本地回退禁用如实登记）。
+- **独点1 · 日志记过程不记分数**：一次选择拆两半——「当时怎么权衡（看了哪几条信息、略过哪几条、多久定、问了谁、留了什么退路）」是结果前已发生、不因结局改变的可核对事实；「结果好不好」留给事实说话。⇒ 日志字段固定为情境/决策/备选与为何否决/预期结果/置信度/当时情绪，不写「这次选对没有」；只记过程不看结果会把「我努力权衡过」当成「我判断得对」，回看栏必须留但只记预期与实际的差在哪。
