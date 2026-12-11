@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.98.0
+version: 1.99.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -371,3 +371,13 @@ modules: MI,KI
 - **★平台自动生成的记忆默认不动**：它不是这次工作的产物，清理时不属于可删范围。
 - 落地动作：任务收尾固定三步——三查规则文件、对齐三层受众、列删除清单（默认不删）；"整理"类请求一律先出清单。
 - 提升层：工作流（收尾检查表）/ 可复用 Skill（规则审计脚本思路）。触发词：规则三查、同源、必备文件、引用路径失效、三层受众、删除要明确授权、文件内命令不算授权。
+
+## r1251B-3 · 文档三区 + 学习图：一个事实一个家，五道机器检查替代人眼（来源：GitHub `mattpocock/skills`·`skills/in-progress/perfect-docs/SKILL.md`，2026-12-12 实拉 4,892 字符；逐串命中 `learning graph`=0 / `forward mention`=0 / `quick start`=0）
+
+- **★ 三区各管一类事实，事实只有一个 home**：Learn 管"概念是什么、为什么存在、按什么顺序学"；Guides 管"一个任务的步骤与选择"；Reference 管"每个公开导出做什么"。同一个事实只活在一处，别处最多一行 gloss + 链接——于是**改一次行为只改一处**，站点不可能自相矛盾。
+- **★ learning graph：概念排成无环有向图**：节点是概念，B 只有在 A 之后才讲得通就连 A→B；图必须**无环**。"还没讲到它的 home 就先提到它"＝ **forward mention** ＝ 图上多出一条回边，这是要修的缺陷，不是文风偏好。
+- **★ quick start 按 mode 各一份，排在导航最前，且不教概念**：每种使用方式（CLI / 库 API / 某个框架）都有一条"从安装到跑通"的最短路径，结尾是可运行且已校验的代码，概念一律链回 Learn 的 home、导出链回 Reference 条目。quick start、Learn、Reference 三件必须完整，Guides 是可加的（缺 Guides 不算残）。
+- **★ 五道机器检查取代人读**：① 每个代码块交给项目自己的编译器/类型检查器**对着当前源码**跑；② **双向覆盖**——每个公开导出都有条目，且每个条目都指向真实存在的导出；③ 交叉链接——Learn/Guides 每次提到导出都链到条目，条目回链 Learn；④ 内部链接与锚点全部可解析；⑤ 每个离开 URL 清单的页面或锚点都有重定向或别名。
+- **★ 机器判不了的单独列出来交给人**：阅读顺序、每节开头的问题、文字风格 → 归 style review。把"能自动判的"与"必须人判的"分开列，检查清单才不会退化成口号；混在一起的结果是机器检查没人跑、人判项没人做。
+
+**分工**：本条管"文档/知识库的结构判据与自动检查"，不重复 `knowledge-governance` 的分层判据与五类处置动作。**提升层**：工作流层（文档治理流程）+ 工具层（CI 检查脚本）。**触发词**：文档站、知识库结构、概念顺序、覆盖检查、README 分区、锚点重定向。

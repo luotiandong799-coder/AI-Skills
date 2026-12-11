@@ -2,7 +2,7 @@
 name: personal-ai-os
 description: >-
   Personal AI OS（个人 AI 操作系统）总控规则与模块路由。定义九大模块（Computer Agent / AI Learning / PC Maintenance / AI Radar / Personal Knowledge / Skill Management / MCP Management / Agent Harness / Evaluation）与全套自主执行纪律：统一任务生命周期、执行前置检查 Preflight、三级权限 L0/L1/L2、执行预算（工具调用/重试/并行度上限）、停止条件、重试、幂等与防重复、并发控制、结果验证、证据优先、异常恢复与回滚、任务后清理（临时/缓存/垃圾）、资源边界、敏感数据、审计与持续进化。**凡涉及操作电脑与普通软件、安装/更新/删除 Skill 或 MCP、GitHub 项目选型、电脑维护与清理、任务自主执行与收尾的动作，一律先加载本技能并服从其规则。** 当用户提出「电脑助手 / 帮我操作电脑 / 打开软件 / 输入内容 / 截图 / 桌面自动化 / Personal AI OS / 个人 AI 环境 / 电脑维护 / 系统体检 / 磁盘空间 / 清理缓存 / 清理垃圾 / AI 学习 / AI 信息雷达 / AI 简报 / 知识管理 / 资料整理 / 装技能 / 装 MCP / 这个技能值不值得装 / 帮我评估这个项目 / 帮我清理电脑 / 帮我操作微信或 Office」这类需求时应用。触发词：Personal AI OS、个人AI操作系统、电脑助手、桌面自动化、帮我操作电脑、打开应用、截图、系统体检、磁盘清理、缓存清理、垃圾清理、开机启动项、AI学习、AI信息雷达、每日AI简报、知识管理、第二大脑、装技能、装MCP、Skill管理、MCP管理、评估新能力、执行前置检查、三级权限、执行预算、工具调用上限、最多调用几次、少调工具、最短路径、并行执行、缓存复用、已获取不重复查、自动停止、停止条件、幂等、回滚、防重复执行、资源边界、任务收尾、审计、personal ai os、desktop assistant、ai radar、个人向准入、四滤、企业级滤除、多Agent炫技、开发者专用、趣味化、复杂度净下降、能力复用四档、专用大于通用、方案设计、学习路线、AI配置、Skill架构审查、架构审查、系统优化、主动发现、举一反三、WB增强。
-version: 3.3.1
+version: 3.3.2
 agent_created: true
 module: MI
 modules: MI,AI
@@ -487,3 +487,15 @@ modules: MI,AI
 - **两条绕过**：显式指定 job 级失败目的地（channel / to / accountId）直接走该目的地，不经过修复；`failureAlert: false` 则两条路都不发。只调阈值/冷却/`mode` 的覆盖不算绕过。
 - **落地口径**：告警配置要分“目的地来源”（继承 vs 显式）与“是否修复优先”两维来判断，别只看阈值。
 - **提升层**：工作流（失败告警路由）/ 可复用 Skill（告警策略三分：修复优先、显式直发、静默）。触发词：repair-first、failure streak、owner conversation、failureAlert、bypass repair。
+
+## r1251B-2 · 生活即循环：先找到 loop 才值得委派，checkpoint 尽量右推，人只看 brief（来源：GitHub `mattpocock/skills`·`skills/in-progress/loop-me/SKILL.md`，2026-12-12 实拉 2,522 字符；逐串命中 `loop lens`=0 / `push right`=1（仅词形，无此法）/ `decision-ready`=1（异义））
+
+- **★ loop lens：先找 loop，再谈自动化**：把生活看成 loop 嵌套（职业、一周、一个早晨、某个反复做的动作），**可预测性**正是它值得**委派**的理由。从"我有哪些重复"出发找候选，而不是从"AI 能干什么"出发找用途——没被重复验证过的流程不该被自动化。
+- **★ 触发器二分：event 优于 schedule**：触发器只有两类——**event**（新邮件、新 issue 落地）与 **schedule**（每天早八点）。事件触发通常更高效（不空跑）；只有当确实没有可监听的事件时才用日程。
+- **★ push right：checkpoint 尽量往后推**：人介入之前把活干到最大，做到**只问一次、问得晚、问时材料已备齐**。checkpoint 是流程成本而非仪式，能推就推；能全自动的流程允许零 checkpoint。
+- **★ 给人看 brief，不给 draft**：checkpoint 交付的是 **decision-ready 摘要**——产出了什么、为什么这么做、以及**指向资产本身的链接**。人读的是 brief 不是草稿；审阅速度是硬指标，把原始输出甩给人等于把工作退回给人。
+- **★ done 的判据是"零提问"**：一个 workflow spec 只有到"实现者 agent 不再问任何一个问题就能建出来"才算完成；还剩一个问题未答就不算 done。这条把"写完了"换成可判定的"能被别人照做"。
+- **★ NOTES 记世界，spec 记流程**：`NOTES.md` 只收用户世界的原始事实（用什么工具、走哪些渠道、他自己的叫法）；模糊词在出现时当场磨成规范词并记进 NOTES，spec 里只出现规范词。NOTES 空着就先访谈世界，再写 spec。
+- **★ 不强制结构**：不预设每个 workflow 都要 AI、都要 checkpoint、都要排期——除非推演证明它需要。模板化到"必须有 AI"是另一种形式主义。
+
+**分工**：本条管"哪些重复值得做成 workflow、人何时被问、问什么形式"，不重复定时任务语法与 cron 规则（那些在 `doubao-cron-scheduler` 与 `wb-execute-discipline`）。**提升层**：工作流层（委派设计）+ 模型层（术语规范化与 brief 生成）。**触发词**：循环、loop、值得自动化的重复、checkpoint 设计、brief、工作流 spec。

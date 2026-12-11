@@ -475,3 +475,15 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 - **两条绕过**：显式指定 job 级失败目的地（channel / to / accountId）直接走该目的地，不经过修复；`failureAlert: false` 则两条路都不发。只调阈值/冷却/`mode` 的覆盖不算绕过。
 - **落地口径**：告警配置要分“目的地来源”（继承 vs 显式）与“是否修复优先”两维来判断，别只看阈值。
 - **提升层**：工作流（失败告警路由）/ 可复用 Skill（告警策略三分：修复优先、显式直发、静默）。触发词：repair-first、failure streak、owner conversation、failureAlert、bypass repair。
+
+## r1251B-2 · 生活即循环：先找到 loop 才值得委派，checkpoint 尽量右推，人只看 brief（来源：GitHub `mattpocock/skills`·`skills/in-progress/loop-me/SKILL.md`，2026-12-12 实拉 2,522 字符；逐串命中 `loop lens`=0 / `push right`=1（仅词形，无此法）/ `decision-ready`=1（异义））
+
+- **★ loop lens：先找 loop，再谈自动化**：把生活看成 loop 嵌套（职业、一周、一个早晨、某个反复做的动作），**可预测性**正是它值得**委派**的理由。从"我有哪些重复"出发找候选，而不是从"AI 能干什么"出发找用途——没被重复验证过的流程不该被自动化。
+- **★ 触发器二分：event 优于 schedule**：触发器只有两类——**event**（新邮件、新 issue 落地）与 **schedule**（每天早八点）。事件触发通常更高效（不空跑）；只有当确实没有可监听的事件时才用日程。
+- **★ push right：checkpoint 尽量往后推**：人介入之前把活干到最大，做到**只问一次、问得晚、问时材料已备齐**。checkpoint 是流程成本而非仪式，能推就推；能全自动的流程允许零 checkpoint。
+- **★ 给人看 brief，不给 draft**：checkpoint 交付的是 **decision-ready 摘要**——产出了什么、为什么这么做、以及**指向资产本身的链接**。人读的是 brief 不是草稿；审阅速度是硬指标，把原始输出甩给人等于把工作退回给人。
+- **★ done 的判据是"零提问"**：一个 workflow spec 只有到"实现者 agent 不再问任何一个问题就能建出来"才算完成；还剩一个问题未答就不算 done。这条把"写完了"换成可判定的"能被别人照做"。
+- **★ NOTES 记世界，spec 记流程**：`NOTES.md` 只收用户世界的原始事实（用什么工具、走哪些渠道、他自己的叫法）；模糊词在出现时当场磨成规范词并记进 NOTES，spec 里只出现规范词。NOTES 空着就先访谈世界，再写 spec。
+- **★ 不强制结构**：不预设每个 workflow 都要 AI、都要 checkpoint、都要排期——除非推演证明它需要。模板化到"必须有 AI"是另一种形式主义。
+
+**分工**：本条管"哪些重复值得做成 workflow、人何时被问、问什么形式"，不重复定时任务语法与 cron 规则（那些在 `doubao-cron-scheduler` 与 `wb-execute-discipline`）。**提升层**：工作流层（委派设计）+ 模型层（术语规范化与 brief 生成）。**触发词**：循环、loop、值得自动化的重复、checkpoint 设计、brief、工作流 spec。
