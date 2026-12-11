@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.103.0
+version: 1.104.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -418,3 +418,11 @@ modules: MI,KI
 - **★模型版本钉在配置里，换版必须重跑同一组评测**：写具体版本号，不写“最新版”；换前换后用同一批案例对照。→ 判据：**没有对照结果的“升级”，只是把行为变化当成了改进**。
 - **★拆的是仪式，留的是护栏**：该拆的是验证仪式、强制推理链、固定流程这类形式约束；权限边界、安全护栏、外部信源校验必须留。→ 判据：**拆约束前先问“它挡的是能力还是风险”**——挡风险的不能因为模型变强就拆。
 - **分工 + 提升层**：既有条目管技能重叠/分层与记忆膨胀；本条管**内容随模型代际减重**。→ **提升层：工作流（代际复核）/ 可复用 Skill（鹰架清理清单）**。触发词：过时鹰架、旧模型弱点、步骤拆解、重复提醒、模型版本钉住、换版重跑评测、拆仪式留护栏。
+
+## r1257B-3 · 一源多端分发要出“字段存活账”，并给每个落地文件建归属清单（来源：GitHub `Leeli0324/skillbridge`·`README.md`（SHA `ecf4627c5701a13c7530970ca1651b1a6d740413`，2026-12-12 r1257B 经 GitHub MCP 实拉）；逐串命中 `Write one skill. Ship it to every agent.` / `45 targets` / `sync --report` / `which canonical fields survive in each target and which are intentionally dropped` / `derived from the same field table the renderer uses, so the report cannot lie` / `Ownership manifest` / `with a content hash` / `byte-stable (a second run produces zero diff)` / `exit 1 when the tree drifts`）
+
+- **★同一技能多端落地，必须输出“哪些字段活下来、哪些被丢掉”的字段存活账**：每个目标端只保留它原生支持的字段（如某端只吃 name+description、某端把 `globs` 换成 `paths`、某端不支持 sidecar 的 `scripts/references/assets`），逐端列出 carries/drops。→ 判据：**没有这张账，分发就是静默降级**——用户以为装了完整技能，实际只剩描述。
+- **★账要从渲染器同一张字段表派生，报告不许手写**：报告由渲染实际使用的那张映射表演算，保证“报告说的”与“文件里写的”永远一致。→ 判据：**手写的能力矩阵迟早与产物脱节**；让报告和渲染共用一张表，账就不可能说谎。
+- **★归属清单 + 内容哈希：只覆盖自己的文件**：每个写出的文件记进 manifest（含哈希）；不在清单里的外来文件、或写后被手改过的文件，默认拒绝覆盖，要覆盖必须显式 `--force`；删技能时按清单精确清理。→ 判据：**“同步”最危险的动作是覆盖用户手改过的文件**；先认领再写，才不会把人的修改抹平。
+- **★合并块用标记 + 二次运行零 diff**：往共用文件（`AGENTS.md`/`copilot-instructions.md`）里只替换自己的 `<!-- name -->` 块，标记损坏时中止而不是截断；重复运行字节稳定，所以 `sync --check` 能用作 CI 漂移门（退出 1）。→ 判据：**不幂等的同步没法做门禁**——每次都有噪声 diff，门禁必然被绕过。
+- **分工 + 提升层**：既有「变更只进待审队列/消费者钉住版本」管版本与队列；本条管**跨端分发的字段损失与文件归属**。与 r1257A-2（技能减重）重叠约 20%，独有增量 >70%。→ **提升层：工具（manifest/report）/ 工作流（分发门禁）/ 可复用 Skill（跨端移植清单）**。触发词：字段存活账、carries/drops、能力矩阵、归属清单、content hash、拒绝覆盖、byte-stable、sync --check、分发漂移。

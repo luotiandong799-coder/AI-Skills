@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.516.0
+version: 1.517.0
 agent_created: true
 module: EI
 modules: EI
@@ -650,3 +650,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★凭据按用户隔离，不按工作区共享**：API key 与 token 归属个人，避免一个工作区的密钥被所有成员共用。→ 判据：**共享凭据会让“谁做的”无法追溯**；审计要求能落到具体身份。
 - **★推理可见性只是显示开关，不能当成推理存在的证据**：`--think` 只切换展示，`It doesn't manufacture reasoning that isn't there`；是否真有推理取决于模型与该次运行。→ 判据：**验收要看到 reasoning 内容本身，而不是看到开关被打开**；看不到就记“无推理输出”，不要替模型补。
 - **与既有「审批投递三段」条目分工**：r1245B-1 管投给谁、带什么、怎么记投递；本条管**审批控件形态（枚举/下拉/附件）、人机共用命令面的身份分档、凭据按用户隔离、以及推理展示的证伪**，重叠约 40%，独有增量 >55%。→ **提升层**：工作流（结构化审批）/ 工具（CLI 身份与凭据隔离）/ 可复用 Skill（审批表单设计单）。触发词：approve/reject/escalate、dropdown、file upload、per-user credential isolation、External SSO、--think、reasoning_content、stable interface。
+
+## r1257B-1 · 把祈使句编译成“工具调用前的确定性规则”：分词、分级、回执带 fix（来源：GitHub `itsthecsguy/ratchet`·`README.md`（SHA `7828e882dfc19146f63e7cbb9be6cdebb60f6831`，2026-12-12 r1257B 经 GitHub MCP 实拉）；逐串命中 `Typecheck your skills` / `Turn CLAUDE.md, AGENTS.md, and SKILL.md guardrails into deterministic rules` / `unchecked claim` / `enforce at tool-call time (~1.8 ms)` / `shadow` < `warn` < `ask` < `enforce` / `a structured reason (≤ 600 bytes)` / `escalates (Blocked again (attempt #N)... Do not retry)` / `The agent never reads that file`）
+
+- **★指令分两栏再落地：能机械执行的编译成规则，主观判断留 prose 并配评测**：`ratchet lint` 会把“总是/从不”这类断言标成 `unchecked claim`（W102），并直接给出可执行形式（`when: run` + `deny:` + `use:` + `say:` + `ok/bad` 示例）；不能机械判定的（审美、取舍、风格）明确留在散文里，用模型场景测试而不是硬拗成规则。→ 判据：**一条祈使句如果没有对应可执行规则、也没有对应评测，它只是一句愿望**。
+- **★四级渐进制，别一上来就全区拦截**：`shadow`（只记录命中，先量效果）< `warn`（提示不拦）< `ask`（弹一次 [允许一次/拒绝]）< `enforce`（执行前拦住并给替代命令）；上线新规则先 shadow 跑一段，看命中率与误伤再升档，可随时 `demote ... --reason` 降档、`approve` 放行一次而不关规则。→ 判据：**新规则直接 enforce = 用生产流量做灰度测试**。
+- **★拦截回执必须教会它怎么改，并打断重试循环**：回执控制在 ≤600 字节，含被拦的命令/路径、规则 ID、**逐字引用原指令**、以及可直接执行的 `fix:`；同一会话内重复同一被拦动作要升级提示（`Blocked again (attempt #N). Do not retry`），不要静默重复拦同一句。→ 判据：**只报“不允许”不给替换命令，模型会换着写法硬闯**。
+- **★规则放在 agent 不读的文件里，零上下文开销**：把规则写进 `.ratchet/checks.yaml`（agent 从不读该文件），由 hook 侧执行；只有需要人看时才 inline 进 markdown。→ 判据：**把机械规则塞进提示词，是拿首屏 token 换确定性**——同一条规则放 hook 侧，token 成本为 0、执行更硬。
+- **分工 + 提升层**：既有「不可跳过步骤/事实强制门」管检查要跑；本条管**把文字约束变成执行期确定性判定**（分词、分级、回执、位置）。与 r1257A-1 的 Gate/Loop 分层重叠约 25%（那条是审计口径，本条是落地机制），独有增量 >70%。→ **提升层：工具（规则编译与 hook）/ 工作流（灰度升档）/ 可复用 Skill（约束清单模板）**。触发词：unchecked claim、规则编译、shadow/warn/ask/enforce、阻断回执、最多 600 字节、attempt #N、规则不进上下文、零 token 护栏。

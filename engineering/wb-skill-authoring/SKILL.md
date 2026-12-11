@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.492.0
+version: 1.493.0
 module: KI
 modules: KI
 ---
@@ -346,3 +346,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★退出码三态，任何改动都要人看**：`UNCHANGED 0` / `REVIEW_REQUIRED 1`（有增删改或可执行位变化）/ `INCOMPLETE 2`（缺文件、不可读、超限、不稳定）；纯文字措辞改动也走 1；INCOMPLETE 不允许建基线。→ 判据：**安静的报告只说明“没发现”，不说明“安全”**。
 - **★基线要存在被审代码改不到的地方**：快照记文件哈希、可执行位与提取到的指标；摘要只防意外损坏，不是签名、不是独立信任锚。→ 判据：**基线放同目录，等于让被审对象自己改考卷**。
 - **分工 + 提升层**：既有「变更只进待审队列、消费者钉住版本」管平台侧同步队列；本条管**本地装前/升前的人工增量审阅**。→ **提升层：工具（差集与指标提取）/ 工作流（装前三态闸门）/ 可复用 Skill（升级审阅单）**。触发词：scopedelta、增量能力面、文件行号、quiet report、REVIEW_REQUIRED、INCOMPLETE、baseline 放哪、九类指标。
+
+## r1257B-2 · 技能先“类型检查”再发布：六类结构性缺陷 + 无行号基线 + 防弱化（来源：同上 `itsthecsguy/ratchet`·`README.md`（SHA `7828e88…`）；逐串命中 `catches bad frontmatter (E006), a skill name its directory does not carry (W109), dead globs (W108), unchecked claims (W102), stale paths/scripts/symbols/env vars (W103), broken links (W105), cross-file or lockfile contradictions (E005, W106)` / `an instruction one of your own rules denies (W110)` / `a rule that never runs (W111)` / `A baseline entry is a file, a code and a message, with no line number` / `reports a baseline that grew without a --reason`）
+
+- **★发布前跑结构检查，六类缺陷各自有码**：frontmatter 不合法（E006）、技能名与目录名不一致（W109）、永不命中的 glob（W108）、未落实的断言（W102）、过期路径/脚本/符号/环境变量（W103）、坏链接（W105）、跨文件或锁文件互相矛盾（E005/W106）。→ 判据：**这六类都能静态判出来，不需要模型读一遍**；能静态判的别放进“人工感觉”。
+- **★内部矛盾与死规则单列**：一条指令被你自己的另一条规则否决（W110）、写了但永远不会被触发的规则（W111）。→ 判据：**技能里最贵的不是缺内容，是自相矛盾**——模型在前两条打架的指令之间会随机选一条。
+- **★基线只记 (文件, 代码, 消息)，不记行号**：存量告警先冻结，`--strict` 只对新告警失败；这样在告警上方插几行不会把它变成“新问题”。基线可 `--prune` 删已消失项。→ 判据：**带行号的基线会随每次编辑抖动**，抖动的门禁最后一定被关掉。
+- **★防弱化：基线增长必须带理由**：CI 里发现基线变长而没有 `--reason` 就失败——防止“把告警写进基线”当成修复。→ 判据：**允许静默扩容的基线，等于把门禁交给被检查者**。
+- **分工 + 提升层**：与 r1257A-3「升级增量审阅」重叠约 20%（那条审变更的能力面、本条审文本自身结构），独有增量 >75%；与 `wb-skill-authoring` 既有 frontmatter/description 条目互补（那两条讲怎么写，本条讲怎么判死）。→ **提升层：可复用 Skill（发布前检查单）/ 工具（静态 lint）**。触发词：类型检查技能、E006、W109、W108、W111、死规则、自相矛盾、无行号基线、防弱化、baseline 扩容理由。
