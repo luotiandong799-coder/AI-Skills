@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb循环CE/RO/AC/AE、复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·归因非定论·原始trace留全·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try是实验须回看·Problem写成本·只定一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））·决策日志（过程vs结果·事前写理由·置信度校准·延迟回填）
 module: RI
 modules: RI,EI
-version: 2.42.0
+version: 2.43.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -450,3 +450,8 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **独点2 · 结果出来前写理由，是防结果偏差与后见之明的机械动作，不是靠意志**：Annie Duke 的 resulting（用结果给决策打分）与 hindsight（事后改写「我早就知道」）都无法靠回忆纠正——大脑会把预决策逻辑重写成与实际一致。⇒ 判断理由、置信度、备选必须在结果未知时落到纸上，30/90/365 天再回填结果；与 §八 r717C 措辞门、§十二 r742C 两栏评分互补——那两条管模板措辞与评分分离，本条管**时间戳**：理由条目的写入时间早于结果，才可被事后核对。
 - **独点3 · 置信度要可校准，且复盘要等情绪退潮**：写 0–100% 置信度并定期回填结果，看的是「说 70% 时对约 70% 吗」（Lichtenstein & Fischhoff：题越难，自信越超出正确率；Tetlock 预测锦标赛/CEO 过度自信 Ben-David Graham Harvey QJE——80% 区间实际只覆盖约三分之一）；刚做完决定写「复盘」多是辩护词（Nisbett & Wilson 1977 人对自己心理过程能读取的有限），隔 30 天才分得清当时依据与后来结果。⇒ 验收看三件事：置信度是否留了可回填的数值、条目写入时间是否早于结果日期、回看是否在延迟之后；缺一即退化为单向乐观记录。判重：decision journal/决策日志/resulting/calibration 在 RI 正文/refs/module-memory/co-learn 全库 0 专节（r742C 结果偏差、r824B premortem 异命题——那条管事前验尸、本条管决策时留痕）。
 
+## §r1248B · 反事实思维：上行管行为、下行管情绪，additive 比 subtractive 更能改进（RI · 2026-12-11 实拉，≥5 独立域一手，4 独点；全文见 `references/r1248B_反事实思维.md`）
+
+- **独点1 · 方向分两功能按目标选**：upward（若更好）服务行为调节——行为意图/动机/行动蓝图，代价是 regret/失望；downward（若更糟）服务情绪调节——relief，代价是使行为调整更不可能。FTCT（Epstude&Roese2008）方向随 salient goal 一致。⇒ 要改进用上行并把自责转意图，要稳情绪用下行但标注"不产生行动项"。
+- **独点2 · additive/subtractive 是与方向正交的第二轴**："下次加入 X"（additive）比"当初没做 Y"（subtractive）更预测行为改进；Roese1994 三实验 upward&additive 在 anagram 任务改进最大；高冲动者少产生 upward-additive 解释"知错不改"是机制非意志。⇒ 把"要是没那样"改写为"下次加入什么"。
+- **独点3 · 反事实含因果假设但准确性不一，过度上行有代价**：条件句"若 A 则 B"须回事实线核验才当根因；self-referent upward 核心是 self-blame（regret 子型）非中性因果；元分析 42 效应量/13,168 人 r=.26 与抑郁正相关⇒ 复盘设时限收口。判重全库 0 专节，与决策日志/premortem/结果偏差分工，豆包自留地 WB 0 落地。
