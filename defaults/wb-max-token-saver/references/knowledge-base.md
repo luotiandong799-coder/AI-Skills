@@ -2267,3 +2267,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - 三模型对照（13 prompts × 3 runs，billed output tokens 占无规则集基线）：Opus 5.5 51%、Sonnet 5.5 61%、Haiku 4.5 上 ponytail 115%（隐藏思考吃掉收益）；accuracy 156/156。
 - 计分口径：billed output tokens 为分子；同模型同 prompt 无规则集为分母；规则集自身缓存成本不计；原始 transcript 全入库含失败场次。
 - `chisle tools` 列出“付费但从不调用”的 tool schema；先统计真实调用再下线或延迟暴露。
+
+### r1247C-1 · 工具输出外置要按“字节阈值 + 固定拦截序 + 检索回流”三层落地，参数级阈值可照抄（来源：GitHub `mksglu/context-mode`·`README.md`（ELv2，36,294★，2026-12-11 r1247C 一手实拉 49,621 字符；同日 GitHub Trending 第 1，469 stars today）；逐串命中 `checks the call in a fixed order: the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over OUTPUT_CAP (16,384 B) and one-file shell dumps such as cat or tail` / `A Read with a line range runs as usual` / `its reply names the exact ctx_* call to use` / `Output over REPLACE_TRIGGER_BYTES (4,096 B) goes into the index whole, and the agent gets the best-matching chunks and one ctx_search line for the rest` / `chunks of at most MAX_CHUNK_BYTES (4,096 B)` / `A Markdown chunk stays inside one heading section, and a code block that fits stays whole` / `a Porter-stemmed table for words and a trigram table for paths, names and parts of words` / `ranks each table with BM25 and joins the two lists with Reciprocal Rank Fusion ... RRF_K = 60` / `it tries a spelling fix from the indexed words` / `SNIPPET_MAX_BYTES (800 B)` / `STATE_BUDGET (2,048 B)` / `ctx_resume(seq) pointer` / `median reply is 99.4% smaller` / `The data is 1,039,898 B; the agent gets 254 B`）
+
+- **★拦截不是“看到大就拦”，而是一张有序表 + 行范围豁免**：先用户 deny list，再 WebFetch，再 curl/wget，再内联 HTTP 与构建命令，最后才是整文件 Read 超过 `OUTPUT_CAP`(16,384 B) 与单文件 shell dump（cat/tail）。**带行范围的 Read 明确放行**（精确读本来就便宜），别把“分页读大文件”也赶进沙箱，否则只是把成本换了个地方。
+- **★拦截回复必须点名“替代调用的完整参数”**：不是提示“建议用沙箱”，而是直接给出 `ctx_execute` 及 `{"language":"shell","code":"<命令>","intent":"<你要什么>"}`；WebFetch 则点名先 `ctx_index` 再 `ctx_search`。模型少一次猜接口，就少一轮往返。
+

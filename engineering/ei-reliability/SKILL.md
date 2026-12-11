@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.61.0
+version: 3.62.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -213,3 +213,12 @@ version: 3.61.0
 - **★多步长流水线交给独立工作流引擎，不塞进 agent 内部排序**：需要独立重试的步骤序列应由工作流引擎负责，agent 只负责判断与内容。→ 判据：**agent 里出现“第几步到第几步”的手工编排，就该外移**；否则重试粒度只能整段重跑。
 - **★子代理要有自己的持久面**：每个子代理有自己的状态、调度、生命周期，并把数据存放在父级之下。→ 判据：**父代理重启不能带走子代理的进度**；否则并行分支等于一次性。
 - **与既有「自动化欠账/调度预算」条目分工**：r1245C-2 管 cron 的排程、重排、预算与投递三态；本条管**单次长任务的存/不存边界、唤醒源设计、流水线外移与子代理持久面**，重叠约 40%，独有增量 >55%。→ **提升层**：工作流（持久化与唤醒设计）/ 工具（SQLite 状态、回调注册、退避上限）/ 可复用 Skill（长任务恢复检查单）。触发词：durable execution、agent state、scheduled tasks、WebSocket connection state、webhook callback、hibernate、backoff cap、dedicated workflow engine、sub-agent state。
+
+## r1247C-2 · 定时任务改“计划类型”要按继承清理与互斥规则办，一次性触发器还多一道“清理不确定就拒复装”（来源：OpenClaw 官方《Automation schedules》`https://docs.openclaw.ai/automation/cron-jobs/schedules.md`，2026-12-11 r1247C 一手实拉 39,969 字符；逐串命中 `Timestamps without a timezone are treated as UTC` / `--tz is not valid with --every or --on-exit` / `Recurring top-of-hour expressions (minute 0 with a wildcard hour field) are automatically staggered by up to 5 minutes` / `Use --exact to force precise timing, or --stagger 30s for an explicit window` / `Changing an at or on-exit job to an every or cron schedule clears its inherited deleteAfterRun setting` / `An explicit deleteAfterRun value in the same update takes precedence` / `An on-exit job disables itself when its payload is queued to run` / `its exit waits for the previous run to settle before disabling the job and starting the next payload` / `Disabling or changing the watch cancels its pending exit` / `keeps a suspension blocker, and refuses to rearm that watch in the same process` / `disabling and re-enabling the job does not clear uncertain cleanup`）
+
+- **★时区只对“绝对时刻/日历式”计划有效**：`--tz` 与 `--every`、`--on-exit` 互斥；不带时区的 `--at` 按 UTC 解释，cron 不带 `--tz` 用网关主机时区。跨时区排期先判类型，再决定要不要写 tz，别把 `--tz` 硬塞给间隔型任务。
+- **★整点递归默认打散 0–5 分钟，精确要显式关**：`minute 0 + 通配小时` 的表达式会被自动错峰至多 5 分钟；要准点用 `--exact`，要自定义窗口用 `--stagger 30s`（仅 cron）。这解释了“为什么我设的整点没准点跑”，也是避免同刻拥挤的默认保护。
+- **★改计划类型会清掉“继承来的”一次性语义，显式值优先**：`at`/`on-exit` 改成 `every`/`cron` 时，继承的 `deleteAfterRun` 被清除；同一次更新里显式写的 `deleteAfterRun` 覆盖该清除。迁移前先确认哪些字段是继承、哪些是本轮显式声明。
+- **★`on-exit` 是“触发即自停”的一次性观察器，且退出要排队**：payload 入队后该 job 自动 disable，要再观察得重新 enable；新命令若在前一 payload 未结束时退出，会等前次跑完再禁用并启动下一次；禁用或改 watch 会取消 pending exit。
+- **★清理无法确认时保留 suspension blocker，并在同进程拒绝复装**：网关报失败、保留阻塞标记、拒绝在同一进程重新 arm 该 watch；排查并停掉残留进程后**重启网关**才恢复——禁用再启用**不会**清掉“不确定的清理”。这条是“假恢复”最常见的坑。
+- 分工：与已有 cron/DST/on-exit 条目互补，本点补的是**类型互斥、继承清理优先级、错峰默认值与清理阻塞后的复装条件**；提升层：工作流（排期迁移）/ 工具（cron 参数面）/ 可复用 Skill（排期迁移检查表）。触发词：--tz 互斥、整点错峰、--exact、--stagger、deleteAfterRun 继承、on-exit 自停、suspension blocker、拒复装。

@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.197.0
+version: 1.198.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -242,3 +242,11 @@ modules: EI
 - **★GA=契约冻结，破坏性变更另开版本**：1.14 把 Workflow API 由 beta 转 GA 并冻结契约，同时移除旧的 `X-LANGFLOW-GLOBAL-VAR-*` 头，改为 body 内 `globals`。→ 判据：**冻结后才允许下游钉版本**；升级验收要显式测“旧头是否已被拒”，而不是只看新写法能用。
 - **★后台任务的四段生命周期要一起交付**：提交（拿 `job_id`）→ 读结果 → 读事件 → 停止。缺任一段，长任务只能靠轮询超时收场。→ 判据：**只做 submit+poll 的客户端无法优雅取消**；上线前确认 stop 是幂等且能拿到终态。
 - **与既有「API 契约冻结/版本化」条目分工**：既有条目管“契约变更要不要升版本、兼容面怎么判”；本条管**同一端点多模式下的产出物矩阵、参数-模式非法组合的 422 语义、后台任务四段生命周期**，重叠约 40%，独有增量 >55%。→ **提升层**：工具（模式化 API 契约）/ 工作流（调用前选模式 + 负例验收）/ 可复用 Skill（API 模式验收单）。触发词：sync/stream/background、job_id、stream_protocol、globals、422、contract frozen、x-api-key。
+
+## r1247C-3 · 技能分发要认“唯一通道”：插件装带命名空间前缀、与手动复制不可并存、第三方市场会漏脚本（来源：GitHub `KKKKhazix/khazix-skills`·`README.md`（23,364★，2026-12-11 r1247C 一手实拉 11,889 字符；同日 Trending 第 5，175 stars today）；逐串命中 `插件装出来的 Skill 会带 khazix-skills: 前缀` / `插件和手动复制选一种就行，别两边都装，免得列表里出现两份一样的` / `有些第三方市场同步慢，或者会漏掉里面的脚本和资料，完整版都以这个仓库和 Release 为准` / `第三方插件目录默认不自动更新` / `打开 Enable auto-update` / `装的时候把整个 Skill 文件夹一起放进去，别只复制单个 SKILL.md`）
+
+- **★同一技能只留一条安装通道**：插件安装会产生带命名空间前缀的名字（如 `khazix-skills:leader`），与手动复制到 `~/.agents/skills/` 的副本并存时，技能列表会出现两份同名能力，触发面与版本都不可控。选定插件或手动其一，卸载另一条。
+- **★“市场里有”不等于“包是完整的”**：第三方市场同步可能滞后，或漏掉技能包内的脚本与参考资料；完整版以源仓库与 Release 为准。装完先验证 `scripts/`、`references/` 是否到位，再判断技能能不能干活。
+- **★第三方插件目录默认不自动更新**：要跟进版本得在 marketplace 里显式打开 auto-update，或手动执行 update；否则“我明明发了新版”与“本机还是旧版”会长期并存。
+- **★安装单位是“整个技能文件夹”，不是单个 `SKILL.md`**：只复制正文会丢掉脚本与引用，技能看似加载成功、实际一到执行就断。
+- 分工：与 r1209B“合并技能按整包搬”互补，本点补的是**安装通道唯一性、市场漏件与自动更新默认值**；提升层：工具（安装/升级）/ 工作流（分发验收）/ 可复用 Skill（安装检查表）。触发词：命名空间前缀、两份同名、第三方市场漏脚本、auto-update 默认关、整包安装。

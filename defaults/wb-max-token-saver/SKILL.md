@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.200.0
+version: 1.201.0
 module: CI
 modules: CI
 ---
@@ -268,3 +268,14 @@ modules: CI
 - **★计分口径要写死，否则数字不可比**：分子 = billed output tokens（不是可见答案 token、不是字符），分母 = 同一模型同 prompt 的无规则集基线，缓存命中不计入规则集自身成本，原始 transcript 全部入库（含失败场次）。→ 判据：**“省了 40%”必须能说清省的是哪个计数**。
 - **★还有一笔账单：从不调用但每轮都付费的 tool schema**：`chisle tools` 直接列出“你付了 schema 费用却从没用过”的工具，据此下线或延迟暴露。→ 判据：**工具数量不是能力，是每轮固定成本**；先按真实调用统计再删，别按印象删。
 - **与既有条分工**：已有条管 answer-first、大输出外置进本地索引、工具目录降可见度、每步重放历史的 O(n²) 账单；本条补**按命令类型的过滤器动作与四条实测比值**、**省略中段落盘可回查**、**弱模型上节省率为负的对照**、**billed tokens 计分口径**、**按调用统计审计 schema 成本**。重叠约 30%，独有增量 >65%。→ **提升层**：工具（命令感知过滤器与 schema 审计）/ 工作流（换模型必重测）/ 可复用 Skill（过滤五动作 + 计分口径）。触发词：Chisle、command-aware filter、npm test 19,374、隐藏思考、billed output tokens、chisle tools。
+
+## r1247C-1 · 工具输出外置要按“字节阈值 + 固定拦截序 + 检索回流”三层落地，参数级阈值可照抄（来源：GitHub `mksglu/context-mode`·`README.md`（ELv2，36,294★，2026-12-11 r1247C 一手实拉 49,621 字符；同日 GitHub Trending 第 1，469 stars today）；逐串命中 `checks the call in a fixed order: the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over OUTPUT_CAP (16,384 B) and one-file shell dumps such as cat or tail` / `A Read with a line range runs as usual` / `its reply names the exact ctx_* call to use` / `Output over REPLACE_TRIGGER_BYTES (4,096 B) goes into the index whole, and the agent gets the best-matching chunks and one ctx_search line for the rest` / `chunks of at most MAX_CHUNK_BYTES (4,096 B)` / `A Markdown chunk stays inside one heading section, and a code block that fits stays whole` / `a Porter-stemmed table for words and a trigram table for paths, names and parts of words` / `ranks each table with BM25 and joins the two lists with Reciprocal Rank Fusion ... RRF_K = 60` / `it tries a spelling fix from the indexed words` / `SNIPPET_MAX_BYTES (800 B)` / `STATE_BUDGET (2,048 B)` / `ctx_resume(seq) pointer` / `median reply is 99.4% smaller` / `The data is 1,039,898 B; the agent gets 254 B`）
+
+- **★拦截不是“看到大就拦”，而是一张有序表 + 行范围豁免**：先用户 deny list，再 WebFetch，再 curl/wget，再内联 HTTP 与构建命令，最后才是整文件 Read 超过 `OUTPUT_CAP`(16,384 B) 与单文件 shell dump（cat/tail）。**带行范围的 Read 明确放行**（精确读本来就便宜），别把“分页读大文件”也赶进沙箱，否则只是把成本换了个地方。
+- **★拦截回复必须点名“替代调用的完整参数”**：不是提示“建议用沙箱”，而是直接给出 `ctx_execute` 及 `{"language":"shell","code":"<命令>","intent":"<你要什么>"}`；WebFetch 则点名先 `ctx_index` 再 `ctx_search`。模型少一次猜接口，就少一轮往返。
+- **★宿主已先执行完的工具走“事后替换”档**：输出超过 `REPLACE_TRIGGER_BYTES`(4,096 B) 就整段落索引，只回**最匹配的块** + 一行 `ctx_search` 提示；这样对不支持事前拦截的宿主也能降载。
+- **★索引分块按“语义边界”而不是等长切**：单块 ≤ `MAX_CHUNK_BYTES`(4,096 B)，Markdown 块不跨标题小节，能装下的代码块保持完整；双 FTS5 表——Porter 词干表管词，trigram 表管路径、文件名与词内片段。
+- **★检索层用 BM25 双表 + RRF 融合，空结果前先做拼写修正**：每表 BM25 排序后按 `1/(RRF_K+rank)`、`RRF_K=60` 融合；返回空列表前用索引词做一次拼写修正；单条片段 ≤ `SNIPPET_MAX_BYTES`(800 B)；检索范围分 session / worktree / 整项目三档。
+- **★压缩后恢复用“状态块 + 指针”，不重放全文**：状态块 ≤ `STATE_BUDGET`(2,048 B)，长行变成 `ctx_resume(seq)` 指针回原行，单次恢复回复 ≤ `RESUME_CAP`(2,048 B)——恢复是“按需取行”，不是“把账本再灌一遍”。
+- **量化基线（可当验收线）**：≥10 KB 原始输出的 36 行基准中位节省 **99.4%** 字节；1,039,898 B 的 JSON 经 Code Mode 只回 254 B；钩子开销 7.5–12.3 ms，20 次检索/8 文件 1.62 ms 中位。
+- 分工：与 r1204A 的“拦截顺序 + 数据沙箱 + 零遥测哨兵”同源但本点补的是**参数级阈值、行范围豁免、双表融合与指针式恢复**；提升层：工具（外置管线）/ 工作流（读大文件前先选档）/ 可复用 Skill（阈值表）。触发词：OUTPUT_CAP、REPLACE_TRIGGER_BYTES、MAX_CHUNK_BYTES、RRF_K、ctx_resume、行范围豁免、事后替换。

@@ -2573,3 +2573,9 @@
 - **★持久化清单分两列，别把“活的进程”当状态**：必须活下来的是 agent state、SQLite 表（含建在其上的抽象）、定时任务（存 SQLite，靠 alarm 唤醒）、每个 WebSocket 客户端的连接状态；不需要活下来的是内存变量、运行中的计时器、打开的 HTTP 调用、回调与 promise 链。→ 判据：**崩溃恢复只承诺前一类**；把“进程还开着”当成状态延续，重启即丢。
 - **★长时 agent 不常驻，靠唤醒源醒来**：注册自己的回调 URL 后休眠，回调到达才启动；不支持回调的服务用轮询，按退避递增并**设上限**。→ 判据：**“常驻循环”不是长时任务的必要条件**；每个任务都要能说出它靠什么被唤醒。
 
+
+### r1247C-2 · 定时任务改“计划类型”要按继承清理与互斥规则办，一次性触发器还多一道“清理不确定就拒复装”（来源：OpenClaw 官方《Automation schedules》`https://docs.openclaw.ai/automation/cron-jobs/schedules.md`，2026-12-11 r1247C 一手实拉 39,969 字符；逐串命中 `Timestamps without a timezone are treated as UTC` / `--tz is not valid with --every or --on-exit` / `Recurring top-of-hour expressions (minute 0 with a wildcard hour field) are automatically staggered by up to 5 minutes` / `Use --exact to force precise timing, or --stagger 30s for an explicit window` / `Changing an at or on-exit job to an every or cron schedule clears its inherited deleteAfterRun setting` / `An explicit deleteAfterRun value in the same update takes precedence` / `An on-exit job disables itself when its payload is queued to run` / `its exit waits for the previous run to settle before disabling the job and starting the next payload` / `Disabling or changing the watch cancels its pending exit` / `keeps a suspension blocker, and refuses to rearm that watch in the same process` / `disabling and re-enabling the job does not clear uncertain cleanup`）
+
+- **★时区只对“绝对时刻/日历式”计划有效**：`--tz` 与 `--every`、`--on-exit` 互斥；不带时区的 `--at` 按 UTC 解释，cron 不带 `--tz` 用网关主机时区。跨时区排期先判类型，再决定要不要写 tz，别把 `--tz` 硬塞给间隔型任务。
+- **★整点递归默认打散 0–5 分钟，精确要显式关**：`minute 0 + 通配小时` 的表达式会被自动错峰至多 5 分钟；要准点用 `--exact`，要自定义窗口用 `--stagger 30s`（仅 cron）。这解释了“为什么我设的整点没准点跑”，也是避免同刻拥挤的默认保护。
+
