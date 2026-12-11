@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.49.0
+version: 2.50.0
 agent_created: true
 module: OI
 modules: OI
@@ -142,3 +142,7 @@ modules: OI
 - **★Phase 3 可靠到生产：Flows 细粒度编排 + 全链路 tracing + 可复用 agent/tool 仓 + 持续评估**：生产化补的不是更强模型，而是可观测（每次决策与工具调用可追）、可复用（常用 agent/tool 不重复造）、可持续评估（发布前后能对比）。→ 判据：**上生产看“可观测、可复用、可持续评估”三件事，缺一件就还是原型**。
 - **★opt-in agency：只在 AI 决策确实创造价值处放开自治**：Crews 适合自主探索，Flows 适合受控顺序流程；两者可组合，但每一步先问“这里让模型自由决定是否真的比写死流程更好”，否则用确定性代码。→ 判据：**自治是逐点选择，不是整套系统默认放开**。
 - **与 r1214A-3 的分工**：那条只管“任务定义占八成、persona 占两成、专才优于通才”；本条补**三阶段门槛、validation set、生产可观测与可复用仓、opt-in agency 的逐点选择**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（多智能体生产化阶段门）/ 可复用 Skill（阶段检查单与验证集模板）。触发词：concept to prototype、prototype to reliability、reliability to production、validation set、opt-in agency、Crews vs Flows、guardrails、HITL、tracing、reusable agent repository。
+
+## r1237A-3 · 并行调查要开“对抗组”而不是“分身组”：视角互不重叠、彼此证伪、每人 5-6 个任务
+- **原文事实**（Claude Code《Orchestrate teams of Claude Code sessions》`https://code.claude.com/docs/en/agent-teams.md`，2026-12-11 r1237A 本轮实拉 6,133 词；逐串命中 `Spawn three teammates to review PR #142: one focused on security implications, one checking performance impact, one validating test coverage` / `Have them talk to each other to try to disprove each other's theories, like a scientific debate` / `Sequential investigation suffers from anchoring` / `Start with 3-5 teammates for most workflows` / `If you have 15 independent tasks, 3 teammates is a good starting point` / `Having 5-6 tasks per teammate keeps everyone productive and lets the lead reassign work if someone gets stuck` / `Three focused teammates often outperform five scattered ones` / `Two teammates editing the same file leads to overwrites`）
+- **判据**：① **并行度由“可独立证伪的视角数”决定，不由任务条数决定**——15 个独立任务仍从 3 个开始，因为协调开销与冲突概率比人多更快膨胀。② 每个 worker 必须有一个**互不重叠的判据**（安全/性能/覆盖），重叠即重复劳动。③ 根因不明时用“竞争假设 + 互相反驳”，不用“轮流排查”：顺序调查会被首个合理解释锚定，对抗结构让幸存假设更接近真因（此条与既有“agent 团队三类社会性失败”互补：那边说谁会沉默/谁被当结论，这边给出可执行的反锚定排布）。④ 文件归属必须切开，同文件双写等于互相覆盖；只要结果的场景用子代理（结果摘要回主线，成本更低），需要互相挑战才开团队。

@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -91,3 +91,7 @@ modules: EI,TI
 - **修浅是维护窗口操作**：整史拉取可能耗时数分钟并一直持有 checkout 生命周期租约，失败会留浅（含认证失败）；只有完整历史到齐、且持有 Git shallow 锁时，才移除浅边界；上游本身是浅的，原边界保持不变。
 - **落地口径**：工作区“历史不全”先看基库边界，不要在工作树里反复 fetch 补历史；要修就停下来做一次整史维护，不要边跑边补。
 - **提升层**：工具（clone/worktree 配置）/ 工作流（维护窗口与租约）。触发词：shallow boundary、linked worktree、--depth、checkout lifecycle lease。
+
+## r1237A-2 · shell 沙箱默认继承全部环境变量（含密钥），且它对文件工具/网络工具/钩子/MCP 一律无效，默认还是 fail-open
+- **原文事实**（Claude Code《Configure the sandboxed Bash tool》`https://code.claude.com/docs/en/sandboxing.md`，2026-12-11 r1237A 本轮实拉 15,406 词；逐串命中 `Environment variables | Inherited from Claude Code, including any secrets in its environment` / `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` / `The sandbox covers shell commands only` / `command hooks, local MCP servers, plugin monitors, LSP servers, and helper commands such as your status line command and apiKeyHelper run with your full access` / `By default, when the platform doesn't support the sandbox or the dependency check at startup fails, Claude Code runs commands without sandboxing` / `sandbox.failIfUnavailable` / `Network | No direct route out. Connections go through a proxy on your machine ... which start empty`）
+- **判据**：① **边界三问**——挡不挡文件、挡不挡网络、挡不挡环境变量。大多数“沙箱”只做前两项，环境继承这条缝会把 `ANTHROPIC_API_KEY`/云凭证直接递给被沙箱的子进程；要做的是子进程环境清洗（`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`）或干脆不把密钥放进父进程环境。② **覆盖错位**：只包 shell 的边界，对 Read/Write/WebFetch/hooks/MCP/LSP/状态栏脚本全量放行，所以“已开沙箱”不等于“整体受控”，整体隔离必须把进程本身放进容器或 VM。③ **默认方向是 fail-open**：平台不支持或依赖检查失败就退化为无沙箱执行，需要“安全门”语义时必须显式设 `failIfUnavailable`，否则一次依赖缺失就静默降级。④ 网络侧默认 allowlist 为空、无直连、只走本机代理；验证方法：`curl --noproxy '*' https://example.com` 应报 DNS 失败，`touch ~/sandbox-probe` 应报 `Operation not permitted`——**在 `!` 提示符里自己敲是测不出来的，那里通常不走沙箱**。
