@@ -2260,3 +2260,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★验收看两个计数，不看感觉**：`claude -p "hello" --output-format json` 读 `usage.cache_creation.ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens`；`/usage` 的 `Prompt cache (main)` 行给命中率/未命中数/当前是否 warm，并点名最近一次 miss 的可能原因（如 `tool definitions changed`）；read:create 比持续偏低就是前缀在抖。
 - 缓存范围：同机同目录才共享；并行同目录会话可互读；顺序会话还需启动时 git 快照一致；fork 继承父前缀，subagent 不继承（首请求不读父缓存）。
 - 提升层：工具（成本预算）/ 工作流（会话编排）。触发词：前缀缓存、cache_creation、ephemeral_1h、rewind vs compact、整工具 deny、TTL 桶、tool definitions changed。
+
+## r1245A-2 · 命令感知过滤与模型相关节省率（来源：`https://github.com/JayPokale/Chisle` README 14,018 B，2026-12-11 实拉）
+
+- 过滤五动作：去 ANSI、折叠重复行、省略中段落盘可回查、保留失败用例+错误行、按命令选模板。实测比值：npm test 19,374→445（−98%）；失败 npm test 16,107→309（−98%）；git status 485→92（−81%）；git log -n 15 6,561→3,784（−42%）；37 条命令平均读到 28%。
+- 三模型对照（13 prompts × 3 runs，billed output tokens 占无规则集基线）：Opus 5.5 51%、Sonnet 5.5 61%、Haiku 4.5 上 ponytail 115%（隐藏思考吃掉收益）；accuracy 156/156。
+- 计分口径：billed output tokens 为分子；同模型同 prompt 无规则集为分母；规则集自身缓存成本不计；原始 transcript 全入库含失败场次。
+- `chisle tools` 列出“付费但从不调用”的 tool schema；先统计真实调用再下线或延迟暴露。

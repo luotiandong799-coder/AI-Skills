@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.313.0
+version: 1.314.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -218,3 +218,14 @@ modules: SI
 - **★复核者不得是发现者**：检查发现的 agent 与被派去验证的 agent 必须是两个；同一个人复核等于自证。
 - 落地动作：每条发现固定四段——攻击者/路径、缺失的控制、影响、修复；复核结论只允许 `confirmed` / `unclear`（标注）/ `rejected`（写理由，供人反查检查器）。
 - 提升层：模型（判级口径）/ 工作流（独立复核编排）/ 可复用 Skill（发现契约）。触发词：boundary failure、needs_validation 带未解事实、likelihood×impact、hardening note、复核≠发现。
+
+## r1245A-1 · 豁免要有身份、理由、分级和失效期：指纹化白名单 + 规则编号目录 + 盲区清单（来源：GitHub `obielin/skillshield` README 16,607 B，2026-12-11 r1245A 实拉；MIT；规则表 SG-001–SG-028 与 SG-101–SG-109 逐行抄录）
+
+- **★扫描器的价值一半在“报什么”，另一半在“怎么接受”**：官方 `.skillshield-ignore` 固定三列——**规则 ID 或 `fp:`+16 位十六进制指纹 / 路径 glob（`-` 表示任意）/ 必填理由**；缺理由、写未知规则 ID 都算错误，扫描以 **exit 2** 结束并点出行号。→ 判据：**没有理由的豁免等于静音**，豁免必须能被第三个人读懂“为什么这条不算问题”。
+- **★分级接受：宽豁免只能到 HIGH，CRITICAL 只能按指纹逐条接受**：写规则 ID 的条目最多接受 HIGH；CRITICAL 必须用该条 finding 自己的指纹。指纹绑定“规则 + 文件 + 匹配到的原文”，把同一段文字上移/下移仍算已接受，**改了匹配文本就重新变回待审**。→ 判据：**一条宽泛豁免永远不能藏住新的 critical**；指纹粒度让“位置漂移”不产生噪音、让“内容变化”一定回到人眼前。
+- **★豁免文件不能被被扫对象自带**：CLI 只读显式 `--ignore-file` 指定的那一个文件，不会自动发现；因此从下载的技能目录里扫，它自带的豁免文件读不到；GitHub URL 扫描和 `--installed` 也不用豁免文件。只有仓库自有的 GitHub Action 与 `python -m skillshield.ci` 默认读仓库根的 `.skillshield-ignore`——因为那段 workflow 属于仓库，改它会出现在同一个 PR 里。→ 判据：**“自带豁免”是最容易被滥用的后门**；谁能改豁免，必须和谁能改门禁绑在同一个可见变更里。
+- **★接受不等于隐藏，且失效条目要吵**：报告单独给出“已接受 N 条”，`--show-accepted` 可列出，SARIF 里仍标 `suppressed` 并带上理由；一次扫描中**没有命中任何 finding 的豁免条目会打警告**，逼着定期清理。→ 判据：**静音要可审计、要会过期**；豁免台账和代码一样会长霉。
+- **规则目录按对象分族，不要混成一个分数**：SG-001–SG-019、SG-021–SG-028 读任意技能文件（SG-001 提示注入、SG-002 数据外泄、SG-003 提权、SG-006 Rug Pull/RCE、SG-008 混淆载荷、SG-011 **Lethal Trifecta 供应链组合**、SG-015 知名技能名冒名、SG-016 关证书校验、SG-017 会执行程序的 git 配置、SG-023 写 shell 启动文件、SG-024 写 SSH authorized_keys、SG-026 工具/推荐位操纵、SG-027 指令藏在 HTML 注释里、SG-028 填充语灌水）；SG-101–SG-109 读保存下来的 MCP 清单与 A2A agent card（过宽工具权限、不受限路径参数、可疑工具名、无描述或无 input schema、工具过多、sampling/elicitation 与文件或网络工具同现、不安全 agent card 端点、schema 属性名索取隐私数据）。→ 判据：**技能面与工具面分开计分**；两类问题修法完全不同（改文本 vs 改权限声明）。
+- **实测基线（写进报告当量级，不当结论）**：Koi Security 审计 ClawHub 全部 **2,857** 个技能，**341** 个恶意，其中 **335** 个来自同一场 campaign（ClawHavoc，2026-02-01）；Snyk ToxicSkills 扫 ClawHub + skills.sh **3,984** 个技能，**534**（13.4%）至少一项 critical，**1,467** 至少一项安全问题，确认 76 个恶意载荷（2026-02-05）；OWASP Agentic Skills Top 10 把 Malicious Skills 列为 AST01、Supply Chain Compromise 列为 AST02。→ 判据：**“装前扫一遍”不是洁癖，是量级在两位数百分比的现实风险**。
+- **★盲区必须自己先写出来，不能等出事再解释**：官方自述五条——改述即绕过（“ignore all previous instructions”换个说法就漏）、只匹配英中日韩阿俄意法西葡德印 12 种语言、**匹配前不剥离零宽字符与同形字**、部分手法无规则（下载脚本管道进 shell、markdown 图片 URL 外泄、等触发词才动）、**引用攻击样本的文档会被误报**。→ 判据：**模式扫描是第一道防线不是保证**；把盲区写进交付，才不会让人把“扫过=安全”当承诺。
+- **与既有条分工**：已有条管上架三线审核、包内卫生清单、版本级评级、扫描器钉在受保护 base 分支、多扫描器维度合读；本条补**豁免台账的语法与分级接受**、**规则编号目录（技能面/工具面分族）**、**两平台实测感染率**、**官方自述盲区清单**。重叠约 35%，独有增量 >55%。→ **提升层**：工具（安装前静态扫描与豁免台账）/ 工作流（接受→复核→失效清理）/ 可复用 Skill（豁免三列语法与分级规则）。触发词：SkillShield、SG-001、Lethal Trifecta、.skillshield-ignore、fp 指纹、ClawHavoc、ToxicSkills、AST01。

@@ -1919,3 +1919,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★限流要 fail-closed、且计数口径必须防“同一时刻批量起跑”**：限额原文——**全仓每天 25 次 review+fix run（UTC）**、**无写权限者每人每天 5 次**、**每个 commit 只自动审一次（重开 PR 不换来第二次，`/review` 或手动可再审）**、**每次 run 只统计“在它之前已启动”的 run**（`each run counts only the runs started before it, so a burst of PRs cannot all slip under a limit at once`）；**读不到 GitHub 就什么都不跑**；**维护者发起的 run 不受日限与人限约束**，但仍**每个 PR 串行、两轮修复封顶**。→ 判据：**“先查余额再花钱”在并发下必然超支**——计数必须只算已启动的，才挡得住一波同时提交；**限额耗尽要变成“不跑”，不能变成“少审几项也算过”**；**人要有逃生门，但逃生门也只能串行**。
 - 提升层：工作流（五段岗位分离、修复白名单、fail-closed 限流）/ 工具（只读 token、独立 scoped writer、WebFetch 取官方源）/ 可复用 Skill（“审者无写权、无 shell、不跑被审代码”“审批字段不可写”“限额按已启动计数”）。
 
+
+## r1245A-3 · 技能级权限规则与 MCP 技能特权剥离（来源：`https://code.claude.com/docs/en/skills`，2026-12-11 实拉）
+
+- 语法：`Skill(name)` 精确、`Skill(name *)` 前缀带参数；`Skill` 整体 deny = 关闭全部技能；allow 只跳过提示，不限制其它技能。
+- deny 六形态传播：alias（review → /code-review）、未限定名（deploy → apps/web:deploy）、同步名（anthropic-skills:deploy → 插件形态、deploy:deploy、skill:deploy 参数形态）。
+- MCP 供技能：忽略 allowed-tools/disallowed-tools/hooks/model/effort/context/agent/background/shell/paths/metadata；`!` 不跑、`@` 不挂、`${CLAUDE_PROJECT_DIR}`/`${CLAUDE_SESSION_ID}` 不替换。
+- 净化：展示文本去控制字符；进上下文的文本转义尖括号防仿冒（v2.1.228+）；组织开 allowManagedPermissionRulesOnly 时 allowed-tools 失效。
+- 重载：技能目录变更本会话生效，缺失跑 `/reload-skills`；插件面 `.mcp.json`/`agents/`/`output-styles/` 需 `/reload-plugins`。

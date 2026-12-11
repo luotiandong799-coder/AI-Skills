@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.40.0
+version: 4.41.0
 module: SI
 modules: SI,EI
 ---
@@ -295,3 +295,12 @@ modules: SI,EI
 - **★修复段的权限要按“文件清单 + 字段清单”双白名单收，而不是按“别改坏”的叮嘱收**：push-fix 会**拒绝**任何试图：改 `skills/` 与 `library/` 之外的文件、改 PR 未涉及的文件、新建/删除/改名文件、碰指定辖区（`MT`/`AU` 及其前缀，按目录或 frontmatter 的 `jurisdiction:` 判）、碰受制裁国家、碰带 `reviewed_by` 或 `tier: 1` 的文件、改 `reviewed_by`/`reviewed_on`/`verified_by`/`tier`/`jurisdiction` 或平台写的键（`approved_by`/`drafted_by`/`validation_status`/`validated`/`license`）；对 fork PR 还要求**先按同一套规则校验 PR 的全部文件（不只修的那几个）**，并且 `main` 自卫分支以来动过这些文件就拒（要求先 rebase）。→ 判据：**“自动修复”的风险不在改错一行，而在它顺手扩大了变更面**——白名单外的任何新增/删除/改名都该在提交前被脚本拦掉，而不是事后 review；**审批字段必须列为不可写**，否则机器人可以给自己盖章。
 - **★限流要 fail-closed、且计数口径必须防“同一时刻批量起跑”**：限额原文——**全仓每天 25 次 review+fix run（UTC）**、**无写权限者每人每天 5 次**、**每个 commit 只自动审一次（重开 PR 不换来第二次，`/review` 或手动可再审）**、**每次 run 只统计“在它之前已启动”的 run**（`each run counts only the runs started before it, so a burst of PRs cannot all slip under a limit at once`）；**读不到 GitHub 就什么都不跑**；**维护者发起的 run 不受日限与人限约束**，但仍**每个 PR 串行、两轮修复封顶**。→ 判据：**“先查余额再花钱”在并发下必然超支**——计数必须只算已启动的，才挡得住一波同时提交；**限额耗尽要变成“不跑”，不能变成“少审几项也算过”**；**人要有逃生门，但逃生门也只能串行**。
 - 提升层：工作流（五段岗位分离、修复白名单、fail-closed 限流）/ 工具（只读 token、独立 scoped writer、WebFetch 取官方源）/ 可复用 Skill（“审者无写权、无 shell、不跑被审代码”“审批字段不可写”“限额按已启动计数”）。
+
+## r1245A-3 · 技能级权限规则：按“名字的多种形态”封，技能自带的 allowed-tools 只是便利不是授权（来源：`https://code.claude.com/docs/en/skills` 57,754 词，2026-12-11 r1245A 逐字实拉；权限语法与 deny 传播表逐条抄录）
+
+- **★权限语法只有两种形态，但封的是“名字的全部别名”**：`Skill(name)` 精确匹配，`Skill(name *)` 按前缀匹配且带任意参数；`Skill(review-pr *)` 可放行一族，`Skill(deploy *)` 可整族封禁；直接把 `Skill` 工具整体 deny 即关闭全部技能。**allow 规则只跳过提示，不构成“只能调这些”的封闭名单**——想让模型只调某几个，必须同时 deny 其余，不能只写 allow。→ 判据：**白名单不是靠 allow 建出来的**；allow 管“少问一次”，deny 管“不许”。
+- **★deny 一条要按六种形态同时生效，否则换个入口就绕过**：写 alias（`Skill(review)`）时连带封住内置 `/code-review` 的 `/review` 别名；写未限定名（`Skill(deploy)`）时连带封住嵌套技能 `apps/web:deploy`；写同步名（`Skill(anthropic-skills:deploy)`）时连带封住它以插件形态到达会话的版本、插件形态的 `deploy:deploy`、以及参数形态 `skill:deploy`。→ 判据：**封禁要落在“技能身份”上而不是字符串上**；同一个能力有别名、嵌套名、插件名、参数名四条路，只封其中一条等于没封。
+- **★MCP 服务器供的技能，frontmatter 基本全部失效**：`allowed-tools`、`disallowed-tools`、`hooks`、`model`、`effort`、`context`、`agent`、`background`、`shell`、`paths`、`metadata` 一律被忽略；`!` 命令不执行、`@` 引用不附文件、`${CLAUDE_PROJECT_DIR}` / `${CLAUDE_SESSION_ID}` 不替换，正文里的这些行会以字面文本进上下文。→ 判据：**远程供的技能没有本地特权**；它的钩子、模型、工具清单都不能作为信任依据，可信度只能来自服务器侧的审批。
+- **★展示文本要净化，防“模仿内部格式”**：同步技能的 description 等展示文本会去掉控制字符；进入模型上下文的文本还会**转义尖括号**，使它能读、但不能模仿内部标记格式（需 v2.1.228+）。组织开启 `allowManagedPermissionRulesOnly` 时，技能里的 `allowed-tools` 不再生效。→ 判据：**不可信文本进上下文前要做“防仿冒”处理**，不只是防注入语句，还要防它伪装成系统结构。
+- **★本地技能的改动即时生效，插件面要另一条重载**：会话会监听 `~/.claude/skills/`、项目 `.claude/skills/`、`--add-dir` 目录下的技能目录；新增/编辑/删除在**当前会话内**生效，没出现就跑 `/reload-skills`；而同一目录若是插件，改 `.mcp.json`、`agents/`、`output-styles/` 必须 `/reload-plugins` 才生效（live 检测只覆盖 SKILL.md 文本）。→ 判据：**“我改了但没生效”多半是重载面不同**；把“文本面/插件面”分开写进操作手册，能省掉一轮误判。
+- **与既有条分工**：已有条管审核岗位分离、修复白名单、fail-closed 限流、工具调用前置规则代理；本条补**技能级权限规则的语法与 deny 六形态传播**、**MCP 供技能的特权剥离清单**、**描述净化与 allowManagedPermissionRulesOnly**、**两套重载面**。重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能准入与封禁的写法）/ 工具（权限规则、重载命令）/ 可复用 Skill（deny 六形态清单、MCP 技能失效字段表）。触发词：Skill(name *)、deny 传播、allowed-tools、allowManagedPermissionRulesOnly、/reload-skills、MCP-provided skills。

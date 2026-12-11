@@ -3449,3 +3449,10 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - 纵深缺口（A 层已挡住、B 层缺失）写 hardening note，不算漏洞。
 - 复核者永远不是发现者；结论只允许 confirmed / unclear / rejected（附理由）。
 - 提升层：模型 / 工作流 / 可复用 Skill。触发词：boundary failure、hardening note、复核≠发现。
+
+## r1245A-1 · SkillShield 豁免治理与规则目录（来源：`https://github.com/obielin/skillshield` README 16,607 B，2026-12-11 实拉）
+
+- 豁免三列：`规则ID` 或 `fp:`+16 位指纹 ｜ 路径 glob（`-`=任意）｜ 必填理由；无理由或未知规则 ID → exit 2 并指行；规则 ID 形式最高接受 HIGH，CRITICAL 只按指纹；指纹=规则+文件+匹配文本，移位仍有效、改文本需重审；CLI 只认 `--ignore-file` 显式指定，技能自带豁免读不到；CI 默认读仓库根，改豁免与改门禁在同一 PR 可见；未命中条目的豁免告警；SARIF 标 suppressed 并带理由。
+- 规则分族：SG-001–SG-028 技能文件面（含 SG-011 Lethal Trifecta、SG-024 写 SSH authorized_keys、SG-027 HTML 注释藏指令、SG-028 填充灌水）；SG-101–SG-109 MCP 清单 / A2A agent card 面；12 语言匹配；本地零依赖、扫描不上网。
+- 实测：ClawHub 2,857 中 341 恶意（335 同一 campaign）；Snyk 3,984 中 534（13.4%）≥1 critical、1,467 ≥1 安全问题；OWASP AST01 Malicious Skills、AST02 Supply Chain。
+- 自述盲区：改述绕过、12 语言外不匹配、匹配前不剥离零宽/同形字、下载脚本进 shell 与图片 URL 外泄暂无规则、引用攻击样本的文档会误报。
