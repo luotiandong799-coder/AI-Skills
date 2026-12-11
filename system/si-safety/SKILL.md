@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。XS-Leaks 跨站泄漏（1-bit oracle/Error Events/Frame Counting/Cache Probing/XS-Search 逐字符爆破/Fetch Metadata+COOP+CORP+COEP+SameSite+缓存token防御）。
-version: 1.52.0
+version: 1.53.0
 module: SI
 modules: SI
 ---
@@ -459,3 +459,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★ 定性先于行动**：这类审计默认**不跑代码**，findings 是"强线索"而非证明；实测多数 high 为真、约一半 medium/low 是噪声或夸大 → 先确认再动手，且报告与基线默认私有（里面全是未修缺陷）。
 
 **分工**：本条管"发现怎么写、怎么裁决、怎么交回"，不重复 `skills-security-check` 的扫描项与 `wb-artifact-verification` 的交付物门禁。**提升层**：工作流层（审计报告契约）+ 模型层（严重度定级与条件化表述）。**触发词**：安全发现、findings、误报裁决、攻击路径、conditional、primitive、threat model。
+
+## r1257C-1 · 给 agent“手”，不给“钥匙”：账号级三档 + 盲登录 + 策略锁（来源：GitHub `sh2001sh/kuroko`·`README.md`（SHA `2eadb18399e948f42b4aa2fb93a653d44caadcfc`，2026-12-12 r1257C 经 GitHub MCP 实拉）；逐串命中 `Give your Coding Agents hands — never your keys.` / `zero plaintext secrets ever entering LLM context` / `explicit autonomous, read-only, or paused permissions plus a Global Kill-Switch` / `Supports blind password + RFC 6238 TOTP login` / `Snapshot Shield` / `streaming output redaction` / `Lock policy.yaml SHA-256 into OS Keychain` / `structured audit.jsonl`）
+
+- **★目标不是“让 agent 别看见密码”，是让密码根本不进上下文**：agent 只发“登录某账号”这类动作，密码与 TOTP 由本地保险箱（OS Keychain / 1Password CLI / Bitwarden CLI）盲填；抓到的令牌以 `[REDACTED_SECRET]` 形式回填保险箱，快照与流式输出都过一遍脱敏再给模型。→ 判据：**任何“把密钥贴进对话再让模型用”的方案都是泄漏路径**，脱敏只能降低后果，不能消除入口。
+- **★权限按账号三档，不是一个全局开关**：每个账号独立 profile（cookie/storage 分开）并标 `autonomous` / `read-only` / `paused`，另配一个能立刻生效的全局急停。→ 判据：**“能读能写”不是一档权限**——同一个 agent 在 A 账号可自主下单、在 B 账号只能看，才叫按爆炸半径授权。
+- **★策略文件要哈希锁进系统钥匙串**：把 `policy.yaml` 的 SHA-256 存 OS Keychain，权限被改动即校验失败；再配 7 点运行时体检。→ 判据：**可被 agent 改写的权限文件等于没有权限**；锁的是哈希，不是文件内容，读起来照样方便。
+- **★每次动作落结构化审计**：`audit.jsonl` 记录谁、对哪个账号、做了什么、结果如何，与脱敏后的上下文分开存。→ 判据：**审计日志里出现明文密钥，等于审计本身成了泄漏源**（与 r1198C「只记元数据」同向）。
+- **分工 + 提升层**：`si-safety` 既有条目管“作用域化句柄/参数占位符/脱敏不是隔离”；本条管**凭证不进上下文的作业形态**（盲操作 + 账号级三档 + 策略哈希锁）。重叠约 40%，独有增量 >55%。→ **提升层：工具（本地保险箱与盲填）/ 工作流（账号级授权与急停）/ 可复用 Skill（上号作业清单）**。触发词：hands not keys、零明文、盲登录、TOTP 盲填、Snapshot Shield、账号 bay、三档权限、全局急停、policy SHA-256、audit.jsonl。
