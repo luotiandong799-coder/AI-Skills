@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。回测协议（purge+embargo/CPCV/PBO+Deflated Sharpe）；事件预警（point-adjustment虚高F1/事件级检出/误报）；X05/X50/X95/Cooke 引出；预测组合场景（adaptation vs improvement/组合之谜/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（严格适当·minimizer=条件τ分位/coverage gap>5pp）；分位交叉（q90<q80不连贯·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（波动率聚集·α+β<1·EGARCH）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·平稳·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩·DM检验）。DeepAR概率预测（全局模型·自回归LSTM·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·观测加权·重采样）。TFT时序融合Transformer（多视界分位·GRN）。卡尔曼滤波KF（线性高斯·五方程）。临界慢化、tipping point。STL季节分解（LoESS·robust） TBATS复杂季节性（傅里叶谐波·非整数周期）。灰色预测GM(1,1)（AGO·白化方程·小样本）。ARFIMA长记忆（分数差分d·|d|<0.5·ACF拖尾·区别短记忆）；小波多分辨率预测（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·趋势季节栈·多速率分层插值）；Chronos 时序基础模型（量化 token+T5·零样本概率预测·Bolt/2/3）；
+description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率时调用。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。回测（purge+embargo/CPCV/PBO+Deflated Sharpe）；事件预警（point-adjustment虚高F1/事件级检出/误报）；X05/X50/X95/Cooke 引出；预测组合（adaptation vs improvement/组合之谜/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（适当·min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调参数化/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（波动率聚集·α+β<1·EGARCH）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局模型·自回归LSTM·采样路径）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·加权·重采样）。TFT（多视界分位·GRN）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust） TBATS复杂季节性（傅里叶谐波·非整数周期）。灰色预测GM(1,1)（AGO·白化方程·小样本）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾·区别短记忆）；小波多分辨率预测（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·趋势季节栈·多速率插值）；Chronos 时序基础模型（量化token+T5·零样本·Bolt/2/3）；；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）
 module: PDI
 modules: PDI,TI,DI
-version: 1.52.0
+version: 1.53.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -322,21 +322,13 @@ n=8 残差排序 {0.2,0.3,0.4,0.5,0.6,0.8,0.9,1.1}，α=0.125 时 k=⌈9×0.875�
 
 > E/T/S 三成分 30 变体与 α/β/γ 约束、状态空间化带来的似然/AIC 自动选模/预测区间、ETS vs ARIMA 靠滚动起点 CV 选型与残差诊断，全文见 `references/r803C_ETS指数平滑状态空间.md`。本节仅留路由，以该 references 为准。
 
-## 三十、CUSUM 累积和变点预警：单点阈值看不见的小偏移，靠累积偏差攒成信号（PDI · r808C 2026-11-26 实拉，2 独立域官方一手交叉，3 独点；全文见 `references/r808C_CUSUM变点预警.md`）
+## 三十、CUSUM 累积和变点预警（r808C · 全文下沉）
 
-§十八管事件型预警的评测协议（point-adjustment 会让随机探测器拿高 F1），本章管在线监控统计量本身；§r803C ETS 给点预测和区间，本章盯过程均值是否已经漂移。
-**独点1 机制与 ARL 证据**：`S_m=Σ(x̄_i−μ̂_0)`（或标准化除 σ_x̄），受控时绕 0 随机游走、均值上移则上漂；NIST 逐字「better than Shewhart ... when it is desired to detect shifts in the mean that are 2 sigma or less」。ARL 表（k=0.5）：受控时 CUSUM h=4→336/h=5→930 vs Shewhart 371；1σ 偏移 CUSUM 8.38/10.4 vs Shewhart 44.0；3σ 偏移 CUSUM 2.19/2.57 vs Shewhart 2.00——小偏移 CUSUM 快、大偏移 Shewhart 快，break-even 随 h 变。读表注意「表中偏移 = 第一列 + k」，直接查 1.00 行会错一档。
-**独点2 双侧递推与参数**：`S_hi(i)=max(0,S_hi(i−1)+x_i−μ_0−k)`、`S_lo(i)=max(0,S_lo(i−1)+μ_0−k−x_i)`，初值 0，任一超 h 报警；k 是参考值/允许 slack（可设 `(μ_0+μ_1)/2`，k 指定要检出的偏移），h 是决策区间；Minitab 默认 h=4、k=0.5，双侧用两张单侧图；FIR 解决「启动时已失控要几个子组才发现」的盲区；V-mask 是同一机制的图形形态（k 斜率/h 宽度）。
-**独点3 验收与失效面**：先定 μ_0/μ_1 与目标 ARL（`L0` 受控高、`L1` 失控低）再反查标准化 `k_s`、`h_s`，h/k 不跨场景硬抄；观测须独立、按时间顺序、等间隔，子组内相关会让控制限过窄误报；报警点是检出时刻不是变点时刻，须回溯到最后一次归零处估起点并报方向；非平稳趋势/季节未建模、方差漂移、自相关序列先用残差再监控。
-**来源与判非**：`https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm` + `.../pmc3231.htm`（WebFetch 200 全文：定义/V-mask/表格递推/完整 ARL 表）· `https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/control-charts/how-to/time-weighted-charts/cusum-chart/methods-and-formulas/methods-and-formulas/`（WebFetch 200 逐字：h=4/k=0.5/FIR/中心线 0）。CUSUM 变点检测在 PDI 本体 0 专节，豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+> 累积偏差 `S_m=Σ(x̄_i−μ̂_0)` 把 ≤2σ 小偏移攒成信号、k/h 双侧递推与 ARL 表、报警时刻≠变点时刻，全文见 `references/r808C_CUSUM变点预警.md`。本节仅留路由，以该 references 为准。
 
-## 三十一、Prophet 分解预测：可解释曲线拟合，而非显式时间依赖建模（PDI · r812C 2026-11-27 实拉，2 独立域一手交叉，3 独点；全文见 `references/r812C_Prophet分解预测.md`）
+## 三十一、Prophet 分解预测（r812C · 全文下沉）
 
-§r803C ETS 给状态空间自动选模+区间、§r754C 给多步策略、§r794C conformal 给覆盖构造；本章管 GAM 式可分解回归预测——不建时间依赖结构，把序列拆成可由分析师直接调的时间函数之和。
-**独点1 形态**：`y(t)=g(t)+s(t)+h(t)+ε_t`（趋势/周期/节假日/误差正态），「similar to a GAM」，明言是 curve-fitting exercise 而非显式建时间依赖结构；优势=不需等间隔/不插值缺失、拟合快、参数可解释易扩展；与需自相关结构或严格平稳推断者分工。
-**独点2 三组件**：趋势 g(t) 分段线性或 logistic 饱和（C 承载容量、k 率、m 偏移，C(t) 时变），changepoints 可指定或自动选、灵活性由参数控，趋势区间假设「未来变点频率/幅度同历史」故结构突变期失效；季节 s(t) 用 partial Fourier sum、order 越大拟合越快变化但「N terms = 2N variables」过拟合、默认 yearly=10/weekly=3；节假日 h(t) 用 lower/upper_window 扩前后天、`holidays_prior_scale` 默认 10 正则很弱，多节日叠加 additive bonus。
-**独点3 Analyst-in-the-loop 与 SHF**：分析师经少量直观参数注入业务假设并保留退回全自动的能力；Simulated Historical Forecasts 在多个 cutoff 生成 K 预测模拟当时误差（MAPE 可解释），诊断三分——相对 baseline 差大→模型误设、某日全方法都错→异常值、SHF 误差陡增→数据生成过程变；「more simulated forecasts ... more correlated their estimates of error」与 §r762C「splits 多≠独立证据」同族。不防：非整数/时变周期、结构突变、外生变量须另声明。
-**来源与判非**：Taylor & Letham《Forecasting at Scale》(The American Statistician 2018 / PeerJ 3190) 逐字笔记 millengustavo + GitHub standing-o 双页（WebFetch 200）· Meta 官方 Prophet 文档 seasonality/holiday + quick_start（WebFetch 200 逐字：partial Fourier sum/yearly10/weekly3/2N 变量/窗口/prior_scale=10/yhat_lower-upper）· datascience.org.cn + mcpanalytics 中文/应用交叉。诚信登记：arXiv:1702.07814 抓到《Probabilistic Path HMC》号错配弃用、facebook.github.io 文档迁移取 meta 域名、meta non-linear 页 404 未采纳。全库 Prophet/傅里叶季节 0 专节，豆包自留地 WB 0 落地，按「增＝加厚现有」0 新建。
+> `y(t)=g(t)+s(t)+h(t)+ε_t` 的 GAM 式曲线拟合、三组件与 Simulated Historical Forecasts 诊断，全文见 `references/r812C_Prophet分解预测.md`。本节仅留路由，以该 references 为准。
 
 ## 三十二、GARCH 波动率预测：条件方差自己随时间变，先修均值方程再谈聚集（PDI · r815C 2026-11-27 实拉，2 独立域一手交叉，3 独点；全文见 `references/r815C_GARCH波动率预测.md`）
 
@@ -492,3 +484,12 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **★真归因=DMS 不是注意力（最易误读处，逐字）**："the relatively higher long-term forecasting accuracy ... has little to do with the temporal relation extraction capabilities of the Transformer architecture. Instead, it is mainly due to the non-autoregressive DMS forecasting strategy"——既有工作比的基线是自回归 IMS（误差累积），Transformer 赢在直接多步 DMS。DLinear 结构逐字：移动均值分解 `X_s=X−X_t`，`X̂=W_s X_s + W_t X_t`（`W_s,W_t∈R^{T×L}` 两个单层线性）；变体 DLinear-S（各变量共享，默认）/DLinear-I（逐变量），变量季节性趋势不同时 S 可能差。四优点逐字：O(1) 最大信号路径、高效（仅一线性层/推理快）、可解释（可视化分支权重）、易用（几乎不调参）。
 - **★实证口径与边界/分工**：九个真实数据集 LTSF-Linear "outperforms ... in all cases/most cases, often by a large margin"（v1/v2 措辞差异如实并列）；作者是倡导复查 Transformer 在异常检测等其他任务的有效性，非宣告一切时序任务无效。中文二手边界如实登记：平稳序列 Transformer 杀鸡用牛刀，复杂趋势/季节/非平稳下简单线性可能学不到深层关系。→ 与 §r904C PatchTST（patch+通道独立真正反超线性，官方 21.0% MSE 降）说明 DLinear 非终局；§r1219L iTransformer（变量成 token）/§r1221C TimesNet（FFT 折 2D）/§r908C Chronos（预训练零样本）/§r906C N-BEATS 分工。报四件=分解与否、DMS vs IMS、S/I 变体、归因（注意力能力 vs DMS 策略）。arXiv:2205.13504v2 HTML 全文 WebFetch 本地回退禁用如实登记，改 WebSearch 命中 PDF/HTML 逐字。
 - 来源：arXiv:2205.13504v2 HTML/PDF 全文逐字 + AAAI 2023 官方著录（DOI 10.1609/aaai.v37i9.26317）+ CSDN 中文解读。均 2026-12-10。
+
+
+## r1242C · TimeMixer：多尺度混合——季节自下而上聚合细节、趋势自上而下借粗尺度引导，各尺度独立出预测再求和（PDI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1242C_TimeMixer多尺度混合.md`）
+
+- **★多尺度混合视角替代「单一尺度分解/多周期」**：摘要逐字「time series present distinct patterns in different sampling scales. The microscopic and the macroscopic information are reflected in fine and coarse scales respectively, and thereby complex variations can be inherently disentangled」；做法=平均池化下采样成 x₀..x_M（x₀ 最细含微观季节、x_M 最粗含宏观趋势），投射嵌入后堆叠，全 MLP 只有 PDM + FMM 两块。→ 判据：**细尺度看季节、粗尺度看趋势是设计假设不是数据自动给出**；与 §r906C N-BEATS / §r1223C DLinear（都在单尺度做分解+线性）分工，不并存。
+- **★PDM 两分量反向混合，方向由「微观/宏观分别聚合」定**：每尺度先移动平均分解（借 Autoformer）得季节 S/趋势 T；季节 fine→coarse 逐字 `S_i^mixed=MLP(S_i, Upsample(S_{i+1}^mixed))`（把细粒度季节细节往上聚），趋势 coarse→fine 逐字 `T_i^mixed=MLP(T_i, Downsample(T_{i−1}^mixed))`（拿粗尺度稳定宏观趋势往下引）。消融逐字：分解后分开混优于不分解直接混，且季节 bottom-up + 趋势 top-down 双向最优、反转方向变差。→ 判据：**分解后按分量走相反方向是消融验证的设计，不是随便拼接**；方向是作者设计理由非独立因果证明。
+- **★FMM 每尺度独立预测器求和 + 效率边界口径**：摘要逐字「FMM further ensembles multiple predictors to utilize complementary forecasting capabilities in multiscale observations」——每个尺度一个 predictor 映到未来长度后相加，不是混完特征只出一个预测；消融 PEMS04（in96/out12）去掉 FMM 只用最细尺度 MAE 19.21→21.67。实证=18 个基准子集/15 基线，Weather 长期 MSE 0.240 vs PatchTST 0.265（−9.4%，四种预测长度平均、3 run 统一超参）；效率 ETTh1 长 3072 batch16：0.016s/iter·1411MiB vs PatchTST 0.094s·16119MiB（训练时间与显存，非推理速度）。边界=全面调参后对 PatchTST 优势缩小（headline margin 属统一设置）、参数随输入长度增长不利移动端；SCINet/Pyraformer 也提取多尺度但不在未来预测同时使用。与 §r904C PatchTST / §r1219L iTransformer / §r1221C TimesNet / §r908C Chronos 分工。
+- 来源：arXiv:2405.14616《TimeMixer》官方摘要 + alphaXiv 英文全文 WebFetch200 逐字（摘要/PDM 双向公式/FMM 消融/效率表/边界）+ 腾讯云开发者 ICLR2024 论文精读全文（PDM/FMM 结构、下采样、各尺度预测相加）+ CSDN 清华蚂蚁解读（分解后分向混消融、效率近 DLinear）。均 2026-12-11；arXiv 官方 PDF 直链本地回退禁用如实登记，改以 alphaXiv / 腾讯云全文为逐字依据。
+
