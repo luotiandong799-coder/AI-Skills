@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.36.0
+version: 1.37.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -392,3 +392,10 @@ modules: PI
 - **★素材必须先入台账，渲染阶段禁止取网**：每份媒体落地时同时写一条台账记录（id、类型、路径、元数据），解析只返回 `resolved <id> → <path>`；先列 `--candidates` 让人判断是否合用，再决定复用、吸收既有文件或采用新生成，不要先下载一堆再挑。→ 判据：**能断网重渲，才算素材已经“在项目里”**；渲染时还要访问网络，等于每次出片都依赖外部状态，换机器或原链接失效就复现不了。原文 `Media lands as a project file with a ledger record` / `renders never fetch` / `List reusable assets first with --candidates and judge the fit yourself`。→ **提升层**：工具（素材台账）/ 工作流（先候选后取用）。
 - **★组合件先搜现成再手搓，安装要选“最大可用单元”，挂载要守 id 契约**：块（block）是带自己时间线的整场，组件（component）是并入当前场景的片段；先按“这一拍要做什么”检索，再取能覆盖需求的最大单元来改，不要从零写一个已经存在的效果。块用 `data-composition-src` 挂载，`data-composition-id` 必须等于块自己的 id，再给 `data-start` 与需要的 `data-duration`；组件则把标记、样式与脚本并进场景。安装项保留原有 id 前缀，变量只在挂载处用 `data-variable-values` 覆盖，避免两个实例互相踩 id。→ 判据：**复用失败多半不是“没有现成件”，而是挂载契约写错**——id 不一致就不渲染，变量写进组件内部就会把下一次复用一起改掉。原文 `Take the largest unit that fits, then edit it` / `Keep an installed item's ids prefixed as they are, so two items can't collide` / `data-composition-id matching the block's own id` / `set them for one mount with data-variable-values on its host`。→ **提升层**：工具（块/组件挂载契约）/ 工作流（先搜后改）/ 可复用 Skill（组合件复用模板）。
 - **★时间线编辑先“计划”后“执行”，每次执行留回执，回退用回执而不是手改**：移动/裁剪/切分/复制/删除先跑 `--plan --json` 预演，确认后同参数再执行；每次执行输出 `receipt`，保存它，回退时 `undo receipt.json`。会与邻居重叠、或结束点超过所属组合时长的编辑应被拒绝；没有任何编辑命令会改根 `data-duration`，要先手动加长根时长再排。→ 判据：**没有回执的批量时间线编辑不可回退**——“我记得刚才移到 9 秒”不是状态，回执才是；先计划再执行还能把“差一帧”的重叠在写入前挡住。原文 `--plan --json previews one edit; run it again without --plan` / `Each run prints a receipt; save it and timeline undo receipt.json reverts it` / `An edit is refused when the clip would overlap a neighbour ... or end past its composition` / `No command changes data-duration`。→ **提升层**：工具（计划/回执/撤销链）/ 工作流（批量编辑闸门）。
+
+## r1241B-1 · 视频不是放大网页：把 Web 设计系统「反转」成镜头设计系统（frame.md）（来源：GitHub `heygen-com/hyperframes` README（SHA `743ac5d03639`），2026-12-11 r1241B 一手实拉；逐串命中 `frame.md is the missing translation layer` / `rewritten so an AI agent can compose a promo video without guessing at scale or reaching for web chrome` / `Atoms stay sacred. Composition stays free. Numbers come from the script.`）
+
+- **★同一套品牌 token 不能原样搬进画面**：网页是「近看 + 可滚动 + 有浏览器外壳」，视频是「远看 + 固定画幅 + 无外壳」。必须按镜头重写——字号按观看距离放大、留白按画幅重排、删掉导航/按钮/滚动条这类 web chrome——但**色/字/圆角/图标这些原子不改**。→ 判据：**把 landing page 的排版直接塞进 16:9，字一定偏小、边距一定偏窄、观众第一眼读不到主信息**。
+- **三条边界写死**：原子神圣（不即兴换色换字）／构图自由（版式可大胆）／**画面里的数字必须来自脚本或文案**，不许模型估。→ 判据：**数字靠猜等于整条片子返工**；脚本先定「说什么数」，画面只负责怎么呈现。
+- **产出是一份 DESIGN.md 超集**：设计、视频、PPT 共用同一份 token 与规则，交接时不再各写一套。→ 判据：**每次做视频都重新问一遍品牌色，说明这份文件不存在**。
+- **提升层**：工作流（设计→视频交接）/ 可复用 Skill（frame.md 模板）。触发词：frame.md、镜头设计系统、web chrome、atoms stay sacred、numbers come from the script、远看可读。

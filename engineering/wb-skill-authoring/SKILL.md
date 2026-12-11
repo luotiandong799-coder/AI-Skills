@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.485.0
+version: 1.486.0
 module: KI
 modules: KI
 ---
@@ -284,3 +284,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **提升层**：可复用 Skill（分发通道选型与可移植性）/ 工具（MCP 能力面）。
 - **判非**：r1144B 讲组织开关整体关掉 `allowed-tools`（本地技能、配置侧）；本条讲 MCP 通道本身不解析这些字段与语法（通道侧），重叠 <40%。
 - **触发词**：MCP 提供技能、v2.1.331、MCP resources、frontmatter 被忽略、`!` 不执行、`@` 不附加、变量不替换。
+
+## r1241B-3 · 技能装错通道会跟运行时错版：registry 可能落后主干数小时，应按运行时发布标签装（来源：GitHub `heygen-com/hyperframes` README（SHA `743ac5d03639`），2026-12-11 r1241B 一手实拉；逐串命中 `skills add resolves the skills.sh registry blob, which can lag main by hours` / `npx hyperframes skills update installs the skills from the release tag that matches your CLI version, so they match the CLI that runs them` / `a project-local installer target can overlap the tracked skills/ source and overwrite uncommitted edits`）
+
+- **★两条安装通道语义不同**：`skills add` 走公共 registry 快照，可能滞后主干数小时；按运行时发布标签装（`skills update`）才保证**技能与执行它的二进制同版**。→ 判据：**技能依赖运行时能力时，「最新」不如「同版」**；装完必须能同时说出技能版本与运行时版本。
+- **安装位置会反噬源仓库**：项目内安装目标可能与仓库 `skills/` 源目录重叠，覆盖未提交改动。→ 判据：**在源仓库里只做全局安装**；项目内安装前先确认目标不与受版本控制的目录相交。
+- **与 Skill Sync 条目的分工**：那条管「源→运行时的待审更新」；本条管**装哪条通道、装到哪、装完怎么对齐版本**，重叠约 四成，独有增量（registry 滞后、release tag 对齐、目录重叠）>六成。
+- **提升层**：工具（安装路径与版本对齐）/ 可复用 Skill（技能发布检查单）。触发词：registry blob、lag main、release tag、skills update、project-local 覆盖、同版。

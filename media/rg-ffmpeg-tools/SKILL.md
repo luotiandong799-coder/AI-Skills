@@ -6,7 +6,7 @@ description: 内置 ripgrep 快速文件搜索与 ffmpeg/ffprobe/ffplay 音视�
 description_zh: 使用 ripgrep 在文件与代码中高速搜索文本；使用 ffmpeg 处理音视频（格式转换、抽帧、裁剪、合并、压缩）；使用 ffprobe 查看音视频元数据；使用 ffplay 本地播放。工具全部位于本技能 bin 目录，无需联网。
 description_en: Ripgrep for fast text search across files; FFmpeg for audio/video processing (transcode, extract frames, trim, merge, compress); FFprobe for media metadata; FFplay for local playback. Fully local and offline.
 category: tool
-version: "1.3.0"
+version: 1.4.0
 author: "doubao"
 module: PI
 modules: PI
@@ -108,3 +108,10 @@ modules: PI
 - **★mp4 的 moov 默认在文件末尾；不加 `+faststart` 就没有「边下边播」**。官方逐字：「Normally, a MOV/MP4 file has all the metadata about all packets stored in one location. This data is usually written at the end of the file, but it can be moved to the start for better playback by adding `+faststart` to the `-movflags`」。→ 判据：网页/IM 里「视频要转圈到底才开始」多半不是码率问题，是 moov 位置；交付前查 `moov` 偏移。反之**分片 mp4 写入中断仍可解码**，代价是兼容性差——两种取舍要按交付场景选，不能默认。**提升层**：工具（容器布局）。
 - **`-c copy` 不是「无损万能」：不能加滤镜，且目标容器缺要件时直接失败**。官方逐字：streamcopy「might not work in some cases because of a variety of factors (e.g. certain information required by the target container is not available in the source). Applying filters is obviously also impossible, since filters work on decoded frames.」→ 判据：copy 报错先查「目标容器要件」（mp4 要 h264 extradata/正确 timescale），不是源文件坏；要裁切/加水印就必须重编码，别在 copy 后面接 `-vf`。**提升层**：工具（错误归因）。
 - **时间戳默认被「消毒」，要原样保留必须显式 `-copyts`，且 muxer 还会再改一次**。官方逐字：`-copyts`「Do not process input timestamps... do not remove the initial start time offset」，但「depending on the fps_mode option or on specific muxer processing (e.g. ... `avoid_negative_ts`) the output timestamps **may mismatch** with the input timestamps even when this option is selected」；`-start_at_zero` 需与 copyts 同用。→ 判据：做「把 A 段音轨贴到 B 段画面」这类对齐时，先固定 `-copyts -start_at_zero` 并实测首帧 PTS，否则默认消毒会悄悄把起点归零，音画对不上却查不出。**提升层**：工具（时间戳控制）/ 工作流（对齐验收）。
+
+## r1241B-2 · 成片要能「逐帧复现」：HTML 组合 + 可寻址动画 + seek 渲染，同输入同帧才配做回归（来源：GitHub `heygen-com/hyperframes` README（SHA `743ac5d03639`），2026-12-11 r1241B 一手实拉；逐串命中 `Define a video as HTML` / `window.__timelines.launch = tl` / `The renderer seeks each frame in headless Chrome and encodes the result with FFmpeg, so the same input produces the same video` / `Deterministic: same input, same frames, same output`）
+
+- **★结构就是时间表**：外层 stage 带 `data-composition-id` / `data-width` / `data-height`；每个元素用 `data-start` / `data-duration` / `data-track-index` 声明起止与轨道，音频同法。→ 判据：**时间写在元素属性上，渲染器才能任意跳到某一帧重建画面**。
+- **动画必须「可寻址」**：动画对象先 `paused: true` 建时间线，注册到 `window.__timelines[compositionId]`，由渲染器按帧设置进度。→ 判据：**依赖真实时钟的 setTimeout / requestAnimationFrame / 壁钟 CSS 动画不可复现，不能进回归**。
+- **★确定性 = 可回归**：无头 Chrome 逐帧 seek + FFmpeg 编码，同输入必得同帧，可存 golden frames 做逐帧比对，差异即失败。→ 判据：**只看「渲染成功」不算验证；要看帧对不对**；与「产物存在性校验」分工：那条查有没有、这条查每一帧是否与基线一致。
+- **提升层**：工具（渲染契约）/ 工作流（视频回归）。触发词：逐帧复现、seekable、golden frames、data-track-index、__timelines、确定性渲染。
