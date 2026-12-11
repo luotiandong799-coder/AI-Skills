@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
 module: VI
 modules: VI,EI
-version: 1.50.0
+version: 1.51.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -553,3 +553,13 @@ version: 1.50.0
 - **缓存要标注**：目标是缓存得来的必须标成 cached，不能与实时解析的目标混为一谈。
 - **普通工作目录不是受管绑定**：要发布就得选已绑定的会话，或单独完成一次受支持的绑定授权；仅“有目录”不构成发布资格。
 - **提升层**：工具（就绪检查的适用范围）/ 工作流（发布前逐项补证）。触发词：readiness、read admission、source custody、cached target、managed publication binding。
+
+## r1236A-3 · 事实核查三件套：每条结论直链一手源 + 页面标“最后核验时间” + 另设传闻台账
+
+来源：deepseek-plugin.org/news 713 词，2026-12-11 r1236A 本轮实拉；逐串命中 `Every briefing links directly to first-party DeepSeek documentation or GitHub releases, paired with a live rumor verification ledger.` / `Last verified: 2026-12-11 · 04:15 UTC` / `Verify primary source: GitHub Releases`。
+
+- **直链一手源**：每条简报后面直接给一手文档或 Release 链接，不给二手转述；读者能一键回到原始出处。
+- **最后核验时间写在页面上**：整页给一个 `Last verified: <日期 时间 UTC>`，读到的人先知道这份内容何时被核过，过期与否自己判断。
+- **传闻单独建台账**：事实与传闻分开两条轨道——简报放已验证的事实，台账逐条记录传闻的核验状态；不把“待核”混进“已证”里。
+- **落地口径**：对外给结论时，附“核验时间 + 一手链接”；核不到的先入台账标“未核实”，不写成结论。
+- **提升层**：工作流（核查与交付的绑定方式）/ 可复用 Skill（台账与时间戳模板）。触发词：rumor verification ledger、last verified、primary source、一手源。

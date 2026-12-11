@@ -8749,3 +8749,22 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★技能清单是会话启动时的快照**：watcher 能感知 SKILL.md 变更，旧会话仍用旧清单，要开新会话（或重启）才刷新。→ 判据：**改完技能先开新会话验证**，别在旧会话里断言“没生效”。
 - **可选择性不暴露给模型**：`disable-model-invocation` 让技能不进系统提示、只能显式 `/skill` 调；`user-invocable` 控制是否作为斜杠命令出现；description 一行且 ≤160 字符；目录名与 frontmatter `name` 对齐，子目录只做分组、不改技能名。
 - **与 r1233A-1 分工**：那条管同步与版本冻结；本条管**调用面与路径可移植性**，重叠约 25%，独有增量 >75%。→ **提升层**：工具（命令直连、路径占位符）/ 工作流（改后新会话验证）。触发词：command-dispatch tool、command-tool、arg-mode raw、baseDir、disable-model-invocation、user-invocable、160 chars、skill list snapshot。
+
+## r1236A-1 · 技能正文只写“模型不知道的”：删掉后它会不会做错，就是唯一收录判据
+
+来源：agentskills.io `skill-creation/best-practices.md` 2,167 词，2026-12-11 r1236A 本轮实拉；逐串命中 `Add what the agent lacks, omit what it knows` / `The highest-value content in many skills is a list of gotchas — environment-specific facts that defy reasonable assumptions.`
+
+- **收录判据一句话**：写下这一条，是因为“不写它，模型就会做错”；删掉后不会做错的，一律不写（不通识、不解释 PDF 是什么、不讲 HTTP 怎么工作）。
+- **优先写四类**：项目专属约定、领域专属流程、反常识边界、具体该用哪个工具/接口。
+- **gotchas 是最高价值小节**：它纠正的是“合理假设下也会犯的具体错误”（软删除要加 `deleted_at IS NULL`、同一字段在库里叫 user_id 而在计费里叫 accountId），不是“妥善处理错误”这类泛泛建议。
+- **自检**：每条正文问一次“这条删掉，下一次执行会不会变差”；答不出“会”的删掉，正文自然变短。
+- **提升层**：可复用 Skill（正文收录判据与 gotchas 写法）。触发词：omit what it knows、gotchas、反常识边界、删掉会做错吗。
+
+## r1236A-2 · 技能内做双入口：@专题 按需读包内知识，概念问答走直答轻路径
+
+来源：skillhub.tencent.com 首页飙升榜卡片（编程专家 Pro.Skill）2026-12-11 r1236A 本轮实拉；逐串命中 `支持自然语言和 @专题标识，按任务读取包内知识；只问概念时直接回答`。
+
+- **一个技能两个入口**：自然语言描述任务 → 才按任务读取包内知识；`@专题` 显式点名专题 → 精准加载该专题资料；只问概念 → 直接回答，不加载知识包。
+- **为什么值得学**：把“加载知识”从默认动作改成按信号触发，避免问答类请求也背上整套知识包的 token 成本，也不会因为没加载而答错。
+- **落地写法**：技能开头写三条路由——① 概念/定义类问题：直答，引用不超过两句；② 任务类请求：按任务挑 `references/` 下对应文件；③ 带 `@专题`：只加载该专题文件，其余不读。
+- **提升层**：可复用 Skill（技能内路由）/ 工作流（加载时机与成本）。触发词：@专题、按任务读取、概念直答、双入口。

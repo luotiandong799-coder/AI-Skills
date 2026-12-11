@@ -147,3 +147,13 @@
 - **缓存要标注**：目标是缓存得来的必须标成 cached，不能与实时解析的目标混为一谈。
 - **普通工作目录不是受管绑定**：要发布就得选已绑定的会话，或单独完成一次受支持的绑定授权；仅“有目录”不构成发布资格。
 - **提升层**：工具（就绪检查的适用范围）/ 工作流（发布前逐项补证）。触发词：readiness、read admission、source custody、cached target、managed publication binding。
+
+## r1236A-3 · 事实核查三件套：每条结论直链一手源 + 页面标“最后核验时间” + 另设传闻台账
+
+来源：deepseek-plugin.org/news 713 词，2026-12-11 r1236A 本轮实拉；逐串命中 `Every briefing links directly to first-party DeepSeek documentation or GitHub releases, paired with a live rumor verification ledger.` / `Last verified: 2026-12-11 · 04:15 UTC` / `Verify primary source: GitHub Releases`。
+
+- **直链一手源**：每条简报后面直接给一手文档或 Release 链接，不给二手转述；读者能一键回到原始出处。
+- **最后核验时间写在页面上**：整页给一个 `Last verified: <日期 时间 UTC>`，读到的人先知道这份内容何时被核过，过期与否自己判断。
+- **传闻单独建台账**：事实与传闻分开两条轨道——简报放已验证的事实，台账逐条记录传闻的核验状态；不把“待核”混进“已证”里。
+- **落地口径**：对外给结论时，附“核验时间 + 一手链接”；核不到的先入台账标“未核实”，不写成结论。
+- **提升层**：工作流（核查与交付的绑定方式）/ 可复用 Skill（台账与时间戳模板）。触发词：rumor verification ledger、last verified、primary source、一手源。
