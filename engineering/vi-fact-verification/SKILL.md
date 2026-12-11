@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子·存活/等价）、Youden J（Se+Sp−1·ROC最大垂直距离）、多重检验校正（FWER/FDR/Bonferroni/BH·family边界）、AUC-PR/PR曲线/AUPRC/AP·precision随π变·DeLong检验、conformal/覆盖保证/split conformal、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离、接受权限、证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/alpha）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier分数（严格适当评分·Murphy分解·可靠性图）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠发表偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级域/3升级域·非定量系统·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·交互项中心化·BVA/EP（有序分区代表值+边界min/max·2/3值·缺陷聚边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本））
 module: VI
 modules: VI,EI
-version: 1.48.0
+version: 1.49.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -534,3 +534,12 @@ version: 1.48.0
 - **★数字旁边必须并列三件套**：快照日期、定义、局限。原文：**“publishing snapshot dates, definitions, and limitations next to the numbers”**；**“A metric without a denominator is often just a confident-looking anecdote.”**
 - **与 §跨源冲突先对齐口径分工**：已有条管**多来源冲突时的单位/总体/期间对齐**；本条补**单来源内部多个合法计数如何各自定位、以及已知低估的可用边界**，重叠约 45%，独有增量 >50%。
 - **提升层**：模型（引用纪律）/ 工作流（数字发布格式：数 + 日期 + 定义 + 局限）/ 可复用 Skill（口径卡）。触发词：listed vs install records、official label vs maintained baseline、underreported 2–5x、relative trend only、metric without denominator、snapshot date and limitations。
+
+## r1234C-3 · 只读核验的授权粒度：仓库级授权不覆盖具名查询，网络来源授权不产生身份权，单次投影有上限
+
+来源：docs.openclaw.ai/web/dashboard-architecture 5,880 字，2026-12-11 r1234C 本轮实拉；逐串命中 `Existing repository-only grants do not authorize named queries.` / `Network-origin grants never supply GitHub identity authority.` / `projects at most 30 runs into a small response, without raw repository objects or secrets.` / `A Gateway-local cache holds at most 32 successful results.`
+
+- **授权按查询形态分**：能读某个仓库 ≠ 能跑任意具名查询；要新增查询面就得单独授权，不能靠“我已经连了这个仓库”默认放行。
+- **来源授权不等于身份**：从网页/网络来源拿到的授权不能当作 GitHub 身份凭据使用；身份只认专门的认证通道。
+- **只读也要限量**：单次核验投影最多取 30 条、缓存 32 条结果、并发 32；超出就分批查，不把整库拉进上下文。
+- **提升层**：工具（核验查询的授权与配额检查）/ 工作流（取证前先确认查询面是否被授权）。触发词：repository-only grant、named query、network-origin、30 runs、只读配额。

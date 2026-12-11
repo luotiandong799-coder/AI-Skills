@@ -12647,3 +12647,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **共享工作区取最小**：多个 Agent 共享同一工作区时，每个文件的启动注入配额取各 Agent 配置上限的**最小值**，防止某一个 Agent 放开额度把所有人的上下文吃满。
 - **超额先淘汰旧生成内容**：额度不足时按“较早的生成内容”先出局（用户原文与结论保留），不是随机截断。
 - **提升层**：工具（上下文预算计算）/ 工作流（注入前先算配额）。触发词：at most three per turn、注入配额、bootstrap limit、共享工作区、上下文吃满。
+
+## r1234C-1 · 分清“可压缩超窗”与“终端型超限”：单请求超过 provider 总限额时压缩救不回来，摘要请求同样被拒
+
+来源：docs.openclaw.ai/reference/session-management-compaction/compaction 1,385 字，2026-12-11 r1234C 本轮实拉；逐串命中 `One provider shape is terminal rather than compaction-recoverable.` / `Groq answers an oversized request with an HTTP 413 naming TPM` / `Compaction budgets against the model's context window rather than that per-request ceiling, and its own summarization request is refused by the same ceiling, so it can only spend further calls that cannot succeed.` / `OpenClaw shows the requested and allowed token counts instead of compacting`
+
+- **先分型再动手**：占用高但仍能整体塞进单请求 → 压缩有效；单条请求本身已超 provider 的总 token 上限（TPM/413 类）→ **终端型**，压缩无解，因为压缩自己的摘要请求也过不去。
+- **别把终端型当可重试**：连续压缩只会白烧调用，正确动作是直接把“请求所需 / 允许”的 token 数摆出来，让调用方减产（拆任务、换更小的输入、剔附件）。
+- **两条阈值要分开算**：压缩预算按模型上下文窗口算，而不是按 provider 的单请求上限算；两者混用会出现“看着还有余量、实际每次都被拒”。
+- **提升层**：工具（超窗分型判定）/ 工作流（先分型再决定压缩或减产）。触发词：terminal、compaction-recoverable、413、TPM、requested vs allowed、预算口径。

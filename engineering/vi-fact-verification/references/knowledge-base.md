@@ -90,3 +90,12 @@
 - **★数字旁边必须并列三件套**：快照日期、定义、局限。原文：**“publishing snapshot dates, definitions, and limitations next to the numbers”**；**“A metric without a denominator is often just a confident-looking anecdote.”**
 - **与 §跨源冲突先对齐口径分工**：已有条管**多来源冲突时的单位/总体/期间对齐**；本条补**单来源内部多个合法计数如何各自定位、以及已知低估的可用边界**，重叠约 45%，独有增量 >50%。
 - **提升层**：模型（引用纪律）/ 工作流（数字发布格式：数 + 日期 + 定义 + 局限）/ 可复用 Skill（口径卡）。触发词：listed vs install records、official label vs maintained baseline、underreported 2–5x、relative trend only、metric without denominator、snapshot date and limitations。
+
+## r1234C-3 · 只读核验的授权粒度：仓库级授权不覆盖具名查询，网络来源授权不产生身份权，单次投影有上限
+
+来源：docs.openclaw.ai/web/dashboard-architecture 5,880 字，2026-12-11 r1234C 本轮实拉；逐串命中 `Existing repository-only grants do not authorize named queries.` / `Network-origin grants never supply GitHub identity authority.` / `projects at most 30 runs into a small response, without raw repository objects or secrets.` / `A Gateway-local cache holds at most 32 successful results.`
+
+- **授权按查询形态分**：能读某个仓库 ≠ 能跑任意具名查询；要新增查询面就得单独授权，不能靠“我已经连了这个仓库”默认放行。
+- **来源授权不等于身份**：从网页/网络来源拿到的授权不能当作 GitHub 身份凭据使用；身份只认专门的认证通道。
+- **只读也要限量**：单次核验投影最多取 30 条、缓存 32 条结果、并发 32；超出就分批查，不把整库拉进上下文。
+- **提升层**：工具（核验查询的授权与配额检查）/ 工作流（取证前先确认查询面是否被授权）。触发词：repository-only grant、named query、network-origin、30 runs、只读配额。

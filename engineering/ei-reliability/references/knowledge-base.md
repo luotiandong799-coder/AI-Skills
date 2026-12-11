@@ -2496,3 +2496,12 @@
 - **别把“没收到回执”当失败**：多数重复扣款、重复发货都出自这里。缺回执等于状态未知，不等于失败。
 - **瞬态冷却有界**：限流类失败用“初始 30 秒、上限 5 分钟”的有界冷却退避，到上限就报给人，不做无限指数退避。
 - **提升层**：工作流（重试前先判派发态）/ 可复用 Skill（幂等判据三态）。触发词：dispatch never began、正面证据、state unknown、重放、对账补偿、有界冷却。
+
+## r1234C-2 · 重试要“观察到变化”才有意义：owner 或发布代际未变时只返回可重试错误；代际被替换只重做准入、不重放模型请求与工具
+
+来源：docs.openclaw.ai/agent-runtime-architecture 1,435 字，2026-12-11 r1234C 本轮实拉；逐串命中 `Retries must observe a changed owner or publication gate; unchanged publication state fails with a retryable error instead of blocking the Gateway event loop.` / `If publication supersedes unfinished run preparation, admission prepares again on the current generation once before reporting a retryable error.` / `A reply whose captured dispatch generation was replaced can also discard that initial selection before execution and enter current admission.` / `These retries do not replay model requests or tools.`
+
+- **重试的前置条件**：要么归属换了（owner 变化），要么发布代际换了（新版本已生效）。两者都没变时，重试同一个请求只是原地空转——应立刻返回“可重试错误”而不是挂住等待。
+- **绝不为了等变化而阻塞**：等代际是一种轮询，会卡住整条事件循环；把状态作为返回值交出去，让上层决定是否再试。
+- **代际被替换后的重做范围**：只重做“准入”（重新读当前 owner 的配置快照），**不重放**已经发出的模型请求与工具调用，避免重复副作用。
+- **提升层**：工作流（重试三条件）/ 可复用 Skill（代际与归属判据）。触发词：changed owner、publication gate、generation、retryable error、不重放、准入重做。
