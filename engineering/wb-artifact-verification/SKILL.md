@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.547.0
+version: 2.548.0
 agent_created: true
 module: VI
 modules: VI
@@ -229,3 +229,11 @@ modules: VI
 - **★构建期能用的数据源 ≠ 发布后能用的**：Claude Code 里配置的本地 MCP server（如 `.mcp.json`）只能在构建时供数，发布后的页面调不到；要活数据必须用 claude.ai 账号里的 connector。
 - **容量护栏**：发布树最多 4,080 个文件、总计 256 MiB；超限要在构建阶段就拆页或裁资源，别等发布报错。
 - 提升层：工具（发布协议与运行时能力）/ 工作流（交付前先定形态与数据来源）。触发词：artifact、self-contained page、no backend、runtime capability、viewer's account、public link 不调 connector、4,080 files、256 MiB。
+
+## r1241C-2 · 用前必拉、拉完必校：模板只能来自权威源，本地副本不一致就替换（来源：GitHub `heygen-com/hyperframes` `skills/style-sampling/SKILL.md`（SHA `3da521aa6904`），2026-12-11 r1241C 一手实拉；逐串命中 `Pull every time, resuming included, before using templates/<slug>/` / `checks a copy already there, a received one too, against HeyGen's verified files and replaces any that differs` / `Never rebuild a template from memory, the web or a copy found elsewhere`）
+
+- **★每次使用前重拉，不用缓存凑**：连"已有副本"也要与上游已校验文件比对，不一致直接替换。→ 判据：**模板是会变的资产，不是一次性下载**；"上次拉过"不构成可用理由。
+- **★禁止凭记忆/网上搜到的副本重建**：重建的模板看似一样，细节（字体、时长、转场）已漂移，产出不可复现。→ 判据：**来源不可追溯的模板等于没有模板**。
+- **失败要停**：拉取被拒或失败，说明原因并停，不降级用旧件、不自己拼一个替代品。→ 判据：**"凑一个能跑的"会把权威性问题变成质量问题**。
+- **与"产物存在性校验"分工**：那条查交付物有没有、格式对不对；本条查**生成它的输入资产是否与权威源一致**，重叠约 25%，独有增量 >70%。
+- **提升层**：工具（拉取与比对）/ 工作流（用前校验）。触发词：pull before use、verified files、replaces any that differs、never rebuild from memory、权威源。

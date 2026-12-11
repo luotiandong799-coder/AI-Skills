@@ -7267,3 +7267,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - 构建期本地 MCP server 可供数，发布后调不到；活数据必须用 claude.ai connector。
 - 容量：≤4,080 文件、≤256 MiB。
 - 提升层：工具 / 工作流。触发词：artifact、runtime capability、viewer account、4,080/256 MiB。
+
+## r1241C-2 · 用前必拉、拉完必校：模板只能来自权威源，本地副本不一致就替换（来源：GitHub `heygen-com/hyperframes` `skills/style-sampling/SKILL.md`（SHA `3da521aa6904`），2026-12-11 r1241C 一手实拉；逐串命中 `Pull every time, resuming included, before using templates/<slug>/` / `checks a copy already there, a received one too, against HeyGen's verified files and replaces any that differs` / `Never rebuild a template from memory, the web or a copy found elsewhere`）
+
+- **★每次使用前重拉，不用缓存凑**：连"已有副本"也要与上游已校验文件比对，不一致直接替换。→ 判据：**模板是会变的资产，不是一次性下载**；"上次拉过"不构成可用理由。
+- **★禁止凭记忆/网上搜到的副本重建**：重建的模板看似一样，细节（字体、时长、转场）已漂移，产出不可复现。→ 判据：**来源不可追溯的模板等于没有模板**。
+- **失败要停**：拉取被拒或失败，说明原因并停，不降级用旧件、不自己拼一个替代品。→ 判据：**"凑一个能跑的"会把权威性问题变成质量问题**。
+- **与"产物存在性校验"分工**：那条查交付物有没有、格式对不对；本条查**生成它的输入资产是否与权威源一致**，重叠约 25%，独有增量 >70%。
+- **提升层**：工具（拉取与比对）/ 工作流（用前校验）。触发词：pull before use、verified files、replaces any that differs、never rebuild from memory、权威源。

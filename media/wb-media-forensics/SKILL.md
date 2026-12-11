@@ -2,7 +2,7 @@
 name: wb-media-forensics
 description: 视频 / 图片类内容的取证与提取（反爬短链 → 拿到内容本体 → 抽帧读图）。当用户发来视频分享链接（抖音 / 快手 / B站 / 小红书 / 视频号短链）、要求"看看这个视频讲了什么""视频里推荐的工具/仓库是什么"、页面被反爬拦住拿不到正文、或视频没有可用字幕接口时使用。四步链路：短链解析 → Edge 无头渲染取播放地址 → 下载 + 本地解码抽帧 → 拼联络表多模态读图。触发词：抖音、快手、B站、小红书、视频链接、看看这个视频、视频讲了什么、逐帧、逐帧分析、口播、字幕、抓视频、video frames、media forensics。
 agent_created: true
-version: 1.4.0
+version: 1.5.0
 module: VI
 modules: VI
 ---
@@ -133,3 +133,15 @@ EXIF 侧同样分裂：`DateTimeOriginal` 本身不带时区，时区另存于 `
 判据：HDR/SDR 判断不能只看分辨率或位深；读不到 trc 就写「传输函数未声明」，不要默认 bt709。转码时三组标签要么显式继承、要么显式重设，漏一组就是让下游播放器自己猜。
 
 **来源（r1128A 独立实拉 2026-12-06）**：`ffmpeg.org/ffmpeg-formats.html`（mov demuxer `ignore_editlist`/`advanced_editlist` 默认值；muxer `movie_timescale` 1000、`video_track_timescale` 0、`use_editlist auto`、`write_tmcd auto`、faststart 二次扫描）；`ffmpeg.org/ffmpeg.html`（`-display_rotation` 逆时针定义与覆盖语义、`-autorotate` 默认开、`-map_metadata` 默认映射、`-keep_metadata` 与 stale key 自动丢弃、`major_brand` 恒移除、`-bitexact`）；`ffmpeg.org/ffprobe.html`（`show_entries` 语法；MOV timecode 只来自 tmcd 轨）；`ffmpeg.org/ffmpeg-codecs.html`（color_primaries / color_trc / colorspace 三组独立枚举，含 unspecified）；`exiftool.org/TagNames/QuickTime.html`（UTC 规范 vs 相机存本地时间、默认不假设时区、QuickTimeUTC 选项）；`exiftool.org/TagNames/EXIF.html`（Orientation 八值、OffsetTime/OffsetTimeOriginal 分列）；`wiki.multimedia.cx/index.php/QuickTime_container`（mdhd 结构、stts 时长公式、moov/mdat 顶层结构）；`developer.apple.com/.../QTFFChap2/qtff2.html`（QTFF 是 MP4/JPEG-2000 基础，atom 容器模型）；`agentskills.io/specification`、`skills.sh`、`ghtrends.dev/daily/2026-12-06/`、`docs.n8n.io/.../binary-data/`、`pipedream.com/docs/code/nodejs/working-with-files/`（生态面交叉，无同主题增量）。
+
+## r1241C-3 · 复刻成片：原片决定画布与时间，逐刀口读连续帧，差值报告收尾（来源：GitHub `heygen-com/hyperframes` `skills/reverse-any-video/SKILL.md`（SHA `3c3fd29bf87`），2026-12-11 r1241C 一手实拉；逐串命中 `the root composition is that size exactly, data-fps is its rate` / `its duration is the video's frames ÷ fps, not the audio's length` / `every cut with its frame, including jump cuts and punch-ins inside one take, which ffmpeg's scene score misses` / `Write times as frame ÷ fps rounded down` / `Read consecutive frames wherever something changes`）
+
+- **★画布与时长由原片决定，不由音频决定**：根组合尺寸取探测值，`data-fps` 取原片帧率（NTSC 保留分数如 `30000/1001`），时长 = 总帧数 ÷ fps。→ 判据：**按音频长度定时长，最后一个镜头会被拉长或截断**。
+- **★切点检测要含"跳切与推近"**：ffmpeg 场景分数会漏掉同一条长镜头内的跳切和推镜，必须用专门的切点测量逐条列出帧号。→ 判据：**漏一个跳切，整段节奏就错**。
+- **时间写法向下取整**：`frame ÷ fps` 取到毫秒时向下取整（30fps 第 83 帧 = `2.766666`，写 `2.767` 会晚一帧）。→ 判据：**四舍五入等于固定晚一帧**。
+- **声音用原片整轨**：把原视频作为一条覆盖全片的音轨，所有画面片段静音；不抽轨、不重编码。→ 判据：**重编码会把声画偏移变成不可比**。
+- **读连续帧而非抽帧表**：每个切点、入出场、转场前后各读几帧；1 秒或 0.25 秒一张的抽帧表会漏 1–3 帧的时序、进出方向、叠化与单帧闪。→ 判据：**抽帧只能看"有什么"，连续帧才能看"怎么动"**。
+- **收尾用差值报告，只修看得见的**：报告列漏切/多切、时长、声画偏移、内容缺失段、最差时刻并排；改完再渲一次就停。→ 判据：**不设停止条件会无限重渲**。
+- **一个 agent 看全片，胜过多个子 agent 各看一遍**：复刻依赖跨镜头的连贯判断，切碎会丢上下文。
+- **交付说明（REVERSE.md）四栏**：重建了什么、裁切了什么、重拍了什么、哪里是近似（如替换字体）+ 最后一次差值的数字；里面只记方法不记价格，命令只作备注、恢复时按配方重建并先 `--plan` 校验，不照抄执行。
+- **提升层**：工作流（视频复刻）/ 工具（切点与差值）/ 可复用 Skill（复刻检查单）。触发词：reverse video、frame ÷ fps、measure cuts、jump cuts、consecutive frames、diff report、REVERSE.md。

@@ -46,3 +46,11 @@
 - **三条边界写死**：原子神圣（不即兴换色换字）／构图自由（版式可大胆）／**画面里的数字必须来自脚本或文案**，不许模型估。→ 判据：**数字靠猜等于整条片子返工**；脚本先定「说什么数」，画面只负责怎么呈现。
 - **产出是一份 DESIGN.md 超集**：设计、视频、PPT 共用同一份 token 与规则，交接时不再各写一套。→ 判据：**每次做视频都重新问一遍品牌色，说明这份文件不存在**。
 - **提升层**：工作流（设计→视频交接）/ 可复用 Skill（frame.md 模板）。触发词：frame.md、镜头设计系统、web chrome、atoms stay sacred、numbers come from the script、远看可读。
+
+## r1241C-1 · 风格是「已验证模板」不是形容词：借结构语法，不借创作者身份（来源：GitHub `heygen-com/hyperframes` `skills/style-sampling/SKILL.md`（SHA `3da521aa6904`），2026-12-11 r1241C 一手实拉；逐串命中 `A good episode is one the series' own viewers would take for the next upload` / `Never use a creator's face, voice, footage, logo or show name` / `its structure, pacing, look, graphics and sound, on a new topic, in the person's voice`）
+
+- **★"做成 Vox 那种感觉"要落成模板，不落成形容词**：模板固定的是结构、节奏、画面语法、图形与声音；换成新选题、使用者自己的声音（有主持人时用自己的脸）。→ 判据：**只给风格形容词，模型每次自由发挥，系列感必然散**；给模板，才有"下一条像同一个系列"的可比性。
+- **★身份边界写死**：绝不使用原创作者的脸、声音、素材、logo、节目名；可以致谢灵感来源，但成片与对外说明里都不出现其身份。→ 判据：**借语法可以，借人不行**——这条不写进技能，复刻就会滑向仿冒。
+- **人只带两样**：声音（出镜类再加脸）；其余由模板与选题决定。
+- **超出模板库的风格**：一句话说明没有对应模板，随后只给两条合法路线（逐帧重建后换内容 / 借其语法做新片），并要求先提供一条样片；不凭风格名字硬做。
+- **提升层**：工作流（风格化生产）/ 可复用 Skill（风格模板选择表）。触发词：style template、风格模板、series grammar、never use creator's face、voice and face、风格不是形容词。
