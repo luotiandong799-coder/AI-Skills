@@ -483,3 +483,54 @@ version: 1.48.0
 - **★三层公式 + 4 点量表二分化**：专家用 Davis 4 分量表（1 不相关/2 有些/3 相当/4 高度）评每条，**先二分 3/4=相关、1/2=不相关**，其余全靠计数。I-CVI=A÷N（评 3/4 的专家数/总专家数）；S-CVI/Ave=各 I-CVI 均值；S-CVI/UA=全体专家都评 3/4 的条目占比。→ 判据：Ave 与 UA 必须同报——六专家八条目算例 Ave=0.85/UA=0.50，删两弱条后 Ave=0.94 但 UA=0.67，正是 Polit&Beck 警告的「删弱项抬均值、全体一致仍差」陷阱。
 - **★阈值随专家数变 + k\* 校正偶然一致**：Lynn(1986)——3–5 位专家 I-CVI 必须=1.00；6–10 位最低 5/6、6/7、7/8、7/9、8/10 且绝不低于 0.78；>10 位仍用 0.78 下限；至少 3 位、超 10 位无必要。k\*=(I-CVI−Pc)/(1−Pc)，Pc=N!÷(A!×(N−A)!)×0.5^N；k\*>0.74 优秀、0.60–0.74 良好、0.40–0.59 一般。→ 两规则冲突须声明采用哪条：5 专家时 Lynn 要 5/5，但 4/5 时 k\*=0.76 被 Polit 评优秀；报告顺序先 Ave→同时 UA→再 I-CVI 范围。
 - **★边界：CVI 只管相关性一致 + CVR≠CVI**：官方逐字「CVI 只衡量专家在相关性上的一致程度……不能说明条目是否清晰、是否覆盖整个构念、真实受访者表现」——须另问清晰度/覆盖面 + 预试 + 信度跟进。CVR(Lawshe1975)=(nₑ−N/2)÷(N/2) 问「必要/有用但非必要/不必要」，与 CVI 不可互换。→ 与 §r798B Kappa/§r1220A ω/§r1222A TRIPOD 分工：本条专管「条目代表性」的内容效度。验收四件=I-CVI 按 N 达标 + k\* 校正 + Ave/UA 同报 + 清晰度/覆盖/预试另查。agent 边界：仅「二分计数 + 按 N 选阈值 + k\* 公式 + Ave/UA 同报」可机检，不得声称替代结构效度或真实作答。
+
+## r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026-11-08 实拉）
+
+> 与既有「证据链 / 来源分级 / 原子主张分解」分工：那些管**怎么找证据、怎么标来源**；本节管**什么时候有资格下"已验证"结论**，以及**带数字/单位的声称该由谁算**。判重：全库 `证据族/来源族` 0 命中，`FEVER` / `NotEnoughInfo` 词边界 0 命中，"拆原子主张"已由 co-learn 豆包线落地 ⇒ 不重复。
+
+- **三态而非二值**：`Supported / Refuted / NotEnoughInfo(NEI)`。FEVER 一手（ACL N18-1074）：**185,445 条**人工核验声称、标注者 Fleiss κ=0.6841、**前两类必须记录构成判断所必需的句子**；NEI 是**一等输出**，不是"暂时没查到"的占位。
+- **证据充分性先于判真**：高模型置信度**不得**直接产出二值结论。判真/判假要同时满足 `p(标签) ≥ τ` **且** `证据充分度 s_evid ≥ τ_E`（所需变量是否都可观测）；缺任一，落 NEI 而非硬判。多份高置信证据互相矛盾 → 触发**歧义条件**，不做多数投票。判据：**"没有反证"不构成 SUPPORTED**。
+- **置信度要校准并单独报**：温度缩放校准用留出集；ECE 与分类质量**并列报告**——F1 上升但变得更过度自信，不算更可靠。弃权阈值（`when to abstain`）、top-k 截断、风险-覆盖曲线是同一组可调旋钮。
+- **"带正确证据"反而更差是硬证据**：FEVER 原文——给出正确证据时标签准确率 **31.87%**，忽略证据反是 **50.91%**。⇒ **检索到证据不等于会用证据**；验证管线要单独评测"证据选择"这一环（Evidence F1），FEVER Score 要求**标签正确 + 证据集完整**双达成，单看标签分会把"蒙对"当"验对"。
+- **数值声称交给确定性代码，不交给模型口算**：LLM 生成的数值最常错在**报告期 / 单位 / 口径 / 公式**（不是算术）。管道固定三步：① Verification Planner 声明 `metric / period / unit / operands / computation` → ② Provenance Verifier 把操作数落到**权威事实**（如 XBRL 字段）并从**候选无关的来源**授权公式 → ③ 用约束求解器（Z3）验候选值，输出 `Verified / Violated / Abstain`：**事实或公式无法唯一确定时必须弃权**，不许脑补。不一致时用 **unsatisfiable core** 直接点名冲突的「事实 / 公式 / 候选值」，便于定向修。判据：验收指标是 **false accept（错误数值被放行）**，不是平均分。
+- **跨源冲突先对齐口径再比**：单位、人口/总体、地域、期间、阈值、比较基线各自归一；**不对冲突数字取平均**（`$20` 与 `$18` 不报 `$19`，按主源报并附条件）；发布日期 ≠ 所述期间；`Unsupported ≠ Contradicted`、`Mixed ≠ Unverifiable`、`Misleading` 不要求每个细节都假、`Outdated` 必须有时间依据。
+- 判据：**一次验证的产出是「标签 + 证据集 + 充分性判定 + 校准后的置信度」四元组**，缺证据集或充分性判定的"已验证"是虚报。
+
+**来源（2026-11-08 实拉，逐串核验）**：
+- `aclanthology.org/N18-1074/`（FEVER, Thorne et al. NAACL 2018）— HTTP 200 / 41,998B，命中 185,445·NotEnoughInfo·31.87·50.91·Fleiss·evidence。
+- `arxiv.org/html/2608.10213v1`（VeriFin）— HTTP 200 / 213,480B，命中 Abstain·Verified·Violated·Z3·unsatisfiable core·false accept·Provenance Verifier·reporting period·unit。
+- 交叉：`github.com/sandbaseai/awesome-workbuddy/.../evidence-standards.md`（权威/邻近性/独立性分维、冲突不取平均、单位归一）；`github.com/moshiur00/claim-polygraph.../PROJECT_SPECIFICATION_AND_PLAN.md`（数值/时间确定性检查、判定分类学）；`ijsrtjournal.com/article/aeris-chart...`（证据充分性门 + 温度缩放 ECE + 矛盾触发 NEI）；`readever.app/zh/blogs/how-to-triangulate-sources`（对齐定义与时间框架、证据族独立性）。
+
+## r881A · NRI / IDI 净重分类改善：AUC 没动也可能"预测变好了"，先问这个指标是不是 proper（VI · 2026-12-01 实拉，Pencina 2008/2011 原论文 + Pepe 2014 批评原文 + MetricGate 官方文档，≥2 独立域一手，3 独点；全文见 `references/r881A_NRI与IDI净重分类改善.md`）
+
+与 §r822A DeLong（比两条 ROC 的 AUC 差）、§r810A Youden（选阈值）、§r835A DCA（净获益）分工：本章专管**按重分类比例 / 预测概率位移**计改善的指标及其非 proper 陷阱。
+
+**独点1** 分类 NRI（Pencina 2008）= 正确重分类比例 − 错误重分类比例 = (P_up_ev−P_down_ev)+(P_down_ne−P_up_ne)；事件向上、非事件向下算改善，只按预设切点计数——切点过窄微小概率波动就跨类、过宽掩盖真实改善。IDI（integrated discrimination improvement）= (P̄_new,events−P̄_old,events)−(P̄_new,nonevent−P̄_old,nonevent) = 新旧模型 discrimination slope 之差，跨 0–1 全阈值，是 NRI 的连续版；Pepe 证明 IDI 等价 logistic 回归 R² 变化。经验阈值：ΔC>0.01 且 NRI>10% 才算有意义改善（Folsom 2013 经 ScienceDirect）。
+
+**独点2** 连续 / 无类别 NRI（Pencina 2011, NRI>0）：事件概率任何上升、非事件任何下降均算改善，不需临床风险分层；两成分各在 [−1,+1]、总量 [−2,+2]，用 bootstrap 百分位 CI；适用于风险分层有争议或不存在时。动机正是分类 NRI 对分层选择敏感。
+
+**独点3** 硬边界（Pepe 等 2014 PMC4615606 全文逐字）：NRI **不是 proper prediction improvement measure**——大样本反例中含无信息 marker 的过拟合模型在独立测试集仍得 NRI>0，而真风险函数 NRI=0；"即使独立测试集，NRI 倾向为正指向该统计量的根本问题"，偏倚非小样本现象、多塞无用变量更放大。判断新 marker 有无预测信息应检验其回归系数（"equivalent and more powerful"），量化改善优先 Δ标准化净获益及其 TPR/FPR 变化（proper 且有临床意义）；ΔAUC/ΔBrier 亦 proper。实操把 NRI/IDI 与 AUC 变化、校准、DCA 并列报，禁止单指标定论（MetricGate）。来源判非：tsight.io 对 IDI=ROC 平均垂直距离的说法与 Pencina/PMC4895000 原始定义（discrimination slope 差）不符，不采信。
+
+**来源与判非**：PMC4895000（Stata adperd 模块全文，Pencina IDI/NRI 公式逐字）· Springer 2014 Bayesian framework PDF（NRI="正确重分类比例净增"、IDI=跨 0–1 连续版、IDI≡ΔR² 逐字）· PMC4615606 Pepe 等《The Net Reclassification Index (NRI): a Misleading Measure of Prediction Improvement Even with Independent Test Data Sets》全文逐字（proper 反例/过拟合正偏/回归系数检验/ΔSNB 推荐）· ScienceDirect 2023 modified NRI（非 proper + 高假阳性两宗罪、L1 距离修正）· MetricGate 连续 NRI 官方中文文档（范围 −2~+2、bootstrap、并列回报）· spssau NRI/IDI 公式（2026-12-01 WebFetch/WebSearch 全文逐字）。豆包自留地 WB 0 落地。
+
+## r907A · 信号检测论 d′ 与判据 c/β：命中率会被反应倾向污染，先拆辨别力再谈准确率（VI · 2026-12-08 实拉，PolyU AAE Virtual Lab 官方全文 + 超星《实验心理学》教材页，≥2 独立域一手，3 独点；全文见 `references/r907A_信号检测论dprime与判据.md`）
+- **四格是前置门**：H/M/FA/CR 四计数满足 P(H)+P(M)=1、P(FA)+P(CR)=1；只报 accuracy 把「宽松判 yes」与「真能分辨」混为一谈——调判据就能抬命中率而 d′ 不变。
+- **两个正交量**：d′=z(H)−z(F)（以标准差为单位的信号/噪音分布距离），c=−(z(H)+z(F))/2（负=宽松、正=严格），β=O(H)/O(F)=e^(d′·c)；一个 d′ 对应一条 ROC，判据只沿曲线滑动，AUC=Φ(d′/√2)。⇒ 验收须同时报 H/F 与 c/β，只报命中率不算验证。
+- **基础率与成本决定最优判据**：p 很低时即便 d′=2 多数告警仍是虚警；真告警率=pH/(pH+(1−p)F)，期望成本=p(1−H)k+(1−p)F，最优 β=((1−p)/p)/k。⇒ 风险不对称时调阈值，不靠「多报命中」。
+- **边界**：等方差高斯+单判据是教学模型，方差不等则 ROC 倾斜、d′ 随测量点变，疲劳/期望造成判据漂移会污染跨时段对比；β 有逻辑自验预言嫌疑时优先报 c/CL。与 r879A PR/AP、r905A PSM 分工：那两条管指标/混杂，本条管 yes/no 判定自身的反应倾向。
+
+## r1225B-1 · 传闻台账用四态而不是“真假二元”：Unconfirmed 是“官方没说过”，Confirmed 要带生效范围（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `Rumor Fact-Check Ledger` / `Debunked` / `Unconfirmed` / `Confirmed` / `Clarified` / `Verified directly against api-docs.deepseek.com/quick_start/pricing` / `neither DeepSeek's official news, API Change Log, nor GitHub has announced a release date` / `only returned context tokens are billed` / `Standalone /v1/tools/search remains $0.75 per 1,000` / `Both are retired`）
+
+- **★四态各回答一个不同问题，不能压成“真/假”**：`Debunked`＝已用一手价目/接口表反证；`Unconfirmed`＝官方渠道没有发布过该消息（不等于假）；`Confirmed`＝一手来源逐条对上；`Clarified`＝传闻部分对、但边界要说清（例如“模型调用内搜索免工具费”成立，独立 Search API 仍按次收费）。→ 判据：**“没找到官方说法”只能记 Unconfirmed，不能记 Debunked**；把未知写成假，是把沉默当反证。
+- **★每条台账都带“核验日期 + 一手链接”，不写“据了解”**：原文对已证伪项直接给出 `api-docs.deepseek.com/quick_start/pricing`，对未确认项点名“官方新闻、API Change Log、GitHub 都没有发布日期”。→ 判据：**没有一手链接的条目只能进观察区**；日期一过就要重核，否则台账会变成过期断言集合。
+- **★Confirmed 必须带生效范围，否则会被读成“全免费/全下线”**：同一句“搜索免费”拆成两栏——模型调用内触发免工具费、只计回传 context token；独立 `/v1/tools/search` 仍 `$0.75/1,000` 成功请求。→ 判据：**确认的是“哪个入口、哪段计费、从哪一刻起”**，不是一句口号。
+- **与既有评级分工**：§四的“真/误导/夸大/缺证据/假”用于单条声称的裁决；本条补**长期台账的四态、核验日期与生效范围**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（传闻跟踪与复核）/ 可复用 Skill（四态台账模板）。触发词：Rumor Fact-Check Ledger、Debunked、Unconfirmed、Confirmed、Clarified、verified date、primary source、no announcement、scope of confirmation。
+
+## r1230A-3 · 同一生态能合法得出五个不同数字：先问“这个数在数谁”，再报“它不能证明什么”（来源：Dify《Trust Is a Feature》2026-09-09，`https://dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem` 3,218 词，2026-12-11 r1230A 实拉；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `underreported by roughly two to five times` / `A metric without a denominator`）
+
+- **★五个数字都对，但描述的是不同总体**：928 = 榜单可见条目；907 = 快照里有安装数据的条目；263 = 带 Official 标签的记录；262 = **官方源仓快照里去重后的插件 ID**；99 = 评审员报告的**实际维护基线**。原文一句判死：**“Treating one as proof of the other would be neat, convenient, and wrong.”**——标签数不能证明维护数。
+- **★安装 ≠ 调用 ≠ 可靠**：安装记录只说明分发，调用只说明某窗口内的观测使用；**两者都不测可靠性、业务价值或维护健康**。判据：**拿一个指标去回答它没测的问题，就是口径错配**。
+- **★已知低估的数字只能做相对比较**：该统计窗口内**绝对量可能被低估 2–5 倍**（部分 pod 身份缺失、计数器会重置），因此只用于趋势、份额、排名，**不能用于精确体量声称**。
+- **★数字旁边必须并列三件套**：快照日期、定义、局限。原文：**“publishing snapshot dates, definitions, and limitations next to the numbers”**；**“A metric without a denominator is often just a confident-looking anecdote.”**
+- **与 §跨源冲突先对齐口径分工**：已有条管**多来源冲突时的单位/总体/期间对齐**；本条补**单来源内部多个合法计数如何各自定位、以及已知低估的可用边界**，重叠约 45%，独有增量 >50%。
+- **提升层**：模型（引用纪律）/ 工作流（数字发布格式：数 + 日期 + 定义 + 局限）/ 可复用 Skill（口径卡）。触发词：listed vs install records、official label vs maintained baseline、underreported 2–5x、relative trend only、metric without denominator、snapshot date and limitations。

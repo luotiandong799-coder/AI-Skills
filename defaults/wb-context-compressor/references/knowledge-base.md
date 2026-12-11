@@ -12578,3 +12578,63 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★输出固定五段，每段有上限**：胶囊（≤5 条：这活是什么、整体到哪）→ 线程（一行一条，必须带且只带一个状态标签：`[merged #N]` / `[open PR #N]` / `[in flight <branch>]` / `[verified, uncommitted]` / `[reverted #N]` / `[planned, not started]`，没标签就是还没收口）→ 问题（≤5 条，含用户仍在报的症状与已上线又被回滚的修法）→ 下一步（唯一最有用且具体的动作）。→ 判据：**没有状态标签的线程等于没恢复完**；胶囊和线程超出一屏时先砍细节、不砍线程。
 - **★对外转述前先脱敏**：公开输出要去掉私有上下文；引用聊天按 UUID、引用共享记录按来源（PR 号、ticket ID、permalink、错误追踪 issue）。→ 判据：恢复胶囊经常被直接贴进交接或群聊，**未脱敏等于把内部状态泄露到外部**。
 - **与既有上下文压缩条目的分工**：`wb-context-compressor` 既有条目管“压缩时保留什么、状态块怎么选、工具输出怎么外置”；本条管**任务开始/恢复时如何从两个记录源重建当前状态，并以固定胶囊交接**，重叠约 20%，独有增量 >80%。→ **提升层**：工作流（恢复与交接顺序）/ 可复用 Skill（recall 胶囊模板）。触发词：recall、catch me up、where did I leave off、shared record、status tag、capsule、next move、null results are findings、last 7 days。
+
+## r1225A-3 · 压缩轨迹不只留“结论”，还要留“可直接复制的命令”和“已排除的死路”（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` 2026-12-10 r1225A 本轮实拉；逐串命中 `Cache-friendly context engineering` / `Token-budgeted auto-compaction` / `summarizes long trajectories while retaining copy-ready commands and ruled-out dead ends` / `Inspect and reshape history anytime with /context, /compact, /fork, and /rewind` / `BYOK prompt-cache prefix reuse`）
+
+- **★压缩的保留对象有两类非叙事资产**：`copy-ready commands`（下一次能原样执行的命令/路径/参数）与 `ruled-out dead ends`（已经验证走不通的路）。→ 判据：**只留“我们决定了什么”不够**；下次重跑时，缺命令要重新拼，缺死路会再撞一遍。
+- **★死路要写成“为什么不通 + 证据”，否则会被当成没试过**：只写“方案 B 不行”，下一次仍可能再试；要带失败命令、错误码、被排除的版本/配置。→ 判据：**死路条目的验收标准是“读的人能据此不再尝试”**。
+- **★压缩要按 token 预算触发，并与 prompt 缓存前缀对齐**：原文用 token-budgeted auto-compaction 与 BYOK prompt-cache prefix reuse；压缩后仍要保持可复用的前缀，避免每次重写缓存。→ 判据：**压缩不是“写一段更短的摘要”**；要同时管预算、可执行资产与缓存前缀。
+- **★保留“可回看/可回滚”的操作面**：`/context`、`/compact`、`/fork`、`/rewind` 让压缩后的历史可检查、可分支、可回退。→ 判据：**压缩必须可逆到“哪一段被压了”**；不可检查的压缩等于把历史变成传闻。
+- **与既有压缩条目分工**：已有条目管状态块选择、工具输出外置、双 FTS5、当前轮投影；本条补**命令与死路两类可执行资产、死路证据、预算+缓存前缀、可回看操作面**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（压缩保留清单）/ 可复用 Skill（压缩资产模板）/ 工具（/context、/rewind）。触发词：copy-ready commands、ruled-out dead ends、token-budgeted auto-compaction、prompt-cache prefix reuse、/context、/rewind。
+
+## r1225C-1 · 数据源目录要按“提供方 / 信源层级 / 许可姿态 / 采集方式”四字段登记，并按新鲜度分组（来源：GitHub `koala73/worldmonitor`·`README.md` 2026-12-10 本轮实拉；逐串命中 `Curated feeds and freshness-tracked source groups are published in the full data sources catalog` / `with provider, feed-tier, license-posture, and collection-method details` / `provider, feed-tier, license-posture, and collection-method` / `Data Sources ... attributed upstream sources` / `3-tier cache`）
+
+- **★每条外部数据源至少记四件事**：`provider`（谁产的）、`feed-tier`（一手/权威二手/聚合/媒体）、`license-posture`（能否再分发、商用、缓存多久）、`collection-method`（API/RSS/抓取/人工录入）。→ 判据：**只记 URL 不记这四项，召回时无法判断“能不能引用、能存多久、下一次还抓不抓得到”**。
+- **★新鲜度是“按源分组”的属性，不是全局一个 TTL**：原文用 `freshness-tracked source groups` 把源按组跟踪；不同组更新频率不同，缓存与重抓节奏也应不同。→ 判据：**给所有源设同一个刷新间隔，要么浪费请求、要么拿到过期数据**；先分组，再给每组定 TTL。
+- **★引用时要连同“许可姿态”一起带走**：同一事实来自可再分发的官方源与来自禁止转载的媒体，交付时的可用范围不同。→ 判据：**“查到了”不等于“能写进交付物”**；许可字段缺省按“不可再分发”处理。
+- **与既有来源分级分工**：既有条目按权威性给一级/二级/专家/媒体；本条补**可运维的四字段登记与按组新鲜度**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（数据源登记与刷新）/ 可复用 Skill（数据源目录模板）/ 工具（三档缓存）。触发词：data sources catalog、provider、feed-tier、license-posture、collection-method、freshness-tracked source groups、3-tier cache、attributed upstream sources。
+
+## r1226C-3 · 长周期协调不要按工作流拆成一堆孤立会话：一条连续主会话 + 外置工作状态账本 + 可切换工作线（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` Bunny 小节，2026-12-11 r1226C 本轮实拉；逐串命中 `Rather than scattering context across isolated chat threads` / `one continuous main conversation` / `Persists spaces, active objectives, and task state in a dedicated SQLite store (bunny-store) while compacting older conversation segments in place` / `Organizes parallel workstreams into Spaces` / `verifies deliverables with read-only helper subagents (explore and verifier)` / `/space [query | clear]` / `/library` / `jump to the producing task session` / `/tasks` / `/new-bunny`）
+
+- **★不要“一个工作流一个聊天窗”**：原文明确 Bunny 不把上下文散落到孤立会话，而是维持**一条连续主会话**。→ 判据：**跨工作线的依赖、优先级、已否决方案只存在于主会话里**；每开一个新窗就丢一次，最后没人能回答“为什么这条线停了”。
+- **★工作状态要外置成账本，不靠对话历史记**：`spaces`、`active objectives`、`task state` 持久化在专用 SQLite（`bunny-store`），旧对话段原地压缩。→ 判据：**状态必须有独立于 transcript 的存放处**；只靠“翻聊天记录”恢复，压缩一次就断。
+- **★并行工作线用 Space 隔离，主会话只留摘要与指针**：`/space [query | clear]` 切换/清空当前工作线；每个 Space 有自己的工作上下文，主会话不塞满各线细节。→ 判据：**隔离的是执行上下文，不是协调视图**；主会话要知道有几条线，但不必读每条线的全文。
+- **★长任务后台派发，验收用只读助手**：`Assignments` 在后台跑实现任务，`explore` 与 `verifier` 作为只读子代理验收交付物——验证者不改被验对象。→ 判据：**派发与验收分角色**；让执行者自证，等于让被告写判决书。
+- **★交付物要能反查“是哪条任务产出的”**：`/library` 浏览已交付文件并跳到 producing task session，`/tasks` 看运行中任务；`/new-bunny` 在原地开新对话段。→ 判据：**交付物必须带来源任务指针**；只给文件路径，过两周就说不清它是哪次跑的。
+- **★连续不等于臃肿：主会话连续、细节外置、段落可换**：主会话保持一条，但旧段可压缩、可新开 segment，工作线可清空；连续的是“协调状态”，不是“全部原文”。→ 判据：**要连续的是决策链，要外置的是素材**；把两者混在一起，最后既记不住也读不完。
+- **与既有上下文条目的分工**：已有条目管压缩保留命令/死路、状态块选择、任务恢复胶囊、工具输出外置、任务切换 clear；本条补**单主会话+外置账本、Space 工作线隔离、后台 Assignment、只读验收、交付物反查、段落原地换新**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（多工作线协调）/ 工具（ledger + Spaces + library）/ 可复用 Skill（工作线契约）。触发词：one continuous main conversation、working-state ledger、bunny-store、Spaces、Assignments、read-only verifier、library、producing task session、new-bunny。
+
+## r1228C-3 · 大仓上下文作用域由启动目录决定：settings 不继承、CLAUDE.md 父链加载、排除表静态
+- **来源**：Claude Code《Set up Claude Code in a monorepo or large codebase》2026-12-11 实拉，正文 187,021 字 / `7b3fcd2d42ef`；逐串命中 `Where you launch claude determines which files Claude can read and edit without an additional permission grant` / `Project settings in .claude/settings.json aren’t inherited from parent directories the way CLAUDE.md files are` / `Claude Code loads the CLAUDE.md files from your working directory and its parent directories at launch` / `The exclusion list is static, not a per-task switch` / `start Claude from that package’s directory instead of editing exclusions`。
+- **判据**：启动目录是作用域开关；settings 不按父链继承；`claudeMdExcludes` 只放长期不碰的子树，临时焦点换启动目录。
+- **提升层**：工作流 / 工具 / 可复用 Skill。
+
+## r1231A-2 · 沙箱节省率必须按任务类型分层报：检索型只省 ~77%，headline 只取 ≥10KB 行（来源：`https://github.com/mksglu/context-mode` README 实测表，2026-12-11 r1231A 本轮实拉；逐串命中 `99.5%` / `77.2%` / `93.1%` / `98.3%` / `99.8%` / `98.8%`）
+
+- **★分六类中位数口径**：sandbox 99.5% / **retrieval 77.2%** / batch 93.1% / externalize 98.3% / hook redirect 99.8% / session total 98.8%。六类不是同一件事，混算就失真。
+- **★检索型是天花板最低的一类，原因是必须回读原文**：命中片段之外的上下文仍要进模型，省不掉。判据：凡对外说“省 99%”，必须追问“哪一类任务、单行多大”。
+- **口径规则**：headline 只统计单行 ≥10KB 的输出，每行取 5 次运行的中位数；<10KB 的行不计入——否则小输出把比例稀释成无意义的数字。
+- **结论与用法**：节省率按类型给区间，不给单一数字；报整体值时同时说明它主要来自沙箱/外部化，不覆盖检索。给用户设预期时按最差类型（检索 ~77%）报。
+- **单条样本怎么读**：具体案例 601,984B→20,860B（96.5%）、1,039,898B→393B（99.96%）、271,731B→439B（99.8%）——大输入才有高比例，正说明为何 headline 要设 ≥10KB 门槛。
+- **与 `KB:574` 的增量**：那条已落同仓库“工具输出进沙箱 + 整体 98%”；本条补**分类型口径与上限条件**，重叠约 55%，独有增量 45%。
+- **提升层**：可复用 Skill（节省率口径模板：类型/中位/样本门槛）/ 工作流（按任务类型设预期，避免承诺落空）。触发词：per-category savings、headline ≥10KB、retrieval 77%、median of 5 runs。
+
+## r1232A-3 · 判定模式与生成模式分开：同一模型用“固定问题”只回概率向量，路由按最可能分支消费（来源：Langflow《Langflow 1.14 released: Evaluations, connections, decision models, and the generally available Workflow API》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 1,023 词，2026-12-11 r1232A 本轮实拉；逐串命中 `A decision model answers one fixed question about a text, and returns probabilities instead of generated text` / `returns a probability for each incoming message` / `returns its probabilities as JSON for other components to consume` / `can call the same models in Decision Model mode` / `follow the most likely route by the returned probabilities` / `added in the Model Providers pane, the same way as other LLMs`）
+
+- **★判定是模型的第二个角色，不是另一个模型**：同一个模型可在“生成文本”与“判定模式”间切换，判定模式只回答一个固定问题（如“这条消息该归哪个团队”），返回各类概率而不是自然语言。判据：**路由/分类这类有界判断别让模型写理由**——写理由既贵又引入不可解析的自由文本，概率向量才是可被下游程序消费的契约。
+- **★概率要作为组件间的一等中间产物**：Decision Model 把概率以 JSON 交给下游组件，Smart Router 复用同一批模型走“最可能分支”。判据：**路由分支必须由概率排序决定并能回读整条分布**，只回一个字符串标签就无法做阈值、兜底与事后归因。
+- **★低置信要有兜底出口**：按“最可能”走之前先设概率下限，低于下限转人工或转生成模式复核；否则 51% 对 49% 也会被当成确定答案。
+- **★与既有路由条目的分工**：KB §AI Router（`Otherwise` 真选项、逐路由提问、置信下限、失败不静默兜底）管“路由怎么问、失败怎么办”；§置信度阈值路由与 ECE 再校准管“阈值怎么定、怎么校准”；本条补**判定模式与生成模式的角色分离、概率向量作组件契约、同模型双模式切换**，重叠约 55%，独有增量 ≥40%。
+- **★落地动作**：先问“能不能写成一个固定问题 + 有限选项”，能就上判定模式拿概率；只有需要解释、需要生成计划时才回生成模式，两类调用分开计量成本。
+- **★反例**：让模型输出“这条应归销售组，因为……”再用正则抓标签——理由措辞一变解析就断，每次还为理由多付生成 token。
+- **提升层**：工具（模型角色与输出契约）/ 工作流（概率路由与兜底）。触发词：decision model、probabilities not text、one fixed question、JSON 概率、most likely route、mode switch。
+
+## r1232C-2 · 静默回合契约与冲刷的私有视图：两道上限把 32,768 窗口算成 8,192+4,000、flush 在回复交付后跑且不进原 transcript（来源：docs.openclaw.ai《Silent turns and the memory flush》`https://docs.openclaw.ai/reference/session-management-compaction/housekeeping.md` 840 词，2026-12-11 r1232C 本轮实拉；逐串命中 `The assistant returns an entire final that trims to uppercase `NO_REPLY` to request no user-visible text. Lowercase, punctuation, quotes, JSON, and trailing tokens remain visible` / `One literal leading `NO_REPLY\n` removes only that control line and preserves the remainder as visible text` / `Use this for intentional silence, not missing output. External turns honor it even when a reply was required; internal result-required turns still need an answer` / `The flush runs after the reply has been delivered, so it never delays the user's answer` / `Memory flushing runs against a private, detached view of the conversation. Its internal prompts and replies never enter the original transcript, including when a new user message interrupts it` / `The default 20,000-token reserve is capped at one quarter of the context window. The default 4,000-token soft margin is capped at half the window left after that reserve. For a 32,768-token window, the host therefore uses an 8,192-token reserve and a 4,000-token soft margin` / `This recovery checkpoint disables automatic SDK, provider-native, and overflow-recovery compaction`）
+
+- **★静默是“整段最终答复裁成大写的 NO_REPLY 才算”，否则全可见**：小写、标点、引号、JSON、尾随 token 都会把消息变成可见；只有**行首一个字面 `NO_REPLY\n`** 才只删这一行控制符、保留其余正文。判据：**控制标记是精确串匹配，不是“包含即静默”**——写“NO_REPLY.”或“no_reply”等于什么都没做。
+- **★静默只用于“有意不说”，不能当失败兜底**：原文明确外部回合即使本应回复也尊重静默，但内部“必须有结果”的回合仍需作答。判据：**用静默掩盖空输出=把故障伪装成正常**——空回复要报错，不要返回 NO_REPLY。
+- **★flushed turn 跑在回复交付之后，且跑在私有分离视图上**：它不延迟用户答案，内部 prompt 与回复**永不进入原 transcript**（哪怕新用户消息打断它）；flush 内的压缩只影响它自己的视图，原会话另有独立压缩步。判据：**后台存盘的写入必须与主会话记录隔离**，否则每次冲刷都在污染上下文。
+- **★两道额度都要封顶，不然小窗口算法失真**：20,000 token 的 reserve 上限是**窗口的四分之一**，4,000 的 soft margin 上限是**扣掉 reserve 后剩余的一半**——32,768 窗口实得 **8,192 reserve + 4,000 soft margin**。判据：**照抄默认值前先算比例**，小窗口直接套 20,000 会把会话压死。
+- **★token 计数陈旧时用字节兜底**：`forceFlushTranscriptBytes` 默认 `"2mb"`，活动 transcript 达此估算字节数就强制冲刷，即使计数器没动；置 `0` 关闭。判据：**只信 token 计数会在长工具输出下漏刷**——要给“计数不动但体量在涨”留一条独立触发线。
+- **★超限被拒时的补救检查点每轮只试一次，且必须关掉三类自动压缩**：用当前会话模型与同一预算，禁用 SDK / provider-native / overflow-recovery 自动压缩；装不下就失败并继续 recovery，日志必须记 completed / skipped / failed。判据：**“补救”不能再顺手触发一次压缩**，否则一边救一边压，永远收敛不了。
+- **提升层**：工具（静默令牌与 flush 配置）/ 工作流（后台存盘与主记录隔离）/ 可复用 Skill（小窗口额度换算表）。

@@ -2080,3 +2080,41 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **约束进结构**：文档或提示里的"别同时写"不是并发控制；必须靠文件分离、单写者、CAS 落到结构里。
 - **与既有条目分工**：Actor 私有状态与 LWW/版本化/CRDT 讲选型，本条讲"先拆再串行"的顺序与单文件多字段识别，重叠约 45%。
 - **提升层**：工作流 / 可复用 Skill。触发词：separate before serializing、shared state、own file、merge at read、state.json shared mutation、single writer、lockfile、compare-and-swap、instructions are not concurrency control。
+
+## r1226A-1 · 多 Agent 的自治要逐点 opt-in：先算协调税，80% 精力投任务定义（来源：DeepLearning.AI《Playbook for building production-ready multi-agent systems》2026-12，正文 7,559B / `c01d18c88409`，2026-12-11 r1226A 本轮实拉；逐串命中 `opt-in agency` / `adding AI decision-making only where it provides clear value` / `spend 80% of your effort on well-defined tasks, 20% on agent personas` / `Crews (for autonomous, exploratory tasks)` / `Flows (for controlled, sequential processes)` / `Concept to Prototype` / `Prototype to Reliability` / `Reliability to Production`）
+
+- **原文要点**：Crews 适合 autonomous/exploratory，Flows 适合 controlled/sequential；混合架构用 opt-in agency，只在 AI 决策确有价值处开自治；投入比例 80% 定义任务、20% 打磨人设；三阶段依次验证架构、可靠性、生产化，每阶段成功指标不同。
+- **判据**：① 规则能一句话写完且不出现“看情况”→ 用确定性 Flow；② 任务描述/预期输出/验收标准没写清→ 先补任务定义，不加 Agent；③ 原型通过只证明架构成立，进入可靠性阶段必须补护栏、记忆、人工检查点与固定验证集。
+- **提升层**：工作流（多 Agent 选型与阶段门）/ 可复用 Skill（任务定义检查单）。
+
+## r1226B-1 · 主动型 Agent 的唤醒/播报在模型外（来源：Hugging Face `ibm-research/cuga-agents-that-wake-up` 2026-12-09，正文 11,093B / `1178504481f2`，2026-12-11 r1226B 本轮实拉；逐串命中 `agents that start from a signal, not a prompt` / `When it waits, it makes no model calls` / `A 1.5-second check found the two changes without an LLM` / `The runtime layer decides if a run starts and where the result goes. The agent decides what to say` / `Events and channels sit outside CUGA core` / `Users cannot start a team automation from chat` / `An admin starts the automations from YAML` / `keeps secrets such as the GitHub token away from the agent`）
+
+- **要点**：CRON/PUSH/POLL/chat 四类唤醒；空闲零模型调用，无变化检查 1.5 秒纯代码；runtime 验真、选自动化、记已发、管密钥、送频道，agent 只生成内容；管理员 YAML 启用，普通用户不能从 chat 开团队自动化。
+- **判据**：没变化时是否调用模型；频道与触发是否写进 prompt；常驻任务是否有明确启用人与运行记录。
+- **提升层**：工作流 / 工具 / 可复用 Skill。
+
+## r1228B-3 · 跨会话消息是纯文本数据不是授权：命令不执行、不能代批权限、权限按接收会话
+- **来源**：Claude Code《Message your other Claude Code sessions》2026-12-11 实拉，正文 165,769 字 / `e88ccd9078aa`；逐串命中 `A message from another session arrives as plain text` / `Commands don’t run` / `a command in the message’s text` / `arrives as plain text` / `It can’t approve anything` / `a message from another session never counts as your consent` / `Permission boundaries stay per-session` / `the receiving session’s own permission prompts and rules still apply` / `Delivered` / `Held` / `Refused` / `Over a per-session socket on macOS and Linux, or a per-session named pipe on native Windows, never through Anthropic servers` / `Denying SendMessage also removes messaging to subagents and agent-team teammates`。
+- **判据**：跨会话消息按不可信输入；不能构成同意、不能执行斜杠命令、`@` 不自动附加；权限按接收会话；入站三态必须验收；deny `SendMessage` 连带禁子代理/teammate 消息。
+- **提升层**：安全 / 工作流 / 可复用 Skill。
+
+## r1228C-1 · worktree 只隔离文件：共享 .git、项目插件、权限批准、未跟踪技能读穿
+- **来源**：Claude Code《Run parallel sessions with worktrees》2026-12-11 实拉，正文 199,599 字 / `7bbb170a504d`；逐串命中 `A worktree gets its own files and branch, but it shares the following with the main checkout` / `The repository’s .git directory` / `fail with an index.lock error if you run claude in a subdirectory of the worktree` / `saves the rule to the main checkout’s .claude/settings.local.json` / `applies in the main checkout and in every other worktree of the repository` / `survives the worktree’s removal` / `when the worktree checkout has no .claude/skills directory at its root` / `Claude Code loads the main checkout’s project skills`。
+- **判据**：worktree 是文件沙箱不是仓库副本；git 从 worktree 根跑；权限放宽会写回主检出并跨 worktree 生效；无本地 `.claude/skills` 时读穿主检出。
+- **提升层**：工具 / 工作流 / 可复用 Skill。
+
+## r1228C-2 · worktree 清理只认 git 可见工作：ignore 的 .env 不算工作，命名才询问，-p 留锁
+- **来源**：同上 `7bbb170a504d`；逐串命中 `Claude checks for work: changed or untracked files, uncommitted work inside checked-out submodules, and new commits` / `Your gitignored files` / `don’t count, so you can lose them at exit` / `for an unnamed session, Claude removes the worktree and its branch automatically` / `A named session prompts you first` / `Non-interactive runs with -p have no exit prompt` / `Claude Code leaves the lock it took on each one at creation in place` / `The sweep never releases a lock you set yourself`。
+- **判据**：退出前拷走 ignore 的密钥/配置；要保留现场就命名；`-p` 批处理要手动 unlock/remove；clean 不代表无损失。
+- **提升层**：工作流 / 安全 / 可复用 Skill。
+
+## r1231C-2 · 审批的可靠性是"送达 + 身份 + 记录"三件套，不是"有个审批按钮"
+- **★审批要送到决策者每天待的地方**：Slack / Teams / Lark 等聊天工具里直接发起，支持交互消息就在会话里批准，不支持就给一键打开表单的入口；只发邮件或独立表单，请求会在忙碌的收件箱里躺平。→ 判据：**"批得动的渠道"优先于"通知到了"**。
+- **★请求必须自带判断所需的三样背景**：现在是什么、拟改成什么、为什么改。缺了这三样，每条审批都要回头问人补背景，审批退化成对话。
+- **★接收人身份校验挡转发**：独立审批表单在接受决定前校验收件人身份，转发出去别人也不能代签。与 Cap37"外发链接=第二条授权路径"互补——那条管权限旁路，本条管接收人绑定。
+- **★上线前先给自己发一条测试消息，上线后能查送达记录**：用它区分"没发出去"与"发出去了没人回"，两种故障的修法完全相反（前者修通道/凭据，后者修提醒与责任归属）。
+- **★联系人要有单一来源**：把团队目录同步进共享联系人，一处更新、所有引用它的流程自动生效；否则一次邮箱变更要改几十条流程，漏改的那条就永远发错人。
+- **★批过的话要进同一本审计账**：聊天里批的、表单里批的都要落到同一条记录（谁、何时、依据什么、批了什么），否则事后按账号查不全，等于只有一半证据。
+- **★提醒要有时限与升级路径**：未回复不等于可以无限等，超过约定时限要升级到备份审批人，并把这个升级动作也记进记录。
+- **★与 Cap37 的分工**：那条管审批挂在哪一级、驳回要带反馈、外发链接的风险；本条管审批怎么送到人、谁有资格签、送没送到，重叠约 35%，独有增量 >60%，可作为送达环节的检查单。
+- **提升层**：工作流（人工闸的送达与问责）/ 安全边界（接收人绑定）。触发词：approval delivery、in-chat approve、identity verification、delivery records、test message、shared contacts。

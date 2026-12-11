@@ -4943,3 +4943,46 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★AI agent 的故障分四层，错误不都报在错误里**：LLM（编事实、误读指令、选错工具；重试可能再给一个“看起来合理”的错答案）；工具/API（超时前已部分成功）；状态（过期记录/上下文腐烂；检查点可能把早期错误一起保存）；安全（检索内容里的恶意指令；权限与审批必须独立于基础设施健康）。→ 判据：**HTTP 200 只证明调用完成，不证明业务动作正确**；静默错误要和执行错误一起监控。
 - **★设计容错工作流先定“允许做什么、怎么验成功”**：执行有界（步骤序列/显式停止条件/工具调用、时长、花费上限）；工具契约精确（名称、目的、必填输入、期望输出、敏感参数不由模型控制、最小权限）；结果先验业务规则（合法 JSON 不等于客户 ID 存在、退款金额合规）；在恢复边界保存已验证状态、动作 ID、确认结果，不确定的结果先对账再重放；测试超时/畸形响应/部分成功，fallback 模型必须过同一验收标准，并定义人工升级点。→ 判据：**没验过恢复路径的容错只是纸面设计**。
 - **与既有重试/熔断/持久执行条目的分工**：既有条目散落讲 retry/backoff、熔断三态、checkpoint；本条把它们收成**按故障层选模式 + 静默成功验证 + fallback 同验收**的一页判据，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（容错架构选择）/ 可复用 Skill（故障分层与恢复检查单）。触发词：fault tolerance vs redundancy、bounded retry、jitter、circuit breaker open response、checkpoint next safe step、bulkhead、silent success、partial success、valid JSON not business validity、fallback same acceptance criteria。
+
+## r1229C-3 · 坏结果先查 agent 之外的三处：上游节点传了残缺输入、分支路由走错、校验器放行了本该拒的输出；盯住 agent 改提示会修错层（来源：Dify《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation` 118,960B / 14,255 字，2026-12-11 r1229C 本轮实拉；逐串命中 `At the workflow level, tracing should expose the relevant path, inputs, outputs, timing, and failure state` / `The root cause may sit outside the agent` / `an upstream node may pass incomplete data` / `a branch may route incorrectly` / `or a validator may accept an output it should reject`）
+
+- **★workflow 层 trace 必须能看到 path / inputs / outputs / timing / failure state 五样**：少了任一，就只能看见“最后那个答案不对”，看不见它从哪一步开始不对。→ 判据：**没有分步输入输出的记录，agent 就成了唯一的嫌疑人**。
+- **★三处 agent 外的故障源按顺序排查**：① 上游节点传了残缺数据（下游 Agent 拿到的是不完整输入，不是它判断错）；② 分支路由走错（该走的没走、不该走的走了）；③ 校验器放行了本该拒的输出（门太宽）。→ 判据：**同一个坏结果，先证明这三处干净，再谈改提示词**；否则改的是接收端，坏的是发射端。
+- **★“校验器放行”是一类独立 bug，不是 agent 的幻觉**：原文点名 `a validator may accept an output it should reject`。→ 判据：**发现坏输出绕过了校验，修校验规则（或收紧断言），不是加一句“请不要输出错的内容”**；靠提示词堵门，门等于没装。
+- **与 `r1214B-3` 的分工**：那条管 agent 内部五组件（knowledge/instructions/skill/tools/permissions）的归属判定；本条管**agent 之外的上下游与校验门**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（分步证据定位）/ 可复用 Skill（三处外因排查单）。触发词：root cause may sit outside the agent、upstream node、incomplete data、branch route incorrectly、validator accept output、workflow-level trace、path inputs outputs timing failure state。
+
+## r1230B-2 · 两种“假成功”：空返回让工具失败在 trace 里消失，传输层 200 不代表执行成功（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，`https://blog.n8n.io/production-ai-playbook-audit-trace-for-ai-agents/` 3,886 词，2026-12-11 r1230B 独立重拉；逐串命中 `an empty string gives the agent nothing to report` / `can still report success` / `empty HTTP 200` / `Check the execution status`）
+
+- **★空返回是“静默失败”的源头**：查不到订单的工具返回空字符串时，**执行记录与 span 仍可报成功**；agent 拿不到可陈述的事实，只能猜或沉默。原文要求让工具返回明确文本 **`"No order found"`**。判据：**空结果 / 未命中 / 无权限都要有可读文本**，不能让“没东西”长得像“成功了”。
+- **★调用方看到的状态码不是执行结果**：失败发生在最后响应节点之前时，客户端可能收到**空 HTTP 200**，也可能收到 500，取决于版本与用的是 Test URL 还是生产 URL。原文：**`Check the execution status in n8n instead of trusting the curl response.`**
+- **★排查顺序固定为三段**：① 看执行状态（成功/失败/等待）；② 看那一步的日志与返回载荷（是否空、是否缺字段）；③ 再看 trace 的时序与失败点。**先看状态码会把人带到错误的层**。
+- **与既有条分工**：r1213B-1 管“证据面分工与 item count 会骗人”，r967B-1 管“异步 API 的 200 只是准入占位”；本条补**工具空返回与最终响应前失败这两类假成功**，重叠约 40%，独有增量 >50%。
+- **提升层**：工具（返回哨兵文本）/ 工作流（排查顺序）/ 可复用 Skill（假成功清单）。触发词：No order found、empty string success、empty HTTP 200、check execution status、not the curl response。
+
+## r1231A-1 · 自愈提案的三条契约：只由生产失败触发、只交审阅不自动发、越界清单要一并给（来源：n8n《Introducing self-healing workflows》2026-12-01，`https://blog.n8n.io/introducing-self-healing-workflows/`，2026-12-11 r1231A 本轮实拉；逐串命中 `Investigate and draft a fix` / `Never publishes automatically` / `Fix ready` / `Needs attention` / `Could not fix`）
+
+- **★触发面只有生产失败**：手动测试与评估运行不触发自愈——边评估边改流程，等于把“被测对象”和“修”混成一件事，改完说不清是评估还是修复带来的变化。判据：自愈入口必须挂在“生产运行失败”事件上，不能挂在“测试没通过”上。
+- **★交付物是审查收据，不是“已修好”**：提案附受影响节点的 diff 与“已验证 / 未验证”清单，以 Inbox 审阅形式送达；**绝不自动发布**。判据：任何“已自动修复”的表述都是越权，正确说法是“已起草、待人审”。
+- **三态审阅标签固定**：`Fix ready`（有可审补丁）/ `Needs attention`（有方向但需人补信息）/ `Could not fix`（说清卡在哪）——第三种必须有，否则“做不了”只能靠沉默表达，人也不知道该不该等。
+- **越界清单是权限问题不是能力问题**：不新建或修改凭据与数据表、不跨项目修、业务规则变更 / 账号过期 / 上游服务宕机一律交人。这四类不是“修不了”，是“不该由 AI 改”。
+- **成本与版本门槛要标出来**：调查消耗该 plan 的 AI credits（自托管用自己 provider token）；该机制自 n8n 2.50.5 预览版起可用——用旧版本的人按新机制规划会踩空。
+- **与 r358C / r359A 的分工**：那两条管失败恢复技术与调试手法；本条管“AI 起草补丁时的人机审阅契约与越界清单”，重叠约 40%，独有增量 >60%。
+- **提升层**：工作流（自愈流程的人工闸）/ 可复用 Skill（审查收据模板：diff + 已验证/未验证 + 三态）。触发词：self-healing workflows、draft a fix、never publishes automatically、Fix ready、Needs attention、Could not fix。
+
+## r1231B-2 · "模型变笨"先查 harness：压缩阈值换窗口崩塌与静默环境坑
+- **★三类 harness 故障长得像能力下降**：turn_mismatch 在长任务上突降、压缩循环失控（runaway compaction）、rollout 停在异常精确的 token 整数结尾——出现任一先查工具链，别先归因模型。
+- **★压缩余量按绝对值设，换窗口就塌**：为 1M 窗口设的 65k headroom 挪到 131k 窗口把阈值压到 32k，19 次试验压缩 452 次、72% 时间在压缩、86 次里 41 次超时；清零多余余量才恢复。→ 判据：**余量按窗口比例算，换模型/换窗口后重算阈值，并实测"压缩时间占比"**。
+- **★两侧账本口径不一致会静默丢样本**：一次无工具请求被 harness 记成 agent step、采集代理标成 auxiliary，两边错位 → 训练侧拒收约 12% 长任务 rollout，直到对齐 auxiliary step 口径才恢复；跨系统对账必须显式约定"这一步算谁的一步"。
+- **★环境故障不响铃，只掉分**：验证器 60s 上限遇上中位 68s、p99 232s 的成功校验 → 负载一高超时从 0 涨到 63%；testbed 未进 PATH 批量报 "No module named pytest"；grader 抛异常不写 reward 文件，坏补丁被静默放过而不是判 0；sandbox 标签超 100 字符导致 704 次 rollout 一步没跑。
+- **★落地动作**：长任务回归前先跑 harness 健康三查；任一项不通过，结论只能标"工具链未验证"，不得写成模型性能对比。
+- **提升层**：工作流（排障假设清单先 harness 后模型）/ 可复用 Skill（harness 健康三查：阈值是否随规模重算、对账口径是否一致、失败是否都落成显式分数）。触发词：runaway compaction、turn_mismatch、compaction headroom、verifier timeout、silent grader crash。
+
+## r1232C-1 · 轨迹导出包是一份“可交付证据”，不是顺手 dump：审批门+私聊回执+只认“已结算”结果+硬上限（来源：docs.openclaw.ai《Trajectory bundles》`https://docs.openclaw.ai/tools/trajectory.md` 1,668 词，2026-12-11 r1232C 本轮实拉；逐串命中 `Trajectory bundles can contain prompts, model messages, tool schemas, tool results, runtime events, and local paths, so the chat command always runs through exec approval. Approve the export once when you intend to create the bundle; do not use allow-all` / `In group chats, OpenClaw sends the approval prompt and export result to the owner privately instead of posting trajectory details back to the shared room. The room receives only a status notice that distinguishes confirmed, pending, and suppressed private delivery` / `Absolute paths and `~` paths are rejected` / `Native tool results include `success` only for a settled outcome. A tool that is still running or has an unknown outcome omits `success`; it is not recorded as a successful completion` / `model.fallback_step`, including the source model, next model, failure reason/detail, chain position, and whether the chain advanced, succeeded, or was exhausted` / `Each session keeps a rolling 10 MiB runtime window. Global retention removes complete runs older than 14 days, then the oldest remaining runs to target a 512 MiB total` / `persisted runtime records are capped at 256 KiB each` / `workspace paths, replaced with `$WORKSPACE_DIR`` / `A process crash before a flush can lose the pending diagnostic events`）
+
+- **★导出的东西本身就带敏感面，所以导出必须过一次审批，且只能“这一次批准”**：包里含 prompt、模型消息、工具 schema、工具结果、运行时事件、本地路径——原文明确要求单次批准、不许 allow-all。判据：**“分享一段轨迹”等于“分享一次输入与输出”**，先把包里有什么列清再批。
+- **★群聊里回执走私聊，房间只收状态通知**：审批提示与导出结果私下发给 owner，群里只发一条状态提示，且要区分 `confirmed / pending / suppressed` 三种私下投递结果。判据：**协作场景的默认是“不把轨迹细节回流到共享频道”**——包括“被抑制”也要让房间知道发生了抑制，否则等于静默失败。
+- **★结果码只认“已结算”**：工具仍在运行或结果未知时**不写 success**，也不升级成“成功完成”。判据：**“没有 success 字段”≠“失败”**，读轨迹时要把这两种分开统计，否则会把手上的活当成失败的活。
+- **★降级链要记“走到第几环、是否越过、是否耗尽”**：`model.fallback_step` 记源模型、下一模型、失败原因、链中位置与推进/成功/耗尽状态。判据：**多模型降级排障不看最终谁答的，看链在哪一环断的**。
+- **★上限与保留是硬数**：单会话滚动 10 MiB 运行时窗口，全局保留“先删 14 天以上的完整运行，再删最旧的直到总量 512 MiB”，单条持久记录封顶 256 KiB，导出接受 SQLite 运行时库最多 50 MiB；工作区路径替换成 `$WORKSPACE_DIR`。判据：**“导全量”要写清截断与替换规则**——被替掉的路径与被丢的旧事件都要在报告里显式标注。
+- **与既有条目的分工**：既有条目管“脱敏保留骨架、换掉载荷”和“运行记录十段”；本条补**审批与投递面、未结算结果的语义、降级链字段、容量上限与崩溃丢事件的已知缺口**，重叠约 45%，独有增量 >50%。
+- **提升层**：工具（轨迹采集与导出接口）/ 工作流（排障取证与共享边界）/ 可复用 Skill（“先列包内容再批导出”检查单）。

@@ -1378,3 +1378,39 @@
 - **回执五绑定**：intent、policy decision、execution、hash chain、timestamp；高风险动作加多方签署（Request Action）。
 - **与既有 hash-chain 条目分工**：已有条目管哈希链、签名算法与保留；本条补签名方独立性、离线可验、双签与门禁同调用，重叠约 45%，独有增量 >55%。
 - **提升层**：治理（审计证据设计）/ 工作流（敏感动作前签名与门禁）/ 可复用 Skill（证据回执检查单）。触发词：logs vs evidence、independent signing layer、holds the keys、cannot forge or backdate、verify without API key、allowed and blocked。
+
+## r1230C-1 · 状态 ≠ 数据：记录要带四属性，数据库字段只是“被压缩过的状态痕迹”（来源：Dify《The Missing Infrastructure for Real-World State》2026-03-31 / 07-08 更新，`https://dify.ai/blog/the-missing-infrastructure-for-real-world-state` 3,424 词，2026-12-11 r1230C 实拉；逐串命中 `State ≠ Data` / `Temporality` / `Subjectivity` / `Confidence` / `Relational context` / `compressed traces of state`）
+
+- **★数据是“记录下来的值”，状态是“某实体在某时点的真实处境”**：`status: approved` 是数据；它是不是真的批了、谁判的、几时判的、还依赖谁，才是状态。判据：**只存字段值不叫掌握状态**。
+- **★状态有数据没有的四个属性**：① **时间性**（状态随时间变，现实与数字反映之间的滞后正是摩擦来源）；② **主观性**（“完成 80%”取决于谁在判断，不能压成布尔）；③ **置信度**（一手更新 ≠ 二手传闻，数据库却一视同仁）；④ **关系上下文**（一个状态缠着别的状态，要顺着关系网才读得懂）。
+- **★数据库存的是“压缩后的痕迹”，不是状态本身**：原文 `compressed traces of state`——不确定性、歧义、来源冲突被压掉之后留下的最后快照。这是有意的取舍（换来一致性与可查询），代价是**语义损失**；用到这条记录做判断时要问“被压掉了什么”。
+- **★落地写法**：任何状态记录至少并列 `as-of 时点 / 判断者 / 置信度或来源等级 / 关联依赖`；缺两项以上就标“状态未确认”，不要用字段值冒充事实。
+- **与既有条分工**：既有条目管“活文档的状态段要素更新”“跨源口径对齐”；本条补**状态与数据的本体区分与四属性字段**，重叠约 35%，独有增量 >55%。
+- **提升层**：工作流（状态记录字段）/ 可复用 Skill（状态确认检查单）。触发词：state ≠ data、temporality、subjectivity、confidence、relational context、compressed traces、as-of、有数据不等于有状态。
+
+## r1232A-2 · 知识冷藏：事实从权重搬到“可检索证据”，三可（可更新/可审计/可删除）与四条落地判据（来源：Hugging Face `SeaWolf-AI/stop-baking-facts-into-weights-coldweight-takes-a` 2026-12-05，`https://huggingface.co/blog/SeaWolf-AI/stop-baking-facts-into-weights-coldweight-takes-a` 1,497 词，2026-12-11 r1232A 本轮实拉；逐串命中 `It goes stale` / `It cannot be audited` / `It cannot be removed` / `There is no delete key` / `the model's weights stay "hot"` / `Knowledge stays "cold"` / `A fact in a store can be added, corrected, or deleted with a data edit` / `a small amount of well-targeted evidence, with room left for the model to think, beat long multi-passage context` / `Retrieve in the language of the question` / `The benchmark's answer key was never placed in the store or the prompt` / `from 20.0 to 56.0`）
+
+- **★权重记事实的三笔税，加参数都补不平**：过时（世界变了权重不变，更新只能再训练）、不可审计（说出一条事实无法追溯出处）、不可删除（错的/私密的/撤回的事实没有删除键）。判据：**任何“会被世界改掉”的知识都不该只活在权重或常驻指令里**，要落在能改、能引、能删的外置层。
+- **★知识与推理分离的度量证据**：同一 35B MoE（约 3B 激活）权重不动，仅把答案所需证据在提问时前置，MultiLoKo 精确匹配 20.0 → 56.0，贪心解码、答案键从不入库也不进 prompt。判据：**改“知识放哪”能拿到的分，比再加一轮训练便宜得多**；同时答案键必须挡在检索库之外，否则分数是泄漏出来的。
+- **★精准证据胜过大段上下文**：少量对症证据 + 留给模型思考的空间，胜过堆多段长文。判据：**检索的 KPI 是“命中且短”，不是“召回多”**；把 top-k 加大当提分手段，多半在稀释注意力。
+- **★检索要按提问的语言走**：库与问题的语言错配会在英语之外静默毁掉召回。判据：**多语场景先对齐检索语言，再谈 rerank**，否则调参调的是错误层。
+- **★落地动作**：把常驻指令里的易变事实（价格、版本号、人名、政策口径）逐条搬到可检索条目，正文只留“去哪查、查不到怎么答”；按变更频率月度复核，删掉已失效条目。
+- **★反例**：把“最新版本号”“当前价格”直接写进 SKILL 正文——世界一变就全错，且事后无法从答案追溯是哪条过期；与“时效信息放文件不放指令”同向但更硬：连文件条目也要能单独删除。
+- **提升层**：模型（知识外置而非重训）/ 工作流（检索注入与证据前置）/ 可复用 Skill（知识条目三可检查单）。触发词：memorization tax、cold knowledge、delete key、evidence not bulk、retrieve in question language、answer key never in store。
+
+## r1232B-2 · 删除边界与审计“非声称”：forget 清可归属条目并挡再摄取，但不是物理擦除；账本只存身份/顺序/动作/结果码（来源：docs.openclaw.ai《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance.md` 867 词，2026-12-11 r1232B 本轮实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `They do not establish physical or cryptographic erasure of underlying storage` / `The audit ledger stores identity, ordering, action, and outcome codes. It never stores prompts, bodies, arguments, or filenames` / `absence of a row proves nothing` / `Decision receipts use a closed vocabulary where `enforced` marks decisions from a gate that actually governed the action` / `A bare success is never upgraded into authorization proof`）
+
+- **★“删除”要按覆盖清单写，不按一个动词写**：`memory forget` 清的是可归属条目、日记原句、索引行、向量、embedding 缓存、改写备份，并用持久 `forgotten-session` 记录挡住这些会话再被摄取。判据：**验收删除要逐类清点，且明确“这不等于物理/密码学擦除”**——底层存储、导出副本、别的 agent 的库、后续对话或直接写文件都不在覆盖内。
+- **★删除承诺与合规承诺必须分开写**：原文明确既不构成“普遍不可复活”，也不构成合规保证。判据：**对外别把“已忘记”说成“已抹除”**；要给合规口径，得另做存储层与备份层的证明。
+- **★审计账本只记“决定骨架”，不记内容**：只存身份、顺序、动作、结果码，永不存 prompt、正文、参数、文件名；查询有 30 天保留截断与行数上限，物理清理分批。判据：**账本能证明“谁在何时做了什么类动作”，不能用来复盘内容**——想复盘就得另建受控留痕，别把审计账本当日志。
+- **★审计的“没记录”不能反证“没发生”**：官方自己写 `absence of a row proves nothing`；结果码是闭词表，`enforced` 只标真正生效的门，**裸成功永不升级成授权证明**。判据：报“未被拦截”之前先确认那条路径确实在账本覆盖内。
+- **与既有来源门条目的分工**：既有条目管 origin class 与进 prompt 前的结构污点门；本条补**删除覆盖清单、再摄取挡板、审计账本的内容边界与非声称**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（删除/审计接口边界）/ 工作流（合规举证顺序）/ 可复用 Skill（删除覆盖清单模板）。触发词：forget purge scope、forgotten-session、physical erasure、audit ledger no prompts、absence of a row、enforced closed vocabulary、bare success not authorization。
+
+## r1233B-3 · 记忆删除要分清三类血缘记录：预览是现算不是计划、无二次确认、失败可能留半清理且不许手删证据（来源：OpenClaw `concepts/memory-provenance` 18,970 字，2026-12-11 r1233B 实拉；逐串命中 `Chunk provenance` / `Entry origins` / `Curated-write records` / `A preview is computed from current state, not saved as a deletion plan` / `There is no additional confirmation prompt` / `A failure can leave partial cleanup` / `do not delete that evidence manually` / `Pause direct agent edits and external writers` / `they do not share the memory plugin's mutation lock` / `reconciliation transfers the parents' origins to the surviving entry` / `the model does not own the origin rows`）
+
+- **本节不重述记录分类本身**：三类溯源记录（chunk provenance / entry origins / curated-write）与“合并时 origin 随幸存条目转移”已在 r737B 落地，属纯重复；本节只收该页新增的**清理操作纪律**。
+- **★预览是现算，不是删除计划**：dry-run 结果按当前状态即时计算、不落盘保存；清理期间暂停 agent 直写与外部写入者（它们不共享 mutation lock），跑完再预览一次查残留。
+- **★没有二次确认**：dry-run 去掉即立即删，既无 `--apply` 也无确认提示——所以“先 dry-run”必须是默认动作，不是可选项。
+- **★失败可能留下半清理**：存储/文件系统报错修好后用原命令重跑，再 dry-run 复验；语料与 origin 证据要留到依赖工件清完，**不许为消错手动删证据**。
+- **与既有条目分工**：r737B 管记录分类与 origin 转移；r1232B-2 管删除覆盖清单与审计非声称；本节管**dry-run 现算、无二次确认、半清理与写入暂停**，重叠约 45%，独有增量 >55%。→ **提升层**：工具（三类记录）/ 工作流（dry-run→暂停写入→重跑→复验）。触发词：chunk provenance、entry origins、curated-write、dry-run not a plan、no confirmation、partial cleanup、mutation lock、origin transfer。

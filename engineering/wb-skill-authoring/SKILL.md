@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.481.0
+version: 1.482.0
 module: KI
 modules: KI
 ---
@@ -213,3 +213,45 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★同步来的技能在消费端只读，版本历史可 diff**：不能就地编辑；要改就 Open in GitHub。接受更新前看 changed files，接受后进 version history。`Stop syncing` 是单向门，断开后不能恢复。→ 判据：**消费端可写会让“源”失去权威**；停止同步要当不可逆操作确认。
 - **★来源边界要写清，脚本能力要单独声明**：支持整个 repo、文件夹或单个 `SKILL.md`，但必须指向 github.com 上的 branch；tag、commit、GitHub Enterprise Server 不支持。同步会保留全部文件，但运行时当前不执行技能里的脚本。→ 判据：**“文件同步成功”不等于“脚本能跑”**；不要把不可执行脚本当成已生效能力。
 - **与既有版本 pin / 供应链条目的分工**：既有条目管“钉版本、审来源、装前验货”；本条管**源到运行时的持续同步、待接受闸门、发布版本钉住、只读消费端**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（技能源同步与发布治理）/ 工具（source、scope、update gate）/ 可复用 Skill（技能同步验收单）。触发词：Skill Sync、source of truth、hourly check、update available、accept update、published version pin、Passed/Warning/Blocked、read-only synced skill、Stop syncing、scope inheritance。
+
+## r1226A-4 · 修一次失败先选“修在哪一层”：源数据记录→技能步骤→工具/API→提示词，别用加一句 prompt 掩盖结构缺陷（来源：Dify《Introducing New Agent》2026-12，正文 15,008B / `01410ca188ca`，2026-12-11 r1226A 本轮实拉；逐串命中 `The useful question is not simply: "How do we fix this answer?" It is: "Where should the fix live?"` / `we separated each product's information into its own record and updated the Skill to retrieve products separately, verify the available evidence, and avoid inferring information that wasn't there` / `Instead of patching one answer, we improved the way the Agent handles the task` / `That improvement carries into every run that follows` / `Each part can be maintained on its own. You can replace a tool or refine a skill without rewriting the entire prompt` / `If the same CLI setup starts showing up again and again, turn it into a Skill`）
+
+- **★先问“这个修复该住在哪”，而不是“怎么把这次答案改对”**：两个产品营养值混在一起，不是再加一句“注意别混”，而是把每个产品拆成独立记录，再改 Skill 的分产品检索、证据核验与禁止推断。→ 判据：**能改数据结构就不要改话术**；结构错用提示词补，下一次换问法还会错。
+- **★四层归位顺序**：源数据/记录边界错→拆记录、加来源字段；检索或推理步骤错→改 Skill；一次性 CLI 反复出现→升为 Skill；稳定跨 Agent 能力→升为工具/API/MCP/Workflow Tool；只有语气、版式、偏好类要求才留在 prompt。→ 判据：**prompt 只装“偏好与边界”，不装业务规则、工具用法和长流程**。
+- **★验收“修法”而不是“修答案”**：问这次改动是否对后续同类任务持续生效、是否能覆盖同族边界问法（过敏原、库存、退款、隐私）；只过当前样例不算。→ 判据：**修复要能带着走**；只让当前回答变好，是补丁不是能力。
+- **与既有条目的分工**：r1216C 管真实任务→Build draft→Skill 固化与密钥；本条补**失败归位的四层判定顺序、记录拆分优先于提示词、按同族问法验收“修法”**，重叠约 35%，独有增量 >60%。→ **提升层**：可复用 Skill（失败归位检查单）/ 工作流（修一次、验一类）。触发词：Where should the fix live、separate records、retrieve separately、verify evidence、avoid inferring、Instead of patching one answer、carries into every run、prompt only preferences、repeated CLI to Skill。
+
+> 学习轮/来源条目共 415 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1225B-3 · 一个 API 面要同时供“人读、Agent 读、MCP 调”三份产物：改接口必须三处同波更新（来源：GitHub `langbot-app/LangBot`·`README.md` 2026-12-10 本轮实拉；逐串命中 `The skills/ directory is the single source of truth for working with LangBot` / `AGENTS.md — Every repo ships an AGENTS.md (symlinked to CLAUDE.md)` / `the rule that API changes must keep the MCP server and skills in sync` / `llms.txt — Machine-readable project context for LLMs is published on the website` / `MCP Server — ... mirroring the HTTP API`）
+
+- **★仓库里的 `skills/` 就是唯一事实源，不是“又一份文档”**：插件开发、核心开发、端到端测试、部署、MCP 运维都从这一目录取方法；外部文档与教程只能是它的投影。→ 判据：**同一个操作出现第二种写法时，先改 `skills/`，再让其他面跟着变**；否则三份说明书会各说各话。
+- **★`AGENTS.md` 与 `CLAUDE.md` 用符号链接指向同一份，避免两套指令漂移**：原文 `symlinked to CLAUDE.md`；内容写架构、约定，以及“API 变更必须让 MCP server 与 skills 同步”的硬规则。→ 判据：**同一语义不要复制两份**；复制出来的第二份迟早只改一半。
+- **★API 面有三条发布通道，必须同波版本化**：HTTP API、镜像它的 MCP server、`skills/` 里的调用说明；再加网站上的 `llms.txt` 作为机器可读上下文。改一个端点/参数，三处都要在同一提交里更新并跑一遍端到端。→ 判据：**“HTTP 能通”只证明一条通道没坏**；MCP 工具描述与技能步骤仍可能指向旧参数，Agent 会照旧说明做错。
+- **与既有“单一事实源/环境是事实源”分工**：已有条目管文档去重与环境缓存；本条补**面向 Agent 的三通道同步契约（HTTP ↔ MCP ↔ skills ↔ llms.txt）与 symlink 防漂移**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（接口变更三处同波）/ 可复用 Skill（三通道发布检查单）/ 工具（MCP 镜像与 symlink）。触发词：single source of truth、skills/ directory、AGENTS.md symlinked to CLAUDE.md、API changes keep MCP server and skills in sync、llms.txt、mirroring the HTTP API、three surfaces。
+
+## r1230A-1 · 发布包只装技能本体：包内容卫生是供应链控制，不是审美（来源：Dify《Trust Is a Feature: How Dify Is Governing a Growing Plugin Ecosystem》2026-09-09，`https://dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem` 3,218 词，2026-12-11 r1230A 实拉；逐串命中 `.difypkg` / `.env` / `.git metadata` / `__pycache__` / `virtual environments` / `package hygiene is therefore a supply-chain control`）
+
+- **★包里常见的不该有的东西**：实测 `.difypkg` 归档里出现过 `.env` 文件、可能暴露凭据的 `.git` 元数据、整份 virtualenv、`.DS_Store`、`__pycache__`、日志与平台专用二进制。原文判定：**“A plugin package should contain a plugin, not the author’s entire laptop autobiography.”**
+- **★为什么算供应链风险而不是整洁问题**：安装时包内文件被解到插件运行时，**执行期对插件进程可见**；密钥、可执行行为、攻击面都随包进去。判据：**打包前问“这文件在本机算垃圾，进包算不算泄露”**——`.env` / `.git` / `venv` / `__pycache__` / `*.log` 一律不入包。
+- **★品牌与下载量不能替代版本级核验**：GlassWorm 经 OpenVSX 与 VS Code Marketplace 污染多个扩展，累计影响 35,800 次安装；伪 Prettier Plus 四小时内下架、仅 6 次下载 3 次安装——**小爆炸半径是响应及时的结果，不是“控制没必要”的证据**；npm 账号被钓鱼后连发 3 个恶意版本才出干净版。判据：**按版本验，不按作者名气验**。
+- **★校验要左移，且贡献模板就是元数据表**：作者在开 PR 前本地跑 Marketplace Toolkit；提交模板记录 **作者 / 插件 / 版本 / 源仓 / 联系方式 / 一个风险级 / 隐私与安全声明**；本地校验覆盖安全解包、包内容、密钥模式、二进制、manifest（含源、联系、隐私字段）、README 质量、依赖 OSV 漏洞、Python 编译与安全模式。
+- **与既有条目分工**：已有条目管组合风险与静态危险模式（`curl | bash` 等）、`requires.env` 依赖声明；本条补**“包内残留物”这一类发布前卫生**，重叠约 30%，独有增量 >60%。
+- **提升层**：工具（打包前卫生扫描）/ 工作流（发布左移 + 贡献元数据）/ 可复用 Skill（发布包卫生清单）。触发词：package hygiene、.difypkg、.env in package、.git metadata、supply-chain control、OSV、risk level、laptop autobiography。
+
+## r1233A-1 · 技能同步要留“待审更新”而不是直连生效：源在 GitHub、发布版本冻结、导入三级分类、同步态只读（来源：n8n《Skill Sync in n8n》2026-12-07，8,131 字，2026-12-11 r1233A 实拉；逐串命中 `checks the source for changes every hour` / `the change waits as an update for you to review` / `your agents keep using the current version until someone accepts it` / `Published agents keep the version they were published with until you publish them again` / `sorted into Passed, Warning or Blocked` / `Blocked means blocked, and nobody can override it` / `A synced skill shows a ‘Synced from’ banner, and you can't edit its content` / `you cannot undo that one`）
+
+- **★同步的方向是“拉变更、不落地”**：源仓库是唯一事实源，平台每小时轮询；发现变更不立即生效，而是生成一条待审更新并列出被改文件，接受后才成为新版本。→ 判据：**自动化最多把变更送到待审队列，不能绕过人直接改线上指令**；直连生效等于删掉了评审环节。
+- **★发布即冻结版本**：已发布 agent 一直用发布时的技能版本，直到重新发布；技能更新不会静默改变线上行为。→ 判据：**技能版本要跟 agent 发布版本绑定**；遇到“昨天还好今天变了”，先查有没有人重新发布。
+- **导入三级分类**：Passed / Warning（新域名、隐藏 Unicode 等要人读一遍）/ Blocked（不可覆盖，任何角色都不能放行）。→ 判据：**Warning 是必须有人签字的清单，Blocked 是没有 override 按钮**；两者都做成“可跳过的提示”等于没有分级。
+- **同步态只读**：带 Synced from 横幅的技能不能就地编辑，要改回源仓库再接受更新；“停止同步”不可撤销。→ 判据：**一份内容只能有一个写入口**，双向可写必然分叉。
+- **作用域随源继承**：一个源一个 scope（Global/Team/Personal），源内技能不单独设权限；私有仓库用只读凭据（fine-grained token 或 GitHub App）。
+- **与 r1225B-3（三通道单一事实源）分工**：那条管接口变更三处同波；本条管**变更怎么从源进到运行时**（待审队列、版本冻结、分级放行、同步只读），重叠约 30%，独有增量 >70%。→ **提升层**：工作流（拉取→待审→接受→发布）/ 可复用 Skill（技能同步治理检查单）/ 工具（定时轮询与只读凭据）。触发词：Skill Sync、source、pending update、accept、published version、Passed Warning Blocked、Synced from、stop syncing、scope inheritance。
+
+## r1233B-2 · 让命令绕过模型：`command-dispatch: tool` 直连工具、`{baseDir}` 免硬编码路径、技能改动后旧会话拿不到新清单（来源：OpenClaw `tools/creating-skills` 7,809 字，2026-12-11 r1233B 实拉；逐串命中 `Set to tool to route the slash command directly to a tool, bypassing the model` / `command-tool` / `command-arg-mode` / `forwards the raw args string to the tool` / `resolves {baseDir} against the skill's own directory` / `start a new one so the agent receives the refreshed list` / `Keep the directory name and frontmatter name aligned` / `under 160 characters` / `disable-model-invocation`）
+
+- **★确定性别交给模型**：`command-dispatch: tool` + `command-tool` + `command-arg-mode: raw` 让 `/命令 参数` 把原文参数直接交给工具，模型不参与——省 token、零歧义、结果可复现。→ 判据：**参数已知、动作固定的操作用直连**，只有需要判断时才留给模型。
+- **★技能内部路径用 `{baseDir}`**：脚本与参考文件脚本与参考文件一律写成「占位符 + 相对路径」形式，随包迁移不改路径；硬编码绝对路径换机器即断。
+- **★技能清单是会话启动时的快照**：watcher 能感知 SKILL.md 变更，旧会话仍用旧清单，要开新会话（或重启）才刷新。→ 判据：**改完技能先开新会话验证**，别在旧会话里断言“没生效”。
+- **可选择性不暴露给模型**：`disable-model-invocation` 让技能不进系统提示、只能显式 `/skill` 调；`user-invocable` 控制是否作为斜杠命令出现；description 一行且 ≤160 字符；目录名与 frontmatter `name` 对齐，子目录只做分组、不改技能名。
+- **与 r1233A-1 分工**：那条管同步与版本冻结；本条管**调用面与路径可移植性**，重叠约 25%，独有增量 >75%。→ **提升层**：工具（命令直连、路径占位符）/ 工作流（改后新会话验证）。触发词：command-dispatch tool、command-tool、arg-mode raw、baseDir、disable-model-invocation、user-invocable、160 chars、skill list snapshot。

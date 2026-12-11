@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.5.0
+version: 1.8.0
 module: KI
 modules: KI
 ---
@@ -161,3 +161,43 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - 反例：把不同库的 score 直接混排 → 某库因为度量尺度天然偏高而永远霸榜。
 
 来源：Chroma《Manage Collections》（embedding function 绑定、`get_or_create_collection`、命名规则、collection metadata）；Qdrant《Configure Multitenancy》（单 collection + payload 分区、`m=0`/`payload_m` 权衡、全局查询变慢）；Qdrant《Filtering》（`must`/`must_not`、AND 组合、可递归嵌套）；Qdrant《Collections》（`size`/`distance` 为建集合参数）；LlamaIndex《Metadata Extraction》（Title/Summary/Keyword/Entity 抽取器与块级消歧）。
+
+## r1226B-3 · 检索先保候选池召回：候选 top30 漏 19–33% 时重排救不回；按块类型等额配额 + 交换框定，答案常在短回复里（来源：Hugging Face `recall-eval` 2026-12-09，正文 10,740B / `113472d085ad`，2026-12-11 r1226B 本轮实拉；逐串命中 `BM25's top 30 misses the answer for 19% to 33% of the questions, so the reranker never sees it` / `Swapping in other cross-encoders with ... improves the ranking, but cannot recover those` / `Attaching the prompt that opened the exchange, the assistant's closing message, and the next prompt raises found@8 sharply` / `while keeping the median reply size in check` / `When every block competes in a single pool, tool_result chunks crowd out dialogue before the reranker runs` / `Running the hybrid search once per block type (text, thinking, tool_use and tool_result) and giving each an equal share of the pool` / `chunks each block and fuses semantic search ... with BM25 to fill its 30-candidate pool`）
+
+- **★候选召回是上限，重排只能在上限内排序**：BM25 top30 在 coding-agent 记录上漏 19%–33%，换更好的 cross-encoder 也救不回未进池的答案。→ 判据：**先单独测 top30 召回，再谈 reranker 分数**；候选里没有，重排再好也是零。
+- **★答案常不在讨论段，而在“交换”的收尾短句**：检索可能命中铺垫讨论，真正答案在用户一句“就第二个”或结束总结里；索引时把开启该交换的 prompt、assistant 收尾、下一条 prompt 一起挂上。→ 判据：**按“交换”而不是单条消息切块**；只索引单条消息会漏掉指代答案。
+- **★按块类型分池、等额配额**：text/thinking/tool_use/tool_result 各跑一次检索、各占候选池一份；否则 tool_result 会挤掉对话，重排前答案就没位。→ 判据：**先看池里各类块占比**；工具输出多时，等额配额比统一池更稳。
+- **★混合检索在块级做**：块级语义 + BM25 融合填 30 候选，比整条消息 BM25 更能接住“换了词的同概念”。→ 判据：**先混合填池，再 cross-encoder 重排**；顺序反了会把关键词通道浪费。
+- **与既有混合检索/RRF 条目的分工**：已有条目管向量+关键词双路、RRF、重排；本条补**候选召回上限、交换框定、块类型等额配额、工具输出挤占**，重叠约 45%，独有增量 >55%。→ **提升层**：工具（分池检索与配额）/ 工作流（先召回后重排）/ 可复用 Skill（检索瓶颈诊断单）。触发词：top30 recall、reranker never sees、exchange framing、closing message、equal share per block type、tool_result crowd out、chunk-level hybrid。
+
+
+## r1227A-1 · 检索任务指令取代 adapter：查询按任务加 instruction、文档只嵌一次且不加提示；文献推荐复用同一份存储向量（来源：Hugging Face `allenai/specter3` 2026-12-08，正文 15,353 字 / `eddc4a60f712`，2026-12-11 r1227A 本轮实拉；逐串命中 `SPECTER2 uses adapters to switch between tasks, while SPECTER3 follows task instructions` / `embeds each query with a task-specific instruction and compares it with papers that were embedded once without prompts` / `in paper recommendation, the query is itself a paper, so SPECTER3 can use a single stored embedding for both the query paper and search candidates` / `whole papers of up to 32,000 tokens` / `compression-aware objective`）
+
+- **★用“任务指令”替代多套 adapter，索引只留一份无提示文档向量**：文献检索时 query 前加任务指令，候选文档**只嵌一次且不加 prompt**；论文推荐时 query 本身就是论文，直接复用同一份存储向量，不再为“推荐”另建一套索引。→ 判据：**把任务差异放在查询侧，不要放在文档侧**；文档侧一变就得全库重嵌，查询侧一变只影响本次请求。
+- **★非对称编码要按“入口是否同构”选型，不要机械套双塔对称**：问题是自然语言、文档是全文，属非同构入口 → 查询带指令、文档裸嵌；query 也是论文时两者同构 → 共用一份向量。→ 判据：先问“query 和 doc 是不是同一种东西”，同构才共用编码路径。
+- **★文档上下文上限从 512 提到 32,000 token 是索引策略变化，不只是模型参数**：旧模型只读论文前 512 token，新模型可读整篇；长文档不再必须切成多块再丢上下文。→ 判据：**先确认编码器真实窗口，再决定切块粒度**；窗口只有 512 时谈“整篇语义”是假的。
+- **★压缩要写进训练目标，不要上线前再硬压**：原文 `compression-aware objective`，索引规模越大越要在训练时就考虑压缩后的可用性。→ 判据：**存储预算是选型参数，不是部署补丁**；训练时未见过量化/降维的向量，上线再压通常掉点更多。
+- **与既有 `r1226B-3` 的分工**：那条管候选池召回上限与块类型配额；本条管**查询/文档两侧怎么编码、索引只存哪一份向量、窗口与压缩目标怎么定**。重叠约 20%，独有增量 >75%。→ **提升层**：工具（嵌入与索引选型）/ 工作流（查询侧任务路由）。触发词：task-specific instruction、adapters、document embedded once、asymmetric embedding、single stored embedding、32,000 tokens、compression-aware。
+
+## r1227A-2 · 相关性信号不完整时，缺失引用/点击不等于不相关：BM25 跨 query 补难负例，再用 LLM 标签训练的 cross-encoder 过滤假负例（来源：同上 `eddc4a60f712`；逐串命中 `These relevance signals are incomplete` / `a paper that wasn’t cited, clicked, or quoted may still contain useful evidence` / `Treating it as irrelevant during training can teach a model to rank useful results lower` / `we used BM25 ... to add candidate documents from other queries in the same task to the pool of potential negatives` / `a cross-encoder ... trained on LLM labels to filter out candidates that may actually be relevant` / `We’re also releasing the ModernBERT filter`）
+
+- **★“没被引用/点击/引用段落命中”只是没有正信号，不是负标签**：原文明确这些相关性信号不完整，未被引/点/引用的论文仍可能含有用证据；把它当负例训练，会教模型把有用结果排低。→ 判据：**训练负例只能是“已判定不相关”，不能是“没观察到相关”**。
+- **★难负例从同任务的其他 query 借，不要只从当前 query 的候选里挖**：用 BM25 把**同任务其他 query**的候选文档加入负例池，制造“看起来相关但未被标为正”的难例。→ 判据：**难负例要跨 query 采样**；只挖当前 query 周边，负例太容易，模型学不到边界。
+- **★假负例要用“读 query+doc 的 cross-encoder”二次过滤，标签来自 LLM**：先用 BM25 扩池，再用在 LLM 标签上训练的 cross-encoder 剔除“可能其实相关”的候选，剩下才作负例；并发布 ModernBERT filter 供复用。→ 判据：**扩池负责难度，cross-encoder 负责纯度**；两步顺序反了会把真相关当难负例。
+- **★评测集也要做同样的假负例过滤，否则是在惩罚“找到了池外正确答案”的系统**：原文对 evaluation sets 也用 LLM 过滤假负例。→ 判据：**训练与评测用同一套相关性口径**；只清训练不清评测，等于用脏标尺奖励保守模型。
+- **与既有 `r736A-1` 的分工**：那条管判定池偏差与 Hole@10（未判定≠不相关，评测池有建池器偏见）；本条管**训练侧怎么造负例、怎么过滤假负例、评测侧同口径清洗**。重叠约 35%，独有增量 >60%。→ **提升层**：工作流（检索数据治理）/ 可复用 Skill（负例构造检查单）。触发词：relevance signals incomplete、not cited not irrelevant、BM25 cross-query negatives、cross-encoder trained on LLM labels、ModernBERT filter、filter false negatives in eval。
+
+## r1227A-3 · 索引压缩按“存储预算 vs 检索质量”双目标选：Matryoshka 多维度 + 二值量化每维 32× 更少 bit，都是训练时评估过的选项（来源：同上 `eddc4a60f712`；逐串命中 `compression techniques like Matryoshka learning, which produces useful embeddings at multiple dimensions` / `binary quantization that uses 32x fewer bits per dimension` / `options for reducing the storage requirements of large search indexes while balancing retrieval quality`）
+
+- **★Matryoshka 让同一份向量在多个维度都可用，按预算截断而不是重训多个模型**：原文 `produces useful embeddings at multiple dimensions`。→ 判据：**小库用全维、大库按预算截维**；截维前先在本地评测集上测 recall，不要按论文默认截。
+- **★二值量化是“每维 32× 更少 bit”的存储杠杆，但要和质量一起报**：原文 `32x fewer bits per dimension`，并明确是“降低存储同时平衡检索质量”的选项，不是无损。→ 判据：**报告必须同时给存储降幅与 recall 变化**；只报“省了 32 倍”不报掉点，是选择性汇报。
+- **★压缩方案要和索引规模一起选，不要先建全量高维库再想办法**：原文把压缩写进 `compression-aware objective`，服务 Semantic Scholar 级索引。→ 判据：**先估文档数×维度×字节，再选压缩档**；库小到放得下时，量化只会白掉质量。
+- **与 `r1116C` 的分工**：那条管多 agent 共享检索层的一库一编码器与隔离；本条管**同一编码器输出的向量怎么按存储预算降维/量化**。重叠约 15%，独有增量 >80%。→ **提升层**：工具（索引存储与量化）/ 可复用 Skill（压缩档位选择单）。触发词：Matryoshka、binary quantization、32x fewer bits、multiple dimensions、storage budget vs retrieval quality、compression-aware index。
+
+## r1228A-3 · 归因检索增益要做同权重对照：closed-book 与“只补证据”两条件、答案键不入库不入 prompt、加桥接题排除抄答案（来源：Hugging Face `SeaWolf-AI/stop-baking-facts-into-weights-coldweight-takes-a` 2026-12-05，https://huggingface.co/blog/SeaWolf-AI/stop-baking-facts-into-weights-coldweight-takes-a ，正文 9,184B / `83b0cf310284`，2026-12-11 r1228A 本轮实拉；逐串命中 `changed nothing in its weights` / `The only change was where the knowledge lives: outside the model, supplied at the moment of the question` / `The benchmark's answer key was never placed in the store or the prompt; the store was built from independent, publicly available reference text` / `Bridge questions cannot be answered by copying. The answer is in neither sentence alone` / `the model has to connect them` / `a small amount of well-targeted evidence, with room left for the model to think, beat long multi-passage context`）
+
+- **★证明“是检索带来的增益”，要固定模型权重、只改证据供给**：同一批题、同一模型、greedy 解码，跑 closed-book（只给问题）与 evidence-supplied（问题+检索证据）两条件；权重不动，唯一变量是证据。原文在 MultiLoKo 韩语集上由 20.0 升到 56.0。→ 判据：**要归因检索，就不能同时换模型、换 prompt、换解码**；多变量一起动，涨点无法归给检索。
+- **★答案键不能进库也不能进 prompt，证据库要用独立公开文本搭**：原文明确 benchmark answer key 从未放入 store 或 prompt，store 由独立公开参考文本构建。→ 判据：**检索评测先查“答案是否泄漏到可检索面”**；把标准答案混进知识库，测到的是查表能力，不是检索+推理。
+- **★加桥接题排除“模型只是抄证据”**：HotpotQA 里桥接题答案不在任何单句里，必须连接两条事实；原文 All 33.3→74.7、Bridge 27.0→73.0、Comparison 60.7→82.1。→ 判据：**只测单跳题，无法区分“会找”与“会抄”**；至少放一组需要跨两条证据连接的题，增益仍成立才算检索真的帮上推理。
+- **★证据要“少而准”，不是越多越好**：原文说少量精准证据、给模型留推理空间，胜过长的多段上下文。→ 判据：**按“能否支撑这一步推理”选证据，不按召回条数堆上下文**；检索评测应同时记录送入的 token 量与增益，避免用上下文膨胀换分数。
+- **与 `r1226B-3` / `r1227A-1` 的分工**：那两条管候选池召回上限与查询侧编码；本条管**怎么用对照实验证明检索贡献、怎么防答案泄漏、怎么用桥接题排除抄答案**。重叠约 20%，独有增量 >75%。→ **提升层**：工作流（检索增益归因实验）/ 可复用 Skill（检索收益验收单）。触发词：closed-book baseline、evidence-supplied、weights unchanged、answer key never in store、independent reference text、bridge questions、cannot be answered by copying、small precise evidence。

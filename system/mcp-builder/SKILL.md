@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.72.0
+version: 1.77.0
 module: OI
 modules: OI
 ---
@@ -270,3 +270,46 @@ Load these resources as needed during development:
 - **响应类型按状态/内容分支**：截图与分享卡返回图片字节，`204` 无 body；包装层不能无条件 `json.loads`，要先看 status 与 content-type，再决定走 JSON、二进制还是空返回。
 - **解析前先落盘**：把 body 写到文件（`curl -o run.json`）再解析；用 `echo` 管道传 JSON 会被 shell 破坏——zsh 会把字符串值里的转义 `\n` 展开成真换行，JSON 直接失效。→ 判据：**工具代码里 JSON 一律走 argv/stdin 或临时文件，绝不做 shell 字符串插值**。
 - **提升层**：工具（MCP 输出契约）/ 工作流（spec → 工具生成 → 契约测试）/ 可复用 Skill（API 包装检查单）。触发词：OpenAPI spec、success envelope、data wrapper、sibling pagination、top-level code/status/message、opaque 11-character token、no type prefix、track by response field、204 no body、image bytes、curl -o run.json、echo corrupts JSON。
+
+## r1230B-3 · 同一端点三种执行模式各有合法参数面：越界要硬拒 422，后台作业必须配停止与事件端点（来源：Langflow《Langflow 1.14 released》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 992 词，2026-12-11 r1230B 实拉；逐串命中 `sync, stream, or background mode` / `returns 422` / `must name a registered adapter` / `globals field` / `API contract is now frozen`）
+
+- **★参数合法面按模式变化**：`POST /api/v2/workflows` 支持 **sync / stream / background**；**`globals` 只在 sync 合法**，stream 或 background 请求带 `globals` 直接 **422**；`stream_protocol` 必须命名**已注册的 adapter**，未知值同样 422。判据：**参数表按模式分列，不写“全局可用参数”**。
+- **★越界要硬拒，不要静默忽略**：未知 adapter、模式不支持该字段都返回 422；静默丢弃会让调用方以为参数生效，实际跑的是默认行为。
+- **★后台模式必须给三个端点**：提交返回 `job_id`；用 `GET ?job_id` 读结果、`POST /stop` 停止、`GET /{job_id}/events` 读事件。缺停止与事件端点，调用方只剩轮询终态一条路。判据：**异步接口的“可停、可查、可订阅”三件要同时存在**。
+- **★转 GA 时把契约冻结写进文档**：原文 `The API contract is now frozen.`——冻结的是**形状**（模式、字段、错误码），后续只能加不能改语义；同时要注意破坏性变更（如不再接受 `X-LANGFLOW-*-*` 头）必须显式迁移到 body 字段。
+- **与既有“配置校验全匹配否则不启动”分工**：那条管**启动期配置**的严格校验；本条管**运行期请求参数**按模式分面与 422 硬拒，重叠约 30%，独有增量 >60%。
+- **提升层**：工具（请求契约分模式）/ 可复用 Skill（异步接口三端点清单）。触发词：sync stream background、globals only in sync、422 on unknown adapter、job_id、stop endpoint、events endpoint、contract frozen。
+
+## r1231A-3 · 连接器授权的三道边界：单开关跨域是反例、写权限按创建者收窄、体积上限决定走链接（来源：Activepieces《How to Use Claude Connectors: A 2026 Guide》2026-12-11，`https://www.activepieces.com/blog/how-to-use-claude-connectors-a-2026-guide`，2026-12-11 r1231A 本轮实拉；逐串命中 `can't change files it didn't create` / `require your approval by default` / `12MB`）
+
+- **★单开关跨域授权就是最小权限缺口**：Drive 与 Gmail 由同一个 Enable 按钮一次授权，等于“同意读文件”同时“同意读邮件”。判据：自己配连接器按数据域拆授，别用一个开关换省事。
+- **★写权限按对象归属收窄，不按“能否写”一刀切**：允许创建新文件、经批准发送或修改**自己创建的**文件，但不能改不是它创建的文件——把“写权限”变成“对自己产物的权限”，爆炸半径天然受限。
+- **默认逐次批准 + 组织级可禁用**：连接器动作默认要人工确认；管理端能按组织禁用某个连接器，并审计“谁把账号连了上来”。
+- **体积上限决定路径而不是报错**：Gmail 附件 12MB 上限，超限时正文可读、附件解析失败——先给“改用云链接”的替代路径，别让失败暴露成“AI 读不懂”。
+- **提升层**：工具（连接器授权拆分）/ 可复用 Skill（权限三分法：数据域 / 对象归属 / 体积上限）。触发词：single toggle cross-domain、files it didn't create、approval by default、12MB attachment cap。
+
+## r1231B-3 · 工具契约里的隐藏默认：三可原则与内容分隔符
+- **★内容以连字符开头会被当成参数解析**：prompt 以 "- " 开头时命令行 harness 视作未知 flag，1 秒内崩掉，该类任务 100% 失败；调用方必须在内容前加 `--`，工具方要在文档里写明这条分隔约定。
+- **★隐藏的 per-call 上限比没有上限更危险**：目录外的模型继承了未声明的 16,384 token/次上限，89 次 rollout 中 17 次在推理中途被截断，且 17 次全失败；直到把 maxTokens 显式写进 models.json 才消失。→ 判据：**任何默认值都要满足"三可"——可发现（文档/配置能查到）、可覆盖（显式写入即生效）、可回读（运行后能确认实际生效值）**。
+- **★默认值必须跟规模联动，不能硬编码**：同一个默认在 1M 窗口成立、在 131k 窗口把压缩阈值压到 32k（见 r1231B-2）；跨规模复用同一绝对默认值，等于给不同规模埋同一颗雷。
+- **★与既有 MCP 类型化接口条目的分工**：已有条目管"参数 schema 校验 + 最小权限"；本条补**隐藏默认值的暴露义务、内容/参数分隔、默认随规模联动**，重叠约 35%，独有增量 >60%。
+- **★落地动作**：接任何新 CLI/工具先做"最小契约探针"——用一段以 `-` 开头的内容跑一次看是否被当 flag；再用一段超长输入跑一次看默认上限是否静默截断。
+- **★与 r1213A-1 分工**：那条管工具输出入口的字节闸（拒整文件、截断替换）；本条管工具输入侧的默认值与分隔符，一出一入不重复，独有增量 >80%，可照单逐项检查。
+- **提升层**：工具（工具契约设计）/ 可复用 Skill（默认值三可检查单 + CLI 内容分隔约定）。触发词：hidden default、maxTokens、unknown CLI flag、`--` separator、discoverable/overridable/readback。
+
+## r1232A-1 · 身份类 MCP 的工具面要按“能力组”拆读写账：33 端点 12 读 21 写、九组各配一条最小 scope、日志组只读（来源：Activepieces《Okta MCP Server: Setup Guide for Group Management》2026-12-10，`https://www.activepieces.com/blog/okta-mcp-server-setup-guide-for-group-management` 2,896 词，2026-12-11 r1232A 本轮实拉；逐串命中 `33 distinct functional endpoints` / `okta.users.manage` / `okta.groups.manage` / `okta.apps.manage` / `okta.factors.manage` / `okta.logs.read` / `okta.policies.manage` / `okta.roles.manage` / `okta.schemas.read` / `okta.trustedOrigins.manage` / `OAuth 2.0 scopes dictate exactly what the MCP server c`）
+
+- **★工具目录要先拆“读账/写账”再谈最小权限**：官方服务 33 个端点里 12 个只读、21 个写（用户管理 8 端点=3 读 5 写，组成员 6=2 读 4 写，应用访问 5=2 读 3 写，因子登记 4=1 读 3 写，系统日志 3=3 读 0 写，策略评估 2=1 读 1 写，角色指派 2=0 读 2 写，关联对象 2=1 读 1 写，受信来源 1=0 读 1 写）。判据：**给 agent 开目录时按组报“几读几写”，只读组单独暴露**（日志/审计类天然只读），别把一个 server 的整体授权当最小权限。
+- **★凭据由服务端代持，模型端不拿 raw API key**：原文“allows large language models to interact with identity resources without requiring the model to manage raw API keys”。判据：**身份/权限系统的访问一律走服务端 OAuth 代持**，模型侧只见工具与结果，不见密钥；这是比“把 key 存进环境变量再给工具”更硬的边界。
+- **★scope 按能力组逐条映射，不按 server 级一把梭**：九组各对应 `okta.*.manage`/`*.read`，授权粒度与能力组同名。判据：**授权清单要能反向查到“这个组为什么需要这条 scope”**，拼不回去就是授权过宽。
+- **★与 r1231A-3 的分工**：那条按“对象归属”收窄写权限（只能改自己创建的）、按体积上限改走链接；本条补**按能力组拆读写账、组级 scope 映射、身份系统凭据代持**，重叠约 45%，独有增量 >50%，两条合用才覆盖“谁能写、写什么、以什么身份写”。
+- **提升层**：工具（MCP 工具目录与授权模型）/ 可复用 Skill（身份类连接器的读写分账表）。触发词：33 endpoints、12 read 21 write、okta.*.manage、raw API key 代持、capability group scope、read-only logs group。
+
+## r1232B-3 · 凭据托管的三种形态与“不许换凭据兜底”：出站哨兵替换、未知哨兵拒发、可隔离 owner 降级启动（来源：docs.openclaw.ai《Secrets》`https://docs.openclaw.ai/start/why-openclaw/secrets.md` 650 词，2026-12-11 r1232B 本轮实拉；逐串命中 `SecretRef` / `env`, `file`, `exec` / `Retryable resolution failures for mapped, isolatable owners let the Gateway start degraded` / `nothing falls back to a different credential` / `the real value is substituted at the egress boundary` / `an unrecognized sentinel-shaped value is refused rather than forwarded` / `Protected values are omitted from agent-facing reads` / `The store itself is `0600`-permission SQLite, not an HSM` / `Workspace `.env` files cannot override provider keys`）
+
+- **★凭据引用先分四源，别把密钥写进配置**：`env` / `file` / `exec`（1Password、Vault、Bitwarden、sops 都走这条）/ 共享 store；引用只把内联值从配置里移走，泄露面取决于所选 provider。判据：**“用了 SecretRef”不等于“密钥安全了”**——存储形态与读取权限要单独评估。
+- **★解析失败只降级该 owner，绝不换另一份凭据兜底**：可重试失败时仅被映射的可隔离 owner 标不可用、请求返回结构化错误，`doctor`/`status` 点名每个降级 owner 并给脱敏原因；入口鉴权失败、归属不明、配置非法仍然阻止启动。判据：**“换 key 重试”会把一次权限事故翻译成一次越权成功**。
+- **★出站边界替换真实值，未知哨兵形状一律拒发**：模型侧只见哨兵，真实值在出站代理处按绑定目标主机替换；形状像哨兵但无法识别的一律拒绝转发。判据：**替换点必须在出口，且按目标主机绑定**——在入口替换等于把真实值放回模型可读区。
+- **★受保护值对 agent 只给 handle，不给明文**：操作员在控制台提交，agent 拿到可复用 handle；`.env` 不能覆盖 provider key 与运行时控制变量。判据：**“agent 能拿到凭据”应当是“agent 能拿到凭据的把手”**，明文只存在于受保护存储与出站进程。
+- **★别把托管当隔离**：store 是 0600 的 SQLite，不是 HSM；它挡不住有文件权限的 host-exec agent，进程与网络隔离仍由沙箱负责。判据：**凭据托管的边界写到“谁能读文件/谁能出网”为止**，越过这条就要靠隔离，不靠存储。
+- **提升层**：工具（凭据托管与出站替换）/ 可复用 Skill（四源选择与降级检查单）。触发词：SecretRef、env/file/exec、degraded owner、no credential fallback、sentinel substitution、unrecognized sentinel refused、protected handle、0600 not HSM。

@@ -7234,3 +7234,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **5 分诊**：用户视角描述错/缺 → 文档漂移，改地图；行为正常但驱动不了 → 驱动缺口，修脚本；应用真坏 → 产品缺口，记给用户，不进这个 PR。
 - **6 发布或停**：`changed` 只出一个已证修正的 PR，发前重读每个改动文件；`clean`/`blocked` 不建 PR，如实报覆盖与结局。运行笔记（覆盖了哪些功能、到不了的前置、确认的漂移、结局）放草稿位置，不提交。
 - **提升层**：工作流（定位→索引→源码波→对账→活体波→分诊→单 PR）/ 工具（doctor 与驱动脚本）/ 可复用 Skill（验证技能维护轮检查单）。触发词：maintain-verification-skill、feature map rots、source wave、live pass、clean/changed/blocked、verified-unreachable、product gap、one PR of proven corrections。
+
+## r1230A-2 · 日志管“怎么跑”，签名回执管“被授权做什么”：证据要能带出系统独立核验（来源：Dify × Asqav《From Logs to Evidence》2026-08-18，`https://dify.ai/blog/asqav-joins-dify-marketplace-to-make-every-agent-action-verifiable` 1,816 词，2026-12-11 r1230A 实拉；逐串命中 `signed receipts` / `tamper-evident` / `without access to the originating Dify workspace` / `per-agent hash chains` / `ML-DSA-65` / `FIPS 204`）
+
+- **★两层证据各答一个问题**：日志/执行记录回答“这个工作流当时怎么跑的”；**签名回执回答“当时这个 agent 被授权做什么”**，把 **agent 身份 + 提交的动作载荷 + 签署时记录的授权决定**三者绑在一张回执里。原文：**“Logs remain essential for understanding how a workflow ran. Signed receipts add another layer: evidence that can be verified outside the system that produced it.”**
+- **★可独立核验是可交付属性，不是内部审计**：拿到回执的人**不需要访问原工作区、也不需要厂商 API key** 就能验；记录被改动则验签失败（`tamper-evident`，不是改不了）。判据：**证据离了生产系统还能不能被第三方验**——只能在自己后台看的，不算对外证据。
+- **★允许与阻断都要签，闸门要在敏感步骤之前**：回执保留签署时的策略决定（放行与拦下都签），同一调用兼作实时闸门，策略不满足就停在下游之前；高风险动作保持 pending 直到要求的多方都签完。
+- **★防后改还要防重排**：每 agent 一条哈希链 + 时间戳锚定，使事后修改或重排可检出；签名算法可选后量子标准 **ML-DSA-65（NIST FIPS 204）**，为长期验证留余量。
+- **与既有 r1213B-1 五证据面分工**：那条管“内部能否重建决定”（执行记录/trace/audit events/版本）；本条管“外部能否独立核验”，重叠约 40%，独有增量 >55%。
+- **提升层**：工具（回执字段与验签）/ 工作流（敏感步骤闸门与多方签署）/ 可复用 Skill（证据分层清单）。触发词：signed receipt、verifiable outside、tamper-evident、authorization decision、live gate、hash chain、timestamp anchoring、ML-DSA-65。

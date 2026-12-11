@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.50.0
+version: 3.51.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -84,3 +84,34 @@ version: 3.50.0
 - **★能力边界写死，越界就停**：不创建/修改凭据与数据表；需要新凭据时提示并停下；无法用真实凭据的检查不算生产验证；只修同一项目内，开 “Include sub-workflows” 才能提子工作流，跨项目不修。→ 判据：**自愈系统的权限边界要比修复能力窄**；越界修复比不修更危险。
 - **★复核结果分三态，失败也要给“排除了什么”**：Fix ready（有 diff 可审）/ Needs attention（缺凭据或需人决策）/ Could not fix（说明试过什么、排除了什么）。→ 判据：**修不了也要留下排除路径**，否则下一班人仍从零开始。
 - **与既有自愈条目的分工**：`wb-context-compressor` 有自愈编排/恢复预算/验证器；本条补**生产事故自愈的触发面、提案-复核-发布三段权限、凭据与项目边界、三态复核**，重叠约 55%，独有增量 >45%。→ **提升层**：工作流（事故自愈权限链）/ 工具（复核 diff 与验证披露）/ 可复用 Skill（自愈上线检查单）。触发词：self-healing workflows、failed production execution only、review before publish、diff review、fix ready / needs attention / could not fix、no credential changes、project boundary。
+
+## r1226C-2 · 容错不是“有备件/会重试”：备件要能检测+改道+给状态；checkpoint 必须活过它所防的故障，语义校验不能拿 schema 顶替（来源：n8n《Fault Tolerance》2026 年博文，正文 11,018 字 / 40,774B，2026-12-11 r1226C 本轮实拉；逐串命中 `fault tolerance vs redundancy vs high availability` / `The checkpoint needs to survive the failure it's meant to protect against` / `Valid JSON doesn't prove that a customer ID exists or that a refund amount is allowed` / `Retrying may produce another plausible mistake, so a successful response still needs validation` / `shared points of failure` / `bulkhead boundaries need to match the failure risk` / `monitor incorrect outcomes alongside execution errors` / `A failed request doesn't always need another attempt`）
+
+- **★容错 ≠ 冗余 ≠ 高可用**：多一台备机只是冗余；只有“检测到故障 + 把流量改道 + 把状态交过去”三件事齐了，备件才构成容错。HA 允许短暂中断后恢复，FT 要求不中断继续跑；两者都不能跨过共享故障点。→ 判据：**有备件不等于有容错**；先问“故障怎么被发现、谁改道、状态在哪”，答不出三件就是冷备。
+- **★共享故障点会让“双机”一起死**：同一电源、同一网络、同一数据库、同一区域、同一配置中心，都会把两个副本变成一个故障域。→ 判据：**先画故障域，再谈副本数**；副本数翻倍但故障域没分开，只是把单点变成“更贵的单点”。
+- **★checkpoint 必须活过它所防的那个故障**：把 checkpoint 写在同一块盘、同一个进程、同一个可用区，盘坏/进程崩/区挂时它和主状态一起消失；恢复前还要验证保存的状态本身有效，否则会把更早的错误一起复活。→ 判据：**恢复点的存放位置要落在故障域之外**；只问“有没有 checkpoint”不够，要问“它防的那个故障发生时它还在不在”。
+- **★schema 只证形状，业务规则才证“这件事能不能做”**：合法 JSON 不证明 `customer ID` 存在、也不证明退款金额在允许范围内；这些必须查业务规则/主数据/额度。→ 判据：**解析通过只是进入业务校验的门票**；拿 JSON Schema 当业务验收，等于把“格式对”误读成“事情对”。
+- **★重试 LLM 可能只得到“另一个看起来合理的错误”**：原文明确重试会产生 `another plausible mistake`，所以成功响应仍要过验证。→ 判据：**模型重试后的“成功”不是证据**；要对照事实源、规则或可执行检查，不能因为格式正常就放行。
+- **★部分成功是最难的失败：工具可能已经执行，只是响应超时**：此时直接重试会重复副作用；恢复边界应保存“已验证状态 + action ID + confirmed outcome”，结果不确定时先对账再重放写。→ 判据：**先确认落地，再决定重放**；没有 confirmed outcome 的写操作，一律按“可能已发生”处理。
+- **★AI Agent 的失败分四层，别都塞进“模型不行”**：LLM 层（生成错）、工具/API 层（部分成功、超时、返回错）、状态层（context rot、脏 checkpoint）、安全层（间接注入）。→ 判据：**分层定位，分层修**；把所有失败都归到 prompt，会让工具与状态问题永远复发。
+- **★舱壁边界要匹配故障风险，独立队列不等于独立资源**：队列分开了但共享内存、DB 连接池、线程池，仍会一起被拖死。→ 判据：**隔离要隔离到会一起耗尽的那一层**；只分逻辑队列是假隔离。
+- **★监控要同时看“执行错误”和“错误结果”**：只盯异常/超时，会漏掉“成功返回了错误答案”的静默失败；后者不进回归，下一次还会发生。→ 判据：**错误结果与执行错误并列进看板**；只看 5xx 的监控会放过业务错。
+- **与既有可靠性条目的分工**：已有条目管有界重试、熔断、限流、舱壁、幂等键、Saga 补偿、checkpoint 落盘；本条补**容错三件套、共享故障点、checkpoint 跨故障域、schema/业务双校验、plausible mistake、部分成功对账、四层失败、错误结果监控**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（失败分层与恢复准入）/ 工具（checkpoint 外置与对账）/ 可复用 Skill（容错验收单）。触发词：fault tolerance vs redundancy vs high availability、detect reroute state、shared points of failure、checkpoint survive the failure、valid JSON doesn't prove、plausible mistake、partial success、confirmed outcome、bulkhead boundary、incorrect outcomes。
+
+> 学习轮/来源条目共 288 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1229A-1 · 凭据解析失败要按 owner 隔离降级，远程执行者的权限要按“每次派发”授予（来源：OpenClaw 文档 `start/why-openclaw/secrets` 918 字与 `start/why-openclaw/the-trust-boundary` 3,872B，2026-12-11 r1229A 本轮重新实拉；逐串命中 `Retryable resolution failures for mapped, isolatable owners let the Gateway start degraded` / `requests to it fail with a typed error, nothing falls back to a different credential` / `doctor and status name every degraded owner with a redacted reason` / `Gateway ingress-auth failures, unknown ownership, and invalid secret configuration still prevent startup` / `per-dispatch minted credentials, stored hashed at rest with a ten-minute TTL` / `holds no standing model, GitHub, or cloud credential` / `The durable transcript lives only on the Gateway` / `The worker sees a bounded per-turn context window and does not persist a local transcript copy` / `The node installs no packages and runs no lifecycle scripts` / `enforced by node-local config the Gateway's launch request cannot express`）
+
+- **★一个凭据源坏了，只降级依赖它的 owner，不让整机停摆，也绝不允许“换一个凭据顶上”**：可重试的解析失败只让**已被映射、可隔离的 owner** 进入降级态，Gateway 照常启动；对该 owner 的请求返回**类型化错误**，不静默回退到其他凭据；`doctor` 与状态页逐个点名降级 owner，但原因**脱敏**。反之，入口鉴权失败、归属不明的凭据、配置本身非法，仍然**阻止启动**。→ 判据：**“解析失败就全局挂”与“解析失败就悄悄换成备用 key”都是错的**——前者放大爆炸半径，后者让错误的身份静默执行。**提升层**：工具（owner 级隔离与类型化错误）/ 工作流（降级启动 + 脱敏排障）。
+- **★远程执行者不持有常备凭据：每次派发现铸、只存哈希、十分钟 TTL，推理经控制面代理，持久 transcript 只留在控制面**：云工作机拿到的是**per-dispatch 铸造的凭据**，静态存储只有哈希，TTL 十分钟；它**不持有常备的 model / GitHub / cloud 凭据**，模型推理由 Gateway 代理。**持久 transcript 只在 Gateway**，worker 只看到**有界的当轮上下文**，**不在本地留 transcript 副本**。配对节点侧同理：**不装包、不跑生命周期脚本**，且可用**节点本地配置**给每个托管会话单独上容器——这份收紧**是 Gateway 的启动请求表达不出来的**。→ 判据：**“worker 里放一份长期 token 方便复用”把爆炸半径从一次派发扩大到整段会话**；**“本地也存一份 transcript 好恢复”把唯一真相变成两份**。**提升层**：工具（派发级凭据与代理推理）/ 工作流（控制面单点持有 transcript）/ 可复用 Skill（远程执行授权面清单）。
+
+## r1231C-1 · 排查别回原平台：嵌套步骤透传 + 标准协议导出 + 升级不重建看板
+- **★嵌套子工作流的失败要能在外层监控里一步直达**：把子工作流的逐步骤明细随父运行一起送进团队已在用的监控平台，人不必在两个界面间弹跳找原因。→ 判据：**报错必须自带上游谱系**（哪一层、哪一步、什么入参、什么返回），只给父层一个错误码等于把定位工作又推回给人。
+- **★导出走标准协议而不是厂商 SDK**：应用与 agent 的 trace 通过 OpenTelemetry 送到任意标准观测工具，采集端不绑定某一家的私有格式。
+- **★版本升级不能逼人重建看板**：升级到新版本观测后端时既有看板继续可用、历史数据继续可读。→ 判据：**采集契约与展示层解耦**，否则一次升级就把积累的告警规则与基线清零。
+- **★工具调用要能实时看，而不是事后翻日志**：在运行视图里直接观察 agent 调了哪个工具、传了什么、回了什么，把"哪一步开始偏"从推断变成观察。
+- **★子步骤明细至少四列**：步骤名、入参摘要、耗时、状态。缺耗时看不出"慢在哪"，缺入参就无法复现——只透传一个"子流程失败"的父节点，等于把可观测性做成装饰。
+- **★观测通道自身也是被保护面**：导出端点要鉴权与限流，不能因为"只是观测"就默认开放；聚合指标与逐节点可观测是两层，别拿前者冒充后者（沿用 Cap37 ④ 的判据）。
+- **★落地动作**：接到一个跨层失败，先按谱系定位到具体子步骤，再判断是入参错、工具错还是模型选择错；三层混在一起看，只会得到"整个流程不稳"这种无法修的结论。
+- **★反例**：只给父层错误码、或只给一张截图，等于让人重跑一遍才能定位；把"能重跑"当成可观测性是偷懒，必须同时给出可核对的入参与返回。
+- **提升层**：工具（观测接入）/ 工作流（跨层定位）。触发词：nested workflow visibility、OpenTelemetry export、Langfuse v4、live agent tool activity、跨层谱系。

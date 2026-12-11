@@ -2199,3 +2199,35 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★三层证据分开，不从活动量推 ROI**：系统活动（runs/messages/tokens/tool calls/latency）→ 任务结果（检索准确、工具成功、输出可用、守住政策）→ 业务结果（周转更快、处理量更高、单次服务成本更低）。三层要能用业务标识（ticket ID / transaction ID）串起来。→ 判据：**高活跃可能是反复失败**；活动量不是价值。
 - **★按证据做四种组合动作**：稳定产出且单位成本可持续→scale；被重试/慢工具/超长上下文/过配模型拖累→optimize；标准任务经济但边缘案例不可靠→restrict scope；重复能力或维护费不划算→consolidate/retire。→ 判据：**每条结论都要能回到“哪个 workflow、哪个 owner、哪个版本、哪类请求”**。
 - **与既有 token 压缩条目的分工**：既有条目管“怎么少花 token、怎么压缩输出”；本条管**花出去的钱怎么归因、按什么单位衡量、用哪个指标做去留决策**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（成本归因与组合治理）/ 可复用 Skill（成功任务成本表与六指标检查单）。触发词：cost per successful task、Agentic FinOps、cost per run、cost per business outcome、cost per human intervention、retry and failure cost rate、quality-adjusted cost、task cohort、verified business outcome。
+
+## r1225A-2 · 同一模型换 harness，单任务 token 成本可差近三倍：质量对齐时必须连“每任务成本”一起报（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` 2026-12-10 r1225A 本轮实拉；逐串命中 `running the same M4 checkpoint across eight mainstream coding harnesses on 230 tasks` / `while top-tier scores converge, per-task token cost varies nearly threefold` / `matching Claude Code's frontier quality using 57% fewer tokens` / `no harness scoring higher on fewer tokens` / `Pareto frontier`）
+
+- **★harness 不是“薄包装”，它决定同一模型的成本**：同一 checkpoint、8 个主流 harness、230 个任务，顶尖分数会收敛，但每任务 token 成本相差近 3 倍。→ 判据：**只按模型选型、不按 harness 选型，等于把成本交给运气**；换 harness 要重测成本，不能沿用旧账。
+- **★成本指标必须是“每任务”，不是“每百万 token 单价”**：单价相同，任务需要的轮数、重读量、工具回传量不同，最终账单差数倍。→ 判据：**报价单上的单价不能跨 harness 比较**；要在同一任务集上记 `tokens / accepted task`。
+- **★质量与成本要画在同一条 Pareto 前沿上**：原文用“质量不低、token 更少”定义前沿，并给出 57% fewer tokens 的对照；只有质量不劣时，省 token 才算优势。→ 判据：**先过质量门，再谈省**；拿“更便宜”换“返工率上升”，不是前沿，是降级。
+- **与既有性能对比条目分工**：已有条目管生产配置对齐、端到端占比、limiter、单主数字；本条补**harness 作为成本变量、每任务 token 指标、质量-成本 Pareto 前沿**，重叠约 40%，独有增量 >60%。→ **提升层**：工具（成本采集）/ 工作流（harness 选型）/ 可复用 Skill（每任务成本表）。触发词：same checkpoint、eight harnesses、per-task token cost、nearly threefold、Pareto frontier、57% fewer tokens、accepted task。
+
+## r1225B-2 · 同一搜索能力按“调用位置”分两种计费：模型内触发只算回传 token，独立 API 按次收费（来源：deepseek-plugin.org/news《DeepSeek News, Official Dispatches & Fact-Check Watch》2026-12-10 本轮实拉；逐串命中 `server-side web search inside model calls becomes free` / `Effective 2026-11-18 12:00 UTC+8, server-side search and fetch triggered inside model calls incur $0 tool fee — only returned context tokens are billed` / `Standalone Search / Fetch APIs stay $0.75 per 1,000 successful requests` / `deepseek_web_search` / `deepseek_read_url`）
+
+- **★先问“这次搜索是谁触发的”，再问单价**：同一个搜索能力，由模型在调用内触发时工具费为 0、只按回传的上下文 token 计费；作为独立 `/v1/tools/search` 调用时按 `$0.75/1,000` 成功请求计费。→ 判据：**成本对比必须写清入口**；拿独立 API 单价去估“模型内搜索”的成本，会高估到无法决策。
+- **★“免工具费”不等于“免费”**：模型内搜索仍把结果作为 context token 计费，回传多少直接进账单。→ 判据：**省的是调用费，不是 token 费**；优化重点仍是“回传长度与相关性”，不是“多用搜索”。
+- **★选型要按“任务形态”分流**：需要模型自己决定何时搜、边想边查 → 走模型内工具调用，成本随回传内容；需要固定批量、可缓存、独立重试的检索 → 走独立 API，成本按成功请求数，便于预算与限流。→ 判据：**同一能力两条计费曲线，按调用模式选，不按能力名选**。
+- **与既有 token 经济学分工**：既有条目管输入/输出/缓存的价格比与压缩优先级；本条补**工具费与回传 token 费分离、按触发位置分账、两种入口的任务分流**，重叠约 25%，独有增量 >75%。→ **提升层**：工具（计费入口与预算）/ 工作流（搜索模式选型）/ 可复用 Skill（成本对比表）。触发词：server-side search、inside model calls、$0 tool fee、returned context tokens、standalone Search API、per 1,000 successful requests、billing boundary。
+
+## r1230A-4 · 单任务总成本按六面算：换便宜模型可能是假省，重试与人工返工照样进账（来源：Dify《Beyond the Token Bill: Tracking Real AI Agent Costs and Value》2026-11-12，`https://dify.ai/blog/beyond-the-token-bill-tracking-real-ai-agent-costs-and-value` 2,673 词，2026-12-11 r1230A 实拉；逐串命中 `cost per successful task` / `Retries and failures` / `Evaluation and human review` / `total cost per completed task actually goes up` / `Application and workflow` / `Environment and change history`）
+
+- **★只算 prompt/completion token 会漏掉大部分足迹**：一次任务可能跨多个模型、查知识库、调付费 API、重试失败步骤、停下来等人审批。完整成本六面：**模型**（路由、多步推理、回退、LLM 评估调用）/ **知识与检索**（解析、索引、向量存储、查询、Agentic RAG 多轮改写）/ **工具与 API**（付费搜索、CRM、支付、沙箱执行）/ **基础设施与运行时**（订阅、算力、数据库、日志保留、外部 tracing）/ **重试与失败**（重复调用、超时、放弃运行、错误恢复路径）/ **评估与人工复核**（质检、审批、升级、人工修不可用输出）。
+- **★“更便宜”要在单任务总成本上验，不在单价表上判**：低价模型若引发重试、给 API 传坏参数、逼员工手改输出，**`total cost per completed task actually goes up`**。判据：**报“省了多少”之前先报单任务总成本与一次成功率**；只报月度账单是财务视角，不是运营视角。
+- **★成本归因要能回答四问**：① 哪个应用/工作流产生了用量、共享 agent 被谁调用；② 哪个归属人与哪类任务（线索筛选、合规复核、订单分诊…）；③ 环境与变更历史——增长来自生产需求、沙箱测试，还是刚改了 prompt/版本；④ 依赖与执行状态——调了哪些模型与外部工具、是否按预期完成。
+- **★同 token 量不等于同成本**：两个 token 消耗相同的 agent，运行成本可以差很多、业务结果更可能完全不同；**用“每完成一个任务的成本 + 可验证结果”作为续投判据**。
+- **与既有条分工**：已有“质量与成本同画一条 Pareto 前沿”、缓存/工具费归因；本条补**六面全成本与单任务成本口径**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（成本字段与单任务口径）/ 工作流（归因四问）/ 可复用 Skill（成本评审表）。触发词：cost per successful task、retries and failures、human review cost、cheaper model higher total、cost attribution four questions、environment and change history。
+
+## r1233C-1 · 能把回合固化成脚本的判据：一次比较 + 双向证据 + 四连一致，改指令即作废（来源：OpenClaw 《Manage automations》`automation/cron-jobs/managing-jobs.md` 35,194 字，2026-12-11 r1233C 实拉；逐串命中 `Run this automation as a script?` / `entire alert decision is one comparison against one command's numeric output` / `At least two distinct alert readings must demonstrate that format` / `every recorded alert must match exactly` / `At least four more runs must agree after both outcomes have appeared` / `no compared run may lack its reading` / `Recording the outcome with automations (record_result) doesn't count as another tool call` / `A saved job timeout carries over unchanged if it is a whole number from 1 to 900 seconds` / `A parent-bound isolated agent turn gets no automatic offer`）
+
+- **★可固化的形状只有一种：读一个数、比一个阈值、按固定模板说一句**：整个告警决策必须是"对一条命令的数值输出的一次比较"，比较方向、取用结果、返回回复都得被识别；出现例外分支、第二种决策或无法识别的措辞，就一直留在 agent 回合。
+- **★模板证据要双向且可复现**：指令必须把**未换算的原始读数**按同一单位写进告警（如 `Alert if the salinity is above 3%.` 配 `Salinity: N%`，N 只在该处被声明为读数）；**至少两次不同的实际读数**演示同一模板，且**每一条记录的告警都与模板精确匹配**——只靠历史告警不能证明单位（温度读数可能是摄氏也可能是华氏）。
+- **★一致性是计数出来的，不是感觉出来的**：**告警与安静两种结果都必须出现过**，之后**至少再有 4 次一致**，且**任何一次都不能缺读数**；每次运行记录的指令与工具版本必须同一，合格运行全部使用**同一个可重放的 `exec` 调用**且**只打印一个数字**（`record_result` 不算额外工具调用）；`command`/`workdir`/`env`/`timeoutSeconds` 原样保留，展示标题与 yield 间隔不影响判定。
+- **★不给提议的五种情形**：condition trigger、`cron.triggers.enabled: false`、宿主执行被关、scratch 为空就跳过（脚本会照跑）、**绑定父会话的隔离回合**（headless 继承不到父的 workspace/cwd/沙箱/访问寿命）。
+- **★固化不是"降级"而是"换载体"**：切换只把 agent 回合换成重复同一 `exec` 的脚本载荷，告警原文保留、调度与投递不变；**保存的超时必须是 1–900 的整数秒**才带过去，`0`/小数/更长都不提议，无超时则用脚本默认 300 秒；**编辑指令或工具即重置比较**，提议只对产生它的那个版本有效。
+- → 判据：**"每次都这么判"和"判得一模一样"是两件事**——前者靠提示词，后者只能靠计数证据；**提升层**：工作流（把确定性判定下沉为脚本载荷）/ 工具（提议版本绑定与超时继承）/ 可复用 Skill（"触发词：scriptOffer、one comparison、two distinct readings、four more runs、1-900 integer timeout"）。

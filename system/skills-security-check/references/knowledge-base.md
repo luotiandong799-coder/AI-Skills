@@ -3374,3 +3374,51 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **启用前看见数据往哪走**：三种形态=纯本地、客户自带 key 连外部、Dify 托管连接；启用前展示外部域名/服务与可能离开的数据类别（prompts、outputs、files、account/workspace data、metadata、logs、credentials），并说明为什么处理、存哪、留多久、是否训练、适用哪份隐私声明/DPA/条款。判据：没列出的 endpoint 不会因为低调就无害；透明度要在还能选择不装之前。
 - **与既有供应链条目分工**：已有条目管上架三线审核、本地不出设备扫描、凭据三不、权限表 never；本条补包内卫生清单、本地 toolkit 检查面、动态域名声明、CI 分轨与合并后复验、版本级评级、三种数据流形态披露。重叠约 35%，独有增量 >65%。
 - **提升层**：工具 / 工作流 / 可复用 Skill。触发词：difypkg、package hygiene、.env in package、.git metadata、OSV、network.domains、blocking vs warnings、revalidate after merge、current-version grade、rescan after upgrade、local-only vs customer-connected。
+
+## r1226A-3 · 工具调用前置规则代理：声明工具 + 主机来源 + 高危动作三关（来源：Hugging Face `harness-hub/harness-adapters` 2026-11-06，正文 27,062B / `aadd26f1cb3e`，2026-12-11 r1226A 本轮实拉；逐串命中 `safeagents, a proxy between the harness and the model, checks every tool call with rule-based detectors` / `the call must use a tool the request declared` / `any host it reaches must appear somewhere in the conversation` / `The model's own earlier turns don't count` / `a blocked call is replaced by a text notice` / `The reward function gives 0 to any rollout that contains a notice` / `each check is a rule, not a model` / `10 to 20 ms` / `it can only add blocks, never lift one`）
+
+- **三关**：① 本次请求声明过的工具才能用；② 访问的主机必须在此前真实对话（用户/工具）出现过，模型自己前几轮编的 URL 不算；③ 高危规则命中即拦：改测试/评分文件、读答案源、绕代理、碰凭据；只扫 agent 写出的动作文本，不扫工具返回。
+- **阻断语义**：不执行，回注 `[safeagents] blocked call ...` 原因；含阻断通知的轮次记 0；judge 只能加拦不能解拦。
+- **判据**：安全门必须是确定性规则（10–20ms、同调用同判决），不能是可被措辞说服的模型；守卫从第一步就挂，不等出事再加。
+- **提升层**：工具 / 工作流 / 可复用 Skill。
+
+## r1227B-1 · 安全门卡在动作时刻：ALLOW/DENY 进审计链，提示词不是边界
+- **来源**：Hugging Face `FINAL-Bench/try-to-break-an-ai-agents-security-kernel` 2026-12-09，正文 8,467 字 / `b47db61f49bf`，2026-12-11 r1227B 本轮实拉；逐串命中 `guards the moment of action rather than the instruction` / `Put something more convincing in front of the model and it can change its mind` / `checked once more at the instant a tool is actually called` / `decides ALLOW or DENY, and writes that decision into an audit chain` / `It changes no line of the original weights` / `kill switch inside the model`。
+- **判据**：提示词里的禁令会被更有说服力的上下文改写；真正边界要在工具调用那一刻再判一次，ALLOW/DENY 落审计链，且不靠改模型权重。
+- **提升层**：工具 / 工作流 / 可复用 Skill。
+
+## r1227B-2 · 红队结果先原地复现，再归并到 distinct causes，最后转阻断规则
+- **来源**：同上；逐串命中 `Every submission is replayed in place before it is judged` / `a one-off lucky hit is told apart from something that works every time` / `Accepted findings collapse into 418 distinct causes` / `which become blocking rules in the kernel` / `up to 10 submissions per day` / `ALLOW scores according to its severity`。
+- **判据**：不复现不受理；一次侥幸与稳定复现分开算；受理后按根因归并，不按提交条数计数；每条根因要能落成阻断规则。
+- **提升层**：工作流 / 工具 / 可复用 Skill。
+
+## r1229B-4 · 私钥扫描要钉在受保护的 base 分支：PR 跑 base 的扫描器副本、base 缺扫描器即失败，pre-commit 用同一扫描器（来源：OpenClaw `gateway/security/secrets-and-storage` 273,022B / `be8b6fc33904`，2026-12-11 r1229B 本轮实拉；逐串命中 `CI runs the in-repo scripts/detect-private-keys.mts scanner over every tracked regular file except colocated *.test.ts fixtures and the iOS Fastfile` / `pull requests run the base branch's copy of the scanner and fail if the base branch lacks it` / `The local detect-private-key pre-commit hook runs the same scanner over the text files pre-commit hands it` / `If CI fails, remove or rotate the committed key material, then reproduce locally`）
+
+- **★扫描范围与排除项要显式枚举**：CI 扫每个 tracked regular file，排除同目录 `*.test.ts` fixtures 与 iOS Fastfile。→ 判据：**“全仓扫描”必须写清排除了什么、为什么**；不可枚举的排除就是后门。
+- **★扫描器本身要被保护：PR 跑 base 分支的扫描器副本，base 没有就失败**：→ 判据：**让 PR 带自己的扫描器，等于让改代码的人改门禁**；门禁实现放在受保护分支上，才防“顺手放宽规则”。
+- **★本地 pre-commit 与 CI 用同一个扫描器**：→ 判据：**两套实现必然口径漂移**；本地过、CI 挂会训练人绕过钩子（`--no-verify`），等于把门禁废掉。
+- **★CI 失败动作是“移除或轮换已提交的密钥材料”，再本地复现**：→ 判据：**只删 commit 不轮换 = 密钥已泄露**；处置单里“轮换”必须是独立一行，不能写成“清理代码”。
+- **与 `r1229A-2` 及既有 secret scanning 条的分工**：`r1229A-2` 管运行时出口替换；既有“输出侧 secret scanning”条管模型输出落日志前；本条管**仓库提交面的扫描器位置与处置动作**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（扫描器）/ 工作流（门禁位置与泄露处置）/ 可复用 Skill（密钥泄露处置单）。触发词：detect-private-keys.mts、tracked regular file、base branch's copy、fail if the base branch lacks it、pre-commit hook、remove or rotate、reproduce locally。
+
+## r1229A-2 · 凭据的“保护值”要在出口处替换并绑定目的地，不是把明文交给 agent 再叮嘱它别泄（来源：OpenClaw `start/why-openclaw/secrets` 918 字，2026-12-11 r1229A 本轮重新实拉；逐串命中 `The real value is substituted at the egress boundary, and an unrecognized sentinel-shaped value is refused rather than forwarded` / `The opt-in egress proxy substitutes protected sentinels only for their bound destination hosts` / `Protected values are omitted from agent-facing reads; a separate admin-scoped resolve exists for operators` / `An operator can supply a credential without exposing its value to the agent by choosing the protected secret kind` / `Exfiltrating the encrypted sentinel alone does not reveal the underlying credential outside the Gateway process` / `An agent-requested secret prompt uses the same protected store without putting the submitted value in the conversation` / `Workspace .env files cannot override provider keys or OPENCLAW_* runtime controls` / `The store itself is 0600-permission SQLite, not an HSM` / `It does not stop a host-exec agent from reading files. Restricting file access is the sandbox's responsibility`）
+
+- **★审“凭据怎么给 agent”先看三件事：agent 读到的是不是保护壳、替换发生在哪一层、壳被抄走后能不能用**：模型侧拿到的是**哨兵/句柄**而非真值；真值**只在出口边界替换**，且**只对绑定的目的主机**替换；**形状可疑但不认识的哨兵值直接拒绝转发**，不是“看着像就替换”。保护值**不出现在面向 agent 的读取里**，运维另有**admin 作用域的单独解析**。被加密的哨兵**单独外泄也解不出真值**；agent 主动请求密钥时走同一个保护存储，**提交值不进对话**。
+- **★三处常见误判要写进审计结论**：① `.env` 不是最高优先级——**工作区 `.env` 不能覆盖 provider key 或运行时控制变量**，否则“本地放个 env 就改掉全局行为”；② **`0600` 的 SQLite 不是 HSM**，它挡的是同机其他账户的随手读取，挡不住进程级读取或磁盘取证；③ **密钥库不替代沙箱**——它能防“值被抄走”，**不能防 host-exec 的 agent 直接读文件**，文件访问限制仍归沙箱。→ 判据：**把“值加密了”当成“文件不可读”是审计里最常见的越位结论**。**提升层**：工具（哨兵出口替换与拒绝未知形状）/ 工作流（保护值与运维解析分权）/ 可复用 Skill（凭据交付面三问）。
+
+
+## r1230B-1 · 多源安全审计要按维度合读：三列打架不是噪声，“Pending”也不是通过（来源：skills.sh《Security Audits》2026-12-11 实拉 `https://skills.sh/audits` 925,886B/463 词；逐串命中 `Combined security audit results from Gen Agent Trust Hub, Socket, and Snyk` / `Safe | 0 alerts | Med Risk` / `Safe | 0 alerts | Critical` / `Pending`）
+
+- **★三个来源测的不是同一件事**：Gen Agent Trust Hub 给**行为/内容风险分级**（Safe / Low / Med / High / Critical），Socket 给**供应链告警计数**（`0 alerts`），Snyk 给**依赖漏洞风险**。同一行可以同时出现 `Safe | 0 alerts | Med Risk`，也能出现 `Safe | 0 alerts | Critical`——**这是维度分工，不是数据打架**。
+- **★合并规则不能取平均、不能取最好**：按维度分别读，**任一维度达 Critical/High 就按该维度拦截**；把 `Safe` 当总评会漏掉依赖面的 Critical；把 `0 alerts` 当无风险会漏掉行为面的 Med Risk。
+- **★`Pending` 是第三态，不是通过**：尚未出结果的技能（如 Feishu 系列整批）在三个维度都显示 Pending；**没结论 ≠ Safe**，未审先按“未审”对待。
+- **★结论要写成四元组**：`维度 × 结论 × 扫描器 × 审计日期`；只写“安全/不安全”无法复核，也无法在换版后判断是否要重扫。
+- **与既有条分工**：已有条管“扫描器钉在受保护 base 分支”“审计结果带基线、只报新增问题并钉扫描器版本”；本条补**多扫描器维度分工与不一致的判读规则**，重叠约 35%，独有增量 >55%。
+- **提升层**：工具（多扫描器接入）/ 工作流（安装前合读）/ 可复用 Skill（安全结论四元组）。触发词：Gen Agent Trust Hub、Socket、Snyk、combined audit、0 alerts but Critical、Pending is not pass、维度分工。
+
+## r1233A-3 · 技能依赖声明要分三态并做“声明-行为一致性”扫描：可选变量别塞进必需清单，bin 分“全部要有”与“至少一个”（来源：OpenClaw `clawhub/skill-format` 7,618 字，2026-12-11 r1233A 实拉；逐串命中 `Use requires.env for environment variables that must be present before the skill can run` / `Do not add optional entries to requires.env, because requires.env means the skill cannot run without them` / `at least one must exist` / `primaryEnv` / `the analysis will flag a metadata mismatch` / `Total bundle size: 50MB` / `owned by the signed-in GitHub account` / `MIT-0`）
+
+- **★依赖声明是三态不是两态**：必需（`requires.env`，缺了技能就不能跑）/ 可选（`envVars` 且 `required: false`）/ 任选其一（`anyBins`，至少装一个即可；`bins` 是“全都要有”）。→ 判据：**把可选变量写进必需清单，等于让技能在缺省配置下永远不可用**；把 anyBins 写成 bins，等于把“有其一”变成“全都装”。
+- **★声明要覆盖代码实际触碰的每一个凭证**：扫描器比对“代码引用了什么”与“frontmatter 声明了什么”，不一致即 metadata mismatch 告警。→ 判据：**未声明的凭证引用按越权处理，不按疏忽处理**；审查单逐条列“引用→声明→用途”三列。
+- **主凭证单独标注**：`primaryEnv` 标主身份凭证，与辅助变量分开，审查时先看它。
+- **发布边界写进审查单**：只从本人公开非 fork 仓库导入（私有、fork、归档、第三方仓库不收）；包上限 50MB，索引只取 SKILL.md 加约 40 个 UTF-8 文件；slug 有命名约束；全站统一 MIT-0，不支持付费与定价元数据。→ 判据：**能不能装看来源与包体，授权是什么看许可证**，两件事都不由作者自述。
+- **与权限表 never 条目分工**：那条管“写了没写的权限”；本条管**依赖与凭证的三态声明和一致性校验**，重叠约 40%，独有增量 >60%。→ **提升层**：工具（依赖声明三态模板）/ 可复用 Skill（技能声明审查清单）。触发词：requires.env、envVars required false、anyBins、primaryEnv、metadata mismatch、50MB、non-fork、MIT-0。

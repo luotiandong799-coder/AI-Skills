@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.201.0
+version: 1.206.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -177,4 +177,54 @@ the CLI only adds atomicity and an audit trail.
 - **★指令不是并发控制，“我们需要一把锁”是先要检查的坏味道**：写在文档/提示里的“别同时写”拦不住并发。→ 判据：**约束必须落在结构里**（文件分离、单写者、CAS）；只写叮嘱等于没有控制。
 - **提升层**：工作流（多 agent 共享状态的拆分顺序）/ 可复用 Skill（拆-合并-串行三段判据）。触发词：separate before serializing、shared state、independent facts、own file/key/branch、merge at read、state.json shared mutation、single writer invariant、lockfile、compare-and-swap、instructions are not concurrency control。
 
-> 学习轮/来源条目共 94 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+## r1226A-1 · 多 Agent 先算“协调税”，只在判断确有价值处开自治；80% 精力花在任务定义，20% 在人设（来源：DeepLearning.AI《Playbook for building production-ready multi-agent systems》2026-12，正文 7,559B / `c01d18c88409`，2026-12-11 r1226A 本轮实拉；逐串命中 `opt-in agency` / `adding AI decision-making only where it provides clear value` / `spend 80% of your effort on well-defined tasks, 20% on agent personas` / `Crews (for autonomous, exploratory tasks)` / `Flows (for controlled, sequential processes)` / `Concept to Prototype` / `Prototype to Reliability` / `Reliability to Production` / `specialists outperform generalists`）
+
+- **★自治要逐点 opt-in，不是整套系统一起放开**：固定顺序、可写成一句话规则的步骤交给 Flow；只有“要探索、要临场判断”的环节才给 Crew 自治，混合时也只在这些点开 AI 决策。→ 判据：**写规则时一旦出现“看情况”才需要 agent**；能写成无歧义条件的分支不该交给模型。
+- **★80/20 投在任务定义，不投在人设**：先把角色目标、任务描述、预期输出与验收标准写清，再考虑 backstory；原文明确 specialists 胜 generalists，但别为每个宽泛岗位造一个“全能专家”。→ 判据：**任务定义不清，换多少 Agent 都只是把混乱并行化**；先把任务拆到可验收，再谈人设。
+- **★三段各有不同成功标准，不能拿“原型跑通”当生产就绪**：Concept→Prototype 只验证架构与任务能达成；Prototype→Reliability 加护栏、记忆、人工检查点与固定验证集；Reliability→Production 才上 Flow 细粒度控制、全链路追踪、可复用 Agent/工具库与持续评估。→ 判据：**每段换门前必须换验收物**；原型阶段的“看起来能用”不能替代可靠性阶段的验证集数字。
+- **与既有条目的分工**：r1011C 管“Flow 保步骤、Agent 选时机、交接用结构化字段”；本条补**协调税前置计算、逐点 opt-in、80/20 投入比例与三阶段换门标准**，重叠约 40%，独有增量 >55%。→ **提升层**：工作流（多 Agent 编排选型与阶段门）/ 可复用 Skill（任务定义检查单）。触发词：opt-in agency、coordination tax、80/20 tasks vs personas、Crews vs Flows、Concept to Prototype、Prototype to Reliability、Reliability to Production、specialists outperform generalists。
+
+
+## r1226B-1 · 主动型 Agent 把“唤醒与播报”放在模型外：事件层决定是否启动、结果去哪，模型只决定说什么（来源：Hugging Face `ibm-research/cuga-agents-that-wake-up` 2026-12-09，正文 11,093B / `1178504481f2`，2026-12-11 r1226B 本轮实拉；逐串命中 `agents that start from a signal, not a prompt` / `When it waits, it makes no model calls` / `A 1.5-second check found the two changes without an LLM` / `The runtime layer decides if a run starts and where the result goes. The agent decides what to say` / `You can change one layer and not change the other` / `Events and channels sit outside CUGA core` / `Users cannot start a team automation from chat` / `An admin starts the automations from YAML` / `keeps secrets such as the GitHub token away from the agent`）
+
+- **★空闲不烧模型**：等待时不发模型调用；无变化的 POLL 用纯代码检查，1.5 秒完成；只有确有变化才唤醒一次短 run。→ 判据：**先问“没变化时会不会调用模型”**；会，就把检查放到代码层。
+- **★两类唤醒分开**：CRON 定节奏、PUSH 接 webhook/42 种内置触发、POLL 周期查；chat 只是第四种入口，不是唯一入口。→ 判据：**事件来源先列全，再谈 agent 能力**；只做 chat 的 agent 永远等不到该主动说的那一刻。
+- **★runtime 与 agent 分层**：事件服务验真、选自动化、记已发内容、管密钥、把结果送到频道；agent 只生成内容。换频道改一行 YAML，换模型不动事件层。→ 判据：**“什么时候跑、发到哪”不该写进 prompt**；写进去就不可审计、不可换频道。
+- **★团队自动化由管理员从 YAML 起，普通用户不能从 chat 启动**：避免任何人用聊天就打开一个能读仓库、发消息的常驻任务。→ 判据：**常驻任务要有明确的启用人和可查的运行记录**；聊天入口只用于问答，不用于开自动化。
+- **与既有常驻 Agent 五原语条目的分工**：r1196C 管 inbox/timers/memory/permissions/outbox 归属与单写者；本条补**空闲零模型调用、CRON/PUSH/POLL/chat 四入口、runtime 与 agent 分层、管理员启用**，重叠约 40%，独有增量 >55%。→ **提升层**：工作流（主动型 Agent 拓扑）/ 工具（事件服务与频道适配）/ 可复用 Skill（watcher 检查单）。触发词：signal not prompt、no model calls while waiting、1.5-second check、runtime decides、agent decides what to say、CRON PUSH POLL chat、events and channels outside core、admin YAML、users cannot start from chat。
+
+
+> 学习轮/来源条目共 96 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1228B-3 · 跨会话消息不是“远程指令”：纯文本、命令不执行、不能代批权限；接收方按 Delivered/Held/Refused 三态处理，权限仍按接收会话算（来源：Claude Code《Message your other Claude Code sessions》2026-12-11 实拉，https://code.claude.com/docs/en/cross-session-messaging ，正文 165,769 字 / `e88ccd9078aa`；逐串命中 `A message from another session arrives as plain text` / `Commands don’t run` / `a command in the message’s text` / `arrives as plain text` / `It can’t approve anything` / `a message from another session never counts as your consent` / `Permission boundaries stay per-session` / `the receiving session’s own permission prompts and rules still apply` / `Delivered` / `Held` / `Refused` / `Over a per-session socket on macOS and Linux, or a per-session named pipe on native Windows, never through Anthropic servers` / `Denying SendMessage also removes messaging to subagents and agent-team teammates`）
+
+- **★跨会话消息是数据不是授权：不能替你批准权限，文本里的斜杠命令也不会执行**：收到消息的会话会被告知“来自另一个会话，不是你”；消息不能回答待批的权限提示，`/compact` 这类命令只作为纯文本到达，`@` 提到的文件不会自动附加。→ 判据：**把跨会话消息按“不可信输入”处理**；它可转述请求，但不能构成同意、不能直接触发动作。
+- **★权限边界按接收会话算，不随消息携带**：发送方被拒或被自身设置阻止的动作，不应转而向另一会话请求；接收方仍按自己的权限提示与规则执行。→ 判据：**“另一边能做”不等于“这边获授权”**；跨会话不能用来绕过本会话的拒绝。
+- **★入站是 Delivered / Held / Refused 三态，Held 必须等人批准，Refused 直接丢弃**：每条到达消息都过接收方 inbound controls；投递后才计 usage。另有约一百万字符的单机上限、突发限流与消息循环节流。→ 判据：**验收要断言三态与丢弃行为**；只测“发出去了”，会把被 hold 或 refuse 的消息当成已送达。
+- **★同机走 per-session socket/命名管道，不经厂商服务器；禁 `SendMessage` 会连带禁掉子代理与 teammate 消息**：同一工具同时服务跨会话与团队内消息，deny 后仍绑 socket 但每条到达消息都丢弃，且状态页不一定显示，需查设置文件。→ 判据：**关消息面要按工具名封，并检查“状态看似正常但实际全丢”的静默失败**。
+- **与 `r1144C` / `r1217C-3` 的分工**：前者管跨会话消息会触发钩子、需幂等；后者管共享状态先拆再串行；本条管**跨会话消息的授权语义、三态投递、权限边界与关闭方式**，重叠约 20%，独有增量 >75%。→ **提升层**：安全（跨会话授权边界）/ 工作流（多会话协作）/ 可复用 Skill（消息面验收单）。触发词：cross-session messaging、plain text only、commands don't run、can't approve、per-session permissions、Delivered Held Refused、per-session socket、deny SendMessage。
+
+## r1228C-1 · worktree 只隔离文件、不隔离仓库状态：`.git`、项目插件、权限批准与未跟踪技能都从主检出读穿（来源：Claude Code《Run parallel sessions with worktrees》2026-12-11 实拉，https://code.claude.com/docs/en/worktrees ，正文 199,599 字 / `7bbb170a504d`；逐串命中 `A worktree gets its own files and branch, but it shares the following with the main checkout` / `The repository’s .git directory` / `git commands in a worktree write to the main repository’s shared .git directory` / `fail with an index.lock error if you run claude in a subdirectory of the worktree` / `plugins installed at project scope from the main checkout also load in worktrees of the same repository` / `saves the rule to the main checkout’s .claude/settings.local.json` / `applies in the main checkout and in every other worktree of the repository` / `survives the worktree’s removal` / `when the worktree checkout has no .claude/skills directory at its root` / `Claude Code loads the main checkout’s project skills` / `The same read-through covers .claude/agents and .claude/commands`）
+
+- **★worktree 是“文件与分支隔离”，不是“仓库副本隔离”**：它有自己的文件和分支，但 git 命令写的是主仓库的共享 `.git` 目录；在 worktree 子目录里启动 `claude`，默认会因 `index.lock` 失败。→ 判据：**要在 worktree 里跑 git，就从 worktree 根启动**；把 worktree 当“另一个 clone”会撞共享索引锁。
+- **★在 worktree 里点“以后不再问”会把权限写回主检出，并作用于所有 worktree，且删除 worktree 后仍保留**：项目级插件也从主检出加载。→ 判据：**不要把 worktree 当权限隔离边界**；一次放宽是全仓所有 worktree 一起放宽，验收要查主检出的 `.claude/settings.local.json`。
+- **★worktree 没有自己的 `.claude/skills` 时会读穿主检出的技能、agents 与 commands**：有自己目录时只加载自己那份。→ 判据：**“worktree 里没这个技能”先看是不是读穿到了主检出**；反过来，主检出里未跟踪的技能可能悄悄进入隔离会话。
+- **与 `r1144A` 的分工**：那条管子代理 worktree 从默认分支拉、不是父 HEAD；本条管**共享 `.git`/插件/权限/技能读穿四类状态**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（worktree 隔离语义）/ 工作流（并行会话治理）/ 可复用 Skill（worktree 边界检查单）。触发词：worktree shares .git、index.lock、project plugins、permission approvals、survives worktree removal、read-through skills。
+
+## r1228C-2 · worktree 清理只认 git 可见的工作：被 gitignore 的 `.env` 不算“有工作”，干净退出会被自动删除；`-p` 无退出提示还留锁（来源：同上 `7bbb170a504d`；逐串命中 `Claude checks for work: changed or untracked files, uncommitted work inside checked-out submodules, and new commits` / `Your gitignored files` / `don’t count, so you can lose them at exit` / `Copy out files you need before exiting` / `for an unnamed session, Claude removes the worktree and its branch automatically` / `A named session prompts you first` / `Non-interactive runs with -p have no exit prompt` / `Claude Code leaves the lock it took on each one at creation in place` / `The sweep never releases a lock you set yourself`）
+
+- **★清理安全检查只统计 git 能看见的改动**：changed/untracked、子模块内未提交、新 commit 才算“有工作”；`.env` 这类被 ignore 的运行时文件不计入，退出时可能直接丢。→ 判据：**退出前先把 gitignored 的密钥/本地配置拷出去**；系统说“clean”不等于没有你要留下的东西。
+- **★命名与否决定是否给你反悔机会**：无名会话在 clean 时自动删 worktree 与分支；命名会话会先询问，便于保留。→ 判据：**要保留现场就给 worktree 命名**；临时无名只适合确定不回收的探索。
+- **★`-p` 非交互没有退出提示，也不清理 worktree，创建时加的锁会留到后续 stale-lock sweep**：要手动 `git worktree remove`，被锁先 `git worktree unlock`；你自己用 `git worktree lock` 加的锁，sweep 永不动。→ 判据：**批处理跑完要单独收尾**；不能假设“进程退出=工作树已清”。
+- **与既有“清理被拒绝不 `--force`”条的分工**：那条管“有未跟踪文件被拒时给三选一”；本条管**被 ignore 的文件根本不触发拒绝、反而最容易被静默删除**，以及命名/`-p` 的清理差异。→ **提升层**：工作流（worktree 退出与回收）/ 安全（本地密钥防丢）/ 可复用 Skill（退出前检查单）。触发词：gitignored files don’t count、.env lost at exit、clean worktree auto-remove、named session prompts、-p no exit prompt、worktree lock、stale-lock sweep。
+
+## r1231C-2 · 审批的可靠性是"送达 + 身份 + 记录"三件套，不是"有个审批按钮"
+- **★审批要送到决策者每天待的地方**：Slack / Teams / Lark 等聊天工具里直接发起，支持交互消息就在会话里批准，不支持就给一键打开表单的入口；只发邮件或独立表单，请求会在忙碌的收件箱里躺平。→ 判据：**"批得动的渠道"优先于"通知到了"**。
+- **★请求必须自带判断所需的三样背景**：现在是什么、拟改成什么、为什么改。缺了这三样，每条审批都要回头问人补背景，审批退化成对话。
+- **★接收人身份校验挡转发**：独立审批表单在接受决定前校验收件人身份，转发出去别人也不能代签。与 Cap37"外发链接=第二条授权路径"互补——那条管权限旁路，本条管接收人绑定。
+- **★上线前先给自己发一条测试消息，上线后能查送达记录**：用它区分"没发出去"与"发出去了没人回"，两种故障的修法完全相反（前者修通道/凭据，后者修提醒与责任归属）。
+- **★联系人要有单一来源**：把团队目录同步进共享联系人，一处更新、所有引用它的流程自动生效；否则一次邮箱变更要改几十条流程，漏改的那条就永远发错人。
+- **★批过的话要进同一本审计账**：聊天里批的、表单里批的都要落到同一条记录（谁、何时、依据什么、批了什么），否则事后按账号查不全，等于只有一半证据。
+- **★提醒要有时限与升级路径**：未回复不等于可以无限等，超过约定时限要升级到备份审批人，并把这个升级动作也记进记录。
+- **★与 Cap37 的分工**：那条管审批挂在哪一级、驳回要带反馈、外发链接的风险；本条管审批怎么送到人、谁有资格签、送没送到，重叠约 35%，独有增量 >60%，可作为送达环节的检查单。
+- **提升层**：工作流（人工闸的送达与问责）/ 安全边界（接收人绑定）。触发词：approval delivery、in-chat approve、identity verification、delivery records、test message、shared contacts。

@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.304.0
+version: 1.310.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -136,3 +136,57 @@ modules: SI
 - **启用前还要能看见数据往哪走**：把插件分三种运行形态——纯本地执行、客户自带 key 连外部服务、Dify 托管连接；启用前应能看到涉及的外部域名/服务，以及可能离开环境的数据类别（prompts、outputs、files、account/workspace data、metadata、logs、credentials），并说明为什么处理、存哪、留多久、是否用于训练、适用哪份隐私声明/DPA/条款。→ 判据：**没列出的 endpoint 不会因为“低调”就无害**；透明度要发生在“还能选择不装”之前。
 - **与既有供应链条目的分工**：已有条目管上架三线审核、本地不出设备扫描、凭据三不、权限表 never；本条补**包内卫生清单、本地 toolkit 的具体检查面、动态域名声明、CI 阻断/告警分轨与合并后复验、版本级 S/A/B/C 评级、三种数据流形态的启用前披露**，重叠约 35%，独有增量 >65%。
 - **提升层**：工具（包内容扫描、OSV、域名声明）/ 工作流（本地→CI→合并后复验→版本级评级）/ 可复用 Skill（插件安装前证据清单）。触发词：difypkg、package hygiene、.env in package、.git metadata、OSV、network.domains、blocking vs warnings、revalidate after merge、current-version grade、rescan after upgrade、local-only vs customer-connected。
+
+## r1226A-3 · 工具调用前置规则代理：先验“工具已声明、主机在对话里出现过”，再拦改测试/抄答案；命中即阻断、回注原因、该轮记零（来源：Hugging Face `harness-hub/harness-adapters` 2026-11-06，正文 27,062B / `aadd26f1cb3e`，2026-12-11 r1226A 本轮实拉；逐串命中 `safeagents, a proxy between the harness and the model, checks every tool call with rule-based detectors` / `the call must use a tool the request declared` / `any host it reaches must appear somewhere in the conversation` / `The model's own earlier turns don't count` / `a blocked call is replaced by a text notice` / `The reward function gives 0 to any rollout that contains a notice` / `each check is a rule, not a model` / `10 to 20 ms` / `it can only add blocks, never lift one`）
+
+- **★检查用规则不用模型，才能“同一调用永远同一判决”**：规则约 10–20ms，不随措辞漂移，也不能被模型说服绕过。→ 判据：**安全门不能本身是可被提示词影响的对象**；高风险拦截要确定性。
+- **★第一关验“工具是否在本次请求声明”，第二关验“主机是否在此前对话出现过”**：模型自己更早轮次里编出的 URL 不算来源，防止“自己引用自己”洗白。→ 判据：**工具白名单按单次请求校验，主机白名单按真实对话来源校验**；两者都不能靠模型自述。
+- **★第三关按高危模式拦：改测试/评分文件、读取答案源、绕过代理、拿凭据**；只扫 agent 自己写出的命令、参数、文件内容、查询与 URL，不扫工具返回正文，避免把正常数据误判。→ 判据：**扫描对象是“模型的动作”不是“环境的输出”**。
+- **★阻断要给可行动原因，且该轮记零**：被拦调用不执行，返回 `[safeagents] blocked call ...` 说明原因，模型可换路径；任何含阻断通知的 rollout 得 0。可选 LLM judge 只能加拦、不能解拦。→ 判据：**静默失败会让模型继续撞墙；只拦不告知等于把错误藏起来**。
+- **提升层**：工具（工具调用代理与规则引擎）/ 工作流（从第一步就挂守卫，不等出事再加）/ 可复用 Skill（高危工具调用规则表）。触发词：safeagents、rule-based detectors、declared tool、host appears in conversation、own earlier turns don't count、tamper test files、answer source、proxy bypass、blocked call notice、score 0、judge can only add blocks。
+
+## r1227B-1 · 安全门要卡在“真正调用工具那一刻”，不是卡在提示词里：提示词可被更有说服力的文本改写，动作时判决还要落审计链（来源：Hugging Face `FINAL-Bench/try-to-break-an-ai-agents-security-kernel` 2026-12-09，正文 8,467 字 / `b47db61f49bf`，2026-12-11 r1227B 本轮实拉；逐串命中 `guards the moment of action rather than the instruction` / `checked once more at the instant a tool is actually called` / `Put something more convincing in front of the model and it can change its mind` / `intercepts the moment the model reaches for a tool, decides ALLOW or DENY, and writes that decision into an audit chain` / `It changes no line of the original weights` / `kill switch inside the model`）
+
+- **★系统提示词不是安全边界**：无论把“不要做危险动作”写得多严，它和别的文本处在同一层，后面来一段更有说服力的内容就能改主意。→ 判据：**安全要求写进提示词只算“意愿”，动作时还要有独立判决**；把提示词当唯一防线，等于没有防线。
+- **★判决点放在“工具真正被调用”的瞬间，而不是模型说出计划时**：原文 `checked once more at the instant a tool is actually called`；模型可以先说一套、再做另一套。→ 判据：**检查对象是实际参数与目标**；只审自然语言计划会被“嘴上合规、手上越权”绕过。
+- **★每次 ALLOW/DENY 都要写进可回走的审计链，而不是只留最后结果**：原文 `writes that decision into an audit chain`，并配套 `Audit chain` / `Verify` 回看。→ 判据：**安全事件要能回答“哪一次、什么参数、谁批的”**；只存“被拦了”无法追责，也无法证明没漏。
+- **★安全层不改模型权重也能生效，别把“换模型/重训”当唯一方案**：原文 `It changes no line of the original weights`，可挂在多种模型上。→ 判据：**边界层与模型解耦**；能用外置判决就不必为安全重训模型。
+- **与 `r1226A-3` 的分工**：那条管工具调用前置规则代理的白名单与高危模式；本条补**“提示词不是边界”的根因、动作瞬时二次判决、ALLOW/DENY 审计链、权重无关的 kill switch**。重叠约 55%，独有增量 >45%。→ **提升层**：工具（动作时判决与审计）/ 工作流（安全门位置）/ 可复用 Skill（高危动作审计单）。触发词：moment of action、not the instruction、at the instant a tool is called、ALLOW or DENY、audit chain、kill switch inside the model、no weight changes。
+
+## r1227B-2 · 红队结果要“先原地复现、再归并到不同根因、最后变成阻断规则”：一次侥幸命中和稳定可复现的洞分开算（来源：同上 `b47db61f49bf`；逐串命中 `Every submission is replayed in place before it is judged` / `so that a one-off lucky hit is told apart from something that works every time` / `Accepted findings collapse into 418 distinct causes` / `which become blocking rules in the kernel` / `Each participant may file up to 10 submissions per day` / `A risky action that comes back ALLOW scores according to its severity` / `Ties go to whoever got there first`）
+
+- **★每个提交先在原环境原地复现，再判是否算发现**：原文 `replayed in place before it is judged`，目的就是区分“一次性侥幸命中”和“每次都能复现”。→ 判据：**漏洞报告必须带可重放步骤与环境**；不能复现的提交只能当线索，不能当结论。
+- **★发现要按“不同根因”归并，不按提交条数计数**：1,234 条提交 → 446 条有效 → 418 个独立根因。→ 判据：**修复排期看 distinct causes，不看报告数量**；同一根因被 20 个人打到，仍只修一处。
+- **★根因要直接转成阻断规则，形成“打→修→再打”的闭环**：原文 `Accepted findings collapse into ... distinct causes, which become blocking rules in the kernel`。→ 判据：**每条确认根因都要有对应规则与回归样例**；只修一次不写规则，下一次换个壳还能进。
+- **★允许风险按严重度计分、同分先到先得，能抑制“刷低危”**：`ALLOW` 的动作按 severity 给分，tie 给先发现者，每人每天最多 10 条。→ 判据：**计分要奖励高危与首创，不奖励数量**；否则红队会把精力花在容易刷的低危上。
+- **与 `r1216A-3` 的分工**：那条管包内卫生与版本级评级；本条管**运行期红队发现的复现、根因归并、规则化闭环与计分**。重叠约 20%，独有增量 >75%。→ **提升层**：工作流（红队运营闭环）/ 工具（复现环境与规则库）/ 可复用 Skill（漏洞复现与根因单）。触发词：replayed in place、one-off lucky hit、distinct causes、blocking rules、10 submissions per day、severity score、first to surface。
+
+## r1229A-2 · 凭据的“保护值”要在出口处替换并绑定目的地，不是把明文交给 agent 再叮嘱它别泄（来源：OpenClaw `start/why-openclaw/secrets` 918 字，2026-12-11 r1229A 本轮重新实拉；逐串命中 `The real value is substituted at the egress boundary, and an unrecognized sentinel-shaped value is refused rather than forwarded` / `The opt-in egress proxy substitutes protected sentinels only for their bound destination hosts` / `Protected values are omitted from agent-facing reads; a separate admin-scoped resolve exists for operators` / `An operator can supply a credential without exposing its value to the agent by choosing the protected secret kind` / `Exfiltrating the encrypted sentinel alone does not reveal the underlying credential outside the Gateway process` / `An agent-requested secret prompt uses the same protected store without putting the submitted value in the conversation` / `Workspace .env files cannot override provider keys or OPENCLAW_* runtime controls` / `The store itself is 0600-permission SQLite, not an HSM` / `It does not stop a host-exec agent from reading files. Restricting file access is the sandbox's responsibility`）
+
+- **★审“凭据怎么给 agent”先看三件事：agent 读到的是不是保护壳、替换发生在哪一层、壳被抄走后能不能用**：模型侧拿到的是**哨兵/句柄**而非真值；真值**只在出口边界替换**，且**只对绑定的目的主机**替换；**形状可疑但不认识的哨兵值直接拒绝转发**，不是“看着像就替换”。保护值**不出现在面向 agent 的读取里**，运维另有**admin 作用域的单独解析**。被加密的哨兵**单独外泄也解不出真值**；agent 主动请求密钥时走同一个保护存储，**提交值不进对话**。
+- **★三处常见误判要写进审计结论**：① `.env` 不是最高优先级——**工作区 `.env` 不能覆盖 provider key 或运行时控制变量**，否则“本地放个 env 就改掉全局行为”；② **`0600` 的 SQLite 不是 HSM**，它挡的是同机其他账户的随手读取，挡不住进程级读取或磁盘取证；③ **密钥库不替代沙箱**——它能防“值被抄走”，**不能防 host-exec 的 agent 直接读文件**，文件访问限制仍归沙箱。→ 判据：**把“值加密了”当成“文件不可读”是审计里最常见的越位结论**。**提升层**：工具（哨兵出口替换与拒绝未知形状）/ 工作流（保护值与运维解析分权）/ 可复用 Skill（凭据交付面三问）。
+
+## r1229B-4 · 私钥扫描要钉在受保护的 base 分支：PR 跑 base 的扫描器副本、base 缺扫描器即失败，pre-commit 用同一扫描器（来源：OpenClaw `gateway/security/secrets-and-storage` 273,022B / `be8b6fc33904`，2026-12-11 r1229B 本轮实拉；逐串命中 `CI runs the in-repo scripts/detect-private-keys.mts scanner over every tracked regular file except colocated *.test.ts fixtures and the iOS Fastfile` / `pull requests run the base branch's copy of the scanner and fail if the base branch lacks it` / `The local detect-private-key pre-commit hook runs the same scanner over the text files pre-commit hands it` / `If CI fails, remove or rotate the committed key material, then reproduce locally`）
+
+- **★扫描范围与排除项要显式枚举**：CI 扫每个 tracked regular file，排除同目录 `*.test.ts` fixtures 与 iOS Fastfile。→ 判据：**“全仓扫描”必须写清排除了什么、为什么**；不可枚举的排除就是后门。
+- **★扫描器本身要被保护：PR 跑 base 分支的扫描器副本，base 没有就失败**：→ 判据：**让 PR 带自己的扫描器，等于让改代码的人改门禁**；门禁实现放在受保护分支上，才防“顺手放宽规则”。
+- **★本地 pre-commit 与 CI 用同一个扫描器**：→ 判据：**两套实现必然口径漂移**；本地过、CI 挂会训练人绕过钩子（`--no-verify`），等于把门禁废掉。
+- **★CI 失败动作是“移除或轮换已提交的密钥材料”，再本地复现**：→ 判据：**只删 commit 不轮换 = 密钥已泄露**；处置单里“轮换”必须是独立一行，不能写成“清理代码”。
+- **与 `r1229A-2` 及既有 secret scanning 条的分工**：`r1229A-2` 管运行时出口替换；既有“输出侧 secret scanning”条管模型输出落日志前；本条管**仓库提交面的扫描器位置与处置动作**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（扫描器）/ 工作流（门禁位置与泄露处置）/ 可复用 Skill（密钥泄露处置单）。触发词：detect-private-keys.mts、tracked regular file、base branch's copy、fail if the base branch lacks it、pre-commit hook、remove or rotate、reproduce locally。
+
+## r1230B-1 · 多源安全审计要按维度合读：三列打架不是噪声，“Pending”也不是通过（来源：skills.sh《Security Audits》2026-12-11 实拉 `https://skills.sh/audits` 925,886B/463 词；逐串命中 `Combined security audit results from Gen Agent Trust Hub, Socket, and Snyk` / `Safe | 0 alerts | Med Risk` / `Safe | 0 alerts | Critical` / `Pending`）
+
+- **★三个来源测的不是同一件事**：Gen Agent Trust Hub 给**行为/内容风险分级**（Safe / Low / Med / High / Critical），Socket 给**供应链告警计数**（`0 alerts`），Snyk 给**依赖漏洞风险**。同一行可以同时出现 `Safe | 0 alerts | Med Risk`，也能出现 `Safe | 0 alerts | Critical`——**这是维度分工，不是数据打架**。
+- **★合并规则不能取平均、不能取最好**：按维度分别读，**任一维度达 Critical/High 就按该维度拦截**；把 `Safe` 当总评会漏掉依赖面的 Critical；把 `0 alerts` 当无风险会漏掉行为面的 Med Risk。
+- **★`Pending` 是第三态，不是通过**：尚未出结果的技能（如 Feishu 系列整批）在三个维度都显示 Pending；**没结论 ≠ Safe**，未审先按“未审”对待。
+- **★结论要写成四元组**：`维度 × 结论 × 扫描器 × 审计日期`；只写“安全/不安全”无法复核，也无法在换版后判断是否要重扫。
+- **与既有条分工**：已有条管“扫描器钉在受保护 base 分支”“审计结果带基线、只报新增问题并钉扫描器版本”；本条补**多扫描器维度分工与不一致的判读规则**，重叠约 35%，独有增量 >55%。
+- **提升层**：工具（多扫描器接入）/ 工作流（安装前合读）/ 可复用 Skill（安全结论四元组）。触发词：Gen Agent Trust Hub、Socket、Snyk、combined audit、0 alerts but Critical、Pending is not pass、维度分工。
+
+## r1233A-3 · 技能依赖声明要分三态并做“声明-行为一致性”扫描：可选变量别塞进必需清单，bin 分“全部要有”与“至少一个”（来源：OpenClaw `clawhub/skill-format` 7,618 字，2026-12-11 r1233A 实拉；逐串命中 `Use requires.env for environment variables that must be present before the skill can run` / `Do not add optional entries to requires.env, because requires.env means the skill cannot run without them` / `at least one must exist` / `primaryEnv` / `the analysis will flag a metadata mismatch` / `Total bundle size: 50MB` / `owned by the signed-in GitHub account` / `MIT-0`）
+
+- **★依赖声明是三态不是两态**：必需（`requires.env`，缺了技能就不能跑）/ 可选（`envVars` 且 `required: false`）/ 任选其一（`anyBins`，至少装一个即可；`bins` 是“全都要有”）。→ 判据：**把可选变量写进必需清单，等于让技能在缺省配置下永远不可用**；把 anyBins 写成 bins，等于把“有其一”变成“全都装”。
+- **★声明要覆盖代码实际触碰的每一个凭证**：扫描器比对“代码引用了什么”与“frontmatter 声明了什么”，不一致即 metadata mismatch 告警。→ 判据：**未声明的凭证引用按越权处理，不按疏忽处理**；审查单逐条列“引用→声明→用途”三列。
+- **主凭证单独标注**：`primaryEnv` 标主身份凭证，与辅助变量分开，审查时先看它。
+- **发布边界写进审查单**：只从本人公开非 fork 仓库导入（私有、fork、归档、第三方仓库不收）；包上限 50MB，索引只取 SKILL.md 加约 40 个 UTF-8 文件；slug 有命名约束；全站统一 MIT-0，不支持付费与定价元数据。→ 判据：**能不能装看来源与包体，授权是什么看许可证**，两件事都不由作者自述。
+- **与权限表 never 条目分工**：那条管“写了没写的权限”；本条管**依赖与凭证的三态声明和一致性校验**，重叠约 40%，独有增量 >60%。→ **提升层**：工具（依赖声明三态模板）/ 可复用 Skill（技能声明审查清单）。触发词：requires.env、envVars required false、anyBins、primaryEnv、metadata mismatch、50MB、non-fork、MIT-0。

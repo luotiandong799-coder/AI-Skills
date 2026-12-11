@@ -27050,3 +27050,45 @@ MCP 与 Harness 不在同一层：MCP 是"连接"标准（统一 AI 应用与外
 - **选型看依赖形态不看节点数量**：固定扇出→简单；阶段内并行、阶段间依赖→嵌套；批量同构元素→迭代；先分类再并行→条件。所有分支都要有合并点，并明确冲突时谁覆盖谁。
 - **与既有迭代并行条目分工**：已有条目给“迭代并行有硬上限、有依赖走顺序”；本条补简单/嵌套/条件三类拓扑、按依赖形态选型、默认出口与合并规则，重叠约 30%，独有增量 >70%。
 - **提升层**：工作流/工具/可复用 Skill。触发词：simple parallelism、nested parallelism、iterative parallelism、conditional branch parallelism、combine outputs、default branch、merge rule。
+
+## r1225C-2 · 自学习触发要按“哪些轮算工作量”记账：报错轮不计、被打断轮照算、非普通会话不计（来源：docs.openclaw.ai/tools/self-learning 2026-12-10 本轮实拉；逐串命中 `OpenClaw counts model iterations per session, across turns` / `When a session reaches 10 since its last review, a review is queued and the count starts over` / `These turns do not count` / `turns that ended in a provider or prompt error` / `Turns you interrupted still count` / `cron, heartbeat, hook, subagent, memory, and Incognito sessions` / `turns on a runtime that does not report its resolved model and whether skill_workshop was available` / `Counts are kept in memory, so a Gateway restart starts them over`）
+
+- **★“攒够 10 次模型迭代”只是分母，先要定义分子**：会话跨轮累计 `model iterations`，达到 10 次才排队复盘；但报错结束的轮**不计**，被用户打断的轮**仍计**。→ 判据：**报错轮没产生可用经验，打断轮却可能产生“试到一半的有效步骤”**；把两者都算或都不算，都会让触发频率失真。
+- **★非普通会话一律不计**：cron、heartbeat、hook、subagent、memory、Incognito 都不进入计数；后台 Workshop 自己的运行也不计。→ 判据：**自动任务的高频轮次不能把“该复盘”的阈值刷满**；否则跑几个定时任务就触发一次无效学习。
+- **★运行时不上报“模型与工具可用性”的轮次不计**：原文要求 runtime 报告 resolved model 与 `skill_workshop` 是否可用，嵌 runner 与 Codex app-server 才满足。→ 判据：**不知道这轮用了什么模型、能不能写技能，就无法判断经验该不该归因**；宁可跳过，不要瞎记。
+- **★计数只在内存里，网关重启即清零**：`Counts are kept in memory, so a Gateway restart starts them over`。→ 判据：**别把“重启后没学习”当故障**；如果重启频繁，自学习实际上永远攒不满阈值，应改用持久计数或降低阈值。
+- **与既有 r5912 条目分工**：已有条目管“10 次迭代触发、读技能不额外排队、前台改过则清零”；本条补**分子口径（哪些轮算/不算）、非普通会话排除、运行时能力上报门、重启清零的副作用**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（学习触发记账）/ 可复用 Skill（触发计数检查单）。触发词：model iterations per session、10 since last review、provider or prompt error、interrupted turns still count、cron heartbeat hook subagent memory Incognito、resolved model、skill_workshop available、counts kept in memory。
+
+## r1233A-2 · 常驻授权程序：一个程序四件套 + 审批门按信任衰减 + 自动化只引用不复制（来源：OpenClaw `automation/standing-orders` 9,703 字，2026-12-11 r1233A 实拉；逐串命中 `grant your agent permanent operating authority for defined programs` / `Approval gates` / `Escalation rules` / `All posts require owner review for first 30 days, then standing approval` / `The automation job prompt should reference the standing order rather than duplicating it` / `standing orders without triggers become suggestions` / `Review agent logs weekly`）
+
+- **★程序四件套缺一不可**：范围（被授权做什么）/ 触发（定时、事件还是条件）/ 审批门（哪些动作必须人签）/ 升级规则（何时停下来问）；再加执行步骤编号与“不要做什么”两段。→ 判据：**没有触发=建议，没有升级规则=无限自治**；边界与授权同等重要，不写“不许做什么”的授权等于没划范围。
+- **★审批门可以按信任度衰减**：示例为“前 30 天所有发布必审，之后转为常驻批准”。→ 判据：**审批门必须写到期条件**（时间窗/样本量/零事故），否则要么永久人工瓶颈，要么某天被悄悄删掉。
+- **★自动化只引用程序名，不复制步骤**：定时任务的指令写成“按常驻程序执行 inbox triage”，步骤只在程序文件里维护。→ 判据：**同一套步骤存在两份必然漂移**；改流程只改程序，触发器保持薄。
+- **响应矩阵替代散文判断**：condition→action→是否升级 三列（服务宕→自动重启，重启两次失败→升级；磁盘告警连续 24h→提醒；通道离线 >2h→升级）。→ 判据：**能对照执行的条件必须写成表**，散文只留给“判断不了”的情形。
+- **失败路径固定**：调整后重试一次，仍失败就报诊断；最多 3 次，永不无限重试；失败必须显式说明；每周读一次日志核对程序是否被照做。
+- **与 r1210A-3（完成点验收）分工**：那条管验收放哪、失败怎么回传；本条管**长期授权的程序结构与审批门生命周期**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（常驻程序模板）/ 可复用 Skill（授权程序检查单）/ 工具（引用式定时触发）。触发词：standing orders、permanent authority、scope trigger approval escalation、what NOT to do、30 days review then standing approval、reference not duplicate、response matrix、3 attempts。
+
+## r1233B-1 · 失败告警要“首败即报 + 冷却 + 每日封顶”，且失败由运行时决定、不由回复文本决定（来源：OpenClaw `automation/cron-jobs/delivery` 39,665 字，2026-12-11 r1233B 实拉；逐串命中 `covered by default from its first failure, with a 1-hour cooldown between different failures` / `The same unresolved failure is raised again at most once a day` / `A timed one-shot job that ends after a permanent failure or exhausted retries notifies on that final failure without waiting for the consecutive-failure threshold or the cooldown` / `The scheduler does not infer execution failure from assistant prose` / `A blocker report does not itself increment the execution-failure streak` / `NO_REPLY suppresses a text-only announcement without failing the run` / `it does not mean the final report arrived`）
+
+- **首败即报 + 1 小时冷却 + 同一未解决失败每日至多一次**：不同失败之间隔 1 小时，同一条没解决的失败最多每天再报一次——修复有没有效，下一次日/周作业就能看出来。→ 判据：**告警要节流到“值得看”**，既不能第一小时刷屏，也不能压到彻底静默。
+- **终局失败不等冷却**：一次性定时任务在永久失败或重试耗尽后立即通知，因为它不会再跑第二次。→ 判据：**冷却只对会重试的作业成立**；最后一枪失败必须当场报。
+- **★失败判据来自运行时，不来自散文**：模型回复“任务被阻塞/无法完成”不算执行失败，不增失败计数、不触发退避与告警；要静默用 `NO_REPLY`，run 仍记成功。→ 判据：**别从回复措辞猜成败**，否则“如实说做不到”被当故障，而真故障可能被漂亮话盖住。
+- **★告警文案要带“投递是否到达”**：执行失败告警附本次 run 的消息是否到达目标；进度更新算“有消息”，但不等于最终报告到达；无法确认就明说。
+- **与 r1210A-3 分工**：那条管验收位置与重试上限；本条管**失败信号的定义与告警节流**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（告警策略）/ 可复用 Skill（告警阈值与文案模板）。触发词：failure alert、first failure、1-hour cooldown、once a day、exhausted retries、assistant prose、blocker report、NO_REPLY、delivery confirmation in alert。
+
+## r1233C-2 · 作业所有权转移：ID 与排期随作业走，执行身份与个人 pin 不随；归属只认身份证明（来源：OpenClaw `automation/cron-jobs/managing-jobs.md` 35,194 字，2026-12-11 r1233C 抓取；逐串命中 `Accept and use my account` / `The handoff keeps its ID and next run, switches execution to the recipient, and stops an in-flight run from using the former owner's access` / `Paused jobs transfer paused` / `An old owner's personal model pin does not transfer` / `A deleted owner stops the next scheduled run or watcher launch` / `Doctor reconciles the account only when the stored creator identity proves it` / `Doctor does not infer ownership from delivery settings or the current caller`）
+
+- **★交接改的是"谁有权跑"，不是"这个作业是什么"**：管理员在作业页指定一个既有 Owner 保存后，活跃作业**继续按现 owner 与排期运行**，直到接收方打开并点 `Accept and use my account`；交接**保留 id 与下次运行时间**、把执行切到接收方、并**立即停掉在飞运行对前 owner 访问的复用**。
+- **★随作业走 / 不随作业走要分开列**：随作业走的是 **id、下次运行、暂停态**（暂停作业按暂停转移，接收方之后可自行启用）；**不随作业走**的是**执行身份与旧 owner 的个人模型 pin**。→ 判据：迁移作业前先问"哪些是数据、哪些是权限"，把 pin 与凭据当数据一起搬，等于替新 owner 做了他没做过的选择。
+- **★归属靠身份证明，不靠外观字段**：`doctor --fix` 只在**存储的创建者身份能证明账户时**才对账并复用创建者会话，**不从投递设置、也不从当前调用者推断归属**；证明不了就交给认证管理员恢复。删除 owner 会**停止下一次定时运行或 watcher 启动**。
+- **★升级前后各一个动作**：升级前 `cron list --all --json` 记下"人工 owner 已离开"的作业 id；升级后 `doctor --fix` 补记创建者 profile（备份 store、保留既有转移与工具限制），再用 `automations run --wait` 同 id 验证。
+- **与既有条目的分工**：已有条目管"管理权是一次性授权、随 run 过期、不转移创建者归属"；本条补**交接的数据/权限分列与归属不可推断**，重叠约 40%，独有增量 >55%。
+- → 判据：**"换个人接手"不等于"重新建一个"**——重建设会丢历史与排期，交接才保 id；**提升层**：工作流（交接清单）/ 工具（doctor 对账与 run --wait 验证）/ 可复用 Skill（"触发词：handoff、Accept and use my account、paused transfers paused、personal model pin、identity proves it"）。
+
+## r1233C-3 · 迟到判定的三个锚点：手动从"接受"算、自动从原定算、被窗口扣留从首次可执行算；静默小时不计量（来源：OpenClaw `automation/cron-jobs/managing-jobs.md` 35,194 字，2026-12-11 r1233C 抓取；逐串命中 `Run-now delivery measures lateness from when the manual request was accepted` / `An old pending scheduled slot does not make its fresh output stale` / `Automatic and --due runs measure from the original scheduled time` / `a one-shot held outside its active hours measures from the first time its window permits execution` / `Quiet hours do not count toward the three-hour late-start limit` / `The replacement does not turn earlier quiet hours into lateness`）
+
+- **★同一份输出，三种起算点**：手动运行**从"请求被接受"起算迟到**，旧的待定调度槽**不会让新产出变陈旧**；自动运行与 `--due` **从原定时间起算**；一次性作业在活跃时间窗之外被扣留时，**从窗口首次允许执行的那一刻起算**。
+- **★窗口编辑要保留历史，而不是重新计时**：在窗口**第一次打开前**清空窗口 → **编辑时间成为首个允许开始**；**已经打开过**则**更早的那个时间仍然生效**；替换窗口**保留这段历史**，并取替换后**第一个不早于它的**打开时间；替换**不会把更早的静默小时变成迟到**；这段历史在之后进入 idle-only 等待时仍然保留。
+- **★用户设定的安静不算迟到，系统造成的延迟才算**：静默小时**不计入三小时 late-start 上限**，但**窗口打开之后的延迟照计**。
+- **★手动跑不消耗排期**：手动运行仍保留作业的循环节奏或未来的一次性 occurrence；对**暂停中的未来一次性作业**手动跑，它**仍保持暂停并保留已保存的 occurrence**；在调度时间前被接受、却在命令队列里等到超过该时间的手动运行，**该 occurrence 在重新启用或重启后仍然可用**。
+- → 判据：**"晚了多久"必须先说"从哪算"**——起算点错一个，监控就会把用户自己设定的安静时段报成故障；**提升层**：工作流（迟到计量与窗口编辑）/ 可复用 Skill（"触发词：late-start、measured from accepted、original scheduled time、quiet hours not counted、window replacement keeps history"）。
