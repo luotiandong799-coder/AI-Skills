@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.550.0
+version: 2.551.0
 agent_created: true
 module: VI
 modules: VI
@@ -256,3 +256,14 @@ modules: VI
 - **★验证者要独立于生产者**：复现者不得由提出线索的人兼任，否则会不自觉地"按自己的假设构造复现"。
 - 落地动作：验证报告固定三栏（已证实/待验证/需外部 owner），每栏写明证据形态；覆盖台账按检查类别逐项打勾；"未复现"不得写成"未发现"。
 - 提升层：工作流（证据分级）/ 可复用 Skill（三出口报告模板）。触发词：线索不是证明、NEEDS-VALIDATION、需外部 owner、coverage ledger、能跑才复现、未复现≠未发现。
+
+## r1251C-1 · 增量审计：基线管"报过什么"，改动只跑变更单元，finding 编号跨轮稳定（来源：GitHub `cloudflare/security-audit-skill`·README（27,695 字符），2026-12-12 实拉；逐串命中 `incremental audit`=0 / `baseline` 无此用法 / `coverage-ledger`=5 仅交付物侧）
+
+- **★ 基线记两样东西，不只是结论**：`baseline.json` 存"审过的每个文件的**内容 id**"和"已有的每条 finding"。内容 id 让下一轮能判断"这个文件到底变没变"，finding 让下一轮能判断"这条是不是报过了"——只存结论不存输入指纹，就没法做增量。
+- **★ 三种跑法复用同一份基线**：① 每次 MR/PR 跑 **diff review**（1 个只读 reviewer，一轮 pass）；② 每次推主干/每晚跑**增量审计**（`--baseline` + `--stale-only`，只审内容 id 变了的单元，其余 finding 直接结转，实测约 13% 单元、16–20% token）；③ 发版前/每周跑**全量审计**（所有单元 + 后续各 pass）。先跑一次全量把基线写出来，后面两种才有得用。
+- **★ diff review 拿到基线后要"闭嘴"**：变更里已经出现在基线里的缺陷**不再报一次**，也**不因此阻断合并**（它是旧账，不是这次引入的）。合并门只看"这次改动带来的新缺陷"——否则同一缺陷每次提 PR 都被拦一遍，门禁会被绕过。
+- **★ finding 编号跨轮稳定**：下一轮复审时，仍存在的缺陷**保留原 id**，只更新状态与证据。id 一变，历史、去重、修复追踪全部断链。
+- **★ 一次跑不满，重要代码跑两次再合并**：实测单次只找到重复跑合计的约一半；`--also <第二次目录>` 合并时，每个缺陷只留一条 finding，标注"哪几次跑发现了它"，并统计"所有跑都发现 / 只有一次发现"的数量——覆盖率是算出来的，不是感觉出来的。
+- **★ `--scope` 不是增量**：只审某目录的 scope 模式会漏掉"域内文件与域外文件之间"的缺陷，那种要靠全仓 cross-unit pass；要"审上次以来"就用增量，不要用 scope 冒充。
+
+**分工**：本条管"多轮审计怎么复用已有结果"，不重复单轮怎么审；`coverage-ledger` 的账本写法沿用 `wb-artifact-verification` 既有条目，本条只补基线与增量三跑法。**提升层**：工作流层（多轮审计调度）+ 工具层（基线/内容 id/`--stale-only` 判据）。**触发词**：增量审计、baseline、只审改动、diff review、finding 编号、二次审计合并。

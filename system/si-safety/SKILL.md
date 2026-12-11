@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。XS-Leaks 跨站泄漏（1-bit oracle/Error Events/Frame Counting/Cache Probing/XS-Search 逐字符爆破/Fetch Metadata+COOP+CORP+COEP+SameSite+缓存token防御）。
-version: 1.51.0
+version: 1.52.0
 module: SI
 modules: SI
 ---
@@ -447,3 +447,15 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **XS-Search 四步与九类 oracle**（OWASP 速查表 + 微信安全长文逐字交叉）：① 定义 Hit/Miss（`<script>`/`Image` 的 onerror=404→Miss、onload=200→Hit，浏览器自动带 Cookie）；② 逐字符爆破（`?q=h`→Hit、`?q=ha`→Hit、`?q=hb`→Miss，_lock 已锁定前缀_）；③ 部分匹配歧义用「长字符串回退」优先取更长；④ 在**攻击者域**上下文外带结果。九向量=XS-Search / Error Events / Frame Counting(`window.length`) / Navigation 重定向链 / Cache Probing / ID Attribute / PostMessage 监听 / CORB/CORP 阻断差异 / Timing(clock·network·execution·connection pool)。→ 判据：**一次 oracle 只拿 1 bit，靠高频相似请求拼全串**；看到 `?search=` 这类 query endpoint 要自问「每天几十万次相似请求会漏什么」。
 - **防御要分「站点 opt-in」与「让 oracle 失效」两层，无银弹**（xsleaks.dev 官方 opt-in 页 + OWASP 速查逐字）：官方 opt-in 五机制=`Fetch Metadata`（判断请求如何/为何发起以拒绝恶意请求）/ `Cross-Origin-Opener-Policy`（阻断 window.open/window.opener 交互）/ `Cross-Origin-Resource-Policy`（阻止其他站点 include 特定资源）/ `Framing Protections`（谁能 frame 它）/ `SameSite Cookies`（哪些第三方请求可带 Cookie）；缓存侧两法=**不可预测资源 token**（`?token=...` 每用户唯一，攻击者猜不出就无法判断缓存命中）或 `Cache-Control: no-store`（放弃缓存换不可探测）；再叠加**状态码统一**（404 也回 200+空 body，让 200/404 差异的 oracle 失效）与接口限速风控。→ 判据：**COOP/CORP/CSP frame-ancestors/SameSite 各堵一条 oracle 通道，机制会重叠但都不覆盖全部**；`Cross-Origin-Resource-Policy: same-origin`、`Cross-Origin-Opener-Policy: same-origin`、`Cross-Origin-Embedder-Policy: require-corp` 需组合才达效果。与 §r1221A Web 缓存欺骗（cache/origin URL 解析差异把私密响应当静态存下）分工：那是**缓存投毒存下私密内容**，本条是**借已存在的缓存/状态码差异做 1-bit 读取**，不并存。
 - **提升层**：安全（前端资源与 query 接口的 XS-Leak 审计清单）/ 可复用 Skill（oracle 判定 + 五响应头 + 缓存 token/no-store 检查单）。触发词：XS-Leak、XS-Search、cross-site leak、oracle、Frame Counting、Cache Probing、Fetch Metadata、COOP、CORP、COEP、SameSite、error event、side-channel。
+
+## r1251C-2 · 安全发现的四段契约与三分裁决：写"攻击路径"不写"有风险"，判不了就标 conditional（来源：GitHub `cloudflare/security-audit-skill`·README，2026-12-12 实拉；逐串命中 `Holds if`=0 / `primitives` 仅 skills-security-check 3 次且异义 / `second check`=3 且异义）
+
+- **★ 一条 finding 必须自带五段**：攻击者是谁、**穿过代码的路径**、缺失的是哪个控制、影响是什么、怎么修。写"存在注入风险"是结论不是发现；没有路径就没有可核实性，也修不准。
+- **★ 每条都要过"独立第二检查"**，并由它给裁决：`confirmed` / `unclear`（标出来，不硬判）。**发现者永不自查**——自查只会重复自己的假设。
+- **★ 支持条件不在仓库内时，写 `conditional` + `Holds if: …`**：严重度按"该条件对攻击者有利"来定，并显式写出它依赖的那个外部事实；不要把外部未知压成一个假装确定的等级。
+- **★ `primitives` 单独一类**：真实弱点但**需要另一个缺陷配合才成害**（如能读到密文 + 能拿到密钥）。链式 pass 专门找这种配对；把它混进普通 findings，严重度会算错。
+- **★ 只归 owner 的"facts"单列**：只有仓库外的代码或配置能回答的问题，写成"事实 + 位置"，交回负责人；补到答案（或把那个仓库也给 agent）后**重跑 cross-unit pass**，不要靠猜补齐。
+- **★ 被驳回的也要列**：`refuted` 与 `not security` 连同理由一起进报告——这是"检查检查者"的入口；只列命中项的报告无法验证漏报与误报。
+- **★ 定性先于行动**：这类审计默认**不跑代码**，findings 是"强线索"而非证明；实测多数 high 为真、约一半 medium/low 是噪声或夸大 → 先确认再动手，且报告与基线默认私有（里面全是未修缺陷）。
+
+**分工**：本条管"发现怎么写、怎么裁决、怎么交回"，不重复 `skills-security-check` 的扫描项与 `wb-artifact-verification` 的交付物门禁。**提升层**：工作流层（审计报告契约）+ 模型层（严重度定级与条件化表述）。**触发词**：安全发现、findings、误报裁决、攻击路径、conditional、primitive、threat model。

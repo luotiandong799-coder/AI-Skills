@@ -360,3 +360,14 @@
 - **原理论证与 oracle 定义**（xsleaks.dev 官方 wiki 逐字）：`Cross-site leaks (aka XS-Leaks, XSLeaks) are a class of vulnerabilities derived from side-channels built into the web platform` / `The pieces of information used for an XS-Leak usually have a binary form and are referred to as "oracles"` / `infer sensitive information about users, such as their data in other web applications`；与 CSRF 的分工逐字 `instead of allowing other websites to perform actions on behalf of a user, XS-Leaks can be used to infer information about a user`。**根因逐字**：`Oftentimes applications are vulnerable to some cross-site information leaks without having done anything wrong`，浏览器层难根治因 `doing so would break existing websites`，故防御多是**站点 opt-in 的响应头**。→ 判据：**「同源策略 protecting 了我的数据」不等于「别人看不出我的数据」**；XS-Leaks 是读不到 body 但能观测 onload/onerror、frame 数、缓存命中、加载耗时这类行为差异。
 - **XS-Search 四步与九类 oracle**（OWASP 速查表 + 微信安全长文逐字交叉）：① 定义 Hit/Miss（`<script>`/`Image` 的 onerror=404→Miss、onload=200→Hit，浏览器自动带 Cookie）；② 逐字符爆破（`?q=h`→Hit、`?q=ha`→Hit、`?q=hb`→Miss，_lock 已锁定前缀_）；③ 部分匹配歧义用「长字符串回退」优先取更长；④ 在**攻击者域**上下文外带结果。九向量=XS-Search / Error Events / Frame Counting(`window.length`) / Navigation 重定向链 / Cache Probing / ID Attribute / PostMessage 监听 / CORB/CORP 阻断差异 / Timing(clock·network·execution·connection pool)。→ 判据：**一次 oracle 只拿 1 bit，靠高频相似请求拼全串**；看到 `?search=` 这类 query endpoint 要自问「每天几十万次相似请求会漏什么」。
 
+## r1251C-2 · 安全发现的四段契约与三分裁决：写"攻击路径"不写"有风险"，判不了就标 conditional（来源：GitHub `cloudflare/security-audit-skill`·README，2026-12-12 实拉；逐串命中 `Holds if`=0 / `primitives` 仅 skills-security-check 3 次且异义 / `second check`=3 且异义）
+
+- **★ 一条 finding 必须自带五段**：攻击者是谁、**穿过代码的路径**、缺失的是哪个控制、影响是什么、怎么修。写"存在注入风险"是结论不是发现；没有路径就没有可核实性，也修不准。
+- **★ 每条都要过"独立第二检查"**，并由它给裁决：`confirmed` / `unclear`（标出来，不硬判）。**发现者永不自查**——自查只会重复自己的假设。
+- **★ 支持条件不在仓库内时，写 `conditional` + `Holds if: …`**：严重度按"该条件对攻击者有利"来定，并显式写出它依赖的那个外部事实；不要把外部未知压成一个假装确定的等级。
+- **★ `primitives` 单独一类**：真实弱点但**需要另一个缺陷配合才成害**（如能读到密文 + 能拿到密钥）。链式 pass 专门找这种配对；把它混进普通 findings，严重度会算错。
+- **★ 只归 owner 的"facts"单列**：只有仓库外的代码或配置能回答的问题，写成"事实 + 位置"，交回负责人；补到答案（或把那个仓库也给 agent）后**重跑 cross-unit pass**，不要靠猜补齐。
+- **★ 被驳回的也要列**：`refuted` 与 `not security` 连同理由一起进报告——这是"检查检查者"的入口；只列命中项的报告无法验证漏报与误报。
+- **★ 定性先于行动**：这类审计默认**不跑代码**，findings 是"强线索"而非证明；实测多数 high 为真、约一半 medium/low 是噪声或夸大 → 先确认再动手，且报告与基线默认私有（里面全是未修缺陷）。
+
+**分工**：本条管"发现怎么写、怎么裁决、怎么交回"，不重复 `skills-security-check` 的扫描项与 `wb-artifact-verification` 的交付物门禁。**提升层**：工作流层（审计报告契约）+ 模型层（严重度定级与条件化表述）。**触发词**：安全发现、findings、误报裁决、攻击路径、conditional、primitive、threat model。
