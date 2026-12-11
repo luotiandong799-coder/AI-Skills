@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.8.0
+version: 1.9.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -77,3 +77,13 @@ modules: EN
 - **★证据分五级，必须说停在哪一级**：① 你说安全（单独无价值）→ ② 指到真实 `file:line` 或库源码 → ③ 走一遍失败路径，证明到不了 → ④ 写脚本/测试调用真实代码，错了就大声失败 → ⑤ 在运行中的应用里复现。第 4 级通常只是一个导入同版本库、调用被担心函数的小脚本。→ 判据：**没跑过真代码的“安全”，只能标 unproven**；搜索不到也是答案，但不能编造调用者或 API。
 - **★风险分行记账，确认与已排除分开**：每条风险写“怎么坏 + `file:line` + 发生概率 + 代价 + 怎么查”；已查且排除的单列，并说明为什么没事；最后给合并前最便宜的复现脚本。宽改动再用多模型 arena 同题互查。→ 判据：**确认风险与已排除风险混在一张表里，读者无法判断还剩多少未知**。
 - **与既有审查条目的分工**：`wb-code-review` 的 r1218A-1 管读代码时的层数与状态负担，r1218C-1 管重复纠正升级为结构约束；本条补**diff 之外的跨边界断点、单一承重事实、五级证据与确认/排除分账**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（发布前爆炸半径核查）/ 可复用 Skill（承重事实与证据阶梯模板）。触发词：blast radius、what could this break、one fact it's safe because of、file:line、ran it、reproduced in the running app、unproven、cleared。
+
+## r1249B-1 · 复核要有"基线"：按内容指纹增量、已登记缺陷不重复报也不阻断合并（来源：GitHub `cloudflare/security-audit-skill`·README 27,695 字符 2026-12-11 实拉；逐串命中 `baseline: the content id of each reviewed file and the findings` / `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `about 13% of the units and 16-20% of the tokens of a full audit` / `A finding that is still present keeps its id`）
+
+- **★基线不是"上次报告"，是"文件内容指纹 + 发现清单"**：一次全量复核写出 `baseline.json`，里面是**每个已审文件的 content id**与发现项。下一轮判断"要不要重审"看内容指纹变没变，不看修改时间——时间会骗人（格式化、改注释都算变），指纹不会。
+- **★差量复核对"已登记缺陷"有三条纪律**：① 不重复报——变更涉及的文件里若有基线已列的同一条缺陷，不再报一次；② **绝不因为它阻断合并**——老问题不该卡住新改动，否则团队会为了过门禁去删检查；③ 缺陷身份延续——仍然存在的发现**保留原 id**，便于跨轮追踪"这条修没修"。
+- **★增量只读变更单元，成本可量化**：下次单元复核只读"文件自基线后变过的单元"，其余单元的结论直接结转；实测约 **13% 的单元、16–20% 的 token** 相当于一次全量。判据：增量复核要报"本轮实审单元数/总结元数"两个数，否则无法判断是不是真增量。
+- **★作用域复核不等于增量复核**：`--scope` 只限定审哪些单元，但跨单元缺陷（本作用域文件与作用域外文件的组合）仍需全库的跨单元遍历；要"只看上次之后的变化"必须走基线，不能拿 scope 顶替。
+- **★基线必须是私有的**：它列着尚未修复的缺陷，等于一份未公开的弱点清单；报告与基线只进私有目录，不进仓库、不进公开 CI 产物。
+- 落地动作：任何"复核/复查/再检查"任务，先问"有没有上一轮基线"；没有就先做一次全量并落基线（文件 content id + 发现 id + 状态）；有基线就按指纹挑单元，报告头部写"实审 X/Y 单元、token 约为全量的 Z%"。
+- 提升层：工作流（增量复核）/ 工具（content id 与 id 延续）/ 可复用 Skill（基线文件模板）。触发词：审计基线、content id、差量复核、已登记缺陷不阻断、finding id 延续、13% 单元。

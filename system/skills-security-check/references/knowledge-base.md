@@ -3462,3 +3462,9 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★三种“给权限”必须分开记**：`permissions.additionalDirectories` 只给**文件读写**，不加载该目录的技能/命令/代理；要加载配置得用 `--add-dir`（或 `/add-dir`）；要把它当插件跑还得有**工作区信任**与管理员放行。把“我能读这个目录”当成“技能已生效”是最常见的误判。
 - **★外部目录只有 skills 被热监听**：`--add-dir` 传入的目录会监听 `.claude/skills/`，但**不监听**它的 `.claude/commands/` 与 `.claude/agents/`；改了后两者要重启会话。验收时按“哪类配置、是否热更新”分别测。
 
+
+### r1249B-2 · 发现的四条合同 + 二次独立复核的职责边界（假阳性 / 严重度偏移 / 原语）（来源：同上 `cloudflare/security-audit-skill`·README；逐串命中 `the attack path through the code, the impact, a fix, and the verdict of a second, independent check` / `false positives, a severity that is off, and primitives` / `1 agent per 10 findings`）
+
+- **★一条发现必须四段齐全才准出报告**：**攻击路径（在代码里怎么走到）**、**影响**、**修复**、**第二个独立复核给出的裁定**。缺"攻击路径"的发现是猜测；缺"影响"的发现无法排优先级；缺"独立裁定"的发现是自说自话。
+- **★二次复核不是重读一遍，它只查三件事**：**假阳性**、**严重度定错**（把 medium 报成 critical 或反之）、**原语（primitives）**——即这条发现依赖的底层能力/前提是否真的成立。判据：复核意见必须落在这三类之一，泛泛说"看起来没问题"不算复核。
+

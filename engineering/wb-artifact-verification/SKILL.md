@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.549.0
+version: 2.550.0
 agent_created: true
 module: VI
 modules: VI
@@ -246,3 +246,13 @@ modules: VI
 - **★知识容器按 fail-closed 校验：必需 section 缺失、偏移越界、重叠、重复 section、整数溢出、摘要不匹配一律拒绝**：未知的可选 section 才走前向兼容忽略。→ 判据：**默认拒绝、显式放行**；宽进严出的解析器会把损坏数据当正常数据用。
 - **★把“最小充分证据集”当作目标，而不是“最相关段落”**：要求按声明计划取**支持、反对、限定、时效适用、权威等级**五类证据，评估可重放；这不是排序检索，也不替代普通 query。→ 判据：**只取支持性证据的检索是有偏的**；结论前至少要主动找一条反对或限定证据。
 - **与既有条分工**：已有条有证据要求、覆盖率报告、收据、digest 钉的同名概念，但多用于构建产物与发布核对；本条补**两判断分离的命名三态**、**“未决”单列**、**receipt 本地留存 + pin 核对镜像**、**fail-closed 六类拒绝**、**最小充分证据集含反对与限定**。重叠约 50%，独有增量约 48%（概念同名、语义与判据为新增）。→ **提升层**：工作流（核验）/ 可复用 Skill（核验报告三态模板）。触发词：Knolo、KAR、证据门槛、覆盖率报告、receipt。
+
+## r1249B-3 · 验证结论三出口：已证实 / 待验证 / 需外部 owner，读代码得到的只是线索（来源：同上 `cloudflare/security-audit-skill`·README；逐串命中 `Findings are strong leads from reading the code, not proof: the default audit runs no code. Confirm them before you act` / `Questions that only code outside the repository can answer are listed for the owners` / `NEEDS-VALIDATION.md` / `coverage-ledger.json`）
+
+- **★默认审计不运行代码，所以"读出来的问题"只能叫线索**：原文明确 `strong leads ... not proof`，默认流程一行代码都不执行。判据：报告里"已证实"一栏只放**实际复现过**的条目；没复现的一律进"待验证"，不得用措辞升格成结论。
+- **★三出口分工写死，不许混在一张表里**：① **已证实**——有复现证据或独立 oracle 命中；② **待验证（NEEDS-VALIDATION）**——线索成立但当前环境跑不起来/缺依赖/缺数据；③ **需外部 owner**——只有仓库外的人能回答（上游依赖行为、线上配置、第三方接口语义）。第三类要**逐条列出并指名 owner**，不能含糊成"待确认"。
+- **★覆盖按"检查类别"记账，不按文件数记账**：六阶段流程产出 `coverage-ledger.json`，记的是**每类攻击面/检查项覆盖到没有**。判据：说"审了 80% 的文件"没有意义——一个文件可能只看了表层；要说"注入类已覆盖、越权类未覆盖"。
+- **★能不能复现决定流程档位，不是决定结论档位**：能跑代码才进沙箱复现（隔离的 hunter / critic / verifier 分工）；跑不起来不等于"没问题"，等于"待验证"。判据：环境能力不足时，输出降级的是**证据等级**，不是**检查范围**。
+- **★验证者要独立于生产者**：复现者不得由提出线索的人兼任，否则会不自觉地"按自己的假设构造复现"。
+- 落地动作：验证报告固定三栏（已证实/待验证/需外部 owner），每栏写明证据形态；覆盖台账按检查类别逐项打勾；"未复现"不得写成"未发现"。
+- 提升层：工作流（证据分级）/ 可复用 Skill（三出口报告模板）。触发词：线索不是证明、NEEDS-VALIDATION、需外部 owner、coverage ledger、能跑才复现、未复现≠未发现。

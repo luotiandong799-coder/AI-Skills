@@ -26,3 +26,9 @@
 - **★证据分五级，必须说停在哪一级**：① 你说安全（单独无价值）→ ② 指到真实 `file:line` 或库源码 → ③ 走一遍失败路径，证明到不了 → ④ 写脚本/测试调用真实代码，错了就大声失败 → ⑤ 在运行中的应用里复现。第 4 级通常只是一个导入同版本库、调用被担心函数的小脚本。→ 判据：**没跑过真代码的“安全”，只能标 unproven**；搜索不到也是答案，但不能编造调用者或 API。
 - **★风险分行记账，确认与已排除分开**：每条风险写“怎么坏 + `file:line` + 发生概率 + 代价 + 怎么查”；已查且排除的单列，并说明为什么没事；最后给合并前最便宜的复现脚本。宽改动再用多模型 arena 同题互查。→ 判据：**确认风险与已排除风险混在一张表里，读者无法判断还剩多少未知**。
 - **与既有审查条目的分工**：`wb-code-review` 的 r1218A-1 管读代码时的层数与状态负担，r1218C-1 管重复纠正升级为结构约束；本条补**diff 之外的跨边界断点、单一承重事实、五级证据与确认/排除分账**，重叠约 25%，独有增量 >75%。→ **提升层**：工作流（发布前爆炸半径核查）/ 可复用 Skill（承重事实与证据阶梯模板）。触发词：blast radius、what could this break、one fact it's safe because of、file:line、ran it、reproduced in the running app、unproven、cleared。
+
+### r1249B-1 · 复核要有"基线"：按内容指纹增量、已登记缺陷不重复报也不阻断合并（来源：GitHub `cloudflare/security-audit-skill`·README 27,695 字符 2026-12-11 实拉；逐串命中 `baseline: the content id of each reviewed file and the findings` / `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `about 13% of the units and 16-20% of the tokens of a full audit` / `A finding that is still present keeps its id`）
+
+- **★基线不是"上次报告"，是"文件内容指纹 + 发现清单"**：一次全量复核写出 `baseline.json`，里面是**每个已审文件的 content id**与发现项。下一轮判断"要不要重审"看内容指纹变没变，不看修改时间——时间会骗人（格式化、改注释都算变），指纹不会。
+- **★差量复核对"已登记缺陷"有三条纪律**：① 不重复报——变更涉及的文件里若有基线已列的同一条缺陷，不再报一次；② **绝不因为它阻断合并**——老问题不该卡住新改动，否则团队会为了过门禁去删检查；③ 缺陷身份延续——仍然存在的发现**保留原 id**，便于跨轮追踪"这条修没修"。
+

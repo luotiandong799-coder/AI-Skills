@@ -7283,3 +7283,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 ### r1245C-3
 - **★把“证据要求是否满足”与“结论是否为真”拆成两个判断**：官方把结果标成 `SATISFIED`（声明的证据要求已满足）与 `UNSATISFIED_EVIDENCE_REQUIREMENTS`（未满足），并明确两种都不代表主张为真或为假。→ 判据：**验收报告只能写“证据够不够”，不能写“对不对”**；一句“已核实”如果把两件事合并，就是在替事实背书。
 - **★覆盖率报告分三类：哪些要求已满足、哪些是缺口、哪些计划未决（did not decide）**：不是“通过/不通过”二分，而是把**未决**单列一类，避免把“没查”混进“没问题”。→ 判据：**任何清单都要有第三格“未决”**；只有两格的清单，会把遗漏伪装成合格。
+
+### r1249B-3 · 验证结论三出口：已证实 / 待验证 / 需外部 owner，读代码得到的只是线索（来源：同上 `cloudflare/security-audit-skill`·README；逐串命中 `Findings are strong leads from reading the code, not proof: the default audit runs no code. Confirm them before you act` / `Questions that only code outside the repository can answer are listed for the owners` / `NEEDS-VALIDATION.md` / `coverage-ledger.json`）
+
+- **★默认审计不运行代码，所以"读出来的问题"只能叫线索**：原文明确 `strong leads ... not proof`，默认流程一行代码都不执行。判据：报告里"已证实"一栏只放**实际复现过**的条目；没复现的一律进"待验证"，不得用措辞升格成结论。
+- **★三出口分工写死，不许混在一张表里**：① **已证实**——有复现证据或独立 oracle 命中；② **待验证（NEEDS-VALIDATION）**——线索成立但当前环境跑不起来/缺依赖/缺数据；③ **需外部 owner**——只有仓库外的人能回答（上游依赖行为、线上配置、第三方接口语义）。第三类要**逐条列出并指名 owner**，不能含糊成"待确认"。
+

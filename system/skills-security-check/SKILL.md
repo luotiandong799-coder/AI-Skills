@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.315.0
+version: 1.316.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -237,3 +237,13 @@ modules: SI
 - **★技能目录可自升为插件，但要过两道闸**：在技能目录放 `.claude-plugin/plugin.json` 即按 `<name>@skills-dir` 作为插件加载，自带 agents/hooks/MCP；项目内需先接受工作区信任对话框，且管理员未封禁 skills-directory 插件。
 - **★云同步技能是“只下不上”，离线仍可用**：早前会话同步下来的技能留在 `~/.claude/skills/synced/`，后续同账号会话即便连不上 claude.ai 也会加载；下载方向单向，绝不上传本地改动。`synced` 与 `anthropic-skills` 是保留名，自建同名会被跳过。
 - 分工：与 r1216A“环境三层晋升”互补，本点补的是**授权与装载解耦、热更新边界、技能目录插件化的信任闸门、同步技能的单向留存**；提升层：工具（权限与加载）/ 工作流（验收顺序）/ 可复用 Skill（三票检查表）。触发词：additionalDirectories 只给文件、--add-dir、skills-dir 插件、工作区信任、synced 保留名、只下不上。
+
+## r1249B-2 · 发现的四条合同 + 二次独立复核的职责边界（假阳性 / 严重度偏移 / 原语）（来源：同上 `cloudflare/security-audit-skill`·README；逐串命中 `the attack path through the code, the impact, a fix, and the verdict of a second, independent check` / `false positives, a severity that is off, and primitives` / `1 agent per 10 findings`）
+
+- **★一条发现必须四段齐全才准出报告**：**攻击路径（在代码里怎么走到）**、**影响**、**修复**、**第二个独立复核给出的裁定**。缺"攻击路径"的发现是猜测；缺"影响"的发现无法排优先级；缺"独立裁定"的发现是自说自话。
+- **★二次复核不是重读一遍，它只查三件事**：**假阳性**、**严重度定错**（把 medium 报成 critical 或反之）、**原语（primitives）**——即这条发现依赖的底层能力/前提是否真的成立。判据：复核意见必须落在这三类之一，泛泛说"看起来没问题"不算复核。
+- **★复核配额按发现数配，不按文件数配**：约 **每 10 条发现配 1 个复核代理**。判据：发现越多复核越要加人；按文件配比会让"一个文件里 20 条发现"只过一遍眼。
+- **★复核者与被复核者必须独立**：复核代理只读、不改写原发现，输出裁定而不直接合并；否则等于作者自己批自己的稿。
+- **★"复核通过"不等于"已修复"**：裁定只说明"这条发现成立且定级合理"，修复是另一条动作；报告要分开列"已确认 / 已修复"两态。
+- 落地动作：给出任何问题清单（代码缺陷、文档错误、数据异常）时，逐条补齐四段；复核栏写"假阳性/定级/原语"三项判定之一，并注明复核者独立于发现者。
+- 提升层：工作流（发现合同与复核分工）/ 可复用 Skill（发现模板四段）。触发词：攻击路径、影响、修复、独立裁定、假阳性、严重度偏移、primitives、每 10 条一条复核。
