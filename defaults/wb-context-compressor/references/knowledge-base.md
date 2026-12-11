@@ -12732,3 +12732,13 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★裁剪只作用于召回子代理，主回答模型仍收原文**：原文 `This only limits the recall sub-agent; the answering model still receives the original request`。→ 判据：**为省钱裁召回，不能顺手改主链输入**——主链被裁会直接改变答案；召回子代理被裁只影响"召回准不准"，可由 `NONE` 兜底。
 - **与已有"头尾保留"条目的分工**：既有条目管通用截断策略；本条补**4,000 码元硬预算、当前消息优先的分配序、单条超限的中段标记、以及"只裁召回子代理"的作用边界**，重叠约 40%，独有增量 >60%。
 - 提升层：工具（预算与裁剪算法）/ 工作流（召回子代理任务包）。触发词：4,000 字符预算、UTF-16 code units、当前消息优先、中段省略标记、只裁召回子代理、queryMode 三种模式、预算与模式分离。
+
+## r1254C-4 · 大技能库别整体进上下文：外置库 + 路由一次只读一个 + 索引新鲜度机器校验（来源：同上 `redcat` README·`Content` 与 `Testing` 段（另参 `INDEX.rank.json`、`verify_index.py`）；逐串命中 `library lives outside the skill folder on purpose` / `agents read one skill file only when the router names it` / `Nothing is auto-loaded into context` / `1687 curated skills` / `verify_index.py` / `INDEX.rank.json` 过期即 fail / `golden/property tests` / `rewritten in STE`）
+
+- **★库放在 skill 目录之外，agent 不预加载**：路由脚本按任务文本选**一个** technique 文件，再由它指向**一个** library 技能，只读那一个。→ 判据：**技能数上百后“全列出来让模型挑”既费 token 又挑不准**；一次只读一个是可验证的省法。
+- **★路由表必须能被 CI 证明自洽**：索引校验脚本检查每条路由指向的文件是否存在、排名统计是否过期（`INDEX.rank.json` 过期即 fail）。→ 判据：**路由指向空文件时，模型只会临场编内容**；新鲜度要机器管，不能靠人记得重建。
+- **★排名数据配 golden / property 测试**：改权重后若排序静默变化，测试会红。→ 判据：**排序是隐式契约**，没有 golden 就等于每次改都可能悄悄换掉推荐结果。
+- **★长技能用 STE（简化技术英语）重写**：压的是表达冗余，不是信息量。→ 判据：**压缩要压措辞不压判据**，删掉条件句就等于删掉约束。
+- **★合并来的技能要带 provenance 与许可证据**（上游清单 + 每技能来源 + 许可文件）。→ 判据：**来源不明的技能无法追溯，也无法判断能不能再分发**。
+- 与既有“分层加载 / 按需读取”条重叠约 45%；独有增量是**库外置、路由单文件、索引新鲜度 fail、golden 排序测试、STE 重写口径、provenance 证据**，>50%。
+- 提升层：工作流（知识库装载）/ 工具（索引校验）/ 可复用 Skill（路由模板）。触发词：library outside、one file per route、INDEX.rank 过期、golden rank、STE、provenance。

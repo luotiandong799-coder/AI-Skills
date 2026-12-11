@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.100.0
+version: 1.101.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -391,3 +391,13 @@ modules: MI,KI
 - **★阶段文件要带"这一步算成功的判据"**：每个导演文件不只讲怎么做，还讲本阶段的评审标准与出口条件。→ 判据：**只有步骤没有出口条件的流程，会卡在"看起来做完了"**。
 - 与既有"procedural 记忆用指令表示"条的分工：那条管**技能以什么形式存**；本条管**知识按什么粒度分层、工具怎么声明依赖**，重叠约 30%，独有增量 >65%。
 - 提升层：工作流（分层加载顺序）/ 可复用 Skill（三层目录与工具依赖声明）。触发词：三层知识、What exists、How to use it、How it works、工具声明依赖、无代码编排器、阶段出口条件。
+
+## r1254C-2 · 告警基线只认“文件 + 错误码 + 消息”不认行号；只在新告警上失败（来源：同上 `ratchet` README·`Keep it green in CI` 段；逐串命中 `A baseline entry is a file, a code and a message, with no line number` / `baseline --prune` / `a baseline that grew without a --reason` / `lint --strict` / `.ratchet/ignore`）
+
+- **★基线条目 = 文件 + 错误码 + 消息，不含行号**：因此在告警上方插入内容不会把旧告警算成新告警。→ 判据：**按行号存基线，任何编辑都制造假新增**，基线与“这次改坏了什么”脱钩。
+- **★`--strict` 只对不在基线的告警失败**：存量告警不阻塞，新告警立即红。→ 判据：**旧仓接入治理必须先 baseline 后 strict**，否则第一天全红，人会整体关闭检查。
+- **★`baseline --prune` 只删“已不再触发”的条目，不整表重写**：整表重写等于把没修的告警洗掉。→ 判据：**洗基线是治理里最隐蔽的作弊**，CI 要能看出条目是被修的、还是被抹的。
+- **★基线增长必须带 `--reason`**：CI 检查“基线变长但没写理由”，把豁免当变更审。→ 判据：**默许增长等于默许放宽**。
+- **★`ignore` 是整目录语义**（示例、第三方 vendored）：既不产出规则也不参与检查，需要时显式点名。→ 判据：**排除要给范围，不给理由的单文件豁免会漏掉同类问题**。
+- 与既有“基线/快照/告警对比”条重叠约 35%；独有增量是**定位键设计（去行号）、prune 语义、增长需理由、ignore 整目录语义、旧仓接入顺序**，>60%。
+- 提升层：工作流（治理接入顺序）/ 可复用 Skill（基线文件规范）。触发词：baseline、no line number、--prune、--strict、--reason、ignore 目录。

@@ -8814,3 +8814,14 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★"改名/删除"有连带义务**：promoted 技能被整体移除时，它的文档页不删，改为标注 archived；这样旧链接与旧引用有落点，不会变成 404 式的知识断裂。→ 判据：**删除要留墓碑**，否则历史对话里的引用全部失效。
 - 与既有"技能分桶/双榜/去重"条的分工：既有条管**内容质量与触发评测**；本条管**发布态与三处注册的一致性**，重叠约 35%，独有增量 >60%。
 - 提升层：工作流（技能发布流程）/ 可复用 Skill（技能库治理清单）。触发词：promoted bucket、三处注册、plugin.json skills、docs 四节、It's working if、router that lies、archived 墓碑。
+
+## r1254C-1 · 技能纪律句先分桶：“能被确定性规则强制”与“只能交给模型评测”（来源：GitHub `itsthecsguy/ratchet`·`README.md`（SHA `7828e882dfc19146f63e7cbb9be6cdebb60f6831`，2026-12-12 r1254C 经 GitHub MCP 实拉）；逐串命中 `unchecked claim` 写前 0 / `ratchet lint --fix --rules --dry-run` / `Claim split: 1 enforceable, 1 prose/judgment` / `37 fixtures passed` / `ok:` `bad:` / `.ratchet/checks.yaml` / `shadow < warn < ask < enforce` / `Blocked again (attempt #N)... Do not retry` / `≤ 600 bytes`）
+
+- **★每条纪律先判桶**：能写成 `when / deny / use / fix` 由机器判定的属“可强制”；含“尽量/优先/合理”的属判断句，只能作 prose 交给模型评测。→ 判据：**未分桶的纪律句一律报 `unchecked claim`**；分不出来的句子，等于没人执行。
+- **★可强制者自动生成规则块**（`--fix --rules`，先 `--dry-run` 打印将写入的块），不手抄；每条规则必须带 `ok:` 与 `bad:` 样例，安装时跑 fixture 自测（示例仓 37 条 fixtures 全过才算装好）。→ 判据：**没有反例的规则，等于没定义边界**。
+- **★规则放外部 YAML（`.ratchet/checks.yaml`），agent 从不读该文件**：同等强度、零 prompt token；内联只留给三五条最常触发的。→ 判据：**把规则搬出上下文，是省 token 与保强度同时成立的做法**。
+- **★四级灰度 `shadow → warn → ask → enforce`**：先影子测命中，再告警，再交互确认，最后阻断；降级必须留 `--reason`，本地临时静音用 `wrong` 而不是删规则。→ 判据：**一步上 enforce 会让正常操作被误挡，团队随即整体关掉**。
+- **★被挡时给 ≤600 字节结构化理由**：被挡动作、规则 ID、规则原文引用、可直接复制的 `fix:` 命令；同一会话内重试同一动作要升级为“已再次阻断（第 N 次）……不要重试”。→ 判据：**不给 fix 的阻断只会引发绕行**，不给升级的重试会白白烧轮次。
+- **★豁免要词汇级**：`approve` 只放行“那一次那条命令”（可带 ttl/uses），不要把规则关掉；`on_opaque: ask|deny` 与 `fail_closed` 用于解析不了的模糊命令。→ 判据：**解析不了就按高风险处理**，跳过等于默认放行。
+- 与既有条（“纪律要可执行”“规则配正反例”）重叠约 40%；独有增量是**分桶判据、自动生成规则块、fixture 自测门槛、规则外置零 token、四级灰度、阻断话术与升级、词汇级豁免**，>55%。
+- 提升层：可复用 Skill（技能编写流程）/ 工作流（规则上线灰度）/ 模型（判断句识别）。触发词：unchecked claim、可强制、ok/bad fixture、shadow/warn/ask/enforce、checks.yaml、approve 一次、Do not retry。
