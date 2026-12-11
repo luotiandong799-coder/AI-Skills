@@ -2279,3 +2279,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★把“记忆维护中的三问”单独建模**：是否新事实、哪些记忆与问题相关、这条是否会改动某个页面——这三类判断高频、答案空间小，适合返回**枚举/结构体**而不是一段解释文本；让主模型只做“用判断结果”，不再逐条读写解释。
 - **★类型化答案的直接收益是调用次数与解析成本双降**：原文明确“发送给 LLM 的次数大幅减少”；对个人 Agent 的可迁移做法是：任何“是/否/哪一个”的内部判断，优先定义成固定字段的输出契约（布尔、ID 列表、枚举），而不是让模型写一句自然语言再正则提取。
 
+## r1252C-3 · 长上下文是独立配额档：1M 窗口要"够格的凭证"，失败只出现在长会话，处置靠降窗与 fallback（来源：docs.openclaw.ai `gateway/troubleshooting/skills-and-model-providers.md` 8,248 字符，2026-12-12 r1252C 本轮实拉；逐串命中 `HTTP 429: rate_limit_error: Extra usage is required for long context requests` / `native 1M context window` / `legacy params.context1m: true` / `Requests fail only on long sessions/model runs that need the 1M context path` / `Configure fallback models so runs continue when Anthropic long-context requests are rejected`）
+
+- **★长上下文不是一个"更大的窗口"，是一个单独的计费/准入档**：报错原文是 `Extra usage is required for long context requests`，返回 429 而不是"窗口超限"。→ 判据：**把它当容量问题去压缩历史，是修错方向**；它是资格问题，压得再短也不会通过 1M 路径。
+- **★区分"原生 1M 模型"与"配置里残留的 context1m 开关"**：前者是模型本身能力，后者是老配置里遗留的 `params.context1m: true`，会继续把请求推上长上下文路径。→ 判据：**换到标准窗口模型后仍报 429，先查配置残留**，不要先怀疑账号。
+- **★失败形态是"只在长会话/长 run 上失败"，短请求正常**：这是识别该问题最快的特征。→ 判据：**同一账号短任务全绿、长任务全红，且报的是 extra usage，就锁定这一档**；不要按"整体网络/限流"处理。
+- **★处置是三步有顺序的：降窗 → 清残留 → 配 fallback**：先换标准窗口模型或删掉 legacy `context1m`，再为长上下文请求配 fallback 模型让 run 能继续。→ 判据：**只降窗不配 fallback，长任务会从"报错"变成"静默失败或半途中断"**；fallback 是让长任务有退路，不是掩盖错误。
+- 与既有 token 成本条的分工：既有条算六类成本分子；本条补**长上下文这一独立档位的准入与失败形态**，重叠约 30%，独有增量 >65%。
+- 提升层：工具（模型/凭证档位与 fallback 配置）/ 工作流（长任务失败定位顺序）。触发词：long context 429、extra usage、1M context、context1m、只长会话失败、降窗、fallback models。

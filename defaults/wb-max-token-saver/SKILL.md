@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.202.0
+version: 1.203.0
 module: CI
 modules: CI
 ---
@@ -287,3 +287,12 @@ modules: CI
 - **★判断模型、重排器、嵌入器分层承担，不混在一个大模型里**：0.8B 决策、114M 重排、112M 嵌入（384 维）；每层只解决一种子问题。设计自己的记忆/检索链路时，也应按“判断/排序/表示”拆开，避免一个提示词包办三种工作。
 - **★记忆库带“倾向参数”，反思不假装中立**：每个 bank 可设 skepticism / literalism / empathy 等 disposition，直接影响 reflect 如何权衡记忆。个人使用时等价于给“复盘/评估”显式设定怀疑度与字面程度，而不是每次靠语气暗示。
 - 分工：与 r1203A“观测证据化/心智模型直读”互补，本点补的是**判断层下沉、类型化输出契约、三层模型拆分与倾向参数**；提升层：工具（判断接口）/ 工作流（记忆维护链路）/ 可复用 Skill（三问输出契约）。触发词：typed answer、三问、枚举输出、判断/重排/嵌入分层、disposition。
+
+## r1252C-3 · 长上下文是独立配额档：1M 窗口要"够格的凭证"，失败只出现在长会话，处置靠降窗与 fallback（来源：docs.openclaw.ai `gateway/troubleshooting/skills-and-model-providers.md` 8,248 字符，2026-12-12 r1252C 本轮实拉；逐串命中 `HTTP 429: rate_limit_error: Extra usage is required for long context requests` / `native 1M context window` / `legacy params.context1m: true` / `Requests fail only on long sessions/model runs that need the 1M context path` / `Configure fallback models so runs continue when Anthropic long-context requests are rejected`）
+
+- **★长上下文不是一个"更大的窗口"，是一个单独的计费/准入档**：报错原文是 `Extra usage is required for long context requests`，返回 429 而不是"窗口超限"。→ 判据：**把它当容量问题去压缩历史，是修错方向**；它是资格问题，压得再短也不会通过 1M 路径。
+- **★区分"原生 1M 模型"与"配置里残留的 context1m 开关"**：前者是模型本身能力，后者是老配置里遗留的 `params.context1m: true`，会继续把请求推上长上下文路径。→ 判据：**换到标准窗口模型后仍报 429，先查配置残留**，不要先怀疑账号。
+- **★失败形态是"只在长会话/长 run 上失败"，短请求正常**：这是识别该问题最快的特征。→ 判据：**同一账号短任务全绿、长任务全红，且报的是 extra usage，就锁定这一档**；不要按"整体网络/限流"处理。
+- **★处置是三步有顺序的：降窗 → 清残留 → 配 fallback**：先换标准窗口模型或删掉 legacy `context1m`，再为长上下文请求配 fallback 模型让 run 能继续。→ 判据：**只降窗不配 fallback，长任务会从"报错"变成"静默失败或半途中断"**；fallback 是让长任务有退路，不是掩盖错误。
+- 与既有 token 成本条的分工：既有条算六类成本分子；本条补**长上下文这一独立档位的准入与失败形态**，重叠约 30%，独有增量 >65%。
+- 提升层：工具（模型/凭证档位与 fallback 配置）/ 工作流（长任务失败定位顺序）。触发词：long context 429、extra usage、1M context、context1m、只长会话失败、降窗、fallback models。
