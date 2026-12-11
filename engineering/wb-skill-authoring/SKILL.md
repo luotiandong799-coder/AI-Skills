@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.484.0
+version: 1.485.0
 module: KI
 modules: KI
 ---
@@ -274,3 +274,13 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **为什么值得学**：把“加载知识”从默认动作改成按信号触发，避免问答类请求也背上整套知识包的 token 成本，也不会因为没加载而答错。
 - **落地写法**：技能开头写三条路由——① 概念/定义类问题：直答，引用不超过两句；② 任务类请求：按任务挑 `references/` 下对应文件；③ 带 `@专题`：只加载该专题文件，其余不读。
 - **提升层**：可复用 Skill（技能内路由）/ 工作流（加载时机与成本）。触发词：@专题、按任务读取、概念直答、双入口。
+
+## r1239B-2 · MCP 提供的技能只继承「文字」：11 个 frontmatter 字段、`!` 命令、`@` 引用、路径变量全部失效（来源：Claude Code《Extend Claude with skills》`https://code.claude.com/docs/en/skills` 15,044 词，2026-12-11 r1239B 本轮实拉；逐串命中 `MCP servers can provide skills` / `requires Claude Code v2.1.331 or later` / `as MCP resources` / `Claude Code ignores allowed-tools, disallowed-tools, hooks, model, effort, context, agent, background, shell, paths, and metadata` / `they don't run` / `the files aren't attached` / `they aren't substituted`）
+
+- **★MCP 技能是「二等公民」，只剩描述与正文**：服务器可以提供技能（需 v2.1.331+，支撑文件按 **MCP resources** 读），但以下能力在 MCP 技能上一律不生效——frontmatter 的 `allowed-tools`、`disallowed-tools`、`hooks`、`model`、`effort`、`context`、`agent`、`background`、`shell`、`paths`、`metadata`；正文里的 `!` 命令**不执行**；`@` 文件引用**不附加**；`${CLAUDE_PROJECT_DIR}` 与 `${CLAUDE_SESSION_ID}` **不替换**（以字面文本到达模型）。
+- **判据**：把技能搬到 MCP 上分发，等于只分发「提示词 + 描述」。任何依赖预授权、动态上下文注入、路径解析、模型/上下文策略、按文件类型自动激活（`paths`）的设计，必须①改写为正文里的显式指令，或②改由客户端配置（权限设置、钩子、settings）承担，否则「本地能用、MCP 上静默失效」。要动态注入或自带脚本，就留在本地技能目录，别把 MCP 当通用分发通道。
+- **增量衔接**：r1149A 只记了「MCP 可供技能 + 版本门槛 + resources」这一行事实；本条给出**失效边界清单与迁移判据**，为该条目的独有增量（重叠 <60%）。
+- **边界**：失效是「静默」的——没有报错，技能照样加载，只是字段被忽略；验收要看行为（工具是否仍需授权、命令是否真跑），不能看文件是否存在。
+- **提升层**：可复用 Skill（分发通道选型与可移植性）/ 工具（MCP 能力面）。
+- **判非**：r1144B 讲组织开关整体关掉 `allowed-tools`（本地技能、配置侧）；本条讲 MCP 通道本身不解析这些字段与语法（通道侧），重叠 <40%。
+- **触发词**：MCP 提供技能、v2.1.331、MCP resources、frontmatter 被忽略、`!` 不执行、`@` 不附加、变量不替换。

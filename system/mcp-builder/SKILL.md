@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.77.0
+version: 1.78.0
 module: OI
 modules: OI
 ---
@@ -313,3 +313,14 @@ Load these resources as needed during development:
 - **★受保护值对 agent 只给 handle，不给明文**：操作员在控制台提交，agent 拿到可复用 handle；`.env` 不能覆盖 provider key 与运行时控制变量。判据：**“agent 能拿到凭据”应当是“agent 能拿到凭据的把手”**，明文只存在于受保护存储与出站进程。
 - **★别把托管当隔离**：store 是 0600 的 SQLite，不是 HSM；它挡不住有文件权限的 host-exec agent，进程与网络隔离仍由沙箱负责。判据：**凭据托管的边界写到“谁能读文件/谁能出网”为止**，越过这条就要靠隔离，不靠存储。
 - **提升层**：工具（凭据托管与出站替换）/ 可复用 Skill（四源选择与降级检查单）。触发词：SecretRef、env/file/exec、degraded owner、no credential fallback、sentinel substitution、unrecognized sentinel refused、protected handle、0600 not HSM。
+
+## r1239B-1 · MCP 的两个名字是两套配置面：可调用名 `mcp__plugin_*` 与服务器 scoped 名 `plugin:*`；删服务器不清上游授权（来源：Claude Code《Connect Claude Code to tools via MCP》`https://code.claude.com/docs/en/mcp` 26,485 词，2026-12-11 r1239B 本轮实拉；逐串命中 `mcp__plugin_<plugin-name>_<server-name>__<tool-name>` / `registers under the scoped name` / `doesn't revoke the tokens at the authorization server` / `claude mcp logout <name>` / `unexpected issuer` / `Only to a token endpoint served over HTTPS` / `Same name in more than one scope` / `Pending approval` / `Reserved names`）
+
+- **★工具名与服务器名不是同一个名字，写错层规则就静默不匹配**：插件捆绑的 MCP 服务器，工具的可调用名是 `mcp__plugin_<plugin-name>_<server-name>__<tool-name>`，其中 `A-Z/a-z/0-9/_/-` 之外的字符一律替换为 `_`（例：`mcp__plugin_my-plugin_database-tools__query`）；而服务器自身注册为 **scoped name** `plugin:<plugin-name>:<server-name>`（例：`plugin:my-plugin:database-tools`）。**权限规则、技能 `allowed-tools`、子代理 `tools` 用可调用名；`mcp_tool` 钩子的 `server` 字段等「要服务器名」的配置面用 scoped 名。** 判据：规则不生效先核对它要的是哪一层名字，而不是先怀疑权限模式。
+- **★删除服务器 ≠ 吊销授权**：删除远程 server 时 Claude Code 会删掉自己存的 **OAuth token 与 client registration**，但**不在签发方吊销**；官方给的顺序是先在 shell 跑 `claude mcp logout <name>`，再 `claude mcp remove <name>`。判据：卸载/交接/凭证轮换把「本地清除」与「上游吊销」当两件事，只删本地配置等于把仍有效的令牌留在授权服务器上。
+- **★OAuth 有两道接收方硬校验**：授权响应里的 issuer 与预期不符 → 登录**直接失败**；凭证只发往 **HTTPS** 或 `localhost`/`127.0.0.1`/`::1` 的 token endpoint，内网明文 `http://` 设备一律拒绝发送。判据：自建/内网 MCP 服务器不能只图方便用 http，登录失败要先查 token endpoint 的协议与主机，而不是反复重登。
+- **★同名跨 scope 是「警告 + 各自登录」**：同一 server 名在多个 scope 定义成不同 endpoint 时，`claude mcp list` 与 `/mcp` 会报冲突警告；OAuth 登录**按 endpoint 存**，在 A 项目登录过，换到定义不同的 B 项目仍要重登。项目级 `.mcp.json` 未批准时显示 `⏸ Pending approval (run `claude` to approve)`，且**克隆下来的仓库不能自己批准自己**（要交互式 `claude` 接受工作区信任）；内置保留名（`workspace`、`claude-in-chrome`、`computer-use`、`Claude Preview`、`Claude Browser`）在加载时被跳过并提示改名。判据：排障顺序是「名字层 → 批准状态 → endpoint 是否同名不同源 → 保留名」。
+- **边界**：以上是 Claude Code 作为 MCP 客户端的行为；换宿主（Codex、其他 IDE）时可调用名与 scoped 名规则会变，配置迁移要重写名字层，不能直接复制权限规则。
+- **提升层**：工具（MCP 命名层与授权生命周期）/ 工作流（卸载与凭证轮换顺序）。
+- **判非**：r1232B-3 讲凭据托管三形态与禁止换凭据兜底（OpenClaw Gateway 侧）；本条讲 Claude Code 客户端的双名制、OAuth 校验与删除不吊销，重叠 <40%。
+- **触发词**：mcp__plugin_、scoped name、plugin:<name>:<server>、claude mcp logout、OAuth 不吊销、token endpoint、Pending approval、保留名。
