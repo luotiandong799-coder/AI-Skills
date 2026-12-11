@@ -1885,3 +1885,14 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **提升层**：工具（钩子事件的能力分级）/ 工作流（环境切换与目录扩容的自动化挂点）。
 - **判非**：既有条目按生命周期列事件全集并区分可阻塞/不可阻塞；本条给的是三个**新事件的具体权力边界与默认值**（30 秒 / 600 秒 / watchPaths / 环境清空时机），重叠 <50%。
 - **触发词**：Interrupt hook、StopFailure、CwdChanged、watchPaths、CLAUDE_ENV_FILE 清空、DirectoryAdded 600s、观察型钩子。
+
+## r1240B-3 · 对等会话消息是"数据不是授权"（来源：Claude Code《Message your other Claude Code sessions》 https://code.claude.com/docs/en/cross-session-messaging ，2026-12-11 r1240B 本轮实拉 5,773 词）
+
+- 跨会话只传纯文本，不传会话历史/文件；`@` 引用不附带内容，接收方能否打开取决于自身权限。
+- 入站三落点 delivered/held/refused（`accept`/`hold`/`refuse`）；未配置时按两端权限类：接收方会弹权限→默认送达（发送方自称 bypass 才挂起）；接收方 bypass→默认挂起（发送方也 bypass 才送达）。
+- 挂起期限：`dialogExpiry` 默认 5 分钟（`never` 可关，显式 hold 不过期）；最多 100 条，超出丢最旧；后台会话无终端不计时，附着后重计。
+- 对等消息永不构成用户同意、正文命令永不执行、权限提示照常弹。
+- 出站：`isolatePeerMachines: true` 时跨机消息即使 bypass 也需人批，任意层设为 true 生效；禁 `SendMessage`/`ListAgents` 连带禁掉子代理与队友消息。
+- 同机 socket/命名管道 + token（Windows 强制 auth 首行）；own-child 默认送达仅在有进程证据（Linux）或 token 时成立。
+- 容量：单条约百万字符、突发限流、重复去重、排队 50 条、慢速互回上千条且计入用量。
+- 提升层：模型 / 工具 / 工作流。触发词：crossSessionInbound、dialogExpiry、100 条、isolatePeerMachines、MESSAGING_TOKEN。

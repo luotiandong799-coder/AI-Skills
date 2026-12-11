@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索延迟衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。
-version: 2.55.0
+version: 2.56.0
 module: MI
 modules: MI,AI
 ---
@@ -119,3 +119,13 @@ modules: MI,AI
 - **审计记录只记“最近一次被跟踪的写入”**：它未必是造成隔离的那次写入——查因时不能把日志里那条当作元凶，要看文件来源类别与会话。
 - **落地口径**：隔离标记 + 恢复动作（实质编辑）+ 日记与常驻文件两类处置分开写进记忆治理流程。
 - **提升层**：工作流（记忆隔离与恢复）/ 可复用 Skill（来源追踪清单）。触发词：memory provenance、untrusted、quarantined daily file、identical content。
+
+## r1240B-1 · 自动记忆的三道预算反馈：临近提醒、超限报错、越界丢弃——不是"静默截断"（来源：Claude Code《How Claude remembers your project》 https://code.claude.com/docs/en/memory ，2026-12-11 r1240B 本轮实拉 8,498 词；逐串命中 `the first 200 lines or 25KB of MEMORY.md, whichever comes first` / `If the file is near a limit, Claude Code reminds Claude to shorten it` / `the write still succeeds, but Claude Code returns an error telling Claude to rewrite the index` / `everything past the limit is dropped on the next load` / `Claude Code records the write time in a modified frontmatter field` / `isn't loaded into subagents` / `excludes the memory files ... from that retention sweep`）
+
+- **★索引预算有三道反馈，不是一道**：`MEMORY.md` 启动只加载前 200 行或 25KB（先到者为准）；写后系统立刻量测——**接近上限**时提醒"一条一行、细节挪 topic 文件、合并或删陈旧"；**超过上限**时写入仍成功，但返回错误要求重写索引，因为**下一次加载时越界部分全部被丢弃**。→ 判据：把"超了会静默截断"当默认，就会以为文件里有=模型看得到；实际是"越界即不存在"，而且这一次写入会被打回。
+- **topic 文件不参与启动注入**：细节按需用普通文件工具读，索引只放一行指针。索引与细节的边界要写进落盘规范：**入口薄、细节按需**。
+- **★记忆目录豁免保留清扫**：`cleanupPeriodDays` 到期删的是会话 transcript，记忆目录内的 `MEMORY.md` 与 topic 文件被明确排除，只有人或 Claude 改动/删除才消失。→ 判据：**"会自动过期"只对 transcript 成立**；把长期记忆和 transcript 混为一谈，会做出错误的备份策略。
+- **★写入即打时间戳**：带 YAML frontmatter 的记忆文件，写入时系统自动补 `modified`（ISO 8601）——这是"这条事实有多新"的唯一机器可读信号，比正文里的相对时间可靠。判据：**记忆要能自证新鲜度**；靠"上周""最近"这类词，跨会话就无法排序。
+- **★主记忆不进子代理，fork 是例外**：主对话的 auto memory 不加载到子代理；`fork` 继承父对话与 system prompt 故带上；子代理自己的 `memory` 字段指向独立目录。→ 判据：**派子代理前要显式把相关记忆写进任务说明**，别假设它继承了你脑中的上下文。
+- **两处硬数字**：`CLAUDE.md` 超 4 MiB 直接跳过；按需加载的子目录 `CLAUDE.md`/路径规则有每文件字符上限——200K 窗口 40,000 字符、1M 窗口 Opus 4.6/Sonnet 4.6 为 200,000、后续模型 150,000，超限只注入开头并提示用 Read 读剩余。HTML 块注释在注入前被剥离（代码块内保留），维护者笔记放注释里不花上下文 token。
+- 提升层：模型（记忆预算与新鲜度）/ 工具（索引量测与错误反馈）/ 工作流（写入前先删陈旧再新增）。触发词：MEMORY.md 200 行/25KB、near a limit 提醒、rewrite the index、memory 豁免 cleanupPeriodDays、modified 时间戳、subagent 不继承、4 MiB、40,000 字符。

@@ -12692,3 +12692,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★同一 session ID 并发 resume 会写坏同一份 transcript**：两个终端或两个 `claude -p` 同时恢复同一会话，后恢复时可能缺消息；要并行试两条路必须各自加 `--fork-session`。
 - 存储与保留：默认 `~/.claude/projects/<project>/<session-id>.jsonl`，`<project>` 是工作目录路径把非字母数字替换成 `-`（超 200 字符截断+哈希）；30 天保留（`cleanupPeriodDays`）；单次不落盘用 `--no-session-persistence`，全模式关闭用 `CLAUDE_CODE_SKIP_PROMPT_HISTORY`。脚本要解析就别直读 JSONL（格式随版本变），用 `/export` 或 `--output-format json`。
 - 提升层：工作流（长任务接续）/ 可复用 Skill（恢复检查单）。触发词：resume 恢复什么、重传启动参数、/branch vs --fork-session、会话授权、并发 resume 缺消息、transcript 30 天。
+
+## r1240B-2 · 会话内定时任务的调度语义（来源：Claude Code《Run prompts on a schedule》 https://code.claude.com/docs/en/scheduled-tasks ，2026-12-11 r1240B 本轮实拉 3,193 词）
+
+- 调度器每秒扫一次、低优先级入队；触发在回合之间，忙时顺延到当前回合结束。
+- 抖动公式：周期任务晚跑 ≤min(到下次间隔的一半, 30 分钟)；等间隔每次同样晚、不等间隔每次不同；`*/5 * * * *` 提前 15 秒（4 分 45 秒一跑）以复用 5 分钟 prompt cache；一次性任务仅 `:00`/`:30` 提前最多 90 秒，要准点写 `3 9 * * *`。
+- 错过不逐次补：忙完只触发一次；resume 后不补跑，首次运行=恢复后第一个到期点 + 抖动。
+- 周期任务 30 天过期（旧版 7 天），最后一次触发后自删；单会话 50 个、8 字符 ID；5 字段 cron，不支持 L/W/?/MON；本地时区。
+- feature-flag 关闭时存 `.claude/scheduled_tasks.json`，符号链接直接报错；`CLAUDE_CODE_DISABLE_CRON=1` 停调度但保留 list/delete。
+- 提升层：工具 / 工作流。触发词：jitter、90 秒提前、no catch-up、30 天过期、DISABLE_CRON。

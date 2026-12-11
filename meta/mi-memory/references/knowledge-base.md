@@ -977,3 +977,13 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **审计记录只记“最近一次被跟踪的写入”**：它未必是造成隔离的那次写入——查因时不能把日志里那条当作元凶，要看文件来源类别与会话。
 - **落地口径**：隔离标记 + 恢复动作（实质编辑）+ 日记与常驻文件两类处置分开写进记忆治理流程。
 - **提升层**：工作流（记忆隔离与恢复）/ 可复用 Skill（来源追踪清单）。触发词：memory provenance、untrusted、quarantined daily file、identical content。
+
+## r1240B-1 · 自动记忆的三道预算反馈（来源：Claude Code《How Claude remembers your project》 https://code.claude.com/docs/en/memory ，2026-12-11 r1240B 本轮实拉 8,498 词）
+
+- **索引预算三道反馈**：启动只加载 `MEMORY.md` 前 200 行或 25KB；接近上限提醒精简；超限时写入成功但返回错误要求重写索引，越界部分下次加载全部丢弃（不是静默截断）。
+- **topic 文件按需读**：启动不注入，索引一行一条做指针；入口薄、细节按需。
+- **记忆目录豁免 `cleanupPeriodDays` 清扫**：transcript 到期删，记忆文件保留到人改/删；长期记忆不能按 transcript 保留策略做备份。
+- **`modified` ISO 时间戳由系统写入**：记忆新鲜度的机器可读信号，替代正文相对时间。
+- **主记忆不加载进子代理**（fork 例外；子代理 `memory` 字段=独立目录）：派单前显式写入相关记忆。
+- 硬数字：`CLAUDE.md` >4 MiB 跳过；按需加载文件字符上限 40,000（200K 窗口）/200,000（1M 的 Opus 4.6、Sonnet 4.6）/150,000（后续模型），超限只注入开头+提示 Read 剩余；HTML 块注释注入前剥离，代码块内保留。
+- 提升层：模型 / 工具 / 工作流。触发词：200 行 25KB、rewrite the index、modified、cleanupPeriodDays、subagent memory。
