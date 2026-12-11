@@ -1,0 +1,91 @@
+## r1134B · 沙箱只围 shell：默认可读整机含凭证、文件工具与 MCP 都在箱外、原生 Windows 不沙箱（来源：Claude Code Docs《Configure the sandboxed Bash tool》`code.claude.com/docs/en/sandboxing` 2026-12-06 实拉；逐串命中 `The sandbox covers shell commands only` / `including credential files such as ~/.ssh and ~/.aws/credentials` / `No direct route out` / `run outside it` / `On native Windows, Claude Code runs commands unsandboxed`）
+
+沙箱不是"agent 隔离"，是"shell 及其子进程的文件系统与网络围栏"。
+
+- **默认边界**：读=整机大部分可读，含 `~/.ssh`、`~/.aws/credentials`；写=工作目录 + 每用户临时目录 + 显式追加目录；网络=无直连，走本机代理且允许域名初始为空。判据：沙箱挡的是"写坏"和"外联"，不挡"读走凭证"——凭证要另配 `denyRead` / `credentials`。
+- **箱外运行**：内置 Read/Edit/Write/WebFetch/WebSearch 走权限规则；hooks、本地 MCP server、plugin monitors、LSP、status line、mods 的代码全部在沙箱外。判据：给 MCP/hook 加权限等于给整机加权限，别误以为它们在箱里。
+- **平台差异**：macOS/Linux/WSL2 才有沙箱；原生 Windows 直接不沙箱运行。判据：Windows 上宣称"已隔离"是假安全感。
+- **可验证性**：`touch ~/sandbox-probe` 应失败、`curl --noproxy '*'` 应解析失败；成功即说明没进箱。
+- 提升层：工具 / 工作流。
+
+## r1134C · 技能正文是“加载即执行”的工件：`!` 命令在模型看到内容前就跑（来源：Claude Code Docs《Extend Claude with skills》`code.claude.com/docs/en/skills` 2026-12-06 实拉；逐串命中 `Claude Code runs the command and replaces the line with its output before Claude sees the skill content` / `can run under the usual permission checks` / `disableSkillShellExecution` / `!` commands don’t run）
+
+装第三方技能，等于装一段会在激活时执行的脚本。
+
+- **`!`cmd`` 的语义是“注入前执行”**：技能被加载时，宿主先跑命令、把输出内联进正文，然后模型才看到内容。判据：技能正文里的 shell 不是示例，是激活即执行的代码；review 技能时必须逐条读 `!` 行，不能只看 description。
+- **唯一的闸是常规权限检查 + 全局开关**：终端/VS Code/云端会话按权限规则放行；`disableSkillShellExecution` 可全局关掉所有技能（含自己的和插件的）的 `!` 执行。判据：环境里不需要动态取数的，直接关掉这个开关。
+- **来源不同，执行面不同**：MCP server 提供的 skill 不执行 `!`、不解析 `@` 与占位符；Cowork 桌面会话把 `!` 行替换成禁用占位符。判据：同一技能在本地能跑，不代表在别人的宿主里也会跑——跨端交付前先确认。
+- **推论**：技能包要像代码一样对待——来源可溯、版本可 pin、安装前读正文；“只有 Markdown”不等于“没有可执行面”。
+- 提升层：工具 / 工作流。
+
+## r1135C · 代码节点是“白名单式能力收缩”，不是“受限的通用运行时”（来源：Dify 官方《Code Execution》`docs.dify.ai/en/guides/workflow/node/code` 2026-12-06 实拉；逐串命中 `strictly isolated (sandboxed)` / `direct file system access, making network requests, or executing operating system-level commands` / `need to start a sandbox service` / `This service requires the use of Docker` / `The maximum number of retries is 10` / `The maximum retry interval is 5000 ms` / `automatically blocked by Cloudflare WAF`）
+
+沙箱里“做不到”的能力，不是靠参数限制，而是根本没有这个 API。
+
+- **★Python/JS 执行环境严格隔离：禁文件系统访问、禁网络请求、禁 OS 级命令**。→ 判据：任务需要读文件或调外部接口，就该换 HTTP/文件节点，别在 Code 里找“提权开关”；把 Code 当通用运行时，第一需求就会撞墙。
+- **★本地部署必须自己起 Docker 沙箱服务**（`docker-compose -f docker-compose.middleware.yaml up -d`），官方原话是“确保恶意代码不被执行”。→ 判据：云托管把隔离当平台责任，自托管是用户责任；没起沙箱就等于在自己的宿主机上跑任意代码。
+- **★失败重试是节点级策略，有硬上限：最多 10 次、间隔最大 5000ms**；异常还可配 Error Handling 走兜底分支。→ 判据：重试上限之内仍失败，说明是确定性错误，继续重试只是拖长工作流。
+- **★危险代码会在保存时被 Cloudflare WAF 拦掉，表现为“存不进去”**，需到浏览器 Network 面板确认是被拦而非编辑器故障。→ 判据：遇到无法保存先看请求是否 403/WAF，别反复改代码。
+- **提升层**：工具（执行面能力边界）/ 工作流（自托管前置与失败分支）。
+
+## r1151B · 注入命令的权限预检有四个例外：auto 模式不中止、bare 仓忽略 allowed-tools、deny/ask 永远中止、fork 带 agent 仍中止（来源：Claude Code《Extend Claude with skills · Permission checks on injected commands》`code.claude.com/docs/en/skills.md` 2026-12-07 r1151B 一手实拉；逐串命中 `Injected commands never prompt for permission while the skill renders` / `A command a deny rule matches aborts the invocation` / `when a command's permission check returns anything other than allow, Claude Code aborts the invocation` / `In auto mode, a command that would otherwise need your approval doesn't abort the invocation` / `The skill loads with an instruction telling Claude to run the command first` / `When the closest repository at or above the working directory looks bare, Claude Code ignores allowed-tools for a Bash command that contains git or that Claude Code can't parse` / `The invocation still aborts in a forked skill that sets agent`）（全文见 references/knowledge-base.md）
+
+- **★渲染期不弹框，只做规则预检**：技能加载时注入命令**从不询问权限**，直接按 permission rules 判定；deny 规则命中 → 中止并报 `Shell command permission check failed`。⇒ 判据：**"我没被弹框"不等于"它没执行"**——注入命令的放行发生在你看不见的地方，只能靠事后读技能正文与 `/status`。
+- **★非 auto 模式下"非 allow 即中止"，auto 模式改成"加载 + 让模型自己跑"**：默认模式下权限检查返回任何非 allow 都中止整次调用；auto 模式下不中止，技能照常加载并在正文里附一条"先运行该命令"的指令，之后那次工具调用走 auto 分类器。⇒ 判据：**auto 模式把"渲染期执行"降级成"模型随后执行"**——危险命令在 auto 下不会被静默跑，但会被塞进上下文诱导模型去跑，风险从"自动执行"变成"提示注入面"。
+- **★`allowed-tools` 有两个失效场景**：deny/ask 规则命中时预批准无效；工作目录向上最近的仓库看起来是 **bare**（`HEAD` 与 `refs`/`commondir` 同级）时，含 `git` 或无法解析的 Bash 命令**直接忽略 `allowed-tools`**。⇒ 落法：在 bare 仓/镜像目录里跑技能前先确认权限，别假设技能自带的 `Bash(git *)` 生效。
+- **★fork 型技能仍会中止**：设了 `agent` 的 fork 技能里，auto 模式的豁免不适用；会话没有对应 shell 工具时同样中止。⇒ 判据：**隔离执行不等于放宽权限**，反而少一层回退。
+- 提升层：工具（权限预检）/ 工作流（装前审查）。
+
+## r1152B · 沙箱内的命令"免确认自动执行"，但三类规则仍然生效；沙箱之外才是常规权限流（来源：Claude Code《Sandboxing》`code.claude.com/docs/en/sandboxing.md` 2026-12-07 r1152B 实拉 111,673 字节；逐串命中 `Claude Code approves a command automatically, with no prompt, when the command runs inside the sandbox` / `A command in a form that a Bash deny rule matches is still blocked` / `Content-scoped ask rules like Bash(git push *) still force a prompt even for sandboxed commands` / `Excluded commands` / `Unsandboxed retries` / `A denyRead entry doesn't stop the Read tool, and allowedDomains doesn't stop WebFetch`）
+
+- **★"开了沙箱"不等于"全放行"**：沙箱内命令**免确认自动执行**，但 ① 命中 `Bash` deny 规则的形式仍被拦；② 内容级 ask 规则（如 `Bash(git push *)`）即使沙箱内也强制确认；③ `excludedCommands` 命中的命令直接**在沙箱外跑**，回到常规权限流。⇒ 判据：免确认的收益要以"deny/ask 仍然写对"为前提，否则等于放宽。
+- **★逃生口要有人工闸**：沙箱内失败后模型可请求"非沙箱重试"。⇒ 落法：这条永远手动拒绝或逐条审，不能配成自动同意，否则沙箱形同虚设。
+- **★沙箱与内置工具是两套边界**：`denyRead` 不拦 `Read` 工具、`allowedDomains` 不拦 `WebFetch/WebSearch`。⇒ 判据：要拦"读凭证/访问外网"，沙箱配置与工具权限规则必须各配一遍。
+- 提升层：工具（隔离）/ 工作流（权限设计）。
+
+## r1152C · 权限规则按 deny → ask → allow 顺序求值、首个命中即定，规则写得多具体都不改变顺序（来源：Claude Code《Permissions》`code.claude.com/docs/en/permissions.md` 2026-12-07 r1152C 实拉 94,830 字节；逐串命中 `Rules are evaluated in order: deny, then ask, then allow` / `The first match in that order determines the outcome, and rule specificity doesn't change the order` / `saves the rule to .claude/settings.local.json`）
+
+- **★顺序压过具体度**：一条宽泛的 deny 会压掉更具体的 allow。⇒ 判据：写 allow 之前先看有没有同域 deny；"我明明允许了"多半是被更早的 deny 命中。
+- **★首个命中就结束**：不会继续找"更合适"的规则。⇒ 落法：规则集要按"先粗后细"排布时格外小心，粗规则放在 allow 侧会吞掉后面的细分。
+- **★"不再询问"落盘位置固定**：选择后写入仓库根的 `.claude/settings.local.json`（经 worktree 解析）。⇒ 判据：团队共享的允许项要提到共享配置，别只存在个人本地文件里。
+- 提升层：工具（权限）/ 工作流（规则治理）。
+
+## r1152C-2 · 拦截要给"可执行的反馈"：PreToolUse 以 exit 2 挡住敏感文件编辑，并把原因写 stderr 交还模型（来源：Claude Code《Hooks guide》`code.claude.com/docs/en/hooks-guide.md` 2026-12-07 r1152C 实拉 67,100 字节；逐串命中 `Block edits to protected files` / `Stop Claude's Edit and Write tools from modifying sensitive files like .env, package-lock.json, or anything in .git/` / `Claude receives feedback explaining why the edit was blocked, so it can adjust its approach` / `exits with code 2 to block the edit`）
+
+- **★拦截不是终点，反馈才是**：exit 2 拦下后，stderr 的内容会作为反馈给模型，让它换路径而不是原地重试。⇒ 判据：写拦截脚本必须输出"为什么 + 该怎么做"，只写 "Blocked" 等于制造死循环。
+- **★保护清单要覆盖"生成物"**：示例明确保护 `.env`、`package-lock.json`、`.git/` 三类——密钥、锁文件、版本库元数据。⇒ 落法：锁文件被改往往意味着绕过包管理器，必须拦。
+- **★拦在工具层而非提示层**：拦截放在 `PreToolUse`，不依赖模型自觉。⇒ 判据：能造成不可逆后果的写操作，一律用钩子兜底。
+- 提升层：工具（钩子）/ 工作流（安全边界）。
+## r1153C · 规则缺失、非法、不可观测都必须显式失败；证据要区分「显式设置」与「默认值」（来源：OpenClaw《Author a policy file》《Policy findings, repair, and exit codes》`docs.openclaw.ai/cli/policy/authoring.md` 5,820B / `.../findings.md` 18,932B 2026-12-07 r1153C 实拉；逐串命中 `The plugin stays enabled even when policy.jsonc is missing, so doctor can report the missing artifact instead of silently skipping checks` / `unsupported sections or keys fail as policy/policy-jsonc-invalid instead of being silently ignored` / `policy/sandbox-container-posture-unobservable` / `"explicit": true`）
+
+**做法**：检查器的默认结果应是「未通过（缺失/不可判定）」，而不是「没发现问题=通过」。三类必须分开报：文件不存在、格式非法、后端根本观测不到该姿态（unobservable）。审计证据里同时记录该值是用户显式设置还是系统默认——默认值在未来版本可能变，把它当成用户意图是误判来源。
+
+**落地判据**：任何「跳过检查」的路径都要留下 finding id，不许静默 continue；对无法观测的项写 `unobservable`，不写 `pass`。
+
+**提升层**：工具（检查器契约）+ 工作流（审计证据分级）。
+## r1153C · 规则版本对比只能单向前进：白名单只能等宽或更窄、黑名单只能等宽或更宽、必需布尔不得反转、有序项只能更严格、精确列表必须一致（来源：OpenClaw《Run and configure policy checks》`docs.openclaw.ai/cli/policy/running-checks.md` 5,205B 2026-12-07 r1153C 实拉；逐串命中 `allowlists must stay equal or narrower` / `denylists must stay equal or broader` / `required booleans must keep their value` / `ordered strings may only move toward the stricter end` / `exact lists must match` / `A top-level checked rule can satisfy a scoped baseline rule when it is equally or more restrictive`）
+
+**做法**：把「改规则」当版本对比问题，而不是文本 diff。逐类判方向：允许清单变宽=放宽、拒绝清单变窄=放宽，两者都要拦；布尔开关只看是否保持；有序档位只允许往严格端走。作用域不同不算放宽——顶层同等或更严的规则可以满足下层的基线要求。
+
+**落地判据**：review 权限/白名单改动时，先问「这条改动让哪类集合变宽了」，再谈具体值；只比较条目增删会漏掉「同名同值但作用域被缩小」这类隐性放宽。
+
+**提升层**：工作流（规则评审判据）+ 可复用 Skill（策略对比）。
+
+## r1154C · API key 是「一个人的身份拷贝」不是「一份权限范围」：key 继承创建者全部权限，env 单 key 模式等于全站超管（来源：Langflow《API keys and authentication》`docs.langflow.org/api-keys-and-authentication` 1.13.x 2026-12-07 r1154C 实拉；逐串命中 `A Langflow API key adopts the privileges of the user who created it` / `including access to your flows, components, and Langflow database` / `In single-user environments, you are always a superuser` / `Superusers can only run their own flows` / `only a single API key can be used for the deployment` / `successful authentication grants superuser privileges` / `not multi-user environments`）
+
+**做法**：发 key 前先决定"这个 key 代表谁"，而不是"这个 key 能干什么"。
+
+- **权限跟着创建者走**：key 拿到的是创建者的全部权限（含其 flow、组件与数据库），没有独立的 scope 概念。单用户部署里创建者恒为 superuser，所以任何 key 都是超管。
+- **多用户下超管也不是万能的**：superuser 只能运行自己的 flow，不能跑别人的；因此"用超管 key 代跑所有用户的 flow"这条路本身不通。
+- **`LANGFLOW_API_KEY_SOURCE=env` 是单租户模式**：整个部署只认一个 key，认证通过即 superuser，只适合 CI/单租户自动化，**不能用于多用户环境**——否则所有人共享同一身份，审计与隔离同时失效。
+
+**判据**：① 要给某个调用方最小权限，先建一个低权账号、再用它的身份发 key；不要指望"给 key 限 scope"；② 看到 env 单 key 模式就检查部署是不是单租户，答不上来就别开；③ 排障"为什么这个 key 能删别人的东西"时，先查它属于谁，而不是查角色配置。
+
+**提升层**：治理（凭证即身份）/ 工具（key 发放与隔离）。
+
+## r1155A-3 · 审批门放哪决定控制流形状：流程级 gate 会分叉，工具级 gate 只在调用点暂停（来源：Langflow《Human-in-the-Loop》`docs.langflow.org/human-in-the-loop` 2026-12-07 r1155A 实拉；逐串命中 `pauses a flow, creates a checkpoint, and waits for a human decision` / `resumes from the checkpoint using the selected branch` / `The previously completed steps are not executed again` / `one output branch per configured User Action` / `pauses when the agent tries to call that tool, but doesn't add a branch`）
+
+- **★流程级 Human Input = 检查点 + 每个动作一条分支**：暂停时建 checkpoint，Approve/Reject 各自是一条输出分支，恢复时**已完成的步骤不重跑**。⇒ 适合"决策改变后续路径"（批准→提交，拒绝→退回修改），因为分支本身就是决策的落地。
+- **★工具级 Requires approval = 单点闸门，不加分支**：只在该工具被调用前暂停，批准后原调用继续；控制流形状不变。⇒ 适合"路径不变、只问这次能不能做"（这条 git commit 要不要放行）。
+- **★判据**：需要"批准后走 A、拒绝后走 B"→流程级；只需要"这次调用放不放行"→工具级。把工具级硬做成流程级会平白多出分支与合并；把流程级降成工具级则拒绝后无路可走。**提升层**：工作流（审批布点）/ 工具（HITL 组件选型）。
+
