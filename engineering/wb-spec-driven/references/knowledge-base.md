@@ -1575,3 +1575,12 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★第零问排第一：海图是你自己测的，还是听来的**：动笔前必须**亲自进项目跑一遍**——文档里写的命令实际可能不存在。判据：目标书里引用的每个命令/路径/入口，写之前先实测一次；没实测的标"未核实"，不能当既定事实写进目标。
 - **★七问缺一不可，且每问都落到可机检的形式**：① **目的**——写清"为什么做"，供岔路口自行判断；② **完成态**——具体到"靠岸那一刻机器就能判"，"出去转一圈"不算；③ **证据**——每条验收要贴**实际命令输出**，不能"船长说满载就是满载"；④ **反作弊**——把偷懒路径一条条点名禁止（"指标达成、事一件没干"是最典型的假完成）；⑤ **地界**——白名单 + 跑满 N 轮即停；⑥ **取舍**——写死优先级（如"算得对 > 做得全 > 做得快"），不写就让执行者猜；⑦ **未知**——拿不准的写进**待裁决清单**并跳过，不硬闯也不抛锚。
 
+
+## r1254A-2 · 威胁模型文件：owner 写的“强指引”，不是硬过滤器；缺文件也要声明假设的攻击者（来源：同上 README·`THREAT-MODEL.md` 段；逐串命中 `The file states who can attack the system, which properties must hold, which defects the owners want found, which they do not act on, and what a finding must show` / `It is strong guidance, not a hard filter: the reviewer goes against it when the code contradicts it or when a defect is serious enough, and says so` / `the owners write the file, and it is optional: without it the review runs and states the attacker that it assumes` / `Every workflow reads the same file`）
+
+- **★四栏写清“防谁、保什么、找什么、不治什么”**：谁能攻击系统 / 哪些性质必须成立 / owners 希望找到哪些缺陷 / 哪些明确不处理；再补一条“一条发现必须展示什么”。→ 判据：**不写“不治什么”，审查就会把已知取舍反复报成新发现**。
+- **★它是强指引不是硬过滤器**：代码与文件矛盾、或缺陷严重到值得越界时，审查者可以违背它，但必须在报告里写明越界理由。→ 判据：**过滤器的错会被静默吞掉，指引的越界会留下理由**；要的是可解释的判断，不是机械匹配。
+- **★文件可选，但“假设的攻击者”必须显式**：没有威胁模型时审查照跑，并在报告里写明它假设了谁在攻击。→ 判据：**没有文件 ≠ 没有假设**；默认假设不写出来，读者会误以为结论覆盖了全部攻击面。
+- **★所有工作流读同一份文件**：单元审查、diff 审查、六阶段共用一份威胁模型，避免同一仓库出现两套口径。→ 判据：**口径分裂比没有口径更危险**，因为两边都自称有依据。
+- 与既有条分工：既有条管“安全发现怎么写、怎么裁决”，本条管**前置约束文件的四栏、可选性与越界说明**，重叠约 30%，独有增量 >65%。
+- 提升层：工作流（前置约束文件）/ 可复用 Skill（威胁模型四栏模板）/ 模型（假设显式化）。触发词：THREAT-MODEL.md、who can attack、properties must hold、not act on、strong guidance not a hard filter、assumed attacker、same file every workflow。

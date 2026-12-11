@@ -7310,3 +7310,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★`--status` 只做不执行的静态检查，批准后才允许跑；放弃必须写成终态交接**：未批准的新 oracle 只打印解析出的命令、期望、CWD、shell 与 PATH 而不执行；`abandon --reason` 是 `HANDOFF REQUIRED`（退出 1），**不能升级成父任务完成**。→ 判据：**"静默跳过"和"交接"要分开**；把放弃记成成功，等于把债藏进账本。
 - 与既有"三层证据源＋变异测试"的分工：那条管**验证器本身有没有检出能力**；本条管**验收账本的格式、通过判据与证据失效**，重叠约 30%，独有增量 >65%。
 - 提升层：工作流（验收前置）/ 可复用 Skill（GATES.md 账本契约与四条闸门规矩）。触发词：GATES.md、验收账本、CHECK/EXPECT、成功标记、正对照、定义哈希、reverify、HANDOFF。
+
+## r1254A-1 · 复核报告的骨架是四段分桶：已确认 / 原语 / 待外部回答 / 被驳回，覆盖缺口写在头部（来源：GitHub `cloudflare/security-audit-skill`·`README.md`（SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`），2026-12-12 r1254A 经 GitHub MCP 实拉；逐串命中 `Its header says which steps ran, which did not, and every gap` / `Findings, ranked by the severity of the second check` / `Primitives: real weaknesses that need another defect to do harm` / `Facts for the owners` / `Refuted and not security, with the reason, so that you can check the checker` / `a finding marked conditional holds if one fact outside the repository is true (Holds if: ...)`）
+
+- **★报告头部先声明“跑了什么、没跑什么、每个缺口”**：不要把这些塞进附录或干脆不写。→ 判据：**没有覆盖声明的“零问题”不可读**；读者要先知道边界，才知道结论能信到什么程度。
+- **★四段分桶，各答一个问题**：① Findings（按**复核后**的严重度排序）；② Primitives（真实弱点，但需要另一个缺陷才能造成伤害）；③ Facts for the owners（只有仓库外的代码或配置能回答的问题，逐条写“事实 + 出处”）；④ Refuted and not security（写明驳回理由，供人反查检查器）。→ 判据：**把“需要外部事实”和“需要第二个缺陷”混进发现列表，真正的缺陷会被稀释**。
+- **★每条发现七字段**：攻击者、代码路径、缺失的控制、影响、修复、复核裁决（`confirmed` / `unclear` 须标注）、条件化时的 `Holds if: <仓库外事实>`。→ 判据：**条件化发现按“该事实对攻击者有利时”定级**；既不把未验事实当已成立，也不因未验就降级藏起来。
+- **★排序只认复核裁决后的严重度，不认发现者自评**：发现与定级分给两个 agent，报告取复核那一版。→ 判据：**自评严重度系统性偏高**，用它排序等于让噪声决定先修什么。
+- 与既有 r1241A-2 分工：那条管**单条发现怎么写、怎么裁决**（四段内容 + 三态 + 复核者≠发现者）；本条管**整份报告怎么分桶、缺口写在哪、条件化怎么表述、按谁的严重度排序**，重叠约 45%，独有增量 >55%。
+- 提升层：工作流（复核报告结构）/ 可复用 Skill（报告骨架模板）/ 模型（定级口径）。触发词：FINAL-REPORT、four sections、Primitives、Facts for the owners、Refuted、Holds if、conditional finding、ranked by second check。

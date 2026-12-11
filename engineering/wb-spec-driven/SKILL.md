@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段。其余 8 条见正文「触发词（全量）」节（全量清单已随正文保留，无删减）。
-version: 1.165.0
+version: 1.166.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -538,3 +538,12 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★问人最多问 5 个，且只问真需要拍板的**：先自己实测调研，再把"会影响范围或权限"的问题挑出来问；能自己查清的不问，问多了等于把定义目标的活推回给用户。
 - 落地动作：写长任务书/plan 时按七问逐条填空；每条验收后面附一行"证据命令"；"未知"单列一节；开头加一句"以下命令均已实测（日期）"。
 - 提升层：工作流（目标书模板）/ 可复用 Skill（七问清单）。触发词：目标七问、第零问、海图自测、Harness 禁捷径、反作弊、待裁决清单、跑满 N 轮即停。
+
+## r1254A-2 · 威胁模型文件：owner 写的“强指引”，不是硬过滤器；缺文件也要声明假设的攻击者（来源：同上 README·`THREAT-MODEL.md` 段；逐串命中 `The file states who can attack the system, which properties must hold, which defects the owners want found, which they do not act on, and what a finding must show` / `It is strong guidance, not a hard filter: the reviewer goes against it when the code contradicts it or when a defect is serious enough, and says so` / `the owners write the file, and it is optional: without it the review runs and states the attacker that it assumes` / `Every workflow reads the same file`）
+
+- **★四栏写清“防谁、保什么、找什么、不治什么”**：谁能攻击系统 / 哪些性质必须成立 / owners 希望找到哪些缺陷 / 哪些明确不处理；再补一条“一条发现必须展示什么”。→ 判据：**不写“不治什么”，审查就会把已知取舍反复报成新发现**。
+- **★它是强指引不是硬过滤器**：代码与文件矛盾、或缺陷严重到值得越界时，审查者可以违背它，但必须在报告里写明越界理由。→ 判据：**过滤器的错会被静默吞掉，指引的越界会留下理由**；要的是可解释的判断，不是机械匹配。
+- **★文件可选，但“假设的攻击者”必须显式**：没有威胁模型时审查照跑，并在报告里写明它假设了谁在攻击。→ 判据：**没有文件 ≠ 没有假设**；默认假设不写出来，读者会误以为结论覆盖了全部攻击面。
+- **★所有工作流读同一份文件**：单元审查、diff 审查、六阶段共用一份威胁模型，避免同一仓库出现两套口径。→ 判据：**口径分裂比没有口径更危险**，因为两边都自称有依据。
+- 与既有条分工：既有条管“安全发现怎么写、怎么裁决”，本条管**前置约束文件的四栏、可选性与越界说明**，重叠约 30%，独有增量 >65%。
+- 提升层：工作流（前置约束文件）/ 可复用 Skill（威胁模型四栏模板）/ 模型（假设显式化）。触发词：THREAT-MODEL.md、who can attack、properties must hold、not act on、strong guidance not a hard filter、assumed attacker、same file every workflow。
