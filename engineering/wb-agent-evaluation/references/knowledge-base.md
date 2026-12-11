@@ -2284,3 +2284,11 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - 高风险对象：两轮全量，或加第二遍单元复核（约 1/3 成本）后合并。
 - 报告元数据：轮数 / 并集条数 / 仅单轮命中条数。
 - 提升层：工作流 / 模型 / 可复用 Skill。触发词：多轮并集、缺陷身份、second pass。
+## r1243A-2 · 性能对比：预选四组 A-B-B-A 配对区块，分阶段报账（来源：docs.openclaw.ai `architecture/writer-admission-authority` 2026-12-11 实拉 2,406 词；逐串命中 `four preselected A-B-B-A blocks, identical instrumentation/builds, fresh state per run and no discarded failures` / `Compare four paired block ratios with uncertainty and retain failed runs` / `Neutral results within noise still qualify requested/simplifying changes; added complexity needs demonstrated benefit`）
+
+- **★A-B-B-A 四区块预选**：交替顺序抵消漂移；同 instrumentation/build、每轮新状态、失败不弃。
+- **★分阶段报账**：按阶段/队列 p50/p95/延迟/CPU 分列，不用一个总分代替。
+- **★减法噪声内可收，加法必须实证**：简化型改动无提速也可合；复杂度增加要超出噪声的收益。
+- **★保留失败轮并带不确定度**：报配对比率区间，不报单点。
+- **提升层**：工作流 / 可复用 Skill（测量协议与收口标准）。
+

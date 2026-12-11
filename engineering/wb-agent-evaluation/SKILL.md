@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.229.0
+version: 1.230.0
 module: VI
 modules: VI
 ---
@@ -441,3 +441,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★高风险对象的标准动作**：跑两轮全量，或在同一轮里加"第二遍单元复核"（先补第一遍最没读透的那批单元，成本约一遍的 1/3），两者结果合并后再出报告。
 - 落地动作：给复核报告加三行元数据——跑了 N 轮 / 并集 M 条 / 仅单轮命中 K 条（K 越大越该补跑）。
 - 提升层：工作流（重复采样与合并）/ 模型（覆盖口径认知）/ 可复用 Skill（报告元数据模板）。触发词：单轮≈一半、多轮并集、缺陷身份合并、仅一轮命中、second pass。
+## r1243A-2 · 性能对比用「预选四组 A-B-B-A 配对区块」，失败样本全留、噪声内仍收简化（来源：docs.openclaw.ai `architecture/writer-admission-authority` 2026-12-11 实拉全文 2,406 词；逐串命中 `use a synthetic isolated Team sandbox and four preselected A-B-B-A blocks, identical instrumentation/builds, fresh state per run and no discarded failures` / `Compare four paired block ratios with uncertainty and retain failed runs` / `Neutral results within noise still qualify requested/simplifying changes; added complexity needs demonstrated benefit`）
+
+- **★配对顺序写死 A-B-B-A，四组预选**：不是随便 A/B 各跑几次，而是预先声明四个 A-B-B-A 区块，交替顺序抵消时间漂移；同一 instrumentation、同一 build、每轮新状态，失败轮不丢。原文 `four preselected A-B-B-A blocks, identical instrumentation/builds, fresh state per run and no discarded failures`。判据：跑前把区块数与顺序写进记录，跑后按区块比率报，不按单轮均值报。
+- **★结果要按阶段分账，不报一个总分**：原文要求分别报 admission delivery by stage、FIFO hold/occupancy、队列 p50/p95、ACK p50/p99、主线程 CPU/event-loop 延迟、服务 CPU 与分配、成功操作与拒绝数。判据：**「整体快了 X%」不可审计**——先分阶段，再谈总量。
+- **★噪声内也算「简化」的收益，但加复杂度必须实证**：原文 `Neutral results within noise still qualify requested/simplifying changes; added complexity needs demonstrated benefit`。判据：砍掉一层/去掉轮询这类「减法」即使没提速也可收；加缓存/加服务这类「加法」必须拿出超出噪声的收益。
+- **★失败样本保留 + 不确定度**：原文 `retain failed runs` 与 `Compare four paired block ratios with uncertainty`。判据：只报成功轮等于自选样本；报比率时带区间，不报单点。
+- **提升层**：工作流（测量设计与分账）/ 可复用 Skill（四区块协议 + 减法/加法两套收口标准）。
+

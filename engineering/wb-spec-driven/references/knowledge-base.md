@@ -1529,3 +1529,11 @@ spec 的步骤约束不要落在两个极端：**代码写死流程**（控制�
 - **评审要读报告文件本身**：报告落在固定目录，人审的是报告与证据，不是实现者的口头总结。
 - → 判据：**多步实现任务的完成条件不是“最后一次改动成功”，而是“收敛报告给出终态”**；没有终态报告，就还在循环里。
 - **提升层**：工作流（实现后收敛门）/ 可复用 Skill（终态报告模板）。
+## r1243A-3 · 原型=回答一个问题的丢弃代码（来源：GitHub `mattpocock/skills` `skills/engineering/prototype/SKILL.md` SHA `ef68f24204c3`，2026-12-11 实拉；逐串命中 `throwaway code that answers a question` / `The question decides the shape` / `No persistence by default` / `commit it to a throwaway branch, out of main` / `The main branch keeps only the validated decision`）
+
+- **★先选分支**：逻辑/状态 → LOGIC；外观 → UI；选错整份作废。
+- **★三不要**：不持久化、不抽象、不为原型写测试；只保留能跑的最小错误处理。
+- **★一键可跑 + 状态外显**：一条命令/双击即开；每步打印完整相关状态。
+- **★收尾**：结论折进主线，原型进 throwaway branch 并在 issue 留 context pointer；主线只留验证过的决定。
+- **提升层**：工作流 / 可复用 Skill。
+
