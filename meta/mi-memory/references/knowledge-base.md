@@ -948,3 +948,13 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★定义与操作化指标**：implicit learning（Cleeremans 1998）逐字「acquiring new information without intending to do so, and in such a way that the resulting knowledge is hard to express」——无意图习得 + 知识难言说两条同时满足。SRT（Nissen&Bullemer 1987《Cognitive Psychology》19:1–32）4 位置对应 4 键，亮点按固定但不明显序列（原实验 4-2-3-1-3-2-4-3-2-1、循环 6–10 次成组段、共 8–12 组段）呈现，中段插随机段再恢复；被试只知反应时测试。**学习量=随机序列 RT − 固定序列 RT**（减数法：两条件同样刺激同样选择反应，RT 差只能来自固定序列心理过程被易化）。
 - **★练习效应是竞争解释，必须随机段反跳做判据**：逐字「RT 随固定序列重复下降……并不一定代表学会规则，因为反应动作的练习效应也是可能解释」→ 判据：**只有插随机段后 RT 显著上升（random>fixed）才说明序列学习发生**，只看 RT 下降不够。生成任务测外显知识：**RT 差与外显知识准确度低相关才确认内隐**；视觉/听觉均可内隐习得与任务无关的知觉序列。关键分离——练习效应(随机段也快) vs 序列特异学习(仅固定段快、随机段反跳)，反跳是唯一干净分界。
 - **★范式分工 + agent 边界**：华东师大列内隐学习四大程式——Reber 人工语法 / Broadbent 复杂系统控制(糖生产线/MAX) / SRT 序列学习 / Lewicki 共变学习(人脸类别)；SRT 专管序列规则无意识习得不替代其余。与 §r891C 程序性记忆分工：SRT 给「无意识习得」的实验分离法、程序性记忆给记忆类型本体。agent 边界：无 RT/无意识属类比不可实证照搬，可机检两条——① 设「随机/打乱」对照段，打乱段同样好则所谓「学会规律」可能只是通用能力提升(练习效应)、真序列学习须在打乱段退化；② 外显报告与行为低相关才算内隐，能清楚说出规则的按外显归类不混入内隐证据。
+
+## r1235A-3 · 一个 agent 只认一个解析后的工作区：旧目录并存不会合并人格与记忆，切回旧目录要按“停→配→诊→启”四步
+
+来源：docs.openclaw.ai `concepts/agent-workspace.md` 2,303 字，2026-12-11 r1235A 本轮实拉；逐串命中 `Each agent uses one resolved workspace; keeping extra directories does not merge their persona or memory files into the active workspace.` / `Before switching back to an older workspace, stop the Gateway, configure the intended path, run openclaw doctor --fix to migrate retired setup state, and restart.` / `Archive unused folders only after verifying which files you want to retain.`
+
+- **记忆归属由“解析后的那一个路径”决定**：多个旧工作区同时存在时，只有被解析的那个生效，其他人格/记忆文件不会自动并入——别以为“目录都在就能读全”。
+- **切换旧工作区的固定次序**：先停服务 → 改配置到目标路径 → 跑 `doctor --fix` 迁移退役状态 → 再启动；顺序反了会把旧状态当新状态继续跑。
+- **诊断会顺带扫默认根**：即使当前没有 agent 直接用默认根，诊断也应在该根下发现遗留的 setup 文件，避免“隐形的第二套配置”。
+- **归档前先核对留存清单**：确认要保留哪些文件再归档，不先删。
+- **提升层**：工作流（工作区迁移次序）/ 可复用 Skill（记忆归属判据）。触发词：resolved workspace、extra directories、persona、doctor --fix、stop Gateway、archive。

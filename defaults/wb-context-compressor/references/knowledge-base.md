@@ -12656,3 +12656,13 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **别把终端型当可重试**：连续压缩只会白烧调用，正确动作是直接把“请求所需 / 允许”的 token 数摆出来，让调用方减产（拆任务、换更小的输入、剔附件）。
 - **两条阈值要分开算**：压缩预算按模型上下文窗口算，而不是按 provider 的单请求上限算；两者混用会出现“看着还有余量、实际每次都被拒”。
 - **提升层**：工具（超窗分型判定）/ 工作流（先分型再决定压缩或减产）。触发词：terminal、compaction-recoverable、413、TPM、requested vs allowed、预算口径。
+
+## r1235A-1 · 任务的“静默上下文”三处不可见但仍进提示：scratch 有 256 KiB 上限，分页读取要自校验长度，截断页必须丢弃降额重取
+
+来源：docs.openclaw.ai `automation/cron-jobs/payloads.md` 8,421 字，2026-12-11 r1235A 本轮实拉；逐串命中 `capped at 256 KiB` / `Present scratch is injected into the job's bounded run context. It is omitted from job lists, full job definitions, and run-history responses.` / `When totalChars is present, check that scratch.content.length matches (nextOffset ?? totalChars) - (offset ?? 0) (UTF-16 units).` / `If the page is unparseable, contains a native truncation notice, or has the wrong length, discard it and retry the same offset and revision with a smaller maxChars.`
+
+- **“列举里看不到”不等于“模型看不到”**：任务的私有上下文会注入该次运行的有界上下文，却从任务列表、完整任务定义、运行历史三处被剔除。做上下文预算时要按“会进提示”算，不能按“界面能看到”算。
+- **静默上下文要有硬上限**：单任务 scratch 封顶 256 KiB，超了不裁而是拒；写预算时把它算进每回合注入，不当作免费外挂。
+- **分页读要验算长度**：拿 `totalChars` 与 `nextOffset` 反算应有字符数，与实际 `content.length` 比对（UTF-16 单位）；对不上就判定这一页不可信。
+- **坏页不拼接**：页面不可解析、带原生截断提示、或长度不符时，整页丢弃，用相同 offset 与 revision、更小的 `maxChars` 重取，宁可多一次请求也不要把半页塞进上下文。
+- **提升层**：工作流（静默上下文预算）/ 工具（分页自校验与降额重取）。触发词：job scratch、256 KiB、bounded run context、totalChars、nextOffset、truncation、maxChars。

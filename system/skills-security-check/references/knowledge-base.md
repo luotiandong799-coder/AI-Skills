@@ -3432,3 +3432,12 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **轮换后不外流**：已经轮换过的 refresh 材料不发给本地 peer，peer 收到失效材料就自行摘除。
 - **刷新授权有独立到期**：`refreshExpiresAt` 到期后账号不可再刷新，只能重新登录；不能用 access token 的有效期反推“还能撑多久”。
 - **提升层**：工具（凭据可移植性检查）/ 可复用 Skill（凭据复制白名单）。触发词：copyToAgents、凭据复制、个人账户、rotated refresh、refreshExpiresAt。
+
+## r1235A-2 · 备忘录类存储不能当保险箱：scratch 虽不出现在列表与历史，仍会成为模型提示上下文，密钥一律不进
+
+来源：docs.openclaw.ai `automation/cron-jobs/payloads.md` 8,421 字，2026-12-11 r1235A 本轮实拉；逐串命中 `Do not put API keys, tokens, or other secrets in scratch.` / `It becomes model prompt context even though it is omitted from job-list and history responses.`
+
+- **判据不是“会不会被人看到”，而是“会不会进模型”**：任务私有上下文被排除在列表、定义、历史之外，但运行时会作为提示注入——所以它属于“会外泄面”，不属于“安全存储”。
+- **密钥、令牌、口令只放凭据存储**，任何“任务笔记 / 备忘 / 草稿 / 临时变量”位置都按明文处理，禁止写入。
+- **检查老任务时要按这个口径扫**：搜 scratch、notes、tmp 类字段里的 `key`/`token`/`secret`/`password` 字样，发现即清并轮换。
+- **提升层**：工具（凭据落点检查）/ 工作流（任务创建时的密钥放置约定）。触发词：scratch、prompt context、secrets、凭据存储、会外泄面。

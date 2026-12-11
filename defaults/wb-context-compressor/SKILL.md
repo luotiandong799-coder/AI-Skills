@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、工具结果缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、既读又改
-version: 4.62.0
+version: 4.63.0
 module: CI
 modules: CI
 ---
@@ -397,3 +397,13 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **别把终端型当可重试**：连续压缩只会白烧调用，正确动作是直接把“请求所需 / 允许”的 token 数摆出来，让调用方减产（拆任务、换更小的输入、剔附件）。
 - **两条阈值要分开算**：压缩预算按模型上下文窗口算，而不是按 provider 的单请求上限算；两者混用会出现“看着还有余量、实际每次都被拒”。
 - **提升层**：工具（超窗分型判定）/ 工作流（先分型再决定压缩或减产）。触发词：terminal、compaction-recoverable、413、TPM、requested vs allowed、预算口径。
+
+## r1235A-1 · 任务的“静默上下文”三处不可见但仍进提示：scratch 有 256 KiB 上限，分页读取要自校验长度，截断页必须丢弃降额重取
+
+来源：docs.openclaw.ai `automation/cron-jobs/payloads.md` 8,421 字，2026-12-11 r1235A 本轮实拉；逐串命中 `capped at 256 KiB` / `Present scratch is injected into the job's bounded run context. It is omitted from job lists, full job definitions, and run-history responses.` / `When totalChars is present, check that scratch.content.length matches (nextOffset ?? totalChars) - (offset ?? 0) (UTF-16 units).` / `If the page is unparseable, contains a native truncation notice, or has the wrong length, discard it and retry the same offset and revision with a smaller maxChars.`
+
+- **“列举里看不到”不等于“模型看不到”**：任务的私有上下文会注入该次运行的有界上下文，却从任务列表、完整任务定义、运行历史三处被剔除。做上下文预算时要按“会进提示”算，不能按“界面能看到”算。
+- **静默上下文要有硬上限**：单任务 scratch 封顶 256 KiB，超了不裁而是拒；写预算时把它算进每回合注入，不当作免费外挂。
+- **分页读要验算长度**：拿 `totalChars` 与 `nextOffset` 反算应有字符数，与实际 `content.length` 比对（UTF-16 单位）；对不上就判定这一页不可信。
+- **坏页不拼接**：页面不可解析、带原生截断提示、或长度不符时，整页丢弃，用相同 offset 与 revision、更小的 `maxChars` 重取，宁可多一次请求也不要把半页塞进上下文。
+- **提升层**：工作流（静默上下文预算）/ 工具（分页自校验与降额重取）。触发词：job scratch、256 KiB、bounded run context、totalChars、nextOffset、truncation、maxChars。
