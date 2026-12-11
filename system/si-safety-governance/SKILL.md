@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））
-version: 4.32.0
+version: 4.33.0
 module: SI
 modules: SI,EI
 ---
@@ -234,3 +234,9 @@ modules: SI,EI
 - **★随机 UUID 不是修复，只是加固**："Random UUIDs make record IDs harder to guess ... but they do not fix broken object level authorization ... The ownership check is the control."（Safeguard 逐字）。三态=顺序整数无校验→枚举读全部／随机 UUID 无校验→拿到一个有效 ID 即读／随机 UUID 有校验→他人 ID 被拒；ID 常从列表接口/分享链接/日志/前员工泄露。OWASP 三场景：改 shopName 遍历店铺营收、VIN 未校验归属操控他人车、GraphQL deleteReports 删他人文档。
 - **★防御=scope-in-query + 单一策略层 + 两账户测试**：OWASP 四条逐字——依赖用户策略层级的授权机制、每个用客户端 ID 取记录的函数都验权、优先用不可预测 GUID、写授权测试且测试挂了不许部署。Pentrova：授权条件写进查询本身 `.filter_by(id=…, tenant_id=current_user.tenant_id)` 让无权对象不被加载；"missing" 与 "not yours" 同返 404（403 只对存在对象返会确认 ID 真）；身份只从已验证 token session 取、不从 URL/body/X-Account-Id 取；决策收进单一 `can(user,action,obj)` 层 + 默认拒绝，覆盖写/列表/GraphQL resolver；user A 建、user B 取、期望拒的两账户测试进 CI。→ 与 §r834A 缓存投毒/§r1221A 缓存欺骗（缓存层）、§r808C 质量分配、§r862B CSRF 分工。
 - 来源：OWASP API Security Top 10 2023 官方 API1 全文 WebFetch200 逐字 + Authgear/Safeguard.sh/SentinelOne/Pentrova.ai 四独立域交叉。均 2026-12-10。
+
+## r1238A-2 · 代码化工具调用（REPL）的安全账：沙箱只包 shell、分类器审代码不审调用、脱敏钩子结构坏了就漏原文、被拒调用的入参仍会回显
+
+- **原文事实**（Claude Code《Run tool calls from code with Code Mode》`https://code.claude.com/docs/en/code-mode.md` 4,993 词，2026-12-11 r1238A 实拉；逐串命中 `Your sandbox settings apply to the shell commands that code runs. The JavaScript itself and its file, web, and MCP tool calls run outside the sandbox` / `the classifier reviews each piece of code before it runs, not each tool call. It doesn't see values computed at run time` / `If you check file searches with Bash rules or hooks, cover the Grep and Glob tools too, because by default code can search with them without running a Bash command` / `a git push in a folder named app can reach your hook as cd 'app' && git push` / `The refusedCalls field can repeat that input, and Claude reads it unchanged` / `Keep the shape: return the code, stdout, and stderr fields as strings … If you break this shape, Claude can get the unredacted output` / `If the hook crashes, times out, or prints invalid JSON, Claude gets the original output` / `code can read far more than it shows Claude` / `Leave OTEL_LOG_TOOL_CONTENT unset` / `the code stops after ten minutes` / `up to two hours`）
+- **判据**：① **沙箱边界错位**：代码里的 shell 命令在沙箱内，但 JS 本身与文件/网络/MCP 调用在**沙箱外**——只配 shell 沙箱的人会误以为整段代码被关住了。② **审批粒度变成“整段代码”**：auto 模式分类器审代码，看不到运行时算出来的路径；要控单次调用就得同时上规则与 `PreToolUse` 钩子，且钩子要按 `cd 'app' && git push` 这种拼接形态检查。③ **文件搜索是绕过口**：默认代码可用 `Grep`/`Glob` 而不跑 Bash，Bash 规则拦不住，需给这两个工具单独加 ask/deny 或 `Read(./secrets/**)` 规则。④ **脱敏钩子只有“结构合法”才生效**：返回的 `updatedToolOutput` 必须保持 `code/stdout/stderr` 为字符串、`result` 允许 null、`error` 可省；结构被改坏、崩溃、超时、打印非法 JSON，**原文直接透给模型**——所以钩子出错路径也要返回占位副本，而不是返回空。⑤ **被拒调用的入参仍会回显**（`refusedCalls`），不要把“拒绝”当“隐藏”。⑥ 遥测侧：代码能读到远超它展示给模型的内容，四类内容变量（`OTEL_LOG_TOOL_CONTENT`/`TOOL_DETAILS`/`RAW_API_BODIES`/`USER_PROMPTS`）默认不设才安全。⑦ 时限：前台 10 分钟、后台 2 小时；会话恢复必须 Code Mode 开着，否则拒绝恢复。
+

@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.197.0
+version: 1.198.0
 module: CI
 modules: CI
 ---
@@ -242,3 +242,9 @@ modules: CI
 - **破缓存的 9 类**：换模型、改 effort、开/关 fast mode、增删 MCP server（工具定义进系统提示层）、启停插件（含 MCP 的插件）、按工具名整体 deny、压缩对话、图片累积到上限被批量剔除、升级版本。
 - **不破缓存的 8 类**（可放心在中途做）：编辑仓库源文件、编辑根 CLAUDE.md（读入内存，改动要 `/clear` 或 `/compact` 才生效）、切权限模式（`opusplan` 除外）、切输出风格、调用 skill/命令（指令作为 user message 追加）、`/recap`、`/rewind`、spawn 子代理。
 - **判据**：① 会话开头一次定好模型与 effort，中途别换；一次“看起来免费”的切换会换来一次全量重算。② 想丢掉走错的路，用 `/rewind` 回到已缓存的前缀，比 `/compact` 更省（压缩要另发一次读全历史的请求，冷缓存下最贵）。③ 判断某个操作贵不贵，先问“它改的是前缀里的哪一层”——只动对话尾部的一律便宜，动系统提示/工具定义的一律贵。
+
+## r1238A-1 · 工具定义按需装载的四个旋钮：auto:N 阈值、每次只进 5 个、压缩即失忆、名字要能被搜到
+
+- **原文事实**（Claude Code《Scale to many tools with tool search》`https://code.claude.com/docs/en/agent-sdk/tool-search.md` 1,528 词，2026-12-11 r1238A 实拉；逐串命中 `50 tools can use 10-20K tokens` / `Tool selection accuracy degrades with more than 30-50 tools loaded at once` / `Up to five of the most relevant tools are loaded into context by default` / `After that compaction, the agent searches for those tools again when it next needs them` / `Tool search adds one extra round-trip each time Claude searches for tools` / `With fewer than ~10 tools whose definitions fit comfortably in the context window, loading everything upfront is typically faster` / `until the definitions it can defer reach 10% of the model's context window` / `auto:5 activates when those definitions reach 5% of the context window` / `The SDK loads core built-in tools such as Bash, Read, and Edit upfront and doesn't count them toward the threshold` / `Maximum tools: 10,000 tools in your catalog` / `Names like search_slack_messages surface for a wider range of requests than query_slack`）
+- **判据**：① 工具定义是**独立于对话的压力源**：50 个工具就吃 10–20K token，且超过 30–50 个后“选哪个工具”本身开始失准——所以工具多不是能力多，是两项成本同时上升。② **开启阈值按占比算而非按个数**：`auto` 在可延迟定义达到上下文 10% 时自动打开，`auto:N` 可调（5% 更早）。核心工具（Bash/Read/Edit）不计入阈值，别把它们算进预算。③ **每次只装 5 个**是最相关的上限，装进来的会一直可用，直到**消息压缩**把“发现它们的那段对话”压掉——压缩后工具缓存也失效，需要重新搜，这会额外多一次往返。④ 少于 ~10 个工具时预装更快：小工具面别硬上检索。⑤ **可检索性靠命名与描述**：`search_slack_messages` 比 `query_slack` 命中面更宽，描述里写“按关键词、频道、日期范围搜索”比“查询 Slack”更容易被搜到；工具目录上限 10,000，`alwaysLoad` 只留给高频小 server。
+

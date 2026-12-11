@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.6.0
+version: 1.7.0
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -186,3 +186,9 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★能靠实验定的先做原型，靠偏好定的留给人**：任何可以用一次小实验分出优劣的选择（格式、阈值、检索策略、交互路径），要求先做最小原型并按观察结果推荐；产品取舍、审美、风险偏好这类实验定不了的，列成待用户拍板项。判据：**把偏好伪装成实验结论，是越权；把可实验项丢给用户选，是偷懒**。
 - **与既有“一句话需求扩 brief”的分工**：既有条目管把模糊需求扩成可验收的八格 brief；本条管**在扩写之前先把任务的专业深度提上去**，并明确哪些选择该实验、哪些该由人定，重叠约 35%，独有增量 >65%。
 - **提升层**：模型（任务定义从“做完”上移到“做深”）/ 工作流（四问→重写→实验/偏好分路）/ 可复用 Skill（提示锐化模板）。触发词：sharpen、deeper not bigger、top professional、rawest material、specific methods、independent proof、prototype what an experiment can settle、leave preferences to the user。
+
+## r1238A-3 · 指令分两类：模型自觉 vs harness 必执行；判据是“反复强调仍漏就搬进钩子”，但 prompt/agent 钩子仍是另一个模型在判断，不算确定性
+
+- **原文事实**（Claude Code《Best practices for Claude Code》`https://code.claude.com/docs/en/best-practices.md` 7,914 词，2026-12-11 r1238A 实拉；逐串命中 `Non-deterministic: you write the instruction, and Claude (the model) reads it` / `Deterministic: you configure the instruction, and Claude Code (the harness) has to execute this. This can be a hook, a deny rule, or a managed setting` / `A prompt or agent hook asks another model to decide, so it isn't deterministic either` / `If you keep adding emphasis to a CLAUDE.md line and Claude still misses it, that's a sign the line belongs in a hook. The reverse holds too: if you have hooks for things that are only preferences, delete them` / `add onFailure: "block" if the action should also be stopped when the hook itself crashes or times out` / `Keep "$defaults" in every list you set, because without it your entries can replace that list's built-in rules` / `If you ever find yourself at forty of them, most are probably preferences` / `sends Claude back to work if the script exits with code 2`）
+- **判据**：① **两类指令不同层**：提示词/CLAUDE.md/技能是“模型读到后决定”，钩子/deny 规则/托管设置是“harness 每轮都执行”；只有后者能保证“每次都发生/永不发生”。② **搬迁判据双向**：加了 IMPORTANT 还反复漏 → 该进钩子；反过来给纯偏好配钩子 → 删掉，交回模型判断（钩子有误触发与维护成本）。③ **钩子类型也有确定性差异**：`prompt`/`agent` 钩子是“再问一个模型”，仍属非确定性；要硬保证就用 `command`/`http`/`mcp_tool`，并配 `onFailure: "block"`，否则钩子崩溃/超时=该项检查被跳过（安全扫描这类场景宁可拦下）。④ **列表要带 `"$defaults"`**：写 allow / soft_deny / environment 时若整表替换，会丢掉内置的“禁强推、禁生产部署”等块。⑤ **规模有上限**：到四十条钩子时多数其实是偏好；Stop 钩子用退出码 2 把模型打回继续干活，是“自检未过不放行”的标准接法。
+
