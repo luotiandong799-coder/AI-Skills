@@ -367,13 +367,9 @@ version: 1.53.0
 **来源与判非**：MedCalc book/medcalc.org manual 两页 + PubMed PMID 3203132 全文 WebFetch200；arXiv:1402.9224 not found、1701.06359 主题错配已弃用如实登记。全库 DeLong 0 专节、豆包自留地 WB 0 落地 ⇒「增＝加厚现有」0 新建。声明不替代：阈值选择/一致性评价/临床效用判断。
 
 ## §r824A · Brier 分数与概率校准（全文下沉 `references/r824A_Brier分数与概率校准.md`，摘要：单一 Brier 值混合校准与分辨力，须报 Murphy 四格 REL/RES/UNC；内容零丢失）
-
 ## §r826A · Grubbs 异常值检验（全文下沉 `references/r826A_Grubbs异常值检验.md`，摘要：只检一个+正态前提、四行验收；掩蔽效应禁迭代 Grubbs 改用广义 ESD；α 是实验级、检出≠该删须逐值解释；内容零丢失）
-
 ## §r829A · 校准斜率与 Hosmer-Lemeshow：全文下沉 `references/r829A_校准斜率与Hosmer-Lemeshow.md`（摘要：三口径截距/slope/H-L 不可互换，大样本 H-L 假显著；内容零丢失）
-
 ## §r831A · 全文下沉 `references/r831A_Egger漏斗图不对称.md`（摘要：本节方法论要点与来源判非完整保留在引用文件，正文腾行；与后续章节不重叠）
-
 ## §r833A · 竞争风险与 Fine-Gray（全文下沉 `references/r833A_竞争风险与FineGray.md`）
 
 摘要：竞争事件不是删失、先定 estimand 再选模型；cause-specific 与 subdistribution 两 hazard 风险集不同、HR 不可互换且符号可相反；报告四件=事件类型/所建 hazard/比较与风险集/绝对风险 CIF 值。
@@ -499,8 +495,4 @@ version: 1.53.0
 - **独点2 · 结决定变体**：τa 分母全对 n₀=n(n−1)/2（结多被稀释）、τb 分母 √[(n₀−n₁)(n₀−n₂)]（只数可判方向的对，Likert 默认）、τc（Stuart 1953）矩形边际可达 ±1（X 连续 0–100/Y 二值≥50 时 τc=1 而 τb=0.707）；结多时 |τb| 上限 <1 是数据分辨率天花板不是相关性不足。
 - **独点3 · 小样本/结多优先 τ**：只要求至少有序+单调+对独立；无结 n 小走精确零分布、有结走结校正正态近似；Cohen 适配 0.10/0.30/0.50；18 人读片 τb=0.64/z=3.35/p<.001，5 项排序 ρ=0.80(p=.104) vs τb=0.60(exact p=.233)；n 大 τ 的 O(n²) 劣于 Spearman O(n log n)；判重全库 0 本体专节（r798B IRR/r822A DeLong jackknife 异命题词面）。
 
-## r1244A · 事实型技能库的四道数值闸门：行级同源、PR 回链核对、官方页快照归档、示例每次重算（来源：GitHub `openaccountants/openaccountants` README 7,796B + `docs/AUTOMATED-REVIEW.md`，2026-12-11 r1244A 实拉）
-- **★“有来源”要落到“同一行里有数值 + 官方链接”，而不是文末挂一排参考链接**：该库的做法是每个 rates 表都有一列 `Source`，**每个数字与它来自的官方页面在同一行**（示例：马耳他 VAT 的注册门槛 €35,000 / 退出阈值 €28,000 各自链到 `legislation.mt` 的同一份法条页）；且**只接受法律、公报、税务机关页面，明确排除博客与事务所摘要**。→ 判据：**“文末参考”无法证明某个具体数字出自哪一页**——**把数字与链接绑在同一行，才谈得上逐数核对**；**二手摘要不能当来源**，因为它本身可能就是错的转述。
-- **★PR 时做“回链核对”：数字必须能在它自己链到的那一页上找到，找不到就阻断合并；官方页要另存快照**：原文：**“On every pull request, each figure in a rates table is looked for on the page its row links to. A figure that is not there blocks the merge until it is fixed or explained.”** 同时**来源页的快照与工作台账存进独立的 evidence 仓库**（`openaccountants/evidence`），理由是**政府站点改版后数字仍要能追溯**；引用还要带**日期/税年**，过期即判 stale。→ 判据：**核对要“拿数字回原文搜一遍”，而不是“看链接像官方”**——链接有效≠数字在页面上；**快照是给未来的人留的**，只留链接等于把证据托管给一个会改版的站点。
-- **★算例当回归测试：每个技能的 worked examples 在每次 PR 都重算，加不起来就失败**：原文：**“Every skill’s examples are recomputed on every pull request (`scripts/check-examples.py`).”** 另有独立脚本在 PR 上先跑、输出落到文件，供模型对照。→ 判据：**示例不是装饰，是这条规则的可执行断言**——**一条算例能被重算通过，才证明规则里的数字与公式自洽**；只写结论不写算例的技能，错误只能等用户撞上。
-- 提升层：工作流（行级同源、回链阻断、快照归档、算例回归）/ 工具（`check-examples.py`、evidence 仓、PR 自动核对）/ 可复用 Skill（“数字与链接同一行”“链接有效不等于数字在页面上”“示例必须可重算”）。
+## r1244A · 事实型技能库四道数值闸门（并发实例产出 · 全文下沉 references/r1244A_down_数值闸门四道.md，摘要：数字与官方链接同一行·PR回链核对阻断·官方页快照·算例每次重算回归；内容零丢失）
