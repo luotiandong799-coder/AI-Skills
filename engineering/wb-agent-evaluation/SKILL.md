@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.226.0
+version: 1.227.0
 module: VI
 modules: VI
 ---
@@ -417,3 +417,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **必测的脏路径**：延迟清理、被拒清理、过期回调、准入期间 reset、压缩期间的 steering、被中断的积压。
 - **模型层测完不等于边界测完**：网关/渠道适配器、持久写入、原生运行时这些边界，纯模型测试替代不了。
 - **提升层**：工作流（迁移验收流程）/ 可复用 Skill（验证清单）。触发词：migration proof、fake clock、seeded trace、boundary proof。
+
+## r1238B-2 · 目标式长跑的三段式条件与失败分诊：判官只读对话、条件必须可自证、不可恢复错清目标而限流只暂停
+
+- **原文事实**（Claude Code《Keep Claude working toward a goal》`https://code.claude.com/docs/en/goal.md` 2,302 词，2026-12-11 r1238B 实拉；逐串命中 `After each turn, a model checks whether the condition holds` / `It doesn't run commands or read files independently, so write the condition as something Claude's own output can demonstrate` / `One measurable end state` / `A stated check` / `Constraints that matter` / `The condition can be up to 4,000 characters` / `**Not yet met**` / `**Met**` / `**Impossible**` / `no tool use for several turns in a row` / `Goal cleared after an unrecoverable error` / `After three automatic retries, the goal pauses instead` / `Once background work has kept the goal waiting for 30 minutes, a check-in is due` / `1 hour after the first check-in, then every 2 hours` / `at most three idle check-ins per goal` / `Evaluation tokens are billed in addition to main-turn spend`）
+- **判据**：① **判官能力边界决定条件写法**：评估模型**不跑命令、不读文件**，只能看对话里已经出现的内容 ⇒ 条件必须写成“Claude 自己的输出能证明”的形态（测试结果、退出码、文件计数、空队列），否则永远判不出“已达成”。② **三段式条件**：一个可测终态 + 一句明说的检查方式（`npm test` 退出 0 / `git status` 干净）+ 一条“过程中不许变”的约束（如“其他测试文件不得修改”）；再加“或 20 轮后停止”这类上限句控成本。条件上限 4,000 字符。③ **三种判词各有出口**：未达成→带理由进入下一轮（理由当下一轮指导）；达成→自动清目标并记账；不可能→自动清目标并记失败，不用人工收尾。④ **空转保护**：连续数轮无工具调用就停循环、提示并把控制权交回，目标仍保留。⑤ **失败要分两族**：认证失败、磁盘满、额度耗尽、压缩兜不住的上下文溢出、模型不可用 → **清目标**（修好再重设）；服务器过载/连接断 → 自动重试最多 3 次后**暂停**；限流/用量上限/钩子终止 → **暂停**等条件恢复。把“重试能好”和“重试也白搭”分开，才不会把额度错误当瞬时错误烧完。⑥ **后台工作会推迟判定**：子代理或后台命令在跑时跳过本轮评估，结束后作为新一轮投递；等满 30 分钟触发一次 check-in，之后按 1h→2h 退避（上限 4 倍首间隔），交互态每目标最多 3 次空闲 check-in。⑦ 判定的 token 另计，长跑目标要把评估成本算进去。
+
