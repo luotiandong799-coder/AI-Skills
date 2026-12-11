@@ -7275,3 +7275,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **失败要停**：拉取被拒或失败，说明原因并停，不降级用旧件、不自己拼一个替代品。→ 判据：**"凑一个能跑的"会把权威性问题变成质量问题**。
 - **与"产物存在性校验"分工**：那条查交付物有没有、格式对不对；本条查**生成它的输入资产是否与权威源一致**，重叠约 25%，独有增量 >70%。
 - **提升层**：工具（拉取与比对）/ 工作流（用前校验）。触发词：pull before use、verified files、replaces any that differs、never rebuild from memory、权威源。
+
+- **Knolo（HiveForensics-AI，Apache-2.0，199★，2026-12-11 实拉）**：`SATISFIED`／`UNSATISFIED_EVIDENCE_REQUIREMENTS` 只表示声明的证据要求是否满足，都不代表主张为真或为假；覆盖率报告分「已满足／缺口／计划未决」三类；查询产出 receipt 与 state root，receipt 留本机，用 pin（摘要）核对挂载镜像；容器 fail-closed 拒绝必需 section 缺失、偏移越界、重叠、重复 section、整数溢出、摘要不匹配；目标是最小充分证据集，含支持、反对、限定、时效适用、权威五类。
+- **判据**：验收报告只写证据够不够，不写对不对；任何清单要有第三格「未决」；只取支持性证据的检索是有偏的。
