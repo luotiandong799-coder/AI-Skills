@@ -3859,3 +3859,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★删掉 agent 本地 auth 表不等于吊销共享登录**：只删 agent-local auth tables 或 legacy `auth-profiles.json` 不会移除 shared model sign-ins；完整归档同时保存两处。→ 判据：**“已删除凭据”要按存储位置逐个断言**；删一处就宣布吊销，是最典型的假阴性。
 - **★备份计划要配一张凭据存储地图**：页面列出 WhatsApp `creds.json`、Telegram `tokenFile`（只接受常规文件、拒绝符号链接）、Slack tokens、pairing allowlist（共享库）、shared/agent-local model auth profiles、MCP OAuth stores、legacy `oauth.json`。→ 判据：**没有这张图的备份/迁移计划一定漏 store**；恢复后“能登录”与“登录的是同一个账户”要分开验。
 - **与既有条目的分工**：`r822C` 管 `sandboxes/**` 沉淀文件副本与组可写 state root；`r955C-4` 管 capture 作为证据与恢复授权；`r1048A` 管 migration originals 的清理作用域；本条管**备份产物里的秘密副本与“吊销完整性”**，重叠约 35%，独有增量 >60%。→ **提升层**：工具（备份排除参数）/ 工作流（轮换后清点）/ 可复用 Skill（凭据存储地图）。触发词：update-captures、exclude-migration-backups、never overwritten、same secrets as their sources、shared model sign-ins、full archives preserve both stores、credential storage map。
+
+## r1241A-1 · 复核基线：不重复报、不阻塞、只读变更单元（来源：GitHub `cloudflare/security-audit-skill` README，2026-12-11 r1241A 实拉）
+
+- baseline = 每个被复核文件的内容 id ＋ 本轮全部发现。
+- 已知缺陷落在本次改动文件里：不重复报，也不据它阻塞合并。
+- 增量轮只读文件变过的单元；仍存在的缺陷保留原 id（可跨轮追踪）。
+- 实测增量约占全量 13% 单元 / 16–20% token。
+- 提升层：工作流 + 工具。触发词：baseline、content id、--stale-only、已知缺陷不阻塞。

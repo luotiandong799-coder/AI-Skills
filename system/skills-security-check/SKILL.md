@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.312.0
+version: 1.313.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -209,3 +209,12 @@ modules: SI
 - **密钥、令牌、口令只放凭据存储**，任何“任务笔记 / 备忘 / 草稿 / 临时变量”位置都按明文处理，禁止写入。
 - **检查老任务时要按这个口径扫**：搜 scratch、notes、tmp 类字段里的 `key`/`token`/`secret`/`password` 字样，发现即清并轮换。
 - **提升层**：工具（凭据落点检查）/ 工作流（任务创建时的密钥放置约定）。触发词：scratch、prompt context、secrets、凭据存储、会外泄面。
+
+## r1241A-2 · 安全复核的四条判级规则：只认已确立的边界失效、严重度必须带影响、纵深缺口只算加固、复核者不能是发现者（来源：同上 `cloudflare/security-audit-skill`·`README.md`（Design principles 段）；逐串命中 `Only confirm established boundary failures` / `Keep a source-grounded blocked lead as needs_validation with its exact unresolved fact` / `Likelihood x impact, not deviation from a checklist` / `Defense-in-depth gaps are not vulnerabilities. If Layer A prevents the attack, the absence of Layer B is a hardening note` / `The agent that checks a finding is never the agent that found it`）
+
+- **★"看起来危险"不是结论，只确认已确立的边界失效**：有源码根据但被外部事实卡住的线索，**保持 `needs_validation` 并写清那一个未解事实**，不给严重度、不升级为缺陷。→ 判据：**卡点写不出来，就说明还没查清**。
+- **★严重度 = 可能性 × 影响，不是"偏离清单多少"**：清单只用来找入口，不用来打分；没有影响的偏离不构成漏洞。
+- **★纵深缺口不算漏洞**：A 层已经挡住攻击时，B 层缺失只能写成 **hardening note（加固建议）**；把它报成漏洞会稀释真正的问题。→ 判据：**先问"攻击者能否真走通"，再问"少了几层"**。
+- **★复核者不得是发现者**：检查发现的 agent 与被派去验证的 agent 必须是两个；同一个人复核等于自证。
+- 落地动作：每条发现固定四段——攻击者/路径、缺失的控制、影响、修复；复核结论只允许 `confirmed` / `unclear`（标注）/ `rejected`（写理由，供人反查检查器）。
+- 提升层：模型（判级口径）/ 工作流（独立复核编排）/ 可复用 Skill（发现契约）。触发词：boundary failure、needs_validation 带未解事实、likelihood×impact、hardening note、复核≠发现。

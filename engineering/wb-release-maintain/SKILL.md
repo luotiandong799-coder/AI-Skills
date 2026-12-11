@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.195.0
+version: 1.196.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -226,3 +226,11 @@ modules: EI
 - **★删掉 agent 本地 auth 表不等于吊销共享登录**：只删 agent-local auth tables 或 legacy `auth-profiles.json` 不会移除 shared model sign-ins；完整归档同时保存两处。→ 判据：**“已删除凭据”要按存储位置逐个断言**；删一处就宣布吊销，是最典型的假阴性。
 - **★备份计划要配一张凭据存储地图**：页面列出 WhatsApp `creds.json`、Telegram `tokenFile`（只接受常规文件、拒绝符号链接）、Slack tokens、pairing allowlist（共享库）、shared/agent-local model auth profiles、MCP OAuth stores、legacy `oauth.json`。→ 判据：**没有这张图的备份/迁移计划一定漏 store**；恢复后“能登录”与“登录的是同一个账户”要分开验。
 - **与既有条目的分工**：`r822C` 管 `sandboxes/**` 沉淀文件副本与组可写 state root；`r955C-4` 管 capture 作为证据与恢复授权；`r1048A` 管 migration originals 的清理作用域；本条管**备份产物里的秘密副本与“吊销完整性”**，重叠约 35%，独有增量 >60%。→ **提升层**：工具（备份排除参数）/ 工作流（轮换后清点）/ 可复用 Skill（凭据存储地图）。触发词：update-captures、exclude-migration-backups、never overwritten、same secrets as their sources、shared model sign-ins、full archives preserve both stores、credential storage map。
+
+## r1241A-1 · 复核要有基线：同一缺陷不重复报、已知缺陷不阻塞、下轮只读变更单元（来源：GitHub `cloudflare/security-audit-skill`·`README.md` SHA `fb9ea87ae96896`，2026-12-11 r1241A 本轮实拉；逐串命中 `the content id of each reviewed file and the findings` / `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `The next unit review reads only the units whose files changed. A finding that is still present keeps its id.` / `about 13% of the units and 16-20% of the tokens of a full audit`）
+
+- **★第一遍全量复核必须落一份基线**：每个被复核文件的**内容 id**（哈希）＋本轮全部发现，构成 baseline。→ 判据：**没有基线的复核只能一次性用**，下一遍还得全量重读。
+- **★变更复核对"已知缺陷"有两种处理，且都不是默认报**：若该缺陷已在基线里、且落在本次改动的文件里——**不重复报**；**也绝不因为它阻塞合并**（历史遗留不该由本次改动背锅）。→ 判据：**新改动只判"这次带进来的"**。
+- **★增量轮只读变更单元**：对比内容 id，只复核文件变过的单元；**仍然存在的缺陷保留原 id**（id 稳定才能跨轮追踪与合并）。实测增量约占全量 **13% 的单元、16–20% 的 token**。→ 判据：**先算 diff 再决定读哪些**。
+- 落地动作：`unit-review plan --baseline <path> --stale-only` 只产出变更单元的复核包；`--baseline` 把已知发现一并喂给单次改动复核，用于抑制重复报。
+- 提升层：工作流（复核节奏与基线治理）/ 工具（内容 id 与 `--stale-only`）。触发词：baseline、content id、增量复核、不重复报、不阻塞合并、finding id 稳定、13% 单元。

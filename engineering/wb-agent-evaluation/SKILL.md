@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.228.0
+version: 1.229.0
 module: VI
 modules: VI
 ---
@@ -433,3 +433,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **检查点的退避**：后台工作让 goal 等满 30 分钟后触发 check-in（列出在跑的任务，要求读输出、继续等或修/停卡住的）；首次之后间隔翻倍，最多到首间隔的 4 倍（默认 1 小时、2 小时）；交互会话空闲时最多自动发起 3 次 idle check-in，第三次会告知暂停到你发话。
 - **成本**：评委 token 与主回合分开计费；恢复会话时 goal 会回来，但回合计数与计时器重置。
 - 提升层：模型（独立判定者）/ 工作流（可示证条件与失败分类）/ 可复用 Skill（长任务验收单）。触发词：/goal、completion condition、独立评委不看文件、4,000 字符、可修错清 goal、三次重试后暂停、后台工作推迟评估、check-in 退避、评估 token 另计。
+
+## r1241A-3 · 覆盖是概率量：单轮只找到约一半，重要对象要跑两遍并按"缺陷身份"并集（来源：同上 `cloudflare/security-audit-skill`·`README.md`；逐串命中 `a single run found roughly half of what repeated runs found in total` / `The merged report keeps one finding for each defect, names the runs that found it, and counts how many findings all runs found and how many only one run found` / `run it twice or add the second unit pass`）
+
+- **★"这次查完了"是错的表述**：实测单轮约只覆盖重复轮并集的一半；复核结论应写成"本轮查到 X 条"，而不是"没有更多问题"。→ 判据：**报告要带覆盖口径**。
+- **★并集按"缺陷身份"合并，不按文本相似**：同一缺陷在不同轮可能措辞不同，合并键取"根因 + 位置（文件/函数/入口）"；合并后**保留每条缺陷被哪几轮命中**，并统计"所有轮都找到"vs"仅一轮找到"两类计数——后者正是覆盖盲区的度量。
+- **★高风险对象的标准动作**：跑两轮全量，或在同一轮里加"第二遍单元复核"（先补第一遍最没读透的那批单元，成本约一遍的 1/3），两者结果合并后再出报告。
+- 落地动作：给复核报告加三行元数据——跑了 N 轮 / 并集 M 条 / 仅单轮命中 K 条（K 越大越该补跑）。
+- 提升层：工作流（重复采样与合并）/ 模型（覆盖口径认知）/ 可复用 Skill（报告元数据模板）。触发词：单轮≈一半、多轮并集、缺陷身份合并、仅一轮命中、second pass。

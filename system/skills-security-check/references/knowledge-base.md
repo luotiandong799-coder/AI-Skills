@@ -3441,3 +3441,11 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **密钥、令牌、口令只放凭据存储**，任何“任务笔记 / 备忘 / 草稿 / 临时变量”位置都按明文处理，禁止写入。
 - **检查老任务时要按这个口径扫**：搜 scratch、notes、tmp 类字段里的 `key`/`token`/`secret`/`password` 字样，发现即清并轮换。
 - **提升层**：工具（凭据落点检查）/ 工作流（任务创建时的密钥放置约定）。触发词：scratch、prompt context、secrets、凭据存储、会外泄面。
+
+## r1241A-2 · 安全复核四条判级规则（来源：cloudflare/security-audit-skill README，2026-11 r1241A 实拉）
+
+- 只确认已确立的边界失效；被外部事实卡住的线索留 `needs_validation` + 一个未解事实，不给严重度。
+- 严重度 = 可能性 × 影响，不是偏离清单的程度。
+- 纵深缺口（A 层已挡住、B 层缺失）写 hardening note，不算漏洞。
+- 复核者永远不是发现者；结论只允许 confirmed / unclear / rejected（附理由）。
+- 提升层：模型 / 工作流 / 可复用 Skill。触发词：boundary failure、hardening note、复核≠发现。
