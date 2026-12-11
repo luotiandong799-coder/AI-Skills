@@ -2306,3 +2306,13 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★每个决策要能重建，审计记录至少三件**：原始输入、当时的工作流版本、人工审批记录。→ 判据：**只有最终回复不算证据**；事后改过提示词、改过数据，就无法解释上个月那一单为什么放行。
 - **★执行要打业务标签，先能检索再谈追溯**：给每次运行挂 `订单号 + 最终决策` 这类业务键；只有时间戳的执行记录在追责时等于大海捞针。→ 判据：**标签字段要包含“被审的那件事”的主键**，不是内部 run id。
 
+
+## r1254B-3 · 对等验收的评分规则：must/should/could 加权，partial 记半分，故意不做不计分，缺 must 即不可交付（来源：GitHub `Jakeschincariol/replica-skill`·`README.md`（SHA `ba440b4539d4fe3505fdc045ffff0c74c56e180d`，2026-12-12 r1254B 经 GitHub MCP 实拉）；逐串命中 `weights must, should and could` / `counts partial as half` / `never scores what you left out on purpose or what you added` / `Missing must-haves means not shippable, and it says so` / `turns both screenshots into edge maps and compares where things are, so your new colours do not count against you` / `drops every review without a link` / `Themes with under three reviews or one source are marked thin` / `will not ship until the sweep is clean`）
+
+- **★评分按 must / should / could 三档加权，partial 记半分**：不是“做到了几项 / 总共几项”的平权计数。→ 判据：**must 缺一项和 could 缺一项不能同价**；平权会把“能用”与“锦上添花”混成一个百分比。
+- **★故意不做的范围不计分，额外加的功能也不计分**：评分表只覆盖事先约定的范围。→ 判据：**“少做”不该被记成“做差”**，否则评分会逼人堆功能；额外加的东西计分，则等于奖励范围蔓延。
+- **★缺任一 must-have 直接判“不可交付”，并点名是哪条**：总分再高也不能覆盖硬缺失。→ 判据：**总分是汇总量，must 是闸门**；用 86 分掩盖一条 must 缺失，是典型的绿灯错觉。
+- **★比对维度要隔离：截图转边缘图只比位置，换配色不算退步**。→ 判据：**一次只让一个维度参与评分**，否则改色引起的布局分波动会被误读成结构退步。
+- **★证据门槛：无链接的评论直接丢弃；主题少于三条评论或只有单一来源的标 thin**；上线前置检查（测试／对等分／品牌残留／商店文案）全过才允许 deploy，且要人说 go。→ 判据：**样本不足要标“薄”，不能当结论**；自动放行只到 preflight，最后一步留给人。
+- 与既有条分工：既有条管“评测集怎么建、指标怎么选”；本条管**权重与半分规则、故意不做不计分、硬缺失判死、比对维度隔离、上线前 preflight**，重叠约 40%，独有增量 >55%。
+- 提升层：工作流（验收评分与上线闸）/ 可复用 Skill（评分规则模板）/ 模型（缺 must 即不可交付）。触发词：must/should/could、partial half、left out on purpose、not shippable、edge map、thin theme、preflight。

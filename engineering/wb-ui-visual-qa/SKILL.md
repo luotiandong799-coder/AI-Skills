@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.31.0
+version: 1.32.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -355,3 +355,22 @@ modules: VI
 - **★"机器回执"要能对比前后**：架构类产物支持 Before / Delta / After 三份快照的机器比对，明确标出新增、删除、修改、移动，且不推断影响面与风险。→ 判据：**"看起来变了"不算变更说明**；能列出四类事实差异，才叫可审。
 - 与既有"验证通道禁止副作用"条的分工：那条管**验证命令不许顺便发布**；本条管**产物替换的原子性、预览的真实性与失败回执格式**，重叠约 25%，独有增量 >70%。
 - 提升层：工具（原子替换与回执格式）/ 工作流（候选-校验-替换三段）/ 可复用 Skill（两轮修正上限）。触发词：原子替换、candidate、last-good、repair receipt、supportedFixes、两轮修正、Before/Delta/After。
+
+## r1254B-1 · 先按真实用户抱怨的分布排序，再谈“AI 味”：审美不是主诉（来源：GitHub `erkamyaman/unslop-anything`·`README.md`（SHA `459de16b656f9a8a216a93ae55662154dc1c669a`，2026-12-12 r1254B 经 GitHub MCP 实拉）；逐串命中 `The doctor read 5,008,684 reviews of 7,786 apps` / `"Purple gradient" came up once, in a 2-star review` / `It's broken. Something just doesn't work 35%` / `Nobody helps 22%` / `It costs too much 20%` / `You interrupted them 9%` / `You hid everything 9%` / `You moved the button 7%` / `You put AI where the feature was 2%` / `About a quarter of complaints are things a design and front-end pass can fix`）
+
+- **★优先级来自低分评论的主题分布，不来自审美判断**：坏掉 35% / 无人管 22% / 太贵 20% / 被打断 9% / 藏太深 9% / 按钮被挪 7% / AI 顶替功能 2%（App Store 与 Google Play 各一列）。→ 判据：**先修“坏了、挡路、找不到、按钮被挪”，再谈好不好看**；把审美问题排在功能故障前面，是把用户的痛当装饰。
+- **★“紫渐变”在 5,008,684 条评论里只出现 1 次**：被反复批评的“AI 味”并不是用户的主诉，约四分之一抱怨才是设计前端能修的。→ 判据：**评审要说明自己的优先级样本有多大**；凭印象列“最丑的三处”，等于用作者偏好替代用户证据。
+- **★每条发现要有可核实位置（文件 + 行号）；代码里核实不了的标 not verified，不报成缺陷**。→ 判据：**“我觉得这里怪”不是发现**；核实不了就降级为观察项，别混进缺陷清单。
+- **★结论写“改了几处／剩几处”，不写“看起来好多了”**。→ 判据：**可数才可复核**；感受型结论无法在下一轮对比。
+- 与既有条分工：既有条管“AI 味的视觉特征清单与替换规则”；本条管**优先级从哪来、先查哪几类、核实不了怎么办**，重叠约 35%，独有增量 >60%。
+- 提升层：模型（优先级依据）/ 工作流（评审顺序与核实口径）/ 可复用 Skill（差评主题分布表）。触发词：5,008,684 reviews、35% broken、purple gradient once、a quarter fixable by design、not verified、改了几处。
+
+## r1254B-2 · 反默认验收：遮住 logo 仍像本 app；三条 critical-on-sight 不看分数；品牌例外写成可读豁免（来源：同上 `unslop-anything` README·`What it looks for` 与 `What it treats` 段；逐串命中 `A treated screen has to pass one test: cover the logo, and it should still look like your app` / `It also won't trade your purple gradient for the other default, the calm white one every model reaches for` / `Some findings are Critical on sight, whatever the detector says: a control with no name or no focus ring, a failed load shown as an empty list, content clipped at 200% zoom` / `it tries deleting first, then the platform's own element, then a token you already have` / `The chart lives in .unslop-anything/chart.md ... so it stops bringing it up` / `tells you how sick the patient is (heavy, light, or healthy)` / `Healthy screens get told they're healthy and left alone`）
+
+- **★一条验收测试：遮住 logo，页面还应像“你自己”的 app**：做不到，说明只是换了个默认。→ 判据：**反 AI 味不是换一套配色**；把紫渐变换成“白卡＋细灰边＋单蓝强调＋每个标签旁一个彩点”，仍是另一个默认。
+- **★三条 critical-on-sight 不看探测器分数**：控件没有可读名称或没有焦点环、加载失败却显示成空列表、200% 缩放下内容被裁。→ 判据：**可访问性与“谎报状态”是硬缺陷**；工具打分再高也不能把它们降级。
+- **★修复阶梯：先删、再用平台原生控件、最后才用已有 token 加样式**：能删掉的装饰优先删，别先写新样式盖住。→ 判据：**加样式会让复杂度累积，删除会让复杂度下降**。
+- **★大改前先说“病有多重”（heavy / light / healthy）并交五行方向等批准；healthy 就明确说健康、不要动**。→ 判据：**没有诊断的改造是重绘**；把健康页面也“优化”一遍，是制造回归。
+- **★品牌例外写进 `chart.md`（“渐变就是品牌”），工具从此不再提**：豁免要可读、可复用，不靠消音或反复解释。→ 判据：**豁免不进文档，下一轮还会被当成问题**。
+- 与既有条分工：既有条管“AI 味有哪些视觉特征”；本条管**验收测试、硬判据优先于分数、修复顺序、诊断分级与豁免落文档**，重叠约 40%，独有增量 >55%。
+- 提升层：工作流（验收闸与修复阶梯）/ 可复用 Skill（critical 清单＋chart 模板）/ 模型（“默认”识别）。触发词：cover the logo、other default、critical on sight、fix ladder、delete first、heavy/light/healthy、chart.md。

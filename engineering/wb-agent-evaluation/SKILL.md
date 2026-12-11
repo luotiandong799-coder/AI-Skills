@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.232.0
+version: 1.233.0
 module: VI
 modules: VI
 ---
@@ -465,3 +465,13 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★假成功取证：上游返回与回复逐条对照**：查单返回 `orders: []` 或金额为 `null`，模型仍可能写“已退款”；HTTP 200、`answeredBy: "agent"`、执行成功保存，三者都不能证明回复有据。→ 判据：**先比数据再看措辞**；回复里出现的每个事实都要能在上游节点输出里找到对应字段。
 - **★缺字段要在生成前拦，不能靠事后解释**：给上游加校验节点，`lookupComplete: false` 时路由到 `answeredBy: "human-review"`，完整数据才进模型。→ 判据：**把“数据不全”变成显式分支**；让模型自己判断“信息不足”属于把风控交给被审对象。
 - **与既有「两种假成功」条目分工**：既有条目管“成功状态不代表业务正确”的一般判据；本条补**可执行的取证动作（上游 vs 回复对照、业务键标签、生成前校验分流、三件套审计记录）**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（校验前置 + 人工复核分流）/ 可复用 Skill（审计取证单）/ 工具（执行标签与日志对照）。触发词：audit gap、decision tags、workflow version、human approval、answeredBy、lookupComplete、silent failure。
+
+## r1254B-3 · 对等验收的评分规则：must/should/could 加权，partial 记半分，故意不做不计分，缺 must 即不可交付（来源：GitHub `Jakeschincariol/replica-skill`·`README.md`（SHA `ba440b4539d4fe3505fdc045ffff0c74c56e180d`，2026-12-12 r1254B 经 GitHub MCP 实拉）；逐串命中 `weights must, should and could` / `counts partial as half` / `never scores what you left out on purpose or what you added` / `Missing must-haves means not shippable, and it says so` / `turns both screenshots into edge maps and compares where things are, so your new colours do not count against you` / `drops every review without a link` / `Themes with under three reviews or one source are marked thin` / `will not ship until the sweep is clean`）
+
+- **★评分按 must / should / could 三档加权，partial 记半分**：不是“做到了几项 / 总共几项”的平权计数。→ 判据：**must 缺一项和 could 缺一项不能同价**；平权会把“能用”与“锦上添花”混成一个百分比。
+- **★故意不做的范围不计分，额外加的功能也不计分**：评分表只覆盖事先约定的范围。→ 判据：**“少做”不该被记成“做差”**，否则评分会逼人堆功能；额外加的东西计分，则等于奖励范围蔓延。
+- **★缺任一 must-have 直接判“不可交付”，并点名是哪条**：总分再高也不能覆盖硬缺失。→ 判据：**总分是汇总量，must 是闸门**；用 86 分掩盖一条 must 缺失，是典型的绿灯错觉。
+- **★比对维度要隔离：截图转边缘图只比位置，换配色不算退步**。→ 判据：**一次只让一个维度参与评分**，否则改色引起的布局分波动会被误读成结构退步。
+- **★证据门槛：无链接的评论直接丢弃；主题少于三条评论或只有单一来源的标 thin**；上线前置检查（测试／对等分／品牌残留／商店文案）全过才允许 deploy，且要人说 go。→ 判据：**样本不足要标“薄”，不能当结论**；自动放行只到 preflight，最后一步留给人。
+- 与既有条分工：既有条管“评测集怎么建、指标怎么选”；本条管**权重与半分规则、故意不做不计分、硬缺失判死、比对维度隔离、上线前 preflight**，重叠约 40%，独有增量 >55%。
+- 提升层：工作流（验收评分与上线闸）/ 可复用 Skill（评分规则模板）/ 模型（缺 must 即不可交付）。触发词：must/should/could、partial half、left out on purpose、not shippable、edge map、thin theme、preflight。
