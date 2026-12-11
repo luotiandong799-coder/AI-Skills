@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。
-version: 1.48.0
+version: 1.49.0
 module: SI
 modules: SI
 ---
@@ -513,3 +513,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **原文事实**（Claude Code《Configure permissions》`https://code.claude.com/docs/en/permissions.md`，2026-12-11 r1237B 本轮实拉 12,223 词；逐串命中 `Claude Code matches everything before the first `*` as written` / `Bash(git log * main)` / `Bash(git * main)` / `A `*` at the end, with a space before it, also matches the bare command` / `That holds only when the trailing `*` is the rule's only wildcard` / `The `:*` suffix is an equivalent way to write a trailing wildcard` / `Without `*` the match is exact`）
 - **语义三条**：① 第一个 `*` 之前的部分必须原样前缀匹配，`*` 之后的部分按位匹配，不是正则、不跨位；② 末尾“空格 + `*`”同时匹配裸命令（`Bash(ls *)` 也放行 `ls`），但仅当它是规则里唯一的通配；③ `Bash(cmd:*)` 与 `Bash(cmd *)` 等价。
 - **判据**：`Bash(git * main)` 会把**任意** git 子命令连同前面的选项一起放行（含 `-c core.fsmonitor=...` 这类可改行为的参数），所以“给某个子命令开口”要写成 `Bash(git log * main)`，不要图省事写成 `Bash(git * main)`。写规则后用“最坏参数”反测一遍：能在 `*` 位置塞进 `-c`/`--output=`/重定向的，就等于开了任意执行。
+
+## r1237C-1 · 让“必须有人点确认”不可被绕过：工具级强制交互注解压过绕过式权限模式与 allow 规则
+- **原文事实**（Claude Code《Connect Claude Code to tools via MCP》`https://code.claude.com/docs/en/mcp.md` 26,502 词，2026-12-11 r1237C 本轮实拉；逐串命中 `_meta["anthropic/requiresUserInteraction"]` / `The value must be the JSON Boolean true; any other value is ignored` / `even in acceptEdits, auto, and bypassPermissions permission modes` / `doesn't offer a "don't ask again" option` / `Allow rules that match the tool don't skip the prompt either` / `In dontAsk mode, or a -p run with nothing to answer the prompt, Claude Code denies the call instead` / `converted to a deny with the message `MCP tool requires user interaction; not supported via --permission-prompt-tool`` / `the permission prompt is itself the point, such as a consent or access-grant step where auto-approval would mean no human ever agreed`）
+- **判据**：① 授权类动作（授予访问、同意条款、绑卡）不能靠“默认会弹窗”实现——要**在工具定义里声明强制人工确认**，否则 `auto`/`bypass` 模式或一条宽 allow 规则就会把它变成无人同意。② 强制确认的语义必须是“问不到人就拒绝”，而不是“问不到就放行”；非交互调用要把 allow 结果转成 deny。③ 只给单个工具加注解，同一服务器的其他工具保持常规行为——**按工具的爆炸半径分级**，不要整套服务器一刀切。④ 布尔值必须是字面 `true`，字符串 `"true"` 会被忽略（形似开、实为关是最坏的失败）。
+
+## r1237C-3 · 粘贴文本的不可见字符净化要“剥得对、留得对”：剥离 tag/双向控制/零宽，保留连写控制符与 emoji 选择符，清理后按两种通知决定送或复核
+- **原文事实**（Claude Code《Interactive mode》`https://code.claude.com/docs/en/interactive-mode.md` 8,910 词，2026-12-11 r1237C 本轮实拉；逐串命中 `Pasted text can carry Unicode characters that a terminal draws as nothing at all, such as tag characters, bidirectional controls, and zero-width spaces` / `Claude Code removes those characters when you press Enter, before sending anything` / `It cleans both the prompt and the contents of any collapsed pasted-text reference` / `Claude Code keeps the joiners that Persian and Indic scripts write and the selectors inside emoji sequences` / `Removed 3 invisible characters from your prompt` / `Removed 3 invisible characters · review your prompt · Enter to send` / `If the cleaned prompt would begin with `/`, Claude Code puts it in the input box for you to review and send instead`）
+- **判据**：① **剥离清单**：Unicode tag 字符、双向控制符（含 RLO/LRO 这类可重排显示的）、零宽空格；这三类能让人“看到的字”和“真实指令”不一致。② **保留白名单**：波斯/印度文字的连写控制符（joiner）与 emoji 序列里的选择符——一刀切全删会把正常文字和 emoji 弄坏。③ **净化对象包含折叠粘贴引用**，不只输入框可见部分。④ 净化后**分流**：通知为“已移除 N 个”且输入框为空 ⇒ 已发送（这是静默改写，要接受它）；通知带 `review your prompt` ⇒ 未发送，需复核后回车；清理后若以 `/` 开头必须强制回填输入框复核，避免隐藏的斜杠命令被净化后显露执行。⑤ 判重与展示都以**清洗后**的文本为准，否则会制造“看起来一样、字节不同”的假差异。
