@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.487.0
+version: 1.488.0
 module: KI
 modules: KI
 ---
@@ -299,3 +299,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★曝光是逐技能开关且默认关，权限按查看者裁剪**：新导入技能对 Assistant 与 MCP 客户端默认都关，要逐条打开；客户端只能拿到“当前用户可见 scope”内的技能。→ 判据：**默认全开等于把内部方法广播给所有连接方**；上线前按 scope 清单核对谁看得到什么。
 - **★客户端有缓存与传播延迟，验收要写“重连后可见”**：刚加的技能可能不会立刻出现，已连接的客户端要重连才会拾取新技能。→ 判据：**“客户端没看到”先怀疑缓存与重连，不要先改服务端**；验收步骤固定为“开通 → 重连 → 按描述触发一次”。
 - **与既有「Skills over MCP 同源分发」条目分工**：既有条目只记了“MCP 可把 SKILL.md 按需交给 agent”这一形态；本条补**逐技能曝光开关（默认关）、权限按查看者裁剪、无扩展时的 search/get 兜底、客户端重连与传播延迟**，重叠约 45%，独有增量 >55%。→ **提升层**：工具（MCP 技能分发面）/ 工作流（开通-重连-触发三段验收）/ 可复用 Skill（分发通道检查单）。触发词：Skills over MCP、SEP-2640、search_n8n_skills、get_skill、Enable for MCP clients、scope filtering、reconnect。
+
+## r1249A-1 · 技能加载范围要按“父链全载、子目录惰性、外部目录显式”三档判定，同名走限定名（来源：Claude Code 官方文档《Agent Skills》`https://code.claude.com/docs/en/skills`，2026-12-11 r1249A 一手实拉 403,390 字符；逐串命中 `loads project skills from .claude/skills/ in the directory where you start it and in every parent directory up to the repository root` / `Skills in a .claude/skills/ directory below where you started don’t load at startup` / `They load the first time Claude reads or edits a file in that subdirectory and stay available for the rest of the session` / `Until then they don’t appear in the / menu and you can’t invoke them by name` / `run /add-dir with the subdirectory’s path` / `While the sandbox is on ... nested skills don’t load when Claude works on files in their subdirectory` / `/apps/web:deploy runs the nested skill on its own` / `Enterprise over personal, and personal over project`）
+
+- **★启动加载只向上、不向下**：从启动目录起，逐级向上到仓库根，每一级 `.claude/skills/` 都加载；启动目录**下方**的子目录技能启动时不加载。判断“为什么这个技能没出现在菜单”先看它相对启动目录的位置，而不是先怀疑格式。
+- **★子目录技能是“首次触达才加载”的惰性档**：第一次读或改该子目录里的文件时才装载，随后整个会话可用；装载前不出现在 `/` 菜单、也不能按名调用。要提前用就 `/add-dir <子目录>`（v2.1.257+），或直接在子目录里启动。
+- **★沙箱开着时惰性加载会失效**：沙箱开启期间，处理子目录文件也不会装载嵌套技能；要重启或 `/cd` 进去。这是“技能明明在目录里却调不到”的第二类原因。
+- **★同名不是覆盖，而是并列加限定名**：根目录 `deploy` 与 `apps/web/.claude/skills/deploy` 同时可用；`/deploy` 走根技能，`/apps/web:deploy` 明确走嵌套技能。嵌套技能的 description 应写清“适用于哪个目录”。
+- **★同名优先级是固定的三级序**：企业 > 个人 > 项目；外部目录技能与既有同名时加目录前缀（`/cli:verify`）。排障时先按来源定序，再看 frontmatter。
+- 分工：与既有“渐进披露/按需加载”条目互补，本点补的是**加载边界（向上/向下）、惰性触发条件、沙箱例外与同名解析规则**；提升层：工具（技能装载）/ 工作流（排障顺序）/ 可复用 Skill（加载判定表）。触发词：父链加载、子目录惰性、/add-dir、sandbox 不加载、限定名、企业>个人>项目。

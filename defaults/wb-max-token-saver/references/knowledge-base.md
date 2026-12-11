@@ -2273,3 +2273,9 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★拦截不是“看到大就拦”，而是一张有序表 + 行范围豁免**：先用户 deny list，再 WebFetch，再 curl/wget，再内联 HTTP 与构建命令，最后才是整文件 Read 超过 `OUTPUT_CAP`(16,384 B) 与单文件 shell dump（cat/tail）。**带行范围的 Read 明确放行**（精确读本来就便宜），别把“分页读大文件”也赶进沙箱，否则只是把成本换了个地方。
 - **★拦截回复必须点名“替代调用的完整参数”**：不是提示“建议用沙箱”，而是直接给出 `ctx_execute` 及 `{"language":"shell","code":"<命令>","intent":"<你要什么>"}`；WebFetch 则点名先 `ctx_index` 再 `ctx_search`。模型少一次猜接口，就少一轮往返。
 
+
+### r1249A-3 · 记忆系统的小判断应下沉到“类型化决策模型”，别让大模型解析自由文本（来源：GitHub `hindsightai/hindsight`·`README.md`（MIT，70,487★，2026-12-11 r1249A 一手实拉 25,843 字符；同日 Trending 第 6）；逐串命中 `A decision model answers those directly, with a typed answer instead of text to parse` / `so Hindsight sends far fewer of them to your LLM` / `is this fact new, which of these memories matter for the question, could this change a page` / `hs-decide-1-flash` / `0.8B` / `hs-rerank-1` / `114M` / `hs-embed-1` / `384-dimensional vectors` / `disposition traits (skepticism, literalism, empathy)`）
+
+- **★把“记忆维护中的三问”单独建模**：是否新事实、哪些记忆与问题相关、这条是否会改动某个页面——这三类判断高频、答案空间小，适合返回**枚举/结构体**而不是一段解释文本；让主模型只做“用判断结果”，不再逐条读写解释。
+- **★类型化答案的直接收益是调用次数与解析成本双降**：原文明确“发送给 LLM 的次数大幅减少”；对个人 Agent 的可迁移做法是：任何“是/否/哪一个”的内部判断，优先定义成固定字段的输出契约（布尔、ID 列表、枚举），而不是让模型写一句自然语言再正则提取。
+

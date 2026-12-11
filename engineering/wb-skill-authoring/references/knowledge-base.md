@@ -8790,3 +8790,9 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★分发面与编辑面分开：技能只在一个地方维护，客户端不再各存一份**：MCP server 通过连接把技能交给客户端，客户端把它们和自带技能并排列出，任务匹配 `description` 时自动加载。→ 判据：**“每个客户端拷一份”必然分叉**；先确认客户端是否支持该扩展，再决定走自动分发还是手动安装。
 - **★客户端不支持扩展时要留兜底发现通道**：不支持 skills 扩展的客户端仍可用 `search_n8n_skills` / `get_skill` 两个工具按需查找与读取，只是没有自动加载。→ 判据：**能力探测失败不能等于功能不可用**；发布技能时同时给出“自动加载”和“显式检索”两条路径。
 
+
+### r1249A-1 · 技能加载范围要按“父链全载、子目录惰性、外部目录显式”三档判定，同名走限定名（来源：Claude Code 官方文档《Agent Skills》`https://code.claude.com/docs/en/skills`，2026-12-11 r1249A 一手实拉 403,390 字符；逐串命中 `loads project skills from .claude/skills/ in the directory where you start it and in every parent directory up to the repository root` / `Skills in a .claude/skills/ directory below where you started don’t load at startup` / `They load the first time Claude reads or edits a file in that subdirectory and stay available for the rest of the session` / `Until then they don’t appear in the / menu and you can’t invoke them by name` / `run /add-dir with the subdirectory’s path` / `While the sandbox is on ... nested skills don’t load when Claude works on files in their subdirectory` / `/apps/web:deploy runs the nested skill on its own` / `Enterprise over personal, and personal over project`）
+
+- **★启动加载只向上、不向下**：从启动目录起，逐级向上到仓库根，每一级 `.claude/skills/` 都加载；启动目录**下方**的子目录技能启动时不加载。判断“为什么这个技能没出现在菜单”先看它相对启动目录的位置，而不是先怀疑格式。
+- **★子目录技能是“首次触达才加载”的惰性档**：第一次读或改该子目录里的文件时才装载，随后整个会话可用；装载前不出现在 `/` 菜单、也不能按名调用。要提前用就 `/add-dir <子目录>`（v2.1.257+），或直接在子目录里启动。
+

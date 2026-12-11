@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.201.0
+version: 1.202.0
 module: CI
 modules: CI
 ---
@@ -279,3 +279,11 @@ modules: CI
 - **★压缩后恢复用“状态块 + 指针”，不重放全文**：状态块 ≤ `STATE_BUDGET`(2,048 B)，长行变成 `ctx_resume(seq)` 指针回原行，单次恢复回复 ≤ `RESUME_CAP`(2,048 B)——恢复是“按需取行”，不是“把账本再灌一遍”。
 - **量化基线（可当验收线）**：≥10 KB 原始输出的 36 行基准中位节省 **99.4%** 字节；1,039,898 B 的 JSON 经 Code Mode 只回 254 B；钩子开销 7.5–12.3 ms，20 次检索/8 文件 1.62 ms 中位。
 - 分工：与 r1204A 的“拦截顺序 + 数据沙箱 + 零遥测哨兵”同源但本点补的是**参数级阈值、行范围豁免、双表融合与指针式恢复**；提升层：工具（外置管线）/ 工作流（读大文件前先选档）/ 可复用 Skill（阈值表）。触发词：OUTPUT_CAP、REPLACE_TRIGGER_BYTES、MAX_CHUNK_BYTES、RRF_K、ctx_resume、行范围豁免、事后替换。
+
+## r1249A-3 · 记忆系统的小判断应下沉到“类型化决策模型”，别让大模型解析自由文本（来源：GitHub `hindsightai/hindsight`·`README.md`（MIT，70,487★，2026-12-11 r1249A 一手实拉 25,843 字符；同日 Trending 第 6）；逐串命中 `A decision model answers those directly, with a typed answer instead of text to parse` / `so Hindsight sends far fewer of them to your LLM` / `is this fact new, which of these memories matter for the question, could this change a page` / `hs-decide-1-flash` / `0.8B` / `hs-rerank-1` / `114M` / `hs-embed-1` / `384-dimensional vectors` / `disposition traits (skepticism, literalism, empathy)`）
+
+- **★把“记忆维护中的三问”单独建模**：是否新事实、哪些记忆与问题相关、这条是否会改动某个页面——这三类判断高频、答案空间小，适合返回**枚举/结构体**而不是一段解释文本；让主模型只做“用判断结果”，不再逐条读写解释。
+- **★类型化答案的直接收益是调用次数与解析成本双降**：原文明确“发送给 LLM 的次数大幅减少”；对个人 Agent 的可迁移做法是：任何“是/否/哪一个”的内部判断，优先定义成固定字段的输出契约（布尔、ID 列表、枚举），而不是让模型写一句自然语言再正则提取。
+- **★判断模型、重排器、嵌入器分层承担，不混在一个大模型里**：0.8B 决策、114M 重排、112M 嵌入（384 维）；每层只解决一种子问题。设计自己的记忆/检索链路时，也应按“判断/排序/表示”拆开，避免一个提示词包办三种工作。
+- **★记忆库带“倾向参数”，反思不假装中立**：每个 bank 可设 skepticism / literalism / empathy 等 disposition，直接影响 reflect 如何权衡记忆。个人使用时等价于给“复盘/评估”显式设定怀疑度与字面程度，而不是每次靠语气暗示。
+- 分工：与 r1203A“观测证据化/心智模型直读”互补，本点补的是**判断层下沉、类型化输出契约、三层模型拆分与倾向参数**；提升层：工具（判断接口）/ 工作流（记忆维护链路）/ 可复用 Skill（三问输出契约）。触发词：typed answer、三问、枚举输出、判断/重排/嵌入分层、disposition。

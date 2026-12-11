@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.314.0
+version: 1.315.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -229,3 +229,11 @@ modules: SI
 - **实测基线（写进报告当量级，不当结论）**：Koi Security 审计 ClawHub 全部 **2,857** 个技能，**341** 个恶意，其中 **335** 个来自同一场 campaign（ClawHavoc，2026-02-01）；Snyk ToxicSkills 扫 ClawHub + skills.sh **3,984** 个技能，**534**（13.4%）至少一项 critical，**1,467** 至少一项安全问题，确认 76 个恶意载荷（2026-02-05）；OWASP Agentic Skills Top 10 把 Malicious Skills 列为 AST01、Supply Chain Compromise 列为 AST02。→ 判据：**“装前扫一遍”不是洁癖，是量级在两位数百分比的现实风险**。
 - **★盲区必须自己先写出来，不能等出事再解释**：官方自述五条——改述即绕过（“ignore all previous instructions”换个说法就漏）、只匹配英中日韩阿俄意法西葡德印 12 种语言、**匹配前不剥离零宽字符与同形字**、部分手法无规则（下载脚本管道进 shell、markdown 图片 URL 外泄、等触发词才动）、**引用攻击样本的文档会被误报**。→ 判据：**模式扫描是第一道防线不是保证**；把盲区写进交付，才不会让人把“扫过=安全”当承诺。
 - **与既有条分工**：已有条管上架三线审核、包内卫生清单、版本级评级、扫描器钉在受保护 base 分支、多扫描器维度合读；本条补**豁免台账的语法与分级接受**、**规则编号目录（技能面/工具面分族）**、**两平台实测感染率**、**官方自述盲区清单**。重叠约 35%，独有增量 >55%。→ **提升层**：工具（安装前静态扫描与豁免台账）/ 工作流（接受→复核→失效清理）/ 可复用 Skill（豁免三列语法与分级规则）。触发词：SkillShield、SG-001、Lethal Trifecta、.skillshield-ignore、fp 指纹、ClawHavoc、ToxicSkills、AST01。
+
+## r1249A-2 · “目录授权”不等于“配置加载”：文件访问、配置装载、插件信任是三张不同的票（来源：同上，Claude Code《Agent Skills》官方页；逐串命中 `the permissions.additionalDirectories setting in settings.json grants file access only and loads none of these` / `It doesn’t watch the added directory’s .claude/commands/ or .claude/agents/, so restart the session after changing a file there` / `add a .claude-plugin/plugin.json to a personal or project skill folder and Claude Code can load it as a plugin named <name>@skills-dir` / `this requires accepting the workspace trust dialog first` / `it requires that your administrator hasn’t blocked skills-directory plugins` / `Skills that an earlier session synced stay on disk` / `even when it can’t reach claude.ai` / `Claude Code downloads synced skills and never uploads them` / `~/.claude/skills/synced/`）
+
+- **★三种“给权限”必须分开记**：`permissions.additionalDirectories` 只给**文件读写**，不加载该目录的技能/命令/代理；要加载配置得用 `--add-dir`（或 `/add-dir`）；要把它当插件跑还得有**工作区信任**与管理员放行。把“我能读这个目录”当成“技能已生效”是最常见的误判。
+- **★外部目录只有 skills 被热监听**：`--add-dir` 传入的目录会监听 `.claude/skills/`，但**不监听**它的 `.claude/commands/` 与 `.claude/agents/`；改了后两者要重启会话。验收时按“哪类配置、是否热更新”分别测。
+- **★技能目录可自升为插件，但要过两道闸**：在技能目录放 `.claude-plugin/plugin.json` 即按 `<name>@skills-dir` 作为插件加载，自带 agents/hooks/MCP；项目内需先接受工作区信任对话框，且管理员未封禁 skills-directory 插件。
+- **★云同步技能是“只下不上”，离线仍可用**：早前会话同步下来的技能留在 `~/.claude/skills/synced/`，后续同账号会话即便连不上 claude.ai 也会加载；下载方向单向，绝不上传本地改动。`synced` 与 `anthropic-skills` 是保留名，自建同名会被跳过。
+- 分工：与 r1216A“环境三层晋升”互补，本点补的是**授权与装载解耦、热更新边界、技能目录插件化的信任闸门、同步技能的单向留存**；提升层：工具（权限与加载）/ 工作流（验收顺序）/ 可复用 Skill（三票检查表）。触发词：additionalDirectories 只给文件、--add-dir、skills-dir 插件、工作区信任、synced 保留名、只下不上。

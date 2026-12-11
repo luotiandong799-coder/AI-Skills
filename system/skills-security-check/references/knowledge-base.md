@@ -3456,3 +3456,9 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - 规则分族：SG-001–SG-028 技能文件面（含 SG-011 Lethal Trifecta、SG-024 写 SSH authorized_keys、SG-027 HTML 注释藏指令、SG-028 填充灌水）；SG-101–SG-109 MCP 清单 / A2A agent card 面；12 语言匹配；本地零依赖、扫描不上网。
 - 实测：ClawHub 2,857 中 341 恶意（335 同一 campaign）；Snyk 3,984 中 534（13.4%）≥1 critical、1,467 ≥1 安全问题；OWASP AST01 Malicious Skills、AST02 Supply Chain。
 - 自述盲区：改述绕过、12 语言外不匹配、匹配前不剥离零宽/同形字、下载脚本进 shell 与图片 URL 外泄暂无规则、引用攻击样本的文档会误报。
+
+### r1249A-2 · “目录授权”不等于“配置加载”：文件访问、配置装载、插件信任是三张不同的票（来源：同上，Claude Code《Agent Skills》官方页；逐串命中 `the permissions.additionalDirectories setting in settings.json grants file access only and loads none of these` / `It doesn’t watch the added directory’s .claude/commands/ or .claude/agents/, so restart the session after changing a file there` / `add a .claude-plugin/plugin.json to a personal or project skill folder and Claude Code can load it as a plugin named <name>@skills-dir` / `this requires accepting the workspace trust dialog first` / `it requires that your administrator hasn’t blocked skills-directory plugins` / `Skills that an earlier session synced stay on disk` / `even when it can’t reach claude.ai` / `Claude Code downloads synced skills and never uploads them` / `~/.claude/skills/synced/`）
+
+- **★三种“给权限”必须分开记**：`permissions.additionalDirectories` 只给**文件读写**，不加载该目录的技能/命令/代理；要加载配置得用 `--add-dir`（或 `/add-dir`）；要把它当插件跑还得有**工作区信任**与管理员放行。把“我能读这个目录”当成“技能已生效”是最常见的误判。
+- **★外部目录只有 skills 被热监听**：`--add-dir` 传入的目录会监听 `.claude/skills/`，但**不监听**它的 `.claude/commands/` 与 `.claude/agents/`；改了后两者要重启会话。验收时按“哪类配置、是否热更新”分别测。
+
