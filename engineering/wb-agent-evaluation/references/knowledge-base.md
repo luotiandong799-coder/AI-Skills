@@ -2249,3 +2249,14 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★回复体量要入账**：记录每次回答的字符数，funes 中位 **15,656 字符**。判据：**“找到”若以几万字回吐换来，就等于把检索问题转成上下文问题**——命中率与体量必须一起报。
 - **★数据集按 revision 钉住**：会话来源用各 set 的 `sessions*.jsonl` 按 revision 钉版，避免上游改动让历史分数不可比。判据：**跑分前先锁版本**，否则两次分数不可复现。
 - **提升层**：工具（检索评测集与计分器）/ 工作流（出题—n-gram 查重—分档报告）/ 可复用 Skill（“问题不泄答案 + 复述计入 + 分题型报”的出题模板）。
+
+## r1236C-2 · 迁移验证：独立小模型跑同批事件轨迹，假时钟控异步，种子+最小失败轨迹才算证据
+
+来源：docs.openclaw.ai `concepts/session-controller` 7,403 词，2026-12-11 r1236C 本轮实拉；逐串命中 `Use a small independent model and run the same event traces through a real implementation adapter. A model tested against itself is not migration proof.` / `Control asynchronous effect completion separately from event arrival, use a fake clock, report a reproducible seed and minimized failing trace, and retain focused regressions for known failures.` / `Pure model tests do not replace boundary proof for Gateway/channel adapters, durable writes, or native runtimes.`
+
+- **模型测自己不算证明**：迁移验证要换一个独立的小模型，用同一批事件轨迹过真实实现适配器；用同一套模型自证，只证明它自洽。
+- **异步完成与事件到达分开控制**：副作用完成时机独立于事件到达，用假时钟推进，别靠 sleep 等。
+- **失败要可复现**：报告里给可复现种子 + 最小失败轨迹，并把已知失败固化成定向回归。
+- **必测的脏路径**：延迟清理、被拒清理、过期回调、准入期间 reset、压缩期间的 steering、被中断的积压。
+- **模型层测完不等于边界测完**：网关/渠道适配器、持久写入、原生运行时这些边界，纯模型测试替代不了。
+- **提升层**：工作流（迁移验收流程）/ 可复用 Skill（验证清单）。触发词：migration proof、fake clock、seeded trace、boundary proof。

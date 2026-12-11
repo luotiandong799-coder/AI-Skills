@@ -2533,3 +2533,15 @@
 - **重复与丢失的取舍写死**：拿不到渠道对账证据时，只重发“普通纯文本最终回复”（不含媒体、交互控件、工具发起的动作），每条只重发一次，明确接受“极少数重复”换取“不丢回复”。
 - **第二次仍中断就停**：发不确定通知，不再循环；不确定不等于可重放。
 - **提升层**：工作流（重试预算与租约）/ 工具（恢复判定）。触发词：producer claim、lease、delivery-attempt budget、rare duplicate over a lost reply。
+
+## r1236C-3 · 连接失败七型分诊：限流只等锁、权限只升 scope、指纹不符先验身份——别把“连不上”都当凭据错
+
+来源：docs.openclaw.ai `concepts/session-attachment` 5,728 词，2026-12-11 r1236C 本轮实拉；逐串命中 `rate-limited Too many failed authentication attempts caused a temporary lockout.` / `Do not rotate credentials merely because the Gateway is rate-limited.` / `scope-mismatch The stored device token is valid but lacks the requested operator scope.` / `TLS fingerprint mismatch The presented certificate does not match the configured or explicit pin.` / `Change the pin only after confirming the Gateway identity.`
+
+- **限流（rate-limited）**：是失败次数太多导致的临时锁定——等锁过期再试；**不要因为被限流就轮换凭据**，那会把“等一会儿”变成“改配置引入新故障”。
+- **权限缺（scope-mismatch）**：令牌有效但缺所需操作 scope——走审批把 scope 升级，不是重新发凭据。
+- **凭据被拒（auth-rejected）**：显式凭据错，或配对令牌被撤销/轮换——先验显式凭据；令牌过期用 rotate 或重新配对。
+- **指纹不符（TLS fingerprint mismatch）**：证书与 pin 不匹配——先验网关身份，确认后才改 pin；顺序反了就是把中间人固化进信任。
+- **不可达（unreachable）**：查进程与路由（隧道/Tailnet），跟凭据无关。
+- **落地口径**：遇到“连不上”，先分型再动作：限流→等；权限→升 scope；凭据→换/rotate；指纹→先验身份；不可达→查链路。
+- **提升层**：工作流（故障分诊顺序）/ 工具（凭据处置）。触发词：rate-limited、scope-mismatch、TLS fingerprint、rotate credentials。
