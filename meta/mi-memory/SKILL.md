@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作检索结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索延迟衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。
-version: 2.54.0
+version: 2.55.0
 module: MI
 modules: MI,AI
 ---
@@ -109,3 +109,13 @@ modules: MI,AI
 - **按纯文本计数**：标题、空行、HTML 注释、已废弃条目都算字符；加载器既不解析观察日期，也不按状态过滤旧条目，所以“留着以后清”实际是持续占额度。
 - **配额优先给指令**：4,000 字符是共享提示预算里的一块，先保当前行为指令，再考虑其他描述，避免把项目规则和长期事实挤出去。
 - **提升层**：工具（常驻文件配额校验）/ 工作流（写入前先删废弃条目再新增）。触发词：4,000-character、bootstrap cap、cannot raise、plain text、superseded。
+
+## r1236B-3 · 不可信来源的解除要“实质改动”：保存相同内容不算恢复；日记级记忆一旦被标记永久不晋升
+
+来源：docs.openclaw.ai `concepts/memory-provenance` 6,604 词，2026-12-11 r1236B 本轮实拉；逐串命中 `Saving identical content does not restore it; a one-character change does.` / `Daily memory/*.md files stay quarantined: once a memory flush records a daily file as untrusted, its lines stay out of promotion even after an edit.` / `The record names only the latest tracked write, not necessarily the write that quarantined the file.`
+
+- **恢复要“看得见的改动”**：被标 untrusted 的 `MEMORY.md` / `USER.md` 不会自动回到上下文；要恢复必须人工复核后真正编辑一次——重新保存一模一样的内容不算，改一个字符才算。
+- **日记文件是永久隔离**：`memory/*.md` 一旦被记为 untrusted，其内容此后不参与晋升，即便之后编辑也不解除。要重新纳入，只能新建内容重写，而不是在原文件上修补。
+- **审计记录只记“最近一次被跟踪的写入”**：它未必是造成隔离的那次写入——查因时不能把日志里那条当作元凶，要看文件来源类别与会话。
+- **落地口径**：隔离标记 + 恢复动作（实质编辑）+ 日记与常驻文件两类处置分开写进记忆治理流程。
+- **提升层**：工作流（记忆隔离与恢复）/ 可复用 Skill（来源追踪清单）。触发词：memory provenance、untrusted、quarantined daily file、identical content。

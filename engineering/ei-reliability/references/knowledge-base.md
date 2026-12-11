@@ -2523,3 +2523,13 @@
 - **I/O 按会话分桶**：同一 session key 的命令共享“总量一半”的读/写带宽与 IOPS 子上限，多开不增加份额；无 session key 的命令另享一个子上限。分桶是防单会话独占，不是均分调度。
 - **取消的范围要精确**：取消与内存限制只作用于自己那棵命令树，不连带终止同会话其他命令——清理时要按进程树回收，不能按“整个会话”一刀切。
 - **提升层**：工作流（并行度与资源预算的估算口径）/ 工具（取消范围判定）。触发词：shared workload budget、does not multiply、child ceiling、session key、owned command tree。
+
+## r1236B-2 · 重试预算只认“有效租约”：过期/被替换的占用不扣预算；宁可偶发重复也不丢回复
+
+来源：docs.openclaw.ai `concepts/retry` 6,818 词，2026-12-11 r1236B 本轮实拉；逐串命中 `Producer leases last 60 seconds and renew every 20 seconds while the owner is active.` / `An expired or replaced claim does not spend the remaining budget; recovery can acquire a fresh claim before retrying.` / `Without that proof, only an ordinary agent final text (no media, interactive controls, or tool-initiated action) is resent, once per entry, accepting a rare duplicate over a lost reply.` / `If that resend is also interrupted, recovery stops and the uncertainty notice is sent.`
+
+- **租约制**：投递方持 60 秒租约、每 20 秒续一次；持有者死了租约自然过期，别人能接手，不用人工清理锁。
+- **预算按“有效租约”计费**：过期或已被替换的 claim 不消耗剩余重试预算——否则一次崩溃就会把预算烧光，恢复时反而无额度可用。
+- **重复与丢失的取舍写死**：拿不到渠道对账证据时，只重发“普通纯文本最终回复”（不含媒体、交互控件、工具发起的动作），每条只重发一次，明确接受“极少数重复”换取“不丢回复”。
+- **第二次仍中断就停**：发不确定通知，不再循环；不确定不等于可重放。
+- **提升层**：工作流（重试预算与租约）/ 工具（恢复判定）。触发词：producer claim、lease、delivery-attempt budget、rare duplicate over a lost reply。

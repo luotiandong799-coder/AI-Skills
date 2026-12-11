@@ -967,3 +967,13 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **按纯文本计数**：标题、空行、HTML 注释、已废弃条目都算字符；加载器既不解析观察日期，也不按状态过滤旧条目，所以“留着以后清”实际是持续占额度。
 - **配额优先给指令**：4,000 字符是共享提示预算里的一块，先保当前行为指令，再考虑其他描述，避免把项目规则和长期事实挤出去。
 - **提升层**：工具（常驻文件配额校验）/ 工作流（写入前先删废弃条目再新增）。触发词：4,000-character、bootstrap cap、cannot raise、plain text、superseded。
+
+## r1236B-3 · 不可信来源的解除要“实质改动”：保存相同内容不算恢复；日记级记忆一旦被标记永久不晋升
+
+来源：docs.openclaw.ai `concepts/memory-provenance` 6,604 词，2026-12-11 r1236B 本轮实拉；逐串命中 `Saving identical content does not restore it; a one-character change does.` / `Daily memory/*.md files stay quarantined: once a memory flush records a daily file as untrusted, its lines stay out of promotion even after an edit.` / `The record names only the latest tracked write, not necessarily the write that quarantined the file.`
+
+- **恢复要“看得见的改动”**：被标 untrusted 的 `MEMORY.md` / `USER.md` 不会自动回到上下文；要恢复必须人工复核后真正编辑一次——重新保存一模一样的内容不算，改一个字符才算。
+- **日记文件是永久隔离**：`memory/*.md` 一旦被记为 untrusted，其内容此后不参与晋升，即便之后编辑也不解除。要重新纳入，只能新建内容重写，而不是在原文件上修补。
+- **审计记录只记“最近一次被跟踪的写入”**：它未必是造成隔离的那次写入——查因时不能把日志里那条当作元凶，要看文件来源类别与会话。
+- **落地口径**：隔离标记 + 恢复动作（实质编辑）+ 日记与常驻文件两类处置分开写进记忆治理流程。
+- **提升层**：工作流（记忆隔离与恢复）/ 可复用 Skill（来源追踪清单）。触发词：memory provenance、untrusted、quarantined daily file、identical content。

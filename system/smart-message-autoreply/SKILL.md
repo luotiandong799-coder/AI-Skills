@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.1.0
+version: 1.1.1
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -321,3 +321,13 @@ modules: OI,PI
 - [ ] 九步检查走完了吗（§九）？
 - [ ] 触碰 §十四 边界了吗？→ 是则不自动发。
 - [ ] 发完观察结果、该复盘复盘、该写经验写经验了吗（§十一/§十六）？
+
+## r1236B-1 · 自回声判据：按“归一化文本 + 最近 10 条用户消息”比对，命中即视为回声，不按消息 ID 判
+
+来源：docs.openclaw.ai `concepts/session-state` 5,770 词，2026-12-11 r1236B 本轮实拉；逐串命中 `Upstream self-echo detection compares normalized user text.` / `An external prompt matching one of the session's 10 most recent OpenClaw-side user messages is treated as self-echo.`
+
+- **判据是文本不是 ID**：外部提示（别的会话/上游带来的提示）若与本届会话最近 10 条“我方用户消息”之一在归一化文本上相同，直接判为自回声，不再跑回复。
+- **窗口是 10 条，不是全部**：只比对最近 10 条，既够挡住常见的自我循环，又不会把久远的相似问题误判成回声。
+- **归一化先做**：比对前去空白/大小写/标点差异，否则加个句号就能绕过。
+- **落地口径**：去重键 = 归一化文本 + 固定窗口（10）；命中→静默丢弃并记一条 dropped 日志，便于事后核对。
+- **提升层**：工作流（回声判定）/ 工具（去重键选择）。触发词：self-echo、normalized user text、10 most recent、自回声。
