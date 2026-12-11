@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.546.0
+version: 2.547.0
 agent_created: true
 module: VI
 modules: VI
@@ -220,3 +220,12 @@ modules: VI
 - **原文事实**（Claude Code《Get structured output from agents》`https://code.claude.com/docs/en/agent-sdk/structured-outputs.md` 2,698 词，2026-12-11 r1238B 实拉；逐串命中 `The SDK validates schemas with JSON Schema draft-07, so schemas that declare a newer version are rejected` / `Zod targets draft 2020-12 by default, so pass target: "draft-7" when converting your schema` / `A schema that isn't valid JSON Schema fails the run at startup with an error naming the problem` / `Before v2.1.205, an invalid schema was silently ignored and the agent returned unstructured text` / `The format keyword … is accepted as an annotation and isn't enforced by the SDK's validator` / `your message stream carries a tool call named StructuredOutput that you never defined` / `skip the ones named StructuredOutput` / `A success subtype doesn't by itself mean the run produced an answer` / `structured_output is absent` / `a model fallback can retract an already-completed output mid-stream` / `error_max_structured_output_retries`）
 - **判据**：① **方言必须先对齐**：SDK 按 draft-07 校验，带更新版本的 schema 会被**拒绝**；Zod 默认产出 2020-12，转 schema 时必须 `target: "draft-7"`。这与既有 r627C 的“方言要显式声明”是同一条规律在输出侧的应用：**消费者是哪一版，生产者就必须产出哪一版**。② **非法 schema 的失败模式分两代**：新版本启动即报错并点名问题；旧版本**静默忽略**、退回自由文本——所以“看起来跑通了但拿不到结构化数据”先查 schema 合法性。③ **`format` 只是注解不校验**（`email`/`date` 这类不会拦），格式约束必须自己写正则或用 `enum`/`const`。④ 收到结果流里会出现**你没定义过的合成工具调用** `StructuredOutput`：校验失败会 `is_error: true` 并重试，因此一次查询可能有多条调用；要展示或记录工具调用时**跳过它**，并用 `tool_use_id` 对应被跳过的调用。⑤ **验收三条件**：`subtype == success` **且** `is_error == false` **且** `structured_output` 存在；缺一即失败。⑥ 还有一条非校验失败路径：**模型回退会把已完成的输出中途撤回**，若没重试补上，同样以 `error_max_structured_output_retries` 结束——排障时先看 `errors` 列表分清“schema 太难”与“回退撤回”。⑦ 降低重试的写法：schema 别过度嵌套、信息可能缺失的字段设为可选、提示词别含糊。
 
+
+## r1240C-1 · 发布态产物是"一张自包含页 + 浏览器侧运行时能力"，不是静态文件（来源：Claude Code《Share session output as artifacts》 https://code.claude.com/docs/en/artifacts ，2026-12-11 r1240C 本轮实拉 27,550 词；逐串命中 `one self-contained page with no backend, so it can't serve multiple routes` / `File downloads are a runtime capability that claude.ai enables per account` / `the call uses the account of the person viewing the page, not the account of the person who published it` / `claude.ai asks each viewer for permission before the page's first connector call` / `the artifact viewer on claude.ai blocks any download the page starts itself` / `At most 4,080 published files and 256 MiB in total`）
+
+- **★产物形态先定：单页、无后端、不能多路由**：artifact 是"一次工作的快照"，一个自包含页面；需要多路由/后端能力的内部工具不属于这一形态，应部署到自己的基础设施。→ 判据：**先问"它要不要服务端"**，要就不是发布型产物，别硬塞进单页。
+- **★运行时能力要在发布时声明，新增能力会再问一次**：页面要调 MCP connector 或提供文件下载，都算 runtime capability，发布前会单独征求同意；**页面自己发起的下载（含 `data:`/`blob:` 链接）会被查看器拦截**，只有走声明的下载能力才能落盘。
+- **★connector 调用用"看的人"的账号，不是发布者的**：默认每次打开页面都用查看者自己的连接器与权限，两个人打开同一看板可能看到不同数据；首次调用前逐人授权，拒绝只影响那一次加载（刷新会重新询问）；页面上的写操作也走查看者账号。**公开链接的未登录查看者不会触发 connector 调用**。
+- **★构建期能用的数据源 ≠ 发布后能用的**：Claude Code 里配置的本地 MCP server（如 `.mcp.json`）只能在构建时供数，发布后的页面调不到；要活数据必须用 claude.ai 账号里的 connector。
+- **容量护栏**：发布树最多 4,080 个文件、总计 256 MiB；超限要在构建阶段就拆页或裁资源，别等发布报错。
+- 提升层：工具（发布协议与运行时能力）/ 工作流（交付前先定形态与数据来源）。触发词：artifact、self-contained page、no backend、runtime capability、viewer's account、public link 不调 connector、4,080 files、256 MiB。

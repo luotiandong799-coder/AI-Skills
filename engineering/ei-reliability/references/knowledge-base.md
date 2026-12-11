@@ -2549,3 +2549,13 @@
 ## r1237C-2 · 工具 schema 的三条硬规则与根级组合子：不通透就会“整工具静默消失”，且扁平化后服务端必须自己校验组合
 - **原文事实**（Claude Code《Connect Claude Code to tools via MCP》`https://code.claude.com/docs/en/mcp.md`，2026-12-11 r1237C 本轮实拉；逐串命中 `Top-level property names must be 1 to 64 characters long and use only ASCII letters and digits, `_`, `.`, and `-`` / `The schema must be valid against the JSON Schema draft 2020-12 meta-schema` / `A schema that declares any other dialect skips this check` / `Claude Code excludes that tool. The server's other tools are unaffected` / `The Claude API doesn't accept those keywords at the schema root` / `Claude Code flattens the schema into a single object and prepends a sentence to the tool's description that tells Claude which parameter groups belong together` / `anyOf and oneOf: properties from every branch are merged, and each branch's required list is described in the tool description` / `Your server receives whichever arguments Claude chose, so keep validating the combination server-side` / `Claude Code leaves an MCP tool out … when its full name is over 128 characters`）
 - **判据**：① **属性名**是 1–64 字符、仅 ASCII 字母数字与 `_ . -`；带中文/空格/方括号的键会让整个工具被剔除，而**同一个服务器的其他工具照常可用**——所以“某个工具莫名不见”先看 key 命名，不要怀疑连接。② 声明了非 draft 2020-12 的 `$schema` 会**跳过**元 schema 校验，等于自己关掉护栏；自建服务器时要么不声明、要么声明 2020-12。③ 根级 `anyOf/oneOf/allOf` 会被**扁平化**成单对象、并把“哪些参数属于一组”塞进描述；扁平化后组合约束只剩文字说明，**服务端必须自己校验参数组合**，不能指望模型遵守描述。④ 工具全名（含 `mcp__server__` 前缀）超 128 字符会被静默排除——建工具时把名字当资源预算管。
+
+## r1240C-2 · 后台会话的持久化边界（来源：Claude Code《Agent view》 https://code.claude.com/docs/en/agent-view ，2026-12-11 r1240C 本轮实拉 22,106 词）
+
+- 独立 supervisor 进程托管；关 agent view/shell/另开会话都不停；状态落盘，穿过自动更新、supervisor 重启与机器睡眠。
+- `∙` = 进程已退出，仍可窥视；回复/Enter 从已保存会话重启，不是新开。
+- 睡眠中途打断的会话可能"活着但不响应"，打开即触发 supervisor 重启。
+- peek `Space`/reply/`!` 发 Bash/`/stop` 立即停；`←`、`Ctrl+Z`、`/exit`、双击 `Ctrl+C` 都只是离开，不停会话。
+- 切换会话会停前台 shell 命令（先 `Ctrl+B` 转后台）；未送出的提示/等 hook 的提示会停。
+- 行摘要由模型定期重写，持续计费。
+- 提升层：工作流 / 工具。触发词：supervisor、`∙` 重启、peek、/stop、行摘要成本。

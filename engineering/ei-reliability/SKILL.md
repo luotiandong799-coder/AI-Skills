@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.58.0
+version: 3.59.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -179,3 +179,13 @@ version: 3.58.0
 ## r1237C-2 · 工具 schema 的三条硬规则与根级组合子：不通透就会“整工具静默消失”，且扁平化后服务端必须自己校验组合
 - **原文事实**（Claude Code《Connect Claude Code to tools via MCP》`https://code.claude.com/docs/en/mcp.md`，2026-12-11 r1237C 本轮实拉；逐串命中 `Top-level property names must be 1 to 64 characters long and use only ASCII letters and digits, `_`, `.`, and `-`` / `The schema must be valid against the JSON Schema draft 2020-12 meta-schema` / `A schema that declares any other dialect skips this check` / `Claude Code excludes that tool. The server's other tools are unaffected` / `The Claude API doesn't accept those keywords at the schema root` / `Claude Code flattens the schema into a single object and prepends a sentence to the tool's description that tells Claude which parameter groups belong together` / `anyOf and oneOf: properties from every branch are merged, and each branch's required list is described in the tool description` / `Your server receives whichever arguments Claude chose, so keep validating the combination server-side` / `Claude Code leaves an MCP tool out … when its full name is over 128 characters`）
 - **判据**：① **属性名**是 1–64 字符、仅 ASCII 字母数字与 `_ . -`；带中文/空格/方括号的键会让整个工具被剔除，而**同一个服务器的其他工具照常可用**——所以“某个工具莫名不见”先看 key 命名，不要怀疑连接。② 声明了非 draft 2020-12 的 `$schema` 会**跳过**元 schema 校验，等于自己关掉护栏；自建服务器时要么不声明、要么声明 2020-12。③ 根级 `anyOf/oneOf/allOf` 会被**扁平化**成单对象、并把“哪些参数属于一组”塞进描述；扁平化后组合约束只剩文字说明，**服务端必须自己校验参数组合**，不能指望模型遵守描述。④ 工具全名（含 `mcp__server__` 前缀）超 128 字符会被静默排除——建工具时把名字当资源预算管。
+
+## r1240C-2 · 后台会话的持久化边界：进程会死、状态不会，附着/窥视不等于重启（来源：Claude Code《Agent view》 https://code.claude.com/docs/en/agent-view ，2026-12-11 r1240C 本轮实拉 22,106 词；逐串命中 `so you can close agent view, close your shell, or start a new interactive session and your dispatched work keeps going` / `Session state persists on disk through auto-updates and supervisor restarts` / `Their processes resume on wake and the supervisor reconnects to them` / `Claude restarts it from its saved conversation` / `Detaching never stops a background session` / `A shell command Claude is running in the foreground: it stops`）
+
+- **★后台会话由独立 supervisor 进程托管，不依赖任何终端**：关掉 agent view、关掉 shell、另开一个交互会话都不影响它们继续跑；状态落盘，能穿过自动更新与 supervisor 重启，机器睡眠也在保留，唤醒后进程恢复、supervisor 重连。
+- **★进程死了行还在**：行上出现 `∙` 表示进程已退出，仍可窥视；此时回复或按 `Enter` 会**从已保存的会话重启**，不是新开。→ 判据：**"看到进程退出"不等于"任务没了"**，先看会话状态再决定重派，否则会重复劳动。
+- **★睡眠后可能"活着但不响应"**：一个在响应中途被睡眠打断的会话，恢复后可能卡住；打开该会话时 supervisor 会重启其进程并继续。判据：卡住先打开一次触发重启，别急着判定失败。
+- **★窥视/附着/离开都不改变运行态**：`Space` 打开窥视面板看最近输出或待答问题，直接回复即送达；回复以 `!` 开头则作为 Bash 命令发给该会话；回复恰好是 `/stop` 会立即停掉会话（工作或等待中皆可）。`←`、`Ctrl+Z`、`/exit`、双击 `Ctrl+C` 都只是离开，**从不停会话**。
+- **★会话切换会中断"前台"工作**：把会话移到另一个界面时，正在前台跑的 shell 命令会停（可按 `Ctrl+B` 先转后台），你刚输入还没送出的提示、等 hook 的提示也会停或丢。→ 判据：**长命令先转后台再切会话**。
+- 成本提醒：后台行摘要由模型每隔几分钟重写一次以保持新鲜，这会持续计费；会话多时摘要成本不可忽略。
+- 提升层：工作流（长任务托管与接续）/ 工具（后台会话状态语义）。触发词：supervisor process、状态落盘、`∙` 进程退出可重启、睡眠后不响应、peek/attach/detach、/stop、前台 shell 会停、行摘要成本。
