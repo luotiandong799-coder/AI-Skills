@@ -36,3 +36,13 @@
 
 `check` 退出码为 0｜漂移检测能真实报错（人为改一段模板后复跑必须红）｜同项目页面共用同一 theme.js｜说明里写明快照日期与同步方式。
 
+
+## r1253C-2 · 原子交付：候选先在同目录渲染并校验，通过才替换；失败保留上一版并给"可修回执"（来源：GitHub `tt-a1i/archify` README（SHA `2e70f4b742ad`，2026-12-12 r1253C 经 GitHub MCP 实拉；逐串命中 `A same-directory candidate is rendered and checked; only a passing artifact atomically replaces the target` / `keeps the previous verified diagram visible when a save is incomplete or invalid` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `within the Skill's two correction rounds`）
+
+- **★候选产物与目标同目录生成，校验通过才原子替换**：不直接覆盖交付文件；先在旁边渲染一份 candidate，跑完全部校验（结构、布局、HTML/SVG、路由、标签避让），全过才替换。→ 判据：**直接改交付文件，失败时用户手里只剩一份坏文件**；原子替换保证"任何时刻打开都是好的那一版"。
+- **★预览要"只认已校验版本"**：文件监视器只在最新候选通过所有门之后刷新；保存到一半或校验失败时，屏幕上继续显示上一份验证过的产物。→ 判据：**实时预览的价值在于"看到的都是真的"**；预览里出现半成品，比没有预览更误导。
+- **★失败要给可修回执，不给堆栈**：回执含稳定规则码、精确到哪个主体（哪条边、哪个标签）、实测证据（间距多少、重叠多少）、以及**仅限受支持的修复控件**。→ 判据：**"报错了，你再试试"是把排查成本推给用户**；有规则码和实测值，才能一次改对。
+- **★修正有轮次上限（两轮），超了就停手换方案**：不是无限重试到碰巧通过。→ 判据：**同一处连改两轮仍不过，说明假设错了**；继续微调只是把随机性当进展。
+- **★"机器回执"要能对比前后**：架构类产物支持 Before / Delta / After 三份快照的机器比对，明确标出新增、删除、修改、移动，且不推断影响面与风险。→ 判据：**"看起来变了"不算变更说明**；能列出四类事实差异，才叫可审。
+- 与既有"验证通道禁止副作用"条的分工：那条管**验证命令不许顺便发布**；本条管**产物替换的原子性、预览的真实性与失败回执格式**，重叠约 25%，独有增量 >70%。
+- 提升层：工具（原子替换与回执格式）/ 工作流（候选-校验-替换三段）/ 可复用 Skill（两轮修正上限）。触发词：原子替换、candidate、last-good、repair receipt、supportedFixes、两轮修正、Before/Delta/After。
