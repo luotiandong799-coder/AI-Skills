@@ -372,4 +372,6 @@
 
 **分工**：本条管"发现怎么写、怎么裁决、怎么交回"，不重复 `skills-security-check` 的扫描项与 `wb-artifact-verification` 的交付物门禁。**提升层**：工作流层（审计报告契约）+ 模型层（严重度定级与条件化表述）。**触发词**：安全发现、findings、误报裁决、攻击路径、conditional、primitive、threat model。
 
-- r1257C-1（hands not keys）：目标=密码根本不进上下文（agent 只发“登录某账号”，密码/TOTP 由本地保险箱盲填；令牌以 [REDACTED] 回填快照；流式输出脱敏）；权限按账号三档 autonomous/read-only/paused + 每账号独立 profile + 全局急停；policy.yaml 哈希锁进 OS Keychain；audit.jsonl 只记元数据。判据：密钥贴进对话即泄漏路径；可被 agent 改的权限文件=没有权限。提升层：工具/工作流/可复用Skill。触发词：零明文、盲登录、TOTP 盲填、账号 bay、三档权限、policy SHA-256。
+## r1257C-1 · hands not keys
+
+- 目标=密码根本不进上下文（agent 只发“登录某账号”，密码/TOTP 由本地保险箱盲填；令牌以 [REDACTED] 回填快照；流式输出脱敏）；权限按账号三档 autonomous/read-only/paused + 每账号独立 profile + 全局急停；policy.yaml 哈希锁进 OS Keychain；audit.jsonl 只记元数据。判据：密钥贴进对话即泄漏路径；可被 agent 改的权限文件=没有权限。提升层：工具/工作流/可复用Skill。触发词：零明文、盲登录、TOTP 盲填、账号 bay、三档权限、policy SHA-256。
