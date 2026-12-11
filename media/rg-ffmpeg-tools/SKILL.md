@@ -6,7 +6,7 @@ description: 内置 ripgrep 快速文件搜索与 ffmpeg/ffprobe/ffplay 音视�
 description_zh: 使用 ripgrep 在文件与代码中高速搜索文本；使用 ffmpeg 处理音视频（格式转换、抽帧、裁剪、合并、压缩）；使用 ffprobe 查看音视频元数据；使用 ffplay 本地播放。工具全部位于本技能 bin 目录，无需联网。
 description_en: Ripgrep for fast text search across files; FFmpeg for audio/video processing (transcode, extract frames, trim, merge, compress); FFprobe for media metadata; FFplay for local playback. Fully local and offline.
 category: tool
-version: 1.5.0
+version: 1.6.0
 author: "doubao"
 module: PI
 modules: PI
@@ -125,3 +125,12 @@ modules: PI
 - **★这套检查可以作为固定脚本，不必每次手敲**：把四件套写成一条命令（ffprobe 断言 + `-ss` 四点抽帧拼联络表 + `volumedetect`/`astats` 阈值 + 字幕流或烧录检测），每次交付跑同一份。→ 判据：**同一份检查跑两次结果一致，才叫验收**。
 - 与 `rg-ffmpeg-tools` 既有"元数据/抽帧/转码"条的分工：既有条讲**工具怎么用**；本条讲**交付前的固定检查组合与失败处置**，重叠约 35%，独有增量 >60%。
 - 提升层：工具（ffprobe/抽帧/电平命令组合）/ 工作流（交付前固定自检）。触发词：交付前自检、四点抽帧、黑帧、削波、静音、字幕存在性、ffprobe 断言。
+
+## r1256A-3 · 审片看“事先写好的契约”，不看“看着还行”（来源：GitHub `EH-bitcoin/true-story-video`·`README.md`（SHA `c4859cd8e77d33a1f2179e047dc8031b25297da1`，2026-12-12 r1256A 经 GitHub MCP 实拉，157★）；逐串命中 `a way to check the exported film` / `review_cut.py ... --contract` / `288 frames, 12 seconds and four English caption cues` / `--frames review-stills` / `a clean picture, the sound layers used in the film, an editable timeline, covers, evidence and assembly instructions` / `a timed handoff and identify the remaining render step`）
+
+- **★把预期先写成契约文件，再让脚本核对**：`cut.json` 声明帧数/时长/字幕条数，`review_cut.py --contract` 对导出片逐项核，产出 JSON 报告；`--frames` 把标记时刻抽成静帧当证据。→ 判据：**“审过了”必须是“与契约逐项对上”**，不是“播放了一遍没看出问题”；契约同时是回归基线。
+- **★抽样点按契约挑，不按手感挑**：示例固定 288 帧/12 秒/4 条字幕——数字可复核，换片换自己的契约。→ 判据：**没有数字的审片无法证明“这次和上次一样”**。
+- **★交付两件套：可播成片 + 可改工程包**（干净画面、用到的声音层、可编辑时间线、封面、证据、装配说明）；只能写文本的 agent 应交付“定时交接单 + 剩余渲染步骤”，不许假装成片。→ 判据：**用户拿到只能看不能改的片子，等于把返工推给他**。
+- **★素材要标性质：实测 / 由测量派生 / 替身**：镜头记录明确区分“实测脉冲”“由该测量合成的音”“另一天体的光学照片”。→ 判据：**把替身当实测画面用是事实性造假**，不是“素材不够”。
+- 与 §r1253B-3 交付四件套分工：那条查“文件坏没坏”（黑帧/静音/丢字幕），本条查“内容对不对得上预期与素材性质”，重叠约 50%，独有增量 >55%。
+- 提升层：工具（契约核对脚本与静帧证据）/ 工作流（两件套交付）/ 可复用 Skill（素材性质标注单）。触发词：cut.json、审片契约、静帧证据、工程包交付、实测/派生/替身。

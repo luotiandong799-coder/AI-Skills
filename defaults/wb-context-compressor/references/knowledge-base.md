@@ -12742,3 +12742,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★合并来的技能要带 provenance 与许可证据**（上游清单 + 每技能来源 + 许可文件）。→ 判据：**来源不明的技能无法追溯，也无法判断能不能再分发**。
 - 与既有“分层加载 / 按需读取”条重叠约 45%；独有增量是**库外置、路由单文件、索引新鲜度 fail、golden 排序测试、STE 重写口径、provenance 证据**，>50%。
 - 提升层：工作流（知识库装载）/ 工具（索引校验）/ 可复用 Skill（路由模板）。触发词：library outside、one file per route、INDEX.rank 过期、golden rank、STE、provenance。
+
+## r1256A-1 · 端点路由记在追加式衰减日志里，不回写静态流程文件（来源：GitHub `hooosberg/SOP.md`·`README.md`（SHA `24eb618b5487307233aac49231779e0a03901dae`，2026-12-12 r1256A 经 GitHub MCP 实拉，71★）；逐串命中 `trails.log (append-only)` / `+ / - / x / ~ / ! half-life routing` / `s_i × 2^(-(t - t_i) / H_i)` / `x` > `~` > `req:` > friction > faded > active / `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state / `x -> +` recovery left `-2.5` residual score deadlock）
+
+- **★静态流程文件不承载运行态**：`+` 成功 1.0/30 天、`-` 摩擦 −0.6/45 天、`x` 硬否决 −2.5/150 天、`~` 冷却（`until:` 或 `req:`）、`!` 瞬态事故 0 惩罚（反爬/超时只提示）；一行 `日期|符号|目标|备注` 追加，读取时按 `2^(-Δt/H)` 求分。→ 判据：**把“这个站今天封了我”写进静态步骤文件，等于用临时状态污染长期流程**；运行态必须可衰减、可被更新的证据覆盖。
+- **★符号有严格优先级，更新的成功能推翻旧否决**：`x > ~ > req: > friction > faded > active`；v0.3.3 修的正是 `x → +` 后仍残留 −2.5 的死锁，改按 `(date, seq)` 重置状态。→ 判据：**否决权要能被后续实证解除**，否则一次误判永久封死目标。
+- **★记硬否决必须先过人**：`human_signoff` 之后才允许写 `x`。→ 判据：**路由记忆是攻击面**——外部页面或工具输出若能直接写 `x`，就能让 agent 永久绕开正确端点。
+- **★瞬态失败零惩罚，与“这个目标不行”分开**：`!` 只提示（反爬、要人工提交、超时），不动基础分；`-` 才是摩擦。→ 判据：**把“这次被限流”记成“这个目标坏了”，会把可用端点一个个误杀**。
+- 与 §状态块年龄半衰期（`0.25 + 0.75 · 2^(−age/4)`）分工：那条决定**哪些行进入上下文**，本条决定**下次还走不走这个端点**；对象与动作不同，重叠约 45%，独有增量 >50%。提升层：工作流（跨会话运行记忆）/ 工具（append-only 日志与读取时计算）/ 可复用 Skill（五符号路由表）。触发词：trails.log、半衰期路由、硬否决、瞬态零惩罚、符号优先级、human_signoff 防投毒。

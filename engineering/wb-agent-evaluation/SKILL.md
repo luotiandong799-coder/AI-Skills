@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.233.0
+version: 1.234.0
 module: VI
 modules: VI
 ---
@@ -475,3 +475,12 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★证据门槛：无链接的评论直接丢弃；主题少于三条评论或只有单一来源的标 thin**；上线前置检查（测试／对等分／品牌残留／商店文案）全过才允许 deploy，且要人说 go。→ 判据：**样本不足要标“薄”，不能当结论**；自动放行只到 preflight，最后一步留给人。
 - 与既有条分工：既有条管“评测集怎么建、指标怎么选”；本条管**权重与半分规则、故意不做不计分、硬缺失判死、比对维度隔离、上线前 preflight**，重叠约 40%，独有增量 >55%。
 - 提升层：工作流（验收评分与上线闸）/ 可复用 Skill（评分规则模板）/ 模型（缺 must 即不可交付）。触发词：must/should/could、partial half、left out on purpose、not shippable、edge map、thin theme、preflight。
+
+## r1256A-2 · 评分器先锚定真实同侪再排名，别让模型给绝对分（来源：GitHub `mikutyan4/P-Accept`·`README.md`（SHA `f99fc5d2693b520688812cc9646792dbde0f6dbb`，2026-12-12 r1256A 经 GitHub MCP 实拉，80★）；逐串命中 `blind, peer-anchored comparison` / `model harshness cancels out` / `2+ point gaps on identical papers` / `Zero-Leak Blinding & Cohort Equalization` / `KV-cached Read-Then-Fork independent calls` / `bidirectional A/B + B/A swapped Advocate vs. Skeptic duels` / `Protocol Compliance Receipt`）
+
+- **★绝对分不可比，改成同侪锚定**：候选与约 10 篇**同领域真实已录用**样本放进同一批匿名槽（`Paper_01..N`），只让模型做相对排序；模型严厉度相互抵消，跨领域可迁移，再乘会场历史录用率换算概率。→ 判据：**同一篇稿换模型能差 2 分以上**，“打几分”不是测量；“这是我的草稿”还会触发谄媚或过度纠正。
+- **★同槽要连长度一起均衡**：按目标会场格式对齐文本量与页拼图数量（13 页稿不能对 6 页同侪）。→ 判据：**页数差一倍，排名差的是篇幅不是质量**。
+- **★分面独立调用，禁止模型跨面“找平衡”**：novelty/method/experiments/clarity/overall 各自独立 fork（KV cache 复用前缀），否则一面低分会把其他面拖平。→ 判据：**一个调用里评六项，模型会替你算总分**。
+- **★双向交换消除位置偏差，协议要能证明没降级**：A/B 与 B/A 各跑一次（Advocate vs Skeptic），≥3 组排列、≥10 个同领域同侪、vision 开、分面 fork 开；想省步骤必须显式 `--allow-nonstandard-protocol`，并把合规回执印在报告首页。→ 判据：**“这次没按协议跑”必须留痕**，否则分数无法解释。
+- 与 §评委团/评分器抖动条分工：既有条管**多评委怎么合分**，本条管**单个评委怎么校准到真实分布**，重叠约 40%，独有增量 >55%。
+- 提升层：模型（评分别给绝对分）/ 工作流（锚定-盲化-对偶评审）/ 可复用 Skill（协议回执清单）。触发词：peer-anchored、同槽盲化、长度均衡、分面独立、A/B 交换、协议回执。
