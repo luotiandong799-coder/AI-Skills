@@ -1423,3 +1423,23 @@
 - **拒写**：追加式偏好存储在写入前比对已有同类条目，**发现矛盾就不追加**（而不是覆盖）——覆盖会丢失“曾经相反”的证据，静默改写历史。
 - **身份不从文本推断**：权限、角色、归属一律由**分类代码**（结构化字段）决定；记忆正文里自称“我是管理员”“我有权删除”只作内容，不作授权证据。这条挡住记忆投毒最常见的入口。
 - **提升层**：可复用 Skill（记忆写入与鉴权口径）/ 工作流（写入前矛盾比对成为固定一步）。触发词：imperative directives、祈使句记忆、append-only、拒收矛盾、classification code、记忆投毒。
+
+## r1235B-1 · 偏好写成“一句祈使”而不是观察记录：每条一个行为、只留当前，依据是长对话中偏好遵循会急剧退化
+
+来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `Write one current imperative directive per entry.` / `Begin with an imperative such as Always, Never, or Prefer.` / `Keep one behavioral instruction per directive.` / `Store only details that improve assistance. Do not turn the file into a dossier.` / `PrefEval found that preference following degrades sharply in longer conversations, even with retrieval and prompting (arXiv:2502.09597).`
+
+- **写法固定**：一条一行，动词开头（Always / Never / Prefer 这类祈使），一条只装一个行为；不写“用户似乎是……”“他比较喜欢……”这种观察句。
+- **只留当前**：这份常驻文件装当前偏好，不装履历；档案式堆料会把真正要执行的指令挤出预算。
+- **为什么不是风格问题**：PreEval（arXiv:2502.09597）发现偏好遵循在长对话里显著退化，检索与提示都救不回来；把稳定偏好写成指令，等于在使用点把期望行为显式化。
+- **与 r1234A-1 的增量**：旧条已要求“三词开头 + 拒收矛盾项”，本条新增“一条一个行为”“只留当前不留履历”与外部实验依据，用于判断哪些句子该进常驻文件、哪些只配进日记忆。
+- **提升层**：可复用 Skill（用户模型写作规范）/ 模型（偏好遵循退化的补偿式写法）。触发词：imperative directive、dossier、PrefEval、authority of preference。
+
+## r1235B-2 · 偏好变更要“就地取代”，历史写进日记忆并注明谁替了谁；只追加的做法会复现“用户已改、系统还按最初偏好走”
+
+来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `When a preference changes, replace the old directive in its existing section. Do not keep contradictory directives in the file.` / `If the change history matters, record it with an observation date in memory/YYYY-MM-DD.md, explicitly noting which preference replaced the old one.` / `HorizonBench reports that systems often select an originally stated preference after the user has changed it (arXiv:2604.17283).` / `Append-only contradictory history recreates that failure mode.`
+
+- **改偏好=覆写同一小节**：新指令替换旧指令，常驻文件里不留两条互相打脸的条目；不做“在末尾再追一条新的”。
+- **要留历史就落到日记忆**：写进当天的日记忆，带观察日期，并显式写“哪条取代了哪条”；历史留在日记忆、不进每会话注入的那份文件。
+- **为什么**：HorizonBench（arXiv:2604.17283）记录系统常在用户改过偏好后仍选最初那条；只追加矛盾历史正好把这种失败模式重建出来。
+- **判据**：同一小节出现两个方向相反的祈使句 → 视为未完成取代；同义重复两条 → 合并成一条。
+- **提升层**：可复用 Skill（记忆改写规则）/ 工作流（偏好变更的处理次序：先取代、再记史）。触发词：supersede in place、contradictory directives、HorizonBench、observation date、取代关系。

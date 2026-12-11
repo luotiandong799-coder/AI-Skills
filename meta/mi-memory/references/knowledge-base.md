@@ -958,3 +958,12 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **诊断会顺带扫默认根**：即使当前没有 agent 直接用默认根，诊断也应在该根下发现遗留的 setup 文件，避免“隐形的第二套配置”。
 - **归档前先核对留存清单**：确认要保留哪些文件再归档，不先删。
 - **提升层**：工作流（工作区迁移次序）/ 可复用 Skill（记忆归属判据）。触发词：resolved workspace、extra directories、persona、doctor --fix、stop Gateway、archive。
+
+## r1235B-3 · 常驻用户文件的字符上限只能调低不能调高，且按纯文本计：标题、空行、注释、已废弃条目全都吃额度
+
+来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `USER.md has a fixed 4,000-character bootstrap cap, smaller than the general per-file budget.` / `The agents.defaults.bootstrapMaxChars and agents.entries.*.bootstrapMaxChars settings can only lower this cap for USER.md; they cannot raise it.` / `The loader treats this file as plain text: headings, whitespace, HTML comments, and superseded entries all count toward the cap.` / `It does not parse observed dates or filter status: superseded.`
+
+- **上限是硬天花板**：常驻用户文件固定 4,000 字符，配置项只能往下调、不能往上加——别指望“调大参数就能多写”。
+- **按纯文本计数**：标题、空行、HTML 注释、已废弃条目都算字符；加载器既不解析观察日期，也不按状态过滤旧条目，所以“留着以后清”实际是持续占额度。
+- **配额优先给指令**：4,000 字符是共享提示预算里的一块，先保当前行为指令，再考虑其他描述，避免把项目规则和长期事实挤出去。
+- **提升层**：工具（常驻文件配额校验）/ 工作流（写入前先删废弃条目再新增）。触发词：4,000-character、bootstrap cap、cannot raise、plain text、superseded。
