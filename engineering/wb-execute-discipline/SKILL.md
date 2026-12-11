@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.515.0
+version: 1.516.0
 agent_created: true
 module: EI
 modules: EI
@@ -642,3 +642,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★投递记录要能区分“没发出”和“没回”**：上线前先给自己发一条测试消息；随时查投递记录，判断是发送失败还是在等人回复。→ 判据：**这两种失败的修法完全相反**（一个查通道、一个催人）；把两者混成“超时”，会让排查永远从错误的一层开始。
 - **★通讯录单点维护，别在每条流程里复制作业人**：把团队目录同步进共享 Contacts，改一次联系方式，所有已连接的工作流自动跟着变。→ 判据：**人手一份的收件人清单必然过期**；审批人身份要引用同一个源。
 - **与既有条分工**：已有条管审批字段不可写、限额 fail-closed、三会话验收；本条补**审批投递渠道、请求三件套、身份校验防转发、投递回执二分**。重叠约 35%，独有增量 >55%。→ **提升层**：工作流（人工审批链路设计）/ 工具（交互消息与投递记录）/ 可复用 Skill（审批请求三件套模板）。触发词：Human Input、审批投递、防转发、投递记录、共享 Contacts。
+
+## r1247B-3 · 审批要给结构化控件而不是文本框：枚举决策、附件、按用户隔离凭据，且“显示推理”不等于“有推理”（来源：Dify《Dify's Official CLI: difyctl Ships》2026-07-09/更新 2026-09-08，2026-12-11 r1247B 实拉 10,691 字；逐串命中 `Approvals can be a clean approve/reject/escalate choice instead of a text box` / `Dropdowns and file uploads` / `per-user credential isolation so API keys and tokens aren't shared workspace-wide` / `External users get scoped, controlled access instead` / `it's the stable interface an agent reaches for when it needs to trigger something that's already built` / `--think` / `It doesn't manufacture reasoning that isn't there`）
+
+- **★审批结果要机器可读：枚举三选一 + 下拉 + 附件**：把同意/拒绝/升级做成固定选项，把需要选择的字段做成下拉，把证据做成文件上传；自由文本只留给补充说明。→ 判据：**审批结论必须能直接被程序判定分支**；一段自然语言“我觉得可以”无法进入自动化。
+- **★人机共用同一命令面，但登录身份分两档**：同一套 CLI 命令既可人手跑也可 agent 调用；普通账号登录拿全权限，外部 SSO 登录只拿到受控范围。→ 判据：**给 agent 的入口应默认走受限身份**；用管理员账号跑自动化等于把权限放大到最大。
+- **★凭据按用户隔离，不按工作区共享**：API key 与 token 归属个人，避免一个工作区的密钥被所有成员共用。→ 判据：**共享凭据会让“谁做的”无法追溯**；审计要求能落到具体身份。
+- **★推理可见性只是显示开关，不能当成推理存在的证据**：`--think` 只切换展示，`It doesn't manufacture reasoning that isn't there`；是否真有推理取决于模型与该次运行。→ 判据：**验收要看到 reasoning 内容本身，而不是看到开关被打开**；看不到就记“无推理输出”，不要替模型补。
+- **与既有「审批投递三段」条目分工**：r1245B-1 管投给谁、带什么、怎么记投递；本条管**审批控件形态（枚举/下拉/附件）、人机共用命令面的身份分档、凭据按用户隔离、以及推理展示的证伪**，重叠约 40%，独有增量 >55%。→ **提升层**：工作流（结构化审批）/ 工具（CLI 身份与凭据隔离）/ 可复用 Skill（审批表单设计单）。触发词：approve/reject/escalate、dropdown、file upload、per-user credential isolation、External SSO、--think、reasoning_content、stable interface。

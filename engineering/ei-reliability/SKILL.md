@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.60.0
+version: 3.61.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -205,3 +205,11 @@ version: 3.60.0
 - **★重启打断脚本时发终态通知，不重跑脚本**：Gateway 重启打断运行中的脚本时，默认仍发 finished/error POST，错误文案说明“运行期间网关重启、脚本未重跑”，运行保持失败、**不重放**；关机阶段的这条终态通知只有 **5 秒**投递预算，沿用既有 webhook 目标与外发策略；运营方取消不发该通知，已在进行的 webhook 不重发。→ 判据：**终态通知要有独立且很小的预算**；拿运行预算去发关机通知，等于两个都做不完。
 - **★结果只写一条 assistant 消息，重试不重复写入；目的地会话在确认投递后才创建/更新**：announce 模式由收到结果的会话“拥有”该结果，按渠道转换与 hook 之后**实际发送的内容**写入，并记 job 与 run；重试不重复；新建目的地继承源会话的必需沙箱策略；不同 agent 的会话只发送、不进任何会话记录。→ 判据：**“投递确认”是写会话记录的前置条件**；先写再送会留下“看起来发过”的假记录。
 → **提升层**：工作流（调度可靠性）/ 可复用 Skill（定时任务运行规则清单）。
+
+## r1247B-2 · 长时任务持久化要一张“存/不存”清单：状态与调度要活下来，计时器与打开的 HTTP 调用不必（来源：n8n《Long-running agents beyond prompt engineering》Part 2，2026-12-11 r1247B 实拉；逐串命中 `Agent state, the persistent data the agent requires to continue a session` / `Scheduled tasks, which are stored in SQLite, trigger alarms to wake the agent` / `Connection states for each WebSocket client` / `In-memory variables` / `Running timers` / `Open HTTP calls` / `Callbacks and promise chains` / `registers its own callback URL, and hibernates` / `polling with backoff` / `caps the interval` / `hand it to a dedicated workflow engine` / `Each child has its own state`）
+
+- **★持久化清单分两列，别把“活的进程”当状态**：必须活下来的是 agent state、SQLite 表（含建在其上的抽象）、定时任务（存 SQLite，靠 alarm 唤醒）、每个 WebSocket 客户端的连接状态；不需要活下来的是内存变量、运行中的计时器、打开的 HTTP 调用、回调与 promise 链。→ 判据：**崩溃恢复只承诺前一类**；把“进程还开着”当成状态延续，重启即丢。
+- **★长时 agent 不常驻，靠唤醒源醒来**：注册自己的回调 URL 后休眠，回调到达才启动；不支持回调的服务用轮询，按退避递增并**设上限**。→ 判据：**“常驻循环”不是长时任务的必要条件**；每个任务都要能说出它靠什么被唤醒。
+- **★多步长流水线交给独立工作流引擎，不塞进 agent 内部排序**：需要独立重试的步骤序列应由工作流引擎负责，agent 只负责判断与内容。→ 判据：**agent 里出现“第几步到第几步”的手工编排，就该外移**；否则重试粒度只能整段重跑。
+- **★子代理要有自己的持久面**：每个子代理有自己的状态、调度、生命周期，并把数据存放在父级之下。→ 判据：**父代理重启不能带走子代理的进度**；否则并行分支等于一次性。
+- **与既有「自动化欠账/调度预算」条目分工**：r1245C-2 管 cron 的排程、重排、预算与投递三态；本条管**单次长任务的存/不存边界、唤醒源设计、流水线外移与子代理持久面**，重叠约 40%，独有增量 >55%。→ **提升层**：工作流（持久化与唤醒设计）/ 工具（SQLite 状态、回调注册、退避上限）/ 可复用 Skill（长任务恢复检查单）。触发词：durable execution、agent state、scheduled tasks、WebSocket connection state、webhook callback、hibernate、backoff cap、dedicated workflow engine、sub-agent state。

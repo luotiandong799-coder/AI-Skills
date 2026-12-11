@@ -12709,3 +12709,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - 关闭宿主自动 compaction 与 prune，避免与自身的缓存感知延迟操作叠加成“双重压缩”。
 - 记忆边界=项目而非会话；检索面含记忆、历史会话、git 历史；可跨宿主共用。
 - 空模型配置必须显式失败（提示 history compacting needs attention）；关 embedding 只失去语义检索。
+
+### r1247B-1 · 压缩是 harness 的确定性动作，不是 agent 中途“想压缩”：压到阈值后要整段重置，再用持久制品重建现场（来源：n8n《Long-running agents beyond prompt engineering》，2026-12-11 r1247B 实拉 19,773 字；逐串命中 `It is not the agent deciding, mid-task "oh man, I should really compress my context now."` / `the harness should perform a full context reset` / `rebuild the next request from durable artifacts` / `you can use the ledger as a reconstruction mechanism` / `I am on step 3 of 7` / `Asking the LLM "pls never update ledger pls" is not software engineering.`）
+
+- **★压缩时机归 harness，不归模型**：LLM 调用可以“被当作工具使用”（例如把 40 条工具结果压成 200 字），但它必须是 harness 自己排期、自己决定、自己校验输出的确定性函数；不能让 agent 在任务中途自行判断“该压缩了”。→ 判据：**压缩是一次有校验的函数调用，不是一句自我提醒**；出现“模型自己决定动上下文”就说明边界放错了。
+- **★压缩有上限，到点必须整段重置**：一直摘要旧上下文会持续累积损失；到阈值后要 teardown 会话，用持久制品重建下一次请求。→ 判据：**只压不重置的长会话，迟早把约束和事实压没**；重置点要写进流程而不是凭感觉。
+

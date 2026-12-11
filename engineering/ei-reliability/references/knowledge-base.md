@@ -2567,3 +2567,9 @@
 ### r1245C-2
 - **★启动期过期作业是“重新排程”，不是“立即重放”**：Gateway 启动时，需要 agent 执行的逾期作业会被**重新排定**，把模型/工具执行挡在启动流程之外；启动补跑的延迟能扛住标签或 payload 校正与再次重启，只有**改日程**才重新做调度决策。→ 判据：**“补跑”的正确副作用是延后，不是堆积**；开机瞬间把所有欠账一起放出去，等于自己 DDoS 自己。
 - **★成功的槽与跳过的槽都不回补，跑完后错过的槽才可补**：一次成功或跳过运行期间错过的 cron 槽**不在重启时重放**；只有那次运行**结束之后**错过的槽才进入可补范围；强制运行仍保留其原定 occurrence 待定。→ 判据：**回补边界＝“这次运行覆盖的时间窗”**；把运行期间的槽也算欠账，会让一次慢跑变出一串补跑。
+
+### r1247B-2 · 长时任务持久化要一张“存/不存”清单：状态与调度要活下来，计时器与打开的 HTTP 调用不必（来源：n8n《Long-running agents beyond prompt engineering》Part 2，2026-12-11 r1247B 实拉；逐串命中 `Agent state, the persistent data the agent requires to continue a session` / `Scheduled tasks, which are stored in SQLite, trigger alarms to wake the agent` / `Connection states for each WebSocket client` / `In-memory variables` / `Running timers` / `Open HTTP calls` / `Callbacks and promise chains` / `registers its own callback URL, and hibernates` / `polling with backoff` / `caps the interval` / `hand it to a dedicated workflow engine` / `Each child has its own state`）
+
+- **★持久化清单分两列，别把“活的进程”当状态**：必须活下来的是 agent state、SQLite 表（含建在其上的抽象）、定时任务（存 SQLite，靠 alarm 唤醒）、每个 WebSocket 客户端的连接状态；不需要活下来的是内存变量、运行中的计时器、打开的 HTTP 调用、回调与 promise 链。→ 判据：**崩溃恢复只承诺前一类**；把“进程还开着”当成状态延续，重启即丢。
+- **★长时 agent 不常驻，靠唤醒源醒来**：注册自己的回调 URL 后休眠，回调到达才启动；不支持回调的服务用轮询，按退避递增并**设上限**。→ 判据：**“常驻循环”不是长时任务的必要条件**；每个任务都要能说出它靠什么被唤醒。
+

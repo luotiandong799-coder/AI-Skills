@@ -27175,3 +27175,9 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - 独立表单先验身份再接受决定（只有预期所有者能签）；防链接转发。
 - 上线前发测试消息；投递记录区分“发送失败”与“等待回复”。
 - 团队目录同步进共享 Contacts，改一次全流程生效。
+
+### r1247B-3 · 审批要给结构化控件而不是文本框：枚举决策、附件、按用户隔离凭据，且“显示推理”不等于“有推理”（来源：Dify《Dify's Official CLI: difyctl Ships》2026-07-09/更新 2026-09-08，2026-12-11 r1247B 实拉 10,691 字；逐串命中 `Approvals can be a clean approve/reject/escalate choice instead of a text box` / `Dropdowns and file uploads` / `per-user credential isolation so API keys and tokens aren't shared workspace-wide` / `External users get scoped, controlled access instead` / `it's the stable interface an agent reaches for when it needs to trigger something that's already built` / `--think` / `It doesn't manufacture reasoning that isn't there`）
+
+- **★审批结果要机器可读：枚举三选一 + 下拉 + 附件**：把同意/拒绝/升级做成固定选项，把需要选择的字段做成下拉，把证据做成文件上传；自由文本只留给补充说明。→ 判据：**审批结论必须能直接被程序判定分支**；一段自然语言“我觉得可以”无法进入自动化。
+- **★人机共用同一命令面，但登录身份分两档**：同一套 CLI 命令既可人手跑也可 agent 调用；普通账号登录拿全权限，外部 SSO 登录只拿到受控范围。→ 判据：**给 agent 的入口应默认走受限身份**；用管理员账号跑自动化等于把权限放大到最大。
+
