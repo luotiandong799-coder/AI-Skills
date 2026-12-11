@@ -3867,3 +3867,9 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - 增量轮只读文件变过的单元；仍存在的缺陷保留原 id（可跨轮追踪）。
 - 实测增量约占全量 13% 单元 / 16–20% token。
 - 提升层：工作流 + 工具。触发词：baseline、content id、--stale-only、已知缺陷不阻塞。
+
+### r1247A-1 · API 进 GA 就冻结契约：三种调用模式各有一套产出物，非法组合必须 422 而不是静默忽略（来源：Langflow《Langflow 1.14 released》，2026-12-08，2026-12-11 r1247A 实拉 6,383 字；逐串命中 `The API contract is now frozen` / `runs a flow in sync, stream, or background mode` / `A sync response, and a completed background result, include outputs and session_id` / `stream mode delivers events` / `Submitting a background run returns a job_id` / `read a background job's results with GET /api/v2/workflows?job_id` / `stream_protocol must name a registered adapter. An unknown value returns 422` / `A stream or background request that includes globals returns 422`）
+
+- **★一个端点三种模式，产出物不同，客户端必须先声明再解析**：`sync` 等完成返回单个 JSON（`output.text`）并带 `session_id`；`stream` 只发事件；`background` 立刻返回 `job_id`，结果要另取（`GET ?job_id` 读结果、`POST /stop` 停、`GET /{job_id}/events` 读事件）。→ 判据：**按“一个响应结构”写客户端，切到 stream/background 必然解析崩**；调用前先选模式，再按该模式的字段契约解析。
+- **★只在某模式合法的参数，进错模式要报 422，不能当没看见**：请求级变量 `globals` 只在 `sync` 接受，`stream`/`background` 带 `globals` 直接 422；`stream_protocol` 必须是已注册适配器，未知值同样 422。→ 判据：**静默丢弃参数的 API 会把“没生效”伪装成“成功”**；参数-模式矩阵要逐格测，含“故意传错模式”的负例。
+

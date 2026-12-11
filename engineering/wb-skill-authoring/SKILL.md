@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.486.0
+version: 1.487.0
 module: KI
 modules: KI
 ---
@@ -291,3 +291,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **安装位置会反噬源仓库**：项目内安装目标可能与仓库 `skills/` 源目录重叠，覆盖未提交改动。→ 判据：**在源仓库里只做全局安装**；项目内安装前先确认目标不与受版本控制的目录相交。
 - **与 Skill Sync 条目的分工**：那条管「源→运行时的待审更新」；本条管**装哪条通道、装到哪、装完怎么对齐版本**，重叠约 四成，独有增量（registry 滞后、release tag 对齐、目录重叠）>六成。
 - **提升层**：工具（安装路径与版本对齐）/ 可复用 Skill（技能发布检查单）。触发词：registry blob、lag main、release tag、skills update、project-local 覆盖、同版。
+
+## r1247A-2 · 技能经 MCP 分发是“服务端一份、客户端按描述自动取”，但每技能曝光默认关、权限按查看者裁（来源：n8n《Skills over MCP support in n8n》，2026-12-02，2026-12-11 r1247A 实拉 5,745 字；逐串命中 `lets an MCP server hand skills to a client` / `lists them next to its own skills, and loads one when a task matches the skill's description` / `If your client doesn't support the extension yet, the n8n MCP server's skill tools (search_n8n_skills and get_skill) still let it find and read your skills` / `Scopes and permissions still apply, so a client only gets the skills you can see` / `a skill you've just added might not appear straight away` / `reconnect it so it picks up the new skill`）
+
+- **★分发面与编辑面分开：技能只在一个地方维护，客户端不再各存一份**：MCP server 通过连接把技能交给客户端，客户端把它们和自带技能并排列出，任务匹配 `description` 时自动加载。→ 判据：**“每个客户端拷一份”必然分叉**；先确认客户端是否支持该扩展，再决定走自动分发还是手动安装。
+- **★客户端不支持扩展时要留兜底发现通道**：不支持 skills 扩展的客户端仍可用 `search_n8n_skills` / `get_skill` 两个工具按需查找与读取，只是没有自动加载。→ 判据：**能力探测失败不能等于功能不可用**；发布技能时同时给出“自动加载”和“显式检索”两条路径。
+- **★曝光是逐技能开关且默认关，权限按查看者裁剪**：新导入技能对 Assistant 与 MCP 客户端默认都关，要逐条打开；客户端只能拿到“当前用户可见 scope”内的技能。→ 判据：**默认全开等于把内部方法广播给所有连接方**；上线前按 scope 清单核对谁看得到什么。
+- **★客户端有缓存与传播延迟，验收要写“重连后可见”**：刚加的技能可能不会立刻出现，已连接的客户端要重连才会拾取新技能。→ 判据：**“客户端没看到”先怀疑缓存与重连，不要先改服务端**；验收步骤固定为“开通 → 重连 → 按描述触发一次”。
+- **与既有「Skills over MCP 同源分发」条目分工**：既有条目只记了“MCP 可把 SKILL.md 按需交给 agent”这一形态；本条补**逐技能曝光开关（默认关）、权限按查看者裁剪、无扩展时的 search/get 兜底、客户端重连与传播延迟**，重叠约 45%，独有增量 >55%。→ **提升层**：工具（MCP 技能分发面）/ 工作流（开通-重连-触发三段验收）/ 可复用 Skill（分发通道检查单）。触发词：Skills over MCP、SEP-2640、search_n8n_skills、get_skill、Enable for MCP clients、scope filtering、reconnect。

@@ -2300,3 +2300,9 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - 低价模型可能因重试、参数错误、人工改写使用单任务总成本上升。
 - 归因四轴：应用与工作流 / 业务归属与任务类别 / 环境与变更历史 / 依赖与执行状态。
 - 成本面板与执行记录同源，才能同时回答“花多少、产出什么、是否继续投入”。
+
+### r1247A-3 · 审计缺口的取证法：拿“上游节点返回”对照“最终回复”，HTTP 200 也可能是有据不实的假成功（来源：n8n《Production AI Playbook: Audit & trace for AI agents》，2026-12-11 r1247A 实拉 24,367 字；逐串命中 `a decision you cannot reconstruct is a decision you will end up defending from memory` / `including the original inputs, the workflow version, and any human approval` / `Custom executions data lets you attach labels such as the order ID and the final decision to each run` / `Comparing the two can reveal a reply the data does not support, even when the run reports success` / `orders: [] and lookupComplete: false` / `one order with null amount and currency, and lookupComplete: false` / `answeredBy: "agent"` / `answeredBy: "human-review"`）
+
+- **★每个决策要能重建，审计记录至少三件**：原始输入、当时的工作流版本、人工审批记录。→ 判据：**只有最终回复不算证据**；事后改过提示词、改过数据，就无法解释上个月那一单为什么放行。
+- **★执行要打业务标签，先能检索再谈追溯**：给每次运行挂 `订单号 + 最终决策` 这类业务键；只有时间戳的执行记录在追责时等于大海捞针。→ 判据：**标签字段要包含“被审的那件事”的主键**，不是内部 run id。
+

@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.196.0
+version: 1.197.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -234,3 +234,11 @@ modules: EI
 - **★增量轮只读变更单元**：对比内容 id，只复核文件变过的单元；**仍然存在的缺陷保留原 id**（id 稳定才能跨轮追踪与合并）。实测增量约占全量 **13% 的单元、16–20% 的 token**。→ 判据：**先算 diff 再决定读哪些**。
 - 落地动作：`unit-review plan --baseline <path> --stale-only` 只产出变更单元的复核包；`--baseline` 把已知发现一并喂给单次改动复核，用于抑制重复报。
 - 提升层：工作流（复核节奏与基线治理）/ 工具（内容 id 与 `--stale-only`）。触发词：baseline、content id、增量复核、不重复报、不阻塞合并、finding id 稳定、13% 单元。
+
+## r1247A-1 · API 进 GA 就冻结契约：三种调用模式各有一套产出物，非法组合必须 422 而不是静默忽略（来源：Langflow《Langflow 1.14 released》，2026-12-08，2026-12-11 r1247A 实拉 6,383 字；逐串命中 `The API contract is now frozen` / `runs a flow in sync, stream, or background mode` / `A sync response, and a completed background result, include outputs and session_id` / `stream mode delivers events` / `Submitting a background run returns a job_id` / `read a background job's results with GET /api/v2/workflows?job_id` / `stream_protocol must name a registered adapter. An unknown value returns 422` / `A stream or background request that includes globals returns 422`）
+
+- **★一个端点三种模式，产出物不同，客户端必须先声明再解析**：`sync` 等完成返回单个 JSON（`output.text`）并带 `session_id`；`stream` 只发事件；`background` 立刻返回 `job_id`，结果要另取（`GET ?job_id` 读结果、`POST /stop` 停、`GET /{job_id}/events` 读事件）。→ 判据：**按“一个响应结构”写客户端，切到 stream/background 必然解析崩**；调用前先选模式，再按该模式的字段契约解析。
+- **★只在某模式合法的参数，进错模式要报 422，不能当没看见**：请求级变量 `globals` 只在 `sync` 接受，`stream`/`background` 带 `globals` 直接 422；`stream_protocol` 必须是已注册适配器，未知值同样 422。→ 判据：**静默丢弃参数的 API 会把“没生效”伪装成“成功”**；参数-模式矩阵要逐格测，含“故意传错模式”的负例。
+- **★GA=契约冻结，破坏性变更另开版本**：1.14 把 Workflow API 由 beta 转 GA 并冻结契约，同时移除旧的 `X-LANGFLOW-GLOBAL-VAR-*` 头，改为 body 内 `globals`。→ 判据：**冻结后才允许下游钉版本**；升级验收要显式测“旧头是否已被拒”，而不是只看新写法能用。
+- **★后台任务的四段生命周期要一起交付**：提交（拿 `job_id`）→ 读结果 → 读事件 → 停止。缺任一段，长任务只能靠轮询超时收场。→ 判据：**只做 submit+poll 的客户端无法优雅取消**；上线前确认 stop 是幂等且能拿到终态。
+- **与既有「API 契约冻结/版本化」条目分工**：既有条目管“契约变更要不要升版本、兼容面怎么判”；本条管**同一端点多模式下的产出物矩阵、参数-模式非法组合的 422 语义、后台任务四段生命周期**，重叠约 40%，独有增量 >55%。→ **提升层**：工具（模式化 API 契约）/ 工作流（调用前选模式 + 负例验收）/ 可复用 Skill（API 模式验收单）。触发词：sync/stream/background、job_id、stream_protocol、globals、422、contract frozen、x-api-key。

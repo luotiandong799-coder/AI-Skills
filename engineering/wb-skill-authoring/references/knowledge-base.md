@@ -8784,3 +8784,9 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★两条安装通道语义不同**：`skills add` 走公共 registry 快照，可能滞后主干数小时；按运行时发布标签装（`skills update`）才保证**技能与执行它的二进制同版**。→ 判据：**技能依赖运行时能力时，「最新」不如「同版」**；装完必须能同时说出技能版本与运行时版本。
 - **安装位置会反噬源仓库**：项目内安装目标可能与仓库 `skills/` 源目录重叠，覆盖未提交改动。→ 判据：**在源仓库里只做全局安装**；项目内安装前先确认目标不与受版本控制的目录相交。
 - **提升层**：工具（安装路径与版本对齐）/ 可复用 Skill（技能发布检查单）。触发词：registry blob、lag main、release tag、skills update、project-local 覆盖、同版。
+
+### r1247A-2 · 技能经 MCP 分发是“服务端一份、客户端按描述自动取”，但每技能曝光默认关、权限按查看者裁（来源：n8n《Skills over MCP support in n8n》，2026-12-02，2026-12-11 r1247A 实拉 5,745 字；逐串命中 `lets an MCP server hand skills to a client` / `lists them next to its own skills, and loads one when a task matches the skill's description` / `If your client doesn't support the extension yet, the n8n MCP server's skill tools (search_n8n_skills and get_skill) still let it find and read your skills` / `Scopes and permissions still apply, so a client only gets the skills you can see` / `a skill you've just added might not appear straight away` / `reconnect it so it picks up the new skill`）
+
+- **★分发面与编辑面分开：技能只在一个地方维护，客户端不再各存一份**：MCP server 通过连接把技能交给客户端，客户端把它们和自带技能并排列出，任务匹配 `description` 时自动加载。→ 判据：**“每个客户端拷一份”必然分叉**；先确认客户端是否支持该扩展，再决定走自动分发还是手动安装。
+- **★客户端不支持扩展时要留兜底发现通道**：不支持 skills 扩展的客户端仍可用 `search_n8n_skills` / `get_skill` 两个工具按需查找与读取，只是没有自动加载。→ 判据：**能力探测失败不能等于功能不可用**；发布技能时同时给出“自动加载”和“显式检索”两条路径。
+
