@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1/事件级检出/误报）；X05/X50/X95/Cooke 引出；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（适当·min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化·小样本）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾·区别短记忆）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·趋势季节栈·多速率插值）；Chronos（量化token+T5·零样本·Bolt/2/3）；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）；Informer概率稀疏注意力ProbSparse(O(LlogL)·蒸馏减半·生成式解码一次前向·AAAI2021最佳论文)
 module: PDI
 modules: PDI,TI,DI
-version: 1.54.0
+version: 1.55.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -467,3 +467,10 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **ProbSparse 的判据与两个配套机制**（北航官方新闻 + 百度百科 + HyperAI 中文逐字交叉）：ProbSparse 用 `非启发式` 方式对自注意力做 `长尾显著性分析`，摘取长序列中重要的前后相关性对，按采样方案把复杂度降到对数线性；蒸馏把级联层输入减半以突出主导注意力、让堆叠更深且能吃超长输入；生成式解码一次前向输出整段而非逐步（step-by-step）解码，大幅提推理速度。→ 判据：**「稀疏」不是随机丢 token，而是按 query 的显著性挑对**；与「只取 top-k 周期」的 TimesNet（§r1221C）分工=那是 FFT 找周期折 2D，本条是注意力矩阵本身稀疏化。
 - **实证口径与边界/分工**：AAAI 论文在四个大规模数据集上显著优于既有方法（论文设定口径，不普适成「Informer 全面最优」）；百度百科逐字记 2020 提出/AAAI2021 发表并获最佳论文、代码 github.com/zhouhaoyi/Informer2020 开源。边界=后续 PatchTST（§r904C）用 patch+通道独立重新赢过线性/Informer 系、DLinear（§r1223C）证明分解+线性在多数数据集更优——**Informer 是 LSTF 效率-能力平衡的一个历史解，不是终局**；论文自身给的是「依赖对齐相当 + 复杂度降阶」，不是「预测精度全面第一」。与 Chronos（§r908C，预训练零样本）、TimeMixer（§r1242C，多尺度混合）、iTransformer（§r1219L，变量成 token）分工：那些改 token 轴/尺度/预训练范式，本条改**注意力的稀疏计算方式 + 蒸馏 + 生成式解码三件套**。
 - **提升层**：PDI（长序列预测的复杂度-能力权衡）/ 可复用 Skill（LSTF 模型选型表：序列长度 vs O(L²)/O(L log L)/线性复杂度）。触发词：Informer、ProbSparse、长序列时间序列预测 LSTF、self-attention distilling、generative decoder、O(L log L)、AAAI 2021 best paper。
+
+## r1250C · VAR 向量自回归：无约束对称系统，定阶-稳定-因果-脉冲四关（PDI · 2026-12-11 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1250C_VAR向量自回归.md`）
+
+- **★VAR=每个内生变量对全部变量滞后项回归，不预设谁因谁果**：百度百科逐字「估计联合内生变量的动态关系，而不带有任何事先约束条件」「每一个内生变量作为系统中所有内生变量的滞后值的函数」（Sims 1980 引入）；MetricGate 公式 `y_t=c+A_1 y_{t−1}+⋯+A_p y_{t−p}+ε_t`，`每条方程式皆以 OLS 估计；在所有序列为定态且 ε_t 无序列相关的假设下 OLS 具有一致性与效率`；SPSSAI「互为解释、互为被解释，不预先指定谁是自变量谁是因变量」，k 变量 p 阶每方程估 `k×p+1` 参数。→ 判据：**VAR 是「无事先约束的对称系统」**，与单变量 AR、各方程解释变量不同的 SUR 是不同结构。
+- **★建模六步：平稳(ADF/KPSS)→定阶(AIC/BIC/HQ/FPE 最小)→VAR()→稳定(特征值单位圆内)→残差(Portmanteau/Ljung-Box)→Granger/IRF/FEVD**：MetricGate 逐字六步 + numberanalytics `AIC=−2log L+2k`/`BIC=−2log L+k log T`；论文实证五准则二阶星号最多取 2 阶。样本量逐字「T≥50 且 T≥10×(k×p+1)」「行序即时序——把演示数据打乱重跑，显著滞后系数从 4 个变成 0 个，Granger 方向一条不剩」。→ 判据：**定阶有准则不拍脑袋；行序就是时序是第一道门**；非平稳同阶单整直接上水平 VAR＝伪回归（先协整，见 §r832C）。
+- **★稳定性是全部动态解读的开关；Granger 是预测改善不是哲学因果**：SPSSAI「AR 特征根表是这一切的开关：所有根的模都大于 1 模型才稳定，不稳定时脉冲响应与方差分解发散、不具解释力」（AR 根=伴随矩阵特征值倒数，模>1 与特征值模<1 等价，口径不可混用）；百度百科「稳定的充分必要条件是所有特征值在单位圆以内」。三类衍生产出逐字「系数表通常不是重点——变量高度相关单个滞后系数难解释；逐方程 R² 回答解释多少、Granger 因果（含 BH-FDR 校正）回答谁能预测谁、FEVD 回答谁对谁波动贡献多大、IRF 看冲击传导路径与持续期」。→ 判据：**先翻 AR 根表确认稳定再看动态结果**；Granger「X 滞后显著改善仅凭 Y 历史的 Y 预测」≠真因果，多重检验须 BH-FDR。与 §r817C CausalImpact（单干预反事实）分工；SVAR/BVAR 是识别约束与参数过多扩展。
+- 来源：百度百科 + MetricGate 中文 + Number Analytics + SPSSAI + ResearchGate 论文定阶表，均 2026-12-11；PDF 直链本地回退禁用如实登记。description 996/1024 近上限按 r1220/r1248 先例原样保留未加触发词。

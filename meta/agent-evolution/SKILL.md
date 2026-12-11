@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.18.0
+version: 2.19.0
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心探索（稀疏奖励蒙特祖玛ε-greedy撞首奖励10^-18·ICM前向预测误差作内在奖励+逆向模型滤不可控噪声·RND 固定随机目标vs可训练预测 r_int=||z_pred−z_target||²·不需动作/逆向模型解noisy-TV·知识型vs能力型·NGU/Agent57 长短探索57 Atari超人类；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）
 license: MIT
 metadata:
@@ -463,3 +463,10 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **三公式两种优先级变体**（PyTorch RL 官方 PrioritizedSampler 文档 + alphaXiv 原论文中文全文逐字交叉）：优先级 `p_i=|δ_i|+ε`（ε 防零优先级永不采样）；采样概率 `P(i)=p_i^α / Σ_j p_j^α`（α=0 退化为均匀、α=1 全按 TD 误差、常用 0.4–0.7）；IS 权重 `w_i=(N·P(i))^{-β}`（β=0 偏向高优先级不纠偏、β=1 完全纠偏但可能不稳，训练中 0.4–0.6 退火到 1.0）。**比例式**（proportional）用 sum tree 叶子存优先级、内部节点存和，采样/更新 O(log N)；**排序式**（rank-based）`p_i=1/rank(i)` 配二叉堆 + 分层采样，对离群点更鲁棒。→ 判据：**ε 与 β 退火缺一都会出隐性故障**：ε 太小数值不稳、太大优先级失效；β 不退火则分布偏移带来的偏差不纠正。
 - **与既有 AI 条目的分工及边界**：§r902B DDPG / §r822A 类 replay 用**均匀**回放只搬「经验复用」机制，本条改的是**从 replay 里按什么概率取**这一层，可叠加在任何 replay 型算法上（原论文就套在 Double DQN 上）；§r1219K RND / §r1242B NoisyNet 改的是**奖励或权重分布**以驱动探索，本条不改目标函数、改样本选择分布。边界=TD 误差作优先级会让**噪声大/随机环境**的高误差经验被过度采、排序式对离群更稳但丢了误差幅度信息；sum tree 需每步更新优先级故有额外内存与 O(log N) 开销，缓冲区 ~10⁶ 量级才显价值。
 - **提升层**：AI（策略优化中的样本选择层）/ 可复用 Skill（replay 采样器审计单：α/β/ε 三旋钮 + 变体选择 + 偏差纠正）。触发词：Prioritized Experience Replay、PER、TD-error priority、sum tree、rank-based、importance sampling weight、alpha beta epsilon、stochastic prioritization。
+
+## r1250B · Dyna-Q / Dyna 架构：一次真实转移用三次，用计算换样本（AI · 2026-12-11 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1250B_Dyna-Q架构.md`）
+
+- **★Dyna=直接学习+模型学习+规划，一次真实转移用三次**：chenk.top 逐字「每次真实的状态转移会被使用三次」——① 真实 `(s,a,r,s')` 更新 Q；② 存表格模型 `M(s,a)→(r,s')`；③ 从访问过的 `(s,a)` 采样 n 次查模型生成虚拟转移再更新 Q。ben-air 三组件 `Environment/Model M/Q-Learning`、规划伪代码 `for _ in range(n_plan): s_p,a_p=random.choice(visited_sa); r_p,sp_p=Model[(s_p,a_p)]; Q+=α(r_p+γ·maxQ[sp_p]−Q)`。→ 判据：**Dyna 是「学模型+用模型数据训 Q」的最简原型**；n=0 退化为普通 Q-learning，四组件（模型/搜索控制/学习规则/反应策略）可独立替换，Dyna-Q=Q-learning+值迭代、Dyna-AHC=AHC+近似策略迭代。
+- **★杠杆是计算换样本，不是规划越多越好**：逐字「规划步数 n 从 0 增至 50，收敛 episode 骤降一个数量级，因为每次真实交互触发 51 次 Bellman 而非 1 次」；datascience 图解「17 步解决网格」「远离目标的状态也得到更新，Q-learning 价值从目标缓慢传播映射不完整」；代价逐字「规划在计算成本和现实世界探索之间引入权衡」。→ 判据：**价值在「一次真实样本撬动多次虚拟更新」**，但计算/探索权衡不可忽略。
+- **★Dyna-Q+ 用 κ√τ 对抗模型过期，τ 是距今时间不是累计次数**：datascience 逐字「τ 时间步未尝试的转换，规划时当作奖励 `r+κ√τ`（κ 实验中 0.001）」；CSDN 地瓜更新式 `Q(s,a)←Q+α[r+κ√τ(s,a)+γ·maxQ(s′,a′)−Q]`、「τ=自上次真实执行 (s,a) 以来经过的时间步数，不是累计次数」；为让 bonus 经规划传播，原论文以非空初始模型启动、允许规划访问未试动作（假设 reward=0/状态不变）。→ 判据：**bonus 是对抗非平稳/模型失真的探索，不是通用探索奖励**；基础 Dyna-Q 只对真实试过的 (s,a) 建模，100 步后出现的传送门只有 Dyna-Q+ 能找到。错误模型风险逐字「表格确定性环境几乎不可见，神经网络+长时程 rollout 误差指数累积」——这是 Dreamer/MBPO 的核心问题。与 PER（样本选择分布）/RND（奖励分布）/NoisyNet（权重噪声）分工：Dyna 改**数据来源层**。
+- 来源：chenk.top Model-Based 世界模型 + ben-air RL-03 Dyna-Q + datascience.org.cn TD 图解 + CSDN 地瓜 Dyna 家族 + 魔乐社区 Q-planning，均 2026-12-11；17 步/n=50/κ=0.001/第 100 回合传送门为教程设定例证，绑原设定不写成通用事实；Sutton 1990/1991 年份分歧如实登记。

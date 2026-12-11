@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.41.0
+version: 4.42.0
 module: SI
 modules: SI,EI
 ---
@@ -304,3 +304,10 @@ modules: SI,EI
 - **★展示文本要净化，防“模仿内部格式”**：同步技能的 description 等展示文本会去掉控制字符；进入模型上下文的文本还会**转义尖括号**，使它能读、但不能模仿内部标记格式（需 v2.1.228+）。组织开启 `allowManagedPermissionRulesOnly` 时，技能里的 `allowed-tools` 不再生效。→ 判据：**不可信文本进上下文前要做“防仿冒”处理**，不只是防注入语句，还要防它伪装成系统结构。
 - **★本地技能的改动即时生效，插件面要另一条重载**：会话会监听 `~/.claude/skills/`、项目 `.claude/skills/`、`--add-dir` 目录下的技能目录；新增/编辑/删除在**当前会话内**生效，没出现就跑 `/reload-skills`；而同一目录若是插件，改 `.mcp.json`、`agents/`、`output-styles/` 必须 `/reload-plugins` 才生效（live 检测只覆盖 SKILL.md 文本）。→ 判据：**“我改了但没生效”多半是重载面不同**；把“文本面/插件面”分开写进操作手册，能省掉一轮误判。
 - **与既有条分工**：已有条管审核岗位分离、修复白名单、fail-closed 限流、工具调用前置规则代理；本条补**技能级权限规则的语法与 deny 六形态传播**、**MCP 供技能的特权剥离清单**、**描述净化与 allowManagedPermissionRulesOnly**、**两套重载面**。重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能准入与封禁的写法）/ 工具（权限规则、重载命令）/ 可复用 Skill（deny 六形态清单、MCP 技能失效字段表）。触发词：Skill(name *)、deny 传播、allowed-tools、allowManagedPermissionRulesOnly、/reload-skills、MCP-provided skills。
+
+## r1250A · gRPC 传输安全与认证边界：反射即攻击面、AuthContext 才是身份、QPS 挡不住长连接（SI · 2026-12-11 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1250A_gRPC安全.md`）
+
+- **★反射泄漏是审计命中率最高的一条，关死要在 build flag 层**：jundago 逐字 `Server reflection left on in production is the one that shows up most often in security audits`、反射 `hands an attacker your entire API surface, including internal-only methods`、`without a single authenticated request`；GitCode OWASP 中文——`grpcurl -plaintext ... list` 无认证枚举全部方法即 live finding。→ 判据：**反射是开发期便利不是生产期能力**；build flag 关死而非可被 config 改回，季度拿 grpcurl 打自己生产端点验真。与 r749B deadline / r765A 流控分工：那是 EI 执行层，本条是 SI 攻击面收敛。
+- **★身份只信 AuthContext，metadata 是客户端自报数据**：逐字 `AuthContext is the only reliable source of truth for peer identity`、`populated by the transport layer itself after TLS handshake and credential validation`；反模式 `trusts client-supplied headers or metadata fields as if they were verified identity`、`reading context.metadata directly inside a handler ... the exact anti-pattern`；隐蔽坑=`AuthMetadataProcessor` 改动是 connection-level 跨调用残留。→ 判据：**认证授权做服务端 unary+streaming interceptor、授权到方法级 allowlist（默认零权限），别散在 handler**；token 放 Metadata 的 `Authorization: Bearer` 不塞 Protobuf 消息体。
+- **★传输与认证是两层，QPS 限额挡不住 idle 流耗尽 fd/内存**：逐字 channel credentials 保传输、call credentials 附每次 RPC 身份、`Use CompositeChannelCredentials to combine both`；`plaintext gRPC in production as a baseline failure`、TLS≥1.2（能上 1.3 更好）、证书≤90 天且轮换设在生命周期 60%（非 90%）、短命 token 15–60min。流式 `bidirectional stream can sit open indefinitely ... exhaust file descriptors or memory long before you hit any request-count threshold`→按流限消息数+累计字节+idle/absolute 超时，`Protobuf enforces structure, not business logic`。→ 判据：**只监控 RPS 对 gRPC 最脆弱攻击面是瞎的**；mTLS 价值在密码学身份证明，但轮换不自动＝倒计时故障。
+- 来源：jundago.com/blog/grpc-security（WebFetch200，31 条英文逐字）+ GitCode OWASP gRPC 加固中文 + datasea.cn 两篇 + CSDN 零信任 mTLS，均 2026-12-11；具体语言配置（Go credentials.NewTLS / Java ALPN / Istio SPIFFE / GCP ALTS）按官方版本不写成通用事实。
