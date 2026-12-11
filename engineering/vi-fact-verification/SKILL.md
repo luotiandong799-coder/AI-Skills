@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验校正（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR曲线/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/α）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ等级一致性（协同/不协同对·τa/τb/τc结校正·概率差效应量·小样本优先））
 module: VI
 modules: VI,EI
-version: 1.55.0
+version: 1.56.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -507,3 +507,12 @@ version: 1.55.0
 - **★报告长短随料走，不硬凑字数**：料厚则长、料薄则短；为了篇幅补背景等于稀释证据密度。
 - 落地动作：调研报告固定三列元数据（编号/说法/来源类型），文末清单标类型；写作时按类型选用"称/据…报道/数据显示"三种句式。
 - 提升层：工作流（调研取证）/ 可复用 Skill（来源台账模板）。触发词：一手资料、二手转述、当事方自述、编号回溯、单一信源、说法打架、查不到不写没有。
+
+## r1255A-2 · 证据状态用有序档位，不用置信度百分比；副本按"独立组"去重（来源：DenisSergeevitch/ex-ussr-kinship-research `README.md`，SHA 627b548c，2026-12-12 实拉）
+
+- **★主张只给可解释的离散状态，不给百分比**：`hypothesis`（假设）/ `single-source`（单一来源）/ `corroborated`（已互证）/ `strongly-corroborated`（强互证）/ `contradicted`（被反证）/ `unresolved`（未决）。→ 判据：**"置信度 73%"解释不了为什么是 73；档位能解释它是被几条独立证据顶上去的**。
+- **★副本、镜像、转录、转载归入同一个 `independence_group`**：扫描件、不同库的同一卷、OCR 转录、他人转载都算一份记录。引用必须落到组内具体条目，**该组才算被引用过一次**；同组三份≠三个独立来源。
+- **★"已互证"的门槛是两个不同独立组**：审计脚本先查引用完整性——每条 corroborated 以上必须引用 ≥2 个不同 independence_group 的实物/条目，只引同组一律降级。→ 判据：**互证不能靠"写上去"成立，只能靠引用成立**。
+- **★同名个体先隔离，等区分性证据再合并**：门牌、父母、教父母、精确日期、部队番号这类区分证据出现前，同名者各自持有独立 `person_id`；不得因姓名、年龄相近就合并。族谱/人物研究里最贵的错是把两个人过成一个。
+- **★结论前跑审计，报告分"已证/未决"两栏**：审计列出仍未互证、仍标"无法辨认"的条目，以及没有挂搜索记录的发现；报告只按已评估的证据写关系，未决项单列，不写成事实。
+- 与既有条目分工：`vi-fact-verification` 已有来源分级（一手/二手/当事方自述）、单一信源标注、"查不到不写没有"；本条管**多源如何判定相互独立、状态如何逐级升、同名实体如何不混**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（取证到结论的升级路径）/ 可复用 Skill（证据登记表与审计脚本口径）/ 模型（独立性的定义）。触发词：independence_group、corroborated、single-source、strongly-corroborated、contradicted、unresolved、person_id、namesake、evidence protocol。
