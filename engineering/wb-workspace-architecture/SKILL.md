@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -110,3 +110,11 @@ modules: EI,TI
 - **★阈值型静默失败比报错更危险**：附件 90 MB、消息 28 KB、表格 5 MB 这类上限被打穿时，平台可能报成功而目标端截断/拒收——原文称之为 silent failures where a workflow reports success despite the destination service truncating or rejecting the data。判据：把每个连接器的硬上限写进矩阵，并在迁移后做一次「超限样本」实测。
 - **提升层**：工作流（迁移前的动作级审计与实测）/ 可复用 Skill（五列矩阵：流程·触发器·动作·目标态·风险）。
 
+## r1252B-3 · 会话状态只能有一个持有者，客户端是投影不是副本（来源：docs.openclaw.ai `concepts/session-attachment.md` 14,018 字符，2026-12-12 r1252B 本轮实拉；逐串命中 `project that Gateway-owned state instead of keeping independent session copies` / `The Gateway owns session rows, transcript history, routing metadata, and active runs` / `Clients select a session key and read or update that same state through the Gateway protocol` / `A mobile node remains a peripheral connected to the Gateway; it does not become a second session owner` / `openclaw attach when you want a coding harness beside the session with a temporary, session-scoped MCP grant`）
+
+- **★多端接续的前提是"状态单一持有者 + 客户端只投影"**：会话行、transcript、路由元数据、正在跑的 run 都归 Gateway；Control UI、移动端、CLI、coding harness 只是投影同一份状态，**不各自保存副本**。→ 判据：**一旦某个客户端私自存副本，多端就必然分叉**——"我在手机上看到的是旧版本"不是同步 bug，是架构选错。
+- **★移动端永远是外围，不当第二持有者**：移动节点连回 Gateway，只做外围设备，不成为第二个 session owner。→ 判据：**"离线在手机上继续跑"这种设计，要么把执行留在 Gateway（回来取结果），要么明确承认它是独立会话**，别假装是同一个。
+- **★在旁挂 harness 时授"临时、会话级"的工具权限**：需要 coding harness 陪跑时用 attach，给的是**session-scoped 的临时 MCP 授权**，会话结束即失效。→ 判据：**旁挂工具的权限要绑在会话上，而不是绑在账号上**；否则一次 attach 变成永久扩权。
+- **★会话键由客户端选，状态由 Gateway 改写**：客户端只选 session key 并读写同一份状态，不能自己造本地的"第二份真相"。→ 判据：**跨端排查先核 session key 是否同一个**，键不同就是两个会话，不必再查同步。
+- 与既有条分工：既有条管上下文在不同端之间的截断与注入；本条管**状态所有权与投影关系**（谁是唯一持有者、旁挂权限的生命周期），重叠约 35%，独有增量 >60%。
+- 提升层：工作流（多端/多 harness 接续架构）/ 工具（attach 的会话级授权）。触发词：session attachment、投影不是副本、second owner、session key、session-scoped MCP grant、多端接续、旁挂 harness。
