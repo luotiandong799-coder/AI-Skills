@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.206.0
+version: 1.207.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -228,3 +228,10 @@ the CLI only adds atomicity and an audit trail.
 - **★提醒要有时限与升级路径**：未回复不等于可以无限等，超过约定时限要升级到备份审批人，并把这个升级动作也记进记录。
 - **★与 Cap37 的分工**：那条管审批挂在哪一级、驳回要带反馈、外发链接的风险；本条管审批怎么送到人、谁有资格签、送没送到，重叠约 35%，独有增量 >60%，可作为送达环节的检查单。
 - **提升层**：工作流（人工闸的送达与问责）/ 安全边界（接收人绑定）。触发词：approval delivery、in-chat approve、identity verification、delivery records、test message、shared contacts。
+## r1243C-3 · 身份、准入、所有权是三本账：谁是谁 / 谁能发消息 / 谁能管安装（来源：同上 `channels/pairing` 2,309 词 identity 段，2026-12-11 r1243C 本轮实拉；逐串命中 `an allowlist decides who may message the bot, not who they are` / `Ownership does not grant chat access` / `Approving from the CLI never links the sender to a person`）
+
+- **三本账不许互相顶替**：① **DM 允许名单**回答“谁能给 bot 发消息”；② **身份关联**回答“这个发送者是谁（我方对其身份的背书）”；③ **owner**回答“谁能管这套安装（`/update`、重启、改配置、批命令）”。原文两句话把边界钉死：`an allowlist decides who may message the bot, not who they are`、`Ownership does not grant chat access`。判据：**批了消息权限不等于认了人，认了人也不等于给了管理权**。
+- **批准 DM 只授 DM**：群组权限另走 `groupAllowFrom` / `groups` / 按群按话题覆盖；owner 引导是另一份配置（`commands.ownerAllowFrom`），不会因为批准 DM 而被设置或替换。
+- **身份关联是显式动作，且渠道有差**：Control UI 批准对话框里“关联到人”是并列可选项（选“这是我”或选已有的人），**CLI 批准永远不建立身份关联**；已关联到别人的发送者保持原关联，要先解绑；共享 Owner 档案不能作为关联目标。判据：**“批准”与“认领身份”分开记账**，写进审批台账时别合成一条。
+- **落地写法**：任何“准入”动作都拆四行记账——准入决定 / 通知 / 身份关联 / 权限提升；每行独立成功或失败，失败项单独补做，绝不因为“已批准”就默认其它三行也成立。
+- **提升层**：工作流（身份与权限分账）/ 可复用 Skill（准入台账四行模板）/ 安全边界（最小权限：owner 不隐含聊天权）。

@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.38.0
+version: 4.39.0
 module: SI
 modules: SI,EI
 ---
@@ -283,3 +283,9 @@ modules: SI,EI
 - **Dismiss 不是封禁**：驳回只移除待批请求，对方之后仍可再申请；要真封禁得走黑名单，别把“驳回”当“拉黑”用。
 - **落地写法：审批四件事分开记账**——① 准入决定（唯一权威）② 通知请求者 ③ 身份关联 ④ 权限提升（owner）。①失败则整体失败；②③④任一失败不推翻①，但必须单独补做并在台账留痕。
 - **提升层**：工具（审批队列参数与码规则）/ 工作流（侧效分离记账）/ 可复用 Skill（访问审批写入模板）。
+## r1243C-2 · 设备入网按“客户端可信度”分流：官方元数据匹配自动批，其它一律人工看 role+scopes（来源：docs.openclaw.ai `channels/pairing` 2,309 词 node 段，2026-12-11 r1243C 本轮实拉；逐串命中 `approved automatically when their setup-code metadata matches` / `Keep Full access (recommended), or select Limited access` / `The button is disabled when the current Control UI session does not have administrator access`）
+
+- **两种访问档先选后发码**：创建 setup code 时就要选 **Full access**（含管理面 Gateway 控制）或 **Limited access**（省略管理控制）；不要把“完整权限”当默认发给所有人——码本身承载了权限档，事后补降级等于返工。
+- **自动批准只对“可验证的官方客户端”开放**：官方 iOS/Android App 在 **setup-code 元数据匹配**时自动通过；非官方客户端或元数据不匹配的请求进入 **Pending approval**，必须先看它的 **role 与 scopes** 再批。判据：**信任来自可校验的客户端身份，不来自“它说自己是官方”**。
+- **发起者权限决定能不能发码**：当前 Control UI 会话没有管理员权限时，“Connect a device”按钮直接禁用，必须回到 Gateway 主机走 CLI 批准流程；不要让低权限会话“代发”高权限码。
+- **提升层**：工具（设备入网码与权限档）/ 安全边界（客户端身份校验与人工复核分流）。
