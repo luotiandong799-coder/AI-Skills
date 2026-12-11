@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.316.0
+version: 1.317.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -247,3 +247,12 @@ modules: SI
 - **★"复核通过"不等于"已修复"**：裁定只说明"这条发现成立且定级合理"，修复是另一条动作；报告要分开列"已确认 / 已修复"两态。
 - 落地动作：给出任何问题清单（代码缺陷、文档错误、数据异常）时，逐条补齐四段；复核栏写"假阳性/定级/原语"三项判定之一，并注明复核者独立于发现者。
 - 提升层：工作流（发现合同与复核分工）/ 可复用 Skill（发现模板四段）。触发词：攻击路径、影响、修复、独立裁定、假阳性、严重度偏移、primitives、每 10 条一条复核。
+
+## r1255C-3 · 依赖引入前先验真：把"安装命令"本身过闸（退出码 2 阻断）、锁文件批量审计出 SARIF、候选对比用固定生产安全画像（来源：GitHub `sahenjp/mekiki`·`README.md`（SHA `31965290024515b9c462c98d765678398936b78f`）与 `docs/USAGE.md`（SHA `91825844ac4a9827a6ca2f2bacebb90b46069d53`），2026-12-12 r1255C 经 GitHub MCP 实拉；逐串命中 `echo 'npm install lodahs' | mekiki hook` / `exit code 2 でブロック` / `verify` / `audit ... --sarif` / 表头 `Score|Stars|License|Latest|Downloads|Deps|CVEs|Scorecard|Risk flags` / `profile: production-safe` / `alternatives` / `update (SHA-256検証付き)` / `daemon.token (パーミッション 0600)` / `なければ無認証のREST API (60リクエスト/時)`）
+
+- **★拦截点必须在执行前：把"安装命令"当输入过闸**。从命令行提取包名与来源，先验存在性与元数据；不存在、近似名（typosquat）、与声明的仓库/维护者不符 → **以退出码 2 阻断**，而不是装完再审计。→ 判据：**事后扫描只能止损，不能防装**；闸门要挂在 PreToolUse/CI，覆盖 `npm install`、`cargo add`、`pip install` 这些真实入口。→ **提升层**：工具（命令解析 + 阻断退出码）/ 工作流（执行前拦截）。
+- **★锁文件批量审计，单个包按需 verify**：对 lockfile 里每个包全量验证，输出 SARIF 给 CI code scanning；临时核对单个包才用单点 verify。→ 判据：**依赖是树不是点，逐包审计才算覆盖**；只查新加的那个包，漏掉传递依赖。→ **提升层**：工具（audit/SARIF）/ 工作流（CI 门禁）。
+- **★候选对比用固定画像，把"看起来流行"换成可复算字段**：生产安全 profile 下按 Stars / License / Latest / Downloads / Deps / CVEs / Scorecard / Risk flags 打分并列出风险旗标。→ 判据：**选型结论必须能被别人用同一组字段重算**；只写"这个库很稳"等于没给依据。→ **提升层**：工具（compare）/ 可复用 Skill（选型字段表）。
+- **★停更/无人维护要有"替代检索"**：按语言找活跃替代，而不是继续给死库加补丁。→ 判据：**"还能跑"不等于"该继续用"**；last release 与维护活跃度是独立判据。→ **提升层**：工作流（依赖体检）。
+- **★工具自身的更新链也是供应链**：自更新下载后做 SHA-256 校验；常驻服务每次安装生成 token，文件权限 0600。→ 判据：**验别人之前先验自己**；更新包不校验，等于给依赖链留后门。→ **提升层**：工具（校验）/ 工作流（自更新纪律）。
+- **边界（必须与结论一起报）**：verify 依赖上游 registry 与 GitHub 元数据，无 token 时 REST 限流 60 次/小时，离线或限流会降级；所以"查不到"只能标**未核实**，不能当"安全"。与既有"依赖安装风险检查（全局安装/非官方源）""SARIF 豁免台账"重叠约 45%，本条独有增量 >50%（安装命令级闸门、八字段画像、替代检索、自更新校验）。

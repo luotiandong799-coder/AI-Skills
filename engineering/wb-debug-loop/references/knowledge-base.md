@@ -4996,3 +4996,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★“确认”与“疑似”分两栏**：疑似不进结论段，只进待办段，并写明“缺哪一段证据”。→ 判据：**混栏会把待查项读成已证事实**。
 - 与 r1217A-2（共享前提专项证伪）重叠约 40%；独有增量是**入口锁范围、失败回边、哈希账本、出口三段闸、provisional 禁残留、确认/疑似分栏**，>55%。
 - 提升层：工作流（闭环顺序）/ 可复用 Skill（账本与报告模板）/ 工具（哈希入账与校验）。触发词：scope locked、回边、append-only、SHA-256、observation/reproduction/impact、verify --report、provisional。
+
+## r1255C-2 · 性能优化只改"慢的那 5%"：按自时间排序、跨边界只一次、每 5 条调用留出防特判，加速必须高过 A/A 噪声带（来源：GitHub `EL4CTEO/fast-anything`·`README.md`（SHA `050988d645f886b129b3c8e7983697af79cd2740`，2026-12-12 r1255C 经 GitHub MCP 实拉；逐串命中 `Rewrite the 5% that's slow` / `total and self time` / `is under 2% of the run is marked "time is in callees/I/O"` / `ports the outermost loop it can, so the app crosses into Rust once instead of millions of times` / `Every 5th call is held out from the agent` / `up to 500 real calls, plus edge cases (NaN, ±infinity, -0.0, empty, non-ASCII, bigger inputs)` / `A/A noise control` / `a failed replay switches that port back to the original` / `Inconclusive exits successfully` / `--calibrate`）
+
+- **★先按"自时间"排序再决定改哪里**：profile 同时给总时间与自时间；一个函数自身代码（含移植会覆盖的 helper）占比 <2%，就标"时间在 callees/IO"，因为数据库、网络与库调用不会被改写加速。→ 判据：**先证明时间花在你能改的代码里，再动刀**；否则优化的是"看起来慢"的函数。→ **提升层**：工具（profile 排序）/ 模型（收益判断）。触发词：自时间、total vs self、callees/IO、2% 阈值、只改热点。
+- **★跨边界要一次，不要百万次**：把最外层循环整体移过去，让应用只跨一次语言/进程边界；逐次调用会被序列化与桥接开销吃掉收益。→ 判据：**先问"这次优化跨几次边界"**，再问快多少。→ **提升层**：工作流（外层循环整体迁移）/ 模型（开销结构）。
+- **★真实调用 + 边界用例 + 留出调用**：最多 500 条真实调用，另加 NaN、±infinity、-0.0、空值、非 ASCII、更大输入；**每第 5 条调用不展示给改写者**，防止只对见过的样本特判。→ 判据：**留出集是防作弊，不是可选项**；没有留出，等价证明会被"背答案"绕过。→ **提升层**：工具（录制与留出）/ 可复用 Skill（边界用例清单）。
+- **★只在"全部用例一致且不更慢"时启用**：任一用例不匹配就不启用；单次调用更慢就保持关闭；保留一个环境变量随时切回原件。→ 判据：**性能优化的第一优先级仍是正确**，"快但偶尔错"不算优化。→ **提升层**：工作流（启用闸门）/ 工具（开关）。
+- **★加速必须高过 A/A 噪声带与预算**：同版本跑两遍测噪声（A/A 对照）；录制源过期、重放失败、稳定输出不一致、慢于噪声带且超百分比预算 → 判失败并自动回退；落在噪声带内或原件输出本身不稳 → 判 **inconclusive**（不算失败，也不算通过）。→ 判据：**不设 A/A，就会把机器抖动记成优化**；报告要区分"通过/失败/测不出"三态。→ **提升层**：工具（bench/check）/ 工作流（CI 三态门禁）。
+- **★先校准测量工具自身开销**：profiler 有开销时用 `--calibrate` 量化；设备端（如 Android simpleperf）的计时不与主机计时混比。→ 判据：**测得的提升必须先减去测量本身的成本**。→ **提升层**：工具（校准）/ 模型（测量误差）。

@@ -83,3 +83,12 @@
 - **★自检失败就不呈现**：成片必须先过自检（参数校验、抽帧查黑帧与坏叠层、音频电平查静音与削波、字幕存在性），失败则不出现在用户面前。→ 判据：**"生成了文件"不等于"可以交付"**；把未过检的片子交出去，等于让用户替你发现黑帧。
 - 与既有"生成→自动评分→未达标迭代"的分工：那条管**单张图/单条片的质量回路**；本条管**整片交付承诺与前置门**，重叠约 30%，独有增量 >65%。
 - 提升层：工作流（前置门与承诺量化）/ 可复用 Skill（六维幻灯片风险表）。触发词：delivery promise、slideshow risk、animated PowerPoint、pre-compose gate、render_runtime 锁定、自检失败不呈现。
+
+## r1255C-1 · 界面/页面设计先"锚定真实参考"再动手：每个取值都要能指出来源，先克隆到度量对齐再做属于自己的那一下（来源：GitHub `ethanplusai/designtaste`·`README.md`（SHA `89385c66eecc1e2bfdf81b709cd147af37a2008f`，2026-12-12 r1255C 经 GitHub MCP 实拉；逐串命中 `Your agent designs from real inspiration, not from its own defaults` / `Every design decision comes from a real reference` / `If the agent can't point to the site a value came from, it doesn't use it` / `It picks one site as the anchor for the whole system, names any pieces it borrows from others, and shows you the moodboard before it builds` / `reads its actual fonts, type scale, colors, spacing, buttons and section layout. These are exact values, not impressions` / `rebuilds the anchor with your content, then measures its build against the original and fixes the gaps until the two match` / `one moment that only your site has` / `A BRAND.md ... record every rule and where it came from` / `borrows design systems, not content`）
+
+- **★形容词只会把设计拉回"均值"：说"现代/简洁/高级"等于让模型回到它见过的平均站点**。改法：先检索同类真实站点，选**一个**作为整套系统的锚，凡是借来的碎片逐一点名，动工前先给 moodboard。→ 判据：**说不出参考站，就不许决定配色、字体与圆角**；参考不是灵感板贴图，而是取值的出处。→ **提升层**：工作流（参考锚定）/ 可复用 Skill（锚点选择清单）。
+- **★每个取值都要能指出来源**：亮/暗、字体、字号阶梯、颜色、间距、圆角、按钮、图像、分栏，逐项说明取自哪个站；指不出来就不用。→ 判据：**把"我觉得好看"换成"这里是它的出处"**；一份设计说明里，凡是无法回溯的取值都应删掉重选。→ **提升层**：模型（设计判断）/ 可复用 Skill（取值-出处对照表）。触发词：每个决策有出处、指不出来就不用、设计来源、参考锚点。
+- **★从锚点抓"真实值"，不是凭截图印象**：用浏览器打开锚点，读它实际的字体、字号阶梯、颜色、间距、按钮与分栏结构，拿到的是精确值。→ 判据：**没有 computed values 就没有克隆依据**；"看着像 16px"不算数，量出来才算。→ **提升层**：工具（样式抽取脚本）/ 工作流（先量后画）。
+- **★先克隆到"度量对齐"，再改成本产品的东西**：用自己的内容重建锚点，再拿成稿与原站逐项度量、修差距直到匹配；之后才做"只有你这个站才有的一个时刻"（产品故事、自有影像、独有交互）。→ 判据：**先接近再偏离**；跳过克隆直接"创新"，通常只是绕回模型均值。→ **提升层**：工作流（克隆-度量-偏离三步）/ 可复用 Skill（度量清单）。触发词：clone then make it yours、度量对齐、差距修补、只有一个的时刻。
+- **★把规则与出处写进 BRAND.md，并随产物发布（/brand）**：每条规则记录"是什么 + 来自哪里"，后续改动照同一份规范；**借设计系统不借内容**——不抄 logo、文案、照片、未授权字体。→ 判据：**没有书面规范，第二次改版就要重新猜一遍**；规范里没有出处的条目，视为待核实。→ **提升层**：可复用 Skill（品牌规范模板）/ 工作流（跨版本一致性）。
+- **与既有视觉条的分工**：`r1069B` 管"图型选择、单文件 HTML+SVG、品牌 token 一次接入"；本条管**网页/界面从真实参考取值、克隆度量与 BRAND.md 溯源**，重叠约 40%，独有增量 >55%。
