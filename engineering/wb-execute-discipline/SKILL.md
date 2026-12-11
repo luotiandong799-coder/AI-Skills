@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.510.0
+version: 1.511.0
 agent_created: true
 module: EI
 modules: EI
@@ -582,3 +582,12 @@ modules: EI
 - **★墙外第二类：Claude Code 自己起的其他进程全在墙外**：命令钩子、本地 MCP server、插件 monitors、LSP server，以及 **mod**——mod 在 Claude Code 内部跑自己的代码，文件访问、网络请求和用 `$.process` 起的程序都**不受沙箱约束**。**（原文）Mods: a mod runs its own code inside Claude Code, so its file access, network requests, and programs started with $.process aren't sandboxed**。→ 判据：**「沙箱开着，插件也一起被关住了」**：没有，插件与 MCP 是平行进程；**审计沙箱覆盖率要按「谁起的进程」分类**，不是按「是不是 Claude 干的」。
 - **★墙外第三类：三类命令会绕过沙箱**：用户在 `!` shell 模式里自己敲的命令（多数会话里不走沙箱）；命中 `excludedCommands` 的命令；以及 Claude 在沙箱里失败后申请的**非沙箱重试**。**（原文）Unsandboxed retries: Claude can ask to run a command unsandboxed, usually after it fails in the sandbox**。→ 判据：**「失败会自动降级到外面重跑」**：它是**申请**，不是静默降级；**「沙箱里失败=命令有问题」**：也可能是边界挡的，重试前要看清失败原因。
 - **★要一个边界罩住全部，得把 Claude Code 进程本身关进容器/虚拟机/沙箱运行时**：把工具、进程、命令都圈进同一层，靠的是外层环境，不是内部的 shell 沙箱；macOS 用系统 Seatbelt，Linux/WSL2 依赖 `bubblewrap` 与 `socat`。**（原文）To put the tools, processes, and commands in this section behind one boundary, run the Claude Code process itself in a container, virtual machine, or the sandbox runtime**。→ 判据：**「沙箱=纵深防御全部」**：它只是一层，且只覆盖 shell；要全罩就换外层隔离，并接受它同时限制住 MCP 与插件。
+
+## r1240A-3 · worktree 是“编辑隔离”，不是“写入隔离”：判定只看路径/工作目录/命令文本（来源：Claude Code《Run parallel sessions with worktrees》 https://code.claude.com/docs/en/worktrees ，2026-12-11 r1240A 实拉 7,226 词；逐串命中 `None of them tracks which files a shell command writes` / `a command that writes into the main checkout without running git there` / `saves the rule to the main checkout's .claude/settings.local.json` / `overwrites the worktree-<name> branch without checking for unmerged commits`）
+
+- **★四类隔离检查**：目标在主检出的 `Edit`/`Write`/`NotebookEdit` 一律拒；Bash/PowerShell/Monitor 的 cwd 解析到主检出或无法证明在外一律拒；git 重定向（`git -C`、`--git-dir`、`GIT_DIR`/`GIT_WORK_TREE`、先 `cd` 进主检出）拒；命令文本无法证明“里面的 git 只在 worktree 内”（运行时拼命令名、语法解析失败、`${!name}`/`${ cmd; }` 这类展开）也拒，且**这条不能关**。
+- **★但它不追踪“这个 shell 命令写了哪些文件”**：`cp`、`>` 重定向写到主检出不会被上述检查拦住，仍只受 permissions / sandbox 约束。⇒ 判据：**要防“越界写”靠 sandbox 与权限规则，不能靠 worktree 名号**；worktree 解决的是并行编辑冲突（同一文件两份副本），不是写入边界。
+- **★授权会“漏”回主检出并跨 worktree 生效**：在 worktree 里对某条 Bash 选“Yes, and don't ask again”，规则写进主检出的 `.claude/settings.local.json`，在主检出和该仓所有 worktree 都生效，worktree 删了也还在（Windows 等不用仓库根的场合例外，规则留在该 worktree）。
+- **★复用同名 worktree 会覆盖分支且不查未合并提交**：`git worktree remove` 后再用同名 `--worktree`，会直接覆盖 `worktree-<name>` 分支；丢提交只能用 `git fsck --no-reflogs` 捞。⇒ 判据：**复用名前先确认该分支已合并/已推送**。
+- 其他硬事实：`-p` 跑完没有退出提示，**不自动清理 worktree**，创建时的 lock 留到之后的 sweep；`WorktreeCreate` 钩子造的非 git 目录必须在任何仓库之外，否则会被 `git resolves its working tree to` 拒；hook 里 `${CLAUDE_PROJECT_DIR}` 仍指会话启动的项目根，`cwd` 才跟 worktree。
+- 提升层：工具（隔离边界）/ 工作流（并行编辑）。触发词：worktree 隔离检查、cp 越界写、授权漏回主检出、同名 worktree 覆盖分支、-p 不清理、CLAUDE_PROJECT_DIR 不跟随。

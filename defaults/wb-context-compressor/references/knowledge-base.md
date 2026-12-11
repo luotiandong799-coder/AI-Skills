@@ -12683,3 +12683,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **提升层**：工作流（人机并行节奏与插话时机）/ 工具（快捷键与发送语义）。
 - **判非**：r1202B-1 讲 OpenClaw 队列的 cap 与超限合并策略（服务端队列容量）；本条讲 Claude Code 客户端的投递时序、中断与后台化分支，重叠 <40%。
 - **触发词**：排队消息、Ctrl+Enter、chat:sendNow、Esc 不丢队列、后台化、/effort 生效时机。
+
+## r1240A-2 · 恢复会话只恢复“会话内状态”，启动参数与会话锁必须另管（来源：Claude Code《Manage sessions》 https://code.claude.com/docs/en/sessions 、《Worktrees》 https://code.claude.com/docs/en/worktrees ，2026-12-11 r1240A 实拉 5,022 / 7,226 词；逐串命中 `Flags to pass again when you resume` / `both write to one transcript` / `Carried over` / `grants still apply`）
+
+- **★resume 恢复的是会话状态，不是启动配置**：会恢复对话（含最后一次 compact 的摘要+未摘要段+其后的消息）、模型、权限模式（仅终端 `--continue`/精确 id 或唯一 name 时；plan 会恢复，bypassPermissions 不会，auto 需账号仍满足条件）、活跃 goal、会话级定时任务；**不恢复** `--mcp-config`、`--plugin-dir`、`--add-dir`、`--settings`、`--fallback-model`、`--tools/--allowedTools/--disallowedTools`——这些必须在恢复命令里重传。
+- **★后台工作在 resume 后只剩一条“没跑完”的记录**：后台子代理、后台 Bash、workflow 在上一进程结束时不会续跑；恢复后可读记录，但要继续得重新派。会话级 cron 会恢复（过期的除外），错过的触发不补跑。
+- **★`/branch` 与 `--fork-session` 继承面不同**：`/branch` 复制 transcript 并在同进程切换，所以“Allow for this session”的授权**继续有效**；在跑的后台子代理/后台 Bash **继续跑，输出落到新分支**；Remote Control 连接**跟着走**。`--fork-session` 起新进程，会话级授权**不带**，要重新批准。
+- **★同一 session ID 并发 resume 会写坏同一份 transcript**：两个终端或两个 `claude -p` 同时恢复同一会话，后恢复时可能缺消息；要并行试两条路必须各自加 `--fork-session`。
+- 存储与保留：默认 `~/.claude/projects/<project>/<session-id>.jsonl`，`<project>` 是工作目录路径把非字母数字替换成 `-`（超 200 字符截断+哈希）；30 天保留（`cleanupPeriodDays`）；单次不落盘用 `--no-session-persistence`，全模式关闭用 `CLAUDE_CODE_SKIP_PROMPT_HISTORY`。脚本要解析就别直读 JSONL（格式随版本变），用 `/export` 或 `--output-format json`。
+- 提升层：工作流（长任务接续）/ 可复用 Skill（恢复检查单）。触发词：resume 恢复什么、重传启动参数、/branch vs --fork-session、会话授权、并发 resume 缺消息、transcript 30 天。

@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.198.0
+version: 1.199.0
 module: CI
 modules: CI
 ---
@@ -248,3 +248,14 @@ modules: CI
 - **原文事实**（Claude Code《Scale to many tools with tool search》`https://code.claude.com/docs/en/agent-sdk/tool-search.md` 1,528 词，2026-12-11 r1238A 实拉；逐串命中 `50 tools can use 10-20K tokens` / `Tool selection accuracy degrades with more than 30-50 tools loaded at once` / `Up to five of the most relevant tools are loaded into context by default` / `After that compaction, the agent searches for those tools again when it next needs them` / `Tool search adds one extra round-trip each time Claude searches for tools` / `With fewer than ~10 tools whose definitions fit comfortably in the context window, loading everything upfront is typically faster` / `until the definitions it can defer reach 10% of the model's context window` / `auto:5 activates when those definitions reach 5% of the context window` / `The SDK loads core built-in tools such as Bash, Read, and Edit upfront and doesn't count them toward the threshold` / `Maximum tools: 10,000 tools in your catalog` / `Names like search_slack_messages surface for a wider range of requests than query_slack`）
 - **判据**：① 工具定义是**独立于对话的压力源**：50 个工具就吃 10–20K token，且超过 30–50 个后“选哪个工具”本身开始失准——所以工具多不是能力多，是两项成本同时上升。② **开启阈值按占比算而非按个数**：`auto` 在可延迟定义达到上下文 10% 时自动打开，`auto:N` 可调（5% 更早）。核心工具（Bash/Read/Edit）不计入阈值，别把它们算进预算。③ **每次只装 5 个**是最相关的上限，装进来的会一直可用，直到**消息压缩**把“发现它们的那段对话”压掉——压缩后工具缓存也失效，需要重新搜，这会额外多一次往返。④ 少于 ~10 个工具时预装更快：小工具面别硬上检索。⑤ **可检索性靠命名与描述**：`search_slack_messages` 比 `query_slack` 命中面更宽，描述里写“按关键词、频道、日期范围搜索”比“查询 Slack”更容易被搜到；工具目录上限 10,000，`alwaysLoad` 只留给高频小 server。
 
+
+## r1240A-1 · 前缀缓存只认“前缀”：失效面与保缓存面必须分开记（来源：Claude Code《How Claude Code uses prompt caching》 https://code.claude.com/docs/en/prompt-caching ，2026-12-11 r1240A 实拉 6,743 词；逐串命中 `no per-file or per-segment caching` / `Denying an entire tool` / `Rewinding truncates back to a prefix that is already cached` / `ephemeral_1h_input_tokens`）
+
+- **★缓存是“整段前缀精确匹配”，没有按文件或按段缓存**：每回合重发系统提示（核心指令+工具定义）、项目上下文（CLAUDE.md/auto memory/无 paths 的 rules）、全部历史；改动落在前缀任何位置，其后的全部重算。⇒ 判据：**别问“这个文件改了要不要重算”，要问“这次改动在第几层”**——只动会话层（追加消息/工具结果）不失效；动系统提示层（工具定义集合变了）整段归零。
+- **★失效清单（按代价排序）**：换模型（每模型独立缓存，`opusplan` 进出计划模式=换模型）、改 effort、开/关 fast（两种速度各自缓存，首开把整段按 cache write 计费）、MCP server 连/断（tool search 延迟加载时不失效）、插件增删（skills/commands/agents/hooks 只追加不失效，带 MCP 的按 MCP 规则）、**整工具 deny**（裸名/`Bash(*)`/`mcp__*` 这类工具名位 glob；`Bash(rm *)` 这种带参数的 deny 不失效）、compact、图片/PDF 累积（按批淘汰最老，每批一次慢回合）、升级。
+- **★保缓存清单**：改仓库文件、会话中改 CLAUDE.md（启动时读入内存）、切权限模式（除 opusplan）、换输出风格、调用 skill/command、`/recap`、`/rewind`、派子代理（父前缀不受影响）。
+- **★TTL 是“按桶”而不是“按会话”**：主对话——订阅计划内 1h，计划外用额度/API key/云厂商 5m；子代理/工作流/teammate/压缩/会话标题——5m。控制项 `promptCacheTtl` / `subagentPromptCacheTtl`（或对应 env），取值只认 `5m`/`1h`；优先级 `FORCE_PROMPT_CACHING_5M` > 桶 env > 桶 setting > 子代理 `experimental.cacheTtl` > `ENABLE_PROMPT_CACHING_1H` > 默认。
+- **★compact 与 rewind 的成本模型相反**：`/compact` 另发一条摘要请求（复用同一系统提示+历史+摘要指令），热缓存时只花“生成摘要”的钱，冷缓存（久未用后 resume 旧会话）最贵；`/rewind` 截回“已经在缓存里的前缀”，不新建前缀，通常比 compact 便宜。⇒ 判据：**要丢弃整条路径用 rewind，要保留结论压缩上下文用 compact，且放在任务自然断点**。
+- **★验收看两个计数，不看感觉**：`claude -p "hello" --output-format json` 读 `usage.cache_creation.ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens`；`/usage` 的 `Prompt cache (main)` 行给命中率/未命中数/当前是否 warm，并点名最近一次 miss 的可能原因（如 `tool definitions changed`）；read:create 比持续偏低就是前缀在抖。
+- 缓存范围：同机同目录才共享；并行同目录会话可互读；顺序会话还需启动时 git 快照一致；fork 继承父前缀，subagent 不继承（首请求不读父缓存）。
+- 提升层：工具（成本预算）/ 工作流（会话编排）。触发词：前缀缓存、cache_creation、ephemeral_1h、rewind vs compact、整工具 deny、TTL 桶、tool definitions changed。
