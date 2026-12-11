@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.488.0
+version: 1.489.0
 module: KI
 modules: KI
 ---
@@ -308,3 +308,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★同名不是覆盖，而是并列加限定名**：根目录 `deploy` 与 `apps/web/.claude/skills/deploy` 同时可用；`/deploy` 走根技能，`/apps/web:deploy` 明确走嵌套技能。嵌套技能的 description 应写清“适用于哪个目录”。
 - **★同名优先级是固定的三级序**：企业 > 个人 > 项目；外部目录技能与既有同名时加目录前缀（`/cli:verify`）。排障时先按来源定序，再看 frontmatter。
 - 分工：与既有“渐进披露/按需加载”条目互补，本点补的是**加载边界（向上/向下）、惰性触发条件、沙箱例外与同名解析规则**；提升层：工具（技能装载）/ 工作流（排障顺序）/ 可复用 Skill（加载判定表）。触发词：父链加载、子目录惰性、/add-dir、sandbox 不加载、限定名、企业>个人>项目。
+
+## r1252A-2 · 对话即构建：重复操作在对话中当场抽成可复用 skill，连同上下文一起留，做完再挂进流程（来源：Dify 博客《Introducing New Agent》（2026-08-27）https://dify.ai/blog ，2026-12-12 r1252A 本轮实拉 200；逐串命中 `Build agents by chatting` / `Dify automatically generated reusable skills and preserves the context during the conversation` / `When it's ready, add it into the workflow for a bigger process`）
+
+- **★skill 是对话的副产品，不是事后凭记忆补写的文档**：官方卖点是"边聊边构建"——在把任务跑通的那段对话里，直接生成可复用的 skill，而不是等收工后再回忆步骤。→ 判据：**记忆损耗发生在收工之后**；当场抽出的步骤带真实参数与真实失败，事后补写只剩"应该怎么做"的骨架。
+- **★抽 skill 时必须连上下文一起保留，不能只留结论**：原文明确 `preserves the context during the conversation`。→ 判据：只留结论的 skill 无法判断适用边界；保留"当时为什么这么选、哪条路试过不行"，下次才知道什么情况下**不该**用。
+- **★完成标志是"能挂进更大的流程"，不是"我写了一个 md"**：原文 `add it into the workflow for a bigger process`——skill 的验收是能被下一步调用、成为流程的一段。→ 判据：**不能被调用的 skill 只是笔记**；写的时候就按"输入是什么、输出交给谁"定接口。
+- **★与"先手动跑 3-5 次再固化"的分工**：那条管**固化阈值**（够不够稳定到值得写成 skill）；本条管**捕获时机**（在对话内边做边抽，避免二次回忆），重叠约 35%，独有增量是"捕获点前移到过程内＋上下文随 skill 一起存"。
+- 落地动作：长任务里出现第二次同类处理时，当场起草 skill 草稿（步骤＋参数＋失败路径＋适用边界），把这段对话的关键上下文一并附上；收工时确认它能被下一段流程直接调用。
+- 提升层：工作流（捕获时机从"事后"前移到"过程内"）/ 可复用 Skill（草稿含上下文与接口的写法）。触发词：对话即构建、边聊边抽 skill、build agents by chatting、保留上下文、skill 当流程一段、捕获时机。

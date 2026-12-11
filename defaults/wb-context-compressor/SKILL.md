@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、工具结果缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、既读又改
-version: 4.70.0
+version: 4.71.0
 module: CI
 modules: CI
 ---
@@ -470,3 +470,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★写与选要分开记口径**：写决定"以后还能不能召回"，选决定"这一次给不给它看"。判据：**把临时材料写进长期记忆，等于把一次性上下文永久化**；反过来，把长期事实只靠"这次检索"给，下一次就丢。
 - 落地动作：上下文出问题时先做四问——该写没写、该选没选、该压没压、该隔没隔；子代理交接固定只传"最近 N 条 + 工具白名单交集"。
 - 提升层：工作流（上下文四操作诊断）/ 可复用 Skill（交接继承面契约）。触发词：write select compress isolate、上下文四操作、memory user_id、knowledge 检索、context summarize、handoff 只继承最近几条、工具交集、不是整段 transcript。
+
+## r1252A-3 · 召回子代理的上下文预算：当前消息优先、头尾保留＋中段省略标记、只裁召回不看主模型（来源：docs.openclaw.ai/concepts/active-memory/tuning.md 5,155 字符，2026-12-12 r1252A 一手 `.md` 实拉；逐串命中 `All modes share a 4,000-character budget (UTF-16 code units) for the assembled conversation context` / `The current message takes priority: when it fits, it is kept intact, and the remaining space holds the newest eligible history` / `Older history is omitted first, with an explicit marker when only part of the history fits` / `its beginning and end are kept with a middle-omission marker` / `This only limits the recall sub-agent; the answering model still receives the original request`）
+
+- **★裁剪顺序是固定的三步，不是"截到够为止"**：① 当前消息整段优先（放得下就一字不裁）；② 剩余额度给**最新**的合格历史；③ 更早的先丢，并在只装进一部分时留显式标记。→ 判据：**预算分配顺序决定召回质量**——先裁当前消息会让子代理答错问题，后裁历史会让它看不到刚发生的事。
+- **★单条超预算时保头＋保尾、中段插省略标记**：原文对被裁对象是"保留开头与结尾，中间用 middle-omission marker"。→ 判据：**只截尾部会丢掉最新结论，只截头部会丢掉问题本身**；中间省略标记让子代理知道"这里断过"，不会把断点当成完整语义。
+- **★硬预算是字符（UTF-16 码元）而不是 token，且所有模式共用**：`message` / `recent` / `full` 三种查询模式共享同一个 4,000 字符预算，模式只决定"装什么"，不决定"装多少"。→ 判据：**预算按最坏编码单位算**，按 token 估会在中文/表情上超；模式与预算分离，才不会出现"full 模式必然爆"。
+- **★裁剪只作用于召回子代理，主回答模型仍收原文**：原文 `This only limits the recall sub-agent; the answering model still receives the original request`。→ 判据：**为省钱裁召回，不能顺手改主链输入**——主链被裁会直接改变答案；召回子代理被裁只影响"召回准不准"，可由 `NONE` 兜底。
+- **与已有"头尾保留"条目的分工**：既有条目管通用截断策略；本条补**4,000 码元硬预算、当前消息优先的分配序、单条超限的中段标记、以及"只裁召回子代理"的作用边界**，重叠约 40%，独有增量 >60%。
+- 提升层：工具（预算与裁剪算法）/ 工作流（召回子代理任务包）。触发词：4,000 字符预算、UTF-16 code units、当前消息优先、中段省略标记、只裁召回子代理、queryMode 三种模式、预算与模式分离。

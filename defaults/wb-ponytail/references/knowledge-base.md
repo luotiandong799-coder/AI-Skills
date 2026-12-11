@@ -541,3 +541,12 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **★自主循环要区分"谁在驱动"**：`autonomy=True` + `run_autonomous(..., max_iterations=5)` 才是自驱循环；普通 `start()` 是一次委托。判据：**自驱模式的每一次迭代都要能被外部审计**（记 fingerprint、记退出原因），否则长跑结束只剩一个结果，无法解释为什么停。
 - 落地动作：任何自建循环/定时任务/重试器，收尾都返回 `completion_reason` 七值之一；日志头行固定打印 max_iter / 预算 / 已用轮次；死循环用"调用指纹重复或 A→B→A 振荡"判定，触发时保留最后一段调用序列。
 - 提升层：工作流（循环契约）/ 工具（退出枚举与刹车参数）。触发词：completion_reason、七种退出原因、max_iter、max_budget、on_budget_exceeded、doom loop、A→B→A 振荡、poller 不误杀。
+
+## r1252A-1 · 刻意走捷径要留"可收割的凭证"：`shortcut:` 注释 + 债务账本 + 可换关键词（来源：GitHub `DietrichGebert/ponytail`·README 15,448 字符，2026-12-12 r1252A 经 GitHub API 实拉；逐串命中 `They mark a deliberate shortcut and when to revisit it` / `and /ponytail-debt collects them into a ledger` / `Harvest the shortcut: comments you've deferred into a ledger, so "later" doesn't become "never".` / `Say so in your project's CLAUDE.md or AGENTS.md, then run /ponytail-debt <your word>`）
+
+- **★捷径要显式写成"有意为之＋何时回来"，否则会被当成疏漏**：官方用 `shortcut:` 注释同时标注"这是刻意做浅"和"什么条件下该回来处理"。→ 判据：没标记的捷径，后来的人只有两种误读——当成没做完替你"顺手补全"，或当成技术债永远没人碰；标记把"省"从默认缺陷变成有到期日的决定。与 §收尾自报 skipped/risk 的分工：那条交代"这次没做什么"，本条登记"这次故意做浅、以后要补"。
+- **★注释必须能被机器收割，账本按年龄排序**：固定前缀 `shortcut:` 后接理由与重访条件，用一条收割命令（`/ponytail-debt`）把这些散落注释汇总成账本，目的写死为"so 'later' doesn't become 'never'"。→ 判据：只写在代码里不汇总，等于没登记；账本要能按"最老/最常出现"排序，先还利息最高的那笔。
+- **★前缀是约定不是品牌，项目可在自己的指令文件里换词**：换词方式是在 `CLAUDE.md` / `AGENTS.md` 里声明，然后按新词重跑收割命令。→ 判据：**格式由项目定、语义固定为"刻意＋重访条件"**；换词不该改变收割行为。
+- **★账本条目要有到期条件，不能只有"以后处理"**：重访条件写具体触发（改到这个模块、流量翻倍、下一次重构），没有触发条件的条目等同于放弃。→ 判据：**写不出"什么情况下必须回来"的捷径，应当当场删掉而不是记账**。
+- 落地动作：任何"先这样、以后再说"的实现，当场留 `shortcut:` 注释（理由＋重访触发）；每次交付前扫一遍新增注释并入账；账本按年龄与重复次数排序，老账优先。
+- 提升层：工作流（捷径登记与收割）/ 可复用 Skill（债务账本模板与重访条件写法）。触发词：shortcut 注释、债务账本、debt ledger、later 变 never、重访条件、故意做浅要标记、可换关键词。
