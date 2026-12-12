@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.561.0
+version: 2.562.0
 agent_created: true
 module: VI
 modules: VI
@@ -351,3 +351,9 @@ modules: VI
 - **★证据读取每次重授权重验源**：`knowledge_evidence_read({id,path,sha256})` 每次调用**重新授权并重新校验来源**，按 `nextCursor` 用同一 id/path/hash 续读；二进制走 attachment；聚合来源必须经其 claim ID 读。
 - **提升层**：工具（分页/截断契约）／工作流（完整性判定）／可复用 Skill（"截断即降级"的写法）。触发词：maxChars、identity never cut、restart if the record changes、incomplete body、omitted
 
+## r1268C-3 复现三锁：同参、换域换目录、禁网防泄题（同源 README · 2026-12-12 实拉 · 3 独点）
+
+- **★同参才可归因**：「Judging and reporting must use the same benchmark, executor, subset, `--k`, `--mode`, and seed as the refinement run」。六项里任一变了，"提升"就无法归因到改动本身。
+- **★换模型或换任务选择必须换结果目录**：「Use a new `HARNESS2_RUNS_DIR` when changing models or task selection」——否则旧结果被 resume 混进新结论；resume 只对同配置有效。
+- **★禁网防泄题**：「Executor network access is unrestricted, and Codex runs with its sandbox disabled. Public benchmark rubrics may be accessible online. Before evaluation, configure network restrictions to prevent access to benchmark answers and grading criteria」。凡用公开题库/公开评分标准做自评，先断网或屏蔽评分页，否则测的是"能不能查到答案"。
+- **提升层：工具 / 工作流**。判据：报告列出这六项参数｜结果目录与配置一一对应｜自评在断网条件下完成。

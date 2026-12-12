@@ -7351,3 +7351,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 ## r1267C-1 · 截断不变量
 - maxChars 只缩短正文，身份与元数据永不裁（ID/revision/hash/类型/别名/生命周期）；跨块比较 hash，记录变了重头读；绝不用不完整正文替换整页；放不下的证据预览列在 omitted；证据读取每次重授权重验源、按 nextCursor 同 id/path/hash 续读。（来源 OpenClaw《Knowledge tools》）
+
+## r1268C-3 · 复现三锁
+- **（r1268C-3）同参 / 换域换目录 / 禁网**：评测与精修必须同 benchmark、executor、subset、k、mode、seed；换模型或任务选择换 runs 目录，否则 resume 混入旧结果；公开 rubric 会被联网执行器取到，评测前必须限网。（来源 google-research/harness2 README）

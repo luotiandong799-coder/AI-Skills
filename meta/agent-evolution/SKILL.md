@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.19.0
+version: 2.20.0
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心探索（稀疏奖励蒙特祖玛ε-greedy撞首奖励10^-18·ICM前向预测误差作内在奖励+逆向模型滤不可控噪声·RND 固定随机目标vs可训练预测 r_int=||z_pred−z_target||²·不需动作/逆向模型解noisy-TV·知识型vs能力型·NGU/Agent57 长短探索57 Atari超人类；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）
 license: MIT
 metadata:
@@ -470,3 +470,16 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **★杠杆是计算换样本，不是规划越多越好**：逐字「规划步数 n 从 0 增至 50，收敛 episode 骤降一个数量级，因为每次真实交互触发 51 次 Bellman 而非 1 次」；datascience 图解「17 步解决网格」「远离目标的状态也得到更新，Q-learning 价值从目标缓慢传播映射不完整」；代价逐字「规划在计算成本和现实世界探索之间引入权衡」。→ 判据：**价值在「一次真实样本撬动多次虚拟更新」**，但计算/探索权衡不可忽略。
 - **★Dyna-Q+ 用 κ√τ 对抗模型过期，τ 是距今时间不是累计次数**：datascience 逐字「τ 时间步未尝试的转换，规划时当作奖励 `r+κ√τ`（κ 实验中 0.001）」；CSDN 地瓜更新式 `Q(s,a)←Q+α[r+κ√τ(s,a)+γ·maxQ(s′,a′)−Q]`、「τ=自上次真实执行 (s,a) 以来经过的时间步数，不是累计次数」；为让 bonus 经规划传播，原论文以非空初始模型启动、允许规划访问未试动作（假设 reward=0/状态不变）。→ 判据：**bonus 是对抗非平稳/模型失真的探索，不是通用探索奖励**；基础 Dyna-Q 只对真实试过的 (s,a) 建模，100 步后出现的传送门只有 Dyna-Q+ 能找到。错误模型风险逐字「表格确定性环境几乎不可见，神经网络+长时程 rollout 误差指数累积」——这是 Dreamer/MBPO 的核心问题。与 PER（样本选择分布）/RND（奖励分布）/NoisyNet（权重噪声）分工：Dyna 改**数据来源层**。
 - 来源：chenk.top Model-Based 世界模型 + ben-air RL-03 Dyna-Q + datascience.org.cn TD 图解 + CSDN 地瓜 Dyna 家族 + 魔乐社区 Q-planning，均 2026-12-11；17 步/n=50/κ=0.001/第 100 回合传送门为教程设定例证，绑原设定不写成通用事实；Sutton 1990/1991 年份分歧如实登记。
+
+## r1268C-1 两级递归自改进：任务内「提改–试跑–合成」，跨任务沉淀有证据的教训（GitHub google-research/harness2 README · 2026-12-12 实拉 · SHA a5e9120 · 2 独点）
+
+- **★无标准答案也能改**：Task-level recursion 走对比式 Propose–Probe–Compose——「propose edits, probe their effects on the same task, and compose a refined harness from behavioral contrasts between executions, **without ground-truth feedback**」。改进信号取自**同一任务上两次执行的差异**（哪里走了弯路、哪里多绕一步），不是分数或评测集；因此手上没有 rubric 也能迭代。
+- **★教训要「有证据支撑」才进常驻层**：Harnessing-level recursion「updates a persistent *improvement harness* with **adopted harnesses and evidence-supported lessons** from each task to guide future refinement」。结论与「哪次执行、差在哪」绑定存放；无证据的猜测留在任务日志里，不进改进层。
+- **提升层：工作流 / 可复用 Skill**。判据：每条教训都能指回一次具体执行对比｜改进层与任务日志分离存放｜下一任务开工前先读改进层。
+
+## r1268C-2 八个可编辑组件 + 两种递归预算：先定「要广还是要深」（同源 README · 2026-12-12 实拉 · 2 独点）
+
+- **★八格定位**：harness =「system prompt, guardrails, memory, tool guidance, subagents, skills, scripts, and plugins」，分工是「construct context / define the tool interface / orchestrate delegated work / control middleware」。效果不动时按八格逐格问「哪一格缺内容」，而不是反复重写系统提示。
+- **★并行探宽、串行挖深**：`--k K --mode parallel` 先跑 K 个通用 + K 个领域专用候选再合成 K 份；`--k K --mode sequential` 让同一候选连续细化 K 步——「Parallel recursion explores wider; sequential recursion refines deeper」。判据：先声明本轮预算买广度还是买深度；两种模式的成绩不能混着比。
+- **事实（绑论文设定）**：「a single Harness² step improves ... with gains of up to 11.5 points on WorkBuddy-Bench, 4.5 points on JobBench, and 11.8 percentage points on LAB's partial pass rate」，权重固定不变——瓶颈常在 harness 而不在模型；加大 k 仍有增益，但收益随 k 递减，别把 11.5 当通用承诺。
+- **提升层：工作流**。判据：改动前后能说清动的是八格里的哪一格｜预算模式与结论一起记录。
