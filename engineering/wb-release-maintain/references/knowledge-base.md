@@ -3911,3 +3911,15 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★调试报告按结构去敏**：`remove secrets by their structure before they print`——按字段结构识别密钥与邮箱，不靠正则猜关键词。→ 判据：要外发诊断包时，先去敏再落盘；靠"扫 `sk-` 开头"会漏掉结构化但无前缀的凭据。
 - **与既有条分工**：`skills-security-check` 已有对抗性验证与留存面（r1280A-3）；本条管**把声明固化成测试门禁**，重叠约 25%。
 - **提升层**：工作流（发布门禁）／可复用 Skill（"声明—测试"对照表）。触发词：guard test、D-PRIVACY-NET-1、new call site flagged、zero telemetry、网络出口清单、structure-based secret removal。
+
+
+## r1283A-2 · 发布验收要验"用户真正装上的那个包"：包验收与源码 CI 分离，安装后再算一次树预算，首个失败不许降级（来源：docs.openclaw.ai `ci/release-validation/package-acceptance`（52,658 字符清洗正文），2026-12-13 r1283A 实拉；逐串命中 `normal CI validates the source tree, while package acceptance validates a single tarball through the same Docker E2E harness users exercise after install or update` / `installs that exact artifact through the public Linux installer under npm 12 in an isolated home/prefix, then verifies the CLI version and lifecycle-completion guard and enforces the installed-package tree budget` / `counts the root and every directory entry without following symlinks` / `Hardlinked paths count separately` / `per-platform optional-dependency variance` / `Selected lanes keep their first failure; callers cannot downgrade a failing test to a warning`；全库 `树预算` 0、`tree budget` 0）
+
+- **★源码 CI 与包验收回答两个问题**：前者问"这棵树对不对"，后者问"用户装上的那个 tarball 能不能用"（`validates a single tarball through the same Docker E2E harness users exercise after install or update`）。→ 判据：凡是要分发的产物，必须有一条**只吃产物、不吃源码树**的验收车道；只跑源码 CI 等于没验过安装包。
+- **★安装路径要用用户那条，且隔离**：通过**公开 installer**装进**隔离的 home/prefix**，再验 CLI 版本与生命周期完成守卫（`isolated home/prefix` / `lifecycle-completion guard`）。→ 判据：验收脚本自己 `npm pack && node index.js` 是假验收；它绕开了用户在装包时真正会踩的路径与残留。
+- **★完整性门单点校验，下游不重复全检**：解析处算 SHA-256 并写进步骤摘要，后续传输只比对该值、不重做整包检查（`does not repeat the resolver's full tarball check`），Docker 导入保留自己的完整校验。→ 判据：同一份完整性证据不要在多处重复计算，但**每一道跨边界的搬运都要有自己的对账**。
+- **★tarball 校验看不到依赖展开后的体积**：所以再加一道"安装后树预算"——计**根节点与每个目录项、不跟随符号链接、硬链接单独计**（`without following symlinks` / `Hardlinked paths count separately`）。→ 判据：只看压缩包大小会被"依赖膨胀"骗过；预算要落在安装后的真实文件树。
+- **★平台可选依赖差异会造成"能装但超预算"的假红**：`per-platform optional-dependency variance` 比日常依赖升级波动更大，检查会失败、而每个 updater 仍能装。→ 判法：树预算按平台分别设阈值并把最大贡献项列出来，别用一个全局数字跨平台判死刑。
+- **★多车道准备一次、跑时分叉；首个失败保持失败**：包与共享镜像只准备一次，再并行 fan-out 到多个目标 Docker 车道；`Selected lanes keep their first failure; callers cannot downgrade a failing test to a warning`。→ 判据：**"失败可降级为警告"是验收门最常见的自欺**——调用方没有这个权限，写进契约里。
+- **与既有条分工**：`wb-release-maintain` 已有 r441B 批量退役三闸、r1264C-2 干跑证据迁移、r1272C-3 契约破坏性门禁；本条管**产物级验收与安装后预算**，重叠约 30%。
+- **提升层**：工作流（发布验收车道）／工具（安装后树预算脚本）。触发词：package acceptance、installed package tree budget、isolated prefix、first failure、cannot downgrade、optional-dependency variance。

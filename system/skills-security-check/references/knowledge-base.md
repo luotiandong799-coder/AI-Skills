@@ -3536,3 +3536,14 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **落地写法**：给技能安装脚本加 `-L` 与"解析后路径"回显；长任务启动脚本先跑一次 dirty 检查并把结果写进任务记录首行；执行期把技能目录当只读。
 - **与既有条分工**：`r1208B` 管"技能目录在会话中途变化"时怎么不破坏上下文缓存；本条管**安装形态（复制 vs 软链）与执行期冻结**，重叠约 35%。
 - **提升层**：工具（安装脚本与 dirty 检查）/ 可复用 Skill（执行前三问）。触发词：`cp -rL`、解链、两个版本、`plan-units.cjs`、dirty workspace、执行期冻结。
+
+
+## r1283A-1 · 一次审计只抓到"重复跑合计"的约一半：高价值目标要双跑后合并，报告必须分开记"都发现"与"单跑独有"（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，27,695 字符，2026-12-13 r1283A 经 GitHub contents API 实拉；逐串命中 `A single run finds roughly half of what repeated runs find in total` / `two runs find different defects` / `merges both into one report with final-report.cjs --out <first dir> --also <second dir>` / `The merged report keeps one finding for each defect, names the runs that found it, and counts how many findings all runs found and how many only one run found` / `new reviewers read the third of the units that the first pass left most open` / `The ranked third costs about a third of a full pass`；全库 `两次完整审计` 0、`单跑独有` 0）
+
+- **★单跑召回不可当"已查全"**：`A single run finds roughly half of what repeated runs find in total`——一次完整审计的结论只是"这一次看到的那一半"，不是目标的全部缺陷面。→ 判据：任何"已审计通过"的结论都要写明**跑了几次、合并了哪些次**，否则等于把漏检当清白。
+- **★双跑不是重复劳动，跑出来的缺陷集不同**：`two runs find different defects`。→ 判法：高风险目标（上线前、密钥/权限/资金路径）跑两遍并合并；低风险目标用下面的"补第三分之一"更划算。
+- **★合并报告要保留"共现 / 单跑独有"两列**：`keeps one finding for each defect, names the runs that found it, and counts how many findings all runs found and how many only one run found`。→ 判据：**只被一次跑到的缺陷才是脆弱点**（换个人、换个顺序就可能漏），修复优先级应高于"每次都稳定发现"的；只报总数会把这个信号抹平。
+- **★单次审计内部的补跑更便宜**：第二遍只让新审者读"第一遍最没覆盖到的那 1/3 单元"（`the third of the units that the first pass left most open`），成本约满跑的 1/3（`about a third of a full pass`），合并后再进后续步骤。→ 落法：先跑满一遍拿到覆盖分布，再按"最空的三分之一"补，而不是无差别重跑。
+- **★实测成本可引用，但要标目标规模**：47 单元服务约 $17 / 1–1.7 h，65 单元约 $20 / 2 h，56 单元（含大量 session 与 token 代码）约 $31 / 2.6 h，183 单元框架约 $51 / 2.5 h。→ 判据：报价必须带单元数、effort、并发数三个前提，脱离规模谈"审计多少钱"没有意义。
+- **与既有条分工**：`skills-security-check` 已有 r1241A-2 判级四规则、r1249B-2 发现合同与二次复核、r1274A-2 对抗性验证三原则；本条只管**召回的非重复性与双跑合并口径**，重叠约 25%。
+- **提升层**：工作流（审计召回预算与合并口径）／可复用 Skill（合并报告字段：缺陷ID、发现它的跑次、共现/独有）。触发词：run twice、`--also`、共现、单跑独有、second unit pass、最空的三分之一。
