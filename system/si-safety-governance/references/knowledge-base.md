@@ -1977,3 +1977,6 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - 分生态开关：Go `GOTOOLCHAIN=local GOPROXY=off`；npm `npm_config_offline=true`；Cargo `CARGO_NET_OFFLINE=true`；pip `PIP_NO_INDEX=1`（全库 `离线开关` 0）。
 - 先设开关再谈网络隔离；验收用会触发下载的命令验证仍不下载。
 - 提升层：工具/安全边界/可复用 Skill。触发词：GOTOOLCHAIN=local、PIP_NO_INDEX、只读也会联网。
+
+## r1273A · DOM Clobbering：脚本被清洗后，HTML-only 命名属性仍能把安全标记变成可执行代码（SI · 2026-12-12 实拉，3 独立域一手交叉，3 独点；全文见 `references/r1273A_DOMClobbering.md`）
+- 全文与逐串引文见 `references/r1273A_DOMClobbering.md`（r1273A 由 WorkBuddy 落地，本节为 KB 同步补齐）。

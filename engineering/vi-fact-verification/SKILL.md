@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验校正（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR曲线/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/α）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ等级一致性（协同/不协同对·τa/τb/τc结校正·概率差效应量·小样本优先））
 module: VI
 modules: VI,EI
-version: 1.58.0
+version: 1.59.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -402,10 +402,7 @@ version: 1.58.0
 
 ## r899A · V&V 验证与确认（全文见 `references/r899A_V&V验证与确认.md`，摘要：两问分层/四法按需求性质选/需求派生不完美/独立性三维；内容零丢失）
 
-## r901A · 多重共线性与 VIF：诊断的是系数方差膨胀，不是模型预测失效（VI · 2026-12-07 实拉，MetricGate 官方 + 百度百科/科普中国 Hair 阈值，≥2 独立域一手，3 独点；全文见 `references/r901A_VIF多重共线性.md`）
-1. **阈值是经验法则不是假设检验，随推断/预测目标变**：官方 "VIF_j = 1/(1−Rj²)"、"Tolerance = 1/VIF"；VIF=1 无共线、>5 中度关注、>10 严重；但 "The VIF > 10 threshold is a rule of thumb, not a formal hypothesis test — context matters"，MetricGate 中文明写"没有任何单一门槛值绝对适用……若目标为统计推论应采取严格标准；若目标为大样本下的预测，即使中等 VIF 也可接受"。⇒ 报结论须写目标（解释系数 vs 预测）+ 阈值 + 来源惯例；单写"VIF>10 有害"无视推断目标 = 误用。
-2. **VIF 只膨胀系数方差，不毁预测**：官方 "Multicollinearity diagnosed by VIF does not invalidate predictions from the model — only individual coefficient interpretation is affected."；"A high model R-squared paired with large VIFs and large standard errors is a classic sign of multicollinearity masking true predictive relationships."；>10 时系数可翻号/随小数据剧变。⇒ 预测任务不必因 VIF 高删变量（看交叉验证预测准确度）；要解释单系数、报显著性/符号时 VIF 才是一等诊断。
-3. **只测线性依赖；条件数补整体近奇异，结构性共线性用中心化而非删变量**：官方 "VIF only detects linear dependencies… nonlinear or rank-based correlations may be missed"；三变量以上 "VIF does not indicate which pair" 需补条件数/成对相关；"Adding polynomial terms (X and X²) or interaction terms often creates high VIF; centering variables before computing powers can reduce this"；正交设计实验 VIF 恒为 1，主用于观测数据。 remedy=删一对中一个/合并/PCA/岭回归（Ridge/PCR/PLS）。⇒ 多项式/交互项引起的先中心化再诊断，别误删变量。
+## r901A · 多重共线性与 VIF（全文下沉 `references/r901A_VIF多重共线性.md`，摘要：阈值是经验法则随推断/预测目标变·VIF 只膨胀系数方差不毁预测·只测线性依赖需条件数补近奇异且结构性共线性先中心化；内容零丢失）
 
 ## r903A · 边界值分析 BVA 与等价类划分 EP（全文下沉 `references/r903A_边界值分析与等价类划分.md`，摘要：EP 一区一代表值、BVA 只测有序分区边界 min/max、3-value 比 2-value 严；内容零丢失）
 
@@ -484,3 +481,9 @@ version: 1.58.0
 - **独点1 · CTT 一个信度 vs IRT 的 θ-函数精度**：CTT 用一个信度系数概括整测验，IRT 测量精度是能力 θ 的函数——某能力段信息量越大该段误差越小，信息函数 I(θ) 直接表达。→ 判据：报"测验准不准"先问"对哪段能力准"。
 - **独点2 · 参数不变性是 IRT 相对 CTT 的关键优势**：题目难度/区分度不依赖施测样本能力分布，能力 θ 不依赖具体题目，不同测验的 θ 同量尺可比——这正是 CAT"题不同仍可比较"的前提；拟合差时不成立。
 - **独点3 · CAT=按 θ 选信息量最大题 + 四假设门槛**：单维/局部独立/单调/参数不变四假设；GRE/GMAT/TOEFL/词汇测试均其简化版。判重全库 IRT模型/项目特征曲线/测验信息函数/三参数模型 0 专节（IRT=51 命中为 first 子串）。
+
+## §r1275A · Breusch-Pagan / White 异方差检验：LM=nR² 同架构、差异只在辅助回归变量集（VI · 2026-12-12 实拉，≥5 独立域一手，3 独点；全文见 `references/r1275A_BP与White异方差检验.md`）
+
+- **独点1 · BP 与 White 共享 LM 架构，只在辅助回归右侧变量集不同 → BP 不拒绝不等于无异方差**：两者都把 OLS 残差平方 ê² 对一组变量做辅助回归、统计量 LM=n·R²ₐᵤₓ~χ²(k)；BP 只用原始解释变量 x₁..xₖ（测"方差是 x 的线性函数"），White 追加 xⱼ² 与 xⱼ·xₗ 交叉积（BC 讲义 3 变量例 9 个 regressors、χ²(9)）捕捉 U 形与交互。→ 判据：残差图仍可疑但 BP 没拒，上 White 而非宣布同方差；检测链=残差图→BP→White→Goldfeld-Quandt（按分组方差跳变）。
+- **独点2 · 原始 BP(1979) vs Koenker(1981) 学生化，默认应报学生化**：原始版用 ê²/σ̂²、假设正态误差，厚尾时即便无异方差也会误拒；Koenker 直接对 ê² 做辅助回归取 nR²、不依赖正态、改进 heavy-tail 下 Type I 控制——R `lmtest::bptest()`、statsmodels `het_breuschpagan(robust=True)` 均为默认。→ 判据：报 BP 必写版本，厚尾/非正态用学生化；小样本优先 F 版本（F(k,n−k−1)，比 LM 保守可靠）。
+- **独点3 · 异方差不偏系数但毁推断，未拒绝≠证明同方差**：系数仍无偏一致、R² 不变，但标准误失真使 t/F/LM 失效、OLS 不再 BLUE；修正顺序=稳健(HC 三明治)SE 默认→能建模方差才 WLS→右偏反应变量做 log→补遗漏非线性项重设模型。→ 判据：p≥0.05 只能写"该检验未检出"，须与残差图并列；判重全库 Breusch-Pagan/White 检验 0 专节（"异方差"仅 Bland-Altman 比例偏倚词面），与 r901A VIF（共线性）异命题。

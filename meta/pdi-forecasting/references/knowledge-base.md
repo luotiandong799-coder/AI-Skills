@@ -196,3 +196,6 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **★建模六步：平稳(ADF/KPSS)→定阶(AIC/BIC/HQ/FPE 最小)→VAR()→稳定(特征值单位圆内)→残差(Portmanteau/Ljung-Box)→Granger/IRF/FEVD**：MetricGate 逐字六步 + numberanalytics `AIC=−2log L+2k`/`BIC=−2log L+k log T`；论文实证五准则二阶星号最多取 2 阶。样本量逐字「T≥50 且 T≥10×(k×p+1)」「行序即时序——把演示数据打乱重跑，显著滞后系数从 4 个变成 0 个，Granger 方向一条不剩」。→ 判据：**定阶有准则不拍脑袋；行序就是时序是第一道门**；非平稳同阶单整直接上水平 VAR＝伪回归（先协整，见 §r832C）。
 - **★稳定性是全部动态解读的开关；Granger 是预测改善不是哲学因果**：SPSSAI「AR 特征根表是这一切的开关：所有根的模都大于 1 模型才稳定，不稳定时脉冲响应与方差分解发散、不具解释力」（AR 根=伴随矩阵特征值倒数，模>1 与特征值模<1 等价，口径不可混用）；百度百科「稳定的充分必要条件是所有特征值在单位圆以内」。三类衍生产出逐字「系数表通常不是重点——变量高度相关单个滞后系数难解释；逐方程 R² 回答解释多少、Granger 因果（含 BH-FDR 校正）回答谁能预测谁、FEVD 回答谁对谁波动贡献多大、IRF 看冲击传导路径与持续期」。→ 判据：**先翻 AR 根表确认稳定再看动态结果**；Granger「X 滞后显著改善仅凭 Y 历史的 Y 预测」≠真因果，多重检验须 BH-FDR。与 §r817C CausalImpact（单干预反事实）分工；SVAR/BVAR 是识别约束与参数过多扩展。
 - 来源：百度百科 + MetricGate 中文 + Number Analytics + SPSSAI + ResearchGate 论文定阶表，均 2026-12-11；PDF 直链本地回退禁用如实登记。description 996/1024 近上限按 r1220/r1248 先例原样保留未加触发词。
+
+## r1273C · INGARCH 整数值 GARCH：计数序列的条件均值自回归（PDI · 2026-12-12 实拉，3 独立域一手交叉，3 独点；全文见 `references/r1273C_INGARCH计数值GARCH.md`）
+- 全文与逐串引文见 `references/r1273C_INGARCH计数值GARCH.md`（r1273C 由 WorkBuddy 落地，本节为 KB 同步补齐）。

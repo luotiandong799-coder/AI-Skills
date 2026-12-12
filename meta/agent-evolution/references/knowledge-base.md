@@ -423,3 +423,6 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 
 ## r1268C-2 · 八组件与两种递归预算
 - **（r1268C-2）八格定位 + 广深二选**：system prompt/guardrails/memory/tool guidance/subagents/skills/scripts/plugins 八格分别管上下文、工具接口、委派、中间件；parallel 探 K 通用+K 领域候选后合成，sequential 同候选细化 K 步；单步增益上限 +11.5 点（WorkBuddy-Bench）绑论文设定。（来源同上）
+
+## r1273B · Ape-X 分布式优先经验回放：行动与学习解耦，百级 actor + 集中式优先 replay + 单 learner（AI · 2026-12-12 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1273B_ApeX分布式优先经验回放.md`）
+- 全文与逐串引文见 `references/r1273B_ApeX分布式优先经验回放.md`（r1273B 由 WorkBuddy 落地，本节为 KB 同步补齐）。
