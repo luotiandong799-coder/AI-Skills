@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
-description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）
-version: 4.52.0
+description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）
+version: 4.53.0
 module: SI
 modules: SI,EI
 ---
@@ -391,3 +391,11 @@ modules: SI,EI
 - **落地**：给自己装守卫时同时报两个数（漏放率/误报率），并标注跑的是交互还是无人值守；无人值守只信任硬阻断清单（删库、推 force、清目录、改系统配置）。
 - **提升层**：工具（守卫选型与回归口径）/ 安全（无人值守边界）。
 - **触发词**：destructive guard、98.1%、0.39%、254,322、headless 降级、hard block、外部效度。
+
+## r1277A · HTTP 参数污染 HPP：同名参数没被 HTTP 定义语义，校验层读 A、业务层读 B 就是绕过（SI · 2026-12-12 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1277A_HTTP参数污染HPP.md`）
+
+- **★根因=多解析器的取值分歧，不是注入payload**：`HTTP does not define what to do with repeated parameters`——`?id=1&id=2` 各栈自取规则。优先级表（逐字）：PHP/Apache `$_GET` **last** / Java Servlet `getParameter` **first**（`getParameterValues` 取全）/ ASP.NET 逗号拼接 `1,2` / Node Express(qs) **数组** / Flask `args.get` **first** / Django `request.GET['id']` **last** / Go `URL.Query().Get` **first** / nginx `$arg_id` **first**。→ 判据：**可攻击模式 = `WAF/proxy reads value A, app reads value B`**——把干净值放校验器读的位置、恶意值放业务层读的位置；回显 `1`/`2`/`1,2`/`["1","2"]` 直接指纹化技术栈。
+- **★四类胜场 + 单独低危链式高危**：WAF 绕过（前端查首个 q、应用用末个）/ 业务逻辑（价格在两组件取值不同）/ 权限绕过（校验看 user、动作看 admin）/ OTP 双因子（重复 otp 跳验证）；原文 `Standalone severity is usually Low/Medium; chained into SQLi / SSRF / auth bypass it is High/Critical`。完整链：`amount=100&amount=100000`——Java 校验器读首值 100 放行、PHP 微服务读末值 100000 转账成功。与 SSRF(r761C)/CRLF 拆分(r894A)/CSRF(r862B) 分工=本条管**重复参数取值歧义**，可链式（HPP 绕 SSRF 白名单/CSRF token 校验）。
+- **★防御=统一解析规则，不是 WAF 加检测规则**：逐字 `Reject or explicitly handle duplicate parameters (don't silently pick one)` + `Keep the validating layer and consuming layer on the same parsing rules` + `Never rely on WAF-only filtering`；一手明确否定"WAF 加重复参数检测规则"（业务可能合法用数组）。落地=接入层 Nginx Lua `access_by_lua` 发现同名参数强制取首值或返 400（对所有后端统一生效）、网关层 JSON Schema 校验请求体、Apache ModSecurity 查 `ARGS_NAMES` 重复次数。→ 判据：**校验层与消费层解析规则不一致 = 没治理，配了 WAF 不算**。
+- **提升层**：工具（接入层参数规范化）/ 安全边界（校验-消费一致性）。
+- **触发词**：HPP、HTTP参数污染、CWE-235、重复参数、last-wins first-wins、参数解析分歧、WAF绕过、权限绕过。
