@@ -3547,3 +3547,17 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★实测成本可引用，但要标目标规模**：47 单元服务约 $17 / 1–1.7 h，65 单元约 $20 / 2 h，56 单元（含大量 session 与 token 代码）约 $31 / 2.6 h，183 单元框架约 $51 / 2.5 h。→ 判据：报价必须带单元数、effort、并发数三个前提，脱离规模谈"审计多少钱"没有意义。
 - **与既有条分工**：`skills-security-check` 已有 r1241A-2 判级四规则、r1249B-2 发现合同与二次复核、r1274A-2 对抗性验证三原则；本条只管**召回的非重复性与双跑合并口径**，重叠约 25%。
 - **提升层**：工作流（审计召回预算与合并口径）／可复用 Skill（合并报告字段：缺陷ID、发现它的跑次、共现/独有）。触发词：run twice、`--also`、共现、单跑独有、second unit pass、最空的三分之一。
+
+## r1286C-1 · 装前审计要读两个不同的数：「有多大权力」与「该怎么反应」，Review 不等于恶意（来源：ClawHub《Security Audits》`docs.openclaw.ai/clawhub/security-audits` 275,794 字符，2026-12-13 r1286C 实拉；逐串命中 `Audit status tells you how to react to the audit result` / `The release may still be legitimate` / `Risk level describes blast radius` / `Risk level and audit status answer different questions` / `Low-confidence findings are hidden from the public audit rollup` / `they are not a guarantee that a release is risk-free`；全库 `blast radius` 仅 3 处旧记、`public audit rollup` 0）
+
+- **★状态是「怎么反应」，六级各有动作**：`Pass`＝未见低风险以上的可见问题；`Review`＝先读发现再决定，**该版本仍可能是合法的**；`Warn`＝高影响关注，加倍谨慎；`Malicious`＝不要安装；`Pending`＝审计未完成；`Error`＝审计没能完成。→ 判据：**只有 Malicious 是硬拒绝**，其余四级是"分级处置"而不是"通过/不通过"。
+
+- **★风险等级是「爆炸半径」，与状态回答的不是同一个问题**：`Risk level asks: "How much power is here?" Audit status asks: "What should I do with this result?"`；发布类技能常见 `Review × Medium`——**"能操作账号"不等于"有恶意"**。→ 判据：**台账分两列记**（权力面 / 处置建议），合成一个分数会同时丢掉两面信息。
+
+- **★低置信发现不进公开汇总**：`Low-confidence findings are hidden from the public audit rollup`，页面只为有用证据留位。→ 判据：**公开页面是"高置信子集"**，自己复核时要接受"页面干净≠没有低置信疑点"。
+
+- **★审计查的是「一致性」**：名字/摘要/元数据/申请的权限/实际内容是否与用户合理推断一致；覆盖技能指令或插件元数据、声明的环境变量与权限、安装说明与包元数据、文件与清单、兼容性与能力元数据。→ 判据：**审的是"说的和做的一样吗"**，不是逐行找后门。
+
+- **★审计是强信号，不是保证**：`They are strong safety signals, but they are not a guarantee that a release is risk-free`，对"能发布内容、改数据、跑命令、读文件、碰生产系统"的工具尤其只作参考。→ 判据：**Pass 之后仍要按最小权限装**，别把审计当免检。
+
+- **与既有 ClawHub 恶意样本量级条、`r1143B` 仓库技能自授权分工**：那些条管"生态里有多少恶意样本/技能能给自己授权"；本条管**审计结果怎么读、两列怎么记账**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（装前三问：状态/权力面/发现）/ 可复用 Skill（两列台账模板）/ 安全边界（Review 不拦、Malicious 硬拒）。触发词：audit status、Pass/Review/Warn/Malicious/Pending/Error、risk level、blast radius、two different questions、low-confidence hidden、coherence、not a guarantee。

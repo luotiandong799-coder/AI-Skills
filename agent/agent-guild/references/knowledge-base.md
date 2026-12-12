@@ -2127,3 +2127,16 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **落地写法**：任何“准入”动作都拆四行记账——准入决定 / 通知 / 身份关联 / 权限提升；每行独立成功或失败，失败项单独补做，绝不因为“已批准”就默认其它三行也成立。
 - **提升层**：工作流（身份与权限分账）/ 可复用 Skill（准入台账四行模板）/ 安全边界（最小权限：owner 不隐含聊天权）。
 
+## r1286C-3 · 每人一个 agent 不是安全边界：它是「消息上下文隔离」，还会被关掉的配置写开关静默跳过（来源：OpenClaw《Feishu dynamic agents》`docs.openclaw.ai/channels/feishu/dynamic-agents` 254,985 字符，2026-12-13 r1286C 实拉；逐串命中 `This is a messaging-context isolation mechanism, not a hostile co-tenant security boundary` / `The agent process and host environment are shared` / `it is skipped when channels.feishu.configWrites is false` / `bindings should be empty` / `cannot safely infer which account owns ambiguous legacy state` / `Isolation keyed by sender identity only`；全库 `hostile co-tenant` 0）
+
+- **★隔离的粒度是「每人一个 agent 实例」**：开 `dynamicAgentCreation` 后，每个 DM 用户拿到**独立工作目录、独立的 USER.md / SOUL.md / MEMORY.md、私有会话历史、独立技能与状态**；首次访问时工作区助手补齐缺失的 bootstrap 文件。→ 判据：**多用户对外服务要用"一用户一 agent"，而不是一用户一会话**——后者共享记忆与文件面。
+
+- **★但它是上下文隔离，不是安全边界**：原文 `This is a messaging-context isolation mechanism, not a hostile co-tenant security boundary`，**agent 进程与宿主环境仍是共享的**。→ 判据：**别把"看不到彼此聊天记录"当成"跑不坏彼此的文件"**；真隔离要靠沙箱/容器，不是靠分成多个 agent。
+
+- **★会话映射有四档，选档先看要不要自动加载 bootstrap**：`main`＝每个用户的 DM 进其主会话（自动加载 USER/SOUL/MEMORY，适合单人 bot）；`per-peer`＝按发送者身份分会话；`per-channel-peer`＝渠道+用户；`per-account-channel-peer`＝账号+渠道+用户（多账号要账号级隔离时用）。**代价是明写的**：要强隔离就得放弃 bootstrap 自动加载，自己管这些文件。→ 判据：**隔离强度与便利性二选一**，别指望 `main` 同时给你两个。
+
+- **★动态创建依赖「配置可写」，被关掉就静默不发生**：它要把 agents 与 bindings 写进配置，`channels.feishu.configWrites` 为 false 时**整个创建被跳过**。→ 判据：**上线前确认这个开关是开的**，否则日志里看不到任何错误，只是没有新 agent。
+
+- **★`bindings` 要留空，历史脏数据不能靠猜**：动态 agent 自注册绑定，手工 bindings 应为空；老版本留下的"无账号作用域"动态 agent **仍计入 `maxAgents`**，移除前要确认默认账号没用它，或临时调大上限——原文 `cannot safely infer which account owns ambiguous legacy state`。→ 判据：**归属不明的存量对象要人来判**，工具不替你做决定。
+
+- **与 `agent-guild` 的"放宽一次一项"、`wb-subagent-delegation` 的群轮预算分工**：那些条管**权限放宽顺序与多 agent 同消息预算**；本条管**一人一 agent 的隔离语义与开关陷阱**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（多用户部署的隔离粒度）/ 工作流（开关与存量清理四步）/ 可复用 Skill（隔离自检：粒度→边界→档位→开关→存量）。触发词：dynamicAgentCreation、per-user agent、messaging-context isolation、not a security boundary、dmScope 四档、configWrites false、bindings empty、maxAgents legacy。

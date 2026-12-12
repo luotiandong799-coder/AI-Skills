@@ -3943,3 +3943,17 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★豁免面要显式**：只豁免 docs 与 tests；其它改动一律先跑。→ 判据：**豁免清单越短越可信**，想放宽就把它写进技能正文的边界段，而不是关掉闸门。
 
 - **与既有条分工**：`r1284A-2` 管"改动验收三项同报"（测什么）、`r1283A-2` 管"验用户装上的包"（验哪份）、本条管**闸门怎么被强制触发**（谁保证每次提交都跑），重叠约 20%，独有增量 >75%。→ **提升层**：工作流（提交前验收的必然触发）／可复用 Skill（命名闸门 + 三条件体检）。触发词：verify before commit、simplify、disable-model-invocation、includeGitInstructions、bundled 不算、rename 静默失效、docs/tests 豁免。
+
+## r1286C-2 · 插件出包的四步只保证「三处一致」，元数据必须是常规 UTF-8 文件，坏 id 连目录都不建（来源：OpenClaw《Author plugins》`docs.openclaw.ai/cli/plugins/authoring` 242,829 字符，2026-12-13 r1286C 实拉；逐串命中 `plugins validate checks that the generated manifest, package metadata, and current entry export still agree` / `Authoring metadata must be regular files containing valid UTF-8 JSON` / `Symlinks to regular files are supported; pipes and other special files are rejected before reading` / `An invalid ID leaves the target directory untouched` / `without importing plugin code or reading operator configuration` / `Findings do not block installs`；全库 `regular files containing valid UTF-8 JSON` 0）
+
+- **★`validate` 的保证范围写死在三处一致**：生成后的 **manifest、package 元数据、当前入口导出**三者相互一致才算过；`lint` 另外**不导入插件代码、不读运维配置**，所以它给的是"静态兼容性警告"。→ 判据：**别把 validate 当"能跑"证明**，它只证明"声明与导出没打架"。
+
+- **★`build` 才是把源码与元数据对齐的那一步**：它导入构建后的入口、读静态工具元数据、写 `openclaw.plugin.json`，并保持 `package.json` 的 `openclaw.extensions` 一致；脚手架写 TypeScript 源，但**元数据来自构建产物 `./dist/index.js`**。→ 判据：**改了源没重 build，元数据就旧**；CI 里 build 必须在 validate 之前。
+
+- **★元数据只接受常规 UTF-8 JSON 文件**：`Authoring metadata must be regular files containing valid UTF-8 JSON`；**指向常规文件的软链可以**，管道与其它特殊文件**在读之前就拒**。→ 判据：**用 FIFO/设备文件塞配置会被当成恶意输入**，这条也解释了为什么"能读"不等于"该读"。
+
+- **★坏输入连目录都不碰**：`plugins init/build/validate` 各自报具体输入错误（输出目录已存在、入口缺失、包元数据畸形），**都在写文件之前 exit 1**；非法 feature 插件 id（须小写字母开头、只含小写字母/数字/连字符）**目标目录保持原样**。→ 判据：**失败要在副作用之前**，先校验 id 与目录再动手。
+
+- **★lint 的发现不阻断安装**：`Findings do not block installs`——静态兼容性警告与"能不能装"是两回事。→ 判据：**把 lint 结果写进发布说明**，让别人自己决定，而不是拿它当安装闸。
+
+- **与 `r1283A-2`（验用户装上的包）、`r1284A-2`（三项同报）分工**：那两条管"验收哪份、报哪三项"；本条管**出包流水线里每一步各自保证什么、坏输入怎么被挡住**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（build→validate→lint→pack 的顺序与保证边界）/ 工具（元数据文件类型与 id 规则）/ 可复用 Skill（出包检查单）。触发词：plugins validate、three places agree、openclaw.plugin.json、openclaw.extensions、regular UTF-8 JSON、pipes rejected、invalid ID untouched、lint does not block。
