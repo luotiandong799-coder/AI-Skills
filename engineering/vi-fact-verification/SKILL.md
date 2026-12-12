@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验校正（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR曲线/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/α）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ等级一致性（协同/不协同对·τa/τb/τc结校正·概率差效应量·小样本优先））
 module: VI
 modules: VI,EI
-version: 1.56.0
+version: 1.57.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -516,3 +516,11 @@ version: 1.56.0
 - **★同名个体先隔离，等区分性证据再合并**：门牌、父母、教父母、精确日期、部队番号这类区分证据出现前，同名者各自持有独立 `person_id`；不得因姓名、年龄相近就合并。族谱/人物研究里最贵的错是把两个人过成一个。
 - **★结论前跑审计，报告分"已证/未决"两栏**：审计列出仍未互证、仍标"无法辨认"的条目，以及没有挂搜索记录的发现；报告只按已评估的证据写关系，未决项单列，不写成事实。
 - 与既有条目分工：`vi-fact-verification` 已有来源分级（一手/二手/当事方自述）、单一信源标注、"查不到不写没有"；本条管**多源如何判定相互独立、状态如何逐级升、同名实体如何不混**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（取证到结论的升级路径）/ 可复用 Skill（证据登记表与审计脚本口径）/ 模型（独立性的定义）。触发词：independence_group、corroborated、single-source、strongly-corroborated、contradicted、unresolved、person_id、namesake、evidence protocol。
+
+## r1264C-1 · 源身份是"描述符内容的哈希"：同字节不同来源算两个源，摘要不是访问凭证（来源：OpenClaw 官方《Knowledge evidence》`https://docs.openclaw.ai/plugins/knowledge/evidence`（6,212 字符清洗正文，2026-12-12 r1264C 实拉；逐串命中 `The ID is the SHA-256 of the canonical descriptor JSON. Path, content hash, and origin attribution all contribute, so equal bytes from different origins stay separate sources` / `Changed or redacted bytes need a new descriptor` / `a digest is an identity, not an access credential` / `Copying a record alone does not copy its source` / `Removing a citation never deletes a descriptor or original` / `Back up descriptor sidecars together with originals and record history`；全库 `不复制源` 0 命中）
+- **★身份算法**：描述符 id = **canonical descriptor JSON 的 SHA-256**，而描述符里含 **路径、内容哈希、来源归属**三样——所以**同样字节来自不同来源，就是两个不同的源**（去重不能只看内容 hash）。
+- **★摘要≠通行证**：摘要用于**标识**，不用于**授权**；解析发生在分区授权之后。拿到 id 不等于能读，判据：校验权限在先、比对摘要在后。
+- **★复制与删除的非对称**：**只复制记录不会复制源**（引用是单向的）；**删除引用也永不删除描述符或原件**。所以"清引用"不等于"清数据"，"搬记录"也不等于"搬证据"。
+- **★字节变了就换身份**：内容被改动或脱敏后必须**新描述符**，不能沿用旧 id。
+- **★备份三件套**：描述符 sidecar、原件、记录历史必须一起备份；只备份其中一项就恢复不出可校验的引用链。
+- **提升层**：工具（证据身份模型）／工作流（证据迁移与备份）。触发词：descriptor JSON SHA-256、equal bytes different origins、digest is identity not credential、copy record not source

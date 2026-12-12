@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.319.0
+version: 1.320.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -272,3 +272,10 @@ modules: SI
 - **★配置优先级**：工作区 `.env` **不能覆盖** provider keys 或运行时控制变量；`secrets audit` 找静态明文，`secrets configure --apply` 把支持字段迁到 ref 之后。
 - **★索取凭证的协议红线**：MCP 允许 **带外 URL 交互**索取敏感数据，**明确禁止用表单式交互索取密钥**。判据：表单式会把值写进对话流，等于把密钥交给模型；要凭证只能走带外通道。
 - **提升层**：工具（凭证句柄与出口替换）／可复用 Skill（索取凭证红线清单）。触发词：reusable handle、bound host、unrecognized sentinel、form-mode elicitation、SecretRef、0600 不是 HSM
+
+## r1264C-3 · 分块搬运原件：模型不转述字节，重试比对五项（来源：OpenClaw 官方《Knowledge evidence》`https://docs.openclaw.ai/plugins/knowledge/evidence`（6,212 字符，2026-12-12 r1264C 实拉；逐串命中 `the model does not copy or generate encoded source bytes` / `uploads bytes in sequential chunks of at most 48 KiB decoded` / `Retries compare offset, hash, size, final flag, and metadata` / `returns original bytes in chunks of at most 32 KiB decoded` / `The final chunk installs the complete original at ... without overwriting an existing file` / `accepts only regular files within the active host workspace... rejects symbolic links and hardlinks` / `Failed or discarded page saves do not delete uploaded originals. There is no automatic attachment garbage collection`）
+- **★模型不经手字节**：上传/下载都由工具**分块流式**做（上传 ≤48 KiB/次解码、下载 ≤32 KiB/次），**模型不复制、不生成、不打印 base64**；远程或沙箱客户端必须把"读文件结果"**程序化直连**附件接口，不得过模型转述。
+- **★重试比对五项**：`offset / hash / size / final flag / metadata` 全部一致才继续；末块安装到 `artifacts/<requestId>/<filename>` 且**不覆盖已有文件**；SQLite 只存 chunk hash 与回执。
+- **★入参边界**：只接受**工作区内的常规文件**，**拒符号链接、硬链接**、沙箱路径与 operator 动作；路径越界时"存在与不存在"返回**同一种错误**（避免探测）。
+- **★上传≠发布**：上传只是拿到附件回执，要再调保存接口把 evidence 附到页面上，修订校验照旧；**页面保存失败或丢弃不删原件，也没有自动 GC**。
+- **提升层**：工具（分块与校验）／可复用 Skill（大文件搬运规程）。触发词：model does not copy bytes、48 KiB、32 KiB、final flag、no automatic GC

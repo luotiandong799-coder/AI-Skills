@@ -3483,3 +3483,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 ## r1263A-3
 - **（r1263A-3）凭证只交句柄**：操作者在受保护界面提交、agent 只拿可复用 handle；出口按绑定 host 替换、未识别哨兵拒绝；SecretRef 不防读文件、0600 SQLite 非 HSM；工作区 .env 不覆盖运行时控制；MCP 禁表单式索取密钥、只许带外 URL。（来源 OpenClaw《Secrets》）
+
+## r1264C-3
+- **（r1264C-3）分块搬运不转述**：上传 ≤48 KiB/次、下载 ≤32 KiB/次，模型不复制/不生成/不打印 base64；重试比对 offset/hash/size/final/metadata；末块不覆盖已有；只收工作区常规文件、拒符号链接与硬链接、越界错误不区分存在与否；上传≠发布，页面失败不删原件且无自动 GC。（来源 OpenClaw《Knowledge evidence》）

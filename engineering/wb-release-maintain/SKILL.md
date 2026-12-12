@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.199.0
+version: 1.200.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -256,3 +256,11 @@ modules: EI
 - **★判据**：升级可以单向前进，回退要当成"迁移"来处理而不是"换版本"——先确认没有未结算的批量组，再谈回退。把降级当回滚快捷键，会把整个库卡成只读。
 - **★读端滞后是已知现象**：组结算后新读端按组解析 Git 状态，**旧读端仍可能显示过期徽章**。判据：跨版本看同一份历史时，先对齐读端版本，别把旧读端的残留状态当事实。
 - **★提升层**：工作流（升级与回退纪律）／可复用 Skill（回退前置检查：pending 组清零、版本能力对照）。触发词：Downgrades are unsupported、blocked across every partition、resume with request ID、stale Git badges
+
+## r1264C-2 · 证据迁移先干跑：预览只报字节与关联数、不发布任何东西（来源：OpenClaw 官方《Knowledge evidence》`https://docs.openclaw.ai/plugins/knowledge/evidence`（6,212 字符，2026-12-12 r1264C 实拉；逐串命中 `Run with dryRun: true and choose representation: "compact" or "expanded"` / `Review the byte and association counts; a preview publishes nothing` / `Keep support for historical Timeline statements as well as current State` / `Annotation evidence stays attached automatically` / `Do not remove a source only because the prose no longer mentions it` / `expanded writes full evidence fields as a new revision; it is a data format choice, not a plugin downgrade path` / `There is no automatic bulk migration, citation pruning, or source deletion`；全库 `publishes nothing` 0、`历史语句` 0 命中）
+- **★干跑先看两个数**：`dryRun: true` + `representation: compact|expanded`，只输出**字节数与关联数**，**预览不发布任何东西**；数字不对就先停。
+- **★替换证据集的覆盖范围**：要同时保住**历史 Timeline 语句的支撑**和**当前 State 的支撑**，不能只按正文现状删源；**注释（annotation）证据会自动保留**。
+- **★删除的唯一理由**：**不要因为正文不再提到某源就删它**——正文措辞变化不是证据失效。
+- **★执行与回读**：`dryRun:false` 要带**同一批前置条件**（vault/ontology fingerprint/revision/hash + request UUID + reason）；做完**回读校验 evidence、revision、hash**。
+- **★展开不是降级**：`expanded` 只是把完整证据字段写成**新修订**，是数据格式选择，不是能力降级；系统**没有自动批量迁移、引用剪枝或删源**。
+- **提升层**：工作流（迁移四步：干跑→审数→带原前置执行→回读）。触发词：dryRun true、publishes nothing、historical Timeline statements、annotation evidence、no bulk migration

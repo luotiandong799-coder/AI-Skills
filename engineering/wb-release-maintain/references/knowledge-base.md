@@ -3881,3 +3881,6 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 
 ## r1263C-1
 - **（r1263C-1）降级是不支持操作**：有待结算批量组时切到旧版本，整个物理 vault 全分区读写（含附件）被阻塞，只剩历史与变更检查；须切回支持版本并用 source request ID 续跑；组结算后旧读端仍可能显示过期徽章。（来源 OpenClaw《Knowledge local history》）
+
+## r1264C-2
+- **（r1264C-2）证据迁移干跑**：dryRun:true 只报字节/关联数且不发布；替换证据须同时保住历史 Timeline 与当前 State，annotation 证据自动保留；不因正文未提及删源；执行带同批前置并回读校验；expanded 是新修订非降级；无自动批量迁移/剪枝/删源。（来源 OpenClaw《Knowledge evidence》）
