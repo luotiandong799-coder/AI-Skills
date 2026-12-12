@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.65.0
+version: 2.66.0
 agent_created: true
 module: OI
 modules: OI
@@ -284,3 +284,11 @@ modules: OI
 - **★延迟按最长依赖链算，与质量同表报**：按 token 数与工具耗时重放，只统计「longest chain of dependent work」（含最终选择步）；实测 Solo 约 5 分钟低分、Serial solo 约 32 分钟、组织约 10 分钟拿到同分。→ 判据：并行不等于更快，协调时间要计入关键路径；报「同分需要多久」比报「峰值多少 agent」有用。
 - **与既有条分工**：`r1085B` 管跨会话状态重绑、`r1276C-1` 管原子取件与锁、`r1226` 系管派单契约；本条只管**「要不要让它们说话」的成本-收益判定与消息板约束**，重叠约 25%。全库 `pass@` 仅 11 处且无「同预算三臂」写法。
 - **提升层**：工作流（多 agent 是否开通信的决策流程）／可复用 Skill（三臂对照模板 + 证据槽位消息板）。触发词：swarm talk、token-matched vote、maj@n、pass@n、margin、select@n、evidence-only board、host rejects the post、longest chain of dependent work。
+## r1285A-1 · 多 Agent 互聊要按「配对」限流：双向计同一对、预算覆盖全部话题、配置按最窄层生效（来源：OpenClaw `channels/bot-loop-protection` 正文 35,540 字符，2026-12-13 r1285A 实拉；逐串命中 `Core tracks the participant pair in both directions` / `A to B and B to A count as the same pair` / `One budget covers every topic of a forum chat` / `maxEventsPerWindow 20` / `cooldownSeconds 60`；全库 `botLoopProtection`/`滑动窗口` 0 命中）
+
+- **★限流单元是「一对身份」，不是单条消息或单个 bot**：core 把 `A to B` 与 `B to A` 记同一对，超过窗口预算后整对进入冷却。→ 判据：**只按发送者计数会让两个 Agent 各算各的、永远不触发**；必须按 pair key 聚合。
+- **★默认 20 条 / 60 秒窗口 / 60 秒冷却，慢速往返不误伤**：滑动窗口而非累计计数，低于预算的正常对话继续跑通。→ 判据：**用窗口不用总额**；否则长跑会话迟早撞上限。
+- **★一对的预算跨话题共用**：`One budget covers every topic`，换话题不能重置，冷却也压住该对在其它话题的回合。→ 判据：**按会话维度拆分计数就是给绕行开门**；计数键要比"话题"更粗。
+- **★覆盖配置按最窄层生效**：`room/space > account > channel > defaults > 内置`，逐键覆盖，飞书只用共享默认。→ 判据：**调阈值先确认哪一层在生效**，改 defaults 可能被某房间配置盖掉。
+- **★只拦 bot 写的消息，且丢的回合要留日志**：人类消息、单 bot、自身消息过滤与预算内的回复都不受影响；每条被丢的回合写一行日志。→ 判据：**静默丢弃最难查**，限流必须可观测。
+- **与 `wb-ponytail` r1251A-1 分工**：那条管单 Agent 死循环的出口枚举（doom_loop、max_iterations）；本条管**两个 Agent 之间的往返限流与配置层级**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（多 Agent 互聊治理）／可复用 Skill（pair-key 限流参数模板）。触发词：bot loop protection、participant pair、maxEventsPerWindow、sliding window、cooldown、最窄层优先。

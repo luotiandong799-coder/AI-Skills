@@ -63,3 +63,11 @@
 - 承接三条件：源码未变 + 条件未变 + 证据仍过当前契约；变了建 revalidation unit，且 `Do not put that record on the hunter exclusion list`。
 - `rejected` 只抑制未变的同一失败声明，不抑制单元覆盖；快审/窄范围 `never an implied 'rest is fine'`（全库 0）。
 - 提升层：工作流/可复用 Skill。触发词：旧 ref、重验单元、排除清单、rest is fine。
+## r1285A-2 · harness 选择是策略不是名字：auto 只在路由匹配时选中插件壳，前缀本身绝不选壳，明文 HTTP 一律拒（来源：OpenClaw `agent-runtime-architecture` 正文 40,283 字符，2026-12-13 r1285A 实拉；逐串命中 `A provider or model prefix alone never selects a harness` / `Unset or default resolves to auto` / `Plaintext official HTTP endpoints are rejected` / `Resource types not listed in a manifest fall back to discovery` / `The legacy alias pi normalizes to openclaw`）
+
+- **★壳的选择有三档：显式 id、`auto`、以及按 provider/model 作用域的 `agentRuntime.id`**（model 项压 provider 项）。→ 判据：**没配就是 auto**，不要以为默认等于内置壳。
+- **★`auto` 的判据是「这个壳支不支持当前 provider 路由」，不是模型名像谁**：`A provider or model prefix alone never selects a harness`。→ 判据：**按前缀猜壳会静默跑错壳**；要选壳就写显式 id。
+- **★隐式选中只发生在窄口子**：OpenAI 只在「官方 https Responses / ChatGPT Responses 路由且无自写请求覆盖」时才可能走 codex；补全适配器、自定义端点、带自写请求行为的路由都留在内置壳；明文官方 http 端点直接拒。→ 判据：**自建端点/代理等于锁死内置壳**，别指望隐式切换。
+- **★别名只是归一化，不改能力**：`pi` 归一到 `openclaw`，`codex-app-server` 归一到 `codex`。→ 判据：**旧配置里的别名不是另一个壳**，写它只是换了个名字。
+- **★资源声明 manifest 优先、目录约定兜底**：`package.json` 的 `openclaw.{extensions,skills,prompts,themes}` 认路径或 glob；未列出的类型回退到 `extensions/ skills/ prompts/ themes/` 目录发现。→ 判据：**技能没被加载先看 manifest 与目录名两处**。
+- **与既有条分工**：本技能既有条目管壳的探测与差异；本条管**选择策略与资源声明解析**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（壳选择）／工具（运行时配置审计）／可复用 Skill（选壳判据表）。触发词：agentRuntime.id、auto harness、prefix never selects、plaintext endpoints rejected、manifest globs、alias normalize。
