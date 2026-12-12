@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.521.0
+version: 1.522.0
 agent_created: true
 module: EI
 modules: EI
@@ -690,3 +690,12 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★锁只能证明"有人在跑"，不能证明"没人跑"**：锁冲突时拒绝并行安装是对的；但**陈旧锁不能被自动判定为"无人执行"**，要按已有目录核实；强杀导致 trap 无法执行时，同样按磁盘残留核实，不自动覆盖。→ 判据：**锁是"占位证据"不是"存活证据"**；靠锁判断进程死活，早晚误判。
 - **★安装状态机要按阶段命名**：未开始 → 获锁 → 下载验签 → 暂存旧目录 → 激活 → 提交 → 清理；提交前任何失败由 EXIT trap 恢复旧目录与兼容链接，下载不完整/哈希不符**不得进入激活**。→ 判据：**状态名里带"验签/暂存/激活"才能定位回滚点**；只说"安装中/安装完成"无法决定回滚到哪。
 - **分工 + 提升层**：既有 si-safety 条目多讲"权限/凭据分级"，本条讲**状态维度正交与锁语义**（陈旧锁 2 处提及但未系统化），重叠约 35%，独有增量 >60%。→ **提升层：模型（状态机建模）/ 工作流（安装与升级）/ 可复用 Skill（锁与恢复清单）**。触发词：身份≠凭据、actor-id 三态、陈旧锁、trap 恢复、验签后才激活、目录核实。
+
+## r1260B-1 · 共享状态三处断点：KV 非原子、并发无序、队列有界（来源：Pipedream 官方文档 `https://pipedream.com/docs/workflows/data-management/data-stores`（103,807 字符）与 `https://pipedream.com/docs/workflows/building-workflows/settings/concurrency-and-throttling`（65,452 字符），2026-12-12 r1260B 实拉；逐串命中 `Data store operations are not atomic or transactional` / `limit access to a data store key to a` / `single workflow with a single worker` / `or use a service that supports atomic operations` / `no guarantee that they will execute in the order in which they were received` / `Up to 100 events will be queued per workflow` / `Any events that arrive once the queue is full will be dropped` / `Event Queue Full` / `To stop the queue from invoking your workflow, throttle workflow execution and set the limit to` / `Event queues are not currently supported for native workflow triggers (native HTTP, cron, SDK and email)`）\`
+
+- **★存储层不给你事务**：键值存储的读写"不是原子、不是事务"，并发读改写会互相覆盖；官方给的唯一两条解法是**把某个 key 的访问限定到"单 workflow + 单 worker"**，或改用支持原子操作的外部服务。→ 判据：**"加锁"在无事务的 KV 上是假动作**——要么收敛并发到 1，要么换掉存储。
+- **★并发度决定顺序是否成立**：不限制并发时事件并行执行，**到达顺序不保证**，同一行数据可能被两次写入互相覆盖；要串行有序必须把并发降到 1 个 worker。→ 判据：**"顺序"不是配置项而是并发度的推论**——并发 >1 就别在文档里承诺按序处理。
+- **★队列有界，溢出即丢**：免费版每 workflow 最多缓 100 条，付费版可申请自定义上限；超出部分直接丢、报 `Event Queue Full` 并发错误邮件。**节流设 0 是"暂停但保留队列"**，不是清空。→ 判据：**"限速"和"容量"是两件事**——限速挡的是速率，容量决定丢不丢；排障先看队列水位再看速率。
+- **★队列只对"事件源触发"存在**：native HTTP / cron / SDK / email 四类触发器没有事件队列。→ 判据：**同一套限流配置在不同触发方式下语义不同**——给 cron 工作流配"队列容量"是无效配置。
+- **分工 + 提升层**：与既有并发/队列条目重叠约 45%，独有增量 >50%——本条把**存储非原子**、**顺序=并发推论**、**节流 0 的暂停语义**、**四类触发器无队列**绑成一套判据。→ **提升层：工作流（并发设计）／可复用 Skill（共享状态三断点检查表）。**
+- 触发词：数据存储非原子、非事务、单 workflow 单 worker、并发不保序、Event Queue Full、队列容量 100、节流 0 暂停、native HTTP/cron/SDK/email 无队列。

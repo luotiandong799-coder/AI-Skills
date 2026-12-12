@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.107.0
+version: 1.108.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -453,3 +453,11 @@ modules: MI,KI
 - **★安装量 ≠ 使用量**：安装记录反映分发，调用记录反映**定义窗口内的观测使用**；原文明确"两者单独都不能衡量可靠性、商业价值或维护健康"。→ 判据：判断一个插件/技能"值不值得学"，要看调用与维护证据，不看下载数。
 - **★反向校验：把"看起来能互相印证"的两个数放在一起，问它们是否同源**：`263` 与 `99` 都关于官方，但一个数标签、一个数维护——"用其中一个证明另一个很方便、很整齐，而且是错的"。→ 判据：写结论时若两个数字能互相替代，先怀疑它们不是同一件事。
 - **分工 + 提升层**：既有条目管记忆/知识库的分层与版本对账；本条管**对外报数时的口径标注与"安装≠调用"的替代关系**。与既有 `口径` 相关条目重叠约 30%，独有增量 >60%。→ **提升层：工作流（汇报前口径核对）／可复用 Skill（库存指标三列模板）**。触发词：口径、标签数不等于活跃数、install records、invocations、快照口径、指标三列表、数字同源校验。
+
+## r1260B-2 · 执行计数口径按触发器类型分裂，且有五类不计入（来源：n8n 官方《Understand executions》`https://docs.n8n.io/workflows/executions/`（5,130 字符，2026-12-12 r1260B 实拉；逐串命中 `Count one execution every time the node fires, regardless of outcome` / `Count one execution only when new data is found` / `A polling trigger only counts when it finds new data` / `This includes requests with an empty body` / `Malformed or rejected requests` / `only the parent (top-level) execution counts` / `Error workflow executions`）\`
+
+- **★"一次执行"按触发器定义，不是按"跑了一次"**：Schedule 每次点火都算（**不论成败**）；Polling 只有**发现新数据**才算，空轮询不计；Webhook **每个进入的请求都算，连 body 为 `{}` 的空请求也算**，但在工作流启动前就失败的畸形请求不算。→ 判据：**跨平台比"执行量/成本"前先对齐计数口径**——"跑了两千次"和"计费两千次"经常不是同一个数。
+- **★五类不计入配额，要单独列**：手动执行、子工作流执行（只计父级）、错误工作流执行、无数据的轮询、启动前被拒的请求。→ 判据：**报"本月用量"时先把这五类剔出去**，否则会把调试量当成生产量。
+- **★与"只统计生产执行"叠加**：付费计划的配额只算生产执行（由触发器/调度/轮询自动启动），开发环境里手动跑不算。→ 判据：**环境标签不改变计数规则**——自建实例里"生产"取决于触发方式，不取决于部署在哪。
+- **分工 + 提升层**：与既有"用量/成本口径"条目重叠约 30%，与 r1259A-1（同一数字多口径）重叠约 25%，独有增量 >60%——本条补**按触发器分裂的计数规则**与**五类豁免清单**。→ **提升层：工作流（成本核算）／可复用 Skill（计费口径对齐表）。**
+- 触发词：执行计数口径、Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body 也计、畸形请求不计、子工作流只计父级、错误工作流不计、只算生产执行。

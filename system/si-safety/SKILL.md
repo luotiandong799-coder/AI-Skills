@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。XS-Leaks 跨站泄漏（1-bit oracle/Error Events/Frame Counting/Cache Probing/XS-Search 逐字符爆破/Fetch Metadata+COOP+CORP+COEP+SameSite+缓存token防御）。
-version: 1.56.0
+version: 1.57.0
 module: SI
 modules: SI
 ---
@@ -493,3 +493,12 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★两套名字匹配口径不同，别混用**：权限规则认别名与嵌套名；settings 里的取消项在 user/project/local 只按技能名匹配（不认 `/review` 别名），且对插件技能无效（插件走 `/plugin`）。→ 判据：**同一句"关掉它"先选层**——按用户实际敲的入口名用权限规则，按技能名用设置项。
 - **分工 + 提升层**：与 r1259A-2（`allowed-tools` 免审批语义）重叠约 30%，那条管"给了什么"，本条管"封了什么"；与 r1199A-3（三级关闭开关）重叠约 25%。→ **提升层：工具（权限语义）／工作流（封禁清单按名字形态列全）／可复用 Skill（三口径对照）。**
 - 触发词：deny 规则传播、别名一起封、嵌套技能、同步技能前缀、allow 不是白名单、Skill(name)、skillOverrides 只认技能名、插件技能不受 override 管。
+
+## r1260B-3 · 执行数据的可见性跟着"凭据权限"传播，连子工作流与 API/MCP 读取都算（来源：同上 n8n《Understand executions》同一实拉，逐串命中 `n8n hides its data from you` / `You still see the execution` / `This includes data that came back from a sub-workflow that used the credential` / `The same rules apply to executions you read through the public API or the n8n MCP server` / `Redaction hides the input and output data of workflow executions while preserving execution metadata like status, timing, and node names`）\`
+
+- **★数据可见性由"这次执行用过谁的凭据"决定，不由"谁在查看"决定**：执行若用了你无权使用的凭据，平台把该执行的数据对你隐藏，只留状态与耗时。→ 判据：**权限模型挂在数据来源上**——按角色配权限不够，必须按"执行实际碰过的凭据"回溯裁剪。
+- **★隐藏会沿着子工作流向上传染**：子工作流用了该凭据，返回给父工作流的数据同样被隐藏，**即使父工作流自己没用这个凭据**。→ 判据：**跨工作流拼接会把敏感面带到调用方**——父级"看起来有权"不代表能看到全部结果。
+- **★同一规则覆盖 API 与 MCP 读取通道**：从公共 API 或 MCP server 读执行记录时同样裁剪。→ 判据：**只在前端做遮挡等于没做**；导出/审计通道要按同一规则复核。
+- **★脱敏与权限隐藏是两件事**：脱敏是"主动隐藏输入输出、保留状态/耗时/节点名"，对所有人生效；权限隐藏是"因为你没有那个凭据而不给你看"。→ 判据：**一个管"少暴露"，一个管"没资格"**，两条都要，不能互为替代。
+- **分工 + 提升层**：与既有"执行数据脱敏"条目重叠约 35%（那条讲打码与元数据保留），本条讲**按凭据的可见性传播**与**子工作流/API/MCP 三通道一致**。独有增量 >55%。→ **提升层：工具（数据可见性）／工作流（跨工作流敏感面复核）。**
+- 触发词：凭据决定可见性、无权凭据隐藏执行数据、子工作流数据传染、API/MCP 同规则裁剪、脱敏≠权限、只留状态与耗时。
