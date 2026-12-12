@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.79.0
+version: 1.80.0
 module: OI
 modules: OI
 ---
@@ -332,3 +332,10 @@ Load these resources as needed during development:
 - **★目录只是归档位置**：定义里的 `directory` 是首选归档处，**放到别处只是诊断**，不是移动也不是无效记录。
 - **★激活失败不回退**：畸形清单、缺依赖、重名、环、**超过 8 层链**都会**阻止激活**，且**没有网络导入、没有 last-known-good 回退**——上线前先在本地验证整条链。
 - **提升层**：工具（schema/词表组合规则）／工作流（改定义前的兼容检查）。触发词：one parent per manifest、override replaces whole definition、aliases are a query graph、eight manifests、no last-known-good
+
+## r1265A-2 · 工具上下文里"事实≠授权"：守卫放在效果前最后一个同步写口（来源：OpenClaw 官方《Tool plugins》`https://docs.openclaw.ai/plugins/tool-plugins`（31,915 字符清洗正文，2026-12-12 r1265A 实拉；逐串命中 `It is a capability fact, not authority` / `Plugins must consume this prepared value and must not infer memory authority from senderIsOwner, session-key patterns, or session lookups` / `Tools that retain or use memoryAudience across awaited work must call both currency guards immediately before releasing data or performing an effect` / `requesterProfile?.id ... is attribution, not permission` / `Origin does not grant owner permissions, and a missing origin does not prove human input` / `a wake is never an owner turn`；全库 `assertInvocationCurrent` 0 命中、`capability fact` 0 命中、`attribution, not permission` 0 命中）
+- **★能力事实不是授权**：`browser.allowLocalLoopback` 只记录"宿主为本轮准备了无限制执行"，是**能力事实**；还要叠加 `assertInvocationCurrent`、operator 策略与本地 Chrome 的实时归属才算可执行——**不能从模型参数推导，也不能套用到远端浏览器传输**。
+- **★记忆受众只能消费不能推断**：`memoryAudience` 由宿主解析（`{kind:"owner-private",agentId}` 或 `{kind:"conversation",agentId,sessionKey,sessionId}`）；插件**必须原样消费**，**不得**从 `senderIsOwner`、session-key 形态或会话查询反推记忆权限；宿主证明不了受众时该字段缺席，就按无权处理。
+- **★守卫时机在效果前**：跨 await 持有或使用受众的工具，必须在**释放数据或产生效果之前的最后一个同步写口**调用 `assertInvocationCurrent()` 与 `assertMemoryAudienceCurrent?.()`——不是开工前调一次，也不是返回后补调：会话换代或生命周期变更之后，早先那次检查仍然会放行。
+- **★归属不是权限**：`requesterProfile.id` 是"谁发起了这一轮"，**不是权限**，也不是后来操纵该轮的人的身份；`inputProvenance` 是宿主盖的输入来源，**不授予 owner 权限**，字段缺失也**不能证明是人输入的**；后台 exec 完成唤醒 `{kind:"internal_system"}` **永远不是 owner turn**（`senderIsOwner` 不为 true）。
+- **提升层**：工具（工具上下文与守卫契约）／可复用 Skill（守卫调用点清单）。触发词：capability fact not authority、memoryAudience、assertInvocationCurrent、attribution not permission、wake is never an owner turn

@@ -3486,3 +3486,7 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 ## r1264C-3
 - **（r1264C-3）分块搬运不转述**：上传 ≤48 KiB/次、下载 ≤32 KiB/次，模型不复制/不生成/不打印 base64；重试比对 offset/hash/size/final/metadata；末块不覆盖已有；只收工作区常规文件、拒符号链接与硬链接、越界错误不区分存在与否；上传≠发布，页面失败不删原件且无自动 GC。（来源 OpenClaw《Knowledge evidence》）
+
+## r1265A-3
+- **（r1265A-3）双层鉴权与身份不回落**：边缘服务令牌只放行 WSS、不授权应用访问；应用侧用预置非主专用设备身份，缺失 fail closed，不创建身份、不回落主身份或缓存 operator token；广域 operator token 即使收窄 scope 也拒；host switch 必须严格 true，安装/认证/存授权都不会打开；改源 URL/身份选择器/凭证引用使连接退役到重启；已交付 transcript 不可召回。（来源 OpenClaw《Session Share plugin》）
+

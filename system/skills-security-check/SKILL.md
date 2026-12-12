@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.320.0
+version: 1.321.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -279,3 +279,11 @@ modules: SI
 - **★入参边界**：只接受**工作区内的常规文件**，**拒符号链接、硬链接**、沙箱路径与 operator 动作；路径越界时"存在与不存在"返回**同一种错误**（避免探测）。
 - **★上传≠发布**：上传只是拿到附件回执，要再调保存接口把 evidence 附到页面上，修订校验照旧；**页面保存失败或丢弃不删原件，也没有自动 GC**。
 - **提升层**：工具（分块与校验）／可复用 Skill（大文件搬运规程）。触发词：model does not copy bytes、48 KiB、32 KiB、final flag、no automatic GC
+
+## r1265A-3 · 双层鉴权：边缘令牌只放行连接，应用侧身份必须专用且失败即关（来源：OpenClaw 官方《Session Share plugin》`https://docs.openclaw.ai/plugins/session-share`（25,082 字符清洗正文，2026-12-12 r1265A 实拉；逐串命中 `A Cloudflare service token admits the WSS connection at the edge; it does not authorize OpenClaw session access` / `deviceIdentityKey selects that existing identity... Missing identities fail closed; this feature creates no identities... and never falls back to the primary identity or cached operator token` / `Broad operator tokens are rejected even when the client requests only the publication scope` / `The host switch is off unless it is exactly true. Plugin installation, authentication and stored grants do not turn it on` / `Changing the source URL, identity selector, credential references or their provider configuration retires that outbound connection until the service restarts` / `an already delivered transcript cannot be recalled`；全库 `不回落主身份` 0 命中、`边缘` 0 命中于本条语境）
+- **★边缘≠应用**：Cloudflare 服务令牌只让 **WSS 连接**通过边缘，**不授权会话访问**；两层都要过，"连上了"不等于"有权读"。
+- **★专用身份 + 失败即关**：接收端用 `deviceIdentityKey` 选**已预置、非主、按角色单令牌**的命名设备身份；身份缺失就**失败关闭**——该功能**不创建身份、不发起配对、不生成凭证**，**绝不回落主身份或缓存的 operator token**。
+- **★广域令牌即使收窄 scope 也拒**：客户端只请求 `operator.session-share.read`，**广域 operator token 仍被拒**；复用人类 operator 的设备身份也不行，因为设备库每个角色只存一个令牌。
+- **★开关严格等于 true**：`publicationReadEnabled` **必须恰好为 true**；装插件、通过认证、存了授权**都不会把它打开**；每次连接与读请求在准入时检查——关掉只挡新读，**已准入的请求可以跑完**。
+- **★改身份即退役连接**：改源 URL、身份选择器、凭证引用或其 provider 配置，会让**该出站连接退役直到服务重启**；无关的配置热重载不会；源端过滤器/设备授权/令牌变更在披露前检查，**已交付的 transcript 无法召回**。
+- **提升层**：工具（双层鉴权与身份选择）／可复用 Skill（出站连接审查清单）。触发词：service token admits only the edge、deviceIdentityKey、fail closed、broad operator token rejected、exactly true、retires until restart

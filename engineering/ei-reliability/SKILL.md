@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.65.0
+version: 3.66.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -243,3 +243,11 @@ version: 3.65.0
 - **★不暴露半成品**：文件是顺序安装的，但**永不暴露部分目录**；回执共享同一个状态，**不隐含逐项成功**。判据：批接口的成功回执不能按"每项都成了"读，要按"整批一个状态"读。
 - **★重试语义**：结果不确定时用**同一个 UUID + 同一 payload** 重试，覆盖全部项。
 - **提升层**：工具（批事务边界）／工作流（超预算拆批的正确姿势）。触发词：journaled mutation、state rejected、saves none、no partial catalog、no per-item success
+
+## r1265A-1 · 目录快照"整份发布、超限显式失败"：刷新窗口撤回旧行，变更只在下次刷新到达（来源：OpenClaw 官方《Session Share plugin》`https://docs.openclaw.ai/plugins/session-share`（25,082 字符清洗正文，2026-12-12 r1265A 实拉；逐串命中 `A snapshot is limited to 10,000 sessions and 16 MiB of serialized pages` / `Exceeding either limit fails the refresh explicitly without publishing a partial catalog` / `Previous rows are withdrawn while refreshing and after failure` / `There is no remote share-change subscription: source changes reach the receiver on its next refresh` / `The receiver retains at most 32 node snapshots and runs at most four refreshes concurrently` / `Each source page also bounds raw transcript reads to 8 MiB; a single larger entry returns an explicit error instead of being silently skipped` / `Listings leave cold transcript archives untouched`；全库 `32 node snapshots` 0 命中、`默许部分` 0 命中）
+- **★整份或零份**：一次刷新只发布**一个完整快照**；超过 **10,000 会话**或 **16 MiB 序列化页**任一上限 → **显式失败、不发布部分目录**。正确动作是去源端缩小共享组，不是接受一份残缺目录。
+- **★刷新即撤回**：刷新进行中与失败之后，**旧行先撤回**；继续展示旧目录会把过期成员当成现状。
+- **★并发与退避写死**：接收端最多保留 **32 个节点快照**、同时跑 **4 个刷新**；后台刷新 **30 秒一次、每节点一次、总预算 5 分钟（每次调用 ≤30 秒）**；失败退避从 30 秒升到最多 5 分钟。
+- **★没有变更订阅**：源端改动要到**下一次刷新**才抵达接收端；配置变更、观察到断连/重连、服务退役都会让快照与在飞发布**全部失效**。
+- **★单条超限报错，不静默跳过**：单条原始报文 >**8 MiB** → **显式错误**；冷归档在列表阶段**不碰**，要读先在源端打开，让历史 owner 恢复归档。
+- **提升层**：工作流（快照发布与失败语义）／可复用 Skill（目录刷新核对项）。触发词：10,000 sessions、16 MiB serialized、withdrawn while refreshing、no remote share-change subscription、32 snapshots、8 MiB entry error

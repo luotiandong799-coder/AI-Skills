@@ -831,3 +831,7 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 
 ## r1264B-2
 - **（r1264B-2）词表组合规则**：一个父清单，优先级 child→borrowed→最近父→更早祖先；override 整体替换不深合并；别名只是对称传递查询图、不重命名不激活类型不放宽端点；page 与 relationship 共命名空间；目录只作归档；畸形/缺依赖/重名/环/超 8 层阻止激活且无 last-known-good 回退。（来源 OpenClaw《Knowledge records and ontology》）
+
+## r1265A-2
+- **（r1265A-2）工具上下文事实≠授权**：allowLocalLoopback 是能力事实非权限；memoryAudience 必须消费宿主值、不得从 senderIsOwner/session-key/会话查询反推；守卫 assertInvocationCurrent 与 assertMemoryAudienceCurrent 要在释放数据或产生效果前最后一个同步写口调用；requesterProfile.id 是归属非权限，inputProvenance 不授予 owner 权限且缺失不证明人输；internal_system 唤醒永远不是 owner turn。（来源 OpenClaw《Tool plugins》）
+
