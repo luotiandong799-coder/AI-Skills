@@ -12750,3 +12750,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★记硬否决必须先过人**：`human_signoff` 之后才允许写 `x`。→ 判据：**路由记忆是攻击面**——外部页面或工具输出若能直接写 `x`，就能让 agent 永久绕开正确端点。
 - **★瞬态失败零惩罚，与“这个目标不行”分开**：`!` 只提示（反爬、要人工提交、超时），不动基础分；`-` 才是摩擦。→ 判据：**把“这次被限流”记成“这个目标坏了”，会把可用端点一个个误杀**。
 - 与 §状态块年龄半衰期（`0.25 + 0.75 · 2^(−age/4)`）分工：那条决定**哪些行进入上下文**，本条决定**下次还走不走这个端点**；对象与动作不同，重叠约 45%，独有增量 >50%。提升层：工作流（跨会话运行记忆）/ 工具（append-only 日志与读取时计算）/ 可复用 Skill（五符号路由表）。触发词：trails.log、半衰期路由、硬否决、瞬态零惩罚、符号优先级、human_signoff 防投毒。
+## r1284B-2 · 技能一旦调用就常驻对话，不会重读文件：同内容只记一行，内容变了全量再灌一遍（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills`，400,972 字符，2026-12-13 r1284B 本轮实拉；逐串命中 `enters the conversation as a single message and stays there across later turns` / `does not re-read the skill file on later turns` / `adds a short note that the skill is already loaded rather than a second copy` / `Auto-compaction carries invoked skills forward within a token budget`）
+
+- **★技能内容是"一次性注入、长期常驻"，不是每次重读**：调用时渲染后的 SKILL.md 作为**一条消息**进入对话并跨轮保留，`Claude Code does not re-read the skill file on later turns`。→ 判据：**要写"全程适用"的常驻规则，不要写"第 1 步第 2 步"的一次性流程**；中途改文件不会自动生效。
+- **★重复调用同内容只加一行提示**：渲染结果与已在上下文中的副本相同时，只记 `already loaded`，不重复灌入。→ 判据：**技能要幂等**；同一指令重复触发不该让上下文翻倍。
+- **★内容一变就全量再追加**：参数变化或动态命令输出不同，就把整份内容再贴一遍。→ 判据：**别把易变参数写进技能正文**，否则每次调用都在给上下文加一整份副本。
+- **★压缩时按 token 预算把已调用技能带过去**：`Auto-compaction carries invoked skills forward within a token budget`。→ 判据：**压缩后"技能还在不在"取决于预算而非意愿**；长技能要自带"压缩后仍需保留的三行摘要"。
+- **与既有条分工**：本技能 `r1209B` 管"会话中途增删技能不改系统提示、发变更便条等下次压缩"；本条补**渲染内容常驻、不重读、同内容去重、变则全量追加、压缩按预算携带**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（技能内容组织：常驻规则 vs 一次性步骤）／可复用 Skill（幂等技能写法）。触发词：single message stays、does not re-read、already loaded、full content appended、auto-compaction carries skills。

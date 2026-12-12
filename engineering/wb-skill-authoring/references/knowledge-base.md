@@ -8927,3 +8927,10 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★组内比较取代外部评审**：GRPO 对同一 prompt `samples several answers, scores them all`，只提高高于组均值的那些，不必另训评审模型。→ 判据：**同一任务多方案横向比，比请一个裁判更省**；基准是组内均值而非绝对线。
 - **★多轮一开，最慢的是采样**：episode 比单次回答长，生成 rollout 成为训练瓶颈。→ 判据：**多轮技能的迭代成本按轮数乘**，先跑顺单轮再扩多轮。
 - **与既有条分工**：本技能既有条管 description 触发出词、frontmatter 字段与 eval 协议；本条补**学习信号粒度与纠错样本的取材规则**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（技能取材：示范＋失败＋恢复＋判据四件套）／可复用 Skill（失败-恢复模式库）。触发词：correct traces only、recover from it、dense vs sparse reward、GRPO group average、rollout bottleneck、curriculum。
+## r1284B-1 · 技能清单吃的是 1% 上下文的描述预算：超预算从最少调用的技能开始丢描述（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills`，400,972 字符，2026-12-13 r1284B 本轮实拉；逐串命中 `The budget scales at 1% of the model's context window` / `drops descriptions starting with the skills you invoke least` / `Enterprise over personal, and personal over project` / `your skill replaces the built-in command, but not its aliases`；全库 `skill-doctor` 0 命中）
+
+- **★description 不是免费的：预算按上下文窗口的 1% 算**：姓名全保留，描述按预算裁，`The budget scales at 1% of the model's context window`。→ 判据：**触发词堆到几百个不等于更容易命中**；先算总清单字符，超了就是有一批技能的描述在裸奔。
+- **★超预算的丢弃顺序是"最少调用优先"**：`drops descriptions starting with the skills you invoke least`，常用的保住全文。→ 判据：**低频技能的触发词最先消失**，于是更低频、更死循环；要么压短描述，要么把入口收进少数高频技能。
+- **★同名技能按来源定胜负**：`Enterprise over personal, and personal over project`；项目技能可以顶掉内置命令，但顶不掉它的别名（`your skill replaces the built-in command, but not its aliases`）。→ 判据：**命名要避开内置命令与别名**，否则出现"主名是我的、别名还是旧的"的半接管。
+- **★描述要写"何时用"，不是"能做什么"**：官方把描述定位成匹配关键词的来源，裁掉描述即裁掉匹配能力。→ 判据：**每条描述都要能被一句话说出触发场景**，形容词与内部术语对匹配无贡献。
+- **与既有条分工**：本技能 `r1284A-3` 管学习信号粒度、`r1.508` 那条管命令名清洗与撞名让位；本条补**描述预算的数值与丢弃顺序、同名优先级与别名不覆盖**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能清单预算核算与裁剪）／可复用 Skill（描述写法与命名避让清单）。触发词：1% context window、least-invoked descriptions dropped、enterprise over personal、aliases still bundled、description budget。
