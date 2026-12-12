@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.438.0
+version: 1.439.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -135,3 +135,11 @@ modules: RI,TI
 - **★只能仓外回答的问题单列移交**：`NEEDS-VALIDATION.md` 把"需要 owner 才能答"的项与仓内已证 findings 分开；开工前 `advise.cjs --repo` 先打印"该跑哪几步 + 估算 + 要向用户确认什么"。
 - **与既有条分工**：`r1217A-2` 管账本三段（observation/reproduction/impact）与出口闸；本条管**查多深的分档选择、升档前置条件、产物落点与移交清单**，重叠约 30%。
 - **提升层**：工作流（分档与前置检查）/ 可复用 Skill（三档选择表 + 降档说明模板）。触发词：unit review、diff review、six-phase、120-150 agents、OS 沙箱前提、scratch 路径、产物仓外、`advise.cjs`。
+## r1285C-1 · 认证失败要按「状态桶 + 稳定原因码」分诊：过期不等于要重新登录，配额耗尽也不是掉登录（来源：OpenClaw `auth-credential-semantics` 正文 75,855 字符，2026-12-13 r1285C 实拉；逐串命中 `Credentials rejected and takes precedence over expiry information` / `Provider-reported quota exhaustion and temporary rate-limit errors remain usage or connection results, not sign-out instructions` / `Externally managed credentials remain identified as such` / `reasonCode`；全库 `reasonCode` 0 命中）
+
+- **★结果先分桶再读原因码**：状态桶固定为 `ok / auth / rate_limit / billing / timeout / format / unknown / no_model`，未进模型调用的检查另带稳定 `reasonCode`（`missing_credential`、`expired`、`refresh_failed`、`unresolved_ref`、`ineligible_profile`、`no_model` 等）。→ 判据：**只报"失败"无法分层修**；先看桶，再看码。
+- **★OAuth access-token 过期 ≠ 登录失效**：token 到期只说明短期令牌过期，页面不得由此推断需要重新登录；只有"缺少 OAuth 凭据"才显示 Sign in again；刷新标记但结果不明时只能说 Sign-in unavailable。→ 判据：**别把"token 过期"直接翻译成"让用户重登"**，那是两种修复动作。
+- **★提供商拒绝优先于过期信息**：`Credentials rejected and takes precedence over expiry information`。→ 判据：**同时出现两种信号时按更硬的那个分类**，避免用户白重登。
+- **★配额耗尽与限流是"用量/连接"结果，不是登出指令**：`remain usage or connection results, not sign-out instructions`。→ 判据：**限流报错不要触发换账号**，先降速或换时段。
+- **★外部托管的凭据不能因为"别的工具在管"就判健康**：`Externally managed credentials remain identified as such`。→ 判据：**托管来源要单独标出**，健康判定只认本地证据。
+- **与 `r1283B-3`（来源链三档）、`wb-harness-audit` r1285A-2（壳选择）分工**：那条管记忆来源可信度、A-2 管壳怎么选；本条管**运行时凭据失败的诊断分类**，重叠 <20%，独有增量 >75%。→ **提升层**：工作流（故障分诊表）／可复用 Skill（桶+码对照）。触发词：status bucket、reasonCode、token expired vs sign-in、quota exhaustion、externally managed。

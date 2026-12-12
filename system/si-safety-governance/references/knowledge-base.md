@@ -2006,3 +2006,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★字段预填，编辑即成为输出**：把上游草稿（如模型生成的分析）预填进输入框让人就地改；点 "Regenerate" 时，评论字段的内容直接作为上下文传给下一个 LLM 节点。→ 判据：**让人改比让人从零写便宜得多**，且改后的值必须是结构化变量而非自由文本日志。
 - **与既有条分工**：库里已有"人工审批做成原生节点"（KB 4108/14281，2026-09-27 实拉）与"一个中断节点只问一次"（`si-safety-governance` 4.54.0 第 204 行 LangGraph checkpointer）；本条补**首个响应关闭、二级强制二选一、超时二选一、预填即输出**四个机制细节，重叠约 50%。
 - **提升层**：工作流（确认门结构）/ 可复用 Skill（审批表单模板）。触发词：first response closes、dedicated timeout branch、forcing a final call、pre-filled input、input name becomes output variable。
+## r1285C-3 · 授权清单用「命名组」管：组本身不授权、跨渠道 id 不翻译、`*` 才是跨渠道共享（来源：OpenClaw `channels/access-groups` 正文 36,271 字符，2026-12-13 r1285C 实拉；逐串命中 `A group grants nothing by itself` / `OpenClaw does not translate sender ids between channels` / `Shared entries checked for every message channel` / `accessGroup:<name>` / `You can mix groups and direct entries`；全库 `accessGroups` 0 命中）
+
+- **★组只是名单容器，不授权**：`A group grants nothing by itself`，只有在某条 allowlist（`allowFrom` / `groupAllowFrom` / 房间 users）用 `accessGroup:<name>` 引用它时才生效。→ 判据：**建了组不等于放行**，审计要查"引用点在哪"。
+- **★跨渠道 id 不做翻译，同一个人要有两条 id**：`does not translate sender ids between channels`；Alice 的 Telegram id 与 Discord id 必须分别列在对应渠道键下。→ 判据：**以为写一处全渠道通用会漏授权**，也会误授权同名 id。
+- **★`"*"` 是唯一跨渠道共享键**：`Shared entries checked for every message channel`，其余键只在对应渠道匹配。→ 判据：**全局运维身份放 `*`，业务身份放渠道键**，别混。
+- **★组与直填条目可混用，匹配沿用该渠道原有 `allowFrom` 规则**。→ 判据：**迁移时不必一次全搬**，可先补组再逐步收口。
+- **与 `r1216B`（IP 策略跨应用复用）分工**：那条管网络层 IP 白名单与暂停语义；本条管**身份层命名组与跨渠道 id 语义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（权限清单治理）／可复用 Skill（组引用审计清单）。触发词：accessGroups、message.senders、accessGroup:name、wildcard "*"、no id translation。

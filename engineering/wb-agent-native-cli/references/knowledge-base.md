@@ -56,3 +56,11 @@
 - **★适配器=贴壳的小权重，不是重训**：保持 harness loop 不动，只训 LoRA，代理记录 token、verifier 判结果，推理时可单挂也可合并。→ 判据：**先试小补丁对齐壳的工具用法**，再考虑改壳或换模型；补丁成本远低于重训。
 - **★产物要打可检索标签**：发布时在 model card 加 `harness-adapter` 标签，社区 ~200 个 run 靠它被找到。→ 判据：**自己产出的适配/技能也要有统一标签**，否则复用只能靠记忆。
 - **与既有条分工**：本技能 `r1069B/r1072B/r1074A/r1087B` 管工具命名、能力简报与运行时枚举、`r1282C-1` 管文档站契约；本条补**壳间不可比、成功口径三要素、适配器分层与标签**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（跨壳评测口径）／可复用 Skill（能力声明模板：壳 + 尝试数 + 档位 + 时限）。触发词：same model different harness、70.8% vs 56.2%、at least one of three attempts、harness-adapter tag、LoRA adapter。
+## r1285C-2 · 定时任务先定「载荷种类」再谈参数：四种载荷各走不同执行路径，轻上下文与空草稿跳过各有明确语义（来源：OpenClaw `automation/cron-jobs/payloads` 正文 83,100 字符，2026-12-13 r1285C 实拉；逐串命中 `Every job carries exactly one payload kind` / `Skip workspace bootstrap file injection` / `Skip an agent turn when its stored scratch is explicitly empty` / `Missing scratch still runs` / `Cannot combine with`；全库 `--light-context` 0 命中）
+
+- **★一个任务恰好一种载荷，四种执行路径差别在"要不要模型"**：`--system-event`＝主会话里的普通回合；`--message`＝带模型的 agent 回合；`--command`（或 `--command-argv`）＝宿主上的 shell/进程，不过模型；`--script`＝用该 agent 工具跑的无头 code-mode 脚本。→ 判据：**先选载荷再谈参数**，用 agent 回合跑纯 shell 是烧 token。
+- **★`--light-context` 关掉工作区 bootstrap 注入**：省上下文，但也意味着 AGENTS.md/记忆不再自动进上下文。→ 判据：**轻上下文只给"自包含"的定时任务**，依赖常驻规则的任务必须开。
+- **★`--skip-if-scratch-empty` 只跳过"明确为空"的草稿，草稿缺失仍会跑**：`Missing scratch still runs`，可用 `--no-skip-if-scratch-empty` 关掉。→ 判据：**别把"没有草稿"当"草稿为空"**，语义反了会漏跑或白跑。
+- **★覆盖项与清除项互斥，且成对存在**：`--model`/`--fallbacks`/`--thinking` 分别配 `--clear-model`/`--clear-fallbacks`/`--clear-thinking`，`Cannot combine with` 同时给值；清除后回落到上层优先级（存储的会话覆盖 → agent/default）。→ 判据：**改配置先想"回到默认"怎么走**，只加不清会越叠越死。
+- **★模型覆盖必须能解析到允许的模型，否则任务以校验错误失败**：`--fallbacks ""` 表示严格单模型运行。→ 判据：**定时任务上线前先验证模型名**，别等夜里跑失败才发现。
+- **与 `wb-agent-native-cli` r1285A-2、`wb-context-compressor` r1284B-2 分工**：A-2 管壳选择、B-2 管技能常驻；本条管**定时任务载荷与上下文开关语义**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（cron 载荷契约）／工作流（定时任务上线检查）。触发词：payload kind、system-event vs message、light-context、skip-if-scratch-empty、clear-model。
