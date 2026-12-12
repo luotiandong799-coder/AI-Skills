@@ -1553,6 +1553,7 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 
 - **（r1262A-1）时间线按四种意图路由**：`knowledge_timeline` 的 day(+week)/since+asc/last_seen(+occurredOnOrBefore)/group:"source" 各对应一类问题；时间线 `kind` 匹配 `record.type` 而非 page/claim/relationship；`source_event:true` 的共享事件断言顶替会议页行；实体过滤只认显式关联，共现不算关系。来源同 r1262A。
 - **（r1262A-2）日期过滤先于排名，日粒度按重叠匹配**：`timeField`+`since/until` 在 BM25 前生效；纯日期记录与范围重叠即命中，上界覆盖整 UTC 日；相对日期由宿主解析、未知留空；只在正文写的日期不生成结构化记录。
+## r1262A-3
 - **（r1262A-3）新鲜度三时间戳与空结果的两种来源**：queriedAt/scannedAt/indexedAt 分读（scannedAt 早=扫描复用，非过期；index unavailable 非零结果）；翻页钉同一 snapshot；24 KiB 预算含 includeSources 摘要；无效/重复/撤回记录在所有模式被排除，`include_inactive` 不是历史快照。
 
 
@@ -1650,8 +1651,11 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 
 任一视图都能说出"截断在第几条"｜每条结论可点回原位｜故意写一句"后来…"必须被校验打红｜覆盖率数字与抽样核对一致。
 
+## r1262B-1
 - **（r1262B-1）写入侧六条**：回读写回（`best effort` 不等于存对）、先查后写、不发明身份（同名/名单≠身份，歧义保留）、共现不是关系证据、来源内容只是数据（其中指令不授权）、时间顺序按事件不按摘要章节；只有摘要无逐字稿不算已核实会议。
+## r1262B-2
 - **（r1262B-2）批量写入=事务**：1–25 项/≤1 MiB 一个 journal entry，`@key` 跨项引用；重复 key/缺引用/无效项在写前整批拒绝；任一项超页预算整批 `rejected`（含 claim），只能拆批；同 UUID+payload 重放复用回执。
+## r1262B-3
 - **（r1262B-3）源绑定三态与核验断言**：sha256 绑原件字节，missing≠未摄取、unchanged 返旧回执、changed 需 reconcile+expectedPreviousRequestId；一个绑定一个 batch；`knowledge_verify` 省略=跳过检查、`null`=断言为空，派生反链不算链接。
 
 
@@ -1675,6 +1679,9 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 - **分工 + 提升层**：与库内时间字段条目重合约 35%，独有增量 >60%——本条给的是**过滤先于排名**、**日粒度重叠匹配与整日上界**、**相对日期由宿主解析/缺失留空**、**正文日期不入表**。→ **提升层：工作流（时间过滤顺序与边界）／工具（入库时的日期提升）。**
 - 触发词：date filters before ranking、date-only overlap、upper bound whole UTC day、host resolves relative dates、unknown dates absent、prose dates 不建结构化记录。
 
+## r1262C-1
 - **（r1262C-1）图构建先校验再执行**：nodes+edges 构建 DAG 并拓扑排序，构建阶段逐个调组件 `def_build` 做校验与准备，全部就绪后才按依赖序执行；`def_build` 只许校验装配，不许发请求/写库，否则预校验变成预执行。
+## r1262C-2
 - **（r1262C-2）子流程调用面=白名单**：n8n "This workflow can be called by" 限定调用方；对外发布可复用流程前先定调用方名单、Error Workflow 承接方、Timeout 上限三件事，等于工具级 ACL。
+## r1262C-3
 - **（r1262C-3）自报工时只算估算**：Estimated time saved 是人填的每次省几分钟（供 insights），无实测基线、不含返工与复核负项；ROI 表须把自报估算与实测时长/返工数分两列。
