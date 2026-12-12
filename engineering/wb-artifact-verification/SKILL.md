@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.555.0
+version: 2.556.0
 agent_created: true
 module: VI
 modules: VI
@@ -305,3 +305,12 @@ modules: VI
 - **★行号只能来自确定性取证**：先用零依赖静态预检脚本扫出 `file:line` 级别的证据包（命中即自动脱敏），模型只做“按需回读复核”，不凭记忆报位置。→ 判据：**小模型编行号是常态**；让脚本出位置、让模型出判断，两类错误就不会互相掩盖。
 - **★只读审计：产物外置，不污染被审对象**：审计只读目标目录（禁读 `.env*`/私钥），报告、日志、结构化结果全部写到用户目录下的独立工作区；绝不改被审仓库的代码或忽略文件。→ 判据：**“审计顺手改了点东西”会让证据失效**——被审对象一旦被你动过，复现就不成立。
 - **分工 + 提升层**：`wb-artifact-verification` 既有条目管复核骨架、反退化扫描与“风险/已排除两栏”；本条管**声称分级与数字纪律**（可写/暂不可写、占位符、行号来源、只读边界）。重叠约 35%，独有增量 >60%。→ **提升层：可复用 Skill（交付话术纪律）/ 工作流（取证—复核分工）/ 工具（静态预检）**。触发词：暂不可写、待补实测值、不编指标、file:line 取证、只读审计、产物外置、不读 .env。
+
+## r1258A-1 · 发布声称要绑摘要，通过态要写清"不管什么"（来源：attestwright·`QidarSarhan/attestwright` `README.md`（SHA `843711297ce9bcee6a46c3ebd7fcd77f861d8e93`，2026-12-12 r1258A 经 GitHub MCP 实拉）；逐串命中 `checks a marked release claim against a signed JUnit summary and a reviewer-selected artifact` / `VERIFIED covers the signature under the supplied key, the claim body, the selected artifact bytes, and the summary policy` / `The reviewer judges signer trust, report provenance, and whether the evidence supports the claim wording` / `TAMPERED` / `CLAIM_DIGEST_MISMATCH` / `compare the seven bundled demo files against pinned SHA-256 digests`）
+
+- **★声称与证据用摘要绑定，改一个字就报不一致**：把对外结论写成可独立摘取的 claim 文本，claim 正文摘要、证据摘要、所选产物字节一起进校验；只改措辞（哪怕只加强语气）立刻 `CLAIM_DIGEST_MISMATCH`。→ 判据：**能被悄悄改写的结论 = 没绑定**；绑定后"改文案"与"改证据"都留痕。
+- **★通过态必须列覆盖四项、免责三项**：`VERIFIED` 只覆盖"签名（给定钥匙）/claim 正文/所选产物字节/汇总策略"，签署人可信度、报告来源、证据是否支撑措辞三项明确交人判。→ 判据：**把"机器验过的"和"人还要判的"写在同一段**，才不会让一次 VERIFIED 被当成"全部可信"。
+- **★没跑过的写 UNPROVEN，不许删**：CLI 输出、演示耗时、打包、宿主兼容性标为未证实；打包只做语法编译不执行，并比对固定 SHA-256。→ 判据：**删掉未证实项 = 把未知伪装成已知**；留着才能下轮补证。
+- **★状态码分因**：`TAMPERED`（证据被改）与 `CLAIM_DIGEST_MISMATCH`（声称被改）分开报，处置路径不同（重取证据 vs 重写声称）。→ 判据：**一个码盖两种因，修的人一定修错一半**。
+- **分工 + 提升层**：与 r1257C-2「声称两栏」重叠约 40%（那条管"能写/暂不可写"的话术分级，本条管声称与证据的绑定与免责边界），独有增量 >55%。→ **提升层：工具（摘要绑定校验）/ 工作流（发版复核路径）/ 可复用 Skill（验收话术）**。
+- 触发词：claim digest、CLAIM_DIGEST_MISMATCH、VERIFIED 覆盖范围、UNPROVEN、发布声称、证据绑定、免责三项、pinned SHA-256。

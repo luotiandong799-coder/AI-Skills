@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.203.0
+version: 1.204.0
 module: CI
 modules: CI
 ---
@@ -296,3 +296,12 @@ modules: CI
 - **★处置是三步有顺序的：降窗 → 清残留 → 配 fallback**：先换标准窗口模型或删掉 legacy `context1m`，再为长上下文请求配 fallback 模型让 run 能继续。→ 判据：**只降窗不配 fallback，长任务会从"报错"变成"静默失败或半途中断"**；fallback 是让长任务有退路，不是掩盖错误。
 - 与既有 token 成本条的分工：既有条算六类成本分子；本条补**长上下文这一独立档位的准入与失败形态**，重叠约 30%，独有增量 >65%。
 - 提升层：工具（模型/凭证档位与 fallback 配置）/ 工作流（长任务失败定位顺序）。触发词：long context 429、extra usage、1M context、context1m、只长会话失败、降窗、fallback models。
+
+## r1258A-3 · 长会话重启先量后切，状态卡死 60 行（来源：lean-agent-skills·`pahesilva1/lean-agent-skills` `cut-agent-context-cost/SKILL.md`（SHA `cb5b5af1e36ab039f1fb68d356435bd84d3986f1`，2026-12-12 r1258A 经 GitHub MCP 实拉）；逐串命中 `a long-running coordinator chat re-read about 640k tokens per message` / `After saving a 60-line state file and restarting with fresh context it re-read about 62k` / `measure, save state, restart, resume` / `Exit 3 = transcript not found` / `One restart message, one state file. Do not stack summaries on top of summaries.` / `The state file is a handoff, not a log`）
+
+- **★先量每条消息的重读成本，再决定是否重启**：脚本读 transcript 的 `message.usage`（fresh input + cache read + cache write），超阈值以退出码 10 提示重启；不带 `--me` 时列出近 30 分钟所有会话，供协调者审计全部聊天。→ 判据：**"感觉很长"不是证据**；有数才谈压缩或重启。
+- **★阈值分两档**：无人类直聊的协调会话默认 150k；有人类对话的会话可放宽到 250k，因为每次重启都要人多接一手。→ 判据：**重启成本由人付时阈值要放宽**。
+- **★状态卡 ≤60 行、六段固定、查密**：角色 / 在跑任务与子代理（各返回什么、返到哪）/ 等人类拍板的事 / 有序下一步（具体到能直接开工）/ 当日规则（不在项目指令或技能里的才写）/ 关键路径；校验器超行、缺段、疑似密钥直接失败，密钥只写"存在哪"。→ 判据：**状态卡是交接不是日志**——仓库里有的只留路径。
+- **★一次重启一张卡，不叠摘要**：禁止在旧摘要上再叠新摘要；重启后用同一量测复查（应是小数字），缺什么补进卡里留给下次。→ 判据：**摘要套摘要 = 误差复利**。
+- **分工 + 提升层**：与既有"压缩恢复靠显式状态文件/单一状态源"重叠约 45%，独有增量 >50%（量测入口、双阈值、60 行六段契约、禁止叠摘要）。→ **提升层：工具（transcript 量测脚本）/ 工作流（量—存—重—续）/ 可复用 Skill（状态卡模板）**。
+- 触发词：上下文重读成本、640k、重启阈值 150k/250k、60 行状态卡、六段、check-state、不叠摘要、transcript usage。

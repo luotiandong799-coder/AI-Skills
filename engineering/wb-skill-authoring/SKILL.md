@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.493.0
+version: 1.494.0
 module: KI
 modules: KI
 ---
@@ -354,3 +354,13 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★基线只记 (文件, 代码, 消息)，不记行号**：存量告警先冻结，`--strict` 只对新告警失败；这样在告警上方插几行不会把它变成“新问题”。基线可 `--prune` 删已消失项。→ 判据：**带行号的基线会随每次编辑抖动**，抖动的门禁最后一定被关掉。
 - **★防弱化：基线增长必须带理由**：CI 里发现基线变长而没有 `--reason` 就失败——防止“把告警写进基线”当成修复。→ 判据：**允许静默扩容的基线，等于把门禁交给被检查者**。
 - **分工 + 提升层**：与 r1257A-3「升级增量审阅」重叠约 20%（那条审变更的能力面、本条审文本自身结构），独有增量 >75%；与 `wb-skill-authoring` 既有 frontmatter/description 条目互补（那两条讲怎么写，本条讲怎么判死）。→ **提升层：可复用 Skill（发布前检查单）/ 工具（静态 lint）**。触发词：类型检查技能、E006、W109、W108、W111、死规则、自相矛盾、无行号基线、防弱化、baseline 扩容理由。
+
+## r1258A-2 · 技能审稿先跑规则，AI 改写也要回炉（来源：skill-studio·`attaxr/skill-studio` `README.md`（SHA `7433e3c88a95527413ba345fae125309896bab8b`，2026-12-12 r1258A 经 GitHub MCP 实拉）；逐串命中 `Rule-based checks run as you type and need no AI` / `Checked output` / `run through the app's own rules, and any problems go back to the model before you see the result` / `Split into reference files` / `UPDATE_SKILLS.md` / `Skill names are never changed`）
+
+- **★规则先行，七类各打分，AI 只补规则补不上的**：frontmatter（name/description 含"何时用"）、结构（顶级标题/跳级/空节/重复节/过长）、清晰（填充词、模糊指代、Flesch–Kincaid 阅读级）、指令质量（对冲词/自相冲突/步骤不写成命令/缺触发与示例）、冗余（重复句与同义节）、语法机制（拼写/主谓/术语一致）、自然度（套话/被动/重复开头/MUST 与 must 混用、破折号滥用）。→ 判据：**能规则化的不交给模型**——规则守可复现底线，模型只做整段改写。
+- **★AI 改写产物必须再过规则才给用户**：`Checked output` 把改写结果回炉跑同一套规则，有问题退回模型重写，用户先看到的是过了门的结果。→ 判据：**AI 直出 = 把质量门交给运气**；回炉一次的成本远低于用户撞上套话与语法错。
+- **★长文分流到 references，技能名永不动**：过长一节一键 split 进 `references/` 并留链接；工具"永不改技能名"（改名会断触发与已装引用）。→ 判据：**改名是破坏性动作只能人显式要求**；分流是常规动作可自动化。
+- **★导出必须附迁移提示 `UPDATE_SKILLS.md`**：包里带一段"告诉编码 agent 如何更新项目中已装技能"的提示，装与升共用同一说明。→ 判据：**只给新文件不给升级路径 = 让用户手工比对**。
+- **★误报可 dismiss 且可恢复**：判定误报的条目单独记账，不删规则本身；恢复时全量回来。→ 判据：**删规则 = 同类问题永久失明**；dismiss 只压这一条。
+- **分工 + 提升层**：与 r1257B-2「发布前类型检查」重叠约 35%（那条查结构与死规则，本条查写作质量与 AI 产物回炉），独有增量 >55%。→ **提升层：工作流（写—查—修—导出）/ 工具（规则 lint + 回炉）/ 可复用 Skill（写作检查单）**。
+- 触发词：规则先行、七类打分、checked output、回炉、split into references、UPDATE_SKILLS.md、不改技能名、dismiss 误报。
