@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -111,3 +111,12 @@ modules: VI,KI
 - **★ 怎么选跑法看触发频率**：每次 MR 跑 diff、每次推主干或每晚跑增量、发版前/大功能后/每周跑全量、要害代码跑两次或加第二遍单元；按"多久变一次 + 值多少钱"选，不按"哪种最全"选。
 
 **分工**：本条管"审计/大任务开工前的成本与数据边界"，不重复 `wb-harness-audit` 已有的运行时归属与环境隔离条目，也不重复 `wb-execute-discipline` 的预算超限机制。**提升层**：工作流层（开工前闸门）+ 工具层（advise 预算书 / needs_validation 降级）。**触发词**：审计预算、开工前确认、外部数据边界、沙箱缺失、needs_validation、审计冻结。
+
+## r1272A-1 · 审计先行：审计行写不成，动作就不许发生（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272A 经 GitHub contents API 实拉；逐串命中 `The gateway is the only way in` / `writes the audit row, and only then calls the computer` / `There is no path that acts without the record existing first` / `every refusal carries the rule that caused it` / `resolves the target from a server-held snapshot`；全库 `审计先行` 0、`先落审计` 0、`audit row` 仅 3 处且均为“审批决策要留一行”用法）
+
+- **★顺序不变量：解析目标 → 评估策略 → 写审计行 → 才执行**，原文一句写死「writes the audit row, and only then calls the computer. There is no path that acts without the record existing first」。→ 判据：**审计不是事后日志，是动作的前置条件**；落库失败或写不进去时动作必须不发生（否则“出事了但查不到”）。验收方式：把审计存储断开一次，动作应当被拦住而不是照跑并补日志。
+- **★拒绝也必须留一行，且带“是哪条规则”**：原文「every refusal carries the rule that caused it」。→ 判据：只记“被拒绝”不记 rule id，事后无法区分“策略配错”和“真的拦住了攻击”；拒绝原因要机器可读（rule_id + 命中的字段值），不能只写一句人话。
+- **★目标由服务端解析快照给出，不接受调用方直接给的目标串**：原文「resolves the target from a server-held snapshot」——检查用的与执行用的是**同一份解析结果**，避免“查的是 A、执行的是 B”。→ 判据：凡是“先校验 URL/路径/主机、再交给执行器”的链路，都要问一句**中间隔了几次重新解析**；隔一次就是一个 TOCTOU 窗口。
+- **与既有条分工**：`HITL 审批门五要素` 里的 Audit row 管“人做了决定要留一行”；本条管**审计行是副作用的前置条件 + 拒绝带规则名 + 目标绑定服务端解析**，重叠约 40%，独有增量 >60%。
+- **提升层**：工作流（执行顺序不变量）／工具（单入口网关）／可复用 Skill（拒绝记录字段 rule_id、检查与执行共用解析结果）。
+- **触发词**：audit before act、no path acts without the record、refusal carries the rule、server-held snapshot、先记账后动手、单入口网关、审计写失败即不动作。

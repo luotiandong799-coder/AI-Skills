@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.59.0
+version: 2.60.0
 agent_created: true
 module: OI
 modules: OI
@@ -227,3 +227,12 @@ modules: OI
 - 与既有条分工：`r1243B-2` 管“被停的子代理不再自报完成”；本条管**正常路径下的通知/取件/完成三态与回执语义**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（多 agent 交办台账口径）/ 可复用 Skill（三态回执字段：queued_at、drained_at、result_ref）。
 - **触发词**：queued vs drained、wake is not evidence、unread backlog、thread id、回执三态、先起收件方。
+
+## r1272A-2 · 人接管时动作要“拒绝”而不是“排队”：接管三事件与交还后重观察（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272A 实拉；逐串命中 `Control is handed over in the same panel and recorded as` / `computer.help_requested` / `computer.control_taken` / `computer.control_released` / `While a person is driving, Bot actions are refused rather than queued`；全库 `control_taken` 0、`refuse rather than queue` 0、`过时动作` 0）
+
+- **★接管是三事件，不是一事件**：原文按 `computer.help_requested` → `computer.control_taken` → `computer.control_released` 三个事件记录。→ 判据：只写“已接管”不写“已交还”，系统会永远以为人还在开，后续调度与审计都错；三事件齐全才算一次完整接管。
+- **★人在开的时候，代理动作要“拒绝”不要“排队”**：原文「While a person is driving, Bot actions are refused rather than queued」。→ 判据：**排队会把一串基于旧画面状态的动作攒着，等人放手后集中执行**——那正是最危险的一段（人以为自己在操作，机器却在补跑过时动作）；拒绝则强迫代理重新观察再决策。凡是“人机同屏”的流程，都要明确写“接管期间新动作的处置=拒绝并留痕”。
+- **★交还后必须重新取状态**：接管期间屏幕、登录态、页面位置都可能变了，放回控制权后第一件事是**重新观察**（截图/读页面），不能沿用接管前的上下文继续下一步。
+- **与既有条分工**：`r1243B-2` 管“被停的子代理不再自报完成”，`r1269B-1` 管“通知/取件/完成三态”；本条管**人机同屏接管的动作语义（拒绝而非排队）与三事件**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（人机接管协议）／可复用 Skill（三事件字段 + 接管期动作处置策略）。
+- **触发词**：help_requested、control_taken、control_released、refused rather than queued、接管、登录墙、2FA、stale action、交还后重观察。

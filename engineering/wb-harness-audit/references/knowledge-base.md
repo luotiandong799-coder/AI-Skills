@@ -34,3 +34,10 @@
 - **★ 怎么选跑法看触发频率**：每次 MR 跑 diff、每次推主干或每晚跑增量、发版前/大功能后/每周跑全量、要害代码跑两次或加第二遍单元；按"多久变一次 + 值多少钱"选，不按"哪种最全"选。
 
 **分工**：本条管"审计/大任务开工前的成本与数据边界"，不重复 `wb-harness-audit` 已有的运行时归属与环境隔离条目，也不重复 `wb-execute-discipline` 的预算超限机制。**提升层**：工作流层（开工前闸门）+ 工具层（advise 预算书 / needs_validation 降级）。**触发词**：审计预算、开工前确认、外部数据边界、沙箱缺失、needs_validation、审计冻结。
+
+## r1272A-1 · 审计先行：审计行写不成，动作就不许发生（来源：GitHub `CopilotKit/OpenBot`·README，SHA `74f08c64`，2026-12-12 r1272A 实拉）
+
+- 顺序不变量：解析目标→评估策略→写审计行→执行；原文「There is no path that acts without the record existing first」。判据：审计是前置条件不是事后日志，写不成则不动作。
+- 拒绝带规则：原文「every refusal carries the rule that caused it」→ rule_id + 命中字段值，只记“拒绝”无法区分误配与真拦截。
+- 目标绑定服务端解析快照「server-held snapshot」：检查与执行共用同一解析结果，中间重新解析一次就是一个 TOCTOU 窗口；全库 `审计先行` 0 / `先落审计` 0 / `audit row` 3（均为审批留痕用法）。
+- 提升层：工作流/工具/可复用 Skill。触发词：audit before act、refusal carries the rule、server-held snapshot、先记账后动手。

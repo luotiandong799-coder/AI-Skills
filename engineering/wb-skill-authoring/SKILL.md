@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.504.0
+version: 1.505.0
 module: KI
 modules: KI
 ---
@@ -450,3 +450,13 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★同步技能必须“在上游关”，手删会被下一次同步装回来**：手工删 synced 目录里的技能，只要它在 claude.ai 侧仍是启用状态，**下次同步会重新下载**；正确做法是在账号侧关掉。→ 判据：**本地删除对同步型资产无效**——凡“下发的、只读的”东西，卸载入口必须回到上游，这与 §同步型技能只下不上同一条线。
 - **与既有条分工**：`r1258B-1` 管“热载分 SKILL.md 与插件资源两层”，本条补**卸载的作用域（菜单/上下文分离）与同步目录不监听**，重叠约 35%，独有增量 >55%。
 - **提升层**：工作流（技能卸载验收）／可复用 Skill（来源分档排障）。触发词：卸载技能、drops it from /、skill content lifecycle、watches skill directories、reload-skills、reload-plugins、synced 不监听、手删会被同步回来。
+
+## r1272A-3 · 技能是“指令”不是“能力”：写入走批准卡片、creator 先访谈、按归属定可见域（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272A 实拉；逐串命中 `Skills are instructions, not capabilities` / `personal skills attach only to Bots their author owns` / `deployment skills are admin-owned` / `saves it only when you approve the card` / `a Bot granted the shipped skill-creator skill also interviews you about it first`；全库 `instructions, not capabilities` 0、`approve the card` 0、`保存前确认` 0、`批准后写入` 0）
+
+- **★技能给的是“怎么做”，不是“能做什么”**：原文「Skills are instructions, not capabilities」。→ 判据：**“装了技能还是干不了”先查工具/权限面，不要继续改技能正文**；把权限写进技能描述里只是许愿，真正的边界在工具授权那一层。
+- **★代理写技能是“提议”，落盘要人批卡片**：原文「saves it only when you approve the card」。→ 判据：**起草与落盘分成两步**——代理可以在会话里攒草稿，但写进技能库前必须有一次明确的批准动作；否则模型会把自己的臆测固化成“规则”，下一轮所有人按错的规矩办事。
+- **★有 creator 技能时先访谈再起草**：原文「a `skill-creator` skill also interviews you about it first」。→ 判据：**先问清触发场景、边界与不适用情形，再写正文**；跳过访谈直接生成，返工通常发生在“这份技能什么时候不该触发”这一段。
+- **★可见域按归属切**：个人技能只挂作者自己的 Bot（`attach only to Bots their author owns`），部署技能归管理员（`admin-owned`）。→ 判据：**同一份正文在不同归属下可见性不同**；排查“别人为什么用不到我这份技能”先看归属，不要先怀疑加载机制。
+- **与既有条分工**：`技能归属权（单写者）` 与“身份二元组”管**谁可写、它是谁**；本条管**写入前的批准卡片闸、指令≠能力、creator 先访谈、归属决定可见域**，重叠约 45%，独有增量 >55%。
+- **提升层**：可复用 Skill（技能写入流程）／工具（指令与权限分离）。
+- **触发词**：instructions not capabilities、approve the card、skill-creator interviews、personal vs deployment skills、装了技能还是没权限、草稿落盘、归属可见域。

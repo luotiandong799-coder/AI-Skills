@@ -8886,3 +8886,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★同步技能必须“在上游关”，手删会被下一次同步装回来**：手工删 synced 目录里的技能，只要它在 claude.ai 侧仍是启用状态，**下次同步会重新下载**；正确做法是在账号侧关掉。→ 判据：**本地删除对同步型资产无效**——凡“下发的、只读的”东西，卸载入口必须回到上游，这与 §同步型技能只下不上同一条线。
 - **与既有条分工**：`r1258B-1` 管“热载分 SKILL.md 与插件资源两层”，本条补**卸载的作用域（菜单/上下文分离）与同步目录不监听**，重叠约 35%，独有增量 >55%。
 - **提升层**：工作流（技能卸载验收）／可复用 Skill（来源分档排障）。触发词：卸载技能、drops it from /、skill content lifecycle、watches skill directories、reload-skills、reload-plugins、synced 不监听、手删会被同步回来。
+
+## r1272A-3 · 技能是“指令”不是“能力”：写入走批准卡片、creator 先访谈、按归属定可见域（来源：GitHub `CopilotKit/OpenBot`·README，SHA `74f08c64`，2026-12-12 r1272A 实拉）
+
+- 原文「Skills are instructions, not capabilities」：装上技能≠给了工具权限，“装了还是干不了”先查授权面。全库 `instructions, not capabilities` 0。
+- 写入两段：草稿在会话里攒，落盘要「saves it only when you approve the card」；`approve the card` / `保存前确认` / `批准后写入` 全 0。
+- creator 先访谈「interviews you about it first」：先问触发场景/边界/不适用，再写正文，减少一轮返工。
+- 可见域：personal skills「attach only to Bots their author owns」，deployment skills「admin-owned」；“别人用不到”先查归属。
+- 提升层：可复用 Skill/工具。触发词：approve the card、skill-creator interviews、归属可见域。

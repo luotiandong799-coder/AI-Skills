@@ -2029,3 +2029,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 
 ## r1269B-1 · 通知≠已读、入队≠取走：唤醒只算“去看一眼”，回执只在取件时写
 - 交办要分三态记：queued（到信箱）、drained（对方取走、此时才写回执）、完成（reply/产物）。回执只证“被取走”，不证“已完成”；唤醒（wake）只是敲门，既非已读也非在做，更不能拿来结案。对方唤醒进程启动前到达的消息留 unread 且不补触发，故要先起收件方再发第一封。回复必须挂原消息 id 进同一 thread，否则无法归并任务台账。（来源 GitHub avivsinai/agent-message-queue `README.md`，SHA 37603e61）
+
+## r1272A-2 · 人接管时动作要“拒绝”而不是“排队”：接管三事件与交还后重观察（来源：GitHub `CopilotKit/OpenBot`·README，SHA `74f08c64`，2026-12-12 r1272A 实拉）
+
+- 三事件 `computer.help_requested` / `computer.control_taken` / `computer.control_released`：缺“已交还”则系统永远以为人还在开。
+- 原文「While a person is driving, Bot actions are refused rather than queued」：排队会把人放手后集中执行一串基于旧画面的过时动作；拒绝迫使重新观察。全库 `control_taken` 0 / `refuse rather than queue` 0 / `过时动作` 0。
+- 交还后第一件事是重新取状态，不沿用接管前上下文。
+- 提升层：工作流/可复用 Skill。触发词：help_requested、refused rather than queued、2FA、stale action。
