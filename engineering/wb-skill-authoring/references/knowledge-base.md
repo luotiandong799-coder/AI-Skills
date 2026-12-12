@@ -8919,3 +8919,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★命令注册属于"绑定更新"，不是本地状态切换**：`/session idle`、`/session max-age` 这类要等渠道绑定更新成功才确认；更新失败不得回一句成功。→ 判据：**"注册失败不报成功"要写进命令路径**，否则菜单里出现一个点不动的项。
 - 与既有条分工：既有条管 description 触发出词、frontmatter 字段与 eval 协议；本条管**命令名清洗、撞名让位与显式通道、共享菜单的语义判定**，重叠约 35%，独有增量 >60%。
 - 提升层：工具（命令注册与冲突解析）/ 可复用 Skill（技能命名规则）。触发词：a-z0-9_ 32 chars、dashboard_2、$dashboard 直达、shared menu 语义一致、绑定更新失败不得报成功。
+## r1284A-3 · 学技能的三档信号：只看正确示范学不会纠错，反馈粒度决定要练几次（来源：Hugging Face `huggingface/train-agents` 2026-10-20，正文 12,013 字符，2026-12-13 r1284A 本轮实拉；逐串命中 `The model only sees correct traces, never its own attempts` / `it has not learned how to recover from it` / `one number for the whole answer instead of one per token` / `samples several answers, scores them all`；全库 `curriculum` / `post-training` 0 命中）
+
+- **★只喂正确轨迹＝学不会纠错**：SFT 只看更强模型留下的完整轨迹（每次工具调用与结果），原文写明 `When it makes a mistake while solving a task, it has not learned how to recover from it`。→ 判据：**只写"标准动作"的 SKILL 不完整，必须写失败模式与恢复路径**；否则执行者一遇偏差就无解。
+- **★反馈粒度决定练习量**：蒸馏每 token 给一个值（dense），样本需求少；RL 整条答案只给一个分（sparse），所以 `the model needs many attempts to learn`。→ 判据：**能给逐步判据的技能，比只给"做好/做对"的技能省数倍练习**；只写成败的技能等于逼人盲试。
+- **★没有老师也能学，前提是可判分**：RL 用"能判断答案对不对"的评分函数替代老师；再往上是给有状态、多轮、能验证最终结果的环境（跑测试）。→ 判据：**自学的门槛是"可判定"，不是"有专家"**；写技能时先把判定条件钉死。
+- **★组内比较取代外部评审**：GRPO 对同一 prompt `samples several answers, scores them all`，只提高高于组均值的那些，不必另训评审模型。→ 判据：**同一任务多方案横向比，比请一个裁判更省**；基准是组内均值而非绝对线。
+- **★多轮一开，最慢的是采样**：episode 比单次回答长，生成 rollout 成为训练瓶颈。→ 判据：**多轮技能的迭代成本按轮数乘**，先跑顺单轮再扩多轮。
+- **与既有条分工**：本技能既有条管 description 触发出词、frontmatter 字段与 eval 协议；本条补**学习信号粒度与纠错样本的取材规则**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（技能取材：示范＋失败＋恢复＋判据四件套）／可复用 Skill（失败-恢复模式库）。触发词：correct traces only、recover from it、dense vs sparse reward、GRPO group average、rollout bottleneck、curriculum。

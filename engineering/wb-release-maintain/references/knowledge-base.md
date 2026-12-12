@@ -3923,3 +3923,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★多车道准备一次、跑时分叉；首个失败保持失败**：包与共享镜像只准备一次，再并行 fan-out 到多个目标 Docker 车道；`Selected lanes keep their first failure; callers cannot downgrade a failing test to a warning`。→ 判据：**"失败可降级为警告"是验收门最常见的自欺**——调用方没有这个权限，写进契约里。
 - **与既有条分工**：`wb-release-maintain` 已有 r441B 批量退役三闸、r1264C-2 干跑证据迁移、r1272C-3 契约破坏性门禁；本条管**产物级验收与安装后预算**，重叠约 30%。
 - **提升层**：工作流（发布验收车道）／工具（安装后树预算脚本）。触发词：package acceptance、installed package tree budget、isolated prefix、first failure、cannot downgrade、optional-dependency variance。
+## r1284A-2 · 改动验收三件同报：主任务、副作用、旧能力回归；环境先与真实实现对拍（来源：Hugging Face `rick00767/homeguard` 2026-12-09，正文 22,463 字符，2026-12-13 r1284A 本轮实拉；逐串命中 `1,521 of 1,521 automation checks` / `solved 61% per try, up from 40%` / `Safety violations fell from 2.9% to 0.9%` / `ARC-Challenge fell from 96.0% to 86.8%` / `A 16-step chat-only LoRA brought it back to 94.8%`；全库 `Home Assistant` 0 命中）
+
+- **★模拟环境先与真实实现对拍，不一致不许开工**：自建 Home Assistant 环境要与真实 Core 2026.12.0 在 `1,521 of 1,521 automation checks` 上完全一致。→ 判据：**环境不保真，练出来的提升只是环境的提升**；对拍项要能枚举、能全过，不能只抽样。
+- **★一次改动要同表报三项，缺一项就是没测**：400 道没见过的新房任务 61% / 原 40%（主任务↑）＋安全违规 `2.9% to 0.9%`（副作用↓）＋ARC-Challenge `96.0% to 86.8%`（旧能力↓）。→ 判据：**只报主任务涨的改动不算通过验收**；副作用与回归必须同表，否则是选择性汇报。
+- **★能力回归用最小补丁修，不推倒重来**：`A 16-step chat-only LoRA` 把 ARC 从 86.8% 拉回 94.8%，主任务不回退。→ 判据：发现退化先找最小补丁面，补完再复测主任务没被拖回去。
+- **★约束进分数，不进提示词**：安全三条白话策略做成 White Circle 奖励项、权重 0.2，与代码 grader 1.0 并列。→ 判据：**写在提示里的约束只是建议，写进评分表的才是约束**；权重直接决定愿意拿多少任务成功率换安全。
+- **★判官不可用按中性处理**：判不了记 neutral，避免"判官抖动＝答案不合格"。→ 判据：验收链路里的第三方判官必须有"不可用"档，默认 0 会把基础设施故障算成质量。
+- **与既有条分工**：`r1214` 生命周期、`r441B` 退役三闸、`r1264C-2`/`r1272C-3` 管发布闸与退役边界，本条只补**改动验收的三项同报、环境对拍与回归补丁**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（改动验收表）／可复用 Skill（对拍清单 + 回归补丁模板）。触发词：1,521 of 1,521、61% vs 40%、safety violations 2.9%→0.9%、ARC 96.0→86.8、16-step LoRA、reward weight 0.2、neutral。
