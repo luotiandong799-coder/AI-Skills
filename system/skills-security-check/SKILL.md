@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.321.0
+version: 1.322.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -287,3 +287,11 @@ modules: SI
 - **★开关严格等于 true**：`publicationReadEnabled` **必须恰好为 true**；装插件、通过认证、存了授权**都不会把它打开**；每次连接与读请求在准入时检查——关掉只挡新读，**已准入的请求可以跑完**。
 - **★改身份即退役连接**：改源 URL、身份选择器、凭证引用或其 provider 配置，会让**该出站连接退役直到服务重启**；无关的配置热重载不会；源端过滤器/设备授权/令牌变更在披露前检查，**已交付的 transcript 无法召回**。
 - **提升层**：工具（双层鉴权与身份选择）／可复用 Skill（出站连接审查清单）。触发词：service token admits only the edge、deviceIdentityKey、fail closed、broad operator token rejected、exactly true、retires until restart
+
+## r1265B-1 · 外部应用的授权是"人—授予"，上限永不超过当前角色（来源：OpenClaw 官方《MCP Relay》`https://docs.openclaw.ai/plugins/mcp-relay`（14,319 字符清洗正文，2026-12-12 r1265B 实拉；逐串命中 `An app's access can never exceed your current Gateway permissions` / `Full role access also includes any administration or approval permissions your role allows` / `A later role change also limits the grant` / `Codes expire after ten minutes and can be used only once. Spaces, hyphens, and letter case do not matter` / `The relay does not fetch your Gateway URL or receive your Gateway credentials` / `The embedded browser uses the grant's principal and access limit; it does not receive or store an ordinary paired-device token` / `Old owner grants on these Gateways are refused with guidance to pair again as a person` / `the CLI refuses to create a person-less grant` / `Each linked Gateway has its own grant, principal, and access limit`；全库 `never exceed your current Gateway permissions` 0、`person-less grant` 0、`single-use pairing code` 0、`relay does not receive` 0）
+- **★授权以人为单位**：验证过 profile 的 Gateway 上，**旧 owner grant 被拒**并提示"以人重新配对"；CLI **拒绝创建 person-less grant**；管理员代批的 grant **仍归属被批准的那个人**。
+- **★上限永不超角色**：应用 access **永远不超过你当前的 Gateway 权限**；"Full"只是把你角色里的管理/审批权限一并带进应用，**不是额外授权**；**后续角色变更会同时收窄既有 grant**（降权自动生效，升权不会追溯）。
+- **★一次性入口**：配对码 **10 分钟过期、只能用一次**，空格/连字符/大小写不影响识别；连接请求同样 **10 分钟过期**，过期就从应用侧重来。
+- **★中继不碰凭证**：中继**不抓 Gateway URL、不接收 Gateway 凭证**；嵌入浏览器只用 grant 的 principal 与 access limit，**不下发、不存常规配对设备令牌**——不要把共享 token/密码粘进第三方应用。
+- **★一 Gateway 一 grant**：同时链多个 Gateway 时，**每个 Gateway 各有自己的 grant、principal 与上限**；移除链接即撤销那一份，不影响其它。
+- **提升层**：工具（外部应用授权模型）／可复用 Skill（第三方接入审查清单）。触发词：never exceed role、person grant、person-less grant refused、single-use code、relay never sees credentials

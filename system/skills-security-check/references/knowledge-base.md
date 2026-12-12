@@ -3490,3 +3490,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 ## r1265A-3
 - **（r1265A-3）双层鉴权与身份不回落**：边缘服务令牌只放行 WSS、不授权应用访问；应用侧用预置非主专用设备身份，缺失 fail closed，不创建身份、不回落主身份或缓存 operator token；广域 operator token 即使收窄 scope 也拒；host switch 必须严格 true，安装/认证/存授权都不会打开；改源 URL/身份选择器/凭证引用使连接退役到重启；已交付 transcript 不可召回。（来源 OpenClaw《Session Share plugin》）
 
+## r1265B-1
+- **（r1265B-1）外部应用授权以人为单位、上限不超角色**：验证 profile 的 Gateway 拒旧 owner grant、CLI 拒 person-less grant、管理员代批仍归被批者；app access 永不超过当前 Gateway 权限，Full 只是带角色内管理/审批权，角色变更会收窄既有 grant；配对码 10 分钟一次性、请求 10 分钟过期；中继不抓 URL、不收凭证，嵌入浏览器不存配对设备令牌；多 Gateway 各一份 grant/principal/上限。（来源 OpenClaw《MCP Relay》）
+

@@ -50,3 +50,7 @@
 
 ## r1263B-1
 - **（r1263B-1）插件供应链事件处置顺序**：隔离受影响实例、还原到已验证版本、直通知所有者、撤销并轮换 key、检查凭据复用，最后才是 post-mortem；公告必须写"哪些没受影响"。只轮换本平台 key 等于没处理扩散面。（来源 Dify 安全公告 2026-12-11）
+
+## r1265B-3
+- **（r1265B-3）兼容层整条声明校验**：defaultPrompt 每条 ≤128 码点、最多 3 条，先折空白；非法声明整条忽略并告警、不静默截短；commands/agents/output-styles/.cursor/commands 按额外技能根加载（Markdown 即斜杠命令），hook pack 是集合目录、声明叶子目录不加载；导入 settings.json 先消毒 shellPath/shellCommandPrefix；只有 stdio LSP 可运行，其它传输只在 inspect 里出现。（来源 OpenClaw《Bundles》）
+

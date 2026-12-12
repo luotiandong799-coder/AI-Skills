@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.42.0
+version: 4.43.0
 module: SI
 modules: SI,EI
 ---
@@ -311,3 +311,10 @@ modules: SI,EI
 - **★身份只信 AuthContext，metadata 是客户端自报数据**：逐字 `AuthContext is the only reliable source of truth for peer identity`、`populated by the transport layer itself after TLS handshake and credential validation`；反模式 `trusts client-supplied headers or metadata fields as if they were verified identity`、`reading context.metadata directly inside a handler ... the exact anti-pattern`；隐蔽坑=`AuthMetadataProcessor` 改动是 connection-level 跨调用残留。→ 判据：**认证授权做服务端 unary+streaming interceptor、授权到方法级 allowlist（默认零权限），别散在 handler**；token 放 Metadata 的 `Authorization: Bearer` 不塞 Protobuf 消息体。
 - **★传输与认证是两层，QPS 限额挡不住 idle 流耗尽 fd/内存**：逐字 channel credentials 保传输、call credentials 附每次 RPC 身份、`Use CompositeChannelCredentials to combine both`；`plaintext gRPC in production as a baseline failure`、TLS≥1.2（能上 1.3 更好）、证书≤90 天且轮换设在生命周期 60%（非 90%）、短命 token 15–60min。流式 `bidirectional stream can sit open indefinitely ... exhaust file descriptors or memory long before you hit any request-count threshold`→按流限消息数+累计字节+idle/absolute 超时，`Protobuf enforces structure, not business logic`。→ 判据：**只监控 RPS 对 gRPC 最脆弱攻击面是瞎的**；mTLS 价值在密码学身份证明，但轮换不自动＝倒计时故障。
 - 来源：jundago.com/blog/grpc-security（WebFetch200，31 条英文逐字）+ GitCode OWASP gRPC 加固中文 + datasea.cn 两篇 + CSDN 零信任 mTLS，均 2026-12-11；具体语言配置（Go credentials.NewTLS / Java ALPN / Istio SPIFFE / GCP ALTS）按官方版本不写成通用事实。
+
+## r1265B-2 · 子进程环境按白名单给，代理与 CA 变量连"自己声明"也拒（来源：OpenClaw 官方《Bundles》`https://docs.openclaw.ai/plugins/bundles`（20,044 字符清洗正文，2026-12-12 r1265B 实拉；逐串命中 `Bundle LSP servers start from an allowlisted environment, not the full Gateway environment` / `Provider API keys, Gateway and hook tokens, secret-manager credentials, and every other Gateway variable are not passed` / `it drops inherited GOPATH and CARGO_HOME , and it refuses some names even in the server's env , including proxy variables ( HTTP_PROXY , HTTPS_PROXY , ALL_PROXY , NO_PROXY ), CA bundle variables` / `Inspection does not execute handlers or prove that the running Gateway loaded them`；全库 `allowlisted environment` 0、`secret-manager credentials` 0、`inspection does not execute` 0）
+- **★白名单起手，不是全环境继承**：LSP/MCP 子进程只从白名单环境启动——进程必需（`HOME/LOGNAME/PATH/TERM/USER`）、语言与临时（`LANG/LANGUAGE/LC_*/TZ/TMPDIR/TMP/TEMP`）、`XDG_*`、工具链位置（`GOROOT/GOMODCACHE/GOBIN/JAVA_HOME/RUSTUP_HOME/RUSTUP_TOOLCHAIN`），**再加 server 自己 `.lsp.json` 里声明的 env**。
+- **★凭证与代理一律不传**：provider API key、Gateway 与 hook 令牌、secret-manager 凭证**统统不传**；host exec env 策略还会**丢掉继承来的 `GOPATH`/`CARGO_HOME`**，并且**即使写在 server 自己的 env 里也拒**代理变量（`HTTP_PROXY/HTTPS_PROXY/ALL_PROXY/NO_PROXY`）与 CA bundle 变量。
+- **★判据**：**被启动方不能为自己的进程声明外泄通道**——代理变量本身就是把流量导走的开关，允许"自己写"等于允许自己选择出口。
+- **★清单里有≠已经在跑**：inspection 只列静态能力，**不执行 handler，也不证明运行中的 Gateway 加载了它们**；核查运行态要看 runtime 视图与健康状态，别拿 inspect 输出当生效证据。
+- **提升层**：工具（子进程环境隔离）／工作流（运行态核查口径）。触发词：allowlisted environment、secret-manager credentials、proxy refused even in server env、inspect does not prove loaded

@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.8.0
+version: 1.9.0
 agent_created: true
 module: SI
 description: >-
@@ -149,3 +149,10 @@ node ...\triage.mjs localizable 25
 - **★范围澄清是公告的必需段**：明确自托管与本地企业版**不受影响**、GitHub 源码与 Marketplace 上的插件**不受影响**。判据：事件公告不写"哪些没受影响"，用户就会把全部资产按受影响处理（或反过来漏掉真正暴露的）。
 - **★凭据复用的扩散面**：官方要求不只轮换本平台 key，还要查"同一凭据被复用的其他系统"。判据：轮换是本平台动作，复用检查是扩散面动作；只换一处等于没换。
 - **★提升层**：工作流（供应链事件响应五步）／可复用 Skill（公告模板三段：事实·顺序·未受影响范围）。触发词：unauthorized modification、isolate、restore to verified、revoke and rotate、credential reuse、not affected、post-mortem
+
+## r1265B-3 · 兼容层的"整条声明无效即忽略"：不静默截短，也不把叶子目录当根（来源：OpenClaw 官方《Bundles》`https://docs.openclaw.ai/plugins/bundles`（20,044 字符清洗正文，2026-12-12 r1265B 实拉；逐串命中 `An invalid declaration is ignored as a whole with a warning, not silently shortened` / `Whitespace is trimmed and collapsed to single spaces before enforcing the limit of 128 Unicode code points per prompt` / `OpenClaw accepts a string or an array of up to three non-empty strings` / `Declaring the hook's leaf directory directly does not load it` / `OpenClaw sanitizes shell override keys before applying them` / `Only supported stdio-backed LSP servers are runnable; unsupported transports still show up in openclaw plugins inspect`；全库 `not silently shortened` 0、`leaf directory` 0 命中于本条语境）
+- **★非法即整条忽略**：推荐提示词每条限 **128 Unicode 码点**、最多 **3 条非空字符串**，先**裁剪空白并把连续空白折成单空格**；**任何非法声明整条被忽略并告警，绝不静默截短**——截短会让作者以为声明生效了。
+- **★形态映射要与目录语义对齐**：`commands/`、`agents/`、`output-styles/`、`.cursor/commands/` 都按**额外 skill 根**加载，目录里的 Markdown 直接成为斜杠命令（**不需要另写 SKILL.md**）；hook pack 是**集合目录**，`HOOK.md+handler.ts` 必须放在子目录里、声明 `hooks/` 根——**直接把叶子目录声明成根就不会加载**。
+- **★导入设置要先消毒**：兼容层导入 `settings.json` 时会**清洗 shell 覆盖键**（`shellPath`、`shellCommandPrefix`），不是原样应用。
+- **★只支持 stdio 的才可运行**：不支持的 LSP 传输仍会出现在 inspect 清单里——**能列出来不等于能跑**；取消一轮或压缩会取消待启动的 LSP，并清理本轮已获取的 server。
+- **提升层**：工具（兼容层声明校验）／可复用 Skill（插件市场分诊核对表）。触发词：invalid declaration ignored as a whole、128 code points、leaf directory does not load、shell override sanitized、stdio only
