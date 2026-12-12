@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.2.0
+version: 1.3.0
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -65,3 +65,12 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★验证器要自证：往沙盒里种错误移植体，确认门禁逐个拒绝**。→ 判据：**没被"故意错的样例"验过的门禁，不知道它到底拦什么**；每次改门禁逻辑，先跑一遍"种错→应拒"清单，全部拒绝才算门禁有效。→ **提升层**：工具（selftest）/ 可复用 Skill（门禁自证流程）。触发词：selftest、种错验证、门禁自证、验证器有效性。
 - **★用例要能减，错误信息要显式选比**：`cases --minimize` 列出不增加新覆盖的冗余用例；错误消息默认不比较，要比就加 `--messages` 并在之后每次 diff/gate 都保持。→ 判据：**用例数量不等于覆盖**，冗余用例只增加跑批时间；而"错误类型对、消息不比对"是默认口径，报结论时要写明口径。→ **提升层**：工具（cases/--messages）/ 工作流（用例治理）。
 - **★用新输入补录不到的分支，用改动检测看原件漂移**：录制只覆盖跑过的输入，需另跑一轮新输入比对两侧找出录制没覆盖的差异；原件若在改，重放录制并列出"现在答得不一样"的用例，CI 每次 push 都跑门禁。→ 判据：**一次录制是快照，持续等价靠"新输入 + 漂移重放"两件事**。→ **提升层**：工作流（持续等价）/ 工具（fuzz/drift）。触发词：补录不到、fuzz、drift、原件漂移、持续等价。
+
+## r1280A-2 · 自适应跳过测试的前提是"文件级执行证据"：缺依赖记 null 不等于空影响集，缓存身份不兼容按缺失算（来源：OpenClaw 官方《Adaptive CI experiments》`https://docs.openclaw.ai/ci/adaptive-testing`，56,217 字符清洗正文，2026-12-13 r1280A 实拉；逐串命中 `Adaptive CI needs file-level execution evidence before it can safely skip tests` / `Missing or ambiguous dependency entries stay null ; they do not mean an empty impact set` / `A cache shared across incompatible runtime or pool identities is treated as missing` / `It does not copy test titles, errors, or log text` / `The pilot never skips a test or changes a required check`）
+
+- **★先有"谁跑过、盖到哪些文件"的证据，才允许谈跳过**：`Adaptive CI needs file-level execution evidence before it can safely skip tests`。→ 判据：没有文件级执行记录时，"这次没改到那块"只是猜测；观测期只收集不改路由（`The pilot never skips a test`），先攒证据再谈省时间。
+- **★缺依赖 ≠ 无依赖**：`Missing or ambiguous dependency entries stay null ; they do not mean an empty impact set`。→ 判据：**null 是"不知道"，不是"空集"**；把 null 当空集，会把真正受影响的文件排除出候选，这是最危险的一类误判。报告里必须把"无依赖"与"依赖未知"分成两列。
+- **★缓存身份不兼容一律按缺失算**：`A cache shared across incompatible runtime or pool identities is treated as missing`。→ 判据：跨运行时/跨池复用缓存前，先比对**配置摘要、锁摘要、环境摘要**；三者任一变了就当没缓存，别拿旧结果冒充本次执行。
+- **★证据包只带身份与结果，不带标题/报错/日志**：`It does not copy test titles, errors, or log text`。→ 判据：导出件只留仓库相对源身份、计数、结果、耗时、依赖树；标题、异常文本、原始日志不进包——既降体积，也降泄露面。
+- **与既有条分工**：`r1217C-2` 管测试有效性（两次假想改动）、`r1255B-2` 管录制重放等价；本条管**跳过/选测的证据前提与"未知"语义**，重叠约 25%。
+- **提升层**：工具（执行证据导出与缓存身份）／工作流（跳过前置门禁）。触发词：file-level execution evidence、null ≠ empty impact set、configDigest/lockDigest/environmentDigest、incompatible runtime or pool、observation export、pilot never skips。

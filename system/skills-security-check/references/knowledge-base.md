@@ -3510,3 +3510,12 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **冲突要显式处理**：`collision handling`——导入方已有同名技能/智能体时要能预判覆盖还是并存，不能静默合并。
 - **导出不等于备份**：`Packages share an operating setup; full-instance recovery uses backups.` 模板是「搭同样的架子」，不是「恢复现场」；别拿导出包当灾备。
 - **落地**：分享技能包/工作区模板前跑三查——①搜明文凭据（`sk-`、`token`、`password`、`KEY=`）；②绝对路径（`C:\Users\`、`/home/`）改占位符；③同名技能清单，说明「会覆盖/并存」。三查不过不发给任何人。
+
+## r1280A-3 · 留存面等于"被返回或被打印"的数据：HTTP 入口默认公开、签名能验就验、依赖不锁版本等于每次拉最新（来源：Pipedream 官方《Workflow Security Best Practices》`https://pipedream.com/docs/workflows/security-best-practices.md`，7,170 字符原始 Markdown，2026-12-13 r1280A 实拉；逐串命中 `Pipedream only stores data returned from or logged in steps` / `Variables stored in memory that aren't logged or returned from steps are not included in Pipedream logs` / `HTTP triggers are public by default, and require no authorization or token to invoke` / `when they do, you should always verify them` / `If you import a package and don't specify a version, Pipedream will download the latest release each time`）
+
+- **★留存面＝返回值 + 日志，内存变量不留不等于安全**：`Pipedream only stores data returned from or logged in steps`；`Variables stored in memory that aren't logged or returned from steps are not included`。→ 判据：想让敏感数据不落盘，最有效的是**别 return、别 print**；但错误堆栈与 step exports 同样会被留存，所以"我只放在变量里"并不构成承诺——审计时要按"会被记录的三个出口"（return、log、异常）逐一确认。
+- **★HTTP 入口默认公开**：`HTTP triggers are public by default, and require no authorization or token to invoke`。→ 判据：自建 webhook/回调/自动化入口，默认状态就是"任何人拿到 URL 都能触发"；必须显式加鉴权或验签，别假设"链接没人知道"。
+- **★签名能验就一定要验**：`Not all apps compute signatures, but when they do, you should always verify them`。→ 判据：收到带签名的推送，先在本地用同一密钥重算再比对；不验签等于接受任何人伪造的事件，且事后无法区分。
+- **★依赖不锁版本＝每次拉最新**：`If you import a package and don't specify a version, Pipedream will download the latest release each time`。→ 判据：生产脚本要锁版本号，升级是显式动作；"自动最新"会把上游破坏性变更直接带进线上，且故障当天很难定位。
+- **与既有条分工**：`r1274A-2` 管对抗性验证（谁验、纵深、严重度）、`r1276C-3` 管导出包密钥残留；本条管**运行期留存面与入口默认值**，重叠约 25%。
+- **提升层**：工作流（留存面与入口治理）／可复用 Skill（外发前三问：返回了什么、入口谁可调、依赖锁了吗）。触发词：only stores data returned or logged、HTTP trigger public by default、verify signature、pin package version、step exports。

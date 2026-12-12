@@ -72,3 +72,12 @@
 - **三类分家**：①配置与规格类共享工件随仓库走（他人拿到就能复现同一套设置）；②报告默认留本地，要入库必须显式开关；③截图、缓存、运行时状态一律忽略。
 - **忽略段用起止标记包住**：`*-ignore-start` / `*-ignore-end` 之间只放本工具的条目，重复注入幂等，也不会把用户自己的规则卷进去。
 - **忽略对已跟踪文件无效**：早先提交过的得先 `git rm --cached`，并在同一提交里把忽略段加好，否则别人本地继续是脏的。
+
+## r1280A-1 · 单写者准入：写权限由多方合取、路径/心跳/超时不构成授权、先作废旧版再改状态（来源：OpenClaw 官方《Writer admission authority》`https://docs.openclaw.ai/architecture/writer-admission-authority`，49,071 字符清洗正文，2026-12-13 r1280A 实拉；逐串命中 `Admission composes these owners; none alone authorizes a write` / `A pathname, heartbeat or expiry alone grants nothing` / `unknown outcome never reopens authority on timeout` / `Synchronously invalidate the old revision/status before changing authoritative state or granting the native effect that changes it` / `complete writer inventory: all paths that change a consumed fact must invalidate first` / `This is not a durable capability or permission to use a prior answer after an await`）
+
+- **★一次写要多方合取，单方"我有权限"不算**：`Admission composes these owners; none alone authorizes a write`。→ 判据：落盘至少要同时成立三件事——**这条事实归谁管 + 变更边界在哪 + 目标身份/代际对得上**；任何一张"授权单据"单独拿出来都不够。
+- **★路径、心跳、过期时间都不构成授权**：`A pathname, heartbeat or expiry alone grants nothing`。→ 判据：**能写某个路径 ≠ 被授权写**；租约还活着、进程还心跳，都只说明"它没死"，不说明"它可以改"。
+- **★超时/不确定不得恢复授权**：`unknown outcome never reopens authority on timeout`。→ 判据：写入超时、断连、回执丢失一律按**结果未知**处理——先读真实状态确认到底写没写，再决定是否重放；不能因为"没等到回包"就再写一次（这就是双写与脏数据的来源）。
+- **★发布顺序强制：先作废旧版，再改状态**：`Synchronously invalidate the old revision/status before changing authoritative state`；完整的写清单要求**所有会改动该事实的路径都先作废**（`all paths that change a consumed fact must invalidate first`）。→ 判据：多 Agent/多进程写同一批文件时，顺序是"旧版本标记失效 → 写新内容 → 广播新版本就绪"；反过来会让读者拿着过期事实继续决策。
+- **与既有条分工**：`r1269B-1` 管任务树并行与共享克隆、`r1278A-3` 管工作目录三分；本条管**谁能写、按什么顺序写、写不确定时怎么办**，重叠 <30%。
+- **提升层**：工作流（多 Agent/多进程并发写治理）／可复用 Skill（写入三问：谁授权、旧版作废了吗、超时算不算数）。触发词：writer admission、single writer、invalidate before mutation、unknown outcome、pathname/heartbeat/expiry grants nothing、writer inventory。

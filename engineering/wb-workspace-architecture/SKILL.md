@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.9.0
+version: 1.10.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -168,3 +168,12 @@ modules: EI,TI
 - **落地**：新建工作区先列三张清单（入库 / 开关后入库 / 忽略），忽略段带标记；交付前跑一次 `git status --porcelain`，出现截图或报告路径就是分类错了。
 - **提升层**：工作流（目录与版本控制治理）/ 可复用 Skill（三张清单）。
 - **触发词**：共享工件入库、报告默认本地、ignore 起止标记、git rm --cached、运行时状态忽略。
+
+## r1280A-1 · 单写者准入：写权限由多方合取、路径/心跳/超时不构成授权、先作废旧版再改状态（来源：OpenClaw 官方《Writer admission authority》`https://docs.openclaw.ai/architecture/writer-admission-authority`，49,071 字符清洗正文，2026-12-13 r1280A 实拉；逐串命中 `Admission composes these owners; none alone authorizes a write` / `A pathname, heartbeat or expiry alone grants nothing` / `unknown outcome never reopens authority on timeout` / `Synchronously invalidate the old revision/status before changing authoritative state or granting the native effect that changes it` / `complete writer inventory: all paths that change a consumed fact must invalidate first` / `This is not a durable capability or permission to use a prior answer after an await`）
+
+- **★一次写要多方合取，单方"我有权限"不算**：`Admission composes these owners; none alone authorizes a write`。→ 判据：落盘至少要同时成立三件事——**这条事实归谁管 + 变更边界在哪 + 目标身份/代际对得上**；任何一张"授权单据"单独拿出来都不够。
+- **★路径、心跳、过期时间都不构成授权**：`A pathname, heartbeat or expiry alone grants nothing`。→ 判据：**能写某个路径 ≠ 被授权写**；租约还活着、进程还心跳，都只说明"它没死"，不说明"它可以改"。
+- **★超时/不确定不得恢复授权**：`unknown outcome never reopens authority on timeout`。→ 判据：写入超时、断连、回执丢失一律按**结果未知**处理——先读真实状态确认到底写没写，再决定是否重放；不能因为"没等到回包"就再写一次（这就是双写与脏数据的来源）。
+- **★发布顺序强制：先作废旧版，再改状态**：`Synchronously invalidate the old revision/status before changing authoritative state`；完整的写清单要求**所有会改动该事实的路径都先作废**（`all paths that change a consumed fact must invalidate first`）。→ 判据：多 Agent/多进程写同一批文件时，顺序是"旧版本标记失效 → 写新内容 → 广播新版本就绪"；反过来会让读者拿着过期事实继续决策。
+- **与既有条分工**：`r1269B-1` 管任务树并行与共享克隆、`r1278A-3` 管工作目录三分；本条管**谁能写、按什么顺序写、写不确定时怎么办**，重叠 <30%。
+- **提升层**：工作流（多 Agent/多进程并发写治理）／可复用 Skill（写入三问：谁授权、旧版作废了吗、超时算不算数）。触发词：writer admission、single writer、invalidate before mutation、unknown outcome、pathname/heartbeat/expiry grants nothing、writer inventory。
