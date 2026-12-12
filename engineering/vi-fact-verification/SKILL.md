@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验校正（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR曲线/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/α）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ等级一致性（协同/不协同对·τa/τb/τc结校正·概率差效应量·小样本优先））
 module: VI
 modules: VI,EI
-version: 1.57.0
+version: 1.58.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -88,31 +88,7 @@ version: 1.57.0
 - argonsys.com（神经元覆盖 / FGSM-PGD 对抗 / 形式化验证 Marabou / CROWN）
 
 > 旧节「r708B 下沉：证据充分性门 + 数值核验是决定性计算，不是再看一眼（2026」全文已下沉 `references/r1219D_down.md`（零丢失，按原顺序 retained）。
-## 八、无 Oracle 时的验证：判据谱系 / 形式约束 / 属性测试闭环（2026-11-09 r731B 实拉，3 独点）
-
-> 来源（≥3 独立域、一手逐字）：`computer.org/csdl/journal/ts/2015/05/06963470/13rRUx0geBw`（Barr et al., IEEE TSE 41(5) 2015《The Oracle Problem in Software Testing: A Survey》，2026-11-09 WebFetch 一手全文）；`earlbarr.com/publications/testoracles.pdf` + `web.eecs.umich.edu/~weimerw/2024-481F/readings/testoracles.pdf`（同论文 PDF 镜像，WebSearch 一手逐字；curl 下载 45s 超时、WebFetch 返回 application/pdf 被丢弃，如实登记不冒充直读）；`hypothesis.readthedocs.io/en/hypothesis-python-4.57.1/quickstart.html` 与 `/en/latest/quickstart.html`（Hypothesis 官方文档两版本，WebFetch 一手全文）。
-> 判非：窄串 `oracle problem` / `property-based testing` / `metamorphic relation` / `shrinking` 全库 SKILL.md 0 命中；`metamorphic` / `蜕变` 仅 §6.3 一句（「小改写输入不应改变事实」＝MR 单例），与本轮「判据谱系 / 形式约束 / 属性工程」正交 ⇒ 走「优＝加厚现有」不新建。r708B 的 FEVER 三态 / 证据充分性门 / Z3 数值核验不复用。
-
-### 8.1（r731B-1）★验证前先声明 oracle 来源与「旧版当 oracle」的隐含假设
-- **原文**：「We have placed them with **derived test oracles**, because, in practice, metamorphic relations are **usually manually inferred from a white-box inspection of a SUT**」；「Regression testing ... rests on the **implicit assumption that the previous version can serve as an oracle** for existing functionality」；「The biggest challenge in metamorphic testing is **automating the discovery of metamorphic relations**」。
-- **判据**：① 验收报告须写明判定基准从哪来（人写期望 / 派生关系 / 参考实现 / 隐式不变量），不能只写「已验证」；② 改版、换模型、换提示规约时旧版输出不能直接当真值——这个隐含假设已失效，须重建基准；③ 蜕变关系靠人工从规格推导，「自动发现关系」是未解难题不是既有能力，禁止把「让验证自己找关系」写进能力承诺。
-- **与 §6.3 分工**：那句是 MR 的一个实例（换说法不变事实），本条管**基准来源与假设登记**，是更上一层的验证姿态。
-- **提升层**：验证 / 治理。触发词：oracle 来源、derived test oracle、旧版不能当真值、隐含假设、MR 需人工推导、自动发现关系未解。
-
-### 8.2（r731B-2）★蜕变关系是「≥2 次执行 + 输出间约束」，非确定性系统须换关系类型
-- **原文**：形式化 `f(x1)o1 f(x2)o2 ... : [expr ∧ k ≥ 2]`；「a constraint on the values of **stimulating the single SUT f at least twice**, observing the responses, and imposing a constraint on how they interrelate」；非数值例 `R_OR: A1=(A2∪A3) ⇒ |A2| ≤ |A1|`（搜索引擎结果集）与 `e^a e^{-a}=1`；「When the SUT is **nondeterministic** ... defining metamorphic relations solely in terms of **output equality is usually insufficient**」→ set intersection / **statistical metamorphic testing**（用统计分析检查关系）。
-- **判据**：① MR 必须写成**可执行的两跑对照**（排序不变 / 包含 / 长度不增 / 集合交集 / 统计区间），不是单次输出断言「输出应正确」；② LLM/Agent 输出逐字相等不成立，用 equality 当唯一关系会把正常波动全报成失败；③ 关系不限于数值，非数值的一致性关系同样可机检 ⇒ 无标准答案时优先找「多次执行之间必须成立」的约束。
-- **提升层**：验证 / 可复用 Skill。触发词：k≥2、至少两次执行、输出间约束、非数值蜕变关系、非确定性用统计蜕变、equality 不足。
-
-### 8.3（r731B-3）★属性测试把 oracle 缺口转成「属性 + 生成 + shrinking + 反例固化」闭环
-- **原文**：Hypothesis 官方「`@given` ... takes a **strategy**, which describes the type of inputs」、「**By default, Hypothesis generates 100 random inputs**」、「Hypothesis doesn't just find *any* counter-example ... it knows how to **simplify the examples** it finds to produce **small easy to understand ones**」；`Falsifying example: test_decode_inverts_encode(s='')` 与 `s='001'`；`decode(encode(s)) == s` 不变量；`@example("")`「ensure that particular edge cases ... are tested every time」「although Hypothesis will **remember failing examples**, **we don't recommend distributing that database**」；`.filter()` 优于复杂条件、`assume()` 丢弃整例、`@composite` 让生成值相互依赖。
-- **判据**：① 验收不能只写单个样例；写属性（round-trip / 幂等 / 不变量 / 不崩溃）+ 生成策略 + 最小反例；② 失败反例须**显式固化**为回归样例（`@example`），不依赖本地失败数据库（官方不建议分发）；③ 生成范围贴合真实域，过滤器别宽到丢弃大多数样本；④ 与 §8.2 衔接：属性是「单跑可判」的谓词，蜕变关系是「跨跑」的约束，两者互补而非替代。
-- **提升层**：验证 / 工作流。触发词：property-based testing、@given strategy、100 默认样本、shrinking 最小反例、@example 固化、失败数据库不分发。
-
-### 本轮来源（2026-11-09 r731B 实拉）
-- computer.org/csdl/journal/ts/2015/05/06963470/13rRUx0geBw（Barr et al. IEEE TSE 2015，WebFetch 一手全文逐串）
-- earlbarr.com/publications/testoracles.pdf · web.eecs.umich.edu/~weimerw/2024-481F/readings/testoracles.pdf（PDF 镜像，WebSearch 一手逐字；直读失败如实登记）
-- hypothesis.readthedocs.io/en/hypothesis-python-4.57.1/quickstart.html · /en/latest/quickstart.html（官方文档，WebFetch 一手全文）
+## 八、无 Oracle 时的验证（全文下沉 `references/r731B_down_无Oracle验证判据谱系.md`，摘要：验证前声明 oracle 来源+旧版当 oracle 的隐含假设·蜕变关系须≥2 次执行输出间约束·属性测试=属性+生成+shrinking+反例固化闭环；内容零丢失）
 
 ## 九、变异测试：验证的是测试套件，不是代码（r743A 实拉 · 2026-11-14，3 独点）
 
@@ -476,14 +452,8 @@ version: 1.57.0
 - **★Confirmed 必须带生效范围，否则会被读成“全免费/全下线”**：同一句“搜索免费”拆成两栏——模型调用内触发免工具费、只计回传 context token；独立 `/v1/tools/search` 仍 `$0.75/1,000` 成功请求。→ 判据：**确认的是“哪个入口、哪段计费、从哪一刻起”**，不是一句口号。
 - **与既有评级分工**：§四的“真/误导/夸大/缺证据/假”用于单条声称的裁决；本条补**长期台账的四态、核验日期与生效范围**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（传闻跟踪与复核）/ 可复用 Skill（四态台账模板）。触发词：Rumor Fact-Check Ledger、Debunked、Unconfirmed、Confirmed、Clarified、verified date、primary source、no announcement、scope of confirmation。
 
-## r1230A-3 · 同一生态能合法得出五个不同数字：先问“这个数在数谁”，再报“它不能证明什么”（来源：Dify《Trust Is a Feature》2026-09-09，`https://dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem` 3,218 词，2026-12-11 r1230A 实拉；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `underreported by roughly two to five times` / `A metric without a denominator`）
+## r1230A-3 · 同一生态五个合法数字（全文下沉 `references/r1230A_down_同生态五个数字.md`，摘要：数字须问数谁+并列日期/定义/局限·安装≠调用≠可靠·已知低估只做相对比较；内容零丢失）
 
-- **★五个数字都对，但描述的是不同总体**：928 = 榜单可见条目；907 = 快照里有安装数据的条目；263 = 带 Official 标签的记录；262 = **官方源仓快照里去重后的插件 ID**；99 = 评审员报告的**实际维护基线**。原文一句判死：**“Treating one as proof of the other would be neat, convenient, and wrong.”**——标签数不能证明维护数。
-- **★安装 ≠ 调用 ≠ 可靠**：安装记录只说明分发，调用只说明某窗口内的观测使用；**两者都不测可靠性、业务价值或维护健康**。判据：**拿一个指标去回答它没测的问题，就是口径错配**。
-- **★已知低估的数字只能做相对比较**：该统计窗口内**绝对量可能被低估 2–5 倍**（部分 pod 身份缺失、计数器会重置），因此只用于趋势、份额、排名，**不能用于精确体量声称**。
-- **★数字旁边必须并列三件套**：快照日期、定义、局限。原文：**“publishing snapshot dates, definitions, and limitations next to the numbers”**；**“A metric without a denominator is often just a confident-looking anecdote.”**
-- **与 §跨源冲突先对齐口径分工**：已有条管**多来源冲突时的单位/总体/期间对齐**；本条补**单来源内部多个合法计数如何各自定位、以及已知低估的可用边界**，重叠约 45%，独有增量 >50%。
-- **提升层**：模型（引用纪律）/ 工作流（数字发布格式：数 + 日期 + 定义 + 局限）/ 可复用 Skill（口径卡）。触发词：listed vs install records、official label vs maintained baseline、underreported 2–5x、relative trend only、metric without denominator、snapshot date and limitations。
 
 ## r1234C / r1235C · 授权粒度与就绪边界（全文下沉 `references/r1234C_r1235C_down_授权与就绪粒度.md`，摘要：仓库级授权不覆盖具名查询·网络来源授权不产生身份权·单次投影有上限；"就绪"只证准入与来源不证写权限/凭据/目的地/CI/评审/合并，缓存目标要标注；内容零丢失）
 
@@ -492,30 +462,13 @@ version: 1.57.0
 ## r1244A · Kendall τ 等级一致性（全文下沉 references/r1244A_Kendall等级一致性.md，摘要：τ=概率差效应量·结决定 τa/τb/τc 分母·小样本/结多优先 τ；内容零丢失）
 ## r1244A · 事实型技能库四道数值闸门（并发实例产出 · 全文下沉 references/r1244A_down_数值闸门四道.md，摘要：数字与官方链接同一行·PR回链核对阻断·官方页快照·算例每次重算回归；内容零丢失）
 
-## §r1248A · 测量不变性：跨群比较先过 configural→metric→scalar 级联，判据用 ΔCFI 不用大样本卡方（VI · 2026-12-11 实拉，≥5 独立域一手，4 独点；全文见 `references/r1248A_测量不变性.md`）
+## §r1248A · 测量不变性（全文下沉 `references/r1248A_测量不变性.md`，摘要：configural→metric→scalar→strict 嵌套级联·越界层定义可比天花板·大样本用 ΔCFI≤.010 不用卡方·部分不变性退路；内容零丢失）
 
-- **独点1 · 四层是嵌套级联不是并列选项**：configural（同因子结构、载荷截距全自由=基线前提）→ metric/weak（载荷 Λ 相等，才可比潜回归/相关）→ scalar/strong（载荷+截距 τ 相等，才可比潜均值）→ strict（再加残差 Θ 相等，很少必需）。每层卡方非递减，问的是拟合损失可否忽略；越界层定义可比较天花板——metric 过只能比关系，scalar 过才能比均值。
-- **独点2 · 大样本卡方假拒绝，换 Δ 指数且阈值事前声明**：ΔCFI≤.010（Cheung&Rensvold2002）/ΔRMSEA≤.015（Chen2007）/ΔSRMR 载荷≤.030 截距≤.010；N>300 时 Δχ² 显著但 ΔCFI<.010 以 ΔCFI 为准。多套口径并存（Rutkowski 多群 .02/.03、Meade .002 过严、另有 scalar ΔSRMR .015）⇒ 看结果前选版本+方法段点名；报每模型完整 chi²/df/CFI/TLI/RMSEA(90%CI)/SRMR 与逐层 Δ，不只报 pass。
-- **独点3 · 完全标量常失败退路是部分不变性**：逐项放开不等的截距/载荷（lavaan group.partial）并各给理由，其余保持相等；Byrne/Shavelson/Muthén1989 每因子至少两个 indicator 不变即可比；序数项用 WLSMV+阈值先于载荷（Wu&Estabrook2016）。判重全库 0 专节（r1220A ω 内部一致性/ r1244A Kendall/ r798B IRR 异命题），豆包自留地 WB 0 落地。
+## r1249C-3 · 来源关系分级（全文下沉 `references/r1249C_down_来源关系分级.md`，摘要：一手/二手/当事方自述分级+编号回溯+三类不干净结论显式标+按类型选用措辞；内容零丢失）
 
-## r1249C-3 · 来源按"谁在说"再分一级：一手资料 / 二手转述 / 当事方自述，逐条编号并把冲突亮出来（来源：同上 `KKKKhazix/khazix-skills`·hv-analysis 小节；逐串命中 `每个关键事实后面都挂编号，文末一一列出出处` / `标清是一手资料、二手转述还是当事方自述` / `查不到、只有单一信源，或者各方说法打架的地方，也都会老老实实标出来`）
 
-- **★在"权威性分级"之外再加一条"关系分级"**：同一份材料，**当事方自述**（公司自夸、当事人陈述、厂商博客）与**二手转述**（媒体/博客转引）与**一手资料**（原始数据、官方文件、可复现实验）证据力不同；权威媒体转述仍是二手，不能因为来源名气大就升格。
-- **★编号落在事实后面，出处集中在文末**：每条关键事实后挂编号，文末逐条列出链接与类型；判据：读者能凭编号回溯到具体句子，而不是笼统给一串"参考资料"。
-- **★三类"不干净"的结论必须显式标出**：**查不到**（写"未查到"，不写"没有"）、**只有单一信源**（标"单一信源，未交叉"）、**各方说法冲突**（并列双方原话与各自立场，不擅自裁决）。
-- **★关系分级决定写作措辞**：当事方自述只能写"该公司称/据其自述"，不能写成"事实是"；二手转述要写"据某媒体报道"；只有一手资料才可用肯定句。
-- **★报告长短随料走，不硬凑字数**：料厚则长、料薄则短；为了篇幅补背景等于稀释证据密度。
-- 落地动作：调研报告固定三列元数据（编号/说法/来源类型），文末清单标类型；写作时按类型选用"称/据…报道/数据显示"三种句式。
-- 提升层：工作流（调研取证）/ 可复用 Skill（来源台账模板）。触发词：一手资料、二手转述、当事方自述、编号回溯、单一信源、说法打架、查不到不写没有。
+## r1255A-2 · 证据状态有序档位与独立组去重（全文下沉 `references/r1255A_down_证据状态有序档位.md`，摘要：主张给离散状态非置信度%·副本归同一 independence_group·互证需两个独立组·同名个体先隔离；内容零丢失）
 
-## r1255A-2 · 证据状态用有序档位，不用置信度百分比；副本按"独立组"去重（来源：DenisSergeevitch/ex-ussr-kinship-research `README.md`，SHA 627b548c，2026-12-12 实拉）
-
-- **★主张只给可解释的离散状态，不给百分比**：`hypothesis`（假设）/ `single-source`（单一来源）/ `corroborated`（已互证）/ `strongly-corroborated`（强互证）/ `contradicted`（被反证）/ `unresolved`（未决）。→ 判据：**"置信度 73%"解释不了为什么是 73；档位能解释它是被几条独立证据顶上去的**。
-- **★副本、镜像、转录、转载归入同一个 `independence_group`**：扫描件、不同库的同一卷、OCR 转录、他人转载都算一份记录。引用必须落到组内具体条目，**该组才算被引用过一次**；同组三份≠三个独立来源。
-- **★"已互证"的门槛是两个不同独立组**：审计脚本先查引用完整性——每条 corroborated 以上必须引用 ≥2 个不同 independence_group 的实物/条目，只引同组一律降级。→ 判据：**互证不能靠"写上去"成立，只能靠引用成立**。
-- **★同名个体先隔离，等区分性证据再合并**：门牌、父母、教父母、精确日期、部队番号这类区分证据出现前，同名者各自持有独立 `person_id`；不得因姓名、年龄相近就合并。族谱/人物研究里最贵的错是把两个人过成一个。
-- **★结论前跑审计，报告分"已证/未决"两栏**：审计列出仍未互证、仍标"无法辨认"的条目，以及没有挂搜索记录的发现；报告只按已评估的证据写关系，未决项单列，不写成事实。
-- 与既有条目分工：`vi-fact-verification` 已有来源分级（一手/二手/当事方自述）、单一信源标注、"查不到不写没有"；本条管**多源如何判定相互独立、状态如何逐级升、同名实体如何不混**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（取证到结论的升级路径）/ 可复用 Skill（证据登记表与审计脚本口径）/ 模型（独立性的定义）。触发词：independence_group、corroborated、single-source、strongly-corroborated、contradicted、unresolved、person_id、namesake、evidence protocol。
 
 ## r1264C-1 · 源身份是"描述符内容的哈希"：同字节不同来源算两个源，摘要不是访问凭证（来源：OpenClaw 官方《Knowledge evidence》`https://docs.openclaw.ai/plugins/knowledge/evidence`（6,212 字符清洗正文，2026-12-12 r1264C 实拉；逐串命中 `The ID is the SHA-256 of the canonical descriptor JSON. Path, content hash, and origin attribution all contribute, so equal bytes from different origins stay separate sources` / `Changed or redacted bytes need a new descriptor` / `a digest is an identity, not an access credential` / `Copying a record alone does not copy its source` / `Removing a citation never deletes a descriptor or original` / `Back up descriptor sidecars together with originals and record history`；全库 `不复制源` 0 命中）
 - **★身份算法**：描述符 id = **canonical descriptor JSON 的 SHA-256**，而描述符里含 **路径、内容哈希、来源归属**三样——所以**同样字节来自不同来源，就是两个不同的源**（去重不能只看内容 hash）。
@@ -524,3 +477,10 @@ version: 1.57.0
 - **★字节变了就换身份**：内容被改动或脱敏后必须**新描述符**，不能沿用旧 id。
 - **★备份三件套**：描述符 sidecar、原件、记录历史必须一起备份；只备份其中一项就恢复不出可校验的引用链。
 - **提升层**：工具（证据身份模型）／工作流（证据迁移与备份）。触发词：descriptor JSON SHA-256、equal bytes different origins、digest is identity not credential、copy record not source
+
+
+## §r1271A · 项目反应理论 IRT：精度随能力 θ 变化，参数不变性支撑 CAT（VI · 2026-12-12 实拉，≥5 独立域一手，3 独点；全文见 `references/r1271A_项目反应理论IRT.md`）
+
+- **独点1 · CTT 一个信度 vs IRT 的 θ-函数精度**：CTT 用一个信度系数概括整测验，IRT 测量精度是能力 θ 的函数——某能力段信息量越大该段误差越小，信息函数 I(θ) 直接表达。→ 判据：报"测验准不准"先问"对哪段能力准"。
+- **独点2 · 参数不变性是 IRT 相对 CTT 的关键优势**：题目难度/区分度不依赖施测样本能力分布，能力 θ 不依赖具体题目，不同测验的 θ 同量尺可比——这正是 CAT"题不同仍可比较"的前提；拟合差时不成立。
+- **独点3 · CAT=按 θ 选信息量最大题 + 四假设门槛**：单维/局部独立/单调/参数不变四假设；GRE/GMAT/TOEFL/词汇测试均其简化版。判重全库 IRT模型/项目特征曲线/测验信息函数/三参数模型 0 专节（IRT=51 命中为 first 子串）。
