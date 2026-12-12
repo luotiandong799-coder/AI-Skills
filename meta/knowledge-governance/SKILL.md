@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.112.0
+version: 1.115.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -382,15 +382,7 @@ modules: MI,KI
 
 **分工**：本条管"文档/知识库的结构判据与自动检查"，不重复 `knowledge-governance` 的分层判据与五类处置动作。**提升层**：工作流层（文档治理流程）+ 工具层（CI 检查脚本）。**触发词**：文档站、知识库结构、概念顺序、覆盖检查、README 分区、锚点重定向。
 
-## r1253C-1 · 知识分三层加载：有什么 / 本项目怎么用 / 这项技术本身怎么运作（来源：GitHub `OpenMontageInc/OpenMontage` README（SHA `add26aa3313c`，2026-12-12 r1253C 经 GitHub MCP 实拉；逐串命中 `Layer 1: tools/ + pipeline_defs/ "What exists"` / `Layer 2: skills/ "How to use it" — OpenMontage conventions and quality bars` / `Layer 3: .agents/skills/ "How it works" — external technology knowledge packs` / `Each tool declares which Layer 3 skills it relies on` / `There is no code orchestrator`）
-
-- **★三层各管一件事，不许混写在一个文件里**：第一层是"有什么"——可执行能力与流程清单（工具清单、YAML 流程）；第二层是"本项目怎么用它"——命名、质量线、交付惯例；第三层是"这项技术本身怎么运作"——外部技术知识包（FFmpeg 编码参数为什么这么设、TTS 韵律怎么调）。→ 判据：**把项目约定和外部原理混在一起，等于每次用小工具都要读一本手册**；分层之后"按需加载"才成立。
-- **★每个工具显式声明它依赖哪几份第三层知识**：不是让 agent 自己猜"用这个工具该读什么"，而是工具元数据里写死依赖。→ 判据：**依赖不写进工具声明，就只存在于某次对话里**；换个人或换会话，同一个工具会被用错。
-- **★加载顺序是先 1 后 2 再按需 3**：先看能力清单（避免重复造轮子），再读本项目约定（避免风格漂移），只在需要深参数时才翻第三层。→ 判据：**永远从第三层开始读，会把简单任务做成研究项目**。
-- **★"没有代码编排器"是架构选择，不是偷懒**：流程由 YAML manifest 定义，每阶段的执行方法由 Markdown 导演文件定义，agent 本身就是编排器。→ 判据：**把编排写进代码，改流程就要改代码**；写进可读文件，流程可以被人直接审、直接改。
-- **★阶段文件要带"这一步算成功的判据"**：每个导演文件不只讲怎么做，还讲本阶段的评审标准与出口条件。→ 判据：**只有步骤没有出口条件的流程，会卡在"看起来做完了"**。
-- 与既有"procedural 记忆用指令表示"条的分工：那条管**技能以什么形式存**；本条管**知识按什么粒度分层、工具怎么声明依赖**，重叠约 30%，独有增量 >65%。
-- 提升层：工作流（分层加载顺序）/ 可复用 Skill（三层目录与工具依赖声明）。触发词：三层知识、What exists、How to use it、How it works、工具声明依赖、无代码编排器、阶段出口条件。
+## r1253C-1 · 知识分三层加载：有什么 / 本项目怎么用 / 这项技术本身怎么运作（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
 ## r1254C-2 · 告警基线只认“文件 + 错误码 + 消息”不认行号；只在新告警上失败（来源：同上 `ratchet` README·`Keep it green in CI` 段；逐串命中 `A baseline entry is a file, a code and a message, with no line number` / `baseline --prune` / `a baseline that grew without a --reason` / `lint --strict` / `.ratchet/ignore`）
 
@@ -454,22 +446,9 @@ modules: MI,KI
 - **★反向校验：把"看起来能互相印证"的两个数放在一起，问它们是否同源**：`263` 与 `99` 都关于官方，但一个数标签、一个数维护——"用其中一个证明另一个很方便、很整齐，而且是错的"。→ 判据：写结论时若两个数字能互相替代，先怀疑它们不是同一件事。
 - **分工 + 提升层**：既有条目管记忆/知识库的分层与版本对账；本条管**对外报数时的口径标注与"安装≠调用"的替代关系**。与既有 `口径` 相关条目重叠约 30%，独有增量 >60%。→ **提升层：工作流（汇报前口径核对）／可复用 Skill（库存指标三列模板）**。触发词：口径、标签数不等于活跃数、install records、invocations、快照口径、指标三列表、数字同源校验。
 
-## r1260B-2 · 执行计数口径按触发器类型分裂，且有五类不计入（来源：n8n 官方《Understand executions》`https://docs.n8n.io/workflows/executions/`（5,130 字符，2026-12-12 r1260B 实拉；逐串命中 `Count one execution every time the node fires, regardless of outcome` / `Count one execution only when new data is found` / `A polling trigger only counts when it finds new data` / `This includes requests with an empty body` / `Malformed or rejected requests` / `only the parent (top-level) execution counts` / `Error workflow executions`）\`
+## r1260B-2 · 执行计数口径按触发器类型分裂，且有五类不计入（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
-- **★"一次执行"按触发器定义，不是按"跑了一次"**：Schedule 每次点火都算（**不论成败**）；Polling 只有**发现新数据**才算，空轮询不计；Webhook **每个进入的请求都算，连 body 为 `{}` 的空请求也算**，但在工作流启动前就失败的畸形请求不算。→ 判据：**跨平台比"执行量/成本"前先对齐计数口径**——"跑了两千次"和"计费两千次"经常不是同一个数。
-- **★五类不计入配额，要单独列**：手动执行、子工作流执行（只计父级）、错误工作流执行、无数据的轮询、启动前被拒的请求。→ 判据：**报"本月用量"时先把这五类剔出去**，否则会把调试量当成生产量。
-- **★与"只统计生产执行"叠加**：付费计划的配额只算生产执行（由触发器/调度/轮询自动启动），开发环境里手动跑不算。→ 判据：**环境标签不改变计数规则**——自建实例里"生产"取决于触发方式，不取决于部署在哪。
-- **分工 + 提升层**：与既有"用量/成本口径"条目重叠约 30%，与 r1259A-1（同一数字多口径）重叠约 25%，独有增量 >60%——本条补**按触发器分裂的计数规则**与**五类豁免清单**。→ **提升层：工作流（成本核算）／可复用 Skill（计费口径对齐表）。**
-- 触发词：执行计数口径、Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body 也计、畸形请求不计、子工作流只计父级、错误工作流不计、只算生产执行。
-
-## r1260C-1 · 同步技能以“源”为原子单位：不可单移、不可就地改、停同步不可逆（来源：n8n《Agentic context management · Skills》`https://docs.n8n.io/build/agentic-context-management/skills.md`（40,085 字符，2026-12-12 r1260C 实拉；逐串命中 `A synced skill moves only with its source` / `edit its content in n8n or move it on its own` / `The skill no longer gets updates from GitHub` / `delete the skills of a source while an agent uses one of them` / `You need permission to delete the skill in its current scope, because a move removes it from there` / `reach the new scope, n8n refuses the move` / `A skill in the new scope has the same name as a skill of the source`）\`
-
-- **★一台"同步源"就是分发单位，不是一堆可单独摆弄的技能**：从仓库导入的技能只能随源移动，内容不能在平台里改（要改回仓库再走审），停同步后**留在原作用域、保留全部版本、不可撤销**。→ 判据：**把"一份技能"和"一个源"当成两个对象管理**——想单独拿走某一条，就得先停同步把它变成独立副本。
-- **★删除要等"无人使用"**：还有 agent 挂着该源的技能时，平台拒绝删源；只能先逐个从 agent 移除，或改成停同步。→ 判据：**引用计数先于删除**——这与"删库不看引用"是相反的操作顺序。
-- **★移动作用域有三道硬门槛**：旧作用域要有删除权限（移动=先删）、新作用域里不能有同名技能、用到该技能的 agent 必须能访问新作用域。→ 判据：**移动是"删除+创建+重新授权"的复合操作**，不是改一个字段。
-- **★同步失败不降级**：凭据失效、源不可读、GitHub 限流时，技能保持最后一次已接受的版本，agent 照常使用。→ 判据：**拉取失败不等于能力下线**——排障先看源状态，别急着手工改技能。
-- **分工 + 提升层**：与既有"技能同步/版本"条目重叠约 40%，独有增量 >55%——本条给的是**源级原子性**、**引用计数删除**、**移动三门槛**、**同步失败保旧版**。→ **提升层：工具（技能分发）／工作流（源治理）。**
-- 触发词：同步技能、synced skill、随源移动、停同步不可撤销、引用计数、删源前先卸载、作用域移动三门槛、源不可用保旧版。
+## r1260C-1 · 同步技能以“源”为原子单位：不可单移、不可就地改、停同步不可逆（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
 ## r1261A-3 · 引用重写只覆盖显式引用；凭据解析是严格三级而非打分（来源：n8n 官方文档 `https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 字符，2026-12-12 r1261A 实拉；逐串命中 `Check everything, then write` / `You get every problem at once` / `A refused import writes nothing` / `There's no rollback` / `tags → folders → credentials → data tables → workflows → variables → publish` / `leaves first` / `Workflows in a dependency cycle are published last` / `Credential IDs on nodes` / `The cached display name shown on a sub-workflow node isn't updated` / `Credentials owned by the target project` / `the most recently updated credential wins` / `A workflow using a placeholder credential is never published` / `older version keeps serving traffic` / `Only the schema travels` / `stops the import when a change is destructive and reports those changes`））
 - **★只有四类引用会被重写**：节点上的凭据 ID、**从列表选择**（非表达式）的 Execute Workflow / Call n8n Workflow Tool / Workflow Retriever 子流程 ID、工作流设置里的 error workflow、caller allowlist 逐项；**表达式设置的引用原样不动**（平台无法知道它求值成什么），**子流程节点缓存的显示名也不刷新**，所以重映射后编辑器里可能显示旧名直到重开节点。→ 判据：**"引用迁移"要列白名单**——表达式与缓存显示名是两类已知漏网，验收时必须人工看一眼。
@@ -488,11 +467,29 @@ modules: MI,KI
 - **分工 + 提升层**：与库内既有"提交信息规范/原子提交"条目重叠约 30%，独有增量 >65%——本条给的是**提交边界=本次发布**、**显式清单取代 add -A**、**字节保留到确认**、**actor 非身份**、**扫描盲区**。→ **提升层：工作流（提交卫生）／可复用 Skill（自动提交检查清单）。**
 - 触发词：one commit、shared commit、working-tree 不扫入、never checkout/reset、retain until acknowledged、actor label、hooks 不用、两次扫描之间无法重建。
 
-## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（来源：OpenClaw 官方《Knowledge maintenance》`https://docs.openclaw.ai/plugins/knowledge/maintenance`（247,123 字符，2026-12-12 r1261B 实拉；逐串命中 `it runs relink only and never runs an agent` / `weekly by default (Sundays at 3:45 AM)` / `after the default 3:30 AM maintenance pass` / `A run that finds nothing left stops right away` / `must run in a session with the owner's private access` / `The default result is no change` / `needs a reason the report names` / `without losing any citation` / `retire up to 10 written Timelines, and review up to 5 pages` / `maintenance.reviewJobId setting fails validation`））
-- **★拆成两条轨**：maintenance 只做 relink（把"没指向任何页"或"指向多于一个页"的断言重新挂页），**从不运行 agent**；语义层面的判断（选主题页、为缺失主题建页、退役完全重复、按结果取代旧断言）交给独立的 agent 复核流程。→ 判据：**能确定性算的别交给模型，需要判断的别塞进定时脚本**；混在一条轨里要么贵要么错。
-- **★复核排期挂在维护之后**：默认每周日 3:45，可改每晚 3:45，都在 3:30 的维护之后；每次 run 是一个 agent reply 扫**全部**未链接断言，所以每晚跑更贵；**没东西可做就立刻结束**。→ 判据：**批处理任务要"先算差集再决定要不要起模型"**，空跑要能秒退。
-- **★复核要动私有知识，就必须在有 owner 私有权限的会话里跑**：由管理员在 Scribes 页开启，automation 继承管理员权限；**scribe 的会话被重置或删除即失去权限**，必须从新会话重启；它也不复核按会话单独保存的知识。→ 判据：**自动化的权限跟着会话走**，会话是权限载体这件事要写进运维手册。
-- **★默认结果是"不改"**：有当前 State、分节也合类型的页，只做断链引用、被更新断言推翻的事实这类小修；**重构或拆页必须给出报告点名的理由**；带日期的分节和手写 Timeline 要沉入 State/断言/来源注记，**且不丢任何引用**。→ 判据：**自动整理要"默认不动 + 改动需具名理由"**，否则每次跑都在重排文档。
-- **★每次 run 有硬预算**：复核未链接残留、最多退役 10 条手写 Timeline、最多审 5 页，进度单独可见；已退休的 `maintenance.reviewJobId` 会让配置校验失败，用 `doctor --fix` 清掉。→ 判据：**自动维护要限条数并暴露进度**，配置项退役要主动迁移而非静默忽略。
-- **分工 + 提升层**：与库内既有"定时整理/知识库维护"条目重叠约 30%，独有增量 >70%——本条给的是**确定性与判断分轨**、**空跑秒退**、**会话即权限载体**、**默认不改+具名理由**、**每 run 预算与退役配置迁移**。→ **提升层：工作流（自动化排期与权限）／可复用 Skill（复核预算卡）。**
-- 触发词：relink only never runs an agent、3:45 after 3:30、nothing left stops、owner private access、scribe session reset、default result is no change、reason the report names、10 Timelines / 5 pages、reviewJobId doctor --fix。
+## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
+
+## r1262A-1 · 时间线查询按"意图"路由，而不是一个日期范围打天下（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（41,447 字符，2026-12-12 r1262A 实拉；逐串命中 `What records have a date?` / `mode: "day" and date` / `Add week: true for Monday–Sunday` / `order: "asc", and timeField: "occurred_at"` / `mode: "last_seen"` / `occurredOnOrBefore sets an inclusive cutoff` / `group: "source"` / `kind matches the exact record.type` / `not the record-kind category used by knowledge_grep and knowledge_lookup` / `A shared event claim with source_event: true` / `A mention does not prove attendance or contact` / `Date filters applied before ranking` / `a date-only upper bound includes the whole UTC day` / `Dates written only in page prose, such as older written Timeline bullets, do not create structured records` / `freshness.queriedAt` / `An older scannedAt means the scan was reused` / `index.state: "ready" with lag: false` / `index.state: "unavailable" with total: null is a failed retrieval` / `Follow nextOffset with unchanged filters and the returned snapshot` / `24 KiB response budget` / `excluded in every mode`））
+- **★四种意图对应四套参数，不能混用**：①"哪些记录带日期"→ 按 entity / kind / timeField / range / order 过滤；②"某天或那一周发生了什么"→ `mode:"day"` + `date`（YYYY-MM-DD），`week:true` 扩成周一到周日，`timezone` 用 IANA 名（默认 UTC）；③"自某天起按时间正序"→ `since`（可选 `until`）+ `order:"asc"` + `timeField:"occurred_at"`，这是**发生时间**不是导入时间；④"某实体最近一次有日期的上下文"→ `mode:"last_seen"` + `entity`，`occurredOnOrBefore` 作**含端点的截止**（默认现在）。→ 判据：**先问"我要的是哪一类时间问题"，再选参数**；拿一个范围查询去答"某天发生了什么"，会把跨天事件漏掉。
+- **★`kind` 在时间线里是记录类型，不是记录类别**：时间线的 `kind` 匹配 `record.type`（decision / event / meeting 这类），与 grep / lookup 用的 record-kind（page / claim / relationship）**不是同一套词表**；写 `kind:"claim"` 在时间线里选不到任何东西。→ 判据：**跨工具复用过滤参数前先核对词表**。
+- **★实体时间线用 `group:"source"`，行是"关系摘要"而不是事件列表**：`group:"source"` + 一个 entity 返回该实体的 Timeline，**每个有日期的来源一行**，按来源日期排；行的 summary 取"两者之间关系的正文（noteRecord）"，没有关系则取该来源的事件断言，claims 计该来源挂在该实体上的断言数，links 列出能解析到同 scope 记录的同篇链接。→ 判据：**"实体时间线"是关系视角，不是流水账**；要事件流水就回到 `timeField:"occurred_at"`。
+- **★共享事件断言用 `source_event:true`，它会顶替会议页那一行**：同一次会议关联多条 claim 时，声明为 source_event 的 claim 在发生时间线上代表整场会议，**会议页行被替换掉**（但按页查询仍能查到该页）。→ 判据：**去重要落在"哪条代表整件事"上**，而不是把同一场的多行都留着。
+- **★"提到"不等于参与或接触**：实体过滤只认显式 `entities` / `owner` / endpoints / source 关联，**不认共现**。→ 判据：**从文本里同段出现就断定关系，是检索里最常见的假阳性**；关系必须有结构化字段支撑。
+- **分工 + 提升层**：库内 r951B-4 / r960B-3 只讲时间字段语义（发生/到期/生效），本条讲**查询意图路由**（四种模式 + 词表差异 + 关系行 + 共享事件顶替 + 共现不算关系），重合约 20%，独有增量 >80%。→ **提升层：工具（查询参数路由）／可复用 Skill（时间线问答模板）。**
+- 触发词：knowledge_timeline、day/week 模式、since+asc、last_seen、occurredOnOrBefore、group source、record.type 非 record-kind、source_event 顶替页行、共现不算关系。
+
+## r1262A-2 · 日期过滤先于排名；只在正文里写的日期不进结构化表（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（41,447 字符，2026-12-12 r1262A 实拉；逐串命中 `What records have a date?` / `mode: "day" and date` / `Add week: true for Monday–Sunday` / `order: "asc", and timeField: "occurred_at"` / `mode: "last_seen"` / `occurredOnOrBefore sets an inclusive cutoff` / `group: "source"` / `kind matches the exact record.type` / `not the record-kind category used by knowledge_grep and knowledge_lookup` / `A shared event claim with source_event: true` / `A mention does not prove attendance or contact` / `Date filters applied before ranking` / `a date-only upper bound includes the whole UTC day` / `Dates written only in page prose, such as older written Timeline bullets, do not create structured records` / `freshness.queriedAt` / `An older scannedAt means the scan was reused` / `index.state: "ready" with lag: false` / `index.state: "unavailable" with total: null is a failed retrieval` / `Follow nextOffset with unchanged filters and the returned snapshot` / `24 KiB response budget` / `excluded in every mode`））
+- **★日期是前置过滤，不是排序因子**：`timeField` + `since` / `until` 在**排名之前**生效，只有通过时间条件的记录才进入 BM25 排序。→ 判据：**"按时间筛"与"按相关度排"是两个阶段**，把日期当加权项会让无关的近期记录挤掉相关的旧记录。
+- **★只有日期没有时刻的记录按"重叠"匹配，不假装精确**：纯日期记录与一个范围**重叠即命中**，不宣称落在某个瞬时；**纯日期的上界覆盖整个 UTC 日**（`until:2026-12-12` 含当天全部）。→ 判据：**日粒度结论不要写成时刻结论**；上界要闭合到整天，否则会丢当天记录。
+- **★输入只接受真实日期或带秒与显式时区的 ISO**：相对日期（"上周三"）由**宿主**解析，检索层不猜；未知日期**留空**，绝不拿录入时间顶替发生时间。→ 判据：**"没有日期"要能表达成缺失**，用 0 或当前时间填充会污染所有时间线。
+- **★正文里写的日期不生成结构化记录**：手写 Timeline 条目、页面散文里的"2026 年 3 月"都**不会**变成可查询的时间字段；结构化日期只来自被校验的项目字段（事件/陈述的发生时间、会议 `fields.occurred_at`、录入时间、修订时间）。→ 判据：**"文档里写了"≠"系统知道"**；要按日期查，就得在入库时把日期提到字段里。
+- **分工 + 提升层**：与库内时间字段条目重合约 35%，独有增量 >60%——本条给的是**过滤先于排名**、**日粒度重叠匹配与整日上界**、**相对日期由宿主解析/缺失留空**、**正文日期不入表**。→ **提升层：工作流（时间过滤顺序与边界）／工具（入库时的日期提升）。**
+- 触发词：date filters before ranking、date-only overlap、upper bound whole UTC day、host resolves relative dates、unknown dates absent、prose dates 不建结构化记录。
+
+## r1262A-3 · 三个时间戳决定这一页结果能不能信；空结果要分清"没有"与"被排除"（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（41,447 字符，2026-12-12 r1262A 实拉；逐串命中 `What records have a date?` / `mode: "day" and date` / `Add week: true for Monday–Sunday` / `order: "asc", and timeField: "occurred_at"` / `mode: "last_seen"` / `occurredOnOrBefore sets an inclusive cutoff` / `group: "source"` / `kind matches the exact record.type` / `not the record-kind category used by knowledge_grep and knowledge_lookup` / `A shared event claim with source_event: true` / `A mention does not prove attendance or contact` / `Date filters applied before ranking` / `a date-only upper bound includes the whole UTC day` / `Dates written only in page prose, such as older written Timeline bullets, do not create structured records` / `freshness.queriedAt` / `An older scannedAt means the scan was reused` / `index.state: "ready" with lag: false` / `index.state: "unavailable" with total: null is a failed retrieval` / `Follow nextOffset with unchanged filters and the returned snapshot` / `24 KiB response budget` / `excluded in every mode`））
+- **★响应带三个时间戳，各有读法**：`freshness.queriedAt`（何时查）、`scannedAt`（何时扫文件）、`indexedAt`（索引何时对齐）。**`scannedAt` 较早只说明扫描结果被复用（文件没变），不代表结果过期**；`index.state:"ready"` 且 `lag:false` 才表示投影与当前一致；`index.state:"unavailable"` 且 `total:null` 是**检索失败**，不能当作"零结果"报给用户。→ 判据：**"旧"和"错"要分开判**，把复用当陈旧会白重跑，把失败当零结果会漏答。
+- **★翻页必须钉住同一个快照**：`nextOffset` 要**带着原样的过滤条件与返回的 snapshot**继续取，快照变了就重新开始，否则跨页结果来自两个版本。→ 判据：**分页即一致性承诺**，中途有人写入就必须重来。
+- **★响应有硬预算，摘要要算进同一个预算**：单次响应 24 KiB，`includeSources:true` 加的来源摘要在**同一预算内去重后**追加，超了就靠 `nextOffset` 续。→ 判据：**"把来源一起返回"会挤掉主结果**，要预留额度而不是事后截断。
+- **★空结果至少有两种来源**：①确实没有；②**无效或重复 ID、已撤回、结构化依赖/端点不可用的记录在每种模式下都被排除**。另有"没命中不代表不存在"——`include_inactive` 只把已取代/过期断言加回来，**它不是历史快照**，回答不了"当时系统知道什么"。→ 判据：**报"没找到"要附排除口径**；否则用户会把它当成事实缺席。
+- **分工 + 提升层**：与库内 r962B-4（snippet/hash/同快照可比）重合约 45%，独有增量 >50%——本条给的是**三时间戳读法**、**分页钉快照**、**24 KiB 预算含摘要**、**空结果两种来源**。→ **提升层：工作流（读取一致性）／可复用 Skill（检索结果验收单）。**
+- 触发词：queriedAt/scannedAt/indexedAt、scannedAt 复用非过期、index unavailable 非零结果、nextOffset 同 snapshot、24 KiB 含 includeSources、excluded in every mode、include_inactive 非历史快照。

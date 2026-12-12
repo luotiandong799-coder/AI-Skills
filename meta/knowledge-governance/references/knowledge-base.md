@@ -1551,3 +1551,50 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 ## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑
 - **★拆成两条轨**：maintenance 只做 relink（把"没指向任何页"或"指向多于一个页"的断言重新挂页），**从不运行 agent**；语义层面的判断（选主题页、为缺失主题建页、退役完全重复、按结果取代旧断言）交给独立的 agent 复核流程。→ 判据：**能确定性算的别交给模型，需要判断的别塞进定时脚本**；混在一条
 
+- **（r1262A-1）时间线按四种意图路由**：`knowledge_timeline` 的 day(+week)/since+asc/last_seen(+occurredOnOrBefore)/group:"source" 各对应一类问题；时间线 `kind` 匹配 `record.type` 而非 page/claim/relationship；`source_event:true` 的共享事件断言顶替会议页行；实体过滤只认显式关联，共现不算关系。来源同 r1262A。
+- **（r1262A-2）日期过滤先于排名，日粒度按重叠匹配**：`timeField`+`since/until` 在 BM25 前生效；纯日期记录与范围重叠即命中，上界覆盖整 UTC 日；相对日期由宿主解析、未知留空；只在正文写的日期不生成结构化记录。
+- **（r1262A-3）新鲜度三时间戳与空结果的两种来源**：queriedAt/scannedAt/indexedAt 分读（scannedAt 早=扫描复用，非过期；index unavailable 非零结果）；翻页钉同一 snapshot；24 KiB 预算含 includeSources 摘要；无效/重复/撤回记录在所有模式被排除，`include_inactive` 不是历史快照。
+
+
+### 下沉全文 · r1253C-1 · 知识分三层加载：有什么 / 本项目怎么用 / 这项技术本身怎么运作（来源：GitHub `OpenMontageInc/OpenMontage` README（SHA `add26aa3313c`，2026-12-12 r1253C 经 GitHub MCP 实拉；逐串命中 `Layer 1: tools/ + pipeline_defs/ "What exists"` / `Layer 2: skills/ "How to use it" — OpenMontage conventions and quality bars` / `Layer 3: .agents/skills/ "How it works" — external technology knowledge packs` / `Each tool declares which Layer 3 skills it relies on` / `There is no code orchestrator`）
+## r1253C-1 · 知识分三层加载：有什么 / 本项目怎么用 / 这项技术本身怎么运作（来源：GitHub `OpenMontageInc/OpenMontage` README（SHA `add26aa3313c`，2026-12-12 r1253C 经 GitHub MCP 实拉；逐串命中 `Layer 1: tools/ + pipeline_defs/ "What exists"` / `Layer 2: skills/ "How to use it" — OpenMontage conventions and quality bars` / `Layer 3: .agents/skills/ "How it works" — external technology knowledge packs` / `Each tool declares which Layer 3 skills it relies on` / `There is no code orchestrator`）
+
+- **★三层各管一件事，不许混写在一个文件里**：第一层是"有什么"——可执行能力与流程清单（工具清单、YAML 流程）；第二层是"本项目怎么用它"——命名、质量线、交付惯例；第三层是"这项技术本身怎么运作"——外部技术知识包（FFmpeg 编码参数为什么这么设、TTS 韵律怎么调）。→ 判据：**把项目约定和外部原理混在一起，等于每次用小工具都要读一本手册**；分层之后"按需加载"才成立。
+- **★每个工具显式声明它依赖哪几份第三层知识**：不是让 agent 自己猜"用这个工具该读什么"，而是工具元数据里写死依赖。→ 判据：**依赖不写进工具声明，就只存在于某次对话里**；换个人或换会话，同一个工具会被用错。
+- **★加载顺序是先 1 后 2 再按需 3**：先看能力清单（避免重复造轮子），再读本项目约定（避免风格漂移），只在需要深参数时才翻第三层。→ 判据：**永远从第三层开始读，会把简单任务做成研究项目**。
+- **★"没有代码编排器"是架构选择，不是偷懒**：流程由 YAML manifest 定义，每阶段的执行方法由 Markdown 导演文件定义，agent 本身就是编排器。→ 判据：**把编排写进代码，改流程就要改代码**；写进可读文件，流程可以被人直接审、直接改。
+- **★阶段文件要带"这一步算成功的判据"**：每个导演文件不只讲怎么做，还讲本阶段的评审标准与出口条件。→ 判据：**只有步骤没有出口条件的流程，会卡在"看起来做完了"**。
+- 与既有"procedural 记忆用指令表示"条的分工：那条管**技能以什么形式存**；本条管**知识按什么粒度分层、工具怎么声明依赖**，重叠约 30%，独有增量 >65%。
+- 提升层：工作流（分层加载顺序）/ 可复用 Skill（三层目录与工具依赖声明）。触发词：三层知识、What exists、How to use it、How it works、工具声明依赖、无代码编排器、阶段出口条件。
+
+
+### 下沉全文 · r1260B-2 · 执行计数口径按触发器类型分裂，且有五类不计入（来源：n8n 官方《Understand executions》`https://docs.n8n.io/workflows/executions/`（5,130 字符，2026-12-12 r1260B 实拉；逐串命中 `Count one execution every time the node fires, regardless of outcome` / `Count one execution only when new data is found` / `A polling trigger only counts when it finds new data` / `This includes requests with an empty body` / `Malformed or rejected requests` / `only the parent (top-level) execution counts` / `Error workflow executions`）\`
+## r1260B-2 · 执行计数口径按触发器类型分裂，且有五类不计入（来源：n8n 官方《Understand executions》`https://docs.n8n.io/workflows/executions/`（5,130 字符，2026-12-12 r1260B 实拉；逐串命中 `Count one execution every time the node fires, regardless of outcome` / `Count one execution only when new data is found` / `A polling trigger only counts when it finds new data` / `This includes requests with an empty body` / `Malformed or rejected requests` / `only the parent (top-level) execution counts` / `Error workflow executions`）\`
+
+- **★"一次执行"按触发器定义，不是按"跑了一次"**：Schedule 每次点火都算（**不论成败**）；Polling 只有**发现新数据**才算，空轮询不计；Webhook **每个进入的请求都算，连 body 为 `{}` 的空请求也算**，但在工作流启动前就失败的畸形请求不算。→ 判据：**跨平台比"执行量/成本"前先对齐计数口径**——"跑了两千次"和"计费两千次"经常不是同一个数。
+- **★五类不计入配额，要单独列**：手动执行、子工作流执行（只计父级）、错误工作流执行、无数据的轮询、启动前被拒的请求。→ 判据：**报"本月用量"时先把这五类剔出去**，否则会把调试量当成生产量。
+- **★与"只统计生产执行"叠加**：付费计划的配额只算生产执行（由触发器/调度/轮询自动启动），开发环境里手动跑不算。→ 判据：**环境标签不改变计数规则**——自建实例里"生产"取决于触发方式，不取决于部署在哪。
+- **分工 + 提升层**：与既有"用量/成本口径"条目重叠约 30%，与 r1259A-1（同一数字多口径）重叠约 25%，独有增量 >60%——本条补**按触发器分裂的计数规则**与**五类豁免清单**。→ **提升层：工作流（成本核算）／可复用 Skill（计费口径对齐表）。**
+- 触发词：执行计数口径、Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body 也计、畸形请求不计、子工作流只计父级、错误工作流不计、只算生产执行。
+
+
+### 下沉全文 · r1260C-1 · 同步技能以“源”为原子单位：不可单移、不可就地改、停同步不可逆（来源：n8n《Agentic context management · Skills》`https://docs.n8n.io/build/agentic-context-management/skills.md`（40,085 字符，2026-12-12 r1260C 实拉；逐串命中 `A synced skill moves only with its source` / `edit its content in n8n or move it on its own` / `The skill no longer gets updates from GitHub` / `delete the skills of a source while an agent uses one of them` / `You need permission to delete the skill in its current scope, because a move removes it from there` / `reach the new scope, n8n refuses the move` / `A skill in the new scope has the same name as a skill of the source`）\`
+## r1260C-1 · 同步技能以“源”为原子单位：不可单移、不可就地改、停同步不可逆（来源：n8n《Agentic context management · Skills》`https://docs.n8n.io/build/agentic-context-management/skills.md`（40,085 字符，2026-12-12 r1260C 实拉；逐串命中 `A synced skill moves only with its source` / `edit its content in n8n or move it on its own` / `The skill no longer gets updates from GitHub` / `delete the skills of a source while an agent uses one of them` / `You need permission to delete the skill in its current scope, because a move removes it from there` / `reach the new scope, n8n refuses the move` / `A skill in the new scope has the same name as a skill of the source`）\`
+
+- **★一台"同步源"就是分发单位，不是一堆可单独摆弄的技能**：从仓库导入的技能只能随源移动，内容不能在平台里改（要改回仓库再走审），停同步后**留在原作用域、保留全部版本、不可撤销**。→ 判据：**把"一份技能"和"一个源"当成两个对象管理**——想单独拿走某一条，就得先停同步把它变成独立副本。
+- **★删除要等"无人使用"**：还有 agent 挂着该源的技能时，平台拒绝删源；只能先逐个从 agent 移除，或改成停同步。→ 判据：**引用计数先于删除**——这与"删库不看引用"是相反的操作顺序。
+- **★移动作用域有三道硬门槛**：旧作用域要有删除权限（移动=先删）、新作用域里不能有同名技能、用到该技能的 agent 必须能访问新作用域。→ 判据：**移动是"删除+创建+重新授权"的复合操作**，不是改一个字段。
+- **★同步失败不降级**：凭据失效、源不可读、GitHub 限流时，技能保持最后一次已接受的版本，agent 照常使用。→ 判据：**拉取失败不等于能力下线**——排障先看源状态，别急着手工改技能。
+- **分工 + 提升层**：与既有"技能同步/版本"条目重叠约 40%，独有增量 >55%——本条给的是**源级原子性**、**引用计数删除**、**移动三门槛**、**同步失败保旧版**。→ **提升层：工具（技能分发）／工作流（源治理）。**
+- 触发词：同步技能、synced skill、随源移动、停同步不可撤销、引用计数、删源前先卸载、作用域移动三门槛、源不可用保旧版。
+
+
+### 下沉全文 · r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（来源：OpenClaw 官方《Knowledge maintenance》`https://docs.openclaw.ai/plugins/knowledge/maintenance`（247,123 字符，2026-12-12 r1261B 实拉；逐串命中 `it runs relink only and never runs an agent` / `weekly by default (Sundays at 3:45 AM)` / `after the default 3:30 AM maintenance pass` / `A run that finds nothing left stops right away` / `must run in a session with the owner's private access` / `The default result is no change` / `needs a reason the report names` / `without losing any citation` / `retire up to 10 written Timelines, and review up to 5 pages` / `maintenance.reviewJobId setting fails validation`））
+## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（来源：OpenClaw 官方《Knowledge maintenance》`https://docs.openclaw.ai/plugins/knowledge/maintenance`（247,123 字符，2026-12-12 r1261B 实拉；逐串命中 `it runs relink only and never runs an agent` / `weekly by default (Sundays at 3:45 AM)` / `after the default 3:30 AM maintenance pass` / `A run that finds nothing left stops right away` / `must run in a session with the owner's private access` / `The default result is no change` / `needs a reason the report names` / `without losing any citation` / `retire up to 10 written Timelines, and review up to 5 pages` / `maintenance.reviewJobId setting fails validation`））
+- **★拆成两条轨**：maintenance 只做 relink（把"没指向任何页"或"指向多于一个页"的断言重新挂页），**从不运行 agent**；语义层面的判断（选主题页、为缺失主题建页、退役完全重复、按结果取代旧断言）交给独立的 agent 复核流程。→ 判据：**能确定性算的别交给模型，需要判断的别塞进定时脚本**；混在一条轨里要么贵要么错。
+- **★复核排期挂在维护之后**：默认每周日 3:45，可改每晚 3:45，都在 3:30 的维护之后；每次 run 是一个 agent reply 扫**全部**未链接断言，所以每晚跑更贵；**没东西可做就立刻结束**。→ 判据：**批处理任务要"先算差集再决定要不要起模型"**，空跑要能秒退。
+- **★复核要动私有知识，就必须在有 owner 私有权限的会话里跑**：由管理员在 Scribes 页开启，automation 继承管理员权限；**scribe 的会话被重置或删除即失去权限**，必须从新会话重启；它也不复核按会话单独保存的知识。→ 判据：**自动化的权限跟着会话走**，会话是权限载体这件事要写进运维手册。
+- **★默认结果是"不改"**：有当前 State、分节也合类型的页，只做断链引用、被更新断言推翻的事实这类小修；**重构或拆页必须给出报告点名的理由**；带日期的分节和手写 Timeline 要沉入 State/断言/来源注记，**且不丢任何引用**。→ 判据：**自动整理要"默认不动 + 改动需具名理由"**，否则每次跑都在重排文档。
+- **★每次 run 有硬预算**：复核未链接残留、最多退役 10 条手写 Timeline、最多审 5 页，进度单独可见；已退休的 `maintenance.reviewJobId` 会让配置校验失败，用 `doctor --fix` 清掉。→ 判据：**自动维护要限条数并暴露进度**，配置项退役要主动迁移而非静默忽略。
+- **分工 + 提升层**：与库内既有"定时整理/知识库维护"条目重叠约 30%，独有增量 >70%——本条给的是**确定性与判断分轨**、**空跑秒退**、**会话即权限载体**、**默认不改+具名理由**、**每 run 预算与退役配置迁移**。→ **提升层：工作流（自动化排期与权限）／可复用 Skill（复核预算卡）。**
+- 触发词：relink only never runs an agent、3:45 after 3:30、nothing left stops、owner private access、scribe session reset、default result is no change、reason the report names、10 Timelines / 5 pages、reviewJobId doctor --fix。
