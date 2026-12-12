@@ -27212,3 +27212,60 @@ KV 读写非事务，唯一解法是把 key 收敛到单 workflow 单 worker 或
 ## r1261C-2 · 运维型技能统一五段：Gather→Mutate→Repair→Prove→Report，Prove 不过不算成功
 - **★五段固定顺序**：Gather（读脱敏后的当前配置 + 查活状态）→ Mutate（用受校验的非交互写，**绝不直接编辑文件**；即 `config set` / `config patch` 或受策略允许的会话内动作）→ Repair（先 `doctor --lint` 诊断，**只有显式获批才 `doctor --fix -
 
+## r1244B-2 三会话验收分离：命令级 DoD、规则只读、两次失败停机（2026-12-11 实拉）
+
+来源：`https://github.com/Shomiko/3sessions_VibeCoding_workflow`（README，2026-12-11 抓取，MIT）。落地层：**工作流**。
+
+### 三个会话，三种职责
+
+- **plan** 会话：只产出三份规则文档，不改代码。
+- **build** 会话：一个增量 = 一条分支 = 一个 PR，只做这个增量范围内的事。
+- **accept** 会话：**必须新开会话，绝不能是写代码的那一个**；只查「范围 + DoD」，不查风格。
+
+三份文档：`PB`（要做什么）、`DoD`（做完的判据，**每一条都能被一条命令校验**）、`Incrementslist`（每个增量的范围与验收项）。
+
+### 五条硬规则
+
+1. **验收只信退出码**：accept 会话跑 DoD 里的检查命令，按退出码判定 PASS/FAIL，不靠模型自我声明"已通过"。判据写不成命令的，就退回 plan 会话重写，不许留着"目测通过"。
+2. **规则文档对 agent 只读**：agent 只能提修改建议，合并权在 owner；CI 检查 `rule-files`，任何 PR 碰到规则文件直接红，逼人工合并。这一条把"AI 悄悄改需求/改判据"从提示词约束变成流程约束。
+3. **一个增量一条 PR**，跨增量的顺手改动一律另开增量，避免验收时范围漂移。
+4. **同一增量连续两次验收失败即停机**：不再自动重试，给 owner 写一份 blocker note——卡在哪一项、已试过哪两条路径、建议下一步是什么。这条与"失败≥2 次先写根因假设"配套，防止同错循环。
+5. **禁止新增门槛**：任何会话不得往三份文档里加评审、审计或流程步骤；要加必须由 owner 决定，防流程膨胀吃掉产能。
+
+### 交互纪律
+
+一次只问一个问题，附选项与推荐项；与这个问题无关的工作继续做，不整单停摆；每次暂停都写明原因，禁止静默停止。
+
+### 判据
+
+DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话不是同一个会话｜规则文件改动全部有 owner 合并记录｜新增流程步骤数为 0（本增量内）｜失败两次后必有一份 blocker note。
+
+## r1245B-1 · 审批不是“发出去”，而是“送到人、验身份、留回执”三段（来源：Dify 官方博客 `https://dify.ai/blog/smoother-approvals-clearer-visibility`，2026-12-09 发布，2026-12-11 r1245B 逐字实拉 8,644 字符）
+
+- **★审批入口要放在决策者本来就在的地方，而不是再开一个门户**：Human Input 请求同时投递到 Slack / Microsoft Teams / Lark 与邮件；支持交互消息的渠道可在会话内直接确认，不支持的渠道则一键打开表单。→ 判据：**“审批没回”常常是入口错了，不是人不想批**；把审批塞进第三个系统，等于给流程加一道会被忽略的队列。
+- **★请求必须自带“现状 / 拟改 / 为什么”三件套**：原文要求每条请求携带当前已记录什么、拟变更什么、为什么要改，让审批人不必再回消息问背景。→ 判据：**审批人只能凭请求本身的上下文做决定**；缺一项就得发起一次澄清往返，审批延迟的主因通常在这里。
+- **★独立表单要先验证收件人身份，防链接被转发**：独立审批表单在接受决定前校验收件人身份，“只有预期的所有者能签核”。→ 判据：**“谁拿到链接谁就能批”等于没有审批**；身份绑定要发生在决策动作前，而不是事后追查。
+- **★投递记录要能区分“没发出”和“没回”**：上线前先给自己发一条测试消息；随时查投递记录，判断是发送失败还是在等人回复。→ 判据：**这两种失败的修法完全相反**（一个查通道、一个催人）；把两者混成“超时”，会让排查永远从错误的一层开始。
+- **★通讯录单点维护，别在每条流程里复制作业人**：把团队目录同步进共享 Contacts，改一次联系方式，所有已连接的工作流自动跟着变。→ 判据：**人手一份的收件人清单必然过期**；审批人身份要引用同一个源。
+- **与既有条分工**：已有条管审批字段不可写、限额 fail-closed、三会话验收；本条补**审批投递渠道、请求三件套、身份校验防转发、投递回执二分**。重叠约 35%，独有增量 >55%。→ **提升层**：工作流（人工审批链路设计）/ 工具（交互消息与投递记录）/ 可复用 Skill（审批请求三件套模板）。触发词：Human Input、审批投递、防转发、投递记录、共享 Contacts。
+
+
+## r1247B-3 · 审批要给结构化控件而不是文本框：枚举决策、附件、按用户隔离凭据，且“显示推理”不等于“有推理”（来源：Dify《Dify's Official CLI: difyctl Ships》2026-07-09/更新 2026-09-08，2026-12-11 r1247B 实拉 10,691 字；逐串命中 `Approvals can be a clean approve/reject/escalate choice instead of a text box` / `Dropdowns and file uploads` / `per-user credential isolation so API keys and tokens aren't shared workspace-wide` / `External users get scoped, controlled access instead` / `it's the stable interface an agent reaches for when it needs to trigger something that's already built` / `--think` / `It doesn't manufacture reasoning that isn't there`）
+
+- **★审批结果要机器可读：枚举三选一 + 下拉 + 附件**：把同意/拒绝/升级做成固定选项，把需要选择的字段做成下拉，把证据做成文件上传；自由文本只留给补充说明。→ 判据：**审批结论必须能直接被程序判定分支**；一段自然语言“我觉得可以”无法进入自动化。
+- **★人机共用同一命令面，但登录身份分两档**：同一套 CLI 命令既可人手跑也可 agent 调用；普通账号登录拿全权限，外部 SSO 登录只拿到受控范围。→ 判据：**给 agent 的入口应默认走受限身份**；用管理员账号跑自动化等于把权限放大到最大。
+- **★凭据按用户隔离，不按工作区共享**：API key 与 token 归属个人，避免一个工作区的密钥被所有成员共用。→ 判据：**共享凭据会让“谁做的”无法追溯**；审计要求能落到具体身份。
+- **★推理可见性只是显示开关，不能当成推理存在的证据**：`--think` 只切换展示，`It doesn't manufacture reasoning that isn't there`；是否真有推理取决于模型与该次运行。→ 判据：**验收要看到 reasoning 内容本身，而不是看到开关被打开**；看不到就记“无推理输出”，不要替模型补。
+- **与既有「审批投递三段」条目分工**：r1245B-1 管投给谁、带什么、怎么记投递；本条管**审批控件形态（枚举/下拉/附件）、人机共用命令面的身份分档、凭据按用户隔离、以及推理展示的证伪**，重叠约 40%，独有增量 >55%。→ **提升层**：工作流（结构化审批）/ 工具（CLI 身份与凭据隔离）/ 可复用 Skill（审批表单设计单）。触发词：approve/reject/escalate、dropdown、file upload、per-user credential isolation、External SSO、--think、reasoning_content、stable interface。
+
+
+## 异步工具：结果晚到不阻塞，按调用逐次决定哪些后发（r1210A-1）
+
+来源：Anthropic `claude.com/resources/articles/async-tools`（2026-12-09，2026-12-10 r1210A 实拉 587,765B）；逐串命中 `With async tools, your application can tell Claude that a result is coming later, so Claude can move on to other work` / `You can keep your existing tool definitions and decide, call by call, which results to send later` / `When the tests finish, your application sends the results, and Claude can look into any failures` / `In Claude Managed Agents, turn on async tools when you create a session, and Claude and its subagents can keep working while their tools run` / `Claude can also respond to your messages in the meantime` / `available on Claude Opus 4.8 and newer models`
+
+- **默认形态是同步等待**：Claude 要等每次工具调用的结果才继续。异步工具把“结果晚到”变成显式状态：应用先告诉 Claude“还在跑、稍后送结果”，Claude 转去做别的。
+- **工具定义不用重写，按调用决定**：保留现有 schema，逐次选择哪些结果后发；结果到达后再处理失败。适合测试套件、大数据分析、多文档检索——前提是**确实有另一件可做的工作**。
+- **主 agent 与子 agent 都能在工具运行期间继续**：Managed Agents 在创建 session 时开启后，主/子 agent 都不被工具阻塞，期间还能回应用户消息。
+- → 判据：**长工具不该冻结整条任务，但异步也不是免费并行**——没有独立可做的工作时，后发只是把等待挪个位置；有独立工作时，才把“等”变成“重叠”。
+- **提升层**：工具（异步结果契约）/ 工作流（等待期任务重排）/ 可复用 Skill（长工具并发检查单）。
+
