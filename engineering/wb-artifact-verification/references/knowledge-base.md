@@ -7372,3 +7372,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - 数据函数 `granted per component`：权限最小单位是组件，渲染≠可读底层数据。
 - playground 起草 → publish 进 gallery，`published with no deployment`：草稿区与生产区分离。全库 `per component` 0。
 - 提升层：工具/工作流/可复用 Skill。触发词：components instead of prose、组件三态、per component grant。
+
+## r1274C-1 · 沙箱产物晋升：按预登记清单逐文件、持目录描述符 no-follow、fstat 三验、独占创建（来源：GitHub `cloudflare/security-audit-skill`·`skills/security-audit/SKILL.md`，SHA `89cb93dab31ea15a87e178056bfc1885b59272b6`，2026-12-12 r1274C 经 GitHub contents API 实拉）
+
+- 只搬允许清单内的文件，`Never recursively copy or glob scratch`（全库 `递归拷贝` 1 为泛义）。
+- `no-follow directory-relative operations; never reopen by path`：防检查与读取之间被替换。
+- `fstat ... regular file with link count exactly one` + 单文件/累计字节上限，读时复验（全库 `no-follow` 2）。
+- 目标 `Create the leaf exclusively without following links`；任一步不可执行则 `discard the scratch entry`，不降级。
+- 提升层：工具/安全边界/可复用 Skill。触发词：promotion、no-follow、link count 1、exclusive create。

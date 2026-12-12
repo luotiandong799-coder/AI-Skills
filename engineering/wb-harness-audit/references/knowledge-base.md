@@ -56,3 +56,10 @@
 - 增量 `--baseline --stale-only` 实测约 13% 单元 / 16-20% token；`--scope` 明确不是增量审（会漏跨单元缺陷）。
 - 仍存在的缺陷保持原 id（`keeps its id`），供修复生命周期追踪。全库 `不再报告` 0、`基线复用` 1。
 - 提升层：工作流/工具/可复用 Skill。触发词：baseline、stale-only、旧账不阻塞合并。
+
+## r1274C-2 · 承接上一轮审计结论的四条判定（来源：GitHub `cloudflare/security-audit-skill`·`skills/security-audit/SKILL.md`，SHA `89cb93dab31ea15a87e178056bfc1885b59272b6`，2026-12-12 r1274C 经 GitHub contents API 实拉）
+
+- `A prior source ref alone is not evidence that a path is unchanged`：必须比当前源码（全库 `prior source ref` 0）。
+- 承接三条件：源码未变 + 条件未变 + 证据仍过当前契约；变了建 revalidation unit，且 `Do not put that record on the hunter exclusion list`。
+- `rejected` 只抑制未变的同一失败声明，不抑制单元覆盖；快审/窄范围 `never an implied 'rest is fine'`（全库 0）。
+- 提升层：工作流/可复用 Skill。触发词：旧 ref、重验单元、排除清单、rest is fine。

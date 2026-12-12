@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.8.0
+version: 1.9.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -141,3 +141,14 @@ modules: VI,KI
 - **与既有条分工**：`wb-harness-audit` 已有 harness readiness 与“解析基准≠隔离边界”；本条管**基线产物、旧账门禁豁免、增量范围、缺陷 id 稳定性**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（审→改→再审的闭环）／工具（baseline/--stale-only）／可复用 Skill（基线三字段：单元、内容 id、findings）。
 - **触发词**：baseline、--stale-only、incremental audit、旧账不阻塞合并、缺陷 id 稳定、--scope 不是增量审、13% 单元。
+
+## r1274C-2 · 承接上一轮审计结论的四条判定：旧 ref 不算证据、变了必须重验、rejected 不抑制覆盖、窄范围不得外推（来源：GitHub `cloudflare/security-audit-skill`·`skills/security-audit/SKILL.md`，SHA `89cb93dab31ea15a87e178056bfc1885b59272b6`，2026-12-12 r1274C 经 GitHub contents API 实拉；逐串命中 `A prior source ref alone is not evidence that a path is unchanged` / `only when its relevant source and conditions are unchanged and its evidence still meets the current contract` / `Do not put that record on the hunter exclusion list` / `A prior rejected record suppresses only the unchanged failed claim, not coverage of its unit` / `never an implied 'rest is fine'`；全库 `prior source ref` 0、`rest is fine` 0）
+
+- **★“上次审过这个 commit”不等于“这段没变”**：`A prior source ref alone is not evidence that a path is unchanged`。→ 判据：**比当前源码，不比 ref 号**；同一 commit 下工作树改动、生成物、子模块都可能不同。
+- **★承接要同时满足三条**：源码未变 + 条件未变（部署/依赖/配置）+ 证据仍过当前契约。→ 判据：**只满足两条就当“已验证”是最常见的假阴性来源**；证据契约升级过（比如新增了复现要求）就要重跑。
+- **★变了的必须建“重验单元”，且不许进排除清单**：`Do not put that record on the hunter exclusion list`。→ 判据：**排除清单是省成本的工具，不是免死金牌**；把变了的旧结论挂上去，等于用旧结论挡住新缺陷。
+- **★`rejected` 只压同一条失败声明，不压整个单元**：`suppresses only the unchanged failed claim, not coverage of its unit`。→ 判据：**“上次说不是漏洞”只对上次那份证据成立**；换了证据就要重新覆盖。
+- **★快审/窄范围的结论不得外推**：`never an implied 'rest is fine'`。→ 判据：**报告必须写明“本次只看 X”**；把 quick 结果当全量结论，比不做还危险。
+- **与既有条分工**：`wb-harness-audit` 的 r1274A-1 管**同仓库内的基线去重与增量范围**；本条管**跨轮承接的证据条件与抑制边界**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（跨轮审计）／可复用 Skill（承接四问：源码变没变、条件变没变、证据还过契约吗、范围外算不算没问题）。
+- **触发词**：prior source ref、revalidation unit、hunter exclusion list、rejected 只压同一声明、rest is fine、窄范围外推。

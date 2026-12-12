@@ -1970,3 +1970,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - proxy 属“要透传”的例外，但它决定出网路径，须与“禁止外网”分开写。
 - 命令走同一道门「Through the same gate as everything else」，不给 shell 免检旁路。
 - 提升层：工具/安全边界。触发词：env 自检、shell 旁路、proxy 出网。
+
+## r1274C-3 · “只读命令”也会联网：按生态逐个关离线（来源：GitHub `cloudflare/security-audit-skill`·`skills/security-audit/SKILL.md`，SHA `89cb93dab31ea15a87e178056bfc1885b59272b6`，2026-12-12 r1274C 经 GitHub contents API 实拉）
+
+- `A toolchain command can fetch from the network even when it only reads`（`go version` + `GOTOOLCHAIN=auto` 会下载工具链）。
+- 分生态开关：Go `GOTOOLCHAIN=local GOPROXY=off`；npm `npm_config_offline=true`；Cargo `CARGO_NET_OFFLINE=true`；pip `PIP_NO_INDEX=1`（全库 `离线开关` 0）。
+- 先设开关再谈网络隔离；验收用会触发下载的命令验证仍不下载。
+- 提升层：工具/安全边界/可复用 Skill。触发词：GOTOOLCHAIN=local、PIP_NO_INDEX、只读也会联网。

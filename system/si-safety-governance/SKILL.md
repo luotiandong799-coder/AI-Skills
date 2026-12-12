@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）
-version: 4.50.0
+version: 4.51.0
 module: SI
 modules: SI,EI
 ---
@@ -372,3 +372,13 @@ modules: SI,EI
 - **★与原型污染叠加 + CSP/freeze 的能力边界（最易误判处）**：`<img name=cookie>` 先覆写 `document.cookie` 成元素，再污染 `Object.prototype.toString=()=>'a=1'`，模板字符串输出时沿原型链取到被污染的 toString→值被控——**覆写提供入口、原型污染提供值**。CSP 逐字只缓解「clobbering script sources」变体，挡不住 eval 参数被覆写；`Object.freeze` 仅浅层、不能 freeze window/document（「`Object.freeze(window)` throws」）。真实案例=Gmail AMP4Email XSS（validator 挡常规 XSS，但 `window.testLocation` 被覆写拼出攻击者脚本 URL）。→ 判据：**配了 CSP/freeze 不等于已治理，须按「值是否预期类型」验证**。
 - **★13 条指南落地优先级=清洗→隔离→类型验证→局部化**：DOMPurify 默认 `SANITIZE_DOM` 只清内置冲突，防自定义变量须显式 `{SANITIZE_NAMED_PROPS:true}`（加 `user-content-` 前缀）；Sanitizer API 默认**不防**（规格逐字 "does not protect DOM clobbering attacks in its default state"），须 `removeAttribute('id'/'name')`；`let` 不建 window 属性但 `window.X` 仍可被覆；敏感操作前 `instanceof` 查类型（被覆写是 Element 实例）。命名空间隔离可用 MutationObserver 给动态插入标签 id/name 加前缀。→ 判据：**四层叠加才叫已治理**；与 §r900A XSS（注入脚本）/§r800C 原型污染（原型链）/§r815A 开放重定向（URL 跳转）/§r796K CSP 分工，本条管**无脚本的命名属性覆写**。
 - 来源：OWASP Cheatsheet 官方全文（WebFetch200 逐字）+ 绿盟威胁情报中心中文 + Monica Lin 2024 英文技术博客（含 Gmail AMP4Email 案例），3 独立域，均 2026-12-12。PDF 直链本地回退禁用如实登记。触发词：DOM Clobbering、named property、id/name 遮蔽、document.cookie 覆写、SANITIZE_NAMED_PROPS、AMP4Email XSS。
+
+## r1274C-3 · “只读命令”也会联网：按生态逐个关离线，工具链版本查询是最常见漏点（来源：GitHub `cloudflare/security-audit-skill`·`skills/security-audit/SKILL.md`，SHA `89cb93dab31ea15a87e178056bfc1885b59272b6`，2026-12-12 r1274C 经 GitHub contents API 实拉；逐串命中 `A toolchain command can fetch from the network even when it only reads, for example go version in a module that names a newer Go (GOTOOLCHAIN=auto)` / `for Go GOTOOLCHAIN=local GOPROXY=off` / `npm_config_offline=true` / `CARGO_NET_OFFLINE=true` / `PIP_NO_INDEX=1`；全库 `离线开关` 0、`GOPROXY` 1）
+
+- **★“只读”是文件系统视角，不是网络视角**：`go version` 看起来只是打印版本，但在声明了更新 Go 的模块里会触发工具链自动下载（`GOTOOLCHAIN=auto`）。→ 判据：**审计前先把“只读”翻译成“不出网、不写盘、不装包”三件事**，逐件证明。
+- **★离线要按生态设，一个总开关管不住**：Go `GOTOOLCHAIN=local GOPROXY=off`；npm `npm_config_offline=true`；Cargo `CARGO_NET_OFFLINE=true`；pip `PIP_NO_INDEX=1`。→ 判据：**每个包管理器各有自己的网络后门**，少设一个就是一条出网路径。
+- **★设置要在沙箱外也生效**：工具链命令本身可能出网，所以不能只靠“容器里没网”。→ 判据：**先设环境开关，再谈网络隔离**；顺序反了，第一次探测就已经联网。
+- **★验收方式**：跑一条会触发下载的命令（如带新工具链声明的 `go version`），确认它不下载、只报本地版本；报错“需要下载”即说明开关没生效。
+- **与既有条分工**：`si-safety-governance` 已有子进程 env 白名单（r1272B-3）与命令治理；本条管**工具链隐式联网与分生态离线开关**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（离线环境变量）／安全边界（出网面）／可复用 Skill（四生态离线清单）。
+- **触发词**：GOTOOLCHAIN=local、GOPROXY=off、npm_config_offline、CARGO_NET_OFFLINE、PIP_NO_INDEX、只读命令也会联网、离线验收。

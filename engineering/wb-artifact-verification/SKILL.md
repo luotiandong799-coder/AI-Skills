@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.564.0
+version: 2.565.0
 agent_created: true
 module: VI
 modules: VI
@@ -377,3 +377,14 @@ modules: VI
 - **与既有条分工**：`wb-artifact-verification` 已有“交付通道保真 / 预览重压缩 / as_document 全或无”；本条管**渲染形态受控与组件级权限**，重叠约 25%，独有增量 >70%。
 - **提升层**：工具（受控渲染）／工作流（组件发布闸）／可复用 Skill（三态回查清单）。
 - **触发词**：components instead of prose、exists/published/withheld、per component grant、playground publish、组件三态、渲染形态。
+
+## r1274C-1 · 沙箱产物晋升：按预登记清单逐文件、持目录描述符 no-follow、fstat 三验、独占创建（来源：GitHub `cloudflare/security-audit-skill`·`skills/security-audit/SKILL.md`，SHA `89cb93dab31ea15a87e178056bfc1885b59272b6`，2026-12-12 r1274C 经 GitHub contents API 实拉；逐串命中 `Walk each parent component from the retained scratch-root descriptor with no-follow directory-relative operations; never reopen by path` / `Verify with fstat that it is a regular file with link count exactly one and within the recorded per-file and cumulative byte limits` / `Create the leaf exclusively without following links` / `Never recursively copy or glob scratch, extract an archive into artifacts` / `If any check is unavailable, cannot be enforced, or fails, discard the scratch entry`；全库 `no-follow` 2、`递归拷贝` 1、`逐文件` 59 均为泛义）
+
+- **★晋升是“点名搬运”，不是“把目录搬出来”**：允许清单先登记（哪些文件、单文件与累计字节上限），之后逐文件晋升；`Never recursively copy or glob scratch`。→ 判据：**递归拷贝等于把沙箱里所有意外产物（含攻击者写的）一起带出来**；清单外的一律不带。
+- **★全程用持有的描述符相对走，不按路径重开**：`no-follow directory-relative operations; never reopen by path`。→ 判据：**按路径重开 = 给替换攻击留窗口**（检查时是文件、读时已被换成链接）；描述符持有的是那个 inode，换不掉。
+- **★fstat 三验 + 读时再验**：常规文件、`link count exactly one`、大小在上限内；读的过程中再校验一次。→ 判据：**link count=1 是最便宜的反硬链/反别名检查**；只验类型不验链接数，攻击者用硬链就能让“一个文件”变成两个入口。
+- **★目标侧独占创建，绝不跟随链接**：`Create the leaf exclusively without following links`。→ 判据：**先查后建之间有竞态**，独占创建（O_EXCL）才是原子动作。
+- **★任一步做不到就丢弃并标 needs_validation**：`discard the scratch entry`。→ 判据：**不能降级执行**——“这次先直接拷贝吧”就是整条隔离的破口。
+- **与既有条分工**：`wb-artifact-verification` 已有交付通道保真、重压缩、审计凭证；本条管**从不可信沙箱往可信区搬运的路径**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（文件搬运原语）／安全边界（沙箱出口）／可复用 Skill（晋升 6 步清单）。
+- **触发词**：promotion procedure、no-follow、never reopen by path、link count exactly one、exclusive create、discard the scratch entry、递归拷贝禁令。
