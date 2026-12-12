@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）
-version: 4.56.0
+version: 4.57.0
 module: SI
 modules: SI,EI
 ---
@@ -423,3 +423,19 @@ modules: SI,EI
 - **★`"*"` 是唯一跨渠道共享键**：`Shared entries checked for every message channel`，其余键只在对应渠道匹配。→ 判据：**全局运维身份放 `*`，业务身份放渠道键**，别混。
 - **★组与直填条目可混用，匹配沿用该渠道原有 `allowFrom` 规则**。→ 判据：**迁移时不必一次全搬**，可先补组再逐步收口。
 - **与 `r1216B`（IP 策略跨应用复用）分工**：那条管网络层 IP 白名单与暂停语义；本条管**身份层命名组与跨渠道 id 语义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（权限清单治理）／可复用 Skill（组引用审计清单）。触发词：accessGroups、message.senders、accessGroup:name、wildcard "*"、no id translation。
+
+## r1286A-3 · 凭证入库的五道硬约束：名字正则、64 KiB、空密钥不可存、遮蔽占位符不许写回、`--value` 对 secret 关闭（来源：OpenClaw《Secrets CLI》`docs.openclaw.ai/cli/secrets` 290,878 字符，2026-12-13 r1286A 实拉；逐串命中 `Names must match ^[A-Z][A-Z0-9_]{0,127}$` / `Values are limited to 64 KiB` / `an empty credential cannot be diagnosed later` / `cannot be stored as values` / `--value is refused with exit code 2 because command-line arguments can leak through shell history and process listings` / `it does not replay the write locally` / `counts them as unresolved credentials (exit 2)`；全库 `__OPENCLAW_REDACTED__` 0）
+
+- **★名字与体积是硬门**：名字必须匹配 `^[A-Z][A-Z0-9_]{0,127}$`；值上限 **64 KiB**，超限不论来自 stdin、`--value` 还是 `--value-file` 都 **exit 2**；文件与 stdin 必须是合法 UTF-8，非法输入**在改库之前**就失败。→ 判据：**格式错误要在写入前挡住**，别写进去一半再回滚。
+
+- **★空值只对 env 放开，secret 不许为空**：原文理由是 `an empty credential cannot be diagnosed later`——空密钥事后无法分辨"没配"还是"配坏了"。→ 判据：**必填类配置禁止空字符串落库**，宁可缺失也不要空占位。
+
+- **★遮蔽占位符不能当值写回**：`__OPENCLAW_REDACTED__` 这类已知掩码值不允许存储；对已有可用条目，set/import 会**跳过并明示 unchanged**，没有旧值时 **exit 2**。→ 判据：**从界面复制出来的掩码粘回系统会覆盖真值**，这条正是防它；遇到 unchanged 提示＝值没变，不是成功写入。
+
+- **★`--value` 只对 env 放开，secret 一律拒绝**：原文 `--value is refused with exit code 2 because command-line arguments can leak through shell history and process listings`；若另一个写入方先把该条目改成 secret，本次写入也会被拒。安全输入只有三种：**非 TTY 的 stdin / `--value-file`（`-` 表示 stdin）/ 无回显交互提示**。→ 判据：**密钥永远不走进命令行参数**；给运维脚本传密钥只走管道或文件。
+
+- **★写后刷新失败只报「已保存 + 去 reload」，不本地重放**：在线写入会顺带刷新配置引用，刷新失败时错误会说明"已保存"并指向 `secrets reload`；`audit` 把存过或解析出的占位符记为 `PLACEHOLDER_VALUE` 并**算作未解析凭证（exit 2）**。→ 判据：**"写成功、引用没刷新"是一个独立状态**，要报成两件事。
+
+- **★出口替换先要"精确主机白名单"**：每条密钥至少有一个**精确允许主机**（`--allow-host` 可重复）之前，出网替换被阻断。→ 判据：**先绑主机再放行**，不要用通配域开闸。
+
+- **与 `r982C-2`（Vault 只读 token / KV v2 最小策略）与 `skills-security-check` 的 `secrets audit` 分工**：那两条管**从哪取、用多大权限取**；本条管**怎么安全写进本地库、写坏怎么报**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（凭据入库面）／安全边界（防掩码回写、防命令行泄漏）／工作流（轮转闭环：audit → configure plan → dry-run → apply → audit → reload）。触发词：A-Z0-9_ 名字正则、64 KiB、empty credential、__OPENCLAW_REDACTED__、--value refused、value-file、not replay locally、PLACEHOLDER_VALUE、allow-host。

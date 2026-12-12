@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.11.0
+version: 1.12.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -113,3 +113,19 @@ modules: EI
 - **★覆盖项与清除项互斥，且成对存在**：`--model`/`--fallbacks`/`--thinking` 分别配 `--clear-model`/`--clear-fallbacks`/`--clear-thinking`，`Cannot combine with` 同时给值；清除后回落到上层优先级（存储的会话覆盖 → agent/default）。→ 判据：**改配置先想"回到默认"怎么走**，只加不清会越叠越死。
 - **★模型覆盖必须能解析到允许的模型，否则任务以校验错误失败**：`--fallbacks ""` 表示严格单模型运行。→ 判据：**定时任务上线前先验证模型名**，别等夜里跑失败才发现。
 - **与 `wb-agent-native-cli` r1285A-2、`wb-context-compressor` r1284B-2 分工**：A-2 管壳选择、B-2 管技能常驻；本条管**定时任务载荷与上下文开关语义**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（cron 载荷契约）／工作流（定时任务上线检查）。触发词：payload kind、system-event vs message、light-context、skip-if-scratch-empty、clear-model。
+
+## r1286A-1 · 会话选择器是「精确优先、歧义即失败」：不猜最像的那个，也不替你起服务（来源：OpenClaw《Resume》`docs.openclaw.ai/cli/resume` 244,753 字符，2026-12-13 r1286A 实拉；逐串命中 `an exact session key wins` / `requires a unique substring or fuzzy match across session keys, display names, and labels` / `The picker omits bare global rows because they do not identify an owning agent` / `If a query is ambiguous, OpenClaw prints the matching candidates and exits with status 1` / `resume never starts a Gateway automatically` / `--handoff cannot be combined with a positional query or --url` / `resume resolves configured Gateway auth SecretRefs`；全库 `global row` 0、`唯一子串` 0）
+
+- **★精确键优先，其余只认「唯一匹配」**：给了 query 时，**完全一致的 session key 直接胜出**；否则要在 **session key / 显示名 / label** 三处合起来找到**唯一子串或模糊匹配**。→ 判据：**选择器可以有模糊，但结果必须唯一**，模糊只是放宽写法，不是降低标准。
+
+- **★歧义是失败，不是「选最像的」**：命中多个时打印候选清单并 **exit 1**；一个都没命中时提示去看 picker 与 `sessions`，同样 **exit 1**。→ 判据：**失败要带下一步动作**（给候选或给替代命令），空结果最没用。
+
+- **★裸 global 行不进选择器**：picker 会略过 `global` 这类不标明归属 agent 的条目，要接它必须写全限定键 `agent:main:global`。→ 判据：**"能列出来"不等于"能选中"**，列表与选择器是两套口径。
+
+- **★`--handoff` 是独占目标，不与其它目标参数共存**：它自带 session key + Gateway URL，因此**不能和位置参数 query 或 `--url` 同时用**；但可以和 `--token` / `--password` / `--tls-fingerprint` 叠，且这些显式认证值仍保持最高优先级。→ 判据：**一个参数如果"权威地提供两样东西"，就把它设成互斥**，避免出现半套覆盖。
+
+- **★目标 URL 有固定优先级链**：`--handoff` > 显式 `--url` > 环境变量 `OPENCLAW_GATEWAY_URL` > 配置 `gateway.remote.url`（仅 `gateway.mode=remote`）> 本地回环。→ 判据：**写运维脚本时按这条链排**，别在脚本里自己拼回退顺序。
+
+- **★它从不自动起网关**：配置的网关不可用时直接报错，由人先起/修再重跑；token/password 可以是 SecretRef，命令会按 env/file/exec/store provider 解析。→ 判据：**「连接失败」与「服务没起」要分开报**，工具不替用户改系统状态。
+
+- **与既有条分工**：`r1074A` 管 CLI 交互性/help/重试安全、`r1282C-1` 管脚本接口契约（闭集参数、退出码分型）、`r1285C-2` 管定时载荷；本条补**标识符解析契约**（精确优先、歧义即错、权威参数互斥、不隐式起服务），重叠约 25%，独有增量 >70%。→ **提升层**：工具（会话接续的选择器语义）／工作流（运维脚本的失败即指引）／可复用 Skill（选择器检查单：精确→唯一→候选→exit 1）。触发词：exact session key wins、unique substring、ambiguous exit 1、bare global row、handoff 互斥、never starts a Gateway、URL 优先级链。

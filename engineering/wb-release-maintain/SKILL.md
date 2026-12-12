@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.206.0
+version: 1.207.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -317,3 +317,15 @@ modules: EI
 - **★约束进分数，不进提示词**：安全三条白话策略做成 White Circle 奖励项、权重 0.2，与代码 grader 1.0 并列。→ 判据：**写在提示里的约束只是建议，写进评分表的才是约束**；权重直接决定愿意拿多少任务成功率换安全。
 - **★判官不可用按中性处理**：判不了记 neutral，避免"判官抖动＝答案不合格"。→ 判据：验收链路里的第三方判官必须有"不可用"档，默认 0 会把基础设施故障算成质量。
 - **与既有条分工**：`r1214` 生命周期、`r441B` 退役三闸、`r1264C-2`/`r1272C-3` 管发布闸与退役边界，本条只补**改动验收的三项同报、环境对拍与回归补丁**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（改动验收表）／可复用 Skill（对拍清单 + 回归补丁模板）。触发词：1,521 of 1,521、61% vs 40%、safety violations 2.9%→0.9%、ARC 96.0→86.8、16-step LoRA、reward weight 0.2、neutral。
+
+## r1286A-2 · 提交前闸门靠「技能名」挂载，不是靠提醒自己：verify/simplify 三条件缺一即静默失效（来源：Claude Code《Extend Claude with skills》`https://code.claude.com/docs/en/skills.md` 111,582 字符，2026-12-13 r1286A 实拉；逐串命中 `commit instructions tell Claude to run it right before each commit, except for changes to docs or tests` / `Bundled skills, plugin skills, and skills from your claude.ai account don't count` / `disable-model-invocation: true` / `Turning it off removes this instruction together with the rest of the built-in commit and PR instructions`；全库 `includeGitInstructions` 在发布侧 0 命中）
+
+- **★约定名即钩子**：会话启动时若存在名为 **`verify` 或 `simplify`** 的技能，内置 commit 指令会要求**每次提交前先跑它**，**docs/tests 改动除外**（需 v2.1.286+）。→ 判据：**"每次提交前自检"这类纪律要落到约定名上**，别写成提示词里的一句叮嘱。
+
+- **★三个条件同时成立才生效**：① **位置**——来自 enterprise / personal / project 三处，或同名的 `.claude/commands/` 文件；**bundled 技能、plugin 技能、claude.ai 同步来的都不算**；② **可被模型调用**——设了 `disable-model-invocation: true` 就收不到这条指令；③ **git 指令未关**——关掉 `includeGitInstructions` 会连同内置 commit/PR 指令一起消失。→ 判据：**闸门不响先查这三条**，而不是怀疑模型不听话。
+
+- **★改名等于悄悄关闸**：闸门挂在名字上，所以把 `verify` 改成 `verify-app` 后整条纪律静默消失，没有任何报错。→ 判据：**把约定名写进守卫清单**（新建/重命名技能时比对），并在 CI 里检查"这个名字还在不在"。
+
+- **★豁免面要显式**：只豁免 docs 与 tests；其它改动一律先跑。→ 判据：**豁免清单越短越可信**，想放宽就把它写进技能正文的边界段，而不是关掉闸门。
+
+- **与既有条分工**：`r1284A-2` 管"改动验收三项同报"（测什么）、`r1283A-2` 管"验用户装上的包"（验哪份）、本条管**闸门怎么被强制触发**（谁保证每次提交都跑），重叠约 20%，独有增量 >75%。→ **提升层**：工作流（提交前验收的必然触发）／可复用 Skill（命名闸门 + 三条件体检）。触发词：verify before commit、simplify、disable-model-invocation、includeGitInstructions、bundled 不算、rename 静默失效、docs/tests 豁免。
