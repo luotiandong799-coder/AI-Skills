@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.522.0
+version: 1.523.0
 agent_created: true
 module: EI
 modules: EI
@@ -699,3 +699,18 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★队列只对"事件源触发"存在**：native HTTP / cron / SDK / email 四类触发器没有事件队列。→ 判据：**同一套限流配置在不同触发方式下语义不同**——给 cron 工作流配"队列容量"是无效配置。
 - **分工 + 提升层**：与既有并发/队列条目重叠约 45%，独有增量 >50%——本条把**存储非原子**、**顺序=并发推论**、**节流 0 的暂停语义**、**四类触发器无队列**绑成一套判据。→ **提升层：工作流（并发设计）／可复用 Skill（共享状态三断点检查表）。**
 - 触发词：数据存储非原子、非事务、单 workflow 单 worker、并发不保序、Event Queue Full、队列容量 100、节流 0 暂停、native HTTP/cron/SDK/email 无队列。
+
+## r1261A-1 · 批量导入的两阶段合同：全量预检、拒绝零写入、但没有回滚（来源：n8n 官方文档 `https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 字符，2026-12-12 r1261A 实拉；逐串命中 `Check everything, then write` / `You get every problem at once` / `A refused import writes nothing` / `There's no rollback` / `tags → folders → credentials → data tables → workflows → variables → publish` / `leaves first` / `Workflows in a dependency cycle are published last` / `Credential IDs on nodes` / `The cached display name shown on a sub-workflow node isn't updated` / `Credentials owned by the target project` / `the most recently updated credential wins` / `A workflow using a placeholder credential is never published` / `older version keeps serving traffic` / `Only the schema travels` / `stops the import when a change is destructive and reports those changes`））
+- **★先检查全部，再动手写**：导入先进入规划阶段——读包、推演每个实体的处置、收集所有"不能继续"的理由，再连同许可/权限/配额一起校验；全部通过才开始写。→ 判据：**预检要一次收齐所有问题**，不要"遇到第一个错就退出"，否则修一轮跑一轮。
+- **★被拒的导入零写入，但这不等于原子性**：官方明说"没有回滚"——导入没有数据库事务，`writes nothing` 只覆盖它能预判的问题；写入过程中若连接断开等意外发生，已经写下的内容会留在实例上且没有清理。→ 判据：**把"预检通过"与"可回滚"分开承诺**——对用户只能说"可预测的冲突会在写之前全部拦下"，不能说"失败就当没发生"。
+- **★问题要分类成"冲突"与"其余"**：任何 `-conflict` 类型、数据表 ID/名称冲突、tag 改名漂移或重名 → 整个响应 409；其余阻塞原因 → 422；混合时取 409。→ 判据：**HTTP 状态按"是否冲突型"聚合**，不要按第一条错误决定状态码。
+- **★导入永不删除项目、数据表、tag**：只有 `--folder-conflict-policy=overwrite` 会移除工作流与文件夹，且默认是把工作流归档（可恢复），`hard-delete` 才连执行记录一起永久删。→ 判据：**"覆盖"的默认动作应是可恢复的归档**，永久删必须是显式选项。
+- **分工 + 提升层**：与本库既有"变更前预检/备份"条目重叠约 30%，独有增量 >65%——本条给的是**全量问题一次返回**、**零写入≠事务**、**409/422 聚合规则**、**覆盖默认可恢复**。→ **提升层：工作流（导入/迁移预检）／可复用 Skill（变更准入检查表）。**
+- 触发词：check everything then write、issues 一次返回、refused import writes nothing、no rollback、409/422、folder overwrite、hard-delete、导入归档。
+
+## r1261A-2 · 写入顺序由依赖方向决定，发布在最后且叶子优先（来源：n8n 官方文档 `https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 字符，2026-12-12 r1261A 实拉；逐串命中 `Check everything, then write` / `You get every problem at once` / `A refused import writes nothing` / `There's no rollback` / `tags → folders → credentials → data tables → workflows → variables → publish` / `leaves first` / `Workflows in a dependency cycle are published last` / `Credential IDs on nodes` / `The cached display name shown on a sub-workflow node isn't updated` / `Credentials owned by the target project` / `the most recently updated credential wins` / `A workflow using a placeholder credential is never published` / `older version keeps serving traffic` / `Only the schema travels` / `stops the import when a change is destructive and reports those changes`））
+- **★固定写序：tags → folders → credentials → data tables → workflows → variables → publish**：tag 先写是因为"给工作流挂 tag"本身就是写工作流的一部分；变量最后写是因为**覆盖变量是唯一会改动既有数据的步骤**，而它之前的步骤都不读变量（`$vars` 在运行期按名解析，不在导入期）。→ 判据：**排序依据是"谁依赖谁"和"谁改既有数据"**，不是清单顺序或字母序。
+- **★发布是独立的一遍，必须在所有项目写完之后**：因为工作流只有在它调用的东西都存在时才能发布；发布遍按子流程依赖图**从叶子往上**，**处在依赖环里的工作流最后发布**。→ 判据：**"创建"与"上线"分成两遍**——把 publish 混进写循环，就会出现"父比子先上线"的必然失败。
+- **★项目包先建壳再逐个写、最后统一发布**：规划所有项目→整体校验→建项目壳→逐项目写入→一次发布。→ 判据：**多目标批量操作要先建容器再灌内容**，否则每个项目都要重复做一次全局校验。
+- **分工 + 提升层**：与本库既有"依赖排序/拓扑发布"条目重叠约 35%，独有增量 >60%——本条给的是**变量为什么必须最后**（唯一改既有数据且运行期解析）、**发布遍叶子优先与环最后**、**项目壳先行**。→ **提升层：工作流（批量创建/发布编排）／可复用 Skill（依赖序清单）。**
+- 触发词：write order、tags 先行、variables 最后、publish pass、leaves first、dependency cycle 最后、project shells。

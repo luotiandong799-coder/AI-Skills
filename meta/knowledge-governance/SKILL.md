@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.109.0
+version: 1.110.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -470,3 +470,11 @@ modules: MI,KI
 - **★同步失败不降级**：凭据失效、源不可读、GitHub 限流时，技能保持最后一次已接受的版本，agent 照常使用。→ 判据：**拉取失败不等于能力下线**——排障先看源状态，别急着手工改技能。
 - **分工 + 提升层**：与既有"技能同步/版本"条目重叠约 40%，独有增量 >55%——本条给的是**源级原子性**、**引用计数删除**、**移动三门槛**、**同步失败保旧版**。→ **提升层：工具（技能分发）／工作流（源治理）。**
 - 触发词：同步技能、synced skill、随源移动、停同步不可撤销、引用计数、删源前先卸载、作用域移动三门槛、源不可用保旧版。
+
+## r1261A-3 · 引用重写只覆盖显式引用；凭据解析是严格三级而非打分（来源：n8n 官方文档 `https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 字符，2026-12-12 r1261A 实拉；逐串命中 `Check everything, then write` / `You get every problem at once` / `A refused import writes nothing` / `There's no rollback` / `tags → folders → credentials → data tables → workflows → variables → publish` / `leaves first` / `Workflows in a dependency cycle are published last` / `Credential IDs on nodes` / `The cached display name shown on a sub-workflow node isn't updated` / `Credentials owned by the target project` / `the most recently updated credential wins` / `A workflow using a placeholder credential is never published` / `older version keeps serving traffic` / `Only the schema travels` / `stops the import when a change is destructive and reports those changes`））
+- **★只有四类引用会被重写**：节点上的凭据 ID、**从列表选择**（非表达式）的 Execute Workflow / Call n8n Workflow Tool / Workflow Retriever 子流程 ID、工作流设置里的 error workflow、caller allowlist 逐项；**表达式设置的引用原样不动**（平台无法知道它求值成什么），**子流程节点缓存的显示名也不刷新**，所以重映射后编辑器里可能显示旧名直到重开节点。→ 判据：**"引用迁移"要列白名单**——表达式与缓存显示名是两类已知漏网，验收时必须人工看一眼。
+- **★凭据解析是严格层级，不是综合评分**：目标项目自有 > 共享进该项目 > 全局；**只要第一层有候选，就完全不看后两层**；同层内**最近更新者胜**，更新时间相同则**最小 ID 胜**；读不到的凭据在任何模式下都不是候选（包括 `id-only`）——这正是"ID 匹配却没匹配上"的常见原因。→ 判据：**优先级要"严格分层 + 层内确定性决胜"**，混成打分就会产生无法解释的匹配结果。
+- **★解析失败要有显式占位与"未上线"状态**：默认 `create-stub` 把无法解析的引用变成空凭据并列入 `credentials.stubbed`；**使用占位凭据的工作流永不发布**（无论发布策略）。发布状态分 `published / unpublished / unchanged / blocked / failed`：`blocked` 表示这一版没有任何东西上线；若工作流原有已发布版本，新版发不出去则返回 `unchanged` + `skippedPublishReason`，**旧版继续服务**——"never published"说的是刚导入的那一版，不是整个工作流。→ 判据：**把"这一版没上线"与"这个工作流下线"分开报**，否则运维会误判服务中断。
+- **★破坏性变更要整体停，不许只做一半**：数据表只迁移 schema、**行数据从不迁移**（新建表是空的）；`overwrite-non-destructive` 一旦遇到删列/改类型这类破坏性变更就**停止导入并把这些变更报出来，什么都不写**；`overwrite` 才会真的删列改类型（值随之丢失）。→ 判据：**不可逆变更的默认策略是"停并报告"**，把"部分完成"当成成功是最坏的交付形态。
+- **分工 + 提升层**：与本库既有"引用/版本迁移"条目重叠约 25%，独有增量 >70%——本条给的是**重写白名单四类 + 两类漏网**、**凭据严格三级与决胜规则**、**占位即不发布**、**blocked 与 unchanged 的语义分离**、**破坏性变更整体停写**。→ **提升层：工具（导入/迁移语义）／工作流（发布状态治理）／可复用 Skill（引用迁移验收清单）。**
+- 触发词：reference rewriting、表达式引用不重写、缓存显示名陈旧、credential tier 严格、最近更新胜、最低 ID 决胜、create-stub、blocked vs unchanged、schema only 不迁行、overwrite-non-destructive。

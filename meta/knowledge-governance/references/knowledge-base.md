@@ -1541,3 +1541,7 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 
 ## r1260C-1 · 同步技能以源为原子单位
 同步技能只能随源移动、不能就地改；停同步不可撤销且保留版本；有 agent 在用时拒删源；移动作用域要旧域删除权+新域无同名+agent 可达；源不可用保持最后已接受版本。
+
+## r1261A-3 · 引用重写只覆盖显式引用；凭据解析是严格三级而非打分
+- **★只有四类引用会被重写**：节点上的凭据 ID、**从列表选择**（非表达式）的 Execute Workflow / Call n8n Workflow Tool / Workflow Retriever 子流程 ID、工作流设置里的 error workflow、caller allowlist 逐项；**表达式设置的引用原样
+
