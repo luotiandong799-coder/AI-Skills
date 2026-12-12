@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）
-version: 4.51.0
+version: 4.52.0
 module: SI
 modules: SI,EI
 ---
@@ -382,3 +382,12 @@ modules: SI,EI
 - **与既有条分工**：`si-safety-governance` 已有子进程 env 白名单（r1272B-3）与命令治理；本条管**工具链隐式联网与分生态离线开关**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（离线环境变量）／安全边界（出网面）／可复用 Skill（四生态离线清单）。
 - **触发词**：GOTOOLCHAIN=local、GOPROXY=off、npm_config_offline、CARGO_NET_OFFLINE、PIP_NO_INDEX、只读命令也会联网、离线验收。
+
+
+## r1276B-3 · 破坏性命令守卫的实测口径与无头降级：98.1% 捕获、0.39% 误报，但确认提示在无人值守时只剩警告（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-12 r1276B 经 GitHub contents API 实拉（旧版 SHA `e7aee22106da` 为 r1093B 已采）；逐串命中 `The guard caught 98.1% of destructive commands` / `930 of 948 destructive ones` / `981 of 253,084 harmless ones (0.39%)` / `254,322 Bash commands agents ran` / `in headless runs its confirmation prompts become warnings; only its hard blocks still stop the agent` / `98% of the destructive calls came from Terminal-Bench 2 container sysadmin work`）
+- **先看分母再信百分比**：回放 **254,322** 条 agent 真实执行的 Bash；其中判定为破坏性 **948** 条，捕获 **930**（98.1%，95% 区间 97.0–98.8%）；无害 253,084 条中被追问或阻断 981（**0.39%**）。
+- **无头运行会降级**：交互式确认在无人值守时变成警告，**只有硬阻断还能停住 agent**——所以「有守卫」不等于「有人值守时的守卫」；无人值守必须依赖硬规则，不能依赖弹窗。
+- **外部效度要打折**：98% 的破坏性样本来自容器运维类任务（Terminal-Bench 2），不是通用开发场景；引用时写明来源构成。
+- **落地**：给自己装守卫时同时报两个数（漏放率/误报率），并标注跑的是交互还是无人值守；无人值守只信任硬阻断清单（删库、推 force、清目录、改系统配置）。
+- **提升层**：工具（守卫选型与回归口径）/ 安全（无人值守边界）。
+- **触发词**：destructive guard、98.1%、0.39%、254,322、headless 降级、hard block、外部效度。

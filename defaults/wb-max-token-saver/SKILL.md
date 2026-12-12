@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.211.0
+version: 1.212.0
 module: CI
 modules: CI
 ---
@@ -367,3 +367,11 @@ modules: CI
 - **与既有条分工**：`wb-max-token-saver` 已有分块读、状态块、输出压缩；本条管**回合粒度（多步压成一回合）与中间态取舍**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（回合设计）／工具（RPC 调工具）／可复用 Skill（判断式：中间态无人读→下沉）。
 - **触发词**：zero-context-cost、RPC 调工具、多步压一回合、中间态无人读、脚本化流水线、错误摘要回传。
+
+
+## r1276B-1 · 被动开销账单：装进去的每个技能都在每次会话开头收费（Core-10 ≈2,180 tokens，比全量 65 个省 75%）（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-12 r1276B 经 GitHub contents API 实拉（旧版 SHA `e7aee22106da` 为 r1093B 已采）；逐串命中 `Light footprint` / `Core-10 currently loads ~2,180 tokens of passive frontmatter at session start` / `~2,251 tokens including /gstack-upgrade` / `cutting passive overhead by 75% compared with all 65 shipped top-level skills` / `live CI-checked table in docs/context-bill.md`）
+- **先分清两种成本**：激活成本（技能被读进上下文才付）与**被动成本**（每次会话开始就付的 frontmatter）——后者与用不用无关，装了就收。
+- **实测口径**：只装 Core-10 十个技能时，会话启动的被动 frontmatter ≈**2,180 tokens**（含升级技能 ≈2,251）；全部 65 个顶层技能时是它的 4 倍（**省 75%**）。这张账由 CI 守护（`docs/context-bill.md`），不是估的。
+- **落地**：技能库/插件清单要有一行「被动账单」——`估算 = 技能数 × 单条 frontmatter tokens`；新增技能先问「它值不值每次会话都付这笔钱」；活动技能与常驻技能分开存放，别把全量打包进默认安装。
+- **提升层**：工具（上下文账本）/ 工作流（默认安装集分级 Core / opt-in pack）。
+- **触发词**：passive overhead、frontmatter 账单、Core-10、2,180、装多有代价、默认安装集。

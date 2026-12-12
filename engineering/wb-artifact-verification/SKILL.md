@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.565.0
+version: 2.566.0
 agent_created: true
 module: VI
 modules: VI
@@ -388,3 +388,12 @@ modules: VI
 - **与既有条分工**：`wb-artifact-verification` 已有交付通道保真、重压缩、审计凭证；本条管**从不可信沙箱往可信区搬运的路径**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（文件搬运原语）／安全边界（沙箱出口）／可复用 Skill（晋升 6 步清单）。
 - **触发词**：promotion procedure、no-follow、never reopen by path、link count exactly one、exclusive create、discard the scratch entry、递归拷贝禁令。
+
+
+## r1276B-2 · 交付物自带证据行（PR receipt）：正文列 commit SHA + 跑了哪些测试 + 二审结论，可核不可辩（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-12 r1276B 经 GitHub contents API 实拉（旧版 SHA `e7aee22106da` 为 r1093B 已采）；逐串命中 `a PR that carries its own evidence` / `opens a PR whose body shows what was checked` / `for a commit-bound check line` / `pr_receipt_footer` / `Shipped check record from PR 4923 with commit SHA, tests, and second-model review`）
+- **证据行写进交付物本身，不写进对话**：PR/交付说明正文里固定三格——绑定到哪个 commit（SHA）、跑过哪些测试（数量与前后变化）、谁做过第二遍审查（模型或人）。
+- **可切换的收据脚注**：`pr_receipt_footer` 打开后每条提交带一行 check record；关掉就没有，说明这是**默认关闭的可追溯增强**，不是强制门禁。
+- **为什么有用**：读者不必相信「已验证」这句话，能自己按 SHA 复跑；评审的争论点从「你说没问题」变成「这条记录对不对」。
+- **落地**：任何交付（PR、报告、脚本产物）末尾加 `证据：<commit/文件哈希> · 测试 <N→M> · 复核 <谁/方式>` 一行；没有第二遍复核就写「单遍」，不写「已验证」。
+- **提升层**：工作流（交付格式）/ 可复用 Skill（三格证据行模板）。
+- **触发词**：PR receipt、check record、commit-bound、测试前后数、二审结论、证据行。

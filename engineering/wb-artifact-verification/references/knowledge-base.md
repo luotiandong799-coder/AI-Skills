@@ -7380,3 +7380,9 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - `fstat ... regular file with link count exactly one` + 单文件/累计字节上限，读时复验（全库 `no-follow` 2）。
 - 目标 `Create the leaf exclusively without following links`；任一步不可执行则 `discard the scratch entry`，不降级。
 - 提升层：工具/安全边界/可复用 Skill。触发词：promotion、no-follow、link count 1、exclusive create。
+
+## r1276B-2 · 交付物自带证据行（PR receipt）：正文列 commit SHA + 跑了哪些测试 + 二审结论，可核不可辩（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-12 r1276B 经 GitHub contents API 实拉（旧版 SHA `e7aee22106da` 为 r1093B 已采））
+- **证据行写进交付物本身，不写进对话**：PR/交付说明正文里固定三格——绑定到哪个 commit（SHA）、跑过哪些测试（数量与前后变化）、谁做过第二遍审查（模型或人）。
+- **可切换的收据脚注**：`pr_receipt_footer` 打开后每条提交带一行 check record；关掉就没有，说明这是**默认关闭的可追溯增强**，不是强制门禁。
+- **为什么有用**：读者不必相信「已验证」这句话，能自己按 SHA 复跑；评审的争论点从「你说没问题」变成「这条记录对不对」。
+- **落地**：任何交付（PR、报告、脚本产物）末尾加 `证据：<commit/文件哈希> · 测试 <N→M> · 复核 <谁/方式>` 一行；没有第二遍复核就写「单遍」，不写「已验证」。
