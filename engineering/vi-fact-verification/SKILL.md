@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实声称/来源引用/数据核对/改动验收/完成判定。独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验校正（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR曲线/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖率引导模糊测试、SanitizerCoverage、crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）、IRR（kappa/ICC/α）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套交叉验证（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE证据分级（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ等级一致性（协同/不协同对·τa/τb/τc结校正·概率差效应量·小样本优先））
 module: VI
 modules: VI,EI
-version: 1.59.0
+version: 1.60.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -487,3 +487,9 @@ version: 1.59.0
 - **独点1 · BP 与 White 共享 LM 架构，只在辅助回归右侧变量集不同 → BP 不拒绝不等于无异方差**：两者都把 OLS 残差平方 ê² 对一组变量做辅助回归、统计量 LM=n·R²ₐᵤₓ~χ²(k)；BP 只用原始解释变量 x₁..xₖ（测"方差是 x 的线性函数"），White 追加 xⱼ² 与 xⱼ·xₗ 交叉积（BC 讲义 3 变量例 9 个 regressors、χ²(9)）捕捉 U 形与交互。→ 判据：残差图仍可疑但 BP 没拒，上 White 而非宣布同方差；检测链=残差图→BP→White→Goldfeld-Quandt（按分组方差跳变）。
 - **独点2 · 原始 BP(1979) vs Koenker(1981) 学生化，默认应报学生化**：原始版用 ê²/σ̂²、假设正态误差，厚尾时即便无异方差也会误拒；Koenker 直接对 ê² 做辅助回归取 nR²、不依赖正态、改进 heavy-tail 下 Type I 控制——R `lmtest::bptest()`、statsmodels `het_breuschpagan(robust=True)` 均为默认。→ 判据：报 BP 必写版本，厚尾/非正态用学生化；小样本优先 F 版本（F(k,n−k−1)，比 LM 保守可靠）。
 - **独点3 · 异方差不偏系数但毁推断，未拒绝≠证明同方差**：系数仍无偏一致、R² 不变，但标准误失真使 t/F/LM 失效、OLS 不再 BLUE；修正顺序=稳健(HC 三明治)SE 默认→能建模方差才 WLS→右偏反应变量做 log→补遗漏非线性项重设模型。→ 判据：p≥0.05 只能写"该检验未检出"，须与残差图并列；判重全库 Breusch-Pagan/White 检验 0 专节（"异方差"仅 Bland-Altman 比例偏倚词面），与 r901A VIF（共线性）异命题。
+
+## §r1279A · 折半信度与 Spearman-Brown：半份相关必须做长度校正（VI · 2026-12-12 实拉，≥4 独立域一手，3 独点；全文见 `references/r1279A_折半信度与SpearmanBrown.md`）
+
+- **独点1 · r_h 是半份信度，r_SB=2r_h/(1+r_h) 才是全测验；两半不等值换 Guttman λ4**：通式 r_n=n·r/[1+(n−1)r]（20 题 .50 加至 60 题→.75）。SB 假设两半真分数方差相等，方差不等用 r_G=2(1−(s₁²+s₂²)/s_t²)，两者差 >0.03 提示方差实质不均、采用 Guttman。奇偶分割对称分配难度/疲劳优于前后对半；奇偶与前后对半差 >0.05 提示题目顺序效应。
+- **独点2 · α 是所有折半值的平均，速度测验折半优于 α**：Cronbach α 代数上=所有经 SB 校正折半值之均值，单次折半可高可低；α 需 tau 等价。速度测验留白膨胀后段题协方差使 α 虚高，奇偶折半两半含相近后段题比例故避免。→ 判据：报折半信度必写分割方式、r_h 与校正后 r_SB，并与 α 交叉核对。
+- **独点3 · KR20/21 边界与分半短板**：KR20=K/(K−1)[1−Σpq/S²] 仅二分计分、α 在二分时与它相等；KR21 假设所有题难度相同、难度差异明显时低估。折半只需一次施测、避开重测练习效应与构念波动，但最大短板是难分成真正对等两半；只估内部一致性不证单维/效度。判重全库折半/分半/Spearman-Brown/KR20 0 专节，与 §r1220A ω、§r1244A τ 分工。
