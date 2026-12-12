@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.560.0
+version: 2.561.0
 agent_created: true
 module: VI
 modules: VI
@@ -344,3 +344,10 @@ modules: VI
 - **★删除推断的硬边界**：**只有完整（complete）快照**能支持其覆盖范围内的删除观察；**部分（partial）快照不能**得出"某条被删了"的结论。
 - **★判据**：任何"这次比上次少了几条"的结论，先看快照是否完整、覆盖范围是否包含该条目；否则只是抓取缺口，不是删除。
 - **提升层**：工作流（增量同步判定）／可复用 Skill（快照完整性门槛）。触发词：complete snapshots、partial snapshots cannot、deletion observation、manifest hash、watermark
+
+## r1267C-1 · 截断不是"小一号的完整"：身份与元数据永不裁，跨块比 hash，绝不拿不完整正文替换（来源：OpenClaw 官方《Knowledge tools》`https://docs.openclaw.ai/plugins/knowledge/tools`（28,492 字符 main 正文，2026-12-12 r1267C 实拉；逐串命中 `maxChars (default 12,000) bounds the whole response by shortening the text; identity and metadata are never cut` / `Compare hashes across chunks and restart if the record changes` / `Never replace a page from an incomplete body` / `Evidence previews left out to fit are named in omitted` / `Each call re-authorizes and re-verifies the source` / `Continue citations from nextEvidenceOffset, 20 per response`；全库 `identity and metadata are never cut` 0、`incomplete body` 0、`nextEvidenceOffset` 0）
+- **★预算只砍正文，不砍身份**：`maxChars`（默认 12,000）**限制整个响应，靠缩短正文实现**；**record 身份与元数据永不被裁**——ID、revision、hash、类型、别名、生命周期这些"认人"的字段永远完整。→ 判据：**截断只能截内容，不能截"这是谁"**；被截掉身份的片段无法再核对，等于废件。
+- **★跨块必须对 hash，变了就从头再来**：分页读同一 record 时**每块比较 hash；记录在两次读之间变了就重头**；原文点睛：**绝不用不完整的正文去替换整页**。**放不下的证据预览要列在 `omitted` 里点名**（不是静默丢）。→ 判据：**"读了一半"不能当成"读完了"**——要么补齐、要么明确列出缺了什么。
+- **★证据读取每次重授权重验源**：`knowledge_evidence_read({id,path,sha256})` 每次调用**重新授权并重新校验来源**，按 `nextCursor` 用同一 id/path/hash 续读；二进制走 attachment；聚合来源必须经其 claim ID 读。
+- **提升层**：工具（分页/截断契约）／工作流（完整性判定）／可复用 Skill（"截断即降级"的写法）。触发词：maxChars、identity never cut、restart if the record changes、incomplete body、omitted
+

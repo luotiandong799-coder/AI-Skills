@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.208.0
+version: 1.209.0
 module: CI
 modules: CI
 ---
@@ -336,4 +336,11 @@ modules: CI
 - **★读失败就省略，不能阻塞回合**：索引取不到时**只是不加这段**，回合照常跑；**授予/撤销读权限在会话下一轮生效**——权限是数据，但它改的是下一轮的前缀，不是当轮。
 - **★预算用满就继续填未归档项**：整份索引 ≤4,000 字符；**所有页都放得下时，剩余空间继续列未归档 claim**（不浪费前缀预算）；无授权会话、沙箱会话、无宿主记忆权限的 agent、未配 store 的 agent **一律不给索引**。
 - **提升层**：模型（前缀缓存与提示稳定性）／工作流（注入时机 SOP）／可复用 Skill（常驻索引的冻结规则）。触发词：first retained message、byte-identical across turns、refreshes after a new session、read failures omit、appendSystemContext
+
+
+## r1267C-3 · 字符预算按 UTF-16 码元算：代理对必须整对处理，切在代理对内部的偏移直接拒绝（来源：同页《Knowledge tools》offsets 小节，2026-12-12 r1267C 实拉；逐串命中 `Source text offsets count UTF-16 code units` / `Pages preserve surrogate pairs and may stop one unit before the cap` / `An offset inside a surrogate pair is refused` / `A preview may stop one unit before its cap; later source lines do not fill that gap` / `maxChars 256–65,536`；全库 `surrogate pair` 仅命中第三方库噪声、`code unit` 与本义无关）
+- **★预算单位是 UTF-16 码元，不是"字符"也不是字节**：源文本偏移按 **UTF-16 code units** 计（`maxChars` 256–65,536）；**切片必须保住代理对（surrogate pair）**——**可以比上限少停一个码元**，但**不能把一个 emoji / 补充平面字符切成半个**；**落在代理对内部的偏移一律拒绝**。→ 判据：**按"码元"算预算时，"字符"是不均匀的**——emoji 占 2 个码元，按字符数估预算必然超。
+- **★提前收尾留下的空隙不回填**：预览**可以在上限前一个码元停**，**后面的源行不会回来填这个空隙**（不为了让预算"用满"而破坏边界）。
+- **★一致性要求覆盖所有预览面**：时间线摘要、claim 卡、相关陈述、证据摘录**都保代理对**，规则要统一，不能只有正文守。
+- **提升层**：工具（偏移与切片契约）／模型（"字符≠码元"的估算直觉）／可复用 Skill（预算切片检查项）。触发词：UTF-16 code units、surrogate pairs、stop one unit before the cap、offset inside a surrogate pair is refused
 

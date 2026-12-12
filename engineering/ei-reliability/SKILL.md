@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.66.0
+version: 3.67.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -251,3 +251,9 @@ version: 3.66.0
 - **★没有变更订阅**：源端改动要到**下一次刷新**才抵达接收端；配置变更、观察到断连/重连、服务退役都会让快照与在飞发布**全部失效**。
 - **★单条超限报错，不静默跳过**：单条原始报文 >**8 MiB** → **显式错误**；冷归档在列表阶段**不碰**，要读先在源端打开，让历史 owner 恢复归档。
 - **提升层**：工作流（快照发布与失败语义）／可复用 Skill（目录刷新核对项）。触发词：10,000 sessions、16 MiB serialized、withdrawn while refreshing、no remote share-change subscription、32 snapshots、8 MiB entry error
+
+## r1267C-2 · 写栅栏用"内容哈希前缀 + revision"双条件：防并发外部编辑，不防伪造（64 位够用）（来源：同页《Knowledge tools》write fence 小节，2026-12-12 r1267C 实拉；逐串命中 `Every write fence (expectedHash) accepts the full hash or a lowercase prefix of at least 16 characters` / `the revision must still match` / `Shorter prefixes are rejected` / `protects against concurrent and external edits to one record selected by ID, not against forged content` / `so 64 bits of the content hash are enough`；全库 `lowercase prefix` 0、`64 bits` 0）
+- **★栅栏 = hash 前缀 + revision，两个都要对**：`expectedHash` 接受**完整 hash 或 ≥16 位的小写前缀**（列表行里的短 hash 可直接拿来当栅栏），但 **`revision` 仍必须匹配**；**更短的前缀直接拒绝**。
+- **★栅栏防的是"我看到的这版被别人改过"，不是"内容被伪造"**：它只保护**按 ID 选定的那条记录**免受**并发与外部编辑**，**不防伪造内容**——所以**64 位（16 个十六进制字符）就够**，不必上全 hash。→ 判据：**乐观锁的强度按"要防什么"定**，把"防篡改"写进乐观锁是错配。
+- **提升层**：工具（写栅栏参数）／工作流（并发写判定）。触发词：expectedHash、lowercase prefix、revision must still match、not against forged content、64 bits
+

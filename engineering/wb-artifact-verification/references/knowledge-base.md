@@ -7348,3 +7348,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 ## r1264A-3
 - **（r1264A-3）删除观察的完整性门槛**：每个 provider+key 一规范页 + 有界快照（coverage/观测时间/manifest hash/item 数/completeness/watermark）；比对用稳定 ID+hash；仅完整快照支持其范围内的删除观察，部分快照不能推断删除。（来源 OpenClaw《Knowledge ingestion》）
+
+## r1267C-1 · 截断不变量
+- maxChars 只缩短正文，身份与元数据永不裁（ID/revision/hash/类型/别名/生命周期）；跨块比较 hash，记录变了重头读；绝不用不完整正文替换整页；放不下的证据预览列在 omitted；证据读取每次重授权重验源、按 nextCursor 同 id/path/hash 续读。（来源 OpenClaw《Knowledge tools》）
