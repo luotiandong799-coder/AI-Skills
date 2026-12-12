@@ -2049,3 +2049,9 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **「派 0 个」是正常收工信号**：`most wake-ups dispatch 0 (no new direction means done)`——把「没新方向」当成完成判据，而不是继续试探；避免为了显得在干活而空转。
 - **待办链跨唤醒保留，按前置事实放行**：`todolist retained per task across wake-ups`，下一步只在 `prerequisites are satisfied by facts` 时派；链条写一次，不必每轮重述。
 - **子代理只认自己的 intent，但可检索彼此轨迹**：`each worker remains confined to the intent it claimed`，同时允许 `search each other's execution traces`——没升格成事实的报错片段、隐藏参数仍可复用；边界是「不改别人领的活，只读别人的现场」。
+
+## r1276C-1 · 原子取件 + 执行锁 + 「仅提及不算派活」：并发派活的三条硬规则（来源：GitHub `paperclipai/paperclip`·`README.md`，SHA `0bfdad1a5c6be0b1625860c7525beb04bed99f7e`，2026-12-12 r1276C 经 GitHub contents API 实拉）
+- **取件必须原子**：一个任务同时只有一个承担者，靠 `execution locks` 让并发的两个 run 不会都认为自己领到了活——「先到先领」要靠锁，不靠约定。
+- **「提到」不等于「派活」**：`A mention alone does not assign work or wake another agent.` 只有在任务被正式指派、或有明确的跟进消息、或到点触发时才唤醒；聊天里 @ 一下不产生工作。
+- **阻塞依赖是一等公民**：`first-class blocker dependencies`——任务能显式声明「等谁」，而不是让子代理靠上下文猜顺序。
+- **落地**：并行派活前写三行——谁唯一持有、锁在哪个粒度（任务/文件/目录）、哪些任务被谁阻塞；命名规范：`owner`、`lock: <scope>`、`blocked_by: <id>`；群聊/评论里出现「帮忙看下」一律不自动开工，等显式指派。

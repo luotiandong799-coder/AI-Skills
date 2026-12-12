@@ -3504,3 +3504,9 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - 严重度 `Likelihood x impact, not deviation from a checklist`（全库 0）。
 - 中低危实测 `about half ... were noise or overstated`：默认待验证，须有可执行路径才升级。
 - 提升层：工作流/可复用 Skill。触发词：复查独立、hardening note、likelihood×impact。
+
+## r1276C-3 · 技能包/组织模板导出的密钥残留面：引用型密钥会被剥掉，明文环境值与本地路径仍在包里（来源：GitHub `paperclipai/paperclip`·`README.md`，SHA `0bfdad1a5c6be0b1625860c7525beb04bed99f7e`，2026-12-12 r1276C 经 GitHub contents API 实拉）
+- **只剥「引用型」密钥**：导出包会 `omit` 引用的 secret 值（如 secret ref 指向的 key），但**明文写在配置里的环境变量值、以及本地绝对路径**不会自动清掉——这是明说的残留面，不是实现缺陷。
+- **冲突要显式处理**：`collision handling`——导入方已有同名技能/智能体时要能预判覆盖还是并存，不能静默合并。
+- **导出不等于备份**：`Packages share an operating setup; full-instance recovery uses backups.` 模板是「搭同样的架子」，不是「恢复现场」；别拿导出包当灾备。
+- **落地**：分享技能包/工作区模板前跑三查——①搜明文凭据（`sk-`、`token`、`password`、`KEY=`）；②绝对路径（`C:\Users\`、`/home/`）改占位符；③同名技能清单，说明「会覆盖/并存」。三查不过不发给任何人。

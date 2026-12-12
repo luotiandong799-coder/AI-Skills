@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.8.0
+version: 1.9.0
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -232,3 +232,12 @@ python execution_intelligence.py selftest                                  # 8 �
 - **落地**：脚本/多步任务开工前写三行——总预算、单步预算、收尾保留；每步启动前比对剩余；到保留区切「只写回」模式；进程重启后账本可恢复，但单步估算回默认值，别拿旧均值当准。
 - **提升层**：工作流（成本治理）/ 工具（预算闸）/ 可复用 Skill（三行预算书）。
 - **触发词**：task budget、intent budget、wrap-up reserve、剩余不足不启动、只许写回、超预算跳过终判。
+
+
+## r1276C-2 · 唤醒队列合并 + 预算按「已记录消费」结算：硬停会迟到，警告阈值要提前（来源：GitHub `paperclipai/paperclip`·`README.md`，SHA `0bfdad1a5c6be0b1625860c7525beb04bed99f7e`，2026-12-12 r1276C 经 GitHub contents API 实拉；逐串命中 `DB-backed wakeup queue with coalescing, budget checks, workspace resolution, secret injection, skill loading, and adapter invocation` / `Scoped budget policies with warning thresholds and hard stops` / `Enforcement uses recorded spend; usage reporting and in-flight work can delay a stop`）
+- **唤醒要合并不是排队**：`wakeup queue with coalescing`——同一目标的多次唤醒压成一次执行，避免「改了 5 个文件触发 5 次跑」。
+- **两档预算：警告 + 硬停**：`warning thresholds and hard stops`；硬停才是终态，其他都只是提醒。
+- **硬停会迟到**：`Enforcement uses recorded spend; usage reporting and in-flight work can delay a stop`——计费靠已上报的消费，上报有延迟、在途任务还在烧，所以「到线即停」是幻象；把警告阈值设在离硬停还有一次完整运行的距离。
+- **落地**：唤醒层加去重键（目标 id + 变更集哈希），同键未消费的唤醒直接合并；预算层设 80% 警告 / 100% 硬停，并在 80% 时就停止开新步骤，因为最后一步的钱已经花出去了。
+- **提升层**：工作流（唤醒与预算）／可复用 Skill（去重键 + 两档阈值）。
+- **触发词**：coalescing、wakeup queue、warning threshold、hard stop、recorded spend、in-flight 延迟。

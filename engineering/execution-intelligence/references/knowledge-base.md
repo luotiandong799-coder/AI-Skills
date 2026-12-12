@@ -17,3 +17,9 @@
 - **启动闸用「剩余 ≥ 估算」**：`a worker is not started when the remaining budget cannot cover it`；估算取已完工 worker 的均值，没有历史时回落默认 `50,000 tokens and 10 turns`。
 - **预留收尾区**：reserve = `the larger of 5% and 20,000 tokens, and 2 turns`；进入后 planner 只写总结与终判，`workers may only write back`——保住「有结论」而不是「跑到断气」。
 - **超预算直接定终态**：`past the task budget plus the reserve the final goal judgment is skipped`，任务以 timeout 收，不再花一次终判的钱；被恢复的任务若已在 reserve 内 `does not get another worker`。
+
+## r1276C-2 · 唤醒队列合并 + 预算按「已记录消费」结算：硬停会迟到，警告阈值要提前（来源：GitHub `paperclipai/paperclip`·`README.md`，SHA `0bfdad1a5c6be0b1625860c7525beb04bed99f7e`，2026-12-12 r1276C 经 GitHub contents API 实拉）
+- **唤醒要合并不是排队**：`wakeup queue with coalescing`——同一目标的多次唤醒压成一次执行，避免「改了 5 个文件触发 5 次跑」。
+- **两档预算：警告 + 硬停**：`warning thresholds and hard stops`；硬停才是终态，其他都只是提醒。
+- **硬停会迟到**：`Enforcement uses recorded spend; usage reporting and in-flight work can delay a stop`——计费靠已上报的消费，上报有延迟、在途任务还在烧，所以「到线即停」是幻象；把警告阈值设在离硬停还有一次完整运行的距离。
+- **落地**：唤醒层加去重键（目标 id + 变更集哈希），同键未消费的唤醒直接合并；预算层设 80% 警告 / 100% 硬停，并在 80% 时就停止开新步骤，因为最后一步的钱已经花出去了。
