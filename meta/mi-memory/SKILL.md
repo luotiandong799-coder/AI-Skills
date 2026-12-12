@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.60.0
+version: 2.61.0
 module: MI
 modules: MI,AI
 ---
@@ -179,3 +179,10 @@ modules: MI,AI
 - **独点1 · TNT 是提取抑制，与"定向遗忘换线索验真删"异命题**：学线索-目标词对后，绿框"想"努力回忆 / 红框"不想"既不说也不回想、排除意识 / 不呈现作基线，再测全部词对；"不想"回忆率显著低于基线=负性控制效应（Anderson&Green2001），压制 accessibility 非擦除痕迹。
 - **独点2 · 抑制靠执行控制不靠意志**：抑制线索激活的优势通道+停止提取两作用；N2 幅度增大、MFG 自上而下调控海马；Wegner 压抑后回返=越刻意不想越易闯入⇒"一直压着"非稳定方案。
 - **独点3 · 效果短暂且情绪材料结论不一**：中性词即时下降一周后消失（只干扰即时提取非长期遗忘）、情绪词训练充分也不降；负性材料"更大负性控制"/"更侵入难抑"/"无差别"三派并存⇒不可推成永久清除。判重 Think/No-Think/TNT范式/Anderson&Green/压抑后回返/白熊 全 0，定向遗忘 22 命中异命题；豆包自留地 WB 0 落地。
+
+## r1263A-2 · 遗忘不等于擦除：能删的是可归属副本，删不掉的要写进非承诺清单（来源：OpenClaw 官方《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance`（34,301 字符，2026-12-12 r1263A 实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `A participant selector selects whole sessions involving that participant, not only their messages` / `Direct edits, untracked memories and paraphrases, original transcripts, other agents stores, exports, and external copies require separate review` / `Neither admission nor forgetting is a general erasure guarantee`；全库 `erasure` 16 命中、`整场会话` 2 命中且均非此角度）
+- **★删除的实际覆盖面**：`memory forget` 清的是**可归属条目、逐字日记引文、索引行、向量、embedding 缓存、重写备份**，再用 **forgotten-session records** 阻止这些会话被再次摄取。判据：删得掉的是系统自己派生出来的副本，删不掉的是原件与旁路。
+- **★选择器粒度**：按参与者删除时选的是**整场会话**（含该参与者的全部会话），不是只删他说的那几句。判据：上下文不可切片，只删句子会留下可复原的语义外壳。
+- **★必须单列复核的旁路**：直接文件写、未受管的记忆与改写转述、原始逐字稿、其他 agent 的库、导出物、外部拷贝，都不在遗忘范围内，各自单独复核。
+- **★非承诺要写进交付**：遗忘记录只保护本 agent 的参与式摄取、回填、索引路径；后来的对话、直接写入、另一个记忆插件仍可把同一信息带回来。凡"已彻底删除或可满足合规"的说法都越界，只能写"已阻断再摄取"。
+- **提升层**：工作流（删除承诺边界）／可复用 Skill（清理清单与旁路复核表）。触发词：memory forget、forgotten-session records、participant selector、整场会话、erasure guarantee、再摄取阻断

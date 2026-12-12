@@ -3480,3 +3480,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 ## r1260A-3 · 三家审计可极端分歧，Pending 是未审计不是安全
 同一技能可同时 Gen Safe/0 alerts 与 Snyk Critical；0 alerts 只覆盖该扫描器规则集；Pending 等于无证据，按待确认处理；准入取最严。
+
+## r1263A-3
+- **（r1263A-3）凭证只交句柄**：操作者在受保护界面提交、agent 只拿可复用 handle；出口按绑定 host 替换、未识别哨兵拒绝；SecretRef 不防读文件、0600 SQLite 非 HSM；工作区 .env 不覆盖运行时控制；MCP 禁表单式索取密钥、只许带外 URL。（来源 OpenClaw《Secrets》）

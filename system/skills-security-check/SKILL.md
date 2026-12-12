@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.318.0
+version: 1.319.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -264,3 +264,11 @@ modules: SI
 - **★`Pending` 是"还没审"，等于无证据，不能当 Safe**：lark 系列整列 Pending 就是典型。→ 判据：**未审计项按"待确认"处理**，与 `plugin-market-triage` 的"五查缺一归待确认"同一口径；装前要么等审计，要么自己读正文与安装命令。
 - **分工 + 提升层**：与 r1212C-3（技能页五查：逐家读、不合并成 Pass）重叠约 45%，独有增量 >50%——本条补**极端分歧的实证样例**、**Pending=未审计的处置**、**0 alerts 的边界**、**取最严作准入线**。→ **提升层：工具（供应链核验）／可复用 Skill（审计结论解读三则）。**
 - 触发词：三家审计分歧、Gen Safe 但 Snyk Critical、0 alerts 不等于安全、Pending 不是 Safe、未审计按待确认、取最严评级、审计结论绑 commit。
+
+## r1263A-3 · 凭证只交句柄不交值：出口按绑定 host 替换、未识别哨兵即拒，表单式索取被禁（来源：OpenClaw 官方《Secrets》`https://docs.openclaw.ai/start/why-openclaw/secrets`（33,016 字符，2026-12-12 r1263A 实拉；逐串命中 `the operator submits the value through a protected surface and the agent receives a reusable handle` / `credential substituted for its bound host` / `unrecognized sentinel` 对应 `Refused` / `A SecretRef removes inline credentials from the referring configuration` / `It does not stop a host-exec agent from reading files` / `Workspace .env files cannot override provider keys or OPENCLAW_* runtime controls` / `it forbids requesting secrets through form-mode elicitation` / `out-of-band URL elicitation for sensitive data`；全库 `form-mode` 0 命中、`索取密钥` 0 命中）
+- **★交互式取凭证的正确形态**：操作者在**受保护界面**提交值，agent 只拿到**可复用的句柄（handle）**，模型上下文里始终没有明文。判据：凭证流程的目标是值永不进上下文，不是少提几次。
+- **★出口按宿主替换**：出口边界只对**绑定的目标 host** 把哨兵替换成凭证，**不认识的哨兵直接拒绝**。判据：凭证与目的地绑定，不能有凭证就能发往任意地址。
+- **★边界必须说清**：SecretRef 只是把内联凭证从引用它的配置里移走，存储暴露取决于 provider；它**不阻止 host-exec 的 agent 读文件**（限文件访问是沙箱的职责）；存储是 0600 权限 SQLite，不是 HSM。
+- **★配置优先级**：工作区 `.env` **不能覆盖** provider keys 或运行时控制变量；`secrets audit` 找静态明文，`secrets configure --apply` 把支持字段迁到 ref 之后。
+- **★索取凭证的协议红线**：MCP 允许 **带外 URL 交互**索取敏感数据，**明确禁止用表单式交互索取密钥**。判据：表单式会把值写进对话流，等于把密钥交给模型；要凭证只能走带外通道。
+- **提升层**：工具（凭证句柄与出口替换）／可复用 Skill（索取凭证红线清单）。触发词：reusable handle、bound host、unrecognized sentinel、form-mode elicitation、SecretRef、0600 不是 HSM
