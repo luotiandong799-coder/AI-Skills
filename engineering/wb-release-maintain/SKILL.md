@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.202.0
+version: 1.203.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -279,3 +279,12 @@ modules: EI
 - **★复用优先于新建**：同一契约要求"**能复用现有实例就复用**"（`reuse an existing instance when possible`）。→ 判据：**先查在跑实例再谈部署**，重复部署会带来两套状态与两份配置漂移。
 - 与 `wb-debug-loop` §启用闸（r1255C-2）重叠约 45%（都讲"不达标不启用"）；独有增量是**四步顺序、真实渠道验收、复用现有实例**，>50%。
 - **提升层**：工作流（上线闸顺序）/ 工具（目标渠道验收脚本）。触发词：builds the flow on the canvas、runs a test and enables it after you confirm、verify a real message、reuse an existing instance。
+
+## r1272C-3 · 契约变更用“生成客户端”做破坏性门禁；退役要一次做完，例外进带理由的豁免清单（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272C 实拉；逐串命中 `CI fails a pull request whose spec breaks an existing client` / `The web app's client is generated from the spec` / `The earlier /api/... addresses are retired, except those that stay outside it for a named reason` / `which api/client-boundary.allow.ts lists in STAYS`；全库 `breaks an existing client` 0、`生成客户端` 1）
+
+- **★契约变更的验收不是“spec 合法”，是“现有客户端还能生成、还能跑”**：`CI fails a pull request whose spec breaks an existing client`——客户端由 spec 生成，所以破坏性由生成结果直接暴露。→ 判据：**把“下游能不能活”变成 CI 的一步**，而不是发版后靠用户报错；只校验 schema 语法查不出“字段改名/必填化”这类真破坏。
+- **★退役一次做完，别留“暂留”**：`The earlier /api/... addresses are retired, except those that stay outside it for a named reason`。→ 判据：**“暂时保留”没有到期日就会变成永久双轨**；要么删，要么进清单并写理由。
+- **★例外必须有清单与理由，且清单本身可审**：`api/client-boundary.allow.ts` 的 `STAYS` 收 sign-in、runtime、machine callbacks、webhooks、health checks。→ 判据：**服务间回调/webhook/健康检查留在外面是设计，不是漏网**；审查迁移完成度时，去清单里查“为什么它还在”，查不到就是漏。
+- **与既有条分工**：`wb-release-maintain` 已有 r441B 批量退役三闸（PRUNE_CAP / 解析失败停删 / 期望集+豁免清单）、r1264C-2 干跑证据迁移；本条管**契约破坏性门禁与 API 边界豁免**，重叠约 35%，独有增量 >55%。
+- **提升层**：工作流（契约变更门禁）／可复用 Skill（豁免清单三字段：路径、理由、责任人）。
+- **触发词**：breaks an existing client、spec→client、retired addresses、STAYS、豁免清单、双轨、迁移验收。

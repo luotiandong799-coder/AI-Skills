@@ -3895,3 +3895,10 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★复用优先于新建**：同一契约要求"**能复用现有实例就复用**"（`reuse an existing instance when possible`）。→ 判据：**先查在跑实例再谈部署**，重复部署会带来两套状态与两份配置漂移。
 - 与 `wb-debug-loop` §启用闸（r1255C-2）重叠约 45%（都讲"不达标不启用"）；独有增量是**四步顺序、真实渠道验收、复用现有实例**，>50%。
 - **提升层**：工作流（上线闸顺序）/ 工具（目标渠道验收脚本）。触发词：builds the flow on the canvas、runs a test and enables it after you confirm、verify a real message、reuse an existing instance。
+
+## r1272C-3 · 契约变更用“生成客户端”做破坏性门禁；退役要一次做完，例外进带理由的豁免清单（来源：GitHub `CopilotKit/OpenBot`·README，SHA `74f08c64`，2026-12-12 r1272C 实拉）
+
+- 原文 `CI fails a pull request whose spec breaks an existing client`：客户端由 spec 生成，破坏性由生成结果暴露；全库 `breaks an existing client` 0。
+- 退役 `except those that stay outside it for a named reason`：要么删要么进清单写理由，避免永久双轨。
+- `api/client-boundary.allow.ts` 的 `STAYS` 收 sign-in / runtime / machine callbacks / webhooks / health checks：例外是设计不是漏网，审查时查清单理由。
+- 提升层：工作流/可复用 Skill。触发词：breaks an existing client、STAYS、双轨、迁移验收。

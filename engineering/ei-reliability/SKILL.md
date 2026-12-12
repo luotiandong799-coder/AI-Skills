@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.72.0
+version: 3.73.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -303,3 +303,13 @@ version: 3.72.0
 - **★故障定位先问"谁维护、进没进回归"**：同一功能在官方平台正常、社区平台异常，优先按"无回归覆盖 + 能力缺失"两个方向查，而不是先怀疑代码逻辑。
 - 与 §r1251A-3（运行位置拆分）重叠约 30%（都涉及"能力在哪一层"）；独有增量是**维护层级二分、能力矩阵前置核对、排障分流**，>60%。
 - **提升层**：工作流（选型与排障的前置核对）/ 可复用 Skill（平台能力矩阵核对表）。触发词：sits outside official testing coverage、community maintained、streaming and media support、platform features matrix。
+
+## r1272C-2 · 启动自检三件：依赖能力集核对并报“最老可用版本” · 半配置启动即拒 · 凭据无效点名且不回落（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272C 实拉；逐串命中 `checks at start that Intelligence has every operation it calls, and names the oldest Intelligence version that does` / `A half-configured provider is refused at start-up rather than at somebody's first attempt to sign in` / `stops startup with a sentence naming the variable, and the key is not tried instead` / `it refuses to start rather than admitting everybody as an administrator`；全库 `lowest version` 0、`half-configured` 0、`半配置` 2）
+
+- **★核对“它需要我会的能力”，而不是只核对“版本号”**：原文启动时 `checks that Intelligence has every operation it calls`，缺哪个就 `names the oldest version that does`。→ 判据：**报错要给可执行的修复信息**（“升到 ≥X 才有这个 operation”），而不是“依赖版本不匹配”；能力集核对比版本号比较更准，也更能跨过“同版本不同部署”。
+- **★半配置在启动期就拒，不留到首次使用**：缺 secret、密钥长度不足、issuer 没凭据——`refused at start-up rather than at somebody's first attempt to sign in`。→ 判据：**把故障前移到部署期**；等到用户第一次登录才炸，等于让配置错误伪装成业务故障。
+- **★凭据无效就停，不“换一条试试”**：许可证无效/过期时 `stops startup ... and the key is not tried instead`。→ 判据：**回落会让故障隐身**——用备用凭据跑起来，运维永远不知道主凭据已失效；宁可启动失败并点名变量。
+- **★安全默认要“拒绝启动”，不是“放开所有人”**：没配身份提供商又没开单用户模式时 `it refuses to start rather than admitting everybody as an administrator`。→ 判据：**默认值的取向就是安全姿态**；“先让大家用起来”的默认会把部署变成人人管理员。
+- **与既有条分工**：`ei-reliability` 已有健康检查/就绪探针/降级；本条管**启动期的能力集与配置完整性闸**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（部署期闸门）／工具（启动自检）／可复用 Skill（报错三要素：缺什么、需要哪个版本、哪个变量）。
+- **触发词**：startup self-check、every operation it calls、oldest version、half-configured refused、naming the variable、不回落、refuse to start。

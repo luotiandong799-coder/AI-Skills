@@ -41,3 +41,10 @@
 - 拒绝带规则：原文「every refusal carries the rule that caused it」→ rule_id + 命中字段值，只记“拒绝”无法区分误配与真拦截。
 - 目标绑定服务端解析快照「server-held snapshot」：检查与执行共用同一解析结果，中间重新解析一次就是一个 TOCTOU 窗口；全库 `审计先行` 0 / `先落审计` 0 / `audit row` 3（均为审批留痕用法）。
 - 提升层：工作流/工具/可复用 Skill。触发词：audit before act、refusal carries the rule、server-held snapshot、先记账后动手。
+
+## r1272C-1 · 隔离默认安全：共享要显式承认、独立粒度到 Bot、网络面只回环加令牌（来源：GitHub `CopilotKit/OpenBot`·README，SHA `74f08c64`，2026-12-12 r1272C 实拉）
+
+- 默认独立容器（`each person a computer of their own`），共享模式需 `sharedModeAcknowledged=true` 显式承认；原文点明后果 `a command one Bot runs can read another person's files`。
+- 隔离可到 Bot 级（`Tick Isolated on a Bot`）；更强边界靠运行时（`COMPUTER_RUNTIME=runsc` gVisor）。
+- 网络面 `bind to 127.0.0.1` + `per-container token`：知道端口 ≠ 能连上。全库 `sharedMode` 0。
+- 提升层：安全边界/工具/可复用 Skill。触发词：隔离四问、共享承认位、每 Bot 容器。

@@ -2619,3 +2619,11 @@
 - **★故障定位先问"谁维护、进没进回归"**：同一功能在官方平台正常、社区平台异常，优先按"无回归覆盖 + 能力缺失"两个方向查，而不是先怀疑代码逻辑。
 - 与 §r1251A-3（运行位置拆分）重叠约 30%（都涉及"能力在哪一层"）；独有增量是**维护层级二分、能力矩阵前置核对、排障分流**，>60%。
 - **提升层**：工作流（选型与排障的前置核对）/ 可复用 Skill（平台能力矩阵核对表）。触发词：sits outside official testing coverage、community maintained、streaming and media support、platform features matrix。
+
+## r1272C-2 · 启动自检三件：依赖能力集核对并报“最老可用版本” · 半配置启动即拒 · 凭据无效点名且不回落（来源：GitHub `CopilotKit/OpenBot`·README，SHA `74f08c64`，2026-12-12 r1272C 实拉）
+
+- 能力集核对：`checks ... every operation it calls, and names the oldest Intelligence version that does`（全库 `lowest version` 0）。
+- 半配置启动即拒 `refused at start-up rather than at somebody's first attempt to sign in`（`half-configured` 0 / `半配置` 2 均异义）。
+- 凭据无效 `stops startup ... and the key is not tried instead`：不回落，避免主凭据失效被掩盖。
+- 安全默认 `refuses to start rather than admitting everybody as an administrator`。
+- 提升层：工作流/工具/可复用 Skill。触发词：startup self-check、oldest version、naming the variable。

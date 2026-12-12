@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.6.0
+version: 1.7.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -120,3 +120,13 @@ modules: VI,KI
 - **与既有条分工**：`HITL 审批门五要素` 里的 Audit row 管“人做了决定要留一行”；本条管**审计行是副作用的前置条件 + 拒绝带规则名 + 目标绑定服务端解析**，重叠约 40%，独有增量 >60%。
 - **提升层**：工作流（执行顺序不变量）／工具（单入口网关）／可复用 Skill（拒绝记录字段 rule_id、检查与执行共用解析结果）。
 - **触发词**：audit before act、no path acts without the record、refusal carries the rule、server-held snapshot、先记账后动手、单入口网关、审计写失败即不动作。
+
+## r1272C-1 · 隔离默认安全：共享要显式承认、独立粒度到 Bot、网络面只回环加令牌（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272C 经 GitHub contents API 实拉；逐串命中 `sharedModeAcknowledged=true says you know it` / `a command one Bot runs can read another person's files` / `which gives each person a computer of their own and is more secure` / `Tick Isolated on a Bot to give it a container of its own` / `computers bind to 127.0.0.1 and require a per-container token`；全库 `sharedMode` 0、`独立容器` 1）
+
+- **★共享模式不是“省事选项”，是要签字的风险**：原文先说清后果——`every Bot runs on one computer, and a command one Bot runs can read another person's files`，再要求 `openbot.computers.sharedModeAcknowledged=true says you know it` 才能开。→ 判据：**默认必须是独立容器（`each person a computer of their own`），共享要一个显式承认位**；没有承认位的“共享开关”等于把 PoC 配置带进生产。
+- **★隔离粒度不止“用户”，还能细到“一个 Bot”**：`Tick Isolated on a Bot to give it a container of its own`。→ 判据：多 Bot 共用一个容器时，一个 Bot 写的文件另一个能读；**要隔离就在 Bot 级隔离**，别只按人分。
+- **★更强的边界是换运行时，不是改配置**：`COMPUTER_RUNTIME=runsc` 在宿主支持时用 gVisor 跑容器。→ 判据：隔离强度分三层——宿主/容器/运行时；前两层靠编排，第三层才防内核面逃逸。
+- **★网络面只回环 + 每容器令牌**：`computers bind to 127.0.0.1 and require a per-container token`。→ 判据：**“知道端口”不等于“能连上”**；给 AI 工作台做安全审时先问四件事：默认共享还是默认独立、共享有无显式承认、独立粒度到人还是到 Bot、服务面是否只绑回环并逐容器发令牌。
+- **与既有条分工**：`wb-harness-audit` 已有 harness readiness 五维与“解析基准≠隔离边界”；本条管**隔离的默认值与承认位、隔离粒度、运行时强化、网络面**，重叠约 35%，独有增量 >55%。
+- **提升层**：安全边界（隔离默认）／工具（运行时与令牌）／可复用 Skill（四问审清单）。
+- **触发词**：sharedModeAcknowledged、每 Bot 独立容器、runsc、gVisor、127.0.0.1 + per-container token、共享模式、隔离四问。
