@@ -1028,3 +1028,6 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 ## r1264A-2
 - **（r1264A-2）来源绑定三态**：绑定用原件字节 sha256；unchanged 返回旧回执不应用新 payload；changed 须显式对账并传 expectedPreviousRequestId；missing 不等于从未摄取；一绑定只覆盖一批，拆分摄取按发布单元分 key；历史回执不授权复活被取代/被撤回记录。（来源 OpenClaw《Knowledge ingestion》）
+
+## r1264B-1
+- **（r1264B-1）身份只在 id**：文件名/标题/别名不是身份键；重复 ID 仍列出但精确查找返回无；非法 envelope 文件留盘进诊断、未知 frontmatter 读写保留；未知值省略而非空串；过期/未生效/已结束断言退出 active 但不影响 occurred_at 查询。（来源 OpenClaw《Knowledge records and ontology》）

@@ -828,3 +828,6 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **提升层**：工具（MCP 命名层与授权生命周期）/ 工作流（卸载与凭证轮换顺序）。
 - **判非**：r1232B-3 讲凭据托管三形态与禁止换凭据兜底（OpenClaw Gateway 侧）；本条讲 Claude Code 客户端的双名制、OAuth 校验与删除不吊销，重叠 <40%。
 - **触发词**：mcp__plugin_、scoped name、plugin:<name>:<server>、claude mcp logout、OAuth 不吊销、token endpoint、Pending approval、保留名。
+
+## r1264B-2
+- **（r1264B-2）词表组合规则**：一个父清单，优先级 child→borrowed→最近父→更早祖先；override 整体替换不深合并；别名只是对称传递查询图、不重命名不激活类型不放宽端点；page 与 relationship 共命名空间；目录只作归档；畸形/缺依赖/重名/环/超 8 层阻止激活且无 last-known-good 回退。（来源 OpenClaw《Knowledge records and ontology》）

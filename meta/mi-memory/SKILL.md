@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.62.0
+version: 2.63.0
 module: MI
 modules: MI,AI
 ---
@@ -193,3 +193,11 @@ modules: MI,AI
 - **★一绑定一批**：拆分摄取时**每个发布单元单独一个 key**，否则后续对账会指到错的批次。
 - **★历史回执不是复活许可**：旧 receipt **永远不授权**复活已 supersede 或已 withdraw 的记录；复用返回 ID 前先核对。
 - **提升层**：工作流（幂等摄取）／可复用 Skill（源绑定核对清单）。触发词：unchanged returns old receipt、expectedPreviousRequestId、missing is not proof、one key per publication unit
+
+## r1264B-1 · 记录身份只在 id：标题/文件名/别名都不是身份键（来源：OpenClaw 官方《Knowledge records and ontology》`https://docs.openclaw.ai/plugins/knowledge/records-and-ontology`（11,522 字符清洗正文，2026-12-12 r1264B 实拉；逐串命中 `Identity comes from the id, never from the filename, title, or alias` / `Unknown frontmatter survives reads and page saves` / `Duplicate IDs stay listed, but exact lookup returns no record for them` / `Files with an invalid envelope or YAML stay on disk and appear in diagnostics` / `Unknown values must be omitted, not empty strings` / `Expired, not-yet-valid, and ended assertions leave active results`；全库 `identity comes from the id` 0 命中）
+- **★身份键**：`id` 是唯一身份；**文件名、标题、别名都不构成身份**。改名、换文件名不是换记录；反之两条记录同名不代表同一条。
+- **★查找为空≠不存在**：重复 ID 的记录**仍会列出**，但**精确查找对它们返回"无"**；判据：查不到时先跑"重复 ID / 无效 envelope"诊断，再判断是不是真的没有。
+- **★坏文件不隐藏**：envelope 或 YAML 非法的文件**留在磁盘并出现在诊断里**（而不是被静默丢弃）；未知 frontmatter **读写都保留**，不要顺手清理——那是别人或未来版本的数据。
+- **★未知值写"缺省"**：未知日期、未知 owner **必须省略字段**，不能写空字符串；空串会被当成"已知为空"。
+- **★失效不进 active**：过期、未生效、已结束的断言退出 active 的查找/搜索/连接，但 `occurred_at`/`due_at` 不影响可用性（历史问题仍要能查到）。
+- **提升层**：工具（身份与诊断口径）／工作流（查不到时的排查顺序）。触发词：identity from the id、duplicate IDs listed、invalid envelope stays、omit not empty string

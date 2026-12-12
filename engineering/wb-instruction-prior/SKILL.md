@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.7.0
+version: 1.8.0
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -192,3 +192,10 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **原文事实**（Claude Code《Best practices for Claude Code》`https://code.claude.com/docs/en/best-practices.md` 7,914 词，2026-12-11 r1238A 实拉；逐串命中 `Non-deterministic: you write the instruction, and Claude (the model) reads it` / `Deterministic: you configure the instruction, and Claude Code (the harness) has to execute this. This can be a hook, a deny rule, or a managed setting` / `A prompt or agent hook asks another model to decide, so it isn't deterministic either` / `If you keep adding emphasis to a CLAUDE.md line and Claude still misses it, that's a sign the line belongs in a hook. The reverse holds too: if you have hooks for things that are only preferences, delete them` / `add onFailure: "block" if the action should also be stopped when the hook itself crashes or times out` / `Keep "$defaults" in every list you set, because without it your entries can replace that list's built-in rules` / `If you ever find yourself at forty of them, most are probably preferences` / `sends Claude back to work if the script exits with code 2`）
 - **判据**：① **两类指令不同层**：提示词/CLAUDE.md/技能是“模型读到后决定”，钩子/deny 规则/托管设置是“harness 每轮都执行”；只有后者能保证“每次都发生/永不发生”。② **搬迁判据双向**：加了 IMPORTANT 还反复漏 → 该进钩子；反过来给纯偏好配钩子 → 删掉，交回模型判断（钩子有误触发与维护成本）。③ **钩子类型也有确定性差异**：`prompt`/`agent` 钩子是“再问一个模型”，仍属非确定性；要硬保证就用 `command`/`http`/`mcp_tool`，并配 `onFailure: "block"`，否则钩子崩溃/超时=该项检查被跳过（安全扫描这类场景宁可拦下）。④ **列表要带 `"$defaults"`**：写 allow / soft_deny / environment 时若整表替换，会丢掉内置的“禁强推、禁生产部署”等块。⑤ **规模有上限**：到四十条钩子时多数其实是偏好；Stop 钩子用退出码 2 把模型打回继续干活，是“自检未过不放行”的标准接法。
 
+## r1264B-3 · 自动注入面只留一个字段：recall.summary 是唯一可注入文本，非法块永不注入（来源：OpenClaw 官方《Knowledge records and ontology》`https://docs.openclaw.ai/plugins/knowledge/records-and-ontology`（11,522 字符，2026-12-12 r1264B 实拉；逐串命中 `summary (1–500 characters) is the only text automatic recall may inject` / `triggers holds at most 20 phrases of 1–100 characters without newlines, semicolons, or pipes` / `importance is 1–10` / `projects holds at most 20 host project keys without newlines or angle brackets` / `An invalid block produces an invalid-recall diagnostic and is never injected` / `approved_by: owner-private` / `approved_at`
+- **★单一注入面**：自动召回**只注入 `recall.summary`（1–500 字符）**；正文、标题、证据、别名一律不进提示词。判据：要控制记忆投毒，先把"可注入字段"收窄到一个受审过的摘录。
+- **★限额与字符禁令**：`triggers` ≤20 条、每条 1–100 字符且**禁换行、分号、竖线**；`importance` 1–10；`projects` ≤20 个 host 项目键且**禁换行、尖括号**——这些字符禁令就是防"把指令塞进触发词"。
+- **★审批留痕**：块里带 `approved_by` 与 `approved_at`，注入的是"被批准过的文本"，不是模型自己写的。
+- **★非法即静默**：非法块产生 `invalid-recall` 诊断并**永不被注入**（宁可少注入，不注入半合法内容）。
+- **★署名≠身份**：只有当前修订有 journaled agent provenance 才显示"Saved by"；operator 保存、外部编辑、无来源导入**没有署名**；来源与发言人归属是另一回事，别混。
+- **提升层**：模型（注入面收窄）／工具（字段校验）。触发词：summary only injectable、invalid-recall never injected、approved_by、Saved by

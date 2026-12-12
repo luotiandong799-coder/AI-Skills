@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.78.0
+version: 1.79.0
 module: OI
 modules: OI
 ---
@@ -324,3 +324,11 @@ Load these resources as needed during development:
 - **提升层**：工具（MCP 命名层与授权生命周期）/ 工作流（卸载与凭证轮换顺序）。
 - **判非**：r1232B-3 讲凭据托管三形态与禁止换凭据兜底（OpenClaw Gateway 侧）；本条讲 Claude Code 客户端的双名制、OAuth 校验与删除不吊销，重叠 <40%。
 - **触发词**：mcp__plugin_、scoped name、plugin:<name>:<server>、claude mcp logout、OAuth 不吊销、token endpoint、Pending approval、保留名。
+
+## r1264B-2 · 词表组合：overrides 整体替换、别名只是查询图、一个父清单（来源：OpenClaw 官方《Knowledge records and ontology》`https://docs.openclaw.ai/plugins/knowledge/records-and-ontology`（11,522 字符，2026-12-12 r1264B 实拉；逐串命中 `One parent per manifest. Precedence is child, then borrowed, then nearest parent, then earlier ancestors` / `An override replaces the whole definition. Fields, aliases, prefixes, endpoint constraints, and flags are not deep-merged` / `aliases form a symmetric, transitive query graph. They do not rename records, activate types, widen endpoint constraints` / `Page and relationship names share one namespace. Changing an inherited name's kind is rejected` / `directory is the primary filing location. Filing elsewhere is a diagnostic, not a move or an invalid record` / `chains longer than eight manifests prevent activation... no last-known-good fallback`；全库 `borrow_from` 0 命中）
+- **★继承优先级固定**：一个清单只能有一个父；解析顺序 **child → borrowed → 最近父 → 更早祖先**；`borrow_from` 只读捐赠方自身声明，请求不存在的定义直接拒。
+- **★overrides 是整体替换**：字段、别名、路径前缀、端点约束、标志位**都不深合并**；改一个字段就等于重写整条定义——想"加一个字段"要复制全部原字段再改。
+- **★别名的边界**：别名构成**对称、传递的查询图**，它不重命名记录、不激活类型、不放宽端点约束、也不表示"子类型"；page 与 relationship 名字**共用一个命名空间**，把继承来的名字改 kind 会被拒。
+- **★目录只是归档位置**：定义里的 `directory` 是首选归档处，**放到别处只是诊断**，不是移动也不是无效记录。
+- **★激活失败不回退**：畸形清单、缺依赖、重名、环、**超过 8 层链**都会**阻止激活**，且**没有网络导入、没有 last-known-good 回退**——上线前先在本地验证整条链。
+- **提升层**：工具（schema/词表组合规则）／工作流（改定义前的兼容检查）。触发词：one parent per manifest、override replaces whole definition、aliases are a query graph、eight manifests、no last-known-good
