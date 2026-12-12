@@ -389,3 +389,19 @@
 
 ## r1260B-3 · 执行数据可见性随凭据权限传播，含子工作流与 API/MCP
 用了你无权凭据的执行对你隐藏数据只留状态耗时；子工作流用该凭据会把隐藏传染给父级；API 与 MCP 读取同规则；脱敏与权限隐藏是两件事。
+
+## r1052B · 自动发现的配置只能拿到"无害子集"：仓库里的配置文件不得成为提权入口（来源：agent-browser.dev/security 604,278B / `c40667beeb0e`，2026-12-03 r1052B 本轮实拉；逐串命中 `Project config trust`（`The auto-discovered ./agent-browser.json accepts only headed, json, debug, userAgent, ... Other runtime keys, including extensions, initScripts, state, trust, policy, session, connection, and path settings, are ignored with a warning`））
+- **★"自动发现"和"显式加载"必须是两个信任级**：从工作目录自动读到的 `./agent-browser.json`（可能来自别人的仓库）只放行**外观/输出类**键；`initScripts`、`extensions`、`state`、`policy`、`session`、`connection`、`path` 一律忽略并告警。→ 判据：**自动加载的配置只能影响"看起来怎样"，不能影响"执行什么"**；能注入脚本、扩展、连接目标、路径的键，只能来自用户显式指定（`--config` / 环境变量）的可信文件。
+- **★忽略要"可见地忽略"**：不是静默丢弃，而是打 warning。→ 判据：**被拒绝的配置项要出现在日志/响应里**，否则用户以为自己配的功能生效了。
+- **提升层**：工具（配置信任分级）/ 工作流（不可信目录的默认姿态）。触发词：project config trust、auto-discovered、initScripts、extensions ignored、explicit config replaces discovery。
+
+## r1052B · 凭据不进模型上下文：本地保管、进程外解析、只回结构化结果（来源：同上 agent-browser security；逐串命中 `Passwords stored in the auth vault are never included in LLM context. The CLI handles vault operations locally; credentials do not pass through the daemon's IPC channel` / `Credential provider plugins run out-of-process and only receive a structured credential resolution request`）
+- **★三道隔离缺一不可**：①**存储**在本地 vault（不写进提示、不写进日志）；②**使用**由 CLI 本地完成，凭据**不经 IPC 通道**传给其他进程；③**扩展**（凭据提供方插件）**进程外运行**，只收到"要解析哪个凭据"的结构化请求，回一个可用句柄。→ 判据：**代理能"用"凭据但不能"读"凭据**；任何要求把 token 贴进对话/环境变量再回显的做法都不合格。
+- **★凭据的最小暴露面是"作用域化句柄"**：需要登录态时传会话/配置引用，而不是用户名密码本体。→ 判据：**日志、错误信息、快照、截图都要按敏感字段过滤**；排障时先问"这段输出里有没有凭证"。
+- **提升层**：工具（vault/IPC 隔离）/ 工作流（凭据使用姿势）。触发词：auth vault、never included in LLM context、not through IPC、out-of-process、structured credential resolution。
+
+## r1052B · 防护要自报"best-effort"与残余风险：别把域名白名单说成防火墙（来源：同上 agent-browser security 的 `Known limitations` 段；逐串命中 `WebSocket/EventSource blocking is best-effort` / `The domain allowlist is not an operating-system firewall` / `Cloud providers run outside the local Chrome process ... not retroactively blocked` / `Pre-existing attach modes, profiles, saved state, and startup args do not support the domain allowlist`）
+- **★每条防护都要写"它挡不住什么"**：页面脚本可通过 `eval` 恢复被覆盖的构造函数；云厂商在连接前加载的流量不会被追溯拦截；预连接/复用 profile 直接不支持白名单。→ 判据：**安全声明必须成对出现"覆盖范围 + 已知缺口"**；只写"已启用白名单"等于给了虚假安全感。
+- **★缺口要用"叠加控制"补，而不是调参**：域名白名单解决不了 OS 级外联，就叠加主机/容器/网络出口控制。→ 判据：**边界要下沉到能把关的那一层**；应用层过滤永远不能替代网络层隔离。
+- **提升层**：工作流（安全声明规范）/ 可复用 Skill（"防护要标注残余风险"）。触发词：best-effort、not a firewall、not retroactively blocked、pre-existing attach、defense in depth、egress control。
+
