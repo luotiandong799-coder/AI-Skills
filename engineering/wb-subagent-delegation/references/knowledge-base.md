@@ -2055,3 +2055,13 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **「提到」不等于「派活」**：`A mention alone does not assign work or wake another agent.` 只有在任务被正式指派、或有明确的跟进消息、或到点触发时才唤醒；聊天里 @ 一下不产生工作。
 - **阻塞依赖是一等公民**：`first-class blocker dependencies`——任务能显式声明「等谁」，而不是让子代理靠上下文猜顺序。
 - **落地**：并行派活前写三行——谁唯一持有、锁在哪个粒度（任务/文件/目录）、哪些任务被谁阻塞；命名规范：`owner`、`lock: <scope>`、`blocked_by: <id>`；群聊/评论里出现「帮忙看下」一律不自动开工，等显式指派。
+
+## r1280C-3 · 跨会话协调不做共享内存：类型化事件 + 每目标游标 + 一次合并通知，事件只带摘要不带正文（来源：OpenClaw 官方《Session state awareness》`https://docs.openclaw.ai/concepts/session-state`，264,959 字符清洗正文，2026-12-13 r1280C 实拉；逐串命中 `Each session builds assumptions about the others. Those assumptions go stale the moment another actor intervenes` / `It tells the affected session once. It then gives that session a cheap way to catch up before acting` / `hold per-target cursors and receive one coalesced stale-state notice` / `Events carry metadata and a one-line summary - never message content` / `the parent's cursor is seeded automatically at the child's spawn version. Parents never subscribe manually` / `is simply the highest sequence number in its log, tracked in a durable per-session head that survives pruning` / `Raw keys such as ... are ambiguous across agents ... proactive watches are refused`）
+
+- **★陈旧不是"忘了同步"，是"别人插手了"**：原文前提是**多个会话常同时在解同一个问题**（主管派子会话、人直接跳进 worker、两个 agent 在群里协作），"每个会话都会对别人建立假设，**任何一个参与者一动手，这些假设立刻过期**"。→ 判据：多 Agent 干活时不要靠"共享一个上下文"来保持一致；要假设**你的上下文随时已过期**，动作前先问"我这块的状态还是我以为的那样吗"。
+- **★通知一次、合并、只给摘要**：机制是**按目标维护游标（per-target cursors），收到的是"一次合并的陈旧通知"**；事件写进共享状态库时**只带元数据和一行摘要，绝不带消息正文**。→ 判据：**通知的作用是"叫你去补读"，不是"把别人的内容推给你"**——正文灌进来会胀上下文、混淆归属，还会把别人的隐私与错误假设带进你的决策；正确姿势是收到"某会话在 X 处变了"后，自己按需去读那一段。
+- **★游标是日志里的最高序号，要能扛剪枝**：游标就是**它那份日志里的最大 sequence number**，由**每会话一个持久化 head** 记录，`survives pruning`。→ 判据：别把"读到哪了"存在内存或临时文件里；日志会被裁剪，**只有独立持久化的序号能跨重启续读**。
+- **★父会话的游标自动播种在子会话 spawn 版本上，不用手工订阅**：原文 `the parent's cursor is seeded automatically at the child's spawn version. Parents never subscribe manually`；反过来，**裸 session key 跨 agent 有歧义，主动监听直接被拒**（`proactive watches are refused`），必须用 agent 限定的 key。→ 判据：**订阅关系应在"派生的那一刻"由系统建立**，靠人记着手动 watch 一定会漏；标识必须带 agent 作用域，否则同名会话会串。
+- **与既有条分工**：`r1085B` 管跨会话状态**重绑**（接管时清派生残留）、`r1276C-1` 管原子取件与锁；本条管**"状态变了怎么知道"的检测与通知协议**，重叠约 25%。
+- **提升层**：工作流（多会话协作协议）／可复用 Skill（陈旧检测三件：事件日志、目标游标、合并通知）。
+- **触发词**：session state awareness、assumptions go stale、per-target cursors、coalesced notice、one-line summary、never message content、cursor seeded at spawn、durable head、agent-qualified key。

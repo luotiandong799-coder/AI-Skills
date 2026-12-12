@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.326.0
+version: 1.327.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -329,3 +329,11 @@ modules: SI
 - **★依赖不锁版本＝每次拉最新**：`If you import a package and don't specify a version, Pipedream will download the latest release each time`。→ 判据：生产脚本要锁版本号，升级是显式动作；"自动最新"会把上游破坏性变更直接带进线上，且故障当天很难定位。
 - **与既有条分工**：`r1274A-2` 管对抗性验证（谁验、纵深、严重度）、`r1276C-3` 管导出包密钥残留；本条管**运行期留存面与入口默认值**，重叠约 25%。
 - **提升层**：工作流（留存面与入口治理）／可复用 Skill（外发前三问：返回了什么、入口谁可调、依赖锁了吗）。触发词：only stores data returned or logged、HTTP trigger public by default、verify signature、pin package version、step exports。
+
+## r1280C-1 · seccomp 白名单挡不住 io_uring：静态策略先下沉内核，只有运行期决策才回用户态窄代理（来源：ir2re.fyi《Building a Jail for AI Agents: Sandbox Design on Linux》`https://ir2re.fyi/posts/sandbox-design-for-ai-agents/`，2026-04-14 发布、2026-12-13 r1280C 实拉；arXiv 2605.26298《Sandlock: Confining AI Agent Code with Unprivileged Linux Primitives》PDF 实拉；逐串命中 `Seccomp-BPF lets you attach a BPF filter to a process that inspects every syscall before the kernel executes it` / `only allow ~60-80 syscalls out of the 300+ available` / `io_uring. This async I/O interface bypasses the normal syscall path entirely - it submits operations through a shared ring buffer that seccomp can not inspect` / `static policy is compiled into Landlock and seccomp-bpf, while a narrow seccomp-notification supervisor handles runtime-dependent decisions` / `~5 ms startup overhead`）
+
+- **★允许清单漏掉 `io_uring` 等于没设边界**：原文点名的坑是 `io_uring`——它把操作**提交进共享环形缓冲区**，不经过被 seccomp 逐条检查的 syscall 路径。→ 判据：写 seccomp 白名单时，除了常规 `open/read/write/connect` 还要显式处理 `io_uring_setup` / `io_uring_enter` / `io_uring_register`（默认拒绝）；要图省事就在内核侧全局关掉（Linux 6.6+ `kernel.io_uring_disabled=2`）。**只挡普通 syscall、不挡提交环，等于把"文件与联网"的拦截留了一条异步旁路**。
+- **★静态策略编译进内核，运行期决策才回用户态**：Sandlock 的分权执行模型是"**静态策略编译成 Landlock + seccomp-bpf，窄的 seccomp-notification supervisor 只处理依赖运行期的决策**"，换来约 **5 ms** 启动开销。→ 判据：**能由配置预先判定的权限（可写路径、可执行路径、可连域名）一律下沉内核**；只有"要看运行时参数才知道放不放"的少数请求才过 supervisor。全部拦截都走用户态代理有两笔账：性能（每次系统调用一次上下文切换）与可绕过（代理一旦被绕过或崩溃，边界随之消失）。
+- **与既有条分工**：`r456B`/`r348C` 管容器 flag 与"零默认权限"姿态，`r1280A-3` 管留存面；本条管**白名单的技术旁路与执行层分工**，重叠约 30%。
+- **提升层**：工具（沙箱 syscall 过滤）／工作流（静态/动态权限分层）。
+- **触发词**：io_uring、shared ring buffer、seccomp 白名单、Landlock、seccomp-bpf、seccomp-notification supervisor、静态策略下沉、5ms 启动。

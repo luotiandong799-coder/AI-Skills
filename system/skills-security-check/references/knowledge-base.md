@@ -3519,3 +3519,11 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★依赖不锁版本＝每次拉最新**：`If you import a package and don't specify a version, Pipedream will download the latest release each time`。→ 判据：生产脚本要锁版本号，升级是显式动作；"自动最新"会把上游破坏性变更直接带进线上，且故障当天很难定位。
 - **与既有条分工**：`r1274A-2` 管对抗性验证（谁验、纵深、严重度）、`r1276C-3` 管导出包密钥残留；本条管**运行期留存面与入口默认值**，重叠约 25%。
 - **提升层**：工作流（留存面与入口治理）／可复用 Skill（外发前三问：返回了什么、入口谁可调、依赖锁了吗）。触发词：only stores data returned or logged、HTTP trigger public by default、verify signature、pin package version、step exports。
+
+## r1280C-1 · seccomp 白名单挡不住 io_uring：静态策略先下沉内核，只有运行期决策才回用户态窄代理（来源：ir2re.fyi《Building a Jail for AI Agents: Sandbox Design on Linux》`https://ir2re.fyi/posts/sandbox-design-for-ai-agents/`，2026-04-14 发布、2026-12-13 r1280C 实拉；arXiv 2605.26298《Sandlock: Confining AI Agent Code with Unprivileged Linux Primitives》PDF 实拉；逐串命中 `Seccomp-BPF lets you attach a BPF filter to a process that inspects every syscall before the kernel executes it` / `only allow ~60-80 syscalls out of the 300+ available` / `io_uring. This async I/O interface bypasses the normal syscall path entirely - it submits operations through a shared ring buffer that seccomp can not inspect` / `static policy is compiled into Landlock and seccomp-bpf, while a narrow seccomp-notification supervisor handles runtime-dependent decisions` / `~5 ms startup overhead`）
+
+- **★允许清单漏掉 `io_uring` 等于没设边界**：原文点名的坑是 `io_uring`——它把操作**提交进共享环形缓冲区**，不经过被 seccomp 逐条检查的 syscall 路径。→ 判据：写 seccomp 白名单时，除了常规 `open/read/write/connect` 还要显式处理 `io_uring_setup` / `io_uring_enter` / `io_uring_register`（默认拒绝）；要图省事就在内核侧全局关掉（Linux 6.6+ `kernel.io_uring_disabled=2`）。**只挡普通 syscall、不挡提交环，等于把"文件与联网"的拦截留了一条异步旁路**。
+- **★静态策略编译进内核，运行期决策才回用户态**：Sandlock 的分权执行模型是"**静态策略编译成 Landlock + seccomp-bpf，窄的 seccomp-notification supervisor 只处理依赖运行期的决策**"，换来约 **5 ms** 启动开销。→ 判据：**能由配置预先判定的权限（可写路径、可执行路径、可连域名）一律下沉内核**；只有"要看运行时参数才知道放不放"的少数请求才过 supervisor。全部拦截都走用户态代理有两笔账：性能（每次系统调用一次上下文切换）与可绕过（代理一旦被绕过或崩溃，边界随之消失）。
+- **与既有条分工**：`r456B`/`r348C` 管容器 flag 与"零默认权限"姿态，`r1280A-3` 管留存面；本条管**白名单的技术旁路与执行层分工**，重叠约 30%。
+- **提升层**：工具（沙箱 syscall 过滤）／工作流（静态/动态权限分层）。
+- **触发词**：io_uring、shared ring buffer、seccomp 白名单、Landlock、seccomp-bpf、seccomp-notification supervisor、静态策略下沉、5ms 启动。
