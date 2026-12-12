@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.204.0
+version: 1.206.0
 module: CI
 modules: CI
 ---
@@ -305,3 +305,19 @@ modules: CI
 - **★一次重启一张卡，不叠摘要**：禁止在旧摘要上再叠新摘要；重启后用同一量测复查（应是小数字），缺什么补进卡里留给下次。→ 判据：**摘要套摘要 = 误差复利**。
 - **分工 + 提升层**：与既有"压缩恢复靠显式状态文件/单一状态源"重叠约 45%，独有增量 >50%（量测入口、双阈值、60 行六段契约、禁止叠摘要）。→ **提升层：工具（transcript 量测脚本）/ 工作流（量—存—重—续）/ 可复用 Skill（状态卡模板）**。
 - 触发词：上下文重读成本、640k、重启阈值 150k/250k、60 行状态卡、六段、check-state、不叠摘要、transcript usage。
+
+## r1259B-1 · "出站投影"与"存储历史"分层：超长工具参数用可见标记顶替、原文留档；被剥空的思考回合要补非空占位（来源：docs.openclaw.ai·`reference/transcript-hygiene`（2026-12-12 r1259B 实拉，正文 54,249 字符）；逐串命中 `Runtime transcript state stays in SQLite; provider-specific assistant-prefill stripping happens only while constructing outbound payloads` / `This deterministic request projection leaves stored history unchanged` / `OpenClaw replaces them with a visible [Saved tool arguments omitted ...] marker` / `The marker tells the model to use the paired tool result and avoid repeating completed actions` / `The original arguments remain in saved chat history` / `replaced with non-empty omitted-reasoning text so provider adapters do not drop the replay turn`）
+
+- **★两类修改要分账：存储层 vs 出站投影层**：运行时历史留在 SQLite；provider 兼容性处理（剥 prefill、修工具 ID、配对修复）只在**构造请求 payload 时**做。→ 判据：**把兼容补丁写回历史，等于让一次厂商适配永久污染记录**；投影坏了改投影，历史坏了改历史。
+- **★超长工具参数不删除，而是替换成可见省略标记**：参数超限时用 `[Saved tool arguments omitted ...]` 顶替，标记的用途是**告诉模型去读配对的工具结果、别把已完成的动作再做一遍**；原始参数仍留在保存的历史里，用户不用重开会话。→ 判据：**直接丢参数会让模型重复执行同一动作**；"省略 + 指路"才是无损压缩。
+- **★剥掉内容必须留非空占位，保住回合形状**：无签名/空思考块在重放前被剥离；剥完如果该回合变空，要塞**非空的"推理已省略"文本**，否则 provider 适配器会整条丢掉这一回合。→ 判据：**"清空"与"删行"不同**——协议要求回合非空的地方，净化后要补位。
+- **★配对修复允许合成，但只在"证明工具没跑"时**：工具调用与结果配对错位时移动切点保持成对；缺失结果可合成 Codex 风格的 aborted 输出，前提是有证据表明工具确实没执行。→ 判据：**没有证据的合成结果等于伪造执行记录**。
+- **分工 + 提升层**：既有 r1183C-2 管裁剪（soft-trim/hard-clear）与投影重放；本条管**重放层的净化规则与"补位"语义**。与 r1183C-2 重叠约 30%，独有增量 >65%。→ **提升层：工具（请求投影）/ 工作流（工具输出治理）/ 可复用 Skill（超长结果处理模板）**。触发词：transcript hygiene、出站投影、Saved tool arguments omitted、非空占位、配对修复、aborted 合成、投影不改历史。
+
+## r1259B-2 · 让上下文"前缀稳定"的三条工程守则，以及缓存掉线时先看证据再归因（来源：docs.openclaw.ai·`reference/prompt-caching`（2026-12-12 r1259B 实拉，正文 109,307 字符）；逐串命中 `OpenClaw splits the system prompt into a stable prefix and a volatile suffix at an internal cache-prefix boundary` / `Bundled MCP tool catalogs are sorted by server name, then tool name before tool registration, so listTools() order changes do not churn the tools block and bust prompt-cache prefixes` / `The session prompt rebuilds only at these points` / `Outside these points and exceptions, a changed prefix is a bug` / `order means object key order changed without a tracked field-value change; it is wire evidence, not proof that the provider rendered different tokens` / `a drop where only the cap changed reports prefix-match`）
+
+- **★把提示切成"稳定前缀 + 易变后缀"**：工具定义、技能元数据、工作区文件排在边界之上并保持**字节一致**；时间戳、每轮运行元数据放边界之下，日常抖动就不会打断可复用前缀。→ 判据：**只要把"每轮都变"的东西放前面，缓存必然每次重建**；排序即优化。
+- **★集合型内容先按稳定键排序再渲染**：MCP 工具目录按 server 名、再按 tool 名排序后再注册，动作枚举按策略过滤后排序——这样 `listTools()` 的发现顺序变化不会搅动工具块。→ 判据：**集合天然无序，不排序就是把随机顺序写进提示词**；无序遍历是缓存杀手。
+- **★会话内前缀只允许在"重建点"变化**：新会话 / `-new` / `-reset`、显式压缩、工具配置变更。其他任何变化都算 bug——测试默认在断言（前缀一变即失败），网关也会打一条 `[prompt-cache] prefix changed within session outside a rebuild point` 警告。→ 判据：**把"前缀稳定"当成可测不变量**，而不是当成运气；没有断言就没有稳定。
+- **★掉线归因先看证据类型，别一口咬定"历史被改写"**：`order` 只表示对象键序变了、被追踪的字段值没变，是**线上证据**而不是"provider 真的重算了不同 token"；只有输出上限（`max_tokens` 等）变化的掉线会被判成 `prefix-match`（上限不参与前缀键）；`cacheRead` 下降也不证明历史被重写——原生请求体曾连续保持字节一致仍出现掉读。→ 判据：**"缓存命中率掉了"是现象，不是结论**；先分清 键序 / 参数 / 历史改写 / 厂商侧可用性。
+- **分工 + 提升层**：与既有 r958B-6（"缓存边界按哪段稳定来切"）重叠约 40%，与 r715B-2（最小可缓存长度）重叠约 15%；本条独有的是**集合排序稳定化、重建点白名单 + 断言、以及归因口径的三分**。→ **提升层：工作流（提示装配顺序）/ 工具（缓存观测字段）/ 可复用 Skill（掉线诊断清单）**。触发词：前缀稳定、stable prefix / volatile suffix、工具排序、重建点、changed prefix is a bug、order vs value、prefix-match、cacheRead 下降归因。

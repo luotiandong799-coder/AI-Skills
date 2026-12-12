@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.495.0
+version: 1.496.0
 module: KI
 modules: KI
 ---
@@ -372,3 +372,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★改技能先确认热载边界**：普通技能目录的增删改在会话内生效（bare mode 除外）；若技能同时是插件，`.mcp.json`/`agents/`/`output-styles`/`hooks` 的改动要重载插件才生效。→ 判据：**"我改了但没生效"多半是改到了需要重载的那一层**，先分清 SKILL.md 正文与插件资源。
 - **分工 + 提升层**：与 r1239B-2「MCP 技能只剩文字」重叠约 25%（那条讲分发后失效，本条讲本地加载时静默降级），与 r1257B-2「类型检查」重叠约 35%（那条查结构缺陷码，本条查运行期加载行为），独有增量 >55%。→ **提升层：可复用 Skill（作者自检清单）/ 工作流（改—验—热载确认）**。
 - 触发词：静默降级、frontmatter 第一行、YAML 解析失败无字段、字段名拼错被忽略、description 尖括号转义、热载 bare mode、reload-skills。
+
+## r1259B-3 · 同一技能重复调用要"去重贴、变了才重贴"；压缩会把已调用技能按预算带过去；触发失败按五步排查（来源：Claude Code 官方文档《Extend Claude with skills》（2026-12-12 r1259B 实拉，766,986 字符）；逐串命中 `Claude Code adds a short note that the skill is already loaded rather than a second copy of the content` / `When the rendered content differs, because the arguments changed or a dynamic context command produced new output, Claude Code appends the full content again` / `Auto-compaction carries invoked skills forward within a token budget` / `Verify the skill appears in What skills are available?` / `Invoke it directly with /skill-name if the skill is user-invocable` / `check whether Claude Code refused the skill's name` / `If the frontmatter YAML is malformed, Claude Code loads the skill body with empty metadata`）
+
+- **★重复调用的去重键是"渲染后内容"，不是技能名**：渲染结果与上下文里那份一致时，只加一句"该技能已加载"，不再贴第二份；参数变了或动态命令产出了新输出导致渲染结果不同，才整段重贴。→ 判据：**按名字去重会漏掉"同名不同参"的情况**；按渲染字节去重既省 token 又不丢更新。
+- **★自动压缩会带着已调用技能走，但有 token 预算**：会话被摘要时，已调用的技能会被搬进压缩后的上下文，且受预算约束。→ 判据：**压缩后不必重新调用技能，但也不能指望它完整保留**；关键约束要写进摘要或落到文件。
+- **★技能"没生效"按五步排查，顺序不能乱**：① 描述里用用户真会说的词 → ② 看 `What skills are available?` 里到底有没有 → ③ 换句话贴近描述 → ④ 直接 `/skill-name`（若可用户触发）→ ⑤ `/skill-name` 也不认，再查**名字是否被拒**；若设了 `paths` 字段，另查路径是否匹配。→ 判据：**先怀疑描述匹配，最后才怀疑加载**；顺序反了会把配置问题误诊成模型不听指令。
+- **★YAML 坏了是"静默降级"而不是"加载失败"**：frontmatter 畸形时正文照常加载、元数据为空，于是 `/skill-name` 仍能用，但模型**匹配不到描述**；要看 `--debug` 的解析错误。→ 判据：**"能手动触发"绝不能当作"技能正常"**；这是最容易漏检的一类坏技能。
+- **分工 + 提升层**：与 r1258B-1（frontmatter 三处静默降级）重叠约 35%（那条讲字段被谁读、谁不读；本条讲重复调用去重、压缩携带与排查顺序），独有增量 >55%。→ **提升层：可复用 Skill（技能生命周期）/ 工作流（触发排查五步）**。触发词：already loaded、渲染去重、压缩携带技能、What skills are available、refused the skill's name、YAML 畸形空元数据、--debug。
