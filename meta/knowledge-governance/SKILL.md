@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.110.0
+version: 1.112.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -478,3 +478,21 @@ modules: MI,KI
 - **★破坏性变更要整体停，不许只做一半**：数据表只迁移 schema、**行数据从不迁移**（新建表是空的）；`overwrite-non-destructive` 一旦遇到删列/改类型这类破坏性变更就**停止导入并把这些变更报出来，什么都不写**；`overwrite` 才会真的删列改类型（值随之丢失）。→ 判据：**不可逆变更的默认策略是"停并报告"**，把"部分完成"当成成功是最坏的交付形态。
 - **分工 + 提升层**：与本库既有"引用/版本迁移"条目重叠约 25%，独有增量 >70%——本条给的是**重写白名单四类 + 两类漏网**、**凭据严格三级与决胜规则**、**占位即不发布**、**blocked 与 unchanged 的语义分离**、**破坏性变更整体停写**。→ **提升层：工具（导入/迁移语义）／工作流（发布状态治理）／可复用 Skill（引用迁移验收清单）。**
 - 触发词：reference rewriting、表达式引用不重写、缓存显示名陈旧、credential tier 严格、最近更新胜、最低 ID 决胜、create-stub、blocked vs unchanged、schema only 不迁行、overwrite-non-destructive。
+
+## r1261B-1 · 一次发布=一个只含本次内容的提交，检查点确认前不释放原件字节（来源：OpenClaw 官方《Knowledge local history》`https://docs.openclaw.ai/plugins/knowledge/local-history`（240,710 字符，2026-12-12 r1261B 实拉；逐串命中 `one commit with exactly its records and evidence` / `points to that shared commit` / `does not sweep unrelated working-tree edits` / `never checks out, resets, or overwrites working files` / `retains the exact eligible original bytes until Git acknowledges the checkpoint` / `label the actor` / `not authenticated identities` / `Hooks, clean/smudge filters, signing, and network commands are not used` / `Local Git is content history, not a full backup` / `Deleting or replacing .git is not a restore workflow` / `A stale lock is never removed automatically` / `run only one Gateway against a vault` / `Plugin access checks do not filter it`））
+- **★提交的边界由"本次发布"定义**：每次成功发布产生一个提交，只含这次发布产生的记录与证据；批量断言发布把整组放进一个提交，各来源回执**各自声明自己的断言**并指向同一个共享提交。→ 判据：**一次提交只回答"这批写入做了什么"**，不混入别的任务、不夹带顺手改动。
+- **★工作区无关改动与已暂存内容绝不扫入**：系统从不 checkout / reset / 覆盖工作文件；重试被打断的检查点复用已提交的 blob，而不是重新生成。→ 判据：**自动提交要按显式文件清单写入**（等价于 `git add <paths>`），不要用 `add -A` 那种会吞下他人半成品的做法。
+- **★原件字节要保留到 Git 确认检查点才释放**：这样即使附件被移动或编辑，也不会卡住后续检查点。→ 判据：**"写盘完成"与"提交确认"是两个时间点**，回收只能等在后者。
+- **★来源标签是粗粒度出处，不是身份认证**：提交署名固定为服务本身，另标 actor=agent / operator / 外部观察；不启用 hooks、clean/smudge 过滤器、签名与网络命令，也不改用户级与全局 git 配置；vault.json、.knowledge-history/、SQLite 一律不入提交。→ 判据：**不要拿提交里的 actor 字段当审计身份**；自动提交要绕开用户 hooks，避免改写他人提交习惯。
+- **★首扫建基线，后续扫描把外部编辑/改名/删除聚成一个检查点**：两次扫描之间发生的编辑**无法重建**。→ 判据：**自动快照有感知盲区**，要恢复就得靠更密的扫描或显式备份，不能宣称"全过程可回溯"。
+- **分工 + 提升层**：与库内既有"提交信息规范/原子提交"条目重叠约 30%，独有增量 >65%——本条给的是**提交边界=本次发布**、**显式清单取代 add -A**、**字节保留到确认**、**actor 非身份**、**扫描盲区**。→ **提升层：工作流（提交卫生）／可复用 Skill（自动提交检查清单）。**
+- 触发词：one commit、shared commit、working-tree 不扫入、never checkout/reset、retain until acknowledged、actor label、hooks 不用、两次扫描之间无法重建。
+
+## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（来源：OpenClaw 官方《Knowledge maintenance》`https://docs.openclaw.ai/plugins/knowledge/maintenance`（247,123 字符，2026-12-12 r1261B 实拉；逐串命中 `it runs relink only and never runs an agent` / `weekly by default (Sundays at 3:45 AM)` / `after the default 3:30 AM maintenance pass` / `A run that finds nothing left stops right away` / `must run in a session with the owner's private access` / `The default result is no change` / `needs a reason the report names` / `without losing any citation` / `retire up to 10 written Timelines, and review up to 5 pages` / `maintenance.reviewJobId setting fails validation`））
+- **★拆成两条轨**：maintenance 只做 relink（把"没指向任何页"或"指向多于一个页"的断言重新挂页），**从不运行 agent**；语义层面的判断（选主题页、为缺失主题建页、退役完全重复、按结果取代旧断言）交给独立的 agent 复核流程。→ 判据：**能确定性算的别交给模型，需要判断的别塞进定时脚本**；混在一条轨里要么贵要么错。
+- **★复核排期挂在维护之后**：默认每周日 3:45，可改每晚 3:45，都在 3:30 的维护之后；每次 run 是一个 agent reply 扫**全部**未链接断言，所以每晚跑更贵；**没东西可做就立刻结束**。→ 判据：**批处理任务要"先算差集再决定要不要起模型"**，空跑要能秒退。
+- **★复核要动私有知识，就必须在有 owner 私有权限的会话里跑**：由管理员在 Scribes 页开启，automation 继承管理员权限；**scribe 的会话被重置或删除即失去权限**，必须从新会话重启；它也不复核按会话单独保存的知识。→ 判据：**自动化的权限跟着会话走**，会话是权限载体这件事要写进运维手册。
+- **★默认结果是"不改"**：有当前 State、分节也合类型的页，只做断链引用、被更新断言推翻的事实这类小修；**重构或拆页必须给出报告点名的理由**；带日期的分节和手写 Timeline 要沉入 State/断言/来源注记，**且不丢任何引用**。→ 判据：**自动整理要"默认不动 + 改动需具名理由"**，否则每次跑都在重排文档。
+- **★每次 run 有硬预算**：复核未链接残留、最多退役 10 条手写 Timeline、最多审 5 页，进度单独可见；已退休的 `maintenance.reviewJobId` 会让配置校验失败，用 `doctor --fix` 清掉。→ 判据：**自动维护要限条数并暴露进度**，配置项退役要主动迁移而非静默忽略。
+- **分工 + 提升层**：与库内既有"定时整理/知识库维护"条目重叠约 30%，独有增量 >70%——本条给的是**确定性与判断分轨**、**空跑秒退**、**会话即权限载体**、**默认不改+具名理由**、**每 run 预算与退役配置迁移**。→ **提升层：工作流（自动化排期与权限）／可复用 Skill（复核预算卡）。**
+- 触发词：relink only never runs an agent、3:45 after 3:30、nothing left stops、owner private access、scribe session reset、default result is no change、reason the report names、10 Timelines / 5 pages、reviewJobId doctor --fix。

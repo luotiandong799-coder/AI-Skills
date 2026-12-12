@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。XS-Leaks 跨站泄漏（1-bit oracle/Error Events/Frame Counting/Cache Probing/XS-Search 逐字符爆破/Fetch Metadata+COOP+CORP+COEP+SameSite+缓存token防御）。
-version: 1.57.0
+version: 1.58.0
 module: SI
 modules: SI
 ---
@@ -488,3 +488,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★脱敏与权限隐藏是两件事**：脱敏是"主动隐藏输入输出、保留状态/耗时/节点名"，对所有人生效；权限隐藏是"因为你没有那个凭据而不给你看"。→ 判据：**一个管"少暴露"，一个管"没资格"**，两条都要，不能互为替代。
 - **分工 + 提升层**：与既有"执行数据脱敏"条目重叠约 35%（那条讲打码与元数据保留），本条讲**按凭据的可见性传播**与**子工作流/API/MCP 三通道一致**。独有增量 >55%。→ **提升层：工具（数据可见性）／工作流（跨工作流敏感面复核）。**
 - 触发词：凭据决定可见性、无权凭据隐藏执行数据、子工作流数据传染、API/MCP 同规则裁剪、脱敏≠权限、只留状态与耗时。
+
+## r1261B-2 · Git 是内容历史不是备份；「仓库坏了」不能被当成「没有仓库」（来源：OpenClaw 官方《Knowledge local history》`https://docs.openclaw.ai/plugins/knowledge/local-history`（240,710 字符，2026-12-12 r1261B 实拉；逐串命中 `one commit with exactly its records and evidence` / `points to that shared commit` / `does not sweep unrelated working-tree edits` / `never checks out, resets, or overwrites working files` / `retains the exact eligible original bytes until Git acknowledges the checkpoint` / `label the actor` / `not authenticated identities` / `Hooks, clean/smudge filters, signing, and network commands are not used` / `Local Git is content history, not a full backup` / `Deleting or replacing .git is not a restore workflow` / `A stale lock is never removed automatically` / `run only one Gateway against a vault` / `Plugin access checks do not filter it`））
+- **★本地 Git 只提供内容历史，不构成完整备份**：registry、state.sqlite 与 vault 必须一起保存；删除或替换 .git **不是**恢复流程，而是丢掉历史。→ 判据：**给用户讲"能恢复"之前先分清"历史可查"与"数据可复原"**，索引/状态库不在仓库里就补离线备份。
+- **★仓库异常 ≠ 仓库不存在**：权限、锁、分离 HEAD、链接工作树的 .git 文件、畸形仓库、进行中的 merge/rebase，都只让检查点停在**可见的 pending**，修好仓库再重试；**陈旧锁永不自动移除**。→ 判据：**错误分类先判"环境坏了"还是"对象没有"**，前者必须报错等人修，禁止 fallback 静默新建一个空库顶上。
+- **★同一个 vault 只允许一个 Gateway**：并发写同一库会互相覆盖检查点。→ 判据：**本地长期任务要加单实例锁**（同一目录只跑一个写入进程），多开就等于自造冲突。
+- **★.git 覆盖整个 vault，包括每个会话分区，插件级访问检查不过滤它**：所以不能把 .git 当"只含某分区"的东西共享出去。→ 判据：**仓库粒度大于权限粒度时，共享=越权**；把整库 .git 发给别人等于泄露全部分区。
+- **分工 + 提升层**：与库内既有"备份三份/异地备份"条目重叠约 25%，独有增量 >70%——本条给的是**内容历史≠备份**、**仓库异常与对象缺失的分类**、**陈旧锁不自动清**、**单实例锁**、**.git 粒度越权**。→ **提升层：工具（备份/恢复判据）／工作流（并发写纪律）。**
+- 触发词：content history not backup、.git 不是恢复、pending checkpoint、stale lock 不自动删、one Gateway per vault、.git 覆盖全部分区。
