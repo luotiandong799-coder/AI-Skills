@@ -3884,3 +3884,7 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 
 ## r1264C-2
 - **（r1264C-2）证据迁移干跑**：dryRun:true 只报字节/关联数且不发布；替换证据须同时保住历史 Timeline 与当前 State，annotation 证据自动保留；不因正文未提及删源；执行带同批前置并回读校验；expanded 是新修订非降级；无自动批量迁移/剪枝/删源。（来源 OpenClaw《Knowledge evidence》）
+
+## r1265C-3
+- **（r1265C-3）冷清单≠已加载、安装≠运行成功**：plugins list 只证明可发现，不证明运行中 Gateway 已导入；安装可保存但运行时启动失败，修好后 Reload，不重装；Reload 不重建已编译捆绑代码。替换已启用插件：校验元数据配置→暂停新调用→最多 60 秒等在飞且旧代活跃→超时失败一次并恢复调用；否则停服务排空关闭再注册；发布前失败可自动用旧代码+旧配置回滚（不改外部配置文件）。（来源 OpenClaw《Manage plugins》）
+

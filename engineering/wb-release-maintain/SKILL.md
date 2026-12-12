@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.200.0
+version: 1.201.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -264,3 +264,10 @@ modules: EI
 - **★执行与回读**：`dryRun:false` 要带**同一批前置条件**（vault/ontology fingerprint/revision/hash + request UUID + reason）；做完**回读校验 evidence、revision、hash**。
 - **★展开不是降级**：`expanded` 只是把完整证据字段写成**新修订**，是数据格式选择，不是能力降级；系统**没有自动批量迁移、引用剪枝或删源**。
 - **提升层**：工作流（迁移四步：干跑→审数→带原前置执行→回读）。触发词：dryRun true、publishes nothing、historical Timeline statements、annotation evidence、no bulk migration
+
+## r1265C-3 · 冷清单不等于已加载；安装写盘不等于运行成功——修完 Reload，不要重装（来源：OpenClaw 官方《Manage plugins》`https://docs.openclaw.ai/plugins/manage-plugins`（27,558 字符清洗正文，2026-12-12 r1265C 实拉；逐串命中 `plugins list is a cold inventory check: what OpenClaw can discover from config, manifests, and the persisted plugin registry. It does not prove an already-running Gateway imported the plugin runtime` / `An install can remain saved even if its runtime fails to start` / `Fix the reported problem, then choose Reload in its Lifecycle settings or run openclaw plugins reload <plugin-id> ; repeating installation is unnecessary` / `Reload does not rebuild compiled bundled code`；全库 `cold inventory` 0、`install can remain saved` 0）
+- **★清单是冷清单**：`plugins list` 只说明"从配置、manifest 与注册表**能发现**什么"，**不证明运行中的 Gateway 已导入该运行时**；要证明生效必须看 runtime inspect 与插件健康状态。
+- **★安装与启动是两件事**：安装可以**已保存但运行时启动失败**；页面会刷新该条目并**持续显示失败**——**修好问题后 Reload 或 `plugins reload`，不要重复安装**（重装既不改结果，又可能触发又一次同意流程）。
+- **★Reload 的能力边界**：Reload 刷新后端插件与其包条目、保留启用状态与浏览器连接，但**不重建已编译的捆绑代码**；发现型（`plugins.load.paths`）与捆绑插件走同一动作；**声明的能力发生变化时可能先要求复审**。
+- **★替换的停顿语义**：替换已启用插件前，Gateway 校验元数据与配置、**暂停新调用**、给在飞工作**最多 60 秒**且旧代仍活跃；超时就**失败一次并恢复调用**（服务与通道不拆）；否则才停服务、排空、完成关闭与释放，再注册替换。**其他插件实例保持活跃**；发布前失败可自动用捕获的旧代码+旧配置回滚（**只恢复运行时，不改外部改过的配置文件**）。
+- **★提升层**：工作流（安装/重载/回滚口径）／可复用 Skill（插件生命周期核对表）。触发词：cold inventory、install saved runtime failed、reload not reinstall、does not rebuild compiled code、60 seconds drain

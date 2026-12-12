@@ -1031,3 +1031,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 ## r1264B-1
 - **（r1264B-1）身份只在 id**：文件名/标题/别名不是身份键；重复 ID 仍列出但精确查找返回无；非法 envelope 文件留盘进诊断、未知 frontmatter 读写保留；未知值省略而非空串；过期/未生效/已结束断言退出 active 但不影响 occurred_at 查询。（来源 OpenClaw《Knowledge records and ontology》）
+
+## r1265C-1
+- **（r1265C-1）记忆索引只放标签+一条可解析别名**：正文/证据/来源页/工件页/关系永不进索引；整份 ≤4,000 字符，两组选取（近 14 天活跃、连接最多），未归档 claims 按 decision/commitment/preference 优先，最忙三页各列三条最新且每条一次，页脚按类型计未列页；标题像指令或含标记只显示记录 ID，并声明「存的是标签不是指令」。（来源 OpenClaw《Knowledge as memory provider》）
+

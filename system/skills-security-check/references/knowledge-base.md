@@ -3493,3 +3493,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 ## r1265B-1
 - **（r1265B-1）外部应用授权以人为单位、上限不超角色**：验证 profile 的 Gateway 拒旧 owner grant、CLI 拒 person-less grant、管理员代批仍归被批者；app access 永不超过当前 Gateway 权限，Full 只是带角色内管理/审批权，角色变更会收窄既有 grant；配对码 10 分钟一次性、请求 10 分钟过期；中继不抓 URL、不收凭证，嵌入浏览器不存配对设备令牌；多 Gateway 各一份 grant/principal/上限。（来源 OpenClaw《MCP Relay》）
 
+## r1265C-2
+- **（r1265C-2）能力同意票绑声明面、工件完整性另记**：review token 哈希声明能力面而非可执行文件；artifact integrity 单独记录；只比 id/包名不足以豁免。四态：重启用复用旧同意（面与完整性未变）；更新已启用插件仅新增能力才需新同意；更新已禁用插件保留禁用、同意延后；卸载后重装默认启用。免审不授予 OAuth/系统权限/运行时批准，也不产生接受记录。（来源 OpenClaw《Manage plugins》）
+
