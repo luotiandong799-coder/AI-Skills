@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.67.0
+version: 3.68.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -256,4 +256,16 @@ version: 3.67.0
 - **★栅栏 = hash 前缀 + revision，两个都要对**：`expectedHash` 接受**完整 hash 或 ≥16 位的小写前缀**（列表行里的短 hash 可直接拿来当栅栏），但 **`revision` 仍必须匹配**；**更短的前缀直接拒绝**。
 - **★栅栏防的是"我看到的这版被别人改过"，不是"内容被伪造"**：它只保护**按 ID 选定的那条记录**免受**并发与外部编辑**，**不防伪造内容**——所以**64 位（16 个十六进制字符）就够**，不必上全 hash。→ 判据：**乐观锁的强度按"要防什么"定**，把"防篡改"写进乐观锁是错配。
 - **提升层**：工具（写栅栏参数）／工作流（并发写判定）。触发词：expectedHash、lowercase prefix、revision must still match、not against forged content、64 bits
+
+
+## r1268B-1 · 启动先"修好存储"再开工，关闭先"停新活、等已受理"再收摊（来源：OpenClaw 官方《Logbook plugin》生命周期段 `https://docs.openclaw.ai/plugins/logbook`（12,911 字符 main 正文，2026-12-12 r1268B 实拉；逐串命中 `Startup completes storage recovery and pruning before capture begins` / `Shutdown stops new work and waits for admitted database and model operations before closing storage` / `SQLite opening, queries, transactions, maintenance, and closing run in host-owned workers`；全库 `Startup completes storage recovery` 0、`waits for admitted` 0）
+- **★启动顺序：恢复与清理在前，业务在后**：启动时**先完成存储恢复与 pruning，再开始采集**。→ 判据：**先让存储处于已知一致状态**，再往里写新数据；反过来会拿脏库当基线。
+- **★关闭顺序：先拒绝新活，再等"已受理"的库与模型操作**：关闭**停止新工作**，然后**等待已受理（admitted）的数据库与模型操作完成**，最后才关闭存储。→ 判据：**"已受理"清单是关闭的边界**，没被受理的可以丢，已受理的必须等。
+- **★共享资源由宿主统一调度**：开库、查询、事务、维护、关闭**都跑在宿主自有 worker** 里，组件自己不起线程。→ 判据：**谁能关，谁负责开**；多组件各自管资源，关闭时就没人能保证顺序。
+- **提升层**：工作流（生命周期契约）／工具（worker 归属）。触发词：storage recovery before capture、waits for admitted operations、host-owned workers
+
+## r1268B-2 · 删除权受读者约束：读与保留共享"准入"，先读完再删（来源：同页《Logbook plugin》生命周期段，2026-12-12 r1268B 实拉；逐串命中 `Frame reads and pruning share admission, so previews and analysis finish reading their files before retention can remove them`；全库 `finish reading their files before` 0、`share admission` 0）
+- **★同一份"准入"管住读与删**：帧读取与 pruning **共享同一个 admission 闸**，因此**预览与分析会先把自己要读的文件读完，retention 才允许删除**。→ 判据：**删除不能只看"过期了"，还要看"有没有人在读"**；把过期判定与删除动作之间插一个读者计数，比事后修断链便宜。
+- **★反面**：只按时间轮转清理（cron 到点删），会删掉正在被读的文件——表现为"偶尔读失败"，很难复现。→ 修法：**过期 → 待删队列 → 读者释放后再删**。
+- **提升层**：工具（准入闸）／工作流（清理顺序）／可复用 Skill（"清缓存先查读者"检查项）。触发词：share admission、retention can remove them、finish reading
 

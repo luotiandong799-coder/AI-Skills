@@ -844,3 +844,6 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 
 ## r1267B-2 · 跨 provider schema 规整与 prepareArguments
 - 无 additionalProperties 的嵌套 object 在 OpenAI 兼容归一回成封闭空对象拒绝所有 key；开放字典要显式 additionalProperties:true 或 openRecord()；Gemini 删 additionalProperties 并拍平 union；跨 provider 不保证 strict-mode，应用级约束放 prepareArguments 且只认 ToolArgumentValidationError 为 argument-validation；警告最多列 12 条路径、不拒绝注册不改归一化。（来源同页）
+
+## r1268B-3 · 后端选择三态
+- 偏好按能力形态排序（首选能力节点→兜底能力节点）；未钉住（无 nodeId）失败可轮转到其它合格节点；钉住即锁定、失败原地等修；三态须写进契约。（来源同上）

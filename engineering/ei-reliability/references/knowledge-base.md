@@ -2594,3 +2594,9 @@
 
 ## r1267C-2 · 写栅栏=hash前缀+revision
 - expectedHash 接受完整 hash 或 ≥16 位小写前缀，revision 仍须匹配，更短前缀拒绝；栅栏防同 ID 记录的并发/外部编辑，不防伪造内容，故 64 位足够。（来源同页 write fence 小节）
+
+## r1268B-1 · 启动/关闭次序契约
+- 启动先完成存储恢复与 pruning 再采集；关闭先停新活、等已受理的库与模型操作完成再关存储；开库/查询/事务/维护/关闭均由宿主 worker 承担。（来源 OpenClaw《Logbook plugin》）
+
+## r1268B-2 · 删除权受读者约束
+- 读取与 pruning 共享 admission：预览与分析先读完文件，retention 才可删；只按时间轮转清理会删掉在读文件，表现为偶发读失败。（来源同上）

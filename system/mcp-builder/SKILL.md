@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.82.0
+version: 1.83.0
 module: OI
 modules: OI
 ---
@@ -357,4 +357,11 @@ Load these resources as needed during development:
 - **★只有那一种错误算"参数校验失败"**：**只有 `prepareArguments` 抛出的 `ToolArgumentValidationError`** 才被归为 `errorKind: "argument-validation"`（参与参数准入与工具循环记账，模型无回复时提示语是 "failed: invalid arguments" 而不是 "blocked"）；**通用准备失败与 `execute` 抛的错误保持原分类**。→ 判据：**错误类型是分诊契约**——乱抛异常会把"参数错"误报成"被拦截"。
 - **★警告只覆盖经 `registerTool` 的工具**：注册时每个受影响工具发一条警告、**最多列 12 条嵌套 schema 路径**及剩余条数；静态工具警告进 `plugins inspect --runtime` 与 doctor，**工厂 schema 只在工厂真产出工具时才检查**；**归一化后的原生 OpenAI 运行时检查不发 open-object 警告**；警告**不拒绝注册、不改归一化**。
 - **提升层**：工具（schema 可移植写法与错误分诊）／模型（"默认值不可跨 provider 假设"的判断）。触发词：additionalProperties、openRecord、Gemini cleanup、prepareArguments、ToolArgumentValidationError、argument-validation
+
+
+## r1268B-3 · 后端选择的三种状态：有偏好顺序、未钉住可轮转、钉住即锁定（来源：同页《Logbook plugin》节点选择与排障段，2026-12-12 r1268B 实拉；逐串命中 `prefers a connected app node exposing screen.snapshot, then falls back to a headless node exposing logbook.snapshot` / `In an unpinned setup, a failed node rotates behind other eligible nodes` / `If nodeId is configured, confirm it matches the node id or display name`；全库 `rotates behind` 0、`prefers a connected` 0）
+- **★能力优先的偏好顺序**：不指定后端时，**先选"暴露首选能力"的已连节点（app node 的 `screen.snapshot`），再退到"暴露兜底能力"的节点（headless 的 `logbook.snapshot`）**。→ 判据：**偏好按"能力形态"排，不按"谁先连上"排**；兜底能力要单独声明，不能假装等价。
+- **★未钉住 = 失败可轮转**：没有 `nodeId` 时，**某节点失败会自动轮到其它合格节点**；**一旦钉住，失败就停在原地等修**（排障要确认 id 与名称匹配）。
+- **★把选择策略写进契约**：工具/插件文档要明确三态——**偏好序 / 可轮转 / 锁定**；否则用户以为"钉住"是优化，实际是在故障时放弃自愈。
+- **提升层**：工具（后端选择契约）／工作流（故障自愈 vs 可复现的取舍）／可复用 Skill。触发词：prefers a connected app node、unpinned setup、rotates behind、nodeId configured
 
