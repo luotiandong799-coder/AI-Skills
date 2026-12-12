@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.73.0
+version: 2.74.0
 module: MI
 modules: MI,AI
 ---
@@ -283,3 +283,14 @@ modules: MI,AI
 - **★消退≠遗忘，三类复发证原记忆仍在**：Inhibitory Learning Model——原 CS-US 联结不随消退下降，CS 反复无 US 时新学 CS-noUS 关联与之竞争，新关联占优才表现消退；复发三型=自发恢复（随时间）/续新 renewal（换情境，消退情境依赖）/重建 reinstatement（消退后意外 US），另有再获得 reacquisition（CS-US 重新配对）。→ agent 不得把「不再触发」记成「已删除」，应记为「新规则覆盖旧规则」并保留复发条件。
 - **★环路 IL→ITC→抑制 CeA，海马定情境**：mPFC 的 PL 促恐惧表达、IL 驱消退；IL 送信号到杏仁核 ITC 抑制中央核 CeA 输出闸；海马提供情境决定调用恐惧还是安全记忆。预测误差 δ：CS 完全预测 US 则 δ=0 无新学；US 缺席的负预测误差使多巴胺骤降即消退起点。BLA 整合 CS/US 经 LTP 形成联结。
 - **★再巩固窗内消退有争议，不得写成永久清除**：提取消退范式（单 CS 提取后不稳定窗 15min–6h 内训练）Monfils2009/Schiller2010 报告持久，但人类注册重复研究「No persistent attenuation of fear memories in humans」及多实验室复制混杂；即刻消退（去学习）vs 延迟消退（竞争新学习）结论不一。→ 只写「可能改写、复制不稳定」，禁止推成删除痛苦记忆技术。与 §r751A 再巩固窗口、§r1220C EEM 分工。判重全库恐惧条件化/fear conditioning 0 专节。
+
+## r1283B-1 · 记忆召回按「真实工作轨迹」评测：出题禁词面重合、只认前 8 命中、先量召回缺口（来源：Hugging Face Blog `https://huggingface.co/blog/recall-eval`《Can Your Agent's Memory Find the Answer? Introducing recall-eval》，published 2026-12-09，2026-12-13 r1283B 实拉 15,178 字符；逐串命中 `Coding agents are goldfish` / `it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results` / `676 questions across six sets in English, Chinese and Portuguese` / `It shares no run of four words (six Chinese characters) with the message containing the answer` / `counts as found when one of the first 8 hits shows a message listed in` / `misses the answer for 19% to 33% of the questions, so the reranker never sees it` / `once per block type` / `tuned on this dataset, so it is playing at home here` / `71% to 86%`；全库 `能力简报`/`recall-eval` 0）
+
+- **★用聊天记录造的基准测不了编码 agent 的记忆**：原文明说通用 chat-history 基准「was not a good fit: it is built from chat histories, while a coding agent's sessions are mostly tool calls and tool results」。数据集 676 题 / 6 组（英中葡），其中 527 组来自真实编码会话转录（Claude Code、OpenCode、Cursor、Codex）+ 108 组 pi-web；另有「无工具调用、同一批对话双语配对」的 chat 对照组。→ 判据：自评记忆能力时，题干必须从**你自己真实跑过的会话轨迹**里长出来；混进 chat 风格样本会高估召回，必须留一组纯对话作对照。
+- **★出题规则要写进评测脚本，别靠人自觉**：题目「is worded the way someone would ask weeks later, and names its subject」，且「shares no run of four words (six Chinese characters) with the message containing the answer」；同时承认「An answer is often repeated later, in a summary, a commit message or a follow-up session」——同一事实在轨迹里有多处副本，命中任一副本即算对。→ 判据：出题器自动校验「与答案文本无连续 4 词（中文 6 字）重合」，否则测的是字面匹配；答案键必须列**全部等价副本**，不能只标一处。
+- **★判分只看前 8 条命中、每条只回一条消息**：答案「counts as found when one of the first 8 hits shows a message listed in」答案键；这量的是「能不能在噪声里把那条消息翻出来」，不是「能不能生成相似文本」。→ 判据：记忆工具的自评口径统一成「top-k 命中」，k 固定（此处 8）并对齐生产里真正会读进上下文的条数；别用「生成得像不像」打分。
+- **★先量召回缺口，再谈重排**：`BM25` 的 top 30 在编码轨迹上「misses the answer for 19% to 33% of the questions, so the reranker never sees it」——候选池没进来，重排器再好也救不回。解法是分块后**语义 + BM25 混合**填 30 候选，且「Running the hybrid search once per block type」——按块类型分别检索再合并，避免代码块/日志块把对话块挤出候选池。→ 判据：调优顺序固定为「候选池召回率 → 重排 → 组装」，先证明答案在池里，再谈排序。
+- **★「交换框」把短回复与收尾摘要接回上下文**：答案常是「go with the second option」这类短回复或一段收尾总结，单条消息本身不含可检索信息；把**开启该轮对话的 prompt、assistant 的收尾消息、下一条 prompt** 一起挂上去才检索得到；实测关掉重排器、仅靠混合检索 + 交换框已达 `71% to 86%`。→ 判据：索引单元不是「一条消息」，而是「一轮交换」；短消息必须带发起它的问题和紧随其后的动作。
+- **★自建工具报分必须声明调优偏差**：原文自曝 `funes was tuned on this dataset, so it is playing at home here`。→ 判据：任何「我的记忆工具命中率 X%」都要标注「是否在本基准上调过参」，未标注的同分布自评只能当上限参考，不能对外当能力证明。
+- **与既有条分工**：`r1271C` 心境一致性、`r1275C` 编码特异性讲「为什么取不出」，本条讲「怎么把取不出量出来并定位在召回还是排序」；与 `r1248C` TNT 的抑制性遗忘无关。全库检索 `recall-eval` / `能力简报` 0 命中，`BM25` 提法仅评测语境偶见，重叠 <20%。
+- **提升层**：工作流（记忆工具评测流程：真实轨迹→禁词面出题→top-k 判分→召回/重排分账）／可复用 Skill（评测脚本四件套：出题校验、答案多副本键、分块类型检索、交换框组装）。触发词：recall-eval、goldfish memory、676 questions、first 8 hits、BM25 top 30、block-type hybrid、exchange framing、tuned on this dataset。

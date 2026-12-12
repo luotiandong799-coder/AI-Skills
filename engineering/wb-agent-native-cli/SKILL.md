@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.8.0
+version: 1.9.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -89,3 +89,12 @@ modules: EI
 - **★输出体积必须可预期**：很多 harness 超过 10–30K 字符就截断，关键信息会在结尾被剪掉。→ 判据：脚本默认给摘要或限额，提供 `--offset` 续读；输出大且不可分页时，要求显式 `--output <file|->` 由调用方选择落盘或 stdout。
 - **与既有条分工**：库里"退出码"提法 543 处（含 r440B 的 0/1/2 三码稳定契约）、`--dry-run` 143 处；本条只补三条独有增量：**失败类型分码 + `--help` 声明**、**输出截断阈值下的分页/落盘契约**、**闭集参数**，重叠约 40%。
 - **提升层**：工具（脚本接口设计）/ 可复用 Skill（脚本模板带 `--dry-run/--offset/--output`）。触发词：closed set、exit code 分型、`--help` 写码表、`--dry-run`、10-30K 截断、`--offset`、`--output -`。
+
+## r1283B-3 · 装给 agent 的是「能力简报」而非命令手册：具体应用 + 自然触发句 + 暂停是合法中间态（来源：Dify Blog《How to let your agent call Dify workflows（difyctl + agent skill）》`https://dify.ai/blog/how-to-let-your-agent-call-dify-workflows-directly`，2026-12-13 r1283B 实拉（正文 9,293 字符，存档 `/tmp/r1283/B/pages/dify_call_workflows.txt`）；逐串命中 `That file isn't a command reference. It's a lightweight brief written for the agent` / `based on your current login session, to understand your app entries, recognize input fields, call workflows, and handle the pause and resume cycle` / `An agent doesn't call an abstract capability, it calls a real, existing Dify app` / `Once the workflow is built, remember its name` / `Please trigger the Daily Work Summary Review workflow for me` / `the agent queries the available apps through difyctl and locates the right Dify app instance` / `status": "paused` / `approval_channels` / `handing the final decision back to you without cutting any corners`；全库 `能力简报`/`abstract capability` 0）
+
+- **★SKILL.md 的定位是 brief，不是命令参考**：安装命令写进技能目录的那份文件「isn't a command reference. It's a lightweight brief written for the agent」，教 agent **读本机实际能用什么**、按**当前登录会话**理解应用入口、认输入字段、调工作流、处理暂停-恢复循环。→ 判据：给 agent 的技能包正文写「场景 + 判断条件 + 该去哪里发现能力」，把参数表交给 `--help`/`schema` 在运行时发现；手册式长文会挤掉判断力，环境一变就过期。
+- **★agent 只调用「真实且在位的对象」，不调用抽象能力**：原文「An agent doesn't call an abstract capability, it calls a real, existing Dify app」——工作流得先建好，且要「remember its name」，然后用一句自然话触发：「Please trigger the Daily Work Summary Review workflow for me.」，agent 再「queries the available apps through difyctl and locates the right Dify app instance」。→ 判据：接线前先确认被调对象存在并可用；调用时**给名字不给 ID**，让 agent 运行时枚举定位（ID 会随环境重建而失效）；名字要写进技能文件当稳定契约。
+- **★要教的是「何时调 + 传什么」，不是「有哪些参数」**：示例里明确告诉 agent 先自己起草素材（本周进展/卡点/后续），再调工作流并「passes the drafted content into」；技能正文承载触发条件与输入内容规格，参数细节交给工具自查。→ 判据：技能里每条能力都补一句「什么情形下用」+「必须先准备好什么输入」，缺这两句的条目等于没写。
+- **★暂停是合法中间态，不是失败**：跑到人工节点时返回 `{"status": "paused", "workflow_run_id": "xxxx", "approval_channels": ["console", "email"]}`，同时发通知把人拉回决策，改完意见再批准，「handing the final decision back to you without cutting any corners」。→ 判据：状态机把 `paused` 当成功态处理——记录 run id、提示去哪批、然后**等待**；不要重试、不要当成超时报错，也不要自己代签。
+- **与既有条分工**：`r1074A` 管 CLI 的交互性/help/重试安全、`r1282C-1` 管脚本接口契约（闭集参数、退出码分型、输出体积）、`r1069B` 管 agent-native 与安装即被发现；本条补的是**技能包正文写什么**（简报体、命名契约、触发句、暂停态）这一层，重叠约 30%。
+- **提升层**：工具（CLI 技能包的接线方式）／可复用 Skill（技能正文四件：场景触发句、对象名、输入准备、暂停态处理）。触发词：lightweight brief、not a command reference、real existing app、remember its name、trigger phrase、status paused、approval_channels、pause and resume cycle。
