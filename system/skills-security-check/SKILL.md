@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.317.0
+version: 1.318.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -256,3 +256,11 @@ modules: SI
 - **★停更/无人维护要有"替代检索"**：按语言找活跃替代，而不是继续给死库加补丁。→ 判据：**"还能跑"不等于"该继续用"**；last release 与维护活跃度是独立判据。→ **提升层**：工作流（依赖体检）。
 - **★工具自身的更新链也是供应链**：自更新下载后做 SHA-256 校验；常驻服务每次安装生成 token，文件权限 0600。→ 判据：**验别人之前先验自己**；更新包不校验，等于给依赖链留后门。→ **提升层**：工具（校验）/ 工作流（自更新纪律）。
 - **边界（必须与结论一起报）**：verify 依赖上游 registry 与 GitHub 元数据，无 token 时 REST 限流 60 次/小时，离线或限流会降级；所以"查不到"只能标**未核实**，不能当"安全"。与既有"依赖安装风险检查（全局安装/非官方源）""SARIF 豁免台账"重叠约 45%，本条独有增量 >50%（安装命令级闸门、八字段画像、替代检索、自更新校验）。
+
+## r1260A-3 · 同一技能三家审计可极端分歧；Pending 是"未审计"不是"安全"（来源：skills.sh 安全审计页 `https://skills.sh/audits`（实拉 3,597 字符，2026-12-12 r1260A 实拉；逐串命中 `Combined security audit results from Gen Agent Trust Hub, Socket, and Snyk` / `design-mobile-apps` 行 `Safe` + `0 alerts` + `High Risk` / `hyperframes` 行 `Safe` + `0 alerts` + `Critical` / `media-use` 行 `Med Risk` + `0 alerts` + `Critical` / lark 系列 `Pending` / `Pending` / `Pending`）\`
+
+- **★同一行里可以同时出现 "Gen=Safe、Socket=0 alerts、Snyk=Critical"**：实拉样例——`design-mobile-apps` 是 Safe／0 alerts／High Risk，`hyperframes` 是 Safe／0 alerts／Critical，`media-use` 是 Med Risk／0 alerts／Critical。→ 判据：**评级不能合并、更不能取平均**；准入取最严者，其余只当补充证据。
+- **★`0 alerts` 只说明"该扫描器规则集在该次快照上没报"，不是"代码无害"**：三家覆盖维度不同（供应链/依赖/静态规则），一个"零告警"与另一个"Critical"并存本身就是结论——**未覆盖到不等于没有问题**。→ 判据：见到 `0 alerts` 要反问"这个扫描器查不查这类风险"。
+- **★`Pending` 是"还没审"，等于无证据，不能当 Safe**：lark 系列整列 Pending 就是典型。→ 判据：**未审计项按"待确认"处理**，与 `plugin-market-triage` 的"五查缺一归待确认"同一口径；装前要么等审计，要么自己读正文与安装命令。
+- **分工 + 提升层**：与 r1212C-3（技能页五查：逐家读、不合并成 Pass）重叠约 45%，独有增量 >50%——本条补**极端分歧的实证样例**、**Pending=未审计的处置**、**0 alerts 的边界**、**取最严作准入线**。→ **提升层：工具（供应链核验）／可复用 Skill（审计结论解读三则）。**
+- 触发词：三家审计分歧、Gen Safe 但 Snyk Critical、0 alerts 不等于安全、Pending 不是 Safe、未审计按待确认、取最严评级、审计结论绑 commit。

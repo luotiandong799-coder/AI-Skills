@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.497.0
+version: 1.498.0
 module: KI
 modules: KI
 ---
@@ -387,3 +387,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★显式声明"哪些部件没有状态"**：仓库用一节列出 `leader`/`writer`/`neat-freak` 等纯指令型技能"没有后台任务、数据库或持久业务状态"，并特意提醒**不要把流程文字或测试变量误算为运行状态**。→ 判据：**不声明"无状态"的地方，读者会自动假设有状态**，从而在升级/迁移时做多余动作。
 - **★并发写靠"文件锁 + 临时文件原子替换"，不靠约定**：两份状态文件统一走 `.cast.lock` 加临时文件替换；派生子进程带 `ACTIVE=1` 防递归；只读场景用前后快照核对是否被改动，并明确"这不是系统级硬隔离"。→ 判据：**"别同时跑"是提示词，"锁 + 原子替换"才是机制**；只读校验要说清它证明的边界。
 - **分工 + 提升层**：与 r1258B-2（镜像字节对账）、r1232C-2（两道上限）不同层；本条是**技能仓文档层面新增"状态清单"章节**，库内无同构条目（`done 集合` 等键 0 命中），重叠约 20%，独有增量 >75%。→ **提升层：可复用 Skill（技能仓结构）/ 工作流（升级与回滚）**。触发词：STATES.md、状态清单、无状态声明、文件锁、原子替换、防递归、快照核对。
+
+## r1260A-2 · `!` 注入命令失败即中止整条技能调用；非零退出豁免集按 shell 分（来源：同上 `https://docs.claude.com/en/docs/claude-code/skills`（同一实拉，逐串命中 `A failed command aborts the entire skill invocation, not just its own placeholder` / `Claude never sees the skill content for that invocation` / `Shell command failed for pattern` / `any non-zero exit code counts as a failure` / `exit code 1 from search and comparison commands` / `Exit codes of 2 or higher fail even for those commands` / `append || true` / `includes grep and git diff but not find or diff` / `Injected commands never prompt for permission while the skill renders` / `a command that one of them matches still aborts`）\`
+
+- **★失败粒度是"整条调用"不是"那一个占位符"**：任一 `!` 命令失败 → 整次技能调用中止，Claude 根本看不到技能正文；报错形如 `Shell command failed for pattern "..."`，并附命令输出。→ 判据：**把注入命令当"取数失败就跳过"会静默变成技能没加载**——用户看到的是"技能没生效"，不是"那行没插进去"。
+- **★非零退出的豁免集按 shell 不同**：默认 bash 下任何非零算失败，唯一豁免是搜索/比较类命令的 exit 1（视为正常并注入输出），≥2 仍算失败；PowerShell 是另一套集合（含 `grep`、`git diff`，但**不含** `find`、`diff`）。→ 判据：**跨 shell 的技能不能照抄豁免表**；预期会非零的检查脚本显式加 `|| true`（bash）或改成"永远 exit 0 + 自己解析输出"。
+- **★注入命令先过权限，且失败面比普通工具大**：注入命令渲染时不弹确认，先逐条比权限规则——deny 命中直接中止；非 auto 模式下只要结果不是 allow 也中止；`allowed-tools` 只能预批"未匹配任何规则"的命令，deny/ask 命中仍中止。→ 判据：**技能里塞"读密钥/写盘/联网"的注入命令，等于把单点失败升级为整条技能不可用**。
+- **分工 + 提升层**：与 r1259A-2 重叠约 25%（那条管授权寿命与失效矩阵），本条管注入命令的失败传播与豁免；与 r1258B-1（加载静默降级）重叠约 20%。→ **提升层：工具（注入语义）／可复用 Skill（shell 豁免对照 + 预期非零处置）。**
+- 触发词：注入命令失败、整条调用中止、Shell command failed for pattern、exit 1 豁免、搜索比较命令、|| true、PowerShell 豁免集不同、注入命令不弹确认、deny 命中中止、allowed-tools 只预批未匹配项。

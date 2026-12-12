@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。XS-Leaks 跨站泄漏（1-bit oracle/Error Events/Frame Counting/Cache Probing/XS-Search 逐字符爆破/Fetch Metadata+COOP+CORP+COEP+SameSite+缓存token防御）。
-version: 1.55.0
+version: 1.56.0
 module: SI
 modules: SI
 ---
@@ -485,3 +485,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★技能可以给自己扩权，且在"从未信任过的目录"里 `-p` 运行也生效**：项目里检入的 SKILL.md 自带 `allowed-tools` 时，原文要求"在跑之前先审仓库里技能的 allowed-tools"。→ 判据：**这是供应链面**——clone 别人的仓库就跑 agent，等于接受对方写的免审批清单。
 - **★六种失效条件要逐一当检查项**：① 组织开了 `allowManagedPermissionRulesOnly` → 项目/个人技能的该字段整体不生效；② 技能来自 MCP 服务器 → 忽略 `allowed-tools`（连同 `hooks`/`model`/`context`/`paths` 等）；③ 所在目录被判定为 bare 仓库（`HEAD` 紧贴 `refs`/`commondir`）→ 含 `git` 或无法解析的 Bash 命令不预授权；④ 声明 `hooks` 且组织把 `hooks` 纳入 `strictPluginOnlyCustomization` → 失去预授权；⑤ deny/ask 规则命中照样中止；⑥ Auto 模式分类器可拦掉清单里的命令。→ 判据：**报"已预授权"前先跑 `/status` 查 `allowed-tools ignored this session`**。
 - **分工 + 提升层**：既有 si-safety 条目管审批层级、break-glass、cautious 预置；本条管**技能自带授权的真实语义与失效矩阵**。与 r1258C-1（审批两层与门）重叠约 35%，独有增量 >55%。→ **提升层：工具（授权语义）／工作流（检入仓库前审 allowed-tools + /status 复核）／可复用 Skill（六项失效检查表）**。触发词：allowed-tools、临时免审批、不是白名单、grant clears、未信任目录、-p 运行、bare 仓库、ignored this session、MCP 技能忽略字段。
+
+## r1260A-1 · `Skill()` 拒绝规则的传播幅度按名字形态定；allow 不是白名单（来源：Claude Code 官方《Extend Claude with skills》`https://docs.claude.com/en/docs/claude-code/skills`（实拉 768,525 字节 / 正文 399,993 字符，2026-12-12 r1260A 实拉；逐串命中 `Your deny rule names` / `An alias` / `Skill(review)` / `The bundled /code-review, through its /review alias` / `An unqualified name` / `Skill(deploy)` / `A nested skill listed as apps/web:deploy` / `When you add allow rules, Claude isn't limited to the skills they name` / `matches entries against skill names only`）\`
+
+- **★deny 规则按"入口名字的形态"向下传播**：规则名叫别名（`Skill(review)`）时，连内置技能 `/code-review` 经其 `/review` 别名一起封；叫未限定名（`Skill(deploy)`）时，连嵌套技能 `apps/web:deploy` 一起封；写同步前缀（`Skill(anthropic-skills:deploy)`）时连桌面端同步的同名技能一起封。→ 判据：**封一个能力要把它"能被叫到的所有名字"列全**——只按精确字符串理解，会漏掉别名与嵌套入口。
+- **★allow 规则不构成白名单**：原文 `When you add allow rules, Claude isn't limited to the skills they name`——加 `Skill(commit)` 只是让该技能跳过确认弹窗，其它技能照样可调用。要真正收窄只能用 deny 关掉 Skill 工具、或 `disable-model-invocation` / 可见性开关。→ 判据：**把 allow 当"只许这些"读，安全结论完全反了**。
+- **★两套名字匹配口径不同，别混用**：权限规则认别名与嵌套名；settings 里的取消项在 user/project/local 只按技能名匹配（不认 `/review` 别名），且对插件技能无效（插件走 `/plugin`）。→ 判据：**同一句"关掉它"先选层**——按用户实际敲的入口名用权限规则，按技能名用设置项。
+- **分工 + 提升层**：与 r1259A-2（`allowed-tools` 免审批语义）重叠约 30%，那条管"给了什么"，本条管"封了什么"；与 r1199A-3（三级关闭开关）重叠约 25%。→ **提升层：工具（权限语义）／工作流（封禁清单按名字形态列全）／可复用 Skill（三口径对照）。**
+- 触发词：deny 规则传播、别名一起封、嵌套技能、同步技能前缀、allow 不是白名单、Skill(name)、skillOverrides 只认技能名、插件技能不受 override 管。
