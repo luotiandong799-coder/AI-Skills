@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。XS-Leaks 跨站泄漏（1-bit oracle/Error Events/Frame Counting/Cache Probing/XS-Search 逐字符爆破/Fetch Metadata+COOP+CORP+COEP+SameSite+缓存token防御）。
-version: 1.53.0
+version: 1.54.0
 module: SI
 modules: SI
 ---
@@ -467,3 +467,13 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★策略文件要哈希锁进系统钥匙串**：把 `policy.yaml` 的 SHA-256 存 OS Keychain，权限被改动即校验失败；再配 7 点运行时体检。→ 判据：**可被 agent 改写的权限文件等于没有权限**；锁的是哈希，不是文件内容，读起来照样方便。
 - **★每次动作落结构化审计**：`audit.jsonl` 记录谁、对哪个账号、做了什么、结果如何，与脱敏后的上下文分开存。→ 判据：**审计日志里出现明文密钥，等于审计本身成了泄漏源**（与 r1198C「只记元数据」同向）。
 - **分工 + 提升层**：`si-safety` 既有条目管“作用域化句柄/参数占位符/脱敏不是隔离”；本条管**凭证不进上下文的作业形态**（盲操作 + 账号级三档 + 策略哈希锁）。重叠约 40%，独有增量 >55%。→ **提升层：工具（本地保险箱与盲填）/ 工作流（账号级授权与急停）/ 可复用 Skill（上号作业清单）**。触发词：hands not keys、零明文、盲登录、TOTP 盲填、Snapshot Shield、账号 bay、三档权限、全局急停、policy SHA-256、audit.jsonl。
+
+## r1258C-1 · 审批是两层与门：请求策略 + 主机策略，任一层收紧即生效，且没有脚本预检（来源：OpenClaw 官方《Exec approvals》`docs.openclaw.ai/tools/exec-approvals`（2026-12-12 r1258C 实拉，正文 73,492 字符；逐串命中 `open both policy layers: requested exec policy in OpenClaw config ( tools.exec.* ) and host-local approvals policy in the execution host approvals document` / `OpenClaw's effective exec policy remains authoritative through native tool hooks and permission requests, including YOLO and restrictive policies, even if raw Claude backend args request bypassPermissions` / `Exec has no script-preflight rejection layer in any mode` / `/elevated full is a break-glass shortcut that skips exec approvals only when both the requested policy and the host approvals document resolve to security: "full" and ask: "off"`）
+
+- **★免审批是两层与门，不是单开关**：要跑主机命令不弹审批，必须同时放开 ① 请求侧 `tools.exec.*` 与 ② 主机侧 approvals 文档（原文 `open both policy layers`）。只改一层，行为不变。→ 判据：**"我关了审批怎么还在问"与"以为还拦着其实早全开"都源于把两层当一层**。
+- **★上层有效策略压过后端参数**：即使被包装的 agent 用原始参数请求 `bypassPermissions`，OpenClaw 的有效 exec 策略仍通过原生 tool hooks 与权限请求生效（YOLO 与限制性策略同理）。→ 判据：**包装层必须重放权威，不能采信被包装 agent 的自述权限**。
+- **★没有任何脚本预检层**：原文 `Exec has no script-preflight rejection layer in any mode`——执行前不会解析脚本内容再决定拒绝。→ 判据：审批人看到的命令原文与高亮就是唯一判断依据；把安全寄托在"系统会自己识别危险脚本"是幻觉，命令高亮属于安全组件而非装饰。
+- **★应急通道也必须两层同放**：`/elevated full` 只有请求侧与主机侧都解析成 `security: full` + `ask: off` 才跳过审批；主机文件更严（如 `ask: always`）仍会弹。→ 判据：**break-glass 若能绕过第二层，它就成了常开后门**。
+- **★先用保守预置档位，再逐项放开**：`cautious` = `host=gateway, security=allowlist, ask=on-miss, askFallback=deny`，`deny-all` = `security=deny, ask=off`；单字段调整用 `exec-policy set --host/--security/--ask/--ask-fallback` 的任意子集。→ 判据：从全开往下关，漏一项就是全开；从保守档往上开，漏一项只是少个便利。
+- **分工 + 提升层**：与 r339C「askFallback 默认 deny / standing grant 四态 / 幂等 allowlist / scope 优先」重叠约 45%（那条讲缺省方向与授权生命周期，本条讲两层与门、后端覆盖与预检缺失），与 r1257C-1「hands not keys」重叠约 20%。独有增量 >55%。→ **提升层：工作流（权限分层设计）/ 可复用 Skill（审批面自检清单）**。
+- 触发词：两层策略、open both policy layers、bypassPermissions 被覆盖、无脚本预检、break-glass 两层、cautious、deny-all 预置。

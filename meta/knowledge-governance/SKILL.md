@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.105.0
+version: 1.106.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -435,3 +435,13 @@ modules: MI,KI
 - **★未证实项照写**：CLI 行为、平台覆盖标 UNPROVEN，不因为"演示过了"就宣称通用。→ 判据：**平台假设是最容易在别人机器上翻车的一层**。
 - **分工 + 提升层**：与 r1257B-3「一源多端字段存活账」重叠约 35%（那条管字段在分发中各端吃不吃，本条管产物字节与权限是否一致），独有增量 >55%。→ **提升层：工具（字节对账）/ 工作流（发布前 parity 门）/ 可复用 Skill（对账清单）**。
 - 触发词：镜像对账、parity、CONTENT_MISMATCH、SHA-256、权限位、IDENTICAL、参考副本、发布前比对。
+
+## r1258C-3 · 给 agent 读的长产物分五级：卡片→概览地图→时间线→单件→原始；每级自报 token，看见与推断分栏（来源：VIDEO.md 规范·`videomd/videomd` `README.md`（SHA `34e12167ff3599b1364080c2ab2db8218c42f47b`，2026-12-12 r1258C 经 GitHub MCP 实拉）；逐串命中 `It starts with a small card and opens up level by level, down to a single shot` / `Every file says how many tokens it holds, and what was seen is kept apart from what was inferred` / `The map lists every file with its size in tokens` / `Six fields make a valid card` / `Unknown fields, keys and files are ignored, so the format can grow` / 时间线语法 `made~` 后缀表示推断项）
+
+- **★五级分层与预算**：L0 卡片（几百 token，够决定是否打开）→ L1 概览 + 地图（约 2k）→ L2 时间线一镜一行 / 分主题文件（约 4k）→ L3 单镜文件 → L4 原始帧与媒体。→ 判据：**"一次全读"是默认失败**；先给卡片，按问题逐级下钻。
+- **★每个文件自报体积**：地图列出每个文件的 token 数，读之前就知道代价。→ 判据：**不标体积 = 模型只能盲读**；标了体积，预算才能在打开前分配。
+- **★"看见的"与"推断的"结构性分离**：语法层用 `made~` 后缀，数据层带概率与"谁判的"；时间线里 `seen` 与 `made~` 分行。→ 判据：混在一行，下游会把猜测当事实复述（规范给出的理由正是 `tends to repeat guesses as facts`）。
+- **★先能小、再能长、再能验**：六个字段就能构成合法卡片；未知字段 / 键 / 文件一律忽略，格式因此可生长；frontmatter 由 JSON Schema 校验，`videomd check` 逐条列违规并 `exit 1`，还配"每个只违反一条规则"的 conformance 包。→ 判据：**只做严格校验会把新生产者挡在门外**；最小必填 + 宽容未知 + 可执行检查，三者要同时存在。
+- **★长报告照此办，别压成一段摘要**：几万 token 的产物拆成"卡片 + 地图 + 分主题文件 + 单件"，每级标注预算。→ 判据：摘要丢结构，分层保留结构且可按需取。
+- **分工 + 提升层**：与 r1258B-2「字节对账」重叠约 20%（那条管副本一致性，本条管阅读分层），与既有"按标题层级分块"重叠约 35%（那条管检索切块，本条管产物分级与体积自报）。独有增量 >60%。→ **提升层：可复用 Skill（分层产物格式）/ 工作流（按问题下钻）/ 工具（schema + check）**。
+- 触发词：五级分层、卡片先行、地图标 token、seen 与 made~、最小合法卡片、未知字段忽略、conformance 包。

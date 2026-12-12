@@ -1527,3 +1527,7 @@
 - 输出字段存活账（每端 carries/drops，含只吃 name+description、globs→paths、sidecar 不随行），且账从渲染器同一张字段表演算（报告不能说谎）；归属清单 manifest+content hash，外来/手改文件默认拒绝覆盖，--force 显式；合并块用标记、二次运行零 diff 以便 sync --check 做 CI 漂移门。判据：无账=静默降级；不幂等=门禁必被绕过。提升层：工具/工作流/可复用Skill。触发词：字段存活账、carries/drops、归属清单、byte-stable、分发漂移。
 
 r1258B-2（发布镜像字节对账）：路径/大小/SHA-256/权限位四要素；同尺寸不同摘要即漂移；参考副本由发布负责人指定；差异定位到文件并配退出码；未证实项保留。提升层：工具/工作流/可复用 Skill。触发词：parity、CONTENT_MISMATCH。
+
+## r1258C-3 · 长产物五级分层
+
+L0 卡片（几百 token）→L1 概览+地图（约2k）→L2 时间线/主题（约4k）→L3 单件→L4 原始；每文件自报 token；seen 与 made~ 结构性分离（推断带概率与判定者）；六字段即合法卡片、未知字段忽略、schema+check+conformance 三重校验。提升层：可复用 Skill/工作流/工具。触发词：卡片先行、地图标 token。

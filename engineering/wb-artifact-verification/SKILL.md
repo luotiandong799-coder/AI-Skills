@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.556.0
+version: 2.557.0
 agent_created: true
 module: VI
 modules: VI
@@ -314,3 +314,13 @@ modules: VI
 - **★状态码分因**：`TAMPERED`（证据被改）与 `CLAIM_DIGEST_MISMATCH`（声称被改）分开报，处置路径不同（重取证据 vs 重写声称）。→ 判据：**一个码盖两种因，修的人一定修错一半**。
 - **分工 + 提升层**：与 r1257C-2「声称两栏」重叠约 40%（那条管"能写/暂不可写"的话术分级，本条管声称与证据的绑定与免责边界），独有增量 >55%。→ **提升层：工具（摘要绑定校验）/ 工作流（发版复核路径）/ 可复用 Skill（验收话术）**。
 - 触发词：claim digest、CLAIM_DIGEST_MISMATCH、VERIFIED 覆盖范围、UNPROVEN、发布声称、证据绑定、免责三项、pinned SHA-256。
+
+## r1258C-2 · 判定"这是怎么做的"：硬证据压观感，冲突挂起送复核，转码过的样本必须补视觉（来源：rea-video·`JuneYaooo/rea-video` `README.md`（SHA `af0fe6416a67558864d57b1e68b497c0acfbe2f7`，2026-12-12 r1258C 经 GitHub MCP 实拉）；逐串命中 `Gather evidence: measure (frame cadence, sensor noise, whether the whole image moves as one flat plane, AIGC tags in the metadata), look (hands, text, physics) and listen (BPM, key, singing vs speech)` / `hard evidence like AIGC tags and frame cadence beats "looks like"` / `Conflicts get flagged for the agent to check visually` / `Videos downloaded from platforms have been recompressed, which wipes out the noise evidence`）
+
+- **★三分证据再裁决**：先分「量」（帧频、传感器噪声、整幅画面是否作为一个平面整体移动、元数据里的 AIGC 标签）、「看」（手、文字、物理）、「听」（BPM、调性、唱还是说），再定谁有裁决权。→ 判据：**先把证据分类，再谈权重**；一上来就把三类混在一起，最后必然变成投票。
+- **★硬证据优先于观感**：原文 `hard evidence like AIGC tags and frame cadence beats "looks like"`。冲突项不折中、不取平均，标出来交给视觉复核。→ 判据：**折中等于把两种不可比的证据相加**；挂起 + 指定复核者才是正确处置。
+- **★转码会抹掉硬证据，样本来源决定结论强度**：平台下载的片子被重压缩，噪声证据消失——离线工具判 88.6%，加视觉模型 99.6%，再加 agent 复核 100%；原始文件本身 98.3%–99.6%。→ 判据：**对二手样本，"工具说 X%"要降级成"需复核"**，不是同一个命题。
+- **★准确率按集合分开报，不合并成一个数**：调参集 / 留出集 / 重编码集三列并排，镜头边界照实写 95% 召回、94% 精确。→ 判据：合并成一个数会隐藏分布差异；分列才能回答"能不能用在我的样本上"。
+- **★能力边界写进产物**：拆解用于学结构、节奏与技法，重制只能用自有素材，不复用他人画面、音乐、角色与肖像。→ 判据：**能力越强越要写边界**，否则默认被当成搬运工具。
+- **分工 + 提升层**：与 r1258A-1「声称绑摘要」重叠约 30%（那条管声称与证据的绑定格式，本条管多源证据的裁决顺序与样本失真），与 r1258B-3「审计分档」重叠约 25%。独有增量 >60%。→ **提升层：工作流（证据裁决三问）/ 工具（离线量测 + 视觉复核）/ 可复用 Skill（判定清单）**。
+- 触发词：硬证据压观感、冲突挂起、转码抹证据、分集合报准确率、镜头边界召回、逆向拆解边界。

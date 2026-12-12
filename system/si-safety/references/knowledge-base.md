@@ -375,3 +375,7 @@
 ## r1257C-1 · hands not keys
 
 - 目标=密码根本不进上下文（agent 只发“登录某账号”，密码/TOTP 由本地保险箱盲填；令牌以 [REDACTED] 回填快照；流式输出脱敏）；权限按账号三档 autonomous/read-only/paused + 每账号独立 profile + 全局急停；policy.yaml 哈希锁进 OS Keychain；audit.jsonl 只记元数据。判据：密钥贴进对话即泄漏路径；可被 agent 改的权限文件=没有权限。提升层：工具/工作流/可复用Skill。触发词：零明文、盲登录、TOTP 盲填、账号 bay、三档权限、policy SHA-256。
+
+## r1258C-1 · 审批两层与门
+
+免审批=请求侧 tools.exec.* 与主机侧 approvals 文档同时放开；有效策略压过后端 bypassPermissions；任何模式无脚本预检，命令原文即唯一依据；break-glass 也要两层同放；先用 cautious/deny-all 预置再逐项放开。提升层：工作流/可复用 Skill。触发词：两层策略、无脚本预检。
