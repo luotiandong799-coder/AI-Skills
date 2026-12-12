@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.118.0
+version: 1.121.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -430,22 +430,9 @@ modules: MI,KI
 
 ## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
-## r1262A-1 · 时间线查询按"意图"路由，而不是一个日期范围打天下（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（41,447 字符，2026-12-12 r1262A 实拉；逐串命中 `What records have a date?` / `mode: "day" and date` / `Add week: true for Monday–Sunday` / `order: "asc", and timeField: "occurred_at"` / `mode: "last_seen"` / `occurredOnOrBefore sets an inclusive cutoff` / `group: "source"` / `kind matches the exact record.type` / `not the record-kind category used by knowledge_grep and knowledge_lookup` / `A shared event claim with source_event: true` / `A mention does not prove attendance or contact` / `Date filters applied before ranking` / `a date-only upper bound includes the whole UTC day` / `Dates written only in page prose, such as older written Timeline bullets, do not create structured records` / `freshness.queriedAt` / `An older scannedAt means the scan was reused` / `index.state: "ready" with lag: false` / `index.state: "unavailable" with total: null is a failed retrieval` / `Follow nextOffset with unchanged filters and the returned snapshot` / `24 KiB response budget` / `excluded in every mode`））
-- **★四种意图对应四套参数，不能混用**：①"哪些记录带日期"→ 按 entity / kind / timeField / range / order 过滤；②"某天或那一周发生了什么"→ `mode:"day"` + `date`（YYYY-MM-DD），`week:true` 扩成周一到周日，`timezone` 用 IANA 名（默认 UTC）；③"自某天起按时间正序"→ `since`（可选 `until`）+ `order:"asc"` + `timeField:"occurred_at"`，这是**发生时间**不是导入时间；④"某实体最近一次有日期的上下文"→ `mode:"last_seen"` + `entity`，`occurredOnOrBefore` 作**含端点的截止**（默认现在）。→ 判据：**先问"我要的是哪一类时间问题"，再选参数**；拿一个范围查询去答"某天发生了什么"，会把跨天事件漏掉。
-- **★`kind` 在时间线里是记录类型，不是记录类别**：时间线的 `kind` 匹配 `record.type`（decision / event / meeting 这类），与 grep / lookup 用的 record-kind（page / claim / relationship）**不是同一套词表**；写 `kind:"claim"` 在时间线里选不到任何东西。→ 判据：**跨工具复用过滤参数前先核对词表**。
-- **★实体时间线用 `group:"source"`，行是"关系摘要"而不是事件列表**：`group:"source"` + 一个 entity 返回该实体的 Timeline，**每个有日期的来源一行**，按来源日期排；行的 summary 取"两者之间关系的正文（noteRecord）"，没有关系则取该来源的事件断言，claims 计该来源挂在该实体上的断言数，links 列出能解析到同 scope 记录的同篇链接。→ 判据：**"实体时间线"是关系视角，不是流水账**；要事件流水就回到 `timeField:"occurred_at"`。
-- **★共享事件断言用 `source_event:true`，它会顶替会议页那一行**：同一次会议关联多条 claim 时，声明为 source_event 的 claim 在发生时间线上代表整场会议，**会议页行被替换掉**（但按页查询仍能查到该页）。→ 判据：**去重要落在"哪条代表整件事"上**，而不是把同一场的多行都留着。
-- **★"提到"不等于参与或接触**：实体过滤只认显式 `entities` / `owner` / endpoints / source 关联，**不认共现**。→ 判据：**从文本里同段出现就断定关系，是检索里最常见的假阳性**；关系必须有结构化字段支撑。
-- **分工 + 提升层**：库内 r951B-4 / r960B-3 只讲时间字段语义（发生/到期/生效），本条讲**查询意图路由**（四种模式 + 词表差异 + 关系行 + 共享事件顶替 + 共现不算关系），重合约 20%，独有增量 >80%。→ **提升层：工具（查询参数路由）／可复用 Skill（时间线问答模板）。**
-- 触发词：knowledge_timeline、day/week 模式、since+asc、last_seen、occurredOnOrBefore、group source、record.type 非 record-kind、source_event 顶替页行、共现不算关系。
+## r1262A-1 · 时间线查询按"意图"路由，而不是一个日期范围打天下（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
-## r1262A-2 · 日期过滤先于排名；只在正文里写的日期不进结构化表（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（41,447 字符，2026-12-12 r1262A 实拉；逐串命中 `What records have a date?` / `mode: "day" and date` / `Add week: true for Monday–Sunday` / `order: "asc", and timeField: "occurred_at"` / `mode: "last_seen"` / `occurredOnOrBefore sets an inclusive cutoff` / `group: "source"` / `kind matches the exact record.type` / `not the record-kind category used by knowledge_grep and knowledge_lookup` / `A shared event claim with source_event: true` / `A mention does not prove attendance or contact` / `Date filters applied before ranking` / `a date-only upper bound includes the whole UTC day` / `Dates written only in page prose, such as older written Timeline bullets, do not create structured records` / `freshness.queriedAt` / `An older scannedAt means the scan was reused` / `index.state: "ready" with lag: false` / `index.state: "unavailable" with total: null is a failed retrieval` / `Follow nextOffset with unchanged filters and the returned snapshot` / `24 KiB response budget` / `excluded in every mode`））
-- **★日期是前置过滤，不是排序因子**：`timeField` + `since` / `until` 在**排名之前**生效，只有通过时间条件的记录才进入 BM25 排序。→ 判据：**"按时间筛"与"按相关度排"是两个阶段**，把日期当加权项会让无关的近期记录挤掉相关的旧记录。
-- **★只有日期没有时刻的记录按"重叠"匹配，不假装精确**：纯日期记录与一个范围**重叠即命中**，不宣称落在某个瞬时；**纯日期的上界覆盖整个 UTC 日**（`until:2026-12-12` 含当天全部）。→ 判据：**日粒度结论不要写成时刻结论**；上界要闭合到整天，否则会丢当天记录。
-- **★输入只接受真实日期或带秒与显式时区的 ISO**：相对日期（"上周三"）由**宿主**解析，检索层不猜；未知日期**留空**，绝不拿录入时间顶替发生时间。→ 判据：**"没有日期"要能表达成缺失**，用 0 或当前时间填充会污染所有时间线。
-- **★正文里写的日期不生成结构化记录**：手写 Timeline 条目、页面散文里的"2026 年 3 月"都**不会**变成可查询的时间字段；结构化日期只来自被校验的项目字段（事件/陈述的发生时间、会议 `fields.occurred_at`、录入时间、修订时间）。→ 判据：**"文档里写了"≠"系统知道"**；要按日期查，就得在入库时把日期提到字段里。
-- **分工 + 提升层**：与库内时间字段条目重合约 35%，独有增量 >60%——本条给的是**过滤先于排名**、**日粒度重叠匹配与整日上界**、**相对日期由宿主解析/缺失留空**、**正文日期不入表**。→ **提升层：工作流（时间过滤顺序与边界）／工具（入库时的日期提升）。**
-- 触发词：date filters before ranking、date-only overlap、upper bound whole UTC day、host resolves relative dates、unknown dates absent、prose dates 不建结构化记录。
+## r1262A-2 · 日期过滤先于排名；只在正文里写的日期不进结构化表（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
 ## r1262A-3 · 三个时间戳决定这一页结果能不能信；空结果要分清"没有"与"被排除"（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（41,447 字符，2026-12-12 r1262A 实拉；逐串命中 `What records have a date?` / `mode: "day" and date` / `Add week: true for Monday–Sunday` / `order: "asc", and timeField: "occurred_at"` / `mode: "last_seen"` / `occurredOnOrBefore sets an inclusive cutoff` / `group: "source"` / `kind matches the exact record.type` / `not the record-kind category used by knowledge_grep and knowledge_lookup` / `A shared event claim with source_event: true` / `A mention does not prove attendance or contact` / `Date filters applied before ranking` / `a date-only upper bound includes the whole UTC day` / `Dates written only in page prose, such as older written Timeline bullets, do not create structured records` / `freshness.queriedAt` / `An older scannedAt means the scan was reused` / `index.state: "ready" with lag: false` / `index.state: "unavailable" with total: null is a failed retrieval` / `Follow nextOffset with unchanged filters and the returned snapshot` / `24 KiB response budget` / `excluded in every mode`））
 - **★响应带三个时间戳，各有读法**：`freshness.queriedAt`（何时查）、`scannedAt`（何时扫文件）、`indexedAt`（索引何时对齐）。**`scannedAt` 较早只说明扫描结果被复用（文件没变），不代表结果过期**；`index.state:"ready"` 且 `lag:false` 才表示投影与当前一致；`index.state:"unavailable"` 且 `total:null` 是**检索失败**，不能当作"零结果"报给用户。→ 判据：**"旧"和"错"要分开判**，把复用当陈旧会白重跑，把失败当零结果会漏答。
@@ -479,3 +466,21 @@ modules: MI,KI
 - **★链接与实体按作者关系核**：expectedLinks 只认 authored links（**派生 backlink 不算**），双向要求就两边都查；expectedEntities/expectedDependencies 要求成员存在；期望值要**从本次摄取意图构建**，不能抄已保存记录（抄等于自证）。
 - **★翻页要带 unchanged records 与 snapshot**，返回只有 checked/passed/failed 计数与异常（每页 20 条）。
 - **提升层**：工具（核验断言语义）／工作流（源变更对账）。触发词：expectedPreviousRequestId、missing is not proof、one binding one batch、Explicit null asserts、omission skips、derived backlinks
+
+## r1262C-1 · 图构建期先校验、再跑：所有组件在开跑前被 build 一遍，校验与副作用必须分开（来源：LangFlow 官方《Flows》`https://docs.langflow.org/concepts-flows`（8,073 字符，2026-12-12 r1262C 实拉；逐串命中 `builds a Directed Acyclic Graph (DAG) object from the nodes (components) and edges (connections)` / `the nodes are sorted to determine the order of execution` / `The graph build calls each component's def_build function to validate and prepare the nodes` / `This graph is then processed in dependency order` / `Each node is built and executed sequentially, with results from each built node being passed to nodes that are dependent on that node's results`；全库 `def_build` 0 命中）
+- **★两阶段**：运行时先把 nodes+edges 构建成 DAG、拓扑排序定序，**构建阶段逐个调组件 `def_build` 做"校验 + 准备"**；全部就绪后才按依赖序执行，上游结果传给下游。判据：把端口/参数/依赖的错在**开跑前**一次性暴露，而不是跑到第 7 个节点才发现第 2 个配错了。
+- **★契约边界**：`def_build` 只许校验与装配，**不许发外部请求、不许写库**——预校验一旦带副作用就变成"预执行"，失败重跑会重复副作用。
+- **★判据**：编排层"能不能提前报错"取决于校验是否与执行分离；把自己写的多步流程按此改造，先跑一遍纯校验（dry），再允许真跑。
+- **提升层**：工作流（编排两阶段）／可复用 Skill（组件 build 契约）。触发词：def_build、graph build、dependency order、校验先于执行、预校验不许有副作用
+
+## r1262C-2 · 可复用子流程的"谁能调"是显式白名单，不是默认公共（来源：n8n 官方《Configure workflow settings》`https://docs.n8n.io/build/manage-workflows/configure-workflow-settings.md`（6,762 字符，2026-12-12 r1262C 实拉；逐串命中 `This workflow can be called by` / `Choose which other workflows can call this workflow` / `Error Workflow (to notify when this one errors)` / `n8n cancels the current workflow execution after a certain amount of time` / `n8n enforces a maximum available timeout for each plan`；全库 `caller policy` 3 命中且无一处指 n8n 工作流设置）
+- **★调用面是一个设置项**：n8n 在工作流设置里用 **"This workflow can be called by"** 限定哪些工作流可调用它；配套的 Error Workflow 决定失败落到哪个工作流，Timeout Workflow 决定多久强制取消（Cloud 按套餐封顶）。
+- **★判据**：把子流程当"工具"对外发（被别的流程/Agent 调用）时，这一项就是**工具级 ACL**——可复用天然等于可被任意调用，默认暴露；发出去前先定调用方名单、失败承接方、超时上限三件事，缺一件不进生产。
+- **★栈内对照**：与 r730C 的"投放面"、`调用方白名单` 条目同向但角度不同——那里讲技能投放给哪个 agent，这里讲**流程对流程的调用授权**，属编排层的权限面。
+- **提升层**：工具（子流程调用授权）／工作流（对外发布前置三问）。触发词：This workflow can be called by、Error Workflow、Timeout Workflow、工具级 ACL、发布前置三问
+
+## r1262C-3 · "节省工时"若是人填的估算，就只能算自报口径：ROI 表里必须与实测分列（来源：n8n 官方《Configure workflow settings》`https://docs.n8n.io/build/manage-workflows/configure-workflow-settings.md`（6,762 字符，2026-12-12 r1262C 实拉；逐串命中 `An estimate of the number of minutes each of execution of this workflow saves you` / `Setting this lets n8n calculate the amount of time saved for insights`；全库 `time saved` 0 命中、`估算节省` 0 命中）
+- **★事实**：n8n 工作流设置里的 **Estimated time saved** 是**人工填写的"每次执行大约省几分钟"**，仅用于给 insights 汇总；平台没有实测基线，也没有返工/复核耗时的负项。
+- **★判据**：这类数字进 ROI 表必须标成**自报估算**，并与实测（改造前后单次处理时长、返工次数、人工复核分钟数）**分两列**；两者混算＝永远为正的"节省"，等于把口径当成果。
+- **★自检问法**：这个"节省"是平台测的、还是人填的？分母有没有算进失败重试与人工兜底？答不清就只能写"估算"，不能写"实测"。
+- **提升层**：工具（度量口径标注）／工作流（验收表两列制）。触发词：Estimated time saved、自报口径、insights、ROI 两列、返工未计入
