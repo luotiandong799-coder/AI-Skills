@@ -2330,3 +2330,12 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **索引优先的门禁不能变成「永远拦」**：Read 与专用 Grep 每会话**共享一次**拒绝额度——被拦一次后，要么去查索引，要么走全文读取，不会反复弹同一句。判据：**门禁的目标是改变路径，不是阻断工作**。
 - **「定向过就放行」有明确时效**：最近一次索引查询（默认 30 分钟内）算已定向，此后读文件不再被拦；判据：**只有「还没看过地图」才该拦**，看过之后还拦就是纯损耗。
 - **索引过期时不拦**：图被标记 `needs_update` 时永不触发拒绝——拿旧索引强迫人绕路，比直接读文件更贵。
+
+## r1282B-1 · 读文档站先取索引再取页：站点给 agent 留检索口（`.well-known/search`）与页内 `agent:` 机读块，正文可 `.md` 追尾（来源：Pipedream `https://pipedream.com/docs/llms.txt` 36,485 字符 + `https://pipedream.com/docs/ai-tooling.md` 4,452 字符；n8n Docs 首页首行；2026-12-13 r1282B 逐站实拉；逐串命中 `Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages` / `endpoint: https://pipedream.com/docs/.well-known/search?q={query}` / `Similar to how a sitemap helps search engines, llms.txt provides a structured index of all the pages in the docs` / `llms-full.txt flattens the entire docs site into a single file` / `Markdown versions of documentation pages are available by appending .md to page URLs`）
+
+- **★文档站的三件套，按成本从低到高用**：① `llms.txt` 结构索引（每行 `- [标题](url.md): 一句话`，Pipedream 36,485 字符覆盖全站）；② 站点检索端点 `/.well-known/search?q={query}`（GET 返回 Markdown）；③ `llms-full.txt`（全站扁平成一个文件，可一次灌）。→ 判据：**先索引再定向，只有要跨页综合才拉全文**；索引本身是"地图"，不是内容。
+- **★把"该怎么读我"写进内容里**：Pipedream 每个文档页顶部有 frontmatter 机读块 `agent: instructions / endpoint / method / documentation`，明确写"用本站搜索 API，别逐页爬"。→ 判据：内容侧自述读法，agent 侧就不用猜入口；我们自己的技能库/知识库也该在入口文件里写同一句。
+- **★正文单页可 `.md` 追尾**：n8n 首行即 `For the complete documentation index, see llms.txt. Markdown versions of documentation pages are available by appending .md to page URLs`；Pipedream 每页可 `Ctrl+C` 复制为 Markdown、也可从 AI 菜单直送。→ 判据：**抓页优先抓 `.md` 版**，去标签的 HTML 既贵又易丢结构。
+- **落地顺序**：查索引 → 命中就取单页 `.md` → 站点有检索端点就改成检索 → 只有"要综合多页"才拉 `llms-full`；顺序反过来就是拿最贵的路径做最轻的事。
+- **与既有条分工**：库里已有 llms.txt / llms-full 提法 1,815 处（含 r486 系、r8003 系），本条只补三点独有增量：**检索端点替代爬页、页内 `agent:` 机读块、`.md` 追尾**，重叠约 40%。
+- **提升层**：工具（取文路径选择）/ 工作流（索引→检索→单页→全文四级）。触发词：llms.txt 索引、llms-full、`.well-known/search`、`agent:` 块、`.md` 追尾、别逐页爬。

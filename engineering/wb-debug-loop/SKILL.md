@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.437.0
+version: 1.438.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -126,3 +126,12 @@ modules: RI,TI
 - **★只在"全部用例一致且不更慢"时启用**：任一用例不匹配就不启用；单次调用更慢就保持关闭；保留一个环境变量随时切回原件。→ 判据：**性能优化的第一优先级仍是正确**，"快但偶尔错"不算优化。→ **提升层**：工作流（启用闸门）/ 工具（开关）。
 - **★加速必须高过 A/A 噪声带与预算**：同版本跑两遍测噪声（A/A 对照）；录制源过期、重放失败、稳定输出不一致、慢于噪声带且超百分比预算 → 判失败并自动回退；落在噪声带内或原件输出本身不稳 → 判 **inconclusive**（不算失败，也不算通过）。→ 判据：**不设 A/A，就会把机器抖动记成优化**；报告要区分"通过/失败/测不出"三态。→ **提升层**：工具（bench/check）/ 工作流（CI 三态门禁）。
 - **★先校准测量工具自身开销**：profiler 有开销时用 `--calibrate` 量化；设备端（如 Android simpleperf）的计时不与主机计时混比。→ 判据：**测得的提升必须先减去测量本身的成本**。→ **提升层**：工具（校准）/ 模型（测量误差）。
+
+## r1282B-3 · 取证/审计类排障按"证据强度×成本"分三档：无 OS 级沙箱不得升档，产物写目标目录之外（来源：同 `cloudflare/security-audit-skill`·`README.md` 的 `Which setup to use` 与 `Choose a workflow` 段，SHA `fb9ea87ae968`；同批 n8n/Pipedream 实拉佐证"只读单 pass 是默认档"；逐串命中 `One read-only reviewer, one pass` / `120-150 agents, 6-9 h` / `It must disable external networking, use a sanitized allowlisted environment, enforce resource limits, and allow writes only to assigned scratch paths` / `an unspecified output directory defaults to ~/security-audit-skill/ /run- ` / `writes inside the target repository only when you explicitly select a directory that version control ignores` / `advise.cjs --repo` reads a repository and prints which steps to run, the estimate, and what to ask the user）
+
+- **★三档按"证据强度换成本"分**：① 单点评审＝一个只读 reviewer、一遍（默认档）；② 变更评审＝CI 内单 pass 只读 reviewer，输出评论/SARIF；③ 深审＝隔离子代理复现 + 覆盖账本 + 独立校验，**120–150 个 agent、6–9 小时**。→ 判据：**默认永远是只读单 pass**，升档必须先说清"要证明什么、为什么单 pass 不够"。
+- **★升档有硬前提，缺一项就降档**：深审要求 OS 强制沙箱——禁外网、净化后的白名单环境、资源上限、只允许写指定 scratch 路径。原文写明缺这些"就不能跑"。→ 判据：**没有隔离环境时不是"先跑再说"，而是退回只读档并说明证据等级下降**。
+- **★产物不落目标仓**：默认输出到 `~/security-audit-skill/<run>`；只有显式指定、且被版本控制忽略的目录才写进目标仓。→ 判据：**取证会写文件，写错位置就把证据污染成改动**。
+- **★只能仓外回答的问题单列移交**：`NEEDS-VALIDATION.md` 把"需要 owner 才能答"的项与仓内已证 findings 分开；开工前 `advise.cjs --repo` 先打印"该跑哪几步 + 估算 + 要向用户确认什么"。
+- **与既有条分工**：`r1217A-2` 管账本三段（observation/reproduction/impact）与出口闸；本条管**查多深的分档选择、升档前置条件、产物落点与移交清单**，重叠约 30%。
+- **提升层**：工作流（分档与前置检查）/ 可复用 Skill（三档选择表 + 降档说明模板）。触发词：unit review、diff review、six-phase、120-150 agents、OS 沙箱前提、scratch 路径、产物仓外、`advise.cjs`。

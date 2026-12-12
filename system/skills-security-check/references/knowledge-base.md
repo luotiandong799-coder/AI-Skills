@@ -3527,3 +3527,12 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **与既有条分工**：`r456B`/`r348C` 管容器 flag 与"零默认权限"姿态，`r1280A-3` 管留存面；本条管**白名单的技术旁路与执行层分工**，重叠约 30%。
 - **提升层**：工具（沙箱 syscall 过滤）／工作流（静态/动态权限分层）。
 - **触发词**：io_uring、shared ring buffer、seccomp 白名单、Landlock、seccomp-bpf、seccomp-notification supervisor、静态策略下沉、5ms 启动。
+
+## r1282B-2 · 技能被执行时必须钉在一个版本：复制并解引用软链，脏工作区与中途改动要被显式警告（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968`，27,695 字符，2026-12-13 r1282B 经 GitHub contents API 实拉；逐串命中 `Copy it, with links resolved, rather than linking to the clone` / `a skill that changes during an audit mixes two versions` / `plan-units.cjs warns about a symlink or uncommitted changes`）
+
+- **★安装用复制并解引用，不要 link 到 clone**：`cp -rL` 把真文件拷进 harness 的 skills 目录；做软链等于把"将来任何一次修改"直接接进正在跑的任务。
+- **★"审计期间技能被改"是静默双版本故障**：同一轮里前半段读的是旧规则、后半段读的是新规则，结论无法归因，排障时会被误判成模型不稳定。工具侧 `plan-units.cjs` 显式警告 **symlink 与未提交改动**——这一条是该给的，不是可选的。
+- **★执行前三分检查**：① 技能目录是否为软链；② 目标仓是否 dirty（有未提交改动）；③ 本次是否会在执行中更新被用的技能。任一为是 → 先提交/改用副本/冻结技能，再开工。
+- **落地写法**：给技能安装脚本加 `-L` 与"解析后路径"回显；长任务启动脚本先跑一次 dirty 检查并把结果写进任务记录首行；执行期把技能目录当只读。
+- **与既有条分工**：`r1208B` 管"技能目录在会话中途变化"时怎么不破坏上下文缓存；本条管**安装形态（复制 vs 软链）与执行期冻结**，重叠约 35%。
+- **提升层**：工具（安装脚本与 dirty 检查）/ 可复用 Skill（执行前三问）。触发词：`cp -rL`、解链、两个版本、`plan-units.cjs`、dirty workspace、执行期冻结。

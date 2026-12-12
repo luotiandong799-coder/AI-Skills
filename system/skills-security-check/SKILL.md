@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.327.0
+version: 1.328.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -337,3 +337,12 @@ modules: SI
 - **与既有条分工**：`r456B`/`r348C` 管容器 flag 与"零默认权限"姿态，`r1280A-3` 管留存面；本条管**白名单的技术旁路与执行层分工**，重叠约 30%。
 - **提升层**：工具（沙箱 syscall 过滤）／工作流（静态/动态权限分层）。
 - **触发词**：io_uring、shared ring buffer、seccomp 白名单、Landlock、seccomp-bpf、seccomp-notification supervisor、静态策略下沉、5ms 启动。
+
+## r1282B-2 · 技能被执行时必须钉在一个版本：复制并解引用软链，脏工作区与中途改动要被显式警告（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968`，27,695 字符，2026-12-13 r1282B 经 GitHub contents API 实拉；逐串命中 `Copy it, with links resolved, rather than linking to the clone` / `a skill that changes during an audit mixes two versions` / `plan-units.cjs warns about a symlink or uncommitted changes`）
+
+- **★安装用复制并解引用，不要 link 到 clone**：`cp -rL` 把真文件拷进 harness 的 skills 目录；做软链等于把"将来任何一次修改"直接接进正在跑的任务。
+- **★"审计期间技能被改"是静默双版本故障**：同一轮里前半段读的是旧规则、后半段读的是新规则，结论无法归因，排障时会被误判成模型不稳定。工具侧 `plan-units.cjs` 显式警告 **symlink 与未提交改动**——这一条是该给的，不是可选的。
+- **★执行前三分检查**：① 技能目录是否为软链；② 目标仓是否 dirty（有未提交改动）；③ 本次是否会在执行中更新被用的技能。任一为是 → 先提交/改用副本/冻结技能，再开工。
+- **落地写法**：给技能安装脚本加 `-L` 与"解析后路径"回显；长任务启动脚本先跑一次 dirty 检查并把结果写进任务记录首行；执行期把技能目录当只读。
+- **与既有条分工**：`r1208B` 管"技能目录在会话中途变化"时怎么不破坏上下文缓存；本条管**安装形态（复制 vs 软链）与执行期冻结**，重叠约 35%。
+- **提升层**：工具（安装脚本与 dirty 检查）/ 可复用 Skill（执行前三问）。触发词：`cp -rL`、解链、两个版本、`plan-units.cjs`、dirty workspace、执行期冻结。
