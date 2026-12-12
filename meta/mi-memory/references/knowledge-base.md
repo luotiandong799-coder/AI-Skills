@@ -1038,3 +1038,10 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 ## r1266A-2
 - **（r1266A-2）邮件摄入两段式**：预筛只看邮件形态（promotions/social/forums、chats、drafts 剔除；整线程皆为 mailing list、自动化发件人、日历通知、批量分类则跳过；你写过的线程不跳；Updates 保留），再交 decision model 判「有无值得记 + 邮件类型」，请求体只带主题、发件人、最新短摘录，无模型时同判据兜底；线程键 gmail:<address>/<thread id>，人按 email:<address> 别名匹配，地址永不写进正文。（来源 OpenClaw《Knowledge scribes》）
 
+## r1266B-2
+- **（r1266B-2）旧措辞的重定向召回**：active 检索同时匹配被隐藏的 superseded 记录并返回其当前替代，旧说法仍能找到新答案；沿 superseded_by 走到 active，链上缺失/撤回/不合格/被过滤即整条返空；kind/type/tag/日期过滤作用于返回的当前记录；替换结果排直接命中之后，按旧记录 BM25 再 ID，同一记录只出现一次，可带 via 与 matches:["superseded"]、score:null（minScore 会筛掉）。（来源 OpenClaw《Knowledge retrieval and dates》）
+
+
+## r1266B-3
+- **（r1266B-3）文本匹配边界**：NFC/NFD 规范等价可互中（每词匹配原拼写+两种规范形式）；拉丁变音折基字母（含 Latin Extended-A），其他文字不带音查询打不到组合带音词；索引与查询共用 FTS5 Porter 词干器，英文屈折可变体互中，但其他语言里带英文后缀的不相关词可能被误并；无前缀搜索与 CJK 分词（已见 r758C）。（来源 OpenClaw《Knowledge retrieval and dates》）
+

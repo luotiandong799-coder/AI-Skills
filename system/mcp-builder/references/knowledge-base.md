@@ -835,3 +835,6 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 ## r1265A-2
 - **（r1265A-2）工具上下文事实≠授权**：allowLocalLoopback 是能力事实非权限；memoryAudience 必须消费宿主值、不得从 senderIsOwner/session-key/会话查询反推；守卫 assertInvocationCurrent 与 assertMemoryAudienceCurrent 要在释放数据或产生效果前最后一个同步写口调用；requesterProfile.id 是归属非权限，inputProvenance 不授予 owner 权限且缺失不证明人输；internal_system 唤醒永远不是 owner turn。（来源 OpenClaw《Tool plugins》）
 
+## r1266B-1
+- **（r1266B-1）检索工具三模式契约**：grep 走 FTS5/BM25；all=每词必中且不回退、any=任一词、phrase=同字段按序相邻；不带 mode 先 all 后 any（仅非停用词）重试，显式模式永不重试，命中来自被取代旧措辞也不重试，重试以 queryMode:"any"/warning 回报；1–64 token ≤500 字符，标点只分隔，OR/NOT/列语法/引号不执行；lookup 只认精确 ID/完整标题/别名（≤200 字符，ID 区分大小写，名称别名 NFKC 归一但永不模糊），歧义按全部命中算；limit 1–50、offset ≤500，续页带不变过滤。（来源 OpenClaw《Knowledge retrieval and dates》）
+

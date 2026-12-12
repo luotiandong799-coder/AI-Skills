@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.65.0
+version: 2.66.0
 module: MI
 modules: MI,AI
 ---
@@ -213,3 +213,15 @@ modules: MI,AI
 - **★第二段才花模型钱**：剩下的线程逐条问 **agent 的 decision model**「有没有值得记的（任一方向的决策、承诺或请求；关于人或项目进展的消息；介绍）」以及**邮件类型**；**请求体只装主题、发件人、最新几条消息的短摘录**；**没有决策模型或答案不可用时，改用 scribe 自己的模型按同一套判据**。判据：**预筛省的是 token，分诊才判价值**——顺序颠倒会把钱花在新闻推送上。
 - **★身份用别名，正文不带地址**：每条线程是一个 source，键为 **`gmail:<address>/<thread id>`**；收发件人按 **`email:<address>` 别名**匹配到 person 页；**邮箱地址永不写进页面正文**（只留别名关系）。→ 判据：**把地址当正文写，等于把 PII 摊在记忆里**。
 - **提升层**：模型（分诊判据与请求体最小化）／工作流（两段式摄入）／可复用 Skill（预筛清单不可照搬，要按自己信源改形态判据）。触发词：Prefilter、List-Unsubscribe、A thread you wrote in is never skipped、decision model、gmail:address/thread id、email:<address> alias
+
+## r1266B-2 · 旧措辞也要能找到新答案：被取代记录的"重定向召回"（来源：同页《Knowledge retrieval and dates》11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `An active search also matches the superseded records it hides and returns their current replacements` / `so a query worded like an earlier version still finds the current answer` / `Each match follows superseded_by through eligible superseded records to an active record` / `A chain that reaches a missing, withdrawn, ineligible, or filtered-out record returns nothing` / `kind, type, tag, and date filters apply to the returned current record, not to the earlier record that matched` / `Replacements come after every direct match, ranked by the earlier record's BM25 score, then ID` / `appears once`；全库 `superseded wording` 0、`canonically equivalent` 0）
+- **★默认搜索会"穿透"被取代记录**：对 active 记录的检索**同时匹配它藏起来的 superseded 记录**，并把**当前替代记录**作为结果返回——用户用**旧版本的措辞**提问，仍能拿到**现在的答案**。判据：**只搜当前版本，会让老说法变成"查无此项"**，而这恰恰是最常见的提问方式。
+- **★沿链走，断链就返空**：每个命中沿 **`superseded_by`** 经由**合格**的 superseded 记录走到一条 active 记录；**链上遇到缺失/已撤回/不合格/被过滤的记录，整条返回空**（不降级成"部分结果"）。**`kind` / `type` / `tag` / 日期过滤作用于"返回的当前记录"，不是当初匹配到的那条旧记录**；旧记录只在"当前记录通过过滤"的前提下参与排序。
+- **★排序与去重规则**：替换结果**排在所有直接命中之后**，按**旧记录的 BM25 分**再按 ID 排；**已是直接命中、或从更靠前的旧记录已到达过的记录，只出现一次**；完整命中里用 **`via` 标出是哪条旧记录（ID+revision）匹配的**，并带 `matches: ["superseded"]`、`score: null`（因此**带 minScore 的检索会把它们筛掉**）。
+- **提升层**：模型（"旧说法还能问到"的预期管理）／工作流（版本化知识的召回）／可复用 Skill（重定向召回的排序与去重口径）。触发词：superseded wording、follows superseded_by、returns nothing、filters apply to the returned current record、appears once
+
+## r1266B-3 · 文本匹配的真实边界：NFC/NFD 等价可互中，拉丁变音折基字母，Porter 词干会误并（来源：同页《Knowledge retrieval and dates》11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `Canonically equivalent Unicode spellings (composed NFC and decomposed NFD, e.g. Greek άλφα) retrieve the same records` / `each word matches its original spelling plus both canonical forms, so a partially normalized token still matches verbatim` / `Precomposed letters with diacritics fold to their base letters across the Latin script, including Latin Extended-A` / `cafe matches café, and c matches č` / `an unaccented query does not reach a composed accented word in other scripts` / `English inflections match through the FTS5 Porter stemmer, which the index and the query share` / `in other languages it can occasionally join unrelated words that end in English suffixes`；全库 `NFC and NFD` 0、`Porter stemmer` 0、`canonically equivalent` 0）
+- **★规范等价可以互中，但只限"规范等价"**：组合式 NFC 与分解式 NFD（如希腊语 άλφα）**检索到同一批记录**；在 all/any 模式下**每个词同时匹配"原始拼写 + 两种规范形式"**，所以**部分归一化的词仍能逐字命中**。→ 判据：**同一字符的两种码点序列要按语义等价处理**，否则复制粘贴来源不同就会漏。
+- **★拉丁变音折基字母，其他文字不折**：带变音的拉丁字母**折到基字母，含 Latin Extended-A**（`cafe` 命中 `café`，`c` 命中 `č`）；但**不带音的查询打不到其他文字里的组合带音词**。→ 判据：**"去掉声调就能搜"只在拉丁字母成立**，别把这个假设套到希腊/西里尔/阿拉伯文上。
+- **★英文词干器是"共享的"，也是"会误并的"**：索引与查询**共用 FTS5 Porter 词干器**（`deploying` 命中 `deployed/deploys/deploy`）；但它**对每个词都跑**，**其他语言里以英文后缀结尾的不相关词可能被合并**。→ 判据：**多语混排的库里，召回率提升是用精确率换的**，关键术语要另建精确别名兜底。
+- **提升层**：工具（分词/折叠/词干规则）／模型（"查不到"不等于"没有"的判断）。触发词：NFC and NFD、canonically equivalent、fold to their base letters、Porter stemmer、join unrelated words

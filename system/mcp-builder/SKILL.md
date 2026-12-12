@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.80.0
+version: 1.81.0
 module: OI
 modules: OI
 ---
@@ -339,3 +339,9 @@ Load these resources as needed during development:
 - **★守卫时机在效果前**：跨 await 持有或使用受众的工具，必须在**释放数据或产生效果之前的最后一个同步写口**调用 `assertInvocationCurrent()` 与 `assertMemoryAudienceCurrent?.()`——不是开工前调一次，也不是返回后补调：会话换代或生命周期变更之后，早先那次检查仍然会放行。
 - **★归属不是权限**：`requesterProfile.id` 是"谁发起了这一轮"，**不是权限**，也不是后来操纵该轮的人的身份；`inputProvenance` 是宿主盖的输入来源，**不授予 owner 权限**，字段缺失也**不能证明是人输入的**；后台 exec 完成唤醒 `{kind:"internal_system"}` **永远不是 owner turn**（`senderIsOwner` 不为 true）。
 - **提升层**：工具（工具上下文与守卫契约）／可复用 Skill（守卫调用点清单）。触发词：capability fact not authority、memoryAudience、assertInvocationCurrent、attribution not permission、wake is never an owner turn
+
+## r1266B-1 · 检索工具的三模式契约：默认 all→any 重试，显式模式永不重试，被取代命中会掐掉重试（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（11,946 字符正文，2026-12-12 r1266B 实拉；逐串命中 `Knowledge has no embeddings, remote search services, query expansion, answer synthesis, or regex search` / `mode: "all" Every word token must match; never falls back` / `Explicit modes never retry` / `A match through superseded wording prevents the retry` / `Queries accept 1–64 word tokens within 500 characters` / `Punctuation separates tokens; OR, NOT, column syntax, and quotes are not executed as FTS syntax` / `Exact lookup accepts up to 200 characters` / `names and aliases are normalized (NFKC, lowercase, trimmed, whitespace collapsed) but never fuzzy-matched` / `Ambiguity is computed across all matches, not from one returned hit`；全库 `phrase mode` 0、`never retries` 0）
+- **★三模式与默认重试**：`knowledge_grep` 走 FTS5/BM25（标题/别名/正文）；**`all`=每个词都要命中，且从不回退**；**`any`=任一词可命中**；**`phrase`=词按顺序且在同一字段内相邻**。**不带 mode 时**：先按 all，**失配后改用 any（且只保留非停用词）重试**；`where/is/the` 这类常见英文词单查**默认零结果**。**显式给了模式就永不重试**；**若命中来自被取代记录的旧措辞，也不重试**（避免把"旧话"当弱匹配再放宽）；重试会在 `queryMode: "any"` 回报，共享 Gateway API `memory.search` 没有 mode 入参，改在 `warning` 里报。
+- **★查询面是"词袋"，不是 SQL**：**1–64 个词 token、总长 ≤500 字符**；**标点只作分隔**，`OR` / `NOT` / 列语法 / 引号**不按 FTS 语法执行**；大小写不敏感。→ 判据：**别把检索框当正则或布尔查询用**，写复杂语法不会报错，只会静默变成词袋。
+- **★精确查与模糊查是两个工具**：`knowledge_lookup` 只认 **精确 ID、完整标题或别名**，返回 found / ambiguous / missing；**上限 200 字符**；**ID 区分大小写**，**名称与别名归一（NFKC、小写、去首尾空白、压空白）但永不模糊匹配**；**歧义按"全部命中"算，不是按返回的第一条算**。列表另有限制：`limit 1–50`、`offset 0–500`，续页要**带着不变过滤条件**跟 `nextOffset`。
+- **提升层**：工具（检索接口契约）／模型（查询构造与结果解读）。触发词：knowledge_grep、mode all/any/phrase、Explicit modes never retry、1–64 word tokens、never fuzzy-matched
