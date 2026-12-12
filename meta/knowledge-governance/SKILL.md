@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.106.0
+version: 1.107.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -445,3 +445,11 @@ modules: MI,KI
 - **★长报告照此办，别压成一段摘要**：几万 token 的产物拆成"卡片 + 地图 + 分主题文件 + 单件"，每级标注预算。→ 判据：摘要丢结构，分层保留结构且可按需取。
 - **分工 + 提升层**：与 r1258B-2「字节对账」重叠约 20%（那条管副本一致性，本条管阅读分层），与既有"按标题层级分块"重叠约 35%（那条管检索切块，本条管产物分级与体积自报）。独有增量 >60%。→ **提升层：可复用 Skill（分层产物格式）/ 工作流（按问题下钻）/ 工具（schema + check）**。
 - 触发词：五级分层、卡片先行、地图标 token、seen 与 made~、最小合法卡片、未知字段忽略、conformance 包。
+
+## r1259A-1 · 库存类数字必须逐项标口径：标签数 ≠ 活跃数，安装 ≠ 调用（来源：Dify 官方博客·`dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem`（2026-12-12 r1259A 实拉，正文 22,157 字符）；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `Two precise numbers can still answer two entirely different questions.` / `Treating one as proof of the other would be neat, convenient, and wrong.` / `The same discipline applies to installs and invocations.` / `Installation records show distribution, while invocations show observed use during a defined window; neither alone measures reliability, business value, or maintenance health.`）
+
+- **★一个"官方插件数"能给出五个数字，每个答的是不同问题**：`928` 列表页可见条目（快照口径）、`907` 有安装记录、`263` 带 Official 标签、`262` 钉住仓库里的唯一 ID、`99` 评审人报告的**活跃维护基线**。→ 判据：**把 263 当"有 263 个在维护"就是拿标签冒充事实**——原文直接写"两个精确数字可以回答两个完全不同的问题"。
+- **★口径字段要和数值同处一行**：表头固定 `Metric / Meaning / Correct interpretation` 三列，任何数字都先回答"它数的是什么、在哪个快照/窗口内"。→ 判据：**同比、环比、写进汇报前先把口径对齐**；口径不明的精确数字比模糊估计更危险，因为它看起来可直接引用。
+- **★安装量 ≠ 使用量**：安装记录反映分发，调用记录反映**定义窗口内的观测使用**；原文明确"两者单独都不能衡量可靠性、商业价值或维护健康"。→ 判据：判断一个插件/技能"值不值得学"，要看调用与维护证据，不看下载数。
+- **★反向校验：把"看起来能互相印证"的两个数放在一起，问它们是否同源**：`263` 与 `99` 都关于官方，但一个数标签、一个数维护——"用其中一个证明另一个很方便、很整齐，而且是错的"。→ 判据：写结论时若两个数字能互相替代，先怀疑它们不是同一件事。
+- **分工 + 提升层**：既有条目管记忆/知识库的分层与版本对账；本条管**对外报数时的口径标注与"安装≠调用"的替代关系**。与既有 `口径` 相关条目重叠约 30%，独有增量 >60%。→ **提升层：工作流（汇报前口径核对）／可复用 Skill（库存指标三列模板）**。触发词：口径、标签数不等于活跃数、install records、invocations、快照口径、指标三列表、数字同源校验。

@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.518.0
+version: 1.519.0
 agent_created: true
 module: EI
 modules: EI
@@ -668,3 +668,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★技能拆仓、按子目录安装，修一处即全端生效；目录仓每日校验条目仍可解析**：catalogue 仓只放索引，每个技能独立仓（`git-subdir` 源），避免"清单更新了但技能还是旧的"。→ 判据：**索引与实体同仓发布，必然出现版本错位**。
 - **分工 + 提升层**：与 r1257C-2「声称两栏」重叠约 35%（那条管结论话术，本条管处置档位与复测闭环），与 r1258A-1「声称绑摘要」互补（那条管证据绑定，本条管修复证据）。独有增量 >55%。→ **提升层：工作流（侦察—扫描—分档—复测）/ 工具（零依赖扫描器 + 退出码）/ 可复用 Skill（审计闭环清单）**。
 - 触发词：审计闭环、侦察量测扫描、逐条去误报、视觉行为第三方先批准、re-scan、exit 2、高危阈值、git-subdir、每日解析校验。
+
+## r1259A-3 · 规则要"挣得"强制权：确定性失败阻断、模糊信号先告警，影子期实测假阳率（来源：Dify 官方博客·`dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem`（2026-12-12 r1259A 实拉，22,157 字符；逐串命中 `Deterministic failures should block; ambiguous signals should begin as warnings.` / `Shadow mode, measured false-positive rates, documented exceptions, and gradual tightening let a rule earn enforcement authority rather than receive it by enthusiasm.` / `Blocking findings stop publication when evidence crosses a defined line; warnings surface context that may be legitimate but still deserves review.` / `Conflating the two would either normalize dangerous packages or turn every unusual implementation into a small constitutional crisis.` / `Automation augments reviewers; it does not acquire judgment merely because the YAML is green.`）
+
+- **★阻断与告警按"证据确定性"分，不按"严重度"分**：确定性失败（可复现、有明确判据）进阻断；模糊信号（可能合法）先进告警。→ 判据：**原文点名两种混淆的后果**——混一起要么把危险包正常化，要么把每个不常见实现都搞成一场小宪政危机。
+- **★规则上线的四步挣权流程**：影子模式并行跑（不阻断只记录）→ 实测假阳率 → 文档化例外清单 → 渐进收紧为阻断。→ 判据：**"因为道理上该拦"就给阻断权，是把误伤直接转嫁给用户**；原文要求规则"earn enforcement authority rather than receive it by enthusiasm"。
+- **★YAML 绿了不等于判过了**：自动化只补强评审，不获得判断力；阻断线要写成"证据跨过某条明确界线"而不是"看起来可疑"。→ 判据：**门禁脚本给出的是证据，结论仍要人/模型落**。
+- **★落地到自己的检查脚本**：新加一条 lint/门禁规则时，先以告警态跑满一周并记下命中样本与假阳数，再把"零假阳且判据可复现"的子集提升为阻断；例外写成显式白名单条目带原因与到期复核。→ 判据：**没有假阳率数据的阻断规则，第一次误伤就会被整体关掉**。
+- **分工 + 提升层**：与 r1258B-3（审计修复分档：侦察→量测→扫描→分档→重扫）重叠约 40%（那条给处置分档，本条给规则强制权的获取节奏与准入证据），独有增量 >55%。→ **提升层：工作流（规则准入四步）／可复用 Skill（阻断-告警分级判据表）**。触发词：blocking vs warning、确定性失败阻断、影子模式、实测假阳率、文档化例外、渐进收紧、earn enforcement authority。

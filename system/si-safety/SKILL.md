@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。XS-Leaks 跨站泄漏（1-bit oracle/Error Events/Frame Counting/Cache Probing/XS-Search 逐字符爆破/Fetch Metadata+COOP+CORP+COEP+SameSite+缓存token防御）。
-version: 1.54.0
+version: 1.55.0
 module: SI
 modules: SI
 ---
@@ -477,3 +477,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★先用保守预置档位，再逐项放开**：`cautious` = `host=gateway, security=allowlist, ask=on-miss, askFallback=deny`，`deny-all` = `security=deny, ask=off`；单字段调整用 `exec-policy set --host/--security/--ask/--ask-fallback` 的任意子集。→ 判据：从全开往下关，漏一项就是全开；从保守档往上开，漏一项只是少个便利。
 - **分工 + 提升层**：与 r339C「askFallback 默认 deny / standing grant 四态 / 幂等 allowlist / scope 优先」重叠约 45%（那条讲缺省方向与授权生命周期，本条讲两层与门、后端覆盖与预检缺失），与 r1257C-1「hands not keys」重叠约 20%。独有增量 >55%。→ **提升层：工作流（权限分层设计）/ 可复用 Skill（审批面自检清单）**。
 - 触发词：两层策略、open both policy layers、bypassPermissions 被覆盖、无脚本预检、break-glass 两层、cautious、deny-all 预置。
+
+## r1259A-2 · `allowed-tools` 是"本回合临时免审批"，不是白名单；仓库里检入的技能能给自己授权（来源：Claude Code 官方文档·`docs.claude.com/en/docs/claude-code/skills` 正文《Extend Claude with skills》（2026-12-12 r1259A 实拉，整页 766,986 字符，正文 1.5 MB 内定位；逐串命中 `The grant has limits such as these` / `Unlisted tools: Claude can still call tools that aren't listed, under your permission settings.` / `Duration: in the main conversation, the grant clears when you send a message after the turn that invokes the skill ends.` / `A skill can grant itself broad tool access` / `even in a -p run in a folder you've never trusted` / `allowed-tools ignored this session` / `Claude Code ignores allowed-tools for a Bash command that contains git` / `When the closest repository at or above the working directory looks bare`）
+
+- **★`allowed-tools` 只去掉"审批弹窗"，不限制能力**：未列出的工具照样能调，只是照常走权限提示。→ 判据：**把它当白名单读会得出完全反了的安全结论**——以为"只给了 Read/Grep"，其实模型仍可调任何未受限工具。
+- **★授权寿命是"一条消息"**：主对话里，调用技能的那一回合结束后，你发出下一条消息时授权即清除；要覆盖全会话得写进权限设置的 allow 规则。→ 判据：**长任务靠技能自带授权会中途静默失效**，第二回合起又回到逐次审批。
+- **★技能可以给自己扩权，且在"从未信任过的目录"里 `-p` 运行也生效**：项目里检入的 SKILL.md 自带 `allowed-tools` 时，原文要求"在跑之前先审仓库里技能的 allowed-tools"。→ 判据：**这是供应链面**——clone 别人的仓库就跑 agent，等于接受对方写的免审批清单。
+- **★六种失效条件要逐一当检查项**：① 组织开了 `allowManagedPermissionRulesOnly` → 项目/个人技能的该字段整体不生效；② 技能来自 MCP 服务器 → 忽略 `allowed-tools`（连同 `hooks`/`model`/`context`/`paths` 等）；③ 所在目录被判定为 bare 仓库（`HEAD` 紧贴 `refs`/`commondir`）→ 含 `git` 或无法解析的 Bash 命令不预授权；④ 声明 `hooks` 且组织把 `hooks` 纳入 `strictPluginOnlyCustomization` → 失去预授权；⑤ deny/ask 规则命中照样中止；⑥ Auto 模式分类器可拦掉清单里的命令。→ 判据：**报"已预授权"前先跑 `/status` 查 `allowed-tools ignored this session`**。
+- **分工 + 提升层**：既有 si-safety 条目管审批层级、break-glass、cautious 预置；本条管**技能自带授权的真实语义与失效矩阵**。与 r1258C-1（审批两层与门）重叠约 35%，独有增量 >55%。→ **提升层：工具（授权语义）／工作流（检入仓库前审 allowed-tools + /status 复核）／可复用 Skill（六项失效检查表）**。触发词：allowed-tools、临时免审批、不是白名单、grant clears、未信任目录、-p 运行、bare 仓库、ignored this session、MCP 技能忽略字段。

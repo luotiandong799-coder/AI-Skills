@@ -379,3 +379,7 @@
 ## r1258C-1 · 审批两层与门
 
 免审批=请求侧 tools.exec.* 与主机侧 approvals 文档同时放开；有效策略压过后端 bypassPermissions；任何模式无脚本预检，命令原文即唯一依据；break-glass 也要两层同放；先用 cautious/deny-all 预置再逐项放开。提升层：工作流/可复用 Skill。触发词：两层策略、无脚本预检。
+
+## r1259A-2 · allowed-tools 是本回合临时免审批而非白名单，仓库技能可自授权
+
+- 见 `SKILL.md` 同名小节；要点：allowed-tools 是本回合临时免审批而非白名单，仓库技能可自授权。
