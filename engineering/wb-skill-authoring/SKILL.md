@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.505.0
+version: 1.506.0
 module: KI
 modules: KI
 ---
@@ -460,3 +460,13 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **与既有条分工**：`技能归属权（单写者）` 与“身份二元组”管**谁可写、它是谁**；本条管**写入前的批准卡片闸、指令≠能力、creator 先访谈、归属决定可见域**，重叠约 45%，独有增量 >55%。
 - **提升层**：可复用 Skill（技能写入流程）／工具（指令与权限分离）。
 - **触发词**：instructions not capabilities、approve the card、skill-creator interviews、personal vs deployment skills、装了技能还是没权限、草稿落盘、归属可见域。
+
+## r1274A-3 · 装技能要“拷贝并解链”，运行期版本不可变；审计产物默认私有（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉；逐串命中 `Copy it, with links resolved, rather than linking to the clone: a skill that changes during an audit mixes two versions` / `plan-units.cjs warns about a symlink or uncommitted changes` / `Keep the report and the baseline private: they list defects that are not fixed yet`；全库 `一次运行混两版本` 0、`攻击地图` 0，md 正文对 `版本不可变`/`未提交改动` 0 命中）
+
+- **★装技能用复制，不要软链到工作副本**：`Copy it, with links resolved, rather than linking to the clone`。→ 判据：**一次运行只能读一个版本**；软链指向正在改的仓库，等于让同一次任务前半段用旧规则、后半段用新规则。
+- **★运行期自检 symlink 与未提交改动**：脚本会 `warns about a symlink or uncommitted changes`。→ 判据：**不可复现的结论不值得信**；出现这两种状态就告警并在报告里注明“本次不是单一版本”。
+- **★更新 = 重新 pull + 重新 copy**：原文安装段就是这么写的（`To update, pull and copy again`）。→ 判据：**原地改安装目录是最隐蔽的漂移源**；安装副本只读，改动回到源仓库。
+- **★审计产物默认私有**：`Keep the report and the baseline private: they list defects that are not fixed yet`。→ 判据：**未修缺陷清单就是攻击地图**；缺陷报告与 baseline 不进公开仓库、不进共享盘默认目录。
+- **与既有条分工**：`wb-skill-authoring` 已有批准卡片、指令≠能力、归属可见域；本条管**安装态（复制/解链/只读）与运行期一致性、产物密级**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（安装方式）／工作流（运行期一致性）／可复用 Skill（装技能四步：clone→copy -rL→chmod 只读→更新重装）。
+- **触发词**：copy with links resolved、symlink 告警、uncommitted changes、同一次运行混两版本、baseline 私有、攻击地图。

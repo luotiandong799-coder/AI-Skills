@@ -8894,3 +8894,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - creator 先访谈「interviews you about it first」：先问触发场景/边界/不适用，再写正文，减少一轮返工。
 - 可见域：personal skills「attach only to Bots their author owns」，deployment skills「admin-owned」；“别人用不到”先查归属。
 - 提升层：可复用 Skill/工具。触发词：approve the card、skill-creator interviews、归属可见域。
+
+## r1274A-3 · 装技能要“拷贝并解链”，运行期版本不可变；审计产物默认私有（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉）
+
+- `Copy it, with links resolved, rather than linking to the clone`（全库 `一次运行混两版本` 0）：软链会让一次运行混两个版本。
+- 运行期 `warns about a symlink or uncommitted changes`：出现即告警并在报告注明非单一版本。
+- 更新走 `pull and copy again`，不在安装副本原地改。
+- `Keep the report and the baseline private`：未修缺陷清单即攻击地图（全库 `攻击地图` 0）。
+- 提升层：工具/工作流/可复用 Skill。触发词：copy -rL、symlink 告警、baseline 私有。

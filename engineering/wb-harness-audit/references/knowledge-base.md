@@ -48,3 +48,11 @@
 - 隔离可到 Bot 级（`Tick Isolated on a Bot`）；更强边界靠运行时（`COMPUTER_RUNTIME=runsc` gVisor）。
 - 网络面 `bind to 127.0.0.1` + `per-container token`：知道端口 ≠ 能连上。全库 `sharedMode` 0。
 - 提升层：安全边界/工具/可复用 Skill。触发词：隔离四问、共享承认位、每 Bot 容器。
+
+## r1274A-1 · 基线复用：旧缺陷不进新门禁、增量只重审变更单元（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉）
+
+- 全审先产 baseline（单元内容 id + findings），diff review 与增量审都用它；无基线全审只能一次性用。
+- 变更审对基线已列旧缺陷 `does not report again ... and it never blocks a merge on one`：门禁只判新引入缺陷。
+- 增量 `--baseline --stale-only` 实测约 13% 单元 / 16-20% token；`--scope` 明确不是增量审（会漏跨单元缺陷）。
+- 仍存在的缺陷保持原 id（`keeps its id`），供修复生命周期追踪。全库 `不再报告` 0、`基线复用` 1。
+- 提升层：工作流/工具/可复用 Skill。触发词：baseline、stale-only、旧账不阻塞合并。

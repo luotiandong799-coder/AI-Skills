@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.323.0
+version: 1.324.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -301,3 +301,13 @@ modules: SI
 - **★四种状态转移**：①**重新启用已装插件**——声明面与记录的完整性都没变就**复用旧同意**；②**更新已启用插件**——新工件**声明了额外能力**才要**重新同意**，同面或更窄可刷新既有有效同意；③**更新已禁用插件**——**保留禁用**，把需要的同意**延后到启用时**；④**卸载后再装**——**默认重新启用**该插件（这是最容易踩的"静默复活"）。
 - **★豁免的边界**：捆绑/验证过的一方插件在安装、启用、更新、Doctor 修复时免审查，但**不授予 OAuth、系统权限或运行时工具批准，也不产生 operator 接受记录**——"免审"不是"已授权"。
 - **提升层**：工具（能力同意模型）／可复用 Skill（安装/更新/复装审查清单）。触发词：declared capability surface、artifact integrity recorded separately、fresh consent on added capabilities、disabled update preserves disablement、reinstall enables by default
+
+## r1274A-2 · 对抗性验证三原则：查的人不是找的人 · 纵深缺口不算漏洞 · 严重度=可能性×影响（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉；逐串命中 `the agent that checks a finding is never the agent that found it` / `Defense-in-depth gaps are not vulnerabilities. If Layer A prevents the attack, the absence of Layer B is a hardening note` / `Severity requires impact. Likelihood x impact, not deviation from a checklist` / `about half of the medium and low ones were noise or overstated`；全库 `查的人不是找的人` 0、`可能性×影响` 0、`hardening note` 5）
+
+- **★复查者必须是另一只手**：`the agent that checks a finding is never the agent that found it`。→ 判据：**自查只能降噪，不能定性**；同一上下文里的“我再确认一遍”会把确认偏差固化成结论，至少换会话、最好换 agent。
+- **★纵深缺口不是漏洞**：`If Layer A prevents the attack, the absence of Layer B is a hardening note`。→ 判据：**先问“攻击到底走不走得通”再问“少没少一道防线”**；把加固建议混进漏洞清单，会让真漏洞被噪声埋掉。
+- **★严重度要乘影响，不是数偏离项**：`Likelihood x impact, not deviation from a checklist`。→ 判据：清单式打分（“缺 3 项=高危”）会高估无影响项、低估单点致命项；**先写攻击路径与影响，再给可能性**。
+- **★中低危先按噪声预期处理**：原文实测 `about half of the medium and low ones were noise or overstated`。→ 判据：**中低危默认“待验证”，要有可执行路径才升级**；汇报时分开“已确认/待验证/已驳回”，别混成一个数。
+- **与既有条分工**：`skills-security-check` 已有三线并行审计、Pending≠安全、`needs_validation` 降级；本条管**复查独立性、纵深与漏洞的界线、严重度公式**，重叠约 35%，独有增量 >55%。
+- **提升层**：工作流（验证流程）／可复用 Skill（严重度三问：谁验的、走不走得通、影响多大）。
+- **触发词**：never the agent that found it、defense-in-depth is not a vulnerability、likelihood x impact、hardening note、中低危噪声、待验证。

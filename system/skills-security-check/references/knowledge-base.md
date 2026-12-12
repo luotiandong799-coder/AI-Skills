@@ -3496,3 +3496,11 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 ## r1265C-2
 - **（r1265C-2）能力同意票绑声明面、工件完整性另记**：review token 哈希声明能力面而非可执行文件；artifact integrity 单独记录；只比 id/包名不足以豁免。四态：重启用复用旧同意（面与完整性未变）；更新已启用插件仅新增能力才需新同意；更新已禁用插件保留禁用、同意延后；卸载后重装默认启用。免审不授予 OAuth/系统权限/运行时批准，也不产生接受记录。（来源 OpenClaw《Manage plugins》）
 
+
+## r1274A-2 · 对抗性验证三原则（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉）
+
+- 复查独立：`the agent that checks a finding is never the agent that found it`（全库 0）。
+- 纵深缺口 `If Layer A prevents the attack, the absence of Layer B is a hardening note`：加固建议不入漏洞清单。
+- 严重度 `Likelihood x impact, not deviation from a checklist`（全库 0）。
+- 中低危实测 `about half ... were noise or overstated`：默认待验证，须有可执行路径才升级。
+- 提升层：工作流/可复用 Skill。触发词：复查独立、hardening note、likelihood×impact。

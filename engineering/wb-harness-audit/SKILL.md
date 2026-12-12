@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -130,3 +130,14 @@ modules: VI,KI
 - **与既有条分工**：`wb-harness-audit` 已有 harness readiness 五维与“解析基准≠隔离边界”；本条管**隔离的默认值与承认位、隔离粒度、运行时强化、网络面**，重叠约 35%，独有增量 >55%。
 - **提升层**：安全边界（隔离默认）／工具（运行时与令牌）／可复用 Skill（四问审清单）。
 - **触发词**：sharedModeAcknowledged、每 Bot 独立容器、runsc、gVisor、127.0.0.1 + per-container token、共享模式、隔离四问。
+
+## r1274A-1 · 基线复用：旧缺陷不进新门禁、增量只重审变更单元（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉；逐串命中 `it does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one` / `the unit review with --baseline and --stale-only` / `about 13% of the units and 16-20% of the tokens of a full audit` / `Start with a full audit: it writes the baseline` / `A finding that is still present keeps its id` / `--scope is not an incremental audit`；全库 `不再报告` 0、`基线复用` 1、`增量审计` 6）
+
+- **★全审的第一产物不是报告，是基线**：原文要求先跑全审因为它 `writes the baseline that the diff review and the incremental audit use`。→ 判据：**把 vs 后续审的复用点建在 baseline 上**（每个被审单元的内容 id + findings），没有基线的“全审”只能一次性用。
+- **★旧账不重复报、更不阻塞合并**：diff review 用基线去重——`does not report again a defect that the audit already listed in the files of the change, and it never blocks a merge on one`。→ 判据：**门禁只对新引入缺陷生效**；把历史遗留缺陷塞进每次合并的判据里，结果是团队直接绕过门禁。
+- **★增量审只重审“文件变了”的单元**：`--baseline` + `--stale-only`，实测约 `13% of the units and 16-20% of the tokens`。→ 判据：**成本省在范围上，不在深度上**；没变的单元沿用结论，变的单元照全标准审。
+- **★缺陷 id 要跨轮稳定**：`A finding that is still present keeps its id`。→ 判据：**id 是修复生命周期的锚**；每轮重新编号等于把“这个问题修了多久”抹掉。
+- **★`--scope` 不能当增量用**：原文明确 `--scope is not an incremental audit`——范围审会漏掉“单元内文件与范围外文件之间”的缺陷。→ 判据：**缩小范围 ≠ 只看变更**；要变更就用基线增量。
+- **与既有条分工**：`wb-harness-audit` 已有 harness readiness 与“解析基准≠隔离边界”；本条管**基线产物、旧账门禁豁免、增量范围、缺陷 id 稳定性**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（审→改→再审的闭环）／工具（baseline/--stale-only）／可复用 Skill（基线三字段：单元、内容 id、findings）。
+- **触发词**：baseline、--stale-only、incremental audit、旧账不阻塞合并、缺陷 id 稳定、--scope 不是增量审、13% 单元。
