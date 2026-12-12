@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.198.0
+version: 1.199.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -250,3 +250,9 @@ modules: EI
 - **★第三方插件目录默认不自动更新**：要跟进版本得在 marketplace 里显式打开 auto-update，或手动执行 update；否则“我明明发了新版”与“本机还是旧版”会长期并存。
 - **★安装单位是“整个技能文件夹”，不是单个 `SKILL.md`**：只复制正文会丢掉脚本与引用，技能看似加载成功、实际一到执行就断。
 - 分工：与 r1209B“合并技能按整包搬”互补，本点补的是**安装通道唯一性、市场漏件与自动更新默认值**；提升层：工具（安装/升级）/ 工作流（分发验收）/ 可复用 Skill（安装检查表）。触发词：命名空间前缀、两份同名、第三方市场漏脚本、auto-update 默认关、整包安装。
+
+## r1263C-1 · 版本回退是"不支持"操作：降级会把整个物理库阻塞为只读，且旧读端只显示过期状态（来源：OpenClaw 官方《Knowledge local history》`https://docs.openclaw.ai/plugins/knowledge/local-history`（240,710 字符原始页、清洗后 35,378 字符，2026-12-12 r1263C 实拉；逐串命中 `Downgrades are unsupported` / `ordinary Knowledge reads and writes, including attachments, are blocked across every partition in that physical vault` / `History and mutation inspection remain available` / `Switch back to a version with bulk publication and resume using any source request ID` / `Older readers can show stale Git badges`；全库 `不支持降级` 0 命中、`过期徽章` 0 命中）
+- **★事实**：当有批量组处于 pending 时切到不支持批量发布的旧版本，**该物理 vault 下所有分区的普通读写（含附件）全被阻塞**，只剩历史与变更检查可用；必须切回支持版本，并用任意 source request ID 继续。
+- **★判据**：升级可以单向前进，回退要当成"迁移"来处理而不是"换版本"——先确认没有未结算的批量组，再谈回退。把降级当回滚快捷键，会把整个库卡成只读。
+- **★读端滞后是已知现象**：组结算后新读端按组解析 Git 状态，**旧读端仍可能显示过期徽章**。判据：跨版本看同一份历史时，先对齐读端版本，别把旧读端的残留状态当事实。
+- **★提升层**：工作流（升级与回退纪律）／可复用 Skill（回退前置检查：pending 组清零、版本能力对照）。触发词：Downgrades are unsupported、blocked across every partition、resume with request ID、stale Git badges

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.62.0
+version: 3.64.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -222,3 +222,17 @@ version: 3.62.0
 - **★`on-exit` 是“触发即自停”的一次性观察器，且退出要排队**：payload 入队后该 job 自动 disable，要再观察得重新 enable；新命令若在前一 payload 未结束时退出，会等前次跑完再禁用并启动下一次；禁用或改 watch 会取消 pending exit。
 - **★清理无法确认时保留 suspension blocker，并在同进程拒绝复装**：网关报失败、保留阻塞标记、拒绝在同一进程重新 arm 该 watch；排查并停掉残留进程后**重启网关**才恢复——禁用再启用**不会**清掉“不确定的清理”。这条是“假恢复”最常见的坑。
 - 分工：与已有 cron/DST/on-exit 条目互补，本点补的是**类型互斥、继承清理优先级、错峰默认值与清理阻塞后的复装条件**；提升层：工作流（排期迁移）/ 工具（cron 参数面）/ 可复用 Skill（排期迁移检查表）。触发词：--tz 互斥、整点错峰、--exact、--stagger、deleteAfterRun 继承、on-exit 自停、suspension blocker、拒复装。
+
+## r1263C-2 · 短事务只圈"记账"，文件安装在锁外：安装后重试只结算一次（来源：OpenClaw 官方《Knowledge local history》`https://docs.openclaw.ai/plugins/knowledge/local-history`（35,378 字符清洗正文，2026-12-12 r1263C 实拉；逐串命中 `validates its files and journals its intent in a short SQLite transaction` / `then installs and syncs the record and retained evidence outside the SQLite write lock` / `The accepted intent remains recoverable throughout` / `Attachments likewise retain committed chunks until their files are durable` / `A retry after file installation settles that request once` / `The queue is an outbox, not a second knowledge store; Markdown stays authoritative`；全库 `锁外` 10、`写锁` 25，但"短事务只记账 + 锁外安装 + 安装后重试只结算一次"无成条）
+- **★事务边界**：先在**短 SQLite 事务**里校验文件并**记录意图**，再在**写锁之外**安装与同步记录及证据；已接受的意图全程可恢复。
+- **★判据**：持锁只做"记账"，把耗时的文件落盘移出锁外——否则一次大文件写入会把整个库的并发写按秒级排队。反过来，记账必须先于落盘，才能在崩溃后用意图重放而不是猜"到底做没做"。
+- **★重试幂等**：安装完成后重试，**该请求只被结算一次**；附件保留已提交分块直到文件持久。判据：幂等点要放在"文件已落盘"之后，靠意图记录去重，而不是靠调用方不要重试。
+- **★队列不是第二个库**：队列只是发件箱，**Markdown 仍是权威副本**。判据：别让队列变成可读的第二数据源，否则两份真相会分叉。
+- **提升层**：工具（事务边界与幂等点）／工作流（崩溃后按意图重放）。触发词：short transaction journals intent、outside the SQLite write lock、settles that request once、outbox not a store、Markdown authoritative
+
+## r1263C-3 · 批量落盘先验"原子移动"能力，再按容量预算拆组（来源：OpenClaw 官方《Knowledge local history》`https://docs.openclaw.ai/plugins/knowledge/local-history`（35,378 字符清洗正文，2026-12-12 r1263C 实拉；逐串命中 `Bulk creation needs a local vault filesystem that supports an atomic move without replacement` / `The writer checks this before accepting the group` / `A stopped move leaves its staged file available for retry` / `Moving the file consumes it, so a later deletion stays deleted` / `A group may retain up to 16 MiB of non-media original attachments` / `Files with the same SHA-256 digest count once in that group` / `Split a group that exceeds this limit and retry with the same request IDs` / `4,096 pending chunks of up to 64 KiB each (at most 256 MiB)`；全库 `原子移动` 0 命中、`atomic move` 0 命中）
+- **★能力前置检查**：批量创建要求文件系统支持**不带替换的原子移动**，写入方在**接收整组之前**就检查；不支持则整组拒收，而不是跑到一半失败。
+- **★中断语义**：移动被中断时，暂存文件仍留在原地可重试；**移动即消费**该文件，所以"先暂存后删除"的删除不会被重试复活。
+- **★容量三档**：单组最多保留 **16 MiB 非媒体原件**（同 SHA-256 的文件即使多处引用也只计一次）；全库最多 **4,096 个待提交分块、每块 ≤64 KiB（合计 ≤256 MiB）**；超限就**拆组并用同一批 request ID 重试**，全库满则先恢复 Git 并结算 pending 再重试。
+- **★判据**：凡是"先攒批再落盘"的机制，都要在入口处验三件事——文件系统原子性、单组字节上限、全局待处理配额；缺一件就会在高峰时以"半批失败 + 无法重试"的形式爆掉。
+- **提升层**：工具（原子移动与配额校验）／工作流（拆组重提）。触发词：atomic move without replacement、staged file、16 MiB、SHA-256 counts once、4,096 pending chunks、256 MiB
