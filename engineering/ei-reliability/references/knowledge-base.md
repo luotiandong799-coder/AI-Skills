@@ -2611,3 +2611,11 @@
 - 首轮模型可在 checkout 完成前开始：先按选定 Git 提交备好 project instructions / workspace skills / prompt 文件，最终目录名已定，故初始 prompt 路径与落地路径一致。前提是“路径确定 + 来源确定”，否则先跑会把路径写错。
 - 等不等按能力分：沙箱投影、远端 worker、缺原生 tool-hook 准入的 harness、构造工具时读工作区文件的插件，必须等 worktree 完全发布；纯文本首轮不必等。
 - 注册最多等共享仓库 Git 操作 30 秒（含对象修复），1 秒后记等待日志，仍忙则返回 retryable 错误并点名仓库；lease 错误包装原始失败时必须保留失败阶段（retain the failing phase），否则错误链答不出卡在准备/发布/启动哪一步。（来源 docs.openclaw.ai `concepts/managed-worktrees`，621,398 字节，2026-12-12 r1269C 实拉）
+
+## r1270C-2 · 平台适配分维护层级，能力按矩阵查而不是假设一致（来源：同上 `langbot-app/LangBot`·`README.md` 同轮实拉；逐串命中 `These adapters are maintained by the community and sit outside official testing coverage` / `For per-platform details such as streaming and media support, see Platform Features`；全库 `sits outside official testing coverage` 0）
+
+- **★平台适配分两级维护面**：官方维护的平台适配器受官方回归覆盖；**社区维护的适配器明确"不在官方测试覆盖之内"**（`These adapters are maintained by the community and sit outside official testing coverage`）。→ 判据：**选平台前先分维护层级**；社区适配器出问题等于自己承担回归，排障预算要单独留。
+- **★能力按矩阵查，不按"应该都支持"假设**：流式、媒体、群聊等能力**逐平台不同**，要看平台能力表（`For per-platform details such as streaming and media support, see Platform Features`）。→ 判据：**跨平台复用一处实现前，先查该平台在矩阵里是否具备该能力**；"另一个平台能跑"不构成证据。
+- **★故障定位先问"谁维护、进没进回归"**：同一功能在官方平台正常、社区平台异常，优先按"无回归覆盖 + 能力缺失"两个方向查，而不是先怀疑代码逻辑。
+- 与 §r1251A-3（运行位置拆分）重叠约 30%（都涉及"能力在哪一层"）；独有增量是**维护层级二分、能力矩阵前置核对、排障分流**，>60%。
+- **提升层**：工作流（选型与排障的前置核对）/ 可复用 Skill（平台能力矩阵核对表）。触发词：sits outside official testing coverage、community maintained、streaming and media support、platform features matrix。

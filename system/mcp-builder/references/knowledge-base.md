@@ -854,3 +854,11 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★MCP 通道是能力裁剪版，不是等价镜像**：八个 frontmatter 字段（`disallowed-tools` / `model` / `effort` / `context` / `agent` / `background` / `shell` / `metadata`）在 MCP 技能里被**直接忽略**；`references` 文件**不会被附加**；正文里的占位符**不会被替换**。→ 判据：**这些失效都是静默的**——不报错、不降级提示，只是不生效；把“本地能跑的稿”原样搬到 MCP 通道，等于关掉了工具白名单、模型/effort 覆盖、fork 上下文和元数据。
 - **★双通道复用要写成“正文自足”**：一份技能若既要能本地跑又要能经 MCP 供，必须把约束压进正文（正文写清禁止动作、写清所需上下文、写清路径约定），不能靠字段声明；需要附属资料的，正文给出“按 MCP resource 读取”的显式动作，而不是假设文件已在上下文。
 - **提升层**：工具（MCP 技能供给契约）／可复用 Skill（跨通道写法与裁判断据）。触发词：MCP servers can provide skills、v2.1.331、MCP resources、frontmatter ignored、references aren’t attached、placeholders aren’t substituted、Approvals for MCP skills。
+
+## r1270C-3 · 控制面收敛成一个 Service API，CLI 与 MCP 只是两个前端；检索与操作分开授权（来源：同上 `langbot-app/LangBot`·`README.md` 同轮实拉；逐串命中 `Exposes an /mcp endpoint authenticated with an API key` / `operate a running instance from the terminal through the Service API` / `authenticated with a Personal Access Token` / `search and inspect plugins, MCP servers and Skills`；全库 `lbctl` 0、`Personal Access Token` 3）
+
+- **★控制面收敛成一个 Service API，CLI 与 MCP 只是两个前端**：内置 MCP server 暴露 `/mcp` 端点、**用 API key 鉴权**（在 "API & MCP" 面板配置），可管理 bots / processors / plugins / models；CLI 则**通过同一个 Service API 从终端操作运行中的实例**（`lets agents operate a running instance from the terminal through the Service API`）。→ 判据：**给 agent 多个入口时，后端只允许一套状态与一套权限模型**；两个前端各自实现权限，必然出现"CLI 能做、MCP 不能"的不一致。
+- **★检索面与操作面分开授权**：市场另设一个 MCP server，**用 Personal Access Token 鉴权**，只允许 **search & inspect**（plugins / MCP servers / Skills）。→ 判据：**只读检索不要用能改实例的凭据**；操作面用绑实例的 API key，检索面用只读 PAT，权限从"一个大 key"降为"两个窄 key"。
+- **★凭据分级写进文档**：一个实例上的凭据至少分三层（本地 CLI 会话 / 实例 API key / 只读目录 PAT），每层写清范围与失效方式；否则 agent 一旦拿到最宽的那个就会到处用。
+- 与 §r1270B-1 重叠约 20%（B-1 讲"MCP 供给技能的能力裁剪"，本条讲"实例控制面的接口与凭据分层"）；独有增量是**单一 Service API + 双前端、检索/操作分离授权**，>70%。
+- **提升层**：工具（控制面接口设计）/ 可复用 Skill（凭据分级清单）。触发词：`/mcp` endpoint、API & MCP、lbctl、Service API、Personal Access Token、search and inspect。

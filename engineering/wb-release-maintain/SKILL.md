@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.201.0
+version: 1.202.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -271,3 +271,11 @@ modules: EI
 - **★Reload 的能力边界**：Reload 刷新后端插件与其包条目、保留启用状态与浏览器连接，但**不重建已编译的捆绑代码**；发现型（`plugins.load.paths`）与捆绑插件走同一动作；**声明的能力发生变化时可能先要求复审**。
 - **★替换的停顿语义**：替换已启用插件前，Gateway 校验元数据与配置、**暂停新调用**、给在飞工作**最多 60 秒**且旧代仍活跃；超时就**失败一次并恢复调用**（服务与通道不拆）；否则才停服务、排空、完成关闭与释放，再注册替换。**其他插件实例保持活跃**；发布前失败可自动用捕获的旧代码+旧配置回滚（**只恢复运行时，不改外部改过的配置文件**）。
 - **★提升层**：工作流（安装/重载/回滚口径）／可复用 Skill（插件生命周期核对表）。触发词：cold inventory、install saved runtime failed、reload not reinstall、does not rebuild compiled code、60 seconds drain
+
+## r1270C-1 · 自动化上线四步闸：生成 → 真跑一次 → 确认 → 启用，验收落在目标渠道的真实消息上（来源：GitHub `langbot-app/LangBot`·`README.md`，SHA `e45687fe6c3b0ff39ee555e88b3b8613ea7898e5`，2026-12-12 r1270C 经 GitHub MCP 实拉；逐串命中 `builds the flow on the canvas, runs a test and enables it after you confirm` / `verify a real message and reply on my target chat app` / `reuse an existing instance when possible`；全库 `verify a real message` 1、`runs a test and enables` 0）
+
+- **★四步上线闸：生成 → 真跑一次 → 确认 → 启用**：工作区助理按需求在画布上**生成流程**，随后**跑一次测试**，**用户确认后**才**启用**（`it builds the flow on the canvas, runs a test and enables it after you confirm`）。→ 判据：**保存≠生效、测试通过≠已启用**；"启用"必须是显式的人工确认步骤，不能由生成动作顺带完成。
+- **★验收落在目标渠道的真实消息上**：部署/接入类任务的验收动作写成"**在目标聊天应用上验证一条真实消息与真实回复**"（`verify a real message and reply on my target chat app`）。→ 判据：**本地模拟跑通不算验收**；验收必须穿过真实渠道的鉴权、路由与回复链路，否则上线即暴露"本地好好的"问题。
+- **★复用优先于新建**：同一契约要求"**能复用现有实例就复用**"（`reuse an existing instance when possible`）。→ 判据：**先查在跑实例再谈部署**，重复部署会带来两套状态与两份配置漂移。
+- 与 `wb-debug-loop` §启用闸（r1255C-2）重叠约 45%（都讲"不达标不启用"）；独有增量是**四步顺序、真实渠道验收、复用现有实例**，>50%。
+- **提升层**：工作流（上线闸顺序）/ 工具（目标渠道验收脚本）。触发词：builds the flow on the canvas、runs a test and enables it after you confirm、verify a real message、reuse an existing instance。

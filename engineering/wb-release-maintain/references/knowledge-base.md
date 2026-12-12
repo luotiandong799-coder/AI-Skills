@@ -3888,3 +3888,10 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 ## r1265C-3
 - **（r1265C-3）冷清单≠已加载、安装≠运行成功**：plugins list 只证明可发现，不证明运行中 Gateway 已导入；安装可保存但运行时启动失败，修好后 Reload，不重装；Reload 不重建已编译捆绑代码。替换已启用插件：校验元数据配置→暂停新调用→最多 60 秒等在飞且旧代活跃→超时失败一次并恢复调用；否则停服务排空关闭再注册；发布前失败可自动用旧代码+旧配置回滚（不改外部配置文件）。（来源 OpenClaw《Manage plugins》）
 
+## r1270C-1 · 自动化上线四步闸：生成 → 真跑一次 → 确认 → 启用，验收落在目标渠道的真实消息上（来源：GitHub `langbot-app/LangBot`·`README.md`，SHA `e45687fe6c3b0ff39ee555e88b3b8613ea7898e5`，2026-12-12 r1270C 经 GitHub MCP 实拉；逐串命中 `builds the flow on the canvas, runs a test and enables it after you confirm` / `verify a real message and reply on my target chat app` / `reuse an existing instance when possible`；全库 `verify a real message` 1、`runs a test and enables` 0）
+
+- **★四步上线闸：生成 → 真跑一次 → 确认 → 启用**：工作区助理按需求在画布上**生成流程**，随后**跑一次测试**，**用户确认后**才**启用**（`it builds the flow on the canvas, runs a test and enables it after you confirm`）。→ 判据：**保存≠生效、测试通过≠已启用**；"启用"必须是显式的人工确认步骤，不能由生成动作顺带完成。
+- **★验收落在目标渠道的真实消息上**：部署/接入类任务的验收动作写成"**在目标聊天应用上验证一条真实消息与真实回复**"（`verify a real message and reply on my target chat app`）。→ 判据：**本地模拟跑通不算验收**；验收必须穿过真实渠道的鉴权、路由与回复链路，否则上线即暴露"本地好好的"问题。
+- **★复用优先于新建**：同一契约要求"**能复用现有实例就复用**"（`reuse an existing instance when possible`）。→ 判据：**先查在跑实例再谈部署**，重复部署会带来两套状态与两份配置漂移。
+- 与 `wb-debug-loop` §启用闸（r1255C-2）重叠约 45%（都讲"不达标不启用"）；独有增量是**四步顺序、真实渠道验收、复用现有实例**，>50%。
+- **提升层**：工作流（上线闸顺序）/ 工具（目标渠道验收脚本）。触发词：builds the flow on the canvas、runs a test and enables it after you confirm、verify a real message、reuse an existing instance。

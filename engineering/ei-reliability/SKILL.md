@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.71.0
+version: 3.72.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -295,3 +295,11 @@ version: 3.71.0
 - 与既有条分工：`r1268B-1` 管后台能力启停次序、`r1269B-3` 管"等人动手"的退出码；本条管**并行启动的时序、等待上限与错误归因**，重叠 <30%，独有增量 >65%。
 - **提升层**：工作流（并行启动时序与等待预算）／可复用 Skill（"先跑后到"三前提检查）／工具（retryable 错误与阶段保留）。
 - **触发词**：begin the first model turn、fully published worktree、30 seconds、retryable error naming the repository、retain the failing phase、先跑后到。
+
+## r1270C-2 · 平台适配分维护层级，能力按矩阵查而不是假设一致（来源：同上 `langbot-app/LangBot`·`README.md` 同轮实拉；逐串命中 `These adapters are maintained by the community and sit outside official testing coverage` / `For per-platform details such as streaming and media support, see Platform Features`；全库 `sits outside official testing coverage` 0）
+
+- **★平台适配分两级维护面**：官方维护的平台适配器受官方回归覆盖；**社区维护的适配器明确"不在官方测试覆盖之内"**（`These adapters are maintained by the community and sit outside official testing coverage`）。→ 判据：**选平台前先分维护层级**；社区适配器出问题等于自己承担回归，排障预算要单独留。
+- **★能力按矩阵查，不按"应该都支持"假设**：流式、媒体、群聊等能力**逐平台不同**，要看平台能力表（`For per-platform details such as streaming and media support, see Platform Features`）。→ 判据：**跨平台复用一处实现前，先查该平台在矩阵里是否具备该能力**；"另一个平台能跑"不构成证据。
+- **★故障定位先问"谁维护、进没进回归"**：同一功能在官方平台正常、社区平台异常，优先按"无回归覆盖 + 能力缺失"两个方向查，而不是先怀疑代码逻辑。
+- 与 §r1251A-3（运行位置拆分）重叠约 30%（都涉及"能力在哪一层"）；独有增量是**维护层级二分、能力矩阵前置核对、排障分流**，>60%。
+- **提升层**：工作流（选型与排障的前置核对）/ 可复用 Skill（平台能力矩阵核对表）。触发词：sits outside official testing coverage、community maintained、streaming and media support、platform features matrix。
