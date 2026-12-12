@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.502.0
+version: 1.503.0
 module: KI
 modules: KI
 ---
@@ -425,3 +425,20 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★按需读，不预读全套**：写某类页面时**只读该类页面的版式**（如"只读要写的那个类型的 page layout"），**不在开工前把全部约定与发布参考一次读完**——省上下文，也避免规则互相干扰。
 - **★它是什么、不是什么**：这些技能是**agent 过程（procedures）**，**不是**自动摄入引擎、连接器或调度器；**记忆与抽取是 best effort**，写完要**读回实际存了什么**（这条与 r1262B-1 的回读要求同向，此处补的是"技能形态"这一层）。
 - **提升层**：可复用 Skill（技能分层写法）／工作流（按步取材料的执行顺序）。触发词：short router、rules card、reference to read for each step、not an autonomous ingestion engine
+
+## r1270A-1 · 条件激活：降级技能只在主力能力缺席时暴露，两套实现不得同时抢触发（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`（692,391B，2026-12-12 r1270A 实拉；逐串命中 `fallback_for_toolsets` / `Show ONLY when these toolsets are unavailable` / `stays hidden while the web toolset is available and appears only when it is disabled, so the agent still has a search path` / `Skills without any conditional fields behave exactly as before — they're always shown`；全库 `fallback_for_tools` 0、`requires_toolsets` 0、`降级技能` 0）
+
+- **★技能按"当前会话有哪些工具"自动显隐**：`fallback_for_toolsets: [web]` = 该工具集**可用时隐藏**、缺席时出现；`requires_toolsets` 反向 = 只在工具集可用时出现；另有 `fallback_for_tools` / `requires_tools` 两个按**单个工具**核的版本。原文举例：一个 curl 检索技能声明 `fallback_for_toolsets: [web]` 后，**web 工具集在时它不出现，被禁用时才出现**，agent 仍有检索路径。
+- **★判据：降级方案要"结构性缺席"，不要靠模型临场挑**：本地/免费替代品写成 fallback 技能，主力在场就永远不进候选，从根上消除"两套路径抢触发"（与既有"技能抢触发"评测同向，本条给的是**结构性消除法**而不是测出来再改 description）。
+- **★粒度跟着依赖走**：依赖一整套能力用 `toolsets`，只依赖一个具体工具用 `tools`；没有声明任何条件字段的技能行为不变（永远可见），所以这是**纯增量**字段，不会悄悄改老技能。
+- **★我方等价落地**：harness 不支持该字段时，在 description 与索引里成对写"主力 X / 降级 Y（仅当 X 不可用）"，并在触发词里带条件句；不写就等于两套都常驻候选。
+- **提升层**：可复用 Skill（技能可见性设计）／工作流（能力缺席时的降级路径）。触发词：fallback_for_toolsets、requires_toolsets、fallback_for_tools、requires_tools、条件激活、降级技能、hidden while available。
+
+
+## r1270A-2 · 技能清单热更新的三段时序：系统提示词固定保缓存、变更走下一条消息的单次注记、压缩点才并入（来源：同页；逐串命中 `The list of skills the agent picks from is part of the conversation's system prompt, which stays fixed so the provider's prompt cache keeps working` / `your next message to the agent carries a short note naming the new skills with their descriptions and the removed ones` / `The note is sent once per change; the system prompt itself picks up the change at the next compaction` / `/reload skills` is not needed for this`；全库 `系统提示词固定` 0）
+
+- **★清单进系统提示，但会话中途"故意不动它"**：技能选择清单属于系统提示，原文明确它 `stays fixed so the provider's prompt cache keeps working`——中途装/删技能**不改系统提示**，为的是不打断前缀缓存。
+- **★变更走一次性注记**：下一条用户消息附带一段**短注记**，点名新增技能的 name + description 与被移除的；`The note is sent once per change`，同一变更只提醒一次，不会每轮重复。
+- **★正式并入要等压缩点**：`the system prompt itself picks up the change at the next compaction`——压缩重建上下文时才把新清单写进系统提示。所以"这一轮就能用"靠注记，"以后每轮都在"靠压缩。
+- **★修正"必须开新会话"的单一说法**：既有条写的是 watcher 型宿主（清单是启动快照，旧会话不刷新）；本条补**注记型宿主**（无需 `/reload skills`，下一条消息即见）。核对"装完怎么没生效"前先分宿主类型：快照型→开新会话；注记型→下一条消息；即时型→立即。
+- **提升层**：工具（清单注入时机）／工作流（技能发布后的生效核对）。触发词：prompt cache、system prompt stays fixed、note sent once per change、next compaction、/reload skills not needed。

@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.562.0
+version: 2.563.0
 agent_created: true
 module: VI
 modules: VI
@@ -357,3 +357,13 @@ modules: VI
 - **★换模型或换任务选择必须换结果目录**：「Use a new `HARNESS2_RUNS_DIR` when changing models or task selection」——否则旧结果被 resume 混进新结论；resume 只对同配置有效。
 - **★禁网防泄题**：「Executor network access is unrestricted, and Codex runs with its sandbox disabled. Public benchmark rubrics may be accessible online. Before evaluation, configure network restrictions to prevent access to benchmark answers and grading criteria」。凡用公开题库/公开评分标准做自评，先断网或屏蔽评分页，否则测的是"能不能查到答案"。
 - **提升层：工具 / 工作流**。判据：报告列出这六项参数｜结果目录与配置一一对应｜自评在断网条件下完成。
+
+## r1270A-3 · 交付通道本身会改字节：预览气泡有损重压缩，像素级/小字产物必须走文档通道（来源：同页；逐串命中 `strips it from the visible text, and delivers the file natively` / `Telegram's sendPhoto recompresses it to ~200 KB at 1280 px, destroying readability` / `A 1-2 MB PNG sent via sendDocument keeps the original bytes intact` / `Granularity is intentionally all-or-nothing per response` / `Platforms without a separate document path (e.g. SMS) fall back to whatever attachment mechanism they have`；全库 `文档通道` 0、`图片气泡` 0、`sendDocument` 0）
+
+- **★裸绝对路径会被自动识别并从可见文本剥离**：回复里出现媒体文件的裸绝对路径时，网关会把它从可见文字里删掉、改走平台原生发送（图片/附件）。→ 判据：**要么给路径要么发文件，别两个都给**（既重复又把机器路径暴露给收件人）。
+- **★预览通道有损，别用它交付"需要逐像素可信"的东西**：图片气泡会按 **~200 KB / 1280 px** 重压缩，`destroying readability`——小字截图、像素级图表、色彩敏感渲染全部会被毁；改走**文档/附件通道**（1–2 MB PNG 原字节不变）。
+- **★粒度是"整条回复全有或全无"**：`all-or-nothing per response`，一旦声明按文档交付，该回复里**所有**媒体路径都按文档发，不能只让其中一张保真。
+- **★无声明的通道要显式降级**：没有独立文档通道的平台（如 SMS）回退到现有附件机制——降级不等于发不出，但交付说明里要写清**用了哪个通道、可能会被压缩**。
+- **分工**：与 r1257C-2「交付物声称分两栏」互补——那条管"说的真假"，本条管"传的保真"；与 r1212C-1「完整性契约」同向，那条管截断，本条管**传输侧的重编码**。
+- **提升层**：工具（交付通道路由）／工作流（产物保真交付与通道声明）
+- **触发词**：as_document、sendPhoto、sendDocument、1280px、200KB、all-or-nothing、裸绝对路径、原字节
