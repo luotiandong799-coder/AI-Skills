@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.22.0
-description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心探索（稀疏奖励蒙特祖玛ε-greedy撞首奖励10^-18·ICM前向预测误差作内在奖励+逆向模型滤不可控噪声·RND 固定随机目标vs可训练预测 r_int=||z_pred−z_target||²·不需动作/逆向模型解noisy-TV·知识型vs能力型·NGU/Agent57 长短探索57 Atari超人类；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）；Ape-X分布式优先经验回放（行动学习解耦·百级CPU actor+集中式优先replay+单GPU learner·actor在线算|TD|初优先级learner修正·不同ε多样性探索·double-Q+n-step+dueling·Ape-X DPG=DDPG·57游戏墙钟减半数据百倍）；R2D2循环回放DQN（Ape-X加LSTM·回放致循环状态陈旧·stored state+burn-in最优·m=80·RNN训练亦给表征）
+version: 2.23.0
+description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL 逆强化学习（从演示反推奖励·奖励歧义消歧·MaxEnt/GAIL/CIRL·奖励可迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心探索（稀疏奖励蒙特祖玛ε-greedy撞首奖励10^-18·ICM前向预测误差作内在奖励+逆向模型滤不可控噪声·RND 固定随机目标vs可训练预测 r_int=||z_pred−z_target||²·不需动作/逆向模型解noisy-TV·知识型vs能力型·NGU/Agent57 长短探索57 Atari超人类；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）；Ape-X分布式优先经验回放（行动学习解耦·百级CPU actor+集中式优先replay+单GPU learner·actor算|TD|初优先级·不同ε探索·double-Q+nstep·Ape-X DPG=DDPG·57游戏墙钟减半数据百倍）；R2D2循环回放DQN（Ape-X加LSTM·回放致循环状态陈旧·stored state+burn-in）SIL自我模仿（只学R>V正部·下界Q免重要性采样）
 license: MIT
 metadata:
   layer: meta
@@ -322,43 +322,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 ## r9001–r9006 历史下沉条目（原文已下沉 references/knowledge-base.md 对应 §）：
 r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 
-## r1117C · 多 agent 进化：档案库 + 双模型分工 + 可验证适应度 + 变异多样性（AI · 2026-12-06 实拉）
-
-> 定位：本节管「一组 agent 怎么越用越强，而不是越用越像」。与 `meta/pdi-forecasting` r1117B 分工：那条管一次预测的合成；本条管**跨轮次的策略进化**。
-
-**C1 · 进化的是"种群 + 档案库"，不是单个最优个体**
-DGM（arXiv:2505.22954）逐字：「the DGM maintains an **archive of generated coding agents**. It grows the archive by **sampling an agent from it** and using a foundation model to create a new, interesting, version of the sampled agent. This open-ended exploration forms **a growing tree of diverse, high-quality agents** and allows the **parallel exploration of many different paths** through the search space」。EvoPrompt（ICLR 2024）同样「**starts from a population of prompts** and iteratively generates new prompts」。
-- 判据：技能/agent 迭代要留**多版本档案**（含失败版本），新版本从档案中采样祖先再改，而不是把当前版本改到面目全非、丢掉可回退的支线。
-- 判据：并行探索多条路线（不同提示风格、不同工具组合）并存，比单线反复微调更容易跳出局部最优。
-- **提升层**：工作流（版本谱系）/ 可复用 Skill（档案目录规范）。
-
-**C2 · 适应度必须可自动验证，否则进化就是自嗨**
-DGM 明确其方法与 Gödel machine 的分野：后者要求「repeatedly modifies itself in a **provably beneficial** manner」，但「proving that most changes are net beneficial is **impossible in practice**」；DGM 改为「**empirically validates each change using coding benchmarks**」，并报告 SWE-bench 20.0%→50.0%、Polyglot 14.2%→30.7%。AlphaEvolve 同理：「verifies, runs and scores the proposed programs using **automated evaluation metrics**… an **objective, quantifiable** assessment」。
-- 判据：给 agent 或技能做"自我改进"前，先有**可执行的评分器**（跑测试、跑基准、跑校验脚本）；没有评分器的改进只能叫改写，不能叫进化。
-- 判据：每次改动的收益要在**同一套基准**上对比，且保留改动前的分数；只报"感觉更好了"不算验证。
-- 反例：让 agent 反复"优化"自己的提示词，却没有任何可运行的评价集 → 大概率越改越啰嗦。
-
-**C3 · 快慢分工：广度靠快模型，深度靠强模型**
-AlphaEvolve 的架构逐字：用 ensemble，「our **fastest and most efficient model** (Gemini Flash) **maximizes the breadth of ideas explored**, while our **most powerful model** (Gemini Pro) provides **critical depth** with insightful suggestions」。EvoPrompt 则把 LLM 当作**进化算子**（变异/交叉），在离散的自然语言空间里生成新个体。
-- 判据：探索阶段要**多、杂、便宜**（高温度、多采样、短输出）；收敛阶段要**少、准、贵**（低温度、强约束、长推理）。两阶段用同一套参数=要么探索不足，要么精修不够。
-- 判据：在只有单一模型的现实条件下（如本机只跑豆包），用**参数分层**近似双模型：高温多采样产生候选，低温逐条精修与打分。
-- 反例：全程用最强模型跑二十个候选 → 成本爆炸且多样性反而下降。
-
-**C4 · 变异来源要多样，否则会收敛到同一种风格**
-DGM 的多样性来自"从档案中采样**不同的祖先**"；EvoPrompt 的多样性来自进化算子（遗传算法/差分进化）对种群的重组；两者都不是"在同一条思路上继续加细节"。
-- 判据：每轮新个体至少要有一个**结构差异**（换角色设定、换工具、换输出格式、换检索源），只在措辞上改的同族个体不计入多样性。
-- 判据：监控"个体间相似度"——当所有 agent 的产出趋于同一种结构与口吻时，说明变异源枯竭，应引入外部样本或换祖先。
-- 反例：五个 agent 都由同一份提示改几个形容词而来 → 投票时高度相关（与 PDI r1117B 的 α、DI r1117A 的独立性同一机制）。
-
-**C5 · 自我改进必须有边界：沙箱 + 人工监督 + 可回滚**
-DGM 明确：「All experiments were done with **safety precautions** (e.g., **sandboxing, human oversight**)」。AlphaEvolve 也把 evaluator 与生成器分离，由外部评估码判定，而非让生成器自评。
-- 判据：自动改写技能文件/配置时，必须满足三条——改动有 diff、可一键回滚、关键改动有人抽检；生成者不得同时充当唯一的验收者。
-- 判据：限制可改范围（只改提示与流程，不改权限与网络出口），越界即拒。
-- 反例：让 agent 自动 push 未经评估的技能改动 → 一次坏变异污染整个库，且难以定位来源。
-- **提升层**：安全（治理边界）/ 工作流（评审与回滚）。
-
-来源：Zhang et al.《Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents》(arXiv:2505.22954)（档案库、采样祖先、开放树、benchmark 实证验证、SWE-bench/Polyglot 数字、sandboxing 与 human oversight）；Guo et al.《EvoPrompt》(arXiv:2309.08532, ICLR 2024)（prompt 种群、LLM 作进化算子、BBH 最高 +25%）；Google DeepMind《AlphaEvolve》（快模型拓广度/强模型给深度、automated evaluators、program database 与分布式控制循环）。
-
+## r1117C · 多 agent 进化：档案库 + 双模型分工 + 可验证适应度 + 变异多样性（全文下沉 `references/r1117C_多agent进化全文.md`，零丢失）
 ## r1150C · 意图分三档：时钟/事件/愿望，别把三者混成一个"提醒"（来源：OpenClaw《Standing intents》`docs.openclaw.ai/concepts/standing-intents` 249,271B / 35,506 字符，2026-12-07 r1150C 一手实拉；逐串命中 `A standing intent is an event-conditioned instruction such as "when the release candidate is mentioned, remind me to verify rollback ownership."` / `Standing intents are prospective memory. They remember what to do when a trigger appears; they do not schedule work for a clock time.` / `Put aspirations in MEMORY.md, a project note, or another maintained Markdown file with an explicit review date.`）
 
 - **三档分工**：时间型="周五 9 点提醒我"→定时任务；**事件型**="当有人提到上线清单，提醒我确认回滚负责人"→常驻意图（standing intent）；**愿望型**="这季度改进发布清单"→写进 MEMORY.md/项目笔记并**带复核日期**。三者混用，会让"目标"退化成待办清单、"提醒"退化成许愿。
@@ -493,3 +457,10 @@ DGM 明确：「All experiments were done with **safety precautions** (e.g., **s
 - **★回放让 RNN 产生表示漂移 + 循环状态陈旧，分布式更甚**：ICLR2019 原文逐字三贡献之首「experience replay on parameter lag, leading to representational drift and recurrent state staleness ... exacerbated in the distributed training setting」。继承 Ape-X(r1273B) 的优先分布式回放 + n-step double Q(n=5) + 256 actor + 单 GPU learner（~5 更新/s、mini-batch=64 条 length-80 序列），**新增卷积栈后一层 LSTM**。序列 m=80、相邻重叠 40 步、不跨 episode 边界，优先级用 max/mean |n-step TD| 混合。→ 判据：**Ape-X 改「谁产数据/初优先级哪来」，R2D2 改「回放中循环隐状态怎么初始化才不陈旧」**，异命题。
 - **★两策略：存储态 vs burn-in，组合最优**：零初态造成 `initial recurrent state mismatch`、整段回放方差高；`Stored state`=把隐状态存进 replay 用于训练初始化，但旧网络状态受表示漂移变陈旧；`Burn-in`=序列前 l=40/20 步只展开不更新（`only for unrolling ... update only on the remaining part`），机理是防零初态不准输出导致的 `destructive updates`（非展开长度本身；对照实验无 burn-in 的 l+m 更差）。原文组合 `consistently yields the smallest discrepancy ... most robust performance gains`。→ 判据：**有 RNN+回放就先问隐状态怎么初始化，组合存储态+burn-in 优于任一单用**。
 - **★RNN 训练不只给记忆，也给表征；别限读成部分可观测专用**：原文逐字「also serves a role not previously studied in RL, potentially by enabling better representation learning, and thereby improves performance even on domains that are fully observable」（BREAKOUT 前馈消融）。单架构单超参跨 Atari-57+DMLab-30，禁用 life-loss 当 episode 结束、不做 reward clipping 仍 SOTA。边界=离散动作+off-policy+价值型 DQN、256 actor 依赖大规模并行、高样本复杂度。来源=OpenReview r1lyTjAqYX PDF 全文+腾讯云逐字+Di-engine aidoczh+古月居+CreateAMind，4 独立域均 2026-12-12；Full PDF 直链禁本地回退如实登记。触发词：R2D2、recurrent replay、burn-in、representational drift、recurrent state staleness、stored state、LSTM+DQN。
+
+## r1281B · SIL 自我模仿学习：只模仿「回报超出价值估计」的过去成功，靠利用驱动探索（AI · 2026-12-13 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1281B_SIL自我模仿学习.md`）
+
+- **★只从「好于预期」的经验学，存整段回报不存单步**：ICML2018 原文 `stores experiences in a replay buffer, learns to imitate state-action pairs ... only when the return in the past episode is greater than the agent's value estimate`；缓冲区 `D={(s,a,R)}`、`R=Σγ^{k−t}r_k` 是**折扣回报和**（与标准 replay 的单步转移异）。目标 `L=-log πθ(a|s)·(R−Vθ(s))_+ + β·½‖(R−Vθ(s))_+‖²`，`(_)+=max(·,0)`：R>V 才增该动作概率、R≤V 不更新；采样优先级亦 ∝ `(R−Vθ(s))_+`。→ 判据：**先问「什么叫好经验」**——SIL 的答案是「实际回报超过当前价值估计」，不是「拿到任何奖励」。
+- **★下界软 Q 理论=免重要性采样，这是它稳的关键**：目标 `derived from the lower bound of the optimal Q-function`，对应把软 Q 更新到最优软 Q 的下界，因此**不需要** ACER/Reactor Retrace 那套离策略重要性采样校正（原文 `Due to importance sampling, this approach may not benefit much from the past experience if the policy in the past is very different from the current policy`）；DQfD/Q-filter 用专家示范，SIL `treat the agent's own experiences as demonstrations`。Montezuma 钥匙-门：基线会捡钥匙却「fails to exploit these experiences often enough」，SIL 一经历就稳定复现→接着探索开门。→ 判据：**SIL 改「从自己的哪段历史学」，不改奖励、不改谁产数据**；与 r1219K RND（造内在奖励）/r1273B Ape-X（产数据架构）/r1246B PER（按 TD 误差挑）/r898B HER（重标注失败轨迹）分工。
+- **★实证与边界**：49 Atari 人类标准化中位数 A2C 96.1%→A2C+SIL 138.7%、与 count-based Reactor-PixelCNN 有竞争力；MuJoCo 延迟奖励（每 20 步/回合末才给）增益特别大；A2C+SIL+EXP 最快=与显式探索**互补**。硬边界=极稀疏环境（Venture）随机探索从无正奖励则无东西可模仿、早期利用过激会过早收敛次优、近端干扰奖励反复剥削够不到远端高奖。→ 判据：**SIL 至少需要一次成功才启动**；作为 auxiliary loss 可叠加任意 actor-critic（A2C/PPO）。
+- **提升层**：工作流（复盘只挑超预期的成功）/ 可复用 Skill（自我模仿回放）。触发词：SIL、self-imitation、自我模仿、(R−V)+、下界软Q、利用驱动探索、Montezuma。
