@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.499.0
+version: 1.501.0
 module: KI
 modules: KI
 ---
@@ -404,3 +404,18 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★pin 是唯一的例外通道**：草稿态默认追最新，只有显式 pin 才冻结；pin 与"发布冻结"是两种不同机制。→ 判据：**先问"冻结的理由是发布还是调试"**，再决定用 pin 还是用发布态。
 - **分工 + 提升层**：与既有"技能版本化"条目重叠约 35%（那条讲版本号与变更记录），本条讲**发布态驱动的版本解析**与**回滚即新版本**。独有增量 >60%。→ **提升层：可复用 Skill（版本治理）／工作流（发布核对）。**
 - 触发词：草稿追最新、已发布冻结、重新发布才前进、unpublished changes、Restore as new version、空保存不建版本、pin 例外。
+
+## r1261C-1 · 技能写入被拒要给出"改名/改 frontmatter/缩短/删行"四类修法；自动瘦身产物是 references（来源：OpenClaw 官方《Skill Workshop》`https://docs.openclaw.ai/tools/skill-workshop`（302,344 字符，2026-12-12 r1261C 实拉；逐串命中 `The error names the fix` / `rename the skill, correct the frontmatter, shorten the description or SKILL.md, or remove the flagged line` / `Sandboxed runs do not get the tool` / `add the tool to tools.allow or tools.alsoAllow` / `A skill was split into references` / `The daily skill diet shrank it` / `openclaw skills workshop restore`））
+- **★拒绝不是终点，错误必须点名可执行的修法**：写入被拒不抛裸错，而是直接给出四类定位——重命名技能、修 frontmatter、缩短 description 或 SKILL.md、删掉被标记的那一行。→ 判据：**校验失败要"指到字段级并给动作"**，只说"格式不合法"等于把返工丢回给人。
+- **★沙箱里的会话拿不到写技能的工具**：要写得换非沙箱会话或 CLI，或在 `tools.allow` / `tools.alsoAllow` 里显式加回；`openclaw doctor` 会逐 agent 跑 `skill-workshop/tool-policy` 检查并点名是哪层配置把工具藏了。→ 判据：**"工具不见了"先查策略层而不是重装**，并且写操作不该在隔离环境里发生。
+- **★自动瘦身的产物形态是"把过大 SKILL.md 拆成 references"，不是删内容**：每日 skill diet 只缩体积、不改规则，拆完可用 `skills workshop restore <name>` 回滚；同理 30 天无活动是归档而非删除。→ 判据：**瘦身=改结构（正文→references）+ 可 restore**，这与本库"SKILL.md 500 行上限先沉档到 references"是同一手法，可直接复用为常规动作。
+- **分工 + 提升层**：与库内既有"技能超长先沉 references"重叠约 40%，独有增量 >55%——本条给的是**四类具名修法**、**沙箱无工具与策略层定位**、**瘦身产物形态 + restore 命令**。→ **提升层：工具（写入校验反馈）／工作流（超长技能治理）。**
+- 触发词：error names the fix、rename/frontmatter/shorten/remove flagged line、sandboxed runs、tools.allow、split into references、skills workshop restore、30 天归档。
+
+## r1261C-3 · 技能更新的"省略即保留"契约：空数组也保留，SKILL.md 只能整篇替换（来源：OpenClaw 官方《Personal library authoring》`https://docs.openclaw.ai/tools/skill-workshop/personal-library`（229,739 字符，2026-12-12 r1261C 实拉；逐串命中 `Omit name or proposal_content on update to preserve them` / `omitting it or passing [] preserves all other files` / `Use delete_files to intentionally remove exact supporting paths` / `removal of SKILL.md are rejected` / `Publication does not replace the current session's selection` / `never returned as partial instructions or a base64 dump` / `Personal mutations require a current, authenticated human turn` / `only an administrator can transfer its management ownership`））
+- **★更新是"补丁语义"而不是"整包覆盖"**：`omit name / proposal_content` 保留原值；`files` 是命名支持文件的 upsert——**省略它或传 `[]` 都保留全部其它文件**；要真删只能 `delete_files` 指定确切路径。→ 判据：**"没传"与"传空"都要按保留处理**，只有显式删除清单才删文件；把空数组当清空是最常见的误删。
+- **★SKILL.md 不允许被删除，改全文要走 `proposal_content`**：重复或冲突编辑、删除 SKILL.md 一律拒绝；改正文只换整篇 body。→ 判据：**主文件保护 + 全文替换**，避免局部 patch 把结构改坏。
+- **★发布不等于本会话生效**：写成功只产生一个受管修订，当前会话的技能选择不变，必须显式 attach / refresh 才在下一轮可用。→ 判据：**"已发布"与"已生效"分开告知**，否则用户会以为改完立刻有效。
+- **★个人库写入必须是"当前真人回合"**：autonomous 复核、cron、子 run 都不会获得新的个人写入权限；换人操作要先发一条新消息再发布；共享只让别人"能用"，**只有管理员能把管理所有权转给团队**；也没有待审草稿动作——未经请求的改进只算建议，不算发布。→ 判据：**写权限绑定会话与人，不绑定进程**；顺带说明：二进制/超大文件只给可见的"已省略"提示，绝不返回 base64 或半截指令。
+- **分工 + 提升层**：与 r757A"`skill_library` 参数语义/个人库归属"重叠约 50%，独有增量 >45%——本条给的是**省略与空数组都保留**、**主文件保护与整篇替换**、**发布≠生效需 attach**、**真人回合与所有权转移**。→ **提升层：工具（更新参数语义）／工作流（发布-生效两段告知）。**
+- 触发词：omit preserves、passing [] preserves、delete_files、removal of SKILL.md rejected、proposal_content、does not replace the current session's selection、attach/refresh、authenticated human turn、transfer management ownership、base64 dump。

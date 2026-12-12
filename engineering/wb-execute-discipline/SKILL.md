@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.523.0
+version: 1.524.0
 agent_created: true
 module: EI
 modules: EI
@@ -714,3 +714,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★项目包先建壳再逐个写、最后统一发布**：规划所有项目→整体校验→建项目壳→逐项目写入→一次发布。→ 判据：**多目标批量操作要先建容器再灌内容**，否则每个项目都要重复做一次全局校验。
 - **分工 + 提升层**：与本库既有"依赖排序/拓扑发布"条目重叠约 35%，独有增量 >60%——本条给的是**变量为什么必须最后**（唯一改既有数据且运行期解析）、**发布遍叶子优先与环最后**、**项目壳先行**。→ **提升层：工作流（批量创建/发布编排）／可复用 Skill（依赖序清单）。**
 - 触发词：write order、tags 先行、variables 最后、publish pass、leaves first、dependency cycle 最后、project shells。
+
+## r1261C-2 · 运维型技能统一五段：Gather→Mutate→Repair→Prove→Report，Prove 不过不算成功（来源：OpenClaw 官方《Custodian skills》`https://docs.openclaw.ai/tools/custodian-skills`（242,591 字符，2026-12-12 r1261C 实拉；逐串命中 `uses the same five sections in this order` / `Mutate uses validated non-interactive writes, never a direct file edit` / `Only an explicitly approved repair uses` / `Prove exercises one live end-to-end outcome` / `A workflow never claims success without its Prove outcome` / `Lint exit code 1 means findings, not a failed diagnostic command` / `It is not a read-only substitute`））
+- **★五段固定顺序**：Gather（读脱敏后的当前配置 + 查活状态）→ Mutate（用受校验的非交互写，**绝不直接编辑文件**；即 `config set` / `config patch` 或受策略允许的会话内动作）→ Repair（先 `doctor --lint` 诊断，**只有显式获批才 `doctor --fix --non-interactive`**）→ Prove（跑一次真实端到端结果）→ Report（改了什么、观察到什么、还剩什么）。→ 判据：**运维技能要有"证据段"**，没有 Prove 的技能只是脚本合集。
+- **★没有 Prove 结果就不许宣布成功**：活证据拿不到时，报告必须写清确切阻塞点，而不是"应该没问题"。→ 判据：**成功断言必须挂在一个可复现的端到端观察上**；这条与本库 r336A"诊断只读、修复须批准"互补（那条管两动作分离，本条管五段顺序与证明闸门）。
+- **★退出码语义要分清**：lint 退出码 1 表示"有发现"，不是"诊断命令失败"，读完报告继续跑后面的检查；普通 `doctor`（含 `--non-interactive`）也会改配置副本、迁状态，**不是只读替代**；只读诊断排除的是配置/服务修复与状态迁移，不含日志与缓存记账。→ 判据：**别把"非零退出"一律当失败，也别把 doctor 当只读工具**，否则要么漏检要么误改。
+- **★密钥不进提示、日志、文件**：一律走 SecretRef / 凭据库；五段 playbook 同样适用这条硬规则。→ 判据：**运维脚本的输出里不允许出现明文凭据**，包括"调试时临时打印"。
+- **分工 + 提升层**：与 r336A/r336B 重叠约 55%，独有增量 >45%——本条给的是**五段顺序**、**Prove 闸门与"失败要报阻塞点"**、**lint 退出码与 doctor 非只读**。→ **提升层：工作流（运维执行）／可复用 Skill（五段 playbook 模板）。**
+- 触发词：five sections in this order、Gather/Mutate/Repair/Prove/Report、never a direct file edit、approved repair、doctor --lint、never claims success without Prove、lint exit 1、not a read-only substitute。

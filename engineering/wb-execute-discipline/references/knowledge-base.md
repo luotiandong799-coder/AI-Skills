@@ -27209,3 +27209,6 @@ KV 读写非事务，唯一解法是把 key 收敛到单 workflow 单 worker 或
 ## r1261A-2 · 写入顺序由依赖方向决定，发布在最后且叶子优先
 - **★固定写序：tags → folders → credentials → data tables → workflows → variables → publish**：tag 先写是因为"给工作流挂 tag"本身就是写工作流的一部分；变量最后写是因为**覆盖变量是唯一会改动既有数据的步骤**，而它之前的步骤都不读变量（`$var
 
+## r1261C-2 · 运维型技能统一五段：Gather→Mutate→Repair→Prove→Report，Prove 不过不算成功
+- **★五段固定顺序**：Gather（读脱敏后的当前配置 + 查活状态）→ Mutate（用受校验的非交互写，**绝不直接编辑文件**；即 `config set` / `config patch` 或受策略允许的会话内动作）→ Repair（先 `doctor --lint` 诊断，**只有显式获批才 `doctor --fix -
+
