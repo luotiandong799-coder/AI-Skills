@@ -429,3 +429,10 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 
 ## r1277B · R2D2 循环回放分布式 DQN：在 Ape-X 上加装 LSTM，用存储态+burn-in 治回放的循环状态陈旧（AI · 2026-12-12 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1277B_R2D2循环回放分布式DQN.md`）
 - 条目同步：正文小节见 SKILL.md，全文见同目录 references，本条按 r1277 批 WorkBuddy 落地补录。
+
+## r1281B · SIL 自我模仿学习：只模仿「回报超出价值估计」的过去成功，靠利用驱动探索（AI · 2026-12-13 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1281B_SIL自我模仿学习.md`）
+
+- **★只从「好于预期」的经验学，存整段回报不存单步**：ICML2018 原文 `stores experiences in a replay buffer, learns to imitate state-action pairs ... only when the return in the past episode is greater than the agent's value estimate`；缓冲区 `D={(s,a,R)}`、`R=Σγ^{k−t}r_k` 是**折扣回报和**（与标准 replay 的单步转移异）。目标 `L=-log πθ(a|s)·(R−Vθ(s))_+ + β·½‖(R−Vθ(s))_+‖²`，`(_)+=max(·,0)`：R>V 才增该动作概率、R≤V 不更新；采样优先级亦 ∝ `(R−Vθ(s))_+`。→ 判据：**先问「什么叫好经验」**——SIL 的答案是「实际回报超过当前价值估计」，不是「拿到任何奖励」。
+- **★下界软 Q 理论=免重要性采样，这是它稳的关键**：目标 `derived from the lower bound of the optimal Q-function`，对应把软 Q 更新到最优软 Q 的下界，因此**不需要** ACER/Reactor Retrace 那套离策略重要性采样校正（原文 `Due to importance sampling, this approach may not benefit much from the past experience if the policy in the past is very different from the current policy`）；DQfD/Q-filter 用专家示范，SIL `treat the agent's own experiences as demonstrations`。Montezuma 钥匙-门：基线会捡钥匙却「fails to exploit these experiences often enough」，SIL 一经历就稳定复现→接着探索开门。→ 判据：**SIL 改「从自己的哪段历史学」，不改奖励、不改谁产数据**；与 r1219K RND（造内在奖励）/r1273B Ape-X（产数据架构）/r1246B PER（按 TD 误差挑）/r898B HER（重标注失败轨迹）分工。
+- **★实证与边界**：49 Atari 人类标准化中位数 A2C 96.1%→A2C+SIL 138.7%、与 count-based Reactor-PixelCNN 有竞争力；MuJoCo 延迟奖励（每 20 步/回合末才给）增益特别大；A2C+SIL+EXP 最快=与显式探索**互补**。硬边界=极稀疏环境（Venture）随机探索从无正奖励则无东西可模仿、早期利用过激会过早收敛次优、近端干扰奖励反复剥削够不到远端高奖。→ 判据：**SIL 至少需要一次成功才启动**；作为 auxiliary loss 可叠加任意 actor-critic（A2C/PPO）。
+- **提升层**：工作流（复盘只挑超预期的成功）/ 可复用 Skill（自我模仿回放）。触发词：SIL、self-imitation、自我模仿、(R−V)+、下界软Q、利用驱动探索、Montezuma。

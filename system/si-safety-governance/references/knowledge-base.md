@@ -1989,3 +1989,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 
 ## r1277A · HTTP 参数污染 HPP：同名参数没被 HTTP 定义语义，校验层读 A、业务层读 B 就是绕过（SI · 2026-12-12 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1277A_HTTP参数污染HPP.md`）
 - 条目同步：正文小节见 SKILL.md，全文见同目录 references，本条按 r1277 批 WorkBuddy 落地补录。
+
+## r1281A · XSSI / JSON 劫持：同源策略豁免 `<script>`，认证态动态响应被跨域当脚本执行外带（SI · 2026-12-13 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1281A_XSSI跨站脚本包含.md`）
+
+- **★根因=同源策略不覆盖 script 标签包含，不是注入 payload**：WSTG 逐字 `this policy is not applicable for HTML <script> tag inclusions`（RFC 6454 origin=scheme+host+port；第三方服务/流量分析/广告必需此豁免）；`<script src>` 跨域拉取的资源在**引入方上下文**执行，`the script source doesn't have to be a JavaScript file ... .js extension`（JSON/CSV 皆可）。`charset=UTF-16` 可强制编码让 JSON 也被当脚本解析。→ 判据：**同源策略挡读不挡 script 包含**；与 r1246A XS-Leaks（观察行为差异推 1 bit）、r900A XSS（注入代码）、r862B CSRF（改状态）分工=本条**借认证态把数据读出来**。
+- **★五类泄露载体 + 动态响应测试法**：①全局变量 `window.secret=...` ②全局函数参数覆写 `window.globalFunction(secret)` ③CSV 引号注入首尾闭合 `$$$=function(){/* ... */}//` ④JS 运行时错误（IE9/10，已修）⑤`Array.prototype.forEach` 覆写用动态作用域 `this` 外带敏感数组；2006 Gmail 联系人经 Array 构造器覆盖外带。测试=`generate authenticated and unauthenticated requests, then compare them` 差异即动态响应，JSONP 重点查，DetectDynamicJS Burp 插件。→ 判据：**只扫 .js 会漏**，动态 JSON/CSV/JSONP 都要看；ES5 后 `[]` 必用内置 Array、裸 `{"k":...}` 在语句位解析为块，但顶层裸数组与动态 JS 仍有效，不可写「XSSI 已消亡」。
+- **★防御=让响应不可当脚本执行，三层**：①敏感响应加不可执行前缀 `)]}',\n`（Google 做法，合法前端 `startsWith` 后剥离）②`Content-Type: application/json` + `X-Content-Type-Options: nosniff`（Nginx `add_header ... always` 覆盖 4xx/5xx；阻断 MIME 嗅探降级为脚本）③认证端点要求 Authorization header（script 标签无法设 header）+ `Cache-Control: no-store` + 不用 JSONP/回调不可用户控。→ 判据：**只加 nosniff 不够**，动态 JS 里的全局变量/函数参数仍外带，须配合「敏感数据不进动态 JS」。
+- **提升层**：安全边界（认证态响应出口）/ 工具（响应前缀+头统一注入）。触发词：XSSI、跨站脚本包含、JSON 劫持、script 同源豁免、全局变量泄露、构造器覆盖、nosniff、不可执行前缀。

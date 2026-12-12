@@ -1072,3 +1072,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 ## r1275C-1 · 编码特异性原则：线索效力来自编码—提取重叠，不是语义强度（MI · 2026-12-12 实拉，≥5 独立域一手；全文见 `references/r1275C_编码特异性原则.md`）
 - 全文与逐串引文见 `references/r1275C_编码特异性原则.md`（r1275C-1 由 WorkBuddy 落地，本节为 KB 同步补齐）。
+
+## r1279C-1 · 恐惧条件化与消退：消退是新学 CS-noUS 抑制，不是擦除（MI · 2026-12-12 实拉，≥4 独立域一手；全文见 `references/r1279C_恐惧条件化与消退.md`）
+
+- **★消退≠遗忘，三类复发证原记忆仍在**：Inhibitory Learning Model——原 CS-US 联结不随消退下降，CS 反复无 US 时新学 CS-noUS 关联与之竞争，新关联占优才表现消退；复发三型=自发恢复（随时间）/续新 renewal（换情境，消退情境依赖）/重建 reinstatement（消退后意外 US），另有再获得 reacquisition（CS-US 重新配对）。→ agent 不得把「不再触发」记成「已删除」，应记为「新规则覆盖旧规则」并保留复发条件。
+- **★环路 IL→ITC→抑制 CeA，海马定情境**：mPFC 的 PL 促恐惧表达、IL 驱消退；IL 送信号到杏仁核 ITC 抑制中央核 CeA 输出闸；海马提供情境决定调用恐惧还是安全记忆。预测误差 δ：CS 完全预测 US 则 δ=0 无新学；US 缺席的负预测误差使多巴胺骤降即消退起点。BLA 整合 CS/US 经 LTP 形成联结。
+- **★再巩固窗内消退有争议，不得写成永久清除**：提取消退范式（单 CS 提取后不稳定窗 15min–6h 内训练）Monfils2009/Schiller2010 报告持久，但人类注册重复研究「No persistent attenuation of fear memories in humans」及多实验室复制混杂；即刻消退（去学习）vs 延迟消退（竞争新学习）结论不一。→ 只写「可能改写、复制不稳定」，禁止推成删除痛苦记忆技术。与 §r751A 再巩固窗口、§r1220C EEM 分工。判重全库恐惧条件化/fear conditioning 0 专节。

@@ -202,3 +202,10 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 
 ## r1277C · Autoformer 自相关序列分解：分解从预处理变内部块，序列级自相关代替点积注意力（PDI · 2026-12-12 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1277C_Autoformer自相关序列分解.md`）
 - 条目同步：正文小节见 SKILL.md，全文见同目录 references，本条按 r1277 批 WorkBuddy 落地补录。
+
+## r1281C · TiDE 时间序列密集编码器：无注意力的 MLP 编解码，协变量走高速公路直连、全局线性残差把 DLinear 收为特例（PDI · 2026-12-13 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1281C_TiDE时间序列密集编码器.md`）
+
+- **★通道独立 + 纯 MLP 无注意力/循环/卷积，线性扩展**：原文 `embarrassingly simple without any self-attention, recurrent or convolutional mechanism ... enjoys a linear computational scaling in terms of the context and horizon lengths`；残差块=单隐藏层 MLP+ReLU+线性跳跃（稳梯度）+dropout+层归一化；`TiDE采用通道独立的方法 ... 在整个数据集中共享权重`。→ 判据：**不是「又一个 Transformer 变体」**；与 r1223C DLinear（分解+两层线性基线）、r1242C TimeMixer（多尺度混合）、r1277C Autoformer（自相关序列连接）分工=本条走「无注意力+可处理协变量与非线性」路线。
+- **★特征投影→密集编解码→时间解码器「高速公路」（最易误判处）**：动态协变量 `x~_t=ResidualBlock(x_t)` 维度 r→r̃（temporalWidth）使 (L+H) 步拼接可算；密集编码器拼过去 `y_1:L`+投影协变量 `x~_1:L+H`+静态属性 a→展平过残差块出编码 e⁽ⁱ⁾；密集解码器出 H×p 重塑 D⁽ⁱ⁾∈R^{p×H}；时间解码器**每个未来步把 d_t⁽ⁱ⁾ 与 x~_{L+t}⁽ⁱ⁾ 拼接**再过一个残差块出预测——原文 `这种"高速公路"连接确保协变量对预测的直接影响`。→ 判据：**协变量不是一次性拼进编码就完**，未来协变量在解码每步直连；消融显示有时间解码器才捕得住事件尖峰。
+- **★全局线性残差 + 实证口径**：回看窗 `y_1:L` 直接线性映射到预测长度加到最终预测，`确保纯线性模型（类似于 DLinear）仍然是 TiDE 的特例，允许模型在复杂的非线性提供无益处时默认采用更简单的线性映射`；实证交通 720 步 MSE 比 PatchTST 低 10.6%、比最佳 Transformer 推理快 5–10×/训练快 >10×、L≥1440 时 PatchTST GPU 内存耗尽而 TiDE 线性扩展、M5 全协变量 WRMSSE 比 DeepAR 高最多 20%；理论=LDS 设计矩阵最大奇异值远离 1 时线性对应物近最优误差率。→ 判据：**快是相对当时最佳 Transformer 的论文口径**，不写成普适常数；来源 arXiv:2304.08424 v5 PDF+alphaXiv 中英全文+Google Scholar，4 独立域逐字。
+- **提升层**：工具（长上下文轻量预测 backbone）/ 工作流（协变量丰富时优先）/ 可复用 Skill（线性基线→非线性升级判据）。触发词：TiDE、Time-series Dense Encoder、通道独立、残差块、时间解码器、全局线性残差、协变量高速公路。
