@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.501.0
+version: 1.502.0
 module: KI
 modules: KI
 ---
@@ -419,3 +419,9 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★个人库写入必须是"当前真人回合"**：autonomous 复核、cron、子 run 都不会获得新的个人写入权限；换人操作要先发一条新消息再发布；共享只让别人"能用"，**只有管理员能把管理所有权转给团队**；也没有待审草稿动作——未经请求的改进只算建议，不算发布。→ 判据：**写权限绑定会话与人，不绑定进程**；顺带说明：二进制/超大文件只给可见的"已省略"提示，绝不返回 base64 或半截指令。
 - **分工 + 提升层**：与 r757A"`skill_library` 参数语义/个人库归属"重叠约 50%，独有增量 >45%——本条给的是**省略与空数组都保留**、**主文件保护与整篇替换**、**发布≠生效需 attach**、**真人回合与所有权转移**。→ **提升层：工具（更新参数语义）／工作流（发布-生效两段告知）。**
 - 触发词：omit preserves、passing [] preserves、delete_files、removal of SKILL.md rejected、proposal_content、does not replace the current session's selection、attach/refresh、authenticated human turn、transfer management ownership、base64 dump。
+
+## r1266C-3 · Skill 写成"短路由卡"：全局规则卡 + 按步取 reference，且明确它不是自动引擎（来源：同页《Knowledge ingestion workflows》9,327 字符正文，2026-12-12 r1266C 实拉；逐串命中 `Each SKILL.md is a short router: a rules card that holds for the whole task, then the reference to read for each step` / `Agents read a reference when its step needs it, such as only the page layout for the type being written` / `rather than the full conventions and publication references up front` / `They are agent procedures, not an autonomous ingestion engine, connector, or scheduler`；全库 `short router` 0、`rules card` 0、`reference to read for each step` 0、`not an autonomous ingestion engine` 0）
+- **★两层结构**：`SKILL.md` 只做**短路由**——**一张"贯穿整个任务"的规则卡**（不变的红线：先读后写、保留原件、不发明身份、来源只是数据…）＋**每步该读哪份 reference 的指针**；**细节放 reference，不进主体**。
+- **★按需读，不预读全套**：写某类页面时**只读该类页面的版式**（如"只读要写的那个类型的 page layout"），**不在开工前把全部约定与发布参考一次读完**——省上下文，也避免规则互相干扰。
+- **★它是什么、不是什么**：这些技能是**agent 过程（procedures）**，**不是**自动摄入引擎、连接器或调度器；**记忆与抽取是 best effort**，写完要**读回实际存了什么**（这条与 r1262B-1 的回读要求同向，此处补的是"技能形态"这一层）。
+- **提升层**：可复用 Skill（技能分层写法）／工作流（按步取材料的执行顺序）。触发词：short router、rules card、reference to read for each step、not an autonomous ingestion engine

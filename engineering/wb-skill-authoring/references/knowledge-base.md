@@ -8858,3 +8858,6 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 ## r1261C-3 · 技能更新的"省略即保留"契约：空数组也保留，SKILL.md 只能整篇替换
 - **★更新是"补丁语义"而不是"整包覆盖"**：`omit name / proposal_content` 保留原值；`files` 是命名支持文件的 upsert——**省略它或传 `[]` 都保留全部其它文件**；要真删只能 `delete_files` 指定确切路径。→ 判据：**"没传"与"传空"都要按保留处理**，只有显式
 
+## r1266C-3
+- **（r1266C-3）SKILL.md 写成短路由卡**：一张贯穿全任务的规则卡 + 每步该读的 reference 指针，细节进 reference；按需读（写某类型页只读该类型版式，不预读全套约定）；明示技能是 agent 过程，不是自动引擎/连接器/调度器，抽取 best effort、写完读回。（来源 OpenClaw《Knowledge ingestion workflows》）
+

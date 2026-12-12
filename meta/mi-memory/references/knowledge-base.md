@@ -1045,3 +1045,6 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 ## r1266B-3
 - **（r1266B-3）文本匹配边界**：NFC/NFD 规范等价可互中（每词匹配原拼写+两种规范形式）；拉丁变音折基字母（含 Latin Extended-A），其他文字不带音查询打不到组合带音词；索引与查询共用 FTS5 Porter 词干器，英文屈折可变体互中，但其他语言里带英文后缀的不相关词可能被误并；无前缀搜索与 CJK 分词（已见 r758C）。（来源 OpenClaw《Knowledge retrieval and dates》）
 
+## r1266C-2
+- **（r1266C-2）主体页只做当前解释**：按类型套节、事实路由到最具体既有页、State 原地改写不追加带日期/按来源小节、不写 Timeline 条目、保留每条引用、已最新的页只补新事实；时间线由 source note 与 claim 派生，编辑时退休旧手写时间线；一个会议事件是列全部实体的一条带日期 claim，不复制多条；再确认用 annotate，真替换才 correction。（来源 OpenClaw《Knowledge ingestion workflows》）
+

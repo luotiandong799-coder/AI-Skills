@@ -1946,3 +1946,6 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 ## r1266A-3
 - **（r1266A-3）只读集成三工具白名单 + 每次运行重验登录态**：Gmail 只经 gmail-read.mjs 调 GMAIL_GET_PROFILE/LIST_THREADS/FETCH_MESSAGE_BY_THREAD_ID，永不 send/draft/label/archive/delete；面板看不到的 CLI 登录与绑定账号状态，每 run 自检，缺失即 failed 并说明原因；启动前按 tool policy 核对所需工具，缺则保持设置页、点名缺工具、不启动会话或自动化，私有可写访问不等于工具可用。（来源 OpenClaw《Knowledge scribes》）
 
+## r1266C-1
+- **（r1266C-1）定时不授予 owner 身份**：周期摄入跑在保留的 owner-delegated 会话；单靠调度不产生 owner 身份，技能须先验证 worker 与「一次完整的计划运行」，再交内容处理；调度/身份验证归 automation 技能，内容处理留在 ingestion 技能，不许混写。（来源 OpenClaw《Knowledge ingestion workflows》）
+
