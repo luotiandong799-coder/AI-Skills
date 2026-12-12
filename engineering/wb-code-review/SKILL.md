@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.9.0
+version: 1.10.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -87,3 +87,12 @@ modules: EN
 - **★基线必须是私有的**：它列着尚未修复的缺陷，等于一份未公开的弱点清单；报告与基线只进私有目录，不进仓库、不进公开 CI 产物。
 - 落地动作：任何"复核/复查/再检查"任务，先问"有没有上一轮基线"；没有就先做一次全量并落基线（文件 content id + 发现 id + 状态）；有基线就按指纹挑单元，报告头部写"实审 X/Y 单元、token 约为全量的 Z%"。
 - 提升层：工作流（增量复核）/ 工具（content id 与 id 延续）/ 可复用 Skill（基线文件模板）。触发词：审计基线、content id、差量复核、已登记缺陷不阻断、finding id 延续、13% 单元。
+
+
+## r1278A-2 · 告警靠指纹跨运行认人、靠 category 与既有扫描器并存：路径不是身份，替换不是集成（来源：GitHub `pbakaus/impeccable`·`README.md`，SHA `a7227e8cf1af591264f72b9827f60529bf8a17e2`，2026-12-12 r1278A 经 GitHub contents API 实拉；逐串命中 `The upload action fills partialFingerprints.primaryLocationLineHash; detect leaves it unset.` / `category keeps this upload beside CodeQL instead of replacing it.` / `GitHub code scanning keeps these alerts on the pull request, lets reviewers dismiss them, and fails only on findings that are new in that PR.` / `A clean scan still prints a log with an empty results array, which is what closes alerts that were fixed.`）
+- **身份不由扫描器给**：指纹字段留空、由上传动作补 `primaryLocationLineHash`——同一缺陷换行、挪文件后仍算同一个告警；靠路径当身份会把重构读成新缺陷。
+- **同类扫描器要并存不要替换**：用 `category` 把本次上传放在既有扫描器旁边，否则后上传的直接顶掉前一个，历史告警全被清空、等于假干净。
+- **只对「新」告警失败**：老告警留在 PR 上供人 dismiss，不因历史债把每次合并永久打红；修复后传空 `results` 数组才是关闭告警的正确信号。
+- **落地**：CI 里三查——①本次上传带独立 category；②失败条件只匹配新增告警；③修复提交必须产生空结果扫描（空数组 ≠ 没跑）。
+- **提升层**：工具（告警生命周期）/ 工作流（CI 门禁）。
+- **触发词**：告警指纹、primaryLocationLineHash、category 并存、只对新告警失败、空 results 关闭告警。

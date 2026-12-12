@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.32.0
+version: 1.33.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -374,3 +374,11 @@ modules: VI
 - **★品牌例外写进 `chart.md`（“渐变就是品牌”），工具从此不再提**：豁免要可读、可复用，不靠消音或反复解释。→ 判据：**豁免不进文档，下一轮还会被当成问题**。
 - 与既有条分工：既有条管“AI 味有哪些视觉特征”；本条管**验收测试、硬判据优先于分数、修复顺序、诊断分级与豁免落文档**，重叠约 40%，独有增量 >55%。
 - 提升层：工作流（验收闸与修复阶梯）/ 可复用 Skill（critical 清单＋chart 模板）/ 模型（“默认”识别）。触发词：cover the logo、other default、critical on sight、fix ladder、delete first、heavy/light/healthy、chart.md。
+
+
+## r1278A-1 · 设计钩子挂在「完成」判定之前：钩子扫完才算收工，「记得就扫」等于不扫（来源：GitHub `pbakaus/impeccable`·`README.md`，SHA `a7227e8cf1af591264f72b9827f60529bf8a17e2`，2026-12-12 r1278A 经 GitHub contents API 实拉；逐串命中 `The design hook scans every UI file your agent edits and hands the findings back before the agent calls the work done.` / `This is where most slop gets caught: without the hook, the detector only runs when someone remembers to run it.` / `Hooks run outside model approval.` / `In Claude Code, installed command hooks run even when you deny the model's own commands` / `Review installed hooks before unattended runs`）
+- **检测器跑得再全，挂在「人工记得」上就形同虚设**：钩子把扫描结果在 agent 宣布完成之前回传；该仓库的原话是多数 slop 由钩子抓到，没有钩子时检测只在有人想起来时才跑。
+- **钩子有两笔代价**：①它绕过模型自身的命令审批——装上后即使你拒绝模型的命令，钩子照样执行；②首次编辑可能顺带下载引擎。无人值守前先看钩子清单，必要时整轮关掉。
+- **落地**：收工断言前跑一次确定性扫描（不用模型自评替代），结论只允许三态——无发现 / 有发现 / 扫不了；有发现先修，修完再声明完成；扫不了要单独报，不能当干净。
+- **提升层**：工作流（完成门）/ 工具（钩子必然执行）。
+- **触发词**：design hook、完成前回传、记得就扫等于不扫、钩子绕过审批、无人值守关钩子。

@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.8.0
+version: 1.9.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -159,3 +159,12 @@ modules: EI,TI
 - **落地**：长任务台账拆「事实表 + 轨迹表」——事实表只收原子观测（对象、属性、证据 id），去重与归类交给脚本；轨迹表记 intent→fact→finding 的派生边；两边用同一对象 id 做锚点，交付前先跑覆盖清单。
 - **提升层**：工作流（状态分层）/ 可复用 Skill（台账两表 + 锚点覆盖）。
 - **触发词**：事实图、探索图、anchors、asset coverage、只交原始观测、去重键程序算、覆盖分母。
+
+
+## r1278A-3 · 工作目录三分与「带起止标记的忽略段」：共享工件入库、报告默认本地、截图缓存一律忽略（来源：GitHub `pbakaus/impeccable`·`README.md`，SHA `a7227e8cf1af591264f72b9827f60529bf8a17e2`，2026-12-12 r1278A 经 GitHub contents API 实拉；逐串命中 `Shared artifacts stay tracked: config.json, live/config.json, design.json, surfaces/*.md, critique/ignore.md.` / `Critique reports stay local unless reports.commit is true.` / `The rest is screenshots, caches, and runtime state.` / `# impeccable-ignore-start` / `# impeccable-ignore-end` / `A .gitignore can't untrack a file git already tracks; if you committed one earlier, run git rm --cached <path>.`）
+- **三类分家**：①配置与规格类共享工件随仓库走（他人拿到就能复现同一套设置）；②报告默认留本地，要入库必须显式开关；③截图、缓存、运行时状态一律忽略。
+- **忽略段用起止标记包住**：`*-ignore-start` / `*-ignore-end` 之间只放本工具的条目，重复注入幂等，也不会把用户自己的规则卷进去。
+- **忽略对已跟踪文件无效**：早先提交过的得先 `git rm --cached`，并在同一提交里把忽略段加好，否则别人本地继续是脏的。
+- **落地**：新建工作区先列三张清单（入库 / 开关后入库 / 忽略），忽略段带标记；交付前跑一次 `git status --porcelain`，出现截图或报告路径就是分类错了。
+- **提升层**：工作流（目录与版本控制治理）/ 可复用 Skill（三张清单）。
+- **触发词**：共享工件入库、报告默认本地、ignore 起止标记、git rm --cached、运行时状态忽略。
