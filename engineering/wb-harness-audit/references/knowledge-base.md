@@ -71,3 +71,15 @@
 - **★别名只是归一化，不改能力**：`pi` 归一到 `openclaw`，`codex-app-server` 归一到 `codex`。→ 判据：**旧配置里的别名不是另一个壳**，写它只是换了个名字。
 - **★资源声明 manifest 优先、目录约定兜底**：`package.json` 的 `openclaw.{extensions,skills,prompts,themes}` 认路径或 glob；未列出的类型回退到 `extensions/ skills/ prompts/ themes/` 目录发现。→ 判据：**技能没被加载先看 manifest 与目录名两处**。
 - **与既有条分工**：本技能既有条目管壳的探测与差异；本条管**选择策略与资源声明解析**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（壳选择）／工具（运行时配置审计）／可复用 Skill（选壳判据表）。触发词：agentRuntime.id、auto harness、prefix never selects、plaintext endpoints rejected、manifest globs、alias normalize。
+
+## r1286B-3 · 「它还活着」要三级证据：PID 与已加载服务都不算，确认不了就别动它（来源：同上《Restart and supervision》`docs.openclaw.ai/cli/gateway/restart-and-supervision`，2026-12-13 r1286B 实拉；逐串命中 `A loaded service or a running PID alone does not prove that the Gateway is serving` / `If restart cannot verify a live serving owner, it leaves the process untouched` / `Reinstallation is not a remedy for an unresolved startup dependency or unknown process ownership` / `run openclaw gateway start to wait for readiness`；全库 `serving owner` 0）
+
+- **★三级证据从弱到强**：① 有进程（PID 在）→ 只说明"有东西在跑"；② 服务已加载（service loaded）→ 只说明"登记过"；③ **能确认存活的 serving owner** → 才算在服务。原文 `A loaded service or a running PID alone does not prove that the Gateway is serving`。→ 判据：**健康检查要问到"它在应答"，而不是"它在进程表里"**。
+
+- **★确认不了就不动**：`If restart cannot verify a live serving owner, it leaves the process untouched`——重启工具宁可不作为，也不制造"半个进程"。→ 判据：**不确定时保持现状是可接受的结果**，比盲目 kill 再起安全。
+
+- **★重装不是补救**：`Reinstallation is not a remedy for an unresolved startup dependency or unknown process ownership`；启动依赖没解决（比如 Tailscale 后端没起、Serve 已配置）就先修依赖，再 `gateway start` 等 readiness。→ 判据：**"重装"属于掩盖问题**，先把依赖与进程归属查清。
+
+- **★可达时就让它自己重启**：服务可达（例如主机名变了）就跑 `--safe` 让运行中的服务排空后自行重启；不可达才走 `status --deep` → 修依赖 → `start` 等就绪这条路径。→ 判据：**能用自愈就别外部强杀**，两条路径对应两种证据状态。
+
+- **与 `wb-debug-loop` r1286B-2 分工**：那条管**重启怎么排空与合并**；本条管**判断"值不值得/能不能"重启的证据门槛**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（健康证据分级）／工作流（先证在服务再决定动作）／可复用 Skill（启动故障排查四步：PID→service→serving owner→依赖）。触发词：serving owner、loaded service、PID 不算、leaves untouched、reinstallation not a remedy、wait for readiness、status --deep。

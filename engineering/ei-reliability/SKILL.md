@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.75.0
+version: 3.76.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -331,3 +331,19 @@ version: 3.75.0
 - **★抖动 10%，延迟上限按通道分**（通道 400ms 起 / 30s 封顶；某些 REST 500ms 起 / 300s 封顶）；WebSocket 重连是另一套（最多 50 次、2s→30s 指数、**不加抖动**）。→ 判据：**不同通道的重连策略不能套同一个模板**。
 - **与既有条分工**：库里"重试预算"267 处（含 r524A 的"公式可算 + 档位可枚举 + 终态可断言"）、"replay-safe"21 处（r1211 系已落"502 禁重放创建类"）；本条补**重试与降级按 1/2 deadline 切分 + 三档窗口数值 + 按请求而非按流程**，重叠约 45%。
 - **提升层**：工作流（重试/降级预算分配）/ 工具（窗口与 jitter 参数）。触发词：half the bounded run timeout、16 attempts、15 秒窗内 2 次、90 秒 8 次、per-request retry、jitter 10%。
+
+## r1286B-1 · 备份的一致性写在「每库各自快照」而不是一个共同时刻：锚点不是数据，空清单不是恢复点（来源：OpenClaw《Backup》`docs.openclaw.ai/cli/backup` 426,043 字符，2026-12-13 r1286B 实拉；逐串命中 `Each PostgreSQL store is exported from one REPEATABLE READ READ ONLY snapshot` / `separate stores are captured one after another, not at one shared instant` / `Keep these artifacts together; copying only the anchor does not back up rows` / `An empty inventory means no current-layout databases were captured` / `keep a verified PostgreSQL backup made with the release you might roll back to` / `never imported or consumed` / `The manifest contains no DSN`；全库 `shared instant` 0）
+
+- **★一致性是「每库各自一致」，不是「全局一致」**：每个 PostgreSQL 库都从一个 `REPEATABLE READ READ ONLY` 快照导出，**与归档里的实时 SQLite 快照同一级一致性**；但**多个库是一个接一个抓的，不在同一个瞬间**（`separate stores are captured one after another, not at one shared instant`），某库快照之后提交的行属于下一次备份。→ 判据：**跨库引用完整性要自己再校验**，别把"备份成功"当"跨库一致"。
+
+- **★锚点≠数据：三件套必须同行**：一次 PostgreSQL 捕获包含**原始锚点 + 脱敏的 SQLite 导出镜像 + format-2 manifest**（记 profile、engine、store UUID、版本、分片、分配信息、大小与哈希，**manifest 不含 DSN**）；原文 `Keep these artifacts together; copying only the anchor does not back up rows`。→ 判据：**拷走目录前先确认镜像与 manifest 在**，只拷锚点等于只拷了指针。
+
+- **★未被清单登记的导出永远只是文件**：归档记录它生成的每个 PostgreSQL capsule 的路径与 manifest 哈希；**副本导出按普通文件保留，绝不自动导入**（`never imported or consumed`）；老归档没有这份清单时，只有声明过的 global/agent 快照可导入，其余留文件并警告"用本版本重跑一次备份"。→ 判据：**"文件在目录里"不等于"能被恢复"**，恢复面由清单决定。
+
+- **★空清单是"什么都没抓"，不是"全量恢复点"**：原文 `An empty inventory means no current-layout databases were captured (for example, a config-only export), not a full database recovery point`；老归档缺清单时验证会给 `sqliteInventoryVerified: false`，因为**无法证明覆盖完整**。→ 判据：**恢复演练先看清单覆盖**，`false` 就按"不完整"处理。
+
+- **★升级前要留"你打算回退到的那一版"做的已验备份**：`Before upgrading, keep a verified PostgreSQL backup made with the release you might roll back to`；较老的版本（如 2026.11.3）会在写库前**拒绝 typed-v1 导出**，回退到这类版本就得用升级前那份。→ 判据：**备份的可用性取决于恢复端版本**，不是备份端版本。
+
+- **★"本地伴随检查点"不是灾难恢复**：`--local-companion` 只归档本地文件、固定本机 SQLite 与 PostgreSQL 锚点，**不导出 PG 行**；它保持同一 store 身份与命名空间并重绑本地凭据，**不能与原安装同时用同一套凭据**，激活前要停网关、激活后跑 `doctor`。→ 判据：**回滚本地要同时保证库还在**，这种档案只救文件不救行。
+
+- **与 `r1240C-2`（持久面清单：进程会死状态不会）、`r1263A-2`（删除覆盖面）分工**：那两条管"什么该活下来/什么能删"；本条管**备份的一致性边界与可恢复性判据**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（备份-验证-回滚三段验收）／工具（清单与 manifest 语义）／可复用 Skill（备份三件套检查单）。触发词：REPEATABLE READ、per-store snapshot、anchor not data、manifest hash、DSN 不入 manifest、empty inventory、rollback release、local-companion。
