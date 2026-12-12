@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.494.0
+version: 1.495.0
 module: KI
 modules: KI
 ---
@@ -364,3 +364,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★误报可 dismiss 且可恢复**：判定误报的条目单独记账，不删规则本身；恢复时全量回来。→ 判据：**删规则 = 同类问题永久失明**；dismiss 只压这一条。
 - **分工 + 提升层**：与 r1257B-2「发布前类型检查」重叠约 35%（那条查结构与死规则，本条查写作质量与 AI 产物回炉），独有增量 >55%。→ **提升层：工作流（写—查—修—导出）/ 工具（规则 lint + 回炉）/ 可复用 Skill（写作检查单）**。
 - 触发词：规则先行、七类打分、checked output、回炉、split into references、UPDATE_SKILLS.md、不改技能名、dismiss 误报。
+
+## r1258B-1 · 技能加载的三处静默降级，作者要自己验（来源：Claude Code《Extend Claude with skills》`code.claude.com/docs/en/skills`（2026-12-12 r1258B 实拉，正文 400,692 字符；逐串命中 `Claude Code reads the frontmatter only when the opening --- is the file's first line` / `If the YAML between the markers doesn't parse, the skill still loads with no fields set` / `Claude Code ignores a field it doesn't recognize without reporting an error` / `escapes angle brackets so the text can't imitate Claude Code's internal formatting` / `watches skill directories for file changes, except in bare mode`）
+
+- **★三处静默降级，作者必须自己验**：①开头的 `---` 不在第一行 → 整份文件（连标记）当正文；②frontmatter YAML 解析失败 → 技能照样加载，但**所有字段为空**（description 没了就不触发）；③字段名拼错/多连字符 → 直接忽略且**不报错**。→ 判据：**加载成功 ≠ 配置生效**；每次改完 frontmatter 都要看实际触发与菜单名。
+- **★description 会被净化，别指望它带格式**：客户端剥控制字符，并把尖括号转义，防止 description 模仿内部格式。→ 判据：**把 `<tool>`、`<rule>` 写进 description 来"教"模型的，到模型手里只剩转义文本**；指令写正文，description 只写"何时用"。
+- **★改技能先确认热载边界**：普通技能目录的增删改在会话内生效（bare mode 除外）；若技能同时是插件，`.mcp.json`/`agents/`/`output-styles`/`hooks` 的改动要重载插件才生效。→ 判据：**"我改了但没生效"多半是改到了需要重载的那一层**，先分清 SKILL.md 正文与插件资源。
+- **分工 + 提升层**：与 r1239B-2「MCP 技能只剩文字」重叠约 25%（那条讲分发后失效，本条讲本地加载时静默降级），与 r1257B-2「类型检查」重叠约 35%（那条查结构缺陷码，本条查运行期加载行为），独有增量 >55%。→ **提升层：可复用 Skill（作者自检清单）/ 工作流（改—验—热载确认）**。
+- 触发词：静默降级、frontmatter 第一行、YAML 解析失败无字段、字段名拼错被忽略、description 尖括号转义、热载 bare mode、reload-skills。

@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.104.0
+version: 1.105.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -426,3 +426,12 @@ modules: MI,KI
 - **★归属清单 + 内容哈希：只覆盖自己的文件**：每个写出的文件记进 manifest（含哈希）；不在清单里的外来文件、或写后被手改过的文件，默认拒绝覆盖，要覆盖必须显式 `--force`；删技能时按清单精确清理。→ 判据：**“同步”最危险的动作是覆盖用户手改过的文件**；先认领再写，才不会把人的修改抹平。
 - **★合并块用标记 + 二次运行零 diff**：往共用文件（`AGENTS.md`/`copilot-instructions.md`）里只替换自己的 `<!-- name -->` 块，标记损坏时中止而不是截断；重复运行字节稳定，所以 `sync --check` 能用作 CI 漂移门（退出 1）。→ 判据：**不幂等的同步没法做门禁**——每次都有噪声 diff，门禁必然被绕过。
 - **分工 + 提升层**：既有「变更只进待审队列/消费者钉住版本」管版本与队列；本条管**跨端分发的字段损失与文件归属**。与 r1257A-2（技能减重）重叠约 20%，独有增量 >70%。→ **提升层：工具（manifest/report）/ 工作流（分发门禁）/ 可复用 Skill（跨端移植清单）**。触发词：字段存活账、carries/drops、能力矩阵、归属清单、content hash、拒绝覆盖、byte-stable、sync --check、分发漂移。
+
+## r1258B-2 · 发布镜像按字节对账，大小相同也要比摘要（来源：mirroredrelease·`QidarSarhan/mirroredrelease` `README.md`（SHA `d59bd6c9a9f8c675b41e9a4e765e1a1fca268c2a`，2026-12-12 r1258B 经 GitHub MCP 实拉）；逐串命中 `compares staged release directories or a staged directory and a supplied manifest by path, size, SHA-256 digest and POSIX permission bits` / `The match stage should report IDENTICAL (exit 0)` / `CONTENT_MISMATCH at widget.txt (exit 3)` / `The two drift-stage copies have the same size and different digests` / `The release owner chooses the reference copy`）
+
+- **★对账四要素：路径 / 大小 / SHA-256 / 权限位**：两份暂存目录（或目录对 manifest）逐项比，缺一项就会放过一类漂移；权限位单独比，因为内容一致但执行位丢了同样会让产物跑不起来。→ 判据：**"大小一样"不是"东西一样"**——同尺寸不同摘要正是演示里的漂移样本。
+- **★参考副本由发布负责人指定，工具不自作主张**：哪份算"正确"是人的决定，工具只报差异位置与类型。→ 判据：**让工具猜基准 = 把发布权交给脚本**；基准一旦由人指定，争议就变成"改哪边"。
+- **★差异必须落到具体文件再给结论**：报 `CONTENT_MISMATCH at widget.txt` 而不是"目录不一致"；结论三态 `IDENTICAL / CONTENT_MISMATCH / …` 各配退出码，CI 能直接卡。→ 判据：**没有定位的差异 = 让人重头再查一遍**。
+- **★未证实项照写**：CLI 行为、平台覆盖标 UNPROVEN，不因为"演示过了"就宣称通用。→ 判据：**平台假设是最容易在别人机器上翻车的一层**。
+- **分工 + 提升层**：与 r1257B-3「一源多端字段存活账」重叠约 35%（那条管字段在分发中各端吃不吃，本条管产物字节与权限是否一致），独有增量 >55%。→ **提升层：工具（字节对账）/ 工作流（发布前 parity 门）/ 可复用 Skill（对账清单）**。
+- 触发词：镜像对账、parity、CONTENT_MISMATCH、SHA-256、权限位、IDENTICAL、参考副本、发布前比对。
