@@ -838,3 +838,9 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 ## r1266B-1
 - **（r1266B-1）检索工具三模式契约**：grep 走 FTS5/BM25；all=每词必中且不回退、any=任一词、phrase=同字段按序相邻；不带 mode 先 all 后 any（仅非停用词）重试，显式模式永不重试，命中来自被取代旧措辞也不重试，重试以 queryMode:"any"/warning 回报；1–64 token ≤500 字符，标点只分隔，OR/NOT/列语法/引号不执行；lookup 只认精确 ID/完整标题/别名（≤200 字符，ID 区分大小写，名称别名 NFKC 归一但永不模糊），歧义按全部命中算；limit 1–50、offset ≤500，续页带不变过滤。（来源 OpenClaw《Knowledge retrieval and dates》）
 
+
+## r1267B-1 · schema 128 层红线
+- 入参 schema 最多 128 层嵌套（含展开本地引用）；更深的子 schema 降级为宽松 {} 以保可调用，并一次性警告点名工具；越过红线后校验不可用，所以 schema 要浅到能给模型讲清参数；同样适用于 MCP 工具。（来源 OpenClaw《Tool plugins》）
+
+## r1267B-2 · 跨 provider schema 规整与 prepareArguments
+- 无 additionalProperties 的嵌套 object 在 OpenAI 兼容归一回成封闭空对象拒绝所有 key；开放字典要显式 additionalProperties:true 或 openRecord()；Gemini 删 additionalProperties 并拍平 union；跨 provider 不保证 strict-mode，应用级约束放 prepareArguments 且只认 ToolArgumentValidationError 为 argument-validation；警告最多列 12 条路径、不拒绝注册不改归一化。（来源同页）

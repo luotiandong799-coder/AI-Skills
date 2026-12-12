@@ -1054,3 +1054,6 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 ## r1267A-2
 - **（r1267A-2）召回门三道闸**：默认关、启用先 shadow；keyword BM25 标题加权取共享词 top 10，零共词不入模，英文轻后缀折叠/其他文字只折尾 s；model 模式只送标签索引、每 254 条一个选择题带 None of these；逐候选独立布尔问题（标题+摘录 vs 裸用户消息，probabilityTrue 即相关性，两页可同时过阈值）；任何失败零注入且回合继续，无概率只给指针且不触发 skip hint；skipHintBelow 抑制记忆搜索默认关；日志不含消息与记录正文。（来源同页 recallGate 小节）
+
+## r1267B-3
+- **（r1267B-3）引用回原句校验**：resolveUserMessageExcerpt 从本轮作者输入取匹配段落（含已消费 steering），标点空白可差，未匹配返回 undefined；memory flush 用已准备对话的用户消息；原话进 claim/页面/报告前先回查，取不到就降级为转述并标注。（来源 OpenClaw《Building plugins》）

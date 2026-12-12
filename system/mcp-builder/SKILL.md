@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.81.0
+version: 1.82.0
 module: OI
 modules: OI
 ---
@@ -345,3 +345,16 @@ Load these resources as needed during development:
 - **★查询面是"词袋"，不是 SQL**：**1–64 个词 token、总长 ≤500 字符**；**标点只作分隔**，`OR` / `NOT` / 列语法 / 引号**不按 FTS 语法执行**；大小写不敏感。→ 判据：**别把检索框当正则或布尔查询用**，写复杂语法不会报错，只会静默变成词袋。
 - **★精确查与模糊查是两个工具**：`knowledge_lookup` 只认 **精确 ID、完整标题或别名**，返回 found / ambiguous / missing；**上限 200 字符**；**ID 区分大小写**，**名称与别名归一（NFKC、小写、去首尾空白、压空白）但永不模糊匹配**；**歧义按"全部命中"算，不是按返回的第一条算**。列表另有限制：`limit 1–50`、`offset 0–500`，续页要**带着不变过滤条件**跟 `nextOffset`。
 - **提升层**：工具（检索接口契约）／模型（查询构造与结果解读）。触发词：knowledge_grep、mode all/any/phrase、Explicit modes never retry、1–64 word tokens、never fuzzy-matched
+
+## r1267B-1 · 工具入参 schema 的 128 层红线：超深子 schema 降级成宽松 {} 保可调用，截断后校验不可用（来源：OpenClaw 官方《Tool plugins》`https://docs.openclaw.ai/plugins/tool-plugins`（31,734 字符 main 正文，2026-12-12 r1267B 实拉；逐串命中 `OpenClaw bounds tool input schemas to 128 nested schema levels` / `Deeper subschemas become permissive {} schemas so the tool remains callable` / `A one-time warning names the affected tool` / `validation beyond the cutoff is unavailable` / `Keep schemas shallow enough to describe useful arguments to the model` / `This applies to MCP tools too`；全库 `128 nested` 0、`permissive` 仅 16 且非本义）
+- **★超深即降级，不是拒绝**：入参 schema 最多 **128 层嵌套**（**含展开后的本地引用**）；**更深的子 schema 一律变成宽松的 `{}`**，让工具**仍可被调用**，同时发**一次性警告点名受影响的工具**。→ 判据：**注册期宁可"放宽"也不要"报错下线"**——把工具弄坏比少校验一段更糟。
+- **★降级是有代价的，所以 schema 必须故意做浅**：**越过红线之后的校验不可用**（宽松 `{}` 什么都收）；因此**schema 深度要浅到还能把"有用的参数"讲给模型听**；**这条对 MCP 工具同样适用**。
+- **提升层**：工具（schema 深度与降级策略）／工作流（工具定义评审项）。触发词：128 nested schema levels、permissive {}、one-time warning、validation beyond the cutoff、applies to MCP tools
+
+## r1267B-2 · 跨 provider 的 schema 规整：显式声明开放字典，应用级约束只在 prepareArguments 里校验（来源：同页 Provider-portable dictionaries 小节，2026-12-12 r1267B 实拉；逐串命中 `compatibility normalization turns a nested { type: "object" } or Type.Object({}) without additionalProperties or non-empty patternProperties into a closed empty object` / `rejecting every key` / `Plain Type.Record(Type.String(), valueSchema) retains keys` / `Other pattern maps admit only matching keys after normalization` / `listing up to 12 nested schema paths` / `Gemini cleanup removes additionalProperties and flattens mixed unions` / `does not promise strict-mode support on every provider` / `Validate application-specific constraints in the concrete tool's prepareArguments(args)` / `Only this typed error thrown by prepareArguments(args) is classified as errorKind: "argument-validation"`；全库 `prepareArguments` 0、`Gemini cleanup` 0）
+- **★"空对象"会被不同 provider 规整成不同东西**：在原生 OpenAI Responses 路由上，**没有 `additionalProperties` 也没有非空 `patternProperties` 的嵌套 `{type:"object"}` / `Type.Object({})` 会被兼容性归一成"封闭空对象"——拒绝任何 key**；`Type.Record(Type.String(), valueSchema)` 才能保住被 patternProperties 匹配的 key；**其他 pattern map 归一后只放行匹配的 key**。**Gemini 侧会删掉 `additionalProperties`、拍平混合 union**。→ 判据：**要开放字典就显式写**（`additionalProperties: true` 或 SDK 的 `openRecord()`），别指望默认值在每个 provider 上都一样。
+- **★跨 provider 没有"严格模式"的统一承诺**：显式开放字典在 OpenAI 兼容归一后能保住 key，**但不保证每个 provider 都支持 strict-mode**；所以**应用层约束必须放到具体工具的 `prepareArguments(args)` 里、在执行之前校验**，不要全押在 JSON Schema 上。
+- **★只有那一种错误算"参数校验失败"**：**只有 `prepareArguments` 抛出的 `ToolArgumentValidationError`** 才被归为 `errorKind: "argument-validation"`（参与参数准入与工具循环记账，模型无回复时提示语是 "failed: invalid arguments" 而不是 "blocked"）；**通用准备失败与 `execute` 抛的错误保持原分类**。→ 判据：**错误类型是分诊契约**——乱抛异常会把"参数错"误报成"被拦截"。
+- **★警告只覆盖经 `registerTool` 的工具**：注册时每个受影响工具发一条警告、**最多列 12 条嵌套 schema 路径**及剩余条数；静态工具警告进 `plugins inspect --runtime` 与 doctor，**工厂 schema 只在工厂真产出工具时才检查**；**归一化后的原生 OpenAI 运行时检查不发 open-object 警告**；警告**不拒绝注册、不改归一化**。
+- **提升层**：工具（schema 可移植写法与错误分诊）／模型（"默认值不可跨 provider 假设"的判断）。触发词：additionalProperties、openRecord、Gemini cleanup、prepareArguments、ToolArgumentValidationError、argument-validation
+
