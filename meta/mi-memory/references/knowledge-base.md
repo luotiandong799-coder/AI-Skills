@@ -1025,3 +1025,6 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 ## r1263A-2
 - **（r1263A-2）遗忘不等于擦除**：删的是可归属条目、逐字引文、索引行、向量、embedding 缓存、重写备份，并用 forgotten-session records 阻断再摄取；参与者删除选整场会话；直接写盘、转述、原始稿、他人库、导出需单独复核；只承诺阻断再摄取。（来源 OpenClaw《Provenance》）
+
+## r1264A-2
+- **（r1264A-2）来源绑定三态**：绑定用原件字节 sha256；unchanged 返回旧回执不应用新 payload；changed 须显式对账并传 expectedPreviousRequestId；missing 不等于从未摄取；一绑定只覆盖一批，拆分摄取按发布单元分 key；历史回执不授权复活被取代/被撤回记录。（来源 OpenClaw《Knowledge ingestion》）

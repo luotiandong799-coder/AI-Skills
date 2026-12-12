@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.64.0
+version: 3.65.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -236,3 +236,10 @@ version: 3.64.0
 - **★容量三档**：单组最多保留 **16 MiB 非媒体原件**（同 SHA-256 的文件即使多处引用也只计一次）；全库最多 **4,096 个待提交分块、每块 ≤64 KiB（合计 ≤256 MiB）**；超限就**拆组并用同一批 request ID 重试**，全库满则先恢复 Git 并结算 pending 再重试。
 - **★判据**：凡是"先攒批再落盘"的机制，都要在入口处验三件事——文件系统原子性、单组字节上限、全局待处理配额；缺一件就会在高峰时以"半批失败 + 无法重试"的形式爆掉。
 - **提升层**：工具（原子移动与配额校验）／工作流（拆组重提）。触发词：atomic move without replacement、staged file、16 MiB、SHA-256 counts once、4,096 pending chunks、256 MiB
+
+## r1264A-1 · 批次写入是"整批一个事务"：任何一项越界，整批保存 0 项（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符清洗正文，2026-12-12 r1264A 实拉；逐串命中 `publishes 1–25 items (at most 1 MiB) as one journaled mutation` / `A batch with an over-budget page returns state: "rejected" and saves none of its items, claims included` / `Duplicate keys or targets and missing references reject before anything is saved` / `All items are validated together against one authorized snapshot and accepted into one journal entry` / `Files install sequentially, but no partial catalog is ever exposed` / `Item receipts share one state; no per-item success is implied`；全库 `整批 rejected` 0、`保存 0 项` 0、`1 MiB 批次` 0）
+- **★整批拒绝**：批次上限 **1–25 项 / ≤1 MiB**；只要有一项页面超预算，返回 `state: "rejected"` 并且**一项都不保存（连 claims 也不存）**——正确做法是把 claims 单独重提或用单条记忆接口，而不是删掉那页再重发整批。
+- **★先校验后落盘**：重复 key、重复目标、缺失引用都在"任何保存之前"被拒；全部项对**同一个授权快照**校验，装入**一个 journal entry**。
+- **★不暴露半成品**：文件是顺序安装的，但**永不暴露部分目录**；回执共享同一个状态，**不隐含逐项成功**。判据：批接口的成功回执不能按"每项都成了"读，要按"整批一个状态"读。
+- **★重试语义**：结果不确定时用**同一个 UUID + 同一 payload** 重试，覆盖全部项。
+- **提升层**：工具（批事务边界）／工作流（超预算拆批的正确姿势）。触发词：journaled mutation、state rejected、saves none、no partial catalog、no per-item success

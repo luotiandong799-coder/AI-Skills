@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.61.0
+version: 2.62.0
 module: MI
 modules: MI,AI
 ---
@@ -186,3 +186,10 @@ modules: MI,AI
 - **★必须单列复核的旁路**：直接文件写、未受管的记忆与改写转述、原始逐字稿、其他 agent 的库、导出物、外部拷贝，都不在遗忘范围内，各自单独复核。
 - **★非承诺要写进交付**：遗忘记录只保护本 agent 的参与式摄取、回填、索引路径；后来的对话、直接写入、另一个记忆插件仍可把同一信息带回来。凡"已彻底删除或可满足合规"的说法都越界，只能写"已阻断再摄取"。
 - **提升层**：工作流（删除承诺边界）／可复用 Skill（清理清单与旁路复核表）。触发词：memory forget、forgotten-session records、participant selector、整场会话、erasure guarantee、再摄取阻断
+
+## r1264A-2 · 来源绑定三态：unchanged 直接返回旧回执，missing 不证明"从未摄取"（来源：OpenClaw 官方《Knowledge ingestion》`https://docs.openclaw.ai/plugins/knowledge/ingestion`（9,928 字符，2026-12-12 r1264A 实拉；逐串命中 `Bind a batch to a source with source: {provider, key, sha256}` / `returns missing, unchanged, or changed` / `unchanged: knowledge_publish_batch returns the old receipt without applying the new payload` / `changed: reconcile explicitly and pass the observed expectedPreviousRequestId` / `missing is not proof that the source was never ingested` / `A binding covers one batch. For split ingestions, use a separate key per publication unit` / `Historical receipts never authorize resurrecting superseded or withdrawn records`）
+- **★绑定用原件字节**：`source:{provider,key,sha256}`，hash 是**原始字节**的 sha256，不是清洗后文本的；核对接口返回 `missing / unchanged / changed` 三态。
+- **★三态各自的动作**：`unchanged` → 直接**返回旧回执、不应用新 payload**（避免重复摄取同一份源）；`changed` → 必须**显式对账**并带上观测到的 `expectedPreviousRequestId`；`missing` → **不等于从未摄取**（可能换 key/provider 或绑定作用域不同），别据此重建。
+- **★一绑定一批**：拆分摄取时**每个发布单元单独一个 key**，否则后续对账会指到错的批次。
+- **★历史回执不是复活许可**：旧 receipt **永远不授权**复活已 supersede 或已 withdraw 的记录；复用返回 ID 前先核对。
+- **提升层**：工作流（幂等摄取）／可复用 Skill（源绑定核对清单）。触发词：unchanged returns old receipt、expectedPreviousRequestId、missing is not proof、one key per publication unit

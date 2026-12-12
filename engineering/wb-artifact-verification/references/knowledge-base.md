@@ -7345,3 +7345,6 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 
 ## r1263B-3
 - **（r1263B-3）证据链位置与持钥方**：签名节点置于决策之后、不可逆动作之前，authorized+signature_id 才放行；持钥方须为行动者之外的第三方，被记录方无法伪造或补签；收据绑定意图/策略决定/执行/哈希链/时间戳，第三方无需 API key 可验证。（来源 Dify Marketplace · Asqav）
+
+## r1264A-3
+- **（r1264A-3）删除观察的完整性门槛**：每个 provider+key 一规范页 + 有界快照（coverage/观测时间/manifest hash/item 数/completeness/watermark）；比对用稳定 ID+hash；仅完整快照支持其范围内的删除观察，部分快照不能推断删除。（来源 OpenClaw《Knowledge ingestion》）

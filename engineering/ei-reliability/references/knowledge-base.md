@@ -2584,3 +2584,6 @@
 
 ## r1263C-3
 - **（r1263C-3）原子移动前置校验与容量预算**：批量落盘前验文件系统支持"不带替换的原子移动"；中断留暂存可重试、移动即消费；单组 ≤16 MiB 非媒体原件（同 SHA-256 计一次）；全库 ≤4,096 待提交分块 ×64 KiB（≤256 MiB）；超限拆组并同 request ID 重试。（来源 OpenClaw《Knowledge local history》）
+
+## r1264A-1
+- **（r1264A-1）批次写入整批一个事务**：1–25 项/≤1 MiB；任一项页面超预算即 `rejected` 且保存 0 项（含 claims）；重复 key/目标/缺失引用先拒；全部项对同一快照校验进一个 journal entry；文件顺序安装但不暴露部分目录，回执不隐含逐项成功；同 UUID+同 payload 重试。（来源 OpenClaw《Knowledge ingestion》）
