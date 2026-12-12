@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.85.0
+version: 1.86.0
 module: OI
 modules: OI
 ---
@@ -380,3 +380,11 @@ Load these resources as needed during development:
 - **★凭据分级写进文档**：一个实例上的凭据至少分三层（本地 CLI 会话 / 实例 API key / 只读目录 PAT），每层写清范围与失效方式；否则 agent 一旦拿到最宽的那个就会到处用。
 - 与 §r1270B-1 重叠约 20%（B-1 讲"MCP 供给技能的能力裁剪"，本条讲"实例控制面的接口与凭据分层"）；独有增量是**单一 Service API + 双前端、检索/操作分离授权**，>70%。
 - **提升层**：工具（控制面接口设计）/ 可复用 Skill（凭据分级清单）。触发词：`/mcp` endpoint、API & MCP、lbctl、Service API、Personal Access Token、search and inspect。
+
+## r1272B-1 · 发现层公开、调用层鉴权：MCP 工具面的“两档门”（来源：GitHub `koala73/worldmonitor`·`README.md`，SHA `31f6b899f0e05caaeea2d0d59db8290291a64b51`，2026-12-12 r1272B 经 GitHub contents API 实拉；逐串命中 `Public tools/list` / `tools/call authenticates with a X-WorldMonitor-Key header or OAuth` / `no API key needed`（终端看板））
+
+- **★把“能看见”和“能调用”分成两档**：原文 `Public tools/list; tools/call authenticates with a X-WorldMonitor-Key header or OAuth`。→ 判据：① 列表公开，接入方能先判断“有没有我要的工具”，不必先拿凭证；② 公开列表本身就是泄漏面——tool 名、描述、参数里不要塞内部地址、示例密钥、未上线能力；③ 调用鉴权要写清“游客 / 持钥 / OAuth”三档谁能做什么。
+- **★免费入口与收费入口必须在同一处标明**：终端看板写着 `No API key needed`，而 API 调用要 key。→ 判据：**同一产品里“哪些面免费、哪些面要凭证”不写清，用户会以为全免费或全收费**；文档里把这两类入口放在相邻段落，别分到两页。
+- **与既有条分工**：`mcp-builder` 已有 `tools/list` 确定性排序、协议会话移除、handle 自持状态；本条管**访问分级（公开发现 / 鉴权调用）与免费面标注**，重叠约 25%，独有增量 >70%。
+- **提升层**：工具（MCP 暴露面设计）／可复用 Skill（两档门清单：list 公开面、call 鉴权面、免费面）。
+- **触发词**：public tools/list、tools/call 鉴权、X-...-Key、OAuth、no API key needed、发现层与调用层、免费入口标注。

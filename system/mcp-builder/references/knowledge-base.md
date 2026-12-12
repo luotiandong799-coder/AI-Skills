@@ -862,3 +862,10 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★凭据分级写进文档**：一个实例上的凭据至少分三层（本地 CLI 会话 / 实例 API key / 只读目录 PAT），每层写清范围与失效方式；否则 agent 一旦拿到最宽的那个就会到处用。
 - 与 §r1270B-1 重叠约 20%（B-1 讲"MCP 供给技能的能力裁剪"，本条讲"实例控制面的接口与凭据分层"）；独有增量是**单一 Service API + 双前端、检索/操作分离授权**，>70%。
 - **提升层**：工具（控制面接口设计）/ 可复用 Skill（凭据分级清单）。触发词：`/mcp` endpoint、API & MCP、lbctl、Service API、Personal Access Token、search and inspect。
+
+## r1272B-1 · 发现层公开、调用层鉴权：MCP 工具面的“两档门”（来源：GitHub `koala73/worldmonitor`·README，SHA `31f6b899`，2026-12-12 r1272B 实拉）
+
+- 原文「Public tools/list; tools/call authenticates with a X-WorldMonitor-Key header or OAuth」：列表公开降低接入成本，调用才要凭证；公开列表本身是泄漏面（勿放内部地址/示例密钥/未上线能力）。
+- 免费面与收费面同处标注（终端看板「no API key needed」vs API 要 key）。
+- 全库 `tools/list` 59 命中均为会话移除/确定性排序，无“公开发现/鉴权调用”分级用法。
+- 提升层：工具/可复用 Skill。触发词：public tools/list、two-tier gate、免费入口标注。

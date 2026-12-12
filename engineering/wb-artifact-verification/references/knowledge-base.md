@@ -7364,3 +7364,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **分工**：与 r1257C-2「交付物声称分两栏」互补——那条管"说的真假"，本条管"传的保真"；与 r1212C-1「完整性契约」同向，那条管截断，本条管**传输侧的重编码**。
 - **提升层**：工具（交付通道路由）／工作流（产物保真交付与通道声明）
 - **触发词**：as_document、sendPhoto、sendDocument、1280px、200KB、all-or-nothing、裸绝对路径、原字节
+
+## r1272B-2 · 生成式 UI 用“注册过的组件”而不是散文：渲染前回查三态、数据权限按组件授予（来源：GitHub `CopilotKit/OpenBot`·README，SHA `74f08c64`，2026-12-12 r1272B 实拉）
+
+- 「Components instead of prose」：模型不产任意 HTML/脚本，只从 gallery 选已编译组件，注入面收敛。
+- 每次渲染回查三态 `exists / is published / is not withheld from that Bot`，不信客户端缓存；任一不满足退回纯文本。
+- 数据函数 `granted per component`：权限最小单位是组件，渲染≠可读底层数据。
+- playground 起草 → publish 进 gallery，`published with no deployment`：草稿区与生产区分离。全库 `per component` 0。
+- 提升层：工具/工作流/可复用 Skill。触发词：components instead of prose、组件三态、per component grant。

@@ -1962,3 +1962,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★字面文本是新的误执行面**：当占位符以原文进上下文时，模型会看到一段“像命令/像路径”的字符串——若技能正文没有分支说明，它会照着这段字面内容去操作（对着 `${CLAUDE_PROJECT_DIR}` 这种未展开路径取文件是最典型的空跑）。→ 判据：**凡正文含占位符或命令的技能，都要写一句“若看到未展开的字面形式，改走人工步骤并报告形态”**，把三态识别变成显式动作。
 - **★形态差异要按“能力可用性”声明，不按“环境名”猜**：判断依据是会话运行位置（cloud / 桌面 Cowork / 终端或 IDE），不是模型或账号；同一个账号在不同形态下能力不同。→ 判据：**跨形态复用同一技能时，先列“这个形态允许我做什么”，再决定要不要把关键动作降级成人工确认**；把能力声明写在技能里，比在每次运行时临场猜更可靠。
 - **提升层**：安全（能力退化与误执行路径）／可复用 Skill（跨形态分支写法）。触发词：！命令三态、占位符替换、disableSkillShellExecution、literal text、CLAUDE_PROJECT_DIR、CLAUDE_SESSION_ID、会话形态差异。
+
+## r1272B-3 · 子进程环境按类透传：只给 PATH/locale/terminal/proxy，不给部署级密钥（来源：GitHub `CopilotKit/OpenBot`·README，SHA `74f08c64`，2026-12-12 r1272B 实拉）
+
+- 原文「The command inherits PATH, locale, terminal and proxy variables, not the rest of the deployment's environment」：白名单透传，DB URL/license/model key 不进子进程。
+- 验收：跑一次 `env`/`set` 自检，确认无凭据变量；全库 `环境变量白名单` 0 / `只有 PATH` 0。
+- proxy 属“要透传”的例外，但它决定出网路径，须与“禁止外网”分开写。
+- 命令走同一道门「Through the same gate as everything else」，不给 shell 免检旁路。
+- 提升层：工具/安全边界。触发词：env 自检、shell 旁路、proxy 出网。

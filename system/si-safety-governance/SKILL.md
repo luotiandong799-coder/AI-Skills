@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.48.0
+version: 4.49.0
 module: SI
 modules: SI,EI
 ---
@@ -355,3 +355,13 @@ modules: SI,EI
 - **★字面文本是新的误执行面**：当占位符以原文进上下文时，模型会看到一段“像命令/像路径”的字符串——若技能正文没有分支说明，它会照着这段字面内容去操作（对着 `${CLAUDE_PROJECT_DIR}` 这种未展开路径取文件是最典型的空跑）。→ 判据：**凡正文含占位符或命令的技能，都要写一句“若看到未展开的字面形式，改走人工步骤并报告形态”**，把三态识别变成显式动作。
 - **★形态差异要按“能力可用性”声明，不按“环境名”猜**：判断依据是会话运行位置（cloud / 桌面 Cowork / 终端或 IDE），不是模型或账号；同一个账号在不同形态下能力不同。→ 判据：**跨形态复用同一技能时，先列“这个形态允许我做什么”，再决定要不要把关键动作降级成人工确认**；把能力声明写在技能里，比在每次运行时临场猜更可靠。
 - **提升层**：安全（能力退化与误执行路径）／可复用 Skill（跨形态分支写法）。触发词：！命令三态、占位符替换、disableSkillShellExecution、literal text、CLAUDE_PROJECT_DIR、CLAUDE_SESSION_ID、会话形态差异。
+
+## r1272B-3 · 子进程环境按类透传：只给 PATH/locale/terminal/proxy，不给部署级密钥（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272B 实拉；逐串命中 `The command inherits PATH, locale, terminal and proxy variables, not the rest of the deployment's environment` / `Through the same gate as everything else`）
+
+- **★白名单透传，不是全量继承**：原文只给 `PATH, locale, terminal and proxy`，其余部署环境（DB URL、license、模型 key）不进子进程。→ 判据：**给 shell 工具配环境时按“没有它就跑不起来”取白名单**；敏感变量要显式排除，而不是靠“反正它不会读”。
+- **★跑一次 `env` 自检**：装完或改完配置，先让代理执行 `env`（或 `set`），确认输出里没有凭据类变量。→ 判据：**看不见的继承是最常见泄漏路径**——凡是能跑命令的执行面，都要有一次“把环境打印出来”的验收。
+- **★proxy 变量是出网路径，要单独对待**：透传代理意味着子进程按该代理出网；“允许装依赖”和“禁止外网”是两件事，策略里分开写，别用一条“允许联网”含糊带过。
+- **★命令走同一道门，不开旁路**：原文 `Through the same gate as everything else`——命令与浏览器/文件动作共用同一套策略评估与审计。→ 判据：**shell 是权限面最大的入口**，单独给它一条“免检通道”等于把前面所有策略作废。
+- **与既有条分工**：`si-safety-governance` 已有命令治理、env/secret 脱敏、审计先行（r1272A-1）；本条管**子进程环境按类白名单 + env 自检 + 同一道门**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（执行面环境）／安全边界（shell 旁路）。
+- **触发词**：inherit PATH locale terminal proxy、not the rest of the environment、env 自检、shell 旁路、proxy 出网、白名单透传。

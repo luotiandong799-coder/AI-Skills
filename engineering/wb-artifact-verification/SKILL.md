@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.563.0
+version: 2.564.0
 agent_created: true
 module: VI
 modules: VI
@@ -367,3 +367,13 @@ modules: VI
 - **分工**：与 r1257C-2「交付物声称分两栏」互补——那条管"说的真假"，本条管"传的保真"；与 r1212C-1「完整性契约」同向，那条管截断，本条管**传输侧的重编码**。
 - **提升层**：工具（交付通道路由）／工作流（产物保真交付与通道声明）
 - **触发词**：as_document、sendPhoto、sendDocument、1280px、200KB、all-or-nothing、裸绝对路径、原字节
+
+## r1272B-2 · 生成式 UI 用“注册过的组件”而不是散文：渲染前回查三态、数据权限按组件授予（来源：GitHub `CopilotKit/OpenBot`·`README.md`，SHA `74f08c649b4b2023f010d906c2b8d910c7310316`，2026-12-12 r1272B 经 GitHub contents API 实拉；逐串命中 `Components instead of prose` / `asks the server whether the component exists, is published, and is not withheld from that Bot` / `Data functions are granted per component` / `sandboxed ones are authored in /admin/playground and published with no deployment`）
+
+- **★输出形态受控：模型不产任意 HTML/脚本，只从 gallery 里挑已编译组件**（`Components instead of prose`）。→ 判据：注入面从“模型能写什么”收敛成“模型能选哪些组件”；样式漂移、脚本逃逸、依赖缺失同时被消掉。
+- **★每次渲染回查三态：存在 / 已发布 / 未对该 Bot 撤销**（`exists, is published, and is not withheld from that Bot`）。→ 判据：**不信客户端缓存**——“组件已下线”必须下一次调用就生效；三态里任何一态不满足就退回纯文本，而不是带病渲染。
+- **★数据权限的最小单位是组件，不是会话**（`Data functions are granted per component`）。→ 判据：能渲染一张图表 ≠ 能读它背后的数据源；审批时要按“组件+数据函数”逐对授予，别按“这个 Bot 能看报表”一把给。
+- **★草稿在 playground，发布才进 gallery，且发布无需重新部署**：`authored in /admin/playground and published with no deployment`。→ 判据：**草稿区与生产区分离**，发布是一次显式动作；把它做成“保存即上线”会把半成品直接暴露给用户。
+- **与既有条分工**：`wb-artifact-verification` 已有“交付通道保真 / 预览重压缩 / as_document 全或无”；本条管**渲染形态受控与组件级权限**，重叠约 25%，独有增量 >70%。
+- **提升层**：工具（受控渲染）／工作流（组件发布闸）／可复用 Skill（三态回查清单）。
+- **触发词**：components instead of prose、exists/published/withheld、per component grant、playground publish、组件三态、渲染形态。
