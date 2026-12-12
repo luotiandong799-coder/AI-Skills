@@ -610,3 +610,12 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - 来源：WUR e-depot《Tool 21: Cynefin Framework》全文（五域定义/悬崖/分步指南/著录 Kurtz2003 & SnowdenBoone2007 HBR）；MBA 智库百科《Cynefin框架》简繁双页（五场景/深蓝比喻/自满转化）；清华大学出版社《共创的大背景》PDF（四决策场景+失序域）；百度百科《Cynefin框架》。均 2026-12-10 逐字。
 
 > 学习轮/来源条目共 47 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+
+## r1283C-3 · 设计阶段改成「一次出 3–5 个候选、人只判断」：判断成本远低于创作成本，决策上下文必须进代码库（来源：Dify Blog《Software Engineering: Divide and Converge》`https://dify.ai/blog/software-engineering-divide-and-converge`，2026-12-13 r1283C 实拉 21,912 字符；逐串命中 `three to five or more candidate solutions simultaneously` / `human role shifts from "creating from scratch" to "judging and selecting from candidates."` / `the cost of judgment is far lower than the cost of creation` / `trapped in mockup files -- they become part of the codebase` / `Context must not be lost; losing it creates an information gap` / `Designing a pipeline and working on a pipeline are two entirely different things`；全库 `创作成本` 0、`候选再选` 0）
+
+- **★一个决策点，一次给 3–5 个候选，人只做判断**：原文把 LLM 的作用说成改变决策的成本结构——「for a single problem, have the LLM generate `three to five or more candidate solutions simultaneously`」，随即 `human role shifts from "creating from scratch" to "judging and selecting from candidates."`，因为 `the cost of judgment is far lower than the cost of creation`。→ 判据：凡是「要做一个选择」的任务（选方案/选文案/选版式），先把候选一次性铺开再让人挑，别让人从零想一个；铺候选的边际成本几乎为零，而让人创作的成本很高。
+- **★决策产物要落进「会被继续使用的地方」，不能停在草稿**：选中之后组件级原型可直接并入整体原型甚至直通前端工程，于是 `trapped in mockup files -- they become part of the codebase` 的问题消失。→ 判据：设计结论的归宿不是评审文档，而是下游真正消费它的产物（代码、模板、配置）；如果结论只能停在一次性文档里，等于没决策。
+- **★被选与未被选的依据都是下游输入，丢了就是信息缺口**：过程里产生的全部上下文——为什么 B 优于 A、哪些交互模式被否、哪些视觉判断背后有产品逻辑——都要留；原文 `Context must not be lost; losing it creates an information gap.`。→ 判据：每个候选都记「选/不选 + 一句理由」并随产物一起交付；只留最终稿会让下游反复重推同一层判断。
+- **★自动化程度越高，要审的越是「流水线本身」**：原文点明 `Designing a pipeline and working on a pipeline are two entirely different things.`——DevOps 解决的是「工程师看不见生产环境」，AI 时代的新问题是「整条流水线高度自动化后，怎么保证流水线设计正确」。→ 判据：当产出已经由 agent 批量生成，人的评审重心从「逐件检查产物」移到「检查分工、节点边界、反馈环是否设对」；仍在逐件抠产物，说明审错了层。
+- **与既有条分工**：`r1219B` Cynefin 管「这是哪类因果、该用最佳实践还是做实验」，`improve-codebase-architecture` 里的 ADR 条管「被否决候选怎么存档」；本条管**设计阶段的工作模式与判断成本结构**（多候选铺开、判断代替创作、上下文随产物走、审流水线而非审产物），重叠约 30%。全库 `创作成本`/`候选再选` 0 命中。
+- **提升层**：工作流（设计决策流程：多候选 → 判断 → 上下文随产物）／可复用 Skill（候选清单模板：候选/理由/否决原因/归宿）。触发词：three to five candidates、judging vs creating、cost of judgment、design decisions in codebase、context must not be lost、design the pipeline。

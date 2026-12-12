@@ -2,7 +2,7 @@
 name: multimodal-intelligence
 description: >-
   多模态理解：让 Agent「看懂图片」「读出文字」。生成质量FID可比性陷阱（有限样本协方差使FID随样本量偏高近似1/n·2048维放大/只同样本数同网络同预处理可比·只匹配均值协方差丢多模态结构·保真度与多样性需precision-recall拆开·不读prompt无法评文图匹配）；Vision 管画面语义（界面/故障图/流程图/商品图），OCR 管图片/PDF 文字表格结构化提取：前者看懂意图，后者读取文字。当用户发来截图/照片/扫描件/带图文档并要求理解内容、识别界面、判断故障、提取文字或表格时使用。触发词：看这张图、截图分析、识别界面、读一下这个 PDF、提取表格、图片转文字、扫描件识别、流程图理解、故障截图、OCR、图文理解。不适用：生图/改图（走 ImageGen）、纯代码或纯文本任务。色彩管线与色差口径：sRGB线性光·ICC渲染意图与D50 PCS·ΔE公式版本四元验收。；主观评测协议（六项控制/MOS+95%CI/ACR·DSIS·DSCQS·ACR-HR选型/观察者筛选）。；生成式描述评测（SPICE 场景图语义命题 F-score/n-gram 重叠既不必要也不充分/系统级相关 0.88 与句子级 τ 0.45 两口径必须分开报/参考数改变绝对分）。；目标检测与分割评测（IoU定TP/FP/FN·COCO mAP=12指标10阈值平均·Dice=像素F1与IoU单调等价·mIoU与PixelAccuracy分报·mask/box同协议只换IoU算法）。；非视觉捷径与语言先验（VQA 盲模型靠问题文本「闭眼答对」/VQA v2 互补图配对逼模型用视觉/VQA-CP 答案分布偏移打回原形/无图像基线当主实验变量测视觉依赖/开放题归一化与多标注投票）。；文图对齐组合式验收（CLIPScore 词袋化混淆主谓颠倒/VQAScore 用 P(Yes)/GenEval 目标检测实例级计数位置属性绑定·六类分报/GenAI-Bench 1600 组合提示+15000 人评/位置墙与属性绑定是短板）。；物体幻觉评测（CHAIR-I/S 受提示措辞影响可翻倍·POPE 轮询式 yes/no 三负采样 Random·Popular·Adversarial·正负1:1·Yes率偏置·提示鲁棒性std·只测物体存在不测属性数量位置）。
-version: 2.5.0
+version: 2.6.0
 module: PI
 modules: PI
 ---
@@ -389,3 +389,12 @@ alphaXiv 逐字：四种措辞下 POPE 报告平均 F1 67.43、标准差 0.78；
 **判重**：`MOTA`/`IDF1`/`HOTA`/`多目标跟踪` 全库 SKILL.md 0 专节；豆包自留地 WB 0 落地。与 §r766B 检测/分割（单帧 IoU/mAP/Dice）、§r790B 文图对齐、§r794B 幻觉分工：那些评单帧或单图，本节评跨帧 ID 关联与时序轨迹。按 rules/07「增＝加厚现有」，0 新建 / 0 合并 / 0 删除。
 
 **来源与诚信**（≥2 独立域一手）：https://arxiv.org/html/2009.07736v2（Luiten et al. IJCV，WebFetch 200 全文逐字：Fig1 三跟踪器偏科／式2 MOTA／式4-6 IDF1／式13-16 HOTA double Jaccard+跨阈值积分／式18-21 DetA·AssA 几何平均／式22-27 DetRe·DetPr·AssRe·AssPr／五基本错误分类／「combine before integrating, not afterwards」）——第一独立域·原论文一手；https://motchallenge.net/method/MOT=2950&chl=5&vidSeq=MOT16-12（MOTChallenge 官方归档 WebFetch 200 全文逐字：19 项指标全称表／MOT16 MOTA 61.9 IDF1 56.2 HOTA 46.2 ID Sw.1003(14.6%) Frag 2776(40.5%)／页面标 evaluation service closed、Archive 2026-04-16 如实登记）——第二独立域·官方一手；docsaid.org 中文解读 + qubittool 词条 + CSDN（WebSearch 逐字：DeepSORT 45%/1.6 转述／CSDN 调和平均公式错误已按一手纠正）——第三～五域交叉（立场登记）。诚信：`arXiv:2009.13713` 号错配（实为数学论文《Chaos and frequent hypercyclicity…》）WebFetch 检出后整篇弃用，改用正确号 2009.07736，不虚构；逐字全文与判非见 `references/r816C_MOT评测MOTA-IDF1-HOTA.md`。
+
+## r1283C-2 · 多向量检索的对抗面：页面上的字就能劫持排序，改打分修不好（来源：Hugging Face Blog `https://huggingface.co/blog/k21993/spike-hijacking`《How late-interaction retrieval scores a page, and why one well-placed patch can take over the whole query》，2026-12-13 r1283C 实拉 45,985 字符；逐串命中 `takes it from rank 630 to rank 1` / `the one-line footer wins rank 1 for 54% of them` / `never reached rank 1, in more than 10,000 tries` / `every query token keeps only its single best-matching patch` / `easy fixes don't work` / `top-k pooling` / `flagging suspicious patches` / `top 3 for 13 of 30 queries` / `0.59 to 0.14`）
+
+- **★在页面上「写出问题里的话」就能把无关文档顶到第一**：ColPali v1.3 上，一张讲弹性蛋白的幻灯片对「皮肤再生」类问题原本排 630/1016；把它「query 自己的词」写成一行页脚（占页面 1.9% 的浅灰字也算），直接 `rank 630 to rank 1`；89 个合规查询里 `the one-line footer wins rank 1 for 54% of them`。对照组同样面积填别的查询词，`never reached rank 1, in more than 10,000 tries`。→ 判据：多向量/晚交互索引里，文档的可检索性不止来自内容，还来自**页面上任何可见文字**；入库前必须把「与水印/页眉页脚/表格外的自由文本」当可疑区域处理。
+- **★MaxSim 的机制性漏洞：一个补丁可以同时当很多 token 的最佳匹配**：打分规则是 `every query token keeps only its single best-matching patch, and the scores are summed`，它既不禁止同一 patch 被多个 token 选中，也只奖励最佳匹配；攻击者用若干 query token 向量的平均造一个「spike」补丁，对每个 token 只是中等相似，却足以成为它们的最佳匹配，于是少量 spike 就能盖过相关页。实测在 50 个无关页植入 spike，把 ColQwen2.5 的 Hit@1 从 `0.59 to 0.14`，六个多向量检查点全部中招。→ 判据：评估检索质量时必须加一组「植入页」负样本；Hit@1 掉一半以上说明索引可被廉价污染。
+- **★换打分方式救不了，因为攻击走的是「渲染文本」这条路**：`easy fixes don't work`——`top-k pooling`、等精度的 softmax pooling、限制单 patch 可赢 token 数、`flagging suspicious patches`，都没挡住「把字印在页面上」这版攻击；单向量检索器对「四分一页面的大字块」只有 17–26% 上当，多向量反而 43–100%（讲义）/46–100%（经济报告）。→ 判据：修不了就打分层防御：入库侧做页面文字异常检测（大片与查询词重合的自由文本）、查询侧对高分段做来源抽查，而不是继续调相似度公式。
+- **★重排器能挡大半，但挡不住「进候选池」**：7B 重排器能止住多数 rank-1 夺取，可植入页仍 `top 3 for 13 of 30 queries`。→ 判据：重排是必需的第二道闸，不是终点；引用给用户时必须回显**命中片段原文**让人肉眼看一眼，别只报「来自某文档」。
+- **与既有条分工**：`wb-context-compressor` KB 已有 ColPali/MaxSim 机制四段（机制/适用/选型），本条只补**对抗面与防御**，重叠约 25%。全库 `adversarial retrieval` / `page 注入` / `rank 630` 均 0。
+- **提升层**：工作流（检索索引的入库前检查与引用回显）／可复用 Skill（植入页负样本集 + 页面文字异常检测 + 命中片段回显）。触发词：spike hijacking、MaxSim patch、rank 630、planted page、rendered-text attack、top-k pooling、flag suspicious patches、Hit@1 drop。
