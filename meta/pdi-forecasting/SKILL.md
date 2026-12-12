@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1/事件级检出/误报）；X05/X50/X95/Cooke 引出；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（适当·min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化·小样本）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾·区别短记忆）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·趋势季节栈·多速率插值）；Chronos（量化token+T5·零样本·Bolt/2/3）；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）；Informer概率稀疏注意力ProbSparse(O(LlogL)·蒸馏减半·生成式解码一次前向·AAAI2021最佳论文)
 module: PDI
 modules: PDI,TI,DI
-version: 1.55.0
+version: 1.56.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -474,3 +474,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★建模六步：平稳(ADF/KPSS)→定阶(AIC/BIC/HQ/FPE 最小)→VAR()→稳定(特征值单位圆内)→残差(Portmanteau/Ljung-Box)→Granger/IRF/FEVD**：MetricGate 逐字六步 + numberanalytics `AIC=−2log L+2k`/`BIC=−2log L+k log T`；论文实证五准则二阶星号最多取 2 阶。样本量逐字「T≥50 且 T≥10×(k×p+1)」「行序即时序——把演示数据打乱重跑，显著滞后系数从 4 个变成 0 个，Granger 方向一条不剩」。→ 判据：**定阶有准则不拍脑袋；行序就是时序是第一道门**；非平稳同阶单整直接上水平 VAR＝伪回归（先协整，见 §r832C）。
 - **★稳定性是全部动态解读的开关；Granger 是预测改善不是哲学因果**：SPSSAI「AR 特征根表是这一切的开关：所有根的模都大于 1 模型才稳定，不稳定时脉冲响应与方差分解发散、不具解释力」（AR 根=伴随矩阵特征值倒数，模>1 与特征值模<1 等价，口径不可混用）；百度百科「稳定的充分必要条件是所有特征值在单位圆以内」。三类衍生产出逐字「系数表通常不是重点——变量高度相关单个滞后系数难解释；逐方程 R² 回答解释多少、Granger 因果（含 BH-FDR 校正）回答谁能预测谁、FEVD 回答谁对谁波动贡献多大、IRF 看冲击传导路径与持续期」。→ 判据：**先翻 AR 根表确认稳定再看动态结果**；Granger「X 滞后显著改善仅凭 Y 历史的 Y 预测」≠真因果，多重检验须 BH-FDR。与 §r817C CausalImpact（单干预反事实）分工；SVAR/BVAR 是识别约束与参数过多扩展。
 - 来源：百度百科 + MetricGate 中文 + Number Analytics + SPSSAI + ResearchGate 论文定阶表，均 2026-12-11；PDF 直链本地回退禁用如实登记。description 996/1024 近上限按 r1220/r1248 先例原样保留未加触发词。
+
+## r1273C · INGARCH 整数值 GARCH：计数序列的条件均值自回归（PDI · 2026-12-12 实拉，3 独立域一手交叉，3 独点；全文见 `references/r1273C_INGARCH计数值GARCH.md`）
+
+- **★定义=把 GARCH 的方差递归搬到计数强度 λ_t（递归对象不同，别混用）**：Ferland/Latour/Oraichi 2006（JTSA 27(6):923-942）逐字「an integer-valued analogue of the classical GARCH (p,q) model with Poisson deviates」；模型 `X_t|F_{t−1}:Poisson(λ_t)`、`λ_t=α₀+Σα_i X_{t−i}+Σβ_j λ_{t−j}`、q=0 为 INARCH(p)。**经典 GARCH 递归方差 σ²（连续值平方），INGARCH 递归条件均值强度 λ（非负整数计数 Poisson 参数）**；p=q=1 时 INGARCH 等价标准 ARMA(1,1)（原论文摘要逐字）。→ 判据：非负整数计数用强度递归，连续值波动率聚集用 §r815C GARCH，两者都叫 GARCH 但递归对象不同。
+- **★平稳条件 + 过离散（最易误判处）**：`Σα_i+Σβ_j<1` 时过程存在且严格平稳、一二阶矩有限，无条件均值 `μ=α₀/(1−Σα_i−Σβ_j)`——**分母即平稳裕度，先验系数和再建模**。虽条件 Poisson 等离散，边际 `Var[X_t]=μ+Var[λ_t]>μ`——λ 自身随机波动提供过离散，无需换 NB 也能捕一部分。MLE 一致性/渐近正态由 Fokianos/Rahbek/Tjøstheim 2009 用扰动模型证，但「rely heavily on the Poisson assumption」；换 NB（`NB(n,p_t)`,var=nλ(1+λ)）/GP/geometric 变体后矩平稳≠推断有效，须另验 MLE 渐近。→ 判据：**先查系数和、看过离散定分布**。
+- **★应用域与边界**：真实数据=Ericsson 每分钟成交笔数、高盛极端事件回报时间、Hackmageddon 网络攻击日计数（「突发性/波动性聚类」）。标准 Poisson INGARCH 不支持负值（差分型用 Skellam/GPD）；与 §r834C DeepAR（计数但用全局 LSTM）/§r799C Croston（间歇需求）/§r900C ARFIMA（实数长记忆）分工=本条是**可解释的参数化强度递归**。来源=Ferland2006 RePEc 原论文摘要 + 中研院统计所 preprint + alphaXiv geometric/GPD-INGARCH 镜像，3 独立域均 2026-12-12，PDF 直链本地回退禁用如实登记。description 997/1024 近上限按先例原样保留未加触发词。触发词：INGARCH、整数值 GARCH、计数时间序列、条件强度、过离散。
