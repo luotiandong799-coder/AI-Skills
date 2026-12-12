@@ -54,3 +54,10 @@
 - **★Unix socket 要短路径**：深嵌套撞 `AF_UNIX path too long`，显式覆盖临时变量不自动获得 scratch 保留。
 - **★程序自选 `/tmp` 就绕开策略**，平台不按目录名清扫宿主临时项——清理不能靠猜名字。
 - 提升层：工具（TMPDIR/scratch 策略）／工作流（可清理、可快照的临时目录布局）。触发词：TMPDIR、scratch root、EACCES、EROFS、AF_UNIX。
+
+## r1274B-3 · 外来工具与导入产物的落位：自带副本不替换系统、第三方进独立子目录、密钥显式开关（来源：GitHub `NousResearch/hermes-agent`·`README.md`，SHA `0bb5282dcf5b0daa162a5d843782eb39e5da0499`，2026-12-12 r1274B 经 GitHub contents API 实拉）
+
+- `stages the verified Git for Windows archive in Hermes' tool store. It does not replace your system Git`：依赖副本只进自家目录（全库 `tool store` 0）。
+- 导入技能进 `~/.hermes/skills/openclaw-imports/`：独立命名空间便于整体回滚/重导（全库 `openclaw-imports` 0）。
+- 密钥 `only with --migrate-secrets` 且白名单五类，默认不搬；迁移先 `--dry-run`。
+- 提升层：工具/工作流/可复用 Skill。触发词：tool store、openclaw-imports、migrate-secrets。

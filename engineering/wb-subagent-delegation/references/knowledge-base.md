@@ -2036,3 +2036,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - 原文「While a person is driving, Bot actions are refused rather than queued」：排队会把人放手后集中执行一串基于旧画面的过时动作；拒绝迫使重新观察。全库 `control_taken` 0 / `refuse rather than queue` 0 / `过时动作` 0。
 - 交还后第一件事是重新取状态，不沿用接管前上下文。
 - 提升层：工作流/可复用 Skill。触发词：help_requested、refused rather than queued、2FA、stale action。
+
+## r1274B-2 · 子代理路由是“一整条”，改任何一项都要整条应用；半旧路由比不配更糟（来源：GitHub `NousResearch/hermes-agent`·`README.md`，SHA `0bb5282dcf5b0daa162a5d843782eb39e5da0499`，2026-12-12 r1274B 经 GitHub contents API 实拉）
+
+- `choose their provider, model, and limits ... then Apply the complete route`：route 是复合对象，部分修改不生效（全库 `Apply the complete` 0）。
+- `Spawn isolated subagents`：隔离含工作目录与工具面，并行才不互相覆盖。
+- 派活说明写清路由、限额（成本闸）、隔离范围；变更后先小任务验证再放批量。
+- 提升层：工具/工作流/可复用 Skill。触发词：complete route、半旧路由、limits 成本闸。

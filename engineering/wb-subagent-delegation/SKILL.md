@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.60.0
+version: 2.61.0
 agent_created: true
 module: OI
 modules: OI
@@ -236,3 +236,13 @@ modules: OI
 - **与既有条分工**：`r1243B-2` 管“被停的子代理不再自报完成”，`r1269B-1` 管“通知/取件/完成三态”；本条管**人机同屏接管的动作语义（拒绝而非排队）与三事件**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（人机接管协议）／可复用 Skill（三事件字段 + 接管期动作处置策略）。
 - **触发词**：help_requested、control_taken、control_released、refused rather than queued、接管、登录墙、2FA、stale action、交还后重观察。
+
+## r1274B-2 · 子代理路由是“一整条”，改任何一项都要整条应用；半旧路由比不配更糟（来源：GitHub `NousResearch/hermes-agent`·`README.md`，SHA `0bb5282dcf5b0daa162a5d843782eb39e5da0499`，2026-12-12 r1274B 经 GitHub contents API 实拉；逐串命中 `Spawn isolated subagents for parallel workstreams` / `choose their provider, model, and limits under Settings → Model → Subagents, then Apply the complete route`；全库 `Apply the complete` 0、`完整路由` 2、`逐字段应用` 0）
+
+- **★路由是复合对象，不是三个独立开关**：`provider, model, and limits` 一起构成一条 route，`then Apply the complete route`。→ 判据：**改一项也要整条提交**；只改 provider 没应用，子代理仍跑在旧 model+旧 limits 上，排查时两边配置都对不上。
+- **★子代理必须“隔离”**：`Spawn isolated subagents for parallel workstreams`——隔离的不只是对话，还有工作目录与工具面；否则并行写同一份文件，冲突比省下的时间贵。
+- **★配置生效点要写在派活说明里**：派活时明确“用哪条路由、什么限额”，而不是让子代理自己发现；**限额（limits）是成本闸，不是可选装饰**。
+- **★回退路径**：路由变更后先跑一个小任务验证（模型确实换了、限额确实生效），再放并行批量——**验证成本远低于一批跑错模型**。
+- **与既有条分工**：`wb-subagent-delegation` 已有派活拓扑、回执三态、接管即拒；本条管**路由为复合对象、整条应用、隔离与限额**，重叠约 25%，独有增量 >70%。
+- **提升层**：工具（子代理路由）／工作流（派活前整条应用+小任务验证）／可复用 Skill（派活说明三要素：路由、限额、隔离范围）。
+- **触发词**：Apply the complete route、provider/model/limits 一条路由、半旧路由、isolated subagents、limits 是成本闸。

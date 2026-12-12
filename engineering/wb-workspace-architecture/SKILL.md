@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.6.0
+version: 1.7.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -141,3 +141,13 @@ modules: EI,TI
 - **★程序自己选 `/tmp` 就绕开策略，平台也不按目录名清扫宿主临时项**：所以"清理"不能靠猜名字，只能靠工作区内的受管 scratch + 显式登记的路径。
 - 与既有条分工：`r1237A-2` 管沙箱边界与 fail-open、`r1269C-1` 管任务树布局；本条管**临时目录的归属、回落与清不清得掉**，重叠 <25%。
 - **提升层**：工具（TMPDIR/scratch 策略）／工作流（可清理、可快照的临时目录布局）。触发词：TMPDIR、scratch root、.openclaw/tmp、EACCES、EROFS、AF_UNIX path too long。
+
+## r1274B-3 · 外来工具与导入产物的落位：自带副本不替换系统、第三方进独立子目录、密钥显式开关（来源：GitHub `NousResearch/hermes-agent`·`README.md`，SHA `0bb5282dcf5b0daa162a5d843782eb39e5da0499`，2026-12-12 r1274B 经 GitHub contents API 实拉；逐串命中 `it stages the verified Git for Windows archive in Hermes' tool store. It does not replace your system Git` / `user-created skills → ~/.hermes/skills/openclaw-imports/` / `allowlisted secrets ... only with --migrate-secrets` / `--dry-run preview what would be migrated`；全库 `tool store` 0、`openclaw-imports` 0、`migrate-secrets` 0、`不替换系统` 0）
+
+- **★安装器要自带依赖，不覆盖系统副本**：缺 Git 时把它 stage 在 `Hermes' tool store`，并明说 `It does not replace your system Git`。→ 判据：**系统工具是别人的契约**（别的程序按旧版本写的），安装器只该在自己的目录里放一份受控副本；覆盖系统副本是把“我的依赖”变成“所有人的依赖”。
+- **★导入产物进独立子目录，不与自有资产混层**：`~/.hermes/skills/openclaw-imports/`。→ 判据：**导入即分类**——独立命名空间让“整体回滚/重新导入/只读审阅”都变成一次目录操作，而不是逐条挑。
+- **★密钥迁移默认关闭、显式开关加白名单**：`allowlisted secrets ... only with --migrate-secrets`。→ 判据：**迁移默认只搬结构与内容，不搬凭据**；要搬就点名白名单（原文只列 5 类），不做“全搬”。
+- **★迁移先预览**：`--dry-run preview what would be migrated`。→ 判据：**先看清单再动手**；导入是覆盖式风险操作，预览是唯一低成本的后悔药。
+- **与既有条分工**：`wb-workspace-architecture` 已有三层配置面与目录约定；本条管**依赖副本落位、导入命名空间、密钥迁移开关**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（安装/迁移落位）／工作流（先预览后导入）／可复用 Skill（迁移四答：自带还是覆盖、放哪个命名空间、密钥搬不搬、预览了吗）。
+- **触发词**：tool store、does not replace your system Git、openclaw-imports、migrate-secrets、dry-run 预览、导入即分类。

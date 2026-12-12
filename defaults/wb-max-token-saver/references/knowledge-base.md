@@ -2312,3 +2312,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 
 ## r1268A-2 · 采样先去零信息样本
 - 连续相同帧标 idle 并从分析批排除；拍到不出卡片时先查"画面是否变过"再查模型。（来源同上）
+
+## r1274B-1 · 多步流水线塞进一个脚本、脚本经 RPC 调工具：上下文只为最终结果付费（来源：GitHub `NousResearch/hermes-agent`·`README.md`，SHA `0bb5282dcf5b0daa162a5d843782eb39e5da0499`，2026-12-12 r1274B 经 GitHub contents API 实拉）
+
+- 原文 `collapsing multi-step pipelines into zero-context-cost turns`：多步工具往返变成一回合，只有脚本+最终结果进上下文（全库 `zero-context` 0）。
+- 判据：中间结果无人读→整体下沉脚本；要人判→留对话。脚本内只用 RPC 调工具，不再插模型步骤。
+- 脚本必须把每步退出码/错误摘要回传，否则零上下文变成零可见性。
+- 提升层：工作流/工具/可复用 Skill。触发词：zero-context-cost、中间态无人读、RPC 折叠。
