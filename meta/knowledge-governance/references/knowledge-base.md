@@ -1598,3 +1598,58 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 - **★每次 run 有硬预算**：复核未链接残留、最多退役 10 条手写 Timeline、最多审 5 页，进度单独可见；已退休的 `maintenance.reviewJobId` 会让配置校验失败，用 `doctor --fix` 清掉。→ 判据：**自动维护要限条数并暴露进度**，配置项退役要主动迁移而非静默忽略。
 - **分工 + 提升层**：与库内既有"定时整理/知识库维护"条目重叠约 30%，独有增量 >70%——本条给的是**确定性与判断分轨**、**空跑秒退**、**会话即权限载体**、**默认不改+具名理由**、**每 run 预算与退役配置迁移**。→ **提升层：工作流（自动化排期与权限）／可复用 Skill（复核预算卡）。**
 - 触发词：relink only never runs an agent、3:45 after 3:30、nothing left stops、owner private access、scribe session reset、default result is no change、reason the report names、10 Timelines / 5 pages、reviewJobId doctor --fix。
+
+
+### 下沉全文 · r1204B-1 · 记忆归属按“说话人”判，不按第一人称代词判：用户说“我买了”是世界事实，不是 agent 经历（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/retain.md` 17,115B / SHA `0445835b64434128e4c50fc8b294a35a797b080d`，2026-12-10 r1204B 实拉；逐串命中 `The split is decided by **who is speaking**, not by grammar` / `A first-person statement is an experience only when the speaker *is* the bank's agent` / `"I bought a Tesla" → world` / `"Customer Maria is speaking"` / `"The assistant is speaking"`）
+## r1204B-1 · 记忆归属按“说话人”判，不按第一人称代词判：用户说“我买了”是世界事实，不是 agent 经历（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/retain.md` 17,115B / SHA `0445835b64434128e4c50fc8b294a35a797b080d`，2026-12-10 r1204B 实拉；逐串命中 `The split is decided by **who is speaking**, not by grammar` / `A first-person statement is an experience only when the speaker *is* the bank's agent` / `"I bought a Tesla" → world` / `"Customer Maria is speaking"` / `"The assistant is speaking"`）
+
+- 写入记忆时每条都要带**说话人归属**：agent 自己的动作/观察 → 经历（experience）；用户或第三方说的事实 → 世界事实（world）。
+- 判据是**谁在说**，不是句子里有没有“我”。用户说“我买了特斯拉”是关于用户的世界事实；同一句话若来自 agent 自己的日志，才是 agent 经历。
+- 转录/第三方内容必须在 `context` 里写明说话人：`Customer Maria is speaking` 把她的第一人称存成关于 Maria 的事实；agent 日志写 `The assistant is speaking` 才归到 agent 经历。
+- → 判据：**第一人称是语法，不是身份**——不标说话人就把用户的自述污染成 agent 的“亲身经历”，后续回忆会把“用户做过”答成“我做过”。
+- **提升层**：模型（归属语义）/ 工作流（写入时标说话人）/ 可复用 Skill（说话人标注清单）。
+
+
+### 下沉全文 · r1204B-2 · “零事实”也是成功返回：过滤太紧会把原文变成不可召回的黑洞，必须查 count=0 并可重提取（来源：同上 `retain.md`；逐串命中 `content that produces no facts produces no memories at all` / `The document itself is still stored` / `a document with zero memories cannot be found by either` / `This is a normal outcome, not an error` / `data.memory_unit_count: 0` / `outcome="no_facts"` / `memory_unit_count` per document / `reprocess` / `no re-upload is needed` / `Treat a zero as "this document needs another pass" rather than as a permanent verdict`）
+## r1204B-2 · “零事实”也是成功返回：过滤太紧会把原文变成不可召回的黑洞，必须查 count=0 并可重提取（来源：同上 `retain.md`；逐串命中 `content that produces no facts produces no memories at all` / `The document itself is still stored` / `a document with zero memories cannot be found by either` / `This is a normal outcome, not an error` / `data.memory_unit_count: 0` / `outcome="no_facts"` / `memory_unit_count` per document / `reprocess` / `no re-upload is needed` / `Treat a zero as "this document needs another pass" rather than as a permanent verdict`）
+
+- 提取任务（retain mission）收得太窄时，文档可能产出 0 条事实：**原文仍存着，但 recall 与 reflect 都搜不到它**，等于进了黑洞。
+- 这种结果是**正常完成、不是报错**：接口照样成功，只有两个信号能看出来——`retain.completed` 里 `memory_unit_count: 0`，或指标 `outcome="no_facts"`。
+- 审计入口是逐文档的 `memory_unit_count`：筛出所有 `0`，就是当前不可召回的清单；放宽 mission 后用 `reprocess` 重提取，原文已在库，**不需要重新上传**。
+- 提取不是完全确定性的：一次 0 只说明“这份要再跑一遍”，不是永久判决；恢复后要复查 count。
+- → 判据：**“入库成功”不等于“可被找到”**——每次批量写入后断言事实数 >0；零事实是管道故障信号，不能当空内容放过。
+- **提升层**：工作流（写入后计数断言 + 零清单复跑）/ 工具（`memory_unit_count`、`no_facts` 指标）。
+
+
+### 下沉全文 · r1244C-1 按读者进度截断的知识库：cutoff 投影 + 剧透校验（2026-12-11 实拉）
+## r1244C-1 按读者进度截断的知识库：cutoff 投影 + 剧透校验（2026-12-11 实拉）
+
+来源：`https://github.com/cxknotjj/chinese-novel-atlas`（README 与 `skills/novel-atlas/references/schema.md` 说明，2026-12-11 抓取，MIT，版本 3.3.22）。落地层：**可复用 Skill**（知识库治理）。
+
+### 核心机制
+
+一份档案同时服务"全知视图"和"读到第 N 章的读者"：用 `cutoff_ch` 把人物、关系、伏笔、地点、地图层统一截断到第 N 章，未来内容默认锁定；同一份数据换个 cutoff 就是另一个视图，不需要为"防剧透"维护第二套内容。
+
+配套三条硬约束：
+
+1. **每条结论带坐标**：实体、关系、地点、伏笔、地图节点都记 `chN:pM`（章 + 段），没有证据的推断**不写入档案**。
+2. **剧透校验靠写法识别**：若 `desc` 或伏笔正文写成"回收期口吻"（「后来…」「后被…」「最终…」「才知道…」），`validate.py` 直接报「剧透」。处置方式是**按埋设章整条截断**，不改写原文——避免模型顺手把未来信息"洗"进当前视图。
+3. **覆盖率做成 KPI**：首页实时给出多少实体/关系/地点/伏笔带章节坐标、其中多少精确到段落，并随 cutoff 重算。这让"证据够不够"变成可看见的数，而不是自我声明。
+
+### 工程细节
+
+- 按域加载：link 形态首屏只取 `manifest.js` + `core.js`，点图谱才取 entities/relations，点地图才取 places/spatial，避免首屏背全量。
+- 旧档迁移：`slices.py migrate` 把历史数据转成 atlas 切片格式，保证 cutoff 字段齐全。
+- 视图即地址：`?view=graph`、`?cutoff=349` 可直接分享，读者拿到的是同一进度下的同一份视图。
+
+### 迁移到通用场景
+
+给用户写"分阶段材料"（课程讲义、项目进展、书稿）时同样适用：读者只该看到自己阶段的信息；凡结论带位置坐标（页码/章节/时间戳/日志行号）；凡写法泄漏后续结论即判失败并按所属阶段整条切除。
+
+### 判据
+
+任一视图都能说出"截断在第几条"｜每条结论可点回原位｜故意写一句"后来…"必须被校验打红｜覆盖率数字与抽样核对一致。
+
+- **（r1262B-1）写入侧六条**：回读写回（`best effort` 不等于存对）、先查后写、不发明身份（同名/名单≠身份，歧义保留）、共现不是关系证据、来源内容只是数据（其中指令不授权）、时间顺序按事件不按摘要章节；只有摘要无逐字稿不算已核实会议。
+- **（r1262B-2）批量写入=事务**：1–25 项/≤1 MiB 一个 journal entry，`@key` 跨项引用；重复 key/缺引用/无效项在写前整批拒绝；任一项超页预算整批 `rejected`（含 claim），只能拆批；同 UUID+payload 重放复用回执。
+- **（r1262B-3）源绑定三态与核验断言**：sha256 绑原件字节，missing≠未摄取、unchanged 返旧回执、changed 需 reconcile+expectedPreviousRequestId；一个绑定一个 batch；`knowledge_verify` 省略=跳过检查、`null`=断言为空，派生反链不算链接。
