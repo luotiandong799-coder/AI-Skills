@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.566.0
+version: 2.567.0
 agent_created: true
 module: VI
 modules: VI
@@ -397,3 +397,13 @@ modules: VI
 - **落地**：任何交付（PR、报告、脚本产物）末尾加 `证据：<commit/文件哈希> · 测试 <N→M> · 复核 <谁/方式>` 一行；没有第二遍复核就写「单遍」，不写「已验证」。
 - **提升层**：工作流（交付格式）/ 可复用 Skill（三格证据行模板）。
 - **触发词**：PR receipt、check record、commit-bound、测试前后数、二审结论、证据行。
+
+
+## r1278C-2 · 解析器猜错语言不报错：图里有内容、真符号全缺——歧义扩展名必须显式声明（来源：GitHub `Graphify-Labs/graphify`·`README.md`，SHA `c4ff173c91421d2f38a4cbf859de3cc9a2c4991d`，2026-12-12 r1278C 经 GitHub contents API 实拉；逐串命中 `Some extensions mean different languages in different projects: .inc is PHP on pfSense, Pascal in a Delphi tree, SQL or assembly elsewhere; .h is C or C++, .m is Objective-C or MATLAB.` / `when it picks wrong the file does not fail: it parses as the wrong language and yields a handful of incidental nodes, so the graph looks populated while the real symbols are missing.` / `Declare what the extension means in your repo` / `A typo is reported once on stderr and the scan continues with the defaults.` / `a file re-parsed under a different language never reuses the old entry`）
+- **假成功的一种典型形态**：`.inc` 在 A 项目是 PHP、B 项目是 Pascal、C 项目是 SQL；`.h` 可能是 C 或 C++；`.m` 可能是 Objective-C 或 MATLAB。解析器只能选一个全局默认，**选错不会报错**——文件按错误语言解析出零星几个无关节点，索引看着是满的，真正的符号却一个都没进来。
+- **判据：覆盖数量不是覆盖质量**。声称「已索引 N 个文件」而抽检若干文件的关键符号缺失，就是语言错配；验证要抽「该文件本该有的符号」而不是数节点。
+- **修正方式是把歧义写进项目配置**（`language.inc=php` 这类显式声明），并让声明贯穿分类、抽取、语法、导入与缓存——**同一文件换语言重解析必须换缓存键**，否则旧结果会被复用。
+- **配置项拼错只报一次并继续用默认**：这是有意为之（不让一个笔误阻断全仓扫描），但也意味着**拼错等于静默失效**；验证时要单独核对「声明是否真的被读到」，别只看扫描成功。
+- **落地**：多语言仓库先列歧义扩展名清单并逐个声明；索引完成后抽 3–5 个文件核「本该有的符号在不在」；把声明项与缓存键的一致性写进自检。
+- **提升层**：工具（语言声明与缓存键）/ 工作流（按符号抽检验覆盖）/ 可复用 Skill（歧义扩展名清单模板）。
+- **触发词**：歧义扩展名、.inc/.h/.m、language.inc、静默错配、图里有内容符号全缺、配置拼错静默失效、AST 缓存键。

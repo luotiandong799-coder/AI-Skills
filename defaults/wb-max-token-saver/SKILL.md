@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.212.0
+version: 1.213.0
 module: CI
 modules: CI
 ---
@@ -375,3 +375,13 @@ modules: CI
 - **落地**：技能库/插件清单要有一行「被动账单」——`估算 = 技能数 × 单条 frontmatter tokens`；新增技能先问「它值不值每次会话都付这笔钱」；活动技能与常驻技能分开存放，别把全量打包进默认安装。
 - **提升层**：工具（上下文账本）/ 工作流（默认安装集分级 Core / opt-in pack）。
 - **触发词**：passive overhead、frontmatter 账单、Core-10、2,180、装多有代价、默认安装集。
+
+
+## r1278C-3 · 「先查索引再读文件」的门禁要有预算：一次拒绝、定向后放行、索引过期即不拦（来源：GitHub `Graphify-Labs/graphify`·`README.md`，SHA `c4ff173c91421d2f38a4cbf859de3cc9a2c4991d`，2026-12-12 r1278C 经 GitHub contents API 实拉；逐串命中 `makes Read and dedicated Grep share one denial per session unless a recent graph query has oriented the agent (default 30 minutes)` / `A graph marked needs_update never triggers a Grep denial.` / `Soft nudges are capped per session (GRAPHIFY_HOOK_NUDGE_CAP, default 5).` / `After a context compaction, a SessionStart hook (matcher compact) resets that budget, the subagents' budgets and the strict denial, since the compacted context no longer holds the earlier nudges.`）
+- **索引优先的门禁不能变成「永远拦」**：Read 与专用 Grep 每会话**共享一次**拒绝额度——被拦一次后，要么去查索引，要么走全文读取，不会反复弹同一句。判据：**门禁的目标是改变路径，不是阻断工作**。
+- **「定向过就放行」有明确时效**：最近一次索引查询（默认 30 分钟内）算已定向，此后读文件不再被拦；判据：**只有「还没看过地图」才该拦**，看过之后还拦就是纯损耗。
+- **索引过期时不拦**：图被标记 `needs_update` 时永不触发拒绝——拿旧索引强迫人绕路，比直接读文件更贵。
+- **软提示有配额**：每会话默认封顶 5 次，且**上下文压缩后必须重置**（压缩后的上下文已不持有先前的提示，否则额度早被记满、后面全失效）；子代理的额度单独算。
+- **落地**：在自家流程里写同样的三档——无索引 → 提示一次并记录；已定向（近 30 分钟查过）→ 放行；索引过期 → 不拦只标 stale。所有配额在压缩/新会话时重置，并在提示里写明「已定向」与「仍无索引」两种状态的区别。
+- **提升层**：工作流（索引优先门禁）/ 工具（会话级额度与时效）/ 可复用 Skill（三档门禁语义）。
+- **触发词**：索引优先、一次拒绝、30 分钟定向、needs_update 不拦、nudge cap 5、压缩后重置额度。

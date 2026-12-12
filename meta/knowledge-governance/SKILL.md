@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.121.0
+version: 1.122.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -484,3 +484,13 @@ modules: MI,KI
 - **★判据**：这类数字进 ROI 表必须标成**自报估算**，并与实测（改造前后单次处理时长、返工次数、人工复核分钟数）**分两列**；两者混算＝永远为正的"节省"，等于把口径当成果。
 - **★自检问法**：这个"节省"是平台测的、还是人填的？分母有没有算进失败重试与人工兜底？答不清就只能写"估算"，不能写"实测"。
 - **提升层**：工具（度量口径标注）／工作流（验收表两列制）。触发词：Estimated time saved、自报口径、insights、ROI 两列、返工未计入
+
+
+## r1278C-1 · 链式结论的置信度取「最弱一跳」，名称歧义只列候选不猜（来源：GitHub `Graphify-Labs/graphify`·`README.md`，SHA `c4ff173c91421d2f38a4cbf859de3cc9a2c4991d`，2026-12-12 r1278C 经 GitHub contents API 实拉；逐串命中 `Every edge is explained.` / `Each connection is tagged EXTRACTED (explicit in the source) or INFERRED (resolved by graphify), so you can tell what was read directly from what was inferred.` / `graphify path A B traces how any two things connect, ending with the path's overall confidence: that of its weakest hop.` / `A name that matches several nodes is refused with the candidates listed rather than guessed. Scripts can read the outcome from the exit code: 0 an answer, 3 an ambiguous name, 4 no matching node.`）
+- **关系要带来源类型**：每条边标 EXTRACTED（原文里写明的）或 INFERRED（系统解析推出来的），看见的与推出来的一眼可分——没有这层标记的图谱，等于把所有推断当事实。
+- **多跳结论的置信度取最弱一跳**：A→B→C 这条路径的可信度不是各跳平均，而是等于其中最弱的一跳；判据：**链条强度由最弱环决定**，拿平均分会把一条靠推断兜底的路径说成可靠。
+- **歧义不做默认选择**：同名多节点时拒绝猜测并列出候选，机器按退出码分三态——`0` 有答案 / `3` 名称歧义 / `4` 无匹配；判据：**「猜一个最像的」会把歧义伪装成确定性**，脚本无法据此分支。
+- **与既有条的边界**：`r1258C-3` 管长产物「看见/推断分栏」的排版，本条管**关系级的来源标记、多跳置信度传递与歧义三态**，重叠约 40%，独有增量 >55%。
+- **落地**：知识库/图谱里每条支撑关系标来源类型；跨三跳以上的结论单独标注「最弱一跳是谁」；检索命中多个同名实体时先列候选并返回歧义态，不替用户选。
+- **提升层**：工具（关系来源标记与退出码契约）/ 工作流（多跳结论估值）/ 可复用 Skill（三态返回约定）。
+- **触发词**：EXTRACTED、INFERRED、weakest hop、最弱一跳、歧义不猜、退出码 3、0/3/4 三态。
