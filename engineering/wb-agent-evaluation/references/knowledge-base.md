@@ -2352,3 +2352,11 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★判不了记中性，不算失败**：judge 无法评分时记 neutral 而非 0。→ 判据：判官故障不能变成对干净答案的惩罚，否则分里混进"服务可用性"。
 - **探查集跟着数据走**：最终数据上 `All 22 probes pass`，发文前重跑一遍。→ 判据：**每次改评分口径或换数据集，反向探针必须重跑**，否则修好的洞会随数据漂移回来。
 - **与既有条分工**：本技能 r? 的"指纹靠主动探针"管模型识别、`r1257A-1` 管 Gate/Loop 审计口径、`r1215B-1/2` 管技能断言的二维差分；本条只管**评分器自身的反向与假阴性探针**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（评分器验收流程：列变体→旧数据满分→修复→归零→重跑）／可复用 Skill（六类语义改错变体模板 + 双判官分工表）。触发词：grader probe、40/40 变 0/40、negative control、假阴性、correct answers that lost credit、judge 分工、neutral 不计失败。
+## r1284C-3 · 迭代前先做环境体检：壳故障会伪装成模型错误，预算不够只是截断不是能力（来源：Hugging Face `harness-adapters-for-all` 2026-12-07，正文 44,435 字符，2026-12-13 r1284C 本轮实拉；逐串命中 `turn_mismatch drops on long tasks` / `runaway compaction loops` / `reject about 12% of rollouts on long tasks` / `diminished the truncated rollouts rate by more than 2x` / `all rollouts succeed or fail will have 0 advantage`）
+
+- **★三类"像模型错、其实是壳坏"的故障模式**：长任务上 `turn_mismatch drops` 突增、压缩进入 `runaway compaction loops`、rollout 停在"可疑地正好等于某个 token 数"；Codex 的压缩把无工具请求记成 agent step，导致长任务上 `reject about 12% of rollouts`。→ 判据：**先归因到壳，再归因到模型**；出现这三类信号时修壳，不要拿它当能力结论。
+- **★截断率高先加预算，不要判"能力不足"**：输出预算 32k→65k 让截断率 `by more than 2x` 下降，训练才变平滑。→ 判据：**截断是配置问题**；看到大量"答到一半停"先翻倍预算复测，再谈模型。
+- **★每步样本组数太少＝梯度噪声**：groups per step 低会让更新噪声大、泛化差，可用提高 token 预算与梯度累积（GA 8 vs 16 对照）。→ 判据：**同一轮里并行的任务种类要够多**，单任务反复刷等于高噪声。
+- **★全对/全错组不进梯度**：`all rollouts succeed or fail will have 0 advantage`，题必须对目标模型既不太易也不太難。→ 判据：**建集时就要资格化难度**，不要训完再发现一半样本零优势（分型修法见 `r1231B-1`）。
+- **★难度资格化用参照模型各跑多次**：用两个参照模型、每题 4 次看 pass-rate 分布，因为同一题对一个模型是"有对有错"、对另一个可能全对或全错。→ 判据：**难度是相对目标模型的属性**，单一模型的分数不能给整集定级。
+- **与既有条分工**：`r1231B-1` 管跑完之后的覆盖率与零优势分型；本条管**跑之前的环境体检（壳故障、截断、组数、难度资格化）**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（迭代前四查）／可复用 Skill（环境体检清单）。触发词：turn_mismatch、runaway compaction、exact token count、12% rollouts rejected、32k→65k、groups per step、difficulty qualification。

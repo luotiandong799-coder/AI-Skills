@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.510.0
+version: 1.511.0
 module: KI
 modules: KI
 ---
@@ -502,3 +502,9 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★同名技能按来源定胜负**：`Enterprise over personal, and personal over project`；项目技能可以顶掉内置命令，但顶不掉它的别名（`your skill replaces the built-in command, but not its aliases`）。→ 判据：**命名要避开内置命令与别名**，否则出现"主名是我的、别名还是旧的"的半接管。
 - **★描述要写"何时用"，不是"能做什么"**：官方把描述定位成匹配关键词的来源，裁掉描述即裁掉匹配能力。→ 判据：**每条描述都要能被一句话说出触发场景**，形容词与内部术语对匹配无贡献。
 - **与既有条分工**：本技能 `r1284A-3` 管学习信号粒度、`r1.508` 那条管命令名清洗与撞名让位；本条补**描述预算的数值与丢弃顺序、同名优先级与别名不覆盖**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能清单预算核算与裁剪）／可复用 Skill（描述写法与命名避让清单）。触发词：1% context window、least-invoked descriptions dropped、enterprise over personal、aliases still bundled、description budget。
+## r1284C-1 · description 有 1,536 字符硬顶，when_to_use 也计入，尖括号会被转义（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills` 400,972 字符，2026-12-13 r1284C 本轮重拉；逐串命中 `counts toward the 1,536-character cap` / `Angle brackets in the text show as < and >` / `Appended to description in the skill listing`；全库 `1,536` 0 命中）
+
+- **★描述总长有硬顶 1,536 字符**：`when_to_use` 追加到 description 后一起 `counts toward the 1,536-character cap`。→ 判据：**触发词串不是越长越好**；先把"何时用"写清，再算总字符，超顶的部分等于没写。
+- **★描述里不要出现尖括号**：官方明说文本里的尖括号会显示成 `&lt;` `&gt;` 转义。→ 判据：**写 `<repo>`、`<file>` 这类占位符会污染描述**；参数示例改写 `[repo]` 或自然语言。
+- **★"何时用"与"能做什么"分两栏放**：description 讲能力，when_to_use 讲触发场景（触发短语、示例请求）。→ 判据：**匹配靠场景词，不靠能力词**；两条混写会让描述既长又难命中。
+- **与既有条分工**：本技能 `r1284B-1` 管 1% 上下文预算与丢弃顺序、`r1233B-2` 管 ≤160 字的极简描述写法；本条补**1,536 字符的字段级硬顶、when_to_use 计入、尖括号转义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（描述字段核算）／可复用 Skill（描述模板：能力句 + 场景句）。触发词：1,536-character cap、when_to_use、angle brackets escaped、description budget。

@@ -49,3 +49,10 @@
 - **★暂停是合法中间态，不是失败**：跑到人工节点时返回 `{"status": "paused", "workflow_run_id": "xxxx", "approval_channels": ["console", "email"]}`，同时发通知把人拉回决策，改完意见再批准，「handing the final decision back to you without cutting any corners」。→ 判据：状态机把 `paused` 当成功态处理——记录 run id、提示去哪批、然后**等待**；不要重试、不要当成超时报错，也不要自己代签。
 - **与既有条分工**：`r1074A` 管 CLI 的交互性/help/重试安全、`r1282C-1` 管脚本接口契约（闭集参数、退出码分型、输出体积）、`r1069B` 管 agent-native 与安装即被发现；本条补的是**技能包正文写什么**（简报体、命名契约、触发句、暂停态）这一层，重叠约 30%。
 - **提升层**：工具（CLI 技能包的接线方式）／可复用 Skill（技能正文四件：场景触发句、对象名、输入准备、暂停态处理）。触发词：lightweight brief、not a command reference、real existing app、remember its name、trigger phrase、status paused、approval_channels、pause and resume cycle。
+## r1284C-2 · 能力结论必须带壳名：同一模型换 harness 就是另一组数字，适配器只是贴壳的小补丁（来源：Hugging Face `harness-adapters-for-all` 2026-12-07，正文 44,435 字符，2026-12-13 r1284C 本轮实拉；逐串命中 `It's common to try the same model in Pi and Codex CLI and get different results` / `solved 70.8% of the 89 tasks in at least one of three attempts, compared with 56.2%` / `add harness-adapter tag in the model card`；全库 `harness-adapter` 0 命中）
+
+- **★换壳就是换能力，比较必须锁壳**：`Each harness gives the model different prompts, tools, and ways to work through the task`，所以同一模型在 Pi 与 Codex CLI 结果不同。→ 判据：**任何"某模型能做 X%"都要写清 harness 名**；跨壳比较等于换了题目。
+- **★成功口径写成"k 次中至少 1 次"**：Pi 适配器在 Terminal-Bench 2.1 的 `70.8% of the 89 tasks in at least one of three attempts`，基座 56.2%，两边都是 high effort、每次 1 小时上限。→ 判据：**报分必须同时写尝试次数、推理档与时限**，只写百分比无法复现。
+- **★适配器=贴壳的小权重，不是重训**：保持 harness loop 不动，只训 LoRA，代理记录 token、verifier 判结果，推理时可单挂也可合并。→ 判据：**先试小补丁对齐壳的工具用法**，再考虑改壳或换模型；补丁成本远低于重训。
+- **★产物要打可检索标签**：发布时在 model card 加 `harness-adapter` 标签，社区 ~200 个 run 靠它被找到。→ 判据：**自己产出的适配/技能也要有统一标签**，否则复用只能靠记忆。
+- **与既有条分工**：本技能 `r1069B/r1072B/r1074A/r1087B` 管工具命名、能力简报与运行时枚举、`r1282C-1` 管文档站契约；本条补**壳间不可比、成功口径三要素、适配器分层与标签**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（跨壳评测口径）／可复用 Skill（能力声明模板：壳 + 尝试数 + 档位 + 时限）。触发词：same model different harness、70.8% vs 56.2%、at least one of three attempts、harness-adapter tag、LoRA adapter。
