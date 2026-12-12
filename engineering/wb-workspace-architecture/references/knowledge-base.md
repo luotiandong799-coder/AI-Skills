@@ -37,3 +37,20 @@
 - **★会话键由客户端选，状态由 Gateway 改写**：客户端只选 session key 并读写同一份状态，不能自己造本地的"第二份真相"。→ 判据：**跨端排查先核 session key 是否同一个**，键不同就是两个会话，不必再查同步。
 - 与既有条分工：既有条管上下文在不同端之间的截断与注入；本条管**状态所有权与投影关系**（谁是唯一持有者、旁挂权限的生命周期），重叠约 35%，独有增量 >60%。
 - 提升层：工作流（多端/多 harness 接续架构）/ 工具（attach 的会话级授权）。触发词：session attachment、投影不是副本、second owner、session key、session-scoped MCP grant、多端接续、旁挂 harness。
+
+## r1269C-1 · 并行先分树：共享克隆只做维护源，任务目录不得建在克隆里；"已快照"必须能和"尝试过"分开看
+
+- **★并行单位是"任务一棵树"**：每个任务独立分支 + 独立 checkout，临时目录不放源仓库；共用一个目录的并行只是抢同一把锁。
+- **★共享克隆是维护源不是工作区**：刷新/Git 对象/模板由它提供；克隆里出现任务的脚本或产物即架构被绕过；默认不允许 `worktree: false` 退回共用 checkout。
+- **★任务树不得建在共享克隆内部**：否则"删树"和"删源"边界消失。
+- **★删除前快照且要判真**：快照"已跟踪 + 未被忽略的未跟踪"；失败降级 `path=paused` 并记 `attemptedSnapshot=true` 与原因码；容量驱逐遇快照未完成则保留。判据：只有 `path=snapshot` 算有备份。
+- 提升层：工具（worktree/克隆布局与快照日志字段）／工作流（并行隔离 + 删除前备份）。触发词：managed worktree、shared clone、attemptedSnapshot、path=paused。
+
+## r1269C-2 · 临时文件根是"属性"不是"位置"：钉在工作区里、不随 cd 移动、落不下时宁可回退也不改权限
+
+- **★scratch 根由 TMPDIR/TMP/TEMP 钉在 checkout 内**，换工作目录不换根；临时文件一律写 `$TMPDIR` 下路径。
+- **★落盘在工作区，不落宿主 tmpfs**：tmpfs 里的东西没快照、没清理策略，容器一停全丢。
+- **★`EACCES`/`EROFS` 才回退，且回退不改权限**：私有临时目录不在快照与清理范围内，日志要写明。
+- **★Unix socket 要短路径**：深嵌套撞 `AF_UNIX path too long`，显式覆盖临时变量不自动获得 scratch 保留。
+- **★程序自选 `/tmp` 就绕开策略**，平台不按目录名清扫宿主临时项——清理不能靠猜名字。
+- 提升层：工具（TMPDIR/scratch 策略）／工作流（可清理、可快照的临时目录布局）。触发词：TMPDIR、scratch root、EACCES、EROFS、AF_UNIX。

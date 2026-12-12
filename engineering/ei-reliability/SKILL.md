@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.70.0
+version: 3.71.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -285,3 +285,13 @@ version: 3.70.0
 - 与既有条分工：`r1263C-2` 管准入按客户端可信度分流、`r1268B-1` 管启停次序；本条补**“等人动作”的退出码语义、命令原样交付、信任前幂等阻塞**，重叠 <30%，独有增量 >65%。
 - **提升层**：工具（退出码约定与命令交付）/ 工作流（无人值守与人工介入的切换）/ 可复用 Skill（action-required 检查单）。
 - **触发词**：exit 6、action required、trust the launch plan、non-interactive、do not rebuild、幂等阻塞。
+
+## r1269C-3 · 并行启动可以"先跑后到"，但路径必须先定死；"还没准备好"要有等待上限和具名可重试错误（来源：docs.openclaw.ai `concepts/managed-worktrees`，621,398 字节，2026-12-12 r1269C 本轮实拉；逐串命中 `OpenClaw can begin the first model turn while the checkout finishes` / `It first prepares the project instructions, workspace skills, and other prompt files from the selected Git commit` / `The initial prompt therefore uses the same paths` / `Sandboxed projections require a fully published worktree before startup` / `Worktree registration waits at most 30 seconds for a shared repository Git operation` / `After one second it logs the wait; if the operation remains busy, creation reports a retryable error naming the repository` / `retain the failing phase when a lease error wraps the original failure`）
+
+- **★首轮可以先跑，前提是路径已冻结**：在 checkout 完成前就从"选定的 Git 提交"备好 project instructions、workspace skills 等 prompt 文件，让首轮模型与 checkout 并行；因为最终工作树目录名已定，**初始 prompt 里的路径和落地路径是同一套**。→ 判据：**只有"最终路径确定 + 内容来源确定"才允许先跑**；否则先跑会把路径写错，后面每一步都在错的根上。
+- **★要不要等，按"能力"分，不按"流程"统一**：沙箱投影、远端 worker 放置、没有原生 tool-hook 准入的 harness 上构造工具的插件、构造工具时读工作区文件的插件，都必须等工作树**完全发布**再启动；纯文本生成类的首轮不必等。→ 判据：先问"这一步要不要碰文件系统真身"，碰就得等发布。
+- **★等待必须有限额，且报"具名 + 可重试"的错误**：注册最多等共享仓库 Git 操作 **30 秒**（含对象修复），**1 秒**后开始记等待日志；仍然忙就返回 retryable 错误并**点名是哪个仓库**。→ 判据：把不确定性压成三件事——**等多久、等谁、能不能重试**；只报"超时"等于把排查丢回给人。
+- **★包装错误不许吞掉失败阶段**：lease 错误包住原始失败时要**保留原始失败所处的阶段**（`retain the failing phase`）。→ 判据：错误链必须能回答"卡在准备、发布、还是首轮启动"；只剩一句 lease failed，等于没报错。
+- 与既有条分工：`r1268B-1` 管后台能力启停次序、`r1269B-3` 管"等人动手"的退出码；本条管**并行启动的时序、等待上限与错误归因**，重叠 <30%，独有增量 >65%。
+- **提升层**：工作流（并行启动时序与等待预算）／可复用 Skill（"先跑后到"三前提检查）／工具（retryable 错误与阶段保留）。
+- **触发词**：begin the first model turn、fully published worktree、30 seconds、retryable error naming the repository、retain the failing phase、先跑后到。

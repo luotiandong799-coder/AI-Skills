@@ -2606,3 +2606,8 @@
 
 ## r1269B-3 · 需要人动手时用专用退出码 + 原样可粘贴命令；“等人”是显式状态
 - 首次信任 launch plan 前，非交互/--json 重试一律 exit 6（action required）：退出码 0 只表示“无人也能继续”，把“卡在等人”记成 0 会让自动化空跑后报完成。命令后端打印一人一条完整命令后退出 6，要求原样粘贴、禁止缩短或重建（重建等于换环境变量与路径）。信任前重入保持幂等 6；无人值守也不许把交互确认降级成默认同意。（来源 GitHub avivsinai/agent-message-queue `README.md`，SHA 37603e61）
+
+## r1269C-3 · 并行启动可以“先跑后到”，但路径必须先定死；“还没准备好”要有等待上限和具名可重试错误
+- 首轮模型可在 checkout 完成前开始：先按选定 Git 提交备好 project instructions / workspace skills / prompt 文件，最终目录名已定，故初始 prompt 路径与落地路径一致。前提是“路径确定 + 来源确定”，否则先跑会把路径写错。
+- 等不等按能力分：沙箱投影、远端 worker、缺原生 tool-hook 准入的 harness、构造工具时读工作区文件的插件，必须等 worktree 完全发布；纯文本首轮不必等。
+- 注册最多等共享仓库 Git 操作 30 秒（含对象修复），1 秒后记等待日志，仍忙则返回 retryable 错误并点名仓库；lease 错误包装原始失败时必须保留失败阶段（retain the failing phase），否则错误链答不出卡在准备/发布/启动哪一步。（来源 docs.openclaw.ai `concepts/managed-worktrees`，621,398 字节，2026-12-12 r1269C 实拉）

@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -118,3 +118,26 @@ modules: EI,TI
 - **★会话键由客户端选，状态由 Gateway 改写**：客户端只选 session key 并读写同一份状态，不能自己造本地的"第二份真相"。→ 判据：**跨端排查先核 session key 是否同一个**，键不同就是两个会话，不必再查同步。
 - 与既有条分工：既有条管上下文在不同端之间的截断与注入；本条管**状态所有权与投影关系**（谁是唯一持有者、旁挂权限的生命周期），重叠约 35%，独有增量 >60%。
 - 提升层：工作流（多端/多 harness 接续架构）/ 工具（attach 的会话级授权）。触发词：session attachment、投影不是副本、second owner、session key、session-scoped MCP grant、多端接续、旁挂 harness。
+
+## r1269C-1 · 并行先分树：共享克隆只做维护源，任务目录不得建在克隆里；"已快照"必须能和"尝试过"分开看
+
+来源：docs.openclaw.ai `concepts/managed-worktrees`（621,398 字节，2026-12-12 r1269C 本轮实拉）；逐串命中 `Managed worktrees give an agent task its own git branch and checkout without placing temporary directories inside the source repository` / `The shared clone is the maintenance-owned source for refreshes, Git objects, and templates` / `Do not create task worktrees inside a shared project clone` / `snapshots their tracked and non-ignored untracked contents before ordinary removal` / `Capacity eviction also preserves the checkout if its recovery snapshot cannot be completed` / `Omitting worktree or setting it to false does not opt out`
+
+- **★并行单位是"任务一棵树"，不是"大家轮流改同一目录"**：每个任务拿独立分支 + 独立 checkout，临时目录不放源仓库里。→ 判据：**两个任务会同时写同一个仓库时，先分树再并行**；共用一个工作目录的"并行"只是在抢同一把锁，越并行越慢。
+- **★共享克隆是维护源，不是工作区**：刷新、Git 对象、模板都由共享克隆提供，任务树从它派生。→ 判据：**共享克隆里出现任务留下的脚本、临时构建或产物，就说明架构被绕过了**——它一旦被写脏，所有任务树都跟着脏。
+- **★别把任务树建在克隆内部**：任务目录放进共享克隆，会让"删树"和"删源"的边界消失；而且默认克隆不允许用 `worktree: false` 退回共用 checkout，**想隔离就得新开一棵树**，不是关掉开关。
+- **★删除前先快照，并且必须区分"已快照"与"尝试快照"**：普通删除前快照"已跟踪 + 未被忽略的未跟踪"内容；快照失败降级为 `path=paused` 并记 `attemptedSnapshot=true` 与原因码（自适应直捕 / 非 subvolume 根 / 后端不可用 / 克隆失败 / 嵌套 subvolume 回退）；**容量驱逐遇到快照未完成则保留 checkout 不删**。→ 判据：**只有 `path=snapshot` 算有备份**；`path=paused` + `attemptedSnapshot=true` 一律按"没有备份"处理，不得继续删。
+- 与既有条分工：`r1236C-1` 管浅边界共享与修浅窗口、`r1238B-3` 管 worktree 的 sparse 语义；本条管**任务级隔离的目录布局与删除前备份的判真**，重叠约 30%。
+- **提升层**：工具（worktree/克隆布局与快照日志字段）／工作流（并行隔离 + 删除前备份）。触发词：managed worktree、shared clone、task worktree、snapshot before removal、attemptedSnapshot、path=paused。
+
+## r1269C-2 · 临时文件根是"属性"不是"位置"：钉在工作区里、不随 cd 移动、落不下时宁可回退也不改权限
+
+来源：同上页 `concepts/managed-worktrees`（2026-12-12 r1269C 本轮实拉）；逐串命中 `Agent shell commands receive TMPDIR , TMP , and TEMP pointing to the checkout's .openclaw/tmp/` / `Changing a command's working directory does not move its scratch root` / `This puts default temporary files on the workspace filesystem instead of a host /tmp tmpfs` / `When scratch creation fails with EACCES or EROFS , OpenClaw uses its private temporary directory` / `This fallback leaves workspace permissions unchanged and is outside the checkout's snapshots and workspace scratch cleanup` / `AF_UNIX path too long`
+
+- **★scratch 根由环境变量钉死，不跟 cd 走**：命令拿到 `TMPDIR`/`TMP`/`TEMP` 指向 checkout 内的 `.openclaw/tmp/`，换工作目录不会换 scratch 根；本地原生 shell 与 CLI agent 同策。→ 判据：**临时文件一律写成 `$TMPDIR` 下的路径**（如 `mktemp -d "$TMPDIR/validation.XXXXXXXX"`），不要写相对路径或写死 `/tmp`。
+- **★临时文件要落在工作区磁盘上，不落宿主 tmpfs**：默认临时文件放工作区文件系统，因为这些目录要参与快照与暂存清理；容器里没挂载时默认写容器私有 tmpfs，容器退休即释放。→ 判据：**"临时"不等于"不用管"**——放 tmpfs 的东西没有清理策略，也没有快照，容器一停全丢。
+- **★创建失败才回退，且回退不许改权限**：`EACCES`/`EROFS` 时退回私有临时目录，**不改工作区权限**，并且该目录不在 checkout 快照与 scratch 清理范围内。→ 判据：回退日志要写明"未改权限 + 不参与清理"，否则下一次会把那里当备份、或者以为它会被自动收走。
+- **★Unix socket 要短路径**：工作区嵌套太深会撞 `AF_UNIX path too long`；这类工具要么选短路径，要么显式覆盖临时变量并在命令结束时删掉——**显式覆盖不自动获得 scratch 保留**。
+- **★程序自己选 `/tmp` 就绕开策略，平台也不按目录名清扫宿主临时项**：所以"清理"不能靠猜名字，只能靠工作区内的受管 scratch + 显式登记的路径。
+- 与既有条分工：`r1237A-2` 管沙箱边界与 fail-open、`r1269C-1` 管任务树布局；本条管**临时目录的归属、回落与清不清得掉**，重叠 <25%。
+- **提升层**：工具（TMPDIR/scratch 策略）／工作流（可清理、可快照的临时目录布局）。触发词：TMPDIR、scratch root、.openclaw/tmp、EACCES、EROFS、AF_UNIX path too long。
