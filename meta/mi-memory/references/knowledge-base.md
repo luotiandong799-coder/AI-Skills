@@ -1048,3 +1048,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 ## r1266C-2
 - **（r1266C-2）主体页只做当前解释**：按类型套节、事实路由到最具体既有页、State 原地改写不追加带日期/按来源小节、不写 Timeline 条目、保留每条引用、已最新的页只补新事实；时间线由 source note 与 claim 派生，编辑时退休旧手写时间线；一个会议事件是列全部实体的一条带日期 claim，不复制多条；再确认用 annotate，真替换才 correction。（来源 OpenClaw《Knowledge ingestion workflows》）
 
+
+## r1267A-1
+- **（r1267A-1）自动召回只注入 owner 批准摘要**：注入只用 knowledge_recall 批准的 summary（1–500 字符、≤20 triggers、importance 1–10、≤20 project key），关键词检索永不作信任源；source/agent_inference 来源不可批准；approved_by/approved_at 服务写调用者不能设；纠正不继承批准须再批；候选摘录即批准摘要，正文与原文永不进入；默认上限 48、最大 200。（来源 OpenClaw《Knowledge as memory provider》）
+
+## r1267A-2
+- **（r1267A-2）召回门三道闸**：默认关、启用先 shadow；keyword BM25 标题加权取共享词 top 10，零共词不入模，英文轻后缀折叠/其他文字只折尾 s；model 模式只送标签索引、每 254 条一个选择题带 None of these；逐候选独立布尔问题（标题+摘录 vs 裸用户消息，probabilityTrue 即相关性，两页可同时过阈值）；任何失败零注入且回合继续，无概率只给指针且不触发 skip hint；skipHintBelow 抑制记忆搜索默认关；日志不含消息与记录正文。（来源同页 recallGate 小节）

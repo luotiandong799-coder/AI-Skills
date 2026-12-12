@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.67.0
+version: 2.68.0
 module: MI
 modules: MI,AI
 ---
@@ -231,3 +231,18 @@ modules: MI,AI
 - **★时间线是派生的，不是手写的**：来源对实体的说法是**它们之间的一条关系**（`attended`=参与者→会议，`discusses`=来源→实体）的正文；**实体 Timeline 从这些 source note 与该来源的 claim 派生**；**页面没有 Timeline 小节**，**编辑页面时顺手退休旧的"手写时间线"**。→ 判据：**手写时间线一定会和事实漂移**，要么派生、要么删。
 - **★一个事件一条 claim**：**一个会议事件 = 一条带日期的 claim，列全部相关实体**，**不复制成多条事件记录**（避免"同一场会出现在五个页"的重复）。追加式更新只用于**再确认或更新**（`knowledge_annotate`），**真正的替换才走 correction**。
 - **提升层**：工作流（页面维护 SOP）／模型（"当前解释"的写法）／可复用 Skill（写入路由与退休规则）。触发词：current explanations、in place instead of appending、no Timeline entries、retire older written、One event many entities
+
+## r1267A-1 · 自动召回只注入"owner 批准过的摘要"：关键词检索永不算信任来源，纠正不继承批准（来源：OpenClaw 官方《Knowledge as memory provider》`https://docs.openclaw.ai/plugins/knowledge/memory-provider`（20,895 字符 main 正文，2026-12-12 r1267A 实拉；逐串命中 `Automatic prompt injection uses only summaries the owner approved with knowledge_recall` / `Keyword search is never a trusted source for injected context` / `up to 20 triggers, importance (1–10), and up to 20 host projects keys` / `Claims with assertion_origin of source or agent_inference cannot be approved` / `The service writes approved_by: owner-private and approved_at` / `Corrections do not inherit approval` / `Each candidate excerpt is exactly the approved summary`；全库 `approved summary` 0、`trigger candidates` 0、`recall gate` 0）
+- **★注入面只认"人批过的摘要"**：自动注入只用 owner 用 `knowledge_recall` **批准的 summary**（1–500 字符必填、≤20 个 triggers、importance 1–10、≤20 个 host project key）；**关键词检索永不作为注入上下文的信任来源**。→ 判据：**检索是候选生成器，不是授权**——搜到的内容可以给人看，不能自动塞进提示。
+- **★外部文本与 agent 推断都不能被批准**：`assertion_origin` 为 `source` 或 `agent_inference` 的 claim **不能批准**（外部或推断出来的文本不是 owner 批准过的上下文）；`approved_by: owner-private` 与 `approved_at` **由服务写入，调用者不能设**。
+- **★纠正不继承批准**：替换后的新 record **必须再批一次**；候选摘录**就是那条批准摘要本身**，**record 正文与摄入原文永不进入**；候选只对 owner-private 或获读授权的会话可见，默认上限 48、最大 200。
+- **提升层**：工作流（谁能写入上下文的分权）／模型（"检索分数 ≠ 批准"的判断）。触发词：approved summary、keyword search is never a trusted source、approved_by、corrections do not inherit approval
+
+## r1267A-2 · 召回门的三道闸：先 shadow 后 live、逐候选独立判定、失败就零注入（来源：同页 recallGate 小节，2026-12-12 r1267A 实拉；逐串命中 `it starts in shadow mode` / `One Decision request asks an independent boolean question per candidate` / `would this page help answer the message` / `so two pages that are both needed can both clear the threshold` / `never gets page text injected` / `injects nothing, logs the outcome, and the turn continues` / `This hint discourages a memory search` / `Logs never contain message or record text` / `one choice question per 254 entries` / `Pages that share no word with the message are never sent`；全库 `one choice question` 0、`skip hint` 0、`would this page help` 0）
+- **★默认关、开启先进 shadow**：`recallGate` 三模式 `off | shadow | live`，**默认 shadow 只记日志**；推荐 reranker（`gte-reranker-modernbert-base`，约 150M，本地 CPU 可跑）；**reranker 分数是相关性不是校准概率、每个模型一套尺度**——换模型必须**先在 shadow 读日志分数、重调 highThreshold 再上 live**（默认 0.75、全门预算 1,500ms、注入块含页眉 ≤6,000 字符）。
+- **★两段候选：先词面召回，零共词不入模**：keyword 模式对每页标题+正文做 BM25（标题命中加权），**只保留与消息共享至少一个词的 top maxCandidates（默认 10）**；英文按轻后缀折叠（deploying/deployed、changes/changed），**其他文字只折尾 s**；**与消息零共词的页永不送进决策模型**；每候选按空行切段取最佳段落（默认 4 段 × 1,000 字符、每页 ≤2,800）。model 模式只送**标签索引**（≤24,000 字符），条目超 maxCandidates 时**每 254 条一个选择题、每题带 None of these**。
+- **★逐候选独立布尔问题，而不是一次排序**：一次 Decision 请求对每个候选问独立的 "would this page help answer the message?"；keyword 模式问句只带**标题+摘录**、state 是**裸用户消息**（正是 rerank 模型训练时的 (query, document) 形态），返回的 `probabilityTrue` 即该页相关性——**两页都必需时可以双双过阈值**，不互斥。
+- **★任何失败都不注入，回合照常继续**：无决策模型、过载、超时、provider 报错 → **注入零内容、记 outcome、回合继续**；**provider 只答 true 不给概率 → 永不注入正文**，最多给指针，且**不触发 skip hint**；**每回合一行日志只记模式/outcome/延迟/候选与入围数/每条记录 ID+分数+档位，永不记消息或记录正文**。
+- **★skipHintBelow 是"负向提示"，默认必须关**：它会在"没注入且全部低于阈值"时加一句"本回合没有匹配，只在需要时再搜记忆"——**这会抑制 agent 搜记忆，阈值错就漏记忆**；原文要求先在 shadow 里按自己的模型与数据调好再用。
+- **提升层**：模型（相关性判定形态与阈值）／工作流（shadow→live 上线顺序）／工具（候选与预算参数）。触发词：recallGate、shadow mode、probabilityTrue、skip hint、per-candidate boolean、injects nothing
+

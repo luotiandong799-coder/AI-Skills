@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.207.0
+version: 1.208.0
 module: CI
 modules: CI
 ---
@@ -330,3 +330,10 @@ modules: CI
 - **★两种消费面的读取时机不同**：助手每条消息都重读（改了下一句就生效）；MCP 客户端要主动调用 `get_user_preferences`，服务端要求它在创建或修改任何东西之前先调。→ 判据：**"改完立即生效"只对助手成立**，对 MCP 客户端要靠调用顺序保证。
 - **分工 + 提升层**：与既有"常驻指令/偏好"条目重叠约 40%，独有增量 >50%——本条给的是**三层归属判据**、**冲突裁决默认值**、**同层全量生效**、**两消费面读取时机**。→ **提升层：模型（上下文预算）／可复用 Skill（指令放置检查表）。**
 - 触发词：偏好/技能/提示词三层、只对一次生效的留 prompt、冲突听请求、搁置偏好、同作用域全量生效、get_user_preferences、projectId 收窄。
+
+## r1267A-3 · 常驻索引冻结在"会话首条保留消息之前"：跨回合字节一致，只有新会话/压缩才刷新（来源：OpenClaw《Knowledge as memory provider》Knowledge index 小节，2026-12-12 r1267A 实拉；逐串命中 `The index selects records recorded at or before the session's first retained message` / `so it stays byte-identical across turns and refreshes after a new session or compaction` / `Records saved during the session appear after the next refresh` / `Read failures omit the index and never block the turn` / `Granting or revoking read access changes the index on the conversation's next turn` / `Knowledge adds it through before_prompt_build appendSystemContext` / `When every page fits, the remaining space lists more unfiled claims`；全库 `first retained message` 0、`refreshes after a new session` 0、`at or before the session` 0）
+- **★常驻目录要"冻"在会话起点**：追加进系统提示的索引只选**会话首条保留消息之前**已记录的条目，所以**整段在轮与轮之间字节一致**——前缀缓存不会被"这轮刚存的一条"打破；**只有新会话或压缩之后才刷新**，会话中新存的条目**下一轮刷新才出现**。
+- **★读失败就省略，不能阻塞回合**：索引取不到时**只是不加这段**，回合照常跑；**授予/撤销读权限在会话下一轮生效**——权限是数据，但它改的是下一轮的前缀，不是当轮。
+- **★预算用满就继续填未归档项**：整份索引 ≤4,000 字符；**所有页都放得下时，剩余空间继续列未归档 claim**（不浪费前缀预算）；无授权会话、沙箱会话、无宿主记忆权限的 agent、未配 store 的 agent **一律不给索引**。
+- **提升层**：模型（前缀缓存与提示稳定性）／工作流（注入时机 SOP）／可复用 Skill（常驻索引的冻结规则）。触发词：first retained message、byte-identical across turns、refreshes after a new session、read failures omit、appendSystemContext
+
