@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）
-version: 4.54.0
+version: 4.55.0
 module: SI
 modules: SI,EI
 ---
@@ -406,3 +406,13 @@ modules: SI,EI
 - **★五类泄露载体 + 动态响应测试法**：①全局变量 `window.secret=...` ②全局函数参数覆写 `window.globalFunction(secret)` ③CSV 引号注入首尾闭合 `$$$=function(){/* ... */}//` ④JS 运行时错误（IE9/10，已修）⑤`Array.prototype.forEach` 覆写用动态作用域 `this` 外带敏感数组；2006 Gmail 联系人经 Array 构造器覆盖外带。测试=`generate authenticated and unauthenticated requests, then compare them` 差异即动态响应，JSONP 重点查，DetectDynamicJS Burp 插件。→ 判据：**只扫 .js 会漏**，动态 JSON/CSV/JSONP 都要看；ES5 后 `[]` 必用内置 Array、裸 `{"k":...}` 在语句位解析为块，但顶层裸数组与动态 JS 仍有效，不可写「XSSI 已消亡」。
 - **★防御=让响应不可当脚本执行，三层**：①敏感响应加不可执行前缀 `)]}',\n`（Google 做法，合法前端 `startsWith` 后剥离）②`Content-Type: application/json` + `X-Content-Type-Options: nosniff`（Nginx `add_header ... always` 覆盖 4xx/5xx；阻断 MIME 嗅探降级为脚本）③认证端点要求 Authorization header（script 标签无法设 header）+ `Cache-Control: no-store` + 不用 JSONP/回调不可用户控。→ 判据：**只加 nosniff 不够**，动态 JS 里的全局变量/函数参数仍外带，须配合「敏感数据不进动态 JS」。
 - **提升层**：安全边界（认证态响应出口）/ 工具（响应前缀+头统一注入）。触发词：XSSI、跨站脚本包含、JSON 劫持、script 同源豁免、全局变量泄露、构造器覆盖、nosniff、不可执行前缀。
+
+## r1282C-3 · 人工确认是工作流的一等节点：首个响应即关闭、二级审批强制二选一、超时二选一、字段预填即输出（来源：Dify 官方《The Human Input Node: Bringing Human Judgment into Automated Workflows》`https://dify.ai/blog/the-human-input-node-bringing-human-judgment-into-automated-workflows`（Dify v1.13.0，Written on Mar 3, 2026 / Updated on Jul 8, 2026），2026-12-13 r1282C 实拉 115,741 字符；逐串命中 `the form closes as soon as the first response comes in` / `you can set a wait duration so the workflow ends automatically if time runs out` / `configure a dedicated timeout branch` / `forcing a final call` / `Input fields can be pre-filled` / `that name becomes an output variable downstream nodes can reference`）
+
+- **★"等一个人"要做成节点，不是外挂审批系统**：流程到此暂停、发一张表单给人、按所选按钮走对应分支；每个决策按钮**一对一映射一个分支**，表单里 Input 字段的名字**就是下游可引用的输出变量**。
+- **★首个响应即关闭表单**：多人收件时谁先答就按谁的分支走，表单立刻关闭。→ 判据：**同一审批节点不能收集多个互相冲突的答案**；要多人会签就串成两级，而不是并行收多份。
+- **★二级审批要强制收敛**：转发或超时进入第二轮时，把按钮收缩到 `Confirm / Decline` 两个（原文 `forcing a final call`），超时即按 `Declined/Timeout` 终态收尾并返回明确文案。→ 判据：**每一层都可以再转交，但最后一层必须只剩"同意/拒绝"**，否则会无限接力。
+- **★超时二选一，且默认不是挂死**：要么到时自动结束，要么走专用 timeout 分支（发提醒、转交备份审批人）。→ 判据：**没有超时策略的确认门等于把任务挂成僵尸**。
+- **★字段预填，编辑即成为输出**：把上游草稿（如模型生成的分析）预填进输入框让人就地改；点 "Regenerate" 时，评论字段的内容直接作为上下文传给下一个 LLM 节点。→ 判据：**让人改比让人从零写便宜得多**，且改后的值必须是结构化变量而非自由文本日志。
+- **与既有条分工**：库里已有"人工审批做成原生节点"（KB 4108/14281，2026-09-27 实拉）与"一个中断节点只问一次"（`si-safety-governance` 4.54.0 第 204 行 LangGraph checkpointer）；本条补**首个响应关闭、二级强制二选一、超时二选一、预填即输出**四个机制细节，重叠约 50%。
+- **提升层**：工作流（确认门结构）/ 可复用 Skill（审批表单模板）。触发词：first response closes、dedicated timeout branch、forcing a final call、pre-filled input、input name becomes output variable。

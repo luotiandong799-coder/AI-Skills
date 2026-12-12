@@ -31,3 +31,12 @@
 - **★默认一次性，只有"要长期复用的开通路径"才入库**：一次性迁移/开通跑完即删；确需重复的，提交并 README 链接，让下一个人跑脚本而不是再问 AI。→ 判据：**把一次性脚本当资产囤积，等于给仓库加垃圾**。
 - 与既有"把软件包成 agent CLI"的分工：那条是**给 agent 用的 CLI**；本条是**给人用的向导 CLI**，方向相反但同一套脚本化纪律，重叠约 20%，独有增量 >75%。
 - 提升层：工具（wizard 模板与 helpers）/ 工作流（人工步骤脚本化） / 可复用 Skill（向导阶段设计法）。触发词：wizard、向导脚本、ask_secret、set_secret、幂等 upsert、静态追踪、一次性脚本。
+
+## r1282C-1 · 给 agent 用的脚本要写"接口契约"：闭集参数、失败分型退出码、输出体积可预期（来源：agentskills.io《Using scripts in skills》`https://agentskills.io/skill-creation/using-scripts`，2026-12-13 r1282C 实拉（C 轮首次打通该站，145,474 字符总页）；逐串命中 `Use enums and closed sets where possible` / `For destructive or stateful operations, a --dry-run flag lets the agent preview what will happen` / `Use distinct exit codes for different failure types (not found, invalid arguments, auth failure) and document them in your --help output` / `destructive operations should require explicit confirmation flags ( --confirm , --force )` / `Many agent harnesses automatically truncate tool output beyond a threshold (e.g., 10-30K characters)` / `support flags like --offset so the agent can request more information when needed` / `require agents to pass an --output flag that specifies either an output file or -`）
+
+- **★参数用闭集，别让 agent 猜**：能枚举就枚举（enum），非法值直接报错而不是"就近纠正"——agent 看不懂模糊参数时会自己编一个值出来。
+- **★退出码是分型契约，不是一个布尔**：`not found` / `invalid arguments` / `auth failure` 各给不同码，并在 `--help` 里写明每个码的含义。→ 判据：agent 只能从退出码判断"该改参数、该换路径、还是该去授权"；全用 1 等于把三种修法压成一种。
+- **★破坏性/有状态操作要有 `--dry-run` 与显式确认旗标**（`--confirm` / `--force`）：预览做什么、以及"必须明确说要"才真做。
+- **★输出体积必须可预期**：很多 harness 超过 10–30K 字符就截断，关键信息会在结尾被剪掉。→ 判据：脚本默认给摘要或限额，提供 `--offset` 续读；输出大且不可分页时，要求显式 `--output <file|->` 由调用方选择落盘或 stdout。
+- **与既有条分工**：库里"退出码"提法 543 处（含 r440B 的 0/1/2 三码稳定契约）、`--dry-run` 143 处；本条只补三条独有增量：**失败类型分码 + `--help` 声明**、**输出截断阈值下的分页/落盘契约**、**闭集参数**，重叠约 40%。
+- **提升层**：工具（脚本接口设计）/ 可复用 Skill（脚本模板带 `--dry-run/--offset/--output`）。触发词：closed set、exit code 分型、`--help` 写码表、`--dry-run`、10-30K 截断、`--offset`、`--output -`。

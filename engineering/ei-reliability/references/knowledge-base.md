@@ -2636,3 +2636,12 @@
 - **★一项目一库，不共享一张大表**：`one context.db per project`。→ 判据：按项目分库，删除/迁移/权限边界都跟着项目走；共享库会让"删一个项目"变成"删一片数据"的精细手术。
 - **与既有条分工**：`ei-reliability` 已有 Saga/幂等键/断点续跑；本条管**存储层升级的原子性与并发参数**，重叠约 20%。
 - **提升层**：工具（原子迁移与库参数）／工作流（升级窗口）。触发词：temp name then atomic move、WAL、PASSIVE checkpoint on close、busy timeout、one db per project。
+
+## r1282C-2 · 重试与降级共用一个 deadline：用掉一半就停准入，窗口与次数按失败类型分三档（来源：docs.openclaw.ai `concepts/retry`，2026-12-13 r1282C 实拉（页面 278,176 字符，正文段取自页内 retry 章节）；逐串命中 `Retry per HTTP request, not per multi-step flow` / `Preserve ordering by retrying only the current step` / `Avoid repeating operations that could create duplicate effects` / `default embedded provider retries stop admitting retries once half the bounded run timeout is spent, including the initial request` / `Each consecutive outage normally allows up to 16 total attempts (15 retries) for rate limits` / `at most two same-model retries within a 15-second recovery window, then advances to fallback` / `Other transient failures allow eight retries within a 90-second retry window` / `Jitter 0.1 (10%)`）
+
+- **★重试粒度是"每个请求"，不是"整个多步流程"**：只重跑当前这一步，才能保住顺序（`Preserve ordering by retrying only the current step`），也才不会把有副作用的操作重复执行。
+- **★重试预算与降级共享同一个 deadline，按时间对半切**：有 replay-safe fallback 时，一旦 bounded run timeout 用掉**一半**（含首次请求）就**停止准入重试**，把余量留给降级；否则会一路重试到 deadline，fallback 根本没时间跑。→ 判据：**"一直重试"和"及时降级"是同一笔预算的两个用途**，必须显式切分。
+- **★三档窗口按失败类型给**：① 连续 outage（限流）最多 16 次尝试（15 次重试）；② 同模型重试在 15 秒恢复窗内最多 2 次，然后转 fallback；③ 其它瞬时失败 8 次重试 / 90 秒窗口。窗口计的是**失败请求时间 + backoff 之和**，所以持续故障会快速到达降级。
+- **★抖动 10%，延迟上限按通道分**（通道 400ms 起 / 30s 封顶；某些 REST 500ms 起 / 300s 封顶）；WebSocket 重连是另一套（最多 50 次、2s→30s 指数、**不加抖动**）。→ 判据：**不同通道的重连策略不能套同一个模板**。
+- **与既有条分工**：库里"重试预算"267 处（含 r524A 的"公式可算 + 档位可枚举 + 终态可断言"）、"replay-safe"21 处（r1211 系已落"502 禁重放创建类"）；本条补**重试与降级按 1/2 deadline 切分 + 三档窗口数值 + 按请求而非按流程**，重叠约 45%。
+- **提升层**：工作流（重试/降级预算分配）/ 工具（窗口与 jitter 参数）。触发词：half the bounded run timeout、16 attempts、15 秒窗内 2 次、90 秒 8 次、per-request retry、jitter 10%。
