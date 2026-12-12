@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.24.0
+version: 1.25.0
 module: PI
 modules: PI
 ---
@@ -278,3 +278,9 @@ modules: PI
 - **★单 agent 先达标，再上团队**：AutoGen 明确建议先用单 agent + 合适的工具与指令，证明不够用再转 team。→ 判据：**团队方案必须给出"单 agent 差在哪"的对比证据**（准确率/覆盖/时延），否则只是把同一能力复制多份。**提升层**：模型 / 决策。
 
 **判非**：本技能原有感知管线、媒体理解与 GUI 自动化，讲的是"单个感知主体怎么看清"；本节补的是**多个 agent 共享同一观测面**——合并语义、广播拓扑、时间对齐、终止收口。
+
+## r1266A-1 · 摄入进度存"私有 store 的 state.sqlite"，不占页面预算、按 IANA 时区过期（来源：OpenClaw 官方《Knowledge scribes》`https://docs.openclaw.ai/plugins/knowledge/scribes`（38,472 字符正文，2026-12-12 r1266A 实拉；逐串命中 `one small entry per channel, thread, meeting or reviewed page` / `The entries live in the private store's state.sqlite, separately for each agent, not on vault pages, so they never count against a page's body budget and don't appear in Browse` / `Slack and Mail thread entries are dropped 90 days after the thread's newest message` / `Date-only expiry lasts through the named day in the timezone passed to checkpoint reads and records (an IANA zone; UTC when omitted)` / `The first run after an update imports that page once and then leaves it unchanged`；全库 `scribe_checkpoint` 0、`scribe checkpoint` 0、`90 days after the thread` 0、`page's body budget` 0、`IANA zone` 0）
+- **★进度是"一源一条小账"，不是正文**：`knowledge_scribe_checkpoint` 按 channel / thread / meeting / reviewed page **各存一条小条目**，落在 **`state.sqlite`**、**按 agent 分开**，**不写到 vault 页面**——因此**永不占页面的 body 预算、也不出现在 Browse**，随 store 一起备份/恢复/删除。
+- **★过期规则要按时区算整日**：Slack 与 Mail 的线程条目在**线程最新消息之后 90 天**丢弃；**纯日期过期"过完所命名的这一天"**，时区取**传给 checkpoint 读写的那一个（IANA 名，缺省 UTC）**——scribe 会传 owner 配置的时区。判据：**跨时区不传 IANA 名，就会早/晚一天删条目**。
+- **★旧位置只迁移一次然后冻结**：早期版本把进度写在 vault 页 `Knowledge scribe checkpoint · <scribe>`；**升级后第一次运行导入该页一次，之后不再改动**，之后你可以自行归档。判据：**迁移要"读一次就放手"**，不能每轮回写旧页，否则两个真相源必然打架。
+- **提升层**：工作流（摄入进度与页面正文分离）／可复用 Skill（checkpoint 存储与过期口径）。触发词：scribe_checkpoint、state.sqlite、body budget、90 days、IANA zone、imports that page once
