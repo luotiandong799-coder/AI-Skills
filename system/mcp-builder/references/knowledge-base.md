@@ -847,3 +847,10 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 
 ## r1268B-3 · 后端选择三态
 - 偏好按能力形态排序（首选能力节点→兜底能力节点）；未钉住（无 nodeId）失败可轮转到其它合格节点；钉住即锁定、失败原地等修；三态须写进契约。（来源同上）
+
+## r1270B-1 · MCP 服务器供给的技能是“正文-only”：七个 frontmatter 字段被忽略、references 不附加、占位符不替换（来源：Claude Code《Extend Claude with skills》`https://docs.claude.com/en/docs/claude-code/skills`，2026-12-12 r1270B 二手重拉 768,525B / 正文 80,835 字符；逐串命中 `MCP servers can provide skills` / `Using them requires Claude Code v2.1.331 or later` / `Claude reads a skill’s supporting files from the server as MCP resources` / `you can’t use these features of local skills in an MCP skill` / `Frontmatter fields: Claude Code ignores disallowed-tools / model / effort / context / agent / background / shell / metadata` / `references: the files aren’t attached` / `they aren’t substituted`）
+
+- **★第三条技能来源：MCP 服务器也能供技能**：除本地目录/插件外，MCP server 可把技能正文推给客户端（v2.1.331+），其附属文件按 **MCP resources** 读取而不是当本地附件塞进上下文，权限走单独的「Approvals for MCP skills」。→ 判据：**“技能来自哪个通道”决定它能用哪些字段和文件**，排障时先问来源再问写法。
+- **★MCP 通道是能力裁剪版，不是等价镜像**：八个 frontmatter 字段（`disallowed-tools` / `model` / `effort` / `context` / `agent` / `background` / `shell` / `metadata`）在 MCP 技能里被**直接忽略**；`references` 文件**不会被附加**；正文里的占位符**不会被替换**。→ 判据：**这些失效都是静默的**——不报错、不降级提示，只是不生效；把“本地能跑的稿”原样搬到 MCP 通道，等于关掉了工具白名单、模型/effort 覆盖、fork 上下文和元数据。
+- **★双通道复用要写成“正文自足”**：一份技能若既要能本地跑又要能经 MCP 供，必须把约束压进正文（正文写清禁止动作、写清所需上下文、写清路径约定），不能靠字段声明；需要附属资料的，正文给出“按 MCP resource 读取”的显式动作，而不是假设文件已在上下文。
+- **提升层**：工具（MCP 技能供给契约）／可复用 Skill（跨通道写法与裁判断据）。触发词：MCP servers can provide skills、v2.1.331、MCP resources、frontmatter ignored、references aren’t attached、placeholders aren’t substituted、Approvals for MCP skills。

@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.83.0
+version: 1.84.0
 module: OI
 modules: OI
 ---
@@ -365,3 +365,10 @@ Load these resources as needed during development:
 - **★把选择策略写进契约**：工具/插件文档要明确三态——**偏好序 / 可轮转 / 锁定**；否则用户以为"钉住"是优化，实际是在故障时放弃自愈。
 - **提升层**：工具（后端选择契约）／工作流（故障自愈 vs 可复现的取舍）／可复用 Skill。触发词：prefers a connected app node、unpinned setup、rotates behind、nodeId configured
 
+
+## r1270B-1 · MCP 服务器供给的技能是“正文-only”：七个 frontmatter 字段被忽略、references 不附加、占位符不替换（来源：Claude Code《Extend Claude with skills》`https://docs.claude.com/en/docs/claude-code/skills`，2026-12-12 r1270B 二手重拉 768,525B / 正文 80,835 字符；逐串命中 `MCP servers can provide skills` / `Using them requires Claude Code v2.1.331 or later` / `Claude reads a skill’s supporting files from the server as MCP resources` / `you can’t use these features of local skills in an MCP skill` / `Frontmatter fields: Claude Code ignores disallowed-tools / model / effort / context / agent / background / shell / metadata` / `references: the files aren’t attached` / `they aren’t substituted`）
+
+- **★第三条技能来源：MCP 服务器也能供技能**：除本地目录/插件外，MCP server 可把技能正文推给客户端（v2.1.331+），其附属文件按 **MCP resources** 读取而不是当本地附件塞进上下文，权限走单独的「Approvals for MCP skills」。→ 判据：**“技能来自哪个通道”决定它能用哪些字段和文件**，排障时先问来源再问写法。
+- **★MCP 通道是能力裁剪版，不是等价镜像**：八个 frontmatter 字段（`disallowed-tools` / `model` / `effort` / `context` / `agent` / `background` / `shell` / `metadata`）在 MCP 技能里被**直接忽略**；`references` 文件**不会被附加**；正文里的占位符**不会被替换**。→ 判据：**这些失效都是静默的**——不报错、不降级提示，只是不生效；把“本地能跑的稿”原样搬到 MCP 通道，等于关掉了工具白名单、模型/effort 覆盖、fork 上下文和元数据。
+- **★双通道复用要写成“正文自足”**：一份技能若既要能本地跑又要能经 MCP 供，必须把约束压进正文（正文写清禁止动作、写清所需上下文、写清路径约定），不能靠字段声明；需要附属资料的，正文给出“按 MCP resource 读取”的显式动作，而不是假设文件已在上下文。
+- **提升层**：工具（MCP 技能供给契约）／可复用 Skill（跨通道写法与裁判断据）。触发词：MCP servers can provide skills、v2.1.331、MCP resources、frontmatter ignored、references aren’t attached、placeholders aren’t substituted、Approvals for MCP skills。

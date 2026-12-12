@@ -1955,3 +1955,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 
 ## r1269B-2 · 自动唤醒的“门铃”会把回车敲进打开中的权限对话框：必须装 dialog guard
 - 默认唤醒是“文本+回车”的一次真实按键：落点无保护时回车会替用户回答当时打开的 AskUserQuestion／计划确认／权限审批，故自动唤醒不是“无副作用提醒”。guard 按客户端分别装（Claude Code 装 dialog-hook，Codex/Cursor 各加 --harness 并在 /hooks 信任），启动必须回显 `dialog guard: plain` 或 `proper (<harness>)` 让保护可见；低优通知用 priority hold 攒批以减少按键次数。（来源 GitHub avivsinai/agent-message-queue `README.md`，SHA 37603e61）
+
+## r1270B-2 · 同一份技能正文在三种会话形态下有三种执行语义：照常执行 / 占位符替换 / 字面文本（来源：Claude Code《Extend Claude with skills》`https://docs.claude.com/en/docs/claude-code/skills`「What Claude Code does with a synced skill’s body depends on where the session runs」，2026-12-12 r1270B 实拉 768,525B；逐串命中 `In a cloud session, ! commands can run under the usual permission checks` / `In a Cowork session on your desktop, the body keeps the behavior a local skill has, except that Claude Code replaces every ! command line with the disableSkillShellExecution placeholder` / `In a terminal or VS Code session, a synced skill’s ! lines, file references, and ${CLAUDE_PROJECT_DIR} / ${CLAUDE_SESSION_ID} placeholders can also reach Claude as literal text`）
+
+- **★同一正文三态：执行 / 占位 / 字面**：云端会话里 `!` 命令**照常按权限检查执行**；桌面 Cowork 会话把**每一行 `!` 命令替换成 `disableSkillShellExecution` 占位**（对所有你提供的技能都如此）；终端/VS Code 会话里，同步技能的 `!` 行、文件引用、`${CLAUDE_PROJECT_DIR}` 与 `${CLAUDE_SESSION_ID}` 占位符**可能以字面文本到达模型**。→ 判据：**“技能里写了命令/路径”不等于“它会执行/会展开”**；把三态写进技能的使用条件，而不是假定一种。
+- **★字面文本是新的误执行面**：当占位符以原文进上下文时，模型会看到一段“像命令/像路径”的字符串——若技能正文没有分支说明，它会照着这段字面内容去操作（对着 `${CLAUDE_PROJECT_DIR}` 这种未展开路径取文件是最典型的空跑）。→ 判据：**凡正文含占位符或命令的技能，都要写一句“若看到未展开的字面形式，改走人工步骤并报告形态”**，把三态识别变成显式动作。
+- **★形态差异要按“能力可用性”声明，不按“环境名”猜**：判断依据是会话运行位置（cloud / 桌面 Cowork / 终端或 IDE），不是模型或账号；同一个账号在不同形态下能力不同。→ 判据：**跨形态复用同一技能时，先列“这个形态允许我做什么”，再决定要不要把关键动作降级成人工确认**；把能力声明写在技能里，比在每次运行时临场猜更可靠。
+- **提升层**：安全（能力退化与误执行路径）／可复用 Skill（跨形态分支写法）。触发词：！命令三态、占位符替换、disableSkillShellExecution、literal text、CLAUDE_PROJECT_DIR、CLAUDE_SESSION_ID、会话形态差异。

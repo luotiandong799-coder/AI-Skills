@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.503.0
+version: 1.504.0
 module: KI
 modules: KI
 ---
@@ -442,3 +442,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★正式并入要等压缩点**：`the system prompt itself picks up the change at the next compaction`——压缩重建上下文时才把新清单写进系统提示。所以"这一轮就能用"靠注记，"以后每轮都在"靠压缩。
 - **★修正"必须开新会话"的单一说法**：既有条写的是 watcher 型宿主（清单是启动快照，旧会话不刷新）；本条补**注记型宿主**（无需 `/reload skills`，下一条消息即见）。核对"装完怎么没生效"前先分宿主类型：快照型→开新会话；注记型→下一条消息；即时型→立即。
 - **提升层**：工具（清单注入时机）／工作流（技能发布后的生效核对）。触发词：prompt cache、system prompt stays fixed、note sent once per change、next compaction、/reload skills not needed。
+
+## r1270B-3 · 卸载技能只摘菜单、不摘已载入正文；同步目录不被监听（来源：Claude Code《Extend Claude with skills》`https://docs.claude.com/en/docs/claude-code/skills`「How you remove a skill depends on where it came from」段，2026-12-12 r1270B 实拉 768,525B；逐串命中 `Claude Code watches skill directories for file changes` / `drops it from / in the current session` / `content Claude Code already loaded from it follows the skill content lifecycle` / `If you delete the directory by hand instead, the next sync downloads it again while the skill stays enabled on claude.ai` / `.mcp.json … need /reload-plugins to take effect`）
+
+- **★删除目录只等于“从 `/` 菜单摘除”，不等于“从上下文清除”**：个人/项目技能删掉目录后，本会话的 `/` 菜单里消失，但**已经载入过的那份正文仍按 skill content lifecycle 留在上下文**（要继续影响回答，直到压缩/新会话）。→ 判据：**验收“技能已移除”要看两处**——菜单里没有 ≠ 它不再起作用；删除后模型还在按旧规则做事，那是已载入正文而不是残留文件。
+- **★热载监听有边界：同步目录不在监听范围**：个人/项目/被加入目录里的技能增改删会在**当前会话内**生效，没出现就 `/reload-skills`；插件类技能目录里的 `.mcp.json`、`agents/`、`output-styles/`（以及 `hooks/`）要 `/reload-plugins` 才生效；**synced 目录不被 watch**。→ 判据：**“改了没反应”先按来源分档**，别一律重启；插件目录下的非正文文件属于第二档。
+- **★同步技能必须“在上游关”，手删会被下一次同步装回来**：手工删 synced 目录里的技能，只要它在 claude.ai 侧仍是启用状态，**下次同步会重新下载**；正确做法是在账号侧关掉。→ 判据：**本地删除对同步型资产无效**——凡“下发的、只读的”东西，卸载入口必须回到上游，这与 §同步型技能只下不上同一条线。
+- **与既有条分工**：`r1258B-1` 管“热载分 SKILL.md 与插件资源两层”，本条补**卸载的作用域（菜单/上下文分离）与同步目录不监听**，重叠约 35%，独有增量 >55%。
+- **提升层**：工作流（技能卸载验收）／可复用 Skill（来源分档排障）。触发词：卸载技能、drops it from /、skill content lifecycle、watches skill directories、reload-skills、reload-plugins、synced 不监听、手删会被同步回来。

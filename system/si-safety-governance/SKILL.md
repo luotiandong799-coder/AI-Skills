@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.47.0
+version: 4.48.0
 module: SI
 modules: SI,EI
 ---
@@ -348,3 +348,10 @@ modules: SI,EI
 - 与既有条分工：`r1204A-1` 管拦截检查的固定排序、`r1238A-2` 管 REPL 类工具的安全账；本条补**自动键入手人机对话框的越权路径与按客户端装 guard**，重叠 <25%，独有增量 >70%。
 - **提升层**：工具（唤醒/注入通道的保护）/ 工作流（自动通知的前置检查）/ 可复用 Skill（dialog guard 检查清单）。
 - **触发词**：doorbell、text and Enter、open dialog can answer it、dialog guard、AskUserQuestion、plan dialog、permission dialog、priority hold。
+
+## r1270B-2 · 同一份技能正文在三种会话形态下有三种执行语义：照常执行 / 占位符替换 / 字面文本（来源：Claude Code《Extend Claude with skills》`https://docs.claude.com/en/docs/claude-code/skills`「What Claude Code does with a synced skill’s body depends on where the session runs」，2026-12-12 r1270B 实拉 768,525B；逐串命中 `In a cloud session, ! commands can run under the usual permission checks` / `In a Cowork session on your desktop, the body keeps the behavior a local skill has, except that Claude Code replaces every ! command line with the disableSkillShellExecution placeholder` / `In a terminal or VS Code session, a synced skill’s ! lines, file references, and ${CLAUDE_PROJECT_DIR} / ${CLAUDE_SESSION_ID} placeholders can also reach Claude as literal text`）
+
+- **★同一正文三态：执行 / 占位 / 字面**：云端会话里 `!` 命令**照常按权限检查执行**；桌面 Cowork 会话把**每一行 `!` 命令替换成 `disableSkillShellExecution` 占位**（对所有你提供的技能都如此）；终端/VS Code 会话里，同步技能的 `!` 行、文件引用、`${CLAUDE_PROJECT_DIR}` 与 `${CLAUDE_SESSION_ID}` 占位符**可能以字面文本到达模型**。→ 判据：**“技能里写了命令/路径”不等于“它会执行/会展开”**；把三态写进技能的使用条件，而不是假定一种。
+- **★字面文本是新的误执行面**：当占位符以原文进上下文时，模型会看到一段“像命令/像路径”的字符串——若技能正文没有分支说明，它会照着这段字面内容去操作（对着 `${CLAUDE_PROJECT_DIR}` 这种未展开路径取文件是最典型的空跑）。→ 判据：**凡正文含占位符或命令的技能，都要写一句“若看到未展开的字面形式，改走人工步骤并报告形态”**，把三态识别变成显式动作。
+- **★形态差异要按“能力可用性”声明，不按“环境名”猜**：判断依据是会话运行位置（cloud / 桌面 Cowork / 终端或 IDE），不是模型或账号；同一个账号在不同形态下能力不同。→ 判据：**跨形态复用同一技能时，先列“这个形态允许我做什么”，再决定要不要把关键动作降级成人工确认**；把能力声明写在技能里，比在每次运行时临场猜更可靠。
+- **提升层**：安全（能力退化与误执行路径）／可复用 Skill（跨形态分支写法）。触发词：！命令三态、占位符替换、disableSkillShellExecution、literal text、CLAUDE_PROJECT_DIR、CLAUDE_SESSION_ID、会话形态差异。
