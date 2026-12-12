@@ -4,7 +4,7 @@ description: >-
   个人求职投递的决策与交付纪律：岗位先评分再动笔、要求权重必须标来源、对外材料事实可追溯、投递前验活、只填不代提交、按渠道复盘漏斗。
   适用于岗位评估、简历定制、ATS 版本、cover letter、投递表单、面试准备、offer 比较、求职管道与跟进节奏。
   触发词：求职、投递、岗位评分、值不值得投、简历定制、ATS 简历、cover letter、申请表单、面试准备、offer 比较、求职管道、跟进、被拒复盘、ghost job、job search、career-ops。
-version: 1.1.0
+version: 1.2.0
 module: EI
 ---
 
@@ -60,3 +60,12 @@ module: EI
 - **与 B 轮条目的边界**：B-2 已写"事实可追溯、标题可回退、不代提交"；本条新增的是**payload/HTML 两段、competencies 折叠、97/A 分数盲区、八项权重、关键词覆盖分离、三 lint 不自动改**，重叠约 20%，独有增量 >80%。
 - **提升层**：工具（确定性 ATS 检查器与两段流水）/ 工作流（先 payload 后 HTML 再打分）/ 可复用 Skill（"高分不等于对""能看见不等于有权改"）。触发词：ATS、verify-ats、ats-payload、Core Competencies、competencies、97/A、structural score、keyword coverage、employer-in-role、parenthetical-in-company、multiple-date-ranges。
 
+
+
+## r1278B-3 · 评分体系要能被真实结果校准，但校准只出建议、永不改分（来源：GitHub `career-ops-hq/career-ops`·`README.md`，SHA `b33d54125b761d65898414d56982683a6c1c983d`，2026-12-12 r1278B 经 GitHub contents API 实拉；逐串命中 `Check whether your evaluation scores predict your real outcomes. Advisory: never changes scoring`（`calibrate`）/ `Review this session and keep what you taught it as rules (writes only the ones you accept)`（`retro`））
+- **先问分数是否预测结果，再谈调分**：把历史评估分与实际结果（进面 / 被拒 / 无回应）摆在一起看相关性，只回答「这套评分准不准」，不改任何一条权重。
+- **校准与调参必须分离**：同一份系统里既算分又改分，等于自己给自己判卷；改权重必须是另一次显式动作，且要留下「因为哪批结果改的」的记录。
+- **规则只写用户接受的那几条**：复盘产出的规则默认只进草稿，只有人明确接受才落盘；否则一次情绪化的复盘会永久污染后续所有评分。
+- **给投递决策的含义**：分数低但结果好 → 说明漏看了某项优势，记成待补维度；分数高却连拒 → 说明权重或门槛偏乐观，先降信心再考虑改权重。判据：**没有结果样本时，校准只能报「样本不足」，不许给调参建议**。
+- **提升层**：工作流（评分自校准与人审边界）/ 可复用 Skill（分数-结果对照表）。
+- **触发词**：calibrate、评分校准、分数预测结果、never changes scoring、只写接受的规则、retro。

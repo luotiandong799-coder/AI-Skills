@@ -6,7 +6,7 @@ description: 内置 ripgrep 快速文件搜索与 ffmpeg/ffprobe/ffplay 音视�
 description_zh: 使用 ripgrep 在文件与代码中高速搜索文本；使用 ffmpeg 处理音视频（格式转换、抽帧、裁剪、合并、压缩）；使用 ffprobe 查看音视频元数据；使用 ffplay 本地播放。工具全部位于本技能 bin 目录，无需联网。
 description_en: Ripgrep for fast text search across files; FFmpeg for audio/video processing (transcode, extract frames, trim, merge, compress); FFprobe for media metadata; FFplay for local playback. Fully local and offline.
 category: tool
-version: 1.7.0
+version: 1.8.0
 author: "doubao"
 module: PI
 modules: PI
@@ -144,3 +144,13 @@ modules: PI
 - **★先跑 10 秒自检再上真素材**：自带 demo 脚本现场造测试视频，验证"防抖 + 字幕 + 卡点 + 封面"整条管线，看到两个产物才算环境就绪。→ 判据：**拿真素材第一次试跑，失败时分不清是素材问题还是管线问题**。
 - 与 §r1256A-3 契约审片 / 交付四件套分工：本条管**剪辑节奏与混音规则**，那两条管交付前核对；重叠约 30%，独有增量 >65%。
 - 提升层：工具（时长测量与 ducking 混音）/ 工作流（配音优先的剪辑顺序）/ 可复用 Skill（两入口共用 EDL）。触发词：旁白优先、鼓点吸附、ducking、废片筛除、共用 EDL、10 秒自检。
+
+
+## r1278B-2 · 回归基线用 LFS 托管、默认跳过下载：几百 MB 的成片不该待在普通历史里（来源：GitHub `heygen-com/hyperframes`·`README.md`，SHA `a2b8272917380c3b8e5346b60c59094bf5bb1156`，2026-12-12 r1278B 经 GitHub contents API 实拉；逐串命中 `The repo uses Git LFS for golden regression-test baselines under `packages/producer/tests/**/output.mp4` (about 240 MB of `.mp4` files).` / `If you only need source files, you can skip LFS content: GIT_LFS_SKIP_SMUDGE=1` / `install Git LFS first` / `one per machine`）
+- **基线是二进制，存储要与代码分开**：约 240MB 的黄金成片基线走 Git LFS 托管，普通 clone 不再把这堆 mp4 拖进对象库——否则每次拉代码都在为「只是改一行」付几百 MB。
+- **默认不落地、按需再拉**：只读源码时用 `GIT_LFS_SKIP_SMUDGE=1` 跳过 LFS 内容，拿到的是指针文件；要跑逐帧回归的人才真正下载基线，读与跑的成本分开。
+- **每台机器一次初始化**：`git lfs install` 是全局钩子，装一次即可；漏装时拉下来的仍是占位文本，回归会报「文件损坏」而不是「基线缺失」，容易误判成渲染坏了。
+- **与 r1241B-2 的分工**：那条管「同输入同帧」的渲染契约与逐帧比对口径，本条只管**基线怎么存、怎么按需取、漏装怎么判**，重叠约 35%，独有增量约 65%。
+- **落地**：视频/渲染类仓库把基线目录写进 `.gitattributes`（`*.mp4 filter=lfs`），CI 里显式拉基线并在缺 LFS 时直接失败；本地报告「基线拉不下来」与「成片不一致」必须分开报。
+- **提升层**：工具（基线存储与按需下载）/ 工作流（回归成本分层）。
+- **触发词**：Git LFS、golden baseline、output.mp4、GIT_LFS_SKIP_SMUDGE、git lfs install、基线拉不下来≠渲染坏了。

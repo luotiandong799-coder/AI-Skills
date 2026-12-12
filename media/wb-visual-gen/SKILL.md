@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.42.0
+version: 1.43.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -445,3 +445,13 @@ modules: PI
 - **★先克隆到"度量对齐"，再改成本产品的东西**：用自己的内容重建锚点，再拿成稿与原站逐项度量、修差距直到匹配；之后才做"只有你这个站才有的一个时刻"（产品故事、自有影像、独有交互）。→ 判据：**先接近再偏离**；跳过克隆直接"创新"，通常只是绕回模型均值。→ **提升层**：工作流（克隆-度量-偏离三步）/ 可复用 Skill（度量清单）。触发词：clone then make it yours、度量对齐、差距修补、只有一个的时刻。
 - **★把规则与出处写进 BRAND.md，并随产物发布（/brand）**：每条规则记录"是什么 + 来自哪里"，后续改动照同一份规范；**借设计系统不借内容**——不抄 logo、文案、照片、未授权字体。→ 判据：**没有书面规范，第二次改版就要重新猜一遍**；规范里没有出处的条目，视为待核实。→ **提升层**：可复用 Skill（品牌规范模板）/ 工作流（跨版本一致性）。
 - **与既有视觉条的分工**：`r1069B` 管"图型选择、单文件 HTML+SVG、品牌 token 一次接入"；本条管**网页/界面从真实参考取值、克隆度量与 BRAND.md 溯源**，重叠约 40%，独有增量 >55%。
+
+
+## r1278B-1 · 跨媒体复用设计系统要「按镜头重写」：同一套 token，网页那份不能直接搬上画面（来源：GitHub `heygen-com/hyperframes`·`README.md`，SHA `a2b8272917380c3b8e5346b60c59094bf5bb1156`，2026-12-12 r1278B 经 GitHub contents API 实拉；逐串命中 `Every brand has a design.md. None of them were written for a camera.` / `it takes your web-context design spec and inverts it for the frame — the same tokens, the same rules, but rewritten so an AI agent can compose a promo video without guessing at scale or reaching for web chrome` / `The output is a DESIGN.md superset your whole toolchain can read. Atoms stay sacred. Composition stays free. Numbers come from the script.`）
+- **网页设计规范不等于画面规范**：品牌都有一份为屏幕写的 `design.md`，但没人照着镜头尺度写过——同一套色板与字体，搬到画面就会被模型按像素瞎猜字号。
+- **做法是「反转」不是「复制」**：保留 token 与规则，重写成面向画帧的版本；产物是原规范的**超集**，整条工具链（网页、视频、幻灯片）都能读同一份。
+- **三条不变式**：原子不变（logo、色值、字体这类最小单元不许改）；构图自由（版式可以随镜头重排）；**数字来自脚本**——画面上的数据、标题、时长从文案/脚本取，不许模型顺手编。
+- **要主动防的退化**：一是在视频里沿用网页 chrome（导航条、按钮、阴影层级），二是按屏幕上的绝对字号直接套到 1080p/竖屏。判据：拿到一份 brand spec，先问「这套值在镜头上等价于多少」，答不出就还没做完转换。
+- **落地**：做视频/幻灯片前先产出镜头版规范（`DESIGN.md` 超集：原子 / 构图规则 / 数值来源三节）；生成后逐项核对——色值、字体、字号是否来自规范，画面数字是否都能在脚本里找到出处。
+- **提升层**：工作流（跨媒体规范转换）/ 可复用 Skill（镜头版规范模板）。
+- **触发词**：frame.md、design.md 反转、面向镜头、atoms stay sacred、composition stays free、numbers come from the script、别搬 web chrome。
