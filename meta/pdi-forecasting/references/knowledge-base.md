@@ -199,3 +199,6 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 
 ## r1273C · INGARCH 整数值 GARCH：计数序列的条件均值自回归（PDI · 2026-12-12 实拉，3 独立域一手交叉，3 独点；全文见 `references/r1273C_INGARCH计数值GARCH.md`）
 - 全文与逐串引文见 `references/r1273C_INGARCH计数值GARCH.md`（r1273C 由 WorkBuddy 落地，本节为 KB 同步补齐）。
+
+## r1277C · Autoformer 自相关序列分解：分解从预处理变内部块，序列级自相关代替点积注意力（PDI · 2026-12-12 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1277C_Autoformer自相关序列分解.md`）
+- 条目同步：正文小节见 SKILL.md，全文见同目录 references，本条按 r1277 批 WorkBuddy 落地补录。

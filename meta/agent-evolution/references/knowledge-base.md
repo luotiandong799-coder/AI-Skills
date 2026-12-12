@@ -426,3 +426,6 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 
 ## r1273B · Ape-X 分布式优先经验回放：行动与学习解耦，百级 actor + 集中式优先 replay + 单 learner（AI · 2026-12-12 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1273B_ApeX分布式优先经验回放.md`）
 - 全文与逐串引文见 `references/r1273B_ApeX分布式优先经验回放.md`（r1273B 由 WorkBuddy 落地，本节为 KB 同步补齐）。
+
+## r1277B · R2D2 循环回放分布式 DQN：在 Ape-X 上加装 LSTM，用存储态+burn-in 治回放的循环状态陈旧（AI · 2026-12-12 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1277B_R2D2循环回放分布式DQN.md`）
+- 条目同步：正文小节见 SKILL.md，全文见同目录 references，本条按 r1277 批 WorkBuddy 落地补录。
