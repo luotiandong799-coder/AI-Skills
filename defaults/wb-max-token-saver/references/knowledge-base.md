@@ -2346,3 +2346,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★未用的插件与未触发的技能要分开报**：报告同时列"未调用技能"与"近期未用插件"。→ 判据：**技能闲置 ≠ 插件闲置**，两者清理动作不同（关技能 vs 卸插件）。
 - **★成本可见才谈治理**：官方提供 `/doctor` 估总量与最大贡献者、`/skill-doctor` 逐项成本与次数。→ 判据：**没有每项成本的清单就没有清理依据**；自建库也要能一键列出"每技能字符数 × 近 N 次调用"。
 - **与既有条分工**：本技能既有条管命令输出压缩、工具输出外置与节省率分层；本条补**技能清单本身的常驻成本与清退排序**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（技能库定期盘点与清退）／可复用 Skill（成本×使用次数台账）。触发词：every turn context cost、skill-doctor、highest context cost first、never invoked、unused plugins。
+## r1285B-2 · 技能正文按「模型会不会错」裁剪：没有这条指令它会不会做错，答否则删（来源：agentskills.io `skill-creation/best-practices.md` 15,386 字符，2026-12-13 r1285B 实拉；逐串命中 `Would the agent get this wrong without this instruction?` / `If the answer is no, cut it` / `Skills scoped too narrowly force multiple skills to load` / `a skill that also covers database administration is probably trying to do too much`；全库 `会不会做错` 0 命中）
+
+- **★逐条过裁剪问句**：`Would the agent get this wrong without this instruction?`，答"不会"就删；不确定就测；整件事模型本来就能做好，说明这个技能没价值。→ 判据：**技能不是知识库**，写给模型猜不到的那部分（项目约定、非显然坑、具体 API）。
+- **★"解释常识"是纯成本**：PDF 是什么、HTTP 怎么跑、迁移做什么——模型都知道；写了只挤占上下文。→ 判据：**删掉定义式段落**，换成一句"用 pdfplumber，扫描件退 pytesseract"。
+- **★技能粒度像函数：要能独立交付一件连贯的事**：切太窄会让一次任务加载多个技能（开销 + 指令冲突），切太宽又难精确激活；查库 + 格式化算一个单元，再包数据库管理就过头。→ 判据：**一个技能一个动词性职责**，跨职责拆开或指向别的技能。
+- **★从真实经验长出来，不从通用知识编**：做完一个真实任务后回捞"走通的步骤 / 你纠偏的地方 / 输入输出格式 / 你补的项目背景"；有现成 runbook、review 评论、修复 patch 时用它们合成，比"最佳实践文章"合成强。→ 判据：**没有一次真实执行就还没有技能**。
+- **与既有条分工**：本技能既有条目管节省率分层与清单成本；本条管**正文内容取舍判据与粒度**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能瘦身）／可复用 Skill（裁剪四问）。触发词：cut test、would the agent get this wrong、coherent unit、real expertise、token 竞争。

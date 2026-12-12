@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.511.0
+version: 1.512.0
 module: KI
 modules: KI
 ---
@@ -508,3 +508,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★描述里不要出现尖括号**：官方明说文本里的尖括号会显示成 `&lt;` `&gt;` 转义。→ 判据：**写 `<repo>`、`<file>` 这类占位符会污染描述**；参数示例改写 `[repo]` 或自然语言。
 - **★"何时用"与"能做什么"分两栏放**：description 讲能力，when_to_use 讲触发场景（触发短语、示例请求）。→ 判据：**匹配靠场景词，不靠能力词**；两条混写会让描述既长又难命中。
 - **与既有条分工**：本技能 `r1284B-1` 管 1% 上下文预算与丢弃顺序、`r1233B-2` 管 ≤160 字的极简描述写法；本条补**1,536 字符的字段级硬顶、when_to_use 计入、尖括号转义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（描述字段核算）／可复用 Skill（描述模板：能力句 + 场景句）。触发词：1,536-character cap、when_to_use、angle brackets escaped、description budget。
+## r1285B-1 · 描述触发要拿 20 条正负样本实测：spec 硬顶 1024 字符，简单任务本来就不该触发（来源：agentskills.io `skill-creation/optimizing-descriptions.md` 13,719 字符，2026-12-13 r1285B 首次拉到该站；逐串命中 `Aim for about 20 queries` / `hard limit of 1024 characters` / `only consult skills for tasks that require knowledge` / `even if they don't explicitly mention`；全库 `should_trigger` 0 命中）
+
+- **★描述能不能触发，靠一组带标签的实测题判定**：`Aim for about 20 queries`，8–10 条应触发、8–10 条不应触发；应触发的要跨"措辞（正式/口语/错字）""明说程度（点名领域 vs 只描述需求）""细节量与步数"三轴分布。→ 判据：**凭感觉写描述等于没测**；描述改一次就重跑这 20 条。
+- **★description 硬顶按客户端取更严的 1024**：Agent Skills spec 写 `hard limit of 1024 characters`，Claude Code 侧是 1,536；同一份描述要按更严的那个写。→ 判据：**多端分发取交集**，别按某个客户端放宽。
+- **★简单一步任务本来就不会触发，这是设计不是 bug**：`agents typically only consult skills for tasks that require knowledge or capabilities beyond what they can handle alone`。→ 判据：**拿"读这个 PDF"测触发会说描述失灵**；测试题要选"模型单独做会做错"的那类。
+- **★描述要"往前推"而不是"守边界"**：主动列适用场景，包括用户没点名领域的说法（"even if they don't explicitly mention 'CSV'"）。→ 判据：**触发率低先加场景句**，不是加关键词堆。
+- **与 `r1284B-1`/`r1284C-1` 分工**：那两条管预算与字段硬顶（1%/1,536）；本条管**触发准确率的实测方法与 1024 下限**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（描述回归测试）／可复用 Skill（20 条 eval 模板）。触发词：should_trigger、trigger eval queries、1024 characters、pushy description。

@@ -2360,3 +2360,12 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★全对/全错组不进梯度**：`all rollouts succeed or fail will have 0 advantage`，题必须对目标模型既不太易也不太難。→ 判据：**建集时就要资格化难度**，不要训完再发现一半样本零优势（分型修法见 `r1231B-1`）。
 - **★难度资格化用参照模型各跑多次**：用两个参照模型、每题 4 次看 pass-rate 分布，因为同一题对一个模型是"有对有错"、对另一个可能全对或全错。→ 判据：**难度是相对目标模型的属性**，单一模型的分数不能给整集定级。
 - **与既有条分工**：`r1231B-1` 管跑完之后的覆盖率与零优势分型；本条管**跑之前的环境体检（壳故障、截断、组数、难度资格化）**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（迭代前四查）／可复用 Skill（环境体检清单）。触发词：turn_mismatch、runaway compaction、exact token count、12% rollouts rejected、32k→65k、groups per step、difficulty qualification。
+## r1285B-3 · 技能评测必须带「无技能基线」：报 pass/时间/token 三元 delta，双配置都过的断言要删（来源：agentskills.io `skill-creation/evaluating-skills.md` 17,101 字符，2026-12-13 r1285B 实拉；逐串命中 `run each test case twice: once with the skill and once without it` / `The delta tells you what the skill costs` / `Remove or replace assertions that always pass in both configurations` / `blind comparison` / `Require concrete evidence for a PASS`；全库 `benchmark.json` 0 命中）
+
+- **★每条用例跑两遍：带技能 vs 不带技能（或旧版本）**：没有基线就没有"技能值多少"。→ 判据：**只报 with_skill 的通过率是无意义数字**。
+- **★结论写成三元 delta：通过率 / 耗时 / token**：`delta` 同时说成本与收益——加 13 秒换 50 个百分点值得，token 翻倍换 2 个百分点不值。→ 判据：**收益必须与成本同报**，单看通过率会选出臃肿技能。
+- **★两种配置都过的断言要删**：`always pass in both configurations` 的断言只是在给 with_skill 灌水；两种配置都失败的断言多半写错了或题太难。→ 判据：**断言也要体检**，只留"带技能过、不带不过"的那批。
+- **★PASS 要具体证据，不给情面分**：标题写着 Summary 但只有一句空话＝FAIL。→ 判据：**断言写成可核对的事实**，不写"包含总结"这种软条件。
+- **★同分不同质时用盲评**：两版输出隐去来源交给 judge 按自定 rubric 打整体质量（结构/格式/可用性/完成度），补断言覆盖不到的差距。→ 判据：**断言管对错、盲评管好坏**，两者都要。
+- **★早期只写 2–3 条用例**：先看第一轮结果再加断言；同一用例时而过时不过（stddev 高）说明指令含糊，要加例子收紧，而不是判它 flaky 了事。→ 判据：**先跑再扩**，别一上来堆 20 条。
+- **与 `r1284A-1`（评分器自攻）、`r1231B-1`（覆盖率）分工**：那两条管评分器本身是否可信、分数有没有拿到；本条管**技能价值的三元量化与断言筛选**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（技能 A/B 评测）／可复用 Skill（evals.json + benchmark.json 模板）。触发词：with_skill vs without_skill、delta、benchmark.json、blind comparison、assertion hygiene。
