@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.558.0
+version: 2.559.0
 agent_created: true
 module: VI
 modules: VI
@@ -331,3 +331,10 @@ modules: VI
 - **★回执用闭集词表**：`enforced` 只标记"由真正生效的闸门作出的决定"；**裸 success 永远不会升级成授权证明**。判据：成功只证明结果，不证明"被允许"；拿成功反推程序合规，是把结果当证据。
 - **★自陈非承诺**：官方明写 absence of a row proves nothing（没有行不证明没发生）、脱敏只是关联化不是匿名化。判据：拿台账下合规结论前先声明"能证明什么、不能证明什么"，否则缺行会被读成清白。
 - **提升层**：工作流（审计设计规范）／可复用 Skill（台账字段与回执词表）。触发词：audit ledger、outcome codes、30-day retention、row caps、absence of a row proves nothing、enforced、bare success
+
+## r1263B-3 · 证据胜过日志：签名要落在不可逆动作之前，且由"非行动者的第三方"持钥（来源：Dify Marketplace《From Logs to Evidence: Asqav》`https://dify.ai/blog/asqav-joins-dify-marketplace-to-make-every-agent-action-verifiable`（11,527 字符，2026-12-12 r1263B 实拉；逐串命中 `Place the Sign Action node right after the node that produces the decision and before any irreversible action` / `returns an authorized flag along with a signature_id` / `continues only when Asqav returns authorized with a signature_id` / `confirms the signature with no API key` / `Asqav holds the keys and is not the agent's operator, so the recorded party cannot forge or backdate its own record` / `Each receipt binds intent, the policy decision, execution, the hash chain, and the timestamp`；全库 `tamper-evident` 19、`ML-DSA` 8 已有，但"签名位置在不可逆动作之前"与"持钥方须非行动者"无成条）
+- **★签名位置**：签名节点放在**产出决策之后、任何不可逆动作之前**；返回 `authorized` + `signature_id`，用条件分支只在 authorized 时放行，否则走阻断或人工复核。判据：签完再做等于给既成事实盖章，签前拦才是闸门。
+- **★持钥方必须是第三方**：密钥归证据服务方而不归 agent 运营者，**被记录方无法伪造或回溯补签自己的记录**。判据：自己给自己签发的凭证只证明"我声明过"，不证明"当时是这样"。
+- **★收据绑定五要素**：意图、策略决定、实际执行、哈希链、时间戳五件绑在一起，逐 agent 用 SHA-256 串链并做时间锚定；验证方**不需要 API key** 即可核验。判据：能被任何第三方离线核验才算证据，只有内部日志系统能读的只是自述。
+- **★适用范围**：多签方审批、监管口径（EU AI Act、DORA 等）的审计包属于同一族的强化版，个人使用取其结构即可，不必上链。
+- **★提升层**：工具（动作前签名与验证分离）／工作流（证据链五要素）。触发词：Sign Action、authorized flag、signature_id、before any irreversible action、holds the keys、hash chain、timestamp

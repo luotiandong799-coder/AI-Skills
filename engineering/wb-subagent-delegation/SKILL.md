@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.57.0
+version: 2.58.0
 agent_created: true
 module: OI
 modules: OI
@@ -209,3 +209,11 @@ modules: OI
 - **★复核成本随发现数线性给，不随代码量给**：发现越多，复核越按“每 10 条 1 个 agent”加人，否则复核会退化成批量盖章。→ 判据：**发现数与复核人力失衡时，`confirmed` 的含义会被稀释**。
 - 与既有条分工：既有条管“该不该拆、拆给谁、怎么回报”；本条补**按步骤的算力配额、开跑前预算单、成本档位的触发条件**，重叠约 35%，独有增量 >60%。
 - 提升层：工作流（委派预算）/ 工具（`--second-pass` 排名）/ 可复用 Skill（预算单模板）。触发词：agent per unit、per 10 findings、budget before agents、second unit pass、6-9 h、120-150 agents。
+
+## r1263B-2 · 人工审批节点：首个回复即放行、按钮即分支、超时要有专用分支（来源：Dify 官方《The Human Input Node》`https://dify.ai/blog/the-human-input-node-bringing-human-judgment-into-automated-workflows`（10,777 字符，2026-12-12 r1263B 实拉；逐串命中 `the form closes as soon as the first response comes in, and the workflow picks back up` / `Each button maps to a branch` / `Web App` 与 `Email` 两种交付方式 / `Input fields can be pre-filled` / `You can set a wait duration so the workflow ends automatically if time runs out` / `configure a dedicated timeout branch`；全库 `首个回复` 1 命中、`超时分支` 14 命中但无"首答即闭"与"按钮即分支"两条）
+- **★首答即闭**：表单在**第一个人回复到达时就关闭**、流程立即继续，不是收集全员意见。判据：多人审批要么串行排队，要么明确"谁先答谁定"；把"等所有人"当默认，流程会被沉默的人卡死。
+- **★按钮就是分支**：决策按钮的数量和文案由你定，**每个按钮映射一条分支**；按钮旁输入框的内容随分支作为变量流向下游（如"重新生成"把修改意见直接喂给下一个 LLM）。
+- **★交付方式决定"决策者是不是本人"**：Web App 在前台当场答复，适合自己盖章（发布前审稿）；Email 发给别人，适合操作者与决策者分离（敏感数据要主管签字）；可自定义主题正文并加工作区成员或外部地址。
+- **★表单可预填上游草稿**：内容区支持 Markdown 并可引用上游变量，输入框能预填 LLM 草稿让人就地改；留空则由人从零写。判据：预填把"审"变成"改"，比空白表单省一轮返工。
+- **★超时两选一**：要么设等待时长到点自动结束流程，要么配**专用超时分支**（发提醒、转派他人）。判据：超时无人处理必须落到一个明确结局，不能悬空。
+- **★提升层**：工作流（人机分工与审批分支设计）／可复用 Skill（审批表单四要素：交付方式·按钮分支·预填·超时）。触发词：Human Input、first response、button maps to a branch、Web App vs Email、pre-filled、timeout branch

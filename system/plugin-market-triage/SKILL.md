@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 module: SI
 description: >-
@@ -142,3 +142,10 @@ node ...\triage.mjs localizable 25
 - **审计逐家读**：同一页面 `Gen Pass / Socket Pass / Snyk Warn` 并存；Warn 要展开看告警项，记录写成 `vendor + status + date`，不合并成一个“Pass”。
 - **五查缺一归待确认**：体内安装命令 / 装量星数倒挂 / canonical owner / 三家审计 / 是否 pin `owner/repo@skill`。
 - **提升层**：工具（交叉核数）/ 工作流（技能页五查）/ 可复用 Skill（供应链红旗清单）。触发词：体内安装指令、nested install、belt CLI、1.1M installs、41 stars、装量星数倒挂、七个同名 fork、canonical upstream、Snyk Warn、owner/repo@skill。
+
+## r1263B-1 · 插件供应链事件的处置顺序：先隔离与还原、再通知与轮换，最后才澄清范围（来源：Dify 官方《Security Advisory: Dify Cloud Model Plugin Incident》`https://dify.ai/blog/dify-cloud-model-plugins-security-update`（5,000 字符，2026-12-11 发布、2026-12-12 更新，2026-12-12 r1263B 实拉；逐串命中 `Certain model plugins on Dify Cloud were subject to unauthorized modification` / `immediately isolated all affected runtime instances and restored the relevant plugins to verified, secure versions` / `directly notified all potentially affected workspace owners via email` / `advising them to immediately revoke and rotate their API keys` / `check any other systems where the same credentials may have been reused` / `are not affected` / `We will share a detailed post-mortem once the investigation is complete`；全库 `事件处置` 0 命中、`密钥轮换` 12 命中但无"处置顺序"）
+- **★事实**：2026-12-08 至 12-10（UTC）Dify Cloud 部分**模型插件被未授权修改**，存在模型提供方 API key 泄露风险；处置动作是"隔离受影响运行实例 → 把插件还原到已验证的安全版本 → 邮件直通知工作区所有者 → 要求立即撤销并轮换 key、并检查同一凭据在别处的复用 → 承诺根因调查完成后发布 post-mortem"。
+- **★顺序不能颠倒**：隔离与还原在通知之前，通知在复盘之前；先止血再做事后说明。把公告写得比修复快，等于让用户替暴露的窗口兜底。
+- **★范围澄清是公告的必需段**：明确自托管与本地企业版**不受影响**、GitHub 源码与 Marketplace 上的插件**不受影响**。判据：事件公告不写"哪些没受影响"，用户就会把全部资产按受影响处理（或反过来漏掉真正暴露的）。
+- **★凭据复用的扩散面**：官方要求不只轮换本平台 key，还要查"同一凭据被复用的其他系统"。判据：轮换是本平台动作，复用检查是扩散面动作；只换一处等于没换。
+- **★提升层**：工作流（供应链事件响应五步）／可复用 Skill（公告模板三段：事实·顺序·未受影响范围）。触发词：unauthorized modification、isolate、restore to verified、revoke and rotate、credential reuse、not affected、post-mortem

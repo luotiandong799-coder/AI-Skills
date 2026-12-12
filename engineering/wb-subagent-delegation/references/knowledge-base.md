@@ -2023,3 +2023,6 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★复核成本随发现数线性给，不随代码量给**：发现越多，复核越按“每 10 条 1 个 agent”加人，否则复核会退化成批量盖章。→ 判据：**发现数与复核人力失衡时，`confirmed` 的含义会被稀释**。
 - 与既有条分工：既有条管“该不该拆、拆给谁、怎么回报”；本条补**按步骤的算力配额、开跑前预算单、成本档位的触发条件**，重叠约 35%，独有增量 >60%。
 - 提升层：工作流（委派预算）/ 工具（`--second-pass` 排名）/ 可复用 Skill（预算单模板）。触发词：agent per unit、per 10 findings、budget before agents、second unit pass、6-9 h、120-150 agents。
+
+## r1263B-2
+- **（r1263B-2）人工审批表单语义**：首个回复到达即关闭表单并继续流程；每个决策按钮映射一条分支、输入框内容随分支成为变量；交付方式（Web App / Email）决定决策者是否本人；可预填上游草稿；超时须落到自动结束或专用超时分支。（来源 Dify Human Input Node）

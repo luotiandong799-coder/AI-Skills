@@ -47,3 +47,6 @@
 - **审计徽章逐家读，不合并成一个“Pass”**：同一个 top 技能页面同时显示 `Gen Agent Trust Hub Pass`、`Socket Pass`、`Snyk Warn`。三家结论不一致时，**Warn 要展开看告警项**；“总体通过”是错误归纳，记录要写成 `vendor + status + date`。
 - **装前最小检查单**：① 正文有无体内安装命令；② 装量/星数是否倒挂；③ owner 是否为 canonical；④ 三家审计各自状态；⑤ 安装命令是否 pin 到具体 `owner/repo@skill`。五项缺一，归 `待确认`。
 - **提升层**：工具（审计/星数/装量交叉核）/ 工作流（技能页五查）/ 可复用 Skill（技能供应链红旗清单）。触发词：体内安装指令、nested install、belt CLI、1.1M installs、41 stars、装量星数倒挂、七个同名 fork、canonical upstream、Gen/Socket/Snyk 不一致、Warn 展开、owner/repo@skill。
+
+## r1263B-1
+- **（r1263B-1）插件供应链事件处置顺序**：隔离受影响实例、还原到已验证版本、直通知所有者、撤销并轮换 key、检查凭据复用，最后才是 post-mortem；公告必须写"哪些没受影响"。只轮换本平台 key 等于没处理扩散面。（来源 Dify 安全公告 2026-12-11）
