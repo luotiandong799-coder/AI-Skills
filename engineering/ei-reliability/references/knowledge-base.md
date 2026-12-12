@@ -2603,3 +2603,6 @@
 
 ## r1269A-3 · 后台子进程存活探测
 - Windows 上钩子派生的后台观察者继承父 Job Object，父进程退出即被一起杀掉：接口报 success、实际零分析，`observer.enabled: true` 是空操作；配置回显不等于产出，须看观察文件是否增长。修法=每次钩子触发探测上次观察者是否存活，连续 N 次（默认 3）未存活写警告日志；POSIX 靠 detached，Windows 无等价语义。（来源 GitHub affaan-m/ECC `skills/continuous-learning-v2/SKILL.md`，SHA e9968d2f）
+
+## r1269B-3 · 需要人动手时用专用退出码 + 原样可粘贴命令；“等人”是显式状态
+- 首次信任 launch plan 前，非交互/--json 重试一律 exit 6（action required）：退出码 0 只表示“无人也能继续”，把“卡在等人”记成 0 会让自动化空跑后报完成。命令后端打印一人一条完整命令后退出 6，要求原样粘贴、禁止缩短或重建（重建等于换环境变量与路径）。信任前重入保持幂等 6；无人值守也不许把交互确认降级成默认同意。（来源 GitHub avivsinai/agent-message-queue `README.md`，SHA 37603e61）

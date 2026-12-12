@@ -2026,3 +2026,6 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 
 ## r1263B-2
 - **（r1263B-2）人工审批表单语义**：首个回复到达即关闭表单并继续流程；每个决策按钮映射一条分支、输入框内容随分支成为变量；交付方式（Web App / Email）决定决策者是否本人；可预填上游草稿；超时须落到自动结束或专用超时分支。（来源 Dify Human Input Node）
+
+## r1269B-1 · 通知≠已读、入队≠取走：唤醒只算“去看一眼”，回执只在取件时写
+- 交办要分三态记：queued（到信箱）、drained（对方取走、此时才写回执）、完成（reply/产物）。回执只证“被取走”，不证“已完成”；唤醒（wake）只是敲门，既非已读也非在做，更不能拿来结案。对方唤醒进程启动前到达的消息留 unread 且不补触发，故要先起收件方再发第一封。回复必须挂原消息 id 进同一 thread，否则无法归并任务台账。（来源 GitHub avivsinai/agent-message-queue `README.md`，SHA 37603e61）

@@ -1952,3 +1952,6 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 
 ## r1268A-3 · 权限按副作用分级
 - 读方法只给运行状态与派生文本；原始像素/花钱动作/运行时变更要 operator.write；启用插件即 captureEnabled 默认 true；暂停为会话态、跨重启需显式 false；暂停不撤排队分析。（来源同上）
+
+## r1269B-2 · 自动唤醒的“门铃”会把回车敲进打开中的权限对话框：必须装 dialog guard
+- 默认唤醒是“文本+回车”的一次真实按键：落点无保护时回车会替用户回答当时打开的 AskUserQuestion／计划确认／权限审批，故自动唤醒不是“无副作用提醒”。guard 按客户端分别装（Claude Code 装 dialog-hook，Codex/Cursor 各加 --harness 并在 /hooks 信任），启动必须回显 `dialog guard: plain` 或 `proper (<harness>)` 让保护可见；低优通知用 priority hold 攒批以减少按键次数。（来源 GitHub avivsinai/agent-message-queue `README.md`，SHA 37603e61）

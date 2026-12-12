@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.46.0
+version: 4.47.0
 module: SI
 modules: SI,EI
 ---
@@ -338,3 +338,13 @@ modules: SI,EI
 - **★关采集不等于关分析**：暂停只停"新的采集尝试"，**不撤已排队快照的分析**——说"已停止"时要讲清停的是哪一段。
 - **提升层**：工作流（权限分级与默认值设计）／可复用 Skill（隐私开关三态：会话暂停 / 持久关闭 / 排队分析）。触发词：operator.write、model-spending actions、captureEnabled defaults to true、keep new captures off across restarts、queued snapshots
 
+
+## r1269B-2 · 自动唤醒的“门铃”会把回车敲进打开中的权限对话框：必须装 dialog guard（来源：GitHub `avivsinai/agent-message-queue`·`README.md`，SHA `37603e61c42636c8263f135ec9e7a3b2e3d39a26`，2026-12-12 r1269B 实拉；逐串命中 `a plain doorbell (text and Enter)` / `a doorbell that lands on an open dialog can answer it` / `keeps the wake from typing into an open AskUserQuestion, plan, or permission dialog` / `dialog guard: plain` 或 `dialog guard: proper (<harness>)`）
+
+- **★“敲一下门铃”在 GUI/终端里等于一次真实按键**：默认唤醒是“文本 + 回车”，落点如果没有保护，回车会**替用户回答**当时打开的对话框——包括 AskUserQuestion、计划确认、权限审批。→ 判据：**自动唤醒来的人机输入，等价于用户本人按键**；不能把它当“无副作用提醒”。
+- **★按 harness 分别装 guard，不能一个 hook 管所有**：Claude Code 装 `install-dialog-hook` 才不往打开的对话框里打字；Codex / Cursor 要各自加 `--harness` 并在其 `/hooks` 里确认信任。→ 判据：**guard 是按客户端的能力装的**，没装的那个客户端就是裸奔。
+- **★运行时要能自报当前守卫等级**：启动时打印 `dialog guard: plain` 或 `dialog guard: proper (<harness>)`，让“有没有保护”可见。→ 判据：**安全状态不可见＝无法判断这次唤醒是否安全**；把“装了 hook”写进文档却不回显，等于假设。
+- **★批量/低优通知要压住，不要每条都敲**：支持 priority hold 与 live wake 配置（不重启唤醒进程即可改），把例行邮件攒批，减少不必要的按键次数。→ 判据：**唤醒次数就是误触概率的分母**；能攒批就不逐条敲。
+- 与既有条分工：`r1204A-1` 管拦截检查的固定排序、`r1238A-2` 管 REPL 类工具的安全账；本条补**自动键入手人机对话框的越权路径与按客户端装 guard**，重叠 <25%，独有增量 >70%。
+- **提升层**：工具（唤醒/注入通道的保护）/ 工作流（自动通知的前置检查）/ 可复用 Skill（dialog guard 检查清单）。
+- **触发词**：doorbell、text and Enter、open dialog can answer it、dialog guard、AskUserQuestion、plan dialog、permission dialog、priority hold。

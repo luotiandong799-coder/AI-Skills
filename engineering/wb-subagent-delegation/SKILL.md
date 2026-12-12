@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.58.0
+version: 2.59.0
 agent_created: true
 module: OI
 modules: OI
@@ -217,3 +217,13 @@ modules: OI
 - **★表单可预填上游草稿**：内容区支持 Markdown 并可引用上游变量，输入框能预填 LLM 草稿让人就地改；留空则由人从零写。判据：预填把"审"变成"改"，比空白表单省一轮返工。
 - **★超时两选一**：要么设等待时长到点自动结束流程，要么配**专用超时分支**（发提醒、转派他人）。判据：超时无人处理必须落到一个明确结局，不能悬空。
 - **★提升层**：工作流（人机分工与审批分支设计）／可复用 Skill（审批表单四要素：交付方式·按钮分支·预填·超时）。触发词：Human Input、first response、button maps to a branch、Web App vs Email、pre-filled、timeout branch
+
+## r1269B-1 · 通知≠已读、入队≠取走：唤醒只算“去看一眼”，回执只在取件时写（来源：GitHub `avivsinai/agent-message-queue`·`README.md`，SHA `37603e61c42636c8263f135ec9e7a3b2e3d39a26`，2026-12-12 r1269B 经 GitHub contents API 实拉；逐串命中 `Receipts distinguish a queued message from one the recipient drained` / `A wake notification asks an agent to check its inbox; it is not evidence that the agent read or completed the request` / `Messages that arrive before a recipient's wake starts remain unread but do not trigger that new wake` / `drain` 把消息移出 new 收件箱并写回执）
+
+- **★三态要分开记，不许合成一个“已发/已读”**：① 入队（queued，只证明到了对方信箱）；② 取走（drained，对方执行了 `drain`，才写回执）；③ 完成（reply / 结果文件存在）。任缺一档，都**不能**对外说“交办成功”。→ 判据：**回执证明的是“被取走”，不是“已完成”**；把 drain 当完成，等于把收发室签收当成交付验收。
+- **★唤醒通知不是证据**：让 agent“去查信箱”的提醒，只说明有人敲门；它既不代表读过，也不代表在做，更不代表做完。→ 判据：**派发台账里要另存“对方自报的产物”**（回复 id、commit、文件路径），不能拿“已唤醒”结案。
+- **★唤醒只对“活着的会话”生效**：在对方唤醒进程启动前到达的消息会留在 unread，且**不会补触发**新的唤醒；只能靠对方下次 `list --new` / `drain` 自取。→ 判据：**先起收件方，再发第一封**；否则消息静默滞留，双方都以为对方知道。
+- **★同一份“已完成”要有可核对凭据**：线程回复必须带原消息 id（在同一条 thread 里回），跨会话/跨项目时用显式 thread 归属，避免“回了但接不上原任务”。→ 判据：**没有 thread id 的回复无法归并到任务台账**。
+- 与既有条分工：`r1243B-2` 管“被停的子代理不再自报完成”；本条管**正常路径下的通知/取件/完成三态与回执语义**，重叠约 30%，独有增量 >65%。
+- **提升层**：工作流（多 agent 交办台账口径）/ 可复用 Skill（三态回执字段：queued_at、drained_at、result_ref）。
+- **触发词**：queued vs drained、wake is not evidence、unread backlog、thread id、回执三态、先起收件方。

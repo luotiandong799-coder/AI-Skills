@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.69.0
+version: 3.70.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -275,3 +275,13 @@ version: 3.69.0
 - **★用连续未存活计数做自证**：每条钩子触发时探测上次观察者是否还活着；**连续 N 次（默认 3）未存活就写一条解释性警告**，而不是继续假装正常。→ 推广：任何"后台常驻"能力都要有存活探测 + 降级说明，缺这两样就别把"已开启"当"在工作"。
 - **提升层**：工具（Windows 进程/作业对象模型）／工作流（后台能力上线自检）／可复用 Skill（"后台常驻能力交付前查存活"检查项）。触发词：Job Object closes、no analysis ever runs、observer-start.log、NOSURVIVE_WARN_AFTER、detached 不生效
 
+
+## r1269B-3 · 需要人动手时用专用退出码 + 原样可粘贴命令；“等人”是一种显式状态，不是静默（来源：GitHub `avivsinai/agent-message-queue`·`README.md`，SHA `37603e61c42636c8263f135ec9e7a3b2e3d39a26`，2026-12-12 r1269B 实拉；逐串命中 `non-interactive or --json ... runs exit 6 until trusted` / `prints one command per agent and exits with code 6 (action required)` / `Paste each complete command into a separate terminal; do not shorten or rebuild it` / `The first launch asks you to trust the launch plan`）
+
+- **★“等人信任/等人粘贴”要编码成状态，不能编码成成功**：首次启动必须先确认 launch plan；在未信任状态下，非交互或 `--json` 的重试运行一律以 **exit 6（action required）** 结束。→ 判据：**退出码 0 只应表示“不用人也能继续”**；把“卡在等人”当 0，自动化就会在一堆空跑后报“已完成”。
+- **★给人看的命令必须原样整条给出，并明令禁止缩短或重建**：命令后端打印“一人一条”的完整命令后退出 6，文档要求把整条粘到独立终端，不得简写或重组。→ 判据：**重建命令等于换一套环境变量与路径**；省几个字符，换来一次“为什么跑不起来”的排查。
+- **★可重入要带“已信任”判据**：同一个启动动作在信任前反复调用只能继续返回 6（幂等阻塞），信任后才推进。→ 判据：**幂等的“未就绪”** 比“有时成功有时失败”更可诊断；日志里能一眼看出卡在哪一步。
+- **★信任前不许偷偷降级**：不能因为无人值守就把交互确认改成默认同意，也不能跳过计划预览直接落地。→ 判据：**自动化的边界是人授权的范围**；“反正没人看着”不是扩大授权的理由。
+- 与既有条分工：`r1263C-2` 管准入按客户端可信度分流、`r1268B-1` 管启停次序；本条补**“等人动作”的退出码语义、命令原样交付、信任前幂等阻塞**，重叠 <30%，独有增量 >65%。
+- **提升层**：工具（退出码约定与命令交付）/ 工作流（无人值守与人工介入的切换）/ 可复用 Skill（action-required 检查单）。
+- **触发词**：exit 6、action required、trust the launch plan、non-interactive、do not rebuild、幂等阻塞。
