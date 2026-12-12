@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.73.0
+version: 3.74.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -313,3 +313,12 @@ version: 3.73.0
 - **与既有条分工**：`ei-reliability` 已有健康检查/就绪探针/降级；本条管**启动期的能力集与配置完整性闸**，重叠约 30%，独有增量 >65%。
 - **提升层**：工作流（部署期闸门）／工具（启动自检）／可复用 Skill（报错三要素：缺什么、需要哪个版本、哪个变量）。
 - **触发词**：startup self-check、every operation it calls、oldest version、half-configured refused、naming the variable、不回落、refuse to start。
+
+## r1280B-2 · 状态库升级走"临时库 + 一次原子替换"：WAL、忙等上限、关闭时 PASSIVE checkpoint 写进契约（来源：GitHub `mksglu/context-mode`·`README.md`，SHA `85b89dba5c380b5f42eefd56076f24d8028e181a`，2026-12-13 r1280B 经 GitHub contents API 实拉；逐串命中 `A new database gets built under a temp name and moves into place in one atomic step` / `The database runs in WAL mode and runs a PASSIVE checkpoint on close` / `the busy timeout is DB_TIMEOUT_MS (5,000 ms)` / `one context.db per project`）
+
+- **★改 schema / 重建索引不许原地改**：`A new database gets built under a temp name and moves into place in one atomic step`。→ 判据：先在旁边建新库（临时名），灌完数据、校验条数与关键查询都通，再**一次替换**；中途崩了旧库还在，回滚就是把临时库删掉。
+- **★WAL 负责并发，checkpoint 挑关闭时做**：`runs in WAL mode and runs a PASSIVE checkpoint on close`。→ 判据：WAL 让读写不互相阻塞，但日志会涨；**PASSIVE checkpoint 不阻塞读者**，放关闭时做最安全；别在高峰强制 truncate，那会把写入方卡住。
+- **★忙等必须设上限**：`busy timeout is 5,000 ms`。→ 判据：并发写数据库时给"等锁上限"，超时后返回**可重试错误**（让上层退避重试），而不是无限挂住把整个任务拖死。
+- **★一项目一库，不共享一张大表**：`one context.db per project`。→ 判据：按项目分库，删除/迁移/权限边界都跟着项目走；共享库会让"删一个项目"变成"删一片数据"的精细手术。
+- **与既有条分工**：`ei-reliability` 已有 Saga/幂等键/断点续跑；本条管**存储层升级的原子性与并发参数**，重叠约 20%。
+- **提升层**：工具（原子迁移与库参数）／工作流（升级窗口）。触发词：temp name then atomic move、WAL、PASSIVE checkpoint on close、busy timeout、one db per project。

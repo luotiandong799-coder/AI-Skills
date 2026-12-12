@@ -8902,3 +8902,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - 更新走 `pull and copy again`，不在安装副本原地改。
 - `Keep the report and the baseline private`：未修缺陷清单即攻击地图（全库 `攻击地图` 0）。
 - 提升层：工具/工作流/可复用 Skill。触发词：copy -rL、symlink 告警、baseline 私有。
+
+## r1280B-3 · MCP 可把"工具清单 + 使用顺序"同源下发：技能按需读取，编排说明别另存一份（来源：SkillsMP 首页《Skills over MCP》`https://skillsmp.com/`，11,541 字符清洗正文，2026-12-13 r1280B 实拉；逐串命中 `Skills over MCP lets an agent read SKILL.md from an MCP server as needed` / `The same server can provide tools and a workflow that shows the agent which tools to use, when to use them, and in what order`）
+
+- **★工具与"先用哪个/何时用/按什么顺序"同源**：`The same server can provide tools and a workflow that shows the agent which tools to use, when to use them, and in what order`。→ 判据：工具一多，**顺序就是接口的一部分**；把编排写在工具同源处（同一 MCP 服务 / 同一技能包），别让每个调用方自己猜"先调哪个"。
+- **★同源才不漂**：工具改名/加参数时，编排说明跟着同一个版本走；放在别处的文档永远慢半拍，最后教会 agent 用旧接口 → 判据：编排说明与工具清单同仓库、同版本号、同一次发布。
+- **★技能按需读取，不整包注入**：`read SKILL.md ... as needed`。→ 判据：技能库大时，先给目录/摘要让 agent 判断，命中再读全文；上下文占用由"这次需要什么"决定，不由"装了多少"决定。
+- **与既有条分工**：`knowledge-governance` 的 r1278C-3 管"何时允许跳过检索"；本条管**编排说明放在哪一层、怎么随工具一起发版**，重叠约 20%。
+- **提升层**：工具（MCP/技能包的接口形态）／可复用 Skill（"工具 + 编排"同包发布）。触发词：Skills over MCP、read SKILL.md as needed、workflow shows which tools、order is part of the interface、同源发布。

@@ -3902,3 +3902,12 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - 退役 `except those that stay outside it for a named reason`：要么删要么进清单写理由，避免永久双轨。
 - `api/client-boundary.allow.ts` 的 `STAYS` 收 sign-in / runtime / machine callbacks / webhooks / health checks：例外是设计不是漏网，审查时查清单理由。
 - 提升层：工作流/可复用 Skill。触发词：breaks an existing client、STAYS、双轨、迁移验收。
+
+## r1280B-1 · 把"只联网到这几个出口"写成测试守门，而不是文档承诺（来源：GitHub `mksglu/context-mode`·`README.md`，SHA `85b89dba5c380b5f42eefd56076f24d8028e181a`，37K stars，2026-12-13 r1280B 经 GitHub contents API 实拉；逐串命中 `The guard test D-PRIVACY-NET-1 ... scans the source for HTTP clients, sockets, DNS lookups, git network calls and gh or npm spawns` / `It flags each new call site, so this table stays true` / `Doctor and the debug report remove secrets by their structure before they print` / `zero telemetry`）
+
+- **★"零遥测/只连四个出口"由测试守着，不靠自觉**：`D-PRIVACY-NET-1` 扫源码里的 HTTP 客户端、socket、DNS 查询、git 网络调用、gh/npm 子进程，**每出现一个新调用点就报警**（`It flags each new call site, so this table stays true`）。→ 判据：凡是"本工具只对外连 X"的声明，都要有一条扫源码的测试固定住；只写进文档的承诺，下个版本就会被悄悄破坏。
+- **★网络清单要写到"何时、由谁发起"**：原文四类——①`ctx_index` 抓 URL（由 agent 请求触发）；②`doctor` 读 npm dist-tags（`git ls-remote` 兜底）；③`upgrade` 跑 `npm i -g` 或 `gh issue create`；④安装/更新时走 agent 自己的命令。→ 判据：审计第三方技能/插件时，按这四类逐条问"触发条件是什么、能不能关"，比看一句"隐私友好"有用。
+- **★隐私清单是活文档**：测试通过＝清单仍真；测试失败＝要么改代码、要么改清单，二选一，不许放着。→ 判据：把"声明—测试"配成对，任何一侧漂移都会被 CI 抓到。
+- **★调试报告按结构去敏**：`remove secrets by their structure before they print`——按字段结构识别密钥与邮箱，不靠正则猜关键词。→ 判据：要外发诊断包时，先去敏再落盘；靠"扫 `sk-` 开头"会漏掉结构化但无前缀的凭据。
+- **与既有条分工**：`skills-security-check` 已有对抗性验证与留存面（r1280A-3）；本条管**把声明固化成测试门禁**，重叠约 25%。
+- **提升层**：工作流（发布门禁）／可复用 Skill（"声明—测试"对照表）。触发词：guard test、D-PRIVACY-NET-1、new call site flagged、zero telemetry、网络出口清单、structure-based secret removal。
