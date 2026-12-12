@@ -8848,3 +8848,6 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 
 ## r1260A-2 · 注入命令失败中止整条技能调用，非零退出豁免集按 shell 分
 任一 `!` 命令失败即整次调用中止且模型看不到正文；bash 仅搜索/比较类 exit 1 豁免、≥2 仍失败，PowerShell 集合不同；注入命令渲染前过权限规则，deny/ask 命中直接中止。
+
+## r1260C-2 · 版本锁定按发布态走
+草稿 agent 追最新（除显式 pin），已发布 agent 冻结发布时版本、再发布才前进；技能变更显示 unpublished changes；Restore as new version 追加而非改写；空保存不产生版本。

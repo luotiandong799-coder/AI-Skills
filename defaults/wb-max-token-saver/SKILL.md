@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.206.0
+version: 1.207.0
 module: CI
 modules: CI
 ---
@@ -321,3 +321,12 @@ modules: CI
 - **★会话内前缀只允许在"重建点"变化**：新会话 / `-new` / `-reset`、显式压缩、工具配置变更。其他任何变化都算 bug——测试默认在断言（前缀一变即失败），网关也会打一条 `[prompt-cache] prefix changed within session outside a rebuild point` 警告。→ 判据：**把"前缀稳定"当成可测不变量**，而不是当成运气；没有断言就没有稳定。
 - **★掉线归因先看证据类型，别一口咬定"历史被改写"**：`order` 只表示对象键序变了、被追踪的字段值没变，是**线上证据**而不是"provider 真的重算了不同 token"；只有输出上限（`max_tokens` 等）变化的掉线会被判成 `prefix-match`（上限不参与前缀键）；`cacheRead` 下降也不证明历史被重写——原生请求体曾连续保持字节一致仍出现掉读。→ 判据：**"缓存命中率掉了"是现象，不是结论**；先分清 键序 / 参数 / 历史改写 / 厂商侧可用性。
 - **分工 + 提升层**：与既有 r958B-6（"缓存边界按哪段稳定来切"）重叠约 40%，与 r715B-2（最小可缓存长度）重叠约 15%；本条独有的是**集合排序稳定化、重建点白名单 + 断言、以及归因口径的三分**。→ **提升层：工作流（提示装配顺序）/ 工具（缓存观测字段）/ 可复用 Skill（掉线诊断清单）**。触发词：前缀稳定、stable prefix / volatile suffix、工具排序、重建点、changed prefix is a bug、order vs value、prefix-match、cacheRead 下降归因。
+
+## r1260C-3 · 常驻上下文分三层放：偏好（每次都用）／技能（部分任务用）／提示词（只用这一次），冲突时听当次请求（来源：n8n《Preferences》`https://docs.n8n.io/build/agentic-context-management/preferences.md`（17,862 字符）与《Skills》40,085 字符，2026-12-12 r1260C 实拉；逐串命中 `for a rule that applies to every task` / `Use a skill for steps, checks, and reference material that only some tasks need` / `Keep instructions for the current task in your prompt` / `If a preference conflicts with something you ask for directly, the AI tool follows your request and tells you which preference it set aside` / `n8n applies every preference in scope at once` / `get_user_preferences` / `before they create or change anything in n8n` / `A client that passes a projectId receives that one project`）\`
+
+- **★三层各管一段，放错层就是长期 token 税**：每任务都要遵守的规则进偏好；只有部分任务需要的步骤/检查/参考资料进技能；只对本次有效的指示留在提示词里。→ 判据：**凡是"只对这一个工作流成立"的，必须留在 prompt**——写进偏好等于给所有任务加一条噪声。
+- **★冲突时的默认裁决：听当次请求，并说明搁置了哪条偏好**：偏好不是硬约束，被覆盖要显式告知，而不是静默服从。→ 判据：**偏好是默认值，不是否决权**——需要硬约束就得另设闸门（校验器/审批），别指望偏好文本。
+- **★同作用域内所有偏好一次性全部生效，不做优先级排序**：助手收到"全局 + 本人 + 当前打开项目"的偏好；MCP 客户端收到"全局 + 本人 + 所有可读项目"并按项目分组，传 projectId 才收窄到单个项目。→ 判据：**"哪条覆盖哪条"这个问题在偏好层不存在**，冲突只能靠文本写得互不矛盾。
+- **★两种消费面的读取时机不同**：助手每条消息都重读（改了下一句就生效）；MCP 客户端要主动调用 `get_user_preferences`，服务端要求它在创建或修改任何东西之前先调。→ 判据：**"改完立即生效"只对助手成立**，对 MCP 客户端要靠调用顺序保证。
+- **分工 + 提升层**：与既有"常驻指令/偏好"条目重叠约 40%，独有增量 >50%——本条给的是**三层归属判据**、**冲突裁决默认值**、**同层全量生效**、**两消费面读取时机**。→ **提升层：模型（上下文预算）／可复用 Skill（指令放置检查表）。**
+- 触发词：偏好/技能/提示词三层、只对一次生效的留 prompt、冲突听请求、搁置偏好、同作用域全量生效、get_user_preferences、projectId 收窄。

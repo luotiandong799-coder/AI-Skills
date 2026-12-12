@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.498.0
+version: 1.499.0
 module: KI
 modules: KI
 ---
@@ -395,3 +395,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★注入命令先过权限，且失败面比普通工具大**：注入命令渲染时不弹确认，先逐条比权限规则——deny 命中直接中止；非 auto 模式下只要结果不是 allow 也中止；`allowed-tools` 只能预批"未匹配任何规则"的命令，deny/ask 命中仍中止。→ 判据：**技能里塞"读密钥/写盘/联网"的注入命令，等于把单点失败升级为整条技能不可用**。
 - **分工 + 提升层**：与 r1259A-2 重叠约 25%（那条管授权寿命与失效矩阵），本条管注入命令的失败传播与豁免；与 r1258B-1（加载静默降级）重叠约 20%。→ **提升层：工具（注入语义）／可复用 Skill（shell 豁免对照 + 预期非零处置）。**
 - 触发词：注入命令失败、整条调用中止、Shell command failed for pattern、exit 1 豁免、搜索比较命令、|| true、PowerShell 豁免集不同、注入命令不弹确认、deny 命中中止、allowed-tools 只预批未匹配项。
+
+## r1260C-2 · 版本锁定按“发布态”走：草稿追最新、已发布冻结、恢复旧版是新建版本（来源：同上 `https://docs.n8n.io/build/agentic-context-management/skills.md`（40,085 字符）与 `https://docs.n8n.io/build/agentic-context-management.md`（3,030 字符），2026-12-12 r1260C 实拉；逐串命中 `A draft agent uses the latest version of each skill, unless you pinned a version in the agent` / `A published agent keeps the version it had when you published it` / `When a skill changes, a published agent that uses it shows unpublished changes` / `Restore as new version` / `A save that changes nothing creates no version`）\`
+
+- **★版本跟随由 agent 的状态决定，不由技能的新旧决定**：草稿态 agent 用每个技能的最新版本（除非显式 pin），已发布 agent 冻结在发布时的版本，只有**再次发布该 agent** 才会前进。→ 判据：**"技能更新了"和"线上变了"是两件事**——改技能不会自动改线上行为，这是特性不是延迟。
+- **★"有未发布改动"是可观察状态，不是口头承诺**：技能变化后，用到它的已发布 agent 会显示 unpublished changes。→ 判据：**把差异做成状态位**，别靠人记得"我改过但没发"。
+- **★恢复旧版 = 生成一个新版本**：从历史版本选 `Restore as new version`，历史不被改写；空保存不产生版本。→ 判据：**版本历史只追加、不重写**——回滚也要留痕，否则无法解释线上为何回到旧行为。
+- **★pin 是唯一的例外通道**：草稿态默认追最新，只有显式 pin 才冻结；pin 与"发布冻结"是两种不同机制。→ 判据：**先问"冻结的理由是发布还是调试"**，再决定用 pin 还是用发布态。
+- **分工 + 提升层**：与既有"技能版本化"条目重叠约 35%（那条讲版本号与变更记录），本条讲**发布态驱动的版本解析**与**回滚即新版本**。独有增量 >60%。→ **提升层：可复用 Skill（版本治理）／工作流（发布核对）。**
+- 触发词：草稿追最新、已发布冻结、重新发布才前进、unpublished changes、Restore as new version、空保存不建版本、pin 例外。

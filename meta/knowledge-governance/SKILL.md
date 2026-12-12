@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.108.0
+version: 1.109.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -461,3 +461,12 @@ modules: MI,KI
 - **★与"只统计生产执行"叠加**：付费计划的配额只算生产执行（由触发器/调度/轮询自动启动），开发环境里手动跑不算。→ 判据：**环境标签不改变计数规则**——自建实例里"生产"取决于触发方式，不取决于部署在哪。
 - **分工 + 提升层**：与既有"用量/成本口径"条目重叠约 30%，与 r1259A-1（同一数字多口径）重叠约 25%，独有增量 >60%——本条补**按触发器分裂的计数规则**与**五类豁免清单**。→ **提升层：工作流（成本核算）／可复用 Skill（计费口径对齐表）。**
 - 触发词：执行计数口径、Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body 也计、畸形请求不计、子工作流只计父级、错误工作流不计、只算生产执行。
+
+## r1260C-1 · 同步技能以“源”为原子单位：不可单移、不可就地改、停同步不可逆（来源：n8n《Agentic context management · Skills》`https://docs.n8n.io/build/agentic-context-management/skills.md`（40,085 字符，2026-12-12 r1260C 实拉；逐串命中 `A synced skill moves only with its source` / `edit its content in n8n or move it on its own` / `The skill no longer gets updates from GitHub` / `delete the skills of a source while an agent uses one of them` / `You need permission to delete the skill in its current scope, because a move removes it from there` / `reach the new scope, n8n refuses the move` / `A skill in the new scope has the same name as a skill of the source`）\`
+
+- **★一台"同步源"就是分发单位，不是一堆可单独摆弄的技能**：从仓库导入的技能只能随源移动，内容不能在平台里改（要改回仓库再走审），停同步后**留在原作用域、保留全部版本、不可撤销**。→ 判据：**把"一份技能"和"一个源"当成两个对象管理**——想单独拿走某一条，就得先停同步把它变成独立副本。
+- **★删除要等"无人使用"**：还有 agent 挂着该源的技能时，平台拒绝删源；只能先逐个从 agent 移除，或改成停同步。→ 判据：**引用计数先于删除**——这与"删库不看引用"是相反的操作顺序。
+- **★移动作用域有三道硬门槛**：旧作用域要有删除权限（移动=先删）、新作用域里不能有同名技能、用到该技能的 agent 必须能访问新作用域。→ 判据：**移动是"删除+创建+重新授权"的复合操作**，不是改一个字段。
+- **★同步失败不降级**：凭据失效、源不可读、GitHub 限流时，技能保持最后一次已接受的版本，agent 照常使用。→ 判据：**拉取失败不等于能力下线**——排障先看源状态，别急着手工改技能。
+- **分工 + 提升层**：与既有"技能同步/版本"条目重叠约 40%，独有增量 >55%——本条给的是**源级原子性**、**引用计数删除**、**移动三门槛**、**同步失败保旧版**。→ **提升层：工具（技能分发）／工作流（源治理）。**
+- 触发词：同步技能、synced skill、随源移动、停同步不可撤销、引用计数、删源前先卸载、作用域移动三门槛、源不可用保旧版。
