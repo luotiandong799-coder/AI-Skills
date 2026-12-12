@@ -97,3 +97,12 @@
 - **网页设计规范不等于画面规范**：品牌都有一份为屏幕写的 `design.md`，但没人照着镜头尺度写过——同一套色板与字体，搬到画面就会被模型按像素瞎猜字号。
 - **做法是「反转」不是「复制」**：保留 token 与规则，重写成面向画帧的版本；产物是原规范的**超集**，整条工具链（网页、视频、幻灯片）都能读同一份。
 - **三条不变式**：原子不变（logo、色值、字体这类最小单元不许改）；构图自由（版式可以随镜头重排）；**数字来自脚本**——画面上的数据、标题、时长从文案/脚本取，不许模型顺手编。
+
+## r1282A-2 · 图表要"先读源再画"，交付成可追问的交互页：结论挂在图上，不另写一段话（来源：GitHub `tt-a1i/archify`·`README.md`，SHA 前缀 `7bdbddd83096`（contents API 返回前 12 位），42,910 字符，2026-12-13 r1282A 经 GitHub contents API 实拉；逐串命中 `Turn anything you want to understand, plan, or share into an interactive visual.` / `10 diagram types · One-page answers in 4 styles · Architecture Diagnosis · Story walkthroughs with 1080p video · PR/MR walkthroughs` / `ask your agent to read a repository for a source-backed architecture diagram` / `Then continue: “Add authentication”, “Highlight the cache-miss path”, or “Switch to the light theme”.` / `No repository is required: start with a description`）
+
+- **★"有源"图表：先读仓库/PR/配置，再落图**（`source-backed architecture diagram`）。→ 判据：**每个节点、每条边都要能指回一个文件、一个路由或一张表**；指不回去的节点就是模型脑补，宁可留空并标注未核实。
+- **★产物是交互式 HTML，不是一次性 PNG**：用户可以在同一份图上继续"加认证""高亮 cache-miss 路径""切浅色主题"。→ 判据：**一次生成后就改不动的图，等于把返工推给用户**；图形要能增量修改，而不是重画。
+- **★按目的选形态，别一张图打天下**：10 类图表解结构、一页答案 4 种版式做速答、架构诊断做评审、带 1080p 视频的走查讲故事。→ 判据：**给人讲解用走查，给团队评审用诊断，给上级速答用一页**；形态选错，信息量再足也没人看完。
+- **★无源也能起手，但必须标明是"描述驱动"**：仓库不是必需，从一句描述开始也可以——这类图要标"据描述生成"，不许冒充实测架构。
+- 与既有条分工：既有条管图型选择、单文件 HTML/SVG 与品牌 token；本条管**读源再画、交互追问式交付、形态与目的匹配**，重叠约 45%，独有增量 >50%。
+- 提升层：工作流（读源→画→追问）/ 工具（交互式 HTML 产物）。触发词：source-backed diagram、读仓库再画、可追问的图、cache-miss 路径高亮、架构诊断、PR 走查视频、描述驱动要标注。

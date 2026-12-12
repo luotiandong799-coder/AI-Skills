@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.33.0
+version: 1.34.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -382,3 +382,12 @@ modules: VI
 - **落地**：收工断言前跑一次确定性扫描（不用模型自评替代），结论只允许三态——无发现 / 有发现 / 扫不了；有发现先修，修完再声明完成；扫不了要单独报，不能当干净。
 - **提升层**：工作流（完成门）/ 工具（钩子必然执行）。
 - **触发词**：design hook、完成前回传、记得就扫等于不扫、钩子绕过审批、无人值守关钩子。
+
+## r1282A-1 · 版式对称与「一屏一节」要变成可机械检查项：真实素材优先，特效按页面品类准入（来源：GitHub `Leonxlnx/taste-skill`·`README.md`，SHA 前缀 `0e5fc527f760`（contents API 返回前 12 位），20,603 字符，2026-12-13 r1282A 经 GitHub contents API 实拉；逐串命中 `one design system, one section per screen, equal left and right edges, real photographs (licensed stand-ins when the client has none), real brand icons and real product UI` / `a hero entrance and one or two dealt moments on every page, quiet micro-interactions, and shader effects and scroll scenes kept strictly for tech, gaming and software pages` / `verified in a real browser by a checker and a finish gate that enforce the rules` / `tasteskill 2.5.1`）
+
+- **★对称与分屏是"可量"的，不是审美形容词**：一屏一节（`one section per screen`），左右边缘等宽（`equal left and right edges`）。→ 判据：**逐屏截图量左右留白，差值超过一个栅格就算不合格**；一屏塞三节，再好的排版也会被读成模板。
+- **★素材真实性分三档，不许拿插画冒充产品**：真实照片（客户没有时用**有授权的替代图**）、真实品牌图标、真实产品 UI。→ 判据：**任何示意图必须标"示意"**；假截图、假数据名一旦进交付物，就等于给用户埋了一个要被客户戳穿的雷。
+- **★特效是品类许可，不是风格选项**：每页一个 hero 入场 + 一至两个"发牌时刻" + 克制的微交互；**shader 与滚动场景只允许出现在 tech / gaming / software 页面**。→ 判据：**给电商、教育、政务页加 shader 是跑偏**——先问"这页属于哪一类"，再决定能不能上特效。
+- **★收尾门：规则要由真浏览器里的 checker 与 finish gate 逐条执行**，全过才算完成，不许模型自评替代。→ 判据：**规则不落到可执行检查器，下一轮就会漂**；与 r1278A-1 分工——那条管"钩子挂在完成判定之前"，本条管"到底核哪几条规则"。
+- 与既有条分工：既有条管 AI 味特征清单、critical-on-sight 与修复阶梯；本条管**可量化的版式对称、素材真实性三档、特效品类准入与收尾门规则清单**，重叠约 40%，独有增量 >55%。
+- 提升层：可复用 Skill（视觉验收清单）/ 工作流（收尾门）。触发词：one section per screen、equal left and right edges、真实照片与授权替代图、finish gate、shader 仅限 tech/gaming/software。

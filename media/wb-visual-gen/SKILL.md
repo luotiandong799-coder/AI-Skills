@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.43.0
+version: 1.44.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -455,3 +455,12 @@ modules: PI
 - **落地**：做视频/幻灯片前先产出镜头版规范（`DESIGN.md` 超集：原子 / 构图规则 / 数值来源三节）；生成后逐项核对——色值、字体、字号是否来自规范，画面数字是否都能在脚本里找到出处。
 - **提升层**：工作流（跨媒体规范转换）/ 可复用 Skill（镜头版规范模板）。
 - **触发词**：frame.md、design.md 反转、面向镜头、atoms stay sacred、composition stays free、numbers come from the script、别搬 web chrome。
+
+## r1282A-2 · 图表要"先读源再画"，交付成可追问的交互页：结论挂在图上，不另写一段话（来源：GitHub `tt-a1i/archify`·`README.md`，SHA 前缀 `7bdbddd83096`（contents API 返回前 12 位），42,910 字符，2026-12-13 r1282A 经 GitHub contents API 实拉；逐串命中 `Turn anything you want to understand, plan, or share into an interactive visual.` / `10 diagram types · One-page answers in 4 styles · Architecture Diagnosis · Story walkthroughs with 1080p video · PR/MR walkthroughs` / `ask your agent to read a repository for a source-backed architecture diagram` / `Then continue: “Add authentication”, “Highlight the cache-miss path”, or “Switch to the light theme”.` / `No repository is required: start with a description`）
+
+- **★"有源"图表：先读仓库/PR/配置，再落图**（`source-backed architecture diagram`）。→ 判据：**每个节点、每条边都要能指回一个文件、一个路由或一张表**；指不回去的节点就是模型脑补，宁可留空并标注未核实。
+- **★产物是交互式 HTML，不是一次性 PNG**：用户可以在同一份图上继续"加认证""高亮 cache-miss 路径""切浅色主题"。→ 判据：**一次生成后就改不动的图，等于把返工推给用户**；图形要能增量修改，而不是重画。
+- **★按目的选形态，别一张图打天下**：10 类图表解结构、一页答案 4 种版式做速答、架构诊断做评审、带 1080p 视频的走查讲故事。→ 判据：**给人讲解用走查，给团队评审用诊断，给上级速答用一页**；形态选错，信息量再足也没人看完。
+- **★无源也能起手，但必须标明是"描述驱动"**：仓库不是必需，从一句描述开始也可以——这类图要标"据描述生成"，不许冒充实测架构。
+- 与既有条分工：既有条管图型选择、单文件 HTML/SVG 与品牌 token；本条管**读源再画、交互追问式交付、形态与目的匹配**，重叠约 45%，独有增量 >50%。
+- 提升层：工作流（读源→画→追问）/ 工具（交互式 HTML 产物）。触发词：source-backed diagram、读仓库再画、可追问的图、cache-miss 路径高亮、架构诊断、PR 走查视频、描述驱动要标注。

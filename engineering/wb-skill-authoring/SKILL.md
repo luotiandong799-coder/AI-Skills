@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.507.0
+version: 1.508.0
 module: KI
 modules: KI
 ---
@@ -478,3 +478,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★技能按需读取，不整包注入**：`read SKILL.md ... as needed`。→ 判据：技能库大时，先给目录/摘要让 agent 判断，命中再读全文；上下文占用由"这次需要什么"决定，不由"装了多少"决定。
 - **与既有条分工**：`knowledge-governance` 的 r1278C-3 管"何时允许跳过检索"；本条管**编排说明放在哪一层、怎么随工具一起发版**，重叠约 20%。
 - **提升层**：工具（MCP/技能包的接口形态）／可复用 Skill（"工具 + 编排"同包发布）。触发词：Skills over MCP、read SKILL.md as needed、workflow shows which tools、order is part of the interface、同源发布。
+
+## r1282A-3 · 技能命令名按"共享菜单语义一致"解析冲突：内置名保留，撞名让位加后缀，显式通道保原技能（来源：docs.openclaw.ai `/tools/slash-commands`（HTML 380,842 字符，2026-12-13 r1282A 实拉；逐串命中 `Names are sanitized to a-z0-9_ (max 32 chars)` / `Collisions within an agent’s menu get numeric suffixes` / `/dashboard is reserved as a built-in command. If an existing user skill is named dashboard , skill discovery exposes its generated slash alias as /dashboard_2` / `$dashboard and /skill dashboard continue to select that user skill directly` / `A shared menu keeps a shortcut when every agent that recognizes it selects the same named skill. Each agent uses its own copy of that skill. An agent that lacks the shortcut does not block it` / `/session idle and /session max-age wait for the channel’s binding update before confirming success. A failed update does not produce a success reply`））
+
+- **★注册前先清洗：`a-z0-9_`，最长 32 字符**。→ 判据：**带点、带空格、带大写的技能名要先生成合规别名**，否则一半渠道直接注册失败，而失败在多端是静默的。
+- **★内置名保留，撞名让位加数字后缀，但必须留"显式通道"**：`/dashboard` 是内置保留命令；用户技能若也叫 dashboard，其生成的斜杠别名变成 `/dashboard_2`，同时 `$dashboard` 与 `/skill dashboard` 仍直达该技能。→ 判据：**冲突处理的目标不是"没有撞名"，而是"用户技能不消失"**；只加后缀不给直达通道，用户会以为技能丢了。
+- **★跨 agent 共享菜单只在"语义一致"时共享**：每个识别该快捷方式的 agent 都选同一个具名技能时才保留；各 agent 用自己那份技能副本；不识别它的 agent 不阻塞该快捷方式；若不同 agent 把同一快捷方式指向不同技能，则不共享。→ 判据：**菜单共享按"指向同一个技能"判，不按"名字一样"判**——按名字共享，用户会在 A 会话触发 B 的技能。
+- **★命令注册属于"绑定更新"，不是本地状态切换**：`/session idle`、`/session max-age` 这类要等渠道绑定更新成功才确认；更新失败不得回一句成功。→ 判据：**"注册失败不报成功"要写进命令路径**，否则菜单里出现一个点不动的项。
+- 与既有条分工：既有条管 description 触发出词、frontmatter 字段与 eval 协议；本条管**命令名清洗、撞名让位与显式通道、共享菜单的语义判定**，重叠约 35%，独有增量 >60%。
+- 提升层：工具（命令注册与冲突解析）/ 可复用 Skill（技能命名规则）。触发词：a-z0-9_ 32 chars、dashboard_2、$dashboard 直达、shared menu 语义一致、绑定更新失败不得报成功。
