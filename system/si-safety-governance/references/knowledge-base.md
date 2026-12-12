@@ -1949,3 +1949,6 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 ## r1266C-1
 - **（r1266C-1）定时不授予 owner 身份**：周期摄入跑在保留的 owner-delegated 会话；单靠调度不产生 owner 身份，技能须先验证 worker 与「一次完整的计划运行」，再交内容处理；调度/身份验证归 automation 技能，内容处理留在 ingestion 技能，不许混写。（来源 OpenClaw《Knowledge ingestion workflows》）
 
+
+## r1268A-3 · 权限按副作用分级
+- 读方法只给运行状态与派生文本；原始像素/花钱动作/运行时变更要 operator.write；启用插件即 captureEnabled 默认 true；暂停为会话态、跨重启需显式 false；暂停不撤排队分析。（来源同上）

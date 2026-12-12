@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.209.0
+version: 1.210.0
 module: CI
 modules: CI
 ---
@@ -344,3 +344,16 @@ modules: CI
 - **★一致性要求覆盖所有预览面**：时间线摘要、claim 卡、相关陈述、证据摘录**都保代理对**，规则要统一，不能只有正文守。
 - **提升层**：工具（偏移与切片契约）／模型（"字符≠码元"的估算直觉）／可复用 Skill（预算切片检查项）。触发词：UTF-16 code units、surrogate pairs、stop one unit before the cap、offset inside a surrogate pair is refused
 
+
+## r1268A-1 · 失败批不自动重试：只由"人明确点一下"触发，退避另算（来源：OpenClaw 官方《Logbook plugin》`https://docs.openclaw.ai/plugins/logbook`（12,911 字符 main 正文，2026-12-12 r1268A 实拉；逐串命中 `Failed batches are retried only on that explicit action to avoid repeated model spend` / `If the request fails, the reason stays visible until a retry starts successfully or you leave and reopen` / `After three consecutive failures, Logbook backs off for ten capture ticks and then retries` / `Pending changes show Pausing capture or Resuming capture, rather than claiming the change is complete`；全库 `retried only on that explicit action` 0）
+- **★失败批的重试权交给显式动作**：模型批处理失败后**不会自动重试**（原文理由：**avoid repeated model spend**——避免同一份失败反复烧钱）；只有用户按下 `Analyze now` 这类**明确动作**才重试。→ 判据：**"自动重试"是最贵的默认**；失败结果可以先留、不主动再花一次。
+- **★失败原因要一直可见**：请求失败的原因**保持显示**，直到**重试成功**或**用户离开并重新打开**——不让"看起来在等"掩盖"已经失败"。
+- **★退避不是重试**：同一动作**连败三次**才进入**10 个采集周期的退避**再自动恢复；退避只发生在"采集"这一层，**不等于给失败的模型批开自动重试**。→ 两层策略分开：**采集层可自动退避，模型层只能人工重试**。
+- **★状态要说"正在做"而不是"已完成"**：暂停/恢复期间状态显示 **Pausing capture / Resuming capture**，**不提前宣称变更完成**。
+- **提升层**：工作流（失败处理策略）／工具（重试入口设计）／可复用 Skill（"昂贵失败不自动重试"检查项）。触发词：retried only on explicit action、repeated model spend、reason stays visible、ten capture ticks、Pausing/Resuming
+
+
+## r1268A-2 · 采样先去"零信息样本"：连续相同帧标 idle，不进模型批（来源：同页《Logbook plugin》捕获/排障两节，2026-12-12 r1268A 实拉；逐串命中 `Consecutive identical frames are marked idle and excluded from analysis` / `Consecutive identical frames are idle evidence and do not enter analysis batches` / `Change the visible screen before testing`；全库 `Consecutive identical frames` 0）
+- **★同一画面重复采样 = 零新增信息**：周期性截图时**连续相同的帧被标为 idle 并从分析批排除**——省的是"送进模型的样本数"，不是"存不存本地"。
+- **★排障顺序跟着改**：拍到了却**不生成卡片**时，第一怀疑是**画面一直没变**（"先换一个画面再测"），**不是模型挂了**。→ 判据：**"无产出"要先排除"输入无变化"**，再查下游。
+- **提升层**：工具（采样前去重）／模型（"重复样本≠新证据"的直觉）／工作流（排障顺序）。触发词：idle evidence、excluded from analysis、do not enter analysis batches、change the visible screen

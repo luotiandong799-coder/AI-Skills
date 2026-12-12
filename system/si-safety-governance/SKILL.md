@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.45.0
+version: 4.46.0
 module: SI
 modules: SI,EI
 ---
@@ -330,3 +330,11 @@ modules: SI,EI
 - **★分工不许越界**：调度/身份验证归 automation 技能，**内容处理留在 ingestion 技能**（ingest / meeting-ingest / entities / correct 各管一段）。→ 判据：**把"能不能跑"和"该怎么写"混在一个技能里，权限判断就会被业务逻辑顺手绕过**。
 - **★落地做法**：给自己或 agent 配周期性摄取时，**先确认运行身份来源**（谁委派、哪条会话、是否仍是该 owner 的授权），**再确认这次运行具有完整计划所需的输入与范围**（不是只跑到一半的 partial run）——两项任一不成立就不写库。
 - **提升层**：工具（automation 与 ingestion 技能分工）／工作流（定时摄入的授权前置）。触发词：owner-delegated session、Scheduling alone does not confer owner identity、verifies the worker、complete scheduled run
+
+## r1268A-3 · 权限按"副作用"分级；"启用插件默认开采集"，暂停只活到重启（来源：同页《Logbook plugin》Gateway methods + Privacy notes + 配置表，2026-12-12 r1268A 实拉；逐串命中 `Raw screenshot pixels, model-spending actions, and runtime mutations require operator.write` / `The read methods return operational state or derived text` / `Enabling the plugin opts the Gateway into screen capture because captureEnabled defaults to true` / `Use captureEnabled: false to keep new captures off across restarts` / `Pause capture stops new capture attempts, not analysis of queued snapshots`；全库 `captureEnabled` 0）
+- **★读权限只给"状态与派生文本"**：读方法**只返回运行状态或派生文本**，只读客户端就能用；**原始像素、会花模型钱的动作、运行时变更**一律要写权限（`operator.write`）。→ 判据：**权限按"会不会产生副作用/花钱/暴露原始数据"分级**，不按"数据属于哪个模块"分级；同一份数据，派生文本可读、原始像素要写。
+- **★"启用插件"本身就是一次采集同意**：插件启用后 **`captureEnabled` 默认 true**，等于**把网关一并纳入屏摄**。→ 判据：**装/启用 ≠ 只装代码**；默认值就是授权声明。
+- **★暂停是会话态，关闭要写进配置**：暂停采集**只停本会话与所有连到本网关的客户端**，**插件重载或网关重启即复位**；要"跨重启也不采"必须显式写 **`captureEnabled: false`**（该值下**排队中的分析仍可用**）。→ 判据：**区分"临时暂停"与"持久关闭"**，把用户以为的关闭当成重启后自动恢复，是隐私事故的常见来源。
+- **★关采集不等于关分析**：暂停只停"新的采集尝试"，**不撤已排队快照的分析**——说"已停止"时要讲清停的是哪一段。
+- **提升层**：工作流（权限分级与默认值设计）／可复用 Skill（隐私开关三态：会话暂停 / 持久关闭 / 排队分析）。触发词：operator.write、model-spending actions、captureEnabled defaults to true、keep new captures off across restarts、queued snapshots
+
