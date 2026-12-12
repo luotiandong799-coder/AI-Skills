@@ -2600,3 +2600,6 @@
 
 ## r1268B-2 · 删除权受读者约束
 - 读取与 pruning 共享 admission：预览与分析先读完文件，retention 才可删；只按时间轮转清理会删掉在读文件，表现为偶发读失败。（来源同上）
+
+## r1269A-3 · 后台子进程存活探测
+- Windows 上钩子派生的后台观察者继承父 Job Object，父进程退出即被一起杀掉：接口报 success、实际零分析，`observer.enabled: true` 是空操作；配置回显不等于产出，须看观察文件是否增长。修法=每次钩子触发探测上次观察者是否存活，连续 N 次（默认 3）未存活写警告日志；POSIX 靠 detached，Windows 无等价语义。（来源 GitHub affaan-m/ECC `skills/continuous-learning-v2/SKILL.md`，SHA e9968d2f）

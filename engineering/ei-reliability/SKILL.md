@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.68.0
+version: 3.69.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -268,4 +268,10 @@ version: 3.68.0
 - **★同一份"准入"管住读与删**：帧读取与 pruning **共享同一个 admission 闸**，因此**预览与分析会先把自己要读的文件读完，retention 才允许删除**。→ 判据：**删除不能只看"过期了"，还要看"有没有人在读"**；把过期判定与删除动作之间插一个读者计数，比事后修断链便宜。
 - **★反面**：只按时间轮转清理（cron 到点删），会删掉正在被读的文件——表现为"偶尔读失败"，很难复现。→ 修法：**过期 → 待删队列 → 读者释放后再删**。
 - **提升层**：工具（准入闸）／工作流（清理顺序）／可复用 Skill（"清缓存先查读者"检查项）。触发词：share admission、retention can remove them、finish reading
+
+## r1269A-3 · 后台子进程“启动成功”不是存活证明：Windows 作业对象会随父钩子退出带走观察者（来源：GitHub `affaan-m/ECC` · `skills/continuous-learning-v2/SKILL.md`《Observer platform support》段（SHA `e9968d2f9f748b8b15d1908a4017851cb17f1214`，2026-12-12 r1269A 实拉；逐串命中 `requires WSL2, Linux, or macOS` / `On native Windows (Git Bash / MSYS2) it starts and reports success, but the process is killed when the spawning hook exits and its Job Object closes` / `so no analysis ever runs` / `is effectively a no-op` / `writes an explanatory warning to observer-start.log once the observer has failed to survive several times in a row` / `ECC_OBSERVER_NOSURVIVE_WARN_AFTER` 默认 3；全库 `observer-start` 0、`Job Object` 仅命中"杀进程树"场景，非"父进程退出带走子进程"）
+- **★Windows 的派生进程归属父作业对象**：钩子/父进程派生的后台观察者继承其 Job Object；**父进程一退出，作业对象关闭，子进程被一起杀掉**——接口返回 success、日志写着已启动，实际一条分析都没跑。POSIX 上 `detached` 才能逃逸，Windows 没有等价语义。
+- **★配置项存在 ≠ 功能生效**：`observer.enabled: true` 在原生 Windows 上是**空操作**；判据不能看配置回显，要看"有没有产出"（观察文件是否增长、分析结果是否落盘）。
+- **★用连续未存活计数做自证**：每条钩子触发时探测上次观察者是否还活着；**连续 N 次（默认 3）未存活就写一条解释性警告**，而不是继续假装正常。→ 推广：任何"后台常驻"能力都要有存活探测 + 降级说明，缺这两样就别把"已开启"当"在工作"。
+- **提升层**：工具（Windows 进程/作业对象模型）／工作流（后台能力上线自检）／可复用 Skill（"后台常驻能力交付前查存活"检查项）。触发词：Job Object closes、no analysis ever runs、observer-start.log、NOSURVIVE_WARN_AFTER、detached 不生效
 

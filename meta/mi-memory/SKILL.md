@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.69.0
+version: 2.70.0
 module: MI
 modules: MI,AI
 ---
@@ -251,4 +251,18 @@ modules: MI,AI
 - **★引用不是"我记得你说过"，是"回原句取到的那一段"**：工具可用 `toolContext.resolveUserMessageExcerpt?.(excerpt)` **从本步"作者输入"里取回引用的原始措辞**（**包含已被消费的 steering**）；**标点与空白允许与提交的摘录不同**；**匹配不上就返回 `undefined`**——**没有"差不多是这句"**。
 - **★落库/写记忆时用同一把尺**：在基于工具的 memory flush 里，该校验用的是**已准备对话里的用户消息**，不是当前模型记忆里的复述。→ 判据：**凡是"用户原话"进 claim、进页面、进报告，都先过回查**；取不到就降级成转述并标注，别把复述当引文。
 - **提升层**：模型（引文与复述的界线）／工具（宿主回查接口）／工作流（写记忆前的引文校验点）。触发词：resolveUserMessageExcerpt、original wording、unmatched returns undefined、punctuation and whitespace can differ
+
+## r1269A-1 · 学习采样挂在“必然执行”的钩子上，别挂在“概率触发”的技能上（来源：GitHub `affaan-m/ECC` · `skills/continuous-learning-v2/SKILL.md`（SHA `e9968d2f9f748b8b15d1908a4017851cb17f1214`，2026-12-12 r1269A 实拉；逐串命中 `Skills are probabilistic -- they fire ~50-80% of the time based on Claude's judgment` / `Hooks fire 100% of the time, deterministically` / `Every tool call is observed` / `No patterns are missed` / `Learning is comprehensive`；全库 `50-80` 仅命中 RAG 时延/压缩率，非“技能触发概率”角度）
+- **★覆盖率是机制属性，不是模型自觉**：把“要我记得观察/记录”写成技能或提示词，实际只有 **~50-80%** 的回合会触发（模型自己判断该不该用）；换成 PreToolUse/PostToolUse 钩子后**每次工具调用都被记下**，才谈得上“不漏样本”。
+- **★推论：学习管线的输入端必须与执行端同层**——执行走了钩子/包装器，学习也挂同一层；执行靠模型自觉，学习漏一半是常态，不是偶发。→ 判据：**要求“每轮都能看到”的东西，只能放在必然执行的位置**；放在“相关时才触发”的位置上，先按 50-80% 折损再谈效果。
+- **★反模式**：把观察写成 skill 里的“请记录本次会话”，然后按全部会话统计命中率——分子天然缺 20-50%，得出的规律会系统性偏向“被记录的那些回合”。
+- **提升层**：工作流（学习采样点）／工具（钩子机制）／可复用 Skill（技能库的“观察层”应写成钩子契约而非提示条款）。触发词：deterministic observation、hooks fire 100%、skills are probabilistic、50-80% trigger rate
+
+## r1269A-2 · 学习条目先落“带置信度的原子条目”，够门槛才自动应用、跨项目才升全局（来源：同文件《The Instinct Model》《Confidence Scoring》《Instinct Promotion》段，2026-12-12 r1269A 实拉；逐串命中 `Atomic -- one trigger, one action` / `Confidence-weighted -- 0.3 = tentative, 0.9 = near certain` / `0.7 | Strong | Auto-approved for application` / `Same instinct ID in 2+ projects` / `Average confidence >= 0.8` / `hashed to create a portable project ID` / `Only instincts (patterns) can be exported -- not raw observations`；全库 `average confidence` 0、`auto-promotion` 0）
+- **★原子层在正式技能之前**：单条学习结果 = **一个触发 + 一个动作**（YAML 带 `trigger/confidence/domain/source/scope` 与证据清单），不直接改正式技能。→ 好处：证据不足时不会把半成品规则写进常驻指令，纠正成本低。
+- **★置信度四档决定“用不用”**：`0.3` 试探（只建议不执行）／`0.5` 相关时应用／`0.7` **自动应用**／`0.9` 核心行为。升：重复观察到、用户不纠正、多源一致；降：用户明确纠正、长时间不再出现、出现矛盾证据。→ 判据：**“写过就算学会”是错的；没有降档机制的知识只会越积越假**。
+- **★升全局要双条件**：同一 ID 出现在 **≥2 个项目**且**平均置信 ≥0.8** 才允许项目级→全局；项目 ID 由 `git remote get-url origin` **哈希成 12 位**（同一仓库在不同机器得同一 ID），无 git 时才回退绝对路径哈希，因此“同名不同库”不会被误合并。
+- **★导出只导模式不导原始观察**：可分享的是 instinct（含触发词与置信度），`observations.jsonl` 原文不出本机。→ 判据：**共享学习成果与共享会话记录是两件事**，导出格式要只留模式。
+- **提升层**：可复用 Skill（技能库“暂存—晋级”两层结构）／工作流（晋级双条件）／模型（置信度语义）。触发词：atomic instinct、confidence ladder、auto-approved at 0.7、promote at 2 projects/0.8、portable project id
+
 

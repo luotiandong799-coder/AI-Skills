@@ -1057,3 +1057,9 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 ## r1267B-3
 - **（r1267B-3）引用回原句校验**：resolveUserMessageExcerpt 从本轮作者输入取匹配段落（含已消费 steering），标点空白可差，未匹配返回 undefined；memory flush 用已准备对话的用户消息；原话进 claim/页面/报告前先回查，取不到就降级为转述并标注。（来源 OpenClaw《Building plugins》）
+
+## r1269A-1
+- **（r1269A-1）学习采样挂必然执行层**：技能/提示词触发的观察只有 ~50-80% 覆盖，钩子（PreToolUse/PostToolUse）100% 确定性、每次工具调用都记；要求“每轮都能看到”的东西只能放必然执行位置，否则先按 50-80% 折损再谈效果。（来源 GitHub affaan-m/ECC `skills/continuous-learning-v2/SKILL.md`，SHA e9968d2f）
+
+## r1269A-2
+- **（r1269A-2）原子条目 + 置信度晋级**：单条=一触发一动作，带 trigger/confidence/domain/source/scope 与证据；0.3 试探/0.5 相关应用/0.7 自动应用/0.9 核心；重复观察与不纠正升、用户纠正与矛盾降；项目→全局需同 ID ≥2 项目且平均置信 ≥0.8；项目 ID 由 git remote URL 哈希（跨机同 ID）；导出只导模式不导 observations 原文。（来源同文件《The Instinct Model》《Confidence Scoring》《Instinct Promotion》）
