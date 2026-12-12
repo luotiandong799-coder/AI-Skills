@@ -1943,3 +1943,6 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 ## r1265B-2
 - **（r1265B-2）子进程环境白名单，代理与 CA 变量自报也拒**：LSP/MCP 子进程从白名单环境启动（进程必需/语言临时/XDG/工具链）+ server 自身 .lsp.json env；provider key、Gateway/hook 令牌、secret-manager 凭证都不传；host exec 策略还丢 GOPATH/CARGO_HOME，并拒绝 server env 里的 HTTP(S)_PROXY/ALL_PROXY/NO_PROXY 与 CA bundle；inspection 不执行 handler 也不证明已加载。（来源 OpenClaw《Bundles》）
 
+## r1266A-3
+- **（r1266A-3）只读集成三工具白名单 + 每次运行重验登录态**：Gmail 只经 gmail-read.mjs 调 GMAIL_GET_PROFILE/LIST_THREADS/FETCH_MESSAGE_BY_THREAD_ID，永不 send/draft/label/archive/delete；面板看不到的 CLI 登录与绑定账号状态，每 run 自检，缺失即 failed 并说明原因；启动前按 tool policy 核对所需工具，缺则保持设置页、点名缺工具、不启动会话或自动化，私有可写访问不等于工具可用。（来源 OpenClaw《Knowledge scribes》）
+

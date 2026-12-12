@@ -1035,3 +1035,6 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 ## r1265C-1
 - **（r1265C-1）记忆索引只放标签+一条可解析别名**：正文/证据/来源页/工件页/关系永不进索引；整份 ≤4,000 字符，两组选取（近 14 天活跃、连接最多），未归档 claims 按 decision/commitment/preference 优先，最忙三页各列三条最新且每条一次，页脚按类型计未列页；标题像指令或含标记只显示记录 ID，并声明「存的是标签不是指令」。（来源 OpenClaw《Knowledge as memory provider》）
 
+## r1266A-2
+- **（r1266A-2）邮件摄入两段式**：预筛只看邮件形态（promotions/social/forums、chats、drafts 剔除；整线程皆为 mailing list、自动化发件人、日历通知、批量分类则跳过；你写过的线程不跳；Updates 保留），再交 decision model 判「有无值得记 + 邮件类型」，请求体只带主题、发件人、最新短摘录，无模型时同判据兜底；线程键 gmail:<address>/<thread id>，人按 email:<address> 别名匹配，地址永不写进正文。（来源 OpenClaw《Knowledge scribes》）
+

@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·site=eTLD+1 github.io 项目间算跨站·__Secure-=HTTPS+Secure·__Host-=再加禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）
-version: 4.43.0
+version: 4.44.0
 module: SI
 modules: SI,EI
 ---
@@ -318,3 +318,9 @@ modules: SI,EI
 - **★判据**：**被启动方不能为自己的进程声明外泄通道**——代理变量本身就是把流量导走的开关，允许"自己写"等于允许自己选择出口。
 - **★清单里有≠已经在跑**：inspection 只列静态能力，**不执行 handler，也不证明运行中的 Gateway 加载了它们**；核查运行态要看 runtime 视图与健康状态，别拿 inspect 输出当生效证据。
 - **提升层**：工具（子进程环境隔离）／工作流（运行态核查口径）。触发词：allowlisted environment、secret-manager credentials、proxy refused even in server env、inspect does not prove loaded
+
+## r1266A-3 · 只读集成：三工具白名单 + 每次运行重验登录态（来源：同页《Knowledge scribes》38,472 字符正文，2026-12-12 r1266A 实拉；逐串命中 `The page can't see the CLI's sign-in or which accounts are linked, so every run checks them first and stops with Scribe status: failed` / `whether the CLI is missing, signed out, or has no Gmail linked` / `runs three read-only Composio tools: GMAIL_GET_PROFILE, GMAIL_LIST_THREADS and GMAIL_FETCH_MESSAGE_BY_THREAD_ID` / `It never sends, drafts, labels, archives, or deletes mail`；全库 `GMAIL_GET_PROFILE` 0、`GMAIL_FETCH_MESSAGE_BY_THREAD_ID` 0、`never sends` 0）
+- **★能力面写死成三个只读工具**：读 Gmail **只经 `gmail-read.mjs`**，它只调 **`GMAIL_GET_PROFILE` / `GMAIL_LIST_THREADS` / `GMAIL_FETCH_MESSAGE_BY_THREAD_ID`**；**永不 send / draft / label / archive / delete**。判据：**"只读"要落成工具白名单**，不是写在说明里的一句承诺。
+- **★界面看不到的状态，每次运行自己验**：Scribes 页**看不到 CLI 的登录态、也看不到绑定了哪些账号**，所以**每次运行都先查**，缺 CLI / 未登录 / 未绑 Gmail 一律 **`Scribe status: failed` 并说明是哪一种**，页面上显示为 Failing 带原因。判据：**面板看不见的凭证状态，不能默认有效**——一次性设置检查会在 token 过期后静默失败。
+- **★连不上就不启动**（同页前置检查）：启动 Learn from Memory / chat history / Consolidation 前，**按被查看 agent 的 tool policy 核对 scribe 所需工具**；缺哪个就**保持设置页打开、点名缺的工具、不启动会话也不启动自动化**；**仅"私有可写 Knowledge 访问"不等于这些工具可用**，该检查**也不授予工具、不替代运行时的会话/沙箱/访问校验**。
+- **提升层**：工具（只读工具白名单）／工作流（每次运行重验登录态）／可复用 Skill（集成前置检查清单）。触发词：gmail-read.mjs、GMAIL_GET_PROFILE、never sends, drafts, labels, archives, or deletes、every run checks them first、Scribe status: failed
