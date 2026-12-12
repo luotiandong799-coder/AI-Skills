@@ -11,3 +11,9 @@
 - `If a script starts A, B, C, and D in that order and B is Failed, relaunching returns A from cache and runs B, C, and D again.`
 - `If you edit a script that started A, B, C, and D so that it starts A, C, B, and D, the second agent to start is now C ... Relaunching returns A from cache and runs C, B, and D again.`
 - `If you background your session or exit Claude Code while a workflow run is in progress, the run doesn't continue on its own.`
+
+## r1276A-3 · 双层预算闸 + 收尾保留区：任务级与单次运行级各自封顶，剩不够就不启动，进入保留区只许写回（来源：GitHub `BaaRai/ARTEX`·`README.md`，SHA `24d499c575526e23939e5c47afabca907a2bebb1`，2026-12-12 r1276A 经 GitHub contents API 实拉）
+- **两级封顶**：任务级（planner + 全部 worker）与单次运行级（一个 worker run）各有 token/turn 上限；不是「一个总预算管到底」。
+- **启动闸用「剩余 ≥ 估算」**：`a worker is not started when the remaining budget cannot cover it`；估算取已完工 worker 的均值，没有历史时回落默认 `50,000 tokens and 10 turns`。
+- **预留收尾区**：reserve = `the larger of 5% and 20,000 tokens, and 2 turns`；进入后 planner 只写总结与终判，`workers may only write back`——保住「有结论」而不是「跑到断气」。
+- **超预算直接定终态**：`past the task budget plus the reserve the final goal judgment is skipped`，任务以 timeout 收，不再花一次终判的钱；被恢复的任务若已在 reserve 内 `does not get another worker`。

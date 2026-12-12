@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.61.0
+version: 2.62.0
 agent_created: true
 module: OI
 modules: OI
@@ -246,3 +246,12 @@ modules: OI
 - **与既有条分工**：`wb-subagent-delegation` 已有派活拓扑、回执三态、接管即拒；本条管**路由为复合对象、整条应用、隔离与限额**，重叠约 25%，独有增量 >70%。
 - **提升层**：工具（子代理路由）／工作流（派活前整条应用+小任务验证）／可复用 Skill（派活说明三要素：路由、限额、隔离范围）。
 - **触发词**：Apply the complete route、provider/model/limits 一条路由、半旧路由、isolated subagents、limits 是成本闸。
+
+
+## r1276A-2 · 事件驱动派活：图一变就唤醒、多数唤醒派 0 个即收工、todolist 跨唤醒保留、worker 可互查轨迹（来源：GitHub `BaaRai/ARTEX`·`README.md`，SHA `24d499c575526e23939e5c47afabca907a2bebb1`，2026-12-12 r1276A 经 GitHub contents API 实拉；逐串命中 `any graph change wakes the planner` / `most wake-ups dispatch 0 (no new direction means done)` / `todolist retained per task across wake-ups` / `dispatches the next step only when its prerequisites are satisfied by facts` / `search each other's execution traces` / `each worker remains confined to the intent it claimed`）
+- **触发源是状态变更，不是轮询**：`any graph change wakes the planner`，planner 醒来先读局面（图概览 + 覆盖/范围），再决定派 0..N 个 intent。
+- **「派 0 个」是正常收工信号**：`most wake-ups dispatch 0 (no new direction means done)`——把「没新方向」当成完成判据，而不是继续试探；避免为了显得在干活而空转。
+- **待办链跨唤醒保留，按前置事实放行**：`todolist retained per task across wake-ups`，下一步只在 `prerequisites are satisfied by facts` 时派；链条写一次，不必每轮重述。
+- **子代理只认自己的 intent，但可检索彼此轨迹**：`each worker remains confined to the intent it claimed`，同时允许 `search each other's execution traces`——没升格成事实的报错片段、隐藏参数仍可复用；边界是「不改别人领的活，只读别人的现场」。
+- **提升层**：工作流（派活循环）/ 可复用 Skill（唤醒—判方向—派 0/派 N—回写的固定回路）。
+- **触发词**：事件驱动唤醒、dispatch 0、无新方向即完成、跨唤醒 todolist、前置事实放行、worker 互查轨迹。

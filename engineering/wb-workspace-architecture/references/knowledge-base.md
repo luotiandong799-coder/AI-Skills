@@ -61,3 +61,9 @@
 - 导入技能进 `~/.hermes/skills/openclaw-imports/`：独立命名空间便于整体回滚/重导（全库 `openclaw-imports` 0）。
 - 密钥 `only with --migrate-secrets` 且白名单五类，默认不搬；迁移先 `--dry-run`。
 - 提升层：工具/工作流/可复用 Skill。触发词：tool store、openclaw-imports、migrate-secrets。
+
+## r1276A-1 · 工作区状态拆成「事实图 + 探索图」两张：程序算去重与包含、agent 只交原始观测，靠锚点算覆盖（来源：GitHub `BaaRai/ARTEX`·`README.md`，SHA `24d499c575526e23939e5c47afabca907a2bebb1`，2026-12-12 r1276A 经 GitHub contents API 实拉）
+- **两张表各管一件事**：资产图是跨任务共享的**事实源**（`root_domain / subdomain / ip / service / app / endpoint`），父子关系与**去重键由程序算**，agent 只交原始观测；探索图是每任务的血缘链（`goal / intent / fact / finding / hint`，边为 `spawns / derived_from / yields / proves`）。
+- **锚点把两图接起来才算覆盖**：`exploration_anchors(node_id, asset_id)` 记录「哪条 intent 碰过哪个资产」，覆盖度 = 有锚点的资产 ÷ 在范围资产；只看「做了多少步」永远算不出漏了什么。
+- **落地**：长任务台账拆「事实表 + 轨迹表」——事实表只收原子观测（对象、属性、证据 id），去重与归类交给脚本；轨迹表记 intent→fact→finding 的派生边；两边用同一对象 id 做锚点，交付前先跑覆盖清单。
+- **提升层**：工作流（状态分层）/ 可复用 Skill（台账两表 + 锚点覆盖）。

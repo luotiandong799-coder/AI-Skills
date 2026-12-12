@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -151,3 +151,11 @@ modules: EI,TI
 - **与既有条分工**：`wb-workspace-architecture` 已有三层配置面与目录约定；本条管**依赖副本落位、导入命名空间、密钥迁移开关**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（安装/迁移落位）／工作流（先预览后导入）／可复用 Skill（迁移四答：自带还是覆盖、放哪个命名空间、密钥搬不搬、预览了吗）。
 - **触发词**：tool store、does not replace your system Git、openclaw-imports、migrate-secrets、dry-run 预览、导入即分类。
+
+
+## r1276A-1 · 工作区状态拆成「事实图 + 探索图」两张：程序算去重与包含、agent 只交原始观测，靠锚点算覆盖（来源：GitHub `BaaRai/ARTEX`·`README.md`，SHA `24d499c575526e23939e5c47afabca907a2bebb1`，2026-12-12 r1276A 经 GitHub contents API 实拉；逐串命中 `one for what you know about the target, one for how the test is progressing` / `Parent-child relationships and deduplication keys are computed by the program; agents only submit raw observations` / `goal / intent / fact / finding / hint` / `spawns / derived_from / yields / proves` / `exploration_anchors(node_id, asset_id)` ties intents, facts and findings to concrete assets` / `This also powers asset test coverage`）
+- **两张表各管一件事**：资产图是跨任务共享的**事实源**（`root_domain / subdomain / ip / service / app / endpoint`），父子关系与**去重键由程序算**，agent 只交原始观测；探索图是每任务的血缘链（`goal / intent / fact / finding / hint`，边为 `spawns / derived_from / yields / proves`）。
+- **锚点把两图接起来才算覆盖**：`exploration_anchors(node_id, asset_id)` 记录「哪条 intent 碰过哪个资产」，覆盖度 = 有锚点的资产 ÷ 在范围资产；只看「做了多少步」永远算不出漏了什么。
+- **落地**：长任务台账拆「事实表 + 轨迹表」——事实表只收原子观测（对象、属性、证据 id），去重与归类交给脚本；轨迹表记 intent→fact→finding 的派生边；两边用同一对象 id 做锚点，交付前先跑覆盖清单。
+- **提升层**：工作流（状态分层）/ 可复用 Skill（台账两表 + 锚点覆盖）。
+- **触发词**：事实图、探索图、anchors、asset coverage、只交原始观测、去重键程序算、覆盖分母。

@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.7.0
+version: 1.8.0
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -222,3 +222,13 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★重放按启动顺序逐位比对，命中点即"断点"，其后一律重跑**：completed 的代理返回存档结果；**第一个 prompt 与前次不同的代理重跑，并且它之后的每一个都重跑**（哪怕它们上次已完成）。脚本顺序被改（A,B,C,D → A,C,B,D）时，第二个位置起全部重跑。⇒ 判据：**重放成本 = 第一个变更点之后的整段**，不是"只补失败那一步"；所以把**不稳定的探索**放在前面、把**贵的确定性步骤**放在后面，改脚本时不要调换位置。**提升层**：工作流（成本结构）/ 工具（重放语义）。
 - **★失败与"单停一个"都按失败处理，会连带重跑下游**：一个代理 Failed，则它和它之后的所有代理重跑（前面的走缓存）；在面板里单独停掉一个代理也算 failed；整轮停止则"正在跑的"下次从头跑、且不计为失败。⇒ 落法：`fan-out` 里不要把昂贵步骤排在易失败步骤之后；长跑前先确认前置步骤稳定。**提升层**：工作流（失败传播）。
 - **★重放前必须确认上一轮代理已真正退出**：若停止的运行里还有代理进程没退出，重启会被**拒绝**，避免两份同名代理并行。⇒ 判据：**"我点了停止"不等于"它停了"**——重启前查残留进程，否则会得到"重启失败"而不是"重复执行"。**提升层**：工具（生命周期）。
+
+
+## r1276A-3 · 双层预算闸 + 收尾保留区：任务级与单次运行级各自封顶，剩不够就不启动，进入保留区只许写回（来源：GitHub `BaaRai/ARTEX`·`README.md`，SHA `24d499c575526e23939e5c47afabca907a2bebb1`，2026-12-12 r1276A 经 GitHub contents API 实拉；逐串命中 `cap a whole task (planner and workers)` / `cap one worker run` / `a worker is not started when the remaining budget cannot cover it` / `the larger of 5% and 20,000 tokens, and 2 turns` / `workers may only write back` / `past the task budget plus the reserve the final goal judgment is skipped` / `the per-worker cost estimate starts again from the defaults (50,000 tokens and 10 turns)` / `does not get another worker`）
+- **两级封顶**：任务级（planner + 全部 worker）与单次运行级（一个 worker run）各有 token/turn 上限；不是「一个总预算管到底」。
+- **启动闸用「剩余 ≥ 估算」**：`a worker is not started when the remaining budget cannot cover it`；估算取已完工 worker 的均值，没有历史时回落默认 `50,000 tokens and 10 turns`。
+- **预留收尾区**：reserve = `the larger of 5% and 20,000 tokens, and 2 turns`；进入后 planner 只写总结与终判，`workers may only write back`——保住「有结论」而不是「跑到断气」。
+- **超预算直接定终态**：`past the task budget plus the reserve the final goal judgment is skipped`，任务以 timeout 收，不再花一次终判的钱；被恢复的任务若已在 reserve 内 `does not get another worker`。
+- **落地**：脚本/多步任务开工前写三行——总预算、单步预算、收尾保留；每步启动前比对剩余；到保留区切「只写回」模式；进程重启后账本可恢复，但单步估算回默认值，别拿旧均值当准。
+- **提升层**：工作流（成本治理）/ 工具（预算闸）/ 可复用 Skill（三行预算书）。
+- **触发词**：task budget、intent budget、wrap-up reserve、剩余不足不启动、只许写回、超预算跳过终判。
