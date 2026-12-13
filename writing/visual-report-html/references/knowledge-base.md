@@ -49,3 +49,12 @@
 - **★单文件自包含**（除 CDN 一个脚本外全部内联），打开即用、可直接发人。→ 判据：**要装环境才能看的交互件，等于没交付**。
 - 与既有条分工：`r1295A-2` 管复杂工程打包成单文件；本条管**模板固定/可变分区、种子可复现、参数设计口径**，重叠约 35%，独有增量 >60%。
 - **提升层**：工具（p5/CSS 单文件产物）/ 工作流（固定区-可变区装配）/ 可复用 Skill（参数六类清单 + 种子导航规格）。触发词：viewer template、fixed vs variable、randomSeed/noiseSeed、same seed same output、seed navigation、100 variations、参数六类。
+
+## r1307C-1 · 交付物要分"规范导出"与"阅读变体"：运行时状态不进导出，画面上每个计数都要有作者证据（来源：GitHub `tt-a1i/archify`·`DESIGN.md`，SHA `eaf1c8bc3dc1deaa529e83a0f627f27192a0674a`，2026-12-14 r1307C 经 GitHub MCP 实拉；逐串命中 `Viewer state stays outside canonical exports; proof remains portable and deterministic` / `keep runtime exploration outside canonical SVG, raster, Share Card, and WebM backgrounds` / `Viewer glow, overlays, focus, and temporary marks are removed from visual exports unless the export explicitly owns that narrative` / `derive every focus, reachability query, route, story, source link, receipt, and count from authored or locally verified evidence` / `it never says blast radius or breakage`；全库 `canonical export` 0 / `规范导出` 0）
+
+- **★两类产物必须分开命名**：**规范导出**（SVG/PNG/WebM/分享卡）只含作者声明的内容；**阅读变体**（带焦点光晕、搜索高亮、临时标记、证据胶囊的运行时视图）永远不冒充导出。→ 判据：**导出必须"可移植且确定"**——同一份作者内容重开一次应得到同一张图；带运行时状态的截图不算交付件。
+- **★导出前有一张剥除清单**：焦点/选中光晕、临时面板、遮罩、搜索高亮、viewer-only 的证据胶囊、动画帧。→ 判据：**凡"只有看着的时候才存在"的东西，一律在导出前删掉**；确需保留的阅读变体（如带方向与计数头的分享卡）必须在其标题与回执里**自称变体**。
+- **★画面上每个数字都要有出处**：节点数、连线数、最大跳数、来源链接、回执里的计数——全部由"作者声明的"或"本地核验过的"证据生成。→ 判据：**估算出来的计数就是伪造证据**，宁可留空也不填一个看着合理的数。
+- **★回执用词按证据强度封顶**：图的上下游可达只能报"节点数/连线数/最大跳数"，不许升级成"爆炸半径/影响面/破坏"（那需要独立的代码分析证据；`wb-code-review` 已有"列调用者不是爆炸半径"，本条管的是**图上措辞的封顶规则**）。
+- **落地**：交付 HTML/图之前跑一遍导出三问——①这张图里有没有运行时状态？②有的话删了还讲得清吗？③图上每个数字我能不能指到出处。
+- **提升层**：工作流（导出/阅读变体分离）／可复用 Skill（导出剥除清单 + 计数出处三问）。触发词：canonical export、viewer state、portable and deterministic、strip focus glow、 authored evidence、maximum hops、blast radius wording cap。

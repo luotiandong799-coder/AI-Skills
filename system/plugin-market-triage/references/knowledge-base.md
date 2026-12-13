@@ -54,3 +54,12 @@
 ## r1265B-3
 - **（r1265B-3）兼容层整条声明校验**：defaultPrompt 每条 ≤128 码点、最多 3 条，先折空白；非法声明整条忽略并告警、不静默截短；commands/agents/output-styles/.cursor/commands 按额外技能根加载（Markdown 即斜杠命令），hook pack 是集合目录、声明叶子目录不加载；导入 settings.json 先消毒 shellPath/shellCommandPrefix；只有 stdio LSP 可运行，其它传输只在 inspect 里出现。（来源 OpenClaw《Bundles》）
 
+
+## r1307C-2 · 安装协议：先确认范围、目标面有"未托管文件"即停并保留、逐目标验证，只为"装成功＋自检通过"的目标报可用（来源：同上 `tt-a1i/archify`·`llms.txt`，SHA `a157e657cdbe939d685a7172f42438af7a7ccd2b`，2026-12-14 r1307C 实拉；逐串命中 `wait for them to confirm the scope before you install` / `Do not generate a diagram, scan a repository, or update anything else as part of installation` / `Stop unless the listing contains exactly two skills` / `If an existing ... destination contains unmanaged files, stop and report the conflict before running the installer; preserve those files` / `--yes only skips prompts for the confirmed scope` / `Say ... is ready only for targets whose installation and doctor check succeeded; report skipped or failed targets separately`；全库 `非托管文件` 0）
+
+- **★三步前置，顺序不可换**：①**只列不装**（`--list` 先看包内到底有几个技能、名字对不对，数量或名字不符就停）；②**确认范围**（全局还是本项目、装给哪个 agent，先告诉用户每条命令会做什么再等确认）；③**检查目标面**（每个目标目录里已有什么）。
+- **★"未托管文件"就是冲突，遇冲突即停并保留**：目标位置若已有同名但不由本安装器管理的文件，**在跑安装器之前**停下报告，原文件原地保留；`--copy` 模式下同样"不动未托管文件、遇冲突即停"。→ 判据：**宁可装不上，也不覆盖来源不明的东西**。
+- **★安装只做安装**：不顺手生成图、不扫仓库、不改别的配置；`--yes` 只用来跳过**已确认范围内**的交互提示，不能用来跳过冲突检查；不加额外的 skill/agent/来源，不加 `--force`。
+- **★逐目标验证，通过才报可用**：每个目标装完各跑一次自检（如 `doctor`）；**只有"安装成功 + 自检成功"两件都成立**才说 ready，**跳过与失败要分开报**，不许合并成一句"已装好"。
+- **★落地**：给自己的"装技能/装插件/批量同步"变成固定五步——列表核对 → 范围确认 → 目标面扫描 → 最小参数安装（显式点名要装的项）→ 逐目标自检并逐条报结果。
+- **提升层**：工作流（安装协议）／可复用 Skill（安装前置检查单）。触发词：list before install、confirm scope、unmanaged files、preserve on conflict、no force flag、doctor per target、ready only if verified、skipped vs failed。

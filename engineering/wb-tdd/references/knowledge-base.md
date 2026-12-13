@@ -30,3 +30,13 @@
 - **★观测身份只覆盖"声明过的输入"**：配置身份哈希的是原生配置依赖与生效设置，环境身份哈希的是显式白名单与 include 文件内容；文档自己写明——**这是观测身份，不是"所有环境输入都已覆盖"的承诺**，导出缺失仍是数据缺口。→ 判据：**可信度声明要连带写出它的边界**；说"已哈希环境"而不说"白名单内"，会被当成全环境等价。
 - **与 `wb-tdd` 既有「红-绿-重构」「测试要能失败」条分工**：那些管单个测试怎么写；本条管**"允许不跑"的取证与降级纪律**，重叠约 20%、独有增量 >75%。
 - **提升层**：工作流（选择性执行的取证门槛）／工具（观察导出与降级链）／可复用 Skill（跳测检查单：文件级证据 → null≠空集 → 冻结身份 → 逐级降级并告警 → 隔离成本单独计价 → 声明边界）。触发词：adaptive CI、file-level evidence、stay null、preExecution、frozen identity、version-2 payload、fresh cache。
+
+## r1307C-3 · 先写"胜利条件"的 E2E：一条 happy + 至少一条失败路径，按能力门控而不能静默跳过（来源：GitHub `firecrawl/firecrawl`·`AGENTS.md`，SHA `93f2a1d39a7a5eeba69a28a10e7e25433506d3b1`，2026-12-14 r1307C 实拉；逐串命中 `Write some end-to-end tests that assert your win conditions` / `1 happy path` / `1+ failure path(s)` / `E2E ... is always preferred over unit testing` / `gate tests in the following manner` / `If it requires fire-engine: !process.env.TEST_SUITE_SELF_HOSTED` / `Don't try to pnpm start manually`；与既有「允许不跑」取证纪律重叠约 35%、独有增量 >60%）
+
+- **★先写测试，断言的是"胜利条件"**：动手实现之前先写下"这次改动达成后，用户能看到什么"，测试直接断言那个可见结果（E2E 优先），而不是断言内部函数或实现细节。→ 判据：**说不出胜利条件的改动，还没想清楚要做什么**。
+- **★最小测试集是"1 happy + ≥1 failure"**：一条正常路径，至少一条失败路径；只有当存在**代码路径显著不同**的多条正常路径时才多加。→ 判据：**没有失败路径的测试只证明了好天气**。
+- **★按能力门控，不静默跳过**：测试要声明自己需要的能力（例如"需要专有抓取引擎""需要 AI key"），在不具备该能力的配置下**由条件判定不进入**，而不是跑挂、也不是标个 skip 混进绿色。→ 判据：**"skip"会让绿灯说谎，条件门控让"没能力就不算这轮的成绩"**。
+- **★E2E 优先于单测**：跨组件/跨进程的真相只有端到端能证；单测留给纯函数与边界。
+- **★环境一次起好，不手工逐个 start**：用项目提供的 harness（起 API + worker + 依赖）跑测试；手工起服务再跑，等于把环境差异当测试失败。
+- **★落地**：每个改动先写"胜利条件"一句话 + 两条 E2E（happy/failure）+ 能力门控装饰；本地只跑相关用例，全量交给 CI。
+- **提升层**：工作流（测试先行与门控）／可复用 Skill（胜利条件测试单）。触发词：win conditions、1 happy path、failure path、E2E over unit、gate not skip、harness、TEST_SUITE_SELF_HOSTED。
