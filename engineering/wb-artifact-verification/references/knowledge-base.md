@@ -7391,3 +7391,13 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **假成功的一种典型形态**：`.inc` 在 A 项目是 PHP、B 项目是 Pascal、C 项目是 SQL；`.h` 可能是 C 或 C++；`.m` 可能是 Objective-C 或 MATLAB。解析器只能选一个全局默认，**选错不会报错**——文件按错误语言解析出零星几个无关节点，索引看着是满的，真正的符号却一个都没进来。
 - **判据：覆盖数量不是覆盖质量**。声称「已索引 N 个文件」而抽检若干文件的关键符号缺失，就是语言错配；验证要抽「该文件本该有的符号」而不是数节点。
 - **修正方式是把歧义写进项目配置**（`language.inc=php` 这类显式声明），并让声明贯穿分类、抽取、语法、导入与缓存——**同一文件换语言重解析必须换缓存键**，否则旧结果会被复用。
+
+## r1288B-3 · 数据搬运的"已复制"判据要分开四问：尺寸、内容、冲突、可重入（来源：Langflow《File management》`docs.langflow.org/concepts-file-management` 14,288 字符，2026-12-13 r1288B 实拉；逐串命中 `a file counts as copied only when the bucket reports an object of the same size` / `A file already in the bucket with the same size but different content` `is reported rather than skipped` / `it compares size only and says so` / `Nothing is deleted from local disk, files already in the bucket are skipped` / `form both backends read` / `file_conflict` / `bad_name` / `no_source_bytes` / `attachment_unmatched` / `verify_failed`；全库 `verify_failed` 0、`file_conflict` 0）
+
+- **★"已复制"= 目标端报同尺寸对象，不是"命令跑完了"**：`a file counts as copied only when the bucket reports an object of the same size`。→ 判据：**成功判据要落在目标端的可观测事实**；按"本地命令退出 0"记成功，中断重跑时就分不清哪些真落了。
+- **★同尺寸不同内容必须报，不能当已存在跳过**：目标端已有同尺寸但不同内容的对象 `is reported rather than skipped`；而**分片上传（>8 MiB）只能比尺寸，且明确声明 `it compares size only and says so`**。→ 判据：**校验强度要按可达证据分档并显式声明降级**——把"只比了尺寸"写成"校验通过"就是假账。
+- **★可重入靠"跳过已存在 + 只计新增"**：`Nothing is deleted from local disk, files already in the bucket are skipped`——搬完不删源、已在目标的跳过，所以中断后重跑是安全的。→ 判据：**搬运脚本默认必须可重入**；"先删再搬"在中断后就是数据缺口。
+- **★源端路径要重写成两端都认的键**：聊天附件记的是本地绝对路径，对象存储读不懂，命令把它们改写成 `<id>/<文件名>` 形式（`form both backends read`）。→ 判据：**换存储后端时，引用它的元数据（聊天记录/索引表）必须同步改写**，否则文件在但打开报错，且这类错误只在有人真去读时才暴露。
+- **★失败要分类到可处置的颗粒度**：`file_conflict`（同键不同内容）、`bad_name`（`..` 之类目标端拒收的名字）、`no_source_bytes`（源端无字节）、`attachment_unmatched`（附件路径匹配不到文件）、`verify_failed`（复制后尺寸不符）。→ 判据：**每一类对应不同处置**（改名/重传/补源/修引用/重试），混成一个"失败"就只能整批重来。
+- **与 `meta/knowledge-governance` `r1258B-2`、`wb-release-maintain` `r604A` 分工**：前者管**镜像发布四要素对账（路径/大小/SHA-256/权限位）**、后者管**迁移被信号中断的退出码**；本条管**搬运工具的"已复制"判据、校验降级声明、可重入与失败分类**，重叠约 55%，独有增量 >40%。→ **提升层**：工作流（搬运与迁移验收单）／工具（校验降级显式化）。触发词：relocate-files、counts as copied、same size different content、size only and says so、nothing deleted from local、file_conflict、bad_name、no_source_bytes、verify_failed。
+

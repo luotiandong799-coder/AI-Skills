@@ -2353,3 +2353,12 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★技能粒度像函数：要能独立交付一件连贯的事**：切太窄会让一次任务加载多个技能（开销 + 指令冲突），切太宽又难精确激活；查库 + 格式化算一个单元，再包数据库管理就过头。→ 判据：**一个技能一个动词性职责**，跨职责拆开或指向别的技能。
 - **★从真实经验长出来，不从通用知识编**：做完一个真实任务后回捞"走通的步骤 / 你纠偏的地方 / 输入输出格式 / 你补的项目背景"；有现成 runbook、review 评论、修复 patch 时用它们合成，比"最佳实践文章"合成强。→ 判据：**没有一次真实执行就还没有技能**。
 - **与既有条分工**：本技能既有条目管节省率分层与清单成本；本条管**正文内容取舍判据与粒度**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能瘦身）／可复用 Skill（裁剪四问）。触发词：cut test、would the agent get this wrong、coherent unit、real expertise、token 竞争。
+
+## r1288B-1 · 批量生成的三档节流是参数化的，不是"一次发一批"（来源：Langflow《Batch Run》`docs.langflow.org/batch-run` 5,179 字符，2026-12-13 r1288B 实拉；逐串命中 `Rate-limit responses automatically reduce the batch size` / `batch_size` `Default=5` / `delay_between_batches` / `max_rate_limit_retries` `Default=3` / `If empty, all columns are formatted in TOML` / `model_response` / `A DataFrame with all original columns plus the model's response column`；全库 `Rate-limit responses automatically` 0）
+
+- **★限流要能自动降批，而不是失败退出**：`Rate-limit responses automatically reduce the batch size`——撞到上游限流时这一批自动缩小继续跑。→ 判据：**批量作业的稳态是"自适应降速"**，把限流当致命错误会让整批停在半路，前面跑完的行也难对齐。
+- **★三个旋钮要显式设，默认值不是最优**：`batch_size` 默认 **5**、`delay_between_batches` 默认 **0** 秒、`max_rate_limit_retries` 默认 **3**（每请求）。→ 判据：**不设批间延迟 + 不设重试次数 = 靠平台兜底**；免费/低档账户上应把 batch 降到 2–3、延迟 1–2 秒，把"限流重试"留给少数偶发。
+- **★输入列名要给，否则整行按 TOML 拼**：`column_name` 为空时 `all columns are formatted in TOML`。→ 判据：**多列数据集不指定列，模型会收到一整段 TOML 而不是那句提示**——结果看似正常实则是格式问题，不是模型问题。
+- **★输出是"原列 + 一列响应"，列名可配**：`output_column_name` 默认 `model_response`，产物 `batch_results` 是 `A DataFrame with all original columns plus the model's response column`。→ 判据：**批量结果必须保留原始列**（id/序号/标签），否则回写评测集时无法逐行对齐。
+- **与 `r1288A-1` 分工**：那条管**单流程的轻评测机制（三列/串行/回写）**；本条管**批量跑的量控参数（批大小/批间延迟/限流重试/列契约）**，重叠 <25%。→ **提升层**：工具（批量组件参数）／工作流（批量节流配置单）。触发词：Batch Run、batch_size 5、delay_between_batches、max_rate_limit_retries 3、column_name 空走 TOML、model_response 列、batch_results。
+
