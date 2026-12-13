@@ -27297,3 +27297,12 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★计数是快照，不是实时**：用量计数**每次进 tab 只加载一次**，页开久了要刷新才看到当前数字。→ 判据：**决策依赖的数字要标注采集时刻**；拿半小时前的计数做"影响 3 条还是 300 条"的判断，结论会偏得很自然。
 - **与 `wb-execute-discipline` 既有「破坏性操作要二次确认」条分工**：那条管"要不要确认"；本条管**软删除的三段语义（下线/恢复/销毁）与依赖暴露**，重叠约 25%、独有增量 >65%。
 - **提升层**：工作流（下线的三段式）／工具（归档/恢复/删除的状态机）／可复用 Skill（下线检查单：先查依赖 → 归档停用 → 恢复需重发布 → 删除必经归档 → 影响面先给数字与取消权）。触发词：archive、unarchive、returns unpublished、Archived badge、restricted node、active workflows、usage counts。
+
+## r1293A-3 · 否决是终态、允许是空操作：钩子的否决不被后手覆盖，陈旧写入不许提交（来源：OpenClaw `concepts/agent-loop` §Hooks / §Queueing and concurrency 正文 37,016 字符，2026-12-13 r1293A 实拉；逐串命中 `{ block: false } is a no-op and does not clear a prior block` / `does not clear a prior cancel` / `A superseded run therefore cannot commit stale transcript data` / `Direct edits to settings.json take effect in a new or reset session`；全库 `does not clear a prior block` 0 / `cannot commit stale transcript data` 0 / `Take effect in a new or reset session` 0）
+
+- **★否决是终态，允许是空操作**：`before_tool_call` 里 `{ block: true }` **终止**并停掉低优先级处理器；`{ block: false }` 是 **no-op，且不清除先前的 block**；`message_sending` 的 `{ cancel: true }` / `{ cancel: false }` 同构。→ 判据：**只要有一个守卫说不，后面的"可以"就不能把它洗白**；把"允许"写成"清除标志"，等于给后注册的插件开了一个一键放行口。
+- **★要覆盖 CLI 与更新路径，就别用观察型钩子**：操作者自己的安装允许/告警/阻断决策要走 `security.installPolicy`，`before_install` 只看到**暂存后的安装物料**，管不到 CLI 安装与更新路径。→ 判据：**钩子的挂载点决定它管得着谁**；用错的钩子做安全决策，等于只锁了前门。
+- **★陈旧写入用"写入者认领"挡住**：被准入的运行先记 durable `activeWriterRunId`，每次 append/rewrite 都带 `expectedWriterRunId`，同步提交事务**校验仍匹配**，所以被取代的运行**不能提交陈旧 transcript**。→ 判据：**并发下"我还在写"要能被证伪**；只靠顺序假设，慢的那次会把旧内容盖在新内容上。
+- **★配置生效有边界，别用"我改了"当"已生效"**：embedded 的 global/plugin/project settings **每会话准备一次并跨回合复用**，只有配置/插件变更、工作区或 agent 目录变更、session reset 才刷新；**直接改 `settings.json` 只在新建或 reset 的会话生效**；auth 与模型运行时不在这个缓存里，逐回合重取。→ 判据：**缓存型配置要写明"下一次什么事件才生效"**；否则改完看不到变化，人会去改第二遍。
+- **与 `wb-execute-discipline` 既有「破坏性操作二次确认」条分工**：那条管"要不要问人"；本条管**多个守卫之间的否决优先级、并发写入的认领、配置缓存失效点**，重叠约 20%、独有增量 >70%。
+- **提升层**：工具（钩子决策语义）／工作流（并发写入与配置生效）／可复用 Skill（守卫链检查单：否决终态 → 钩子挂载点 → 写入认领 → 失效事件）。触发词：block: true、no-op、does not clear a prior block、cancel、installPolicy、activeWriterRunId、stale transcript、new or reset session。

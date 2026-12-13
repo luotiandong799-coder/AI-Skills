@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.14.0
+version: 1.15.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -204,3 +204,14 @@ modules: VI,KI
 - **★说不清就报 unknown，不假设兼容**：`If the service package cannot be identified, Doctor reports restart readiness as unknown instead of treating the plugin set as compatible`；老网关的"当前版本"与"重启后版本"分开报。→ 判据：**"我判断不了"是合法结论**；写成"应该没问题"就是把不确定性伪装成保证。
 - **与 `r986A`（重启就绪三态）分工**：那条管三态判定本身；本条管**修复器的动作边界、警告清除条件与逐步重核权**，重叠约 25%、独有增量 >65%。
 - **提升层**：工作流（修复器设计纪律）／工具（incomplete 状态位、有界失败账本）／可复用 Skill（修复器检查单：只做声明动作 / 不全就标不全 / 成功才清警 / 每步重核权）。触发词：does not repack or prune、advisory not a repair failure、bounded failure history、recheck between steps、unknown 而非 compatible。
+
+## r1293A-1 · 只读诊断的三条契约：退出码别帮人下结论、快照复用别动现场、空间不够先说要多少（来源：OpenClaw `cli/doctor/lint` 正文 15,703 字符，2026-12-13 r1293A 实拉；逐串命中 `Doctor reports older OpenClaw API use once per plugin, not once per agent` / `An older shared-state schema produces a migration pending finding with openclaw doctor --fix guidance` / `reports the required and available bytes when the cache is too small` / `Preserve existing SQLite database, WAL, and shared-memory files, including their modification times`；全库 `once per plugin, not once per agent` 0 / `migration pending finding` 0）
+
+- **★同一个诊断有两种退出语义，别混用**：裸 `doctor --json` 是**只读非交互**，产完报告**恒退出 0**，因为"输出格式不该改变 Doctor 的咨询式成功契约"，健康与否要读 payload 的 `ok`/`findings`；显式 `--lint` 才是**部署预检姿态**，按阈值给退出码。→ 判据：**机器可读输出用 0 退出 + 读字段，管道/闸门才用阈值退出码**；把两者混成一个，要么 CI 永远绿，要么人看报告时永远红。
+- **★只读报告用一份共享快照，别碰现场**：普通读都复用同一份 private shared-state snapshot 与其 reader，**保留 live 数据库、WAL 与共享内存文件（连修改时间都不变）**；每份新报告重新取快照。→ 判据：**"看过"不等于"动过"**；诊断工具自己触发 WAL checkpoint，就等于把事故现场改写了。
+- **★复制前先查空间，并把"要多少/有多少"报出来**：私有检查仍需要数据库、WAL 与回滚日志的空间，缓存不够时**直接给 required 与 available 字节**；这个预留即使文件系统支持 CoW 克隆也照算。→ 判据：**失败信息里带数字，人才知道是清一清还是换盘**；只报 "cache too small" 等于让人猜。
+- **★旧 schema 只报"待迁移"，不顺手升级**：遇到更老的共享状态 schema，输出 `migration pending` 发现并指向 `doctor --fix`；**检查本身不升级**。→ 判据：**只读姿态要能证明自己只读**；诊断顺手迁移，会让人分不清"是问题还是我刚被改了"。
+- **★同一问题按"插件"报一次，不按"每个 agent"报**：`once per plugin, not once per agent`；且该警告只描述**已安装的插件**，不代表有新版本可用。→ 判据：**去重维度要选"问题归属对象"**；按使用者展开，会让一个插件装十个 agent 时刷出十行同样的字。
+- **★清理失败不许吞结果**：退役私有 reader/writer 失败时，**保留已完成的发现与检查计数**并把错误报出来，私有快照留在原地；更新器清理临时文件失败只记 warning。→ 判据：**"收尾失败"与"结论失败"分开计**；把前者当后者，会让人白跑一遍诊断。
+- **与 `r1291B-1`（修复期的有界动作）分工**：那条管**修**的边界；本条管**读**的边界（退出码/快照/空间/迁移/去重），重叠约 20%、独有增量 >70%。
+- **提升层**：工具（诊断 CLI 契约）／工作流（CI 闸门与人工报告分轨）／可复用 Skill（只读诊断检查单）。触发词：doctor --lint、--json、read-only、shared-state snapshot、migration pending、required and available bytes、once per plugin。

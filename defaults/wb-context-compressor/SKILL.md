@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、工具结果缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、既读又改
-version: 4.75.0
+version: 4.76.0
 module: CI
 modules: CI
 ---
@@ -515,3 +515,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★工具循环里的组装要逐字节稳定**：`Keep its output byte-stable between requests`，不要把预算数字渲染进组装出来的消息，否则**每个请求都会打掉 provider 的提示缓存**；组装抛异常时记一条带引擎 id 的 warning 并发送未组装的历史，回合继续。→ 判据：**缓存友好的写法是"内容不变、元数据另走"**；把动态数字塞进正文，是最常见的自伤缓存。
 - **与 `wb-context-compressor` 的 r1247B-1「压缩是 harness 的确定性动作」分工**：那条管"谁有权压、压完怎么重建现场"；本条管**压缩的落点（安全边界）、同回合重试上限、降级按回合计价、估算与准入分离**，重叠约 30%、独有增量 >65%。
 - **提升层**：工作流（压缩的触发与续跑协议）／工具（组装/压缩接口）／可复用 Skill（压缩检查单：找安全点 → 一次为限 → 标志作用域 → 回合内降级 → 估算不参与准入 → 组装字节稳定）。触发词：settled tool boundary、tool calls are not replayed、compactionDeclined、Pre-turn assembly ignores、legacy context path、estimatedTokens、byte-stable。
+
+## r1293A-2 · 单条超长输入的收纳：留首尾、给附件+读法、只有在读不到时才砍中间（来源：OpenClaw `concepts/agent-loop` §Prompt assembly 正文 37,016 字符，2026-12-13 r1293A 实拉；逐串命中 `The Codex runtime accepts at most 1,048,576 characters of text per turn` / `which keep its instruction and any untrusted-content markers, with a marker in place of the middle` / `only the middle is cut` / `Smaller models can be unreliable at finding a fact that is only in the attachment`；全库 `only the middle is cut` 0）
+
+- **★超限不是"截断"，是"改形状"**：单回合文本上限 **1,048,576 字符**；超了就保留**请求的开头与结尾**（这两段带着指令与不可信内容标记），**中间用标记替代**。→ 判据：**掐头去尾最危险**——指令通常在头、结论与待办通常在尾，被裁掉的恰恰常是没用的中段。
+- **★能读文件就转成附件，不能读才砍**：若本次运行可在同主机读文件，完整请求存为 inbound attachment `current-request.txt`，模型拿到**路径 + "回答前先搜索或读它"的指示**；沙箱、远程工作区或无读工具时 `only the middle is cut`。→ 判据：**降级前先问"有没有第二条可用通道"**；有读工具却直接砍，是自废能力。
+- **★转附件会换个失败模式**：文档明写 **`Smaller models can be unreliable at finding a fact that is only in the attachment`**——附件把"内容超限"换成了"检索失败"。→ 判据：把长料外置时必须同时给**检索指令**，并在结论里标明"该事实来自附件"，否则等于埋了个静默漏洞。
+- **★原始请求永远留在 transcript，超限动作要打日志**：transcript 保存完整原文，Gateway 记 `current input oversize: chars=… budget=… action=attached|cut`。→ 判据：**模型看到的是视图，存储里必须是原文**；日志里带 chars/budget/action 三个字段，才追得回"当时为什么少了一段"。
+- **与 `wb-context-compressor` 压缩条（`r1292A-3`）分工**：那条管**多轮历史**怎么折叠；本条管**单条**输入怎么收纳，重叠约 15%。
+- **提升层**：模型（超长输入的形状设计）／工具（附件+读法）／工作流（超限日志三字段）。触发词：1,048,576 characters、current-request.txt、only the middle is cut、oversize、attached|cut、smaller models unreliable。

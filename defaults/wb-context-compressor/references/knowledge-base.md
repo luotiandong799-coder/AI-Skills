@@ -12768,3 +12768,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★工具循环里的组装要逐字节稳定**：`Keep its output byte-stable between requests`，不要把预算数字渲染进组装出来的消息，否则**每个请求都会打掉 provider 的提示缓存**；组装抛异常时记一条带引擎 id 的 warning 并发送未组装的历史，回合继续。→ 判据：**缓存友好的写法是"内容不变、元数据另走"**；把动态数字塞进正文，是最常见的自伤缓存。
 - **与 `wb-context-compressor` 的 r1247B-1「压缩是 harness 的确定性动作」分工**：那条管"谁有权压、压完怎么重建现场"；本条管**压缩的落点（安全边界）、同回合重试上限、降级按回合计价、估算与准入分离**，重叠约 30%、独有增量 >65%。
 - **提升层**：工作流（压缩的触发与续跑协议）／工具（组装/压缩接口）／可复用 Skill（压缩检查单：找安全点 → 一次为限 → 标志作用域 → 回合内降级 → 估算不参与准入 → 组装字节稳定）。触发词：settled tool boundary、tool calls are not replayed、compactionDeclined、Pre-turn assembly ignores、legacy context path、estimatedTokens、byte-stable。
+
+## r1293A-2 · 单条超长输入的收纳：留首尾、给附件+读法、只有在读不到时才砍中间（来源：OpenClaw `concepts/agent-loop` §Prompt assembly 正文 37,016 字符，2026-12-13 r1293A 实拉；逐串命中 `The Codex runtime accepts at most 1,048,576 characters of text per turn` / `which keep its instruction and any untrusted-content markers, with a marker in place of the middle` / `only the middle is cut` / `Smaller models can be unreliable at finding a fact that is only in the attachment`；全库 `only the middle is cut` 0）
+
+- **★超限不是"截断"，是"改形状"**：单回合文本上限 **1,048,576 字符**；超了就保留**请求的开头与结尾**（这两段带着指令与不可信内容标记），**中间用标记替代**。→ 判据：**掐头去尾最危险**——指令通常在头、结论与待办通常在尾，被裁掉的恰恰常是没用的中段。
+- **★能读文件就转成附件，不能读才砍**：若本次运行可在同主机读文件，完整请求存为 inbound attachment `current-request.txt`，模型拿到**路径 + "回答前先搜索或读它"的指示**；沙箱、远程工作区或无读工具时 `only the middle is cut`。→ 判据：**降级前先问"有没有第二条可用通道"**；有读工具却直接砍，是自废能力。
+- **★转附件会换个失败模式**：文档明写 **`Smaller models can be unreliable at finding a fact that is only in the attachment`**——附件把"内容超限"换成了"检索失败"。→ 判据：把长料外置时必须同时给**检索指令**，并在结论里标明"该事实来自附件"，否则等于埋了个静默漏洞。
+- **★原始请求永远留在 transcript，超限动作要打日志**：transcript 保存完整原文，Gateway 记 `current input oversize: chars=… budget=… action=attached|cut`。→ 判据：**模型看到的是视图，存储里必须是原文**；日志里带 chars/budget/action 三个字段，才追得回"当时为什么少了一段"。
+- **与 `wb-context-compressor` 压缩条（`r1292A-3`）分工**：那条管**多轮历史**怎么折叠；本条管**单条**输入怎么收纳，重叠约 15%。
+- **提升层**：模型（超长输入的形状设计）／工具（附件+读法）／工作流（超限日志三字段）。触发词：1,048,576 characters、current-request.txt、only the middle is cut、oversize、attached|cut、smaller models unreliable。
