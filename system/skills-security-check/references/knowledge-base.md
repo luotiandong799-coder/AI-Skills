@@ -3641,3 +3641,20 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **落地**：任何"把外部内容拼进模型上下文"的注入点，先按字符集白名单收敛再拼；审计日志只记决策与来源标识，不落用户原文。
 - **提升层**：工具（注入面收敛与开关解析）／工作流（可审计且不泄原文的日志）。触发词：SWITCH_DEFAULT、unreadable config、trigger charset、route log、never holds prompt text。
 
+## r1304C-3 · 外部超时杀掉 hook 就等于静默放行：注册超时必须大于自家 deadline（来源：GitHub `garrytan/gstack`·`docs/skill-gates.md`（SHA `dfbb9036fd1ddb4b49e36109815daa0d06716aed`，2026-12-13 r1304C 经 GitHub MCP 实拉） §Hook timeout: a killed hook cannot fail closed）
+
+- **★被平台杀掉的 hook 不会留下任何标记**：Claude Code 到注册的 `timeout` 就杀，然后把停止/工具调用**当作 hook 允许**放过去，流里不写被杀这件事，设置里也没有"超时就拦"的选项；闸门自己的 deadline 没来得及触发，所以既无 `error` 标记也无从事后发现。→ 判据：**想失败关闭的钩子，被外部杀死时一定做不到，只能靠不让它被杀**。
+- **★注册超时 = 自家最长 deadline + 启动余量 + 写标记余量**：内部最严 20 秒（可由环境变量放宽但夹到 20），注册写 25 秒（20 + 5 秒 Bun 启动与标记落盘），且每次 setup 都重写，老注册（10 秒）会被更新。→ 慢扫描就只能结束在自己的 `GATE_TIMEOUT`，于是**可被记录、可被 report 查出**。
+- **★"慢"要能自证**：除 timed out 外还给了 `GATE_BAD_PAYLOAD`（输入超 1 MiB）、`GATE_STATE`（记录读写失败）、`GATE_LOCKED`（会话锁被占超 3 秒，锁超 30 秒可接管）、`GATE_TRANSCRIPT`（转写缺失/超 32MiB/形状未知）等分码；每类都"退出 0 放行 + 记 error 标记"，绝不因自己坏了去拦人。
+- **落地**：任何自建钩子/定时校验，注册超时统一按"内部 deadline + 5 秒"设，并把超时、输入过大、状态不可写、锁竞争拆成不同错误码，便于事后定位是哪类环境问题。
+- **提升层**：工具（超时与错误码）／工作流（守卫永不因自身故障拦人）。触发词：hook killed、fail closed impossible、HOOK_TIMEOUT_S 25s、GATE_TIMEOUT、GATE_LOCKED。
+
+## r1304C-4 · 标记要分流：给模型的只占一行，给审计的走模型看不到的通道；再用退出码证明门真装上了（来源：同上 §Markers / §Exit codes / §Headless runs）
+
+- **★同一套标记，两个受众**：`blocked` 的 marker 放在 reason 第一行（模型看得见，从而知道下一步做什么）；`fired` / `released` / `exhausted` / `error` 走 `systemMessage`，进转写成为 `hook_system_message`，**模型看不到**。→ 判据：**计数不该污染模型上下文**，拦人时才占用模型的注意力。
+- **★每条决策一行固定字段**：`GSTACK_GATE <hook> <event> session=<id> key=value...`；记录文件 0600、加会话锁原子写；trace log 每行一个 marker、1 MiB 轮转，**"计数从记录读，不从日志读"**（日志会轮转丢历史）。
+- **★用退出码证明"门真的装上了"，而不是证明"跑过了"**：`report --expect armed` 在有会话没出现 `fired` 时退 2（`GATE_NOT_ARMED`），有 hook 报错时退 3（`GATE_ERRORED`）。headless 时用 `settings --x > gates.json` 生成一次性设置再 `claude -p --settings gates.json`，避免改用户全局配置；加了 `--bare` 则什么钩子都不加载、也不会有 `fired`。
+- **★状态目录自己会过期**：7 天没动过的会话目录在下次装门时删除。→ 判据：**带会话状态的本地产物要有自动过期，否则越跑越脏**。
+- **落地**：自建审计/门禁按"可见标记（一行、含下一步）／隐藏标记（systemMessage）／记录文件（计数的唯一来源）／退出码（装配证明）"四件套设计；本地状态目录加 TTL。
+- **提升层**：工具（标记分流与退出码）／工作流（可审计且不污染上下文的门禁）。触发词：systemMessage marker、hook_system_message、expect armed、GATE_NOT_ARMED exit 2、7-day session dirs。
+

@@ -27487,3 +27487,23 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **五类必审动作**：非沙箱 shell、出网、读密钥路径、仓外写、workflow dispatch/部署；任一项 auto-approve 就等于“没有自主权，只是拆了自己的刹车”。
 - **授权尺度**：按“这个任务实际需要多大活动空间”给，不按角色给满；GitHub 编码代理的模板可照抄——只有写权限者能派活、低权评论对 agent 不可见、推送受限、网络 allowlist、流程仍需人工点击。
 - **与既有条分工**：既有 hook 条管“卡在真正调用工具那一刻”，本条管**审批清单与授权尺度**，重叠约 40%。→ **提升层**：工作流（审批边界）／可复用 Skill（审仓检查单）。
+
+## r1304C-1 · 完成判据落在"文件长什么样"，不落在"模型说完了"（来源：GitHub `garrytan/gstack`·`docs/skill-gates.md`（SHA `dfbb9036fd1ddb4b49e36109815daa0d06716aed`，2026-12-13 r1304C 经 GitHub MCP 实拉） §The /plan-ceo-review gate；逐串命中 `A bullet list, a list starting at 2, a list under the next same-level heading, or a section of placeholders does not count` / `Bash commands are never parsed` / `its mtime is later than the load record`）
+
+- **★"做完"要写成可检的形状**：评审必须产出一个**在加载之后被改过**的文件（mtime 晚于加载记录），内含文字含 `Findings` 或 `Top risks` 的标题（任意层级、任意大小写），**该节内**跟一个**从 1 开始**的有序列表，且至少一项不是占位（`[risk]`、`TBD`、`...`）。四类近似的都不算：项目符号列表、从 2 起编号、列表跑到下一个同级标题下、整节占位。→ 判据：**判据越像格式校验越好使，越像语义判断越不可靠**。
+- **★候选文件按固定优先级找，找不到就逐一向模型报"查了哪个、为什么不算"**：显式环境变量给的路径 → 本次用写作工具写过的文件 → 仓库里与 HEAD 不同或未跟踪且未忽略的 md → 状态目录下 `ceo-plans/*.md`。拦住时不报关闭开关，只报"该写什么、写在哪"。
+- **★别去解析命令行，那是无底洞**：用 heredoc / `tee` 写出来的评审靠仓库扫描发现，而不是去读 Bash 命令。→ 判据：**校验器只读落盘产物，不读过程**；过程层能绕过的判据等于没有。
+- **★读不全会误判，先等转写落地再判**：Stop 可能在回合末行写入前触发，所以先重读转写到它含本次的 `last_assistant_message`（最多 2 秒或半个截止时间）。否则会漏掉刚写的文件（把做完的判成没做），或漏掉加载本身（把没做的放过去）。
+- **★子 agent 只看它自己的转写**：SubagentStop 用 payload 的 `agent_transcript_path`，只有当该子 agent 自己加载过该技能才拦；同一会话里的探索/测试子 agent 不受牵连；payload 无该路径就放过。
+- **落地**：给"必须出报告"的流程定可检形状（固定标题 + 从 1 编号 + 拒占位 + 必须晚于启动被改写），把校验做成读产物的一步。
+- **提升层**：工作流（完成判据）／可复用 Skill（可检交付形状）。触发词：Findings 节、Top risks、mtime 晚于加载、numbered list 从 1 起、Bash 不解析。
+
+## r1304C-2 · 拦住也要设上限：每步 3 次、每轮 12 次，到点放行并记 exhausted（来源：同上 §The cap / §The cap and the record）
+
+- **★按"步骤"计数而不是按整轮计数**：每次拦只记在它点名的步骤上，最多 3 次；步骤推进就清零。全局再兜 12 次/轮。→ 缘由写得很直白：旧版按整轮算 3 次，评测里 3 次全花在第一个缺失项上，后续步骤一次没拦到。
+- **★到上限不是失败，是"放行 + 记账"**：满额后的下一次终局停止直接放行，记录里留 `exhausted missing=<step>` / `exhausted_at`，报告命令据此区分"被放行"与"被满足"。→ 判据：**死循环比漏拦更伤**。
+- **★平台自带的绕行信号不能当免检**：`stop_hook_active`（平台在 hook 拦过一次后会置位）不跳过检查，重复由自己的 cap 结束——否则模型多停几次就自动免检。
+- **★豁免/跳过也要留名**：后台评审还没回（"Waiting for <agent ID>"）时不拦；走 runner 模式的运行只记一次 `skipped reason=runner` 永不拦。→ 判据：**所有放行路径都要能在记录里查出来，"没拦"必须可归因**。
+- **落地**：自建校验循环按"单步 3 次 / 整轮 12 次"+ 明确豁免清单设计，report 输出 met / blocked / released / exhausted / skipped 五类计数。
+- **提升层**：工作流（门禁节奏）／工具（计数与记录）。触发词：step_blocks、12 blocks per run、exhausted、stop_hook_active、skipped reason=runner。
+
