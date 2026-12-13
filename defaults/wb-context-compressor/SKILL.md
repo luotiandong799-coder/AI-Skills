@@ -8,7 +8,6 @@ modules: CI
 ---
 
 # wb-context-compressor（上下文阶段：聚焦相关）
-
 默认即生效——这是我处理上下文 / 输入的直接行为。
 
 ## 行为准则
@@ -24,7 +23,6 @@ modules: CI
 - **重复即噪声**：同一内容连续多轮命中，说明筛选规则过宽——收窄规则，而不是每轮重新读一遍
 
 ## 文件该当“一次性输入”还是“常驻知识”（r1199C-3）
-
 来源：`help.make.com/input-files-and-knowledge-files-for-ai-agents`（2026-06-10，2026-12-09 r1199C 实拉）
 
 按四个判据分流，不按文件大小单一维度：
@@ -54,7 +52,6 @@ modules: CI
 - 判据：拿不准一条输出是否含敏感信息时，宁可不进上下文；阻断动作本身要留痕。
 
 ## r1207A-1 · trim-2：按“当前问题”逐行保留工具结果，折叠处带可验证注记，原件始终留盘
-
 来源：GitHub `JuliusBrussee/caveman` README（SHA `d4a620ab75fc1bb64e36695a7fc7c3b8109017b3`），2026-12-10 r1207A 实拉；逐串命中 `keeps only the lines of each tool result that answer it` / `Same bytes, same order` / `verified summaries on folded runs` / `Code, UI, SQL, HCL, and diffs ... pass through verbatim` / `Say "continue" or ask for a full-file review and it keeps everything` / `Every original stays on your disk`。
 
 - **选行条件不是“重要不重要”，是“回不回答当前 ask”**：本地 3.6MB 小模型读当前问题，对每条工具结果只保留能回答它的行；同一结果里与问题无关的行整段折叠，不做“看起来重要就留”的猜测。
@@ -184,7 +181,6 @@ modules: CI
 > 反模式：窗口快满 → 无差别丢最旧的 → 把半途结果和卡住原因一起丢掉 → 重做一遍 → 更快撑满 → 恶性循环。
 
 ## 按需阅读（渐进披露，不要常驻加载）
-
 本正文只保留压缩决策级核心。方法论来源、判据推导、反模式、特殊场景全部在
 [references/knowledge-base.md](references/knowledge-base.md)（完整知识库，下沉于 2026-09-26）。
 **先 Grep 定位关键词，再读对应节**。主题速查：压缩质量门与焦点引导 · 记忆提取四策略 · 记忆投毒防御 · 压缩后规则重声明 · 上下文位置工程（首尾效应）· RAG 检索管线 · 上下文分级治理 · Agent 安全纵深 · MCP 安全五则 · 记忆存储强化 · PKM 三职责。
@@ -193,7 +189,6 @@ modules: CI
 技能/长文档渐进披露的 token 成本：Level 1 frontmatter 常载约 100 tokens（只够判断何时用）→ Level 2 主体触发时载 <5k tokens（完整指令）→ Level 3 捆绑文件按需近乎无限。SKILL.md 主体保持 <500 行，逼近就拆 references/ 子文件；整个文件系统是 context engineering——文件清单本身就是披露地图。
 
 ## 学习轮条目索引（原文已归档至 references/knowledge-base.md「学习轮条目归档」，共 19 节）
-
 r304B 输出校验三层与错误回注 + 压缩不变量；r304C Contextual Retrieval 管线/缓存两方式/RAG 评测诊断/记忆实证/MCP 跨服务器/沙；r305A Agentic RAG/人机环/多模态检索。
 r305B context rot/compaction/记忆治理；r305C 缓存断点结构/渐进披露数字；r306A 嵌入式向量库选型/本地RAG检索。
 r307A RAG 检索与生成深度工程；r307B Agent 记忆系统与跨会话架构；r308B 代码上下文工程三策略与 repo map。
@@ -202,7 +197,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 多模态 Agent 与多模态工具 2026：输入层纪律/视觉决策点/组成式视觉工具/执行三规约/VLM 取代 OCR/查；深度研究 Agent 与信息综合 2026：研究循环/协同规划/三阶段分解/报告非摘要/证据日志/证据门/约束生成防引文；个人知识管理与第二大脑 2026。
 
 ## r1200B-3 · 记忆三操作：retain 抽取、recall 检索、reflect 生成，bank 是隔离边界（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-09 r1200B 实拉；逐串命中 `client.retain` / `bank_id` / `The Three Operations` / `disposition-aware` / `LLM Wrapper`）
-
 - **`retain` 不是存原文**：用 LLM 抽取 key facts、temporal data、entities、relationships，再规范化成 canonical entities、time series、检索索引与 metadata，为后续召回铺路。
 - **三操作分工**：`recall` 负责检索；`reflect` 生成**带 disposition（倾向/立场）的回答**，不是把记忆简单拼接；整体是"写—查—用"三段，而不是一个 search 接口包打天下。
 - **bank 是隔离边界**：记忆放在 bank 中，`bank_id` 决定读写范围；多用户、多项目、多 agent 必须分 bank，不能共用默认桶。
@@ -211,7 +205,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工具（retain/recall/reflect 契约）/ 工作流（写查用分离）。
 
 ## r1201C-3 · 显式引用注入要有软/硬上限、路径黑名单与“只展开本人消息”（来源：Hermes Agent 官方 Context References 文档 184,617B，2026-12-09 r1201C 实拉；逐串命中 `Soft limit` 25% / `Hard limit` 50% / `Folder entries` 200 files max / `Git commits` 10 max / `Sensitive Path Blocking` / `Only your own message`）
-
 - **两档上限**：注入量到上下文 **25%** 只警告、继续展开；到 **50%** 直接拒绝展开并原样退回消息。目录最多 **200** 项、`@git` 最多 **10** 个提交，超了截断不报错。
 - **敏感路径硬黑名单**：`~/.ssh/`、`~/.aws/`、`~/.gnupg/`、`~/.kube/`、技能 hub 目录整目录禁引；`id_rsa`、`.netrc`、`.pgpass`、`.npmrc`、`.pypirc`、`.env` 等凭证文件单列禁引。
 - **路径与类型防线**：引用一律相对工作目录解析，越出 workspace 根即拒；二进制按 MIME + null 字节识别并拒绝（已知文本扩展名可绕过 MIME 判定）。
@@ -221,7 +214,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工具（注入闸门）/ 安全策略（凭证路径黑名单）/ 工作流（大文件只取行段）。
 
 ## r1202B-1 · 消息洪水不丢文本：cap 限的是“轮数”，超出部分合并成一整轮（来源：OpenClaw `concepts/queue` 313,827B，2026-12-09 r1202B 实拉；逐串命中 `mode: "steer"` / `cap: 20` / `drop: "summarize"` / `move the oldest queued messages out of the cap` / `Each message keeps its full text and its own sender and conversation context` / `[Queued messages while agent was busy]`）
-
 - **默认策略**：入站消息 `mode:"steer"`、`cap:20`、`drop:"summarize"`，500ms 去抖；Slack DM 默认 `followup`（第二条单独开一轮）。
 - **cap 的语义是“积压能占几轮”，不是“模型能读到多少字”**：超出 cap 的最旧消息被移出队列，但仍然**全文保留发送者与会话上下文**，合并成一个 `[Queued messages while agent was busy]` 轮次交给模型。
 - **`drop:"old"` 才是真的不读**：被丢弃的文本模型永远看不到，只留一条系统通知（丢了几条、最后发送者是谁）。
@@ -229,7 +221,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工作流（队列溢出策略）/ 可复用 Skill（长任务中断恢复的收件策略）。
 
 ## r1203A-1 · 观察不是覆盖写：信念带证据原话与证据计数，遇新证据做强化/削弱/延展（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `Each observation keeps its supporting evidence with exact quotes and a proof count` / `refined rather than overwritten` / `strengthens, weakens or extends an existing belief`）
-
 - 记忆分层里的 observations 是“多条记忆合并出的、带证据的信念”，不是又一条聊天摘要。
 - 每条 observation 必须保留 **exact quotes**（原话）与 **proof count**（支持它的证据条数）；新证据到来时对原信念做 **refine**（强化/削弱/延展），不得整条静默替换。
 - 只有新信息与原信念冲突且无法调和时，才新建一条并让两条并存，保留冲突证据，而不是覆盖旧信念。
@@ -237,7 +228,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工作流（记忆证据链）/ 可复用 Skill（observation 数据结构）。
 
 ## r1203B-1 · 观察有过期态：先读心智模型，再用观察，最后拿原始事实复核（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `Freshness awareness` / `stale observations` / `hierarchical retrieval` / `Mental Models` / `Observations` / `Raw Facts`）
-
 - 观察（observation）记录 `last updated`；`reflect` 时**新鲜观察可直接用，过期观察必须先回原始事实复核**，不能把旧结论当现状。
 - 检索按 **三级优先级**：Mental Models（用户策展的总结，最高）→ Observations（带新鲜度意识）→ Raw Facts（真相源，用于验证）。
 - 复核不是重写观察：观察保留，只是本轮回答引用原始事实；否则一次复核会把历史证据链打散。
@@ -248,7 +238,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 （r330 起连续学习轮章节已下沉 references/knowledge-base.md §≤200迁移，正文留此指针；r331A Agent 编排与多 Agent 协作工程 2026 / r331B 工具调用与函数选择工程 2026 / r331C 记忆系统与上下文持久化工程 2026 / r332A 模型路由与混合模型编排工程 2026 / r332B 人机协作与人工介入设计工程 2026 / r332C 意图识别与对话设计工程 2026 / r333A 成本治理与预算工程 2026 / r333B Agent 测试自动化工程 2026 / r333C LLM 规划与任务分解工程 2026 / r334A RAG 检索与重排序工程 2026 / r334B LLM 应用可观测性与线上质量工程 2026 / r334C 多模态 Agent 工程 2026 / r335A AI 编程与代码智能体工程 2026 / r335B 低代码 Agent 工作流平台实战 2026 / r335C LLM 幻觉检测与归因工程 2026 / r336A LLM 应用数据管道与输入工程 2026 / r336B Agent 决策可解释性与推理评估 2026 / r336C RAG 文档处理管道与数据准备工程 2026 / r337A 长上下文预算的运行时实现 2026 / r337B 多 Agent 编排可观测性 SDK 落地 2026 / r337C 技能市场信任与签名工程 2026 / r338A 可观测性脱敏粒度降级谱系 2026 / r338B 身份面初始化顺序与所有权归属 2026 / r338C 运行期解析物的边界与安全 2026 / r339A 授权生命周期与吊销传播 2026 / r339B 可验证审计与证据链 2026 / r339C Agent 记忆污染防御与隔离 2026 / r340A 输出侧安全与守卫 2026 / r340B RAG 检索质量与 Agentic 检索 2026 / r340C 评估驱动开发与 LLM-as-Judge 校准 2026 / r341A Agent 工作流自动化平台实践 2026 / r341B AI 编程代理与代码智能体 2026 / r341C Agent 规划与任务分解 2026 / r342A 提示工程与结构化输出 2026 / r342B 多智能体协作与编排 2026 / r342C 浏览器代理与 GUI 自动化 2026 / r343A RAG 检索与知识库工程 2026 / r343B 模型评估与评测驱动开发 2026 / r343C 多模态 AI 应用工程 2026 / r344A 上下文工程与长对话管理 2026 / r344B AI 代理工具调用与函数调用工程 2026 / r344C LLM 成本与延迟优化工程 2026 / r345A Agent 规划与反思循环工程 2026 / r345B Agentic 编程与 AI 软件开发 2026 / r345C 合成数据与评估数据工程 2026 / r346A Agent 状态持久化与跨会话恢复工程 2026 / r346B 失败注入与鲁棒性评估基准 2026 / r346C 评测集污染与评估数据卫生 2026 / r347A MCP 模型上下文协议工程实践 2026 / r347B Agent 间接注入与守卫纵深 2026 / r347C 长上下文窗口工程 2026 / r348A Agent 可观测性与轨迹追踪工程 2026 / r348B RAG 检索质量评估与度量 2026 / r348C 本地化与边缘 LLM 部署工程 2026 / r349A 多模态 Agent 与视觉语言模型工程 2026 / r349B Agent 记忆架构与跨会话学习工程 2026 / r349C AI 安全红队与越狱防御工程 2026 / r350A AI 评测与评估驱动开发工程 2026 / r350B 多智能体编排与协作协议工程 2026 / r350C 提示工程前沿与结构化推理工程 2026 / r351A LLM 网关与推理路由工程 2026 / r351B Agent 运行时安全防护与合规工程 2026 / r351C AI 技能分发与安装工程 2026 / r352A Agent 数据管线与结构化提取工程 2026 / r352B Agent UI 与界面生成工程 2026 / r352C 深度研究 Agent 与信息综合工程 2026 / r353A Agent 记忆系统工程 2026 / r353B Agent 可观测性与追踪工程 2026 / r353C Agent 评测与生产就绪工程 2026 / r354A 多智能体编排与协作工程 2026 / r354B 上下文窗口与检索优化工程 2026 / r354C Agent 安全与提示注入防御工程 2026 / r355A Agent 测试与质量保证工程 2026 / r355B Agent 身份认证与权限治理工程 2026 / r355C Agent 工作流版本管理与可复现性工程 2026 / r356A Agent 数据隐私与合规工程 2026 / r356B Agent 供应链安全与依赖治理工程 2026 / r356C Agent 速率限制与流量治理工程 2026 / r357A Agent 可观测性与遥测工程 2026 / r357B Agent 提示词版本管理与提示优化工程 2026 / r357C Agent 检索增强与上下文注入工程 2026 / r358A Agent 人机协作与交互接口工程 2026 / r358B Agent 并行执行与并发编排工程 2026 / r358C Agent 失败恢复与自愈工程 2026 / r359A Agent 调试与交互式修复工程 2026 / r359B Agent 桌面与操作系统自动化工程 2026 / r359C Agent 生产反馈闭环与漂移治理工程 2026 / r360A Agent 上下文工程与知识路由 2026 / r360B Agent 安全红队与对抗评测工程 2026 / r360C Agent 文档与知识工作流自动化 2026 / r361A Agent 工具调用与 MCP 生态工程 2026 / r361B Agent 工作流自动化平台 2026 / r361C Agent 多模态与视觉语言工程 2026 / r362A Agent 记忆与状态管理工程 2026 / r362B AI 应用安全与护栏工程 2026 / r362C Agent 评测与可观测性工程 2026 / r363A Agent 检索增强与知识工程 2026 / r363B Agent 提示工程与结构化输出 2026 / r363C Agent 多智能体协作与编排 2026 / r364A Agent 工具调用与多步执行可靠性 2026 / r364B Agent 工作流自动化与生产部署 2026 / r364C Agent 测试工程与质量保障 2026 / r365A Agent 上下文工程与 Token 经济 2026 / r365B Agent 安全与提示注入纵深防御 2026 / r365C Agent 评测自动化与质量门禁工程 2026 / r366A 模型路由与多模型编排工程 2026 / r366B Agent 文件处理与文档工程 2026 / r366C Agent 代码生成与软件工程智能体 2026 / r367A Agent 规划与反思执行 2026 / r367B 视觉 UI Agent 与界面自动化 2026 / r367C Agent 生产可观测性与遥测 2026 / r368A Agent 记忆系统与长期记忆工程 2026 / r368B RAG 深度工程与检索质量 2026 / r368C 多模态 Agent 与工具编排 2026 / r369A Agent 评测与评估驱动开发 2026 / r369B 低代码工作流平台 2026 新特性与生产实践 / r369C Agent Skills 生态与技能分发 2026 / r370A 多智能体协作与编排框架 2026 / r370B Agent 记忆系统实现模式 2026 / r370C Agent 工具调用与 MCP 生态 2026 / r371A Agent 生产部署与运行时工程 2026 / r371B LLM 推理成本与延迟优化 2026 / r371C Agent 数据安全与隐私工程 2026 / r372A Agent 评测与评估驱动开发 2026 / r372B 多模态 Agent 与文档理解工程 2026 / r372C Agent 工作流编排与状态机设计 2026 / r373A Agent 记忆系统与长期上下文工程 2026 / r373B MCP 与工具生态工程 2026 / r373C Agent 可观测性与调试工程 2026 / r374A 提示工程与 Agentic Prompt 模式 2026 / r374B RAG 检索增强与混合检索工程 2026 / r374C Agent 编排与多智能体协作 2026 / r375A 技能规范与市场分发 2026 / r375B 工作流自动化节点与触发工程 2026 / r375C 上下文工程与记忆系统 2026 / r376A AI 代码智能体与软件工程自动化 2026 / r376B 提示词注入防御与 Agent 安全 2026 / r376C LLM 推理与记忆架构 2026 / r377A Agent 编排与多智能体系统 2026 / r377B LLM 评估与评测工程 2026 / r377C 提示词与上下文工程前沿 2026 / r378A Agentic RAG 与检索工程 2026 / r378B MCP 与工具生态工程 2026 / r378C 多模态 Agent 与视觉推理 2026 已归档 / r379A Agent 框架与编排工程 2026 已归档 / r379B 代码智能体与软件开发自动化 2026 已归档 / r379C Agent 可观测性与生产运维 2026 已归档 / r380A 本地模型与微调工程 2026 已归档 / r380B 语音与音频 Agent 工程 2026 已归档 / r380C 浏览器智能体与网页自动化 2026 已归档 / r381A RAG 评测与检索质量工程 2026 已归档 / r381B MCP 生态与工具协议 2026 已归档 / r381C Agent 记忆与记忆检索增强 2026 已归档 / r382A 向量数据库与检索索引工程 2026 已归档 / r382B AI 语义缓存与成本优化工程 2026 已归档 / r382C LLM 输出校验与结构化输出工程 2026 已归档 / r384A Agent 互操作与 A2A 协议 2026 已归档 / r384B 合成数据生成与评测数据工程 2026 已归档 / r384C 推理时计算与测试时扩展 2026 已归档 / r386A 长上下文工程与评估 2026 已归档 / r386B 表格理解与表格驱动 RAG 2026 已归档 / r386C Agent 记忆更新与遗忘管理 2026 已归档 / r387A Agent 工具调用可靠性 2026 已归档 / r387B LLM-as-Judge 校准与评测门禁工程 2026 已归档 / r387C Agent 日志治理与可观测性管线 2026 已归档 / r389A 模型路由与分层推理 2026 已归档 / r389B 合成数据与评测数据工程 2026 已归档 / r389C Agent 任务分解与分层规划执行 2026 已归档 / r390A Agent 上下文工程与 need-to-know 注入 2026 已归档 / r390B Agent 输出约束与结构化交付 2026 已归档 / r390C Agent 迭代开发与评估闭环 2026 已归档 / r391A Agent 响应速度与延迟优化 2026 已归档 / r391B Agent 文件处理与工作区治理 2026 已归档 / r391C Agent 失败恢复与容错编排 2026 已归档 / r392A Agent 数据提取与文档解析 2026 已归档 / r392B 多模态输入处理与视觉提取 2026 已归档 / r392C 人机协作与人工介入设计工程 2026 已归档 / r394A Agent 规划与任务分解工程 2026 已归档 / r394B Agent 工具调用与模型路由工程 2026 已归档 / r394C Agent 测试自动化与评测门禁工程 2026 已归档 / r395B 提示工程进阶与上下文组织 2026 已归档 / r395C 幻觉抑制与事实核查工程 2026 已归档 / r396A 输出约束与结构化输出工程 2026 已归档 / r396B 多 Agent 协作与通信协议工程 2026 已归档 / r396C Agent 可靠性工程 故障恢复与降级 2026 已归档 / r397A Agent 记忆系统与上下文检索工程 2026 已归档 / r397B 评估驱动开发与 LLM-as-Judge 工程 2026 已归档 / r397C Agent 可观测性与调试工程 2026 已归档 / r398A Agentic RAG 与检索决策工程 2026 已归档 / r398B Agent 安全与红队治理工程 2026 已归档 / r398C 指令层级与工具 Schema 设计工程 2026 已归档 / r399A Agent Skills 生态与技能工程规范 2026 已归档 / r399B 开源 Agent 框架工程实践 2026 已归档 / r399C deeplearning.ai 课程方法论与 Agent 学习路径 2026 已归档 / r400A 低代码 Agent 编排平台机制 2026 已归档 / r400B 推理模型工程实践与思考预算管理 2026 已归档 / r400C GitHub 开源 Agent 生态与热门仓库 2026 已归档 / r401A 开源模型生态与本地推理部署 2026 已归档 / r401B AI 编码智能体基准与评测 2026 已归档 / r401C GraphRAG 与混合检索工程 2026 已归档 / r402A 多 Agent 编排模式与团队协作工程 2026 已归档 / r402B 评估驱动开发与评测工程 2026 已归档 / r402C 语音与多模态 Agent 工程 2026 已归档 / r403A Agent 记忆与状态管理工程 2026 已归档 / r403B AI 搜索与 Agentic 信息获取工程 2026 已归档 / r403C Agent 可观测性、调试与评测集成 2026 已归档 / r404A LLM 推理控制与思维链工程 2026 已归档 / r404B 结构化输出与函数调用工程 2026 已归档 / r404C Agent 长时运行与恢复工程 2026 已归档 / r405A Agent 规划与任务分解工程 2026 已归档 / r405B 上下文工程与提示技术 2026 已归档 / r405C 多模态视觉理解工程 2026 已归档 / r406A Agent 运行时沙箱与代码执行安全工程 2026 已归档 / r406B LLM 应用 API 设计与流式协议工程 2026 已归档 / r406C 多语言国际化与本地化 LLM 工程 2026 已归档 / r426A AI 编程智能体工作流工程 2026 已归档 / r426B LLM 推理引擎与 serving 工程 2026 已归档 / r426C Agent 仿真评测环境与任务生成工程 2026 已归档 / r427A AI 搜索智能体与信息获取工程 2026 已归档 / r427B 模型网关与智能路由 2026 已归档 / r427C Agent 可观测性与追踪工程 2026 已归档 / r428A AI 结对编程与代码评审智能体 2026 已归档 / r428B 多模态 Agent 与视觉工具使用 2026 已归档 / r428C Agent 工作流编排与并行执行 2026 已归档 / r429A Agent 长任务状态管理与中断续跑 2026 已归档 / r429B LLM 应用评估与回归测试 2026 已归档 / r429C AI 智能体测试与沙箱环境 2026 已归档 / r430A RAG 检索质量工程 2026 已归档 / r430B AI 工作流编排平台实操方法论 2026 已归档 / r430C Agent 规划与自我修正机制 2026 已归档 / r431A LLM 结构化输出与类型化接口 2026 已归档 / r431B AI 幻觉治理与事实核查工程 2026 已归档 / r431C AI Agent 可观测性与追踪 2026 已归档 / r432A LLM 上下文工程 2026 已归档 / r432B 多模态 RAG 与文档智能 2026 已归档 / r432C 自托管 AI 网关与本地推理部署 2026 已归档 / r433A 提示工程高级技法与自动优化 2026 已归档 / r433B Agent 工具调用工程 2026 已归档 / r433C 多智能体系统设计 2026 已归档 / r434A AI Agent 安全与 Guardrails 2026 已归档 / r434B RAG 查询改写与混合检索 2026 已归档 / r434C Agent 记忆与状态工程 2026 已归档 / r435A Agent 编排模式与工具调用可靠性 2026 已归档 / r435B 上下文工程与 token 优化 2026 已归档 / r435C LLM 推理成本优化与模型路由 2026 已归档 / r436A Agent 可观测性与评估 2026 已归档 / r436B RAG 系统化工程与评估 2026 已归档 / r436C 多模态 Agent 与 GUI 自动化 2026 已归档 / r437A 提示注入与 Agent 安全防御实操 2026 已归档 / r437B AI 辅助编码工作流 2026 已归档 / r437C Agent 互操作与记忆实现 2026 已归档 / r438A Agentic Search 与深度研究自动化 2026 已归档 / r438B Agent 开发框架状态图实操 2026 已归档 / r438C AI 生成测试与质量保障 2026 已归档 / r439A Agent 记忆与状态管理实操 2026 已归档 / r439B Agent 运行时护栏与输出治理 2026 已归档 / r439C 多 Agent 编排与故障恢复 2026 已归档 / r440A RAG 检索质量与混合召回 2026 已归档 / r440B 提示工程系统化与推理预算 2026 已归档 / r440C 可视化工作流平台与 LLMOps 工程 2026 已归档 / r441A 低代码工作流编排原语对比 2026 已归档 / r441B 嵌入模型与向量检索部署工程 2026 已归档 / r441C Agentic 编码：规划-验证闭环与变更管理 2026 已归档 / r442A 多 Agent 协作协议与任务分配 2026 已归档 / r442B 工具调用与上下文治理 2026 已归档 / r442C 模型路由与评测工程 2026 已归档 / r443A Agent 记忆架构与遗忘机制 2026 已归档 / r443B Agent 安全运行时授权与审批门 2026 已归档 / r443C Agent 评估自动化与可观测性 2026 已归档 / r444A 本地与边缘 LLM 部署与推理工程 2026 已归档 / r444B 多模态 Agent 与视觉理解工作流 2026 已归档 / r444C 语音与音频 Agent 工作流 2026 已归档 / r445A 模型微调与 PEFT 工程 2026 已归档 / r445B 长上下文与提示缓存工程 2026 已归档 / r445C LLM 网关与多模型 API 治理 2026 已归档 / r446A 结构化输出与工具调用协议 2026 已归档 / r446B Agent 评估与基准工程 2026 已归档 / r446C 提示注入红队与 LLM 安全评测 2026 已归档 / r447A Agentic 编码与代码库智能 2026 已归档 / r447B Agent 记忆读写实现工程 2026 已归档 / r447C 多模态检索与统一嵌入 2026 已归档 / r448A Agent 规划与推理增强 2026 已归档 / r448B 文档处理与知识管线工程 2026 已归档 / r448C MCP 生态工程 2026 已归档 / r449A GraphRAG 与知识图谱增强检索 2026 已归档 / r449B LLM 应用性能工程 2026 已归档 / r449C 合成数据与评测数据工程 2026 已归档 / r450A Agent 浏览器自动化与网页操作工程 2026 已归档 / r450B n8n 与 AI 工作流平台 Agent 编排实战 2026 已归档 / r450C DSPy 与声明式提示优化 2026 已归档 / r451A 测试时计算与推理时扩展 2026 已归档 / r451B LLM 语义缓存与缓存命中治理 2026 已归档 / r451C 投机解码与加速采样工程 2026 已归档 / r452A 量化与低比特推理工程 2026 已归档 / r452B 混合检索与重排工程 2026 已归档 / r452C LLM 幻觉检测与事实核查 2026 已归档 / r453A Function Calling 与工具调用工程 2026 已归档 / r453B 向量数据库运维与索引调优 2026 已归档 / r453C LLM 流式输出与 SSE 工程 2026 已归档 / r454A 数据飞轮与用户反馈闭环 2026 已归档 / r454B 模型蒸馏与知识迁移工程 2026 已归档 / r454C RAG 评估指标与质量门 2026 已归档 / r455A Agent 意图识别与工具选择路由 2026 已归档 / r455B 提示注入与越狱防御纵深 2026 已归档 / r455C Agent 评估方法与基准 2026 已归档 / r456A RLHF 与偏好对齐工程 2026 已归档 / r456B Agent 沙箱与执行环境隔离 2026 已归档 / r456C 提示词版本管理与回归测试 2026 已归档 / r457A 推理时扩展计算与测试时计算 2026 已归档 / r457B 向量检索与索引工程 2026 已归档 / r457C LLM 结构化输出与生成可靠性 2026 已归档 / r458A LLM-as-a-Judge 自动评估器工程 2026 已归档 / r458B Agent 混沌工程与失败注入测试 2026 已归档 / r458C 提示压缩与上下文蒸馏工程 2026 已归档 / r459A 提示词自动优化与程序化提示工程 2026 已归档 / r459B Agent 工作流状态机与人工介入审批 2026 已归档 / r459C 语义缓存与推理结果复用 2026 已归档 / r460A LLM 可观测性与链路追踪 2026 已归档 / r460B GraphRAG 与知识图谱增强检索 2026 已归档 / r460C 模型路由与多模型编排 2026 已归档 / r461A Agent 记忆系统工程 2026 已归档 / r461B RAG 幻觉检测与接地验证 2026 已归档 / r461C LLM 红队与安全评估 2026 已归档 / r462A 多智能体编排边界与协作协议 2026 已归档 / r462B Text-to-SQL与结构化数据分析Agent 2026 已归档 / r462C 置信度校准与选择性预测弃权路由 2026 已归档 / r463A AI 代码审查与测试生成工程 2026 已归档 / r463B 项目级指令文件与 Agent 记忆文件工程 2026 已归档 / r463C LLM 应用生产化与迭代运维 2026 已归档 / r464A 本地 LLM 部署与私有 AI 2026 已归档 / r464B AI 个人自动化与工作流平台实战 2026 已归档 / r464C AI 提示工程实战进阶 2026 已归档 / r465A Agent Skills 与 MCP 生态实操 2026 已归档 / r465B RAG 与知识库工程进阶 2026 已归档 / r465C AI 编程与开发工作流实战 2026 已归档 / r466A AI 工作流自动化与多 Agent 编排 2026 已归档 / r466B AI 搜索与 Deep Research 2026 已归档 / r466C AI 写作与内容生产工作流 2026 已归档 / r467A AI 视频生成与多模态创作 2026 已归档 / r467B LLM 工具调用与结构化输出工程 2026 已归档 / r467C AI Agent 记忆系统与个性化 2026 已归档 / r468A AI 浏览器自动化与网页智能体 2026 已归档 / r468B AI 语音与音频应用 2026 已归档 / r468C AI 数据分析与个人数据流水线 2026 已归档 / r469A AI 个人知识库与笔记工作流 2026 已归档 / r469B AI 桌面与办公自动化 2026 已归档 / r469C AI 图像生成工程与视觉质检 2026 已归档 / r470A AI 编程助手与代码工作流 2026 已归档 / r470B AI 搜索与信息获取 2026 已归档 / r470C AI 写作与内容生产 2026 已归档 / r471A AI 自动化与工作流编排 2026 已归档 / r471B AI 智能体与多 Agent 系统 2026 已归档 / r471C AI 提示工程与上下文工程 2026 已归档 / r472A RAG 与知识库工程 2026 已归档 / r472B AI 搜索与信息获取工程 2026 已归档 / r472C AI 编码与软件工程工作流 2026 已归档 / r473A 多模态与视觉理解工程 2026 已归档 / r473B AI 写作与内容生产 2026 已归档 / r473C AI 安全与防护工程 2026 已归档 / r474A AI 编程助手与 Agentic Coding 2026 已归档 / r474B Agent 记忆系统与上下文工程 2026 已归档 / r474C 多 Agent 协作与编排 2026 已归档 / r475A LLM 评测与评估驱动开发 2026 已归档 / r475B AI 研究自动化与论文工作流 2026 已归档 / r475C LLM 成本优化与推理工程 2026 已归档 / r476A AI 智能体可观测性与调试 2026 已归档 / r476B AI 浏览器自动化与 RPA 2026 已归档 / r476C AI 个人学习工作流与知识内化 2026 已归档 / r477A AI 数据分析与表格处理 2026 已归档 / r477B AI 对话式客服与个人业务自动化 2026 已归档 / r477C AI 搜索与信息检索 2026 已归档 / r478A AI 代理化编码与开发工作流 2026 已归档 / r478B AI 多模态与文档理解 2026 已归档 / r478C AI 提示工程与结构化输出 2026 已归档 / r479A AI 工作流自动化与低代码编排 2026 已归档 / r479B AI Agent 框架与 MCP 生态 2026 已归档 / r479C AI 视频生成与创意工作流 2026 已归档 / r480A 本地优先与离线 AI 工具链 2026 已归档 / r480B LLM 输出结构化与可靠函数调用 2026 已归档 / r480C AI 浏览器自动化与网页智能体 2026 已归档 / r481A Agent 记忆系统与上下文工程 2026 已归档 / r481B Agent 编排模式与评估驱动开发 2026 已归档 / r481C LLM 与 Agent 安全纵深 2026 已归档 / r482A 生产级 RAG、编码 Agent 纪律与可观测性 2026 已归档 / r482B 提示工程、长上下文与 MCP 2026 已归档 / r482C Agent 框架、本地 LLM 与自动化平台选型 2026 已归档 / r483A LLM 评测、Agent 记忆与生产 RAG 2026 已归档 / r483B 提示注入防御、Agent 性能优化与技能框架 2026 已归档 / r483C 结构化输出、第二大脑与多 Agent 交接 2026 已归档 / r484A 上下文工程、自动化提示优化与长程上下文管理 2026 已归档 / r484B MCP 生产化、Agent 编码工具与本地 LLM 2026 已归档 / r484C 工作流自动化、Agent 轨迹评测与文档抽取 2026 已归档 / r485A Agent 记忆架构、代码评测与可观测性 2026 已归档 / r485B 提示注入防御实证、Agentic RAG 与结构化输出 2026 已归档 / r485C 多 Agent 编排、浏览器 Agent 评测与上下文工程 2026 已归档 / r486A AI 编码 IDE 工作流、本地语音转写与个人自动化 2026 已归档 / r486B AI 图像一致性工程、开源模型生态与文档解析 2026 已归档 / r486C 提示词库工程、AI 诈骗防护与 AI 学习工具 2026 已归档 / r487A 自然语言到 SQL、数据分析 Agent 与 AI 音频生产 2026 已归档 / r487B 个人知识库与笔记 AI 化 2026 已归档 / r487C AI 幻觉检测与事实核查 2026 已归档 / r489A 本地 LLM 部署量化与推理优化 2026 已归档 / r489B AI 写作与长文档生成工作流 2026 已归档 / r489C AI 视频与多模态生产 2026 已归档 / r491A RAG 检索增强与混合检索 2026 已归档 / r491B AI Agent 工具调用与函数设计 2026 已归档 / r491C AI 自动化编排平台实操 2026 已归档 / r493A LLM 评估与评估驱动开发 2026 已归档 / r493B LangGraph 有状态 Agent 编排实操 2026 已归档 / r493C AI 编码工作流方法论 2026 已归档 / r494A AI 测试自动化与质量保障 2026 已归档 / r494B AI 长上下文工程与上下文窗口管理 2026 已归档 / r494C 多模态 Agent 与视觉语言工作流 2026 已归档 / r496A AI Agent 自主循环治理 2026 已归档 / r496B 结构化输出工程 2026 已归档 / r496C AI 编码 Agent 大型代码库实操 2026 已归档 / r497A AI Agent 可观测性与评估驱动开发 2026 已归档 / r497B AI Agent 自我校正与长任务执行 2026 已归档 / r497C AI Agent 工具调用与 MCP 工程 2026 已归档 / r498A AI 提示工程方法与优化 2026 已归档 / r498B AI Agent 个人效率自动化工作流 2026 已归档 / r498C AI RAG 数据管线与检索工程 2026 已归档 / r499A AI 多模型路由与级联编排 2026 已归档 / r499B AI 记忆系统与多轮对话运行时 2026 已归档 / r499C AI 视频与图像生成工作流 2026 已归档 / r500A AI 编码工作流与工具链 2026 已归档 / r500B AI 个人知识管理与第二大脑 2026 已归档 / r500C AI 深度研究与信息获取工作流 2026 已归档 / r501A AI 测试生成与质量保证 2026 已归档 / r501B AI 语音与音频工作流 2026 已归档 / r501C AI 会议与协作效率自动化 2026 已归档 / r502A AI 数据工程与 ETL 管道 2026 已归档 / r502B AI 创意与内容创作工作流 2026 已归档 / r502C AI 多模态内容理解 2026 已归档 / r503A AI 浏览器自动化与网页智能体 2026 已归档 / r540A Agent 编排与技能工程 2026（本段正文含：长期记忆主会话限定 / 统一 Context DB）/ r540B Agent 编排与上下文治理 2026（本段正文含：记忆运维三件套 / 记忆检索后处理管线 / RAG 检索工程）/ r540C 重试调试与会话治理 2026（本段正文含：会话维护治理范式）
 
 ## §同一份产物里"能看"与"能改"是两套保真度：改之前先盘点会丢什么
-
 来源：GitHub `anthropics/skills`·`skills/docx` + `skills/xlsx`（2026-11-18 实拉）
 
 - **保存只保"主数据"，附属件会静默消失**：文档的批注锚点、表格的文本框/形状/slicer、宏、单元格内局部富文本——这些在"数据核对"里全看不出来，却在保存时按工具默认被丢掉。
@@ -263,37 +252,31 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 ## 下沉批次 12（多 Agent 共享状态：Git 化共享记忆 + 所有权协议 + 集中式存储（来 … 成本治理基础设施：gateway 预算仪表盘 · billing limits+，共 40 节，KB-only）（全文见 references/knowledge-base.md））
 ## 下沉批次 13（上下文工程成本削减：system prompt 死重 · 上下文轮数限制 · 五 … Agent lifecycle 与不可变性：sandboxed testing ，共 40 节，KB-only）（全文见 references/knowledge-base.md）
 ## 下沉批次 14（状态可存活与压缩窗口：survivable Tasks · 保留最新 N use … 三 Agent Harness：planner / generator / ev，共 40 节，KB-only）（全文见 references/knowledge-base.md）
-
 > 学习轮/来源条目共 836 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1208B · 知识摄取要记“文件完成账”，不是只看这次跑了多久（来源：OpenClaw 发布说明 `https://docs.openclaw.ai/releases/2026.12.6`，2026-12-10 r1208B 实拉 1,807,712B；逐串命中 `remembers which files it finished` / `skips unchanged ones it already learned from while changed or unfinished files are checked again` / `runs interrupted by a Gateway restart can also continue on their own`）
-
 - **★每份输入都要有一条“完成”记录，重跑时按“未变且已完成”跳过**：第二次拿同一批文件再学，只跳过上次确实学完且内容没变的；内容变了或上次没学完的，必须重新检查。→ 判据：**“启动过”不等于“学完了”**——只记批次开始时间，会把半截文件当已处理，越跑越漏；完成账要细到单文件，才能既省重复阅读又不漏增量。
 - **★中断恢复要能自己接着跑，不能要求人从头再点一遍**：可恢复的运行在进程重启后继续，未完成的文件留在待办里；不可恢复的失败要显式标失败，不能混进“已完成”。→ 判据：**恢复的粒度与完成账是同一个**——没有单文件状态，就只能整批重跑；有了它，重启后从第一个未完成项继续。
 - **和已有“增量摘要 delta”分工**：delta 管**对话历史压缩**只从上次边界往后推；本条管**外部资料入库**按文件记账、跳过未变项。两者都是增量，但一个按消息边界、一个按文件完成状态，不能互相替代。→ **提升层**：工作流（增量摄取）/ 工具（完成账与续跑）。
 
 ## r1209A · 压缩后的状态块是“预算内的确定性贪心选择”，不是让模型再写一遍摘要（来源：GitHub `mksglu/context-mode`·`docs/architecture/adr/0009-compaction-and-memory.md`（SHA `0d707255c6f1887de8831b3fd31b8eccba3a3d84`），2026-12-10 r1209A 实拉；逐串命中 `whole items are selected, or an item becomes a pointer` / `Budget B = 2,048 UTF-8 bytes` / `w = open error 900 · prompt 500 · edit 400 · index 200` / `decay = 0.25 + 0.75 · 2^(−age/4)` / `ratio = score · 0.7^k / bytes` / `over 640 B is never cut` / `Same rows → same bytes` / `byte-identical across every request within a turn` / `resolved structurally, when the same command or input later succeeds`）
-
 - **★状态块是 journal rows 的确定性函数：不调 LLM、不跑正则、绝不截断文本，整项入选或整项变指针**：固定预算 **B = 2,048 UTF-8 bytes**；候选按 last request / open errors / changed files / earlier requests / indexed sources 分段，每段最多 85 个候选。→ 判据：**压缩要可复算**——同一批输入必须得到同一段字节，才能解释“为什么这条进了、那条没进”；让模型自由摘要，等于每次压缩都换一个版本，无法回归也无法缓存。
 - **★打分用整数权重 + 年龄半衰期 + 重复次数，选品按“分数×0.7^k/字节”**：`w = open error 900 · prompt 500 · edit 400 · index 200`；年龄衰减 `0.25 + 0.75 · 2^(−age/4)`（半衰期 4 轮）；重复次数加成 `1 + ⌊log2(repeat count)⌋`；按 `ratio = score · 0.7^k / bytes` 从高到低装，`k` 是同一来源已入选次数。单项超过 **640B** 不切半，直接变 `#<seq> (<bytes> B) ctx_resume(seq:<seq>)` 指针。→ 判据：**先保未修复错误与当前请求，再保改动与索引**；按“每字节买到的分”排序，才不会让一条长日志挤掉五条关键事实。
 - **★未修复错误要结构化消解，不要靠语义猜**：只有当“同一命令/同一输入后来成功”时，才把先前错误标为已消解（`resolved structurally, when the same command or input later succeeds`）；渲染不带时钟、不带用户角色、用裸工具名、按固定段序与 seq 序。→ 判据：**同一批 rows 必须字节相同，同一 turn 内每次请求注入的状态块也必须完全一致**，否则前缀缓存每轮失效。
 - **与 §r1200B-2 分工**：那条讲“三闸 + 索引 + 指针”（多大的输出怎么外置、怎么用 `ctx_resume` 取回）；本条讲**状态块怎么选、怎么打分、怎么保证字节稳定**。→ **提升层**：工作流（压缩产物可复算）/ 工具（预算与指针）/ 可复用 Skill（状态块选择算法）。
 
 ## r1209B · 会话中途新增/删除技能不改系统提示：下一条消息只发一次“变更便条”，等下次压缩再并入（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`，2026-12-10 r1209B 实拉 692,518B；逐串命中 `The list of skills the agent picks from is part of the conversation's system prompt, which stays fixed so the provider's prompt cache keeps working` / `your next message to the agent carries a short note naming the new skills with their descriptions and the removed ones` / `The note is sent once per change` / `the system prompt itself picks up the change at the next compaction`）
-
 - **★技能清单留在系统提示里不动，才能保住前缀缓存**：可加载的技能列表属于系统提示，系统提示一改，整段前缀缓存就失效。中途安装/创建/删除技能时，不要立刻重写系统提示。→ 判据：**“新技能马上可见”与“前缀缓存不掉”要同时成立**，靠的不是刷新系统提示，而是旁路通知。
 - **★变更用“一次性便条”送到下一条用户消息**：下一条消息附带一条短注，点名新增技能及其描述、以及被移除的技能；`The note is sent once per change`，同一变更只发一次，不重复刷。系统提示本身等到**下一次压缩**时才吸收变更。→ 判据：**通知走消息、状态走压缩**——两者分开，既让模型当轮知道新能力，又不破坏缓存块。
 - **与 §r1208B 文件完成账分工**：那条管外部资料的增量摄取；本条管**技能目录这类系统级上下文在会话中途变化**时，怎么在不破坏缓存的前提下让模型知情。→ **提升层**：模型（变更可见性）/ 工作流（一次性便条 + 压缩时并入）/ 可复用 Skill（会话中技能变更检查单）。
 
 ## r1211C-1 · 中途压缩只能在工具步之间请求，装配失败要出声（来源：OpenClaw `releases/2026.12.5`，2026-12-10 r1211C 实拉 295,441B；逐串命中 `request it at a safe point between tool steps` / `allowing the current turn to continue` / `receive runtime context and an estimated budget` / `mid-turn assembly failures now produce a warning` / `shorten tool results from the current turn` / `allowance can reflect prior provider measurements`）
-
 - **压缩请求要有“安全点”，不是随时可插**：自管压缩的 context engine 只能在工具步之间请求压缩，让当前轮继续；不能在工具调用中途把上下文换掉——半截工具结果与压缩后的状态拼在一起，模型会拿旧参数配新上下文。
 - **中途装配失败要显式告警**：压缩片段装配失败不得静默降级为“没压缩/少压缩”，必须产生 warning；否则后续轮次以为上下文完整，实际缺块。
 - **当前轮工具结果可缩短，但额度要有依据**：允许只缩短本轮 tool results；可用额度参考此前 provider 的实测值，不凭固定比例拍脑袋。超过额度的大请求仍走既有恢复路径，不在压缩层硬吞。
 - 与 r732B“预算由宿主自估”分工：那条管预算归属，本条管**请求时机（工具步之间）+ 失败可见性 + 当前轮缩短的证据额度**。→ **提升层**：工作流（安全点与告警）/ 工具（缩短额度）。
 
 ## r1213A-1 · 工具输出入口四道闸：16,384B 拒整文件读、4,096B 替换/分块、2,048B 状态块；命中后必须回精确 `ctx_*` 调用（来源：GitHub `mksglu/context-mode`·`README.md` SHA `6acebb7a998bc9d2f4259aa9c6152ee1127237f1`，2026-12-10 r1213A 实拉；逐串命中 `the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over` / `OUTPUT_CAP` (16,384 B) / `the hook stops the call and its reply names the exact` / `ctx_*` call to use / `line range runs as usual` / `only what it prints comes back` / `EXEC_TIMEOUT_MS` (600,000 ms, default and maximum) / `taskkill /F /T` / `PostToolUse` / `REPLACE_TRIGGER_BYTES` (4,096 B) / `HOOK_TIMEOUT_MS` (5,000 ms) / `A hook always ends with exit 0`）
-
 - **★入口闸按固定顺序逐类拦，不做“大就拦”的一刀切**：`用户 deny list → WebFetch → curl/wget → inline HTTP/build → 整文件 Read 超过 OUTPUT_CAP=16,384B → cat/tail 单文件 dump`；**带行范围的 Read 正常放行**。→ 判据：真正该外置的是“整份无目标读”，不是所有长内容；按行读本来就只取需要的段。
 - **★拒绝必须带“下一步精确调用”，不能只报错**：命中后 hook 停下调用，回复直接给出 `ctx_execute` 的完整参数（`{"language":"shell","code":"<the command>","intent":"<what you need>"}`）；WebFetch 则给 `ctx_index` 再 `ctx_search`。→ 判据：**拦截的产出是替代路径**；只说“太大，请缩小”等于把重试成本推回模型。
 - **★Code Mode 只让“脚本打印的那几行”进上下文**：脚本在本地 sandbox 读数据，stdout 受 `OUTPUT_CAP` 限制；超时 `EXEC_TIMEOUT_MS=600,000ms`（默认也是上限），到点杀整个进程组（Windows `taskkill /F /T`）。→ 判据：**大数据用代码算，不用眼睛读**；只回结论，不回中间过程。
@@ -302,7 +285,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **与 r1209A 分工**：r1209A 管压缩后 2,048B 状态块怎么选；本条管**进入上下文之前的四道闸、命中后的精确替代调用、hook 失败降级**。`STATE_BUDGET`/`RESUME_CAP` 均为 2,048B，只作为同一条链路的末端参数。→ **提升层**：工具（阈值与 `ctx_*` 路由）/ 工作流（先外置再检索）/ 可复用 Skill（工具输出分流单）。触发词：OUTPUT_CAP、REPLACE_TRIGGER_BYTES、EXEC_TIMEOUT_MS、HOOK_TIMEOUT_MS、精确 ctx 调用、带行范围 Read、taskkill /F /T、hook exit 0。
 
 ## r1213A-2 · 双 FTS5 索引：Porter 管词、trigram 管路径/名字/词片段；分块不跨标题，RRF_K=60 合并（来源：同上 `README.md`；逐串命中 `MAX_CHUNK_BYTES` (4,096 B) / `A Markdown chunk stays inside one heading section, and a code block that fits stays whole` / `two SQLite FTS5 tables: a Porter-stemmed table for words and a trigram table for paths, names and parts of words` / `ranks each table with BM25 and joins the two lists with Reciprocal Rank Fusion` / `RRF_K` = 60 / `tries a spelling fix from the indexed words` / `SNIPPET_MAX_BYTES` (800 B) / `this session, this worktree (the default) or the whole project`）
-
 - **★一个 chunk 同时进两张表**：每块 ≤ `MAX_CHUNK_BYTES=4,096B`，同一份内容写进 Porter 词干表（自然语言词）和 trigram 表（路径、文件名、标识符片段、词的一部分）。→ 判据：**单一分词器必漏一类查询**——查概念靠词干，查 `foo_bar.ts` 或 `onClick` 靠 trigram。
 - **★分块边界服从文档结构**：Markdown 块不跨 heading；能放下的 code block 保持完整，不从一个函数中间切开。→ 判据：**检索命中要给可读上下文**；切碎代码块会让 snippet 变成半截语句。
 - **★两路各排各的，再 RRF 合并**：两张表分别用 BM25 排序，`1/(RRF_K + rank)`，`RRF_K=60`；返回前用索引词做一次拼写修正，空结果才修正后重查；snippet 上限 `SNIPPET_MAX_BYTES=800B`。→ 判据：**不要先拼一个混合分再做一次排序**；保留两路原始名次，融合才不被量纲差压垮。
@@ -310,7 +292,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **与既有“BM25+向量+RRF”分工**：已有路线是语义+关键词异路融合；本条补的是**纯关键词内部的词干/子串双索引**——没有向量时也能查标识符和路径，且分块规则决定 snippet 是否可读。→ **提升层**：工具（双 FTS5/RRF）/ 工作流（按查询类型选范围）/ 可复用 Skill（本地代码索引检查单）。触发词：Porter、trigram、MAX_CHUNK_BYTES、RRF_K 60、SNIPPET_MAX_BYTES、不跨 heading、code block 完整、拼写修正。
 
 ## r1218B-1 · 恢复工作上下文要同时读“自己的记录”和“共享记录”，产出固定五段胶囊（来源：GitHub `backnotprop/pstack`·`skills/recall/SKILL.md`（SHA `8d49fb16d1deeec7abf64eb484806275d1f04d73`），2026-12-10 r1218B 本轮实拉；逐串命中 `Reconstruct your recent working context from your own chat history, live state, and the shared record` / `Your context lives in two records` / `default the last 7 days` / `Never quietly turn "all" into "recent N"` / `Null results are findings` / `Verify against live state` / `Capsule. At most 5 bullets` / `[merged #N]`, `[open PR #N]`, `[in flight <branch>]`, `[verified, uncommitted]`, `[reverted #N]`, `[planned, not started]` / `Problems. At most 5` / `Next move. The single most useful next action`）
-
 - **★上下文有两个记录源，不能只翻聊天记录**：自己的会话历史记录“我做过什么、当时怎么决定”；共享记录（提交历史、issue/PR、团队频道、长文档、错误追踪）记录“同一块代码在别人名下发生过什么”——用户反复报的症状、上线后被回滚的修法、仍在报的错。→ 判据：**一个 bug 尾巴很长的功能，大部分故事不在自己的 transcript 里**；只读聊天记录会把“上次失败在哪”漏掉，下一次从同一个坑重新开始。
 - **★恢复前先锁三件事并把范围复述回去**：时间窗（默认最近 7 天）、主题（用户点名就只查该主题）、工作区（默认当前，未授权不读别的项目）。→ 判据：**不许把“全部”悄悄收窄成“最近 N”**；范围不先声明，恢复出来的胶囊会看似完整却缺关键线程。
 - **★共享记录该查就查，“null 也是发现”**：只要主题点名了功能/文件/子系统/缺陷，就并行查共享记录；查不到也要写明“无相关记录”，不能当作没发生。→ 判据：**没有记录本身就是状态**（说明没人报过、或报在别处），比编一个“应该是这样”的推测有用。
@@ -320,7 +301,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **与既有上下文压缩条目的分工**：`wb-context-compressor` 既有条目管“压缩时保留什么、状态块怎么选、工具输出怎么外置”；本条管**任务开始/恢复时如何从两个记录源重建当前状态，并以固定胶囊交接**，重叠约 20%，独有增量 >80%。→ **提升层**：工作流（恢复与交接顺序）/ 可复用 Skill（recall 胶囊模板）。触发词：recall、catch me up、where did I leave off、shared record、status tag、capsule、next move、null results are findings、last 7 days。
 
 ## r1225A-3 · 压缩轨迹不只留“结论”，还要留“可直接复制的命令”和“已排除的死路”（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` 2026-12-10 r1225A 本轮实拉；逐串命中 `Cache-friendly context engineering` / `Token-budgeted auto-compaction` / `summarizes long trajectories while retaining copy-ready commands and ruled-out dead ends` / `Inspect and reshape history anytime with /context, /compact, /fork, and /rewind` / `BYOK prompt-cache prefix reuse`）
-
 - **★压缩的保留对象有两类非叙事资产**：`copy-ready commands`（下一次能原样执行的命令/路径/参数）与 `ruled-out dead ends`（已经验证走不通的路）。→ 判据：**只留“我们决定了什么”不够**；下次重跑时，缺命令要重新拼，缺死路会再撞一遍。
 - **★死路要写成“为什么不通 + 证据”，否则会被当成没试过**：只写“方案 B 不行”，下一次仍可能再试；要带失败命令、错误码、被排除的版本/配置。→ 判据：**死路条目的验收标准是“读的人能据此不再尝试”**。
 - **★压缩要按 token 预算触发，并与 prompt 缓存前缀对齐**：原文用 token-budgeted auto-compaction 与 BYOK prompt-cache prefix reuse；压缩后仍要保持可复用的前缀，避免每次重写缓存。→ 判据：**压缩不是“写一段更短的摘要”**；要同时管预算、可执行资产与缓存前缀。
@@ -328,14 +308,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **与既有压缩条目分工**：已有条目管状态块选择、工具输出外置、双 FTS5、当前轮投影；本条补**命令与死路两类可执行资产、死路证据、预算+缓存前缀、可回看操作面**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（压缩保留清单）/ 可复用 Skill（压缩资产模板）/ 工具（/context、/rewind）。触发词：copy-ready commands、ruled-out dead ends、token-budgeted auto-compaction、prompt-cache prefix reuse、/context、/rewind。
 
 ## r1225C-1 · 数据源目录要按“提供方 / 信源层级 / 许可姿态 / 采集方式”四字段登记，并按新鲜度分组（来源：GitHub `koala73/worldmonitor`·`README.md` 2026-12-10 本轮实拉；逐串命中 `Curated feeds and freshness-tracked source groups are published in the full data sources catalog` / `with provider, feed-tier, license-posture, and collection-method details` / `provider, feed-tier, license-posture, and collection-method` / `Data Sources ... attributed upstream sources` / `3-tier cache`）
-
 - **★每条外部数据源至少记四件事**：`provider`（谁产的）、`feed-tier`（一手/权威二手/聚合/媒体）、`license-posture`（能否再分发、商用、缓存多久）、`collection-method`（API/RSS/抓取/人工录入）。→ 判据：**只记 URL 不记这四项，召回时无法判断“能不能引用、能存多久、下一次还抓不抓得到”**。
 - **★新鲜度是“按源分组”的属性，不是全局一个 TTL**：原文用 `freshness-tracked source groups` 把源按组跟踪；不同组更新频率不同，缓存与重抓节奏也应不同。→ 判据：**给所有源设同一个刷新间隔，要么浪费请求、要么拿到过期数据**；先分组，再给每组定 TTL。
 - **★引用时要连同“许可姿态”一起带走**：同一事实来自可再分发的官方源与来自禁止转载的媒体，交付时的可用范围不同。→ 判据：**“查到了”不等于“能写进交付物”**；许可字段缺省按“不可再分发”处理。
 - **与既有来源分级分工**：既有条目按权威性给一级/二级/专家/媒体；本条补**可运维的四字段登记与按组新鲜度**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（数据源登记与刷新）/ 可复用 Skill（数据源目录模板）/ 工具（三档缓存）。触发词：data sources catalog、provider、feed-tier、license-posture、collection-method、freshness-tracked source groups、3-tier cache、attributed upstream sources。
 
 ## r1226C-3 · 长周期协调不要按工作流拆成一堆孤立会话：一条连续主会话 + 外置工作状态账本 + 可切换工作线（来源：GitHub `MiniMax-AI/minimax-code`·`README.md` Bunny 小节，2026-12-11 r1226C 本轮实拉；逐串命中 `Rather than scattering context across isolated chat threads` / `one continuous main conversation` / `Persists spaces, active objectives, and task state in a dedicated SQLite store (bunny-store) while compacting older conversation segments in place` / `Organizes parallel workstreams into Spaces` / `verifies deliverables with read-only helper subagents (explore and verifier)` / `/space [query | clear]` / `/library` / `jump to the producing task session` / `/tasks` / `/new-bunny`）
-
 - **★不要“一个工作流一个聊天窗”**：原文明确 Bunny 不把上下文散落到孤立会话，而是维持**一条连续主会话**。→ 判据：**跨工作线的依赖、优先级、已否决方案只存在于主会话里**；每开一个新窗就丢一次，最后没人能回答“为什么这条线停了”。
 - **★工作状态要外置成账本，不靠对话历史记**：`spaces`、`active objectives`、`task state` 持久化在专用 SQLite（`bunny-store`），旧对话段原地压缩。→ 判据：**状态必须有独立于 transcript 的存放处**；只靠“翻聊天记录”恢复，压缩一次就断。
 - **★并行工作线用 Space 隔离，主会话只留摘要与指针**：`/space [query | clear]` 切换/清空当前工作线；每个 Space 有自己的工作上下文，主会话不塞满各线细节。→ 判据：**隔离的是执行上下文，不是协调视图**；主会话要知道有几条线，但不必读每条线的全文。
@@ -345,14 +323,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **与既有上下文条目的分工**：已有条目管压缩保留命令/死路、状态块选择、任务恢复胶囊、工具输出外置、任务切换 clear；本条补**单主会话+外置账本、Space 工作线隔离、后台 Assignment、只读验收、交付物反查、段落原地换新**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（多工作线协调）/ 工具（ledger + Spaces + library）/ 可复用 Skill（工作线契约）。触发词：one continuous main conversation、working-state ledger、bunny-store、Spaces、Assignments、read-only verifier、library、producing task session、new-bunny。
 
 ## r1228C-3 · 大仓的上下文范围由“从哪启动”决定：启动目录是作用域开关，项目 settings 不像 CLAUDE.md 那样继承父目录，`claudeMdExcludes` 是静态排除不是按任务开关（来源：Claude Code《Set up Claude Code in a monorepo or large codebase》2026-12-11 实拉，https://code.claude.com/docs/en/large-codebases ，正文 187,021 字 / `7b3fcd2d42ef`；逐串命中 `Where you launch claude determines which files Claude can read and edit without an additional permission grant, which CLAUDE.md files load into context at startup, and which project settings apply` / `Project settings in .claude/settings.json aren’t inherited from parent directories the way CLAUDE.md files are` / `Claude Code loads the CLAUDE.md files from your working directory and its parent directories at launch, then loads each subdirectory’s file on demand` / `The exclusion list is static, not a per-task switch` / `To focus on one package today and another tomorrow, start Claude from that package’s directory instead of editing exclusions`）
-
 - **★启动目录同时决定三件事：免授权可读写的文件范围、启动时加载的 CLAUDE.md、生效的项目 settings**：从仓库根启动=全仓可读写但只加载根 CLAUDE.md；从子目录启动=只覆盖该子树，加载该目录与父链的 CLAUDE.md。→ 判据：**“今天只做一个包”就换启动目录，不要靠提示词让模型自觉别看别的包**；作用域是启动参数，不是叮嘱。
 - **★项目 settings 不按 CLAUDE.md 的父链继承**：根 `.claude/settings.json` 不会因为从子目录启动就自动生效；从子目录启动时要确认读的是哪一层 settings。→ 判据：**“规则怎么没生效”先分是 CLAUDE.md（会继承父链）还是 settings（不继承）**；两者作用域模型不同。
 - **★`claudeMdExcludes` 是静态排除列表，不是按任务切换的开关**：它按绝对路径 glob 跳过指定 CLAUDE.md/rules；要今天看 A 包、明天看 B 包，应换启动目录，而不是反复改排除表。→ 判据：**排除表只放“长期不碰”的团队/遗留/vendor 子树**；把临时任务焦点写进静态配置，会让配置越用越脏。
 - **与既有 CLAUDE.md 分层条的分工**：既有条管“每团队子目录独立 CLAUDE.md、claudeMdExcludes 排除、200 行目标”；本条补**启动目录同时管文件权限/加载链/settings 三面、settings 不继承、排除表静态性**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（大仓上下文作用域）/ 工具（启动目录与 settings 解析）/ 可复用 Skill（大仓启动检查单）。触发词：where you launch claude、starting directory、project settings not inherited、CLAUDE.md parent chain、claudeMdExcludes static、not a per-task switch、monorepo scoping。
 
 ## r1231A-2 · 沙箱节省率必须按任务类型分层报：检索型只省 ~77%，headline 只取 ≥10KB 行（来源：`https://github.com/mksglu/context-mode` README 实测表，2026-12-11 r1231A 本轮实拉；逐串命中 `99.5%` / `77.2%` / `93.1%` / `98.3%` / `99.8%` / `98.8%`）
-
 - **★分六类中位数**：sandbox 99.5% / **retrieval 77.2%** / batch 93.1% / externalize 98.3% / hook redirect 99.8% / session total 98.8%。
 - **★检索型是天花板最低的一类**：命中片段之外的上下文仍要进模型，原文必须回读，省不掉；拿“整体 98%”去承诺检索任务，是把最差场景算成最好场景。
 - **口径规则**：headline 只统计单行 ≥10KB 的输出，每行取 5 次运行的中位数；<10KB 的行不计入——否则小输出把比例稀释成无意义的数字。
@@ -361,7 +337,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：可复用 Skill（节省率口径模板：类型/中位/样本门槛）/ 工作流（按任务类型设预期）。触发词：per-category savings、headline ≥10KB、retrieval 77%、median of 5 runs。
 
 ## r1232A-3 · 判定模式与生成模式分开：同一模型用“固定问题”只回概率向量，路由按最可能分支消费（来源：Langflow《Langflow 1.14 released: Evaluations, connections, decision models, and the generally available Workflow API》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 1,023 词，2026-12-11 r1232A 本轮实拉；逐串命中 `A decision model answers one fixed question about a text, and returns probabilities instead of generated text` / `returns a probability for each incoming message` / `returns its probabilities as JSON for other components to consume` / `can call the same models in Decision Model mode` / `follow the most likely route by the returned probabilities` / `added in the Model Providers pane, the same way as other LLMs`）
-
 - **★判定是模型的第二个角色，不是另一个模型**：同一个模型可在“生成文本”与“判定模式”间切换，判定模式只回答一个固定问题（如“这条消息该归哪个团队”），返回各类概率而不是自然语言。判据：**路由/分类这类有界判断别让模型写理由**——写理由既贵又引入不可解析的自由文本，概率向量才是可被下游程序消费的契约。
 - **★概率要作为组件间的一等中间产物**：Decision Model 把概率以 JSON 交给下游组件，Smart Router 复用同一批模型走“最可能分支”。判据：**路由分支必须由概率排序决定并能回读整条分布**，只回一个字符串标签就无法做阈值、兜底与事后归因。
 - **★低置信要有兜底出口**：按“最可能”走之前先设概率下限，低于下限转人工或转生成模式复核；否则 51% 对 49% 也会被当成确定答案。
@@ -371,7 +346,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工具（模型角色与输出契约）/ 工作流（概率路由与兜底）。触发词：decision model、probabilities not text、one fixed question、JSON 概率、most likely route、mode switch。
 
 ## r1232C-2 · 静默回合契约与冲刷的私有视图：两道上限把 32,768 窗口算成 8,192+4,000、flush 在回复交付后跑且不进原 transcript（来源：docs.openclaw.ai《Silent turns and the memory flush》`https://docs.openclaw.ai/reference/session-management-compaction/housekeeping.md` 840 词，2026-12-11 r1232C 本轮实拉；逐串命中 `The assistant returns an entire final that trims to uppercase `NO_REPLY` to request no user-visible text. Lowercase, punctuation, quotes, JSON, and trailing tokens remain visible` / `One literal leading `NO_REPLY\n` removes only that control line and preserves the remainder as visible text` / `Use this for intentional silence, not missing output. External turns honor it even when a reply was required; internal result-required turns still need an answer` / `The flush runs after the reply has been delivered, so it never delays the user's answer` / `Memory flushing runs against a private, detached view of the conversation. Its internal prompts and replies never enter the original transcript, including when a new user message interrupts it` / `The default 20,000-token reserve is capped at one quarter of the context window. The default 4,000-token soft margin is capped at half the window left after that reserve. For a 32,768-token window, the host therefore uses an 8,192-token reserve and a 4,000-token soft margin` / `This recovery checkpoint disables automatic SDK, provider-native, and overflow-recovery compaction`）
-
 - **★静默是“整段最终答复裁成大写的 NO_REPLY 才算”，否则全可见**：小写、标点、引号、JSON、尾随 token 都会把消息变成可见；只有**行首一个字面 `NO_REPLY\n`** 才只删这一行控制符、保留其余正文。判据：**控制标记是精确串匹配，不是“包含即静默”**——写“NO_REPLY.”或“no_reply”等于什么都没做。
 - **★静默只用于“有意不说”，不能当失败兜底**：原文明确外部回合即使本应回复也尊重静默，但内部“必须有结果”的回合仍需作答。判据：**用静默掩盖空输出=把故障伪装成正常**——空回复要报错，不要返回 NO_REPLY。
 - **★flushed turn 跑在回复交付之后，且跑在私有分离视图上**：它不延迟用户答案，内部 prompt 与回复**永不进入原 transcript**（哪怕新用户消息打断它）；flush 内的压缩只影响它自己的视图，原会话另有独立压缩步。判据：**后台存盘的写入必须与主会话记录隔离**，否则每次冲刷都在污染上下文。
@@ -381,7 +355,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工具（静默令牌与 flush 配置）/ 工作流（后台存盘与主记录隔离）/ 可复用 Skill（小窗口额度换算表）。
 
 ## r1234A-3 · 上下文注入要设双配额：每回合最多三条项目记忆 + 多 Agent 共享工作区的启动配额取“各 Agent 上限最小值”
-
 来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `context block, at most three per turn.` / `per-file bootstrap limit among agents sharing the workspace, capped by the` / `writer's own limit. If an append still cannot fit after older generated`
 
 - **每回合注入上限**：项目记忆块单回合最多注入三条；要更多就让模型显式再查，而不是把整库塞进上下文。
@@ -390,7 +363,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工具（上下文预算计算）/ 工作流（注入前先算配额）。触发词：at most three per turn、注入配额、bootstrap limit、共享工作区、上下文吃满。
 
 ## r1234C-1 · 分清“可压缩超窗”与“终端型超限”：单请求超过 provider 总限额时压缩救不回来，摘要请求同样被拒
-
 来源：docs.openclaw.ai/reference/session-management-compaction/compaction 1,385 字，2026-12-11 r1234C 本轮实拉；逐串命中 `One provider shape is terminal rather than compaction-recoverable.` / `Groq answers an oversized request with an HTTP 413 naming TPM` / `Compaction budgets against the model's context window rather than that per-request ceiling, and its own summarization request is refused by the same ceiling, so it can only spend further calls that cannot succeed.` / `OpenClaw shows the requested and allowed token counts instead of compacting`
 
 - **先分型再动手**：占用高但仍能整体塞进单请求 → 压缩有效；单条请求本身已超 provider 的总 token 上限（TPM/413 类）→ **终端型**，压缩无解，因为压缩自己的摘要请求也过不去。
@@ -399,7 +371,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工具（超窗分型判定）/ 工作流（先分型再决定压缩或减产）。触发词：terminal、compaction-recoverable、413、TPM、requested vs allowed、预算口径。
 
 ## r1235A-1 · 任务的“静默上下文”三处不可见但仍进提示：scratch 有 256 KiB 上限，分页读取要自校验长度，截断页必须丢弃降额重取
-
 来源：docs.openclaw.ai `automation/cron-jobs/payloads.md` 8,421 字，2026-12-11 r1235A 本轮实拉；逐串命中 `capped at 256 KiB` / `Present scratch is injected into the job's bounded run context. It is omitted from job lists, full job definitions, and run-history responses.` / `When totalChars is present, check that scratch.content.length matches (nextOffset ?? totalChars) - (offset ?? 0) (UTF-16 units).` / `If the page is unparseable, contains a native truncation notice, or has the wrong length, discard it and retry the same offset and revision with a smaller maxChars.`
 
 - **“列举里看不到”不等于“模型看不到”**：任务的私有上下文会注入该次运行的有界上下文，却从任务列表、完整任务定义、运行历史三处被剔除。做上下文预算时要按“会进提示”算，不能按“界面能看到”算。
@@ -415,7 +386,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **判据**：① **跨压缩必须留的规则，要么去掉 `paths:` 上提到项目根，要么用 `compact` 源的 SessionStart 钩子重新注入**；靠“写在某个按需加载的规则文件里”是不可靠的。② skill 正文压缩后按 per-skill 与总量预算加回，超限从**最早调用**的开始丢、截断只保留开头 ⇒ 关键指令必须写在 `SKILL.md` 靠前位置，长尾细节沉到 references。③ 压缩后后台命令与子代理仍在跑，会用提醒防止重复启动——不要以为“压缩=全清空”而重开同类任务。
 
 ## r1239B-3 · 回合中插话的队列语义：消息在工具调用间隙送达、命令压到回合末、Esc 与 Ctrl+Enter 结果不同（来源：Claude Code《Interactive mode》`https://code.claude.com/docs/en/interactive-mode` 11,684 词，2026-12-11 r1239B 本轮实拉；逐串命中 `Queue messages while Claude works` / `as soon as those tool calls finish, within the same turn` / `holds them until the turn ends` / `Ctrl+Enter` / `chat:sendNow` / `Claude Code keeps what you queued and sends it right away` / `that work moves to the background and keeps running` / `Before v2.1.281, the key interrupted the turn in both cases`）
-
 - **★两条队列，投递时机不同**：正在跑时按 Enter 是**排队而非打断**——普通消息在当前**工具调用结束时**就交给模型（仍在同一回合内）；斜杠命令与 `!` shell 命令则**压到回合结束**再按原顺序逐条执行。要立刻发送按 `Ctrl+Enter`（v2.1.275+；旧终端用 `Ctrl+X Ctrl+S`，两者都绑定 `chat:sendNow`），排在你刚输入的草稿之前。
 - **★`Esc` 是「中断但不丢队列」**：停止当前回复或工具调用并保留已完成的工作，**已排队内容立即发出**，草稿不提交；输入框有内容时连按两次 `Esc` 清空草稿并存进历史（`Up` 可召回）。判据：想改方向先排队，想立刻改先按 `Esc` 让队列落地，别用「重新发一遍」把同一件事说两次。
 - **★同一个发送键有两种结局，取决于工作能否后台化**：排队后要立即发送时，若当前在跑 shell 命令、子代理等**可移到后台**的工作，这部分会转入后台继续跑，模型同回合读你的消息；若只是在写回复或跑不可后台化的任务，则**中断当前回合**再把消息发出去（v2.1.281 之前两种情况都中断）。判据：要「边跑边改」先确认目标是可后台化任务，否则按这个键就等于中断，别把中断当成并行。
@@ -426,7 +396,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **触发词**：排队消息、Ctrl+Enter、chat:sendNow、Esc 不丢队列、后台化、/effort 生效时机。
 
 ## r1240A-2 · 恢复会话只恢复“会话内状态”，启动参数与会话锁必须另管（来源：Claude Code《Manage sessions》 https://code.claude.com/docs/en/sessions 、《Worktrees》 https://code.claude.com/docs/en/worktrees ，2026-12-11 r1240A 实拉 5,022 / 7,226 词；逐串命中 `Flags to pass again when you resume` / `both write to one transcript` / `Carried over` / `grants still apply`）
-
 - **★resume 恢复的是会话状态，不是启动配置**：会恢复对话（含最后一次 compact 的摘要+未摘要段+其后的消息）、模型、权限模式（仅终端 `--continue`/精确 id 或唯一 name 时；plan 会恢复，bypassPermissions 不会，auto 需账号仍满足条件）、活跃 goal、会话级定时任务；**不恢复** `--mcp-config`、`--plugin-dir`、`--add-dir`、`--settings`、`--fallback-model`、`--tools/--allowedTools/--disallowedTools`——这些必须在恢复命令里重传。
 - **★后台工作在 resume 后只剩一条“没跑完”的记录**：后台子代理、后台 Bash、workflow 在上一进程结束时不会续跑；恢复后可读记录，但要继续得重新派。会话级 cron 会恢复（过期的除外），错过的触发不补跑。
 - **★`/branch` 与 `--fork-session` 继承面不同**：`/branch` 复制 transcript 并在同进程切换，所以“Allow for this session”的授权**继续有效**；在跑的后台子代理/后台 Bash **继续跑，输出落到新分支**；Remote Control 连接**跟着走**。`--fork-session` 起新进程，会话级授权**不带**，要重新批准。
@@ -435,7 +404,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - 提升层：工作流（长任务接续）/ 可复用 Skill（恢复检查单）。触发词：resume 恢复什么、重传启动参数、/branch vs --fork-session、会话授权、并发 resume 缺消息、transcript 30 天。
 
 ## r1240B-2 · 会话内定时任务的调度语义：抖动有公式、错过只并一次、周期 30 天自灭（来源：Claude Code《Run prompts on a schedule》 https://code.claude.com/docs/en/scheduled-tasks ，2026-12-11 r1240B 本轮实拉 3,193 词；逐串命中 `checks every second for due tasks and enqueues them at low priority` / `A scheduled prompt fires between your turns` / `late by up to half the gap to the next run, and by at most 30 minutes` / `each run starts 15 seconds sooner` / `runs up to 90 seconds early` / `No catch-up for missed fires` / `Recurring tasks automatically expire 30 days after creation` / `A session can hold up to 50 scheduled tasks`）
-
 - **★触发点在"回合之间"，忙时顺延不并发**：调度器每秒扫描一次，到期任务**低优先级入队**；提示在两次回合之间触发，Claude 正在回答时排队到当前回合结束。→ 判据：**定时任务不会打断正在进行的回合**，所以"到点必须准"的任务不能只靠会话内 cron。
 - **★抖动是设计参数不是故障**：周期任务除 `*/5 * * * *` 外一律**晚跑**，延迟上限=到下一次运行的间隔的一半、且最多 30 分钟；等间隔任务（每小时/每天/每 10 分钟）每次晚同样多，不等间隔（如 `:00` 与 `:15`）每次不同。`*/5` 反而**提前 15 秒**，即每 4 分 45 秒一次——因为正好 5 分钟会撞上 5 分钟 prompt cache 过期，提前跑能复用缓存。
 - **★一次性任务只有 `:00`/`:30` 提前，最多 90 秒**：其他分钟不偏移。→ 判据：**要准点就避开整点/半点**，写 `3 9 * * *` 而不是 `0 9 * * *`，否则实际可能早 90 秒。
@@ -446,7 +414,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - 提升层：工具（cron 抖动与过期语义）/ 工作流（准点与补跑设计）。触发词：jitter 半间隔 30 分钟、*/5 提前 15 秒、一次性 90 秒、no catch-up、30 天过期、50 个任务、DISABLE_CRON。
 
 ## r1245B-2 · 压缩与记忆提取是同一次工序，外加一条夜间核对线（来源：GitHub `cortexkit/magic-context` README 34,990 B，2026-12-11 r1245B 实拉；MIT；2,629★）
-
 - **★压缩历史时顺手把耐久知识抬出来，而不是压完就丢**：官方把压缩者（historian）定义为“在压缩历史的同时，把决策、约束、约定这类耐久知识提升进项目记忆”——记忆系统不是另建的，是干完已有活儿顺手产出的。→ 判据：**一次摘要只用来省 token 是浪费**；同样的阅读成本应当同时产出“以后不再需要重读”的结论。
 - **★夜间独立代理做核对，而不是让写记忆的那个自己检查**：dreamer 代理按周期拿记忆去**核对代码库**、去重、淘汰陈旧条目、把反复出现的记忆**升格**。→ 判据：**记忆的唯一可信来源是事实（代码/文件/记录），不是上次的摘要**；去重与淘汰需要独立一轮，混在写入时做必然心软。
 - **★关掉宿主自带的 compaction，否则双重压缩**：官方明确要求把宿主自动压缩与 prune 关闭，理由是宿主压缩会与自身的“缓存感知延迟操作”冲突并**压缩两次**。→ 判据：**同一层上下文只能有一个管理者**；两个压缩器叠加，既花钱又丢信息，而且丢哪一份不可预期。
@@ -455,7 +422,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **与既有条分工**：已有条管低损折叠、阈值触发压缩、记忆分层与每日流水线；本条补**压缩即提取的同工序设计**、**夜间核对/去重/升格的三职责**、**关闭宿主压缩防双压**、**记忆边界=项目而非会话**、**缺配置要显式失败**。重叠约 40%，独有增量 >55%。→ **提升层**：工作流（压缩与记忆同工序）/ 工具（宿主压缩开关与检索面）/ 可复用 Skill（压缩产出四条：决策/约束/约定/未决）。触发词：historian、dreamer、双重压缩、per-project session、记忆核对。
 
 ## r1247B-1 · 压缩是 harness 的确定性动作，不是 agent 中途“想压缩”：压到阈值后要整段重置，再用持久制品重建现场（来源：n8n《Long-running agents beyond prompt engineering》，2026-12-11 r1247B 实拉 19,773 字；逐串命中 `It is not the agent deciding, mid-task "oh man, I should really compress my context now."` / `the harness should perform a full context reset` / `rebuild the next request from durable artifacts` / `you can use the ledger as a reconstruction mechanism` / `I am on step 3 of 7` / `Asking the LLM "pls never update ledger pls" is not software engineering.`）
-
 - **★压缩时机归 harness，不归模型**：LLM 调用可以“被当作工具使用”（例如把 40 条工具结果压成 200 字），但它必须是 harness 自己排期、自己决定、自己校验输出的确定性函数；不能让 agent 在任务中途自行判断“该压缩了”。→ 判据：**压缩是一次有校验的函数调用，不是一句自我提醒**；出现“模型自己决定动上下文”就说明边界放错了。
 - **★压缩有上限，到点必须整段重置**：一直摘要旧上下文会持续累积损失；到阈值后要 teardown 会话，用持久制品重建下一次请求。→ 判据：**只压不重置的长会话，迟早把约束和事实压没**；重置点要写进流程而不是凭感觉。
 - **★重建靠“计划+进度记录+只增记录”，回放历史是最后手段**：新会话读持久计划、进度笔记与 append-only 事件即可回答“我在第 3 步 / 共 7 步，这一步在等 X 结果”。→ 判据：**能把“当前步+在等什么”说清，就不必回放整段对话**；说不清说明计划没被持久化。
@@ -463,7 +429,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **与既有「压缩即记忆提取」条目分工**：r1245B-2 管压缩时把决策与约束抬进记忆、关闭双重压缩；本条管**压缩的决策权归谁、何时整段重置、重置后用什么重建、以及不可变账本的权限实现**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（压缩-重置-重建三段）/ 工具（harness 调度与存储权限）/ 可复用 Skill（长会话恢复单）。触发词：context rot、harness-scheduled compaction、full context reset、durable artifacts、plan as context、step 3 of 7、append-only ledger、permissions not prompts。
 
 ## r1251A-2 · 上下文只有四个合法操作，每个操作对应一个显式参数；隔离靠"只继承最近几条 + 工具交集"而不是整段转述（来源：同上 PraisonAI README 72,843 字符同轮实拉；逐串命中 `Write, select, compress, isolate` / `the four context operations, one parameter each` / `memory={"user_id": "u-42"}` / `knowledge=["docs/"]` / `context="summarize"` / `Isolate is handoffs=[specialist]` / `a sub-agent inherits the last few messages and the intersection of your tools, not your whole transcript`）
-
 - **★把"上下文管理"收敛成四个动作，先认动作再选手段**：**写（write）**——跨轮要留下的进持久记忆（需 `user_id` 之类归属键）；**选（select）**——只检索相关材料进窗口；**压（compress）**——接近上限前自动摘要；**隔（isolate）**——换一个干净的子上下文。判据：**说"上下文不够用"之前，必须先指认是哪个动作缺失**；四种之外的动作（如"把整段历史贴给子代理"）都不是合法操作。
 - **★一个操作一个参数，不要把开关做成大杂烩**：写=记忆参数、选=知识/检索参数、压=压缩策略参数、隔=交接/子代理参数。判据：**"一个 general context 开关"会让四个动作互相干扰**——压得太狠把该检索的东西也压掉，隔得太宽等于没隔。
 - **★隔离的继承面是两条：最近几条消息 + 工具交集**：子代理拿到的是"最近的几条对话"和"你与它都有权限的工具"，**不是整段 transcript**。判据：**把全量历史塞给子代理是最常见的越权入口**——它既带了无关信息，也可能带上它无权使用的工具。
@@ -472,7 +437,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - 提升层：工作流（上下文四操作诊断）/ 可复用 Skill（交接继承面契约）。触发词：write select compress isolate、上下文四操作、memory user_id、knowledge 检索、context summarize、handoff 只继承最近几条、工具交集、不是整段 transcript。
 
 ## r1252A-3 · 召回子代理的上下文预算：当前消息优先、头尾保留＋中段省略标记、只裁召回不看主模型（来源：docs.openclaw.ai/concepts/active-memory/tuning.md 5,155 字符，2026-12-12 r1252A 一手 `.md` 实拉；逐串命中 `All modes share a 4,000-character budget (UTF-16 code units) for the assembled conversation context` / `The current message takes priority: when it fits, it is kept intact, and the remaining space holds the newest eligible history` / `Older history is omitted first, with an explicit marker when only part of the history fits` / `its beginning and end are kept with a middle-omission marker` / `This only limits the recall sub-agent; the answering model still receives the original request`）
-
 - **★裁剪顺序是固定的三步，不是"截到够为止"**：① 当前消息整段优先（放得下就一字不裁）；② 剩余额度给**最新**的合格历史；③ 更早的先丢，并在只装进一部分时留显式标记。→ 判据：**预算分配顺序决定召回质量**——先裁当前消息会让子代理答错问题，后裁历史会让它看不到刚发生的事。
 - **★单条超预算时保头＋保尾、中段插省略标记**：原文对被裁对象是"保留开头与结尾，中间用 middle-omission marker"。→ 判据：**只截尾部会丢掉最新结论，只截头部会丢掉问题本身**；中间省略标记让子代理知道"这里断过"，不会把断点当成完整语义。
 - **★硬预算是字符（UTF-16 码元）而不是 token，且所有模式共用**：`message` / `recent` / `full` 三种查询模式共享同一个 4,000 字符预算，模式只决定"装什么"，不决定"装多少"。→ 判据：**预算按最坏编码单位算**，按 token 估会在中文/表情上超；模式与预算分离，才不会出现"full 模式必然爆"。
@@ -481,7 +445,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - 提升层：工具（预算与裁剪算法）/ 工作流（召回子代理任务包）。触发词：4,000 字符预算、UTF-16 code units、当前消息优先、中段省略标记、只裁召回子代理、queryMode 三种模式、预算与模式分离。
 
 ## r1254C-4 · 大技能库别整体进上下文：外置库 + 路由一次只读一个 + 索引新鲜度机器校验（来源：同上 `redcat` README·`Content` 与 `Testing` 段（另参 `INDEX.rank.json`、`verify_index.py`）；逐串命中 `library lives outside the skill folder on purpose` / `agents read one skill file only when the router names it` / `Nothing is auto-loaded into context` / `1687 curated skills` / `verify_index.py` / `INDEX.rank.json` 过期即 fail / `golden/property tests` / `rewritten in STE`）
-
 - **★库放在 skill 目录之外，agent 不预加载**：路由脚本按任务文本选**一个** technique 文件，再由它指向**一个** library 技能，只读那一个。→ 判据：**技能数上百后“全列出来让模型挑”既费 token 又挑不准**；一次只读一个是可验证的省法。
 - **★路由表必须能被 CI 证明自洽**：索引校验脚本检查每条路由指向的文件是否存在、排名统计是否过期（`INDEX.rank.json` 过期即 fail）。→ 判据：**路由指向空文件时，模型只会临场编内容**；新鲜度要机器管，不能靠人记得重建。
 - **★排名数据配 golden / property 测试**：改权重后若排序静默变化，测试会红。→ 判据：**排序是隐式契约**，没有 golden 就等于每次改都可能悄悄换掉推荐结果。
@@ -491,14 +454,12 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - 提升层：工作流（知识库装载）/ 工具（索引校验）/ 可复用 Skill（路由模板）。触发词：library outside、one file per route、INDEX.rank 过期、golden rank、STE、provenance。
 
 ## r1256A-1 · 端点路由记在追加式衰减日志里，不回写静态流程文件（来源：GitHub `hooosberg/SOP.md`·`README.md`（SHA `24eb618b5487307233aac49231779e0a03901dae`，2026-12-12 r1256A 经 GitHub MCP 实拉，71★）；逐串命中 `trails.log (append-only)` / `+ / - / x / ~ / ! half-life routing` / `s_i × 2^(-(t - t_i) / H_i)` / `x` > `~` > `req:` > friction > faded > active / `human_signoff` before recording `x` vetoes so untrusted external content cannot poison routing state / `x -> +` recovery left `-2.5` residual score deadlock）
-
 - **★静态流程文件不承载运行态**：`+` 成功 1.0/30 天、`-` 摩擦 −0.6/45 天、`x` 硬否决 −2.5/150 天、`~` 冷却（`until:` 或 `req:`）、`!` 瞬态事故 0 惩罚（反爬/超时只提示）；一行 `日期|符号|目标|备注` 追加，读取时按 `2^(-Δt/H)` 求分。→ 判据：**把“这个站今天封了我”写进静态步骤文件，等于用临时状态污染长期流程**；运行态必须可衰减、可被更新的证据覆盖。
 - **★符号有严格优先级，更新的成功能推翻旧否决**：`x > ~ > req: > friction > faded > active`；v0.3.3 修的正是 `x → +` 后仍残留 −2.5 的死锁，改按 `(date, seq)` 重置状态。→ 判据：**否决权要能被后续实证解除**，否则一次误判永久封死目标。
 - **★记硬否决必须先过人**：`human_signoff` 之后才允许写 `x`。→ 判据：**路由记忆是攻击面**——外部页面或工具输出若能直接写 `x`，就能让 agent 永久绕开正确端点。
 - **★瞬态失败零惩罚，与“这个目标不行”分开**：`!` 只提示（反爬、要人工提交、超时），不动基础分；`-` 才是摩擦。→ 判据：**把“这次被限流”记成“这个目标坏了”，会把可用端点一个个误杀**。
 - 与 §状态块年龄半衰期（`0.25 + 0.75 · 2^(−age/4)`）分工：那条决定**哪些行进入上下文**，本条决定**下次还走不走这个端点**；对象与动作不同，重叠约 45%，独有增量 >50%。提升层：工作流（跨会话运行记忆）/ 工具（append-only 日志与读取时计算）/ 可复用 Skill（五符号路由表）。触发词：trails.log、半衰期路由、硬否决、瞬态零惩罚、符号优先级、human_signoff 防投毒。
 ## r1284B-2 · 技能一旦调用就常驻对话，不会重读文件：同内容只记一行，内容变了全量再灌一遍（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills`，400,972 字符，2026-12-13 r1284B 本轮实拉；逐串命中 `enters the conversation as a single message and stays there across later turns` / `does not re-read the skill file on later turns` / `adds a short note that the skill is already loaded rather than a second copy` / `Auto-compaction carries invoked skills forward within a token budget`）
-
 - **★技能内容是"一次性注入、长期常驻"，不是每次重读**：调用时渲染后的 SKILL.md 作为**一条消息**进入对话并跨轮保留，`Claude Code does not re-read the skill file on later turns`。→ 判据：**要写"全程适用"的常驻规则，不要写"第 1 步第 2 步"的一次性流程**；中途改文件不会自动生效。
 - **★重复调用同内容只加一行提示**：渲染结果与已在上下文中的副本相同时，只记 `already loaded`，不重复灌入。→ 判据：**技能要幂等**；同一指令重复触发不该让上下文翻倍。
 - **★内容一变就全量再追加**：参数变化或动态命令输出不同，就把整份内容再贴一遍。→ 判据：**别把易变参数写进技能正文**，否则每次调用都在给上下文加一整份副本。
@@ -506,7 +467,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **与既有条分工**：本技能 `r1209B` 管"会话中途增删技能不改系统提示、发变更便条等下次压缩"；本条补**渲染内容常驻、不重读、同内容去重、变则全量追加、压缩按预算携带**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（技能内容组织：常驻规则 vs 一次性步骤）／可复用 Skill（幂等技能写法）。触发词：single message stays、does not re-read、already loaded、full content appended、auto-compaction carries skills。
 
 ## r1292A-3 · 压缩只能落在“已结算的工具边界”：续跑不重放、拒绝即本轮作废、降级不改配置（来源：OpenClaw `concepts/context-engine` 正文 63,464 字符，2026-12-13 r1292A 实拉；逐串命中 `no tool is still running or waiting for approval` / `tool calls are not replayed` / `compactionDeclined` / `Pre-turn assembly ignores this field` / `uses the legacy context path for the whole logical turn`；全库 `no tool is still running or waiting for approval` 0 / `tool calls are not replayed` 0 / `compactionDeclined` 0）
-
 - **★压缩请求只能在“已结算的工具边界”执行**：宿主等到 `every tool call has its result, no tool is still running or waiting for approval` 的边界，才带着 `force: true, reason: "budget"` 调压缩，然后**从 transcript 继续同一回合**，`tool calls are not replayed`。→ 判据：**压缩是一个"安全点"动作**；在工具跑到一半时切换上下文，等于让模型拿着被改写的历史去解释一个还没回来的结果。
 - **★一次压缩没压下去，本轮就别再试**：`compactionDeclined` —— 本轮早前请求的压缩什么都没压掉，宿主在本轮剩余时间内**忽略后续压缩请求**；因"太大"被 provider 拒的请求仍走溢出恢复。→ 判据：**同回合内的压缩要"一次为限"**，否则会在"请求→拒→再请求"里空转，把时间全花在压不动的历史上。
 - **★压缩标志只在工具循环阶段有效，回合前组装不吃**：`Pre-turn assembly ignores this field`。→ 判据：**触发点的作用域要写清**；把只在循环里成立的开关用到回合前，会得到一个永不生效的配置。
@@ -517,7 +477,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：工作流（压缩的触发与续跑协议）／工具（组装/压缩接口）／可复用 Skill（压缩检查单：找安全点 → 一次为限 → 标志作用域 → 回合内降级 → 估算不参与准入 → 组装字节稳定）。触发词：settled tool boundary、tool calls are not replayed、compactionDeclined、Pre-turn assembly ignores、legacy context path、estimatedTokens、byte-stable。
 
 ## r1293A-2 · 单条超长输入的收纳：留首尾、给附件+读法、只有在读不到时才砍中间（来源：OpenClaw `concepts/agent-loop` §Prompt assembly 正文 37,016 字符，2026-12-13 r1293A 实拉；逐串命中 `The Codex runtime accepts at most 1,048,576 characters of text per turn` / `which keep its instruction and any untrusted-content markers, with a marker in place of the middle` / `only the middle is cut` / `Smaller models can be unreliable at finding a fact that is only in the attachment`；全库 `only the middle is cut` 0）
-
 - **★超限不是"截断"，是"改形状"**：单回合文本上限 **1,048,576 字符**；超了就保留**请求的开头与结尾**（这两段带着指令与不可信内容标记），**中间用标记替代**。→ 判据：**掐头去尾最危险**——指令通常在头、结论与待办通常在尾，被裁掉的恰恰常是没用的中段。
 - **★能读文件就转成附件，不能读才砍**：若本次运行可在同主机读文件，完整请求存为 inbound attachment `current-request.txt`，模型拿到**路径 + "回答前先搜索或读它"的指示**；沙箱、远程工作区或无读工具时 `only the middle is cut`。→ 判据：**降级前先问"有没有第二条可用通道"**；有读工具却直接砍，是自废能力。
 - **★转附件会换个失败模式**：文档明写 **`Smaller models can be unreliable at finding a fact that is only in the attachment`**——附件把"内容超限"换成了"检索失败"。→ 判据：把长料外置时必须同时给**检索指令**，并在结论里标明"该事实来自附件"，否则等于埋了个静默漏洞。
@@ -526,7 +485,6 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **提升层**：模型（超长输入的形状设计）／工具（附件+读法）／工作流（超限日志三字段）。触发词：1,048,576 characters、current-request.txt、only the middle is cut、oversize、attached|cut、smaller models unreliable。
 
 ## r1294A-3 · 交接文档要自带"会过期"声明、写进系统临时目录、附建议技能清单（来源：GitHub `mattpocock/skills`·`skills/productivity/handoff/SKILL.md`（SHA d71825f2），2026-12-13 r1294A 经 GitHub contents API 实拉；逐串命中 `Start the document with the date and time you wrote it` / `every claim was true then but may have moved on: check any state (branches, PRs, issues) before acting on it` / `Include a "suggested skills" section` / `Do not duplicate content already captured in other artifacts` / `Redact any sensitive information`；全库 `may have moved on` 0 / `every claim was true then` 0）
-
 - **★交接文档第一行是时间戳，第二句是"会过期"声明**：明写"以下每一条在当时为真，现在可能已经变了——**动手前先核对状态（分支/PR/issue）**"。→ 判据：**交接文档最大的风险不是漏写，是被当成现状直接执行**；一句免责声明比多写十段细节更值。
 - **★写在系统临时目录（`%TEMP%` / `$TMPDIR` / `/tmp`），不写进工作区**：交接是**过程件**不是产物，落进仓库会变成需要维护的沉积层。→ 判据：**能被当产物检出的东西，就会被要求保持正确**。
 - **★附"建议技能"清单**：点名下一轮该调用哪些技能，而不是让接手者自己猜该用哪套流程。→ 判据：**流程选择不该让新上下文重新发明**。

@@ -494,7 +494,6 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★反直觉事实：换语言/换实现不等于更快**：跨桥逐次调用常比 JIT 慢；只有热点函数或批量化才划算，`bench` 会把桥接开销一起计时。→ 判据：**迁移前先出"热点 + 可批量"两列**，拿不出就不动手；规划/分析不花 token，真正迁移才花，别把预算烧在"先全量改"。→ **提升层**：模型（性能判断）/ 工作流（先测后迁）。触发词：Rust 不自动更快、跨桥开销、bench、只迁热点、批量化。
 
 ## r1291B-2 · 模糊判断要收成"判定契约"：{结果, 置信度}，确定性阈值仍交给 If（来源：n8n `changelog/readme.md` §TypeSafe AI node for smarter workflow routing with Jev（2026-09-30 发布），88,820 字符，2026-12-13 r1291B 重拉；逐串命中 `without using a general-purpose LLM to generate and parse text` / `Think of Jev as an If or a Switch for the fuzzy parts of a workflow` / `returns a decision with its confidence` / `amount > 10000`；全库 `for the fuzzy parts of a workflow` 0 / `generate and parse text` 0）
-
 - **★把"写一段话再解析"换成"直接给判定"**：`make decisions from unstructured data, without using a general-purpose LLM to generate and parse text`；`Think of Jev as an If or a Switch for the fuzzy parts of a workflow`。→ 判据：凡是"只要一个结论、不要一段话"的地方（分类、优先级、路由、是否转人工），输出就该收成**候选枚举 + 置信度**；让生成模型写一段再正则抠，既贵又脆。
 - **★返回值带置信度，才谈得上"何时让人接手"**：`It returns a decision with its confidence, which you can use to branch, sort, route, or decide when a human should take over`，官方把 confidence gating 单列为一种用法。→ 判据：**没有置信度的自动化只有"过/不过"两档**，低置信样本被硬塞进某条分支；置信度是"分级放行"唯一可用输入。
 - **★确定性规则不许下放给模型**：`If you already have a deterministic rule such as amount > 10000, an If node is still the right tool`。→ 判据：先问"这条判断有没有明确阈值"——有就用规则（可复算、可审计、零成本），只把"像不像"这类模糊判断交给判定模型；混用会把本来可复算的部分也变成黑箱。
@@ -503,7 +502,6 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **提升层**：模型（判定模型 vs 生成模型）／工作流（阈值分流与兜底）／可复用 Skill（判定契约模板：输入 + 候选枚举 + 置信度阈值 + 兜底分支）。触发词：Jev、decision with its confidence、confidence gating、deterministic rule stays If、枚举+置信度。
 
 ## r1292A-2 · 判定模型的三种题型与“批次互盲”：给判据不给气氛，给结构不给自由文本（来源：OpenClaw `concepts/decision-models` 正文 15,873 字符，2026-12-13 r1292A 实拉；逐串命中 `cannot see another answer in the batch` / `The tool does not receive ambient conversation or files` / `Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility` / `There is no automatic fallback to a conversational model`；全库 上述四条均 0）
-
 - **★题型决定判据形状，答案形状必须对齐**：`choice` 的 criteria 是“标签→描述”，回 choice + 同标签的 probabilities；`score` 的 criteria 是**有序 rubric 数组**，回分数 + 索引对齐的概率；`boolean` 要在 true/false 两侧都给描述，回 `probabilityTrue`。→ 判据：**先定题型再写判据**；用自由文本让模型"看着打分"，同一份证据两次能出两个分数。
 - **★判据要写"可观测的锚点"，不写形容词**：`Use descriptive alternatives and observable score anchors`；证据要聚焦到问题本身，因为本地小模型的 token 预算同时装 state、instructions 与 rubric。→ 判据：**每个分数档都要能用一句话说出"看到什么现象算这一档"**，形容词留给语气，不给判定。
 - **★一批问题互相看不见答案**：`Each question sees the same state and cannot see another answer in the batch`；有依赖就发下一次调用。→ 判据：**把"依赖关系"显式拆成多轮**，别指望同一批里后一问能读到前一问的结论。
@@ -515,7 +513,6 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **提升层**：模型（判定角色与题型契约）／工作流（先判别后生成）／可复用 Skill（判定调用检查单：定题型 → 写可观测锚点 → 拆依赖批次 → 显式打包证据 → 查截断 → 定不回落）。触发词：decision model、choice/score/boolean、rubric anchors、batch 互盲、ambient conversation、no fallback、silently truncated。
 
 ## r1293B-2 · 大任务先给"目的地"再画地图：票是"现在说得清的问题"，雾是"还说不清的"，一票一会话（来源：GitHub `mattpocock/skills`·`skills/engineering/wayfinder/SKILL.md`（SHA 34e2fcad），2026-12-13 r1293B 经 GitHub contents API 实拉；逐串命中 `The test is whether you can state the question precisely now, not whether you can answer it now` / `A session claims a ticket by assigning it to the dev driving the map, first, before any work` / `never resolve more than one ticket per session` / `an open, unassigned ticket is unclaimed`；全库 `an open, unassigned ticket is unclaimed` 0）
-
 - **★第一个动作是命名"目的地"**：目的地可以是"要交接并迭代的规格""规划前要锁的决定""就地要做的改动（如数据结构迁移）"；**目的地定义范围**，所以它先定，再谈路线。→ 判据：**先写"到达时是什么样子"的一两行**，每个会话先据此定向；没有目的地，"还要做多少"永远算不清。
 - **★票与雾的分界线是"现在能不能把问题说清"，不是"现在能不能回答"**：问题已经锐利 → 开票（哪怕被阻塞）；还说不清 → 写进"未指明"区，**不要把它预先切成票大小**，一块雾日后可能长成几张票，也可能一张都不长。→ 判据：**把"急着做"当"该开票"**，就会开出一堆无法验收的票。
 - **★"范围外"不是雾**：雾是朝目的地的、只是不够锐利；范围外是**被有意排除在这次努力之外**的工作，进独立一节，**永不毕业**（除非重画目的地，重画则是新努力而不是接着做）。票一旦被发现落在目的地之外，**关掉它**并在范围外留一行（一句要点 + 为什么出界 + 链接）。→ 判据：**清晰度与范围是两个维度**；把范围外塞进"未指明"，它就会在将来悄悄毕业回来。

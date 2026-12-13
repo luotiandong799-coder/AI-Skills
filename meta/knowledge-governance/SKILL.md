@@ -15,7 +15,6 @@ modules: MI,KI
 ---
 
 # AI 智能体记忆与技能治理（Memory & Skill Governance）
-
 记忆与技能是**同一条知识流水线**的两段：超限的记忆该压缩合并外置，技能库该体检去重防漂移。本技能是这套统一治理的方法论总纲——记忆层与技能层用同一套判据宪法、同一条事件驱动流程。
 
 ## 部署形态与何时用
@@ -28,7 +27,6 @@ modules: MI,KI
 > 自动侧到清单与报告为止；删除/不可逆动作永远等人工裁决（见治理哲学）。
 
 ## 治理哲学
-
 > **能自动的自动（零信息丢失），删信息才问人；日常静默，红线上报。可逆操作全自动，删除/不可逆永远人工。**
 
 | 层级 | 处置动作 | 自动化边界 |
@@ -40,7 +38,6 @@ modules: MI,KI
 **红线**：治理绝不因超限自动"删/并技能"——技能是资产；自动只做检测+建议清单累积。删除/不可逆动作永远人工。
 
 ## 分层治理模型（判据宪法）
-
 统一治理覆盖六类内容，每层"装什么、上限、怎么治"各不相同：
 
 | 层 | 内容 | 上限 | 治理模式 | 判据核心 |
@@ -55,7 +52,6 @@ modules: MI,KI
 **单向流动铁律**：操作程序（命令/路径/配置/工具用法/踩坑修复步骤）→ 技能层；事实重复品 → 外部记忆删副本；固化行为/人格 → 身份层上移。**画像层（用户核心偏好）永不外置技能**。
 
 ## 触发机制（定时调度 + 差异驱动）
-
 部署为**定时任务**（每日固定时刻 cron/调度器），到点自动运行，不依赖对话触发：
 
 | 场景 | 动作 |
@@ -68,7 +64,6 @@ modules: MI,KI
 治理顺序按占用率降序：⛔ 99%+ 熔断优先 → ≥90% 红线档 → 85-90% 黄线档。
 
 ## 五类处置动作（判据）
-
 治理引擎逐条判定 + 人工裁决共用同一套判据：
 
 | 动作 | 含义 | 自动化 | 示例 |
@@ -102,11 +97,8 @@ modules: MI,KI
 ```
 
 ## r1204B-1 · 记忆归属按“说话人”判，不按第一人称代词判：用户说“我买了”是世界事实，不是 agent 经历（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1204B-2 · “零事实”也是成功返回：过滤太紧会把原文变成不可召回的黑洞，必须查 count=0 并可重提取（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1204B-3 · 受控词表标签只做精确匹配，不参与实体模糊合并：分类词是标识，不是人名（来源：同上 `retain.md`；逐串命中 `entity_labels` / `key:value` / `label entities never merge by name similarity` / `distinct label values must stay distinct` / `resolve by exact match only` / `excluded from fuzzy name matching altogether` / `pedagogy:scaffolding` / `engagement:active`）
-
 - 分类标签（如 `pedagogy:scaffolding`、`engagement:active`）是**受控词表的标识符**，不是自然语言里的人名/机构名；写入时按 `key:value` 精确存储。
 - 标签实体**永不按名称相似度合并**，也不进入模糊实体匹配：值再像也必须保持独立，只按精确匹配解析。
 - 理由：模糊匹配会把相近但语义不同的分类（如 `active` 与 `actively`、`scaffolding` 与 `scaffold`）并成一个，之后按标签过滤/统计就会串类。
@@ -114,7 +106,6 @@ modules: MI,KI
 - **提升层**：模型（标识 vs 提及的身份语义）/ 工作流（标签治理）/ 可复用 Skill（受控词表注册表）。
 
 ## r1203A-3 · 多语言记忆保真：事实留在原语言，实体保留原书写，不做拉丁化归一（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `Input language is detected and preserved end to end` / `facts stay in their original language` / `entities keep their native script` / `张伟 stays 张伟, not "Zhang Wei"`）
-
 - 多语言记忆写入时检测输入语言并端到端保留：事实原文是什么语言就存什么语言，不要先翻译成英文再入库。
 - 实体名保留 native script：`张伟` 仍是 `张伟`，不归一成 `Zhang Wei`；别名/音译另存为 alias，不替换主名。
 - 检索时查询语言与记忆语言可以不同，但匹配应走多语言嵌入/别名表，而不是靠翻译后的单一英文键。
@@ -122,7 +113,6 @@ modules: MI,KI
 - **提升层**：工作流（多语言写入/检索）/ 可复用 Skill（实体别名表）。
 
 ## r1203B-2 · 近重复观察的自动和解：0.97 余弦只是候选门，数字/否定/实体/语言差异必须保住（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `HINDSIGHT_API_CONSOLIDATION_DEDUP_THRESHOLD` / `0.97` / `a number, a negation, a named entity or language` / `within the same tag scope` / `observation_scopes: "shared"`）
-
 - 观察创建或更新时，与最相似的既有观察做一次**定向比较**：高度相似才进入“合并 or 分开”的二选一，不是全库聚类。
 - 阈值是余弦相似度，默认 **0.97**；调低更激进、`1.0` 关闭。合并要把两边的支持证据一起折叠，不能只留新文本。
 - 比较必须读全文：**数字、否定、命名实体、语言不同**的观察要正确分开——`0.97` 只说明“像”，不说明“同义”。
@@ -131,14 +121,12 @@ modules: MI,KI
 - **提升层**：工作流（候选→定向比较→合并/分开）/ 可复用 Skill（近重复和解清单）。
 
 ## r1209B · 大资料来源做“知识库技能”：瘦 SKILL.md 带核心心智模型 + 索引，按章一文件下沉 references，重学折入旧技能不另起（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`，2026-12-10 r1209B 实拉 692,518B；逐串命中 `expansive knowledge-base skill` / `a lean SKILL.md carrying the source's core mental models plus an index` / `one distilled file per chapter or topic under references/` / `plus a glossary or cheatsheet when the source earns them` / `Reference files cost nothing until a question needs one` / `Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate` / `synthesizes structure` / `never reproduces passages of the source text`）
-
 - **★一本书/一叠论文不压成一个文件，而是做成“知识库技能”**：`SKILL.md` 保持瘦，只放源材料的核心心智模型 + 一份索引；`references/` 下按章或按主题**一章一文件**，必要时再加术语表/速查表。→ 判据：**索引常驻、正文按需**——参考文件在被问到之前不占上下文，查询成本跟答案大小走，不跟原书厚度走。
 - **★蒸馏要“炼结构”，不是抄段落**：产出应是框架、定义、决策规则、反模式这类可复用结构，`never reproduces passages of the source text`。→ 判据：**能用自己的话重建判断规则，才算学进去**；成段复刻只是把原书换了个存放位置。
 - **★同主题再学要折入旧技能，不建第二条**：`Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate`。→ 判据：**先按主题查现有技能，再决定新建还是扩充**；每次新资料都另起一页，最后必然出现一堆近重复。
 - **与“写入五问”分工**：五问管“写不写、写哪一层”；本条管**长资料来源怎么组织成技能包**——瘦索引 + 分章参考 + 折入去重。→ **提升层**：工作流（长资料摄取）/ 工具（references 按需加载）/ 可复用 Skill（知识库技能骨架）。
 
 ## 写入五问（防新增膨胀——写新记忆前自问）
-
 1. 与已有条目同主题？→ 合并更新，不新增
 2. 新说法覆盖旧说法？→ 替换旧的，不并存
 3. 操作细节/步骤/命令？→ 进技能，不进记忆
@@ -146,7 +134,6 @@ modules: MI,KI
 5. 核心偏好/身份定义？→ 画像层；环境事实 → 记忆层
 
 ## 外置次序铁律（TO-SKILL 执行前置）
-
 从记忆裁剪细节外置到技能前，必须先核对目标技能内容：
 
 1. **先核对**：查看目标技能（及 references）——该信息是否已包含？
@@ -157,7 +144,6 @@ modules: MI,KI
 **禁止**：裁了记忆、技能里又没有 = 信息真空。宁可技能冗余，不可信息丢失。
 
 ## 技能调整关联性铁律（技能治理前置）
-
 **对任何技能做调整（改名/合并/归档/删改/移动路径）前，必须四维排查并同步调整，不留遗漏**——否则引用方照旧引用即失效：
 
 1. **记忆层**：grep 全部记忆文件中的技能名/路径/用法
@@ -168,7 +154,6 @@ modules: MI,KI
 改前把"排查范围 + 命中清单 + 同步调整计划"留档；调整动作连所有命中引用一起改完，逐条验证引用方可用。**先排查后动手，宁可慢不可漏。**
 
 ## 安全护栏（全部强制）
-
 1. **专名校验**：原条目路径/ID/端口/日期/commit 必在成品稿，缺失补回、补不回转人工（模型丢专名是高频失败）
 2. **MERGE 两稿并集**：同组两条合并稿各缺对方独有细节 → 并集去重后再校验
 3. **防膨胀护栏**：COMPRESS 稿须 <95% 原文长度；MERGE 稿须 <95% 两原条目之和；TO-ARCHIVE 仅当原条目 ≥200 字符（短条目归档指针开销 ~30 字符无收益）；已含 archive/归档/留档/指针 的条目禁再归档（防叠指针）
@@ -179,12 +164,10 @@ modules: MI,KI
 **膨胀 bug 实证（勿重蹈）**：一条 65 字符的指针条目被 TO-ARCHIVE 叠成 127 字符（+62 反膨胀）——**短条目 + 指针类条目双禁归档**，缺一不可。
 
 ## 模型稿长度护栏
-
 - COMPRESS/MERGE 稿须明显缩短（目标 ≤60% 原文），**"压缩"后变大是最隐蔽的失败模式**——护栏拦截后转人工，绝不应用未过校验的输出
 - 强规则：单条 ≥250 字且以程序操作为主 → **直接 TO-SKILL，不得 COMPRESS 搪塞**（模型对巨型手册常给"COMPRESS"但稿=原文，护栏正确拦截但治理停摆——应改判外置）
 
 ## 技能层健康检测（自动只检测+累积）
-
 | 检测项 | 规则 | 输出 |
 |:--|:--|:--|
 | 同名双副本 | 全库按 name 去重，md5 比对 | 冲突清单（同内容=冗余副本/异内容=冲突） |
@@ -197,7 +180,6 @@ modules: MI,KI
 **技能资产红线**：自动侧只做检测 + 建议清单累积；合并/归档/改名/删除永远人工确认。用户点"按建议执行" ≠ 授权物理归档——归档在用户眼里等同删除；物理移动前单独列明"哪些技能移到哪"再等确认，默认全保留。
 
 ## 待决清单格式（人工裁决用）
-
 ```markdown
 
 ## 技能治理待决清单（<日期>）
@@ -210,7 +192,6 @@ modules: MI,KI
 ```
 
 ## 治理执行七步动作链（单文件）
-
 ```
 ① 备份        → 带时间戳备份
 ② 读档切分    → 读记忆/画像文件，按节切条目（每条带行号/序号）
@@ -226,7 +207,6 @@ modules: MI,KI
 **校验失败条目 = 跳过 + 进待决人工清单，绝不应用未过校验的输出。**
 
 ## 执行纪律
-
 - 自动侧产出 = 清单 + 报告，零文件变更
 - 记忆写入只走标准记忆工具/存储接口，脚本禁直改记忆文件（防漂移）
 - 任何文件变更：先备份 → 改 → 验证（可读 + 语法）→ 留档
@@ -238,7 +218,6 @@ modules: MI,KI
 > 学习轮/来源条目共 140 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1214A-1 · Agent/技能上线前先建“生命周期记录”：八字段可交接，退役要写清谁接手、收回什么权限（来源：Dify《AI agent lifecycle management best practices》2026-12-10 r1214A 实拉；逐串命中 `purpose, owner, current version, connected data and tools, permitted actions, test results, and recent review decisions` / `Tell users what will handle their requests, disable the agent, remove access it no longer needs, and retain required records` / `An agent that no longer has a clear purpose or owner should not remain in use simply because it still runs`）
-
 - **每个上线对象至少有一份八字段记录**：purpose / owner / current version / connected data and tools / permitted actions / test results / recent review decisions。判据：**换一个人接手，能否只看这份记录就知道它为什么存在、凭什么权限在跑、上次凭什么被放行**；答不出就是没有记录。
 - **owner 必须在发布前指定**，不是上线后再补：能回答“它是干什么的、结果由谁复核、什么时候该改或停”。没有明确 purpose 与 owner 的对象，不应因为“还在跑”而继续留着。
 - **退役是五件事，不是关开关**：告知用户后续由谁处理 → 停用对象 → 收回不再需要的访问权 → 保留必要记录 → 记录退役状态。判据：**只停进程不收权限，等于留了一把还能开的钥匙**。
@@ -247,7 +226,6 @@ modules: MI,KI
 - **提升层**：治理（生命周期记录与退役清单）/ 工作流（发布前 owner 门、按影响分级）/ 可复用 Skill（技能库登记卡）。
 
 ## r1214C-2 · 日志不是证据：签名方要与操作方分离，回执要能离线验（来源：Dify《From Logs to Evidence: Asqav》2026，116,955B / 11,728 字，2026-12-10 r1214C 本轮实拉；逐串命中 `Signed receipts add another layer: evidence that can be verified outside the system that produced it` / `Because Asqav holds the keys and is not the agent’s operator, the recorded party cannot forge or backdate its own record` / `without access to the originating Dify workspace or an Asqav API key` / `The same call that signs the record checks the action against configured policies` / `creates signed records for both allowed and blocked actions` / `binds intent, the policy decision, execution, the hash chain, and the timestamp`）
-
 - **日志回答“怎么跑的”，回执回答“凭什么能这样跑”**：内部日志用于理解工作流，但监管/审计/交易对手要的是**能在产出系统之外独立验证**的证据；两者不是替代关系。→ 判据：**只有本系统可读的日志，不构成可对外辩护的证据**。
 - **签名方不能是操作方**：由与 agent 运营方无关的第三方持钥并服务端签名，记录方就无法伪造或回填日期（`cannot forge or backdate`）。→ 判据：**谁运行 agent，谁就不能同时持有为它作证的私钥**；自签自证在争议中等于没有证据。
 - **回执要能“无权限验证”**：持回执者无需原始工作区访问权、也无需签名服务 API key 就能独立验签；否则“证据”仍被原系统扣着。→ 判据：**验证入口不能依赖被审计方的账号或密钥**。
@@ -257,7 +235,6 @@ modules: MI,KI
 - **提升层**：治理（审计证据设计）/ 工作流（敏感动作前签名与门禁）/ 可复用 Skill（证据回执检查单）。触发词：logs vs evidence、independent signing layer、holds the keys、cannot forge or backdate、verify without API key、allowed and blocked、intent policy execution chain timestamp。
 
 ## r1230C-1 · 状态 ≠ 数据：记录要带四属性，数据库字段只是“被压缩过的状态痕迹”（来源：Dify《The Missing Infrastructure for Real-World State》2026-03-31 / 07-08 更新，`https://dify.ai/blog/the-missing-infrastructure-for-real-world-state` 3,424 词，2026-12-11 r1230C 实拉；逐串命中 `State ≠ Data` / `Temporality` / `Subjectivity` / `Confidence` / `Relational context` / `compressed traces of state`）
-
 - **★数据是“记录下来的值”，状态是“某实体在某时点的真实处境”**：`status: approved` 是数据；它是不是真的批了、谁判的、几时判的、还依赖谁，才是状态。判据：**只存字段值不叫掌握状态**。
 - **★状态有数据没有的四个属性**：① **时间性**（状态随时间变，现实与数字反映之间的滞后正是摩擦来源）；② **主观性**（“完成 80%”取决于谁在判断，不能压成布尔）；③ **置信度**（一手更新 ≠ 二手传闻，数据库却一视同仁）；④ **关系上下文**（一个状态缠着别的状态，要顺着关系网才读得懂）。
 - **★数据库存的是“压缩后的痕迹”，不是状态本身**：原文 `compressed traces of state`——不确定性、歧义、来源冲突被压掉之后留下的最后快照。这是有意的取舍（换来一致性与可查询），代价是**语义损失**；用到这条记录做判断时要问“被压掉了什么”。
@@ -266,7 +243,6 @@ modules: MI,KI
 - **提升层**：工作流（状态记录字段）/ 可复用 Skill（状态确认检查单）。触发词：state ≠ data、temporality、subjectivity、confidence、relational context、compressed traces、as-of、有数据不等于有状态。
 
 ## r1232A-2 · 知识冷藏：事实从权重搬到“可检索证据”，三可（可更新/可审计/可删除）与四条落地判据（来源：Hugging Face `SeaWolf-AI/stop-baking-facts-into-weights-coldweight-takes-a` 2026-12-05，`https://huggingface.co/blog/SeaWolf-AI/stop-baking-facts-into-weights-coldweight-takes-a` 1,497 词，2026-12-11 r1232A 本轮实拉；逐串命中 `It goes stale` / `It cannot be audited` / `It cannot be removed` / `There is no delete key` / `the model's weights stay "hot"` / `Knowledge stays "cold"` / `A fact in a store can be added, corrected, or deleted with a data edit` / `a small amount of well-targeted evidence, with room left for the model to think, beat long multi-passage context` / `Retrieve in the language of the question` / `The benchmark's answer key was never placed in the store or the prompt` / `from 20.0 to 56.0`）
-
 - **★权重记事实的三笔税，加参数都补不平**：过时（世界变了权重不变，更新只能再训练）、不可审计（说出一条事实无法追溯出处）、不可删除（错的/私密的/撤回的事实没有删除键）。判据：**任何“会被世界改掉”的知识都不该只活在权重或常驻指令里**，要落在能改、能引、能删的外置层。
 - **★知识与推理分离的度量证据**：同一 35B MoE（约 3B 激活）权重不动，仅把答案所需证据在提问时前置，MultiLoKo 精确匹配 20.0 → 56.0，贪心解码、答案键从不入库也不进 prompt。判据：**改“知识放哪”能拿到的分，比再加一轮训练便宜得多**；同时答案键必须挡在检索库之外，否则分数是泄漏出来的。
 - **★精准证据胜过大段上下文**：少量对症证据 + 留给模型思考的空间，胜过堆多段长文。判据：**检索的 KPI 是“命中且短”，不是“召回多”**；把 top-k 加大当提分手段，多半在稀释注意力。
@@ -276,7 +252,6 @@ modules: MI,KI
 - **提升层**：模型（知识外置而非重训）/ 工作流（检索注入与证据前置）/ 可复用 Skill（知识条目三可检查单）。触发词：memorization tax、cold knowledge、delete key、evidence not bulk、retrieve in question language、answer key never in store。
 
 ## r1232B-2 · 删除边界与审计“非声称”：forget 清可归属条目并挡再摄取，但不是物理擦除；账本只存身份/顺序/动作/结果码（来源：docs.openclaw.ai《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance.md` 867 词，2026-12-11 r1232B 本轮实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `They do not establish physical or cryptographic erasure of underlying storage` / `The audit ledger stores identity, ordering, action, and outcome codes. It never stores prompts, bodies, arguments, or filenames` / `absence of a row proves nothing` / `Decision receipts use a closed vocabulary where `enforced` marks decisions from a gate that actually governed the action` / `A bare success is never upgraded into authorization proof`）
-
 - **★“删除”要按覆盖清单写，不按一个动词写**：`memory forget` 清的是可归属条目、日记原句、索引行、向量、embedding 缓存、改写备份，并用持久 `forgotten-session` 记录挡住这些会话再被摄取。判据：**验收删除要逐类清点，且明确“这不等于物理/密码学擦除”**——底层存储、导出副本、别的 agent 的库、后续对话或直接写文件都不在覆盖内。
 - **★删除承诺与合规承诺必须分开写**：原文明确既不构成“普遍不可复活”，也不构成合规保证。判据：**对外别把“已忘记”说成“已抹除”**；要给合规口径，得另做存储层与备份层的证明。
 - **★审计账本只记“决定骨架”，不记内容**：只存身份、顺序、动作、结果码，永不存 prompt、正文、参数、文件名；查询有 30 天保留截断与行数上限，物理清理分批。判据：**账本能证明“谁在何时做了什么类动作”，不能用来复盘内容**——想复盘就得另建受控留痕，别把审计账本当日志。
@@ -285,7 +260,6 @@ modules: MI,KI
 - **提升层**：工具（删除/审计接口边界）/ 工作流（合规举证顺序）/ 可复用 Skill（删除覆盖清单模板）。触发词：forget purge scope、forgotten-session、physical erasure、audit ledger no prompts、absence of a row、enforced closed vocabulary、bare success not authorization。
 
 ## r1233B-3 · 记忆删除要分清三类血缘记录：预览是现算不是计划、无二次确认、失败可能留半清理且不许手删证据（来源：OpenClaw `concepts/memory-provenance` 18,970 字，2026-12-11 r1233B 实拉；逐串命中 `Chunk provenance` / `Entry origins` / `Curated-write records` / `A preview is computed from current state, not saved as a deletion plan` / `There is no additional confirmation prompt` / `A failure can leave partial cleanup` / `do not delete that evidence manually` / `Pause direct agent edits and external writers` / `they do not share the memory plugin's mutation lock` / `reconciliation transfers the parents' origins to the surviving entry` / `the model does not own the origin rows`）
-
 - **本节不重述记录分类本身**：三类溯源记录（chunk provenance / entry origins / curated-write）与“合并时 origin 随幸存条目转移”已在 r737B 落地，属纯重复；本节只收该页新增的**清理操作纪律**。
 - **★预览是现算，不是删除计划**：dry-run 结果按当前状态即时计算、不落盘保存；清理期间暂停 agent 直写与外部写入者（它们不共享 mutation lock），跑完再预览一次查残留。
 - **★没有二次确认**：dry-run 去掉即立即删，既无 `--apply` 也无确认提示——所以“先 dry-run”必须是默认动作，不是可选项。
@@ -293,7 +267,6 @@ modules: MI,KI
 - **与既有条目分工**：r737B 管记录分类与 origin 转移；r1232B-2 管删除覆盖清单与审计非声称；本节管**dry-run 现算、无二次确认、半清理与写入暂停**，重叠约 45%，独有增量 >55%。→ **提升层**：工具（三类记录）/ 工作流（dry-run→暂停写入→重跑→复验）。触发词：chunk provenance、entry origins、curated-write、dry-run not a plan、no confirmation、partial cleanup、mutation lock、origin transfer。
 
 ## r1234A-1 · 记忆条目写成祈使句三词开头（Always/Never/Prefer），追加式存储拒收矛盾项，身份由分类代码判定而非记忆文本
-
 来源：docs.openclaw.ai/concepts/memory-architecture 3,707 字，2026-12-11 r1234A 本轮实拉；逐串命中 `Entries are imperative directives: \"Always\", \"Never\", \"Prefer\" — not` / `it never appends a contradicting one, because append-only preference` / `by classification code, never parsed out of memory text` / `Prose claiming`
 
 - **写法**：每条长期记忆以祈使动词开头（Always / Never / Prefer + 动作），不写叙述句。叙述句在检索时被当背景读，执行时不被当规则；祈使句可直接进系统提示或技能文件。
@@ -302,7 +275,6 @@ modules: MI,KI
 - **提升层**：可复用 Skill（记忆写入与鉴权口径）/ 工作流（写入前矛盾比对成为固定一步）。触发词：imperative directives、祈使句记忆、append-only、拒收矛盾、classification code、记忆投毒。
 
 ## r1235B-1 · 偏好写成“一句祈使”而不是观察记录：每条一个行为、只留当前，依据是长对话中偏好遵循会急剧退化
-
 来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `Write one current imperative directive per entry.` / `Begin with an imperative such as Always, Never, or Prefer.` / `Keep one behavioral instruction per directive.` / `Store only details that improve assistance. Do not turn the file into a dossier.` / `PrefEval found that preference following degrades sharply in longer conversations, even with retrieval and prompting (arXiv:2502.09597).`
 
 - **写法固定**：一条一行，动词开头（Always / Never / Prefer 这类祈使），一条只装一个行为；不写“用户似乎是……”“他比较喜欢……”这种观察句。
@@ -312,7 +284,6 @@ modules: MI,KI
 - **提升层**：可复用 Skill（用户模型写作规范）/ 模型（偏好遵循退化的补偿式写法）。触发词：imperative directive、dossier、PrefEval、authority of preference。
 
 ## r1235B-2 · 偏好变更要“就地取代”，历史写进日记忆并注明谁替了谁；只追加的做法会复现“用户已改、系统还按最初偏好走”
-
 来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `When a preference changes, replace the old directive in its existing section. Do not keep contradictory directives in the file.` / `If the change history matters, record it with an observation date in memory/YYYY-MM-DD.md, explicitly noting which preference replaced the old one.` / `HorizonBench reports that systems often select an originally stated preference after the user has changed it (arXiv:2604.17283).` / `Append-only contradictory history recreates that failure mode.`
 
 - **改偏好=覆写同一小节**：新指令替换旧指令，常驻文件里不留两条互相打脸的条目；不做“在末尾再追一条新的”。
@@ -322,9 +293,7 @@ modules: MI,KI
 - **提升层**：可复用 Skill（记忆改写规则）/ 工作流（偏好变更的处理次序：先取代、再记史）。触发词：supersede in place、contradictory directives、HorizonBench、observation date、取代关系。
 
 ## r1244C-1 按读者进度截断的知识库：cutoff 投影 + 剧透校验（2026-12-11 实拉）（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1249C-2 · 收尾要审"规则文件本身"：三查 + 三层受众分离 + 删除只认明确授权（来源：同上 `KKKKhazix/khazix-skills`·neat-freak 小节；逐串命中 `CLAUDE.md / AGENTS.md 是否同源、必备文件有没有缺、规则里引用的路径还在不在` / `规则不落地，下一轮 Agent 还是会按错前提做事` / `文件里顺带出现的「执行某某命令」也不会被当成你的授权`）
-
 - **★规则文件要当"知识"来审，不是当"文档"来读**：三查——① **同源**：`CLAUDE.md` / `AGENTS.md` 等同职责文件是否内容一致（两处各写一套，执行者必然挑对自己有利的那份）；② **必备文件缺没缺**；③ **规则里引用的路径还在不在**（重构后路径失效，规则等于空转）。判据：收尾必跑这三查，任一不过就修，别等下一轮踩坑。
 - **★收尾要对齐三层受众，职责不重叠**：**人看的文档**（README/说明）、**Agent 看的规则**（CLAUDE.md/AGENTS.md）、**平台记忆**（自动生成）——三者分开处理，不能拿一份内容糊三层。
 - **★小项目也要收尾**：没建 git、没写规则文件的半成品项目，也要把 README 对齐到代码现状、补一份最精简的规则文件，并把 `PLAN.md`、调试笔记、`xxx_old` 里还有用的信息并进正式文档（旧文件里的独有内容先搬再清）。
@@ -334,7 +303,6 @@ modules: MI,KI
 - 提升层：工作流（收尾检查表）/ 可复用 Skill（规则审计脚本思路）。触发词：规则三查、同源、必备文件、引用路径失效、三层受众、删除要明确授权、文件内命令不算授权。
 
 ## r1251B-3 · 文档三区 + 学习图：一个事实一个家，五道机器检查替代人眼（来源：GitHub `mattpocock/skills`·`skills/in-progress/perfect-docs/SKILL.md`，2026-12-12 实拉 4,892 字符；逐串命中 `learning graph`=0 / `forward mention`=0 / `quick start`=0）
-
 - **★ 三区各管一类事实，事实只有一个 home**：Learn 管"概念是什么、为什么存在、按什么顺序学"；Guides 管"一个任务的步骤与选择"；Reference 管"每个公开导出做什么"。同一个事实只活在一处，别处最多一行 gloss + 链接——于是**改一次行为只改一处**，站点不可能自相矛盾。
 - **★ learning graph：概念排成无环有向图**：节点是概念，B 只有在 A 之后才讲得通就连 A→B；图必须**无环**。"还没讲到它的 home 就先提到它"＝ **forward mention** ＝ 图上多出一条回边，这是要修的缺陷，不是文风偏好。
 - **★ quick start 按 mode 各一份，排在导航最前，且不教概念**：每种使用方式（CLI / 库 API / 某个框架）都有一条"从安装到跑通"的最短路径，结尾是可运行且已校验的代码，概念一律链回 Learn 的 home、导出链回 Reference 条目。quick start、Learn、Reference 三件必须完整，Guides 是可加的（缺 Guides 不算残）。
@@ -344,9 +312,7 @@ modules: MI,KI
 **分工**：本条管"文档/知识库的结构判据与自动检查"，不重复 `knowledge-governance` 的分层判据与五类处置动作。**提升层**：工作流层（文档治理流程）+ 工具层（CI 检查脚本）。**触发词**：文档站、知识库结构、概念顺序、覆盖检查、README 分区、锚点重定向。
 
 ## r1253C-1 · 知识分三层加载：有什么 / 本项目怎么用 / 这项技术本身怎么运作（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1254C-2 · 告警基线只认“文件 + 错误码 + 消息”不认行号；只在新告警上失败（来源：同上 `ratchet` README·`Keep it green in CI` 段；逐串命中 `A baseline entry is a file, a code and a message, with no line number` / `baseline --prune` / `a baseline that grew without a --reason` / `lint --strict` / `.ratchet/ignore`）
-
 - **★基线条目 = 文件 + 错误码 + 消息，不含行号**：因此在告警上方插入内容不会把旧告警算成新告警。→ 判据：**按行号存基线，任何编辑都制造假新增**，基线与“这次改坏了什么”脱钩。
 - **★`--strict` 只对不在基线的告警失败**：存量告警不阻塞，新告警立即红。→ 判据：**旧仓接入治理必须先 baseline 后 strict**，否则第一天全红，人会整体关闭检查。
 - **★`baseline --prune` 只删“已不再触发”的条目，不整表重写**：整表重写等于把没修的告警洗掉。→ 判据：**洗基线是治理里最隐蔽的作弊**，CI 要能看出条目是被修的、还是被抹的。
@@ -356,7 +322,6 @@ modules: MI,KI
 - 提升层：工作流（治理接入顺序）/ 可复用 Skill（基线文件规范）。触发词：baseline、no line number、--prune、--strict、--reason、ignore 目录。
 
 ## r1256C-3 · 知识条目要带证据档与“不适用边界”，并标出自己推断的那部分（来源：GitHub `crow-rojas/rails-lessons`·`README.md`（SHA `393b57606b84f37e95ca2ed6bb3284ad1548f291`，2026-12-12 r1256C 经 GitHub MCP 实拉）；逐串命中 `graded by the strength of its evidence` / `scoped to when it applies and when it doesn't` / `confidence is flat` / `Strong` = several independent talks + measured production figures or a concrete incident / `(ours, verify)` / `checked for contradictions` / `agree, disagree or stay silent`）
-
 - **★每条知识强制三件套：证据档、适用范围、原始出处**：Strong = 多场独立来源一致且至少一场给出生产数字或具体事故；Moderate = 有生产故事无论数字、或单一公司数据；Weak = 单场/演示/观点。另写清"什么时候不适用"。→ 判据：**模型对"某篇博客的一句话"和"多年生产事故"给出同等自信，就是扁平自信**；把档位写进条目，才谈得上权衡。
 - **★自己推断的要显式标记**：原始材料没说过、由整理者补的版本事实标 `(ours, verify)`，并指明回去核哪里（锁文件/官方文档）。→ 判据：**摘要最容易在细节上"顺手补全"**；标记出来，读者才知道哪句需要二次核。
 - **★蒸馏要走六步，不能一步到位**：全量清点 → 按主题筛除无关 → 转写 → 逐条笔记（主张/证据/适用条件）→ 归主题合并同类并查矛盾 → 与同类开源资料交叉核对（记录"一致/冲突/沉默"）。→ 判据：**没有"查矛盾"和交叉核对的知识库，只是把一堆说法搬了个位置**；冲突处才是需要人判断的地方。
@@ -366,14 +331,12 @@ modules: MI,KI
 - 提升层：工作流（六步蒸馏）/ 可复用 Skill（条目三件套模板）/ 模型（扁平自信反模式）。触发词：证据档、not when、ours verify、查矛盾、agree-disagree-silent、真实场景审校。
 
 ## r1257A-2 · 换模型后要拆旧鹰架：每个额外步骤都得说清“现在还防什么”（来源：同上 `chengwesley/agent-engineering-audit`·`SKILL.md`（SHA `f6d71c44…`）；逐串命中 `過時鷹架清理` / `為舊模型弱點加的步驟拆解、重複提醒、硬塞範例，定期檢視還需不需要` / `說得出每個額外步驟現在防的是什麼` / `模型版本固定在設定裡，換版時重跑評測` / `換模型後有拿掉或簡化防護的紀錄`）
-
 - **★技能/提示里的“鹰架”要按模型能力代际重审**：为旧模型弱点加的步骤拆解、重复提醒、硬塞范例、窄工具、极小预算，换更强模型后逐条复核；能说清“这一步现在防什么”的保留并在注释写明，说不出的删。→ 判据：**说不清防护对象的步骤，就是在为已经不存在的弱点交税**；留着它既拖速度又限制发挥。
 - **★模型版本钉在配置里，换版必须重跑同一组评测**：写具体版本号，不写“最新版”；换前换后用同一批案例对照。→ 判据：**没有对照结果的“升级”，只是把行为变化当成了改进**。
 - **★拆的是仪式，留的是护栏**：该拆的是验证仪式、强制推理链、固定流程这类形式约束；权限边界、安全护栏、外部信源校验必须留。→ 判据：**拆约束前先问“它挡的是能力还是风险”**——挡风险的不能因为模型变强就拆。
 - **分工 + 提升层**：既有条目管技能重叠/分层与记忆膨胀；本条管**内容随模型代际减重**。→ **提升层：工作流（代际复核）/ 可复用 Skill（鹰架清理清单）**。触发词：过时鹰架、旧模型弱点、步骤拆解、重复提醒、模型版本钉住、换版重跑评测、拆仪式留护栏。
 
 ## r1257B-3 · 一源多端分发要出“字段存活账”，并给每个落地文件建归属清单（来源：GitHub `Leeli0324/skillbridge`·`README.md`（SHA `ecf4627c5701a13c7530970ca1651b1a6d740413`，2026-12-12 r1257B 经 GitHub MCP 实拉）；逐串命中 `Write one skill. Ship it to every agent.` / `45 targets` / `sync --report` / `which canonical fields survive in each target and which are intentionally dropped` / `derived from the same field table the renderer uses, so the report cannot lie` / `Ownership manifest` / `with a content hash` / `byte-stable (a second run produces zero diff)` / `exit 1 when the tree drifts`）
-
 - **★同一技能多端落地，必须输出“哪些字段活下来、哪些被丢掉”的字段存活账**：每个目标端只保留它原生支持的字段（如某端只吃 name+description、某端把 `globs` 换成 `paths`、某端不支持 sidecar 的 `scripts/references/assets`），逐端列出 carries/drops。→ 判据：**没有这张账，分发就是静默降级**——用户以为装了完整技能，实际只剩描述。
 - **★账要从渲染器同一张字段表派生，报告不许手写**：报告由渲染实际使用的那张映射表演算，保证“报告说的”与“文件里写的”永远一致。→ 判据：**手写的能力矩阵迟早与产物脱节**；让报告和渲染共用一张表，账就不可能说谎。
 - **★归属清单 + 内容哈希：只覆盖自己的文件**：每个写出的文件记进 manifest（含哈希）；不在清单里的外来文件、或写后被手改过的文件，默认拒绝覆盖，要覆盖必须显式 `--force`；删技能时按清单精确清理。→ 判据：**“同步”最危险的动作是覆盖用户手改过的文件**；先认领再写，才不会把人的修改抹平。
@@ -381,7 +344,6 @@ modules: MI,KI
 - **分工 + 提升层**：既有「变更只进待审队列/消费者钉住版本」管版本与队列；本条管**跨端分发的字段损失与文件归属**。与 r1257A-2（技能减重）重叠约 20%，独有增量 >70%。→ **提升层：工具（manifest/report）/ 工作流（分发门禁）/ 可复用 Skill（跨端移植清单）**。触发词：字段存活账、carries/drops、能力矩阵、归属清单、content hash、拒绝覆盖、byte-stable、sync --check、分发漂移。
 
 ## r1258B-2 · 发布镜像按字节对账，大小相同也要比摘要（来源：mirroredrelease·`QidarSarhan/mirroredrelease` `README.md`（SHA `d59bd6c9a9f8c675b41e9a4e765e1a1fca268c2a`，2026-12-12 r1258B 经 GitHub MCP 实拉）；逐串命中 `compares staged release directories or a staged directory and a supplied manifest by path, size, SHA-256 digest and POSIX permission bits` / `The match stage should report IDENTICAL (exit 0)` / `CONTENT_MISMATCH at widget.txt (exit 3)` / `The two drift-stage copies have the same size and different digests` / `The release owner chooses the reference copy`）
-
 - **★对账四要素：路径 / 大小 / SHA-256 / 权限位**：两份暂存目录（或目录对 manifest）逐项比，缺一项就会放过一类漂移；权限位单独比，因为内容一致但执行位丢了同样会让产物跑不起来。→ 判据：**"大小一样"不是"东西一样"**——同尺寸不同摘要正是演示里的漂移样本。
 - **★参考副本由发布负责人指定，工具不自作主张**：哪份算"正确"是人的决定，工具只报差异位置与类型。→ 判据：**让工具猜基准 = 把发布权交给脚本**；基准一旦由人指定，争议就变成"改哪边"。
 - **★差异必须落到具体文件再给结论**：报 `CONTENT_MISMATCH at widget.txt` 而不是"目录不一致"；结论三态 `IDENTICAL / CONTENT_MISMATCH / …` 各配退出码，CI 能直接卡。→ 判据：**没有定位的差异 = 让人重头再查一遍**。
@@ -390,7 +352,6 @@ modules: MI,KI
 - 触发词：镜像对账、parity、CONTENT_MISMATCH、SHA-256、权限位、IDENTICAL、参考副本、发布前比对。
 
 ## r1258C-3 · 给 agent 读的长产物分五级：卡片→概览地图→时间线→单件→原始；每级自报 token，看见与推断分栏（来源：VIDEO.md 规范·`videomd/videomd` `README.md`（SHA `34e12167ff3599b1364080c2ab2db8218c42f47b`，2026-12-12 r1258C 经 GitHub MCP 实拉）；逐串命中 `It starts with a small card and opens up level by level, down to a single shot` / `Every file says how many tokens it holds, and what was seen is kept apart from what was inferred` / `The map lists every file with its size in tokens` / `Six fields make a valid card` / `Unknown fields, keys and files are ignored, so the format can grow` / 时间线语法 `made~` 后缀表示推断项）
-
 - **★五级分层与预算**：L0 卡片（几百 token，够决定是否打开）→ L1 概览 + 地图（约 2k）→ L2 时间线一镜一行 / 分主题文件（约 4k）→ L3 单镜文件 → L4 原始帧与媒体。→ 判据：**"一次全读"是默认失败**；先给卡片，按问题逐级下钻。
 - **★每个文件自报体积**：地图列出每个文件的 token 数，读之前就知道代价。→ 判据：**不标体积 = 模型只能盲读**；标了体积，预算才能在打开前分配。
 - **★"看见的"与"推断的"结构性分离**：语法层用 `made~` 后缀，数据层带概率与"谁判的"；时间线里 `seen` 与 `made~` 分行。→ 判据：混在一行，下游会把猜测当事实复述（规范给出的理由正是 `tends to repeat guesses as facts`）。
@@ -400,7 +361,6 @@ modules: MI,KI
 - 触发词：五级分层、卡片先行、地图标 token、seen 与 made~、最小合法卡片、未知字段忽略、conformance 包。
 
 ## r1259A-1 · 库存类数字必须逐项标口径：标签数 ≠ 活跃数，安装 ≠ 调用（来源：Dify 官方博客·`dify.ai/blog/trust-is-a-feature-how-dify-is-governing-a-growing-plugin-ecosystem`（2026-12-12 r1259A 实拉，正文 22,157 字符）；逐串命中 `928 Listed plugins` / `907 Plugins with install records` / `263 Official-labeled entries` / `262 Unique Official repository IDs` / `99 Actively maintained baseline` / `Two precise numbers can still answer two entirely different questions.` / `Treating one as proof of the other would be neat, convenient, and wrong.` / `The same discipline applies to installs and invocations.` / `Installation records show distribution, while invocations show observed use during a defined window; neither alone measures reliability, business value, or maintenance health.`）
-
 - **★一个"官方插件数"能给出五个数字，每个答的是不同问题**：`928` 列表页可见条目（快照口径）、`907` 有安装记录、`263` 带 Official 标签、`262` 钉住仓库里的唯一 ID、`99` 评审人报告的**活跃维护基线**。→ 判据：**把 263 当"有 263 个在维护"就是拿标签冒充事实**——原文直接写"两个精确数字可以回答两个完全不同的问题"。
 - **★口径字段要和数值同处一行**：表头固定 `Metric / Meaning / Correct interpretation` 三列，任何数字都先回答"它数的是什么、在哪个快照/窗口内"。→ 判据：**同比、环比、写进汇报前先把口径对齐**；口径不明的精确数字比模糊估计更危险，因为它看起来可直接引用。
 - **★安装量 ≠ 使用量**：安装记录反映分发，调用记录反映**定义窗口内的观测使用**；原文明确"两者单独都不能衡量可靠性、商业价值或维护健康"。→ 判据：判断一个插件/技能"值不值得学"，要看调用与维护证据，不看下载数。
@@ -408,9 +368,7 @@ modules: MI,KI
 - **分工 + 提升层**：既有条目管记忆/知识库的分层与版本对账；本条管**对外报数时的口径标注与"安装≠调用"的替代关系**。与既有 `口径` 相关条目重叠约 30%，独有增量 >60%。→ **提升层：工作流（汇报前口径核对）／可复用 Skill（库存指标三列模板）**。触发词：口径、标签数不等于活跃数、install records、invocations、快照口径、指标三列表、数字同源校验。
 
 ## r1260B-2 · 执行计数口径按触发器类型分裂，且有五类不计入（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1260C-1 · 同步技能以“源”为原子单位：不可单移、不可就地改、停同步不可逆（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1261A-3 · 引用重写只覆盖显式引用；凭据解析是严格三级而非打分（来源：n8n 官方文档 `https://docs.n8n.io/build/manage-workflows/n8n-packages/how-import-works.md`（29,741 字符，2026-12-12 r1261A 实拉；逐串命中 `Check everything, then write` / `You get every problem at once` / `A refused import writes nothing` / `There's no rollback` / `tags → folders → credentials → data tables → workflows → variables → publish` / `leaves first` / `Workflows in a dependency cycle are published last` / `Credential IDs on nodes` / `The cached display name shown on a sub-workflow node isn't updated` / `Credentials owned by the target project` / `the most recently updated credential wins` / `A workflow using a placeholder credential is never published` / `older version keeps serving traffic` / `Only the schema travels` / `stops the import when a change is destructive and reports those changes`））
 - **★只有四类引用会被重写**：节点上的凭据 ID、**从列表选择**（非表达式）的 Execute Workflow / Call n8n Workflow Tool / Workflow Retriever 子流程 ID、工作流设置里的 error workflow、caller allowlist 逐项；**表达式设置的引用原样不动**（平台无法知道它求值成什么），**子流程节点缓存的显示名也不刷新**，所以重映射后编辑器里可能显示旧名直到重开节点。→ 判据：**"引用迁移"要列白名单**——表达式与缓存显示名是两类已知漏网，验收时必须人工看一眼。
 - **★凭据解析是严格层级，不是综合评分**：目标项目自有 > 共享进该项目 > 全局；**只要第一层有候选，就完全不看后两层**；同层内**最近更新者胜**，更新时间相同则**最小 ID 胜**；读不到的凭据在任何模式下都不是候选（包括 `id-only`）——这正是"ID 匹配却没匹配上"的常见原因。→ 判据：**优先级要"严格分层 + 层内确定性决胜"**，混成打分就会产生无法解释的匹配结果。
@@ -429,11 +387,8 @@ modules: MI,KI
 - 触发词：one commit、shared commit、working-tree 不扫入、never checkout/reset、retain until acknowledged、actor label、hooks 不用、两次扫描之间无法重建。
 
 ## r1261B-3 · 确定性维护与 agent 复核分两条轨：前者永不调模型，后者按预算跑（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1262A-1 · 时间线查询按"意图"路由，而不是一个日期范围打天下（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1262A-2 · 日期过滤先于排名；只在正文里写的日期不进结构化表（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-
 ## r1262A-3 · 三个时间戳决定这一页结果能不能信；空结果要分清"没有"与"被排除"（来源：OpenClaw 官方《Knowledge retrieval and dates》`https://docs.openclaw.ai/plugins/knowledge/retrieval`（41,447 字符，2026-12-12 r1262A 实拉；逐串命中 `What records have a date?` / `mode: "day" and date` / `Add week: true for Monday–Sunday` / `order: "asc", and timeField: "occurred_at"` / `mode: "last_seen"` / `occurredOnOrBefore sets an inclusive cutoff` / `group: "source"` / `kind matches the exact record.type` / `not the record-kind category used by knowledge_grep and knowledge_lookup` / `A shared event claim with source_event: true` / `A mention does not prove attendance or contact` / `Date filters applied before ranking` / `a date-only upper bound includes the whole UTC day` / `Dates written only in page prose, such as older written Timeline bullets, do not create structured records` / `freshness.queriedAt` / `An older scannedAt means the scan was reused` / `index.state: "ready" with lag: false` / `index.state: "unavailable" with total: null is a failed retrieval` / `Follow nextOffset with unchanged filters and the returned snapshot` / `24 KiB response budget` / `excluded in every mode`））
 - **★响应带三个时间戳，各有读法**：`freshness.queriedAt`（何时查）、`scannedAt`（何时扫文件）、`indexedAt`（索引何时对齐）。**`scannedAt` 较早只说明扫描结果被复用（文件没变），不代表结果过期**；`index.state:"ready"` 且 `lag:false` 才表示投影与当前一致；`index.state:"unavailable"` 且 `total:null` 是**检索失败**，不能当作"零结果"报给用户。→ 判据：**"旧"和"错"要分开判**，把复用当陈旧会白重跑，把失败当零结果会漏答。
 - **★翻页必须钉住同一个快照**：`nextOffset` 要**带着原样的过滤条件与返回的 snapshot**继续取，快照变了就重新开始，否则跨页结果来自两个版本。→ 判据：**分页即一致性承诺**，中途有人写入就必须重来。
@@ -485,7 +440,6 @@ modules: MI,KI
 - **★自检问法**：这个"节省"是平台测的、还是人填的？分母有没有算进失败重试与人工兜底？答不清就只能写"估算"，不能写"实测"。
 - **提升层**：工具（度量口径标注）／工作流（验收表两列制）。触发词：Estimated time saved、自报口径、insights、ROI 两列、返工未计入
 
-
 ## r1278C-1 · 链式结论的置信度取「最弱一跳」，名称歧义只列候选不猜（来源：GitHub `Graphify-Labs/graphify`·`README.md`，SHA `c4ff173c91421d2f38a4cbf859de3cc9a2c4991d`，2026-12-12 r1278C 经 GitHub contents API 实拉；逐串命中 `Every edge is explained.` / `Each connection is tagged EXTRACTED (explicit in the source) or INFERRED (resolved by graphify), so you can tell what was read directly from what was inferred.` / `graphify path A B traces how any two things connect, ending with the path's overall confidence: that of its weakest hop.` / `A name that matches several nodes is refused with the candidates listed rather than guessed. Scripts can read the outcome from the exit code: 0 an answer, 3 an ambiguous name, 4 no matching node.`）
 - **关系要带来源类型**：每条边标 EXTRACTED（原文里写明的）或 INFERRED（系统解析推出来的），看见的与推出来的一眼可分——没有这层标记的图谱，等于把所有推断当事实。
 - **多跳结论的置信度取最弱一跳**：A→B→C 这条路径的可信度不是各跳平均，而是等于其中最弱的一跳；判据：**链条强度由最弱环决定**，拿平均分会把一条靠推断兜底的路径说成可靠。
@@ -509,7 +463,6 @@ modules: MI,KI
 - **提升层**：工作流（RAG 分块参数配比）/ 可复用 Skill（overlap 反例检查：overlap ≥ 块长 1/3 即判错配）。触发词：chunk overlap、重叠语义、前块末即下块首、重复计入上下文、切在句中、overlap 10-20%。
 
 ## r1293C-3 · 术语要就地收紧：冲突立刻点破、含糊词收成一个规范词、与代码矛盾要摆出来、解析即写（来源：GitHub `mattpocock/skills`·`skills/engineering/domain-modeling/SKILL.md`（SHA 310b16e0），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?` / `GLOSSARY.md should be totally devoid of implementation details` / `Do not treat GLOSSARY.md as a spec, a scratch pad, or a repository for implementation decisions` / `Update GLOSSARY.md right there. Don't batch these up`；全库 `totally devoid of implementation details` 0 / `Which is it?` 0）
-
 - **★冲突当场点破，不攒到会后**：用户用了一个与 `GLOSSARY.md` 冲突的词，**立刻叫停**："你的词表把 cancellation 定义为 X，你现在像是说 Y——到底是哪个？"→ 判据：**术语冲突拖一轮，后面整段讨论都建在混用的词上**。
 - **★含糊词要收成一个规范词，且要问清"你说的 account 是 Customer 还是 User"**：这是两个不同的东西，先分清再继续。→ 判据：**一个词承载两个概念时，任何需求都自相矛盾**。
 - **★用具体场景压边界**：关系在讨论时，**主动编出探测边界的场景**，逼对方说清概念之间的界线。→ 判据：**抽象谈边界永远谈不清，具体场景一测就露**。
