@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.0
+version: 1.441.1
 agent_created: true
 module: RI
 modules: RI,TI
@@ -170,3 +170,12 @@ modules: RI,TI
 - **★给 shell 真路径，给 prompt 相对路径**：诊断归档与打印的交接命令保留真实绝对路径，prompt 里路径显示为相对 `~` 或状态目录；标识符（电话、邮箱、用户/会话 ID、token）在多处一致地替换成**不含哈希的有序占位符**。→ 判据：**脱敏与可用要分两条通道**：人/agent 读的那份脱敏，机器执行的那份保真。
 - **与 `wb-debug-loop` 既有"按证据强度×成本分档"条分工**：那条管取证的档位；本条管**把修复外包出去时的预算、指标与验收**，重叠约 20%、独有增量 >75%。
 - **提升层**：工作流（外包修复的交接协议）／工具（triage + 编码 agent 的桥接）／可复用 Skill（外包修复检查单：只读归档 → 有界 prompt → 单回合预算 → 前后指标 → 终态验收 → 自治默认关）。触发词：triage、bounded repair prompt、40 tool calls、error findings、successful agent exit、--safe-mode、opt-in。
+
+## r1301C-3 · 遥测要自证：先写 2–4 个“值班会问的问题”，再人为制造一次故障、只用遥测定位（来源：GitHub `addyosmani/agent-skills`·`skills/observability-and-instrumentation/SKILL.md`，SHA `7cfd593d226bf66bdd557a2f248e6f95780d618e`，2026-12-13 r1301C 实拉；全库 `制造故障` 0 / `仅凭遥测` 0 / `先定义问题` 0）
+
+- **★先有问题再埋点**：动手前写下 2–4 个排障时会问的问题（首次成功率、失败原因分布、依赖是否变慢），每个信号必须对应其中一问。→ 判据：**答不出问题的信号是噪声**；先埋后想等于把日志变成垃圾场。
+- **★信号按问题选**：指标回答“有没有/多频繁”，trace 回答“时间花在哪一跳”，日志回答“这一例为什么”。→ 判据：**用日志回答聚合问题=每次都要重算**。
+- **★相关 ID 在边界生成，入口点要单独打**：同一日志汇被定时器、重放接口、手工 CLI 共写时，相关 ID 只标识“某一次运行”，不标识“从哪进来”；在 run 起点同时写 `entryPoint` 并按同一通道透传。→ 判据：**靠字段相关性反推入口=把归因建立在巧合上**。
+- **★告警只报症状，原因进看板**：错误率、p99、队列积压才呼叫；CPU/磁盘/单 pod 重启只上看板。每条告警带三行 runbook（是什么、先查什么、找谁）。→ 判据：**会自愈的告警要删**，噪声会训练人忽略真告警。
+- **★验收是“自证”而非“已埋”**：staging 人为制造一次故障，然后**只用遥测**定位到它，不读源码；四个探针——字段结构化可查、指标序列出现且值合理、trace 跨服务无断 span、告警真触发且 runbook 链接可用。→ 判据：**没被故障验证过的可观测性等于没有**。
+- **与 `wb-debug-loop` 分工**：那条管“坏了怎么修”；本条管“下次能不能快”，重叠约 20%、独有增量 >70%。→ **提升层**：工作流（可诊断性验收）／可复用 Skill（自证探针单）。触发词：observability、on-call questions、entryPoint、symptom-based alert、runbook、induce a failure。
