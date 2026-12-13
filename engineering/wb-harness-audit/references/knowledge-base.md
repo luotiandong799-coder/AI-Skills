@@ -126,3 +126,13 @@
 - **★清理失败不许吞结果**：退役私有 reader/writer 失败时，**保留已完成的发现与检查计数**并把错误报出来，私有快照留在原地；更新器清理临时文件失败只记 warning。→ 判据：**"收尾失败"与"结论失败"分开计**；把前者当后者，会让人白跑一遍诊断。
 - **与 `r1291B-1`（修复期的有界动作）分工**：那条管**修**的边界；本条管**读**的边界（退出码/快照/空间/迁移/去重），重叠约 20%、独有增量 >70%。
 - **提升层**：工具（诊断 CLI 契约）／工作流（CI 闸门与人工报告分轨）／可复用 Skill（只读诊断检查单）。触发词：doctor --lint、--json、read-only、shared-state snapshot、migration pending、required and available bytes、once per plugin。
+
+## r1294B-3 · 安全护栏要按"能不能真拦住"审计：危险命令清单、作用域选择、合并而非覆盖、管道验真（来源：GitHub `mattpocock/skills`·`skills/misc/git-guardrails-claude-code/SKILL.md`（SHA 58bcdd87），2026-12-13 r1294B 经 GitHub contents API 实拉；逐串命中 `block dangerous git commands (push, reset --hard, clean, branch -D, etc.) before they execute` / `When blocked, Claude sees a message telling it that it does not have authority to access these commands` / `install for this project only` / `merge the hook into the existing` / `Should exit with code 2 and print a BLOCKED message to stderr`；全库 `merge the hook into the existing` 0 / `it does not have authority` 0 / `git clean -fd` 0）
+
+- **★护栏要能被"点名核对"，不能只说"配了防护"**：最小清单是 `git push`（含 `--force` 各变体）、`git reset --hard`、`git clean -f/-fd`、`git branch -D`、`git checkout .` / `git restore .`——这五类都是**不可逆或远程可见**的。→ 判据：**审计时逐条问"这条会不会被拦"，答不出就是没有护栏**。
+- **★作用域先问，再落盘**：项目级 `.claude/settings.json` vs 全局 `~/.claude/settings.json`；脚本落到对应 `hooks/` 目录并 `chmod +x`。→ 判据：**作用域选错，护栏要么形同虚设、要么把别的项目也锁死**。
+- **★写配置必须"合并"不能"覆盖"**：把 hook 并进既有 `hooks.PreToolUse` 数组，**不许整体覆盖**别的设置（覆盖会静默抹掉别人配的钩子）。→ 判据：**一次覆盖式写入，能悄悄废掉一整套既有治理**。
+- **★验真方式：喂一条假命令，看退出码**：`echo '{"tool_input":{"command":"git push origin main"}}' | <script>`，**应当退出码 2 且 stderr 打印 BLOCKED**。→ 判据：**没跑过这条管道的护栏，只是配置文件里的一段文字**。
+- **★拦截文案要说明"越权"而不是"出错了"**：被拦时明确告诉模型它**没有这些命令的权限**，否则模型会反复重试同一动作。→ 判据：**含糊的错误会诱发重试循环**。
+- **与 `wb-harness-audit` 既有只读诊断三契约分工**：那些是"诊断脚本自身的行为契约"（`--json`/`--lint` 退出码等），本条补**被守护对象（危险操作）的清单与验真管道**，重叠约 35%、独有增量 >60%。
+- **提升层**：工具／工作流（护栏审计步骤）／可复用 Skill（危险命令核对表 + 管道验真命令）。

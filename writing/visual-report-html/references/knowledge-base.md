@@ -8,3 +8,13 @@
 - **★设计系统一次性抄成 `theme.js`，模板只留两个可变块**：页面不跑真组件（无构建），只复制颜色/字体/圆角/间距与按钮卡片形状；`new` / `sync` / `check` 保证所有 VRD 同模板，`check` 在 Node 里跑通所有 mock，没有浏览器也能发现坏页与模板漂移。→ 判据：**“看起来像我们的产品”是评审可信度的一部分**；模板漂移和坏 mock 必须机器查。
 - 与既有“报告结构 / Mermaid 坑”条分工：既有条管图与排版怎么不坏，本条管**评审形态（文档→可走页面）与模板机检**；重叠约 35%，独有增量 >60%。
 - 提升层：工作流（需求评审形态）/ 工具（`new/sync/check` 与 theme 快照）/ 可复用 Skill（VRD 三段模板）。触发词：VRD、按角色播放、journey done、故事板分 tab、重叠清单、theme.js、模板漂移检查。
+
+## r1294B-2 · 先写"设计哲学"再画布：命名一个流派、90% 视觉 10% 文字、隐线不点破、终稿只精修不加料（来源：GitHub `anthropics/skills`·`skills/canvas-design/SKILL.md`（SHA 9f63fee8），2026-12-13 r1294B 经 GitHub contents API 实拉；逐串命中 `DESIGN PHILOSOPHY CREATION` / `Name the movement` / `90% visual design, 10% essential text` / `DEDUCING THE SUBTLE REFERENCE` / `the quiet conceptual DNA woven invisibly into form, color, and composition` / `avoid adding more graphics; instead refine what has been created` / `nothing falls off the page and nothing overlaps`；全库 `design philosophy` 0 / `90% visual design` 0 / `refine what has been created` 0）
+
+- **★两段式：先产出一份"视觉哲学"，再把它画出来**。哲学不是版式模板，而是**一个被命名的美学运动**（1–2 个词，如 "Brutalist Joy" / "Chromatic Silence"），用 4–6 段把**空间与形体、色彩与材质、尺度与节奏、构图与平衡、视觉层级**各说一遍，**每项只说一次**（重复即注水）。→ 判据：**没有哲学的海报，做出来就是"带装饰的文档"**；有哲学才有取舍依据。
+- **★比例硬指标：90% 视觉、10% 必要文字**。信息活在**设计**里，不活在段落里：大字只作视觉重音，小字只作标签。→ 判据：**一旦开始写解释性段落，就已经不是在design，而是在排版文章**。
+- **★隐线：主题要成为"藏在线索里的暗引用"**，懂的人一眼会心，不懂的人只看到一件好作品——像爵士乐手引用另一首歌，**不点破**。→ 判据：**点破主题＝把艺术品降级成插图**。
+- **★边界与呼吸是硬约束**：任何元素都不许出血、不许重叠，四周留边，文字与图形之间留清晰间隔；这条**不可协商**。字体要"成为艺术的一部分"（抽象作品可把字直接画进画面，而不是规整排版）。
+- **★终稿只精修，不加料**：第二遍不要加图形/滤镜/新元素，改问"**怎么让已经存在的这块更像一件作品**"——统一构图、收紧间距、校准配色。→ 判据：**想加东西的冲动，通常是在掩盖构图不成立**。
+- **★工艺感要写进哲学并反复强调**（"精心打磨""数小时劳作""顶级手艺"），因为最终判断是"像不像人花了很多小时做出来的"；同时哲学要**留出解释空间**给下一手去发挥，别把每一步都写死。
+- **提升层**：模型（视觉设计方法论）／工作流（哲学→画布→精修三段）／可复用 Skill（设计哲学模板：命名 + 五个维度各一段 + 隐线说明）。
