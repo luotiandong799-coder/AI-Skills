@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.9.1
+version: 1.9.2
 agent_created: true
 module: SI
 description: >-
@@ -165,3 +165,11 @@ node ...\triage.mjs localizable 25
 - **★逐目标验证，通过才报可用**：每个目标装完各跑一次自检（如 `doctor`）；**只有"安装成功 + 自检成功"两件都成立**才说 ready，**跳过与失败要分开报**，不许合并成一句"已装好"。
 - **★落地**：给自己的"装技能/装插件/批量同步"变成固定五步——列表核对 → 范围确认 → 目标面扫描 → 最小参数安装（显式点名要装的项）→ 逐目标自检并逐条报结果。
 - **提升层**：工作流（安装协议）／可复用 Skill（安装前置检查单）。触发词：list before install、confirm scope、unmanaged files、preserve on conflict、no force flag、doctor per target、ready only if verified、skipped vs failed。
+
+## r1308A-1 · 默认连接器准入两问：universal 且“MCP 胜过 skill 包 CLI”；无状态的活不配当服务器（来源：GitHub `affaan-m/ECC`·`docs/MCP-CONNECTOR-POLICY.md`，SHA `80fb56666fbf704cf4acebcd1bfd51af89d2a3ae`，2026-12-14 r1308A 经 GitHub MCP 实拉；逐串命中 `A default connector earns its slot only if both hold` / `Stateless request/response work is a skill, not a server` / `each default connector taxes every user's context window whether they use it or not` / `"Popular" is not an argument; "the job is stateful and universal" is` / `a prompting pattern dressed as a connector`）
+- **★两问同时成立才配默认位**：① universal——几乎每个用户、每个载体都用得上；② MCP 确实胜过“用 skill 包一层 CLI/REST”——真正需要它独有的东西（交互式会话状态、流式、auth 握手、结构化浏览）。
+- **★无状态的活一律不做服务器**：一次请求一次响应的活写成 skill 直连 API；塞进 MCP 等于把工具 schema 载进每个会话，用户不用也在付上下文钱。
+- **★“流行”不是理由**：评审只认“这活有状态且通用”；写不出这条论证，就放 opt-in 清单，别占默认位。
+- **★警惕“披着连接器外衣的提示词”**：只包装了一个思考模式的 server 不算集成，删掉、交给原生能力。
+- **判据**：**“默认开着很方便”＝拿每个用户的上下文额度换少数人的方便**；现实基线是默认 0–2 个 + 原生内置，远低于“能装多少装多少”。
+- **与既有条分工**：`r1307A-1` 管工具面窄腰与提示面快照；本条管**默认连接器的准入与裁撤**（谁根本不配默认）。重叠约 35%。→ **提升层**：工具（连接器准入）／工作流（默认集瘦身）。

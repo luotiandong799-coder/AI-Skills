@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.219.2
+version: 1.219.3
 module: CI
 modules: CI
 ---
@@ -449,3 +449,8 @@ modules: CI
 - **★插件不许就地改消息**：要改已有内容，只能注册**纯消息投影**（同一份日志 + 同一套定义 → 同一结果）；离线读者要显式带上同一套定义。→ 判据：**同一输入两次投影必须一致**，否则日志不再是事实源。
 - **与 `mi-memory`“回忆先摘”分工**：那条管记忆回收；本条管**上下文写入的可重建性**，重叠约 25%、独有增量 >70%。→ **提升层**：工作流（会话日志契约）／工具（投影接口）。触发词：model-visible means logged、deriveMessages、pure projection、reconstructable。
 
+## r1308A-3 · 上下文余量按任务敏感度分级：大重构/多文件不许吃进最后 20%，单点编辑可高占用（来源：GitHub `affaan-m/ECC`·`AGENTS.md` 与 `docs/token-optimization.md`，SHA `77775009ddfee07b2068da82bb77e5b136a6616d` / `b6e00520e146ffe7ee9c14c6a9f54a15a30f8833`；逐串命中 `Avoid last 20% of context window for large refactoring and multi-file features` / `Lower-sensitivity tasks (single edits, docs, simple fixes) tolerate higher utilization` / `When NOT to compact: Mid-implementation of related changes / While debugging an active issue / During multi-file refactoring`）
+- **★按敏感度定余量，不一刀切**：大重构、多文件改、长链推理——进入最后 20% 之前先把阶段成果落盘/压缩；单点编辑、文档、简单修复——允许用到更高占用。
+- **★压缩时机的反向清单**：正在做一处相关的连续性改动、正在排查一个活 bug、正在多文件重构中途——这三种时候别压（压掉线索，回头重查更贵）。
+- **判据**：**“快满了再压”是错的**：高敏任务吃到 80% 才动手，压缩本身就得在没余量的状态下做。
+- **与既有条分工**：既有条管“先砍再护后压”与常驻成本清退；本条管**何时必须有富余、何时允许高占用**。重叠约 20%。→ **提升层**：工作流（上下文预算分级）／模型（少在缺余量时压缩）。

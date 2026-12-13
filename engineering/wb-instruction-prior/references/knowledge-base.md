@@ -49,3 +49,9 @@
 - **★移动内容要连带修指路**：把细则从根搬到子文件时，同一 PR 内把路由表、其他入口文件里的旧路径一起改掉，否则链上出现断链/双份。
 - **落地**：给自己的入口文件（AGENTS.md / 技能根目录说明 / 项目指令）各标一行预算；新增内容先问"这是处处适用还是仅本区域"，仅本区域就下沉；超预算先迁移再新增。
 - **提升层**：可复用 Skill（入口文件两级预算 + 路由表模板）／工作流（渐进披露的目录级落地）。触发词：12k chars、30k chain budget、hub file、routing table、long form goes to docs、入口文件名副其实、链预算、路由表断链。
+
+## r1308A-2 · 只留一个权威工作流面，旧入口只在“迁移未完成/跨载体对齐”时维护（来源：GitHub `affaan-m/ECC`·`AGENTS.md`，SHA `77775009ddfee07b2068da82bb77e5b136a6616d`，2026-12-14 r1308A 经 GitHub MCP 实拉；逐串命中 `skills/ is the canonical workflow surface` / `New workflow contributions should land in skills/ first` / `commands/ is a legacy slash-entry compatibility surface and should only be added or updated when a shim is still required for migration or cross-harness parity`）
+- **★单一权威面**：新工作流一律先进权威面（技能），再谈别的入口；同一件事在两套入口各写一遍，必然漂移。
+- **★旧入口只是兼容层**：只有当“还有迁移没走完”或“跨载体对齐需要 shim”时才动它；说不出这个理由，就不许往里加新东西。
+- **判据**：“旧入口也得同步才对称”＝**把兼容层当正式入口，永远拆不掉**；先写清 shim 的移除条件，再决定要不要加。
+- **与既有条分工**：既有的两级预算管体积与路由；本条管**入口的权威归属与兼容层退役**。重叠 <25%。→ **提升层**：可复用 Skill（入口治理）／工作流（兼容层退役）。

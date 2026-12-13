@@ -2394,3 +2394,8 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★插件不许就地改消息**：要改已有内容，只能注册**纯消息投影**（同一份日志 + 同一套定义 → 同一结果）；离线读者要显式带上同一套定义。→ 判据：**同一输入两次投影必须一致**，否则日志不再是事实源。
 - **与 `mi-memory`“回忆先摘”分工**：那条管记忆回收；本条管**上下文写入的可重建性**，重叠约 25%、独有增量 >70%。→ **提升层**：工作流（会话日志契约）／工具（投影接口）。触发词：model-visible means logged、deriveMessages、pure projection、reconstructable。
 
+## r1308A-3 · 上下文余量按任务敏感度分级：大重构/多文件不许吃进最后 20%，单点编辑可高占用（来源：GitHub `affaan-m/ECC`·`AGENTS.md` 与 `docs/token-optimization.md`，SHA `77775009ddfee07b2068da82bb77e5b136a6616d` / `b6e00520e146ffe7ee9c14c6a9f54a15a30f8833`；逐串命中 `Avoid last 20% of context window for large refactoring and multi-file features` / `Lower-sensitivity tasks (single edits, docs, simple fixes) tolerate higher utilization` / `When NOT to compact: Mid-implementation of related changes / While debugging an active issue / During multi-file refactoring`）
+- **★按敏感度定余量，不一刀切**：大重构、多文件改、长链推理——进入最后 20% 之前先把阶段成果落盘/压缩；单点编辑、文档、简单修复——允许用到更高占用。
+- **★压缩时机的反向清单**：正在做一处相关的连续性改动、正在排查一个活 bug、正在多文件重构中途——这三种时候别压（压掉线索，回头重查更贵）。
+- **判据**：**“快满了再压”是错的**：高敏任务吃到 80% 才动手，压缩本身就得在没余量的状态下做。
+- **与既有条分工**：既有条管“先砍再护后压”与常驻成本清退；本条管**何时必须有富余、何时允许高占用**。重叠约 20%。→ **提升层**：工作流（上下文预算分级）／模型（少在缺余量时压缩）。
