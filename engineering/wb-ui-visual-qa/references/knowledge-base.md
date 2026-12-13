@@ -89,3 +89,35 @@
 - **★等待策略**：优先 `wait_for_selector`，必要时才 `wait_for_timeout`；选择器优先语义化的 `text=`／`role=`／ID，其次 CSS。宁可等一个明确条件，不要睡固定时长。
 - **★只取证据两类**：`page.screenshot(full_page=True)` 看长相、`page.content()`／`locator('button').all()` 看结构；控制台日志单独抓（`console_logging` 例子），断言要落在"看到的界面/拿到的输出"上，不落在内部状态。
 - **提升层**：工具（Playwright + 服务器 helper + 黑盒用法）／工作流（分类→侦察→动作→取证）／可复用 Skill（动态页面测试脚本模板）。
+
+## r1299A-1 · 多元素一起动时，编排的第一动作是"减"：一个容器只入场一次（来源：GitHub `emilkowalski/skills`·`skills/choreograph/SKILL.md`，SHA `76eb062897e4`，2026-12-13 经 GitHub contents API 实拉；逐串命中 `One entrance per container` / `Never animate a parent's entrance and stagger its children` / `Never stagger on high-frequency or keyboard-triggered UI` / `Uniform stagger is forbidden` / `the group moves like a metronome` / `Choreography never blocks interaction`）
+
+- **★一个容器只入场一次**：面板滑入时，面板里的内容就已经在；**父级入场与子项错峰互斥**——两层入场叠起来，用户要等界面把两段演完。
+- **★高频与键盘触发的 UI 禁错峰**：下拉项、菜单行、命令面板、Tab 内容、一天要开很多次的列表，**要么一起出现，要么不动**。错峰第一次好看，之后每次都在拖慢。
+- **★统一错峰＝节拍器**：所有子项同 delay、同位移、同时长、同缓动，整体就像节拍器；**按重要性差异化**（lead 先、support 后、decoration 只淡入），统一 delay 对一组元素的作用，等于 `linear` 对单个元素的作用。
+- **★编排不阻塞交互**：屏上能看见的就必须能点；延迟出现的子项不许压住用户已经在伸手按的按钮；序列被打断必须能重放不串位。
+- **提升层**：模型（动效编排判断）/ 工作流（编排前先定角色再写时序）/ 可复用 Skill（容器入场检查单）。触发词：stagger、错峰、choreography、one entrance、metronome、feels mechanical。
+
+## r1299A-2 · 编排前先"派角色"：lead / support / decoration / static，多于一个 lead 说明层级本身有问题（来源：同上 `choreograph/SKILL.md`；逐串命中 `Lead` / `Support` / `Decoration` / `Static` / `If more than one element wants to be the lead, the design has a hierarchy problem, and motion can't solve it` / `Most groups shrink at this step`）
+
+- **★四角色表**：lead＝用户必须注意到的那一个（标题/新视图/被操作的对象），动得最早、走得最远、留得最久；support＝副标题、CTA、其余列表，跟随但幅度更小；decoration＝徽章、药丸、背景点缀、分隔线，**只淡入不位移**；static＝其余，包括"内容在动的容器"本身。
+- **★多于一个 lead = 层级问题，动效解决不了**：先回去改版式层级，不要靠"两个都动"折中。
+- **★角色分完，组通常会缩小**：八项菜单的侧栏最后常常只剩"面板滑入"一个动作，子项本来就在。
+- **提升层**：模型（层级判断）/ 工作流（先派角色再定时序）/ 可复用 Skill（四角色模板）。触发词：lead、support、decoration、static、角色分层、两个主角。
+
+## r1299A-3 · 找 UI 参考按"任务/物件/状态"检索，不按风格；最多留 0–3 张，元数据只负责定位（来源：GitHub `uizze/uizze`·`skills/ui-radar/SKILL.md`，SHA `77de69c7ad9d`；逐串命中 `Identify the platform, screen job, and one unresolved decision` / `Search by product job, object, state, or interaction—not by a predetermined style` / `Keep zero to three strong references. One can be enough` / `Metadata and OCR only locate candidates` / `State the visible fact and the decision it informs`）
+
+- **★先写清"平台 + 屏幕任务 + 一个未决问题"再搜**：没有未决问题的检索只会收集一堆好看图，最后仍然靠猜。
+- **★按产品任务/物件/状态/交互搜，不按风格搜**：风格词（"高级感/苹果风"）会把结果收敛到同一种海报；按任务搜才拿到可迁移的版式与状态。
+- **★0–3 张就够，一张也行**：参考是证据不是素材库；超过三张，判断被稀释。
+- **★元数据只定位，判断必须看截图**：OCR 与标签能缩小范围，但"这张能不能用"只能看着图说。
+- **★每条参考必须落成一句"可见事实 → 它支持哪个决定"**；没有可用参考就直说并停手，不要为了凑数再搜第二轮。
+- **提升层**：工作流（未决问题→检索→限量→落证据）/ 模型（参考取舍判断）/ 可复用 Skill（参考取证句式）。触发词：UI 参考、ui-radar、0–3 张、按任务搜、visible fact。
+
+## r1299A-4 · 改造保留、重做替换：不许折中成"给旧皮抛光"，旧外观在重做里是"反参考"（来源：GitHub `pbakaus/impeccable`·`SKILL.md`（v4.13.8），SHA `98a5cd6cb0df`；逐串命中 `Refinement preserves; redesign replaces` / `Refinement keeps the incumbent identity, behavior, copy, and everything outside scope` / `treats the old look as evidence and anti-reference` / `Never split the difference into polish on the discarded look` / `The brief wins`）
+
+- **★改造（refinement）保留**：既有身份、行为、文案、以及一切范围外的东西都不动；要换事实性文案或加卖点，先问。
+- **★重做（redesign）替换**：保留产品真实、内容、功能、原生可用性与约束；把旧外观当**证据 + 反参考**，另选一个完整的新视觉世界，并替换设计说明；**最忌讳的是"在已经判死的旧皮上继续打磨"**。
+- **★没有设计说明文件 ≠ 绿地项目**：缺 `DESIGN.md` 只是缺文档，不等于可以从零重画。
+- **★委托方的明确要求优先于"反套路警告"**：钉死的年代、材质、字体、配色即使撞上"饱和风格"清单也要照做；把清晰要求掰回自己的口味＝失败。
+- **提升层**：模型（改造 vs 重做的判定）/ 工作流（先判模式再动手）/ 可复用 Skill（两套检查单）。触发词：refinement vs redesign、保留身份、反参考、anti-reference、brief wins。
