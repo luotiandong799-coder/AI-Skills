@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.515.1
+version: 1.515.2
 module: KI
 modules: KI
 ---
@@ -481,3 +481,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **三条写法判据**：① 坑=可泛化规则 + 一句机制解释，挂到受影响的那一步，只说一次；② PR 号、issue 号、日期、聊天引文不算技能内容，规则要能脱离故事独立成立；③ 常驻规则写进 `SKILL.md`，`references/` 按主题少而稳、就地扩写，不按会话一篇篇堆。
 - **三条 linter 阈值**：`incident-log-shape`（正文堆 PR/issue 号）、`references-sprawl`（引用文件 >60）、`oversized-body`（SKILL 正文 >~24k 字符，因为 `skill_view` 载入全文后会驻留整段会话）。只告警不阻断——阈值用来提醒，不是用来卡发布。
 - **与既有条分工**：既有条管“技能四类测法、切分判据、描述与命名”；本条管**正文素材取舍与三条体积/形态阈值**，重叠 <25%。→ **提升层**：可复用 Skill（写作判据）／模型（上下文驻留成本）。
+
+## r1306A-3 · 能力面选择：先问"该落在哪一层"，再问"怎么写"；引入外部仓库只抄想法不抄依赖（来源：affaan-m/ECC `docs/capability-surface-selection.md` SHA `6a96a37428f7fcbd495f933409a198b33ad771f6`，2026-12-14 r1306A 经 GitHub 工具实拉全文；逐串命中 `the narrowest surface that preserves correctness, keeps token cost under control, and does not create unnecessary runtime or supply-chain drag` / `Should this happen every time a path or event matches, with no model judgment involved?` / `start smaller` / `promote to MCP only when the structured server boundary is clearly paying for itself` / `copy the underlying idea, not the external dependency` / `rename it if the functionality has been materially expanded or reshaped`）
+- **★五层决策序（按序问，命中即停）**：① 每次路径/事件命中且不需模型判断 → **rule/常驻约束**；② 主要是操作手册、只在相关时加载 → **skill**；③ 需要跨客户端反复调用的结构化工具/资源面 → **MCP**；④ 确定性的一次性本地动作 → **CLI/脚本**；⑤ 大流程里一次窄远端调用 → **skill 内直连 API**。
+- **★先小后升**：不确定就从更小的一层起步；晋升信号只有一个——这个集成变中心化、变重复、变多客户端调用，结构化服务边界开始"自己付得起成本"。两者皆可时选运行时更小、token 更低、外部件更少的那条。
+- **★别把静态不变式写进 skill**：本该由确定性路由保证的规则塞进 skill，等于把"必然执行"降级成"看模型心情"。
+- **★引入外部仓库=抄想法不抄依赖**：重包装成自有 rule/skill/脚本/MCP；功能被实质改造或重命名过就换名，避免和上游同名混淆；不写"先装一堆无关第三方包"的说明，除非该依赖被审计且是工作流核心。
+- **与既有条分工**：既有条管"技能怎么写、怎么切、怎么测"；本条管**写之前先定层、以及外部来的东西怎么改造成自有资产**，重叠 <25%。→ **提升层**：可复用 Skill（组织判据）／工作流（依赖治理）。

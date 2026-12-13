@@ -2141,3 +2141,17 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★授权不代理**：卡在权限提示时，把提示原文升级给人；不代批、不猜“应该允许”。要它换路走，就 `deny` 并**写明替代做法**，子代理才能继续。
 - **★唤醒只对三种事件发生**：报告、提问、停止；常规进度用 `note`（≤500 字符）记账，**不唤醒**父。父派完就结束回合，等被叫醒——不轮询、不空转。
 - **与既有条分工**：`r1269B-1` 管唤醒≠已读；本条补**权限升级的人机边界与“note 不唤醒 / 三事件才唤醒”**，重叠约 35%。→ **提升层**：工作流（人机审批边界）／模型（空闲不轮询，省上下文）。
+
+## r1306A-1 · 有界工人的交付边界：一任务一交付，交付即回执，不自我复核（来源：affaan-m/ECC `docs/LANE-RULES.md` SHA `5b765d38105d282d9bff6a646b2e9128d088a42e`，2026-12-14 r1306A 经 GitHub 工具实拉全文；逐串命中 `One task, one branch, one PR or one receipt, then stop` / `Real work only: edit code, run the tests, commit, push, open the PR` / `No receipts about receipts, no independent review of your own output, no hashing manifests, no ledgers, no acceptance JSONs, no skill self-patching` / `Your final message is the receipt (under 300 words: what changed, PR link, test command and result, what is blocked and on whom)`）
+- **★一任务一交付后即停**：一个任务、一个分支、一个 PR 或一份回执，做完就停。回执不是新任务，不许再开"关于回执的回执"。
+- **★交付的定义是真实动作**：改代码、跑测试、提交、推、开 PR 才算做过；哈希清单、账本、验收 JSON、给技能自我打补丁，都算过程噪音，不算交付。
+- **★不许自审自己的输出**：自己产物由自己"独立复核"等于没复核——复核要么换席位，要么交给验收方，别在同一份回执里既当选手又当裁判。
+- **★回执硬上限 300 字四字段**：改了什么／PR 链接／测试命令与结果／卡在谁。超了就说明过程没收敛，先砍叙述不要砍证据。
+- **与既有条分工**：既有条管"何时并行、并行形状、完成谓词、收摊语义"；本条管**单个工人做完之后的交付边界与回执格式**，重叠约 30%。→ **提升层**：工作流（交付边界）／模型（少产出过程叙述）。
+
+## r1306A-2 · 阻塞即停并点名，越权动作白名单默认关闭（来源：同上 `docs/LANE-RULES.md`；逐串命中 `If blocked (missing credential, approval needed, conflicting work), stop and say exactly what is needed. Do not wait, poll, or sleep` / `Never merge to main, never publish to npm, never deploy, never send email or messages, never change Hermes profiles or launchd on the mini unless the brief says so explicitly` / `Time box: finish in one pass. Do not spawn subagents` / `Commits: plain messages, no Co-Authored-By or generated-with trailers, no em dashes anywhere` / `Worktrees and caches go under ... never on the mini root disk`）
+- **★阻塞就停，只报不熬**：缺凭据、等审批、撞上别人的改动——立刻停，点名"缺什么、卡在谁"，不等待、不轮询、不 sleep 硬耗；等待是父层的事，不是工人自己烧上下文的事。
+- **★越权面默认全关，要开得写在简报里**：合主干、发布、部署、发邮件/消息、改 profile 与守护进程，一律默认禁止；简报没写就是没授权，不靠"顺手"。
+- **★时间盒一趟做完，工人不再派工人**：默认一层做完；要多层得在派活时写明层数（呼应嵌套上限），否则回执容易被无限递归的过程吞掉。
+- **★落盘位置要前置指定**：临时工作树/缓存写在指定盘位，不许落在系统根盘；提交信息朴素，不加生成水印。
+- **与既有条分工**：`r1303C-4` 管"权限提示只有人能批、三事件才唤醒"；本条管**阻塞语义、越权白名单、时间盒与落盘位**，重叠约 25%。→ **提升层**：工作流（失败语义）／工具（副作用白名单）。
