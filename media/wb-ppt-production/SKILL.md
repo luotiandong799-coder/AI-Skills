@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -110,3 +110,17 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 
 - **v1.1.0（2026-12-08）**：新增 §零 出稿七步（底稿为抖音图文，按 PPTAgent / CyberPPT 实证修正三处）；§二 前挂"内容阶段"分工；来源补 3 条；KB 增 §11 证据与仓库清单。
 - v1.0.0（2026-12-06）：初始版。Harness Anything 三文件分离 + 960×540 坐标网格 + 元素路由 + 七个 WPS 坑。
+
+## r1295C-2 · pptxgenjs 的脚枪清单：画布早已定死、颜色写错就坏包、选项对象会被就地改写、图表要原生且轴要成对（来源：GitHub `anthropics/skills`·`skills/pptx/SKILL.md`（SHA 6857031b6d9942039b9fe1871887910e8f5c5ff5），2026-12-13 r1295C 经 GitHub contents API 实拉；逐串命中 `Set` `pres.layout` `before adding slides` / `10" × 5.625"` / `Coordinates past the edge are written, not clamped` / `Hex colors: never` `#` `, never 8 digits` / `corrupt the file` / `pptxgenjs mutates option objects in place` / `Shadow` `offset` `must be` `≥ 0` / `letterSpacing` `is silently ignored` `charSpacing` / `One` `new pptxgen()` `per output file` / `Gradient fills aren't supported` / `isTextBox: true` / `margin: 0` / `addNotes` / `Keep charts native` / `dataLabelPosition` `must be` `ctr` `inEnd` `inBase` / `needs both` `valAxes` `and` `catAxes` / `Never reorder the children of` `<p:presentation>` / `applyTheme`；全库 `layout_wide` 0 / `charspacing` 3（零散）/ `slide_text.py` 0 / `thumbnail.py` 0）
+
+- **★先设画布再放页**：默认 `LAYOUT_16x9` 是 **10″×5.625″**（不是 13.3″），`LAYOUT_WIDE` 才是 13.3″×7.5″；**越界坐标照样写进去、不会被裁剪**，结果是形同不存在。→ 判据：**元素"写了但看不见"，先查 layout 和坐标是否超框**。
+- **★颜色串写错会直接坏文件**：十六进制**不带 `#`、不带 8 位**（`"FF0000"` 对，`"#FF0000"` 与把透明度并进 hex 都坏包）；透明用 `transparency: 0-100`，阴影不透明用 `opacity: 0-1`，两者互不通用。→ 判据：**"PowerPoint 说要修复"，先查颜色串**。
+- **★选项对象会被库就地改写（转成 EMU），绝不跨两次 `add*` 复用同一个 `shadow`/options 对象**；`shadow.offset` 必须 ≥0（想向上投影用 `angle: 270` + 正 offset）；`letterSpacing` 被静默忽略，真名是 `charSpacing`；一个输出文件只 `new` 一个实例；`rectRadius` 只对圆角矩形生效；**不支持渐变填充**（用渐变图当背景）。→ 判据：**第二次调用样式莫名错位，九成是共享了被改写的对象**。
+- **★列表与无障碍**：每项 `bullet: true`（别写 `•`，会双项目符号）、除最后一项外都 `breakLine: true`、段间距用 `paraSpaceAfter` 而不是 `lineSpacing`；**每个不带 `placeholder` 的 `addText` 必须 `isTextBox: true`**，否则读屏软件把它念成"图形"；与形状/图标左对齐时给文本框 `margin: 0`；演讲者备注走 `addNotes`，不要放正文文本框。→ 判据：**"看着一样但读屏读不对"是最容易被漏的交付缺陷**。
+- **★图表保持 PowerPoint 原生**：能用 `addChart()` 就别贴图；**堆叠图的 `dataLabelPosition` 只能用 `ctr`/`inEnd`/`inBase`**（`outEnd` 坏包）；组合图用次坐标轴时必须**同时给 `valAxes` 与 `catAxes` 各两项**，否则库写出未声明的轴 id，PowerPoint 直接丢弃该图表并报损坏；默认图表没有标题/数据标签/配色，要显式设。→ 判据：**"图上什么都没有"不是审美问题是没设**；**修在生成器里，别手改打包后的 XML**。
+- **★结构与主题的正确顺序**：先定 `THEME`（heading/body 两套字体 + 12 个色槽），颜色全走 `pres.SchemeColor`；`addSection` 在每节首页之前、且每页都带 `sectionTitle`（否则落进"默认-1"节）；一页一个 layout，页脚/页码/logo 放 layout 不放页；按 `placeholder` 名填充时**拼错会静默失败**（0,0 处冒出一个文本框）；图片与表格的 placeholder 只给位置不给尺寸，必须另传 `w/h`；**最后 `writeFile()` 再 `applyTheme()`**（pptxgenjs 自己写不了主题色）。→ 判据：**"颜色没跟着换"是主题没落上，不是色值写错**。
+- **★改模板页的顺序铁律**：增删移页（改 `<p:sldIdLst>`）全部做完再改内容；复制页用专用脚本（手工复制会漏注册），且副本**共用源页的图表部件**，改一个另一个跟着变；`python-pptx` 三不做：复制页、保留格式地整体赋 `text_frame.text`（要逐 run 赋）、读模板常见的 SVG/EMF 图。→ 判据：**"改了一页另一页也变了"，是共享部件不是幻觉**。
+- **★字体安全名单决定 QA 可信度**：Arial/Calibri/Cambria/Times New Roman/Courier New/Bookman/Century Schoolbook 在预览与 Office 都按真宽度渲染；Georgia/Trebuchet/Impact/Arial Black/Garamond/Consolas/Palatino 在预览里宽度不准，**溢出检查会骗你**（用它们就留 ~10% 余量，并且别信预览的"刚好放下"）；**不要默认 Aptos**（新旧 Office 都不稳）。→ 判据：**预览不溢出而真机溢出，先怀疑字体替换**。
+- **★版式禁忌（AI 味与基本功）**：禁止标题下装饰线、禁止跨页色带/侧边条纹/卡片单边描边（都读作 AI 填充），要区分卡片用浅底色/阴影/图标；正文左对齐不居中；标题 36–44pt、正文 14–16pt、最小边距 0.5″、块间距统一 0.3″ 或 0.5″；同类页标题位置/字号/对齐必须一致；**正文不得低于 14pt**（放不下就删字、拆页、扩框，不许缩字）；不要默认米色/奶油底。→ 判据：**"每页都好看但整体像模板"，通常是每页换了版式**。
+- **★交付三段验收**：内容（抽全文查错字/顺序/残留占位）、文件（Schema/关系/图表校验，模板派生必须带 `--original` 基线）、视觉（逐页出图看溢出/重叠/对比度/边距，改完重出图）。→ 判据：**校验通过不等于 PowerPoint 不报修复**（重复超限的图表元素能骗过校验）；删过动画的形状要连 `<p:timing>` 一起删。
+- **提升层**：工具（pptxgenjs 正确写法与校验链）/ 工作流（结构→主题→填充→三段验收）/ 可复用 Skill（脚枪清单 + 字体安全表）。触发词：LAYOUT_16x9、hex 不带#、charSpacing、isTextBox、原生图表、valAxes+catAxes、applyTheme、字体安全名单、禁色带、三段验收。
