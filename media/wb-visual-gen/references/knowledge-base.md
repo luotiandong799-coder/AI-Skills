@@ -135,3 +135,38 @@
 - **★压体积只按需做，且有优先级**：先删重复帧 → 降帧率 → 减色数 → 缩尺寸，四次以内够用；非必要不主动压。→ 判据：**没人要求时先压体积，是拿画质换一个没人提的指标**。
 - 与既有条分工：`r1253B-2` 管整片交付承诺门；本条管**动图/短循环的规格与技术参数**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（GIF 构建与校验）/ 工作流（规格先行、按需压缩）/ 可复用 Skill（四条硬约束表 + 缓动选型）。触发词：128x128、480x480、fps 10-30、num_colors、3 seconds、width≥2、ease_out、bounce_out、remove_duplicates。
+
+## r1298B-1 · 说明片别按"章节"排，按"权重脊柱"排：每个节拍有份额，填不满就砍掉再分配（来源：GitHub `heygen-com/hyperframes-community-skills`·`skills/vox-explainer/SKILL.md`（SHA `f33835e7d7ce`），2026-12-13 r1298-B 经 GitHub contents API 实拉；逐串命中 `Structural spine (weights of a 60s cut)` / `FAMILIAR 15% → DIG (person + date named) 5% → STORY 15% → THE ARTIFACT BEAT 10% → MECHANISM the viewer verifies on screen 20% → SECOND WIND (a technology removes a constraint) 15% → THESIS in the yellow circle 10% → CLOSE mirrors the open 10%` / `spine beats the source cannot fill honestly ... are CUT and their weight redistributed` / `the cut-don't-fake rule outranks the spine's completeness`）
+
+- **★六到八个节拍各带百分比，不是平均分**：60 秒片的实测权重是——熟悉感 15%、挖出具体人+日期 5%、故事 15%、实物证据 10%、机制（观众能在屏幕上自己验证）20%、二次风口（某项技术解除了限制）15%、论点 10%、收尾镜像开场 10%。→ 判据：**没有权重的提纲，剪出来必然"每段都讲一点、每段都不够"**；百分比是剪辑时的取舍依据。
+- **★机制独占最大份额，且必须"当场可验"**：讲原理不是配张示意图，而是让观众在画面里自己看见因果（两栏对比、点阵重排、同尺度前后）。→ 判据：**只能"断言"讲不清的机制，一律改成现场演示；演示做不出来，就说明这条片子的核心还不成立**。
+- **★填不满的节拍要砍，不许编**：素材撑不起"人物+日期"或"二次风口"时，直接删掉并把权重分给其他节拍。→ 判据：**"凑一个符合叙事的例子"是最贵的失真**；宁可短，不许假。
+- **★收尾镜像开场**：结尾回到开头那个"你天天见却没细看"的场景，形成闭合。→ 判据：**开场抛出的东西结尾没回来，观众会觉得"没讲完"**。
+- 与 `r1253B-2` 分工：那条管交付承诺与六维幻灯片风险；本条管**叙事层的份额分配**，重叠约 25%，独有增量 >70%。
+- **提升层**：工作流（按权重排节拍）/ 可复用 Skill（权重脊柱模板）。触发词：structural spine、节拍权重、FAMILIAR 15%、MECHANISM 20%、cut-don't-fake、收尾镜像开场。
+
+## r1298B-2 · 把素材当"矿"不当提纲：只挖五样东西，一部片只留一条主线（来源：同上 `skills/vox-explainer/SKILL.md`，SHA `f33835e7d7ce`；逐串命中 `The source is ore, not an outline` / `never film it section by section` / `The on-ramp` / `The tension` / `The turn` / `The mechanism` / `The receipts` / `a film gets one storyline; everything else demotes to receipts` / `beat the source cannot fill honestly get cut, not faked`）
+
+- **★五样矿：入场坡 / 张力 / 转折 / 机制 / 收据**。入场坡＝目标观众本来就熟的一个习惯、一个数字、屏幕上正开着的东西；张力＝素材里最刺眼、与观众默认认知相反的那句；转折＝具体的人+日期（没有就取决策/数字/时刻）；机制＝观众能当场验证的那条因果；收据＝真图表、截图、备案、带署名的引语。→ 判据：**五样里缺两样，片子就只能念稿**。
+- **★不按素材的章节拍**：一份 memo/报告/论文直接按小节拍，必然变成"配图朗读"。→ 判据：**素材的结构是作者的结构，不是观众的结构**；先挖矿，再重排。
+- **★一源多线时只选一条，其余降级为收据**：同一份材料可能挖出几条故事线，选一条当主线，别的内容只作为证据出现。→ 判据：**两条主线并行＝两条都没讲透**；观众只记得住一条。
+- **★节拍表先给用户过，再写脚本**：把"哪拍讲什么、靠什么证据"先摆出来确认。→ 判据：**脚本写完才发现主线不对，返工的是整片**。
+- **提升层**：工作流（素材→矿→单主线）/ 可复用 Skill（五样矿清单）。触发词：source is ore、on-ramp、tension、turn、mechanism、receipts、one storyline、降级为收据。
+
+## r1298B-3 · 技法在节拍表就"声明"，并设最低配比：不许到剪辑时才临时想起加动效（来源：同上 `skills/vox-explainer/SKILL.md`，SHA `f33835e7d7ce`；逐串命中 `Technique floor (anti-slideshow gate — declare at beat-map time)` / `every beat names its layout recipe AND its motion treatment` / `≥1 zoom-isolation swap` / `≥2 drive-pasts or scale traversals that exit at/through frame-fill` / `≥1 background-dropped cutout` / `static-card / side-by-side layouts ≤ one third of beats` / `no two consecutive beats share the same layout recipe or the same treatment` / `a missing technique is a smaller defect than an unmotivated one`）
+
+- **★每拍两栏：版式配方 + 运动处理**，在节拍表里写死，剪辑时按表执行。→ 判据：**"到剪的时候看感觉加"必然退化成卡片轮播**；声明是给自己立的约束。
+- **★最低配比四条**：至少 1 次"推镜隔离"（推进照片、把主体单拎出来再切穿）；至少 2 次"穿越/缩放穿画幅"；至少 1 次"抠像主体做平面卡做不到的运动"（入网格、搭穿越、当隔离锚点）；静态卡与左右并置合计 ≤ 全片 1/3；相邻两拍不得同版式、同处理。→ 判据：**全是卡片+下三分之一字幕，就算过了 lint 也是幻灯片**。
+- **★宁缺毋滥：技法与动机冲突时砍技法**：说不清"这一下推进为什么服务这一拍"，就不要推进。→ 判据：**没有动机的动效比没有动效更假**。
+- **★收尾按声明逐条核对**：最终关键帧表要对着节拍表里声明的配方与处理逐项打勾，不是"整体看着还行"。→ 判据：**声明的技法没出现，等于计划没执行**。
+- 与 `r1253B-2` 六维幻灯片风险分工：那条是**事后打分**；本条是**事前配额**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（节拍表声明制）/ 可复用 Skill（技法地板四条配额）。触发词：technique floor、anti-slideshow、declare at beat-map、zoom-isolation、drive-past、cutout、≤1/3、no two consecutive。
+
+## r1298B-4 · 推进照片是一份契约：只能在画面里兑现，不许推进后切到无关画面（来源：同上 `skills/vox-explainer/SKILL.md`，SHA `f33835e7d7ce`；逐串命中 `The zoom-in contract` / `Pushing into a photograph promises the viewer the payoff is INSIDE the image` / `Exactly two legal continuations` / `Background dropout` / `Full-frame hold + callouts` / `A push into a photo that then cuts to an unrelated composition is banned` / `that is a transition wearing a technique's clothes` / `A traversal may exit through frame-fill only into the same image or into the beat its own motion caused`）
+
+- **★推近一张照片，等于向观众承诺"答案在图里"**。合法续法只有两种：① 主体从底片上"起底"（抠像后当载体，去搭穿越/隔离/入网格）；② 满幅停住并在图上画标注（标签、箭头、注意力窗）。→ 判据：**第三种续法不存在**。
+- **★推进后切到无关画面＝穿技法外衣的转场，禁止**：那是把"转场"伪装成"技法"。→ 判据：**兑现不了就别推进**；改成分切或用别的招式。
+- **★穿画幅只能穿回同一张图，或穿进"由这次运动引发的那一拍"**：穿越不能把观众带到无关场景。
+- **★反向同理**：元素朝镜头飞来也是"进入"的镜像，它必须已经是抠像载体，不能是平卡飞向镜头。
+- **★边界口径**：持续推进、起点在画面内、到达接近满幅才算"进入"；0.2 秒级的接缝缩放、10% 以内的镜头微移不算。
+- **提升层**：模型（叙事承诺感）/ 工作流（转场合法性检查）/ 可复用 Skill（两种合法续法）。触发词：zoom-in contract、promise the payoff is inside、background dropout、full-frame hold、banned、transition wearing a technique's clothes。
