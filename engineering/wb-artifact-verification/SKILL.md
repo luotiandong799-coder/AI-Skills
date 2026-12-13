@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.569.0
+version: 2.569.1
 agent_created: true
 module: VI
 modules: VI
@@ -424,3 +424,39 @@ modules: VI
 - **★告警只反映留存配置，不会延长留存**：`the alerts reflect your current retention configuration and do not extend how long execution data is stored`。→ 判据：**提示不能替代补数**——想要更长的区间得改留存策略并等新数据沉淀，不能靠刷新页面。
 - **★"完全覆盖"是唯一可以不提示的状态**：完整时 `No alert appears`。→ 判据：**默认静默必须对应"真的齐"**，否则静默就成了误报的来源。
 - **与既有条分工**：`wb-artifact-verification` 既有条管**数字可复算与口径核对**、`wb-doc-writing` 管**图表呈现**；本条管**数据覆盖窗口的三态声明与空图归因**，重叠约 25%、独有增量 >70%。→ **提升层**：工作流（数据可信度前置说明）／可复用 Skill（报表页固定加"覆盖区间+缺口起点"两行）。触发词：No data in range、Partial data、earliest available date、retention window、空图归因、数据覆盖声明。
+
+## r1304A-1 · 证据行按"断言"逐条开关：缺证就省略那个词，整条无绑定记录就整行不写（来源：GitHub `garrytan/gstack`·`docs/pr-receipt.md`，SHA `dc0e970c4233721bcb29f5692f8b0dcae3c73fe4`，2026-12-13 r1304A 经 GitHub MCP 实拉；逐串命中 `Always shown on an eligible footer` / `the entire footer is omitted` / `No review pass is recorded or zero passes ran` / `a lane failed` / `a follow-up commit changed the tree without fresh CI`；全库 `pr-receipt` 0 / `head_tree` 0 / `outside_voice` 0 / `review_loop.passes` 0）
+
+- **★一行多断言的正确做法是逐条开关，不是整行有/无**：`reviewed` 只在 `review_loop.passes` 大于零时出现，"零次复核"就直接省略这个词；`second-model reviewed` 只在**不同模型家族**独立复核并通过跨家族校验时出现；`tests run` 只在**该 commit 精确树**上的 CI 全绿时出现，某条 lane 失败或后续提交改了树而新树 CI 未跑，这个词就消失。
+- **★没有绑定记录时整行不写，而不是写"待补/未验证"占位**：`No valid, unblocked record exists for the pull request's pushed head (the entire footer is omitted)`。→ 判据：证据行是**已证明事实的摘要**，没证明就闭嘴；占位行读起来像"正在验证"，实际会把未证事实永久留在交付物里。
+- **★证据内容只能由绑定 head 的机读记录生成，禁止手打**：footer 只从 PR 折叠区里 `head` 绑定的 JSON 块渲染（`never hand-typed`），`head` 是 40 位完整 SHA，展示用前 7 位，任何一位对不上就当无记录。
+- **落地**：交付物证据行固定为「SHA7 · 复核N遍 · 二审 <模型家族> · 测试 <树/结果>」四格，每格缺证就删格；写行前从机读记录渲染，不凭记忆编辑。
+- **提升层**：工作流（交付证据格式）／可复用 Skill（证据行四格模板）。触发词：pr receipt、per-claim、entire footer is omitted、second-model reviewed、tests run、head-bound。
+
+## r1304A-2 · 追加提交后的重绑与降级：diff 没变才重绑，树变了先撤"测试已跑"，作废就整条删除（来源：同上 `docs/pr-receipt.md`）
+
+- **★重绑的前提是"被复核的 diff 没变"**：只合并主干、改测试、更新发布元数据这类 follow-up，`gstack-ship-receipt carry` 才把记录重绑到新 commit 并改写短 SHA；其余改动一律按新提交处理。
+- **★树变了就得先撤掉最脆的那一格**：`If the tree changed and CI has not yet passed on the new tree, 'tests run' is dropped automatically`。→ 判据：**证据的有效性挂在"被验对象"上，不挂在"分支还活着"上**；对象换版本而没重验，旧结论立刻失效，其它不受影响的格可以保留。
+- **★失败/中止不留旧声明**：run 被作废、放弃、复核轮次超限、因基线检查失败暂停、审计阻断时，`removes any existing footer ... instead of leaving a stale claim behind`。→ 判据：**证据行是活状态，不是徽章**；状态恶化时删比改更安全，删掉才不会有人读到过期结论。
+- **落地**：交付后若有补充提交，先判"被验部分是否同一棵树"，同一棵才沿用；换了就只保留仍成立的那些格，整轮作废则把证据行整段删除并在正文说明原因。
+- **提升层**：工作流（交付后变更的证据维护）／可复用 Skill（重绑/降级/删除三档处置）。触发词：carry、rebind、head tree changed、stale claim、voided run、drop tests run。
+
+## r1304A-3 · 证据公开化前先过一遍泄漏过滤：源记录与渲染后文本都要查（来源：同上 `docs/pr-receipt.md`）
+
+- **★写公开证据前跑独立过滤器**：`gstack runs both the source record and the rendered line through its leak filter (publicReceiptLeaks) and plain-text check`；命中家目录路径、内部线程/消息标识、跟踪系统编号、内部行话时，`no public footer is written`。
+- **★过滤对象是"两份"而不是一份**：源记录可能带内部字段，渲染文本可能因拼接把路径带出来；只查其中一份都会漏。→ 判据：**对外摘要的生成链上，输入与输出各设一道闸**，别指望"我写的时候会注意"。
+- **落地**：任何对外交付（PR 描述、报告、截图、公告）在生成对外文本前做一次敏感串扫描（家目录绝对路径、内网地址、内部 id、聊天线程号、内部代号），命中就改写或整段不写。
+- **提升层**：工具（提交前敏感串扫描）／工作流（对外证据的发布闸）。触发词：publicReceiptLeaks、leak filter、plain-text check、家目录路径、内部 ID、对外摘要。
+
+## r1304A-4 · 比率类指标先证分母没漏：抽样对账漏超 10% 就拒发全局数，只发能核的那一块（来源：同上 `docs/pr-receipt.md` §Public count / Search undercount safeguard）
+
+- **★计入前先过硬校验，不是"文本里有就算"**：公开计数只认同时满足五条的 PR——已合并、body 里有列 0 的规范 footer 且不在代码块内、有与 PR 号及**实时 head SHA** 匹配的 schema 合法记录、记录未 blocked/voided/abandoned/超限/暂停且过泄漏过滤、footer 所写声明与记录字段一致。
+- **★分母可信性要单独证一次**：每周 `--verify-self` 直读本仓近期合并 PR 做普查，比对 GitHub Search 是否把这些 PR 都返回；`If GitHub Search misses more than 10% of that direct census ... refuses to publish a misleading global undercount`，把 scope 改成 `repo-only`，只发布自己能逐条核实的那一仓，并把对照写进 JSON。
+- **★拿不到完整结果就非零退出，不打印部分总数**：分页触顶或 `incomplete_results: true` 时 CLI 直接失败（`exits non-zero with a coded error rather than printing a partial total`）。→ 判据：**报"这个数是多少"之前先问"这个数是怎么数出来的"**；抽样对账漏得太多，宁可缩小范围也不发全量结论。
+- **落地**：凡对外报比率/覆盖/命中率，附一行"分母来源+抽样对账结果+覆盖窗口"；抽样对账偏差超阈值时降级为"本样本内"口径，全量数字标"未核实"。
+- **提升层**：工作流（指标口径三行注）／可复用 Skill（分母对账与降级模板）。触发词：undercount、verify-self、repo-only、incomplete_results、partial total、分母对账。
+
+## 与既有条分工
+
+本条四节管**证据行的逐条开关、重绑/降级/删除三档、"源记录+渲染文本"双闸泄漏过滤、比率分母对账与降级**；本技能既有条管 `verified` 必须带可定位证据指针、证据过期 30 天、检查三态（通过/失败/不可判定）——重叠约 45%，独有增量 >55%（`pr-receipt`/`head_tree`/`outside_voice`/`review_loop.passes`/`publicReceiptLeaks`/`verify-self` 全库均 0）。
+
