@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.209.0
+version: 1.210.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -355,3 +355,12 @@ modules: EI
 - **★`--dry-run` 不校验 slug**：它只演练流程，slug 合法性要等真正 publish 时由注册表判。→ 判据：**本地预检不等于通过注册表**，slug 要用官方清单自查一遍。
 
 - **与 `r1286C-2`（出包三处一致）、`r1283A-2`（包验收）分工**：那两条管**产物内部一致性与验收项**；本条管**发布服务端的挂起/放行、版本推进与目录元数据规则**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（校验→pending→检查→放行）/ 工具（分类/主题限额）/ 可复用 Skill（发布前自查：owner 权限、slug、限额、dry-run 局限）。触发词：pending release、security checks pass、skips unchanged、1.0.0 patch、3 categories、5 topics、slug exact、dry-run no slug check。
+
+## r1289B-2 · 调度相位从"钟面对齐"改成"发布时刻锚定"，且升级即改（来源：docs.n8n.io `changelog/readme.md` §Durable scheduler on by default for Schedule Trigger nodes（2.45，2026-10-20），85,388 字符，2026-12-13 r1289B 实拉；逐串命中 `run a steady N apart, counted from when you published the workflow` / `They no longer align to clock boundaries` / `one main claims each run` / `Existing Schedule Trigger nodes switch over on upgrade, without republishing`；全库 `clock boundaries` 0 / `one main claims each run` 0）
+
+- **★"每 N 分钟"的相位变了：从发布时刻起算，不再对齐钟面**：原文写 `every N seconds` / `every N minutes` 现在**稳定相隔 N、从发布工作流的那一刻起算**，`They no longer align to clock boundaries`。→ 判据：**"每小时整点跑"这类隐性预期会失效**——发布在 10:37 就变成 :37 起每小时的相位；凡是对"整点对齐"有下游依赖（对账、报表窗口、对外接口的分钟约定）的流，都要显式改成 cron 表达式，而不是靠 interval。
+- **★发布/升级都会换相位，且不需要重新发布就生效**：`Existing Schedule Trigger nodes switch over on upgrade, without republishing`。→ 判据：**"我没动过这条流"不是相位没变的证据**——平台升级本身就是一次时间语义变更，排障时先核相位再看业务。
+- **★日/周/月与 cron 不变，只修边界 off-by-one**：原文说日常行为不变，差异只在闰年、53 周、夏令时这类边界，durable scheduler 修的是"多/少一个周期"的错误。→ 判据：**边界 bug 才需要换调度器**，平常跑得好不代表日历边界安全；做年度报表/夏令时地区业务时这条是真收益。
+- **★多 main 时"一个 main 认领一次运行"，不是 leader 全发**：`one main claims each run`。→ 判据：**水平扩容的调度器要"认领"语义**；靠"只有 leader 发"在 leader 切换窗口会双发或漏发，认领式则在数据库层天然去重。
+- **★回退开关已被弃用，别当长期方案**：`N8N_SCHEDULER_TRIGGER_NODE_MODE=legacy` 保留钟面对齐、`N8N_SCHEDULER_ENABLED=false` 退回内存调度器，但**两者都已弃用并在启动时告警**。→ 判据：**回退只用于迁移窗口**，把它写进长期运维手册等于给未来埋一次强制迁移。
+- **与既有"调度先落库再等到点"条目分工**：那条管**持久化与重启不丢**（store-before-due、grace period、misfire policy）；本条管**相位语义、升级副作用、多 main 认领、回退弃用**，重叠约 30%、独有增量 >60%。→ **提升层**：工作流（定时任务相位核对单）/ 可复用 Skill（"平台升级是否改了我的时间语义"自查）。触发词：steady N apart、clock boundaries、counted from when you published、switch over on upgrade、one main claims each run、misfire policy、N8N_SCHEDULER_TRIGGER_NODE_MODE legacy。

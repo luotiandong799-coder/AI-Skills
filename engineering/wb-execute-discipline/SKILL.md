@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.524.0
+version: 1.525.0
 agent_created: true
 module: EI
 modules: EI
@@ -669,3 +669,12 @@ modules: EI
 - **★密钥不进提示、日志、文件**：一律走 SecretRef / 凭据库；五段 playbook 同样适用这条硬规则。→ 判据：**运维脚本的输出里不允许出现明文凭据**，包括"调试时临时打印"。
 - **分工 + 提升层**：与 r336A/r336B 重叠约 55%，独有增量 >45%——本条给的是**五段顺序**、**Prove 闸门与"失败要报阻塞点"**、**lint 退出码与 doctor 非只读**。→ **提升层：工作流（运维执行）／可复用 Skill（五段 playbook 模板）。**
 - 触发词：five sections in this order、Gather/Mutate/Repair/Prove/Report、never a direct file edit、approved repair、doctor --lint、never claims success without Prove、lint exit 1、not a read-only substitute。
+
+## r1289B-3 · 配置 API 是"全量替换 + 声明式优先"，不是补丁接口（来源：docs.n8n.io `changelog/readme.md` §Configure instance settings programmatically via REST API（2.31，2026-07-14），85,388 字符，2026-12-13 r1289B 实拉；逐串命中 `partial bodies are rejected with a 400` / `returns a 409 Conflict and leaves the values untouched` / `Scopes are fixed on a key when you create it` / `the read-only usage counts that GET returns are ignored on write`；全库 `partial bodies are rejected with a 400` 0 / `Scopes are fixed on a key` 0）
+
+- **★写入语义是全量替换，部分体直接 400**：`PUT` 收的是**完整配置对象**，缺字段的请求被拒。→ 判据：**把配置 API 当 PATCH 用会静默改掉你没写的项**（或直接被拒）；脚本里必须先 `GET` 再改目标字段再整体 `PUT`，而不是拼一个"只含变动"的体。
+- **★GET 结果可以直接回灌成 PUT 体**：GET 返回的只读计数**在写入时被忽略**。→ 判据：**"读-改-写"是官方支持的回路**，不必手工剥离只读字段；这也意味着任何"计数变了会不会写坏"的担心可以放下，但**业务字段漏写仍然会被 400 挡住**。
+- **★声明式配置优先：env 管着的时候 API 返回 409 且不改值**：策略由环境变量管理时，写接口给 `409 Conflict` 并**保持原值**。→ 判据：**这是"声明式 vs 命令式"冲突的正确解**——不静默覆盖、也不假装成功；IaC 流水线里遇到 409 应视为"该层不归我管"，改去改 env 源，而不是重试。
+- **★scope 固定签发时刻，老 key 不会长出新能力**：`Scopes are fixed on a key when you create it`，已有 key 不会获得新 scope，要新能力得**新签一把**。→ 判据：**权限扩容的正确动作是换钥匙，不是升级旧钥匙**；这也顺带解释了"同一个 key 一会儿能写一会儿 403"的现象不是抖动。
+- **★API 写走的是和 UI 同一套校验**：原文强调"API 驱动的变更与在界面点保存完全等效"。→ 判据：**两条写路径必须共用校验**，否则 IaC 会造出"UI 不让你存、API 存进去了"的非法状态；反过来，用 API 复现 UI 报错是合法排障手段。
+- **与既有"环境变量是唯一真源、模板要逐项 diff"条目分工**：那条管**变量清单与升级 diff**；本条管**写接口的替换/冲突/scope 语义**，重叠约 20%、独有增量 >75%。→ **提升层**：工具（配置 API 契约）/ 工作流（IaC 变更的安全写法：GET→改→PUT、409 不重试、换 key 扩容）。触发词：PUT 全量、partial bodies 400、read-only counts ignored、409 Conflict、env 优先、Scopes are fixed、新签 key、API 与 UI 同校验。

@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.331.0
+version: 1.332.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -385,3 +385,12 @@ modules: SI
 - **★同名冲突按作用域判**：冲突检查在"该作用域内是否已有同名技能"，不是全局唯一命名。→ 判据：**命名空间随作用域**，导入前先列同域已有名字。
 
 - **与 `r1286C-2`（出包三处一致）、`r1143B`（技能自授权面）分工**：那两条管**产出侧一致性与授权**；本条管**消费侧的导入闸门**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（评审→重查→导入→列舍弃）/ 安全边界（Blocked 不可覆盖、脚本不执行）/ 可复用 Skill（导入检查单）。触发词：Skill Sync、Warning/Passed/Blocked、nobody can override、checks again、references first、never runs scripts、same name in scope。
+
+## r1289B-1 · 策略是"有序规则 + 默认动作"的代数，不是一堆开关（来源：docs.n8n.io `changelog/readme.md` §Control which nodes users can add and run, per instance or per project（2.44，2026-10-13），85,388 字符，2026-12-13 r1289B 实拉；逐串命中 `Each policy is an ordered list of rules plus a default action` / `A deny there is final: no project can override it` / `delegate blocks the node by default, but a project admin can turn it on` / `nodeTypePolicy:manage` / `Every block also sends an audit event`；全库 `ordered list of rules plus a default action` 0 / `delegate blocks the node by default` 0）
+
+- **★策略的数据结构决定它能表达什么**：一条策略 = **有序规则列表 + 一个默认动作**；规则可 allow / deny / delegate 单个节点类型，也可覆盖"某个包下的全部节点"。→ 判据：**别用布尔白名单**——白名单只能表达"开/关"，表达不了"全局禁、某个项目可放"和"默认拒、按项目放开"，后者是真实组织里最常见的形态。
+- **★求值顺序是 instance → project，且 deny 是终局**：instance 先评，**在 instance 拒绝的，任何项目都翻不了**；instance 允许的才交给项目判，**项目只能再收紧**。→ 判据：**"上级禁、下级放开"是设计上的不可能**——遇到"某个组要例外"的需求，先看是不是该在 instance 层改成 delegate，而不是让下级"覆盖"。
+- **★delegate 是"默认拒 + 可显式开"，不是"随便用"**：delegate 类型**默认被挡**，但项目管理员可以用一条显式 allow 给自己的团队开。→ 判据：**这是"渐进放开"的正确旋钮**：默认安全、例外留痕在项目策略里，比全局 allow 再靠人盯要可审计。
+- **★检查点是七处，不止"保存"一处**：保存、发布、运行、agent 在配置与会话里用工具、CLI 导入、源码拉取、凭据测试——全都要过策略。→ 判据：**策略只挂在 UI 保存上等于没有**：源码拉取和 CLI 导入是两条绕道，凭据测试是第三条，漏一处就等于给了后门。
+- **★拒绝要能定位到具体节点，且每次 block 发审计事件**：发布/运行被拒时**逐个列出被挡的节点并附跳转**；被挡节点在搜索里带锁、详情只读；每次 block 都发一条审计事件到日志外发目的地。→ 判据：**"策略不允许"这种笼统报错会把人逼去关策略**；点名+定位+审计三件套齐了，治理才可持续。
+- **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**同一次动作上的策略叠加**；本条管**跨层级（实例/项目）的有序求值与 delegate 语义**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（分层策略求值）/ 可复用 Skill（策略设计四问：数据结构、求值顺序、检查点穷举、拒绝可定位）。触发词：ordered list of rules、default action、deny is final、delegate、只能再收紧、七个检查点、CLI 导入、源码拉取、凭据测试、nodeTypePolicy:manage。
