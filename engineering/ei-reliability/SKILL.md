@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.78.0
+version: 3.79.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -375,3 +375,22 @@ version: 3.78.0
 - **★等待的两个来源要分开查**：① 项目并发上限（在跑的太多）；② worker 全忙（自建时由运维定 worker 数）。→ 判据：**先看是"配额"还是"机器"**，前者调计划，后者加 worker。
 
 - **与 `r1286B-2`（安全重启排空）、`r1287B-3`（事件回调）分工**：那两条管**重启时的排空与事件入口**；本条管**排队状态语义与预算起算点**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（排队排障四问）/ 工具（状态与并发上限）/ 可复用 Skill（延迟归因顺序：轮询→配额→worker）。触发词：Queued、cannot skip、test runs first、5-minute timer、clock starts when run starts、concurrency limit、workers busy。
+
+## r1288A-2 · 幂等键的三个隐性作用域：归属用户不归属凭据、重试要逐字节一致、只覆盖创建类 POST（来源：n8n《Idempotency》`docs.n8n.io/connect/n8n-api/idempotency.md` 4,603 字符，2026-12-13 r1288A 实拉；逐串命中 `n8n keeps the first successful response for 12 hours` / `Keys belong to the user, not to one API key` / `including the order of the JSON fields and any spaces` / `returns 422 and doesn't run the POST` / `A POST that returns a file isn't covered` / `n8n ignores the header for GET, PUT, PATCH, and DELETE`；全库 `Keys belong to the user` 0）
+
+- **★窗口是 12 小时，过期同键会真跑**：`n8n keeps the first successful response for 12 hours from when you send the key`；超窗后同键 `runs the POST again and can create a duplicate`。→ 判据：**重试预算必须写进 TTL**——"稍后重试"跨过窗口就不再幂等，只能改为查对象状态。
+- **★键的归属是用户，不是 API key**：`Keys belong to the user, not to one API key`——同用户的多个 API key 共享已存响应；换用户用同一个键是另一请求。→ 判据：**轮换凭据不破幂等，换账号重放会真执行**；把"幂等"当成"全局唯一"是误读。
+- **★重试必须逐字节一致，连字段顺序和空格都算**：`including the order of the JSON fields and any spaces`。→ 判据：**重放要用原始请求体**，不能"重新序列化一遍再发"——键相同但字节不同就是新请求。
+- **★同键不同请求返回 422 且不执行**：`returns 422 and doesn't run the POST`。→ 判据：**422 是"键冲突"信号**，按参数错误去修只会越改越乱；换个新键才能发。
+- **★覆盖面只有创建/启动类 POST**：`GET/PUT/PATCH/DELETE` 一律忽略该头；**返回文件的 POST 不覆盖**（重试会再跑一次）。→ 判据：**下载/导出类接口不能靠幂等键防重复**，要自己在服务端做去重或计数。
+- **与 Stripe 24h／`r1002A` 系分工**：那些条管"要不要幂等、键怎么生成、并发同键 409"；本条管**键的作用域边界与重试的一致性条件**，重叠约 50%，独有增量 >45%。→ **提升层**：工具（幂等契约细节）／工作流（重试预算与请求体保真）。触发词：Idempotency-Key、12 hours、keys belong to the user、field order and spaces、422 不执行、file POST not covered、GET 忽略。
+
+## r1288A-3 · 并发配额只算"生产执行"：手动、子流、错误处理都不占额，重启还会把队列拣回来（来源：n8n《Understand concurrency》`docs.n8n.io/deploy/use-n8n-cloud/understand-concurrency.md` 3,960 字符，2026-12-13 r1288A 实拉；逐串命中 `Concurrency control applies only to production executions` / `It doesn't apply to ... manual executions, sub-workflow executions, or error executions` / `On instance startup, n8n resumes queued executions up to the concurrency limit and re-enqueues the rest` / `You can't retry queued executions` / `Test evaluations don't count towards production concurrency limits`；全库 `re-enqueues the rest` 0）
+
+- **★占额范围只有生产执行**：`Concurrency control applies only to production executions: those started from a webhook or trigger node`——**手动执行、子工作流执行、错误执行都不占配额**。→ 判据：**并发打满时先找"谁在触发"**；手动补跑不会加剧排队，但**子工作流会把总量放大却不吃自己的额**，看总量要看父流程。
+- **★排队不可重试，取消即出队**：`You can't retry queued executions`，取消或删除同时把它移出队列。→ 判据：与 `r1287C-3` 同向——重跑只会多排一个。
+- **★重启会把队列拣回来**：`On instance startup, n8n resumes queued executions up to the concurrency limit and re-enqueues the rest`。→ 判据：**重启后"凭空多出来的运行"是恢复不是重复**，排障时别把它记成重放；也意味着停机不丢队列。
+- **★评测用例并行度是另一套配额**：`Test evaluations don't count towards production concurrency limits`，单次测试内并行用例数按计划为 1 / 3 / 5（Community 与 Cloud Pro 串行），可在 Run Test 弹窗按次调整。→ 判据：**别把评测并行度当生产并发去调**，两者互不占额。
+- **★超限按 FIFO 排**：`processed in FIFO order`。→ 判据：**等多久取决于前面排了多少**，不是优先级；要快就减前面的量，不是加急。
+- **与 `r1287C-3` 分工**：那条（Activepieces）管**排队状态语义与预算起算点**；本条管**谁占配额、重启怎么恢复、评测并行度归哪套**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（并发排障归属表）／工具（配额口径）。触发词：production executions only、manual sub-workflow error executions、re-enqueues the rest、cannot retry queued、test evaluations separate limit、1 3 5、FIFO。
+

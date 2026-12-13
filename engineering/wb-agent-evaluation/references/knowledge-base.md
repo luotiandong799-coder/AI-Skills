@@ -2369,3 +2369,13 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★同分不同质时用盲评**：两版输出隐去来源交给 judge 按自定 rubric 打整体质量（结构/格式/可用性/完成度），补断言覆盖不到的差距。→ 判据：**断言管对错、盲评管好坏**，两者都要。
 - **★早期只写 2–3 条用例**：先看第一轮结果再加断言；同一用例时而过时不过（stddev 高）说明指令含糊，要加例子收紧，而不是判它 flaky 了事。→ 判据：**先跑再扩**，别一上来堆 20 条。
 - **与 `r1284A-1`（评分器自攻）、`r1231B-1`（覆盖率）分工**：那两条管评分器本身是否可信、分数有没有拿到；本条管**技能价值的三元量化与断言筛选**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（技能 A/B 评测）／可复用 Skill（evals.json + benchmark.json 模板）。触发词：with_skill vs without_skill、delta、benchmark.json、blind comparison、assertion hygiene。
+
+## r1288A-1 · 轻量评测要落到「表结构 + 串行 + 回写」三件可执行的东西，而不是"看一眼结果"（来源：n8n《Run quick evaluations》`docs.n8n.io/build/integrate-ai/test-and-improve-ai-workflows/run-quick-evaluations.md` 6,167 字符，2026-12-13 r1288A 实拉；逐串命中 `writing the outputs back to your dataset` / `run the examples in a test dataset through your workflow one-by-one` / `visually compare them to the expected outputs` / `Set outputs` / `Max rows to process` / `The benefits of setting up more formal scoring or metrics don't yet justify the effort`；全库 `one-by-one` 0）
+
+- **★数据集是三列，第三列必须由流程写回**：输入列、期望输出列（可空）、**实际输出列（留空，评测时填充）**。原文 `writing the outputs back to your dataset`。→ 判据：**没有"实际输出"这一列，"人眼比对"就没有对象**，只能靠翻终端输出，下一轮就无法对照。
+- **★逐行串行，不是批量跑一次**：`run the examples in a test dataset through your workflow one-by-one`——Evaluate all 对每一行单独跑一遍流程。只想过一行时用 `Max rows to process: 1` 或直接点节点的 Execute。→ 判据：**串行才能回答"第几例坏了"**；批量混跑只会得到一个整体印象。
+- **★回写是显式节点不是手工粘贴**：用评估节点的 `Set outputs` 动作把流程真实产出映射回数据集列。→ 判据：**回写要成为流程的一部分**，否则评测退化成截图对比，且下次改动无法复跑。
+- **★成熟度门槛：正式评分还不值得就先轻评**：`The benefits of setting up more formal scoring or metrics don't yet justify the effort`。→ 判据：**先答"能不能发"，再谈"多少分"**；数据集本身没洗干净时上指标是给噪声精确化。
+- **★评测集放外部表（Data table 或 Sheets），不放流程里**：数据集独立于流程存在，改流程不改数据。→ 判据：**评测集要能版本化、能复用、能跨流程比**。
+- **与既有条分工**：`r703B` 管"上线前只做人眼轻评、上线后用例从生产长出来"、`r1285B-3` 管"先写 2–3 条用例再扩"；本条补**轻评测的可执行机制（三列结构 / 串行 / 回写 / 单行试跑）**，重叠约 55%，独有增量 >40%。→ **提升层**：工作流（轻评测四步搭建）／可复用 Skill（评测表模板）。触发词：light evaluation、actual output column、Evaluate all one-by-one、Set outputs、Max rows to process 1、test dataset、data table 或 Sheets。
+
