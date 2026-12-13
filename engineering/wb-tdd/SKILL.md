@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.4.1
+version: 1.4.2
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -95,3 +95,9 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★环境一次起好，不手工逐个 start**：用项目提供的 harness（起 API + worker + 依赖）跑测试；手工起服务再跑，等于把环境差异当测试失败。
 - **★落地**：每个改动先写"胜利条件"一句话 + 两条 E2E（happy/failure）+ 能力门控装饰；本地只跑相关用例，全量交给 CI。
 - **提升层**：工作流（测试先行与门控）／可复用 Skill（胜利条件测试单）。触发词：win conditions、1 happy path、failure path、E2E over unit、gate not skip、harness、TEST_SUITE_SELF_HOSTED。
+
+## r1308B-3 · CI 用“真执行器 + 假模型”：真 worker 与真 headless 浏览器，模型换脚本替身，绝不调付费 API（来源：GitHub `browser-use/browser-use`·`AGENTS.md`，SHA `4c296e9ab68ff251e6f088f135a3e360acb45842`，2026-12-14 r1308B 经 GitHub MCP 实拉；逐串命中 `Tests use a real REPL worker and a real headless Chrome, and a scripted FunctionModel instead of a provider` / `Never call paid APIs or create cloud browsers in tests; mock the cloud HTTP calls` / `tests/ci -m "not chrome"`；全库 `假模型` 0 / `FunctionModel` 0）
+- **★真执行器 + 假模型**：执行链路（worker、headless 浏览器）用真的，模型调用换成脚本化替身（固定输出）——测的是接线与执行，不是模型聪不聪明。
+- **★测试不许烧钱**：不调付费 API、不建云资源，云调用一律 mock；用标记（如 `not chrome`）把依赖外部二进制的用例分出单独矩阵。
+- **★每条 bug 一个回归用例、修前必红**：先让它失败，再修；没红过的回归用例不算证据。
+- **与既有条分工**：既有条管“胜利条件 E2E 与能力门控”；本条管**替身模型与零外部成本的分层跑法**。重叠约 30%。→ **提升层**：工作流（测试分层）／工具（mock 边界）。

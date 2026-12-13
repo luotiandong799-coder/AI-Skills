@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.8.0
+version: 2.8.1
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -319,3 +319,16 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★异步采样才跑得动真实站点**：页面加载慢、任务长短不一，所以训练用异步 RL，让已完成的尝试先回灌，「approximately `three times faster than a synchronous approach`」。→ 判据：真实环境评测要么异步排队（完成的先判），要么显式设定单任务超时；同步等每个任务跑完会把吞吐压到十分之一。
 - **与既有条分工**：`browser-use` 既有条管点击/输入/反爬/接管；本条补**验收口径**（该拒任务、长程不变量、整轨迹单判、异步吞吐），重叠约 30%。全库 `single call` 0 命中原句，`不该动` 6 处均为无关系境。
 - **提升层**：工作流（浏览 agent 验收流程）／可复用 Skill（评测清单：拒绝集、原始诉求复读、整轨迹判定、异步队列）。触发词：when not to act、WebTailBench-Refusals、long-horizon browsing、original request、single-call judge、async rollout。
+
+## r1308B-1 · 浏览器 agent 两种执行形态：逐步选动作 vs 长驻 REPL 写代码；批量活该编译成脚本（来源：GitHub `browser-use/browser-use`·`AGENTS.md`，SHA `4c296e9ab68ff251e6f088f135a3e360acb45842`，2026-12-14 r1308B 经 GitHub MCP 实拉；逐串命中 `The model does not pick one action per step from a DOM dump: it writes Python in one persistent REPL that has the browser-harness helpers and raw CDP` / `browser_use/skills/ ships the browser-use agent skill and its installer`；全库 `persistent REPL` 0 / `一次写代码` 0）
+- **★两种形态分工，不要只用一种**：逐步选动作（每步看快照点一次）适合探索与不确定页面；长驻 REPL 写代码（harness helper + 原生 CDP 兜底）适合可枚举的批量活——一次编译成脚本，几十次点选变成一次执行。
+- **★判据是“这活要不要我自己点三十下”**：要，就先问能不能写成一段脚本一次跑完；探索阶段照旧逐步，进了执行阶段就切脚本。
+- **★留底层逃生口**：helper 覆盖不到的，直连原生接口（如 CDP），不要为了“接口统一”把能力砍掉。
+- **提升层**：工具（执行器形态选择）／工作流（探索→批量切换）。
+
+## r1308B-2 · 超时边界决定“什么必须能重建”：杀整棵进程树，文件与浏览器状态存活、内存变量不存活（来源：同上 `AGENTS.md`；逐串命中 `The REPL worker is a child process in its own process group: a cell timeout kills the tree and restarts it. Files and browser state survive, Python variables do not`）
+- **★先写生存矩阵**：文件、浏览器会话状态——超时重启后仍在；进程内变量、临时句柄——全丢。
+- **★可恢复状态一律外置**：中间结果、已完成清单、当前进度每步落盘或落到浏览器状态里，别只记在内存变量。
+- **★超时按“整棵树”收**：杀子进程要连同它的子进程一起收，否则残留进程占着浏览器/端口，重启只会更乱。
+- **判据**：**“重启后还能接着跑吗”**——答不出，就是状态放错了地方。
+- **与既有条分工**：外部条管“中断恢复要能自己接着跑”；本条给**浏览器执行器的生存矩阵与进程树清理**。重叠约 40%，独有增量 >55%。→ **提升层**：工具（执行器生命周期）／工作流（可恢复状态外置）。
