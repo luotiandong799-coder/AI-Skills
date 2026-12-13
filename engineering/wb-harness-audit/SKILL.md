@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.16.0
+version: 1.16.1
 agent_created: true
 module: VI
 modules: VI,KI
@@ -225,3 +225,24 @@ modules: VI,KI
 - **★拦截文案要说明"越权"而不是"出错了"**：被拦时明确告诉模型它**没有这些命令的权限**，否则模型会反复重试同一动作。→ 判据：**含糊的错误会诱发重试循环**。
 - **与 `wb-harness-audit` 既有只读诊断三契约分工**：那些是"诊断脚本自身的行为契约"（`--json`/`--lint` 退出码等），本条补**被守护对象（危险操作）的清单与验真管道**，重叠约 35%、独有增量 >60%。
 - **提升层**：工具／工作流（护栏审计步骤）／可复用 Skill（危险命令核对表 + 管道验真命令）。
+
+## r1302B-1 · 主检验失败要写在“最优数字”同一段：替代方案“换了也不省钱”必须点名（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-13 r1302B 实拉；逐串命中 `neither model met the no-worse bar` / `swapping saves no money` / `home-field bias` / `zeroed 36 of 180`；全库 `crossing zero` 0、`home-field` 0）
+
+- **★先报主检验，再报“赢的那一栏”**：预注册主检验（对照=两次普通读 + 第二模型复审）未达 no-worse 门槛，README 把它写在同一条里，而不是只留 78.9% vs 42.2% 的对比。→ 判据：**主检验失败与最优数字同段出现**，否则读者只会记住赢的那栏。
+- **★“加了东西却没更便宜”要明说**：`swapping saves no money`——面板相对替代方案没有价格优势时，不能只写“效果提升 2.4 倍成本”。→ 判据：**增益必须配“相对谁、贵多少”**。
+- **★样本会被取数规则吃掉，要计入并报量**：`a frozen GitHub-fetch rule zeroed 36 of 180 Sol plain-read runs`。→ 判据：**分母要写“有效样本/计划样本”**；被规则清零的样本是偏差来源，不能静默剔除。
+- **★自曝主场偏差**：42 个测试 bug 里 41 个来自自家过往 review（`home-field bias`），并明说裁判是模型互检而非人工。→ 判据：**样本来源同源就要标**，同源高分只能证明“对本仓有效”。
+- **与既有“论证接地/预注册”条分工**：既有条管“结论要有证据、指标要预注册”；本条管**失败披露的位置与替代方案交代**，重叠约 35%、独有增量 >60%。→ **提升层**：工作流（评测披露格式）／可复用 Skill（披露清单）。触发词：no-worse bar、swapping saves no money、zeroed runs、home-field bias。
+
+## r1302B-2 · 守卫类能力按“召回 + 误扰 + 分布 + 降级”四栏报，不报单一拦截率（来源：同上 `README.md`·destructive guard 段；逐串命中 `930 of 948` / `981 of 253,084` / `confirmation prompts become warnings` / `98% of the destructive calls came from Terminal-Bench 2`；全库 `无头模式` 0、`false-ask` 0）
+
+- **★两栏一起报**：召回 930/948（98.1%，95% 区间 97.0–98.8）与误扰 981/253,084（0.39%）。→ 判据：**只报拦截率等于鼓励“全拦”**；护栏的价值在“拦得住且不烦人”。
+- **★报分布**：98% 的破坏性样本来自 Terminal-Bench 容器运维，属特定分布。→ 判据：**换场景前先问“样本从哪来”**；容器里的 `rm -rf` 与用户桌面上的不是一类风险。
+- **★无头/非交互下要报降级语义**：`in headless runs its confirmation prompts become warnings`，只有硬阻断仍然生效。→ 判据：**“会弹确认”在无头环境等于没拦**；护栏文档必须写“哪些模式下只剩告警”。
+- **★探活式复核可复现**：回放 254,322 条真实命令而不是造样本，并单独出“计数修正”页。→ 判据：**计数类结论要能被第三方按同一批数据复算**。→ **提升层**：工具（护栏评测）／工作流（发布前护栏体检）。触发词：destructive guard、false-ask、headless warnings、replay 254k。
+
+## r1302B-3 · 产出指标要拆“件数”与“体量”：3 倍 PR 数不等于 3 倍代码（来源：同上 `README.md`·Capy crews 段；逐串命中 `3x the PRs, not 3x the code` / `median PR shrank from 1,292 changed lines to 422`；全库 `拆小 PR` 0、`3x the PRs` 0）
+
+- **★同一窗口前后对比要同时报中位体量**：197 PR vs 65 PR（3.0x），但中位改动 1,292→422 行。→ 判据：**件数上涨可能是拆分造成的**；不报体量就把“切得更碎”记成“产能提升”。
+- **★对照要写清“变了什么”**：两个窗口都有 agent 写 PR（前 57/65），所以测的是“工作流变化”而非“有无 agent”。→ 判据：**A/B 之间只能有一个变量**，否则结论要降级为“相关”。
+- **★收敛指标要单独给**：52 个 issue 由 PR 关闭、中位 2.4 天。→ 判据：**产出、体量、收敛三栏分报**，任何一栏都不能代表整体。→ **提升层**：工作流（多 agent 产能评估）／可复用 Skill（三栏报表）。触发词：3x PRs、median PR size、issues fixed median days。
