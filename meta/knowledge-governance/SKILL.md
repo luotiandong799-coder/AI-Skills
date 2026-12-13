@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.124.0
+version: 1.124.1
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -472,3 +472,8 @@ modules: MI,KI
 - **★ADR 三条件缺一不写**：难逆（以后改主意代价实在）、无上下文会困惑（后人会问"为什么这么做"）、真实权衡（当时确有备选且按具体理由选了一个）——**三者缺一就跳过**。多限界上下文时用 `GLOSSARY-MAP.md` 指向各处词表与 ADR 目录。→ 判据：**"记录一切决策"会让 ADR 目录变成没人读的坟场**。
 - **与 `knowledge-governance` 既有「ADR 记录」条分工**：既有多在"记什么"，本条给**当场挑战的话术与"词表禁实现细节"的边界**，重叠约 35%、独有增量 >55%。
 - **提升层**：模型（领域词汇纪律）／工作流（会话内的术语收紧动作）／可复用 Skill（术语检查单：冲突点破 → 含糊收口 → 场景压边界 → 代码核对 → 当场落笔 → ADR 三条件）。触发词：GLOSSARY.md、domain model、bounded context、GLOSSARY-MAP、ADR、canonical term。
+
+## r1303B-2 · 技能目录四层优先级 + 同名歧义“列候选不猜” + 项目技能不自动信任（来源：Hermes Agent 官方《Skills System》`https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`（13,950 字符），2026-12-13 r1303B 实拉；逐串命中 `project → local (~/.hermes/skills/) → skills.create_dir → external_dirs` / `the higher-precedence directory wins everywhere` / `The shadowed copy is hidden and a warning is logged` / `two different skills that share a name are never guessed between` / `Ambiguous skill name dup-demo: use one of a/one, b/two` / `Identical copies of one skill (a symlink view or byte-identical copy) resolve to the shallowest path` / `Project skills are the highest-precedence tier` / `Hermes does not auto-load them from arbitrary cloned repos` / `hermes skills trust` / `Cron jobs and other non-interactive surfaces inherit your interactive trust decision — they never prompt and never auto-trust` / `Project skills are tagged [project]` / `autonomous skill maintenance (the curator) never modifies them`）
+- **优先级链**：项目 → 本地 → 创建目录（`create_dir`，可指向共享/git 仓库）→ 外部目录；跨目录同名取高层，低层被遮蔽并记日志；**同一目录内两个不同技能同名不猜**，按相对路径列出（`a/one`、`b/two`），裸名加载直接报歧义；字节相同或软链视图取最浅路径。
+- **信任与自动化**：项目技能不自动加载，须显式 `trust`；cron/API 等非交互面**继承**已有人工信任决定，既不提示也不自动信任；项目技能标 `[project]`，自动维护（curator）不改它们。
+- **与既有条分工**：既有条管“多安装并存同名先消歧到路径”，本条补**四层优先级顺序 + 同目录歧义报错形态 + 非交互面继承信任**，重叠约 45%。→ **提升层**：工作流（技能库接入治理）／可复用 Skill（目录布局约定）。

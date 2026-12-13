@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.515.0
+version: 1.515.1
 module: KI
 modules: KI
 ---
@@ -476,3 +476,8 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★默认命运是沉积（sediment）**：加一条感觉安全、删一条感觉危险，于是层层堆到必须往下钻芯才找得到还活着的那层。→ 判据：**定期按上面四查往回收，而不是只往上加**。
 - **提升层**：模型（文档写法与代理注意力机制）／可复用 Skill（写文档的自检单：两载荷 → 层级 → 共置 → 判据清晰+要求 → 引导词 → 否定转正面 → 四查剪枝）。
 ## r1300A · 用户修正沉淀成规则：五信号 / 三档层级 / 检查优先（1 点，正文在 references/knowledge-base.md）
+
+## r1303B-4 · 技能正文“记教训不记日志”：坑要写成“规则 + 一句为什么”，并盯三条 linter 阈值（来源：Hermes Agent 官方《Skills System》`https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`（13,950 字符），2026-12-13 r1303B 实拉；逐串命中 `captures lessons, not logs` / `a pitfall is a generalizable rule plus one clause of why (the mechanism), attached to the step it affects, stated once` / `Incident narration, PR or issue numbers, dates, and quoted chat are not skill content; the rule has to stand without the story behind it` / `Always-on rules live in SKILL.md itself` / `references/ holds a small set of files named by topic` / `extended in place rather than accumulated one file per session` / `Skills also do not restate what is already loaded every turn` / `incident-log-shape` / `references-sprawl` / `oversized-body` / `more than 60 reference files` / `past ~24k chars` / `skill_view loads the whole file and it stays in context for the rest of the session` / `They warn; they never block a write`）
+- **三条写法判据**：① 坑=可泛化规则 + 一句机制解释，挂到受影响的那一步，只说一次；② PR 号、issue 号、日期、聊天引文不算技能内容，规则要能脱离故事独立成立；③ 常驻规则写进 `SKILL.md`，`references/` 按主题少而稳、就地扩写，不按会话一篇篇堆。
+- **三条 linter 阈值**：`incident-log-shape`（正文堆 PR/issue 号）、`references-sprawl`（引用文件 >60）、`oversized-body`（SKILL 正文 >~24k 字符，因为 `skill_view` 载入全文后会驻留整段会话）。只告警不阻断——阈值用来提醒，不是用来卡发布。
+- **与既有条分工**：既有条管“技能四类测法、切分判据、描述与命名”；本条管**正文素材取舍与三条体积/形态阈值**，重叠 <25%。→ **提升层**：可复用 Skill（写作判据）／模型（上下文驻留成本）。
