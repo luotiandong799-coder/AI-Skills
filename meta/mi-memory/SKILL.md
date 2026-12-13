@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.75.0
+version: 2.76.0
 module: MI
 modules: MI,AI
 ---
@@ -308,3 +308,15 @@ modules: MI,AI
 - **★存记忆的时机在任务之后**：任务做完再写记忆，而不是边做边写——避免把未验证的中间判断固化成"经验"。→ 判据：**先验收再记忆**，写库前确认任务结果已定。
 
 - **与 `r1263A-2`（provenance 删除）、`wb-context-compressor`（上下文折叠）分工**：那两条管**删什么、怎么压缩当下上下文**；本条管**跨任务记忆的写入结构与复用校验**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（记忆的可靠性假设）/ 工作流（写两类→三问校验→回落轨迹）/ 可复用 Skill（记忆评估双指标）。触发词：WikiTrace、insight、three checks、contradiction、failed run、actionable detail、gain/regression、memory can hurt。
+
+## r1292B-1 · 记忆写入的三道闸：模型只出“操作决策”、报告不进索引、回忆先摘掉再学（来源：OpenClaw `concepts/dreaming` 正文 15,986 字符，2026-12-13 r1292B 重拉；逐串命中 `The model returns operation decisions, not replacement memory prose` / `would otherwise outrank their sources` / `Runtime-marked recalled context is removed so recalled snippets cannot be learned again as new memory` / `An empty sweep records completion in plugin state without creating memory or dreaming files`；全库 上述四条均 0）
+
+- **★模型只许出“操作决策”，不许出替换正文**：`The model returns operation decisions, not replacement memory prose`；写盘器再拿每条候选**自带、带出处**的 bounded entry 去执行 add / merge / supersede。→ 判据：**让模型决定"改哪条、怎么改"，不让它顺手重写整篇**；一旦允许它输出全文，无关条目会被静默改写而没人发现。
+- **★报告类产物不进索引、也不当晋升源**：`Memory search does not index anything under memory/dreaming/`，因为报告由已索引的记忆生成，**否则报告会盖过它的来源**；DREAMS.md 只供人读，`Diary/report artifacts are excluded from short-term promotion`，只有 grounded 片段可晋升。→ 判据：**衍生文本必须与事实层分开存放**，混在一起会让"关于记忆的记忆"排到原始证据前面。
+- **★回忆过的内容要先摘掉再学**：`Runtime-marked recalled context is removed so recalled snippets cannot be learned again as new memory`。→ 判据：**自学习管路要防"回音"**：模型读过的记忆若原样回流成语料，会把自己的旧结论当新证据，越滚越确信。
+- **★只有交互会话入语料**：cron、heartbeat、子代理、unknown 类会话一律不进持久候选；外来归档文件的 ownership 字段是"调用方可控"的，没有认证的血统契约就**进不了短期暂存**。→ 判据：**先按会话类型划边界，再谈内容质量**；自动任务的产出天然是"机器对自己说的话"。
+- **★空扫要留"跑过"的痕迹但不建文件**：`An empty sweep records completion in plugin state without creating memory or dreaming files, so it does not complete a new workspace's first-run setup`。→ 判据：**"执行过"与"产出过"要分成两个状态**，否则一次空扫会被误判成"这个工作区已经初始化好了"。
+- **★符号链接的 MEMORY.md 拒绝晋升**：晋升前若 MEMORY.md 是符号链接就停下、保持链接与其目标不变；要先把目标内容保住，再用普通文件替换链接才恢复晋升。→ 判据：**写入前先确认"这条路径到底是谁的文件"**，顺着链接写等于绕过所有权限判断。
+- **★失败要留可见痕迹**：日记生成失败或为空时写一条本地 fallback 并报 degraded，`missing model output leaves a visible trace`；降级占位符留在日记里但不进"近期连续性上下文"，把槽位留给有用条目。→ 判据：**静默成功比失败更危险**；后台工序必须能区分"没做"和"做了没结果"。
+- **与 `mi-memory` 既有「结构性污点闸」「maxPriorEntryLossFraction」「Source 引用」条分工**：那几条管候选准入与改写约束；本条管**模型输出形态、衍生文本隔离、回忆回流防护、空扫状态、链接拒绝**，重叠约 30%、独有增量 >65%。
+- **提升层**：模型（只出决策的输出契约）／工作流（记忆写入的三道闸）／可复用 Skill（记忆整理检查单：决策不写正文 → 衍生物不进索引 → 回忆先摘 → 只收交互会话 → 空扫留痕不建文件）。触发词：operation decisions、outrank their sources、recalled context is removed、empty sweep、symbolic link MEMORY.md。

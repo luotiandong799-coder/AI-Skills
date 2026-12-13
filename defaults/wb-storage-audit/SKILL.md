@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.6.0
+version: 1.7.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -121,3 +121,14 @@ version: 1.6.0
 - **★说不清的一律"当文件留着，不进恢复流程"**：未列入 manifest 的导出保留为普通文件、`never imported or consumed`；manifest 不含 DSN。→ 判据：**恢复器只吃"账上有名"的东西**；对来源不明的产物"先导进去试试"是拿生产做实验。
 - **与既有条（每库 REPEATABLE READ 一致、跨库不同刻）分工**：那两条管一致性口径；本条管**显示/数据分层、恢复发布顺序、回滚版本匹配**，重叠约 25%、独有增量 >70%。
 - **提升层**：工作流（备份/恢复/回滚三步纪律）／工具（离线校验、命名空间隔离）／可复用 Skill（备份检查单：显示层转义 → 恢复末位启用 → 升级前同版本备份 → 账外产物不导入）。触发词：terminal escape sequences、leading and trailing whitespace、offline custody、verified matching anchors last、reject typed-v1 exports、keep a verified backup before upgrade、never imported。
+
+## r1292B-3 · 工作区越限恢复的三条判据：搬走不删、旧报错不是授权、“像构建产物”不是可删证明（来源：OpenClaw `cli/sandbox` 正文 13,064 字符，2026-12-13 r1292B 实拉；逐串命中 `a stale error is not relocation authority` / `Project names and Git ignore rules are not proof that files are disposable` / `the remote workspace becomes the source of truth` / `do not guess a key`；全库 上述四条均 0）
+
+- **★恢复动作是"搬出去"，不是"删掉"**：单个文件超 64 MiB、或变更与符号链接目标合计超 768 MiB 时，同步会挂起并保留待处理的 checkpoint；`sandbox recover --session … --path …` 只把选定文件**移出同步**，其他改动与 checkpoint 原样保留，之后重试会话把剩下的变更结清；产物落在 `<state-dir>/workspace-recovery/…`，**后续存储与清理归操作者**。→ 判据：**越限时的第一动作是"隔离"，不是"清理"**；先保住字节，再决定要不要它。
+- **★旧报错不构成搬移授权**：`a stale error is not relocation authority`——恢复前要**重新核对现场总量**；只有"新近保留的普通文件"且要么单文件超限、要么非空并计入当前超量总量才合格；已准入的源文件、被排除的缓存、Git 元数据、符号链接与硬链接一律拒绝。→ 判据：**授权要绑定"现在的事实"**，拿十分钟前的报错去动文件，等于用过期证据改现状。
+- **★"看起来像构建产物"不是可删证明**：`Project names and Git ignore rules are not proof that files are disposable`——.NET 项目的 `bin/` `obj/` 里可能放着作者文件或被准入的输入，MSBuild 还能改输出位置，所以不自动排除；要丢就直接指向 checkout 根的 `.openclaw/tmp/`，或显式选文件恢复。→ 判据：**目录名和 ignore 规则都不算证据**，判断"可删"要看它是不是由本次构建产生。
+- **★重建远程后端=删远端数据，所以要先看 scope**：ssh / 远程后端在初始 seed 之后，`the remote workspace becomes the source of truth`，`recreate` 会删掉该 scope 的远端工作区、下次运行再从本地重新 seed。→ 判据：**"重建"在本地是缓存、在远端是数据**；同一条命令换个后端，语义就从"刷新"变成"删库"。
+- **★重建要独占所有权，`--force` 也不绕过**：网关在跑时命令在检查/删除运行时之前就拒绝，要先按服务所有者停掉；`--force` 只跳过确认提示，`does not bypass this ownership check`。→ 判据：**"确认"与"所有权"是两把锁**，跳过确认不等于可以越过独占。
+- **★不知道确切 scope 就别猜**：`do not guess a key, broaden to --all, or rewrite its recorded target to bypass validation`；范围化重建先选注册表条目再查后端，另一条 Podman 连接上的无关运行时不会阻塞 `--session/--agent`。→ 判据：**范围要精确到可验证的键**；猜键或放大到 all，会把"修一个"变成"改一片"。
+- **与 `wb-storage-audit` 的 r1291C-3「备份三真话」分工**：那条管备份/恢复/回滚；本条管**同步越限时的隔离式恢复、授权时效、可删性证明、重建的远端语义与所有权**，重叠约 20%、独有增量 >70%。
+- **提升层**：工作流（越限处置流程）／工具（sandbox recover / recreate 的语义）／可复用 Skill（存储处置检查单：先隔离 → 现场复核 → 判可删性 → 看后端语义 → 精确 scope → 独占所有权）。触发词：sandbox recover、64 MiB、768 MiB、stale error、not proof disposable、remote source of truth、do not guess a key、--force。
