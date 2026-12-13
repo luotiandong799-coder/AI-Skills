@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.76.0
+version: 3.77.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -347,3 +347,17 @@ version: 3.76.0
 - **★"本地伴随检查点"不是灾难恢复**：`--local-companion` 只归档本地文件、固定本机 SQLite 与 PostgreSQL 锚点，**不导出 PG 行**；它保持同一 store 身份与命名空间并重绑本地凭据，**不能与原安装同时用同一套凭据**，激活前要停网关、激活后跑 `doctor`。→ 判据：**回滚本地要同时保证库还在**，这种档案只救文件不救行。
 
 - **与 `r1240C-2`（持久面清单：进程会死状态不会）、`r1263A-2`（删除覆盖面）分工**：那两条管"什么该活下来/什么能删"；本条管**备份的一致性边界与可恢复性判据**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（备份-验证-回滚三段验收）／工具（清单与 manifest 语义）／可复用 Skill（备份三件套检查单）。触发词：REPEATABLE READ、per-store snapshot、anchor not data、manifest hash、DSN 不入 manifest、empty inventory、rollback release、local-companion。
+
+## r1287B-3 · 用 MCP 事件触发自动化：只开一条回调路由，鉴权用订阅级 HMAC，密钥不进指令（来源：OpenClaw《MCP events》`docs.openclaw.ai/automation/mcp-events` 262,961 字符，2026-12-13 r1287B 实拉；逐串命中 `Events do not introduce another scheduler` / `must have no credentials, path, query, or fragment` / `Route only /plugins/mcp-events/callback/` / `Public DNS validation is a prerequisite, not proof of reachability` / `MCP Events supplies its own per-subscription HMAC authentication` / `Do not place MCP bearer tokens or webhook signing secrets in the automation's instructions`；全库 `per-subscription HMAC` 0）
+
+- **★事件触发不新增调度器**：远端 MCP 服务按 OpenAI webhook profile 过滤变更并推**签名 webhook**，OpenClaw 持久接收后跑该自动化既有的指令、工具策略、投递与历史——`Events do not introduce another scheduler`，也**不需要 MCP App 界面开着**。→ 判据：**事件源只换"何时醒"，不另建一套定时体系**。
+
+- **★回调地址的形态是硬约束**：`callbackOrigin` 必须**无凭据、无 path、无 query、无 fragment**；只把 `/plugins/mcp-events/callback/` 这一条路由经反代放进网关，**Control UI、网关 WebSocket 与其它管理路径都不能暴露**。→ 判据：**回调面越小越好**，"顺手多开几个路径"等于把管理面挂公网。
+
+- **★DNS 能解析不等于能收到**：`Public DNS validation is a prerequisite, not proof of reachability`——**订阅时的回调验证**才给出可达性证据。→ 判据：**以"验证通过"为放行依据**，不要拿 ping 或解析结果当证明。
+
+- **★鉴权归插件，密钥不许进指令**：`MCP Events supplies its own per-subscription HMAC authentication`，凭证走既有 MCP 凭证配置/登录流程；原文明确 `Do not place MCP bearer tokens or webhook signing secrets in the automation's instructions`。→ 判据：**密钥只在凭证层**，写进提示词等于把密钥抄进历史与日志。
+
+- **★协议面只承诺已验证的子集**：profile 固定为 MCP 协议 `2026-07-28` + `server/discover`、`events/list`、`events/subscribe`、`events/unsubscribe`（Streamable HTTP）；**轮询、推流、草案里的 gap/terminated 通知都不在范围内**。→ 判据：**按"明列能力"接线**，别按草案里的未来特性设计。
+
+- **与 `wb-max-token-saver` 的 MCP 工具裁剪、`r1211` 系自动化投递分工**：那些条管**工具暴露面与投递语义**；本条管**事件回调的入口形态、鉴权位置与可达性证明**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（回调路由与 profile）/ 安全边界（HMAC 与密钥位置）/ 工作流（事件源接入四步）。触发词：mcp-events、callbackOrigin、/plugins/mcp-events/callback/、HMAC、DNS prerequisite、no scheduler。

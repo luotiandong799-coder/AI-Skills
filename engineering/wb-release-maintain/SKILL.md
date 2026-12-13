@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.208.0
+version: 1.209.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -343,3 +343,15 @@ modules: EI
 - **★lint 的发现不阻断安装**：`Findings do not block installs`——静态兼容性警告与"能不能装"是两回事。→ 判据：**把 lint 结果写进发布说明**，让别人自己决定，而不是拿它当安装闸。
 
 - **与 `r1283A-2`（验用户装上的包）、`r1284A-2`（三项同报）分工**：那两条管"验收哪份、报哪三项"；本条管**出包流水线里每一步各自保证什么、坏输入怎么被挡住**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（build→validate→lint→pack 的顺序与保证边界）/ 工具（元数据文件类型与 id 规则）/ 可复用 Skill（出包检查单）。触发词：plugins validate、three places agree、openclaw.plugin.json、openclaw.extensions、regular UTF-8 JSON、pipes rejected、invalid ID untouched、lint does not block。
+
+## r1287B-1 · 发布是「先挂起后放行」：过不了检查就不进任何可见面，版本号与分类靠注册表裁决（来源：ClawHub《Publishing》`docs.openclaw.ai/clawhub/publishing` 303,770 字符，2026-12-13 r1287B 实拉；逐串命中 `stores the release as pending and runs automated security checks on that exact artifact` / `A pending release stays out of search, install, and download surfaces until the security checks pass` / `Publishing skips unchanged content` / `at most 3 categories and at most 5 topics` / `matched exactly, so Development is rejected` / `--dry-run does not check slugs`；全库 `stays out of search` 0）
+
+- **★发布先落 pending，检查没过就「不存在」**：校验 token 对 owner 的发布权 → 校验 metadata/name/version/files/source → 存为 pending → **对"这一份确切的产物"跑自动安全检查**；`A pending release stays out of search, install, and download surfaces until the security checks pass`，恶意内容/反复失败/超时一律不发布。→ 判据：**可见性是发布闸的一部分**，不是发布后再下架。
+
+- **★内容没变就不发新版本**：`Publishing skips unchanged content`；新技能从 `1.0.0` 起，其后每次改动**自动出下一个 patch 版**，只有需要显式版本时才 `--version`。→ 判据：**版本号交给注册表按内容算**，手写版本容易造出"内容相同、号不同"的假更新。
+
+- **★分类是受控词表，主题才自由**：分类最多 **3 个**且必须是官方 slug **精确匹配**（`Development` 会被拒），主题最多 **5 个**、自由填但展示时归一化（`Git Worktree` → `#git-worktree`）；`other` 与具体分类同传时被丢弃。→ 判据：**分类影响能不能被检索到，主题只影响筛选标签**，先保证分类合法。
+
+- **★`--dry-run` 不校验 slug**：它只演练流程，slug 合法性要等真正 publish 时由注册表判。→ 判据：**本地预检不等于通过注册表**，slug 要用官方清单自查一遍。
+
+- **与 `r1286C-2`（出包三处一致）、`r1283A-2`（包验收）分工**：那两条管**产物内部一致性与验收项**；本条管**发布服务端的挂起/放行、版本推进与目录元数据规则**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（校验→pending→检查→放行）/ 工具（分类/主题限额）/ 可复用 Skill（发布前自查：owner 权限、slug、限额、dry-run 局限）。触发词：pending release、security checks pass、skips unchanged、1.0.0 patch、3 categories、5 topics、slug exact、dry-run no slug check。

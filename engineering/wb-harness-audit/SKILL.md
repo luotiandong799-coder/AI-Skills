@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.11.0
+version: 1.12.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -172,3 +172,17 @@ modules: VI,KI
 - **★可达时就让它自己重启**：服务可达（例如主机名变了）就跑 `--safe` 让运行中的服务排空后自行重启；不可达才走 `status --deep` → 修依赖 → `start` 等就绪这条路径。→ 判据：**能用自愈就别外部强杀**，两条路径对应两种证据状态。
 
 - **与 `wb-debug-loop` r1286B-2 分工**：那条管**重启怎么排空与合并**；本条管**判断"值不值得/能不能"重启的证据门槛**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（健康证据分级）／工作流（先证在服务再决定动作）／可复用 Skill（启动故障排查四步：PID→service→serving owner→依赖）。触发词：serving owner、loaded service、PID 不算、leaves untouched、reinstallation not a remedy、wait for readiness、status --deep。
+
+## r1287B-2 · 运行时不是模型也不是 provider：四层各管一段，整 agent 级的旧键会被静默忽略（来源：OpenClaw《Agent runtimes》`docs.openclaw.ai/concepts/agent-runtimes` 281,104 字符，2026-12-13 r1287B 实拉；逐串命中 `the low-level loop or backend that executes the prepared turn` / `whole-agent runtime keys are legacy and ignored` / `claude-cli is not an embedded harness id and must not be passed to AgentHarness selection` / `openclaw doctor --fix removes old whole-agent runtime pins` / `A harness is the implementation that provides an agent runtime`；全库 `whole-agent runtime keys` 0）
+
+- **★四层拆开看，混层就会配错**：`Provider`＝怎么认证、发现模型、拼 model ref；`Model`＝这一轮选哪个模型；`Agent runtime`＝**真正跑这一轮的低层循环或后端**；`Channel`＝消息从哪进哪出。`A harness is the implementation that provides an agent runtime`。→ 判据：**"用哪个模型"与"用哪个壳跑"是两个旋钮**，排障先问是哪层坏了。
+
+- **★运行时配置只认 provider/model 项上的 `agentRuntime.id`**：`whole-agent runtime keys are legacy and ignored`——写在 agent 级的旧键**不报错，直接无效**。→ 判据：**配置生效面要按"键在哪一层"判**，静默忽略比报错更难查。
+
+- **★`--fix` 会做一次旧键迁移**：`doctor --fix removes old whole-agent runtime pins`，并把 legacy runtime model ref 改写成标准 `provider/model` + 模型作用域的运行时策略。→ 判据：**旧配置靠修复命令收口**，别手工猜原来的语义。
+
+- **★CLI 后端不是嵌入壳，不能混进壳选择**：`claude-cli is not an embedded harness id and must not be passed to AgentHarness selection`；它的正确写法是"选 anthropic 的模型 + 模型作用域 `agentRuntime.id: "claude-cli"`"，由本地 CLI 进程执行。→ 判据：**"模型 ref 保持标准形 + 运行时装在模型作用域"** 才是 CLI 后端的合法形态。
+
+- **★同名不同物要按面拆**：Codex 一个名字压着五种面（原生 app-server 运行时、OAuth 凭证、ACP 适配、聊天指令集、Platform API 路由），彼此独立；只有有效路由是"官方 HTTPS Responses 端点且没有任何自写请求覆盖"时才自动选中。→ 判据：**看到同名先问"这是哪一面"**，凭证配置与运行时配置不能互相替代。
+
+- **与 `wb-harness-audit` 既有"壳选择三档（显式/auto/作用域 `agentRuntime.id`）"分工**：那条管**选择优先级与资源声明**；本条管**四层分层、旧键静默失效、CLI 后端合法形态、同名五面**，重叠约 40%，独有增量 >55%。→ **提升层**：模型（运行时分层心智）/ 工作流（旧配置迁移走 --fix）/ 工具（配置键层级判定）。触发词：agent runtime、provider vs model vs runtime、whole-agent keys legacy、AgentHarness selection、claude-cli、doctor --fix pins、Codex surfaces。
