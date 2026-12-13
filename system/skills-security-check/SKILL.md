@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.334.2
+version: 1.334.3
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -433,3 +433,21 @@ modules: SI
 ## r1303B-3 · 直接写 URL 装技能时名字按四级回落，非交互面必须显式给名（来源：同上《Skills System》；逐串命中 `Name resolution, in order` / `name: field in the SKILL.md YAML frontmatter` / `Parent directory name from the URL path` / `when it's a valid identifier (^[a-z][a-z0-9_-]*$)` / `Interactive prompt on a terminal with a TTY` / `clean error pointing at the --name override`）
 - **落地**：`name` 缺失时依次取 frontmatter → URL 末段目录名（须匹配 `^[a-z][a-z0-9_-]*$`）→ TTY 交互 → 非交互面直接报错并要求 `--name`；不要用“猜一个像样的名字”填空。
 - **与既有条分工**：命名规范在 `wb-skill-authoring`；本条只管**安装时的名字解析顺序与失败形态**。→ **提升层**：工具（安装器）／工作流（批量装技能时的可重复性）。
+
+## r1304B-3 · 守卫类 hook 要"失败开放"：状态错就放行并记一行，解析器看不懂就抬金丝雀（来源：GitHub `garrytan/gstack`·`docs/skill-routing-and-contracts.md`（SHA `a8ae00fc51ea8a70c5ad292abef637a6fe6c7640`，2026-12-13 r1304B 经 GitHub MCP 实拉） §Exit codes and errors）
+
+- **★状态类错误一律放行，且明确不记 miss**：转写缺失或超 32 MiB、会话记录损坏、状态根不可写、hook 超过 5 秒——`stop allowed, miss not recorded`，只在 stderr 打一行定位。→ 判据：**守卫坏了不能把人锁死**；宁可丢一次检查，也不能让会话卡住。
+- **★"看不懂输入"要与"没交产物"分开处置**：转写形状未知（Claude Code/Codex 改了格式）时放行并给 `skill-contract.canary` 加一；`A rising canary count means the parser needs an update`。→ 判据：**把解析失败当可观测信号**，不是当检查失败，也不是静默当通过。
+- **★退出码语义固定，供别的程序依赖**：0 met / 1 unmet / 2 usage / 3 state error / 4 unknown shape / 5 no contract / 6 not loaded——外部拿它做门禁时不必解析文本。
+- **落地**：自建钩子或校验脚本按"可判定失败→拦；不可判定（环境/格式/超时）→放行+留痕+计数"两档设计，并把计数放监控里，涨了就修解析器。
+- **提升层**：工具（fail-open 与 canary）／工作流（门禁错误分档）。触发词：fail open、state error、unknown transcript shape、canary、exit code 3/4。
+
+## r1304B-4 · 开关四级解析 + 注入面收敛：配置读不了就全关，日志永不存用户原文（来源：同上 §Turn them on or off / §Routing log）
+
+- **★开关解析顺序固定，且"配置文件在但读不了"= 全关**：`setup flag > 环境变量 > config > SWITCH_DEFAULT`；`A config file that exists but cannot be read turns all three hooks off ... because it may hold an 'off' you set`。→ 判据：**读不到设置时按"用户可能关过"处理**，不按默认开。
+- **★生效与注册是两件事**：默认关的 hook 只 `config set on` 不生效，因为"还没有注册的 hook 去读这个值"，必须再跑一次注册；反之已注册的 hook 关闭即时生效（运行时读开关）。
+- **★注入到提示词的内容先做字符集收敛**：技能名只允许字母/数字/`_`/`:`/`-`，最多 12 条 trigger、每条 ≤200 字符、只允许字母数字空格与 `. , ' ? ! / -`；不合规**整技能跳过并记名**，防止 trigger 逃出引号、注入标记或 shell 字符。
+- **★路由日志一行一决策，且永不存用户原文**：记会话、事件、技能、分数、命中的**技能自己写的 trigger 短语**、来源、`chars=`、`kind`（typed / agent-message / cross-session-message / task-notification）；`The log never holds prompt text`；出错只打 stderr 并 exit 0，绝不阻塞提示。
+- **落地**：任何"把外部内容拼进模型上下文"的注入点，先按字符集白名单收敛再拼；审计日志只记决策与来源标识，不落用户原文。
+- **提升层**：工具（注入面收敛与开关解析）／工作流（可审计且不泄原文的日志）。触发词：SWITCH_DEFAULT、unreadable config、trigger charset、route log、never holds prompt text。
+

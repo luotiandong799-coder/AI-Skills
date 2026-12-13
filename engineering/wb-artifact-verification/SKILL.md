@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.569.1
+version: 2.569.2
 agent_created: true
 module: VI
 modules: VI
@@ -459,4 +459,22 @@ modules: VI
 ## 与既有条分工
 
 本条四节管**证据行的逐条开关、重绑/降级/删除三档、"源记录+渲染文本"双闸泄漏过滤、比率分母对账与降级**；本技能既有条管 `verified` 必须带可定位证据指针、证据过期 30 天、检查三态（通过/失败/不可判定）——重叠约 45%，独有增量 >55%（`pr-receipt`/`head_tree`/`outside_voice`/`review_loop.passes`/`publicReceiptLeaks`/`verify-self` 全库均 0）。
+
+## r1304B-1 · 技能契约：该交什么写在 frontmatter，校验只认工具自己的输出（来源：GitHub `garrytan/gstack`·`docs/skill-routing-and-contracts.md`（SHA `a8ae00fc51ea8a70c5ad292abef637a6fe6c7640`，2026-12-13 r1304B 经 GitHub MCP 实拉）；逐串命中 `A skill declares its contract in its SKILL.md frontmatter` / `Assistant text never counts` / `It blocks at most once per skill run` / `SKILL_CONTRACT_AGENTS_RUNNING` / `no value is empty or a placeholder`；全库 `report_labels` 0 / `skill_contract` 0 / `outside_voice` 3）
+
+- **★把"必须有产物"写成声明，而不是靠提示词叮嘱**：`contract: { version: 1, items: [ { id, kind, ... } ] }`，最多 20 条，每条有 `id`（小写字母/数字/`.`/`_`/`-`）与 `kind`，可选 `fix`（拦下时告诉模型该做什么）与 `summary`。四种现成 kind：`report_labels`（末轮必须含指定标题、每个 label 有真实值，`[...]` `<...>` `TBD` `TODO` `DONE | BLOCKED` 这类占位一律算未交）、`selected_specialists_dispatched`、`agent_dispatch`、`outside_voice`。
+- **★校验只认工具自己的输出，不认模型自述**：`Assistant text never counts`；连 `echo 'OUTSIDE_STATUS: ...'` 这种由命令自己拼出来的行也不算，必须是真实探测命令打印的状态行。→ 判据：**"我做了"这句话不是证据，只有执行体吐出来的行才是**。
+- **★一次运行只拦一次，且留档可核**：Stop hook 在同一技能运行的第二次停止就放行，并把结果记成 `met` / `met_waived` / `blocked` / `met_after_block` / `miss` / `deferred` 之一；同一技能重新加载才算新一次运行，早前的 met 不会被后续无关回合反复拦。
+- **★无人应答的会话里子 agent 还在跑，就要反复拦**：交互会话可以等，但 headless/无人应答时结束回合就等于结束会话，子 agent 的结果永远回不来——此时 hook 每次 stop 都拦并报 `SKILL_CONTRACT_AGENTS_RUNNING`，直到它们回报或满 10 分钟判为停滞。
+- **落地**：给自己的长流程技能加最小契约（报告四栏 + 关键派工 + 二审状态），把"交不出就拦一次"交给必然执行的 hook 层，不写成"请记得输出"。
+- **提升层**：工作流（交付契约）／可复用 Skill（契约 schema 与六态记录）。触发词：skill contract、report_labels、outside_voice、met_after_block、agents running。
+
+## r1304B-2 · "报告已出"挂在仓库指纹上：事后改动一律作废，回放转写只是兜底（来源：同上）
+
+- **★有效性判据是"仓库还保持被审那一刻的样子"**：`--finish` 对 checkout 做指纹并存进记录，Stop 时对同一 checkout 重算——相等则该项算 met（无论中间跑过什么命令、建了什么临时目录）；不同则算 missing（无论改动是用什么方式写进去的）。
+- **★指纹覆盖范围要写清，排除项也要写清**：HEAD 与其分支、索引、HEAD/索引/未跟踪文件的字节·类型·可执行位、嵌套仓库、暂存了既非 HEAD 也非磁盘的内容、进行中的 merge/cherry-pick/revert/rebase、本地 ignore 文件；排除 git 忽略项与 `__pycache__`/`.pytest_cache`/`.DS_Store` 这类工具缓存。
+- **★记录损坏或无法指纹一律按 missing，不按 met**：`The record is damaged, or the checkout can no longer be fingerprinted: missing`。→ 判据：**证据默认失败，除非被重新证明**。
+- **★回放转写有明确盲区，别当成全知**：无指纹时才回放命令，它看不到任意脚本或格式化器的写入，也分不清 `/tmp` 下的临时文件与 checkout；`waive` 是逃生门但**仍计为 miss 供统计**。
+- **落地**：声称"已复核/已测试"的交付，记录复核当时的树指纹；后续提交若改了被验部分就先撤该格，别让旧结论跟着分支走。
+- **提升层**：工具（树指纹与重算）／工作流（复核后变更的失效判定）。触发词：worktree fingerprint、finish wtree、damaged record、transcript replay、waive counts as miss。
 
