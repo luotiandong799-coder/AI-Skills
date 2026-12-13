@@ -2769,3 +2769,7 @@
 - 新策略违规只记 warning（`⚠`，退出码 0 不拦 CI）；结构性错误才 error 阻断 ⇒ 新增约束先观察一轮再变硬。
 - `USUALLY_FAILS` 是合法档位：让"已知不达标"的失败可见，而不是删用例或 skip。触发词：promote after nightly、warning 不拦 CI、USUALLY_FAILS。
 
+## r1310B-1 · 交付置信三级 + 自用一周是硬门槛（来源：github.com/google-gemini/gemini-cli docs/release-confidence.md，SHA 7b6bd062，2026-12-14 实拉）
+- 三级：自动门（CI/E2E 跨平台/发布后 smoke）→ 人工门（维护者自用 preview 满一周 + CUJ 清单）→ 数据门（错误尖峰与评测曲线）。任一级红即 no-go。
+- 失败只能回补丁到 preview，走同一条晋升链，跳过等级=绕过证据。触发词：Level 1 gates、dogfood one week、no-go。
+

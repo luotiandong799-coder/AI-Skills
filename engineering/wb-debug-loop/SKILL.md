@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.3
+version: 1.441.4
 agent_created: true
 module: RI
 modules: RI,TI
@@ -197,3 +197,10 @@ modules: RI,TI
 - **★"第二系统"禁令**：修复必须活在**有 bug 的那个系统里**。新增后台进程/轮询/定时清扫、新增锁/标记/状态文件、与既有路径并排的"backstop"生命周期管理器或恢复模块、**env 变量驱动的备用模式**（保留旧坏行为作逃生舱＝作者自己都不信这个修复）、行数远超它所修的错（一个错误比较不需要 350 行账本来变对）——全部按原样驳回。**测试豁免**：回归测试属于修复本身，不算第二系统。
 - **★规模比**：一行错别 ≈ 一行改动 + 测试；一行缺陷夹在 400 行 diff 里，那多出来的 399 行必是七种伪装之一——先指认是哪一种，再拒。半份合格就把那**一半**重提，不接受"整体虽大但大部分是对的"。
 - **与既有条分工**：既有"兜底不是修复/缓解不是修复"是口号级判据；本条给的是**可枚举的拒绝清单 + 第二系统禁令 + 规模比**，重叠约 45%、独有增量 >55%。→ **提升层**：工作流（补丁准入评审）／可复用 Skill（修复准入检查单：bug 定义 → 七伪装 → 第二系统 → 规模比）。触发词：merge rubric、guard、circuit breaker、fallback、fail-open、self-healing、truncation、second system、escape hatch、fix scale、no-op wearing fix prefix。
+
+## r1310B-2 · 验收前先把环境归零：不卸旧版、不清缓存，你测的是缓存里的旧包（来源：同上 `docs/release-confidence.md`，SHA `7b6bd06249049075c3ddc7f0a7026f9c77ec8431`，2026-12-14 r1310B 实拉；逐串命中 `Uninstall any existing global version: npm uninstall -g` / `Clear npx cache (optional but recommended): npm cache clean --force` / `Install the preview version` / `Verify version`）
+
+- **★受测环境的身份必须先确定**：卸载既有全局版本 → 清包缓存 → 装目标版本 → **先跑 `--version` 确认装的是哪个**，四步之后才开始验收。
+- **★"可选但推荐"的步骤恰恰是最容易骗人的一步**：缓存命中会让"装了新版"变成"跑着旧包"，症状是"改了没生效"式假 bug。
+- **★验收轨迹要写版本号**：每份验收记录带被验版本；版本对不上，结论整体作废。
+- **判据**：说"我装的是最新版"而不出示 `--version` 输出的，等于没装。→ **提升层**：工作流（验收前置）／工具（安装与缓存边界）。触发词：卸载旧版、cache clean、--version 确认、环境归零。

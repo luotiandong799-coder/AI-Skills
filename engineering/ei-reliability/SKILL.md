@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.83.4
+version: 3.83.5
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -462,3 +462,10 @@ version: 3.83.4
 - **★`USUALLY_FAILS` 是合法档位，不是坏用例**：用于"已知不达标/待实现"的能力，让失败可见而不必删用例或改成 skip。
 - **与既有条分工**：`wb-agent-evaluation` r1310A-1 管断言什么；本条管**用例档位如何核准、晋升与告警分级**，重叠约 25%。
 - **判据**：说不出"这条用例凭什么算总是过"的，就还没到 always。→ **提升层**：工作流（评测治理）／可复用 Skill（档位晋升记录）。触发词：ALWAYS_PASSES、USUALLY_PASSES、promote after nightly、warning 不拦 CI。
+
+## r1310B-1 · 交付置信分三级：自动门 / 自用一周的人工门 / 数据门，任何一级不过即 no-go（来源：GitHub `google-gemini/gemini-cli`·`docs/release-confidence.md`，SHA `7b6bd06249049075c3ddc7f0a7026f9c77ec8431`，2026-12-14 r1310B 经 GitHub MCP 实拉；逐串命中 `Level 1: Automated gates (must pass)` / `the preview release must be used by maintainers for at least one week before being promoted to stable` / `If any of these CUJs fail, the release is a no-go until a patch is applied to the preview channel`）
+
+- **★置信是三级台阶，不是一次验收**：自动门（CI 全绿 + E2E 跨平台 + 发布后 smoke）→ 人工门（维护者自用 preview **满一周** + CUJ 清单逐项过）→ 数据门（错误尖峰与评测曲线无明显回退）。任一级红即 no-go。
+- **★"自己先用一周"是硬门槛**：日活式使用才能抓到 UX 断点；靠测试用例想覆盖"每天用起来顺不顺"是做不到的。
+- **★失败要回补丁到 preview，不是直接改 stable**：`a patch is applied to the preview channel`——修正走同一条晋升链，跳过等级就是绕过证据。
+- **与既有条分工**：`wb-artifact-verification` 管单件交付物验证；本条管**多级晋升链与时间门槛**，重叠约 30%。→ **提升层**：工作流（交付门禁）／可复用 Skill（三级清单）。触发词：Level 1 gates、dogfood one week、CUJ checklist、no-go。
