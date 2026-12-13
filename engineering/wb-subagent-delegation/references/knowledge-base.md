@@ -2119,3 +2119,25 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★别忘清理 worktree**：全部结束后清掉实现代理的 worktree。→ 判据：**并发留下的工作树是最容易堆积的垃圾**。
 - **与 `wb-subagent-delegation` 既有「子代理要独立上下文/上下文指针」条分工**：那些是原则；本条给的是**整套可运行的编排脚本**（worktree/branch 校验、merger 角色、frontier 驱动、收尾两段），重叠约 25%、独有增量 >65%。
 - **提升层**：工作流（多代理实现流水线）／可复用 Skill（编排清单：任务图 → 一票一代理 → 指针通信 → 两头对齐 → merger → 集中修评审 → 清理）／工具（worktree、draft PR 时机）。触发词：implement-spec、task graph、frontier、worktree、merger subagent、integration branch、context pointers、draft PR。
+
+## r1303C-1 · Run 只做收件箱、Task 走六态、完成权归 dispatch：重派后链接指向“当前 dispatch”（来源：Orca 官方文档《Orchestration》`https://orca.dev/docs/cli/orchestration`（4,454 字符），2026-12-13 r1303C 经 web_fetch 实拉；逐串命中 `Run — durable namespace and home inbox. Never schedules or places workers` / `Task — a work item with a spec, dependencies, and status: pending, ready, dispatched, completed, failed, or blocked` / `Dispatch — one attempt of a task on a terminal; lifecycle authority for worker_done` / `Completion authority comes from the active dispatch context. Worker completion messages should include both taskId and dispatchId` / `Clicking one asks the Orca runtime for the task's current dispatch` / `Group addresses: @all, @idle, @claude, @codex, @opencode, @gemini, @droid, @grok, @cursor, @worktree:<id> — never for worker_done`）
+- **★三层职责分开**：Run 只是持久命名空间 + 收件箱，**从不调度**；Task 是带前置依赖的工作项，六态 `pending/ready/dispatched/completed/failed/blocked`；Dispatch 才是“某一次尝试”，也是 `worker_done` 的生命周期权威。
+- **★完成凭据必须带双 id**：回报要同时写 `taskId` + `dispatchId`；只报任务 id，父分不清是第几次尝试报的，重派后会把旧尝试的“完成”记到新尝试上。
+- **★台账里的任务链接要解析到“当前 dispatch”**，不是历史那一次；`worker_done` 不许发组地址（`@all`/`@worktree:<id>` 等），否则完成信号会被广播成“全队都完成了”。
+- **与既有条分工**：`r1269B-1` 管通知/取件/完成三态，`r1243B-2` 管被停子代理不自报；本条补**命名空间与调度分离、六态机、完成权威归属与双 id 凭据**，重叠约 40%、独有增量 >55%。→ **提升层**：工作流（多 agent 台账）／可复用 Skill（派发记录字段）。
+
+## r1303C-2 · failed 只表示“没干完”，干完但结果差记 succeeded 并把问题列全（来源：同上《Orchestration》；逐串命中 `worker_done` 必带 `--outcome succeeded|failed` / `failed means only that the worker could not finish (e.g. no access to the repo)` / `Finished work is succeeded even when results are bad (e.g. tests found bugs); list the problems in the body`）
+- **★两词各有边界**：`failed` = 子代理**没能完事**（拿不到仓库、没权限、环境缺件）；`succeeded` = **事干完了**，哪怕结论难看（测试抓出一堆 bug）。
+- **★结果差不是失败**：把“查出问题”标成 failed，会让父按“没干完”重派一遍，白烧一轮；正确做法是 `succeeded` + body 里把发现的问题逐条列全。
+- **与既有 `PASS/ISSUES/BLOCKED` 报告契约分工**：那条管三选一的措辞，本条管**终态与措辞的错配**（结论差 ≠ 执行失败），重叠约 30%。→ **提升层**：工作流（回报语义）。
+
+## r1303C-3 · 收摊分三档 release / keep-open / close，release_pending 不许用宽口径关闭兜底（来源：同上《Orchestration》；逐串命中 `worker-release` `archives inspectable output, then closes only that coordinator-owned agent terminal` / `Do not substitute a broad terminal close when release returns release_pending or release_unknown; follow the receipt's recovery action` / `--retry-of reuses the failed worker's workspace unless --worktree is passed` / `Workers can start helper workers up to the Nested worker depth in Settings. The default is 4` / `Stopping a worker also stops its helpers`）
+- **★三种收摊各有用途**：`release` = 归档可查输出后**只关这个协调者拥有的终端**；`keep-open` = 留活口等后续；`worker-read` 在 release 之后仍能读，不必为了回看输出把终端一直挂着。
+- **★失败回执不许“一把关掉”**：`release` 返回 `release_pending` / `release_unknown` 时，按回执给的恢复动作处理；用 `terminal close` 兜底会把别人的终端一起关掉。
+- **★重派默认复用原工作区，嵌套有上限**：`--retry-of` 沿用失败那次的工作区（除非显式 `--worktree`）；helper 层数默认 4，停 worker 连带停 helper——派活前先想清要几层。
+- **与既有条分工**：既有多 agent 条目管并行形状与完成谓词；本条管**收摊语义、失败回执、重派复用与嵌套上限**，重叠约 25%。→ **提升层**：工具（终端释放语义）／工作流（重派与层级预算）。
+
+## r1303C-4 · 权限提示只有人能批，拒绝必须给替代路径；只有报告/提问/停止才唤醒父（来源：同上《Orchestration》；逐串命中 `When a worker stops at a permission prompt, the escalation names the prompt. Only a person can allow it` / `deny it with a reason and the worker carries on another way` / `After starting workers, end your turn. Orca wakes the coordinator when a worker reports, asks, or stops` / `For routine progress without a message or wake, an active worker can use orca orchestration task-update --id <taskId> --note "..." (up to 500 characters)`）
+- **★授权不代理**：卡在权限提示时，把提示原文升级给人；不代批、不猜“应该允许”。要它换路走，就 `deny` 并**写明替代做法**，子代理才能继续。
+- **★唤醒只对三种事件发生**：报告、提问、停止；常规进度用 `note`（≤500 字符）记账，**不唤醒**父。父派完就结束回合，等被叫醒——不轮询、不空转。
+- **与既有条分工**：`r1269B-1` 管唤醒≠已读；本条补**权限升级的人机边界与“note 不唤醒 / 三事件才唤醒”**，重叠约 35%。→ **提升层**：工作流（人机审批边界）／模型（空闲不轮询，省上下文）。
