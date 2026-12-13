@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.74.0
+version: 2.75.0
 module: MI
 modules: MI,AI
 ---
@@ -294,3 +294,17 @@ modules: MI,AI
 - **★自建工具报分必须声明调优偏差**：原文自曝 `funes was tuned on this dataset, so it is playing at home here`。→ 判据：任何「我的记忆工具命中率 X%」都要标注「是否在本基准上调过参」，未标注的同分布自评只能当上限参考，不能对外当能力证明。
 - **与既有条分工**：`r1271C` 心境一致性、`r1275C` 编码特异性讲「为什么取不出」，本条讲「怎么把取不出量出来并定位在召回还是排序」；与 `r1248C` TNT 的抑制性遗忘无关。全库检索 `recall-eval` / `能力简报` 0 命中，`BM25` 提法仅评测语境偶见，重叠 <20%。
 - **提升层**：工作流（记忆工具评测流程：真实轨迹→禁词面出题→top-k 判分→召回/重排分账）／可复用 Skill（评测脚本四件套：出题校验、答案多副本键、分块类型检索、交换框组装）。触发词：recall-eval、goldfish memory、676 questions、first 8 hits、BM25 top 30、block-type hybrid、exchange framing、tuned on this dataset。
+
+## r1287A-3 · 记忆复用前先做三问体检，并把「涨了多少」与「退化多少」分开计（来源：The Batch《An Agent's Memories Are Its Choices》/ WikiTrace，`charonhub.deeplearning.ai/an-agents-memories-are-its-choices/` 32,758 字符，2026-12-13 r1287A 实拉；逐串命中 `can degrade performance if the memories retrieved are mistaken or misinterpreted` / `whether it contradicted another insight` / `whether it described a run in which the model had failed` / `whether it contained sufficient detail to be actionable` / `Counting gains and regressions separately exposed failures that were hidden in average scores`；全库 `regressions separately` 0）
+
+- **★先承认记忆会让表现变差**：`memory systems generally improve performance, but can degrade performance if the memories retrieved are mistaken or misinterpreted`；实测中"有记忆不如没记忆"出现过，因为**写入推导与检索两处都可能错**（归因错了动作、选错记忆、把旧记忆错配到新情境）。→ 判据：**记忆不是只涨不跌的加成**，上线前要留"关掉记忆"的对照。
+
+- **★复用前跑三问，任一不过就回落到原始轨迹**：对每条被判定相关的 insight 依次问——① 是否**与另一条 insight 相矛盾**；② 是否**来自一次失败的运行**；③ 是否**细节足够到能照做**（`sufficient detail to be actionable`）；全过才用，否则去读"关键决策摘要 + 前置轨迹"，据此**重新解释**这条 insight，还是不行就**直接忽略**。→ 判据：**失败经验不能当正面教材原样复用**，要么改写要么弃用。
+
+- **★记忆分两类写，别混成一段**：每次任务最多写 4 条——① 关键决策摘要 + 成败原因自述；② 最多 3 条 insight（一条流程 + 何时用）。→ 判据：**"发生了什么"与"以后怎么做"分开存**，前者可回溯、后者可校验。
+
+- **★双指标替代平均分**：`gain`＝原本失败、靠记忆成功的比例；`regression`＝原本成功、有记忆后失败的比例；平均分把两者抵消，**分开计才暴露退化**（WikiTrace 平均 65% gain / 5% regression，仅 insight 为 58% / 7%）。→ 判据：**评估记忆要同时报涨与跌**，只看平均值等于掩盖回退。
+
+- **★存记忆的时机在任务之后**：任务做完再写记忆，而不是边做边写——避免把未验证的中间判断固化成"经验"。→ 判据：**先验收再记忆**，写库前确认任务结果已定。
+
+- **与 `r1263A-2`（provenance 删除）、`wb-context-compressor`（上下文折叠）分工**：那两条管**删什么、怎么压缩当下上下文**；本条管**跨任务记忆的写入结构与复用校验**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（记忆的可靠性假设）/ 工作流（写两类→三问校验→回落轨迹）/ 可复用 Skill（记忆评估双指标）。触发词：WikiTrace、insight、three checks、contradiction、failed run、actionable detail、gain/regression、memory can hurt。

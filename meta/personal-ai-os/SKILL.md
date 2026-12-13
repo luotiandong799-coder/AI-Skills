@@ -2,7 +2,7 @@
 name: personal-ai-os
 description: >-
   Personal AI OS（个人 AI 操作系统）总控规则与模块路由。定义九大模块（Computer Agent / AI Learning / PC Maintenance / AI Radar / Personal Knowledge / Skill Management / MCP Management / Agent Harness / Evaluation）与全套自主执行纪律：统一任务生命周期、执行前置检查 Preflight、三级权限 L0/L1/L2、执行预算（工具调用/重试/并行度上限）、停止条件、重试、幂等与防重复、并发控制、结果验证、证据优先、异常恢复与回滚、任务后清理（临时/缓存/垃圾）、资源边界、敏感数据、审计与持续进化。**凡涉及操作电脑与普通软件、安装/更新/删除 Skill 或 MCP、GitHub 项目选型、电脑维护与清理、任务自主执行与收尾的动作，一律先加载本技能并服从其规则。** 当用户提出「电脑助手 / 帮我操作电脑 / 打开软件 / 输入内容 / 截图 / 桌面自动化 / Personal AI OS / 个人 AI 环境 / 电脑维护 / 系统体检 / 磁盘空间 / 清理缓存 / 清理垃圾 / AI 学习 / AI 信息雷达 / AI 简报 / 知识管理 / 资料整理 / 装技能 / 装 MCP / 这个技能值不值得装 / 帮我评估这个项目 / 帮我清理电脑 / 帮我操作微信或 Office」这类需求时应用。触发词：Personal AI OS、个人AI操作系统、电脑助手、桌面自动化、帮我操作电脑、打开应用、截图、系统体检、磁盘清理、缓存清理、垃圾清理、开机启动项、AI学习、AI信息雷达、每日AI简报、知识管理、第二大脑、装技能、装MCP、Skill管理、MCP管理、评估新能力、执行前置检查、三级权限、执行预算、工具调用上限、最多调用几次、少调工具、最短路径、并行执行、缓存复用、已获取不重复查、自动停止、停止条件、幂等、回滚、防重复执行、资源边界、任务收尾、审计、personal ai os、desktop assistant、ai radar、个人向准入、四滤、企业级滤除、多Agent炫技、开发者专用、趣味化、复杂度净下降、能力复用四档、专用大于通用、方案设计、学习路线、AI配置、Skill架构审查、架构审查、系统优化、主动发现、举一反三、WB增强。
-version: 3.3.2
+version: 3.3.3
 agent_created: true
 module: MI
 modules: MI,AI
@@ -499,3 +499,17 @@ modules: MI,AI
 - **★ 不强制结构**：不预设每个 workflow 都要 AI、都要 checkpoint、都要排期——除非推演证明它需要。模板化到"必须有 AI"是另一种形式主义。
 
 **分工**：本条管"哪些重复值得做成 workflow、人何时被问、问什么形式"，不重复定时任务语法与 cron 规则（那些在 `doubao-cron-scheduler` 与 `wb-execute-discipline`）。**提升层**：工作流层（委派设计）+ 模型层（术语规范化与 brief 生成）。**触发词**：循环、loop、值得自动化的重复、checkpoint 设计、brief、工作流 spec。
+
+## r1287A-1 · 偏好要按「作用域」分层存，冲突时让位但要点名搁置了哪条（来源：n8n《Preferences》`docs.n8n.io/build/agentic-context-management/preferences.md` 17,955 字符，2026-12-13 r1287A 实拉；逐串命中 `follows your request and tells you which preference it set aside` / `n8n applies every preference in scope at once` / `Length of one preference` 2,000 / `Preferences in one scope` 50 / `n8n refuses a preference whose text matches one already saved in the same scope`；全库 `tells you which preference` 0）
+
+- **★四层作用域各管一片，一次全量叠加**：`Just you · All projects`（你、跨项目）/ `Just you · Personal project`（你、本项目）/ 团队项目名（该项目全体，viewer 可见不可改）/ `Global`（全实例，仅 owner/admin 可改）；会话里**同时**收敛 Global + 你个人的 + 当前项目的，**不是覆盖而是并列生效**。→ 判据：**写偏好先问"它该管多大范围"**，一条全局规则会污染所有项目。
+
+- **★冲突时让位，但必须点名让位了哪条**：`If a preference conflicts with something you ask for directly, the AI tool follows your request and tells you which preference it set aside`。→ 判据：**直接指令永远压过偏好**，但静默丢弃会让用户以为偏好生效；回复里要点名"这次没按 X 偏好走"。
+
+- **★硬限额，满了先删再加**：单条 ≤2,000 字符；单一作用域 ≤50 条；**同作用域内文本重复直接拒收**（`refuses a preference whose text matches one already saved`）；作用是防止偏好库退化成堆砌。→ 判据：**偏好是短指令抽屉，不是文档库**；超限就合并或删，别换作用域绕开。
+
+- **★MCP 侧靠工具契约拉取而非人肉粘贴**：MCP 客户端在调用 `get_user_preferences` 时读偏好，**服务端会要求客户端"在建改任何东西之前先调它"**。→ 判据：**偏好注入要变成工具调用时序**（先取后改），比写进提示词更可靠。
+
+- **★跨作用域迁移是双权限**：搬一条偏好既要"从旧作用域删"的权限，也要"在新作用域建"的权限。→ 判据：**共享规则的下放/上收要查两边身份**，只有一边权限会做出一半。
+
+- **与 `defaults/wb-max-token-saver` 的"项目级指令文件写成指令非文档"分工**：那条管**文件里怎么写**；本条管**偏好存哪层、冲突怎么让位、限额多少**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（偏好分层与冲突播报）/ 工具（`get_user_preferences` 时序）/ 可复用 Skill（偏好库容量与去重规则）。触发词：preference scope、Global/Project、set aside、2,000 characters、50、duplicate text refused、get_user_preferences。

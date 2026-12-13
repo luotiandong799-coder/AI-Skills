@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.330.0
+version: 1.331.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -371,3 +371,17 @@ modules: SI
 - **★审计是强信号，不是保证**：`They are strong safety signals, but they are not a guarantee that a release is risk-free`，对"能发布内容、改数据、跑命令、读文件、碰生产系统"的工具尤其只作参考。→ 判据：**Pass 之后仍要按最小权限装**，别把审计当免检。
 
 - **与既有 ClawHub 恶意样本量级条、`r1143B` 仓库技能自授权分工**：那些条管"生态里有多少恶意样本/技能能给自己授权"；本条管**审计结果怎么读、两列怎么记账**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（装前三问：状态/权力面/发现）/ 可复用 Skill（两列台账模板）/ 安全边界（Review 不拦、Malicious 硬拒）。触发词：audit status、Pass/Review/Warn/Malicious/Pending/Error、risk level、blast radius、two different questions、low-confidence hidden、coherence、not a guarantee。
+
+## r1287A-2 · 技能从仓库批量导入要分三档：可导、读后导、不可覆盖的硬拒（来源：n8n《Skills》`docs.n8n.io/build/agentic-context-management/skills.md` 40,269 字符，2026-12-13 r1287A 实拉；逐串命中 `Warning` `Passed` `Blocked` / `You can't import the skill, and nobody can override that` / `n8n checks the skills again when you import them` / `keeps the files in references/ first` / `n8n never runs scripts`；全库 `nobody can override that` 0）
+
+- **★三档而非通过/不通过**：`Passed` 可直接导；`Warning`＝需要人先读（例：指向新域名的链接、隐藏 Unicode 字符），**读完仍可导**；`Blocked`＝**任何人不可覆盖**，原因只有三类——安全检查拦截、同作用域已有同名技能、读不到 `SKILL.md`。→ 判据：**同名冲突与不可读也算硬拒**，不只是"查到恶意"。
+
+- **★审查要在导入那一刻再做一次**：`n8n checks the skills again when you import them`；评审后仓库又变了、不再通过，就会被剔除并说明原因。→ 判据：**审与用之间有窗口**，导入前重跑一遍，别拿上次结论放行。
+
+- **★超限截断有固定优先级**：超出体积上限时**先保留 `references/`，再 `scripts/` 与 `assets/`，然后其它文件，依赖目录排最后**；被舍弃的文件在评审步骤列出，并**标记脚本与二进制文件**。→ 判据：**丢什么要有序且可见**，不能随机丢——`references/` 是知识、脚本是可执行面。
+
+- **★脚本永不执行**：`n8n never runs scripts`（早期版本根本不接受脚本/模板等文件）；技能只被当作指令与参考资料读。→ 判据：**导入失败面最大的来源是"能跑代码"**，把技能限定为"读"能直接消掉执行链。
+
+- **★同名冲突按作用域判**：冲突检查在"该作用域内是否已有同名技能"，不是全局唯一命名。→ 判据：**命名空间随作用域**，导入前先列同域已有名字。
+
+- **与 `r1286C-2`（出包三处一致）、`r1143B`（技能自授权面）分工**：那两条管**产出侧一致性与授权**；本条管**消费侧的导入闸门**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（评审→重查→导入→列舍弃）/ 安全边界（Blocked 不可覆盖、脚本不执行）/ 可复用 Skill（导入检查单）。触发词：Skill Sync、Warning/Passed/Blocked、nobody can override、checks again、references first、never runs scripts、same name in scope。
