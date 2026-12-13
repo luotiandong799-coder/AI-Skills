@@ -34,3 +34,12 @@
 - `persistent`（保留 cookie/历史，适合登录态任务）／`isolated`（每次删 profile，干净复现）／`existing`（接管已在跑的实例）。
 - 容器内无 Chrome：只能 `existing` 连宿主 `host.docker.internal:9222`，端口写死；macOS seatbelt 强制 `isolated + headless`，`existing` 不被覆盖。触发词：sessionMode、9222、seatbelt 改写。
 
+
+## r1311A-1 · 元素定位链：AX 树优先，坐标只作末端执行器（来源：browser-use `skills/browser-use/SKILL.md`，SHA a3155e104，2026-12-14 实拉）
+- `Accessibility.getFullAXTree`→按 role/name/`backendDOMNodeId` 过滤→`DOM.getBoxModel` 取盒子中心→点击→**定点复核**（js/页面信息，不靠截图）。裸 HTML 只在 AX 缺元素（canvas/怪组件）时用；截图只在“看图/看布局”本身是目的时用。全库 `getFullAXTree`/`backendDOMNodeId`/`getBoxModel` 0 命中。
+
+## r1311A-2 · 标签页所有权协议：you/None/taken + 标记留页 + 归还时机（来源：同上）
+- `None`=用户页，`switch_tab` 才算借；`taken`=别的 agent 的，禁碰（`tab-taken` 报错自带处置）。`mark_tab("deliverable"|"handoff")` 才留页，未标记收尾一并关；`release_tabs()` 只在整活结束且无后续/待批时调；`activate_tab` 只在用户要求看时调（否则抢焦点）。
+
+## r1311A-3 · CDP 权限收窄的天花板：减速带不是安全边界（来源：同上）
+- 白名单域/方法、禁取响应体与 cookie 的方法、拒 `devtools:`/`chrome:`/扩展/浏览器 UI target、上传下载限目录、丢 `*ExtraInfo`；但页面 JS 仍能读到页面可见内容，同机对手可绕过 → 原文 `It is a speed bump, not a security boundary`。真安全＝在浏览器外替换值且响应不回显。全库 `speed bump`/`BH_CDP_DENY` 0 命中。

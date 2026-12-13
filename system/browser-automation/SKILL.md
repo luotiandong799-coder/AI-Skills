@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.8.2
+version: 2.8.3
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -339,3 +339,22 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★容器里没有浏览器**：Docker/Podman 内 Chrome 不可用，只能 `existing` 连宿主 `host.docker.internal:9222`，端口写死不可改；此时任务是"接力"而不是"启动"。
 - **★沙箱会改你的档位**：macOS seatbelt 下 `persistent`/`isolated` 被强制成 `isolated + headless`（profile 目录受沙箱限制），`existing` 不覆盖 → 计划里要写"沙箱下档位可能被改写"。
 - **判据**：登录态任务用 `isolated` 会每轮掉登录；干净复现用 `persistent` 会把上一轮 cookie 当本轮前提。→ **提升层**：工具（浏览器会话档位）／工作流（自动化前置选择）。触发词：persistent profile、isolated、existing 接管、host.docker.internal:9222。
+
+## r1311A-1 · 定位元素走“可访问性树优先、坐标只作末端执行器”：AX 节点 → 盒子中心 → 点击 → 定点复核，截图与裸 HTML 都是退路（来源：GitHub `browser-use/browser-use`·`skills/browser-use/SKILL.md`，SHA `a3155e104947aba8f718b0d2f82a2c94bde4ede9`，2026-12-14 r1311A 经 GitHub 工具实拉全文；逐串命中 `Prefer to find elements with the accessibility tree, not screenshots` / `cdp("Accessibility.getFullAXTree")["nodes"] has every element's role, name, and backendDOMNodeId` / `filter in Python before printing (it is thousands of nodes)` / `DOM.getBoxModel ... sum(q[0::2])/4 ... negative/oversized means scroll first` / `AX node -> box center -> click_at_xy(x, y) -> verify with a targeted js(...)/page_info() check` / `only when the AX tree lacks the element (canvas, exotic widgets); screenshot when layout or imagery matters`；全库 `getFullAXTree` 0 / `backendDOMNodeId` 0 / `getBoxModel` 0）
+- **★四级优先序写死**：AX 树（角色/名称/节点 ID）→ 几何盒子中心（viewport 像素，负值或超界意味着先滚动）→ 点击 → **点完必须定点复核**（针对该元素做 `js(...)`/页面信息核对，不是截一张图就说成功）。裸 HTML 只在 AX 里没有该元素时用（canvas、怪组件）；截图只在“看布局/看图”本身是目的时用。
+- **★AX 树要先过滤再打印**：动辄几千个节点，直接打印等于把上下文烧光——在脚本里按 role/name 过滤，只输出候选 3~5 个。
+- **★坐标来自盒子而不是猜**：以模型目测估算坐标是常见错法；坐标应当由节点几何算出来，才有“点击落了空还是点歪了”的可判定性。
+- **判据**：同一个元素，你能说出“它在 AX 里的 role+name”吗？说不出就说明你还在靠截图猜。→ **提升层**：工作流（元素定位链）／工具（可判定点击）。
+
+## r1311A-2 · 标签页所有权协议：你/用户/别人三类 owner，交付标签要“标记”才留，归还只在整活收尾且无待批事项（来源：同上；逐串命中 `list_tabs() shows each tab's owner: "you", None (the person's; switch_tab() takes it) or "taken" (another agent's, off limits)` / `Errors such as tab-closed or tab-taken say what to do next` / `Parallel agents and sub-agents each prefix commands with their own BH_OWNER=<name>` / `mark_tab(tab, "deliverable") ... ("handoff": they should act in it now)` / `Call release_tabs() only when the whole task is finished and no follow-up or approval is pending` / `Nothing closes by itself`；全库 `mark_tab` 0 / `release_tabs` 0 / `tab-taken` 0）
+- **★三态 owner 决定“能不能碰”**：`you`（自己开的，随便动）／`None`（用户本人开的，`switch_tab` 才算借到）／`taken`（别的 agent 正占着，越界就是打架）。并行 agent 各自带自己的 owner 前缀，同名等于共享标签。
+- **★留下什么靠显式标记**：`deliverable`＝用户该留着看的结果页；`handoff`＝用户现在就该在里面操作。**不标记的，收尾时一起关掉**——"没有任何东西会自己关"。
+- **★归还的时机是判据**：整任务结束、且**没有后续动作、没有待批事项**才 `release_tabs()`；有一步等着用户确认就归还，等于把还没走完的流程拆了。
+- **★前台化要用户开口**：`activate_tab` 只在用户要求看时调；为了"看得清"自己把窗口提到前台＝抢焦点，与“不打断用户”直接冲突。
+- **与既有条分工**：bsk 条讲“借不抢”的单用户语义；本条补**多 agent 并行的所有权状态机与标记/归还判据**，重叠约 35%。→ **提升层**：工作流（并行浏览协作）／可复用 Skill（标签页协议）。
+
+## r1311A-3 · CDP 权限收窄的天花板必须写在纸上：白名单能挡误触，挡不住同机对手；“减速带不是安全边界”（来源：同上；逐串命中 `BH_CDP_DENY=tokens` / `only allowlisted CDP domains/methods` / `refuses sessions on devtools:, chrome:, extension and browser-UI targets` / `limits uploads/downloads to BH_UPLOAD_DIR/BH_DOWNLOAD_DIR` / `It is a speed bump, not a security boundary` / `the real value is only safe if the swap happens outside Chrome and responses never echo it`；全库 `speed bump` 0 / `BH_CDP_DENY` 0）
+- **★收窄清单可照抄成模板**：只放白名单域与方法；禁掉能取响应体/请求体/cookie 的方法（`Fetch`、`Tracing`、`IO`、`Security`、`openDevTools`、`createBrowserContext`、`setAutoAttach`）；拒绝对 `devtools:`、`chrome:`、扩展、浏览器 UI 这些 target 开会话；上传下载限目录；事件流丢掉带额外信息的 `*ExtraInfo`。
+- **★但必须同时声明它的上限**：页面 JS 仍能读到“页面自己看得到的东西”，同机能改 Chrome 的人就能绕过——所以它是**减速带**，作用是挡误触与顺手外带，不是隔离。
+- **★真正的安全靠“换在外面、回声为零”**：敏感值在浏览器进程之外替换、且任何响应都不把它回显，才谈得上安全；把密钥塞进页面变量再用 CDP 收窄来“保护”，是自欺。
+- **判据**：写权限模式时同时写两行——拦住了什么、**拦不住什么**。只写前者，等于把减速带当城墙。→ **提升层**：工具（权限模式设计）／可复用 Skill（安全边界声明模板）。触发词：BH_CDP_DENY、speed bump、allowlisted CDP、devtools target 拒绝。
