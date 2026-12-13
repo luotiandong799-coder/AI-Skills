@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）
-version: 4.58.0
+version: 4.59.0
 module: SI
 modules: SI,EI
 ---
@@ -453,3 +453,12 @@ modules: SI,EI
 - **★审批对象的粒度是"已发布的版本"**：草稿随便改，点 Request approval 才进入待审；批准前线上仍跑旧版本。→ 判据：**审的是将上线的那一版**，不是整个项目。
 
 - **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**策略叠加**；本条管**发布审批门的触发条件与绕过身份**，重叠约 25%，独有增量 >70%。→ **提升层**：安全边界（审批门绕过面）/ 工作流（敏感标记→请求→审批→上线）/ 可复用 Skill（发布审批自查：谁能跳、谁能批）。触发词：Flow Approvals、Sensitive project、Admin skip、API key approve、custom role、offline until approved。
+
+## r1289A-3 · 凭据三向分离：看得见"用了谁" ≠ 能跑 ≠ 能看它产出的数据（来源：docs.n8n.io `changelog/readme.md` §Use your personal credentials in team projects（2.46.0，2026-10-27），85,388 字符，2026-12-13 r1289A 实拉；逐串命中 `Every workflow run acts as a person, and can only use the credentials that person is allowed to use` / `They can't run or publish the workflow with it, or see the execution data it produced` / `Publish checks` / `Existing published workflows keep running` / `projects that use the credential without a share as **Can view**`；全库 `Every workflow run acts as a person` 0 / `can't run or publish the workflow with it` 0）
+
+- **★权限判定的主体是"人"，不是"工作流"**：`Every workflow run acts as a person, and can only use the credentials that person is allowed to use`。→ 判据：**共享一条流不等于共享它的权限**——谁触发就以谁的凭据面为准，"换个人跑"换的是权限边界，不是执行者名字。
+- **★三向分离：可见使用 / 可运行发布 / 可看执行数据**：同事能看到"这条流用了你的凭据"，但**不能跑、不能发布、也看不到它产出的执行数据**（含子流程返回的数据）。→ 判据：**"能看见"被当成"能用"是最常见的越权假设**；设计共享流时三件事要分开授权，合成一个"访问"就必然越权。
+- **★发布检查在发布前指名阻塞凭据**：不能发布的流会在发布检查里**点名是哪条凭据、属主是谁**，并允许改成自己能用的凭据。→ 判据：**权限失败要前移到发布门**——等到运行时报 401/403 才发现，排障成本全压在执行阶段。
+- **★存量已发布流继续跑，新策略只挡新发布**：`Existing published workflows keep running`。→ 判据：**策略上线后"老流照跑"是设计不是漏网**，排障时别把它记成绕过；要清理存量得单独做一轮迁移盘点。
+- **★无共享的项目自动降为 Can view**：Sharing 页把"用了该凭据但没共享"的项目显示为 Can view。→ 判据：**默认可见、默认不可用**是安全默认值，反向默认（默认可用）会让凭据随流扩散。
+- **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**策略叠加**；本条管**凭据依赖的三向授权面与发布前核对**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（权限三分离）/ 工作流（发布前权限核对单）。触发词：personal credentials in projects、acts as a person、can't run or publish、can't see execution data、Publish checks、Can view、存量流照跑。

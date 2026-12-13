@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.217.0
+version: 1.218.0
 module: CI
 modules: CI
 ---
@@ -417,3 +417,9 @@ modules: CI
 - **★输出是"原列 + 一列响应"，列名可配**：`output_column_name` 默认 `model_response`，产物 `batch_results` 是 `A DataFrame with all original columns plus the model's response column`。→ 判据：**批量结果必须保留原始列**（id/序号/标签），否则回写评测集时无法逐行对齐。
 - **与 `r1288A-1` 分工**：那条管**单流程的轻评测机制（三列/串行/回写）**；本条管**批量跑的量控参数（批大小/批间延迟/限流重试/列契约）**，重叠 <25%。→ **提升层**：工具（批量组件参数）／工作流（批量节流配置单）。触发词：Batch Run、batch_size 5、delay_between_batches、max_rate_limit_retries 3、column_name 空走 TOML、model_response 列、batch_results。
 
+## r1289A-2 · 入口闸门：在执行开始"之前"就拒掉请求（来源：docs.n8n.io `changelog/readme.md` §Webhook node: Only Run If（2.28，2026-06-23），85,388 字符，2026-12-13 r1289A 实拉；逐串命中 `rejects requests that don't match a condition before an execution starts` / `Filter out health checks, retries, or irrelevant events at the door` / `fewer no-op executions, less noise in your execution list, and saved execution quota`；全库 `Only run if` 0 / `before an execution starts` 0）
+
+- **★过滤位置决定成本，差在"执行前"三个字**：`Only run if` 的语义是**在执行开始之前**拒掉不满足条件的请求，而不是让流跑起来再在 IF 节点里丢掉。→ 判据：**同一个判断写在哪一层，成本差一个数量级**——执行后过滤已经付了执行配额、执行记录和日志噪音，只有"没发生"的执行才真的便宜。
+- **★入口闸要挡的是"不该来的三类"，不是"符合条件的"**：原文点名 health checks、retries、irrelevant events。→ 判据：**入口条件写成排除清单**（把探活、重放、无关事件挡在门外）；写成包含清单会随着上游新增事件类型悄悄放行，而排除清单默认拒绝。
+- **★收益是三重的，不只是省钱**：执行数、执行列表信噪比、配额。→ 判据：**no-op 流的真实成本在排障信噪比**——几百条空跑记录会把真正失败的那条埋掉，事后找不到比多花配额更贵。
+- **与既有"先判断后动作"分工**：既有条目讲的是**流内分支早退**（IF/Switch 分层）；本条讲**触发器层的准入**（请求还没变成一次执行），重叠 <20%。→ **提升层**：工作流（成本与信噪比）/ 工具（触发器参数）。触发词：Only run if、before an execution starts、health checks、no-op executions、入口排除清单、执行列表信噪比。

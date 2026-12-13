@@ -2708,3 +2708,10 @@
 - **★超限按 FIFO 排**：`processed in FIFO order`。→ 判据：**等多久取决于前面排了多少**，不是优先级；要快就减前面的量，不是加急。
 - **与 `r1287C-3` 分工**：那条（Activepieces）管**排队状态语义与预算起算点**；本条管**谁占配额、重启怎么恢复、评测并行度归哪套**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（并发排障归属表）／工具（配额口径）。触发词：production executions only、manual sub-workflow error executions、re-enqueues the rest、cannot retry queued、test evaluations separate limit、1 3 5、FIFO。
 
+## r1289A-1 · 脱敏的第二道闸是"取回"：不取回 + 取回即审计（来源：docs.n8n.io `changelog/readme.md` §Execution data redaction（2.16，2026-04-07），85,388 字符，2026-12-13 r1289A 实拉；逐串命中 `isn't fetched from the database until a user with the reveal permission explicitly requests it` / `Every reveal is logged as an audit event` / `Manual executions can be left fully visible` / `reveal access is granted via project or instance settings`；全库 `reveal permission` 0）
+
+- **★脱敏的强度不在"显示层"，在"是否取回"**：原文在脱敏开启后写的是敏感数据**不会从数据库里取出来**，除非有 reveal 权限的人显式请求。→ 判据：**只在界面打码的"脱敏"挡不住导出、日志、下游子流程**；要判断一个方案真不真，问一句"没有 reveal 权限的人能不能从库里读到明文"，读得到就只是化妆。
+- **★reveal 是独立权限位，挂在项目或实例层，不在工作流层**：脱敏开关在 workflow settings 里，**谁能解封由 project / instance settings 授予特定用户**。→ 判据：**"开关"和"钥匙"分开登记**——工作流只能决定遮不遮，决定谁能看的是人员配置，审计时两处都要查。
+- **★每次取回都落一条审计事件**：`Every reveal is logged as an audit event`。→ 判据：静态脱敏解决"存着的东西会不会被看见"，**取回日志才回答"谁在什么时候看了什么"**；合规要求后者的场景，不能拿前者顶。
+- **★生产遮、手动开是官方支持的混合姿态**：`Manual executions can be left fully visible`。→ 判据：**排障效率与合规不是二选一**，按执行来源分流（生产遮死、手动留可见），比全局一刀切更可持续——一刀切的结果通常是有人为了调试把整个开关关掉。
+- **与 `r1026C` 分工**：那条管**两开关（生产/手动）、只遮 I/O 不改元数据、实例可强制**；本条管**取回闸、reveal 权限位、取回审计**，重叠约 45%、独有增量 >50%。→ **提升层**：工作流（合规可见性分级）/ 工具（权限位与审计事件）。触发词：reveal permission、isn't fetched from the database、Every reveal is logged、手动执行保持可见、脱敏不等于不取回、谁能解封。
