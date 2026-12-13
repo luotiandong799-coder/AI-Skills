@@ -203,3 +203,13 @@
 - **★引擎管运动、人管内容**：既定编排（滑行/折叠/抛回/挥击）不要临时改，改故事、场景、角色与配乐。→ 判据：**临时改运动＝整条片的手感崩掉**；内容层才是每次该变的。
 - 与 `r1253B-2` 交付承诺门分工：那条管"承诺 vs 成片"，本条管**真人素材的授权与真实性**，重叠约 20%，独有增量 >75%。
 - **提升层**：模型（真实性与授权意识）/ 工作流（审批门 + DRAFT + 音轨自检）/ 可复用 Skill（审批表模板）。触发词：verbatim quote、approve every line、DRAFT stamp、never invent quotes、dead air、score length。
+
+## r1299B-4 · 广告横幅的四条硬约束：安全区中央 70–80%、一图一个 CTA、Meta 文字<20%、印刷 300DPI/CMYK/3–5mm 出血（来源：GitHub `nextlevelbuilder/ui-ux-pro-max-skill`·`.claude/skills/design/SKILL.md`，SHA `56d809dd8799`；逐串命中 `Safe zones: critical content in central 70-80%` / `One CTA per banner, bottom-right, min 44px height` / `Text under 20% for ads (Meta penalizes)` / `Print: 300 DPI, CMYK, 3-5mm bleed` / `Capture PNG at exact dimensions` / `mark PNG export as pending`）
+
+- **★把关键信息压进中央 70–80%**：平台会在边缘裁切/叠加头像与按钮；把 logo、价格、主标题放到边上，等于交给平台随机裁。
+- **★一图一个 CTA，右下、最小 44px 高**：两个 CTA 等于没有 CTA；44px 是触控可点下限，不是审美值。
+- **★投流图的文字面积要压到 20% 以下**：Meta 这类平台会因文字过密降投放；这是成本项不是风格项。
+- **★印刷版另算一套**：300 DPI、CMYK、3–5mm 出血；RGB 直出印刷＝颜色必偏。
+- **★按平台原始像素出图，导出能力不可用就交 HTML/CSS 源并标"PNG 导出待办"**：不许用近似尺寸顶替，也不许把"没导出"说成"已交付"。
+- 与 `r695C` 边界：那条管"边界不出血不重叠"的通用构图；本条管**广告/印刷的量化平台约束**，重叠 <40%。
+- **提升层**：工作流（尺寸→安全区→CTA→文字比→导出校验）/ 工具（按原始像素截图）/ 可复用 Skill（横幅四条硬约束表）。触发词：banner、安全区 70-80%、one CTA、44px、Meta 20% 文字、300DPI、CMYK、bleed、PNG pending。
