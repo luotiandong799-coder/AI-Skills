@@ -2155,3 +2155,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★时间盒一趟做完，工人不再派工人**：默认一层做完；要多层得在派活时写明层数（呼应嵌套上限），否则回执容易被无限递归的过程吞掉。
 - **★落盘位置要前置指定**：临时工作树/缓存写在指定盘位，不许落在系统根盘；提交信息朴素，不加生成水印。
 - **与既有条分工**：`r1303C-4` 管"权限提示只有人能批、三事件才唤醒"；本条管**阻塞语义、越权白名单、时间盒与落盘位**，重叠约 25%。→ **提升层**：工作流（失败语义）／工具（副作用白名单）。
+
+## r1310C-1 · 子代理工具面默认全部 + 权限交叉到代理名×命令前缀（来源：github.com/google-gemini/gemini-cli docs/core/subagents.md，SHA e8dbc425，2026-12-14 实拉）
+- `tools` 省略 = 继承父会话全部工具；收窄必须显式清单。通配三档：`*`／`mcp_*`／`mcp_server_*`；frontmatter 可挂 inline `mcpServers` 仅对该代理可见。
+- 策略规则加 `subagent = "pr-creator"` + `commandPrefix = "git push"`：同一 shell 工具对不同代理分别授权。触发词：inherits all tools、subagent 策略。
+## r1310C-2 · 递归由机制切断：子代理不能调用子代理（来源：同上，SHA e8dbc425，2026-12-14 实拉）
+- `subagents cannot call other subagents`，且给了 `*` 通配也看不见其他 agent ⇒ 委派链硬深度=1 层，深层任务必须主代理自己拆串行步骤。
+

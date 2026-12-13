@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.8.1
+version: 2.8.2
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -332,3 +332,10 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★超时按“整棵树”收**：杀子进程要连同它的子进程一起收，否则残留进程占着浏览器/端口，重启只会更乱。
 - **判据**：**“重启后还能接着跑吗”**——答不出，就是状态放错了地方。
 - **与既有条分工**：外部条管“中断恢复要能自己接着跑”；本条给**浏览器执行器的生存矩阵与进程树清理**。重叠约 40%，独有增量 >55%。→ **提升层**：工具（执行器生命周期）／工作流（可恢复状态外置）。
+
+## r1310C-3 · 浏览器档位的三态选择：持久 profile / 每次干净 / 接管已在跑的那个，容器里只剩接管一条路（来源：同上 `docs/core/subagents.md`，SHA `e8dbc4251442995965c8fe1b5364ea295023e57c`，2026-12-14 r1310C 实拉；逐串命中 `persistent` profile stored at `~/.gemini/cli-browser-profile/` / `isolated` temporary profile that is deleted after each session / `existing` attaches to an already-running Chrome instance / `Chrome is not available inside the container` / `The agent automatically connects to Chrome on the host via host.docker.internal:9222`）
+
+- **★先选档位再谈自动化**：`persistent`（保留 cookie/历史，适合要登录态的日常任务）／`isolated`（每次删 profile，适合干净态复现）／`existing`（接管已在跑的实例，不动用户会话）。
+- **★容器里没有浏览器**：Docker/Podman 内 Chrome 不可用，只能 `existing` 连宿主 `host.docker.internal:9222`，端口写死不可改；此时任务是"接力"而不是"启动"。
+- **★沙箱会改你的档位**：macOS seatbelt 下 `persistent`/`isolated` 被强制成 `isolated + headless`（profile 目录受沙箱限制），`existing` 不覆盖 → 计划里要写"沙箱下档位可能被改写"。
+- **判据**：登录态任务用 `isolated` 会每轮掉登录；干净复现用 `persistent` 会把上一轮 cookie 当本轮前提。→ **提升层**：工具（浏览器会话档位）／工作流（自动化前置选择）。触发词：persistent profile、isolated、existing 接管、host.docker.internal:9222。

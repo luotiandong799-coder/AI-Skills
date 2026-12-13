@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.69.2
+version: 2.69.3
 agent_created: true
 module: OI
 modules: OI
@@ -364,3 +364,16 @@ modules: OI
 - **★时间盒一趟做完，工人不再派工人**：默认一层做完；要多层得在派活时写明层数（呼应嵌套上限），否则回执容易被无限递归的过程吞掉。
 - **★落盘位置要前置指定**：临时工作树/缓存写在指定盘位，不许落在系统根盘；提交信息朴素，不加生成水印。
 - **与既有条分工**：`r1303C-4` 管"权限提示只有人能批、三事件才唤醒"；本条管**阻塞语义、越权白名单、时间盒与落盘位**，重叠约 25%。→ **提升层**：工作流（失败语义）／工具（副作用白名单）。
+
+## r1310C-1 · 子代理的工具面默认是"全部"，不是"没有"：省略即继承、通配三档、权限按"代理名 × 命令前缀"交叉收紧（来源：GitHub `google-gemini/gemini-cli`·`docs/core/subagents.md`，SHA `e8dbc4251442995965c8fe1b5364ea295023e57c`，2026-12-14 r1310C 经 GitHub MCP 实拉；逐串命中 `If omitted, it inherits all tools from the parent session` / `` `*` (all tools), `mcp_*` (all MCP tools), `mcp_server_*` `` / `add the subagent property to the [[rules]] block` / `commandPrefix = "git push"` / `Subagent tool isolation moves ... away from a single global tool registry`）
+
+- **★默认最宽**：`tools` 不写 = 继承父会话全部工具；要收窄必须显式列清单。→ 判据：**没写清单的子代理等于拿到了主代理的整个工具面**，隔离只是名义上的。
+- **★通配三档粒度**：`*` 全量、`mcp_*` 全部 MCP、`mcp_server_*` 单服务器；子代理还能在 frontmatter 里挂 inline `mcpServers`，只对该代理可见。
+- **★权限可交叉到"代理名 × 命令前缀"**：策略规则里加 `subagent = "pr-creator"` + `commandPrefix = "git push"`，同一条 shell 工具对别的代理仍受限——授权从"给谁工具"细到"哪个代理能跑哪类命令"。
+- **判据**：说"这个子代理很安全"却答不出它的 tools 清单与策略条目的，等于没隔离。→ **提升层**：工具（工具面隔离与策略匹配）／可复用 Skill（子代理定义模板）。触发词：inherits all tools、mcp_server_*、subagent 策略、commandPrefix。
+
+## r1310C-2 · 递归在机制层切断：子代理调不了子代理，给了全量通配也看不见彼此（来源：同上 `docs/core/subagents.md`，SHA `e8dbc4251442995965c8fe1b5364ea295023e57c`，2026-12-14 r1310C 实拉；逐串命中 `Recursion protection` / `subagents cannot call other subagents` / `If a subagent is granted the * tool wildcard, it will still be unable to see or invoke other agents`）
+
+- **★防递归写在编排层，不写在提示里**：子代理没有"再派一个"的能力，`*` 通配也不暴露其他 agent——链路最大深度由结构固定，不靠模型自觉。
+- **★代价要认**：深层任务必须在"一层委派"内可解，否则要主代理自己拆成串行步骤，而不是让子代理再外包。
+- **与既有条分工**：既有"双 bot 防环"管并行对话互相唤醒；本条管**委派链的硬深度上限**，重叠约 25%。→ **提升层**：工具（编排约束）／工作流（任务拆分粒度）。触发词：recursion protection、cannot call other subagents、一度委派。
