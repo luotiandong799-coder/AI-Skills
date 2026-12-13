@@ -2069,3 +2069,12 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★决策之后消息怎么处置是三档，不是两档**：`After Decision` 可选"显示结果并撤按钮（默认）""只撤按钮""保持原样"。→ 判据：**审批卡本身就是审计界面**——留着按钮的已决消息，最容易被下一个人再点一次；默认档（显结果+撤按钮）才是安全默认值。
 - **★审批要先满足可达性，才谈功能**：Slack 需实例可被公网 HTTPS 访问、开 Interactivity、Request URL 指到 `https://<实例>/webhook-waiting-slack`、并把 signing secret 填进凭据；Telegram 只支持 443/80/88/8443 端口。→ 判据：**内网自建实例上用 IM 审批，第一步是打通回调地址**，不是配节点。
 - **与既有条分工**：`agent/agent-guild` Cap53 管**审批列表=响应权而非可见权的反模式**、`si-safety-governance` 既有条管**审批按上下文栈组合**；本条管**三类留痕字段的分工（时间/身份/卡片状态）与可达性前置**，重叠约 45%、独有增量 >50%。→ **提升层**：工作流（人工审批留痕设计）／可复用 Skill（审批卡四要素：谁、何时、结果、卡面处置）。触发词：respondedAt、Capture Who Responded、Restrict Who Can Approve、After Decision、webhook-waiting-slack、signature secret、human-in-the-loop 审计。
+
+## r1290B-3 · 策略是"三态"不是"开关"：null 不限制、空列表全禁、非空才放行（来源：docs.langflow.org `api-governance-policy`，15,283 字符，2026-12-13 r1290B 首次实拉该页；逐串命中 `null means unrestricted` / `[] denies every integration` / `managed_externally` / `unrestricted` / `reserved deny-all`；全库 `tri-state` 0 / `managed_externally` 0 / `blocked_action_keys` 0）
+
+- **★"没配"和"配成空"是相反的两件事**：`null means unrestricted`、`[] denies every integration`、非空列表只放行列出的项。→ 判据：**空列表在策略里通常是"全禁"，在配置里却常被读成"没限制"**——写配置模板时必须把两种语义写进注释，否则一次"清空列表"就等于一键关停全部集成。
+- **★数据库为兼容旧语义加了保留的 deny-all 标记**：`The database retains the legacy meaning of an empty list and uses the reserved deny-all marker so old replicas enforce the same decision during an upgrade`。→ 判据：**语义迁移要留一个显式哨兵值承载旧含义**——直接把空数组改成"全禁"，老副本会按旧读法放行，升级窗口里就出现安全落差。
+- **★读结果前先读"是谁在管"和"有没有上限"**：`GET /api/v1/integrations/policy/effective` 返回 `managed_externally` 与 `unrestricted`；`Check unrestricted before interpreting an empty allowed-provider result`——显式配的空上限和外部托管的空上限都表示全禁。→ 判据：**"允许列表为空"必须先分辨"没人管"还是"管的人设了零"**，只看列表长度必然误判。
+- **★策略视图按角色分层，超管才看得到运营方的屏蔽键**：`Only superusers receive the operator's blocked action keys and the complete loaded provider list`；普通用户只拿到空 `blocked_action_keys` 与允许的 provider。→ 判据：**把"被禁了什么"当成敏感信息**——向普通用户暴露屏蔽清单，等于公开绕过路线。
+- **★审计结果里"属主覆盖"是独立的一档**：授权审计 API 的 `result` 取值含 `allow`、`deny`、`owner_override`。→ 判据：**"因为我拥有它所以放行"要和"按规则放行"分开记**——合并成一档后，权限模型的坏味道永远查不出来。
+- **与既有条分工**：`si-safety-governance` 既有条管**策略叠加与任一 deny 即 deny**、`r1290A-1` 管**审批留痕**；本条管**三态语义、旧语义哨兵、生效策略自检与 owner_override 分档**，重叠约 30%、独有增量 >65%。→ **提升层**：工具（策略模型与审计枚举）／工作流（策略变更前读 effective）。触发词：null means unrestricted、[] denies every integration、managed_externally、unrestricted、reserved deny-all、owner_override、policy-bundle。

@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.568.0
+version: 2.569.0
 agent_created: true
 module: VI
 modules: VI
@@ -417,3 +417,10 @@ modules: VI
 - **★失败要分类到可处置的颗粒度**：`file_conflict`（同键不同内容）、`bad_name`（`..` 之类目标端拒收的名字）、`no_source_bytes`（源端无字节）、`attachment_unmatched`（附件路径匹配不到文件）、`verify_failed`（复制后尺寸不符）。→ 判据：**每一类对应不同处置**（改名/重传/补源/修引用/重试），混成一个"失败"就只能整批重来。
 - **与 `meta/knowledge-governance` `r1258B-2`、`wb-release-maintain` `r604A` 分工**：前者管**镜像发布四要素对账（路径/大小/SHA-256/权限位）**、后者管**迁移被信号中断的退出码**；本条管**搬运工具的"已复制"判据、校验降级声明、可重入与失败分类**，重叠约 55%，独有增量 >40%。→ **提升层**：工作流（搬运与迁移验收单）／工具（校验降级显式化）。触发词：relocate-files、counts as copied、same size different content、size only and says so、nothing deleted from local、file_conflict、bad_name、no_source_bytes、verify_failed。
 
+## r1290B-1 · 报表先声明"数据覆盖到哪天"，空图不等于零（来源：docs.n8n.io `changelog/readme.md` §Insights alerts you when date ranges exceed available data（n8n 2.29，2026-06-30 发布），88,820 字符，2026-12-13 r1290B 重拉判重；逐串命中 `No data in range` / `The alert specifies the earliest available date` / `retention configuration` / `Partial data`；全库 `No data in range` 0 / `The alert specifies the earliest available date` 0 / `retention configuration` 0）
+
+- **★空图有三种成因，只有一种该报错**：官方把日期区间与保留窗口的关系拆成 `No data in range`（整段落在保留窗口外）、`Partial data`（部分有数据，并给出`earliest available date`）、`Complete data`（无提示）。→ 判据：**看到空图表先问"这段有留存吗"再问"是不是坏了"**——把"无数据"当成"系统故障"会把排障引到错的地方。
+- **★缺口要报"从哪天开始有数据"，而不是只报"数据不全"**：`The alert specifies the earliest available date so you know where your data begins`。→ 判据：**可用区间是读者自己截取图表的最小信息**；只写"部分数据"等于让读者猜边界。
+- **★告警只反映留存配置，不会延长留存**：`the alerts reflect your current retention configuration and do not extend how long execution data is stored`。→ 判据：**提示不能替代补数**——想要更长的区间得改留存策略并等新数据沉淀，不能靠刷新页面。
+- **★"完全覆盖"是唯一可以不提示的状态**：完整时 `No alert appears`。→ 判据：**默认静默必须对应"真的齐"**，否则静默就成了误报的来源。
+- **与既有条分工**：`wb-artifact-verification` 既有条管**数字可复算与口径核对**、`wb-doc-writing` 管**图表呈现**；本条管**数据覆盖窗口的三态声明与空图归因**，重叠约 25%、独有增量 >70%。→ **提升层**：工作流（数据可信度前置说明）／可复用 Skill（报表页固定加"覆盖区间+缺口起点"两行）。触发词：No data in range、Partial data、earliest available date、retention window、空图归因、数据覆盖声明。

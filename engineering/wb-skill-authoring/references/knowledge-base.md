@@ -8947,3 +8947,10 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★简单一步任务本来就不会触发，这是设计不是 bug**：`agents typically only consult skills for tasks that require knowledge or capabilities beyond what they can handle alone`。→ 判据：**拿"读这个 PDF"测触发会说描述失灵**；测试题要选"模型单独做会做错"的那类。
 - **★描述要"往前推"而不是"守边界"**：主动列适用场景，包括用户没点名领域的说法（"even if they don't explicitly mention 'CSV'"）。→ 判据：**触发率低先加场景句**，不是加关键词堆。
 - **与 `r1284B-1`/`r1284C-1` 分工**：那两条管预算与字段硬顶（1%/1,536）；本条管**触发准确率的实测方法与 1024 下限**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（描述回归测试）／可复用 Skill（20 条 eval 模板）。触发词：should_trigger、trigger eval queries、1024 characters、pushy description。
+
+## r1290B-2 · 远端提供的技能只剩内容：执行特性全部失效（来源：code.claude.com `docs/en/skills.md` §Skills from MCP servers / Skill features that don't apply，111,582 字符，2026-12-13 r1290B 重拉判据；逐串命中 `MCP resources` / `they don't run` / `aren't attached` / `aren't substituted`；全库四串均 0）
+
+- **★同叫 SKILL.md，来源决定能力边界**：MCP 服务器把技能作为 `MCP resources` 提供，Claude 读的是服务端给的内容；因此本地技能的这些特性**不适用**：frontmatter 的 `allowed-tools`、`disallowed-tools`、`hooks`、`model`、`effort`、`context`、`agent`、`background`、`shell`、`paths`、`metadata` 被忽略。→ 判据：**远程技能不能声明权限，也不能声明运行环境**——写在这些字段里的约束到了远端等于没写。
+- **★三类"执行占位"到远端全部空转**：`` !`命令` `` 不执行（`they don't run`）、`@` 引用不附带文件（`aren't attached`）、`${CLAUDE_PROJECT_DIR}` 与 `${CLAUDE_SESSION_ID}` 不做替换（`aren't substituted`）。→ 判据：**移植到远端的技能必须自包含**——凡是靠"现场读文件/现场跑命令/现场取路径"的内容，要在文本里写死或改成对话内索取。
+- **★可移植写法：内容型与执行型分两包**：内容型（约定、清单、模板、判定标准）天然可远端分发；执行型（跑命令、读仓库、写文件）只能留本地技能。→ 判据：**同一套方法论拆成"知识包 + 执行包"**，知识包给远端/共享，执行包留本机，别指望一份文件两头通吃。
+- **与既有条分工**：`wb-skill-authoring` 既有条管**frontmatter 六字段可移植性与越界字段硬报错**、`skills-security-check` 管**安装前扫描**；本条管**执行特性在远端全部失效这一整类边界**，重叠约 30%、独有增量 >65%。→ **提升层**：可复用 Skill（远端/本地双包拆分）／工作流（分发前自检：有没有 `!`、`@`、路径变量）。触发词：MCP-provided skills、features that don't apply、`!` 命令不执行、`@` 不附带、${CLAUDE_PROJECT_DIR}、知识包与执行包。
