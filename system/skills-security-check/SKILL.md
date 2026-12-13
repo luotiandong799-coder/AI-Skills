@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.333.0
+version: 1.334.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -402,3 +402,12 @@ modules: SI
 - **★限制不是"以后不让用"，而是"现在就断"**：受限类型会让**用到它的工作流无法发布，且已有执行开始失败**，直到重新允许或从流里移除。→ 判据：**限制是带即时反作用的变更**，必须按"变更窗口"操作（先摘依赖、再限制、再观察），否则等于在业务高峰直接掐断；这也是"影响面预览"要先看的原因。
 - **★影响面预览要在提交前给"工作流数 + 活跃工作流数"**：改动前弹出的复核对话框明确这两项。→ 判据：**总数不等于活跃数**——停用的流可以事后改，活跃的流是当下要付的代价，决策要按后者。
 - **与 `skills-security-check` 本轮 r1289B-1（策略=有序规则+默认动作、七处检查点）分工**：那条管**策略求值代数**；本条管**能力面拆分、计数快照、限制的即时反作用**，重叠约 40%、独有增量 >55%。→ **提升层**：安全边界（授权粒度）/ 工作流（限制类变更的操作顺序）。触发词：node vs trigger separate controls、Usage counts load once per tab visit、reload to see current numbers、executions fail until you allow、active workflows affected。
+
+## r1290A-3 · 技能自带的工具授权只管一轮，且在陌生目录里同样生效（来源：code.claude.com `docs/en/skills.md` §Pre-approve tools for a skill / When only managed permission rules apply，111,582 字符，2026-12-13 r1290A 实拉；逐串命中 `clears when you send a message after the turn` / `you've never trusted` / `can still call tools that aren't listed` / `the classifier can block`；全库 `clears when you send a message after the turn` 0 / `you've never trusted` 0 / `can still call tools that aren't listed` 0）
+
+- **★预授权是"一轮有效"，不是"会话有效"**：主对话里技能声明的 `allowed-tools`，在调用它的那一轮结束后、你下一次发消息时就清掉；要整场有效得写进权限设置。→ 判据：**把 allowed-tools 当长期豁免是误读**——跨多轮的自动化要么每轮重调技能，要么把规则上移到 settings。
+- **★白名单不等于封闭**：`Unlisted tools: Claude can still call tools that aren't listed, under your permission settings`。→ 判据：**allowed-tools 是"少弹窗"，不是"只能用这些"**；想真正收窄工具面要用 `disallowed-tools` 或全局 deny 规则。
+- **★陌生仓库里的技能能给自己发权限**：`Claude Code applies a project skill's allowed-tools even in a -p run in a folder you've never trusted`，官方直说 `review the allowed-tools of skills checked into a repository before you run Claude Code there`。→ 判据：**clone 别人的仓库后第一件事是审 skills 里的 allowed-tools**，别先信任目录再信任权限。
+- **★auto 模式的分类器可以把已授权的命令再拦一次**：`the classifier can block a Bash or PowerShell command listed in allowed-tools`。→ 判据：**"配了白名单还被拦"是预期行为**，别把它当配置失效去调参。
+- **★企业侧可以整体没收技能的自授权**：`allowManagedPermissionRulesOnly` 会让项目/个人技能的 `allowed-tools` 被忽略、改走组织规则与正常提示；`strictPluginOnlyCustomization` 里列 `hooks` 时，声明 hooks 的技能连 `allowed-tools` 预授权也一起失去。→ 判据：**技能的权限声明是"申请"，管理策略才是"批准"**——两者冲突时以策略为准，这也是自建技能库该有的兜底位。
+- **与既有条分工**：`skills-security-check` 既有条管**安装前扫描与不可见字符**、`wb-skill-authoring` 管**描述与命名**；本条管**工具授权的时效、边界与陌生目录生效**，重叠约 30%、独有增量 >65%。→ **提升层**：工具（权限面收敛）／工作流（审仓清单）／可复用 Skill（allowed-tools 写法：只列本轮要用的，长期规则进 settings）。触发词：allowed-tools、disallowed-tools、grant clears、untrusted folder、auto mode classifier、allowManagedPermissionRulesOnly、strictPluginOnlyCustomization。

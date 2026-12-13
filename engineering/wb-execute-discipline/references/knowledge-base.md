@@ -27277,3 +27277,12 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★scope 固定签发时刻，老 key 不会长出新能力**：`Scopes are fixed on a key when you create it`，已有 key 不会获得新 scope，要新能力得**新签一把**。→ 判据：**权限扩容的正确动作是换钥匙，不是升级旧钥匙**；这也顺带解释了"同一个 key 一会儿能写一会儿 403"的现象不是抖动。
 - **★API 写走的是和 UI 同一套校验**：原文强调"API 驱动的变更与在界面点保存完全等效"。→ 判据：**两条写路径必须共用校验**，否则 IaC 会造出"UI 不让你存、API 存进去了"的非法状态；反过来，用 API 复现 UI 报错是合法排障手段。
 - **与既有"环境变量是唯一真源、模板要逐项 diff"条目分工**：那条管**变量清单与升级 diff**；本条管**写接口的替换/冲突/scope 语义**，重叠约 20%、独有增量 >75%。→ **提升层**：工具（配置 API 契约）/ 工作流（IaC 变更的安全写法：GET→改→PUT、409 不重试、换 key 扩容）。触发词：PUT 全量、partial bodies 400、read-only counts ignored、409 Conflict、env 优先、Scopes are fixed、新签 key、API 与 UI 同校验。
+
+## r1290A-2 · 表单入口的身份只能来自会话，登录也不等于有权提交（来源：docs.n8n.io `integrations/builtin/core-nodes/n8n-nodes-base.formtrigger.md` §Authentication / Using n8n User Auth，15,387 字符，2026-12-13 r1290A 实拉；逐串命中 `Include User in Output` / `Require Workflow Execute Permission` / `receive a 401 response`；全库 `Include User in Output` 0 / `Require Workflow Execute Permission` 0）
+
+- **★拒绝要发生在入口，不进入执行**：`Unauthenticated visitors loading the form are redirected to the n8n sign-in page`、`Unauthenticated form submissions receive a 401 response`。→ 判据：**未登录提交不该先跑一遍流程再判权限**——401 挡在门口，执行列表才不会被无效运行塞满。
+- **★身份字段取自已认证账户，不取自填写内容**：默认把提交者的 `ID, email, first name, last name` 注入输出，`taken from their n8n account rather than from anything they typed`；于是 `Nobody can file a request under a colleague's name, and you don't need to ask for an email address at all`。→ 判据：**凡是"谁提交的"要落到后续动作里，就别再让用户填姓名/邮箱**——自报字段既能冒名又是脏数据源。
+- **★身份默认进输出，想不留痕要主动关**：`Include User in Output` 关掉后这些字段不进执行数据。→ 判据：**"需要它是为了路由，不需要它是为了合规"**——内部请求流要身份、对外收集类表单要最小化留存，两件事分别配。
+- **★登录 ≠ 有执行权，还需第二道开关**：`Require Workflow Execute Permission` 要求触发者对该工作流所在项目也有执行权限，`Users who are logged in but lack execute permission on the workflow can't submit the form`。→ 判据：**认证回答"你是谁"，授权回答"你能不能开这一单"**；只做前者，等于让任何同事都能触发别人的工作流（尤其配 end-user credentials 时每人用自己的账号跑）。
+- **★多页表单全页生效**：鉴权覆盖 multi-page form 的每一页，不是只在第一页。→ 判据：**分步表单别把身份校验写在第 1 步的节点里**——后面几页可直连提交时就成了绕过口。
+- **与既有条分工**：`si-safety-governance` 既有条管**身份映射与角色来源**、`wb-execute-discipline` 既有条管**执行前检查**；本条管**入口侧的身份获取方式与"认证/授权两开关"**，重叠约 35%、独有增量 >60%。→ **提升层**：工作流（入口鉴权）／可复用 Skill（表单入口三条：401 在门口、身份取自会话、执行权单开）。触发词：n8n User Auth、401、Include User in Output、Require Workflow Execute Permission、身份取自账户、冒名提交、end-user credentials。

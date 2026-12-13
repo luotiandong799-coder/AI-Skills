@@ -2060,3 +2060,12 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★生效时机是"每次登录重新求值"，不是实时推送**：`re-evaluated on every login`。→ 判据：**降权/调岗不会立刻生效到所有会话**——高风险场景（离职、越权事件）必须补一步"强制会话失效/改签 token"，指望映射自己生效就是留窗口。
 - **★JIT 前置：用户得先被创建出来**：映射在 `With JIT provisioning enabled` 下才自动落到新用户。→ 判据：**"规则配好了但人进不来"先查 JIT**，这是和"规则写错"完全不同的故障面。
 - **与 `si-safety-governance` 既有"审批按上下文栈组合"分工**：那条管**动作级策略叠加**；本条管**身份→角色的映射所有权与生效时机**，重叠 <20%、独有增量 >80%。→ **提升层**：安全边界（映射所有权与生效窗口）/ 可复用 Skill（"改完权限什么时候生效"必答清单）。触发词：IdP role mapping、$claims、SAML attributes、OIDC claims、standard group membership、re-evaluated on every login、JIT provisioning、强制会话失效。
+
+## r1290A-1 · 人工审批的三件事要分开记：谁批的、何时批的、批完卡片留不留（来源：docs.n8n.io `changelog/readme.md` §Capture who approved and when in human-in-the-loop steps（n8n 2.30，2026-07-07 发布），88,820 字符，2026-12-13 r1290A 实拉；逐串命中 `respondedAt` / `After Decision` / `Capture Who Responded` / `webhook-waiting-slack`；全库 `respondedAt` 0 / `After Decision` 0 / `Capture Who Responded` 0 / `webhook-waiting-slack` 0）
+
+- **★"何时答复"默认就有，"谁答复"要显式打开**：所有 Send and Wait 节点（Slack、Telegram、Discord、WhatsApp、Google Chat、Gmail、Outlook、Email/SMTP、Teams、Chat Trigger）在收到响应的那一刻输出 `respondedAt` ISO-8601 时间戳，`No configuration is required`、`does not change the output shape for existing workflows`；而"谁批的"要另开 `Capture Who Responded`。→ 判据：**时间轴是便宜的默认项，身份是昂贵的可选项**——审计只写"某时批了"而没写"谁批的"，等于没留证据。
+- **★答复者身份记的是四项原始字段，不是显示名**：Advanced Interactivity 记录其 `ID, name, username` 与（Slack 且 scope 允许时）`email`，外加频道与消息 ID。→ 判据：**审计主键用 ID，姓名只是注释**；只存昵称的留痕，改个名就对不上人。
+- **★不在名单的人得到的是一封私信，不是拒绝**：`Anyone not on the list gets a private notice you can word yourself, and the workflow keeps waiting`。→ 判据：**"无权批准"要写成"你不在批准人里，流程仍在等别人"**——直接报错的写法会让申请人以为单子废了，从而重复提交。
+- **★决策之后消息怎么处置是三档，不是两档**：`After Decision` 可选"显示结果并撤按钮（默认）""只撤按钮""保持原样"。→ 判据：**审批卡本身就是审计界面**——留着按钮的已决消息，最容易被下一个人再点一次；默认档（显结果+撤按钮）才是安全默认值。
+- **★审批要先满足可达性，才谈功能**：Slack 需实例可被公网 HTTPS 访问、开 Interactivity、Request URL 指到 `https://<实例>/webhook-waiting-slack`、并把 signing secret 填进凭据；Telegram 只支持 443/80/88/8443 端口。→ 判据：**内网自建实例上用 IM 审批，第一步是打通回调地址**，不是配节点。
+- **与既有条分工**：`agent/agent-guild` Cap53 管**审批列表=响应权而非可见权的反模式**、`si-safety-governance` 既有条管**审批按上下文栈组合**；本条管**三类留痕字段的分工（时间/身份/卡片状态）与可达性前置**，重叠约 45%、独有增量 >50%。→ **提升层**：工作流（人工审批留痕设计）／可复用 Skill（审批卡四要素：谁、何时、结果、卡面处置）。触发词：respondedAt、Capture Who Responded、Restrict Who Can Approve、After Decision、webhook-waiting-slack、signature secret、human-in-the-loop 审计。
