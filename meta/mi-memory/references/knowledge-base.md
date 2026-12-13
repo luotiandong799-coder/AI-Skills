@@ -1150,3 +1150,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★排除自己的检索工具，防递归检索**；**补充层失败不得让人失去原有能力**（hook 挂了原生读仍然可用）。→ 判据：**附加能力必须是叠加，不是替代**。
 - **★取数按三步走而不是一次全拉**：先取"索引"（紧凑观察清单）→ 结合时间线上下文推理 → 再只取被选中 ID 的明细；不提供 auto / guided 模式、不提供 continuation cursor。→ 判据：**"一次性把全部明细塞进来"是最贵的检索**；索引先行、明细按需。
 - **提升层**：工具（注入面与检索预算）／模型（数据域标注与 ID 命名空间）。触发词：content envelope、raw JSON never context、evidence not instructions、10,000 characters、observation index、smart search、dumb search、ID namespace、recursive exclusion。
+
+## r1311B-3 · 记忆条目三字段：生效时间/遗忘时间/是否参与检索；停用不删（来源：ragflow `docs/guides/memory/message_page.md`，SHA 884b6318，2026-12-14 实拉）
+- `valid date` 生效时间、`forget at` 遗忘时间（未遗忘为空）、`enable` 是否参与检索；**停用后条目仍保留、可审计，但不再影响召回**——用停用解决“暂时别召回”，别用删除。
+- 提取结果不符预期先查提取侧 prompts 与 temperature，不改存储结构。与 r1263A-2（遗忘≠擦除）分工：本条管单条生命周期字段，重叠约 35%。全库 `forget at` 0 / `遗忘时间` 0。

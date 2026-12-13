@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.8.0
+version: 1.8.1
 module: KI
 modules: KI
 ---
@@ -201,3 +201,15 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **★加桥接题排除“模型只是抄证据”**：HotpotQA 里桥接题答案不在任何单句里，必须连接两条事实；原文 All 33.3→74.7、Bridge 27.0→73.0、Comparison 60.7→82.1。→ 判据：**只测单跳题，无法区分“会找”与“会抄”**；至少放一组需要跨两条证据连接的题，增益仍成立才算检索真的帮上推理。
 - **★证据要“少而准”，不是越多越好**：原文说少量精准证据、给模型留推理空间，胜过长的多段上下文。→ 判据：**按“能否支撑这一步推理”选证据，不按召回条数堆上下文**；检索评测应同时记录送入的 token 量与增益，避免用上下文膨胀换分数。
 - **与 `r1226B-3` / `r1227A-1` 的分工**：那两条管候选池召回上限与查询侧编码；本条管**怎么用对照实验证明检索贡献、怎么防答案泄漏、怎么用桥接题排除抄答案**。重叠约 20%，独有增量 >75%。→ **提升层**：工作流（检索增益归因实验）/ 可复用 Skill（检索收益验收单）。触发词：closed-book baseline、evidence-supplied、weights unchanged、answer key never in store、independent reference text、bridge questions、cannot be answered by copying、small precise evidence。
+
+## r1311B-1 · 非结构化文档先“编译”成六种结构化产物：按信息形态选形态，产物是检索的辅助先验而不是替代（来源：GitHub `infiniflow/ragflow`·`docs/guides/knowledge_compilation/overview.md`，SHA `22e05cac7910f5d51e467b4446e1f3da9dcedee2`，2026-12-14 r1311B 经 GitHub 工具实拉全文；逐串命中 `converts unstructured documents into structured knowledge content` / `suitable for content such as personal relationships, organizational structures, and product relationships` / `suitable for chapter structures, topic classification, and knowledge system organization` / `preserves the original document structure and enhances chapter positioning` / `Organizes event information in chronological order` / `used as auxiliary information for subsequent retrieval and Q&A`；全库 `knowledge compilation` 0 / `page index` 0）
+- **★六种产物对应六种信息形态**：关系（人/组织/产品）→ 图谱；层级与主题 → 知识树；章节与页码定位 → 页索引；围绕单一主题发散 → 思维导图；带明确时间的事件 → 时间线；主题互相引用且内容厚 → 知识页（Wiki）。选错形态＝把时间序列硬塞进层级树，检索时反而更难定位。
+- **★顺序是“先看文档长什么样，再选产物”**：先判这份材料的信息骨架（关系/层级/章节/时间/主题/互链）属于哪一类，再决定产物；不是先定产物再让文档去适配。
+- **★产物是“辅助信息”，不是替代检索**：原文把它定位成 subsequent retrieval 的辅助；结构化产物给检索补结构先验（章节定位、时间边界、实体关系），向量库仍是主检索面。→ 判据：**做完产物还要能回答“它帮我缩小了哪个检索维度”**；答不出就是多存了一份副本。
+- **与 `四·分块 chunking` 的分工**：那条管块边界与可追溯；本条管**整篇级结构产物怎么选形态、怎么与检索配合**，重叠约 25%。→ **提升层**：工作流（知识库生产）／可复用 Skill（产物形态选择单）。
+
+## r1311B-2 · 解析完成 ≠ 产物就绪：缺产物先查日志里的待办与错误，别据此判管线失败；首次先少量代表性文档试点再放量（来源：同上 overview.md；逐串命中 `Document parsing and background Dataset-level artifact processing complete separately` / `Wiki generation and merging may finish later` / `Check the compilation status and Logs > Dataset for pending tasks or errors` / `A missing artifact immediately after parsing does not by itself indicate a pipeline failure` / `select a small number of representative documents for testing` / `After confirming the output structure and quality, process data at a larger scale`；全库 `pending tasks` 4 命中均非此判据）
+- **★两段完成，两个时间点**：文档解析与产物加工是分开完成的，Wiki 类生成与合并还会更晚。→ 判据：**“解析成功但产物没出来”是正常中间态**，不是故障。
+- **★报故障前必须先给出日志证据**：原文明确“缺产物本身不足以证明管线失败”，要先看编译状态与 `Logs > Dataset` 里的待办/错误。只有 pending → 等；有 error → 才是故障。没有证据就重跑，会叠加重复产物把问题变复杂。
+- **★放量前先小样本验收**：先挑少量有代表性的文档跑通、确认产物结构与质量，再整库处理。→ 判据：**整库跑完才发现结构不对，返工成本是试点的几十倍**。
+- **与 `r1226B-3` 分工**：那条管候选池召回上限；本条管**异步产物的完成判定与试点放量节奏**。→ **提升层**：工作流（异步判定 + 灰度放量）／可复用 Skill（失败判定的证据前置）。

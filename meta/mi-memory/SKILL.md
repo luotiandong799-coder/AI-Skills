@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.76.2
+version: 2.76.3
 module: MI
 modules: MI,AI
 ---
@@ -355,3 +355,9 @@ modules: MI,AI
 - **★排除自己的检索工具，防递归检索**；**补充层失败不得让人失去原有能力**（hook 挂了原生读仍然可用）。→ 判据：**附加能力必须是叠加，不是替代**。
 - **★取数按三步走而不是一次全拉**：先取"索引"（紧凑观察清单）→ 结合时间线上下文推理 → 再只取被选中 ID 的明细；不提供 auto / guided 模式、不提供 continuation cursor。→ 判据：**"一次性把全部明细塞进来"是最贵的检索**；索引先行、明细按需。
 - **提升层**：工具（注入面与检索预算）／模型（数据域标注与 ID 命名空间）。触发词：content envelope、raw JSON never context、evidence not instructions、10,000 characters、observation index、smart search、dumb search、ID namespace、recursive exclusion。
+
+## r1311B-3 · 记忆条目要带三件元数据：生效时间、遗忘时间、是否参与检索——停用保留但不再影响召回，“停”与“删”必须分开（来源：GitHub `infiniflow/ragflow`·`docs/guides/memory/message_page.md`，SHA `884b6318d543bc96238593810ffdd03f0099ffb6`，2026-12-14 r1311B 经 GitHub 工具实拉全文；逐串命中 `sessions, source Agents, message types, valid time, forgotten status, and enabled status` / `The valid time of this memory, that is, the effective time` / `The time when this message was forgotten` / `After it is disabled, the message is still retained, but it no longer affects Agent retrieval results` / `If the extraction result does not meet expectations, check these configurations first`；全库 `forget at` 0 / `遗忘时间` 0）
+- **★条目级三问**：这条记忆**何时生效**（valid date）、**何时失效/被遗忘**（forget at，未遗忘则为空）、**现在是否参与检索**（enable）。→ 判据：**每条记忆都能答出这三问**；答不出，说明你在用“整库删除”代替“条目停用”。
+- **★“停用”与“删除”是两种动作**：停用后条目仍被保留、可审计、可复盘，但不再进入召回；删除是不可逆移除。→ 判据：**想“让它暂时别影响回答”就用停用**；用删除去解决“这条暂时不该被召回”，等于把可恢复的开关做成不可逆操作。
+- **★提取质量不符预期，先查提取侧的提示与温度**：原文把“提取结果不符预期”的第一排查项指向配置页里的提取 prompts 与 temperature，而不是先去改存储结构。→ 判据：**抽取不准＝抽取侧参数问题**，改库结构只会把问题挪个位置。
+- **与 `r1263A-2` 的分工**：那条管“遗忘不等于擦除”——删不掉的副本要写进非承诺清单；本条管**单条记忆的生效/失效/停用三字段与生命周期开关**，重叠约 35%，独有增量 >60%。→ **提升层**：工具（记忆条目元数据）／工作流（记忆生命周期治理）。触发词：valid date、forget at、enabled status、停用不删、提取 prompt 与 temperature。
