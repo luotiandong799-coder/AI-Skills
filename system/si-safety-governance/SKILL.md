@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）
-version: 4.64.0
+version: 4.65.0
 module: SI
 modules: SI,EI
 ---
@@ -508,3 +508,13 @@ modules: SI,EI
 - **★换通道不换授权**：`Routing changes only the mutation transport, not what any policy or grant authorizes to execute.` → 判据：别拿"我走本地/网关/节点"解释权限差异——传输路径和授权范围是两件事，换路不会让原本被拒的命令变得可执行。
 - **与 `si-safety-governance` 既有审批条分工**：`r1289A-1` 管"审批留痕三类"、`r1290C-2` 管"工具级闸门放哪"；本条管**放行凭证的作用域、所有权、到期、并发写入与真源层级**，重叠约 30%、独有增量 >65%。
 - **提升层**：工作流（审批授权治理）／工具（CAS 写策略、grant 生命周期）／可复用 Skill（常驻授权台账三列：owner / 精确命令 / 到期）。触发词：allow-always means always allow here、exact arguments and current working directory、standing grant、use count、snapshot-hash compare-and-set、host approvals document is the source of truth、expires-in-days、spawn boundary。
+
+## r1291C-2 · 策略要在"所有能产生执行的入口"生效，拦截要给定位并留审计（来源：n8n `changelog/readme.md` §Control which nodes users can add and run, per instance or per project（2.44，2026-10-13），88,820 字符，2026-12-13 r1291C 重拉；逐串命中 `CLI imports, source control pulls, and credential tests are checked too` / `lists each blocked node with a link to find it` / `Every block also sends an audit event` / `including the version you read`；全库 `CLI imports, source control pulls, and credential tests` 0）
+
+- **★检查点是"入口清单"，不是"运行按钮"**：策略在保存、发布、运行时检查，也检查 **agent 在配置或聊天里用工具**、**CLI 导入**、**源码控制拉取**、**凭据测试**。→ 判据：只挡界面里点运行＝摆设；**把所有能产生执行的入口列成清单，一个不漏**（尤其 agent 与 CI 这两条旁路，是绕开治理最常见的路）。
+- **★拒绝要指路，不是一句"禁止"**：被拦的节点在搜索里带锁图标、详情变只读；发布或运行时直接拒，并 `lists each blocked node with a link to find it`。→ 判据：**拒绝信息里必须含"改哪里"**，否则用户只能瞎试或找管理员，治理成本全转到人身上。
+- **★每次拦截都发审计事件**：`Every block also sends an audit event` 到日志外发目的地。→ 判据：**静默拦截查不出"谁在反复试探"**；拦截日志是发现内部绕行企图的唯一线索。
+- **★三态规则 + 层级优先**：规则是 allow / deny / delegate 的有序列表加默认动作；实例先评——`A deny there is final`（项目不能覆盖），allow 才交给项目决定（项目只能更严），delegate 默认拦、项目可显式放行。→ 判据：这就是"**默认拒绝 + 显式放行 + 上层可一票否决**"的写法；把默认设成 allow，等于所有治理都靠有人主动去关。
+- **★写策略是"读版本-整份写回"的乐观锁**：`GET` 读当前策略与 `version`，`PUT` 整份带回 `including the version you read`，约一秒生效。→ 判据：**策略这类全局文档必须带版本号写回**，否则两个人同时改，后写的把先写的静默吞掉。
+- **与 `si-safety-governance` 既有"节点/凭据策略"条分工**：既有条管策略的内容口径；本条管**检查点覆盖面、拒绝可定位、拦截审计与并发写入**，重叠约 30%、独有增量 >60%。
+- **提升层**：工作流（策略落地的入口清单）／工具（版本化 PUT）／可复用 Skill（策略上线检查单：入口全覆盖 → 拒绝带定位 → 拦截留审计 → 版本化写入 → 默认拒绝）。触发词：node type policy、delegate、a deny there is final、CLI imports source control pulls credential tests、each blocked node with a link、audit event per block、version you read。

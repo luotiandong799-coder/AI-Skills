@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.210.0
+version: 1.211.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -364,3 +364,15 @@ modules: EI
 - **★多 main 时"一个 main 认领一次运行"，不是 leader 全发**：`one main claims each run`。→ 判据：**水平扩容的调度器要"认领"语义**；靠"只有 leader 发"在 leader 切换窗口会双发或漏发，认领式则在数据库层天然去重。
 - **★回退开关已被弃用，别当长期方案**：`N8N_SCHEDULER_TRIGGER_NODE_MODE=legacy` 保留钟面对齐、`N8N_SCHEDULER_ENABLED=false` 退回内存调度器，但**两者都已弃用并在启动时告警**。→ 判据：**回退只用于迁移窗口**，把它写进长期运维手册等于给未来埋一次强制迁移。
 - **与既有"调度先落库再等到点"条目分工**：那条管**持久化与重启不丢**（store-before-due、grace period、misfire policy）；本条管**相位语义、升级副作用、多 main 认领、回退弃用**，重叠约 30%、独有增量 >60%。→ **提升层**：工作流（定时任务相位核对单）/ 可复用 Skill（"平台升级是否改了我的时间语义"自查）。触发词：steady N apart、clock boundaries、counted from when you published、switch over on upgrade、one main claims each run、misfire policy、N8N_SCHEDULER_TRIGGER_NODE_MODE legacy。
+
+## r1291C-1 · 跨环境提升是一道"可审的闸"：秘密不进仓库、缺失先列 Blockers、评审期间锁项目（来源：n8n `changelog/readme.md` §Promote selected workflows between instances through Git（3.1，2026-11-03）＋§Review and approve promotions through GitLab merge requests，88,820 字符，2026-12-13 r1291C 实拉；逐串命中 `credential secrets never go to the repository` / `Blockers` / `You can't promote that project again` / `Approve and merge is disabled automatically`；全库 `credential secrets never go to the repository` 0 / `Blockers tab` 0）
+
+- **★提升是"逐条选 + 画布 diff"，不是整库同步**：在源实例挑工作流、逐个看变更，n8n 连同它们用到的 credentials、variables、data table schemas、folders、tags 一起带过去；而 `credential secrets never go to the repository`——秘密留在目标端"创建一次、以后复用"。→ 判据：**跨环境搬东西，搬"结构与引用"，不搬"秘密本体"**；把密钥塞进 Git 就是把仓库变成第二份凭据库。
+- **★落地前先亮"缺什么"**：目标实例有 Blockers 标签页，列出缺失的凭据/变量/访问，apply 之前就把缺口摆出来。→ 判据：**差异要先变成清单再动手**；等到 apply 失败才发现缺凭据，等于把一次可控迁移变成一次线上中断。
+- **★破坏性变更要二次确认**：`Changes that would remove data table columns or delete projects need your confirmation first`。→ 判据：**"会丢东西"的变更必须单列成一道确认**，和"普通新增"混在一个按钮里迟早误删。
+- **★审批落在 Git 平台侧，审批人留名**：Approve and merge 会合并 MR、删分支，并把审批人姓名写成 note；目标实例**只有审批之后才看到变更**。→ 判据：审批不能只是"我们这个系统里点了个绿勾"——要留痕在真正的变更通道上，事后能追到人。
+- **★评审期间锁住该项目的再次提升**：`While a review is open for a project, you can't promote that project again`。→ 判据：**分支干净靠"一次只开一个评审"**；允许叠加提升，reviewer 看到的就是移动靶。
+- **★三个条件下"批准"自动禁用**：reviewer 在 GitLab 请求改动、存在冲突、载入评审后又推了新 commit。→ 判据：**按钮要跟着事实失效**；靠人记得"刚才有新提交别点"，等于把正确性押在记性上。
+- **★闸门按环境可选**：开 MR 走评审，或直接提交；仓库配置两种方式都不改。→ 判据：同一套流程要能"严/松"两档切换，否则严的那档会被绕过而不是被遵守。
+- **与 `wb-release-maintain` 既有依赖升级/变更说明条分工**：那些管"改了什么、怎么写说明"；本条管**变更怎么跨环境落地、谁批、批完留什么痕**，重叠约 25%、独有增量 >70%。
+- **提升层**：工作流（跨环境提升与评审闸门）／工具（Git 分支 + MR）／可复用 Skill（提升检查单：逐条 diff → Blockers 清单 → 破坏性确认 → 审批留名 → 评审期锁项目）。触发词：Git-based promotion、canvas diff、Blockers tab、credential secrets never go to the repository、Approve and merge、review 期间锁项目。
