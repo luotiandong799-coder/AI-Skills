@@ -12777,3 +12777,13 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★原始请求永远留在 transcript，超限动作要打日志**：transcript 保存完整原文，Gateway 记 `current input oversize: chars=… budget=… action=attached|cut`。→ 判据：**模型看到的是视图，存储里必须是原文**；日志里带 chars/budget/action 三个字段，才追得回"当时为什么少了一段"。
 - **与 `wb-context-compressor` 压缩条（`r1292A-3`）分工**：那条管**多轮历史**怎么折叠；本条管**单条**输入怎么收纳，重叠约 15%。
 - **提升层**：模型（超长输入的形状设计）／工具（附件+读法）／工作流（超限日志三字段）。触发词：1,048,576 characters、current-request.txt、only the middle is cut、oversize、attached|cut、smaller models unreliable。
+
+## r1294A-3 · 交接文档要自带"会过期"声明、写进系统临时目录、附建议技能清单（来源：GitHub `mattpocock/skills`·`skills/productivity/handoff/SKILL.md`（SHA d71825f2），2026-12-13 r1294A 经 GitHub contents API 实拉；逐串命中 `Start the document with the date and time you wrote it` / `every claim was true then but may have moved on: check any state (branches, PRs, issues) before acting on it` / `Include a "suggested skills" section` / `Do not duplicate content already captured in other artifacts` / `Redact any sensitive information`；全库 `may have moved on` 0 / `every claim was true then` 0）
+
+- **★交接文档第一行是时间戳，第二句是"会过期"声明**：明写"以下每一条在当时为真，现在可能已经变了——**动手前先核对状态（分支/PR/issue）**"。→ 判据：**交接文档最大的风险不是漏写，是被当成现状直接执行**；一句免责声明比多写十段细节更值。
+- **★写在系统临时目录（`%TEMP%` / `$TMPDIR` / `/tmp`），不写进工作区**：交接是**过程件**不是产物，落进仓库会变成需要维护的沉积层。→ 判据：**能被当产物检出的东西，就会被要求保持正确**。
+- **★附"建议技能"清单**：点名下一轮该调用哪些技能，而不是让接手者自己猜该用哪套流程。→ 判据：**流程选择不该让新上下文重新发明**。
+- **★不复述别的工件**：规格、计划、ADR、issue、commit、diff 里已有的，**只给路径或链接**，不搬正文；同时**脱敏**（密钥、口令、可识别个人身份的信息）。
+- **★按"下一轮要干什么"裁剪**：用户给了用途描述，就照那个用途组织文档；没给才写通用交接。
+- **与 `wb-context-compressor` 既有四要素（做过什么/哪里失败/为什么改向/下一步）分工**：那些是内容骨架，本条补**时间戳+过期声明、落地位置、建议技能、禁止复述与脱敏**，重叠约 40%、独有增量 >55%。
+- **提升层**：工作流（跨会话交接）／可复用 Skill（交接文档模板）。
