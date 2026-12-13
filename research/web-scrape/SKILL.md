@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取网页并输出干净的 Markdown、纯文本、HTML 或结构化 JSON。当用户要读取、抓取、整理某个网站或 AI Agent 站点的内容，需要批量采集公开网页数据、提取列表页字段，或要求"把某个网页/网站抓下来"时使用。不适用于需要登录、付费墙后的内容。也不适用平台类内容（小红书/推特/B站/LinkedIn/YouTube/雪球/播客）与全网调研——那些走 `agent-reach`。
 module: KI
 modules: KI,OI
-version: 1.1.0
+version: 1.1.1
 ---
 
 # 网页抓取
@@ -322,3 +322,21 @@ python -c "import trafilatura" 2>&1 || echo "L1 不可用：先按第六节装�
 - **提升层：工作流**——同一批页面调 N 次选择器只发 1 次请求，既省时间也降对方压力，与本技能「十一、合规红线」同向。
 
 > 注：本技能的 `scripts/scrape.py` 尚未内置指纹回放缓存与 adaptive 存档，上面三条先作判据；要脚本化时按此改，别另造一套。
+
+## r1311C-1 · 抓取结果要分两个问题：内容多旧（新鲜度）与条目是否还存在（活性）；缓存窗口 `maxAge` 只回答前者（来源：GitHub `firecrawl/firecrawl`·`skills/firecrawl-build-scrape/references/freshness-and-liveness.md`，SHA `b598ce89b03ccc64aead0a34bf1a762c25e97613`，2026-12-14 r1311C 经 GitHub 工具实拉全文；逐串命中 `Two separate questions. Keep them separate in code` / `Freshness — how old is this content? Controlled by maxAge` / `Liveness — is the thing the page describes still active?` / `Set maxAge explicitly when the feature has a real staleness bound` / `maxAge: 0 skips index reuse and takes the live scrape path` / `surfaces live-site failures that a reused copy would have masked`；全库 `cacheState` 0 / `cachedAt` 0 / `内容活性` 0）
+- **★两个问题写进两个变量**：“这份内容有多旧”由缓存窗口决定（可自动）；“页面描述的东西还在不在”只能由应用按源站语义判断（不可自动）。把两者揉成一个“是否最新”的布尔值，等于让缓存替你判断业务状态。
+- **★`maxAge` 三种用法**：省略＝让服务按域名自适应（多数读的正确默认）；显式给值＝该功能确实有过期上限；`0`＝跳过索引复用走现场抓。`0` 的代价是延迟，收益是**暴露被复用副本掩盖的站点故障**——只在对“过期会导致错误或昂贵决策”的读上这样花。
+- **★解析类接口不吃这个旋钮**：不缓存的接口忽略客户端传入的窗口也不存结果，别在那里调参自我安慰。
+- **与 `缓存失效键` 条分工**：那条管本地指纹回放的键与统计；本条管**服务端索引复用的窗口语义与两个问题的分离**，重叠约 30%。→ **提升层**：工作流（抓取语义分层）／可复用 Skill（新鲜度预算）。
+
+## r1311C-2 · 验证“我拿到的是缓存还是现场”：命中状态、时间戳、来源 URL 三件证据；而 `url` 相等只能证明“可能没重定向”（来源：同上；逐串命中 `cacheState — "hit" or "miss", present only when index reuse was eligible` / `With maxAge: 0 the field is absent, which is itself the confirmation that no indexed copy was used` / `cachedAt — ISO timestamp of the reused copy, present on a "hit"` / `url — the URL the response came from` / `Differing values mean the request was redirected` / `Equal values are not proof that no redirect occurred, because url falls back to the requested URL when the engine reports none`）
+- **★命中证据要看三件**：`cacheState`（hit/miss，只有在“有资格复用”时才出现）、`cachedAt`（复用副本的时间戳，仅 hit 时给）、`url`（响应真正来自哪个 URL）。三者一起才说明“我拿到的是哪一份、多旧、从哪来”。
+- **★字段缺席也是一种证据**：设了 `maxAge: 0` 后 `cacheState` 缺席，本身就是“没有用索引副本”的确认——不要把“没这个字段”当成“没实现”。
+- **★反向证据的不对称必须写清**：`url` 与请求 URL 不同＝一定发生过重定向；相同＝**不能**证明没重定向，因为引擎不上报时 `url` 会回落到请求 URL。→ 判据：**只把“不同”当证据，“相同”当过证据就等于把缺失当否定**。
+- **提升层**：工具（响应元数据校验）／可复用 Skill（抓取证据三件套）。
+
+## r1311C-3 · `200 + 内容非空` 只证明抓取成功，不证明条目仍有效：优先取源站 API 的状态字段，证据不足就停在 `unknown` 而不是猜 active（来源：同上；逐串命中 `200 plus non-empty content means the fetch succeeded, not that the item described by the page is still active` / `plenty of sites serve a full page for a removed record` / `Prefer a source-specific API or identifier where one exists` / `Those usually state a status that the rendered page only implies` / `keep the state unknown and stop before an expensive or irreversible step rather than assuming active`）
+- **★状态码不是业务状态**：下架/删除的记录常常照样返回整页，抓取成功与“还在售/还在招/还生效”是两件事。→ 判据：**涉及“是否仍有效”的结论，必须有页面内的源站信号，不能拿 200 顶替**。
+- **★能用源站 API/标识取状态就别读渲染页**：API 直接给状态，渲染页只能“暗示”。→ 判据：**同一事实有两个来源时，选那个“说”而不是“暗示”的**。
+- **★不确定就 `unknown` 并停**：在昂贵或不可逆动作（下单、报名、删除、发布）之前，证据不充分时保持 unknown 并停手，而不是默认 active 往前冲。
+- **与 `四·结构化提取` 分工**：那条管字段抽取的 schema；本条管**抽取结果之外的“存在性状态”判定与停手点**。→ **提升层**：工作流（存在性判定链）／可复用 Skill（不可逆动作前的证据闸）。触发词：200 not active、unknown state、source-specific API。
