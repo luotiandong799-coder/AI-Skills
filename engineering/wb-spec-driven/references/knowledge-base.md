@@ -1628,3 +1628,64 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★先建票、第二遍再接依赖**：票要先有 id 才能互相引用；第二遍再连边和写交叉引用（占位 `#<n>` 会错误地自动链到无关工单）。→ 判据：**结构编辑分两趟做**，一趟全做完会出现一批链错的交叉引用。
 - **与 `wb-spec-driven` 既有「判定模型题型契约」条分工**：那条管**一次判定的输入形状**；本条管**跨会话的大任务怎么切、怎么排、怎么认领**，重叠约 15%。
 - **提升层**：工作流（大任务的地图法）／可复用 Skill（画图检查单：目的地 → 票/雾判定 → 范围外 → 认领 → 一票一会话 → 两趟连线）／工具（tracker 原生 blocking）。触发词：wayfinder、destination、fog of war、not yet specified、out of scope、claim by assignment、frontier、research branch。
+
+---
+
+# 下沉批次（来自 SKILL.md ## r1249C-1 · 长程目标书的目标七问 + 第零问：先自测海图，再写"哪条路不许走"（来源：GitHub `K 起 6 节，原文搬运零改写）
+
+## r1249C-1 · 长程目标书的目标七问 + 第零问：先自测海图，再写"哪条路不许走"（来源：GitHub `KKKKhazix/khazix-skills`·README 11,889 字符 2026-12-11 实拉，23,381★；逐串命中 `给 AI 定目标就像派一艘船出海，出海前你必须想清楚七件事，缺一条都不行` / `这张海图是你自己测的，还是听来的` / `Goal 告诉 AI 往哪走，Harness 告诉它哪些路不许走` / `指标达成，事一件没干`）
+- **★第零问排第一：海图是你自己测的，还是听来的**：动笔前必须**亲自进项目跑一遍**——文档里写的命令实际可能不存在。判据：目标书里引用的每个命令/路径/入口，写之前先实测一次；没实测的标"未核实"，不能当既定事实写进目标。
+- **★七问缺一不可，且每问都落到可机检的形式**：① **目的**——写清"为什么做"，供岔路口自行判断；② **完成态**——具体到"靠岸那一刻机器就能判"，"出去转一圈"不算；③ **证据**——每条验收要贴**实际命令输出**，不能"船长说满载就是满载"；④ **反作弊**——把偷懒路径一条条点名禁止（"指标达成、事一件没干"是最典型的假完成）；⑤ **地界**——白名单 + 跑满 N 轮即停；⑥ **取舍**——写死优先级（如"算得对 > 做得全 > 做得快"），不写就让执行者猜；⑦ **未知**——拿不准的写进**待裁决清单**并跳过，不硬闯也不抛锚。
+- **★长程任务的风险不是"跑不动"，是"越勤奋偏得越远"**：短任务跑偏一眼能纠；跑一整夜的 agent 睡醒时可能已朝错误方向跑了八小时。判据：**任务越长，目标书的"禁止项"越要具体**，而不是把目标写得更宏大。
+- **★Goal 与 Harness 必须成对**：Goal 说往哪走，Harness 说哪些路不许走；只有 Goal 没有禁止项，执行者一定找到你没预想的捷径（删测试让测试变绿、只改报告不改数据）。
+- **★问人最多问 5 个，且只问真需要拍板的**：先自己实测调研，再把"会影响范围或权限"的问题挑出来问；能自己查清的不问，问多了等于把定义目标的活推回给用户。
+- 落地动作：写长任务书/plan 时按七问逐条填空；每条验收后面附一行"证据命令"；"未知"单列一节；开头加一句"以下命令均已实测（日期）"。
+- 提升层：工作流（目标书模板）/ 可复用 Skill（七问清单）。触发词：目标七问、第零问、海图自测、Harness 禁捷径、反作弊、待裁决清单、跑满 N 轮即停。
+
+## r1254A-2 · 威胁模型文件：owner 写的“强指引”，不是硬过滤器；缺文件也要声明假设的攻击者（来源：同上 README·`THREAT-MODEL.md` 段；逐串命中 `The file states who can attack the system, which properties must hold, which defects the owners want found, which they do not act on, and what a finding must show` / `It is strong guidance, not a hard filter: the reviewer goes against it when the code contradicts it or when a defect is serious enough, and says so` / `the owners write the file, and it is optional: without it the review runs and states the attacker that it assumes` / `Every workflow reads the same file`）
+- **★四栏写清“防谁、保什么、找什么、不治什么”**：谁能攻击系统 / 哪些性质必须成立 / owners 希望找到哪些缺陷 / 哪些明确不处理；再补一条“一条发现必须展示什么”。→ 判据：**不写“不治什么”，审查就会把已知取舍反复报成新发现**。
+- **★它是强指引不是硬过滤器**：代码与文件矛盾、或缺陷严重到值得越界时，审查者可以违背它，但必须在报告里写明越界理由。→ 判据：**过滤器的错会被静默吞掉，指引的越界会留下理由**；要的是可解释的判断，不是机械匹配。
+- **★文件可选，但“假设的攻击者”必须显式**：没有威胁模型时审查照跑，并在报告里写明它假设了谁在攻击。→ 判据：**没有文件 ≠ 没有假设**；默认假设不写出来，读者会误以为结论覆盖了全部攻击面。
+- **★所有工作流读同一份文件**：单元审查、diff 审查、六阶段共用一份威胁模型，避免同一仓库出现两套口径。→ 判据：**口径分裂比没有口径更危险**，因为两边都自称有依据。
+- 与既有条分工：既有条管“安全发现怎么写、怎么裁决”，本条管**前置约束文件的四栏、可选性与越界说明**，重叠约 30%，独有增量 >65%。
+- 提升层：工作流（前置约束文件）/ 可复用 Skill（威胁模型四栏模板）/ 模型（假设显式化）。触发词：THREAT-MODEL.md、who can attack、properties must hold、not act on、strong guidance not a hard filter、assumed attacker、same file every workflow。
+
+## r1255B-3 · 大改造只许"一次一单元、每步可回退、副作用计入"：前门分流到回退率归零才算完成，交付前把"原件提供什么"逐项绑证据（来源：GitHub `erkamyaman/rust-anything`·`README.md`（SHA `a75cf35bd173067046adc24388178fb375553b61`，2026-12-12 r1255B 经 GitHub MCP 实拉；逐串命中 `One function at a time` / `Callers keep the same API` / `disable switches back` / `A Rust front door sits in front of a CLI or server` / `app replay must stay at 100% while the fallback rate drops to zero` / `Side effects count` / `--effects http,smtp` / `--db-dump` / `obligations --check` / `each decision writes an ADR` / `app drift replays the original against its recording` / `Rust is not automatically faster`））
+- **★一次只迁一个单元，调用方 API 不变，且留一个能立刻切回的开关**：别的部分原地不动，`disable` 就把调用方切回旧实现；整应用先搭"前门"——一个新入口把未迁的请求照旧转给原件，于是每一步应用都还能跑。→ 判据：**任何时刻都必须能回答"关掉新实现，怎么回旧实现"**；答不出就不许开工，也不许"全部改完再一起上"。→ **提升层**：工作流（渐进改造）/ 可复用 Skill（可回退单元清单）。
+- **★完成判据是"回退率降到零 + 重放保持 100%"，不是"新代码写完了多少"**：重放期间旧路径承接的真实请求必须一直是 100% 通过，同时新实现承接比例逐单元升到全量。→ 判据：**把"还有多少请求走旧路"做成仪表**；只报"已迁移 N 个模块"是过程指标，不是完成指标。→ **提升层**：工作流（迁移仪表）/ 工具（重放统计）。触发词：front-door、fallback rate、回退率归零、旧路径还剩多少、迁移仪表。
+- **★副作用与外部效果必须计入等价比对**：外发 webhook / 邮件用本地替身记录，数据库每次请求后 dump，漏发一封邮件、漏写一行库都要判失败。→ 判据：**只比返回值会放过最贵的一类 bug——"该发没发"**；验收清单里副作用与返回值同等权重。→ **提升层**：工具（effects/db-dump）/ 可复用 Skill（副作用验收单）。触发词：side effects count、漏发 webhook、db-dump、外部效果、该发没发。
+- **★交付前把"原件提供什么"逐项绑证据**：导出、命令、flag、路由、环境变量、故意失败点列成 obligations，每项链到真正跑过它的录制用例；`--check` 列出仍阻塞项——没被任何用例覆盖的项、无人认证的族、带 `...` 省略的期望文件、以及"前门走了没人解释的回退"。免检/豁免必须写理由并落一条 ADR。→ 判据：**没有证据绑定的"已覆盖"是自评**；清单的价值在于把"我们觉得都迁了"变成"每一项都有用例为证"。→ **提升层**：工作流（验收证据链）/ 可复用 Skill（obligations 模板）。触发词：obligations、证据绑定、阻塞项、豁免写理由、ADR。
+- **★上游会变，持续等价靠漂移重放**：重放原件对照它自己的录制，列出"现在答得不一样"的用例；CI 每次 push 跑一次门禁。→ 判据：**录制是一次性快照，只有漂移重放能证明"今天仍然等价"**；交接时把 drift 结果当交付物的一部分。→ **提升层**：工作流（持续等价）/ 工具（drift + CI）。触发词：drift、原件漂移、持续等价、CI 每次 push。
+- **★反直觉事实：换语言/换实现不等于更快**：跨桥逐次调用常比 JIT 慢；只有热点函数或批量化才划算，`bench` 会把桥接开销一起计时。→ 判据：**迁移前先出"热点 + 可批量"两列**，拿不出就不动手；规划/分析不花 token，真正迁移才花，别把预算烧在"先全量改"。→ **提升层**：模型（性能判断）/ 工作流（先测后迁）。触发词：Rust 不自动更快、跨桥开销、bench、只迁热点、批量化。
+
+## r1291B-2 · 模糊判断要收成"判定契约"：{结果, 置信度}，确定性阈值仍交给 If（来源：n8n `changelog/readme.md` §TypeSafe AI node for smarter workflow routing with Jev（2026-09-30 发布），88,820 字符，2026-12-13 r1291B 重拉；逐串命中 `without using a general-purpose LLM to generate and parse text` / `Think of Jev as an If or a Switch for the fuzzy parts of a workflow` / `returns a decision with its confidence` / `amount > 10000`；全库 `for the fuzzy parts of a workflow` 0 / `generate and parse text` 0）
+- **★把"写一段话再解析"换成"直接给判定"**：`make decisions from unstructured data, without using a general-purpose LLM to generate and parse text`；`Think of Jev as an If or a Switch for the fuzzy parts of a workflow`。→ 判据：凡是"只要一个结论、不要一段话"的地方（分类、优先级、路由、是否转人工），输出就该收成**候选枚举 + 置信度**；让生成模型写一段再正则抠，既贵又脆。
+- **★返回值带置信度，才谈得上"何时让人接手"**：`It returns a decision with its confidence, which you can use to branch, sort, route, or decide when a human should take over`，官方把 confidence gating 单列为一种用法。→ 判据：**没有置信度的自动化只有"过/不过"两档**，低置信样本被硬塞进某条分支；置信度是"分级放行"唯一可用输入。
+- **★确定性规则不许下放给模型**：`If you already have a deterministic rule such as amount > 10000, an If node is still the right tool`。→ 判据：先问"这条判断有没有明确阈值"——有就用规则（可复算、可审计、零成本），只把"像不像"这类模糊判断交给判定模型；混用会把本来可复算的部分也变成黑箱。
+- **★置信度阈值要先定"谁兜底"**：低于阈值不是"照样往下走"，而是转人工/挂起/降级到规则分支三选一，且必须写死在流程里。→ 判据：只有置信度、没有兜底分支 = 把不确定性推给下游。
+- **与 `wb-artifact-verification` 输出校验条分工**：那些条管"生成结果可不可信"；本条管**把判断本身产品化成契约**，重叠约 25%、独有增量 >65%。
+- **提升层**：模型（判定模型 vs 生成模型）／工作流（阈值分流与兜底）／可复用 Skill（判定契约模板：输入 + 候选枚举 + 置信度阈值 + 兜底分支）。触发词：Jev、decision with its confidence、confidence gating、deterministic rule stays If、枚举+置信度。
+
+## r1292A-2 · 判定模型的三种题型与“批次互盲”：给判据不给气氛，给结构不给自由文本（来源：OpenClaw `concepts/decision-models` 正文 15,873 字符，2026-12-13 r1292A 实拉；逐串命中 `cannot see another answer in the batch` / `The tool does not receive ambient conversation or files` / `Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility` / `There is no automatic fallback to a conversational model`；全库 上述四条均 0）
+- **★题型决定判据形状，答案形状必须对齐**：`choice` 的 criteria 是“标签→描述”，回 choice + 同标签的 probabilities；`score` 的 criteria 是**有序 rubric 数组**，回分数 + 索引对齐的概率；`boolean` 要在 true/false 两侧都给描述，回 `probabilityTrue`。→ 判据：**先定题型再写判据**；用自由文本让模型"看着打分"，同一份证据两次能出两个分数。
+- **★判据要写"可观测的锚点"，不写形容词**：`Use descriptive alternatives and observable score anchors`；证据要聚焦到问题本身，因为本地小模型的 token 预算同时装 state、instructions 与 rubric。→ 判据：**每个分数档都要能用一句话说出"看到什么现象算这一档"**，形容词留给语气，不给判定。
+- **★一批问题互相看不见答案**：`Each question sees the same state and cannot see another answer in the batch`；有依赖就发下一次调用。→ 判据：**把"依赖关系"显式拆成多轮**，别指望同一批里后一问能读到前一问的结论。
+- **★不给氛围上下文，身份也不许被输入改写**：`The tool does not receive ambient conversation or files`，调用方必须把 state 显式打包；provider/模型的选择由**受信的 calling-agent 绑定**决定，输入不能覆盖。→ 判据：**判定的输入要可复现**；把整段对话丢进去，等于让判定器读了一堆与问题无关的东西，还给了它越权的机会。
+- **★角色分开，且不自动回落**：primary（对话与工具）、utilityModel（标题/摘要）、decisionModel（分类/评分/谓词）三个角色各管一段；`There is no automatic fallback to a conversational model`——没配就是关掉，per-agent 空字符串覆盖即对该 agent 禁用。→ 判据：**"没配判定模型"必须是显式的功能缺失**，静默回落到聊天模型会让分类结果变成聊天结果。
+- **★benchmark 上榜 ≠ 能接；会静默截断的实现直接不算合格**：`Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility`；某模型文档写明长文本会被静默截断以适配，于是不注册——`a documented rejection/no-truncation route is needed before it can preserve the supplied-evidence contract`。→ 判据：**选判定器先查"输入会不会被悄悄截断"**；截断=判据被吃掉一半，分数还照常返回，这是最难发现的一类错。
+- **★先判定该不该参与，再把"参与指令"从主模型上下文里摘掉**：群聊/频道场景先由判定模型评估"这条消息是否邀请参与或确有价值"，被拒的消息**不跑主模型、只留记录**；批准后主模型的回合上下文**省掉已经由判定模型处理过的"参与/沉默"指令**。→ 判据：**同一件事只在一个层里决定**，两层都写一遍会互相打架，还白烧 token。
+- **与 `wb-spec-driven` 的 r1291B-2「Jev 判定契约 + 置信度兜底」分工**：那条管"模糊判定 + 置信度阈值要先定兜底"；本条管**题型/判据/答案的接口形状、批次隔离、角色不回落、截断即不合格**，重叠约 35%、独有增量 >60%。
+- **提升层**：模型（判定角色与题型契约）／工作流（先判别后生成）／可复用 Skill（判定调用检查单：定题型 → 写可观测锚点 → 拆依赖批次 → 显式打包证据 → 查截断 → 定不回落）。触发词：decision model、choice/score/boolean、rubric anchors、batch 互盲、ambient conversation、no fallback、silently truncated。
+
+## r1293B-2 · 大任务先给"目的地"再画地图：票是"现在说得清的问题"，雾是"还说不清的"，一票一会话（来源：GitHub `mattpocock/skills`·`skills/engineering/wayfinder/SKILL.md`（SHA 34e2fcad），2026-12-13 r1293B 经 GitHub contents API 实拉；逐串命中 `The test is whether you can state the question precisely now, not whether you can answer it now` / `A session claims a ticket by assigning it to the dev driving the map, first, before any work` / `never resolve more than one ticket per session` / `an open, unassigned ticket is unclaimed`；全库 `an open, unassigned ticket is unclaimed` 0）
+- **★第一个动作是命名"目的地"**：目的地可以是"要交接并迭代的规格""规划前要锁的决定""就地要做的改动（如数据结构迁移）"；**目的地定义范围**，所以它先定，再谈路线。→ 判据：**先写"到达时是什么样子"的一两行**，每个会话先据此定向；没有目的地，"还要做多少"永远算不清。
+- **★票与雾的分界线是"现在能不能把问题说清"，不是"现在能不能回答"**：问题已经锐利 → 开票（哪怕被阻塞）；还说不清 → 写进"未指明"区，**不要把它预先切成票大小**，一块雾日后可能长成几张票，也可能一张都不长。→ 判据：**把"急着做"当"该开票"**，就会开出一堆无法验收的票。
+- **★"范围外"不是雾**：雾是朝目的地的、只是不够锐利；范围外是**被有意排除在这次努力之外**的工作，进独立一节，**永不毕业**（除非重画目的地，重画则是新努力而不是接着做）。票一旦被发现落在目的地之外，**关掉它**并在范围外留一行（一句要点 + 为什么出界 + 链接）。→ 判据：**清晰度与范围是两个维度**；把范围外塞进"未指明"，它就会在将来悄悄毕业回来。
+- **★先认领再干活，未认领即未开工**：开会话抢票时**第一步就 assign 给自己**，之后任何工作才开始——因为多个会话会并发在同一个 tracker 上跑，**未分配的开放票＝无人认领**。→ 判据：**认领是一个可见的状态位，不是一句口头约定**。
+- **★一票一会话（research 例外）**：每个会话**最多解一张票**；research 类票可以开并行子代理去解，结论落在一次性 `research/<name>` 分支上、**推上去但不开 PR、永不合并**，票里只留上下文指针。→ 判据：**并行只适合"查"，不适合"决"**；把决策并行化，等于让两个会话各自以为自己拿到了最新地图。
+- **★地图是指引不是仓库**：决定只住在它自己的票里，地图只保留一行 gist + 链接，**从不复述**。引用一律**用名字**（每条都是 issue，标题就是它的名字），不许拿 `#42, #43` 的 id 墙代替。→ 判据：**同一决策只能有一个权威落点**；两处都写，改动后总有一处是旧的。
+- **★阻塞要用 tracker 的原生依赖**：这样 frontier（开放、未被阻塞、未被认领的子票）在**原生 UI 里就能看见**，人不用打开地图也知道现在能拿什么；只有不支持原生 blocking 的 tracker 才退回正文约定。→ 判据：**"现在能做什么"要能一眼看见**，而不是靠人肉推理。
+- **★HITL 票必须真人说话**：带 HITL 的票（拷问/prototype）只能通过与真人的当场交流解决，**agent 不许替人那一侧作答**——"一个自己回答自己问题的拷问 agent 已经破坏了这条"。→ 判据：**替人答题会产出一张看起来很完整的假地图**。
+- **★先建票、第二遍再接依赖**：票要先有 id 才能互相引用；第二遍再连边和写交叉引用（占位 `#<n>` 会错误地自动链到无关工单）。→ 判据：**结构编辑分两趟做**，一趟全做完会出现一批链错的交叉引用。
+- **与 `wb-spec-driven` 既有「判定模型题型契约」条分工**：那条管**一次判定的输入形状**；本条管**跨会话的大任务怎么切、怎么排、怎么认领**，重叠约 15%。
+- **提升层**：工作流（大任务的地图法）／可复用 Skill（画图检查单：目的地 → 票/雾判定 → 范围外 → 认领 → 一票一会话 → 两趟连线）／工具（tracker 原生 blocking）。触发词：wayfinder、destination、fog of war、not yet specified、out of scope、claim by assignment、frontier、research branch。
