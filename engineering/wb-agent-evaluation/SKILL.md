@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.243.0
+version: 1.244.0
 module: VI
 modules: VI
 ---
@@ -469,3 +469,15 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **与既有条分工**：`r1231B-1` 管跑完之后的覆盖率与零优势分型；本条管**跑之前的环境体检（壳故障、截断、组数、难度资格化）**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（迭代前四查）／可复用 Skill（环境体检清单）。触发词：turn_mismatch、runaway compaction、exact token count、12% rollouts rejected、32k→65k、groups per step、difficulty qualification。
 
 ## 下沉批次（r1285B-3 · 技能评测必须带「无技能基线」：报 pass/时间/toke … 共 4 节，KB-only）（全文见 references/knowledge-base.md）
+
+## r1306B-3 · 门禁不能把执行者困住：块预算 + 崩溃一次即放行 + 只杀自己的进程（来源：Leonxlnx/taste-skill `skills/taste-skill/references/gate.md`；逐串命中 `It never traps an agent` / `past the rounds plus 4 blocks for one build ... every finish is allowed` / `or 30 in 6 hours in the folder` / `checks that crashed or ran past 9.5 minutes block once with what to do, then allow` / `A crashed or timed-out run is stored for its page: a later finish on the unchanged page reuses it` / `Each check runs with a watchdog that kills it, and its Chrome, if the gate is killed; nothing else is ever killed`）
+- **★块预算硬上限**：单次构建的拦截次数上限 = 轮次预算 + 4（另有"6 小时内同目录 30 次"的全局闸），超了之后一切收尾一律放行——门禁的价值是拦真问题，不是把人锁死。
+- **★基础设施故障只拦一次**：检查自身崩溃、超时（>9.5 分钟）、无页面/框架空壳，只 block 一次并给出下一步做法，随后放行；崩溃结果按页面归档，未改动页重跑直接复用，不重复烧时间。
+- **★watchdog 只杀自己**：超时只终止自己启动的检查进程与其浏览器，绝不波及其他进程；"清理"范围写死在工具内部。
+- **提升层**：工作流（门禁失败语义）／工具（进程边界）。与 `wb-agent-evaluation` 既有"评测要能跑完"条目分工：本条补**拦截预算与故障放行**，不是评分口径。
+
+## r1306B-4 · 豁免是单靶心记录，不是"这次先放过"；豁免过多本身就是缺陷（来源：同上 `gate.md`；逐串命中 `One waiver covers one finding: a target that matches several is ignored and says "name one"` / `More than 5 waivers is itself a FAIL: "too many waivers: fix instead"` / `A waived FAIL is printed as WAIVED: it goes in the report`）
+- **★一次豁免只覆盖一个具体位置**：靶心要唯一（位置片段 ≥3 字符或整段短位置），理由 ≥12 字符；一个靶心命中多个就直接判"点名一个"，不许批量放行。
+- **★豁免有总量红线**：单构建豁免 >5 条本身算 FAIL（"太多豁免：去修"）——豁免是例外通道，不是常态开关。
+- **★豁免仍要进报告**：被豁免的 FAIL 打印为 WAIVED 并列进报告，不因豁免而从记录里消失。
+- **提升层**：可复用 Skill（验收纪律）／工作流（缺陷预算）。与 `r1098B` 过期豁免分工：那条管"失效豁免要自己变红"，本条管"豁免粒度与总量"。

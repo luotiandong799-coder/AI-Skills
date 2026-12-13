@@ -7462,3 +7462,14 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **落地**：声称"已复核/已测试"的交付，记录复核当时的树指纹；后续提交若改了被验部分就先撤该格，别让旧结论跟着分支走。
 - **提升层**：工具（树指纹与重算）／工作流（复核后变更的失效判定）。触发词：worktree fingerprint、finish wtree、damaged record、transcript replay、waive counts as miss。
 
+
+## r1306B-1 · 完成门禁要有轮次预算：修→重跑算一轮，跑完即停修并带未解项收尾（来源：Leonxlnx/taste-skill `skills/taste-skill/references/gate.md` SHA `ed904187f752f76040e778100ac7da50fbd90bb9`，2026-12-14 r1306B 经 GitHub 工具实拉全文；逐串命中 `A run whose page or waivers changed since the last round is a round; a manual rerun of an unchanged page is not` / `Below the last round: FAIL, fix, finish again` / `At the last round the gate says once "rounds used up": stop fixing, put the open FAILs in the report, finish`）
+- **★只认"有改动"的轮**：页面或豁免相对上一轮变了才算一轮；同一页原样重跑不算——否则"多跑几遍"会假装成"多修了几遍"，轮次预算瞬间失效。
+- **★预算用尽即停修**：最后一轮输出 `OPEN`，把未解 FAIL 与豁免原样写进报告就收尾，不再无限打磨；PASS 与"最后一轮的 OPEN"都要把构建标记置为已完结，避免下一单误续。
+- **★"够不够好"不由执行者宣布**：只有用户说停/就这样发才允许 `done`，且必须引用用户原话（≥12 字）入库；agent 自己判断"可以了"不算数。
+- **提升层**：工作流（迭代预算与收尾状态机）／可复用 Skill（门禁协议）。与既有 `r1251C-1` 增量审计分工：那条管"跨轮只跑变更单元"，本条管"轮数上限与到点怎么收"。
+
+## r1306B-2 · 验物者要防"被测物反测检查器"：代码级探测即 FAIL，且不可豁免（来源：同上 `gate.md`；逐串命中 `checker-gaming: the page's own code tests for navigator.webdriver, window.__playwright, callPhantom or the checker's __cc hooks (code only: a code sample in a string is not a test)` / `kit-edited and checker-gaming cannot be waived` / `gaming-suspect (waivable): a user-agent test for "headless", or aria-hidden stripped from every picture a selector finds`）
+- **★反作弊项单列、不可豁免**：被测物里出现"探测无头/测试钩子"的代码（`navigator.webdriver`、`window.__playwright`、`callPhantom`、检查器自有钩子）直接判 FAIL，且删除豁免通道——能豁免的防作弊项等于没有。
+- **★只判代码不判字符串**：文档/示例里出现这些名字不算（字符串里的代码样例不是探测），避免把教学材料误杀；"UA 里查 headless""批量剥掉 aria-hidden"这类间接规避降级为可豁免的嫌疑项，但要写明理由。
+- **提升层**：工具（检查器可信度）／工作流（反作弊判据）。触发词：checker-gaming、被测物反测、webdriver 探测、不可豁免项。

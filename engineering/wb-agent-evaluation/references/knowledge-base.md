@@ -2432,3 +2432,15 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **与既有条分工**：`r1226A-2` 管"从真实轨迹造回归题"、`r1240C-3` 管"独立评委判完成"；本条管**从零造一份工具评测题集的固定配方**（配额、六属性、只读探索、自解验证、可字符串比对），重叠约 40%，独有增量 >55%。
 - **提升层**：工作流（工具验收流程）／可复用 Skill（十题评测模板 + 六属性检查单）／工具（按评测反推工具面改进）。
 - **触发词**：10 道评测题、solve each question yourself、independent/read-only/complex/realistic/verifiable/stable、string comparison、answer won't change over time、READ-ONLY 探索出题、qa_pair XML。
+
+## r1306B-3 · 门禁不能把执行者困住：块预算 + 崩溃一次即放行 + 只杀自己的进程（来源：Leonxlnx/taste-skill `skills/taste-skill/references/gate.md`；逐串命中 `It never traps an agent` / `past the rounds plus 4 blocks for one build ... every finish is allowed` / `or 30 in 6 hours in the folder` / `checks that crashed or ran past 9.5 minutes block once with what to do, then allow` / `A crashed or timed-out run is stored for its page: a later finish on the unchanged page reuses it` / `Each check runs with a watchdog that kills it, and its Chrome, if the gate is killed; nothing else is ever killed`）
+- **★块预算硬上限**：单次构建的拦截次数上限 = 轮次预算 + 4（另有"6 小时内同目录 30 次"的全局闸），超了之后一切收尾一律放行——门禁的价值是拦真问题，不是把人锁死。
+- **★基础设施故障只拦一次**：检查自身崩溃、超时（>9.5 分钟）、无页面/框架空壳，只 block 一次并给出下一步做法，随后放行；崩溃结果按页面归档，未改动页重跑直接复用，不重复烧时间。
+- **★watchdog 只杀自己**：超时只终止自己启动的检查进程与其浏览器，绝不波及其他进程；"清理"范围写死在工具内部。
+- **提升层**：工作流（门禁失败语义）／工具（进程边界）。与 `wb-agent-evaluation` 既有"评测要能跑完"条目分工：本条补**拦截预算与故障放行**，不是评分口径。
+
+## r1306B-4 · 豁免是单靶心记录，不是"这次先放过"；豁免过多本身就是缺陷（来源：同上 `gate.md`；逐串命中 `One waiver covers one finding: a target that matches several is ignored and says "name one"` / `More than 5 waivers is itself a FAIL: "too many waivers: fix instead"` / `A waived FAIL is printed as WAIVED: it goes in the report`）
+- **★一次豁免只覆盖一个具体位置**：靶心要唯一（位置片段 ≥3 字符或整段短位置），理由 ≥12 字符；一个靶心命中多个就直接判"点名一个"，不许批量放行。
+- **★豁免有总量红线**：单构建豁免 >5 条本身算 FAIL（"太多豁免：去修"）——豁免是例外通道，不是常态开关。
+- **★豁免仍要进报告**：被豁免的 FAIL 打印为 WAIVED 并列进报告，不因豁免而从记录里消失。
+- **提升层**：可复用 Skill（验收纪律）／工作流（缺陷预算）。与 `r1098B` 过期豁免分工：那条管"失效豁免要自己变红"，本条管"豁免粒度与总量"。
