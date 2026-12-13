@@ -443,3 +443,40 @@
 - **★同一行左右对齐的目录/条款编号用定位制表符，不要用句点或空格填充**：`PositionalTab`（右对齐 + 点线引导）放在 `TextRun` 里。→ 判据：**用 `.` 或空格堆出来的点线，一改字号/换行就散**。
 - **★交付前必须转成图看一遍**：docx → PDF → 每页出图逐页读；打包前顺手删掉 ZIP 的目录条目（`zip -d output.docx '*/'`），否则某些云协作服务会拒开。→ 判据：**没渲染过的 docx 不算交付**，XML 校验通过只说明结构合法。
 - **提升层**：工具（OOXML 解包/回包与校验脚本）/ 工作流（合并 run → 改 XML → 回包 → 转图看）/ 可复用 Skill（修订痕迹与段落删除判据）。触发词：merge_runs、extractall 不用 unzip、delText、del 元素顺序、删段落标记=并入下段、PositionalTab、转图验收。
+
+## r1300B-1 · 论证的"接地"：每个概念在被动用前必须先落地（来源：GitHub `mattpocock/skills`·`skills/in-progress/writing-shape/SKILL.md`（5,916B）与 `writing-beats/SKILL.md`（4,849B），2026-12-13 r1300B 经 GitHub contents API 实拉；逐串命中 `must be grounded by a block before a later block can lean on it` / `The unit is the concept, not the word for it` / `the reader either walked in knowing it or met it in an earlier block` / `Keep a running list of what's grounded` / `ground it first (here or in an earlier block) or you can't make the move`）
+
+- **★"接地"是段落的准入门槛，不是文风**：任何概念在被某段依赖前，读者必须已具备——要么开场就带进来（**prerequisite**），要么由更早的一段建立（**introduced**）。一段伸手去用一个未接地的概念，读者当场掉线。
+- **★单位是概念，不是词**：没有术语的行文也可能依赖读者没有的**想法**；有名字的概念（term）要"想法与名字一起落地"，不能先甩名词再解释。判据：**把段落里的术语全划掉，它是否仍要求一个读者没被告知的前提？**
+- **★维护一份"已接地清单"**：每落一段就更新。写下一段前问"读者接下来必须听到什么"，若答案是一个未接地概念，**这个缺口本身就是答案**——先补一段把它接地（或把它提升为前置），否则这个动作做不出来。
+- **★大杠杆是"多少放前置、多少放文内"**：前置要太多会把读者挡在门外；文内接地太多会让开头淹在定义里。这个比例要在动笔前与用户定死，不能边写边漂。
+- **★缺料与缺地基要分开报**：料缺了（要例子、要数据，素材堆里没有）→ 明确说"这里需要一个例子，堆里没有，现在给或砍掉这节"；地基缺了（概念没人建立）→ 先补接地段或提升为前置。两种缺口混在一起报，用户没法判断该补什么。
+- **提升层**：模型（读者状态建模）/ 工作流（定前置→逐段检查接地→更新清单）/ 可复用 Skill（"未接地概念＝写作阻塞"的检查单）。触发词：grounding、已接地清单、prerequisite vs introduced、未接地概念、概念不是词。
+
+## r1300B-2 · 长文协作节奏：候选开头 2–3 个、一次只落一块、每次写前重读磁盘（来源：同上两篇；逐串命中 `Draft 2–3 candidate openings` / `Force the user to pick or compose a hybrid` / `Append to the article file as you go` / `Re-read the article file from disk before every write` / `The article ends when the journey is complete, not when the pile is empty`）
+
+- **★开头决定全文义务**：先给 **2–3 个候选开头**，每个隐含不同的论点或角度，全部摆出来逼用户选或拼一个混合体；选定的开头就是后文必须兑现的承诺。后文漂移时，要么回接开头，要么改开头——不许两头都不动。
+- **★一次只落一块，绝不写超**：块的大小由这一"动作"需要多少决定——一句话够就一句话，一个独立小故事可以几段；**若一个"块"要五段加三个小标题，它不是一块，是两块粘在一起，拆开**。写完立刻追加到文件，让用户看着文章长出来。
+- **★每次写前重读磁盘**：用户可能在外头改过、删过、调过顺序；**盲目覆盖是不可接受的**。要改就原位改指定那一段，其余一字不动；用户大改前一块时，让它改变接下来写什么。
+- **★候选块必须"可达"**：下一个块只能在当前已接地集合内取料；给出 2–3 个候选方向时，要标明每个方向**新接地了什么**（选它就解锁哪些后续路径），像"选择你自己的冒险"。
+- **★结束判据是"旅程走完"，不是"素材用完"**：大部分素材堆会有剩料，这是正常的——留料说明你准备得比需要的多，不该为了清空而硬塞。
+- **提升层**：工作流（候选开头→选→逐块追加→重读→候选下一块）/ 可复用 Skill（长文协作协议与块大小判据）/ 模型（承诺—兑现一致性）。触发词：候选开头、一次一块、重读磁盘、可达性、素材是采石场不是脚本。
+
+## r1300B-3 · 格式不是审美：五种渲染各有适用条件，必须当面论证（来源：`writing-shape/SKILL.md`；逐串命中 `Prose carries argument; lists carry parallel items` / `If the same shape repeats 3+ times with the same fields, a table` / `only if they'd genuinely derail the main argument inline` / `Quote when the original wording is the point`）
+
+- **★散文 vs 列表**：散文承载**论证**（有转折、有因果、有让步）；列表承载**并列项**。条目并非真并列时用列表，会把论证压成一张假清单；真并列时用列表，扫读更快。判据：**把列表每项前面加"因为/但是/所以"读一遍，读不通就不是并列。**
+- **★行内 vs 提示块**：tip／warning／aside 只有在"塞回正文会真的打断主论证"时才升为 callout；否则留行内。把每句提醒都做成块，等于把正文切成碎片。
+- **★表格 vs 重复结构**：同一形状、同一组字段**重复 ≥3 次**才用表；两次重复用带粗体引导的散文更好（表头成本还没摊薄）。字段不一致的"表"是最差的第三种。
+- **★引用 vs 转述**：原文措辞本身就是论点时才引用（法条、原话、关键定义）；只有意思重要就转述，并承担转述后的准确性责任。
+- **★代码块 vs 行内代码**：多行、可运行、需 illustrative 的进块；单个标识符／token 进行内。判据：**读者会不会想复制它跑一遍**。
+- **★每个格式选择都要能辩护**：选块形时把上述权衡当面对用户说出来，不默默决定；"为什么这里是散文不是列表"必须有答案。
+- **提升层**：模型（形式与论证结构的匹配）/ 可复用 Skill（格式选择五问）/ 工作流（选形→给理由→落笔）。触发词：散文承载论证、真并列、3 次才表格、callout 门槛、引用 vs 转述。
+
+## r1300B-4 · explore 与 exploit 必须分技能：先攒异质片段，再承诺结构（来源：`skills/in-progress/writing-fragments/SKILL.md`（3,558B）与 `writing-beats`；逐串命中 `This is pure explore: widen the space of what could be written without committing to structure` / `Imposing phases, outlines, or article structure is out of scope here` / `Fragments are deliberately heterogeneous` / `The bar is "is this a piece of good writing?"` / `Fragments are separated by a horizontal rule` / `the leading word is the most valuable fragment to land`）
+
+- **★探索期禁止结构**：explore 期只扩大"可能写成什么"的空间——不做阶段、不做提纲、不做文章结构；结构化是另一个技能（exploit）的职责。把两者塞进一个流程，结果是**边想边锁死**，素材还没攒够就被大纲裁剪。
+- **★片段的门槛是"它是不是一段好文字"，不是"它能不能独立成段"**：只要求作者自己能读懂，不要求向冷读者解释术语、不要求自洽论证；异质是特性不是缺陷（锐句／带一行理由的主张／小故事／半成品念头／引语／凭感觉成组的观察／抱怨／金句都算）。
+- **★"引导词"是最值钱的片段**：一个能命名的紧凑隐喻（如 tracer bullets／fog of war），在 explore 期铸出来，会决定后续结构、过渡与标题；对话反复绕同一个意思时，主动逼一个词出来。注意：引导词机制本身已在 `wb-skill-authoring`（r1294A）落过，本条只增量——**在写作的探索期就要铸，而不是等结构定了再取标题**。
+- **★片段文件格式极简**：顶部一个 H1 工作标题（可后改），正文片段之间只用 `---` 分隔，**内部不加标题、不加标签、不排序**（顺序＝加入顺序）。任何元数据都是给未来结构提前上锁。
+- **★追加是静默的**：不为每个片段征求许可，只在对话里带一句"记下了"；每次写前重读磁盘（用户可能已改／删／重排），只追加、不覆盖，除非用户明确要求原位改某条。"删最后一条／这条写锐一点／这两条合并"都是一级指令。
+- **提升层**：工作流（explore 攒料 → exploit 定型，两段分离）/ 可复用 Skill（片段文件格式与追加协议）/ 模型（发散与收敛的时机纪律）。触发词：explore/exploit、异质片段、工作标题、--- 分隔、静默追加、引导词要在探索期铸。
