@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.529.0
+version: 1.529.1
 agent_created: true
 module: EI
 modules: EI
@@ -467,3 +467,8 @@ modules: EI
 - **提升层**：工作流（拓扑选型与合并）/ 工具（分支与默认出口配置）/ 可复用 Skill（并行拓扑选型卡）。触发词：simple parallelism、nested parallelism、iterative parallelism、conditional branch parallelism、combine outputs、default branch、merge rule。
 
 ## 下沉批次（r1225C-2 · 自学习触发要按“哪些轮算工作量”记账：报错轮不计、被打断轮 … 共 23 节，KB-only）（全文见 references/knowledge-base.md）
+
+## r1303A-3 · 安全边界在“模型与动作之间”的策略层，授权按最小能动而非最小权限（来源：GitHub `affaan-m/ECC`·`the-security-guide.md`（SHA `6111f82367bf90314a6b9582bf7b1e41ff768494`），2026-12-13 r1303A 经 GitHub MCP 实拉；逐串命中 `They think the safety boundary is the system prompt. It is not` / `The safety boundary is the policy that sits BETWEEN the model and the action` / `least agency. Only give the agent the minimum room to maneuver that the task actually needs` / `require approval before unsandboxed shell commands` / `before network egress` / `before reading secret-bearing paths` / `before writes outside the repo` / `before workflow dispatch or deployment` / `only users with write access can assign work to the agent` / `lower-privilege comments are excluded` / `agent pushes are constrained` / `workflows still require human approval`）
+- **五类必审动作**：非沙箱 shell、出网、读密钥路径、仓外写、workflow dispatch/部署；任一项 auto-approve 就等于“没有自主权，只是拆了自己的刹车”。
+- **授权尺度**：按“这个任务实际需要多大活动空间”给，不按角色给满；GitHub 编码代理的模板可照抄——只有写权限者能派活、低权评论对 agent 不可见、推送受限、网络 allowlist、流程仍需人工点击。
+- **与既有条分工**：既有 hook 条管“卡在真正调用工具那一刻”，本条管**审批清单与授权尺度**，重叠约 40%。→ **提升层**：工作流（审批边界）／可复用 Skill（审仓检查单）。

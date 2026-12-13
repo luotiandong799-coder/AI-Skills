@@ -27482,3 +27482,8 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★配置生效有边界，别用"我改了"当"已生效"**：embedded 的 global/plugin/project settings **每会话准备一次并跨回合复用**，只有配置/插件变更、工作区或 agent 目录变更、session reset 才刷新；**直接改 `settings.json` 只在新建或 reset 的会话生效**；auth 与模型运行时不在这个缓存里，逐回合重取。→ 判据：**缓存型配置要写明"下一次什么事件才生效"**；否则改完看不到变化，人会去改第二遍。
 - **与 `wb-execute-discipline` 既有「破坏性操作二次确认」条分工**：那条管"要不要问人"；本条管**多个守卫之间的否决优先级、并发写入的认领、配置缓存失效点**，重叠约 20%、独有增量 >70%。
 - **提升层**：工具（钩子决策语义）／工作流（并发写入与配置生效）／可复用 Skill（守卫链检查单：否决终态 → 钩子挂载点 → 写入认领 → 失效事件）。触发词：block: true、no-op、does not clear a prior block、cancel、installPolicy、activeWriterRunId、stale transcript、new or reset session。
+
+## r1303A-3 · 安全边界在“模型与动作之间”的策略层，授权按最小能动而非最小权限（来源：GitHub `affaan-m/ECC`·`the-security-guide.md`（SHA `6111f82367bf90314a6b9582bf7b1e41ff768494`），2026-12-13 r1303A 经 GitHub MCP 实拉；逐串命中 `They think the safety boundary is the system prompt. It is not` / `The safety boundary is the policy that sits BETWEEN the model and the action` / `least agency. Only give the agent the minimum room to maneuver that the task actually needs` / `require approval before unsandboxed shell commands` / `before network egress` / `before reading secret-bearing paths` / `before writes outside the repo` / `before workflow dispatch or deployment` / `only users with write access can assign work to the agent` / `lower-privilege comments are excluded` / `agent pushes are constrained` / `workflows still require human approval`）
+- **五类必审动作**：非沙箱 shell、出网、读密钥路径、仓外写、workflow dispatch/部署；任一项 auto-approve 就等于“没有自主权，只是拆了自己的刹车”。
+- **授权尺度**：按“这个任务实际需要多大活动空间”给，不按角色给满；GitHub 编码代理的模板可照抄——只有写权限者能派活、低权评论对 agent 不可见、推送受限、网络 allowlist、流程仍需人工点击。
+- **与既有条分工**：既有 hook 条管“卡在真正调用工具那一刻”，本条管**审批清单与授权尺度**，重叠约 40%。→ **提升层**：工作流（审批边界）／可复用 Skill（审仓检查单）。
