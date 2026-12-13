@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）
-version: 4.57.0
+version: 4.58.0
 module: SI
 modules: SI,EI
 ---
@@ -439,3 +439,17 @@ modules: SI,EI
 - **★出口替换先要"精确主机白名单"**：每条密钥至少有一个**精确允许主机**（`--allow-host` 可重复）之前，出网替换被阻断。→ 判据：**先绑主机再放行**，不要用通配域开闸。
 
 - **与 `r982C-2`（Vault 只读 token / KV v2 最小策略）与 `skills-security-check` 的 `secrets audit` 分工**：那两条管**从哪取、用多大权限取**；本条管**怎么安全写进本地库、写坏怎么报**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（凭据入库面）／安全边界（防掩码回写、防命令行泄漏）／工作流（轮转闭环：audit → configure plan → dry-run → apply → audit → reload）。触发词：A-Z0-9_ 名字正则、64 KiB、empty credential、__OPENCLAW_REDACTED__、--value refused、value-file、not replay locally、PLACEHOLDER_VALUE、allow-host。
+
+## r1287C-1 · 审批门的绕过面在「谁的身份」，不在开关：管理员直通、API key 既跳过又能批准（来源：Activepieces《Flow Approvals》`activepieces.com/docs/flows/flow-approvals` 185,810 字符，2026-12-13 r1287C 实拉；逐串命中 `marked Sensitive and a user without the project Admin role publishes` / `the gate is skipped for them` / `A publish made with an API key skips the gate, and an API key can also approve or reject a request` / `The role editor can't give this right to a custom role` / `the flow stays offline until an approver reviews it`；全库 `skips the gate` 0）
+
+- **★审批只在「敏感项目 + 无管理员角色」这一交集上触发**：项目打上 `Sensitive` 标记（默认关，按项目开）后，**没有项目 Admin 角色的用户**发布时才生成审批请求，且**流程一直离线到有人批准**。→ 判据：**审批门按"对象敏感度 × 发布者角色"算**，不是全局开关。
+
+- **★管理员是直通、不是"批得更快"**：`the gate is skipped for them`——管理员既能直接发布又能批别人的请求。→ 判据：**门要算"谁能跳过"**，跳过的身份要能审计。
+
+- **★API key 是最大的绕过面，而且是双向的**：`A publish made with an API key skips the gate, and an API key can also approve or reject a request`——机器凭据**既免审批又自带审批权**。→ 判据：**自动化凭据不能同时是发布者和审批者**；要么禁 API key 发布敏感项目，要么把批准权只给人。
+
+- **★这个权利不能下放给自定义角色**：`The role editor can't give this right to a custom role`。→ 判据：**审批权是内置角色专属**，别指望靠加角色解决。
+
+- **★审批对象的粒度是"已发布的版本"**：草稿随便改，点 Request approval 才进入待审；批准前线上仍跑旧版本。→ 判据：**审的是将上线的那一版**，不是整个项目。
+
+- **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**策略叠加**；本条管**发布审批门的触发条件与绕过身份**，重叠约 25%，独有增量 >70%。→ **提升层**：安全边界（审批门绕过面）/ 工作流（敏感标记→请求→审批→上线）/ 可复用 Skill（发布审批自查：谁能跳、谁能批）。触发词：Flow Approvals、Sensitive project、Admin skip、API key approve、custom role、offline until approved。

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.77.0
+version: 3.78.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -361,3 +361,17 @@ version: 3.77.0
 - **★协议面只承诺已验证的子集**：profile 固定为 MCP 协议 `2026-07-28` + `server/discover`、`events/list`、`events/subscribe`、`events/unsubscribe`（Streamable HTTP）；**轮询、推流、草案里的 gap/terminated 通知都不在范围内**。→ 判据：**按"明列能力"接线**，别按草案里的未来特性设计。
 
 - **与 `wb-max-token-saver` 的 MCP 工具裁剪、`r1211` 系自动化投递分工**：那些条管**工具暴露面与投递语义**；本条管**事件回调的入口形态、鉴权位置与可达性证明**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（回调路由与 profile）/ 安全边界（HMAC 与密钥位置）/ 工作流（事件源接入四步）。触发词：mcp-events、callbackOrigin、/plugins/mcp-events/callback/、HMAC、DNS prerequisite、no scheduler。
+
+## r1287C-3 · 排队不是失败：四条"想当然"全错——不能跳过、测试不计额且插队、五分钟延迟多半是轮询、排队时间不计预算（来源：Activepieces《Managing Queues》`activepieces.com/docs/flows/managing-queues` 213,042 字符，2026-12-13 r1287C 实拉；逐串命中 `It stays in line until it runs or you cancel it` / `Test runs from the builder don't count, and they go first` / `checks for new data on a timer, every 5 minutes by default` / `The clock starts when the run starts` / `Only queued and paused runs can be cancelled`；全库 `stays in line until it runs` 0）
+
+- **★排队中的运行不能"跳过"，只能等或取消**：`It stays in line until it runs or you cancel it`；可取消的状态只有 `Queued` 与 `Paused`。→ 判据：**"直接重跑一遍"不会更快**，只会多排一个；要减队列就取消旧的。
+
+- **★测试运行不占配额，而且优先**：`Test runs from the builder don't count, and they go first`。→ 判据：**调试用测试跑不会挤掉生产排队**，但也别拿测试跑当压力测试。
+
+- **★"晚了几分钟才启动"多半不是队列问题**：`The trigger probably checks for new data on a timer, every 5 minutes by default. That's not the queue.`→ 判据：**先分清"轮询周期"与"排队等待"**，否则会去优化错的地方。
+
+- **★排队时间不计入运行预算**：`The clock starts when the run starts`——排队等多久都不吃运行时限。→ 判据：**超时判据要从"开始运行"起算**，别把队列时间算进 SLA。
+
+- **★等待的两个来源要分开查**：① 项目并发上限（在跑的太多）；② worker 全忙（自建时由运维定 worker 数）。→ 判据：**先看是"配额"还是"机器"**，前者调计划，后者加 worker。
+
+- **与 `r1286B-2`（安全重启排空）、`r1287B-3`（事件回调）分工**：那两条管**重启时的排空与事件入口**；本条管**排队状态语义与预算起算点**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（排队排障四问）/ 工具（状态与并发上限）/ 可复用 Skill（延迟归因顺序：轮询→配额→worker）。触发词：Queued、cannot skip、test runs first、5-minute timer、clock starts when run starts、concurrency limit、workers busy。

@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.66.0
+version: 2.67.0
 agent_created: true
 module: OI
 modules: OI
@@ -292,3 +292,17 @@ modules: OI
 - **★覆盖配置按最窄层生效**：`room/space > account > channel > defaults > 内置`，逐键覆盖，飞书只用共享默认。→ 判据：**调阈值先确认哪一层在生效**，改 defaults 可能被某房间配置盖掉。
 - **★只拦 bot 写的消息，且丢的回合要留日志**：人类消息、单 bot、自身消息过滤与预算内的回复都不受影响；每条被丢的回合写一行日志。→ 判据：**静默丢弃最难查**，限流必须可观测。
 - **与 `wb-ponytail` r1251A-1 分工**：那条管单 Agent 死循环的出口枚举（doom_loop、max_iterations）；本条管**两个 Agent 之间的往返限流与配置层级**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（多 Agent 互聊治理）／可复用 Skill（pair-key 限流参数模板）。触发词：bot loop protection、participant pair、maxEventsPerWindow、sliding window、cooldown、最窄层优先。
+
+## r1287C-2 · 拆批并行的三条硬规矩：每批是独立运行、只带它真正引用的上文、全批结束才继续（来源：Activepieces《Process in Batches》`activepieces.com/docs/flows/process-in-batches` 229,680 字符，2026-12-13 r1287C 实拉；逐串命中 `Each batch runs the body once` / `A batch is a separate run, so it does not automatically carry everything the parent knows` / `sends exactly those step outputs along with the batch` / `The step pauses until every batch has finished` / `a batch runs its items sequentially`；全库 `exactly those step outputs` 0）
+
+- **★批是独立运行，不是"父流程的一截"**：`A batch is a separate run`，所以**不会自动继承父流程的全部上下文**；系统只按"批体里实际引用了哪些步骤输出"**精确传递这些输出**。→ 判据：**跨批上下文要显式引用**，别假设批里能看见父流程的所有变量。
+
+- **★批内是串行、批间才并行**：一个批的 items 在该批里**顺序执行**；并行度受项目并发上限约束。→ 判据：**要"1000 条更快"就拆批，要"逐条有序依赖"就用逐项循环**——两者的语义不能互换。
+
+- **★父步骤会阻塞到"全部批结束"再出汇总**：`The step pauses until every batch has finished, then continues with a summary`；汇总只给结果概览，不给每条明细。→ 判据：**下游只能拿到汇总**，需要逐条结果就把结果落盘再读。
+
+- **★"只看结果断言"会掩盖部分失败**：批跑完不一定全成功，汇总里要显式检查失败批数，再决定是否继续。→ 判据：**批并行必须有"失败批计数"这道判据**，否则部分失败被汇总吞掉。
+
+- **★拆批前先判"元素间是否独立"**：元素彼此独立才拆批；有先后依赖就退回逐项循环。→ 判据：**独立性是拆批的前置条件，不是优化选项**。
+
+- **与 `wb-subagent-delegation` 既有"并行代理编排"分工**：那条管**多 agent 的任务分配与预算**；本条管**拆批运行的数据边界与完成语义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（拆批四判据）/ 模型（批=独立运行的上下文假设）/ 可复用 Skill（批任务模板：独立性→显式引用→失败批计数→汇总）。触发词：Process in Batches、separate run、exactly those outputs、pauses until all finished、items sequential、Loop on Items。
