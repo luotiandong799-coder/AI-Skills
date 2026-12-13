@@ -467,19 +467,19 @@ modules: MI,KI
 - **★翻页要带 unchanged records 与 snapshot**，返回只有 checked/passed/failed 计数与异常（每页 20 条）。
 - **提升层**：工具（核验断言语义）／工作流（源变更对账）。触发词：expectedPreviousRequestId、missing is not proof、one binding one batch、Explicit null asserts、omission skips、derived backlinks
 
-## r1262C-1 · 图构建期先校验、再跑：所有组件在开跑前被 build 一遍，校验与副作用必须分开（来源：LangFlow 官方《Flows》`https://docs.langflow.org/concepts-flows`（8,073 字符，2026-12-12 r1262C 实拉；逐串命中 `builds a Directed Acyclic Graph (DAG) object from the nodes (components) and edges (connections)` / `the nodes are sorted to determine the order of execution` / `The graph build calls each component's def_build function to validate and prepare the nodes` / `This graph is then processed in dependency order` / `Each node is built and executed sequentially, with results from each built node being passed to nodes that are dependent on that node's results`；全库 `def_build` 0 命中）
+## r1262C-1 · 图构建期先校验、再跑：所有组件在开跑前被 build 一遍，校验与副作用必须分开（来源：LangFlow 官方《Flows》`https://docs.langflow.org/concepts-flows`（8,073 字符，2026-12-12 r1262C 实拉；逐串命中 `builds a Directed Acyclic Graph (DAG) object from the nodes (components) and edges (connections)` / `the nodes are sorted to determine the order of execution` / `The graph build calls each component's def_build function to validate and prepare the nodes` / `This graph is then processed in dependency order` / `Each node is built and executed sequentially, with results from each built node being passed to nodes that are dependent on that node's results`；全库 `def_build` 0 命中））
 - **★两阶段**：运行时先把 nodes+edges 构建成 DAG、拓扑排序定序，**构建阶段逐个调组件 `def_build` 做"校验 + 准备"**；全部就绪后才按依赖序执行，上游结果传给下游。判据：把端口/参数/依赖的错在**开跑前**一次性暴露，而不是跑到第 7 个节点才发现第 2 个配错了。
 - **★契约边界**：`def_build` 只许校验与装配，**不许发外部请求、不许写库**——预校验一旦带副作用就变成"预执行"，失败重跑会重复副作用。
 - **★判据**：编排层"能不能提前报错"取决于校验是否与执行分离；把自己写的多步流程按此改造，先跑一遍纯校验（dry），再允许真跑。
 - **提升层**：工作流（编排两阶段）／可复用 Skill（组件 build 契约）。触发词：def_build、graph build、dependency order、校验先于执行、预校验不许有副作用
 
-## r1262C-2 · 可复用子流程的"谁能调"是显式白名单，不是默认公共（来源：n8n 官方《Configure workflow settings》`https://docs.n8n.io/build/manage-workflows/configure-workflow-settings.md`（6,762 字符，2026-12-12 r1262C 实拉；逐串命中 `This workflow can be called by` / `Choose which other workflows can call this workflow` / `Error Workflow (to notify when this one errors)` / `n8n cancels the current workflow execution after a certain amount of time` / `n8n enforces a maximum available timeout for each plan`；全库 `caller policy` 3 命中且无一处指 n8n 工作流设置）
+## r1262C-2 · 可复用子流程的"谁能调"是显式白名单，不是默认公共（来源：n8n 官方《Configure workflow settings》`https://docs.n8n.io/build/manage-workflows/configure-workflow-settings.md`（6,762 字符，2026-12-12 r1262C 实拉；逐串命中 `This workflow can be called by` / `Choose which other workflows can call this workflow` / `Error Workflow (to notify when this one errors)` / `n8n cancels the current workflow execution after a certain amount of time` / `n8n enforces a maximum available timeout for each plan`；全库 `caller policy` 3 命中且无一处指 n8n 工作流设置））
 - **★调用面是一个设置项**：n8n 在工作流设置里用 **"This workflow can be called by"** 限定哪些工作流可调用它；配套的 Error Workflow 决定失败落到哪个工作流，Timeout Workflow 决定多久强制取消（Cloud 按套餐封顶）。
 - **★判据**：把子流程当"工具"对外发（被别的流程/Agent 调用）时，这一项就是**工具级 ACL**——可复用天然等于可被任意调用，默认暴露；发出去前先定调用方名单、失败承接方、超时上限三件事，缺一件不进生产。
 - **★栈内对照**：与 r730C 的"投放面"、`调用方白名单` 条目同向但角度不同——那里讲技能投放给哪个 agent，这里讲**流程对流程的调用授权**，属编排层的权限面。
 - **提升层**：工具（子流程调用授权）／工作流（对外发布前置三问）。触发词：This workflow can be called by、Error Workflow、Timeout Workflow、工具级 ACL、发布前置三问
 
-## r1262C-3 · "节省工时"若是人填的估算，就只能算自报口径：ROI 表里必须与实测分列（来源：n8n 官方《Configure workflow settings》`https://docs.n8n.io/build/manage-workflows/configure-workflow-settings.md`（6,762 字符，2026-12-12 r1262C 实拉；逐串命中 `An estimate of the number of minutes each of execution of this workflow saves you` / `Setting this lets n8n calculate the amount of time saved for insights`；全库 `time saved` 0 命中、`估算节省` 0 命中）
+## r1262C-3 · "节省工时"若是人填的估算，就只能算自报口径：ROI 表里必须与实测分列（来源：n8n 官方《Configure workflow settings》`https://docs.n8n.io/build/manage-workflows/configure-workflow-settings.md`（6,762 字符，2026-12-12 r1262C 实拉；逐串命中 `An estimate of the number of minutes each of execution of this workflow saves you` / `Setting this lets n8n calculate the amount of time saved for insights`；全库 `time saved` 0 命中、`估算节省` 0 命中））
 - **★事实**：n8n 工作流设置里的 **Estimated time saved** 是**人工填写的"每次执行大约省几分钟"**，仅用于给 insights 汇总；平台没有实测基线，也没有返工/复核耗时的负项。
 - **★判据**：这类数字进 ROI 表必须标成**自报估算**，并与实测（改造前后单次处理时长、返工次数、人工复核分钟数）**分两列**；两者混算＝永远为正的"节省"，等于把口径当成果。
 - **★自检问法**：这个"节省"是平台测的、还是人填的？分母有没有算进失败重试与人工兜底？答不清就只能写"估算"，不能写"实测"。

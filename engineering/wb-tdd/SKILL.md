@@ -57,7 +57,7 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 
 触发词：TDD、红绿重构、test-first、seam、测试缝、public interface、implementation-coupled、重构就红、tautological、期望值独立来源、horizontal slicing、vertical slice、tracer bullet、先写测试再写实现。
 
-## r1255B-2 · 重写/重构的完成态是"与原件逐例行为相同"，不是"测试全绿"：先录原件、再判移植体，且禁止把录制答案回填（来源：GitHub `erkamyaman/rust-anything`·`README.md`（SHA `a75cf35bd173067046adc24388178fb375553b61`，2026-12-12 r1255B 经 GitHub MCP 实拉；README 自述 15.5K stars；逐串命中 `record runs the original ... saves what each call returns, throws and prints` / `every recorded case matches` / `the check for recorded answers pasted into the port` / `record --from-tests` / `--pin-clock` / `selftest ... check that diff and gate refuse each` / `cases --minimize` / `Error messages are ignored by default`）
+## r1255B-2 · 重写/重构的完成态是"与原件逐例行为相同"，不是"测试全绿"：先录原件、再判移植体，且禁止把录制答案回填（来源：GitHub `erkamyaman/rust-anything`·`README.md`（SHA `a75cf35bd173067046adc24388178fb375553b61`，2026-12-12 r1255B 经 GitHub MCP 实拉；README 自述 15.5K stars；逐串命中 `record runs the original ... saves what each call returns, throws and prints` / `every recorded case matches` / `the check for recorded answers pasted into the port` / `record --from-tests` / `--pin-clock` / `selftest ... check that diff and gate refuse each` / `cases --minimize` / `Error messages are ignored by default`））
 
 - **★先录原件、再写移植体**：在生成输入与真实用例上记录原实现"返回什么、抛什么、打印什么"，逐例重放比对移植体，**每条一致**才算完。→ 判据：**自己另写断言只能证明"我认为它应该怎样"，录制才能证明"它实际怎样"**；改旧代码/换实现前，第一步是把现有行为变成可重放的语料，而不是先动刀。→ **提升层**：工具（record/replay）/ 工作流（先录后改）。
 - **★门禁是合取不是析取**：行为逐例一致 **且** 格式化/静态检查/原有测试/unsafe 检查/桩检查全过 **且** "没有把录制答案直接粘进实现"的作弊检查过——任何一项单独通过都不算完。→ 判据：**"能编译""测试绿"是最低门槛，不是完成**；门禁要能同时拦住"行为变了"和"抄答案"。→ **提升层**：工具（gate）/ 可复用 Skill（完成定义清单）。触发词：done means same behavior、gate、行为一致、抄录制答案、pasted answers。

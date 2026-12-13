@@ -210,7 +210,7 @@ modules: OI
 - 与既有条分工：既有条管“该不该拆、拆给谁、怎么回报”；本条补**按步骤的算力配额、开跑前预算单、成本档位的触发条件**，重叠约 35%，独有增量 >60%。
 - 提升层：工作流（委派预算）/ 工具（`--second-pass` 排名）/ 可复用 Skill（预算单模板）。触发词：agent per unit、per 10 findings、budget before agents、second unit pass、6-9 h、120-150 agents。
 
-## r1263B-2 · 人工审批节点：首个回复即放行、按钮即分支、超时要有专用分支（来源：Dify 官方《The Human Input Node》`https://dify.ai/blog/the-human-input-node-bringing-human-judgment-into-automated-workflows`（10,777 字符，2026-12-12 r1263B 实拉；逐串命中 `the form closes as soon as the first response comes in, and the workflow picks back up` / `Each button maps to a branch` / `Web App` 与 `Email` 两种交付方式 / `Input fields can be pre-filled` / `You can set a wait duration so the workflow ends automatically if time runs out` / `configure a dedicated timeout branch`；全库 `首个回复` 1 命中、`超时分支` 14 命中但无"首答即闭"与"按钮即分支"两条）
+## r1263B-2 · 人工审批节点：首个回复即放行、按钮即分支、超时要有专用分支（来源：Dify 官方《The Human Input Node》`https://dify.ai/blog/the-human-input-node-bringing-human-judgment-into-automated-workflows`（10,777 字符，2026-12-12 r1263B 实拉；逐串命中 `the form closes as soon as the first response comes in, and the workflow picks back up` / `Each button maps to a branch` / `Web App` 与 `Email` 两种交付方式 / `Input fields can be pre-filled` / `You can set a wait duration so the workflow ends automatically if time runs out` / `configure a dedicated timeout branch`；全库 `首个回复` 1 命中、`超时分支` 14 命中但无"首答即闭"与"按钮即分支"两条））
 - **★首答即闭**：表单在**第一个人回复到达时就关闭**、流程立即继续，不是收集全员意见。判据：多人审批要么串行排队，要么明确"谁先答谁定"；把"等所有人"当默认，流程会被沉默的人卡死。
 - **★按钮就是分支**：决策按钮的数量和文案由你定，**每个按钮映射一条分支**；按钮旁输入框的内容随分支作为变量流向下游（如"重新生成"把修改意见直接喂给下一个 LLM）。
 - **★交付方式决定"决策者是不是本人"**：Web App 在前台当场答复，适合自己盖章（发布前审稿）；Email 发给别人，适合操作者与决策者分离（敏感数据要主管签字）；可自定义主题正文并加工作区成员或外部地址。

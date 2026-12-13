@@ -345,7 +345,7 @@ modules: CI
 - **提升层**：工具（偏移与切片契约）／模型（"字符≠码元"的估算直觉）／可复用 Skill（预算切片检查项）。触发词：UTF-16 code units、surrogate pairs、stop one unit before the cap、offset inside a surrogate pair is refused
 
 
-## r1268A-1 · 失败批不自动重试：只由"人明确点一下"触发，退避另算（来源：OpenClaw 官方《Logbook plugin》`https://docs.openclaw.ai/plugins/logbook`（12,911 字符 main 正文，2026-12-12 r1268A 实拉；逐串命中 `Failed batches are retried only on that explicit action to avoid repeated model spend` / `If the request fails, the reason stays visible until a retry starts successfully or you leave and reopen` / `After three consecutive failures, Logbook backs off for ten capture ticks and then retries` / `Pending changes show Pausing capture or Resuming capture, rather than claiming the change is complete`；全库 `retried only on that explicit action` 0）
+## r1268A-1 · 失败批不自动重试：只由"人明确点一下"触发，退避另算（来源：OpenClaw 官方《Logbook plugin》`https://docs.openclaw.ai/plugins/logbook`（12,911 字符 main 正文，2026-12-12 r1268A 实拉；逐串命中 `Failed batches are retried only on that explicit action to avoid repeated model spend` / `If the request fails, the reason stays visible until a retry starts successfully or you leave and reopen` / `After three consecutive failures, Logbook backs off for ten capture ticks and then retries` / `Pending changes show Pausing capture or Resuming capture, rather than claiming the change is complete`；全库 `retried only on that explicit action` 0））
 - **★失败批的重试权交给显式动作**：模型批处理失败后**不会自动重试**（原文理由：**avoid repeated model spend**——避免同一份失败反复烧钱）；只有用户按下 `Analyze now` 这类**明确动作**才重试。→ 判据：**"自动重试"是最贵的默认**；失败结果可以先留、不主动再花一次。
 - **★失败原因要一直可见**：请求失败的原因**保持显示**，直到**重试成功**或**用户离开并重新打开**——不让"看起来在等"掩盖"已经失败"。
 - **★退避不是重试**：同一动作**连败三次**才进入**10 个采集周期的退避**再自动恢复；退避只发生在"采集"这一层，**不等于给失败的模型批开自动重试**。→ 两层策略分开：**采集层可自动退避，模型层只能人工重试**。

@@ -319,7 +319,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## r9007 下沉条目（原文已下沉 references/knowledge-base.md §r9007）
 
-## r9001–r9006 历史下沉条目（原文已下沉 references/knowledge-base.md 对应 §）：
+## r9001–r9006 历史下沉条目（原文已下沉 references/knowledge-base.md 对应 §）
 r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 
 ## r1117C · 多 agent 进化：档案库 + 双模型分工 + 可验证适应度 + 变异多样性（全文下沉 `references/r1117C_多agent进化全文.md`，零丢失）

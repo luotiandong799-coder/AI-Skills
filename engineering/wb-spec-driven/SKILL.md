@@ -8,21 +8,17 @@ module: EI
 modules: EI,TI
 ---
 # wb-spec-driven（多步实现：先立规约，再动手）
-
 来源：deeplearning.ai The Batch issue-369 Spec-Driven Development（JetBrains / Paul Everitt）+ short-course《Spec-Driven Development with Coding Agents》+ Andrew Ng《AI Engineering skills map — Using Coding Agents》；合并已删 skill `task-implement` 的独有价值。方法论与 GitHub `obra/superpowers`（28.6 万星开发方法论：先问清需求、再拆计划、测试先行，本周热榜第 5 名，2026-09-13 核对）逐条对照一致，本技能即其等价实现，无需另装。
 
 **核心判断：多步任务失败的根因很少是"不会写"，是"没先说清做什么算做完"。** 规约不是文档负担，是把验收标准提前到动手之前。
 
-
 ## 触发词（全量）
-
 frontmatter description 放不下的尾部触发词在此完整保留（含 description 仍在列的条目），零删减。
 
 长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段、apparent success masks misinterpretation、independent reviewer、structured wiki、元反思进化、搜索前沿停滞、检索整个进化史、先探活系统再提变异、孤立失败不揭示隐藏交互
 
 ## 一、先立规约（动手前，缺一不可）（原文已下沉 wb-spec-driven/references/knowledge-base.md §r349C 下沉）
 ## 二、执行节奏
-
 ```
 计划一步 → 实现 → 检查 → 修正 → 计划下一步
 ```
@@ -49,7 +45,6 @@ frontmatter description 放不下的尾部触发词在此完整保留（含 desc
 项目没有测试框架 → **不为此新建一套**（违反 wb-ponytail），改用第三节的独立验证 + 一次性的断言检查。
 
 ## 二·四、驱动循环：下一步做什么，不只实现 spec
-
 来源：The Batch issue-370（2026-09-11，Andrew Ng《shaping the build》）。
 **"把 spec 里的条目做完"是下限，不是交付。** 每轮循环结束时我要回答的是"下一步做什么才能推进项目"，而不是"spec 还剩几条没做"。
 
@@ -77,7 +72,6 @@ frontmatter description 放不下的尾部触发词在此完整保留（含 desc
 判定：如果读完地图还说不出"改动应该落在哪几个模块"，说明上浮层数不够。
 
 ## 三、验证：必须独立
-
 **自己写的代码自己查 = 没查。** 你对自己为什么这么写有解释，这份解释会遮蔽缺陷。
 
 1. **自动化检查先跑**：测试 / 构建 / 冒烟。没过就不要送去评审。
@@ -221,7 +215,6 @@ frontmatter description 放不下的尾部触发词在此完整保留（含 desc
 6. **注意力取舍（盲测实测）**：加载防呆纪律后"指出设计排除了什么"45%→80%，但"注意眼前具体缺陷"92%→69%。**找眼前的 bug 用 reviewer / wb-debug-loop；想让这类 bug 从根上不可表达，用本节**——不同任务不同工具，别混用。
 
 ## 三·十、执行前评审：三镜头 + 交叉核对 + 失败封闭
-
 来源：GitHub `riekelt/multi-agent-review`（skills.sh 榜单新发现，★86，2026-08 活跃；其立场是"评审执行前的 spec / 计划，不是代码"）。与 §三 互补：**§三 评的是"做完的东西对不对"，本节评的是"动手前这份计划行不行"**——改动成本在写代码前最低。
 
 > **与 `wb-doc-writing` 分工**：本节评**动手前的 spec / 计划**（对象是我自己接下来要执行的）；**写给人看的文档**（设计文档 / RFC / 提案 / ADR / 评审报告）的写作与评审走 `wb-doc-writing`。同一作者（riekelt）的 technical-writer 系列方法论点落在那边。
@@ -260,7 +253,6 @@ frontmatter description 放不下的尾部触发词在此完整保留（含 desc
 **"通过"只表示可交人复核，不等于可以发布/合并**（见 §七·1）。
 
 ### 5. 迭代评审循环：数值门槛（review-loop）
-
 来源：GitHub `2dmurali/review-loop-skill`（skills.sh /hot 榜单，周装量第一梯队，2026-09-15 实访原文）。§三·十 的 1–4 步是**单轮评审怎么开**；这条是**多轮循环怎么收敛**：
 
 - **数值质量门**：评审者给 1–10 分（1-3 根本性缺失 / 4-6 有重大问题 / 7-8 仅小问题 / 9-10 可交付），默认 gate=8；**最小 2 轮**（首轮就过线也要再验一轮——首轮评分易虚高），最大 4 轮，到顶只能人工放行（与 §三·十·3 迭代上限同源）。
@@ -270,7 +262,6 @@ frontmatter description 放不下的尾部触发词在此完整保留（含 desc
 - **无子代理平台降级**：开新会话只贴**工作产物**（不带自己的推理过程）请它打分——独立性的本质是"不接触作者推理"，不是"必须是子代理"（与 §三 独立验证同源）。
 
 ## 四、中途重新对齐（发现矛盾就停）
-
 出现以下任一，**停止执行**，不要静默绕开：
 - spec 里提到的文件不存在或已被重构
 - 选定的技术方案被现实约束否掉
@@ -285,14 +276,12 @@ frontmatter description 放不下的尾部触发词在此完整保留（含 desc
 1. **我在哪**——当前在 spec 的哪个阶段；2. **要去哪**——剩余阶段；3. **目标是什么**——spec 的目标句；4. **学到了什么**——已发现的坑/结论；5. **做过什么**——进度记录。配套 recitation 政策：**计划内容每轮开头注入一次是有证据必要的**（漂移真实存在），但**逐工具调用重复注入可以省**——强模型漂移少、每次注入约几十 token 但随工具调用次数线性放大；省掉的注入不能全删，靠"落盘 + 需要时读盘"补位。
 
 ## 五、边界自限（软约束，靠自律）
-
 spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须遵守，没有系统级强制。
 - **文件范围**：改每个文件前确认在范围内；越界先记录原因并取得确认
 - **时间感**：明显超过预估 → 暂停评估是不是钻牛角尖了
 - **重试纪律**：第 N 次修→验证还不过 → 回到方案层，不要在实现层堆补丁
 
 ## 六、交付
-
 1. 在任务分支提交（不在 main/master 直接提交），未配置自动 push 则不 push
 2. `progress.md` 置为 Complete
 3. **可检查性：交付物必须让用户能自己验**（来源：WaytoAGI 精选 2026-09-10《看完苹果 2026 秋季发布会，学到的 AI 硬件设计思路》——"用户怎么检查 AI 的结果"）
@@ -355,11 +344,9 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 | 生成类视觉任务（图/视频/3D/网页） | `wb-visual-gen` |
 | 单次小改动 | 直接改，不套任何流程 |
 
-
 ---
 
 ## r1207A-2 · 实现不是终点：implement→converge 循环到机器可读 `Converged`
-
 来源：GitHub `github/spec-kit` README（SHA `31423e33e84ae6f998f83cd20ef3d0371f0cad22`），2026-12-10 r1207A 实拉；逐串命中 `Repeat implement and converge until convergence reports Converged` / `carried through planning, implementation, and convergence` / `Review the reports in .specify/bugs/login-crash/` / `only verified confirms a successful fix`。
 
 - **最小流是一条闭环，不是流水线**：每个项目只做一次 `constitution`；每个 feature 依次 `specify → plan → tasks → implement → converge`，然后**重复 implement 与 converge，直到 convergence 报告 `Converged`**。实现一次就交付，只证明了“写完了”，没有证明“收敛了”。
@@ -369,89 +356,53 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **提升层**：工作流（实现后收敛门）/ 可复用 Skill（终态报告模板）。
 
 ## 按需阅读（渐进披露，不要常驻加载）
-
 本正文只保留规约流程决策级核心。方法论来源、判据推导、反模式、特殊场景全部在
 [references/knowledge-base.md](references/knowledge-base.md)（完整知识库，下沉于 2026-09-26）。
 **先 Grep 定位关键词，再读对应节**。主题速查：治理与运行时安全护栏 · APPROVED≠执行权 · 审查=同一不可变产物 · 有界修复预算 · 运行时硬拦截 · 范围治理大小贴触发器 · 评审产物保真 · 验收六类探针 · 交叉批评 · 堆叠式分层交付 · 评审团运行细节。
 
 ## r9043 下沉条目（原文已下沉 references/knowledge-base.md §r9043）
-
 ## r9042 下沉条目（原文已下沉 references/knowledge-base.md §r9042）
-
 ## 数据/契约迁移必须自带三字段声明（breaking / release / down()），CI 只闸「声明在场」不闸语义；breaking=true 是 down() 的显式豁免位（来源：www.activepieces.com/docs/handbook/engineering/playbooks/database-migration.md 4,932B，2026-09-30 r322B 独立实拉；细则见 references/knowledge-base.md §r322B）
-
 ## r9041 下沉条目（原文已下沉 references/knowledge-base.md §r9041）
-
 ## r9040 下沉条目（原文已下沉 references/knowledge-base.md §r9040）
-
 ## r9039 下沉条目（原文已下沉 references/knowledge-base.md §r9039）
-
 ## r9038 下沉条目（原文已下沉 references/knowledge-base.md §r9038）
-
 ## r9037 下沉条目（原文已下沉 references/knowledge-base.md §r9037）
-
 ## r9036 下沉条目（原文已下沉 references/knowledge-base.md §r9036）
-
 ## r9035 下沉条目（原文已下沉 references/knowledge-base.md §r9035）
-
 ## r9034 下沉条目（原文已下沉 references/knowledge-base.md §r9034）
-
 ## r9033 下沉条目（原文已下沉 references/knowledge-base.md §r9033）
-
 ## r9032 下沉条目（原文已下沉 references/knowledge-base.md §r9032）
-
 ## r561C 下沉条目：**架构文档失修的解法是 Architecture as Code + 常驻 agent 起草 + 强制人工评审门**——可版本化只解决「能不能 diff」，不解决「谁来写」；agent 须从受版本控制的 C4 模型 + 类型化元素目录 + 插桩模板起草，每份草稿必经人审才被接受；评估要双轨（rubric 打分含 13 组源码重新生成配对 + 任务锚定实践者访谈）（全文见 references/knowledge-base.md，来源 arxiv 2610.13647 A-SAW）。触发词：A-SAW、Architecture as Code 仍需维护、C4 模型驱动起草、强制人工评审门、源码重新生成配对、双轨评估。
-
 ## r562B 下沉条目：委托给 agent 的迭代必须由**确定性规则**决定每轮是否继续，判定层（校验/比对/状态授予/变更分类）**零模型调用**，"verified"只能由已记录的测试证据挣得；委托程度用 draft gate / 破坏性变更委托 / run mode 三个正交开关表达而非单一自动化滑块；核心主张——**一次自主运行的价值只等于其背后确定性内核的价值**（全文见 references/knowledge-base.md，2026-10-14 r562B，来源 arXiv 2610.11725）。触发词：spec-code divergence、确定性内核、每轮确定性裁决、三开关十八形态、自主度上限。 · **r564B 下沉条目：改进机制不能只看搜索前沿的失败**——「选前沿候选 → 只看它的失败 → 一次 pass 变异」在生产系统上会停滞，因为**孤立失败不揭示复杂隐藏的交互**；元反思 = 选择性检索**整个进化史**的证据 + **先探活系统（probe the live system）再验证、再提出变异**（顺序是取证→验证→提案），消融须在 matched conditions 下逐组件做（全文见 references/knowledge-base.md，2026-10-14 r564B，来源 arXiv 2610.12794）。触发词：元反思进化、检索整个进化史、先探活系统、matched ablations。
 ## r565A 下沉条目：**清理/收尾路径的失败标志必须来自真实结果**——UpdateFlow 收尾一律硬编码 `unrecoverable=true`，良性收尾被记成错误、`success=false` 的收尾反而跳过重试并照走 `continue_on_error`；规格里要区分三类收尾（成功 / 良性包装 / 真失败），并规定每类对应的重试与继续策略，验收断言「良性收尾不进错误计数、真失败仍可重试」。触发词：收尾硬编码不可恢复、良性收尾被记错误、success=false 跳过重试、continue_on_error、收尾三态分类。
 ## r565B 下沉条目：**工具使用链要有「责任感知」的信用分配**——Of Errors and Echoes 指出工具调用失败的责任要按贡献分配而非按最后一次报错归属；规格层要求每条错误回执携带「谁引入了这个状态」（模型选错参数 / 工具返回错 / 环境变更三来源分账），验收断言「修掉上游引入者后同类失败消失」，否则修下游只是把责任搬走。触发词：责任感知信用分配、错误回执携带引入者、修复要命中引入点、修下游只是搬责任。
 ## r9031 下沉条目（原文已下沉 references/knowledge-base.md §r9031）
-
 ## r692B 下沉条目（1 点，KB-only：验收标准三种失效形态与证伪观察命名法）（原文在 references/knowledge-base.md）
 ## r693A 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）
 ## r693B 下沉条目（1 点，KB-only）（原文在 references/knowledge-base.md）
 ## r703C 下沉条目（1 点，KB-only：验收标准两档深度（Quick Capture 3–7 条 / Full Brief 用于安全·数据·迁移·外部 API·合规）+ 每条六要素含"禁止的副作用"+ 禁无证据形容词 + 修订标 [revised] 且只重呈现变更项）（原文在 references/knowledge-base.md）
-
 ## r707B 下沉条目（1 点，KB-only：loop→workflow 规格＝按"可预测·高频·判断点少"选 loop，四词汇（trigger/checkpoint/push right/brief）按需用不当清单，事件触发优于排期，checkpoint 尽量后推让人只被问一次且材料齐备）（原文在 references/knowledge-base.md）
-
 ## r707C 下沉条目（1 点，KB-only：计划写作＝读者假设写死（会写惯用代码、只差你定过的决定）·先定文件结构与职责锁定分解·每任务写死文件名/签名/规格取值/证明测试·bite-sized+频繁提交·多子系统先拆成各自独立的计划）（原文在 references/knowledge-base.md）
-
 ## r711C 下沉条目（1 点，KB-only：目标书六件＝调研先于提问+执行型/探索型分型+三分领导的话+法与情报分家+防五种死法+暗卷+4000 字符上限）（原文在 references/knowledge-base.md）
 ## r714B 下沉条目（1 点，KB-only：计划即验证对＝每步一条可跑 verify + 台账默认 failing 只有退出 0 才翻 passing + 改行为四标签带 Before/After）（原文在 references/knowledge-base.md）
 ## r9030 下沉条目（原文已下沉 references/knowledge-base.md §r9030）
-
 ## r9029 下沉条目（原文已下沉 references/knowledge-base.md §r9029）
-
 ## r9028 下沉条目（原文已下沉 references/knowledge-base.md §r9028）
-
 ## r9027 下沉条目（原文已下沉 references/knowledge-base.md §r9027）
-
 ## r9026 下沉条目（原文已下沉 references/knowledge-base.md §r9026）
-
 ## r9025 下沉条目（原文已下沉 references/knowledge-base.md §r9025）
-
 ## r9024 下沉条目（原文已下沉 references/knowledge-base.md §r9024）
-
 ## r9023 下沉条目（原文已下沉 references/knowledge-base.md §r9023）
-
 ## r9022 下沉条目（原文已下沉 references/knowledge-base.md §r9022）
-
 ## r9021 下沉条目（原文已下沉 references/knowledge-base.md §r9021）
-
 ## r9020 下沉条目（原文已下沉 references/knowledge-base.md §r9020）
-
 ## r9019 下沉条目（原文已下沉 references/knowledge-base.md §r9019）
-
 ## r9018 下沉条目（原文已下沉 references/knowledge-base.md §r9018）
-
 ## r9017 下沉条目（原文已下沉 references/knowledge-base.md §r9017）
-
 ## r9016 下沉条目（原文已下沉 references/knowledge-base.md §r9016）
-
 ## r9015 下沉条目（原文已下沉 references/knowledge-base.md §r9015）
-
 ## r9014 下沉条目（原文已下沉 references/knowledge-base.md §r9014）
-
 ## r9013 下沉条目（原文已下沉 references/knowledge-base.md §r9013）
 ## r9012 下沉条目（原文已下沉 references/knowledge-base.md §r9012）
 ## r9011 下沉条目（原文已下沉 references/knowledge-base.md §r9011）
@@ -465,15 +416,10 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 ## r9003 下沉条目（原文已下沉 references/knowledge-base.md §r9003）
 ## r9002 下沉条目（原文已下沉 references/knowledge-base.md §r9002）
 ## r9001 下沉条目（原文已下沉 references/knowledge-base.md §r9001）
-
 ## r1137B · 一句话需求先扩成可验收 brief（八格）· riskiest first · the moment 当验收锚（来源：100x-engineer-skill 2026-12-06 实拉）（全文见 references/knowledge-base.md）
-
 ## r1148B · 计划的任务右尺寸（可独立测试且值得一个评审门；配置/脚手架/文档折进交付物）与步骤粒度（一动作一可检查结果）；计划=实施者无法独自决定的那部分决定，比代码长即转录（来源：obra/superpowers《writing-plans》2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
 ## r1148B · spec 只归纳不访谈：六段模板（Problem/Solution/长编号 User Stories/Implementation Decisions/Testing Decisions/Out of Scope）+ 最高缝且缝越少越好（理想 1 个）+ 不写文件路径与代码，除非片段本身就是决策（来源：mattpocock/skills `to-spec` 2026-12-07 实拉）（全文见 references/knowledge-base.md）
-
 ## r1181B-1 · 模糊度不是一个形容词：加权清晰度公式 + ≤0.2 硬闸门 + 显式 force（来源：deepseek-plugin.org `Q00/ouroboros` 插件页 README，2026-12-08 r1181B 实拉，逐串命中原文）
-
 - **原文事实（公式与权重）**：`Ambiguity = 1 - Sum(clarity_i * weight_i)`。每个维度由 LLM 打 0.0–1.0（`temperature 0.1 for reproducibility`）。绿地权重：Goal Clarity 40% / Constraint Clarity 30% / Success Criteria 30%；棕地追加 Context Clarity 15%，其余为 35%/25%/25%。示例：`0.9*0.4 + 0.8*0.3 + 0.7*0.3 = 0.81`，故 `Ambiguity = 0.19`。
 - **原文事实（硬闸门）**：`Threshold: Ambiguity <= 0.2. A score above that blocks Seed generation.` 越过必须显式 `force`；原文把它定位成 `The gate is a default worth arguing with, not a lock.` 为什么是 0.2：`at 80% weighted clarity, the remaining unknowns are small enough that code-level decisions can resolve them`；再高就是在猜架构。
 - **判据**：① 不要用“我觉得够清楚了”当准入；把清晰度拆成可加权维度、打分并记账，才可复核、可比较、可回归。② 闸门拦的是 **Seed 生成**而不是“禁止提问”——分数不够时继续访谈，不是硬写。③ `force` 必须留痕：它是“我知道还模糊、我承担”，不是静默绕过。④ 棕地必须单列 Context Clarity，否则“旧代码没看懂”会被目标清晰掩盖。
@@ -481,7 +427,6 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - 提升层：工作流（spec 准入门禁）/ 可复用 Skill（澄清评分表）。触发词：Ambiguity Score、加权清晰度、0.2 阈值、force、Goal/Constraint/Success/Context 权重、temperature 0.1。
 
 ## r1181B-2 · 评审按成本三段升级，收敛用本体相似度与病理模式判定（来源：同上，2026-12-08 r1181B 实拉）
-
 - **原文事实（三段闸）**：`3-stage gate: Mechanical ($0) -> Semantic -> Multi-Model Consensus`。机械层明确标 `$0`（可脚本判定、零模型成本），不过不进语义层，更不进多模型共识。
 - **原文事实（收敛公式）**：`Similarity = 0.5 * name_overlap + 0.3 * type_match + 0.2 * exact_match`；`Threshold: Similarity >= 0.95 -- the loop converges and stops evolving.` 其中 exact_match 要求 name、type、description 三者全同，不是只看字段名。
 - **原文事实（病理模式）**：`Stagnation = Similarity >= 0.95 for 3 consecutive generations`；`Oscillation = Gen N ~ Gen N-2 (period-2 cycle)`；`Repetitive = feedback >= 70% question overlap across 3 generations`；另有 `Hard cap 30 generations` 作安全阀。相似度不是唯一信号，必须同时报这四类。
@@ -490,7 +435,6 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **与既有分工**：`wb-agent-evaluation` 已有机械验证优先与 LLM judge 校准；本条补的是**成本分段升级顺序、结构相似度公式、四类病理信号与事件账本重放**，不重复 judge 打分口径。
 - 提升层：工作流（评估编排）/ 工具（可重放事件账本）。触发词：3-stage gate、Mechanical $0、Multi-Model Consensus、ontology similarity 0.95、name/type/exact 权重、stagnation/oscillation/repetitive、30 代硬顶、EventStore lineage、ralph。
 ## r1243A-3 · 原型是「回答一个问题的丢弃代码」：先选问题分支，收尾把结论折进正式代码、原型进丢弃分支（来源：GitHub `mattpocock/skills` `skills/engineering/prototype/SKILL.md` SHA `ef68f24204c3`，2026-12-11 实拉全文；逐串命中 `A prototype is throwaway code that answers a question. The question decides the shape.` / `No persistence by default` / `Capture it when done.` / `commit it to a throwaway branch, out of main, and leave a context pointer to that branch on the implementation issue` / `The main branch keeps only the validated decision`）
-
 - **★先判问题类型再动手，选错分支整份原型作废**：逻辑/状态模型是否顺手 → 走 LOGIC 分支；该长什么样 → 走 UI 分支；两者产物完全不同。原文 `The question decides the shape`。判据：动手前写一句「这份原型回答的问题是____」，答不出就别写代码。
 - **★默认不持久化、不做抽象、不写测试**：原文 `No persistence by default`——持久化本身往往正是要被验证的问题，不该成为前提；只保留「能跑起来」的最小错误处理。判据：原型里出现迁移脚本、DAO、单测，说明已经跑偏成生产代码。
 - **★一键能跑，状态要外显**：UI 原型一条命令启动，逻辑原型一个双击可开的 HTML；每次动作/每个变体切换后把完整相关状态打出来，让人看见「变了什么」。
@@ -498,11 +442,9 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **提升层**：工作流（先原型后规约）/ 可复用 Skill（问题分支 + 收尾归档两步）。
 
 ## r1244B-1 视觉需求文档（VRD）：一功能一页、按角色演流程、改动全折叠（2026-12-11 实拉）
-
 来源：`https://github.com/getdiby/agent-skills`（README，2026-12-11 抓取，MIT；示例页 `examples/lunchbell/docs/vrd/group-order.html`）。落地层：**可复用 Skill**（需求表达）。
 
 ### 做法（不写 PRD，画 VRD）
-
 一个功能只出一页 HTML，团队 3 分钟内看完，用图对齐而不是用段落对齐。页面固定七块：
 
 1. **头行**：产品名 · 本页版本（v3）· 作者 · 日期——一行写完，便于判断这页是不是最新。
@@ -516,21 +458,17 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 VRD 只表达想法：**不含工单、不含构建状态**；团队认下之后，把 All changes 逐行交给 agent 拆成工单。
 
 ### 设计系统怎么进页面
-
 VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以**照样子复制**而不是引用组件：首次读项目设计系统（CSS 变量、Tailwind `@theme`、shadcn `globals.css`、iOS color set、Android `colors.xml` 与 `Theme.kt`、令牌文件），把 light/dark 色、字体、圆角、间距、应用名、真实菜单项存成 `docs/vrd/theme.js`；再读真实的按钮/卡片/列表行/输入框/标签栏，把高度、内边距、边框、阴影抄成 CSS 写进同一个文件。结果是「近似画」：只有屏用你的皮肤，页面外壳保持中性；同项目所有 VRD 共用这一份 theme.js，所以互相对得上。
 
 ### 边界（必须写进交付说明）
-
 - theme.js 是**快照**，不跟随设计系统变更；改了设计要重读并 `sync`，否则页面会悄悄过期。
 - 没有真图标与图片，mock 用 emoji 与简单形状；套件里没有的组件用纯 HTML 画。
 - 命中不了交互细节时，VRD 只能表达"看起来怎样"，不能替代可用性测试。
 
 ### 判据
-
 3 分钟能读懂（TL;DR 四行不自解释就重写）｜每个角色能独立走完且知道下一步看谁｜每个改动都能一键定位到屏｜跨端页面皮肤一致｜不含工单与状态。
 
 ## r1249C-1 · 长程目标书的目标七问 + 第零问：先自测海图，再写"哪条路不许走"（来源：GitHub `KKKKhazix/khazix-skills`·README 11,889 字符 2026-12-11 实拉，23,381★；逐串命中 `给 AI 定目标就像派一艘船出海，出海前你必须想清楚七件事，缺一条都不行` / `这张海图是你自己测的，还是听来的` / `Goal 告诉 AI 往哪走，Harness 告诉它哪些路不许走` / `指标达成，事一件没干`）
-
 - **★第零问排第一：海图是你自己测的，还是听来的**：动笔前必须**亲自进项目跑一遍**——文档里写的命令实际可能不存在。判据：目标书里引用的每个命令/路径/入口，写之前先实测一次；没实测的标"未核实"，不能当既定事实写进目标。
 - **★七问缺一不可，且每问都落到可机检的形式**：① **目的**——写清"为什么做"，供岔路口自行判断；② **完成态**——具体到"靠岸那一刻机器就能判"，"出去转一圈"不算；③ **证据**——每条验收要贴**实际命令输出**，不能"船长说满载就是满载"；④ **反作弊**——把偷懒路径一条条点名禁止（"指标达成、事一件没干"是最典型的假完成）；⑤ **地界**——白名单 + 跑满 N 轮即停；⑥ **取舍**——写死优先级（如"算得对 > 做得全 > 做得快"），不写就让执行者猜；⑦ **未知**——拿不准的写进**待裁决清单**并跳过，不硬闯也不抛锚。
 - **★长程任务的风险不是"跑不动"，是"越勤奋偏得越远"**：短任务跑偏一眼能纠；跑一整夜的 agent 睡醒时可能已朝错误方向跑了八小时。判据：**任务越长，目标书的"禁止项"越要具体**，而不是把目标写得更宏大。
@@ -540,7 +478,6 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - 提升层：工作流（目标书模板）/ 可复用 Skill（七问清单）。触发词：目标七问、第零问、海图自测、Harness 禁捷径、反作弊、待裁决清单、跑满 N 轮即停。
 
 ## r1254A-2 · 威胁模型文件：owner 写的“强指引”，不是硬过滤器；缺文件也要声明假设的攻击者（来源：同上 README·`THREAT-MODEL.md` 段；逐串命中 `The file states who can attack the system, which properties must hold, which defects the owners want found, which they do not act on, and what a finding must show` / `It is strong guidance, not a hard filter: the reviewer goes against it when the code contradicts it or when a defect is serious enough, and says so` / `the owners write the file, and it is optional: without it the review runs and states the attacker that it assumes` / `Every workflow reads the same file`）
-
 - **★四栏写清“防谁、保什么、找什么、不治什么”**：谁能攻击系统 / 哪些性质必须成立 / owners 希望找到哪些缺陷 / 哪些明确不处理；再补一条“一条发现必须展示什么”。→ 判据：**不写“不治什么”，审查就会把已知取舍反复报成新发现**。
 - **★它是强指引不是硬过滤器**：代码与文件矛盾、或缺陷严重到值得越界时，审查者可以违背它，但必须在报告里写明越界理由。→ 判据：**过滤器的错会被静默吞掉，指引的越界会留下理由**；要的是可解释的判断，不是机械匹配。
 - **★文件可选，但“假设的攻击者”必须显式**：没有威胁模型时审查照跑，并在报告里写明它假设了谁在攻击。→ 判据：**没有文件 ≠ 没有假设**；默认假设不写出来，读者会误以为结论覆盖了全部攻击面。
@@ -548,8 +485,7 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - 与既有条分工：既有条管“安全发现怎么写、怎么裁决”，本条管**前置约束文件的四栏、可选性与越界说明**，重叠约 30%，独有增量 >65%。
 - 提升层：工作流（前置约束文件）/ 可复用 Skill（威胁模型四栏模板）/ 模型（假设显式化）。触发词：THREAT-MODEL.md、who can attack、properties must hold、not act on、strong guidance not a hard filter、assumed attacker、same file every workflow。
 
-## r1255B-3 · 大改造只许"一次一单元、每步可回退、副作用计入"：前门分流到回退率归零才算完成，交付前把"原件提供什么"逐项绑证据（来源：GitHub `erkamyaman/rust-anything`·`README.md`（SHA `a75cf35bd173067046adc24388178fb375553b61`，2026-12-12 r1255B 经 GitHub MCP 实拉；逐串命中 `One function at a time` / `Callers keep the same API` / `disable switches back` / `A Rust front door sits in front of a CLI or server` / `app replay must stay at 100% while the fallback rate drops to zero` / `Side effects count` / `--effects http,smtp` / `--db-dump` / `obligations --check` / `each decision writes an ADR` / `app drift replays the original against its recording` / `Rust is not automatically faster`）
-
+## r1255B-3 · 大改造只许"一次一单元、每步可回退、副作用计入"：前门分流到回退率归零才算完成，交付前把"原件提供什么"逐项绑证据（来源：GitHub `erkamyaman/rust-anything`·`README.md`（SHA `a75cf35bd173067046adc24388178fb375553b61`，2026-12-12 r1255B 经 GitHub MCP 实拉；逐串命中 `One function at a time` / `Callers keep the same API` / `disable switches back` / `A Rust front door sits in front of a CLI or server` / `app replay must stay at 100% while the fallback rate drops to zero` / `Side effects count` / `--effects http,smtp` / `--db-dump` / `obligations --check` / `each decision writes an ADR` / `app drift replays the original against its recording` / `Rust is not automatically faster`））
 - **★一次只迁一个单元，调用方 API 不变，且留一个能立刻切回的开关**：别的部分原地不动，`disable` 就把调用方切回旧实现；整应用先搭"前门"——一个新入口把未迁的请求照旧转给原件，于是每一步应用都还能跑。→ 判据：**任何时刻都必须能回答"关掉新实现，怎么回旧实现"**；答不出就不许开工，也不许"全部改完再一起上"。→ **提升层**：工作流（渐进改造）/ 可复用 Skill（可回退单元清单）。
 - **★完成判据是"回退率降到零 + 重放保持 100%"，不是"新代码写完了多少"**：重放期间旧路径承接的真实请求必须一直是 100% 通过，同时新实现承接比例逐单元升到全量。→ 判据：**把"还有多少请求走旧路"做成仪表**；只报"已迁移 N 个模块"是过程指标，不是完成指标。→ **提升层**：工作流（迁移仪表）/ 工具（重放统计）。触发词：front-door、fallback rate、回退率归零、旧路径还剩多少、迁移仪表。
 - **★副作用与外部效果必须计入等价比对**：外发 webhook / 邮件用本地替身记录，数据库每次请求后 dump，漏发一封邮件、漏写一行库都要判失败。→ 判据：**只比返回值会放过最贵的一类 bug——"该发没发"**；验收清单里副作用与返回值同等权重。→ **提升层**：工具（effects/db-dump）/ 可复用 Skill（副作用验收单）。触发词：side effects count、漏发 webhook、db-dump、外部效果、该发没发。
