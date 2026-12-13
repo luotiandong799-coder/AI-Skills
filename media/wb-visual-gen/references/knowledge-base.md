@@ -106,3 +106,32 @@
 - **★无源也能起手，但必须标明是"描述驱动"**：仓库不是必需，从一句描述开始也可以——这类图要标"据描述生成"，不许冒充实测架构。
 - 与既有条分工：既有条管图型选择、单文件 HTML/SVG 与品牌 token；本条管**读源再画、交互追问式交付、形态与目的匹配**，重叠约 45%，独有增量 >50%。
 - 提升层：工作流（读源→画→追问）/ 工具（交互式 HTML 产物）。触发词：source-backed diagram、读仓库再画、可追问的图、cache-miss 路径高亮、架构诊断、PR 走查视频、描述驱动要标注。
+
+## r1295A-3 · 样式先"给人看样"再拍板：主题＝色板+字对+身份，没有就现造一套再展示（来源：GitHub `anthropics/skills`·`skills/theme-factory/SKILL.md`（SHA 90dfceaf2ecdc191a4dcfb0069768a9560638998），2026-12-13 r1295A 经 GitHub contents API 实拉；逐串命中 `Show the theme showcase` / `Wait for selection` / `Get explicit confirmation about the chosen theme` / `A cohesive color palette with hex codes` / `Complementary font pairings for headers and body text` / `A distinct visual identity suitable for different contexts and audiences` / `create a custom theme` / `show it for review and verification` / `Ensure proper contrast and readability`；全库 `theme-showcase` 0 / `font pairing` 0 / `Ocean Depths` 0）
+
+- **★主题不是"调色"，是三件套**：一组带**十六进制**的成对配色 + 标题/正文的**字体配对** + 一句"它适合什么场合什么人"的**视觉身份**。→ 判据：**只给一组颜色 = 半套主题**，换台设备或换个人接手就散。
+- **★先出样、再等明确确认、最后才应用**：把全部候选做成一张总览（原作用 `theme-showcase.pdf`）原样展示，问"要哪套"，**拿到明确选择后**再往产物上落。→ 判据：**不许替用户"选一套看着不错的"**；样式一旦落到几十页上，改回来是重做。
+- **★候选要有名字、有语汇，不是 A/B/C**：原作十套都命名（如 Ocean Depths / Modern Minimalist / Tech Innovation / Midnight Galaxy），名字让人能记住并复述。→ 判据：**叫"方案一"的东西，用户没法在下周改版时说清要哪套**。
+- **★没有合适的不硬套，现造一套但走同样的流程**：按输入生成新主题，也要先命名、先展示、等确认，再应用；应用时**每页同色同字**，并检查对比度与可读性。→ 判据：**自造主题不展示，等于偷偷换了规范**；跨页不一致比主题不好看更致命。
+- **★应用判据是"一致性 + 可读性"两条**：全篇颜色/字体来自同一份主题文件；正文与背景对比度够，别为风格牺牲可读。→ 判据：**翻十页发现两种主色，就是主题没落地**。
+- 与既有条分工：`r1255C` 管"从真实站点取值、克隆度量、BRAND.md 溯源"；本条管**样式候选的展示-确认交互与主题三件套定义**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（选样式的人机确认环）/ 可复用 Skill（主题文件模板：命名 + hex 色板 + 字对 + 适用场合）。触发词：theme-showcase、先看样再选、主题三件套、font pairing、自造主题也要先展示、跨页一致性。
+
+## r1295B-1 · 品牌规范要落成"可执行的门槛"：命名色板、按字号切字族、非文字形状循环强调色、字体回退（来源：GitHub `anthropics/skills`·`skills/brand-guidelines/SKILL.md`（SHA 47c72c607bdb5dd81bdea5de2b5e4f3992a5fd59），2026-12-13 r1295B 经 GitHub contents API 实拉；逐串命中 `Primary text and dark backgrounds` / `Subtle backgrounds` / `Primary accent` / `Secondary accent` / `Tertiary accent` / `Applies Poppins font to headings (24pt and larger)` / `Automatically falls back to Arial/Georgia if custom fonts unavailable` / `Non-text shapes use accent colors` / `Cycles through orange, blue, and green accents` / `Uses RGB color values for precise brand matching`；全库 `#141413` 0 / `poppins` 0）
+
+- **★品牌色要分"主色 / 强调色"两层并逐个命名**：深色（正文与深底）、浅色（浅底与反白）、中灰（次级元素）、浅灰（微弱底）；强调色三个（主 / 次 / 三级）各自有用途层级。→ 判据：**只有一堆色值没有角色，落到页面就会乱用**；角色比色号更重要。
+- **★字号是字族的开关，不是装饰**：标题 ≥24pt 用标题字族，正文用正文字族，两个层级不混用。→ 判据：**"标题用粗、正文用细"是同一个字族的偷懒做法**；品牌是两套字族的分工。
+- **★非文字形状才用强调色，且按主→次→三级循环**：图形/图标/分割线这类上色，按序轮转保持"同一品牌、不同层次"。→ 判据：**正文也用强调色 = 强调失效**；强调色只给非文字元素。
+- **★字体必须写回退链**：自定义字体仅在装了才生效，缺失时回退到系统等价字族（标题→Arial，正文→Georgia），保证任何机器上都能读。→ 判据：**没写回退的品牌稿，换台电脑就变成宋体乱版**。
+- **★色值用精确值不用感觉**：能拿到 hex/RGB 就照抄，不"凭印象调个接近的"。→ 判据：**品牌交付里出现"差不多这个橙"，就是走样开始**。
+- **提升层**：工具（令牌落地写法）/ 工作流（字号门槛与强调色轮转规则）/ 可复用 Skill（品牌令牌四层表）。触发词：brand tokens、主色强调色分层、24pt 切字族、非文字形状循环、字体回退链、精确色值。
+
+## r1295B-3 · 动图先定"平台规格"再动画：尺寸/帧率/色数/时长四条硬约束，平滑靠缓动不靠线性（来源：GitHub `anthropics/skills`·`skills/slack-gif-creator/SKILL.md`（SHA 16660d8ceb77af47986bba1c9176c2ff3f287a91），2026-12-13 r1295B 经 GitHub contents API 实拉；逐串命中 `Emoji GIFs: 128x128 (recommended)` / `Message GIFs: 480x480` / `FPS: 10-30 (lower is smaller file size)` / `Colors: 48-128 (fewer = smaller file size)` / `Duration: Keep under 3 seconds for emoji GIFs` / `Always set `width=2` or higher for outlines and lines` / `Don't use: Emoji fonts (unreliable across platforms)` / `easing='ease_out'` / `Only when asked to make the file size smaller`；全库 `gifbuilder` 0 / `num_colors` 0 / `128x128` 1）
+
+- **★开工前先问"发到哪里"，规格由平台定**：表情动图 128×128、消息动图 480×480；帧率 10–30（低=文件小）；色调 48–128（少=文件小）；表情动图时长 <3 秒。→ 判据：**先做动画再压体积，等于返工**；规格是输入不是输出。
+- **★线条一律 ≥2px**：1px 细线在缩放与压缩后发虚、显廉价。→ 判据：**"看起来糙"多数是线太细，不是审美问题**。
+- **★不用 emoji 字体画图**：跨平台渲染不可靠，宁可几何图元拼。→ 判据：**依赖系统 emoji 字体的动图，换台机器就变形**。
+- **★运动质量靠缓动函数，不靠调帧率**：`linear` 最生硬；入场用 `ease_out`（快出慢停）、下落用 `ease_in`（加速）、回弹用 `bounce_out`、过冲用 `back_out`；心跳=两次快脉冲再停顿，抖动=正弦偏移加点随机。→ 判据：**帧率补不出来的手感，缓动曲线一换就有**。
+- **★压体积只按需做，且有优先级**：先删重复帧 → 降帧率 → 减色数 → 缩尺寸，四次以内够用；非必要不主动压。→ 判据：**没人要求时先压体积，是拿画质换一个没人提的指标**。
+- 与既有条分工：`r1253B-2` 管整片交付承诺门；本条管**动图/短循环的规格与技术参数**，重叠约 30%，独有增量 >65%。
+- **提升层**：工具（GIF 构建与校验）/ 工作流（规格先行、按需压缩）/ 可复用 Skill（四条硬约束表 + 缓动选型）。触发词：128x128、480x480、fps 10-30、num_colors、3 seconds、width≥2、ease_out、bounce_out、remove_duplicates。

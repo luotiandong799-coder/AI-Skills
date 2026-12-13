@@ -433,3 +433,13 @@
 - **消歧四查**：`only/not` 紧贴被修饰词；拆长名词串；`it/they/this` 必须指向唯一先行词，禁止用 `this/which` 指代整句；并列项重复冠词，明确 `and/or` 的结合范围；用句号不用分号/破折号；不用斜杠与 `(s)`；同一个东西全篇同名；不用习语、拉丁缩写、比喻。
 - **交付前抽查四项**：模式是否单一、句子是否超载、指代是否唯一、术语是否同名；按抽查改，不逐条机械套。
 - **提升层**：模型（写作判断）/ 工作流（模式先定→逐句载重→消歧）/ 可复用 Skill（文档模式判定+消歧抽查单）。触发词：Diátaxis、one document one mode、tutorial/how-to/reference/explanation、sentence load、20 words、25 words、long noun strings、only/not、this/which、Global English。
+
+## r1295C-1 · 改既有 docx 是改 OOXML：先合并碎片 run、删除段落标记等于并入下一段、点线右对齐用定位制表符（来源：GitHub `anthropics/skills`·`skills/docx/SKILL.md`（SHA a95379e1bb058bbca8c51edbd30de4d31ae4785b），2026-12-13 r1295C 经 GitHub contents API 实拉；逐串命中 `A .docx` `is a ZIP archive of XML files` / `zipfile.ZipFile(sys.argv[1]).extractall('unpacked')` `# not unzip, which restores symlinks` / `coalesce fragmented runs so text is findable` / `do NOT reformat or pretty-print` / `(cd unpacked && rm -f ../out.docx && zip -XrDy ../out.docx .)` / `the text element is` `<w:delText>` `, not` `<w:t>` / `The` `<w:del/>` `must come before the rPr's other children; their order is schema-enforced` / `A deleted paragraph mark ... means "merge this paragraph into the next"` / `pandoc --track-changes=accept` `never joins the paragraphs` / `PositionalTab` / `leader: PositionalTabLeader.DOT` / `zip -d output.docx '*/'`；全库 `positionaltab` 0 / `dot-leader` 0 / `accept_changes` 0 / `keepnext` 0）
+
+- **★改文件之前先"合并相邻同样式的 run"**：Word 会把一句话拆成很多 `<w:r>`（修订 id、拼写检查标记），你在文档里看得见的句子在 XML 里常常**不是连续字符串**，直接做替换会替换不到。先跑合并脚本（不动内容、不改渲染），再改。→ 判据：**搜索命中 0 不一定是文字不存在，可能是被 run 切碎了**。
+- **★解包用 `zipfile.extractall`，不要用 `unzip`**：后者会还原符号链接，而**外来的 docx 是不可信输入**；回包在解包目录里执行且**先删旧包**（`rm -f ../out.docx`），否则删掉的部件会留在旧包里；**不要重新格式化或漂亮打印 XML**。→ 判据：**"体积没变但改动没生效"，先查是不是打进了旧包**。
+- **★修订痕迹的两个语义陷阱**：删除的文本元素是 `<w:delText>` 不是 `<w:t>`；`<w:del/>` 元素必须排在该 `rPr` 其他子元素之前（schema 强制顺序，换位置文件就打不开）；**删除段落标记的含义是"把本段并入下一段"**，所以彻底删一段 = 删标记 + 每个 run 包 `<w:del>`。→ 判据：**验收时用 `--author "<你用的名字>"` 跑一遍**，它会报出"改了文字却没包 ins/del"的地方——那类漏包在"接受所有修订"的视图里完全看不见。
+- **★"接受修订"后出现空项目符号，多半是视图伪影不是文档缺陷**：`pandoc --track-changes=accept` 从不合并段落；LibreOffice 版能合并，但"被删段落后面跟一个空段"时也不合并。→ 判据：**看到孤立空 bullet，去 XML 查那段是不是整段删除**，不要为了消掉它去改正文。
+- **★同一行左右对齐的目录/条款编号用定位制表符，不要用句点或空格填充**：`PositionalTab`（右对齐 + 点线引导）放在 `TextRun` 里。→ 判据：**用 `.` 或空格堆出来的点线，一改字号/换行就散**。
+- **★交付前必须转成图看一遍**：docx → PDF → 每页出图逐页读；打包前顺手删掉 ZIP 的目录条目（`zip -d output.docx '*/'`），否则某些云协作服务会拒开。→ 判据：**没渲染过的 docx 不算交付**，XML 校验通过只说明结构合法。
+- **提升层**：工具（OOXML 解包/回包与校验脚本）/ 工作流（合并 run → 改 XML → 回包 → 转图看）/ 可复用 Skill（修订痕迹与段落删除判据）。触发词：merge_runs、extractall 不用 unzip、delText、del 元素顺序、删段落标记=并入下段、PositionalTab、转图验收。

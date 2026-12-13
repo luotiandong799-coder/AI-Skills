@@ -34,3 +34,11 @@
 - **★测验要给不出线索**：每个选项**字数（尽可能连字符数）一致**、正确答案的位置在题间轮换、格式与顺序都不透露答案。→ 判据：**选项长度差本身就是泄题**。
 - **★不信任参数化记忆**：资源清空时先去找**高质量、高可信的一手资源**，课程里撒满引用链接；"智慧"来自真实世界互动，默认姿态是**把人导向一个高声誉的社群**（尊重其不愿加入的选择）。
 - **提升层**：工作流（多会话学习工程）／可复用 Skill（课程与记录模板）／工具（HTML 课件 + 组件库）。
+
+## r1295A-1 · 练习仓要按"变体三件套 + 门禁"长出来：骨架先建、lint 兜底、改号用 git mv（来源：GitHub `mattpocock/skills`·`skills/misc/scaffold-exercises/SKILL.md`（SHA d87df28e7d8abb4e57ecc6e47d71c274d16054c7），2026-12-13 r1295A 经 GitHub contents API 实拉；逐串命中 `problem/` / `solution/` / `explainer/` / `When stubbing, default to `explainer/` unless the plan specifies otherwise` / `Is **not empty**` / `No `.gitkeep` files` / `No `speaker-notes.md` files` / `No broken links in readmes` / `No `pnpm run exercise` commands in readmes` / `Use `git mv` (not `mv`) to rename directories - preserves git history`；全库 `.gitkeep` 0 / `speaker-notes` 0 / `no broken links` 0）
+
+- **★一个练习 = 三个变体目录 + 一份非空 readme**：`explainer/`（只讲概念、无 TODO）、`problem/`（学员工作区留 TODO）、`solution/`（参考实现）；每个子目录必须有 `readme.md` 且**不许空**（一行标题也算），有代码就要有 `main.ts`（>1 行）但纯 readme 允许。→ 判据：**先建"能读能跑的空壳"再填内容**，比先写正文再补结构省一次返工。
+- **★缺省变体是 explainer，不是 problem**：计划没写清要哪种，先落 `explainer/`。→ 判据：**默认给"题"会让还没讲过的内容直接变成考核**；先讲、再练、再给答案，目录结构本身就在表达这个顺序。
+- **★骨架交给 lint，不靠人眼查**：门禁查六件事——至少存在 `problem/`·`explainer/` 之一、主目录 readme 存在且非空、无 `.gitkeep`、无 `speaker-notes.md`、readme 内无坏链、readme 内不出现"跑练习"的命令（会把学员引去跑别人的脚本）。→ 判据：**占位文件与坏链是"看起来建好了"的两大假信号**；能机检的就别写进人肉检查表。
+- **★流程是"解析计划 → 建目录 → 写最小 readme → 跑 lint → 修到过"**，lint 报错就改，不辩解。→ 判据：**先 lint 后提交**，让第一个错误出现在本地而不是学员打开文件时。
+- **★改号/挪位只用 `git mv`**：重编号时同步改数字前缀保持排序，移完**必须再跑一遍 lint**。→ 判据：**用普通 `mv` 会把文件历史切断**，后面查"这题为什么改过"就断线了。
