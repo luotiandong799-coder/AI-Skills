@@ -224,3 +224,14 @@ incident.io 逐字归纳（"How actions die"）：
 ### r1244B
 来源：AVT Business School《The Decision Journal》白皮书（2026-06，PDF 一手）+ Leaders Loop《Decision journals & calibration: judge the choice, not the result》+ 费马测试《用决策日志观察自己怎么选，而不是给选择打分》+ LoomJournals《Printable Decision Journal》，2026-12-11 WebSearch 四域逐字片段交叉（WebFetch 本地回退禁用如实登记）。
 - **独点1 · 日志记过程不记分数**：一次选择拆两半——「当时怎么权衡（看了哪几条信息、略过哪几条、多久定、问了谁、留了什么退路）」是结果前已发生、不因结局改变的可核对事实；「结果好不好」留给事实说话。⇒ 日志字段固定为情境/决策/备选与为何否决/预期结果/置信度/当时情绪，不写「这次选对没有」；只记过程不看结果会把「我努力权衡过」当成「我判断得对」，回看栏必须留但只记预期与实际的差在哪。
+
+## r1293B-3 · 复盘的改进对象是"agent 的环境"：已有检查没接线也算发现，机械违规先建检查再谈写规则（来源：GitHub `mattpocock/skills`·`skills/engineering/retro/SKILL.md`（SHA 9b22ff70），2026-12-13 r1293B 经 GitHub contents API 实拉；逐串命中 `You are suggesting improvements to the coding agent's environment` / `a check that already exists but sits unwired or silently broken is the finding, not a reinvention` / `A repo with no guardrail ... is itself a finding` / `Default to building the check over writing the rule`；全库 `an un-linted repo is a standing missed opportunity` 0）
+
+- **★复盘改的是环境，不是这次的代码**：产出是"下一次跑得更好"的环境候选，分七类——**导航**（找文件难→给导航指针）、**自动检查**、**编码规范**、**全局 AGENTS.md**、**工具经济**（token 低效的 CLI/MCP）、**空操作**（改了也不影响行为的指令）、**信息访问**（把 dev server 日志 tee 出来、第三方只读）。→ 判据：**每条候选都要挂到"哪一次具体卡顿"上**；挂不上的就是感想，不是复盘。
+- **★先读仓库自己的 lint/check/test 与 CI，再谈新检查**：**"已有但没接线、或悄悄坏了"本身就是发现，不是要重造的东西**；且**一个既无 pre-commit hook 又无 CI 跑 lint/typecheck/test 的仓库，本身就是一条发现**——"没 lint 的仓库是持续的错失，不是中性默认"。→ 判据：**先问"这条检查存在吗、在跑吗"**；直接新建，会让两套规则并存且互相打脸。
+- **★机械违规 → 建确定性检查；判断类 → 才写规范**：固定语法形态、被禁 API、import 形状、文件位置这类**机械违规一律做成确定性检查**（仓库自有 linter 的自定义规则 / 新 pre-commit hook / 新 CI job，挑repo 里最便宜的那条路）；`CODING_STANDARDS.md` 只留给**真正的判断类**（跨文件一致性、"与周边风格一致"这种护栏永远替代不了的）。→ 判据：**默认建检查，而不是写规则**；写成散文的机械规则，只能靠人反复提醒。
+- **★规范由评审方施加，不由实现方**：实现 agent 的**上下文压力最大**（要探索、写码、调失败），评审 agent 压力最小（只收 diff）；所以**编码规范归评审 agent 管**。→ 判据：**把规范塞给最忙的那个环节，规范就会被跳过**。
+- **★AGENTS.md 只放导航指针**：它被推给每个在该仓库工作的 agent 的上下文，应"极其克制"地使用，通常只放指向别的文件的**导航指针**；规范文件超过 1,000 行也要加导航指针；文档→做成 references，技能→用于文档或用户显式调用的命令（因为技能 description 本身就进上下文）。→ 判据：**常驻上下文的东西按"每个 token 都付租金"来写**。
+- **★AGENTS.md 太大本身就是候选**：把其中的**引导性指令搬到规范或自动检查**去；并顺带清掉**不改变行为的空操作指令**。→ 判据：**指令文件的健康度看"删掉它行为会不会变"**。
+- **与 `ri-retrospective` 既有复盘条分工**：既有多在"过程怎么复盘"；本条是**把复盘产物落成环境改动**（七类候选 + 检查优先 + 归评审方），重叠约 25%、独有增量 >65%。
+- **提升层**：工作流（复盘→环境改动）／工具（guardrail 接线）／可复用 Skill（七类候选清单 + "建检查优先于写规则"判据）。触发词：retro、agent environment、unwired check、no guardrail、mechanical violation、CODING_STANDARDS、navigation pointer、no-ops、tool economy。
