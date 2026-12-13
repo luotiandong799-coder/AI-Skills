@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.81.0
+version: 3.82.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -410,3 +410,14 @@ version: 3.81.0
 - **★加严只对新建生效，存量照跑**：`Existing webhooks without a stored secret keep working, so nothing breaks on upgrade; new webhooks simply come out more secure by default`。→ 判据：**安全默认值上线要按"新建加严 + 存量兼容 + 单列迁移"三步走**，一次性强制会把所有在线流程同时打断。
 - **★十个节点不是一次做完，是分批发版**：Linear（2.18 可选签名）、Netlify（2.20）、这批十四节点（2.21）、AWS SNS / Box / Teams（2.22）。→ 判据：**硬化是批次推进的**，把"已支持验签"当成全平台属性，是最常见的过度承诺。
 - **与既有条分工**：`ei-reliability` 既有条管**webhook 注册生命周期与重试/幂等**；本条管**入口验签的时机、算法细节、密钥来源与灰度策略**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（入口防护顺序）／工具（验签实现要点）／可复用 Skill（新增回调入口检查单：验签前置、常数时间比较、重放窗口、密钥自动注册）。触发词：verified webhooks、401 before execution、constant-time comparison、replay protection、signing secret 自动注册、新建加严存量兼容。
+
+## r1291A-2 · 审计台账只记"谁在何时做了什么、结果码"，不记内容；证据按 executionId 取（来源：OpenClaw `cli/audit` 正文 50,116 字符，2026-12-13 r1291A 实拉；逐串命中 `never stores content` / `installation-local keyed pseudonyms` / `do not backfill earlier activity` / `never silently selects the first or latest execution`；全库 `never stores content` 0 / `do not backfill` 0 / `never silently selects` 0）
+
+- **★台账与聊天记录是两套东西**：ledger 记 identity、ordering、provenance、action、status 与归一化的 outcome code，`but never stores content`；消息标识只以 `installation-local keyed pseudonyms` 出现。→ 判据：既要"可审计"又要"不泄露"，就把台账做成**元数据面**——正文留在会话里，台账只留可关联的键。谁把正文抄进审计库，谁就多造了一份撤不回的隐私副本。
+- **★默认开"行为"、默认关"身份与内容"**：run/tool activity 默认记录；`executionIdentity` 与 message 记录默认关，要显式打开，且打开前 `logging.audit.enabled` 必须仍为开。→ 判据：**默认值就是隐私姿态**——强身份追踪应当是一次主动选择，而不是装上就自带的副作用。
+- **★改审计设置即时生效、但不回填**：`Changes affect subsequent events and do not backfill earlier activity`；历史按 30 天保留。→ 判据：追查旧事件前先确认"那段时间到底开没开"，别把"没记录"读成"没发生"。
+- **★runId 是关联键，executionId 才是证据键**：每个被准入的外层回合拿到不透明的 `executionId`，`contextId` 指向其不可变证据记录；`runId` 只是"可能被共享"的会话/路由/恢复关联。→ 判据：要证明"这一次究竟发生了什么"就用 executionId；拿 runId 去查，同一会话里的多次尝试会混成一团。
+- **★多匹配必须返回 ambiguous，不许替你挑"第一个/最近一个"**：`OpenClaw never silently selects the first or latest execution`，最多列 50 个候选要求显式选择。→ 判据：审计查询里"自动取最新"是最危险的便利——它把"我确认过"偷换成"系统猜的"；宁可多一次点击。
+- **★隔离运行的证据默认被删掉**：`openclaw agent exec` 默认删除临时状态目录，审计材料随之有意丢弃；要留证据就带 `--state-dir`。→ 判据：一次性任务的"事后能追责"必须在启动参数里决定，跑完再想留已经没了。
+- **与 `si-safety-governance` `r1289A-1`（脱敏与 reveal 审计）分工**：那条管"看内容"的闸与取回留痕；本条管**"不记内容也能追责"的台账设计**，重叠约 30%、独有增量 >60%。
+- **提升层**：工作流（审计台账设计）／工具（executionId/contextId 取证据、state-dir 保留）／可复用 Skill（台账字段清单：身份·顺序·来源·动作·状态·结果码，无正文）。触发词：metadata-only ledger、keyed pseudonyms、executionIdentity、no backfill、ambiguous candidates、state-dir、executionId vs runId。
