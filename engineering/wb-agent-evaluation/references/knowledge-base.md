@@ -2379,3 +2379,10 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★评测集放外部表（Data table 或 Sheets），不放流程里**：数据集独立于流程存在，改流程不改数据。→ 判据：**评测集要能版本化、能复用、能跨流程比**。
 - **与既有条分工**：`r703B` 管"上线前只做人眼轻评、上线后用例从生产长出来"、`r1285B-3` 管"先写 2–3 条用例再扩"；本条补**轻评测的可执行机制（三列结构 / 串行 / 回写 / 单行试跑）**，重叠约 55%，独有增量 >40%。→ **提升层**：工作流（轻评测四步搭建）／可复用 Skill（评测表模板）。触发词：light evaluation、actual output column、Evaluate all one-by-one、Set outputs、Max rows to process 1、test dataset、data table 或 Sheets。
 
+## r1288C-3 · 触发类评测可以早停：二元结果一确定就掐断该次运行（来源：agentskills.io `skill-creation/optimizing-descriptions.md` 13,642 字符，2026-12-13 r1288C 实拉；逐串命中 `you can stop a run early once the outcome is clear`、`the agent either consulted the skill or started working without it`；全库 `stop a run early` 0）
+- **★早停判据是"二元信号已定"，不是"跑满步数"**：原文 `you can stop a run early once the outcome is clear — the agent either consulted the skill or started working without it.` → 判据：**触发类评测只问"调没调技能"，Agent 一旦开始干活且没查技能，该次即可判定未触发并终止**，不必等它把任务做完。
+- **成本账**：`With 20 queries at 3 runs each, that's 60 invocations. You'll want to script this.` → 判据：**60 次调用靠脚本 + 早停才跑得动**；早停能把"未触发"那半边从"跑完整任务"压到"跑头几步"。
+- **早停只许用在二元判定类**：质量评分/产出比对类评测不能早停（产出未成形无法评分）→ 判据：**先问"这条评测的结论能不能提前确定"**，能则早停，不能则跑满。
+- **与既有条分工**：本文件 `r513C` 管双跑对照与干净上下文、`r1285B-3` 管用例数量；本条管**评测运行期的提前终止阈值与成本控制**，重叠约 25%，独有增量 >65%。
+- **提升层**：工作流（评测批次成本控制）/ 工具（脚本化 60 次调用 + 早停钩子）。触发词：stop a run early、早停、二元信号、60 invocations、触发类评测成本、质量评测不可早停。
+

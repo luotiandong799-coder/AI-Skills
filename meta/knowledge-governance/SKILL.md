@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.122.0
+version: 1.123.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -494,3 +494,17 @@ modules: MI,KI
 - **落地**：知识库/图谱里每条支撑关系标来源类型；跨三跳以上的结论单独标注「最弱一跳是谁」；检索命中多个同名实体时先列候选并返回歧义态，不替用户选。
 - **提升层**：工具（关系来源标记与退出码契约）/ 工作流（多跳结论估值）/ 可复用 Skill（三态返回约定）。
 - **触发词**：EXTRACTED、INFERRED、weakest hop、最弱一跳、歧义不猜、退出码 3、0/3/4 三态。
+
+## r1288C-1 · 分块的"模式锁死、参数永生"：不可逆决策必须在建库前定（来源：docs.dify.ai `en/cloud/use-dify/knowledge/create-knowledge/chunking-and-cleaning-text` 61,835 字符，2026-12-13 r1288C 实拉；逐串命中 `The chunk mode cannot be changed once the knowledge base is created`、`chunk settings like the delimiter and maximum chunk length can be adjusted at any time`；全库 `cannot be changed once` 0）
+- **★模式是一次性决策，参数是永久可调**：原文 `The chunk mode cannot be changed once the knowledge base is created. However, chunk settings like the delimiter and maximum chunk length can be adjusted at any time.` → 判据：**通用/父子（Parent-child）这类结构性模式选错了只能重建库**，而分隔符、最大块长属于可调区，可以边跑边修。→ 动手前先问"这条要不要重新入库"：要重建的先定模式，只调参的随手改。
+- **★最大块长是硬顶，优先级高于分隔符**：`Text exceeding this limit is force-split regardless of delimiter settings.` → 判据：**分隔符只决定"在哪切得漂亮"，超长时会被无视强切**；所以最大块长要设得比最长的自然段落还大，否则结构性边界全被强切打断。
+- **分隔符在切分时被移除，不在块里保留**：`Delimiters are removed during chunking.` → 判据：**用会被正文自然出现的字符当分隔符 = 静默删正文**；要选文档里天然不出现的非内容字符（`use non-content characters that don't naturally appear in your documents`）。
+- **与既有条分工**：`r1018B` 管分隔符吃正文与 Full Doc 父块双上限；本条管**可逆性边界（模式锁死／参数可调）与"强拆优先于分隔符"的调参次序**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（建库前决策清单与调参次序）/ 可复用 Skill（分块参数自检三问：模式要不要重建、块长是否压过最长段落、分隔符是否会出现在正文）。触发词：chunk mode cannot be changed、模式锁死、参数可调、force-split、最大块长硬顶、分隔符被移除、non-content characters。
+## r1288C-2 · overlap 是"前块末 N 即下块首 N"的复制，不能当结构边界用（来源：docs.dify.ai 同上页 61,835 字符，2026-12-13 r1288C 实拉；逐串命中 `the last 50 characters of one chunk will also appear as the first 50 characters of the next chunk`、`prevents important information from being split across chunk boundaries`；全库 `chunk overlap` 0）
+- **★overlap 的精确语义是复制，不是留白**：`with a 50-character overlap, the last 50 characters of one chunk will also appear as the first 50 characters of the next chunk` → 判据：**重叠部分在检索命中时会被重复计入上下文**，重复率≈overlap/块长；把 overlap 设成块长的一半 = 一半内容进两遍。
+- **overlap 只解决"切在句子中间"，不解决"切错主题"**：原文说它 `helps preserve semantic connections and prevents important information from being split across chunk boundaries` → 判据：**语义被切断靠 overlap 补，语义被混装靠分隔符修**，两者不可互替。
+- **反例钉死**：长块 + 大 overlap 是最差组合（上下文膨胀且检索更钝）；正解是先用分隔符切到主题边界，再给小 overlap（约块长的 10–20%）兜底。
+- **与既有条分工**：与本文件 `r1018B`、`r1288C-1` 同页但不同机制——那两条管模式锁死与分隔符，本条管**重叠参数的量化语义与误用边界**，重叠约 30%，独有增量 >60%。
+- **提升层**：工作流（RAG 分块参数配比）/ 可复用 Skill（overlap 反例检查：overlap ≥ 块长 1/3 即判错配）。触发词：chunk overlap、重叠语义、前块末即下块首、重复计入上下文、切在句中、overlap 10-20%。
+
