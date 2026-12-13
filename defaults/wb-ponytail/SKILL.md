@@ -2,7 +2,7 @@
 name: wb-ponytail
 description: >-
   写代码 / 实现功能类任务前的决策阶梯（YAGNI）。当用户要求写代码、实现功能、加特性、修 bug 涉及编码时自动应用：先判断是否真需要、是否已有现成方案、能否用标准库 / 平台原生 / 已装依赖解决，最后才写最简可用代码。非代码任务（写作、文档、研究、数据分析）不套用；生成类视觉任务（生图/视频/网页）转 `wb-visual-gen`。触发词：少写代码、别造轮子、有没有现成的、能力基线、环境支持吗、这个能删吗、为什么会有这个、留着没用吧、别乱改别的、改动范围、你怎么理解成这样、顺手改一下、agent 架构、别上复杂编排、单一 agent、要不要拆子agent、内建工具还是 MCP、工具白名单、省了多少、收益数字、没有基线就别给数、装了没调用、下载不等于安装、资产清点、不欠改、半迁移状态、复用托底、工具重叠、选错工具、开关三态、默认值覆盖、只读声明、误拒比弱答案更糟、缺席构成语义、修好就是删掉、不改默认除非测量、no-op、本轮用不上、能力协商、能力清单会过期、一个服务一个专职通道。、先跑切片、子代理用什么模型、后台没工具、编排一层、最小架构优先、框架 boilerplate 技术债、确定性条件优先、语义路由闭域、场景枚举即出口、路由要不要用模型、能描述就别编程、默认声明式、例外清单要穷举、不确定就从声明式开始、标识与文案分离、改文案不丢数据、可见性互斥、跨档比较、选择偏差、同难度对照、不设参数、默认值不是中性、推理强度、换模型重置、模型专属档位、off不可用、默认就是off、推理要花钱、缓存前缀、子agent上下文包、记忆水位、20块回看
-version: 1.115.0
+version: 1.115.1
 module: CI
 modules: CI
 ---
@@ -460,3 +460,10 @@ modules: CI
 - **★`context` 是观测快照不是可写状态**：字段随生产者变，`cfg` 并非每个事件都有，patch 事件给的是克隆快照；唯一显式可写的是 `agent:bootstrap` 的 `context.bootstrapFiles`。→ 判据：**在 hook 里改上下文前先确认该字段是否被克隆**。
 - **★放工作区不等于会被加载**：文件可放 `<workspace>/hooks/<name>/`，但仍需显式 enable，且工作区位置不是沙箱、不保证 Gateway 加载。→ 判据：**"文件在了"不是"生效了"**，enable 与加载日志都要看。
 - **与既有条分工**：本技能既有条目管必然执行机制（hooks 优于提示词叮嘱）；本条管**hook 的能力边界与验证路径一致性**，重叠约 35%，独有增量 >60%。→ **提升层**：工具（hook 契约）／工作流（验证路径对齐）。触发词：hook handler contract、event.messages、not a general send API、delivery path、context snapshot、workspace placement。
+
+## r1308C-1 · 增量验证：只跑受影响集合、复用未变输入的通过结果，exit 2 是“覆盖不足”不是失败（来源：GitHub `paperclipai/paperclip`·`AGENTS.md`，SHA `aceb05814d96ad2dde7a9ecfb93b469cc885ca73`，2026-12-14 r1308C 经 GitHub MCP 实拉；逐串命中 `This selects affected Vitest files with the same conservative dependency policy as CI` / `It includes committed, staged, unstaged, and untracked changes against the merge base` / `it reuses passing checks whose inputs are unchanged` / `Use --base <ref> for another base, --explain to inspect the selection, and --no-cache for fresh execution` / `Exit 2 means the change needs broader verification`）
+- **★默认跑“受影响集合”**：以 merge base 为界，已提交/暂存/未暂存/未跟踪全算进来；这次没动到输入的、上次已经通过的结果直接复用。
+- **★三种结果分开记**：通过 / 失败 / **exit 2＝这次选择证明不了**（需要更大覆盖面）。第三种不是失败，也绝不自动升级成全量重跑——要么交给 CI，要么显式 `--full`。
+- **★选择必须可解释**：`--explain` 打出为什么选这些用例、`--base` 换基线、`--no-cache` 强制重跑；选择器不透明，等于拿验证预算赌博。
+- **判据**：**“不确定就全量跑一遍”是把验证预算当无限的**——改一行跑全仓，跑的不是严谨，是焦虑。
+- **与既有条分工**：外部条管“按改动影响面选测试”；本条补**结果复用、三态语义与禁止自动升级**。重叠约 40%。→ **提升层**：工作流（验证预算）／工具（选择器参数）。

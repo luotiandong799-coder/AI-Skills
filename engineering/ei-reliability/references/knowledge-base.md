@@ -2744,3 +2744,10 @@
 - **★跨版本能力有升级顺序，开关默认关**：`Only a main instance running n8n 2.34.0 or later can read an offloaded body, so the variable ships turned off: upgrade your main and webhook instances first, then enable it on your workers.` → 判据：**"读的一方先升级"是跨版本协议的铁律**；先开写方＝生产一堆没人能读的对象。
 - **与 `ei-reliability` 既有 relay 条（保活/幂等/重试）分工**：那些条管"消息会不会丢、会不会重"；本条管**载荷大小与传递形态**，重叠约 20%、独有增量 >70%。
 - **提升层**：工具（引用式传参、二进制存储模式）／工作流（升级顺序与开关灰度）／可复用 Skill（大载荷三问：存得住 / 都读得到 / 删得掉）。触发词：response relay、64 MiB、carries only a reference、Redis memory stays flat、binary data offload、upgrade main first。
+
+## r1308C-2 · 证据会过期：改过/重基即失效，失败与中断永远不算通过，没跑的要写明原因（来源：同上 `AGENTS.md`；逐串命中 `Evidence expires` / `After edits or a rebase, rerun affected checks and invalidate evidence whose inputs or required coverage changed` / `Failed or interrupted attempts are never passes` / `If anything cannot be run, explicitly report what was not run and why` / `CI covers the final revision`）
+- **★证据绑定输入**：改代码、改配置、rebase 之后，凡输入或所需覆盖面变了的证据一律作废重跑；“上次绿过”不转移。
+- **★失败与中断不算通过**：超时、被半途杀掉、跳过的用例，只能记“未验证”，不能记 pass。
+- **★以最终修订为准**：本地选跑通过 ≠ CI 通过；交付口径锚定最终修订的 CI，跑不了的写明“没跑什么、为什么”。
+- **判据**：**“我本地跑过了”是最常见的假证据**——先问“跑的是哪一版、覆盖到哪一层”。
+- **与既有条分工**：既有条管轮次预算与门禁状态；本条管**证据的有效期与作废规则**。重叠约 30%。→ **提升层**：工作流（证据台账）／可复用 Skill（证据四字段：范围/修订/环境/结果链接）。

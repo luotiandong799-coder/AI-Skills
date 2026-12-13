@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.124.1
+version: 1.124.2
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -477,3 +477,10 @@ modules: MI,KI
 - **优先级链**：项目 → 本地 → 创建目录（`create_dir`，可指向共享/git 仓库）→ 外部目录；跨目录同名取高层，低层被遮蔽并记日志；**同一目录内两个不同技能同名不猜**，按相对路径列出（`a/one`、`b/two`），裸名加载直接报歧义；字节相同或软链视图取最浅路径。
 - **信任与自动化**：项目技能不自动加载，须显式 `trust`；cron/API 等非交互面**继承**已有人工信任决定，既不提示也不自动信任；项目技能标 `[project]`，自动维护（curator）不改它们。
 - **与既有条分工**：既有条管“多安装并存同名先消歧到路径”，本条补**四层优先级顺序 + 同目录歧义报错形态 + 非交互面继承信任**，重叠约 45%。→ **提升层**：工作流（技能库接入治理）／可复用 Skill（目录布局约定）。
+
+## r1308C-3 · 规则库先读头部再按需读正文：只在“做该域设计决策／头部不足以判断／评审引用”三时才展开（来源：同上 `AGENTS.md`；逐串命中 `description is a one-sentence summary of the rule, globs lists the files it covers` / `alwaysApply: true means it covers the whole repository` / `You do not need to read the rule bodies before every change` / `Read the full body of a rule only in these cases` / `Write the change so that it satisfies the descriptions of the rules that cover your files`）
+- **★头部三字段就是索引**：`description`＝这条规则要什么、`globs`＝管哪些文件、`alwaysApply`＝全仓还是局部；先一条 grep 列头部，按 `globs` 命中自己的改动面。
+- **★全文只在三种时机展开**：① 正在做该规则覆盖的设计决策（加模块／后台 worker／持久状态）；② 头部不足以判断是否合规；③ 评审引用了这条。其余时候按头部写就够。
+- **★规则按层叠：根文件不抄子目录**：根 `AGENTS.md` 管全局，子目录 `AGENTS.md` 管局部，`rules/*.mdc` 管评审口径，三者互补不重写。
+- **判据**：**“每次改动前把全部规则读一遍”＝把索引当正文**——读完也记不住，还挤掉真正该看的上下文。
+- **与既有条分工**：既有条管知识分层与折旧；本条管**规则库的读取成本与展开时机**。重叠约 25%。→ **提升层**：可复用 Skill（规则库索引化）／模型（少塞无关条文）。

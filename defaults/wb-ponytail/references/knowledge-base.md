@@ -558,3 +558,10 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **★`context` 是观测快照不是可写状态**：字段随生产者变，`cfg` 并非每个事件都有，patch 事件给的是克隆快照；唯一显式可写的是 `agent:bootstrap` 的 `context.bootstrapFiles`。→ 判据：**在 hook 里改上下文前先确认该字段是否被克隆**。
 - **★放工作区不等于会被加载**：文件可放 `<workspace>/hooks/<name>/`，但仍需显式 enable，且工作区位置不是沙箱、不保证 Gateway 加载。→ 判据：**"文件在了"不是"生效了"**，enable 与加载日志都要看。
 - **与既有条分工**：本技能既有条目管必然执行机制（hooks 优于提示词叮嘱）；本条管**hook 的能力边界与验证路径一致性**，重叠约 35%，独有增量 >60%。→ **提升层**：工具（hook 契约）／工作流（验证路径对齐）。触发词：hook handler contract、event.messages、not a general send API、delivery path、context snapshot、workspace placement。
+
+## r1308C-1 · 增量验证：只跑受影响集合、复用未变输入的通过结果，exit 2 是“覆盖不足”不是失败（来源：GitHub `paperclipai/paperclip`·`AGENTS.md`，SHA `aceb05814d96ad2dde7a9ecfb93b469cc885ca73`，2026-12-14 r1308C 经 GitHub MCP 实拉；逐串命中 `This selects affected Vitest files with the same conservative dependency policy as CI` / `It includes committed, staged, unstaged, and untracked changes against the merge base` / `it reuses passing checks whose inputs are unchanged` / `Use --base <ref> for another base, --explain to inspect the selection, and --no-cache for fresh execution` / `Exit 2 means the change needs broader verification`）
+- **★默认跑“受影响集合”**：以 merge base 为界，已提交/暂存/未暂存/未跟踪全算进来；这次没动到输入的、上次已经通过的结果直接复用。
+- **★三种结果分开记**：通过 / 失败 / **exit 2＝这次选择证明不了**（需要更大覆盖面）。第三种不是失败，也绝不自动升级成全量重跑——要么交给 CI，要么显式 `--full`。
+- **★选择必须可解释**：`--explain` 打出为什么选这些用例、`--base` 换基线、`--no-cache` 强制重跑；选择器不透明，等于拿验证预算赌博。
+- **判据**：**“不确定就全量跑一遍”是把验证预算当无限的**——改一行跑全仓，跑的不是严谨，是焦虑。
+- **与既有条分工**：外部条管“按改动影响面选测试”；本条补**结果复用、三态语义与禁止自动升级**。重叠约 40%。→ **提升层**：工作流（验证预算）／工具（选择器参数）。
