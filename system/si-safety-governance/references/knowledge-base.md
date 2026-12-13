@@ -2052,3 +2052,11 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★存量已发布流继续跑，新策略只挡新发布**：`Existing published workflows keep running`。→ 判据：**策略上线后"老流照跑"是设计不是漏网**，排障时别把它记成绕过；要清理存量得单独做一轮迁移盘点。
 - **★无共享的项目自动降为 Can view**：Sharing 页把"用了该凭据但没共享"的项目显示为 Can view。→ 判据：**默认可见、默认不可用**是安全默认值，反向默认（默认可用）会让凭据随流扩散。
 - **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**策略叠加**；本条管**凭据依赖的三向授权面与发布前核对**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（权限三分离）/ 工作流（发布前权限核对单）。触发词：personal credentials in projects、acts as a person、can't run or publish、can't see execution data、Publish checks、Can view、存量流照跑。
+
+## r1289C-1 · 身份映射的所有权搬进应用，代价是"生效时机=下一次登录"（来源：docs.n8n.io `changelog/readme.md` §IdP role mapping inside n8n（2.19，2026-04-28），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `re-evaluated on every login` / `With JIT provisioning enabled` / `write expressions against SAML attributes or OIDC claims` / `The IdP only needs to send standard group membership data`；全库 `re-evaluated on every login` 0 / `Instance and project roles via SSO` 0）
+
+- **★把映射逻辑从 IdP 搬进应用，换来的是"改权限不用改 IdP"**：管理员在应用里用 `$claims` 写表达式，对 SAML 属性或 OIDC claim 求值，自动分配实例角色与项目角色；IdP 只需发**标准组成员数据**。→ 判据：**"组织改组就得去改 IdP 配置"是所有权错配**——映射规则属于业务方（应用），IdP 只管事实（成员在哪个组）。谁改谁负责，故障域才对得上。
+- **★表达式匹配是为了覆盖"非标准组结构"**：纯字符串匹配够不到的结构，用表达式能到。→ 判据：**映射层要能表达"前缀/层级/多值"**，否则一遇到组命名不规范就退回手工授权，治理立刻失效。
+- **★生效时机是"每次登录重新求值"，不是实时推送**：`re-evaluated on every login`。→ 判据：**降权/调岗不会立刻生效到所有会话**——高风险场景（离职、越权事件）必须补一步"强制会话失效/改签 token"，指望映射自己生效就是留窗口。
+- **★JIT 前置：用户得先被创建出来**：映射在 `With JIT provisioning enabled` 下才自动落到新用户。→ 判据：**"规则配好了但人进不来"先查 JIT**，这是和"规则写错"完全不同的故障面。
+- **与 `si-safety-governance` 既有"审批按上下文栈组合"分工**：那条管**动作级策略叠加**；本条管**身份→角色的映射所有权与生效时机**，重叠 <20%、独有增量 >80%。→ **提升层**：安全边界（映射所有权与生效窗口）/ 可复用 Skill（"改完权限什么时候生效"必答清单）。触发词：IdP role mapping、$claims、SAML attributes、OIDC claims、standard group membership、re-evaluated on every login、JIT provisioning、强制会话失效。

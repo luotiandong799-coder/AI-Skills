@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.332.0
+version: 1.333.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -394,3 +394,11 @@ modules: SI
 - **★检查点是七处，不止"保存"一处**：保存、发布、运行、agent 在配置与会话里用工具、CLI 导入、源码拉取、凭据测试——全都要过策略。→ 判据：**策略只挂在 UI 保存上等于没有**：源码拉取和 CLI 导入是两条绕道，凭据测试是第三条，漏一处就等于给了后门。
 - **★拒绝要能定位到具体节点，且每次 block 发审计事件**：发布/运行被拒时**逐个列出被挡的节点并附跳转**；被挡节点在搜索里带锁、详情只读；每次 block 都发一条审计事件到日志外发目的地。→ 判据：**"策略不允许"这种笼统报错会把人逼去关策略**；点名+定位+审计三件套齐了，治理才可持续。
 - **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**同一次动作上的策略叠加**；本条管**跨层级（实例/项目）的有序求值与 delegate 语义**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（分层策略求值）/ 可复用 Skill（策略设计四问：数据结构、求值顺序、检查点穷举、拒绝可定位）。触发词：ordered list of rules、default action、deny is final、delegate、只能再收紧、七个检查点、CLI 导入、源码拉取、凭据测试、nodeTypePolicy:manage。
+
+## r1289C-3 · 治理看板的数字是快照，且"限制"会立刻让在跑的流失败（来源：docs.n8n.io `changelog/readme.md` §Control which nodes and credentials teams can use（3.4.1，2026-11-26），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `Usage counts load once per tab visit` / `reload the page to see current numbers` / `Node types and their triggers have separate controls` / `causes their executions to fail until you allow the type again or remove it from the workflow`；全库 `Usage counts load once per tab visit` 0 / `their triggers have separate controls` 0）
+
+- **★节点与它的触发器是两个独立能力面**：可以**允许 Slack Trigger 而限制 Slack 节点**，反之亦可。→ 判据：**"这个应用能不能用"是个错问题**——要拆成"能不能被它唤起"和"能不能主动调它"；只按应用粒度授权，必然在"只收不发"或"只发不收"的场景上过度放权。
+- **★治理决策依赖的"使用计数"是一次性快照**：`Usage counts load once per tab visit`，开页久了要**重新加载**才准。→ 判据：**拿陈旧计数做"影响面评估"会算错爆炸半径**——下线/限制前的第一动作是刷新计数，而不是直接信页面上那个数。
+- **★限制不是"以后不让用"，而是"现在就断"**：受限类型会让**用到它的工作流无法发布，且已有执行开始失败**，直到重新允许或从流里移除。→ 判据：**限制是带即时反作用的变更**，必须按"变更窗口"操作（先摘依赖、再限制、再观察），否则等于在业务高峰直接掐断；这也是"影响面预览"要先看的原因。
+- **★影响面预览要在提交前给"工作流数 + 活跃工作流数"**：改动前弹出的复核对话框明确这两项。→ 判据：**总数不等于活跃数**——停用的流可以事后改，活跃的流是当下要付的代价，决策要按后者。
+- **与 `skills-security-check` 本轮 r1289B-1（策略=有序规则+默认动作、七处检查点）分工**：那条管**策略求值代数**；本条管**能力面拆分、计数快照、限制的即时反作用**，重叠约 40%、独有增量 >55%。→ **提升层**：安全边界（授权粒度）/ 工作流（限制类变更的操作顺序）。触发词：node vs trigger separate controls、Usage counts load once per tab visit、reload to see current numbers、executions fail until you allow、active workflows affected。

@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）
-version: 4.59.0
+version: 4.60.0
 module: SI
 modules: SI,EI
 ---
@@ -462,3 +462,11 @@ modules: SI,EI
 - **★存量已发布流继续跑，新策略只挡新发布**：`Existing published workflows keep running`。→ 判据：**策略上线后"老流照跑"是设计不是漏网**，排障时别把它记成绕过；要清理存量得单独做一轮迁移盘点。
 - **★无共享的项目自动降为 Can view**：Sharing 页把"用了该凭据但没共享"的项目显示为 Can view。→ 判据：**默认可见、默认不可用**是安全默认值，反向默认（默认可用）会让凭据随流扩散。
 - **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**策略叠加**；本条管**凭据依赖的三向授权面与发布前核对**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（权限三分离）/ 工作流（发布前权限核对单）。触发词：personal credentials in projects、acts as a person、can't run or publish、can't see execution data、Publish checks、Can view、存量流照跑。
+
+## r1289C-1 · 身份映射的所有权搬进应用，代价是"生效时机=下一次登录"（来源：docs.n8n.io `changelog/readme.md` §IdP role mapping inside n8n（2.19，2026-04-28），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `re-evaluated on every login` / `With JIT provisioning enabled` / `write expressions against SAML attributes or OIDC claims` / `The IdP only needs to send standard group membership data`；全库 `re-evaluated on every login` 0 / `Instance and project roles via SSO` 0）
+
+- **★把映射逻辑从 IdP 搬进应用，换来的是"改权限不用改 IdP"**：管理员在应用里用 `$claims` 写表达式，对 SAML 属性或 OIDC claim 求值，自动分配实例角色与项目角色；IdP 只需发**标准组成员数据**。→ 判据：**"组织改组就得去改 IdP 配置"是所有权错配**——映射规则属于业务方（应用），IdP 只管事实（成员在哪个组）。谁改谁负责，故障域才对得上。
+- **★表达式匹配是为了覆盖"非标准组结构"**：纯字符串匹配够不到的结构，用表达式能到。→ 判据：**映射层要能表达"前缀/层级/多值"**，否则一遇到组命名不规范就退回手工授权，治理立刻失效。
+- **★生效时机是"每次登录重新求值"，不是实时推送**：`re-evaluated on every login`。→ 判据：**降权/调岗不会立刻生效到所有会话**——高风险场景（离职、越权事件）必须补一步"强制会话失效/改签 token"，指望映射自己生效就是留窗口。
+- **★JIT 前置：用户得先被创建出来**：映射在 `With JIT provisioning enabled` 下才自动落到新用户。→ 判据：**"规则配好了但人进不来"先查 JIT**，这是和"规则写错"完全不同的故障面。
+- **与 `si-safety-governance` 既有"审批按上下文栈组合"分工**：那条管**动作级策略叠加**；本条管**身份→角色的映射所有权与生效时机**，重叠 <20%、独有增量 >80%。→ **提升层**：安全边界（映射所有权与生效窗口）/ 可复用 Skill（"改完权限什么时候生效"必答清单）。触发词：IdP role mapping、$claims、SAML attributes、OIDC claims、standard group membership、re-evaluated on every login、JIT provisioning、强制会话失效。

@@ -97,3 +97,11 @@
 - **★同名不同物要按面拆**：Codex 一个名字压着五种面（原生 app-server 运行时、OAuth 凭证、ACP 适配、聊天指令集、Platform API 路由），彼此独立；只有有效路由是"官方 HTTPS Responses 端点且没有任何自写请求覆盖"时才自动选中。→ 判据：**看到同名先问"这是哪一面"**，凭证配置与运行时配置不能互相替代。
 
 - **与 `wb-harness-audit` 既有"壳选择三档（显式/auto/作用域 `agentRuntime.id`）"分工**：那条管**选择优先级与资源声明**；本条管**四层分层、旧键静默失效、CLI 后端合法形态、同名五面**，重叠约 40%，独有增量 >55%。→ **提升层**：模型（运行时分层心智）/ 工作流（旧配置迁移走 --fix）/ 工具（配置键层级判定）。触发词：agent runtime、provider vs model vs runtime、whole-agent keys legacy、AgentHarness selection、claude-cli、doctor --fix pins、Codex surfaces。
+
+## r1289C-2 · 首启即配置：env 是唯一真源，字段在 UI 里锁死且每次重启重放（来源：docs.n8n.io `changelog/readme.md` §Instance bootstrapping（2.19，2026-04-28），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `applied on first boot, with no manual UI interaction required` / `Fields managed this way are locked in the UI and re-applied on every restart` / `before any user logs in`；全库 `re-applied on every restart` 0 / `locked in the UI` 0）
+
+- **★能被 env 配的东西要在"第一个用户登录前"就配好**：owner 账号、SSO（OIDC/SAML）、安全策略、日志外发目的地都在首启施加，无需人工点界面。→ 判据：**部署顺序决定了安全基线**——先让人登录再补策略，中间那段就是裸奔窗口；IaC 的正确姿势是把"策略"排在"开户"之前。
+- **★被 env 管住的字段在 UI 里锁死**：`Fields managed this way are locked in the UI`。→ 判据：**"界面改不动"不是 bug 而是所有权声明**；这比"界面能改但重启被覆盖"友好得多——后者会让运维产生"我改过"的错觉。
+- **★每次重启重放，不是只写一次**：`re-applied on every restart`。→ 判据：**它是"声明式收敛"而不是"初始化脚本"**——运行期被手工改过的值会在下次重启被拉回，所以排障时"重启后配置变了"要往 env 找，不要怀疑持久化坏了。
+- **★收益是可复现的整机交付**：单个 Helm chart / compose 就能拉起"已配好 SSO 与安全策略"的实例。→ 判据：**"能起机"和"起机即合规"是两级目标**，后者才让环境重建真正可验证；把这条写进交付定义里，别停留在"我手动配过"。
+- **与 `wb-execute-discipline` 本轮 r1289B-3（配置 API 全量替换、env 托管返回 409）分工**：那条管**写接口语义**；本条管**首启施加、UI 锁定、重启重放**，重叠约 25%、独有增量 >60%。→ **提升层**：工作流（环境重建的合规顺序）/ 工具（声明式配置的所有权）。触发词：instance bootstrapping、first boot、locked in the UI、re-applied on every restart、before any user logs in、Helm/compose 起机即合规。
