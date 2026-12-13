@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.242.0
+version: 1.243.0
 module: VI
 modules: VI
 ---
@@ -552,3 +552,13 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **与既有条分工**：本文件 `r513C` 管双跑对照与干净上下文、`r1285B-3` 管用例数量；本条管**评测运行期的提前终止阈值与成本控制**，重叠约 25%，独有增量 >65%。
 - **提升层**：工作流（评测批次成本控制）/ 工具（脚本化 60 次调用 + 早停钩子）。触发词：stop a run early、早停、二元信号、60 invocations、触发类评测成本、质量评测不可早停。
 
+## r1294C-3 · 工具好不好用要拿"十道自己先解过的题"证明：六条硬属性 + 只读探索出题 + 答案可字符串比对（来源：GitHub `anthropics/skills`·`skills/mcp-builder/SKILL.md`（SHA d61a9056），2026-12-13 r1294C 经 GitHub contents API 实拉；逐串命中 `Create 10 complex, realistic questions` / `Tool Inspection` / `Content Exploration` / `Use READ-ONLY operations to explore available data` / `Solve each question yourself to verify answers` / `Independent` / `Read-only` / `Complex` / `Realistic` / `Verifiable` / `Stable` / `Single, clear answer that can be verified by string comparison` / `Answer won't change over time`）
+
+- **★题集固定 10 道，且必须"自己先解一遍"**：`Solve each question yourself to verify answers`——出题人当第一个考生，解不出来或解出多个答案的题直接改。→ 判据：**没被自己解过的题，是在测出题人的想象而不是测工具**。
+- **★六条硬属性逐题过**：**独立**（不依赖别的题）、**只读**（只需非破坏性操作）、**复杂**（要多轮调用 + 深挖）、**真实**（人真的会在意的用例）、**可验证**（单一明确答案，能用**字符串比对**判）、**稳定**（答案不随时间变）。→ 判据：**任一条不满足就换题**，尤其"稳定"——答案会漂的题只能测运气。
+- **★出题顺序是"先看工具、再用只读操作摸数据、最后才写题"**：`Tool Inspection` → `Content Exploration`（明确要求 READ-ONLY）→ `Question Generation`。→ 判据：**先写题再看工具，写出来的是"我以为它该有"的能力**。
+- **★题面要指向唯一可核对的落点**，答案写成最短可比对的串（如一个数字 `3`），成对存进 `<evaluation><qa_pair><question/><answer/></qa_pair></evaluation>`。→ 判据：**答案是一段散文的题，无法自动判分也无法回归**。
+- **★评测是给"工具设计"打的分数，不是给模型打的**：好题解不出，先怀疑工具描述/参数/分页/错误信息，而不是先换模型。→ 判据：**同一题集在同一模型上从 3/10 到 9/10，改的应该是工具面**。
+- **与既有条分工**：`r1226A-2` 管"从真实轨迹造回归题"、`r1240C-3` 管"独立评委判完成"；本条管**从零造一份工具评测题集的固定配方**（配额、六属性、只读探索、自解验证、可字符串比对），重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（工具验收流程）／可复用 Skill（十题评测模板 + 六属性检查单）／工具（按评测反推工具面改进）。
+- **触发词**：10 道评测题、solve each question yourself、independent/read-only/complex/realistic/verifiable/stable、string comparison、answer won't change over time、READ-ONLY 探索出题、qa_pair XML。
