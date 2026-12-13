@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.4
+version: 1.0.5
 agent_created: true
 module: EI
 modules: EI,TI
@@ -131,3 +131,21 @@ modules: EI,TI
 - **★钉死的意义是"缩小自由度"，不是"防注入"**：钉住的字段让 agent 的操作面可预测、可审计；放开的那部分才是模型能力的价值所在。
 - **与既有条分工**：`wb-tool-governance` 既有条管作用域过滤、就近遮蔽、schema 投影；本条管**授权粒度（动作 vs 应用）与参数档位**，重叠约 25%。
 - **提升层**：工具（授权模型）／可复用 Skill（授权表两列：动作 / 字段档位）。触发词：individual actions not whole apps、Let agent decide、Set value myself、Leave empty 不发、pin what has to be exact。
+
+## r1309B-1 · 审批卡上的"依据"不会自己出现：平台只给工具名与参数，策略版本/源条款要上游显式带入（来源：n8n《Human-in-the-loop for tools》`docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools.md` 11,324B，2026-12-14 r1309B 实拉；逐串命中 `policyVersion`, `sourceClause` and `reviewRequired` are example field names. n8n doesn't provide them` / `these fields only contain values if an earlier node in the workflow passes them to the agent` / `If the agent gets the policy through one of its own tools, such as a vector store, these fields are empty` / `When the reviewer approves, n8n runs the tool with the exact parameters shown in the message`；全库 `policyVersion` 0 / `源条款` 0）
+
+- **★审批卡默认只自带两样**：`$tool.name`（画布节点名，不是函数名）与 `$tool.parameters`（含 `$fromAI()` 由模型填出的值）。→ 判据：**"模型想干什么"是自带的，"凭什么这么干"是外带的**。
+- **★依据字段是示例，不是平台能力**：`policyVersion` / `sourceClause` / `reviewRequired` 平台**不提供**，只有当上游节点把它们传给 agent 时才非空；若 agent 自己通过工具（如向量库）检索到策略，**这些字段为空**。→ 判据：审批人看到的"依据"是**编排层选择展示的东西**，不是模型实际依据的依据；两者不等，审批就退化成"看起来合规"。
+- **★参数侧有锁、依据侧没锁**：批准时按消息里展示的同一份参数执行（与 r1305A-3 参数不可改写一致），但依据没有这道保证——要锁住依据，必须在调用前把它当字段显式打入，或让执行体自己重取（见 `ei-reliability` r1309B-2）。
+- **落地**：审批消息模板固定三段——**动作**（工具名 + 参数 JSON）／ **依据**（策略版本 + 命中的条款原文）／ **要求**（是否必须复审）。依据段取不到值就**不允许批准**，而不是显示空白等人拍脑袋。
+- **与既有条分工**：r1305A-3 管参数不可改写、r1309A-2 管授权粒度；本条管**依据的来源与可见性**，重叠约 30%。
+- **提升层**：工具（审批消息三段式模板）／工作流（依据注入）／可复用 Skill（审批模板）。触发词：审批卡依据、policyVersion、sourceClause、reviewRequired、字段为空、依据要上游传、三段式审批消息。
+
+## r1309B-3 · 一条 deny 挡住的集合取决于"你写的是哪一种名字"：别名/未限定名/同步命名空间/插件/参数形态各算一遍（来源：Claude Code《Extend Claude with skills》`code.claude.com/docs/en/skills.md` 111,634B，2026-12-14 r1309B 实拉；逐串命中 `The table shows what a deny rule blocks beyond the name you write, by the kind of name in the rule` / `An unqualified name | Skill(deploy) | A nested skill listed as apps/web:deploy` / `Skill(anthropic *) doesn't cover anthropic-skills:pdf, because a prefix outside the namespace doesn't match the names inside it` / `Skill(skill:deploy)` / `Before v2.1.260, Claude Code didn't block a nested skill listed under its qualified name when the deny rule named only the unqualified name` / `Skill(name *)` for prefix match with any arguments；全库 `not limited to the skills` 0 / `allow 规则覆盖` 0）
+
+- **★覆盖面随"名字种类"变**：写**别名** → 连它背后的本体（如 `/review` → 内置 `/code-review`）一起挡；写**未限定名** → 连嵌套的 `apps/web:deploy` 一起挡；写**命名空间外的前缀**（`anthropic *`）→ **挡不住命名空间内**的 `anthropic-skills:pdf`；写**参数形态** `Skill(skill:deploy)` → 覆盖它的全部叫法（别名、显示名都算）。→ 判据：**"我禁了它"必须先答"我用哪种名字禁的"**。
+- **★allow 不构成白名单**：加 allow 规则只是免提示，**不会把可用范围收窄到这份名单**（`When you add allow rules, Claude isn't limited to the skills they name`）。→ 判据：**"配了 allow" ≠ "只允许这些"**——把 allow 当白名单，是审计里最常见的假通过；真要收窄只有 deny，或 deny 整个调用工具。
+- **★覆盖面还会随版本长**：早期版本对"用限定名写的嵌套技能"根本不生效，现在生效了。→ 判据：**禁用清单的结论有版本时效**，跨版本复核旧结论一律视为未验证。
+- **落地**：禁用清单每条后记三样——写的是哪种名字／意图挡住哪些叫法／最后一次实测的版本与结果；新增别名、嵌套技能或插件副本时按四种叫法各跑一次，别只测一种就宣布封住。
+- **与既有条分工**：r1305B-1 管作用域过滤里 allow/deny 的不对称语义（另一套系统）；本条管**同一条规则在不同命名形态下的实际覆盖面与验证矩阵**，重叠约 25%。
+- **提升层**：工具（权限规则覆盖面）／工作流（禁用清单的形态矩阵验证）。触发词：deny 名字形态、别名连带、未限定名挡嵌套、命名空间前缀不覆盖、Skill(skill:name)、allow 不是白名单、禁用清单四形态实测。

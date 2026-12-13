@@ -129,3 +129,16 @@ modules: EI,TI
 - 参数三态：Let agent decide / Set value myself / Leave empty（`Nothing is sent`，≠ 用默认值）。
 - 判据：钉不可协商字段（频道/收件人/目标表/环境），放开内容；授权表按"动作 + 字段档位"两列写。
 - 触发词：individual actions not whole apps、pin what has to be exact、Leave empty。
+
+## r1309B-1 · 审批卡的依据要上游显式传入（来源：n8n《Human-in-the-loop for tools》2026-12-14 实拉）
+- 卡上自带 `$tool.name`（画布节点名）+ `$tool.parameters`（含 `$fromAI()` 模型填值）；`policyVersion`/`sourceClause`/`reviewRequired` 是示例字段、n8n 不提供。
+- 只有上游节点主动传给 agent 才非空；agent 自己经向量库等工具取到的策略，这些字段**为空**。
+- 判据：审批看到的依据 = 编排层选择展示的东西 ≠ 模型实际依据；模板固定三段（动作/依据/要求），依据缺值不许批准。
+- 触发词：审批卡依据、policyVersion、sourceClause、字段为空、三段式审批消息。
+
+## r1309B-3 · deny 规则的覆盖面按“名字形态”分叉（来源：Claude Code skills.md 111,634B 2026-12-14 实拉）
+- 别名→连本体一起挡；未限定名→连嵌套 `apps/web:deploy` 一起挡；`anthropic *` 前缀不覆盖命名空间内 `anthropic-skills:pdf`；参数形态 `Skill(skill:name)` 覆盖全部叫法。
+- allow 只免提示、**不收窄范围**（`Claude isn't limited to the skills they name`）；要收窄只能 deny。
+- 覆盖面随版本变化（旧版不挡限定名写的嵌套技能）→ 旧结论视为未验证。
+- 判据：禁用清单每条记“名字形态/意图挡哪些叫法/最后实测版本”，四种叫法各跑一次。触发词：deny 名字形态、allow 不是白名单、四形态实测。
+

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.83.2
+version: 3.83.3
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -445,3 +445,12 @@ version: 3.83.2
 - **★两个选项互斥、别混搭**：续跑 vs 重跑、旧版 vs 最新版是两组独立旋钮；混用会出现"跑绿的是旧版、上线的是新版"——证据与交付物错位。
 - **与既有条分工**：`ei-reliability` r1003A 管扇出重试的爆炸半径、r240A 管三重重试层级；本条管**重跑落在哪一版、谁有资格续跑**，重叠约 30%。
 - **提升层**：工作流（重试决策与版本绑定）／可复用 Skill（重试前两问：是外部原因吗 / 这一版就是要上线的版吗）。触发词：From failed step、On latest version、runs on the flow version that the run started on、change to the flow does not apply、Every step runs again。
+
+## r1309B-2 · 策略时效校验要放进门控的执行体里：审批只证明"审的那一刻"合规（来源：同上 n8n《Human-in-the-loop for tools》页，2026-12-14 r1309B 实拉；逐串命中 `To check the policy version automatically when the tool runs, put the check inside the gated tool` / `use a Call n8n Workflow Tool whose sub-workflow checks the version before it performs the action` / `the reviewer should check that the parameters are consistent with the current policy version` / `If the policy has changed or a required review condition isn't met, the reviewer should deny the request` / `When an AI agent acts on its interpretation of a rule or document`）
+
+- **★人工审批是"有时间差的时点判定"**：审批人看到的策略版本是提交时的那份；审批与执行之间策略可能已变，卡上不会自己刷新。→ 判据：**审批 = 一次快照判定，不是持续保证**；把"已批准"当成"当前仍然合规"是结构性误读。
+- **★自动校验的正确位置是被门控的执行体内部**：`put the check inside the gated tool`——用"调子流程当工具"，子流程在做动作前先查版本，不通过就不做。→ 判据：**凡是"审完再执行"的结构，执行侧都必须再判一次自己的前提**；与幂等、重试同属"执行前自检"，不能靠上游记忆传递。
+- **★把时效核对写成"审批人请自行比对"=把控制点外包给人**：官方就是这么写的（审批人应核对参数与当前策略版本一致，变了就拒）。→ 判据：**能机器判的前提不要变成人肉检查项**；人只能判"要不要做"，不能判"现在还合不合规"。
+- **★这是模型"按自己对规则的理解行动"时的默认风险面**：`When an AI agent acts on its interpretation of a rule or document` ——解释发生在过去、执行发生在现在，中间那段只能靠执行侧兜。
+- **与既有条分工**：r1309A-1 管重跑落在哪一版流程；`wb-tool-governance` r1309B-1 管依据怎么上卡；`si-safety` 的 TOCTOU 条管文件系统竞态。本条管**审批与执行双时点的校验归属**，重叠约 30%。
+- **提升层**：工作流（审批 + 执行双时点校验）／工具（门控执行体自带前提校验）／可复用 Skill（"审完再执行"结构的检查项）。触发词：put the check inside the gated tool、策略版本校验、审批时点、快照判定、审完再执行要自检、把时效外包给人。
