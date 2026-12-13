@@ -60,3 +60,14 @@
 - **★只读分析要自称只读**：读代码阶段可以跑轻量静态检查，但不打补丁、不产出最终复现结论；发现的"可疑模式"只能标 **heuristic**，不能写成 confirmed bug——除非有运行证据或最小复现。
 - **★越界即停**：诊断、复现、探索、训练是不同技能边界；跨过去要先明确授权与隔离（探索改动放独立分支/工作树，候选结论不冒充已验证贡献）。
 - **提升层**：模型（状态与证据的分级）/ 工作流（完成→验收→再决定重放）/ 可复用 Skill（状态词表与重放前置检查）。
+## r1301B-4 · 报数字先报不确定度：先写测量模型，再谈 ± 是什么意思（来源：GitHub `K-Dense-AI/scientific-agent-skills`·`skills/uncertainty-and-units/SKILL.md`，21,676B、v1.3（last-reviewed 2026-10-01），2026-12-13 r1301B 经 contents API 实拉；逐串命中 `Write the measurement model explicitly` / `including corrections whose estimated value is zero` / `Give every input four things` / `A certificate's expanded uncertainty divides by its stated k` / `rectangular limits divide by sqrt(3)` / `Identify correlations before combining` / `read the budget from c_i * u(x_i)` / `Check the linearization` / `Round the uncertainty first, then the value to the same decimal place` / `State what the ± is` / `A dimensionally consistent result can still be impossible` / `absolute_sigma=True`；全库 `GUM` 4（零散）/ `覆盖因子` 2 / `absolute_sigma` 0）
+
+- **先写测量模型再算**：把每个被测量怎么由输入算出写成一行公式，连同估计值为 0 的修正项一起写；漏写的修正项等于把它的不确定度漏出预算。
+- **每个输入四件套**：估计值、标准不确定度、这个不确定度来自什么分布、自由度。B 类量要按来源换算：证书的扩展不确定度除以其声明的 k，矩形限除 √3，三角除 √6，正态除 1。
+- **合成前先查相关性**：共享校准、同一仪器修正、同一次拟合都会让输入相关；用"标称值 + 标准差"重建变量会把它变成独立变量（`x - x` 本应得 0，重建后得 ±0.14），任何经过一对浮点的序列化同理。
+- **读预算看灵敏度系数**：贡献是 `c_i * u(x_i)`，不是原始 u；预算表按百分比列出，谁占大头一目了然。
+- **线性化要检查**：`y = x²`、`x = 1.0 ± 0.5` 时 GUM 给 95% 区间 `[-0.96, 2.96]`（平方量为负），蒙特卡洛给 `[0, 3.32]`；不确定度大到这种程度就该换方法，库不会替你报警。
+- **先舍不确定度，再把值舍到同一位**；`±` 后面必须说清是标准不确定度还是扩展不确定度、k 是多少、覆盖概率多少、用什么方法。
+- **量纲对不等于物理可能**：报之前用量级、特征尺度或无量纲数做合理性检查，并确认所依赖的假设仍在该区间成立。
+- **拟合的坑**：`curve_fit` 默认按约化卡方重标协方差，`sigma` 装的是真实标准不确定度时必须 `absolute_sigma=True`（同一组合成直线拟合，两者给出的参数不确定度差 31%）。
+- 提升层：模型（结论的可信度表述）/ 可复用 Skill（论文与报告里数字的验收项）。

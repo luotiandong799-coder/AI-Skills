@@ -154,3 +154,29 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★版式禁忌（AI 味与基本功）**：禁止标题下装饰线、禁止跨页色带/侧边条纹/卡片单边描边（都读作 AI 填充），要区分卡片用浅底色/阴影/图标；正文左对齐不居中；标题 36–44pt、正文 14–16pt、最小边距 0.5″、块间距统一 0.3″ 或 0.5″；同类页标题位置/字号/对齐必须一致；**正文不得低于 14pt**（放不下就删字、拆页、扩框，不许缩字）；不要默认米色/奶油底。→ 判据：**"每页都好看但整体像模板"，通常是每页换了版式**。
 - **★交付三段验收**：内容（抽全文查错字/顺序/残留占位）、文件（Schema/关系/图表校验，模板派生必须带 `--original` 基线）、视觉（逐页出图看溢出/重叠/对比度/边距，改完重出图）。→ 判据：**校验通过不等于 PowerPoint 不报修复**（重复超限的图表元素能骗过校验）；删过动画的形状要连 `<p:timing>` 一起删。
 - **提升层**：工具（pptxgenjs 正确写法与校验链）/ 工作流（结构→主题→填充→三段验收）/ 可复用 Skill（脚枪清单 + 字体安全表）。触发词：LAYOUT_16x9、hex 不带#、charSpacing、isTextBox、原生图表、valAxes+catAxes、applyTheme、字体安全名单、禁色带、三段验收。
+## r1301B-1 · 图示选型：先选语义模式，再选图形类型（来源：GitHub `cathrynlavery/diagram-design`·`skills/diagram-design/SKILL.md`，39,069B、v2.6，2026-12-13 r1301B 经 contents API 实拉；逐串命中 `choose one primary pattern` / `Then choose the nearest visual type for layout` / `Would the reader learn more from this than from a well-written paragraph?` / `If a 3-column table communicates the same thing, pick the table` / `pick the dominant axis` / `The pattern owns semantic primitives and its tighter budget` / `Extract, don't render` / `Redraw — never convert` / `fidelity ledger`；全库 `semantic pattern` 0 / `语义模式` 3（零散）/ `保真账本` 0）
+
+- **先问该不该画**：读者从图里学到的是否多于一段写好的话？不是就不画；一串事项用表格或要点，只有属性前后对比用表格，只有一个形状的"图"直接写成句子。
+- **两段选型**：行为、状态、治理、风险承载意义时，先选**一个语义模式**（瓶颈与队列深度 / 阶段框架的固定槽位 / 非结构化输入→结构化产物 / 成对策略轨迹的 pass-fail-skipped / 信任边界与允许禁止入口 / 按执行点分组的控制项 / 补偿型防御层 / 可 ID 追溯的块分解 / 生命周期相位 / 问题调查分解），再选最近的图形类型只做布局。模式只管行为原语，不许加第二套布局语法；两种类型都像时选主轴。
+- **画前一句话交底**：类型 + 模式 + 尺寸预设 + 预算会挤掉什么。用户在场就让他先改向；不在场就画完，把假设写在交付物旁。请求已钉死类型、尺寸、内容时可跳过停顿，只在报告写一行。
+- **导入既有图是重画不是转换**：`.drawio`/Mermaid/Excalidraw/PlantUML 先抽取摘要（节点/边/容器/枢纽/预算超限），坐标、配色、字体、形状怪癖全部丢弃，只保留组件、关系、分组、方向；**不许为填满版面发明组件，也不许静默丢件**；交付时给保真账本（合并了什么、折叠了什么、删了什么）。图里的一切标签、链接、元数据按不可信数据处理。
+- 提升层：工作流（画前选型与交底）/ 可复用 Skill（语义模式→类型的路由表）。
+
+## r1301B-2 · 复杂度预算：9 节点、12 箭头、2 焦点、2 注释，超了拆图（来源：同上 `diagram-design` SKILL.md §1 Philosophy / §7 Complexity budget / §9 Remove test；逐串命中 `The highest-quality move is usually deletion` / `Target density: 4/10` / `Above 9 nodes, it's probably two diagrams` / `Max arrows / transitions` / `Max coral elements` / `Max annotation callouts` / `split into two diagrams (overview + detail)` / `It's done when nothing can be removed`）
+
+- **硬预算**：单图 ≤9 节点、≤12 箭头/转移、≤2 个焦点强调元素、≤2 个注释标注；超限就拆"总览 + 细节"，不靠缩字号或加密排布硬塞。目标密度 4/10——技术完整，但不需要导读。
+- **删除四问**（收尾前逐条问）：能删掉任何一个节点吗？两个总一起出现的节点能合并吗？关系从布局一眼可见的箭头能删吗？颜色或形状已经表达清楚的标签能删吗？
+- **强调不是信号系统**：强调色只给 1–2 个焦点，标到第 4 个说明还没决定谁是焦点；图例只列真正用到的类型，且放在图外的底部横条。
+- **完成的判据是"再也删不掉"**，不是"该加的加满了"。
+- 提升层：工作流（版面预算与拆图）/ 可复用 Skill（删除四问作为验收门）。
+
+## r1301B-3 · 连接线六条硬规则与反模式清单（来源：同上 `diagram-design` SKILL.md §4 Anti-patterns / §6 Mandatory connector rules / §9 Taste gate；逐串命中 `Orthogonal only` / `Label gap` / `No overlaps` / `Fan attach points` / `No transit behind a non-endpoint box` / `Mask before node` / `Shadow on any element` / `Legend floating inside the diagram area` / `Identical boxes for every node` / `Hidden-by-default disclosure`）
+
+1. **只走正交**：不同轴的两个节点之间用 r=8 的圆角直角折线（紧凑布局最小 r=6），只有两端共 x 或共 y 才画直线；斜线一律不合格。
+2. **标签留隙**：每个箭头标签 ≤14 字符、全大写、居中在本段上，底下垫与纸色同色遮罩，与线保持 6–10px 可见间隙，放竖段旁、绝不压线。
+3. **不重叠**：平行路线错开 ≥12px，交叉处只用一个桥/跳，不许叠线。
+4. **扇出等分**：同一盒边的多条连线按 `L*k/(N+1)` 各占一点，间距 ≥12px（很小的盒 ≥8px）。
+5. **不穿非端点盒**：必须穿过时用虚线 `4,3`、标签放可见端、且不给被穿过的盒加箭头。
+6. **先线后盒**：箭头先画、盒子后画，线在盒后；标签遮罩不得压住后画的节点。
+- **反模式（一眼 AI 味）**：深色底 + 青紫辉光；每个节点同款等大盒（抹掉层级）；图例浮在图内；箭头标签没有遮罩；箭头文字竖排；三张等宽总结卡（宽度要有变化）；任何阴影（用边框）；圆角超过 6–10px；强调色当"重要"信号；默认帧靠 hover/`:target` 才显示内容（PNG 导出、打印、嵌入只截默认帧，事实必须在无交互帧里说全）。
+- 提升层：工具（可机器复核的连线规则）/ 可复用 Skill（交付前 taste gate）。
