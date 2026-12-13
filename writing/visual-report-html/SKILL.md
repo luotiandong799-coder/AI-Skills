@@ -1,7 +1,7 @@
 ---
 name: visual-report-html
 display_name: 单页 HTML 可视化报告
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 module: KI
 description: >-
@@ -122,3 +122,13 @@ description: >-
 - **★入口硬要求：根目录必须有 `index.html`**，脚本以它为入口；换框架前先确认这一条。→ 判据：**打包失败先查入口，不要先怀疑代码**。
 - **★不要在交付前跑一遍完整测试**：原文明确把可视化/测试列为可选，理由是"会在请求与看到成品之间加延迟"。→ 判据：**先把东西给用户看，出问题再测**；把自动测试塞进必经路径，是用用户的等待时间买自己的安心。
 - **★"AI 味"有四个可点名的具体信号，补进既有禁令**：过度居中版式、紫色渐变、所有圆角一样大、默认 Inter 字体。→ 判据：**"不好看"没法执行，"居中+紫渐变+统一圆角+Inter"能直接删**。
+
+## r1295B-2 · 自包含交互件要"固定骨架 + 可变区"：种子可复现、参数来自系统性质、单文件即开（来源：GitHub `anthropics/skills`·`skills/algorithmic-art/SKILL.md`（SHA 634f6fa42e4e697fa6afd293acd7fb8246574876），2026-12-13 r1295B 经 GitHub contents API 实拉；逐串命中 `Read` `templates/viewer.html` / `LITERAL STARTING POINT` / `Keep all FIXED sections exactly as shown` / `Replace only the VARIABLE sections` / `randomSeed(seed)` / `noiseSeed(seed)` / `Same seed ALWAYS produces identical output` / `Seed Navigation` / `Generate 100 variations when requested (seeds 1-100)` / `What qualities of this system can be adjusted?` / `avoid thinking "which pattern should I use?"`；全库 `seed navigation` 0 / `generator_template` 0 / `480x480` 0）
+
+- **★先读模板再动手，且"模板是起点不是灵感"**：固定区（布局、品牌色字、种子控件、动作按钮）原样保留，只换可变区（算法、参数、参数控件）。→ 判据：**从零写 HTML 的结果是每次一个风格**；固定区保证同一套交互 UX，可变区才承载创意。
+- **★种子必须同时喂给随机与噪声**（`randomSeed(seed)` + `noiseSeed(seed)`），并承诺"同种子必得同一结果"。→ 判据：**只固定 `Math.random` 不固定噪声，作品永远不可复现**；可复现是这类交互件能被讨论、被选版的前提。
+- **★参数从"这个系统哪些性质可调"倒推，不从"图案菜单"里挑**：数量、尺度/速度、概率、比例、角度、阈值——六类。→ 判据：**按图案名选实现，产出的是模板拼贴**；按性质选参数，才是在调一个活的系统。
+- **★种子导航是标配**：显示当前种子、上一/下一、随机、跳到指定种子，并支持"一次出 100 个变体"当画廊。→ 判据：**只给一张成图，用户无法比较取舍**；变体浏览把"选哪个"变成用户自己的动作。
+- **★单文件自包含**（除 CDN 一个脚本外全部内联），打开即用、可直接发人。→ 判据：**要装环境才能看的交互件，等于没交付**。
+- 与既有条分工：`r1295A-2` 管复杂工程打包成单文件；本条管**模板固定/可变分区、种子可复现、参数设计口径**，重叠约 35%，独有增量 >60%。
+- **提升层**：工具（p5/CSS 单文件产物）/ 工作流（固定区-可变区装配）/ 可复用 Skill（参数六类清单 + 种子导航规格）。触发词：viewer template、fixed vs variable、randomSeed/noiseSeed、same seed same output、seed navigation、100 variations、参数六类。
