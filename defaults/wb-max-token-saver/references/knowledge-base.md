@@ -2386,3 +2386,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★先砍再护后压**（cut-first / protect / compress-before-drop）：先删无关材料，再标不可丢的（验收、路径、否定结论），最后才压缩表述；顺序颠倒会先丢证据。→ 判据：**压缩前必须有“不可丢清单”**。
 - **★上下文洪水有硬阈值**：单任务注入超 ~5,000 行就拆，目标压到 ~2,000 行以内。→ 判据：**按行数先拦，再谈摘要质量**。
 - **与 `wb-context-compressor` 分工**：那条管压缩算法与阈值触发；本条管**跨会话重启的持久化契约**，重叠约 30%、独有增量 >60%。→ **提升层**：工作流（重启交接）／工具（文件即状态）。触发词：restartable session、session boundary、confusion management、context flooding、cut first。
+
+## r1302C-1 · 模型可见即入日志：改消息内容只能注册“纯投影”，不得就地改写（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/architecture.md`，SHA `adf116278886784c4fd629f4c4852b73976bd4c7`，2026-12-13 r1302C 实拉；逐串命中 `Model-visible means logged` / `Every model request must be reconstructable from the log` / `pure message projections`；全库 `重建请求` 0、`纯投影` 0）
+
+- **★日志是模型的唯一事实源**：模型看到的每一轮都必须能从会话日志重建（`deriveMessages()` 从日志投影出历史），否则重放、重试、分叉、审计都会看到不同的历史。→ 判据：**改上下文先问“这一步进不进日志”**。
+- **★新增“模型可见输入”必须新增事件类型**：不要靠运行时临时拼；拼出来的东西在重放里就没了。→ 判据：**能重放才算持久**。
+- **★插件不许就地改消息**：要改已有内容，只能注册**纯消息投影**（同一份日志 + 同一套定义 → 同一结果）；离线读者要显式带上同一套定义。→ 判据：**同一输入两次投影必须一致**，否则日志不再是事实源。
+- **与 `mi-memory`“回忆先摘”分工**：那条管记忆回收；本条管**上下文写入的可重建性**，重叠约 25%、独有增量 >70%。→ **提升层**：工作流（会话日志契约）／工具（投影接口）。触发词：model-visible means logged、deriveMessages、pure projection、reconstructable。
+

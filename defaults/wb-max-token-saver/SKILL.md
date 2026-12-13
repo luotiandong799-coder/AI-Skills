@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.219.1
+version: 1.219.2
 module: CI
 modules: CI
 ---
@@ -441,3 +441,11 @@ modules: CI
 - **★先砍再护后压**（cut-first / protect / compress-before-drop）：先删无关材料，再标不可丢的（验收、路径、否定结论），最后才压缩表述；顺序颠倒会先丢证据。→ 判据：**压缩前必须有“不可丢清单”**。
 - **★上下文洪水有硬阈值**：单任务注入超 ~5,000 行就拆，目标压到 ~2,000 行以内。→ 判据：**按行数先拦，再谈摘要质量**。
 - **与 `wb-context-compressor` 分工**：那条管压缩算法与阈值触发；本条管**跨会话重启的持久化契约**，重叠约 30%、独有增量 >60%。→ **提升层**：工作流（重启交接）／工具（文件即状态）。触发词：restartable session、session boundary、confusion management、context flooding、cut first。
+
+## r1302C-1 · 模型可见即入日志：改消息内容只能注册“纯投影”，不得就地改写（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/architecture.md`，SHA `adf116278886784c4fd629f4c4852b73976bd4c7`，2026-12-13 r1302C 实拉；逐串命中 `Model-visible means logged` / `Every model request must be reconstructable from the log` / `pure message projections`；全库 `重建请求` 0、`纯投影` 0）
+
+- **★日志是模型的唯一事实源**：模型看到的每一轮都必须能从会话日志重建（`deriveMessages()` 从日志投影出历史），否则重放、重试、分叉、审计都会看到不同的历史。→ 判据：**改上下文先问“这一步进不进日志”**。
+- **★新增“模型可见输入”必须新增事件类型**：不要靠运行时临时拼；拼出来的东西在重放里就没了。→ 判据：**能重放才算持久**。
+- **★插件不许就地改消息**：要改已有内容，只能注册**纯消息投影**（同一份日志 + 同一套定义 → 同一结果）；离线读者要显式带上同一套定义。→ 判据：**同一输入两次投影必须一致**，否则日志不再是事实源。
+- **与 `mi-memory`“回忆先摘”分工**：那条管记忆回收；本条管**上下文写入的可重建性**，重叠约 25%、独有增量 >70%。→ **提升层**：工作流（会话日志契约）／工具（投影接口）。触发词：model-visible means logged、deriveMessages、pure projection、reconstructable。
+

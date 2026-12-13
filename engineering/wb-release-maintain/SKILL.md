@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.212.0
+version: 1.212.1
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -388,3 +388,12 @@ modules: EI
 - **★不重打包**：已有 `.zip/.tgz/.tar.gz` 直接上传原始归档，"发布的就是上传的"；中断可 Retry upload，存储已接受但提交失败可 Retry release 复用那次上传。→ 判据：**发布链路里每一段重打包都是一个可能改内容的黑箱**。
 - **与 `wb-release-maintain` 的 r1291C-1「跨环境提升闸门」分工**：那条管"改怎么落到另一个环境"；本条管**首次对外发布的 pending/审查/元数据/命名空间**，重叠约 20%、独有增量 >75%。
 - **提升层**：工作流（发布前检查单）／工具（dry-run 与注册表校验的边界）／可复用 Skill（发布检查单：预检边界 → 元数据三态 → 保留词 → 命名空间 → 收据含义 → 扫描缺位归因）。触发词：submission receipt、pending release、dry-run、slug、reserved topics、scope must match、Plugin Inspector。
+
+## r1302C-2 · 会话代际迁移四律：旧代不改名不删、相邻迁移各管一步、读开不发布、写开才独占发布（来源：同上 `docs/architecture.md`·Session log 段；逐串命中 `committed generation paths are never renamed, replaced, or deleted` / `exactly one vN -> vN+1 step` / `A read open uses that in-memory result without publishing a successor`；全库该三串命中 0）
+
+- **★旧代只增不改**：已提交的 `session.vN.jsonl`/`.zstd` 路径**永不重命名、替换或删除**；迁移产物是**写在旁边的后继代**。→ 判据：**回滚窗口靠“原件还在”撑着**，就地改写等于把回滚删掉。
+- **★相邻迁移各管一步**：每个迁移包只负责 `vN → vN+1` 一步，链条静态、可单测。→ 判据：**N 步链由 N 个可单独验证的步骤组成**，一个包跳两级就无法定位坏在哪。
+- **★读开不发布，写开才发布**：读打开只在内存里组装当前逻辑视图、不产生后继代；写打开才编码、校验并**独占发布**。→ 判据：**“打开看一眼”不许改变磁盘**，否则审计、diff、备份全被噪声污染。
+- **★选代按数值最高，遇未来版本直接拒**：`stat/list` 选数值最高的规范代；打开到未来版本要拒绝，而不是“尽力解析”。→ 判据：**未知版本读成旧版是最坏的静默损坏**。
+- **与既有“状态迁移/版本契约”条分工**：既有条管版本字段与迁移触发；本条管**代际文件的发布与保留四律**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（会话持久化）／工具（SessionPersistence 契约）。触发词：generation、vN -> vN+1、exclusive publish、read open、future version refuse。
+

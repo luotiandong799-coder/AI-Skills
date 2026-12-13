@@ -102,3 +102,12 @@
 - **与既有条分工**：`r1278A-3` 管什么该入库、`r1280A-1` 管谁能写；本条管**提交这一道自动闸**（顺序、作用域、验真、可缺即省），重叠 <30%。
 - **提升层**：工作流（提交前门禁）/ 工具（husky + lint-staged 装配）/ 可复用 Skill（门禁装配清单：探测→装→排序→只暂存→真提交验→缺则省并告知）。
 - **触发词**：pre-commit、lint-staged、--ignore-unknown、typecheck 在 test 之前、commit 当 smoke test、no test script omit、detect package manager。
+
+## r1302C-3 · 能力接缝必须是“定义/提供者/消费者”三角，单有一个角色不算接缝（来源：同上 `docs/architecture.md`·Capability seams 段；逐串命中 `A package may combine roles, but one role alone is not a seam` / `pointing them at a remote sandbox moves Bash, PTY, and LSP with them`；全库 `provider swap` 0）
+
+- **★三角齐全才算可替换**：服务定义（接口）＋提供者（实现）＋消费者（通常是面向模型的工具）；一个包可以同时扮多角，但**只有一个角色不构成接缝**。→ 判据：**“能换”要先能说清换的是哪一角**。
+- **★共享执行世界：换一处带走一片**：文件系统与子进程提供者共用同一个执行世界，指向远端沙箱时 Bash、PTY、LSP 一起搬走，不需要分叉提供者。→ 判据：**换执行环境按“世界”整体切**，别逐个工具改。
+- **★新能力=同时设计三角**：加能力不是加一个工具函数，而是定义接口、给提供者、接消费者三件事。→ 判据：**只写 consumer 的“能力”下次就得重写**。
+- **★接缝是“一处换、全局变”的原因**：因此接缝要少而稳，跨接缝的耦合要显式。→ 判据：**接缝数量是架构复杂度，不是灵活性指标**。
+- **与 `wb-workspace-architecture` 既有分层条分工**：既有条管目录/状态分层；本条管**能力接缝的三角定义与替换半径**，重叠约 25%、独有增量 >70%。→ **提升层**：模型（架构判断）／工作流（能力接入）／工具（接口设计）。触发词：seam、service definition、provider、consumer、execution world。
+
