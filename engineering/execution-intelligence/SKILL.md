@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.0
+version: 1.11.1
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -261,3 +261,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★会话续接要显式带 `session_id`，响应给的不代表下轮自动用**：`The snippets do not include session_id with the request, but the response includes one`；不带就是新会话。→ 判据：**"上下文断了"先查请求有没有带 session_id**，别去查模型记忆。
 - **与 `r1288A-2/A-3` 分工**：那两条管幂等与并发配额；本条管**读结果的锚点、回吐边界、流式语义与会话续接**，重叠 <20%。→ **提升层**：工具（API 调用契约）／工作流（解析与续聊检查单）。触发词：output_component、outputs 嵌套抽取、别整段回吐、stream=true 仍是批执行、session_id 不自动沿用、flow_id 别外泄。
 
+
+## r1309A-3 · 把"每次都必须一模一样"的子过程封成确定性 flow，再当工具交给 agent：择时归模型、保步骤归流程（来源：同上《Agent Tools》；逐串命中 `The most underused one. When part of a job has to happen the same way every time, build that part as a flow and hand it over` / `The agent chooses the moment. The flow guarantees the steps.` / `Flow tool ... One of your own flows, handed over as a tool` / `It raises the invoice, drafts the document, updates the record`）
+
+- **★职责切分**：模型负责"什么时候做、做哪个"，流程负责"步骤一步不差"。→ 判据：不要用提示词反复叮嘱"每次都按这三步走"，把这三步做成 flow 当工具给出去；提示词约束步骤=靠自觉，流程封装=靠结构。
+- **★该封与不该封的分界线**：顺序固定 + 中间不许即兴 + 出错要能回滚 → 封成 flow tool；需要判断、挑数据、权衡取舍 → 留给 agent 现场决定。
+- **★"最被低估的工具类型"**：官方原话 `The most underused one`。→ 判据：盘点工具面时先问"哪些活其实每次流程相同"，通常能一次性砍掉一大段提示词步骤描述。
+- **与 `wb-context-compressor` Dynamic Workflows 条（r764C 脚本外置编排）分工**：那条管多 agent 的编排脚本外置；本条管**单个确定性步骤包复用成工具**，重叠约 35%，独有增量（择时/保步骤职责切分 + 封与不封分界线）>55%。
+- **提升层**：工作流（混合编排：模型择时 + 流程保步骤）／可复用 Skill（"该不该封成 flow tool"三问）。触发词：flow tool、agent chooses the moment、flow guarantees the steps、most underused、把确定性步骤做成工具。

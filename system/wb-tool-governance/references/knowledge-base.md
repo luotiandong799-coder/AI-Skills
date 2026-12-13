@@ -123,3 +123,9 @@ modules: EI,TI
 - **★提示面变更必须连带可 diff 的渲染快照**：改动股票 system prompt 或 `tools[]` 时，必须同 PR 提交 `render` 出来的快照产物，否则 CI 直接红；快照文件本身的合并还要走更高一级审批。→ 判据：**"提示面改了什么"不能靠口头说明或读 diff 脑补，要有一份能机器比对的前后渲染件**——技能正文、工具描述、schema 同属提示面。
 - **★落地到自己的技能库**：新增/改写技能时，同步在 `references/` 留一份"提示面片段"（description + 触发词 + 关键约束），改技能即改该片段；工具/宿主侧则对 system prompt 与工具表做一次快照，纳入交付前检查。
 - **提升层**：工具（工具面成本模型与门控语义）／可复用 Skill（提示面快照门：改提示必交渲染件）。触发词：narrow waist、every model tool sent every call、core tool bar、check_fn reachability、never per-session surface、prompt surface snapshot、提示面快照、渲染快照。
+
+## r1309A-2 · 动作级授权与参数三态（来源：Activepieces《Agent Tools》2026-12-14 实拉）
+- 授权单位是单个 action（如 Send message），不是整个 app；`An agent given Send message can post to Slack and nothing else`。
+- 参数三态：Let agent decide / Set value myself / Leave empty（`Nothing is sent`，≠ 用默认值）。
+- 判据：钉不可协商字段（频道/收件人/目标表/环境），放开内容；授权表按"动作 + 字段档位"两列写。
+- 触发词：individual actions not whole apps、pin what has to be exact、Leave empty。

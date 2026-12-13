@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.83.1
+version: 3.83.2
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -437,3 +437,11 @@ version: 3.83.1
 - **★以最终修订为准**：本地选跑通过 ≠ CI 通过；交付口径锚定最终修订的 CI，跑不了的写明“没跑什么、为什么”。
 - **判据**：**“我本地跑过了”是最常见的假证据**——先问“跑的是哪一版、覆盖到哪一层”。
 - **与既有条分工**：既有条管轮次预算与门禁状态；本条管**证据的有效期与作废规则**。重叠约 30%。→ **提升层**：工作流（证据台账）／可复用 Skill（证据四字段：范围/修订/环境/结果链接）。
+
+## r1309A-1 · 重试是两个正交选项，而且必须与"重跑落在哪一版流程"绑定（来源：Activepieces《Debugging Runs》`www.activepieces.com/docs/flows/debugging-runs.md`，2026-12-14 r1309A 实拉；逐串命中 `The same run continues from the step that failed` / `The steps before it keep their output and do not run again` / `It runs on the flow version that the run started on, so a change to the flow does not apply` / `A new run starts on the latest published version of the flow, with the same trigger data` / `Every step runs again` / `The cause was outside the flow` / `You fixed the flow itself`）
+
+- **★续跑固定"run 启动时的版本"**：从失败步续跑时前序输出保留、前序不重跑，但**流程改动不生效**（`a change to the flow does not apply`）。→ 判据：只有**外部原因**（凭据过期、服务宕、数据已修）才用续跑。
+- **★流程本身修好了，必须"发布 + 从最新版本全量重跑"**：`A new run starts on the latest published version ... Every step runs again`。→ 判据：在旧版本上续跑新逻辑，等于用旧代码验证新假设。
+- **★两个选项互斥、别混搭**：续跑 vs 重跑、旧版 vs 最新版是两组独立旋钮；混用会出现"跑绿的是旧版、上线的是新版"——证据与交付物错位。
+- **与既有条分工**：`ei-reliability` r1003A 管扇出重试的爆炸半径、r240A 管三重重试层级；本条管**重跑落在哪一版、谁有资格续跑**，重叠约 30%。
+- **提升层**：工作流（重试决策与版本绑定）／可复用 Skill（重试前两问：是外部原因吗 / 这一版就是要上线的版吗）。触发词：From failed step、On latest version、runs on the flow version that the run started on、change to the flow does not apply、Every step runs again。

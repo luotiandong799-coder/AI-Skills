@@ -43,3 +43,9 @@
 - **★会话续接要显式带 `session_id`，响应给的不代表下轮自动用**：`The snippets do not include session_id with the request, but the response includes one`；不带就是新会话。→ 判据：**"上下文断了"先查请求有没有带 session_id**，别去查模型记忆。
 - **与 `r1288A-2/A-3` 分工**：那两条管幂等与并发配额；本条管**读结果的锚点、回吐边界、流式语义与会话续接**，重叠 <20%。→ **提升层**：工具（API 调用契约）／工作流（解析与续聊检查单）。触发词：output_component、outputs 嵌套抽取、别整段回吐、stream=true 仍是批执行、session_id 不自动沿用、flow_id 别外泄。
 
+
+## r1309A-3 · 确定性子过程封成 flow tool（来源：Activepieces《Agent Tools》2026-12-14 实拉）
+- 原文：`When part of a job has to happen the same way every time, build that part as a flow and hand it over` / `The agent chooses the moment. The flow guarantees the steps.`
+- 分工：择时与选择归模型、步骤一致性归流程；提示词叮嘱步骤不如结构封装。
+- 封与不封：顺序固定+不许即兴+需要回滚 → 封；需要判断与取舍 → 留给 agent。
+- 与 r764C 动态工作流（多 agent 编排脚本）分工：本条是单步骤包复用成工具。触发词：flow tool、most underused。
