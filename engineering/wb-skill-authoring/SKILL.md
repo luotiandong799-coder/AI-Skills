@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.514.0
+version: 1.515.0
 module: KI
 modules: KI
 ---
@@ -475,3 +475,4 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★剪枝四查**：① 单一真源（同义两处＝维护翻倍、还会把它的层级抬虚高）② **环境也是真源**（`package.json` 脚本、配置、目录布局、`--help`），文档复述它就是**缓存**，只在"查起来贵"时才配；缓存该写的是**查不到的东西**：没写下来的约定、选型理由、配置不承认的坑 ③ 相关性（早就不承重或已过时的行要删）④ **逐句查 no-op**（模型默认就会照做的话＝花了载荷什么也没说），且这个判定**是模型相对的**，两个人争"是不是 no-op"其实是在争默认行为，靠实跑文档定胜负，不靠辩论——失败了整句删，别抠字。
 - **★默认命运是沉积（sediment）**：加一条感觉安全、删一条感觉危险，于是层层堆到必须往下钻芯才找得到还活着的那层。→ 判据：**定期按上面四查往回收，而不是只往上加**。
 - **提升层**：模型（文档写法与代理注意力机制）／可复用 Skill（写文档的自检单：两载荷 → 层级 → 共置 → 判据清晰+要求 → 引导词 → 否定转正面 → 四查剪枝）。
+## r1300A · 用户修正沉淀成规则：五信号 / 三档层级 / 检查优先（1 点，正文在 references/knowledge-base.md）
