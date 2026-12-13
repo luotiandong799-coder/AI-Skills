@@ -1,7 +1,7 @@
 ---
 name: visual-report-html
 display_name: 单页 HTML 可视化报告
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 module: KI
 description: >-
@@ -114,3 +114,11 @@ description: >-
 - **与既有条分工**：`r1294B-2` 管"先产视觉哲学/90% 视觉"；本条管**生成感识别清单、两遍法与文案层**，重叠约 35%，独有增量 >60%。
 - **提升层**：模型（审美判据）／工作流（方案→反测→写码→截图自审）／可复用 Skill（AI 味五类清单 + brief 复核问句）。
 - **触发词**：AI 味配方、#F4F1EA、#D97757 是自曝、SaaS 卡片套件、编号只在真序列、单字强调是破绽、Publish→Published、错误不道歉、摘掉一件配饰、特异性互相抵消。
+
+## r1295A-2 · 复杂交互件打包成"单文件内联"再交付：脚手架预装组件、bundle 后才是一份文件、别为省事提前测（来源：GitHub `anthropics/skills`·`skills/web-artifacts-builder/SKILL.md`（SHA 8b39b19f259b4216ecb07574741dd8eaa9863a07），2026-12-13 r1295A 经 GitHub contents API 实拉；逐串命中 `Bundle all code into a single HTML file` / `html-inline` / `parcel-resolver-tspaths` / `Path aliases (`@/`) configured` / `40+ shadcn/ui components pre-installed` / `This file can be directly shared` / `avoid testing the artifact upfront as it adds latency` / `avoid using excessive centered layouts, purple gradients, uniform rounded corners, and Inter font`；全库 `html-inline` 0 / `parcel-resolver` 0 / `40+ shadcn` 0 / `purple gradients` 0）
+
+- **★超过一页静态 HTML 的交互件，走"生成工程 → 改代码 → 打包成单文件"三段**：脚手架给 React+TS+Vite+Tailwind、`@/` 路径别名、40+ 组件预装、Radix 依赖齐全；最后用 Parcel 构建 + `html-inline` 把 JS/CSS/依赖全部内联进一个 `bundle.html`。→ 判据：**交付物必须是一个能双击打开的文件**；要用户装 node 才能看的东西，不算交付。
+- **★打包脚本要自带两件易漏配置**：`.parcelrc` 里加 `parcel-resolver-tspaths`（否则 `@/` 别名在 bundle 阶段解析失败）、构建关掉 source map（内联后 source map 会撑大文件且无意义）。→ 判据：**本地 dev 能跑、bundle 就崩，九成是别名解析器没配**。
+- **★入口硬要求：根目录必须有 `index.html`**，脚本以它为入口；换框架前先确认这一条。→ 判据：**打包失败先查入口，不要先怀疑代码**。
+- **★不要在交付前跑一遍完整测试**：原文明确把可视化/测试列为可选，理由是"会在请求与看到成品之间加延迟"。→ 判据：**先把东西给用户看，出问题再测**；把自动测试塞进必经路径，是用用户的等待时间买自己的安心。
+- **★"AI 味"有四个可点名的具体信号，补进既有禁令**：过度居中版式、紫色渐变、所有圆角一样大、默认 Inter 字体。→ 判据：**"不好看"没法执行，"居中+紫渐变+统一圆角+Inter"能直接删**。

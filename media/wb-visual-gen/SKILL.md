@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.44.0
+version: 1.45.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -464,3 +464,13 @@ modules: PI
 - **★无源也能起手，但必须标明是"描述驱动"**：仓库不是必需，从一句描述开始也可以——这类图要标"据描述生成"，不许冒充实测架构。
 - 与既有条分工：既有条管图型选择、单文件 HTML/SVG 与品牌 token；本条管**读源再画、交互追问式交付、形态与目的匹配**，重叠约 45%，独有增量 >50%。
 - 提升层：工作流（读源→画→追问）/ 工具（交互式 HTML 产物）。触发词：source-backed diagram、读仓库再画、可追问的图、cache-miss 路径高亮、架构诊断、PR 走查视频、描述驱动要标注。
+
+## r1295A-3 · 样式先"给人看样"再拍板：主题＝色板+字对+身份，没有就现造一套再展示（来源：GitHub `anthropics/skills`·`skills/theme-factory/SKILL.md`（SHA 90dfceaf2ecdc191a4dcfb0069768a9560638998），2026-12-13 r1295A 经 GitHub contents API 实拉；逐串命中 `Show the theme showcase` / `Wait for selection` / `Get explicit confirmation about the chosen theme` / `A cohesive color palette with hex codes` / `Complementary font pairings for headers and body text` / `A distinct visual identity suitable for different contexts and audiences` / `create a custom theme` / `show it for review and verification` / `Ensure proper contrast and readability`；全库 `theme-showcase` 0 / `font pairing` 0 / `Ocean Depths` 0）
+
+- **★主题不是"调色"，是三件套**：一组带**十六进制**的成对配色 + 标题/正文的**字体配对** + 一句"它适合什么场合什么人"的**视觉身份**。→ 判据：**只给一组颜色 = 半套主题**，换台设备或换个人接手就散。
+- **★先出样、再等明确确认、最后才应用**：把全部候选做成一张总览（原作用 `theme-showcase.pdf`）原样展示，问"要哪套"，**拿到明确选择后**再往产物上落。→ 判据：**不许替用户"选一套看着不错的"**；样式一旦落到几十页上，改回来是重做。
+- **★候选要有名字、有语汇，不是 A/B/C**：原作十套都命名（如 Ocean Depths / Modern Minimalist / Tech Innovation / Midnight Galaxy），名字让人能记住并复述。→ 判据：**叫"方案一"的东西，用户没法在下周改版时说清要哪套**。
+- **★没有合适的不硬套，现造一套但走同样的流程**：按输入生成新主题，也要先命名、先展示、等确认，再应用；应用时**每页同色同字**，并检查对比度与可读性。→ 判据：**自造主题不展示，等于偷偷换了规范**；跨页不一致比主题不好看更致命。
+- **★应用判据是"一致性 + 可读性"两条**：全篇颜色/字体来自同一份主题文件；正文与背景对比度够，别为风格牺牲可读。→ 判据：**翻十页发现两种主色，就是主题没落地**。
+- 与既有条分工：`r1255C` 管"从真实站点取值、克隆度量、BRAND.md 溯源"；本条管**样式候选的展示-确认交互与主题三件套定义**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（选样式的人机确认环）/ 可复用 Skill（主题文件模板：命名 + hex 色板 + 字对 + 适用场合）。触发词：theme-showcase、先看样再选、主题三件套、font pairing、自造主题也要先展示、跨页一致性。
