@@ -6,7 +6,7 @@ description: 内置 ripgrep 快速文件搜索与 ffmpeg/ffprobe/ffplay 音视�
 description_zh: 使用 ripgrep 在文件与代码中高速搜索文本；使用 ffmpeg 处理音视频（格式转换、抽帧、裁剪、合并、压缩）；使用 ffprobe 查看音视频元数据；使用 ffplay 本地播放。工具全部位于本技能 bin 目录，无需联网。
 description_en: Ripgrep for fast text search across files; FFmpeg for audio/video processing (transcode, extract frames, trim, merge, compress); FFprobe for media metadata; FFplay for local playback. Fully local and offline.
 category: tool
-version: 1.8.0
+version: 1.9.0
 author: "doubao"
 module: PI
 modules: PI
@@ -154,3 +154,32 @@ modules: PI
 - **落地**：视频/渲染类仓库把基线目录写进 `.gitattributes`（`*.mp4 filter=lfs`），CI 里显式拉基线并在缺 LFS 时直接失败；本地报告「基线拉不下来」与「成片不一致」必须分开报。
 - **提升层**：工具（基线存储与按需下载）/ 工作流（回归成本分层）。
 - **触发词**：Git LFS、golden baseline、output.mp4、GIT_LFS_SKIP_SMUDGE、git lfs install、基线拉不下来≠渲染坏了。
+
+## r1298A-1 · 审片两把数尺：逐帧差扫"静段"、事件密度扫"微动空档"——静止超过 3 秒是规划问题，不是调参问题（来源：GitHub `heygen-com/hyperframes-community-skills`·`skills/vox-explainer/SKILL.md`（SHA `f33835e7d7ce`），2026-12-13 r1298-A 经 GitHub contents API 实拉；逐串命中 `MAD every consecutive frame pair of the RENDER` / `any still run >3s is a planning bug` / `add a staged reveal, not wobble` / `largest gap between authored timeline events ≤3.0s` / `the MAD sweep cannot see creep-only holds`）
+
+- **★渲染后逐帧求差，找"连续几乎不变"的段**：对成片每一对相邻帧算平均绝对差（MAD），把差低于阈值的连续帧并成"静段"。→ 判据：**静段 >3s 不是节奏偏好问题，是规划缺陷**（漏了揭示、漏了镜头意图）；返工回节拍表加"分步揭示"，不是给画面加抖动。
+- **★MAD 看不见"极慢推"**：缓慢 creep 每帧差都很小、累加起来却在动，所以再加一把尺——**事件密度**：按节拍核对写进时间线的动作事件，任意一段最大间隔 ≤3.0s。→ 判据：**两把尺缺一不可**；只扫静帧会放过"一直在挪但没信息"的长镜，只看事件表会放过"事件写了画面没动"。
+- **★阈值按体裁定，不照抄**：60–90s 解释片用 3s；更短的广告片收紧到 1.5–2s；口播长视频可放宽。→ 判据：**阈值写死在脚本里，等于把一种片型的节奏套到所有片**。
+- 提升层：工具（ffmpeg 抽帧 + MAD 脚本）/ 工作流（渲染后数值审片）。触发词：dead-time sweep、静帧扫描、MAD、still run、3s、event density、staged reveal。
+
+## r1298A-2 · 接缝不靠肉眼：切点前后各取一帧、量载体中心与尺寸，30px / 10% 内才算过（来源：同上 `skills/vox-explainer/SKILL.md`，SHA `f33835e7d7ce`；逐串命中 `Seam measurement` / `render the last pre-swap and first post-swap frames` / `detect the carrier in both` / `verify centers within ~30px and sizes within ~10%` / `Fix by measuring, not eyeballing`）
+
+- **★"推镜穿过照片"这类接缝，必须两帧对齐**：渲染换场前最后一帧与换场后第一帧，用同一检测器找"载体"（被推近的主体/图形），比较中心坐标与包围尺寸。
+- **★验收线：中心差 ≤~30px、尺寸差 ≤~10%**（1080p 尺度）；超了就是跳变，观众会觉得"闪了一下"。→ 判据：**肉眼"差不多"在动画里就是错位**；量出来的差值才是返工依据。
+- **★修法按差值方向走**：中心偏 → 调下一镜构图的锚点；尺寸偏 → 调推镜终点 scale，不要反过来改上一镜。
+- 提升层：工具（帧对检测脚本）/ 工作流（接缝验收）。触发词：seam measurement、pre-swap、post-swap、carrier、30px、10%、别靠眼睛。
+
+## r1298A-3 · 字幕跟声不跟稿：提前 0.2 秒、量化到 15fps 网格，字距≈一个空格（来源：同上 `skills/camera-3d-captions/SKILL.md`（SHA `b4dabcd1bd45`），2026-12-13 r1298-A 经 GitHub contents API 实拉；逐串命中 `Captions lead the voice by 0.2 s, snapped to the 15-fps grid` / `fr(t) = 2·round((t − 0.2)·15)` / `Text is posterized to 15 fps` / `the rendered gap between words ≈ one space advance` / `No trailing periods on screen` / `Text crossing skin or light clothing gets a dark halo`）
+
+- **★字幕比声音早 0.2 秒出现**，并落在 15fps 整帧（30fps 素材隔帧取整，公式 `fr(t)=2·round((t−0.2)·15)`）。→ 判据：**卡在发声同帧，人眼会觉得"晚了半拍"**；提前量补的是"看见→读出"的延迟。
+- **★文字按 15fps 步进、底板逐帧动**：文字有自己的定格节奏，背景/人物保持逐帧流畅；混在同一帧率里，字会显得"黏"。
+- **★字距用"一个空格宽"当尺**：渲染后逐词测距，接近一个空格 advance 即合格；跨词相碰即排版失败（斜体伸出、描边膨胀都要计入）。
+- **★可读性三条硬线**：字幕压暗部；跨皮肤/浅色衣服加暗色描边；屏上不出现句末句号。
+- 提升层：工作流（字幕时钟与排版判据）/ 工具（字距测量）。触发词：lead 0.2s、15fps 网格、posterize、word gap、one space advance、no trailing periods、halo。
+
+## r1298A-4 · 镜头要"飞出画外"就先镜像外扩画板：四周补 240/480px，且补完必须核对帧数与帧率（来源：同上 `skills/camera-3d-captions/SKILL.md`，SHA `b4dabcd1bd45`；逐串命中 `reflect-padded 240 px each side, 480 px top, 240 px bottom` / `so whips, trucks and pull-backs never show an edge` / `checks the plate and matte against the portion (size, frame rate, frame count)` / `fails on any mismatch`）
+
+- **★甩镜/横移/拉远会露边**：先按镜像反射外扩画面（左右各 240px、上 480px、下 240px），镜头再飞也看不到画布边缘。→ 判据：**先扩边再运镜**；事后补边会改构图，等于重排。
+- **★镜像不是拉伸**：反射填充保持原分辨率与纹理，拉伸会把脸拉变形。
+- **★扩完立刻校验三件**：尺寸、帧率、帧数必须与原始素材一致，不一致直接失败。→ 判据：**静默按最近帧补齐，会让字幕与口型整体错位**。
+- 提升层：工具（pad/matte 预处理）/ 工作流（运镜前扩边）。触发词：reflect pad、240/480、never show an edge、frame count mismatch。
