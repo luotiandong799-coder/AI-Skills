@@ -1704,3 +1704,14 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 - **与既有条分工**：与本文件 `r1018B`、`r1288C-1` 同页但不同机制——那两条管模式锁死与分隔符，本条管**重叠参数的量化语义与误用边界**，重叠约 30%，独有增量 >60%。
 - **提升层**：工作流（RAG 分块参数配比）/ 可复用 Skill（overlap 反例检查：overlap ≥ 块长 1/3 即判错配）。触发词：chunk overlap、重叠语义、前块末即下块首、重复计入上下文、切在句中、overlap 10-20%。
 
+## r1293C-3 · 术语要就地收紧：冲突立刻点破、含糊词收成一个规范词、与代码矛盾要摆出来、解析即写（来源：GitHub `mattpocock/skills`·`skills/engineering/domain-modeling/SKILL.md`（SHA 310b16e0），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?` / `GLOSSARY.md should be totally devoid of implementation details` / `Do not treat GLOSSARY.md as a spec, a scratch pad, or a repository for implementation decisions` / `Update GLOSSARY.md right there. Don't batch these up`；全库 `totally devoid of implementation details` 0 / `Which is it?` 0）
+
+- **★冲突当场点破，不攒到会后**：用户用了一个与 `GLOSSARY.md` 冲突的词，**立刻叫停**："你的词表把 cancellation 定义为 X，你现在像是说 Y——到底是哪个？"→ 判据：**术语冲突拖一轮，后面整段讨论都建在混用的词上**。
+- **★含糊词要收成一个规范词，且要问清"你说的 account 是 Customer 还是 User"**：这是两个不同的东西，先分清再继续。→ 判据：**一个词承载两个概念时，任何需求都自相矛盾**。
+- **★用具体场景压边界**：关系在讨论时，**主动编出探测边界的场景**，逼对方说清概念之间的界线。→ 判据：**抽象谈边界永远谈不清，具体场景一测就露**。
+- **★与代码交叉核对，矛盾要摆出来**："你的代码是把整个 Order 取消，但你刚说支持部分取消——哪个对？"→ 判据：**词表与代码不一致时，先定哪个是真源**，别让两边各自演进。
+- **★解析即写、不批量**：一个词定下来就**当场**更新 `GLOSSARY.md`；文件**懒创建**（第一个词定下来才建）。→ 判据：**攒到最后写，等于把"当时为什么这么定"整段丢掉**。
+- **★词表只做词表**：`GLOSSARY.md` **必须完全不掺实现细节**，不许当规格、草稿本或实现决策仓库。→ 判据：**词表一旦装下决策，它就同时变成了会过期的规格**。
+- **★ADR 三条件缺一不写**：难逆（以后改主意代价实在）、无上下文会困惑（后人会问"为什么这么做"）、真实权衡（当时确有备选且按具体理由选了一个）——**三者缺一就跳过**。多限界上下文时用 `GLOSSARY-MAP.md` 指向各处词表与 ADR 目录。→ 判据：**"记录一切决策"会让 ADR 目录变成没人读的坟场**。
+- **与 `knowledge-governance` 既有「ADR 记录」条分工**：既有多在"记什么"，本条给**当场挑战的话术与"词表禁实现细节"的边界**，重叠约 35%、独有增量 >55%。
+- **提升层**：模型（领域词汇纪律）／工作流（会话内的术语收紧动作）／可复用 Skill（术语检查单：冲突点破 → 含糊收口 → 场景压边界 → 代码核对 → 当场落笔 → ADR 三条件）。触发词：GLOSSARY.md、domain model、bounded context、GLOSSARY-MAP、ADR、canonical term。

@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.68.0
+version: 2.69.0
 agent_created: true
 module: OI
 modules: OI
@@ -315,3 +315,16 @@ modules: OI
 - **★敏感工具按"工具"逐个上审批，并按会话留痕**：`Mark sensitive tools to require approval before the agent runs them, and review each session's tool calls, inputs, and outputs`。→ 判据：审批粒度落在工具上而非整个 agent；否则一个 agent 里只要挂了一个写工具，整轮都得人盯着。
 - **与 `r1290C-2`（工具级人批闸门）、`r1285A-1`（互聊限流）、`r1291A-1`（放行作用域）分工**：那三条管"闸门放哪、谁在聊、授权记什么键"；本条管**凭据放在墙的哪一侧**，重叠约 30%、独有增量 >65%。
 - **提升层**：工具（能力封装边界）／工作流（草稿-发布流程）／可复用 Skill（"工作流即工具"封装模板：参数白名单 + 自带凭据 + 工具级审批）。触发词：workflow as a tool、with its own credentials、never holding write access、one turn one execution、draft vs published、tool-level approval。
+
+## r1293C-2 · 多代理实现成套：票是任务图不是步骤表、一个票一个新上下文、只递指针不递正文（来源：GitHub `mattpocock/skills`·`skills/engineering/implement-spec/SKILL.md`（SHA df8aaa39），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `The tickets are not a list of steps. They are a task graph with blocking relationships` / `Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window` / `confirm its worktree is based on the integration branch before starting, and resets onto it if not` / `merges the integration branch tip into its own branch before reporting done`；全库 `The tickets are not a list of steps` 0 / `confirms its worktree is based on the integration branch` 0）
+
+- **★票是任务图，不是步骤表**：票之间有阻塞关系，所以任何时刻都存在一个**可立即拿的 frontier**；编排者的工作是"推 frontier"，不是"按顺序派活"。→ 判据：**能画出阻塞边，才谈得上并发**；排成一条线的"步骤",并发度永远是 1。
+- **★所有动手活（含调试）都交给子代理，且每个都开新上下文窗口**：主代理只留"读规格、看图、推 frontier"这点上下文预算。→ 判据：**主子代理共享上下文＝两边都变笨**；把探索、写码、调错都塞给主代理，它会先耗尽自己。
+- **★通信只递指针，不递正文**：指向 spec、票、研究笔记、前序 commit；**不复述指针已经能拿到的东西**。→ 判据：**每复述一次就多一份会过期的副本**；副本一多，谁也不知道哪份是真的。
+- **★每个实现子代理：自己的 worktree、自己的分支，开工先验"基于集成分支"**：不是就 **reset 上去**；完工前**把集成分支的最新提交合并进自己的分支**再报告完成。→ 判据：**"基于哪条分支"要在开工时校验、在交付时再对齐一次**，两头对齐才不会有隐藏的落后。
+- **★合并单独交给 merger 子代理；frontier 一变就再起实现代理**：完成后由 merger 合并进集成分支；合并改变了可用票集合，就顺势多开几个实现代理，把并发拉满。→ 判据：**合并是独立职责**，让实现者自己合自己，会让"合不进去"变成每个人的私事。
+- **★收尾分两段：先在一个全新实现代理里统一修完评审意见，再按 tracker 的习惯关票**：全票完成后在集成分支跑 code-review，**所有问题交给一个全新的实现代理一次修完**；draft PR **要等第一次合并之后才开**（分支还没有领先提交时开不出来）。→ 判据：**评审问题集中修一次**，比每条意见派一个代理更省也更容易一致。
+- **★探索结果要落盘到仓外共享目录**：探索子代理必须**有权写文件**，把 markdown 笔记存到**仓库之外、后续所有子代理都能访问**的目录，好让实现代理专心实现。→ 判据：**探索的产出是"可被引用的文件"而不是"一段被转述的话"**。
+- **★别忘清理 worktree**：全部结束后清掉实现代理的 worktree。→ 判据：**并发留下的工作树是最容易堆积的垃圾**。
+- **与 `wb-subagent-delegation` 既有「子代理要独立上下文/上下文指针」条分工**：那些是原则；本条给的是**整套可运行的编排脚本**（worktree/branch 校验、merger 角色、frontier 驱动、收尾两段），重叠约 25%、独有增量 >65%。
+- **提升层**：工作流（多代理实现流水线）／可复用 Skill（编排清单：任务图 → 一票一代理 → 指针通信 → 两头对齐 → merger → 集中修评审 → 清理）／工具（worktree、draft PR 时机）。触发词：implement-spec、task graph、frontier、worktree、merger subagent、integration branch、context pointers、draft PR。
