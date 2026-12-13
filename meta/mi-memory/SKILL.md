@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层、容量与检索侧权衡、隐私不入记忆、按来源删除级联、记忆评测五能力、固化规则时用。为13模块MI载体；加工层次LoP（深度决定持久·维持复述不进LTM）、生成效应generation effect、检索即改写（再巩固窗口·可及性≠保真度）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）；前瞻记忆（事件/时间线索·四阶段）；交互记忆系统TMS（who-knows-what元目录）；检索诱发遗忘RIF（Rp+/Rp−/control三态）；睡眠依赖巩固（SO-spindle-ripple·TMR倒U）；错误记忆与来源监控（DRM诱饵·verbatim/gist·高置信≠真实）；定向遗忘（accessibility≠availability换线索验真删）；编码特异性（线索效力来自编码语境·换线索验）；前摄/倒摄干扰；自我参照SRE（自我概念组织化）·工作记忆（Baddeley四成分·中央执行=注意控制）·记忆宫殿（熟悉路线作结构·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%·gap随保留期缩放）·记忆七宗罪（先归宗）·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取给正解腾位·须有正解+题目对齐·只对被测材料有效）·图式重构记忆（Bartlett1932·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·须排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口·替代解释胜单纯否定）·武器聚焦（唤醒窄化·中心-周边）·情景未来思维EFT（过去元素重组·鲜活≠准确）·程序性记忆procedural（know-how≠know-what·三阶段Fitts）·冯雷斯托夫（独特性是关系属性·鲜明≠重要）、潜隐记忆（来源监控错误·高确信·3-9%误归·流畅归己）·边界扩展（多记边界外·合理预测·42ms·场景表征非图片错误·与武器聚焦互补·部分线索效应（给线索反损未提示项召回·抑制/竞争两派·线索只给最少项）·感觉记忆/Sperling部分报告（报告量≠存储量·图像0.25-1s/声像4s·线索衰减）） 扩散激活/语义网络/语义启动/扇形效应 记忆检索网络模型。·语义饱和（重复断联结·内隐法·可逆抑制）
-version: 2.76.0
+version: 2.76.1
 module: MI
 modules: MI,AI
 ---
@@ -320,3 +320,28 @@ modules: MI,AI
 - **★失败要留可见痕迹**：日记生成失败或为空时写一条本地 fallback 并报 degraded，`missing model output leaves a visible trace`；降级占位符留在日记里但不进"近期连续性上下文"，把槽位留给有用条目。→ 判据：**静默成功比失败更危险**；后台工序必须能区分"没做"和"做了没结果"。
 - **与 `mi-memory` 既有「结构性污点闸」「maxPriorEntryLossFraction」「Source 引用」条分工**：那几条管候选准入与改写约束；本条管**模型输出形态、衍生文本隔离、回忆回流防护、空扫状态、链接拒绝**，重叠约 30%、独有增量 >65%。
 - **提升层**：模型（只出决策的输出契约）／工作流（记忆写入的三道闸）／可复用 Skill（记忆整理检查单：决策不写正文 → 衍生物不进索引 → 回忆先摘 → 只收交互会话 → 空扫留痕不建文件）。触发词：operation decisions、outrank their sources、recalled context is removed、empty sweep、symbolic link MEMORY.md。
+
+## r1302A-1 · 三档检索的成本口径：索引大小比不是端到端节省，过滤只决定“取几条”不改变“每条多大”（来源：GitHub `thedotmack/claude-mem`·`README.md` v17.4.0，SHA `a4d0293b67bda89181ecf835a4851584c335c8d0`，2026-12-13 r1302A 实拉；逐串命中 `Index rows are about a tenth the size of a full record` / `Filtering decides how many records you pay to fetch, not how large each one is` / `not a measured recall or end-to-end saving`）
+
+- **★检索分三档，不是一次取全文**：`search` 只回索引（约 50–100 token/条，含 ID 与摘要）→ `timeline` 给某条前后的时间线 → `get_observations` 只对筛出的 ID 取详情（约 500–1,000 token/条），且要求批量取。→ 判据：**先筛后取**；把索引当正文读会花掉详情预算。
+- **★“索引是详情 1/10”是单行大小比，不是总账**：原文明说总成本还含时间线与选中详情，`Filtering decides how many records you pay to fetch, not how large each one is`。→ 判据：**省 token 的杠杆在“少取几条”，不在“压缩每条”**。
+- **★比例要标口径，官方自己写“不是实测 recall 或端到端节省”**：`The ratio is not a measured recall or end-to-end saving`。→ 判据：凡是“省 X 倍”的说法，必须写清是单条尺寸、单轮成本还是端到端；答不清就标未核实。
+- **与既有“渐进披露”条分工**：既有条管分层注入的结构；本条管**检索链的成本记账口径**（哪些算进总账、哪一步才是杠杆），重叠约 35%、独有增量 >60%。→ **提升层**：工作流（检索三步）／工具（MCP 三工具契约）。触发词：search timeline get_observations、tenth the size、batch IDs、end-to-end saving。
+
+## r1302A-2 · 隐私标记只作用在自动捕获链：存储/搜索/云同步前剥离，但“显式保存”按原样保留（来源：同上 `README.md`；逐串命中 `<private>` blocks ... are removed before storage, search and Cloud Sync` / `explicit saves keep the text as sent`；全库 `隐私标记` 0、`explicit save` 0）
+
+- **★剥离点写在“存储前”而不是“展示前”**：`<private>` 块在 prompt 文本、工具入参、工具结果里都会被摘掉，之后的搜索与云同步也看不到。→ 判据：**在入口剥离**才不会被下游索引、备份、同步各复制一遍。
+- **★例外必须显式**：本地 worker（默认运行时）下，**显式保存**（用户主动说“记住这条”）保留原文——主动交付的东西不按自动捕获处理。→ 判据：隐私规则要分“自动 vs 主动”两条路；一刀切会把用户让你记的内容也抹掉。
+- **★作用面要写成清单**：自动捕获（剥离）／显式保存（保留）／云同步（随剥离结果走）。→ 判据：给不出作用面的隐私声明等于没声明。→ **提升层**：工具（捕获与存储接口）／工作流（隐私分层）。触发词：`<private>`、storage before search、explicit save、Cloud Sync、auto-capture。
+
+## r1302A-3 · 会话启动注入默认只取“当前 harness”，跨来源是显式开关且条数上限共享（来源：同上 `README.md`；逐串命中 `limits startup context to the current harness` / `observation count limit still applies across the selected sources`；全库 `include all sources` 0）
+
+- **★默认隔离**：`CLAUDE_MEM_SESSION_START_INCLUDE_ALL_SOURCES` 默认 `false`，启动上下文只含当前 harness 的观察。→ 判据：**多 agent 并存时，别默认把 A 端的推断灌进 B 端**。
+- **★打开跨来源不等于放宽配额**：原文写明观察条数上限仍按所选来源合计生效。→ 判据：**扩源必须同时定预算**，否则“多看几个来源”等于把注入窗口挤爆。
+- **★切换要重启**：改模式/改来源后需重启宿主才生效，旧会话不会热更新。→ 判据：**配置生效按会话边界判定**，不要以“保存成功”当已生效。→ **提升层**：工作流（多端记忆隔离）／工具（会话启动注入配置）。触发词：include all sources、current harness、session start context、count limit。
+
+## r1302A-4 · 记录阈值：只记“重新发现会很痛”的观察，按“三个月后找回要多久”判（来源：同上 `README.md`·`code--chill` 模式；逐串命中 `Records fewer observations, keeping only what would be painful to rediscover`；全库 `记录阈值` 0）
+
+- **★写入前先算“重找成本”**：问“三个月后重新发现这条要多久”，答“几秒”就不记；答“要翻半天/会重犯”才记。→ 判据：**记忆的价值=被重新发现的成本**，不是“信息量”。
+- **★把阈值做成模式而不是临时判断**：用 `code--chill`（少记）与默认（全记）两档切换，按任务类型选，而不是每条现场纠结。→ 判据：**阈值要可切换、可复现**，否则同一类事今天记明天不记。
+- **与既有“记忆三问/结构性污点闸”分工**：既有条管候选准入与改写；本条管**“值不值得记”的前置成本判据**，重叠约 25%、独有增量 >70%。→ **提升层**：模型（观察生成策略）／可复用 Skill（记录阈值问句）。触发词：painful to rediscover、chill mode、record fewer。
