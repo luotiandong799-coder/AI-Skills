@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.211.0
+version: 1.212.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -376,3 +376,15 @@ modules: EI
 - **★闸门按环境可选**：开 MR 走评审，或直接提交；仓库配置两种方式都不改。→ 判据：同一套流程要能"严/松"两档切换，否则严的那档会被绕过而不是被遵守。
 - **与 `wb-release-maintain` 既有依赖升级/变更说明条分工**：那些管"改了什么、怎么写说明"；本条管**变更怎么跨环境落地、谁批、批完留什么痕**，重叠约 25%、独有增量 >70%。
 - **提升层**：工作流（跨环境提升与评审闸门）／工具（Git 分支 + MR）／可复用 Skill（提升检查单：逐条 diff → Blockers 清单 → 破坏性确认 → 审批留名 → 评审期锁项目）。触发词：Git-based promotion、canvas diff、Blockers tab、credential secrets never go to the repository、Approve and merge、review 期间锁项目。
+
+## r1292C-1 · 发布闸门的三个真话：收据≠通过、dry-run 不校验注册表、scope 必须归你（来源：OpenClaw `clawhub/publishing` 正文 22,061 字符，2026-12-13 r1292C 实拉；逐串命中 `A submission receipt means ClawHub received the release, not that it has passed review or is publicly available` / `The scope must match the selected publish owner` / `--dry-run does not check slugs` / `other is dropped when it is passed alongside a specific category`；全库 `A submission receipt means ClawHub received the release` 0 / `The scope must match the selected publish owner` 0）
+
+- **★收据只证明"收到了"，不证明"通过了"**：`A submission receipt means ClawHub received the release, not that it has passed review or is publicly available`；校验失败就什么都不发，pending 的发布在安全检查通过前**不进搜索、安装、下载面**；发现恶意内容、反复失败或超时，一律不发。→ 判据：**"提交成功"和"对外可用"是两件事**，把它们合成一个成功提示，就是把未审的东西当成已审的用。
+- **★`--dry-run` 通过不等于能发**：`--dry-run does not check slugs`，类别 slug 是**注册表在真正发布时**校验的，拼错大小写（`Development`）直接失败。→ 判据：**本地预检的边界要写在预检输出里**；让人以为"干跑绿了就能发"，等于制造一次必到的失败。
+- **★元数据的合并规则要写成表，不能靠直觉**：重复项**丢弃而不报错**（且归一化后再匹配，`git,Git` 只算一个）；`other` 与具体类目同时出现时**丢弃 other 再算 3 个上限**；省略 flag = 保留旧值，传空值 = 清空字段；**只改元数据也会产生一个新 patch 版本**（因为"内容未变就跳过"的规则被 flag 打断）。→ 判据：**默认、清空、追加三种意图必须有三种不同写法**；用同一种"省略"表达前两者，用户永远不知道自己的类目是被保留还是被清掉。
+- **★保留词在归一化后查**：`official`、`verified`、`certified`、`staff-pick`、`trusted` 等由平台保留，所以 `Official`、`staff pick` 也照样被拒。→ 判据：**"自称可信"的字段要归平台所有**；不拦这类词，最会自我加冕的发布者最先受益。
+- **★命名空间跟着所有者走**：`The scope must match the selected publish owner`——`@openclaw/dronzer` 只能用 `@openclaw` 身份发；不属于你的 scope 就得改名。→ 判据：**发布身份与命名空间必须一对一**；允许"用别人的 scope 发自己的包"，等于给仿冒开了官方通道。
+- **★静态资产的失败不阻塞发布，安全扫描的缺位要记成"扫描缺位"**：无效主题/无效 prompts/无效主题包会被忽略，发布照常；Plugin Inspector 不在发布时运行、也**从不阻塞发布**，发布后与夜间各扫一次，若 Inspector 自身失败或超时，记为 **Inspector 的结果**，不算你插件的问题，稍后重扫。→ 判据：**区分"产物坏了"与"检查器没跑成"**；把后者算成前者，会让好产物背锅，把前者算成后者，会让坏产物过关。
+- **★不重打包**：已有 `.zip/.tgz/.tar.gz` 直接上传原始归档，"发布的就是上传的"；中断可 Retry upload，存储已接受但提交失败可 Retry release 复用那次上传。→ 判据：**发布链路里每一段重打包都是一个可能改内容的黑箱**。
+- **与 `wb-release-maintain` 的 r1291C-1「跨环境提升闸门」分工**：那条管"改怎么落到另一个环境"；本条管**首次对外发布的 pending/审查/元数据/命名空间**，重叠约 20%、独有增量 >75%。
+- **提升层**：工作流（发布前检查单）／工具（dry-run 与注册表校验的边界）／可复用 Skill（发布检查单：预检边界 → 元数据三态 → 保留词 → 命名空间 → 收据含义 → 扫描缺位归因）。触发词：submission receipt、pending release、dry-run、slug、reserved topics、scope must match、Plugin Inspector。

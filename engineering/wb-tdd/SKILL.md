@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.3.0
+version: 1.4.0
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -74,3 +74,14 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★证据包只带身份与结果，不带标题/报错/日志**：`It does not copy test titles, errors, or log text`。→ 判据：导出件只留仓库相对源身份、计数、结果、耗时、依赖树；标题、异常文本、原始日志不进包——既降体积，也降泄露面。
 - **与既有条分工**：`r1217C-2` 管测试有效性（两次假想改动）、`r1255B-2` 管录制重放等价；本条管**跳过/选测的证据前提与"未知"语义**，重叠约 25%。
 - **提升层**：工具（执行证据导出与缓存身份）／工作流（跳过前置门禁）。触发词：file-level execution evidence、null ≠ empty impact set、configDigest/lockDigest/environmentDigest、incompatible runtime or pool、observation export、pilot never skips。
+
+## r1292C-2 · 想"跳过测试"先拿证据：null 不是空集、身份要冻结、超限宁可降级不许编（来源：OpenClaw `ci/adaptive-testing` 正文 27,436 字符，2026-12-13 r1292C 实拉；逐串命中 `cannot rewrite that frozen identity` / `version-2 observation payload` / `Each observed invocation uses a fresh Vite cache directory` / `Missing or ambiguous dependency entries stay null`；全库 `cannot rewrite that frozen identity` 0 / `version-2 observation payload` 0 / `Each observed invocation uses a fresh Vite cache directory` 0）
+
+- **★跳测的前置是"文件级执行证据"，不是"看起来没改"**：自适应 CI 需要 file-level execution evidence 才能安全跳过；观察导出器**只读既有 reporter 日志**，不执行测试、不改路由、也不为必需检查提供证据；导出只含仓库相对的源身份、计数、结果、耗时、依赖，**不复制测试标题、错误与日志文本**。→ 判据：**证据链要能指到"哪个文件跑过、结果如何"**；拿"提交信息里没提到"当证据，是最常见的漏测来源。
+- **★null 不等于空集**：`Missing or ambiguous dependency entries stay null`——它们**不表示"没有受影响文件"**；生成目录（如 worker 产物）下的依赖也一律导 null，历史图同样按 unknown 处理，于是这些文件继续留在 shadow 候选集里，直到有编译期投影可用。→ 判据：**"我没查到"必须与"我查到没有"分开编码**；把两者都写成空数组，选择器就会安心跳过该跑的东西。
+- **★身份在运行开始就冻结，运行中改配置也改不动它**：run-start 回调先写一份**不完整导出**（`preExecution` 记下 checkout/配置身份与调用清单、结果 unknown、无依赖），完成时原子替换成终态并**保留那份快照**；执行期间改配置或 include 文件**不能被写回那个冻结身份**；终态缺失时，那份不完整快照仍可上传。→ 判据：**给证据打时间戳身份，而不是用"事后配置"解释"当时行为"**；否则同一份日志会被两套配置各解释一遍。
+- **★超限时逐级降级，但绝不编依赖**：先换 version-2（共享 `dependencyPaths` 表 + 整数引用），仍超限就只保留终态与冻结快照、**把所有依赖置 null 并告警**，缺图时选择必须走保守策略。→ 判据：**降级要保"结论"、弃"精度"，且弃了要说出来**；悄悄用空集替代，等于把"证据缺失"翻译成"不用跑"。
+- **★每次观测用全新缓存目录**：`Each observed invocation uses a fresh Vite cache directory`——这防住了依赖记录在配置/运行时之间串味，代价是优化器与 transform 缓存身份变化；所以要比较**成对作业的总耗时**（含冷缓存与产物上传），且 `capturePreparationMs` 不含最终序列化、文件写入与缓存未命中，**它不是完整采集开销**。→ 判据：**为了隔离而牺牲的性能，必须单独计价**；不然"采集很便宜"会成为一句自我安慰。
+- **★观测身份只覆盖"声明过的输入"**：配置身份哈希的是原生配置依赖与生效设置，环境身份哈希的是显式白名单与 include 文件内容；文档自己写明——**这是观测身份，不是"所有环境输入都已覆盖"的承诺**，导出缺失仍是数据缺口。→ 判据：**可信度声明要连带写出它的边界**；说"已哈希环境"而不说"白名单内"，会被当成全环境等价。
+- **与 `wb-tdd` 既有「红-绿-重构」「测试要能失败」条分工**：那些管单个测试怎么写；本条管**"允许不跑"的取证与降级纪律**，重叠约 20%、独有增量 >75%。
+- **提升层**：工作流（选择性执行的取证门槛）／工具（观察导出与降级链）／可复用 Skill（跳测检查单：文件级证据 → null≠空集 → 冻结身份 → 逐级降级并告警 → 隔离成本单独计价 → 声明边界）。触发词：adaptive CI、file-level evidence、stay null、preExecution、frozen identity、version-2 payload、fresh cache。
