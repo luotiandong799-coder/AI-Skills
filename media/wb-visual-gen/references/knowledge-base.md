@@ -170,3 +170,36 @@
 - **★反向同理**：元素朝镜头飞来也是"进入"的镜像，它必须已经是抠像载体，不能是平卡飞向镜头。
 - **★边界口径**：持续推进、起点在画面内、到达接近满幅才算"进入"；0.2 秒级的接缝缩放、10% 以内的镜头微移不算。
 - **提升层**：模型（叙事承诺感）/ 工作流（转场合法性检查）/ 可复用 Skill（两种合法续法）。触发词：zoom-in contract、promise the payoff is inside、background dropout、full-frame hold、banned、transition wearing a technique's clothes。
+
+## r1298C-1 · 分镜的三条连续性判据：动作接续、视线匹配、屏幕方向——断一条观众就觉得"跳了"（来源：GitHub `101-skills/superpowers`·`guides/video/storyboard-creation/SKILL.md`，2026-12-13 r1298-C 经 GitHub contents API 实拉；逐串命中 `Match on Action` / `the action must continue seamlessly` / `Eyeline Match` / `the next shot should show what they're looking at, from their approximate point of view` / `Screen Direction` / `If a character moves left-to-right in one shot, they should continue left-to-right in the next` / `Reversing direction implies they turned around`）
+
+- **★动作接续**：两个机位切同一个动作时，切点前后必须落在动作的同一相位（手伸向门把 → 手握到门把），中间不许"跳过一截"。→ 判据：**切点落在动作中段而不是动作之间**；切早了像重做，切晚了像漏帧。
+- **★视线匹配**：A 看某处，下一镜要给"他看到的东西"，机位大致在他的视点方向。→ 判据：**只给反应不给对象，观众不知道他在看什么**；给了对象但角度反了，空间感立刻错。
+- **★屏幕方向**：上一镜从左往右走，下一镜继续从左往右；反向即暗示"掉头了"。→ 判据：**跨镜方向翻转是最常见的"假穿帮"**；要掉头必须给一个可见的转身或中性镜头。
+- **★与既有 180° 轴线条的分工**：`wb-execute-discipline` KB（r224 批）已收"守轴线、正反打不穿帮"；本条补**动作/视线/方向**三条同级判据，重叠约 30%，独有增量 >65%。
+- **提升层**：模型（镜头语言判断）/ 工作流（分镜自检三问）/ 可复用 Skill（连续性检查表）。触发词：match on action、eyeline match、screen direction、动作接续、视线匹配、屏幕方向、假穿帮。
+
+## r1298C-2 · 分镜先写镜头清单、再出图；每格九字段、全片一个风格后缀（来源：同上 `guides/video/storyboard-creation/SKILL.md`；逐串命中 `Before generating images, write a shot list` / `Shot: MS, eye level` / `Movement: Slow dolly in` / `Duration: 4 sec` / `Action: ...` / `Dialogue: ...` / `SFX: ...` / `Music: Tension builds` / `Use the same style suffix across all panels (lens, color grade, lighting)` / `Keep the same aspect ratio for all panels` / `Generate more panels than you need and select the best`）
+
+- **★先清单后出图**：镜头清单按"场景—镜号"编号（1.1 WS 建立镜头 / 1.2 MS 人物走进 / 1.3 CU 表情 / 1.4 ECU 关键物件），一行一镜写清景别与内容，再逐格生成。→ 判据：**直接出图＝边画边想故事**；清单是分镜的骨架，图只是填充。
+- **★每格九字段**：镜号 / 画面 / 景别+机位 / 运镜 / 时长 / 动作 / 台词 / 音效 / 音乐。→ 判据：**缺运镜与时长，图就没法变成镜头**；缺音效音乐，后期只能瞎配。
+- **★全片一个风格后缀**：镜头语言、色调、光线写成常量后缀，逐格复用；画幅比例全片统一。→ 判据：**每格重写风格词＝每格一个片**；一致性靠"同一个后缀"，不靠"每次都说要一致"。
+- **★多出备选再选**：生成量大于需求量，挑最好的一格，不匹配就按同一后缀重生成。→ 判据：**一格定生死，等于把废片留在片子里**。
+- **提升层**：工作流（清单→出图→挑格）/ 可复用 Skill（九字段面板模板 + 风格后缀常量）。触发词：shot list first、九字段、style suffix、same aspect ratio、多出备选、ECU/MS/WS。
+
+## r1298C-3 · 配音要一份"发音稿"，打轴要用"念出来的版本"：音频是唯一时钟，换配音就整条重打（来源：GitHub `heygen-com/hyperframes-community-skills`·`skills/vox-explainer/SKILL.md`（SHA `f33835e7d7ce`），2026-12-13 r1298-C 经 GitHub contents API 实拉；逐串命中 `The TTS input file is a PRONUNCIATION script` / `numbers written out ("eighteen thirty-nine"), names spelled as spoken` / `Transcribe the result for word timestamps — audio is the clock` / `every cut, pop, and highlight keys to a word time` / `A replacement VO = a full retime` / `Captions transcribe the PERFORMED read verbatim, not the script doc`）
+
+- **★给 TTS 的不是文案，是发音稿**：数字写成读法（"eighteen thirty-nine"），人名按读音拼写，缩写拆开。→ 判据：**直接把带数字的文案喂 TTS，十有八九念错**；念错了改文案没用，要改发音稿。
+- **★打轴用"实际念出来的音频"转写**，不用脚本文档：切点、弹出、高亮全部键到词级时间。→ 判据：**拿文档时间轴对音频，一定会整体漂移**；TTS 会增删停顿、改语速。
+- **★换配音＝整条重打轴**，不是局部替换。→ 判据：**换了声音还沿用旧时间轴，全片口型与字幕一起错**。
+- **★字幕转写"表演版"逐字**，不是脚本原文：读的时候改了词，字幕就要跟改后的。→ 判据：**字幕与声音差一个词，观众立刻察觉**。
+- **提升层**：工作流（发音稿→TTS→转写→键时）/ 工具（词级时间轴）。触发词：pronunciation script、numbers written out、audio is the clock、full retime、performed read、词级键时。
+
+## r1298C-4 · 用真人素材做片子要过"逐句审批 + DRAFT 水印 + 禁编引语"，音乐还要过"空档自检"（来源：GitHub `heygen-com/hyperframes-community-skills`·`skills/session-story/SKILL.md`（SHA `2ade5a286869`），2026-12-13 r1298-C 经 GitHub contents API 实拉；逐串命中 `Nothing on screen is invented: every line is a quote` / `the user approves every line before a frame is rendered` / `show the user one table of every on-screen line ... each with its source` / `Until then every frame carries a DRAFT stamp` / `Never invent quotes` / `It fails on dead air` / `the score\x27s length matches the film\x27s`）
+
+- **★屏上每一句必须是逐字引语，不许润色成"更像台词"**：用户原话即素材，改一个字就不再是记录。→ 判据：**"帮他写得更顺"是这类片子最大的失真**。
+- **★审批表逐行列"屏上文字 / 出处 / 为什么出现在这"**，用户逐条改完并明确同意后才允许渲染；未批准前每一帧打 DRAFT 水印。→ 判据：**没有审批表的"真实故事"只是看起来真实**；水印让"未批准版本"不可能被误当成品。
+- **★配乐要过"空档自检"**：渲染前检查音轨有无静音空档，配乐时长必须与片长一致。→ 判据：**音乐比片子短，结尾就是一段无声**；这是最容易被忽略的交付缺陷。
+- **★引擎管运动、人管内容**：既定编排（滑行/折叠/抛回/挥击）不要临时改，改故事、场景、角色与配乐。→ 判据：**临时改运动＝整条片的手感崩掉**；内容层才是每次该变的。
+- 与 `r1253B-2` 交付承诺门分工：那条管"承诺 vs 成片"，本条管**真人素材的授权与真实性**，重叠约 20%，独有增量 >75%。
+- **提升层**：模型（真实性与授权意识）/ 工作流（审批门 + DRAFT + 音轨自检）/ 可复用 Skill（审批表模板）。触发词：verbatim quote、approve every line、DRAFT stamp、never invent quotes、dead air、score length。

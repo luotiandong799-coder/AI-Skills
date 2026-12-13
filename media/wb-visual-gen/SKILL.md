@@ -2,7 +2,7 @@
 name: wb-visual-gen
 description: >-
   生成类视觉任务（AI 生图 / 改图 / 视频 / 3D / 网页前端）的端到端工作流与验收清单。当用户要求生图、写图像 prompt、AI 绘图、做海报/写真/地图/概念图、图生图改图、文生视频/图生视频、3D 生成、AI 做网页/前端页面，或生成结果"不对/不满意要改"时使用。含：需求拆解 → 给材料 → prompt 公式 → 参数 → 生成 → 对照验收清单自评 → 定向迭代（不重生成碰运气）→ 什么算做完。另含网页/UI 生成的**反 AI 味设计基线**（禁 AI 紫渐变 / 三等分卡片 / Inter 默认 / 假截图 / 假数据名等 AI tells + 上线前检查表），适用于交付页面与 `show_widget` 内联 HTML/SVG。含 GPT-Image-2 六类爆款案例库（references/）。用户级默认可用。触发词：页面太 AI 味、像模板、设计丑、排版改一下、反 AI 味、设计基线。
-version: 1.48.0
+version: 1.49.0
 agent_created: true
 sources:
   - WaytoAGI 精选 2026-09-10《GPT Image 2.5 提示词与图像编辑完全指南》（摘要级，飞书正文需登录未取全文）
@@ -494,3 +494,4 @@ modules: PI
 - 与既有条分工：`r1253B-2` 管整片交付承诺门；本条管**动图/短循环的规格与技术参数**，重叠约 30%，独有增量 >65%。
 - **提升层**：工具（GIF 构建与校验）/ 工作流（规格先行、按需压缩）/ 可复用 Skill（四条硬约束表 + 缓动选型）。触发词：128x128、480x480、fps 10-30、num_colors、3 seconds、width≥2、ease_out、bounce_out、remove_duplicates。
 ## r1298B · 说明片结构权重脊柱 / 素材矿单主线 / 技法地板 / 推镜契约（4 点，正文在 references/knowledge-base.md）
+## r1298C · 分镜连续性三判据 / 镜头清单九字段 / 发音稿与打轴 / 逐句审批与音轨自检（4 点，正文在 references/knowledge-base.md）
