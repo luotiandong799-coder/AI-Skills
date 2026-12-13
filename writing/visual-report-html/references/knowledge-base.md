@@ -8,3 +8,26 @@
 - **★设计系统一次性抄成 `theme.js`，模板只留两个可变块**：页面不跑真组件（无构建），只复制颜色/字体/圆角/间距与按钮卡片形状；`new` / `sync` / `check` 保证所有 VRD 同模板，`check` 在 Node 里跑通所有 mock，没有浏览器也能发现坏页与模板漂移。→ 判据：**“看起来像我们的产品”是评审可信度的一部分**；模板漂移和坏 mock 必须机器查。
 - 与既有“报告结构 / Mermaid 坑”条分工：既有条管图与排版怎么不坏，本条管**评审形态（文档→可走页面）与模板机检**；重叠约 35%，独有增量 >60%。
 - 提升层：工作流（需求评审形态）/ 工具（`new/sync/check` 与 theme 快照）/ 可复用 Skill（VRD 三段模板）。触发词：VRD、按角色播放、journey done、故事板分 tab、重叠清单、theme.js、模板漂移检查。
+
+## r1294B-2 · 先写"设计哲学"再画布：命名一个流派、90% 视觉 10% 文字、隐线不点破、终稿只精修不加料（来源：GitHub `anthropics/skills`·`skills/canvas-design/SKILL.md`（SHA 9f63fee8），2026-12-13 r1294B 经 GitHub contents API 实拉；逐串命中 `DESIGN PHILOSOPHY CREATION` / `Name the movement` / `90% visual design, 10% essential text` / `DEDUCING THE SUBTLE REFERENCE` / `the quiet conceptual DNA woven invisibly into form, color, and composition` / `avoid adding more graphics; instead refine what has been created` / `nothing falls off the page and nothing overlaps`；全库 `design philosophy` 0 / `90% visual design` 0 / `refine what has been created` 0）
+
+- **★两段式：先产出一份"视觉哲学"，再把它画出来**。哲学不是版式模板，而是**一个被命名的美学运动**（1–2 个词，如 "Brutalist Joy" / "Chromatic Silence"），用 4–6 段把**空间与形体、色彩与材质、尺度与节奏、构图与平衡、视觉层级**各说一遍，**每项只说一次**（重复即注水）。→ 判据：**没有哲学的海报，做出来就是"带装饰的文档"**；有哲学才有取舍依据。
+- **★比例硬指标：90% 视觉、10% 必要文字**。信息活在**设计**里，不活在段落里：大字只作视觉重音，小字只作标签。→ 判据：**一旦开始写解释性段落，就已经不是在design，而是在排版文章**。
+- **★隐线：主题要成为"藏在线索里的暗引用"**，懂的人一眼会心，不懂的人只看到一件好作品——像爵士乐手引用另一首歌，**不点破**。→ 判据：**点破主题＝把艺术品降级成插图**。
+- **★边界与呼吸是硬约束**：任何元素都不许出血、不许重叠，四周留边，文字与图形之间留清晰间隔；这条**不可协商**。字体要"成为艺术的一部分"（抽象作品可把字直接画进画面，而不是规整排版）。
+- **★终稿只精修，不加料**：第二遍不要加图形/滤镜/新元素，改问"**怎么让已经存在的这块更像一件作品**"——统一构图、收紧间距、校准配色。→ 判据：**想加东西的冲动，通常是在掩盖构图不成立**。
+- **★工艺感要写进哲学并反复强调**（"精心打磨""数小时劳作""顶级手艺"），因为最终判断是"像不像人花了很多小时做出来的"；同时哲学要**留出解释空间**给下一手去发挥，别把每一步都写死。
+- **提升层**：模型（视觉设计方法论）／工作流（哲学→画布→精修三段）／可复用 Skill（设计哲学模板：命名 + 五个维度各一段 + 隐线说明）。
+
+## r1294C-2 · 去"生成感"靠一份默认清单：五类 AI 味配方、结构编码信息而非装饰、文案即设计、以及"改到不像默认"的两遍法（来源：GitHub `anthropics/skills`·`skills/frontend-design/SKILL.md`（SHA a5333457），2026-12-13 r1294C 经 GitHub contents API 实拉；逐串命中 `AI-generated design right now clusters around some traits` / `a warm cream background (near #F4F1EA)` / `near #D97757` / `the SaaS-card kit` / `template chrome` / `only appropriate if the content actually is a sequence` / `Before adding numbered markers, check the content really is a sequence` / `the type treatment itself as an active part of the design` / `line lengths of less than 80 characters` / `the button that says "Publish" produces a toast that says "Published"` / `Errors don't apologize` / `remove one accessory`；全库 `broadsheet-style` 0 / `SaaS-card kit` 0 / `read as AI-generated` 0 / `Errors don't apologize` 0）
+
+- **★先把"AI 味配方"列成清单，再逐条对照躲开**：①奶油底 `#F4F1EA` + 高对比衬线 + 陶土橙（`#D97757` 本身就是 Claude 的强调色，用客户稿上等于自曝）；②近黑底 + 单一荧光绿/朱红；③报纸版式（细线、零圆角、密栏）；④SaaS 卡片套件（所有内容切成同款圆角卡、同一个阴影 `rgba(0,0,0,.1)`、渐变当装饰）；⑤模板外壳（每个标题上方全大写小标签、`A · B · C` 中点串、`词 — 半句` 的空格破折号、`#0B0B0B` 假黑、小号等宽标签、按钮文案后挂 `→`）。→ 判据：**这些"在某些稿子里合法"，但它们是默认而非选择**；客户稿的明确方向永远优先。
+- **★结构件要编码信息，不要当装饰**：编号 `01/02/03` 只在内容**真的是序列**（流程、时间线）时才用；先问"这是不是顺序"，再决定加不加。→ 判据：**装饰性编号是把版式当内容**。
+- **★字体本身就是设计的一部分**：一到两种字族（两种就要明显不同），按《The Elements of Typographic Style》建字号阶梯并给足字重/字宽/字距；行宽默认 <80 字符，衬线正文行高略高。**避开三种默认体**：只把标题里一个词变斜/加粗/换色、全大写当标签、内容上方加没必要的排版小标。→ 判据：**"强调一个词"是最常见的生成页破绽**。
+- **★两遍法：先出 token 方案，再拿"同类提示词"反测，最后才写代码**。方案包含：4–6 个命名的十六进制基色、字体与角色、一句白话版式概念 + ASCII 线框（含对齐方式）、独特性原则。然后**把这套方案对着 brief 复核**：用相似提示再想一遍，若结论撞上默认，就改并说明改了什么、为什么，确认"相对独特"后再写。→ 判据：**没做这一步，产出的是"任何相似需求都会得到的那版"**。
+- **★把胆子用在一处**：只让一个元素成为记忆点，其余压安静，砍掉不服务 brief 的装饰（Chanel：出门前照镜子，摘掉一件配饰）。质量地板不宣而战：响应式到手机、键盘焦点可见、`prefers-reduced-motion` 尊重、配色可访问。写完自己截图审（"a picture is worth 1000 tokens"），并把试过的方案记成笔记供下次。→ 判据：**处处用力＝没有重点**。
+- **★文案是设计内容，不是装饰**：按用户视角命名（"管理通知"而不是"webhook 配置"）；默认主动语态，CTA 写清发生什么（"保存修改"不是"提交"）；**同一动作全程同名**（按钮写 Publish，提示就写 Published）；错误**不道歉、不含糊**，说清发生了什么和怎么修；空状态是行动邀请；每个文字件只干一件事。→ 判据：**文案一软，版式再好也像模板**。
+- **★CSS 特异性会互相抵消**：像 `.section`（类）与 `.cta`（元素/标签选择器）这类混用，最容易在段间距/外边距上互相覆盖；写的时候就按单一层级约定排。→ 判据：**调不动的间距，多半是特异性打架而不是值不对**。
+- **与既有条分工**：`r1294B-2` 管"先产视觉哲学/90% 视觉"；本条管**生成感识别清单、两遍法与文案层**，重叠约 35%，独有增量 >60%。
+- **提升层**：模型（审美判据）／工作流（方案→反测→写码→截图自审）／可复用 Skill（AI 味五类清单 + brief 复核问句）。
+- **触发词**：AI 味配方、#F4F1EA、#D97757 是自曝、SaaS 卡片套件、编号只在真序列、单字强调是破绽、Publish→Published、错误不道歉、摘掉一件配饰、特异性互相抵消。

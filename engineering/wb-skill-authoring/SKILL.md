@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.508.0
+version: 1.514.0
 module: KI
 modules: KI
 ---
@@ -487,3 +487,50 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★命令注册属于"绑定更新"，不是本地状态切换**：`/session idle`、`/session max-age` 这类要等渠道绑定更新成功才确认；更新失败不得回一句成功。→ 判据：**"注册失败不报成功"要写进命令路径**，否则菜单里出现一个点不动的项。
 - 与既有条分工：既有条管 description 触发出词、frontmatter 字段与 eval 协议；本条管**命令名清洗、撞名让位与显式通道、共享菜单的语义判定**，重叠约 35%，独有增量 >60%。
 - 提升层：工具（命令注册与冲突解析）/ 可复用 Skill（技能命名规则）。触发词：a-z0-9_ 32 chars、dashboard_2、$dashboard 直达、shared menu 语义一致、绑定更新失败不得报成功。
+## r1284A-3 · 学技能的三档信号：只看正确示范学不会纠错，反馈粒度决定要练几次（来源：Hugging Face `huggingface/train-agents` 2026-10-20，正文 12,013 字符，2026-12-13 r1284A 本轮实拉；逐串命中 `The model only sees correct traces, never its own attempts` / `it has not learned how to recover from it` / `one number for the whole answer instead of one per token` / `samples several answers, scores them all`；全库 `curriculum` / `post-training` 0 命中）
+
+- **★只喂正确轨迹＝学不会纠错**：SFT 只看更强模型留下的完整轨迹（每次工具调用与结果），原文写明 `When it makes a mistake while solving a task, it has not learned how to recover from it`。→ 判据：**只写"标准动作"的 SKILL 不完整，必须写失败模式与恢复路径**；否则执行者一遇偏差就无解。
+- **★反馈粒度决定练习量**：蒸馏每 token 给一个值（dense），样本需求少；RL 整条答案只给一个分（sparse），所以 `the model needs many attempts to learn`。→ 判据：**能给逐步判据的技能，比只给"做好/做对"的技能省数倍练习**；只写成败的技能等于逼人盲试。
+- **★没有老师也能学，前提是可判分**：RL 用"能判断答案对不对"的评分函数替代老师；再往上是给有状态、多轮、能验证最终结果的环境（跑测试）。→ 判据：**自学的门槛是"可判定"，不是"有专家"**；写技能时先把判定条件钉死。
+- **★组内比较取代外部评审**：GRPO 对同一 prompt `samples several answers, scores them all`，只提高高于组均值的那些，不必另训评审模型。→ 判据：**同一任务多方案横向比，比请一个裁判更省**；基准是组内均值而非绝对线。
+- **★多轮一开，最慢的是采样**：episode 比单次回答长，生成 rollout 成为训练瓶颈。→ 判据：**多轮技能的迭代成本按轮数乘**，先跑顺单轮再扩多轮。
+- **与既有条分工**：本技能既有条管 description 触发出词、frontmatter 字段与 eval 协议；本条补**学习信号粒度与纠错样本的取材规则**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（技能取材：示范＋失败＋恢复＋判据四件套）／可复用 Skill（失败-恢复模式库）。触发词：correct traces only、recover from it、dense vs sparse reward、GRPO group average、rollout bottleneck、curriculum。
+## r1284B-1 · 技能清单吃的是 1% 上下文的描述预算：超预算从最少调用的技能开始丢描述（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills`，400,972 字符，2026-12-13 r1284B 本轮实拉；逐串命中 `The budget scales at 1% of the model's context window` / `drops descriptions starting with the skills you invoke least` / `Enterprise over personal, and personal over project` / `your skill replaces the built-in command, but not its aliases`；全库 `skill-doctor` 0 命中）
+
+- **★description 不是免费的：预算按上下文窗口的 1% 算**：姓名全保留，描述按预算裁，`The budget scales at 1% of the model's context window`。→ 判据：**触发词堆到几百个不等于更容易命中**；先算总清单字符，超了就是有一批技能的描述在裸奔。
+- **★超预算的丢弃顺序是"最少调用优先"**：`drops descriptions starting with the skills you invoke least`，常用的保住全文。→ 判据：**低频技能的触发词最先消失**，于是更低频、更死循环；要么压短描述，要么把入口收进少数高频技能。
+- **★同名技能按来源定胜负**：`Enterprise over personal, and personal over project`；项目技能可以顶掉内置命令，但顶不掉它的别名（`your skill replaces the built-in command, but not its aliases`）。→ 判据：**命名要避开内置命令与别名**，否则出现"主名是我的、别名还是旧的"的半接管。
+- **★描述要写"何时用"，不是"能做什么"**：官方把描述定位成匹配关键词的来源，裁掉描述即裁掉匹配能力。→ 判据：**每条描述都要能被一句话说出触发场景**，形容词与内部术语对匹配无贡献。
+- **与既有条分工**：本技能 `r1284A-3` 管学习信号粒度、`r1.508` 那条管命令名清洗与撞名让位；本条补**描述预算的数值与丢弃顺序、同名优先级与别名不覆盖**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能清单预算核算与裁剪）／可复用 Skill（描述写法与命名避让清单）。触发词：1% context window、least-invoked descriptions dropped、enterprise over personal、aliases still bundled、description budget。
+## r1284C-1 · description 有 1,536 字符硬顶，when_to_use 也计入，尖括号会被转义（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills` 400,972 字符，2026-12-13 r1284C 本轮重拉；逐串命中 `counts toward the 1,536-character cap` / `Angle brackets in the text show as < and >` / `Appended to description in the skill listing`；全库 `1,536` 0 命中）
+
+- **★描述总长有硬顶 1,536 字符**：`when_to_use` 追加到 description 后一起 `counts toward the 1,536-character cap`。→ 判据：**触发词串不是越长越好**；先把"何时用"写清，再算总字符，超顶的部分等于没写。
+- **★描述里不要出现尖括号**：官方明说文本里的尖括号会显示成 `&lt;` `&gt;` 转义。→ 判据：**写 `<repo>`、`<file>` 这类占位符会污染描述**；参数示例改写 `[repo]` 或自然语言。
+- **★"何时用"与"能做什么"分两栏放**：description 讲能力，when_to_use 讲触发场景（触发短语、示例请求）。→ 判据：**匹配靠场景词，不靠能力词**；两条混写会让描述既长又难命中。
+- **与既有条分工**：本技能 `r1284B-1` 管 1% 上下文预算与丢弃顺序、`r1233B-2` 管 ≤160 字的极简描述写法；本条补**1,536 字符的字段级硬顶、when_to_use 计入、尖括号转义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（描述字段核算）／可复用 Skill（描述模板：能力句 + 场景句）。触发词：1,536-character cap、when_to_use、angle brackets escaped、description budget。
+## r1285B-1 · 描述触发要拿 20 条正负样本实测：spec 硬顶 1024 字符，简单任务本来就不该触发（来源：agentskills.io `skill-creation/optimizing-descriptions.md` 13,719 字符，2026-12-13 r1285B 首次拉到该站；逐串命中 `Aim for about 20 queries` / `hard limit of 1024 characters` / `only consult skills for tasks that require knowledge` / `even if they don't explicitly mention`；全库 `should_trigger` 0 命中）
+
+- **★描述能不能触发，靠一组带标签的实测题判定**：`Aim for about 20 queries`，8–10 条应触发、8–10 条不应触发；应触发的要跨"措辞（正式/口语/错字）""明说程度（点名领域 vs 只描述需求）""细节量与步数"三轴分布。→ 判据：**凭感觉写描述等于没测**；描述改一次就重跑这 20 条。
+- **★description 硬顶按客户端取更严的 1024**：Agent Skills spec 写 `hard limit of 1024 characters`，Claude Code 侧是 1,536；同一份描述要按更严的那个写。→ 判据：**多端分发取交集**，别按某个客户端放宽。
+- **★简单一步任务本来就不会触发，这是设计不是 bug**：`agents typically only consult skills for tasks that require knowledge or capabilities beyond what they can handle alone`。→ 判据：**拿"读这个 PDF"测触发会说描述失灵**；测试题要选"模型单独做会做错"的那类。
+- **★描述要"往前推"而不是"守边界"**：主动列适用场景，包括用户没点名领域的说法（"even if they don't explicitly mention 'CSV'"）。→ 判据：**触发率低先加场景句**，不是加关键词堆。
+- **与 `r1284B-1`/`r1284C-1` 分工**：那两条管预算与字段硬顶（1%/1,536）；本条管**触发准确率的实测方法与 1024 下限**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（描述回归测试）／可复用 Skill（20 条 eval 模板）。触发词：should_trigger、trigger eval queries、1024 characters、pushy description。
+
+## r1290B-2 · 远端提供的技能只剩内容：执行特性全部失效（来源：code.claude.com `docs/en/skills.md` §Skills from MCP servers / Skill features that don't apply，111,582 字符，2026-12-13 r1290B 重拉判据；逐串命中 `MCP resources` / `they don't run` / `aren't attached` / `aren't substituted`；全库四串均 0）
+
+- **★同叫 SKILL.md，来源决定能力边界**：MCP 服务器把技能作为 `MCP resources` 提供，Claude 读的是服务端给的内容；因此本地技能的这些特性**不适用**：frontmatter 的 `allowed-tools`、`disallowed-tools`、`hooks`、`model`、`effort`、`context`、`agent`、`background`、`shell`、`paths`、`metadata` 被忽略。→ 判据：**远程技能不能声明权限，也不能声明运行环境**——写在这些字段里的约束到了远端等于没写。
+- **★三类"执行占位"到远端全部空转**：`` !`命令` `` 不执行（`they don't run`）、`@` 引用不附带文件（`aren't attached`）、`${CLAUDE_PROJECT_DIR}` 与 `${CLAUDE_SESSION_ID}` 不做替换（`aren't substituted`）。→ 判据：**移植到远端的技能必须自包含**——凡是靠"现场读文件/现场跑命令/现场取路径"的内容，要在文本里写死或改成对话内索取。
+- **★可移植写法：内容型与执行型分两包**：内容型（约定、清单、模板、判定标准）天然可远端分发；执行型（跑命令、读仓库、写文件）只能留本地技能。→ 判据：**同一套方法论拆成"知识包 + 执行包"**，知识包给远端/共享，执行包留本机，别指望一份文件两头通吃。
+- **与既有条分工**：`wb-skill-authoring` 既有条管**frontmatter 六字段可移植性与越界字段硬报错**、`skills-security-check` 管**安装前扫描**；本条管**执行特性在远端全部失效这一整类边界**，重叠约 30%、独有增量 >65%。→ **提升层**：可复用 Skill（远端/本地双包拆分）／工作流（分发前自检：有没有 `!`、`@`、路径变量）。触发词：MCP-provided skills、features that don't apply、`!` 命令不执行、`@` 不附带、${CLAUDE_PROJECT_DIR}、知识包与执行包。
+
+## r1294A-1 · 写给代理看的文档：两种载荷、信息层级阶梯、完成判据的清晰与要求、引导词与否定陷阱（来源：GitHub `mattpocock/skills`·`skills/productivity/writing-for-agents/SKILL.md`（SHA a37608da），2026-12-13 r1294A 经 GitHub contents API 实拉；逐串命中 `Every document and pointer you add spends one of two budgets` / `Context load` / `Cognitive load` / `the human is the index` / `information hierarchy, a ladder ranked by how immediately the agent needs the material` / `Progressive disclosure is the move down the ladder` / `premature completion` / `sharpen the bound first` / `Hiding only works across a real context boundary` / `Leading words` / `steering by prohibition drags the forbidden behaviour into context` / `no-op`）
+
+- **★两种载荷，任何一种都不能白花**：一是**上下文载荷**（每轮都躺在窗口里、不管触发不触发的成本：`AGENTS.md` 一行、技能描述、常驻提示），二是**认知载荷**（压在人身上的成本：有哪些文档、什么时候该去翻哪本——**人是索引**）。→ 判据：**认知载荷不是要最小化的东西，它是人类主体性的价格**；该花在人判断值钱的地方，不值钱的地方才去掉。
+- **★信息层级是一架按"多急着要"排序的阶梯**：① 文件内步骤（代理按顺序做什么，主层）② 文件内参考（按需查，可以是扁平的并列规则集，不算毛病）③ 披露出去的参考（挪到别的文件，靠指针按需加载）。**推进去太少→顶层膨胀；推进去太多→把真需要的东西藏起来**，这个张力就是全部决策。→ 判据：**渐进披露首先不是省 token，是保护层级**；最干净的披露判据是**分支**——每条分支都要的留在文件内，只有部分分支会走的推到指针后面。
+- **★共置 vs 散布**：同一概念的**定义、规则、例外要压在一个标题下**，读一处就带出邻居；散布会把一个意思碎成多处（与"重复"不同：重复是同义两处，散布是一义多片）。文件整体读起来像"为代理写的文档"，就是共置做对了。
+- **★完成判据要同时清晰且要求高**：每一步收尾都要有"怎么算做完"。不清晰会招来**提前完工**（还没真做完就滑向"已做完"，因为后面步骤在眼前晃）；对抗顺序是**先磨清晰边界（本地、便宜）**，只有在边界确实模糊且真的观察到抢跑时，才用拆分把后续步骤藏起来——而**藏只在真正的上下文边界上有效**（交接或子代理派发）；同一次调用内联调用什么都清不掉。要求则决定**腿力**（自动去挖的深度）："每个改过的模型都交代过" 比 "产出一份改动清单" 硬得多；全参考型文档也靠"每条规则都适用过"这样的穷尽条款绑住。
+- **★引导词（leading word）**：挑一个**模型预训练里本来就有的紧凑概念**（*课*、*战争迷雾*、*曳光弹*），当 token 反复用、绝不当句子用——它自己会积累出一份分布式定义，用最少 token 锚住一整片行为，因为借了模型已有的先验。**自造词要先付定义成本**，能借就借；同一组三元组在三个地方各写一遍，就是该收成一个词的信号。
+- **★否定是引导词的孪生陷阱**：用禁令驾驶会把被禁行为**拖进上下文并让它更可得**（"别想大象"，满脑子都是大象）；禁令只是弱修饰，被强激活的概念会压过去。→ 做法：**正面写目标行为**（"写一行注释"），让被禁的那种根本不被说出口；只有当它真的是无法正面表述的硬护栏时才留禁令，且必须配上正面目标。
+- **★剪枝四查**：① 单一真源（同义两处＝维护翻倍、还会把它的层级抬虚高）② **环境也是真源**（`package.json` 脚本、配置、目录布局、`--help`），文档复述它就是**缓存**，只在"查起来贵"时才配；缓存该写的是**查不到的东西**：没写下来的约定、选型理由、配置不承认的坑 ③ 相关性（早就不承重或已过时的行要删）④ **逐句查 no-op**（模型默认就会照做的话＝花了载荷什么也没说），且这个判定**是模型相对的**，两个人争"是不是 no-op"其实是在争默认行为，靠实跑文档定胜负，不靠辩论——失败了整句删，别抠字。
+- **★默认命运是沉积（sediment）**：加一条感觉安全、删一条感觉危险，于是层层堆到必须往下钻芯才找得到还活着的那层。→ 判据：**定期按上面四查往回收，而不是只往上加**。
+- **提升层**：模型（文档写法与代理注意力机制）／可复用 Skill（写文档的自检单：两载荷 → 层级 → 共置 → 判据清晰+要求 → 引导词 → 否定转正面 → 四查剪枝）。

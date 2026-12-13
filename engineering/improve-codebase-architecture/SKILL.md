@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.10.0
+version: 1.11.0
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -175,3 +175,14 @@ modules: EI,TI
 - **★整体先想完，再增量交付**：重画要在脑子里/纸面上闭合（状态、边界、调用、迁移），交付可以分步。→ 判据：**边写边想整体，会出现前半段按旧结构、后半段按新结构的缝合线**；增量是交付节奏，不是设计节奏。
 - **★适用边界**：这条用于“把新需求整合进既有设计”，目标是保住未来选择权（option value）；一次性原型、明确要保留旧契约的兼容改造不适用。→ 判据：**原型是回答一个问题，不需要重画生产结构**；有外部兼容契约时先走弃用期，不能直接重画。
 - **与 r1218A-3 的分工**：A-3 管“计划内重写按可验证终态收敛、过渡代码带删除日期”；本条管**需求整合时先做整体重画、再把变更传播到全部引用**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（需求整合顺序）/ 可复用 Skill（重画传播检查单）。触发词：redesign from first principles、don't bolt on、foundational assumption、from scratch、propagate every reference、rationale、option value、deliver incrementally。
+
+## r1293C-1 · 深度=接口上的杠杆，不是行数比：删除测试、接口即测试面、两个适配器才算真缝（来源：GitHub `mattpocock/skills`·`skills/engineering/codebase-design/SKILL.md`（SHA 3f63c814），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `The deletion test` / `depth-as-leverage` / `The interface is the test surface` / `Depth is a property of the interface, not the implementation`；全库 `The deletion test` 0 / `depth-as-leverage` 0 / `The interface is the test surface` 0）
+
+- **★"接口"比签名大得多**：调用方为了正确用它必须知道的一切——类型签名，**外加不变量、顺序约束、错误形态、必需配置、性能特征**；所以别用 `API`、`signature` 这些只指类型面的词。→ 判据：**没写不变量与错误形态的"接口文档"，只是半个接口**；剩下半个靠人猜。
+- **★深度是接口的属性，不是实现的属性**：深模块=小接口后面压着大量行为；"深"衡量的是**调用方（或测试）每学一单位接口能撬动多少行为**。深模块内部完全可以由小的、可 mock 可替换的部件组成——它们只是不在接口上；**模块可以有内部缝（自有测试用）和外部缝（接口所在）**。→ 判据：**别拿"实现里的部件多"当"不够深"**；深度看出口，不看内脏。
+- **★删除测试**：想象把这个模块删掉——**复杂度随之消失，它就是直通管道；复杂度在 N 个调用方处重新长出来，它就配得上存在**。→ 判据：一条不需要争论的判据，比"我觉着这层有用"硬得多。
+- **★接口就是测试面**：调用方与测试**跨同一道缝**；如果你必须"绕过接口去测"，那多半是模块形状错了。→ 判据：**要测到接口里面，说明那件事本来就该在接口外面**。
+- **★一个适配器只是假想的缝，两个才算真的**：没有东西真在缝两侧变化，就不要引入这道缝。→ 判据：**为"将来可能换实现"预留的抽象，是最贵的空头支票**。
+- **★好接口让测试变自然的三条**：依赖用**传入**而不是内部创建；**返回结果**而不是制造副作用；**面积小**（方法少则测试少，参数少则搭建简单）。→ 判据：**难测通常不是测试的问题，是接口形状的问题**。
+- **★明确否掉"深度=实现行数/接口行数"**：那个比值**奖励往实现里灌水**；这里用"深度=杠杆"。同样否掉把 "boundary" 当术语（与 DDD 的限界上下文打架），要说 **seam** 或 **interface**。→ 判据：**一个指标如果靠注水就能变好，它测的不是质量**。
+- **提升层**：模型（模块设计词汇）／可复用 Skill（深模块评审清单：删除测试 → 接口含不变量与错误形态 → 接口即测试面 → 两适配器才留缝）／工具（内部缝 vs 外部缝）。触发词：deep module、depth as leverage、seam、adapter、deletion test、interface is the test surface、bounded context。

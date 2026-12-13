@@ -5013,3 +5013,38 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★只能仓外回答的问题单列移交**：`NEEDS-VALIDATION.md` 把"需要 owner 才能答"的项与仓内已证 findings 分开；开工前 `advise.cjs --repo` 先打印"该跑哪几步 + 估算 + 要向用户确认什么"。
 - **与既有条分工**：`r1217A-2` 管账本三段（observation/reproduction/impact）与出口闸；本条管**查多深的分档选择、升档前置条件、产物落点与移交清单**，重叠约 30%。
 - **提升层**：工作流（分档与前置检查）/ 可复用 Skill（三档选择表 + 降档说明模板）。触发词：unit review、diff review、six-phase、120-150 agents、OS 沙箱前提、scratch 路径、产物仓外、`advise.cjs`。
+## r1285C-1 · 认证失败要按「状态桶 + 稳定原因码」分诊：过期不等于要重新登录，配额耗尽也不是掉登录（来源：OpenClaw `auth-credential-semantics` 正文 75,855 字符，2026-12-13 r1285C 实拉；逐串命中 `Credentials rejected and takes precedence over expiry information` / `Provider-reported quota exhaustion and temporary rate-limit errors remain usage or connection results, not sign-out instructions` / `Externally managed credentials remain identified as such` / `reasonCode`；全库 `reasonCode` 0 命中）
+
+- **★结果先分桶再读原因码**：状态桶固定为 `ok / auth / rate_limit / billing / timeout / format / unknown / no_model`，未进模型调用的检查另带稳定 `reasonCode`（`missing_credential`、`expired`、`refresh_failed`、`unresolved_ref`、`ineligible_profile`、`no_model` 等）。→ 判据：**只报"失败"无法分层修**；先看桶，再看码。
+- **★OAuth access-token 过期 ≠ 登录失效**：token 到期只说明短期令牌过期，页面不得由此推断需要重新登录；只有"缺少 OAuth 凭据"才显示 Sign in again；刷新标记但结果不明时只能说 Sign-in unavailable。→ 判据：**别把"token 过期"直接翻译成"让用户重登"**，那是两种修复动作。
+- **★提供商拒绝优先于过期信息**：`Credentials rejected and takes precedence over expiry information`。→ 判据：**同时出现两种信号时按更硬的那个分类**，避免用户白重登。
+- **★配额耗尽与限流是"用量/连接"结果，不是登出指令**：`remain usage or connection results, not sign-out instructions`。→ 判据：**限流报错不要触发换账号**，先降速或换时段。
+- **★外部托管的凭据不能因为"别的工具在管"就判健康**：`Externally managed credentials remain identified as such`。→ 判据：**托管来源要单独标出**，健康判定只认本地证据。
+- **与 `r1283B-3`（来源链三档）、`wb-harness-audit` r1285A-2（壳选择）分工**：那条管记忆来源可信度、A-2 管壳怎么选；本条管**运行时凭据失败的诊断分类**，重叠 <20%，独有增量 >75%。→ **提升层**：工作流（故障分诊表）／可复用 Skill（桶+码对照）。触发词：status bucket、reasonCode、token expired vs sign-in、quota exhaustion、externally managed。
+
+## r1286B-2 · 安全重启是「先预检、排空再合并一次」，超时强制；手动信号已换成 SIGUSR2（来源：OpenClaw《Restart and supervision》`docs.openclaw.ai/cli/gateway/restart-and-supervision` 290,446 字符，2026-12-13 r1286B 实拉；逐串命中 `--safe asks the running Gateway to preflight active work and schedule one coalesced restart after that work drains` / `The wait is bounded to 5 minutes; when the budget expires the restart is forced` / `--safe cannot combine with --force or --wait` / `Manual restart signals now use SIGUSR2` / `records running root sessions and aborts work promptly rather than waiting for active replies to finish` / `Queued heartbeat wakes settle as gateway-draining`；全库 `SIGUSR2` 仅 2 处旧记）
+
+- **★`--safe` 的语义是「预检 + 排空 + 只重启一次」**：它让**正在运行的服务自己**先检查活跃工作，等工作排空后**合并调度一次重启**；等待有界 **5 分钟**，超预算就强制重启。→ 判据：**重启不该撞上正在跑的活**，批量改配置后也只该重起一次。
+
+- **★三个重启参数互斥**：`--safe` 不能与 `--force` 或 `--wait` 同用；`--skip-deferral` 只能配 `--safe`（跳过排空闸）。→ 判据：**"安全"和"立刻"是两种意图**，同时给等于没定义。
+
+- **★手动重启信号换成 `SIGUSR2`**：`SIGUSR1` 现在启动 Node inspector，**不再重启**；更新脚本里发旧信号只会静默不生效。→ 判据：**信号语义变了要扫脚本**，优先用服务感知的 `gateway restart`。
+
+- **★提交关停后不再等回复，而是标记待恢复并快速中止**：`Once shutdown commits, the Gateway records running root sessions and aborts work promptly rather than waiting for active replies to finish`；队列里的心跳唤醒结算为 `gateway-draining`，**不能在排空中的运行时里再开一回合**；正在跑的唤醒被中止，只有正在写的最终回复保留很短的持久化宽限。→ 判据：**"优雅关停"= 记下待恢复 + 尽快中止**，不是无上限等模型写完。
+
+- **★服务加载或 PID 存在都不等于在服务**：这条留给下一条（`wb-harness-audit` r1286B-3）展开；此处只记：`--safe` 需要能确认"活着的服务主"，确认不了就不动进程。
+
+- **与 `wb-execute-discipline` 的 SIGUSR2 旧记、`ei-reliability` 的 gateway 重启补跑分工**：旧记只记"信号名"，`r1240C-2` 管启动期重排与补跑；本条补**安全重启的三段语义（预检/排空/合并一次）与关停时的中止策略**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（改配置后的重启姿势）／工具（信号与互斥参数）／可复用 Skill（重启检查单：谁能确认服务主 → 排空预算 → 只重起一次）。触发词：--safe、coalesced restart、5 minutes forced、--skip-deferral、SIGUSR2、SIGUSR1 inspector、gateway-draining、abort rather than wait。
+
+## r1292A-1 · 把修复外包给编码 agent：给预算、用指标判改进、认“退出≠修好”（来源：OpenClaw `cli/triage` 正文 13,046 字符，2026-12-13 r1292A 实拉；逐串命中 `bounded repair prompt` / `A successful agent exit does not change the original updater failure into a successful update` / `using the number of error findings to measure improvement` / `Updates using --yes, JSON output, or a session without a TTY never start a repair agent`；全库 上述四条均 0）
+
+- **★先收集证据，再交给 agent，而不是让它自己现场勘查**：`openclaw triage` 先产出一份**只读**诊断归档，然后把一段 `bounded repair prompt` 交给本机已装的编码 agent；prompt 里带版本、平台、运行时版本、按优先级排序的 Doctor findings 与 repair hints、归档路径。→ 判据：**诊断与修复要分两段**；让修复者先跑一遍排查，会把同一份环境噪声采两遍，还会让它在坏现场里越改越乱。
+- **★预算写死在数字上**：失败记录 ≤ 4 KiB、整个 prompt ≤ 8 KiB、只允许**一个修复回合**、总 10 分钟／单回合 5 分钟／**40 次工具调用**；超了就把安装标记为未修复。→ 判据：**外包修复必须带上限**，否则一个跑飞的 agent 会把你原本还能救的状态改烂。
+- **★用可测指标判改进，不用"它说修好了"**：修复回合前后各跑一次 lint，`using the number of error findings to measure improvement`；一开始就健康则直接输出 already resolved、根本不起推理；回合后错误数变多就报未修复。→ 判据：**先定指标再开工**；无指标的"修好了"只是又一条待验证的断言。
+- **★成功退出不等于修好**：`A successful agent exit does not change the original updater failure into a successful update`——更新失败场景下，即使 lint 全清也不算成功，必须拿到一次**完成的更新结果**并核对安装包／Git 运行时、findings、网关安装与就绪。→ 判据：**验收看的是被修的那个对象的终态**，不是修复进程的退出码。
+- **★一次干净的健康检查不许擦掉失败记录**：`A healthy Doctor check does not erase the failed attempt`；prompt 里保留原错误、前后版本、恢复状态，且排在当前 findings 之前；缺重启裁决时保持 unknown。→ 判据：**证据的时序不能倒**——现在健康不代表刚才没坏，把历史失败留在 prompt 前面，agent 才不会只修表象。
+- **★没有终端、用了 `--yes`、或输出 JSON 时，绝不自启修复 agent**：`Updates using --yes, JSON output, or a session without a TTY never start a repair agent`，只留诊断并打印显式 opt-in 命令；交互场景下默认也改成**超时即跳过**（30 秒无回答就打印一条手工下一步），不再"超时即同意"。→ 判据：**自治的默认值必须是"不做"**，让"没人看着"成为最安全的分支。
+- **★启动第三方 agent 时要卸掉它的项目级自定义**：Claude Code 用 `--safe-mode` 起，禁用自定义 hooks、plugins、skills、MCP servers 与项目指令，只保留认证与内置工具，避免项目启动钩子（如依赖安装）拖住修复。→ 判据：**修复会话要跑在"干净壳"里**；否则你请来的修理工先被仓库里的钩子改了一遍环境。
+- **★给 shell 真路径，给 prompt 相对路径**：诊断归档与打印的交接命令保留真实绝对路径，prompt 里路径显示为相对 `~` 或状态目录；标识符（电话、邮箱、用户/会话 ID、token）在多处一致地替换成**不含哈希的有序占位符**。→ 判据：**脱敏与可用要分两条通道**：人/agent 读的那份脱敏，机器执行的那份保真。
+- **与 `wb-debug-loop` 既有"按证据强度×成本分档"条分工**：那条管取证的档位；本条管**把修复外包出去时的预算、指标与验收**，重叠约 20%、独有增量 >75%。
+- **提升层**：工作流（外包修复的交接协议）／工具（triage + 编码 agent 的桥接）／可复用 Skill（外包修复检查单：只读归档 → 有界 prompt → 单回合预算 → 前后指标 → 终态验收 → 自治默认关）。触发词：triage、bounded repair prompt、40 tool calls、error findings、successful agent exit、--safe-mode、opt-in。

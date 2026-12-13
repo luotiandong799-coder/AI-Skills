@@ -1,7 +1,7 @@
 ---
 name: browser-automation
 description: 浏览器与网页自动化统一入口（合并原 stealth-browser、smooth-browser 与 wb-browser-reuse 三个同类技能，并保留各自强项）。当需要打开网页、填表、抓取网页数据、测试站点、登录后持久复用会话、绕过反爬/Cloudflare/验证码、跑静默无头自动化、或让 Agent 复用你已登录的真实浏览器（不打断你、爆炸半径收敛到一个借出的标签）时使用。含五条路径：内置 agent-browser（常规默认）→ 持久登录 profile → 本地反检测脚本（CF / 验证码 / 代理 / 会话保存）→ 复用真实登录态的本地浏览器桥接 bsk（借不抢 + 类型化人助）→ 云端自然语言浏览器代理（smooth.sh，需已安装且有余量）。触发词：打开网站、抓取网页、填表、登录、爬取、自动化网页、绕过 Cloudflare、验证码、无头浏览器、browser automation、scrape、fill the form、log into、复用登录态、借浏览器、borrow tab、标签页借用、标签页归还、tab borrow、tab return、human-in-the-loop、request-help、bsk、Agent Window、本地浏览器桥接、不打断用户、验证码交还、复用真实浏览器、已登录浏览器自动化、BrowserSkill。
-version: 2.7.2
+version: 2.8.0
 agent_created: true
 sources:
   - 合并自旧 skill `stealth-browser` v1.0.0（本地四层反检测 + 8 个 python 脚本）
@@ -310,3 +310,12 @@ T1 fetch 失败 → T2 补 header → T2 失败 → T3 store action → T3 失�
 - **★Chrome 反复拒绝 attach 同一标签时，告警只记一次，标签恢复后不强制重连**：重复 attach 失败会刷爆日志、掩盖真正原因；标签自己回来时应直接继续用。→ 判据：**“连不上”要按标签记状态，不是按会话判死**——一次 attach 失败只说明这一刻这个标签不可接，不能推出整个浏览器会话失效。
 - **★后台标签的截图是只读观察，不得把该标签提到前台**：截后台页是为了取证/比对，不是为了切换用户当前工作页；提到前台会改变用户界面状态，还可能触发页面的 visibility/focus 逻辑。→ 判据：**“看一眼”不能有副作用**——读后台状态用截图/DOM 查询，确需交互才显式切前台，且切换前说明。
 - **与既有“借不抢”分工**：那条管借用户标签要先确认、用完归还；本条管**不借也能看**的后台只读观察，以及崩溃/attach 失败/超时三类故障的分流。→ **提升层**：工具（标签级故障状态）/ 工作流（后台取证不切页）/ 可复用 Skill（浏览器故障分流单）。
+
+## r1283C-1 · 浏览 agent 的三条硬指标：会「不动」、整段轨迹单次判、记住最初请求（来源：Hugging Face Blog `https://huggingface.co/blog/allenai/molmoweb2`《Introducing MolmoWeb 2: Advancing open visual web agents with reinforcement learning》，2026-12-13 r1283C 实拉 11,640 字符；逐串命中 `recognize when not to act` / `refuses 95.5% of harmful requests on WebTailBench-Refusals` / `Each additional step increases the chances of making a mistake` / `remember the original request throughout` / `our judge evaluates an agent's entire browsing attempt in a single call` / `three times faster than a synchronous approach`；全库 `single call` 0、`记住最初` 0）
+
+- **★「会不动」和「会做」要分开打分**：原文把能力拆成三段——知道何时该点/该输入/该滚，「navigate unfamiliar websites」，以及 `recognize when not to act`；安全侧单列基准 WebTailBench-Refusals，27B 做到 `refuses 95.5% of harmful requests`（如协助欺诈、散布不实信息）。→ 判据：验收浏览 agent 必须有一组「应当拒绝」的任务，与常规任务分开计分；只测「能不能点完」等于默认它什么都会答应。
+- **★长程任务按「步数」算风险，不按「页面」算**：`Each additional step increases the chances of making a mistake`，所以要求 agent `remember the original request throughout`——原始诉求是整条轨迹的不变量。→ 判据：把一个浏览任务重写成「每一步都重新核对一次原始诉求与当前页面关系」；步数超过阈值就把任务切成子任务并回写目标，别指望它一路记住。
+- **★判分只发一次模型调用，喂整段轨迹**：许多 web-agent 评审是「一张截图一次 LLM 调用」，MolmoWeb 2 反过来——`our judge evaluates an agent's entire browsing attempt in a single call`。→ 判据：自建评测时把「任务 + 全部动作 + 最终页面」打包成一次判定，既省调用也避免逐帧判分丢掉前后因果。
+- **★异步采样才跑得动真实站点**：页面加载慢、任务长短不一，所以训练用异步 RL，让已完成的尝试先回灌，「approximately `three times faster than a synchronous approach`」。→ 判据：真实环境评测要么异步排队（完成的先判），要么显式设定单任务超时；同步等每个任务跑完会把吞吐压到十分之一。
+- **与既有条分工**：`browser-use` 既有条管点击/输入/反爬/接管；本条补**验收口径**（该拒任务、长程不变量、整轨迹单判、异步吞吐），重叠约 30%。全库 `single call` 0 命中原句，`不该动` 6 处均为无关系境。
+- **提升层**：工作流（浏览 agent 验收流程）／可复用 Skill（评测清单：拒绝集、原始诉求复读、整轨迹判定、异步队列）。触发词：when not to act、WebTailBench-Refusals、long-horizon browsing、original request、single-call judge、async rollout。

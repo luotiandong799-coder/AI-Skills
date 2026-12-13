@@ -1690,3 +1690,28 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 - **关系要带来源类型**：每条边标 EXTRACTED（原文里写明的）或 INFERRED（系统解析推出来的），看见的与推出来的一眼可分——没有这层标记的图谱，等于把所有推断当事实。
 - **多跳结论的置信度取最弱一跳**：A→B→C 这条路径的可信度不是各跳平均，而是等于其中最弱的一跳；判据：**链条强度由最弱环决定**，拿平均分会把一条靠推断兜底的路径说成可靠。
 - **歧义不做默认选择**：同名多节点时拒绝猜测并列出候选，机器按退出码分三态——`0` 有答案 / `3` 名称歧义 / `4` 无匹配；判据：**「猜一个最像的」会把歧义伪装成确定性**，脚本无法据此分支。
+
+## r1288C-1 · 分块的"模式锁死、参数永生"：不可逆决策必须在建库前定（来源：docs.dify.ai `en/cloud/use-dify/knowledge/create-knowledge/chunking-and-cleaning-text` 61,835 字符，2026-12-13 r1288C 实拉；逐串命中 `The chunk mode cannot be changed once the knowledge base is created`、`chunk settings like the delimiter and maximum chunk length can be adjusted at any time`；全库 `cannot be changed once` 0）
+- **★模式是一次性决策，参数是永久可调**：原文 `The chunk mode cannot be changed once the knowledge base is created. However, chunk settings like the delimiter and maximum chunk length can be adjusted at any time.` → 判据：**通用/父子（Parent-child）这类结构性模式选错了只能重建库**，而分隔符、最大块长属于可调区，可以边跑边修。→ 动手前先问"这条要不要重新入库"：要重建的先定模式，只调参的随手改。
+- **★最大块长是硬顶，优先级高于分隔符**：`Text exceeding this limit is force-split regardless of delimiter settings.` → 判据：**分隔符只决定"在哪切得漂亮"，超长时会被无视强切**；所以最大块长要设得比最长的自然段落还大，否则结构性边界全被强切打断。
+- **分隔符在切分时被移除，不在块里保留**：`Delimiters are removed during chunking.` → 判据：**用会被正文自然出现的字符当分隔符 = 静默删正文**；要选文档里天然不出现的非内容字符（`use non-content characters that don't naturally appear in your documents`）。
+- **与既有条分工**：`r1018B` 管分隔符吃正文与 Full Doc 父块双上限；本条管**可逆性边界（模式锁死／参数可调）与"强拆优先于分隔符"的调参次序**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（建库前决策清单与调参次序）/ 可复用 Skill（分块参数自检三问：模式要不要重建、块长是否压过最长段落、分隔符是否会出现在正文）。触发词：chunk mode cannot be changed、模式锁死、参数可调、force-split、最大块长硬顶、分隔符被移除、non-content characters。
+## r1288C-2 · overlap 是"前块末 N 即下块首 N"的复制，不能当结构边界用（来源：docs.dify.ai 同上页 61,835 字符，2026-12-13 r1288C 实拉；逐串命中 `the last 50 characters of one chunk will also appear as the first 50 characters of the next chunk`、`prevents important information from being split across chunk boundaries`；全库 `chunk overlap` 0）
+- **★overlap 的精确语义是复制，不是留白**：`with a 50-character overlap, the last 50 characters of one chunk will also appear as the first 50 characters of the next chunk` → 判据：**重叠部分在检索命中时会被重复计入上下文**，重复率≈overlap/块长；把 overlap 设成块长的一半 = 一半内容进两遍。
+- **overlap 只解决"切在句子中间"，不解决"切错主题"**：原文说它 `helps preserve semantic connections and prevents important information from being split across chunk boundaries` → 判据：**语义被切断靠 overlap 补，语义被混装靠分隔符修**，两者不可互替。
+- **反例钉死**：长块 + 大 overlap 是最差组合（上下文膨胀且检索更钝）；正解是先用分隔符切到主题边界，再给小 overlap（约块长的 10–20%）兜底。
+- **与既有条分工**：与本文件 `r1018B`、`r1288C-1` 同页但不同机制——那两条管模式锁死与分隔符，本条管**重叠参数的量化语义与误用边界**，重叠约 30%，独有增量 >60%。
+- **提升层**：工作流（RAG 分块参数配比）/ 可复用 Skill（overlap 反例检查：overlap ≥ 块长 1/3 即判错配）。触发词：chunk overlap、重叠语义、前块末即下块首、重复计入上下文、切在句中、overlap 10-20%。
+
+## r1293C-3 · 术语要就地收紧：冲突立刻点破、含糊词收成一个规范词、与代码矛盾要摆出来、解析即写（来源：GitHub `mattpocock/skills`·`skills/engineering/domain-modeling/SKILL.md`（SHA 310b16e0），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?` / `GLOSSARY.md should be totally devoid of implementation details` / `Do not treat GLOSSARY.md as a spec, a scratch pad, or a repository for implementation decisions` / `Update GLOSSARY.md right there. Don't batch these up`；全库 `totally devoid of implementation details` 0 / `Which is it?` 0）
+
+- **★冲突当场点破，不攒到会后**：用户用了一个与 `GLOSSARY.md` 冲突的词，**立刻叫停**："你的词表把 cancellation 定义为 X，你现在像是说 Y——到底是哪个？"→ 判据：**术语冲突拖一轮，后面整段讨论都建在混用的词上**。
+- **★含糊词要收成一个规范词，且要问清"你说的 account 是 Customer 还是 User"**：这是两个不同的东西，先分清再继续。→ 判据：**一个词承载两个概念时，任何需求都自相矛盾**。
+- **★用具体场景压边界**：关系在讨论时，**主动编出探测边界的场景**，逼对方说清概念之间的界线。→ 判据：**抽象谈边界永远谈不清，具体场景一测就露**。
+- **★与代码交叉核对，矛盾要摆出来**："你的代码是把整个 Order 取消，但你刚说支持部分取消——哪个对？"→ 判据：**词表与代码不一致时，先定哪个是真源**，别让两边各自演进。
+- **★解析即写、不批量**：一个词定下来就**当场**更新 `GLOSSARY.md`；文件**懒创建**（第一个词定下来才建）。→ 判据：**攒到最后写，等于把"当时为什么这么定"整段丢掉**。
+- **★词表只做词表**：`GLOSSARY.md` **必须完全不掺实现细节**，不许当规格、草稿本或实现决策仓库。→ 判据：**词表一旦装下决策，它就同时变成了会过期的规格**。
+- **★ADR 三条件缺一不写**：难逆（以后改主意代价实在）、无上下文会困惑（后人会问"为什么这么做"）、真实权衡（当时确有备选且按具体理由选了一个）——**三者缺一就跳过**。多限界上下文时用 `GLOSSARY-MAP.md` 指向各处词表与 ADR 目录。→ 判据：**"记录一切决策"会让 ADR 目录变成没人读的坟场**。
+- **与 `knowledge-governance` 既有「ADR 记录」条分工**：既有多在"记什么"，本条给**当场挑战的话术与"词表禁实现细节"的边界**，重叠约 35%、独有增量 >55%。
+- **提升层**：模型（领域词汇纪律）／工作流（会话内的术语收紧动作）／可复用 Skill（术语检查单：冲突点破 → 含糊收口 → 场景压边界 → 代码核对 → 当场落笔 → ADR 三条件）。触发词：GLOSSARY.md、domain model、bounded context、GLOSSARY-MAP、ADR、canonical term。

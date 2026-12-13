@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.204.0
+version: 1.212.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -297,3 +297,94 @@ modules: EI
 - **★调试报告按结构去敏**：`remove secrets by their structure before they print`——按字段结构识别密钥与邮箱，不靠正则猜关键词。→ 判据：要外发诊断包时，先去敏再落盘；靠"扫 `sk-` 开头"会漏掉结构化但无前缀的凭据。
 - **与既有条分工**：`skills-security-check` 已有对抗性验证与留存面（r1280A-3）；本条管**把声明固化成测试门禁**，重叠约 25%。
 - **提升层**：工作流（发布门禁）／可复用 Skill（"声明—测试"对照表）。触发词：guard test、D-PRIVACY-NET-1、new call site flagged、zero telemetry、网络出口清单、structure-based secret removal。
+
+
+## r1283A-2 · 发布验收要验"用户真正装上的那个包"：包验收与源码 CI 分离，安装后再算一次树预算，首个失败不许降级（来源：docs.openclaw.ai `ci/release-validation/package-acceptance`（52,658 字符清洗正文），2026-12-13 r1283A 实拉；逐串命中 `normal CI validates the source tree, while package acceptance validates a single tarball through the same Docker E2E harness users exercise after install or update` / `installs that exact artifact through the public Linux installer under npm 12 in an isolated home/prefix, then verifies the CLI version and lifecycle-completion guard and enforces the installed-package tree budget` / `counts the root and every directory entry without following symlinks` / `Hardlinked paths count separately` / `per-platform optional-dependency variance` / `Selected lanes keep their first failure; callers cannot downgrade a failing test to a warning`；全库 `树预算` 0、`tree budget` 0）
+
+- **★源码 CI 与包验收回答两个问题**：前者问"这棵树对不对"，后者问"用户装上的那个 tarball 能不能用"（`validates a single tarball through the same Docker E2E harness users exercise after install or update`）。→ 判据：凡是要分发的产物，必须有一条**只吃产物、不吃源码树**的验收车道；只跑源码 CI 等于没验过安装包。
+- **★安装路径要用用户那条，且隔离**：通过**公开 installer**装进**隔离的 home/prefix**，再验 CLI 版本与生命周期完成守卫（`isolated home/prefix` / `lifecycle-completion guard`）。→ 判据：验收脚本自己 `npm pack && node index.js` 是假验收；它绕开了用户在装包时真正会踩的路径与残留。
+- **★完整性门单点校验，下游不重复全检**：解析处算 SHA-256 并写进步骤摘要，后续传输只比对该值、不重做整包检查（`does not repeat the resolver's full tarball check`），Docker 导入保留自己的完整校验。→ 判据：同一份完整性证据不要在多处重复计算，但**每一道跨边界的搬运都要有自己的对账**。
+- **★tarball 校验看不到依赖展开后的体积**：所以再加一道"安装后树预算"——计**根节点与每个目录项、不跟随符号链接、硬链接单独计**（`without following symlinks` / `Hardlinked paths count separately`）。→ 判据：只看压缩包大小会被"依赖膨胀"骗过；预算要落在安装后的真实文件树。
+- **★平台可选依赖差异会造成"能装但超预算"的假红**：`per-platform optional-dependency variance` 比日常依赖升级波动更大，检查会失败、而每个 updater 仍能装。→ 判法：树预算按平台分别设阈值并把最大贡献项列出来，别用一个全局数字跨平台判死刑。
+- **★多车道准备一次、跑时分叉；首个失败保持失败**：包与共享镜像只准备一次，再并行 fan-out 到多个目标 Docker 车道；`Selected lanes keep their first failure; callers cannot downgrade a failing test to a warning`。→ 判据：**"失败可降级为警告"是验收门最常见的自欺**——调用方没有这个权限，写进契约里。
+- **与既有条分工**：`wb-release-maintain` 已有 r441B 批量退役三闸、r1264C-2 干跑证据迁移、r1272C-3 契约破坏性门禁；本条管**产物级验收与安装后预算**，重叠约 30%。
+- **提升层**：工作流（发布验收车道）／工具（安装后树预算脚本）。触发词：package acceptance、installed package tree budget、isolated prefix、first failure、cannot downgrade、optional-dependency variance。
+## r1284A-2 · 改动验收三件同报：主任务、副作用、旧能力回归；环境先与真实实现对拍（来源：Hugging Face `rick00767/homeguard` 2026-12-09，正文 22,463 字符，2026-12-13 r1284A 本轮实拉；逐串命中 `1,521 of 1,521 automation checks` / `solved 61% per try, up from 40%` / `Safety violations fell from 2.9% to 0.9%` / `ARC-Challenge fell from 96.0% to 86.8%` / `A 16-step chat-only LoRA brought it back to 94.8%`；全库 `Home Assistant` 0 命中）
+
+- **★模拟环境先与真实实现对拍，不一致不许开工**：自建 Home Assistant 环境要与真实 Core 2026.12.0 在 `1,521 of 1,521 automation checks` 上完全一致。→ 判据：**环境不保真，练出来的提升只是环境的提升**；对拍项要能枚举、能全过，不能只抽样。
+- **★一次改动要同表报三项，缺一项就是没测**：400 道没见过的新房任务 61% / 原 40%（主任务↑）＋安全违规 `2.9% to 0.9%`（副作用↓）＋ARC-Challenge `96.0% to 86.8%`（旧能力↓）。→ 判据：**只报主任务涨的改动不算通过验收**；副作用与回归必须同表，否则是选择性汇报。
+- **★能力回归用最小补丁修，不推倒重来**：`A 16-step chat-only LoRA` 把 ARC 从 86.8% 拉回 94.8%，主任务不回退。→ 判据：发现退化先找最小补丁面，补完再复测主任务没被拖回去。
+- **★约束进分数，不进提示词**：安全三条白话策略做成 White Circle 奖励项、权重 0.2，与代码 grader 1.0 并列。→ 判据：**写在提示里的约束只是建议，写进评分表的才是约束**；权重直接决定愿意拿多少任务成功率换安全。
+- **★判官不可用按中性处理**：判不了记 neutral，避免"判官抖动＝答案不合格"。→ 判据：验收链路里的第三方判官必须有"不可用"档，默认 0 会把基础设施故障算成质量。
+- **与既有条分工**：`r1214` 生命周期、`r441B` 退役三闸、`r1264C-2`/`r1272C-3` 管发布闸与退役边界，本条只补**改动验收的三项同报、环境对拍与回归补丁**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（改动验收表）／可复用 Skill（对拍清单 + 回归补丁模板）。触发词：1,521 of 1,521、61% vs 40%、safety violations 2.9%→0.9%、ARC 96.0→86.8、16-step LoRA、reward weight 0.2、neutral。
+
+## r1286A-2 · 提交前闸门靠「技能名」挂载，不是靠提醒自己：verify/simplify 三条件缺一即静默失效（来源：Claude Code《Extend Claude with skills》`https://code.claude.com/docs/en/skills.md` 111,582 字符，2026-12-13 r1286A 实拉；逐串命中 `commit instructions tell Claude to run it right before each commit, except for changes to docs or tests` / `Bundled skills, plugin skills, and skills from your claude.ai account don't count` / `disable-model-invocation: true` / `Turning it off removes this instruction together with the rest of the built-in commit and PR instructions`；全库 `includeGitInstructions` 在发布侧 0 命中）
+
+- **★约定名即钩子**：会话启动时若存在名为 **`verify` 或 `simplify`** 的技能，内置 commit 指令会要求**每次提交前先跑它**，**docs/tests 改动除外**（需 v2.1.286+）。→ 判据：**"每次提交前自检"这类纪律要落到约定名上**，别写成提示词里的一句叮嘱。
+
+- **★三个条件同时成立才生效**：① **位置**——来自 enterprise / personal / project 三处，或同名的 `.claude/commands/` 文件；**bundled 技能、plugin 技能、claude.ai 同步来的都不算**；② **可被模型调用**——设了 `disable-model-invocation: true` 就收不到这条指令；③ **git 指令未关**——关掉 `includeGitInstructions` 会连同内置 commit/PR 指令一起消失。→ 判据：**闸门不响先查这三条**，而不是怀疑模型不听话。
+
+- **★改名等于悄悄关闸**：闸门挂在名字上，所以把 `verify` 改成 `verify-app` 后整条纪律静默消失，没有任何报错。→ 判据：**把约定名写进守卫清单**（新建/重命名技能时比对），并在 CI 里检查"这个名字还在不在"。
+
+- **★豁免面要显式**：只豁免 docs 与 tests；其它改动一律先跑。→ 判据：**豁免清单越短越可信**，想放宽就把它写进技能正文的边界段，而不是关掉闸门。
+
+- **与既有条分工**：`r1284A-2` 管"改动验收三项同报"（测什么）、`r1283A-2` 管"验用户装上的包"（验哪份）、本条管**闸门怎么被强制触发**（谁保证每次提交都跑），重叠约 20%，独有增量 >75%。→ **提升层**：工作流（提交前验收的必然触发）／可复用 Skill（命名闸门 + 三条件体检）。触发词：verify before commit、simplify、disable-model-invocation、includeGitInstructions、bundled 不算、rename 静默失效、docs/tests 豁免。
+
+## r1286C-2 · 插件出包的四步只保证「三处一致」，元数据必须是常规 UTF-8 文件，坏 id 连目录都不建（来源：OpenClaw《Author plugins》`docs.openclaw.ai/cli/plugins/authoring` 242,829 字符，2026-12-13 r1286C 实拉；逐串命中 `plugins validate checks that the generated manifest, package metadata, and current entry export still agree` / `Authoring metadata must be regular files containing valid UTF-8 JSON` / `Symlinks to regular files are supported; pipes and other special files are rejected before reading` / `An invalid ID leaves the target directory untouched` / `without importing plugin code or reading operator configuration` / `Findings do not block installs`；全库 `regular files containing valid UTF-8 JSON` 0）
+
+- **★`validate` 的保证范围写死在三处一致**：生成后的 **manifest、package 元数据、当前入口导出**三者相互一致才算过；`lint` 另外**不导入插件代码、不读运维配置**，所以它给的是"静态兼容性警告"。→ 判据：**别把 validate 当"能跑"证明**，它只证明"声明与导出没打架"。
+
+- **★`build` 才是把源码与元数据对齐的那一步**：它导入构建后的入口、读静态工具元数据、写 `openclaw.plugin.json`，并保持 `package.json` 的 `openclaw.extensions` 一致；脚手架写 TypeScript 源，但**元数据来自构建产物 `./dist/index.js`**。→ 判据：**改了源没重 build，元数据就旧**；CI 里 build 必须在 validate 之前。
+
+- **★元数据只接受常规 UTF-8 JSON 文件**：`Authoring metadata must be regular files containing valid UTF-8 JSON`；**指向常规文件的软链可以**，管道与其它特殊文件**在读之前就拒**。→ 判据：**用 FIFO/设备文件塞配置会被当成恶意输入**，这条也解释了为什么"能读"不等于"该读"。
+
+- **★坏输入连目录都不碰**：`plugins init/build/validate` 各自报具体输入错误（输出目录已存在、入口缺失、包元数据畸形），**都在写文件之前 exit 1**；非法 feature 插件 id（须小写字母开头、只含小写字母/数字/连字符）**目标目录保持原样**。→ 判据：**失败要在副作用之前**，先校验 id 与目录再动手。
+
+- **★lint 的发现不阻断安装**：`Findings do not block installs`——静态兼容性警告与"能不能装"是两回事。→ 判据：**把 lint 结果写进发布说明**，让别人自己决定，而不是拿它当安装闸。
+
+- **与 `r1283A-2`（验用户装上的包）、`r1284A-2`（三项同报）分工**：那两条管"验收哪份、报哪三项"；本条管**出包流水线里每一步各自保证什么、坏输入怎么被挡住**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（build→validate→lint→pack 的顺序与保证边界）/ 工具（元数据文件类型与 id 规则）/ 可复用 Skill（出包检查单）。触发词：plugins validate、three places agree、openclaw.plugin.json、openclaw.extensions、regular UTF-8 JSON、pipes rejected、invalid ID untouched、lint does not block。
+
+## r1287B-1 · 发布是「先挂起后放行」：过不了检查就不进任何可见面，版本号与分类靠注册表裁决（来源：ClawHub《Publishing》`docs.openclaw.ai/clawhub/publishing` 303,770 字符，2026-12-13 r1287B 实拉；逐串命中 `stores the release as pending and runs automated security checks on that exact artifact` / `A pending release stays out of search, install, and download surfaces until the security checks pass` / `Publishing skips unchanged content` / `at most 3 categories and at most 5 topics` / `matched exactly, so Development is rejected` / `--dry-run does not check slugs`；全库 `stays out of search` 0）
+
+- **★发布先落 pending，检查没过就「不存在」**：校验 token 对 owner 的发布权 → 校验 metadata/name/version/files/source → 存为 pending → **对"这一份确切的产物"跑自动安全检查**；`A pending release stays out of search, install, and download surfaces until the security checks pass`，恶意内容/反复失败/超时一律不发布。→ 判据：**可见性是发布闸的一部分**，不是发布后再下架。
+
+- **★内容没变就不发新版本**：`Publishing skips unchanged content`；新技能从 `1.0.0` 起，其后每次改动**自动出下一个 patch 版**，只有需要显式版本时才 `--version`。→ 判据：**版本号交给注册表按内容算**，手写版本容易造出"内容相同、号不同"的假更新。
+
+- **★分类是受控词表，主题才自由**：分类最多 **3 个**且必须是官方 slug **精确匹配**（`Development` 会被拒），主题最多 **5 个**、自由填但展示时归一化（`Git Worktree` → `#git-worktree`）；`other` 与具体分类同传时被丢弃。→ 判据：**分类影响能不能被检索到，主题只影响筛选标签**，先保证分类合法。
+
+- **★`--dry-run` 不校验 slug**：它只演练流程，slug 合法性要等真正 publish 时由注册表判。→ 判据：**本地预检不等于通过注册表**，slug 要用官方清单自查一遍。
+
+- **与 `r1286C-2`（出包三处一致）、`r1283A-2`（包验收）分工**：那两条管**产物内部一致性与验收项**；本条管**发布服务端的挂起/放行、版本推进与目录元数据规则**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（校验→pending→检查→放行）/ 工具（分类/主题限额）/ 可复用 Skill（发布前自查：owner 权限、slug、限额、dry-run 局限）。触发词：pending release、security checks pass、skips unchanged、1.0.0 patch、3 categories、5 topics、slug exact、dry-run no slug check。
+
+## r1289B-2 · 调度相位从"钟面对齐"改成"发布时刻锚定"，且升级即改（来源：docs.n8n.io `changelog/readme.md` §Durable scheduler on by default for Schedule Trigger nodes（2.45，2026-10-20），85,388 字符，2026-12-13 r1289B 实拉；逐串命中 `run a steady N apart, counted from when you published the workflow` / `They no longer align to clock boundaries` / `one main claims each run` / `Existing Schedule Trigger nodes switch over on upgrade, without republishing`；全库 `clock boundaries` 0 / `one main claims each run` 0）
+
+- **★"每 N 分钟"的相位变了：从发布时刻起算，不再对齐钟面**：原文写 `every N seconds` / `every N minutes` 现在**稳定相隔 N、从发布工作流的那一刻起算**，`They no longer align to clock boundaries`。→ 判据：**"每小时整点跑"这类隐性预期会失效**——发布在 10:37 就变成 :37 起每小时的相位；凡是对"整点对齐"有下游依赖（对账、报表窗口、对外接口的分钟约定）的流，都要显式改成 cron 表达式，而不是靠 interval。
+- **★发布/升级都会换相位，且不需要重新发布就生效**：`Existing Schedule Trigger nodes switch over on upgrade, without republishing`。→ 判据：**"我没动过这条流"不是相位没变的证据**——平台升级本身就是一次时间语义变更，排障时先核相位再看业务。
+- **★日/周/月与 cron 不变，只修边界 off-by-one**：原文说日常行为不变，差异只在闰年、53 周、夏令时这类边界，durable scheduler 修的是"多/少一个周期"的错误。→ 判据：**边界 bug 才需要换调度器**，平常跑得好不代表日历边界安全；做年度报表/夏令时地区业务时这条是真收益。
+- **★多 main 时"一个 main 认领一次运行"，不是 leader 全发**：`one main claims each run`。→ 判据：**水平扩容的调度器要"认领"语义**；靠"只有 leader 发"在 leader 切换窗口会双发或漏发，认领式则在数据库层天然去重。
+- **★回退开关已被弃用，别当长期方案**：`N8N_SCHEDULER_TRIGGER_NODE_MODE=legacy` 保留钟面对齐、`N8N_SCHEDULER_ENABLED=false` 退回内存调度器，但**两者都已弃用并在启动时告警**。→ 判据：**回退只用于迁移窗口**，把它写进长期运维手册等于给未来埋一次强制迁移。
+- **与既有"调度先落库再等到点"条目分工**：那条管**持久化与重启不丢**（store-before-due、grace period、misfire policy）；本条管**相位语义、升级副作用、多 main 认领、回退弃用**，重叠约 30%、独有增量 >60%。→ **提升层**：工作流（定时任务相位核对单）/ 可复用 Skill（"平台升级是否改了我的时间语义"自查）。触发词：steady N apart、clock boundaries、counted from when you published、switch over on upgrade、one main claims each run、misfire policy、N8N_SCHEDULER_TRIGGER_NODE_MODE legacy。
+
+## r1291C-1 · 跨环境提升是一道"可审的闸"：秘密不进仓库、缺失先列 Blockers、评审期间锁项目（来源：n8n `changelog/readme.md` §Promote selected workflows between instances through Git（3.1，2026-11-03）＋§Review and approve promotions through GitLab merge requests，88,820 字符，2026-12-13 r1291C 实拉；逐串命中 `credential secrets never go to the repository` / `Blockers` / `You can't promote that project again` / `Approve and merge is disabled automatically`；全库 `credential secrets never go to the repository` 0 / `Blockers tab` 0）
+
+- **★提升是"逐条选 + 画布 diff"，不是整库同步**：在源实例挑工作流、逐个看变更，n8n 连同它们用到的 credentials、variables、data table schemas、folders、tags 一起带过去；而 `credential secrets never go to the repository`——秘密留在目标端"创建一次、以后复用"。→ 判据：**跨环境搬东西，搬"结构与引用"，不搬"秘密本体"**；把密钥塞进 Git 就是把仓库变成第二份凭据库。
+- **★落地前先亮"缺什么"**：目标实例有 Blockers 标签页，列出缺失的凭据/变量/访问，apply 之前就把缺口摆出来。→ 判据：**差异要先变成清单再动手**；等到 apply 失败才发现缺凭据，等于把一次可控迁移变成一次线上中断。
+- **★破坏性变更要二次确认**：`Changes that would remove data table columns or delete projects need your confirmation first`。→ 判据：**"会丢东西"的变更必须单列成一道确认**，和"普通新增"混在一个按钮里迟早误删。
+- **★审批落在 Git 平台侧，审批人留名**：Approve and merge 会合并 MR、删分支，并把审批人姓名写成 note；目标实例**只有审批之后才看到变更**。→ 判据：审批不能只是"我们这个系统里点了个绿勾"——要留痕在真正的变更通道上，事后能追到人。
+- **★评审期间锁住该项目的再次提升**：`While a review is open for a project, you can't promote that project again`。→ 判据：**分支干净靠"一次只开一个评审"**；允许叠加提升，reviewer 看到的就是移动靶。
+- **★三个条件下"批准"自动禁用**：reviewer 在 GitLab 请求改动、存在冲突、载入评审后又推了新 commit。→ 判据：**按钮要跟着事实失效**；靠人记得"刚才有新提交别点"，等于把正确性押在记性上。
+- **★闸门按环境可选**：开 MR 走评审，或直接提交；仓库配置两种方式都不改。→ 判据：同一套流程要能"严/松"两档切换，否则严的那档会被绕过而不是被遵守。
+- **与 `wb-release-maintain` 既有依赖升级/变更说明条分工**：那些管"改了什么、怎么写说明"；本条管**变更怎么跨环境落地、谁批、批完留什么痕**，重叠约 25%、独有增量 >70%。
+- **提升层**：工作流（跨环境提升与评审闸门）／工具（Git 分支 + MR）／可复用 Skill（提升检查单：逐条 diff → Blockers 清单 → 破坏性确认 → 审批留名 → 评审期锁项目）。触发词：Git-based promotion、canvas diff、Blockers tab、credential secrets never go to the repository、Approve and merge、review 期间锁项目。
+
+## r1292C-1 · 发布闸门的三个真话：收据≠通过、dry-run 不校验注册表、scope 必须归你（来源：OpenClaw `clawhub/publishing` 正文 22,061 字符，2026-12-13 r1292C 实拉；逐串命中 `A submission receipt means ClawHub received the release, not that it has passed review or is publicly available` / `The scope must match the selected publish owner` / `--dry-run does not check slugs` / `other is dropped when it is passed alongside a specific category`；全库 `A submission receipt means ClawHub received the release` 0 / `The scope must match the selected publish owner` 0）
+
+- **★收据只证明"收到了"，不证明"通过了"**：`A submission receipt means ClawHub received the release, not that it has passed review or is publicly available`；校验失败就什么都不发，pending 的发布在安全检查通过前**不进搜索、安装、下载面**；发现恶意内容、反复失败或超时，一律不发。→ 判据：**"提交成功"和"对外可用"是两件事**，把它们合成一个成功提示，就是把未审的东西当成已审的用。
+- **★`--dry-run` 通过不等于能发**：`--dry-run does not check slugs`，类别 slug 是**注册表在真正发布时**校验的，拼错大小写（`Development`）直接失败。→ 判据：**本地预检的边界要写在预检输出里**；让人以为"干跑绿了就能发"，等于制造一次必到的失败。
+- **★元数据的合并规则要写成表，不能靠直觉**：重复项**丢弃而不报错**（且归一化后再匹配，`git,Git` 只算一个）；`other` 与具体类目同时出现时**丢弃 other 再算 3 个上限**；省略 flag = 保留旧值，传空值 = 清空字段；**只改元数据也会产生一个新 patch 版本**（因为"内容未变就跳过"的规则被 flag 打断）。→ 判据：**默认、清空、追加三种意图必须有三种不同写法**；用同一种"省略"表达前两者，用户永远不知道自己的类目是被保留还是被清掉。
+- **★保留词在归一化后查**：`official`、`verified`、`certified`、`staff-pick`、`trusted` 等由平台保留，所以 `Official`、`staff pick` 也照样被拒。→ 判据：**"自称可信"的字段要归平台所有**；不拦这类词，最会自我加冕的发布者最先受益。
+- **★命名空间跟着所有者走**：`The scope must match the selected publish owner`——`@openclaw/dronzer` 只能用 `@openclaw` 身份发；不属于你的 scope 就得改名。→ 判据：**发布身份与命名空间必须一对一**；允许"用别人的 scope 发自己的包"，等于给仿冒开了官方通道。
+- **★静态资产的失败不阻塞发布，安全扫描的缺位要记成"扫描缺位"**：无效主题/无效 prompts/无效主题包会被忽略，发布照常；Plugin Inspector 不在发布时运行、也**从不阻塞发布**，发布后与夜间各扫一次，若 Inspector 自身失败或超时，记为 **Inspector 的结果**，不算你插件的问题，稍后重扫。→ 判据：**区分"产物坏了"与"检查器没跑成"**；把后者算成前者，会让好产物背锅，把前者算成后者，会让坏产物过关。
+- **★不重打包**：已有 `.zip/.tgz/.tar.gz` 直接上传原始归档，"发布的就是上传的"；中断可 Retry upload，存储已接受但提交失败可 Retry release 复用那次上传。→ 判据：**发布链路里每一段重打包都是一个可能改内容的黑箱**。
+- **与 `wb-release-maintain` 的 r1291C-1「跨环境提升闸门」分工**：那条管"改怎么落到另一个环境"；本条管**首次对外发布的 pending/审查/元数据/命名空间**，重叠约 20%、独有增量 >75%。
+- **提升层**：工作流（发布前检查单）／工具（dry-run 与注册表校验的边界）／可复用 Skill（发布检查单：预检边界 → 元数据三态 → 保留词 → 命名空间 → 收据含义 → 扫描缺位归因）。触发词：submission receipt、pending release、dry-run、slug、reserved topics、scope must match、Plugin Inspector。

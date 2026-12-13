@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）
-version: 4.55.0
+version: 4.66.0
 module: SI
 modules: SI,EI
 ---
@@ -416,3 +416,116 @@ modules: SI,EI
 - **★字段预填，编辑即成为输出**：把上游草稿（如模型生成的分析）预填进输入框让人就地改；点 "Regenerate" 时，评论字段的内容直接作为上下文传给下一个 LLM 节点。→ 判据：**让人改比让人从零写便宜得多**，且改后的值必须是结构化变量而非自由文本日志。
 - **与既有条分工**：库里已有"人工审批做成原生节点"（KB 4108/14281，2026-09-27 实拉）与"一个中断节点只问一次"（`si-safety-governance` 4.54.0 第 204 行 LangGraph checkpointer）；本条补**首个响应关闭、二级强制二选一、超时二选一、预填即输出**四个机制细节，重叠约 50%。
 - **提升层**：工作流（确认门结构）/ 可复用 Skill（审批表单模板）。触发词：first response closes、dedicated timeout branch、forcing a final call、pre-filled input、input name becomes output variable。
+## r1285C-3 · 授权清单用「命名组」管：组本身不授权、跨渠道 id 不翻译、`*` 才是跨渠道共享（来源：OpenClaw `channels/access-groups` 正文 36,271 字符，2026-12-13 r1285C 实拉；逐串命中 `A group grants nothing by itself` / `OpenClaw does not translate sender ids between channels` / `Shared entries checked for every message channel` / `accessGroup:<name>` / `You can mix groups and direct entries`；全库 `accessGroups` 0 命中）
+
+- **★组只是名单容器，不授权**：`A group grants nothing by itself`，只有在某条 allowlist（`allowFrom` / `groupAllowFrom` / 房间 users）用 `accessGroup:<name>` 引用它时才生效。→ 判据：**建了组不等于放行**，审计要查"引用点在哪"。
+- **★跨渠道 id 不做翻译，同一个人要有两条 id**：`does not translate sender ids between channels`；Alice 的 Telegram id 与 Discord id 必须分别列在对应渠道键下。→ 判据：**以为写一处全渠道通用会漏授权**，也会误授权同名 id。
+- **★`"*"` 是唯一跨渠道共享键**：`Shared entries checked for every message channel`，其余键只在对应渠道匹配。→ 判据：**全局运维身份放 `*`，业务身份放渠道键**，别混。
+- **★组与直填条目可混用，匹配沿用该渠道原有 `allowFrom` 规则**。→ 判据：**迁移时不必一次全搬**，可先补组再逐步收口。
+- **与 `r1216B`（IP 策略跨应用复用）分工**：那条管网络层 IP 白名单与暂停语义；本条管**身份层命名组与跨渠道 id 语义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（权限清单治理）／可复用 Skill（组引用审计清单）。触发词：accessGroups、message.senders、accessGroup:name、wildcard "*"、no id translation。
+
+## r1286A-3 · 凭证入库的五道硬约束：名字正则、64 KiB、空密钥不可存、遮蔽占位符不许写回、`--value` 对 secret 关闭（来源：OpenClaw《Secrets CLI》`docs.openclaw.ai/cli/secrets` 290,878 字符，2026-12-13 r1286A 实拉；逐串命中 `Names must match ^[A-Z][A-Z0-9_]{0,127}$` / `Values are limited to 64 KiB` / `an empty credential cannot be diagnosed later` / `cannot be stored as values` / `--value is refused with exit code 2 because command-line arguments can leak through shell history and process listings` / `it does not replay the write locally` / `counts them as unresolved credentials (exit 2)`；全库 `__OPENCLAW_REDACTED__` 0）
+
+- **★名字与体积是硬门**：名字必须匹配 `^[A-Z][A-Z0-9_]{0,127}$`；值上限 **64 KiB**，超限不论来自 stdin、`--value` 还是 `--value-file` 都 **exit 2**；文件与 stdin 必须是合法 UTF-8，非法输入**在改库之前**就失败。→ 判据：**格式错误要在写入前挡住**，别写进去一半再回滚。
+
+- **★空值只对 env 放开，secret 不许为空**：原文理由是 `an empty credential cannot be diagnosed later`——空密钥事后无法分辨"没配"还是"配坏了"。→ 判据：**必填类配置禁止空字符串落库**，宁可缺失也不要空占位。
+
+- **★遮蔽占位符不能当值写回**：`__OPENCLAW_REDACTED__` 这类已知掩码值不允许存储；对已有可用条目，set/import 会**跳过并明示 unchanged**，没有旧值时 **exit 2**。→ 判据：**从界面复制出来的掩码粘回系统会覆盖真值**，这条正是防它；遇到 unchanged 提示＝值没变，不是成功写入。
+
+- **★`--value` 只对 env 放开，secret 一律拒绝**：原文 `--value is refused with exit code 2 because command-line arguments can leak through shell history and process listings`；若另一个写入方先把该条目改成 secret，本次写入也会被拒。安全输入只有三种：**非 TTY 的 stdin / `--value-file`（`-` 表示 stdin）/ 无回显交互提示**。→ 判据：**密钥永远不走进命令行参数**；给运维脚本传密钥只走管道或文件。
+
+- **★写后刷新失败只报「已保存 + 去 reload」，不本地重放**：在线写入会顺带刷新配置引用，刷新失败时错误会说明"已保存"并指向 `secrets reload`；`audit` 把存过或解析出的占位符记为 `PLACEHOLDER_VALUE` 并**算作未解析凭证（exit 2）**。→ 判据：**"写成功、引用没刷新"是一个独立状态**，要报成两件事。
+
+- **★出口替换先要"精确主机白名单"**：每条密钥至少有一个**精确允许主机**（`--allow-host` 可重复）之前，出网替换被阻断。→ 判据：**先绑主机再放行**，不要用通配域开闸。
+
+- **与 `r982C-2`（Vault 只读 token / KV v2 最小策略）与 `skills-security-check` 的 `secrets audit` 分工**：那两条管**从哪取、用多大权限取**；本条管**怎么安全写进本地库、写坏怎么报**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（凭据入库面）／安全边界（防掩码回写、防命令行泄漏）／工作流（轮转闭环：audit → configure plan → dry-run → apply → audit → reload）。触发词：A-Z0-9_ 名字正则、64 KiB、empty credential、__OPENCLAW_REDACTED__、--value refused、value-file、not replay locally、PLACEHOLDER_VALUE、allow-host。
+
+## r1287C-1 · 审批门的绕过面在「谁的身份」，不在开关：管理员直通、API key 既跳过又能批准（来源：Activepieces《Flow Approvals》`activepieces.com/docs/flows/flow-approvals` 185,810 字符，2026-12-13 r1287C 实拉；逐串命中 `marked Sensitive and a user without the project Admin role publishes` / `the gate is skipped for them` / `A publish made with an API key skips the gate, and an API key can also approve or reject a request` / `The role editor can't give this right to a custom role` / `the flow stays offline until an approver reviews it`；全库 `skips the gate` 0）
+
+- **★审批只在「敏感项目 + 无管理员角色」这一交集上触发**：项目打上 `Sensitive` 标记（默认关，按项目开）后，**没有项目 Admin 角色的用户**发布时才生成审批请求，且**流程一直离线到有人批准**。→ 判据：**审批门按"对象敏感度 × 发布者角色"算**，不是全局开关。
+
+- **★管理员是直通、不是"批得更快"**：`the gate is skipped for them`——管理员既能直接发布又能批别人的请求。→ 判据：**门要算"谁能跳过"**，跳过的身份要能审计。
+
+- **★API key 是最大的绕过面，而且是双向的**：`A publish made with an API key skips the gate, and an API key can also approve or reject a request`——机器凭据**既免审批又自带审批权**。→ 判据：**自动化凭据不能同时是发布者和审批者**；要么禁 API key 发布敏感项目，要么把批准权只给人。
+
+- **★这个权利不能下放给自定义角色**：`The role editor can't give this right to a custom role`。→ 判据：**审批权是内置角色专属**，别指望靠加角色解决。
+
+- **★审批对象的粒度是"已发布的版本"**：草稿随便改，点 Request approval 才进入待审；批准前线上仍跑旧版本。→ 判据：**审的是将上线的那一版**，不是整个项目。
+
+- **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**策略叠加**；本条管**发布审批门的触发条件与绕过身份**，重叠约 25%，独有增量 >70%。→ **提升层**：安全边界（审批门绕过面）/ 工作流（敏感标记→请求→审批→上线）/ 可复用 Skill（发布审批自查：谁能跳、谁能批）。触发词：Flow Approvals、Sensitive project、Admin skip、API key approve、custom role、offline until approved。
+
+## r1289A-3 · 凭据三向分离：看得见"用了谁" ≠ 能跑 ≠ 能看它产出的数据（来源：docs.n8n.io `changelog/readme.md` §Use your personal credentials in team projects（2.46.0，2026-10-27），85,388 字符，2026-12-13 r1289A 实拉；逐串命中 `Every workflow run acts as a person, and can only use the credentials that person is allowed to use` / `They can't run or publish the workflow with it, or see the execution data it produced` / `Publish checks` / `Existing published workflows keep running` / `projects that use the credential without a share as **Can view**`；全库 `Every workflow run acts as a person` 0 / `can't run or publish the workflow with it` 0）
+
+- **★权限判定的主体是"人"，不是"工作流"**：`Every workflow run acts as a person, and can only use the credentials that person is allowed to use`。→ 判据：**共享一条流不等于共享它的权限**——谁触发就以谁的凭据面为准，"换个人跑"换的是权限边界，不是执行者名字。
+- **★三向分离：可见使用 / 可运行发布 / 可看执行数据**：同事能看到"这条流用了你的凭据"，但**不能跑、不能发布、也看不到它产出的执行数据**（含子流程返回的数据）。→ 判据：**"能看见"被当成"能用"是最常见的越权假设**；设计共享流时三件事要分开授权，合成一个"访问"就必然越权。
+- **★发布检查在发布前指名阻塞凭据**：不能发布的流会在发布检查里**点名是哪条凭据、属主是谁**，并允许改成自己能用的凭据。→ 判据：**权限失败要前移到发布门**——等到运行时报 401/403 才发现，排障成本全压在执行阶段。
+- **★存量已发布流继续跑，新策略只挡新发布**：`Existing published workflows keep running`。→ 判据：**策略上线后"老流照跑"是设计不是漏网**，排障时别把它记成绕过；要清理存量得单独做一轮迁移盘点。
+- **★无共享的项目自动降为 Can view**：Sharing 页把"用了该凭据但没共享"的项目显示为 Can view。→ 判据：**默认可见、默认不可用**是安全默认值，反向默认（默认可用）会让凭据随流扩散。
+- **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**策略叠加**；本条管**凭据依赖的三向授权面与发布前核对**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（权限三分离）/ 工作流（发布前权限核对单）。触发词：personal credentials in projects、acts as a person、can't run or publish、can't see execution data、Publish checks、Can view、存量流照跑。
+
+## r1289C-1 · 身份映射的所有权搬进应用，代价是"生效时机=下一次登录"（来源：docs.n8n.io `changelog/readme.md` §IdP role mapping inside n8n（2.19，2026-04-28），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `re-evaluated on every login` / `With JIT provisioning enabled` / `write expressions against SAML attributes or OIDC claims` / `The IdP only needs to send standard group membership data`；全库 `re-evaluated on every login` 0 / `Instance and project roles via SSO` 0）
+
+- **★把映射逻辑从 IdP 搬进应用，换来的是"改权限不用改 IdP"**：管理员在应用里用 `$claims` 写表达式，对 SAML 属性或 OIDC claim 求值，自动分配实例角色与项目角色；IdP 只需发**标准组成员数据**。→ 判据：**"组织改组就得去改 IdP 配置"是所有权错配**——映射规则属于业务方（应用），IdP 只管事实（成员在哪个组）。谁改谁负责，故障域才对得上。
+- **★表达式匹配是为了覆盖"非标准组结构"**：纯字符串匹配够不到的结构，用表达式能到。→ 判据：**映射层要能表达"前缀/层级/多值"**，否则一遇到组命名不规范就退回手工授权，治理立刻失效。
+- **★生效时机是"每次登录重新求值"，不是实时推送**：`re-evaluated on every login`。→ 判据：**降权/调岗不会立刻生效到所有会话**——高风险场景（离职、越权事件）必须补一步"强制会话失效/改签 token"，指望映射自己生效就是留窗口。
+- **★JIT 前置：用户得先被创建出来**：映射在 `With JIT provisioning enabled` 下才自动落到新用户。→ 判据：**"规则配好了但人进不来"先查 JIT**，这是和"规则写错"完全不同的故障面。
+- **与 `si-safety-governance` 既有"审批按上下文栈组合"分工**：那条管**动作级策略叠加**；本条管**身份→角色的映射所有权与生效时机**，重叠 <20%、独有增量 >80%。→ **提升层**：安全边界（映射所有权与生效窗口）/ 可复用 Skill（"改完权限什么时候生效"必答清单）。触发词：IdP role mapping、$claims、SAML attributes、OIDC claims、standard group membership、re-evaluated on every login、JIT provisioning、强制会话失效。
+
+## r1290A-1 · 人工审批的三件事要分开记：谁批的、何时批的、批完卡片留不留（来源：docs.n8n.io `changelog/readme.md` §Capture who approved and when in human-in-the-loop steps（n8n 2.30，2026-07-07 发布），88,820 字符，2026-12-13 r1290A 实拉；逐串命中 `respondedAt` / `After Decision` / `Capture Who Responded` / `webhook-waiting-slack`；全库 `respondedAt` 0 / `After Decision` 0 / `Capture Who Responded` 0 / `webhook-waiting-slack` 0）
+
+- **★"何时答复"默认就有，"谁答复"要显式打开**：所有 Send and Wait 节点（Slack、Telegram、Discord、WhatsApp、Google Chat、Gmail、Outlook、Email/SMTP、Teams、Chat Trigger）在收到响应的那一刻输出 `respondedAt` ISO-8601 时间戳，`No configuration is required`、`does not change the output shape for existing workflows`；而"谁批的"要另开 `Capture Who Responded`。→ 判据：**时间轴是便宜的默认项，身份是昂贵的可选项**——审计只写"某时批了"而没写"谁批的"，等于没留证据。
+- **★答复者身份记的是四项原始字段，不是显示名**：Advanced Interactivity 记录其 `ID, name, username` 与（Slack 且 scope 允许时）`email`，外加频道与消息 ID。→ 判据：**审计主键用 ID，姓名只是注释**；只存昵称的留痕，改个名就对不上人。
+- **★不在名单的人得到的是一封私信，不是拒绝**：`Anyone not on the list gets a private notice you can word yourself, and the workflow keeps waiting`。→ 判据：**"无权批准"要写成"你不在批准人里，流程仍在等别人"**——直接报错的写法会让申请人以为单子废了，从而重复提交。
+- **★决策之后消息怎么处置是三档，不是两档**：`After Decision` 可选"显示结果并撤按钮（默认）""只撤按钮""保持原样"。→ 判据：**审批卡本身就是审计界面**——留着按钮的已决消息，最容易被下一个人再点一次；默认档（显结果+撤按钮）才是安全默认值。
+- **★审批要先满足可达性，才谈功能**：Slack 需实例可被公网 HTTPS 访问、开 Interactivity、Request URL 指到 `https://<实例>/webhook-waiting-slack`、并把 signing secret 填进凭据；Telegram 只支持 443/80/88/8443 端口。→ 判据：**内网自建实例上用 IM 审批，第一步是打通回调地址**，不是配节点。
+- **与既有条分工**：`agent/agent-guild` Cap53 管**审批列表=响应权而非可见权的反模式**、`si-safety-governance` 既有条管**审批按上下文栈组合**；本条管**三类留痕字段的分工（时间/身份/卡片状态）与可达性前置**，重叠约 45%、独有增量 >50%。→ **提升层**：工作流（人工审批留痕设计）／可复用 Skill（审批卡四要素：谁、何时、结果、卡面处置）。触发词：respondedAt、Capture Who Responded、Restrict Who Can Approve、After Decision、webhook-waiting-slack、signature secret、human-in-the-loop 审计。
+
+## r1290B-3 · 策略是"三态"不是"开关"：null 不限制、空列表全禁、非空才放行（来源：docs.langflow.org `api-governance-policy`，15,283 字符，2026-12-13 r1290B 首次实拉该页；逐串命中 `null means unrestricted` / `[] denies every integration` / `managed_externally` / `unrestricted` / `reserved deny-all`；全库 `tri-state` 0 / `managed_externally` 0 / `blocked_action_keys` 0）
+
+- **★"没配"和"配成空"是相反的两件事**：`null means unrestricted`、`[] denies every integration`、非空列表只放行列出的项。→ 判据：**空列表在策略里通常是"全禁"，在配置里却常被读成"没限制"**——写配置模板时必须把两种语义写进注释，否则一次"清空列表"就等于一键关停全部集成。
+- **★数据库为兼容旧语义加了保留的 deny-all 标记**：`The database retains the legacy meaning of an empty list and uses the reserved deny-all marker so old replicas enforce the same decision during an upgrade`。→ 判据：**语义迁移要留一个显式哨兵值承载旧含义**——直接把空数组改成"全禁"，老副本会按旧读法放行，升级窗口里就出现安全落差。
+- **★读结果前先读"是谁在管"和"有没有上限"**：`GET /api/v1/integrations/policy/effective` 返回 `managed_externally` 与 `unrestricted`；`Check unrestricted before interpreting an empty allowed-provider result`——显式配的空上限和外部托管的空上限都表示全禁。→ 判据：**"允许列表为空"必须先分辨"没人管"还是"管的人设了零"**，只看列表长度必然误判。
+- **★策略视图按角色分层，超管才看得到运营方的屏蔽键**：`Only superusers receive the operator's blocked action keys and the complete loaded provider list`；普通用户只拿到空 `blocked_action_keys` 与允许的 provider。→ 判据：**把"被禁了什么"当成敏感信息**——向普通用户暴露屏蔽清单，等于公开绕过路线。
+- **★审计结果里"属主覆盖"是独立的一档**：授权审计 API 的 `result` 取值含 `allow`、`deny`、`owner_override`。→ 判据：**"因为我拥有它所以放行"要和"按规则放行"分开记**——合并成一档后，权限模型的坏味道永远查不出来。
+- **与既有条分工**：`si-safety-governance` 既有条管**策略叠加与任一 deny 即 deny**、`r1290A-1` 管**审批留痕**；本条管**三态语义、旧语义哨兵、生效策略自检与 owner_override 分档**，重叠约 30%、独有增量 >65%。→ **提升层**：工具（策略模型与审计枚举）／工作流（策略变更前读 effective）。触发词：null means unrestricted、[] denies every integration、managed_externally、unrestricted、reserved deny-all、owner_override、policy-bundle。
+
+## r1290C-2 · 把"要不要人批"落在工具级闸门，而不是提示词里求模型自觉（来源：docs.n8n.io `changelog/readme.md` §Human-in-the-loop for AI tool calls（n8n 2.6，2026-01-26 发布），88,820 字符，2026-12-13 r1290C 重拉；逐串命中 `prompt-based safeguards` / `deterministic control` / `gate a tool` / `exposed as tools`；全库 `prompt-based safeguards` 0 / `deterministic control` 0 / `gate a tool` 0）
+
+- **★闸门建在工具上，不在提示上**：`A gated tool cannot execute unless a human explicitly approves the action`，官方明说这样 `removes the uncertainty of prompt-based safeguards and insulates you from probabilistic agent behavior`。→ 判据：**"提示词里写不要删库"是概率约束，"这个工具要人批"是确定性约束**；高风险动作只能靠后者。
+- **★要能逐个工具设，而不是整包开或整包关**：`Apply approval selectively, so some tools execute autonomously while others require review`。→ 判据：**全量审批会把 Agent 退化成手动工具，全不批等于没闸门**；按"破坏性/对外发送/写生产"三类挑，其余放行。
+- **★覆盖范围要含"被当工具用的东西"**：包括 `MCP Client tool or sub-workflows exposed as tools`。→ 判据：**子流程和 MCP 工具是审批的盲区**——闸门只挂在原生工具上，Agent 换条路就能绕过去。
+- **★审批可以跨人跨通道路由**：因为审批步骤复用普通集成，"Slack 发起、邮件让另一个人批"是正常形态，`approvals are not limited to a single user or interface`。→ 判据：**审批的价值在"该批的人能批到"**，不在"发起人自己点一下"——路由设计要和授权矩阵对齐。
+- **★配置动作是"在连线上加一步"**：在 AI Agent 的工具连线点 `+`，选 `Add human review step`，再配审批人、消息与可执行动作。→ 判据：**闸门要长在拓扑上**（连线即边界），长在配置文件里就得靠人记得同步。
+- **与既有条分工**：`si-safety-governance` 既有条管**审批留痕与策略叠加**、`r1290A-1` 管**谁批的/何时批的**；本条管**闸门挂载层级（工具级）、选择性放行、子流程与 MCP 盲区**，重叠约 35%、独有增量 >60%。→ **提升层**：工作流（Agent 工具治理）／可复用 Skill（三分类闸门表：破坏性/对外发送/写库必批）。触发词：human-in-the-loop tool calls、gate a tool、deterministic control、prompt-based safeguards、MCP Client tool、sub-workflow as tool。
+
+## r1291A-1 · 审批放行的作用域是"命令+目录"，自动化要铸可撤销的常驻授权（来源：OpenClaw `cli/approvals` 正文 47,243 字符，2026-12-13 r1291A 实拉；逐串命中 `always allow here` / `the command's exact arguments and current working directory` / `the use count` / `Concurrent local edits are rejected instead of overwritten`；全库 `exact arguments and current working directory` 0 / `the use count` 0）
+
+- **★"永久允许"允许的不是这个工具，是这一次调用**：原文 `For exec requests, allow-always means always allow here: the generated grant is tied to the command's exact arguments and current working directory. The same command from another directory requires a separate approval.` → 判据：**判断一个"记住我的选择"安全不安全，就看它记住了什么键**——记住"命令名"会把 `rm` 记住成"删任何东西都可以"；记住"参数 + 工作目录"才落到具体一次调用上。
+- **★自动化发起的审批要铸"常驻授权"，不是往白名单里塞一行**：cron 等自动化产生的 `allow-always` 铸成 scoped standing grant，`grants list` 能看见"所属自动化、精确命令、使用次数、状态（until revoked / expires in N days / expired / revoked）"，`grants revoke` 可撤；重复撤销无副作用；**编辑或删除那个自动化本身就使授权失效**，不必记得去撤。撤销在"下一次发生时的 spawn boundary"生效——那一次会重新问一遍。→ 判据：机器发起的"一直允许"必须有主（owning automation）；没有 owner 的常驻授权等于永久后门；撤销还要说清从哪一次起生效。
+- **★永久是显式字段，不是默认**：`--expires-in-days` 冻结明确寿命，否则用配置里的 `tools.exec.grantExpiryDays`。→ 判据：任何"一直允许"都要能回答"到哪天为止"，答不出来就是无期授权。
+- **★改策略是"读-比-写"，并发编辑被拒而不是被覆盖**：`Saves retain their snapshot-hash compare-and-set check; a stale hash requires reloading and reapplying the edit.`；`set --node` 也先读节点当前哈希再提交，`concurrent local edits are rejected instead of overwritten`。→ 判据：安全策略这类"多人可能同时改"的文档，直接覆盖会把别人刚加的规则静默吞掉；**回包不确定时先 `get --json` 核对，绝不因为"没看到确认"就再写一遍**（`an uncertain reply never falls back to a direct local write`）。
+- **★真源在执行侧，控制面只能表达意图**：`The host approvals document is the enforceable source of truth`——请求的 `tools.exec` 策略只能收窄或放宽意图，合并结果由 host 规则推出；老节点宁可把"有效策略"显示成不可用，也不假设网关的请求策略在 host 上同样生效；per-session 的 `/exec` 覆盖不在这个视图里。→ 判据：查"到底允许什么"要问真正执行的那一侧；控制面的配置只是愿望清单，两者不一致时按严的那份执行。
+- **★换通道不换授权**：`Routing changes only the mutation transport, not what any policy or grant authorizes to execute.` → 判据：别拿"我走本地/网关/节点"解释权限差异——传输路径和授权范围是两件事，换路不会让原本被拒的命令变得可执行。
+- **与 `si-safety-governance` 既有审批条分工**：`r1289A-1` 管"审批留痕三类"、`r1290C-2` 管"工具级闸门放哪"；本条管**放行凭证的作用域、所有权、到期、并发写入与真源层级**，重叠约 30%、独有增量 >65%。
+- **提升层**：工作流（审批授权治理）／工具（CAS 写策略、grant 生命周期）／可复用 Skill（常驻授权台账三列：owner / 精确命令 / 到期）。触发词：allow-always means always allow here、exact arguments and current working directory、standing grant、use count、snapshot-hash compare-and-set、host approvals document is the source of truth、expires-in-days、spawn boundary。
+
+## r1291C-2 · 策略要在"所有能产生执行的入口"生效，拦截要给定位并留审计（来源：n8n `changelog/readme.md` §Control which nodes users can add and run, per instance or per project（2.44，2026-10-13），88,820 字符，2026-12-13 r1291C 重拉；逐串命中 `CLI imports, source control pulls, and credential tests are checked too` / `lists each blocked node with a link to find it` / `Every block also sends an audit event` / `including the version you read`；全库 `CLI imports, source control pulls, and credential tests` 0）
+
+- **★检查点是"入口清单"，不是"运行按钮"**：策略在保存、发布、运行时检查，也检查 **agent 在配置或聊天里用工具**、**CLI 导入**、**源码控制拉取**、**凭据测试**。→ 判据：只挡界面里点运行＝摆设；**把所有能产生执行的入口列成清单，一个不漏**（尤其 agent 与 CI 这两条旁路，是绕开治理最常见的路）。
+- **★拒绝要指路，不是一句"禁止"**：被拦的节点在搜索里带锁图标、详情变只读；发布或运行时直接拒，并 `lists each blocked node with a link to find it`。→ 判据：**拒绝信息里必须含"改哪里"**，否则用户只能瞎试或找管理员，治理成本全转到人身上。
+- **★每次拦截都发审计事件**：`Every block also sends an audit event` 到日志外发目的地。→ 判据：**静默拦截查不出"谁在反复试探"**；拦截日志是发现内部绕行企图的唯一线索。
+- **★三态规则 + 层级优先**：规则是 allow / deny / delegate 的有序列表加默认动作；实例先评——`A deny there is final`（项目不能覆盖），allow 才交给项目决定（项目只能更严），delegate 默认拦、项目可显式放行。→ 判据：这就是"**默认拒绝 + 显式放行 + 上层可一票否决**"的写法；把默认设成 allow，等于所有治理都靠有人主动去关。
+- **★写策略是"读版本-整份写回"的乐观锁**：`GET` 读当前策略与 `version`，`PUT` 整份带回 `including the version you read`，约一秒生效。→ 判据：**策略这类全局文档必须带版本号写回**，否则两个人同时改，后写的把先写的静默吞掉。
+- **与 `si-safety-governance` 既有"节点/凭据策略"条分工**：既有条管策略的内容口径；本条管**检查点覆盖面、拒绝可定位、拦截审计与并发写入**，重叠约 30%、独有增量 >60%。
+- **提升层**：工作流（策略落地的入口清单）／工具（版本化 PUT）／可复用 Skill（策略上线检查单：入口全覆盖 → 拒绝带定位 → 拦截留审计 → 版本化写入 → 默认拒绝）。触发词：node type policy、delegate、a deny there is final、CLI imports source control pulls credential tests、each blocked node with a link、audit event per block、version you read。
+
+## r1292B-2 · 凭据治理的六步闭环与分档退出码：执行型引用默认拒绝、计划落文件、绝不本地回退（来源：OpenClaw `cli/secrets` 正文 15,073 字符，2026-12-13 r1292B 实拉；逐串命中 `audit --check returns 1 on findings` / `Unresolved refs return 2` / `rejects exec-containing plans unless --allow-exec` / `refuses without a local fallback`；全库 上述四条均 0）
+
+- **★固定六步闭环，不许跳步**：`audit --check` → `configure --plan-out <文件>` → `apply --dry-run` → `apply` → 再 `audit --check` → `reload`。→ 判据：**凭据整改必须是"查-出计划-验计划-执行-复查-生效"**；直接从"查"跳到"改"，中间没有任何可审的中间态。
+- **★计划写成文件，而不是存在内存里**：`configure --plan-out` 输出一份 JSON，下一步 `apply --from` 读它；干跑只验证、默认**跳过执行型检查**，写模式遇到含 exec 的计划直接拒，除非显式 `--allow-exec`。→ 判据：**"会执行命令的凭据来源"是单独一档风险**，默认关、要开必须点名，且干跑与写两处都要点名。
+- **★退出码分档，专供门禁**：有发现返回 1；有未解析引用返回 2（**不论是否加 --check**）；存储校验与披露策略失败返回 2；取名不存在返回 3。→ 判据：**"配置有问题"和"根本没解析出来"必须是不同码**，否则 CI 里一个 1 就分不清是该改配置还是该补凭据。
+- **★活着的网关不可用就拒绝，绝不本地回退**：`If the running Gateway is older or cannot be reached, the command refuses without a local fallback`——要更新或停掉那个网关再重试。→ 判据：**状态所有者不在场时，宁可拒绝写**；偷偷写本地库会造成"两份真相"，而其中一份永远不会再被读。
+- **★保存成功但刷新失败：报已保存，不回放写**：写操作若在保存后刷新配置引用失败，错误里明确"已保存"并指你去 `reload`，而不是把整笔写重放一遍。→ 判据：**写与生效是两个事务**，失败回包要说明"哪一步成了、下一步做什么"，重放只会产生重复副作用。
+- **★出站替换要先绑精确主机**：secret 的出站替换在每个 secret 至少有一个精确允许主机之前被阻断，用可重复的 `--allow-host` 绑定或替换；这个纯策略形式不问、也不替换现有值。→ 判据：**密钥能被用在哪里，必须在用之前写明**；只写"能读"不写"能发到哪"，等于给出了外带通道。
+- **与 `si-safety-governance` 既有「凭据三向分离」「审批授权作用域」条分工**：那两条管"谁能看见、谁能跑、授权怎么撤"；本条管**整改闭环、执行型来源的门、退出码分档、所有者缺位时的拒绝、出站主机白名单**，重叠约 25%、独有增量 >70%。
+- **提升层**：工作流（凭据整改的六步闭环）／工具（audit/apply/reload 与退出码）／可复用 Skill（凭据整改检查单：先查 → 计划落文件 → 干跑 → 点名放行 exec → 执行 → 复查 → 重载 → 绑出站主机）。触发词：secrets audit --check、plan-out、--allow-exec、exit 1/2/3、no local fallback、--allow-host。

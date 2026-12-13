@@ -1,6 +1,6 @@
 ---
 name: wb-teaching
-version: 1.4.0
+version: 1.5.0
 description: 教用户学一个新技能/概念（跨会话持续学习）。当用户要求"教我 X / 讲解 X / 我想学 X / 带我入门 X"，或需要为用户规划学习路径、产出课程式讲解时使用。方法论：使命锚定（MISSION）+ 学习记录（ADR 式）+ 流利度≠存储强度（检索练习/间隔/交错）+ 最近发展区 + 课时=自包含可复用组件课件。触发词：教我、讲解、操作说明、让用户照做、步骤怎么写、新手友好、学习路径、入门、带我学、课程、练习、复习、巩固、知识点。
 module: KI
 modules: KI
@@ -119,3 +119,14 @@ Kalyuga, Ayres, Chandler & Sweller 的 expertise reversal effect 综述：对新
 - **★用户随时可用的四条指令**：`show progress`（重画地图）/ `harder`、`easier`（调难度）/ `just tell me`（仅本题跳出苏格拉底模式）/ `save state`（输出可粘贴的紧凑块：主题、地图与等级、误解笔记、已覆盖内容），下次用 `resume from:` 续上。
 - **★不奉承**："不太对——如果 Y 成立，X 会怎样？"优于"很好的尝试！"。
 - 与既有条目分工：`wb-teaching` 已有使命锚定、学习记录、检索练习/间隔/交错、最近发展区；本条管**带练时的提问节奏、等级刻度与升级判据、会话存续块**，重叠约 35%，独有增量 >65%。→ **提升层**：工作流（一对一教学的执行序列）/ 可复用 Skill（可粘贴的教学状态块）/ 模型（"掌握"的判定口径）。触发词：socratic-tutor、teach me、quiz me、drill me、skill map 0-5、one question at a time、diagnostic、spaced review、save state。
+
+## r1294B-1 · 学习是有状态工程：使命文件、学习记录、组件复用、流畅强度与存储强度（来源：GitHub `mattpocock/skills`·`skills/productivity/teach/SKILL.md`（SHA 493fa3ba），2026-12-13 r1294B 经 GitHub contents API 实拉；逐串命中 `The state of their learning is captured in this directory in several files` / `MISSION.md` / `learning-records` / `Fluency strength` / `Storage strength` / `desirable difficulty` / `Zone Of Proximal Development` / `Reuse is the default, not the exception` / `difficulty is the enemy` / `difficulty is the tool`；全库 `fluency strength` 0 / `zone of proximal development` 0）
+
+- **★把"教学"当有状态工程，六个文件各司其职**：`MISSION.md`（**为什么想学**，一切教学的地基）、`RESOURCES.md`（可信资源清单）、`reference/*.html`（压缩后的速查件，可打印度高）、`learning-records/*.md`（像 ADR 一样记"非显然的洞察"，编号递增）、`lessons/*.html`（**一课一个 HTML、只管一件小事**）、`assets/*`（跨课复用组件）、`NOTES.md`（偏好草稿）。→ 判据：**没有使命文件的课程，抽象到没人能判断下一步该学什么**。
+- **★流畅强度 ≠ 存储强度**：当场取回的快感会制造"我掌握了"的错觉，**长期留存才是目标**；靠"合意难度"（desirable difficulty）建留存：**提取练习（凭记忆回想）、间隔（把练习摊开）、交错（把相关但不同的主题混练，仅技能练习用）**。→ 判据：**感觉越顺的复习，留下的越少**。
+- **★知识与技能用两套难度策略**：学知识时**难度是敌人**（它吃掉工作记忆）；练技能时**难度是工具**（费力提取才长出存储强度）。→ 判据：**同一份材料，讲的时候要降难度，练的时候要加难度**，两者不能混为一谈。
+- **★一课的粒度与判据**：短、能很快做完、**给一个可继续搭的"具体赢一次"**、落在最近发展区（ZPD）。ZPD 怎么定：**读学习记录 → 按使命推该教什么 → 选最贴合的那件**。→ 判据：**一节课要能被一次工作记忆装下**；装不下就是课切错了，而不是学员不行。
+- **★组件复用是默认而不是例外**：写新课前先读 `assets/`，能用现成组件就复用；需要新的可复用件就写成组件并链接，**绝不内联一段将来会重复的代码**；共享样式表是每个工作区的第一个组件，保证课程像一门课而不是一堆一次性页面。→ 判据：**第二课重复第一课的代码，就是资产库失效**。
+- **★测验要给不出线索**：每个选项**字数（尽可能连字符数）一致**、正确答案的位置在题间轮换、格式与顺序都不透露答案。→ 判据：**选项长度差本身就是泄题**。
+- **★不信任参数化记忆**：资源清空时先去找**高质量、高可信的一手资源**，课程里撒满引用链接；"智慧"来自真实世界互动，默认姿态是**把人导向一个高声誉的社群**（尊重其不愿加入的选择）。
+- **提升层**：工作流（多会话学习工程）／可复用 Skill（课程与记录模板）／工具（HTML 课件 + 组件库）。

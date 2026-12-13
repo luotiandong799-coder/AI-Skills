@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb循环CE/RO/AC/AE、复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·归因非定论·原始trace留全·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try是实验须回看·Problem写成本·只定一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））·决策日志（过程vs结果·事前写理由·置信度校准·延迟回填）
 module: RI
 modules: RI,EI
-version: 2.46.0
+version: 2.47.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -474,3 +474,14 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **独点1 · 同一时间全员同一顶帽，禁把不同帽分给不同人**：de Bono 官方明确批评「advising participants to adopt different hats at the same time」「treat hats as personality types」是错误、违背平行思维；角色从人身上移到时间上——黑帽五分钟提案者也找风险、黄帽五分钟反对者也说好处。→ 判据：记「谁何时戴哪帽」时间轴，不给人贴「黑帽人格」标签；主持人兼决策者会把换帽指令变成引导结论的信号。
 - **独点2 · 六帽语义与顺序硬约束**：白事实/红感受（无需理由≤3min）/黑风险（必给逻辑理由，非坏帽）/黄价值（逻辑积极论证）/绿创意/蓝控流程（定议程+收尾结论与行动）。黄在黑前（批判先出现会关闭找优点）；蓝首尾；建议序列 蓝→白→绿→黄→黑→蓝（解题）或 蓝→白→黄→黑→红→蓝（检验方案）。每帽 3–5min、绿约 10min、整体 30–40min、4–8 人；>12 人红帽流于形式。
 - **独点3 · 价值三件与边界**：规定角色降自我防御 + 投射注意力到六面 + 颜色符号使切换轻量；只组织讨论不证明方案正确，brainstorming 近似单独拉长绿帽非六帽。与 §r1222B ORID、§r903B KPT/SSC、§r767C AAR 分工——六帽管「按思考模式分批推进」，可先按帽产材料再按 ORID 收 owner/date。判重全库六顶思考帽 0 专节（命中均判重词面）。
+
+## r1293B-3 · 复盘的改进对象是"agent 的环境"：已有检查没接线也算发现，机械违规先建检查再谈写规则（来源：GitHub `mattpocock/skills`·`skills/engineering/retro/SKILL.md`（SHA 9b22ff70），2026-12-13 r1293B 经 GitHub contents API 实拉；逐串命中 `You are suggesting improvements to the coding agent's environment` / `a check that already exists but sits unwired or silently broken is the finding, not a reinvention` / `A repo with no guardrail ... is itself a finding` / `Default to building the check over writing the rule`；全库 `an un-linted repo is a standing missed opportunity` 0）
+
+- **★复盘改的是环境，不是这次的代码**：产出是"下一次跑得更好"的环境候选，分七类——**导航**（找文件难→给导航指针）、**自动检查**、**编码规范**、**全局 AGENTS.md**、**工具经济**（token 低效的 CLI/MCP）、**空操作**（改了也不影响行为的指令）、**信息访问**（把 dev server 日志 tee 出来、第三方只读）。→ 判据：**每条候选都要挂到"哪一次具体卡顿"上**；挂不上的就是感想，不是复盘。
+- **★先读仓库自己的 lint/check/test 与 CI，再谈新检查**：**"已有但没接线、或悄悄坏了"本身就是发现，不是要重造的东西**；且**一个既无 pre-commit hook 又无 CI 跑 lint/typecheck/test 的仓库，本身就是一条发现**——"没 lint 的仓库是持续的错失，不是中性默认"。→ 判据：**先问"这条检查存在吗、在跑吗"**；直接新建，会让两套规则并存且互相打脸。
+- **★机械违规 → 建确定性检查；判断类 → 才写规范**：固定语法形态、被禁 API、import 形状、文件位置这类**机械违规一律做成确定性检查**（仓库自有 linter 的自定义规则 / 新 pre-commit hook / 新 CI job，挑repo 里最便宜的那条路）；`CODING_STANDARDS.md` 只留给**真正的判断类**（跨文件一致性、"与周边风格一致"这种护栏永远替代不了的）。→ 判据：**默认建检查，而不是写规则**；写成散文的机械规则，只能靠人反复提醒。
+- **★规范由评审方施加，不由实现方**：实现 agent 的**上下文压力最大**（要探索、写码、调失败），评审 agent 压力最小（只收 diff）；所以**编码规范归评审 agent 管**。→ 判据：**把规范塞给最忙的那个环节，规范就会被跳过**。
+- **★AGENTS.md 只放导航指针**：它被推给每个在该仓库工作的 agent 的上下文，应"极其克制"地使用，通常只放指向别的文件的**导航指针**；规范文件超过 1,000 行也要加导航指针；文档→做成 references，技能→用于文档或用户显式调用的命令（因为技能 description 本身就进上下文）。→ 判据：**常驻上下文的东西按"每个 token 都付租金"来写**。
+- **★AGENTS.md 太大本身就是候选**：把其中的**引导性指令搬到规范或自动检查**去；并顺带清掉**不改变行为的空操作指令**。→ 判据：**指令文件的健康度看"删掉它行为会不会变"**。
+- **与 `ri-retrospective` 既有复盘条分工**：既有多在"过程怎么复盘"；本条是**把复盘产物落成环境改动**（七类候选 + 检查优先 + 归评审方），重叠约 25%、独有增量 >65%。
+- **提升层**：工作流（复盘→环境改动）／工具（guardrail 接线）／可复用 Skill（七类候选清单 + "建检查优先于写规则"判据）。触发词：retro、agent environment、unwired check、no guardrail、mechanical violation、CODING_STANDARDS、navigation pointer、no-ops、tool economy。

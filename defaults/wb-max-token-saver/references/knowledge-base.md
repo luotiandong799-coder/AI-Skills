@@ -2339,3 +2339,41 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **落地顺序**：查索引 → 命中就取单页 `.md` → 站点有检索端点就改成检索 → 只有"要综合多页"才拉 `llms-full`；顺序反过来就是拿最贵的路径做最轻的事。
 - **与既有条分工**：库里已有 llms.txt / llms-full 提法 1,815 处（含 r486 系、r8003 系），本条只补三点独有增量：**检索端点替代爬页、页内 `agent:` 机读块、`.md` 追尾**，重叠约 40%。
 - **提升层**：工具（取文路径选择）/ 工作流（索引→检索→单页→全文四级）。触发词：llms.txt 索引、llms-full、`.well-known/search`、`agent:` 块、`.md` 追尾、别逐页爬。
+## r1284B-3 · 每个技能每轮都在付上下文税：按"从未调用 × 单位成本"排序关停（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills`，400,972 字符，2026-12-13 r1284B 本轮实拉；逐串命中 `Every skill in the skill listing adds to your context on every turn` / `what each of your skills costs and how often it gets used` / `start with the ones that have the highest context cost`；全库 `skill-doctor` 0 命中）
+
+- **★装了就付费，用不用都付**：`Every skill in the skill listing adds to your context on every turn`。→ 判据：**技能库不是越多越好**；先算"每轮固定成本 = 所有技能名单+描述"，再谈能力覆盖。
+- **★关停顺序：先看"从未调用"，再看"单位成本最高"**：官方报告同时给**每个技能的成本与调用次数**，并明确 `start with the ones that have the highest context cost`。→ 判据：**按 成本×0 使用 排序清退**；只按数量删会误删高频重技能。
+- **★未用的插件与未触发的技能要分开报**：报告同时列"未调用技能"与"近期未用插件"。→ 判据：**技能闲置 ≠ 插件闲置**，两者清理动作不同（关技能 vs 卸插件）。
+- **★成本可见才谈治理**：官方提供 `/doctor` 估总量与最大贡献者、`/skill-doctor` 逐项成本与次数。→ 判据：**没有每项成本的清单就没有清理依据**；自建库也要能一键列出"每技能字符数 × 近 N 次调用"。
+- **与既有条分工**：本技能既有条管命令输出压缩、工具输出外置与节省率分层；本条补**技能清单本身的常驻成本与清退排序**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（技能库定期盘点与清退）／可复用 Skill（成本×使用次数台账）。触发词：every turn context cost、skill-doctor、highest context cost first、never invoked、unused plugins。
+## r1285B-2 · 技能正文按「模型会不会错」裁剪：没有这条指令它会不会做错，答否则删（来源：agentskills.io `skill-creation/best-practices.md` 15,386 字符，2026-12-13 r1285B 实拉；逐串命中 `Would the agent get this wrong without this instruction?` / `If the answer is no, cut it` / `Skills scoped too narrowly force multiple skills to load` / `a skill that also covers database administration is probably trying to do too much`；全库 `会不会做错` 0 命中）
+
+- **★逐条过裁剪问句**：`Would the agent get this wrong without this instruction?`，答"不会"就删；不确定就测；整件事模型本来就能做好，说明这个技能没价值。→ 判据：**技能不是知识库**，写给模型猜不到的那部分（项目约定、非显然坑、具体 API）。
+- **★"解释常识"是纯成本**：PDF 是什么、HTTP 怎么跑、迁移做什么——模型都知道；写了只挤占上下文。→ 判据：**删掉定义式段落**，换成一句"用 pdfplumber，扫描件退 pytesseract"。
+- **★技能粒度像函数：要能独立交付一件连贯的事**：切太窄会让一次任务加载多个技能（开销 + 指令冲突），切太宽又难精确激活；查库 + 格式化算一个单元，再包数据库管理就过头。→ 判据：**一个技能一个动词性职责**，跨职责拆开或指向别的技能。
+- **★从真实经验长出来，不从通用知识编**：做完一个真实任务后回捞"走通的步骤 / 你纠偏的地方 / 输入输出格式 / 你补的项目背景"；有现成 runbook、review 评论、修复 patch 时用它们合成，比"最佳实践文章"合成强。→ 判据：**没有一次真实执行就还没有技能**。
+- **与既有条分工**：本技能既有条目管节省率分层与清单成本；本条管**正文内容取舍判据与粒度**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（技能瘦身）／可复用 Skill（裁剪四问）。触发词：cut test、would the agent get this wrong、coherent unit、real expertise、token 竞争。
+
+## r1288B-1 · 批量生成的三档节流是参数化的，不是"一次发一批"（来源：Langflow《Batch Run》`docs.langflow.org/batch-run` 5,179 字符，2026-12-13 r1288B 实拉；逐串命中 `Rate-limit responses automatically reduce the batch size` / `batch_size` `Default=5` / `delay_between_batches` / `max_rate_limit_retries` `Default=3` / `If empty, all columns are formatted in TOML` / `model_response` / `A DataFrame with all original columns plus the model's response column`；全库 `Rate-limit responses automatically` 0）
+
+- **★限流要能自动降批，而不是失败退出**：`Rate-limit responses automatically reduce the batch size`——撞到上游限流时这一批自动缩小继续跑。→ 判据：**批量作业的稳态是"自适应降速"**，把限流当致命错误会让整批停在半路，前面跑完的行也难对齐。
+- **★三个旋钮要显式设，默认值不是最优**：`batch_size` 默认 **5**、`delay_between_batches` 默认 **0** 秒、`max_rate_limit_retries` 默认 **3**（每请求）。→ 判据：**不设批间延迟 + 不设重试次数 = 靠平台兜底**；免费/低档账户上应把 batch 降到 2–3、延迟 1–2 秒，把"限流重试"留给少数偶发。
+- **★输入列名要给，否则整行按 TOML 拼**：`column_name` 为空时 `all columns are formatted in TOML`。→ 判据：**多列数据集不指定列，模型会收到一整段 TOML 而不是那句提示**——结果看似正常实则是格式问题，不是模型问题。
+- **★输出是"原列 + 一列响应"，列名可配**：`output_column_name` 默认 `model_response`，产物 `batch_results` 是 `A DataFrame with all original columns plus the model's response column`。→ 判据：**批量结果必须保留原始列**（id/序号/标签），否则回写评测集时无法逐行对齐。
+- **与 `r1288A-1` 分工**：那条管**单流程的轻评测机制（三列/串行/回写）**；本条管**批量跑的量控参数（批大小/批间延迟/限流重试/列契约）**，重叠 <25%。→ **提升层**：工具（批量组件参数）／工作流（批量节流配置单）。触发词：Batch Run、batch_size 5、delay_between_batches、max_rate_limit_retries 3、column_name 空走 TOML、model_response 列、batch_results。
+
+## r1289A-2 · 入口闸门：在执行开始"之前"就拒掉请求（来源：docs.n8n.io `changelog/readme.md` §Webhook node: Only Run If（2.28，2026-06-23），85,388 字符，2026-12-13 r1289A 实拉；逐串命中 `rejects requests that don't match a condition before an execution starts` / `Filter out health checks, retries, or irrelevant events at the door` / `fewer no-op executions, less noise in your execution list, and saved execution quota`；全库 `Only run if` 0 / `before an execution starts` 0）
+
+- **★过滤位置决定成本，差在"执行前"三个字**：`Only run if` 的语义是**在执行开始之前**拒掉不满足条件的请求，而不是让流跑起来再在 IF 节点里丢掉。→ 判据：**同一个判断写在哪一层，成本差一个数量级**——执行后过滤已经付了执行配额、执行记录和日志噪音，只有"没发生"的执行才真的便宜。
+- **★入口闸要挡的是"不该来的三类"，不是"符合条件的"**：原文点名 health checks、retries、irrelevant events。→ 判据：**入口条件写成排除清单**（把探活、重放、无关事件挡在门外）；写成包含清单会随着上游新增事件类型悄悄放行，而排除清单默认拒绝。
+- **★收益是三重的，不只是省钱**：执行数、执行列表信噪比、配额。→ 判据：**no-op 流的真实成本在排障信噪比**——几百条空跑记录会把真正失败的那条埋掉，事后找不到比多花配额更贵。
+- **与既有"先判断后动作"分工**：既有条目讲的是**流内分支早退**（IF/Switch 分层）；本条讲**触发器层的准入**（请求还没变成一次执行），重叠 <20%。→ **提升层**：工作流（成本与信噪比）/ 工具（触发器参数）。触发词：Only run if、before an execution starts、health checks、no-op executions、入口排除清单、执行列表信噪比。
+
+## r1290C-3 · 让 Agent 改配置：先取真实枚举值，再只补该改的节点（来源：docs.n8n.io `changelog/readme.md` §MCP server updates（n8n 2.21–2.29 汇总），88,820 字符，2026-12-13 r1290C 重拉；逐串命中 `placeholder IDs` / `only the nodes that need to change` / `credential that wasn't valid for a node`；全库 `placeholder IDs` 0 / `only the nodes that need to change` 0 / `more reliable credential assignment` 0）
+
+- **★动态字段必须取活值，不能拿占位 ID 凑**：`Dynamic fields like Slack channels or Google Sheets tabs now resolve to live values, so nodes are configured with valid selections instead of placeholder IDs`。→ 判据：**"看起来配好了"最贵**——占位 ID 能写进配置、能过校验，只在运行时才炸；写接口要能列真实候选。
+- **★更新要打局部补丁，不要整篇重写**：`Workflow updates now change only the nodes that need to change instead of rewriting the whole thing`。→ 判据：**整篇重写会顺手改掉没让改的字段**（格式、顺序、默认值），diff 里淹掉真正的改动；改一处就只提交一处。
+- **★凭据分配要校验"对该节点有效"**：修的是 `the server could assign a credential that wasn't valid for a node`。→ 判据：**引用有效性要在写入时校验**（类型、作用域、目标资源），别等到执行时才 401。
+- **★可读也要可回滚**：同一批更新支持读工作流设置、浏览版本历史并恢复旧版。→ 判据：**给 Agent 写权限的同时必须给读历史和回滚**，否则一次误改就只能人工重建。
+- **★候选多时要"列出来再选"**：`list the credentials on your instance and pick the right one when several could apply, for example among five Gmail credentials`。→ 判据：**同名多份时猜一个是最坏策略**——先列候选（带 ID/归属/时间），再选。
+- **与既有条分工**：`wb-max-token-saver` 既有条管**输出精简与增量回传**、`wb-execute-discipline` 管**执行前检查**；本条管**Agent 写接口的三条硬约束：活值枚举、局部补丁、引用有效性校验**，重叠约 25%、独有增量 >70%。→ **提升层**：工具（写接口设计）／工作流（Agent 改配置的读写回滚闭环）。触发词：dynamic fields live values、placeholder IDs、only the nodes that need to change、credential validity、list then choose、version history restore。

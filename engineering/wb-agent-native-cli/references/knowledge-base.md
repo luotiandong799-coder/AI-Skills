@@ -40,3 +40,43 @@
 - **★输出体积必须可预期**：很多 harness 超过 10–30K 字符就截断，关键信息会在结尾被剪掉。→ 判据：脚本默认给摘要或限额，提供 `--offset` 续读；输出大且不可分页时，要求显式 `--output <file|->` 由调用方选择落盘或 stdout。
 - **与既有条分工**：库里"退出码"提法 543 处（含 r440B 的 0/1/2 三码稳定契约）、`--dry-run` 143 处；本条只补三条独有增量：**失败类型分码 + `--help` 声明**、**输出截断阈值下的分页/落盘契约**、**闭集参数**，重叠约 40%。
 - **提升层**：工具（脚本接口设计）/ 可复用 Skill（脚本模板带 `--dry-run/--offset/--output`）。触发词：closed set、exit code 分型、`--help` 写码表、`--dry-run`、10-30K 截断、`--offset`、`--output -`。
+
+## r1283B-3 · 装给 agent 的是「能力简报」而非命令手册：具体应用 + 自然触发句 + 暂停是合法中间态（来源：Dify Blog《How to let your agent call Dify workflows（difyctl + agent skill）》`https://dify.ai/blog/how-to-let-your-agent-call-dify-workflows-directly`，2026-12-13 r1283B 实拉（正文 9,293 字符，存档 `/tmp/r1283/B/pages/dify_call_workflows.txt`）；逐串命中 `That file isn't a command reference. It's a lightweight brief written for the agent` / `based on your current login session, to understand your app entries, recognize input fields, call workflows, and handle the pause and resume cycle` / `An agent doesn't call an abstract capability, it calls a real, existing Dify app` / `Once the workflow is built, remember its name` / `Please trigger the Daily Work Summary Review workflow for me` / `the agent queries the available apps through difyctl and locates the right Dify app instance` / `status": "paused` / `approval_channels` / `handing the final decision back to you without cutting any corners`；全库 `能力简报`/`abstract capability` 0）
+
+- **★SKILL.md 的定位是 brief，不是命令参考**：安装命令写进技能目录的那份文件「isn't a command reference. It's a lightweight brief written for the agent」，教 agent **读本机实际能用什么**、按**当前登录会话**理解应用入口、认输入字段、调工作流、处理暂停-恢复循环。→ 判据：给 agent 的技能包正文写「场景 + 判断条件 + 该去哪里发现能力」，把参数表交给 `--help`/`schema` 在运行时发现；手册式长文会挤掉判断力，环境一变就过期。
+- **★agent 只调用「真实且在位的对象」，不调用抽象能力**：原文「An agent doesn't call an abstract capability, it calls a real, existing Dify app」——工作流得先建好，且要「remember its name」，然后用一句自然话触发：「Please trigger the Daily Work Summary Review workflow for me.」，agent 再「queries the available apps through difyctl and locates the right Dify app instance」。→ 判据：接线前先确认被调对象存在并可用；调用时**给名字不给 ID**，让 agent 运行时枚举定位（ID 会随环境重建而失效）；名字要写进技能文件当稳定契约。
+- **★要教的是「何时调 + 传什么」，不是「有哪些参数」**：示例里明确告诉 agent 先自己起草素材（本周进展/卡点/后续），再调工作流并「passes the drafted content into」；技能正文承载触发条件与输入内容规格，参数细节交给工具自查。→ 判据：技能里每条能力都补一句「什么情形下用」+「必须先准备好什么输入」，缺这两句的条目等于没写。
+- **★暂停是合法中间态，不是失败**：跑到人工节点时返回 `{"status": "paused", "workflow_run_id": "xxxx", "approval_channels": ["console", "email"]}`，同时发通知把人拉回决策，改完意见再批准，「handing the final decision back to you without cutting any corners」。→ 判据：状态机把 `paused` 当成功态处理——记录 run id、提示去哪批、然后**等待**；不要重试、不要当成超时报错，也不要自己代签。
+- **与既有条分工**：`r1074A` 管 CLI 的交互性/help/重试安全、`r1282C-1` 管脚本接口契约（闭集参数、退出码分型、输出体积）、`r1069B` 管 agent-native 与安装即被发现；本条补的是**技能包正文写什么**（简报体、命名契约、触发句、暂停态）这一层，重叠约 30%。
+- **提升层**：工具（CLI 技能包的接线方式）／可复用 Skill（技能正文四件：场景触发句、对象名、输入准备、暂停态处理）。触发词：lightweight brief、not a command reference、real existing app、remember its name、trigger phrase、status paused、approval_channels、pause and resume cycle。
+## r1284C-2 · 能力结论必须带壳名：同一模型换 harness 就是另一组数字，适配器只是贴壳的小补丁（来源：Hugging Face `harness-adapters-for-all` 2026-12-07，正文 44,435 字符，2026-12-13 r1284C 本轮实拉；逐串命中 `It's common to try the same model in Pi and Codex CLI and get different results` / `solved 70.8% of the 89 tasks in at least one of three attempts, compared with 56.2%` / `add harness-adapter tag in the model card`；全库 `harness-adapter` 0 命中）
+
+- **★换壳就是换能力，比较必须锁壳**：`Each harness gives the model different prompts, tools, and ways to work through the task`，所以同一模型在 Pi 与 Codex CLI 结果不同。→ 判据：**任何"某模型能做 X%"都要写清 harness 名**；跨壳比较等于换了题目。
+- **★成功口径写成"k 次中至少 1 次"**：Pi 适配器在 Terminal-Bench 2.1 的 `70.8% of the 89 tasks in at least one of three attempts`，基座 56.2%，两边都是 high effort、每次 1 小时上限。→ 判据：**报分必须同时写尝试次数、推理档与时限**，只写百分比无法复现。
+- **★适配器=贴壳的小权重，不是重训**：保持 harness loop 不动，只训 LoRA，代理记录 token、verifier 判结果，推理时可单挂也可合并。→ 判据：**先试小补丁对齐壳的工具用法**，再考虑改壳或换模型；补丁成本远低于重训。
+- **★产物要打可检索标签**：发布时在 model card 加 `harness-adapter` 标签，社区 ~200 个 run 靠它被找到。→ 判据：**自己产出的适配/技能也要有统一标签**，否则复用只能靠记忆。
+- **与既有条分工**：本技能 `r1069B/r1072B/r1074A/r1087B` 管工具命名、能力简报与运行时枚举、`r1282C-1` 管文档站契约；本条补**壳间不可比、成功口径三要素、适配器分层与标签**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（跨壳评测口径）／可复用 Skill（能力声明模板：壳 + 尝试数 + 档位 + 时限）。触发词：same model different harness、70.8% vs 56.2%、at least one of three attempts、harness-adapter tag、LoRA adapter。
+## r1285C-2 · 定时任务先定「载荷种类」再谈参数：四种载荷各走不同执行路径，轻上下文与空草稿跳过各有明确语义（来源：OpenClaw `automation/cron-jobs/payloads` 正文 83,100 字符，2026-12-13 r1285C 实拉；逐串命中 `Every job carries exactly one payload kind` / `Skip workspace bootstrap file injection` / `Skip an agent turn when its stored scratch is explicitly empty` / `Missing scratch still runs` / `Cannot combine with`；全库 `--light-context` 0 命中）
+
+- **★一个任务恰好一种载荷，四种执行路径差别在"要不要模型"**：`--system-event`＝主会话里的普通回合；`--message`＝带模型的 agent 回合；`--command`（或 `--command-argv`）＝宿主上的 shell/进程，不过模型；`--script`＝用该 agent 工具跑的无头 code-mode 脚本。→ 判据：**先选载荷再谈参数**，用 agent 回合跑纯 shell 是烧 token。
+- **★`--light-context` 关掉工作区 bootstrap 注入**：省上下文，但也意味着 AGENTS.md/记忆不再自动进上下文。→ 判据：**轻上下文只给"自包含"的定时任务**，依赖常驻规则的任务必须开。
+- **★`--skip-if-scratch-empty` 只跳过"明确为空"的草稿，草稿缺失仍会跑**：`Missing scratch still runs`，可用 `--no-skip-if-scratch-empty` 关掉。→ 判据：**别把"没有草稿"当"草稿为空"**，语义反了会漏跑或白跑。
+- **★覆盖项与清除项互斥，且成对存在**：`--model`/`--fallbacks`/`--thinking` 分别配 `--clear-model`/`--clear-fallbacks`/`--clear-thinking`，`Cannot combine with` 同时给值；清除后回落到上层优先级（存储的会话覆盖 → agent/default）。→ 判据：**改配置先想"回到默认"怎么走**，只加不清会越叠越死。
+- **★模型覆盖必须能解析到允许的模型，否则任务以校验错误失败**：`--fallbacks ""` 表示严格单模型运行。→ 判据：**定时任务上线前先验证模型名**，别等夜里跑失败才发现。
+- **与 `wb-agent-native-cli` r1285A-2、`wb-context-compressor` r1284B-2 分工**：A-2 管壳选择、B-2 管技能常驻；本条管**定时任务载荷与上下文开关语义**，重叠约 25%，独有增量 >70%。→ **提升层**：工具（cron 载荷契约）／工作流（定时任务上线检查）。触发词：payload kind、system-event vs message、light-context、skip-if-scratch-empty、clear-model。
+
+## r1286A-1 · 会话选择器是「精确优先、歧义即失败」：不猜最像的那个，也不替你起服务（来源：OpenClaw《Resume》`docs.openclaw.ai/cli/resume` 244,753 字符，2026-12-13 r1286A 实拉；逐串命中 `an exact session key wins` / `requires a unique substring or fuzzy match across session keys, display names, and labels` / `The picker omits bare global rows because they do not identify an owning agent` / `If a query is ambiguous, OpenClaw prints the matching candidates and exits with status 1` / `resume never starts a Gateway automatically` / `--handoff cannot be combined with a positional query or --url` / `resume resolves configured Gateway auth SecretRefs`；全库 `global row` 0、`唯一子串` 0）
+
+- **★精确键优先，其余只认「唯一匹配」**：给了 query 时，**完全一致的 session key 直接胜出**；否则要在 **session key / 显示名 / label** 三处合起来找到**唯一子串或模糊匹配**。→ 判据：**选择器可以有模糊，但结果必须唯一**，模糊只是放宽写法，不是降低标准。
+
+- **★歧义是失败，不是「选最像的」**：命中多个时打印候选清单并 **exit 1**；一个都没命中时提示去看 picker 与 `sessions`，同样 **exit 1**。→ 判据：**失败要带下一步动作**（给候选或给替代命令），空结果最没用。
+
+- **★裸 global 行不进选择器**：picker 会略过 `global` 这类不标明归属 agent 的条目，要接它必须写全限定键 `agent:main:global`。→ 判据：**"能列出来"不等于"能选中"**，列表与选择器是两套口径。
+
+- **★`--handoff` 是独占目标，不与其它目标参数共存**：它自带 session key + Gateway URL，因此**不能和位置参数 query 或 `--url` 同时用**；但可以和 `--token` / `--password` / `--tls-fingerprint` 叠，且这些显式认证值仍保持最高优先级。→ 判据：**一个参数如果"权威地提供两样东西"，就把它设成互斥**，避免出现半套覆盖。
+
+- **★目标 URL 有固定优先级链**：`--handoff` > 显式 `--url` > 环境变量 `OPENCLAW_GATEWAY_URL` > 配置 `gateway.remote.url`（仅 `gateway.mode=remote`）> 本地回环。→ 判据：**写运维脚本时按这条链排**，别在脚本里自己拼回退顺序。
+
+- **★它从不自动起网关**：配置的网关不可用时直接报错，由人先起/修再重跑；token/password 可以是 SecretRef，命令会按 env/file/exec/store provider 解析。→ 判据：**「连接失败」与「服务没起」要分开报**，工具不替用户改系统状态。
+
+- **与既有条分工**：`r1074A` 管 CLI 交互性/help/重试安全、`r1282C-1` 管脚本接口契约（闭集参数、退出码分型）、`r1285C-2` 管定时载荷；本条补**标识符解析契约**（精确优先、歧义即错、权威参数互斥、不隐式起服务），重叠约 25%，独有增量 >70%。→ **提升层**：工具（会话接续的选择器语义）／工作流（运维脚本的失败即指引）／可复用 Skill（选择器检查单：精确→唯一→候选→exit 1）。触发词：exact session key wins、unique substring、ambiguous exit 1、bare global row、handoff 互斥、never starts a Gateway、URL 优先级链。

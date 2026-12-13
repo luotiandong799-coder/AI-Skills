@@ -91,3 +91,14 @@
 - **与既有条分工**：`r820A` 管容器 tmpfs 上限与 container-only 报错、`r1280A-1` 管谁能写；本条管**写边界的技术实现与"目录内误删"的兜底归属**，重叠约 35%。
 - **提升层**：工作流（执行边界与回滚策略）／可复用 Skill（沙箱三问：根只读了吗、可写门开在哪、误删谁兜底）。
 - **触发词**：ro-bind、tmpfs /tmp、unshare-net、bwrap、fd 标签、cd 不换权限、项目内误删、git 兜底、COW 快照。
+
+## r1294C-1 · 提交时自动检查按"快→慢"排序、装完拿这次提交当冒烟测试：门禁脚本可缺即省、不可静默跳过（来源：GitHub `mattpocock/skills`·`skills/misc/setup-pre-commit/SKILL.md`（SHA 1b970816），2026-12-13 r1294C 经 GitHub contents API 实拉；逐串命中 `Detect package manager` / `npx lint-staged` / `npm run typecheck` / `npm run test` / `prettier --ignore-unknown --write` / `no shebang needed for Husky v9+` / `This will run through the new pre-commit hooks: a good smoke test` / `If repo has no typecheck or test script in package.json, omit those lines and tell the user`；全库 `lint-staged` 0 / `husky` 0 / `--ignore-unknown` 0）
+
+- **★钩子内部按"快→慢"排序：先只查暂存区，再全量类型检查，最后跑测试**：`npx lint-staged`（只处理 staged、秒级）→ `npm run typecheck` → `npm run test`。→ 判据：**顺序反了就是"先花两分钟跑测试，才发现还有个格式化没跑"**；越便宜的检查越要早挡住。
+- **★只格式化暂存文件，且用 `--ignore-unknown` 兜住不可解析文件**：`.lintstagedrc` 写 `"*": "prettier --ignore-unknown --write"`，一张图片进来不会把提交搞崩。→ 判据：**全仓库格式化会改到你没打算提交的文件**，钩子只该碰本次变更。
+- **★装完立刻用这次提交本身当冒烟测试**：把所有改动 stage 后直接 commit，让新钩子真跑一遍，"a good smoke test that everything works"。→ 判据：**写完钩子不跑一次真提交，等于把配置当成了功能**（与 §r1294B-3 的"喂假命令验真"同族：都要用真实触发路径证明）。
+- **★脚本不存在就省略并明说，不要留一行永远通过的假门禁**：仓库 `package.json` 里没有 `typecheck`/`test` 就删掉对应行，同时告诉用户少挡了什么。→ 判据：**假门禁比没门禁更坏**——它会让人以为检查过了。
+- **★先探测包管理器再写命令**（`package-lock.json`/`pnpm-lock.yaml`/`yarn.lock`/`bun.lockb`，看不清就默认 npm），且钩子里统一用同一个管理器。→ 判据：**混用 npm/npx 与 pnpm 会让钩子在你机器上过、在 CI 上挂**。
+- **与既有条分工**：`r1278A-3` 管什么该入库、`r1280A-1` 管谁能写；本条管**提交这一道自动闸**（顺序、作用域、验真、可缺即省），重叠 <30%。
+- **提升层**：工作流（提交前门禁）/ 工具（husky + lint-staged 装配）/ 可复用 Skill（门禁装配清单：探测→装→排序→只暂存→真提交验→缺则省并告知）。
+- **触发词**：pre-commit、lint-staged、--ignore-unknown、typecheck 在 test 之前、commit 当 smoke test、no test script omit、detect package manager。

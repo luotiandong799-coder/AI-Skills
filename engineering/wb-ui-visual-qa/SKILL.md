@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.34.0
+version: 1.35.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -391,3 +391,13 @@ modules: VI
 - **★收尾门：规则要由真浏览器里的 checker 与 finish gate 逐条执行**，全过才算完成，不许模型自评替代。→ 判据：**规则不落到可执行检查器，下一轮就会漂**；与 r1278A-1 分工——那条管"钩子挂在完成判定之前"，本条管"到底核哪几条规则"。
 - 与既有条分工：既有条管 AI 味特征清单、critical-on-sight 与修复阶梯；本条管**可量化的版式对称、素材真实性三档、特效品类准入与收尾门规则清单**，重叠约 40%，独有增量 >55%。
 - 提升层：可复用 Skill（视觉验收清单）/ 工作流（收尾门）。触发词：one section per screen、equal left and right edges、真实照片与授权替代图、finish gate、shader 仅限 tech/gaming/software。
+
+## r1294A-2 · 本地 Web 应用测试：先判静态还是动态、侦察先行再动作、脚本当黑盒只跑不读（来源：GitHub `anthropics/skills`·`skills/webapp-testing/SKILL.md`（SHA 47262153），2026-12-13 r1294A 经 GitHub contents API 实拉；逐串命中 `Decision Tree: Choosing Your Approach` / `Is it static HTML?` / `Reconnaissance-Then-Action` / `Always run scripts with --help first` / `DO NOT read the source until you try running the script` / `Don't inspect the DOM before waiting for networkidle` / `Use bundled scripts as black boxes`）
+
+- **★先分叉：静态 HTML 还是动态应用**：静态的直接读 HTML 文件拿选择器，成功就写脚本；**拿不全就当动态处理**。动态的再分：服务器没起就先跑带服务器托管的 helper，起了就直接脚本。→ 判据：**先花 10 秒分类，省掉半小时盲试**；选择器从源码或从渲染结果拿，是两条不同的路。
+- **★侦察再动作（动态页面唯一可靠顺序）**：① 导航并**等 `networkidle`** ② 截图或查 DOM ③ 从渲染态里定选择器 ④ 用定好的选择器执行。→ 判据：**在 JS 跑完之前查 DOM，拿到的是骨架不是界面**——这是该技能点名的头号坑。
+- **★自带脚本当黑盒用：先 `--help`，跑通再说话，别先读源码**：脚本可能很大，读进来会**污染上下文窗口**；它们的设计用途就是被直接调用。→ 判据：**"先读源码再决定"在脚本场景是反模式**——先 `--help` 看用法，确实不够用才定制。
+- **★多服务器一起托管**：`--server "cmd" --port N` 可重复传多组（后端 + 前端），自动化脚本里**只写业务逻辑**，服务器生命周期交给 helper；始终无头启动、用完关浏览器。
+- **★等待策略**：优先 `wait_for_selector`，必要时才 `wait_for_timeout`；选择器优先语义化的 `text=`／`role=`／ID，其次 CSS。宁可等一个明确条件，不要睡固定时长。
+- **★只取证据两类**：`page.screenshot(full_page=True)` 看长相、`page.content()`／`locator('button').all()` 看结构；控制台日志单独抓（`console_logging` 例子），断言要落在"看到的界面/拿到的输出"上，不落在内部状态。
+- **提升层**：工具（Playwright + 服务器 helper + 黑盒用法）／工作流（分类→侦察→动作→取证）／可复用 Skill（动态页面测试脚本模板）。

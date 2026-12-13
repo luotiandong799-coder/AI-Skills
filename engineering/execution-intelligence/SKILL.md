@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.9.0
+version: 1.11.0
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -241,3 +241,23 @@ python execution_intelligence.py selftest                                  # 8 �
 - **落地**：唤醒层加去重键（目标 id + 变更集哈希），同键未消费的唤醒直接合并；预算层设 80% 警告 / 100% 硬停，并在 80% 时就停止开新步骤，因为最后一步的钱已经花出去了。
 - **提升层**：工作流（唤醒与预算）／可复用 Skill（去重键 + 两档阈值）。
 - **触发词**：coalescing、wakeup queue、warning threshold、hard stop、recorded spend、in-flight 延迟。
+
+
+## r1283A-3 · 人工审批节点要开"双向服务接口"：外部系统能查待办、取表单、提交并恢复执行，Console 路径并行保留（来源：dify.ai《Dify 1.14.1: Workflows Become a Team Asset》12,582 字符 + 《Smoother Approvals, Clearer Visibility》9,441 字符，2026-12-13 r1283A 实拉；逐串命中 `we provide a HITL Service API so external systems can drive these steps directly` / `External tools can query pending tasks, retrieve form data, and submit approval results to resume workflow execution` / `The original approval interface in the Dify Console is still available, and both approaches can be used in parallel` / `Each request also carries the business details needed to make a quick call, such as what is currently on file, what is proposed to change, and why` / `Standalone approval forms verify the recipient's identity before accepting a decision` / `check delivery records anytime, to see whether a request failed to send or is simply waiting on a reply` / `approve/reject/escalate choice instead of a text box`；全库 `HITL Service` 0、`pending tasks` 0）
+
+- **★审批不是"发一条通知"，是一组可被外部驱动的接口**：查询待办、取表单数据、提交结果**并恢复执行**（`query pending tasks, retrieve form data, and submit approval results to resume workflow execution`）。→ 判据：只把消息发到 IM、让人点完再手工回来推进的，不算审批集成；缺"提交后自动恢复"这一环，流程就断在人身上。
+- **★两条驱动路径必须并行**：Console 原生入口仍保留（`both approaches can be used in parallel`）。→ 判据：接了外部 API 就删掉原入口，会把"API 挂了没人能批"变成单点故障。
+- **★审批请求自带三要素：现状 / 拟改 / 原因**：`what is currently on file, what is proposed to change, and why`。→ 判据：审批卡上缺任一项，审批人必然回头问背景，等于把一次审批拖成一次往返；三要素要由系统从数据里取，不要让人手填。
+- **★送达也是审批的一部分：先自测再上线，之后可查投递记录**：`check delivery records anytime, to see whether a request failed to send or is simply waiting on a reply`。→ 判法：上线前给自己发一条测试消息；"没批"要先分清是**没送到**还是**送到了没回**，这两种故障的修法完全不同。
+- **★身份核验与结构化选项**：独立表单在接受决定前**核验收件人身份**（`only the intended owner can sign off`），选项用 `approve/reject/escalate` 下拉替代自由文本，附件支持文件上传。→ 判据：自由文本框会让"批了但没批清"成为常态；结构化选项同时让下游能机器判定。
+- **与既有条分工**：`execution-intelligence` 已有 r1282C-3 人工确认节点四机制（何时停、给谁看、留下什么、怎么继续）；本条补**接口双向性与送达可观测**，重叠约 45%，独有增量 >50%。
+- **提升层**：工作流（人工节点接口契约）／工具（HITL API 三动作）／可复用 Skill（审批卡三要素 + 送达记录）。触发词：HITL Service API、pending tasks、resume workflow、delivery records、approve/reject/escalate、identity verification。
+
+## r1288B-2 · 一次 API 调用的结果要按"节点锚点"取，不能按"最后一个输出"猜（来源：Langflow《Run Flow》`docs.langflow.org/api-flows-run` 19,618 字符 + 《Publish》`docs.langflow.org/concepts-publish` 20,959 字符，2026-12-13 r1288B 实拉；逐串命中 `output_component` / `If you are parsing the response in an application, you most likely need to extract the relevant content from the response, rather than pass the entire response back to the user` / `the flow is executed as a batch with optional LLM token response streaming` / `The snippets do not include` `session_id` `with the request, but the response includes one`；全库 `output_component` 0、`stream=true` 0）
+
+- **★响应是嵌套的"节点数组"，取值路径要先钉锚点**：`POST /api/v1/run/$FLOW_ID` 返回 `outputs[] → 每个节点的 outputs[] → results.message.text`。→ 判据：**多输出节点时不能盲取 `outputs[0]`**；要指定 `output_component` 明确"我要哪个节点的输出"，否则流程一加节点顺序就变。
+- **★官方明说"别把整个响应回给用户"**：`you most likely need to extract the relevant content from the response, rather than pass the entire response back to the user`。→ 判据：**响应是程序契约不是展示文本**——整段回吐既灌脏上下文又暴露 `flow_id`/`session_id`/组件 id。
+- **★`stream=true` 是"批执行 + 可选 token 流"，不是把作业改成流式**：`the flow is executed as a batch with optional LLM token response streaming`。→ 判据：**要流式只影响首 token 观感，执行仍是整批**；把它当"后台异步作业"会误判超时与失败语义。
+- **★会话续接要显式带 `session_id`，响应给的不代表下轮自动用**：`The snippets do not include session_id with the request, but the response includes one`；不带就是新会话。→ 判据：**"上下文断了"先查请求有没有带 session_id**，别去查模型记忆。
+- **与 `r1288A-2/A-3` 分工**：那两条管幂等与并发配额；本条管**读结果的锚点、回吐边界、流式语义与会话续接**，重叠 <20%。→ **提升层**：工具（API 调用契约）／工作流（解析与续聊检查单）。触发词：output_component、outputs 嵌套抽取、别整段回吐、stream=true 仍是批执行、session_id 不自动沿用、flow_id 别外泄。
+

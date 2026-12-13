@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.328.0
+version: 1.334.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -346,3 +346,68 @@ modules: SI
 - **落地写法**：给技能安装脚本加 `-L` 与"解析后路径"回显；长任务启动脚本先跑一次 dirty 检查并把结果写进任务记录首行；执行期把技能目录当只读。
 - **与既有条分工**：`r1208B` 管"技能目录在会话中途变化"时怎么不破坏上下文缓存；本条管**安装形态（复制 vs 软链）与执行期冻结**，重叠约 35%。
 - **提升层**：工具（安装脚本与 dirty 检查）/ 可复用 Skill（执行前三问）。触发词：`cp -rL`、解链、两个版本、`plan-units.cjs`、dirty workspace、执行期冻结。
+
+
+## r1283A-1 · 一次审计只抓到"重复跑合计"的约一半：高价值目标要双跑后合并，报告必须分开记"都发现"与"单跑独有"（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，27,695 字符，2026-12-13 r1283A 经 GitHub contents API 实拉；逐串命中 `A single run finds roughly half of what repeated runs find in total` / `two runs find different defects` / `merges both into one report with final-report.cjs --out <first dir> --also <second dir>` / `The merged report keeps one finding for each defect, names the runs that found it, and counts how many findings all runs found and how many only one run found` / `new reviewers read the third of the units that the first pass left most open` / `The ranked third costs about a third of a full pass`；全库 `两次完整审计` 0、`单跑独有` 0）
+
+- **★单跑召回不可当"已查全"**：`A single run finds roughly half of what repeated runs find in total`——一次完整审计的结论只是"这一次看到的那一半"，不是目标的全部缺陷面。→ 判据：任何"已审计通过"的结论都要写明**跑了几次、合并了哪些次**，否则等于把漏检当清白。
+- **★双跑不是重复劳动，跑出来的缺陷集不同**：`two runs find different defects`。→ 判法：高风险目标（上线前、密钥/权限/资金路径）跑两遍并合并；低风险目标用下面的"补第三分之一"更划算。
+- **★合并报告要保留"共现 / 单跑独有"两列**：`keeps one finding for each defect, names the runs that found it, and counts how many findings all runs found and how many only one run found`。→ 判据：**只被一次跑到的缺陷才是脆弱点**（换个人、换个顺序就可能漏），修复优先级应高于"每次都稳定发现"的；只报总数会把这个信号抹平。
+- **★单次审计内部的补跑更便宜**：第二遍只让新审者读"第一遍最没覆盖到的那 1/3 单元"（`the third of the units that the first pass left most open`），成本约满跑的 1/3（`about a third of a full pass`），合并后再进后续步骤。→ 落法：先跑满一遍拿到覆盖分布，再按"最空的三分之一"补，而不是无差别重跑。
+- **★实测成本可引用，但要标目标规模**：47 单元服务约 $17 / 1–1.7 h，65 单元约 $20 / 2 h，56 单元（含大量 session 与 token 代码）约 $31 / 2.6 h，183 单元框架约 $51 / 2.5 h。→ 判据：报价必须带单元数、effort、并发数三个前提，脱离规模谈"审计多少钱"没有意义。
+- **与既有条分工**：`skills-security-check` 已有 r1241A-2 判级四规则、r1249B-2 发现合同与二次复核、r1274A-2 对抗性验证三原则；本条只管**召回的非重复性与双跑合并口径**，重叠约 25%。
+- **提升层**：工作流（审计召回预算与合并口径）／可复用 Skill（合并报告字段：缺陷ID、发现它的跑次、共现/独有）。触发词：run twice、`--also`、共现、单跑独有、second unit pass、最空的三分之一。
+
+## r1286C-1 · 装前审计要读两个不同的数：「有多大权力」与「该怎么反应」，Review 不等于恶意（来源：ClawHub《Security Audits》`docs.openclaw.ai/clawhub/security-audits` 275,794 字符，2026-12-13 r1286C 实拉；逐串命中 `Audit status tells you how to react to the audit result` / `The release may still be legitimate` / `Risk level describes blast radius` / `Risk level and audit status answer different questions` / `Low-confidence findings are hidden from the public audit rollup` / `they are not a guarantee that a release is risk-free`；全库 `blast radius` 仅 3 处旧记、`public audit rollup` 0）
+
+- **★状态是「怎么反应」，六级各有动作**：`Pass`＝未见低风险以上的可见问题；`Review`＝先读发现再决定，**该版本仍可能是合法的**；`Warn`＝高影响关注，加倍谨慎；`Malicious`＝不要安装；`Pending`＝审计未完成；`Error`＝审计没能完成。→ 判据：**只有 Malicious 是硬拒绝**，其余四级是"分级处置"而不是"通过/不通过"。
+
+- **★风险等级是「爆炸半径」，与状态回答的不是同一个问题**：`Risk level asks: "How much power is here?" Audit status asks: "What should I do with this result?"`；发布类技能常见 `Review × Medium`——**"能操作账号"不等于"有恶意"**。→ 判据：**台账分两列记**（权力面 / 处置建议），合成一个分数会同时丢掉两面信息。
+
+- **★低置信发现不进公开汇总**：`Low-confidence findings are hidden from the public audit rollup`，页面只为有用证据留位。→ 判据：**公开页面是"高置信子集"**，自己复核时要接受"页面干净≠没有低置信疑点"。
+
+- **★审计查的是「一致性」**：名字/摘要/元数据/申请的权限/实际内容是否与用户合理推断一致；覆盖技能指令或插件元数据、声明的环境变量与权限、安装说明与包元数据、文件与清单、兼容性与能力元数据。→ 判据：**审的是"说的和做的一样吗"**，不是逐行找后门。
+
+- **★审计是强信号，不是保证**：`They are strong safety signals, but they are not a guarantee that a release is risk-free`，对"能发布内容、改数据、跑命令、读文件、碰生产系统"的工具尤其只作参考。→ 判据：**Pass 之后仍要按最小权限装**，别把审计当免检。
+
+- **与既有 ClawHub 恶意样本量级条、`r1143B` 仓库技能自授权分工**：那些条管"生态里有多少恶意样本/技能能给自己授权"；本条管**审计结果怎么读、两列怎么记账**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（装前三问：状态/权力面/发现）/ 可复用 Skill（两列台账模板）/ 安全边界（Review 不拦、Malicious 硬拒）。触发词：audit status、Pass/Review/Warn/Malicious/Pending/Error、risk level、blast radius、two different questions、low-confidence hidden、coherence、not a guarantee。
+
+## r1287A-2 · 技能从仓库批量导入要分三档：可导、读后导、不可覆盖的硬拒（来源：n8n《Skills》`docs.n8n.io/build/agentic-context-management/skills.md` 40,269 字符，2026-12-13 r1287A 实拉；逐串命中 `Warning` `Passed` `Blocked` / `You can't import the skill, and nobody can override that` / `n8n checks the skills again when you import them` / `keeps the files in references/ first` / `n8n never runs scripts`；全库 `nobody can override that` 0）
+
+- **★三档而非通过/不通过**：`Passed` 可直接导；`Warning`＝需要人先读（例：指向新域名的链接、隐藏 Unicode 字符），**读完仍可导**；`Blocked`＝**任何人不可覆盖**，原因只有三类——安全检查拦截、同作用域已有同名技能、读不到 `SKILL.md`。→ 判据：**同名冲突与不可读也算硬拒**，不只是"查到恶意"。
+
+- **★审查要在导入那一刻再做一次**：`n8n checks the skills again when you import them`；评审后仓库又变了、不再通过，就会被剔除并说明原因。→ 判据：**审与用之间有窗口**，导入前重跑一遍，别拿上次结论放行。
+
+- **★超限截断有固定优先级**：超出体积上限时**先保留 `references/`，再 `scripts/` 与 `assets/`，然后其它文件，依赖目录排最后**；被舍弃的文件在评审步骤列出，并**标记脚本与二进制文件**。→ 判据：**丢什么要有序且可见**，不能随机丢——`references/` 是知识、脚本是可执行面。
+
+- **★脚本永不执行**：`n8n never runs scripts`（早期版本根本不接受脚本/模板等文件）；技能只被当作指令与参考资料读。→ 判据：**导入失败面最大的来源是"能跑代码"**，把技能限定为"读"能直接消掉执行链。
+
+- **★同名冲突按作用域判**：冲突检查在"该作用域内是否已有同名技能"，不是全局唯一命名。→ 判据：**命名空间随作用域**，导入前先列同域已有名字。
+
+- **与 `r1286C-2`（出包三处一致）、`r1143B`（技能自授权面）分工**：那两条管**产出侧一致性与授权**；本条管**消费侧的导入闸门**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（评审→重查→导入→列舍弃）/ 安全边界（Blocked 不可覆盖、脚本不执行）/ 可复用 Skill（导入检查单）。触发词：Skill Sync、Warning/Passed/Blocked、nobody can override、checks again、references first、never runs scripts、same name in scope。
+
+## r1289B-1 · 策略是"有序规则 + 默认动作"的代数，不是一堆开关（来源：docs.n8n.io `changelog/readme.md` §Control which nodes users can add and run, per instance or per project（2.44，2026-10-13），85,388 字符，2026-12-13 r1289B 实拉；逐串命中 `Each policy is an ordered list of rules plus a default action` / `A deny there is final: no project can override it` / `delegate blocks the node by default, but a project admin can turn it on` / `nodeTypePolicy:manage` / `Every block also sends an audit event`；全库 `ordered list of rules plus a default action` 0 / `delegate blocks the node by default` 0）
+
+- **★策略的数据结构决定它能表达什么**：一条策略 = **有序规则列表 + 一个默认动作**；规则可 allow / deny / delegate 单个节点类型，也可覆盖"某个包下的全部节点"。→ 判据：**别用布尔白名单**——白名单只能表达"开/关"，表达不了"全局禁、某个项目可放"和"默认拒、按项目放开"，后者是真实组织里最常见的形态。
+- **★求值顺序是 instance → project，且 deny 是终局**：instance 先评，**在 instance 拒绝的，任何项目都翻不了**；instance 允许的才交给项目判，**项目只能再收紧**。→ 判据：**"上级禁、下级放开"是设计上的不可能**——遇到"某个组要例外"的需求，先看是不是该在 instance 层改成 delegate，而不是让下级"覆盖"。
+- **★delegate 是"默认拒 + 可显式开"，不是"随便用"**：delegate 类型**默认被挡**，但项目管理员可以用一条显式 allow 给自己的团队开。→ 判据：**这是"渐进放开"的正确旋钮**：默认安全、例外留痕在项目策略里，比全局 allow 再靠人盯要可审计。
+- **★检查点是七处，不止"保存"一处**：保存、发布、运行、agent 在配置与会话里用工具、CLI 导入、源码拉取、凭据测试——全都要过策略。→ 判据：**策略只挂在 UI 保存上等于没有**：源码拉取和 CLI 导入是两条绕道，凭据测试是第三条，漏一处就等于给了后门。
+- **★拒绝要能定位到具体节点，且每次 block 发审计事件**：发布/运行被拒时**逐个列出被挡的节点并附跳转**；被挡节点在搜索里带锁、详情只读；每次 block 都发一条审计事件到日志外发目的地。→ 判据：**"策略不允许"这种笼统报错会把人逼去关策略**；点名+定位+审计三件套齐了，治理才可持续。
+- **与 `si-safety-governance` 既有"审批按上下文栈组合、任一 deny 就 deny"分工**：那条管**同一次动作上的策略叠加**；本条管**跨层级（实例/项目）的有序求值与 delegate 语义**，重叠约 25%、独有增量 >70%。→ **提升层**：安全边界（分层策略求值）/ 可复用 Skill（策略设计四问：数据结构、求值顺序、检查点穷举、拒绝可定位）。触发词：ordered list of rules、default action、deny is final、delegate、只能再收紧、七个检查点、CLI 导入、源码拉取、凭据测试、nodeTypePolicy:manage。
+
+## r1289C-3 · 治理看板的数字是快照，且"限制"会立刻让在跑的流失败（来源：docs.n8n.io `changelog/readme.md` §Control which nodes and credentials teams can use（3.4.1，2026-11-26），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `Usage counts load once per tab visit` / `reload the page to see current numbers` / `Node types and their triggers have separate controls` / `causes their executions to fail until you allow the type again or remove it from the workflow`；全库 `Usage counts load once per tab visit` 0 / `their triggers have separate controls` 0）
+
+- **★节点与它的触发器是两个独立能力面**：可以**允许 Slack Trigger 而限制 Slack 节点**，反之亦可。→ 判据：**"这个应用能不能用"是个错问题**——要拆成"能不能被它唤起"和"能不能主动调它"；只按应用粒度授权，必然在"只收不发"或"只发不收"的场景上过度放权。
+- **★治理决策依赖的"使用计数"是一次性快照**：`Usage counts load once per tab visit`，开页久了要**重新加载**才准。→ 判据：**拿陈旧计数做"影响面评估"会算错爆炸半径**——下线/限制前的第一动作是刷新计数，而不是直接信页面上那个数。
+- **★限制不是"以后不让用"，而是"现在就断"**：受限类型会让**用到它的工作流无法发布，且已有执行开始失败**，直到重新允许或从流里移除。→ 判据：**限制是带即时反作用的变更**，必须按"变更窗口"操作（先摘依赖、再限制、再观察），否则等于在业务高峰直接掐断；这也是"影响面预览"要先看的原因。
+- **★影响面预览要在提交前给"工作流数 + 活跃工作流数"**：改动前弹出的复核对话框明确这两项。→ 判据：**总数不等于活跃数**——停用的流可以事后改，活跃的流是当下要付的代价，决策要按后者。
+- **与 `skills-security-check` 本轮 r1289B-1（策略=有序规则+默认动作、七处检查点）分工**：那条管**策略求值代数**；本条管**能力面拆分、计数快照、限制的即时反作用**，重叠约 40%、独有增量 >55%。→ **提升层**：安全边界（授权粒度）/ 工作流（限制类变更的操作顺序）。触发词：node vs trigger separate controls、Usage counts load once per tab visit、reload to see current numbers、executions fail until you allow、active workflows affected。
+
+## r1290A-3 · 技能自带的工具授权只管一轮，且在陌生目录里同样生效（来源：code.claude.com `docs/en/skills.md` §Pre-approve tools for a skill / When only managed permission rules apply，111,582 字符，2026-12-13 r1290A 实拉；逐串命中 `clears when you send a message after the turn` / `you've never trusted` / `can still call tools that aren't listed` / `the classifier can block`；全库 `clears when you send a message after the turn` 0 / `you've never trusted` 0 / `can still call tools that aren't listed` 0）
+
+- **★预授权是"一轮有效"，不是"会话有效"**：主对话里技能声明的 `allowed-tools`，在调用它的那一轮结束后、你下一次发消息时就清掉；要整场有效得写进权限设置。→ 判据：**把 allowed-tools 当长期豁免是误读**——跨多轮的自动化要么每轮重调技能，要么把规则上移到 settings。
+- **★白名单不等于封闭**：`Unlisted tools: Claude can still call tools that aren't listed, under your permission settings`。→ 判据：**allowed-tools 是"少弹窗"，不是"只能用这些"**；想真正收窄工具面要用 `disallowed-tools` 或全局 deny 规则。
+- **★陌生仓库里的技能能给自己发权限**：`Claude Code applies a project skill's allowed-tools even in a -p run in a folder you've never trusted`，官方直说 `review the allowed-tools of skills checked into a repository before you run Claude Code there`。→ 判据：**clone 别人的仓库后第一件事是审 skills 里的 allowed-tools**，别先信任目录再信任权限。
+- **★auto 模式的分类器可以把已授权的命令再拦一次**：`the classifier can block a Bash or PowerShell command listed in allowed-tools`。→ 判据：**"配了白名单还被拦"是预期行为**，别把它当配置失效去调参。
+- **★企业侧可以整体没收技能的自授权**：`allowManagedPermissionRulesOnly` 会让项目/个人技能的 `allowed-tools` 被忽略、改走组织规则与正常提示；`strictPluginOnlyCustomization` 里列 `hooks` 时，声明 hooks 的技能连 `allowed-tools` 预授权也一起失去。→ 判据：**技能的权限声明是"申请"，管理策略才是"批准"**——两者冲突时以策略为准，这也是自建技能库该有的兜底位。
+- **与既有条分工**：`skills-security-check` 既有条管**安装前扫描与不可见字符**、`wb-skill-authoring` 管**描述与命名**；本条管**工具授权的时效、边界与陌生目录生效**，重叠约 30%、独有增量 >65%。→ **提升层**：工具（权限面收敛）／工作流（审仓清单）／可复用 Skill（allowed-tools 写法：只列本轮要用的，长期规则进 settings）。触发词：allowed-tools、disallowed-tools、grant clears、untrusted folder、auto mode classifier、allowManagedPermissionRulesOnly、strictPluginOnlyCustomization。

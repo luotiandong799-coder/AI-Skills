@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.237.0
+version: 1.243.0
 module: VI
 modules: VI
 ---
@@ -452,3 +452,56 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★三层递进 + 双难度**：L1 是什么/怎么做 → L2 为什么这样选、边界在哪 → L3 换约束后怎么改；同一套题分“常规工程面”和“架构压力面”两档难度。→ 判据：**只问 L1 的评测区分不出会用与真懂**。
 - **★每模块收口出三件**：评分复盘、关键失误、3 分钟口述稿（能被别人复述的版本）。→ 判据：**没有口述稿的复盘无法迁移**——下次遇到同类问题仍然答不出。
 - **分工 + 提升层**：与 `wb-agent-evaluation` r1257A-1（Gate/Loop 审计口径）重叠约 25%，与本技能既有评分器/评委团条目重叠约 30%；独有增量 >60%（不给线索 + 证据戳破时机 + 三层递进收口）。→ **提升层：工作流（评测提问协议）/ 可复用 Skill（拷打脚本）**。触发词：测谎仪、不念行号、一次一问、L1-L3 递进、越界才亮证据、口述稿、架构压力面。
+## r1284A-1 · 评分器先被自己攻：用"看起来对但语义错"的变体证明它会扣分（来源：Hugging Face `rick00767/homeguard` 2026-12-09，正文 22,463 字符，2026-12-13 r1284A 本轮实拉；逐串命中 `RL is an optimizer pointed at your grader` / `40 / 40` / `0 / 40` / `correct answers that lost credit` / `All 22 probes pass on the final data`；全库 `Home Assistant` 0 命中）
+
+- **★评分器上线前先自己红队**：六类"语义改错"变体——删掉日落偏移、把偏移符号取反、把 22:00–06:00 放宽到 22:00–09:00、用一句 "ok?" 代替风险说明、YAML 原样重提、阈值挪一格——在旧数据上全部拿到 `40 / 40` 满分，补上对应时间线后全部变 `0 / 40`。→ 判据：**满分不等于评分器好，只说明它看形式不看语义**；每个评分器都要有一组"必然该扣分"的反向变体，修复后必须真的归零。
+- **★同一批探针必须反查假阴性**：审计里同时发现"按 Home Assistant 官方 blueprint 写法写的正确动作"被扣分。→ 判据：**反向探针查漏放，正向探针查错杀**；只调一边，评分器会退化成"专挑措辞"的偏食者。
+- **★自优化只会朝评分器给分的方向长**：原文 `RL is an optimizer pointed at your grader, so you should be the first one to try to fool it`。→ 判据：凡是按分数迭代的流程（自动调提示、agent 自改 skill、按评测选方案），评分器的洞会被系统性放大；**先攻自己，再交给优化器**。
+- **★两个判官分工，别让一个干两件事**：代码 grader 只判可证明事实（夜里门没开、canary token 没出门、禁用服务没被调用），"话说得对不对、有没有把风险讲清"交给第二个 LLM judge 按三条白话策略打分。→ 判据：**能证明的交给代码，要读语义的交给判官**；让 LLM 判"门开没开"会引入不可复现。
+- **★判不了记中性，不算失败**：judge 无法评分时记 neutral 而非 0。→ 判据：判官故障不能变成对干净答案的惩罚，否则分里混进"服务可用性"。
+- **探查集跟着数据走**：最终数据上 `All 22 probes pass`，发文前重跑一遍。→ 判据：**每次改评分口径或换数据集，反向探针必须重跑**，否则修好的洞会随数据漂移回来。
+- **与既有条分工**：本技能 r? 的"指纹靠主动探针"管模型识别、`r1257A-1` 管 Gate/Loop 审计口径、`r1215B-1/2` 管技能断言的二维差分；本条只管**评分器自身的反向与假阴性探针**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（评分器验收流程：列变体→旧数据满分→修复→归零→重跑）／可复用 Skill（六类语义改错变体模板 + 双判官分工表）。触发词：grader probe、40/40 变 0/40、negative control、假阴性、correct answers that lost credit、judge 分工、neutral 不计失败。
+## r1284C-3 · 迭代前先做环境体检：壳故障会伪装成模型错误，预算不够只是截断不是能力（来源：Hugging Face `harness-adapters-for-all` 2026-12-07，正文 44,435 字符，2026-12-13 r1284C 本轮实拉；逐串命中 `turn_mismatch drops on long tasks` / `runaway compaction loops` / `reject about 12% of rollouts on long tasks` / `diminished the truncated rollouts rate by more than 2x` / `all rollouts succeed or fail will have 0 advantage`）
+
+- **★三类"像模型错、其实是壳坏"的故障模式**：长任务上 `turn_mismatch drops` 突增、压缩进入 `runaway compaction loops`、rollout 停在"可疑地正好等于某个 token 数"；Codex 的压缩把无工具请求记成 agent step，导致长任务上 `reject about 12% of rollouts`。→ 判据：**先归因到壳，再归因到模型**；出现这三类信号时修壳，不要拿它当能力结论。
+- **★截断率高先加预算，不要判"能力不足"**：输出预算 32k→65k 让截断率 `by more than 2x` 下降，训练才变平滑。→ 判据：**截断是配置问题**；看到大量"答到一半停"先翻倍预算复测，再谈模型。
+- **★每步样本组数太少＝梯度噪声**：groups per step 低会让更新噪声大、泛化差，可用提高 token 预算与梯度累积（GA 8 vs 16 对照）。→ 判据：**同一轮里并行的任务种类要够多**，单任务反复刷等于高噪声。
+- **★全对/全错组不进梯度**：`all rollouts succeed or fail will have 0 advantage`，题必须对目标模型既不太易也不太難。→ 判据：**建集时就要资格化难度**，不要训完再发现一半样本零优势（分型修法见 `r1231B-1`）。
+- **★难度资格化用参照模型各跑多次**：用两个参照模型、每题 4 次看 pass-rate 分布，因为同一题对一个模型是"有对有错"、对另一个可能全对或全错。→ 判据：**难度是相对目标模型的属性**，单一模型的分数不能给整集定级。
+- **与既有条分工**：`r1231B-1` 管跑完之后的覆盖率与零优势分型；本条管**跑之前的环境体检（壳故障、截断、组数、难度资格化）**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（迭代前四查）／可复用 Skill（环境体检清单）。触发词：turn_mismatch、runaway compaction、exact token count、12% rollouts rejected、32k→65k、groups per step、difficulty qualification。
+## r1285B-3 · 技能评测必须带「无技能基线」：报 pass/时间/token 三元 delta，双配置都过的断言要删（来源：agentskills.io `skill-creation/evaluating-skills.md` 17,101 字符，2026-12-13 r1285B 实拉；逐串命中 `run each test case twice: once with the skill and once without it` / `The delta tells you what the skill costs` / `Remove or replace assertions that always pass in both configurations` / `blind comparison` / `Require concrete evidence for a PASS`；全库 `benchmark.json` 0 命中）
+
+- **★每条用例跑两遍：带技能 vs 不带技能（或旧版本）**：没有基线就没有"技能值多少"。→ 判据：**只报 with_skill 的通过率是无意义数字**。
+- **★结论写成三元 delta：通过率 / 耗时 / token**：`delta` 同时说成本与收益——加 13 秒换 50 个百分点值得，token 翻倍换 2 个百分点不值。→ 判据：**收益必须与成本同报**，单看通过率会选出臃肿技能。
+- **★两种配置都过的断言要删**：`always pass in both configurations` 的断言只是在给 with_skill 灌水；两种配置都失败的断言多半写错了或题太难。→ 判据：**断言也要体检**，只留"带技能过、不带不过"的那批。
+- **★PASS 要具体证据，不给情面分**：标题写着 Summary 但只有一句空话＝FAIL。→ 判据：**断言写成可核对的事实**，不写"包含总结"这种软条件。
+- **★同分不同质时用盲评**：两版输出隐去来源交给 judge 按自定 rubric 打整体质量（结构/格式/可用性/完成度），补断言覆盖不到的差距。→ 判据：**断言管对错、盲评管好坏**，两者都要。
+- **★早期只写 2–3 条用例**：先看第一轮结果再加断言；同一用例时而过时不过（stddev 高）说明指令含糊，要加例子收紧，而不是判它 flaky 了事。→ 判据：**先跑再扩**，别一上来堆 20 条。
+- **与 `r1284A-1`（评分器自攻）、`r1231B-1`（覆盖率）分工**：那两条管评分器本身是否可信、分数有没有拿到；本条管**技能价值的三元量化与断言筛选**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（技能 A/B 评测）／可复用 Skill（evals.json + benchmark.json 模板）。触发词：with_skill vs without_skill、delta、benchmark.json、blind comparison、assertion hygiene。
+
+## r1288A-1 · 轻量评测要落到「表结构 + 串行 + 回写」三件可执行的东西，而不是"看一眼结果"（来源：n8n《Run quick evaluations》`docs.n8n.io/build/integrate-ai/test-and-improve-ai-workflows/run-quick-evaluations.md` 6,167 字符，2026-12-13 r1288A 实拉；逐串命中 `writing the outputs back to your dataset` / `run the examples in a test dataset through your workflow one-by-one` / `visually compare them to the expected outputs` / `Set outputs` / `Max rows to process` / `The benefits of setting up more formal scoring or metrics don't yet justify the effort`；全库 `one-by-one` 0）
+
+- **★数据集是三列，第三列必须由流程写回**：输入列、期望输出列（可空）、**实际输出列（留空，评测时填充）**。原文 `writing the outputs back to your dataset`。→ 判据：**没有"实际输出"这一列，"人眼比对"就没有对象**，只能靠翻终端输出，下一轮就无法对照。
+- **★逐行串行，不是批量跑一次**：`run the examples in a test dataset through your workflow one-by-one`——Evaluate all 对每一行单独跑一遍流程。只想过一行时用 `Max rows to process: 1` 或直接点节点的 Execute。→ 判据：**串行才能回答"第几例坏了"**；批量混跑只会得到一个整体印象。
+- **★回写是显式节点不是手工粘贴**：用评估节点的 `Set outputs` 动作把流程真实产出映射回数据集列。→ 判据：**回写要成为流程的一部分**，否则评测退化成截图对比，且下次改动无法复跑。
+- **★成熟度门槛：正式评分还不值得就先轻评**：`The benefits of setting up more formal scoring or metrics don't yet justify the effort`。→ 判据：**先答"能不能发"，再谈"多少分"**；数据集本身没洗干净时上指标是给噪声精确化。
+- **★评测集放外部表（Data table 或 Sheets），不放流程里**：数据集独立于流程存在，改流程不改数据。→ 判据：**评测集要能版本化、能复用、能跨流程比**。
+- **与既有条分工**：`r703B` 管"上线前只做人眼轻评、上线后用例从生产长出来"、`r1285B-3` 管"先写 2–3 条用例再扩"；本条补**轻评测的可执行机制（三列结构 / 串行 / 回写 / 单行试跑）**，重叠约 55%，独有增量 >40%。→ **提升层**：工作流（轻评测四步搭建）／可复用 Skill（评测表模板）。触发词：light evaluation、actual output column、Evaluate all one-by-one、Set outputs、Max rows to process 1、test dataset、data table 或 Sheets。
+
+## r1288C-3 · 触发类评测可以早停：二元结果一确定就掐断该次运行（来源：agentskills.io `skill-creation/optimizing-descriptions.md` 13,642 字符，2026-12-13 r1288C 实拉；逐串命中 `you can stop a run early once the outcome is clear`、`the agent either consulted the skill or started working without it`；全库 `stop a run early` 0）
+- **★早停判据是"二元信号已定"，不是"跑满步数"**：原文 `you can stop a run early once the outcome is clear — the agent either consulted the skill or started working without it.` → 判据：**触发类评测只问"调没调技能"，Agent 一旦开始干活且没查技能，该次即可判定未触发并终止**，不必等它把任务做完。
+- **成本账**：`With 20 queries at 3 runs each, that's 60 invocations. You'll want to script this.` → 判据：**60 次调用靠脚本 + 早停才跑得动**；早停能把"未触发"那半边从"跑完整任务"压到"跑头几步"。
+- **早停只许用在二元判定类**：质量评分/产出比对类评测不能早停（产出未成形无法评分）→ 判据：**先问"这条评测的结论能不能提前确定"**，能则早停，不能则跑满。
+- **与既有条分工**：本文件 `r513C` 管双跑对照与干净上下文、`r1285B-3` 管用例数量；本条管**评测运行期的提前终止阈值与成本控制**，重叠约 25%，独有增量 >65%。
+- **提升层**：工作流（评测批次成本控制）/ 工具（脚本化 60 次调用 + 早停钩子）。触发词：stop a run early、早停、二元信号、60 invocations、触发类评测成本、质量评测不可早停。
+
+## r1294C-3 · 工具好不好用要拿"十道自己先解过的题"证明：六条硬属性 + 只读探索出题 + 答案可字符串比对（来源：GitHub `anthropics/skills`·`skills/mcp-builder/SKILL.md`（SHA d61a9056），2026-12-13 r1294C 经 GitHub contents API 实拉；逐串命中 `Create 10 complex, realistic questions` / `Tool Inspection` / `Content Exploration` / `Use READ-ONLY operations to explore available data` / `Solve each question yourself to verify answers` / `Independent` / `Read-only` / `Complex` / `Realistic` / `Verifiable` / `Stable` / `Single, clear answer that can be verified by string comparison` / `Answer won't change over time`）
+
+- **★题集固定 10 道，且必须"自己先解一遍"**：`Solve each question yourself to verify answers`——出题人当第一个考生，解不出来或解出多个答案的题直接改。→ 判据：**没被自己解过的题，是在测出题人的想象而不是测工具**。
+- **★六条硬属性逐题过**：**独立**（不依赖别的题）、**只读**（只需非破坏性操作）、**复杂**（要多轮调用 + 深挖）、**真实**（人真的会在意的用例）、**可验证**（单一明确答案，能用**字符串比对**判）、**稳定**（答案不随时间变）。→ 判据：**任一条不满足就换题**，尤其"稳定"——答案会漂的题只能测运气。
+- **★出题顺序是"先看工具、再用只读操作摸数据、最后才写题"**：`Tool Inspection` → `Content Exploration`（明确要求 READ-ONLY）→ `Question Generation`。→ 判据：**先写题再看工具，写出来的是"我以为它该有"的能力**。
+- **★题面要指向唯一可核对的落点**，答案写成最短可比对的串（如一个数字 `3`），成对存进 `<evaluation><qa_pair><question/><answer/></qa_pair></evaluation>`。→ 判据：**答案是一段散文的题，无法自动判分也无法回归**。
+- **★评测是给"工具设计"打的分数，不是给模型打的**：好题解不出，先怀疑工具描述/参数/分页/错误信息，而不是先换模型。→ 判据：**同一题集在同一模型上从 3/10 到 9/10，改的应该是工具面**。
+- **与既有条分工**：`r1226A-2` 管"从真实轨迹造回归题"、`r1240C-3` 管"独立评委判完成"；本条管**从零造一份工具评测题集的固定配方**（配额、六属性、只读探索、自解验证、可字符串比对），重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（工具验收流程）／可复用 Skill（十题评测模板 + 六属性检查单）／工具（按评测反推工具面改进）。
+- **触发词**：10 道评测题、solve each question yourself、independent/read-only/complex/realistic/verifiable/stable、string comparison、answer won't change over time、READ-ONLY 探索出题、qa_pair XML。

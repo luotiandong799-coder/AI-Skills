@@ -63,3 +63,76 @@
 - 承接三条件：源码未变 + 条件未变 + 证据仍过当前契约；变了建 revalidation unit，且 `Do not put that record on the hunter exclusion list`。
 - `rejected` 只抑制未变的同一失败声明，不抑制单元覆盖；快审/窄范围 `never an implied 'rest is fine'`（全库 0）。
 - 提升层：工作流/可复用 Skill。触发词：旧 ref、重验单元、排除清单、rest is fine。
+## r1285A-2 · harness 选择是策略不是名字：auto 只在路由匹配时选中插件壳，前缀本身绝不选壳，明文 HTTP 一律拒（来源：OpenClaw `agent-runtime-architecture` 正文 40,283 字符，2026-12-13 r1285A 实拉；逐串命中 `A provider or model prefix alone never selects a harness` / `Unset or default resolves to auto` / `Plaintext official HTTP endpoints are rejected` / `Resource types not listed in a manifest fall back to discovery` / `The legacy alias pi normalizes to openclaw`）
+
+- **★壳的选择有三档：显式 id、`auto`、以及按 provider/model 作用域的 `agentRuntime.id`**（model 项压 provider 项）。→ 判据：**没配就是 auto**，不要以为默认等于内置壳。
+- **★`auto` 的判据是「这个壳支不支持当前 provider 路由」，不是模型名像谁**：`A provider or model prefix alone never selects a harness`。→ 判据：**按前缀猜壳会静默跑错壳**；要选壳就写显式 id。
+- **★隐式选中只发生在窄口子**：OpenAI 只在「官方 https Responses / ChatGPT Responses 路由且无自写请求覆盖」时才可能走 codex；补全适配器、自定义端点、带自写请求行为的路由都留在内置壳；明文官方 http 端点直接拒。→ 判据：**自建端点/代理等于锁死内置壳**，别指望隐式切换。
+- **★别名只是归一化，不改能力**：`pi` 归一到 `openclaw`，`codex-app-server` 归一到 `codex`。→ 判据：**旧配置里的别名不是另一个壳**，写它只是换了个名字。
+- **★资源声明 manifest 优先、目录约定兜底**：`package.json` 的 `openclaw.{extensions,skills,prompts,themes}` 认路径或 glob；未列出的类型回退到 `extensions/ skills/ prompts/ themes/` 目录发现。→ 判据：**技能没被加载先看 manifest 与目录名两处**。
+- **与既有条分工**：本技能既有条目管壳的探测与差异；本条管**选择策略与资源声明解析**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（壳选择）／工具（运行时配置审计）／可复用 Skill（选壳判据表）。触发词：agentRuntime.id、auto harness、prefix never selects、plaintext endpoints rejected、manifest globs、alias normalize。
+
+## r1286B-3 · 「它还活着」要三级证据：PID 与已加载服务都不算，确认不了就别动它（来源：同上《Restart and supervision》`docs.openclaw.ai/cli/gateway/restart-and-supervision`，2026-12-13 r1286B 实拉；逐串命中 `A loaded service or a running PID alone does not prove that the Gateway is serving` / `If restart cannot verify a live serving owner, it leaves the process untouched` / `Reinstallation is not a remedy for an unresolved startup dependency or unknown process ownership` / `run openclaw gateway start to wait for readiness`；全库 `serving owner` 0）
+
+- **★三级证据从弱到强**：① 有进程（PID 在）→ 只说明"有东西在跑"；② 服务已加载（service loaded）→ 只说明"登记过"；③ **能确认存活的 serving owner** → 才算在服务。原文 `A loaded service or a running PID alone does not prove that the Gateway is serving`。→ 判据：**健康检查要问到"它在应答"，而不是"它在进程表里"**。
+
+- **★确认不了就不动**：`If restart cannot verify a live serving owner, it leaves the process untouched`——重启工具宁可不作为，也不制造"半个进程"。→ 判据：**不确定时保持现状是可接受的结果**，比盲目 kill 再起安全。
+
+- **★重装不是补救**：`Reinstallation is not a remedy for an unresolved startup dependency or unknown process ownership`；启动依赖没解决（比如 Tailscale 后端没起、Serve 已配置）就先修依赖，再 `gateway start` 等 readiness。→ 判据：**"重装"属于掩盖问题**，先把依赖与进程归属查清。
+
+- **★可达时就让它自己重启**：服务可达（例如主机名变了）就跑 `--safe` 让运行中的服务排空后自行重启；不可达才走 `status --deep` → 修依赖 → `start` 等就绪这条路径。→ 判据：**能用自愈就别外部强杀**，两条路径对应两种证据状态。
+
+- **与 `wb-debug-loop` r1286B-2 分工**：那条管**重启怎么排空与合并**；本条管**判断"值不值得/能不能"重启的证据门槛**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（健康证据分级）／工作流（先证在服务再决定动作）／可复用 Skill（启动故障排查四步：PID→service→serving owner→依赖）。触发词：serving owner、loaded service、PID 不算、leaves untouched、reinstallation not a remedy、wait for readiness、status --deep。
+
+## r1287B-2 · 运行时不是模型也不是 provider：四层各管一段，整 agent 级的旧键会被静默忽略（来源：OpenClaw《Agent runtimes》`docs.openclaw.ai/concepts/agent-runtimes` 281,104 字符，2026-12-13 r1287B 实拉；逐串命中 `the low-level loop or backend that executes the prepared turn` / `whole-agent runtime keys are legacy and ignored` / `claude-cli is not an embedded harness id and must not be passed to AgentHarness selection` / `openclaw doctor --fix removes old whole-agent runtime pins` / `A harness is the implementation that provides an agent runtime`；全库 `whole-agent runtime keys` 0）
+
+- **★四层拆开看，混层就会配错**：`Provider`＝怎么认证、发现模型、拼 model ref；`Model`＝这一轮选哪个模型；`Agent runtime`＝**真正跑这一轮的低层循环或后端**；`Channel`＝消息从哪进哪出。`A harness is the implementation that provides an agent runtime`。→ 判据：**"用哪个模型"与"用哪个壳跑"是两个旋钮**，排障先问是哪层坏了。
+
+- **★运行时配置只认 provider/model 项上的 `agentRuntime.id`**：`whole-agent runtime keys are legacy and ignored`——写在 agent 级的旧键**不报错，直接无效**。→ 判据：**配置生效面要按"键在哪一层"判**，静默忽略比报错更难查。
+
+- **★`--fix` 会做一次旧键迁移**：`doctor --fix removes old whole-agent runtime pins`，并把 legacy runtime model ref 改写成标准 `provider/model` + 模型作用域的运行时策略。→ 判据：**旧配置靠修复命令收口**，别手工猜原来的语义。
+
+- **★CLI 后端不是嵌入壳，不能混进壳选择**：`claude-cli is not an embedded harness id and must not be passed to AgentHarness selection`；它的正确写法是"选 anthropic 的模型 + 模型作用域 `agentRuntime.id: "claude-cli"`"，由本地 CLI 进程执行。→ 判据：**"模型 ref 保持标准形 + 运行时装在模型作用域"** 才是 CLI 后端的合法形态。
+
+- **★同名不同物要按面拆**：Codex 一个名字压着五种面（原生 app-server 运行时、OAuth 凭证、ACP 适配、聊天指令集、Platform API 路由），彼此独立；只有有效路由是"官方 HTTPS Responses 端点且没有任何自写请求覆盖"时才自动选中。→ 判据：**看到同名先问"这是哪一面"**，凭证配置与运行时配置不能互相替代。
+
+- **与 `wb-harness-audit` 既有"壳选择三档（显式/auto/作用域 `agentRuntime.id`）"分工**：那条管**选择优先级与资源声明**；本条管**四层分层、旧键静默失效、CLI 后端合法形态、同名五面**，重叠约 40%，独有增量 >55%。→ **提升层**：模型（运行时分层心智）/ 工作流（旧配置迁移走 --fix）/ 工具（配置键层级判定）。触发词：agent runtime、provider vs model vs runtime、whole-agent keys legacy、AgentHarness selection、claude-cli、doctor --fix pins、Codex surfaces。
+
+## r1289C-2 · 首启即配置：env 是唯一真源，字段在 UI 里锁死且每次重启重放（来源：docs.n8n.io `changelog/readme.md` §Instance bootstrapping（2.19，2026-04-28），85,388 字符，2026-12-13 r1289C 实拉；逐串命中 `applied on first boot, with no manual UI interaction required` / `Fields managed this way are locked in the UI and re-applied on every restart` / `before any user logs in`；全库 `re-applied on every restart` 0 / `locked in the UI` 0）
+
+- **★能被 env 配的东西要在"第一个用户登录前"就配好**：owner 账号、SSO（OIDC/SAML）、安全策略、日志外发目的地都在首启施加，无需人工点界面。→ 判据：**部署顺序决定了安全基线**——先让人登录再补策略，中间那段就是裸奔窗口；IaC 的正确姿势是把"策略"排在"开户"之前。
+- **★被 env 管住的字段在 UI 里锁死**：`Fields managed this way are locked in the UI`。→ 判据：**"界面改不动"不是 bug 而是所有权声明**；这比"界面能改但重启被覆盖"友好得多——后者会让运维产生"我改过"的错觉。
+- **★每次重启重放，不是只写一次**：`re-applied on every restart`。→ 判据：**它是"声明式收敛"而不是"初始化脚本"**——运行期被手工改过的值会在下次重启被拉回，所以排障时"重启后配置变了"要往 env 找，不要怀疑持久化坏了。
+- **★收益是可复现的整机交付**：单个 Helm chart / compose 就能拉起"已配好 SSO 与安全策略"的实例。→ 判据：**"能起机"和"起机即合规"是两级目标**，后者才让环境重建真正可验证；把这条写进交付定义里，别停留在"我手动配过"。
+- **与 `wb-execute-discipline` 本轮 r1289B-3（配置 API 全量替换、env 托管返回 409）分工**：那条管**写接口语义**；本条管**首启施加、UI 锁定、重启重放**，重叠约 25%、独有增量 >60%。→ **提升层**：工作流（环境重建的合规顺序）/ 工具（声明式配置的所有权）。触发词：instance bootstrapping、first boot、locked in the UI、re-applied on every restart、before any user logs in、Helm/compose 起机即合规。
+
+## r1291B-1 · 修复器的边界纪律：只做声明过的有界动作，扫描不全标"不完整"而非失败，每个修复边界重核授权（来源：OpenClaw `cli/doctor` 正文 33,773 字符，2026-12-13 r1291B 重拉；逐串命中 `Doctor does not repack or prune` / `advisory, not a repair failure` / `rechecks the original requester's current owner permissions between repair steps` / `bounded failure history keeps the latest 256 sessions`；全库 `not repack or prune` 0 / `advisory, not a repair failure` 0 / `bounded failure history` 0）
+
+- **★修复器只做它声明的那几件事**：`Doctor does not repack or prune`——浅克隆只补历史（`--fix` 拉全历史同时保留 `blob:none`），忙的克隆跳过、失败按克隆逐条报，绝不顺手"优化"。→ 判据：**"顺手把能优化的一起做"是修复器最坏的习惯**——一个只想补数据点的动作顺手重写了库，回滚就从"重跑一次"变成灾难。
+- **★扫描不全 ≠ 检查失败**：`A bounded scan can be labeled incomplete; this is advisory, not a repair failure`。→ 判据：把"我没扫全"与"它坏了"分成两个状态报；混成一个，用户会拿"工具没覆盖到"当"系统有故障"，然后照着假故障去修。
+- **★失败历史有界，且只有"真成功"才清警告**：`The bounded failure history keeps the latest 256 sessions across restarts; a successful refresh clears that session's warning. -fix does not clear a warning before the session has refreshed successfully`。→ 判据：**警告的清除条件要绑在成功证据上，不能绑在"我执行过修复"上**；历史要封顶（256 条），否则账本自己变成新的故障源。
+- **★多步修复每个边界都重核授权**：`Doctor rechecks the original requester's current owner permissions between repair steps. Removing or replacing that owner prevents further changes`。→ 判据：长修复不是"开始时验一次权"，**每一步落地前都要问"我还有权吗"**；中途被撤权必须停，不能把开局那次校验当永久通行证。
+- **★说不清就报 unknown，不假设兼容**：`If the service package cannot be identified, Doctor reports restart readiness as unknown instead of treating the plugin set as compatible`；老网关的"当前版本"与"重启后版本"分开报。→ 判据：**"我判断不了"是合法结论**；写成"应该没问题"就是把不确定性伪装成保证。
+- **与 `r986A`（重启就绪三态）分工**：那条管三态判定本身；本条管**修复器的动作边界、警告清除条件与逐步重核权**，重叠约 25%、独有增量 >65%。
+- **提升层**：工作流（修复器设计纪律）／工具（incomplete 状态位、有界失败账本）／可复用 Skill（修复器检查单：只做声明动作 / 不全就标不全 / 成功才清警 / 每步重核权）。触发词：does not repack or prune、advisory not a repair failure、bounded failure history、recheck between steps、unknown 而非 compatible。
+
+## r1293A-1 · 只读诊断的三条契约：退出码别帮人下结论、快照复用别动现场、空间不够先说要多少（来源：OpenClaw `cli/doctor/lint` 正文 15,703 字符，2026-12-13 r1293A 实拉；逐串命中 `Doctor reports older OpenClaw API use once per plugin, not once per agent` / `An older shared-state schema produces a migration pending finding with openclaw doctor --fix guidance` / `reports the required and available bytes when the cache is too small` / `Preserve existing SQLite database, WAL, and shared-memory files, including their modification times`；全库 `once per plugin, not once per agent` 0 / `migration pending finding` 0）
+
+- **★同一个诊断有两种退出语义，别混用**：裸 `doctor --json` 是**只读非交互**，产完报告**恒退出 0**，因为"输出格式不该改变 Doctor 的咨询式成功契约"，健康与否要读 payload 的 `ok`/`findings`；显式 `--lint` 才是**部署预检姿态**，按阈值给退出码。→ 判据：**机器可读输出用 0 退出 + 读字段，管道/闸门才用阈值退出码**；把两者混成一个，要么 CI 永远绿，要么人看报告时永远红。
+- **★只读报告用一份共享快照，别碰现场**：普通读都复用同一份 private shared-state snapshot 与其 reader，**保留 live 数据库、WAL 与共享内存文件（连修改时间都不变）**；每份新报告重新取快照。→ 判据：**"看过"不等于"动过"**；诊断工具自己触发 WAL checkpoint，就等于把事故现场改写了。
+- **★复制前先查空间，并把"要多少/有多少"报出来**：私有检查仍需要数据库、WAL 与回滚日志的空间，缓存不够时**直接给 required 与 available 字节**；这个预留即使文件系统支持 CoW 克隆也照算。→ 判据：**失败信息里带数字，人才知道是清一清还是换盘**；只报 "cache too small" 等于让人猜。
+- **★旧 schema 只报"待迁移"，不顺手升级**：遇到更老的共享状态 schema，输出 `migration pending` 发现并指向 `doctor --fix`；**检查本身不升级**。→ 判据：**只读姿态要能证明自己只读**；诊断顺手迁移，会让人分不清"是问题还是我刚被改了"。
+- **★同一问题按"插件"报一次，不按"每个 agent"报**：`once per plugin, not once per agent`；且该警告只描述**已安装的插件**，不代表有新版本可用。→ 判据：**去重维度要选"问题归属对象"**；按使用者展开，会让一个插件装十个 agent 时刷出十行同样的字。
+- **★清理失败不许吞结果**：退役私有 reader/writer 失败时，**保留已完成的发现与检查计数**并把错误报出来，私有快照留在原地；更新器清理临时文件失败只记 warning。→ 判据：**"收尾失败"与"结论失败"分开计**；把前者当后者，会让人白跑一遍诊断。
+- **与 `r1291B-1`（修复期的有界动作）分工**：那条管**修**的边界；本条管**读**的边界（退出码/快照/空间/迁移/去重），重叠约 20%、独有增量 >70%。
+- **提升层**：工具（诊断 CLI 契约）／工作流（CI 闸门与人工报告分轨）／可复用 Skill（只读诊断检查单）。触发词：doctor --lint、--json、read-only、shared-state snapshot、migration pending、required and available bytes、once per plugin。
+
+## r1294B-3 · 安全护栏要按"能不能真拦住"审计：危险命令清单、作用域选择、合并而非覆盖、管道验真（来源：GitHub `mattpocock/skills`·`skills/misc/git-guardrails-claude-code/SKILL.md`（SHA 58bcdd87），2026-12-13 r1294B 经 GitHub contents API 实拉；逐串命中 `block dangerous git commands (push, reset --hard, clean, branch -D, etc.) before they execute` / `When blocked, Claude sees a message telling it that it does not have authority to access these commands` / `install for this project only` / `merge the hook into the existing` / `Should exit with code 2 and print a BLOCKED message to stderr`；全库 `merge the hook into the existing` 0 / `it does not have authority` 0 / `git clean -fd` 0）
+
+- **★护栏要能被"点名核对"，不能只说"配了防护"**：最小清单是 `git push`（含 `--force` 各变体）、`git reset --hard`、`git clean -f/-fd`、`git branch -D`、`git checkout .` / `git restore .`——这五类都是**不可逆或远程可见**的。→ 判据：**审计时逐条问"这条会不会被拦"，答不出就是没有护栏**。
+- **★作用域先问，再落盘**：项目级 `.claude/settings.json` vs 全局 `~/.claude/settings.json`；脚本落到对应 `hooks/` 目录并 `chmod +x`。→ 判据：**作用域选错，护栏要么形同虚设、要么把别的项目也锁死**。
+- **★写配置必须"合并"不能"覆盖"**：把 hook 并进既有 `hooks.PreToolUse` 数组，**不许整体覆盖**别的设置（覆盖会静默抹掉别人配的钩子）。→ 判据：**一次覆盖式写入，能悄悄废掉一整套既有治理**。
+- **★验真方式：喂一条假命令，看退出码**：`echo '{"tool_input":{"command":"git push origin main"}}' | <script>`，**应当退出码 2 且 stderr 打印 BLOCKED**。→ 判据：**没跑过这条管道的护栏，只是配置文件里的一段文字**。
+- **★拦截文案要说明"越权"而不是"出错了"**：被拦时明确告诉模型它**没有这些命令的权限**，否则模型会反复重试同一动作。→ 判据：**含糊的错误会诱发重试循环**。
+- **与 `wb-harness-audit` 既有只读诊断三契约分工**：那些是"诊断脚本自身的行为契约"（`--json`/`--lint` 退出码等），本条补**被守护对象（危险操作）的清单与验真管道**，重叠约 35%、独有增量 >60%。
+- **提升层**：工具／工作流（护栏审计步骤）／可复用 Skill（危险命令核对表 + 管道验真命令）。

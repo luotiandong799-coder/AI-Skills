@@ -550,3 +550,11 @@ JSON Schema 只表达**结构合法性**（类型、必填、枚举），表达�
 - **★账本条目要有到期条件，不能只有"以后处理"**：重访条件写具体触发（改到这个模块、流量翻倍、下一次重构），没有触发条件的条目等同于放弃。→ 判据：**写不出"什么情况下必须回来"的捷径，应当当场删掉而不是记账**。
 - 落地动作：任何"先这样、以后再说"的实现，当场留 `shortcut:` 注释（理由＋重访触发）；每次交付前扫一遍新增注释并入账；账本按年龄与重复次数排序，老账优先。
 - 提升层：工作流（捷径登记与收割）/ 可复用 Skill（债务账本模板与重访条件写法）。触发词：shortcut 注释、债务账本、debt ledger、later 变 never、重访条件、故意做浅要标记、可换关键词。
+## r1285A-3 · Hook 是观察者不是控制器：返回值不改流程、messages 不是发送 API，验证必须走真实投递路径（来源：OpenClaw `automation/hooks/writing-hooks` 正文 36,455 字符，2026-12-13 r1285A 实拉；逐串命中 `Returned values do not block, cancel, or rewrite the operation` / `Pushing to event.messages is not a general send-message API` / `those paths do not deliver this hook's event.messages` / `Workspace placement is not an agent sandbox`）
+
+- **★handler 的返回值没有任何控制力**：`Returned values do not block, cancel, or rewrite the operation`，要拦要改必须靠别处。→ 判据：**想让 hook 当闸门是设计错位**；hook 只适合记录、补消息、埋点。
+- **★`event.messages` 只在部分生产者里被当回复**：聊天命令 /new、/reset 会 await 并拼接后回复；Control UI、webchat、`sessions.reset` RPC 这几条路径**不投递**。→ 判据：**别把它当 send API**，投递边界按生产者逐条查。
+- **★验证通道必须等于投递通道**：官方明确"别用 Control UI / webchat / sessions.reset RPC 做聊天回复验证"，要用会路由回复的真实会话（如私聊 bot），日志标记只能证明事件跑过。→ 判据：**旁路测过≠线上能用**；验证要跑在生产同路径。
+- **★`context` 是观测快照不是可写状态**：字段随生产者变，`cfg` 并非每个事件都有，patch 事件给的是克隆快照；唯一显式可写的是 `agent:bootstrap` 的 `context.bootstrapFiles`。→ 判据：**在 hook 里改上下文前先确认该字段是否被克隆**。
+- **★放工作区不等于会被加载**：文件可放 `<workspace>/hooks/<name>/`，但仍需显式 enable，且工作区位置不是沙箱、不保证 Gateway 加载。→ 判据：**"文件在了"不是"生效了"**，enable 与加载日志都要看。
+- **与既有条分工**：本技能既有条目管必然执行机制（hooks 优于提示词叮嘱）；本条管**hook 的能力边界与验证路径一致性**，重叠约 35%，独有增量 >60%。→ **提升层**：工具（hook 契约）／工作流（验证路径对齐）。触发词：hook handler contract、event.messages、not a general send API、delivery path、context snapshot、workspace placement。

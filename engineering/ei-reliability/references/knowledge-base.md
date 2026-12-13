@@ -2645,3 +2645,102 @@
 - **★抖动 10%，延迟上限按通道分**（通道 400ms 起 / 30s 封顶；某些 REST 500ms 起 / 300s 封顶）；WebSocket 重连是另一套（最多 50 次、2s→30s 指数、**不加抖动**）。→ 判据：**不同通道的重连策略不能套同一个模板**。
 - **与既有条分工**：库里"重试预算"267 处（含 r524A 的"公式可算 + 档位可枚举 + 终态可断言"）、"replay-safe"21 处（r1211 系已落"502 禁重放创建类"）；本条补**重试与降级按 1/2 deadline 切分 + 三档窗口数值 + 按请求而非按流程**，重叠约 45%。
 - **提升层**：工作流（重试/降级预算分配）/ 工具（窗口与 jitter 参数）。触发词：half the bounded run timeout、16 attempts、15 秒窗内 2 次、90 秒 8 次、per-request retry、jitter 10%。
+
+## r1286B-1 · 备份的一致性写在「每库各自快照」而不是一个共同时刻：锚点不是数据，空清单不是恢复点（来源：OpenClaw《Backup》`docs.openclaw.ai/cli/backup` 426,043 字符，2026-12-13 r1286B 实拉；逐串命中 `Each PostgreSQL store is exported from one REPEATABLE READ READ ONLY snapshot` / `separate stores are captured one after another, not at one shared instant` / `Keep these artifacts together; copying only the anchor does not back up rows` / `An empty inventory means no current-layout databases were captured` / `keep a verified PostgreSQL backup made with the release you might roll back to` / `never imported or consumed` / `The manifest contains no DSN`；全库 `shared instant` 0）
+
+- **★一致性是「每库各自一致」，不是「全局一致」**：每个 PostgreSQL 库都从一个 `REPEATABLE READ READ ONLY` 快照导出，**与归档里的实时 SQLite 快照同一级一致性**；但**多个库是一个接一个抓的，不在同一个瞬间**（`separate stores are captured one after another, not at one shared instant`），某库快照之后提交的行属于下一次备份。→ 判据：**跨库引用完整性要自己再校验**，别把"备份成功"当"跨库一致"。
+
+- **★锚点≠数据：三件套必须同行**：一次 PostgreSQL 捕获包含**原始锚点 + 脱敏的 SQLite 导出镜像 + format-2 manifest**（记 profile、engine、store UUID、版本、分片、分配信息、大小与哈希，**manifest 不含 DSN**）；原文 `Keep these artifacts together; copying only the anchor does not back up rows`。→ 判据：**拷走目录前先确认镜像与 manifest 在**，只拷锚点等于只拷了指针。
+
+- **★未被清单登记的导出永远只是文件**：归档记录它生成的每个 PostgreSQL capsule 的路径与 manifest 哈希；**副本导出按普通文件保留，绝不自动导入**（`never imported or consumed`）；老归档没有这份清单时，只有声明过的 global/agent 快照可导入，其余留文件并警告"用本版本重跑一次备份"。→ 判据：**"文件在目录里"不等于"能被恢复"**，恢复面由清单决定。
+
+- **★空清单是"什么都没抓"，不是"全量恢复点"**：原文 `An empty inventory means no current-layout databases were captured (for example, a config-only export), not a full database recovery point`；老归档缺清单时验证会给 `sqliteInventoryVerified: false`，因为**无法证明覆盖完整**。→ 判据：**恢复演练先看清单覆盖**，`false` 就按"不完整"处理。
+
+- **★升级前要留"你打算回退到的那一版"做的已验备份**：`Before upgrading, keep a verified PostgreSQL backup made with the release you might roll back to`；较老的版本（如 2026.11.3）会在写库前**拒绝 typed-v1 导出**，回退到这类版本就得用升级前那份。→ 判据：**备份的可用性取决于恢复端版本**，不是备份端版本。
+
+- **★"本地伴随检查点"不是灾难恢复**：`--local-companion` 只归档本地文件、固定本机 SQLite 与 PostgreSQL 锚点，**不导出 PG 行**；它保持同一 store 身份与命名空间并重绑本地凭据，**不能与原安装同时用同一套凭据**，激活前要停网关、激活后跑 `doctor`。→ 判据：**回滚本地要同时保证库还在**，这种档案只救文件不救行。
+
+- **与 `r1240C-2`（持久面清单：进程会死状态不会）、`r1263A-2`（删除覆盖面）分工**：那两条管"什么该活下来/什么能删"；本条管**备份的一致性边界与可恢复性判据**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（备份-验证-回滚三段验收）／工具（清单与 manifest 语义）／可复用 Skill（备份三件套检查单）。触发词：REPEATABLE READ、per-store snapshot、anchor not data、manifest hash、DSN 不入 manifest、empty inventory、rollback release、local-companion。
+
+## r1287B-3 · 用 MCP 事件触发自动化：只开一条回调路由，鉴权用订阅级 HMAC，密钥不进指令（来源：OpenClaw《MCP events》`docs.openclaw.ai/automation/mcp-events` 262,961 字符，2026-12-13 r1287B 实拉；逐串命中 `Events do not introduce another scheduler` / `must have no credentials, path, query, or fragment` / `Route only /plugins/mcp-events/callback/` / `Public DNS validation is a prerequisite, not proof of reachability` / `MCP Events supplies its own per-subscription HMAC authentication` / `Do not place MCP bearer tokens or webhook signing secrets in the automation's instructions`；全库 `per-subscription HMAC` 0）
+
+- **★事件触发不新增调度器**：远端 MCP 服务按 OpenAI webhook profile 过滤变更并推**签名 webhook**，OpenClaw 持久接收后跑该自动化既有的指令、工具策略、投递与历史——`Events do not introduce another scheduler`，也**不需要 MCP App 界面开着**。→ 判据：**事件源只换"何时醒"，不另建一套定时体系**。
+
+- **★回调地址的形态是硬约束**：`callbackOrigin` 必须**无凭据、无 path、无 query、无 fragment**；只把 `/plugins/mcp-events/callback/` 这一条路由经反代放进网关，**Control UI、网关 WebSocket 与其它管理路径都不能暴露**。→ 判据：**回调面越小越好**，"顺手多开几个路径"等于把管理面挂公网。
+
+- **★DNS 能解析不等于能收到**：`Public DNS validation is a prerequisite, not proof of reachability`——**订阅时的回调验证**才给出可达性证据。→ 判据：**以"验证通过"为放行依据**，不要拿 ping 或解析结果当证明。
+
+- **★鉴权归插件，密钥不许进指令**：`MCP Events supplies its own per-subscription HMAC authentication`，凭证走既有 MCP 凭证配置/登录流程；原文明确 `Do not place MCP bearer tokens or webhook signing secrets in the automation's instructions`。→ 判据：**密钥只在凭证层**，写进提示词等于把密钥抄进历史与日志。
+
+- **★协议面只承诺已验证的子集**：profile 固定为 MCP 协议 `2026-07-28` + `server/discover`、`events/list`、`events/subscribe`、`events/unsubscribe`（Streamable HTTP）；**轮询、推流、草案里的 gap/terminated 通知都不在范围内**。→ 判据：**按"明列能力"接线**，别按草案里的未来特性设计。
+
+- **与 `wb-max-token-saver` 的 MCP 工具裁剪、`r1211` 系自动化投递分工**：那些条管**工具暴露面与投递语义**；本条管**事件回调的入口形态、鉴权位置与可达性证明**，重叠约 20%，独有增量 >75%。→ **提升层**：工具（回调路由与 profile）/ 安全边界（HMAC 与密钥位置）/ 工作流（事件源接入四步）。触发词：mcp-events、callbackOrigin、/plugins/mcp-events/callback/、HMAC、DNS prerequisite、no scheduler。
+
+## r1287C-3 · 排队不是失败：四条"想当然"全错——不能跳过、测试不计额且插队、五分钟延迟多半是轮询、排队时间不计预算（来源：Activepieces《Managing Queues》`activepieces.com/docs/flows/managing-queues` 213,042 字符，2026-12-13 r1287C 实拉；逐串命中 `It stays in line until it runs or you cancel it` / `Test runs from the builder don't count, and they go first` / `checks for new data on a timer, every 5 minutes by default` / `The clock starts when the run starts` / `Only queued and paused runs can be cancelled`；全库 `stays in line until it runs` 0）
+
+- **★排队中的运行不能"跳过"，只能等或取消**：`It stays in line until it runs or you cancel it`；可取消的状态只有 `Queued` 与 `Paused`。→ 判据：**"直接重跑一遍"不会更快**，只会多排一个；要减队列就取消旧的。
+
+- **★测试运行不占配额，而且优先**：`Test runs from the builder don't count, and they go first`。→ 判据：**调试用测试跑不会挤掉生产排队**，但也别拿测试跑当压力测试。
+
+- **★"晚了几分钟才启动"多半不是队列问题**：`The trigger probably checks for new data on a timer, every 5 minutes by default. That's not the queue.`→ 判据：**先分清"轮询周期"与"排队等待"**，否则会去优化错的地方。
+
+- **★排队时间不计入运行预算**：`The clock starts when the run starts`——排队等多久都不吃运行时限。→ 判据：**超时判据要从"开始运行"起算**，别把队列时间算进 SLA。
+
+- **★等待的两个来源要分开查**：① 项目并发上限（在跑的太多）；② worker 全忙（自建时由运维定 worker 数）。→ 判据：**先看是"配额"还是"机器"**，前者调计划，后者加 worker。
+
+- **与 `r1286B-2`（安全重启排空）、`r1287B-3`（事件回调）分工**：那两条管**重启时的排空与事件入口**；本条管**排队状态语义与预算起算点**，重叠约 20%，独有增量 >75%。→ **提升层**：工作流（排队排障四问）/ 工具（状态与并发上限）/ 可复用 Skill（延迟归因顺序：轮询→配额→worker）。触发词：Queued、cannot skip、test runs first、5-minute timer、clock starts when run starts、concurrency limit、workers busy。
+
+## r1288A-2 · 幂等键的三个隐性作用域：归属用户不归属凭据、重试要逐字节一致、只覆盖创建类 POST（来源：n8n《Idempotency》`docs.n8n.io/connect/n8n-api/idempotency.md` 4,603 字符，2026-12-13 r1288A 实拉；逐串命中 `n8n keeps the first successful response for 12 hours` / `Keys belong to the user, not to one API key` / `including the order of the JSON fields and any spaces` / `returns 422 and doesn't run the POST` / `A POST that returns a file isn't covered` / `n8n ignores the header for GET, PUT, PATCH, and DELETE`；全库 `Keys belong to the user` 0）
+
+- **★窗口是 12 小时，过期同键会真跑**：`n8n keeps the first successful response for 12 hours from when you send the key`；超窗后同键 `runs the POST again and can create a duplicate`。→ 判据：**重试预算必须写进 TTL**——"稍后重试"跨过窗口就不再幂等，只能改为查对象状态。
+- **★键的归属是用户，不是 API key**：`Keys belong to the user, not to one API key`——同用户的多个 API key 共享已存响应；换用户用同一个键是另一请求。→ 判据：**轮换凭据不破幂等，换账号重放会真执行**；把"幂等"当成"全局唯一"是误读。
+- **★重试必须逐字节一致，连字段顺序和空格都算**：`including the order of the JSON fields and any spaces`。→ 判据：**重放要用原始请求体**，不能"重新序列化一遍再发"——键相同但字节不同就是新请求。
+- **★同键不同请求返回 422 且不执行**：`returns 422 and doesn't run the POST`。→ 判据：**422 是"键冲突"信号**，按参数错误去修只会越改越乱；换个新键才能发。
+- **★覆盖面只有创建/启动类 POST**：`GET/PUT/PATCH/DELETE` 一律忽略该头；**返回文件的 POST 不覆盖**（重试会再跑一次）。→ 判据：**下载/导出类接口不能靠幂等键防重复**，要自己在服务端做去重或计数。
+- **与 Stripe 24h／`r1002A` 系分工**：那些条管"要不要幂等、键怎么生成、并发同键 409"；本条管**键的作用域边界与重试的一致性条件**，重叠约 50%，独有增量 >45%。→ **提升层**：工具（幂等契约细节）／工作流（重试预算与请求体保真）。触发词：Idempotency-Key、12 hours、keys belong to the user、field order and spaces、422 不执行、file POST not covered、GET 忽略。
+
+## r1288A-3 · 并发配额只算"生产执行"：手动、子流、错误处理都不占额，重启还会把队列拣回来（来源：n8n《Understand concurrency》`docs.n8n.io/deploy/use-n8n-cloud/understand-concurrency.md` 3,960 字符，2026-12-13 r1288A 实拉；逐串命中 `Concurrency control applies only to production executions` / `It doesn't apply to ... manual executions, sub-workflow executions, or error executions` / `On instance startup, n8n resumes queued executions up to the concurrency limit and re-enqueues the rest` / `You can't retry queued executions` / `Test evaluations don't count towards production concurrency limits`；全库 `re-enqueues the rest` 0）
+
+- **★占额范围只有生产执行**：`Concurrency control applies only to production executions: those started from a webhook or trigger node`——**手动执行、子工作流执行、错误执行都不占配额**。→ 判据：**并发打满时先找"谁在触发"**；手动补跑不会加剧排队，但**子工作流会把总量放大却不吃自己的额**，看总量要看父流程。
+- **★排队不可重试，取消即出队**：`You can't retry queued executions`，取消或删除同时把它移出队列。→ 判据：与 `r1287C-3` 同向——重跑只会多排一个。
+- **★重启会把队列拣回来**：`On instance startup, n8n resumes queued executions up to the concurrency limit and re-enqueues the rest`。→ 判据：**重启后"凭空多出来的运行"是恢复不是重复**，排障时别把它记成重放；也意味着停机不丢队列。
+- **★评测用例并行度是另一套配额**：`Test evaluations don't count towards production concurrency limits`，单次测试内并行用例数按计划为 1 / 3 / 5（Community 与 Cloud Pro 串行），可在 Run Test 弹窗按次调整。→ 判据：**别把评测并行度当生产并发去调**，两者互不占额。
+- **★超限按 FIFO 排**：`processed in FIFO order`。→ 判据：**等多久取决于前面排了多少**，不是优先级；要快就减前面的量，不是加急。
+- **与 `r1287C-3` 分工**：那条（Activepieces）管**排队状态语义与预算起算点**；本条管**谁占配额、重启怎么恢复、评测并行度归哪套**，重叠约 45%，独有增量 >50%。→ **提升层**：工作流（并发排障归属表）／工具（配额口径）。触发词：production executions only、manual sub-workflow error executions、re-enqueues the rest、cannot retry queued、test evaluations separate limit、1 3 5、FIFO。
+
+## r1289A-1 · 脱敏的第二道闸是"取回"：不取回 + 取回即审计（来源：docs.n8n.io `changelog/readme.md` §Execution data redaction（2.16，2026-04-07），85,388 字符，2026-12-13 r1289A 实拉；逐串命中 `isn't fetched from the database until a user with the reveal permission explicitly requests it` / `Every reveal is logged as an audit event` / `Manual executions can be left fully visible` / `reveal access is granted via project or instance settings`；全库 `reveal permission` 0）
+
+- **★脱敏的强度不在"显示层"，在"是否取回"**：原文在脱敏开启后写的是敏感数据**不会从数据库里取出来**，除非有 reveal 权限的人显式请求。→ 判据：**只在界面打码的"脱敏"挡不住导出、日志、下游子流程**；要判断一个方案真不真，问一句"没有 reveal 权限的人能不能从库里读到明文"，读得到就只是化妆。
+- **★reveal 是独立权限位，挂在项目或实例层，不在工作流层**：脱敏开关在 workflow settings 里，**谁能解封由 project / instance settings 授予特定用户**。→ 判据：**"开关"和"钥匙"分开登记**——工作流只能决定遮不遮，决定谁能看的是人员配置，审计时两处都要查。
+- **★每次取回都落一条审计事件**：`Every reveal is logged as an audit event`。→ 判据：静态脱敏解决"存着的东西会不会被看见"，**取回日志才回答"谁在什么时候看了什么"**；合规要求后者的场景，不能拿前者顶。
+- **★生产遮、手动开是官方支持的混合姿态**：`Manual executions can be left fully visible`。→ 判据：**排障效率与合规不是二选一**，按执行来源分流（生产遮死、手动留可见），比全局一刀切更可持续——一刀切的结果通常是有人为了调试把整个开关关掉。
+- **与 `r1026C` 分工**：那条管**两开关（生产/手动）、只遮 I/O 不改元数据、实例可强制**；本条管**取回闸、reveal 权限位、取回审计**，重叠约 45%、独有增量 >50%。→ **提升层**：工作流（合规可见性分级）/ 工具（权限位与审计事件）。触发词：reveal permission、isn't fetched from the database、Every reveal is logged、手动执行保持可见、脱敏不等于不取回、谁能解封。
+
+## r1290C-1 · 入口签名验证要"新建默认加严、存量不破坏"，密钥跟工件一起存（来源：docs.n8n.io `changelog/readme.md` §Verified webhooks across fourteen trigger nodes（n8n 2.21，2026-05-12 发布），88,820 字符，2026-12-13 r1290C 重拉；逐串命中 `forged or tampered` / `replay protection` / `signing secrets are generated` / `constant-time comparison`；全库 `forged or tampered` 0 / `replay protection` 0 / `signing secrets are generated` 0）
+
+- **★验签的位置在"执行开始之前"**：十四个触发器对收到的 webhook 验签，`forged or tampered requests are rejected with a 401 before they ever start an execution`。→ 判据：**验签属于入口防护而不是流程节点**——放进流程里意味着伪造请求照样占用一次执行和一份日志。
+- **★算法细节决定它是不是真防护**：用各家自己的签名机制（多为 HMAC 头），配合 `constant-time comparison` 与（服务支持时）`replay protection`。→ 判据：**普通字符串比较会被时序侧信道打穿**；没有重放保护的验签挡得住伪造、挡不住录播。
+- **★密钥在"建 webhook 时自动生成并注册"，且随工件存储**：`Signing secrets are generated and registered automatically when n8n creates the webhook and stored with the workflow`。→ 判据：**"让人去后台抄一个 secret 再填回来"这一步就是失效率最高的地方**；能自动注册的就别留手工位。
+- **★加严只对新建生效，存量照跑**：`Existing webhooks without a stored secret keep working, so nothing breaks on upgrade; new webhooks simply come out more secure by default`。→ 判据：**安全默认值上线要按"新建加严 + 存量兼容 + 单列迁移"三步走**，一次性强制会把所有在线流程同时打断。
+- **★十个节点不是一次做完，是分批发版**：Linear（2.18 可选签名）、Netlify（2.20）、这批十四节点（2.21）、AWS SNS / Box / Teams（2.22）。→ 判据：**硬化是批次推进的**，把"已支持验签"当成全平台属性，是最常见的过度承诺。
+- **与既有条分工**：`ei-reliability` 既有条管**webhook 注册生命周期与重试/幂等**；本条管**入口验签的时机、算法细节、密钥来源与灰度策略**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（入口防护顺序）／工具（验签实现要点）／可复用 Skill（新增回调入口检查单：验签前置、常数时间比较、重放窗口、密钥自动注册）。触发词：verified webhooks、401 before execution、constant-time comparison、replay protection、signing secret 自动注册、新建加严存量兼容。
+
+## r1291A-2 · 审计台账只记"谁在何时做了什么、结果码"，不记内容；证据按 executionId 取（来源：OpenClaw `cli/audit` 正文 50,116 字符，2026-12-13 r1291A 实拉；逐串命中 `never stores content` / `installation-local keyed pseudonyms` / `do not backfill earlier activity` / `never silently selects the first or latest execution`；全库 `never stores content` 0 / `do not backfill` 0 / `never silently selects` 0）
+
+- **★台账与聊天记录是两套东西**：ledger 记 identity、ordering、provenance、action、status 与归一化的 outcome code，`but never stores content`；消息标识只以 `installation-local keyed pseudonyms` 出现。→ 判据：既要"可审计"又要"不泄露"，就把台账做成**元数据面**——正文留在会话里，台账只留可关联的键。谁把正文抄进审计库，谁就多造了一份撤不回的隐私副本。
+- **★默认开"行为"、默认关"身份与内容"**：run/tool activity 默认记录；`executionIdentity` 与 message 记录默认关，要显式打开，且打开前 `logging.audit.enabled` 必须仍为开。→ 判据：**默认值就是隐私姿态**——强身份追踪应当是一次主动选择，而不是装上就自带的副作用。
+- **★改审计设置即时生效、但不回填**：`Changes affect subsequent events and do not backfill earlier activity`；历史按 30 天保留。→ 判据：追查旧事件前先确认"那段时间到底开没开"，别把"没记录"读成"没发生"。
+- **★runId 是关联键，executionId 才是证据键**：每个被准入的外层回合拿到不透明的 `executionId`，`contextId` 指向其不可变证据记录；`runId` 只是"可能被共享"的会话/路由/恢复关联。→ 判据：要证明"这一次究竟发生了什么"就用 executionId；拿 runId 去查，同一会话里的多次尝试会混成一团。
+- **★多匹配必须返回 ambiguous，不许替你挑"第一个/最近一个"**：`OpenClaw never silently selects the first or latest execution`，最多列 50 个候选要求显式选择。→ 判据：审计查询里"自动取最新"是最危险的便利——它把"我确认过"偷换成"系统猜的"；宁可多一次点击。
+- **★隔离运行的证据默认被删掉**：`openclaw agent exec` 默认删除临时状态目录，审计材料随之有意丢弃；要留证据就带 `--state-dir`。→ 判据：一次性任务的"事后能追责"必须在启动参数里决定，跑完再想留已经没了。
+- **与 `si-safety-governance` `r1289A-1`（脱敏与 reveal 审计）分工**：那条管"看内容"的闸与取回留痕；本条管**"不记内容也能追责"的台账设计**，重叠约 30%、独有增量 >60%。
+- **提升层**：工作流（审计台账设计）／工具（executionId/contextId 取证据、state-dir 保留）／可复用 Skill（台账字段清单：身份·顺序·来源·动作·状态·结果码，无正文）。触发词：metadata-only ledger、keyed pseudonyms、executionIdentity、no backfill、ambiguous candidates、state-dir、executionId vs runId。
+
+## r1291B-3 · 大响应改走"引用"：队列只传指针、正文落存储、投递完即删（来源：n8n `changelog/readme.md` §Return webhook responses of any size from your workers（2.34，2026-08-04 发布），88,820 字符，2026-12-13 r1291B 重拉；逐串命中 `Redis holds the whole response while that message is in flight` / `carries only a reference` / `Redis memory stays flat` / `ships turned off`；全库 `carries only a reference` 0 / `Redis memory stays flat` 0）
+
+- **★消息总线不该扛正文**：队列模式里 worker 跑执行、客户端仍连着主实例，响应必须经队列回流，所以 `Redis holds the whole response while that message is in flight, which is why n8n caps it at 64 MiB by default`。→ 判据：**任何"把大对象塞进队列"的设计迟早撞上限**；上限不是调大就好——调大只是把"被拒"换成"内存被打爆"。
+- **★超限转引用，投递完就删**：`The queue message then carries only a reference, the main instance streams the body from storage to the client, and n8n deletes the stored copy once it delivers the response, so nothing accumulates. Redis memory stays flat no matter how large the response gets.` → 判据：大载荷的正确姿势是**指针 + 一次性流式读取 + 投递后清理**；只做"传引用"不做"投递后删"，存储会慢慢变成垃圾场。
+- **★引用方案有前置条件，缺一条就是空转**：需要"真会存数据的二进制模式"（`any mode except default`）与**所有实例都能读的存储**（推荐 s3/azure，能分块流式）。→ 判据：上"指针化"前先验三件事：存得住、都读得到、删得掉。
+- **★跨版本能力有升级顺序，开关默认关**：`Only a main instance running n8n 2.34.0 or later can read an offloaded body, so the variable ships turned off: upgrade your main and webhook instances first, then enable it on your workers.` → 判据：**"读的一方先升级"是跨版本协议的铁律**；先开写方＝生产一堆没人能读的对象。
+- **与 `ei-reliability` 既有 relay 条（保活/幂等/重试）分工**：那些条管"消息会不会丢、会不会重"；本条管**载荷大小与传递形态**，重叠约 20%、独有增量 >70%。
+- **提升层**：工具（引用式传参、二进制存储模式）／工作流（升级顺序与开关灰度）／可复用 Skill（大载荷三问：存得住 / 都读得到 / 删得掉）。触发词：response relay、64 MiB、carries only a reference、Redis memory stays flat、binary data offload、upgrade main first。

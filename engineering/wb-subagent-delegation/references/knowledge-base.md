@@ -2065,3 +2065,57 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **与既有条分工**：`r1085B` 管跨会话状态**重绑**（接管时清派生残留）、`r1276C-1` 管原子取件与锁；本条管**"状态变了怎么知道"的检测与通知协议**，重叠约 25%。
 - **提升层**：工作流（多会话协作协议）／可复用 Skill（陈旧检测三件：事件日志、目标游标、合并通知）。
 - **触发词**：session state awareness、assumptions go stale、per-target cursors、coalesced notice、one-line summary、never message content、cursor seeded at spawn、durable head、agent-qualified key。
+
+## r1283B-2 · 多 agent 通信值不值：同预算三臂对照 + pass@n 差值 + 只许转证据不许转推荐（来源：Hugging Face Blog `https://huggingface.co/blog/training-swarms-part-2`《Swarms, Solos, Messageboards, and Artifactory: When does it help to let a swarm talk?》，2026-12-11 发布，2026-12-13 r1283B 实拉 20,265 字符；逐串命中 `At the same generation budget, does sharing lead to better answers?` / `compare the team with independent agents at the same token budget` / `Swarm accuracy minus pass@n at the matched budget` / `beats the vote from as many independent attempts as its tokens would buy` / `all scored at or below the token-matched vote for Qwen3.5-9B` / `host rejects the post` / `31 percentage points above independent pass@n, while spending the equivalent of 6.2 independent attempts. The ordinary board spent 8.6` / `longest chain of dependent work`；全库 `pass@` 11 处、`majority vote` 3 处、`黑板` 4 处）
+
+- **★三臂同预算，缺一臂结论无效**：① serial solo——把整份 token 预算给一个解算者；② 独立 n 份、各 1/n 预算，多数票定胜负，**平票规则事先写死**；③ 团队同样总预算，其中一部分花在写消息/读消息上。→ 判据：任何「多 agent 更好」的说法，必须同时给出这三条曲线；只报团队分、不提 token 匹配的对照，等于把「多花算力」记成「协作收益」。
+- **★指标是 margin，不是准确率**：`Swarm accuracy minus pass@n at the matched budget`——pass@n 回答「正确解是否本来就存在于这些独立尝试里」（n = 这批 token 本可买到的独立尝试数），margin 回答「团队是否超过了『用答案键去挑』这一上限」；另设 select@n（再调一个模型从 n 个答案里挑）作未来基线。→ 判据：汇报协作收益先算 n、再算 maj@n 与 pass@n，最后才看团队分；margin ≤ 0 就是纯烧 token。
+- **★通信只在「信息真的分散」时值钱**：六基准上「agents all saw the same information」时，debate、共享黑板、协调者 agent「all scored at or below the token-matched vote」；而 DocSweep 里「facts needed for an answer were spread across more documents than one agent could read within its limit」，分工读不同文档再合并，超过 pass@n。→ 判据：开通信前先问一句「每条信息是不是只有一部分 agent 能看到」；答案是「大家都能看到」就别开会话，直接并行采样投票更省。
+- **★协议要强制「只贴证据、不许贴推荐」**：普通互发消息的黑板拿到 +8.6 等价尝试的水平；明确告知「事实是分散的，请各自转发自己的证据」后达到 `31 percentage points above independent pass@n, while spending the equivalent of 6.2 independent attempts`；关键机制是 host 端软件闸：「If it adds its recommendation, the host rejects the post」。这挡住了共识跟随——三个 agent 各自独立选了同一个诱饵，连掌握全部事实的 agent 也跟着错。→ 判据：共享板写成「证据行 + 出处」的结构化槽位，由宿主校验；建议/结论只留在各自私有推理里，不进别人的上下文。
+- **★延迟按最长依赖链算，与质量同表报**：按 token 数与工具耗时重放，只统计「longest chain of dependent work」（含最终选择步）；实测 Solo 约 5 分钟低分、Serial solo 约 32 分钟、组织约 10 分钟拿到同分。→ 判据：并行不等于更快，协调时间要计入关键路径；报「同分需要多久」比报「峰值多少 agent」有用。
+- **与既有条分工**：`r1085B` 管跨会话状态重绑、`r1276C-1` 管原子取件与锁、`r1226` 系管派单契约；本条只管**「要不要让它们说话」的成本-收益判定与消息板约束**，重叠约 25%。全库 `pass@` 仅 11 处且无「同预算三臂」写法。
+- **提升层**：工作流（多 agent 是否开通信的决策流程）／可复用 Skill（三臂对照模板 + 证据槽位消息板）。触发词：swarm talk、token-matched vote、maj@n、pass@n、margin、select@n、evidence-only board、host rejects the post、longest chain of dependent work。
+## r1285A-1 · 多 Agent 互聊要按「配对」限流：双向计同一对、预算覆盖全部话题、配置按最窄层生效（来源：OpenClaw `channels/bot-loop-protection` 正文 35,540 字符，2026-12-13 r1285A 实拉；逐串命中 `Core tracks the participant pair in both directions` / `A to B and B to A count as the same pair` / `One budget covers every topic of a forum chat` / `maxEventsPerWindow 20` / `cooldownSeconds 60`；全库 `botLoopProtection`/`滑动窗口` 0 命中）
+
+- **★限流单元是「一对身份」，不是单条消息或单个 bot**：core 把 `A to B` 与 `B to A` 记同一对，超过窗口预算后整对进入冷却。→ 判据：**只按发送者计数会让两个 Agent 各算各的、永远不触发**；必须按 pair key 聚合。
+- **★默认 20 条 / 60 秒窗口 / 60 秒冷却，慢速往返不误伤**：滑动窗口而非累计计数，低于预算的正常对话继续跑通。→ 判据：**用窗口不用总额**；否则长跑会话迟早撞上限。
+- **★一对的预算跨话题共用**：`One budget covers every topic`，换话题不能重置，冷却也压住该对在其它话题的回合。→ 判据：**按会话维度拆分计数就是给绕行开门**；计数键要比"话题"更粗。
+- **★覆盖配置按最窄层生效**：`room/space > account > channel > defaults > 内置`，逐键覆盖，飞书只用共享默认。→ 判据：**调阈值先确认哪一层在生效**，改 defaults 可能被某房间配置盖掉。
+- **★只拦 bot 写的消息，且丢的回合要留日志**：人类消息、单 bot、自身消息过滤与预算内的回复都不受影响；每条被丢的回合写一行日志。→ 判据：**静默丢弃最难查**，限流必须可观测。
+- **与 `wb-ponytail` r1251A-1 分工**：那条管单 Agent 死循环的出口枚举（doom_loop、max_iterations）；本条管**两个 Agent 之间的往返限流与配置层级**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（多 Agent 互聊治理）／可复用 Skill（pair-key 限流参数模板）。触发词：bot loop protection、participant pair、maxEventsPerWindow、sliding window、cooldown、最窄层优先。
+
+## r1287C-2 · 拆批并行的三条硬规矩：每批是独立运行、只带它真正引用的上文、全批结束才继续（来源：Activepieces《Process in Batches》`activepieces.com/docs/flows/process-in-batches` 229,680 字符，2026-12-13 r1287C 实拉；逐串命中 `Each batch runs the body once` / `A batch is a separate run, so it does not automatically carry everything the parent knows` / `sends exactly those step outputs along with the batch` / `The step pauses until every batch has finished` / `a batch runs its items sequentially`；全库 `exactly those step outputs` 0）
+
+- **★批是独立运行，不是"父流程的一截"**：`A batch is a separate run`，所以**不会自动继承父流程的全部上下文**；系统只按"批体里实际引用了哪些步骤输出"**精确传递这些输出**。→ 判据：**跨批上下文要显式引用**，别假设批里能看见父流程的所有变量。
+
+- **★批内是串行、批间才并行**：一个批的 items 在该批里**顺序执行**；并行度受项目并发上限约束。→ 判据：**要"1000 条更快"就拆批，要"逐条有序依赖"就用逐项循环**——两者的语义不能互换。
+
+- **★父步骤会阻塞到"全部批结束"再出汇总**：`The step pauses until every batch has finished, then continues with a summary`；汇总只给结果概览，不给每条明细。→ 判据：**下游只能拿到汇总**，需要逐条结果就把结果落盘再读。
+
+- **★"只看结果断言"会掩盖部分失败**：批跑完不一定全成功，汇总里要显式检查失败批数，再决定是否继续。→ 判据：**批并行必须有"失败批计数"这道判据**，否则部分失败被汇总吞掉。
+
+- **★拆批前先判"元素间是否独立"**：元素彼此独立才拆批；有先后依赖就退回逐项循环。→ 判据：**独立性是拆批的前置条件，不是优化选项**。
+
+- **与 `wb-subagent-delegation` 既有"并行代理编排"分工**：那条管**多 agent 的任务分配与预算**；本条管**拆批运行的数据边界与完成语义**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（拆批四判据）/ 模型（批=独立运行的上下文假设）/ 可复用 Skill（批任务模板：独立性→显式引用→失败批计数→汇总）。触发词：Process in Batches、separate run、exactly those outputs、pauses until all finished、items sequential、Loop on Items。
+
+## r1291A-3 · 给 Agent 的是"工作流"而不是系统凭据：写权限留在墙的另一侧（来源：n8n `changelog/readme.md` §Build agents you set up once and use anywhere（2.40，2026-09-21 发布），88,820 字符，2026-12-13 r1291A 实拉；逐串命中 `the workflow runs the way you built it, with its own credentials` / `without ever holding write access to the CRM` / `Calls to workflow tools and sub-agents don't count separately` / `Edit a draft while your team keeps using the published version`；全库 `without ever holding write access` 0 / `don't count separately` 0）
+
+- **★能力边界靠"工作流"这道墙，不靠提示词求它别乱写**：`An agent can use any workflow as a tool: the agent decides when the workflow runs, and the workflow runs the way you built it, with its own credentials`——原文的例子是 agent 通过工作流往 CRM 写备注，**自己从不持有 CRM 的写权限**。→ 判据：要给 agent 一个写能力，就把"写"封进参数受控的工作流，让它只能决定"何时调用"；直接把凭据发给 agent = 把整个系统的写面交出去。
+- **★预算单元是"一次 agent 轮次"，不是"一次工具调用"**：`One turn with an agent counts as one execution. Calls to workflow tools and sub-agents don't count separately.` → 判据：估多 agent 成本按轮次算；但也意味着"一轮里塞二十次工具"在账面看不出代价，**轮内上限要另设**，否则预算监控形同虚设。
+- **★草稿与已发布并存，发布即全端替换**：`Edit a draft while your team keeps using the published version`；发布后"每个接它的地方都拿到更新"。→ 判据：改生产 agent 先要"草稿态"，否则每次改配置都在赌线上；同时要知道"发布"是一次全量替换，不是灰度——想灰度得自己造两套。
+- **★敏感工具按"工具"逐个上审批，并按会话留痕**：`Mark sensitive tools to require approval before the agent runs them, and review each session's tool calls, inputs, and outputs`。→ 判据：审批粒度落在工具上而非整个 agent；否则一个 agent 里只要挂了一个写工具，整轮都得人盯着。
+- **与 `r1290C-2`（工具级人批闸门）、`r1285A-1`（互聊限流）、`r1291A-1`（放行作用域）分工**：那三条管"闸门放哪、谁在聊、授权记什么键"；本条管**凭据放在墙的哪一侧**，重叠约 30%、独有增量 >65%。
+- **提升层**：工具（能力封装边界）／工作流（草稿-发布流程）／可复用 Skill（"工作流即工具"封装模板：参数白名单 + 自带凭据 + 工具级审批）。触发词：workflow as a tool、with its own credentials、never holding write access、one turn one execution、draft vs published、tool-level approval。
+
+## r1293C-2 · 多代理实现成套：票是任务图不是步骤表、一个票一个新上下文、只递指针不递正文（来源：GitHub `mattpocock/skills`·`skills/engineering/implement-spec/SKILL.md`（SHA df8aaa39），2026-12-13 r1293C 经 GitHub contents API 实拉；逐串命中 `The tickets are not a list of steps. They are a task graph with blocking relationships` / `Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window` / `confirm its worktree is based on the integration branch before starting, and resets onto it if not` / `merges the integration branch tip into its own branch before reporting done`；全库 `The tickets are not a list of steps` 0 / `confirms its worktree is based on the integration branch` 0）
+
+- **★票是任务图，不是步骤表**：票之间有阻塞关系，所以任何时刻都存在一个**可立即拿的 frontier**；编排者的工作是"推 frontier"，不是"按顺序派活"。→ 判据：**能画出阻塞边，才谈得上并发**；排成一条线的"步骤",并发度永远是 1。
+- **★所有动手活（含调试）都交给子代理，且每个都开新上下文窗口**：主代理只留"读规格、看图、推 frontier"这点上下文预算。→ 判据：**主子代理共享上下文＝两边都变笨**；把探索、写码、调错都塞给主代理，它会先耗尽自己。
+- **★通信只递指针，不递正文**：指向 spec、票、研究笔记、前序 commit；**不复述指针已经能拿到的东西**。→ 判据：**每复述一次就多一份会过期的副本**；副本一多，谁也不知道哪份是真的。
+- **★每个实现子代理：自己的 worktree、自己的分支，开工先验"基于集成分支"**：不是就 **reset 上去**；完工前**把集成分支的最新提交合并进自己的分支**再报告完成。→ 判据：**"基于哪条分支"要在开工时校验、在交付时再对齐一次**，两头对齐才不会有隐藏的落后。
+- **★合并单独交给 merger 子代理；frontier 一变就再起实现代理**：完成后由 merger 合并进集成分支；合并改变了可用票集合，就顺势多开几个实现代理，把并发拉满。→ 判据：**合并是独立职责**，让实现者自己合自己，会让"合不进去"变成每个人的私事。
+- **★收尾分两段：先在一个全新实现代理里统一修完评审意见，再按 tracker 的习惯关票**：全票完成后在集成分支跑 code-review，**所有问题交给一个全新的实现代理一次修完**；draft PR **要等第一次合并之后才开**（分支还没有领先提交时开不出来）。→ 判据：**评审问题集中修一次**，比每条意见派一个代理更省也更容易一致。
+- **★探索结果要落盘到仓外共享目录**：探索子代理必须**有权写文件**，把 markdown 笔记存到**仓库之外、后续所有子代理都能访问**的目录，好让实现代理专心实现。→ 判据：**探索的产出是"可被引用的文件"而不是"一段被转述的话"**。
+- **★别忘清理 worktree**：全部结束后清掉实现代理的 worktree。→ 判据：**并发留下的工作树是最容易堆积的垃圾**。
+- **与 `wb-subagent-delegation` 既有「子代理要独立上下文/上下文指针」条分工**：那些是原则；本条给的是**整套可运行的编排脚本**（worktree/branch 校验、merger 角色、frontier 驱动、收尾两段），重叠约 25%、独有增量 >65%。
+- **提升层**：工作流（多代理实现流水线）／可复用 Skill（编排清单：任务图 → 一票一代理 → 指针通信 → 两头对齐 → merger → 集中修评审 → 清理）／工具（worktree、draft PR 时机）。触发词：implement-spec、task graph、frontier、worktree、merger subagent、integration branch、context pointers、draft PR。

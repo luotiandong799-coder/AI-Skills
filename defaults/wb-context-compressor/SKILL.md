@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、工具结果缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、既读又改
-version: 4.73.0
+version: 4.77.0
 module: CI
 modules: CI
 ---
@@ -497,3 +497,40 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★记硬否决必须先过人**：`human_signoff` 之后才允许写 `x`。→ 判据：**路由记忆是攻击面**——外部页面或工具输出若能直接写 `x`，就能让 agent 永久绕开正确端点。
 - **★瞬态失败零惩罚，与“这个目标不行”分开**：`!` 只提示（反爬、要人工提交、超时），不动基础分；`-` 才是摩擦。→ 判据：**把“这次被限流”记成“这个目标坏了”，会把可用端点一个个误杀**。
 - 与 §状态块年龄半衰期（`0.25 + 0.75 · 2^(−age/4)`）分工：那条决定**哪些行进入上下文**，本条决定**下次还走不走这个端点**；对象与动作不同，重叠约 45%，独有增量 >50%。提升层：工作流（跨会话运行记忆）/ 工具（append-only 日志与读取时计算）/ 可复用 Skill（五符号路由表）。触发词：trails.log、半衰期路由、硬否决、瞬态零惩罚、符号优先级、human_signoff 防投毒。
+## r1284B-2 · 技能一旦调用就常驻对话，不会重读文件：同内容只记一行，内容变了全量再灌一遍（来源：Claude Code 官方《Extend Claude with skills》`docs.claude.com/en/docs/claude-code/skills`，400,972 字符，2026-12-13 r1284B 本轮实拉；逐串命中 `enters the conversation as a single message and stays there across later turns` / `does not re-read the skill file on later turns` / `adds a short note that the skill is already loaded rather than a second copy` / `Auto-compaction carries invoked skills forward within a token budget`）
+
+- **★技能内容是"一次性注入、长期常驻"，不是每次重读**：调用时渲染后的 SKILL.md 作为**一条消息**进入对话并跨轮保留，`Claude Code does not re-read the skill file on later turns`。→ 判据：**要写"全程适用"的常驻规则，不要写"第 1 步第 2 步"的一次性流程**；中途改文件不会自动生效。
+- **★重复调用同内容只加一行提示**：渲染结果与已在上下文中的副本相同时，只记 `already loaded`，不重复灌入。→ 判据：**技能要幂等**；同一指令重复触发不该让上下文翻倍。
+- **★内容一变就全量再追加**：参数变化或动态命令输出不同，就把整份内容再贴一遍。→ 判据：**别把易变参数写进技能正文**，否则每次调用都在给上下文加一整份副本。
+- **★压缩时按 token 预算把已调用技能带过去**：`Auto-compaction carries invoked skills forward within a token budget`。→ 判据：**压缩后"技能还在不在"取决于预算而非意愿**；长技能要自带"压缩后仍需保留的三行摘要"。
+- **与既有条分工**：本技能 `r1209B` 管"会话中途增删技能不改系统提示、发变更便条等下次压缩"；本条补**渲染内容常驻、不重读、同内容去重、变则全量追加、压缩按预算携带**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（技能内容组织：常驻规则 vs 一次性步骤）／可复用 Skill（幂等技能写法）。触发词：single message stays、does not re-read、already loaded、full content appended、auto-compaction carries skills。
+
+## r1292A-3 · 压缩只能落在“已结算的工具边界”：续跑不重放、拒绝即本轮作废、降级不改配置（来源：OpenClaw `concepts/context-engine` 正文 63,464 字符，2026-12-13 r1292A 实拉；逐串命中 `no tool is still running or waiting for approval` / `tool calls are not replayed` / `compactionDeclined` / `Pre-turn assembly ignores this field` / `uses the legacy context path for the whole logical turn`；全库 `no tool is still running or waiting for approval` 0 / `tool calls are not replayed` 0 / `compactionDeclined` 0）
+
+- **★压缩请求只能在“已结算的工具边界”执行**：宿主等到 `every tool call has its result, no tool is still running or waiting for approval` 的边界，才带着 `force: true, reason: "budget"` 调压缩，然后**从 transcript 继续同一回合**，`tool calls are not replayed`。→ 判据：**压缩是一个"安全点"动作**；在工具跑到一半时切换上下文，等于让模型拿着被改写的历史去解释一个还没回来的结果。
+- **★一次压缩没压下去，本轮就别再试**：`compactionDeclined` —— 本轮早前请求的压缩什么都没压掉，宿主在本轮剩余时间内**忽略后续压缩请求**；因"太大"被 provider 拒的请求仍走溢出恢复。→ 判据：**同回合内的压缩要"一次为限"**，否则会在"请求→拒→再请求"里空转，把时间全花在压不动的历史上。
+- **★压缩标志只在工具循环阶段有效，回合前组装不吃**：`Pre-turn assembly ignores this field`。→ 判据：**触发点的作用域要写清**；把只在循环里成立的开关用到回合前，会得到一个永不生效的配置。
+- **★引擎不自带完整声明就整回合降级，但不改配置**：声明缺失或契约校验失败时，`OpenClaw uses the legacy context path for the whole logical turn, including retries`，**配置槽位保持不变**，下一个逻辑回合再试一次配置的引擎；同一回合内的降级还包括"围栏对不上"（被准入的那条消息缺失/被改写/已被游标越过）。→ 判据：**降级要按"回合"计价**：本回合退回保守路径保证不断线，下回合自动重试，别把一次失败写成永久降级。
+- **★自报的压缩阈值参与决策的范围要说清**：引擎回的 `estimatedTokens` 用于压缩阈值与诊断报告，**但不决定这一条请求发不发**；真正的外发准入由宿主逐请求检查，超窗直接按上下文溢出处理并调一次压缩后重试；落在压缩保留区里的压力留给引擎。→ 判据：**"我的估算"和"你敢不敢发"是两件事**，前者可以粗，后者不能松。
+- **★工具循环里的组装要逐字节稳定**：`Keep its output byte-stable between requests`，不要把预算数字渲染进组装出来的消息，否则**每个请求都会打掉 provider 的提示缓存**；组装抛异常时记一条带引擎 id 的 warning 并发送未组装的历史，回合继续。→ 判据：**缓存友好的写法是"内容不变、元数据另走"**；把动态数字塞进正文，是最常见的自伤缓存。
+- **与 `wb-context-compressor` 的 r1247B-1「压缩是 harness 的确定性动作」分工**：那条管"谁有权压、压完怎么重建现场"；本条管**压缩的落点（安全边界）、同回合重试上限、降级按回合计价、估算与准入分离**，重叠约 30%、独有增量 >65%。
+- **提升层**：工作流（压缩的触发与续跑协议）／工具（组装/压缩接口）／可复用 Skill（压缩检查单：找安全点 → 一次为限 → 标志作用域 → 回合内降级 → 估算不参与准入 → 组装字节稳定）。触发词：settled tool boundary、tool calls are not replayed、compactionDeclined、Pre-turn assembly ignores、legacy context path、estimatedTokens、byte-stable。
+
+## r1293A-2 · 单条超长输入的收纳：留首尾、给附件+读法、只有在读不到时才砍中间（来源：OpenClaw `concepts/agent-loop` §Prompt assembly 正文 37,016 字符，2026-12-13 r1293A 实拉；逐串命中 `The Codex runtime accepts at most 1,048,576 characters of text per turn` / `which keep its instruction and any untrusted-content markers, with a marker in place of the middle` / `only the middle is cut` / `Smaller models can be unreliable at finding a fact that is only in the attachment`；全库 `only the middle is cut` 0）
+
+- **★超限不是"截断"，是"改形状"**：单回合文本上限 **1,048,576 字符**；超了就保留**请求的开头与结尾**（这两段带着指令与不可信内容标记），**中间用标记替代**。→ 判据：**掐头去尾最危险**——指令通常在头、结论与待办通常在尾，被裁掉的恰恰常是没用的中段。
+- **★能读文件就转成附件，不能读才砍**：若本次运行可在同主机读文件，完整请求存为 inbound attachment `current-request.txt`，模型拿到**路径 + "回答前先搜索或读它"的指示**；沙箱、远程工作区或无读工具时 `only the middle is cut`。→ 判据：**降级前先问"有没有第二条可用通道"**；有读工具却直接砍，是自废能力。
+- **★转附件会换个失败模式**：文档明写 **`Smaller models can be unreliable at finding a fact that is only in the attachment`**——附件把"内容超限"换成了"检索失败"。→ 判据：把长料外置时必须同时给**检索指令**，并在结论里标明"该事实来自附件"，否则等于埋了个静默漏洞。
+- **★原始请求永远留在 transcript，超限动作要打日志**：transcript 保存完整原文，Gateway 记 `current input oversize: chars=… budget=… action=attached|cut`。→ 判据：**模型看到的是视图，存储里必须是原文**；日志里带 chars/budget/action 三个字段，才追得回"当时为什么少了一段"。
+- **与 `wb-context-compressor` 压缩条（`r1292A-3`）分工**：那条管**多轮历史**怎么折叠；本条管**单条**输入怎么收纳，重叠约 15%。
+- **提升层**：模型（超长输入的形状设计）／工具（附件+读法）／工作流（超限日志三字段）。触发词：1,048,576 characters、current-request.txt、only the middle is cut、oversize、attached|cut、smaller models unreliable。
+
+## r1294A-3 · 交接文档要自带"会过期"声明、写进系统临时目录、附建议技能清单（来源：GitHub `mattpocock/skills`·`skills/productivity/handoff/SKILL.md`（SHA d71825f2），2026-12-13 r1294A 经 GitHub contents API 实拉；逐串命中 `Start the document with the date and time you wrote it` / `every claim was true then but may have moved on: check any state (branches, PRs, issues) before acting on it` / `Include a "suggested skills" section` / `Do not duplicate content already captured in other artifacts` / `Redact any sensitive information`；全库 `may have moved on` 0 / `every claim was true then` 0）
+
+- **★交接文档第一行是时间戳，第二句是"会过期"声明**：明写"以下每一条在当时为真，现在可能已经变了——**动手前先核对状态（分支/PR/issue）**"。→ 判据：**交接文档最大的风险不是漏写，是被当成现状直接执行**；一句免责声明比多写十段细节更值。
+- **★写在系统临时目录（`%TEMP%` / `$TMPDIR` / `/tmp`），不写进工作区**：交接是**过程件**不是产物，落进仓库会变成需要维护的沉积层。→ 判据：**能被当产物检出的东西，就会被要求保持正确**。
+- **★附"建议技能"清单**：点名下一轮该调用哪些技能，而不是让接手者自己猜该用哪套流程。→ 判据：**流程选择不该让新上下文重新发明**。
+- **★不复述别的工件**：规格、计划、ADR、issue、commit、diff 里已有的，**只给路径或链接**，不搬正文；同时**脱敏**（密钥、口令、可识别个人身份的信息）。
+- **★按"下一轮要干什么"裁剪**：用户给了用途描述，就照那个用途组织文档；没给才写通用交接。
+- **与 `wb-context-compressor` 既有四要素（做过什么/哪里失败/为什么改向/下一步）分工**：那些是内容骨架，本条补**时间戳+过期声明、落地位置、建议技能、禁止复述与脱敏**，重叠约 40%、独有增量 >55%。
+- **提升层**：工作流（跨会话交接）／可复用 Skill（交接文档模板）。
