@@ -436,3 +436,10 @@ SAC=off-policy actor-critic + 最大熵框架，熵项鼓励探索防坍缩、�
 - **★下界软 Q 理论=免重要性采样，这是它稳的关键**：目标 `derived from the lower bound of the optimal Q-function`，对应把软 Q 更新到最优软 Q 的下界，因此**不需要** ACER/Reactor Retrace 那套离策略重要性采样校正（原文 `Due to importance sampling, this approach may not benefit much from the past experience if the policy in the past is very different from the current policy`）；DQfD/Q-filter 用专家示范，SIL `treat the agent's own experiences as demonstrations`。Montezuma 钥匙-门：基线会捡钥匙却「fails to exploit these experiences often enough」，SIL 一经历就稳定复现→接着探索开门。→ 判据：**SIL 改「从自己的哪段历史学」，不改奖励、不改谁产数据**；与 r1219K RND（造内在奖励）/r1273B Ape-X（产数据架构）/r1246B PER（按 TD 误差挑）/r898B HER（重标注失败轨迹）分工。
 - **★实证与边界**：49 Atari 人类标准化中位数 A2C 96.1%→A2C+SIL 138.7%、与 count-based Reactor-PixelCNN 有竞争力；MuJoCo 延迟奖励（每 20 步/回合末才给）增益特别大；A2C+SIL+EXP 最快=与显式探索**互补**。硬边界=极稀疏环境（Venture）随机探索从无正奖励则无东西可模仿、早期利用过激会过早收敛次优、近端干扰奖励反复剥削够不到远端高奖。→ 判据：**SIL 至少需要一次成功才启动**；作为 auxiliary loss 可叠加任意 actor-critic（A2C/PPO）。
 - **提升层**：工作流（复盘只挑超预期的成功）/ 可复用 Skill（自我模仿回放）。触发词：SIL、self-imitation、自我模仿、(R−V)+、下界软Q、利用驱动探索、Montezuma。
+
+---
+
+# 下沉批次（来自 SKILL.md r9001，原文搬运零改写）
+
+## r9001–r9006 历史下沉条目（原文已下沉 references/knowledge-base.md 对应 §）
+r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。

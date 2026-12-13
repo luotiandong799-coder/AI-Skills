@@ -319,9 +319,7 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 
 ## r9007 下沉条目（原文已下沉 references/knowledge-base.md §r9007）
 
-## r9001–r9006 历史下沉条目（原文已下沉 references/knowledge-base.md 对应 §）
-r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
-
+## 下沉批次（r9001，共 1 节，KB-only）（全文见 references/knowledge-base.md）
 ## r1117C · 多 agent 进化：档案库 + 双模型分工 + 可验证适应度 + 变异多样性（全文下沉 `references/r1117C_多agent进化全文.md`，零丢失）
 ## r1150C · 意图分三档：时钟/事件/愿望，别把三者混成一个"提醒"（来源：OpenClaw《Standing intents》`docs.openclaw.ai/concepts/standing-intents` 249,271B / 35,506 字符，2026-12-07 r1150C 一手实拉；逐串命中 `A standing intent is an event-conditioned instruction such as "when the release candidate is mentioned, remind me to verify rollback ownership."` / `Standing intents are prospective memory. They remember what to do when a trigger appears; they do not schedule work for a clock time.` / `Put aspirations in MEMORY.md, a project note, or another maintained Markdown file with an explicit review date.`）
 
