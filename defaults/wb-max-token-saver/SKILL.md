@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.219.3
+version: 1.219.4
 module: CI
 modules: CI
 ---
@@ -454,3 +454,13 @@ modules: CI
 - **★压缩时机的反向清单**：正在做一处相关的连续性改动、正在排查一个活 bug、正在多文件重构中途——这三种时候别压（压掉线索，回头重查更贵）。
 - **判据**：**“快满了再压”是错的**：高敏任务吃到 80% 才动手，压缩本身就得在没余量的状态下做。
 - **与既有条分工**：既有条管“先砍再护后压”与常驻成本清退；本条管**何时必须有富余、何时允许高占用**。重叠约 20%。→ **提升层**：工作流（上下文预算分级）／模型（少在缺余量时压缩）。
+
+## r1309C-2 · 多评审 panel 的性价比只能对"同成本基线"算：赢一次 plain read 不等于值得（来源：同上 `garrytan/gstack`·`README.md`，SHA `12bdc2bb…`；逐串命中 `78.9% of planted bugs vs 42.2% for one plain read ... at $1.60 vs $0.66 per run (~2.4x cost)` / `the preregistered primary test compared the panel against two plain reads plus the second-model reviewer (74.4% at $1.61/run)` / `neither model met the no-worse bar and the panel was not shown to beat that substitute either, though swapping saves no money` / `+13.3 points, 95.2% range −2.0 to +28.7, crossing zero` / `41 of the 42 test bugs came from past gstack code reviews`）
+
+- **★多评审确实更检出，但贵 2.4 倍**：panel 78.9% vs 一次普通通读 42.2%（+36.7 点），成本 $1.60 vs $0.66。→ 判据：先算"每多花的一美元买到几个点"，再谈值不值。
+- **★对照一旦换成同成本的替代方案，增益就消失**：预注册的主对照是"两次普通通读 + 第二模型评审"（74.4%，$1.61）——与 panel 同价，panel **既没赢过它也没省钱**。→ 判据：**"比最便宜的基线强"是伪胜利**；真正要证明的是"同样的钱，这么花更好"。
+- **★区间跨零就不能说赢**：在另一模型上 +13.3 点但 95.2% 区间 −2.0 ～ +28.7，跨零；且第二评审单加只 +14.4（下限 +5.9）在一边显著、另一边不显著。→ 判据：**报增益必须报区间**；跨零的增益只能写成"可能有用"，不能写成"有效"。
+- **★自测有三处天然污染，必须自己先说出来**：42 个测试 bug 里 41 个来自自家历史评审（主场偏置）、评审由模型判而非人判、规模只有 30 个真 PR / 90 次。→ 判据：**自己测自己**时，把这三条写在结论同一段里，否则结论只能内部参考。
+- **★"没重测"要标注**：`All results above were measured in November 2026, before the Dec 2 Core-10 and lean-preamble default`——默认配置换了、旧数就没再测。→ 判据：**改了默认配置，旧评测数字自动过期**。
+- **与既有条分工**：本条管"多评审值不值"的对照与区间口径；`wb-artifact-verification` 管证据有效期与作废；`ei-reliability` r1309A-1 管重跑落在哪一版。重叠约 30%。
+- **提升层**：工作流（评测对照与预算）／可复用 Skill（"贵 N 倍换多少点"的算式）。触发词：panel vs plain read、2.4x cost、同成本基线、preregistered primary test、区间跨零、home-field bias、旧数字随默认配置过期。

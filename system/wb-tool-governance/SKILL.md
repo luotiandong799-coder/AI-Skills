@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.5
+version: 1.0.6
 agent_created: true
 module: EI
 modules: EI,TI
@@ -149,3 +149,12 @@ modules: EI,TI
 - **落地**：禁用清单每条后记三样——写的是哪种名字／意图挡住哪些叫法／最后一次实测的版本与结果；新增别名、嵌套技能或插件副本时按四种叫法各跑一次，别只测一种就宣布封住。
 - **与既有条分工**：r1305B-1 管作用域过滤里 allow/deny 的不对称语义（另一套系统）；本条管**同一条规则在不同命名形态下的实际覆盖面与验证矩阵**，重叠约 25%。
 - **提升层**：工具（权限规则覆盖面）／工作流（禁用清单的形态矩阵验证）。触发词：deny 名字形态、别名连带、未限定名挡嵌套、命名空间前缀不覆盖、Skill(skill:name)、allow 不是白名单、禁用清单四形态实测。
+
+## r1309C-3 · 守卫要按两轴评（漏放 + 误报），且"会问"在无人值守时等于放行（来源：同上 `garrytan/gstack`·`README.md`，SHA `12bdc2bb…`；逐串命中 `The guard caught 98.1% of destructive commands` / `caught 930 of 948 destructive ones ... and asked on or blocked 981 of 253,084 harmless ones (0.39%)` / `98% of the destructive calls came from Terminal-Bench 2 container sysadmin work` / `in headless runs its confirmation prompts become warnings; only its hard blocks still stop the agent`；全库 `两轴` + `漏放` 同条 0）
+
+- **★一张表两个数**：947/948 里抓 930（98.1%，95% 区间 97.0–98.8），同时**无害命令被问或被挡 981/253,084（0.39%）**。→ 判据：**只报检出率是半张表**——漏放决定"会不会出事"，误报决定"人还愿不愿意用"；两者必须一起报。
+- **★样本构成要交代**：98% 的破坏性命令来自容器内 sysadmin 作业的一类基准。→ 判据：**测试集偏向某一类任务时，检出率只在同类任务上成立**；换个场景（如批量删本地文件）不保证。
+- **★"确认"在不同执行面上语义不同**：headless 运行里确认提示**退化成警告**，只有硬拦截仍能停住 agent。→ 判据：**无人值守下"会问"= 放行**；凡是要在 CI / 后台跑的流程，只认"硬阻断"这一档，交互确认一律当作不存在。
+- **★落地**：给自己的破坏性动作守卫写评测时，三列固定——破坏性动作的检出率（带区间）、无害动作被挡/被问的比例、**执行面（有人值守 vs headless）**；三列缺一列不算测过。
+- **与既有条分工**：`wb-tool-governance` 既有条管守卫单调、一次性放行、参数不可改写；本条管**守卫的效果评测口径与执行面语义**，重叠约 25%。
+- **提升层**：工具（守卫评测表）／工作流（无人值守只认硬阻断）／可复用 Skill（三列评测模板）。触发词：destructive guard、两轴评测、误报 0.39%、headless 确认变警告、只有 hard block 停得住、样本构成。

@@ -142,3 +142,9 @@ modules: EI,TI
 - 覆盖面随版本变化（旧版不挡限定名写的嵌套技能）→ 旧结论视为未验证。
 - 判据：禁用清单每条记“名字形态/意图挡哪些叫法/最后实测版本”，四种叫法各跑一次。触发词：deny 名字形态、allow 不是白名单、四形态实测。
 
+## r1309C-3 · 守卫两轴评测与 headless 语义（来源：gstack README，SHA 12bdc2bb…，2026-12-14 实拉）
+- 抓 930/948（98.1%，区间 97.0–98.8），同时误挡/误问 981/253,084（0.39%）⇒ 只报检出率是半张表。
+- 样本 98% 来自 Terminal-Bench 2 容器 sysadmin 作业 ⇒ 检出率只在同类任务成立。
+- headless 下 confirmation prompts 退化为 warnings，只有 hard blocks 停得住 ⇒ 无人值守“会问”= 放行。
+- 落地：评测表三列——检出率（带区间）/ 误挡比 / 执行面（值守 vs headless）。触发词：destructive guard、两轴、0.39%、headless 确认变警告。
+

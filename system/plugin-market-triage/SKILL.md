@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.9.2
+version: 1.9.3
 agent_created: true
 module: SI
 description: >-
@@ -173,3 +173,12 @@ node ...\triage.mjs localizable 25
 - **★警惕“披着连接器外衣的提示词”**：只包装了一个思考模式的 server 不算集成，删掉、交给原生能力。
 - **判据**：**“默认开着很方便”＝拿每个用户的上下文额度换少数人的方便**；现实基线是默认 0–2 个 + 原生内置，远低于“能装多少装多少”。
 - **与既有条分工**：`r1307A-1` 管工具面窄腰与提示面快照；本条管**默认连接器的准入与裁撤**（谁根本不配默认）。重叠约 35%。→ **提升层**：工具（连接器准入）／工作流（默认集瘦身）。
+
+## r1309C-1 · 裁撤要有受控实测：删的依据是"和不用它跑同一模型"的对照，不是"感觉没用"（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-14 r1309C 经 GitHub MCP 实拉；逐串命中 `We delete what loses` / `gstack tests itself in public against the same model running without it, and deletes the skills that lose` / `/investigate` was removed after a controlled eval found no measurable gain` / `/cso` was removed after a plain "audit this repo for security problems" request named more real security advisories in three tries` / `See the cut list for the numbers and alternatives`；全库 `cut-list` 0 / `删除技能的依据` 0）
+
+- **★对照必须是"同一模型、不装它"**：`against the same model running without it`——增益只能相对"裸模型干同一件事"来测。→ 判据：拿"装了很多技能的自己"和"什么都没装的自己"比；和"别的工具"比等于换题。
+- **★两种落选各有判法**：一种是**测了没有可测增益**（`/investigate`），一种是**被一个裸请求三局打平/更好**（`/cso` 被"帮我审一下这个仓库的安全问题"这句普通请求比下去）。→ 判据：一个技能若败给"用户随口说的一句话"，它存在的理由就没了；不必等到"有害"才删。
+- **★删要带三样，不是一句"删了"**：数字（对照结果与样本）、替代方案（删掉之后这活怎么干）、可回滚（留在 cut list 而不是蒸发）。→ 判据：**没有替代品的删除是清库存，不是优化**。
+- **★淘汰要常态化**：官方把"删"写进介绍页而不是 changelog——意味着每次实测都可能删一个。→ 判据：技能库的健康指标要含"最近删了什么"，只有加没有减的库一定在堆积。
+- **与既有条分工**：r1308A-1 管默认连接器准入（成本论证"谁不配默认"）；本条管**已装技能的裁撤依据（受控实测 + 替代品 + 可回滚）**，重叠约 30%。
+- **提升层**：可复用 Skill（技能库裁撤流程）／工作流（对照评测）／模型（去掉拖累触发的技能）。触发词：delete what loses、controlled eval、no measurable gain、plain request beats it、cut list、替代方案、只有加没有减。
