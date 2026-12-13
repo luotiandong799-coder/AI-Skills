@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.2
+version: 1.441.3
 agent_created: true
 module: RI
 modules: RI,TI
@@ -188,3 +188,12 @@ modules: RI,TI
 - **★解释"当初为什么这么写"比解释"现在为什么坏"更能防回归**：意图一旦落成文字（这条日志/这行注释），下次同形态的"疑似 bug"就能直接判非。
 - **落地**：排障记录里固定三栏——复现与显形行、意图证据（commit/符号历史）、为何这样补；三栏空一栏就停在"疑似"，不进修复。
 - **提升层**：工作流（排障立案前置门）／可复用 Skill（bug 立案三关检查单）。触发词：git log -S、意图核查、承重的缺失、load-bearing absence、显形行、前提未验证、隔离是设计、profile 是有意隔开的岛。
+
+## r1307B-1 · 修复准入：七种"容错机器"一律拒绝，规模必须与错因成正比（来源：GitHub `thedotmack/claude-mem`·`docs/merge-rubric.md`，SHA `c868488939ebcda82ccfb1bd036fda0e380a33e4`，2026-12-14 r1307B 经 GitHub MCP 实拉；逐串命中 `does it correct the logic at the root cause, or does it notice a failure and arrange to survive it` / `A guard's defining property: after it fires, the failure still exists and is now quieter` / `Any module whose line count dwarfs the logic error it addresses` / `the bug must still exist on current main`；与既有「兜底不是修复/缓解不是修复」重叠约 45%、独有增量 >55%）
+
+- **★先把"bug"的定义收紧到可证伪**：bug = **今天真实存在的错误行为**（错输出、丢数据、崩溃、错状态码、永不匹配的路径、从未被传的 flag）。→ 反面清单：功能新增、加固（说不出用户今天撞到的错误行为＝"给没伤的伤口穿甲"）、性能/成本调优、可观测性（**记日志不是修**）、提示词调优（**加强指令是缓解**，且作者通常自己承认"不能消除问题"）、**已被修过的重复修复**（当前主线上不存在＝no-op 穿着 `fix:` 前缀）。
+- **★七种"容错机器"，判据只有一句：这段条件是在根因处纠正逻辑，还是察觉失败后设法存活？** 后者一律拒：①**guard**（`try/catch` 记日志继续、永不抛的包装、"best-effort by design"、容忍 N 次后丢弃的计数）——守卫的定义性特征是"触发之后失败仍在，只是更安静"；②**熔断**（失败预算、冷却态、隔离账本、持久重启配额：唯一职责是记住坏到什么程度的**状态**）；③**回退**（X 坏了换 Y、首源空时换次源、真实内容缺时合成占位、在更差输入上继续跑的降级模式）——回退存在本身就是"X 坏了且没人修 X"的承认；④**重试**（当韧性加的重试循环：对确定性失败重试＝慢速失败，对瞬时失败重试＝掩盖使之要紧的那个缺陷）；⑤**fail-open / fail-soft**（优雅降级、永不阻塞、吞掉并告警：错误必须响亮地浮出来，否则下一次排障要付利息）；⑥**自愈**（孤儿清扫、内存轮询回收进程、启动扫进程表、卡死自重启：这些在**生产里管理** bug，而不是把它从代码里删掉）；⑦**截断**（封顶、切片、静默丢数据让症状变小——输出太大/错/重复要修**生产者**；按显式 `limit` 参数在正确位置截断属语义，不算截断）。
+- **★允许并鼓励的三种 diff**：**删掉**上面任一项（删一个重试、一个回退、一个静默 catch 是最好的补丁）；把静默容忍改成边界处**响亮的带类型错误**（fail-fast 迁移）；纯正确性（对排序、对路径展开、对引号、对 flag、对操作顺序、对 WHERE 里那一列）。
+- **★"第二系统"禁令**：修复必须活在**有 bug 的那个系统里**。新增后台进程/轮询/定时清扫、新增锁/标记/状态文件、与既有路径并排的"backstop"生命周期管理器或恢复模块、**env 变量驱动的备用模式**（保留旧坏行为作逃生舱＝作者自己都不信这个修复）、行数远超它所修的错（一个错误比较不需要 350 行账本来变对）——全部按原样驳回。**测试豁免**：回归测试属于修复本身，不算第二系统。
+- **★规模比**：一行错别 ≈ 一行改动 + 测试；一行缺陷夹在 400 行 diff 里，那多出来的 399 行必是七种伪装之一——先指认是哪一种，再拒。半份合格就把那**一半**重提，不接受"整体虽大但大部分是对的"。
+- **与既有条分工**：既有"兜底不是修复/缓解不是修复"是口号级判据；本条给的是**可枚举的拒绝清单 + 第二系统禁令 + 规模比**，重叠约 45%、独有增量 >55%。→ **提升层**：工作流（补丁准入评审）／可复用 Skill（修复准入检查单：bug 定义 → 七伪装 → 第二系统 → 规模比）。触发词：merge rubric、guard、circuit breaker、fallback、fail-open、self-healing、truncation、second system、escape hatch、fix scale、no-op wearing fix prefix。

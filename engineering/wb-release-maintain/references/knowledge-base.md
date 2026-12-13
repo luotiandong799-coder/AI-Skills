@@ -4011,3 +4011,13 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★选代按数值最高，遇未来版本直接拒**：`stat/list` 选数值最高的规范代；打开到未来版本要拒绝，而不是“尽力解析”。→ 判据：**未知版本读成旧版是最坏的静默损坏**。
 - **与既有“状态迁移/版本契约”条分工**：既有条管版本字段与迁移触发；本条管**代际文件的发布与保留四律**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（会话持久化）／工具（SessionPersistence 契约）。触发词：generation、vN -> vN+1、exclusive publish、read open、future version refuse。
 
+
+## r1307B-3 · 变更激活默认只读 plan：留档原始字节与哈希，回滚先全量校验再动手，并拒绝覆盖他人后续编辑（来源：同上 `thedotmack/claude-mem`·`docs/native-memory-bridge.md`，SHA `e6144b60f7d54d6d2cb768ee99f8493148c63a1a`，2026-12-14 r1307B 实拉；逐串命中 `The default is a read-only plan` / `records original bytes and hashes` / `Rollback validates every affected file before restoring any of them, and refuses later independent edits` / `It preserves the note folder and any new user-authored notes`；与既有 dry-run/回滚影响面清单重叠约 40%、独有增量 >60%）
+
+- **★默认只读 plan，写盘要显式授权**：任何"装/改/同步 → 现成安装"类脚本，默认只产出计划（读哪些、复制什么、改哪几行），必须显式 `--apply` 才落盘。→ 判据：**默认不写**比"写了再回滚"便宜一个数量级。
+- **★写前留档要留"原件身份"，不是留个副本**：记录每个受影响文件的**原始字节 + 哈希**到固定目录。→ 判据：**没有哈希的备份无法证明恢复回来的是原件**；后续要判"这个文件是不是被我自己改过"也靠它。
+- **★回滚是"先全量校验，再整体恢复"**：恢复前逐个验证每个受影响文件，全部通过才开始；**任何一个已被他人独立编辑过就整体拒绝**，不做部分恢复。→ 判据：**部分恢复＝制造半旧半新的混合态**，比不回滚更难查。
+- **★回滚只碰自己动过的，保留此后新增**：用户/他人新建的产物一律不动（例：保留笔记目录与其后新增笔记）。→ 判据：**恢复的正确范围是"我改过的那几处"，不是"整个目录回到过去"**。
+- **★前置条件要先验**：至少一个受支持安装存在、版本与构建标记匹配、未知设置原样保留——条件不满足就停在 plan，不进 apply。
+- **落地**：给自己的"激活/迁移/批量替换"脚本固定三档：`plan`（默认，只打印）→ `apply`（写前存字节+哈希）→ `restore`（校验全通过才恢复，遇到外部改动即整体拒绝）。
+- **提升层**：工作流（变更激活与回滚协议）／可复用 Skill（plan/apply/restore 三段式脚本模板）。触发词：read-only plan、original bytes and hashes、validate before restore、refuse later independent edits、preserve user-authored、unknown settings preserved。
