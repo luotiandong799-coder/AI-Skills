@@ -21,3 +21,25 @@
 - **★不做检测器绕过，边界写在首页**：只优化"人读着自然 + 事实准确"，不承诺骗过自动检测。→ 判据：**把去 AI 味当反检测，会把"像人"做成"像在躲"**；对外交付必须同时说明这条边界。
 - 与 §事实锁 / 两遍改稿条分工：既有条讲原则与人设改稿，本条补**可执行脚本、实测阈值口径、五类闸门与重跑上限**；重叠约 45%，独有增量 >55%。
 - 提升层：工具（五个 stdlib 校验脚本）/ 工作流（诊断-改写-重跑）/ 模型（阈值定标口径）。触发词：两遍流水线、事实锁、漂移闸、same-length、禁用模式硬软两级、阈值定标。
+
+## r1306C-1 · 征兆按"可计数程度"分三档，单条不足为证、聚集与重复才是信号（来源：Leonxlnx/taste-skill `skills/taste-skill/references/copy-tells.md` SHA `64ec4e4a5d587246316ded08d23158f1b9fb1c2e`，2026-12-14 r1306C 经 GitHub 工具实拉全文；逐串命中 `Severity: ban (one is a tell), cap (fine once, a tell when repeated), context (counts only beside other tells)` / `One tell proves little; clusters and repetition are the signal` / `the tells move with every model generation, so learn why each one reads as a model and do not just memorise the list`）
+- **★三档分级**：`ban`＝出现一次即成征兆（残句"Certainly!"、"I hope this helps"、`[Company Name]`、`{{tokens}}`、渲染页上残留的 Markdown 标记）；`cap`＝一次可以、重复才算（两段式标题、数字对标题、否定连用、对比句式）；`context`＝只有与其他征兆并存时才计。
+- **★判定单位是"聚集"不是"单条"**：单个词或单句几乎不构成证据，真正暴露的是同一手法的反复与扎堆；所以先数频次与同段共现，再下结论。
+- **★记机制不记清单**：征兆随模型代际漂移，背清单会过期；要记"为什么这句读起来像模型"（选最适配任何页面的措辞、被调参磨成安全中性的密实语），才能认出新变种。
+- **与既有条分工**：既有 24+ 痕迹清单是"具体手法枚举"；本条补**严重度分档与统计单位**，重叠约 40%。→ **提升层**：可复用 Skill（判据）／工作流（先计数再改）。
+
+## r1306C-2 · 每条禁令必须配一条正向替代动作，否则模型会抓最近的替代品（来源：同上 `copy-tells.md`；逐串命中 `every rule that bans a habit needs a positive move beside it, or the model reaches for the nearest substitute` / `the specific has to come from the input (the brief, the client's words), never from style rules`）
+- **★禁令 + 替代成对写**：只写"不许 X"会把模型推向 X 的邻居（禁破折号→逗号粘连；禁"不是 X 而是 Y"→"rather than / instead of / without the"）。改法必须落到具体句式或动作上。
+- **★具体只能来自输入**：真实细节来自素材/客户原话，不从"写作规则"里生成；规则越强调"要具体"，越容易批量产出假细节。
+- **提升层**：模型（指令副作用）／可复用 Skill（改写规则写法）。
+
+## r1306C-3 · 反过拟合对照表：规则本身会生产新套路，要成对计数（来源：同上 `copy-tells.md` 的 Over-correction 表；逐串命中 `Rule applied | Habit it breeds | Counter` / `No em dashes | Comma splices, full stops only | colons, brackets, semicolons where natural` / `No "not X but Y" | "rather than", "instead of", "without the" | count them together` / `No hype words | calm vocabulary: quietly, steady, honest, practical | a fact in place of any adjective` / `Avoid threes | everything in pairs` / `Be specific | invented numbers and anecdotes` / `Short, punchy sentences | a drumbeat of fragments` / `Add personality | a joke in every section | a humour budget`）
+- **★十条反噬对照**：禁破折号→逗号粘连/全用句号；禁对比句→rather than/instead of/without 换皮（必须三者合并计数）；禁夸张词→转向"安静、稳、诚实、务实"的 calm 词汇（对策=换成事实）；避免三段→全变两段（对策=有几项列几项）；要具体→编造数字与轶事（对策=事实表或更朴素的一句）；短句→碎片鼓点（对策=每节允许一句长句）；结尾要强→每段都塞金句/道德（对策=收在信息上）；要个性→每节一个笑话（对策=幽默预算只花在微文案）；段落长短要变化→每页一大一小（对策=长度跟着材料走）。
+- **★"同一套规则包全站"本身是征兆**：跨页做同质化检查，别让规则把每篇磨成同一个声音。
+- **提升层**：工作流（改稿自检）／模型（规则副作用预估）。
+
+## r1306C-4 · "假具体"是第二代征兆；同时要留一份"不属征兆"白名单防误杀（来源：同上 `copy-tells.md`；逐串命中 `Invented specifics (ban). "6:12 a.m., from the window of Room 9", "Batch No. 047", "38% fewer re-runs": detail produced as decoration because detail persuades` / `without them, a plainer line` / `The strip of figures` / `Not tells (leave them alone)` / `Perfect grammar. Plain "is" and "has". "In order to". A transition word on its own`）
+- **★假具体优先于空泛**：精确到分钟的时间、批次号、百分比"提升"，常是装饰性细节——因为细节有说服力。素材里没有就写平句，不许补。
+- **★数字条带是形态征兆**：三四个大数字各配一词标签，堆在首屏或故事下，几乎是模型页通用件；数字应放回它证明的那句话里。
+- **★不属征兆白名单**：完美语法、朴素的"是/有"、单独一个过渡词、"为了"这类正常连接、客户自己写的原话、有三项就列三项——这些都别改，否则会把活人笔迹当 AI 味削平。
+- **与既有条分工**：`r1104C` 管"逐条可撤的改动清单"，`r1105B` 管"免责/否定/情态三类弱化"；本条补**假具体与误杀白名单**，重叠约 35%。→ **提升层**：可复用 Skill（判据正反两面）／工作流（改写边界）。
