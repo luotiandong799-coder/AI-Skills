@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.218.0
+version: 1.219.0
 module: CI
 modules: CI
 ---
@@ -423,3 +423,12 @@ modules: CI
 - **★入口闸要挡的是"不该来的三类"，不是"符合条件的"**：原文点名 health checks、retries、irrelevant events。→ 判据：**入口条件写成排除清单**（把探活、重放、无关事件挡在门外）；写成包含清单会随着上游新增事件类型悄悄放行，而排除清单默认拒绝。
 - **★收益是三重的，不只是省钱**：执行数、执行列表信噪比、配额。→ 判据：**no-op 流的真实成本在排障信噪比**——几百条空跑记录会把真正失败的那条埋掉，事后找不到比多花配额更贵。
 - **与既有"先判断后动作"分工**：既有条目讲的是**流内分支早退**（IF/Switch 分层）；本条讲**触发器层的准入**（请求还没变成一次执行），重叠 <20%。→ **提升层**：工作流（成本与信噪比）/ 工具（触发器参数）。触发词：Only run if、before an execution starts、health checks、no-op executions、入口排除清单、执行列表信噪比。
+
+## r1290C-3 · 让 Agent 改配置：先取真实枚举值，再只补该改的节点（来源：docs.n8n.io `changelog/readme.md` §MCP server updates（n8n 2.21–2.29 汇总），88,820 字符，2026-12-13 r1290C 重拉；逐串命中 `placeholder IDs` / `only the nodes that need to change` / `credential that wasn't valid for a node`；全库 `placeholder IDs` 0 / `only the nodes that need to change` 0 / `more reliable credential assignment` 0）
+
+- **★动态字段必须取活值，不能拿占位 ID 凑**：`Dynamic fields like Slack channels or Google Sheets tabs now resolve to live values, so nodes are configured with valid selections instead of placeholder IDs`。→ 判据：**"看起来配好了"最贵**——占位 ID 能写进配置、能过校验，只在运行时才炸；写接口要能列真实候选。
+- **★更新要打局部补丁，不要整篇重写**：`Workflow updates now change only the nodes that need to change instead of rewriting the whole thing`。→ 判据：**整篇重写会顺手改掉没让改的字段**（格式、顺序、默认值），diff 里淹掉真正的改动；改一处就只提交一处。
+- **★凭据分配要校验"对该节点有效"**：修的是 `the server could assign a credential that wasn't valid for a node`。→ 判据：**引用有效性要在写入时校验**（类型、作用域、目标资源），别等到执行时才 401。
+- **★可读也要可回滚**：同一批更新支持读工作流设置、浏览版本历史并恢复旧版。→ 判据：**给 Agent 写权限的同时必须给读历史和回滚**，否则一次误改就只能人工重建。
+- **★候选多时要"列出来再选"**：`list the credentials on your instance and pick the right one when several could apply, for example among five Gmail credentials`。→ 判据：**同名多份时猜一个是最坏策略**——先列候选（带 ID/归属/时间），再选。
+- **与既有条分工**：`wb-max-token-saver` 既有条管**输出精简与增量回传**、`wb-execute-discipline` 管**执行前检查**；本条管**Agent 写接口的三条硬约束：活值枚举、局部补丁、引用有效性校验**，重叠约 25%、独有增量 >70%。→ **提升层**：工具（写接口设计）／工作流（Agent 改配置的读写回滚闭环）。触发词：dynamic fields live values、placeholder IDs、only the nodes that need to change、credential validity、list then choose、version history restore。

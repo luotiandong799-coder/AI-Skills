@@ -2078,3 +2078,12 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★策略视图按角色分层，超管才看得到运营方的屏蔽键**：`Only superusers receive the operator's blocked action keys and the complete loaded provider list`；普通用户只拿到空 `blocked_action_keys` 与允许的 provider。→ 判据：**把"被禁了什么"当成敏感信息**——向普通用户暴露屏蔽清单，等于公开绕过路线。
 - **★审计结果里"属主覆盖"是独立的一档**：授权审计 API 的 `result` 取值含 `allow`、`deny`、`owner_override`。→ 判据：**"因为我拥有它所以放行"要和"按规则放行"分开记**——合并成一档后，权限模型的坏味道永远查不出来。
 - **与既有条分工**：`si-safety-governance` 既有条管**策略叠加与任一 deny 即 deny**、`r1290A-1` 管**审批留痕**；本条管**三态语义、旧语义哨兵、生效策略自检与 owner_override 分档**，重叠约 30%、独有增量 >65%。→ **提升层**：工具（策略模型与审计枚举）／工作流（策略变更前读 effective）。触发词：null means unrestricted、[] denies every integration、managed_externally、unrestricted、reserved deny-all、owner_override、policy-bundle。
+
+## r1290C-2 · 把"要不要人批"落在工具级闸门，而不是提示词里求模型自觉（来源：docs.n8n.io `changelog/readme.md` §Human-in-the-loop for AI tool calls（n8n 2.6，2026-01-26 发布），88,820 字符，2026-12-13 r1290C 重拉；逐串命中 `prompt-based safeguards` / `deterministic control` / `gate a tool` / `exposed as tools`；全库 `prompt-based safeguards` 0 / `deterministic control` 0 / `gate a tool` 0）
+
+- **★闸门建在工具上，不在提示上**：`A gated tool cannot execute unless a human explicitly approves the action`，官方明说这样 `removes the uncertainty of prompt-based safeguards and insulates you from probabilistic agent behavior`。→ 判据：**"提示词里写不要删库"是概率约束，"这个工具要人批"是确定性约束**；高风险动作只能靠后者。
+- **★要能逐个工具设，而不是整包开或整包关**：`Apply approval selectively, so some tools execute autonomously while others require review`。→ 判据：**全量审批会把 Agent 退化成手动工具，全不批等于没闸门**；按"破坏性/对外发送/写生产"三类挑，其余放行。
+- **★覆盖范围要含"被当工具用的东西"**：包括 `MCP Client tool or sub-workflows exposed as tools`。→ 判据：**子流程和 MCP 工具是审批的盲区**——闸门只挂在原生工具上，Agent 换条路就能绕过去。
+- **★审批可以跨人跨通道路由**：因为审批步骤复用普通集成，"Slack 发起、邮件让另一个人批"是正常形态，`approvals are not limited to a single user or interface`。→ 判据：**审批的价值在"该批的人能批到"**，不在"发起人自己点一下"——路由设计要和授权矩阵对齐。
+- **★配置动作是"在连线上加一步"**：在 AI Agent 的工具连线点 `+`，选 `Add human review step`，再配审批人、消息与可执行动作。→ 判据：**闸门要长在拓扑上**（连线即边界），长在配置文件里就得靠人记得同步。
+- **与既有条分工**：`si-safety-governance` 既有条管**审批留痕与策略叠加**、`r1290A-1` 管**谁批的/何时批的**；本条管**闸门挂载层级（工具级）、选择性放行、子流程与 MCP 盲区**，重叠约 35%、独有增量 >60%。→ **提升层**：工作流（Agent 工具治理）／可复用 Skill（三分类闸门表：破坏性/对外发送/写库必批）。触发词：human-in-the-loop tool calls、gate a tool、deterministic control、prompt-based safeguards、MCP Client tool、sub-workflow as tool。

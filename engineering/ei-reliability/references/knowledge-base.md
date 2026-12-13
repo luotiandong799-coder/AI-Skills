@@ -2715,3 +2715,12 @@
 - **★每次取回都落一条审计事件**：`Every reveal is logged as an audit event`。→ 判据：静态脱敏解决"存着的东西会不会被看见"，**取回日志才回答"谁在什么时候看了什么"**；合规要求后者的场景，不能拿前者顶。
 - **★生产遮、手动开是官方支持的混合姿态**：`Manual executions can be left fully visible`。→ 判据：**排障效率与合规不是二选一**，按执行来源分流（生产遮死、手动留可见），比全局一刀切更可持续——一刀切的结果通常是有人为了调试把整个开关关掉。
 - **与 `r1026C` 分工**：那条管**两开关（生产/手动）、只遮 I/O 不改元数据、实例可强制**；本条管**取回闸、reveal 权限位、取回审计**，重叠约 45%、独有增量 >50%。→ **提升层**：工作流（合规可见性分级）/ 工具（权限位与审计事件）。触发词：reveal permission、isn't fetched from the database、Every reveal is logged、手动执行保持可见、脱敏不等于不取回、谁能解封。
+
+## r1290C-1 · 入口签名验证要"新建默认加严、存量不破坏"，密钥跟工件一起存（来源：docs.n8n.io `changelog/readme.md` §Verified webhooks across fourteen trigger nodes（n8n 2.21，2026-05-12 发布），88,820 字符，2026-12-13 r1290C 重拉；逐串命中 `forged or tampered` / `replay protection` / `signing secrets are generated` / `constant-time comparison`；全库 `forged or tampered` 0 / `replay protection` 0 / `signing secrets are generated` 0）
+
+- **★验签的位置在"执行开始之前"**：十四个触发器对收到的 webhook 验签，`forged or tampered requests are rejected with a 401 before they ever start an execution`。→ 判据：**验签属于入口防护而不是流程节点**——放进流程里意味着伪造请求照样占用一次执行和一份日志。
+- **★算法细节决定它是不是真防护**：用各家自己的签名机制（多为 HMAC 头），配合 `constant-time comparison` 与（服务支持时）`replay protection`。→ 判据：**普通字符串比较会被时序侧信道打穿**；没有重放保护的验签挡得住伪造、挡不住录播。
+- **★密钥在"建 webhook 时自动生成并注册"，且随工件存储**：`Signing secrets are generated and registered automatically when n8n creates the webhook and stored with the workflow`。→ 判据：**"让人去后台抄一个 secret 再填回来"这一步就是失效率最高的地方**；能自动注册的就别留手工位。
+- **★加严只对新建生效，存量照跑**：`Existing webhooks without a stored secret keep working, so nothing breaks on upgrade; new webhooks simply come out more secure by default`。→ 判据：**安全默认值上线要按"新建加严 + 存量兼容 + 单列迁移"三步走**，一次性强制会把所有在线流程同时打断。
+- **★十个节点不是一次做完，是分批发版**：Linear（2.18 可选签名）、Netlify（2.20）、这批十四节点（2.21）、AWS SNS / Box / Teams（2.22）。→ 判据：**硬化是批次推进的**，把"已支持验签"当成全平台属性，是最常见的过度承诺。
+- **与既有条分工**：`ei-reliability` 既有条管**webhook 注册生命周期与重试/幂等**；本条管**入口验签的时机、算法细节、密钥来源与灰度策略**，重叠约 30%、独有增量 >65%。→ **提升层**：工作流（入口防护顺序）／工具（验签实现要点）／可复用 Skill（新增回调入口检查单：验签前置、常数时间比较、重放窗口、密钥自动注册）。触发词：verified webhooks、401 before execution、constant-time comparison、replay protection、signing secret 自动注册、新建加严存量兼容。
