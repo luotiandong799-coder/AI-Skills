@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.8.0
+version: 1.8.1
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -199,3 +199,12 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★非法即静默**：非法块产生 `invalid-recall` 诊断并**永不被注入**（宁可少注入，不注入半合法内容）。
 - **★署名≠身份**：只有当前修订有 journaled agent provenance 才显示"Saved by"；operator 保存、外部编辑、无来源导入**没有署名**；来源与发言人归属是另一回事，别混。
 - **提升层**：模型（注入面收窄）／工具（字段校验）。触发词：summary only injectable、invalid-recall never injected、approved_by、Saved by
+
+## r1307A-3 · 指令入口文件按"单文件预算 + 根到叶链预算"两级管：根 ≤12k 字符、整链 ≤30k，长文外推到文档（来源：同上 `NousResearch/hermes-agent`·`AGENTS.md`，SHA `39b574ffeaec19424d348a73d7ec6d9d9a4509e5`，2026-12-14 r1307A 实拉；逐串命中 `python scripts/check caps this file at 12k chars and every root-to-area chain at 30k: long form goes in apps/docs/content/en/developer-guide/` / `This root file is a hub: what applies everywhere, then a routing table` / `Each area's AGENTS.md loads automatically when you work in that directory`；与既有"渐进披露/字数预算"重叠约 45%，独有增量 >55%）
+
+- **★预算是两级的，不是一级**：单文件上限（12k 字符）挡"一个入口文件写爆"；**根→叶整链上限（30k 字符）**挡"每层都合规、加起来超支"——因为链上每层在工作到该区域时都会自动加载，真实注入成本是**链的和**。→ 判据：**只查单文件预算的治理，在多目录仓库里必然漏**。
+- **★入口文件是 hub，不是文档**：根文件只写"处处适用的规则 + 一张路由表（哪块工作读哪份子文件）"；区域细则放在各自的子入口文件里，按目录自动加载（渐进披露的落地形态），长文一律外推到 `docs/`，入口只留"指令 + 指路"。
+- **★预算必须由脚本强制**：写进 `check` 的 cap 里，超限即构红；口头约定或"记得别写太长"等于没有预算。→ 判据：**能被人绕过的预算不是预算**。
+- **★移动内容要连带修指路**：把细则从根搬到子文件时，同一 PR 内把路由表、其他入口文件里的旧路径一起改掉，否则链上出现断链/双份。
+- **落地**：给自己的入口文件（AGENTS.md / 技能根目录说明 / 项目指令）各标一行预算；新增内容先问"这是处处适用还是仅本区域"，仅本区域就下沉；超预算先迁移再新增。
+- **提升层**：可复用 Skill（入口文件两级预算 + 路由表模板）／工作流（渐进披露的目录级落地）。触发词：12k chars、30k chain budget、hub file、routing table、long form goes to docs、入口文件名副其实、链预算、路由表断链。

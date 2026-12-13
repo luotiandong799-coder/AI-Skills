@@ -40,3 +40,12 @@
 
 ## r1264B-3
 - **（r1264B-3）自动注入只留 summary**：recall.summary（1–500 字符）是唯一可注入文本；triggers ≤20×1–100 字符禁换行/分号/竖线；importance 1–10；projects ≤20 禁换行/尖括号；带 approved_by/approved_at；非法块出 invalid-recall 诊断且永不注入；署名只来自 journaled provenance。（来源 OpenClaw《Knowledge records and ontology》）
+
+## r1307A-3 · 指令入口文件按"单文件预算 + 根到叶链预算"两级管：根 ≤12k 字符、整链 ≤30k，长文外推到文档（来源：同上 `NousResearch/hermes-agent`·`AGENTS.md`，SHA `39b574ffeaec19424d348a73d7ec6d9d9a4509e5`，2026-12-14 r1307A 实拉；逐串命中 `python scripts/check caps this file at 12k chars and every root-to-area chain at 30k: long form goes in apps/docs/content/en/developer-guide/` / `This root file is a hub: what applies everywhere, then a routing table` / `Each area's AGENTS.md loads automatically when you work in that directory`；与既有"渐进披露/字数预算"重叠约 45%，独有增量 >55%）
+
+- **★预算是两级的，不是一级**：单文件上限（12k 字符）挡"一个入口文件写爆"；**根→叶整链上限（30k 字符）**挡"每层都合规、加起来超支"——因为链上每层在工作到该区域时都会自动加载，真实注入成本是**链的和**。→ 判据：**只查单文件预算的治理，在多目录仓库里必然漏**。
+- **★入口文件是 hub，不是文档**：根文件只写"处处适用的规则 + 一张路由表（哪块工作读哪份子文件）"；区域细则放在各自的子入口文件里，按目录自动加载（渐进披露的落地形态），长文一律外推到 `docs/`，入口只留"指令 + 指路"。
+- **★预算必须由脚本强制**：写进 `check` 的 cap 里，超限即构红；口头约定或"记得别写太长"等于没有预算。→ 判据：**能被人绕过的预算不是预算**。
+- **★移动内容要连带修指路**：把细则从根搬到子文件时，同一 PR 内把路由表、其他入口文件里的旧路径一起改掉，否则链上出现断链/双份。
+- **落地**：给自己的入口文件（AGENTS.md / 技能根目录说明 / 项目指令）各标一行预算；新增内容先问"这是处处适用还是仅本区域"，仅本区域就下沉；超预算先迁移再新增。
+- **提升层**：可复用 Skill（入口文件两级预算 + 路由表模板）／工作流（渐进披露的目录级落地）。触发词：12k chars、30k chain budget、hub file、routing table、long form goes to docs、入口文件名副其实、链预算、路由表断链。

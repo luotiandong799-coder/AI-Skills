@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.1
+version: 1.441.2
 agent_created: true
 module: RI
 modules: RI,TI
@@ -179,3 +179,12 @@ modules: RI,TI
 - **★告警只报症状，原因进看板**：错误率、p99、队列积压才呼叫；CPU/磁盘/单 pod 重启只上看板。每条告警带三行 runbook（是什么、先查什么、找谁）。→ 判据：**会自愈的告警要删**，噪声会训练人忽略真告警。
 - **★验收是“自证”而非“已埋”**：staging 人为制造一次故障，然后**只用遥测**定位到它，不读源码；四个探针——字段结构化可查、指标序列出现且值合理、trace 跨服务无断 span、告警真触发且 runbook 链接可用。→ 判据：**没被故障验证过的可观测性等于没有**。
 - **与 `wb-debug-loop` 分工**：那条管“坏了怎么修”；本条管“下次能不能快”，重叠约 20%、独有增量 >70%。→ **提升层**：工作流（可诊断性验收）／可复用 Skill（自证探针单）。触发词：observability、on-call questions、entryPoint、symptom-based alert、runbook、induce a failure。
+
+## r1307A-2 · 判 bug 之前先验两件事：断言与意图；"缺失"常是承重的，指不出显形行就是前提未验证（来源：同上 `NousResearch/hermes-agent`·`AGENTS.md`，SHA `39b574ffeaec19424d348a73d7ec6d9d9a4509e5`，2026-12-14 r1307A 实拉；逐串命中 `Before you call it a bug, verify the claim AND the intent (\`git log -p -S "<symbol>"\`)` / `the isolation is often the design (profiles are islands on purpose)` / `an absence can be load-bearing` / `a fix that cannot point to the line where the bug manifests has an unverified premise`；全库 `git log -S` 0 / `load-bearing absence` 0）
+
+- **★立案三关，任一关不过就不许改**：①**断言关**——能在当前主干上复现，并指出**它实际显形的那一行**；②**意图关**——`git log -p -S "<symbol>"` 查这个符号/这段"缺失"当初是谁、为什么这么写；③**归因关**——补丁要能解释"为什么这行会坏"，而不是"这样写更稳"。→ 判据：**指不出显形行的修复，前提未验证**；说不清当初意图的修复，很可能在拆别人的设计。
+- **★"缺失是承重的"**：没有报错、没有校验、没有默认值、没有共享状态、彼此隔离——这些"没有"经常是有意设计（隔离就是目的，不是遗漏）。→ 判据：**把"没有"当 bug 补上，等于拆掉别人故意留的墙**；先问"如果这里什么都不做，系统会怎样"，再问"该不该补"。
+- **★重复隔离不是冗余**：两个看起来一样但各自独立的实现/配置/profile，往往是被刻意隔开的（改一处影响另一处才是 bug）。→ 判据：**"合并去重"在隔离面上是风险动作**，先看有没有跨面共享状态的代价。
+- **★解释"当初为什么这么写"比解释"现在为什么坏"更能防回归**：意图一旦落成文字（这条日志/这行注释），下次同形态的"疑似 bug"就能直接判非。
+- **落地**：排障记录里固定三栏——复现与显形行、意图证据（commit/符号历史）、为何这样补；三栏空一栏就停在"疑似"，不进修复。
+- **提升层**：工作流（排障立案前置门）／可复用 Skill（bug 立案三关检查单）。触发词：git log -S、意图核查、承重的缺失、load-bearing absence、显形行、前提未验证、隔离是设计、profile 是有意隔开的岛。
