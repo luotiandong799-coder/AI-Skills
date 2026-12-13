@@ -7,7 +7,7 @@ description: >-
   样本不够就改设计或明确放弃，不做"跑着看"。不适用：纯统计推导教学、
   非随机对照的因果推断（走对应研究方法技能）。
 agent_created: true
-version: 1.4.0
+version: 1.5.0
 ---
 
 # wb-experiment-design（对照实验设计）
@@ -114,3 +114,4 @@ version: 1.4.0
 - **★每侧至少 5 次且交替 A/B/A/B，报中位数与范围**：让预热、懒初始化、缓存与漂移不偏向任何一侧；差距小于运行间波动就是“无可测差异”，接近时用 rank-sum 或 harness 自带统计。再在旁边测用户真正等待的端到端路径（真实数据量、真实并发），把微基准结果写成整段占比。→ 判据：**微基准快 2 倍，若只占请求 1%，端到端最多快 1%**。
 - **★结论四选一，并把 limiter 与缺口一起写**：faster / slower / no measurable difference / inconclusive；数字带单位、运行次数、范围、limiter；说不出 limiter、某侧未调优、无法核对错误或“工作真发生”时，必须判 inconclusive 并点名缺口。PR 正文只留一个主数字，运行明细放链接工件。→ 判据：**“显著更快”但说不出被什么限制，等于没测**。
 - **与 `wb-agent-evaluation` r1218C-3 的分工**：那条管“跑前预注册判定线/噪声底、数字三件套与替代解释”，本条补**两侧调优、上限算术、错误计数、工作发生确认、交替 5 次重跑与端到端占比**，重叠约 55%，独有增量 >45%。→ **提升层**：工作流（性能基准验收）/ 可复用 Skill（七问检查单）。触发词：benchmark checklist、why not double、was it tuned、break limits、did it error、did it even happen、alternating runs、median and range、end-to-end share、inconclusive。
+## r1300C · 最小可信目标阶梯 / 最小侵入改法 / 证据包八件 / 状态词与重放禁令（4 点，正文在 references/knowledge-base.md）

@@ -24,3 +24,39 @@
 - **★每侧至少 5 次且交替 A/B/A/B，报中位数与范围**：让预热、懒初始化、缓存与漂移不偏向任何一侧；差距小于运行间波动就是“无可测差异”，接近时用 rank-sum 或 harness 自带统计。再在旁边测用户真正等待的端到端路径（真实数据量、真实并发），把微基准结果写成整段占比。→ 判据：**微基准快 2 倍，若只占请求 1%，端到端最多快 1%**。
 - **★结论四选一，并把 limiter 与缺口一起写**：faster / slower / no measurable difference / inconclusive；数字带单位、运行次数、范围、limiter；说不出 limiter、某侧未调优、无法核对错误或“工作真发生”时，必须判 inconclusive 并点名缺口。PR 正文只留一个主数字，运行明细放链接工件。→ 判据：**“显著更快”但说不出被什么限制，等于没测**。
 - **与 `wb-agent-evaluation` r1218C-3 的分工**：那条管“跑前预注册判定线/噪声底、数字三件套与替代解释”，本条补**两侧调优、上限算术、错误计数、工作发生确认、交替 5 次重跑与端到端占比**，重叠约 55%，独有增量 >45%。→ **提升层**：工作流（性能基准验收）/ 可复用 Skill（七问检查单）。触发词：benchmark checklist、why not double、was it tuned、break limits、did it error、did it even happen、alternating runs、median and range、end-to-end share、inconclusive。
+
+## r1300C-1 · 最小可信目标阶梯：进程成功不等于复现成功（来源：GitHub `lllllllama/rigorpilot-skills`·`skills/ai-research-reproduction/SKILL.md`（7,123B），2026-12-13 r1300C 经 GitHub contents API 实拉；逐串命中 `Choose the smallest target that can honestly demonstrate repository-grounded reproduction` / `documented inference` / `full training only after explicit user confirmation` / `Award result-match only against explicit expected metrics and tolerance` / `process success alone is not reproduction success`）
+
+- **★先选"能诚实证明复现成立"的最小目标，不是先跑最全**：阶梯＝① 有文档的推理 → ② 有文档的评估 → ③ 有文档的训练启动/部分验证 → ④ 完整训练（**必须用户明确确认**才进）。目标越往上，成本与不可比风险越大；能停在①就别拿④来证明"我跑通了"。
+- **★README 是复现意图的主源**：仓库文件只能**澄清** README，不能静默替换；README 与论文冲突时记录冲突，只把"复现关键窄缺口"交给专门环节（该纪律与 r1207B 同源，本条不重复展开）。
+- **★process success ≠ reproduction success**：进程退出码 0、脚本跑完、日志没报错，只证明"执行成功"，不证明"复现成功"。**result-match 只能对"显式写出的期望指标 + 容差"授予**；没有期望值与容差，就只能报"跑完但未验证结果一致性"。
+- **★可选阶段不是自动后续**：训练、仓库分析、论文缺口补全都是可选环节，主目标达成就停；不要因为"顺手"把一个 30 分钟的验证扩成半天训练。
+- **★证据口径要能复审**：报告里区分"直接证据（命令输出、指标文件）"与"推断（我们判断它等价）"；推断必须标注，不能混进引文当成事实。
+- **提升层**：工作流（选目标→跑→对指标→停）/ 可复用 Skill（复现目标阶梯与结果匹配判据）/ 模型（"跑通"与"复现"的区分）。
+
+## r1300C-2 · 最小侵入改法的顺序与"可回滚记录"（来源：同上；逐串命中 `Try command-line arguments, environment variables, path fixes, dependency version fixes, or dependency-file fixes before code changes` / `They must not be hidden` / `whether it affects comparability` / `create a branch named repro/YYYY-MM-DD-short-task` / `record README-fidelity impact`）
+
+- **★动代码之前先把五类"非代码手段"用完**：命令行参数 → 环境变量 → 路径修正 → 依赖版本 → 依赖文件。多数"跑不起来"死在这五层，直接改源码是把环境问题伪装成实现问题。
+- **★必须改代码时的记录四问**：改了什么、为什么必须改、**是否改变科学含义**、**是否影响与 README/论文/baseline 的可比性**。四问答不全，这个改动不能进交付物（可比性账本身已在 r1080A 落库，本条只补"改动前顺序 + 改动记录格式"）。
+- **★分支与命名是最便宜的回滚保险**：仓库文件要动就开 `repro/YYYY-MM-DD-short-task`，补丁提交保持稀疏；`PATCHES.md` 记 README 保真影响（原文哪句被绕过、影响哪个结论）。
+- **★禁止区**：不改模型结构、核心推理语义、训练逻辑、loss、实验含义。要碰这些，就不是"修到能跑"，而是新的实验，走另一条路。
+- **★保守不等于不找根因**：先诊断、默认不改仓库代码，需要补丁时给最小补丁并要明确批准；但当诊断结论指向"环境/版本就是根因"时，直说，不要为了显得保守而绕。
+- **提升层**：工作流（诊断→五层非代码→最小补丁→分支→保真记录）/ 可复用 Skill（补丁边界与 PATCHES 模板）。
+
+## r1300C-3 · 证据包是固定八件，且"注释版 README"必须逐字节保真（来源：同上；逐串命中 `Always target repro_outputs/` / `ANNOTATED_README.md` / `must preserve the source README byte-for-byte outside inserted evidence blocks` / `pass its strip/check round trip` / `Distinguish verified facts from inference`）
+
+- **★八件固定产物**：`SUMMARY.md`（短）、`COMMANDS.md`（可复制）、`LOG.md`（全生命周期）、`SCIENTIFIC_CHANGELOG.md`（科学含义变化）、`COMPARABILITY_REPORT.md`（三向可比性）、`status.json`（机器可读状态）、`ANNOTATED_README.md`（原文＋按节的代理动作注记）、`PATCHES.md`（仅在改动时）。运行期日志另存 `_runtime/<run_id>/`。
+- **★注释版 README 的硬约束**：**插入证据块之外必须与源 README 逐字节一致**；要有 strip/check 往返——剥掉插入块后能还原原文并校验通过。做不到就不是"注释"，是改写原文。
+- **★只允许注释"自己的" README**：源旁写入只对自有 `RIGORPILOT_README.md` 生效，绝不覆盖无关文件；碰到同名文件先判归属。
+- **★摘要短、命令可复制、机器状态稳定**：三者是不同读者的入口（人／复跑者／程序）；混在一起会让人读不到结论、让程序解析到散文。
+- **★已验证事实与推断分开写**：每个结论句要么挂命令/指标文件，要么标"推断"；交付物不允许"看起来对"的中间态。
+- **提升层**：工具（固定目录与 status.json）/ 工作流（八件生成顺序）/ 可复用 Skill（证据包模板与往返校验）。
+
+## r1300C-4 · 状态词汇与"作业完成 ≠ 任务验收"：不确定态永不自动重放（来源：`ai-research-reproduction`、`run-train`、`analyze-project` 三篇；逐串命中 `Job completion is not task acceptance` / `uncertain state is never a reason for automatic replay` / `record partial, blocked, resumed, and kicked-off states clearly` / `This skill is read-mostly` / `mark suspicious patterns as heuristics, not confirmed bugs`）
+
+- **★状态必须显式分类，不能只有一个"跑完了"**：训练侧至少区分 **kicked-off / resumed / partial / blocked / verified**；复现侧 verified / partial / blocked。状态词决定下一步能否继续，含糊的"完成"会让后续把半成品当基线。
+- **★后台作业完成 ≠ 任务被验收**：job 状态 done 只说明进程结束；验收要另看指标、证据包与可比性。把两者等同，是"自动化跑完就宣布成功"的根源。
+- **★不确定态禁止自动重放**：中断、超时、状态不明时，先查副作用（是否已写文件、是否已启动子进程、是否已有部分产物），确认后再决定重跑还是续跑；**盲目重放可能叠加副作用**，尤其在训练/写盘/推送类任务上。
+- **★只读分析要自称只读**：读代码阶段可以跑轻量静态检查，但不打补丁、不产出最终复现结论；发现的"可疑模式"只能标 **heuristic**，不能写成 confirmed bug——除非有运行证据或最小复现。
+- **★越界即停**：诊断、复现、探索、训练是不同技能边界；跨过去要先明确授权与隔离（探索改动放独立分支/工作树，候选结论不冒充已验证贡献）。
+- **提升层**：模型（状态与证据的分级）/ 工作流（完成→验收→再决定重放）/ 可复用 Skill（状态词表与重放前置检查）。
