@@ -2764,3 +2764,8 @@
 - 官方把“核对当前策略版本”写成审批人应做的事 ⇒ 把机器能判的前提外包给人，是结构性风险。
 - 判据：凡是“审完再执行”，执行侧必须再自检前提。触发词：put the check inside the gated tool、快照判定、审完再执行要自检。
 
+## r1310A-2 · 用例通过档位三档制与新用例默认中间档（来源：同上 docs/behavioral-evals.md，SHA 823be20b，2026-12-14 实拉）
+- `ALWAYS_PASSES` / `USUALLY_PASSES` / `USUALLY_FAILS` 三档并存；新用例起点固定为 `USUALLY_PASSES`，夜间多模型数据证明稳定后才晋升 always。
+- 新策略违规只记 warning（`⚠`，退出码 0 不拦 CI）；结构性错误才 error 阻断 ⇒ 新增约束先观察一轮再变硬。
+- `USUALLY_FAILS` 是合法档位：让"已知不达标"的失败可见，而不是删用例或 skip。触发词：promote after nightly、warning 不拦 CI、USUALLY_FAILS。
+

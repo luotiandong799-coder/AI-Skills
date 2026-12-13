@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.244.0
+version: 1.244.1
 module: VI
 modules: VI
 ---
@@ -481,3 +481,13 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★豁免有总量红线**：单构建豁免 >5 条本身算 FAIL（"太多豁免：去修"）——豁免是例外通道，不是常态开关。
 - **★豁免仍要进报告**：被豁免的 FAIL 打印为 WAIVED 并列进报告，不因豁免而从记录里消失。
 - **提升层**：可复用 Skill（验收纪律）／工作流（缺陷预算）。与 `r1098B` 过期豁免分工：那条管"失效豁免要自己变红"，本条管"豁免粒度与总量"。
+
+## r1310A-1 · 行为评测断言的是"调了哪个工具、按什么顺序"，不是模型写的字（来源：GitHub `google-gemini/gemini-cli`·`docs/behavioral-evals.md`，SHA `823be20bf9372dce9ecb28aaf4739de6b701b409`，2026-12-14 r1310A 经 GitHub MCP 实拉；逐串命中 `assert on the behavior of the ... agent ... rather than checking the final prose output` / `Model responses are non-deterministic, making exact prose matching highly fragile` / `Evaluation cases must assert on at least one tool call` / `Avoid expect(result).toContain('something')` / `Evals that only write files without checking realistic model prompts are integration tests`）
+
+- **★断言对象只能是可枚举的行为**：调了哪个工具、调用顺序、有没有避开破坏性命令。散文匹配被官方直接列为反模式，理由只有一个——模型措辞不确定，`toContain` 型断言把随机性当回归。
+- **★每条用例必须有"正向断言"**：校验规则 `positive-assertion` 是 error 级——至少断言一次工具调用（`waitForToolCall`）或显式断言工具参数；没断到行为的用例不算评测。
+- **★用例要自带工作区**：凡涉及读写文件，必须在 `files` 元数据里声明，否则同一用例在不同机器上不可复现（规则 `workspace-setup`）。
+- **★分层边界**：只写文件、不校验真实提示的，属集成测试，不进行为评测套件——混进来会把"接线通了"记成"模型会了"。
+- **判据**：一条用例如果把断言删掉、只留提示词，仍然"通过"——它测的是运气。
+- **提升层**：工作流（评测断言口径）／可复用 Skill（用例自检清单）。触发词：断言行为不判散文、waitForToolCall、positive assertion、workspace files、integration-only。
+

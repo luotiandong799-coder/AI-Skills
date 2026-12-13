@@ -2444,3 +2444,10 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★豁免有总量红线**：单构建豁免 >5 条本身算 FAIL（"太多豁免：去修"）——豁免是例外通道，不是常态开关。
 - **★豁免仍要进报告**：被豁免的 FAIL 打印为 WAIVED 并列进报告，不因豁免而从记录里消失。
 - **提升层**：可复用 Skill（验收纪律）／工作流（缺陷预算）。与 `r1098B` 过期豁免分工：那条管"失效豁免要自己变红"，本条管"豁免粒度与总量"。
+
+## r1310A-1 · 行为评测断言工具调用而非散文（来源：github.com/google-gemini/gemini-cli docs/behavioral-evals.md，SHA 823be20b，2026-12-14 实拉）
+- 断言对象：调了哪个工具、调用顺序、是否避开破坏性命令。`Checking model prose` 是明列反模式，`expect(result).toContain(...)` 因模型措辞非确定而脆。
+- 校验规则 `positive-assertion`（error 级）：每条用例至少断言一次工具调用（`waitForToolCall`）或工具参数，否则不算行为评测。
+- `workspace-setup`：涉及读写文件必须在 `files` 元数据声明；`Integration-only testing`（只写文件不校验真实提示）属集成测试，不进行为评测。
+- 判据：删掉断言只留提示词仍"通过"的用例，测的是运气。触发词：assert behavior not prose、waitForToolCall、positive assertion。
+

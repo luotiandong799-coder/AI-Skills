@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.4.2
+version: 1.4.3
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -101,3 +101,11 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★测试不许烧钱**：不调付费 API、不建云资源，云调用一律 mock；用标记（如 `not chrome`）把依赖外部二进制的用例分出单独矩阵。
 - **★每条 bug 一个回归用例、修前必红**：先让它失败，再修；没红过的回归用例不算证据。
 - **与既有条分工**：既有条管“胜利条件 E2E 与能力门控”；本条管**替身模型与零外部成本的分层跑法**。重叠约 30%。→ **提升层**：工作流（测试分层）／工具（mock 边界）。
+
+## r1310A-3 · 测试的三条防腐：不为换绿缩被测面、抖动至少跑三次、只在自己的工作目录写（来源：同上 `docs/behavioral-evals.md`，SHA `823be20bf9372dce9ecb28aaf4739de6b701b409`，2026-12-14 r1310A 实拉；逐串命中 `Never override settings.tools.core to limit tools. Evals must run against the default toolset` / `Deflake: Run your eval at least 3 times locally to verify it does not fail due to model variance` / `Does not write to files outside rig.testDir` / `Restricting core tools` 列为 anti-pattern）
+
+- **★不许改被测面来换绿**：把核心工具集缩到"能过的那几个"，等于自己出题自己判分；被测的必须是默认配置。
+- **★抖动与失败要分开**：非确定性系统里跑一次挂就判失败是误判——本地至少 3 次，稳定通过才算通过，稳定挂才去修。
+- **★写出边界写死**：只在自己的测试目录里落文件，越界写会把上一轮残留当成本轮结果。
+- **与既有条分工**：既有"能力门控不 skip""假模型 + 真执行器"管环境与成本；本条管**测试诚实性**（被测面不可改、抖动判据、写入范围），重叠约 30%。
+- **判据**：一次为过测试而改的配置，都会让下一次绿灯失去意义。→ **提升层**：工作流（测试诚实性）／工具（沙箱化写入）。触发词：default toolset、deflake 3 runs、testDir 边界、不许改被测面。

@@ -46,3 +46,10 @@
 - **★测试不许烧钱**：不调付费 API、不建云资源，云调用一律 mock；用标记（如 `not chrome`）把依赖外部二进制的用例分出单独矩阵。
 - **★每条 bug 一个回归用例、修前必红**：先让它失败，再修；没红过的回归用例不算证据。
 - **与既有条分工**：既有条管“胜利条件 E2E 与能力门控”；本条管**替身模型与零外部成本的分层跑法**。重叠约 30%。→ **提升层**：工作流（测试分层）／工具（mock 边界）。
+
+## r1310A-3 · 测试诚实性三条：不改被测面 / 至少跑三次 / 只写自己的目录（来源：同上 docs/behavioral-evals.md，SHA 823be20b，2026-12-14 实拉）
+- `Never override settings.tools.core to limit tools`：缩窄工具集换绿=自己出题自己判分，被测必须是默认配置。
+- `Deflake: Run your eval at least 3 times locally`：非确定性系统里一次挂不等于失败，稳定通过才算过。
+- `Does not write to files outside rig.testDir`：越界写会把上一轮残留当本轮结果。
+- 与既有"能力门控不 skip""假模型+真执行器"分工：本条管诚实性（被测面/抖动判据/写入边界）。触发词：default toolset、deflake 3 runs、testDir。
+

@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.83.3
+version: 3.83.4
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -454,3 +454,11 @@ version: 3.83.3
 - **★这是模型"按自己对规则的理解行动"时的默认风险面**：`When an AI agent acts on its interpretation of a rule or document` ——解释发生在过去、执行发生在现在，中间那段只能靠执行侧兜。
 - **与既有条分工**：r1309A-1 管重跑落在哪一版流程；`wb-tool-governance` r1309B-1 管依据怎么上卡；`si-safety` 的 TOCTOU 条管文件系统竞态。本条管**审批与执行双时点的校验归属**，重叠约 30%。
 - **提升层**：工作流（审批 + 执行双时点校验）／工具（门控执行体自带前提校验）／可复用 Skill（"审完再执行"结构的检查项）。触发词：put the check inside the gated tool、策略版本校验、审批时点、快照判定、审完再执行要自检、把时效外包给人。
+
+## r1310A-2 · 评测用例的"通过档位"要挣来：三档策略 + 新用例默认中间档 + 晋升靠夜间数据（来源：GitHub `google-gemini/gemini-cli`·`docs/behavioral-evals.md`，SHA `823be20bf9372dce9ecb28aaf4739de6b701b409`，2026-12-14 r1310A 实拉；逐串命中 `Policy must be one of ALWAYS_PASSES, USUALLY_PASSES, or USUALLY_FAILS` / `New evals must not use ALWAYS_PASSES policy initially (they should be promoted after nightly data proves stability)` / `Warnings ... will not cause the CLI process to exit with status 1`）
+
+- **★通过率不是标签，是状态**：`ALWAYS_PASSES` / `USUALLY_PASSES` / `USUALLY_FAILS` 三档并存；新用例一律从中间档起，只有夜间多模型跑出稳定数据才允许晋升到 always。
+- **★"新规则先告警不拦门"**：新用例策略违规记为 warning（`⚠`，不阻断 CI、退出码仍 0），结构性错误才 error 阻断。→ 判据：**新增约束要先观察一轮再变硬**，否则一条新规矩就能把整条流水线卡死。
+- **★`USUALLY_FAILS` 是合法档位，不是坏用例**：用于"已知不达标/待实现"的能力，让失败可见而不必删用例或改成 skip。
+- **与既有条分工**：`wb-agent-evaluation` r1310A-1 管断言什么；本条管**用例档位如何核准、晋升与告警分级**，重叠约 25%。
+- **判据**：说不出"这条用例凭什么算总是过"的，就还没到 always。→ **提升层**：工作流（评测治理）／可复用 Skill（档位晋升记录）。触发词：ALWAYS_PASSES、USUALLY_PASSES、promote after nightly、warning 不拦 CI。
