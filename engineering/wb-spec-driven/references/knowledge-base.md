@@ -1602,3 +1602,15 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★置信度阈值要先定"谁兜底"**：低于阈值不是"照样往下走"，而是转人工/挂起/降级到规则分支三选一，且必须写死在流程里。→ 判据：只有置信度、没有兜底分支 = 把不确定性推给下游。
 - **与 `wb-artifact-verification` 输出校验条分工**：那些条管"生成结果可不可信"；本条管**把判断本身产品化成契约**，重叠约 25%、独有增量 >65%。
 - **提升层**：模型（判定模型 vs 生成模型）／工作流（阈值分流与兜底）／可复用 Skill（判定契约模板：输入 + 候选枚举 + 置信度阈值 + 兜底分支）。触发词：Jev、decision with its confidence、confidence gating、deterministic rule stays If、枚举+置信度。
+
+## r1292A-2 · 判定模型的三种题型与“批次互盲”：给判据不给气氛，给结构不给自由文本（来源：OpenClaw `concepts/decision-models` 正文 15,873 字符，2026-12-13 r1292A 实拉；逐串命中 `cannot see another answer in the batch` / `The tool does not receive ambient conversation or files` / `Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility` / `There is no automatic fallback to a conversational model`；全库 上述四条均 0）
+
+- **★题型决定判据形状，答案形状必须对齐**：`choice` 的 criteria 是“标签→描述”，回 choice + 同标签的 probabilities；`score` 的 criteria 是**有序 rubric 数组**，回分数 + 索引对齐的概率；`boolean` 要在 true/false 两侧都给描述，回 `probabilityTrue`。→ 判据：**先定题型再写判据**；用自由文本让模型"看着打分"，同一份证据两次能出两个分数。
+- **★判据要写"可观测的锚点"，不写形容词**：`Use descriptive alternatives and observable score anchors`；证据要聚焦到问题本身，因为本地小模型的 token 预算同时装 state、instructions 与 rubric。→ 判据：**每个分数档都要能用一句话说出"看到什么现象算这一档"**，形容词留给语气，不给判定。
+- **★一批问题互相看不见答案**：`Each question sees the same state and cannot see another answer in the batch`；有依赖就发下一次调用。→ 判据：**把"依赖关系"显式拆成多轮**，别指望同一批里后一问能读到前一问的结论。
+- **★不给氛围上下文，身份也不许被输入改写**：`The tool does not receive ambient conversation or files`，调用方必须把 state 显式打包；provider/模型的选择由**受信的 calling-agent 绑定**决定，输入不能覆盖。→ 判据：**判定的输入要可复现**；把整段对话丢进去，等于让判定器读了一堆与问题无关的东西，还给了它越权的机会。
+- **★角色分开，且不自动回落**：primary（对话与工具）、utilityModel（标题/摘要）、decisionModel（分类/评分/谓词）三个角色各管一段；`There is no automatic fallback to a conversational model`——没配就是关掉，per-agent 空字符串覆盖即对该 agent 禁用。→ 判据：**"没配判定模型"必须是显式的功能缺失**，静默回落到聊天模型会让分类结果变成聊天结果。
+- **★benchmark 上榜 ≠ 能接；会静默截断的实现直接不算合格**：`Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility`；某模型文档写明长文本会被静默截断以适配，于是不注册——`a documented rejection/no-truncation route is needed before it can preserve the supplied-evidence contract`。→ 判据：**选判定器先查"输入会不会被悄悄截断"**；截断=判据被吃掉一半，分数还照常返回，这是最难发现的一类错。
+- **★先判定该不该参与，再把"参与指令"从主模型上下文里摘掉**：群聊/频道场景先由判定模型评估"这条消息是否邀请参与或确有价值"，被拒的消息**不跑主模型、只留记录**；批准后主模型的回合上下文**省掉已经由判定模型处理过的"参与/沉默"指令**。→ 判据：**同一件事只在一个层里决定**，两层都写一遍会互相打架，还白烧 token。
+- **与 `wb-spec-driven` 的 r1291B-2「Jev 判定契约 + 置信度兜底」分工**：那条管"模糊判定 + 置信度阈值要先定兜底"；本条管**题型/判据/答案的接口形状、批次隔离、角色不回落、截断即不合格**，重叠约 35%、独有增量 >60%。
+- **提升层**：模型（判定角色与题型契约）／工作流（先判别后生成）／可复用 Skill（判定调用检查单：定题型 → 写可观测锚点 → 拆依赖批次 → 显式打包证据 → 查截断 → 定不回落）。触发词：decision model、choice/score/boolean、rubric anchors、batch 互盲、ambient conversation、no fallback、silently truncated。

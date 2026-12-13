@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段。其余 8 条见正文「触发词（全量）」节（全量清单已随正文保留，无删减）。
-version: 1.168.0
+version: 1.169.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -565,3 +565,15 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★置信度阈值要先定"谁兜底"**：低于阈值不是"照样往下走"，而是转人工/挂起/降级到规则分支三选一，且必须写死在流程里。→ 判据：只有置信度、没有兜底分支 = 把不确定性推给下游。
 - **与 `wb-artifact-verification` 输出校验条分工**：那些条管"生成结果可不可信"；本条管**把判断本身产品化成契约**，重叠约 25%、独有增量 >65%。
 - **提升层**：模型（判定模型 vs 生成模型）／工作流（阈值分流与兜底）／可复用 Skill（判定契约模板：输入 + 候选枚举 + 置信度阈值 + 兜底分支）。触发词：Jev、decision with its confidence、confidence gating、deterministic rule stays If、枚举+置信度。
+
+## r1292A-2 · 判定模型的三种题型与“批次互盲”：给判据不给气氛，给结构不给自由文本（来源：OpenClaw `concepts/decision-models` 正文 15,873 字符，2026-12-13 r1292A 实拉；逐串命中 `cannot see another answer in the batch` / `The tool does not receive ambient conversation or files` / `Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility` / `There is no automatic fallback to a conversational model`；全库 上述四条均 0）
+
+- **★题型决定判据形状，答案形状必须对齐**：`choice` 的 criteria 是“标签→描述”，回 choice + 同标签的 probabilities；`score` 的 criteria 是**有序 rubric 数组**，回分数 + 索引对齐的概率；`boolean` 要在 true/false 两侧都给描述，回 `probabilityTrue`。→ 判据：**先定题型再写判据**；用自由文本让模型"看着打分"，同一份证据两次能出两个分数。
+- **★判据要写"可观测的锚点"，不写形容词**：`Use descriptive alternatives and observable score anchors`；证据要聚焦到问题本身，因为本地小模型的 token 预算同时装 state、instructions 与 rubric。→ 判据：**每个分数档都要能用一句话说出"看到什么现象算这一档"**，形容词留给语气，不给判定。
+- **★一批问题互相看不见答案**：`Each question sees the same state and cannot see another answer in the batch`；有依赖就发下一次调用。→ 判据：**把"依赖关系"显式拆成多轮**，别指望同一批里后一问能读到前一问的结论。
+- **★不给氛围上下文，身份也不许被输入改写**：`The tool does not receive ambient conversation or files`，调用方必须把 state 显式打包；provider/模型的选择由**受信的 calling-agent 绑定**决定，输入不能覆盖。→ 判据：**判定的输入要可复现**；把整段对话丢进去，等于让判定器读了一堆与问题无关的东西，还给了它越权的机会。
+- **★角色分开，且不自动回落**：primary（对话与工具）、utilityModel（标题/摘要）、decisionModel（分类/评分/谓词）三个角色各管一段；`There is no automatic fallback to a conversational model`——没配就是关掉，per-agent 空字符串覆盖即对该 agent 禁用。→ 判据：**"没配判定模型"必须是显式的功能缺失**，静默回落到聊天模型会让分类结果变成聊天结果。
+- **★benchmark 上榜 ≠ 能接；会静默截断的实现直接不算合格**：`Benchmark inclusion is not evidence of chat, agent-tool, or native Decision API compatibility`；某模型文档写明长文本会被静默截断以适配，于是不注册——`a documented rejection/no-truncation route is needed before it can preserve the supplied-evidence contract`。→ 判据：**选判定器先查"输入会不会被悄悄截断"**；截断=判据被吃掉一半，分数还照常返回，这是最难发现的一类错。
+- **★先判定该不该参与，再把"参与指令"从主模型上下文里摘掉**：群聊/频道场景先由判定模型评估"这条消息是否邀请参与或确有价值"，被拒的消息**不跑主模型、只留记录**；批准后主模型的回合上下文**省掉已经由判定模型处理过的"参与/沉默"指令**。→ 判据：**同一件事只在一个层里决定**，两层都写一遍会互相打架，还白烧 token。
+- **与 `wb-spec-driven` 的 r1291B-2「Jev 判定契约 + 置信度兜底」分工**：那条管"模糊判定 + 置信度阈值要先定兜底"；本条管**题型/判据/答案的接口形状、批次隔离、角色不回落、截断即不合格**，重叠约 35%、独有增量 >60%。
+- **提升层**：模型（判定角色与题型契约）／工作流（先判别后生成）／可复用 Skill（判定调用检查单：定题型 → 写可观测锚点 → 拆依赖批次 → 显式打包证据 → 查截断 → 定不回落）。触发词：decision model、choice/score/boolean、rubric anchors、batch 互盲、ambient conversation、no fallback、silently truncated。

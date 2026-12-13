@@ -12757,3 +12757,14 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★内容一变就全量再追加**：参数变化或动态命令输出不同，就把整份内容再贴一遍。→ 判据：**别把易变参数写进技能正文**，否则每次调用都在给上下文加一整份副本。
 - **★压缩时按 token 预算把已调用技能带过去**：`Auto-compaction carries invoked skills forward within a token budget`。→ 判据：**压缩后"技能还在不在"取决于预算而非意愿**；长技能要自带"压缩后仍需保留的三行摘要"。
 - **与既有条分工**：本技能 `r1209B` 管"会话中途增删技能不改系统提示、发变更便条等下次压缩"；本条补**渲染内容常驻、不重读、同内容去重、变则全量追加、压缩按预算携带**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（技能内容组织：常驻规则 vs 一次性步骤）／可复用 Skill（幂等技能写法）。触发词：single message stays、does not re-read、already loaded、full content appended、auto-compaction carries skills。
+
+## r1292A-3 · 压缩只能落在“已结算的工具边界”：续跑不重放、拒绝即本轮作废、降级不改配置（来源：OpenClaw `concepts/context-engine` 正文 63,464 字符，2026-12-13 r1292A 实拉；逐串命中 `no tool is still running or waiting for approval` / `tool calls are not replayed` / `compactionDeclined` / `Pre-turn assembly ignores this field` / `uses the legacy context path for the whole logical turn`；全库 `no tool is still running or waiting for approval` 0 / `tool calls are not replayed` 0 / `compactionDeclined` 0）
+
+- **★压缩请求只能在“已结算的工具边界”执行**：宿主等到 `every tool call has its result, no tool is still running or waiting for approval` 的边界，才带着 `force: true, reason: "budget"` 调压缩，然后**从 transcript 继续同一回合**，`tool calls are not replayed`。→ 判据：**压缩是一个"安全点"动作**；在工具跑到一半时切换上下文，等于让模型拿着被改写的历史去解释一个还没回来的结果。
+- **★一次压缩没压下去，本轮就别再试**：`compactionDeclined` —— 本轮早前请求的压缩什么都没压掉，宿主在本轮剩余时间内**忽略后续压缩请求**；因"太大"被 provider 拒的请求仍走溢出恢复。→ 判据：**同回合内的压缩要"一次为限"**，否则会在"请求→拒→再请求"里空转，把时间全花在压不动的历史上。
+- **★压缩标志只在工具循环阶段有效，回合前组装不吃**：`Pre-turn assembly ignores this field`。→ 判据：**触发点的作用域要写清**；把只在循环里成立的开关用到回合前，会得到一个永不生效的配置。
+- **★引擎不自带完整声明就整回合降级，但不改配置**：声明缺失或契约校验失败时，`OpenClaw uses the legacy context path for the whole logical turn, including retries`，**配置槽位保持不变**，下一个逻辑回合再试一次配置的引擎；同一回合内的降级还包括"围栏对不上"（被准入的那条消息缺失/被改写/已被游标越过）。→ 判据：**降级要按"回合"计价**：本回合退回保守路径保证不断线，下回合自动重试，别把一次失败写成永久降级。
+- **★自报的压缩阈值参与决策的范围要说清**：引擎回的 `estimatedTokens` 用于压缩阈值与诊断报告，**但不决定这一条请求发不发**；真正的外发准入由宿主逐请求检查，超窗直接按上下文溢出处理并调一次压缩后重试；落在压缩保留区里的压力留给引擎。→ 判据：**"我的估算"和"你敢不敢发"是两件事**，前者可以粗，后者不能松。
+- **★工具循环里的组装要逐字节稳定**：`Keep its output byte-stable between requests`，不要把预算数字渲染进组装出来的消息，否则**每个请求都会打掉 provider 的提示缓存**；组装抛异常时记一条带引擎 id 的 warning 并发送未组装的历史，回合继续。→ 判据：**缓存友好的写法是"内容不变、元数据另走"**；把动态数字塞进正文，是最常见的自伤缓存。
+- **与 `wb-context-compressor` 的 r1247B-1「压缩是 harness 的确定性动作」分工**：那条管"谁有权压、压完怎么重建现场"；本条管**压缩的落点（安全边界）、同回合重试上限、降级按回合计价、估算与准入分离**，重叠约 30%、独有增量 >65%。
+- **提升层**：工作流（压缩的触发与续跑协议）／工具（组装/压缩接口）／可复用 Skill（压缩检查单：找安全点 → 一次为限 → 标志作用域 → 回合内降级 → 估算不参与准入 → 组装字节稳定）。触发词：settled tool boundary、tool calls are not replayed、compactionDeclined、Pre-turn assembly ignores、legacy context path、estimatedTokens、byte-stable。
