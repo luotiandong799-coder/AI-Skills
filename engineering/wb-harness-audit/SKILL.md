@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.13.0
+version: 1.14.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -194,3 +194,13 @@ modules: VI,KI
 - **★每次重启重放，不是只写一次**：`re-applied on every restart`。→ 判据：**它是"声明式收敛"而不是"初始化脚本"**——运行期被手工改过的值会在下次重启被拉回，所以排障时"重启后配置变了"要往 env 找，不要怀疑持久化坏了。
 - **★收益是可复现的整机交付**：单个 Helm chart / compose 就能拉起"已配好 SSO 与安全策略"的实例。→ 判据：**"能起机"和"起机即合规"是两级目标**，后者才让环境重建真正可验证；把这条写进交付定义里，别停留在"我手动配过"。
 - **与 `wb-execute-discipline` 本轮 r1289B-3（配置 API 全量替换、env 托管返回 409）分工**：那条管**写接口语义**；本条管**首启施加、UI 锁定、重启重放**，重叠约 25%、独有增量 >60%。→ **提升层**：工作流（环境重建的合规顺序）/ 工具（声明式配置的所有权）。触发词：instance bootstrapping、first boot、locked in the UI、re-applied on every restart、before any user logs in、Helm/compose 起机即合规。
+
+## r1291B-1 · 修复器的边界纪律：只做声明过的有界动作，扫描不全标"不完整"而非失败，每个修复边界重核授权（来源：OpenClaw `cli/doctor` 正文 33,773 字符，2026-12-13 r1291B 重拉；逐串命中 `Doctor does not repack or prune` / `advisory, not a repair failure` / `rechecks the original requester's current owner permissions between repair steps` / `bounded failure history keeps the latest 256 sessions`；全库 `not repack or prune` 0 / `advisory, not a repair failure` 0 / `bounded failure history` 0）
+
+- **★修复器只做它声明的那几件事**：`Doctor does not repack or prune`——浅克隆只补历史（`--fix` 拉全历史同时保留 `blob:none`），忙的克隆跳过、失败按克隆逐条报，绝不顺手"优化"。→ 判据：**"顺手把能优化的一起做"是修复器最坏的习惯**——一个只想补数据点的动作顺手重写了库，回滚就从"重跑一次"变成灾难。
+- **★扫描不全 ≠ 检查失败**：`A bounded scan can be labeled incomplete; this is advisory, not a repair failure`。→ 判据：把"我没扫全"与"它坏了"分成两个状态报；混成一个，用户会拿"工具没覆盖到"当"系统有故障"，然后照着假故障去修。
+- **★失败历史有界，且只有"真成功"才清警告**：`The bounded failure history keeps the latest 256 sessions across restarts; a successful refresh clears that session's warning. -fix does not clear a warning before the session has refreshed successfully`。→ 判据：**警告的清除条件要绑在成功证据上，不能绑在"我执行过修复"上**；历史要封顶（256 条），否则账本自己变成新的故障源。
+- **★多步修复每个边界都重核授权**：`Doctor rechecks the original requester's current owner permissions between repair steps. Removing or replacing that owner prevents further changes`。→ 判据：长修复不是"开始时验一次权"，**每一步落地前都要问"我还有权吗"**；中途被撤权必须停，不能把开局那次校验当永久通行证。
+- **★说不清就报 unknown，不假设兼容**：`If the service package cannot be identified, Doctor reports restart readiness as unknown instead of treating the plugin set as compatible`；老网关的"当前版本"与"重启后版本"分开报。→ 判据：**"我判断不了"是合法结论**；写成"应该没问题"就是把不确定性伪装成保证。
+- **与 `r986A`（重启就绪三态）分工**：那条管三态判定本身；本条管**修复器的动作边界、警告清除条件与逐步重核权**，重叠约 25%、独有增量 >65%。
+- **提升层**：工作流（修复器设计纪律）／工具（incomplete 状态位、有界失败账本）／可复用 Skill（修复器检查单：只做声明动作 / 不全就标不全 / 成功才清警 / 每步重核权）。触发词：does not repack or prune、advisory not a repair failure、bounded failure history、recheck between steps、unknown 而非 compatible。

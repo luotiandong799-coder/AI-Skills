@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.82.0
+version: 3.83.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -421,3 +421,12 @@ version: 3.82.0
 - **★隔离运行的证据默认被删掉**：`openclaw agent exec` 默认删除临时状态目录，审计材料随之有意丢弃；要留证据就带 `--state-dir`。→ 判据：一次性任务的"事后能追责"必须在启动参数里决定，跑完再想留已经没了。
 - **与 `si-safety-governance` `r1289A-1`（脱敏与 reveal 审计）分工**：那条管"看内容"的闸与取回留痕；本条管**"不记内容也能追责"的台账设计**，重叠约 30%、独有增量 >60%。
 - **提升层**：工作流（审计台账设计）／工具（executionId/contextId 取证据、state-dir 保留）／可复用 Skill（台账字段清单：身份·顺序·来源·动作·状态·结果码，无正文）。触发词：metadata-only ledger、keyed pseudonyms、executionIdentity、no backfill、ambiguous candidates、state-dir、executionId vs runId。
+
+## r1291B-3 · 大响应改走"引用"：队列只传指针、正文落存储、投递完即删（来源：n8n `changelog/readme.md` §Return webhook responses of any size from your workers（2.34，2026-08-04 发布），88,820 字符，2026-12-13 r1291B 重拉；逐串命中 `Redis holds the whole response while that message is in flight` / `carries only a reference` / `Redis memory stays flat` / `ships turned off`；全库 `carries only a reference` 0 / `Redis memory stays flat` 0）
+
+- **★消息总线不该扛正文**：队列模式里 worker 跑执行、客户端仍连着主实例，响应必须经队列回流，所以 `Redis holds the whole response while that message is in flight, which is why n8n caps it at 64 MiB by default`。→ 判据：**任何"把大对象塞进队列"的设计迟早撞上限**；上限不是调大就好——调大只是把"被拒"换成"内存被打爆"。
+- **★超限转引用，投递完就删**：`The queue message then carries only a reference, the main instance streams the body from storage to the client, and n8n deletes the stored copy once it delivers the response, so nothing accumulates. Redis memory stays flat no matter how large the response gets.` → 判据：大载荷的正确姿势是**指针 + 一次性流式读取 + 投递后清理**；只做"传引用"不做"投递后删"，存储会慢慢变成垃圾场。
+- **★引用方案有前置条件，缺一条就是空转**：需要"真会存数据的二进制模式"（`any mode except default`）与**所有实例都能读的存储**（推荐 s3/azure，能分块流式）。→ 判据：上"指针化"前先验三件事：存得住、都读得到、删得掉。
+- **★跨版本能力有升级顺序，开关默认关**：`Only a main instance running n8n 2.34.0 or later can read an offloaded body, so the variable ships turned off: upgrade your main and webhook instances first, then enable it on your workers.` → 判据：**"读的一方先升级"是跨版本协议的铁律**；先开写方＝生产一堆没人能读的对象。
+- **与 `ei-reliability` 既有 relay 条（保活/幂等/重试）分工**：那些条管"消息会不会丢、会不会重"；本条管**载荷大小与传递形态**，重叠约 20%、独有增量 >70%。
+- **提升层**：工具（引用式传参、二进制存储模式）／工作流（升级顺序与开关灰度）／可复用 Skill（大载荷三问：存得住 / 都读得到 / 删得掉）。触发词：response relay、64 MiB、carries only a reference、Redis memory stays flat、binary data offload、upgrade main first。

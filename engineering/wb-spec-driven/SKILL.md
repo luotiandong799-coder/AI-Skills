@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段。其余 8 条见正文「触发词（全量）」节（全量清单已随正文保留，无删减）。
-version: 1.167.0
+version: 1.168.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -556,3 +556,12 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★交付前把"原件提供什么"逐项绑证据**：导出、命令、flag、路由、环境变量、故意失败点列成 obligations，每项链到真正跑过它的录制用例；`--check` 列出仍阻塞项——没被任何用例覆盖的项、无人认证的族、带 `...` 省略的期望文件、以及"前门走了没人解释的回退"。免检/豁免必须写理由并落一条 ADR。→ 判据：**没有证据绑定的"已覆盖"是自评**；清单的价值在于把"我们觉得都迁了"变成"每一项都有用例为证"。→ **提升层**：工作流（验收证据链）/ 可复用 Skill（obligations 模板）。触发词：obligations、证据绑定、阻塞项、豁免写理由、ADR。
 - **★上游会变，持续等价靠漂移重放**：重放原件对照它自己的录制，列出"现在答得不一样"的用例；CI 每次 push 跑一次门禁。→ 判据：**录制是一次性快照，只有漂移重放能证明"今天仍然等价"**；交接时把 drift 结果当交付物的一部分。→ **提升层**：工作流（持续等价）/ 工具（drift + CI）。触发词：drift、原件漂移、持续等价、CI 每次 push。
 - **★反直觉事实：换语言/换实现不等于更快**：跨桥逐次调用常比 JIT 慢；只有热点函数或批量化才划算，`bench` 会把桥接开销一起计时。→ 判据：**迁移前先出"热点 + 可批量"两列**，拿不出就不动手；规划/分析不花 token，真正迁移才花，别把预算烧在"先全量改"。→ **提升层**：模型（性能判断）/ 工作流（先测后迁）。触发词：Rust 不自动更快、跨桥开销、bench、只迁热点、批量化。
+
+## r1291B-2 · 模糊判断要收成"判定契约"：{结果, 置信度}，确定性阈值仍交给 If（来源：n8n `changelog/readme.md` §TypeSafe AI node for smarter workflow routing with Jev（2026-09-30 发布），88,820 字符，2026-12-13 r1291B 重拉；逐串命中 `without using a general-purpose LLM to generate and parse text` / `Think of Jev as an If or a Switch for the fuzzy parts of a workflow` / `returns a decision with its confidence` / `amount > 10000`；全库 `for the fuzzy parts of a workflow` 0 / `generate and parse text` 0）
+
+- **★把"写一段话再解析"换成"直接给判定"**：`make decisions from unstructured data, without using a general-purpose LLM to generate and parse text`；`Think of Jev as an If or a Switch for the fuzzy parts of a workflow`。→ 判据：凡是"只要一个结论、不要一段话"的地方（分类、优先级、路由、是否转人工），输出就该收成**候选枚举 + 置信度**；让生成模型写一段再正则抠，既贵又脆。
+- **★返回值带置信度，才谈得上"何时让人接手"**：`It returns a decision with its confidence, which you can use to branch, sort, route, or decide when a human should take over`，官方把 confidence gating 单列为一种用法。→ 判据：**没有置信度的自动化只有"过/不过"两档**，低置信样本被硬塞进某条分支；置信度是"分级放行"唯一可用输入。
+- **★确定性规则不许下放给模型**：`If you already have a deterministic rule such as amount > 10000, an If node is still the right tool`。→ 判据：先问"这条判断有没有明确阈值"——有就用规则（可复算、可审计、零成本），只把"像不像"这类模糊判断交给判定模型；混用会把本来可复算的部分也变成黑箱。
+- **★置信度阈值要先定"谁兜底"**：低于阈值不是"照样往下走"，而是转人工/挂起/降级到规则分支三选一，且必须写死在流程里。→ 判据：只有置信度、没有兜底分支 = 把不确定性推给下游。
+- **与 `wb-artifact-verification` 输出校验条分工**：那些条管"生成结果可不可信"；本条管**把判断本身产品化成契约**，重叠约 25%、独有增量 >65%。
+- **提升层**：模型（判定模型 vs 生成模型）／工作流（阈值分流与兜底）／可复用 Skill（判定契约模板：输入 + 候选枚举 + 置信度阈值 + 兜底分支）。触发词：Jev、decision with its confidence、confidence gating、deterministic rule stays If、枚举+置信度。
