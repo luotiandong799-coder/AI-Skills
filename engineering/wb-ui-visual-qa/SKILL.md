@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.39.0
+version: 1.39.1
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -405,3 +405,22 @@ modules: VI
 ## r1299B · 图当规格三铁律 / 像素修正阶梯 / 只问会改变结果的选择（3 点，正文在 references/knowledge-base.md）
 ## r1299C · 压测协议增量 / 缺陷签名表 / 动效术语反查 / 素材授权与凭证卫生（4 点，正文在 references/knowledge-base.md）
 ## r1300A · 可打断性 30/70 压测 / 移动端平台层十一条 / 设计分歧骨架（3 点，正文在 references/knowledge-base.md）
+
+## r1313C-1 · 视觉值只许一个来源：缺值加 token 不内联、现有值原样提取不归一化（来源：GitHub `paperclipai/paperclip`·`DESIGN.md`，SHA `60390144af9f4cd0677bbc1cdaa177c56e7cc24e`，2026-12-14 r1313C 经 GitHub MCP 实拉；逐串命中 `One way to say each thing` / `Tokens are the only source of visual values` / `No hex, no raw px, no ad-hoc Tailwind arbitrary values (p-[13px])` / `If a needed value doesn't exist, add a token — don't inline it` / `Tailwind palette classes ... ARE hardcoded values in spirit: they name a literal color, not a semantic role` / `extract every spacing and radius value verbatim into tokens — do not normalize, round, or invent a scale` / `The final scale is a design decision made by a human after reviewing the token audit` / `one gap value, not per-element margins` / `siblings never carry both margin and gap`；全库 `硬编码 hex` 0 / `原样提取` 0 / `p-[13px]` 0）
+
+- **★一件事只有一种说法**：一个职责一个组件（一个 Button / Card / Badge / Table / EmptyState），变体用 props 不给新组件；**建新组件前必须先证明现有没有能覆盖这个职责的**。→ 判据：两个组件只差一档尺寸，就是变体不是新件。
+- **★视觉值只许来自 token 层**：颜色、间距、圆角、字号字重、阴影、动效全部取自 token；组件里**禁 hex、禁裸 px、禁临时 arbitrary 值**（`p-[13px]`）。→ 判据：**缺一个值就去加 token，绝不就地内联**；内联一次，后面就有第二个 13px。
+- **★调色板类名在精神上也是硬编码**：`bg-red-500`、`text-zinc-400` 命名的是字面颜色而非语义角色，等同硬编码，只是可以排期成批迁移。
+- **★提取阶段只搬运不整理**：间距与圆角**原样**搬进 token，**不许归一化、不许圆整、不许发明一套刻度**；最终刻度是人看完 token 审计后做的设计决定。→ 判据：**边提取边"顺手统一"，等于用一个没评审过的刻度覆盖了全库**。
+- **★两条结构性硬规则现在就能用**：同一个容器内的纵向节奏用**一个 gap 值**，不逐元素写 margin；**兄弟元素绝不既有 margin 又有 gap**（否则间距被算两次）。
+- **与「单一来源」既有条分工**：既有条在数据/配置层讲单一来源；本条在**视觉值层**给出可 grep 的门槛与提取纪律，重叠 <20%。
+- **提升层**：工具（可 grep 的 token 门）／工作流（提取→人工定刻度两段）。触发词：one way to say each thing、tokens only source、no hex no raw px、add a token、palette class is hardcoded、verbatim extraction、one gap、margin+gap 双算。
+
+## r1313C-2 · 层次靠结构不靠装饰、状态走一套语义 token、机器值统一等宽（来源：GitHub `paperclipai/paperclip`·`DESIGN.md`，SHA `60390144af9f4cd0677bbc1cdaa177c56e7cc24e`，2026-12-14 r1313C 经 GitHub MCP 实拉；逐串命中 `Hierarchy through structure, not decoration` / `Prefer position, size, and weight over borders, backgrounds, and dividers` / `Every border, divider, and background fill must justify itself; when in doubt, remove it` / `A screen should survive the removal of one visual layer` / `Status is systematic` / `running / paused / blocked / awaiting-approval / over-budget` / `map to a single semantic status token set used identically everywhere` / `An operator learns the vocabulary once` / `Machine values look machine-made` / `IDs, costs, token counts, timestamps, and log output use the monospace token`；全库 `语义状态` 3（零散）/ `删掉一层视觉` 0 / `机器值` 0）
+
+- **★层次用位置、尺寸、字重做，不用边框、底色、分割线做**：每一处边框/分割线/底色都必须自证它解决了什么，拿不准就删。→ 判据：**「删掉一层视觉后这一屏仍然成立」是验收句**；删了就读不懂，说明层次本来没建立起来。
+- **★状态必须系统化，一套语义 token 用遍所有表面**：running / paused / blocked / awaiting-approval / over-budget 等状态映射到同一套 token，徽标、行、图、日志处处一致。→ 判据：**操作者只学一次词汇**；同一状态在列表是黄色、在详情是橙色，就是没系统化。
+- **★机器值要长得像机器产的**：ID、成本、token 计数、时间戳、日志输出统一用等宽 token 与同一套格式化函数，不允许每屏各自拼。→ 判据：**同一类数字在两页显示不同精度/单位，属于格式漂移**。
+- **★「用链接去目的地，用按钮做动作」**：跳转渲染带真实 `href` 的锚点（即使长得像按钮），保留复制链接/新标签打开等浏览器能力；没有目的地、只执行动作的（保存、复制）才用 `<button>`。→ 判据：**右键没有"在新标签打开"，说明把导航做成了动作**。
+- **与 `r1299A`（运动四角色）分工**：那条管动效；本条管**静态层次、状态词汇与数值格式**，重叠 <15%。
+- **提升层**：模型（层次判据）／可复用 Skill（状态词表 + 机器值格式约定）。触发词：hierarchy through structure、survive removal of one layer、semantic status token、learn the vocabulary once、machine values monospace、link vs button。

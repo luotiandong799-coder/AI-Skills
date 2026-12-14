@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.11.1
+version: 1.11.2
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -214,3 +214,12 @@ modules: EI,TI
 - **★"能跑"是最弱的一致**：编译通过只证明引用解析成功，不证明第三方声明、译文、文档示例跟着变了。→ 判据：**改名的验收要按"派生面"逐项过**，不能拿"build 绿了"当交付。
 - **分工**：`wb-release-maintain` 管发布前的门禁与回滚边界；本条管**改名这一类变更的派生面再生**，重叠约 30%。
 - **提升层**：工作流（apply→再生→check 的固定链）／工具（派生物清单＋状态门禁）／可复用 Skill（改名验收四问）。触发词：派生面、lockfile、third-party notices、translation pairing、post-state check、能跑≠一致。
+
+## r1313C-3 · 「零视觉改动」要被证明而不是被承诺：先建快照基线、机械改写走 codemod、范围外先写死（来源：GitHub `paperclipai/paperclip`·`DESIGN.md`，SHA `60390144af9f4cd0677bbc1cdaa177c56e7cc24e`，2026-12-14 r1313C 经 GitHub MCP 实拉；逐串命中 `Zero visual change is proven, not promised` / `Storybook visual snapshots are baselined before any refactor, and all snapshots match baseline after it` / `A change that alters rendered output must be intentional and human-approved` / `Mechanical rewrites (value extraction, renames) are done via committed codemod scripts in scripts/, not hand-edits` / `reviewable once, repeatable forever` / `Baseline scope for Run 1` / `Do NOT attempt a story for every feature component (~277) in this run` / `Simplification means fewer parts, same product` / `No visual redesign, no new colors or typefaces, no layout restructuring, no new dependencies`；全库 `零视觉改动` 0 / `快照基线` 5（零散）/ `codemod` 16（他处提法，无"必须提交脚本"纪律））
+
+- **★「零改动」是断言，不是承诺**：重构前先把视觉快照建基线，重构后必须全部与基线一致；任何改变渲染的改动**必须是有意的、且经人批准**。→ 判据：**没有基线就没有"零改动"这句话**，只有"我觉得没变"。
+- **★基线范围要写清，不许追求全量**：本轮只覆盖共享原语（每个补一条 story，约 24 个）与既有约 46 条 story；**明确不做 277 个功能组件的全覆盖**（那是后续任务）。→ 判据：**范围不写死，基线工作会无限膨胀并拖死重构**。
+- **★机械改写（取值提取、改名）用提交进仓的 codemod 脚本，不手改**：`scripts/` 里的脚本可评审一次、永远可重跑；手改的等价操作无法复现也无法审。→ 判据：**同一类改写出现第二次，就该有脚本而不是第二双手**。
+- **★先写"范围外"，再开工**：不做视觉重设计、不加新颜色字体、不重排布局、不引新依赖（快照工具除外）；组件合并在本轮只做"审计+建议"不真合并，文案改名另开一轮。→ 判据：**「简化＝零件更少、产品不变」**；一旦顺手换了字体，本轮的全部基线比对作废。
+- **与 `r1312C-1`（改名四件套）分工**：那条管改名要生成映射表并后置断言；本条管**"零视觉改动"如何被证明、机械改写必须脚本化、范围外先声明**，重叠约 30%，独有增量（快照基线、基线范围上限、codemod 提交纪律、range-out 清单）>60%。
+- **提升层**：工作流（重构前置基线）／工具（快照比对 + codemod 脚本）。触发词：proven not promised、visual snapshot baseline、human-approved render change、committed codemod、baseline scope、out of scope list、fewer parts same product。
