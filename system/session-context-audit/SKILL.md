@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.19
+version: 1.0.20
 agent_created: true
 module: SI
 description: >-
@@ -223,3 +223,19 @@ node ...\audit.mjs --json
 - **★只有 timed 版本被追踪**：只有当 `request/header` 声明了带 `timeout` 的 `ask_user_question` schema 时该调用才进投影；blocking 旧工具从不声明，所以既不进 active 也不进 settled——同一件事有没有被记账，取决于当时声明了哪个 schema。
 - **判据**：把答案只写进工具结果 ⇒ 迟答的批次无处可读，历史里只剩一次超时；把焦点/倒计时也写成事件 ⇒ 日志被 UI 状态污染、回放不可信。
 - **提升层**：工作流（迟答可追溯）／工具（投影与 schema 门槛）。
+
+## r1333C-2 · 反馈只挂在"追加来源的助手消息"上，fork 的父反馈不归子（来源：同上 feedback.md，SHA 54e81b65）
+
+- **★只有被接受、非空、且来源为 `append` 的 `assistant/message` 才是反馈目标**：替换来源（replacement）、只带 usage 的空消息、非助手消息一律不是目标，报 `target-not-found`。
+- **★三个操作自己按 wire `sessionId` 解析活会话**：活着的 continuable 子代理子会话可直接读/评——不经过 Agent 绑定的 lookup（那个 lookup 按设计拒子代理）；解析不到的 id 交给 session controller 恢复，仍失败则返回 controller 的错误码，而不是业务错误。
+- **★fork seed 可以带父会话的反馈事件，但 payload 的 `sessionId` 仍是父的**，所以**不会成为子会话的当前反馈**；统计自身反馈时还要排除 `seq < seed_length` 的那段。
+- **判据**：按"消息文本相同"判断反馈归属 ⇒ fork 后父子互相污染；用 Agent 绑定 lookup 找会话 ⇒ 子代理的日志永远评不了。
+- **提升层**：工作流（评测与学习记录的归属）／可复用 Skill（多会话评分汇总）。
+
+## r1333C-3 · 反馈词汇是七类固定值，记录即授权释放日志前缀，但永不进模型上下文（来源：同上 feedback.md，SHA 54e81b65）
+
+- **★七类 durable 词汇**：`task-result` / `instruction-following` / `product-interaction` / `service-stability` / `resource-cost` / `security-privacy-permission` / `other`；分类与备注都可缺省，**两者都不填的提交仍然有效**——它记录的是"这个人要求审查这个会话"，而这正是授权日志投递的那个动作。
+- **★三条反馈事件全是 log-only**：`feedback/message-put`、`feedback/message-delete`、`feedback/record` **永不出现在模型上下文**；记录反馈不触发一次 LLM 请求，也不单独上传，默认随下一次合资格的 DeepSeek 请求作为 session log 后缀带出。
+- **★备注只按 UTF-8 字节限额**（Web 组合设 8192），**不做输入时预检**，超限在提交时才报 `note-too-large`；列表保留每条可评消息 id 与当前项，无条数或总字节上限；服务不记录操作者身份，假定可信调用边界。
+- **判据**：把反馈当"给模型看的上下文" ⇒ 污染对话并让评分左右回答；把"空提交"当无效 ⇒ 丢掉用户要求审查这一授权信号。
+- **提升层**：工具（遥测与反馈门）／工作流（用户反馈驱动的迭代闭环）。

@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.39
+version: 1.0.40
 agent_created: true
 module: EI
 modules: EI,TI
@@ -450,3 +450,12 @@ modules: EI,TI
 - **★会话级授权从不落盘**：session-only grant 留在 provider 内部；`CuaApplicationState` 只暴露保存的授权、被拒应用与持久化是否可用。
 - **判据**：把撤销做成"杀掉当前操作" ⇒ 用户只想让下次别自动放行，却被正在跑的任务打断；把重试做成"清掉拒绝即视为同意" ⇒ 一次误点升格成永久授权。
 - **提升层**：工具（桌面授权语义）／可复用 Skill（敏感应用常驻放行）。
+
+## r1333C-1 · 反馈写入是版本 CAS：no-op 也要对版本，冲突回传权威当前值（来源：deepseek-harness docs/subsystems/feedback.md，SHA 54e81b65）
+
+- **★每个反馈项带不透明 `MessageFeedbackVersion`**：只比相等，不排序、不合成；`put` 对已存在项**必须**匹配 `ifVersion`，连"重发一模一样的评分/备注/分类"这种 no-op 也要匹配；`ifVersion: null` 表示"必须不存在"。
+- **★冲突不是终点**：`version-conflict` 直接带回 `current`（可能是 null），调用方据此对账，**不用再读一次**；匹配的 no-op 保留原版本且**不追加事件**，重试不制造噪声。
+- **★删除是幂等的**：已不存在也返回 `absent: true` 成功；删除只追加 tombstone，旧评分与备注仍留在 append-only 日志里，删的是"当前值"不是历史。
+- **★同会话操作按进程内队列串行**：冲突比较针对已提交版本；跨进程互斥不在服务职责内，归 Session 所有权。
+- **判据**：把"重复提交同值"当无害 ⇒ 版本不匹配被误判成并发冲突；冲突只报错不回传当前值 ⇒ 调用方必须再读，而读到的是更晚的状态。
+- **提升层**：工具（写入并发契约）／可复用 Skill（反馈与评分落库）。
