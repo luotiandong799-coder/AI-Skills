@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.16
+version: 1.11.17
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -400,3 +400,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★两条追加失败处置相反**：`run` 追加失败要让执行**响亮失败**（不许静默继续跑）；`done` 追加失败若发生在 handler 已失败路径上则**被包含**，好让 handler 自己的错误仍是上报的那个失败——记账不许盖掉真错误。
 - **判据**：日志里"有 run 没 done"= 进程崩在 handler 里；"有 done 没 run"不可能出现，出现即追加顺序被改坏。
 - **提升层**：工作流（命令/提示边界与留痕完整性）／工具（失败优先级）。
+
+## r1330A-2 · 切换预设的时序：意图事件先落、只写变化旋钮、重选零追加、鉴权先于解析（来源：同上 permission-presets.md，SHA 446bad35）
+
+- **★一次切换先追加 log-only 的 `permission/preset`，再写旋钮**：该事件是 durable 的用户意图、只进日志不进模型 transcript（模型可见的后果由两个旋钮事件各自的消费者负责）；意图事件必须排在旋钮事件之前。两个预设共享同一套旋钮值时，只有这条意图事件能解释"用户选的是哪个包"。
+- **★只写"有效值真的变了"的旋钮**：切换时先算当前有效值，再对每个旋钮单独 setter，值没变就不写；重选当前有效预设则零追加、零写入——幂等靠"先解析有效预设再比对"，不靠调用方自觉。
+- **★写入口先判权再解析**：`permissionPresets/set` 声明 session 资源交网关裁决，访问控制发生在解析预设和写旋钮之前；未知预设名、非本进程 live 的会话都报 `gateway/bad-request`，两条路径都不写。持久化-only 会话被拒，是因为没有 live log 可以追加。
+- **判据**：先写旋钮后补意图 ⇒ 中途崩溃后无法解释这组旋钮值是怎么来的；把"再点一次同一个预设"也记一条 ⇒ 日志被无意义事件淹没，回放还要额外去重。
+- **提升层**：工作流（变更时序与幂等）／工具（写入口的鉴权位置）。

@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.26
+version: 1.0.27
 agent_created: true
 module: EI
 modules: EI,TI
@@ -344,3 +344,11 @@ modules: EI,TI
 - **★`settings/document-updated` 只是 UI 通知**：它让表单客户端重读 schema/值/修订号；真正需要刷新"注册事实"（插件注册了什么）时要订阅 `loader/volatile-update`，两者不是同一件事。
 - **判据**：拿 replace 做小改会抹掉默认继承（把"没设过"变成"显式设成默认值"）；拿 update 想清空会残留旧值；混用两种语义的客户端会出现"改完看着对、跑起来不对"。
 - **提升层**：工具（写接口三语义）／工作流（配置编辑的正确手法）。
+
+## r1330A-1 · 权限预设=两个独立旋钮的打包，custom/auto 是保留名且错配在加载期就炸（来源：deepseek-harness docs/subsystems/permission-presets.md，SHA 446bad35）
+
+- **★预设不是一个开关，是把两个独立执行旋钮绑成一个命名包**：`sandbox/mode`（隔离强度）与 `approval/policy`（审批策略）各自独立生效，预设只负责把一组值打包成客户端的一个 Permissions 选择器。读权限变更时必须先拆包，才知道"改了权限"到底动了哪一层。
+- **★`custom` 只由推导产生，永不是切换目标**：有效旋钮组合匹配不上任何已配置预设时，`current()` 返回 `custom`；客户端可以把它显示为"当前值"，但它不进目录、不进事件载荷、不能被写。`auto` 由 Auto review 集成在其 effect 生命周期内注册，固定 `danger-full-access` + `ask` 包，且不能用通用贡献 API 另发一个同名选项——保留名的意义就是防止外部往目录里塞"看起来像内置"的预设。
+- **★错配在插件加载期抛，不在运行时静默**：配置表里出现名为 `custom` 或 `auto` 的条目直接 throw；把预设层组合到不具备 `sandboxMode` 能力的 bash executor 上也 throw（预设打包了沙箱模式，宿主必须能约束执行）。能被组合就说明前置能力已核对，运行时不再猜。
+- **判据**：把 `custom` 当可选值写进选择器 ⇒ 用户能选到一个不存在的状态；把预设层当纯展示层 ⇒ 两个旋钮各写各的，UI 显示和实际执行打架。
+- **提升层**：工具（配置期校验与保留名）／工作流（权限变更的语义层）。
