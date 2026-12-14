@@ -127,3 +127,11 @@
 - **★摘要不许挤进消息面**：替换走独立的 `user/message` 并带 `surfaceOp: { op: 'replace', startSeq, endSeq }`，而 `SurfaceEventType` **故意不扩展**——只有产生消息的事件才进模型。→ 判据：**把记录型事件塞进消息面 = 摘要被模型当成一条新指令**。
 - **★跨度边界保持工具配对，但不保持整回合**：边界的合法性要求 tool call 与 result 仍成对，却不要求切成完整回合，所以**超大回合里已闭合的早期步骤**可以单独被压。→ 判据：**非要整回合才敢压 = 一个巨长回合永远压不动**。
 - **分工**：本技能 r1318A-3 管派生快照窗口；本条管**替换这件事的记账口径**，重叠约 15%。→ **提升层**：工具（校验与对账按成员集）／工作流（回滚按清单）／可复用 Skill（两问：这是位置还是 seq、权威集合在哪）。触发词：positional span、non-monotonic seqs、authoritative shadowedSeqs、surfaceOp replace、balanced not whole turn。
+
+## r1319B-3 · 落盘目录四条硬线：私有根、仅属主独占创建、名字派生不等于建议名、会话作用域且 fork 只继承不复制（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/spill.md`，SHA `5a6eb91c8dc3932ab56bd7afc4a4cc60b509180d`，2026-12-14 r1319B 经 GitHub 工具实拉全文；逐串命中 `a configured or lazily-created private (0700) root` / `an exclusive owner-only (open(path, 'wx', 0o600)) write so a planted symlink cannot redirect it` / `a collision-free name derived from — never equal to — the caller's suggestedName` / `Forked sessions inherit locators already present in the seeded log; those artifacts are not copied or re-owned`；全库 `0700` 0 · `0600` 0 · `wx` 0 · `符号链接` 0 · `软链` 0）
+
+- **★私有根 + 独占创建**：目录 0700，文件用 `open(path, 'wx', 0o600)` 只属主独占创建——**预埋的符号链接无法把写入改向**。→ 判据：**可写目录 + 跟随软链写入 = 任意文件被覆盖**。
+- **★实际名由后端派生，永不等于调用方建议名**：`<random>-<safeName>` 保证碰撞自由；建议名先清洗成单段。→ 判据：**直接用建议名当文件名 = 同名覆盖别人产物、或借名穿越**。
+- **★按会话分组，但归属只认产出会话**：路径里放 `sha256(sessionId)` 子目录；fork 继承种子里已有的句柄，**不复制、不改归属**；fork 之后的新产物用子会话 id。→ 判据：**fork 时把旧产物搬进新会话 = 归属错乱、删谁都可能误删**。
+- **★过期由上层统一处理**：本层不定义逐会话清理，保留期清理可以连旧句柄一起过期。→ 判据：**本层自建清理 = 与统一保留策略打架**。
+- **分工**：r1318A-3 管派生快照的保留窗口；`wb-tool-governance` r1319B-2 管句柄契约；本条管**产物落盘的目录与文件权限语义**，重叠约 15%。→ **提升层**：工具（落盘函数的安全写法）／工作流（fork 后不改归属）／可复用 Skill（四问：根私有吗、独占创建吗、名字派生吗、归属谁）。触发词：0700 root、open wx 0600、planted symlink、derived name、fork inherit not copy。

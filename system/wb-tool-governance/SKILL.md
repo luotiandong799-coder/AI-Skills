@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.16
+version: 1.0.17
 agent_created: true
 module: EI
 modules: EI,TI
@@ -256,3 +256,11 @@ modules: EI,TI
 - **★一次 pass 中途抛错，已落地的替换仍然 durable**：失败后不许“整批重来”，重试必须按 `replacementSeq` 去重，只补没做的。→ 判据：**失败重跑整批 = 重复替换、同一节点被扣两次**。
 - **★计量口径先定再看内容**：只量文本块，非文本块计 0；先量总码点再决定是否切中段，别拿字节数当预算。→ 判据：**把图片块算进字符预算 = 该切的没切、不该动的被切**。
 - **分工**：r1318A-1 管截断与中断的保留尺度；本条管**工具结果这一类的就地裁剪**，重叠约 20%。→ **提升层**：工具（裁剪脚本的切片与幂等）／工作流（重试按替换编号去重）／可复用 Skill（三问：按什么单位切、替换留没留指向、失败会不会重复扣）。触发词：code point slicing、surrogate pair、grapheme split、shadow-price event、durable partial pass。
+
+## r1319B-2 · 落盘句柄不透明：只回传句柄 + 检索提示，消费方不许解析路径也不许硬编码 read（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/spill.md`，SHA `5a6eb91c8dc3932ab56bd7afc4a4cc60b509180d`，2026-12-14 r1319B 经 GitHub 工具实拉全文；逐串命中 `Consumers treat it as opaque and render it with retrievalHint instead of assuming read is always the right retrieval mechanism` / `A local backend may use a filesystem path; a remote or database backend may use a URI or key` / `descriptive source description only, never access control` / `a suggestedName the backend may use as a naming hint, not a path`；全库 `retrievalHint` 0 · `不透明句柄` 0 · `suggestedName` 0）
+
+- **★句柄是不透明值，不许解析**：本地后端可能给文件路径，远端/数据库后端可能给 URI、键或命令令牌；消费方只把它当句柄转述。→ 判据：**按“它一定是路径”去拼接 = 换后端即崩**。
+- **★检索方式随句柄下发，不许硬编码 `read`**：后端同时给检索提示（可能是 `read`、可能是 `grep`、也可能是别的手段），提示才是可执行指令。→ 判据：**写死“用 read 打开” = 把一种后端的约定当成契约**。
+- **★来源字段只描述、不鉴权**：`source` 记录是哪个工具调用或哪个被引用的会话，纯描述，不能当访问控制依据。→ 判据：**拿 source 判断“能不能读” = 伪造一个字段就绕过权限**。
+- **★建议名只是命名提示**：`suggestedName` 由后端清洗成单段安全名，永远不等于实际文件名，更不是路径。→ 判据：**把建议名当路径拼 = 路径穿越**。
+- **分工**：r1319A-3 管就地裁剪的切片语义；本条管**外置后的句柄契约**，重叠约 15%；与 `skills-security-check` 的输入校验分工：那边管内容，本条管句柄与鉴权边界。→ **提升层**：工具（句柄不透传为路径）／可复用 Skill（两问：我解析它了吗、我硬编码读法了吗）。触发词：opaque locator、retrievalHint、descriptive source、naming hint not path。

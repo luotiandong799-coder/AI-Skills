@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.219.5
+version: 1.219.6
 module: CI
 modules: CI
 ---
@@ -472,3 +472,11 @@ modules: CI
 - **★可选上下文可整体压制，必需的要按注册顺序补回**：`suppressRuntimeContext()` 只压可选项（多个压制器各自可撤），`required: true` 的操作性上下文仍保留；缺失的必需注册按注册顺序恢复。→ 判据：**压制一开把操作必需项也干掉 = 省了 token 丢了能力**。
 - **★字面文本要关插值**：`interpolate: false` 保原文（例如形如变量的目录名）；否则路径里的 `{{...}}` 会被误当变量替换。
 - **分工**：r1259B-2 / r1240A-1 管"稳定前缀 vs 易变后缀、哪些动作破缓存"；本条管**每步装配时只允许刷新哪一层**，重叠约 50%，独有增量约 50%（分层刷新白名单 + 快照仅在变更时落历史）。→ **提升层**：工具（装配层白名单）／工作流（提示改动先问"这层要不要每步重算"）／可复用 Skill（三问：这事实每步都变吗、它进的是分节还是上下文、刷新会不会带全量重跑）。触发词：cache-safe counterpart、runtime context snapshot、providers do not rerun、required context、interpolate false。
+
+## r1319B-1 · 溢出落盘是降级不是失败：保头保尾、存不下就退回内联、别把成功调用变成错误（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/spill.md`，SHA `5a6eb91c8dc3932ab56bd7afc4a4cc60b509180d`，2026-12-14 r1319B 经 GitHub 工具实拉全文；逐串命中 `replaces an over-maxInlineTokens text/image result with ordered head/tail content and a spill address` / `best-effort: a save failure keeps the original inline result rather than turning a successful call into an isError` / `The seam owns storage only: no retention policy, no tool-result replacement, no retrieval/search API`；全库 `落盘` 0 · `best-effort` 0 · `isError` 0 · `头尾` 0）
+
+- **★超限替换成“有序头尾 + 地址”，不是砍中间了事**：超过 `maxInlineTokens` 的文本/图片结果换成按顺序保留的头段与尾段，同时附上落盘地址；正文中间被省掉但两头在场的推理链不断。→ 判据：**只留开头不带地址 = 上下文省了，信息永久丢了**。
+- **★存不下就退回内联，绝不报错**：保存失败（权限、磁盘满、后端不可用）时**保留原内联结果**；把一次成功的工具调用改成 `isError`，是拿可用性换成本，亏本买卖。→ 判据：**为了省 token 让调用失败 = 优化变成了故障源**。
+- **★存储只管存**：这一层不做保留策略、不做结果替换、不做检索 API；替换与否归消费方决策。→ 判据：**存储层顺手删旧件 = 别人还在引用的地址被清掉**。
+- **★两套口径分开记**：预算按 token（`maxInlineTokens`），账按字节（落盘返回精确字节数）；别拿字节当预算、也别拿 token 当存储量。→ 判据：**口径混用 = 该落的没落、该留的被落**。
+- **分工**：本技能既有节管节省率与装配刷新；`wb-tool-governance` r1319A-3 管就地裁剪；本条管**超限外置**，重叠约 20%。→ **提升层**：工具（落盘降级分支）／工作流（大输出先截后存）／可复用 Skill（三问：超没超、存不下退回了吗、地址带了吗）。触发词：spill policy、ordered head/tail、best-effort save、inline fallback、storage-only seam。
