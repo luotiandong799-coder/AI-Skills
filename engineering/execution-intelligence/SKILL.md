@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.26
+version: 1.11.27
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -484,3 +484,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★另一条 `cua/operation-submit` 才是审计位**：在提交给 native client、且按应用同意准入之后发一次，带 `finished` Promise（成功/失败/取消都会结算，成功的 activate/show 会回报窗口），适合做结果追踪，**不要拿它当拦截点**。
 - **判据**：把 prepare 当"可拦截的审批钩子" ⇒ 键盘与释放类操作根本不等人；把文本型事件当默认可打的日志 ⇒ 密码进日志。
 - **提升层**：工具（事件闸门语义）／工作流（桌面操作审计）。
+
+## r1334B-1 · 目标有两个正交状态：durable 相位管"怎么了"，本地 activation 管"能不能再跑一轮"（来源：deepseek-harness docs/subsystems/goal.md，SHA a52ec08f）
+
+- **★`GoalPhase`（active/paused/blocked/complete）是持久事实，activation 是进程本地事实**：前者回答"目标出了什么事"，后者回答"续跑消费者现在能不能开下一轮"；activation **永不落盘**，只经 `goal/activation-changed` 推给界面。
+- **★`disarm` 只撤续跑权，不改相位也不递增 revision**：卸载驱动前先 disarm，之后由人显式 `resume` 落新的激活边——"我要卸驱动"不该用 `pause` 表达，否则目标永久停在 paused 而你以为它还能续。
+- **★续跑轮次归属进事件**：每轮被接纳的用户消息写 `GoalMessageSource{goalId, revision, round}`（正整数），**只有这些被接纳的 `user/message` 推进 `roundsStarted`**；inbox 变更不影响目标状态。
+- **判据**：把 activation 落盘 ⇒ 重启后自动续跑、绕过人的确认；把"卸驱动"写成 pause ⇒ 恢复要靠人手改相位，而不是靠一次 resume。
+- **提升层**：工作流（长任务续跑权）／工具（状态分层）。

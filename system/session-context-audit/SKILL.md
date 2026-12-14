@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.20
+version: 1.0.21
 agent_created: true
 module: SI
 description: >-
@@ -239,3 +239,19 @@ node ...\audit.mjs --json
 - **★备注只按 UTF-8 字节限额**（Web 组合设 8192），**不做输入时预检**，超限在提交时才报 `note-too-large`；列表保留每条可评消息 id 与当前项，无条数或总字节上限；服务不记录操作者身份，假定可信调用边界。
 - **判据**：把反馈当"给模型看的上下文" ⇒ 污染对话并让评分左右回答；把"空提交"当无效 ⇒ 丢掉用户要求审查这一授权信号。
 - **提升层**：工具（遥测与反馈门）／工作流（用户反馈驱动的迭代闭环）。
+
+## r1334B-2 · 目标状态只从 `goal/change` 事件派生，重放校验拒绝"尽力恢复"（来源：同上 goal.md，SHA a52ec08f）
+
+- **★每次持久变更是一条 `goal/change` 会话事件，payload 是变更后的完整快照或 clear 的 tombstone**；严格 fold 与持久投影**只从这些事件派生**生命周期，别处写的状态一律不算——完整快照而非 delta，避免"半条补丁"让折叠不可判定。
+- **★replay 是硬门不是尽力恢复**：拒绝非正 round、round 空洞、过期 revision、已停相位、超过 `maxGoalRounds`；投影里读到的当前相位必须能被事件重放复现。
+- **★`GoalRef{id, revision}` 做 CAS，durable 变更一律 revision+1**；`clear` 保留 tombstone 并把 revision 推进到被清快照之后一步，历史与"已清"这件事都留在日志里。
+- **判据**：从投影读相位而不重放 ⇒ 事件被改或被漏写也照单全收；允许 round 跳号 ⇒ 续跑次数可被伪造。
+- **提升层**：工作流（事件溯源）／工具（重放校验）。
+
+## r1334B-3 · blocked 是唯一"被问题停住"的相位，reason 一半给机器路由一半给人读（来源：同上 SHA a52ec08f）
+
+- **★blocked 与 paused 不可合并**：blocked 是**唯一**装有 `GoalBlockReason{code, message}` 的相位，`code` 为策略选定的 stable lower-kebab 供路由，`message` 非空给人和模型看；paused 是人类主动停，blocked 是撞上问题。
+- **★相位转换图是闭合的**：`complete` 可被新目标替换，其余相位必须 `clear` 或 `resume` 之后才能建新目标——不允许 create 直接覆盖 active/blocked/paused。
+- **★edit 是部分替换但运行时校验"至少一个字段"**；create 省略 `maxGoalRounds` 时由服务配置补默认，**调用方的省略与部署的选择分开解析**。
+- **判据**：把 blocked 当"没在跑" ⇒ 路由拿不到失败原因，重启后又去重试注定失败的事；允许 create 覆盖 active ⇒ 旧目标的轮次预算与历史被静默丢弃。
+- **提升层**：工作流（目标生命周期）／可复用 Skill（长任务状态机）。
