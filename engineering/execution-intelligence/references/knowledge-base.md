@@ -61,3 +61,10 @@
 - 成功调用落 `assistant/message`（含空内容与 max-tokens 结束，内嵌计时流），空内容不进派生历史；失败/重试/取消/流错误无对外消息落 `assistant/attempt`；进程结案前硬死则无持久 attempt。
 - 准入用已备好的调用能力同步判定：异步阶段被取消，系统与用户消息都不提交。
 - 压缩：压力(pre-step)/溢出(request-error)两触发，先剪工具结果再选摘要；仅当剪枝或摘要推进替换世代才重试，否则原错误为权威；重试在 open step 内、不重跑装配与前置。
+## r1315B-1 · 会话数据只有一条读路径：投影读、miss 显式、引用计数回收、增量批量发布（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/conversation-and-session.md`，SHA `d78d5c89cbb3fb50367f910fb41c4cfb35662bd1`，2026-12-14 r1315B 经 GitHub 工具实拉全文；逐串命中 `Projection is the only read and compute path` / `A cache test whose else branch opens the complete log is the violation` / `the predicate is refCount == 0 && inflight == 0` / `never enumerates which Sessions may be reclaimed from business state` / `never publish immediately and never recompute in full` / `does the engine contain a business condition`；全库 `projection` 0 · `refCount` 0 · `animation-frame` 0）
+- **★两个答案会漂移**：客户端在渲染位置读投影值，不自己拉会话日志；属于会话的计算注册成投影单元并发布结果，不在读者触发时临时算。→ 判据：组件自己 fetch、或"读者来了才算"，就是第二条读路径。
+- **★缓存未命中是一个显式状态**：返回 `{kind:'cached'}|{kind:'unknown'}`，由调用方决定怎么处理；"没有缓存就读完整日志"的 `else` 分支会让每次 miss 都付全量代价。没有"小会话可以全读"的例外，也没有审批人。
+- **★持有与回收只有一个谓词**：`refCount==0 && inflight==0`；靠枚举业务状态判断"哪些会话可回收"必然漏——每新增一个状态就得改一遍枚举。模块级 Session 对象或全局 current id 会把持有者藏起来，回收方无法审计。
+- **★高频流式增量算、批量发**：一个 chunk 只算受影响子树的增量，发布走合并策略（如 animation-frame），禁 `immediate` + 每 chunk 全量重建；只有结构与终态变更可以 immediate。
+- **★共享引擎不带业务分支**：引擎只认调用方算好的枚举（grouped/standalone/reply），业务判断留在 caller；新增枚举值才是被支持的扩展方式。
+- **分工**：r1314A-3 管事件落盘与世代压缩；本条管**读路径、回收谓词与发布节奏**。→ **提升层**：模型（单一路径）／工具（投影单元与发布策略）／工作流（miss/回收判据）／可复用 Skill（三问：谁读、miss 算什么、谁回收）。触发词：Projection、single read path、explicit miss、refCount && inflight、batched publication、no business branch。

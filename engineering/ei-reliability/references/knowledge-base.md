@@ -2777,3 +2777,11 @@
 - 未知标识 → 永久具名错误码且不重试；不用可重试通用码（重试改不了身份，替代会毁现场）；拒绝时保留会话/检查点/工作区。
 - 优先加一条分类规则（修类）而非逐个错误码打补丁。
 - 测试：旧存新恢复回归 + 部署落在运行中途；远程沙箱须施加真实工作区约束。
+## r1315B-2 · 摘要管"变没变"、版本管"要不要重置"：升级来临时靠摘要 carry，版本只给故意重置（来源：GitHub `paperclipai/paperclip`·`rules/acpx-profile-identity.mdc`，SHA `09537c359b1bdd4d4b24bb127b64faa4e519ae69`，2026-12-14 r1315B 经 GitHub 工具实拉全文；逐串命中 `Saved sessions for that provider start fresh` / `Saved sessions carry forward for every provider when the new ACPX loads the old records` / `Older image packs are not reused` / `Ordinary Runner source changes, refactors and comments change none of these` / `Bump a version only to reset every saved session for that provider on purpose` / `Keep earlier versions decodable` / `check:acpx-profiles runs in the build and refuses a stale digest`；全库 `commandDigest` 0 · `contractDigest` 0 · `carried release` 0）
+- **★三样东西各管一段**：上游发行变了 → 发行摘要（`commandDigest`）变，该 provider 的旧会话从头开始；共享层升了 → 层版本 + 契约摘要，旧记录能载入就带着走；契约/schema 变了 → 契约摘要变，旧镜像包不复用。
+- **★普通重构、注释、源码整理不该动任何摘要**：它们也动摘要，等于每次重构都让用户已存会话作废——摘要只绑定"被逐字复制的那部分发行内容"，同一发行在哪构建都得同一摘要。
+- **★版本号只用于"故意重置"**：新 provider 从 1 开始；升版本必须写明它重置了哪些已存会话、为什么（精确准入检测不出来的语义变化），并记进 PR 与版本表。→ 判据：**"顺手升个版本"是最贵的习惯**，它把可续跑变成不可续跑，且无从追溯。
+- **★旧版本要一直可解码**（1..当前），只有启动与恢复准入才要求精确当前 profile + 摘要——这样拒绝能说清原因（如 `provider_state_incompatible`），而不是解码失败。
+- **★跨版本续跑要有证据**：把能载入的旧发行列进 carried 清单、保留会话身份里的版本值、并写一条"新版本载入旧发行写出的记录"的 resume 测试；载入不了的发行不进清单，其会话明确拒绝。
+- **★摘要由生成器出、构建里跑检查**：拒绝过期摘要（stale digest 直接失败）；手改摘要等于伪造身份。引入新约定要写进被摘要读取的 schema 再生成。
+- **分工**：r1314B-1 管"上一版状态怎么办"的三选一（带着走/迁移/拒绝）；本条管**用什么标识变化、什么时候才允许升版本**。→ **提升层**：工具（摘要生成与过期检查）／工作流（升级/重置决策）／可复用 Skill（身份三问：什么变了、影响到谁、要不要重置）。触发词：commandDigest、contractDigest、version only for deliberate reset、carried releases、resume test、stale digest。

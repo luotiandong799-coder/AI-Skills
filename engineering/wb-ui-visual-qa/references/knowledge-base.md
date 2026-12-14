@@ -249,3 +249,13 @@
 - `*.fixture.tsx` 紧邻组件，每 export 一个 `defineFixture`；可选 store/setup()/interact(frame)（portal 弹层入镜）/width。
 - id=路径（去 components 与 .fixture.tsx）+ 导出名；dev-only（import.meta.glob、lint 禁静态 import）。
 - 截图支持单条/整文件双主题/glob 2x；失败（渲染或 console 错误）必须退出非零。
+## r1315B-3 · 共享 UI 的硬边界：窄注入、稳定注册、键化选择器、key 即身份（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/client-components.md`，SHA `ffc0fe6e8b2f5e8f13ac0c962173777e224f975f`，2026-12-14 r1315B 经 GitHub 工具实拉全文；逐串命中 `State arrives through injection` / `a prop is data or a callback; a React node travels through a declared slot` / `A component function created during render is a new component type on every pass` / `a rightmost compound names the element it styles through a class, an id, an attribute, or a type` / `spent about 3 s of main-thread style recalculation on one such rule` / `an array index is never that identity` / `Effects never push render-derived data to a parent` / `useLayoutEffect is not used by default`；全库 `css-selector` 0 · `useLayoutEffect` 0 · `useResource` 0）
+- **★注入面只给"要渲染的东西"**：子状态、动作、hook 座位，一个字段一个读；禁顶层读整店再往下传。判据：作者能说出"这个组件订阅了哪些子状态、哪些 prop 跨渲染保持身份"；每次渲染新建对象/数组/内联回调，会让无关字段变化也重渲整棵子树。
+- **★prop 只传数据与回调，不传 ReactNode**：节点走声明的 child slot，宿主传数据、注册方拥有自己的 markup；`ReactNode` / `ReactElement` / `() => JSX.Element` 出现在 props 或注入返回值即违规。
+- **★注册进 slot 的必须是模块级稳定函数组件**：渲染里现造组件 = 每次都是新类型 = 卸载重挂，展开状态、输入焦点、滚动位置全丢；`useCallback` 包内联组件同样失败。变化的值走注入，不走闭包。
+- **★CSS 选择器最右复合必须有键**：靠 class/id/属性/类型命名该元素；禁裸 `:not`/`:empty`/`:has`（`*`、`body *`、`:hover` 这类无键规则）。→ 证据：Chromium 会把无键规则对每个重算元素全量求值，240 轮历史流式时**一条这样的规则吃掉约 3 秒主线程样式重算**；需要"非空行后的间距"就把状态算成 `data-*`/class 再写键化合则。
+- **★key 是身份不是序号**：`key={index}` 在可变列表上让插入/删除后每一行状态错位；两行真共享一个 id，去修 id 来源，不要混 index 进来。
+- **★effect 不往父级推"渲染就能算出来"的值**：多一次渲染、父级首帧缺值、依赖数组写漏就过期；能渲染期决定就渲染期决定，写只发生手势里。
+- **★`useLayoutEffect` 不是默认**：先答三问——为什么在这里、为什么 CSS 表达不了、为什么必须像素测量；三问都过才进注入的测量 hook。把 `useLayoutEffect` 换成 `useEffect` 不是修法。
+- **★资源只有一条读路径**：统一经注入的 `useResource`（领域 hook 可包它并重塑返回结构），禁每个协议自建 subscribe+cache——否则同一地址在一处 live、另一处 stale。
+- **分工**：r1314B-2 管组件夹具与截图回路；本条管**共享组件契约与选择器/渲染性能边界**。→ **提升层**：工具（选择器与注入面机检）／工作流（视觉 QA 前的契约自查）／可复用 Skill（UI 契约六问）。触发词：narrow inject、ReactNode prop、stable component、keyed selector、ancestor :has、key identity、effect push-up、useResource、useLayoutEffect 三问。

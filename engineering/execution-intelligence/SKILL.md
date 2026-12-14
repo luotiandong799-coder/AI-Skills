@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.3
+version: 1.11.4
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -288,3 +288,10 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★压缩恢复只在"真的前进"时重试**：压力（pre-step）与上下文溢出（request-error）两类触发先剪工具结果再选摘要；只有剪枝或摘要推进了替换世代才重试，否则保留原始错误为权威；重试在同一 open step 内做，不重跑装配、pre-step 与用户准入。→ 判据：**"重试一次还是溢出"说明世代没动，该停手而不是再试**。
 - **★决策只有一个权威**：`agent/pre-step` 返回的裁决是终局；包装 `next()` 的监听者若不打算替换，就必须原样传下游消息与 `startsRequestSeries`。
 - **分工**：`wb-context-compressor` 管"压缩一次没压下去别再试"的同回合空转；本条管**事件分层与重试世代判据**，重叠约 25%。→ **提升层**：工作流（事件分层与重试闸）／可复用 Skill（双通道订阅问句）。触发词：session/event vs agent/*、assistant/attempt、durable transcript、replacement generation、open step、prepared call admission。
+## r1315B-1 · 会话数据只有一条读路径：投影读、miss 显式、引用计数回收、增量批量发布（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/conversation-and-session.md`，SHA `d78d5c89cbb3fb50367f910fb41c4cfb35662bd1`，2026-12-14 r1315B 经 GitHub 工具实拉全文；逐串命中 `Projection is the only read and compute path` / `A cache test whose else branch opens the complete log is the violation` / `the predicate is refCount == 0 && inflight == 0` / `never enumerates which Sessions may be reclaimed from business state` / `never publish immediately and never recompute in full` / `does the engine contain a business condition`；全库 `projection` 0 · `refCount` 0 · `animation-frame` 0）
+- **★两个答案会漂移**：客户端在渲染位置读投影值，不自己拉会话日志；属于会话的计算注册成投影单元并发布结果，不在读者触发时临时算。→ 判据：组件自己 fetch、或"读者来了才算"，就是第二条读路径。
+- **★缓存未命中是一个显式状态**：返回 `{kind:'cached'}|{kind:'unknown'}`，由调用方决定怎么处理；"没有缓存就读完整日志"的 `else` 分支会让每次 miss 都付全量代价。没有"小会话可以全读"的例外，也没有审批人。
+- **★持有与回收只有一个谓词**：`refCount==0 && inflight==0`；靠枚举业务状态判断"哪些会话可回收"必然漏——每新增一个状态就得改一遍枚举。模块级 Session 对象或全局 current id 会把持有者藏起来，回收方无法审计。
+- **★高频流式增量算、批量发**：一个 chunk 只算受影响子树的增量，发布走合并策略（如 animation-frame），禁 `immediate` + 每 chunk 全量重建；只有结构与终态变更可以 immediate。
+- **★共享引擎不带业务分支**：引擎只认调用方算好的枚举（grouped/standalone/reply），业务判断留在 caller；新增枚举值才是被支持的扩展方式。
+- **分工**：r1314A-3 管事件落盘与世代压缩；本条管**读路径、回收谓词与发布节奏**。→ **提升层**：模型（单一路径）／工具（投影单元与发布策略）／工作流（miss/回收判据）／可复用 Skill（三问：谁读、miss 算什么、谁回收）。触发词：Projection、single read path、explicit miss、refCount && inflight、batched publication、no business branch。

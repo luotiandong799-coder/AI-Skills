@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.83.6
+version: 3.83.7
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -478,3 +478,11 @@ version: 3.83.6
 - **★切版测两件事**：①按上一版形状存、用新代码恢复的回归；②运行可能在切版时在飞（准备中/挂载中/持租约或监听）时补一条"部署或重启落在运行中途"的用例。
 - **★远程约束必须在测试里真施加**：远程沙箱路径要有施加 provider 工作区约束的测试；纯本地跑通不证明远程路径。
 - **分工**：`r1314A-3` 管事件分层与压缩重试；本条管**跨版本切版的状态契约**，重叠约 20%。→ **提升层**：工作流（升级兼容流程）／可复用 Skill（切版三问 + 具名拒绝）。触发词：previous-release story、permanent named code、carry forward/migrate/refuse、fix the class、mid-run cutover、remote confinement。
+## r1315B-2 · 摘要管"变没变"、版本管"要不要重置"：升级来临时靠摘要 carry，版本只给故意重置（来源：GitHub `paperclipai/paperclip`·`rules/acpx-profile-identity.mdc`，SHA `09537c359b1bdd4d4b24bb127b64faa4e519ae69`，2026-12-14 r1315B 经 GitHub 工具实拉全文；逐串命中 `Saved sessions for that provider start fresh` / `Saved sessions carry forward for every provider when the new ACPX loads the old records` / `Older image packs are not reused` / `Ordinary Runner source changes, refactors and comments change none of these` / `Bump a version only to reset every saved session for that provider on purpose` / `Keep earlier versions decodable` / `check:acpx-profiles runs in the build and refuses a stale digest`；全库 `commandDigest` 0 · `contractDigest` 0 · `carried release` 0）
+- **★三样东西各管一段**：上游发行变了 → 发行摘要（`commandDigest`）变，该 provider 的旧会话从头开始；共享层升了 → 层版本 + 契约摘要，旧记录能载入就带着走；契约/schema 变了 → 契约摘要变，旧镜像包不复用。
+- **★普通重构、注释、源码整理不该动任何摘要**：它们也动摘要，等于每次重构都让用户已存会话作废——摘要只绑定"被逐字复制的那部分发行内容"，同一发行在哪构建都得同一摘要。
+- **★版本号只用于"故意重置"**：新 provider 从 1 开始；升版本必须写明它重置了哪些已存会话、为什么（精确准入检测不出来的语义变化），并记进 PR 与版本表。→ 判据：**"顺手升个版本"是最贵的习惯**，它把可续跑变成不可续跑，且无从追溯。
+- **★旧版本要一直可解码**（1..当前），只有启动与恢复准入才要求精确当前 profile + 摘要——这样拒绝能说清原因（如 `provider_state_incompatible`），而不是解码失败。
+- **★跨版本续跑要有证据**：把能载入的旧发行列进 carried 清单、保留会话身份里的版本值、并写一条"新版本载入旧发行写出的记录"的 resume 测试；载入不了的发行不进清单，其会话明确拒绝。
+- **★摘要由生成器出、构建里跑检查**：拒绝过期摘要（stale digest 直接失败）；手改摘要等于伪造身份。引入新约定要写进被摘要读取的 schema 再生成。
+- **分工**：r1314B-1 管"上一版状态怎么办"的三选一（带着走/迁移/拒绝）；本条管**用什么标识变化、什么时候才允许升版本**。→ **提升层**：工具（摘要生成与过期检查）／工作流（升级/重置决策）／可复用 Skill（身份三问：什么变了、影响到谁、要不要重置）。触发词：commandDigest、contractDigest、version only for deliberate reset、carried releases、resume test、stale digest。
