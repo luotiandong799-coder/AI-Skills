@@ -210,3 +210,11 @@
 - **★失败处置不覆盖原错**：attach 失败 → 在还没有 prompt 时就销毁新 Agent；attach 之后、prompt 入箱之前失败 → 尝试 detach Workspace 并销毁 Agent，但保留原始错误。preflight 期间自动创建的 Workspace **不回滚**（并发的另一个调用方可能已经在用）。
 - **判据**：先建 prompt 再 attach ⇒ 失败留下"有消息没会话"的孤儿；失败时顺手回滚共享 Workspace ⇒ 把别人的工作区一起删掉。
 - **提升层**：工作流（创建顺序与失败处置）／工具（来源标识与提交点）。
+
+## r1331A-3 · 可执行查找与执行世界：与挂载文件系统同一命名空间，含分隔符的相对路径必须 fail loud（来源：同上 subprocess.md，SHA eeae0dec）
+
+- **★一个 provider 的 spawn 工作目录、可执行路径、普通进程与终端会话，和它挂载的文件系统 provider 处在同一路径与进程命名空间**：所谓"执行世界"不是抽象层，就是同一个 mount；跨 provider 拼路径必然错位。
+- **★`resolveExecutable()` 三条规矩**：绝对路径逐项验证；裸名走 provider 擦洗后的 PATH 加显式覆盖；**含分隔符的相对路径直接拒绝**——解析基准未定义时，provider 必须 fail loud，不能拿当前 cwd 去猜。
+- **★平台事实由 provider 报告**：`terminalEnvironment()` 给的 `posix/windows` 与 `defaultShell` 来自执行环境本身，不取 Web 服务器或浏览器的推断；`SubprocessExecutableNotFoundError` 专指可执行缺失，provider/传输故障保持普通错误，两类不混。
+- **判据**：用服务端或浏览器 env 猜用户机器 shell ⇒ 静默选错 shell；把 `./tool` 丢给 provider 猜 ⇒ 解析基准随 cwd 漂移，同一配置在两台机器上结果不同。
+- **提升层**：工具（查找与错误分类）／工作流（跨平台可复现执行）。

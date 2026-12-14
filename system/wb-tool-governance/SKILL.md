@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.29
+version: 1.0.30
 agent_created: true
 module: EI
 modules: EI,TI
@@ -368,3 +368,11 @@ modules: EI,TI
 - **★入口面与控制面隔离**：webhook 路由挂在独立的第二个 WebServer，暴露 webhook 入口不等于暴露浏览器 API；同一服务的两种暴露面用两个监听器分开。
 - **判据**：把同一份可变对象传给多条规则 ⇒ 后跑的规则看到被前一条改过的字段（且难复现）；把 webhook 挂在主 API server ⇒ 开个入站口就顺带暴露整个控制面。
 - **提升层**：工具（不可变快照与入口隔离）／工作流（验签与解析顺序）。
+
+## r1331A-2 · 进程结局只报 exit facts，等的是整个受管范围而不是顶层命令（来源：同上 subprocess.md，SHA eeae0dec）
+
+- **★`done` 只带 Node close 事件词汇**：`exitCode` 与 `signal`，**不含超时/取消归因、也不含输出**。服务在 abort 时杀进程，但从不判断"为什么死"——归因由调用方读自己拥有的 deadline/abort signal 去分。进程层不替上层做因果。
+- **★`terminate()` 是唯一终止动词**：幂等，受管范围已消失后成 no-op；spec 上的 abort signal 触发的是同一条 escalation 路径，不存在第二条"杀进程"入口。
+- **★`waitForExit()` 等的是整个受管范围清空**，不是顶层命令退出：survivor 进程继承着的 fd 不能把观测定死，`graceMs` 只用于给 provider 的终止流程与排空仍开着的采集管道留时间。
+- **判据**：拿 `done` 的 resolve 当"全部子孙结束" ⇒ 后台还跑着就误报完成；给 `done` 再加 timeout 字段 ⇒ 与调用方 deadline 双源冲突，两处判断迟早不一致。
+- **提升层**：工具（进程结局语义）／工作流（分级退出与 drain）。

@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.19
+version: 1.11.20
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -425,3 +425,12 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★注册卸载顺序有讲究**：先移除规则再 abort 并 drain 其活动调用——卸载中的代码不会收到新投递；规则里的异步工作必须观察 signal，否则 drain 等不到。
 - **判据**：把发后即忘入口当可靠消息队列 ⇒ 丢一次永久丢；去运行时里找"已处理"表 ⇒ 它故意不存在。
 - **提升层**：工作流（入口契约与幂等归属）／工具（回调生命周期）。
+
+## r1331A-1 · 采集流的尾截语义与 spill 分流：内存只留尾段，全文归档可选且超限整份作废（来源：deepseek-harness docs/subsystems/subprocess.md，SHA eeae0dec）
+
+- **★内存缓冲只保留流的尾部**：`CollectedOutput` 的 `text` 永远是 TAIL，溢出丢的是头部；`truncated` 必须显式告诉调用方"你手上的不是全文"，`spillPath` 只在完整流真的可恢复时才给——三件套缺一件就会把残段当全文用。
+- **★spill 自身有总上限，超限就整份作废**：归档文件也有 `maxBytes`，一个超过上限的流会丢弃它那份"本来就不完整"的 spill。规矩是：宁可没有归档，也不留一个自称完整、其实只写了一半的文件。
+- **★spill 是可选项，按消费方选形状**：诊断尾（语言服务器的 stderr）只开 collect 不开 spill，内存留尾、不落任何文件；批处理（bash 工具那种）才开 spill 换全量可恢复。同一个采集器两种形态，不搞"一律落盘"。
+- **与 r1330B 的增量关系**：那里讲"怎么读"（消费式游标与非消费偏移），这条讲"截断时存什么、存不存、存坏了怎么办"——读取语义与归档语义分开。
+- **判据**：只给 truncated 不给 spillPath ⇒ 调用方无法补全；给一份超限 spill ⇒ 事后按它复盘会得出错误结论。
+- **提升层**：工具（截断与归档契约）／工作流（按消费方选采集形态）。
