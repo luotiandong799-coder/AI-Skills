@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.69.5
+version: 2.69.6
 agent_created: true
 module: OI
 modules: OI
@@ -395,3 +395,12 @@ modules: OI
 - **★exit 取"最长包含目录"**：在已记录（自己或继承）的工作树里，选包含当前目录的最长路径；嵌套工作树**一次退一层**，不一次跳回顶。
 - **判据**：把"进入"当"拥有"＝归档时删掉别人的分支；凭目录名猜归属＝在 linked checkout 里退到错误的库。
 - **分工**：r1214B-2 管回收前快照，本条管**进出身份与所有权判定**，重叠约 30%。→ **提升层**：工作流（并行子代理的进出纪律）／可复用 Skill（进入三问：在谁的池、注册了吗、谁拥有）。
+
+## r1328B-3 · 权限按“每次调用”解析、按“未来操作”生效：已跑起来的进程保留旧权限，子代理继承的是当前工作目录边界（来源：deepseek-harness docs/subsystems/sandbox.md，SHA 24c6a358）
+
+- **★策略跟着调用走，不钉在服务上**：完整文件效果策略（含 `danger-full-access` 这个可解析但不进 provider 的值）在**每次能力调用**时解析并随调用携带。同一条 provider 上可以同时存在两种边界（bash 只读、受限子代理要写自己的状态目录），互不污染；获批的升级重试是**一次新调用**带更宽策略，而不是改 provider 状态。
+- **★子代理的边界就是它会话的工作目录**：`workspaceRoot` 取自调用 Session 的当前工作目录——Host 把 Session 挪到别处，边界跟着挪；无限定头目录时才落配置的 fallback。执行世界按绝对拼写保留根，而真正执行的 provider 会按文件实际存在位置归一（`symlink/..` 指向的是子进程实际跑的那个目录）。
+- **★授权只对"未来"生效，且只撤自己那一次**：`registerWritableRoot` 只放开本 Session **后续** workspace-write 操作；dispose 只移除这次注册，别处对同目录的授予仍然有效；**resume / fork 之后运行时授予不复活，必须重新注册**；已经在跑的操作与常驻进程保留各自已解析的权限。
+- **★拒绝分四档且绝不含"静默放行"**：相对路径或含 NUL → `SANDBOX_INVALID_ROOT`；没有可用后端 → `SANDBOX_UNAVAILABLE`；后端准备不了宿主状态 → `SANDBOX_PREPARATION_FAILED` 或 `SANDBOX_INVALID_TEMP_ROOT`；受限策略下**静默无沙箱透传永远非法**。
+- **判据**：给子代理授权后以为"立刻全生效" ⇒ 正在跑的那步仍按旧权限被拒；把授予当持久配置 ⇒ 恢复会话后一切照旧被拦，却查不出原因。
+- **分工**：r1326C-1 管 worktree 的进入/拥有，本条管**权限的解析时机、生效范围与继承边界**，重叠约 25%。→ **提升层**：工具（权限面生命周期）／工作流（授权时序与 fail-closed）。
