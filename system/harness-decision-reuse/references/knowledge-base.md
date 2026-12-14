@@ -29,3 +29,11 @@
 - **★等值不等于同一条目**：匿名条目每次追加都给**唯一身份**，两条内容一模一样也各自独立；撤销是**幂等**且精确到条目。→ 判据：**按值去重匿名条目 = 删掉一条会连带删掉同值的另一条**。
 - **★迭代有代际边界**：迭代只在**当前非空表的这一代**内保持实时；表被排空后，既有迭代器与后续插入脱钩（不会看到新来的）。→ 判据：**清空后仍给老迭代器喂新数据 = 读者看到不存在的顺序**。
 - **分工**：r1317B-3 管廉价令牌与列表只读头；本条管**作用域层的创建/回收/身份/迭代边界**，重叠约 25%。→ **提升层**：工具（peek 不建层、整层回收判定）／工作流（注册即认领销毁责任）／可复用 Skill（三问：读会不会建层、回收看的是哪一层、等值是不是同一条）。触发词：peek no overlay、whole-layer empty reclaim、one context two roles、anonymous unique identity、generation-bounded iteration、idempotent exact undo。
+
+## r1319C-1 · 测量快照必带三件：消费版本戳、脱离不可变、带符号增量；锚点复用有前提（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/token-meter.md`，SHA `1aa56a8d2412ee44f1c2cd30123ec0693d54bc7d`，2026-12-14 r1319C 经 GitHub 工具实拉全文；逐串命中 `logRevision` is the number of durable events consumed for every field in the measurement` / `equal to the next unread event seq` / `The snapshot is immutable and does not grow when the underlying replay fold advances` / `Signed repricing of current surface content relative to the baseline anchor` / `preserves growth and shrinkage relative to a matching anchor, repricing both sides under the same route` / `reused only when the latest successful call's canonical request envelope matches requestHeader and its total is no lower than that call's full route-priced anchor`；全库 `logRevision` 0 · `surfaceDelta` 0 · `锚点复用` 0）
+
+- **★没有版本戳的测量不可比**：`logRevision` 记录这次测量消费掉的持久事件数，等于下一条未读事件的 seq；任何“这是哪一刻的数”必须能答出来。→ 判据：**拿两个没版本戳的数字做前后对比 = 自己在比不同时刻**。
+- **★快照脱离且不可变**：底层重放折叠继续前进，已发出的快照不跟着长；引用出去的是值，不是活对象。→ 判据：**把活引用当历史快照 = 事后读到的数被别人改过**。
+- **★增量必须带符号**：`surfaceDeltaTokens` 正负都保留，增长与收缩两侧在同一路由下重新定价；别只记“涨了多少”。→ 判据：**只记绝对增量 = 压缩省下的部分被算成新增**。
+- **★锚点复用三个前提**：最新成功调用的规范请求信封与本次相同、其总量不低于该调用的完整路由定价锚、路由一致；任一不满足就整体重算；后来的成功请求替换更早的锚。→ 判据：**拿旧锚套新信封 = 系统性少算，且越用越偏**。
+- **分工**：r1318C-3 管用量字段三段不相交；本条管**测量快照的可比性与锚点复用条件**，重叠约 20%。→ **提升层**：工具（快照带版本戳）／工作流（前后对比先对齐版本）／可复用 Skill（三问：哪一刻、可不可变、锚还能用吗）。触发词：logRevision、detached immutable snapshot、signed surface delta、anchor reuse preconditions。

@@ -2421,3 +2421,11 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★存储只管存**：这一层不做保留策略、不做结果替换、不做检索 API；替换与否归消费方决策。→ 判据：**存储层顺手删旧件 = 别人还在引用的地址被清掉**。
 - **★两套口径分开记**：预算按 token（`maxInlineTokens`），账按字节（落盘返回精确字节数）；别拿字节当预算、也别拿 token 当存储量。→ 判据：**口径混用 = 该落的没落、该留的被落**。
 - **分工**：本技能既有节管节省率与装配刷新；`wb-tool-governance` r1319A-3 管就地裁剪；本条管**超限外置**，重叠约 20%。→ **提升层**：工具（落盘降级分支）／工作流（大输出先截后存）／可复用 Skill（三问：超没超、存不下退回了吗、地址带了吗）。触发词：spill policy、ordered head/tail、best-effort save、inline fallback、storage-only seam。
+
+## r1319C-2 · 状态条投影不是定价：三个字段来自三个时刻，只作展示、不作门控或计费（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/token-meter.md`，SHA `1aa56a8d2412ee44f1c2cd30123ec0693d54bc7d`，2026-12-14 r1319C 经 GitHub 工具实拉全文；逐串命中 `deliberately NOT one atomic request observation: each is a last-wins record of a different moment` / `Switching models can therefore pair a fresh capacity with the previous route's pressure until the next request reports usage` / `the value is a user-facing reference, not a billing or gating input` / `Response output is excluded, so this does not grow as the current turn streams` / `compaction reports no usage of its own`；全库 `投影` 0 · `projectedTokens` 0 · `last-wins` 0 · `原子观测` 0 · `门控` 0）
+
+- **★三个字段是三次采样，不是一次观测**：压力、预测、窗口各是不同时刻的 last-wins 记录；切模型时**新的容量会与旧路由的压力配在一起**，直到下一次请求上报用量。→ 判据：**拿它当计费依据或压缩阈值 = 用一个根本不存在的观测下判断**。
+- **★压力值不含输出，流式期间不会涨**：`pressureTokens` 是上次报的 prompt 大小（未缓存输入 + 缓存读 + 缓存写），排除响应输出；一边生成一边看它不动是正常的。→ 判据：**流式中数字不动就判定“没在花钱” = 看错了字段**。
+- **★压缩会让压力值失真，所以要看预测值**：压缩自身不产生 usage，单看 `pressureTokens` 压完不动；`projectedTokens` 只估“自那次采样以来面的增减”，所以遮蔽一段能立刻反映。→ 判据：**只看压力值 = 压缩生效了却以为没生效**。
+- **★要定价就调真正的测量接口**：投影只做展示，请求定价走 `measure()`；两套数字不许混着汇报。→ 判据：**投影当预算、测量当实账 = 同一份报告两个口径**。
+- **分工**：r1318C-3 是字段分解口径；本条管**展示值与定价值的边界**，重叠约 20%；与 B-1 溢出落盘分工：那边管超限处置，这边管“看到多少”的置信度。→ **提升层**：工具（展示取投影、决策取测量）／工作流（压完看预测值）／可复用 Skill（两问：这是采样还是观测、这是展示还是定价）。触发词：last-wins projection、not atomic、billing not gating、output excluded、compaction no usage。

@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.4
+version: 1.0.5
 agent_created: true
 module: SI
 description: >-
@@ -95,3 +95,11 @@ node ...\audit.mjs --json
 - **★未配对的 start 分两种**：活着的未配对 start 阻塞所有入口；但比更新的 `session/end-seed` 更旧的未配对 start 属于上一生命周期，是陈旧证据，**直接忽略**。→ 判据：**一条陈年孤儿锁永久堵死压缩 = 把历史当现状**。
 - **★no-op 不写**：没有安全且有用的区间就返回 `null`，不落 start、不落 summary、不落替换。→ 判据：**为了“跑过一遍”写空记录 = 日志里多一条假动作**。
 - **分工**：r1317B-1 管日志三态、r1318A-2 管紧凑流；本条管**压缩过程的锁与生命周期**，重叠约 15%。→ **提升层**：工作流（压缩脚本的加锁顺序与异常退出）／可复用 Skill（三问：锁最后放了吗、期间允许注入吗、这条 start 是哪个生命周期的）。触发词：orphaned lock、lock time points、positional span revalidation、stale start before end-seed、no-op no write。
+
+## r1319C-3 · 价格分两套：路由价做门控、启发式价做替换记账，折叠账必须与追加账同价（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/token-meter.md`，SHA `1aa56a8d2412ee44f1c2cd30123ec0693d54bc7d`，2026-12-14 r1319C 经 GitHub 工具实拉全文；逐串命中 `image occurrences carry the route's declared visual price when the routed adapter declares one` / `Fixed-heuristic tokens for the same message, independent of any route` / `The shadow-price protocol prices replacements with this value so the O(1) projection fold stays in agreement with its own appends` / `Surface order is authoritative; replacement nodes can have higher durable seqs than later positional nodes`；全库 `两套价格` 0 · `heuristic` 0 · `视觉 token` 0 · `计价` 0）
+
+- **★同一节点两个价，各有各的用途**：`tokens` 按当前有效信封的路由定价（声明了图片价的路由，每张图按“视觉 token + 模型可见文本”计；未声明才用固定启发式）；`heuristicTokens` 与任何路由无关。→ 判据：**只留一个价 = 要么换路由后门控失真，要么记账对不上**。
+- **★替换记账固定用启发式价**：影子计价协议用 `heuristicTokens` 给替换定价，目的是让 O(1) 投影折叠**与自己追加的那条记录同价**；用路由价记就会在换路由后两边打架。→ 判据：**记账价跟着路由飘 = 折叠账与追加账永久不一致**。
+- **★门控读路由价，且路由要随信封解析**：触发、保留、区间选择都读节点路由价；图片是否计价取决于当前路由是否声明，不能全局写死。→ 判据：**门控用固定启发式 = 多图请求被系统性低估**。
+- **★位置序是权威，持久 seq 不是**：`nodes` 按位置从头到尾排列，替换节点可以有比它后面节点更大的 seq（同 r1319A-2）。→ 判据：**按 seq 排序当位置序 = 折叠顺序错、账错位**。
+- **分工**：r1318C-3 管三段不相交、C-1 管快照可比性、A-2 管跨度记账；本条管**两个价格面与折叠一致性**，重叠约 20%。→ **提升层**：工具（两价字段分开存）／工作流（记账用启发式、门控用路由价）／可复用 Skill（两问：这个价给谁用、换路由后还对得上吗）。触发词：route-priced tokens、heuristicTokens、shadow-price agreement、O(1) fold、positional authority。
