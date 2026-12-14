@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.16.2
+version: 1.16.3
 agent_created: true
 module: VI
 modules: VI,KI
@@ -255,3 +255,26 @@ modules: VI,KI
 - **★容量是观测，不是预留**：`capacityOf` 只返回已占槽位（含 starting/resident/stopping，不含根）与上限，**观测本身不占槽**；上限被调低后 `running` 可以超过 `limit`。→ 判据：**看到有空位就直接并发起 N 个 = 超限；把 running>limit 判成 bug = 误报正常状态**。
 - **★活动态不是完成态**：`running/inactive` 只描述当前活动，**不描述任务是否完成、也不保证下一条消息能送达**。→ 判据：**用 inactive 判“活干完了” = 把暂停当交付**。
 - **分工**：r1315B-1 管投影是唯一读路径；本条管**树形发现面的覆盖边界与容量语义**，重叠约 20%。→ **提升层**：工具（按父目录递归 + 分支级诊断）／工作流（审计结论标注覆盖范围）／可复用 Skill（四问：读了谁、坏一支怎么办、漏了谁、空位能直接占吗）。触发词：parent-owned catalog、stable pre-order、branch-scoped diagnostics、not discovered ≠ absent、capacity observes only、running may exceed limit。
+
+## r1334C-1 · 扩展面先分"加性"还是"覆盖"：五类基数、两条正交轴，single 永远不是列表（来源：deepseek-harness docs/subsystems/slots.md，SHA 5beafe07）
+
+- **★每条槽声明同时钉两件事：基数与作用域**。基数五种：`single`（一个格子，按优先级只有一个赢家）、`list`（必带 `id`，按 `order` 再按注册序）、`keyed`（owner 派发 `entryKey` 选中）、`chain`（每项给纯 `select(owner)`，按优先级首个非空结果胜出）、`hoc`（层嵌套包裹，最低层在最外）；作用域三种：`root`、`session-maybe`（无 Provider 也可渲染）、`session`（必须有绑定）。
+- **★加性扩展必须换新 id，只有"有意替换"才复用已占用的格子**：想加一条就声明新的 list/hoc `id` 或未占用的 keyed `key`；复用已存在的 shipped cell 就是替换它的呈现。**`single` 不能当加性列表用**——想加内容就声明子槽。
+- **判据**：把 `single` 当"可以再塞几个" ⇒ 后来者静默顶掉前者；用复用 id 做"新增" ⇒ 审计里看到的是"扩展"，实际是覆盖。
+- **提升层**：可复用 Skill（扩展面组合规则）／工作流（插件冲突排查）。
+
+## r1334C-2 · 声明即授权：注册到未声明槽在激活期就失败，贡献随 owner 声明生命周期递归消失（来源：同上 slots.md，SHA 5beafe07）
+
+- **★`SlotMap` 是编译期注册表，运行时声明是 owner 组件上的 `children` 条目**：一个条目三项效力——让子 key 生效、**授权那个父条目的 `renderSlot` 调用**、记录派发规格；**一个活条目独占一条声明**。
+- **★两类结构性错误在激活期即报**：注册进未声明的槽、或声明一个已被别人拥有的子槽。→ 审计"某插件为什么没出现"，先查它的 key 有没有被任何 owner 声明，而不是查它是否注册成功。
+- **★跨包贡献走 `ctx.slots.inject(key, callback)`**：回调按 owner 的声明生命周期运行，owner 卸载则其贡献连同它声明的子槽**递归消失**，owner 再挂载时**重跑**。所以"遗留条目/重复条目"要按生命周期归因，别按注册表快照判断。
+- **判据**：把注册表快照当"当前 UI 全貌" ⇒ 卸载后的孤儿条目被当成仍在生效；不声明就直接 `renderSlot` ⇒ 调用无授权，运行到才炸。
+- **提升层**：工具（声明-授权模型）／工作流（插件生命周期排查）。
+
+## r1334C-3 · 故障归属按"层"与"供应方"两轴：崩掉的层只在本次挂载降级，被包裹内容抛的错不归任何层（来源：同上 slots.md，SHA 5beafe07）
+
+- **★层崩溃的降级范围是"这一次挂载的余下时间"**：报错后回退到它自己的 `children`（含 outlet），**层仍保持注册**——同 key 的其他 occurrence 与后续重挂载照常再渲染它；不要据此判"该层已损坏并被移除"。
+- **★被包裹内容抛出的错穿过所有层，且不归属任何层**：若某层把自己的 `children` 套进自建 error boundary，这个错会被当成该层的 wrapper 错误——**审计错误归属要看谁报的，而不是看栈最近的一层**。
+- **★归因用两个标记轴，不用 DOM 深度**：`data-slot` 标"位置"，`data-plugin` 标"供应内容的包"；未知供应方与框架错误为 `""`，**无 `data-plugin` 的共享 outlet 不改变外层作用域**——这也正是 scoped styles 的边界规则。
+- **判据**：按 DOM 层级归因样式/错误 ⇒ 嵌套 outlet 的 `display: contents` 让深度不可靠；把 `data-plugin=""` 当"没有供应方" ⇒ 分不清未知供应方与框架错误。
+- **提升层**：工具（故障归属与作用域）／可复用 Skill（UI 审计两轴归因）。
