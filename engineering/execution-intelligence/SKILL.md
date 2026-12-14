@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.9
+version: 1.11.10
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -339,3 +339,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★每个监听器各拿一份克隆，抛错只记日志**：单个订阅者抛异常被记录、绝不向上传播、也不会饿死后面注册的监听器；每次投递各自一份 payload 克隆，改坏它既不污染引擎也不污染他人。→ 判据：**全量广播同一个引用**＝一个订阅者改了字段，其他订阅者与引擎看到的是同一份已被污染的数据。
 - **★`workflow/end` 恰好一次，且以 result 落定为触发点**：结果 settle 才发，取消/错误路径同样发一次；不存在的成员配对就不发这对事件（发出 start 但 provider 从未发布子 run 时 start/end 都不发）。→ 判据：**收到 start 就当子任务已存在**＝统计与展示里多出一条从未跑过的子任务。
 - **分工**：r1318C-3 管用量字段三段不相交、r1322C-2 管结果定稿口径；本条管**观察面的事件载荷边界与投递隔离**，重叠约 20%。→ **提升层**：工具（事件发布 API 的形状）／工作流（UI/遥测只读不控）／可复用 Skill（三问：载荷里有活对象吗、带结果值了吗、一个监听器坏了会拖死别人吗）。触发词：observe-only data snapshot、never the live run、omits result value、mutable alias、per-listener clone、contained listener failure、end exactly once。
+
+## r1324A-1 · 变更抑制靠引用相等：apply 返回同引用、view 复用引用、事件级回调只在真变化时发（来源：docs/subsystems/session-projection.md，SHA 40f8fa71）
+
+- **★不关心的事件必须返回同一引用**：纯折叠函数对与自己无关的事件**原样返回上一步的 state 引用**，`Object.is` 相等即下游零工作量；读面只对"被选中的 key"做计算，不带选择才全量折叠。
+- **★对象型视图必须复用引用才能抑制发布**：每次状态引用变化只算**一份**缓存的原始 view，只有在 `Object.is` 变化时才通知变更流；对象型 view 若每次新建对象，内部状态微变也会持续发布。view 出场前还要过 `viewSchema` 校验。
+- **★事件级回调只在"真有客户端可见变化"时发一次**：一个事件驱动完全部单元后，若至少一个客户端可见单元的原始 view 变了，才回调一次，携带注册序的全部变化；一个都没变就**完全不发**。某个订阅者抛错不影响同批其它订阅者，它们仍收到抛错前的 changes。
+- **判据**：把"没变"当成"变了"发出去＝订阅方永远在被无效唤醒；把"变了"当"没变"＝观察面静默丢更新。只有引用相等这一条界线能同时挡住两边。
+- **分工**：r1323B-2 管"发出去的载荷是快照且各拿一份克隆"，本条管**何时根本不该发**；重叠约 25%。→ **提升层**：工具（变更检测与订阅面）／工作流（重绘与通知收敛）。
