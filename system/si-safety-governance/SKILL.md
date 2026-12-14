@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在所有对外/写/删/权限/部署/工具调用/结果输出动作前与后调用，覆盖数据读取、信息传递、工具调用、结果输出全链路（不只执行前）。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化查询·结构部分allow-list·手工转义强烈不推荐·最小权限与视图·ORM JPQL/HQL）；HTTP Host头攻击（七类利用·密码重置投毒·X-Forwarded-Host覆盖·白名单校验）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发且现代默认挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay与opaque null绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·PHP last/Servlet first/ASP.NET拼接/Express数组·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）
-version: 4.66.0
+version: 4.67.0
 module: SI
 modules: SI,EI
 ---
@@ -474,3 +474,10 @@ modules: SI,EI
 - **★出站替换要先绑精确主机**：secret 的出站替换在每个 secret 至少有一个精确允许主机之前被阻断，用可重复的 `--allow-host` 绑定或替换；这个纯策略形式不问、也不替换现有值。→ 判据：**密钥能被用在哪里，必须在用之前写明**；只写"能读"不写"能发到哪"，等于给出了外带通道。
 - **与 `si-safety-governance` 既有「凭据三向分离」「审批授权作用域」条分工**：那两条管"谁能看见、谁能跑、授权怎么撤"；本条管**整改闭环、执行型来源的门、退出码分档、所有者缺位时的拒绝、出站主机白名单**，重叠约 25%、独有增量 >70%。
 - **提升层**：工作流（凭据整改的六步闭环）／工具（audit/apply/reload 与退出码）／可复用 Skill（凭据整改检查单：先查 → 计划落文件 → 干跑 → 点名放行 exec → 执行 → 复查 → 重载 → 绑出站主机）。触发词：secrets audit --check、plan-out、--allow-exec、exit 1/2/3、no local fallback、--allow-host。
+
+## r1321A · XPath 注入：XML 无权限模型，注入成功即读整个文档（SI · 2026-12-14 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1321A_XPath注入.md`）
+
+- **★根因=无权限模型 + 无方言差异，一次注入读全文档**：Fortify 逐字触发两条件「数据从一个不可信赖的数据源进入程序」「数据用于动态构造 XPath 查询」；输入 `1' or '1' = '1` 使 `/accounts/account[acctID='...']/email/text()` 恒真→等价 `//email/text()`，绕过「只返回已认证用户条目」。CyberStrikeAI-SRC 逐字「XPath 是 W3C 标准语言、无方言差异、无权限模型——一旦注入成功即可读取整个 XML 文档（无 GRANT/REVOKE），危害面远超 SQL 注入」。→ 判据：**漏洞面由无权限模型决定，不由 payload 复杂度决定**；与 XXE(r820A) 分工=XXE 走 DTD/实体读文件+SSRF，本条走查询逻辑被拼改越权读节点；与 SQLi(r900A) 分工=SQL 有权限模型 XPath 没有。
+- **★盲注是主战场：无 UNION、无 schema 泄露，靠布尔/二分逐字符外带**：CyberGlossary 逐字示例 `substring(//secret,1,1)='a'` 布尔盲注、`//user[name/text()='admin' or '1'='1' and password/text()='x']` 认证绕过；CyberStrikeAI-SRC 列四法（二分/字符集二分/位运算/超时外带/OAST）+ XPath 1.0/2.0/3.1 差异 + XQuery 面（BaseX/eXist/MarkLogic）+ SAML/SSO 的 XSW 签名包装滥用。→ 判据：**比 SQLi 更依赖盲注**——没有 information_schema 可枚举，只能布尔/时间 oracle 逐位重建。
+- **★防御=参数化 API 优先，转义是退路且须配白名单**：Fortify/CyberGlossary 共同建议参数化 XPath API（变量绑定）+ 严格白名单 + 敏感查询迁出 XML 存储。实操坑：XPath 不像 SQL 有普及的 prepared statement，很多库只能手工把 `'` 双写成 `''`，但 `substring()/string-length()/contains()` 仍是攻击面，只转义引号挡不住布尔盲注。→ 判据：**「转义引号」≠「已参数化」**；与 §r820A XXE（禁 DTD/外部实体）是两道独立的门。
+- **提升层**：工作流（XML/SOAP 后端输入信任边界）/ 工具（XPath 变量绑定检查单）/ 可复用 Skill（XPath 注入审计：拼接点→盲注 oracle→参数化/白名单）。触发词：XPath 注入、XPath Injection、CWE-643、XML 注入、布尔盲注、XQuery 注入、无权限模型。来源=Fortify VulnCat 官方 WebFetch200 + CyberGlossary 中文 + GitHub CyberStrikeAI-SRC v3.0 + CSDN aisec.blog，4 独立域均 2026-12-14。

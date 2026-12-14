@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/时点/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断、不作行动决策。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1/事件级检出/误报）；X05/X50/X95/Cooke 引出；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（适当·min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调/事后排序）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾·区别短记忆）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·趋势季节栈·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）；Informer概率稀疏注意力ProbSparse(O(LlogL)·蒸馏减半·生成式解码一次前向·AAAI2021最佳论文)TiDE密集编码（MLP编解码·协变量高速公路·全局线性残差含DLinear）
 module: PDI
 modules: PDI,TI,DI
-version: 1.58.0
+version: 1.59.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -468,12 +468,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **实证口径与边界/分工**：AAAI 论文在四个大规模数据集上显著优于既有方法（论文设定口径，不普适成「Informer 全面最优」）；百度百科逐字记 2020 提出/AAAI2021 发表并获最佳论文、代码 github.com/zhouhaoyi/Informer2020 开源。边界=后续 PatchTST（§r904C）用 patch+通道独立重新赢过线性/Informer 系、DLinear（§r1223C）证明分解+线性在多数数据集更优——**Informer 是 LSTF 效率-能力平衡的一个历史解，不是终局**；论文自身给的是「依赖对齐相当 + 复杂度降阶」，不是「预测精度全面第一」。与 Chronos（§r908C，预训练零样本）、TimeMixer（§r1242C，多尺度混合）、iTransformer（§r1219L，变量成 token）分工：那些改 token 轴/尺度/预训练范式，本条改**注意力的稀疏计算方式 + 蒸馏 + 生成式解码三件套**。
 - **提升层**：PDI（长序列预测的复杂度-能力权衡）/ 可复用 Skill（LSTF 模型选型表：序列长度 vs O(L²)/O(L log L)/线性复杂度）。触发词：Informer、ProbSparse、长序列时间序列预测 LSTF、self-attention distilling、generative decoder、O(L log L)、AAAI 2021 best paper。
 
-## r1250C · VAR 向量自回归：无约束对称系统，定阶-稳定-因果-脉冲四关（PDI · 2026-12-11 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1250C_VAR向量自回归.md`）
-
-- **★VAR=每个内生变量对全部变量滞后项回归，不预设谁因谁果**：百度百科逐字「估计联合内生变量的动态关系，而不带有任何事先约束条件」「每一个内生变量作为系统中所有内生变量的滞后值的函数」（Sims 1980 引入）；MetricGate 公式 `y_t=c+A_1 y_{t−1}+⋯+A_p y_{t−p}+ε_t`，`每条方程式皆以 OLS 估计；在所有序列为定态且 ε_t 无序列相关的假设下 OLS 具有一致性与效率`；SPSSAI「互为解释、互为被解释，不预先指定谁是自变量谁是因变量」，k 变量 p 阶每方程估 `k×p+1` 参数。→ 判据：**VAR 是「无事先约束的对称系统」**，与单变量 AR、各方程解释变量不同的 SUR 是不同结构。
-- **★建模六步：平稳(ADF/KPSS)→定阶(AIC/BIC/HQ/FPE 最小)→VAR()→稳定(特征值单位圆内)→残差(Portmanteau/Ljung-Box)→Granger/IRF/FEVD**：MetricGate 逐字六步 + numberanalytics `AIC=−2log L+2k`/`BIC=−2log L+k log T`；论文实证五准则二阶星号最多取 2 阶。样本量逐字「T≥50 且 T≥10×(k×p+1)」「行序即时序——把演示数据打乱重跑，显著滞后系数从 4 个变成 0 个，Granger 方向一条不剩」。→ 判据：**定阶有准则不拍脑袋；行序就是时序是第一道门**；非平稳同阶单整直接上水平 VAR＝伪回归（先协整，见 §r832C）。
-- **★稳定性是全部动态解读的开关；Granger 是预测改善不是哲学因果**：SPSSAI「AR 特征根表是这一切的开关：所有根的模都大于 1 模型才稳定，不稳定时脉冲响应与方差分解发散、不具解释力」（AR 根=伴随矩阵特征值倒数，模>1 与特征值模<1 等价，口径不可混用）；百度百科「稳定的充分必要条件是所有特征值在单位圆以内」。三类衍生产出逐字「系数表通常不是重点——变量高度相关单个滞后系数难解释；逐方程 R² 回答解释多少、Granger 因果（含 BH-FDR 校正）回答谁能预测谁、FEVD 回答谁对谁波动贡献多大、IRF 看冲击传导路径与持续期」。→ 判据：**先翻 AR 根表确认稳定再看动态结果**；Granger「X 滞后显著改善仅凭 Y 历史的 Y 预测」≠真因果，多重检验须 BH-FDR。与 §r817C CausalImpact（单干预反事实）分工；SVAR/BVAR 是识别约束与参数过多扩展。
-- 来源：百度百科 + MetricGate 中文 + Number Analytics + SPSSAI + ResearchGate 论文定阶表，均 2026-12-11；PDF 直链本地回退禁用如实登记。description 996/1024 近上限按 r1220/r1248 先例原样保留未加触发词。
+## r1250C · VAR 向量自回归：无约束对称系统，定阶-稳定-因果-脉冲四关（正文下沉 `references/r1250C_VAR向量自回归.md`，零丢失）
 
 ## r1273C · INGARCH 整数值 GARCH：计数序列的条件均值自回归（PDI · 2026-12-12 实拉，3 独立域一手交叉，3 独点；全文见 `references/r1273C_INGARCH计数值GARCH.md`）
 
@@ -493,3 +488,10 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★特征投影→密集编解码→时间解码器「高速公路」（最易误判处）**：动态协变量 `x~_t=ResidualBlock(x_t)` 维度 r→r̃（temporalWidth）使 (L+H) 步拼接可算；密集编码器拼过去 `y_1:L`+投影协变量 `x~_1:L+H`+静态属性 a→展平过残差块出编码 e⁽ⁱ⁾；密集解码器出 H×p 重塑 D⁽ⁱ⁾∈R^{p×H}；时间解码器**每个未来步把 d_t⁽ⁱ⁾ 与 x~_{L+t}⁽ⁱ⁾ 拼接**再过一个残差块出预测——原文 `这种"高速公路"连接确保协变量对预测的直接影响`。→ 判据：**协变量不是一次性拼进编码就完**，未来协变量在解码每步直连；消融显示有时间解码器才捕得住事件尖峰。
 - **★全局线性残差 + 实证口径**：回看窗 `y_1:L` 直接线性映射到预测长度加到最终预测，`确保纯线性模型（类似于 DLinear）仍然是 TiDE 的特例，允许模型在复杂的非线性提供无益处时默认采用更简单的线性映射`；实证交通 720 步 MSE 比 PatchTST 低 10.6%、比最佳 Transformer 推理快 5–10×/训练快 >10×、L≥1440 时 PatchTST GPU 内存耗尽而 TiDE 线性扩展、M5 全协变量 WRMSSE 比 DeepAR 高最多 20%；理论=LDS 设计矩阵最大奇异值远离 1 时线性对应物近最优误差率。→ 判据：**快是相对当时最佳 Transformer 的论文口径**，不写成普适常数；来源 arXiv:2304.08424 v5 PDF+alphaXiv 中英全文+Google Scholar，4 独立域逐字。
 - **提升层**：工具（长上下文轻量预测 backbone）/ 工作流（协变量丰富时优先）/ 可复用 Skill（线性基线→非线性升级判据）。触发词：TiDE、Time-series Dense Encoder、通道独立、残差块、时间解码器、全局线性残差、协变量高速公路。
+
+## r1321C · TS2Vec：Contextual Consistency + 层次对比，任意语义粒度的时序表示（PDI · 2026-12-14 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1321C_TS2Vec层次上下文对比表示.md`）
+
+- **★正样本对=Contextual Consistency，不是 subseries/temporal/transformation**：腾讯云逐字指出三类旧构造在 level shifts、anomalies 下「显然不具有正样本对具有相似性的性质」；TS2Vec 核心「两个不同增强视图的时间序列，在相同时间步的表示距离更接近」，两法=① Timestamp Masking（FC 映射每步成向量后随机 mask 再 CNN 抽表示）② Random Cropping（取有公共部分的两个子序列互为正样本）。→ 判据：**正样本对齐的是「同一时间戳」，不是「长得像的两段」**；这是突变/异常下仍有效的根因。与 Informer(r1246C)/Autoformer(r1277C)/TiDE(r1281C) 分工=那些是预测 backbone，本条是自监督表示层。
+- **★层次对比=逐点表示 + maxpool 逐级变粗 + 每层双 loss**：空洞卷积（Dilated CNN）出等长特征，按 2 的幂分组组内取 max（窗口 2）重复到长度 1，每层算 NT-Xent；两类 loss=Temporal Contrastive Loss（同时间步近/异时间步远）+ Instance-wise Contrastive Loss（batch 内随机负采样）。→ 判据：**不是只出整序列一个 embedding**；逐点/子窗口/实例三粒度同一编码器给出，任意子序列表示=对应时间戳表示简单聚合。
+- **★下游三用法与实证边界**：分类=maxpool 取 instance 表示+SVM；预测=末时间步表示+FC 映射未来；异常检测=对末点 mask 前后表示算距离超阈值判异常（非重建误差）。Bohrium 摘要逐字 `125 个 UCR 数据集和 29 个 UEA 数据集上实现了比现有无监督时间序列表示 sota 的显著改进`。**arXiv 号纠偏=2106.10466**（早期候选记 2010.12806 系误记作废，避免重演 Decision Diffuser 论文号误判）。→ 判据：**先问下游要实例级还是逐点级表示**；表示层不替代预测 backbone 的不确定性校准。
+- **提升层**：工作流（下游任务选表示粒度）/ 可复用 Skill（时序表示学习正样本构造检查单）。触发词：TS2Vec、Contextual Consistency、Timestamp Masking、Random Cropping、层次对比、dilated CNN、通用时序表示。来源=Bohrium 摘要+腾讯云北大微软 AAAI2022+CSDN devpress+GitHub ts2vec_pp，4 独立域均 2026-12-14。
