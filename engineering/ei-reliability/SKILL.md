@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.83.7
+version: 3.83.8
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -486,3 +486,11 @@ version: 3.83.7
 - **★跨版本续跑要有证据**：把能载入的旧发行列进 carried 清单、保留会话身份里的版本值、并写一条"新版本载入旧发行写出的记录"的 resume 测试；载入不了的发行不进清单，其会话明确拒绝。
 - **★摘要由生成器出、构建里跑检查**：拒绝过期摘要（stale digest 直接失败）；手改摘要等于伪造身份。引入新约定要写进被摘要读取的 schema 再生成。
 - **分工**：r1314B-1 管"上一版状态怎么办"的三选一（带着走/迁移/拒绝）；本条管**用什么标识变化、什么时候才允许升版本**。→ **提升层**：工具（摘要生成与过期检查）／工作流（升级/重置决策）／可复用 Skill（身份三问：什么变了、影响到谁、要不要重置）。触发词：commandDigest、contractDigest、version only for deliberate reset、carried releases、resume test、stale digest。
+
+## r1323C-1 · 排期锚点只在"改间隔"时重置；停机只补最新一次；cron 的日字段"或/与"由 `*` 决定，永不转 RRULE（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/schedule.md`，SHA `24fd59567e5a85877738702809bec90745846043`，2026-12-14 r1323C 经 GitHub 工具实拉全文；逐串命中 `A new interval starts from acceptance time; a changed interval establishes a new anchor at edit acceptance. An unchanged interval or a name/prompt edit keeps the old anchor` / `Downtime coalesces missed intervals instead of replaying each occurrence` / `Latest-only catch-up preserves that committed floor, delivers the latest due occurrence once, and commits the first future occurrence` / `Exhaustion leaves the task stored as `ended`` / `Later missing local occurrences are skipped without consuming `COUNT`; overlaps choose the earlier instant` / `when both day fields are restricted, day-of-month **or** day-of-week may match; when either field starts with `*`, including a stepped star, both matched sets must match` / `Cron records are never converted into RRULE` / `A rule with no representable future occurrence is refused when armed` / `A one-shot delay may be shorter than a minute; the per-task delivery floor still applies after its first delivery`；全库 `补齐补发` 0 · `next(after)` 0；`RRULE` 21 处均非排期锚点语义，r995C 管时区入口分叉与 replace 语义，无本条口径）
+
+- **★锚点只在"改间隔"时才会换**：新 `every` 从**接受时刻**起算；改间隔在**编辑被接受时**立新锚；**未改间隔**（只改标题或提示词）**保留旧锚**，等价编辑还保留 IANA 别名与钉住的 UTC 目标（含毫秒）。→ 判据：**每次保存都重算锚**＝用户改个名字，提醒时间就悄悄漂了。
+- **★停机不逐次补发，只补最新一次**：latest-only catch-up 保留已提交的"下限"，**只投递最新一次到期**，再提交**第一个未来** occurrence；耗尽后任务存为 `ended`。→ 判据：**离线一周回来收 7 条重复提醒**＝把"补历史"当"补服务"。
+- **★本地日历三条边界写死**：缺失的墙钟时间（夏令时跳变）**跳过且不消耗 `COUNT`**；重叠取**较早**那个瞬间；固定间隔保持"经过时长"语义；一次性延迟可短于一分钟，但**首次投递之后**仍受每次投递下限约束。
+- **★cron 的日字段是"或"还是"与"取决于 `*`**：两个日字段都受限 → DOM **或** DOW 匹配即可；任一以 `*` 开头（**含步进星**）→ **两套都要匹配**；Vixie 语义不许在规范化时被抹平。cron 记录**永不转成 RRULE**，已存表达式与时区在读取、改描述、改目标、重启后一直权威；**没有未来可表示 occurrence 的规则在"武装"时就被拒绝**。→ 判据：**把 `0 9 1 * 1` 按"与"算**＝每月只在恰为周一的那一天触发一次。
+- **分工**：r995C 管时区双入口与 `replace` 三态；本条管**锚点/停机补齐/日历边界与 cron 日匹配**，重叠约 25%。→ **提升层**：工具（锚点与 catch-up 判定、cron 拒绝时机）／工作流（改任务别顺手重算锚）／可复用 Skill（三问：锚从哪来、停机怎么补、日历边界谁跳谁取早）。触发词：anchor on interval change only、latest-only catch-up、committed floor、missing wall time skipped、overlap earlier instant、Vixie day OR/AND、cron never RRULE、refuse when armed。
