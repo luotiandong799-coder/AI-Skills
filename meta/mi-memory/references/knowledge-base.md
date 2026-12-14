@@ -1154,3 +1154,8 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 ## r1311B-3 · 记忆条目三字段：生效时间/遗忘时间/是否参与检索；停用不删（来源：ragflow `docs/guides/memory/message_page.md`，SHA 884b6318，2026-12-14 实拉）
 - `valid date` 生效时间、`forget at` 遗忘时间（未遗忘为空）、`enable` 是否参与检索；**停用后条目仍保留、可审计，但不再影响召回**——用停用解决“暂时别召回”，别用删除。
 - 提取结果不符预期先查提取侧 prompts 与 temperature，不改存储结构。与 r1263A-2（遗忘≠擦除）分工：本条管单条生命周期字段，重叠约 35%。全库 `forget at` 0 / `遗忘时间` 0。
+
+## r1320C-1
+- **★巩固=写侧重组，不是「存一下」**：把原始消息/工具结果/观察经 merge / update / invalidate / abstract 变成更少、更干净、更长寿命的记忆；缺了它 store 只增长、每次会话检索更吵。→ 判据：一次写入后问「旧记录被合并/失效/抽象了吗」；只有 append 没有巩固＝噪声永久累积。与遗忘（降权/移除，属 decay）**分开记账**：巩固是写侧重组、遗忘是权重处理，配对但两个动作。
+- **★靠随时间反复激活，不是一次搬运；新痕迹稳定前怕干扰**：生物侧 durable 不是复制一次进 LTM，而是 spaced review/复述/睡眠反复 replay 每次再强化；新痕迹 set 之前 interference-prone。系统侧 sleep-phase consolidation 离线 deduplicate + merge 冗余（Frankland & Bontempi 2005）。→ 判据：关键约束要有离线/间隔再激活与合并，别靠一次写入；刚写入条目在巩固前排易受干扰区，别当稳定事实用。**诚实边界**：maturation 需数周重复检索、reconsolidation 需跨会话矛盾，二者在 LongMemEval 构造中结构性缺席、无消融证据，别宣称已被基准验证。
+- **★「记忆全交 LLM 自由裁量」的扁平架构缺原则性遗忘与调度**：ZenBrain 对 Mem0 的批判——删除全交 LLM、无 principled decay/scheduling、单层无记忆类型区分、无遗忘机制。→ 判据：巩固策略显式分机制（离线去重合并/干扰型遗忘/重要性评分/检索时再巩固），各对应一类失败模式，而非一个「让 LLM 想想」黑盒。与 `r1292B-1`（dreaming 写侧门禁：模型只出操作决策、回忆先摘掉再学）分工：那条管写侧门禁，本条管写侧巩固本身及其与遗忘配对。
