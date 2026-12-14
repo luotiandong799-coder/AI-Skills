@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.25
+version: 1.11.26
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -475,3 +475,12 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★move 是"发布目的地 + 删源"两个效果，可以只成一半**：目的地已发布而删源失败时，结果是 `sourceDeleted: false` 加 `sourceFailure`；取消只在 destination staging 前检查，一旦进入 commit 就两个效果都做完再汇报。
 - **判据**：把 `createIfAbsent` 实现成 stat-then-write ⇒ 并发同建可被静默覆盖；把 move 当原子 ⇒ 半成功后没有状态可汇报，调用方只能猜。
 - **提升层**：工具（文件写语义）／可复用 Skill（受守卫的批量改文件）。
+
+## r1333B-2 · 行动前事件是观察面不是拦截面：只有指针输入会等监听者（来源：同上 computer-use.md，SHA 6a4b3ebc）
+
+- **★`cua/operation-prepare` 只在 helper 做完所有"能直接拒绝"的检查、即将动手时发一次**：提交时没有监听者就不发；helper 已拒绝的请求从不发。
+- **★只有带指针输入的操作会等所有监听者结算**（或等 helper 自己的等待上限）；按键、鼠标释放等其他操作一律不等——想靠"事件里做审批"卡住一次点击，必须知道它只对指针有效。
+- **★监听者拒绝只记日志、不阻止操作**；`typeText` 与 `paste` 的文本会送到每个监听者，可能含机密——这条事件通道默认是"广播 + 可读敏感输入"，不能当默认脱敏的审计日志。
+- **★另一条 `cua/operation-submit` 才是审计位**：在提交给 native client、且按应用同意准入之后发一次，带 `finished` Promise（成功/失败/取消都会结算，成功的 activate/show 会回报窗口），适合做结果追踪，**不要拿它当拦截点**。
+- **判据**：把 prepare 当"可拦截的审批钩子" ⇒ 键盘与释放类操作根本不等人；把文本型事件当默认可打的日志 ⇒ 密码进日志。
+- **提升层**：工具（事件闸门语义）／工作流（桌面操作审计）。
