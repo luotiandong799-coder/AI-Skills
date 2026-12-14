@@ -237,3 +237,12 @@
 - **★关闭面板等于不发任何东西**：关 UI 不产生答案、不产生拒绝；continued 的问题没有 deadline，保持可答直到回复被准入。
 - **判据**：把 pending 归入"未完成即失败" ⇒ 用户晚点回答就被当成拒绝；由前端钟自己判超时 ⇒ 与 Host deadline 双源，交接浏览器后时钟不同步。
 - **提升层**：工作流（有界等待与不打断主任务）／工具（待答状态语义）。
+
+## r1333A-2 · 写/改守卫是"两个意图 + 版本令牌"而不是布尔开关；移动是两个效果（来源：同上 filesystem.md，SHA 4cc00537）
+
+- **★写意图只有两态**：`createIfAbsent`（已存在即拒 `FS_NOT_OBSERVED`，**包括探后并发出现的**——发布本身必须 no-replace）与 `replaceIfVersion`（缺失或版本不符都报 `FS_STALE_VERSION`）；"不加守卫"用**省略**表达，不是第三种枚举值，避免把无条件写伪装成一个可选项。
+- **★改是 provider 级原子动作，不是 read+write 拼装**：带守卫时**先验版本再字面匹配**（stale 报版本错而不是"没匹配上"），匹配、行尾归一、stale 检查、原子替换全在一个 mutation 临界区内；缺失目标两条路径都报 `FS_STALE_VERSION`。
+- **★patch/delete/move 共用同一套守卫与失败码**：patch 在锁内对 LF 归一文本匹配，不匹配报 `FS_PATCH_MISMATCH`（带 hunk 行号与 `stage: context/oldLines`）；delete 与 move 的源缺失一律 `FS_STALE_VERSION`（**即使调用方没给守卫**）；move 同目标报 `FS_SAME_TARGET`，并保留源行尾与 mode。
+- **★move 是"发布目的地 + 删源"两个效果，可以只成一半**：目的地已发布而删源失败时，结果是 `sourceDeleted: false` 加 `sourceFailure`；取消只在 destination staging 前检查，一旦进入 commit 就两个效果都做完再汇报。
+- **判据**：把 `createIfAbsent` 实现成 stat-then-write ⇒ 并发同建可被静默覆盖；把 move 当原子 ⇒ 半成功后没有状态可汇报，调用方只能猜。
+- **提升层**：工具（文件写语义）／可复用 Skill（受守卫的批量改文件）。

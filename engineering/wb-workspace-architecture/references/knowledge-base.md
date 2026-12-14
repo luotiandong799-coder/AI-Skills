@@ -234,3 +234,12 @@
 - **★流式与保留边界**：`saveFileStream()`／`readFileStream()` 必须施加背压、不得把整份文件收进内存；服务对保留是中立的——恢复与 fork 的会话可能共享对象，所以**引用感知的垃圾回收被推迟**，不能绑在某个会话的删除上。
 - **判据**：把 host path 当"模型一定可读的路径" ⇒ 容器/远端执行世界下读回空；按会话删除对象 ⇒ 共享引用的 fork 会话图片集体碎掉。
 - **提升层**：工具（存储与可读性分离）／工作流（流式与保留策略）。
+
+## r1333A-3 · 路径先解析成不透明目标，跨能力只换坐标不解析身份；文件 IO 不设超时（来源：同上 filesystem.md，SHA 4cc00537）
+
+- **★每个操作先把用户路径 `resolve` 成 `FsTarget{targetKey, displayPath}`**：`displayPath` 可展示，`targetKey` 是 branded 不透明键（本地后端用 realpath 形字符串）；消费者**禁解析、禁当本地绝对路径**。跨能力取坐标走 `processPath(target)`、`processPathFromHostPath(host)`、`fileUrl(target)`、`contains(parent, child)`，全程不碰 key。
+- **★`lstat` 是路径级 no-follow 探针**：`resolve` 有意跟随符号链接以得到稳定身份，需要信任边界检查的调用方先 `lstat` 拿到 `symlink` 再决定是否 `resolve`——这是"拒仓库自带的链接"的唯一入口。
+- **★文件 IO 一律没有 `timeoutMs`**：本地 syscall 至多 best-effort 中断，`fsync`/`rename` 不可能被 deadline 停住，加超时只会给出一个这道缝根本执行不了的承诺；取消仍经工具执行 signal 在 syscall 边界尽力传播。只有 bash/web 与 subprocess 支撑的 `glob`/`grep` 有超时（进程可被杀）。
+- **★流式与字节边界分工**：`streamText` 按块解码（后端负责跨块 UTF-8 与二进制拒绝）；`readBytes` 必须带 `maxBytes`，超限报 `FS_TOO_LARGE` 而**不是截断或无限缓冲**；`readByteRange` 以窗口而非文件为界；`listDir` 只回元数据，绝不读内容。
+- **判据**：把 `targetKey` 当路径拼给自己用 ⇒ 一换后端（远程/工作区 URI/file id）立刻失效；给本地写加超时 ⇒ 超时后文件可能已改完，模型却收到"失败"。
+- **提升层**：工具（路径身份与 IO 边界）／可复用 Skill（跨后端文件操作）。

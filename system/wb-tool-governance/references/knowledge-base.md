@@ -408,3 +408,12 @@ modules: EI,TI
 - **★调用方身份也收紧**：显式子代理 origin 一律拒 `DELEGATED_CALLER`，传入 agent 不是注册表里那个精确活实例拒 `CALLER_NOT_LIVE`——能替人做决定的，只有真正在替这个人跑的那个实例。
 - **判据**：为"审批超时后还能补答"加 timeout ⇒ 只读协作者获得批准权；按"谁在会话里"而非"谁精确拥有"授权 ⇒ fork/委派实例越权。
 - **提升层**：工具（审批权限边界）／工作流（共享会话的授权模型）。
+
+## r1333A-1 · 读授权按"文件版本新鲜"发放，不按"读全了"发放（来源：deepseek-harness docs/subsystems/filesystem.md，SHA 4cc00537）
+
+- **★任何窗口化读都能授权后续写/改**：`read` 的结果没有 full/partial 之分；工具在读成功后直接拿 `stat` 的 `version` 发一条 present 的 `fs/observed`，所以只要文件没变，读 10 行与读全文拿到的写权限完全相同。"我读全了吗"和"我能不能改"是两件事。
+- **★元数据 miss 也要发 absent 观测**：目标不存在时，工具先发 `{kind:'absent'}` 再把 `FS_NOT_FOUND` 交回模型；这条 absent 只授权 `createIfAbsent`（重建被外部删掉的文件），**永不授权 edit**。
+- **★观测状态按 owner 存 `WeakMap<session, Map<targetKey, FsObservation>>`**：unseen 时写映射 `createIfAbsent`、改/删报 `FS_NOT_OBSERVED`；absent 时写 `createIfAbsent`、改报 `FS_NOT_FOUND`；present 时用记录里的版本做守卫。disposal 全清（HMR 安全），策略本身不做任何文件 IO。
+- **★策略是可选插件，不是工具依赖**：移除它之后 `write` 无条件覆盖、`edit` 无条件替换，工具照跑——因为工具只调 `ctx.fs` 并发事件，从不调策略方法。`dsh-base` 默认把这行 `disabled: true`，要"先读后写"才打开。
+- **判据**：把"读全文"当写权限前置 ⇒ 大文件与分页场景永远改不了；把 absent 当"可以随便建" ⇒ 会静默覆盖刚被别人创建的同名文件。
+- **提升层**：工具（读写权限模型）／工作流（读-改-写链路）。
