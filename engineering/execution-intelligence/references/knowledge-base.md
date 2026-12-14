@@ -86,3 +86,11 @@
 - **★取消原因是类型化输入，且首因生效**：`{user | parent | hook | disposed}` 由同进程的强类型对象携带；`AbortSignal.reason` 只是运行期引用，**不授予监听者分类权**；同一活动先到的原因胜出，终态 `turn/end` 记 `aborted` 并带上该原因。→ 判据：**从 signal 反推"谁取消的"= 猜**；不记原因就没有归因依据。
 - **★取消可选保留队列，失败必须冒泡**：`keepInbox` 只中止当前回合、保留未开始与排队工作；队列写入本身失败时**活动照样中止并把错误抛给调用方**，不许吞掉当成"取消成功"。→ 判据：**"取消了但还在跑"与"取消时丢了队列"都是记账污染**。
 - **分工**：r1316B-3 管调用点依赖成本（频率 / 阻塞 / 放弃后仍在跑的工作）；本条管**运行区间归属与取消语义的记账**，重叠约 25%。→ **提升层**：工作流（run 区间定义与终态记账）／工具（原因枚举与 keepInbox 选项）／可复用 Skill（三问：这段区间归谁、谁取消的、队列保住了吗）。触发词：whenIdle whole agent、owned interval、MessageId is not a handle、first cause wins、signal.reason no authority、keepInbox、queue-write failure propagates。
+
+## r1322B-3
+- **★整表替换 ⇒ 条目不需要稳定身份**：每次写都整表覆盖（last-write-wins），所以条目**刻意不带 id、优先级、activeForm**；要改一条就整表重写。→ 判据：**给整表替换的条目发 id = 引入一套没人维护的稳定标识**；反过来，**要稳定身份就别用整表替换**（两者不能兼得）。
+- **★三态就是完整生命周期，够用就别加**：`pending / in_progress / completed` 覆盖模型与界面都需要的可移植状态；并行工作允许**同时多个 `in_progress`**。→ 判据：**加 blocked/waiting 等第四态 = 每多一态就多一套谁来迁移的规则**。
+- **★清单事件只存整表快照**：log-only、带完整替换列表，回放直接得到最新清单，不靠增量补丁。→ 判据：**增量补丁式清单 = 丢一条事件就永久错位**。
+- **★提醒默认关、按步数计时、只推有界摘录**：`reminder.enabled` 默认 false（`dsh-base` 里也是关的）；开启后走 **host-only 投影**而不是客户端投影；触发条件是“清单仍有未完成项**且连续 `intervalSteps` 条 assistant 消息没变**”，推送内容是“维护指引 + **以第一个未完成项为中心的有界摘录**”。→ 判据：**每次模型步都提醒 = 噪声；推整张清单 = 用维护提示挤掉工作上下文**。
+- **★重置与解除条件要写死**：后续一次 Todo 写入或提醒成功送达都会**重置计时间隔**；清单变成全部完成或空则**解除**提醒；此外还要求该 Agent 作用域内 `todo_write` 可见。→ 判据：**只在“没变”上计时、不在“写过/提醒过”上重置 = 同一个清单被反复催**。
+- **分工**：`meta/knowledge-governance` r955B-3 管窄接口的列表参数覆盖风险；本条管**任务清单的身份模型与提醒契约**，重叠约 15%。→ **提升层**：工具（整表快照 + 三态）／工作流（提醒按步数计时并重置）／可复用 Skill（三问：这张表会不会被整表覆盖、状态够不够迁移、提醒的解除条件是什么）。触发词：whole-list replace、no stable identity、three-state lifecycle、opt-in reminder、host-only projection、bounded excerpt、restart on write。

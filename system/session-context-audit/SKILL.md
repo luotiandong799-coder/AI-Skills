@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.6
+version: 1.0.7
 agent_created: true
 module: SI
 description: >-
@@ -113,3 +113,13 @@ node ...\audit.mjs --json
 - **★声明式交付只声明、不复制**：`PresentedFile` 的语义是“该文件当前内容仍在原路径”，每个回合**只对最后一次成功的 `present` 结果**追加一次声明；中间态 present 不进交付档。→ 判据：**把中间稿也记成交付 = 交付清单里混进废弃版本**。
 - **★对比失败分两级**：超 `diffTimeoutMs` 降级为 `coarse`（整文件按“全替换”呈现）而不是报错；只有**活会话**的快照读失败才抛异常。→ 判据：**超时直接抛错 = 大文件永远看不了差**；**死会话也抛错 = 打开历史就崩**。
 - **分工**：r1318B-1 管作用域例外登记、r1319C-1 管测量快照；本条管**log-only 事件与惰性服务的持久边界**，重叠约 20%。→ **提升层**：工具（事件存指针 + 服务按需算）／工作流（交付清单只认最终一次）／可复用 Skill（三问：日志里存的是指针还是对象、会话没了还算不算数、失败是降级还是抛）。触发词：log-only pointer、summary(sessionId, seq)、disposed session、latest replaces earlier、declared not copied、coarse fallback。
+
+## r1322B-1 · 状态选择只有一个落盘窗口：下一次被接受的回合内 pre-step；取消不改日志，通知只在跨状态时发（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/plan.md`，SHA `7d3256ed398e49ef7437c6345347185443f9bd2f`，2026-12-14 r1322B 经 GitHub 工具实拉全文；逐串命中 `Because every session event is turn-enclosed, a user selection remains pending until the next accepted in-turn pre-step appends it before request derivation` / `A selection never forces continuation` / `a no-op when the target equals the logged-or-already-pending state` / `The only append point while an agent is running is a prepended \`agent/pre-step\` listener` / `Prompt admission happens before a turn and cannot append \`plan/mode\`` / `only when the last logged request header described the other state` / `An append failure cannot block the turn, and the selection remains pending` / `remains process-local and is lost if the process exits` / `an opposite pending selection was cleared; the logged state already matches` / `resume, fork, and compaction recover both from the log`；全库 `plan/mode` 0 · `回合内 pre-step` 0 · `选择落盘窗口` 0 · `进程内状态` 0）
+
+- **★每个会话事件都必须被回合包住，所以选择只能“等门”**：用户的选择先记成 pending，由**下一次被接受的回合内 pre-step**在派生请求之前落盘；提示准入发生在回合开始之前，**没有写事件的能力**，所以提示阶段做的选择由它开启的那一轮的第一个被接受 pre-step 落盘（第 1 回合第 1 步也算、请求恢复重试也算）。→ 判据：**在准入期硬写事件 = 要么写进日志但没有回合边界、要么直接丢**。
+- **★选择从不“顺带续命”**：一个回合的最后一个被接受 pre-step 之后做出的选择，不会强行再开一步，而是留到下一个回合。→ 判据：**改个开关就把回合拖长 = 状态变更在冒充工作**。
+- **★四态返回比布尔值信息量大**：`committed`（已落盘）/`queued`（等下一次 pre-step）/`cancelled`（反向 pending 被清、日志本就已是目标态，**不改日志**）/`noop`（目标与已落盘或已 pending 相同）。→ 判据：**只回 true/false = 调用方分不清“已经生效”和“排着队”**。
+- **★通知只在“跨状态”时发一条**：落盘时只当**最后一条请求头描述的是另一状态**，才追加一条插件来源的 `user/message` 通知，模型因此恰好在上下文变化时被告诉一次。→ 判据：**每次选择都发通知 = 同一个状态被反复告知，白烧上下文**。
+- **★落盘失败不能挡住回合**：append 失败时回合照跑，选择继续 pending 等后续 accepted pre-step；但**回合最后一个 pre-step 之后的选择是进程内状态，进程退出即丢**。→ 判据：**把“没落盘”当“已生效” = 重启后状态回退且没人发现**。
+- **★恢复只认日志**：resume、fork、压缩恢复都从日志重建日志态与 pending；客户端只拿到裁剪过的 `{ active, pending }`。→ 判据：**恢复读内存 = fork 出来的会话状态对不上**。
+- **分工**：r1314A-3 管 `session/event` 与 `agent/*` 双通道；本条管**回合内事件唯一的落盘窗口与选择四态**，重叠约 25%。→ **提升层**：工具（pending + pre-step 落盘）／工作流（不在准入期写状态）／可复用 Skill（三问：这事件有回合边界吗、能落盘吗、落盘失败了会怎样）。触发词：turn-enclosed event、pending until pre-step、prompt admission cannot append、committed/queued/cancelled/noop、notice only on transition、process-local loss。

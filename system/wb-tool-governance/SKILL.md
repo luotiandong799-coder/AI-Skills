@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.18
+version: 1.0.19
 agent_created: true
 module: EI
 modules: EI,TI
@@ -273,3 +273,13 @@ modules: EI,TI
 - **★审批请求不复制工具参数**：`ApprovalRequest` 有意不带 arguments，靠 `callId` 挂到**已经流式发出**的那次工具调用，避免第二份副本漂移；`displayReason` 只给人看（可本地化），`reason` 才是审计文本。→ 判据：**审批卡上再渲染一份参数 = 两份参数迟早不一致，用户批的和执行的不是同一件事**。
 - **★策略取值只认日志最后一条**：`effectivePolicy` 读会话日志里最后一条 `approval/policy`，`setApprovalPolicy` 是唯一写路径，回放才能重建覆盖值；两种策略都整体进入运行上下文快照（不动系统提示节点）。→ 判据：**策略存在内存变量里 = 重开后权限状态回退**。
 - **分工**：r1305A-2 管“只有一次性放行成立”的结果词汇；r1309B-1 管审批依据要上游带入；本条管**审批的时序、强制点与记档完整性**，重叠约 30%。→ **提升层**：工具（审批服务的三条硬线）／工作流（回合内才问、策略改走日志）／可复用 Skill（四问：在回合里吗、谁强制策略、记档成功了吗、参数只有一份吗）。触发词：open turn required、idle ask rejects、policy before waterfall、unlogged decision rejected、callId not arguments、last policy event。
+
+## r1322B-2 · 状态切换工具的失败语义要分开建模：继续=失败、放弃=approved:false 收尾、不可用=失败；工具可见性只增不减（来源：同上 `docs/subsystems/plan.md`，SHA `7d3256ed398e49ef7437c6345347185443f9bd2f`，2026-12-14 r1322B 经 GitHub 工具实拉全文；逐串命中 `disclosed progressively` / `Cancelling a first entry before it is appended removes it again` / `a call before the first entry returns \`UNKNOWN_TOOL\`` / `fails with \`PlanModeError\` \`PLAN_NOT_ACTIVE\`` / `requires a complete markdown plan starting with a \`#\` heading, rejecting any other plan with \`ToolArgsError\`` / `records a silent (non-narrated) pending exit` / `remains active for the rest of the assistant's current tool batch` / `Keep-planning is a failed call with \`PlanModeError\` \`PLAN_REVISION_REQUESTED\`` / `A dismissed review returns \`{ approved: false }\` and concludes the turn` / `also fail the call rather than silently leaving plan mode`；全库 `渐进披露` 0 · `PLAN_NOT_ACTIVE` 0 · `PLAN_REVISION_REQUESTED` 0 · `approved: false` 0）
+
+- **★“继续修改”要建模成失败，不是建模成继续**：用户要再改一轮时返回**失败调用** `PLAN_REVISION_REQUESTED` 并携带反馈，模型据此改稿再提交；只有“通过”才是成功。→ 判据：**把“再改改”做成 success + 一个字段 = 模型会当成已交付继续往下做**。
+- **★“放弃”是 approved:false 并结束回合**，不是错误、也不是留在原地：审阅被关闭后本轮收尾，状态保持到用户下一条消息。→ 判据：**把放弃做成异常 = 界面报错、回合还悬着**。
+- **★不可用和中断要失败，不许静默留在状态里**：缺交互通道（`ToolContextUnavailableError`）或审阅期间服务重载（`PLAN_REVIEW_INTERRUPTED`）都让这次调用失败，而不是“假装还在等”。→ 判据：**静默留在等待态 = 用户以为在等答复，其实通道早没了**。
+- **★工具按状态渐进披露，且进入后只增不减**：选中态生效后为该 Agent 加上 `exit_plan_mode`，一旦真正进入过就在整个 Session 保留（后续状态切换只改引导文本）；**首次进入在落盘前被取消则移除**；首次进入前调用是 `UNKNOWN_TOOL`，未提交时调用是 `PLAN_NOT_ACTIVE`。→ 判据：**状态来回切就把工具来回摘挂 = 模型每次都要重新发现工具，且批内调用会突然变未知**。
+- **★参数即契约**：退出必须交一份以 `#` 开头的完整 markdown 计划，其它形态一律 `ToolArgsError`。→ 判据：**接受任意文本当计划 = 审阅对象不可预期**。
+- **★批准不打断当前工具批次**：通过只记一条静默（不叙述）的 pending 退出，下一次 accepted pre-step 才落盘，所以**当前这一批工具调用仍在原引导下跑完**，转换由工具结果本身告知。→ 判据：**批准即立刻改引导 = 同一批调用前后遵循两套规则**。
+- **分工**：r203 与 `wb-skill-authoring` 已立“硬强制走钩子/deny、软引导走提示”；本条补**状态切换工具的失败分型与可见性生命周期**——另注：plan 与沙箱/审批**互不读写**对方状态（零耦合、可独立配置），重叠约 20%。→ **提升层**：工具（错误语义与渐进披露）／工作流（批内不改规则）／可复用 Skill（四问：继续算成功还是失败、放弃走哪条路、不可用怎么办、工具何时摘）。触发词：revision requested as failure、dismiss approved false、PLAN_REVIEW_INTERRUPTED、progressive disclosure、never retract、batch keeps guidance。
