@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.32
+version: 1.0.34
 agent_created: true
 module: EI
 modules: EI,TI
@@ -392,3 +392,19 @@ modules: EI,TI
 - **★热路径与退出契约**：`emit()` 必须非阻塞入队（从 `session/event` 热路径同步调用，抛错由协调器容纳）；`flush()` 可选且 fire-and-forget，多数后端不该实现（与 shutdown 的 drain 并发冲突）；`shutdown()` 必须送达此前全部 emit，包括 flush 在途时入队的，协调器在调用前先发 shutdown 标记——其拒绝只记警告，绝不让应用拆卸失败。
 - **判据**：在采集点就地脱敏 ⇒ 要么改坏日志、要么漏脱一条；让 flush 与 shutdown 并发 ⇒ 最后一批丢在退出门口。
 - **提升层**：工具（出口治理与故障隔离）／工作流（退出必达）。
+
+## r1332A-1 · 会话「结束」是两个正交维度：send 为什么返回 ≠ 顶层 shell 是否还活着（来源：deepseek-harness docs/subsystems/terminal.md，SHA 12eab2f3）
+
+- **★`TerminalWaitReason` 只描述"这一次 send 为什么把控制权交回"**：`stdin_read` / `inferred_idle` / `timeout` / `session_exit` 四态，与 `TerminalSessionStatus`（`running` 或 `exited{exitCode, signal}`）完全独立，服务端刻意不让一个字段兼任两件事。
+- **★静默或超时返回时顶层 shell 可能还活着**：`session_exit` 专指顶层 shell 退出，不是"任意前台子进程退出"。因此"这条命令跑完了吗"必须两个维度合读——wait 原因给的是控制权，session 状态给的才是生死。
+- **★`inferred_idle` 是推断出来的空闲，不是读到了提示符**：把推断态当"命令成功结束"就是把启发式当事实；对需要确定结局的任务，只能认 `session_exit` 或自己的 deadline。
+- **判据**：把一次 send 返回当完成信号 ⇒ 长驻进程被误报结束；只盯 `sessionStatus` ⇒ 永远等不到 timeout 交出控制权的那一刻，前台白等。
+- **提升层**：工具（交互式会话结局语义）／工作流（长驻 shell 的完成判定）。
+
+## r1332A-3 · 会话发布有门槛：setup 成功才发布，清理失败保留而不替换取消原因，所有权按精确 Agent 比对（来源：同上，SHA 12eab2f3）
+
+- **★发布前置于 setup 成功**：`TerminalSessionService` 只在 backend setup 成功后发布 session；backend 清不掉部分启动资源时以 `TerminalBackendCleanupError` 拒绝，disposal 保留这次清理失败，但**不替换调用方自己的取消原因**——两个错误各归各位，谁也别想覆盖谁。
+- **★认主按精确的 owning Agent**：授权比对的是注册 Agent 对象本身，不是名字也不是猜出来的 id；`TerminalSessionId` 是服务铸造的 branded id，可选名称只是 owner-local 的展示元数据，不能进权限判断。
+- **★`hasOwnerActivity(owner)` 覆盖 spawn→close 全区间且无发布间隙**：正在 spawn、尚未发布的会话也算活动，否则并发清理会在这个窗口里把它当"不存在"直接放过。
+- **判据**：setup 半途失败也登记 id ⇒ 泄漏一个谁也关不掉的会话；按名字认主 ⇒ 重名即越权；活动判定只查已发布表 ⇒ 清理与创建撞车时漏杀。
+- **提升层**：工具（会话发布与所有权）／工作流（失败清理与并发回收）。
