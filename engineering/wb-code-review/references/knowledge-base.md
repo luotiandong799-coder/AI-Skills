@@ -40,3 +40,10 @@
 ## r1314A-1 · Git 扫描安全与失败重跑纪律（KB 镜像）（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/git-workflow.md`，SHA `a59e63c22ae6108ff7030cd9d16df76895ce51d2`，2026-12-14 r1314A 实拉）
 - ref×tree 扇出：逐 ref 跑 `git ls-tree -r`/`git show` 是乘法，`sort -u` 前可占 GB；源码搜索用 `rg` 扫工作树，历史用具名 ref + 显式路径 + `--max-count` 有界输出；无修饰 `--all` 不是第一诊断；无界扫描先量 ref 数、说明代价、拿确认。
 - CI 重跑：`gh run view --log-failed` 看日志，`gh run rerun --failed` 只跑失败作业，成功作业保留；改码必须推新提交验证（旧 run 测旧 commit）；局部重跑缺分片/选择证据时回落到全量，残缺证据只能参考。
+## r1315A-1 · 公开面纪律：测试的方便不许冻成公开承诺，出口键全仓一个含义（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `a test-only need never becomes a permanent export` / `The rule stops a test convenience from freezing into published API` / `a default export beside the four makes the Loader discard the function plugin's namespace` / `a package never opens a key for its own local purpose` / `A key that only a handful of packages use without a documenting owner is not a precedent`；全库 `测试便利` 0 · `永久导出` 0 · `public API` 0）
+- **★测试需要不是公开理由**：同包测试走相对 `../src/...` 或文档化的 `./src/*` 子路径拿内部实现，绝不为了测试把 helper 加成第五个导出。→ 判据：**为测试开的门，最后都成了别人依赖的墙**——一旦发布就删不掉。
+- **★入口两种形式不许混用**：函数式插件具名导出 `name`/`inject`/`Config`/`apply`，服务式插件默认导出类；两者并存时加载器会丢掉具名命名空间，等于插件没加载。→ 判据：一个为图方便的 `export default` 就能让四件套失效。
+- **★出口键一个含义、全仓一致**：`./client`、`./types`、`./src/*` 这类标准键各有唯一含义；要新开键，先改拥有该规则的文档与机检、再落地。"只有几个包这么用"不是先例，是待审项。→ 判据：**每个包一套自己的键，等于出口面没法定检**。
+- **★边界**：只约束加载器插件入口；内部模块、helper、hook 照常导出，Host 入口的服务定义类与错误类型是预期导出，测试夹具留在自己包内。
+- **审查问句**：这次改动有没有让"测试的方便"变成"永久的承诺"？有没有新增一个只有本包懂的出口键？
+- **分工**：r1314A-1 管扫描规模与 CI 重跑证据链；本条管**导出面与公开契约**。→ **提升层**：工具（导出面机检）／工作流（审查清单新增两项）／可复用 Skill（"方便 vs 承诺"问句）。触发词：test-only export、permanent export、Loader 四件套、mixed entry、exports key set、not a precedent。

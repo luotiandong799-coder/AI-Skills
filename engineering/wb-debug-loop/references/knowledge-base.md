@@ -5084,3 +5084,10 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - 正反例成对并写明"错的在什么负载/条件下才炸"；只写禁令不写触发条件等于没写。
 - 三个高发实例：正交结果（timedOut/signal/exitCode）各自直报不嵌套；一个值只表一个事实（unknown/empty/value 三态判别式）；时序不承载正确性（禁止靠 microtask/setTimeout 决定对错）。
 - 规则绑消费者跨越的公共边界：内部可抛，公共 API 必须归一，让调用方只凭契约就能说出失败来源。
+## r1315A-3 · 宿主会改写你的命令：跨平台语义陷阱与 EDR 静态评分（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/cross-platform-support.md`，SHA `955b4a7beb1d9bbacfcb89851b73cc55df0abe1b`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `--shell picks the shell a terminal is; --command is typed into whatever shell the host spawned` / `MSYS rewrites the /c` / `under --, wsl.exe expands $name in every argument` / `behavioural EDR scores each of those, and being signed does not clear them` / `the interactive login shell prints the distro banner to stdout` / `Never hardcode e.metaKey`；全库 `EDR` 0 · `ExecutionPolicy Bypass` 0 · `EncodedCommand` 3（均在守卫 deny 清单，非本条语境））
+- **★平台差异一律运行时判定**：快捷键不硬编码 `metaKey`（Mac 用 `⌘`、其他用 `Ctrl+`），路径用 `path.join`/`Join-Path`，不假设 `/` 或 `\`；标签也跟着平台换。
+- **★"选 shell"和"发命令"是两条通道**：`--shell` 决定这个终端**是什么** shell；`--command` 只是把文本**键入**宿主已经生成的那个 shell。用"选 shell"的方式传命令，会静默多出一层子进程——排障先分清走的是哪条。
+- **★命令看起来对、行为不对，先怀疑宿主改写**：Git Bash(MSYS) 面板里 `cmd.exe /c` 的 `/c` 会被改写成路径；`wsl --` 之后的参数里 `$name` 会被展开成空，脚本被悄悄改写；解析 `wsl.exe` 的 stdout 时必须走"捕获式登录壳"，否则 distro 横幅混进输出。
+- **★脚本要过 EDR 静态评分**：`-ExecutionPolicy Bypass`、`-EncodedCommand`、每次操作新起解释器、运行期 `Add-Type` 编译，都会被行为评分逐项记账，**签名也不会清除**——优先写成静态、一次性、可读的脚本。
+- **落地**：排障清单加一问"这条命令在它真正的宿主里是什么语义"；写 Windows 自动化时先避开上面四种写法，再谈功能。
+- **分工**：`wb-execute-discipline` 管作用域与不可逆边界；本条管**命令在具体宿主上的真实语义**。→ **提升层**：工具（跨平台命令构造）／工作流（平台陷阱排查清单）／可复用 Skill（"宿主改写了什么"三问）。触发词：metaKey、Join-Path、--shell vs --command、MSYS /c、wsl $ 展开、EDR 行为评分、Add-Type、login shell banner。

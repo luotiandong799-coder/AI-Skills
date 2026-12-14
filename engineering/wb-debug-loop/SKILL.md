@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.5
+version: 1.441.6
 agent_created: true
 module: RI
 modules: RI,TI
@@ -213,3 +213,10 @@ modules: RI,TI
 - **★三个可直接套的高发实例**：①**正交结果各自直报**——超时、信号、退出码各自独立暴露，绝不把一个标志塞进另一个分支（"被信号截断"被读成"干净成功"）；②**一个值只承载一个事实**——未知 / 查过为空 / 无法判定用三态判别式，不用一个 `null` 兼表三义；③**时序不承载正确性**——正确性来自具名调用点与显式状态，不来自回调落在事件循环哪一格。
 - **★规则绑"消费者跨越的那条边界"，不绑每个函数**：内部 helper 可以抛，公共 API 必须归一（把 provider 抛错 / 结束块 / 包装层缺陷归一成终端 finish 块），让调用方只看公共契约就能说出失败来源。
 - **分工**：本技能既有节管复现与定位流程；`wb-tdd` 管测试准入；本条管**缺陷类规则的写法与判定问句库**。→ **提升层**：模型（判据化）／工作流（评审问句）／可复用 Skill（"事故→判定→边界"三段式规则模板）。触发词：defect class、judged condition、boundary is、orthogonal outcomes、timedOut/signal/exitCode、one value one fact、timing does not carry correctness。
+## r1315A-3 · 宿主会改写你的命令：跨平台语义陷阱与 EDR 静态评分（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/cross-platform-support.md`，SHA `955b4a7beb1d9bbacfcb89851b73cc55df0abe1b`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `--shell picks the shell a terminal is; --command is typed into whatever shell the host spawned` / `MSYS rewrites the /c` / `under --, wsl.exe expands $name in every argument` / `behavioural EDR scores each of those, and being signed does not clear them` / `the interactive login shell prints the distro banner to stdout` / `Never hardcode e.metaKey`；全库 `EDR` 0 · `ExecutionPolicy Bypass` 0 · `EncodedCommand` 3（均在守卫 deny 清单，非本条语境））
+- **★平台差异一律运行时判定**：快捷键不硬编码 `metaKey`（Mac 用 `⌘`、其他用 `Ctrl+`），路径用 `path.join`/`Join-Path`，不假设 `/` 或 `\`；标签也跟着平台换。
+- **★"选 shell"和"发命令"是两条通道**：`--shell` 决定这个终端**是什么** shell；`--command` 只是把文本**键入**宿主已经生成的那个 shell。用"选 shell"的方式传命令，会静默多出一层子进程——排障先分清走的是哪条。
+- **★命令看起来对、行为不对，先怀疑宿主改写**：Git Bash(MSYS) 面板里 `cmd.exe /c` 的 `/c` 会被改写成路径；`wsl --` 之后的参数里 `$name` 会被展开成空，脚本被悄悄改写；解析 `wsl.exe` 的 stdout 时必须走"捕获式登录壳"，否则 distro 横幅混进输出。
+- **★脚本要过 EDR 静态评分**：`-ExecutionPolicy Bypass`、`-EncodedCommand`、每次操作新起解释器、运行期 `Add-Type` 编译，都会被行为评分逐项记账，**签名也不会清除**——优先写成静态、一次性、可读的脚本。
+- **落地**：排障清单加一问"这条命令在它真正的宿主里是什么语义"；写 Windows 自动化时先避开上面四种写法，再谈功能。
+- **分工**：`wb-execute-discipline` 管作用域与不可逆边界；本条管**命令在具体宿主上的真实语义**。→ **提升层**：工具（跨平台命令构造）／工作流（平台陷阱排查清单）／可复用 Skill（"宿主改写了什么"三问）。触发词：metaKey、Join-Path、--shell vs --command、MSYS /c、wsl $ 展开、EDR 行为评分、Add-Type、login shell banner。

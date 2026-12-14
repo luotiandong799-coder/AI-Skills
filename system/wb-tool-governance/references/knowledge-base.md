@@ -166,3 +166,9 @@ modules: EI,TI
 - 失败回执只有四件：稳定规则码、精确主体、实测证据、受支持修复；只许按 supportedFixes 修，禁发明修法与无结构重试猜。
 - 修正两轮上限，用完即停并如实报未过；视觉评审单列通道，不混机器门。
 - 最后良好版保活（保存不完整/非法时继续显示已验版）；真值披露进产物（illustrative vs measured）；可选配置档 fail-closed。
+## r1315A-2 · 门禁红了只许改被指名的对象：放宽扫描、删掉失败段都是拆门禁（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `Editing the scan or relaxing its policy so that a change can land is not a normal edit` / `The fix goes into the manifest, never into the policy file or the scan` / `Relaxing PACKAGE_DEPENDENCY_POLICY, or dropping the scanned section that fails, to go green` / `Restating a required-devDependency package list or the field rules on this page instead of linking the policy file` / `a mismatch is a hard scan failure rather than a warning a reviewer can waive`；全库 `放宽门禁` 0 · `改策略` 0）
+- **★失败的处理顺序是固定的**：本地复现 → 读诊断 → 改**它点名的那个清单** → 重跑，直到全绿。诊断必须够精确：文件 + 段 + 依赖 + 期望写法（实例 `packages/example/package.json: dependencies.X must use workspace:*, found workspace:~`）。
+- **★为了让改动落地而放宽策略，等于拆门禁**：改扫描脚本、删掉失败的那一段、把硬失败降成告警，都是"把守卫关掉换绿灯"；这属于改规则，要先改拥有该规则的文档与机检、再经域主确认，理由写在改动上。
+- **★策略只有一个 owner，文档只链接不复述**：阈值、必填清单、豁免都住在策略文件里；文档抄一份就会漂移，抄的那一刻两张表已经开始不一致。→ 判据：**同一条规则出现两处文本，早晚一处过期**。
+- **★一致性判定交给机检，不留人工豁免口子**：同族/同名依赖全仓同一写法，不一致是硬失败而非"评审可以豁免的告警"——可豁免的规则等于没有规则。
+- **提升层**：工具（策略单一 owner + 机检）／工作流（红了的四步处置）／可复用 Skill（"这红该改谁"一问：改产物 / 改规则 / 改机检？）。触发词：fix the manifest it names、relax the policy、single owner、restate thresholds、hard failure not waivable。

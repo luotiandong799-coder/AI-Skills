@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.10.1
+version: 1.10.2
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -105,3 +105,10 @@ modules: EN
 - **★改码后必须验证新提交**：重跑旧 run 测的仍是它原来那个 commit；既然改了代码就推新提交去验证，别拿旧 run 的绿当新代码的证据。
 - **★局部重跑的取证不完整**：部分重跑可能缺分片产物与用例选择计划，执行会回落到全量清单；残缺的选择证据只能参考，不能据此开启选择性执行。
 - **分工**：`wb-execute-discipline` 管命令执行前的作用域与不可逆边界；本条管**扫描规模与 CI 重跑的证据链**，重叠约 30%。→ **提升层**：工具（有界诊断命令）／工作流（CI 重跑纪律）／可复用 Skill（扇出乘数问句）。触发词：ref×tree、git ls-tree -r、rg over worktree、--max-count、--all 不是第一诊断、rerun --failed、validate the new commit、selection evidence advisory。
+## r1315A-1 · 公开面纪律：测试的方便不许冻成公开承诺，出口键全仓一个含义（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `a test-only need never becomes a permanent export` / `The rule stops a test convenience from freezing into published API` / `a default export beside the four makes the Loader discard the function plugin's namespace` / `a package never opens a key for its own local purpose` / `A key that only a handful of packages use without a documenting owner is not a precedent`；全库 `测试便利` 0 · `永久导出` 0 · `public API` 0）
+- **★测试需要不是公开理由**：同包测试走相对 `../src/...` 或文档化的 `./src/*` 子路径拿内部实现，绝不为了测试把 helper 加成第五个导出。→ 判据：**为测试开的门，最后都成了别人依赖的墙**——一旦发布就删不掉。
+- **★入口两种形式不许混用**：函数式插件具名导出 `name`/`inject`/`Config`/`apply`，服务式插件默认导出类；两者并存时加载器会丢掉具名命名空间，等于插件没加载。→ 判据：一个为图方便的 `export default` 就能让四件套失效。
+- **★出口键一个含义、全仓一致**：`./client`、`./types`、`./src/*` 这类标准键各有唯一含义；要新开键，先改拥有该规则的文档与机检、再落地。"只有几个包这么用"不是先例，是待审项。→ 判据：**每个包一套自己的键，等于出口面没法定检**。
+- **★边界**：只约束加载器插件入口；内部模块、helper、hook 照常导出，Host 入口的服务定义类与错误类型是预期导出，测试夹具留在自己包内。
+- **审查问句**：这次改动有没有让"测试的方便"变成"永久的承诺"？有没有新增一个只有本包懂的出口键？
+- **分工**：r1314A-1 管扫描规模与 CI 重跑证据链；本条管**导出面与公开契约**。→ **提升层**：工具（导出面机检）／工作流（审查清单新增两项）／可复用 Skill（"方便 vs 承诺"问句）。触发词：test-only export、permanent export、Loader 四件套、mixed entry、exports key set、not a precedent。
