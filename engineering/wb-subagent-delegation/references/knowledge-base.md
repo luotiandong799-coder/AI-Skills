@@ -2170,3 +2170,12 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★命名规则先写死再谈默认**：1–32 个小写字母/数字/连字符、以字母开头、`lead` 保留；省略则取第一个空闲的 `agent-N`；名字在父的子列表内唯一。→ 判据：**允许 `lead` 或大写 = 路径解析与展示规则立刻分叉**。
 - **★处置只对“这一次激活”**：`dispose()` 关的是这条激活记录，不是“这个子会话以后还能续跑的那一次”；同名后续激活必须另算。→ 判据：**用子会话 id 当处置目标 = 关掉一次运行会误伤同一会话的后续运行**。
 - **分工**：`wb-subagent-delegation` 既有条管委派准入与交付边界；本条管**树的标识体系与名字解析语义**，重叠约 15%。→ **提升层**：工具（解析/授权分离）／工作流（失败分型）／可复用 Skill（三问：这是 id 还是名字、解析失败了怎么报、谁能授权）。触发词：session id is identity、names are references、resolve grants no authority、path never an id、AGENT_NAME_NOT_FOUND、dispose this activation。
+
+## r1326C-1 · 进入工作树不等于拥有它：enter 只认池内已注册项，exit 回进入时的 checkout，归档只回收自己创建的（来源：deepseek-harness docs/subsystems/worktrees.md，SHA 1d846852）
+
+- **★enter 是"进入"不是"确保存在"**：名字必须落在**当前 checkout 的池内**且是该仓库**已注册**的工作树；名字缺失、目录未注册、软链出池，一律 `WORKTREE_NOT_FOUND`。要新建是 create 的职责，工具先 enter、只在 NOT_FOUND 时才 create——顺序反了会静默造出重复检出。
+- **★enter 不改状态只留痕**：进入既不动 Git 也不动文件，只在会话日志记一笔；exit 据此回到**进入时那个 checkout**（不是主库）。
+- **★所有权按"谁创建"算**：fork 继承前缀里的创建 `owned=false`；**会话归档只回收它自己创建的 checkout，只进入过的永不删**。
+- **★exit 取"最长包含目录"**：在已记录（自己或继承）的工作树里，选包含当前目录的最长路径；嵌套工作树**一次退一层**，不一次跳回顶。
+- **判据**：把"进入"当"拥有"＝归档时删掉别人的分支；凭目录名猜归属＝在 linked checkout 里退到错误的库。
+- **分工**：r1214B-2 管回收前快照，本条管**进出身份与所有权判定**，重叠约 30%。→ **提升层**：工作流（并行子代理的进出纪律）／可复用 Skill（进入三问：在谁的池、注册了吗、谁拥有）。

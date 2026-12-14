@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.212.3
+version: 1.212.4
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -415,3 +415,12 @@ modules: EI
 - **★历史按追加序，不按时钟**：时钟回拨也按 append order；确认与剪枝**在同一次任务提交里**，默认最多 200 条 / 30 天并**保最新一条**；查询最新在前、用**独占 message-id 游标**翻页。→ 判据：**按时间戳排序**＝时钟一乱顺序就反，剪枝剪掉刚写的。
 - **★老数据不许编造**：旧行没有 `deliveryHistory` 时只暴露最新回执、并标 `earlierRecordsUnavailable:true`；**既无显式目标又无已知可复用目标的回执直接拒绝解码**；重复 message id、或最新回执与 `lastDelivery` 不一致同样拒绝解码。→ 判据：**补一条"默认目标"当历史**＝把一次迁移写成一次伪造的去向。
 - **分工**：r1323C-2 管投递目标三态、r1322A-2 管 log-only 指针；本条管**回执时间口径与历史可解释性**，重叠约 20%。→ **提升层**：工具（回执字段语义与解码拒绝）／工作流（按回执判断"到哪一步"）／可复用 Skill（三问：这个时间是目标还是采样、回执证明到哪、缺历史怎么标）。触发词：scheduledAt by delivery type、deliveredAt after persistence、inbox before receipt、repeat on crash、append order not clock、200 records / 30 days、earlierRecordsUnavailable、reject decoding。
+
+## r1326C-3 · 归档清理要可观测、恢复要诚实：revision + 四态、retained 要说谁留的、restore 只重建分支不找回 commit 与未提交改动（来源：deepseek-harness docs/subsystems/worktrees.md，SHA 1d846852）
+
+- **★清理是可等待的一次尝试，不是一个布尔**：每次尝试带单调 `revision`，状态 `scheduled → retained / removed / failed`；`retained` 必须说明是**仍在使用、策略、还是 Git 状态**留下的；`failed` 意味着可能留下半截目录。只报"清理成功/失败"＝无法判断该不该重试。
+- **★读清理状态不产生副作用**：查询既不启动清理、也不加载或恢复会话；`revision=null` 立即读当前值，给匹配的 revision 则等那一次结算。要"读一下"就触发删除＝审计变破坏。
+- **★restore 只重建分支，不找回历史**：分支还在就按原目录检出；分支没了才用 `baseCommit` 重建**同名**分支——**它后来多出来的 commit 不会回来**，未提交改动也不恢复；目标目录已存在直接失败。
+- **★失败保留产物但必须指明位置**：分配之后失败会留下 Git/文件系统残留，错误要带位置并保留原始 `name`/`code`；取消保持 `AbortError` 不被包装成业务错误；`onPhase` 在每阶段开始前回调且**不得抛**（抛错视为编程错误）。
+- **判据**：把 restore 当"恢复现场"＝用户以为未提交的活还在；把清理状态做成一次性返回值＝并发两次清理互相覆盖。
+- **分工**：r1214B-2 管删前快照，本条管**清理的可观测状态与恢复的能力边界**，重叠约 25%。→ **提升层**：工作流（归档可审计）／可复用 Skill（恢复能力要写在明面上）。
