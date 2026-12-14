@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.12
+version: 1.11.13
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -363,3 +363,12 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★容量取自路由，缺就拒**：预览预算按目标路由的上下文容量算；模型容量或适配器缺失时用 64 KiB 兜底，其它元数据查询失败与取消一律拒绝（**不猜容量**）。
 - **★取消晚到也不许发布**：取消后即使存储已经写完，也**阻止上下文发布**——晚到的成功不得补发。
 - **分工**：r1324A-2 管缓存到一半失败怎么留、r1324B-2 管批量读错误模型，本条管**引用快照的坐标与预算可解释性**。→ **提升层**：工具（预算与坐标口径）／工作流（引用型 RAG 的省略可核算）。
+
+## r1326A-3 · 完成播报要去重：`settled.awaited` 区分"已被等待者收走"与"还需主动播报"，且 turn 结束不代表名下任务全停（来源：deepseek-harness docs/subsystems/jobs.md，SHA d6c0d63a）
+
+- **★结算事件自带"是否已被收走"**：`settled` 带 `awaited`，为真说明有 `wait` 被这次结算释放、其调用方已把终态当自己的结果拿走——**完成播报必须跳过这条**；只有 `awaited=false` 的才播报。超时或被中断的 wait **不算**已收走。
+- **★turn 结束 ≠ 名下任务全停**：`job/settled` **可能晚于 `turn/end`**；SDK 单次运行结果只覆盖**它自己的观察窗口**，要看更晚的结算必须保留 Session 订阅或读持久历史。
+- **★缺终态记录就记为不完整**：应用拆除可能先停事件路由或关写者（正常一次性结束、信号关闭、硬进程丢失都算），终态没落盘就是缺失——**即使活注册表报过终止，也不许补一个 finishedAt**。
+- **★`producerReported` 不能当资源释放证明**：它只表示生产者用 `done` 交付了终态；forced teardown / rejection 为 false；为真也**不独立证明资源已释放**。
+- **判据**：只按状态字段播报 → 同一次结算被报两遍（等待者已拿走 + 播报再来一条）；按 turn 结束宣布"后台全清" → 进程还在跑却已对用户说完成。
+- **分工**：r961A-2/r965C2-2 管**钩子 handler 的等待语义**（awaited/异步观察/有界等待），本条管**任务结算的通知去重与观察窗口**，同名不同域，重叠约 10%。→ **提升层**：模型（何时可以宣称完成）／工作流（长任务收尾的播报纪律）。
