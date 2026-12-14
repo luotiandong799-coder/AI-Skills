@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.16.1
+version: 1.16.2
 agent_created: true
 module: VI
 modules: VI,KI
@@ -246,3 +246,12 @@ modules: VI,KI
 - **★同一窗口前后对比要同时报中位体量**：197 PR vs 65 PR（3.0x），但中位改动 1,292→422 行。→ 判据：**件数上涨可能是拆分造成的**；不报体量就把“切得更碎”记成“产能提升”。
 - **★对照要写清“变了什么”**：两个窗口都有 agent 写 PR（前 57/65），所以测的是“工作流变化”而非“有无 agent”。→ 判据：**A/B 之间只能有一个变量**，否则结论要降级为“相关”。
 - **★收敛指标要单独给**：52 个 issue 由 PR 关闭、中位 2.4 天。→ 判据：**产出、体量、收敛三栏分报**，任何一栏都不能代表整体。→ **提升层**：工作流（多 agent 产能评估）／可复用 Skill（三栏报表）。触发词：3x PRs、median PR size、issues fixed median days。
+
+## r1322C-3 · 发现面只读父目录、分支级失败隔离：看不见的会话不算“不存在”，容量观测也不预留槽位（来源：同上 `docs/subsystems/subagent.md`，SHA `01c5ca4a504fadf673dd3dddf9c90330d22b5552`，2026-12-14 r1322C 经 GitHub 工具实拉全文；逐串命中 `Entries follow parent event order without reading child logs or enumerating the Session corpus` / `recursively calls the same catalog reader in stable pre-order, preserving each parent's event order` / `An unreadable child catalog produces \`corrupt\` or \`unavailable\` and stops only that branch` / `Root read failures, missing services or projections, and cancellation reject the listing` / `repeated ids and cycles are skipped` / `Sessions absent from reachable catalogs are not discovered, including ordinary Session forks and any subagents below those forks` / `Observing it reserves no slots` / `running may exceed it after the limit is lowered` / `Occupied slots, including starting, resident, and stopping children; excludes the root`；全库 `listDescendants` 0 · `subagentCatalog` 0 · `稳定前序` 0 · `观测不预留` 0）
+
+- **★枚举只读“父拥有的目录”，不读子日志、不扫会话全集**：每个父的 `subagentCatalog` 投影自带事件序，递归按**稳定前序**拼接；不打开子会话正文。→ 判据：**列一次子代理就扫全部会话日志 = 启动/列举成本随历史总量线性涨**。
+- **★失败按分支隔离，根失败才整列失败**：某个子目录读不出来只给该分支 `corrupt`/`unavailable` 并停这一支；根目录读失败、服务缺失、取消才整体 reject。→ 判据：**一支坏了就整列报错 = 一个坏会话让整棵树都“不可见”**。
+- **★“列不出来”不等于“不存在”**：不在可达目录里的会话不会被发现，**包括普通 Session fork 以及这些 fork 下面的子代理**；重复 id 与环跳过。→ 判据：**把列举结果当全集 = 漏掉的恰好是手动 fork 出来的那些**；审计报告要写清“本清单只覆盖目录可达部分”。
+- **★容量是观测，不是预留**：`capacityOf` 只返回已占槽位（含 starting/resident/stopping，不含根）与上限，**观测本身不占槽**；上限被调低后 `running` 可以超过 `limit`。→ 判据：**看到有空位就直接并发起 N 个 = 超限；把 running>limit 判成 bug = 误报正常状态**。
+- **★活动态不是完成态**：`running/inactive` 只描述当前活动，**不描述任务是否完成、也不保证下一条消息能送达**。→ 判据：**用 inactive 判“活干完了” = 把暂停当交付**。
+- **分工**：r1315B-1 管投影是唯一读路径；本条管**树形发现面的覆盖边界与容量语义**，重叠约 20%。→ **提升层**：工具（按父目录递归 + 分支级诊断）／工作流（审计结论标注覆盖范围）／可复用 Skill（四问：读了谁、坏一支怎么办、漏了谁、空位能直接占吗）。触发词：parent-owned catalog、stable pre-order、branch-scoped diagnostics、not discovered ≠ absent、capacity observes only、running may exceed limit。

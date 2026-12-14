@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.69.3
+version: 2.69.4
 agent_created: true
 module: OI
 modules: OI
@@ -377,3 +377,12 @@ modules: OI
 - **★防递归写在编排层，不写在提示里**：子代理没有"再派一个"的能力，`*` 通配也不暴露其他 agent——链路最大深度由结构固定，不靠模型自觉。
 - **★代价要认**：深层任务必须在"一层委派"内可解，否则要主代理自己拆成串行步骤，而不是让子代理再外包。
 - **与既有条分工**：既有"双 bot 防环"管并行对话互相唤醒；本条管**委派链的硬深度上限**，重叠约 25%。→ **提升层**：工具（编排约束）／工作流（任务拆分粒度）。触发词：recursion protection、cannot call other subagents、一度委派。
+
+## r1322C-1 · 身份与名字分家：id 管路由/授权/持久化，名字只是模型可见引用；解析名字不授予任何权限（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/subagent.md`，SHA `01c5ca4a504fadf673dd3dddf9c90330d22b5552`，2026-12-14 r1322C 经 GitHub 工具实拉全文；逐串命中 `Session ids remain the only execution identity for routing, authorization, persistence, and task ownership; names are model-facing references` / `returns the Session id for \`lead\` or a full name; any other text that names no member is returned unchanged as a Session id, while a slash-separated address that names no member fails with \`AGENT_NAME_NOT_FOUND\`` / `Callers authorize the result; resolution grants no authority` / `1–32 lower-case letters, digits, or hyphens starting with a letter, other than \`lead\`` / `Omission selects the first free \`agent-N\`` / `disposal addresses this exact activation, never a later resume`；全库 `resolveName` 0 · `AGENT_NAME_NOT_FOUND` 0 · `身份不是名字` 0 · `解析即授权` 0）
+
+- **★两套标识各管一段**：路由、授权、持久化、任务归属只认 **Session id**；名字（`lead` / 斜杠路径 / `agent-N`）只是给人看的引用。→ 判据：**拿名字去做权限判断 = 改个名就换了身份**。
+- **★解析的失败方式要按“像不像 id”分开**：`lead` 与全名解析成 Session id；**其它不在树里的单 token 原样当 Session id 返回**（因为单 token 本来可能就是 id），而**斜杠路径解析不到必须硬失败 `AGENT_NAME_NOT_FOUND`**（路径不可能是 id）。→ 判据：**把没命中的路径也当 id 往下传 = 错误延后到发送/中断时才炸，且报的是“找不到会话”不是“名字错”**。
+- **★解析只是查表，不授予权限**：`resolveName` 的返回值由调用方再授权；发送、中断、指派各自校验。→ 判据：**解析成功即放行 = 名字解析被当成能力凭据**。
+- **★命名规则先写死再谈默认**：1–32 个小写字母/数字/连字符、以字母开头、`lead` 保留；省略则取第一个空闲的 `agent-N`；名字在父的子列表内唯一。→ 判据：**允许 `lead` 或大写 = 路径解析与展示规则立刻分叉**。
+- **★处置只对“这一次激活”**：`dispose()` 关的是这条激活记录，不是“这个子会话以后还能续跑的那一次”；同名后续激活必须另算。→ 判据：**用子会话 id 当处置目标 = 关掉一次运行会误伤同一会话的后续运行**。
+- **分工**：`wb-subagent-delegation` 既有条管委派准入与交付边界；本条管**树的标识体系与名字解析语义**，重叠约 15%。→ **提升层**：工具（解析/授权分离）／工作流（失败分型）／可复用 Skill（三问：这是 id 还是名字、解析失败了怎么报、谁能授权）。触发词：session id is identity、names are references、resolve grants no authority、path never an id、AGENT_NAME_NOT_FOUND、dispose this activation。

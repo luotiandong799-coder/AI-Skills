@@ -94,3 +94,11 @@
 - **★提醒默认关、按步数计时、只推有界摘录**：`reminder.enabled` 默认 false（`dsh-base` 里也是关的）；开启后走 **host-only 投影**而不是客户端投影；触发条件是“清单仍有未完成项**且连续 `intervalSteps` 条 assistant 消息没变**”，推送内容是“维护指引 + **以第一个未完成项为中心的有界摘录**”。→ 判据：**每次模型步都提醒 = 噪声；推整张清单 = 用维护提示挤掉工作上下文**。
 - **★重置与解除条件要写死**：后续一次 Todo 写入或提醒成功送达都会**重置计时间隔**；清单变成全部完成或空则**解除**提醒；此外还要求该 Agent 作用域内 `todo_write` 可见。→ 判据：**只在“没变”上计时、不在“写过/提醒过”上重置 = 同一个清单被反复催**。
 - **分工**：`meta/knowledge-governance` r955B-3 管窄接口的列表参数覆盖风险；本条管**任务清单的身份模型与提醒契约**，重叠约 15%。→ **提升层**：工具（整表快照 + 三态）／工作流（提醒按步数计时并重置）／可复用 Skill（三问：这张表会不会被整表覆盖、状态够不够迁移、提醒的解除条件是什么）。触发词：whole-list replace、no stable identity、three-state lifecycle、opt-in reminder、host-only projection、bounded excerpt、restart on write。
+
+## r1322C-2
+- **★“子代理说了什么”只认最后一条非空 assistant 消息**：空内容消息（含只带 usage 的消息）跳过；没有非空消息就退回累计文本流；两者都没有返回 `[]`。→ 判据：**把最后一条消息（哪怕是空的）当输出 = 收工时拿到空交付却以为成功**。
+- **★请求了结构化输出不等于有结构化结果**：`outputSchema` 只约束“成功捕获时”的形状；子级失败或没产出合法捕获时，provider 可以以 `stopReason:'error'` 结束。→ 判据：**拿到 structured 缺失就判“provider 违约” = 把合法失败当 bug**。
+- **★子级的失败不让结果 Promise 拒绝**：模型/传输失败以 `stopReason:'error'` **resolve** 出来，由消费方映射成 `isError` 工具结果；只有接缝表示不了的基础设施故障才 reject。→ 判据：**子级失败 reject = 调用方靠 catch 判业务失败，错误分类全糊**。
+- **★清理失败不覆盖已定稿结果**：结果已捕获时，`dispose()` 单独报失败、生命周期事件报 error，而激活结果与父通知保留原结果。→ 判据：**清理失败就抹掉结果 = 干完了活却报告没干**。
+- **★诊断文本有卫生边界**：provider 写的 `diagnostic` 不得含工具入参、文件内容、环境值、凭证、原始协议负载，长度上限 4096 UTF-8 字节，且与 `output` 分开呈现。→ 判据：**把原始请求塞进 diagnostic = 凭证与用户文件随错误一起外泄**。
+- **分工**：`wb-execute-discipline` 与 `wb-artifact-verification` 已立“stopReason 双场景”“伪工具调用”等输出护栏；本条管**子代理交付的定稿口径与失败通道**，重叠约 20%。→ **提升层**：工具（结果定稿与错误分型）／工作流（失败不进 catch 分支）／可复用 Skill（四问：哪条消息算输出、结构缺失算不算违约、失败走哪个通道、诊断能写什么）。触发词：last non-empty message、usage-only skipped、schema not guaranteed、resolve not reject、cleanup preserves result、diagnostic hygiene 4096。
