@@ -244,3 +244,8 @@
 - ★机器值（ID/成本/token 数/时间戳/日志）统一等宽 token 与同一套格式化函数。
 - ★链接去目的地（真 href，保留复制链接/新标签），按钮只做动作。
 - 提升层：模型（层次判据）/ 可复用 Skill（状态词表 + 数值格式约定）。
+## r1314B-2 · 组件夹具做展示层秒级回路（KB 镜像）（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/component-fixtures.md`，SHA `7201f95f1b24ac5453bb95ea155ccee39859b954`，2026-12-14 r1314B 实拉）
+- 纯展示改动 → 组件夹具 + 无头截图（约 1 秒）；依赖真状态/IPC/终端/窗口装饰才走整机。
+- `*.fixture.tsx` 紧邻组件，每 export 一个 `defineFixture`；可选 store/setup()/interact(frame)（portal 弹层入镜）/width。
+- id=路径（去 components 与 .fixture.tsx）+ 导出名；dev-only（import.meta.glob、lint 禁静态 import）。
+- 截图支持单条/整文件双主题/glob 2x；失败（渲染或 console 错误）必须退出非零。

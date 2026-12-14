@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.3.1
+version: 1.3.2
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -162,3 +162,11 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★节奏与文字的下限**：每 2–4s 出现新东西（有音乐时每小节换一次版式）；可读文字 ≥28px@1080（约短边 2.6%），停留 0.5s + 每词 0.3s。→ 判据：**字太多就删词，绝不缩字号**；缩字是把成本转嫁给观众的眼睛。
 - **与 `r1301B-2` 复杂度预算分工**：那条管图内元素上限（9 节点/12 箭头）；本条管**版面权重与时间预算**，重叠 <20%。
 - **提升层**：模型（版面判据）／工具（可复核的像素与毫秒阈值）。触发词：hero 40%、one hero move、secondary 50-70%、2.5s card、new thing every 2-4s、28px、cut words not type。
+
+## r1314B-3 · 风格是"系列语法"不是素材：每次先拉取校验、禁凭记忆重建，创作者的脸/声/素材/系列名一律不借（来源：GitHub `heygen-com/hyperframes`·`skills/style-sampling/SKILL.md`，SHA `3da521aa69040246f4cab7d7a242e98afb07281b`，2026-12-14 r1314B 经 GitHub 工具实拉全文；逐串命中 `A good episode is one the series' own viewers would take for the next upload` / `Never use a creator's face, voice, footage, logo or show name` / `Pull every time, resuming included` / `replaces any that differs` / `Never rebuild a template from memory, the web or a copy found elsewhere` / `Never run a kit tool from a template this session did not pull` / `Two stops belong to the person: the storyboard and the draft` / `prices, estimates, balances and credits used are not volunteered`；全库 `凭记忆重建` 0）
+- **★合格标准是"系列老观众会当成下一集"**：结构、节奏、观感、图形与声音都要对上，但换成**这个人的主题与声音**（有主持人的系列换成他本人的脸）。
+- **★只借语法，不借身份**：创作者的脸、声、素材、logo、节目名一律不进成品，也不进你对用户的说法。
+- **★模板必须现拉现校验，禁止凭记忆重建**：每次使用（含续跑）都先拉一次，与源端已核验文件比对并替换任何有差异的副本；本次会话没拉过的模板不许拿来跑工具；也不许用网上副本或"我记得它长这样"重建。
+- **★两个停点归用户**：分镜与初稿各停一次；额度/价格/余额/已用量不主动播报，硬上限写进配置文件而不是逐个调用传参，续跑时先问这条上限是否仍然有效。
+- **★别被模板吞掉主题**：新主题要按系列语法重排，而不是把旧脚本换几个名词。
+- **分工**：`r1313A-2` 管版面构图阈值；`r1313A-3` 管介质规则；本条管**风格模板的复用纪律与用户停点**，重叠约 25%。→ **提升层**：工作流（模板复用 → 分镜 → 初稿的停点）／可复用 Skill（借语法不借身份）。触发词：style template、pull every time、never rebuild from memory、creator identity、storyboard/draft stops、credit limit file。

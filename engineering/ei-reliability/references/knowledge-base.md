@@ -2772,4 +2772,8 @@
 ## r1310B-1 · 交付置信三级 + 自用一周是硬门槛（来源：github.com/google-gemini/gemini-cli docs/release-confidence.md，SHA 7b6bd062，2026-12-14 实拉）
 - 三级：自动门（CI/E2E 跨平台/发布后 smoke）→ 人工门（维护者自用 preview 满一周 + CUJ 清单）→ 数据门（错误尖峰与评测曲线）。任一级红即 no-go。
 - 失败只能回补丁到 preview，走同一条晋升链，跳过等级=绕过证据。触发词：Level 1 gates、dogfood one week、no-go。
-
+## r1314B-1 · 升级安全的状态恢复（KB 镜像）（来源：GitHub `paperclipai/paperclip`·`rules/upgrade-safe-run-state.mdc`，SHA `63a08...`（全文见 SKILL.md），2026-12-14 r1314B 实拉）
+- 改持久状态/启动配置/包身份的改动，必须在 PR 写明上一版状态：带着走 / 迁移 / 拒绝。
+- 未知标识 → 永久具名错误码且不重试；不用可重试通用码（重试改不了身份，替代会毁现场）；拒绝时保留会话/检查点/工作区。
+- 优先加一条分类规则（修类）而非逐个错误码打补丁。
+- 测试：旧存新恢复回归 + 部署落在运行中途；远程沙箱须施加真实工作区约束。

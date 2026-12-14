@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.39.1
+version: 1.39.2
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -424,3 +424,12 @@ modules: VI
 - **★「用链接去目的地，用按钮做动作」**：跳转渲染带真实 `href` 的锚点（即使长得像按钮），保留复制链接/新标签打开等浏览器能力；没有目的地、只执行动作的（保存、复制）才用 `<button>`。→ 判据：**右键没有"在新标签打开"，说明把导航做成了动作**。
 - **与 `r1299A`（运动四角色）分工**：那条管动效；本条管**静态层次、状态词汇与数值格式**，重叠 <15%。
 - **提升层**：模型（层次判据）／可复用 Skill（状态词表 + 机器值格式约定）。触发词：hierarchy through structure、survive removal of one layer、semantic status token、learn the vocabulary once、machine values monospace、link vs button。
+
+## r1314B-2 · 组件夹具（fixture）做展示层的秒级回路：一个组件一份夹具、截图即证据，只有真状态/IPC 才回到整机验证（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/component-fixtures.md`，SHA `7201f95f1b24ac5453bb95ea155ccee39859b954`，2026-12-14 r1314B 经 GitHub 工具实拉全文；逐串命中 `Render one renderer component in isolation and screenshot it headlessly in about a second, without booting Electron` / `Put a *.fixture.tsx file next to the component` / `Each named export built with defineFixture is one fixture` / `interact(frame)` / `Content portaled to <body> ... is included` / `Fixture ids are the file path ... followed by the export name` / `Fixtures are dev-only` / `any failure makes the command exit non-zero`；全库 `defineFixture` 0）
+- **★验证回路按"要不要真状态"分层**：纯展示改动用组件夹具 + 无头截图（约 1 秒、不起整机壳）；只有依赖真应用状态、IPC、终端、窗口装饰的改动才走整机路径。→ 判据：**为了看一个像素去启动整个应用，是把 1 秒的回路拖成 1 分钟**。
+- **★夹具写在组件旁边、一个导出一个场景**：`*.fixture.tsx` 紧邻组件，每个 `defineFixture` 导出即一个夹具；可选 `store`（局部注入状态，默认取切片默认值）、`setup()`（渲染前改 `window.api`）、`interact(frame)`（首帧后点开弹层，portal 到 body 的内容入镜）、`width`（高度随内容自适应）。
+- **★命名即寻址**：夹具 id = 源码根下去掉 `components/` 与 `.fixture.tsx` 的路径 + 导出名（如 `sidebar/DeleteWorktreeDirtyChangeHint:dirty`），于是可按单条、按文件、按 glob 取图。
+- **★夹具是 dev-only，别漏进产物**：通过 `import.meta.glob` 装载、不进生产构建；lint 拒绝对 `*.fixture` 的静态 import。
+- **★截图批处理 + 双主题 + 失败非零**：单条、整文件 `--theme both`、glob `--scale 2`、`--list`、`--stop`；图落缓存目录并打印路径，渲染错误与页面 console 错误逐条打印，任一失败命令退出非零。→ 判据：**"图存下来了"不等于"通过了"，失败必须让 CI 红**。
+- **★首启与热更成本要认**：首次调起 10–20 秒（起 Vite + 一个无头 Chromium），之后每张约 100ms，源码改动后首张 1–2 秒，空闲 20 分钟自退。
+- **分工**：`r1313C-1/C-2` 管视觉值来源与层次；本条管**展示层改动的取证回路**，重叠约 25%。→ **提升层**：工作流（秒级视觉回归）／工具（夹具与截图脚本）／可复用 Skill（"要不要真状态"分层问句）。触发词：component fixture、defineFixture、fixtures:shot、theme both、portal 入镜、dev-only、exit non-zero。

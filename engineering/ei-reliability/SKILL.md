@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.83.5
+version: 3.83.6
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -469,3 +469,12 @@ version: 3.83.5
 - **★"自己先用一周"是硬门槛**：日活式使用才能抓到 UX 断点；靠测试用例想覆盖"每天用起来顺不顺"是做不到的。
 - **★失败要回补丁到 preview，不是直接改 stable**：`a patch is applied to the preview channel`——修正走同一条晋升链，跳过等级就是绕过证据。
 - **与既有条分工**：`wb-artifact-verification` 管单件交付物验证；本条管**多级晋升链与时间门槛**，重叠约 30%。→ **提升层**：工作流（交付门禁）／可复用 Skill（三级清单）。触发词：Level 1 gates、dogfood one week、CUJ checklist、no-go。
+
+## r1314B-1 · 升级安全的状态恢复：持久状态必须写"上一版怎么存、这一版怎么接"，不认识的标识一律永久具名拒绝且保留现场（来源：GitHub `paperclipai/paperclip`·`rules/upgrade-safe-run-state.mdc`，SHA `63a0886de753888aead669459486a6fd1022f5fd`，2026-12-14 r1314B 经 GitHub 工具实拉全文；逐串命中 `State the previous-release story` / `carries forward, it is migrated, or it is refused` / `Refuse permanently and by name` / `Never report it as a generic retryable code` / `A retry cannot change saved identity` / `Keep saved state on refusal` / `Fix the class` / `Test the cutover` / `deploy or restart lands mid-run` / `Apply remote confinement in tests`；全库 `upgrade-safe` 1 处非此义、`permanent, named` 0）
+- **★先说上一版的故事**：任何改动"已持久化的运行/会话状态、启动配置、包身份"的改动，都要在评审里写清上一版存的东西怎么办——**带着走、迁移、还是拒绝**；三选一是必答项，不是"应该没问题"。
+- **★不认识就永久具名拒绝**：未知或不再接受的标识要映射到永久、具名的错误码且恢复流程不重试；绝不共用 `*_interrupted` 这类可重试码——重试改不了已存身份，只会重复拒绝，而"换个替代"会毁掉现场。
+- **★拒绝时保留现场**：永久拒绝要原样留下会话、检查点、工作区，并带着那个具名理由交棒。
+- **★修"类"不修"码"**：优先加一条准入/恢复规则来给不兼容状态分类，而不是往错误码列表里再添特例。
+- **★切版测两件事**：①按上一版形状存、用新代码恢复的回归；②运行可能在切版时在飞（准备中/挂载中/持租约或监听）时补一条"部署或重启落在运行中途"的用例。
+- **★远程约束必须在测试里真施加**：远程沙箱路径要有施加 provider 工作区约束的测试；纯本地跑通不证明远程路径。
+- **分工**：`r1314A-3` 管事件分层与压缩重试；本条管**跨版本切版的状态契约**，重叠约 20%。→ **提升层**：工作流（升级兼容流程）／可复用 Skill（切版三问 + 具名拒绝）。触发词：previous-release story、permanent named code、carry forward/migrate/refuse、fix the class、mid-run cutover、remote confinement。
