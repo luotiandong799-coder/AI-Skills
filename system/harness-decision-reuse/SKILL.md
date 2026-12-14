@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.1.1
+version: 1.1.2
 module: OI
 modules: OI
 ---
@@ -55,3 +55,11 @@ modules: OI
 - `https://bazel.virtuslab.com/book/2~3~1`（Bazel Knowledge Hub，独立一手；"reusing a guess" / "A false cache hit spreads a bad result" / hidden inputs broader than source files）
 - `https://www.hermetiq.com/blog/what-is-hermeticity`（独立一手；cache/parallelism/reproducibility 均建立在封闭性之上、"half a hermetic build" 成本论）
 - `https://reproducible-builds.org/`（可复现构建官方站；确定性 → 环境记录 → 可重建校验三步）
+
+## r1314C-1 · 决策单：每个开放问题都带"推荐 + 爆炸半径 + 落点 + 状态"，状态是四态机；同类合并只在逐对核验后做（来源：GitHub `paperclipai/paperclip`·`doc/design/DECISION-SHEET.md`，SHA `9203ba9ca1860704cd76b9d22cc364aa2d7e368c`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `Every open question ... each with a recommendation, blast radius, and where it lands` / `PENDING → APPROVED / OVERRIDDEN (with note) / DEFERRED` / `One shared constant IF values are truly identical; verify per-pair first, keep semantically distinct ones separate` / `only #f8fafc/#111827 is byte-identical across files` / `semantically distinct → untouched`；全库 `decision sheet` 0 / `决策单` 0）
+- **★一行一个决策**：编号 / 决策 / 推荐 / 爆炸半径 / 落点 / 状态；状态四态 **PENDING → APPROVED / OVERRIDDEN（带注）/ DEFERRED**。谁批准、谁推翻、谁推迟都要留字——只在对话里"定了"不算决策。
+- **★爆炸半径要可核**：写"零像素 / 3 个文件 / 只改名"这类可验证的量，不写"影响不大"；批准后贴提交号，让决策能被代码反查。
+- **★同类只在"真是同一个东西"时才合并**：先逐对核验。实例：三处对比色常量里只有一对字节完全相同 → 提共享常量；其余主题色、合成背景、解析兜底语义不同 → 原样保留。判据：**"值一样"不等于"意思一样"；合并语义不同的常量，是把两件事绑死**。
+- **★推翻与推迟都要写理由**：DEFERRED 写留给哪个后续动作、何时重开；OVERRIDDEN 写被推翻的原推荐，否则下一轮会有人再提同一个方案。
+- **★决策单是 Run 级交付物**：它把多份审计的开放问题（§8、§6…）收口到一处拍板，避免"每份文档各提一堆问题、没人定"。
+- **分工**：本技能既有节管"已结算决策的复用"；本条管**决策形成期的记录与拍板机**，重叠约 20%。→ **提升层**：工作流（决策收敛）／可复用 Skill（决策单六列 + 四态机）。触发词：decision sheet、blast radius、PENDING/APPROVED/OVERRIDDEN/DEFERRED、line each、verify per-pair、semantically distinct。

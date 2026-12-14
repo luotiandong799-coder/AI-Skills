@@ -161,3 +161,8 @@ modules: EI,TI
 - 先解析成物理绝对路径：`~`、`..`、相对、任意深度 symlink、尚不存在目录；解析不了（symlink 环/换行/驱动器相对/超 4096 字符）拒绝。
 - 边界带尾斜杠 `/src/`，否则 `/src-old` 也算进边界。只拦 Edit/Write/NotebookEdit，Bash/PowerShell 不受限 ⇒ **防误改不防绕过**。
 - 边界是持久状态，结束会话不解除；设置走单一写入器，`FREEZE_BUSY` 时不许宣称生效、不许直写状态文件。触发词：fail-closed、symlink 任意深度、尾斜杠、只拦写工具、会话结束不解除。
+## r1314C-3 · 交付闸与修复回执（KB 镜像）（来源：GitHub `tt-a1i/archify`·`README.md`，SHA `aff3d186b5924aca3e5fcc7b53de598f79c848bf`，2026-12-14 r1314C 实拉）
+- 交付 = 原子替换：候选过 schema/布局/HTML-SVG/路由/间距全部门后才替换目标，否则保留上一版已验证产物。
+- 失败回执只有四件：稳定规则码、精确主体、实测证据、受支持修复；只许按 supportedFixes 修，禁发明修法与无结构重试猜。
+- 修正两轮上限，用完即停并如实报未过；视觉评审单列通道，不混机器门。
+- 最后良好版保活（保存不完整/非法时继续显示已验版）；真值披露进产物（illustrative vs measured）；可选配置档 fail-closed。

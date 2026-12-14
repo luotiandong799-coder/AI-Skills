@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.4
+version: 1.441.5
 agent_created: true
 module: RI
 modules: RI,TI
@@ -204,3 +204,12 @@ modules: RI,TI
 - **★"可选但推荐"的步骤恰恰是最容易骗人的一步**：缓存命中会让"装了新版"变成"跑着旧包"，症状是"改了没生效"式假 bug。
 - **★验收轨迹要写版本号**：每份验收记录带被验版本；版本对不上，结论整体作废。
 - **判据**：说"我装的是最新版"而不出示 `--version` 输出的，等于没装。→ **提升层**：工作流（验收前置）／工具（安装与缓存边界）。触发词：卸载旧版、cache clean、--version 确认、环境归零。
+
+## r1314C-2 · 缺陷类规则库的写法：一条规则 = 一个真实发过（或差点发版）的缺陷类 + 一条判定问句 + 一条明确边界；判定只看"消费者能不能看出来"（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/general.md`，SHA `7bf80d79dc9508167f6d8465fc5cadf4a300a037`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `a class of defect that actually shipped or nearly shipped here` / `The judged condition is whether ...` / `The boundary is ...` / `Surface each independent fact (`timedOut`, `signal`, `exitCode`) on its own` / `A discriminated union or an explicit enum value`；全库 `判定问句` 0 / `正交结果` 0）
+- **★规则必须来自事故**：每条写成"这类缺陷真的上线过或差点上线"，规则就是防它复发的那一句。没有事故来源的规则只是风格偏好，会挤掉真正的红线。
+- **★每条必带判定问句，且问"审查者能看见的形状"**：不是"你怎么杀的进程"，而是"这几个事实能不能各自独立为真、能不能不进入别的分支就读到"。→ 判据：**问句问不到可见面，就等于没有判据**。
+- **★每条必写边界（什么不算、什么豁免）**：如"等失败的超时预算不算依赖时序""只为节奏服务的延迟不算""纯基础设施、无外部输入的在进程内代码不适用"。
+- **★正反例成对，并写明"错的在什么条件下才炸"**：`queueMicrotask(()=>{if(!ready)refresh()})` 轻载正常、忙载或批处理变化时丢刷新；`setTimeout(()=>setMounted(true),0)` 等一个从未被排序的渲染。→ 判据：**只写"别这么做"不写"何时会炸"，下一个人照样会写**。
+- **★三个可直接套的高发实例**：①**正交结果各自直报**——超时、信号、退出码各自独立暴露，绝不把一个标志塞进另一个分支（"被信号截断"被读成"干净成功"）；②**一个值只承载一个事实**——未知 / 查过为空 / 无法判定用三态判别式，不用一个 `null` 兼表三义；③**时序不承载正确性**——正确性来自具名调用点与显式状态，不来自回调落在事件循环哪一格。
+- **★规则绑"消费者跨越的那条边界"，不绑每个函数**：内部 helper 可以抛，公共 API 必须归一（把 provider 抛错 / 结束块 / 包装层缺陷归一成终端 finish 块），让调用方只看公共契约就能说出失败来源。
+- **分工**：本技能既有节管复现与定位流程；`wb-tdd` 管测试准入；本条管**缺陷类规则的写法与判定问句库**。→ **提升层**：模型（判据化）／工作流（评审问句）／可复用 Skill（"事故→判定→边界"三段式规则模板）。触发词：defect class、judged condition、boundary is、orthogonal outcomes、timedOut/signal/exitCode、one value one fact、timing does not carry correctness。

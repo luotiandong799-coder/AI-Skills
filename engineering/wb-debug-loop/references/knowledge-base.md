@@ -5079,4 +5079,8 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 ## r1310B-2 · 验收前环境归零四步（来源：同上 docs/release-confidence.md，SHA 7b6bd062，2026-12-14 实拉）
 - 卸载既有全局版本 → 清包缓存（`npm cache clean --force`，原文标注 optional but recommended）→ 装目标版本 → 先 `--version` 确认身份，四步之后才验收。
 - 缓存命中会把"装了新版"变成"跑着旧包"，症状是"改了没生效"式假 bug；验收记录必须带被验版本号。触发词：uninstall -g、cache clean、--version 确认。
-
+## r1314C-2 · 缺陷类规则三段式与判定问句（KB 镜像）（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/general.md`，SHA `7bf80d79dc9508167f6d8465fc5cadf4a300a037`，2026-12-14 r1314C 实拉）
+- 规则 = 真实发过/差点发版的缺陷类 + 判定问句（问审查者可见形状）+ 边界（什么不算/什么豁免）；无事故来源的规则是风格偏好。
+- 正反例成对并写明"错的在什么负载/条件下才炸"；只写禁令不写触发条件等于没写。
+- 三个高发实例：正交结果（timedOut/signal/exitCode）各自直报不嵌套；一个值只表一个事实（unknown/empty/value 三态判别式）；时序不承载正确性（禁止靠 microtask/setTimeout 决定对错）。
+- 规则绑消费者跨越的公共边界：内部可抛，公共 API 必须归一，让调用方只凭契约就能说出失败来源。

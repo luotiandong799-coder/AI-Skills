@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.7
+version: 1.0.8
 agent_created: true
 module: EI
 modules: EI,TI
@@ -180,3 +180,12 @@ modules: EI,TI
 - **★边界是持久状态，会话结束不等于解除**：边界写在状态文件里，**结束或杀掉会话不会删除它**，必须显式解除；设置要经单一写入器（解析物理路径、与清理串行），写入器失败（如 `FREEZE_BUSY`）时**不许宣称已生效**，也不许直接写或删状态文件。→ 判据：**"我关掉会话应该就没事了"是最贵的假设**——第二天新会话仍在旧边界里，或反过来被上一轮遗留的边界挡住。
 - **分工**：`wb-tool-governance` r1305A 系列管管线阶段与权限方向（谁拦、能否撤销、确认粒度）；本条管**作用域类拦截的具体实现判据**（路径解析、匹配单位、失败极性），重叠约 25%。
 - **提升层**：工具（作用域守卫实现）／工作流（越界写排查顺序）／可复用 Skill（fail-closed 三问）。触发词：freeze、写边界、fail-closed、坏 payload 拒绝、symlink 任意深度、尚不存在的目录、尾斜杠 /src-old、只拦写工具、会话结束不解除、FREEZE_BUSY。
+
+## r1314C-3 · 生成类 CLI 的交付阶段契约：验证失败返回"机器可读修复回执"，只许受支持修复、修正有界，全过才原子替换（来源：GitHub `tt-a1i/archify`·`README.md`，SHA `aff3d186b5924aca3e5fcc7b53de598f79c848bf`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `Atomic validation before delivery` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `Apply only each diagnostics[] subject's supportedFixes, within the Skill's two correction rounds` / `Last-good live preview` / `fails closed when ... missing; it is never implicit`；全库 `repair receipt` 0 / `supportedFixes` 0）
+- **★交付 = 原子替换，不是覆盖写**：同目录生成候选 → schema / 布局 / HTML-SVG / 路由 / 标签与路由间距全过 → 才替换目标；任一项不过就保持上一版已验证产物。→ 判据：**用户看不到半成品，因为替换是最后一步**。
+- **★失败给"修复回执"而不是栈**：结构化 JSON 只放稳定规则码 + 精确主体 + 实测证据 + 受支持的修复控件；**只许按 `diagnostics[].supportedFixes` 修**，不许自行发明修法，也不许拿无结构重试去猜。
+- **★修正有界**：技能内两轮修正上限，用完即停并如实报"未过"；视觉/人工评审单列一条通道，不混进机器门。
+- **★"最后良好版"保活**：监视单一源文件，只有候选过全部门才刷新；保存不完整或非法时继续显示上一版已验证结果。→ 判据：**预览的价值在于它不会说谎**。
+- **★真值披露写进产物**：作者声明的关系 ≠ 运行时影响；示意时间轴/瀑布必须标 illustrative，只有来自日志/trace 的才算实测；证据节点钉到某一个公开提交并能打开行号。
+- **★可选配置档一律 fail-closed**：缺作者、区域、私有库范围、跨界声明时直接失败，绝不隐式补全，也不去探测线上基础设施。
+- **分工**：本技能既有节管管线阶段与权限方向（谁拦、能否撤、确认粒度、结果能否替换）；本条管**生成物交付闸与修复回执契约**（失败形状、修复许可、修正轮次、替换时机）。→ **提升层**：工具（validate/deliver 的 JSON 契约）／工作流（原子替换 + 有界修正）／可复用 Skill（回执四件套：规则码/主体/证据/受支持修复）。触发词：atomic delivery、repair receipt、supportedFixes、two correction rounds、last-good、fail closed、illustrative vs measured。
