@@ -224,3 +224,12 @@ modules: EI,TI
 - **★偏好型例外只有展示权，没有权力**：不得授予执行权限、不得改能力/Agent 配置、不得改写正式工作记录；对话里的可选引导也必须保持同一套动作权限。→ 判据：**“偏好”能改权限或改正式记录 = 它是后门不是偏好**。
 - **★审查按两条线扫**：新表/新路由/新服务带领域数据却没作用域且不在清单 → 拦；某条例外跳过成员校验、或偏好授予了权限/改了配置/改了记录 → 拦。→ 判据：**只查“有没有写清单”，不查“例外有没有越界” = 漏一半**。
 - **分工**：r1317C-3 管工具名两套集合；r1317A-1 管归因与授权分家；本条管**全局作用域例外的准入与越界**，重叠约 20%。→ **提升层**：工具（清单与校验点）／工作流（例外与新增同 PR）／可复用 Skill（三问：为什么切不开、验身份了吗、它只是偏好还是能改权限）。触发词：instance-wide exception、same pull request、why scope does not fit、audit context membership、preference grants no authority、listed exceptions。
+
+## r1319A-3 · 工具结果裁剪三条硬规：按码点切、替换只改 content 并前置影子计价、部分提交可幂等重试（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/compaction.md`，SHA `474daa160bdca695eecc937098aee5fa6a44cdd9`，2026-12-14 r1319A 经 GitHub 工具实拉全文；逐串命中 `Text slicing is by Unicode code point, not UTF-16 code unit, so a retained boundary cannot split a surrogate pair` / `Grapheme clusters may still split` / `preserves the complete event data except for content, cites the shadowed node so replay can recover the replacement input` / `immediately preceded by a compaction/prune shadow-price event pricing the shadowed node through the injected token meter` / `replacements committed earlier in the pass remain durable`；全库 `码点` 0 · `代理对` 0 · `字素` 0 · `影子计价` 0）
+
+- **★按 Unicode 码点切，不按 UTF-16 码元或字节切**：按码点切保证保留边界不会劈开代理对；但**字素簇仍可能被劈开**（组合字符、emoji 序列）。→ 判据：**按字节/码元截断 = emoji 与组合字符变乱码；宣称“按字符”却按码元 = 边界承诺不成立**。
+- **★替换只改 content，其余事件数据原样保留并指向被遮蔽节点**：重放能顺着引用取回原输入，不能只留一段被截的文本。→ 判据：**截完不留指向 = 事后既不能还原也不能追责**。
+- **★每个替换前置一条影子计价事件**：紧挨着替换落一条 `compaction/prune`，用注入的计量器给被遮蔽节点定价，纯消费者**不需要逐节点状态**就能自己减账。→ 判据：**先替换后计价、或干脆不记价 = 下游账目永久对不上**。
+- **★一次 pass 中途抛错，已落地的替换仍然 durable**：失败后不许“整批重来”，重试必须按 `replacementSeq` 去重，只补没做的。→ 判据：**失败重跑整批 = 重复替换、同一节点被扣两次**。
+- **★计量口径先定再看内容**：只量文本块，非文本块计 0；先量总码点再决定是否切中段，别拿字节数当预算。→ 判据：**把图片块算进字符预算 = 该切的没切、不该动的被切**。
+- **分工**：r1318A-1 管截断与中断的保留尺度；本条管**工具结果这一类的就地裁剪**，重叠约 20%。→ **提升层**：工具（裁剪脚本的切片与幂等）／工作流（重试按替换编号去重）／可复用 Skill（三问：按什么单位切、替换留没留指向、失败会不会重复扣）。触发词：code point slicing、surrogate pair、grapheme split、shadow-price event、durable partial pass。

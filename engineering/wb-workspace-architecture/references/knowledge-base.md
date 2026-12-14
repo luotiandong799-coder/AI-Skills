@@ -119,3 +119,11 @@
 - **★只删快照，不动骨架**：SQL 迁移与 `journal` 条目全留，保留下来的快照**不改内容也不改 ID**；纯 SQL 迁移不许为凑数造一个快照。→ 判据：**清理顺手重写保留件 = 改了历史还叫清理**。
 - **★编号检查与保留检查是两套**：前者验 SQL 文件与 journal 条目，**不校验快照保留**；后者要单独核对保留件的名字。→ 判据：**跑绿了编号检查就宣布保留合规 = 漏掉一整类检查**。
 - **分工**：既有分层条管目录与状态分层、能力接缝；本条管**派生物保留窗口与历史不可动边界**，重叠约 20%。→ **提升层**：工作流（提交时同删同增、合并后重跑）／工具（保留检查独立于编号检查）／可复用 Skill（三问：这是派生物吗、窗口怎么算、合并后重验过吗）。触发词：snapshot retention、five newest、numeric prefix、journal preserved、prune after merge、retention check ≠ numbering check。
+
+## r1319A-2 · 替换用“位置跨度 + 成员清单”记账，不能拿数值区间当真相（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/compaction.md`，SHA `474daa160bdca695eecc937098aee5fa6a44cdd9`，2026-12-14 r1319A 经 GitHub 工具实拉全文；逐串命中 `a surface-POSITION span, not a numeric seq interval` / `start can be GREATER than end` / `shadowedSeqs` is the authoritative set of shadowed nodes, in surface order` / `SurfaceEventType is deliberately NOT extended` / `surfaceOp: { op: 'replace', startSeq, endSeq }` / `Region boundaries preserve tool-call/result pairing but not whole turns`；全库 `位置跨度` 0 · `非单调` 0 · `跨度记账` 0）
+
+- **★区间只是对外的边界表述，真相是成员清单**：被替换范围的 `start/end` 记的是**首末两个面上的节点**，是位置跨度不是数值区间；前一次替换把高 seq 的摘要节点放到旧范围的位子上以后，**start 可以大于 end**。→ 判据：**用 start < end 做合法性校验 = 把合法状态判成损坏**。
+- **★审计“到底删了哪些”只认 `shadowedSeqs`**：按面上顺序列的成员集合才是权威集合，任何对账、回滚、报告都以它为准，不要从区间反推。→ 判据：**从区间反推成员 = 一旦 seq 非单调就漏节点**。
+- **★摘要不许挤进消息面**：替换走独立的 `user/message` 并带 `surfaceOp: { op: 'replace', startSeq, endSeq }`，而 `SurfaceEventType` **故意不扩展**——只有产生消息的事件才进模型。→ 判据：**把记录型事件塞进消息面 = 摘要被模型当成一条新指令**。
+- **★跨度边界保持工具配对，但不保持整回合**：边界的合法性要求 tool call 与 result 仍成对，却不要求切成完整回合，所以**超大回合里已闭合的早期步骤**可以单独被压。→ 判据：**非要整回合才敢压 = 一个巨长回合永远压不动**。
+- **分工**：本技能 r1318A-3 管派生快照窗口；本条管**替换这件事的记账口径**，重叠约 15%。→ **提升层**：工具（校验与对账按成员集）／工作流（回滚按清单）／可复用 Skill（两问：这是位置还是 seq、权威集合在哪）。触发词：positional span、non-monotonic seqs、authoritative shadowedSeqs、surfaceOp replace、balanced not whole turn。

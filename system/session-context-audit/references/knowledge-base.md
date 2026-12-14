@@ -32,3 +32,11 @@
 - **★总额只在“可复算”时保留**：供应商给了精确 total，或能从权威聚合计数器复算，才写 `totalTokens`；拿不到或不一致就**省略**，不许拼凑估算。→ 判据：**估算总额与分项对不上 = 审计表自相矛盾**。
 - **★审计先声明口径**：报“这次花了多少”必须说清用的是计费输入、输出还是总额；同一份报告混用两种口径，两次审计就不可比。→ 判据：**口径不写死 = 优化前后无法对照**。
 - **分工**：r1318A-2 管紧凑流与单遍读；本条管**用量字段的分解口径**，重叠约 20%；与 `wb-max-token-saver` 的节省率计分口径分工：那边管“分子分母怎么定”，本条管“分项怎么不相交”。→ **提升层**：工具（审计脚本按三段读字段）／工作流（报告先写口径）／可复用 Skill（两问：这段是缓存吗、推理加了几次）。触发词：disjoint counts、uncached input、cacheRead/cacheWrite、billed input sum、reasoning already in output、total only when recomputable。
+
+## r1319A-1 · 压缩锁三条硬规：先开锁后收锁留孤儿证据、标记是时间点不是排他容器、旧生命周期的 start 要忽略（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/compaction.md`，SHA `474daa160bdca695eecc937098aee5fa6a44cdd9`，2026-12-14 r1319A 经 GitHub 工具实拉全文；逐串命中 `compaction/start` is appended first, then summarization, the `compaction/summary` record, and the `user/message` replacement all land, and only then `compaction/end` / `turns a crash mid-operation into a detectable orphaned lock` / `The markers are lock time points, not an exclusive container` / `revalidates only its selected positional span` / `An unmatched start before a newer session/end-seed is stale evidence from a prior lifecycle and is ignored` / `returns null without writing when no useful range exists`；全库 `孤儿锁` 0 · `compaction` 0 · `end-seed` 0 · `no-op` 0）
+
+- **★锁括住整个操作，`end` 必须最后落**：`start` 先落，然后摘要、`summary` 记录、替换消息依次落地，最后才 `end`。崩溃发生在中途 → 留下“有 start 无 end”的**孤儿锁**，可被检出，而不是被一条 `end` 谎称已完成。→ 判据：**先释放锁再写结果 = 把崩溃伪装成成功**。
+- **★锁是时间点，不是排他容器**：手动压缩在 start 与 end 之间允许无关的空闲注入插进来；手动路径**只重验它选中的那一段位置跨度**是否稳定，两标记之间飘进来的上下文在替换后仍然存活。→ 判据：**按“区间内不许有任何别人”校验 = 白丢合法注入**。
+- **★未配对的 start 分两种**：活着的未配对 start 阻塞所有入口；但比更新的 `session/end-seed` 更旧的未配对 start 属于上一生命周期，是陈旧证据，**直接忽略**。→ 判据：**一条陈年孤儿锁永久堵死压缩 = 把历史当现状**。
+- **★no-op 不写**：没有安全且有用的区间就返回 `null`，不落 start、不落 summary、不落替换。→ 判据：**为了“跑过一遍”写空记录 = 日志里多一条假动作**。
+- **分工**：r1317B-1 管日志三态、r1318A-2 管紧凑流；本条管**压缩过程的锁与生命周期**，重叠约 15%。→ **提升层**：工作流（压缩脚本的加锁顺序与异常退出）／可复用 Skill（三问：锁最后放了吗、期间允许注入吗、这条 start 是哪个生命周期的）。触发词：orphaned lock、lock time points、positional span revalidation、stale start before end-seed、no-op no write。
