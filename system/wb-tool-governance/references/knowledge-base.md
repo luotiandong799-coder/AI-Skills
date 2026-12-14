@@ -351,3 +351,11 @@ modules: EI,TI
 - **★`waitForExit()` 等的是整个受管范围清空**，不是顶层命令退出：survivor 进程继承着的 fd 不能把观测定死，`graceMs` 只用于给 provider 的终止流程与排空仍开着的采集管道留时间。
 - **判据**：拿 `done` 的 resolve 当"全部子孙结束" ⇒ 后台还跑着就误报完成；给 `done` 再加 timeout 字段 ⇒ 与调用方 deadline 双源冲突，两处判断迟早不一致。
 - **提升层**：工具（进程结局语义）／工作流（分级退出与 drain）。
+
+## r1331B-1 · 目录不是模型可写的：只有宿主操作能搬，目录消失就回原项目而不是报错（来源：deepseek-harness docs/subsystems/working-directory.md，SHA 22a79ae1）
+
+- **★模型侧没有任何"移动目录"工具**：`set()` 的调用方只能是宿主操作（worktree 创建、forge 面板、SDK 请求）；模型给一个路径，等于把 `workspace-write` 写边界一起搬走，所以这条能力门直接不给。
+- **★`ensure()` 不是"校验失败就抛"**：目录消失时它把会话恢复回原始项目，并在返回前提交这次恢复；只有原始项目也不可用或服务已释放才报 `WORKING_DIRECTORY_UNAVAILABLE`。恢复后的通知失败只告警，不回滚已提交的目录。
+- **★`set()` 失败分码**：空路径 `WORKING_DIRECTORY_INVALID`、路径不存在或不是目录 `WORKING_DIRECTORY_NOT_FOUND`；校验阶段访问钩子的拒绝等于本次访问失败、记录目录保持不动——拒绝不是回退。
+- **判据**：给模型 `cd` 类工具 ⇒ 写边界随路径漂移；`ensure` 失败即抛 ⇒ 用户删掉自己的 checkout 后整个会话不可用。
+- **提升层**：工具（能力边界与错误码）／工作流（目录自愈）。

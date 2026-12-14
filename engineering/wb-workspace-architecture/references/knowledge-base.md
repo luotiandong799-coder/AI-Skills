@@ -218,3 +218,11 @@
 - **★平台事实由 provider 报告**：`terminalEnvironment()` 给的 `posix/windows` 与 `defaultShell` 来自执行环境本身，不取 Web 服务器或浏览器的推断；`SubprocessExecutableNotFoundError` 专指可执行缺失，provider/传输故障保持普通错误，两类不混。
 - **判据**：用服务端或浏览器 env 猜用户机器 shell ⇒ 静默选错 shell；把 `./tool` 丢给 provider 猜 ⇒ 解析基准随 cwd 漂移，同一配置在两台机器上结果不同。
 - **提升层**：工具（查找与错误分类）／工作流（跨平台可复现执行）。
+
+## r1331B-2 · 会话目录一个读取点、一个事件，变更只属单会话（来源：同上 working-directory.md，SHA 22a79ae1）
+
+- **★`get(session)` 是会话目录的唯一读取点**：相对路径解析、后续 checkout 的 workspace root、写边界、文件树与变更摘要全从它取；服务记录的所有移动只落一个 `workspace-root/change` 事件。
+- **★旧事件被显式忽略**：模型还能移动目录的年代留下的 `working-directory/change` 事件已无写入方，服务不认它们；这类日志恢复时落在原项目或最后一次 `workspace-root/change` 的目录。判据：兼容旧日志时"顺手也认旧事件" ⇒ 会话被搬回早已废弃的目录。
+- **★变更只作用于一个会话**：已开终端与持久 shell 保留它们各自的目录；项目成员关系仍锚定原始项目，而不是"当前目录"。**目录是会话状态，不是全局状态**。
+- **判据**：让终端跟着会话目录一起变 ⇒ 正在跑的命令中途换目录；用当前目录推项目归属 ⇒ 在 worktree 里就把成员关系认错。
+- **提升层**：工作流（目录状态机）／工具（单一事件源）。
