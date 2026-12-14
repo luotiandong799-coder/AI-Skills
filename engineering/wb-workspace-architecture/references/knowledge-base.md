@@ -111,3 +111,11 @@
 - **★接缝是“一处换、全局变”的原因**：因此接缝要少而稳，跨接缝的耦合要显式。→ 判据：**接缝数量是架构复杂度，不是灵活性指标**。
 - **与 `wb-workspace-architecture` 既有分层条分工**：既有条管目录/状态分层；本条管**能力接缝的三角定义与替换半径**，重叠约 25%、独有增量 >70%。→ **提升层**：模型（架构判断）／工作流（能力接入）／工具（接口设计）。触发词：seam、service definition、provider、consumer、execution world。
 
+## r1318A-3 · 派生快照只留窗口，可执行历史一条不动，合并后必须重验保留集（来源：GitHub `paperclipai/paperclip`·`rules/database-migration-snapshots.mdc`，SHA `f1e9fff8f2749161878076f755a2e8fa556827a7`，2026-12-14 r1318A 经 GitHub 工具实拉全文；逐串命中 `They are not database backups or the executable migration history` / `Keep only the five newest *_snapshot.json files, ordered by their numeric migration prefix` / `Always retain the newest snapshot` / `Commit those deletions with the generated migration; do not restore them to reduce the diff` / `A branch that was correctly pruned before a merge can contain too many snapshots afterward` / `Preserve historical SQL migrations and every existing _journal.json entry` / `the numbering check validates SQL files and journal entries, but does not enforce snapshot retention`；全库 `派生快照` 0 · `剪枝只删` 0 · `journal 条目` 0 · `合并后重验` 0）
+
+- **★三类产物先分家，再谈清理**：生成用的 schema 快照 ≠ 数据库备份 ≠ 可执行迁移历史；**剪枝只动第一类**，另外两类一条都不许删。→ 判据：**把“生成用中间件”当历史一起删 = 删掉了能重放过去的证据**。
+- **★窗口规则要能一句话复述**：按数字前缀排序只留最新 5 份，不足 5 份就全留，**永远保最新一份**；删旧件与新增件同一次提交，不许为缩小 diff 把删掉的恢复回来。→ 判据：**“清理”单独一个 PR = 新件与旧件对不上号**。
+- **★合并/变基/重编号后必须重查窗口**：一条各自合规的分支，合并后可能超出上限；重编号会改变“最新”的判定，改完要重跑同一个剪枝命令。→ 判据：**“我分支上是干净的”不能当合并后的证明**。
+- **★只删快照，不动骨架**：SQL 迁移与 `journal` 条目全留，保留下来的快照**不改内容也不改 ID**；纯 SQL 迁移不许为凑数造一个快照。→ 判据：**清理顺手重写保留件 = 改了历史还叫清理**。
+- **★编号检查与保留检查是两套**：前者验 SQL 文件与 journal 条目，**不校验快照保留**；后者要单独核对保留件的名字。→ 判据：**跑绿了编号检查就宣布保留合规 = 漏掉一整类检查**。
+- **分工**：既有分层条管目录与状态分层、能力接缝；本条管**派生物保留窗口与历史不可动边界**，重叠约 20%。→ **提升层**：工作流（提交时同删同增、合并后重跑）／工具（保留检查独立于编号检查）／可复用 Skill（三问：这是派生物吗、窗口怎么算、合并后重验过吗）。触发词：snapshot retention、five newest、numeric prefix、journal preserved、prune after merge、retention check ≠ numbering check。

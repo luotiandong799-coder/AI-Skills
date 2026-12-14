@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.1
+version: 1.0.2
 agent_created: true
 module: SI
 description: >-
@@ -62,3 +62,11 @@ node ...\audit.mjs --json
 - **★半截尾要丢，帧里已完整的记录要留**：撕裂的物理尾从不返回给读者，写路径在第一次新 append 前截断它；**能从撕裂帧中完整解出的记录会被先持久重写**。→ 判据：**"日志坏了"要分"哪段是半条"与"哪段其实完整"，整段丢弃 = 丢证据**。
 - **★回合未收尾是崩溃的正常形态，不是损坏**：崩在回合中会留 open `turn/start` 而没有 `turn/end`；持久层**既不截断也不修**，`interrupted` 是唯一没有任何循环会发出的 `TurnEndReason`。→ 判据：**看到 open turn 先判"崩过"，别判"日志异常"**。
 - **分工**：本技能原有节管"字节成本排行与最慢步"；本条管**读日志时的可信度分层**，重叠约 15%。→ **提升层**：工具（审计脚本的三态判定）／工作流（复盘时间线按 append / flush 分开）／可复用 Skill（三问：这条在盘上吗、这段完整吗、这个回合收尾了吗）。触发词：best-effort append、flush barrier、never materialized、torn tail truncation、open turn/start、interrupted TurnEndReason。
+
+## r1318A-2 · 紧凑流记录：折叠保留时间戳骨架，展开是验票器，单遍读不算还原（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/llm-streaming.md`，SHA `5746c4d93b8dc68001a2b53a835d41dcd6c4e542`，2026-12-14 r1318A 经 GitHub 工具实拉全文；逐串命中 `Consecutive text, reasoning, or tool-argument deltas for the same block become one record with time0, exact timestamp gaps, and one array entry per original delta` / `removes repeated event envelopes without joining token boundaries or dropping terminal, usage, block, failure, or replay facts` / `expandAssistantStream() strictly checks record keys, member counts, indexes, timestamps, tool-call identity, and lossless JSON` / `snapshot() returns a detached immutable stream` / `answer consumer questions in one pass over the records with early exit` / `a large history costs O(records) per settlement instead of O(members) expansion` / `expandAssistantStream() remains the validating path for records read at a durable boundary`；全库 `紧凑记录` 0 · `expandAssistantStream` 0 · `单遍读取` 0 · `O(records)` 0）
+
+- **★折叠的是信封，不是事实**：同一块连续的文本/推理/工具参数增量并成一条记录，但**保留 `time0`、每段精确时间戳间隔、每个原始增量各占一个数组项**；终态、用量、块边界、失败、重放信息一项都不许被折掉。→ 判据：**压完还原不出 token 级时序 = 压掉了证据**。
+- **★展开路径本身就是验票器**：还原时严格校验记录的键集合、成员数、索引、时间戳、工具调用身份、无损 JSON，全过才重建精确时序；快照必须是**脱离的不可变值**，不能是活对象引用。→ 判据：**能展开不等于展得对，校验缺一项就可能在坏记录上静默重建**。
+- **★读者按“记录”单遍扫，别按“成员”展开**：首 token 时间、有无可见内容、有无可见文本、最后一块、拼文本等问句，一次遍历记录+早退即可，复杂度是 O(records)；只有**持久边界与需要每个成员的消费者**才走展开验票。→ 判据：**为一句“有没有可见输出”展开整段历史 = 用最贵路径答最便宜的问题**。
+- **★记录落在哪要按“有没有对外消息”分**：有对外消息的一次尝试嵌入 `assistant/message`，没有消息的尝试嵌入 `assistant/attempt`；两种都带同一份紧凑流。→ 判据：**只记有消息的那次 = 失败与空转的账全丢**。
+- **分工**：r1317B-1 管 append/flush 三态与撕裂尾；本条管**压缩格式、还原校验与读取复杂度**，重叠约 20%；与 `execution-intelligence` r1314A-3 的 `assistant/attempt` 归属重叠约 15%。→ **提升层**：工具（审计脚本改单遍读）／工作流（还原前先跑校验）／可复用 Skill（两问：折掉的是信封还是事实、这条路径是读还是还原）。触发词：compact records、time0 gaps、detached snapshot、strict expand、O(records) early exit、durable boundary。

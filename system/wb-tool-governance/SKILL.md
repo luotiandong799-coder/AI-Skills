@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.13
+version: 1.0.14
 agent_created: true
 module: EI
 modules: EI,TI
@@ -229,3 +229,12 @@ modules: EI,TI
 - **★可见面按"这次装配"算，不按进程静态算**：provider 每次装配按上下文返回可见集；缓存或日志里存的可见面只在同一次装配内有效，跨步复用会拿到过期可见面。
 - **★失败要分两类报**：拼写错误 → 配置错误，指路到名字；已知但被隐藏 → 权限或作用域问题，指路到作用域。→ 判据：**两类都报"工具不存在" = 把人引到错的修法**。
 - **分工**：r1316A-1 管身份与资源授权面；本条管**工具名的两套集合与错误分流**，重叠约 25%。→ **提升层**：工具（knownNames 校验点）／工作流（配置排障分流）／可复用 Skill（两问：这名字存在吗、这次装配里可见吗）。触发词：model-visible set、pre-restriction universe、deliberately hidden、THIS assembly、typo vs scope。
+
+## r1318A-1 · 截断与中断的同一个“保留刀”：内容与元数据同删，可疑调用绝不落地（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/llm-streaming.md`，SHA `5746c4d93b8dc68001a2b53a835d41dcd6c4e542`，2026-12-14 r1318A 经 GitHub 工具实拉全文；逐串命中 `A max-tokens finish drops every tool call because a truncated call is unsafe to execute` / `the same decision prunes the replay envelope's per-block entry at each dropped position` / `blocks() and replayState therefore cannot disagree` / `Tool calls are omitted because interruption precedes dispatch; retaining one would require a fabricated result` / `deltas arriving for an index already closed by block-end are ignored` / `a misbehaving adapter cannot grow memory or corrupt a completed block` / `usage before finish, nothing after finish`；全库 `同一刀` 0 · `interruptedBlocks` 0 · `replayState` 0 · `已关闭 index` 0）
+
+- **★保留/丢弃是一次决策，不是两次**：`max-tokens` 截断时**整批 tool call 全丢**（被截断的调用执行不安全），同时把重放信封里**同位置的每块条目一起删**；内容和元数据必须用同一张判决书。→ 判据：**删了内容没删元数据 = 盘上留着一份描述不存在内容的元数据**。
+- **★“JSON 恰好闭合”不是可执行证据**：截断原因才是权威；被截断的调用哪怕参数拼起来是合法 JSON，也一律不执行。→ 判据：**用“看起来完整”代替 finish 原因 = 执行一个模型没写完的副作用**。
+- **★中断只终结能安全终结的**：取消/中断后只保留**已闭合或未闭合但有非空白内容的文本与推理块**（按流序）；**工具调用一律不保留**——中断发生在派发之前，想留下它就得伪造一个结果。→ 判据：**中断后还留着半截调用 = 逼下游编一个假结果**。
+- **★已关闭块的后续增量一律忽略**：迟到/重复的 delta 不能改动已定块，也不能让内存继续长；只有**从未闭合的未知块**才该抛错。→ 判据：**畸形流要么被忽略要么被报错，不能变成改已完成内容**。
+- **★收尾顺序固定：先结账，再终态**：用量在 `finish` 之前发出，`finish` 之后不再有事件（尾随的 usage-only 分片同样算违约）。→ 判据：**终态之后还有事件 = 下游会把已结案的一步再记一次账**。
+- **分工**：r1317A-1 管归因与授权分家；本条管**流式收尾时的保留刀与终态顺序**，重叠约 20%。→ **提升层**：工具（装配器的 keep/drop 同一决策）／工作流（中断后的可见内容裁剪）／可复用 Skill（三问：这段是截断的吗、要丢的元数据丢了吗、终态后还有事件吗）。触发词：max-tokens drops tool calls、keep/drop one decision、replay entry pruned together、interruptedBlocks、closed index ignores deltas、usage before finish。
