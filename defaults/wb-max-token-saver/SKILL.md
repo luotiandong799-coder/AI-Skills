@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.219.4
+version: 1.219.5
 module: CI
 modules: CI
 ---
@@ -464,3 +464,11 @@ modules: CI
 - **★"没重测"要标注**：`All results above were measured in November 2026, before the Dec 2 Core-10 and lean-preamble default`——默认配置换了、旧数就没再测。→ 判据：**改了默认配置，旧评测数字自动过期**。
 - **与既有条分工**：本条管"多评审值不值"的对照与区间口径；`wb-artifact-verification` 管证据有效期与作废；`ei-reliability` r1309A-1 管重跑落在哪一版。重叠约 30%。
 - **提升层**：工作流（评测对照与预算）／可复用 Skill（"贵 N 倍换多少点"的算式）。触发词：panel vs plain read、2.4x cost、同成本基线、preregistered primary test、区间跨零、home-field bias、旧数字随默认配置过期。
+
+## r1317C-1 · 提示装配只刷新"运行时事实"一层：已接受的分节与工具定义不重跑（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/system-prompt.md`，SHA `403cdbcb9847fc9c121bc241f47a8d8f47372d41`，2026-12-14 r1317C 经 GitHub 工具实拉全文；逐串命中 `PromptContext is the cache-safe counterpart to PromptSection` / `agent-loop logs their complete current snapshot after retained model history only when it changed or compaction removed it` / `Sections, tools, and interpolation variables retain the accepted assembly; their providers and waterfall do not rerun` / `Current suppression removes optional contexts, and missing required registrations are restored in registry order` / `required: true keeps an operational contribution when optional runtime context is suppressed` / `interpolate: false preserves literal text`；全库 `PromptContext` 0 · `cache-safe` 0 · `refreshContext` 0 · `运行时事实层` 0；`前缀缓存` 19 处属既有 r1237B / r1240A / r1259B 的稳定前缀与失效面，本条补"每步只刷哪一层"）
+
+- **★易变事实放"动态上下文"，别塞进系统提示**：`PromptContext` 是 `PromptSection` 的 cache-safe 对应物——每次装配按 order 拼接，但**只在"变了或被压缩移除"时才把完整快照写进历史**；系统提示分节则保持字节稳定。→ 判据：**把每步都变的事实写进系统提示 = 每步都付一次前缀重建**。
+- **★刷新只刷运行时事实层**：`refreshContext` 只重取运行时上下文 provider 的当前文本；**分节、工具定义、插值变量一律保留上一次已接受的装配**，它们的 provider 与 waterfall 不再跑。→ 判据：**一步重装整份提示 = 把"稳定"换成"每次都新"**。
+- **★可选上下文可整体压制，必需的要按注册顺序补回**：`suppressRuntimeContext()` 只压可选项（多个压制器各自可撤），`required: true` 的操作性上下文仍保留；缺失的必需注册按注册顺序恢复。→ 判据：**压制一开把操作必需项也干掉 = 省了 token 丢了能力**。
+- **★字面文本要关插值**：`interpolate: false` 保原文（例如形如变量的目录名）；否则路径里的 `{{...}}` 会被误当变量替换。
+- **分工**：r1259B-2 / r1240A-1 管"稳定前缀 vs 易变后缀、哪些动作破缓存"；本条管**每步装配时只允许刷新哪一层**，重叠约 50%，独有增量约 50%（分层刷新白名单 + 快照仅在变更时落历史）。→ **提升层**：工具（装配层白名单）／工作流（提示改动先问"这层要不要每步重算"）／可复用 Skill（三问：这事实每步都变吗、它进的是分节还是上下文、刷新会不会带全量重跑）。触发词：cache-safe counterpart、runtime context snapshot、providers do not rerun、required context、interpolate false。

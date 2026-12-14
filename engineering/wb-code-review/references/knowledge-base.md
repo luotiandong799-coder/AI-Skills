@@ -64,3 +64,12 @@
 - **★本仓不要求 UI 截图**：视觉状态由**组件测试 + PR 描述里的状态枚举 + 既有设计 token** 表达；**仓库规则优先于组织层的旧指令**（"视觉改动必须配截图"）。→ 判据：截图是证据的替代品，不是证据本身。
 - **★单文件从 <1000 行涨到 >1000 行要具体理由**：没解释的越线判缺陷，并建议**内聚抽取**；但**不要求顺手清理既有的大文件**（那是无关改动，会把评审拖散）。
 - **分工**：r1316A-2 管模块边界判据；本条管**PR 评审的交付面纪律**。→ **提升层**：工作流（评审清单四问）／可复用 Skill（"这段缺失是不是在替证据"一问）。触发词：thinking path、material failures retained、no screenshots、repo rule priority、1000-line crossing、cohesive extraction。
+
+## r1317C-2 · 搬代码要带走的六样东西：事务、顺序、幂等、状态寿命、回调时序、副作用单一 owner（来源：GitHub `paperclipai/paperclip`·`rules/chat-channel-platform-boundaries.mdc`，SHA `3fa3e6a2a66ab52e2c9e79981e0815366eca671e`，2026-12-14 r1317C 经 GitHub 工具实拉全文；逐串命中 `When extracting code, preserve transaction ownership, queue ordering, idempotency, runtime state lifetime, and callback timing` / `Moving code must not create duplicate state or a second owner for a side effect` / `Shared code owns common company isolation, authorization, task lifecycle, ordering, and persistence invariants` / `Provider details must not bypass those invariants` / `Small registration tables and dispatch branches are valid` / `do not request an abstract provider framework solely to remove a small dispatch branch` / `an unrelated fix does not require moving the whole subsystem`；全库 `搬代码` 0 · `queue ordering` 0 · `callback timing` 0 · `registration table` 0）
+
+- **★重构搬代码是"搬家"不是"重写"**：抽取时必须保持**事务所有权、队列顺序、幂等语义、运行时状态寿命、回调时序**五项；搬完这些变了，行为就变了。→ 判据：**"只是移动文件"却改了时序或幂等 = 隐性功能改动**。
+- **★搬动不得制造第二份状态或第二个副作用 owner**：状态与副作用只能有一个归属；搬家复制出一份，就是两个 owner 各自演化。→ 判据：**新旧两处都能触发同一副作用 = 迟早双发**。
+- **★共享层拥有不变量，平台层不得绕过**：共享代码拥有隔离、授权、任务生命周期、顺序、持久化不变量；平台实现只做协议与格式，**不许绕过这些不变量**（例如自建一套鉴权）。
+- **★两类合法例外，别为小分派建大框架**：按 provider 名选实现的小注册表与分支是合法的；**不为去掉一个小分支去建抽象 provider 框架**，也不让平台 A 引平台 B 的实现来复用 helper。
+- **★迁移可以增量**：规则只作用于新增或实质改动的行为；**无关修复不要求顺手搬整个子系统**。
+- **分工**：r1316A-2 管不变量所有权与跨 owner 改动的四件解释；本条管**代码搬家的保持清单与合法例外**，重叠约 45%，独有增量约 55%。→ **提升层**：工作流（重构评审六问）／可复用 Skill（搬家清单）／模型（区分"移动"与"改行为"）。触发词：extraction preserves invariants、transaction ownership、queue ordering、idempotency、state lifetime、callback timing、no second owner、registration table valid。

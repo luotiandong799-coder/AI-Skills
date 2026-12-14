@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.12
+version: 1.0.13
 agent_created: true
 module: EI
 modules: EI,TI
@@ -221,3 +221,11 @@ modules: EI,TI
 - **★边界由接收方建立，且必须先验证身份**：`withInitiator(agent, op)` 保留原样的同步返回值 / Promise；但队列或线缆接收方**只有在校验了显式身份并解析到那个确切的活 Agent 之后**才可建立该边界——这个方法本身两件都不做。→ 判据：**"包一层 withInitiator"不等于调用者可信**。
 - **★共享基础设施要主动清空归因**：懒创建的共享定时器、队列泵、连接池维护、watcher、exporter 用 `withoutInitiator()` 包起来，否则它们会继承"碰巧第一个初始化它的那个 Agent"，之后所有账都记错人。→ 判据：**共享组件继承首个调用者 = 长期串账**；它只清归因，不清显式字段，也不接管或 drain 已分离的资源。
 - **分工**：r1316A-1 管"身份只从 invocation.peer 读、资源逐个点名"的远程调用面；本条管**归因与授权分家、共享组件不得继承首个调用者**，重叠约 30%。→ **提升层**：工具（initiator 边界与共享组件清单）／工作流（新增队列、定时器时的三问）／可复用 Skill（一问：这个决定靠"谁在跑"还是靠显式主体）。触发词：ambient presence is not authorization、requireInitiator、withoutInitiator、queue receiver validates identity、shared timer attribution。
+
+## r1317C-3 · 工具的"可见面"和"已知面"是两套：校验拼写用全集，判可用用当次可见集（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/system-prompt.md`，SHA `403cdbcb9847fc9c121bc241f47a8d8f47372d41`，2026-12-14 r1317C 经 GitHub 工具实拉全文；逐串命中 `ToolProviderResult.schemas is the model-visible set for the current assembly` / `knownNames is the provider's pre-restriction name universe used to distinguish a configured-name typo from a known tool that is deliberately hidden in this scope` / `the schemas this provider contributes to THIS assembly`；全库 `knownNames` 0 · `已知面` 0 · `隐藏工具` 0 · `tool visibility` 0 · `registry-only` 0）
+
+- **★两套名字集不能合并**：`schemas` = 本次装配可用的工具；`knownNames` = 限制前的名字全集。**校验"名字拼错没"用全集，判断"能不能调"用当次可见集**。→ 判据：**用可见集校验拼写 = 把"被本作用域故意隐藏的工具"报成拼写错误**。
+- **★"在全集里"不等于"现在能用"**：名字存在只证明它是已知工具，不证明本作用域给了它权限；配置合法性与运行期可见性是两件事。→ 判据：**合法配置 + 不可见 = 正确地被隐藏，不是 bug**。
+- **★可见面按"这次装配"算，不按进程静态算**：provider 每次装配按上下文返回可见集；缓存或日志里存的可见面只在同一次装配内有效，跨步复用会拿到过期可见面。
+- **★失败要分两类报**：拼写错误 → 配置错误，指路到名字；已知但被隐藏 → 权限或作用域问题，指路到作用域。→ 判据：**两类都报"工具不存在" = 把人引到错的修法**。
+- **分工**：r1316A-1 管身份与资源授权面；本条管**工具名的两套集合与错误分流**，重叠约 25%。→ **提升层**：工具（knownNames 校验点）／工作流（配置排障分流）／可复用 Skill（两问：这名字存在吗、这次装配里可见吗）。触发词：model-visible set、pre-restriction universe、deliberately hidden、THIS assembly、typo vs scope。
