@@ -307,3 +307,28 @@
 - **★并发靠修订号**：调用带列表 `revision`，服务端发现行已变 ⇒ `connectors/conflict`；开关没生效（行没起来／被别的 patch 决定／需重启）也整体拒绝（`connectors/refused`）。
 - **判据**：先删后建 ⇒ 中途崩了引用悬空、配置指向不存在的密钥；删共享引用 ⇒ 关着的行再打开就坏；无修订号 ⇒ 两人同时编辑互相覆盖。
 - **提升层**：工作流（多步写顺序）／工具（引用与并发）／可复用 Skill（"先建后删 + 整单原子"）。
+
+## r1338A-1 · 外发结果不是一个布尔值：confirmed／failed／partial／uncertain 各有独立判据，重放按 operationId 回执、同 id 异内容即冲突（来源：deepseek-harness `docs/subsystems/im.md`，SHA `d1f4d318dd94`，2026-12-15 r1338A 经 GitHub 工具实拉；逐串命中 `A confirmed result has a durable platform receipt` / `failed means the platform rejected the request before publishing anything` / `partial means only some parts of a multi-part message were published` / `A transport error, timeout, or cancellation after dispatch, or a stored operation with no recorded outcome, returns uncertain` / `callers must inspect the chat before sending the same content again` / `Replaying an operationId returns the recorded receipt without resending, while reusing an operationId with different content throws a conflict error` / `The service never resends an uncertain operation automatically`）
+
+- **★四态按"证据停在哪一步"分，不是按"成没成"分**：有平台持久回执=`confirmed`；平台在发布前就拒=`failed`（等于一个字节都没出去）；多段消息只发出一部分=`partial`（不能读成成功，也不能读成全失败，要按段对账）；已派发之后的传输错误／超时／取消／有记录但无结果=`uncertain`。
+- **★`uncertain` 只能靠"再查一次"收敛，不能靠重发**：服务**永不自动重发** uncertain，调用方必须先看目标聊天再决定；与 ei-reliability「缺回执等于状态未知、重复扣款都出在这里」互补——那边定**性质**（别把未知当失败），本条定**处置顺序**（先查后发、查不清就不发）。
+- **★重放语义钉在 `operationId` 上**：同 id 重放=取回已记回执、绝不重发；同 id 换内容=直接抛 `conflict`（不是覆盖也不是忽略）。判据：把 `operationId` 当"同一聊天的任意内容"复用，幂等就退化成静默丢消息或重复发。
+- **★`partial` 要带段级账**：多段发送的结果里要有段数、已发段、失败段；只回一个 bool 的事实上把 partial 折叠成了"成功"。
+- 分工：本条管**出站动作**的结果分类与幂等键；入站媒体闸门见 A-2、跨重启投递去重见 A-3。
+- **提升层**：工具（外发动作的结果分类与幂等键）／工作流（失败后的处置顺序）／可复用 Skill（"未知态先核实再动手"）。
+
+## r1338A-2 · 接收与发送用两套方向不同的媒体策略：入站按"不可信写者"在 I/O 之前筛、拒绝表达成"跳过项"；出站只按 URL 命名、不设地址策略（来源：同上，SHA `d1f4d318dd94`；逐串命中 `ImMediaStore refuses a source before any I/O unless media.source accepts it` / `A file: element, and an http(s) element whose host is or resolves to a loopback, private, link-local or multicast address, reach the model as a skipped item instead of a download` / `inline data:/base64: sources always pass` / `a satori: resource passes only under the route of the bot that received the message, because the adapter downloads it with that application's credentials` / `asks the transport for no redirect (a 3xx is skipped, not followed)` / `the whole download, body included, ends at that deadline` / 出站侧 `applies neither a scheme nor an address policy`）
+
+- **★方向不对称是有理由的，不是双标**：入站的字节由**聊天成员**写、会话只读（写者不可信）；出站的字节是**自己的会话**主动发的。所以出站只按 URL 命名媒体（`data:`/`base64:` 内联解码、`satori:` 走核心内建处理、`file:`/`http(s)` 变成读本机或发请求）而**不加 scheme／地址策略**；入站则必须先过源白名单。
+- **★拒绝的时间点在 I/O 之前**：源不被 `media.source` 接受就拒，连一次网络或磁盘动作都不发——"先判身份再碰字节"，不是先下载再判断。
+- **★拒绝的表达是"跳过项"不是"失败"**：`file:` 元素、以及主机解析到 loopback／private／link-local／multicast 的 `http(s)`，以 skipped item 交给模型（模型知道有这么个东西但没有内容）；`data:`/`base64:` 总是通过；`satori:` 只在本 bot 路由下通过（适配器用的是那个应用的凭据）。
+- **★取数纪律**：不跟随 3xx（3xx 即跳过，不改道）／解析不出主机就在 `media.timeoutMs` 内拒／整个下载含 body 到 deadline 为止。
+- **★诚实边界**：地址规则只分类"这一次 lookup 的结果"，并不把连接钉在那个地址上；名字在解析与连接之间换答案（DNS rebinding）不在覆盖内——要覆盖必须"解析后绑定连接"（见 si-safety-governance 的多层验证流）。
+- **提升层**：模型（能力面与不可信输入的处置）／工具（媒体代理实现）／可复用 Skill（"先判身份再碰字节 + 拒绝要有表达"）。
+
+## r1338A-3 · 投递先查日志再标记：去重键是"派生的落地 id"，reset 走持久回执 + 期望代双保险（来源：同上，SHA `d1f4d318dd94`；逐串命中 `Before marking a delivery intent admitted, the session host checks the target session's log for an existing inbox insertion with the derived message id, preventing duplicate insertions across restarts` / `ImResetOptions ... durable receipt operationId and optimistic expectedGeneration guard` / `Event deduplication records, reset receipts, and command receipts expire after their configured retentionMs` / 五个存储域 `im_messages` / `im_sessions` / `im_receipts`）
+
+- **★去重键是"派生出的落地 id"**：host 从稳定的 delivery id 派生插入用的 message id，**标记 admitted 之前**先查目标 session 日志里有没有这条 id——重启后同一意图重放不会插第二条。判据：用内容哈希或时间戳当去重键，都会在"同文两次合法发送"或"时钟回拨"上出错。
+- **★reset 两个守卫各管一段**：`operationId` 保证回执可重放（同一次重置不重复执行）；`expectedGeneration` 保证"我重置的是我看到的那一代"，代已变说明别人先重置 ⇒ 冲突，不覆盖。
+- **★保留期是配置项，不是永久**：事件去重记录、reset 回执、命令回执按 `retentionMs` 过期；过期后同 id 再来会被当新事件——窗口要按"最长可能的重启／重放延迟"设，不能按"一次任务时长"设。
+- **提升层**：工作流（重启后的重复投递防护）／工具（幂等键与乐观并发）／可复用 Skill（"先查再写"）。
