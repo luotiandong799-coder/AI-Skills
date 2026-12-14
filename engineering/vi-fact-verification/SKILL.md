@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖引导模糊测试·SanitizerCoverage·crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）·IRR（kappa/ICC/α）、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·选择偏差·组/特征/预处理泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632/.632+·EPV≥10·Val-MI非MI-Val）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ（协同对·τa/b/c校正·小样本优先）·ICC组内相关（1/2/3,1·绝对一致vs一致·平移仍=1·KooLi按95CI·随样本异质））
+description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖引导模糊测试·SanitizerCoverage·crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV≥10）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ（协同对·τa/b/c校正·小样本优先）·ICC组内相关（1/2/3,1·绝对一致vs一致·平移仍=1·KooLi按95CI·随样本异质）·EFA/CFA（全载荷vs钉死交叉·分样本避循环·因素分数不唯一））
 module: VI
 modules: VI,EI
-version: 1.61.0
+version: 1.62.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -490,8 +490,11 @@ version: 1.61.0
 
 ## §r1279A · 折半信度与 Spearman-Brown（全文下沉 `references/r1279A_折半信度与SpearmanBrown.md`，摘要：r_SB=2r_h/(1+r_h) 才全测验·两半不等值换 Guttman λ4·α=所有折半值均值·速度测验折半优于 α·KR20 二分 KR21 难度齐·折半只估内部一致不证单维；内容零丢失）
 
-## §r1320A · ICC 组内相关系数：选错形式是信度研究最常见错误（VI · 2026-12-14 实拉，≥5 独立域一手，3 独点；全文见 `references/r1320A_ICC组内相关系数.md`）
+## §r1320A · ICC 组内相关系数（全文下沉 `references/r1320A_ICC组内相关系数.md`，摘要：先定 Model×Type×Definition 默认 ICC(2,1)·绝对一致vs一致性平移仍=1·非量具固有属性依 95%CI 与样本异质判；内容零丢失）
 
-- **独点1 · 先定 Model×Type×Definition 再算数，默认 ICC(2,1)**：三维——Model 单向随机 ICC(1,1)/双向随机 ICC(2,1)/双向混合固定 ICC(3,1)；Type single（实际用单个评分者作测量，即便实验多人也报 single）/mean of k；Definition 绝对一致（系统偏倚当误差、惩罚）/一致性（只看排序、忽略偏倚）。→ 判据：报 ICC 必写全 `ICC(model,type,definition)`，只写「ICC=0.85」不可核验；Koo&Li 指出形式选择是已发表信度研究最常见错误源。
-- **独点2 · 绝对一致≠一致性：平移一个常数，一致性 ICC 仍为 1**：一致性 ICC(3,1)=(MSR−MSE)/(MSR+(k−1)MSE) 分母不含评分者均方 MSC，忽略加成偏误；绝对一致 ICC(2,1) 分母含 k/n(MSC−MSE)，把评分者系统偏差计入误差。→ 判据：问「B 整体比 A 高 5 分算不算不一致」——算→ICC(2,1)，不算只看排序→ICC(3,1)；与 §十九 Bland-Altman（LoA 给绝对差值尺度）分工不可互替。
-- **独点3 · ICC 非量具固有属性，解读看 95%CI 不看点估计**：reliability=真方差/(真方差+误差方差)，受样本异质性影响——同质群体 ICC 更低；Koo&Li 基准 <0.50 poor/0.50–0.75 moderate/0.75–0.90 good/>0.90 excellent，须按 95%CI 判。→ 判据：报 ICC 必附 95%CI 与样本构成；与 §二十一 IRR（kappa/α 按标签形状选）、§r1279A 折半（内部一致）分工。
+
+## §r1324A · EFA 探索 vs CFA 验证：分界是「约束」不是标签（VI · 2026-12-14 实拉，≥4 独立域一手，3 独点；全文见 `references/r1324A_EFA与CFA探索与验证因子分析.md`）
+
+- **独点1 · EFA 全载荷、CFA 钉死交叉载荷，二者是约束集合相反的两类模型**：EFA 中每题对每因素都有负荷（全载入），CFA 中大部分交叉负荷钉死为零；CFA 属 SEM 家族输出 χ²/CFI/RMSEA/SRMR 检验假设结构，EFA 用特征值/陡坡图/平行分析定因素数、转轴求简单结构。→ 判据：说「用了因子分析」不算验证，须说清是让数据自由找结构还是事先钉死零约束再检验拟合；非粗细两版。
+- **独点2 · PCA↔EFA 箭头相反、共同性分账、KMO/Bartlett 是入场券**：PCA「变数→成分」对 R 分解含全部变异（含噪声），EFA「因素→变数」对 R−Ψ 分解只解释共享变异；`1=h²(共同性)+ψ(独特性)`、正交时 `h²=Σλ²`，h² 低（0.2）即删题候选；Bartlett 大样本几乎必显著只是最低门，KMO>0.6 才宜做。→ 判据：压维用 PCA，信真实构念用 EFA→CFA；负荷|λ|>0.4/0.5 才命名因素，转轴不是「数据给唯一答案」。
+- **独点3 · 分样本 EFA→CFA 避循环论证，因素分数不可唯一决定**：一半样本 EFA 探索、另一半（或新样本）CFA 验证，避免「同一批资料既找答案又自我背书」。→ 判据：同批数据既探索又验证＝§r884A 同类选择偏差，须分样本或明标「探索性发现」；报告因素分数附置信区间与测量误差，不当精确标签。与 §r1248A 测量不变性（跨群约束）、§r1220A ω（载荷信度）分工。
