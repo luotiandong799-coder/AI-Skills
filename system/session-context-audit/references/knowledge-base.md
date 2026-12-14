@@ -15,3 +15,20 @@
 - **★读者按“记录”单遍扫，别按“成员”展开**：首 token 时间、有无可见内容、有无可见文本、最后一块、拼文本等问句，一次遍历记录+早退即可，复杂度是 O(records)；只有**持久边界与需要每个成员的消费者**才走展开验票。→ 判据：**为一句“有没有可见输出”展开整段历史 = 用最贵路径答最便宜的问题**。
 - **★记录落在哪要按“有没有对外消息”分**：有对外消息的一次尝试嵌入 `assistant/message`，没有消息的尝试嵌入 `assistant/attempt`；两种都带同一份紧凑流。→ 判据：**只记有消息的那次 = 失败与空转的账全丢**。
 - **分工**：r1317B-1 管 append/flush 三态与撕裂尾；本条管**压缩格式、还原校验与读取复杂度**，重叠约 20%；与 `execution-intelligence` r1314A-3 的 `assistant/attempt` 归属重叠约 15%。→ **提升层**：工具（审计脚本改单遍读）／工作流（还原前先跑校验）／可复用 Skill（两问：折掉的是信封还是事实、这条路径是读还是还原）。触发词：compact records、time0 gaps、detached snapshot、strict expand、O(records) early exit、durable boundary。
+
+## r1318C-2 · 私有重放状态：对齐失败整封丢弃，只在同一实现实例内传递，读不了就降级并记诊断（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/llm-streaming.md`，SHA `5746c4d93b8dc68001a2b53a835d41dcd6c4e542`，2026-12-14 r1318C 经 GitHub 工具实拉全文；逐串命中 `entries whose length does not match the emitted block count discard the whole envelope` / `LlmRuntime passes the state only when the historical provider and target provider are currently registered to the exact same adapter instance` / `other adapters receive the provider-neutral content plus provider/model fields without the private state` / `Durable content stays authoritative` / `a stored state the reading adapter cannot use degrades that one message to provider-neutral conversion with a diagnostic instead of failing the request` / `Replay state is adapter-owned; its split is shared`；全库 `整封丢弃` 0 · `中立内容` 0）
+
+- **★对齐不上就整封丢弃，不做部分采信**：每块条目数必须等于实际发出的块数；不等就丢掉**整个信封**，而不是“能用几条用几条”。→ 判据：**部分采信 = 用错位元数据描述对不上的内容**。
+- **★私有状态只在“同一实现实例”内传递**：只有历史产出方与目标消费方当前注册到**同一个适配器实例**时才交私有状态；否则对方只拿中立内容 + provider/model 字段。→ 判据：**跨实例硬塞私有状态 = 让读方解析它没实现的格式**。
+- **★持久内容永远权威，元数据只是加速器**：读方用不了这份状态时，**降级为该条消息的中立转换并留一条诊断**，不许让整个请求失败。→ 判据：**元数据读不懂就报错 = 把加速器当成了数据本身**。
+- **★“分裂”是共享词汇，两半都不透明**：响应级元数据 + 每块级元数据是公共结构，具体内容归产出方所有；只有这条分裂线是双方都认的约定。→ 判据：**让消费方去解释产出方的私有字段 = 耦合到实现细节**。
+- **分工**：r1318A-1 管截断时内容与元数据同删；本条管**对齐失败、跨实例传递与降级诊断**，重叠约 30%。→ **提升层**：工具（信封校验与降级分支）／工作流（跨实例只传中立内容）／可复用 Skill（三问：对齐吗、同一实例吗、读不懂时降级了吗）。触发词：whole envelope discarded、same adapter instance、provider-neutral conversion、durable content authoritative、diagnostic not failure、opaque replay halves。
+
+## r1318C-3 · 用量记账三段不相交：未缓存输入、缓存读写单列、推理已含在输出；总额只在可复算时保留（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/llm-streaming.md`，SHA `5746c4d93b8dc68001a2b53a835d41dcd6c4e542`，2026-12-14 r1318C 经 GitHub 工具实拉全文；逐串命中 `Counts are disjoint: inputTokens is uncached input only` / `cached input is reported separately as cacheReadTokens/cacheWriteTokens` / `billed input is the sum of the three` / `Adapters whose providers fold cache hits into a single prompt total ... subtract them back out` / `reasoningTokens, when present, is informational detail already included in outputTokens; totals must not add it again` / `adapters omit it when unavailable or inconsistent`；全库 `reasoningTokens` 0 · `不相交` 3 处属区间不相交，语境异 · `billed` 8 处属节省率计分口径，语境异）
+
+- **★三段计数必须不相交**：`inputTokens` 只算**未缓存输入**；缓存读/写各自单列；**计费输入 = 三者之和**。→ 判据：**把缓存算进输入 = 同一批 token 记两次账**。
+- **★供应商把缓存折进单一 prompt 总数时要反解**：拿到的是“含缓存的 prompt_tokens”就先减出缓存读/写再加回，别直接当新输入。→ 判据：**不反解 = 缓存命中越多，账面输入越虚高**。
+- **★推理 token 已含在输出里**：`reasoningTokens` 只是说明性明细，**总额不得再加一遍**。→ 判据：**输出 + 推理相加 = 凭空多出一段成本**。
+- **★总额只在“可复算”时保留**：供应商给了精确 total，或能从权威聚合计数器复算，才写 `totalTokens`；拿不到或不一致就**省略**，不许拼凑估算。→ 判据：**估算总额与分项对不上 = 审计表自相矛盾**。
+- **★审计先声明口径**：报“这次花了多少”必须说清用的是计费输入、输出还是总额；同一份报告混用两种口径，两次审计就不可比。→ 判据：**口径不写死 = 优化前后无法对照**。
+- **分工**：r1318A-2 管紧凑流与单遍读；本条管**用量字段的分解口径**，重叠约 20%；与 `wb-max-token-saver` 的节省率计分口径分工：那边管“分子分母怎么定”，本条管“分项怎么不相交”。→ **提升层**：工具（审计脚本按三段读字段）／工作流（报告先写口径）／可复用 Skill（两问：这段是缓存吗、推理加了几次）。触发词：disjoint counts、uncached input、cacheRead/cacheWrite、billed input sum、reasoning already in output、total only when recomputable。

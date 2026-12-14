@@ -73,3 +73,12 @@
 - **★两类合法例外，别为小分派建大框架**：按 provider 名选实现的小注册表与分支是合法的；**不为去掉一个小分支去建抽象 provider 框架**，也不让平台 A 引平台 B 的实现来复用 helper。
 - **★迁移可以增量**：规则只作用于新增或实质改动的行为；**无关修复不要求顺手搬整个子系统**。
 - **分工**：r1316A-2 管不变量所有权与跨 owner 改动的四件解释；本条管**代码搬家的保持清单与合法例外**，重叠约 45%，独有增量约 55%。→ **提升层**：工作流（重构评审六问）／可复用 Skill（搬家清单）／模型（区分"移动"与"改行为"）。触发词：extraction preserves invariants、transaction ownership、queue ordering、idempotency、state lifetime、callback timing、no second owner、registration table valid。
+
+## r1318C-1 · 规则本身要可执行：五问齐全、描述一句话说行为、正文唯一源、作用域与评审器同步（来源：GitHub `paperclipai/paperclip`·`rules/README.md`，SHA `cef4620536253f5cb7bb5ce2bde0b8fb83106c6a`；`deepseek-ai/deepseek-harness`·`docs/defensive-patterns/README.md`，SHA `ca2a12bc856afd9171fbce8701b0cb2d7bba9209`，2026-12-14 r1318C 经 GitHub 工具实拉全文；逐串命中 `Every rule states what must hold, the condition a reviewer judges it by, its boundary and who approves an exception, and a correct and a wrong example` / `Write each description as one sentence that states the required behavior, because it is what an agent reads first` / `State the scope, required behavior, examples, exceptions, and review criteria` / `Keep the rule's frontmatter and the Greptile scope synchronized` / `Keep detailed policy in the rule file instead of copying it into tool settings` / `the rule body remains here as the single source of truth` / `Verify that the scope covers representative files and excludes unrelated directories`；全库 `规则正文` 0 · `一句话写` 1 处属“一句话写得出条件”判据、语境异）
+
+- **★规则先答五问，答不全就不算规则**：①必须成立什么 ②审查按什么条件判 ③边界在哪 ④谁有权批准例外 ⑤一个正例一个反例。→ 判据：**只有“要小心/要规范”没有可判条件 = 口号不是规则**。
+- **★`description` 是一句话的“要求行为”**：它是 Agent 与评审者先读到的那句，读完就知道该不该打开正文；写成“关于 X 的说明”这类名词短语等于没写。→ 判据：**描述里看不到动词与对象 = 读者只能靠猜**。
+- **★作用域要写成文件模式并显式列兄弟入口**：按目录/文件 glob 圈定，`**` 表全部后代；仓库级规则才用“全局生效且省 globs”。→ 判据：**作用域圈太宽 = 无关目录被误审；太窄 = 代表文件漏审**。
+- **★正文是唯一源，工具配置只同步作用域**：评审器清单里再抄一份策略，两处必然漂移；清单只重复 globs（映射成 scope 数组），策略细节留在规则文件里。→ 判据：**同一规则两处措辞不同 = 以哪份为准说不清**。
+- **★新增规则=同时改受审面**：规则文件与其清单条目同一次提交，改完核对“覆盖代表文件、排除无关目录”；只写文件不登记，托管评审器根本看不到。→ 判据：**本地有规则、评审时没生效 = 等于没有**。
+- **分工**：r1317C-2 管搬代码保持六样（改面=审面在代码层）；本条管**规则文本本身的可执行性与登记同步**，重叠约 25%。→ **提升层**：工作流（写规则按五问模板、新增即登记）／工具（glob→scope 同步点）／可复用 Skill（三问：判据是什么、谁批例外、评审器看得到吗）。触发词：rule anatomy、what must hold、who approves exception、one-sentence description、globs scope sync、single source of truth、review criteria。
