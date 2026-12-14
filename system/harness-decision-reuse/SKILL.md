@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.1.6
+version: 1.1.7
 module: OI
 modules: OI
 ---
@@ -95,3 +95,12 @@ modules: OI
 - **★增量必须带符号**：`surfaceDeltaTokens` 正负都保留，增长与收缩两侧在同一路由下重新定价；别只记“涨了多少”。→ 判据：**只记绝对增量 = 压缩省下的部分被算成新增**。
 - **★锚点复用三个前提**：最新成功调用的规范请求信封与本次相同、其总量不低于该调用的完整路由定价锚、路由一致；任一不满足就整体重算；后来的成功请求替换更早的锚。→ 判据：**拿旧锚套新信封 = 系统性少算，且越用越偏**。
 - **分工**：r1318C-3 管用量字段三段不相交；本条管**测量快照的可比性与锚点复用条件**，重叠约 20%。→ **提升层**：工具（快照带版本戳）／工作流（前后对比先对齐版本）／可复用 Skill（三问：哪一刻、可不可变、锚还能用吗）。触发词：logRevision、detached immutable snapshot、signed surface delta、anchor reuse preconditions。
+
+## r1323A-2 · 能缓存的前提是"完整"，不是"有结果"；不完整观测可用不可存、坏条目快失败、代际变化只重试一次（来源：同上 `docs/subsystems/skills.md`，SHA `867507467471fddd33d0e6d7c266546d18db8a2a`，2026-12-14 r1323A 经 GitHub 工具实拉全文；逐串命中 `complete is true only when every registered provider completed without a concurrent catalog revision` / `Incomplete snapshots are not cached, so the next lookup retries discovery` / `A rejected list() is logged and omitted from an incomplete observation, while an explicit incomplete observation contributes usable candidates without making the result cacheable` / `malformed candidates fail fast as SkillError with SKILL_INVALID_DEFINITION` / `An in-flight discovery retries once when its provider generation changes; a second change returns the latest candidates incomplete and uncached` / `invalidate() clears completed catalogs only while that exact registration remains active`；全库 `SkillProviderObservation` 0 · `collectCacheMaxEntries` 0 · `provider 代际` 0 · `完整观测` 2 处属证据留存、语境异 · `不完整快照` 2 处属执行身份冻结、语境异）
+
+- **★"拿到了结果"不等于"这次可以存"**：`complete` 只在**全部 provider 在稳定 revision 内完成**时为真；不完整快照**一律不缓存**，下一次查询重新发现。→ 判据：**把半份目录缓存下来**＝缺的那部分永远补不齐，而界面看着"一切正常"。
+- **★可用与可缓存是两个权限**：显式不完整观测（`{candidates, complete:false}`）的候选**可以立刻被加载使用**，但**结果不可写进缓存**；被拒的 `list()` 记日志并从这次观测里省略，不拖垮其它 provider。→ 判据：**要么全有要么全无**＝一个远端源挂掉就让本地技能全不可用；反过来"能用就说明能缓存"＝把瞬时状态固化成长期结论。
+- **★坏条目快失败，好条目不许被静默吞掉**：畸形候选抛 `SKILL_INVALID_DEFINITION` 直接失败；**但不允许"悄悄跳过"**——跳过等于目录里少一项且无人知晓。→ 判据：**catch 掉解析错误继续**＝技能消失了，日志里只有一行无关紧要的 warn。
+- **★代际变化只重试一次**：发现进行中遇到 provider 代际变化重试一次；第二次变化返回最新候选但标记 incomplete 且不缓存。→ 判据：**无限重试**＝目录永远刷不出来；**完全不重试**＝拿到上一代的结果还当新数据。
+- **★失效能力绑定"某一次注册"**：`invalidate()` 只在该次注册仍活跃时清已完成目录；注册失败或处置时 `signal` 中止。→ 判据：**旧 provider 的失效调用清掉新一代缓存**＝刚热起来的目录被莫名清空。
+- **分工**：r1317B-3 管廉价令牌"相等才可复用、不等不承诺"；本条管**发现结果的可缓存准入与不完整态处置**，重叠约 30%。→ **提升层**：工具（缓存写入门 + 失效绑定注册）／工作流（不完整态继续干活但下次重试）／可复用 Skill（三问：这次完整吗、能用和能存是不是同一件事、坏条目是快失败还是被吞）。触发词：complete gating、incomplete not cached、usable vs cacheable、fail fast SKILL_INVALID_DEFINITION、retry once on generation change、invalidate bound to registration。

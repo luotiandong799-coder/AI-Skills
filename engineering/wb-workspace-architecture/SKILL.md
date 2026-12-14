@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.12.5
+version: 1.12.6
 agent_created: true
 module: EI
 modules: EI,TI
@@ -240,3 +240,11 @@ modules: EI,TI
 - **★不可算的就要标出来，不要给 0 冒充行数**：git 判为二进制、或捕获侧含 NUL 字节 → 打 `binary` 标；单侧超 `maxFileBytes` → 打 `oversized` 标且只列不算行。→ 判据：**二进制文件给 added:0 = 让人以为没改动**。
 - **★移动与中断提交按净变化算**：路径外的一次移动记成“删源 + 增目标”两条；被中止的提交只算实际净变，不把中间态算进清单。→ 判据：**把 rename 算成一次修改 = 少报一条删除**。
 - **分工**：r1318A-3 管派生物保留窗口、r1319A-2 管替换跨度记账；本条管**一回合改动清单的取证口径与展示边界**，重叠约 15%。→ **提升层**：工作流（交付前拿清单自查“到底动了哪些文件”）／工具（两路采集与全量统计）／可复用 Skill（三问：git 覆盖到了吗、统计含截断项吗、不可算的标了吗）。触发词：turn-start snapshot、whole-file capture、maxFiles cap、complete total、display key、binary / oversized marker。
+
+## r1323A-1 · 能力注册面：层与层内是两套裁决，失败根不贡献候选，发现只认两种形态（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/skills.md`，SHA `867507467471fddd33d0e6d7c266546d18db8a2a`，2026-12-14 r1323A 经 GitHub 工具实拉全文；逐串命中 `A read merges the global layer with the viewing scope's chain — the nearest layer's entry wins a duplicate skill name outright` / `the rank order below decides duplicates only within one layer` / `Discovery caches are keyed by the resolved scope chain` / `A failed root contributes no candidates, so a lower-priority same-name skill from another root may supply both the catalog description and loaded body until recovery` / `Nested recursive **/SKILL.md discovery is not supported` / `Skill names are kebab-case`；全库 `project-dsh` 1 处仅在本仓库 `_tools/README.md` 记了裸排名表、无分层语义 · `bundledSkillDir` 0 · `collectCacheMaxEntries` 0 · `SKILL_INVALID_DEFINITION` 0 · `排名只在` 1 处属统计排名、语境异）
+
+- **★两层裁决必须分开写：层内排名压不过"更近的层"**：注册按**调用上下文的 scope** 归层（宿主行与仓库插件进全局层，agent preset 的常设组合进该 preset 层）；读取时合并全局层与查看 scope 链，**最近层的同名条目整条胜出**，排名（100 `project-dsh` / 200 `project-agents` / 300 `custom` / 400 `user-dsh` / 500 `user-agents` / 600 `bundled`）**只在同一层内决定同名重复**。→ 判据：**把排名当全局顺序**＝上层那份 100 的老技能会压掉下层 200 的正确版本，而人以为是"就近优先"。
+- **★发现缓存按"解析后的 scope 链"为键，重新挂父不必改注册表**：空会话重组后重新挂父，下一次读就能看见新链，且缓存键天然区分不同链。→ 判据：**缓存键只用单个 scope key**＝重组后仍命中旧目录，看起来像"改了没生效"。
+- **★一个根坏了，别把"整库少了个技能"当结论**：失败根不贡献候选，于是**低优先级同名技能会同时供应目录描述与加载正文**，直到该根恢复——同一时刻的"名字"与"正文"可能来自两个根。→ 判据：**排障先问"哪个根失败"**；恢复后必须重发目录（见 r1323A-3），否则模型仍按旧描述选技能。
+- **★发现面只认两种形态，别指望递归**：目录包 `<name>/SKILL.md` 与扁平 `<name>.md`；**不支持 `**/SKILL.md` 递归发现**；名字必须是 kebab-case `^[a-z0-9]+(?:-[a-z0-9]+)*$`。→ 判据：**把技能塞进 `skills/foo/bar/SKILL.md`**＝永远不进目录，且没有任何报错提醒你。
+- **分工**：r1318B-2 管作用域层的创建/回收/身份；本条管**能力目录的层裁决与发现面边界**，重叠约 25%。→ **提升层**：工具（注册与查找的层/排名两段判定）／工作流（排障先查根，再查层）／可复用 Skill（三问：这条该落哪一层、排名只管哪一段、发现形态对不对）。触发词：nearest layer wins、rank within one layer、scope-chain cache key、failed root、bundle vs flat、no recursive discovery、kebab-case。

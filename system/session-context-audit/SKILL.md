@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.7
+version: 1.0.8
 agent_created: true
 module: SI
 description: >-
@@ -123,3 +123,11 @@ node ...\audit.mjs --json
 - **★落盘失败不能挡住回合**：append 失败时回合照跑，选择继续 pending 等后续 accepted pre-step；但**回合最后一个 pre-step 之后的选择是进程内状态，进程退出即丢**。→ 判据：**把“没落盘”当“已生效” = 重启后状态回退且没人发现**。
 - **★恢复只认日志**：resume、fork、压缩恢复都从日志重建日志态与 pending；客户端只拿到裁剪过的 `{ active, pending }`。→ 判据：**恢复读内存 = fork 出来的会话状态对不上**。
 - **分工**：r1314A-3 管 `session/event` 与 `agent/*` 双通道；本条管**回合内事件唯一的落盘窗口与选择四态**，重叠约 25%。→ **提升层**：工具（pending + pre-step 落盘）／工作流（不在准入期写状态）／可复用 Skill（三问：这事件有回合边界吗、能落盘吗、落盘失败了会怎样）。触发词：turn-enclosed event、pending until pre-step、prompt admission cannot append、committed/queued/cancelled/noop、notice only on transition、process-local loss。
+
+## r1323A-3 · 目录消息是会话历史不是世界状态；正文不缓存、只改正文不惊动目录；调用策略加载前后各查一次（来源：同上 `docs/subsystems/skills.md`，SHA `867507467471fddd33d0e6d7c266546d18db8a2a`，2026-12-14 r1323A 经 GitHub 工具实拉全文；逐串命中 `injects the initial durable user-role <system-reminder> at the first agent/pre-step` / `compares the entries and completeness with the newest recognizable visible catalog message in the session log` / `deleting every skill appends an explicit empty replacement` / `Recovery republishes the catalog even when its entries are unchanged` / `If compaction hides every historical catalog message, the next observation re-establishes the current catalog` / `a complete empty view with no prior catalog emits nothing` / `These catalog messages are session history, not World State` / `Full definitions are not cached by the registry` / `Body-only edits therefore change later tool calls without producing catalog messages or rewriting earlier tool results` / `rechecks the policy before returning content`；全库 `目录消息` 0 · `正文不缓存` 0 · `正文热更新` 0 · `两轴策略` 0）
+
+- **★目录只在"变了"时追加一条持久替换**：首个 `agent/pre-step` 注入一条 durable user-role `<system-reminder>`；此后每步把条目与完整性同"会话日志里最新一条可识别的可见目录消息"比对，变了才追加 replacement；**删光技能要追加显式空替换**；**恢复时即使条目没变也重发**；压缩把历史目录消息全藏起来后，下一次观测重建；"完整空视图且此前无目录"则什么都不发。→ 判据：**每步重发目录**＝每步白烧一份清单；**从不重发**＝恢复/压缩后模型还在按已经不存在的技能选。
+- **★目录只渲染名字 + 转义的描述**：模型侧目录只有 `name` 与 XML 转义的 `description`（上限默认 500、最小 3），**不含正文、路径、source、provider、路由提示**。→ 判据：**把路径与来源塞进目录**＝目录变长、内部布局外泄、且改一次目录就要重发。
+- **★正文永不缓存，正文编辑不产生目录消息**：每次 `get()` 都由胜出 provider 重读；返回的名字与候选不符则拒绝并让该 provider 重发现；**只改正文**会改变后续工具调用，却**不产生目录消息、也不重写早先的工具结果**。→ 判据：**把正文缓存进目录**＝改完技能，模型这一轮用的还是旧正文；**反过来以为改正文会让目录刷新**＝等不到任何通知。
+- **★两轴调用策略相互独立，且加载前后各查一次**：`disable-model-invocation` / `user-invocable` 两个键缺省为 true、**四种组合全部保留**，每个 summary/candidate/definition 都带这对布尔值；工具先按目录 summary 拒掉不可模型调用的，再按调用方 cwd 重读完整定义、**返回内容前复核一次策略**；两轴都为 false 的只留给可信的进程内 `get()`。→ 判据：**只在目录阶段过滤**＝调用方换了 cwd 或预设后策略变了没人拦；**把两轴合并成一个"可见/不可见"开关**＝永远做不出"只给人用"的技能。
+- **分工**：r1322A-2/B-1 管 log-only 指针与选择落盘窗口；本条管**技能目录消息的生命周期与正文/策略的二次校验**，重叠约 20%。→ **提升层**：工作流（目录随变更发布、随压缩重建）／工具（正文热读、策略复检）／可复用 Skill（三问：目录什么时候重发、正文从哪读、策略查了几次）。触发词：durable replacement catalog、explicit empty replacement、republish on recovery、body not cached、body-only edit no catalog message、two orthogonal invocation flags、policy recheck before return。
