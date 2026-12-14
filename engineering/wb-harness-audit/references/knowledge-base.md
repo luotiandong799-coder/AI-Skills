@@ -332,3 +332,34 @@
 - **★reset 两个守卫各管一段**：`operationId` 保证回执可重放（同一次重置不重复执行）；`expectedGeneration` 保证"我重置的是我看到的那一代"，代已变说明别人先重置 ⇒ 冲突，不覆盖。
 - **★保留期是配置项，不是永久**：事件去重记录、reset 回执、命令回执按 `retentionMs` 过期；过期后同 id 再来会被当新事件——窗口要按"最长可能的重启／重放延迟"设，不能按"一次任务时长"设。
 - **提升层**：工作流（重启后的重复投递防护）／工具（幂等键与乐观并发）／可复用 Skill（"先查再写"）。
+
+## r1338B-1 · 授权决议要前移到"参数校验后、lookup 解析前"，且覆盖完整性由读者集合决定——读者漏掉的资源永不检查（来源：deepseek-harness `docs/subsystems/typert.md`，SHA `52910f8d5ecf`，2026-12-15 r1338B 经 GitHub 工具实拉；逐串命中 `the Gateway resolves its resources and asks ctx.remoteAccess.decide() after argument validation and before any lookup or Context resolution` / `Identities are wire values, read before any lookup resolves or validates them` / `The readers and these defaults together must name every resource the method accesses: access control never checks a resource they omit` / `A call that carries no identity touches global` / `invalidate()` 后重新推送快照）
+
+- **★顺序即安全**：非 owner 调用的判定点钉在**参数校验之后、lookup／Context 解析之前**。先解析就等于"用未授权的请求触发副作用（读外部对象、取凭据、建连接）再决定放不放"。
+- **★资源身份读的是 wire 值**：`RemoteAccessResource.id` 在 lookup 解析与校验之前就被读走——否则"校验通过的那个对象"和"被授权的那个对象"可以是两个。
+- **★覆盖完整性没有兜底，只有读者清单**：某方法访问的资源若没有 reader／默认解析器命名，访问控制**永远不检查它**（不是拒绝，是静默跳过）；解析器抛错、返回数组、字段是数组 → 直接拒；不带身份 → 归内置 `global`。
+- **★拒绝理由要能定位到第一个说不的条件**：`deny/no-allow` 有策略缺失、某资源上第一条拒绝条件的理由、`explain()` 三级来源；策略／条件自身抛错 → `policy-failed`，且**每策略只记一次日志直到 `invalidate()`**——否则一次配置漂移会把日志刷满。
+- **提升层**：工具（访问控制点位置与覆盖判据）／工作流（拒绝理由分级）／可复用 Skill（"先判权再解析"）。
+
+## r1338B-2 · 声明先于实现：provider 卸载后保留 wire 声明，弱解析仍按原契约拒绝而不是把 wire 值当普通对象收下（来源：同上，SHA `52910f8d5ecf`；逐串命中 `The registry retains a lookup's wire declaration after its resolver unloads` / `SRC discovery therefore continues to classify the parameter as a lookup and fails unavailable instead of accepting the wire value as an ordinary business object` / `TypertLookupDefinition` 的 `parameter` / `wire` / `hostTypeSymbol` / `wireTypeSymbol`）
+
+- **★能力消失要表现为"不可用"，不能表现为"降级可用"**：lookup 的解析器卸载后，注册表保留它的 wire 声明；连宽松（SRC）解析路径也继续把它判成 lookup 并报 unavailable，而不是把 wire 上的 JSON 当业务对象直接接受。
+- **★声明与实现分开存**：`TypertLookupDefinition` 只存 key／源参数名／wire 字段／两侧类型符号——它的用途是"让分类可继续"，不是"让行为可继续"。判据：把声明随实现一起删，卸载后同一个调用会静默换语义（最坏是安全边界被绕过）。
+- **★同理 `TypertSchema` 只保证解析，不保证任意 Zod 操作**：能力面要按"承诺到哪一步"写清；缺文档、JSON Schema 投影不支持，都不该让一个普通方法失效。
+- 分工：与 r1336B-1「封闭语义枚举、不开协议逃生口」互补——那条管枚举取值范围，本条管**实现缺席时的拒绝形状**，重叠约 35%。
+- **提升层**：模型（能力面语义）／工具（注册表与解析器分离）／可复用 Skill（"降级不许静默改语义"）。
+
+## r1338B-3 · 流句柄代表"一代"：四条终止路径各有语义，不迭代也不 dispose 会让 Host 流一直活着（来源：同上，SHA `52910f8d5ecf`；逐串命中 `A handle stands for one generation: when the carrier is lost, iteration fails with the carrier error and the handle is finished` / `Items sent before the stream has opened are queued and sent once the open frame is on the wire` / `Half-close the uplink ... Idempotent; ignored after termination` / `send cancel unless a terminal frame has arrived, and end the downlink iterator quietly. Breaking out of for await early does the same` / `a holder that neither iterates nor disposes the handle keeps the Host stream alive`）
+
+- **★四条出口要分开写**：`send` 在 open 帧前**排队**、`end()` 半关上行且幂等、`dispose()` 未收到终帧就发 `cancel` 并安静结束下行、`for await` 提前 break 等价 `dispose()`。
+- **★句柄=一代，carrier 丢失即终结**：carrier 断了，迭代以 carrier 错误失败、句柄直接 finished——不存在"重连后接着迭代同一个句柄"。
+- **★资源泄漏的形态是"不迭代也不 dispose"**：拿到句柄却不消费，Host 侧流不会自己结束；所以句柄必须在拿到就绑定一个 dispose 责任（try/finally 或作用域）。
+- **提升层**：工具（流式 API 的终止语义）／工作流（句柄持有纪律）。
+
+## r1338B-4 · 上行背压按"编码后字节"算，不是一个条数；上行通道是单消费者，下行结束即丢弃未读项（来源：同上，SHA `52910f8d5ecf`；逐串命中 `RemoteUplinkWindow` 的 `Maximum complete encoded frame bytes waiting for the Host consumer` / `UTF-8 envelope bytes added to a compact JSON item with a present value field` / `gateway/uplink-overflow` / `The Client's uplink items for this call. Available once; a second call throws` / `when the method finishes its downlink the Gateway calls the iterator's return() and unread items are dropped`）
+
+- **★窗口单位是"未来得及消费的完整编码帧字节"，含每帧 envelope 开销**：按条数算会在大对象上爆内存、在小对象上过紧；`frameOverheadBytes` 显式把信封成本计入预算。
+- **★溢出是独立错误码**（`gateway/uplink-overflow`），不是"丢几条了事"：调用方要知道自己是被背压拒的。
+- **★上行单消费者**：`invocation.uplink()` 只能取一次，第二次抛——避免两个消费路径各读一半、谁都拿不到全序。
+- **★下行结束即 `return()` 并丢弃未读项**：上游不能假设"发完就都被读到"；能保证的只有顺序与背压。
+- **提升层**：工具（流控与背压）／可复用 Skill（"预算按编码后字节"）。
