@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.11.0
+version: 1.11.1
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -186,3 +186,31 @@ modules: EI,TI
 - **★好接口让测试变自然的三条**：依赖用**传入**而不是内部创建；**返回结果**而不是制造副作用；**面积小**（方法少则测试少，参数少则搭建简单）。→ 判据：**难测通常不是测试的问题，是接口形状的问题**。
 - **★明确否掉"深度=实现行数/接口行数"**：那个比值**奖励往实现里灌水**；这里用"深度=杠杆"。同样否掉把 "boundary" 当术语（与 DDD 的限界上下文打架），要说 **seam** 或 **interface**。→ 判据：**一个指标如果靠注水就能变好，它测的不是质量**。
 - **提升层**：模型（模块设计词汇）／可复用 Skill（深模块评审清单：删除测试 → 接口含不变量与错误形态 → 接口即测试面 → 两适配器才留缝）／工具（内部缝 vs 外部缝）。触发词：deep module、depth as leverage、seam、adapter、deletion test、interface is the test surface、bounded context。
+
+## r1312C-1 · 大规模改名交给脚本：唯一映射 + 默认干跑 + 后置断言 + 可逆，手改一律禁止（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/rescope.md`，SHA `07de1475133b875b23227ed0690c44a1d4be7a5e`，2026-12-14 r1312C 经 GitHub MCP 实拉；逐串命中 `scripts/rescope-vendor.ts owns the mapping above and performs the rename, so no reference is renamed by hand` / `pnpm run rescope-vendor # report what would change` / `pnpm run rescope-vendor:check # assert the post-state; runs in the hygiene gate` / `pnpm run rescope-vendor --apply --reverse # return to the upstream names`；全库 `renaming` 0 · `后置断言` 0 · `批量改名` 1（无四件套））
+
+- **★映射表是唯一权威，执行权在脚本手上**：一张表（目录 → 旧名 → 新名 → 上游版本 → 角色）由脚本读，**没有任何引用靠手改**。→ 判据：**"我搜了一遍都改了"无法复算**；表能复算，手改不能；出现第二个改名者时，手改必然漏掉一处分歧。
+- **★默认是干跑，写要显式**：不带参数只**报告将要改什么**，`--apply` 才真写。→ 判据：**"先看 diff 再落盘"不是靠自觉，是靠命令形态**——危险默认值设成"改"，一次误执行就是全仓改名。
+- **★后置断言独立成命令并进 hygiene gate**：`--apply` 只管写，`:check` 专门断言"改完之后应该长什么样"，并作为 CI 门禁的一步。→ 判据：**"脚本跑完没报错"不等于"改对了"**；必须有一步只读检查，能对着最终状态说不。
+- **★反向路径要留且能一键跑**：`--apply --reverse` 回到上游名。→ 判据：**批量改名的风险不在改，在改错后回不去**；反向不是"再写一遍正向脚本"，而是同一张表的逆运算。
+- **★上游同步之后要重跑，不是"改过一次就记住"**：每次同步都要重新 apply，并接着跑它打印的重新生成步骤。→ 判据：**改名是同步流程的一步，不是一次性事件**；把它当成一次性，下一次同步就把旧名带回来。
+- **分工**：`wb-release-maintain` 既有条管"改名降为非破坏性（按稳定 id 配对）"与外部工具名漂移三档；本条管**改名的执行机制**（谁拥有、怎么干跑、怎么断言、怎么回滚），重叠约 30%。
+- **提升层**：工具（改名脚本四件套）／工作流（同步→apply→再生→check 的固定顺序）／可复用 Skill（改名操作单）。触发词：mass rename、唯一映射表、默认干跑、--apply、:check 门禁、--reverse、同步后重跑。
+
+## r1312C-2 · 改名前先写"不动清单"：覆盖面按受控面划，不做全局替换（来源：同上 `docs/rescope.md`，SHA `07de1475…`，2026-12-14 r1312C 实拉；逐串命中 `What the rename does not touch` / `Directory names and upstream source versions` / `Dependency ranges` / `The Loader's cordis: builtin prefix` / `The cordis.yml configuration family` / `Upstream runtime identifiers` / `Product identifiers` / `Rewrite fixtures` / `Prose outside docs`；全库 `不动清单` 1 · `第三方声明` 0）
+
+- **★"不动"要列成一张清单，而不是"注意别改错"**：目录名与上游源码版本、依赖区间、框架内置前缀（`cordis:` 是协议不是包名）、配置文件名族（`*.cordis.yml`/`*.cordis.snapshot.yml`/`cordis.patch.yml`）、上游运行时标识符（`Symbol.for('schemastery')`）、产品标识符（preset id、事件名、目录组名、locale/输入源 key）、测试夹具、`docs/` 之外的散文——这些**逐项写明"不改"**。→ 判据：**"哪些不能动"必须可枚举**；写成"小心一点"，执行时一定会踩到其中一个。
+- **★替换面按文件类型分治，不是一把 `sed -i`**：源码导入/导出/声明/JSDoc 类型/代码围栏内要改；散文里只按 token 规则改且带审计例外；fixture 两种拼法都要留作测试数据。→ 判据：**同一个词在不同面上语义不同**——配置里的 `name:` 是插件标识，散文里的同名是普通词，一刀切必然改坏一处。
+- **★协议前缀与产品 ID 最容易误伤**：`cordis:` 这类前缀长得像包名、preset id 长得像版本号；全局替换会把运行时行为一起改掉，而且测试可能照样绿。→ 判据：**先问"这个词是不是运行时契约的一部分"**，是就不进替换面。
+- **★判据顺序**：先列受控面（哪些文件类型参与）→ 再列例外（哪些字面不改）→ 最后才写匹配规则；反过来写（先写正则再补例外）必然漏。→ 判据：**例外清单的长度是这个改名任务的风险表**。
+- **分工**：`wb-code-review` 管 diff 里的意外改动；本条管**改名前就把"不该改"钉死**，重叠约 25%。
+- **提升层**：工作流（受控面→例外→规则三段顺序）／工具（按文件类型的替换器）／可复用 Skill（不动清单模板）。触发词：不动清单、受控面、协议前缀不是包名、产品标识符、fixture 双拼法、散文 token 规则。
+
+## r1312C-3 · 改名后必须再生派生物并把检查放进门禁：能跑 ≠ 一致（来源：同上 `docs/rescope.md`，SHA `07de1475…`，2026-12-14 r1312C 实拉；逐串命中 `follow it with the regeneration it prints: pnpm install for the lockfile` / `pnpm run gen-third-party-notices` / `pnpm run verify-translation-pairing --write for the bilingual pairs it touched` / `runs in the hygiene gate`；全库 `派生` 19 均为泛义，无"改名后再生三件"结构）
+
+- **★改名必然让派生物过期，且它们不会自己更新**：锁文件、第三方声明、双语配对文档都是"从源码生成"的产物；源码名改了、派生物仍是旧名，构建可能照样通过、许可证页与译文却已经错。→ 判据：**列一张"谁从它生成"的清单**，改完逐个再生，而不是等 CI 报错。
+- **★再生顺序跟着脚本打印走**：apply 之后按它给出的步骤依次执行（装锁文件 → 生成声明 → 写回双语配对），**顺序错会让后一步读到旧输入**。→ 判据：**把"下一步做什么"由工具打印而不是由人回忆**，是让流程可复算的最低成本。
+- **★门禁只认最终状态**：`:check` 断言的是 post-state（改完应该长什么样），不检查"脚本有没有跑过"。→ 判据：**用产物状态做门禁、不用执行记录做门禁**——记录会丢，状态不会骗人。
+- **★"能跑"是最弱的一致**：编译通过只证明引用解析成功，不证明第三方声明、译文、文档示例跟着变了。→ 判据：**改名的验收要按"派生面"逐项过**，不能拿"build 绿了"当交付。
+- **分工**：`wb-release-maintain` 管发布前的门禁与回滚边界；本条管**改名这一类变更的派生面再生**，重叠约 30%。
+- **提升层**：工作流（apply→再生→check 的固定链）／工具（派生物清单＋状态门禁）／可复用 Skill（改名验收四问）。触发词：派生面、lockfile、third-party notices、translation pairing、post-state check、能跑≠一致。
