@@ -32,7 +32,11 @@
 
 > 注：本技能的 `scripts/scrape.py` 尚未内置指纹回放缓存与 adaptive 存档，上面三条先作判据；要脚本化时按此改，别另造一套。
 
-## r1311C-1/2/3 · 新鲜度 vs 活性二分；缓存命中三件证据；200≠仍有效（来源：firecrawl `skills/firecrawl-build-scrape/references/freshness-and-liveness.md`，SHA b598ce89b03ccc64aead0a34bf1a762c25e97613，2026-12-14 实拉）
+## r1311C-1 · 新鲜度 vs 活性二分（KB 镜像）（来源：firecrawl `skills/firecrawl-build-scrape/references/freshness-and-liveness.md`，SHA b598ce89b03ccc64aead0a34bf1a762c25e97613，2026-12-14 实拉）
 - **两个问题分开**：新鲜度=内容多旧（`maxAge` 可控，省略=按域名自适应，`0`=跳过索引复用走现场抓，代价是延迟、收益是暴露被缓存掩盖的故障）；活性=页面描述的条目是否仍存在（只能应用按源站语义判断）。
+## r1311C-2 · 缓存命中三件证据（KB 镜像）
+
 - **命中证据三件**：`cacheState`（hit/miss，仅“有资格复用”时出现；`maxAge:0` 时缺席本身就是“未用缓存”的确认）、`cachedAt`（复用副本时间戳，仅 hit）、`url`（响应真正来源）。`url` 与请求不同=一定重定向；相同**不能**证明没重定向（引擎不上报时回落到请求 URL）。
+## r1311C-3 · 200≠仍有效（KB 镜像）
+
 - **200 + 非空 ≠ 仍有效**：下架记录常仍返回整页；优先取源站 API 的状态字段；证据不足保持 `unknown`，在昂贵/不可逆动作前停手。全库 `cacheState`/`cachedAt`/`内容活性` 0 命中。
