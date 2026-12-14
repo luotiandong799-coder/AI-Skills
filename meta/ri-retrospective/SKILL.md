@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。任务完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则时调用。提供Kolb循环CE/RO/AC/AE、复盘报告。RI 可提议改 Skills/提示词/规则/工作流，未授权不得改系统核心配置·标签体系·跨事故聚合（severity/taxonomy·锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）；FRAM 功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR 事后回顾薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）。NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）。 FTA/ETA（演绎vs归纳）。 FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障三门）·变更分析IS/IS-NOT） HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验证）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在·STAMP互补）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不可评）·sensemaking（Weick·合理性≠准确性）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败轨迹都查·归因非定论·原始trace留全·Turner孵化模型（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try是实验须回看·Problem写成本·只定一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））·决策日志（过程vs结果·事前写理由·置信度校准·延迟回填）
+description: 经验复盘与持续改进（Reflection Intelligence）。完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则调用。Kolb循环CE/RO/AC/AE·复盘报告。可提议改Skills/提示词/规则/工作流·未授权不改系统核心/标签体系·跨事故聚合（severity/taxonomy·锚点）。关闭≠修复（implemented→verified）·欣赏式探询AI（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）·FRAM功能共振（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR薄门（四问四步·follow-up才改进）。单/双/三环（改动作/假设/机制·须验收）·NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→可接受→新常态）·FTA/ETA（演绎vs归纳）·FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障门）·变更分析IS/IS-NOT）·HAZOP（引导词×参数=偏差）·鱼骨图（因果图·5M1E/6M·定性须数据验）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不评）·sensemaking（Weick·合理≠准确）·STPA（STAMP·控制动作五问）·群体思维groupthink（八症状·沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败都查·归因非定论·原始trace全·Turner孵化（六阶段·孵化期信息不对称/认知盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·定性无量表·KPT/SSC（Try实验须回看·Problem写成本·一个start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末））·决策日志（过程vs结果·事前写理由·置信度校准·延迟回填）·Bowtie领结图（FTA+ETA一图·顶事件=失控临界点·屏障owner+状态·退化·无共因）
 module: RI
 modules: RI,EI
-version: 2.47.0
+version: 2.48.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -485,3 +485,9 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **★AGENTS.md 太大本身就是候选**：把其中的**引导性指令搬到规范或自动检查**去；并顺带清掉**不改变行为的空操作指令**。→ 判据：**指令文件的健康度看"删掉它行为会不会变"**。
 - **与 `ri-retrospective` 既有复盘条分工**：既有多在"过程怎么复盘"；本条是**把复盘产物落成环境改动**（七类候选 + 检查优先 + 归评审方），重叠约 25%、独有增量 >65%。
 - **提升层**：工作流（复盘→环境改动）／工具（guardrail 接线）／可复用 Skill（七类候选清单 + "建检查优先于写规则"判据）。触发词：retro、agent environment、unwired check、no guardrail、mechanical violation、CODING_STANDARDS、navigation pointer、no-ops、tool economy。
+
+## §r1320B · 领结图 Bowtie：FTA 预防 + ETA 后果压到一张可审计图（RI · 2026-12-14 实拉，≥5 独立域一手，3 独点；全文见 `references/r1320B_领结图Bowtie分析.md`）
+
+- **独点1 · 顶事件是「失控临界点」不是事故后果，太早变威胁太晚变后果**：顶事件选在「即将造成实际损害前、控制刚丧失」那一刻，IChemE 明说这是 subjective and pragmatic choice。→ 判据：往左一格变「原因」则太早、往右一格变「损害结果」则太晚；好顶事件让左侧预防/右侧减缓自然分开（如「有毒气体失去包容」而非「中毒事故」）。危险源 Hazard 是能量源本身（受压物料），在顶事件之前，勿混。
+- **独点2 · 屏障要「有功能+有 owner+有状态证据」，画完还要管退化因子**：每条 credited barrier 须有 defined function / owner / evidence of its condition；升级/退化因子是「让屏障失效或削弱的条件」（检测逾期、旁路未复位、能力不足），须配退化控制措施。→ 判据：逐条问「谁负责、现在是否有效、什么会让它失效」，答不出=纸面屏障；IChemE 把事故中各屏障实际表现映射回 bowtie，随时间积累成屏障正负表现档案。
+- **独点3 · Bowtie=FTA+ETA 合并，独立屏障不得共因失效**：左侧威胁→顶事件是故障树（演绎/预防），顶事件→后果是事件树（归纳/减缓），CCPS/ICAO 纳入安全管理体系；预防屏障须相互独立、无共同失效模式，共用组件或管理系统违反独立性应合并。→ 判据：与 §r804A Tripod Beta（重建已发生事故）、§r806B MORT（管理完整性）、§r814B HAZOP（事前引导词枚举）分工——Bowtie 是事前风险建模+事后屏障评价共用一图，本身定性不产出概率。
