@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖引导模糊测试·SanitizerCoverage·crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定α/β·OC·AQL/LTPD·AOQL/ATI））·V&V（按规格做对/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补MI（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯因子BF（不设阈值·Lindley悖论）·GRADE（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV≥10）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendall τ（协同对·τa/b/c校正·小样本优先）·ICC组内相关（1/2/3,1·绝对一致vs一致·平移仍=1·KooLi按95CI·随样本异质）·EFA/CFA（全载荷vs钉死交叉·分样本避循环·因素分数不唯一））
+description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖引导模糊测试·SanitizerCoverage·crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定αβ·OC·AQL/LTPD））·V&V（做对规格/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯BF（不设阈值·Lindley悖论）·GRADE（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV≥10）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi按95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应））
 module: VI
 modules: VI,EI
-version: 1.62.0
+version: 1.63.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -476,17 +476,9 @@ version: 1.62.0
 - **提升层**：工具（证据身份模型）／工作流（证据迁移与备份）。触发词：descriptor JSON SHA-256、equal bytes different origins、digest is identity not credential、copy record not source
 
 
-## §r1271A · 项目反应理论 IRT：精度随能力 θ 变化，参数不变性支撑 CAT（VI · 2026-12-12 实拉，≥5 独立域一手，3 独点；全文见 `references/r1271A_项目反应理论IRT.md`）
+## §r1271A · 项目反应理论 IRT（全文下沉 `references/r1271A_项目反应理论IRT.md`，摘要：精度是 θ 的函数·参数不变性支撑 CAT·四假设门槛；内容零丢失）
 
-- **独点1 · CTT 一个信度 vs IRT 的 θ-函数精度**：CTT 用一个信度系数概括整测验，IRT 测量精度是能力 θ 的函数——某能力段信息量越大该段误差越小，信息函数 I(θ) 直接表达。→ 判据：报"测验准不准"先问"对哪段能力准"。
-- **独点2 · 参数不变性是 IRT 相对 CTT 的关键优势**：题目难度/区分度不依赖施测样本能力分布，能力 θ 不依赖具体题目，不同测验的 θ 同量尺可比——这正是 CAT"题不同仍可比较"的前提；拟合差时不成立。
-- **独点3 · CAT=按 θ 选信息量最大题 + 四假设门槛**：单维/局部独立/单调/参数不变四假设；GRE/GMAT/TOEFL/词汇测试均其简化版。判重全库 IRT模型/项目特征曲线/测验信息函数/三参数模型 0 专节（IRT=51 命中为 first 子串）。
-
-## §r1275A · Breusch-Pagan / White 异方差检验：LM=nR² 同架构、差异只在辅助回归变量集（VI · 2026-12-12 实拉，≥5 独立域一手，3 独点；全文见 `references/r1275A_BP与White异方差检验.md`）
-
-- **独点1 · BP 与 White 共享 LM 架构，只在辅助回归右侧变量集不同 → BP 不拒绝不等于无异方差**：两者都把 OLS 残差平方 ê² 对一组变量做辅助回归、统计量 LM=n·R²ₐᵤₓ~χ²(k)；BP 只用原始解释变量 x₁..xₖ（测"方差是 x 的线性函数"），White 追加 xⱼ² 与 xⱼ·xₗ 交叉积（BC 讲义 3 变量例 9 个 regressors、χ²(9)）捕捉 U 形与交互。→ 判据：残差图仍可疑但 BP 没拒，上 White 而非宣布同方差；检测链=残差图→BP→White→Goldfeld-Quandt（按分组方差跳变）。
-- **独点2 · 原始 BP(1979) vs Koenker(1981) 学生化，默认应报学生化**：原始版用 ê²/σ̂²、假设正态误差，厚尾时即便无异方差也会误拒；Koenker 直接对 ê² 做辅助回归取 nR²、不依赖正态、改进 heavy-tail 下 Type I 控制——R `lmtest::bptest()`、statsmodels `het_breuschpagan(robust=True)` 均为默认。→ 判据：报 BP 必写版本，厚尾/非正态用学生化；小样本优先 F 版本（F(k,n−k−1)，比 LM 保守可靠）。
-- **独点3 · 异方差不偏系数但毁推断，未拒绝≠证明同方差**：系数仍无偏一致、R² 不变，但标准误失真使 t/F/LM 失效、OLS 不再 BLUE；修正顺序=稳健(HC 三明治)SE 默认→能建模方差才 WLS→右偏反应变量做 log→补遗漏非线性项重设模型。→ 判据：p≥0.05 只能写"该检验未检出"，须与残差图并列；判重全库 Breusch-Pagan/White 检验 0 专节（"异方差"仅 Bland-Altman 比例偏倚词面），与 r901A VIF（共线性）异命题。
+## §r1275A · Breusch-Pagan / White 异方差检验（全文下沉 `references/r1275A_BP与White异方差检验.md`，摘要：BP/White 共享 LM=nR² 架构只在辅助回归变量集不同·学生化默认·未拒绝≠同方差；内容零丢失）
 
 ## §r1279A · 折半信度与 Spearman-Brown（全文下沉 `references/r1279A_折半信度与SpearmanBrown.md`，摘要：r_SB=2r_h/(1+r_h) 才全测验·两半不等值换 Guttman λ4·α=所有折半值均值·速度测验折半优于 α·KR20 二分 KR21 难度齐·折半只估内部一致不证单维；内容零丢失）
 
@@ -498,3 +490,9 @@ version: 1.62.0
 - **独点1 · EFA 全载荷、CFA 钉死交叉载荷，二者是约束集合相反的两类模型**：EFA 中每题对每因素都有负荷（全载入），CFA 中大部分交叉负荷钉死为零；CFA 属 SEM 家族输出 χ²/CFI/RMSEA/SRMR 检验假设结构，EFA 用特征值/陡坡图/平行分析定因素数、转轴求简单结构。→ 判据：说「用了因子分析」不算验证，须说清是让数据自由找结构还是事先钉死零约束再检验拟合；非粗细两版。
 - **独点2 · PCA↔EFA 箭头相反、共同性分账、KMO/Bartlett 是入场券**：PCA「变数→成分」对 R 分解含全部变异（含噪声），EFA「因素→变数」对 R−Ψ 分解只解释共享变异；`1=h²(共同性)+ψ(独特性)`、正交时 `h²=Σλ²`，h² 低（0.2）即删题候选；Bartlett 大样本几乎必显著只是最低门，KMO>0.6 才宜做。→ 判据：压维用 PCA，信真实构念用 EFA→CFA；负荷|λ|>0.4/0.5 才命名因素，转轴不是「数据给唯一答案」。
 - **独点3 · 分样本 EFA→CFA 避循环论证，因素分数不可唯一决定**：一半样本 EFA 探索、另一半（或新样本）CFA 验证，避免「同一批资料既找答案又自我背书」。→ 判据：同批数据既探索又验证＝§r884A 同类选择偏差，须分样本或明标「探索性发现」；报告因素分数附置信区间与测量误差，不当精确标签。与 §r1248A 测量不变性（跨群约束）、§r1220A ω（载荷信度）分工。
+
+## §r1327A · 重测信度 test-retest：报 ICC 不是 Pearson r，间隔与练习效应定系数真假（VI · 2026-12-14 实拉，≥4 独立域一手，3 独点；全文见 `references/r1327A_重测信度.md`）
+
+- **独点1 · 间隔是设计变量，两头都失真**：太短→记忆+练习效应高估；太长→真实变化介入拉低，测到的是构念变化而非稳定性。Standards(2014) 不定间隔但强制报告，COSMIN Box B 把「是否说明间隔/期间构念是否稳定/间隔是否恰当」列为可评级项（未报告判 poor），FDA PRO 按疾病波动性与量表回忆期选时段。HADS 焦虑 r 0–2 周 0.84→>6 周 0.70。→ 判据：报稳定性系数必附间隔与期间经历，一份完备测验应有多个间隔系数。
+- **独点2 · 优先 ICC 而非 Pearson r：r 对系统平移失明**：每人重测都+5 分（练习/漂移征兆）时 r 仍=1.0，ICC 正确下降。重测=双向混合效应模型（重复测量非随机样本）+绝对一致性定义（无一致则测量无意义）+单次 Type=ICC(A,1)（Koo&Li2016 PMC4913118；Qin2019 FDA 背景同结论）；Shrout-Fleiss ICC(3,1) 是一致性非绝对一致，不可混用。判读按 95%CI：<.50 poor/.50–.75/.75–.90/> .90。→ 判据：见「重测 r=.9」先问是哪种 ICC、含不含系统误差、CI 下界多少。
+- **独点3 · 练习效应是系统误差，靠改设计不靠公式算掉**：先配对 t/重复测量 ANOVA 查均数漂移，有则延长间隔/剔试次/用平行复本，之后才安全用只含随机误差的 ICC 一致性形式。报告须附两波均数(SD)、差值检验、Bland-Altman LoA、SEM/SDC 与 MIC 比。与 §r1320A ICC（量具/评分者口径）、§r1279A 折半（内部一致性）、§十九 Bland-Altman、§r1220A ω 分工——本条专管跨时间稳定性与间隔设计。
