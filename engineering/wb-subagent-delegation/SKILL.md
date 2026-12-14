@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.69.8
+version: 2.69.9
 agent_created: true
 module: OI
 modules: OI
@@ -443,3 +443,18 @@ modules: OI
 - **判据**：把"保存失败"当"没生效" ⇒ 重复修改、状态双写；把"切模式"当"能立刻打断在跑的操作" ⇒ 半截操作被当成已完成。
 - **提升层**：工作流（开关语义与幂等重试）／工具（生效与持久化解耦）。
 
+## r1338C-1 · 共享会话的工具天花板按"这一轮是谁起的"装：来源判在准入时定、只存宿主内存、不写会话日志，重启从下一步重算（来源：deepseek-harness `docs/subsystems/liveshare.md`，SHA `1cbc219591bc`，2026-12-15 r1338C 经 GitHub 工具实拉；逐串命中 `agent/pre-step records, in Host memory, whether a turn's admitted input names a share viewer` / `A viewer-started turn runs those replacements and nothing else; a turn the owner starts keeps the Session's own tools, including bash and its unrestricted filesystem tools` / `The answer is decided when the turn is admitted and never written to the Session log; a restart recomputes it from the next admitted step` / `An owner's steering input inside a viewer's turn stays confined with it`）
+
+- **★能力面按"调用者来源"分，而不是按会话分**：同一会话上，viewer 起的轮只跑受限替换版（read/glob/grep/present + 无本地文件效果的工具，写共享再给 edit/write 的有界版），owner 自己起的轮保留原工具（含 `bash` 与不受限文件工具）。判据：按会话一刀切 ⇒ 要么 owner 被废，要么 viewer 拿到 bash。
+- **★来源判定钉在轮准入那一步**：`agent/pre-step` 在宿主内存里记下"这一轮的准入输入是否署名 share viewer"，guard 与替换版每次执行都读这个答案；**owner 在 viewer 轮里追加的 steering 输入仍受同一约束**（不因换了发话人而放开）。
+- **★这个答案不落盘**：不进 Session 日志，重启后从下一个准入步重算。判据：把它写进日志 ⇒ 恢复时拿旧结论套新轮次，最坏是给错的人 owner 工具。
+- **★装不上也是事实，要报**：安装函数返回"这个会话实际是否被关住"；部署缺 `read` 工具、或 scope 拒绝注册该替换 ⇒ guard 留着并报告拒绝。
+- **提升层**：工具（按调用者来源的能力面）／工作流（准入即定权）／可复用 Skill（"谁起的这一轮决定它能用什么"）。
+
+## r1338C-2 · 对外共享的 fork：幂等身份只绑不可变量，可变边界单独比较；无法闭合的窗口要写明（来源：同上，SHA `1cbc219591bc`；逐串命中 `Its identity binds the trusted viewer, the share, the source, and the caller's operation id; the boundary is compared against that identity rather than folded into it, so a retry repeats the child it already produced, an identity naming another boundary conflicts instead of silently receiving the earlier child` / `the reservation is durable before any child exists` / `a host that dies between creating the child and recording it cannot name that child on retry and creates a second one` / `ForkRegistry refuses every prompt for a child whose guard is not installed`）
+
+- **★幂等身份只放不可变量**（受信 viewer、分享、源会话、调用方 operation id）；**可变参数（请求的边界/权限档）单独比较**。判据：把 boundary 揉进身份 ⇒ 同一请求换个档位就成了"新请求"，重复建子会话；把 boundary 当无关 ⇒ 换档后静默拿到上一次那个更宽的子会话。
+- **★重试语义三选一写死**：同身份同边界=重放已产生的子会话与结果；同身份异边界=冲突报错；**reservation 在子会话存在之前就已持久化**——否则崩一次就多一个孤儿。
+- **★装不上守卫的子会话一律不许驱动**：`fork-ceiling-uninstalled` 拒绝每一条 prompt；安装按子会话逐个验证，而不是"宿主装过就算"；scope 拒绝替换 ⇒ 该子会话被拒，绝不带着部署自己的工具发布出去。
+- **★写不出的窗口要写在文档里**：子会话 id 由 owner 侧请求铸造，宿主若在"建完子会话"与"记下子会话"之间死掉，重试时认不出它、会建第二个；要闭合这个窗口必须让控制器请求接受"调用方指定的子会话 id"。→ 判据：无法闭合的幂等窗口，比假装闭合更安全的是**明确标注它存在**。
+- **提升层**：工具（幂等键与边界比较）／工作流（重试三态）／可复用 Skill（"身份只装不变量"）。

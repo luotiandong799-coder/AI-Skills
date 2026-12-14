@@ -363,3 +363,18 @@
 - **★上行单消费者**：`invocation.uplink()` 只能取一次，第二次抛——避免两个消费路径各读一半、谁都拿不到全序。
 - **★下行结束即 `return()` 并丢弃未读项**：上游不能假设"发完就都被读到"；能保证的只有顺序与背压。
 - **提升层**：工具（流控与背压）／可复用 Skill（"预算按编码后字节"）。
+
+## r1338C-3 · 围栏装不上就不驱动：一个限制失败要升级成"这条路径整体不许跑"，而不是"剩下的照跑"（来源：deepseek-harness `docs/subsystems/liveshare.md`，SHA `1cbc219591bc`，2026-12-15 r1338C 经 GitHub 工具实拉；逐串命中 `a tool whose own replacement failed stays refused while the rest of the surface runs, and the reader refuses the prompt with source-write-unavailable: no viewer-started turn of a shared Session is driven against the owner's own tools because a limit could not be installed` / `the reader refuses the prompt with source-write-unavailable` / `A child whose scope refuses the confined replacement or the limit is refused instead of being published with the deployment's own tools` / 拒绝身份统一：`FS_SANDBOX_DENIED` 与 `FORK_*` 码）
+
+- **★部分失败要升级为整体拒绝**：某个工具的受限替换装失败 ⇒ 该工具保持拒绝、其余面继续可用，但**由外部方起的轮一律不驱动**（`source-write-unavailable`）；理由写得很直白：不能因为一个限制装不上，就让别人的轮跑在主人的工具上。
+- **★"没装成"与"跑通了"是两个事实**（与 r1337A-2 沙箱三事实互补）：那条要求把模式/观测/强制度分开报，本条给出**处置**——强制度未达标时拒绝执行，而不是降级执行。
+- **★拒绝身份要统一到同一套码**：路径越界=`FS_SANDBOX_DENIED`，其他授权拒绝=`LiveshareForkDeniedError` + `FORK_*`；判据：同一原因出现两套码，调用方就没法做策略判断。
+- **提升层**：工具（能力面安装与拒绝）／工作流（失败升级路径）／可复用 Skill（"装不上就别跑"）。
+
+## r1338C-4 · 外部权威读失败要分三态：明确撤回 vs 明确拒绝 vs 读不清；读不清时保留既有判断但关死新入口（来源：同上，SHA `1cbc219591bc`；逐串命中 `Only a Relay answering that it has no such share — a 404 or a 410 — withdraws the share` / `A read that the Relay refuses — a 401 or a 403 — ends admission without withdrawing the share: no further viewer input is served, the calls and streams already open are released, and the owner's own turn keeps running` / `A read that times out, fails with another status, or answers unreadably leaves the held statement and everything it admits alone, while viewer ingress stays refused until a read succeeds again` / `Cancellation performs no per-viewer comparison, so a reader's stop of the shared Session also ends a turn the owner started`）
+
+- **★404/410=撤回**：结束它持有的授权，并停掉由该 viewer 起的轮（owner 自己的轮不动，按该轮的来源判）。
+- **★401/403=结束准入但不撤回**：不再服务新的 viewer 输入、释放已开的调用与流，但分享本身仍在、owner 自己的轮继续跑。判据：把 401 当撤回 ⇒ 一次登录过期就把分享删了；把 401 当"没事" ⇒ 继续给未认证的人服务。
+- **★超时/其他状态/读不懂=保持现状但不收新客**：既不改已有授权，也不撤回；viewer 入口保持拒绝直到下一次读成功。→ 这是"不确定就停在原地、但停止扩张"，与 A-1 的 `uncertain` 同构（那边管外发、这边管准入）。
+- **★明确写出的边界**：取消不做逐 viewer 比较，reader 停共享会话会连 owner 起的轮一起停；"缺失的权威快照拒绝准入"也不等于"立即的分布式停语义"。
+- **提升层**：工具（外部权威的失败分类）／工作流（in-flight 与新入分开处置）／可复用 Skill（"不确定就停扩张"）。
