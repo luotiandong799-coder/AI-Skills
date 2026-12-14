@@ -20,3 +20,12 @@
 - **★列表只读头 + 身份校验过的投影缓存提示**：列目录不为打开冷日志正文；否则一次缓存冷掉或格式升级，启动就退化成全量正文扫描。→ 判据：**启动耗时随历史总量线性增长 = 列表在读正文**。
 - **★令牌不进主路径**：它只服务派生只读模型的缓存判定，不参与 open / read / resume 的正确性判断；让主路径依赖它，就是在用一个"只证没变"的量做"证明变了"的事。
 - **分工**：r773A 管"缓存键要覆盖全部真实输入"（正向完备）；本条管**廉价令牌能证明什么、不能证明什么**（反向不完备），重叠约 30%。→ **提升层**：工具（rev 比较点与缓存键）／工作流（启动不做正文扫描）／可复用 Skill（三问：这个令牌可比吗、不等意味着什么、列表读了几具正文）。触发词：opaque revision、equal may be unchanged、unequal promises nothing、ownership churn、no body scan、not in open/read/resume。
+
+## r1318B-2 · 作用域层读不建层、回收按整层空、等值不等于同一条目（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/scope.md`，SHA `71ffe8a74b29d8784cc1aa5dcde0e9e71768c0e4`，2026-12-14 r1318B 经 GitHub 工具实拉全文；逐串命中 `Reads do not create layers: peek(undefined) means no overlay` / `merge() materializes insertion-ordered global named entries followed by scoped shadows` / `reclaim a scoped layer only when its complete ScopeLayer is empty` / `Registrations use one context for both visibility and Cordis effect ownership` / `AnonymousEntries<V> gives every append a unique identity so equal values remain independent` / `Iteration stays live within one nonempty table generation; draining the table detaches existing iterators from later insertions` / `Both return idempotent exact-entry undos`；全库 `整层为空` 0 · `迭代代际` 0 · `惰性创建` 1 处属命名概念、语境异 · `等值` 3 处属数值相等，语境异）
+
+- **★读不建层，写才建**：查一个未出现过的作用域只返回“没有覆盖层”（`peek` 不创建），只有 `merge()` 才按插入序把全局命名项和分作用域影子项一起物化。→ 判据：**一次查询把层建出来 = 读操作在悄悄改内存形状**。
+- **★回收按“整层空”，不按“某张表空”**：一层可能聚了多张命名/匿名表，只有**整层全部为空**才能回收该作用域状态，否则会连带丢掉兄弟表。→ 判据：**看到一张表空了就回收 = 隔壁表的数据跟着没了**。
+- **★可见性与生命周期共用一个上下文**：注册既决定“谁能看见”，也决定“谁负责销毁”；撤销要先同步收一个 undo，再发可选通知，并返回**精确的 disposer**（嵌套组合效果要用它，公共 `dispose()` 才是并发调用者共等的静默边界）。→ 判据：**可见性一套、销毁另一套 = 迟早有注册没人收**。
+- **★等值不等于同一条目**：匿名条目每次追加都给**唯一身份**，两条内容一模一样也各自独立；撤销是**幂等**且精确到条目。→ 判据：**按值去重匿名条目 = 删掉一条会连带删掉同值的另一条**。
+- **★迭代有代际边界**：迭代只在**当前非空表的这一代**内保持实时；表被排空后，既有迭代器与后续插入脱钩（不会看到新来的）。→ 判据：**清空后仍给老迭代器喂新数据 = 读者看到不存在的顺序**。
+- **分工**：r1317B-3 管廉价令牌与列表只读头；本条管**作用域层的创建/回收/身份/迭代边界**，重叠约 25%。→ **提升层**：工具（peek 不建层、整层回收判定）／工作流（注册即认领销毁责任）／可复用 Skill（三问：读会不会建层、回收看的是哪一层、等值是不是同一条）。触发词：peek no overlay、whole-layer empty reclaim、one context two roles、anonymous unique identity、generation-bounded iteration、idempotent exact undo。

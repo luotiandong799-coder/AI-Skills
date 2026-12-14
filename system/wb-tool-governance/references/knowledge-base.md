@@ -215,3 +215,12 @@ modules: EI,TI
 - **★已关闭块的后续增量一律忽略**：迟到/重复的 delta 不能改动已定块，也不能让内存继续长；只有**从未闭合的未知块**才该抛错。→ 判据：**畸形流要么被忽略要么被报错，不能变成改已完成内容**。
 - **★收尾顺序固定：先结账，再终态**：用量在 `finish` 之前发出，`finish` 之后不再有事件（尾随的 usage-only 分片同样算违约）。→ 判据：**终态之后还有事件 = 下游会把已结案的一步再记一次账**。
 - **分工**：r1317A-1 管归因与授权分家；本条管**流式收尾时的保留刀与终态顺序**，重叠约 20%。→ **提升层**：工具（装配器的 keep/drop 同一决策）／工作流（中断后的可见内容裁剪）／可复用 Skill（三问：这段是截断的吗、要丢的元数据丢了吗、终态后还有事件吗）。触发词：max-tokens drops tool calls、keep/drop one decision、replay entry pruned together、interruptedBlocks、closed index ignores deltas、usage before finish。
+
+## r1318B-1 · 作用域例外必须登记：例外只给审计上下文，不给权限，也不改配置与正式记录（来源：GitHub `paperclipai/paperclip`·`rules/company-scope-exceptions.mdc`，SHA `7d907af4a09d2a08131064c974f20ea2aadbdb98`，2026-12-14 r1318B 经 GitHub 工具实拉全文；逐串命中 `Do not add another instance-wide entity unless you add it to this list in the same pull request and state why company scope does not fit` / `Their audit context must still validate company membership` / `An instance-wide preference must not change what an actor is allowed to do` / `They never grant execution authority, change company capabilities or agent configuration, or rewrite canonical work records` / `Flag a new table, route, or service that holds domain data without a company scope and is not listed here` / `Flag an exception that skips company membership validation for its audit context`；全库 `租户作用域` 0 · `不得授予权限` 0 · `例外清单` 10 处均为“模式匹配例外/命名例外”，语境异）
+
+- **★默认按作用域切，全局可见是例外**：每个领域实体默认属于某个作用域（公司/项目/会话）；**确实无法按作用域切的数据**才是例外，且必须写进一份显式清单。→ 判据：**“这片数据大家都要看”不是理由，说不出为什么切不开就不许全局**。
+- **★例外与新增同一次提交**：新增实例级数据必须同一个 PR 里加到清单，并写清**为什么作用域不适用**；只在代码里加表、事后补登记 = 漏审。→ 判据：**清单落后于代码 = 审查看不见新例外**。
+- **★例外不等于免检**：即便数据是全局的，**审计上下文仍要校验成员身份**；否则“谁都能写的全局偏好”会变成冒充入口。→ 判据：**全局存储 + 不验身份 = 谁都能改所有人的记录**。
+- **★偏好型例外只有展示权，没有权力**：不得授予执行权限、不得改能力/Agent 配置、不得改写正式工作记录；对话里的可选引导也必须保持同一套动作权限。→ 判据：**“偏好”能改权限或改正式记录 = 它是后门不是偏好**。
+- **★审查按两条线扫**：新表/新路由/新服务带领域数据却没作用域且不在清单 → 拦；某条例外跳过成员校验、或偏好授予了权限/改了配置/改了记录 → 拦。→ 判据：**只查“有没有写清单”，不查“例外有没有越界” = 漏一半**。
+- **分工**：r1317C-3 管工具名两套集合；r1317A-1 管归因与授权分家；本条管**全局作用域例外的准入与越界**，重叠约 20%。→ **提升层**：工具（清单与校验点）／工作流（例外与新增同 PR）／可复用 Skill（三问：为什么切不开、验身份了吗、它只是偏好还是能改权限）。触发词：instance-wide exception、same pull request、why scope does not fit、audit context membership、preference grants no authority、listed exceptions。

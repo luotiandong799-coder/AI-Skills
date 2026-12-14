@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.7
+version: 1.441.8
 agent_created: true
 module: RI
 modules: RI,TI
@@ -228,3 +228,12 @@ modules: RI,TI
 - **★只读观察者只在内存里配平**：读句柄可以把冷日志配平成可读回合，但**一个字节都不回写**；观察与修复是两条路径，混在一起等于让只读方偷偷改历史。
 - **★恢复写入也是"普通批次"**：走同一条 append + flush 通道，不搞特权写入；这意味着恢复动作同样要过 durability barrier，崩在恢复中也不会留下半个补尾。
 - **分工**：r1317A-2 管正常路径的取消原因与运行区间记账；本条管**崩溃后修复的归属与写权限**，重叠约 30%。→ **提升层**：工作流（恢复三件套）／工具（写所有权闸门）／可复用 Skill（一问：谁有权补这条尾巴）。触发词：repair is the reader's job、interruptedTurnClosers、write ownership、SessionAlreadyOwnedError、in-memory balancing、no privileged write。
+
+## r1318B-3 · 超时只在“确实在等”的那段计时，自带超时与外部取消分开归因，重试要成为可见的新回合（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/llm-streaming.md`，SHA `5746c4d93b8dc68001a2b53a835d41dcd6c4e542`，2026-12-14 r1318B 经 GitHub 工具实拉全文；逐串命中 `The watchdog arms only while iterator next() is outstanding` / `uses one stable signal for the whole request` / `maps its own expiry to TIMEOUT, and keeps an earlier caller abort as ABORTED` / `Both shipping remote adapters expose positive finite streamIdleTimeoutMs with a five-minute default` / `One adapter call is one provider attempt` / `Adapters disable library retries` / `Agent-level recovery opens another durable numbered turn`；全库 `稳定信号` 0；`看门狗` 3 处属运行预算超时叙述、语境异；`ABORTED` 4 处属补位合成输出，语境异）
+
+- **★看门狗只在 `next()` 悬空时上弦**：计时覆盖的是“我正在等下一个事件”，不是整个请求生命周期；拿到事件就解除，下一次等待再上弦。→ 判据：**把整段耗时当流空闲 = 把干活时间误判成卡死**。
+- **★一个请求只用一个稳定信号**：超时、取消、失败都通过同一个 signal 传播，不得每次重试/每次等待换一个新 signal（换信号会让下游监听者跟丢）。→ 判据：**信号在请求内变化 = 监听者收到的是别人家的取消**。
+- **★自己的到期与别人的取消必须分开归因**：看门狗到期映射为 `TIMEOUT`；调用者先前的 abort 保持 `ABORTED`，不许被后面的超时覆盖。→ 判据：**两种终止混成一个码 = 复盘时分不清“我们太慢”还是“用户不等了”**。
+- **★超时必须是一个正的有界值**：远程流给有限空闲阈值（示例默认 5 分钟），不允许“无限等”或 0 值冒充关闭。→ 判据：**没有上界的等待 = 一次网络抖动就永久挂住**。
+- **★重试不藏在底层**：一次适配器调用只算一次供应商尝试，库级自动重试关闭；恢复要由上层**开一个新的、持久编号的回合**，让重试在日志里可见、可计价。→ 判据：**底层偷偷重试 = 账单与失败次数都对不上**。
+- **分工**：r1317A-2 管取消原因与运行区间记账；本条管**等待期计时、终止归因与重试可见性**，重叠约 25%。→ **提升层**：工具（看门狗上弦条件与终止码）／工作流（恢复开新回合而非库内重试）／可复用 Skill（三问：这段在等吗、谁终止的、重试看得见吗）。触发词：watchdog arms on next()、one stable signal、own expiry TIMEOUT、earlier abort ABORTED、finite idle timeout、one call one attempt、new numbered turn。
