@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.15
+version: 1.11.16
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -391,3 +391,12 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★能按路径改就不要整份读-改-写**：整份回写会把并发期间别人改的其他字段一起带回旧值，属于典型的丢更新。
 - **判据**：只在"确实要重置整段"时用 replace；日常编辑用路径 op，并把"重新定位"交给存储侧。
 - **提升层**：工作流（并发安全的增量写）。
+
+## r1329B-1 · 人类命令走直执行通道：不进模型回合，记账成对，没进 handler 就零留痕（来源：deepseek-harness docs/subsystems/commands.md，SHA bc64f1a7）
+
+- **★命令由注册表直接执行 handler，不创建模型消息**：斜杠命令是"人给 UI 的指令"，不是喂给模型的一轮输入；把它当提示发出去等于白烧一轮上下文，还让模型有机会改语义。
+- **★记账成对且不在回合里**：`command/run` 在调用 handler 之前追加，`command/done` 在结算之后追加（抛错/中止也结算为 error）；两条都是纯日志追加，没有回合包裹。
+- **★没进 handler 就不留痕**：语法不合、命令名未注册这两种准入失败**不写任何日志**——它们从未执行过，写进去会让"执行过但没做"混进记录。
+- **★两条追加失败处置相反**：`run` 追加失败要让执行**响亮失败**（不许静默继续跑）；`done` 追加失败若发生在 handler 已失败路径上则**被包含**，好让 handler 自己的错误仍是上报的那个失败——记账不许盖掉真错误。
+- **判据**：日志里"有 run 没 done"= 进程崩在 handler 里；"有 done 没 run"不可能出现，出现即追加顺序被改坏。
+- **提升层**：工作流（命令/提示边界与留痕完整性）／工具（失败优先级）。
