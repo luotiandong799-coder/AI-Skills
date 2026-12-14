@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.6
+version: 1.441.7
 agent_created: true
 module: RI
 modules: RI,TI
@@ -220,3 +220,11 @@ modules: RI,TI
 - **★脚本要过 EDR 静态评分**：`-ExecutionPolicy Bypass`、`-EncodedCommand`、每次操作新起解释器、运行期 `Add-Type` 编译，都会被行为评分逐项记账，**签名也不会清除**——优先写成静态、一次性、可读的脚本。
 - **落地**：排障清单加一问"这条命令在它真正的宿主里是什么语义"；写 Windows 自动化时先避开上面四种写法，再谈功能。
 - **分工**：`wb-execute-discipline` 管作用域与不可逆边界；本条管**命令在具体宿主上的真实语义**。→ **提升层**：工具（跨平台命令构造）／工作流（平台陷阱排查清单）／可复用 Skill（"宿主改写了什么"三问）。触发词：metaKey、Join-Path、--shell vs --command、MSYS /c、wsl $ 展开、EDR 行为评分、Add-Type、login shell banner。
+
+## r1317B-2 · 崩溃恢复是读者的事：持久层只交回物理有效前缀，补尾由恢复方在写所有权下做（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/persistence.md`，SHA `73ff865358113648f52848de189b3cad6c7664c2`，2026-12-14 r1317B 经 GitHub 工具实拉全文；逐串命中 `Repair is the reader's job: resume (agent-loop) reads the stored log through its write handle, computes interruptedTurnClosers — missing tool errors, any open step/end, and a synthetic turn/end { reason: { kind: 'interrupted' } } — and appends them through the same handle as an ordinary batch` / `Repair therefore writes only under write ownership` / `a concurrent open(id, 'write') rejects with SessionAlreadyOwnedError instead of racing repair against a live turn` / `Read-only observers ... balance an interrupted cold log with the same closers in memory only, writing nothing back`；全库 `single-writer` 0 · `撕裂` 0 · `turn/end` 1 处属 r1317A-2 的取消原因记账、语境异）
+
+- **★恢复不是"能打开就行"，要补齐三类收尾**：缺失的 tool error、任何 open 的 `step/end`、以及合成的 `turn/end{interrupted}`，按普通批次追加；缺这三样，后续回合会看到"上一步工具没有结果"的幻觉上下文。
+- **★补尾只能由写所有权持有者做**：恢复方通过该会话的写句柄补；并发的第二个 write open 直接 `SessionAlreadyOwnedError`，**不是排队等锁**——否则就会与活着的回合抢写。
+- **★只读观察者只在内存里配平**：读句柄可以把冷日志配平成可读回合，但**一个字节都不回写**；观察与修复是两条路径，混在一起等于让只读方偷偷改历史。
+- **★恢复写入也是"普通批次"**：走同一条 append + flush 通道，不搞特权写入；这意味着恢复动作同样要过 durability barrier，崩在恢复中也不会留下半个补尾。
+- **分工**：r1317A-2 管正常路径的取消原因与运行区间记账；本条管**崩溃后修复的归属与写权限**，重叠约 30%。→ **提升层**：工作流（恢复三件套）／工具（写所有权闸门）／可复用 Skill（一问：谁有权补这条尾巴）。触发词：repair is the reader's job、interruptedTurnClosers、write ownership、SessionAlreadyOwnedError、in-memory balancing、no privileged write。
