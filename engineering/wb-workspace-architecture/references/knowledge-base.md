@@ -202,3 +202,11 @@
 - **★合并顺序固定**：凭据擦洗 → 调用方 `env` → 受管快照。因此同名键上调用方永远不能顶替受管键；受管键属主是注册表（内置键保留），插件只能注册可枚举的新键，并随插件 fiber 释放自动注销。
 - **判据**：直接透传宿主环境 ⇒ 上一轮残留的 `DSH_*` 被当成当次事实，排查时会怀疑命令本身；让插件 `env` 覆盖受管键 ⇒ 受管语义被静默改写且无日志。
 - **提升层**：工具（环境隔离）／工作流（可复现执行）。
+
+## r1330C-3 · 外部事件建会话的顺序：先快照→校验预设→建或取 Workspace→attach→再铺权限与首条消息（来源：同上 webhook.md，SHA 8bc71ab1）
+
+- **★顺序固定**：规则返回值先快照（防回调后续改），再校验 permission/agent 预设，解析或创建 canonical Workspace，创建 Session cwd 等于 Workspace 路径的 Agent，发布前挂 agent preset，durable attach 之后才应用权限、标题与首条 follow-up。
+- **★首条 follow-up 是普通 durable 用户消息**，带 `source.kind:"webhook"` 与 provider/source/delivery/rule 四标识；它的 accepted 入箱才提交这次 webhook 操作，运行时不特殊 flush、也不等回合结束——后续走普通会话持久化与 Agent 生命周期。
+- **★失败处置不覆盖原错**：attach 失败 → 在还没有 prompt 时就销毁新 Agent；attach 之后、prompt 入箱之前失败 → 尝试 detach Workspace 并销毁 Agent，但保留原始错误。preflight 期间自动创建的 Workspace **不回滚**（并发的另一个调用方可能已经在用）。
+- **判据**：先建 prompt 再 attach ⇒ 失败留下"有消息没会话"的孤儿；失败时顺手回滚共享 Workspace ⇒ 把别人的工作区一起删掉。
+- **提升层**：工作流（创建顺序与失败处置）／工具（来源标识与提交点）。
