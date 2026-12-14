@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.208.0
+version: 1.208.1
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -249,3 +249,34 @@ the CLI only adds atomicity and an audit trail.
 - **★`bindings` 要留空，历史脏数据不能靠猜**：动态 agent 自注册绑定，手工 bindings 应为空；老版本留下的"无账号作用域"动态 agent **仍计入 `maxAgents`**，移除前要确认默认账号没用它，或临时调大上限——原文 `cannot safely infer which account owns ambiguous legacy state`。→ 判据：**归属不明的存量对象要人来判**，工具不替你做决定。
 
 - **与 `agent-guild` 的"放宽一次一项"、`wb-subagent-delegation` 的群轮预算分工**：那些条管**权限放宽顺序与多 agent 同消息预算**；本条管**一人一 agent 的隔离语义与开关陷阱**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（多用户部署的隔离粒度）/ 工作流（开关与存量清理四步）/ 可复用 Skill（隔离自检：粒度→边界→档位→开关→存量）。触发词：dynamicAgentCreation、per-user agent、messaging-context isolation、not a security boundary、dmScope 四档、configWrites false、bindings empty、maxAgents legacy。
+
+## r1312B-1 · 后台空闲不是"间隔调大"：先选触发源再选机制，扫描搬进调度器仍是轮询（来源：GitHub `paperclipai/paperclip`·`rules/sleep-aware-background-work.mdc`，SHA `07316a53dd43ef344cba7a82c91044d3034bd16a`，2026-12-14 r1312B 经 GitHub MCP 实拉；逐串命中 `Choose the trigger before the mechanism` / `An idle subsystem must not repeatedly query the database or contact another service merely to discover that it is still idle` / `Putting the same scan behind the scheduler is still polling` / `A larger interval or .unref() does not establish idle behavior` / `An unconditional nextRunAt = now + interval is not a deadline unless a real obligation requires it`；全库 `setInterval` 0 · `sleep blocker` 0）
+
+- **★先问"没变化时到底有没有义务"，再选机制**：本地状态变化或操作完成 → 直接调用/事件/promise/完成回调；数据库写入产生工作 → 由支持的写入方给事务感知通知；例行任务、过期、重试 → 把**真实的下一截止时间**登记到共享调度器；交付/清理/认领/写入尚未落定 → 恢复动作**绑在那一件具体义务**上；要扛住重启 → 启动/恢复时从既有权威数据源**重建**。→ 判据：**这张表填不满，就说明你其实只想"定期看看"**，那不是义务，是不安。
+- **★把同一个扫描搬到调度器里，仍然是轮询**：`setInterval`、递归 `timeout`、sleep 循环、心跳回调扫空队列，换个外壳都不改变本质；`.unref()` 或把间隔从 1 分钟改成 10 分钟**都不建立空闲行为**。→ 判据：**"更便宜的轮询"不是解法**——判据是"没有义务时是否完全不再查"，不是"查得少了"。
+- **★无条件的 `nextRunAt = now + interval` 不是截止时间**：截止时间必须由真实义务推导；没有待办、没有未落定写入、没有未来义务，就**不该有排定的扫描**。→ 判据：**定时器的存在本身要能回答"它在等哪件事"**，答不出就该删。
+- **★"配置了"和"有历史完成记录"都不该让空闲 worker 继续扫**：这是最常见的假活跃来源——空配置照样查、跑完的历史行还留着触发下一次。→ 判据：安静状态的三种用例（无配置 / 已配置但空闲 / 保留完成历史）都要各测一遍，只测"空闲"漏掉两个。
+- **★混合职责要拆开**：事件到了就交付；**只在失败后或义务仍在时**才排重试。把"交付"和"重试"写在同一个循环里，等于给正常的空转加了一条永不停的路径。
+- **分工**：r1226B-1 管**唤醒源的种类**（CRON/PUSH/POLL 三分类、空闲不烧模型）；本条管**每一种义务该配哪种机制、以及"看起来安静"不算安静**，重叠约 40%，独有增量 >55%。
+- **提升层**：工作流（后台义务路由表）／工具（共享调度器与截止时间语义）／可复用 Skill（安静三用例）。触发词：trigger before mechanism、空转不查库、调度器里仍是轮询、.unref() 无效、nextRunAt 不是 deadline、安静三用例、混合职责拆开。
+
+## r1312B-2 · 唤醒由"成功对账"消费，不由"收到通知"消费；事务内先登记意图，savepoint 不是外层提交（来源：同上 `rules/sleep-aware-background-work.mdc`，SHA `07316a53…`，2026-12-14 r1312B 实拉；逐串命中 `A wake is consumed by successful reconciliation, not notification receipt or a skipped run` / `Await intent registration before the relevant write in its transaction` / `A nested savepoint release is not an outer commit` / `one empty query or elapsed timeout cannot prove an uncertain write will not commit later` / `Existing rows remain durable truth; notifications are hints to inspect them` / `Do not add a table per timer`；全库 `对账` 22 均为财务/口径语义，无"唤醒消费条件"用法）
+
+- **★唤醒的消费条件是"对账成功"，不是"通知收到了"也不是"这轮跑过了"**：扫一轮、跳过、收到通知都不算消费；只有把变更真正对平才算。→ 判据：**扫描期进来的变更、drain 开始后的第一次写入、失败后重试又落进 drain 的工作，都必须保留并被后续处理**——"我扫过了"是最常见的丢单方式。
+- **★暂停期间不许用被动 `hasPending` 探针重新引入周期 SQL**：暂停就该真的停，恢复后仍要处理被保留下来的工作。→ 判据：**"暂停"要看有没有查询在跑**，不是看标志位。
+- **★意图登记要在写之前、且在同一个事务里**：先 `await` 登记意图，再做相关写入；**嵌套 savepoint 的释放不等于外层提交**。→ 判据：**"我写了"和"别人能看见"是两件事**，中间隔着提交。
+- **★不确定的写入要保持不确定**：一次空查询、一段超时，都**不能证明**一个结果未知的写不会稍后提交；在事务协议给出结算之前，状态必须停在"不确定"。→ 判据：**把超时当失败，会写出"已经不存在的行其实刚被插入"这类双写**。
+- **★权威数据是行，通知只是提示**：既有行才是真相，通知是"去看一眼"的提示；不要为每个定时器建一张表，也不要把恢复记账穿到调用方去。→ 判据：**通知丢了只该导致"晚一点发现"，不该导致"永远不知道"**。
+- **★生产者要算全**：进程内通知覆盖不到其他副本、独立 SQL 写入方、没有入口的外部事件——删掉它们唯一的恢复路径前，必须先有替代契约。→ 判据：**"我这边收到了"只证明我这边的生产者**。
+- **分工**：`ei-reliability` 既有条管失败重试与幂等边界；本条管**唤醒的消费语义与事务可见性**，重叠约 30%。
+- **提升层**：工具（事务内意图登记）／工作流（对账消费与暂停语义）／可复用 Skill（不确定写入三问）。触发词：wake 由对账消费、skipped run 不算消费、hasPending 探针、intent 先于写、savepoint 非提交、不确定写入、通知只是提示、生产者算全。
+
+## r1312B-3 · 三种"安静"是三个不同断言：worker 静默 / 数据库断开 / 主机真的睡了；进程内调度器叫不醒停机的机器（来源：同上 `rules/sleep-aware-background-work.mdc`，SHA `07316a53…`，2026-12-14 r1312B 实拉；逐串命中 `Worker quiet, DB disconnect, and actual host suspension are separate claims` / `The in-process scheduler cannot wake stopped compute` / `nextWakeAt() covers registered tasks; it is not proof that Cloud has persisted an alarm` / `why an event or deadline is insufficient, the active scope, cadence/backoff, stop condition, and sleep impact` / `Preserve unsupported obligations as blockers` / `Do not change a business deadline merely because it was inspected`；全库 `闹钟` 0 · `静默断言` 0）
+
+- **★别把三件事说成一件**：worker 不再干活、数据库连接释放、主机真的挂起，是**三个独立断言**；单元测试只能证明第一个。→ 判据：**"省了钱/能睡"这类结论必须有部署级证据**，单测、内部截止时间、日志安静都不算。
+- **★进程内调度器叫不醒已停机的机器**：`nextWakeAt()` 只覆盖"已注册的任务"，**不证明云侧真的落了闹钟**，也不证明所有工作都被登记进去了。→ 判据：**"我排了"和"它会在那个点醒来"是两件事**；放宽睡眠阻塞前，必须核对真实的持久唤醒与准入契约。
+- **★不支持的义务要保留成阻塞，不许为了"看起来安静"丢掉**：业务截止时间**不能因为被检查过一次就被改掉**，未完成的工作也不能为了宣布安静而丢弃。→ 判据：**安静必须是"确实没事"，不能是"我把它藏起来了"**。
+- **★轮询例外要带五件证据**：为什么事件或截止时间不够、活动范围、节奏/退避、停止条件、对睡眠的影响；外部源对账在未配置/停用时必须停（"配置过"本身不是豁免）；必需的周期对账仍走共享调度器，不能借例外新开一个独立维护定时器。→ 判据：**没有这五项的"这里必须轮询"就是没论证**。
+- **★别机械地见定时器就判死刑**：调度器内部的定时器、活跃请求的超时、内存空缓冲检查，要按**真实的 SQL/网络/CPU/连接影响**评估，而不是看有没有 `setInterval`。→ 判据：**判据是副作用，不是语法**；反过来，长期"以防万一"的恢复扫描也不能借这条留下。
+- **分工**：r1226B-1 把唤醒放在模型外；`wb-context-compressor` 管上下文压缩的触发与预算；本条管**"安静/睡眠/省钱"三个断言的证据边界**，重叠约 25%。
+- **提升层**：工作流（睡眠与唤醒的验收口径）／工具（持久唤醒契约）／可复用 Skill（轮询例外五问）。触发词：worker quiet ≠ DB disconnect ≠ host suspended、进程内调度器、nextWakeAt 不是闹钟、义务保留成阻塞、例外五要素、按副作用不按语法。

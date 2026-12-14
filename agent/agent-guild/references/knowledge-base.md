@@ -2140,3 +2140,20 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★`bindings` 要留空，历史脏数据不能靠猜**：动态 agent 自注册绑定，手工 bindings 应为空；老版本留下的"无账号作用域"动态 agent **仍计入 `maxAgents`**，移除前要确认默认账号没用它，或临时调大上限——原文 `cannot safely infer which account owns ambiguous legacy state`。→ 判据：**归属不明的存量对象要人来判**，工具不替你做决定。
 
 - **与 `agent-guild` 的"放宽一次一项"、`wb-subagent-delegation` 的群轮预算分工**：那些条管**权限放宽顺序与多 agent 同消息预算**；本条管**一人一 agent 的隔离语义与开关陷阱**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（多用户部署的隔离粒度）/ 工作流（开关与存量清理四步）/ 可复用 Skill（隔离自检：粒度→边界→档位→开关→存量）。触发词：dynamicAgentCreation、per-user agent、messaging-context isolation、not a security boundary、dmScope 四档、configWrites false、bindings empty、maxAgents legacy。
+
+## r1312B-1 · 先选触发源再选机制；扫描搬进调度器仍是轮询（来源：paperclip rules/sleep-aware-background-work.mdc，SHA 07316a53…，2026-12-14 实拉）
+- 义务路由表：本地状态变化→直接调用/事件/回调；DB 写入产生工作→事务感知通知；例行/过期/重试→登记真实下一截止；交付/清理/认领未落定→恢复绑在该义务；扛重启→从权威源重建。
+- `setInterval`/递归 timeout/sleep 循环/心跳扫空队列本质都是轮询；换到调度器仍是轮询；更大间隔与 `.unref()` 不建立空闲行为；无条件 `nextRunAt = now + interval` 不是截止时间。
+- 安静三用例（无配置/已配置但空闲/保留完成历史）都要测；混合职责拆开（事件交付 vs 失败后重试）。
+- 与 r1226B-1（CRON/PUSH/POLL 分类、空闲不烧模型）分工，重叠约 40%。触发词：trigger before mechanism、.unref() 无效、安静三用例。
+
+## r1312B-2 · 唤醒由成功对账消费；意图先于写、savepoint 非提交（同上 SHA 07316a53…）
+- 收到通知、扫过一轮、跳过运行都不算消费；扫描期变更、drain 后首次写、失败重试落进 drain 的工作必须保留并处理。
+- 暂停不许用 `hasPending` 探针重新引入周期 SQL。意图登记在写之前且同一事务；嵌套 savepoint 释放≠外层提交。
+- 空查询/超时不能证明未知写不会稍后提交 ⇒ 停在"不确定"；行是真相、通知只是提示；不为每个定时器建表；生产者要算全（副本/独立写入/无入口外部事件）。触发词：skipped run 不算消费、intent 先于写、不确定写入。
+
+## r1312B-3 · worker 静默 / DB 断开 / 主机真睡是三个断言（同上 SHA 07316a53…）
+- 单测只能证明第一个；"省钱/能睡"要部署级证据。进程内调度器叫不醒停机机器；`nextWakeAt()` 不证明云侧落了闹钟、也不证明工作都被登记。
+- 不支持的义务保留为阻塞；业务截止不能因被检查过而改；未完成工作不能为宣布安静而丢。
+- 轮询例外五要素：为何事件/截止不够、活动范围、节奏退避、停止条件、睡眠影响；外部源未配置必须停；必需周期对账仍走共享调度器。
+- 判据按副作用（SQL/网络/CPU/连接）不按语法。触发词：三断言、nextWakeAt 不是闹钟、例外五问。
