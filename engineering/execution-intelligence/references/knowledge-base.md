@@ -78,3 +78,11 @@
 - **★验证受影响契约，不只是返回值**：包含"必须保持可响应的无关工作"；覆盖与改动成比例——**不为每次改动建全环境矩阵**。
 - **★反触发**：读已加载的 map、纯值变换不要求依赖失败测试；化妆性编辑不触发本条。
 - **分工**：r1314A-3 管事件落盘与重试世代；本条管**调用点的成本核算与反伪证取证**，重叠约 30%。→ **提升层**：工具（调用点成本清单）／工作流（改动前先答"频率/阻塞/失败"三问）／可复用 Skill（一问：哪个假设被推翻了设计就塌）。触发词：call-site cost、fact change rate、loop call count、cancellation takes effect、work after abandon、disproving assumption、controlled fault、proportional coverage。
+
+## r1317A-2 · 运行区间按"你拥有的那段"记账，取消原因是类型化输入（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/core.md`，SHA `c0ec04801e8b2489c0cdda7de2b66b382e0d751e`，2026-12-14 r1317A 经 GitHub 工具实拉全文；逐串命中 `whenIdle() observes the whole agent, so callers may call a receipt-to-idle interval a run only when they explicitly own that interval` / `running ... may span consecutive queued turns; it does not prove a turn is still open` / `followup() returns no handle: its MessageId identifies durable inbox insertion, claim, and discard facts, not a later assistant output or turn ending` / `The first cause wins for that activity` / `a signal grants cooperating listeners no classification authority` / `Queue-write failures still abort the activity and propagate to the caller` / `keepInbox preserves pending work`；全库 `whenIdle` 0 · `取消原因` 0 · `keepInbox` 0 · `首因` 仅 1 处属记忆首因效应、语境异）
+
+- **★记账区间要属于你**：`running` 是驱动器的整段排空区间，可能横跨多个排队回合，**不证明某一回合还开着**；`whenIdle()` 观察的是整个 Agent——只有显式拥有"收据→空闲"这段区间的调用方，才能把它称作一次 run。→ 判据：**拿全局空闲当单次运行结束 = 把别人的尾巴算进自己的时长**。
+- **★回执不是句柄**：`followup()` 返回的 `MessageId` 只标识"入箱 / 被领取 / 被丢弃"这三个持久事实，**不标识之后的模型输出或回合结束**；要判完成就去看回合终结事件，不要盯消息 id。→ 判据：**消息 id 到期 ≠ 任务完成**。
+- **★取消原因是类型化输入，且首因生效**：`{user | parent | hook | disposed}` 由同进程的强类型对象携带；`AbortSignal.reason` 只是运行期引用，**不授予监听者分类权**；同一活动先到的原因胜出，终态 `turn/end` 记 `aborted` 并带上该原因。→ 判据：**从 signal 反推"谁取消的"= 猜**；不记原因就没有归因依据。
+- **★取消可选保留队列，失败必须冒泡**：`keepInbox` 只中止当前回合、保留未开始与排队工作；队列写入本身失败时**活动照样中止并把错误抛给调用方**，不许吞掉当成"取消成功"。→ 判据：**"取消了但还在跑"与"取消时丢了队列"都是记账污染**。
+- **分工**：r1316B-3 管调用点依赖成本（频率 / 阻塞 / 放弃后仍在跑的工作）；本条管**运行区间归属与取消语义的记账**，重叠约 25%。→ **提升层**：工作流（run 区间定义与终态记账）／工具（原因枚举与 keepInbox 选项）／可复用 Skill（三问：这段区间归谁、谁取消的、队列保住了吗）。触发词：whenIdle whole agent、owned interval、MessageId is not a handle、first cause wins、signal.reason no authority、keepInbox、queue-write failure propagates。

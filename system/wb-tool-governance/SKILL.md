@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.11
+version: 1.0.12
 agent_created: true
 module: EI
 modules: EI,TI
@@ -213,3 +213,11 @@ modules: EI,TI
 - **★实例库（run log）= 免额外评审档**：数据不出实例，事件与载荷**定义写在写入处，不列进文档清单**；列进文档就成了第二份会漂的定义。
 - **★把写别的通路的数据叫 telemetry/observability 是缺陷**：名字错了，套上去的就是错的评审档位——本该严的被放轻，本该免的被拖进评审。
 - **分工**：r1314C-3 管生成物交付闸与修复回执；本条管**数据通路归属与对应审查档位**。→ **提升层**：工具（通路边界按路径的机检）／工作流（改前先问这条数据出不出实例）／可复用 Skill（一问：它落在哪条通路、对应的档是哪一档）。触发词：opt-out telemetry、OTLP endpoint gate、no-operation、span allowlist、instance database、by path not by word。
+
+## r1317A-1 · "当前在跑谁"不是授权：initiator 只做归因，授权必须显式命名主体（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/core.md`，SHA `c0ec04801e8b2489c0cdda7de2b66b382e0d751e`，2026-12-14 r1317A 经 GitHub 工具实拉全文；逐串命中 `Ambient presence is neither liveness proof nor authorization` / `subjects and owners remain explicit, as does identity at worker, process, persistence, and wire boundaries` / `A queue or wire receiver may establish this boundary only after validating explicit identity and resolving the exact live Agent; this method does neither` / `Use this for private helpers contractually below a driver, or for a deployment-owned outbound request whose contract forbids agentless calls` / `Use this while creating lazy shared timers, queue pumps, pool maintenance, watchers, or exporters so they do not inherit the first Agent that happens to initialize them` / `It clears only initiator attribution, not explicit fields, and does not own or drain detached resources`；全库 `withInitiator` 0 · `initiator 不是` 0 · `whenIdle` 0）
+
+- **★归因 ≠ 授权**：`currentInitiator()` 只是"这条异步链是被谁发起的"的进程内因果标记；它**既不证明那个 Agent 还活着**，也不构成任何权限。授权必须来自显式主体字段（owner / principal）或资源侧校验，两者独立取证。→ 判据：**能拿到"当前是谁"就放行 = 任何能触发队列或定时器的人都借到了别人的身份**。
+- **★两种取用方式按契约选，不按方便选**：私有 helper 与"禁止无主体调用"的部署级外发请求用 `requireInitiator()`（没有就抛）；通用路径、允许无主体调用的路径用可选 `currentInitiator()`（可能为 undefined），并把主体作为显式参数往下传。
+- **★边界由接收方建立，且必须先验证身份**：`withInitiator(agent, op)` 保留原样的同步返回值 / Promise；但队列或线缆接收方**只有在校验了显式身份并解析到那个确切的活 Agent 之后**才可建立该边界——这个方法本身两件都不做。→ 判据：**"包一层 withInitiator"不等于调用者可信**。
+- **★共享基础设施要主动清空归因**：懒创建的共享定时器、队列泵、连接池维护、watcher、exporter 用 `withoutInitiator()` 包起来，否则它们会继承"碰巧第一个初始化它的那个 Agent"，之后所有账都记错人。→ 判据：**共享组件继承首个调用者 = 长期串账**；它只清归因，不清显式字段，也不接管或 drain 已分离的资源。
+- **分工**：r1316A-1 管"身份只从 invocation.peer 读、资源逐个点名"的远程调用面；本条管**归因与授权分家、共享组件不得继承首个调用者**，重叠约 30%。→ **提升层**：工具（initiator 边界与共享组件清单）／工作流（新增队列、定时器时的三问）／可复用 Skill（一问：这个决定靠"谁在跑"还是靠显式主体）。触发词：ambient presence is not authorization、requireInitiator、withoutInitiator、queue receiver validates identity、shared timer attribution。

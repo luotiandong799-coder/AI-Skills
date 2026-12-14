@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.12.0
+version: 1.12.1
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -129,3 +129,12 @@ modules: EI
 - **★它从不自动起网关**：配置的网关不可用时直接报错，由人先起/修再重跑；token/password 可以是 SecretRef，命令会按 env/file/exec/store provider 解析。→ 判据：**「连接失败」与「服务没起」要分开报**，工具不替用户改系统状态。
 
 - **与既有条分工**：`r1074A` 管 CLI 交互性/help/重试安全、`r1282C-1` 管脚本接口契约（闭集参数、退出码分型）、`r1285C-2` 管定时载荷；本条补**标识符解析契约**（精确优先、歧义即错、权威参数互斥、不隐式起服务），重叠约 25%，独有增量 >70%。→ **提升层**：工具（会话接续的选择器语义）／工作流（运维脚本的失败即指引）／可复用 Skill（选择器检查单：精确→唯一→候选→exit 1）。触发词：exact session key wins、unique substring、ambiguous exit 1、bare global row、handoff 互斥、never starts a Gateway、URL 优先级链。
+
+## r1317A-3 · 壳层承担例行工作：不要把编排缺口变成用户清单（来源：GitHub `paperclipai/paperclip`·`rules/product-harness-responsibility.mdc`，SHA `429718158310ecfb624d860ce45f0e7563d9aa5c`，2026-12-14 r1317A 经 GitHub 工具实拉全文；逐串命中 `If the system knows the next step and can safely perform it under existing authority, the harness owns it` / `Implement routine retries, reconnection, lease maintenance and finalization in the owning service` / `Do not turn orchestration gaps into user checklists` / `Each control and detail must enable a real decision, resolve uncertainty or help use a result` / `Keep normal operation quiet` / `Never hide blockers or imply progress that has not occurred` / `Do not ask task users to certify infrastructure facts`；全库 `例行重试` 0 · `编排缺口` 0 · `用户清单` 0 · `基础设施事实` 0 · `certify` 9 处均为 EI 证书 CLI 语境）
+
+- **★能做且有权做，就该壳层做**：重试、重连、租约续期、收尾落定属于**拥有该能力的服务**，不是用户的待办；系统知道下一步且能在既有权限内安全执行时，别把它变成"请用户确认""请用户手动重试"。→ 判据：**用户清单里出现"再点一次""确认网络"= 把内部缺口外包给了人**。
+- **★每个控件都要换来一个真实决策**：一个按钮、一行详情必须让人**做出选择、消除不确定、或帮助使用结果**；内部瞬时状态与内部标识符不进默认视图。→ 判据：**只为"显得透明"而摆出来的信息 = 噪声，会稀释真正的阻塞信号**。
+- **★常态要安静，阻塞不许藏**：正常运行时只给简短、有服务端观测依据的状态；**不许隐藏阻塞，也不许暗示尚未发生的进度**——假进度比没有进度更坏。
+- **★不让用户为基础设施事实背书**：网络、租约、存储这些事实由系统自己取证并呈现，**不要求任务使用者去"确认"或"证明"**。→ 判据：**让用户确认基础设施 = 把系统责任转嫁给最没有证据的人**。
+- **★改动范围只限被改的流程**：按本条只审"改过的流程"，**不要求顺带重设计无关部分**。→ 判据：**拿新规则去翻旧账 = 范围失控**。
+- **分工**：r1286A-1 管会话选择器的精确优先与歧义即失败；本条管**壳层职责边界与默认视图纪律**，重叠约 20%。→ **提升层**：工作流（壳层职责清单）／工具（默认视图过滤与状态来源）／可复用 Skill（三问：这步系统能不能自己做、这个控件换来什么决策、用户在被要求为什么背书）。触发词：harness owns it、routine retries in owning service、orchestration gap to checklist、control enables a decision、quiet operation、no implied progress、certify infrastructure。
