@@ -49,3 +49,10 @@
 - 分工：择时与选择归模型、步骤一致性归流程；提示词叮嘱步骤不如结构封装。
 - 封与不封：顺序固定+不许即兴+需要回滚 → 封；需要判断与取舍 → 留给 agent。
 - 与 r764C 动态工作流（多 agent 编排脚本）分工：本条是单步骤包复用成工具。触发词：flow tool、most underused。
+
+## r1312A-3 · 长跑线程 runaway 判定表与"无告警行≠干净"（来源：gstack runaway-stopper/SKILL.md，SHA 18f06df5…，2026-12-14 实拉）
+- 阈值：常驻线程 250M own tokens（=总量−子代理）或活跃 3 天→轮转，200M 预警；子代理 50M 停查；空转唤醒 >最近 40 轮 25%；每 PR 审查 >2 轮；crew 线程 PR 未落地不因 token 轮转，500M 仅 check-in 一次。
+- 花费拆两笔：`cold_extra_spend`（5 分钟缓存过期冷启动）与 `empty_spend`（空转唤醒），另有每次唤醒定价扫描。
+- 无 `RUNAWAY:`/`SWEEP:` 行＝扫描没跑成，不是干净；`RUNAWAY_INPUT:`/`FETCH_FAILED:` 算"没读到"，须重取重跑，不许记 OK。
+- `DEFER:` 压过轮转（PR/合并/ship 中不动）；只停自己的子代理；轮转归档权归属主。
+- 防复发：每待办只一个 wait（全等用 `return_when: all`，子代理完成自带唤醒）；无事可决直接 `end_turn` 不发进度话；程序只返回下一步要用的行、大输出落文件；自动化每次起新线程跑完自归档。触发词：runaway、own tokens、250M、空转唤醒 25%、cold_extra_spend、DEFER、扫描失败≠干净。

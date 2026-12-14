@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.6
+version: 1.0.7
 agent_created: true
 module: EI
 modules: EI,TI
@@ -158,3 +158,25 @@ modules: EI,TI
 - **★落地**：给自己的破坏性动作守卫写评测时，三列固定——破坏性动作的检出率（带区间）、无害动作被挡/被问的比例、**执行面（有人值守 vs headless）**；三列缺一列不算测过。
 - **与既有条分工**：`wb-tool-governance` 既有条管守卫单调、一次性放行、参数不可改写；本条管**守卫的效果评测口径与执行面语义**，重叠约 25%。
 - **提升层**：工具（守卫评测表）／工作流（无人值守只认硬阻断）／可复用 Skill（三列评测模板）。触发词：destructive guard、两轴评测、误报 0.39%、headless 确认变警告、只有 hard block 停得住、样本构成。
+
+## r1312A-1 · 破坏性命令守卫的四条硬约束：链式逐段、别名归一、运行期不可见、例外只放宽 scratch（来源：GitHub `garrytan/gstack`·`careful/SKILL.md`，SHA `634d0303183896024f2addb3b0e3b59c280806e4`，2026-12-14 r1312A 经 GitHub MCP 实拉；逐串命中 `Each command in a chain is checked on its own (after &&, sudo, xargs, inside bash -c)` / `String matching can't see a command built at runtime` / `A path containing .. is never scratch` / `--force-with-lease is never HIGH` / `config can only ADD rules, never suppress a baseline warning`；全库 `chain is checked` 0 · `运行时拼接` 0 · `HIGH tier` 0）
+
+- **★链式命令逐段判，不是只看首词**：`&&` 之后、`sudo` 之后、`xargs` 之内、`bash -c` 里面的每一段都单独过匹配。→ 判据：`sudo rm -rf /var/data`、`find . -exec rm {} \;`、`echo x | xargs rm -rf` 只要有一段命中就算命中；只匹配行首命令的守卫，绕过成本等于加个 `sudo`。
+- **★两档处置要分开：可挽回的问，不可挽回的拒**。可问（ask）覆盖 `rm -r` 非 scratch、会话目录外删除（`rm`/find 的删除动作/`rsync --delete`/`shred`/`unlink`）、SQL 的 `DROP`/`TRUNCATE`、强推与删远端分支、`reset --hard`/`checkout -f`/`clean -f`（且确实有东西会丢时）、历史重写、数据库 reset（`prisma migrate reset`/`dropdb`/`FLUSHALL`/无 `WHERE` 的 `DELETE FROM`）、云资源删除（`terraform destroy`、`aws`/`gcloud`/`az` 删除且非 dry-run）、`kubectl delete`/`docker rm -f`/`docker system prune`。硬拒（HIGH）只有四种：递归删 `/`、`~`、系统目录、`~/.ssh` 这类个人目录；强推 `main`/`master`/默认分支；磁盘擦写（`dd of=/dev/sda`、`mkfs`）。→ 判据：**分档错了就是两头都坏**——全进"问"则天天误报、人开始无脑放行；全进"拒"则正常运维做不动。
+- **★`--force-with-lease` 永不进 HIGH**：带租约的强推是安全做法（拒的是"租约不匹配"），跟 `-f`/`+ref` 不是一类。→ 判据：**把安全变体和无保护变体一起禁，等于逼人回去用 `-f`**。
+- **★PowerShell/cmd 必须做等价归一**：大小写不敏感、命令位置的别名（`Remove-Item`/`rm`/`ri`/`del`/`erase`/`rd`/`rmdir`）、参数前缀（`-r`、`-fo` 这类缩写）、cmd 的 `^` 转义都要还原；还要覆盖没有 "rm" 字样的删除路径：`Format-Volume`、`Clear-Disk`、`Clear-Content`、`[IO.Directory]::Delete`、`[IO.File]::Delete`、cmd `rd /s`/`del /s`。→ 判据：**只认 `Remove-Item` 一条的守卫，在 Windows 上基本是装饰**。
+- **★运行期拼出来的命令是字符串匹配的盲区**：`-EncodedCommand`、`iex`/`irm | iex`、`Start-Process` 起 shell、`& $cmd`——原文自认 `Best-effort, not a policy boundary: you can still run the command yourself`。→ 判据：**匹配只能减风险、不能当边界**；要硬保证就同时加 permission deny 规则（会解析 PowerShell 与其别名），如 `"deny": ["PowerShell(Remove-Item *)"]`。
+- **★例外只放宽 scratch，且含 `..` 的路径永不算 scratch**：`/tmp`、`/var/tmp`、`$(mktemp)` 变量、`cd` 进 scratch 后的相对路径、`~/.cache`/`~/.npm` 这类缓存、`node_modules`/`dist`/`build`/`.next`/`.venv` 这类构建产物不问；`/tmp/../../etc` 会跳出，所以 `..` 一律不认。→ 判据：**例外清单必须只有"可重建"的东西**，缓存与构建产物可重建，`/home` 下任何用户文件都不可重建。
+- **★自定义模式只增不减**：项目级 pattern 文件在内置家族**之后**读，**只能加规则、不能压掉内置告警**；非法正则跳过该行而不是整份失效。→ 判据：**能覆盖基线的配置等于给守卫开后门**，谁都能用一行 `#disable` 关掉它。
+- **分工**：`si-safety-governance` r1309C-3／r1276B-3 管守卫的**效果评测口径与 headless 语义**（检出率两轴、确认在无人值守时等于放行）；本条管**规则怎么写才不被一句话绕过**，重叠约 30%。
+- **提升层**：工具（守卫规则家族与两档处置）／工作流（Windows/Unix 双面等价归一）／可复用 Skill（scratch 例外白名单）。触发词：destructive guard、链式逐段、HIGH 硬拒、force-with-lease 除外、PowerShell 别名归一、EncodedCommand、运行期拼命令、scratch 例外、`..` 不算 scratch、pattern 只增不减。
+
+## r1312A-2 · 写边界（freeze）的四条判据：fail-closed、路径先解析、尾斜杠、只限写工具（来源：同上 `garrytan/gstack`·`freeze/SKILL.md`，SHA `da4b5100801234079968c374efa53d8b7f21f4e6`，2026-12-14 r1312A 实拉；逐串命中 `Polarity is fail-closed: a tool payload the hook cannot parse is DENIED, not allowed` / `a boundary that fails open is not a boundary` / `The path is resolved before the check` / `even through folders that do not exist yet` / `The trailing / on the freeze directory prevents /src from matching /src-old` / `This prevents accidental edits, not a security boundary` / `ending or killing a conversation does not remove persisted state`；全库 `edit boundary` 0 · `尾斜杠` 5（均为路径拼接泛论））
+
+- **★解析不了就拒绝（fail-closed）**：hook 拿到的工具 payload 解析失败时是 **DENY**，不是放行；只有"解析成功且根本没有路径字段"（非文件类工具）才放行。→ 判据：写边界的第一条测试不是"能不能挡住越界写"，而是**喂一个坏 JSON 看它放不放**；放行的边界等于没有边界。
+- **★路径先解析成物理绝对路径再比**：`~`、`..`、相对路径、**任意深度的 symlink**、**连目标目录都还不存在**的路径，都要先解析；解析不了的（symlink 环、含换行、Windows 驱动器相对路径、超 4096 字符）一律拒绝。→ 判据：**字符串前缀比较被 `../` 和 symlink 一穿就破**——`/work/../etc/passwd` 前缀仍是 `/work`。
+- **★边界路径带尾斜杠**：写成 `/src/` 而不是 `/src`，否则 `/src` 会把 `/src-old` 也算进边界。→ 判据：目录边界的匹配单位是"分隔符"，不是"字符串前缀"；Windows 侧同理要按路径分段比。
+- **★只限写工具，明确不是安全边界**：只拦 Edit/Write/NotebookEdit，Read/Bash/PowerShell/Glob/Grep 全部不受限——`sed`、`Set-Content`、`Out-File` 照样能改边界外的文件。→ 判据：**写边界防的是误改，不是蓄意绕过**；要真隔离只能在 OS 权限、只读挂载或容器层做。写边界若被当成安全机制宣传，下一次事故就会被记成"守卫失效"。
+- **★边界是持久状态，会话结束不等于解除**：边界写在状态文件里，**结束或杀掉会话不会删除它**，必须显式解除；设置要经单一写入器（解析物理路径、与清理串行），写入器失败（如 `FREEZE_BUSY`）时**不许宣称已生效**，也不许直接写或删状态文件。→ 判据：**"我关掉会话应该就没事了"是最贵的假设**——第二天新会话仍在旧边界里，或反过来被上一轮遗留的边界挡住。
+- **分工**：`wb-tool-governance` r1305A 系列管管线阶段与权限方向（谁拦、能否撤销、确认粒度）；本条管**作用域类拦截的具体实现判据**（路径解析、匹配单位、失败极性），重叠约 25%。
+- **提升层**：工具（作用域守卫实现）／工作流（越界写排查顺序）／可复用 Skill（fail-closed 三问）。触发词：freeze、写边界、fail-closed、坏 payload 拒绝、symlink 任意深度、尚不存在的目录、尾斜杠 /src-old、只拦写工具、会话结束不解除、FREEZE_BUSY。

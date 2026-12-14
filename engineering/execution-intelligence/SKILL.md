@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.1
+version: 1.11.2
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -269,3 +269,13 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★"最被低估的工具类型"**：官方原话 `The most underused one`。→ 判据：盘点工具面时先问"哪些活其实每次流程相同"，通常能一次性砍掉一大段提示词步骤描述。
 - **与 `wb-context-compressor` Dynamic Workflows 条（r764C 脚本外置编排）分工**：那条管多 agent 的编排脚本外置；本条管**单个确定性步骤包复用成工具**，重叠约 35%，独有增量（择时/保步骤职责切分 + 封与不封分界线）>55%。
 - **提升层**：工作流（混合编排：模型择时 + 流程保步骤）／可复用 Skill（"该不该封成 flow tool"三问）。触发词：flow tool、agent chooses the moment、flow guarantees the steps、most underused、把确定性步骤做成工具。
+
+## r1312A-3 · 长跑线程的 runaway 判定表与"没有告警行≠干净"（来源：GitHub `garrytan/gstack`·`runaway-stopper/SKILL.md`，SHA `18f06df52b612af5d62bc35b4efe85459f733079`，2026-12-14 r1312A 经 GitHub MCP 实拉；逐串命中 `rotates past 250M own tokens (total minus subagents) or 3 days active` / `warn at 200M` / `A subagent past 50M: stop and look` / `Empty wakes past 25% of the last 40 turns` / `No RUNAWAY: or SWEEP: line means the scan failed, never that the crew is clean` / `DEFER: holds a rotation` / `never rotated mid-PR on a token count` / `past 500M own tokens it checks in with its Captain once` / `cold_extra_spend and empty_spend are the shares of spend that cold starts (after the 5-minute cache lapsed) and empty wakes cost`；全库 `empty wake` 0 · `own tokens` 0 · `250M` 25 均为大文件/配额，非同概念）
+
+- **★阈值表按角色分档，own tokens = 总量 − 子代理**：常驻线程（每个事件都唤醒、看门、自动化常驻）**250M own tokens 或活跃 3 天**轮转，200M 预警；子代理**50M** 就停并查"为什么这么贵"（是不是被复用跑多轮、是不是全深度审查）；空转唤醒**超过最近 40 轮的 25%**；同一个 PR 的审查轮次 **>2** 停；crew 线程在 PR 合并/关闭前**不因 token 数轮转**，500M 只做一次 check-in 由人决定。→ 判据：**先扣子代理再算自己**，否则"总量大"会被归错到主线程；而"PR 没落地就换人"会把上下文丢在交接缝里。
+- **★花费要拆成冷启动与空转两笔**：`cold_extra_spend`＝5 分钟缓存过期后冷启动多花的钱，`empty_spend`＝空转唤醒花的钱，另有"每次唤醒定价"的扫描模式。→ 判据：**只看总量看不出钱花在哪**；这两笔是两种可修的浪费——冷启动修成"合并唤醒/延长会话"，空转修成"少发无事可决的唤醒"。
+- **★"没有输出行"是失败信号，不是干净信号**：没出现 `RUNAWAY:`/`SWEEP:` 行意味着**扫描根本没跑成**；`RUNAWAY_INPUT:`/`FETCH_FAILED:` 的线程算"这次没读到"，必须重取重跑，**不许记成 OK**。→ 判据：**把"无告警"当"无问题"，是所有定时扫描的通病**；扫描器要能把"我没跑到"与"我跑到了且干净"分开报。
+- **★`DEFER:` 压过轮转，越权也压过轮转**：PR 处理中、合并中、`/ship` 运行中一律`DEFER:` 不动，等结束再扫；只能停**自己的**子代理，别人的线程先给它发一条"停 X"的消息；只有 Captain 能在自己 crew 内轮转与归档。→ 判据：**扫描器的权限面必须和它想动的对象对齐**，否则它自己就成了风险源。
+- **★防复发四条写进每一次 brief**：① 每个待办只登记**一个** wait，要全都等就 `return_when: all`，子代理完成自带唤醒，**别再加等待或轮询**；② 无事可决的唤醒**直接 end_turn**，不回复"收到/进行中"这类进度话（只发 READY、要决策、阻塞、终报）；③ 程序只返回"下一步要用的那几行"，大输出写文件、按需读片段；④ 自动化**每次跑起一个新线程、跑完自归档**，不靠唤醒常驻线程省钱。→ 判据：**空转是设计出来的**——多一个 wait、多一句"我在做"，就是一次可避免的唤醒。
+- **分工**：`wb-context-compressor` 管"一次压缩没压下去就别再试"（同回合空转）与压缩合同；`wb-max-token-saver` 管缓存前缀与输出预算；本条管**跨线程的长期成本边界与扫描可靠性**，重叠约 25%。
+- **提升层**：工作流（长跑角色成本治理）／工具（扫描器的失败语义）／可复用 Skill（brief 四问）。触发词：runaway、own tokens、250M/200M/50M、3 天活跃、空转唤醒 25%、`end_turn`、cold_extra_spend、`DEFER:`、扫描失败≠干净。

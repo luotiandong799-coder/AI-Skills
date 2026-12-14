@@ -148,3 +148,16 @@ modules: EI,TI
 - headless 下 confirmation prompts 退化为 warnings，只有 hard blocks 停得住 ⇒ 无人值守“会问”= 放行。
 - 落地：评测表三列——检出率（带区间）/ 误挡比 / 执行面（值守 vs headless）。触发词：destructive guard、两轴、0.39%、headless 确认变警告。
 
+
+## r1312A-1 · 破坏性命令守卫：链式逐段 + 两档处置 + Windows 归一（来源：gstack careful/SKILL.md，SHA 634d0303…，2026-12-14 实拉）
+- `&&`/`sudo`/`xargs`/`bash -c` 内每段单独匹配——只匹配行首命令，绕过成本只是加个 `sudo`。
+- ask 档＝可挽回（非 scratch 的 `rm -r`、SQL DROP/TRUNCATE、强推、`reset --hard`、历史重写、DB reset、云删除、`kubectl delete`）；HIGH 硬拒只有四种：递归删 `/`、`~`、系统目录、`~/.ssh`；强推 main/master/默认分支；磁盘擦写。`--force-with-lease` **永不进 HIGH**（安全变体另算）。
+- Windows 归一：大小写、命令位置别名（`ri`/`del`/`rd`/`erase`）、参数前缀 `-r`/`-fo`、cmd `^` 转义；覆盖 `Format-Volume`/`Clear-Disk`/`Clear-Content`/`[IO.File]::Delete`/`rd /s`。只认 `Remove-Item` 的守卫是装饰。
+- 运行期拼命令（`-EncodedCommand`、`iex`、`Start-Process` 起 shell、`& $cmd`）看不见 ⇒ 匹配只减风险不作边界；硬保证靠 permission deny（`PowerShell(Remove-Item *)`）。
+- 例外只放宽可重建物（`/tmp`、`mktemp`、缓存、`node_modules`/`dist`/`build`/`.venv`），**含 `..` 永不算 scratch**；项目 pattern 只增不减。触发词：链式逐段、HIGH 硬拒、force-with-lease 除外、PowerShell 别名归一、scratch 例外。
+
+## r1312A-2 · 写边界 freeze：fail-closed + 先解析路径 + 尾斜杠 + 只限写（来源：gstack freeze/SKILL.md，SHA da4b5100…，2026-12-14 实拉）
+- payload 解析失败＝**DENY**；只有"解析成功且无路径字段"才放行（`a boundary that fails open is not a boundary`）。
+- 先解析成物理绝对路径：`~`、`..`、相对、任意深度 symlink、尚不存在目录；解析不了（symlink 环/换行/驱动器相对/超 4096 字符）拒绝。
+- 边界带尾斜杠 `/src/`，否则 `/src-old` 也算进边界。只拦 Edit/Write/NotebookEdit，Bash/PowerShell 不受限 ⇒ **防误改不防绕过**。
+- 边界是持久状态，结束会话不解除；设置走单一写入器，`FREEZE_BUSY` 时不许宣称生效、不许直写状态文件。触发词：fail-closed、symlink 任意深度、尾斜杠、只拦写工具、会话结束不解除。
