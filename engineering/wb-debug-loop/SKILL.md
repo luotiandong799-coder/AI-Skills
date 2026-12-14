@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.9
+version: 1.441.10
 agent_created: true
 module: RI
 modules: RI,TI
@@ -245,3 +245,12 @@ modules: RI,TI
 - **★失败码由引擎给，缺省由消费者补，谁都不许自拟**：fatal 结束时 `WorkflowResult.errorCode` 带上引擎码（如触顶 `AGENT_CAP`）；脚本自身异常或引擎运行时失败（没有码）→ `RUN_FAILED`；`cancelled` → `CANCELLED`；**调用步自身被中止**时以工具运行时的 `AbortError`/`ABORTED` 覆盖。→ 判据：**把"没码"当"成功的一部分"**＝工具层报 `isError` 却给不出可分流的原因。
 - **★`stopReason` 是闭集，非 completed 一定带 error**：`completed | cancelled | error` 由引擎拥有、消费者只可穷举；`value` 只在 `completed` 时有意义，非 completed 必须带 `error` 并映射成 `isError` 结果，**禁止把部分输出当成功返回**。→ 判据：**"跑了一半也算完成"**＝下游把残缺产物当成品入库。
 - **分工**：r626A 管跨层重抛保留 stage、`wb-artifact-verification` r524C 管致命项短路计分；本条管**组合子对 fatal 的传播义务与 per-item null 的语义边界**，重叠约 25%。→ **提升层**：工具（错误分流与码映射）／工作流（并行阶段别吞错）／可复用 Skill（三问：这是配置错还是子级错、该重抛还是该变 null、失败码从哪来）。触发词：rethrow fatal、per-item null reserved、errorCode engine-owned、AGENT_CAP、RUN_FAILED、CANCELLED、ABORTED、closed stopReason union。
+
+## r1326B-3 · 转换类失败先分四码再谈换后端：unsupported-format / unavailable / invalid-request / output-too-large，对外只给分类不带诊断（来源：deepseek-harness docs/subsystems/office-kit.md，SHA 35fcc126）
+
+- **★四个码回答四个不同问题**：`unsupported-format`＝这个后端根本不支持该输入（如 poppler 收非 PDF）；`unavailable`＝后端跑不起来（请求或兜底项不可用）；`invalid-request`＝引擎拒绝了这次选择/格式/工作表；`output-too-large`＝选出内容超出张数/单张/总量限额。混成一个"转换失败"，排障只能靠猜。
+- **★超限不是故障**：图像渲染按张数、单张字节、总字节三重限额；超限报 `output-too-large` 并**按限额裁剪或要求缩小选择**，不是重试。
+- **★对外只给分类原因**：尺寸与引擎失败只暴露分类码，**不带内部诊断**；诊断留日志。
+- **★排障顺序写死**：先核对请求（格式/选择/限额）→ 再确认后端可用 → 最后才怀疑引擎；**不允许用"换个后端再试"当第一手段**。
+- **判据**：把 `invalid-request` 当引擎故障＝永远修不好的重试循环；把超限当失败＝调用方反复重跑同一超大选择。
+- **分工**：r1326B-2 管后端选择与不换后端，本条管**失败分类与排障顺序**，重叠约 25%。→ **提升层**：工作流（失败分类驱动的排障）／可复用 Skill（四码判据）。
