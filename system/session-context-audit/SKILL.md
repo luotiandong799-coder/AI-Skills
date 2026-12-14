@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.5
+version: 1.0.6
 agent_created: true
 module: SI
 description: >-
@@ -103,3 +103,13 @@ node ...\audit.mjs --json
 - **★门控读路由价，且路由要随信封解析**：触发、保留、区间选择都读节点路由价；图片是否计价取决于当前路由是否声明，不能全局写死。→ 判据：**门控用固定启发式 = 多图请求被系统性低估**。
 - **★位置序是权威，持久 seq 不是**：`nodes` 按位置从头到尾排列，替换节点可以有比它后面节点更大的 seq（同 r1319A-2）。→ 判据：**按 seq 排序当位置序 = 折叠顺序错、账错位**。
 - **分工**：r1318C-3 管三段不相交、C-1 管快照可比性、A-2 管跨度记账；本条管**两个价格面与折叠一致性**，重叠约 20%。→ **提升层**：工具（两价字段分开存）／工作流（记账用启发式、门控用路由价）／可复用 Skill（两问：这个价给谁用、换路由后还对得上吗）。触发词：route-priced tokens、heuristicTokens、shadow-price agreement、O(1) fold、positional authority。
+
+## r1322A-2 · 只记指针不记大对象：改动摘要活在宿主内存、会话释放即没；声明式交付只声明“文件还在原处”（来源：同上 `docs/subsystems/deliverables.md`，SHA `078c2f9ba90ac6e87d6ad22f77195f977c3cb671`，2026-12-14 r1322A 经 GitHub 工具实拉全文；逐串命中 `the summary that event announced is not in the log but is returned by \`workspaceChanges.summary(sessionId, seq)\` for the event's sequence until the Session is disposed` / `so a conversation reopened after a Host restart has no changed-files card for its earlier turns` / `A later event for the same turn replaces the earlier one, so a client keeps only the latest` / `Neither event reaches the model` / `True when the line comparison exceeded the plugin's \`diffTimeoutMs\` and every line is shown as replaced` / `@throws when a snapshot read fails for a live Session` / `A declared filesystem file whose current contents remain at its source path` / `appended once per successful final \`present\` result`；全库 `log-only` 0 · `会话释放` 0 · `只记指针` 0 · `声明而非复制` 0 · `惰性对比` 0）
+
+- **★事件只存指针，大对象由服务现取**：`workspace/changes` 事件体只有 `{ turn }`，摘要用 `summary(sessionId, seq)` 按事件序号现取；差集用 `diff(sessionId, seq, index, signal)` 按文件下标懒算。→ 判据：**把整份 diff 写进日志 = 日志被展示数据撑爆，回放变慢**。
+- **★生命周期跟着会话走，别假设“写进日志就等于永久可查”**：摘要只活到 Session 释放；宿主重启后重开的会话，**早期回合没有改动卡**。→ 判据：**宣称“历史改动随时可查” = 跨重启必打脸**；要留就另行落盘。
+- **★同回合后发事件替换先前事件**：客户端只保留最新一条，避免一个回合出现两张互相矛盾的清单。→ 判据：**同回合叠加多份摘要 = 用户看到两份都像真的**。
+- **★两个事件都不进模型上下文**：`deliverables/presented` 与 `workspace/changes` 都是 log-only，模型看到的是自己那次 `present` 的返回值，不是审计事件。→ 判据：**把展示事件当模型可见事实 = 上下文被重复计费且可能自相矛盾**。
+- **★声明式交付只声明、不复制**：`PresentedFile` 的语义是“该文件当前内容仍在原路径”，每个回合**只对最后一次成功的 `present` 结果**追加一次声明；中间态 present 不进交付档。→ 判据：**把中间稿也记成交付 = 交付清单里混进废弃版本**。
+- **★对比失败分两级**：超 `diffTimeoutMs` 降级为 `coarse`（整文件按“全替换”呈现）而不是报错；只有**活会话**的快照读失败才抛异常。→ 判据：**超时直接抛错 = 大文件永远看不了差**；**死会话也抛错 = 打开历史就崩**。
+- **分工**：r1318B-1 管作用域例外登记、r1319C-1 管测量快照；本条管**log-only 事件与惰性服务的持久边界**，重叠约 20%。→ **提升层**：工具（事件存指针 + 服务按需算）／工作流（交付清单只认最终一次）／可复用 Skill（三问：日志里存的是指针还是对象、会话没了还算不算数、失败是降级还是抛）。触发词：log-only pointer、summary(sessionId, seq)、disposed session、latest replaces earlier、declared not copied、coarse fallback。

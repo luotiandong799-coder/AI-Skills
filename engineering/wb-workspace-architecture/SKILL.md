@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.12.4
+version: 1.12.5
 agent_created: true
 module: EI
 modules: EI,TI
@@ -231,3 +231,12 @@ modules: EI,TI
 - **★按会话分组，但归属只认产出会话**：路径里放 `sha256(sessionId)` 子目录；fork 继承种子里已有的句柄，**不复制、不改归属**；fork 之后的新产物用子会话 id。→ 判据：**fork 时把旧产物搬进新会话 = 归属错乱、删谁都可能误删**。
 - **★过期由上层统一处理**：本层不定义逐会话清理，保留期清理可以连旧句柄一起过期。→ 判据：**本层自建清理 = 与统一保留策略打架**。
 - **分工**：r1318A-3 管派生快照的保留窗口；`wb-tool-governance` r1319B-2 管句柄契约；本条管**产物落盘的目录与文件权限语义**，重叠约 15%。→ **提升层**：工具（落盘函数的安全写法）／工作流（fork 后不改归属）／可复用 Skill（四问：根私有吗、独占创建吗、名字派生吗、归属谁）。触发词：0700 root、open wx 0600、planted symlink、derived name、fork inherit not copy。
+
+## r1322A-1 · 一回合“改了什么”要两路取证：git 树差 + 文件工具整文件捕获；列表可截、统计不可截（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/deliverables.md`，SHA `078c2f9ba90ac6e87d6ad22f77195f977c3cb671`，2026-12-14 r1322A 经 GitHub 工具实拉全文；逐串命中 `summarized from git working-tree snapshots taken at turn start and turn end plus whole-file captures around each file-tool edit for the paths git does not cover` / `Changed files in \`display\` order, capped at the plugin's \`maxFiles\`` / `Complete changed-file count, including files omitted by the cap` / `a \`../\` path for repository files above it, a \`~\` path under the home directory, otherwise the absolute path. Always slash-separated` / `Present when git reported the file as binary, or when a captured side holds a NUL byte` / `the file is listed without counts or comparison` / `a move contributes a deleted source and an added destination; a stopped commit contributes only actual net file changes`；全库 `maxFiles` 0 · `oversized` 0 · `display 排序` 0 · `整文件捕获` 0 · `净变化` 0）
+
+- **★两路取证，缺一路就会漏文件**：git 覆盖的路径用回合起止两次工作树快照做差（快照以 `snapshot.before/after` 两个树 id 落档）；git 管不到的路径（被忽略目录、仓库外文件）用**每次文件工具编辑前后各存一份整文件**再算行数。→ 判据：**只跑 `git diff` 报“本回合改了 3 个文件”＝被忽略目录里的产物全漏**。
+- **★列表可截断，统计不许截断**：`files` 按 `maxFiles` 截到前 N 条，但 `total / added / deleted` 必须覆盖**包含被截掉的全部文件**。→ 判据：**用列表长度当改动数 = 永远报得比实际少**。
+- **★排序键与展示标签共用一个字段**：`display` 同时是排序键和给人看的标签——工作目录内相对路径、仓库内上层文件用 `../`、家目录下用 `~`、其余绝对路径，分隔符永远是 `/`。→ 判据：**排序与展示各算一套 = 同一份清单在不同平台排得不一样**。
+- **★不可算的就要标出来，不要给 0 冒充行数**：git 判为二进制、或捕获侧含 NUL 字节 → 打 `binary` 标；单侧超 `maxFileBytes` → 打 `oversized` 标且只列不算行。→ 判据：**二进制文件给 added:0 = 让人以为没改动**。
+- **★移动与中断提交按净变化算**：路径外的一次移动记成“删源 + 增目标”两条；被中止的提交只算实际净变，不把中间态算进清单。→ 判据：**把 rename 算成一次修改 = 少报一条删除**。
+- **分工**：r1318A-3 管派生物保留窗口、r1319A-2 管替换跨度记账；本条管**一回合改动清单的取证口径与展示边界**，重叠约 15%。→ **提升层**：工作流（交付前拿清单自查“到底动了哪些文件”）／工具（两路采集与全量统计）／可复用 Skill（三问：git 覆盖到了吗、统计含截断项吗、不可算的标了吗）。触发词：turn-start snapshot、whole-file capture、maxFiles cap、complete total、display key、binary / oversized marker。
