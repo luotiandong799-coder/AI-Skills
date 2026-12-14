@@ -3,7 +3,7 @@ name: pi-audio
 description: 音频感知（Audio/Speech Perception）。当需要把录音/会议/播客/通话转成文字、标"谁在什么时候说了什么"、生成字幕、做语音合成（TTS）、识别音频事件（警报/音乐/故障声）或理解音频内容时调用。提供 ASR 选型（AudioTranscribe 本地/Whisper API/faster-whisper/whisperX）、长音频分段并行、VAD 去静音防幻觉、pyannote 说话人分离与时间戳对齐、LLM 后处理、SRT/VTT 输出、TTS 与隐私护栏。不用于音视频格式转码（走 rg-ffmpeg-tools）、图像理解（走 multimodal-intelligence）。；响度归一化与 LUFS 测量口径（K-weighting/双门控/M·S·I 三时间常数/真峰 dBTP）；声音事件检测 SED 评测口径（segment-based F1/ER vs event-based collar F1 vs PSDS 交集匹配/DTC·GTC·αCT·αST 参数/50 工作点/threshold-independent/跨数据集与年份分数不可比）。；语音反欺骗评测（ASVspoof 三任务 LA/PA/DF/有 ASV 看 min t-DCF 含 C0·C1·C2 串联 ASV 性能、无 ASV 的 DF 看 EER 不可跨任务比/progress→eval EER 崩塌是过拟合泛化失败/四基线 CQCC-GMM·LFCC-GMM·LFCC-LCNN·RawNet2 用 2019 数据无增强）。；DTW 动态时间规整（非等长序列模板匹配·规整路径三约束边界/连续/单调·O(mn) DP 递推·不满足三角不等式非真距离·Sakoe-Chiba 带与 Itakura 平行四边形约束·soft-DTW 可微损失·与 MFCC/log mel 前端配合的孤立词识别）。；GCC-PHAT 声源定位（TDOA 模型 r1=s+n1/r2=s(t−D)+n2·互相关取峰·PHAT 权重 G12=S12/|S12| 只留相位·IFFT 取峰·抗混响降峰展宽·单对只估 broadside sinβ=cτ/L·多对非共线最小二乘解方位俯仰·早期反射20dB/框长5.3ms/SNR>5dB误差<3°·温度补偿c(T)）
 module: PI
 modules: PI
-version: 1.9.0
+version: 1.9.1
 ---
 
 # PI · 音频感知（Audio / Speech Perception）
@@ -256,4 +256,32 @@ SoXR 官方 FAQ 逐字：「A resampler **holds a few samples in memory** to mee
 - **★PHAT 权重只留相位，抗混响**：`S12=X1·conj(X2)`，`G12=S12/|S12|`（幅度归一化），`r12(τ)=IFFT(G12)`，`τ̂=argmax|r12|`。CSDN/OpenVela 逐字「只保留相位信息,忽略幅度差异,因为相位差更能反映时间延迟的本质」；ScienceDirect 实证 8 通道线性阵 GCC-PHAT「extracted DoA with errors lower than 3° when SNR higher than 5 dB」，PHAT 权重减轻长混响下峰展宽。→ 判据：低 SNR/长 RT 场景用 PHAT 而非裸 GCC；零填充可提分辨率。
 - **★几何解算与边界**：单对传感器只能估 broadside 角 `sinβ = cτ/L`；多对非共线用最小二乘解方位/俯仰（MathWorks 公式）；百度智能云给二维双曲线方程与温度补偿 `c(T)=331.3+0.606T`。边界：强早期反射（20 dB 内）显著影响精听度但 ±3.2° 内仍可；实时框长约 5.3ms；低 SNR + 强混响性能急降。→ 报四件：麦克风对基线 L、PHAT 是否加权、SNR/RT 与框长、单对还是多对解算。与 §MFCC/log mel 前端分工：那条提取「是什么声音」，本条算「声音从哪来」。
 - 来源：MathWorks《gccphat》官方参考页全文（模型/互相关/GCC-PHAT 公式/broadside 与最小二乘/Knapp&Carter1976 著录）；ScienceDirect《Impact of early reflection on real-time DoA estimation》摘要与要点（8通道阵/5.3ms/<3°/早期反射）；OpenVela CSDN《AC108多麦克风阵列增强小智音箱波束成形》GCC-PHAT 数学推导与 Python；百度智能云《声源定位技术全解析》（TDOA/双曲线/温度补偿/N源EM）。均 2026-12-10 逐字。
+
+## r1335C-1 · 识别引擎先"钉住"再录音：音频永不回退到另一个引擎（来源：deepseek-harness docs/subsystems/voice-input.md，SHA 5026ccbc）
+
+- **★`resolve()` 在录音前捕获一个具体引擎实例**，后续 `transcribe()` 只执行这一个：引擎**注册被替换或撤回**，先前解析好的识别直接作废；显式指定的引擎不存在、或它不支持所需语言，**显式报错**而不是偷偷换人。
+- **★音频数据绝不跨引擎转移**：同一段录音换到另一个 provider 识别，等于把音频发给了用户没选的接收方。→ 判据：**"失败了自动换个引擎试试"在语音场景是隐私事故，不是容错**。
+- **★`auto` 的选法是确定性的**：先在 `autoOrder` 里找"已注册且无需额外准备"的第一个；都不满足就取第一个既非 `unavailable` 也非 `failed` 的。保存的语言若没有任何注册引擎声明支持，**降级为 `auto` 交给该引擎**（由引擎自己判语言），而不是拒绝用户。
+- **提升层**：工具（引擎解析与无回退）／可复用 Skill（隐私优先的失败策略）。
+
+## r1335C-2 · 识别结果只进草稿：插入要过"版本仍当前 + 允许编辑"两关，被拒不清空（来源：同上 voice-input.md，SHA 5026ccbc）
+
+- **★插入是"一次可撤销的纯文本编辑"**，且只在两条件同时成立时生效：**选区版本（revision）仍是发起时那一版**、当前状态**允许编辑**。任一不成立就**拒绝插入**，但**转录文本保留**，由用户自己决定还要不要。
+- **★识别不写会话事件**：模型能看到的最终文本由**普通用户提交**拥有——识别只是往草稿里放字，不是"替用户发言"。
+- **★迟到结果一律作废**：切换会话或插件销毁后，还在路上的识别结果不再插入。
+- **判据**：把识别结果直接当用户消息提交 ⇒ 用户没按发送也产生了发言；插入后清掉转录缓存 ⇒ 插入被拒等于白说一遍。
+- **提升层**：工作流（输入管线正确性）／工具（revision 门与撤销）／可复用 Skill（"草稿≠发言"判据）。
+
+## r1335C-3 · 准备任务归 Host 所有，观察者与任务寿命解耦：关掉界面不取消下载（来源：同上 voice-input.md，SHA 5026ccbc）
+
+- **★一个准备任务跨页面与会话存活**：Host 侧只有**一个**准备任务；浏览器侧多个界面入口（输入框、安装提示、插件详情）**共用同一个订阅**，不是各自拉一份状态。
+- **★关掉观察者 ≠ 取消任务**：关闭订阅**绝不取消准备**；真要停只能显式 `cancelPreparation`；**已验证的文件在重试与空闲 worker 回收后仍然有效**，不用重下。
+- **★失败/取消后保留完整步骤状态**：每一步的状态与开始时间都留着——**折叠时只显示当前一步，展开后列全部步骤，字节进度或耗时只给正在跑的那一步**（不给已完成的步骤假装进度）。
+- **提升层**：工具（任务与观察者解耦）／工作流（长下载的可恢复性）／可复用 Skill（进度呈现三态）。
+
+## r1335C-4 · 就绪流要"合并"不要"排队"：慢读者只拿最新完整快照（来源：同上 voice-input.md，SHA 5026ccbc）
+
+- **★慢消费者合并中间进度**：订阅方读得慢时，中间若干次进度**被合并成一次**，只交付**最新完整快照**，不逐条堆叠。→ 判据：把每条进度都当必须事件 ⇒ 状态流变成日志流，读者永远在追历史。
+- **★初始必给一帧完整快照**：订阅一建立先发当前全量状态，后续只发"最新"，避免消费者在拿到第一帧前靠猜。
+- **提升层**：工具（快照流语义）／可复用 Skill（状态流≠事件流）。
 
