@@ -57,3 +57,10 @@
 - **★验证走消费者，不走 helper**：通过新增与相关的既有消费者跑**可观察行为**，包含受影响方"缺失/关闭"状态；只调 helper 不算验证。
 - **★fixture 的证明力有上限**：不同协议的 fixture 能暴露耦合，但**既不能证明生产兼容，也不能证明抽象非做不可**；标识符搜索、行数统计、CI 绿都不等于边界正确。
 - **分工**：r1315A-1 管"公开导出面"的冻结纪律；本条管**模块边界与不变量归属的审查判据**。→ **提升层**：工作流（跨模块改动的评审清单）／可复用 Skill（边界四问）触发词：invariant owner、parallel enforcement、normalized domain contract、absent/disabled behavior、one consumer justifies、fixture proves neither。
+
+## r1316C-1 · PR 评审四纪律：模板段填全、失败留在验证记录、本仓不要求 UI 截图、越 1000 行要理由（来源：GitHub `paperclipai/paperclip`·`rules/pull-request-review.mdc`，SHA `462422570146577cc232f543428d0834a0190fd1`，2026-12-14 r1316C 经 GitHub 工具实拉全文；逐串命中 `Request missing thinking paths and missing explanations of what changed, why it matters, the benefits, verification, or risks` / `Check that material failures remain accounted for after a successful retry` / `Do not request UI screenshots in PR reviews for this repository` / `This repository rule takes precedence over the older organization instruction` / `require a concrete reason for keeping the implementation together` / `Flag an unexplained crossing and suggest a cohesive extraction` / `does not require unrelated cleanup of every existing large file`；全库 `PR 模板` 0 · `UI 截图` 0 · `思考路径` 0）
+- **★六个模板段都要有**：思考路径 / 改了什么 / 为何重要 / 收益 / 验证 / 风险；**缺一段就要求补**，不接受"描述里提了两句"。
+- **★验证声明看"失败是否还在"**：成功重试之后，**实质性失败仍须在记录里交代**（失败的要求、相关日志、重试前改了什么）——见 r1316C-2。
+- **★本仓不要求 UI 截图**：视觉状态由**组件测试 + PR 描述里的状态枚举 + 既有设计 token** 表达；**仓库规则优先于组织层的旧指令**（"视觉改动必须配截图"）。→ 判据：截图是证据的替代品，不是证据本身。
+- **★单文件从 <1000 行涨到 >1000 行要具体理由**：没解释的越线判缺陷，并建议**内聚抽取**；但**不要求顺手清理既有的大文件**（那是无关改动，会把评审拖散）。
+- **分工**：r1316A-2 管模块边界判据；本条管**PR 评审的交付面纪律**。→ **提升层**：工作流（评审清单四问）／可复用 Skill（"这段缺失是不是在替证据"一问）。触发词：thinking path、material failures retained、no screenshots、repo rule priority、1000-line crossing、cohesive extraction。

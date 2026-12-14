@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.4.6
+version: 1.4.7
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -160,3 +160,12 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★真实入口=发布产物**：`bin` 要在纯 `node` 下跑构建产物（`lib/bin.js`），才能暴露 tsx 掩盖的问题（settle 竞态、模块解析、被吞的加载失败）；配置真缺时必须非零退出。
 - **★真实接口至少跑一次**：无 key 测试只证明管道通，有 key 才证明真能用；self-skip 保护 CI，不是"可以不跑"的成本信号。
 - **分工**：r1314A-2 管测试预算与慢套件；本条管**绿测试的可信度**。→ **提升层**：模型（验世界）／工具（发布产物冒烟）／工作流（覆盖率处置）／可复用 Skill（绿测试三问）。触发词：coverage gate、dead code not missing test、mock only the boundary、verify the world、prove the guard red、afterEach owns resources、built bin。
+
+## r1316C-2 · 成功重试不等于通过：先前实质性失败必须穿过验收留在记录里（来源：GitHub `paperclipai/paperclip`·`.agents/skills/verify-paperclip/SKILL.md` 之 `Preserve failures through acceptance` 段，SHA `292fcf67c2a3b73fc4d5eebe1d2facb7fde53a4f`，2026-12-14 r1316C 经 GitHub 工具实拉全文；逐串命中 `A successful retry establishes that a later attempt succeeded` / `Retain earlier material failures in the verification record, including the failed requirement, relevant logs, and what changed before the retry` / `do not infer an infrastructure fault from a passing retry alone` / `Report recovery and resolution separately` / `Do not describe acceptance as complete while a relevant requirement remains unverified` / `instead of repeating retries until green` / `still marked blocked or not run`；全库 `重试到绿` 0 · `实质性失败` 0 · `恢复与解决` 0）
+- **★重试成功只证明"后一次成了"**：先前**实质性失败**（失败的要求、相关日志、重试前改了什么）必须留在验证记录里；**删掉失败痕迹的"全绿"是最贵的一种假绿**。
+- **★先判因果再报结论**：用聚焦对比或复现判断"这次失败是不是本次改动导致的"；必要时在可比条件下跑**未改动的基线**。
+- **★原因不明就写不确定**：不许从"重试就过了"推断基础设施故障——**通过的重试不构成归因**。
+- **★恢复与解决分开报**：后续通过能证明"恢复了"，但**不能解释先前为什么失败**；两句话不许合成一句。
+- **★相关要求未验证时不得宣布验收完成**：改记"剩余缺口 + 下一次有区分力的检查"，**不要反复重试到绿**。
+- **★边界**：只约束与改动行为/验收标准相关的失败；独立确认的基础设施故障可单列跟踪，但**被它挡住的检查仍标 `blocked` 或 `not run`**，不并入"通过"。
+- **分工**：r1315C-1 管"绿测试的三个前提"；本条管**验证记录里失败证据的保留与归因纪律**，重叠约 30%。→ **提升层**：工作流（验证记录四字段：失败项/日志/重试前改动/缺口）／可复用 Skill（一问：这条绿是"后来成了"还是"本来就行"）。触发词：preserve failures、material failure retained、passing retry is not attribution、recovery vs resolution、blocked not run、retry until green。

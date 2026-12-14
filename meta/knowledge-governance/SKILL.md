@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.124.2
+version: 1.124.3
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -484,3 +484,11 @@ modules: MI,KI
 - **★规则按层叠：根文件不抄子目录**：根 `AGENTS.md` 管全局，子目录 `AGENTS.md` 管局部，`rules/*.mdc` 管评审口径，三者互补不重写。
 - **判据**：**“每次改动前把全部规则读一遍”＝把索引当正文**——读完也记不住，还挤掉真正该看的上下文。
 - **与既有条分工**：既有条管知识分层与折旧；本条管**规则库的读取成本与展开时机**。重叠约 25%。→ **提升层**：可复用 Skill（规则库索引化）／模型（少塞无关条文）。
+
+## r1316C-3 · 知识地图扩条目的门槛：只给"用户真能做的新事"，小改动不动图、不贴实现细节（来源：GitHub `paperclipai/paperclip`·`rules/feature-map-scope.mdc`，SHA `3f0d5237c18b323ce4ea462cc195e61975f79d00`，2026-12-14 r1316C 经 GitHub 工具实拉全文；逐串命中 `only for a substantial new user-facing feature: a distinct, meaningful task that users could not previously perform` / `A new workflow such as reusable scheduled routines qualifies; an extra sort option in an existing task list does not` / `Leave maps unchanged for routine bug fixes, small behavior adjustments, UI or copy polish, additional filters or settings within an existing capability, refactors, performance work, logging, and test changes` / `Code changes alone do not require a map update, regardless of how many files they touch` / `Do not append implementation details, edge-case narratives, regression notes, test results, or PR summaries` / `When the feature threshold is unclear, leave the maps unchanged` / `preserve stable IDs`；全库 `capability ID` 0 · `用户能做` 0 · `条目门槛` 0 · `就地修正` 0）
+- **★加条目的唯一理由**：**实质性新的用户可见能力**——以前做不到、且既有条目覆盖不了；例："可复用的定时例程"算，"列表多一个排序选项"不算。
+- **★小改动一律不动图**：例行修 bug、行为微调、UI/文案打磨、既有能力内的过滤与设置、重构、性能、日志、测试——**改了多少文件都不构成理由**。
+- **★不许往既有条目里贴过程物**：实现细节、边界叙事、回归注记、测试结果、PR 摘要都留在测试/技术文档/PR/issue 里；图只描述"用户能做什么"。
+- **★能复用就复用**：加条目只围绕新能力，已有 capability ID 覆盖得了就不新增；**门槛拿不准时保持不动**（宁可漏记，不可把图变成变更日志）。
+- **★既有条目只在实质性失真时就地修正**：入口被删、访问要求变了、用户旅程过时——最小改动并**保住稳定 ID**；这不足以支撑新增能力或顺带细节。
+- **分工**：`wb-artifact-verification` 管"怎么建 feature map 并自证"；本条管**什么时候才准扩条目、扩到什么粒度**。→ **提升层**：工作流（改前先答"用户多了一项以前做不到的事吗"）／可复用 Skill（条目门槛一问）。触发词：substantial new capability、users could not previously perform、maps unchanged、no PR summaries in recipes、stable IDs、unclear threshold leave unchanged。
