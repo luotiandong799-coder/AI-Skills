@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.17
+version: 1.11.18
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -408,3 +408,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★写入口先判权再解析**：`permissionPresets/set` 声明 session 资源交网关裁决，访问控制发生在解析预设和写旋钮之前；未知预设名、非本进程 live 的会话都报 `gateway/bad-request`，两条路径都不写。持久化-only 会话被拒，是因为没有 live log 可以追加。
 - **判据**：先写旋钮后补意图 ⇒ 中途崩溃后无法解释这组旋钮值是怎么来的；把"再点一次同一个预设"也记一条 ⇒ 日志被无意义事件淹没，回放还要额外去重。
 - **提升层**：工作流（变更时序与幂等）／工具（写入口的鉴权位置）。
+
+## r1330B-1 · 请求与规格分离：resolve() 在包边界补默认并封顶，执行器只吃已解析 spec（来源：deepseek-harness docs/subsystems/shell.md，SHA fadedd0c）
+
+- **★对外接口收"半成品请求"，跨包边界前先解析**：`ShellExecRequest` 的 `workdir`、`timeoutMs`、`stdoutMaxBytes` 都可缺省，由 `ctx.shell.resolve(request)` 按实现配置补齐并夹上限，得到字段全必填的 `ShellExecSpec`；执行器只接受 spec，绝不自己再猜默认。这条是"包边界上显式优于隐式"的落地。
+- **★默认权属于实现，不属于调用方**：到期策略缺省 `kill`（`onExpiry:'none'` 表示不武装 deadline，由调用方自己限定等待）、stdout 捕获预算缺省走执行器默认、stderr 保持执行器自己的上限——调用方只表达意图，不表达实现细节。
+- **★同一接口按信任级分面暴露**：`stdin`、`env`、`stdoutMaxBytes` 只对可信进程内插件开放，模型面向的 bash 工具根本不暴露这些参数（模型要 stdin 就用 heredoc/管道，要更多输出就自己重定向）。不是"能力缺失"，是刻意不给。
+- **判据**：让执行器自己补默认 ⇒ 两处默认漂移（工具层显示 60s、执行器实际 120s）；把 `env`/`stdin` 暴露给模型 ⇒ 可伪造受管变量、往 hook 的 stdin 注入任意载荷。
+- **提升层**：工具（接口边界与信任分层）／工作流（默认值归属）。

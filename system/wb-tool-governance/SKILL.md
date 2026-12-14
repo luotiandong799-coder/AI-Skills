@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.27
+version: 1.0.28
 agent_created: true
 module: EI
 modules: EI,TI
@@ -352,3 +352,11 @@ modules: EI,TI
 - **★错配在插件加载期抛，不在运行时静默**：配置表里出现名为 `custom` 或 `auto` 的条目直接 throw；把预设层组合到不具备 `sandboxMode` 能力的 bash executor 上也 throw（预设打包了沙箱模式，宿主必须能约束执行）。能被组合就说明前置能力已核对，运行时不再猜。
 - **判据**：把 `custom` 当可选值写进选择器 ⇒ 用户能选到一个不存在的状态；把预设层当纯展示层 ⇒ 两个旋钮各写各的，UI 显示和实际执行打架。
 - **提升层**：工具（配置期校验与保留名）／工作流（权限变更的语义层）。
+
+## r1330B-2 · 后台输出两个读者：readOutput 消费式增量不重投，observed 非消费偏移观察不偷字节（来源：同上 shell.md，SHA fadedd0c）
+
+- **★`readOutput()` 是消费式游标**：只返回"上次读之后新增"的 delta，连续读永不重复投递；截断丢字节时 `lossy=true` 并给 `stdoutSpillPath`/`stderrSpillPath`，调用方必须据 lossy 判"这段不完整"，不能把 delta 当全文。
+- **★`observed` 是同一批被捕获流上的非消费偏移读**：独立观察者（UI、审计、第二个消费者）各按自己的 offset 读，永不抢走 `readOutput` 的字节。轮询消费者与旁路观察者是两种语义，不能共用一个游标。
+- **★句柄与结果投影是两条通道**：`done` 永不 reject，spawn 失败也落成 `killed` + stderr 上的阶段中立错误，读路径仍可读；`result()` 才把同一失败当作 rejection。取消/准备期失败返回"已结算的超时句柄、无输出"，不是异常。
+- **判据**：多个消费者共用一个消费游标 ⇒ 谁先读谁拿走，后读的永久缺段；拿 `done` 的 reject 当进程失败信号 ⇒ 超时/取消与真崩溃分不开。
+- **提升层**：工具（输出读取语义）／工作流（观察者接入）。
