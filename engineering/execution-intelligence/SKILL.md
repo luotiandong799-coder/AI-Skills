@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.13
+version: 1.11.14
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -372,3 +372,13 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★`producerReported` 不能当资源释放证明**：它只表示生产者用 `done` 交付了终态；forced teardown / rejection 为 false；为真也**不独立证明资源已释放**。
 - **判据**：只按状态字段播报 → 同一次结算被报两遍（等待者已拿走 + 播报再来一条）；按 turn 结束宣布"后台全清" → 进程还在跑却已对用户说完成。
 - **分工**：r961A-2/r965C2-2 管**钩子 handler 的等待语义**（awaited/异步观察/有界等待），本条管**任务结算的通知去重与观察窗口**，同名不同域，重叠约 10%。→ **提升层**：模型（何时可以宣称完成）／工作流（长任务收尾的播报纪律）。
+
+## r1328C-1 · 写入的提交点只有一处：先持久化、再改内存、最后发变更；被拒与未知两种结局分开处理（来源：deepseek-harness docs/subsystems/storage.md，SHA 5a4ba61d）
+
+- **★一次写有三个阶段，顺序不可换**：每条写先排进**该域唯一的一条写链**，到达后端持久化后**才**改内存，**最后**才发 `domain/changed`。三者顺序颠倒，就会出现"事件说改了、盘上没改"或"读到新值、重启又回旧值"。
+- **★被拒≠未知，处置完全不同**：后端明确拒绝的写**不发布任何域变更**（读侧保持旧值）；写入被拒但结果未知（I/O 在原子替换之后失败）时，**必须停下来关闭后端与域、重开后再看落盘状态**，不能就地重试；后端报 `unknown-state` 时整域隔离，读与写都拒到 `close()` 释放为止。
+- **★事件是通知不是事务参与者**：提交点在发出事件之前就已经过，所以监听器同步抛错只能被记录告警、不能反过来把这次已持久化的写判失败；`put` 只带新快照不带旧值，需要 diff 的消费者自己留旧快照。
+- **★批量语义要逐条说清**：`delete` 删不存在的键返回 false，不写盘也不发事件（"什么都没做"必须可区分）；`deleteMany` 把存在的键作为**一个后端批次、占一个链槽**，每删一条发一个事件，被拒则全部原地不动、一个事件也不发。
+- **★返回的是存储对象本身**：读出来的是存储里的对象引用而不是副本，改它不会落盘——要改只能 `put`/`update` 换掉。`update(fn)` 在它的链槽位做原子读改写，键不存在直接 `missing-key`。
+- **判据**：先改内存再落盘 ⇒ 崩溃后内存与盘不一致且无从发现；把"事件已发"当"已经持久化" ⇒ 下游按事件做的派生全部幽灵化。
+- **分工**：r1326A-3 的结算播报讲"任务终态只报一次"，本条讲**一次持久化写的提交点与三种结局**，重叠约 20%。→ **提升层**：工作流（写序与提交点）／可复用 Skill（被拒/未知/隔离三态处置）。
