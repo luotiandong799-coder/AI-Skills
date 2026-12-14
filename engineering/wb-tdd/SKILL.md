@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.4.3
+version: 1.4.4
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -109,3 +109,35 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★写出边界写死**：只在自己的测试目录里落文件，越界写会把上一轮残留当成本轮结果。
 - **与既有条分工**：既有"能力门控不 skip""假模型 + 真执行器"管环境与成本；本条管**测试诚实性**（被测面不可改、抖动判据、写入范围），重叠约 30%。
 - **判据**：一次为过测试而改的配置，都会让下一次绿灯失去意义。→ **提升层**：工作流（测试诚实性）／工具（沙箱化写入）。触发词：default toolset、deflake 3 runs、testDir 边界、不许改被测面。
+
+## r1313B-1 · 测试留存的四条判据：默认不写，留下必须回退即红、期望硬编码、最便宜层、规模匹配（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/test-antipatterns.md`，SHA `b9816da026ca689922776b96b157bb50003b296a`，2026-12-14 r1313B 经 GitHub MCP 实拉；逐串命中 `Default to no test: prove a change by running it` / `The suite is deliberately small` / `Keep a test only if it fails when your change is reverted` / `its expected values are hardcoded (not computed by production code)` / `it lives at the one cheapest layer that owns the behavior` / `its size matches the change (a one-line fix gets about one case)`；全库 `回退即红` 0 / `最便宜层` 0 / `规模与改动匹配` 0）
+
+- **★默认是不写测试，先用「跑一遍」证明改动**：套件刻意保持很小（安全、线格式、数据完整性、并发不变量、少数 golden E2E 旅程），新增测试需要一个理由。→ 判据：**说不出这条测试守住哪个会被回退破坏的行为，就别加**。
+- **★留存四判据，缺一条就删**：① 改动被回退时它必须变红；② 期望值硬编码，**不能由生产代码算出来**；③ 落在拥有该行为的**最便宜那一层**；④ 规模与改动匹配——一行修复大约一个用例。→ 判据：四条里任何一条答不上，这条测试就是在给未来加维护费。
+- **★「最便宜层」优先于「最像用户的层」**：同一契约只在真正拥有它的那一层测一次，不在共享层/IPC/渲染层/移动端/CLI 各测一遍。→ 判据：**改一处要改五个测试文件，说明契约被复制了五份**。
+- **与 `r1307C-3`／`r1310A-3` 分工**：那两条管 E2E 胜利条件与防抖防腐；本条管**是否该存在这条测试**的门槛，重叠 <25%。
+- **提升层**：工作流（测试准入）／可复用 Skill（四判据问句）。触发词：default to no test、fails when reverted、hardcoded expected、cheapest layer、size matches the change。
+
+## r1313B-2 · 测试反模式清单：十六类「看着在测、其实没测」的写法（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/test-antipatterns.md`，SHA `b9816da026ca689922776b96b157bb50003b296a`，2026-12-14 r1313B 经 GitHub MCP 实拉；逐串命中 `Reimplement production logic, or use it as the oracle` / `Assemble production pieces ... instead of calling the real entry point` / `Assert nothing meaningful: expect(true)` / `Assert only mock calls, mock-supplied values` / `Claim pixel, layout, or interaction coverage from static markup, happy-dom/jsdom` / `Re-test one contract per layer` / `Cartesian it.each` / `Copy inventories, manifests, exports, strings, registry lists, or counts` / `Assert copy or translations` / `Pin constants, defaults, versions, or schema values` / `Test third-party behavior` / `Count internal work ... or assert wall-clock timing` / `Reach into private state` / `Check persistence at a path the code never writes` / `Wait on real time or networks instead of fake clocks`；全库 `it.each` 2 / `私有状态` 11 / `空断言` 6，均无本清单的分类学）
+
+- **★以生产代码当 oracle＝自我循环**：`expect(out).toBe(buildX(input))` 两边同一个实现，改坏了一起坏。→ 判据：**期望值必须来自规格/录制/手算，不能来自被测实现**。
+- **★只断言 mock 等于只测自己的假设**：断言 mock 被调用、断言 mock 返回值、断言测试自己搭的 fixture；顺序无关时还去查 `mock.calls[i][j]`。→ 判据：**把 mock 全换成空实现，这条测试还过，它就是假的**。
+- **★空断言与「未触发的输入」都算没测**：`expect(true)`、孤立 `toBeDefined()`、`expect(a || b)`、未固定的 `toThrow()`；以及 `it.each` 里那些改变不了任何行为的规模参数（1e3/1e4）和代码从没读过的字段。
+- **★静态标记不能宣称像素/布局/交互覆盖**：从 HTML 标记、`happy-dom`/`jsdom`、或 Tailwind/`data-slot` 类名推断"布局对/交互对"。→ 判据：**要断言视觉就得有真渲染出的帧**。
+- **★复制清单与计数是最快的腐化**：把注册表、manifest、导出项、字符串表、`registry.size).toBe(50)` 抄进断言；钉常量/默认值/版本/schema 值；断言文案与翻译。→ 判据：**清单会变，测试只会变红**；改成断言"能力存在"而不是"数量等于 N"。
+- **★别测第三方，别数内部工作量**：Radix 焦点、zustand selector、zod、i18next 的行为不归你测；用 `String.prototype` 探针/Proxy 计数/读预算/墙钟计时来证明性能，全部不合格（性能只走下面的 perf contract）。→ 判据：**测别人的库＝把上游 bug 记在自己账上**。
+- **★摸私有状态与测不存在的持久化都无效**：`obj['x']`、`*ForTests()`、测试专用子类；查一个代码从不写入的路径，或查能力开关而不查真实投递。
+- **★等真实时间/网络＝不确定源**：用假时钟，不用 sleep 与真实请求。
+- **★同一契约不在每层重测，参数化不做笛卡尔积**：`it.each` 不要做笛卡尔积，也不要在参数化体里分支，一个行为一个用例。
+- **与既有「拒绝实现耦合/同义反复」条分工**：那条给原则，本条给**可逐条勾选的反模式清单**，重叠约 40%，独有增量（mock-only、静态标记宣称覆盖、复制计数、per-layer 重测、私有状态、假时钟）>60%。
+- **提升层**：工具（评审时逐条勾）／可复用 Skill（十六类反模式清单）。触发词：oracle、mock-only assertion、expect(true)、static markup coverage、registry.size、pin constants、third-party behavior、count internal work、private state、fake clocks。
+
+## r1313B-3 · 性能契约独立成文件：命名事故、层内计数、硬编码阈值、秒级假时钟、文件外禁数（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/test-antipatterns.md`，SHA `b9816da026ca689922776b96b157bb50003b296a`，2026-12-14 r1313B 经 GitHub MCP 实拉；逐串命中 `The only tests allowed to count work` / `lives in a *.performance.test.{ts,tsx,mjs} file` / `pnpm test:perf:contracts` / `names, in a comment, the incident it guards (PR number)` / `fails when that fix is reverted (show it in the PR)` / `counts operations at the layer that owns the behavior` / `against hardcoded values, and never wall time` / `runs in seconds, with fake clocks` / `No test outside those files may count work` / `a perf contract may not test third-party behavior, reach into private state, or use test-only subclasses`；全库 `perf contract` 0 / `performance.test` 1（零散））
+
+- **★「数工作量」只允许一种测试**：性能契约单独放在 `*.performance.test.*`，由独立 config 与 CI job 选择；其他任何测试都禁止数操作次数。→ 判据：**在普通单测里加计数器，就是让测试变成性能哨兵**。
+- **★契约必须自证来历**：注释里写清它守住哪次事故（PR 号），并在 PR 里展示**把对应修复回退后它确实变红**。→ 判据：**说不出守住哪次事故的性能测试，是给未来随机变红**。
+- **★在拥有该行为的层计数，且对硬编码值**：计"发出的帧数/存储发布次数/本进程监听器注册数/被准入的启动数"，绝不用墙钟毫秒。→ 判据：**墙钟阈值在 CI 机器上必然抖**。
+- **★秒级完成 + 假时钟**：性能契约要能在几秒内跑完，且用假时钟推进，不 sleep。
+- **★边界同样适用**：性能契约也不许测第三方行为、摸私有状态、用测试专用子类；老的按名列入 config 的回归测试不享受豁免。
+- **与 `wb-tdd` 既有「抖动至少跑三次」条分工**：那条管模型随机性；本条管**性能断言的形态与准入**，重叠 <15%。
+- **提升层**：工具（可机器执行的 perf 门）／工作流（事故驱动契约 + revert 演示）。触发词：perf contract、*.performance.test、pin the incident PR、count frames sent、hardcoded threshold、never wall time、fake clocks。

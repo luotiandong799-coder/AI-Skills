@@ -53,3 +53,11 @@
 - `Does not write to files outside rig.testDir`：越界写会把上一轮残留当本轮结果。
 - 与既有"能力门控不 skip""假模型+真执行器"分工：本条管诚实性（被测面/抖动判据/写入边界）。触发词：default toolset、deflake 3 runs、testDir。
 
+
+## r1313B-1/2/3 · 测试留存四判据、十六类反模式、性能契约形态（KB 镜像）（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/test-antipatterns.md`，SHA `b9816da026ca689922776b96b157bb50003b296a`，2026-12-14 r1313B 实拉）
+
+- ★默认不写测试，先跑一遍证明改动；套件刻意小（安全/线格式/数据完整性/并发不变量/少数 golden E2E）。
+- ★留存四判据：回退即红 / 期望硬编码（不由生产代码算出）/ 拥有该行为的最便宜层 / 规模与改动匹配（一行修复≈一个用例）。
+- ★十六类反模式要点：生产代码当 oracle；拼装生产件而非调真实入口；空断言（expect(true)、孤立 toBeDefined、未固定 toThrow）；只断言 mock；未触发的规模参数；从静态标记宣称像素/布局覆盖；同契约每层重测；笛卡尔 it.each；复制清单与计数（registry.size）；钉常量/版本/schema；测第三方库；数内部工作量与墙钟；摸私有状态；查从不写入的路径；等真实时钟。
+- ★性能契约：只在 `*.performance.test.*` 内、独立 CI job；注释写事故 PR 号并在 PR 演示回退变红；在拥有行为的层对硬编码值计数；秒级+假时钟；禁第三方/私有状态/测试专用子类。
+- 提升层：工作流（测试准入）/ 工具（反模式勾选表 + perf 门）/ 可复用 Skill（四判据问句）。
