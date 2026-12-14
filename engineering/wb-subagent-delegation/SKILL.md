@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.69.7
+version: 2.69.8
 agent_created: true
 module: OI
 modules: OI
@@ -414,3 +414,32 @@ modules: OI
 - **★属于"这一次调用"的宿主状态必须为这一次单独 define**：handler 只收到函数传来的参数，拿不到调用方对象；把某次任务的后台 job 之类挂在共享定义上，并发调用会互相串。
 - **判据**：把带闭包的内联函数当远程任务发 ⇒ 到对端报未定义变量；把跨调用状态藏在定义里 ⇒ 并发时互相污染，且本地跑得好好的复现不出来。
 - **提升层**：工具（远程执行单元契约）／工作流（状态归属与并发隔离）。
+
+## r1335B-1 · 共享任务板：每条事件存整份快照、revision 做 CAS、blockedBy 必须无环且指活任务（来源：deepseek-harness docs/subsystems/agent-team.md，SHA d64e7d4d）
+
+- **★任务不是"增量补丁流"，而是"整份快照 + 单调版本"**：每次变更都把**整条任务快照**落下来，`revision` 每改一次 +1，并作为 compare-and-set 的比较值——写入要带"我读到的是第几版"，版本对不上就冲突。
+- **★依赖边有两条硬约束**：`blockedBy` 只能指向**未删除**的任务，且整张图**必须无环**。`completed` 才能满足阻塞条件，`deleted` 只留墓碑（仍可读、但不能再当 blocker 目标）。→ 判据：拿删除的任务当前置 ⇒ 任务永远 ready 不了。
+- **★`writeScopes` 是"建议性路径前缀"，不是锁**：视图里给的是 `writeScopeWarnings`（重叠提醒），不阻止写入。→ 判据：把路径重叠当互斥 ⇒ 该并行的活被串行化；把"没告警"当"不会冲突" ⇒ 冲突晚到合并时才炸。
+- **提升层**：工作流（共享任务板并发）／工具（CAS 与图约束）／可复用 Skill（快照+版本+边三件套）。
+
+## r1335B-2 · 任务变更不产生唤醒：要人干活就显式发消息，别指望"看板动了"（来源：同上 agent-team.md，SHA d64e7d4d）
+
+- **★任务状态变化不结束收件箱等待、不追加收件箱消息、不启动空闲 Agent**：成员之间只交换**普通子 Agent 消息**，并保留真实发送者身份；想让某个 Agent 对任务更新采取行动，**必须显式发一条消息**。
+- **★历史名册只作解码，不构成当前成员**：当前成员由子 Agent 运行时按树在任意深度解析，**历史 roster 条目不授予任何权限**；历史阶段字段保留当初的 `provisioning/active/failed`，不等于"现在还在干活"。
+- **判据**：把看板变动当通知 ⇒ 空闲 Agent 被"看起来很忙"掩盖却什么都没做；把历史名册当成员表 ⇒ 给已消失的成员发指令、等一个不会回的人。
+- **提升层**：工作流（多 Agent 唤醒条件）／可复用 Skill（任务≠消息 判据）。
+
+## r1335B-3 · 遗留数据只用于解码与展示：历史邮箱可读但永不投递，历史消息源保留旧 id 只为标题（来源：同上 agent-team.md，SHA d64e7d4d）
+
+- **★"还能读"不等于"还会投递"**：历史 mailbox 记录保留 `TeamMessageSnapshot` 形态供解码，但 **Team 永不投递其中的待处理记录**；`team-message` 源重放时保留**旧 message id 与发送者归属**，客户端只用来生成消息标题与图标。
+- **★兼容的边界在"呈现层"，不在"执行层"**：旧格式能渲染出来（标题、图标、归属），但不重新触发任何动作。→ 判据：迁移旧数据时把"能显示"当成"能重新执行" ⇒ 历史补丁被当成新指令重跑。
+- **提升层**：工具（兼容层边界）／可复用 Skill（可读≠可执行）。
+
+## r1335B-4 · 模式开关：只有根能改、生效先于落盘、同一选择重试幂等、已准入的操作允许做完（来源：同上 agent-team.md，SHA d64e7d4d）
+
+- **★权限与生效顺序**：只有根 Session 能 `setEnabled`，后代**共享**该模式；写入**先对运行时生效，再等待持久化**——所以"设置成功"与"已落盘"是两件事。
+- **★持久化失败不回滚已生效的选择**：失败的 flush 之后，已追加的选择**仍然有效**；**用同一选择重试只会把它刷下去，不会产生重复事件**（幂等键就是"同一个选择值"）。
+- **★切换点检查发生在"排队操作开始执行时"**：已准入的任务变更**允许做完**；模式变更**不结束收件箱等待**。默认值：新会话为关，**存在历史任务时视为开启，直到用户显式选择**。
+- **判据**：把"保存失败"当"没生效" ⇒ 重复修改、状态双写；把"切模式"当"能立刻打断在跑的操作" ⇒ 半截操作被当成已完成。
+- **提升层**：工作流（开关语义与幂等重试）／工具（生效与持久化解耦）。
+
