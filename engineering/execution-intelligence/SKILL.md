@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.11
+version: 1.11.12
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -355,3 +355,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★对外用 Header 而不是可用性标志**：事件窗口读返回 header 本身，让"目标存活"独立于"持久化是否健康"；可用性标志只用于列表记录（live / persisted / formatStatus 三个独立字段）。
 - **★跨会话列表与单会话搜索的成功形状不同**：单会话搜索必须回带目标 header（零命中也要），跨会话搜索结果按会话分组、每组带最强命中事件；把两者做成同一个返回形状会逼调用方猜上下文。
 - **分工**：r1323B-3 管"展示记录与审计记录处置相反"，本条管**批量读的部分失败与取消语义**；r1324A-2 管单元级失败停在前缀，本条管一次 API 调用的错误模型，重叠约 25%。→ **提升层**：工具（批量 API 错误模型）／工作流（批量任务部分成功继续跑，取消才整体停）。
+
+## r1324C-2 · 跨会话引用的坐标属于原会话，预算超限必须给可核算的省略事实（来源：docs/subsystems/session-reference.md，SHA 1fca7a82）
+
+- **★快照坐标属于被引用会话那一代**：`capturedThroughSeq` 是**原会话**原始日志里的坐标，绝不在容纳它的会话里重新解释；`capturedFormatVersion` 记那一代，缺省即"已发布 v0"。跨代读必须显式带着这个版本，不许假定同代。
+- **★截断要给能核算的省略事实**：原始条数 / 保留条数 / 省略条数 / 省略字节 / 是否截断，五项齐全；并给**完整快照的落盘定位或显式"不可用"**——只给截断预览等于让下游以为看全了。
+- **★容量取自路由，缺就拒**：预览预算按目标路由的上下文容量算；模型容量或适配器缺失时用 64 KiB 兜底，其它元数据查询失败与取消一律拒绝（**不猜容量**）。
+- **★取消晚到也不许发布**：取消后即使存储已经写完，也**阻止上下文发布**——晚到的成功不得补发。
+- **分工**：r1324A-2 管缓存到一半失败怎么留、r1324B-2 管批量读错误模型，本条管**引用快照的坐标与预算可解释性**。→ **提升层**：工具（预算与坐标口径）／工作流（引用型 RAG 的省略可核算）。
