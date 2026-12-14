@@ -4057,3 +4057,19 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★裁决对连接固定**：一旦判定通过，这条连接不再重协商；中途对端能力变化只影响新开的连接。
 - **判据**：用"字段齐全"判兼容 ⇒ 加个字段就断；用 major 以外的东西判 ⇒ 老客户端被新 minor 拒。判据要落在"我要求的能力你有没有"，不是"你和我长得像不像"。
 - **提升层**：工作流（协议兼容与升级策略）／工具（可执行诊断消息）。
+
+## r1337C-1 · 安装前先声明"预期装成什么"、装完按它核对；不合格撤到"清单+模块"这一最小可重建层，已下载文件允许留着（来源：deepseek-harness `docs/subsystems/boot.md`，SHA `17ee5a2ffdb6c22b8e9c5f07cbd3c5d4f7b6b285`，2026-12-15 r1337C 经 GitHub 工具实拉全文；逐串命中 `expected` / `a run that installs anything else is undone with its profile files and modules and fails with unexpected-package` / `one whose package declares no bundle fails with not-bundle` / `restores package.json and pnpm-lock.yaml as they were; downloaded files can stay`）
+
+- **★`expected` = 包名 + manifest 版本，装完必须核对**：装上别的 ⇒ **连同 profile 文件与模块一起撤销**并报 `unexpected-package`；包不声明 bundle ⇒ `not-bundle`；bundle 的 patch 加载不了 ⇒ 操作错误。三种都发生在"装完才知道"，所以核对落在**装完之后、启用之前**。
+- **★撤销范围是可重建的那一层**（`package.json`、lock、模块），**已下载的文件允许留着**：回滚目标是"配置态一致"，不是"磁盘零残留"；把两者混为一谈会做出又慢又脆的回滚。
+- **★与 r1038A 分工**：那条是"先装临时前缀、验完再整体换入"，防半成品进主前缀；本条管**已经进了主前缀之后怎么退**。
+- **判据**：只信 spec 不信装成什么 ⇒ 镜像/别名塞进别的版本；回滚要求磁盘零残留 ⇒ 每次清缓存，慢且易二次失败。
+- **提升层**：工作流（安装事务边界）／工具（预期校验）／可复用 Skill（回滚范围判据）。
+
+## r1337C-4 · 更新是"先卸旧（旧代码必须先停）→ 装新 → 失败按原 spec 装回"；查结果不等于取消，无记录既非成功也非失败（来源：同上，SHA `17ee5a2f`）
+
+- **★热更新下顺序是删旧 → 装新**（保持同一启用选择）：旧版插件必须停，否则两代代码同进程；失败或被取消 ⇒ **按原来源装回**（registry 副本回原 registry、git 副本回保存的 spec）。
+- **★回滚=重装，不是文件还原**：旧版要先卸载才能装新版，所以恢复只能再装一次——**spec 必须持久保存**，否则回不去。
+- **★`waitForInstall` 只读结果不取消**；**完成的结果不保留**，返回 `null` 既不建立"成功"也不建立"取消"——未知就是未知。
+- **判据**：覆盖安装 ⇒ 旧插件还在跑、新代码半生效；失败只报错不装回 ⇒ 用户停在"没装成也没旧版"；把 `null` 当失败重试 ⇒ 二次安装打在同一份被改过的状态上。
+- **提升层**：工作流（更新事务）／工具（结果查询语义）／可复用 Skill（"卸载先行 + 按 spec 装回"）。
