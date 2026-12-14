@@ -221,3 +221,11 @@
 - **★`motd` 与 `truncated` 都是"有界"的显式表达**：`terminal_open` 返回的 `motd` 是初始有界输出，不是全量回放；`cancel()` 请求 `SIGINT`，操作结算后返回 false——已结算的操作不再有取消语义。
 - **判据**：后台任务与前台共用同一个游标 ⇒ 谁先读谁把数据吃掉；不给 scrollback 分页 ⇒ 长输出只能靠放大单次结果硬撑，迟早撞上限；结算后再 cancel ⇒ 产生"取消一个已完成任务"的模糊态。
 - **提升层**：工具（输出读取契约）／工作流（前台等待与后台任务复用同一操作）。
+
+## r1332B-1 · 二进制附件只进内容寻址存储，消息与日志里只留不变引用（来源：deepseek-harness docs/subsystems/attachment.md，SHA 36fdf24e）
+
+- **★发布时序是唯一的保证**：producer 先把字节交给附件服务，service **只有在对象持久化之后**才发布不可变的 content-addressed 引用；session event 与模型可见的附件块只带引用与元数据，**永不带** browser object URL、宿主临时路径、provider URL 或 base64 payload。
+- **★提升发生在消息创建之前**：`admitPromptContent()` 在接受 Host prompt 的当场就把 base64 图片换成持久引用，所以 wire 调用方无法引用一个它没上传过的附件；host 一旦接收用户消息，其图片必须在用户事件 append **之前**落到 `<DSH_HOME>/attachments/v1`，结构化模型输出的图片同规则（persist-before-event）。
+- **★暂存与持久是两段**：未发送的浏览器草稿可以只在内存、原生客户端可以暂存在操作系统临时目录；浏览器通用文件必须先持久化，才拿得到 staged prompt receipt——receipt 不是"收到了字节"，是"字节已经落地"。
+- **判据**：把 data URL 直接塞进消息或日志 ⇒ 重放与审计都拖着全量字节、同一张图每次重传都是一份新账；先写事件后落盘 ⇒ 崩溃即留下指向空气的引用。
+- **提升层**：工具（引用式附件契约）／工作流（先持久化后记账）。
