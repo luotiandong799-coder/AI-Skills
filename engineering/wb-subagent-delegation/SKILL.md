@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.69.6
+version: 2.69.7
 agent_created: true
 module: OI
 modules: OI
@@ -404,3 +404,13 @@ modules: OI
 - **★拒绝分四档且绝不含"静默放行"**：相对路径或含 NUL → `SANDBOX_INVALID_ROOT`；没有可用后端 → `SANDBOX_UNAVAILABLE`；后端准备不了宿主状态 → `SANDBOX_PREPARATION_FAILED` 或 `SANDBOX_INVALID_TEMP_ROOT`；受限策略下**静默无沙箱透传永远非法**。
 - **判据**：给子代理授权后以为"立刻全生效" ⇒ 正在跑的那步仍按旧权限被拒；把授予当持久配置 ⇒ 恢复会话后一切照旧被拦，却查不出原因。
 - **分工**：r1326C-1 管 worktree 的进入/拥有，本条管**权限的解析时机、生效范围与继承边界**，重叠约 25%。→ **提升层**：工具（权限面生命周期）／工作流（授权时序与 fail-closed）。
+
+## r1329C-1 · 远程执行的单元必须自包含：只发源码文本与 handler 名，状态靠 origin 回调（来源：deepseek-harness docs/subsystems/exec-host.md，SHA 15974ac0）
+
+- **★`define()` 只把函数源码文本 + origin handler 的名字送过去，不送闭包**：所以被定义的函数必须自包含（普通函数或箭头表达式，不能捕获宿主变量）。想用宿主能力，就在 `options.handlers` 里声明方法名，由宿主在本端执行并把结果回传。
+- **★参数发出去时带源码哈希**：daemon 手里没有这份定义才补发定义本体——同一个函数反复跑不重复传输定义。
+- **★参数/返回值/回调值一律结构化克隆**：`Uint8Array`、`undefined`、Date、Map、Set 能过；函数等不可克隆值**直接让这次运行失败**，不是静默丢弃。
+- **★每次调用独占目标进程的一个工作线程**：阻塞函数只拖慢自己那条运行，不拖其他（并发上限就是线程数）。定义阶段不联系任何执行主机，也不要求已有注册。
+- **★属于"这一次调用"的宿主状态必须为这一次单独 define**：handler 只收到函数传来的参数，拿不到调用方对象；把某次任务的后台 job 之类挂在共享定义上，并发调用会互相串。
+- **判据**：把带闭包的内联函数当远程任务发 ⇒ 到对端报未定义变量；把跨调用状态藏在定义里 ⇒ 并发时互相污染，且本地跑得好好的复现不出来。
+- **提升层**：工具（远程执行单元契约）／工作流（状态归属与并发隔离）。
