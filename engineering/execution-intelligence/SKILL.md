@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.4
+version: 1.11.5
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -295,3 +295,13 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★高频流式增量算、批量发**：一个 chunk 只算受影响子树的增量，发布走合并策略（如 animation-frame），禁 `immediate` + 每 chunk 全量重建；只有结构与终态变更可以 immediate。
 - **★共享引擎不带业务分支**：引擎只认调用方算好的枚举（grouped/standalone/reply），业务判断留在 caller；新增枚举值才是被支持的扩展方式。
 - **分工**：r1314A-3 管事件落盘与世代压缩；本条管**读路径、回收谓词与发布节奏**。→ **提升层**：模型（单一路径）／工具（投影单元与发布策略）／工作流（miss/回收判据）／可复用 Skill（三问：谁读、miss 算什么、谁回收）。触发词：Projection、single read path、explicit miss、refCount && inflight、batched publication、no business branch。
+
+## r1316B-3 · 依赖成本在调用点算账：频率对得上事实变化率，超时要真能生效，mock 抹掉什么就得真跑什么（来源：GitHub `paperclipai/paperclip`·`rules/runtime-dependency-boundaries.mdc`，SHA `8f80f69e7448311fed20811fc1e4a52b3c2fca36`，2026-12-14 r1316B 经 GitHub 工具实拉全文；逐串命中 `Reading a small result does not imply a cheap operation` / `Match repeated work to how often its underlying facts can change` / `Account for calls inside loops and repeated requests` / `verify that it can take effect while the operation is running and account for work that continues after the caller stops waiting` / `Check whether mocks remove the behavior being relied upon, such as timing, contention, cancellation, persistence, or external side effects` / `Identify the consequential assumption introduced by the change and choose evidence that could disprove it` / `an exhaustive environment matrix is unnecessary`；全库 `事实变化率` 0 · `读小结果` 0 · `放弃后仍在跑` 0 · `受控故障` 0）
+- **★读小结果 ≠ 廉价操作**：先立清这个依赖到底做什么——**是否阻塞共享执行、多久跑一次、成本随什么增长、怎么失败怎么停**；行为没确认就拿实现/文档/实测当证据，不靠印象。
+- **★重复频率要对得上事实变化率**：底层事实一天变一次，就别每个请求都去查；**循环里与重复请求里的调用要单独计数**，别被"单次很便宜"骗过去。
+- **★依赖慢或挂掉时，无关工作必须仍可响应**：可用性边界按"谁会被它阻塞"划，而不是按谁调用了它。
+- **★超时/取消要验证"运行中真能生效"**：设了超时不等于停了活；还要把**调用者放弃后仍在继续的工作**算进账——否则取消只是把等待搬到了后台。
+- **★取证只取那个能推翻设计的假设**：先点名这次改动引入了哪个"若为假则设计塌"的假设，再选可能证伪它的证据；**mock 若抹掉了所依赖的行为（时序、竞争、取消、持久化、外部副作用），就换代表性真实依赖，或用保留该行为的受控故障**。
+- **★验证受影响契约，不只是返回值**：包含"必须保持可响应的无关工作"；覆盖与改动成比例——**不为每次改动建全环境矩阵**。
+- **★反触发**：读已加载的 map、纯值变换不要求依赖失败测试；化妆性编辑不触发本条。
+- **分工**：r1314A-3 管事件落盘与重试世代；本条管**调用点的成本核算与反伪证取证**，重叠约 30%。→ **提升层**：工具（调用点成本清单）／工作流（改动前先答"频率/阻塞/失败"三问）／可复用 Skill（一问：哪个假设被推翻了设计就塌）。触发词：call-site cost、fact change rate、loop call count、cancellation takes effect、work after abandon、disproving assumption、controlled fault、proportional coverage。

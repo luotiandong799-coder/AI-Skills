@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.334.4
+version: 1.334.5
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -468,3 +468,13 @@ modules: SI
 - **落地**：自建审计/门禁按"可见标记（一行、含下一步）／隐藏标记（systemMessage）／记录文件（计数的唯一来源）／退出码（装配证明）"四件套设计；本地状态目录加 TTL。
 - **提升层**：工具（标记分流与退出码）／工作流（可审计且不污染上下文的门禁）。触发词：systemMessage marker、hook_system_message、expect armed、GATE_NOT_ARMED exit 2、7-day session dirs。
 
+
+## r1316B-1 · 读写公司数据的路由三要件 + 两条反误判：用既有 authz、写审计、状态码按语义判（来源：GitHub `paperclipai/paperclip`·`rules/api-route-expectations.mdc`，SHA `7c2306f39b0d8f09daacf41167ae900af503ae1c`，2026-12-14 r1316B 经 GitHub 工具实拉全文；逐串命中 `Use the helpers in server/src/routes/authz.ts, such as assertCompanyAccess, instead of a new check` / `Agent keys must not access other companies` / `Write an activity log entry for each mutation` / `an error that hides a failure behind a success status` / `Do not flag a correct status code only because it is not in the common list` / `Instance-level routes such as health.ts, liveness.ts, ready.ts, public-mcp.ts, and org-chart-svg.ts have no company to check`；全库 `assertCompanyAccess` 0 · `activity log` 0 · `成功码` 0）
+- **★隔离检查用既有的那一套**：读写公司数据的路由必须过公司访问检查，且**复用既有 authz helper**（如 `assertCompanyAccess`），不新造一套。→ 判据：**第二套检查会与既有 helper 漂移**，绕过口子往往从新检查的漏项开出来。
+- **★actor 权限分档断言**：board 视为全控操作上下文；agent 走 bearer API key（落库哈希）；**agent key 不许跨公司**；破坏性动作显式选 `assertBoard` 或 `assertBoardOrAgent`，不靠默认放行。
+- **★每个 mutation 写一条 activity log**：没有审计的写操作，事后**无法区分"谁改的"**；审计是写路径的一部分，不是可选装饰。
+- **★状态码按语义判，不按清单判**：常用 `400/401/403/404/409/422/500`，`429`（限流）与 `503`（启动/排空期）同样是正确状态；**禁止用 2xx 掩盖失败**——"看起来成功"的错误比报错更难查。
+- **★反误判一**：不要因为状态码不在"常用清单"里就判错；判的是"这个状态是否如实描述了发生的事"。
+- **★反误判二**：实例级路由（`health`/`liveness`/`ready`/`public-mcp`/`org-chart-svg`）**没有公司数据**，既不要求、也不该加公司检查——给不存在的数据加门是噪音。
+- **★公共端点变了同步 API 参考**：调用方文档与实现同一次改动更新，否则文档成为第二份会漂的契约。
+- **分工**：r1265B-1 管"外部应用授权不超过当前角色"；本条管**本公司数据路由的三要件与两条反向判据**。→ **提升层**：工具（authz helper 单一入口 + 审计写入点）／工作流（新增路由的评审清单）／可复用 Skill（三问：谁的数据、谁在写、状态码说实话没）。触发词：assertCompanyAccess、assertBoardOrAgent、activity log、success status hides failure、instance-level routes、429/503。

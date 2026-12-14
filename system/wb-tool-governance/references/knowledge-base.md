@@ -182,3 +182,11 @@ modules: EI,TI
 - **★既有名字只做加法**：已对 Client 暴露的方法/字段不许在迁移中改名或删除；改名与新解码路径是独立改动，**先写收益与对既有调用者的影响、再由域主确认，作者不得自批**。
 - **★一个能力一个服务**：按业务边界切，不按调用方数量切；今天只有一个调用方的新能力也自成一个服务；换了 owner 的端点搬到新 owner，不并进它离开的那个对象。
 - **分工**：r1315A-2 管"红了该改谁"的门禁归属；本条管**授权面（身份与资源）与远程契约面**。→ **提升层**：工具（`resources`/`allows` 机检点）／工作流（新增 Remote 方法的评审清单）／可复用 Skill（三问：身份从哪读、资源列全没、名字动了没）。触发词：invocation.peer.principal、principalOf、remoteAccess.allows、unfiltered aggregate、no wrapper、additive names、one capability one service。
+
+## r1316B-2 · 三条数据通路按路径分流审查档位：外发面严、可观测面轻、实例库免审（来源：GitHub `paperclipai/paperclip`·`rules/data-paths.mdc`，SHA `202c3732a511e9796337007443b745fb344c843e`，2026-12-14 r1316B 经 GitHub 工具实拉全文；逐串命中 `Telemetry is the Paperclip first-party event system. It is opt-out and it sends data to a Paperclip endpoint by default` / `Until an operator sets the endpoint, the tracer is a no-operation` / `The data stays in the instance database` / `Apply this rule by path, not by word match` / `a privacy review is not necessary while the change stays inside the closed span-attribute allowlist` / `Define the event and its payload where it is written; do not list it in a doc` / `a mistake sends data immediately`；全库 `OTLP` 0 · `span 属性` 0 · `端点未设` 0 · `隐私评审` 0）
+- **★按路径归路，不按单词判**：文件里出现 `observability`/`telemetry` **不等于**它走那条路（实例 `recovery-observability.ts` 里的词是另一个概念）。→ 判据：**按词匹配定档，等于把评审档位随机分给同名字的模块**。
+- **★第一方外发面（Telemetry）= 严格档**：默认外发、opt-out，**错一次就立刻送出去**；要求先改生成契约、同一个 PR 更新该通路 README、请求隐私评审，三件缺一不可。
+- **★可观测面（OTel 链路）= 轻档**：必须由 operator 设 OTLP 端点，**未设时保持 no-operation**（gate 与降级行为都属于契约）；改动只要仍在代码里那个**闭的 span 属性白名单**内就不必隐私评审——**白名单外新增属性 = 外发面扩大**，按严格档处理。
+- **★实例库（run log）= 免额外评审档**：数据不出实例，事件与载荷**定义写在写入处，不列进文档清单**；列进文档就成了第二份会漂的定义。
+- **★把写别的通路的数据叫 telemetry/observability 是缺陷**：名字错了，套上去的就是错的评审档位——本该严的被放轻，本该免的被拖进评审。
+- **分工**：r1314C-3 管生成物交付闸与修复回执；本条管**数据通路归属与对应审查档位**。→ **提升层**：工具（通路边界按路径的机检）／工作流（改前先问这条数据出不出实例）／可复用 Skill（一问：它落在哪条通路、对应的档是哪一档）。触发词：opt-out telemetry、OTLP endpoint gate、no-operation、span allowlist、instance database、by path not by word。
