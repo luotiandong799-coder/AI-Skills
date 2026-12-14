@@ -172,3 +172,13 @@ modules: EI,TI
 - **★策略只有一个 owner，文档只链接不复述**：阈值、必填清单、豁免都住在策略文件里；文档抄一份就会漂移，抄的那一刻两张表已经开始不一致。→ 判据：**同一条规则出现两处文本，早晚一处过期**。
 - **★一致性判定交给机检，不留人工豁免口子**：同族/同名依赖全仓同一写法，不一致是硬失败而非"评审可以豁免的告警"——可豁免的规则等于没有规则。
 - **提升层**：工具（策略单一 owner + 机检）／工作流（红了的四步处置）／可复用 Skill（"这红该改谁"一问：改产物 / 改规则 / 改机检？）。触发词：fix the manifest it names、relax the policy、single owner、restate thresholds、hard failure not waivable。
+
+## r1316A-1 · 调用者只从调用上下文读、资源要逐个点名：`@Remote` 的授权面与契约面（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/remote-and-api.md`，SHA `d79fa0309d20bb02488e197e028b7a39b7fdedef`，2026-12-14 r1316A 经 GitHub 工具实拉全文；逐串命中 `The caller is read only from this.ctx.invocation.peer.principal, never from arguments` / `a method returning several resources filters each item through this.ctx.remoteAccess.allows(resource)` / `access control never checks a resource they omit` / `never on a wrapper that forwards to the real implementation` / `A migration does not rename a remote method or field that a Client already calls` / `A rename or a new decode path states its benefit and the impact on existing callers first`；全库 `invocation.peer` 0 · `从参数读` 0 · `自批` 0）
+- **★身份只有一个来源**：调用者只从 `this.ctx.invocation.peer.principal` 读；**绝不由参数传入、绝不从线数据读、绝不沿 helper 参数下传**；需要"用户消息来源"就在方法内用 `principalOf(this.ctx.invocation)` 造好再往下传。→ 判据：**参数里的"我是谁"= 调用方可任意伪造**；每个调用路径都要显式命名 Peer。
+- **★资源要逐个点名**：`resources` 必须列出方法实际触碰的每一个资源——**权限检查永远不检查它没列出的资源**；返回多个资源的聚合必须对每一项过 `this.ctx.remoteAccess.allows(resource)`。→ 判据：**未过滤的聚合 = 拿调用者权限读全表再靠前端隐藏**。
+- **★注解打在"做事"的方法上**：`@Remote` 只标真正执行能力的具体方法（`list` / `prompt` / `interruptByParent`），不标转发 wrapper；wrapper 一包，暴露面就被藏起来了。
+- **★类型从生成器推，不手写第二份**：客户端类型用 `type SessionRemote = TypertClientRemote['session']` 从生成的映射取；手写副本不与生成物一起编译，漂了构建也不红。
+- **★线上走 JSON，方法不做输出侧解码**：解码、流重组、整块非 JSON 值都不许出现在带注解的方法里；流、分页、增量 reduce、投影、实身子流各有自己的注册模型，不塞进 Remote 方法。
+- **★既有名字只做加法**：已对 Client 暴露的方法/字段不许在迁移中改名或删除；改名与新解码路径是独立改动，**先写收益与对既有调用者的影响、再由域主确认，作者不得自批**。
+- **★一个能力一个服务**：按业务边界切，不按调用方数量切；今天只有一个调用方的新能力也自成一个服务；换了 owner 的端点搬到新 owner，不并进它离开的那个对象。
+- **分工**：r1315A-2 管"红了该改谁"的门禁归属；本条管**授权面（身份与资源）与远程契约面**。→ **提升层**：工具（`resources`/`allows` 机检点）／工作流（新增 Remote 方法的评审清单）／可复用 Skill（三问：身份从哪读、资源列全没、名字动了没）。触发词：invocation.peer.principal、principalOf、remoteAccess.allows、unfiltered aggregate、no wrapper、additive names、one capability one service。

@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.39.4
+version: 1.39.5
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -451,3 +451,13 @@ modules: VI
 - **★可调 token 不放内联主题块**：`@theme inline` 会在构建期把字面量烘死，改主题不生效。
 - **★漂移防线是注释契约**：没有 token 的新值，要么铸 token、要么写"有意例外"的原因；两者都不做，下一轮审计一定把它记为漏网。
 - **分工**：r1315B-3 管组件契约与选择器性能；本条管**配色/圆角/字体的 token 化审计顺序**。→ **提升层**：工作流（量率→分簇→铸 token→留注释）／可复用 Skill（例外注释契约）／工具（token 检查）。触发词：same-value-mappable、verbatim token、gap cluster、no raw hex for chrome、intentional opt-out comment、@theme inline。
+
+## r1316A-3 · 渲染成本必须与集合规模成正比：嵌套扫描、永不命中的 memo、按真实规模测（来源：GitHub `paperclipai/paperclip`·`rules/ui-render-cost.mdc`，SHA `dd9d4c95e26e479a40544a5204809391fe4ba46f`，2026-12-14 r1316A 经 GitHub 工具实拉全文；逐串命中 `A loop over one collection calls a helper that scans another collection with some, find, filter or includes` / `Build a Set or Map index once, outside the loop` / `the cost is the product of both sizes, and nesting multiplies again` / `A useMemo depends on an object, array or Map that the component body builds again on every render` / `useQueries returns a new array on every render, so do not use it directly as a dependency` / `Load shipped data with vi.importActual instead of a few hand-written items` / `Bound the work with a deterministic counter, such as calls to a key normalizer, not with wall-clock time` / `Make the counter throw above its limit`；全库 `useQueries` 0 · `importActual` 0 · `墙钟` 0）
+- **★病一：隐藏的内层扫描**：外层遍历一个集合时调 `some`/`find`/`filter`/`includes` 去扫另一个集合，**成本是两边规模之积，嵌套再乘一次**；每行看着都便宜，几条 fixture 时看起来免费，真实规模下能冻住标签页。→ 修法：**循环外一次建 `Set`/`Map` 索引**，循环内只查索引。
+- **★病二：永不命中的 memo**：`useMemo` 依赖的是组件体每次 render 新建的对象/数组/`Map` → memo 每次 render 都重算，昂贵的活就跑在每个击键和每次轮询上。→ 修法：依赖要跨"数据没变"的渲染保持**引用稳定**；派生对象先记忆化，或从 query 的 `data` 派生（查询层做结构共享）；**`useQueries` 每次返回新数组，不能直接当依赖**。
+- **★归一化只做一次**：slug、小写名、身份键按项归一化一次，**不许放在比较回调里**重复算。
+- **★大集合路径按真实规模测**：用 `vi.importActual` 装载随应用发布的数据，不用手写几条；把 gate 这条路径的 flag / mode 全部打开——**旗标背后只用手写 fixture 测过，等于没测**。
+- **★用确定计数器设上限，不用墙钟**：计"键归一化被调了几次"这类确定量，超限直接抛错——**失控渲染立刻失败，而不是把测试 worker 拖死**；墙钟阈值在不同机器上只会更不稳。
+- **★例外写在边界上**：小固定列表（状态选项、标签页、几个 provider）、两边都小且有限的嵌套（一条任务的评论 × 它的附件）不在约束内；判的是"两边是否都可能大"。
+- **★review 三判据**：两边都可能大的嵌套迭代（含内层把扫描藏进 helper 调用）／每次 render 重建的 memo 与 callback 依赖／大集合路径只有少量手写 fixture 的测试。
+- **分工**：r1315B-3 管组件契约与选择器成本（最右复合键、key 即身份）；本条管**集合规模 × 渲染次数的工作量边界**，重叠约 25%。→ **提升层**：工具（索引建法 + 确定计数器）／工作流（真实规模测试与 review 判据）／可复用 Skill（"两边都可能大吗"一问）。触发词：nested scan、Set/Map index、never-hitting memo、referential stability、useQueries、vi.importActual、deterministic counter、realistic size。

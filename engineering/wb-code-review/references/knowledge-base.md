@@ -47,3 +47,13 @@
 - **★边界**：只约束加载器插件入口；内部模块、helper、hook 照常导出，Host 入口的服务定义类与错误类型是预期导出，测试夹具留在自己包内。
 - **审查问句**：这次改动有没有让"测试的方便"变成"永久的承诺"？有没有新增一个只有本包懂的出口键？
 - **分工**：r1314A-1 管扫描规模与 CI 重跑证据链；本条管**导出面与公开契约**。→ **提升层**：工具（导出面机检）／工作流（审查清单新增两项）／可复用 Skill（"方便 vs 承诺"问句）。触发词：test-only export、permanent export、Loader 四件套、mixed entry、exports key set、not a precedent。
+
+## r1316A-2 · 边界审查四问：不变量只能原主执行，跨 owner 改动要解释四件事，fixture 不证抽象（来源：GitHub `paperclipai/paperclip`·`rules/module-boundaries.mdc`，SHA `33915cae0e5d8e320f5f7cfdb059d2cec428b3f8`，2026-12-14 r1316A 经 GitHub 工具实拉全文；逐串命中 `Authorization, company isolation, audit, transactions, and resource ownership retain their existing owners` / `Adapters must neither bypass controls nor create parallel enforcement paths` / `explain the capability, why existing contracts are insufficient, affected consumers, and behavior with the feature absent or disabled` / `Shared code consumes normalized domain contracts, not provider payloads or SDK types` / `One consumer can justify it; speculative reuse or another fixture alone cannot` / `A different-protocol fixture can expose coupling but proves neither production compatibility nor the abstraction's necessity` / `Identifier searches, line counts, and passing CI alone do not establish sound boundaries`；全库 `不变量所有权` 0 · `投机复用` 0 · `并行强制路径` 0）
+- **★不变量所有权不动**：授权、租户隔离、审计、事务、资源归属留在原主；适配器**既不得绕过控制，也不得建一条并行的执行路径**。→ 判据：**"两处都能强制"= 两处都可以被绕过**，并行路径迟早分叉成两套语义。
+- **★实现细节不许外溢**：provider 协议、载荷解析、绕坑补丁、特性时序留在 owner 内；共享代码只吃**归一化领域契约**，不吃 provider payload 或 SDK 类型；注册表与分派分支只能"选实现并委派"，不许把业务规则搬进去。
+- **★契约要窄**：传必需依赖，不传整个 service context；**移动代码或重命名接口不减耦合**；一个消费者足以成为复用理由，**投机复用或再加一个 fixture 不够**；不同 provider 的差异要保留，不强行统一成一个接口。
+- **★跨 owner 的改动必须解释四件事**：新增什么能力 / 既有契约为何不够 / 受影响的是哪些消费者 / **特性缺席或关闭时是什么行为**。相关文件成组提交；目录表、品牌、schema、注册可以留在既有位置，但不许让共享执行层学会 provider 协议。
+- **★所有权与交付范围分开**：平台改动照样要切成可单独 review 的切片（或写清 PR-stack 依赖），说清对既有消费者的影响；测试与文档跟行为走；不接受不可用的中间态，也不按文件数凑交付。
+- **★验证走消费者，不走 helper**：通过新增与相关的既有消费者跑**可观察行为**，包含受影响方"缺失/关闭"状态；只调 helper 不算验证。
+- **★fixture 的证明力有上限**：不同协议的 fixture 能暴露耦合，但**既不能证明生产兼容，也不能证明抽象非做不可**；标识符搜索、行数统计、CI 绿都不等于边界正确。
+- **分工**：r1315A-1 管"公开导出面"的冻结纪律；本条管**模块边界与不变量归属的审查判据**。→ **提升层**：工作流（跨模块改动的评审清单）／可复用 Skill（边界四问）触发词：invariant owner、parallel enforcement、normalized domain contract、absent/disabled behavior、one consumer justifies、fixture proves neither。
