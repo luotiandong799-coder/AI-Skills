@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.12
+version: 1.441.13
 agent_created: true
 module: RI
 modules: RI,TI
@@ -272,3 +272,11 @@ modules: RI,TI
 - **★分类不重写 stderr**：命中行原样留作错误详情，分类只做判定不改字节——否则用户看到的错误信息被二次加工，复现时对不上原文。
 - **判据**：把 denial 当任务失败 ⇒ 反复改命令却永远改不动（边界本来就不许）；把 runner 失败当 denial ⇒ 让人去查权限，实际是沙箱没装起来。
 - **分工**：r1326B-3 管转换类四码，r1328A-3 管 MCP 失败码结果已知性，本条管**沙箱两类失败的分诊顺序与方言匹配**，重叠约 15%。→ **提升层**：工作流（失败归因顺序）／可复用 Skill（denial vs runner 双判据）。
+
+## r1329A-3 · 配置写失败只有两类：conflict 可重读重试、rejected 重试无用；且 secret 永不回读（来源：deepseek-harness docs/subsystems/settings.md，SHA 78968880）
+
+- **★每个远程读都强制 `redactSecrets: true`**：标了 `role('secret')` 的字段根本不会随响应回来。所以客户端手里的视图**天然是不完整的**，写侧必须提供"不重述密钥"的路径式编辑（mutate），否则整份 replace 会把密钥写成空。
+- **★拒绝分两类，处置相反**：`settings/conflict` = 修订号过期（别人先写了），**重读后重试有效**；`settings/rejected` = 内容/校验不过（provider 拒收），**原样重试永远失败，必须改内容**。
+- **★provider 未挂载是第三种独立失败**：不是 conflict 也不是 rejected，重试写操作没有意义，要么等 provider 起来，要么换写入路径。
+- **判据**：把三类都当"写失败"塞进同一个有限重试循环 ⇒ 真冲突被重试掩盖成"偶发"、真拒绝被重试放大成"服务不稳"、无 provider 被重试拖成超时。
+- **提升层**：模型（失败归因分档）／工作流（重试策略分流）。

@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.25
+version: 1.0.26
 agent_created: true
 module: EI
 modules: EI,TI
@@ -334,3 +334,13 @@ modules: EI,TI
 - **★server 指令按来源署名进入系统提示**：非空指令作为一个 scoped、带 server 署名的段落注入；替换连接要等发现成功才发布新指令，没有指令就不加段落（不留空壳标题）。
 - **判据**：把"同名"当天然冲突 ⇒ 跨 scope 复用被误判成故障；把"隐藏工具"当权限手段 ⇒ 提示文本仍在，模型照样知道有这个 server 并会尝试调用。
 - **分工**：r1157A-1 的 `mcp__servername__toolname` 是权限写法，r115X 的"一个 server 名一个属主"是 resolver 登记，本条管**命名空间、scope 可见性与提示注入三者的对齐**，重叠约 35%。→ **提升层**：工具（命名与隔离）／工作流（按 scope 收窄能力面）。
+
+## r1329A-1 · 配置面三种写入语义不能互换：update 合并 / replace 先归位继承值 / mutate 按路径（来源：deepseek-harness docs/subsystems/settings.md，SHA 78968880）
+
+- **★update 只合并提交的字段**：未提交的字段保持原值，适合"改一两个开关"；它不清除任何历史写入。
+- **★replace 先把 live 字段重置回继承配置，再套用提交的整份 section**：普通字段（ordinary fields，非表单字段）保留；这条语义的价值是**清掉以前逐次 update 攒下的脏覆盖**，回到"默认值 + 本次提交"的干净基线。
+- **★mutate 按路径逐项改**：`ops` 是有序的表单编辑，逐条落在指定路径上；用于"不能整份重述"的场景（含密钥、含大量默认项）。
+- **★每次写都先全量校验整份 Config，再比对 `expectedRevision`**：修订号不是调用方上次看到的就拒写——冲突不靠覆盖解决，靠重读重写。
+- **★`settings/document-updated` 只是 UI 通知**：它让表单客户端重读 schema/值/修订号；真正需要刷新"注册事实"（插件注册了什么）时要订阅 `loader/volatile-update`，两者不是同一件事。
+- **判据**：拿 replace 做小改会抹掉默认继承（把"没设过"变成"显式设成默认值"）；拿 update 想清空会残留旧值；混用两种语义的客户端会出现"改完看着对、跑起来不对"。
+- **提升层**：工具（写接口三语义）／工作流（配置编辑的正确手法）。

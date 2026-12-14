@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.14
+version: 1.11.15
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -382,3 +382,12 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★返回的是存储对象本身**：读出来的是存储里的对象引用而不是副本，改它不会落盘——要改只能 `put`/`update` 换掉。`update(fn)` 在它的链槽位做原子读改写，键不存在直接 `missing-key`。
 - **判据**：先改内存再落盘 ⇒ 崩溃后内存与盘不一致且无从发现；把"事件已发"当"已经持久化" ⇒ 下游按事件做的派生全部幽灵化。
 - **分工**：r1326A-3 的结算播报讲"任务终态只报一次"，本条讲**一次持久化写的提交点与三种结局**，重叠约 20%。→ **提升层**：工作流（写序与提交点）／可复用 Skill（被拒/未知/隔离三态处置）。
+
+## r1329A-2 · 路径式编辑对"存储侧现值"解析：并发写者不动同一路径就不互覆盖（来源：deepseek-harness docs/subsystems/settings.md，SHA 78968880）
+
+- **★`mutate` 的 ops 解析基准是存储里当前那份 section，不是调用方上次读到的快照**：即"把第 3 个数组元素改成 x"是在写的那一刻按库里现状定位，而不是按客户端手里的旧副本定位。两个客户端各改不同路径时可以并存。
+- **★ops 按提交顺序应用，后面的 op 看得到前面的结果**：一批编辑是串行语义，不是并行合并。
+- **★`unset` 一个数组索引 = 删除该元素**（后续元素前移），不是置空/置 null——想"留空位"不能用 unset。
+- **★能按路径改就不要整份读-改-写**：整份回写会把并发期间别人改的其他字段一起带回旧值，属于典型的丢更新。
+- **判据**：只在"确实要重置整段"时用 replace；日常编辑用路径 op，并把"重新定位"交给存储侧。
+- **提升层**：工作流（并发安全的增量写）。
