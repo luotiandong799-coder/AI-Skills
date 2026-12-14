@@ -5175,3 +5175,11 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★相对化位置必须用 `resolvedWorkspaceUri`**：那是 provider 归一化后的工作区 `file:` URI；拿请求里的根（可能经符号链接、可能不同平台）套宿主路径规则，会把工作区内的文件算成“工作区外”。
 - **判据**：按“失败了”就重试 ⇒ 脏退出的残留被复用、副作用被再做一遍；用请求根算相对路径 ⇒ 符号链接下凭空产生越界判定。
 - **提升层**：工作流（重试谓词）／工具（权威坐标）。
+
+## r1337A-1 · 失败是结果对象上的字段，异常通道只留给"调用方用错契约"；八类失败正交且各归其位（来源：deepseek-harness `docs/subsystems/ptc-runtime.md`，SHA `7c02957e8c54f9b7eff5ec2b7790449bdf85e5dc`，2026-12-15 r1337A 经 GitHub 工具实拉全文；逐串命中 `An error is a FIELD on a resolved result, never a rejection of run()` / `reporting a failed program is the caller's job, not an exception path` / `only Service Definition contract misuse rejects, with PtcRuntimeError` / `a budget expiry is not an exception, an abort is not a timeout, and a substrate death (e.g. OOM) is neither`）
+
+- **★两条通道各管一类事**：**被调用对象的失败**（程序抛错/解析或转换失败、超预算、超输出上限、非法控制流量、沙箱起不来、执行基质死亡）一律作为**已 resolve 结果上的 `error` 字段**返回；**只有调用方违约**（请求形态不合法、请求了 provider 不支持的选项、Service Definition 误用）才 reject。→ 上层拿到的每个 `run()` 结果都可直接决策，不必先猜"这次是不是抛了"。
+- **★八类 `kind` 不许合并**：`exception` / `timeout` / `abort` / `worker-exit` / `invalid-output` / `output-limit` / `protocol` / `sandbox-unavailable`。**与 r1314C-2 的分工**：那条要求"超时/信号/退出码各自直报"（形状层）；本条补**归属层**——输出非法、输出超限、协议违例、沙箱不可得**不属于上面任何一条**，硬塞进 `exception` 会让重试策略与告警归因全错（重叠约 35%，独有增量 65%）。
+- **★`message` 的用途是回喂模型自纠**（`suitable for feeding back to a model to self-correct`）：失败文案是给模型的输入，不是给日志的修辞——写清"哪条预算、哪个上限、哪个选项不被支持"。
+- **判据**：把"算太久"塞进异常通道 ⇒ 上层无法区分超时与算错、重试与降级都做错；把 `invalid-output` 当成功 ⇒ 下游拿渲染后的字符串冒充真值；只报"失败"不报 kind ⇒ 监控只能看总量。
+- **提升层**：工作流（重试/降级/告警决策）／工具（结果契约与异常边界）／可复用 Skill（失败通道划分判据）。
