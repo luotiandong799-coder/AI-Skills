@@ -65,3 +65,9 @@
 
 - ★性能契约：只在 `*.performance.test.*` 内、独立 CI job；注释写事故 PR 号并在 PR 演示回退变红；在拥有行为的层对硬编码值计数；秒级+假时钟；禁第三方/私有状态/测试专用子类。
 - 提升层：工作流（测试准入）/ 工具（反模式勾选表 + perf 门）/ 可复用 Skill（四判据问句）。
+## r1314A-2 · CI 测试预算制（KB 镜像）（来源：GitHub `paperclipai/paperclip`·`rules/test-budget.mdc`，SHA `10c3a5e7cc45e97b33414ea804dcdeb365403e91`，2026-12-14 r1314A 实拉）
+- 超时需许可：PR 禁 >1s 真时钟 sleep，改假时钟/条件等待；确需则行内 `// test-budget:allow-sleep: 理由`。
+- 慢套件登记 `nightly-only-suites.json`（只在 master/发布/本地全量跑），不挡普通 PR。
+- 禁 prose-grep（readFileSync 读 md/tsx 只断言措辞），安全静态守卫除外。
+- 优先扩写 owner suite；≤80 行独立内嵌 DB 文件需 `// test-budget:allow-standalone-db: 理由`。
+- 控制面不变量（隔离/授权/原子检出/审批闸/预算硬停/审计/密钥/遥测）不许降级；用 `check-test-budget.mjs` 机检。

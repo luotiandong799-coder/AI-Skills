@@ -56,3 +56,8 @@
 - 无 `RUNAWAY:`/`SWEEP:` 行＝扫描没跑成，不是干净；`RUNAWAY_INPUT:`/`FETCH_FAILED:` 算"没读到"，须重取重跑，不许记 OK。
 - `DEFER:` 压过轮转（PR/合并/ship 中不动）；只停自己的子代理；轮转归档权归属主。
 - 防复发：每待办只一个 wait（全等用 `return_when: all`，子代理完成自带唤醒）；无事可决直接 `end_turn` 不发进度话；程序只返回下一步要用的行、大输出落文件；自动化每次起新线程跑完自归档。触发词：runaway、own tokens、250M、空转唤醒 25%、cold_extra_spend、DEFER、扫描失败≠干净。
+## r1314A-3 · 会话状态双通道与压缩重试世代（KB 镜像）（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/agent-lifecycle.md`，SHA `49572fc9ef4fd14d1ad439a4c457696c3b5098f5`，2026-12-14 r1314A 实拉）
+- 可重放事实（消息/工具调用与结果/请求头与上下文）只落 `session/event`；实时状态（队列/状态/拦截/纠偏/错误）走 `agent/*`；要重演就只订前者。
+- 成功调用落 `assistant/message`（含空内容与 max-tokens 结束，内嵌计时流），空内容不进派生历史；失败/重试/取消/流错误无对外消息落 `assistant/attempt`；进程结案前硬死则无持久 attempt。
+- 准入用已备好的调用能力同步判定：异步阶段被取消，系统与用户消息都不提交。
+- 压缩：压力(pre-step)/溢出(request-error)两触发，先剪工具结果再选摘要；仅当剪枝或摘要推进替换世代才重试，否则原错误为权威；重试在 open step 内、不重跑装配与前置。

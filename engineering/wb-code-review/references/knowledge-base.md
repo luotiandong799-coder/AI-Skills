@@ -37,3 +37,6 @@
 - **身份不由扫描器给**：指纹字段留空、由上传动作补 `primaryLocationLineHash`——同一缺陷换行、挪文件后仍算同一个告警；靠路径当身份会把重构读成新缺陷。
 - **同类扫描器要并存不要替换**：用 `category` 把本次上传放在既有扫描器旁边，否则后上传的直接顶掉前一个，历史告警全被清空、等于假干净。
 - **只对「新」告警失败**：老告警留在 PR 上供人 dismiss，不因历史债把每次合并永久打红；修复后传空 `results` 数组才是关闭告警的正确信号。
+## r1314A-1 · Git 扫描安全与失败重跑纪律（KB 镜像）（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/git-workflow.md`，SHA `a59e63c22ae6108ff7030cd9d16df76895ce51d2`，2026-12-14 r1314A 实拉）
+- ref×tree 扇出：逐 ref 跑 `git ls-tree -r`/`git show` 是乘法，`sort -u` 前可占 GB；源码搜索用 `rg` 扫工作树，历史用具名 ref + 显式路径 + `--max-count` 有界输出；无修饰 `--all` 不是第一诊断；无界扫描先量 ref 数、说明代价、拿确认。
+- CI 重跑：`gh run view --log-failed` 看日志，`gh run rerun --failed` 只跑失败作业，成功作业保留；改码必须推新提交验证（旧 run 测旧 commit）；局部重跑缺分片/选择证据时回落到全量，残缺证据只能参考。

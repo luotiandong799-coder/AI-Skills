@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.10.0
+version: 1.10.1
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -96,3 +96,12 @@ modules: EN
 - **落地**：CI 里三查——①本次上传带独立 category；②失败条件只匹配新增告警；③修复提交必须产生空结果扫描（空数组 ≠ 没跑）。
 - **提升层**：工具（告警生命周期）/ 工作流（CI 门禁）。
 - **触发词**：告警指纹、primaryLocationLineHash、category 并存、只对新告警失败、空 results 关闭告警。
+
+## r1314A-1 · Git 扫描安全与失败重跑纪律：ref×tree 扇出不算诊断，重跑只跑失败作业且改码必须验证新提交（来源：GitHub `stablyai/orca`·`docs/agents-md-refs/git-workflow.md`，SHA `a59e63c22ae6108ff7030cd9d16df76895ce51d2`，2026-12-14 r1314A 经 GitHub 工具实拉全文；逐串命中 `Never enumerate every ref and then run` / `git ls-tree -r` / `ref × tree fan-out can retain gigabytes` / `Prefer rg over the checked-out files` / `do not use an unqualified --all scan as a first diagnostic` / `measure the ref count first, explain the cost, and get confirmation` / `gh run view <run-id> --log-failed` / `gh run rerun <run-id> --failed` / `If fixing the failure changes code, push the fix and validate the new commit` / `incomplete selection evidence is advisory`；全库 `git ls-tree` 0 / `shard artifact` 0）
+- **★先算扇出乘数再敲命令**：对每个 ref 跑一次 `git ls-tree -r` 或 `git show` 是 ref×tree 的乘法，输出在 `sort -u` 之前就能占住几个 GB；这不是"查得全"，是把诊断变成资源事故。
+- **★搜索按对象分路**：查源码用 `rg` 扫已检出工作树；查历史/ref 必须指定具名 ref、显式 namespace 或路径、`--max-count`、有界输出；无修饰的 `--all` 不许当第一诊断。
+- **★真需要无界扫描时先量规模再要授权**：数一遍 ref 数量、说明代价、拿到确认再跑，并把命令限制在当前仓库与工作树。
+- **★失败重跑只跑失败作业**：`gh run view <run-id> --log-failed` 先看失败日志，`gh run rerun --failed` 只重跑失败项（依赖作业连带重跑）；成功作业保留，除非确有 runner 相关抖动要复查。
+- **★改码后必须验证新提交**：重跑旧 run 测的仍是它原来那个 commit；既然改了代码就推新提交去验证，别拿旧 run 的绿当新代码的证据。
+- **★局部重跑的取证不完整**：部分重跑可能缺分片产物与用例选择计划，执行会回落到全量清单；残缺的选择证据只能参考，不能据此开启选择性执行。
+- **分工**：`wb-execute-discipline` 管命令执行前的作用域与不可逆边界；本条管**扫描规模与 CI 重跑的证据链**，重叠约 30%。→ **提升层**：工具（有界诊断命令）／工作流（CI 重跑纪律）／可复用 Skill（扇出乘数问句）。触发词：ref×tree、git ls-tree -r、rg over worktree、--max-count、--all 不是第一诊断、rerun --failed、validate the new commit、selection evidence advisory。

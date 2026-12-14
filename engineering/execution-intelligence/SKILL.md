@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.2
+version: 1.11.3
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -279,3 +279,12 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★防复发四条写进每一次 brief**：① 每个待办只登记**一个** wait，要全都等就 `return_when: all`，子代理完成自带唤醒，**别再加等待或轮询**；② 无事可决的唤醒**直接 end_turn**，不回复"收到/进行中"这类进度话（只发 READY、要决策、阻塞、终报）；③ 程序只返回"下一步要用的那几行"，大输出写文件、按需读片段；④ 自动化**每次跑起一个新线程、跑完自归档**，不靠唤醒常驻线程省钱。→ 判据：**空转是设计出来的**——多一个 wait、多一句"我在做"，就是一次可避免的唤醒。
 - **分工**：`wb-context-compressor` 管"一次压缩没压下去就别再试"（同回合空转）与压缩合同；`wb-max-token-saver` 管缓存前缀与输出预算；本条管**跨线程的长期成本边界与扫描可靠性**，重叠约 25%。
 - **提升层**：工作流（长跑角色成本治理）／工具（扫描器的失败语义）／可复用 Skill（brief 四问）。触发词：runaway、own tokens、250M/200M/50M、3 天活跃、空转唤醒 25%、`end_turn`、cold_extra_spend、`DEFER:`、扫描失败≠干净。
+
+## r1314A-3 · 会话状态双通道：可重放事实写 `session/event`、实时协调只走 `agent/*`；失败尝试单独记 `assistant/attempt`；压缩重试以"替换世代前进"为准（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/agent-lifecycle.md`，SHA `49572fc9ef4fd14d1ad439a4c457696c3b5098f5`，2026-12-14 r1314A 经 GitHub 工具实拉全文；逐串命中 `keeps durable replay facts on session/event and live control/status on agent/*` / `SDK users that need replayable transcript data should consume session/event` / `records its stream as assistant/attempt` / `Empty content stays out of derived history` / `a hard process loss before settlement leaves no durable attempt stream` / `retries only when pruning or summarization advances the surface replacement generation` / `without repeating assembly, pre-step, or user admission` / `synchronous admission using the prepared call capability`；全库 `session/event` 0 / `assistant/attempt` 0 / `replacement generation` 0）
+- **★两条通道各管一件事**：可重放的事实（消息、工具调用与结果、请求头/上下文）只落 `session/event`；实时协调（队列、状态、提示拦截、纠偏、错误）走 `agent/*`。要"事后能重演"的消费者只订阅前者；把两者混成一个订阅流，重放时会把瞬时状态当成事实。
+- **★"成功"的判定线在 provider 调用**：一次成功调用落 `assistant/message`（含无内容与 max-tokens 结束），并内嵌当次紧凑计时流；空内容不进派生历史；失败/重试/取消/流错误结案而没有对外消息的，落 `assistant/attempt`。→ 判据：**"调过但没出话"必须留痕，否则成本与重试统计会凭空少一截**。
+- **★进程硬死会吃掉证据**：实时流分片是瞬时的；进程在结案前硬死，就没有可持久化的 attempt 流。→ 判据：**崩溃后"查不到这次尝试"是预期结果，不是"没发生过"**。
+- **★准入用"已备好的调用能力"做同步判定**：异步阶段（准备调用、渲染装配）中途取消，则系统消息与用户消息都不提交——半提交会让下一次请求看到没发生过的上下文。
+- **★压缩恢复只在"真的前进"时重试**：压力（pre-step）与上下文溢出（request-error）两类触发先剪工具结果再选摘要；只有剪枝或摘要推进了替换世代才重试，否则保留原始错误为权威；重试在同一 open step 内做，不重跑装配、pre-step 与用户准入。→ 判据：**"重试一次还是溢出"说明世代没动，该停手而不是再试**。
+- **★决策只有一个权威**：`agent/pre-step` 返回的裁决是终局；包装 `next()` 的监听者若不打算替换，就必须原样传下游消息与 `startsRequestSeries`。
+- **分工**：`wb-context-compressor` 管"压缩一次没压下去别再试"的同回合空转；本条管**事件分层与重试世代判据**，重叠约 25%。→ **提升层**：工作流（事件分层与重试闸）／可复用 Skill（双通道订阅问句）。触发词：session/event vs agent/*、assistant/attempt、durable transcript、replacement generation、open step、prepared call admission。

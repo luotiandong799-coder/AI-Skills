@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.4.4
+version: 1.4.5
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -141,3 +141,12 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★边界同样适用**：性能契约也不许测第三方行为、摸私有状态、用测试专用子类；老的按名列入 config 的回归测试不享受豁免。
 - **与 `wb-tdd` 既有「抖动至少跑三次」条分工**：那条管模型随机性；本条管**性能断言的形态与准入**，重叠 <15%。
 - **提升层**：工具（可机器执行的 perf 门）／工作流（事故驱动契约 + revert 演示）。触发词：perf contract、*.performance.test、pin the incident PR、count frames sent、hardcoded threshold、never wall time、fake clocks。
+
+## r1314A-2 · CI 测试预算制：慢于 1 秒的真时钟必须登记昼夜套件或就地注释，禁"读文档断言措辞"的假测试（来源：GitHub `paperclipai/paperclip`·`rules/test-budget.mdc`，SHA `10c3a5e7cc45e97b33414ea804dcdeb365403e91`，2026-12-14 r1314A 经 GitHub 工具实拉全文；逐串命中 `No unbudgeted real-clock sleeps over 1 second in PR tests` / `nightly-only-suites.json` / `// test-budget:allow-sleep: <reason>` / `No brittle static prose-grep tests` / `readFileSync` / `Extend existing owner suites instead of adding tiny standalone embedded-Postgres files` / `Never demote suites covering ... approval gates, budget hard-stops` / `node scripts/check-test-budget.mjs`；全库 `nightly-only` 0 / `prose-grep` 0 / `owner suite` 0）
+- **★预算是"超时即需许可"而非"超时即禁止"**：PR 测试禁用 >1s 的 `setTimeout`/`delay`/`page.waitForTimeout`，改假时钟、条件等待或直接调服务；确需真时钟（幂等超时、socket deadline）就在该行写 `// test-budget:allow-sleep: <理由>`，让它带着代价进评审。
+- **★慢套件分仓不删**：soak、lease-expiry、重启恢复、保留清扫、压测登记到 `nightly-only-suites.json`，只在 master/发布验证/本地全量跑，不挡普通 PR。→ 判据：**慢不是罪，"悄悄拖慢每个 PR"才是**。
+- **★禁"读文档断言措辞"**：用 `readFileSync` 读 markdown/skill 散文/tsx 只为断言某句话存在的测试，是脆弱且零信号的假测试；只有安全/授权/安全静态守卫可豁免。
+- **★优先扩写"拥有该行为的套件"**：新增 ≤80 行、只为一条回归就起独立内嵌 Postgres 的文件，等于每文件付一次 worker 导入、转译、建库成本；确需进程/环境隔离时注释 `// test-budget:allow-standalone-db: <理由>`。
+- **★控制面不变量永不降级**：公司隔离、看板/代理授权、原子检出、单负责人、审批闸、预算硬停、变更审计、密钥/CSRF/脱敏、遥测契约——这些套件不许挪进昼夜名单换速度。
+- **★预算要有机检**：`check-test-budget.mjs`（`--base`/`--files`）校验昼夜名单完整性并对新改测试文件执行上述规则；评审按这五条直接 flag。→ 判据：**没有脚本的预算只是口号**。
+- **分工**：`r1313B-3` 管性能契约的形态与准入；本条管**普通功能测试的时间/形态预算与名单治理**，重叠约 25%。→ **提升层**：工作流（CI 预算）／工具（预算脚本）／可复用 Skill（五条 flag 清单）。触发词：test budget、fake timers、nightly-only-suites、allow-sleep、prose-grep、owner suite、控制面不降级。
