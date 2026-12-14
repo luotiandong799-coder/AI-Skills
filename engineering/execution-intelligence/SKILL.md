@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.20
+version: 1.11.21
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -434,3 +434,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **与 r1330B 的增量关系**：那里讲"怎么读"（消费式游标与非消费偏移），这条讲"截断时存什么、存不存、存坏了怎么办"——读取语义与归档语义分开。
 - **判据**：只给 truncated 不给 spillPath ⇒ 调用方无法补全；给一份超限 spill ⇒ 事后按它复盘会得出错误结论。
 - **提升层**：工具（截断与归档契约）／工作流（按消费方选采集形态）。
+
+## r1331C-2 · 交付是 best-effort：游标标"已交出"不标"已送达"，接收方按三元组去重（来源：同上 session-telemetry.md，SHA 4b99fc8f）
+
+- **★游标语义是"已交出"，不是"已送达"**：崩溃与重载窗口会丢记录，新对象重放与 SDK 重试会重复；因此接收方必须以 `(session.id, session.format_version, event.seq)` 三元组去重。**投递保证与去重责任分属两端**。
+- **★起点语义分四类**：新 fork 从子自有后缀起（含继承标记与 fork 收尾），恢复会话从已存前缀之后起，同一对象再次被采用从上次游标续，只有显式 `includeHistory` 才带完整前缀。判据：假设"每次都从头全量重发" ⇒ 每个新 fork 把父历史重报一遍，账单爆炸。
+- **★进程内流不进持久账本**：`agent/assistant-stream` 这类逐帧数据不进入持久 feed，只有规范会话事件进——实时观感与可回放账本分属两层，混层会让重放出现半截帧。
+- **判据**：拿"发出去了"当"收到了" ⇒ 审计缺口出现在被重载吃掉的那段；把帧当事件 ⇒ 恢复时拼出无主消息。
+- **提升层**：工作流（交付与恢复语义）／工具（去重键与历史开关）。

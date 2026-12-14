@@ -150,3 +150,11 @@
 - **★选中执行主机时快照报该主机的目录**：`host(session)` 读的是上次 `workspace-root/change` 选中的执行主机（它选的是 checkout，不是目录）；项目指令与技能发现读该主机文件，用户全局指令链与已装技能仍留本地——只有当模型不能切主机时，该主机 home 的文件才 join/replace 它们。
 - **判据**：按本机路径做项目发现 ⇒ 远程 checkout 上的 AGENTS.md/技能根本读不到；把全局指令也搬去远端 ⇒ 两份指令链叠加冲突。
 - **提升层**：工具（上下文注入与宿主选择）／工作流（丢通知后的补偿读取）。
+
+## r1331C-1 · 账本与运维双通道：运维信号刻意无身份、严重度在采集时预映射（来源：deepseek-harness docs/subsystems/session-telemetry.md，SHA 4b99fc8f）
+
+- **★每条出站记录只归两个通道之一**：`ledger` 一条对一条镜像规范会话事件（含 assistant 消息的完整紧凑流与插件合并的自定义类型），`ops` 只装两类"没有日志归属"的信号——`agent-error` 与 `shutdown`；后端把两通道放进不同的 instrumentation scope，互不污染。
+- **★ops 记录刻意不带事件序号身份**：它不是账本行而是告警信号，**容忍重复、不能被求和**；只有 ledger 带 `session.id / session.format_version / event.seq` 供接收方去重。身份字段只放最小集，能从 body 还原的一律不复制。
+- **★严重度在采集时预映射**：`error` 只给自身结果标志为错的事件（工具消息的 `isError`、回合结束的错误原因）与 `agent-error`，其余默认 `info`，`warn` 留给策略层；接收方零配置即可按 severity 告警。
+- **判据**：把 ops 与 ledger 混在一起求和 ⇒ 报错数被重复计；身份字段再从 body 抄一份 ⇒ 两处迟早漂移。
+- **提升层**：工具（可观测通道契约）／工作流（告警与审计分流）。

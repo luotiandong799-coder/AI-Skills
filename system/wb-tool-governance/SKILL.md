@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.31
+version: 1.0.32
 agent_created: true
 module: EI
 modules: EI,TI
@@ -384,3 +384,11 @@ modules: EI,TI
 - **★`set()` 失败分码**：空路径 `WORKING_DIRECTORY_INVALID`、路径不存在或不是目录 `WORKING_DIRECTORY_NOT_FOUND`；校验阶段访问钩子的拒绝等于本次访问失败、记录目录保持不动——拒绝不是回退。
 - **判据**：给模型 `cd` 类工具 ⇒ 写边界随路径漂移；`ensure` 失败即抛 ⇒ 用户删掉自己的 checkout 后整个会话不可用。
 - **提升层**：工具（能力边界与错误码）／工作流（目录自愈）。
+
+## r1331C-3 · 出口脱敏只改副本、seam 自带零规则，抛异常扣单条且不触达主循环（来源：同上 session-telemetry.md，SHA 4b99fc8f）
+
+- **★脱敏只作用于出口副本，规范日志从不改写**：`session-telemetry/record` 是唯一扩展点，**seam 自身不带任何规则**——没有监听器时记录原样进后端，导出数据有多干净完全等于部署挂了多少规则。默认干净是假象，默认原样才是事实。
+- **★监听器叠栈三条**：可转换 `next()` 的返回值；不调 `next()` 等于整体替换下层；抛异常则该条被**扣住**（fail-closed）并由协调器吞掉，永不触达 agent loop。
+- **★热路径与退出契约**：`emit()` 必须非阻塞入队（从 `session/event` 热路径同步调用，抛错由协调器容纳）；`flush()` 可选且 fire-and-forget，多数后端不该实现（与 shutdown 的 drain 并发冲突）；`shutdown()` 必须送达此前全部 emit，包括 flush 在途时入队的，协调器在调用前先发 shutdown 标记——其拒绝只记警告，绝不让应用拆卸失败。
+- **判据**：在采集点就地脱敏 ⇒ 要么改坏日志、要么漏脱一条；让 flush 与 shutdown 并发 ⇒ 最后一批丢在退出门口。
+- **提升层**：工具（出口治理与故障隔离）／工作流（退出必达）。
