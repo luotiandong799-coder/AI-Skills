@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.10
+version: 1.11.11
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -347,3 +347,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★事件级回调只在"真有客户端可见变化"时发一次**：一个事件驱动完全部单元后，若至少一个客户端可见单元的原始 view 变了，才回调一次，携带注册序的全部变化；一个都没变就**完全不发**。某个订阅者抛错不影响同批其它订阅者，它们仍收到抛错前的 changes。
 - **判据**：把"没变"当成"变了"发出去＝订阅方永远在被无效唤醒；把"变了"当"没变"＝观察面静默丢更新。只有引用相等这一条界线能同时挡住两边。
 - **分工**：r1323B-2 管"发出去的载荷是快照且各拿一份克隆"，本条管**何时根本不该发**；重叠约 25%。→ **提升层**：工具（变更检测与订阅面）／工作流（重绘与通知收敛）。
+
+## r1324B-2 · 批量读的错误模型：单条失败留本地、取消才整体失败，观测必须原子（来源：docs/subsystems/session-query.md，SHA 1de45c10）
+
+- **★批量操作失败与取消的处置相反**：一次批量标题读取，对每个**唯一**请求 id 各返回一条有序结果（按首次出现顺序）；单条解析/折叠失败只在它自己的结果里 `rejected` 并带原因，其它 id 照常 fulfilled；而**取消是整体 reject**——取消不是"这条没读到"，是"这次调用作废"。
+- **★原子观测：header 与 events 必须来自同一次观测**：任何需要"证明这条数据属于这个会话"的读，header 与内容都要取自同一 corpus 观测，不能各读一次；否则并发切换源时会出现"标题是 A 的、正文是 B 的"。
+- **★对外用 Header 而不是可用性标志**：事件窗口读返回 header 本身，让"目标存活"独立于"持久化是否健康"；可用性标志只用于列表记录（live / persisted / formatStatus 三个独立字段）。
+- **★跨会话列表与单会话搜索的成功形状不同**：单会话搜索必须回带目标 header（零命中也要），跨会话搜索结果按会话分组、每组带最强命中事件；把两者做成同一个返回形状会逼调用方猜上下文。
+- **分工**：r1323B-3 管"展示记录与审计记录处置相反"，本条管**批量读的部分失败与取消语义**；r1324A-2 管单元级失败停在前缀，本条管一次 API 调用的错误模型，重叠约 25%。→ **提升层**：工具（批量 API 错误模型）／工作流（批量任务部分成功继续跑，取消才整体停）。
