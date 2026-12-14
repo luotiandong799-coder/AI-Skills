@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.18
+version: 1.0.19
 agent_created: true
 module: SI
 description: >-
@@ -215,3 +215,11 @@ node ...\audit.mjs --json
 - **★严重度在采集时预映射**：`error` 只给自身结果标志为错的事件（工具消息的 `isError`、回合结束的错误原因）与 `agent-error`，其余默认 `info`，`warn` 留给策略层；接收方零配置即可按 severity 告警。
 - **判据**：把 ops 与 ledger 混在一起求和 ⇒ 报错数被重复计；身份字段再从 body 抄一份 ⇒ 两处迟早漂移。
 - **提升层**：工具（可观测通道契约）／工作流（告警与审计分流）。
+
+## r1332C-2 · 迟答走新回合，投影只留 active/settled 两半且不记等待态（来源：同上 user-questions.md，SHA bcef2624）
+
+- **★一旦 `continued`，答复只能排队成新 user message**：`answer` Remote 把回复 steer 成 `source=user-question-reply`、`outcome=answered`、payload `answer_to_pending_question` 的用户消息，必要时唤醒 idle agent；对 open/未知 call 返回 false，同一问题已有回复排队则拒 `REPLY_QUEUED`（Host 重启后仍拒），批次不完整或重复拒 `BAD_ANSWER`。
+- **★投影只有两半**：`userQuestions` 会话投影把事件折成 `active`（还能答的，按提问顺序）与 `settled`（已结算的，含批次；迟答则该批次只存在这里，因为那次调用自己的结果记的是超时）。等待态、焦点态、deadline **一律不入日志**。
+- **★只有 timed 版本被追踪**：只有当 `request/header` 声明了带 `timeout` 的 `ask_user_question` schema 时该调用才进投影；blocking 旧工具从不声明，所以既不进 active 也不进 settled——同一件事有没有被记账，取决于当时声明了哪个 schema。
+- **判据**：把答案只写进工具结果 ⇒ 迟答的批次无处可读，历史里只剩一次超时；把焦点/倒计时也写成事件 ⇒ 日志被 UI 状态污染、回放不可信。
+- **提升层**：工作流（迟答可追溯）／工具（投影与 schema 门槛）。

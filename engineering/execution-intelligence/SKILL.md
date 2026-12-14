@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.23
+version: 1.11.24
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -458,3 +458,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★暂存与持久是两段**：未发送的浏览器草稿可以只在内存、原生客户端可以暂存在操作系统临时目录；浏览器通用文件必须先持久化，才拿得到 staged prompt receipt——receipt 不是"收到了字节"，是"字节已经落地"。
 - **判据**：把 data URL 直接塞进消息或日志 ⇒ 重放与审计都拖着全量字节、同一张图每次重传都是一份新账；先写事件后落盘 ⇒ 崩溃即留下指向空气的引用。
 - **提升层**：工具（引用式附件契约）／工作流（先持久化后记账）。
+
+## r1332C-1 · 定时提问的"未答"是第三种结果：pending 不是空答案、不是拒绝、不是确认（来源：deepseek-harness docs/subsystems/user-questions.md，SHA bcef2624）
+
+- **★`{ pending: true, callId }` 是一种独立结局**：定时提问只在有界的前台窗口内等，窗口内答了就返回答案批次，否则返回 pending——**pending 只表示"这个问题仍可回答"**，它不是空答案、不是拒绝、不是确认，更不是权限；把它当"用户默认同意"是最危险的误读。
+- **★计时权在 Host，前端只申请 claim**：`TimedQuestionWait` 自己持有原 deadline，只在没有 claim 时跑计时；Client 先 `attachWait` 拿到剩余时长，再用自己的钟倒数，焦点/编辑/接管时间都留在本地。最后一个 claim 撤销后，Host 恢复原 deadline；没人 claim 而到期，只 abort 前台 waterfall 的私有 signal 并返 pending，**不取消整个 Turn**。
+- **★关闭面板等于不发任何东西**：关 UI 不产生答案、不产生拒绝；continued 的问题没有 deadline，保持可答直到回复被准入。
+- **判据**：把 pending 归入"未完成即失败" ⇒ 用户晚点回答就被当成拒绝；由前端钟自己判超时 ⇒ 与 Host deadline 双源，交接浏览器后时钟不同步。
+- **提升层**：工作流（有界等待与不打断主任务）／工具（待答状态语义）。

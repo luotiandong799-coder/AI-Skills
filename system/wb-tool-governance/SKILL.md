@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.35
+version: 1.0.37
 agent_created: true
 module: EI
 modules: EI,TI
@@ -416,3 +416,20 @@ modules: EI,TI
 - **★显示信息不参与校验**：`name` 与 `originalDimensions` 是调用方给的展示元数据，原样返回、不与存储字节比对——可以展示，不可当事实。
 - **判据**：边验边写 ⇒ 第 3 张失败时前 2 张已落库，重试只会堆孤儿对象；把 id 当路径拼 ⇒ 后端一换实现（远端/对象存储）整条链断。
 - **提升层**：工作流（批量原子发布、拒绝零写入）／工具（引用读取自校验）。
+
+## r1332C-3 · intent 只改呈现、不改协议：批准项按名字命名，绝不靠选项位置推断裁决（来源：同上 user-questions.md，SHA bcef2624）
+
+- **★`intent` 是给懂它的 UI 的呈现标签**：`plan-review` / `approval` 只改变渲染方式，**答案编码完全一致**；不认得这个 tag 的 UI 回退成通用选项列表，流程照样走完——呈现可以退让，协议不许分叉。
+- **★批准项按 label 命名，不按位置**：`approve` 必须点名一个真实存在的选项，`ask()` 在"approve 没指向本题任何选项"时直接拒绝；除该选项外全部算拒绝。**任何 UI 都不得从选项顺序推断结论**。
+- **★approval 是受限形态**：必须是一条 blocking 问题且带 detail，必须有互不相同的 reject/approve（可选成对 remember）且恰好覆盖提供的选项；拒绝 multi-select、拒绝定时等待；固定卡片拥有 reject/allow/remember 的文案，选项 label 只作答案值。
+- **判据**：用"第一个选项=同意"约定 ⇒ 换个语言或插一条说明就翻转裁决；让 approval 支持多选 ⇒ 拒绝/同意的二值语义被稀释成可组合集合。
+- **提升层**：工具（提问协议）／可复用 Skill（澄清问题的选项设计）。
+
+## r1332C-4 · 审批永远不许变成"可迟答"：一次定时化就把决定权交给了共享读者（来源：同上 user-questions.md，SHA bcef2624）
+
+- **★`continued` 状态的回答权限来自会话**：`answer` 只能答投影里 `continued` 的调用，它把一条用户消息 steer 进运行中的 Turn，等于替这个会话所代表的人说话；LiveShare 只读方经 Session read role 就能到达它。
+- **★安全成立的前提是 approval 不会 continued**：投影只追踪 timed `ask_user_question`；plan-review 与 CUA 审批都**不带 wait 也不带 timeout**，结果只能是 settled 答案、abort 或失败，绝不产生 pending。所以只读方永远碰不到审批答复。
+- **★未来的审批面板必须守住两条之一**：要么继续无 wait/无 timeout 地提问，要么给它自己的 owner-only 闸门；**给了 timed 形态，等于让共享观众能代答审批**。
+- **★调用方身份也收紧**：显式子代理 origin 一律拒 `DELEGATED_CALLER`，传入 agent 不是注册表里那个精确活实例拒 `CALLER_NOT_LIVE`——能替人做决定的，只有真正在替这个人跑的那个实例。
+- **判据**：为"审批超时后还能补答"加 timeout ⇒ 只读协作者获得批准权；按"谁在会话里"而非"谁精确拥有"授权 ⇒ fork/委派实例越权。
+- **提升层**：工具（审批权限边界）／工作流（共享会话的授权模型）。
