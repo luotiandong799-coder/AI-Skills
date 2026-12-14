@@ -1,7 +1,7 @@
 ---
 name: visual-report-html
 display_name: 单页 HTML 可视化报告
-version: 1.5.1
+version: 1.5.2
 agent_created: true
 module: KI
 description: >-
@@ -141,3 +141,13 @@ description: >-
 - **★回执用词按证据强度封顶**：图的上下游可达只能报"节点数/连线数/最大跳数"，不许升级成"爆炸半径/影响面/破坏"（那需要独立的代码分析证据；`wb-code-review` 已有"列调用者不是爆炸半径"，本条管的是**图上措辞的封顶规则**）。
 - **落地**：交付 HTML/图之前跑一遍导出三问——①这张图里有没有运行时状态？②有的话删了还讲得清吗？③图上每个数字我能不能指到出处。
 - **提升层**：工作流（导出/阅读变体分离）／可复用 Skill（导出剥除清单 + 计数出处三问）。触发词：canonical export、viewer state、portable and deterministic、strip focus glow、 authored evidence、maximum hops、blast radius wording cap。
+
+## r1313A-3 · 一个 look 是一套介质规则而不是一套配色：五部分 + 介质自己怎么动（来源：GitHub `heygen-com/hyperframes`·`skills/hyperframes/references/spec.md` §A look built from a medium，SHA `ac756a0fab94c2d02acfba9b2bbff55ac058868c`，2026-12-14 r1313A 经 GitHub MCP 实拉；逐串命中 `A look holds together when it is the rules of one medium, not a palette` / `paper: one flat colour with a fibre noise, no gradients` / `ink A: every word that must be read and every structural line` / `ink B: one fluorescent accent, one focus per frame` / `where the inks overlap a third colour appears, and the B plate sits 3 px off register` / `halftone: every gradient is dots` / `the frame is printed, plate by plate, not faded in` / `paper is cut and lifted, ink is printed, glass refracts, clay is pressed`；全库 `介质规则` 0 / `错位 3px` 0 / `一版一版印` 0）
+
+- **★风格立得住的条件是「一套介质的规则」，不是一套配色**：换成同色系另配一套照样散；判定办法是能否说出它由哪几部分构成、每部分只许承载什么。
+- **★五部分实例（Riso，只作参照不照搬）**：纸＝一张平色 + 纤维噪、不许渐变；ink A＝所有必读文字与结构线；ink B＝一个荧光强调色、每帧只一处焦点（数字、条、盖章）；叠印＝两色交叠处出现第三色、B 版错位 3px；网点＝所有渐变都是网点。
+- **★运动必须来自同一介质**：帧是一版一版印上去的，不是整体淡入；纸是被裁与抬起的、墨是被印上的、玻璃是折射的、粘土是被压的。→ 判据：**把动作换到另一个介质上仍然成立，说明 look 只是贴皮**。
+- **★写任何 look 都按三问**：它由哪几部分构成／每部分只许承载什么／这种介质自己怎么动。换介质就重答这三问，不搬上一套答案。
+- **与 `r1294B-2`／`r1295A-2` 分工**：那两条管视觉哲学与单文件打包；本条管「配色 ≠ 风格，须给介质规则与介质运动」，重叠 <25%。
+- **落地**：出图/出页前先写一句「这套 look 是 X 介质」，写不出介质名就回到配色阶段重做。
+- **提升层**：模型（风格判据）／可复用 Skill（介质三问）。触发词：look from a medium、介质规则、risograph 五部分、叠印错位 3px、halftone 网点、medium motion、配色不是风格。

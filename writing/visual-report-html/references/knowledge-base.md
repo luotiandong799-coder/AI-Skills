@@ -58,3 +58,11 @@
 - **★回执用词按证据强度封顶**：图的上下游可达只能报"节点数/连线数/最大跳数"，不许升级成"爆炸半径/影响面/破坏"（那需要独立的代码分析证据；`wb-code-review` 已有"列调用者不是爆炸半径"，本条管的是**图上措辞的封顶规则**）。
 - **落地**：交付 HTML/图之前跑一遍导出三问——①这张图里有没有运行时状态？②有的话删了还讲得清吗？③图上每个数字我能不能指到出处。
 - **提升层**：工作流（导出/阅读变体分离）／可复用 Skill（导出剥除清单 + 计数出处三问）。触发词：canonical export、viewer state、portable and deterministic、strip focus glow、 authored evidence、maximum hops、blast radius wording cap。
+
+## r1313A-3 · 介质规则三问（KB 镜像）（来源：GitHub `heygen-com/hyperframes`·`skills/hyperframes/references/spec.md` §A look built from a medium，SHA `ac756a0fab94c2d02acfba9b2bbff55ac058868c`，2026-12-14 r1313A 实拉）
+
+- ★look 成立的判据：它是一套介质的规则，不是一套配色；说出构成部分与每部分的承载权限。
+- ★Riso 五部分实例：平色纸+纤维噪（无渐变）/ ink A 必读文字与结构线 / ink B 唯一荧光强调、每帧一处焦点 / 叠印出第三色且 B 版错位 3px / 渐变全是网点。
+- ★运动来自介质本身（逐版印刷 vs 整体淡入；纸裁抬、墨印、玻璃折射、粘土压）；换介质仍成立＝贴皮。
+- ★三问：哪几部分 / 每部分只许承载什么 / 介质自己怎么动。
+- 提升层：模型（风格判据）/ 可复用 Skill（介质三问）。

@@ -1698,3 +1698,12 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★复述必须六字段且含“不在范围”**：目标 / 范围 / 不在范围 / 验收标准 / 约束 / 未决问题；`Out of scope` 不显式写出，后面必然返工。→ 判据：**用户能对这份复述说 yes 才开工**；说不清就是还没问够。
 - **★显式 yes 门，确认后立即停轮**：拿到明确的“对，就这样”就停止追问、进入执行；不再补问“还有别的吗”。→ 判据：**确认后的追加提问=把已收敛的需求重新搅散**。
 - **与 `grill-me` 分工**：`grill-me` 拷问已有方案找漏洞；本条在方案之前**提取真实意图**，重叠 <15%。→ **提升层**：工作流（需求澄清协议）／可复用 Skill（六字段意图单）。触发词：interview me、HYPOTHESIS、one question at a time、want vs should want、statement of intent、out of scope。
+
+## r1313A-1 · 形容词→数字的 SPEC 九段与 BANNED 累积（KB 镜像）（来源：GitHub `heygen-com/hyperframes`·`skills/hyperframes/references/spec.md`，SHA `ac756a0fab94c2d02acfba9b2bbff55ac058868c`，2026-12-14 r1313A 经 GitHub MCP 实拉
+
+- ★形容词即默认外观；每个形容词要么换成数字（材质/帧数/px/百分比/阻尼比），要么进 BANNED。
+- ★九段：GOAL / OUTPUT / TIME（秒×fps=帧，有音乐给 BPM 与每拍帧数）/ LOOK（底色 hex+纹理用量、强调色唯一、字体字重 px 字距、阴影偏移模糊不透明度、颗粒%暗角%）/ OBJECTS（按材质写，镜子=镀银玻璃+亮边+底座）/ MOTION（按角色命名曲线、弹簧写阻尼比）/ SHOTS（帧区间+唯一主角动作+阅读窗口+声音+交接）/ BANNED / QA（查哪几帧、每帧须出现什么）。
+- ★SPEC 服务故事；评审改片即改 SPEC。
+- ★映射实例：premium→2% 颗粒+0.55 接触阴影；modern→30 帧推镜+字占画面高 9%、字距−2%；clean→12 栏+96px 边距+强调色只落一词；dynamic→踩拍切+每 4 拍换版；playful→阻尼 0.45–0.6 只给位置缩放；cinematic→35mm+左上主光+6% 暗角。
+- ★首渲后把仍冒出的默认补进 BANNED 并修掉；BANNED 只增不减。
+- 提升层：模型（审美词→可判数字）/ 可复用 Skill（SPEC 九段 + BANNED 累积）。

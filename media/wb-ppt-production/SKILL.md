@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.3.0
+version: 1.3.1
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -152,3 +152,13 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 6. **先线后盒**：箭头先画、盒子后画，线在盒后；标签遮罩不得压住后画的节点。
 - **反模式（一眼 AI 味）**：深色底 + 青紫辉光；每个节点同款等大盒（抹掉层级）；图例浮在图内；箭头标签没有遮罩；箭头文字竖排；三张等宽总结卡（宽度要有变化）；任何阴影（用边框）；圆角超过 6–10px；强调色当"重要"信号；默认帧靠 hover/`:target` 才显示内容（PNG 导出、打印、嵌入只截默认帧，事实必须在无交互帧里说全）。
 - 提升层：工具（可机器复核的连线规则）/ 可复用 Skill（交付前 taste gate）。
+
+## r1313A-2 · 版面的构图数字：主角 ≥40%、每页一个主运动、信息 2.5s 内上屏、字太多删词不缩字（来源：GitHub `heygen-com/hyperframes`·`skills/hyperframes/references/spec.md` §Composition numbers，SHA `ac756a0fab94c2d02acfba9b2bbff55ac058868c`，2026-12-14 r1313A 经 GitHub MCP 实拉；逐串命中 `The hero of a shot fills at least 40% of the frame's height or width` / `A small object in the middle of an empty frame is never a shot` / `One hero move per shot` / `Secondary moves travel 50-70% as far, start 100-200 ms after it` / `its information is on screen within about 2.5 s, then it holds` / `any paused frame reads as a finished poster` / `Something new every 2-4 s` / `at least 28 px at 1080` / `held 0.5 s + 0.3 s a word` / `Too many words: cut words, never shrink type`；全库 `hero 40%` 0 / `one hero move` 0 / `2.5s 信息卡` 0 / `删词不缩字` 0）
+
+- **★主角至少占画面高或宽的 40%**：小物件悬在空画面中央不算一镜——推近、裁切，或给它一个世界。→ 判据：**缩到手机大小还能一眼认出主角，才算占了位**；一页里没有 40% 的主角，观众就没有落点。
+- **★每页只有一个主张动作**：次级运动只走 50–70% 的距离、晚 100–200ms 出发，其余元素一律静止。→ 判据：**两个同等力度的动画＝观众不知道该看哪里**；想动第二个，先删掉第一个或让它降级。
+- **★故事型每一页都要推进**：后一页由前一页引起，读起来是「所以／于是」的因果，不是并排口号。→ 判据：**把两页顺序对调还讲得通，说明它们没有推进关系**。
+- **★信息卡走另一套节奏**：信息约 2.5s 内全部上屏，然后停住，使**任何暂停帧都像一张完成的海报**。→ 判据：要等动画播完才看得懂的信息卡不合格（导出 PNG、打印、被截图时只剩半句）。
+- **★节奏与文字的下限**：每 2–4s 出现新东西（有音乐时每小节换一次版式）；可读文字 ≥28px@1080（约短边 2.6%），停留 0.5s + 每词 0.3s。→ 判据：**字太多就删词，绝不缩字号**；缩字是把成本转嫁给观众的眼睛。
+- **与 `r1301B-2` 复杂度预算分工**：那条管图内元素上限（9 节点/12 箭头）；本条管**版面权重与时间预算**，重叠 <20%。
+- **提升层**：模型（版面判据）／工具（可复核的像素与毫秒阈值）。触发词：hero 40%、one hero move、secondary 50-70%、2.5s card、new thing every 2-4s、28px、cut words not type。

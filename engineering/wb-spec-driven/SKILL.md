@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段。其余 8 条见正文「触发词（全量）」节（全量清单已随正文保留，无删减）。
-version: 1.170.1
+version: 1.170.2
 agent_created: true
 module: EI
 modules: EI,TI
@@ -478,3 +478,13 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★复述必须六字段且含“不在范围”**：目标 / 范围 / 不在范围 / 验收标准 / 约束 / 未决问题；`Out of scope` 不显式写出，后面必然返工。→ 判据：**用户能对这份复述说 yes 才开工**；说不清就是还没问够。
 - **★显式 yes 门，确认后立即停轮**：拿到明确的“对，就这样”就停止追问、进入执行；不再补问“还有别的吗”。→ 判据：**确认后的追加提问=把已收敛的需求重新搅散**。
 - **与 `grill-me` 分工**：`grill-me` 拷问已有方案找漏洞；本条在方案之前**提取真实意图**，重叠 <15%。→ **提升层**：工作流（需求澄清协议）／可复用 Skill（六字段意图单）。触发词：interview me、HYPOTHESIS、one question at a time、want vs should want、statement of intent、out of scope。
+
+## r1313A-1 · 设计类规约先把形容词换成数字：SPEC 九段模板 + 形容词→数字映射 + BANNED 随作品累积（来源：GitHub `heygen-com/hyperframes`·`skills/hyperframes/references/spec.md`，SHA `ac756a0fab94c2d02acfba9b2bbff55ac058868c`，2026-12-14 r1313A 经 GitHub MCP 实拉；逐串命中 `Adjectives are where the default look lives` / `Every adjective you turn into a number is a decision taken back from those defaults` / `write SPEC.md at the project root` / `GOAL: what the viewer feels or does at the end, one sentence` / `TIME: seconds x fps = frames; BPM and frames per beat when there is music` / `OBJECTS: every thing the story needs the viewer to recognise` / `a mirror is silvered glass with a bright edge and a mount, not a bar` / `After the first render, name every default it used anyway` / `add each to the film's BANNED line`；全库 `把形容词变成数字` 0 / `SPEC 九段` 0 / `BANNED 累积` 0 / `形容词→数字` 0）
+
+- **★形容词就是默认外观的藏身处**：给「premium / modern / clean」，模型会用同一套默认把每个空白填满，且每次跑出来都一样；**每一个被换成数字的形容词，都是从默认手里收回一个决定**。→ 判据：规约里每出现一个形容词，要么给出数字，要么进 BANNED 行，二者皆无就是没定。
+- **★先写 `SPEC.md` 再动手，按 SPEC 建、按 SPEC 查**：九段＝`GOAL`（观众结束时感受到什么或做了什么，一句）／`OUTPUT`（尺寸 × fps）／`TIME`（秒×fps=帧，有音乐时给 BPM 与每拍帧数）／`LOOK`（底色 hex + 纹理与用量、ink、唯一强调色及其可出现位置、标题字体+字重+px+字距、正文同理、介质与其数字、光与深：阴影偏移/模糊/不透明度、颗粒%、暗角%）／`OBJECTS`（每件必须被认出之物的材质与细节，镜子＝镀银玻璃+亮边+底座）／`MOTION`（按角色命名曲线 enter/move/exit/camera，弹簧写阻尼比，时长与错峰按帧）／`SHOTS`（每镜一行：帧区间、唯一主角动作、观众读到什么及其窗口、声音、如何交给下一镜）／`BANNED`／`QA`（要查哪几帧、每帧必须出现什么）。→ 判据：**SPEC 写完还不能被第三方照着做出同一版，就还是形容词**。
+- **★SPEC 服务故事，反过来不成立**：把故事里的东西变成抽象形状的 look，再惊艳也算失败；评审改了片子就同步改 SPEC，不许片子跑在规约之外。
+- **★映射表（实例，只作参照不照搬）**：premium→材质带数字（2% 颗粒缎纸、0.55 接触阴影、铬 roughness 0.05）；modern→30 帧一次推镜 + 标题字占画面高 9%、字距 −2%；clean→12 栏、96px 边距、每镜强调色只落一个词；dynamic→踩拍切、每小节（4 拍）换版、每镜一个主角动作；playful→阻尼 0.45–0.6 的弹簧只作用于位置与缩放（绝不给不透明度与颜色）、夸张姿态 10–30%；cinematic→35mm 构图、左上主光、背后轮廓光、6% 暗角。
+- **★BANNED 是累积清单，不是一次性黑名单**：首次渲完后，把**仍然擅自出现**的每个默认逐一点名补进该片的 BANNED 行并修掉，清单随作品增长。→ 判据：**BANNED 只增不减**；删条目等于允许同一个默认下次重犯。
+- **与 `r703C` 分工**：那条管验收标准里禁无证据形容词；本条管设计规约里形容词→数字的可执行化，重叠 <20%。
+- **提升层**：模型（把审美词变成可判数字）／可复用 Skill（SPEC 九段 + BANNED 累积机制）。触发词：adjectives are defaults、SPEC.md、GOAL/LOOK/OBJECTS/MOTION/SHOTS/QA、premium→2% grain、BANNED 累积。
