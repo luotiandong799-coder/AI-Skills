@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.4.5
+version: 1.4.6
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -150,3 +150,13 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★控制面不变量永不降级**：公司隔离、看板/代理授权、原子检出、单负责人、审批闸、预算硬停、变更审计、密钥/CSRF/脱敏、遥测契约——这些套件不许挪进昼夜名单换速度。
 - **★预算要有机检**：`check-test-budget.mjs`（`--base`/`--files`）校验昼夜名单完整性并对新改测试文件执行上述规则；评审按这五条直接 flag。→ 判据：**没有脚本的预算只是口号**。
 - **分工**：`r1313B-3` 管性能契约的形态与准入；本条管**普通功能测试的时间/形态预算与名单治理**，重叠约 25%。→ **提升层**：工作流（CI 预算）／工具（预算脚本）／可复用 Skill（五条 flag 清单）。触发词：test budget、fake timers、nightly-only-suites、allow-sleep、prose-grep、owner suite、控制面不降级。
+## r1315C-1 · 绿测试的三个前提：覆盖率的尽头是删死代码、只 mock 边界、验世界不验自述（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/testing.md`，SHA `465e2791d82d451da5d1888edf379040bb71a354`，2026-12-14 r1315C 经 GitHub 工具实拉全文；逐串命中 `An uncovered line is often dead code the gate flags for deletion, not a missing test to bolt on` / `Line coverage is necessary, never sufficient` / `Mock only the expensive or non-deterministic boundary` / `Verify the world, not the self-report` / `a keyword probe on the agent's own output lets a cheating agent pass` / `A spec passing only alone has a test defect` / `prove it: introduce the regression, watch red, revert` / `exposing failures tsx masks`；全库 `coverage gate` 0 · `self-report` 0 · `afterEach` 0）
+- **★未覆盖的行多半是死代码**：每文件 100% 当门禁时，先问"这行还要不要"再决定补测试；行覆盖必要不充分——只证明行跑过，不证明功能按发布的样子工作。
+- **★只 mock 昂贵或不确定的边界**（模型适配器、网络、时钟），下游全部真实：手搓替身只证明"桥能搬字节"，不证明发布工具的行为如断言。
+- **★验世界，不验自述**：e2e 在外部再跑一次命令、再读一次文件；对 agent 自己的输出做关键词探针，等于给作弊放行；未触碰的文件必须字节一致。
+- **★守卫要能被回归打红**：把回归真引进去、看它变红、再撤回；只加断言不算"守卫存在"——例如"默认导出顶掉具名导出"这类回归，要 `expect('default' in mod).toBe(false)` 这种断言才抓得住。
+- **★测试自持资源**：测试内创建、`afterEach` 释放（失败/重试/超时也释放）；共享夹具放 `tests/harness.ts`，不要 import 另一个 `*.e2e.ts`（会重复注册 describe、重复真实调用）。
+- **★单独跑才过的 spec 是测试缺陷**，不是"flaky runner"：只有进程被隔离，端口、可预测路径、外部命名空间、继承子进程都没隔离。
+- **★真实入口=发布产物**：`bin` 要在纯 `node` 下跑构建产物（`lib/bin.js`），才能暴露 tsx 掩盖的问题（settle 竞态、模块解析、被吞的加载失败）；配置真缺时必须非零退出。
+- **★真实接口至少跑一次**：无 key 测试只证明管道通，有 key 才证明真能用；self-skip 保护 CI，不是"可以不跑"的成本信号。
+- **分工**：r1314A-2 管测试预算与慢套件；本条管**绿测试的可信度**。→ **提升层**：模型（验世界）／工具（发布产物冒烟）／工作流（覆盖率处置）／可复用 Skill（绿测试三问）。触发词：coverage gate、dead code not missing test、mock only the boundary、verify the world、prove the guard red、afterEach owns resources、built bin。

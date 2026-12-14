@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.39.3
+version: 1.39.4
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -443,3 +443,11 @@ modules: VI
 - **★`useLayoutEffect` 不是默认**：先答三问——为什么在这里、为什么 CSS 表达不了、为什么必须像素测量；三问都过才进注入的测量 hook。把 `useLayoutEffect` 换成 `useEffect` 不是修法。
 - **★资源只有一条读路径**：统一经注入的 `useResource`（领域 hook 可包它并重塑返回结构），禁每个协议自建 subscribe+cache——否则同一地址在一处 live、另一处 stale。
 - **分工**：r1314B-2 管组件夹具与截图回路；本条管**共享组件契约与选择器/渲染性能边界**。→ **提升层**：工具（选择器与注入面机检）／工作流（视觉 QA 前的契约自查）／可复用 Skill（UI 契约六问）。触发词：narrow inject、ReactNode prop、stable component、keyed selector、ancestor :has、key identity、effect push-up、useResource、useLayoutEffect 三问。
+## r1315C-3 · 设计 token 漂移审计：多数漂移不可同值替换，缺 token 就铸新、chrome 禁裸色值（来源：GitHub `paperclipai/paperclip`·`doc/design/PRIOR-ART.md`，SHA `695f805e4676751ab77cfaff7ce4e0a59bd6ee0a`，2026-12-14 r1315C 经 GitHub 工具实拉全文；逐串命中 `only 6 exact-value swaps possible (text-muted-fg, rounded-md) out of ~220 audited drift sites (~193 color / 23 radius / 7 type)` / `expect to mint many new verbatim tokens; do not force-fit near-misses` / `no raw hex for chrome` / `when a needed value has no token, add a semantic token` / `intentional opt-outs carry a comment saying why` / `Nested elements step down one tier from their container` / `@theme inline bakes literals at build time`；全库 `force-fit` 0 · `verbatim token` 0 · `@theme inline` 0）
+- **★先量"可同值映射率"再谈统一**：实测 220 处漂移里只有 6 处（`text-muted-fg`、`rounded-md`）能不改像素地换到既有语义 token，其余约 193 色 / 23 圆角 / 7 字体必须**新铸逐字 token**；硬套近似值 = 改像素，是最常见的"统一即回归"。
+- **★缺 token 的处理顺序**：先看它是否属于反复出现的 gap 簇（代码面背景、强调蓝、次级文本色），是就铸语义 token；不是就留字面量并注释原因。
+- **★chrome 禁裸色值**：背景/卡片/静音/强调/边框/前景一律走语义 token；有意例外（代码块、终端）必须写明"为什么这里不用 token"，让下一轮重链跳过它。
+- **★嵌套降一级**：容器用 lg，内部元素降到 md，避免内外同值看起来钝。
+- **★可调 token 不放内联主题块**：`@theme inline` 会在构建期把字面量烘死，改主题不生效。
+- **★漂移防线是注释契约**：没有 token 的新值，要么铸 token、要么写"有意例外"的原因；两者都不做，下一轮审计一定把它记为漏网。
+- **分工**：r1315B-3 管组件契约与选择器性能；本条管**配色/圆角/字体的 token 化审计顺序**。→ **提升层**：工作流（量率→分簇→铸 token→留注释）／可复用 Skill（例外注释契约）／工具（token 检查）。触发词：same-value-mappable、verbatim token、gap cluster、no raw hex for chrome、intentional opt-out comment、@theme inline。

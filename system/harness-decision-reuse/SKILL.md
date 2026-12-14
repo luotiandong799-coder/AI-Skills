@@ -4,7 +4,7 @@ description: |
   已定决策复用（decision reuse）：把已经结算的动作、参数与结论固化成决策图，后续同类步骤直接复现，不再重复推理。
   触发：token 消耗太高 / 同一份资料反复读 / 同一结论反复核 / 长任务压成本 / harness 瘦身 / 决策复用 / 少调用省 token。
   （来源：HarnessMM, arXiv:2610.32813，清华 + 微软亚研，2026-10-23 提交；视频号 GeekTechs 2026-11-06 转述。技能正文按论文写，不按口播写。）
-version: 1.1.2
+version: 1.1.3
 module: OI
 modules: OI
 ---
@@ -63,3 +63,10 @@ modules: OI
 - **★推翻与推迟都要写理由**：DEFERRED 写留给哪个后续动作、何时重开；OVERRIDDEN 写被推翻的原推荐，否则下一轮会有人再提同一个方案。
 - **★决策单是 Run 级交付物**：它把多份审计的开放问题（§8、§6…）收口到一处拍板，避免"每份文档各提一堆问题、没人定"。
 - **分工**：本技能既有节管"已结算决策的复用"；本条管**决策形成期的记录与拍板机**，重叠约 20%。→ **提升层**：工作流（决策收敛）／可复用 Skill（决策单六列 + 四态机）。触发词：decision sheet、blast radius、PENDING/APPROVED/OVERRIDDEN/DEFERRED、line each、verify per-pair、semantically distinct。
+## r1315C-2 · 复用前人审计结论要分三层：已验事实 / 不可映射比例 / 候选草案（来源：GitHub `paperclipai/paperclip`·`doc/design/PRIOR-ART.md`，SHA `695f805e4676751ab77cfaff7ce4e0a59bd6ee0a`，2026-12-14 r1315C 经 GitHub 工具实拉全文；逐串命中 `Its code never merged to master, but its findings are directly reusable` / `only 6 exact-value swaps possible out of ~220 audited drift sites` / `do not force-fit near-misses onto existing tokens` / `candidates for the human scale decision, NOT current master state` / `Master's current values differ — verify in the audit` / `learned the hard way`；全库 `prior art` 0 · `前人审计` 0 · `候选非现状` 0）
+- **★先读"没合并的上一轮"**：代码不进主干不等于结论作废——把它的实测发现当本轮规划输入，能省掉重复踩坑；但要标清"分支/未进主干"，避免下游当已发布行为。
+- **★把"不可映射比例"当硬输入**：220 处漂移只有 6 处能不改像素地同值替换 → 规划时就预期"要新铸大量对象"，不要硬套近似值（近似映射会改像素）。比例是别人实测出来的，直接当预算。
+- **★结论分三层、各带标记**：①已验事实（带 commit 号）②集群/差距清单（可复核）③草拟规则（**候选，不是现状**，且现状值可能不同）。→ 判据：把草案当现状用，等于用别人的提案覆盖自己的现实。
+- **★"踩过的坑"单列一行**：例如构建期内联会把字面量烘死 → 可调项必须放非内联块。这类坑只有真踩过的人写得出来，复用时优先继承，别再验一遍。
+- **★接手前先问三句**：上一轮做过什么、哪些结论带 commit、哪些只是候选？答不出就说明这份 prior art 还没读懂。
+- **分工**：r1314C-1 管决策单四态与拍板；本条管**复用他人结论时的证据分层**。→ **提升层**：工作流（接手前读 prior art）／可复用 Skill（三层标注模板）／模型（区分事实与提案）。触发词：prior art、unmerged findings、not same-value-mappable、candidates not current state、baked literals。

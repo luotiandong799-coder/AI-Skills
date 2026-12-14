@@ -71,3 +71,13 @@
 - 禁 prose-grep（readFileSync 读 md/tsx 只断言措辞），安全静态守卫除外。
 - 优先扩写 owner suite；≤80 行独立内嵌 DB 文件需 `// test-budget:allow-standalone-db: 理由`。
 - 控制面不变量（隔离/授权/原子检出/审批闸/预算硬停/审计/密钥/遥测）不许降级；用 `check-test-budget.mjs` 机检。
+## r1315C-1 · 绿测试的三个前提：覆盖率的尽头是删死代码、只 mock 边界、验世界不验自述（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/testing.md`，SHA `465e2791d82d451da5d1888edf379040bb71a354`，2026-12-14 r1315C 经 GitHub 工具实拉全文；逐串命中 `An uncovered line is often dead code the gate flags for deletion, not a missing test to bolt on` / `Line coverage is necessary, never sufficient` / `Mock only the expensive or non-deterministic boundary` / `Verify the world, not the self-report` / `a keyword probe on the agent's own output lets a cheating agent pass` / `A spec passing only alone has a test defect` / `prove it: introduce the regression, watch red, revert` / `exposing failures tsx masks`；全库 `coverage gate` 0 · `self-report` 0 · `afterEach` 0）
+- **★未覆盖的行多半是死代码**：每文件 100% 当门禁时，先问"这行还要不要"再决定补测试；行覆盖必要不充分——只证明行跑过，不证明功能按发布的样子工作。
+- **★只 mock 昂贵或不确定的边界**（模型适配器、网络、时钟），下游全部真实：手搓替身只证明"桥能搬字节"，不证明发布工具的行为如断言。
+- **★验世界，不验自述**：e2e 在外部再跑一次命令、再读一次文件；对 agent 自己的输出做关键词探针，等于给作弊放行；未触碰的文件必须字节一致。
+- **★守卫要能被回归打红**：把回归真引进去、看它变红、再撤回；只加断言不算"守卫存在"——例如"默认导出顶掉具名导出"这类回归，要 `expect('default' in mod).toBe(false)` 这种断言才抓得住。
+- **★测试自持资源**：测试内创建、`afterEach` 释放（失败/重试/超时也释放）；共享夹具放 `tests/harness.ts`，不要 import 另一个 `*.e2e.ts`（会重复注册 describe、重复真实调用）。
+- **★单独跑才过的 spec 是测试缺陷**，不是"flaky runner"：只有进程被隔离，端口、可预测路径、外部命名空间、继承子进程都没隔离。
+- **★真实入口=发布产物**：`bin` 要在纯 `node` 下跑构建产物（`lib/bin.js`），才能暴露 tsx 掩盖的问题（settle 竞态、模块解析、被吞的加载失败）；配置真缺时必须非零退出。
+- **★真实接口至少跑一次**：无 key 测试只证明管道通，有 key 才证明真能用；self-skip 保护 CI，不是"可以不跑"的成本信号。
+- **分工**：r1314A-2 管测试预算与慢套件；本条管**绿测试的可信度**。→ **提升层**：模型（验世界）／工具（发布产物冒烟）／工作流（覆盖率处置）／可复用 Skill（绿测试三问）。触发词：coverage gate、dead code not missing test、mock only the boundary、verify the world、prove the guard red、afterEach owns resources、built bin。
