@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.8
+version: 1.441.9
 agent_created: true
 module: RI
 modules: RI,TI
@@ -237,3 +237,11 @@ modules: RI,TI
 - **★超时必须是一个正的有界值**：远程流给有限空闲阈值（示例默认 5 分钟），不允许“无限等”或 0 值冒充关闭。→ 判据：**没有上界的等待 = 一次网络抖动就永久挂住**。
 - **★重试不藏在底层**：一次适配器调用只算一次供应商尝试，库级自动重试关闭；恢复要由上层**开一个新的、持久编号的回合**，让重试在日志里可见、可计价。→ 判据：**底层偷偷重试 = 账单与失败次数都对不上**。
 - **分工**：r1317A-2 管取消原因与运行区间记账；本条管**等待期计时、终止归因与重试可见性**，重叠约 25%。→ **提升层**：工具（看门狗上弦条件与终止码）／工作流（恢复开新回合而非库内重试）／可复用 Skill（三问：这段在等吗、谁终止的、重试看得见吗）。触发词：watchdog arms on next()、one stable signal、own expiry TIMEOUT、earlier abort ABORTED、finite idle timeout、one call one attempt、new numbered turn。
+
+## r1323B-1 · 拼写错误必须炸得很响：组合子重抛 fatal，`null` 只留给子级失败；code 由引擎给、退出码分四档（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/workflow.md`，SHA `3ff585b05146ff68928e78bde433450507796673`，2026-12-14 r1323B 经 GitHub 工具实拉全文；逐串命中 `The \`parallel()\`/\`pipeline()\` combinators RE-THROW fatal errors instead of mapping the item to \`null\`` / `a typo'd option must kill the script loudly, never dissolve into something that reads as an ordinary child failure` / `The per-item \`null\` is reserved for child-run failures (a non-\`completed\` stop reason) and ordinary in-stage script errors` / `the engine reports its code as \`WorkflowResult.errorCode\`` / `a run that settled as \`error\` without one ... fails with \`RUN_FAILED\`` / `when the calling step itself was aborted, the tool runtime's \`AbortError\` \`ABORTED\` result applies instead`；全库 `fatal` 24 处均属三桶分类与评分门槛短路，`重抛` 9 处属子进程退出码与跨层归因，`per-item` 12 处属批事务/评测配对，均无“组合子必须重抛 fatal、per-item null 只留子失败”的判据)
+
+- **★组合子不许把 fatal 溶进 `null`**：脚本里的 hook 误用——坏参数、未知或延迟的 `agent()` 选项、超出结构化输出子集的 schema、触顶上限、接缝启动失败、取消——一律抛 `fatal: true`；`parallel()` / `pipeline()` **必须重抛**，不许映射成"这一项返回 null"。→ 判据：**一个拼错的选项溶进项级 null**＝报告里出现"某子任务失败"，人花半天查子任务，其实是自己写错了参数。
+- **★`null` 的语义面要收窄并写死**：per-item `null` 只表达两件事——子运行没到 `completed`、以及阶段内的普通脚本错误；其余一律走 fatal。→ 判据：**"任何异常都变 null"**＝错误分类退化成"有没有值"，重试/降级全都无从判断。
+- **★失败码由引擎给，缺省由消费者补，谁都不许自拟**：fatal 结束时 `WorkflowResult.errorCode` 带上引擎码（如触顶 `AGENT_CAP`）；脚本自身异常或引擎运行时失败（没有码）→ `RUN_FAILED`；`cancelled` → `CANCELLED`；**调用步自身被中止**时以工具运行时的 `AbortError`/`ABORTED` 覆盖。→ 判据：**把"没码"当"成功的一部分"**＝工具层报 `isError` 却给不出可分流的原因。
+- **★`stopReason` 是闭集，非 completed 一定带 error**：`completed | cancelled | error` 由引擎拥有、消费者只可穷举；`value` 只在 `completed` 时有意义，非 completed 必须带 `error` 并映射成 `isError` 结果，**禁止把部分输出当成功返回**。→ 判据：**"跑了一半也算完成"**＝下游把残缺产物当成品入库。
+- **分工**：r626A 管跨层重抛保留 stage、`wb-artifact-verification` r524C 管致命项短路计分；本条管**组合子对 fatal 的传播义务与 per-item null 的语义边界**，重叠约 25%。→ **提升层**：工具（错误分流与码映射）／工作流（并行阶段别吞错）／可复用 Skill（三问：这是配置错还是子级错、该重抛还是该变 null、失败码从哪来）。触发词：rethrow fatal、per-item null reserved、errorCode engine-owned、AGENT_CAP、RUN_FAILED、CANCELLED、ABORTED、closed stopReason union。

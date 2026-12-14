@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.8
+version: 1.11.9
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -331,3 +331,11 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★清理失败不覆盖已定稿结果**：结果已捕获时，`dispose()` 单独报失败、生命周期事件报 error，而激活结果与父通知保留原结果。→ 判据：**清理失败就抹掉结果 = 干完了活却报告没干**。
 - **★诊断文本有卫生边界**：provider 写的 `diagnostic` 不得含工具入参、文件内容、环境值、凭证、原始协议负载，长度上限 4096 UTF-8 字节，且与 `output` 分开呈现。→ 判据：**把原始请求塞进 diagnostic = 凭证与用户文件随错误一起外泄**。
 - **分工**：`wb-execute-discipline` 与 `wb-artifact-verification` 已立“stopReason 双场景”“伪工具调用”等输出护栏；本条管**子代理交付的定稿口径与失败通道**，重叠约 20%。→ **提升层**：工具（结果定稿与错误分型）／工作流（失败不进 catch 分支）／可复用 Skill（四问：哪条消息算输出、结构缺失算不算违约、失败走哪个通道、诊断能写什么）。触发词：last non-empty message、usage-only skipped、schema not guaranteed、resolve not reject、cleanup preserves result、diagnostic hygiene 4096。
+
+## r1323B-2 · 观察面只发数据快照：拿不到取消/释放能力、结果值故意不发、每个监听器各拿一份克隆（来源：同上 `docs/subsystems/workflow.md`，SHA `3ff585b05146ff68928e78bde433450507796673`，2026-12-14 r1323B 经 GitHub 工具实拉全文；逐串命中 `observe-only emits carrying DATA SNAPSHOTS` / `every payload starts with \`WorkflowRunInfo\` (id + meta), never the live \`WorkflowRun\`, so a subscriber cannot gain \`cancel\`/\`dispose\`` / `\`workflow/end\` deliberately omits the result value` / `a listener observing outcomes must not receive a mutable alias of the caller's result` / `a throwing subscriber is logged, never propagated, and cannot starve the listeners registered after it` / `every listener receives its own payload clone, so mutating it corrupts neither the engine nor other listeners` / `Fired when WorkflowRun.result resolves` / `\`workflow/end\` fires exactly once as the result settles`；全库 `payload clone` 0 · `监听器失败` 0 · `只发快照` 0 · `观察者` 78 处均指 UI/遥测旁观者，无“事件载荷不得携带活对象与结果值”的口径)
+
+- **★事件载荷是快照，不是活对象**：每条 `workflow/*` 载荷都以 `WorkflowRunInfo`（id + meta）起头，**从不携带活 `WorkflowRun`**——订阅者因此拿不到 `cancel`/`dispose`，观察面无法反向控制系统。→ 判据：**把 run 句柄塞进事件**＝任何日志/UI 订阅者都顺手能取消别人的运行。
+- **★结果值故意不发**：`workflow/end` 给停止原因、错误与计数，**唯独不给 `value`**——观察结果的监听器不许拿到调用方结果的**可变别名**。→ 判据：**事件里带返回对象**＝监听器改一下就把调用方的返回值改了，而且没有任何地方能发现。
+- **★每个监听器各拿一份克隆，抛错只记日志**：单个订阅者抛异常被记录、绝不向上传播、也不会饿死后面注册的监听器；每次投递各自一份 payload 克隆，改坏它既不污染引擎也不污染他人。→ 判据：**全量广播同一个引用**＝一个订阅者改了字段，其他订阅者与引擎看到的是同一份已被污染的数据。
+- **★`workflow/end` 恰好一次，且以 result 落定为触发点**：结果 settle 才发，取消/错误路径同样发一次；不存在的成员配对就不发这对事件（发出 start 但 provider 从未发布子 run 时 start/end 都不发）。→ 判据：**收到 start 就当子任务已存在**＝统计与展示里多出一条从未跑过的子任务。
+- **分工**：r1318C-3 管用量字段三段不相交、r1322C-2 管结果定稿口径；本条管**观察面的事件载荷边界与投递隔离**，重叠约 20%。→ **提升层**：工具（事件发布 API 的形状）／工作流（UI/遥测只读不控）／可复用 Skill（三问：载荷里有活对象吗、带结果值了吗、一个监听器坏了会拖死别人吗）。触发词：observe-only data snapshot、never the live run、omits result value、mutable alias、per-listener clone、contained listener failure、end exactly once。
