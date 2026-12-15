@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: META
 description: >-
@@ -62,3 +62,10 @@ description: >-
 - **★禁止"再加一条 if/elif 阶梯"**：分派走表驱动（`canonical -> (方法名, 是否传原串)`），找不到就按命名约定回落 `_handle_<name>_command`。判据：出现第二处手写分支表就是结构问题。
 - **★"仅某面可用"要拆成两件事**：既要有"另一面也能分派到"的注册（否则对端报未知命令），又要有"默认不展示、门控打开才展示"的可见性——两者不能用一个布尔代替，否则要么看不见要么调不通。
 - **落地用法**：维护 skills 目录/工具清单时，只维护**一张表 + 每项一个处理函数**，帮助与索引从表生成；新增能力只审一处 diff。
+
+## r1347B-3 · 兼容是行为契约不是全局版本号：加关键字字段、旧签名只收自己声明的部分、弃用要给两轮缓冲（来源：GitHub `NousResearch/hermes-agent`·`plugins/AGENTS.md`，SHA `fa49dc66c24056d94ee9512f16b5ca0870b6b86e`，2026-12-15 r1347B 经 GitHub MCP 实拉全文；逐串命中 `Compatibility is a behavior contract, not a monolithic PLUGIN_API_VERSION` / `Hook payload data is added as keyword fields; callbacks are signature-inspected so old narrow signatures receive only the fields they declare` / `Never remove or rename PluginContext methods; new parameters are optional with defaults` / `Deprecations: once-per-process warning, documented replacement + migration note, ≥ 2 subsequent minor releases before removal` / `Compat tests ... assert outcomes — never exact registry/catalog counts`）
+
+- **★不设"一个大版本号说了算"**：兼容靠逐面约定——载荷只**追加关键字字段**、回调按签名检视（旧窄签名自动只收它声明的那几个）、旧方法不删不改名、新参数带默认值、未知清单字段忽略。
+- **★弃用三步走**：进程内一次告警 + 文档写替代与迁移办法 + **至少再跨两个 minor 才移除**；没有这三样就移除，等于让使用者在下一次更新时炸。
+- **★兼容测试断言行为，不断言计数**：冻结的旧件走真实发现路径、断言"工具注册了/钩子收到了预期字段"；断言"共有 24 个工具"这种计数是最脆的测试。
+- **判据**：一次改动同时"加字段 + 改语义 + 删旧名" ⇒ 拆成三次；测试里出现 `len(...) == N` 的注册表断言 ⇒ 换成行为断言。

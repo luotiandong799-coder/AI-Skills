@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.87.0
+version: 1.88.0
 module: OI
 modules: OI
 ---
@@ -480,3 +480,10 @@ Load these resources as needed during development:
 - **★schema 描述不许点别家工具**：浏览器工具里写"优先用 web_search"很危险——那工具可能没 key、没开集，模型照样调然后幻觉；交叉引用要**动态注入**，不写死在描述里。测试断言契约（每个注册工具都属某个 toolset、没有描述点别家工具），**不断言工具数量**。
 - **★注册 ≠ 暴露，三处接线缺一不可**：① 模块里 `registry.register()`；② 登记进 discovery 的模块清单（漏了有 `just check` 挡）；③ 进某个 toolset 名单（**漏了 schema 有、模型永远看不到**）。"我加的工具没出现"先查第③处。
 - **★提升层**：工具（工具面暴露）+ 工作流（新增工具接线单）+ 可复用 Skill（三道门检查）。与 r1345B-2 分工：那条讲"该放哪一级能力"，本条讲"放好之后怎么才可见"。
+
+## r1347B-4 · 覆盖策略按类型声明：同类发现里的"谁盖谁"不能只有一种，默认值变更要给老配置留旧行为（来源：GitHub `NousResearch/hermes-agent`·`plugins/AGENTS.md`，SHA `fa49dc66c24056d94ee9512f16b5ca0870b6b86e`，2026-12-15 r1347B 经 GitHub MCP 实拉全文；逐串命中 `Bundled → $HERMES_HOME/plugins/ → ./.hermes/plugins/ → entry points; **bundled-first**` / `Activated by name via memory.provider, so a dropped-in dir must not shadow a shipped one (reverse of general later-wins)` / `**last-writer-wins** so a user plugin overrides a bundled profile` / `add a migration guard keyed on an "existing config" signal (_explicitly_configured) so existing users keep the old default`）
+
+- **★同一套发现机制里，覆盖顺序要按类型写清而不是全局一条**：通用扩展常是"后装者胜"（用户覆盖内置），但**按名字激活的提供者必须"内置优先"**（否则随手丢一个目录就把随包提供的顶掉）；另一类又是"后写者胜"（用户配置覆盖内置配置）。判据：出现"为什么我的没生效/为什么内置的被顶了"，先看该类型的覆盖声明。
+- **★"按名字启用"的一类要先枚举、后导入**：列表阶段不导入可避免副作用与崩溃；只有被真正启用的那一个才导入并接线（帮助信息也不会被一堆未用项污染）。
+- **★改默认值必须带迁移护栏**：用"用户是否曾显式配置过"的信号判断，老用户保留旧默认、新用户拿新默认；否则一次升级静默改掉所有人的行为。
+- **判据**：升级后行为变了 ⇒ 查有没有默认值迁移护栏；两个同类扩展互相顶 ⇒ 查覆盖策略是否按类型声明。

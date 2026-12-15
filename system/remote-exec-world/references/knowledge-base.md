@@ -65,3 +65,11 @@
 - **★枚举是纯读，绝不顺手建目录**：列实例/工作区时目录已删或不存在就报"不存在"，写入另走带保护的建目录函数——"列一下"顺手 mkdir 会把误列变成半初始化实例。
 - **★进程级"每实例槽位"按 home 键分组，不用单个全局标志**：一个布尔在多实例下必然串味。
 - **判据**："重启后误判还在跑/杀错进程" ⇒ 查 PID 判活；"空实例被自动创建" ⇒ 查枚举路径里有没有 mkdir。
+
+## r1347B-5 · 隔离边界用一张表双读：运行时拒绝与静态审计同源，跨边界值按声明类型重建（来源：GitHub `NousResearch/hermes-agent`·`plugins/AGENTS.md`，SHA `fa49dc66c24056d94ee9512f16b5ca0870b6b86e`，2026-12-15 r1347B 经 GitHub MCP 实拉全文；逐串命中 `What cannot cross is one table: plugin_isolation.HOST_UNSUPPORTED_CTX_METHODS (live gateway / adapter objects). The runtime refusal and the static audit ... both read it` / `Values keep the provider ABC's declared types across the wire ... or it arrives as Record/Opaque` / `A host never spawns a host ... and must not start while a module import holds its lock` / `The isolated party cannot opt out when an operator pins it: isolation_mode() / host_launcher() read through the managed overlay`）
+
+- **★"哪些能力不能跨边界"只写一张表**：运行时拒绝与静态校验（CI/validate 命令）都读同一张表；写两份就会"跑起来报错但校验说没事"。
+- **★跨边界的值必须按接口声明的类型重建**：否则不在基础类型里的对象退化成不透明记录，调用方拿到"看起来对、用起来不对"的值；核心若要对返回值做类型检查，该返回值必须是接口方法上标注过的数据类。
+- **★宿主要防递归与竞态**：宿主不再生宿主（用环境标记降级为同进程）；有模块导入持锁期间不许起宿主。
+- **★隔离方不能自选退出**：开关与启动器只读受管覆盖层（系统级 > 档级），绝不读裸用户配置，否则"被隔离的那一方"能把自己放出来。
+- **判据**：隔离模式下出现"字段变空/类型不对" ⇒ 查跨边界类型重建；出现"明明配了隔离却不生效" ⇒ 查读取的是不是受管覆盖层。

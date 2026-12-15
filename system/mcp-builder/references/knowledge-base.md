@@ -961,3 +961,10 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★schema 描述不许点别家工具**：浏览器工具里写"优先用 web_search"很危险——那工具可能没 key、没开集，模型照样调然后幻觉；交叉引用要**动态注入**，不写死在描述里。测试断言契约（每个注册工具都属某个 toolset、没有描述点别家工具），**不断言工具数量**。
 - **★注册 ≠ 暴露，三处接线缺一不可**：① 模块里 `registry.register()`；② 登记进 discovery 的模块清单（漏了有 `just check` 挡）；③ 进某个 toolset 名单（**漏了 schema 有、模型永远看不到**）。"我加的工具没出现"先查第③处。
 - **★提升层**：工具（工具面暴露）+ 工作流（新增工具接线单）+ 可复用 Skill（三道门检查）。与 r1345B-2 分工：那条讲"该放哪一级能力"，本条讲"放好之后怎么才可见"。
+
+## r1347B-4 · 覆盖策略按类型声明：同类发现里的"谁盖谁"不能只有一种，默认值变更要给老配置留旧行为（来源：GitHub `NousResearch/hermes-agent`·`plugins/AGENTS.md`，SHA `fa49dc66c24056d94ee9512f16b5ca0870b6b86e`，2026-12-15 r1347B 经 GitHub MCP 实拉全文；逐串命中 `Bundled → $HERMES_HOME/plugins/ → ./.hermes/plugins/ → entry points; **bundled-first**` / `Activated by name via memory.provider, so a dropped-in dir must not shadow a shipped one (reverse of general later-wins)` / `**last-writer-wins** so a user plugin overrides a bundled profile` / `add a migration guard keyed on an "existing config" signal (_explicitly_configured) so existing users keep the old default`）
+
+- **★同一套发现机制里，覆盖顺序要按类型写清而不是全局一条**：通用扩展常是"后装者胜"（用户覆盖内置），但**按名字激活的提供者必须"内置优先"**（否则随手丢一个目录就把随包提供的顶掉）；另一类又是"后写者胜"（用户配置覆盖内置配置）。判据：出现"为什么我的没生效/为什么内置的被顶了"，先看该类型的覆盖声明。
+- **★"按名字启用"的一类要先枚举、后导入**：列表阶段不导入可避免副作用与崩溃；只有被真正启用的那一个才导入并接线（帮助信息也不会被一堆未用项污染）。
+- **★改默认值必须带迁移护栏**：用"用户是否曾显式配置过"的信号判断，老用户保留旧默认、新用户拿新默认；否则一次升级静默改掉所有人的行为。
+- **判据**：升级后行为变了 ⇒ 查有没有默认值迁移护栏；两个同类扩展互相顶 ⇒ 查覆盖策略是否按类型声明。

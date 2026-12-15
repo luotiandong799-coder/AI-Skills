@@ -5244,3 +5244,10 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★定位靠"符号 + 文件名模式"，不靠通读**：`search_files` 搜 `def X`、`file_glob="turn_*.py"`，先拿到相位文件再读，别在一个 10 万行的 `conversation_loop.py` 里 grep 关键词。
 - **★新增工具走注册表，不打 if 链**：agent 级工具（todo/memory 一类）由执行器经 `INLINE_TOOL_EXECUTORS` 表拦截，加一个就是注册一行；写 `if name == ...` 链等于把分发表塞回热路径。
 - **★判据**：报告里先写"这事发生在哪个相位 / 哪个文件"，再写根因；写不出相位的，按 r1345B-3 降级为待观察。**提升层**：工作流（定位纪律）+ 可复用 Skill（相位清单）。触发词：phase sibling、turn_preflight、empty_response、response_intake、INLINE_TOOL_EXECUTORS。与 r1345B-3 分工：那条管"该不该立案"，本条管"立案后改哪"。
+
+## r1347B-2 · 注册表发现是"副作用 + 幂等短路"：读之前要显式发现，中途加载必须强制重扫（来源：GitHub `NousResearch/hermes-agent`·`plugins/AGENTS.md`，SHA `fa49dc66c24056d94ee9512f16b5ca0870b6b86e`，2026-12-15 r1347B 经 GitHub MCP 实拉全文；逐串命中 `discover_plugins() runs only as a side effect of importing tools/schemas.py` / `Code that reads plugin state without importing tools/schemas.py first must call discover_plugins() explicitly (idempotent)` / `A non-forced discover_plugins() short-circuits on _discovered: every mid-run load path ... runs discover_plugins(force=True)` / `Never emit that event from an RPC`）
+
+- **★"已注册"是隐式副作用，不是事实**：发现逻辑常挂在某个模块导入上；任何"读注册表现状"的代码没经过那条导入路径，就会看到空表——此时必须**显式调用一次发现**（且该函数要幂等）。
+- **★中间态加载走强制重扫**：首次扫描后有 `_discovered` 短路，中途装/启/更/重载插件若不强制重扫，新能力永远不出现。**"装完没反应"多数是短路没绕开**。
+- **★激活摘要要按生效时机分级**：钩子立即生效、工具与提示下一会话生效、MCP 服务器要等显式 reload；把这三档混成一句"已安装"，用户必然在下一轮问"为什么没变"。
+- **判据**：诊断"插件/技能装了不生效"时，先查发现是否被短路、再看摘要说的生效档位，别先怀疑代码。

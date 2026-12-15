@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.12.21
+version: 1.13.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -458,3 +458,10 @@ modules: EI,TI
 - **★确认只发生在“可见且聚焦的主视图”**：Host 侧对同一 Host 的每个 Client 都保留一份读态表，后台打开或非聚焦视图不推进。
 - **判据**：把已读位塞进会话记录 ⇒ 读一下就多一条历史，重放与分页被污染；用 UI 焦点直接改读位 ⇒ 后台打开即误标已读。
 - **提升层**：工具（读态协议字段与动作）／工作流（未读判定与确认时机）／可复用 Skill（“读态与内容分离、位置单向”）。
+
+## r1347B-1 · 扩展点先于特例：插件/子能力不碰核心，缺能力就加通用缝，不为一家硬编（来源：GitHub `NousResearch/hermes-agent`·`plugins/AGENTS.md`，SHA `fa49dc66c24056d94ee9512f16b5ca0870b6b86e`，2026-12-15 r1347B 经 GitHub MCP 实拉全文；逐串命中 `A plugin MUST NOT modify run_agent.py, cli.py, gateway/run.py ...` / `If it needs a capability the framework lacks, widen the generic plugin surface (new hook, new ctx method)` / `never hardcode plugin-specific logic into core (PR #5295 removed 95 lines of hardcoded honcho argparse)` / `A hook with no concrete consumer is speculative infrastructure and is rejected` / `Never add re-export shims for an internal move`）
+
+- **★"给它开个后门"是最贵的写法**：任何子能力（插件/脚本/子代理）都不许改主循环文件；缺能力就**扩通用缝**（新 hook、新上下文方法），然后让子能力自己用。一旦为核心加"某家专属分支"，维护成本按该家节奏绑定。
+- **★没有真实消费者的缝不要提前开**：先有第二个使用者再抽象；投机设施会被拒收。同一原则也适用于"内部移动后就加回旧导入路径"——别为兼容预留空壳。
+- **★公布的扩展面=对所有人的承诺**：把某名字列进公共 API（或插件白名单）等于宣布"此后不许随便改"；**绝不为过 lint/过检而列名**，需要新缝先单独 PR、写明哪个使用者在等。
+- **判据**：主模块里出现"版本/厂商/角色名"分支 ⇒ 该逻辑属于子能力；出现"为了兼容而保留的空导出" ⇒ 该删。
