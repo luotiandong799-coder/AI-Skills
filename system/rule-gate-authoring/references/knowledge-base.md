@@ -1,0 +1,49 @@
+**一句话结论：一条规则的价值不在"写得多好"，而在"违反了立刻有东西报错"——格式固定到能引用、能脚本查就必配门禁、门禁靠只减不增的基线先落地再收敛。**
+
+## r1343A-1 · 规则用固定格式+稳定 ID：祈使句标题、Reason 必填、每个编号永不复用（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/core-guidelines/general.md`，SHA `43927be85c37562981cbdd8d57d72d48581edb2a`，2026-12-15 r1343A 经 GitHub MCP 实拉；逐串命中 `Write every rule in the standard format` / `A stable ID lets reviews cite a rule without quoting it` / `The title is one imperative sentence that states the requirement` / `a removed rule\'s number is never reused` / `README.md lists every section and rule; add each new rule there in the same change` / `verify-translation-pairing rejects a section whose two language versions differ in structure`；全库 `Example, bad` 0 / `Stable ID` 0）
+
+- **★四件缺一不可**：标题一句祈使句说"要什么"、`Reason`（防的是哪种缺陷或成本）、`Example, bad`（违规样例）、`Enforcement`（违反时谁报错）——只写道理不写"怎么查"，规则就等于建议。
+- **★编号是引用面不是序号**：评审只报 `violates G.2` 而不用复述条文；删掉的编号**永不复用**（复用会让历史评审记录指错条）。
+- **★同一波里登记索引**：新增/修改规则时在同一次改动里更新 README 的规则总表，并保证双语两版**结构一致**（结构漂移由 `verify-translation-pairing` 这类工具挡）。
+- **★准入测试（通用性）**：一条规则只有在"换成另一个功能实现时仍然成立"才配进通用规则集；描述某个具体功能该怎么做的，归它的属主页（包 README／子系统页），不进通用层。
+- **提升层**：可复用 Skill（写 SKILL 硬规则的骨架）+ 工作流（评审引用方式）。**与既有条分工**：`wb-skill-authoring` 管技能文本结构与 description；本条管**硬规则的格式与编号生命周期**，重叠约 25%。触发词：stable ID、imperative title、never reused、same change。
+
+## r1343A-2 · 能脚本查的规则必须同时落门禁 + 违规基线：基线只减不增、评审禁止加条目（来源：同上 `docs/core-guidelines/general.md`；逐串命中 `Add a gate with every new rule that a script can check` / `It records existing violations in a list, so the rule takes effect now and the existing code can be fixed later` / `It fails on any violation that its list does not record` / `Reviewers reject changes that add entries to the list, so the list only shrinks` / `Ordinary checks tolerate stale list entries and report them with the --prune command` / `It records each violation by file and syntax fingerprint`；全库 `语法指纹` 0 / `只减不增` 2（均为泛义，无"基线+prune"结构））
+
+- **★判"能不能脚本查"的标准**：不需要人的判断就能找出违规（语法形态、import、文本模式）→ 必须配门禁；需要判断的（某回调是否属于例外）→ 只能评审，别硬塞脚本。
+- **★基线让规则"当天生效"**：同一波里 ①建门禁（未登记即失败）②写入存量违规清单（没有命令自动生成）③在统一入口注册门禁 ④在规则的 `Enforcement` 里点名这个门禁——四步缺一，规则就等于没生效。
+- **★基线只减不增**：评审拒绝"往清单里加条目"的改动；陈旧条目由 `--prune` 按需清理，常规检查容忍陈旧并报告。
+- **★记录粒度是"文件 + 语法指纹"**：不按行号记（行号一动全失效），按语法指纹记才经得起重排。
+- **提升层**：工具（门禁脚本）+ 工作流（先基线后收敛）。**与既有条分工**：本仓 `skill_gap_audit`／`audit_skill_budget` 是已建成的门禁实例；本条讲**新建规则时如何配门禁与基线**，重叠约 30%。触发词：gate、baseline list、--prune、only shrinks、syntax fingerprint。
+
+## r1343A-3 · 共享层不许实现具体业务：出现业务名分支/直调业务成员/单业务开关即违规（来源：同上 `docs/core-guidelines/general.md` 的 G.6；逐串命中 `Do not implement a specific business need inside infrastructure` / `branching on a business source, business or product name` / `calling a module or member of one business directly` / `adding a control parameter or switch for a single business` / `Infrastructure provides a registration surface or an event; the business attaches at load time through ctx.effect and leaves with its disposer` / `Generic mechanisms that apply to every business alike, such as ordering, virtualization and accessibility, are not specific business needs` / `A configuration-driven switch is not a branch on a business name; a switch named after one business is still a dedicated parameter`；全库 `基础设施不实现` 0）
+
+- **★三种病形态**：按业务来源/产品名分支、直接调某个业务的模块或成员、给单一业务加控制参数——代码里出现业务/产品/实验代号就是信号。
+- **★正解是"注册面或事件"**：共享层只持有接口和列表，业务在加载时经 `ctx.effect(() => register(x))` 挂上、随 disposer 退出；Slot、事件、服务注册表都是同一个反向依赖。
+- **★例外只有两类**：对所有业务一视同仁的通用机制（排序、虚拟化、无障碍）；配置驱动的开关（但"以某个业务命名的开关"仍算专属参数）。
+- **★为什么较真**：共享层被每个业务继承——加进去的分支进了所有消费者的行为与契约，业务退役后没人敢删；反向依赖还会让共享层无法单独启动、测试、替换，甚至成环。
+- **提升层**：可复用 Skill（模块边界判据）+ 工作流（把业务逻辑放回业务包）。**与既有条分工**：`wb-agent-evaluation`／`wb-debug-loop` 的"注册面"讲观察者接入；本条讲**共享层与业务的边界判据**，重叠约 30%。触发词：infrastructure、business source、dedicated switch、register/disposer。
+
+## r1343A-4 · 缓存要"持证上岗"：派生值只算不存，存了必须单一所有主、标明所反映输入、丢了只花时间（来源：同上 `docs/core-guidelines/general.md` 的 G.4；逐串命中 `Store only state, and compute derived values with a function or method` / `A stored derived value is correct only while every write to its sources also updates it` / `When the stored value and its sources disagree, a reader cannot tell which one is correct` / `Has one owner that writes it` / `Returns what a fresh computation returns, or a result labelled with the input version it reflects` / `Can be dropped at a cost of time only`；全库 `单一所有主` 0 / `输入版本` 1（泛义））
+
+- **★"派生"的判定是读者的期望**：名称、文档、调用方都以为它等于"别的状态经一个纯函数算出来的结果"——只要某次读到不同的值就是 stale，这就是要防的缺陷。
+- **★stale 的三条来路**：新增一条写路径没同步、早退分支跳过更新、两次写之间抛异常；三者都无任何东西能报出差异。
+- **★两个答案比错更糟**：存的值和源不一致时，读者无法判断信谁——所以宁可每次算一遍。
+- **★缓存要同时满足三条才允许存**：只有**一个所有主**写它（输入变就重算/清空/应用一个更新函数，或记录所依据的输入版本）；返回**与现算一致**的结果或**带输入版本标签**的结果（只读缓存的读者必须经所有主函数）；丢了**只损失时间**。
+- **★增量边界**：`wb-ponytail` 已写"派生不存储 + 三例外"（重叠约 55%），本条只补**缓存的许可三条件与版本标签**这一层增量（约 45%），不重述"不派生"本身。
+- **提升层**：工作流（何时允许缓存）+ 工具（缓存键带输入版本）。触发词：single owner、labelled with input version、droppable at cost of time、two answers。
+
+## r1343A-5 · 公共接口里别放回调：中间结果用事件流，顺序/失败/取消都交给迭代协议（来源：同上 `docs/core-guidelines/general.md` 的 G.2；逐串命中 `Avoid callbacks in public interface parameters` / `The type of a callback parameter does not say when the callee calls it, how often, or what happens when it throws` / `A function cannot cross a process boundary, so the interface cannot be a @Remote or SDK method` / `Yields one progress per chunk, then one done` / `A failure rejects the next read; leaving the loop cancels the upload` / `The caller\'s exceptions stay in the caller\'s loop`）
+
+- **★回调参数的三个说不清**：何时调、调几次、抛异常怎么办，签名里全没有——读者只能猜。
+- **★回调过不了进程边界**：函数不能跨进程，一旦接口要变成 `@Remote`／SDK 方法就得推翻重设。
+- **★正解按语义选形态**：一个结果→`Promise`；中间结果→拆成调用方自己排序的调用；一串值→`AsyncIterable`（每次进度一个 `progress`、最后一个 `done`，失败 reject 下一次读、退出循环即取消）；任意多监听者→带类型的事件 + 订阅返回 disposer；可替换策略→声明服务由 provider 实现。
+- **★例外只两类**：注册即得 disposer 的事件处理器（`ctx.on()`、组件 `onClick`，waterfall 的 `next()` 属于处理器签名）；被调方在返回前用完、异常回到调用方、不留存的函数（比较器、锁内任务）。
+- **★"调用方的异常留在调用方的循环里"**：这是选事件流的真正理由——回调把异常抛回被调方，事件流把它留在消费者那一侧。
+- **提升层**：工具（工具/接口签名形态）+ 工作流（流式进度的错误与取消语义）。**与既有条分工**：`wb-execute-discipline` 讲执行期错误归因；本条讲**公共接口的通知形态**，重叠约 20%。触发词：callback parameter、AsyncIterable、disposer、process boundary。
+
+## 相邻技能
+
+- `engineering/wb-skill-authoring`：技能文本结构与 description 写法（本技能讲硬规则与门禁）。
+- `defaults/wb-ponytail`：派生不存储与非法状态不可表示（本技能补缓存许可条件）。
+- `system/plugin-market-triage`：插件/模块接入时的差异分类。
