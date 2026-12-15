@@ -5290,3 +5290,17 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★多个工具并发跑，但结果按原始调用顺序回插**：完成顺序 ≠ 回插顺序；按完成顺序写会打乱 id 与调用的一一对应，provider 侧直接对不上。
 - **★交互型工具（如 `clarify`）强制串行**：它们要等人，混在并发池里会卡住同批其它工具，也会让审批/提问顺序错乱。
 - **判据**：并发工具后历史里 `tool_call_id` 与结果错位 ⇒ 回插顺序错了；"用户打断后模型接着半句话往下说" ⇒ 半截响应被写进了历史。**提升层**：工作流（并发与中断语义）／工具（结果回插）。触发词：interruptible call、丢弃响应、原始调用顺序回插、交互型串行、半截不入历史。
+
+## r1350B-3 · 执行型中间件的四条失败语义：`next_call` 恰好一次、前抛继续、后抛保结果不重跑、下游失败不得转成功（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/middleware.md`，SHA `b4d4174acafaa82741c19791eed57c2b3466a2a4`，2026-12-15 r1350B 经 GitHub MCP 实拉全文；逐串命中 `Execution middleware should call next_call(...) exactly once unless it is intentionally short-circuiting execution` / `If execution middleware raises before calling next_call(...), Hermes treats that as middleware failure and continues with the remaining middleware chain and base execution` / `If execution middleware calls next_call(...) successfully and then raises during post-processing, Hermes preserves the downstream result and does not run the provider or tool a second time` / `Hermes does not convert downstream failure into a successful None result`）
+
+- **★"抛在哪一步"决定后果，三种位置三种语义**：**调用前**抛 = 当作中间件自身失败，链继续、基础执行照跑（不因装饰层坏掉就停摆）；**调用成功后**抛 = 保留下游结果、**绝不重跑**（后处理炸了不能导致同一个工具有副作用地执行第二次）；短路（不调 `next_call`）是唯一允许的"不执行"方式，且必须是有意的。
+- **★下游失败原样传播，不许被"翻译成成功的空值"**：把 provider/工具错误折成 `None` 或空结果，会让上层把失败当成功继续走，错误延后到更难查的地方爆发。
+- **★链式语义**：多个插件注册同种执行中间件时按注册顺序嵌套成一条链，每层决定是否调下一层——**顺序就是语义**，短路点位置决定后面谁跑不到。
+- **判据**：一次工具调用在日志里出现两次副作用 ⇒ 查有没有"后抛重跑"；错误被吞成空结果 ⇒ 查中间件有没有把异常转成 `None`。**提升层**：工作流（包装层失败语义）／可复用 Skill（中间件契约检查表）。触发词：next_call exactly once、raises before next_call、preserves downstream result、no second run、not convert to None。
+
+## r1350B-4 · 同因失败只报一次 WARNING 之后降 DEBUG，插件重载才重置——装饰层不能把日志淹掉（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/middleware.md`，SHA `b4d4174acafaa82741c19791eed57c2b3466a2a4`，2026-12-15 r1350B 经 GitHub MCP 实拉全文；逐串命中 `A callback that fails the same way on every call (typically a signature naming a field the middleware does not send) is reported once at WARNING — the message lists the fields it does provide — and identical repeats go to DEBUG` / `so a mis-declared middleware cannot flood the log; a plugin reload resets the report` / `a callback without **kwargs receives only the fields its signature names`）
+
+- **★装饰层最典型的故障是"签名点错字段"，它会每次调用都错**：因此第一次报 WARNING（且**把实际提供的字段名列出来**，让人一眼看出该写哪个名字），相同重复降为 DEBUG，**插件重载时重置**才开始重新提醒。
+- **★与 fail-open 的分工**：r1349B-1 那条管"失败不能挡住主流程"，本条管"失败不能刷屏"——两条合起来才是可用的装饰层：既不中断，也不淹没。
+- **★签名容错规则顺带定下**：回调不带 `**kwargs` 就只收到签名点名的字段 ⇒ 载荷以后加字段不会破坏旧回调，但**加了字段而回调没改签名，就永远收不到**——这正是"同因失败"的来源。
+- **判据**：日志里同一条错误刷了几百行 ⇒ 缺"一次 WARNING + 降级"；改了签名仍收不到新字段 ⇒ 没写 `**kwargs`。**提升层**：工作流（日志降噪）／可复用 Skill（回调签名纪律）。触发词：reported once at WARNING、identical repeats to DEBUG、plugin reload resets、fields it does provide、**kwargs。

@@ -124,3 +124,17 @@
 - **★为什么必须拦在注册表之前**：这些能力依赖"我是哪个 agent"（本地状态、自己的会话库、自己的记忆文件、自己的委派额度）；走通用 handler 就变成"谁都能调、调谁都不知道"，权限与作用域同时失守。
 - **★合成结果也要守消息协议**：仍然是标准 `{"role":"tool","content":...}` 追加进历史，模型侧看到的与真实工具无差别。
 - **判据**：凡是"读写本 agent 私有状态"的能力，**先问它该不该进注册表**——进了就等于把它降级成公共工具。**提升层**：工具（执行器分层）／工作流（私有状态工具的作用域）。触发词：agent-level tools、越过注册表、合成结果、私有状态工具、todo/memory/session_search/delegate_task。
+
+## r1350B-1 · 改写型中间件跑在审批之前：被护栏与审批评估的，正是改写后的那条值（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/middleware.md`，SHA `b4d4174acafaa82741c19791eed57c2b3466a2a4`，2026-12-15 r1350B 经 GitHub MCP 实拉全文；逐串命中 `Rewrite tool arguments before guardrails, approval checks, hooks, and tool execution see them` / `Tool request middleware runs before approval checks. Use it carefully: a rewritten path, command, or URL is the value downstream policy will evaluate` / `If it mutates file paths, commands, URLs, or arguments, the mutated values are what guardrails and approvals evaluate`）
+
+- **★改写与审批的先后决定"谁在评什么"**：工具参数改写发生在可用性检查、观察者指令、护栏、审批**之前**——所以审批弹窗里看到的是改写后的路径/命令/URL，不是模型原始给的那条。
+- **★这既是能力也是通道**：一个"规范化 workdir / 补默认目录"的改写器可以帮审批少问几次；同一位置也能把危险命令改写成看起来无害的形状——**改写器属于策略面，改的是审批对象本身**。
+- **反过来的推论：审批记录必须能追到"改写前"**，否则事后审计只看到被改过的那条，无从判断模型原本要做什么（与 B-2 的 trace 字段配套）。
+- **判据**：审批里看到的命令与实际执行的命令不是同一条 ⇒ 中间件在偷偷改参数；"为什么这条没被拦" ⇒ 先查改写器有没有在审批前把值换掉。**提升层**：工具（策略面次序）／工作流（审批取证链）。触发词：rewrite before approval、effective args、mutated values evaluated。
+
+## r1350B-2 · 行为改写要留"谁改的、改成什么、为什么"三字段，并挂到后续观察者载荷上（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/middleware.md`，SHA `b4d4174acafaa82741c19791eed57c2b3466a2a4`，2026-12-15 r1350B 经 GitHub MCP 实拉全文；逐串命中 `return {"request": updated_request, "source": "my-plugin", "reason": "selected fallback model"}` / `Hermes stores those trace entries in later observer hook payloads as middleware_trace` / `Request middleware should return complete replacement payloads, not partial patches`）
+
+- **★改写必须可归因**：每次请求改写除了返回替换后的载荷，还要带 `source`（哪个插件）与 `reason`（为什么改）；运行时把这些条目收进后续观察者载荷的 `middleware_trace` 里——**行为变了但没人知道是谁改的，等于失去可审计性**。
+- **★返回的是"整份替换"不是"补丁片段"**：载荷当完整对象处理，只给差异部分会被当成整份覆盖掉其余字段（完整契约见 r1350B-5）。
+- **★与 r1349B-1 观察者只读分工**：那条管"只读遥测不动行为"，本条管"动了行为之后怎么留痕"，两条必须成对用——只有观察者没有 trace 字段，改动无从归因。
+- **判据**：线上表现与预期模型/路径不一致，却查不到任何"谁改的"记录 ⇒ 改写器缺 trace。**提升层**：工具（可审计改写）／工作流（变更取证）。触发词：middleware_trace、source reason、trace entries、complete replacement payload。
