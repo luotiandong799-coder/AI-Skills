@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.50.0
+version: 1.51.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -431,3 +431,27 @@ Instead of: [被否掉的选项] - [为何不选]
 - **属性层**：本页属性列表只给出 `w:dirty`（结果已失效）、`w:fldLock`（禁止重算）、`w:fldCharType`；**这三个属性的逐条语义页内未展开，不据常识补全**（与 r1361A-1 的 `dirty` 用法不冲突，那节讲的是 TOC 场景）。
 - **提升层**：工具（域结构校验）/ 工作流（生成含域文档时的配对与 story 边界检查）/ 可复用 Skill（“域没算出来/显示成裸文本”归因）。触发词：fldChar、fldCharType、域未闭合、域代码外露、instrText。
 
+## r1368A-1 · 节属性住在两个地方：末节在 body 末尾，前面每一节藏在“该节最后一段”的 pPr 里（来源：Microsoft Learn《sectPr 元素》，2026-12-16 r1368A 实拉；逐串命中 `This element defines the section properties for the final section of the document` / `For any other section the properties are stored as a child element of the paragraph element corresponding to the last paragraph in the given section` / `For all sections except the final section, the sectPr element is stored as a child element of the last paragraph in the section` / `For the final section, this information is stored as the last child element of the body element`；全库 `sectPr` 8 处均在留痕与附录的“手改 pPr 顺序”语境，无位置规则）
+
+- **★一个 docx 里 sectPr 不是一份而是一节一份**：最后一节的 `sectPr` 是 `body` 的**最后一个子元素**；其余每一节都放在**该节最后一个段落的 `pPr`** 里（分节符就落在那个段落上）。
+- **★只改 body 末尾那一个 → 只有最后一节变**：调页边距/纸张/栏数时若只动末尾 `sectPr`，前面几节全不变；要统一必须遍历所有 `w:pPr/w:sectPr` 再逐个改。
+- **★“某节属性找不到”就往它前面的段落里找**：`python-docx` 的 `doc.sections[i]` 映射的就是这两处，凭空新建 `sectPr` 或插错父节点会整体错位（附录那条“按 OOXML 顺序插 pPr 子元素”正是为此）。
+- **判据**：改完只有一个节生效 → 改在了 body 末尾；节数与预期不符 → 段落级 `sectPr` 数量不对。
+- **提升层**：工具（节属性的两处存储位置）/ 工作流（多节文档统一版式的正确遍历路径）/ 可复用 Skill（“只改了一节”类故障归因）。触发词：sectPr、分节符、节属性、doc.sections。
+
+## r1368A-2 · 分节符有五种类型；`continuous` 的页级属性是从“后一节”继承来的，所以常“改了不生效”（来源：Microsoft Learn《type 元素（Section Type）》，2026-12-16 r1368A 实拉；逐串命中 `WordprocessingML supports five distinct types of section breaks` / `Next page section breaks (the default if type is not specified), which begin the new section on the following page` / `Odd page section breaks, which begin the new section on the next odd-numbered page` / `Continuous section breaks, which begin the new section on the following paragraph` / `continuous section breaks might not specify certain page-level section properties, since they shall be inherited from the following section` / `can specify other section properties, such as line numbering and footnote/endnote settings` / `Column section breaks, which begin the new section on the next column on the page`；全库 `分节符` 3 处只讲“每节重新编号”的 footnotePr 语境，`continuous`/`oddPage`/`nextPage` 0）
+
+- **★五种类型＋默认是“下一页”**：`nextPage`（省略 `type` 即此值）/ `oddPage` / `evenPage` / `continuous` / `column`。
+- **★`oddPage`/`evenPage` 是“凑到指定奇偶”而非“跳到下一页”**：下一节必须落在下一个奇数/偶数页，前节结束位置不对时会**自动补一张空白页** —— 论文“正文/参考文献从右页（奇数页）开始”靠它，凭空多出的空白页也常是它。
+- **★`continuous` 不分页，页级属性它说了不算**：原文 “continuous section breaks might not specify certain page-level section properties, since they shall be inherited from the following section” —— 页边距/纸张/页眉这类**从后一节继承**，所以“设了 continuous 分节，改页边距没反应”不是软件毛病，要改就得改它后面那一节的 `sectPr`。
+- **★`continuous` 仍能定的属性**：行号、脚注/尾注设置等非页级项照写；`column` 型则从“本页下一栏”起新节，是分栏版面切换的正解。
+- **判据**：栏数变了纸没换 → 用了 `continuous`；页面凭空多一张白页 → 用了 `oddPage`/`evenPage` 且前节收在错误奇偶。
+- **提升层**：工具（五种分节符 + 页级属性继承方向）/ 工作流（正文另起奇数页、摘要分栏）/ 可复用 Skill（“continuous 后页边距无效”“多出空白页”归因）。触发词：sectionType、分节符类型、continuous、oddPage、evenPage。
+
+## r1368A-3 · `multiLevelType` 只是给界面看的提示，不限制列表行为；真正决定层级的是 `numPr/ilvl`（来源：Microsoft Learn《multiLevelType 元素》《numPr 元素》《lvl 元素》，2026-12-16 r1368A 实拉；逐串命中 `This information shall only be used by a consumer to determine user interface behaviors for this numbering definition, and shall not be used to limit the behavior of the list` / `a list with multiple levels marked as singleLevel shall not be prevented from using levels 2 through 9` / `If this element is omitted, then the list shall be assumed to be of any numbering type desired by the consumer` / `then any numbering level defined using the ilvl element shall be ignored, and the pStyle element ... shall be used instead` / `prevents writing out redundant abstract numbering definitions`；全库 `multilevelType` 0、`ilvl` 在 wb-doc-writing 0）
+
+- **★改 `multiLevelType` 锁不住层级**：原文明确它 “shall not be used to limit the behavior of the list”，标成 `singleLevel` 的列表照样能用 2–9 级；要真的单级，只能删掉多余的 `lvl` 或靠 `numPr/ilvl` 控制。
+- **★省略 ≠ 单级**：原文 “the list shall be assumed to be of any numbering type desired by the consumer”，不写就是交给渲染端自己决定。
+- **★`numPr` 挂在样式上时 `ilvl` 被忽略**：原文 “any numbering level defined using the ilvl element shall be ignored”，改由 `abstractNum` 里的 `pStyle` 决定级别 —— 样式里写 `ilvl` 白写，这是“标题样式编号级别对不上”的根因。
+- **★`lvlOverride` 是为省重复定义的**：原文说它 “prevents writing out redundant abstract numbering definitions”，两套只差一级格式的列表可共用一个 `abstractNum`、各自在 `num` 里覆写那一级（覆写是**替换**该级，不是叠加）。
+- **提升层**：工具（类型声明与行为解耦、样式级 ilvl 失效）/ 工作流（多级列表按 lvlOverride 复用定义）/ 可复用 Skill（“单级锁不住”“标题编号级别错”归因）。触发词：multiLevelType、singleLevel、ilvl、lvlOverride、numPr。
