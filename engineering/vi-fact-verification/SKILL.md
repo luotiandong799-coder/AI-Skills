@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖引导模糊测试·SanitizerCoverage·crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策非SPC·n/c定αβ·OC·AQL/LTPD））·V&V（做对规格/做对产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin·FMI）·贝叶斯BF（不设阈值·Lindley悖论）·GRADE（4级certainty·5降级/3升级域·SoF表·按设计定起点）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV≥10）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi按95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应））
+description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖引导模糊测试·SanitizerCoverage·crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策·n/c定αβ·OC·AQL/LTPD））·V&V（规格/产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin）·贝叶斯BF（不设阈值）·GRADE（4级·5降/3升·SoF·按设计起点）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV≥10）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi按95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应））·MTMM（效度对角线最高·异trait低·方法变异·CFA≥3×3）
 module: VI
 modules: VI,EI
-version: 1.63.0
+version: 1.64.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -485,14 +485,13 @@ version: 1.63.0
 ## §r1320A · ICC 组内相关系数（全文下沉 `references/r1320A_ICC组内相关系数.md`，摘要：先定 Model×Type×Definition 默认 ICC(2,1)·绝对一致vs一致性平移仍=1·非量具固有属性依 95%CI 与样本异质判；内容零丢失）
 
 
-## §r1324A · EFA 探索 vs CFA 验证：分界是「约束」不是标签（VI · 2026-12-14 实拉，≥4 独立域一手，3 独点；全文见 `references/r1324A_EFA与CFA探索与验证因子分析.md`）
+## §r1324A · EFA 探索 vs CFA 验证（全文下沉 `references/r1324A_EFA与CFA探索与验证因子分析.md`：分界是约束不是标签·PCA↔EFA箭头相反·分样本避循环；内容零丢失）
 
-- **独点1 · EFA 全载荷、CFA 钉死交叉载荷，二者是约束集合相反的两类模型**：EFA 中每题对每因素都有负荷（全载入），CFA 中大部分交叉负荷钉死为零；CFA 属 SEM 家族输出 χ²/CFI/RMSEA/SRMR 检验假设结构，EFA 用特征值/陡坡图/平行分析定因素数、转轴求简单结构。→ 判据：说「用了因子分析」不算验证，须说清是让数据自由找结构还是事先钉死零约束再检验拟合；非粗细两版。
-- **独点2 · PCA↔EFA 箭头相反、共同性分账、KMO/Bartlett 是入场券**：PCA「变数→成分」对 R 分解含全部变异（含噪声），EFA「因素→变数」对 R−Ψ 分解只解释共享变异；`1=h²(共同性)+ψ(独特性)`、正交时 `h²=Σλ²`，h² 低（0.2）即删题候选；Bartlett 大样本几乎必显著只是最低门，KMO>0.6 才宜做。→ 判据：压维用 PCA，信真实构念用 EFA→CFA；负荷|λ|>0.4/0.5 才命名因素，转轴不是「数据给唯一答案」。
-- **独点3 · 分样本 EFA→CFA 避循环论证，因素分数不可唯一决定**：一半样本 EFA 探索、另一半（或新样本）CFA 验证，避免「同一批资料既找答案又自我背书」。→ 判据：同批数据既探索又验证＝§r884A 同类选择偏差，须分样本或明标「探索性发现」；报告因素分数附置信区间与测量误差，不当精确标签。与 §r1248A 测量不变性（跨群约束）、§r1220A ω（载荷信度）分工。
+## §r1327A · 重测信度 test-retest（全文下沉 `references/r1327A_重测信度.md`：报 ICC 非 Pearson r·间隔两头失真·练习效应靠设计不靠公式；内容零丢失）
 
-## §r1327A · 重测信度 test-retest：报 ICC 不是 Pearson r，间隔与练习效应定系数真假（VI · 2026-12-14 实拉，≥4 独立域一手，3 独点；全文见 `references/r1327A_重测信度.md`）
 
-- **独点1 · 间隔是设计变量，两头都失真**：太短→记忆+练习效应高估；太长→真实变化介入拉低，测到的是构念变化而非稳定性。Standards(2014) 不定间隔但强制报告，COSMIN Box B 把「是否说明间隔/期间构念是否稳定/间隔是否恰当」列为可评级项（未报告判 poor），FDA PRO 按疾病波动性与量表回忆期选时段。HADS 焦虑 r 0–2 周 0.84→>6 周 0.70。→ 判据：报稳定性系数必附间隔与期间经历，一份完备测验应有多个间隔系数。
-- **独点2 · 优先 ICC 而非 Pearson r：r 对系统平移失明**：每人重测都+5 分（练习/漂移征兆）时 r 仍=1.0，ICC 正确下降。重测=双向混合效应模型（重复测量非随机样本）+绝对一致性定义（无一致则测量无意义）+单次 Type=ICC(A,1)（Koo&Li2016 PMC4913118；Qin2019 FDA 背景同结论）；Shrout-Fleiss ICC(3,1) 是一致性非绝对一致，不可混用。判读按 95%CI：<.50 poor/.50–.75/.75–.90/> .90。→ 判据：见「重测 r=.9」先问是哪种 ICC、含不含系统误差、CI 下界多少。
-- **独点3 · 练习效应是系统误差，靠改设计不靠公式算掉**：先配对 t/重复测量 ANOVA 查均数漂移，有则延长间隔/剔试次/用平行复本，之后才安全用只含随机误差的 ICC 一致性形式。报告须附两波均数(SD)、差值检验、Bland-Altman LoA、SEM/SDC 与 MIC 比。与 §r1320A ICC（量具/评分者口径）、§r1279A 折半（内部一致性）、§十九 Bland-Altman、§r1220A ω 分工——本条专管跨时间稳定性与间隔设计。
+## §r1353A · 多质多法矩阵 MTMM：聚合与区分效度必须同一张矩阵里同时过（VI · 2026-12-15 实拉，≥4 独立域一手，3 独点；全文见 `references/r1353A_MTMM多质多法矩阵.md`）
+
+- **独点1 · 四角一起看，不是只挑高的那格**：Campbell & Fiske 1959 把 ≥2 特质×≥2 方法全交叉，`同trait异方法`（效度对角线）须显著高、`异trait同方法` 与 `异trait异方法` 须低，且对角线 > 其所在行列所有异质相关。主对角线是**信度估计不是相关**（若填相关必为 1.0），应全表最高。→ 判据：只报「同方法测同一东西 r=.8」不构效度证据，须同时给异质对照。
+- **独点2 · 方法变异由「异trait同方法 > 异trait异方法」暴露**：若同方法测不同特质的相关反而高于不同方法测不同特质，说明方法因素在作祟（共同方法偏差），此时看似收敛实为同一量表的光环。→ 判据：报告收敛效度必附方法变异检查；配对比较两族异质相关，不能只看效度对角线绝对值。
+- **独点3 · Campbell-Fiske 三规则是眼判启发式，CFA-MTMM 有识别门槛**：Kenny 官方点明三规则「无好结果标准、不精确、不给 trait/method 方差比例」；标准 CFA 让每条测量同时 load 在 trait 与 method 因子上，须 ≥3 trait×3 method 才识别，载荷全相等或某两因子无区分效度时不识别。全交叉设计常做不到 → 可用去掉方法因子的 modified matrix。→ 判据：2×2 矩阵只能眼判不能报 CFA 拟合；与 §r1324A EFA/CFA（单方法多特质）、§r1220A ω（载荷信度）、§r1320A ICC（评分者一致性）分工。

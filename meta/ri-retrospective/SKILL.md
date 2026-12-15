@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则调用。Kolb循环CE/RO/AC/AE·复盘报告。可提议改Skills/提示词/规则/工作流·未授权不改系统核心/标签体系·跨事故聚合（severity/taxonomy·锚点）。关闭≠修复（implemented→verified）·欣赏式探询（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）·FRAM（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR薄门（四问四步·follow-up才改进）。单/双/三环（动作/假设/机制·须验收）·NAT/HRO（紧耦合×交互复杂）。偏差正常化（异常→常态）·FTA/ETA（演绎vs归纳）·FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障门）·变更分析IS/IS-NOT）·HAZOP（引导词×参数=偏差）·鱼骨图（5M1E/6M·定性须数据验）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不评）·sensemaking（合理≠准确）·STPA（STAMP·控制动作五问）·群体思维（沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败都查·归因非定论·Turner孵化（六阶段·孵化期不对称/盲点/忽视预警/监管漏洞·预警失败三机制信念僵化/快照vs轨迹/竖井碎片·无量表·KPT/SSC（Try须回看·Problem写成本·一start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·增长极限/饮鸩止渴/舍本逐末）·决策日志（过程vs结果·事前写理由·置信度·延迟回填）·Bowtie领结图（FTA+ETA一图·顶事件=失控临界点·屏障owner+状态·退化·无共因）·自利偏差（成功内归失败外归·双标·归因三维）·8D（D0准入/发生+逃逸双根因/遏制D3）
+description: 经验复盘与持续改进（Reflection Intelligence）。完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则调用。Kolb循环CE/RO/AC/AE·复盘报告。可提议改Skills/提示词/规则/工作流·未授权不改系统核心/标签体系·跨事故聚合（severity/taxonomy·锚点）。关闭≠修复（implemented→verified）·欣赏式探询（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）·FRAM（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR薄门（四问四步·follow-up才改进）。单/双/三环（动作/假设/机制）·NAT/HRO（紧耦合×复杂）。偏差正常化（异常→常态）·FTA/ETA（演绎vs归纳）·FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障门）·变更分析IS/IS-NOT）·HAZOP（引导词×参数=偏差）·鱼骨图（5M1E/6M·定性须数据验）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不评）·sensemaking（合理≠准确）·STPA（STAMP·控制动作五问）·群体思维（沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败都查·归因非定论·Turner孵化（六阶段·孵化期不对称/盲点/忽视预警/监管漏洞·预警失败三机制·无量表·KPT/SSC（Try须回看·Problem写成本·一start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·三基模）·决策日志（过程vs结果·事前写理由·置信度·延迟回填）·Bowtie领结图（FTA+ETA一图·顶事件=失控临界点·屏障owner+状态·退化·无共因）·自利偏差（成功内归失败外归·双标·归因三维）·8D（D0准入/发生+逃逸双根因/遏制D3）·力场分析FFA（驱动vs制约·解冻-移动-再冻结·减阻力优于增助力·强度×杠杆）
 module: RI
 modules: RI,EI
-version: 2.50.0
+version: 2.51.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -490,8 +490,10 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 ## §r1324B · 自利偏差 self-serving bias（全文下沉 `references/r1324B_自利偏差归因不对称.md`，摘要：成功内归失败外归·双标·归因三维内外/稳定/可控；内容零丢失）
 
-## §r1327B · 8D 问题解决法：D0–D8 + 根因/逃逸双路径，客诉慢性问题的正式容器（RI · 2026-12-14 实拉，≥4 独立域一手，3 独点；全文见 `references/r1327B_8D问题解决法.md`）
+## §r1327B · 8D 问题解决法（全文下沉 `references/r1327B_8D问题解决法.md`：D0准入/发生+逃逸双根因/D3遏制/D8致谢；内容零丢失）
 
-- **独点1 · D0 准入门+D3 强制遏制+D8 正式致谢**：谱系 MIL-STD-1520C→福特 TOPS1987→G8D（加 D0 与逃逸点）。福特 D0 六准则（症状量化/顾客确定/有差异或优先度/原因不明/管理层承诺/非个人能解）决定要不要开完整 8D；D3 临时遏制 ICA 须验证且覆盖供应商/WIP/在途/顾客/现场五处，「已围堵」≠有效。与 §r1271B A3 分工：A3 内部一页纸、单 owner+教练、无强制遏制、一条因果链；8D 客诉对外正式报告、D0–D8 每步 gate 签核、两条根因链。
-- **独点2 · D4 双路径根因=发生（为何制造）+逃逸点（本应检出却未检出的最早控制点）**：发生沿 5Why 追到可改系统层，逃逸定位根因后最靠近发生处失效的那道控制，各用「打开重现/关掉消除」验证，不停在「检验员疏忽」。只修发生→缺口仍开照漏，只修逃逸→照造；两路径分别对应 D5/D6 措施，系统为何允许并存归 D7。ASQ：所有原因须验证非头脑风暴；5Why 是 D4 内工具非并列方法。
-- **独点3 · 四组术语别混 + 适用边界**：ERA(D0 保护顾客)/ICA(D3 遏制)/correction(返工)/PCA(D5-6 消除根因)/preventive(D7 移除类似过程同因) 非同义，把 containment 当 corrective 是最常见失败；verify(D5 实施前试产)≠validate(D6 量产数据确认)；D7 要真改 PFMEA/控制计划并横向展开。8D 不是标准条款：IATF16949 §10.2.3 从无「8D」一词，靠 CSR 指名才成义务；简单一次性/紧急救援/公因变异无单一根因不适用（转 DMAIC/SPC）。与 §r810B 偏差正常化、§r831B 5Whys、§r819B 鱼骨图分工。
+## §r1353B · 力场分析 Force Field Analysis：改不动时查平衡，不是加推力（RI · 2026-12-15 实拉，≥4 独立域一手，3 独点；全文见 `references/r1353B_力场分析.md`）
+
+- **独点1 · 现状是准平衡，变革三步是先解冻再打破再冻结**：Lewin《Field Theory in Social Science》1951 Ch9——现状由驱动力与制约力抵消维持（quasi-equilibrium）；先 unfreeze 让力量松动，再靠增驱/减阻/两者制造失衡完成移动，最后 re-frozen 回新平衡。→ 判据：改进卡住先画两侧力场，别默认「推力不够」；没有再冻结的改动会回弹（接 §r754C 关闭≠修复）。
+- **独点2 · 优先减阻力：硬推驱动常把阻力练强**：Wade Institute 明确 "pushing harder on driving forces often strengthens resistance"；制约力通常**在保护某个持有人珍视的利益**，先命名它在保护什么，再把它当「要理解的利益」而非「要克服的问题」。→ 判据：干预目标取 强度(1–5)×杠杆(H/M/L) 最高项，且优先落在高杠杆约束力；一线隐性阻力未进图 = 分析作废（须跨部门/层级代表+匿名投票）。
+- **独点3 · 静态快照须重评，力场不是一次性清单**：剑桥 IfM 与 Cummings & Worley OD 9e Ch10 给六步（定目标→列两侧→评强度→选 3–5 项→定责到时间→每 1–2 月重评）；EduRev 点出权重主观、会漏新生力量、是时点快照。→ 判据：每次复盘复用上一版力场图须标日期与新增/消失项；与 §r810B 偏差正常化（异常变常态）、§r1324B 自利偏差（归因扭曲）分工——本条专管「改变为何没发生」的力量结构。
