@@ -116,3 +116,40 @@
 - **★命名要能反查归属**：注册进来的工具叫 `mcp__<plugin>__<tool>`——从工具名就能回到插件，事故时不用翻配置。
 - **判据**：把"没装沙箱"当"有沙箱但默认放行"，会在第一次装来源不明的 mod 时把整台机器的环境变量与网络额度一起交出去。
 - **与既有条分工**：r1211B-1 管按运行面（Browser-only/Host-side/Agent-facing）分三类做装前评估；本条管**同进程全权的事实 + 缺失能力的三形态答复**，重叠约 30%。触发词：no sandbox、full authority、mount only what you'd run、isPlaced false、mcp__<plugin>__<tool>、null as empty。
+
+## r1343B-1 · 配置一个导出两副身份：同名 `interface Config` + 运行期 schema，`apply` 只收完整已验证配置（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/cordis-tutorial/05-config.md`，SHA `f278e8d06ef867d2944c279d067c36970582167f`，2026-12-15 r1343B 经 GitHub MCP 实拉；逐串命中 `The exported Config is both a TypeScript interface and a runtime schema with the same name` / `Cordis itself accepts any Standard Schema validator` / `Bad config fails the load with a precise error — the plugin never starts half-configured` / `apply always receives complete, validated config` / `greeting was omitted, so the schema default filled it in`；全库 `默认值由 schema` 0 / `Standard Schema` 1（异语境））
+
+- **★一个导出、两副身份**：`Config` 既让消费方拿到类型，又给宿主提供校验器；只导出一个普通对象不算（必须是 Standard Schema 兼容的校验器）。
+- **★默认值写在 schema 里**，不写在代码分支里——`apply` 拿到的永远是"补齐且已验证"的配置，函数体内不再有 `?? 默认值` 的散点。
+- **★坏配置在加载期就炸**：`apply` 之前校验，`ValidationError` 带路径（`$.targets expected array but got not-an-array (at targets)`），插件进 FAILED、启动器非零退出——绝不允许"半配置启动"。
+- **★schema 合法 ≠ 可用**：配置合格但点名的资源/提供者不存在时，也要**一能解析就拒绝**，别拖到首次调用才炸。
+- **提升层**：工具（配置校验形态）+ 可复用 Skill（参数契约写法）。**与既有条分工**：`ei-reliability` 的 r1272C-2「半配置启动即拒」讲启动自检，本条多出**同名类型+校验器双身份、默认值归 schema、非法引用的提前拒绝**（重叠约 60%，增量约 40%，只落增量）。触发词：interface+schema、Standard Schema、precise error、never half-configured。
+
+## r1343B-2 · 易变字段用引用不在重挂载：每次操作现 `.get()`，可存引用、不可留值（来源：同上；逐串命中 `Use .volatile() for a field that the plugin reads during each operation. A change to that field updates its stable reference without remounting the plugin` / `Keep the reference, or capture its value for one operation, including across await. Do not retain that value for later operations` / `.get() returns undefined when it is absent`；全库 `不重挂载` 0）
+
+- **★"会变的值"与"改了要重启的配置"要分开**：易变字段改了只更新它的稳定引用，**不重挂载插件**——避免了"改个开关把整个插件状态清零"。
+- **★读法固定**：保引用、每次操作前 `.get()`；一次操作内（含跨 `await`）可以先取值用一次，但**不许把这个值留到后续操作**（留下的就是陈旧快照）。
+- **★缺省不是异常**：可选字段没有默认值也仍有引用，`.get()` 返回 `undefined`——不要用 `undefined` 判"配置写错"。
+- **提升层**：工具（运行期配置形态）+ 工作流（热更新不丢状态）。触发词：volatile()、stable reference、without remounting、capture once。
+
+## r1343B-3 · 易变变更的生效判定：比较时忽略易变字段，只在普通有效值全同才提交并只发一条实例内通知（来源：同上；逐串命中 `Loader compares raw config while ignoring schema-declared volatile fields` / `when every ordinary effective value still matches, Loader commits the new values into the running references and emits one instance-local loader/volatile-update with the changed paths as arrays of keys` / `Equal values do not notify` / `An invalid candidate is logged and leaves the running references unchanged until the next activation` / `A changed ordinary effective value, including a changed expression result ... retain the existing update flow, leaving old references unchanged and unnotified`）
+
+- **★三档分流**：只有易变字段变 → 走"提交引用 + 一条实例内通知"；普通有效值（含表达式结果）变 → 走原有 update 流程、旧引用**保持不变也不通知**；候选非法 → **只记日志**、运行值不动，等下次激活。
+- **★通知带路径**：`loader/volatile-update` 的负载是"变更路径数组"，订阅方据此局部反应，不必整份重读。
+- **★等值不通知**：值没变就不发事件——否则订阅方会把"无变化"当成"有变化"去重算。
+- **★绕过目标插件的 `internal/update`**：易变提交不走插件的 update 回调，因为"重挂载"本来就不是它的语义。
+- **提升层**：工作流（热更新分流）+ 工具（变更通知负载）。**与既有条分工**：r1342A-4 讲"读取即订阅/重绘触发"；本条讲**配置变更的判定与通知分流**，重叠约 25%。触发词：ignoring volatile、one instance-local emit、changed paths、invalid candidate logged。
+
+## r1343B-4 · 易变字段的结构硬约束：只能是固定对象路径或整对象/整数组，值必须是纯数据冻结快照（来源：同上；逐串命中 `Declare volatile fields at fixed object paths, or mark an entire object or array volatile` / `Independent references inside arrays, dictionaries, union or intersect branches, lazy schemas, transforms, or another volatile value are rejected` / `Object and array values are detached, recursively frozen snapshots of plain data; functions, class instances, and cycles are rejected` / `Configuration files store ordinary values; simplify() unwraps references`）
+
+- **★位置只许"固定路径或整体"**：数组/字典里的独立引用、union/intersect 分支、lazy schema、transform、以及"易变值里再套易变值"一律拒绝——否则"哪一个引用被更新"无法确定。
+- **★值只许纯数据**：对象/数组被**分离并递归冻结**成快照；函数、类实例、循环引用直接拒——因为要跨线程/跨进程安全地传。
+- **★存储与展示各归各**：配置文件里存的是普通值，`simplify()` 负责解开引用；序列化 schema 保留字段类型/默认值/角色/易变标记，供表单化编辑使用。
+- **提升层**：工具（配置结构约束）+ 可复用 Skill（可热更新配置的设计规则）。触发词：fixed object paths、detached frozen snapshot、functions rejected、simplify()。
+
+## r1343B-5 · 表达式只在两处生效：`config` 与 `disabled`，其余元数据保持静态（来源：同上；逐串命中 `The loader used in this repo supports a !!js tag for config values that must be computed at load time` / `!!js works only inside config and in an entry's disabled field` / `disabled: !!js ... evaluates against the loader context at every mount decision` / `the other metadata (name, id, inject, ...) stays static, where an expression is ordinary truthy data`）
+
+- **★可求值的面要划死**：`!!js` 只作用于 `config` 内的值与条目的 `disabled`；`name`/`id`/`inject` 等元数据**始终静态**——那里写表达式只是一段"真值字符串"，不会求值。
+- **★`disabled` 是唯一"每次挂载都重算"的开关**：同一份清单可以按平台/环境自门禁（这一行今天装不装，取决于挂载时的上下文）。
+- **★判据**：把表达式塞进 `name` 或 `inject` ⇒ 静默不生效（字符串恒真），排查时只会看到"明明写了却没变化"；把环境判断散在各插件里 ⇒ 无处统一。
+- **提升层**：工具（配置表达式的求值边界）。触发词：!!js、config only、disabled per mount、metadata stays static。
