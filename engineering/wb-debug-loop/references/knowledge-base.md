@@ -5236,3 +5236,11 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★指不出"bug 在哪一行显形"的修复，前提一律算未验证**：定位不到显形点，说明机制还没找到，改完只是把症状挪了个位置。
 - **★判据**：报告能写"第 N 行/第 M 步出现 X，期望 Y"才立案；只能写"感觉不对 / 应该更好"的，先降级为待观察，不许直接改。
 - **★提升层**：工作流（立案门槛）+ 可复用 Skill（两步验证问句）。触发词：verify intent、git log -S、isolation is design、load-bearing absence。与 r1310B-2（验收前先把环境归零）分工：那条管复现环境，本条管"结论该不该成立"。
+
+## r1346A-1 · 相位即文件：先给 bug 命名阶段，再决定改哪个文件（来源：GitHub `NousResearch/hermes-agent`·`agent/AGENTS.md` 10,559 B，SHA `8602289b4e361852d97b8671488e13181deebfe9`，2026-12-15 r1346A 经 GitHub MCP 实拉全文；逐串命中 `Each phase of an iteration is its own sibling, so a change to (say) overflow handling touches one ~600-line file` / `turn_preflight*` / `turn_response_intake` / `turn_empty_response` / `Find the phase with search_files for def X, file_glob="turn_*.py"` / `INLINE_TOOL_EXECUTORS`；全库 `INLINE_TOOL_EXECUTORS` 0 / `turn_empty_response` 0）
+
+- **★一个阶段一个兄弟文件，改动面是"一个 ~600 行文件"**：一次迭代被切成 preflight（工前闸）→ iteration_prep → request_assembly/api_request → api_call → api_error → response_intake/response_check → empty_response → tool_round/tool_validation → overflow → truncation → context_compaction → recovery/recovery_autorecover → retry_state → stop_gates → liveness → usage → final_response/finalizer/summary。判据：**改"溢出怎么处理"不该动主循环文件**；要动主循环，说明这条逻辑还没从循环里拆出来。
+- **★先命名相位，再谈修法**："模型返回空内容"到底算 response_intake（收就异常）还是 empty_response（收进来但空）决定改哪、以及该不该重试——相位判错，修法必错位（与 r1314A-3 的循环层/适配器层之争同源）。
+- **★定位靠"符号 + 文件名模式"，不靠通读**：`search_files` 搜 `def X`、`file_glob="turn_*.py"`，先拿到相位文件再读，别在一个 10 万行的 `conversation_loop.py` 里 grep 关键词。
+- **★新增工具走注册表，不打 if 链**：agent 级工具（todo/memory 一类）由执行器经 `INLINE_TOOL_EXECUTORS` 表拦截，加一个就是注册一行；写 `if name == ...` 链等于把分发表塞回热路径。
+- **★判据**：报告里先写"这事发生在哪个相位 / 哪个文件"，再写根因；写不出相位的，按 r1345B-3 降级为待观察。**提升层**：工作流（定位纪律）+ 可复用 Skill（相位清单）。触发词：phase sibling、turn_preflight、empty_response、response_intake、INLINE_TOOL_EXECUTORS。与 r1345B-3 分工：那条管"该不该立案"，本条管"立案后改哪"。

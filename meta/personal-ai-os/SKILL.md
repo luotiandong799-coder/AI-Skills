@@ -2,7 +2,7 @@
 name: personal-ai-os
 description: >-
   Personal AI OS（个人 AI 操作系统）总控规则与模块路由。定义九大模块（Computer Agent / AI Learning / PC Maintenance / AI Radar / Personal Knowledge / Skill Management / MCP Management / Agent Harness / Evaluation）与全套自主执行纪律：统一任务生命周期、执行前置检查 Preflight、三级权限 L0/L1/L2、执行预算（工具调用/重试/并行度上限）、停止条件、重试、幂等与防重复、并发控制、结果验证、证据优先、异常恢复与回滚、任务后清理（临时/缓存/垃圾）、资源边界、敏感数据、审计与持续进化。**凡涉及操作电脑与普通软件、安装/更新/删除 Skill 或 MCP、GitHub 项目选型、电脑维护与清理、任务自主执行与收尾的动作，一律先加载本技能并服从其规则。** 当用户提出「电脑助手 / 帮我操作电脑 / 打开软件 / 输入内容 / 截图 / 桌面自动化 / Personal AI OS / 个人 AI 环境 / 电脑维护 / 系统体检 / 磁盘空间 / 清理缓存 / 清理垃圾 / AI 学习 / AI 信息雷达 / AI 简报 / 知识管理 / 资料整理 / 装技能 / 装 MCP / 这个技能值不值得装 / 帮我评估这个项目 / 帮我清理电脑 / 帮我操作微信或 Office」这类需求时应用。触发词：Personal AI OS、个人AI操作系统、电脑助手、桌面自动化、帮我操作电脑、打开应用、截图、系统体检、磁盘清理、缓存清理、垃圾清理、开机启动项、AI学习、AI信息雷达、每日AI简报、知识管理、第二大脑、装技能、装MCP、Skill管理、MCP管理、评估新能力、执行前置检查、三级权限、执行预算、工具调用上限、最多调用几次、少调工具、最短路径、并行执行、缓存复用、已获取不重复查、自动停止、停止条件、幂等、回滚、防重复执行、资源边界、任务收尾、审计、personal ai os、desktop assistant、ai radar、个人向准入、四滤、企业级滤除、多Agent炫技、开发者专用、趣味化、复杂度净下降、能力复用四档、专用大于通用、方案设计、学习路线、AI配置、Skill架构审查、架构审查、系统优化、主动发现、举一反三、WB增强。
-version: 3.3.4
+version: 3.3.5
 agent_created: true
 module: MI
 modules: MI,AI
@@ -475,3 +475,11 @@ modules: MI,AI
 - **★长度用脚本封顶，不靠自觉**：根 12k 字符、根到区域链 30k；超了就把长文搬到文档目录，根里只留指针。
 - **★判据**：根文件开始出现"只有某个模块才需要的细节"⇒ 分层错了；同一条规则在根和局部各写一遍 ⇒ 两处必然漂移，留一处 + 指针。
 - **★与 r969C 分工**：那条讲系统提示装配（三层装配 / 缓存边界分段 / 外部目录只带 AGENTS.md / 快照漂移进 CI）；本条讲**指令文件的目录分层与长度帽**，重叠约 45%。**提升层**：工作流（指令架构）+ 工具（长度门禁）。触发词：instruction hub、route table、area AGENTS.md、12k cap。
+
+## r1346A-2 · 会话内注入面阶梯：系统提示逐字节不变，中途内容只能挂用户行或工具结果（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `The system prompt is byte-stable for the life of a conversation; the ONLY context mutation is compression` / `Anything that must inject content mid-conversation rides a user message or tool result, never the system prompt` / `skill slash commands (agent/skill_commands.py) inject as a user message` / `/steer`, delivered as a standalone user row after a tool result (assistant(tool_calls) → tool → user is legal on every provider path)` / `never smeared onto the already-persisted tool row, which append-only persistence would leave divergent from the live request` / `Cron deliveries live in their own session for this reason`；全库 `byte-stable for the life` 0 / `smeared onto` 0）
+
+- **★注入位置有阶梯，不是"塞进提示就行"**：会话中唯一被许可的系统提示变更=压缩；其余一律降到用户消息或工具结果。技能斜杠命令走用户消息，子目录指令提示追加在工具结果里；**系统提示在整个会话生命周期内逐字节稳定**。
+- **★"追加在工具行上"与"单独一行"是两回事**：`/steer` 这类中途指令要作为**工具结果之后的独立用户行**（`assistant(tool_calls) → tool → user` 在所有 provider 路径都合法）；涂抹到已持久化的工具行上，append-only 持久化会让磁盘历史与真实请求分叉，下次重放就对不上。
+- **★严格角色交替是硬约束**：不出现连续两条同角色消息、不在循环中途塞合成用户消息；为躲这条约束而"合并相邻行"的路由，会把"5 条输入"折算成"1 轮"（见压缩的轮数预算）。
+- **★定时/异步投递另起会话**：cron 结果单独开会话，就是为了不往正在跑的对话里插一条消息。
+- **★判据**：任何"运行中要加一段指令"的设计，先问它落在哪一层（系统提示=铁定不行 / 用户行 / 工具结果）；答"系统提示"的方案直接驳回。**提升层**：工作流（注入面治理）+ 工具（消息流构造）。与 r969C-2 分工：那条管系统提示内部的稳定/易变分段，本条管系统提示之外的注入落点；与 r1345B-1 分工：那条管"谁能打散缓存前缀"，本条管"往哪儿注入才不打散"。

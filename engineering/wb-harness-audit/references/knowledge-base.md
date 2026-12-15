@@ -378,3 +378,11 @@
 - **★超时/其他状态/读不懂=保持现状但不收新客**：既不改已有授权，也不撤回；viewer 入口保持拒绝直到下一次读成功。→ 这是"不确定就停在原地、但停止扩张"，与 A-1 的 `uncertain` 同构（那边管外发、这边管准入）。
 - **★明确写出的边界**：取消不做逐 viewer 比较，reader 停共享会话会连 owner 起的轮一起停；"缺失的权威快照拒绝准入"也不等于"立即的分布式停语义"。
 - **提升层**：工具（外部权威的失败分类）／工作流（in-flight 与新入分开处置）／可复用 Skill（"不确定就停扩张"）。
+
+## r1346A-4 · 旁路调用要独立记账：observer-only 事件 + 绝不冒充主循环事件（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `Every physical attempt funnels through _relay_sync_completion / _relay_async_completion / _relay_sync_stream, where agent/auxiliary_hooks.py emits pre_auxiliary_call / post_auxiliary_call (observer-only, fail-open, aux_task set)` / `the main-loop pre/post_api_request events must NOT fire for aux calls (#79733)`；全库 `pre_auxiliary_call` 0 / `aux_task` 0）
+
+- **★旁路任务有自己的一组事件**：curator、vision、embedding、标题生成、session_search、压缩摘要这类 side-LLM 调用，每次物理尝试都在统一 relay 出口发 `pre_auxiliary_call` / `post_auxiliary_call`——**observer-only（观察者不改变调用成败）、fail-open（钩子崩了也照发）、带 `aux_task` 标身份**。
+- **★主循环事件绝不为旁路触发**：`pre/post_api_request` 只属于主循环；旁路流量混进去，调用数、迭代预算、重试阶梯会把"整理记忆"算成"用户这一轮"，审计口径整体失真（#79733 就是为此拆开）。
+- **★审计先分账再谈成本**：算一次会话花了多少，先按"主循环 / 旁路（哪个 aux_task）"两本账分开统计，再谈哪本贵；只报一个总数等于把优化方向交给运气。
+- **★判据**：看到"token 用量对不上轮数"或"模型被调了但用户没说话"，先查事件流有没有旁路冒充主循环；钩子这类 observer 必须 fail-open，否则一个统计钩子就能拖垮真实调用。
+- **★提升层**：工具（事件面分离）+ 工作流（成本分账）。与 r1287A 系偏好分层分工：那条管用户偏好作用域，本条管**计量口径的作用域**。

@@ -507,3 +507,11 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 - **★长度用脚本封顶，不靠自觉**：根 12k 字符、根到区域链 30k；超了就把长文搬到文档目录，根里只留指针。
 - **★判据**：根文件开始出现"只有某个模块才需要的细节"⇒ 分层错了；同一条规则在根和局部各写一遍 ⇒ 两处必然漂移，留一处 + 指针。
 - **★与 r969C 分工**：那条讲系统提示装配（三层装配 / 缓存边界分段 / 外部目录只带 AGENTS.md / 快照漂移进 CI）；本条讲**指令文件的目录分层与长度帽**，重叠约 45%。**提升层**：工作流（指令架构）+ 工具（长度门禁）。触发词：instruction hub、route table、area AGENTS.md、12k cap。
+
+## r1346A-2 · 会话内注入面阶梯：系统提示逐字节不变，中途内容只能挂用户行或工具结果（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `The system prompt is byte-stable for the life of a conversation; the ONLY context mutation is compression` / `Anything that must inject content mid-conversation rides a user message or tool result, never the system prompt` / `skill slash commands (agent/skill_commands.py) inject as a user message` / `/steer`, delivered as a standalone user row after a tool result (assistant(tool_calls) → tool → user is legal on every provider path)` / `never smeared onto the already-persisted tool row, which append-only persistence would leave divergent from the live request` / `Cron deliveries live in their own session for this reason`；全库 `byte-stable for the life` 0 / `smeared onto` 0）
+
+- **★注入位置有阶梯，不是"塞进提示就行"**：会话中唯一被许可的系统提示变更=压缩；其余一律降到用户消息或工具结果。技能斜杠命令走用户消息，子目录指令提示追加在工具结果里；**系统提示在整个会话生命周期内逐字节稳定**。
+- **★"追加在工具行上"与"单独一行"是两回事**：`/steer` 这类中途指令要作为**工具结果之后的独立用户行**（`assistant(tool_calls) → tool → user` 在所有 provider 路径都合法）；涂抹到已持久化的工具行上，append-only 持久化会让磁盘历史与真实请求分叉，下次重放就对不上。
+- **★严格角色交替是硬约束**：不出现连续两条同角色消息、不在循环中途塞合成用户消息；为躲这条约束而"合并相邻行"的路由，会把"5 条输入"折算成"1 轮"（见压缩的轮数预算）。
+- **★定时/异步投递另起会话**：cron 结果单独开会话，就是为了不往正在跑的对话里插一条消息。
+- **★判据**：任何"运行中要加一段指令"的设计，先问它落在哪一层（系统提示=铁定不行 / 用户行 / 工具结果）；答"系统提示"的方案直接驳回。**提升层**：工作流（注入面治理）+ 工具（消息流构造）。与 r969C-2 分工：那条管系统提示内部的稳定/易变分段，本条管系统提示之外的注入落点；与 r1345B-1 分工：那条管"谁能打散缓存前缀"，本条管"往哪儿注入才不打散"。

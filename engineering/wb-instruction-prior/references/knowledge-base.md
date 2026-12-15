@@ -55,3 +55,11 @@
 - **★旧入口只是兼容层**：只有当“还有迁移没走完”或“跨载体对齐需要 shim”时才动它；说不出这个理由，就不许往里加新东西。
 - **判据**：“旧入口也得同步才对称”＝**把兼容层当正式入口，永远拆不掉**；先写清 shim 的移除条件，再决定要不要加。
 - **与既有条分工**：既有的两级预算管体积与路由；本条管**入口的权威归属与兼容层退役**。重叠 <25%。→ **提升层**：可复用 Skill（入口治理）／工作流（兼容层退役）。
+
+## r1346A-3 · 指令文件的加载时点与来源边界：只在启动从工作目录读，安装树与他人 home 一律不认（来源：同上 `agent/AGENTS.md`，SHA `8602289b4e361852d97b8671488e13181deebfe9`；逐串命中 `Context files (agent/prompt_builder.py) load from the CWD only at startup and are capped` / `CONTEXT_FILE_MAX_CHARS` / `Never load an install-tree AGENTS.md as project context (PR #64611)` / `subdirectory hints reject paths outside the working dir so ~/.codex/AGENTS.md / ~/.claude/CLAUDE.md never mix in` / `head+tail truncated past _MAX_HINT_CHARS = 32_000` / `the truncation is logged, never queued as a chat status warning` / `context_file_max_chars does not raise that cap`；全库 `install-tree` 0 / `CONTEXT_FILE_MAX_CHARS` 0）
+
+- **★加载时点=仅启动**：工作目录的指令文件只在会话开始时读一次并施加字符帽（`CONTEXT_FILE_MAX_CHARS`、按上下文窗口的动态帽、配置项三者取紧）；**中途重读=主动打掉提示缓存**，所以"改完指令想立刻生效"应换会话，而不是热重载。
+- **★来源边界两道**：① 安装树里的 `AGENTS.md` 不得当项目上下文（否则一份仓库自带文件就能改你的行为，PR #64611 就是为此）；② 子目录提示拒绝工作目录之外的路径，`~/.codex/AGENTS.md`、`~/.claude/CLAUDE.md` 不会因为"正好在上级目录"混进来。判据：**"从哪读"与"读不读"是两条独立规则**，只做帽长不做来源校验，等于给外来文件开后门。
+- **★超帽行为要可预期**：回合内追加的指令提示按**头+尾**截断（中段丢弃）到 32k，截断只记日志、不排队成聊天里的状态警告（不打断对话）；且这个 32k 帽**不被 `context_file_max_chars` 抬高**——两个帽管两件事。
+- **★判据**：审计一条"总是莫名其妙遵守某规则"的会话，先查它有没有从安装树或他人 home 读进指令文件，再查是否中途热加载过（缓存被反复打断的另一半症状）。
+- **★提升层**：工作流（指令来源治理）+ 工具（帽与截断策略）。与 r1345B-5 分工：那条管"根/局部怎么分层与 12k/30k 帽"，本条管**加载时点与来源白名单**，重叠约 40%。
