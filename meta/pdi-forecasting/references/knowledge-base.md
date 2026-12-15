@@ -234,3 +234,6 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **★独点2 扩散卷积+双向**：空间算子是有向图上双向随机游走扩散（上游→下游且下游→上游），嵌入 GRU 成 DCGRU 层。消融 `DCRNN-NoConv` 大降、`DCRNN-UniConv` 差于双向→证明双向空间建模是关键。判据：报 DCRNN 必点"有向图+双向扩散"，不能只说用了图卷积。
 - **★独点3 排程采样+实证**：scheduled sampling 治 seq2seq 曝光偏差——训练按概率喂真值或自身预测、概率随训练从真值转向自预测→对推理期自身误差更鲁棒、改善长期预测。METR-LA/PEMS-BAY 上比当时 SOTA 提升 **12–15%**（长时程更显著），ICLR2018，arXiv:1707.01926。判据：12–15% 带数据集与"相对当时 SOTA"口径。
 - **分工**：vs §r1351C TCN（纯时间无空间图）/§r1325C Crossformer（学出来的 attention 跨维度）/§r1277C Autoformer（自相关分解）异命题。触发词：DCRNN、1707.01926、bidirectional random walk、DCGRU、scheduled sampling、METR-LA。来源=arXiv:1707.01926 v3 abs WebFetch200+alphaxiv+Scholar+ima meta 多域逐字，2026-12-15。
+
+## r1357C · FEDformer 频域增强分解预测（全文见 `references/r1357C_FEDformer频域分解预测.md`）
+- 一句话：point-wise 预测丢全局视图，用分解捕轮廓 + 频域稀疏捕细节；三条独点与来源见该明细文件。

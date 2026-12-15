@@ -2151,3 +2151,6 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★独点2 三类载体**：①文件符号链接（setuid `access()`→`fopen()` 按文件名非句柄，中间被换成软链→越权；PHP `is_link()`→`file_get_contents()` 同理读任意文件）②时间戳/元数据（`lstat()` 与 use 间 `printf` 有延迟）③业务逻辑（先 `SELECT` 查余额再 `UPDATE` 扣减→超卖/双花/绕过审批）。CISA KEV 真实在野含 CVE-2025-38352 Linux Kernel、CVE-2025-22224 VMware ESXi。
 - **★独点3 防御=合成一个原子操作**：CWE 逐字 `not perform a check before the use`；用 fd/O_NOFOLLOW/openat 代替路径、锁**前置于**检查（检查后加锁无效）、数据库改带条件单条 UPDATE+事务行锁、支付/注册加幂等键、临时文件 `mkstemp`/`O_EXCL`+私有目录。★退路（缩短窗口/用后 recheck）CWE 明确**不能根治**不许写成已修复。
 - **分工**：vs §r1223A IDOR（无并发窗口的越权）/§r906A 路径遍历（`../` 静态拼接）/§r896A 命令注入（拼命令串）异命题。触发词：TOCTOU、CWE-367、race condition、竞态条件、O_NOFOLLOW、openat、幂等键、check-then-act。来源=MITRE CWE 官方 WebFetch200 全文+h2security+softwaresecurity+itdef+csurface 多域逐字，2026-12-15。
+
+## r1357A · 暴力破解 / 撞库 / CWE-307（全文见 `references/r1357A_暴力破解撞库CWE307.md`）
+- 一句话：认证面可被廉价重试不等于"密码不够强"，防御重心在限制尝试速率与多因子，而非只加长口令；三条独点与来源见该明细文件。

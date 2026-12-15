@@ -477,3 +477,6 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - **★独点2 目标**：`L_ORPO=L_SFT+λ·L_OR`，`L_OR=−log σ(log(odds(y_w|x)/odds(y_l|x)))`，`odds=P/(1−P)`。用 odds ratio 不用 probability ratio 因**分布更宽、log-odds 对称**（PR 与 SFT 结合会过度压制 dispreferred logits 致退化）；chosen 的 NLL 复用其 logprob→**一次前向同时算 SFT 与偏好信号**，无需第二模型；数值稳定用 log1p/expm1。λ 默认 0.1，过大惩罚盖过学习信号损基础能力。
 - **★独点3 效率+实证**：既不要 reference model 也不要独立 SFT 阶段，实际训练**算力不到 DPO 一半**；仅 UltraFeedback 单 epoch，Mistral-ORPO-β 达 AlpacaEval2.0 **12.20%**/MT-Bench **7.32**，超 13B SOTA；对 DPO 胜率随规模增大。判据：引用带模型规模与基准名，不写普适常数。
 - **分工**：vs §r808B DPO（需 reference+SFT 两阶段）/§r797C PPO+§r880B TRPO（在线 RL 要 reward model）/§r815B CQL+§r820B Decision Transformer（离线 RL 非偏好对齐）。触发词：ORPO、2403.07691、odds ratio、reference-free、monolithic、EMNLP2024。来源=arXiv:2403.07691+ACL 2024.emnlp-main.626+OpenReview+alphaxiv+HF wiki 多域逐字，2026-12-15。
+
+## r1357B · SimPO 无参考偏好优化（全文见 `references/r1357B_SimPO无参考偏好优化.md`）
+- 一句话：DPO 的隐式奖励与生成指标不对齐，SimPO 去掉参考模型、改用长度归一化的平均对数概率作奖励；三条独点与来源见该明细文件。
