@@ -153,3 +153,39 @@
 - **★`disabled` 是唯一"每次挂载都重算"的开关**：同一份清单可以按平台/环境自门禁（这一行今天装不装，取决于挂载时的上下文）。
 - **★判据**：把表达式塞进 `name` 或 `inject` ⇒ 静默不生效（字符串恒真），排查时只会看到"明明写了却没变化"；把环境判断散在各插件里 ⇒ 无处统一。
 - **提升层**：工具（配置表达式的求值边界）。触发词：!!js、config only、disabled per mount、metadata stays static。
+
+## r1343C-1 · 条目必须有稳定 `id`：没有 id 的条目每次读配置都算"新增"，改一行就整条重挂载（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/cordis-tutorial/06-composition-and-hmr.md`，SHA `286e0fb58aad5619e83c018708af64be23fb67bd`，2026-12-15 r1343C 经 GitHub MCP 实拉；逐串命中 `id gives the entry a stable identity so the loader can tell an edit to an existing entry apart from a removal plus an addition` / `Editing cordis.yml itself is also picked up: the loader diffs entries by id and mounts, unmounts, or reconfigures only what changed` / `an entry without one gets a generated id on every read, so after any config-file edit it counts as removed-plus-added and remounts even if its own lines did not change`；全库 `FiberState` 0 / `条目身份` 1（异语境））
+
+- **★`id` 是"这条配置是谁"的答案**：有了它，加载器才能把"同一条被编辑"与"删一条又加一条"分开，从而只对真正变化的条目做 mount / unmount / reconfigure。
+- **★没有 id = 每次读都换一个新身份**：改配置文件任意一行，所有无 id 条目都被算成"删旧增新"，**即使它自己的行没动**也会重挂载——状态、连接、缓存全丢。
+- **★判据**：清单里条目越多、改动越频繁，缺 id 的代价越大；"改个无关开关把登录态清零"就是这个病的典型症状。
+- **提升层**：工具（配置条目身份）+ 工作流（增量装配）。**与既有条分工**：r1342A-4 的 remount 讲"同一模块重跑 register"；本条讲**配置层面的身份与 diff 粒度**，重叠约 20%。触发词：stable id、diff by id、generated id per read、remount。
+
+## r1343C-2 · `disabled: true` 是"卸载不删条目"：翻回来时插件与它服务的所有下游一起恢复（来源：同上；逐串命中 `disabled: true unmounts a plugin without deleting its entry — flip it back and the plugin (and everything PENDING on its services) loads again`）
+
+- **★停用 ≠ 删除**：条目还在，只是不挂载——保留配置、保留位置、保留它提供的能力名。
+- **★恢复是连带恢复**：翻回 `false` 时，插件本身**以及所有在它服务上 PENDING 的下游**一起加载——停用一个基础服务等于停用一整片子图。
+- **★判据**：用"注释掉整段"代替 `disabled` ⇒ 配置漂移、下游引用悬空；用删除代替停用 ⇒ 临时排障变成不可逆的结构变更。
+- **提升层**：工具（条目停用语义）+ 工作流（灰度/排障开关）。触发词：unmount without deleting、flip back、PENDING downstream resumes。
+
+## r1343C-3 · 分组整体装卸、`isolate` 给组独立服务实例：两套配置同名服务互不干扰（来源：同上；逐串命中 `Groups nest a sub-list of entries that load and unload as one unit` / `isolate gives a group its own instance of a service name — two groups can each see a differently configured shell provider without affecting each other`）
+
+- **★group = 原子装卸单元**：一组条目一起加载、一起卸载，避免"半个子系统在跑"。
+- **★`isolate` = 按组隔离同名服务**：两个组各自看到自己那份配置的 `shell` 提供者，谁改都不影响对方。
+- **★判据**：把"需要一起生灭的东西"平铺在顶层 ⇒ 一次失败留下半套；把不同租户/不同配置的服务共用一个实例 ⇒ 一方的改动污染另一方。
+- **提升层**：工具（装配单元与隔离面）+ 工作流（多环境并跑）。触发词：group as one unit、isolate、own instance。
+
+## r1343C-4 · PENDING 是合法状态而非故障：依赖没人提供的插件会永远静默等待，诊断靠枚举 fiber 状态（来源：同上；逐串命中 `a plugin whose inject names a service nobody provides waits forever, printing nothing` / `No error — PENDING is a legitimate state, since the provider may be mounted later` / `for (const fiber of runtime.fibers) if (fiber.state === FiberState.PENDING)` / `When a plugin does nothing and reports nothing, inspect its fiber state`）
+
+- **★"什么都不发生"要当成一种状态来查**：依赖服务没提供者 → 插件停在 PENDING，**永远不打印、不报错**——因为提供者可能稍后才挂上，这是设计而非缺陷。
+- **★诊断动作是可枚举的**：遍历插件注册表里的每个 fiber，只筛 `PENDING` 并报出"缺哪个必需服务"，比翻日志快。
+- **★不要用"全部 ACTIVE"当健康判据**：加载器自身与 Include 也会作为 ACTIVE 出现，按状态过滤才有意义。
+- **★判据**：把静默等待当"加载成功" ⇒ 排查时看到"配置写了、日志没有"却无从下手。
+- **提升层**：工具（状态枚举诊断）+ 工作流（无输出即查依赖）。触发词：PENDING is legitimate、fiber state、required service missing。
+
+## r1343C-5 · 热替换成立的前提是"卸载会释放效果、加载按依赖顺序"，且 HMR 自己也要依赖（logger / timer）才能工作（来源：同上；逐串命中 `Because unloading releases effects and loading follows dependencies, HMR can replace a running plugin by unloading and loading it` / `HMR logs through the Cordis logger service, so without a console exporter you would not see its messages` / `it injects the timer service for debouncing — without @deepseek-ai/cordis-plugin-timer it sits in PENDING forever, silently` / `The old instance unloaded (all its effects unwound), the new code loaded, apply ran again`）
+
+- **★热替换不是黑魔法，是两个既有性质的推论**：卸载时把注册的 effect 全部解开，加载时按依赖顺序重排——所以"换一个正在跑的插件"= 卸载 + 加载。
+- **★"改代码生效"依赖两个支持插件**：日志导出（否则看不到 HMR 在说什么）与 timer（去抖，否则 HMR 自己 PENDING 静默）。
+- **★判据**：如果卸载不释放效果，热替换必然泄漏（旧监听器还在、旧定时器还在）；如果加载不看依赖，重启顺序会随机失败。
+- **提升层**：工作流（热替换条件）+ 工具（HMR 依赖清单）。**与既有条分工**：r1343C-2 讲停用与下游连带；本条讲**替换机制的前提与自身依赖**，重叠约 20%。触发词：unload releases effects、load follows dependencies、logger exporter、timer debounce。
