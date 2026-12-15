@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -208,3 +208,23 @@ sources:
 - **★`numFmtId` 只是编号**：自定义格式要另有对应的 `numFmt` 记录，内建格式用保留编号；编号悬空时单元格显示的是常规格式。→ 判据：**数字格式变成 0.00 或整数**，先查 `numFmtId` 有没有落地的 `numFmt` 定义。
 - **★`s` 索引指向 `cellXfs`，不是样式名的索引**：一格一 `s`，样式名只是 `cellStyles` 里带 `xfId` 的标签；改样式名不影响已设 `s` 的格子。→ 判据：**改“样式名”后部分格子没跟着变**，是它们只记了 `s` 序号。
 - **提升层**：工具（xf 两层 + apply 开关 + numFmtId）/ 工作流（模板样式可复现）/ 可复用 Skill（“格式不生效”三步排查：apply → numFmt → s 悬空）。触发词：cellXfs、cellStyleXfs、xfId、applyFont、applyFill、numFmtId、格式不生效。
+
+## r1366B-1 · 数据验证的“提示框位置”是表级、不是格级；一条规则可挂多区域（来源：Microsoft Learn《dataValidations 元素》140,635B 与《dataValidation 元素》147,009B，2026-12-16 r1366B 实拉；逐串命中 `The x-coordinate (relative to window) of top-left corner of the data validation input prompt (textbox). This is per sheet, not per cell. Units in pixels` / `A boolean value indicating whether all input prompts for the worksheet are disabled` / `The expected number of data validation items for this worksheet` / `Range over which data validation is applied` / `ST_Sqref`；全库 `xWindow` 0 / `disablePrompts` 0 / `sqref` 命中 3 处均为 r1362B 条件格式语境）
+
+- **★提示框坐标住在集合元素上，一个表只有一套**：`xWindow`/`yWindow` 是 `dataValidations` 的属性，原文注明 “per sheet, not per cell”、单位像素。→ 判据：**想给每条规则单独摆提示框位置做不到**，改了就会改到全表。
+- **★`disablePrompts` 是总闸**：一句为真就把整张表的输入提示全关，不用逐条改 `showInputMessage`。
+- **★一条规则可覆盖不连续多区域**：`@sqref` 类型是 `ST_Sqref`（引用序列），`C3:C8 E3:E8` 一条就能挂两段，不必复制规则；`count` 只是集合里的期望条数。
+- **提升层**：工具（集合级 vs 条目级属性的分工）/ 工作流（一份模板多处取值约束）/ 可复用 Skill（“提示框跑位、提示不弹”归因）。触发词：dataValidations、xWindow、disablePrompts、sqref、输入提示不显示。
+
+## r1366B-2 · `imeMode` 只在中文/日文/韩文环境生效，其余环境回落到 `noControl`（来源：同页 147,009B，2026-12-16 r1366B 实拉；逐串命中 `Only applies for these languages` / `Chinese Simplified` / `Japanese` / `Korean` / `When imeMode is set but the application's language is not one of the languages listed above, then the default value is noControl` / `'1' means empty entries are OK and do not violate the validation constraints`）
+
+- **★`imeMode` 不是“字符集限制器”**：它约束的是输入法的输入模式，而且**只在简中/繁中/日/韩四种界面语言下生效**；换到别的语言环境，原文直接写明默认值变 `noControl`，等于没设。→ 判据：**要“这列只能输数字/日期”，用 `type`+`operator`+`formula1`，不要押在 `imeMode`**。
+- **★`allowBlank='1'` 表示空值不违规**：原文 “empty entries are OK and do not violate the validation constraints”。→ 判据：**写了必填却允许留空**，就是漏了 `allowBlank="0"`（省略时按不允空处理）；做“必填清单”时，空行判定要单独算。
+- **提升层**：工具（imeMode 的生效边界 + allowBlank 语义）/ 可复用 Skill（“验证没起作用”的两条首查项）。触发词：imeMode、allowBlank、必填、只能输数字。
+
+## r1366B-3 · 排序记录里的 `ref` 是“整个数据区”，不是“排序列”（来源：Microsoft Learn《sortState 元素》140,019B，2026-12-16 r1366B 实拉；逐串命中 `The whole range of data to sort (not just the sort-by column)` / `Flag indicating whether or not to sort by columns. Only applies to ranges that don’t have AutoFilter applied` / `Strokes or PinYin sort method. Applies only to these application UI languages` / `Flag indicating whether or not the sort is case-sensitive`；全库 `sortState` 0 / `columnSort` 0）
+
+- **★`ref` 写小了的后果是“只挪一列、整行错位”**：原文明确 “The whole range of data to sort (not just the sort-by column)”。排序列由 `sortCondition/@ref` 指，`ref` 必须是**含表头的整块数据区**。
+- **★`columnSort` 只在没有 AutoFilter 的区域可用**：原文限定 “Only applies to ranges that don’t have AutoFilter applied”；两者叠在同一区域时按 AutoFilter 走。
+- **`sortMethod` 是给中日文用的**：笔画/拼音排序只在这三种界面语言下可选；`caseSensitive` 才管大小写。
+- **提升层**：工具（`ref` 与 `sortCondition` 分工）/ 工作流（脚本排序前先算整块区域）/ 可复用 Skill（“排序后列错位”归因）。触发词：sortState、sortCondition、ref、columnSort、排序错列。
