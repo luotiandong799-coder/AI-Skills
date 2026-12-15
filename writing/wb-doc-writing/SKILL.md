@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.43.0
+version: 1.44.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -269,3 +269,24 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★交付前必须转成图看一遍**：docx → PDF → 每页出图逐页读；打包前顺手删掉 ZIP 的目录条目（`zip -d output.docx '*/'`），否则某些云协作服务会拒开。→ 判据：**没渲染过的 docx 不算交付**，XML 校验通过只说明结构合法。
 - **提升层**：工具（OOXML 解包/回包与校验脚本）/ 工作流（合并 run → 改 XML → 回包 → 转图看）/ 可复用 Skill（修订痕迹与段落删除判据）。触发词：merge_runs、extractall 不用 unzip、delText、del 元素顺序、删段落标记=并入下段、PositionalTab、转图验收。
 ## r1300B · 论证接地 / 长文协作节奏 / 格式五问 / explore-exploit 分离（4 点，正文在 references/knowledge-base.md）
+
+## r1361A-1 · 目录域不自算页码：生成端只能“标脏”，让 Word 打开时算（来源：Microsoft Learn《Generating Table of Contents and Applying a Custom Style》档案帖 3,830B 与《Open XML SDK v2 FAQ Part 1》§8/§9，2026-12-15 r1361A 实拉；逐串命中 `Creating a table of contents requires some kind of layout engine in order to determine page numbers` / `the Open XML SDK does not perform layout functionality` / `Set the dirty attribute to have a value of true within the fldChar element` / `Set the upateFileds element in Settings.xml to be true` / `let Word update the TOC on open` / `{ TOC \o "1-3" \h }`；全库 `updateFields` 0 / `目录域` 0）
+
+- **★目录不是正文，是一段域代码**：TOC 由 `fldChar/instrText` 组成，页码必须由排版引擎算；程序化生成只能把内容与标题写进去，算不出页码。→ 判据：**打开文档目录为空或页码是 0，不是“没生成”，是“域没更新”**。
+- **★两个开关缺一不可**：`<w:fldChar w:dirty="true"/>` 标记该域待重算；`settings.xml` 里 `<w:updateFields w:val="true"/>` 让 Word 打开文档时统一更新域。只置其中一个，多数版本仍显示旧值。→ 判据：**交付前必须真打开一次看目录，XML 里有 instrText 不等于用户看得到页码**。
+- **★收录层级写在域指令里**：`TOC \o "1-3" \h` 的 `1-3` 是标题级别范围，`\h` 生成可点击跳转；要四级标题进目录就改成 `1-4`，不是去加样式。→ 判据：**“目录里少了某级标题”先看 `\o` 范围，再看那级是否真用了 Heading 样式**。
+- **提升层**：工具（OOXML 域与 settings 写入）/ 工作流（生成 → 标脏 → 打开重算 → 转图验收）/ 可复用 Skill（目录域判据）。触发词：TOC、updateFields、dirty、fldChar、instrText、目录页码为 0。
+
+## r1361A-2 · 编号是三层引用：抽象定义 → 实例 → 覆盖，计数“自上次重启以来”（来源：Microsoft Learn《在 Open XML WordprocessingML 中使用编号列表》33,533B 与 Technet Wiki《Office Word Basic operations: Open XML SDK 2.5》28,196B，2026-12-15 r1361A 实拉；逐串命中 `w:startOverride` / `w:lvlOverride` / `w:num w:numId="2"` / `w:abstractNumId` / `AbstractNum comes first and then NumberingInstance` / `The order seems to matter or it will not pass the ... validation test` / `calculated ... since the last restart` / `w:numPr`；全库 `startOverride` 0 / `abstractNumId` 0）
+
+- **★编号分三层，段落只引用最外层**：`abstractNum`（每级编号格式与文本模板）→ `num`（numId 指向某个 abstractNumId，可有多个实例）→ `lvlOverride/startOverride`（实例级覆盖起始号）；段落用 `w:numPr` 的 `numId/ilvl` 指实例，样式也能挂 `numPr`，此时段落不必重复写。→ 判据：**要“同样格式但重新从 1 开始”，新建一个 num 实例，不是复制 abstractNum**。
+- **★同一个 numId 就是同一条编号流**：编号值按“自上次重启以来该级段落数”计算，两份不相干列表复用同一 numId 会**接着上一个列表继续编号**。→ 判据：**第二份列表从 5 开始，先查它是不是复用了第一份的 numId**。
+- **★numbering.xml 内部有强制顺序**：`AbstractNum` 必须排在 `NumberingInstance` 之前，顺序颠倒过不了验证、部分客户端直接判文件损坏；新增定义要插在“最后一个 AbstractNum 之后、第一个 NumberingInstance 之前”。→ 判据：**手写 numbering part 后跑一次 Open XML 验证，别只看 Word 能不能开**。
+- **提升层**：工具（numbering part 三层结构与顺序）/ 工作流（样式挂编号 → 需要重开时建新实例）/ 可复用 Skill（编号续号与重启判据）。触发词：numId、abstractNumId、lvlOverride、startOverride、编号从中间开始、多级列表。
+
+## r1361A-3 · 段落属性修订存的是“改前状态”；行插入不管单元格；移动靠 range id 配对（来源：Microsoft Learn《How to: Accept all revisions in a word processing document》4,693B（引 ISO/IEC 29500），2026-12-15 r1361A 实拉；逐串命中 `The child element of this element contains the complete set of paragraph properties which were applied to this paragraph before this revision` / `when these properties became a "former" set` / `This setting shall not imply any revision state about the table cells in this row or their contents` / `must be revision marked independently` / `w:moveFromRangeStart w:id="0" w:name="aMove"` / `pertains solely to the paragraph's existence as a distinct entity`；全库 `pPrChange` 0 / `moveFromRangeStart` 0）
+
+- **★`pPrChange` 里装的是旧值**：该元素子节点是“这次修订之前”的完整段落属性，属性上是时间（date/author）。→ 接受=删掉 `pPrChange`（保留当前 pPr）；拒绝=用它的子 `pPr` 覆盖当前 pPr。→ 判据：**“拒绝后格式没回退”，八成是把它当新值用了**。
+- **★行级 `ins/del` 不覆盖单元格**：`trPr/ins` 只声明这一行是插入的，格内文字与单元格本身要各自带修订标记；只包行会得到“半新半旧”的表。→ 判据：**审修订表时按行、按格两层查，不要看到 tr 有 ins 就收工**。
+- **★移动 ≠ 先删后插**：`moveFrom/moveTo` 用 `moveFromRangeStart/End` 与 `moveToRangeStart/End` 的 `w:id` 配对成一次移动，不改变段落内文字的修订状态。→ 判据：**把移动按 ins+del 重写，会丢掉“同一段被搬走”的语义，审稿人看到的是删一段又加一段**。
+- **提升层**：工具（修订元素语义与接受/拒绝映射）/ 工作流（改属性前先取旧 pPr，改后包 Change）/ 可复用 Skill（修订三件套判据）。触发词：pPrChange、trPr ins、moveFrom、moveTo、range id、拒绝修订没回退。
