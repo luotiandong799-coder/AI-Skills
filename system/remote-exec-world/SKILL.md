@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 module: SI
 description: >-
@@ -95,3 +95,12 @@ description: >-
 - **★领取与释放必须同一个键**：领取发生在"某个档的作用域"里，释放若在主线程（作用域已退出）解析，就会解析到启动档——于是每个次级档的领取都泄漏，任务跳过窗口直到强制回收。**不要从复合键的一半重建 home 路径**（键做过规范化）。
 - **★集合变化要回收**：本轮服务的 home 列表每轮重发布，离开集合的 home 的并行池要被回收，否则每个曾服务过的 home 永久留一个线程池。
 - **判据**：多实例下出现"任务卡在运行中/幽灵任务/资源不释放" ⇒ 查键是不是裸 id、释放是不是在作用域外解析。
+
+## r1348C-3 · 唯一写者 + 所有者栅栏（epoch）：接管先拿锁再 bump，顺序反了就把活着的写者踢出局（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/session-storage.md`，SHA `f5c4a2568e9a43f5a9c06ebe7c1091cebf61e3d7`，2026-12-15 r1348C 经 GitHub MCP 实拉全文；逐串命中 `The agent's gateway is the only writer of canonical sessions` / `Out-of-process managed workers write through that owner (RuntimeSessionStore RPC), never by opening state.db for transcript writes themselves` / `The runtime_epoch row is the store's owner fence: the gateway captures it once at boot and every write is checked against it, so bumping it is a takeover` / `begin_runtime_epoch() refuses a bump while another process holds the agent's gateway.lock flock, because a stray bump leaves the running gateway permanently behind the fence` / `every write on that store then fails with stale_epoch until it restarts, and /reset does not recover it`；全库 `runtime_epoch` 0、`stale_epoch` 0）
+
+- **★写入只许一条路**：网关是唯一规范会话写者；CLI/TUI/桌面/API/ACP/cron/bot/kanban 全是客户端，经会话权威接口提交输入；进程外托管 worker 只走所有者 RPC，**绝不自己打开库写转写**。
+- **★栅栏用"启动时捕获一次 + 每次写校验"实现**：epoch 变 = 换主。
+- **★只有锁持有者能 bump**：没有锁就 bump，正在跑的写者会**永久落在栅栏后面**，此后每次写都 `stale_epoch`，重启才恢复，复位操作救不回来。
+- **★推论一：接管的顺序是"先拿锁，再 bump"**——反了就是把活着的写者踢出局。
+- **★推论二："写失败但版本号很新"要查是不是别人在你不知情时 bump 过**。
+- **判据**：多进程共享一个状态库时，先问"谁是唯一写者、栅栏在哪、谁有权抬栅栏"。**提升层**：工具（并发写控制）/工作流（多客户端架构）。触发词：single writer、RuntimeSessionStore RPC、runtime_epoch、owner fence、begin_runtime_epoch、stale_epoch、takeover。

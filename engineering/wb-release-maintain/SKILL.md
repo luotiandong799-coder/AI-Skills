@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.212.7
+version: 1.213.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -459,3 +459,10 @@ modules: EI
 - **★`waitForInstall` 只读结果不取消**；**完成的结果不保留**，返回 `null` 既不建立"成功"也不建立"取消"——未知就是未知。
 - **判据**：覆盖安装 ⇒ 旧插件还在跑、新代码半生效；失败只报错不装回 ⇒ 用户停在"没装成也没旧版"；把 `null` 当失败重试 ⇒ 二次安装打在同一份被改过的状态上。
 - **提升层**：工作流（更新事务）／工具（结果查询语义）／可复用 Skill（"卸载先行 + 按 spec 装回"）。
+
+## r1348C-5 · "恢复"只搬行表、不搬运行账本：部分账本会重放已开始的效果、收养别人的 worker（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/session-storage.md`，SHA `f5c4a2568e9a43f5a9c06ebe7c1091cebf61e3d7`，2026-12-15 r1348C 经 GitHub MCP 实拉全文；逐串命中 `hermes sessions recover copies the row-bearing tables above into the recovered database` / `The four runtime-ledger tables (runtime_epoch, session_admissions, worker_executions, worker_receipts) are inventoried and reported as excluded, not copied` / `a partial ledger could replay started effects or adopt another owner's workers` / `A full hermes backup restore keeps the complete ledger for startup reconciliation instead` / `its row count is verified like sessions/messages`；全库 `state.db` 0）
+
+- **★恢复与备份是两个承诺**：`recover` 到"能读"（行表搬过去，派生面如全文索引与 schema 版本**重新生成**）；`backup` 到"能续跑"（**完整账本**留着，启动时对账）。
+- **★四张运行账本表一律不复制、只登记为"排除"**：所有者栅栏、输入队列、worker 执行记录、worker 回执——半套账本会**重放已开始的效果**或**收养别人的 worker**。
+- **★懒创建的表也要清点**：投递义务账本在源库存在时必须一起验行数，别因为"平时没有"就静默漏一表。
+- **★判据**：灾难恢复后出现"任务重复执行 / 结果串到别人的任务" ⇒ 查是不是把运行账本一起搬了过去。**提升层**：工作流（备份/恢复边界）/工具（账本清点）。触发词：sessions recover、row-bearing tables、runtime-ledger excluded、replay started effects、adopt another owner's workers、full backup restore。

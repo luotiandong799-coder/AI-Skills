@@ -5251,3 +5251,13 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★中间态加载走强制重扫**：首次扫描后有 `_discovered` 短路，中途装/启/更/重载插件若不强制重扫，新能力永远不出现。**"装完没反应"多数是短路没绕开**。
 - **★激活摘要要按生效时机分级**：钩子立即生效、工具与提示下一会话生效、MCP 服务器要等显式 reload；把这三档混成一句"已安装"，用户必然在下一轮问"为什么没变"。
 - **判据**：诊断"插件/技能装了不生效"时，先查发现是否被短路、再看摘要说的生效档位，别先怀疑代码。
+
+## r1348C-4 · 写竞争的"短超时 + 预算 + 抖动"三件套：确定性退避会让所有写者同间隔重试，形成护航（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/session-storage.md`，SHA `f5c4a2568e9a43f5a9c06ebe7c1091cebf61e3d7`，2026-12-15 r1348C 经 GitHub MCP 实拉全文；逐串命中 `Short SQLite timeout (1 second) instead of the default 30s` / `Time-budgeted application-level retry with random jitter (20-150ms for the first 2s, then 250ms-1s): 20s for routine writes, 60s for transcript writes, 0.5s for observation-only activity writes` / `BEGIN IMMEDIATE transactions to surface lock contention at transaction start` / `This avoids the "convoy effect" where SQLite's deterministic internal backoff causes all competing writers to retry at the same intervals` / `Periodic WAL checkpoints every 50 successful writes (PASSIVE mode)` / `logs a WARNING naming the process that held the lock ... read from /proc/locks`；全库 `护航` 0、`SQLITE_BUSY` 0）
+
+- **★默认 30s 超时是错误默认**：多进程共享一个库时用 1s 超时，把"等"从驱动层挪到应用层——**应用层才知道这次写值不值得等**。
+- **★预算按用途分档**：常规 20s、必须成功的转写 60s、只写观测数据 0.5s（观测失败不该拖住回合）。
+- **★抖动是必需的**：SQLite 内部退避是确定性的，所有写者会在**同一间隔**重试（护航效应）；加 20–150ms 起步、2s 后 250ms–1s 的随机抖动才能散开。
+- **★`BEGIN IMMEDIATE` 把锁竞争提前到事务开始**，别等到提交才失败。
+- **★每 50 次成功写做 PASSIVE checkpoint**，防止 WAL 无限增长。
+- **★失败要指名持锁者**：Linux 上读 `/proc/locks` 按字节偏移解码（`state.db-shm` 120=WAL 写、121=checkpoint、123–127=读槽；主库 1GiB 待定页=回滚日志 PENDING/RESERVED/SHARED）——**扫打开的文件描述符没用，每个进程都开着库**。
+- **判据**：`database is locked` 出现，先查预算与抖动，再查谁持锁。**提升层**：工具（写重试策略）/工作流（并发诊断）。触发词：convoy effect、1s timeout、time-budgeted retry、random jitter、BEGIN IMMEDIATE、PASSIVE checkpoint、/proc/locks、session_persistence_failed:locked。

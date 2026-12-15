@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.0.21
+version: 1.1.0
 agent_created: true
 module: SI
 description: >-
@@ -255,3 +255,18 @@ node ...\audit.mjs --json
 - **★edit 是部分替换但运行时校验"至少一个字段"**；create 省略 `maxGoalRounds` 时由服务配置补默认，**调用方的省略与部署的选择分开解析**。
 - **判据**：把 blocked 当"没在跑" ⇒ 路由拿不到失败原因，重启后又去重试注定失败的事；允许 create 覆盖 active ⇒ 旧目标的轮次预算与历史被静默丢弃。
 - **提升层**：工作流（目标生命周期）／可复用 Skill（长任务状态机）。
+
+## r1348C-1 · 就地压缩留下"压缩两代"：归档行与当前行合法同名同内容，别当重复删（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/session-storage.md`，SHA `f5c4a2568e9a43f5a9c06ebe7c1091cebf61e3d7`，2026-12-15 r1348C 经 GitHub MCP 实拉全文；逐串命中 `In-place compaction archives old rows with active=0 and inserts the retained context as active=1 rows` / `A protected message can therefore legitimately appear in both generations with identical content and timestamp` / `Do not delete these archive rows as duplicates` / `Diagnose duplicate *live* writes using active=1, and check the database's agent as well as the session ID when investigating history that appears to revert`；全库 `两代并存` 1 处为插件热替换契约，压缩代维度 0）
+
+- **★两代是设计，不是脏数据**：旧行 `active=0` 归档、新行 `active=1`；受保护消息可以在两代里**同内容、同时间戳**出现。**删"重复"= 删掉归档代**，之后历史再也回滚不了。
+- **★查"重复的活写"只看 `active=1`**：把两代一起数，必然数出双份。
+- **★"历史看起来回退"要同时核"库归属的 agent"与"会话 id"**：同名会话在两个 agent 的库里是两份；只比 session_id 会读到另一个 agent 的历史。
+- **判据**：压缩后审计"这条消息怎么出现两次" ⇒ 先分代（active 位），再分库（agent）。**提升层**：工具（归档语义）/工作流（历史核对）。触发词：in-place compaction、active=0/1、protected message、archive rows not duplicates、agent + session ID。
+
+## r1348C-2 · 每条消息一个稳定 uid：克隆、压缩、轮转、重发都复制同一个身份（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/session-storage.md`，SHA `f5c4a2568e9a43f5a9c06ebe7c1091cebf61e3d7`，2026-12-15 r1348C 经 GitHub MCP 实拉全文；逐串命中 `message_uid is the durable per-message id (32 hex, uuid4().hex): minted once at a row's first insert and copied by every clone` / `so one logical message keeps one uid while its physical id changes` / `Row-addressed rewrites leave it alone` / `stripped from provider requests` / `absorbed_message_uids is the merge witness` / `tool_call_uids ... because provider tool-call ids repeat`；全库 `message_uid` 0）
+
+- **★逻辑身份与物理行号分离**：uid 在首次插入时生成，**所有克隆路径**（就地压缩代、轮转出的子会话、并发尾克隆、整段替换重发、导入导出）都复制它；行号变、身份不变。
+- **★行地址改写不动 uid，发给 provider 的请求里要剥掉**：内部 id 不该进模型上下文。
+- **★合并要留"见证"**：被折进本行的 uid 列成清单（交替修复的用户/助手合并、压缩的在飞重述与锚点折叠、相邻用户合并），幸存者保留**第一个成员**的 uid——否则事后无法回答"这行吞了谁"。
+- **★工具调用 id 会重复，所以要按"每次出现"给 uid**：同一响应内重复的 id 共享一个 uid；两次助手轮折叠后，一个 id 映射成 uid **列表**，按调用顺序；工具结果行存配对值。原始 `tool_calls` JSON 不许改。
+- **判据**：上下文引擎/记忆/审计要按消息做状态 ⇒ 键必须是 uid，**不能用行号、时间戳或 provider 的 tool id**。**提升层**：工具（消息身份）/工作流（跨代记账）。触发词：message_uid、物理 id 变身份不变、absorbed_message_uids、tool_call_uids、按出现次数的 id。
