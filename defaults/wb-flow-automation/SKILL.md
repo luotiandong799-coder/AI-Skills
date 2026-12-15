@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.4.0
+version: 1.5.0
 module: AUTO
 modules: AUTO
 ---
@@ -149,3 +149,25 @@ modules: AUTO
 - **★Tool 插件允许"一进一出"**：同一个插件可以既暴露 Tool（被 LLM 调用，主动发消息）又暴露 Endpoint（接收外部回调），典型是聊天机器人——发消息与收回调本就是一对。→ 判据：**双向能力的服务优先按 Tool+Endpoint 建一个插件**，而不是硬拆成两个再互相找。
 - **★权限面随捆绑扩大**：每多暴露一种类型就多一组凭据与入口，拆包的理由是"最小权限"，不是"看起来整齐"。
 - **提升层**：工具（插件权限面设计）。触发词：Model plugin bundle、Tool plus Endpoint、Discord bot、least privilege plugin。
+## r1359B-1 · 事件源是独立的生产者：一份采集喂多个流程，且能被平台外消费（来源：pipedream.com/docs/sources.md，2026-12-15 r1359B 实拉；逐串命中 `Event sources run as separate resources from your workflow` / `trigger multiple workflows using the same source` / `separate the data produced by a service (the event source) from the logic to process those events` / `access events emitted by sources using … SSE and REST APIs` / `you can add any number of triggers to a workflow`）
+
+- **★事件源不是流程的一部分，是独立资源**：它自己跑采集、自己发事件，一个 source 可以触发任意多个流程。→ 判据：**同一份数据要给三个用途，建一个 source 挂三个流程，而不是建三个流程各轮询一遍**（省配额、省 API 额度、避免三份游标漂移）。
+- **★这套模型的价值是把"生产"与"处理"解耦**：采集逻辑改动不影响下游，下游改逻辑不重连账号；职责边界清楚后，排障只需判断"事件有没有进来"。
+- **★事件可以被平台外消费**：source 发出的事件能通过 SSE 与 REST API 取走，自有服务不必依赖流程。→ 判据：**要喂自建系统时优先订 source**，别让流程当消息总线。
+- **★一个流程可以挂多个触发器**：右上菜单 `Add trigger` 继续加；但事件对象形状随 source 变（RSS 有 `url/title`，日历有标题与起止），下游字段引用要按具体 source 写。
+- **提升层**：工作流（采集与处理分层）。触发词：event source、shared source、multiple triggers、SSE、steps.trigger.event。
+
+## r1359B-2 · 长等待不是"挂着等"：暂停时把执行数据落库，恢复时重载续跑（来源：docs.n8n.io Wait 节点，2026-12-15 r1359B 实拉；逐串命中 `When the workflow pauses it offloads the execution data to the database` / `the workflow reloads the data and the execution continues`）
+
+- **★Wait 的本质是"挂起+卸载"**：执行到 Wait 即把执行数据写进数据库、让出进程；条件满足再读回来从中断点继续，数据与上下文一致。
+- **★所以长等待不占着 worker，也不怕重启**：跨天审批、隔夜回调这类场景应该用 Wait，而不是循环 sleep 或轮询——后者既烧执行额度又会在重启时丢状态。
+- **★恢复条件有四种，选错就是白等**：固定时长、指定时刻、收到 HTTP 调用、收到表单提交；"等外部系统回调"必须选 Webhook 或表单，别用固定时长猜。
+- **提升层**：工作流（持久化等待）。触发词：Wait node、offload to database、resumeUrl、pause execution、form submitted。
+
+## r1359B-3 · 恢复 URL 是"逐次执行唯一"的：写死会串号，部分执行会改地址（来源：同上 Wait 节点 On Webhook Call 段，2026-12-15 r1359B 实拉；逐串命中 `generated at runtime` / `unique to each execution` / `you must manually append it to the webhook URL before exposing it` / `Partial executions of your workflow changes the $resumeWebhookUrl` / `runs in the same execution as the Wait node`）
+
+- **★`$execution.resumeUrl` 每次执行现生成且唯一**：同一流程两次执行的地址不一样，不能当固定回调地址下发；一个流程里有多个 Wait，调用地址会按顺序逐个恢复。
+- **★多个 Wait 要靠 `Webhook Suffix` 区分，且 Suffix 不会自动进 `$resumeWebhookUrl`**：得手工把后缀拼到 URL 上再对外暴露，否则你不知道回调该唤醒哪一个。
+- **★"部分执行"会改变 `$resumeWebhookUrl`**：所以下发 URL 的节点必须和 Wait 在同一次执行里，别把地址当常量存配置。
+- **★入口要自己上锁**：认证四选（Basic / Header / JWT / None）、IP 白名单（越界 403）、`Ignore Bots`（挡预览爬虫）、`Limit Wait Time`（超时自动续跑，否则永久挂着）。→ 判据：**恢复 URL 就是一个公开入口**，默认不鉴权等于给流程开了后门。
+- **提升层**：工作流（回调入口治理）。触发词：resumeUrl、Webhook Suffix、partial execution、IP whitelist、Ignore Bots、Limit Wait Time。

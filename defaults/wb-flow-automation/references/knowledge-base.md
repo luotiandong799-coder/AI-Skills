@@ -90,3 +90,19 @@
 - Model 插件不得捆绑 Tool/Endpoint；Tool 插件可同时暴露 Endpoint（如聊天机器人发消息+收回调）。
 - 多暴露一类即多一组凭据与入口；拆包依据是最小权限而非整齐。
 - 判重说明：`Incomplete`/`必填` 在本 KB 与 SKILL 零命中；`agent strategy` 概念词全库仅泛化命中，无同义专节。
+## r1359B-1 · Pipedream 事件源是独立生产者（sources.md，2026-12-15 r1359B 实拉）
+
+- 事件源独立于流程运行，一个 source 可触发多个流程；模型价值=生产与处理解耦。
+- 事件可经 SSE / REST API 被平台外消费；一个流程可挂多个触发器，事件形状随 source 变。
+
+## r1359B-2 · n8n Wait 是"挂起+卸载"（Wait 节点文档，2026-12-15 r1359B 实拉）
+
+- 暂停时执行数据落库、让出进程；恢复条件满足后重载并从断点续跑。
+- 四种恢复：固定时长 / 指定时刻 / HTTP 调用 / 表单提交；长等待不该用 sleep 或轮询。
+
+## r1359B-3 · 恢复 URL 逐次执行唯一（同上 On Webhook Call，2026-12-15 r1359B 实拉）
+
+- `$execution.resumeUrl` 运行时生成、每次唯一；多 Wait 靠 Webhook Suffix 区分，Suffix 需手工拼接。
+- 部分执行会改变 resumeWebhookUrl，下发 URL 的节点须与 Wait 同一次执行。
+- 入口需认证（Basic/Header/JWT/None）+ IP 白名单 + Ignore Bots + Limit Wait Time。
+- 判重说明：本 SKILL 与 KB 内 `Wait node`/`resumeUrl`/`Webhook Suffix` 均零命中；`事件源` 仅 r1354A 提"队列只服务事件源触发"，不涉共享生产者模型。
