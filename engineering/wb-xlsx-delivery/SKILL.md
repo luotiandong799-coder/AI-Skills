@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -157,3 +157,30 @@ sources:
 - **★`refreshOnLoad=1` 让打开即刷新**：适合源数据随文件走的场景；源是外部连接时打开会弹刷新提示或失败，不能当默认解法。→ 判据：**“文件一打开就卡/报连接失败”，先关 refreshOnLoad 再查源**。
 - **★三条交付自检**：cacheId 是否指向存在的缓存、records 条数与 `count` 是否一致、字段数与记录值数是否一致。→ 判据：**交付前跑这三项，能拦掉大多数“打开损坏/刷新空表”**。
 - **提升层**：工具（saveData/refreshOnLoad 语义）/ 工作流（交付前透视表自检）/ 可复用 Skill（空表与卡顿归因）。触发词：saveData、refreshOnLoad、透视表空表、刷新卡顿、pivotCacheRecords、透视表读取。
+
+## r1364B-1 · 表是独立部件：`displayName` 与 `definedName` 共用命名空间，`ref` 必须含标题行与汇总行（来源：Microsoft Learn《Table 类》《Tables 类》《TableColumn 类》（引 ISO/IEC 29500-1 §18.5.1.2 / §18.5.1.1），2026-12-16 r1364B 实拉；逐串命中 `This element is the root element for a table that is not a single cell XML table` / `it shall be unique amongst all other displayNames and definedNames in the workbook` / `This name shall not have any spaces in it` / `A non zero integer representing the unique identifier for this table` / `The reference shall include the totals row if it is shown` / `0 means that the header row is not shown` / `whether the totals row has ever been shown in the past` / `The spreadsheet should fail to load if this index is out of bounds`；全库 `tableColumns` 0 / `totalsRow` 0 / `displayName` 0）
+
+- **★表不在 sheet 里**：每个表是独立的 Table Definition part 的根元素，worksheet 只用 `tableParts` 指过去；改表结构要改那个部件，改 sheet 单元格不会自动同步表定义。
+- **★`displayName` 要和“定义名称”抢同一个命名空间**：它同时用于公式引用和 UI 显示，不得含空格，且必须在全工作簿的 `displayName` 与 `definedName` 中唯一。→ 判据：**建表报“名称已被占用”，去 `definedNames` 里找同名**。
+- **★两套 id 别混**：表的 `id` 非零且全工作簿唯一；列的 `id` 只要求“表内唯一”。→ 判据：**跨表拿去重列 id 会撞，跨表定位只能用 displayName 或表 id**。
+- **★`ref` 要覆盖标题行与汇总行**：原文明确“汇总行显示时必须包含在 ref 里”；漏掉时表格区域被截断，汇总公式与筛选范围都错。→ 判据：**汇总行不出现在表内/筛选不到最后一行，先核对 `ref` 末行**。
+- **★三个“有没有行”的开关语义不同**：`headerRowCount=0` 是不显示标题行（首行当数据）；`totalsRowCount=0` 是不显示汇总行；`totalsRowShown` 只是“历史上显示过”的黏性标记，**不能拿来判断当前有没有汇总行**。→ 判据：**“汇总行明明关了还占一行”，查 count 而不是 shown**。
+- **★列汇总靠列属性**：`totalsRowFunction` 决定聚合函数，`totalsRowLabel` 只在 `totalsRowFunction="none"` 时才显示；两者冲突时标签被忽略。→ 判据：**汇总格写不进自定义文字，先把 function 设成 none**。
+- **提升层**：工具（表部件归属 + displayName 命名 + ref 覆盖）/ 工作流（建表与汇总行交付）/ 可复用 Skill（命名冲突、筛选漏行的排查）。触发词：table、tableParts、displayName、table id、ref 含汇总行、totalsRowCount、totalsRowShown。
+
+## r1364B-2 · 结构化引用：三类说明符都要成对括号，列头当纯文本，特殊字符要双括号（来源：Microsoft Support《Using structured references with Excel tables》（2026-12-16 实拉 111KB）与 Learn《TableColumn 类》§18.5.1.1；逐串命中 `All table, column, and special item specifiers need to be enclosed in matching brackets` / `=DeptSales[[#Totals],[Sales Amount]],DeptSales[[#Data],[Commission Amount]]` / `[@[Sales Amount]]` / `All column headers are text strings` / `won't work`（针对 `[[2014]:[2012]]`）/ `If there are special characters, the entire column header needs to be enclosed in brackets` / `A string representing the unique caption of the table column` / `This name shall be unique per table`；全库 `结构化引用` 概念 0）
+
+- **★骨架是“表名 + 外层方括号包内层”**：`表名[[特殊项],[列名]]`，特殊项 `[#Headers]`/`[#Data]`/`[#Totals]`/`[@]`（本行，等价 `[#This Row]`）；一个内层说明符必须有外层括号兜住。
+- **★列头一律当文本**：不加引号，数字与日期（2014、1/1/2014）也当文本；**不能写表达式**，`[[2014]:[2012]]` 不成立。→ 判据：**想按“年份区间”动态取列，结构化引用做不到，得用 INDEX/OFFSET**。
+- **★含特殊字符要双括号**：列头里出现 `, : . [ ] # ' " $ ^ & * + = - > < / @ \ ! ( ) % ? 反引号 ;`、Tab、换行时，写成 `[[列头全文]]`（例 `[[Total $ Amount]]`）。→ 判据：**公式报 #NAME? 或列名被截断，先数列头里的特殊字符**。
+- **★自动跟随有边界**：加列删列后公式仍对，是因为引用的是列名不是地址；一旦把公式复制到表外，就退化成普通相对地址，不再跟随。→ 判据：**“复制出去就不跟着变了”属预期，模板公式要留在表内**。
+- **提升层**：工具（结构化引用语法与特殊字符规则）/ 工作流（模板公式建法）/ 可复用 Skill（#NAME? 归因顺序）。触发词：结构化引用、[#Totals]、[@]、双括号、#NAME?、列名特殊字符。
+
+## r1364B-3 · 定义名称的合法边界：像单元格地址的名字直接算错误；作用域分工作簿级与工作表级（来源：Microsoft Learn《DefinedName 类》《DefinedNames 类》（引 ISO/IEC 29500-1 §18.2.5 / §18.2.6），2026-12-16 r1364B 实拉；逐串命中 `Defined names are descriptive text that is used to represents a cell, range of cells, formula, or constant value` / `Names are available to any sheet` / `A compliant producer or consumer considers a defined name in the range A1-XFD1048576 to be an error` / `LOG10 is always a cell reference, LOG10() is always formula, LOGO1000 can be defined name that overrides a cell reference` / `=SUM(Sales.xls!ProjectedSales)`；旁证 Apache POI `Workbook` 文档 `Excel defined names are case-insensitive` 与 `name + sheet index is unique`；全库 `definedNames` 0 / `localSheetId` 0）
+
+- **★名字的正文就是引用/公式/常量**：`<definedName name="SalesTax">0.062</definedName>` 与指向区域、写公式都是同一元素，靠文本内容区分。
+- **★“像单元格地址”是硬错误**：落在 A1:XFD1048576 范围内的名字，合规的生产者/消费者一律当错误处理。→ 判据：**建名 `Q1`/`A100`/`R1C1` 静默失败或直接报错，不是软件脾气**。
+- **★歧义有三条判定例**：`LOG10` 永远是单元格引用、`LOG10()` 才是公式、`LOGO1000` 可作定义名称并覆盖单元格引用。→ 判据：**名字被当引用读，加括号或改个不成列名的写法**。
+- **★默认工作簿级，跨 sheet 通用**：原文“Names are available to any sheet”，某表定义的 `ProjectedSales` 在别的工作表里直接可用；要限定到某张表就用 `localSheetId`（旁证：POI 指出“name + sheet index 才唯一”、名字大小写不敏感）。→ 判据：**两张表要各自的 “Rate”，必须走表级作用域，否则后建的覆盖前一个**。
+- **★可跨工作簿引用**：`=SUM(Sales.xls!ProjectedSales)` 合法，但源簿改名/移动即断链。→ 判据：**跨簿名字断链，先查源文件路径而不是公式语法**。
+- **提升层**：工具（definedName 合法边界 + 两级作用域）/ 工作流（模板命名规范）/ 可复用 Skill（命名失败与串名排查）。触发词：definedNames、definedName、定义名称、localSheetId、名字大小写、跨簿引用。
