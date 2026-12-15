@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。补齐 skills-security-check。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化·结构allow-list·禁手工转义·最小权限·ORM JPQL/HQL）；HTTP Host头攻击（密码重置投毒·X-Forwarded-Host覆盖·白名单）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·多栈取值分歧·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）LDAP注入/CWE-90（filter转义*()\NUL与DN转义两套相反规则·参数化{0}·绑定认证不防filter注入·盲注布尔外带）文件上传/CWE-434（存可执行位/签名重解析/webroot外/随机名禁执行）TOCTOU/CWE-367
-version: 4.70.0
+version: 4.71.0
 module: SI
 modules: SI,EI
 ---
@@ -481,11 +481,7 @@ modules: SI,EI
 - **★替代写法有三样**：正文只记 `len(text)`，对象只记 id，需要可追踪就记 `hash_for_log(chat_id)` 或 `redact_phone(…)`；**原值一律降到 DEBUG**（本地可开、外发不带）。
 - **★判据**：审查一条日志行，问"这句话被上传会不会出事"；会出事就降级或改写成度量。**提升层**：工具（日志脱敏）+ 工作流（诊断包发布前检查）。与 r1346C-3 分工：那条管授权读取，本条管**写出去的文本**。
 
-## r1351A · 文件上传漏洞 / CWE-434：危险不在"接收文件"，在"存到能执行的地方"（SI · 2026-12-15 实拉，6 独立域一手交叉，3 独点；全文见 `references/r1351A_文件上传CWE434.md`）
-- **★独点1 根因**：CWE-434=`allows upload of dangerous file types automatically processed within its environment`；恶果=webshell→RCE，`.php/.asp` 由 web server 解释执行即使 OS 无 execute bit；OWASP + 真实 CVE-2026-48908(CVSS10/CISA KEV)、CVE-2026-120992 都是「无验证+存 webroot」同款。判据：报漏洞须写"放在哪能否执行+由谁解释"，只说不限大小是 CWE-400 资源消耗。
-- **★独点2 验证三件套各挡一种绕过**：allow-list 扩展名（deny-list 列不全新格式）；magic bytes（PNG=`89 50 4E 47 0D 0A 1A 0A`）但 polyglot 图头+恶意码骗过 `getimagesize()` 只读头部→必须重新解析（Pillow 解析并确认格式与扩展一致）；Content-Type 客户端可伪造。单看任一项都放行另一类（签名对/名错、名对/内容是HTML）；双扩展 `photo.jpg.php`、null byte、MIME spoof 必测。
-- **★独点3 存储=根因修复**：程序生成 UUID 随机名（用户原名只存库供显示）、存 webroot 外（Flask `static/` 直提供无鉴权）、禁执行（Nginx 不 route `fastcgi_pass`/IIS 去 handler/OS mount noexec）、`Content-Disposition: attachment`+`nosniff`+`MAX_CONTENT_LENGTH`+AV/CDR；WAF 仅边界不替代应用校验。判据：四层闸（端点鉴权/内容检查/隔离存储禁执行/随机名附件提供）逐层点名，缺一不算"已防上传"。
-- **分工**：vs §r906A 路径遍历(CWE-22 越界读写)、§r900A XSS(浏览器端执行)异命题。触发词：CWE-434、unrestricted file upload、webshell、polyglot、magic bytes、allow-list、webroot、random filename、CDR。来源=MITRE CWE 官方+OWASP WSTG+阳明交大+Secra+Safeguard+VulDB，6 独立域均 2026-12-15。
+## r1351A · 文件上传 / CWE-434（正文下沉 `references/r1351A_文件上传CWE434.md`，零丢失）：存到能执行处=webshell→RCE；验证三件套(allow-list扩展名/magic bytes重解析/Content-Type)+存储根因修复(webroot外/禁执行/UUID随机名/attachment)；四层闸逐层点名。
 
 ## r1355A · TOCTOU 竞态条件 / CWE-367：检查与使用分成了两步，攻击者改掉中间状态就绕过（SI · 2026-12-15 实拉，MITRE CWE 官方 + h2security/CISA KEV + softwaresecurity + itdef 多独立域一手交叉，3 独点；全文见 `references/r1355A_TOCTOU竞态条件.md`）
 
@@ -493,3 +489,10 @@ modules: SI,EI
 - **★独点2 三类载体**：①文件符号链接（setuid `access()`→`fopen()` 按文件名非句柄，中间被换成软链→越权；PHP `is_link()`→`file_get_contents()` 同理读任意文件）②时间戳/元数据（`lstat()` 与 use 间 `printf` 有延迟）③业务逻辑（先 `SELECT` 查余额再 `UPDATE` 扣减→超卖/双花/绕过审批）。CISA KEV 真实在野含 CVE-2025-38352 Linux Kernel、CVE-2025-22224 VMware ESXi。
 - **★独点3 防御=合成一个原子操作**：CWE 逐字 `not perform a check before the use`；用 fd/O_NOFOLLOW/openat 代替路径、锁**前置于**检查（检查后加锁无效）、数据库改带条件单条 UPDATE+事务行锁、支付/注册加幂等键、临时文件 `mkstemp`/`O_EXCL`+私有目录。★退路（缩短窗口/用后 recheck）CWE 明确**不能根治**不许写成已修复。
 - **分工**：vs §r1223A IDOR（无并发窗口的越权）/§r906A 路径遍历（`../` 静态拼接）/§r896A 命令注入（拼命令串）异命题。触发词：TOCTOU、CWE-367、race condition、竞态条件、O_NOFOLLOW、openat、幂等键、check-then-act。来源=MITRE CWE 官方 WebFetch200 全文+h2security+softwaresecurity+itdef+csurface 多域逐字，2026-12-15。
+
+
+## r1357A · 暴力破解 / 撞库 / CWE-307：认证面可被廉价重试，不是"密码不够强"（SI · 2026-12-15 实拉，MITRE CWE 官方 + OWASP Authentication Cheat Sheet + OWASP Top10 A07 + GitCode + PenScan + NHI 6 独立域一手交叉，3 独点；全文见 `references/r1357A_暴力破解撞库CWE307.md`）
+- **★独点1 根因与边界**：CWE-307 官方逐字 `does not implement sufficient measures to prevent multiple failed authentication attempts within a short time frame`。OWASP A07 把撞库列自动化威胁——无防护应用成 `password oracle`（批量试登录验证凭证有效性）。7 个相关 CAPEC（16 字典/49 爆破/560 已知域凭据/565 密码喷洒/600 撞库/652 Kerberos/653 OS 凭据）。判据：**不是"密码不够强"而是"认证面可被廉价重试"**；只锁主登录页、把 password reset / MFA recovery / API auth 留成更松路径 = 没防（NHI 逐字最常见误解）。
+- **★独点2 锁定三参数 + 失败计数归属**：OWASP Cheat Sheet 三参数=lockout threshold（几次锁）/observation window（多久内）/lockout duration（锁多久）；**失败计数绑账号而非源 IP**（否则攻击者换大量 IP 绕）；固定时长可换指数退避（1 秒起每次翻倍）；max 2–3 次后永久锁定；防 DoS=被锁账号仍允许忘记密码流程登录；MFA 生效后账户锁定可不再必要（凭据是移动靶）。判据：只配"锁 5 次"答不出三参数与计数归属 = 不完整。
+- **★独点3 CAPTCHA 是纵深非预防 + 日志告警**：OWASP 逐字 CAPTCHA 应视为 `defense-in-depth ... make brute-force attacks more time-consuming and expensive, rather than as a preventative`（多数实现可被自动化/众包破解）；少量失败后才要求比首次就要更友好；所有认证失败/密码失败/账户锁定都要日志 + 实时 review + 检测撞库时告警。判据：**"有验证码"≠已防**；无失败日志告警则撞库发生了也发现不了。
+- **分工**：vs §r832A 会话固定（会话 ID 不轮换）/§r889A WebAuthn 无密码/§r795K JWT 混淆异命题。触发词：CWE-307、brute force、credential stuffing、password spraying、password oracle、lockout threshold、observation window、rate limiting、CAPTCHA、A07。来源=CWE 官方 307 页+OWASP Authentication Cheat Sheet+A07:2021+GitCode A07 深度解读+PenScan+NHI glossary，6 独立域逐字，2026-12-15。
