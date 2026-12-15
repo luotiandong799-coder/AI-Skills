@@ -19,3 +19,11 @@
 - **★防抖是启发式，要在文档和交互里写明"不保证"**：原文明确它是 `quiet-window heuristic, not a guarantee that every part of a long message will arrive in one turn`。→ 判据：**把它当强一致承诺，就会在"半句话触发回复"时误判为 bug**；正确做法是给续传/重发留人工兜底。
 - 与既有条分工：既有去重键 = 归一化文本 + 固定窗口；本条补**键要含路由与消息 id、TTL 与容量双上限、防抖的文本/媒体/命令三类分流、长粘贴续传窗、以及"启发式不保证"的口径**，重叠约 30%，独有增量 >65%。
 - 提升层：工具（去重缓存与防抖窗口参数）/ 工作流（入站消息分流规则）。触发词：去重键、路由四元组、20 分钟、5000 条、防抖窗口、静默窗、控制命令旁路、长粘贴续传、heuristic not guarantee。
+
+## r1346C-1 · 流式回复的四条投递契约：草稿同前缀、最终由消费者宣布、中间发送打标、补齐靠编辑（来源：GitHub `NousResearch/hermes-agent`·`gateway/AGENTS.md`，SHA `e131239b9e9a8f43242c2375aa095f4b4b9f37b5`，2026-12-15 r1346C 经 GitHub MCP 实拉全文；逐串命中 `Draft frames are prefix-stable. Frame N must be a string prefix of frame N+1` / `The consumer declares the final; the adapter never guesses` / `Interim sends carry metadata["_interim_send"] = True` / `Reconcile by edit, never by plain send` / `Seal-interception exists at BOTH egress doors`；全库 `草稿帧` 0 / `_interim_send` 0）
+
+- **★草稿帧必须前缀稳定**：第 N 帧要是第 N+1 帧的字符串前缀；**别逐拍改草稿**——中途补闭合代码围栏、加光标、在工具边界重置分段状态、临时换渲染格式，任何一处都会让"增量追加"退化成"整段重发"，用户看到的是层层叠叠的副本。
+- **★"最终"由消费者宣布，适配器不许猜**：终稿走 `finish(final_text)` 的载荷；**封口之后再改最终文本**会重开"已投递=最终"校验，直接触发一次纠偏性重发。
+- **★中间发送必须打标**：除"本轮最终"以外的任何发送（过程说明、分段收尾）都要带内部标记，否则封口拦截会把**实时流用中间文本封死**——之后的正文再也进不去。出口有几处，每一处都要做同样检查。
+- **★补齐用编辑不用重发**：已经有封口消息时，后续内容先 `edit_message` 改那条；只有"没有可编辑消息"才 `send()`。判据：**重复消息几乎都不是"发多了"，而是"没找到该改的那条"**。
+- **★判据**：出现重复终稿/流卡死，按四条顺序查（前缀稳定 → 最终宣布 → 中间标记 → 编辑对账），别先怀疑平台。**提升层**：工具（投递接口）+ 工作流（流式契约）+ 可复用 Skill（四条验收）。与既有"防重复发送"分工：那条管去重键，本条管**同一轮内的帧与封口**。

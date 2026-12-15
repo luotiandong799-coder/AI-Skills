@@ -5,3 +5,11 @@
 - **★接收模式决定交付语义**：Microsoft Service Bus 逐字——`Receive and delete` 是 at-most-once（消费者收到后崩溃会丢消息）；`Peek lock` 是 at-least-once（锁超时/abandon 后重投给同一或另一竞争消费者，崩溃未 complete 会重启重投），重复需额外去重。→ 判据：选模式=选「允许丢」还是「允许重」；后者必须配幂等键（接 §幂等消费）。
 - **★保序与扩缩**：需要顺序时用 session/message group，session id 作分区键且限制组内并行；扩缩按队列年龄与吞吐而非仅消息数，并 cap 实例数保护下游 API/库。生产检查单=jandaris 六条（handler 幂等/只在需顺序处分区/并发上限=下游容量/测队列年龄与锁丢失/故障重试重放路径/业务标识跨系统可查）。→ 报四件：消息边界与独立性、交付语义、保序粒度、并发上限依据。与 §r743B Outbox/§CQRS 分工：那些管写与发同事务、读写分离，本条管同一队列上的多消费者并行。
 - 来源：Microsoft Learn《競爭消費者模式》（使用时机/不适用/Well-Architected 三支柱）；Microsoft Learn《Service Bus queues, topics, and subscriptions》英文全文（FIFO 给竞争消费者/load-leveling/pull-based/receive-delete vs peek-lock 语义）；jandaris《Competing Consumers: Scale Integration Workers Safely》（六条生产检查单/扩缩按队列年龄/cap）；ediverse《Competing Consumers》词条（EIP 著录 Hohpe & Woolf 2003/noisy ordering caveat）。均 2026-12-10 逐字。
+
+## r1346C-2 · 身份只在入口解析一次：一个事件一个答案，接收者与投递者分开算（来源：同上 `gateway/AGENTS.md`，SHA `e131239b9e9a8f43242c2375aa095f4b4b9f37b5`；逐串命中 `One identity per inbound event, canonicalized FIRST` / `answers "which bot received it / who may admit it / where does it run" ONCE per event and pins a frozen RoutingIdentity on the source` / `Never derive a second answer next to the identity; extend the object` / `an unresolved identity ... is dropped with one WARNING ... never keyed into agent:main` / `_intake_adapter_for(source) is the bot that RECEIVED the event` / `_delivery_adapter_for(source) is the bot that ANSWERS` / `Never read self.adapters[platform] for a source; never add a third resolver`；全库 `RoutingIdentity` 0 / `_delivery_adapter_for` 0）
+
+- **★一个入站事件、一次身份解析、一个冻结对象**：入口处一次回答三个问题——**哪个 bot 收到、谁能准入、在哪跑**——把结果钉在来源上（对下游不可见）。所有派生键（会话键、授权归属、运行档、投递档）**只准读这个对象**；需要新信息就扩展它，**绝不在旁边再算第二份答案**。
+- **★解析不出来就丢弃并留一条告警**：身份未解析时**不要**"先键进默认 agent 再说"——那会把别人的会话并进你的主档；宁可丢弃一次并记 WARNING，也不要猜。
+- **★"谁收到"与"谁回答"是两个适配器**：接收适配器管准入（忽略的频道、转发前置、重投仍活的事件）且**判不出来就 fail-closed 到 None**；投递适配器管回哪条通道（收到者优先，否则唯一持有该档的 bot）。**绝不按"平台"直接取全局适配器**，也绝不加第三个解析器。
+- **★身份要跨进程活下来**：会话恢复/心跳恢复/插件注入/后台事件这类"从持久态复活"的路径，必须按来源记录**重新钉身份**再投递；没有可钉身份就**不投**（绝不用默认 bot 兜底）。
+- **★判据**：多 bot/多档环境下"消息回错人""会话串档"，先查有没有第二次身份派生；写测试时把身份矩阵（谁收到/谁准入/谁投递）当不变量断言。**提升层**：工作流（多 bot 路由）+ 工具（身份对象）。与 r1346A-2 分工：那条管注入落点，本条管"这条消息属于谁"。

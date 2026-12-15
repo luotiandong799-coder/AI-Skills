@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 module: SI
 description: >-
@@ -66,3 +66,11 @@ description: >-
 - **★委派子进程的身份用"值"不用"标记"**：`DELEGATED_CHILD_ENV_MARKER` 的值是围栏看板根，而不是裸布尔——裸标记只能回答"是不是子"，带值才能回答"属于哪个围栏"。
 - **★判据**：给新宿主接秘密时，检查单第一位是"它置位了吗"，不是"它读对了吗"；出现"该拒绝却读到了"的告警，先怀疑置位，再怀疑逻辑。
 - **★提升层**：工具（秘密作用域）+ 工作流（新宿主接入清单）。与 r1342C-1 分工：那条管凭据按目的地释放，本条管**秘密作用域的激活条件与失败归因**。
+
+## r1346C-3 · 多档环境里作用域 miss 返回"默认"，绝不回落 `os.environ`：一回落就是静默放开（来源：同上 `gateway/AGENTS.md`，SHA `e131239b9e9a8f43242c2375aa095f4b4b9f37b5`；逐串命中 `Multiplex profile-scoped env reads MUST fail closed — never borrow from os.environ` / `Scope installed + multiplex active → a scoped miss returns the default, NEVER os.environ (a leaked allowlist skips the allow-all check and silently rejects every secondary-profile sender)` / `Never re-implement the reader in an adapter (the try get_secret / except UnscopedSecretError: os.getenv shape drifts into a fallback-after-miss leak)` / `the CREDENTIALS and the AUTHORIZATION flags are read scope-aware`；全库 `allow_bots` 0 / `get_scoped_secret` 0）
+
+- **★`os.environ` 里装的是"默认档"，不是"当前档"**：多档模式下它恒等于默认档的值；所以带作用域的读取**未命中时返回默认值**（例如"不许别的 bot 参与"），**绝不能回落 `os.environ`**。
+- **★回落的后果是静默放开**：一份泄漏到进程环境的白名单，会让"允许谁"的检查被跳过——现象是**所有次级档的消息被无声拒收**，而日志里什么都看不出来。判据：**"没能读到"应该更严，而不是更像默认**。
+- **★读取只准走共享实现，不准在适配器里重写**：`try: get_secret / except UnscopedSecretError: os.getenv(...)` 这个形状**必然漂移**成"miss 后回落"的泄漏；凭据与授权开关（白名单、allow-all、群策略、bot 互认）都必须经同一个读取器；测试断言每个入口只经它读。
+- **★作用域按"档的活动"绑定，不按"轮"**：驱逐、释放、关停、后续回调、媒体投递这些"没有回合在栈上"的路径同样要重新进档作用域，否则次级档的清理会写进默认档。
+- **★判据**：多档下"配置明明写了却被忽略"，先查这条读取有没有回落；审计清单里把"miss 后回落到环境变量"列为一类缺陷。**提升层**：工具（作用域读取）+ 工作流（授权开关清单）。与 r1346A-5 分工：那条管"护栏有没有通电"，本条管"读不到时该更严还是更松"。
