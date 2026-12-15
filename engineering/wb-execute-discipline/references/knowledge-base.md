@@ -27507,6 +27507,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **落地**：自建校验循环按"单步 3 次 / 整轮 12 次"+ 明确豁免清单设计，report 输出 met / blocked / released / exhausted / skipped 五类计数。
 - **提升层**：工作流（门禁节奏）／工具（计数与记录）。触发词：step_blocks、12 blocks per run、exhausted、stop_hook_active、skipped reason=runner。
 
-## r1354C-4 · 重复调用要有三段式护栏：第 3 次只加提示、第 20 次阻断并终止回合，计数口径必须写死
+## r1354C-4 · 全文（下沉自 SKILL.md）
 
-来源：OpenClaw 官方文档《Tool-loop detection》`https://docs.openclaw.ai/tools/loop-detection`（2026-12-15 r1354C 实拉，245,360 字节）；逐串命中 `3rd identical call in a row: the call runs. OpenClaw adds a system note` / `20th identical call in a row: block only matching calls in the batch` / `tool_repeat_limit` / `the model called <tool> with the same arguments 20 times in a row` / `It doesn't compare results` / `ignoring key order` / `changing only the display title` / `A call to an unavailable tool counts by name only` / `These tools declare repeatable and the guard skips them` / `sessions_yield is not exempt` / `A different call resets the count. New user input also resets it`。全库 `tool-loop` 0、`tool_repeat_limit` 0。
+- **★三段式节奏**：同一工具同一参数**连续第 3 次**照常执行，但结果里加一条系统提示，点名工具并要求换方法；**连续第 20 次**只阻断这一批里匹配的调用，若全被阻断就以 `tool_repeat_limit` 结束回合（`the model called <tool> with the same arguments 20 times in a row`）。→ 判据：**护栏要"先提醒后止损"**，一上来就拦会让模型反复试错；只提醒不止损会烧完整轮预算。
+- **★计数按"名 + 参数"且忽略键序，不看结果**：相同的工具名与模型给的参数即算同一次调用，**成功或失败都一样计数**（`It doesn't compare results` / `ignoring key order`）。→ 判据：**"失败了所以再试一次"不是豁免理由**，失败重试照样进计数——重试要在参数上有实质变化。
+- **★只改显示标题不算新调用**：内建 shell exec 只改 `title` 或一段没被用到的描述串，不会重置计数；但若有 before-tool hook / 会话扩展 / 可信策略会依据这些标签决定执行内容，则**全部参数都参与比较**。→ 判据：**"换个标签重试"是自欺**；真要换方法就换参数。
+- **★不可用工具只按名字计数，`repeatable` 才是正式豁免**：对不存在工具的调用按名字计（参数一直变也会走到提示与终止）；轮询类工具（`wait`、`process` 的 poll/log/list、`agents_wait`、`computer` 的 screenshot/wait 等）声明 `repeatable` 后跳过护栏。`sessions_yield` **不豁免**。→ 判据：**豁免清单要显式声明**，不能靠"这个工具看起来是轮询的"。
+- **★不同调用或新的用户输入才重置计数**。→ 判据：**护栏是会话内连击检测**，不是全局调用配额。
+- **分工 + 提升层**：`wb-execute-discipline` r1304C-2 管"hook 拦停的 3/12 上限与 exhausted 记账"，本条管**模型侧工具重复调用的连击护栏**（重叠约 25%）。**提升层：模型（重复调用行为约束）／工具（护栏计数口径）／工作流（失败重试必须改参数）**。触发词：tool repeat guard、3rd identical call、20 times in a row、tool_repeat_limit、repeatable、sessions_yield。

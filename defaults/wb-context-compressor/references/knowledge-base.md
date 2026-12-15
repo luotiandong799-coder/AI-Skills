@@ -12788,14 +12788,23 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **与 `wb-context-compressor` 既有四要素（做过什么/哪里失败/为什么改向/下一步）分工**：那些是内容骨架，本条补**时间戳+过期声明、落地位置、建议技能、禁止复述与脱敏**，重叠约 40%、独有增量 >55%。
 - **提升层**：工作流（跨会话交接）／可复用 Skill（交接文档模板）。
 
-## r1354C-1 · 剪枝是独立于压缩的第三层：只动工具结果，且被"缓存 TTL"双门控住（3 个阈值 + 2 个门）
+## r1354C-1 · 全文（下沉自 SKILL.md）
 
-来源：OpenClaw 官方文档《Session pruning》`https://docs.openclaw.ai/concepts/session-pruning`（2026-12-15 r1354C 实拉，263,042 字节）；逐串命中 `trims old tool results ... without rewriting normal conversation text` / `Original tool-result entries are not rewritten` / `Below roughly 30% usage, pruning is skipped` / `results over 4,000 characters keep their first and last 1,500 characters` / `at least 50,000 characters of prunable tool content remain` / `[Old tool result content cleared]` / `Pruning: trims tool results / Compaction: summarizes conversation`。全库 `cache-ttl` 1 处（last30days 的日期参数，非剪枝）、`50000` 0。
+- **★剪枝不是压缩的子功能**：压缩"总结整段对话"，剪枝**只裁工具结果**（exec 输出、文件读取、搜索结果），正常对话文本一个字不改；两者互补，剪枝负责让两次压缩之间的工具输出保持瘦（`trims old tool results ... without rewriting normal conversation text` / `Pruning: trims tool results / Compaction: summarizes conversation`）。→ 判据：**要省上下文先问"膨胀的是工具输出还是对话"**；工具输出膨胀先剪枝，别一上来就压缩对话。
+- **★完整历史不受影响**：客户端剪枝只在内存里维持一份稳定的"投影视图"，并把这份视图记在隐藏的 transcript 标记里以便重启后恢复；**原始工具结果条目不被改写**（`Original tool-result entries are not rewritten`）。→ 判据：**剪枝是视图操作，不是删数据**；查证要回原始 transcript，不要看模型当前看到的那份。
+- **★两个门同时满足才剪**：先等缓存 TTL 过期（cache-ttl 模式下不设 ttl 默认 **5 分钟**，Anthropic 插件预置 **1h**），再做上下文占比检查——**低于约 30% 直接跳过**（`Below roughly 30% usage, pruning is skipped`）。时钟在每次成功请求时刷新到该请求开始时间，**失败请求不刷新**。→ 判据：**频繁成功调用会让剪枝永远等不到窗口**，这正是设计意图（缓存前缀要保住）。
+- **★三档动作与阈值**：①软裁：单条结果超过 **4,000 字符**就只留首尾各 **1,500 字符**、中间用 `...`；②硬清：上下文仍 ≥ 约 **50%** 且可剪工具内容 ≥ **50,000 字符**时，把整条结果替换成占位符（默认 `[Old tool result content cleared]`，可配 `hardClear.placeholder`，`hardClear.enabled:false` 可关）；③记录：每条被改的结果写成一条会话投影记录。→ 判据：**"剪了却没省下 token"是阈值没到**，不是没生效。
+- **分工 + 提升层**：`wb-max-token-saver` r1183C-2 管 soft-trim/hard-clear 的**动作语义**；本条补**它与压缩的层级关系、TTL+占比双门、以及三档具体数值**（重叠约 55%，独有增量 >40%）。**提升层：工作流（上下文治理分层）／可复用 Skill（剪枝阈值表）**。触发词：session pruning、cache-ttl、soft-trim、hardClear、50,000 字符、4,000 字符。
+## r1354C-2 · 全文（下沉自 SKILL.md）
 
-## r1354C-2 · 走服务端清理时参数是"算出来的"，且第一次清理就废掉缓存前缀
+- **★哪些场景归服务端、哪些归本地，由 provider/端点/鉴权决定**：provider=anthropic + `anthropic-messages` API + API key + 官方端点时，交给 Anthropic **服务端工具结果清理**，本地不再开新的剪枝轮；Bedrock / Google / Foundry / OAuth / 代理 / Vertex 等走本地剪枝（`Direct Anthropic API-key requests use server-side clearing`）。→ 判据：**同一条配置在换鉴权方式后行为会变**；排障先确认"这次是哪条路"。
+- **★服务端参数不是手填，是从窗口大小推的**：`trigger` = 输入 token 超过 `max(50000, 上下文窗口×0.3)`；`keep` = 保留最近 **3** 次工具调用及其结果；`clear_at_least` = `max(12500, 上下文窗口×0.05)`；`exclude_tools` = 被 `tools.deny`/`tools.allow` 排除的工具名（含历史）；`clear_tool_inputs=false`（保留工具调用参数）。→ 判据：**按比例推阈值**，窗口翻倍就整体翻倍，别写死绝对数。
+- **★`clear_at_least` 的意义是"值得写一次新缓存"**：清理会让**从第一条被清结果起**的提示缓存失效，所以要设下限，避免"清得太少却照样付一次缓存重写"（`Clearing invalidates the prompt cache from the first cleared result` / `prevents a clearing event that would remove too few tokens to justify the new cache write`）。→ 判据：**清理与缓存写是一次交易**；要么清够本，要么别清。
+- **★清理排在压缩之前**：若同时开了服务端压缩，清理编辑先于压缩编辑执行（`the clearing edit comes before the compaction edit`）；调用方显式传的 `context_management` 不被改动。→ 判据：**先瘦工具结果、再做总结**，顺序反了等于把臃肿的工具输出先写进摘要。
+- **提升层**：工具（服务端 context edit 参数）／工作流（清理与压缩的先后）。触发词：server-side context edit、clear_tool_uses_20250919、trigger/keep/clear_at_least、exclude_tools、缓存失效。
+## r1354C-3 · 全文（下沉自 SKILL.md）
 
-来源：同上页（`https://docs.openclaw.ai/concepts/session-pruning`，2026-12-15 r1354C 实拉）；逐串命中 `max(50000, floor(contextWindow * 0.3))` / `The 3 most recent tool uses and their results` / `max(12500, floor(contextWindow * 0.05))` / `clear_tool_inputs` / `Clearing invalidates the prompt cache from the first cleared result` / `prevents a clearing event that would remove too few tokens to justify the new cache write` / `the clearing edit comes before the compaction edit`。全库 `clear_at_least` 0。
-
-## r1354C-3 · 图片历史不在剪枝范围内：替换一张已发送的图就等于打掉整段前缀缓存
-
-来源：同上页 §Image history（`https://docs.openclaw.ai/concepts/session-pruning`，2026-12-15 r1354C 实拉）；逐串命中 `Compaction and explicit history-window limits own removal of old image-bearing turns` / `there is no separate age-based image cleanup` / `Replacing an already-sent image with a cleanup marker changes the prompt prefix and discards the provider's cached context` / `The raw transcript keeps the original attachments for history viewers`。全库 `image history` 0。
+- **★图片只由压缩或显式窗口上限移除**：图片块与附件引用会留在被保留的对话历史里随新回合一起走；**没有"按时间清理旧图片"这回事**（`Compaction and explicit history-window limits own removal of old image-bearing turns; there is no separate age-based image cleanup`）。
+- **★替换已发送图片=改前缀=丢缓存**：把一张已经发出去的图换成"已清理"标记会改变提示前缀并**丢弃 provider 已缓存上下文**（`Replacing an already-sent image with a cleanup marker changes the prompt prefix and discards the provider's cached context`）。→ 判据：**"删掉旧截图"是想省 token，实际是先付一次全额重算**；要么就别发，要么等压缩时一起走。
+- **★原始附件留在 transcript 给历史查看器**：清理只作用于模型视图，**原始转写保留原附件**（`The raw transcript keeps the original attachments for history viewers`）。→ 判据：用户回看历史时图片还在，模型端省了，两边不冲突。
+- **提升层**：工具（多模态上下文治理）／可复用 Skill（"什么时候不该发图"的判断）。触发词：image history、attachment、prompt prefix、cache 丢弃、压缩移除图片。
