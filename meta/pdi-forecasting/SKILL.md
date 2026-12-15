@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（PDI）：估计事件/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1/事件级检出）；X05/X50/X95/Cooke；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）；Informer概率稀疏注意力ProbSparse(O(LlogL)·蒸馏减半·生成式解码·AAAI2021最佳)TiDE密集编码（MLP编解码·协变量高速公路·全局线性残差含DLinear）Crossformer跨维度依赖（DSW二维嵌入·TSA两阶段router·HED分层融合）
+description: 预测与概率判断（PDI）：估计事件/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1/事件级检出）；X05/X50/X95/Cooke；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）；Informer概率稀疏注意力(ProbSparse·O(LlogL)·蒸馏·AAAI2021)TiDE密集编码（MLP编解码·协变量高速公路·线性残差）Crossformer跨维度依赖（DSW·TSA router·HED）；TCN时序卷积（因果卷积·膨胀卷积·感受野·残差块）
 module: PDI
 modules: PDI,TI,DI
-version: 1.60.0
+version: 1.61.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -491,9 +491,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 
 ## r1321C · TS2Vec（自监督表示层，正文已下沉 `references/r1321C_TS2Vec层次上下文对比表示.md`）：正样本=同一时间戳的 Contextual Consistency，层次 maxpool 出逐点/子窗/实例三粒度表示，下游分类/预测/异常检测；arXiv 纠偏 2106.10466。
 
-## r1325C · Crossformer：显式跨维度依赖，把多变量时序嵌入成 2D 数组（PDI · 2026-12-14 实拉，OpenReview 官方 PDF + 腾讯云 DSW/TSA/HED 全文 + 高校学术报告多独立域一手交叉，3 独点；全文见 `references/r1325C_Crossformer跨维度依赖.md`）
-
-- **★根因=既有 Transformer 只看跨时间、漏掉跨维度依赖**：原论文摘要逐字「existing Transformer-based models mainly focus on modeling the temporal dependency (cross-time dependency) yet often omit the dependency among different variables (cross-dimension dependency), which is critical for MTS forecasting」。做法=DSW（Dimension-Segment-Wise）把每个维度的邻近点切成 segment 嵌入成 2D 向量数组（两轴分别是时间与维度），而非把同一时间步所有维度点嵌成一个向量。→ 判据：**变量间相关性是显式建模而非靠 embedding 隐式带出**；与 §r1219L iTransformer（变量成 token）/§r904C PatchTST（通道独立）分工=那些或换 token 轴或彻底通道独立，Crossformer 明确利用跨维度交互。
-- **★TSA 两阶段+router 是关键**：跨时间阶段对所有维度共用 MSA，复杂度 O(DL²)；跨维度阶段不直接对 D 个维度做 MSA（那是 O(D²)，D 大时爆炸），而是**为每个时间步设一个固定且远小于 D 的可学习 router 向量作 Q** 从所有维度（作 K/V）收集信息，再以维度向量作 Q、聚合信息作 K/V 分发，构建 D 维全连接。→ 判据：**router 是把 O(D²) 降下来的核心**，不是普通 attention；报 Crossformer 必须说清两阶段顺序（先跨时间后跨维度）与 router 降复杂度。
-- **★HED 分层+实证边界**：分层编码器解码器（3 层 encoder，上层向量覆盖更长时-range 形成更粗尺度），decoder 在每个尺度各出一预测再相加做最终预测（尺度间求和融合）；六真实数据集 58 案例中 36 个第一、51 个第二（原论文口径）。→ 判据：**尺度是分层融合不是单一尺度**；与 §r1242C TimeMixer（分解后季节 bottom-up/趋势 top-down 双向混）/§r1277C Autoformer（自相关序列分解）分工=那些走分解，Crossformer 走 DSW 分块+跨维度 router+HED 分层。PDF 直链本地回退禁用如实登记（用 WebSearch 返回 OpenReview PDF 正文逐字）。
-- **提升层**：工作流（多变量预测是否需显式跨维度依赖）/ 可复用 Skill（MTS 模型选型：通道独立 vs 跨维度交互判据）。触发词：Crossformer、DSW、Dimension-Segment-Wise、TSA、Two-Stage Attention、router、HED、跨维度依赖、ICLR2023。来源=OpenReview 官方 PDF+腾讯云开发者 DSW/TSA/HED 全文+贵州大学学术报告+GitCode，4 独立域均 2026-12-14。
+## r1325C · Crossformer（正文下沉 `references/r1325C_Crossformer跨维度依赖.md`，零丢失）：DSW 把每维度邻近点切 segment 嵌 2D 数组、TSA 两阶段 router 把 O(D²) 降到实用规模、HED 分层融合；触发词 Crossformer/DSW/TSA/router/HED/跨维度依赖/ICLR2023。
+## r1351C · TCN 时序卷积预测：因果卷积+膨胀卷积给可算感受野，残差块堆叠替代循环（PDI · 2026-12-15 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1351C_TCN时序卷积预测.md`）
+- **★独点1 因果+膨胀=可计算感受野**：TCN=因果卷积（t 时刻只看 ≤t，无未来泄漏）+膨胀卷积（dilation d 使感受野随层指数增长）+残差块（两膨胀卷积+归一+激活+跳跃），输入输出等长。判据：**感受野=1+2·(2^k−1)（k 残差块、d=2^{0..k-1}、kernel=2）是可算设计变量**，须按回看窗 L 反推 k，不能堆层看效果；与 RNN 分工=非自回归、并行可算、梯度路径固定。
+- **★独点2 无隐藏状态≠无记忆**：Bai 等（arXiv:1803.01271，ICML2018）序列建模任务 TCN 普遍优于 LSTM/GRU，前提是调好感受野与正则（dropout/weight norm）；记忆来自膨胀卷积覆盖的历史窗口，超出感受野的信息结构性丢失。判据：**长序列先算感受野够不够，再谈用不用**，不是又一个无条件替代 RNN 的万能 backbone。
+- **★独点3 与已有技能分工**：与 r1246C Informer/r904C PatchTST（注意力路线）、r1223C DLinear（分解+线性）、r1242C TimeMixer（多尺度混合）分工=TCN 走**卷积归纳偏置+显式感受野**路线。提升层=工作流（回看窗长先算感受野）/可复用 Skill（时序 backbone 选型）。触发词：TCN、Temporal Convolutional Network、因果卷积、膨胀卷积、dilation、感受野、residual block、chomp。来源=Bai 等 arXiv:1803.01271+官方代码+权威解读 ≥4 域逐字，2026-12-15。

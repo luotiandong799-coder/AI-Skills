@@ -41,3 +41,9 @@ DSW 做法：每个维度中的点被分成长度为 L_seg 的段，每段嵌入
 ## 六、判非
 
 全库 SKILL.md / module-memory 对 `Crossformer`/`跨维度依赖`/`DSW`/`Two-Stage Attention` 落地前 0 专节（Crossformer 仅在 TimesNet r1221C/PatchTST r904C/多尺度综述中作对比词面提及，无机制专节）。豆包自留地 WB 0 落地。按 rules/07「增＝加厚现有」0 新建。
+
+## 附：SKILL 正文下沉要点（r1351C 腾位，零丢失）
+- **★根因=既有 Transformer 只看跨时间、漏掉跨维度依赖**：原论文摘要逐字「existing Transformer-based models mainly focus on modeling the temporal dependency (cross-time dependency) yet often omit the dependency among different variables (cross-dimension dependency), which is critical for MTS forecasting」。做法=DSW（Dimension-Segment-Wise）把每个维度的邻近点切成 segment 嵌入成 2D 向量数组（两轴分别是时间与维度），而非把同一时间步所有维度点嵌成一个向量。→ 判据：**变量间相关性是显式建模而非靠 embedding 隐式带出**；与 §r1219L iTransformer（变量成 token）/§r904C PatchTST（通道独立）分工=那些或换 token 轴或彻底通道独立，Crossformer 明确利用跨维度交互。
+- **★TSA 两阶段+router 是关键**：跨时间阶段对所有维度共用 MSA，复杂度 O(DL²)；跨维度阶段不直接对 D 个维度做 MSA（那是 O(D²)，D 大时爆炸），而是**为每个时间步设一个固定且远小于 D 的可学习 router 向量作 Q** 从所有维度（作 K/V）收集信息，再以维度向量作 Q、聚合信息作 K/V 分发，构建 D 维全连接。→ 判据：**router 是把 O(D²) 降下来的核心**，不是普通 attention；报 Crossformer 必须说清两阶段顺序（先跨时间后跨维度）与 router 降复杂度。
+- **★HED 分层+实证边界**：分层编码器解码器（3 层 encoder，上层向量覆盖更长时-range 形成更粗尺度），decoder 在每个尺度各出一预测再相加做最终预测（尺度间求和融合）；六真实数据集 58 案例中 36 个第一、51 个第二（原论文口径）。→ 判据：**尺度是分层融合不是单一尺度**；与 §r1242C TimeMixer（分解后季节 bottom-up/趋势 top-down 双向混）/§r1277C Autoformer（自相关序列分解）分工=那些走分解，Crossformer 走 DSW 分块+跨维度 router+HED 分层。PDF 直链本地回退禁用如实登记（用 WebSearch 返回 OpenReview PDF 正文逐字）。
+- **提升层**：工作流（多变量预测是否需显式跨维度依赖）/ 可复用 Skill（MTS 模型选型：通道独立 vs 跨维度交互判据）。触发词：Crossformer、DSW、Dimension-Segment-Wise、TSA、Two-Stage Attention、router、HED、跨维度依赖、ICLR2023。来源=OpenReview 官方 PDF+腾讯云开发者 DSW/TSA/HED 全文+贵州大学学术报告+GitCode，4 独立域均 2026-12-14。

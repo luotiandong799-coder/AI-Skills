@@ -1,6 +1,6 @@
 ---
 name: si-safety-governance
-description: 全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/结果输出动作前后调用，覆盖读/传/调用/输出全链路。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。本技能是 SI 载体，对系统既有 skills-security-check 做能力补齐。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化·结构allow-list·禁手工转义·最小权限·ORM JPQL/HQL）；HTTP Host头攻击（密码重置投毒·X-Forwarded-Host覆盖·白名单）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·多栈取值分歧·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）LDAP注入/CWE-90（filter转义*()\NUL与DN转义两套相反规则·参数化{0}·绑定认证不防filter注入·盲注布尔外带）
+description: 全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。补齐 skills-security-check。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化·结构allow-list·禁手工转义·最小权限·ORM JPQL/HQL）；HTTP Host头攻击（密码重置投毒·X-Forwarded-Host覆盖·白名单）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·多栈取值分歧·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）LDAP注入/CWE-90（filter转义*()\NUL与DN转义两套相反规则·参数化{0}·绑定认证不防filter注入·盲注布尔外带）文件上传/CWE-434（根因=存可执行位·签名+重解析+webroot外+随机名+禁执行）
 version: 4.69.0
 module: SI
 modules: SI,EI
@@ -465,16 +465,7 @@ modules: SI,EI
 - **与 `si-safety-governance` 既有"节点/凭据策略"条分工**：既有条管策略的内容口径；本条管**检查点覆盖面、拒绝可定位、拦截审计与并发写入**，重叠约 30%、独有增量 >60%。
 - **提升层**：工作流（策略落地的入口清单）／工具（版本化 PUT）／可复用 Skill（策略上线检查单：入口全覆盖 → 拒绝带定位 → 拦截留审计 → 版本化写入 → 默认拒绝）。触发词：node type policy、delegate、a deny there is final、CLI imports source control pulls credential tests、each blocked node with a link、audit event per block、version you read。
 
-## r1292B-2 · 凭据治理的六步闭环与分档退出码：执行型引用默认拒绝、计划落文件、绝不本地回退（来源：OpenClaw `cli/secrets` 正文 15,073 字符，2026-12-13 r1292B 实拉；逐串命中 `audit --check returns 1 on findings` / `Unresolved refs return 2` / `rejects exec-containing plans unless --allow-exec` / `refuses without a local fallback`；全库 上述四条均 0）
-- **★固定六步闭环，不许跳步**：`audit --check` → `configure --plan-out <文件>` → `apply --dry-run` → `apply` → 再 `audit --check` → `reload`。→ 判据：**凭据整改必须是"查-出计划-验计划-执行-复查-生效"**；直接从"查"跳到"改"，中间没有任何可审的中间态。
-- **★计划写成文件，而不是存在内存里**：`configure --plan-out` 输出一份 JSON，下一步 `apply --from` 读它；干跑只验证、默认**跳过执行型检查**，写模式遇到含 exec 的计划直接拒，除非显式 `--allow-exec`。→ 判据：**"会执行命令的凭据来源"是单独一档风险**，默认关、要开必须点名，且干跑与写两处都要点名。
-- **★退出码分档，专供门禁**：有发现返回 1；有未解析引用返回 2（**不论是否加 --check**）；存储校验与披露策略失败返回 2；取名不存在返回 3。→ 判据：**"配置有问题"和"根本没解析出来"必须是不同码**，否则 CI 里一个 1 就分不清是该改配置还是该补凭据。
-- **★活着的网关不可用就拒绝，绝不本地回退**：`If the running Gateway is older or cannot be reached, the command refuses without a local fallback`——要更新或停掉那个网关再重试。→ 判据：**状态所有者不在场时，宁可拒绝写**；偷偷写本地库会造成"两份真相"，而其中一份永远不会再被读。
-- **★保存成功但刷新失败：报已保存，不回放写**：写操作若在保存后刷新配置引用失败，错误里明确"已保存"并指你去 `reload`，而不是把整笔写重放一遍。→ 判据：**写与生效是两个事务**，失败回包要说明"哪一步成了、下一步做什么"，重放只会产生重复副作用。
-- **★出站替换要先绑精确主机**：secret 的出站替换在每个 secret 至少有一个精确允许主机之前被阻断，用可重复的 `--allow-host` 绑定或替换；这个纯策略形式不问、也不替换现有值。→ 判据：**密钥能被用在哪里，必须在用之前写明**；只写"能读"不写"能发到哪"，等于给出了外带通道。
-- **与 `si-safety-governance` 既有「凭据三向分离」「审批授权作用域」条分工**：那两条管"谁能看见、谁能跑、授权怎么撤"；本条管**整改闭环、执行型来源的门、退出码分档、所有者缺位时的拒绝、出站主机白名单**，重叠约 25%、独有增量 >70%。
-- **提升层**：工作流（凭据整改的六步闭环）／工具（audit/apply/reload 与退出码）／可复用 Skill（凭据整改检查单：先查 → 计划落文件 → 干跑 → 点名放行 exec → 执行 → 复查 → 重载 → 绑出站主机）。触发词：secrets audit --check、plan-out、--allow-exec、exit 1/2/3、no local fallback、--allow-host。
-
+## ## r1292B-2（正文下沉 `references/r1292B_凭据治理六步闭环.md`，零丢失）
 ## r1321A · XPath 注入：XML 无权限模型，注入成功即读整个文档（SI · 2026-12-14 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1321A_XPath注入.md`）
 
 - **★根因=无权限模型 + 无方言差异，一次注入读全文档**：Fortify 逐字触发两条件「数据从一个不可信赖的数据源进入程序」「数据用于动态构造 XPath 查询」；输入 `1' or '1' = '1` 使 `/accounts/account[acctID='...']/email/text()` 恒真→等价 `//email/text()`，绕过「只返回已认证用户条目」。CyberStrikeAI-SRC 逐字「XPath 是 W3C 标准语言、无方言差异、无权限模型——一旦注入成功即可读取整个 XML 文档（无 GRANT/REVOKE），危害面远超 SQL 注入」。→ 判据：**漏洞面由无权限模型决定，不由 payload 复杂度决定**；与 XXE(r820A) 分工=XXE 走 DTD/实体读文件+SSRF，本条走查询逻辑被拼改越权读节点；与 SQLi(r900A) 分工=SQL 有权限模型 XPath 没有。
@@ -494,3 +485,9 @@ modules: SI,EI
 - **★日志是会外发的产物**：诊断包（`debug share` 一类）会把日志整包上传，所以 **INFO 及以上不许出现正文、标题、显示名、地址、号码**——写日志时就要按"这段会被别人看到"来写。
 - **★替代写法有三样**：正文只记 `len(text)`，对象只记 id，需要可追踪就记 `hash_for_log(chat_id)` 或 `redact_phone(…)`；**原值一律降到 DEBUG**（本地可开、外发不带）。
 - **★判据**：审查一条日志行，问"这句话被上传会不会出事"；会出事就降级或改写成度量。**提升层**：工具（日志脱敏）+ 工作流（诊断包发布前检查）。与 r1346C-3 分工：那条管授权读取，本条管**写出去的文本**。
+
+## r1351A · 文件上传漏洞 / CWE-434：危险不在"接收文件"，在"存到能执行的地方"（SI · 2026-12-15 实拉，6 独立域一手交叉，3 独点；全文见 `references/r1351A_文件上传CWE434.md`）
+- **★独点1 根因**：CWE-434=`allows upload of dangerous file types automatically processed within its environment`；恶果=webshell→RCE，`.php/.asp` 由 web server 解释执行即使 OS 无 execute bit；OWASP + 真实 CVE-2026-48908(CVSS10/CISA KEV)、CVE-2026-120992 都是「无验证+存 webroot」同款。判据：报漏洞须写"放在哪能否执行+由谁解释"，只说不限大小是 CWE-400 资源消耗。
+- **★独点2 验证三件套各挡一种绕过**：allow-list 扩展名（deny-list 列不全新格式）；magic bytes（PNG=`89 50 4E 47 0D 0A 1A 0A`）但 polyglot 图头+恶意码骗过 `getimagesize()` 只读头部→必须重新解析（Pillow 解析并确认格式与扩展一致）；Content-Type 客户端可伪造。单看任一项都放行另一类（签名对/名错、名对/内容是HTML）；双扩展 `photo.jpg.php`、null byte、MIME spoof 必测。
+- **★独点3 存储=根因修复**：程序生成 UUID 随机名（用户原名只存库供显示）、存 webroot 外（Flask `static/` 直提供无鉴权）、禁执行（Nginx 不 route `fastcgi_pass`/IIS 去 handler/OS mount noexec）、`Content-Disposition: attachment`+`nosniff`+`MAX_CONTENT_LENGTH`+AV/CDR；WAF 仅边界不替代应用校验。判据：四层闸（端点鉴权/内容检查/隔离存储禁执行/随机名附件提供）逐层点名，缺一不算"已防上传"。
+- **分工**：vs §r906A 路径遍历(CWE-22 越界读写)、§r900A XSS(浏览器端执行)异命题。触发词：CWE-434、unrestricted file upload、webshell、polyglot、magic bytes、allow-list、webroot、random filename、CDR。来源=MITRE CWE 官方+OWASP WSTG+阳明交大+Secra+Safeguard+VulDB，6 独立域均 2026-12-15。
