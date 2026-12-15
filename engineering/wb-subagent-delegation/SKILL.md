@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.72.0
+version: 2.73.0
 agent_created: true
 module: OI
 modules: OI
@@ -481,3 +481,11 @@ modules: OI
 - **★内部唤醒（异步委托完成、定时任务 notify+wake）在三种清空命令后都要存活**，且若槽位被人发的新消息占着，要把它**提升出溢出队列**，命令结束后立刻排水，而不是闲置到用户下次说话。
 - **★但"钉在刚被 /new 关掉的会话上的唤醒能不能跑"要在处理时判定，并默认拒绝（fail-closed）**：会话已关，唤醒不该静默复活它。
 - **判据**：`/new` 之后几分钟又冒出上个任务的完成消息 ⇒ 缺扇出；清空后后台任务白跑完 ⇒ 同上；清空后"该跑的定时唤醒"没跑 ⇒ 内部唤醒被误当用户消息清掉了。**提升层**：工作流（会话边界与后台任务联动）／可复用 Skill（清空命令的扇出清单）。触发词：detached at dispatch、fan-out interrupt_for_session、status=interrupted partial output、internal wake survives、promote out of overflow、fail-closed。
+
+## r1352B-2 · 三类"在跑的活"必须分开计量：排空量、任务粒度负载、池占用（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/gateway-monitoring.md`，SHA `05cd1fd67be3707ef810895243d8906ce02080ab`，2026-12-15 经 GitHub MCP 实拉全文）
+
+- **★`active_agents` = 前台回合 + 在跑 cron + API 运行**：这就是关停时要排空的那部分，不含任何脱离的活。
+- **★`background_work` = 脱离的活，按任务粒度**：后台 `delegate_task` 子 agent、`background=true` 的终端进程、看板 worker 都算；**一批 N 个子 agent 记 N**，所以它反映真实并发子 agent 负载。
+- **★`background_delegations` = 异步委派单位，按批次算 1**：一次 dispatch 记 1、一批批量也只记 1，与异步池容量口径对齐；池饱和度只看它对比 `max_concurrent_children`。
+- **用法**：单实例活总量 = `active_agents + background_work`；池压力 = `background_delegations` 对上限。两列不可互换。
+- **判据**：只看子 agent 数 ⇒ 批量一开就误报过载；只看派发单位 ⇒ "一个单位里跑了十个"看不见。**提升层**：工具（指标口径）／工作流（并发治理）。

@@ -145,3 +145,11 @@
 - **★被守卫拒绝也要留痕并点名守卫**：`blocked:cooldown`／`blocked:structural_backoff`／`blocked:ineffective`——只有"没压"这一条，无法区分"不需要压"与"被挡下"。
 - **★未提交／已回滚的尝试不得带 after 数字**：没进 transcript 的候选就没有 `messages_after`／`tokens_after`／`items_dropped`；提前退出记 `method: none` 且不带 token 数——绝不复用上一次尝试的数字。
 - **判据**：问"这轮为什么没压缩"却查不到触发源或守卫名 ⇒ 遥测缺字段；日志里出现摘要正文 ⇒ 违反无内容审计。**提升层**：工具（遥测契约）／工作流（压缩排障）。
+
+## r1352B-5 · 上报体是最小契约：接收方只能调间隔与等待，响应体永不读取（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/gateway-monitoring.md`，SHA `05cd1fd67be3707ef810895243d8906ce02080ab`，2026-12-15 经 GitHub MCP 实拉全文）
+
+- **★字段集是固定且可枚举的**：版本/kind/序号/启动 id、网关运行态与状态码、各平台 `state` 与可选 `error_code`、内存与磁盘压力档位；**不含** install id、会话数、消息、提示、配置、错误原文、路径、commit。
+- **★接收方只有两个旋钮**：`Report-Interval`（正整秒，60–600 夹取）与 `Retry-After`（≤10 分钟等待）；**响应 body 永不读取**，所以接收方无法借上报反向操纵网关。
+- **★凭据只走启动环境**：URL 的 `t` 参数带凭据，进程内换成 `Authorization: Bearer` 并从 URL 去掉；URL 与凭据永不进日志、不传给子进程（终端工具、agent/delivery worker），`config.yaml` 与 `.env` 里写也不生效。
+- **★收尾要有"尾报 + 静默窗"**：停服前发一条 `draining` 尾报（3 秒硬超时、不重试、不阻塞退出）；`goodbye` 之后 60 秒内不再发 beat，防止迟到心跳把"已下线"打脸；暂停未被接受或时钟跳变则立刻补下一次。
+- **判据**：上报里出现会话/提示/错误原文 ⇒ 违反最小契约；接收方改 body 就能让网关改行为 ⇒ 反向控制面泄漏。**提升层**：工具（上报契约）／工作流（可观测性接入）。

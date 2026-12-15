@@ -5319,3 +5319,17 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★过载是"中止并保原文"**：摘要调用报 overloaded／at capacity／HTTP 529，且主模型一次性重试也失败 ⇒ 中止压缩、原文一字不动，`failure_class=summary_overload_failure`，等容量恢复后 `/compress` 再试；鉴权、配额、网络、空内容失败同样中止。
 - **★但持续过载要降级**：同一会话连续 3 次过载中止后，过载不再算终局，改为提交确定性兜底摘要（`summary_overload_degraded`）——用"有界丢中段"换掉"撑到 `compression_exhausted` 后网关整会话重置"。
 - **判据**："每次过载都保原文、最后整段会话被重置" ⇒ 缺持续过载降级；"一停摆就静默丢中段" ⇒ 少了第一次机会。**提升层**：工作流（降级阶梯）／可复用 Skill（失败处置表）。
+
+## r1352B-3 · 缺席检测必配显式状态；调度器要看两条年龄，不是一条（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/gateway-monitoring.md`，SHA `05cd1fd67be3707ef810895243d8906ce02080ab`，2026-12-15 经 GitHub MCP 实拉全文）
+
+- **★死掉的进程不会自己发 0**：`up == 0`（显式失败）与 `absent_over_time(up[5m])`（整箱消失/停发）必须两条都配，缺席窗口要**大于上报间隔 + collector 重试余量**，否则正常抖动就被判死。
+- **★调度器要两条年龄**：`heartbeat_age` 看线程是否还在转，`last_success_age` 看它有没有真的成功过——只看心跳，会把"空转但每 30 秒跳一下"的调度器判成健康。
+- **★补跑要单独计数**：滞后窗口折叠后补跑一次，用单调递增的 `catch_up_occurrences` 增量证明"确实补过"，而不是靠日志推断。
+- **判据**：告警只有 `up == 0` ⇒ 断电/停发这类最常见故障永远不报；只有心跳 ⇒ 空转算健康。**提升层**：工具（告警口径）／工作流（巡检清单）。
+
+## r1352B-4 · 死亡归因按最强证据排序；证据过期一律报 unknown，不报 ok（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/gateway-monitoring.md`，SHA `05cd1fd67be3707ef810895243d8906ce02080ab`，2026-12-15 经 GitHub MCP 实拉全文）
+
+- **★上一个生命周期怎么死的，按证据强度排序**：cgroup 内 OOM → 看门狗在高内存压力下杀死 → 看门狗（泛指）→ 主机 OOM → 疑似 OOM（最后一次心跳已 critical）→ unclean → none → unknown。OOM 计数只在"死去那轮的最后心跳 ≤15 分钟"时才比较，且容器/systemd 重启会把 cgroup 计数清零，此时只能降级为主机口径。
+- **★过期证据要降级为 unknown**：心跳超过 150 秒没更新，内存压力一律 `unknown`，不能沿用上一次的 `ok`。
+- **★看门狗触发当刻不上报，由下一次启动携带**：进程硬退 + emitter 异步，那一瞬的记录发不出去；所以要查"上一次死因"就去下一次启动的 `previous_exit` 里找，而不是等一条永远不会来的告警。
+- **判据**：把"没收到告警"当"没出事" ⇒ 硬退类故障全漏；把 stale 指标当当前值 ⇒ 压力判断滞后一整个心跳周期。**提升层**：模型（证据链归因）／工具（生命周期台账）。
