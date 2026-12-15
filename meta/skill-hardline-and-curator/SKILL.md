@@ -1,0 +1,51 @@
+---
+name: skill-hardline-and-curator
+display_name: 技能硬线与生命周期
+version: 1.0.0
+agent_created: true
+module: META
+description: >-
+  技能发布前的四条硬线与自动生命周期的两条可见边界：描述要在索引宽度内说完能力、正文指名被包装过的原生工具、
+  平台门控要与脚本真实 import 对齐、非平凡逻辑发脚本而不是让模型每次现写；
+  自动清理只碰它能读能写的技能，pin 只挡删除与流转、不挡继续改进。
+  当要发新技能、评审技能 PR、或让自动清理动技能库时使用。
+  触发词：description 60 chars、native tool naming、platforms gating、scripts 目录、curator、pinned 技能。
+---
+
+# 技能硬线与生命周期
+
+**一句话结论：技能的"能不能用"取决于四件容易被跳过的事——描述放不进列表就当没写、正文指名裸 shell 就把模型从工具层赶走、平台门控与 import 不一致就装到一半才炸、非平凡逻辑留在正文里就每次都重写一遍；而自动生命周期的边界是"只碰它能读能写的"，pin 挡的是删除不是改进。**
+
+## r1345C-1 · 描述要在索引宽度内说完能力：60 字符一句话、写能力不写实现、不重复名字与分类（来源：GitHub `NousResearch/hermes-agent`·`skills/AGENTS.md`，SHA `75dfce6fbc0db57a208532e2e6f1884ba7d477e3`，2026-12-15 r1345C 经 GitHub MCP 实拉全文；逐串命中 `description ≤ 60 chars, one sentence, ends with a period` / `60 is the width the index shows by default (SKILL_PROMPT_DESC_LIMIT)` / `State the capability, not the implementation; no marketing words ("powerful", "comprehensive", "seamless", "advanced"); don't repeat the name or the category name` / `a user's skills.index_desc_limit widens their own index and skill_manage budget, never this standard`）
+- **★60 的来源是显示宽度，不是审美**：技能索引默认只显示 60 字符，超出的部分在列表里直接被吃掉——所以"描述写全"没有意义，**前 60 字符必须是一句完整的能力句**（一句话、句号收尾）。
+- **★写能力，不写实现**：说"把 X 变成 Y"，不说"用 A 库调 B 接口"；营销词（powerful / comprehensive / seamless / advanced）一律删，**不重复技能名、不重复分类名**（列表里分类已经印在上方）。
+- **★用户偏好可以放宽自己的索引宽度，但不构成标准**：把"某用户调宽了显示"当成写长描述的理由，等于让下一个人按截断版理解你的技能。
+- **★判据**：把描述截到 60 字符，能力还读得出来 ⇒ 合格；截完只剩"一个用于……的""支持……的" ⇒ 重写。
+- **★与 r1233B-2 分工**：那条讲 ≤160 字的极简描述写法（控制长度）；本条给**硬数字 60 + 索引宽度语义 + 三类禁写**，重叠约 50%。**提升层**：可复用 Skill（描述模板）+ 模型（列表可读性）。触发词：60 chars、index width、capability not implementation、no marketing words。
+
+## r1345C-2 · 正文指名"被包装过的原生工具"，不指名裸 shell：`grep` 写 `search_files`、`sed` 写 `patch`（来源：同上；逐串命中 `Prose references native Hermes tools or the MCP servers the skill expects, in backticks` / `Never name shell utilities the agent has wrapped: grep → search_files, cat/head/tail → read_file, sed/awk → patch, find/ls → search_files target='files'` / `MCP dependencies are named with setup in ## Prerequisites` / `Third-party CLIs and pipelines are fine inside script files, not as the headline surface`）
+- **★技能正文是写给模型的指令，指名裸工具就把模型赶出工具层**：写 `grep -rn` 模型就去起 shell（不可审计、跨平台即碎）；写"用 `Grep` 工具"才走受管的工具路径。映射：读文件 → `Read`，找文件 → `Glob`/`Grep`，改文件 → `Edit`，跑命令 → 声明好的 shell 工具。
+- **★MCP/外部依赖写进 `## Prerequisites` 并带装法**：正文只说"用这个 MCP"，不给装法 ⇒ 模型要么猜参数、要么放弃。
+- **★第三方 CLI 只进脚本文件**：`ffmpeg`、`imagemagick` 这类可以出现在脚本里，但不能当技能的门面——门面是工具，脚本是执行细节。
+- **★判据**：正文里出现 `cat`/`sed`/`awk`/`find` 一类裸命令 ⇒ 改成工具名或挪进脚本；一整节都在讲"怎么调某个命令行"，说明它该是脚本而不是正文。
+- **★提升层**：工具（工具层可审计）+ 可复用 Skill（工具名映射表）。触发词：native tool naming、search_files、read_file、patch、Prerequisites。
+
+## r1345C-3 · 平台门控必须与脚本真实 import 对齐：POSIX 专属原语要么改跨平台写法，要么显式声明平台（来源：同上；逐串命中 `platforms: gating is audited against actual script imports` / `POSIX-only primitives (hardcoded /tmp, fcntl, termios, os.setsid, os.kill(pid, 0), /proc, signal.SIGKILL, bash heredocs, osascript, apt, systemctl) require a platform declaration` / `Fix cross-platform first (tempfile.gettempdir, pathlib.Path, psutil.pid_exists, Python filtering instead of grep); gate narrower only when the dependency is genuinely platform-bound`）
+- **★先修跨平台，再考虑收窄**：硬编码 `/tmp` → `tempfile.gettempdir()`；字符串拼路径 → `pathlib.Path`；`os.kill(pid, 0)` 探活 → `psutil.pid_exists`；用 `grep` 过滤 → 语言内过滤。改得动就不该声明平台。
+- **★真绑平台才声明，且声明要可核**：`fcntl` / `termios` / `os.setsid` / `/proc` / `SIGKILL` / bash heredoc / `osascript` / `apt` / `systemctl` 出现即需要 `platforms:`，并且该声明要能被"扫脚本 import"的方式核对——声明与实现不一致，等于装到一半才炸。
+- **★判据**：一个技能在 Windows 上第一条命令就报错 ⇒ 不是环境问题，是没做平台分层；声明了 `[macos]` 却在 Linux 也能跑通 ⇒ 声明过窄，白丢用户。
+- **★提升层**：工具（跨平台替换表）+ 工作流（发布前平台核对）。触发词：platforms gating、POSIX-only、tempfile、pathlib、psutil。
+
+## r1345C-4 · 非平凡逻辑发脚本、目录三分：`scripts/` 给它代码、`references/` 给它知识、`templates/` 给它骨架（来源：同上；逐串命中 `scripts/, references/, templates/. Don't make the model inline-write parsers or non-trivial logic every call — ship a helper script and reference it by skill-relative path` / `~200 lines for a complex skill, ~100 simple` / `Cut intro fluff, marketing prose, and env-var re-explanations already in Prerequisites`）
+- **★别让模型每次现写解析器**：非平凡逻辑（解析、批量转换、校验）做成脚本放进 `scripts/`，正文按**技能相对路径**引用它——每次调用都让模型重写一遍，既慢又不稳、还不可审计。
+- **★三分不是可选**：代码进 `scripts/`、知识/长文进 `references/`、可复用骨架进 `templates/`；正文只留"什么时候用、按什么顺序做、怎么验"。
+- **★长度锚点**：复杂技能约 200 行、简单约 100 行；超了先砍导语废话、营销话术、以及 `## Prerequisites` 里已经讲过的环境变量复述。
+- **★判据**：正文里出现大段代码块 ⇒ 该搬进脚本；`references/` 里出现"步骤说明" ⇒ 位置放反了（步骤属于正文）。
+- **★提升层**：工具（脚本化执行）+ 可复用 Skill（三分目录模板）。触发词：scripts dir、helper script、relative path、200 lines。
+
+## r1345C-5 · 自动生命周期的两条可见边界：只把"能读能写"的技能交给自动复核，pin 只挡删除与流转、不挡改进（来源：同上；逐串命中 `touches only created_by: "agent" skills (bundled + hub-installed are off-limits)` / `prune_builtins lets the deterministic inactivity walk archive bundled skills but never adds them to the LLM pass's candidate list, and neither are skills.disabled names, which skill_view refuses — the fork must only be offered skills it can read and write` / `pinned skills are exempt from every auto-transition and the LLM review` / `skill_manage(action="delete") refuses pinned skills while patch/edit/write_file/remove_file still work so the agent can keep improving them` / `never deletes — archive is the maximum`）
+- **★自动复核的候选集必须等于"它能读能写的那批"**：只碰 `created_by: agent` 的技能；内置件最多被确定性的闲置扫描归档，**绝不进 LLM 复核候选**；被禁用的技能名也不进——因为读它们的入口本身就拒读，让模型"改进一个它看不见的东西"只会产出垃圾。
+- **★pin 的语义是"免于流转"，不是"免于改进"**：pin 挡掉一切自动流转与 LLM 复核，`delete` 也拒绝 pinned；但 `patch`/`edit`/`write_file`/`remove_file` 仍然可用——**保护一个技能不被删，和允许它继续变好，是两件事**。
+- **★上限是归档，不是删除**：最坏结果只是移到 `.archive/`，可恢复。
+- **★判据**：清理逻辑里出现"按名字直接删"⇒ 越界；复核提示里出现一个读不到的技能 ⇒ 候选集筛错了。
+- **★与 r1201C-1 分工**：那条讲两档节奏（14 天 stale / 30 天归档）、零使用宽限、pin 与 cron 引用跳过；本条补**候选集可见性与 pin 的两面性**，重叠约 40%。**提升层**：工作流（生命周期治理）+ 工具（候选集与 pin 语义）。触发词：created_by agent、disabled skills、prune_builtins、pinned delete refusal。
