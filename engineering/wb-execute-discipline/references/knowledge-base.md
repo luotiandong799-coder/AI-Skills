@@ -27507,3 +27507,6 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **落地**：自建校验循环按"单步 3 次 / 整轮 12 次"+ 明确豁免清单设计，report 输出 met / blocked / released / exhausted / skipped 五类计数。
 - **提升层**：工作流（门禁节奏）／工具（计数与记录）。触发词：step_blocks、12 blocks per run、exhausted、stop_hook_active、skipped reason=runner。
 
+## r1354C-4 · 重复调用要有三段式护栏：第 3 次只加提示、第 20 次阻断并终止回合，计数口径必须写死
+
+来源：OpenClaw 官方文档《Tool-loop detection》`https://docs.openclaw.ai/tools/loop-detection`（2026-12-15 r1354C 实拉，245,360 字节）；逐串命中 `3rd identical call in a row: the call runs. OpenClaw adds a system note` / `20th identical call in a row: block only matching calls in the batch` / `tool_repeat_limit` / `the model called <tool> with the same arguments 20 times in a row` / `It doesn't compare results` / `ignoring key order` / `changing only the display title` / `A call to an unavailable tool counts by name only` / `These tools declare repeatable and the guard skips them` / `sessions_yield is not exempt` / `A different call resets the count. New user input also resets it`。全库 `tool-loop` 0、`tool_repeat_limit` 0。

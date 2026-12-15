@@ -2436,3 +2436,7 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★每个工具都在每次请求里收费 ⇒ 新核心工具门槛要高**：能用"命令 + 技能"或"由能力探测门控的工具"解决的，不进常驻工具面（接 footprint 阶梯 r1345B-2）。
 - **★改常驻提示或工具清单就要交可 diff 的渲染快照并走审批**：没有快照的提示改动无法评审，只能事后在账单里发现。
 - **★提升层**：工作流（会话级变更策略）+ 工具（命令默认值与快照门禁）。触发词：cache prefix sacred、defer to next session、--now、prompt_surface snapshot。
+
+## r1354C-5 · 压缩要绑"结果来源面"，不要全局一刀切：同一次运行里有的工具结果能压、有的必须原样保留
+
+来源：OpenClaw 官方文档《Tokenjuice plugin reference》`https://docs.openclaw.ai/plugins/reference/tokenjuice`（2026-12-15 r1354C 实拉，231,444 字节）；逐串命中 `Compacts exec and bash tool results with tokenjuice reducers` / `agentToolResultMiddleware` / `Tokenjuice compacts OpenClaw exec and bash results in embedded runs and OpenClaw dynamic tools in the Codex app-server harness` / `Native codex-rs shell results returned to the model stay unchanged`。全库 `tokenjuice` 0、`agentToolResultMiddleware` 0。

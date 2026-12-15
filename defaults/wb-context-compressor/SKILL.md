@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、工具结果缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、既读又改
-version: 4.77.0
+version: 4.78.0
 module: CI
 modules: CI
 ---
@@ -492,3 +492,27 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★按"下一轮要干什么"裁剪**：用户给了用途描述，就照那个用途组织文档；没给才写通用交接。
 - **与 `wb-context-compressor` 既有四要素（做过什么/哪里失败/为什么改向/下一步）分工**：那些是内容骨架，本条补**时间戳+过期声明、落地位置、建议技能、禁止复述与脱敏**，重叠约 40%、独有增量 >55%。
 - **提升层**：工作流（跨会话交接）／可复用 Skill（交接文档模板）。
+
+## r1354C-1 · 剪枝是独立于压缩的第三层：只动工具结果，且被"缓存 TTL"双门控住（3 个阈值 + 2 个门）
+
+- **★剪枝不是压缩的子功能**：压缩"总结整段对话"，剪枝**只裁工具结果**（exec 输出、文件读取、搜索结果），正常对话文本一个字不改；两者互补，剪枝负责让两次压缩之间的工具输出保持瘦（`trims old tool results ... without rewriting normal conversation text` / `Pruning: trims tool results / Compaction: summarizes conversation`）。→ 判据：**要省上下文先问"膨胀的是工具输出还是对话"**；工具输出膨胀先剪枝，别一上来就压缩对话。
+- **★完整历史不受影响**：客户端剪枝只在内存里维持一份稳定的"投影视图"，并把这份视图记在隐藏的 transcript 标记里以便重启后恢复；**原始工具结果条目不被改写**（`Original tool-result entries are not rewritten`）。→ 判据：**剪枝是视图操作，不是删数据**；查证要回原始 transcript，不要看模型当前看到的那份。
+- **★两个门同时满足才剪**：先等缓存 TTL 过期（cache-ttl 模式下不设 ttl 默认 **5 分钟**，Anthropic 插件预置 **1h**），再做上下文占比检查——**低于约 30% 直接跳过**（`Below roughly 30% usage, pruning is skipped`）。时钟在每次成功请求时刷新到该请求开始时间，**失败请求不刷新**。→ 判据：**频繁成功调用会让剪枝永远等不到窗口**，这正是设计意图（缓存前缀要保住）。
+- **★三档动作与阈值**：①软裁：单条结果超过 **4,000 字符**就只留首尾各 **1,500 字符**、中间用 `...`；②硬清：上下文仍 ≥ 约 **50%** 且可剪工具内容 ≥ **50,000 字符**时，把整条结果替换成占位符（默认 `[Old tool result content cleared]`，可配 `hardClear.placeholder`，`hardClear.enabled:false` 可关）；③记录：每条被改的结果写成一条会话投影记录。→ 判据：**"剪了却没省下 token"是阈值没到**，不是没生效。
+- **分工 + 提升层**：`wb-max-token-saver` r1183C-2 管 soft-trim/hard-clear 的**动作语义**；本条补**它与压缩的层级关系、TTL+占比双门、以及三档具体数值**（重叠约 55%，独有增量 >40%）。**提升层：工作流（上下文治理分层）／可复用 Skill（剪枝阈值表）**。触发词：session pruning、cache-ttl、soft-trim、hardClear、50,000 字符、4,000 字符。
+
+## r1354C-2 · 走服务端清理时参数是"算出来的"，且第一次清理就废掉缓存前缀
+
+- **★哪些场景归服务端、哪些归本地，由 provider/端点/鉴权决定**：provider=anthropic + `anthropic-messages` API + API key + 官方端点时，交给 Anthropic **服务端工具结果清理**，本地不再开新的剪枝轮；Bedrock / Google / Foundry / OAuth / 代理 / Vertex 等走本地剪枝（`Direct Anthropic API-key requests use server-side clearing`）。→ 判据：**同一条配置在换鉴权方式后行为会变**；排障先确认"这次是哪条路"。
+- **★服务端参数不是手填，是从窗口大小推的**：`trigger` = 输入 token 超过 `max(50000, 上下文窗口×0.3)`；`keep` = 保留最近 **3** 次工具调用及其结果；`clear_at_least` = `max(12500, 上下文窗口×0.05)`；`exclude_tools` = 被 `tools.deny`/`tools.allow` 排除的工具名（含历史）；`clear_tool_inputs=false`（保留工具调用参数）。→ 判据：**按比例推阈值**，窗口翻倍就整体翻倍，别写死绝对数。
+- **★`clear_at_least` 的意义是"值得写一次新缓存"**：清理会让**从第一条被清结果起**的提示缓存失效，所以要设下限，避免"清得太少却照样付一次缓存重写"（`Clearing invalidates the prompt cache from the first cleared result` / `prevents a clearing event that would remove too few tokens to justify the new cache write`）。→ 判据：**清理与缓存写是一次交易**；要么清够本，要么别清。
+- **★清理排在压缩之前**：若同时开了服务端压缩，清理编辑先于压缩编辑执行（`the clearing edit comes before the compaction edit`）；调用方显式传的 `context_management` 不被改动。→ 判据：**先瘦工具结果、再做总结**，顺序反了等于把臃肿的工具输出先写进摘要。
+- **提升层**：工具（服务端 context edit 参数）／工作流（清理与压缩的先后）。触发词：server-side context edit、clear_tool_uses_20250919、trigger/keep/clear_at_least、exclude_tools、缓存失效。
+
+## r1354C-3 · 图片历史不在剪枝范围内：替换一张已发送的图就等于打掉整段前缀缓存
+
+- **★图片只由压缩或显式窗口上限移除**：图片块与附件引用会留在被保留的对话历史里随新回合一起走；**没有"按时间清理旧图片"这回事**（`Compaction and explicit history-window limits own removal of old image-bearing turns; there is no separate age-based image cleanup`）。
+- **★替换已发送图片=改前缀=丢缓存**：把一张已经发出去的图换成"已清理"标记会改变提示前缀并**丢弃 provider 已缓存上下文**（`Replacing an already-sent image with a cleanup marker changes the prompt prefix and discards the provider's cached context`）。→ 判据：**"删掉旧截图"是想省 token，实际是先付一次全额重算**；要么就别发，要么等压缩时一起走。
+- **★原始附件留在 transcript 给历史查看器**：清理只作用于模型视图，**原始转写保留原附件**（`The raw transcript keeps the original attachments for history viewers`）。→ 判据：用户回看历史时图片还在，模型端省了，两边不冲突。
+- **提升层**：工具（多模态上下文治理）／可复用 Skill（"什么时候不该发图"的判断）。触发词：image history、attachment、prompt prefix、cache 丢弃、压缩移除图片。
+

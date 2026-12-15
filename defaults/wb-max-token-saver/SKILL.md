@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.220.0
+version: 1.221.0
 module: CI
 modules: CI
 ---
@@ -495,3 +495,10 @@ modules: CI
 - **★每个工具都在每次请求里收费 ⇒ 新核心工具门槛要高**：能用"命令 + 技能"或"由能力探测门控的工具"解决的，不进常驻工具面（接 footprint 阶梯 r1345B-2）。
 - **★改常驻提示或工具清单就要交可 diff 的渲染快照并走审批**：没有快照的提示改动无法评审，只能事后在账单里发现。
 - **★提升层**：工作流（会话级变更策略）+ 工具（命令默认值与快照门禁）。触发词：cache prefix sacred、defer to next session、--now、prompt_surface snapshot。
+
+## r1354C-5 · 压缩要绑"结果来源面"，不要全局一刀切：同一次运行里有的工具结果能压、有的必须原样保留
+
+- **★压缩范围是按"来源面"声明的**：tokenjuice 这类 reducer 只压缩 OpenClaw 自己产出的 exec/bash 结果——覆盖嵌入式运行与 Codex app-server harness 下的动态工具；**原生 codex-rs 返回给模型的 shell 结果保持原样不改**（`Compaction scope` / `Native codex-rs shell results returned to the model stay unchanged`）。→ 判据：**同一个"shell 输出"在两条路径上的可压缩性不同**；接手别人的流程先确认结果是谁产出的。
+- **★压缩插件挂在中间件契约上，不是改全局配置**：其接入点是 `agentToolResultMiddleware` 契约（`Contracts: agentToolResultMiddleware`）。→ 判据：**"在哪一层改"决定影响面**；中间件只作用于经过它的结果，比全局开关安全。
+- **★推论（本技能落地口径）**：凡"要做结果压缩"，先列三行——来源面（谁产出）/ 契约点（在哪拦）/ 例外（哪些结果必须保留原文，如需要逐字引用的检索结果、需要复现的报错全文）。→ 判据：**例外先写，再开压缩**，否则复现链先被自己压断。
+- **分工 + 提升层**：与 r1183C-2（soft-trim/hard-clear）、r1259B-1（出站投影省略标记）都不同——那两条管"怎么压"，本条管**压哪些来源面、以及例外白名单**（重叠约 30%）。**提升层：工具（中间件接入点）／工作流（例外清单先行）／可复用 Skill（压缩范围三行表）**。触发词：tokenjuice、agentToolResultMiddleware、compaction scope、codex-rs 原样保留、例外清单。

@@ -12787,3 +12787,15 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★按"下一轮要干什么"裁剪**：用户给了用途描述，就照那个用途组织文档；没给才写通用交接。
 - **与 `wb-context-compressor` 既有四要素（做过什么/哪里失败/为什么改向/下一步）分工**：那些是内容骨架，本条补**时间戳+过期声明、落地位置、建议技能、禁止复述与脱敏**，重叠约 40%、独有增量 >55%。
 - **提升层**：工作流（跨会话交接）／可复用 Skill（交接文档模板）。
+
+## r1354C-1 · 剪枝是独立于压缩的第三层：只动工具结果，且被"缓存 TTL"双门控住（3 个阈值 + 2 个门）
+
+来源：OpenClaw 官方文档《Session pruning》`https://docs.openclaw.ai/concepts/session-pruning`（2026-12-15 r1354C 实拉，263,042 字节）；逐串命中 `trims old tool results ... without rewriting normal conversation text` / `Original tool-result entries are not rewritten` / `Below roughly 30% usage, pruning is skipped` / `results over 4,000 characters keep their first and last 1,500 characters` / `at least 50,000 characters of prunable tool content remain` / `[Old tool result content cleared]` / `Pruning: trims tool results / Compaction: summarizes conversation`。全库 `cache-ttl` 1 处（last30days 的日期参数，非剪枝）、`50000` 0。
+
+## r1354C-2 · 走服务端清理时参数是"算出来的"，且第一次清理就废掉缓存前缀
+
+来源：同上页（`https://docs.openclaw.ai/concepts/session-pruning`，2026-12-15 r1354C 实拉）；逐串命中 `max(50000, floor(contextWindow * 0.3))` / `The 3 most recent tool uses and their results` / `max(12500, floor(contextWindow * 0.05))` / `clear_tool_inputs` / `Clearing invalidates the prompt cache from the first cleared result` / `prevents a clearing event that would remove too few tokens to justify the new cache write` / `the clearing edit comes before the compaction edit`。全库 `clear_at_least` 0。
+
+## r1354C-3 · 图片历史不在剪枝范围内：替换一张已发送的图就等于打掉整段前缀缓存
+
+来源：同上页 §Image history（`https://docs.openclaw.ai/concepts/session-pruning`，2026-12-15 r1354C 实拉）；逐串命中 `Compaction and explicit history-window limits own removal of old image-bearing turns` / `there is no separate age-based image cleanup` / `Replacing an already-sent image with a cleanup marker changes the prompt prefix and discards the provider's cached context` / `The raw transcript keeps the original attachments for history viewers`。全库 `image history` 0。
