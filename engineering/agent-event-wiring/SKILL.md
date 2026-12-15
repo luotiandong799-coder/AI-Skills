@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.0.0
+version: 1.1.0
 agent_created: true
 module: EI
 description: >-
@@ -48,4 +48,28 @@ description: >-
 - **★发布中的会话不可被监听器追加**：`session/event` 监听器对正在发布该事件的 Session 调 append 会抛错 ⇒ 这是**防同步递归**的硬闸，写"事件里再补一条消息"要先想清楚是否同一会话。
 - **★判据**：监听器里做重活 + 抛错 ⇒ 静默丢一条日志，用户看不到功能没生效；在 `session/event` 里 append 同一会话 ⇒ 抛错被当"偶发失败"。
 - **提升层**：工具（监听器边界）+ 工作流（防递归写法）。触发词：listener is an effect、failures contained、append throws、same session。
+
+## r1344C-4 · 观察者与工具互不认识：靠注册表 + `tools/result` 连接，且事件在"结果物化"阶段发出、早于调用方拿到值（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/cordis-tutorial/07-into-the-harness.md`，SHA `f0c07b4741470f268ee628c9abfeb316a6f688e4`，2026-12-15 r1344C 经 GitHub MCP 实拉；逐串命中 `Neither of your plugins knows the other exists — the registry service and the event connect them` / `The logger fired first: tools/result is emitted as part of result materialization, before execute's promise resolves to the caller`）
+
+- **★两个插件不必互相认识**：工具注册进 `tools` 服务、观察者监听 `tools/result`，连起来的是注册表与事件，不是 import 关系 ⇒ 审计/日志能力可以后加，不用改工具。
+- **★时序是可依赖的**：`tools/result` 在结果物化阶段发出，**早于** `execute` 的 promise resolve 到调用方——"日志先于返回值"，所以审计不会漏在调用方刚拿到值的那一刻。
+- **★判据**：在工具内部自己打日志 ⇒ 换个执行路径（直接调服务、批量调用）就漏；观察者假设"拿到值之后事件才来" ⇒ 时序断言写反。
+- **★与 `wb-tool-governance` 分工**：那边讲观察者拿到的是深冻结快照、监听抛错被隔离（可改性）；本条讲**连接方式与发出时点**，重叠约 40%。
+- **提升层**：工具（事件时点）+ 工作流（后加审计不改工具）。触发词：registry plus event、result materialization、logger before promise。
+
+## r1344C-5 · 能力包自己也是消费者：`dsh-tools` 注入 `systemPrompt`，组合里必须把它的 provider 一起列上（来源：同上；逐串命中 `@deepseek-ai/dsh-tools injects the systemPrompt service because tools contribute schemas to the system prompt, so the composition lists its provider too` / `Without it, the tools plugin remains PENDING` / `inject: ['tools'] holds the plugin until the tool registry exists`）
+
+- **★依赖是传递的，组合要逐层列**：你只看见"我要 `tools`"，但 `tools` 自己要 `systemPrompt`（工具把 schema 贡献进系统提示）——组合里少了后者，`tools` 就 PENDING，你的插件跟着静默。
+- **★"我的 inject 满足了"不等于"能跑"**：传递依赖缺一个，链上整段停在 PENDING，报出来的现象仍然是"什么都没打印"。
+- **★判据**：只列直接依赖 ⇒ 换一个能力包就多一段 PENDING；把 PENDING 当自己的 bug ⇒ 查了半天自己的 `apply`，其实缺的是下家的 provider。
+- **★与 r1344B-1 / A-2 分工**：那两条讲"该不该轮询"与"硬依赖保证就绪"；本条讲**传递依赖必须在组合里显式列出**，重叠约 50%。
+- **★提升层**：工具（依赖链排查）+ 工作流（组合清单逐层核对）。触发词：transitive dependency、tools injects systemPrompt、composition lists provider、PENDING by downstream。
+
+## r1344C-6 · 只为类型拉一个包：`import type {}` 引入包级声明合并，零运行期代码（来源：同上；逐串命中 `The import type {} from '@deepseek-ai/dsh-tools' line pulls in the package's declaration merges so 'tools/result' and its payload are typed` / `the same move as chapter 4's stats.ts import, at package scale`）
+
+- **★"类型接线"与"运行期接线"是两件事**：事件名与负载的类型来自**包级声明合并**，用 `import type {} from '<包>'`（导入空绑定）就能拉进来——编译期生效、运行期零代码。
+- **★漏了它不会报错，只会失去类型**：`ctx.on('tools/result', ...)` 照样跑，回调参数退化成 `any` 附近的宽类型 ⇒ 负载字段写错名也没人挡。
+- **★判据**：手写 `as SomePayload` 去补类型 ⇒ 声明合并没拉进来；为拿类型而真实 `import` 一个运行期包 ⇒ 白增一个依赖。
+- **★与 r1344A-1 分工**：那条讲自有服务用 `declare module` 补 `Context` 类型；本条讲**消费别人的包级事件类型**（空导入拉声明合并），重叠约 35%。
+- **★提升层**：工具（类型接线）+ 可复用 Skill（空导入拉声明合并）。触发词：import type empty binding、declaration merging at package scale、typed without runtime code。
 
