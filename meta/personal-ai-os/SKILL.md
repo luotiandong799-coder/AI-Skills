@@ -2,7 +2,7 @@
 name: personal-ai-os
 description: >-
   Personal AI OS（个人 AI 操作系统）总控规则与模块路由。定义九大模块（Computer Agent / AI Learning / PC Maintenance / AI Radar / Personal Knowledge / Skill Management / MCP Management / Agent Harness / Evaluation）与全套自主执行纪律：统一任务生命周期、执行前置检查 Preflight、三级权限 L0/L1/L2、执行预算（工具调用/重试/并行度上限）、停止条件、重试、幂等与防重复、并发控制、结果验证、证据优先、异常恢复与回滚、任务后清理（临时/缓存/垃圾）、资源边界、敏感数据、审计与持续进化。**凡涉及操作电脑与普通软件、安装/更新/删除 Skill 或 MCP、GitHub 项目选型、电脑维护与清理、任务自主执行与收尾的动作，一律先加载本技能并服从其规则。** 当用户提出「电脑助手 / 帮我操作电脑 / 打开软件 / 输入内容 / 截图 / 桌面自动化 / Personal AI OS / 个人 AI 环境 / 电脑维护 / 系统体检 / 磁盘空间 / 清理缓存 / 清理垃圾 / AI 学习 / AI 信息雷达 / AI 简报 / 知识管理 / 资料整理 / 装技能 / 装 MCP / 这个技能值不值得装 / 帮我评估这个项目 / 帮我清理电脑 / 帮我操作微信或 Office」这类需求时应用。触发词：Personal AI OS、个人AI操作系统、电脑助手、桌面自动化、帮我操作电脑、打开应用、截图、系统体检、磁盘清理、缓存清理、垃圾清理、开机启动项、AI学习、AI信息雷达、每日AI简报、知识管理、第二大脑、装技能、装MCP、Skill管理、MCP管理、评估新能力、执行前置检查、三级权限、执行预算、工具调用上限、最多调用几次、少调工具、最短路径、并行执行、缓存复用、已获取不重复查、自动停止、停止条件、幂等、回滚、防重复执行、资源边界、任务收尾、审计、personal ai os、desktop assistant、ai radar、个人向准入、四滤、企业级滤除、多Agent炫技、开发者专用、趣味化、复杂度净下降、能力复用四档、专用大于通用、方案设计、学习路线、AI配置、Skill架构审查、架构审查、系统优化、主动发现、举一反三、WB增强。
-version: 3.3.3
+version: 3.3.4
 agent_created: true
 module: MI
 modules: MI,AI
@@ -469,3 +469,9 @@ modules: MI,AI
 - **★跨作用域迁移是双权限**：搬一条偏好既要"从旧作用域删"的权限，也要"在新作用域建"的权限。→ 判据：**共享规则的下放/上收要查两边身份**，只有一边权限会做出一半。
 
 - **与 `defaults/wb-max-token-saver` 的"项目级指令文件写成指令非文档"分工**：那条管**文件里怎么写**；本条管**偏好存哪层、冲突怎么让位、限额多少**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（偏好分层与冲突播报）/ 工具（`get_user_preferences` 时序）/ 可复用 Skill（偏好库容量与去重规则）。触发词：preference scope、Global/Project、set aside、2,000 characters、50、duplicate text refused、get_user_preferences。
+
+## r1345B-5 · 指令文件分两层：根做"处处适用 + 路由表"、局部按目录自动加载，长度用脚本封顶（来源：同上；逐串命中 `This root file is a hub: what applies everywhere, then a routing table. Each area's AGENTS.md loads automatically when you work in that directory; read it before editing there` / `python scripts/check caps this file at 12k chars and every root-to-area chain at 30k: long form goes in apps/docs/content/en/developer-guide/`）
+- **★根指令文件只放两样**：处处适用的规则 + **路由表**（哪个目录读哪份、覆盖什么）；局部规则放各目录自己的指令文件，进到该目录工作时自动加载，"改之前先读"。
+- **★长度用脚本封顶，不靠自觉**：根 12k 字符、根到区域链 30k；超了就把长文搬到文档目录，根里只留指针。
+- **★判据**：根文件开始出现"只有某个模块才需要的细节"⇒ 分层错了；同一条规则在根和局部各写一遍 ⇒ 两处必然漂移，留一处 + 指针。
+- **★与 r969C 分工**：那条讲系统提示装配（三层装配 / 缓存边界分段 / 外部目录只带 AGENTS.md / 快照漂移进 CI）；本条讲**指令文件的目录分层与长度帽**，重叠约 45%。**提升层**：工作流（指令架构）+ 工具（长度门禁）。触发词：instruction hub、route table、area AGENTS.md、12k cap。

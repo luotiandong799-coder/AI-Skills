@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.17
+version: 1.442.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -358,3 +358,10 @@ modules: RI,TI
 - **★拆卸顺序重要时把相关工作放进同一个 effect**：同一 effect 的清理按预期顺序 unwind；散在多个 effect 里就变成“谁先卸载看运气”。
 - **判据**：拿服务方法做“策略” ⇒ 拦截点不可组合、不可枚举；用散装 `ctx.on()` 装一个整体功能 ⇒ 半卸载状态（监听还在、provider 已走）。
 - **提升层**：工作流（插件分层与拆卸）／可复用 Skill（“事件管拦截、方法管直调、生命周期同一 effect”）。
+
+## r1345B-3 · 判"这是 bug"之前先证主张与意图：隔离常是设计、缺席可能承重、指不出行号就是前提未证（来源：同上；逐串命中 `Before you call it a bug, verify the claim AND the intent (git log -p -S "<symbol>"): the isolation is often the design (profiles are islands on purpose), an absence can be load-bearing, and a fix that cannot point to the line where the bug manifests has an unverified premise` / `Never give up on the right solution`）
+- **★两步验证**：**主张**（真能复现吗）+ **意图**（这块为什么长这样）。查意图用 `git log -p -S "<符号>"` 顺历史看它是被谁、为什么加进来的——只看当前代码永远看不出"故意缺席"。
+- **★三类"像 bug 其实是设计"**：隔离（各档故意互不可见）、缺席（某段校验或某层封装是承重的，删了才出事）、重复（两处相似是为解耦/独立演进）。
+- **★指不出"bug 在哪一行显形"的修复，前提一律算未验证**：定位不到显形点，说明机制还没找到，改完只是把症状挪了个位置。
+- **★判据**：报告能写"第 N 行/第 M 步出现 X，期望 Y"才立案；只能写"感觉不对 / 应该更好"的，先降级为待观察，不许直接改。
+- **★提升层**：工作流（立案门槛）+ 可复用 Skill（两步验证问句）。触发词：verify intent、git log -S、isolation is design、load-bearing absence。与 r1310B-2（验收前先把环境归零）分工：那条管复现环境，本条管"结论该不该成立"。

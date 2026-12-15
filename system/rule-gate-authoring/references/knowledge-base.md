@@ -47,3 +47,9 @@
 - `engineering/wb-skill-authoring`：技能文本结构与 description 写法（本技能讲硬规则与门禁）。
 - `defaults/wb-ponytail`：派生不存储与非法状态不可表示（本技能补缓存许可条件）。
 - `system/plugin-market-triage`：插件/模块接入时的差异分类。
+
+## r1345B-4 · 豁免必须结构化带理由：`noqa` 类泛化忽略不算豁免，`allow <规则> -- <为什么>` 才算（来源：GitHub `NousResearch/hermes-agent`·`AGENTS.md`，SHA `39b574ffeaec19424d348a73d7ec6d9d9a4509e5`，2026-12-15 r1345B 经 GitHub MCP 实拉全文；逐串命中 `# noqa does not waive a finding, # health: allow <RULE> -- <why> does` / `The HX0xx/PS-P0x rules and their fixes are in scripts/code_health/config.py`）
+- **★两种抑制要分开**：泛化忽略（`noqa` / `eslint-disable` / `@ts-ignore`）不产生任何记录，等于把规则关掉；结构化允许（`allow <RULE> -- <why>`）带规则名与理由，可被机器统计、可被审计。
+- **★规则与修法同处一张表**：每条规则 ID 旁边写"怎么改"，否则执行者只知道违规、不知道下一步，最后集体退回泛化忽略。
+- **★判据**：仓库里泛化忽略的数量，基本等于规则体系的可信度缺口；豁免能用 grep 出"规则名 + 理由"才算可治理。
+- **★与 r1343A 系列分工**：那批讲规则门槛本身该不该存在、判据怎么写；本条讲**例外怎么表达**（结构化允许 vs 泛化忽略），重叠约 30%。**提升层**：工具（豁免语法）+ 工作流（规则表与修法同源）。触发词：structured waiver、allow with reason、rule id → fix。

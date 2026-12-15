@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.41
+version: 1.0.42
 agent_created: true
 module: EI
 modules: EI,TI
@@ -487,3 +487,10 @@ modules: EI,TI
 - **★`authorization/settled` 对含失败的所有终态都发**：没发起这次尝试的界面（第二个浏览器标签页）只能靠它得知锁已释放；`registerFlow` 一键一 flow，重复注册报 `DUPLICATE_FLOW`——两个 flow 各写自己格式的记录，后跑的会让先跑的读到解不开的 payload。
 - **判据**：把并发授权"合并成一次" ⇒ 第二个用户被静默当成第一个人的答复；只在成功时发 settled ⇒ 失败后界面永远停在"进行中"。
 - **提升层**：工作流（授权编排）／工具（并发与事件契约）。
+
+## r1345B-2 · 能力放置六级阶梯：先扩现成代码，新核心工具是最后一格（来源：同上；逐串命中 `Footprint ladder (take the highest rung that solves it): extend existing code → CLI command + skill → service-gated tool (check_fn answers reachability/opt-in, never per-session surface) → plugin → MCP server in the catalog → new core tool (fundamental, broadly useful, unreachable otherwise)` / `The core is a narrow waist; capability lives at the edges` / `Don't add core/plugin crossings: core never imports a specific bundled plugin, and plugins use only the published plugin API ... scripts/boundary_lint.py fails the test suite (not scripts/check) on new ones`）
+- **★阶梯从轻到重，取"能解决的最高一格"**：扩现成代码 → 命令 + 技能 → 服务门控工具 → 插件 → 目录里的 MCP server → 新核心工具；只有"基础、普遍有用、别无他法"才落最后一格。
+- **★门控工具只判"可达 / 是否授权"，不判"本会话该不该出现"**：把每会话裁剪塞进 `check_fn`，等于在工具面上加一个测不准的开关——工具集合随之抖动，缓存前缀也跟着碎。
+- **★核心是窄腰**：核心永不 import 某个具体插件，插件只用已发布的插件 API；越界由 lint 在测试套件里挡、存量进 baseline，不靠评审记性。
+- **★判据**：新能力先问三句——现成代码能不能扩？命令 + 技能够不够？已有入口是不是已经能做？三问中任一为"能"，就不许动核心。
+- **★提升层**：工作流（能力落位决策）+ 工具（越界机检）。触发词：footprint ladder、narrow waist、service-gated tool、boundary lint。

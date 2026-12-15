@@ -501,3 +501,9 @@ Personal AI OS 不允许无限膨胀。定期审查 Skill / MCP / Workflow / Exp
 - **★跨作用域迁移是双权限**：搬一条偏好既要"从旧作用域删"的权限，也要"在新作用域建"的权限。→ 判据：**共享规则的下放/上收要查两边身份**，只有一边权限会做出一半。
 
 - **与 `defaults/wb-max-token-saver` 的"项目级指令文件写成指令非文档"分工**：那条管**文件里怎么写**；本条管**偏好存哪层、冲突怎么让位、限额多少**，重叠约 30%，独有增量 >65%。→ **提升层**：工作流（偏好分层与冲突播报）/ 工具（`get_user_preferences` 时序）/ 可复用 Skill（偏好库容量与去重规则）。触发词：preference scope、Global/Project、set aside、2,000 characters、50、duplicate text refused、get_user_preferences。
+
+## r1345B-5 · 指令文件分两层：根做"处处适用 + 路由表"、局部按目录自动加载，长度用脚本封顶（来源：同上；逐串命中 `This root file is a hub: what applies everywhere, then a routing table. Each area's AGENTS.md loads automatically when you work in that directory; read it before editing there` / `python scripts/check caps this file at 12k chars and every root-to-area chain at 30k: long form goes in apps/docs/content/en/developer-guide/`）
+- **★根指令文件只放两样**：处处适用的规则 + **路由表**（哪个目录读哪份、覆盖什么）；局部规则放各目录自己的指令文件，进到该目录工作时自动加载，"改之前先读"。
+- **★长度用脚本封顶，不靠自觉**：根 12k 字符、根到区域链 30k；超了就把长文搬到文档目录，根里只留指针。
+- **★判据**：根文件开始出现"只有某个模块才需要的细节"⇒ 分层错了；同一条规则在根和局部各写一遍 ⇒ 两处必然漂移，留一处 + 指针。
+- **★与 r969C 分工**：那条讲系统提示装配（三层装配 / 缓存边界分段 / 外部目录只带 AGENTS.md / 快照漂移进 CI）；本条讲**指令文件的目录分层与长度帽**，重叠约 45%。**提升层**：工作流（指令架构）+ 工具（长度门禁）。触发词：instruction hub、route table、area AGENTS.md、12k cap。

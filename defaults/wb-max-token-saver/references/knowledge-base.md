@@ -2429,3 +2429,10 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★压缩会让压力值失真，所以要看预测值**：压缩自身不产生 usage，单看 `pressureTokens` 压完不动；`projectedTokens` 只估“自那次采样以来面的增减”，所以遮蔽一段能立刻反映。→ 判据：**只看压力值 = 压缩生效了却以为没生效**。
 - **★要定价就调真正的测量接口**：投影只做展示，请求定价走 `measure()`；两套数字不许混着汇报。→ 判据：**投影当预算、测量当实账 = 同一份报告两个口径**。
 - **分工**：r1318C-3 是字段分解口径；本条管**展示值与定价值的边界**，重叠约 20%；与 B-1 溢出落盘分工：那边管超限处置，这边管“看到多少”的置信度。→ **提升层**：工具（展示取投影、决策取测量）／工作流（压完看预测值）／可复用 Skill（两问：这是采样还是观测、这是展示还是定价）。触发词：last-wins projection、not atomic、billing not gating、output excluded、compaction no usage。
+
+## r1345B-1 · 保护缓存前缀的政策层：改提示状态的命令默认延后到下一会话，压缩是唯一许可的中途变更（来源：GitHub `NousResearch/hermes-agent`·`AGENTS.md`，SHA `39b574ffeaec19424d348a73d7ec6d9d9a4509e5`，2026-12-15 r1345B 经 GitHub MCP 实拉全文；逐串命中 `Per-conversation prompt caching is sacred` / `Mutating past context, swapping toolsets, reloading memories or rebuilding the system prompt mid-conversation breaks the cached prefix and multiplies the user's cost; the ONE exception is context compression` / `Slash commands that change system-prompt state defer to the next session, with an opt-in --now (/skills install --now)` / `Every model tool is sent on every API call, so the bar for a new core tool is high` / `A change to the stock system prompt or tools[] fails tests/ci/test_prompt_surface.py until scripts/ci/prompt_surface.py render is committed with it`）
+- **★机制层之外还有政策层**：r1240A-1 已列"什么会打散前缀"，本条补"允许谁去打散"——默认不允许；压缩是**唯一被许可**的中途变更（它本来整段重建，用成本换空间），其余一律不动。
+- **★把"延后"写进命令语义，而不是写进说明**：凡会改系统提示状态的命令（装技能、换工具集、重载记忆），默认**下个会话生效**；要立刻生效必须显式传 `--now`。判据：用户敲完命令发现"这轮没变"是设计，不是 bug；反过来"随手改即时生效"才是把成本偷偷转给用户。
+- **★每个工具都在每次请求里收费 ⇒ 新核心工具门槛要高**：能用"命令 + 技能"或"由能力探测门控的工具"解决的，不进常驻工具面（接 footprint 阶梯 r1345B-2）。
+- **★改常驻提示或工具清单就要交可 diff 的渲染快照并走审批**：没有快照的提示改动无法评审，只能事后在账单里发现。
+- **★提升层**：工作流（会话级变更策略）+ 工具（命令默认值与快照门禁）。触发词：cache prefix sacred、defer to next session、--now、prompt_surface snapshot。
