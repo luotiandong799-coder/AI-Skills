@@ -54,6 +54,9 @@ ENTRYPOINTS = [
     (os.path.join(SKILL_ROOT, 'memory', 'co-learn', 'doubao', '00_做前预读_指针.md'), '豆包入口指针'),
 ]
 
+# 论文判定线硬锚点（用户 2026-12-16：「对于你们三个都是」）
+PAPER_ANCHORS = ['9.9%', '单篇最大相似率', '先判单篇', '8.5%']
+
 
 def md5(path):
     h = hashlib.md5()
@@ -92,7 +95,8 @@ def check_inject(check_only=False):
     with open(INJECT, 'r', encoding='utf-8', errors='ignore') as f:
         cur = f.read()
     need = ['GLOBAL RULES — INLINE', '0.0 用户命令最高', '0.11 Personal AI OS',
-            '0.17 三方互通', '0.18 论文', '0.19 个人 Harness', '20% 不合格', '6 证据优先', 'House Rules']
+            '0.17 三方互通', '0.18 论文', '0.19 个人 Harness', '20% 不合格', '6 证据优先', 'House Rules',
+            '9.9%', '单篇最大相似率', '先判单篇', '8.5%']
     miss = [k for k in need if k not in cur]
     if not cur.startswith('<|im_start|>system:<project_instructions>'):
         miss.insert(0, '起始包裹头')
@@ -165,6 +169,26 @@ def scan_skills():
     return found
 
 
+def check_paper_rules():
+    """论文判定线三方落地校验：三份 AGENTS + 豆包指针必须都含四组数字（用户 2026-12-16）。"""
+    lines = []
+    ok = True
+    for path, label in ENTRYPOINTS:
+        if not os.path.isfile(path):
+            lines.append('[MISS] %s 不存在: %s' % (label, path))
+            ok = False
+            continue
+        with open(path, 'r', encoding='utf-8', errors='replace') as f:
+            body = f.read()
+        miss = [k for k in PAPER_ANCHORS if k not in body]
+        if miss:
+            lines.append('[FAIL] %s 缺论文判定线: %s' % (label, ', '.join(miss)))
+            ok = False
+        else:
+            lines.append('[OK] %s 含四条论文判定线（9.9%% / 单篇 / 先判单篇 / 8.5%%）' % label)
+    return lines, ok
+
+
 def main():
     check_only = '--check' in sys.argv
     lines, ok = sync_agents(check_only)
@@ -175,6 +199,8 @@ def main():
     lines += ['', '--- 总线文件 ---'] + sub
     sub, ok4 = check_entrypoints()
     lines += ['', '--- 入口接线 ---'] + sub
+    sub, ok6 = check_paper_rules()
+    lines += ['', '--- 论文判定线三方落地 ---'] + sub
     sub, ok5 = check_inject(check_only)
     lines += ['', '--- DSH 注入内联校验 ---'] + sub
 
@@ -191,7 +217,7 @@ def main():
                 shadow.append(name)
     lines.append('user-dsh 根(~/.dsh/skills) 遮蔽候选: %d %s' % (len(shadow), shadow))
 
-    ok = ok and ok2 and ok3 and ok4 and ok5
+    ok = ok and ok2 and ok3 and ok4 and ok5 and ok6
     if dup or shadow:
         ok = False
     lines.append('')
