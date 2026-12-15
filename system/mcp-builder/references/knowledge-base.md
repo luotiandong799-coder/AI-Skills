@@ -910,3 +910,46 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★`resolveConfigByPackage` 只读别的包**已生效的同步配置，且**每次激活都是新对象**——插件被替换就该拿到新值，缓存旧对象等于读到已退场配置。
 - **判据**：图只有一个版本 ⇒ 远程主体拿到宿主凭据；把 config 当不可变 ⇒ 热替换后仍用旧值；把默认值与真实值混在一处 ⇒ 分不清“没配”与“配成了默认”。
 - **提升层**：工具（按主体投影）／模型（秘密不下发）／可复用 Skill（“同图多面”判据）。
+
+## r1341B-1 · 匹配序三段 + 准入三态：deny 静默 403，无决定时 anonymous 放行、required 503（来源：deepseek-harness docs/subsystems/web-server.md，SHA 7f4382fff51e）
+
+- **★匹配序固定**：exact → 最长 prefix → 唯一 fallback；upgrade 只按 exact 匹配。注册顺序不影响请求，因为命名路由的 `(kind,path)` 必须互异。
+- **★匹配后才有准入三态**：`auth` 直接给或经同步 request selector 解析成 `anonymous`/`required`（默认）/`deny`。`deny` 直接 403 且**不发授权事件**；其他策略发同步 bail 事件、第一个决定生效；一个决定都没有时 `anonymous` 放行、`required` 返回 503。
+- **★匿名不等于免源策略**：匿名路由免的是凭据校验（ConnectionAuthentication），Connection 的 source policy 对匿名与认证路由都照查；认证路由必须有活 Peer，匿名路由允许无 Peer。
+- **判据**：把“没配 auth”当成“不用管访问” ⇒ 凭据绕过了、源策略也一起绕过去；把 403 也交给授权监听器 ⇒ 拒绝变成可被覆盖的可配置项。
+- **分工**：`mcp-builder` r1340B-3 管单个资源路由的四种应答（命中/未知/过期/方法），本条管“先匹配后准入”的整体顺序与 503 缺省，重叠约 35%。
+- **提升层**：工具（路由与准入顺序）／可复用 Skill（“拒绝不发事件、未决有缺省”）。
+
+## r1341B-2 · 注册器用“碰撞即抛”表达组合契约：命名路由、upgrade、fallback 座位都只有一个主人（来源：同上，SHA 7f4382fff51e）
+
+- **★三类注册的排他性写进代码**：重复 `(kind,path)` 命名路由抛（模式是组合层契约，碰撞即配置错误）；重复 upgrade path 抛（一个 socket 只能有一个协议主人）；fallback 座位只能有一个主人，第二次注册抛（两个 fallback 无法组合）。
+- **★fallback 未认领时不匹配的路径一律 404**，而不是等某个插件“大概会答”。
+- **★注册返回 disposer，卸载即撤路由**：路由生命周期跟插件作用域，而不是跟进程。
+- **判据**：允许后注册静默覆盖 ⇒ 谁生效取决于加载顺序、故障无法归因；用“排他性写文档”替代运行时检查 ⇒ 冲突上线才炸。
+- **提升层**：工具（注册器排他语义）／可复用 Skill（把组合契约下沉到注册 API）。
+
+## r1341B-3 · 进程内读是“同一 URL 的无交换应答”，语义差必须逐项写进契约（来源：同上，SHA 7f4382fff51e）
+
+- **★`readResource(request, peer)` 按 HTTP 匹配序选应答者，但只有 resource 能答**：命中 handler 路由、或落到未认领/持有 handler 的 fallback ⇒ 404。
+- **★它不查 cookie、Host、Origin**：调用方负责先把读者准入；但已解析的 `deny` 即使对显式准入的 Peer 也返回 403。
+- **★方法与错误语义不同**：非 GET/HEAD 一律 405 + `Allow: GET, HEAD`，且**在匹配前先查方法**（走 HTTP 时这类方法由 handler 或未匹配路径自己答）；resource 抛错在进程内是 reject，走 HTTP 则是 400。
+- **判据**：把 `readResource` 当“内部预览所以可以松一点” ⇒ 绕过源策略与 deny；两边语义不写明 ⇒ 同一资源两个入口给出不同状态码。
+- **提升层**：工具（进程内读契约）／工作流（预览/导出复用同一资源）。
+
+## r1341B-4 · handler 拥有响应生命周期，resource 只交 Response；压缩只包“socket 支撑且够长”的响应（来源：同上，SHA 7f4382fff51e）
+
+- **★两种应答形态分工**：handler 拿到 `ServerResponse` 的完整生命周期（可长期挂住，如 SSE）；resource 只返回一个 `Response` 由服务写出。二选一，不许一个入口两种写法。
+- **★gzip 包在服务内部**：只压 socket 支撑的响应，按已知长度阈值（默认 1024 字节，未知长度流可选），默认 `none`/level 1；handler 仍直接拥有 `ServerResponse`。
+- **★identity 白名单**：已有 content-encoding、`Cache-Control: no-transform`、range、SSE、ZIP、预打包 `.gz` 一律原样直传，不进压缩器。
+- **★准入拒绝统一带 `Cache-Control: no-store`**，避免拒绝结果被中间层缓存。
+- **判据**：为了统一而让 handler 也返回 `Response` ⇒ 失去 SSE 与流式控制权；对 range/SSE 也压 ⇒ 断点续传与事件流坏掉。
+- **提升层**：工具（应答形态与压缩资格）／工作流（SSE/大文件/图片交付）。
+
+## r1341B-5 · 启动期一律硬失败，运行期只降级到 400；关闭要 close + closeAllConnections 配对（来源：同上，SHA 7f4382fff51e）
+
+- **★三类启动错误拒绝初始化而不是回退**：listen 失败（`EADDRINUSE`）、TLS 材料读不出/为空/与证书不匹配（材料在 bind 前只读一次，之后换证书只能重启）、绑定地址是 unspecified any（IPv4 any / IPv6 any / 其映射形式，加载期直接拒，否则一次把端口暴露在所有接口）。
+- **★默认绑环回**：非环回绑定 + 明文 HTTP 在启动时告警；`--public-url` 只改对外宣称的 URL，不改绑定。
+- **★运行期错误不许退进程**：畸形 %-escape 撞 `decodeURIComponent`、客户端中途断连 ⇒ 记一条 warning 并回 400；头已发出则销毁 socket。
+- **★关闭必须 `close()` 与 `closeAllConnections()` 配对**：handler 可能长期挂住响应（SSE），这类连接永不自结，不强制关闭则 teardown 挂死；TLS 连接只在握手后才计入，故需同时跟踪裸 TLS socket 与 upgraded socket 并在处置时销毁。
+- **判据**：监听失败就走“先用 HTTP 起” ⇒ 静默降级成明文；只调 `close()` ⇒ 关闭卡在少数长连接上；把客户端断连当致命错 ⇒ 一个坏请求带走整个服务。
+- **提升层**：工具（启动硬失败面与关闭配对）／安全（默认环回、拒绝通配绑定、TLS 不降级）／可复用 Skill。
