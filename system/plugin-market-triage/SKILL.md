@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.12.0
+version: 1.13.0
 agent_created: true
 module: SI
 description: >-
@@ -339,3 +339,13 @@ node ...\triage.mjs localizable 25
 - **★判据**：把有依赖的收尾拆成多个 async disposer ⇒ 随机顺序的偶发失败；在自己的代码里手动调 disposer ⇒ 卸载路径再调一次，双重释放。
 - **★与 r1343C-5 分工**：那条讲热替换前提（卸载释放效果）；本条讲**清理的顺序与并发语义**，重叠约 30%。
 - **提升层**：工具（清理语义）+ 工作流（有序收尾）。触发词：reverse registration order、async disposers run concurrently、keep them in one disposer、dispose resolves after cleanup。
+
+## r1344B-5 · 独立条目一行一条、经注册表登记：把"一组可独立增删的东西"塞进一个插件的 `config` 里，四个能力全丢（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/core-guidelines/backend.md`，SHA `45d6c722a5729fb01a19a5ddc3815a708cdb5de3`，2026-12-15 r1344B 经 GitHub MCP 实拉；逐串命中 `A bundle patch replaces a row's config wholesale. Another bundle cannot add, override, or remove one entry of a list; it must restate the whole list` / `An entry inside config has no disabled field, so it cannot be turned off on its own` / `Editing one entry reloads the plugin that owns the list, and one invalid entry fails every entry` / `Each row registers its definition with ctx.agentPresets.register() and yields the disposer from [Service.init]` / `Declare a registry service whose register(entry) returns the disposer` / `Values without their own identity that together form one setting, such as a set of retryable failure codes or a list of allowed hosts`）
+
+- **★四个能力是一次性丢掉的**：塞进一个 `config` 列表后——① 别人的 bundle 只能**整表重述**（两个 bundle 各自重述会互相覆盖）；② 条目**没有 `disabled`**（`disabled` 只作用于 Loader 行，`!!js` 条件也一样）；③ 改一条要**重载拥有整表的插件**；④ **一条非法就让整表失败**。想要逐条 diff/校验/诊断/拆解，就得自己实现一遍。
+- **★正解是"一行一条 + 注册表"**：每个条目自己的 Loader 行，插件把它 `registry.register(entry)`，**返回 disposer 并由 `[Service.init]` 产出** ⇒ 删/禁/坏一条只影响那一条；查找、排序、重复身份报错、逐条诊断归注册表所有。
+- **★注册表自己的 `config` 只放整组设置**：比如默认条目 id；不是"再放一份条目清单"——那是把同一个病换了个位置。
+- **★例外三类要认**：无独立身份的"一组值"（可重试错误码、允许主机列表）、描述单条目的字段（某条 provider 路由下的 `models` 列表）、`group: true` 的子条目（每个孩子本身就是 Loader 行，patch 按 id 插/覆/禁）。
+- **★判据**：问"部署/用户能不能在不碰别人的情况下加、换、删这一个"——能，就必须一行一条；"是不是同一个设置的若干值"——是，才留在 `config` 里。
+- **★与 r1343A-3 分工**：那条讲共享层不许按业务来源分支（实现面）；本条讲**装配单元与注册表 ownership**（配置面），重叠约 40%。
+- **提升层**：工作流（增量 patch 与逐条诊断）+ 可复用 Skill（独立条目三例外）。触发词：bundle patch restates whole list、no per-entry disabled、one invalid fails all、registry.register returns disposer、Service.init。
