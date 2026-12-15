@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.44.0
+version: 1.45.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -290,3 +290,24 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★行级 `ins/del` 不覆盖单元格**：`trPr/ins` 只声明这一行是插入的，格内文字与单元格本身要各自带修订标记；只包行会得到“半新半旧”的表。→ 判据：**审修订表时按行、按格两层查，不要看到 tr 有 ins 就收工**。
 - **★移动 ≠ 先删后插**：`moveFrom/moveTo` 用 `moveFromRangeStart/End` 与 `moveToRangeStart/End` 的 `w:id` 配对成一次移动，不改变段落内文字的修订状态。→ 判据：**把移动按 ins+del 重写，会丢掉“同一段被搬走”的语义，审稿人看到的是删一段又加一段**。
 - **提升层**：工具（修订元素语义与接受/拒绝映射）/ 工作流（改属性前先取旧 pPr，改后包 Change）/ 可复用 Skill（修订三件套判据）。触发词：pPrChange、trPr ins、moveFrom、moveTo、range id、拒绝修订没回退。
+## r1362A-1 · 页眉“跟着章标题走”是域不是文字：STYLEREF 按样式取当前页文本（来源：Microsoft Support《字段代码：StyleRef 字段》3,842B，2026-12-16 r1362A 实拉；逐串命中 `The StyleRef field inserts text that's formatted with the specified style` / `prints the first or last text formatted with the specified style in the document body of the current page` / `Inserts the last text formatted with the style on the current page` / `searches the page for the style from bottom to top` / `the entire paragraph number for a referenced paragraph without trailing periods` / `suppress nondelimiter, or nonnumerical, text` / `you can reference "Section 1.01," and only "1.01" is displayed`；全库 `STYLEREF` 0）
+
+- **★页眉里的“第一章 现状分析”不许手打**：`{ STYLEREF "Heading 1" }` 取当前页正文里该样式的第一个文本（默认自上而下），`\l` 改为取最后一个（自下而上）——期刊式双栏页眉、跨页章节都靠这个开关。→ 判据：**手工写的章名，正文一改标题页眉就过期，属于结构性错误不是笔误**。
+- **★域是惰性的**：与 r1361A-1 同一条机理——写完 instrText 不等于有显示值，仍需 `dirty` + `updateFields` 才会在打开时算；交付前必须真打开看页眉。→ 判据：**页眉空白/显示 `{ STYLEREF ... }` 原文，是域没更新，不是样式名写错**。
+- **★编号要“干净”就加开关**：`\n` 取整段段号但去掉尾点；`\t` 与 `\n`/`\r`/`\w` 连用时剥掉非数字前缀，`\"Section 1.01\"` 只留 `1.01`；`\p` 输出的 above/below 是相对书签位置的判断，书签内出现会报错。→ 判据：**页眉编号带“第”“节”字样，是没加 `\t`**。
+- **提升层**：工作流（正文标题 → 页眉自动跟随的生成链）/ 工具（域指令与开关）/ 可复用 Skill（页眉跟随判据）。触发词：STYLEREF、页眉章名、StyleRef、`\\l`、`\\t`、页眉显示域代码。
+
+## r1362A-2 · 页眉页脚是“三类型引用 + 继承”，不是三个独立开关（来源：Microsoft Learn《HeaderReference 类》16,146B、《TitlePage 类》13,918B、《EvenAndOddHeaders 类》14,332B 与 [MS-OE376] §2.10.6，2026-12-16 r1362A 实拉；逐串命中 `there can be up to three different types of headers` / `If a headerReference for the first page is not specified but the titlePg element is specified, the first page header is inherited from the previous section` / `In Word, for all sections other than the first section in the document ... the first page header of the previous section is used` / `evenAndOddHeaders` / `If this element is omitted, its value shall be assumed to be false` / `If this element is set to false and an even page header is specified, it should be ignored`；全库 `headerReference` 0 / `titlePg` 0 / `evenAndOddHeaders` 0）
+
+- **★一节最多三种页眉，靠 type 区分**：`headerReference` 的 `type` 取 `default`（奇数页）/`first`/`even`，`r:id` 指向 header 部件且关系类型必须是 `.../header`；没有 `headerReference` 就没有页眉，不是在 sectPr 里写文字。→ 判据：**“页眉文字写在 sectPr 里没显示”= 根本没建 header part**。
+- **★缺引用不是空白，是继承上一节**：设了 `titlePg` 但没给 first 页眉 → 继承上一节首页页眉；第一节才创建新的空白页眉。Word 还偏离标准：非首节时用上一节的首页页眉（[MS-OE376] 明确记录）。→ 判据：**第二节首页冒出第一节的页眉，是继承不是串页**。
+- **★两个开关住的地方不同**：`titlePg` 在 `sectPr`（节级），`evenAndOddHeaders` 在 `settings.xml`（文档级）；两者省略都按 false。若 `evenAndOddHeaders=false` 却给了 even 页眉，该页眉被忽略、统一显示奇数页页眉。→ 判据：**“首页不同”改了不生效先查 sectPr，偶数页改不动先查 settings，别在两个文件里互相找**。
+- **提升层**：工具（header/footer part 与关系装配）/ 工作流（多节文档页眉设计）/ 可复用 Skill（页眉继承与开关位置判据）。触发词：titlePg、evenAndOddHeaders、headerReference、首页页眉、偶数页空白、页眉继承。
+
+## r1362A-3 · 内容控件 sdt 是带身份与显示策略的容器，不是一段带框文字（来源：Microsoft Learn《Use Office Open XML (OOXML) in Word add-ins for rich content insertion》66,589B 与 MSDN Magazine《Generating Documents from SharePoint with Open XML Content Controls》23,557B，2026-12-16 r1362A 实拉；逐串命中 `the title of the content control in the w:alias element and the content control tag in the w:tag element` / `The contents of the content control are defined in the w:sdtContent element` / `Alias` / `showingPlcHdr` / `hide the control container` / `w15 namespace` / `ensures that the control is placed in its own paragraph` / `XML data binding ... bind content controls to data`；全库 `showingPlcHdr` 0 / `w:sdtContent` 0）
+
+- **★三段结构：`w:sdt` → `w:sdtPr`（身份） + `w:sdtContent`（内容）**：`w:alias` 是控件标题、`w:tag` 是标记、`w:id` 必须唯一且是程序绑定用的键；只写内容不写 sdtPr，控件在 Word 里“看得见但取不到值”。→ 判据：**表单式文档要程序回填，先查 alias+tag+id 三件是否齐**。
+- **★隐藏容器要 w15 命名空间**：`w:appearance w:val="hidden"` 去掉控件外框（Word 2013 起），代价是 document.xml 开头必须声明 w15；漏声明在老客户端上直接判文档损坏。→ 判据：**“去框后打不开”，查命名空间不用查内容**。
+- **★`showingPlcHdr` 决定占位内容是“提示”还是“数据”**：置真后控件内默认文本是占位符，用户一点整块选中、直接覆盖；不置真则被视为真实内容，用户得先全选删除。前置一个空 `w:p` 可让控件独占一段（否则与前后文同段，边界不清）。→ 判据：**模板里提示语被当成正文交出去，是漏了 showingPlcHdr**。
+- **★与 customXml 的 XML 数据绑定是另一条链**：sdt 可绑定到文档属性/customXml 部件，值随数据源走；这与“加载项绑定到控件”是两套独立机制，别混为一谈。→ 判据：**改了 customXml 控件不更新，先确认绑定的是数据源而不是控件名**。
+- **提升层**：工具（sdt 三段结构与命名空间）/ 工作流（模板表单 → 程序回填）/ 可复用 Skill（控件身份三件与占位语义判据）。触发词：sdt、内容控件、sdtPr、alias、tag、showingPlcHdr、appearance hidden、customXml。
