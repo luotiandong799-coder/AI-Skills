@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.46.0
+version: 1.47.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -334,3 +334,27 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★脚注与尾注各算各的**：ISO 原文明确“每种脚注/尾注类型独立处理”，尾注重启设置不会波及脚注；一套文档里两套计数器可以不同起点。→ 判据：**脚注尾注号互相串，查是否把它们当同一个计数器在调**。
 - **★按章重编依赖真实分节**：Word 侧要“在每章末插入分节符 + 脚注编号选‘每节重新编号’并对本节应用”；没有分节符时选“每节重启”不产生任何效果。→ 判据：**“按章重编按钮点了没反应”，先数文档里有几个 sectPr**。
 - **提升层**：工具（footnotePr/endnotePr 两级 + numRestart 三值）/ 工作流（按章编号的落地路径）/ 可复用 Skill（编号不重启的排查链）。触发词：脚注编号重启、numRestart、eachSect、eachPage、numStart、分节符、footnotePr。
+
+## r1364A-1 · 表格的“列”由 `tblGrid` 定义，合并只是格子的外观（来源：Microsoft Learn《TableGrid 类》《GridSpan 类》《TableWidth 类》（引 ISO/IEC 29500-1 §17.4.49 / §17.4.16 / §17.4.60），2026-12-16 r1364A 实拉；逐串命中 `a definition of the set of grid columns which define all of the shared vertical edges of the table, as well as default widths for each of these grid columns` / `the number of grid columns in the parent table's table grid which shall be spanned by the current cell` / `All widths in a table are considered preferred because` / `calculated relative to the text extents of the page (page width excluding margins)`；全库 `tblGrid` 仅 1 处旁证（tblLayout=fixed 段）、`gridSpan` 0）
+
+- **★`tblGrid` 是列的真身**：每个 `gridCol` 定义一条共享竖边与该列默认宽度，布局算法（§17.4.53/§17.4.54）拿它算整表尺寸；表格有几列看 `gridCol` 数，不看某行有几个 `tc`。
+- **★横向合并＝少写格子**：`gridSpan` 写“跨几个 grid 列”，只在合并起点那格写；被跨过的格子在那一行根本不出现。→ 判据：**某行 tc 数少于列数不是坏表而是合并；同一行各 `gridSpan` 之和必须等于 `gridCol` 数**。
+- **★`tblW` 只是“首选宽度”**：ISO 原文逐条说明“表内所有宽度都算 preferred”，因为表必须满足 `tblGrid` 的共享列，两个宽度冲突时由算法取舍；`pct` 相对版心（页宽减页边距）算，省略 `tblW` 即 auto。
+- **★动 `gridCol` 等于动全表**：删列或改宽度会让所有行（含合并区）的列位整体平移，跨列单元格的 `gridSpan` 跟着错位。→ 判据：**改完列宽整表错位，先怀疑 gridCol 改了而 span 没跟**。
+- **提升层**：工具（tblGrid / gridSpan / tblW 三者关系）/ 工作流（列宽调整的安全顺序）/ 可复用 Skill（错位归因）。触发词：tblGrid、gridCol、gridSpan、tblW、合并单元格、列宽错位。
+
+## r1364A-2 · 横向与纵向合并写法不对称：横向省格子，纵向每行都要占位（来源：Microsoft Learn《GridSpan 类》《VerticalMerge 类》（引 ISO/IEC 29500-1 §17.4.16 / §17.4.83），2026-12-16 r1364A 实拉；逐串命中 `<w:vmerge w:val="restart"/>` / `<w:vmerge w:val="continue"/>` / `whether this cell continues the vertical merge or starts a new merged group of cells`；全库 `vMerge` 0）
+
+- **★`vMerge` 只有两值**：`restart` 起一组，`continue` 表示延续它上面那个格；合并区每一行的对应位置都必须有一个 `continue` 占位格。
+- **★缺一行就断**：纵向合并靠“逐行占位”表达，中间少一行没有 continue 格，合并到那里就终止（视觉上断成两截、文本只留最上一行）。→ 判据：**纵向合并“断掉/文字消失”，数合并区每行有没有占位 tc**。
+- **★两种合并可叠加**：起点格可同时 `gridSpan="2"` + `vMerge="restart"` 形成 2×N 的块；此时下方每行都是 `gridSpan="2"` 的 continue 格。
+- **★删行先看占位**：删掉合并区中间行后，剩余行的 continue 仍指向“上一个格”，常需把某格改回 `restart` 才不塌。→ 判据：**删行后合并塌陷，检查合并区第一格是不是 restart**。
+- **提升层**：工具（vMerge 两值与占位规则）/ 工作流（增删行的安全改法）/ 可复用 Skill（合并塌陷排查）。触发词：vMerge、restart、continue、纵向合并、合并塌陷。
+
+## r1364A-3 · 重复标题行必须从第一行连续标记，否则整条属性被忽略；样式条件格式受 `tblLook` 控制（来源：Microsoft Learn《TableHeader 类》《TableLook 类》《TableStyle 类》《TableProperties 类》（引 ISO/IEC 29500-1 §17.4.80 / §17.4.55 / §17.4.57 / §17.4.60），2026-12-16 r1364A 实拉；逐串命中 `if this row is not contiguously connected with the first row of the table` / `then this property shall be ignored` / `can be applied to any number of rows at the top` / `up to six different optional conditional formats` / `w:firstRow="true" w:lastRow="true" w:noHBand="true"` / `TableCaption`；全库 `tblHeader` 0 / `tblLook` 0）
+
+- **★`tblHeader` 写在 `trPr` 里，是布尔开关**：标了就在每页顶重复；顶部连续多行都标即成多行表头。
+- **★必须“从第一行连续”**：原文明确，若该行不是第一行、或它与第一行之间存在未标 header 的行，**该属性被直接忽略**。→ 判据：**第二页没表头，先看表头前面有没有空行/说明行插着**。
+- **★`tblStyle` 只是引用样式，`tblLook` 才决定启用哪些条件格式**：一个表样式最多含六类条件格式，`tblLook` 的 `firstRow`/`lastRow`/`firstColumn`/`lastColumn`/`noHBand`/`noVBand` 决定实际启用哪些；不写 `tblLook`，首行加粗、隔行底色常不出现。它可出现在 `tblPr`，也可出现在 `tblPrEx` 作行级例外。
+- **★`tblPr` 子元素是有序序列**：`tblStyle` → `tblpPr` → `tblOverlap` → `bidiVisual` → `tblW` → `jc` → `tblCellSpacing` → `tblInd` → `tblBorders` → `shd` → `tblLayout` → `tblCellMar` → `tblLook`（其后才是 2010 的 caption/description/prChange）。→ 判据：**手写 tblPr 后 Word 报“内容有问题”，先按这条顺序重排**。
+- **提升层**：工具（tblHeader 连续约束 + tblLook 六开关 + tblPr 顺序）/ 工作流（长表跨页表头交付）/ 可复用 Skill（表头不重复、样式不生效的排查顺序）。触发词：tblHeader、重复标题行、tblLook、tblStyle、条件格式、tblPr 顺序。
