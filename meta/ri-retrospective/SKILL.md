@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则调用。Kolb循环CE/RO/AC/AE·复盘报告。可提议改Skills/提示词/规则/工作流·未授权不改系统核心/标签体系·跨事故聚合（severity/taxonomy·锚点）。关闭≠修复（implemented→verified）·欣赏式探询（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）·FRAM（成功失败同源·涌现·timing/precision两型·耦合放大阻尼·WAD vs WAI）。AAR薄门（四问四步·follow-up才改进）。单/双/三环（动作/假设/机制）·NAT/HRO（紧耦合×复杂）。偏差正常化（异常→常态）·FTA/ETA（演绎vs归纳）·FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障门）·变更分析IS/IS-NOT）·HAZOP（引导词×参数=偏差）·鱼骨图（5M1E/6M·定性须数据验）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/solution）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不评）·sensemaking（合理≠准确）·STPA（STAMP·控制动作五问）·群体思维（沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败都查·归因非定论·Turner孵化（六阶段·孵化期不对称/盲点/忽视预警/监管漏洞·预警失败三机制·无量表·KPT/SSC（Try须回看·Problem写成本·一start/stop+两周回看）·因果回路CLD（R/B环负链接奇偶·延迟·三基模）·决策日志（过程vs结果·事前写理由·置信度·延迟回填）·Bowtie领结图（FTA+ETA一图·顶事件=失控临界点·屏障owner+状态·退化·无共因）·自利偏差（成功内归失败外归·双标·归因三维）·8D（D0准入/发生+逃逸双根因/遏制D3）·力场分析FFA（驱动vs制约·解冻-移动-再冻结·减阻力优于增助力·强度×杠杆）
+description: 经验复盘与持续改进（Reflection Intelligence）。完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则调用。Kolb循环CE/RO/AC/AE·复盘报告。可提议改Skills/提示词/规则/工作流·未授权不改系统核心/标签体系·跨事故聚合（severity/taxonomy）。关闭≠修复（implemented→verified）·欣赏式探询（4D·先查成功核心）。复盘会门（准入·角色三分离·时间盒）·FRAM（成功失败同源·涌现·timing/precision两型·耦合放大阻尼）。AAR薄门（四问四步·follow-up才改进）。单/双/三环（动作/假设/机制）·NAT/HRO（紧耦合×复杂）。偏差正常化（异常→常态）·FTA/ETA（演绎vs归纳）·FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障门）·变更分析IS/IS-NOT·HAZOP（引导词×参数=偏差）·鱼骨图（5M1E/6M·定性须数据验）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/soln）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不评）·sensemaking（合理≠准确）·STPA（STAMP·控制动作五问）·群体思维（沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败都查·归因非定论·Turner孵化（六阶段·孵化期不对称/盲点/忽视预警/监管漏洞·预警失败三机制·无量表KPT/SSC（Try回看·Problem成本·一start/stop+回看）·因果回路CLD（R/B环负链接奇偶·延迟）·决策日志（过程vs结果·事前写理由·延迟回填）·Bowtie领结图（FTA+ETA一图·顶事件=失控临界点·屏障owner+状态·无共因）·自利偏差（成功内归失败外归·双标）·8D（D0准入/发生+逃逸双根因/遏制D3）·力场分析FFA（驱动vs制约·解冻-移动-再冻结·减阻力优于助力·强度×杠杆）·SRK/GEMS（三层×slip/lapse/mistake·错层失误·人因≠不认真）
 module: RI
 modules: RI,EI
-version: 2.51.0
+version: 2.52.0
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -450,12 +450,7 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **独点2 · 结果出来前写理由，是防结果偏差与后见之明的机械动作，不是靠意志**：Annie Duke 的 resulting（用结果给决策打分）与 hindsight（事后改写「我早就知道」）都无法靠回忆纠正——大脑会把预决策逻辑重写成与实际一致。⇒ 判断理由、置信度、备选必须在结果未知时落到纸上，30/90/365 天再回填结果；与 §八 r717C 措辞门、§十二 r742C 两栏评分互补——那两条管模板措辞与评分分离，本条管**时间戳**：理由条目的写入时间早于结果，才可被事后核对。
 - **独点3 · 置信度要可校准，且复盘要等情绪退潮**：写 0–100% 置信度并定期回填结果，看的是「说 70% 时对约 70% 吗」（Lichtenstein & Fischhoff：题越难，自信越超出正确率；Tetlock 预测锦标赛/CEO 过度自信 Ben-David Graham Harvey QJE——80% 区间实际只覆盖约三分之一）；刚做完决定写「复盘」多是辩护词（Nisbett & Wilson 1977 人对自己心理过程能读取的有限），隔 30 天才分得清当时依据与后来结果。⇒ 验收看三件事：置信度是否留了可回填的数值、条目写入时间是否早于结果日期、回看是否在延迟之后；缺一即退化为单向乐观记录。判重：decision journal/决策日志/resulting/calibration 在 RI 正文/refs/module-memory/co-learn 全库 0 专节（r742C 结果偏差、r824B premortem 异命题——那条管事前验尸、本条管决策时留痕）。
 
-## §r1248B · 反事实思维：上行管行为、下行管情绪，additive 比 subtractive 更能改进（RI · 2026-12-11 实拉，≥5 独立域一手，4 独点；全文见 `references/r1248B_反事实思维.md`）
-
-- **独点1 · 方向分两功能按目标选**：upward（若更好）服务行为调节——行为意图/动机/行动蓝图，代价是 regret/失望；downward（若更糟）服务情绪调节——relief，代价是使行为调整更不可能。FTCT（Epstude&Roese2008）方向随 salient goal 一致。⇒ 要改进用上行并把自责转意图，要稳情绪用下行但标注"不产生行动项"。
-- **独点2 · additive/subtractive 是与方向正交的第二轴**："下次加入 X"（additive）比"当初没做 Y"（subtractive）更预测行为改进；Roese1994 三实验 upward&additive 在 anagram 任务改进最大；高冲动者少产生 upward-additive 解释"知错不改"是机制非意志。⇒ 把"要是没那样"改写为"下次加入什么"。
-- **独点3 · 反事实含因果假设但准确性不一，过度上行有代价**：条件句"若 A 则 B"须回事实线核验才当根因；self-referent upward 核心是 self-blame（regret 子型）非中性因果；元分析 42 效应量/13,168 人 r=.26 与抑郁正相关⇒ 复盘设时限收口。判重全库 0 专节，与决策日志/premortem/结果偏差分工，豆包自留地 WB 0 落地。
-
+## §r1248B · 反事实思维（全文下沉 `references/r1248B_反事实思维.md`，摘要：上行管行为/下行管情绪按目标选·additive比subtractive更促改进·反事实含因果假设须回事实线核验；内容零丢失）
 
 ## §r1271B · A3 问题解决法：一页强制 PDCA 链 + 三角色共创，汇报只是副产品（RI · 2026-12-12 实拉，≥5 独立域一手，3 独点；全文见 `references/r1271B_A3问题解决法.md`）
 
@@ -492,8 +487,10 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 
 ## §r1327B · 8D 问题解决法（全文下沉 `references/r1327B_8D问题解决法.md`：D0准入/发生+逃逸双根因/D3遏制/D8致谢；内容零丢失）
 
-## §r1353B · 力场分析 Force Field Analysis：改不动时查平衡，不是加推力（RI · 2026-12-15 实拉，≥4 独立域一手，3 独点；全文见 `references/r1353B_力场分析.md`）
+## §r1353B · 力场分析 Force Field Analysis（全文下沉 `references/r1353B_力场分析.md`，摘要：现状准平衡·解冻-移动-再冻结·减阻力优于硬推·强度×杠杆选3-5项·静态快照须重评；内容零丢失）
 
-- **独点1 · 现状是准平衡，变革三步是先解冻再打破再冻结**：Lewin《Field Theory in Social Science》1951 Ch9——现状由驱动力与制约力抵消维持（quasi-equilibrium）；先 unfreeze 让力量松动，再靠增驱/减阻/两者制造失衡完成移动，最后 re-frozen 回新平衡。→ 判据：改进卡住先画两侧力场，别默认「推力不够」；没有再冻结的改动会回弹（接 §r754C 关闭≠修复）。
-- **独点2 · 优先减阻力：硬推驱动常把阻力练强**：Wade Institute 明确 "pushing harder on driving forces often strengthens resistance"；制约力通常**在保护某个持有人珍视的利益**，先命名它在保护什么，再把它当「要理解的利益」而非「要克服的问题」。→ 判据：干预目标取 强度(1–5)×杠杆(H/M/L) 最高项，且优先落在高杠杆约束力；一线隐性阻力未进图 = 分析作废（须跨部门/层级代表+匿名投票）。
-- **独点3 · 静态快照须重评，力场不是一次性清单**：剑桥 IfM 与 Cummings & Worley OD 9e Ch10 给六步（定目标→列两侧→评强度→选 3–5 项→定责到时间→每 1–2 月重评）；EduRev 点出权重主观、会漏新生力量、是时点快照。→ 判据：每次复盘复用上一版力场图须标日期与新增/消失项；与 §r810B 偏差正常化（异常变常态）、§r1324B 自利偏差（归因扭曲）分工——本条专管「改变为何没发生」的力量结构。
+## §r1356B · SRK 三层行为 × GEMS 差错分类：人因不是「不够认真」，是层级与差错类型错配（RI · 2026-12-15 实拉，≥4 独立域一手，3 独点；全文见 `references/r1356B_SRK三层行为与GEMS差错分类.md`）
+
+- **独点1 · 三层行为 × 差错类型是两个正交维度，不是一个「人为失误」**：Rasmussen SRK——技能层（高度熟悉、自动、心智资源极少）出 **slip 动作疏漏**（行为偏离意图）/ **lapse 记忆遗忘**（该做的漏做）；规则层（识别情境套「如果…那么…」规则）出 **rule-based mistake**（套错规则：misconstrued state / over-zealous pattern matching / frequency gambling / deficient rules）；知识层（全新情境无规则可循、靠心智模型推理）出 **knowledge-based mistake**（理解不完整/确认偏误/过度自信/认知紧张）。Reason 的 GEMS 把两维整合：SKYbrary 逐字 "integrates ... the different error mechanisms (slips, lapses and mistakes) and the three levels of performance (Skill, Rule, Knowledge (SRK))"。→ 判据：复盘写「人为失误」等于医生诊断「生病了」；须标层级+差错类型。
+- **独点2 · ★处置方式随层级而变，套错药方比不诊断更糟**：slip/lapse 靠**防呆、强制核对、减少打断**（不是知识问题）；rule-based mistake 靠**修正规则/更新程序/决策支持**；knowledge-based mistake 靠**培训与心智模型**。狼叔医质管逐字点破错配：对流程失误的人说「以后更认真」、对诊断错误的人说「以后核对一下」。→ 判据：行动项必须能对上差错类型；「加强责任心」不构成任何一层的有效干预；与 §r751C 关闭≠修复（验证打原始 trigger）连用来验收措施是否对型。
+- **独点3 · 错层失误：规则失效却不肯升到知识层**：SKYbrary 逐字 "humans are reluctant to move from a RB to KB level even if rules aren't working"——规则明明不适用仍反复套，是独立失效模式；KMCenter：为熟悉的技能/规则行为提供支撑，可释放心智资源投入知识层，这对处置意外、减少失误至关重要。→ 判据：复盘加一问「当时是否停在已失效的规则上没升级推理」；与 §r763C HRO（事前姿态）、§r1324B 自利偏差（归因扭曲）、§r888B STPA（交互危害）分工——本条专管**个体认知层级与差错类型错配**。

@@ -1,9 +1,9 @@
 ---
 name: vi-fact-verification
-description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖引导模糊测试·SanitizerCoverage·crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策·n/c定αβ·OC·AQL/LTPD））·V&V（规格/产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin）·贝叶斯BF（不设阈值）·GRADE（4级·5降/3升·SoF·按设计起点）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV≥10）·VIF（1/(1−R²)·Tolerance倒数·>5/>10经验阈值随目标变·只膨胀系数方差不毁预测·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA·成本）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi按95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应））·MTMM（效度对角线最高·异trait低·方法变异·CFA≥3×3）
+description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/PR/AUPRC/AP·precision随π·DeLong、conformal/覆盖保证/split、覆盖引导模糊测试·SanitizerCoverage·crash最小化、成员推断MIA、对抗验证、ROC分布相似、训练服务偏斜、核验权分离·证据复用、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（slope≈1·大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（批决策·n/c定αβ·OC·AQL/LTPD）·V&V（规格/产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin）·贝叶斯BF（不设阈）·GRADE（4级·5降/3升·SoF）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV10）·VIF（1/(1−R²)·Tolerance倒数·阈值随目标变·只膨胀系数方差·条件数补近奇异·BVA/EP（有序分区代表值+边界min/max·2/3值）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应）·MTMM（效度对角线最高·异trait低·方法变异·CFA3×3）·AIC/BIC/AICc（拟合+惩罚·最小者优·不可比陷阱·小样本AICc）
 module: VI
 modules: VI,EI
-version: 1.64.0
+version: 1.65.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -490,8 +490,10 @@ version: 1.64.0
 ## §r1327A · 重测信度 test-retest（全文下沉 `references/r1327A_重测信度.md`：报 ICC 非 Pearson r·间隔两头失真·练习效应靠设计不靠公式；内容零丢失）
 
 
-## §r1353A · 多质多法矩阵 MTMM：聚合与区分效度必须同一张矩阵里同时过（VI · 2026-12-15 实拉，≥4 独立域一手，3 独点；全文见 `references/r1353A_MTMM多质多法矩阵.md`）
+## §r1353A · 多质多法矩阵 MTMM（全文下沉 `references/r1353A_MTMM多质多法矩阵.md`，摘要：四角一起看·异trait同方法>异trait异方法暴露方法变异·CFA-MTMM≥3trait×3method才识别；内容零丢失）
 
-- **独点1 · 四角一起看，不是只挑高的那格**：Campbell & Fiske 1959 把 ≥2 特质×≥2 方法全交叉，`同trait异方法`（效度对角线）须显著高、`异trait同方法` 与 `异trait异方法` 须低，且对角线 > 其所在行列所有异质相关。主对角线是**信度估计不是相关**（若填相关必为 1.0），应全表最高。→ 判据：只报「同方法测同一东西 r=.8」不构效度证据，须同时给异质对照。
-- **独点2 · 方法变异由「异trait同方法 > 异trait异方法」暴露**：若同方法测不同特质的相关反而高于不同方法测不同特质，说明方法因素在作祟（共同方法偏差），此时看似收敛实为同一量表的光环。→ 判据：报告收敛效度必附方法变异检查；配对比较两族异质相关，不能只看效度对角线绝对值。
-- **独点3 · Campbell-Fiske 三规则是眼判启发式，CFA-MTMM 有识别门槛**：Kenny 官方点明三规则「无好结果标准、不精确、不给 trait/method 方差比例」；标准 CFA 让每条测量同时 load 在 trait 与 method 因子上，须 ≥3 trait×3 method 才识别，载荷全相等或某两因子无区分效度时不识别。全交叉设计常做不到 → 可用去掉方法因子的 modified matrix。→ 判据：2×2 矩阵只能眼判不能报 CFA 拟合；与 §r1324A EFA/CFA（单方法多特质）、§r1220A ω（载荷信度）、§r1320A ICC（评分者一致性）分工。
+## §r1356A · AIC / BIC / AICc 信息准则：模型选择是拟合+复杂度惩罚，不是拟合优度（VI · 2026-12-15 实拉，≥3 独立域一手，3 独点；全文见 `references/r1356A_AIC与BIC信息准则.md`）
+
+- **独点1 · 准则=拟合项+惩罚项，比的是候选集合内相对值，越小越好**：AIC=2k−2ln(L̂)、BIC=ln(n)·k−2ln(L̂)、AICc=AIC+2k(k+1)/(n−k−1)（k=参数数、L̂=最大似然、n=样本数）。负对数似然是拟合项（越小越好），惩罚项随复杂度上升；同一份数据上最小者被选中。→ 判据：信息准则只给候选模型**相对排序**，不给绝对拟合优度、不回答「模型是否足够好」；与 §r899A V&V（是否满足需求）、§r891A 贝叶斯因子（支持 H0 的证据）分工——那两个答绝对问题，本条答「选哪个」。
+- **独点2 · ★不可比陷阱：似然事件定义不同，AIC/BIC 根本不能比**：Stata《IC note》逐字——跨 estimation command 比较时若「the events used over which the likelihood function is calculated」不同，准则「may not be comparable at all」，并给出 `streg`（事件=实际生存时间）vs `stcox`（事件=风险池内失败、以失败时刻为条件）不可比的例子；同命令或观测/独立/似然定义一致时才可比，否则要显式指定相同的 N。→ 判据：先问「这两个模型的似然建立在同一个事件集上吗」，不同则 AIC 数字再小也无意义；与 §r899A V&V（规格产品两层）、§r1275A 异方差（同一数据集前提）同类「先验证可比前提再读数字」。
+- **独点3 · 小样本 AIC 有偏须用 AICc；BIC 惩罚随 n 增长更偏简洁**：Burnham & Anderson 2002 指出样本小时 AIC 有偏，建议 AICc（n→∞ 时 AICc→AIC）；BIC 惩罚 k·ln(n) 随 n 增大比 AIC 的 2k 更狠，更倾向简洁模型（AIC 偏预测最优、BIC 偏真模型识别，二者目标不同）。→ 判据：n/k 小（经验 n/k<40）报 AICc 不报 AIC；换准则=换选择目标，不可事后挑小的那个当结论。
