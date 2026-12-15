@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -133,3 +133,27 @@ sources:
 - **★系列数据是字面量缓存，不是对单元格的活引用**：`NumberLiteral`/`StringLiteral` 把值抄进 chart part；所以图能脱离源表显示，但**源表改了图不会自己变**，要重写缓存或让 Excel 重算。→ 判据：**“改了数图表不动”不是图坏了，是缓存在旧值**。
 - **★externalData 有两种形态**：linked（指向外部工作簿）或 embedded（包内单独一个 Spreadsheet 部件）；且电子表格应用不读这个元素、自己维护对 sheet 的公式引用。→ 判据：**跨工具搬 xlsx 后图丢数，先看 externalData 是链外还是内嵌**。
 - **提升层**：工具（chart part 四级装配与缓存语义）/ 工作流（生成图后同步缓存或说明需重算）/ 可复用 Skill（图不刷新判据）。触发词：ChartPart、ChartSpace、NumberLiteral、externalData、图表不更新、空白图区。
+## r1363B-1 · 透视表是「工作簿拥有缓存、工作表拥有视图」的四件套，缓存可被多张表共用（来源：Microsoft Learn《Working with PivotTables》（SpreadsheetML 章节，引 ISO/IEC 29500-1 §18.10）、《PivotTableDefinition 类》（`cacheId` 属性）、《PivotCacheRecords 类》，与 [MS-XLSB] 2.2.5.3.1 Relationship to PivotCache（OLAP 缓存限制），2026-12-16 r1363B 实拉；逐串命中 `The workbook points to (and owns the longevity of) the pivotCacheDefinition part, which in turn points to and owns the pivotCacheRecords part` / `the pivotTable part does not own the longevity of the pivotCacheDefinition` / `Since multiple PivotTables can use the same cache` / `An OLAP PivotCache MUST NOT be associated with more than one PivotTable view`；全库 `pivotCache` 0 / `pivotTable` 0 / `cacheId` 0）
+
+- **★所有权与引用是分开的**：`workbook` 拥有 `pivotCacheDefinition`，后者拥有 `pivotCacheRecords`；`worksheet` 拥有 `pivotTable`（一张表可以有多个），`pivotTable` 只是**指向**缓存。→ 判据：**删掉最后一张透视表后缓存记录还在，是所有权在 workbook 而不是视图**。
+- **★多张透视表共用一份缓存**：`pivotTable@cacheId` 是绑定键，两张表填同一个 cacheId 就共享同一份数据与字段定义；改缓存字段会同时影响所有引用它的表。→ 判据：**“改了一张表另一张也变了”，查 cacheId 是否相同，别当 bug**。
+- **★OLAP 缓存不能多视图**：规范明写 OLAP 的 PivotCache 只能挂一个 PivotTable 视图，普通缓存才可以多挂；想复制 OLAP 透视表必须新建缓存。→ 判据：**复制 OLAP 透视表后刷新报错，查是不是共用缓存**。
+- **★四件套装配顺序**：cacheDefinition（源 + 字段）→ records（数据）→ pivotTable（行/列/值/筛布局）→ 工作表单元格标记；少建 records 时表能开但刷新即空。→ 判据：**打开有表、刷新变空，先查 records 部件在不在**。
+- **★OLAP 源不写 records**：`cacheSource` 的 `type`/`connectionId` 指向连接，ISO 原文明确 OLAP 记录不存进 pivotCacheRecords（非 OLAP 才全部落盘）；所以“OLAP 表打开没数据”不是缺部件，而是必须靠连接刷新。→ 判据：**OLAP 透视表离线打不开，属预期，不要去找 records**。
+- **提升层**：工具（四件套与 cacheId 绑定）/ 工作流（多表共用缓存的维护）/ 可复用 Skill（空表刷新排查）。触发词：pivotCacheDefinition、pivotCacheRecords、pivotTable、cacheId、共享缓存、刷新变空。
+
+## r1363B-2 · 缓存字段的值池：重复值走索引引用，唯一值才内联；记录值数必须等于字段数（来源：Microsoft Learn《CacheField 类》与《PivotCacheRecords 类》（引 ISO/IEC 29500-1 §18.10.1.12 / §18.10.1.77），2026-12-16 r1363B 实拉；逐串命中 `The sharedItems element stores additional information about the data in this field` / `If there are no shared items, then values are stored directly in the pivotCacheRecords part` / `When a recurring string is used as a value, the cache record uses a reference into the cacheField collection of shared items` / `Each record has the same number of values defined as there are fields in the cache definition` / `<x v="0"/>` / `<s v="Pacific"/>`；全库 `sharedItems` 0 / `pivotCacheRecords` 0）
+
+- **★`sharedItems` 是字段的值池**：`cacheField` 里列一遍去重值（示例 Pacific / North America / Europe），记录里重复项只写 `<x v="i"/>` 指向池中第 i 个，唯一值才用 `<s v="…"/>`/`<n v="…"/>` 内联。→ 判据：**“值对但顺序全错”，是索引没跟着池改**。
+- **★改一个字段的池会移位所有引用**：往 sharedItems 中间插值、删值，后面所有 `<x v="i"/>` 的指向整体平移；正确做法是追加到末尾或重建记录。→ 判据：**改池后大面积串值，先想索引移位而不是数据错**。
+- **★每条记录的值数 = 字段数**：`<r>` 内值项顺序对应 cacheFields 顺序，漏一个/多一个会让后续字段整体错位到别的列。→ 判据：**“某列数据跑到另一列”，数字段数比数记录项**。
+- **★字段定义在缓存不在视图**：缓存定义“所有可用字段”，pivotTable 只声明“用了哪些”；要加字段必须改 cacheDefinition 的 cacheFields，只改视图无效。→ 判据：**“字段列表里没有新列”，去缓存加字段**。
+- **提升层**：工具（sharedItems 池 + 记录 N 值对齐）/ 工作流（改源数据后的缓存重建）/ 可复用 Skill（串列/错位排查）。触发词：sharedItems、cacheField、pivotCacheRecords、值池、索引错位、字段列表不更新。
+
+## r1363B-3 · 透视表单元格只是显示缓存，能否离线刷新看 `saveData`/`refreshOnLoad`（来源：Microsoft Learn《Working with PivotTables》与《PivotCacheDefinition 类》（`refreshOnLoad`/`saveData` 属性原文）、Excel VBA《PivotCache 对象》（RefreshOnFileOpen），2026-12-16 r1363B 实拉；逐串命中 `The table cells in the worksheet also store a cached version of the data, but that is only for display purposes` / `You cannot rely on the cells of the PivotTable to store the data because the data in these cells is transient` / `A value of 1 or true indicates that application will refresh the cache when the workbook is loaded` / `A value of 0 or false indicates are not saved in the cache`；全库 `refreshOnLoad` 0 / `saveData` 0）
+
+- **★别把透视表区域当数据读**：单元格里是显示用的快照，转置/改布局就变；真正可取的是 `pivotCacheRecords`。→ 判据：**脚本读透视表结果不稳定，改读缓存记录或原始源表**。
+- **★`saveData=0` 省体积但断网不可用**：不保存记录时文件小，打开后必须有源连接才能刷新；发给别人离线看就是空表。→ 判据：**“发出去对方打开是空表”，查 saveData 与源路径**。
+- **★`refreshOnLoad=1` 让打开即刷新**：适合源数据随文件走的场景；源是外部连接时打开会弹刷新提示或失败，不能当默认解法。→ 判据：**“文件一打开就卡/报连接失败”，先关 refreshOnLoad 再查源**。
+- **★三条交付自检**：cacheId 是否指向存在的缓存、records 条数与 `count` 是否一致、字段数与记录值数是否一致。→ 判据：**交付前跑这三项，能拦掉大多数“打开损坏/刷新空表”**。
+- **提升层**：工具（saveData/refreshOnLoad 语义）/ 工作流（交付前透视表自检）/ 可复用 Skill（空表与卡顿归因）。触发词：saveData、refreshOnLoad、透视表空表、刷新卡顿、pivotCacheRecords、透视表读取。
