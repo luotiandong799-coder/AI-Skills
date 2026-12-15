@@ -2,7 +2,7 @@
 name: wb-ui-visual-qa
 description: >-
   界面视觉检查与回归（合并 Claude Code 自动化 Skill 的 Playwright Scout 与 Screenshot QA 两个能力：自动打开网页、截图、定位 UI 问题 + 桌面/移动端双端视觉过检）。当需要验证页面长什么样、截图找布局/样式/文案问题、对比改动前后视觉差异、做桌面和移动端双端视觉回归时使用。不用于抓取网页内容（走 web-scrape / browser-automation）、不用于功能自动化测试（走 browser-automation 操作路径）、规范适用性、HIG/Material/Fluent 路由、证据分档、未发布就实测。
-version: 1.39.6
+version: 1.40.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Playwright Scout + Screenshot QA，用户提供文章 2026-09-17）
@@ -491,3 +491,9 @@ modules: VI
 - **判据**：长会话的资源面板要监控「不同地址数」而不是只看当前打开数；资源读成 none 时先自查地址构造与 provider 注册，别把它当「没有内容」。
 - **提升层**：工作流（长会话内存）／可复用 Skill（静默降级必留自检项）。
 
+## r1345A-5 · WAAPI 只能驱动位移、不能编排时序：时间线交给 CSS，`getAnimations()` 读状态会强制同步重算（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/core-guidelines/frontend.md` F.1，SHA `08591ca1f67bab3e8e96018892d360a268bf90ca`，2026-12-15 r1345A 经 GitHub MCP 实拉全文；逐串命中 `Do not use the Web Animations API to control this timing. For example, reading animation state with getAnimations() before setting startTime can force synchronous style recalculation` / `Reject proposals to control visual timing through the Web Animations API, even if it is the only implementation that meets the requested timing` / `animation that writes styles frame by frame to reproduce what a CSS animation, scroll timeline or view timeline can express, such as a marquee, should also use CSS` / `use transition, @keyframes and scroll or view timelines instead of rAF` / `if CSS or a browser mechanism can do it, do not use JS`）
+
+- **★修法和边界是两件事**：主线程掉帧确实可以换 WAAPI/CSS 解（那是"驱动"），但**延迟、相位对齐、循环、呼吸感**这些"时序"必须交给 CSS 动画设置与可合成关键帧；用 WAAPI 设 `startTime`、或先 `getAnimations()` 读状态再改，会触发同步样式重算——省下的主线程又还回去，仍应拒绝；验收看 trace：合成器在推进、主线程每帧无活；"我这台看着顺"不算结论。
+- **★rAF 逐帧写样式的动画先找 CSS 等价物**：跑马灯、滚动淡入、视口进入这类效果换 `@keyframes` + `animation-timeline: view()` / 滚动时间线，只动 `transform`/`opacity`；只有 canvas 计算、指针跟随拖拽、输入驱动的弹簧才保留逐帧。
+- **★尺寸不订阅、布局不测量**：宽度区间用 `clamp()`；父容器给高就用 `container-type: size` + `100cqh`；要"看着变大"用 `scale()`。出现 ResizeObserver / MutationObserver 管尺寸或可见性时，先回答"CSS 为什么不行"（仅外部变更源例外）。
+- **★与 r1082B 分工**：那条讲"动的是哪级属性、跑在哪个线程"（属性成本 + 线程归属）；本条讲**时序控制该给谁、哪些逐帧动画有 CSS 等价物、尺寸为何不该订阅**，重叠约 45%。**提升层**：工具（时序与尺寸选型）/ 工作流（性能验收口径）。触发词：animation-timeline、view()、container-type、getAnimations、Web Animations 时序。

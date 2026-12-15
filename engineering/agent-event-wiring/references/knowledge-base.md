@@ -57,3 +57,34 @@
 - **★与 r1344A-1 分工**：那条讲自有服务用 `declare module` 补 `Context` 类型；本条讲**消费别人的包级事件类型**（空导入拉声明合并），重叠约 35%。
 - **★提升层**：工具（类型接线）+ 可复用 Skill（空导入拉声明合并）。触发词：import type empty binding、declaration merging at package scale、typed without runtime code。
 
+## r1345A-1 · 重放型事件族的三条硬规矩：先定稳定业务 id、一个 id 一个 start、绝不给"最新未完成"挂更新（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/conversation.md`，SHA `d5ca5ff5d6934a5f39caa8230abe27b44464727f`，2026-12-15 r1345A 经 GitHub MCP 实拉全文；逐串命中 `Choose one stable business id before writing the Definition` / `Every event that contributes to the same Node must carry that id or derive it independently from its own payload; the client must never assign an update to “the latest unfinished” Context` / `Each (kind, id) may have at most one start event` / `A single-event business can use the event's stable identity, such as event.seq, as its Definition-local id` / `Use the producer-owned branded id type across the process boundary`）
+
+- **★先想 id，再写结构**：凡要拼进同一个可视/可查节点的持久事件（start / 进度 / 结束），都必须自带同一个稳定业务 id，或能各自从负载独立推导出来。**客户端永远不能把一次更新挂到"最新那条没结束的"上下文**——按时间邻近归并只在单页、顺序、无缺页三条同时成立时才碰巧对。
+- **★一个 `(kind, id)` 最多一个 start**：出现第二个 start 不是"覆盖"，是契约坏了；单事件业务（如一条消息）可直接借事件自身稳定标识（`event.seq`）当本地 id，不必另造。
+- **★id 类型归生产者所有**：跨进程用品牌类型（`Branded<'ReviewId'>`）传，事件表合并（`SessionEventMap`）放在生产者的 type-only 导出里，客户端用空导入拉类型（接 r1344C-6）——客户端自增 id ⇒ 重放后 id 全变，同一节点被拆成好几条。
+- **★判据**：更新靠"上一条没结束的那个"来配 ⇒ 一补页、一乱序就错位；id 由消费端生成 ⇒ 重连后历史对不上。
+- **★提升层**：工具（事件契约设计）+ 工作流（可重放日志）。触发词：stable business id、latest unfinished、one start per kind-id、branded id。
+
+## r1345A-2 · 只拿到 update 就不造状态：pending 等起点，checkpoint 兜底，禁止扫描无关事件反推（来源：同上；逐串命中 `Update-only evidence stays pending until its start is loaded` / `If the current history window contains only updates, the assembler keeps a pending Context and builds no State until an older page supplies the start` / `If the product must render before the start is loaded, a terminal or checkpoint event must carry enough whole fallback state for the Definition to build that result directly; do not recover it by scanning unrelated events` / `Each delta must carry the stable id and produce deterministic State when replayed in ascending log seq; it must not depend on live-only memory`）
+
+- **★缺起点就等，不要启发式补**：当前窗口只有 update 时，保留 pending 上下文、**不出状态**，等更早一页把 start 送来再初始化——"先用邻近事件猜一个起点"会让同一段历史在不同翻页顺序下算出不同结果。
+- **★必须首发可见就靠整值 checkpoint**：产品要求 start 未到就能渲染时，由终态事件或 checkpoint 携带足够的整值兜底状态，Definition 直接拿来构建；**禁止靠扫描无关事件反推**。
+- **★每条 delta 必须可重放**：带稳定 id、按升序 `log seq` 重放能得出同一状态、不得依赖只在运行期存在的内存——把"当前进程里记得的东西"混进 delta，换页或重连后结果就漂移。
+- **★判据**：重放一遍窗口与"边收边算"结果不同 ⇒ delta 里混了 live-only 状态；为了先出画面去读隔壁事件 ⇒ 不可复现。
+- **★提升层**：工作流（分页 + 事件流的折叠纪律）+ 可复用 Skill（可重放增量三条件）。触发词：pending context、update-only tail、checkpoint fallback、deterministic replay。
+
+## r1345A-3 · 追加一条事件的成本必须是 O(注册数)：前驱用 `reader.previous(kind)`，禁遍历窗口/上下文/节点（来源：同上；逐串命中 `call reader.previous<State>(kind) there instead of accepting a Context collection or scanning events` / `do not traverse the complete event window, every Context, context.matches, or the rendered Node collection on the normal append path` / `With D registered Definitions, one incoming scalar event or packed run performs D current-input matches and constant-time Context-key lookup after a match` / `If an older prepend later supplies a nearer predecessor, closes a previously unknown window gap, or revises the predecessor State, it reruns the dependent Context from start and replays its updates in ascending seq` / `Do not retain readers in State`）
+
+- **★正常追加 = D 次 match + O(1) 键查**（D=已注册 Definition 数）：Definition 代码不许在追加路径遍历完整事件窗口、全部上下文、`context.matches`、已渲染节点集合——"每条事件扫一遍历史"就是事件越多越慢、且正确性偷偷依赖遍历顺序。
+- **★要"之前那一条的状态"用 `reader.previous(kind)`**：汇编器会记下这条依赖；更早一页补上更近的前驱、合上窗口缺口、或修正前驱状态时，从 start 重跑该上下文并按 `seq` 升序重放更新。reader 不可存进 State（它只在 start 那一刻有效）。
+- **★三种存放各归其位**：累积事实 → State；同 Turn/Step 共享 → Location data；索引型前驱依赖 → `reader.previous`。混用任何一个，O(D) 立刻退化成 O(N)。
+- **★判据**：一个 tick 内遍历所有上下文找"最近一条" ⇒ 事件越多越慢；把前驱 State 拷一份进自己的 State ⇒ 前驱被修正时自己永远过期。
+- **★提升层**：工具（性能纪律）+ 工作流（依赖查询三选一）。触发词：append path、O(registered definitions)、reader.previous、predecessor dependency。
+
+## r1345A-4 · 增量失败要降级成"整窗重建 + rebuilt 标记"，且下一次 flush 还能自愈（来源：同上；逐串命中 `Replay the complete loaded window into new Contexts, replace every active view, and throw ConversationUpdateError with rebuilt: true` / `if the rebuild or replacement also fails, throw rebuilt: false and retry it on the next flush` / `Every Context replays as on replace. A Definition that fails on every incremental update makes each publication replay the whole window` / `Immediate publications report the error through the event-feed subscriber log; animation-frame publications report it from the frame callback`）
+
+- **★增量挂掉不是"报个错继续"**：一次增量 flush 失败时，把已加载窗口整体重放进新上下文、替换所有活动视图，并抛出**带 `rebuilt: true` 的错误**——下游一看标记就知道"现在屏幕上是重建结果，不是增量结果"，不用猜。
+- **★重建本身再失败 ⇒ `rebuilt: false` + 下一次 flush 重试**：不清空已经能显示的内容、也不把一次失败升格成致命错误；自愈路径存在，就别用手动重启去替代它。
+- **★每次都失败的 Definition 是"慢"的放大器**：它会让**每一次发布**都重算整窗——这是 bug 的放大，不是性能参数问题。
+- **★判据**：吞掉增量异常继续跑 ⇒ 视图停在半旧半新；把 `rebuilt:false` 当终态退出 ⇒ 本来下一拍能自愈。错误按发布方式分路上报：立即发布进订阅日志、帧发布从帧回调出。
+- **★提升层**：工作流（降级路径设计）+ 工具（错误标记语义）。触发词：incremental flush failure、rebuilt marker、replay whole window、retry next flush。
