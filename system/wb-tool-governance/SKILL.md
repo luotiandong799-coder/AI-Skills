@@ -115,7 +115,6 @@ modules: EI,TI
 - **落地**：写"补充说明/后续指令"类工具时延迟交付；写聚合工具时，把"结束回合"当成需要转发的凭据，不是自己的权限。
 - **提升层**：工具（结果附带上下文）／工作流（回合结束权归属）。触发词：deferContext、after tool/result、concludeTurn forwarding、authoritative nested success。
 
-
 ## r1307A-1 · 工具面是"每次调用都整批重发"的窄腰：新核心工具有硬门槛，工具面/schema 变更要连带渲染快照（来源：GitHub `NousResearch/hermes-agent`·`AGENTS.md`，SHA `39b574ffeaec19424d348a73d7ec6d9d9a4509e5`，2026-12-14 r1307A 经 GitHub MCP 实拉；逐串命中 `Every model tool is sent on every API call, so the bar for a new *core* tool is high` / `The core is a narrow waist; capability lives at the edges` / `check_fn answers reachability/opt-in, never per-session surface` / `fails tests/ci/test_prompt_surface.py until scripts/ci/prompt_surface.py render is committed with it`；全库 `prompt_surface` 0 / `提示面快照` 0）
 
 - **★工具面的成本模型是"每次 API 调用全量重发"，不是"用到才付"**：所有模型可见工具在每一轮都进请求体，所以工具面每加一项都在给**所有**会话加固定前缀成本。→ 判据：**加核心工具的门槛不是"有用"，而是"基础性 + 广泛有用 + 不这么加就到不了"**，三条齐了才进核心面；其余一律走边缘（CLI 命令 + 技能、服务门控工具、插件）。
@@ -496,5 +495,6 @@ modules: EI,TI
 - **★提升层**：工作流（能力落位决策）+ 工具（越界机检）。触发词：footprint ladder、narrow waist、service-gated tool、boundary lint。
 ## r1358A-3 · 审批类型必须端到端保留：exec 与 plugin 不得从 ID 反推（来源：docs.openclaw.ai/plugins/sdk-channel-plugins/approvals，2026-12-15 r1358A 实拉；全文见 references/knowledge-base.md 同编号节）
 - **★`approvalKind` 全程透传**：原生客户端不得猜或改写 exec/plugin 路由；不同 kind 可暴露不同原生面；resolver 返回"先答者"为记录赢家，旧 `resolveMethod` 不得用于新原生动作。
+
 ## r1358C · flow 暴露成 MCP 工具时的四个环境开关（来源：docs.langflow.org/mcp-server，2026-12-15 r1358C 实拉；全文与逐串命中见 KB `r1358C-2`）
-- **★`MCP_SSE_ENABLED=false` 只关旧 SSE（含 message 端点返 404，streamable 不受影响）**；**★`MCP_SERVERS_LOCKED=true` 锁的只是非超管改连接，不影响内置 flow-as-MCP**；**★`ADD_PROJECTS_TO_MCP_SERVERS=false` 阻止工具面随项目数膨胀**；**★stdio 注入的环境变量走 `ENV_ALLOWLIST` 白名单**。**提升层**：工具（MCP 暴露面治理）。触发词：legacy SSE 404、MCP_SERVERS_LOCKED、ENV_ALLOWLIST。
+- **★`MCP_SSE_ENABLED=false` 只关旧 SSE（message 端点返 404，streamable 不受影响）**；**★`MCP_SERVERS_LOCKED=true` 只锁非超管改连接，不影响内置 flow-as-MCP**；**★`ADD_PROJECTS_TO_MCP_SERVERS=false` 阻止工具面随项目数膨胀**；**★stdio 环境变量走 `ENV_ALLOWLIST` 白名单**。**提升层**：工具（MCP 暴露面治理）。触发词：legacy SSE 404、MCP_SERVERS_LOCKED、ENV_ALLOWLIST。
