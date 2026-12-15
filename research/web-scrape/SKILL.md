@@ -3,7 +3,7 @@ name: web-scrape
 description: 抓取网页并输出干净的 Markdown、纯文本、HTML 或结构化 JSON。当用户要读取、抓取、整理某个网站或 AI Agent 站点的内容，需要批量采集公开网页数据、提取列表页字段，或要求"把某个网页/网站抓下来"时使用。不适用于需要登录、付费墙后的内容。也不适用平台类内容（小红书/推特/B站/LinkedIn/YouTube/雪球/播客）与全网调研——那些走 `agent-reach`。
 module: KI
 modules: KI,OI
-version: 1.1.1
+version: 1.1.2
 ---
 
 # 网页抓取
@@ -340,3 +340,43 @@ python -c "import trafilatura" 2>&1 || echo "L1 不可用：先按第六节装�
 - **★能用源站 API/标识取状态就别读渲染页**：API 直接给状态，渲染页只能“暗示”。→ 判据：**同一事实有两个来源时，选那个“说”而不是“暗示”的**。
 - **★不确定就 `unknown` 并停**：在昂贵或不可逆动作（下单、报名、删除、发布）之前，证据不充分时保持 unknown 并停手，而不是默认 active 往前冲。
 - **与 `四·结构化提取` 分工**：那条管字段抽取的 schema；本条管**抽取结果之外的“存在性状态”判定与停手点**。→ **提升层**：工作流（存在性判定链）／可复用 Skill（不可逆动作前的证据闸）。触发词：200 not active、unknown state、source-specific API。
+
+## r1340C-1 · 抓取结果的“状态”与“错误”分家：4xx/5xx 是结果、正文有界且标 truncated，错误只留给无法安全取回；来源字段不全就不许编造（来源：deepseek-harness `docs/subsystems/web.md`，SHA `2e81642262a508d1b4e157a6fdeca204790773e5`，2026-12-15 r1340C 经 GitHub 工具实拉全文；逐串命中 `A successful network fetch of a 404/500 returns a WebFetchResult with the status code and a bounded decoded body` / `HTTP status is part of the fetched resource state, not automatically a failure` / `WebError is reserved for failures to safely retrieve or represent the resource` / `the seam truncates sources[] and sets truncated` / `title, snippet, summary, and publishedAt are optional because not every provider returns them`）
+
+- **★两种失败要分开**：`WebFetchResult` 里带 `statusCode` + 有界正文 + `truncated`，**404/500 是一次成功的取回**；`WebError` 只表示“没能安全取回或没法表示”（URL 非法、被策略挡、超长、超时、证书错、内容类型不支持）。判据：把 500 当异常抛出 ⇒ 模型看不到页面自带的错误说明与“该不该重试”的线索；把 DNS 失败当空正文 ⇒ 模型以为页面是空的。
+- **★边界必须显式标出而不是静默**：正文被截就置 `truncated`；检索超上限就在返回路上截断 `sources[]` 并置 `truncated`——**上限由消费者定（默认 10），在回来的路上强制**，provider 自带 count 参数只是成本优化，不能替代强制截断。
+- **★可选就是可选**：`WebSearchSource` 只有 `url` 必填，`title`/`snippet`/`summary`/`publishedAt` 允许缺；缺了显示 `title ?? hostname(url)`，**不要让适配器编一个**——“强制适配器补齐”等于让整层说谎。
+- **★与既有条分工**：`wb-debug-loop` r1130B 讲“客户端 `Never Error` 把 4xx/5xx 变成成功、默认只回 body”这一**坏默认**；本条讲**正确形态**：状态码是资源状态的一部分、正文有界可标、错误词表只留给取回失败，重叠约 45%，独有增量 >50%。
+- **提升层**：工具（抓取结果契约）／可复用 Skill（“状态 vs 错误”分家判据）。
+
+## r1340C-2 · 一个能力两个操作，共用一套选择/中止/错误词表；平行方法对是有意为之（来源：同上，SHA `2e816422`；命中 `deliberately one ctx.web middle layer` / `one provider-selection policy owner, one abort/error vocabulary, and one product-facing "how this harness reaches the web" configuration API` / `that parallelism is intentional, not a missed extraction` / `Providers register capabilities, not tools`）
+
+- **★合成一层的理由不是“代码像”而是“策略只能有一个主人”**：search 与 fetch 请求 schema 与业务逻辑毫无共享，但选择策略、中止/错误词表、产品面“怎么连网”的配置 API 必须唯一——拆成两套就会让“没配 provider”在两处给出不同形态，前端写两套分支。
+- **★分层边界写死**：provider 只注册**能力**（`WebSearchProvider`/`WebFetchProvider`），**工具名、schema、提示指引、展示全在单一 consumer**；换 search provider 不改模型怎么问，换 fetch provider 不改模型怎么给 URL。
+- **★平行方法对要接受**：`searchX`/`fetchX` 成对出现是设计代价，别为“去重”硬抽成通用 `run()`——两次操作的参数与失败面本来就不同。
+- **判据**：给 search 与 fetch 各建一套注册表 ⇒ 同一能力两套错误码；把工具 schema 塞进 provider ⇒ 换后端就要改提示词。
+- **提升层**：工作流（能力面收敛）／可复用 Skill（“唯一策略主人 + 操作并行”判据）。
+
+## r1340C-3 · provider 选择在运行期解析、绝不依赖注册顺序；歧义即报错，不取第一个（来源：同上，SHA `2e816422`；命中 `Selection never depends on registration, config, or HMR order` / `multiple usable providers with no configured id is WEB_PROVIDER_AMBIGUOUS, not first-wins` / `Each operation reads the configured id when it runs` / `WEB_PROVIDER_CONFIGURED_MISSING`）
+
+- **★选择是全序判定，不是“先注册先赢”**：配置 id 命中且可用 → 用它；配置了但未注册 → `CONFIGURED_MISSING`；注册了但不可用 → `CONFIGURED_UNAVAILABLE`；无配置且**恰好一个**可用 → 用它；无配置且多个可用 → **`AMBIGUOUS`（明确报错）**；无配置且无可用 → `UNAVAILABLE`。
+- **★“每次操作运行时才读配置”**：保存设置后**下一次** search/fetch 就生效，不必重挂服务、不必重启——但要接受“同一步里前一个调用用旧配置”的事实。
+- **★固定偏好只能有一条，且必须写明适用面**：本仓的例外是“无配置时，服务特定模型路由的搜索走 `deepseek-official`（无按次计费），其他路由走 `deepseek-search-api`”——**偏好带着路由条件，不是全局写死**。
+- **判据**：先到先得 ⇒ 装第二个 provider 后线上行为静默改变；配置了不存在 id 却回落默认 ⇒ 用户以为在用自己的 key，其实在走平台额度。
+- **提升层**：工具（选择秩）／可复用 Skill（“歧义即报错”的注册表判据）。
+
+## r1340C-4 · 可用性检查必须廉价且不发网络；readiness 只决定“工具是否向模型声明”，不是选择输入（来源：同上，SHA `2e816422`；命中 `available(): boolean is a cheap LOCAL check (credential presence, parseable config) and must not make network calls` / `Readiness is not a selection input` / `treat a provider without ready() as ready, and answer true when selection fails` / `a model step that starts after a false answer neither declares nor dispatches the tool`）
+
+- **★两档检查分工**：`available()` = 本地廉价判据（凭据在不在、配置能不能解析），**禁止发网络**；`ready(llmProvider)` = 只看“这条路由有没有可发送的凭据”，同样不发网络。探活写成真打请求 ⇒ 每个模型步骤都多一次往返。
+- **★readiness 不参与选择**：它只决定“这一步要不要把 `web_search`/`web_fetch` 声明给模型并派发”；为 false 时**既不声明也不派发**，路由/凭据/注册集一变就重查。
+- **★失败方向要选对**：只问“`search()`/`fetch()` 会选中的那一个”，无 `ready()` 视为就绪，**选择本身失败时答 true**——因为操作会带结构化 `WebError` 回来；反过来把失败答 false，会把“配置错了”伪装成“没这个能力”。
+- **判据**：把 readiness 当选择依据 ⇒ 没凭据的 provider 反而被选中；把 available 写成真探活 ⇒ 离线时整条工具线都被判死。
+- **提升层**：工具（能力声明门）／工作流（按路由的门控）／可复用 Skill（“声明门 vs 选择器”两分）。
+
+## r1340C-5 · 取回请求故意最小化（不含超时/格式/提示/抽取参数）；跨源重定向要新一次调用，同源每跳重验（来源：同上，SHA `2e816422`；命中 `The request deliberately omits timeout, format, prompt, and extraction controls` / `cancellation is a direct execution argument, while presentation and higher-level LLM concerns belong outside safe retrieval` / `A cross-origin redirect requires a new tool call` / `repeats URL validation for every same-origin redirect hop`）
+
+- **★请求只带 URL**：取消是执行期参数（signal），超时/格式/提示/抽取都不进取回请求——**取回阶段一旦接进 LLM 语义，抓回的东西就不再是“原始资源”**；展示与抽取留给上层。
+- **★重定向按“同源/跨源”分治**：同源每跳重跑一次 URL 校验并限跳数；**跨源要新一次工具调用**（不让服务端悄悄把模型给的地址改写到别处）；重定向后返回 `url` 是**最终**地址（请求地址另存）。
+- **★“不限目的地”是显式设计而非疏漏**：该 seam 明确不限制私网/回环/云元数据，隔离靠网络围栏、`tools/pre-execute` 策略或干脆不给 fetch 工具——**边界声明写在文档里，防护责任写在外层**。
+- **★与既有条分工**：`browser-automation` 与 `si-safety-governance` 讲“直连只发公网地址、解析与每次重定向各查一次、SSRF 打云元数据”；本条讲**该 seam 不做限制这一设计边界 + 跨源重定向必须换调用**，重叠约 50%，独有增量 >45%。
+- **提升层**：工具（取回请求面）／安全（重定向分治）／可复用 Skill（“取回阶段不接 LLM 语义”判据）。
