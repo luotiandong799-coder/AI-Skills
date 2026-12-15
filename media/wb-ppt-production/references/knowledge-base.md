@@ -255,3 +255,27 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★`grpId` 只保证形状内唯一**：它把持久化的动画与构建信息绑在一起，但不同形状可以重号，所以不能拿 grpId 当全页唯一键；跨形状定位只能靠 spid。→ 判据：**“动画挂错形状”，查 spid 而不是 grpId**。
 - **★时序靠 `p:cond` 的 delay/evt**：`stCondLst`/`endCondLst`/`nextCondLst`/`prevCondLst` 里放 `p:cond`，`delay` 是触发后的延迟，`evt` 是触发事件（点击/上一动画等）。→ 判据：**“点了才动 vs 自动动”，看 cond 落在哪个条件列表、evt 是什么**。
 - **提升层**：工具（bldLst/bldP 与 cond）/ 工作流（分步动画的装配）/ 可复用 Skill（不生效的排查顺序：bld 条目 → build 类型 → spid/grpId → cond）。触发词：bldLst、bldP、bldGraphic、grpId、bldLvl、分步动画、cond delay。
+
+## r1364C-1 · 图片是“两套坐标”：`spPr` 定外框、`srcRect` 定取原图哪一块，填充只能 stretch 或 tile 二选一（来源：Microsoft Learn《Picture 类》《BlipFill 类》《SourceRectangle 类》《Stretch 类》《Tile 类》（引 ISO/IEC 29500-1 §20.1.8.14 blipFill / §20.1.8.30 stretch / §20.1.10.40 ST_Percentage；srcRect 与 tile 类页未印独立小节号，按父元素与属性类型取证），2026-12-16 r1364C 实拉；逐串命中 `This picture can have non-visual properties, a picture fill as well as shape properties attached to it` / `This element specifies the portion of the blip used for the fill` / `A positive percentage specifies an inset, while a negative percentage specifies an outset` / `This element specifies that a BLIP should be stretched to fill the target rectangle. The other option is a tile` / `Parent Elements blipFill` / `flip (Tile Flipping)` / `sx (Horizontal Ratio)`；全库 `srcRect` 0 / `blipFill` 0 / `a:stretch` 0 / `a:tile` 0）
+
+- **★`p:pic` 只有三段**：`p:nvPicPr`（身份）+ `p:blipFill`（取哪块图、怎么填）+ `p:spPr`（位置尺寸与边框）；改位置改尺寸动 `spPr`，改可见区域动 `blipFill`。
+- **★裁剪就是 `a:srcRect` 的四个百分比**：`l`/`t`/`r`/`b` 按 `ST_Percentage` 相对包围盒各边算，**正值内缩、负值外扩**；父元素只有 `blipFill`。→ 判据：**图“边框没变但内容被切”，查 srcRect 而不是 spPr**。
+- **★填充方式二选一**：`a:stretch`（内含 `a:fillRect`）把图拉伸填满目标矩形；`a:tile` 把图按瓦片矩形平铺，另带 `flip`/`sx`/`sy`/`tx`/`ty`/`algn`；两者同时写等于语义冲突。→ 判据：**“一张图重复铺满”是 tile 不是 bug**。
+- **★变形不是裁剪问题**：图被拉扁/拉长，是“目标框比例”与“srcRect 裁后比例”不一致；先算裁后比例再定框，别靠反复拖。→ 判据：**改尺寸后又变形、改裁剪后比例才对，说明两套坐标要一起算**。
+- **提升层**：工具（srcRect/stretch/tile 语义）/ 工作流（先裁后定框的装配顺序）/ 可复用 Skill（变形与切片归因）。触发词：blipFill、srcRect、裁剪、stretch、tile、图片变形。
+
+## r1364C-2 · 图片字节在 media 部件里，XML 只存关系 id：换图/复用都改关系不改字节（来源：Microsoft Learn《Blip 类》（引 ISO/IEC 29500-1 §20.1.8.13）与 [MS-ODRAWXML] 2.3.2 useLocalDpi，2026-12-16 r1364C 实拉；逐串命中 `This element specifies the existence of an image (binary large image or picture) and contains a reference to the image data` / `embed (Embedded Picture Reference)` / `Specifies the identification information for an embedded picture. This attribute is used to specify an image that resides locally within the file` / `link (Linked Picture Reference)` / `cstate (Compression State)` / `a flag indicating that the local BLIP compression setting overrides the document default compression setting` / `{28A0092B-C50C-407e-A947-70E740481C1C}`；全库 `r:embed` 概念 0）
+
+- **★`a:blip` 只是指针**：`r:embed` 指向文件内部的图片（`ST_RelationshipId`），`r:link` 指向文件外部的链接图；图片本体存放在 media 部件，XML 里没有像素。
+- **★同 id 即同图（推论，需实机确认）**：多个 `p:pic` 引用同一 `r:embed` 就共用同一图片部件；只想换其中一处必须新建关系/新部件，直接替换部件会让引用它的所有页一起变。→ 判据：**改一张图后别的幻灯片也变了，查是不是共用 rId**。
+- **★`cstate` 是压缩状态不是质量**：它只声明“按什么档压过”（`ST_BlipCompression`），改了它不会重压图片；真正决定清晰度的是 media 部件里的字节。
+- **★2010 起有 `useLocalDpi` 覆盖**：它是 `blip` 的扩展子元素（URI `{28A0092B-C50C-407e-A947-70E740481C1C}`），表示“本地 BLIP 的压缩设置覆盖文档默认压缩设置”；同一份 PPT 里不同图可以有不同压缩口径。
+- **提升层**：工具（r:embed/r:link/cstate/useLocalDpi）/ 工作流（批量换图的安全路径）/ 可复用 Skill（“换一处全变”排查）。触发词：r:embed、r:link、media 部件、cstate、useLocalDpi、换图牵连。
+
+## r1364C-3 · 图片的“身份证”在 `cNvPr`：id 唯一、name 不唯一，超链接也挂在这里（来源：Microsoft Learn《NonVisualDrawingProperties 类》（引 ISO/IEC 29500-1 §20.1.2.2.28）与《Picture 类》示例，2026-12-16 r1364C 实拉；逐串命中 `non-visual canvas properties` / `additional information that does not affect the appearance of the picture` / `Application defined unique identifier` / `Name compatible with Object Model (non-unique)` / `hlinkClick (Click Hyperlink)` / `hlinkHover (Hyperlink for Hover)` / `<p:cNvPr id="4" name="lake.JPG" descr="Picture of a Lake" />` / `nvPicPr (§20.1.2.2.28)`；全库 `cNvPr` 仅泛称 0 命中）
+
+- **★`cNvPr` 放“不改变外观”的信息**：`id` 是应用定义的唯一标识（同页形状靠它定位），`name` 只要求“对象模型兼容”、**明确非唯一**，`descr` 是替代文字。
+- **★图片超链接不在 `spPr`**：`hlinkClick`（点击）与 `hlinkHover`（悬停）是 `cNvPr` 的子元素。→ 判据：**“图上的链接删不掉”，去 nvPicPr 里找，别在形状属性里翻**。
+- **★它是五类非视觉属性的公共入口**：`nvPicPr`（图）/`nvSpPr`（形状）/`nvGrpSpPr`（组）/`nvGraphicFramePr`（图表表格）/`nvCxnSpPr`（连接符）都挂同一个 `cNvPr` 结构，所以“改名字/加链接/写替代文字”是同一套动作。
+- **★可访问性有硬缺口**：`descr` 为空就是读屏无描述；示例里 `name="lake.JPG"` 只是文件名，不能替代 `descr`。→ 判据：**交付前扫一遍 `cNvPr` 缺 `descr` 的图片**。
+- **提升层**：工具（cNvPr 三属性 + 超链接位置）/ 工作流（可访问性交付自检）/ 可复用 Skill（链接与命名排查）。触发词：cNvPr、nvPicPr、descr、替代文字、hlinkClick、图片超链接。
