@@ -184,7 +184,7 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★`type` 是语义槽位（title/content/titleOnly…）**：自定义版式尽量对齐某个标准 `type`，否则某些客户端在“新建页”列表里不认它。
 - **提升层**：工具（母版可见性开关）/ 工作流（母版排查顺序：先开关、再层级）。触发词：showMasterSp、showMasterPhAnim、底图不显示、母版动画不生效。
 
-## r1361C-3 · 一张幻灯片必须同时挂到版式与母版两个必需部件，最小页也带占位符形状（来源：Microsoft Learn《Working with presentation slides》3,287B +《Working with slide layouts》3,166B（均引 ISO/IEC 29500），2026-12-15 r1361C 实拉；逐串命中 `Each instance of the Slide class must also be associated with instances of the SlideLayout and SlideMaster classes` / `All of these class instances ... are required to create the minimum number of XML elements necessary to represent a new slide` / `new PlaceholderShape()` / `new P.TextBody(new BodyProperties(), new ListStyle(); 全库 `SlideMasterPart` 0）
+## r1361C-3 · 一张幻灯片必须同时挂到版式与母版两个必需部件，最小页也带占位符形状（来源：Microsoft Learn《Working with presentation slides》3,287B +《Working with slide layouts》3,166B（均引 ISO/IEC 29500），2026-12-15 r1361C 实拉；逐串命中 `Each instance of the Slide class must also be associated with instances of the SlideLayout and SlideMaster classes` / `All of these class instances ... are required to create the minimum number of XML elements necessary to represent a new slide` / `new PlaceholderShape（）` / `new P.TextBody（…）`；全库 `SlideMasterPart` 0）
 
 - **★“新建一页只放一个文本框”不是合法最小页**：`<p:sld/>` 要指向 `<p:sldLayout>`，而版式又指向 `<p:sldMaster>`；部件关系断了，文件能打开但该页在部分客户端被判损坏。
 - **★最小页的骨架里本就有一个占位符 `<p:sp>`**：`NonVisualShapeProperties + PlaceholderShape + TextBody + Paragraph`，标题/正文都往占位符里写才能继承版式的字号与位置；另起文本框就绕开了继承链。→ 判据：**“字号/位置不跟模板走”，先看是不是没走占位符**。
