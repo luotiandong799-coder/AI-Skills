@@ -153,3 +153,12 @@
 - **★凭据只走启动环境**：URL 的 `t` 参数带凭据，进程内换成 `Authorization: Bearer` 并从 URL 去掉；URL 与凭据永不进日志、不传给子进程（终端工具、agent/delivery worker），`config.yaml` 与 `.env` 里写也不生效。
 - **★收尾要有"尾报 + 静默窗"**：停服前发一条 `draining` 尾报（3 秒硬超时、不重试、不阻塞退出）；`goodbye` 之后 60 秒内不再发 beat，防止迟到心跳把"已下线"打脸；暂停未被接受或时钟跳变则立刻补下一次。
 - **判据**：上报里出现会话/提示/错误原文 ⇒ 违反最小契约；接收方改 body 就能让网关改行为 ⇒ 反向控制面泄漏。**提升层**：工具（上报契约）／工作流（可观测性接入）。
+
+## r1358B-3 · OpenClaw HTTP 入口：首个匹配独占 / 204 不建回执 / 同键串行 / token 不等于身份（来源：https://docs.openclaw.ai/gateway/config-hooks，2026-12-15 r1358B 实拉原文）
+逐串命中：`Custom mappings run in array order before presets` / `The first match owns the request, including a transform that returns null; later mappings are not tried` / `when no actions remain the response is 204, before any run, task, execution identity, or audit receipt is created` / `Requests sharing a normalized logical key are serialized through completion` / `A fixed defaultSessionKey therefore orders those requests but can make a later single request hit the admission timeout` / `Hook tokens grant ingress access, not an authenticated sender identity` / `treat payload content as untrusted data and restrict the target agent's tools and workspace separately`
+
+- **首个匹配独占**：mappings 数组序先于 presets，首个命中即拥有请求（transform 返回 null 也算命中并跳过），后续不再尝试 ⇒ 规则要"最具体在前"。
+- **204 = 合规地没做**：所有动作被跳过时直接 204，此时未创建 run/task/执行身份/审计回执。
+- **同逻辑键串行到完成**：固定 `defaultSessionKey` 能保证顺序，但会让后来的单请求撞准入超时。
+- **token 只授予入口访问权**：不是已认证发送者身份；载荷按不可信处理，目标 agent 的工具与工作区另行收窄。
+- 判重说明：`first match owns` / `reuseAdmissionFactsForFreshClaims` 等串全库零命中；库内 hooks 条目只记过优先级与权限分级，本节为增量。

@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.2.0
+version: 1.3.0
 module: AUTO
 modules: AUTO
 ---
@@ -107,3 +107,17 @@ modules: AUTO
 - **★limit=0 是"停队开关"**：打开限流并把上限设为 0，队列就不再触发工作流，等于软暂停，可逆；比禁用触发器再改回来更安全。
 - **★队列满不是排队，是丢事件**：免费层每工作流 100 条、付费可调至 10,000；超出即丢并报 `Event Queue Full` + 错误邮件。串行（concurrency=1）时来 200 条只留前 100。→ 判据：**调低并发 = 把并发压力转成队列溢出压力**，两者必须一起评估。
 - **提升层**：工作流（限流/队列容量判断）。触发词：fixed window throttling、limit 0、Event Queue Full、queue size 100、10,000、concurrency 1。
+## r1358B · Activepieces 把 agent 当步骤用：网络判定四条（来源：activepieces.com/docs/agents/in-flows，2026-12-15 r1358B 实拉；逐串命中 `If you can write the rule in one sentence without saying "depends", it's a condition, not an agent` / `Not published yet` / `flows keep running the version that was live` / `While a published flow runs the agent, it can't be deleted or moved to another project` / `Ask for structured output` / `Ask for the fewest fields the next step needs` / `leave AI Model empty`）
+
+- **★一句话能写清规则就不是 agent**：不含"取决于/depends"的单句规则 → 用条件分支；剩下真正要判断的部分才交给 agent。→ 判据：把确定性步骤留给流程，agent 只吃"每次要看情况"的那一段。
+- **★agent 有"未发布/已发布"两态，流程只跑已发布版**：未发布 agent 仍是可选列表项但流程跑不了；改完 agent 要从 Configure 面板发布，流程才换新版本，否则继续跑旧版。→ 判据：改完 agent 不生效先查"有没有发布"，不要查流程缓存。
+- **★被流程引用的已发布 agent 不能被删/移项目**：对话框会列出引用它的流程（无权读流程的成员只看到计数）；必须先逐流程移除并重新发布流程。→ 判据：删除/迁移被拒是引用保护，不是权限 bug。
+- **★要结构化结果，且字段越少越好**：自然语言结果难分支（措辞每跑一次都漂），改要 `category/urgency/needs_human` 这类字段；不下发 `AI Model`（指令、工具、模型都来自 agent）。判据：下游要靠哪个字段路由，就只要那几个字段，多一个字段多一处出错面。
+- **提升层**：工作流（流程/agent 分工与版本态）。触发词：agent as step、Not published yet、published flow blocks delete、structured output、AI Model empty。
+## r1358B · Make 场景设置四个会"静默改变行为"的开关（来源：help.make.com/scenario-settings，2026-12-15 r1358B 实拉；逐串命中 `If there's an incomplete execution, no new runs are processed until all incomplete executions are resolved` / `Make processes webhooks in parallel` by default / `Your logs will still show that a run happened, but without the actual payload` / `If your incomplete executions folder is full when an error occurs, Make discards the failed data` / `If a scenario starts with an instant trigger, the setting is ignored and the scenario is deactivated immediately` / `By default, Make commits data only when the entire scenario finishes successfully`）
+
+- **★"按顺序处理"会被未完成执行回堵**：开启后每次跑完才起下一次，且只要还有未解决 incomplete execution，新运行一律不处理；webhook 默认是并行的，开了这个开关才排队。
+- **★数据保密开关会砍掉排错能力**：开启后执行日志只留"跑过"这件事、不留载荷；官方明说排错选项会非常有限。→ 判据：处理敏感数据才开，开了就别指望从日志复现输入。
+- **★incomplete execution 满盘=直接丢失败数据**：该文件夹占套餐存储配额，满了就丢弃且不可恢复。→ 判据：要么扩存储，要么调低错误前停用阈值，别等真丢。
+- **★instant trigger 会绕过"错误多少次才停用"**：以即时触发器（webhook）开头的场景，第一条错误就直接停用，该阈值被忽略；且默认是"整场跑完才提交"，中途失败不留部分提交（要部分提交得开 commit after each module）。
+- **提升层**：工作流（失败后状态与数据保留）。触发词：process data in order、incomplete executions、keep data confidential、discard data if storage is full、errors before deactivation、commit after each module。

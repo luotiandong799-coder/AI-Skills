@@ -48,3 +48,19 @@
 - **队列满即丢事件**：免费层 100 条/工作流（付费可扩至 10,000），溢出报 `Event Queue Full` 并发错误邮件；串行（concurrency=1）时 200 条只保留前 100。
 - **并发与队列是同一个预算的两端**：调低 workers 会把并发压力转成排队/溢出压力，必须同时评估 queue size。
 - 判重说明：`wb-flow-automation` 旧节已覆盖 Activepieces 的排队/并发上限与轮询 5 分钟；本条只保留 Pipedream 的固定窗口语义、limit=0 与 100/10,000 队列容量增量（重叠 <60%，属增量落地）。
+## r1358B-1 · Activepieces：agent 作为流程步骤的四条网络判定（来源：https://www.activepieces.com/docs/agents/in-flows，2026-12-15 r1358B 实拉原文）
+逐串命中：`If you can write the rule in one sentence without saying "depends", it's a condition, not an agent` / `leave AI Model empty` / `An agent marked Not published yet is listed too, but a flow can only run it once it's published` / `Edits you make to the agent reach your flows once you publish them ... Until then, flows keep running the version that was live` / `While a published flow runs the agent, it can't be deleted or moved to another project` / `Ask for structured output` / `Prose is hard to branch on, because the phrasing drifts every run` / `Ask for the fewest fields the next step needs`
+
+- **规则 vs agent 的判据**：能用一句不含"depends"的话写清的，是条件；只有"每次要看情况"的部分才交给 agent。
+- **两态发布**：流程只跑"已发布"版本；未发布 agent 出现在选择列表但运行不了；改 agent 必须发布才进流程。
+- **引用保护**：已发布流程正在使用某 agent 时，该 agent 不可删除/移项目，需逐流程移除并重新发布。
+- **要结构化输出**：散文结果每次措辞都漂，分支不稳；字段按"下游要路由的那几个"给，多给一个就多一处出错面；`AI Model` 留空由 agent 自带。
+- 判重说明：`wb-flow-automation` 旧节覆盖 Activepieces 的排队/发布双轨；本节的"规则 vs agent 判据""未发布不可跑""引用阻止迁移""最小字段集"四处为增量（重叠 <60%）。
+## r1358B-2 · Make 场景设置的四个静默行为开关（来源：https://help.make.com/scenario-settings，2026-12-15 r1358B 实拉原文）
+逐串命中：`If there's an incomplete execution, no new runs are processed until all incomplete executions are resolved` / `By default, Make processes webhooks in parallel` / `Your logs will still show that a run happened, but without the actual payload` / `there are very limited options to solve errors` / `If your incomplete executions folder is full when an error occurs, Make discards the failed data` / `The data in this folder counts towards the storage limits` / `If a scenario starts with an instant trigger, the setting is ignored and the scenario is deactivated immediately` / `By default, Make commits data only when the entire scenario finishes successfully`
+
+- **顺序处理 = 可能回堵**：开启后逐次串行，且任一未解决 incomplete execution 都会挡住后续所有新运行；webhook 默认并行，只有开了该开关才排队。
+- **数据保密 = 放弃排错**：执行日志保留"跑过"但不留载荷，官方注明出错可用的手段非常有限。
+- **满盘即弃**：incomplete executions 目录占套餐存储；满了就丢失败数据，不可恢复。
+- **即时触发器绕过停用阈值**：webhook 类场景第一条错误即停用，"错误前停用"阈值被忽略；默认整场成功才提交，要部分提交需开 commit after each module。
+- 判重说明：库内已有 Make 空聚合与指数退避；本节的顺序处理回堵、保密开关代价、满盘丢弃、instant trigger 绕过阈值四处为零命中增量。
