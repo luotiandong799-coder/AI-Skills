@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.8.0
+version: 1.9.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -280,3 +280,21 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★图表/表格与普通形状共用 `xfrm`**：父元素清单里同时有 `graphicFrame`（§20.1.2.2.18）与 `spPr`（§20.1.2.2.35）。→ 判据：**图片/表格/形状一起跑偏**，查是不是改了同一层 `xfrm` 或父容器尺寸。
 - **★`spPr` 只装视觉属性**：填充（`noFill`/`solidFill`/`gradFill`/`blipFill`/`pattFill`/`grpFill`）、`ln`、几何、效果与 `xfrm` 都在这里；文字在 `txBody`（`bodyPr`/`lstStyle`/`p`），原文注明“形状是幻灯片上放文字的首选机制”。→ 判据：**“改颜色把位置带歪了”**，多半是把 `xfrm` 与填充写进了不同容器或复制了整段 `spPr`。
 - **提升层**：工具（xfrm 三件套 + 翻转中心）/ 工作流（图文同框交付）/ 可复用 Skill（位置漂移归因）。触发词：xfrm、off、ext、flipH、flipV、graphicFrame、spPr、形状位移。
+
+## r1366C-1 · 页面尺寸只是“背景画布”，对象可以落在它外面（来源：Microsoft Learn《sldSz 元素》133,224B，2026-12-16 r1366C 实拉；逐串命中 `This element specifies the size of the presentation slide surface` / `Objects within a presentation slide can be specified outside these extents, but this is the size of background surface that is shown when the slide is presented or printed` / `cx="9144000" cy="6858000" type="screen4x3"`；全库 `sldSz` 0 / `9144000` 0）
+
+- **★`sldSz` 定义的是“上台/打印时露出的那块背景”，不是内容的边界**：原文明确允许对象被指定在尺寸之外。→ 判据：**改页面尺寸（4:3↔16:9）不会把越界形状拉回来，也不会自动重排**，要动就得自己按新旧 `cx`/`cy` 比例缩放；改完只查“放映时是否被裁”是不够的。
+- **尺寸以 `cx`/`cy` 为准**：示例 `9144000 × 6858000`（EMU，即 10 × 7.5 英寸）配 `type="screen4x3"`；`type` 是预设名，页面未说明它与 `cx`/`cy` 冲突时谁优先，**不据此推断**，写文件时以 `cx`/`cy` 对齐 `type` 即可。
+- **提升层**：工具（画布 vs 对象边界）/ 工作流（尺寸迁移脚本先算比例再搬坐标）/ 可复用 Skill（“改版式后元素跑出画面”归因）。触发词：sldSz、cx、cy、screen4x3、宽屏、元素出界。
+
+## r1366C-2 · `useBgFill` 不是“透明”，而是把正后方的背景“切一块”填进形状（来源：Microsoft Learn《sp 元素》141,982B，2026-12-16 r1366C 实拉；逐串命中 `useBgFill (Use Background Fill)` / `This attribute does not set the fill of the shape to be transparent but instead sets it to be filled with the portion of the slide background that is directly behind it` / `Shapes are the preferred mechanism for specifying text on a slide`；全库 `useBgFill` 0）
+
+- **★它是“挖窗”效果，不是 `fill` 设透明**：形状填充取**该形状正后方那一片背景**。→ 判据：**想要“文字浮在背景上、不带色块”，别指望 `useBgFill` 变透明**（它会把背景纹理/渐变一起搬进来，形状挪位时内容跟着变）；要真透明就用 `noFill`。
+- **判据**：同一形状在母版上做“镂空标题条”，`useBgFill` 合适；做“半透明蒙版”，必须用 `fill` 的透明度，不是这个属性。
+- **提升层**：工具（`useBgFill` 的真实语义）/ 工作流（母版装饰条做法）/ 可复用 Skill（“设了背景填充还是不透”归因）。触发词：useBgFill、背景填充、镂空、形状透明。
+
+## r1366C-3 · 组合形状靠“一个变换”管多个子形状，坐标分外层与子层两套（来源：Microsoft Learn《grpSp 元素》138,283B，2026-12-16 r1366C 实拉；逐串命中 `a single transform can apply to many shapes at the same time` / `should apply the transformation after the bounding box for the group shape has been calculated` / `a:off x="838200" y="990600"` / `a:chOff x="838200" y="990600"` / `a:chExt cx="2426208" cy="978408"`；全库 `grpSp` 0 / `chOff` 0 / `chExt` 0）
+
+- **★组合的 `xfrm` 里有四个值**：`off`/`ext`（组合在页面上的位置与大小）与 `chOff`/`chExt`（子形状坐标系的起点与范围）。页面示例四者取同值，等于“子层坐标 = 页面坐标”。
+- **★要整体缩放，改组合的 `ext`，子形状的 `off`/`ext` 不用逐个动**：原文写明单个变换作用多个形状，且“在算出组合包围盒之后再施加变换”。→ 判据：**逐个改子形状 = 白干且易错位**；改 `chExt` 会改子层坐标系，缩放效果与只改 `ext` 不同，慎用。
+- **提升层**：工具（组合双坐标）/ 工作流（批量缩放/移动一组元素）/ 可复用 Skill（“组合内元素对不齐、缩放后错位”归因）。触发词：grpSp、chOff、chExt、组合缩放、组合对齐。
