@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.88.0
+version: 1.89.0
 module: OI
 modules: OI
 ---
@@ -487,3 +487,9 @@ Load these resources as needed during development:
 - **★"按名字启用"的一类要先枚举、后导入**：列表阶段不导入可避免副作用与崩溃；只有被真正启用的那一个才导入并接线（帮助信息也不会被一堆未用项污染）。
 - **★改默认值必须带迁移护栏**：用"用户是否曾显式配置过"的信号判断，老用户保留旧默认、新用户拿新默认；否则一次升级静默改掉所有人的行为。
 - **判据**：升级后行为变了 ⇒ 查有没有默认值迁移护栏；两个同类扩展互相顶 ⇒ 查覆盖策略是否按类型声明。
+
+## r1350A-1 · 工具描述只有一个权威源：schema 里的那条模型才看得到，注册表的 `description=` 不进 schema（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/tools-runtime.md`，SHA `a0972d30064ecd98f1ed6cafe1e3f452ff56a57c`，2026-12-15 r1350A 经 GitHub MCP 实拉全文；逐串命中 `schema["description"]` is the authoritative model-facing description` / `the separate description= argument populates ToolEntry.description` / `get_definitions() builds the OpenAI function definition from entry.schema and does not copy entry.description into a schema that lacks description` / `description= alone does not describe the tool to the model` / `when both values differ the model sees the schema value`；全库 `entry.description`/`描述两处` 0）
+
+- **★一个工具的描述只写一处，写进 schema**：注册接口另有一个 `description=` 字段，但它只填注册表自身的元数据；构建模型可见定义时**不会**把它拷进 schema。于是"只写了 `description=`"= 模型侧零描述，工具照发、说明为空。
+- **★两处都写且不一致时，模型只看到 schema 那条**：第二份不是补充而是**隐性失效**——维护者以为改了描述、模型实际没变。要元数据就写元数据字段，别再指望它影响模型。
+- **判据**：工具在模型侧"行为对但不会用/用错参数"⇒ 先查 schema.description 是否真写了字，而不是查模型能力。**提升层**：工具（schema 描述单一权威源）／可复用 Skill（工具编写单点描述纪律）。触发词：schema description authoritative、description= 不进定义、两处不一致看 schema。

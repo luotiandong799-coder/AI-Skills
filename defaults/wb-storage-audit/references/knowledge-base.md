@@ -38,3 +38,11 @@
 - **★压缩产生新的会话 lineage ID（父会话 + 子会话）**：压缩不是"原地改写同一条历史"，而是在谱系上开一代；后续诊断/续跑/审计要能顺着 lineage 找到压缩前后两段，而不是在同一会话里猜哪段被换过。
 - **与既有条分工**：`wb-context-compressor` KB 已有 `threshold 0.50 / protect_last_n 20` 的一组参数（本条不重复），本条只补**执行顺序、工具对不拆的优先级、谱系代际**，与 r1348C-1 的"压缩两代 active=0/1"重叠约 35%（那条讲存储层归档行，本条讲会话谱系）。
 - **判据**：压缩后"记忆里少了一段本该记住的事"⇒ 查 flush 是否在压缩之后；"续跑接上了错的历史"⇒ 查有没有 lineage 代际可追。**提升层**：工作流（压缩执行序）／可复用 Skill（谱系与切点）。触发词：先 flush 再压、工具对不拆、lineage、child session、压缩代际。
+
+## r1350A-4 · 后台进程的输出按"每进程一份原子回执"存放：归属父进程不可改写、读取要活动会话授权、保留按年龄与数量双限（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/tools-runtime.md`，SHA `a0972d30064ecd98f1ed6cafe1e3f452ff56a57c`，2026-12-15 r1350A 经 GitHub MCP 实拉全文；逐串命中 `one atomic, redacted receipt per process under the agent's logs/process-results/` / `Producers cannot overwrite another parent's results by rewriting the shared PID checkpoint` / `The registry persists the receipt before releasing its completion event` / `Reads require the commissioning durable session or its compression continuation; knowing a handle alone does not authorize a retained result read` / `Receipt redaction is forced independently of live-output opt-out; retention is bounded by age and count`）
+
+- **★运行态与成品分两条路**：PID 检查点只管"还在跑"（含 PID 安全接管），完成输出另写**每进程一份原子回执**——共享检查点被多方重写就会互相覆盖，成品必须独立落盘且一次写整份。
+- **★先落回执、再放完成事件**：注册表在释放完成事件**之前**持久化回执；一次性等待（one-shot linger）等的是这个事件——顺序反了，等到的进程会读不到自己的输出。
+- **★读取权限跟着"发起者"而不是"句柄"**：只有发起该进程的持久会话（或其压缩续体）能读留存的回执；光知道一个 handle 不足以授权读取。读接口还要保留生产者上下文，不做 PID 接管、不重发通知。
+- **★脱敏与保留是两条独立硬规则**：回执脱敏**强制**，不因"实时输出已关"而免除；保留同时受**年龄与数量**上限约束（双维，任一触顶即回收）。
+- **判据**：后台任务"跑完了但读不到输出/读到别人的输出"⇒ 查回执归属与写入时序；"历史回执无限膨胀"⇒ 缺数量维上限。**提升层**：工具（进程输出存储）／工作流（后台任务取证链）。触发词：process-results、atomic receipt、persist before completion event、commissioning session、retention by age and count。

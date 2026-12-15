@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: SYS
 description: >-
@@ -75,3 +75,10 @@ description: >-
 - **★"无头/外部调度"只拒不自起**：由外部 crontab 或系统调度拉起时，若本机没有归属进程，就**跳过并记一条失败原因 + 每轮一条警告 + 计划时刻不动**，绝不在拒绝路径里顺手把一个无人管理的常驻进程拉起来。
 - **★拒绝要给"下一次还有机会"**：计划时刻不动 + 每轮只警告一次（不是每次刷屏），既保住槽位又不淹没日志。
 - **判据**：出现"卡住的会话把整条调度拖死" ⇒ 缺空闲看门狗；出现"外部定时器拉起了一堆野进程" ⇒ 拒绝路径里混了启动逻辑。
+
+## r1350A-5 · 模块清单与实现要双向对账，且启动不扫目录：漏列与空列都算失败（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/tools-runtime.md`，SHA `a0972d30064ecd98f1ed6cafe1e3f452ff56a57c`，2026-12-15 r1350A 经 GitHub MCP 实拉全文；逐串命中 `scripts/check_tool_discovery.py, part of just check, parses every tracked file under tools/ and fails when a module with a top-level registry.register() call is missing from the list, or a listed module registers nothing` / `Helper modules in tools/ are not listed and not imported` / `Nothing is scanned at startup`）
+
+- **★清单是显式的、启动不扫目录**：模块由手维护的 `_TOOL_MODULES` 逐条 import，不靠启动时遍历包自动发现——隐式发现让"这次到底装了什么"不可预测，也让加载顺序与副作用不可控。
+- **★门禁做双向：有注册但未列 → 失败；已列但一次注册都没有 → 也失败**。单向检查只能发现"忘了加"，发现不了"删了实现留了名"这类僵尸条目。
+- **★辅助模块按"有没有顶层注册"区分**：只放公共函数的 helper 不进清单、也就不被导入——判据是**顶层是否调用注册**，不是文件名。
+- **判据**：新增能力"本地能跑、别人那儿没有"⇒ 查清单漏列；清单里存在永远不生效的名字⇒ 缺反向那一半校验。**提升层**：可复用 Skill（注册清单门禁）／工具（显式加载）。触发词：check_tool_discovery、_TOOL_MODULES、missing from the list、registers nothing、nothing scanned at startup。
