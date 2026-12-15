@@ -321,3 +321,26 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★组合的 `xfrm` 里有四个值**：`off`/`ext`（组合在页面上的位置与大小）与 `chOff`/`chExt`（子形状坐标系的起点与范围）。页面示例四者取同值，等于“子层坐标 = 页面坐标”。
 - **★要整体缩放，改组合的 `ext`，子形状的 `off`/`ext` 不用逐个动**：原文写明单个变换作用多个形状，且“在算出组合包围盒之后再施加变换”。→ 判据：**逐个改子形状 = 白干且易错位**；改 `chExt` 会改子层坐标系，缩放效果与只改 `ext` 不同，慎用。
 - **提升层**：工具（组合双坐标）/ 工作流（批量缩放/移动一组元素）/ 可复用 Skill（“组合内元素对不齐、缩放后错位”归因）。触发词：grpSp、chOff、chExt、组合缩放、组合对齐。
+
+## r1367C-1 · 嵌入字体只存“生成端挑的那部分字符”，四个字重各一条关系（来源：Microsoft Learn《embeddedFont 元素》，2026-12-16 r1367C 实拉；逐串命中 `Within a font specification there can be regular, bold, italic and boldItalic versions of the font specified` / `The actual font data for each of these is referenced using a relationships file that contains links to all available fonts` / `Not all characters for a typeface must be stored. It is up to the generating application to determine which characters are to be stored in the corresponding font data files` / `p:font typeface="MyFont" pitchFamily="34" charset="0"`；全库 `embeddedFont` 0）
+
+- **★四个字重槽，缺哪条就没有哪条**：`regular`/`bold`/`italic`/`boldItalic` 各自一条关系指向字体数据；只嵌 regular 时，加粗文字换机器仍会回落到替代字体。
+- **★嵌入的是“子集”，不等于全字符集**：原文 “Not all characters for a typeface must be stored”，存哪些字符由生成端决定 → 换机后**恰好缺的字变方块**，不是字体没嵌，而是那些字形没被收进子集。
+- **★字体名在 `p:font/@typeface` 上，且要与正文用的字体名一致**：示例里 typeface=`MyFont` 才让这份嵌入数据对应到该字体；只挂关系不写对 typeface，字体仍不生效。
+- **提升层**：工具（embeddedFontLst 结构与子集语义）/ 工作流（跨机放映/交付前的字体携带检查）/ 可复用 Skill（“换机字体变了/个别字变方块”归因）。触发词：embeddedFont、嵌入字体、字体子集、typeface、换机字体丢失。
+
+## r1367C-2 · 批注作者是“一条作者记录 + 一个 lastIdx 游标”，删批注不回收序号（来源：Microsoft Learn《cmAuthor 元素》，2026-12-16 r1367C 实拉；逐串命中 `It contains a unique author ID, the author's name and initials, the index of the author's last comment, and the index of a color associated with the author` / `zero-based identifier that refers to a single comment author` / `need not be sequential, provided each id is unique` / `New comments by this author are counted starting with the value one greater than this index` / `The index of a deleted comment is not reused; therefore, this value is not an accurate count of the total number of comments by the author` / `If more authors exist than there are entries in the color table, the color index wraps around to the beginning of the table`；全库 `cmAuthor` 0 / `lastIdx` 0 / `clrIdx` 0）
+
+- **★`lastIdx` 是“最后一条批注的序号”，不是“批注条数”**：新批注从它 +1 起编号；删掉的序号**不回收**，所以它永远大于等于该作者实际剩余批注数 → 用它统计条数必错。
+- **★`id` 0 起且只要求文档内唯一，不要求连续**：删作者后留下的空号是合法的，生成端不必重排。
+- **★批注颜色不是作者自己设的，是 `clrIdx` 在应用颜色表里的下标**：作者数超过颜色表长度就**从头回绕**，于是两个作者撞色 —— 撞色不是数据坏了。
+- **★`name` 与 `initials` 都不保证唯一**：同名的两个“张三”靠 `id` 区分，不能用姓名当主键。
+- **提升层**：工具（cmAuthor 五属性语义）/ 工作流（批注统计、多人协作批注归并）/ 可复用 Skill（“批注条数统计不对 / 两人颜色一样”归因）。触发词：cmAuthor、lastIdx、clrIdx、批注作者、批注撞色。
+
+## r1367C-3 · 从别处复制来的幻灯片带“同步数据”，会按原稿时间被判定要不要覆盖（来源：Microsoft Learn《sldSyncPr 元素》，2026-12-16 r1367C 实拉；逐串命中 `This element specifies the information needed to associate the original slide with all copied instances of it` / `A string that, when paired with the target of the Slide Synchronization Data part's external relationship, uniquely identifies the original slide` / `The date and time that the original slide was last modified in its location as defined by the target of the ... external relationship` / `This value can be used to inform the user of when the last synchronization was, as well as to determine when to next check for an updated version`；全库 `sldSyncPr` 0）
+
+- **★复制来的幻灯片不是“一张干净页”**：它带 `sldSyncPr`（在独立的 Slide Synchronization Data part），把副本和**原稿**（外部关系指向的位置）绑在一起；`serverSldId` + 外部关系目标两者合起来才唯一确定原稿。
+- **★两个时间是两个坐标**：`clientInsertedTime` 是原稿在本演示文稿里**上次更新**的时间，`serverSldModifiedTime` 是原稿在**源位置**上次修改的时间；应用据这两个值判断“要不要再拉一次新版”。
+- **★判据**：复用别人的幻灯片后，**某天打开发现内容自己变了/被提示更新**，就是这套同步元数据在起作用；要彻底断开，应清掉同步数据部件与相应关系，而不是只改版式。
+- **提升层**：工具（sldSyncPr 三属性与外部关系配对）/ 工作流（跨文档复用页面的“断链”流程）/ 可复用 Skill（“页面内容自己变/被提示同步”归因）。触发词：sldSyncPr、幻灯片同步、serverSldId、复用页面被覆盖。
+
