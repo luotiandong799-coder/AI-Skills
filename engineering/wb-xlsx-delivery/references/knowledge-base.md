@@ -170,3 +170,26 @@
 - **★`max="16383"` 是横向范围（列上限）**：表示该横断覆盖整行宽度，不是行号。
 - **提升层**：工具（rowBreaks/brk 语义）/ 工作流（长表格按模块手工分页）/ 可复用 Skill（“分页符错一行/打印多出一页”归因）。触发词：rowBreaks、brk id、manualBreakCount、手工分页符。
 
+## r1368B-1 · 行高住在 `sheetFormatPr` 且单位是磅；整表同高只在那一处写一次，`customHeight` 才是“优化开关”（来源：Microsoft Learn《sheetFormatPr 元素》，2026-12-16 r1368B 实拉；逐串命中 `Default row height measured in point size` / `When the row height of all rows in a sheet is the default value, then that value is written here, and customHeight is not set` / `if most or all of the rows in the sheet have the same height, but that height isn't the default height, then that height value should be written here (as an optimization), and the customHeight flag should also be set` / `all rows having this height do not need to express the height, only rows whose height differs from this value need to be explicitly expressed`；全库 `行高` 0、`defaultRowHeight` 0、`sheetFormatPr` 0）
+
+- **★行高单位是“磅”，列宽单位是“字符数”**：两套量纲同住一张表，别把 `8.43` 这类列宽值当行高用；原文只说 `measured in point size`，不涉及 twips 或像素。
+- **★整表都是默认行高 → 只写 `defaultRowHeight`，且不设 `customHeight`**：原文 “that value is written here, and customHeight is not set”。
+- **★整表同高但“不是默认值”：`defaultRowHeight` 写该值并且 `customHeight="1"`**，这样各 `row` 都不用再写高度，只有**高度不同于该值**的行才显式写。
+- **★`row/@ht` 满天飞＝没走优化**：判据是“几乎所有行都带高度”就说明该用 `sheetFormatPr` 的那一档没用上；行高在别人机上变了，先查默认字体与这条是否被覆盖。
+- **提升层**：工具（行高位置与单位）/ 工作流（大表行高的最省写法，避免逐行写 `ht`）/ 可复用 Skill（“行高改不动/文件虚胖”归因）。触发词：defaultRowHeight、customHeight、sheetFormatPr、行高。
+
+## r1368B-2 · 批注是“每张表一个独立部件 + 自带作者表”，作者按 0 起索引引用（与 PPT 的文档级作者表正好相反）（来源：Microsoft Learn《comments 元素》《authors 元素》，2026-12-16 r1368B 实拉；逐串命中 `Each set of comments for a sheet is stored in a separate xml part` / `The relationship part for a sheet defines a link to the correct comment part for that sheet` / `There can be many comment authors per sheet, but each author name shall be unique per sheet` / `comments refer to the author by zero based index` / `there can be multiple lists of authors per workbook since each sheet contains its own comments part`；全库 `comment` 0、`批注` 1 处与本点无关）
+
+- **★批注不在 `sheet.xml` 里**：每张表的批注各存一个独立 comments 部件，由**该表的 rels** 指向 → 复制/搬动工作表后批注消失，先查 rels 与部件是否一起搬；用 openpyxl 之类写批注必须自己建部件 + 关系，不建就只有空壳。
+- **★作者表是每表一份，不是工作簿一份**：原文 “there can be multiple lists of authors per workbook since each sheet contains its own comments part” —— 同一个人的 `authorId` 在不同表里可能是不同数字，**跨表复用 id 必错**。
+- **★同一个表内作者名唯一，批注按 0 起索引引用作者**：加作者＝追加到 `authors` 末尾并用新索引写 `comment/@authorId`；**改名只能改 `authors` 里的名字**，改批注上的东西无效。
+- **判据**：批注作者显示成“Author”或张冠李戴 → `authorId` 越界或指到了别的表；批注在别人机上不见 → 部件或 rels 缺。
+- **提升层**：工具（批注部件结构 + 索引引用）/ 工作流（模板带批注的搬运与生成）/ 可复用 Skill（“批注丢失/作者错位”归因）。触发词：comments part、authorId、authors、批注作者、commentList。
+
+## r1368B-3 · 超链接三个入口分工：外部目标走 `r:id` 关系、表内跳转走 `location`、显示文字与单元格文字是两套（来源：Microsoft Learn《hyperlinks 元素》《hyperlink 元素》，2026-12-16 r1368B 实拉；逐串命中 `Relationship Id in this sheet's relationships part, expressing the target location of the resource` / `Location within target. If target is a workbook (or this workbook) this shall refer to a sheet and cell or a defined name` / `Can also be an HTML anchor if target is HTML file` / `Display string, if different from string in string table` / `This is a property on the hyperlink object, but does not need to appear in the spreadsheet application UI` / `hyperlink ref="A11" r:id="rId1" tooltip="Search Page"`；全库 `hyperlink` 0、`超链接` 0）
+
+- **★外部 URL 必须走关系**：`r:id` 指向该表 rels 里的关系，不写 id 只写 URL 无效；**表内/工作簿内跳转不用关系，写 `location`**（`Sheet1!A1` 或定义名，HTML 目标还能带锚点）。
+- **★`display` 是超链接对象自己的显示串，不是单元格文本**：原文明确它是超链接属性且“不必出现在界面”的字符串与共享字符串是两套 → 改了单元格文字而链接显示仍旧，就是 `display` 没同步。
+- **★`tooltip` 独立于 `display`**：示例 `tooltip="Search Page"`，悬停提示要单独设，不会自动继承显示文字。
+- **判据**：内链点了提示“无法打开引用” → `location` 少了表名或误用了 `r:id`；导出后文字对、链接错（或反之） → `display` 与共享字符串不同步。
+- **提升层**：工具（超链接三属性分工）/ 工作流（目录式内链、外链批量挂接）/ 可复用 Skill（“链接点了没反应/显示文字旧了”归因）。触发词：hyperlink、r:id、location、display、tooltip、超链接。
