@@ -222,3 +222,8 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **★TSA 两阶段+router 是关键**：跨时间阶段对所有维度共用 MSA，复杂度 O(DL²)；跨维度阶段不直接对 D 个维度做 MSA（那是 O(D²)，D 大时爆炸），而是**为每个时间步设一个固定且远小于 D 的可学习 router 向量作 Q** 从所有维度（作 K/V）收集信息，再以维度向量作 Q、聚合信息作 K/V 分发，构建 D 维全连接。→ 判据：**router 是把 O(D²) 降下来的核心**，不是普通 attention；报 Crossformer 必须说清两阶段顺序（先跨时间后跨维度）与 router 降复杂度。
 - **★HED 分层+实证边界**：分层编码器解码器（3 层 encoder，上层向量覆盖更长时-range 形成更粗尺度），decoder 在每个尺度各出一预测再相加做最终预测（尺度间求和融合）；六真实数据集 58 案例中 36 个第一、51 个第二（原论文口径）。→ 判据：**尺度是分层融合不是单一尺度**；与 §r1242C TimeMixer（分解后季节 bottom-up/趋势 top-down 双向混）/§r1277C Autoformer（自相关序列分解）分工=那些走分解，Crossformer 走 DSW 分块+跨维度 router+HED 分层。PDF 直链本地回退禁用如实登记（用 WebSearch 返回 OpenReview PDF 正文逐字）。
 - **提升层**：工作流（多变量预测是否需显式跨维度依赖）/ 可复用 Skill（MTS 模型选型：通道独立 vs 跨维度交互判据）。触发词：Crossformer、DSW、Dimension-Segment-Wise、TSA、Two-Stage Attention、router、HED、跨维度依赖、ICLR2023。来源=OpenReview 官方 PDF+腾讯云开发者 DSW/TSA/HED 全文+贵州大学学术报告+GitCode，4 独立域均 2026-12-14。
+
+## r1351C · TCN 时序卷积预测：因果卷积+膨胀卷积给可算感受野，残差块堆叠替代循环（PDI · 2026-12-15 实拉，≥4 独立域一手交叉，3 独点；全文见 `references/r1351C_TCN时序卷积预测.md`）
+- **★独点1 因果+膨胀=可计算感受野**：TCN=因果卷积（t 时刻只看 ≤t，无未来泄漏）+膨胀卷积（dilation d 使感受野随层指数增长）+残差块（两膨胀卷积+归一+激活+跳跃），输入输出等长。判据：**感受野=1+2·(2^k−1)（k 残差块、d=2^{0..k-1}、kernel=2）是可算设计变量**，须按回看窗 L 反推 k，不能堆层看效果；与 RNN 分工=非自回归、并行可算、梯度路径固定。
+- **★独点2 无隐藏状态≠无记忆**：Bai 等（arXiv:1803.01271，ICML2018）序列建模任务 TCN 普遍优于 LSTM/GRU，前提是调好感受野与正则（dropout/weight norm）；记忆来自膨胀卷积覆盖的历史窗口，超出感受野的信息结构性丢失。判据：**长序列先算感受野够不够，再谈用不用**，不是又一个无条件替代 RNN 的万能 backbone。
+- **★独点3 与已有技能分工**：与 r1246C Informer/r904C PatchTST（注意力路线）、r1223C DLinear（分解+线性）、r1242C TimeMixer（多尺度混合）分工=TCN 走**卷积归纳偏置+显式感受野**路线。提升层=工作流（回看窗长先算感受野）/可复用 Skill（时序 backbone 选型）。触发词：TCN、Temporal Convolutional Network、因果卷积、膨胀卷积、dilation、感受野、residual block、chomp。来源=Bai 等 arXiv:1803.01271+官方代码+权威解读 ≥4 域逐字，2026-12-15。

@@ -2138,3 +2138,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★日志是会外发的产物**：诊断包（`debug share` 一类）会把日志整包上传，所以 **INFO 及以上不许出现正文、标题、显示名、地址、号码**——写日志时就要按"这段会被别人看到"来写。
 - **★替代写法有三样**：正文只记 `len(text)`，对象只记 id，需要可追踪就记 `hash_for_log(chat_id)` 或 `redact_phone(…)`；**原值一律降到 DEBUG**（本地可开、外发不带）。
 - **★判据**：审查一条日志行，问"这句话被上传会不会出事"；会出事就降级或改写成度量。**提升层**：工具（日志脱敏）+ 工作流（诊断包发布前检查）。与 r1346C-3 分工：那条管授权读取，本条管**写出去的文本**。
+
+## r1351A · 文件上传漏洞 / CWE-434：危险不在"接收文件"，在"存到能执行的地方"（SI · 2026-12-15 实拉，6 独立域一手交叉，3 独点；全文见 `references/r1351A_文件上传CWE434.md`）
+- **★独点1 根因**：CWE-434=`allows upload of dangerous file types automatically processed within its environment`；恶果=webshell→RCE，`.php/.asp` 由 web server 解释执行即使 OS 无 execute bit；OWASP + 真实 CVE-2026-48908(CVSS10/CISA KEV)、CVE-2026-120992 都是「无验证+存 webroot」同款。判据：报漏洞须写"放在哪能否执行+由谁解释"，只说不限大小是 CWE-400 资源消耗。
+- **★独点2 验证三件套各挡一种绕过**：allow-list 扩展名（deny-list 列不全新格式）；magic bytes（PNG=`89 50 4E 47 0D 0A 1A 0A`）但 polyglot 图头+恶意码骗过 `getimagesize()` 只读头部→必须重新解析（Pillow 解析并确认格式与扩展一致）；Content-Type 客户端可伪造。单看任一项都放行另一类（签名对/名错、名对/内容是HTML）；双扩展 `photo.jpg.php`、null byte、MIME spoof 必测。
+- **★独点3 存储=根因修复**：程序生成 UUID 随机名（用户原名只存库供显示）、存 webroot 外（Flask `static/` 直提供无鉴权）、禁执行（Nginx 不 route `fastcgi_pass`/IIS 去 handler/OS mount noexec）、`Content-Disposition: attachment`+`nosniff`+`MAX_CONTENT_LENGTH`+AV/CDR；WAF 仅边界不替代应用校验。判据：四层闸（端点鉴权/内容检查/隔离存储禁执行/随机名附件提供）逐层点名，缺一不算"已防上传"。
+- **分工**：vs §r906A 路径遍历(CWE-22 越界读写)、§r900A XSS(浏览器端执行)异命题。触发词：CWE-434、unrestricted file upload、webshell、polyglot、magic bytes、allow-list、webroot、random filename、CDR。来源=MITRE CWE 官方+OWASP WSTG+阳明交大+Secra+Safeguard+VulDB，6 独立域均 2026-12-15。

@@ -464,3 +464,9 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - **★静默丢槽位是硬缺陷**：跳过必须落一条带原因日志（超出宽限/被合并/门控拒绝），"任务看起来在但某次没动静"只能靠这条线索定位。
 - **★要活过重启的工作不能放在进程内后台**：进程内后台委派随重启消失；跨重启的工作要么是定时任务，要么是显式后台进程 + 完成通知。
 - **判据**：出现"某次没跑、也不知道为什么" ⇒ 查槽位标记与跳过原因；出现"同一时刻跑了两遍" ⇒ 查是否派发后才推进时间。
+
+## r1351B · MADDPG：集中训练一个看全局的 critic，分散执行时每个 actor 只看自己（AI · 2026-12-15 实拉，6 独立域一手交叉，3 独点；全文见 `references/r1351B_MADDPG多智能体确定性策略梯度.md`）
+- **★独点1 非平稳性根因**：多 agent 同时学习，单 agent 视角环境漂移——DQN 经验回放失效（同自身状态转移不同）、PG 方差增大（环境变化）。MADDPG 以 DDPG 为基，CTDE：训练时 critic 拿其他 agent 状态与动作得准 Q，执行/测试只用 actor 不要 critic 反馈。判据：报"用了 MADDPG"必须点明非平稳性动机。
+- **★独点2 机制**：agent i 持 actor μ_{θ_i}(o_i)（只看本地观测）+ 集中 critic Q_i(x,a_1..a_N)；梯度 `∇_{θ_i}J=E[∇_{θ_i}μ_{θ_i}(o_i)·∇_{a_i}Q_i^μ|_(a_i=μ_{θ_i}(o_i))]`——只对**自身 a_i 求梯度**，他人动作当已知从回放采样；target 软更新。特性（玄策官方）：CTDE✅/异策略✅/无模型✅/离散连续✅/完全中心化❌/完全去中心化❌。稳定原理=把"同伴会怎么做"从隐式假设变 critic 显式输入，非平稳限制在 actor 的同伴采样。每 agent 独立 reward→合作/竞争/混合皆可。
+- **★独点3 边界与加固**：critic 输入维度随 N 线性增长、N 大难训；训练需全局信息部署未必可得；继承 DDPG 超参敏感。鲁棒加固两法=近似他人策略 μ̂_i^j+熵正则、K 子策略集成。判据：报"多智能体CTDE"要分清值分解(QMIX)/actor-critic(MADDPG,MAPPO)/通信(CommNet,TarMAC)三类，MADDPG 是 off-policy 确定性 actor-critic，不与 §r838B QMIX、§r902B DDPG、§r900B GAIL 混。
+- **触发词**：MADDPG、multi-agent actor-critic、CTDE、joint-action critic、non-stationarity、Lowe 2017、1706.02275。来源=arXiv 原论文+NeurIPS proceedings+腾讯云+玄策官方+Walking Labs+FACMAC 6 独立域均 2026-12-15。
