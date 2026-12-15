@@ -227,3 +227,10 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 - **★独点1 因果+膨胀=可计算感受野**：TCN=因果卷积（t 时刻只看 ≤t，无未来泄漏）+膨胀卷积（dilation d 使感受野随层指数增长）+残差块（两膨胀卷积+归一+激活+跳跃），输入输出等长。判据：**感受野=1+2·(2^k−1)（k 残差块、d=2^{0..k-1}、kernel=2）是可算设计变量**，须按回看窗 L 反推 k，不能堆层看效果；与 RNN 分工=非自回归、并行可算、梯度路径固定。
 - **★独点2 无隐藏状态≠无记忆**：Bai 等（arXiv:1803.01271，ICML2018）序列建模任务 TCN 普遍优于 LSTM/GRU，前提是调好感受野与正则（dropout/weight norm）；记忆来自膨胀卷积覆盖的历史窗口，超出感受野的信息结构性丢失。判据：**长序列先算感受野够不够，再谈用不用**，不是又一个无条件替代 RNN 的万能 backbone。
 - **★独点3 与已有技能分工**：与 r1246C Informer/r904C PatchTST（注意力路线）、r1223C DLinear（分解+线性）、r1242C TimeMixer（多尺度混合）分工=TCN 走**卷积归纳偏置+显式感受野**路线。提升层=工作流（回看窗长先算感受野）/可复用 Skill（时序 backbone 选型）。触发词：TCN、Temporal Convolutional Network、因果卷积、膨胀卷积、dilation、感受野、residual block、chomp。来源=Bai 等 arXiv:1803.01271+官方代码+权威解读 ≥4 域逐字，2026-12-15。
+
+## r1355C · DCRNN 扩散卷积时空图预测：路网当有向图做扩散、图游走抓空间+循环抓时间（PDI · 2026-12-15 实拉，arXiv 官方 abs + alphaxiv v3 + Scholar + ima meta 多独立域交叉，3 独点；全文见 `references/r1355C_DCRNN扩散卷积时空图预测.md`）
+
+- **★独点1 定位**：摘要逐字三挑战=路网复杂空间依赖+路况非线性时间动态+长期预测难；DCRNN 逐字 `model the traffic flow as a diffusion process on a directed graph ... incorporates both spatial and temporal dependency`。空间=图上**双向随机游走**、时间=带 scheduled sampling 的 encoder-decoder。判据：时空**联合**建模，非纯时序 backbone 也非图卷积硬塞 RNN。
+- **★独点2 扩散卷积+双向**：空间算子是有向图上双向随机游走扩散（上游→下游且下游→上游），嵌入 GRU 成 DCGRU 层。消融 `DCRNN-NoConv` 大降、`DCRNN-UniConv` 差于双向→证明双向空间建模是关键。判据：报 DCRNN 必点"有向图+双向扩散"，不能只说用了图卷积。
+- **★独点3 排程采样+实证**：scheduled sampling 治 seq2seq 曝光偏差——训练按概率喂真值或自身预测、概率随训练从真值转向自预测→对推理期自身误差更鲁棒、改善长期预测。METR-LA/PEMS-BAY 上比当时 SOTA 提升 **12–15%**（长时程更显著），ICLR2018，arXiv:1707.01926。判据：12–15% 带数据集与"相对当时 SOTA"口径。
+- **分工**：vs §r1351C TCN（纯时间无空间图）/§r1325C Crossformer（学出来的 attention 跨维度）/§r1277C Autoformer（自相关分解）异命题。触发词：DCRNN、1707.01926、bidirectional random walk、DCGRU、scheduled sampling、METR-LA。来源=arXiv:1707.01926 v3 abs WebFetch200+alphaxiv+Scholar+ima meta 多域逐字，2026-12-15。

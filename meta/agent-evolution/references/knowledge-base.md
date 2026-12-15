@@ -470,3 +470,10 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - **★独点2 机制**：agent i 持 actor μ_{θ_i}(o_i)（只看本地观测）+ 集中 critic Q_i(x,a_1..a_N)；梯度 `∇_{θ_i}J=E[∇_{θ_i}μ_{θ_i}(o_i)·∇_{a_i}Q_i^μ|_(a_i=μ_{θ_i}(o_i))]`——只对**自身 a_i 求梯度**，他人动作当已知从回放采样；target 软更新。特性（玄策官方）：CTDE✅/异策略✅/无模型✅/离散连续✅/完全中心化❌/完全去中心化❌。稳定原理=把"同伴会怎么做"从隐式假设变 critic 显式输入，非平稳限制在 actor 的同伴采样。每 agent 独立 reward→合作/竞争/混合皆可。
 - **★独点3 边界与加固**：critic 输入维度随 N 线性增长、N 大难训；训练需全局信息部署未必可得；继承 DDPG 超参敏感。鲁棒加固两法=近似他人策略 μ̂_i^j+熵正则、K 子策略集成。判据：报"多智能体CTDE"要分清值分解(QMIX)/actor-critic(MADDPG,MAPPO)/通信(CommNet,TarMAC)三类，MADDPG 是 off-policy 确定性 actor-critic，不与 §r838B QMIX、§r902B DDPG、§r900B GAIL 混。
 - **触发词**：MADDPG、multi-agent actor-critic、CTDE、joint-action critic、non-stationarity、Lowe 2017、1706.02275。来源=arXiv 原论文+NeurIPS proceedings+腾讯云+玄策官方+Walking Labs+FACMAC 6 独立域均 2026-12-15。
+
+## r1355B · ORPO 比值比偏好优化：无参考模型、SFT 与对齐合成一步（AI · 2026-12-15 实拉，arXiv 官方 PDF 正文 + ACL Anthology + OpenReview PDF + alphaxiv + HF wiki 多独立域交叉，3 独点；全文见 `references/r1355B_ORPO比值比偏好优化.md`）
+
+- **★独点1 洞察**：SFT 的 NLL 在抬高 chosen log-prob 同时**也抬高 rejected 风格**→需惩罚。ORPO 逐字 `a minor penalty for the disfavored generation style is sufficient for preference-aligned SFT`——不设独立对齐阶段，SFT 里就完成偏好（monolithic 单体含义）。
+- **★独点2 目标**：`L_ORPO=L_SFT+λ·L_OR`，`L_OR=−log σ(log(odds(y_w|x)/odds(y_l|x)))`，`odds=P/(1−P)`。用 odds ratio 不用 probability ratio 因**分布更宽、log-odds 对称**（PR 与 SFT 结合会过度压制 dispreferred logits 致退化）；chosen 的 NLL 复用其 logprob→**一次前向同时算 SFT 与偏好信号**，无需第二模型；数值稳定用 log1p/expm1。λ 默认 0.1，过大惩罚盖过学习信号损基础能力。
+- **★独点3 效率+实证**：既不要 reference model 也不要独立 SFT 阶段，实际训练**算力不到 DPO 一半**；仅 UltraFeedback 单 epoch，Mistral-ORPO-β 达 AlpacaEval2.0 **12.20%**/MT-Bench **7.32**，超 13B SOTA；对 DPO 胜率随规模增大。判据：引用带模型规模与基准名，不写普适常数。
+- **分工**：vs §r808B DPO（需 reference+SFT 两阶段）/§r797C PPO+§r880B TRPO（在线 RL 要 reward model）/§r815B CQL+§r820B Decision Transformer（离线 RL 非偏好对齐）。触发词：ORPO、2403.07691、odds ratio、reference-free、monolithic、EMNLP2024。来源=arXiv:2403.07691+ACL 2024.emnlp-main.626+OpenReview+alphaxiv+HF wiki 多域逐字，2026-12-15。

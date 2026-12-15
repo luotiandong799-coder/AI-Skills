@@ -2144,3 +2144,10 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **★独点2 验证三件套各挡一种绕过**：allow-list 扩展名（deny-list 列不全新格式）；magic bytes（PNG=`89 50 4E 47 0D 0A 1A 0A`）但 polyglot 图头+恶意码骗过 `getimagesize()` 只读头部→必须重新解析（Pillow 解析并确认格式与扩展一致）；Content-Type 客户端可伪造。单看任一项都放行另一类（签名对/名错、名对/内容是HTML）；双扩展 `photo.jpg.php`、null byte、MIME spoof 必测。
 - **★独点3 存储=根因修复**：程序生成 UUID 随机名（用户原名只存库供显示）、存 webroot 外（Flask `static/` 直提供无鉴权）、禁执行（Nginx 不 route `fastcgi_pass`/IIS 去 handler/OS mount noexec）、`Content-Disposition: attachment`+`nosniff`+`MAX_CONTENT_LENGTH`+AV/CDR；WAF 仅边界不替代应用校验。判据：四层闸（端点鉴权/内容检查/隔离存储禁执行/随机名附件提供）逐层点名，缺一不算"已防上传"。
 - **分工**：vs §r906A 路径遍历(CWE-22 越界读写)、§r900A XSS(浏览器端执行)异命题。触发词：CWE-434、unrestricted file upload、webshell、polyglot、magic bytes、allow-list、webroot、random filename、CDR。来源=MITRE CWE 官方+OWASP WSTG+阳明交大+Secra+Safeguard+VulDB，6 独立域均 2026-12-15。
+
+## r1355A · TOCTOU 竞态条件 / CWE-367：检查与使用分成了两步，攻击者改掉中间状态就绕过（SI · 2026-12-15 实拉，MITRE CWE 官方 + h2security/CISA KEV + softwaresecurity + itdef 多独立域一手交叉，3 独点；全文见 `references/r1355A_TOCTOU竞态条件.md`）
+
+- **★独点1 成立条件**：CWE 官方逐字 `checks the state of a resource before using that resource, but the resource's state can change between the check and the use`；别名 TOCTTOU。官方 Note=`TOCTOU issues do not always involve symlinks` —— 符号链接只是常见载体非定义。判据：**不是"忘了检查"而是"检查与使用两个独立动作、中间窗口状态可被改"**；加更多检查不解决，须消除窗口。
+- **★独点2 三类载体**：①文件符号链接（setuid `access()`→`fopen()` 按文件名非句柄，中间被换成软链→越权；PHP `is_link()`→`file_get_contents()` 同理读任意文件）②时间戳/元数据（`lstat()` 与 use 间 `printf` 有延迟）③业务逻辑（先 `SELECT` 查余额再 `UPDATE` 扣减→超卖/双花/绕过审批）。CISA KEV 真实在野含 CVE-2025-38352 Linux Kernel、CVE-2025-22224 VMware ESXi。
+- **★独点3 防御=合成一个原子操作**：CWE 逐字 `not perform a check before the use`；用 fd/O_NOFOLLOW/openat 代替路径、锁**前置于**检查（检查后加锁无效）、数据库改带条件单条 UPDATE+事务行锁、支付/注册加幂等键、临时文件 `mkstemp`/`O_EXCL`+私有目录。★退路（缩短窗口/用后 recheck）CWE 明确**不能根治**不许写成已修复。
+- **分工**：vs §r1223A IDOR（无并发窗口的越权）/§r906A 路径遍历（`../` 静态拼接）/§r896A 命令注入（拼命令串）异命题。触发词：TOCTOU、CWE-367、race condition、竞态条件、O_NOFOLLOW、openat、幂等键、check-then-act。来源=MITRE CWE 官方 WebFetch200 全文+h2security+softwaresecurity+itdef+csurface 多域逐字，2026-12-15。
