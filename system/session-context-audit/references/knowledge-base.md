@@ -276,3 +276,24 @@
 - **★无锚点时（首请求／回退重发／编辑重发）整段粗估超阈，只等一个请求**：`should_defer_preflight_to_real_usage`——估算再大也不证明这次请求会失败。压缩后同样挂一次"看一个响应"的闩，即使该响应没带 usage 也照样消耗掉。
 - **★等待不是禁用**：真实用量已超阈、或 provider 明确报上下文溢出，仍立刻压；恢复仍受"尝试预算 + 无进展守卫"约束，不会变成无限重发。粗估只在缺 usage 的回退路径上继续承担触发。
 - **判据**：按粗估 120% 就硬压、结果请求本来过得去 ⇒ 误压；"等一次"之后永远不再压 ⇒ 把 defer 当 disable。**提升层**：模型（证据优先于估算）／工作流（压缩前置门）。
+
+## r1352C-4 · 轨迹导出先分"成/败"两条文件，别把失败样本混进训练集（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/trajectory-format.md`，SHA `e22a08bad0dc60bb0b05f3f68fca95acffa8c09c`，2026-12-15 r1352C 经 GitHub MCP 实拉全文；逐字命中 `Conversations that completed successfully (\`completed=True\`)` / `Conversations that failed or were interrupted (\`completed=False\`)` / `Filter to successful completions only` / `Samples with zero reasoning across all turns are automatically discarded`）
+
+- **★落盘即分流**：成功会话写 `trajectory_samples.jsonl`，失败/中断写 `failed_trajectories.jsonl`，每条带 `completed` 布尔。混在一个文件里，下游只能靠二次过滤补，而"过滤漏了"会把半截对话当完整样本喂进去。
+- **★失败样本不是垃圾，是负样本**：单独成文件既保住训练集纯度，又留下排障与强化学习用的失败分布；批跑输出另写每批一份（带 `prompt_index`/`metadata`/`api_calls`/`toolsets_used`）。
+- **★零推理样本自动丢弃**：全程没有任何推理轨迹的样本在批跑阶段直接剔除，理由是不污染"教模型怎么想"的数据集；这与"每轮必须留 think 块"是配套的两面。
+- **判据**：数据集里混着中断对话 ⇒ 没做成功/失败分流；训练样本大量无思考 ⇒ 没设零推理剔除。**提升层**：工作流（样本导出流水线）／可复用 Skill（成/败分流约定）。触发词：trajectory_samples、failed_trajectories、completed flag、drop zero-reasoning。
+
+## r1352C-5 · 导出表的列结构必须"归一化到全集+零默认"，否则下游加载直接崩（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/trajectory-format.md`，SHA `e22a08bad0dc60bb0b05f3f68fca95acffa8c09c`，2026-12-15 r1352C 经 GitHub MCP 实拉全文；逐字命中 `normalized to include ALL possible tools` / `with zero defaults` / `ensuring consistent schema across entries for HuggingFace dataset loading` / `preventing Arrow schema mismatch errors`）
+
+- **★计数表按"全工具名 × 零默认"铺满**：`tool_stats`/`tool_error_counts` 的键不是"这次用到的工具"，而是**全部可能工具**，没用到的补 `count/success/failure = 0`。
+- **★原因是列式加载器要 schema 一致**：同一批 JSONL 里某条少一个键，HuggingFace/Arrow 就会因为列集不齐报 schema mismatch——数据没错，是**形状不齐**。宁可多写零行，不留缺口。
+- **★统计口径要能分层读**：单工具内 `count = success + failure`，跨条可求和；`toolsets_used` 记"这一条动过哪些工具集"，与逐工具计数分开，避免把"用过"和"调用次数"混成一个维度。
+- **判据**：批量加载报 Arrow schema mismatch ⇒ 有键缺失；成功率算出来分母对不上 ⇒ 没按 count=success+failure 校验。**提升层**：工具（导出表结构）／可复用 Skill（计数表归一化模板）。触发词：tool_stats、zero defaults、schema mismatch、count=success+failure。
+
+## r1352C-6 · 导出规范化三条：think 块必在、system 保存时重生成、多工具调用合并成一轮（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/trajectory-format.md`，SHA `e22a08bad0dc60bb0b05f3f68fca95acffa8c09c`，2026-12-15 r1352C 经 GitHub MCP 实拉全文；逐字命中 `Every \`gpt\` turn is guaranteed to have a \`<think>\` block` / `If no reasoning was produced, an empty block is inserted` / `generated at save time (not taken from the conversation)` / `Multiple tool calls in one assistant turn produce multiple \`<tool_call>\` blocks` / `All tool results following an assistant message are grouped into a single \`tool\` turn`）
+
+- **★推理归一到一个标签**：原生 thinking 字段、`REASONING_SCRATCHPAD` XML 一律转成 `<think>…</think>`；**没有推理就插空块** `<think>\n</think>`，保证每轮形状一致——下游按"有无 think 块"切分时才不会错位。
+- **★系统提示在保存时按模板重生成，不抄会话里那份**：模板负责 preamble、`<tools>` 工具定义、`FunctionCall` schema、调用示例；会话里的 system 是运行时产物（可能被临时改写），写进数据集就污染了。
+- **★工具调用与结果按"一轮一组"归一**：同一 assistant 轮的多条调用合成多个 `<tool_call>` 块；其后所有结果按**位置**对应父轮 `tool_calls` 顺序，合并进**单条** `tool` 轮，内容像 JSON 就解析成对象而不是塞字符串。
+- **判据**：某轮没有 think 块导致切分错位 ⇒ 没插空块；结果与调用对不上号 ⇒ 按名字而非位置匹配；数据集 system 里混着临时提示 ⇒ 直接抄了会话。**提升层**：工具（导出转换器）／可复用 Skill（归一化规则表）。触发词：think block guaranteed、system regenerated at save、grouped tool turn、positional match。
