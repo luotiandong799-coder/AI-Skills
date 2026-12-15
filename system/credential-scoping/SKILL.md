@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 module: SI
 description: >-
@@ -81,3 +81,11 @@ description: >-
 - **★`set` 命令要按登记表决定落点**：参数是裸秘密名就写 `.env`，绝不写配置文件顶层；"配了不生效"多半是写错了文件。
 - **★废弃旧名要警告并指向唯一规范名**：旧环境变量标记 deprecated、加载时 warn，规范值改到配置文件键；**不留"两份都能生效"**，否则读取顺序变成隐式规则。
 - **判据**：出现"改了没反应" ⇒ 先问该键归 `.env` 还是配置文件；出现"秘密进了配置" ⇒ 写入路由错了。
+
+## r1348A-3 · 凭据分三类：秘密字符串 / **文件类凭据** / 非秘密设置——文件类要按执行后端供给，缺文件报 setup_needed（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `Skills that use OAuth or file-based credentials can declare files that need to be mounted into remote sandboxes` / `Mounted into Docker containers as read-only bind mounts` / `Synced into Modal sandboxes (at creation + before each command, so mid-session OAuth works)` / `Missing files trigger setup_needed`；全库 `credential_files` 0、`required_credential_files` 0）
+
+- **★除了"秘密 vs 设置"，还有第三类：文件**：OAuth token、client secret、service account JSON、证书天生是磁盘文件；每项声明 `path`（相对宿主配置根）+ `description`（谁生成、怎么生成）。
+- **★文件类要按执行后端分别供给**：本地后端直接用；容器后端以**只读** bind mount 挂入；远程沙箱在**创建时**同步、并在**每条命令前再同步一次**——会话中途才完成的 OAuth 才不会失效。
+- **★缺文件不是崩溃，是 `setup_needed`**：加载时探测存在性，缺就提示去跑设置脚本；不要把"凭据还没拿"当成错误。
+- **★"字符串还是文件"是选型问题**：简单 API key 走环境变量；OAuth/证书/服务账号走文件通道——把 JSON 塞进环境变量会同时丢掉轮换与最小权限。
+- **判据**：技能/插件要第三方账号 ⇒ 先问凭据形态，再问容器与远程沙箱怎么拿到它。**提升层**：工具（凭据通道）/ 工作流（跨后端供给）。触发词：required_credential_files、OAuth token 文件、read-only bind mount、before each command、setup_needed、凭据三类。

@@ -3668,3 +3668,12 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★反误判二**：实例级路由（`health`/`liveness`/`ready`/`public-mcp`/`org-chart-svg`）**没有公司数据**，既不要求、也不该加公司检查——给不存在的数据加门是噪音。
 - **★公共端点变了同步 API 参考**：调用方文档与实现同一次改动更新，否则文档成为第二份会漂的契约。
 - **分工**：r1265B-1 管"外部应用授权不超过当前角色"；本条管**本公司数据路由的三要件与两条反向判据**。→ **提升层**：工具（authz helper 单一入口 + 审计写入点）／工作流（新增路由的评审清单）／可复用 Skill（三问：谁的数据、谁在写、状态码说实话没）。触发词：assertCompanyAccess、assertBoardOrAgent、activity log、success status hides failure、instance-level routes、429/503。
+
+## r1348A-2 · 内联可执行片段的准入：默认关、按来源展开、被拒不得重新武装、锁不可读就整树 fail closed（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `This is off by default — any snippet in a SKILL.md runs on the host without approval` / `community hub installs never auto-execute snippets, even with the flag on` / `a --force install (or one from before the scanner caught the pattern) must not re-arm what the gate refused` / `if a skills tree's hub lock (.hub/lock.json) is unreadable, nothing in that tree expands until it is repaired` / `output is capped at 4000 characters`；全库 `inline_shell` 0、`inline shell` 0、`!\`` DSL 0）
+
+- **★"技能正文里能跑命令"是最危险的一类扩展**：SKILL.md 里写 `` !`cmd` `` 会在 agent 读到之前就在宿主上执行、且无审批——所以开关必须**默认关**，只有可信来源才允许展开。
+- **★门禁的拒绝不能被 `--force` 重新武装**：社区安装被判 caution/dangerous 就不带这段 DSL 落地；"装的时候没扫到、事后补装"的包同样不许把被拒过的片段重新激活。
+- **★覆盖要算到嵌套与外部树**：社区安装里**每一个**嵌套 SKILL.md、以及经外部目录接入的他人技能树都按同规则，不只看顶层。
+- **★锁不可读就整树不展开（fail closed）**：锁文件读不出来时，该树内任何片段都不展开，直到修复——**不要"读不到就当没锁"**。
+- **★失败要降级成标记而不是让技能崩**：超时/非零退出注入一条 `[inline-shell error: …]`，输出封顶（4000 字符），片段失败不拖垮整节说明。
+- **判据**：技能正文出现可执行片段 ⇒ 三问——来源可信吗、锁在吗、这个来源被拒过吗。**提升层**：工具（执行面治理）/ 可复用 Skill（DSL 准入）。触发词：inline shell、!`cmd`、off by default、trust scoping、--force 不得重新武装、hub lock 不可读、fail closed、4000 characters。

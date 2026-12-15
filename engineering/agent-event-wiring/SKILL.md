@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 module: EI
 description: >-
@@ -112,3 +112,11 @@ description: >-
 - **★`0` 要走"真实值"路径**：0 表示"绝不补跑"，绝不是"没设置、用默认"。`0 == False` 的语言陷阱把显式关掉读成未配置，结果是要么突然开始补、要么永远不补——配置解析里凡是"0/空串/False"能表达语义的地方都要显式区分三态（未设 / 显式关 / 显式值）。
 - **★补跑与去重必须同源**：补跑窗口只决定"要不要补这一次"，执行账本的"计划时刻"负责"不许补第二次"；两处分开判就会出现重复执行。
 - **判据**：定时任务"一次没跑/一次跑两遍" ⇒ 先看窗口有没有量纲、0 有没有被当成未设。
+
+## r1348A-1 · 蓝图=普通技能+日程声明：安装只登记"建议"，调度永远靠显式接受（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `blueprint is an ordinary skill that additionally declares a schedule` / `Hermes registers it as a suggested cron job rather than scheduling` / `installing never silently creates a recurring job` / `Dismissed suggestions latch by a stable key so the same proposal is never re-offered` / `The pending list is capped so it never becomes a nag wall`；全库 `blueprint` 9 处均为 Make 场景/视频流程，`建议队列` 1 处无关，`suggested cron` 0）
+
+- **★"可分享的自动化"不必是新对象类型**：给普通技能 frontmatter 加 `blueprint:`（`schedule` / `deliver` / `prompt` / `no_agent`），它同时就是可运行自动化；搜索、安装、安全扫描、provenance、发布全部沿用既有技能管道，**不新增存储/传输层**。
+- **★安装只登记"建议"，调度永远是显式接受**：装带日程的技能**不会静默排程**，只进 `/suggestions` 待办；接受时才调用与定时工具同一个建单接口（**没有第二套调度引擎**）。
+- **★驳回要按稳定键 latch、待办要有上限**：同一提案永不再推销；列表封顶防止变成"催促墙"。
+- **★建议来源统一到一个入口**：精选起步（catalog）/ 装来的技能（blueprint）/ 后台发现重复需求（usage）/ 连账号后的明显自动化（integration），用户只需学一个命令。
+- **判据**：能力包"自带日程"时，先问它有没有把 schedule 变成默认执行；出现"日程表里一堆我没批准的任务"⇒ 缺的是建议队列而不是排程能力。**提升层**：工作流（自动化装配）/ 可复用 Skill（blueprint 形态）。触发词：blueprint、suggested cron job、/suggestions、accept N、dismiss latch、pending list capped、安装即排程。

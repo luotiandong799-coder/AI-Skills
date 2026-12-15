@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 module: META
 description: >-
@@ -69,3 +69,11 @@ description: >-
 - **★弃用三步走**：进程内一次告警 + 文档写替代与迁移办法 + **至少再跨两个 minor 才移除**；没有这三样就移除，等于让使用者在下一次更新时炸。
 - **★兼容测试断言行为，不断言计数**：冻结的旧件走真实发现路径、断言"工具注册了/钩子收到了预期字段"；断言"共有 24 个工具"这种计数是最脆的测试。
 - **判据**：一次改动同时"加字段 + 改语义 + 删旧名" ⇒ 拆成三次；测试里出现 `len(...) == N` 的注册表断言 ⇒ 换成行为断言。
+
+## r1348A-4 · 该写成技能还是工具：三条判据，默认选技能，包装外部 CLI 不升工具（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `The capability can be expressed as instructions + shell commands + existing tools` / `It requires end-to-end integration with API keys, auth flows, or multi-component configuration` / `It needs custom processing logic that must execute precisely every time` / `It handles binary data, streaming, or real-time events` / `It wraps an external CLI or API that the agent can call via terminal or web_extract`；全库 `Skill 还是 Tool` 0、`技能还是工具` 0、`Skill vs Tool` 0）
+
+- **★三条判据一次性分完**：① 指令+shell+现成工具就能表达 ⇒ 技能；② 需要内置密钥流/多组件配置、必须每次精确执行的定制逻辑、二进制/流式/实时 ⇒ 工具。
+- **★默认选技能**：写技能不改 agent 代码、能共享、能进搜索/扫描/发布管道；只有"每次都靠模型照说明做会不稳"时才固化成工具。
+- **★"包装外部 CLI/API"属于技能**：凡经 terminal/web_extract 能调到的，没有理由为它维护一套 Python 集成。
+- **★判据反过来也成立**：一个技能若反复要求模型自己写解析器、重试、鉴权，说明缺的是**脚本或工具**，不是更长的说明文字。
+- **判据**：新能力先问"照说明做能不能稳定复现"；不能 ⇒ 做工具，能 ⇒ 做技能。**提升层**：可复用 Skill（能力形态选择）/ 工具（实现形态）。触发词：Skill or Tool、instructions + shell、auth flows、must execute precisely every time、binary/streaming/real-time、包装外部 CLI。

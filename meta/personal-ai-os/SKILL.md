@@ -2,7 +2,7 @@
 name: personal-ai-os
 description: >-
   Personal AI OS（个人 AI 操作系统）总控规则与模块路由。定义九大模块（Computer Agent / AI Learning / PC Maintenance / AI Radar / Personal Knowledge / Skill Management / MCP Management / Agent Harness / Evaluation）与全套自主执行纪律：统一任务生命周期、执行前置检查 Preflight、三级权限 L0/L1/L2、执行预算（工具调用/重试/并行度上限）、停止条件、重试、幂等与防重复、并发控制、结果验证、证据优先、异常恢复与回滚、任务后清理（临时/缓存/垃圾）、资源边界、敏感数据、审计与持续进化。**凡涉及操作电脑与普通软件、安装/更新/删除 Skill 或 MCP、GitHub 项目选型、电脑维护与清理、任务自主执行与收尾的动作，一律先加载本技能并服从其规则。** 当用户提出「电脑助手 / 帮我操作电脑 / 打开软件 / 输入内容 / 截图 / 桌面自动化 / Personal AI OS / 个人 AI 环境 / 电脑维护 / 系统体检 / 磁盘空间 / 清理缓存 / 清理垃圾 / AI 学习 / AI 信息雷达 / AI 简报 / 知识管理 / 资料整理 / 装技能 / 装 MCP / 这个技能值不值得装 / 帮我评估这个项目 / 帮我清理电脑 / 帮我操作微信或 Office」这类需求时应用。触发词：Personal AI OS、个人AI操作系统、电脑助手、桌面自动化、帮我操作电脑、打开应用、截图、系统体检、磁盘清理、缓存清理、垃圾清理、开机启动项、AI学习、AI信息雷达、每日AI简报、知识管理、第二大脑、装技能、装MCP、Skill管理、MCP管理、评估新能力、执行前置检查、三级权限、执行预算、工具调用上限、最多调用几次、少调工具、最短路径、并行执行、缓存复用、已获取不重复查、自动停止、停止条件、幂等、回滚、防重复执行、资源边界、任务收尾、审计、personal ai os、desktop assistant、ai radar、个人向准入、四滤、企业级滤除、多Agent炫技、开发者专用、趣味化、复杂度净下降、能力复用四档、专用大于通用、方案设计、学习路线、AI配置、Skill架构审查、架构审查、系统优化、主动发现、举一反三、WB增强。
-version: 3.4.0
+version: 3.5.0
 agent_created: true
 module: MI
 modules: MI,AI
@@ -490,3 +490,11 @@ modules: MI,AI
 - **★不要手搓"读原文→叠覆盖层→展开变量"**：只走共享实现，手搓一次漂移一次（缺规范化、缺展开、缺覆盖层）。
 - **★每加一个键问两句**：有读取者吗（没读=空旋钮）、有登记吗（没登记=永不展示/永不迁移）；新根键还要进已知根清单。两个方向各一条不变量测试。
 - **判据**：出现"交互里有、服务里没有"或"设了但没人用" ⇒ 先查加载器与登记表，别查业务逻辑。
+
+## r1348A-5 · 设置项也声明在技能里：激活时把配置值直接注入消息，agent 不必也不该去读配置文件（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `Skills can declare non-secret settings that are stored in config.yaml under the skills.config namespace` / `hermes config migrate scans all enabled skills, finds unconfigured settings, and prompts the user` / `its config values are resolved and appended to the skill message` / `The agent sees the configured values without needing to read config.yaml itself`；全库 `skills.config` 0、`config migrate` 0）
+
+- **★设置项声明四要素**：`key`（点路径）、`description`（必填，说明控制什么）、`default`（默认值就写在声明里，别在代码里再藏一份）、`prompt`（迁移时给用户看的提示）。
+- **★"扫描未配置项"要成为一条命令**：遍历所有启用技能找没配的键并提示；用户不配也能用默认值继续，不阻塞加载。
+- **★激活时把值直接注入技能消息**：注入一行 `[Skill config (from …): key = value]`，agent 拿到即用——**少一次工具往返，也少一处"我读的和运行时用的是不是同一份"的分歧**。
+- **★秘密与设置分两个存储面**：秘密进 `.env`、不进上下文；设置在配置文件、激活即注入可读。同一个键不许两处都存。
+- **判据**：技能文档出现"先读 config.yaml 找 X" ⇒ 改成声明式注入。**提升层**：工具（配置供给）/ 工作流（装配）。触发词：skills.config、config migrate、default in declaration、注入技能消息、agent 不必读配置文件。

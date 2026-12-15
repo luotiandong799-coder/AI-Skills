@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.334.5
+version: 1.334.6
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -478,3 +478,12 @@ modules: SI
 - **★反误判二**：实例级路由（`health`/`liveness`/`ready`/`public-mcp`/`org-chart-svg`）**没有公司数据**，既不要求、也不该加公司检查——给不存在的数据加门是噪音。
 - **★公共端点变了同步 API 参考**：调用方文档与实现同一次改动更新，否则文档成为第二份会漂的契约。
 - **分工**：r1265B-1 管"外部应用授权不超过当前角色"；本条管**本公司数据路由的三要件与两条反向判据**。→ **提升层**：工具（authz helper 单一入口 + 审计写入点）／工作流（新增路由的评审清单）／可复用 Skill（三问：谁的数据、谁在写、状态码说实话没）。触发词：assertCompanyAccess、assertBoardOrAgent、activity log、success status hides failure、instance-level routes、429/503。
+
+## r1348A-2 · 内联可执行片段的准入：默认关、按来源展开、被拒不得重新武装、锁不可读就整树 fail closed（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `This is off by default — any snippet in a SKILL.md runs on the host without approval` / `community hub installs never auto-execute snippets, even with the flag on` / `a --force install (or one from before the scanner caught the pattern) must not re-arm what the gate refused` / `if a skills tree's hub lock (.hub/lock.json) is unreadable, nothing in that tree expands until it is repaired` / `output is capped at 4000 characters`；全库 `inline_shell` 0、`inline shell` 0、`!\`` DSL 0）
+
+- **★"技能正文里能跑命令"是最危险的一类扩展**：SKILL.md 里写 `` !`cmd` `` 会在 agent 读到之前就在宿主上执行、且无审批——所以开关必须**默认关**，只有可信来源才允许展开。
+- **★门禁的拒绝不能被 `--force` 重新武装**：社区安装被判 caution/dangerous 就不带这段 DSL 落地；"装的时候没扫到、事后补装"的包同样不许把被拒过的片段重新激活。
+- **★覆盖要算到嵌套与外部树**：社区安装里**每一个**嵌套 SKILL.md、以及经外部目录接入的他人技能树都按同规则，不只看顶层。
+- **★锁不可读就整树不展开（fail closed）**：锁文件读不出来时，该树内任何片段都不展开，直到修复——**不要"读不到就当没锁"**。
+- **★失败要降级成标记而不是让技能崩**：超时/非零退出注入一条 `[inline-shell error: …]`，输出封顶（4000 字符），片段失败不拖垮整节说明。
+- **判据**：技能正文出现可执行片段 ⇒ 三问——来源可信吗、锁在吗、这个来源被拒过吗。**提升层**：工具（执行面治理）/ 可复用 Skill（DSL 准入）。触发词：inline shell、!`cmd`、off by default、trust scoping、--force 不得重新武装、hub lock 不可读、fail closed、4000 characters。
