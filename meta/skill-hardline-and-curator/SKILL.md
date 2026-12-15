@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 module: META
 description: >-
@@ -55,3 +55,10 @@ description: >-
 - **★指令、提示、操作手册这类"要照着做"的内容不要 offset/limit 参数**：给了分页，模型读第一页就当成全文，后面几步直接消失——**它不是"懒得翻"，而是"不知道还有"**。
 - **★超长就重写，不要切页**：把指令压到一页能读完（删导语、删重复的前置说明、把细节移到引用文件），或在正文顶部写"完整清单见 X"让模型自己去取；分页是给检索用的，不是给执行用的。
 - **★判据**：一份技能/剧本/检查单出现"第 2 页"且被模型漏读 ⇒ 结构问题，不是模型问题。**提升层**：可复用 Skill（技能结构）+ 工具（工具面设计）。与 C-1「描述在索引宽度内说完」同源分工：那条管描述长度，本条管正文可读性。
+
+## r1347A-1 · 一张注册表派生全部面向：命令/别名只登记一处，帮助、补全、各平台菜单自动跟随（来源：GitHub `NousResearch/hermes-agent`·`hermes_cli/AGENTS.md`，SHA `e63c2da788f56a540e278f3151d8cd13401bb471`，2026-12-15 r1347A 经 GitHub MCP 实拉全文；逐串命中 `COMMAND_REGISTRY` (list of `CommandDef`) is the single source; everything derives from it` / `Adding an alias = add to aliases; every surface updates automatically` / `There is no elif ladder — do not add one` / `a cli_only command becomes gateway-available when truthy`；全库 `COMMAND_REGISTRY` 0、`单一注册表` 0）
+
+- **★清单不是"多处维护"而是一处登记、多处派生**：命令表一个 `CommandDef`（name/description/category/aliases/args_hint/是否仅某面/门控开关）→ CLI 分派、帮助行、跨面可用清单、平台菜单、子命令映射、自动补全、分类帮助全部由它生成。**别名只在 aliases 里加一次，所有表面自动生效**。
+- **★禁止"再加一条 if/elif 阶梯"**：分派走表驱动（`canonical -> (方法名, 是否传原串)`），找不到就按命名约定回落 `_handle_<name>_command`。判据：出现第二处手写分支表就是结构问题。
+- **★"仅某面可用"要拆成两件事**：既要有"另一面也能分派到"的注册（否则对端报未知命令），又要有"默认不展示、门控打开才展示"的可见性——两者不能用一个布尔代替，否则要么看不见要么调不通。
+- **落地用法**：维护 skills 目录/工具清单时，只维护**一张表 + 每项一个处理函数**，帮助与索引从表生成；新增能力只审一处 diff。

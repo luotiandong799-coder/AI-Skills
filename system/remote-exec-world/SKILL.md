@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: SI
 description: >-
@@ -73,3 +73,10 @@ description: >-
 - **★"父已确认死亡"才轮到进程组/单元级手段**：systemd unit 停（杀整组）只在 PID 死亡或被回收后执行，绝不做活着的父收到的第一个信号。
 - **★留下的孤儿要记账**：没交接的后台进程落在结果里（`orphaned_processes`），退出但没读的记为未读完成——别让"看起来没输出"掩盖一个还在跑的进程。
 - **★判据**：脚本/浏览器/后台任务被中断后出现 core dump 或退出码异常 ⇒ 查终止顺序，不查业务。**提升层**：工具（进程树终止）+ 工作流（优雅停止）。与 r1345A-4 分工：那条讲增量重建的降级，本条讲进程侧的降级。
+
+## r1347A-5 · 进程存活用"PID + 启动时间"，目录枚举是纯读绝不建目录（来源：GitHub `NousResearch/hermes-agent`·`hermes_cli/AGENTS.md`，SHA `e63c2da788f56a540e278f3151d8cd13401bb471`，2026-12-15 r1347A 经 GitHub MCP 实拉全文；逐串命中 `Process liveness is (pid, start_time) or the canonical matchers, never bare PID existence` / `Enumeration is a pure read: never mkdir a profile home from a served path` / `which refuse a deleted or missing named profile` / `key on hermes_home_key(), never a single flag`）
+
+- **★裸 PID 存在 ≠ 同一个进程**：PID 会回收，判活必须 `(pid, start_time)` 或规范匹配器；"服务在不在跑"只走这一条，别自造扫描启发式（先读已有控制通道设计）。
+- **★枚举是纯读，绝不顺手建目录**：列实例/工作区时目录已删或不存在就报"不存在"，写入另走带保护的建目录函数——"列一下"顺手 mkdir 会把误列变成半初始化实例。
+- **★进程级"每实例槽位"按 home 键分组，不用单个全局标志**：一个布尔在多实例下必然串味。
+- **判据**："重启后误判还在跑/杀错进程" ⇒ 查 PID 判活；"空实例被自动创建" ⇒ 查枚举路径里有没有 mkdir。

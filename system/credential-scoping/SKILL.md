@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: SI
 description: >-
@@ -74,3 +74,10 @@ description: >-
 - **★读取只准走共享实现，不准在适配器里重写**：`try: get_secret / except UnscopedSecretError: os.getenv(...)` 这个形状**必然漂移**成"miss 后回落"的泄漏；凭据与授权开关（白名单、allow-all、群策略、bot 互认）都必须经同一个读取器；测试断言每个入口只经它读。
 - **★作用域按"档的活动"绑定，不按"轮"**：驱逐、释放、关停、后续回调、媒体投递这些"没有回合在栈上"的路径同样要重新进档作用域，否则次级档的清理会写进默认档。
 - **★判据**：多档下"配置明明写了却被忽略"，先查这条读取有没有回落；审计清单里把"miss 后回落到环境变量"列为一类缺陷。**提升层**：工具（作用域读取）+ 工作流（授权开关清单）。与 r1346A-5 分工：那条管"护栏有没有通电"，本条管"读不到时该更严还是更松"。
+
+## r1347A-2 · 秘密只进 `.env`、非秘密进配置文件，且 `set` 按名字路由到该去的文件（来源：GitHub `NousResearch/hermes-agent`·`hermes_cli/AGENTS.md`，SHA `e63c2da788f56a540e278f3151d8cd13401bb471`，2026-12-15 r1347A 经 GitHub MCP 实拉全文；逐串命中 `\.env = SECRETS ONLY` (keys, tokens, passwords)` / `Non-secret settings go in config.yaml; if internal code needs an env mirror, bridge it in code` / `route any bare name registered in OPTIONAL_ENV_VARS ... to \.env ... never to the top level of config.yaml`；全库 `OPTIONAL_ENV_VARS` 0）
+
+- **★按"是不是秘密"分家，不按"是不是运行时可变"分家**：`.env` 只装 key/token/口令；超时、路径、开关这类非秘密一律进配置文件；内部代码确实需要环境变量镜像时**在代码里显式桥接并登记来源**，不让人往 `.env` 里塞设置。
+- **★`set` 命令要按登记表决定落点**：参数是裸秘密名就写 `.env`，绝不写配置文件顶层；"配了不生效"多半是写错了文件。
+- **★废弃旧名要警告并指向唯一规范名**：旧环境变量标记 deprecated、加载时 warn，规范值改到配置文件键；**不留"两份都能生效"**，否则读取顺序变成隐式规则。
+- **判据**：出现"改了没反应" ⇒ 先问该键归 `.env` 还是配置文件；出现"秘密进了配置" ⇒ 写入路由错了。

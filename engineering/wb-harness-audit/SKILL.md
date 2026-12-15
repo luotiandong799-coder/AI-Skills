@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -476,3 +476,11 @@ modules: VI,KI
 - **★审计先分账再谈成本**：算一次会话花了多少，先按"主循环 / 旁路（哪个 aux_task）"两本账分开统计，再谈哪本贵；只报一个总数等于把优化方向交给运气。
 - **★判据**：看到"token 用量对不上轮数"或"模型被调了但用户没说话"，先查事件流有没有旁路冒充主循环；钩子这类 observer 必须 fail-open，否则一个统计钩子就能拖垮真实调用。
 - **★提升层**：工具（事件面分离）+ 工作流（成本分账）。与 r1287A 系偏好分层分工：那条管用户偏好作用域，本条管**计量口径的作用域**。
+
+## r1347A-3 · 配置写入单一通道：拒绝"省略即删除"，删除只能走显式全量替换（来源：GitHub `NousResearch/hermes-agent`·`hermes_cli/AGENTS.md`，SHA `e63c2da788f56a540e278f3151d8cd13401bb471`，2026-12-15 r1347A 经 GitHub MCP 实拉全文；逐串命中 `Every write of a config.yaml ... goes through atomic_config_write (refuses deletion by omission) or the explicit atomic_config_replace full-state path` / `Never call atomic_yaml_write / yaml.dump / yaml.safe_dump on a config path`（CI lint 拒） / `Bump the version ONLY to actively migrate/transform existing config ... new keys deep-merge automatically`）
+
+- **★写入只有两个入口**：增量写（**按本次给出的键合并，绝不因"这次没提到"删旧键**）与显式全量替换（只在真删键/改结构时用）。"读全文→改字典→dumps 写回"属第二类，必须显式标注。
+- **★走保留注释与格式的往返写**（ruamel 式 round-trip）：用户注释与键序不能被重排；示例块只在文件新建时插一次。
+- **★旧键清理与"不可读文件先 fail-closed"**：坏文件不许被顺手"修好"；裸 dump 由 CI lint 挡，不靠人记。
+- **★版本号只在需要迁移时 bump**：新增键靠深合并自动，动版本意味着要写迁移逻辑，否则是空升版。
+- **判据**：配置"莫名清空/注释没了/键丢了" ⇒ 查裸 dump 或"省略即删"。
