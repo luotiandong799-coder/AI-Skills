@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -209,3 +209,26 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★关系是双向的**：备注页要 `notesSlidePart.AddPart(slidePart)` 回指所属幻灯片，幻灯片侧才有 `NotesSlidePart`；只建单向关系，备注能写但定位不到源页。→ 判据：**备注内容跑到别的页，查回指关系**。
 - **★正文备注用 Body 占位符（Index=1）**：备注页里放 `PlaceholderShape{Type=Body, Index=1}` 的 Shape，PowerPoint 才认它是“备注正文”，否则当普通形状、打印备注页时可能不出现。→ 判据：**“演讲者视图里看不到备注”，先查占位符类型不是查文字**。
 - **提升层**：工具（notes part 三件套与关系）/ 工作流（带备注交付的装配顺序）/ 可复用 Skill（备注丢失判据）。触发词：NotesSlidePart、NotesMasterPart、notesMaster、演讲者备注、备注丢失、PowerPoint 修复。
+## r1363C-1 · 切换是每页一个 `p:transition`，自动前进由两个属性决定，效果是子元素（来源：Microsoft Learn《Transition 类》（引 ISO/IEC 29500-1 §19.5，CT_SlideTransition），2026-12-16 r1363C 实拉；逐串命中 `advClick (Advance on Click)` / `If this attribute is not specified then a value of true is assumed` / `advTm (Advance after time)` / `Specifies the time, in milliseconds, after which the transition should start` / `If this attribute is not specified then it is assumed that no auto-advance occurs` / `spd (Transition Speed)` / 子元素 `blinds`/`cut`/`fade`/`zoom`；全库 `p:transition` 0）
+
+- **★能不能点走看 `advClick`**：省略即 `true`（可点击前进）；显式 `false` 后该页只能靠计时或动作按钮离开。→ 判据：**“这页点不动了”，查 advClick 是不是被写成 false**。
+- **★自动前进看 `advTm`（毫秒）**：省略＝不自动；写了数值才到点自动翻页，与 `advClick` 并存互不排斥。→ 判据：**“没人点也自己翻”，先找 advTm 再找计时动画**。
+- **★效果在子元素，速度在 `spd`**：`<p:transition spd="slow"><p:fade/></p:transition>` 这种结构；只写属性不写效果子元素＝无切换。→ 判据：**“切换没生效”，查有没有效果子元素而不是查 spd**。
+- **★切换是逐页设置**：每页一份 `p:transition`，要全篇统一只能逐页写或从同一版式批量生成；指望改一处带动全篇，多半是把它当成了母版属性。→ 判据：**“只改一页别处没变”属正常，别去找“全局切换”**。
+- **提升层**：工具（advClick/advTm/spd 三属性）/ 工作流（自动播放与手动演示的取舍）/ 可复用 Skill（“点不动/自己翻”归因）。触发词：p:transition、advClick、advTm、切换速度、自动换片。
+
+## r1363C-2 · 动画时间线有一副固定骨架：tnLst → par → cTn(tmRoot) → childTnLst → seq（来源：Microsoft Learn《Timing 类》《TimeNodeList 类》《ParallelTimeNode 类》《CommonTimeNode 类》（引 ISO/IEC 29500-1 §19.3.1.48 / §19.5.87 / §19.5.53 / §19.5.33）与 [MS-OE376] 4.6.87 tnLst 偏离说明，2026-12-16 r1363C 实拉；逐串命中 `<p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot">` / `<p:seq concurrent="1" nextAc="seek">` / `PowerPoint does not support more than one child element in the tnLst` / `PowerPoint does not allow these elements to be children of the tnLst` / `Parent Elements sld (§19.3.1.38); sldLayout (§19.3.1.39); sldMaster (§19.3.1.42)`；全库 `p:timing` 仅 2 处无关命中）
+
+- **★`p:timing` 可挂三处**：幻灯片、版式、母版都能带时间线；版式/母版的动画会作为新建页的默认，逐页可覆盖。→ 判据：**“新加的页自动带上一堆动画”，去版式/母版找 timing**。
+- **★根节点是固定写法**：`tnLst` 下只放一个 `p:par`，其中 `p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"`，再在 `childTnLst` 里放 `p:seq concurrent="1" nextAc="seek"`；动画效果节点都在这棵树下，不能平铺在 tnLst。→ 判据：**手写动画后 PowerPoint 报修复，先核对这段骨架**。
+- **★PowerPoint 比 Schema 更严**：标准说 tnLst 子节点不限，PowerPoint 只支持一个；标准允许 anim/animClr/animEffect 等直接作 tnLst 子元素，PowerPoint 不允许（[MS-OE376] 明载偏离）。→ 判据：**“Schema 校验过了但 PowerPoint 打不开”，按 PowerPoint 的实现约束收窄**。
+- **★行为节点必须带目标**：`p:animEffect` 等要嵌 `p:cBhvr` → `p:cTn`（id/dur）+ `p:tgtEl` → `p:spTgt spid="N"`；缺 tgtEl 的行为节点在深度 5 上不合规（[MS-OE376] 要求深度 5 的节点至少含一个带 tgtEl 的行为节点）。→ 判据：**“动画不作用于任何形状”，先查 spid 指对了没**。
+- **提升层**：工具（timing 骨架与 tnLst 约束）/ 工作流（手写动画的合规路径）/ 可复用 Skill（打开即修复的判据）。触发词：p:timing、tnLst、cTn、tmRoot、seq、animEffect、tgtEl、spTgt。
+
+## r1363C-3 · 动画与“构建表”是两套声明：bldLst 说怎么分步，行为节点说怎么动，靠 spid/grpId 关联（来源：Microsoft Learn《BuildList 类》《BuildParagraph 类》（引 ISO/IEC 29500-1 §19.5.14 / §19.5.16）与《Condition 类》（trigger delay/event），2026-12-16 r1363C 实拉；逐串命中 `<p:bldLst>` / `<p:bldP spid="3" grpId="0" build="p"/>` / `GroupIDs are unique for a given shape. They are not guaranteed to be unique IDs across all shapes on a slide` / `bldLvl ... only supported in paragraph type builds i.e the build attribute shall also be set to "byParagraph"` / `bldDgm`/`bldGraphic`/`bldOleChart`/`bldP` / `delay (Trigger Delay)` / `evt (Trigger Event)`；全库 `bldLst` 0 / `bldP` 0 / `grpId` 0）
+
+- **★`p:bldLst` 只管“分几步”**：子元素 `bldP`（文本按段落）/`bldDgm`（SmartArt）/`bldGraphic`（图形组）/`bldOleChart`（嵌入图表）；对象能不能分步先看有没有对应 bld 条目。→ 判据：**“图表不能按类别逐个出现”，查 bldLst 里有没有 bldGraphic/bldOleChart**。
+- **★`bldP` 的几个开关有前置条件**：`bldLvl`（按几级段落分步）只在 `build="byParagraph"` 下有效；`rev` 反向构建（最后一段先动，默认 false）；`advAuto` 到点自动推进。→ 判据：**“设了层级没反应”，先看 build 是不是 byParagraph**。
+- **★`grpId` 只保证形状内唯一**：它把持久化的动画与构建信息绑在一起，但不同形状可以重号，所以不能拿 grpId 当全页唯一键；跨形状定位只能靠 spid。→ 判据：**“动画挂错形状”，查 spid 而不是 grpId**。
+- **★时序靠 `p:cond` 的 delay/evt**：`stCondLst`/`endCondLst`/`nextCondLst`/`prevCondLst` 里放 `p:cond`，`delay` 是触发后的延迟，`evt` 是触发事件（点击/上一动画等）。→ 判据：**“点了才动 vs 自动动”，看 cond 落在哪个条件列表、evt 是什么**。
+- **提升层**：工具（bldLst/bldP 与 cond）/ 工作流（分步动画的装配）/ 可复用 Skill（不生效的排查顺序：bld 条目 → build 类型 → spid/grpId → cond）。触发词：bldLst、bldP、bldGraphic、grpId、bldLvl、分步动画、cond delay。
