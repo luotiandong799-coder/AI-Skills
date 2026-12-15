@@ -318,3 +318,46 @@
 - **★授权跟着地址走**：`session/<id>` 地址自带授权会话、交给 Host 原样解析；`absolute/…` 裸地址**没有授权会话**，一律 `workspace-file/unknown-workspace` 失败，**不借用当前会话或标签会话**——地址里没写谁授权，就没有谁授权。
 - **判据**：把 ready 当变化 ⇒ 每次订阅都触发一次空刷新；用裸绝对路径读文件 ⇒ 换个会话就能读别人工作区；把删除当 error ⇒ 正常删除被当故障弹窗。
 - **提升层**：工具（观察协议与授权绑定）／可复用 Skill（“授权写进地址”的设计判据）。
+
+## r1341A-1 · 六层所有权固定：Host 独占权威，Client model 只做镜像，组件拿不到 ctx（来源：deepseek-harness docs/subsystems/web-client.md，SHA f78a5c3e6088）
+
+- **★分层与职责一一对应**：Host application（权威状态、持久化、变更排序、访问策略、流生产）→ transport/API 组装（连接世代、生成的 `ctx.remote` 方法与流、取消与结果）→ Client model（React-free 镜像、流与 unary 竞态、对象身份与订阅、窄命令服务）→ UI adapter（把 model observable 转成 Slot 源，拥有视图级导航与状态策略）→ Conversation/呈现 → Slots → React。依赖单向，用户动作只经闭包回调回到注入的 Client service。
+- **★呈现组件永远收不到 Cordis `ctx`、transport 对象或另一个 feature 插件的实现**：它只拿框架 hooks、owner props、store action 与显式注入。
+- **判据**：在组件里再存一份 transport 状态 ⇒ 同一数据两处真相、竞态由组件各自解决；把 Host 的持久化/访问策略搬到 Client 求“快” ⇒ 权威顺序与权限判定失效。
+- **提升层**：工作流（分层归属判定）／可复用 Skill（“状态权威在 Host、组件零 ctx”作评审硬判据）。
+
+## r1341A-2 · boot 分两级准入，根挂载只许一次（来源：同上，SHA f78a5c3e6088）
+
+- **★boot 载荷先落地再执行**：Host 把组装好的 `WebBootGraph` 写进 `window.__DSH_BOOT__` 并在 parser 预加载脚本执行前装好 loader 门面；bundle 加载只注册 factory，物化 entry 时才用同步 `require` 跑 factory（平台模块 + 声明的动态依赖）。
+- **★激活由 Cordis 注入决定，模块图顺序只决定同步 import 能否物化**：顺序问题不等于激活问题，二者混判会把“加载顺序早”当成“服务已就绪”。
+- **★审计分级**：完整 roster 达 settled 且 boot audit 通过才允许 hydrate；浏览器必需清单里的 inactive entry 拒绝启动，其他 inactive 只产一条 console warning；随后 `ui-renderer` 才 hydrate 无框架的 boot DOM，并调用唯一一次 context 级 `renderSlot('root')`。
+- **分工**：`wb-harness-audit` r1334C-2 管 SlotMap 声明-授权（注册进未声明槽激活期即报）；本条管启动期准入分级与“根挂载唯一一次”，重叠约 40%。
+- **提升层**：工具（boot 审计与挂载单点）／工作流（启动失败归因顺序：先查必需清单 inactive，再查注入）。
+
+## r1341A-3 · 每代必给完整基线，换代即原子换窗，page 只补旧史与洞（来源：同上，SHA f78a5c3e6088）
+
+- **★`follow()` 首帧一次给全**：当前 header、tail page、cursor 与完整投影基线；之后标准 live 事件按 sequence 追加。历史记录带显式 `event`|`chunks` 判别与对齐的内层 `event`。
+- **★先校验再保留、且不做逐条转换**：journal 校验每条“含端”逻辑序列范围，通过后原样留为 `SessionEventLikeEntry`，转换留给消费端。
+- **★每次物理换代用该代 opening snapshot 原子替换整个保留窗口**；`page()` 只服务更旧历史与后续 range 缺口修复，不是常规刷新路径。
+- **★控制流与 Workspace 流同构**：每代以完整基线开头再应用投影增量，Workspace 的增量词表是 `upsert`/`remove`/`order`/`archived`/`pinned`，重连时整体替换为新基线。
+- **判据**：拿 `page()` 当“刷新一下” ⇒ 与 live 追加双重计数；把 follow 首帧当纯 header ⇒ 重连后缺投影基线、断点续不上。
+- **提升层**：工作流（流式窗口与补洞边界）／可复用 Skill（“每代必基线、换代即替换、增量只追加”）。
+
+## r1341A-4 · 重连三分：物理与逻辑、可重试与终态、按数据语义恢复（来源：同上，SHA f78a5c3e6088）
+
+- **★物理与逻辑恢复分离**：Gateway mux 只负责恢复物理 WebSocket；每个 `RemoteStream` 在 Connection 发布可用 generation 时自己重开逻辑源。
+- **★错误分级**：carrier 失败可重试；业务错误、畸形 opening item、协议违规对该逻辑流是终态，不许用自动重连掩盖。
+- **★恢复按数据语义分三类**：durable journal 校验序列并换窗、`page()` 补洞；control 与 Workspace 断连时保留最后已发布值、收到新基线后原子替换；普通转发通知不重放，有状态域必须自带 baseline、cursor 或显式查询；scoped waterfall 保留自己的请求生命周期。
+- **★架构上禁止 monolithic `Runtime`/`HostFrame`/`events.mux`/通用 `resync()`**：Connection 只暴露 generation 状态，Gateway 管逻辑流监督，每个 Client model 自定义“替换或续接”语义。
+- **判据**：一个 `resync()` 打天下 ⇒ 通知被重放、历史错位、不同数据被同一种策略刷新；把协议违规当网络抖动重试 ⇒ 反复打同一个坏请求。
+- **提升层**：工作流（断线恢复策略）／可复用 Skill（错误分级 + 语义化恢复表）。
+
+## r1341A-5 · 读态与内容分离：位置单向推进、只认有序订阅、只认可见主视图（来源：同上，SHA f78a5c3e6088）
+
+- **★已读/未读存 Host 内存、在会话日志之外**：读态操作永不改变模型历史——读一下不产生内容。
+- **★整条记录五个字段定未读**：`sessionId`、最新已结束轮 `completedTurn`、该轮是否 `failed`（Host 亲见的执行错）、已确认的 `readTurn`、`manualUnread` 旗标；未读 = 旗标置位 或 最新已结束轮 > 已读轮。
+- **★三个动作语义分开**：`unread` 只置旗标；`read` 清旗标且把读位推进到 `throughTurn`；`acknowledge` 只推进读位不改旗标。位置永不回退、永不越过 Host 最新完成轮；变更回复只报成功/失败，不回声记录。
+- **★只有有序订阅能更新 Client 记录**（`mark` 在 Host 按处理序执行）；`follow` 每代 `baseline` 给全部可访问记录，之后 `changed` 每帧带一条完整已提交 `state`，重连替换上一代。
+- **★确认只发生在“可见且聚焦的主视图”**：Host 侧对同一 Host 的每个 Client 都保留一份读态表，后台打开或非聚焦视图不推进。
+- **判据**：把已读位塞进会话记录 ⇒ 读一下就多一条历史，重放与分页被污染；用 UI 焦点直接改读位 ⇒ 后台打开即误标已读。
+- **提升层**：工具（读态协议字段与动作）／工作流（未读判定与确认时机）／可复用 Skill（“读态与内容分离、位置单向”）。
