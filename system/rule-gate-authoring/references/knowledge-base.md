@@ -53,3 +53,10 @@
 - **★规则与修法同处一张表**：每条规则 ID 旁边写"怎么改"，否则执行者只知道违规、不知道下一步，最后集体退回泛化忽略。
 - **★判据**：仓库里泛化忽略的数量，基本等于规则体系的可信度缺口；豁免能用 grep 出"规则名 + 理由"才算可治理。
 - **★与 r1343A 系列分工**：那批讲规则门槛本身该不该存在、判据怎么写；本条讲**例外怎么表达**（结构化允许 vs 泛化忽略），重叠约 30%。**提升层**：工具（豁免语法）+ 工作流（规则表与修法同源）。触发词：structured waiver、allow with reason、rule id → fix。
+
+## r1347C-3 · 看门狗管"空闲"不管"墙钟"，无头执行只拒不自起（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `Inactivity watchdog ... default 600s idle, HERMES_CRON_TIMEOUT overrides, 0 = unlimited. It is idle time, not wall-clock — a stalled session is hard-interrupted so it cannot monopolise the scheduler, while a long-but-active job is never cut off` / `Headless ticks refuse, never spawn ... skips agent jobs ... (last_fire_error stamped, one warning per tick, due instant untouched) instead of letting run_canonical_job → connect_gateway → ensure_gateway_runtime spawn an unmanaged daemon`）
+
+- **★超时判"多久没动静"而不是"跑了多久"**：卡死的会话要能被硬中断（否则独占调度器），**长但一直在干活的不能砍**——墙钟超时会把合法的长任务误杀，空闲超时才是对的判据。挂挂着的脚本另有一条更宽的独立上限（小时级），不与会话超时混用。
+- **★"无头/外部调度"只拒不自起**：由外部 crontab 或系统调度拉起时，若本机没有归属进程，就**跳过并记一条失败原因 + 每轮一条警告 + 计划时刻不动**，绝不在拒绝路径里顺手把一个无人管理的常驻进程拉起来。
+- **★拒绝要给"下一次还有机会"**：计划时刻不动 + 每轮只警告一次（不是每次刷屏），既保住槽位又不淹没日志。
+- **判据**：出现"卡住的会话把整条调度拖死" ⇒ 缺空闲看门狗；出现"外部定时器拉起了一堆野进程" ⇒ 拒绝路径里混了启动逻辑。

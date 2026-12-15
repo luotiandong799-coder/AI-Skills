@@ -456,3 +456,11 @@ r9006 · r9005 · r9004 · r9003 · r9002 · r9001 六条按 § 逐条可查。
 - **★消融才是核心贡献，别只读成「集成 SOTA」**：原论文摘要「We also provide results from a detailed ablation study that shows the contribution of each component to overall performance」——价值在实验回答哪些扩展可叠加、各贡献多少。ICML2021《Revisiting Rainbow》在有限预算小规模环境逐组件增删，结论「每一个算法组件的添加都确实改进了基础 DQN 的学习效果」，但组件交互受超参与计算预算影响；原论文混合优势约 7 百万帧后显现、4400 万帧后大幅领先随后趋平。→ 判据：**「集成最优」是特定评测设定下的结论**，不同预算/超参下增益会变；引用必须带消融口径，禁把「组合有效」读成「每件在任何设定都同等重要」。
 - **★实证边界与后续**：摘要逐字组合在 Atari 2600「state-of-the-art performance ... both in terms of data efficiency and final performance」；后续 van Hasselt et al.2019 给数据高效版 Rainbow（针对 100K 交互步优化超参），CURL 用 Efficient Rainbow 作 Atari 100k backbone（在 Atari100k 上 CURL 比 Efficient Rainbow 高 2.5 倍口径）。→ 判据：**Rainbow 是「DQN 之上六改进的集成本」而非新算法族**；帧数/步数基准不同不可直接横比。与 §r1273B Ape-X/§r1277B R2D2（分布式+回放架构）分工=那些改数据生产与隐状态，Rainbow 集成价值函数层改进。
 - **提升层**：工作流（DQN baseline 该叠哪些改进的取舍）/ 可复用 Skill（Rainbow 六组件消融口径核对）。触发词：Rainbow DQN、Hessel 2017、六改进集成、Double/PER/Dueling/Noisy/C51、multi-step、Revisiting Rainbow、数据高效版。来源=arXiv:1710.02298 原论文摘要+凤凰科技 DeepMind 官方编译全文+澎湃 ICML2021 Revisiting+CURL 引用交叉，≥4 独立域均 2026-12-14。
+
+## r1347C-2 · 每个周期发生都要记账：先推进下一次再派发（至多一次），标记与恢复各一次（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `tick() advances next_run_at BEFORE dispatch (at-most-once across a mid-run crash) and stamps pending_slot in the same save` / `a scan that finds the stamp with a dead owner restores the instant ONCE, the executions ledger's scheduled_instant blocks a second fire` / `Never drop a slot silently` / `Background delegate_task is process-local; work that must survive restarts is a cron job`）
+
+- **★先记账再干活，才能"至多一次"**：派发前把"下一次时间"推进并把"本次触发槽位标记"在同一次保存里写下——中途崩了最多是这一次没跑（可检测），绝不会变成跑两次。
+- **★恢复只允许一次**：扫描发现"标记在、主人已死"时只把该时刻恢复一次；执行账本里已有"该计划时刻跑过"的记录就拒绝第二次发射。**恢复逻辑本身要有幂等门**。
+- **★静默丢槽位是硬缺陷**：跳过必须落一条带原因日志（超出宽限/被合并/门控拒绝），"任务看起来在但某次没动静"只能靠这条线索定位。
+- **★要活过重启的工作不能放在进程内后台**：进程内后台委派随重启消失；跨重启的工作要么是定时任务，要么是显式后台进程 + 完成通知。
+- **判据**：出现"某次没跑、也不知道为什么" ⇒ 查槽位标记与跳过原因；出现"同一时刻跑了两遍" ⇒ 查是否派发后才推进时间。

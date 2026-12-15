@@ -88,3 +88,10 @@
 - **★每次都失败的 Definition 是"慢"的放大器**：它会让**每一次发布**都重算整窗——这是 bug 的放大，不是性能参数问题。
 - **★判据**：吞掉增量异常继续跑 ⇒ 视图停在半旧半新；把 `rebuilt:false` 当终态退出 ⇒ 本来下一拍能自愈。错误按发布方式分路上报：立即发布进订阅日志、帧发布从帧回调出。
 - **★提升层**：工作流（降级路径设计）+ 工具（错误标记语义）。触发词：incremental flush failure、rebuilt marker、replay whole window、retry next flush。
+
+## r1347C-1 · 补跑要有"窗口"而不是只有"开/关"：窗口=半个周期夹在 120s–2h，`0` 是真实值不是未设（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `Catch-up window = half the period, clamped to 120s–2h, or the job's grace_minutes when set (0 = never catch up — a real value, never "unset": 0 == False)` / `120s grace for missed one-shots`；全库 `grace_minutes` 0、`补跑` 19（均为"停机漏触发不补跑"定性描述，无窗口公式与 0 语义））
+
+- **★"漏了要不要补"是有量纲的问题**：默认窗口=周期一半并夹在 120s–2h 之间——太短等于不补，太长会把一次长停机后的全部历史时刻一起引爆；一次性任务给 120s 宽限（只在"刚过点"才补）。
+- **★`0` 要走"真实值"路径**：0 表示"绝不补跑"，绝不是"没设置、用默认"。`0 == False` 的语言陷阱把显式关掉读成未配置，结果是要么突然开始补、要么永远不补——配置解析里凡是"0/空串/False"能表达语义的地方都要显式区分三态（未设 / 显式关 / 显式值）。
+- **★补跑与去重必须同源**：补跑窗口只决定"要不要补这一次"，执行账本的"计划时刻"负责"不许补第二次"；两处分开判就会出现重复执行。
+- **判据**：定时任务"一次没跑/一次跑两遍" ⇒ 先看窗口有没有量纲、0 有没有被当成未设。

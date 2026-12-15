@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 module: SI
 description: >-
@@ -88,3 +88,10 @@ description: >-
 - **★宿主要防递归与竞态**：宿主不再生宿主（用环境标记降级为同进程）；有模块导入持锁期间不许起宿主。
 - **★隔离方不能自选退出**：开关与启动器只读受管覆盖层（系统级 > 档级），绝不读裸用户配置，否则"被隔离的那一方"能把自己放出来。
 - **判据**：隔离模式下出现"字段变空/类型不对" ⇒ 查跨边界类型重建；出现"明明配了隔离却不生效" ⇒ 查读取的是不是受管覆盖层。
+
+## r1347C-4 · "一个进程就是那个档"是 bug 类：在飞状态按（home, job）键控，释放要用注册时的键（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `Per-profile process assumptions are the bug class. One process ticks N homes, so anything keyed on "this process's profile" is wrong` / `in-flight state ... is keyed by _inflight_key(job_id) = (home key, job id) — two profiles legitimately carry a daily-brief` / `A claim is released under the key it was registered with ... Pass the registering home ... Never rebuild a home from a key half` / `Ticked-home state is reclaimed when a home leaves the set`）
+
+- **★单进程服多档时，"进程级单例"必然串味**：在飞任务表、重试计数、并行池、失败退避都必须按 **(home 键, 任务 id)** 复合键存；两个档各有同名日常任务是完全合法的，裸 id 会让 A 的运行回答 B 的空闲问题。
+- **★领取与释放必须同一个键**：领取发生在"某个档的作用域"里，释放若在主线程（作用域已退出）解析，就会解析到启动档——于是每个次级档的领取都泄漏，任务跳过窗口直到强制回收。**不要从复合键的一半重建 home 路径**（键做过规范化）。
+- **★集合变化要回收**：本轮服务的 home 列表每轮重发布，离开集合的 home 的并行池要被回收，否则每个曾服务过的 home 永久留一个线程池。
+- **判据**：多实例下出现"任务卡在运行中/幽灵任务/资源不释放" ⇒ 查键是不是裸 id、释放是不是在作用域外解析。

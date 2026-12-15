@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.25.0
+version: 2.26.0
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL逆强化学习（演示反推奖励·歧义消歧·MaxEnt/GAIL/CIRL·迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3视作TD3特例）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心（ICM前向误差+逆向模型滤噪·RND固定目标r_int=||z_pred−z_target||²解noisy-TV·NGU长短探索57 Atari超人类）；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）；Ape-X分布式优先经验回放（行动学习解耦·百级CPU actor+集中式优先replay+单GPU learner·actor算|TD|初优先级·不同ε探索·double-Q+nstep·Ape-X DPG=DDPG·57游戏墙钟减半数据百倍）；R2D2循环回放DQN（Ape-X加LSTM·回放致循环状态陈旧·stored state+burn-in）SIL自我模仿（只学R>V正部·下界Q免重要性采样）EfficientZero（SimSiam时序一致）Rainbow DQN（六改进集成Double/PER/Dueling/多步/分布式C51/Noisy·消融回答哪些可叠加且贡献不均·数据效率与终值SOTA）
 license: MIT
 metadata:
@@ -476,3 +476,11 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★消融才是核心贡献，别只读成「集成 SOTA」**：原论文摘要「We also provide results from a detailed ablation study that shows the contribution of each component to overall performance」——价值在实验回答哪些扩展可叠加、各贡献多少。ICML2021《Revisiting Rainbow》在有限预算小规模环境逐组件增删，结论「每一个算法组件的添加都确实改进了基础 DQN 的学习效果」，但组件交互受超参与计算预算影响；原论文混合优势约 7 百万帧后显现、4400 万帧后大幅领先随后趋平。→ 判据：**「集成最优」是特定评测设定下的结论**，不同预算/超参下增益会变；引用必须带消融口径，禁把「组合有效」读成「每件在任何设定都同等重要」。
 - **★实证边界与后续**：摘要逐字组合在 Atari 2600「state-of-the-art performance ... both in terms of data efficiency and final performance」；后续 van Hasselt et al.2019 给数据高效版 Rainbow（针对 100K 交互步优化超参），CURL 用 Efficient Rainbow 作 Atari 100k backbone（在 Atari100k 上 CURL 比 Efficient Rainbow 高 2.5 倍口径）。→ 判据：**Rainbow 是「DQN 之上六改进的集成本」而非新算法族**；帧数/步数基准不同不可直接横比。与 §r1273B Ape-X/§r1277B R2D2（分布式+回放架构）分工=那些改数据生产与隐状态，Rainbow 集成价值函数层改进。
 - **提升层**：工作流（DQN baseline 该叠哪些改进的取舍）/ 可复用 Skill（Rainbow 六组件消融口径核对）。触发词：Rainbow DQN、Hessel 2017、六改进集成、Double/PER/Dueling/Noisy/C51、multi-step、Revisiting Rainbow、数据高效版。来源=arXiv:1710.02298 原论文摘要+凤凰科技 DeepMind 官方编译全文+澎湃 ICML2021 Revisiting+CURL 引用交叉，≥4 独立域均 2026-12-14。
+
+## r1347C-2 · 每个周期发生都要记账：先推进下一次再派发（至多一次），标记与恢复各一次（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `tick() advances next_run_at BEFORE dispatch (at-most-once across a mid-run crash) and stamps pending_slot in the same save` / `a scan that finds the stamp with a dead owner restores the instant ONCE, the executions ledger's scheduled_instant blocks a second fire` / `Never drop a slot silently` / `Background delegate_task is process-local; work that must survive restarts is a cron job`）
+
+- **★先记账再干活，才能"至多一次"**：派发前把"下一次时间"推进并把"本次触发槽位标记"在同一次保存里写下——中途崩了最多是这一次没跑（可检测），绝不会变成跑两次。
+- **★恢复只允许一次**：扫描发现"标记在、主人已死"时只把该时刻恢复一次；执行账本里已有"该计划时刻跑过"的记录就拒绝第二次发射。**恢复逻辑本身要有幂等门**。
+- **★静默丢槽位是硬缺陷**：跳过必须落一条带原因日志（超出宽限/被合并/门控拒绝），"任务看起来在但某次没动静"只能靠这条线索定位。
+- **★要活过重启的工作不能放在进程内后台**：进程内后台委派随重启消失；跨重启的工作要么是定时任务，要么是显式后台进程 + 完成通知。
+- **判据**：出现"某次没跑、也不知道为什么" ⇒ 查槽位标记与跳过原因；出现"同一时刻跑了两遍" ⇒ 查是否派发后才推进时间。

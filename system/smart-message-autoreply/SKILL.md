@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -349,3 +349,10 @@ modules: OI,PI
 - **★中间发送必须打标**：除"本轮最终"以外的任何发送（过程说明、分段收尾）都要带内部标记，否则封口拦截会把**实时流用中间文本封死**——之后的正文再也进不去。出口有几处，每一处都要做同样检查。
 - **★补齐用编辑不用重发**：已经有封口消息时，后续内容先 `edit_message` 改那条；只有"没有可编辑消息"才 `send()`。判据：**重复消息几乎都不是"发多了"，而是"没找到该改的那条"**。
 - **★判据**：出现重复终稿/流卡死，按四条顺序查（前缀稳定 → 最终宣布 → 中间标记 → 编辑对账），别先怀疑平台。**提升层**：工具（投递接口）+ 工作流（流式契约）+ 可复用 Skill（四条验收）。与既有"防重复发送"分工：那条管去重键，本条管**同一轮内的帧与封口**。
+
+## r1347C-5 · 定时任务的会话是独立会话：可跳过记忆、只在准入名单内镜像到对话面（来源：GitHub `NousResearch/hermes-agent`·`cron/AGENTS.md`，SHA `295159e9c902eef43ec83adcef396df0b410c77b`，2026-12-15 r1347C 经 GitHub MCP 实拉全文；逐串命中 `Cron sessions pass skip_memory=True; memory providers intentionally do not run during cron` / `Cron execution has its own session. Eligible continuable deliveries may mirror or seed the reply-facing conversation: origin, origin-less home fallback, user-written bare-platform home, or opted-in explicit targets` / `all expansions do not gain home mirror eligibility` / `Mirrored briefs are labelled user turns appended at a turn boundary, preserving role alternation`）
+
+- **★定时执行有自己的会话，不寄生在对话面**：默认跳过记忆（记忆写入不该被定时任务污染）；是否"把这轮结果镜像到用户正在看的对话"是一个**单独的准入判定**，不是默认行为。
+- **★镜像资格是白名单，且扩张不自动继承**：来源会话、无来源时的归属档回落、用户手写的裸平台归属、显式勾选的目标——这四类才可镜像；**"投给所有人"这类扩张不给镜像资格**，否则一条定时简报会泼进一堆会话。
+- **★镜像的写法有线格式**：作为"用户轮"追加在轮边界上并保持角色交替，不能当作助手自说自话插进中间；否则上下文角色错乱、后续解析全歪。
+- **判据**：定时输出"跑到别人对话里/记忆被定时任务写脏/角色交替报错" ⇒ 查准入名单与追加位置。
