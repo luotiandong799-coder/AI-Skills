@@ -2,7 +2,7 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).、工具过载、上下文爆、按需加载、渐进式发现、search_tools、catalog/inspect/execute、阈值切换、服务器按需连、代码模式、组合调用、沙箱执行、逐次授权、跨 server 不可信、MCP 调试、Inspector、stdio 日志、协议协商、server/discover、_meta 字段、-32022、-32602、-32021、启动路径、工具契约文本表面、别名推回、did you mean、错误即纠错清单、读后写账本、头尾落盘、四模型回归
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.86.2
+version: 1.87.0
 module: OI
 modules: OI
 ---
@@ -472,3 +472,11 @@ Load these resources as needed during development:
 - **★关闭必须 `close()` 与 `closeAllConnections()` 配对**：handler 可能长期挂住响应（SSE），这类连接永不自结，不强制关闭则 teardown 挂死；TLS 连接只在握手后才计入，故需同时跟踪裸 TLS socket 与 upgraded socket 并在处置时销毁。
 - **判据**：监听失败就走“先用 HTTP 起” ⇒ 静默降级成明文；只调 `close()` ⇒ 关闭卡在少数长连接上；把客户端断连当致命错 ⇒ 一个坏请求带走整个服务。
 - **提升层**：工具（启动硬失败面与关闭配对）／安全（默认环回、拒绝通配绑定、TLS 不降级）／可复用 Skill。
+
+## r1346B-1 · 工具暴露的三道门：会话才是"表面"判据、schema 不点别家工具、三处接线才可见（来源：GitHub `NousResearch/hermes-agent`·`tools/AGENTS.md`，SHA `8b346a3a85d9e043f64bc8a0a91d6c16f3673421`，2026-12-15 r1346B 经 GitHub MCP 实拉全文；逐串命中 `Surface capability is a property of the SESSION, never of the process env` / `The toolset is the surface gate` / `check_fn answers reachability or opt-in, never surface` / `Schema descriptions must not name tools from other toolsets` / `registry.py: add "tools.your_tool" to _TOOL_MODULES` / `a tool is only exposed if a toolset names it` / `assert contracts ... rather than tool counts`；全库 `_DYNAMIC_SCHEMA_REWRITERS` 1（零散））
+
+- **★能力属于会话，不属于进程环境**：只有当"对面是谁"才对的能力（桌面面板、内嵌浏览器、消息表情、项目面）必须从**会话自身的来源**判；读后端环境变量在"客户端与后端分离"的拓扑上（SSH / URL+Token / 云）是**静默 no-op**——工具被摘掉、提示却还告诉模型"你在桌面应用里"。
+- **★toolset 做表面门、`check_fn` 只判可达**：这类工具不放核心包而放具名 toolset，由网关按会话 platform 折入；`check_fn` 只回答"桥接好了吗 / 用户开没开"，绝不回答"我是不是某个 GUI 起的"。判据：**答案随"对面是谁"变 ⇒ 归会话；只随"装没装、授权没"变 ⇒ 归进程**。
+- **★schema 描述不许点别家工具**：浏览器工具里写"优先用 web_search"很危险——那工具可能没 key、没开集，模型照样调然后幻觉；交叉引用要**动态注入**，不写死在描述里。测试断言契约（每个注册工具都属某个 toolset、没有描述点别家工具），**不断言工具数量**。
+- **★注册 ≠ 暴露，三处接线缺一不可**：① 模块里 `registry.register()`；② 登记进 discovery 的模块清单（漏了有 `just check` 挡）；③ 进某个 toolset 名单（**漏了 schema 有、模型永远看不到**）。"我加的工具没出现"先查第③处。
+- **★提升层**：工具（工具面暴露）+ 工作流（新增工具接线单）+ 可复用 Skill（三道门检查）。与 r1345B-2 分工：那条讲"该放哪一级能力"，本条讲"放好之后怎么才可见"。

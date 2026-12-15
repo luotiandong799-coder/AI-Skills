@@ -2242,3 +2242,11 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★装不上守卫的子会话一律不许驱动**：`fork-ceiling-uninstalled` 拒绝每一条 prompt；安装按子会话逐个验证，而不是"宿主装过就算"；scope 拒绝替换 ⇒ 该子会话被拒，绝不带着部署自己的工具发布出去。
 - **★写不出的窗口要写在文档里**：子会话 id 由 owner 侧请求铸造，宿主若在"建完子会话"与"记下子会话"之间死掉，重试时认不出它、会建第二个；要闭合这个窗口必须让控制器请求接受"调用方指定的子会话 id"。→ 判据：无法闭合的幂等窗口，比假装闭合更安全的是**明确标注它存在**。
 - **提升层**：工具（幂等键与边界比较）／工作流（重试三态）／可复用 Skill（"身份只装不变量"）。
+
+## r1346B-4 · 容量按"交付单元"算、停止只扇到活动子、schema 失配不丢子结果（来源：GitHub `NousResearch/hermes-agent`·`tools/AGENTS.md`，SHA `8b346a3a85d9e043f64bc8a0a91d6c16f3673421`，2026-12-15 r1346B 经 GitHub MCP 实拉；逐串命中 `Units of one call share ONE pool slot (slot_key in background._dispatch) — never count units against capacity` / `the executor is sized by live UNITS and the stall clock arms when the runner starts` / `A turn's hard interrupt reaches only _active_children` / `background units are detached at dispatch and survive it on purpose` / `only the explicit /stop command ... and session close/reset end them` / `a miss after the one retry keeps status: completed with the raw text in summary plus schema_valid: false` / `never discard a child's result`；全库 `active_children` 0 / `slot_key` 0 / `schema_valid` 0）
+
+- **★容量按单元不按任务**：一次批量派发拆成若干交付单元（同 `group` 的合报、未分组的各自单报）；**同一次调用的单元共享一个池位**，执行器按"活单元"配比，别把单元数当任务数硬卡，否则一次批量就自我限流。
+- **★停滞时钟从"真开跑"起算**：排队的单元不算停滞，否则排队越久越容易被误判超时杀掉。
+- **★硬中断只扇到活动子**：轮次中断（停止按钮 / 打断消息）只及当前活动子；**后台单元在派发时已分离、按设计幸存**——后台子代理独立于发起它的对话。只有显式停止命令与会话关闭/重置才结束它们；深度 >0 的委派一律同步，所以停止会递归进子自己的活动子。
+- **★schema 失配不丢结果**：结构化输出重试一次仍不合 schema 时，状态保持完成、原文进摘要，附"不合 schema"与错误明细；**绝不因为格式不对就丢掉子代理干出来的东西**。
+- **★判据**：用户按停止后后台还在跑不是 bug；想让"停止"连后台一起收，用显式停止命令。**提升层**：工作流（并发与停止语义）+ 工具（池位/时钟/结构化输出）。与 r1346B-3 分工：那条管进程树，本条管委派单元。

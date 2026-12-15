@@ -43,3 +43,18 @@
 - `wb-workspace-architecture`：执行世界内的一致性（本技能讲跨世界）。
 - `wb-tool-governance`：进程范围与超时的通用语义。
 - `remote-desktop-access`：图形界面远程控制（本技能只讲命令行/文件/进程）。
+
+## r1346B-2 · 子进程环境只经一个构建器：替"被服务的档"干活就剥掉发起档的残留（来源：GitHub `NousResearch/hermes-agent`·`tools/AGENTS.md`，SHA `8b346a3a85d9e043f64bc8a0a91d6c16f3673421`，2026-12-15 r1346B 经 GitHub MCP 实拉；逐串命中 `Every spawn goes through one env builder` / `a child that acts FOR the served profile ... uses served_profile_child_env(target_home=, inherit_credentials=)` / `launch-profile .env / TERMINAL_* residue dropped (strip_launch_profile_env), the target home pinned, only the target's own secrets overlaid` / `os.environ.copy() / dict(os.environ) pins the launch profile; contextvars do not cross process boundaries, so resolve before Popen` / `New threads from scoped code use agent.memory_provider.spawn_context_thread`；全库 `served_profile` 0 / `strip_launch_profile_env` 0）
+
+- **★一个出口包所有 spawn**：终端、代码执行、后台进程、委派子、ACP/MCP stdio 子进程的环境都从同一个 builder 出；出现第二个拼环境的地方，等于给"继承了什么"开洞。
+- **★替别人干活先剥自己的身份**：代表被服务档的子进程走 `served_profile_child_env(target_home=…, inherit_credentials=…)`——丢掉发起档的 `.env` 与 `TERMINAL_*` 残留、钉住目标 home、只覆盖目标自己的秘密。判据：`os.environ.copy()` 天生钉"发起者"，拿它替别人跑就是身份串味。
+- **★作用域在 `Popen` 之前解析**：contextvars 不跨进程边界；新线程用带作用域的封装（`spawn_context_thread`），裸 `threading.Thread` 会丢作用域。
+- **★信任也按档记**：MCP 服务器信任键在被服务的 home 上，第二个档绝不采用发起档对同名服务器的信任。
+- **★判据**：多档环境里"同一条命令 A 档对、B 档读错 key"⇒ 先查环境构建器，不是查业务代码。**提升层**：工具（子进程环境）+ 工作流（多档接入单）。与 r1346A-5 分工：那条讲置位，本条讲"子进程该继承谁"。
+
+## r1346B-3 · 终止进程树先信父：先让父自己回收子树，再补刀存活者（来源：同上 `tools/AGENTS.md`，SHA `8b346a3a85d9e043f64bc8a0a91d6c16f3673421`；逐串命中 `ProcessTerminationMixin._terminate_host_pid snapshots the descendants, SIGTERMs only the recorded parent, waits terminal.daemon_term_grace_seconds for it to exit and reap its own children, then SIGTERMs the snapshot survivors and SIGKILLs whatever ignored both` / `Never SIGTERM descendants before the parent: killing a browser's zygote mid-shutdown turns exit 0 into a SIGTRAP core dump` / `_stop_systemd_unit ... runs only after that PID kill`；全库 `先杀父` 0 / `daemon_term_grace_seconds` 0）
+
+- **★顺序是"父 → 等 → 幸存者 → 顽固者"**：先给后代拍快照，只对**记录的父**发 SIGTERM，等它退出并回收子树（宽限期可配），再对快照幸存者 SIGTERM，两轮都不理的才 SIGKILL。判据：**先杀后代会把"优雅退出"变成崩溃**（浏览器 zygote 被提前杀掉，退出码从 0 变成 core dump）。
+- **★"父已确认死亡"才轮到进程组/单元级手段**：systemd unit 停（杀整组）只在 PID 死亡或被回收后执行，绝不做活着的父收到的第一个信号。
+- **★留下的孤儿要记账**：没交接的后台进程落在结果里（`orphaned_processes`），退出但没读的记为未读完成——别让"看起来没输出"掩盖一个还在跑的进程。
+- **★判据**：脚本/浏览器/后台任务被中断后出现 core dump 或退出码异常 ⇒ 查终止顺序，不查业务。**提升层**：工具（进程树终止）+ 工作流（优雅停止）。与 r1345A-4 分工：那条讲增量重建的降级，本条讲进程侧的降级。

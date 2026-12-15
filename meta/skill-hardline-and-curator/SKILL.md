@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.0.0
+version: 1.1.0
 agent_created: true
 module: META
 description: >-
@@ -49,3 +49,9 @@ description: >-
 - **★上限是归档，不是删除**：最坏结果只是移到 `.archive/`，可恢复。
 - **★判据**：清理逻辑里出现"按名字直接删"⇒ 越界；复核提示里出现一个读不到的技能 ⇒ 候选集筛错了。
 - **★与 r1201C-1 分工**：那条讲两档节奏（14 天 stale / 30 天归档）、零使用宽限、pin 与 cron 引用跳过；本条补**候选集可见性与 pin 的两面性**，重叠约 40%。**提升层**：工作流（生命周期治理）+ 工具（候选集与 pin 语义）。触发词：created_by agent、disabled skills、prune_builtins、pinned delete refusal。
+
+## r1346B-5 · 指令型工具不给分页：模型只读第一页，后面的当不存在（来源：同上 `tools/AGENTS.md`，SHA `8b346a3a85d9e043f64bc8a0a91d6c16f3673421`；逐串命中 `No offset/limit on instructional tools (skills, prompts, playbooks) — models read page 1 and skip the rest (root rubric)`；全库 `分页` 56（均指文档读取或历史翻页，无"指令型内容禁分页"这条判据））
+
+- **★指令、提示、操作手册这类"要照着做"的内容不要 offset/limit 参数**：给了分页，模型读第一页就当成全文，后面几步直接消失——**它不是"懒得翻"，而是"不知道还有"**。
+- **★超长就重写，不要切页**：把指令压到一页能读完（删导语、删重复的前置说明、把细节移到引用文件），或在正文顶部写"完整清单见 X"让模型自己去取；分页是给检索用的，不是给执行用的。
+- **★判据**：一份技能/剧本/检查单出现"第 2 页"且被模型漏读 ⇒ 结构问题，不是模型问题。**提升层**：可复用 Skill（技能结构）+ 工具（工具面设计）。与 C-1「描述在索引宽度内说完」同源分工：那条管描述长度，本条管正文可读性。
