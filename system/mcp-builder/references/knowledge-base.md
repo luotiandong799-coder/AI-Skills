@@ -869,3 +869,44 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - 免费面与收费面同处标注（终端看板「no API key needed」vs API 要 key）。
 - 全库 `tools/list` 59 命中均为会话移除/确定性排序，无“公开发现/鉴权调用”分级用法。
 - 提升层：工具/可复用 Skill。触发词：public tools/list、two-tier gate、免费入口标注。
+
+## r1340B-1 · 产物 rev 只由 mtime/ctime/size 派生、不哈希字节：“有没有变”与“读不读字节”分开（来源：deepseek-harness `docs/subsystems/client-modules.md`，SHA `494f84b881320e1a079a45b9b79e16d41a12f8b8`，2026-12-15 r1340B 经 GitHub 工具实拉全文；逐串命中 `derives each row's rev from the entry's mtime, ctime, and size, without hashing executable bytes` / `The same artifacts retain their revisions across Host restarts` / `A fiber restart from the same source that finds the same declaration and bundle metadata keeps its row and rev and reads no bundle bytes`）
+
+- **★`rev` 由 mtime、ctime、size 三者派生，不哈希可执行字节**：同一份产物跨宿主重启保持同一个 rev ⇒ 客户端 URL 不变、可长期 immutable 缓存；内容改了而 mtime 未变仍能捕捉，靠的是 ctime（原文显式写“包括保留 mtime 的写入”）。
+- **★“有没有变”与“读不读字节”是两件事**：重启时同源、声明与 bundle 元数据都没变 ⇒ 复用原行与原 rev、**一个字节都不读**；只有 rev 变化的那次重建才读新字节、重构图、发通知。
+- **★资产基线要早于读取**：`artifactBaseline(id)` 在“当前快照被读之前”捕获 path/mtime/ctime/size，供装 watch 时比对——否则“启动后、装 watch 前”的那次写会消失进 watcher 的初始快照。
+- **判据**：拿内容哈希当 rev ⇒ 每次启动全量读盘、缓存全失效；只看 mtime ⇒ `cp -p` 类保留 mtime 的写入被漏掉；装 watch 才取 stat ⇒ 中间那次写永远不触发。
+- **提升层**：工具（变更检测面）／工作流（重建与缓存发布）。
+
+## r1340B-2 · 启动严、运行宽：激活期聚合成一次响亮失败，稳态单点只 warn；枚举失败要“消费该批、状态不动、等下次通知”（来源：同上，SHA `494f84b8`；命中 `aggregate into a composition error` / `In steady state, package failures log warnings without preventing other names from being reconciled` / `consumes the failed batch` / `leaves package state and the published graph unchanged` / `waits for another notification before retrying`）
+
+- **★错误等级按阶段定**：激活期把畸形声明、缺 bundle、flush 枚举失败**聚合成一个明显失败**（fiber 失败 + boot 上报）；稳态里单个包坏只 warn，其他名字照常重建。
+- **★枚举失败的重试纪律**：消费掉这批、只打一条警告、包状态与已发布图**都不动**，受影响的名字等下一次通知再试——不原地循环、不带着半成品继续。
+- **★重建时不改 Loader 条目**：reconcile 期间禁止同步增删 Loader 条目；激活时先播种全部名字再同步 flush，之后的变更排到微任务批。
+- **判据**：稳态也整批中止 ⇒ 一个坏插件拖死整张表；枚举失败原地重试 ⇒ 死循环刷日志；失败时已发布图被改 ⇒ 线上跑一半新一半旧。
+- **提升层**：工作流（分阶段错误策略）／可复用 Skill（“启动严、运行宽”判据）。
+- **与既有条分工**：`wb-tool-governance` 的 `composition error` 指配置作用域叠加成环，本条指插件表组成失败；同词异义，重叠约 20%。
+
+## r1340B-3 · 未知或过期资源一律 404，绝不让回退页把 HTML 当 JS 交出去；脚本与 map 分离读取（来源：同上，SHA `494f84b8`；命中 `answer 404 rather than serving different bytes or letting the SPA fallback return HTML as JavaScript` / `other methods are 405` / `HEAD returns the same immutable headers without materializing a body` / `ends with a sourceMappingURL that carries the combo query alone`）
+
+- **★同一路由的四种应答**：命中给 immutable 长缓存；**未知/被改的资源列表、缺 rev、过期 rev → 404**（不能“给点别的字节”，更不能让 SPA 回退把 HTML 当 JS 返回，那等于给浏览器一个 200 的假脚本）；非允许方法 405；`HEAD` 给同样的头但不产 body。
+- **★脚本与 map 分离读取**：脚本首次 `GET` 才拼接，`sourceMappingURL` 只带同一个组合查询、**相对于脚本自身目录解析**（相对文档就会挂到页面路由上全失效）；启动、索引渲染、脚本 `GET`/`HEAD` 都不读 map，首个 map `GET` 才读、校验、合成一份 v3 并缓存；没有自有 map 的组件补一个 identity 段（`sourcesContent` 就是捕获的 bundle）。
+- **★asset 与 bundle 的回收语义不同**：bundle/map/chunk 的 body 就是持有的缓冲本身（调用方不得改字节），package asset 每次请求重读、`If-None-Match` 命中给 304、body 保持文件句柄直到被消费或取消。
+- **判据**：404 写成 200 空脚本 ⇒ 排错看到 “unexpected token '<'”；map 相对文档解析 ⇒ source map 全 404；启动就读 map ⇒ 冷启动多一倍 IO。
+- **提升层**：工具（路由应答语义）／可复用 Skill（“假 200”禁令）。
+
+## r1340B-4 · 启动请求按 3 KiB（UTF-8 字节、按较长形态量）贪心切批；bootstrap 全在主入口之前、同一批共享一次传输（来源：同上，SHA `494f84b8`；命中 `at most 3 KiB measured as UTF-8 bytes` / `partitioning uses the longer map form` / `greedily splitting before the map-form URL exceeds 3 KiB` / `rows within one combo share its script transport` / `all bootstrap URLs execute before the graph global and Vite entry` / `immediately` marks the stage-one registration barrier）
+
+- **★预算按“较长的那一形态”量、按 UTF-8 字节算**：URL 里带 map 的查询更长，切批按它判；中文包名一超就是整页白屏，按字符数算等于没算。
+- **★切批只切、不拼**：按行序贪心，超预算前切开，不把多个脚本拼成一份、也不读 map 来决定；每批的 rev 由“有序行 rev”派生，阶段名不进路由。
+- **★两阶段 + 两传输**：`bootstrap` 全部先于图全局与主入口执行（解析阻塞），`application` 全部 preload；同一批的行**共享一次脚本传输**（factory 按执行序注册），不同批各自加载。`immediately` 只是第一阶段的注册屏障标记，不是“提前实例化”。
+- **判据**：按字符数算 ⇒ 非 ASCII 包名超限；bootstrap 与 application 混一批 ⇒ 主入口抢跑读到未注册 factory；把 `immediately` 当预初始化 ⇒ 启动即实例化全部插件，冷启更慢。
+- **提升层**：工具（打包预算）／工作流（加载时序）。
+
+## r1340B-5 · 同一张图按主体投影：宿主拿配置值、其他主体只拿 schema 默认，秘密先剔出再下发（来源：同上 cordis 面，SHA `494f84b8`；命中 `graphFor(principal)` / `every other Peer receives each row's schema defaults in their place` / `secrets removed` / `Each activation receives a new object`）
+
+- **★`graph()` 是 owner 视图，`graphFor(principal)` 是按主体投影**：owner（或进程内调用）拿到配置的同步值，其他主体每行只拿 schema 默认值——同一张图，配置不出宿主。
+- **★图进浏览器前先剔 secrets**：`config` 只带顶层易变字段的同步值，秘密字段不下发；“下发什么”与“存了什么”从一开始就分家。
+- **★`resolveConfigByPackage` 只读别的包**已生效的同步配置，且**每次激活都是新对象**——插件被替换就该拿到新值，缓存旧对象等于读到已退场配置。
+- **判据**：图只有一个版本 ⇒ 远程主体拿到宿主凭据；把 config 当不可变 ⇒ 热替换后仍用旧值；把默认值与真实值混在一处 ⇒ 分不清“没配”与“配成了默认”。
+- **提升层**：工具（按主体投影）／模型（秘密不下发）／可复用 Skill（“同图多面”判据）。
