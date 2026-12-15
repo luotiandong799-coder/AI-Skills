@@ -212,3 +212,23 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★“新建一页只放一个文本框”不是合法最小页**：`<p:sld/>` 要指向 `<p:sldLayout>`，而版式又指向 `<p:sldMaster>`；部件关系断了，文件能打开但该页在部分客户端被判损坏。
 - **★最小页的骨架里本就有一个占位符 `<p:sp>`**：`NonVisualShapeProperties + PlaceholderShape + TextBody + Paragraph`，标题/正文都往占位符里写才能继承版式的字号与位置；另起文本框就绕开了继承链。→ 判据：**“字号/位置不跟模板走”，先看是不是没走占位符**。
 - **提升层**：工具（部件关系）/ 工作流（新建页顺序：先版式后内容）。触发词：sldLayout、sldMaster、PlaceholderShape、最小页、部件关系。
+## r1362C-1 · 主题色由「12 个色槽 + 一层 clrMap 映射」两段构成，版式还能覆盖映射（来源：Microsoft Learn《Working with handout master slides》13,845B（引 ISO/IEC 29500）、《ColorMap 类》19,686B 与 Microsoft Q&A《Different default shape formats in different slide layouts》4,854B，2026-12-16 r1362C 实拉；逐串命中 `This element specifies the mapping layer that transforms one color scheme definition to another` / `Each attribute represents a color name that can be referenced in this master, and the value is the corresponding color in the theme` / `<p:clrMap bg1="dk1" tx1="lt1" bg2="dk2" tx2="lt2"` / `this specifies exactly which colors the first 12 values refer to in the color scheme` / `<p:clrMapOvr>` / `<a:masterClrMapping />` / `overrideClrMapping bg1="lt1" ... accent1="accent6"`；全库 `clrScheme` 0 / `clrMap` 0 / `clrMapOvr` 0）
+
+- **★颜色是两段式：先有槽，再有映射**：theme 的 `clrScheme` 给 `dk1/lt1/dk2/lt2/accent1-6/hlink/folHlink` 十二个槽填值；母版用 `p:clrMap` 把语义名 `bg1/tx1/bg2/tx2` 映射到这些槽。→ 判据：**换品牌色改 `clrScheme`，换“哪个色当背景”改 `clrMap`，两件事别混**。
+- **★想只改某个版式的取色，用 `clrMapOvr`**：版式里写 `<p:clrMapOvr><a:overrideClrMapping .../></p:clrMapOvr>` 就能让该版式的 Accent1 指向 accent6；写 `<a:masterClrMapping/>` 表示照抄母版。→ 判据：**“只有某一版式的形状默认颜色不对”＝查该版式 clrMapOvr，不用动主题**。
+- **★一个主题只能挂一个母版**：想在一个文件里用两套主题，只能建多个母版，代价是用户侧换主题、复制页都会变乱。→ 判据：**“多套配色”优先做 overrideClrMapping，而不是复制母版**。
+- **提升层**：工具（theme/clrMap/clrMapOvr 三层）/ 工作流（品牌色落地与版式差异）/ 可复用 Skill（改色改哪一层判据）。触发词：clrScheme、clrMap、bg1、tx1、clrMapOvr、overrideClrMapping、masterClrMapping、主题色不生效。
+
+## r1362C-2 · 字体方案分 major/minor 两套，每套三路字体；中文跟 `ea`/`script Hans` 走，不跟 latin（来源：Microsoft Learn《Creating Document Themes with the Office Open XML Formats》51,784B 与 Microsoft Q&A《Export Color Themes in Powerpoint》10,152B 的主题 XML 实例，2026-12-16 r1362C 实拉；逐串命中 `<a:majorFont>` / `<a:minorFont>` / `<a:latin typeface="Cambria" />` / `<a:ea typeface="" />` / `<a:cs typeface="" />` / `<a:font script="Hans" typeface="宋体" />` / `<a:fontScheme name="Office">`；全库 `majorFont` 0 / `fontScheme` 0 / `script="Hans"` 0）
+
+- **★标题与正文是两套字体，不是一种**：`majorFont` 管标题、`minorFont` 管正文，各含 `latin`/`ea`/`cs` 三路；占位符文本按字符所属脚本选路。→ 判据：**“标题字体改了正文没变”是正常的，它们本来就分属两套**。
+- **★中文只看 `ea` 与 `script` 项**：默认主题 `ea` 是空串、靠 `<a:font script="Hans" typeface="宋体"/>` 兜底；只设 `latin` 对中文无效。→ 判据：**“改了 latin 中文还是宋体”，要改 `ea` 或 Hans 那条**。
+- **★字体名与主题名都要写**：`fontScheme@name` 是主题字体集的名字（如 Office），改字体不改名，PowerPoint 的主题字体下拉里仍显示旧名，容易误判“没生效”。→ 判据：**验收要看字形，不要只看主题下拉的标签**。
+- **提升层**：工具（theme fontScheme 结构）/ 工作流（中英混排交付的字体验收）/ 可复用 Skill（字体改不动判据）。触发词：majorFont、minorFont、fontScheme、ea、script Hans、中文字体不生效。
+
+## r1362C-3 · 备注页是一条独立部件链：备注页 + 备注母版 + 备注母版的主题，还要回指幻灯片（来源：Microsoft Learn《Working with notes slides》，2026-12-16 r1362C 实拉；逐串命中 `Add a new NoteSlidePart if one does not already exist` / `Add a NoteSlide to the NoteSlidePart if one does not already exist` / `notesSlidePart.AddPart(slidePart)` / `Add the required NotesMasterPart if it is missing` / `Add a new ThemePart for the NotesMasterPart` / `New P.PlaceholderShape() With {.Type = PlaceholderValues.Body, .Index = 1}`；全库 `NotesSlidePart` 0 / `notesMaster` 0 / `PlaceholderValues.Body` 0）
+
+- **★备注不是幻灯片里的一个文本框，是独立 part**：每页备注 = `NotesSlidePart`（含 `p:notesSlide`）+ 必需的 `NotesMasterPart` + 备注母版自己的 `ThemePart`；三件缺一，PowerPoint 打开会提示修复。→ 判据：**“备注导不出来/打开要修复”，先查 NotesMasterPart 与它的 ThemePart 在不在**。
+- **★关系是双向的**：备注页要 `notesSlidePart.AddPart(slidePart)` 回指所属幻灯片，幻灯片侧才有 `NotesSlidePart`；只建单向关系，备注能写但定位不到源页。→ 判据：**备注内容跑到别的页，查回指关系**。
+- **★正文备注用 Body 占位符（Index=1）**：备注页里放 `PlaceholderShape{Type=Body, Index=1}` 的 Shape，PowerPoint 才认它是“备注正文”，否则当普通形状、打印备注页时可能不出现。→ 判据：**“演讲者视图里看不到备注”，先查占位符类型不是查文字**。
+- **提升层**：工具（notes part 三件套与关系）/ 工作流（带备注交付的装配顺序）/ 可复用 Skill（备注丢失判据）。触发词：NotesSlidePart、NotesMasterPart、notesMaster、演讲者备注、备注丢失、PowerPoint 修复。
