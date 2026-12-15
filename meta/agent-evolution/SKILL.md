@@ -1,7 +1,7 @@
 ---
 name: agent-evolution
-version: 2.26.0
-description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL逆强化学习（演示反推奖励·歧义消歧·MaxEnt/GAIL/CIRL·迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3≈TD3）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心（ICM前向误差+逆向模型滤噪·RND固定目标r_int=||z_pred−z_target||²解noisy-TV·NGU长短探索57 Atari超人类）；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）；Ape-X分布式优先经验回放（行动学习解耦·集中优先replay+actor算|TD|初优先级·double-Q+nstep·57游戏数据百倍）；R2D2循环回放DQN（Ape-X加LSTM·回放致循环状态陈旧·stored state+burn-in）SIL自我模仿（只学R>V正部·下界Q免重要性采样）EfficientZero（SimSiam时序一致）Rainbow DQN（六改进集成Double/PER/Dueling/多步/分布式C51/Noisy·消融回答哪些可叠加且贡献不均·数据效率与终值SOTA）MADDPG（CTDE·联合动作critic·只对自身a_i求梯度·非平稳性）
+version: 2.27.0
+description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL逆强化学习（演示反推奖励·歧义消歧·MaxEnt/GAIL/CIRL·迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3≈TD3）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心（ICM前向误差+逆向模型滤噪·RND固定目标r_int=||z_pred−z_target||²解noisy-TV·NGU长短探索57 Atari超人类）；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）；Ape-X分布式优先经验回放（行动学习解耦·集中优先replay+actor算|TD|初优先级·double-Q+nstep·57游戏数据百倍）；R2D2循环回放DQN（Ape-X加LSTM·回放致循环状态陈旧·stored state+burn-in）SIL自我模仿（只学R>V正部·下界Q免重要性采样）EfficientZero（SimSiam时序一致）Rainbow DQN（六改进集成Double/PER/Dueling/多步/分布式C51/Noisy·消融回答哪些可叠加且贡献不均·数据效率与终值SOTA）MADDPG（CTDE·联合动作critic·只对自身a_i求梯度·非平稳性）ORPO比值比偏好优化（无参考模型）
 license: MIT
 metadata:
   layer: meta
@@ -485,8 +485,11 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★要活过重启的工作不能放在进程内后台**：进程内后台委派随重启消失；跨重启的工作要么是定时任务，要么是显式后台进程 + 完成通知。
 - **判据**：出现"某次没跑、也不知道为什么" ⇒ 查槽位标记与跳过原因；出现"同一时刻跑了两遍" ⇒ 查是否派发后才推进时间。
 
-## r1351B · MADDPG：集中训练一个看全局的 critic，分散执行时每个 actor 只看自己（AI · 2026-12-15 实拉，6 独立域一手交叉，3 独点；全文见 `references/r1351B_MADDPG多智能体确定性策略梯度.md`）
-- **★独点1 非平稳性根因**：多 agent 同时学习，单 agent 视角环境漂移——DQN 经验回放失效（同自身状态转移不同）、PG 方差增大（环境变化）。MADDPG 以 DDPG 为基，CTDE：训练时 critic 拿其他 agent 状态与动作得准 Q，执行/测试只用 actor 不要 critic 反馈。判据：报"用了 MADDPG"必须点明非平稳性动机。
-- **★独点2 机制**：agent i 持 actor μ_{θ_i}(o_i)（只看本地观测）+ 集中 critic Q_i(x,a_1..a_N)；梯度 `∇_{θ_i}J=E[∇_{θ_i}μ_{θ_i}(o_i)·∇_{a_i}Q_i^μ|_(a_i=μ_{θ_i}(o_i))]`——只对**自身 a_i 求梯度**，他人动作当已知从回放采样；target 软更新。特性（玄策官方）：CTDE✅/异策略✅/无模型✅/离散连续✅/完全中心化❌/完全去中心化❌。稳定原理=把"同伴会怎么做"从隐式假设变 critic 显式输入，非平稳限制在 actor 的同伴采样。每 agent 独立 reward→合作/竞争/混合皆可。
-- **★独点3 边界与加固**：critic 输入维度随 N 线性增长、N 大难训；训练需全局信息部署未必可得；继承 DDPG 超参敏感。鲁棒加固两法=近似他人策略 μ̂_i^j+熵正则、K 子策略集成。判据：报"多智能体CTDE"要分清值分解(QMIX)/actor-critic(MADDPG,MAPPO)/通信(CommNet,TarMAC)三类，MADDPG 是 off-policy 确定性 actor-critic，不与 §r838B QMIX、§r902B DDPG、§r900B GAIL 混。
-- **触发词**：MADDPG、multi-agent actor-critic、CTDE、joint-action critic、non-stationarity、Lowe 2017、1706.02275。来源=arXiv 原论文+NeurIPS proceedings+腾讯云+玄策官方+Walking Labs+FACMAC 6 独立域均 2026-12-15。
+## r1351B · MADDPG（正文下沉 `references/r1351B_MADDPG多智能体确定性策略梯度.md`，零丢失）：CTDE 训练看全局 critic、执行只看本地 actor，非平稳性动机+联合动作 critic 只对自身 a_i 求梯度。
+
+## r1355B · ORPO 比值比偏好优化：无参考模型、SFT 与对齐合成一步（AI · 2026-12-15 实拉，arXiv 官方 PDF 正文 + ACL Anthology + OpenReview PDF + alphaxiv + HF wiki 多独立域交叉，3 独点；全文见 `references/r1355B_ORPO比值比偏好优化.md`）
+
+- **★独点1 洞察**：SFT 的 NLL 在抬高 chosen log-prob 同时**也抬高 rejected 风格**→需惩罚。ORPO 逐字 `a minor penalty for the disfavored generation style is sufficient for preference-aligned SFT`——不设独立对齐阶段，SFT 里就完成偏好（monolithic 单体含义）。
+- **★独点2 目标**：`L_ORPO=L_SFT+λ·L_OR`，`L_OR=−log σ(log(odds(y_w|x)/odds(y_l|x)))`，`odds=P/(1−P)`。用 odds ratio 不用 probability ratio 因**分布更宽、log-odds 对称**（PR 与 SFT 结合会过度压制 dispreferred logits 致退化）；chosen 的 NLL 复用其 logprob→**一次前向同时算 SFT 与偏好信号**，无需第二模型；数值稳定用 log1p/expm1。λ 默认 0.1，过大惩罚盖过学习信号损基础能力。
+- **★独点3 效率+实证**：既不要 reference model 也不要独立 SFT 阶段，实际训练**算力不到 DPO 一半**；仅 UltraFeedback 单 epoch，Mistral-ORPO-β 达 AlpacaEval2.0 **12.20%**/MT-Bench **7.32**，超 13B SOTA；对 DPO 胜率随规模增大。判据：引用带模型规模与基准名，不写普适常数。
+- **分工**：vs §r808B DPO（需 reference+SFT 两阶段）/§r797C PPO+§r880B TRPO（在线 RL 要 reward model）/§r815B CQL+§r820B Decision Transformer（离线 RL 非偏好对齐）。触发词：ORPO、2403.07691、odds ratio、reference-free、monolithic、EMNLP2024。来源=arXiv:2403.07691+ACL 2024.emnlp-main.626+OpenReview+alphaxiv+HF wiki 多域逐字，2026-12-15。

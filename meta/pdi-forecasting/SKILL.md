@@ -1,9 +1,9 @@
 ---
 name: pdi-forecasting
-description: 预测与概率判断（PDI）：估计事件/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1/事件级检出）；X05/X50/X95/Cooke；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（平均池化·PDM季节bottom-up趋势top-down·FMM各尺度预测器求和）；Informer概率稀疏注意力(ProbSparse·O(LlogL)·蒸馏·AAAI2021)TiDE密集编码（MLP编解码·协变量高速公路·线性残差）Crossformer跨维度依赖（DSW·TSA router·HED）；TCN时序卷积（因果卷积·膨胀卷积·感受野·残差块）
+description: 预测与概率判断（PDI）：估计事件/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1）；X05/X50/X95/Cooke；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（PDM bottom-up趋势/FMM求和）；Informer概率稀疏注意力(ProbSparse·O(LlogL)·蒸馏·AAAI2021)TiDE密集编码（MLP编解码·协变量高速公路·线性残差）Crossformer跨维度依赖（DSW·TSA router·HED）；TCN（因果·膨胀卷积·感受野·残差块）；DCRNN时空图预测（双向随机游走·DCGRU·排程采样）
 module: PDI
 modules: PDI,TI,DI
-version: 1.61.0
+version: 1.62.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -482,12 +482,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★自相关=序列级连接，不是又一种稀疏注意力**：随机过程自相关 `R(τ)=lim (1/L)Σ X_t X_{t−τ}` 作周期 τ 未归一置信度；取 Top-k（k=⌊c·log L⌋）周期 → softmax 置信 → `AutoCorrelation(Q,K,V)=Σ Roll(V,τ_k)·R̂(τ_k)`，把同相位子过程回滚对齐后聚合。原文 `different from the point-wise dot-product aggregation in self-attention family`、`O(L log L)`。→ 判据：**self-attention 点级 Q·K，Autoformer 按周期 τ 把连接提到子序列级**；与 Informer(r1246C ProbSparse 点级+蒸馏)、TimesNet(r1221C 折 2D 视觉核) 分工=本条用周期时延 Roll 聚合；无强周期时 R(τ) 置信度低、Top-k 退化是边界。
 - **★实证**：六基准 38% 相对提升（energy/traffic/economics/weather/disease 五应用，摘要逐字）；多头 d_model/h、encode 的 K/V resize 到 O、Q 来自解码器前一块。与 ARIMA(r820C) 分工=后者 ACF/PACF 显式线性建模，本条把自相关做深度模型的连接算子。来源=arXiv:2106.13008 v1/v3 PDF 全文逐字+abs+腾讯云清华解读+幻方量化+arxiv.vip，4 独立域均 2026-12-12；PDF 直链本地回退禁用如实登记。触发词：Autoformer、Auto-Correlation、序列分解、渐进分解、时延聚合、Top-k 周期、O(LlogL)、子过程对齐。
 
-## r1281C · TiDE 时间序列密集编码器：无注意力的 MLP 编解码，协变量走高速公路直连、全局线性残差把 DLinear 收为特例（PDI · 2026-12-13 实拉，4 独立域一手交叉，3 独点；全文见 `references/r1281C_TiDE时间序列密集编码器.md`）
-
-- **★通道独立 + 纯 MLP 无注意力/循环/卷积，线性扩展**：原文 `embarrassingly simple without any self-attention, recurrent or convolutional mechanism ... enjoys a linear computational scaling in terms of the context and horizon lengths`；残差块=单隐藏层 MLP+ReLU+线性跳跃（稳梯度）+dropout+层归一化；`TiDE采用通道独立的方法 ... 在整个数据集中共享权重`。→ 判据：**不是「又一个 Transformer 变体」**；与 r1223C DLinear（分解+两层线性基线）、r1242C TimeMixer（多尺度混合）、r1277C Autoformer（自相关序列连接）分工=本条走「无注意力+可处理协变量与非线性」路线。
-- **★特征投影→密集编解码→时间解码器「高速公路」（最易误判处）**：动态协变量 `x~_t=ResidualBlock(x_t)` 维度 r→r̃（temporalWidth）使 (L+H) 步拼接可算；密集编码器拼过去 `y_1:L`+投影协变量 `x~_1:L+H`+静态属性 a→展平过残差块出编码 e⁽ⁱ⁾；密集解码器出 H×p 重塑 D⁽ⁱ⁾∈R^{p×H}；时间解码器**每个未来步把 d_t⁽ⁱ⁾ 与 x~_{L+t}⁽ⁱ⁾ 拼接**再过一个残差块出预测——原文 `这种"高速公路"连接确保协变量对预测的直接影响`。→ 判据：**协变量不是一次性拼进编码就完**，未来协变量在解码每步直连；消融显示有时间解码器才捕得住事件尖峰。
-- **★全局线性残差 + 实证口径**：回看窗 `y_1:L` 直接线性映射到预测长度加到最终预测，`确保纯线性模型（类似于 DLinear）仍然是 TiDE 的特例，允许模型在复杂的非线性提供无益处时默认采用更简单的线性映射`；实证交通 720 步 MSE 比 PatchTST 低 10.6%、比最佳 Transformer 推理快 5–10×/训练快 >10×、L≥1440 时 PatchTST GPU 内存耗尽而 TiDE 线性扩展、M5 全协变量 WRMSSE 比 DeepAR 高最多 20%；理论=LDS 设计矩阵最大奇异值远离 1 时线性对应物近最优误差率。→ 判据：**快是相对当时最佳 Transformer 的论文口径**，不写成普适常数；来源 arXiv:2304.08424 v5 PDF+alphaXiv 中英全文+Google Scholar，4 独立域逐字。
-- **提升层**：工具（长上下文轻量预测 backbone）/ 工作流（协变量丰富时优先）/ 可复用 Skill（线性基线→非线性升级判据）。触发词：TiDE、Time-series Dense Encoder、通道独立、残差块、时间解码器、全局线性残差、协变量高速公路。
+## r1281C · TiDE（正文下沉 `references/r1281C_TiDE时间序列密集编码器.md`，零丢失）：通道独立纯 MLP 编解码、协变量高速公路直连、全局线性残差把 DLinear 收为特例。
 
 ## r1321C · TS2Vec（自监督表示层，正文已下沉 `references/r1321C_TS2Vec层次上下文对比表示.md`）：正样本=同一时间戳的 Contextual Consistency，层次 maxpool 出逐点/子窗/实例三粒度表示，下游分类/预测/异常检测；arXiv 纠偏 2106.10466。
 
@@ -496,3 +491,9 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★独点1 因果+膨胀=可计算感受野**：TCN=因果卷积（t 时刻只看 ≤t，无未来泄漏）+膨胀卷积（dilation d 使感受野随层指数增长）+残差块（两膨胀卷积+归一+激活+跳跃），输入输出等长。判据：**感受野=1+2·(2^k−1)（k 残差块、d=2^{0..k-1}、kernel=2）是可算设计变量**，须按回看窗 L 反推 k，不能堆层看效果；与 RNN 分工=非自回归、并行可算、梯度路径固定。
 - **★独点2 无隐藏状态≠无记忆**：Bai 等（arXiv:1803.01271，ICML2018）序列建模任务 TCN 普遍优于 LSTM/GRU，前提是调好感受野与正则（dropout/weight norm）；记忆来自膨胀卷积覆盖的历史窗口，超出感受野的信息结构性丢失。判据：**长序列先算感受野够不够，再谈用不用**，不是又一个无条件替代 RNN 的万能 backbone。
 - **★独点3 与已有技能分工**：与 r1246C Informer/r904C PatchTST（注意力路线）、r1223C DLinear（分解+线性）、r1242C TimeMixer（多尺度混合）分工=TCN 走**卷积归纳偏置+显式感受野**路线。提升层=工作流（回看窗长先算感受野）/可复用 Skill（时序 backbone 选型）。触发词：TCN、Temporal Convolutional Network、因果卷积、膨胀卷积、dilation、感受野、residual block、chomp。来源=Bai 等 arXiv:1803.01271+官方代码+权威解读 ≥4 域逐字，2026-12-15。
+## r1355C · DCRNN 扩散卷积时空图预测：路网当有向图做扩散、图游走抓空间+循环抓时间（PDI · 2026-12-15 实拉，arXiv 官方 abs + alphaxiv v3 + Scholar + ima meta 多独立域交叉，3 独点；全文见 `references/r1355C_DCRNN扩散卷积时空图预测.md`）
+
+- **★独点1 定位**：摘要逐字三挑战=路网复杂空间依赖+路况非线性时间动态+长期预测难；DCRNN 逐字 `model the traffic flow as a diffusion process on a directed graph ... incorporates both spatial and temporal dependency`。空间=图上**双向随机游走**、时间=带 scheduled sampling 的 encoder-decoder。判据：时空**联合**建模，非纯时序 backbone 也非图卷积硬塞 RNN。
+- **★独点2 扩散卷积+双向**：空间算子是有向图上双向随机游走扩散（上游→下游且下游→上游），嵌入 GRU 成 DCGRU 层。消融 `DCRNN-NoConv` 大降、`DCRNN-UniConv` 差于双向→证明双向空间建模是关键。判据：报 DCRNN 必点"有向图+双向扩散"，不能只说用了图卷积。
+- **★独点3 排程采样+实证**：scheduled sampling 治 seq2seq 曝光偏差——训练按概率喂真值或自身预测、概率随训练从真值转向自预测→对推理期自身误差更鲁棒、改善长期预测。METR-LA/PEMS-BAY 上比当时 SOTA 提升 **12–15%**（长时程更显著），ICLR2018，arXiv:1707.01926。判据：12–15% 带数据集与"相对当时 SOTA"口径。
+- **分工**：vs §r1351C TCN（纯时间无空间图）/§r1325C Crossformer（学出来的 attention 跨维度）/§r1277C Autoformer（自相关分解）异命题。触发词：DCRNN、1707.01926、bidirectional random walk、DCGRU、scheduled sampling、METR-LA。来源=arXiv:1707.01926 v3 abs WebFetch200+alphaxiv+Scholar+ima meta 多域逐字，2026-12-15。
