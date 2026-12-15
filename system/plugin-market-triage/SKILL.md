@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.9.3
+version: 1.9.4
 agent_created: true
 module: SI
 description: >-
@@ -182,3 +182,43 @@ node ...\triage.mjs localizable 25
 - **★淘汰要常态化**：官方把"删"写进介绍页而不是 changelog——意味着每次实测都可能删一个。→ 判据：技能库的健康指标要含"最近删了什么"，只有加没有减的库一定在堆积。
 - **与既有条分工**：r1308A-1 管默认连接器准入（成本论证"谁不配默认"）；本条管**已装技能的裁撤依据（受控实测 + 替代品 + 可回滚）**，重叠约 30%。
 - **提升层**：可复用 Skill（技能库裁撤流程）／工作流（对照评测）／模型（去掉拖累触发的技能）。触发词：delete what loses、controlled eval、no measurable gain、plain request beats it、cut list、替代方案、只有加没有减。
+## r1342A-1 · 兼容桥的三重差异分类：注册即拒 / 注册但永不派发 / 行为逐条列差（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/claude-code-mods.md`，SHA `1d125affae2196f4b0f0d4888cf2a16b05118b6a`，2026-12-15 r1342A 经 GitHub MCP 实拉；逐串命中 `Anything not listed here behaves as the reference describes` / `a hook on an event this host never raises is named in a warning when the mod loads` / `a $ call outside the served table rejects with no implementation for <namespace>.<method>` / `classic.* ... Refused at register, like any unknown event name` / `Registered, never raised, named in a warning at load`；全库 `no implementation` 0 / `加载期警告` 0 / `declared but never raised` 0）
+
+- **★把"移植差异"写成三类而不是一段散文**：①**注册即拒**——宿主根本不认识的名字（`classic.*` 这类），在 register 当场抛，不留到运行期才发现；②**注册通过但永不派发**——名字合法、事件表里也有，可宿主这条路径永远不 raise，必须在**加载时点名警告**（`a hook on an event this host never raises is named in a warning when the mod loads`）；③**同名异行为**——事件/成员能跑但语义不同，只能逐条列 diff 表。
+- **★默认条款是"未列即同参考"**，不是"未列即不支持"：`Anything not listed here behaves as the reference describes`——文档的空白区是**承诺**，所以每加一条 diff 就等于从承诺里划走一块；diff 表越长，越说明这个桥不该叫"兼容"。
+- **★未服务的能力要报"点名到方法"的错**：`no implementation for <namespace>.<method>`——拒绝信息里带命名空间与方法名，调用方一眼看出是"这座桥没有"而不是"我传错了"。
+- **判据**：只写 diff 表、不写"注册但永不派发"这一类，等于把最难查的坑（hook 装好了、日志没报错、就是不执行）留给用户。
+- **与既有条分工**：r1265B-3 管"整条声明无效即忽略并警告"（声明解析层）；本条管**宿主能力与插件声明的三向核对**（派发层），重叠约 30%。触发词：bridge compat、never raised、refused at register、no implementation、diff table、未列即同参考。
+
+## r1342A-2 · 一次执行只对应一条日志：next 只许跑一次，改写参数/换工具一律跳过并上报（来源：同上；逐串命中 `A hook may call next more than once; each call runs the chain beneath again` / `next runs once: a second call returns the first run's result` / `One tool execution per logged call` / `a hook (or .catch handler) that rewrites arguments or names another tool is skipped with a report` / `because the logged call runs as logged` / `{ deny }, { result }, observing, and rewriting the result or isError after next work as described`；全库 `logged call` 0 / `next 只跑一次` 0）
+
+- **★`next` 的可重入次数是契约，不是细节**：参考实现允许多次 `next`（每次把底下的链再跑一遍），桥实现**只跑一次、第二次调用直接返回第一次的结果**，理由写死成 `One tool execution per logged call`。
+- **★日志即事实：任何让"执行"和"记录"分叉的改写都被拒绝**：改写参数（把 `command` 换成别的）或改投另一个工具，一律 skip 并上报，因为**记下来的调用就是真正跑的调用**；否定（`{deny}`）、直接给结果（`{result}`）、纯观察、以及在 `next` 之后改写**返回值与 `isError`** 全都允许。
+- **★允许清单和禁止清单的分界线是"是否改变实际执行"，不是"是否改变结果"**：改结果=呈现层，可放行；改参数/改工具=执行层，必须挡。
+- **判据**：为了"帮用户改一下命令"而放行参数改写，等于让审计日志变成小说——事后无法用它判断到底跑了什么。
+- **与既有条分工**：r1341C-3 管 waterfall 的短路与委托（谁该调 `next`）；本条管**重入次数与改写边界**（日志一致性），重叠约 40%，只在增量部分合并。触发词：next once、one execution per logged call、argument rewrite skipped、reroute rejected、deny/result allowed。
+
+## r1342A-3 · 事件结算要等它启动的东西全部停下：自耗时预算与定时器随作用域消亡（来源：同上；逐串命中 `A hook that answers while its next is still running` / `The run beneath is awaited before the hook's answer settles` / `a failure beneath after the answer is reported` / `The event settles only when nothing it started is running` / `10 s own-time budget, 1 s for .catch, time inside next and $ calls excluded except $.clock.sleep` / `a timer also dies with the session whose event scheduled it` / `sleep rejects when the event is cancelled`；全库 `own-time` 0 / `settle` 39 处全为通用"结算/落定"语境）
+
+- **★"先答复"不等于"先结束"**：hook 可以在底下 `next` 还在跑时就给出答案，但**必须等底下跑完才结算答复**；底下在答复之后才失败，失败照旧上报——`The event settles only when nothing it started is running`。
+- **★超时预算算的是"自有时间"**：10 s 自有预算、`.catch` 1 s，**在 `next` 与 `$` 调用里花的时间不计**，唯一例外是 `$.clock.sleep`（自己要求的等待要算自己的账）；两个值都可配（`hookTimeoutMs` / `catchTimeoutMs`）。
+- **★定时器是作用域内的资源**：插件死则定时器死；**由某个会话事件排下的定时器，该会话结束也死**；事件被取消时 `sleep` 直接 reject——不留下"孤儿等待"。
+- **判据**：把"答复"当"完成"，会让"我处理好了"与"底下其实还在改状态"同时为真；不区分自有时间与委托时间，慢的是工具却罚了 hook。
+- **与既有条分工**：r1341C-3 管 waterfall 的值冒泡；本条管**结算条件与计时口径**（生命周期），重叠约 25%。触发词：settles when nothing running、own-time budget、catch budget、timer dies with session、sleep rejects on cancel。
+
+## r1342A-4 · 读取即订阅：在渲染里读一个状态就订上它，重绘靠事件枚举而非帧（来源：同上；逐串命中 `a read during ui.render subscribes the band to the slot` / `Redraws after session.start, when a $.state value the last drawing read is written` / `after $.ui.open, $.ui.close, $.ui.invalidate` / `after each tool.call chain and turn.complete settle, and after a press` / `a mod that changes module-level state at other times draws it at the next trigger` / `a remount re-runs register on the same evaluated module, so module-level variables keep their values`；全库 `读取即订阅` 0 / `remount` 1 处为文件挂载语境）
+
+- **★依赖靠"读过"自动登记，不靠手写订阅清单**：`ui.render` 期间读到的 `$.state` 值，会把这张画面订阅到那个 slot；下次该值被写就重绘——省掉"忘了订阅"这类静默失活 bug。
+- **★重绘触发点是可枚举的六个事件**，不是一个"帧"：`session.start` 后、上次画面读过的 state 被写、`ui.open`/`ui.close`/`ui.invalidate` 之后、每条 `tool.call` 链与 `turn.complete` 结算后、按下按钮后；**在别处改的模块级状态，只能等下一个触发点才画出来**（官方明说，不假装实时）。
+- **★remount ≠ reload**：重挂载只是对**同一个已求值模块**再跑一次 `register`，模块级变量保值——所以"重新装一遍能不能清掉状态"的答案是**不能**；参考实现里的热重载与 `plugin validate`/`plugin test` 在桥上都没有，`.ts` 的 hooks 模块只在启动器会转译的形态（源码启动）下能加载。
+- **判据**：把重绘写成"每帧轮询"会让静态画面也一直烧 CPU；把 remount 当热重载，会让"改完没生效"和"状态莫名还在"交替出现。
+- **与既有条分工**：r1341A-1 管 Client 六层所有权（谁持状态）；本条管**渲染依赖的自动登记与重绘触发点**（呈现层），重叠约 35%。触发词：read-subscribes、redraw triggers、remount vs reload、module-level survives、no hot reload。
+
+## r1342A-5 · 无沙箱的插件只有安装这一道闸；能力缺失必须给"可降级的结构化答复"（来源：同上；逐串命中 `No sandbox is applied to mods; mount only mods you would run as a plugin` / `the process's full authority: $.env reads and writes the harness environment, $.http.fetch reaches any URL, $.fs and $.tool.call act as the session` / `open answers { isPlaced: false } with a reason and redraws the band` / `null is accepted as an answer (a surface drawn empty)` / `run of a command nobody answers rejects with the registering mod named` / `a registered tool is mcp__<plugin>__<tool>`；全库 `isPlaced` 0 / `no sandbox applied` 0）
+
+- **★这条桥不提供运行时隔离，只提供"安装时的信任判断"**：mod 与宿主同进程、拿到**进程全权**——`$.env` 读写环境、`$.http` 打任意 URL、`$.fs` 与 `$.tool.call` 以**会话身份**行事；官方给的唯一建议是 `mount only mods you would run as a plugin`。
+- **★所以风险分级只能落在"权限面"上**，不能落在"它声明了什么"：`$.process.run` 是**无 shell 的 argv**（省掉一层注入面），`$.store`/`$.fs`/`$.http` 都有 4 MiB 上限（限制爆炸半径），但都不改变"能读写环境、能出网"的事实。
+- **★能力缺失要给三形态里的一种，不许抛裸错**：①**结构化降级**——`$.ui.open` 返 `{ isPlaced: false, reason }` 并重绘，调用方自然回退到 band；②**点名到注册者**——`$.command.run` 遇到没人应答的命令，报错里写清是哪个 mod 注册的；③**空即合法**——`ui.render` 返 `null` 被接受为"画一张空画面"，不是失败。
+- **★命名要能反查归属**：注册进来的工具叫 `mcp__<plugin>__<tool>`——从工具名就能回到插件，事故时不用翻配置。
+- **判据**：把"没装沙箱"当"有沙箱但默认放行"，会在第一次装来源不明的 mod 时把整台机器的环境变量与网络额度一起交出去。
+- **与既有条分工**：r1211B-1 管按运行面（Browser-only/Host-side/Agent-facing）分三类做装前评估；本条管**同进程全权的事实 + 缺失能力的三形态答复**，重叠约 30%。触发词：no sandbox、full authority、mount only what you'd run、isPlaced false、mcp__<plugin>__<tool>、null as empty。
