@@ -103,3 +103,17 @@
 - **★驳回要按稳定键 latch、待办要有上限**：同一提案永不再推销；列表封顶防止变成"催促墙"。
 - **★建议来源统一到一个入口**：精选起步（catalog）/ 装来的技能（blueprint）/ 后台发现重复需求（usage）/ 连账号后的明显自动化（integration），用户只需学一个命令。
 - **判据**：能力包"自带日程"时，先问它有没有把 schedule 变成默认执行；出现"日程表里一堆我没批准的任务"⇒ 缺的是建议队列而不是排程能力。**提升层**：工作流（自动化装配）/ 可复用 Skill（blueprint 形态）。触发词：blueprint、suggested cron job、/suggestions、accept N、dismiss latch、pending list capped、安装即排程。
+
+## r1349B-1 · 观察者契约只「报告发生了什么」，行为改写钩子只算兼容、不算可观测（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/observer-hooks.md`，SHA `9cf5f8885903349f2c7e38d97c2063e159eb28af`，2026-12-15 r1349B 经 GitHub MCP 实拉全文；逐串命中 `read-only telemetry contract` / `should report what happened; they should not replace provider requests, tool arguments, or execution callbacks` / `Behavior-changing request or execution wrappers are outside this observer contract` / `Most observer hook return values are ignored` / `Telemetry plugins should treat these behavior-affecting returns as optional compatibility features, not as observability requirements` / `Additive fields remain backward-compatible`）
+
+- **★读侧遥测与写侧拦截要分成两套契约**：观察者钩子只暴露生命周期事件、关联 ID、脱敏载荷、耗时、状态、错误字段，**不许替换 provider 请求、工具参数或执行回调**；会改行为的包装不属于观察者契约。
+- **★返回值语义要按钩子分开写死**：多数观察钩子的返回值**被忽略**；只有老的行为钩子例外——`pre_llm_call` 可注入临时上下文（`{"context": ...}`）或在推理前结束回合（`{"action":"block"}`，消息变回复、prompt 存为 withheld 占位），`pre_tool_call` 可 block 或 modify args，`transform_tool_result` / `transform_llm_output` 可换结果与最终文本。遥测插件要**把这些当兼容特性，不能当可观测性前提**。
+- **★回调 fail-open**：回调抛异常只记 warning，主循环继续；`pre_llm_call` 抛异常/超时是"跳过"而不是"阻塞"。
+- **★载荷只做加法**：回调一律收 `**kwargs`，新字段按增量加，老插件不必改签名；每个载荷注入 `telemetry_schema_version`。
+- **判据**：想在遥测插件里"顺手改一下请求"⇒ 边界放错了，改行为必须走专用 gate，且要能被审批与审计看见。**提升层**：工具（遥测契约）／工作流（拦截与观察分线）。触发词：observer hooks、只读遥测、返回值被忽略、fail-open、schema 版本、行为包装越界。
+## r1349B-2 · 生命周期作用域三分：session_end 是「跑一次」的结束，不是身份销毁；绕过收尾也要补发一次（来源：同上 `observer-hooks.md` 实拉；逐串命中 `on_session_end is turn/run scoped` / `It is not necessarily the final lifetime boundary for a chat identity` / `Use on_session_finalize and on_session_reset for lifecycle cleanup that must happen once per session identity` / `Once pre_llm_call has been dispatched, on_session_end is delivered once even if an early return ... bypasses normal finalization` / `These fallback notifications preserve the start event's session_id, task_id, and turn_id` / `Process termination cannot guarantee delivery`）
+
+- **★三档作用域不能混用**：`session`（身份）／`run_conversation`（一次跑）／`turn`（一次用户回合）／`api attempt`（一次供应商请求）各自有边界事件；`on_session_end` 属"跑"这一档，**每个身份只做一次的清理必须挂在 finalize / reset 上**，挂错就会在每个回合重复清理、把还活着的身份拆掉。
+- **★"一定会发一次结束"靠兜底而不是靠正常路径**：`pre_llm_call` 派发之后，即便早返回（含原生 Codex 运行时）或异常跳过了正常收尾，也要**补发一次 `on_session_end`**，并沿用 start 事件的 `session_id` / `task_id` / `turn_id`；`pre_llm_call` 之前的退出、以及"禁用持久化的内部 fork"，不造合成的回合结束事件；**进程被杀不保证送达**。
+- **★配对字段要能自证**：结束事件带 `completed` / `interrupted` / `reason` / `turn_exit_reason`（无具体结果原因时取 `early_return` / `exception` / `interrupted`），reset 事件带 `old_session_id` / `new_session_id`。
+- **判据**：遥测里"每回合都触发一次会话清理"或"崩溃后没有结束事件"⇒ 先查作用域档位与兜底路径，而不是加日志。**提升层**：工具（生命周期事件）／工作流（收尾保证）。触发词：run scoped、identity 边界、finalize/reset、兜底补发、turn_exit_reason、进程终止不保证。

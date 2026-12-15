@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.334.6
+version: 1.334.7
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -487,3 +487,10 @@ modules: SI
 - **★锁不可读就整树不展开（fail closed）**：锁文件读不出来时，该树内任何片段都不展开，直到修复——**不要"读不到就当没锁"**。
 - **★失败要降级成标记而不是让技能崩**：超时/非零退出注入一条 `[inline-shell error: …]`，输出封顶（4000 字符），片段失败不拖垮整节说明。
 - **判据**：技能正文出现可执行片段 ⇒ 三问——来源可信吗、锁在吗、这个来源被拒过吗。**提升层**：工具（执行面治理）/ 可复用 Skill（DSL 准入）。触发词：inline shell、!`cmd`、off by default、trust scoping、--force 不得重新武装、hub lock 不可读、fail closed、4000 characters。
+
+## r1349B-5 · 遥测载荷「先脱敏再限量、按需惰性构造」：没钩子就不造，脱敏后不许二次脱敏（来源：同上 `observer-hooks.md` 实拉；逐串命中 `Sanitization converts provider objects to JSON-compatible structures, bounds large payloads, redacts sensitive keys` / `Expensive request/response payload construction is gated behind has_hook(...)` / `New observability consumers should prefer the sanitized payloads` / `Avoid deep-copying or re-sanitizing already sanitized payloads` / `Register only hooks the plugin actually consumes` / `Offload network export or batch writes when practical` / `Legacy compatibility fields ... may still be present`）
+
+- **★载荷安全四件事一体**：把 provider 对象转成 JSON 兼容结构 → **限长**（大载荷截断）→ 按敏感键**脱敏** → 不暴露原始响应对象；新消费者只用 `request` / `response` / `error` 三个 sanitized 字段，兼容字段（`request_messages` / `conversation_history` / `assistant_message`）只给老插件。
+- **★成本闸是 `has_hook()`**：昂贵的请求/响应载荷构造**只在至少一个插件注册了相关钩子时才做**；没注册就走零成本的空路径。
+- **★插件侧三条自律**：只注册真正消费的钩子；**不深拷贝、不对已脱敏载荷再脱敏**；回调保持快且 fail-open，网络导出/批量写盘**离载**。
+- **判据**：开了遥测后主循环变慢 ⇒ 先查是不是每回合都在无条件构造全量载荷、或对同一载荷反复脱敏；"日志里出现密钥"⇒ 查是否绕过了 sanitized 字段去读原始对象。**提升层**：工具（脱敏与惰性构造）／工作流（遥测成本治理）。触发词：has_hook、sanitized payload、限长、敏感键脱敏、二次脱敏、离载导出。

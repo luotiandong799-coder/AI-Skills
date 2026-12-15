@@ -5261,3 +5261,17 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★每 50 次成功写做 PASSIVE checkpoint**，防止 WAL 无限增长。
 - **★失败要指名持锁者**：Linux 上读 `/proc/locks` 按字节偏移解码（`state.db-shm` 120=WAL 写、121=checkpoint、123–127=读槽；主库 1GiB 待定页=回滚日志 PENDING/RESERVED/SHARED）——**扫打开的文件描述符没用，每个进程都开着库**。
 - **判据**：`database is locked` 出现，先查预算与抖动，再查谁持锁。**提升层**：工具（写重试策略）/工作流（并发诊断）。触发词：convoy effect、1s timeout、time-budgeted retry、random jitter、BEGIN IMMEDIATE、PASSIVE checkpoint、/proc/locks、session_persistence_failed:locked。
+
+## r1349B-3 · 回合结束事件直接内联「失败四字段」，别让消费者去拼逐次错误（来源：同上 `observer-hooks.md` 实拉；逐串命中 `Every on_session_end also carries four failure fields` / `failure_class` / `failure_retryable` / `failure_resets_at` / `failure_attempts` / `a closed set (rate_limit, billing, auth_permanent, server_error, overloaded, timeout, context_overflow, ...)` / `A turn that recovers after retries ... has all four null` / `a fallback switch starts a new count` / `Reconnects inside one request ... count as that one request` / `never carry provider response text`）
+
+- **★四字段各管一件事**（闭集）：`failure_class` = 分类器判因，`failure_retryable` = 分类器自己的可重试结论，`failure_resets_at` = 供应商明确给出的限额重置时刻（epoch 秒），`failure_attempts` = **最后失败的那条路由上**发出的失败请求数——含 repair、client rebuild、auto-recovery 等待之后的重试；**切换 fallback 重新计数**；同一请求内的重连（流断了重开、5xx 后改非流式重发）只算一次。
+- **★状态组合要读得懂**：重试后恢复（两次 429 后拿到答案）= 四字段全 `null`；重试等待期间被打断 = `interrupted: true` 且无失败类；本地原因失败（进程关停、持久化失败）也全 `null`，此时读 `turn_exit_reason`。
+- **★四字段永不携带供应商响应正文**——只有分类名与计数，避免把错误页/PII 带进遥测。
+- **判据**：要回答"这一回合到底因何失败、重试了几次"时，**不该让下游把 N 条 `api_request_error` 拼起来算**；结束事件给结论，逐次事件给过程。**提升层**：工具（错误遥测口径）／工作流（失败归因）。触发词：failure_class、failure_attempts、fallback 重计数、恢复后全 null、本地失败读 turn_exit_reason。
+## r1349B-4 · 工具生命周期用四态观察值，blocked/cancelled 也必须发 post 事件以闭合跨度（来源：同上 `observer-hooks.md` 实拉；逐串命中 `status is the observer-grade lifecycle outcome` / `ok` / `error` / `blocked` / `cancelled` / `post_tool_call is emitted for blocked and cancelled paths so telemetry plugins can close spans cleanly` / `pre_tool_call ... Before guardrail-approved tool dispatch` / `transform_tool_result ... before the result is appended to model context`）
+
+- **★四态定义**：`ok` 正常完成；`error` 跑了但返回/抛出错误；`blocked` 被 `pre_tool_call` 拦下；`cancelled` 正常完成前被取消。这个 `status` 是**观察级生命周期结果**，不等于工具内部返回值。
+- **★被拦下和取消也要发 `post_tool_call`**：否则下游跨度永远开着，轨迹里出现"调了但没结束"的幽灵调用；`post_tool_call` 必须覆盖派发、取消、拦截、出错四条出口。
+- **★钩子边界三段要一致**：`pre_tool_call` 在 guardrail 放行之后、派发之前；`post_tool_call` 在派发/取消/拦截/出错之后；`transform_tool_result` 在 `post_tool_call` 之后、结果进模型上下文之前——**这是唯一允许改结果内容的窗口**，观察者不许在这里改。
+- **★身份字段贯穿**：`tool_call_id`（供应商给的 id，有才给）、`turn_id`、`api_request_id`、`session_id`、`task_id` 五个都要带上，才能和 provider 事件、回合事件对上。
+- **判据**：轨迹里工具调用"有开始没结束"⇒ 先查 blocked/cancelled 路径有没有发 post；想把"被策略拦下"记成"工具报错"⇒ 归因会错到工具侧。**提升层**：工具（工具遥测）／工作流（守卫与观测协同）。触发词：status 四态、blocked、cancelled、闭合跨度、transform_tool_result 窗口。

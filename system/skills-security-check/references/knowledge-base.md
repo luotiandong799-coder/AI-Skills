@@ -3677,3 +3677,10 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★锁不可读就整树不展开（fail closed）**：锁文件读不出来时，该树内任何片段都不展开，直到修复——**不要"读不到就当没锁"**。
 - **★失败要降级成标记而不是让技能崩**：超时/非零退出注入一条 `[inline-shell error: …]`，输出封顶（4000 字符），片段失败不拖垮整节说明。
 - **判据**：技能正文出现可执行片段 ⇒ 三问——来源可信吗、锁在吗、这个来源被拒过吗。**提升层**：工具（执行面治理）/ 可复用 Skill（DSL 准入）。触发词：inline shell、!`cmd`、off by default、trust scoping、--force 不得重新武装、hub lock 不可读、fail closed、4000 characters。
+
+## r1349B-5 · 遥测载荷「先脱敏再限量、按需惰性构造」：没钩子就不造，脱敏后不许二次脱敏（来源：同上 `observer-hooks.md` 实拉；逐串命中 `Sanitization converts provider objects to JSON-compatible structures, bounds large payloads, redacts sensitive keys` / `Expensive request/response payload construction is gated behind has_hook(...)` / `New observability consumers should prefer the sanitized payloads` / `Avoid deep-copying or re-sanitizing already sanitized payloads` / `Register only hooks the plugin actually consumes` / `Offload network export or batch writes when practical` / `Legacy compatibility fields ... may still be present`）
+
+- **★载荷安全四件事一体**：把 provider 对象转成 JSON 兼容结构 → **限长**（大载荷截断）→ 按敏感键**脱敏** → 不暴露原始响应对象；新消费者只用 `request` / `response` / `error` 三个 sanitized 字段，兼容字段（`request_messages` / `conversation_history` / `assistant_message`）只给老插件。
+- **★成本闸是 `has_hook()`**：昂贵的请求/响应载荷构造**只在至少一个插件注册了相关钩子时才做**；没注册就走零成本的空路径。
+- **★插件侧三条自律**：只注册真正消费的钩子；**不深拷贝、不对已脱敏载荷再脱敏**；回调保持快且 fail-open，网络导出/批量写盘**离载**。
+- **判据**：开了遥测后主循环变慢 ⇒ 先查是不是每回合都在无条件构造全量载荷、或对同一载荷反复脱敏；"日志里出现密钥"⇒ 查是否绕过了 sanitized 字段去读原始对象。**提升层**：工具（脱敏与惰性构造）／工作流（遥测成本治理）。触发词：has_hook、sanitized payload、限长、敏感键脱敏、二次脱敏、离载导出。
