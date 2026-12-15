@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.48.0
+version: 1.49.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -383,3 +383,25 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★中文“首行缩进 2 字符”要写 `firstLineChars="200"`**：这是字符单位（百分之一字符），随字号自动缩放；写成 `firstLine="480"`（2×240 twips）只是“小四号下正好两字”，换字号即错位。页面上同一元素另有 `FirstLineChars`（Additional First Line Indentation in Character Units）与 `HangingChars` 一对字符单位属性。
 - **判据**：**换个字号缩进就不对**，是用了 twips 而非 chars；**左缩进莫名变小**，是只写了 `hanging` 而样式层 `left` 还在参与计算。
 - **提升层**：工具（逐属性继承语义 + 字符单位缩进）/ 工作流（论文版式“首行两字符”的写法与复核）/ 可复用 Skill（缩进异常归因）。触发词：firstLineChars、hangingChars、首行缩进2字符、悬挂缩进、w:ind、缩进继承。
+
+## r1366A-1 · 制表位是“逐层累加”，且悬挂缩进会隐式生成一个制表位（来源：Microsoft Learn《tabs 元素》136,880B 与《tab 元素》133,301B，均 2026-12-16 r1366A 实拉 openxml-3.0.1 页；逐串命中 `this property is additive - tab stops at each level in the style hierarchy are added to each other to determine the full set of tab stops for the paragraph` / `A hanging indent specified via the hanging attribute on the ind element (§17.3.1.12) shall also always implicitly create a custom tab stop at its location` / `A tab stop location shall always be measured relative to the leading edge of the paragraph` / `the right edge for a right-to-left paragraph` / `then no custom tab stops shall be used for this paragraph`；全库 `w:tabs` 0 / `制表位` 0 / `tabstop` 0）
+
+- **★样式层的制表位不会被段落“清掉”，只会叠上来**：`w:tabs` 原文写明 “this property is additive”，各级样式里设的制表位**相加**成该段的完整制表位集。→ 判据：**段落里少写一条并不能删掉样式带来的那一条**，要覆盖只能在目标位置重设同一位置（或改样式层）。
+- **★悬挂缩进的位置本身就是一个制表位**：原文规定 `w:ind/@w:hanging` “shall also always implicitly create a custom tab stop at its location”。编号列表“编号后正文对齐”那口对齐，靠的就是这个隐式制表位，不必再手写一条 `w:tab`。
+- **位置是相对“段落前缘”量出来的**：LTR 段落取左缘、RTL 段落取右缘，同一个 `pos` 值在 RTL 段落里等于从右侧起算。
+- **已知原文自相矛盾（留证不推断）**：`tab` 页示例说 “custom tab stops at 1.5””，却写 `w:pos="108"`；1.5 英寸按 2160 twips 才对，判为原文笔误，**不据此反推 `pos` 单位**。
+- **提升层**：工具（制表位累加语义 + 隐式制表位）/ 工作流（编号列表与表单式排版的对齐写法）/ 可复用 Skill（“制表位删不掉、对齐偏了”归因）。触发词：w:tabs、w:tab、hanging 隐式制表位、制表位删不掉、RTL 制表位。
+
+## r1366A-2 · 段落底纹是“底色 + 图案 + 图案色”三层叠出来的（来源：Microsoft Learn《shd 元素》144,162B，2026-12-16 r1366A 实拉；逐串命中 `This shading consists of three components` / `Background Color (optional)` / `Pattern (optional)` / `Pattern Color (optional)` / `applied by setting the background color behind the paragraph, then applying the pattern color using the mask supplied by the pattern over that background` / `w:val="pct20" w:themeColor="accent6" w:themeFill="accent3"`；全库 `w:shd` 0 / `pct20` 0）
+
+- **★颜色不是“一个值”，是底色和图案色两个槽**：`themeFill`/`fill` 是**底色**，`themeColor`/`color` 是**图案色**，`w:val` 是图案遮罩（如 `pct20`）。原文顺序写死：先铺底色，再用遮罩把图案色压上去。→ 判据：**两个槽写反，得到的是“深底浅纹”而不是“浅底深纹”**。
+- **“淡灰底纹”不是把颜色调浅**：要淡，就用低百分比图案（如 `pct20`/`pct10`），底色用目标色；直接把颜色调浅会连带文字对比度一起掉。
+- **省略即继承，且继承不到就不画**：原文 “its value is determined by the setting previously set at any level of the style hierarchy... If this setting is never specified in the style hierarchy, then no paragraph shading shall be applied”。
+- **提升层**：工具（shd 三组件与两色槽）/ 工作流（论文/报告里的底纹表头与“重点句底色”）/ 可复用 Skill（底纹发灰、颜色写反的归因）。触发词：w:shd、pct20、themeFill、段落底纹、底纹发灰。
+
+## r1366A-3 · run 文字边框“同属性自动连成一个框”，不是逐 run 画框（来源：Microsoft Learn《bdr 元素》141,850B，2026-12-16 r1366A 实拉；逐串命中 `the presence of the bdr element in run's properties` / `If the set of attribute values specifies on two adjacent runs is identical, then those two runs shall be considered to be part of the same run border group and rendered within the same set of borders in the document` / `these two runs, although each is distinct, are combined when rendering the text border because the bdr elements are identical`；全库 `w:bdr` 0）
+
+- **★开边框靠“元素在不在”，不靠 `val`**：原文第一句就是“元素出现在 run 属性里 = 该 run 要显示边框”。
+- **★相邻 run 只要 `bdr` 属性集完全一致，就并成同一个边框组**：原文示例里，一个加粗、一个不加粗的两个 run，因为 `bdr` 的 `val/sz/space/color/themeColor/themeTint` 一模一样，被渲染成**一个**外框。
+- **判据**：想让每个词/每段各自成框 → 必须让相邻 run 的 `bdr` 属性**有差异**（哪怕只改 `space` 或 `themeTint`）；反过来“明明每个 run 都写了边框却连成一条”，就是属性集撞了。
+- **提升层**：工具（run 边框分组规则）/ 工作流（“高亮框词”的写法：要框住一句话就把 bdr 写在整句的 run 上）/ 可复用 Skill（边框连成一片或碎成多块的归因）。触发词：w:bdr、run 边框、边框连成一片、文字加框。
