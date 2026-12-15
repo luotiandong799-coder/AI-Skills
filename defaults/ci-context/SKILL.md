@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩·KV分层·FlashAttention(tiling增量softmax·重计算换HBM)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6·扫描·有损压缩·SSD对偶)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝头数·带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle(U形)。多agent结果合并(两两排序·GenFuser·自一致性·G-Eval·RRF·refine/compact/tree_summarize/map-reduce)。
-version: 2.21.0
+version: 2.22.0
 module: CI
 modules: CI
 ---
@@ -35,3 +35,11 @@ modules: CI
 - **★两个收尾规则**：无工作副本快照时会话把尾部指导留在 stable；运行环境块**永远收尾** volatile。
 - **★改排序=破坏缓存**：只要有一行提前暴露路径/主机，缓存就停在那一行——排序不是审美问题。
 - **判据**：多副本/多分支并行的场景下"缓存命中率莫名低" ⇒ 先看提示里第一处随目录变化的行在第几段。**提升层**：工具（缓存前缀）/工作流（提示分区排序）。触发词：three ordered tiers、stable/context/volatile、worktree-dependent line、shared prefix、runtime block ends volatile。
+
+## r1349A-5 · 逐轮增量压缩用「频率旋钮」付缓存账：默认关、按轮计费、按前缀折扣自己量（来源：同上 `micro-compaction.md` 实拉；逐串命中 `off by default` / `compression.micro_compact: true` / `rewrites already-sent history, which breaks the provider prompt-cache prefix every turn` / `micro_compact_every_n_turns` / `Values below 1 are clamped to 1 rather than silently disabling the feature` / `The counter advances per turn, not per committed pass` / `one big episodic break instead of a tiny break every tool iteration` / `there is no equivalent reclaim-size gate` / `that cost is real, it is not universally worth paying`）
+
+- **★每趟改写已发送历史 = 从改写点起前缀缓存作废**：开启后是**每轮破一次缓存**，而批量压缩是**每次压缩才破一次**。这与"每 5–10 轮批量更新一次摘要"的老经验正好相反，两者不是替代关系而是**账单分布不同**。
+- **★它没有"回收量门槛"，只有"频率旋钮"**：`micro_compact_every_n_turns`（1=每轮；5=五轮一破、回收率也降到五分之一），语义上等价于把破缓存变稀；**n<1 夹到 1**，不许用 0 静默关闭。
+- **★计数器按"轮"推进，不按"成功趟"推进**：没有可吸收内容的空轮也推进 cadence，所以节奏不会被卡死。
+- **★默认 opt-in（`micro_compact: false`）**：因为缓存账是真实成本且并非人人划算——前缀大、供应商缓存折扣深时，每轮失效可能比它消除的停顿更贵。判据是**自己量会话**（占用率 + 批量触发次数 + 单趟耗时），不是照抄别人的开关。
+- **判据**：想开逐轮压缩前先算三件事：前缀多大、缓存折扣多深、会话多长；算不出就别开。**提升层**：工作流（成本分布）／可复用 Skill（压缩开关决策）。触发词：micro_compact_every_n_turns、每轮破缓存、频率旋钮、opt-in、回收量门槛不存在。

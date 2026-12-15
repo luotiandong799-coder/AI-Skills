@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 module: SI
 description: >-
@@ -270,3 +270,30 @@ node ...\audit.mjs --json
 - **★合并要留"见证"**：被折进本行的 uid 列成清单（交替修复的用户/助手合并、压缩的在飞重述与锚点折叠、相邻用户合并），幸存者保留**第一个成员**的 uid——否则事后无法回答"这行吞了谁"。
 - **★工具调用 id 会重复，所以要按"每次出现"给 uid**：同一响应内重复的 id 共享一个 uid；两次助手轮折叠后，一个 id 映射成 uid **列表**，按调用顺序；工具结果行存配对值。原始 `tool_calls` JSON 不许改。
 - **判据**：上下文引擎/记忆/审计要按消息做状态 ⇒ 键必须是 uid，**不能用行号、时间戳或 provider 的 tool id**。**提升层**：工具（消息身份）/工作流（跨代记账）。触发词：message_uid、物理 id 变身份不变、absorbed_message_uids、tool_call_uids、按出现次数的 id。
+
+## r1349A-1 · 最小吸收单位是「一个 exchange=一整轮」，不是单条消息（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/micro-compaction.md`，SHA `3c3f3190862b4499b01868cf3ae260a307317615`，2026-12-15 r1349A 经 GitHub MCP 实拉全文；逐串命中 `an exchange is one full agent turn: an assistant message together with its tool results and any follow-up assistant iterations, up to the next user message` / `one exchange per turn` / `a full turn is always bounded by user messages on both sides` / `taking the whole turn (rather than a single assistant+tools group) also keeps the transcript's role alternation strictly valid`）
+
+- **★切分口选在「整轮」而不是「单条消息」或「单次 assistant+工具组」**：一个 exchange 从 assistant 消息起，含它的工具结果与后续 assistant 迭代，止于**下一条 user 消息**。工具密集任务里 token 大头在工具输出（"一次文件读取或命令输出就压过周围散文"），所以按整轮吸收才真有回收量。
+- **★整轮边界同时解决协议合法性**：摘要 marker 是 assistant 角色，整轮两端必被 user 消息夹住，角色交替不会被打断；按"半轮"切就会造出连续两条 assistant。
+- **★每轮只吸收一个 exchange，单轮成本有界**：会话再长，每回合的压缩账单都是常数，不会因为历史变长而膨胀。
+- **判据**：要"分片压缩历史"时，先问**分片边界是不是完整回合**——按消息条数或按 token 数硬切，必然会切出半轮、破坏交替、让后续注入对不上位。**提升层**：工作流（历史切分）／可复用 Skill（压缩器切分口）。触发词：exchange 粒度、整轮边界、role alternation、一轮一吸收、工具结果才是大头。
+## r1349A-2 · 压缩的不对称原则：派生材料可压、事实源不可压；滚动摘要只留最新 marker（来源：同上 `micro-compaction.md` 实拉；逐串命中 `Your messages are never compacted` / `walks straight past user messages` / `compact the derived material, keep the source of truth` / `cannot be reconstructed from the work that followed` / `only the newest marker is kept` / `Earlier markers are strictly redundant` / `flagged display_metadata.model_only` / `every display projection (resume, paged history, prompt timeline) skips the join, so a resumed session shows each input exactly once`）
+
+- **★user 消息永不进摘要，从 assistant 消息起算**：assistant 产出大多是"做了什么"的叙述（读了这文件、跑了那命令、得到那结果），压成"它这样做的"几乎不损失；用户的指令是**一切派生物的源头**，压丢就无法重建——把"用现有 retry helper，别新建"改写成"处理了重试逻辑"，正是 agent 六轮后自信地做反事的成因。
+- **★代价要认**：user turn 会累积、永不吸收，形成"中部最小能到多小"的硬下界；常贴 10–20K token 长 prompt 的人，这份重量是**设计上永久留在上下文里的**。
+- **★滚动摘要只保留最新一个 marker**：摘要是累积的，旧 marker 严格冗余；留着会堆出近乎重复的副本，每份各带标题与结束标记脚手架，结果是 transcript **每轮变大而不是变小**。
+- **★删 marker 造成的"两侧 user 相邻"要合并成一行，并打 `model_only` 标**：显示层（resume、分页历史、prompt timeline）必须跳过这次 Join，否则用户会看到自己的输入出现两次。
+- **判据**：压缩后"用户抱怨我明明说过"⇒ 先查用户消息是否被卷进摘要；压缩后上下文**越压越大**⇒ 查是不是留下了历史 marker 副本。**提升层**：工作流（压缩边界）／可复用 Skill（摘要累积策略）。触发词：user 消息不可压、source of truth、只留最新 marker、model_only、输入显示两次。
+## r1349A-3 · 摘要自身要「碎片整理」，坏 exchange 三次失败后强制跳过（来源：同上 `micro-compaction.md` 实拉；逐串命中 `defrags` / `crosses a token threshold (2000 by default)` / `re-summarizes the running summary itself` / `rewritten in place` / `Defrag never touches the transcript's structure` / `If the same exchange fails three times in a row, the cursor is advanced past it anyway` / `one bad exchange would be retried on every single turn forever` / `Those skipped messages stay in the transcript and get picked up by the next batch compaction`）
+
+- **★累积摘要会"变胖"，要设自身阈值再压一次**：滚动摘要越过 **2000 token**（默认）时，下一趟不吸新内容，只把**摘要本身**重写成一份更紧的新摘要，就地替换 marker。碎片整理**只处理摘要文本**，不吸收/拼接任何消息，游标不动，user turn 不动——所以"用户消息不可压"的保证在 defrag 期间依然成立。
+- **★防死循环的硬规则**：同一个 exchange 连续失败 **3 次**后，游标**照样强制推进**越过它；否则一个坏 exchange 会在之后每一轮被无限重试。被跳过的消息留在 transcript 里，交给下一次批量压缩收尾。
+- **★摘要器指令要内置两条**：合并新材料的决策、需求、文件路径与未决问题，丢掉已无关细节，保持既有结构；遇到凭据一律替换为 `[REDACTED]`。
+- **判据**：压缩后"摘要越来越长、越来越重复"⇒ 缺 defrag 阈值；"每轮都在重试同一段、永远压不动"⇒ 缺失败计数与游标推进。**提升层**：可复用 Skill（压缩器可靠性）／工作流（长会话止损）。触发词：defrag、摘要膨胀、2000 token、三次失败跳过、坏 exchange 重试循环。
+## r1349A-4 · 增量压缩的验收指标是「占用率」与「批量压缩触发次数」，不是省了多少 token（来源：同上 `micro-compaction.md` 实拉；逐串命中 `judging it on tokens saved will undersell it` / `occupancy_pct` / `as a share of the compaction threshold` / `The second number is how many batch compactions actually fired` / `Inserting the summary marker carries a fixed ~400 tokens of scaffolding` / `A first pass showing tokens_delta: +330 is not a malfunction` / `From the second pass on, the marker is replaced rather than added` / `The break-even is normally the second or third pass` / `judge the feature on a session's trajectory, not on one turn`）
+
+- **★主指标 = 占用率**：`occupancy_pct = tokens_after / 压缩阈值`。稳定在 ~40% 表示还有余量继续跑；爬到 90% 就是要停顿的前兆。**次指标 = 批量压缩实际触发了几次**，理想值是 0。会话"账面上没省 token"也可能在这两项上是明显赢家。
+- **★首趟通常净增，别误判成故障**：插入摘要 marker 带固定约 **400 token** 脚手架（压缩前言 + 历史标题 + 结束标记），首趟只抵一个 exchange，`tokens_delta: +330` 属正常；**从第二趟起 marker 是替换而非新增**，脚手架已付过，盈亏平衡一般在第 **2–3** 趟。
+- **★回收只在尾部预算之上才发生**：尾部保护窗口（示例 64,000 token，占 40K 窗口的 16%）以内几乎全是受保护内容，早期会话**出现 0 趟是合法的**。实测 equilibrium：连续两趟都是 84→80 条消息，期间新增 4,841 token、回收 4,395。
+- **★遥测必须无内容**：每趟只发一行 JSON（outcome、tokens_before/after/delta、occupancy_pct、threshold、context_limit、exchange_tokens、rolling_summary_tokens、passes_total、tokens_saved_total、duration_ms），不含任何 transcript 正文；窗口未解析时 `occupancy_pct` 为 null 而不是去同步探测 `/models`——**遥测永远不许成为挡回合的东西**。
+- **判据**：想证明压缩"有用"却拿单轮 token 差值说话 ⇒ 结论必然错；要判就拉**整个会话的轨迹**看占用率是否走平。**提升层**：工具（遥测口径）／工作流（压缩验收）。触发词：occupancy_pct、batch compactions fired、首轮 +330、break-even 第二三趟、按轨迹不按单轮。
