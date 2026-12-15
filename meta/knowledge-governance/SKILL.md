@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.124.3
+version: 1.125.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -492,3 +492,7 @@ modules: MI,KI
 - **★能复用就复用**：加条目只围绕新能力，已有 capability ID 覆盖得了就不新增；**门槛拿不准时保持不动**（宁可漏记，不可把图变成变更日志）。
 - **★既有条目只在实质性失真时就地修正**：入口被删、访问要求变了、用户旅程过时——最小改动并**保住稳定 ID**；这不足以支撑新增能力或顺带细节。
 - **分工**：`wb-artifact-verification` 管"怎么建 feature map 并自证"；本条管**什么时候才准扩条目、扩到什么粒度**。→ **提升层**：工作流（改前先答"用户多了一项以前做不到的事吗"）／可复用 Skill（条目门槛一问）。触发词：substantial new capability、users could not previously perform、maps unchanged、no PR summaries in recipes、stable IDs、unclear threshold leave unchanged。
+
+## r1358C · Agent 知识库两条源的分工：文件 vs 表格（来源：activepieces.com/docs/agents/knowledge，2026-12-15 r1358C 实拉；全文与逐串命中见 KB `r1358C-1`）
+
+- **★File 还是 Table 看"谁在写"**：文档少变靠重传 → File；行数据常变且已由流程写 → Table。**★指令管行为、知识管事实**：资料塞指令每次运行全读且只容几页；知识分块按需检索，且必须在指令里写"何时去查"的触发句。**★知识区不显示=前置缺失**：缺 `pgvector` 或 embeddings。**提升层**：工作流（RAG 分工）。触发词：File Source、Table Source、instructions vs knowledge、pgvector。

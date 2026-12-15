@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.3.0
+version: 1.3.1
 module: AUTO
 modules: AUTO
 ---
@@ -121,3 +121,10 @@ modules: AUTO
 - **★incomplete execution 满盘=直接丢失败数据**：该文件夹占套餐存储配额，满了就丢弃且不可恢复。→ 判据：要么扩存储，要么调低错误前停用阈值，别等真丢。
 - **★instant trigger 会绕过"错误多少次才停用"**：以即时触发器（webhook）开头的场景，第一条错误就直接停用，该阈值被忽略；且默认是"整场跑完才提交"，中途失败不留部分提交（要部分提交得开 commit after each module）。
 - **提升层**：工作流（失败后状态与数据保留）。触发词：process data in order、incomplete executions、keep data confidential、discard data if storage is full、errors before deactivation、commit after each module。
+## r1358C · 子流程是"不烧配额"的复用单元，但要能双向追踪（来源：docs.n8n.io/flow-logic/subworkflows，2026-12-15 r1358C 实拉；逐串命中 `Sub-workflow executions do not count towards your plan's monthly executions or active workflow limit` / `When executed by another node` / `passes data back to the Execute Sub-workflow node` / `View sub-execution`）
+
+- **★拆子流程不烧配额**：子流程执行不计入套餐的月度执行额度与活跃工作流上限——把重复段抽成子流程是纯收益，不是成本。
+- **★进出各有一个固定接口**：父→子走 `Execute Sub-workflow Trigger`（画布显示 "When executed by another node"），子→父由子流程最后一个节点回传给父流程的 `Execute Sub-workflow` 节点；接口固定，中途节点不参与传值。
+- **★要能从两头点进去看**：父子执行可双向跳转 `View sub-execution`；排障必须能拿着一次失败直接下钻，而不是靠日志拼。
+- **判据**：同一段逻辑出现第三遍就抽子流程；子流程失败时先查"最后一节点有没有回传"，再查上游参数。
+- **提升层**：工作流（结构复用 + 可观测）。触发词：sub-workflow、Execute Sub-workflow Trigger、view sub-execution、不计入执行额度。

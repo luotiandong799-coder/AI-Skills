@@ -478,3 +478,11 @@ modules: EI,TI
 - **并发审批以先答者为记录赢家**：`resolveApprovalOverGateway` 返回已记录的赢家，另一个面后答不覆盖；新原生动作不用旧 `resolveMethod` 参数。
 - **重建立终态通知时策略校验读嵌套 payload**：无缓存 pending 时按已解决事件重建，`createdAtMs`/`expiresAtMs` 置 0，策略判断应读 `request` 载荷而不是外层时间字段。
 - 判重说明：库内 `approvalKind` 零命中（此前审批节只落过 allow once/always 与批准面），本条为纯新增。
+## r1358C-2 · 把 flow 暴露成 MCP 工具时的四个环境开关（来源：https://docs.langflow.org/mcp-server，2026-12-15 实拉原文）
+逐串命中：`Set LANGFLOW_MCP_SSE_ENABLED=false to return 404 from the legacy SSE transport and its message endpoint` / `Streamable HTTP is unaffected` / `LANGFLOW_MCP_SERVERS_LOCKED=true` / `Superusers retain full access to MCP server configuration` / `Locking the MCP server configuration for users does not disable Langflow's built-in MCP server for serving flows as MCP tools` / `LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS` / `Comma-separated allowlist of environment-variable names an MCP stdio config may set`
+
+- 关旧传输：SSE 与 message 端点 404，streamable 不受影响。
+- 锁配置：非超管不能改 MCP 连接，超管照常；不影响内置 flow-as-MCP。
+- 关自动生成：新项目不再自动配 MCP server，工具面不随项目数膨胀。
+- stdio 环境变量白名单：逗号分隔名单，多租户必收紧。
+- 判重说明：库内 MCP 治理条目覆盖"工具白名单/审计/审批"；本节四条环境级开关为工具面治理的具体档位，零命中。

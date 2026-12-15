@@ -64,3 +64,10 @@
 - **满盘即弃**：incomplete executions 目录占套餐存储；满了就丢失败数据，不可恢复。
 - **即时触发器绕过停用阈值**：webhook 类场景第一条错误即停用，"错误前停用"阈值被忽略；默认整场成功才提交，要部分提交需开 commit after each module。
 - 判重说明：库内已有 Make 空聚合与指数退避；本节的顺序处理回堵、保密开关代价、满盘丢弃、instant trigger 绕过阈值四处为零命中增量。
+## r1358C-3 · n8n 子流程：不烧配额的复用单元与双向追踪（来源：https://docs.n8n.io/flow-logic/subworkflows，2026-12-15 实拉原文）
+逐串命中：`Sub-workflow executions do not count towards your plan's monthly executions or active workflow limit` / `When executed by another node` / `passes data back to the Execute Sub-workflow node` / `View sub-execution` / `Execute Sub-workflow Trigger`
+
+- 子流程执行不计入月度执行额度与活跃工作流上限 ⇒ 抽子流程是纯收益。
+- 接口固定：父→子 `Execute Sub-workflow Trigger`；子→父由最后一节点回传给 `Execute Sub-workflow`。
+- 双向 `View sub-execution` 下钻，排障不必靠日志拼。
+- 判重说明：库内 n8n 条目覆盖队列模式与错误处理；"子流程不烧配额"与"双向下钻"为零命中增量。

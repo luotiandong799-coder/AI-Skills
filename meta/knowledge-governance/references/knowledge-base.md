@@ -1735,3 +1735,12 @@ Schedule 每次点火都算、Polling 发现新数据才算、Webhook 空 body �
 - **★能复用就复用**：加条目只围绕新能力，已有 capability ID 覆盖得了就不新增；**门槛拿不准时保持不动**（宁可漏记，不可把图变成变更日志）。
 - **★既有条目只在实质性失真时就地修正**：入口被删、访问要求变了、用户旅程过时——最小改动并**保住稳定 ID**；这不足以支撑新增能力或顺带细节。
 - **分工**：`wb-artifact-verification` 管"怎么建 feature map 并自证"；本条管**什么时候才准扩条目、扩到什么粒度**。→ **提升层**：工作流（改前先答"用户多了一项以前做不到的事吗"）／可复用 Skill（条目门槛一问）。触发词：substantial new capability、users could not previously perform、maps unchanged、no PR summaries in recipes、stable IDs、unclear threshold leave unchanged。
+
+## r1358C-1 · Agent 知识库两条源的分工（来源：https://www.activepieces.com/docs/agents/knowledge，2026-12-15 实拉原文）
+逐串命中：`Upload a document. PDF, DOCX, TXT, or CSV` / `If a flow already writes the data, use a table` / `Instructions are for how to behave. Knowledge is for what's true` / `Everything in an agent's instructions has to fit the model's context window, and all of it is read on every single run` / `A three-hundred-page policy manual costs nothing until a question actually touches it` / `Knowledge tells the agent what it can look up, not when to bother` / `Never quote a figure that isn't in it` / `A managed Postgres without pgvector hides knowledge entirely`
+
+- File（PDF/DOCX/TXT/CSV，少变、重传更新）vs Table（行数据、常变、由流程实时写）；判断口径是"谁在维护数据"。
+- 塞进指令的代价：每次运行全读、context 只容几页、无视相关性拖慢变贵；知识分块索引按需检索。
+- 指令负责行为、知识负责事实，且必须显式写"何时去查"的触发句。
+- pgvector / embeddings 任一缺失，Knowledge Base 板块直接不显示（Cloud 与标准自镜像已覆盖，托管 PG 需自备扩展）。
+- 判重说明：库内 RAG 条目多为"分块+双路召回"；本节"两条源按写者分工""指令 vs 知识的成本对照""何时去查必须写在指令里""入口消失=前置缺失"为零命中增量。
