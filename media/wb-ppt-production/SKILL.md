@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -256,3 +256,27 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★它是五类非视觉属性的公共入口**：`nvPicPr`（图）/`nvSpPr`（形状）/`nvGrpSpPr`（组）/`nvGraphicFramePr`（图表表格）/`nvCxnSpPr`（连接符）都挂同一个 `cNvPr` 结构，所以“改名字/加链接/写替代文字”是同一套动作。
 - **★可访问性有硬缺口**：`descr` 为空就是读屏无描述；示例里 `name="lake.JPG"` 只是文件名，不能替代 `descr`。→ 判据：**交付前扫一遍 `cNvPr` 缺 `descr` 的图片**。
 - **提升层**：工具（cNvPr 三属性 + 超链接位置）/ 工作流（可访问性交付自检）/ 可复用 Skill（链接与命名排查）。触发词：cNvPr、nvPicPr、descr、替代文字、hlinkClick、图片超链接。
+
+## r1365C-1 · `avLst` 是形状的“参数表”，不是计算结果；同一张表同时服务预设几何、自绘几何与文字变形（来源：Microsoft Learn《PresetGeometry 类》《AdjustValueList 类》（引 ISO/IEC 29500-1 §20.1.9.18 / §20.1.9.11 / §20.1.9.8 / §20.1.9.19 / §20.1.2.2.35），2026-12-16 r1365C 实拉；逐串命中 `no calculation takes place for an adjust value guide. Instead, this guide specifies a parameter value that is used for calculations within the shape guides` / `custGeom (§20.1.9.8); prstGeom (§20.1.9.18); prstTxWarp (§20.1.9.19)` / `The generating application should be able to render all preset geometries enumerated in the ST_ShapeType list` / `&lt;a:gd name="myGuide" fmla="val 2"/&gt;`；全库 `prstGeom` 0 / `avLst` 0）
+
+- **★调整值是“喂进去的参数”，不参与解算**：原文写明 adjust value guide **不发生计算**，它只提供一个参数值，供形状内部 guides 的计算使用。→ 判据：**改了圆角/箭头比例没反应**，是形状公式没引用这个名字，不是数值被取整。
+- **★`gd` 必须被名字引用才生效**：示例里 `a:gd name="myGuide" fmla="val 2"` 与路径中 `a:pt y="myGuide"` 配对，名字对不上就是死参数。
+- **★同一张 `avLst` 有三个父元素**：`prstGeom`（预设）、`custGeom`（自绘）、`prstTxWarp`（文字沿路径变形）。→ 判据：**文字变形与圆角调整是同一套写法**，不用去另找“文字变形参数”；反之只改 `avLst` 而不改 `prst`/路径，形状不会换。
+- **★预设与自绘是并列的两个槽位**：`spPr` 的子元素清单里 `prstGeom`（§20.1.9.18）与 `custGeom`（§20.1.9.8）并列，一个形状只该有一个几何来源；`prstGeom` 只声明“用哪个预设”，顶点由应用程序按 `ST_ShapeType` 渲染。
+- **提升层**：工具（avLst/gd 语义与三类父元素）/ 工作流（改形状比例的正确改法）/ 可复用 Skill（“调整值无效”排查）。触发词：prstGeom、avLst、gd、fmla、prstTxWarp、形状比例。
+
+## r1365C-2 · 三种自动缩放是三条不同策略，省略即“不自动”（来源：Microsoft Learn《BodyProperties 类》《NormalAutoFit 类》《ShapeAutoFit 类》《NoAutoFit 类》（引 ISO/IEC 29500-1 §21.1.2.1.1 / §21.1.2.1.2 / §21.1.2.1.3 / §21.1.2.1.4），2026-12-16 r1365C 实拉；逐串命中 `Auto-fitting is when text within a text box is scaled in order to remain inside the text box. If this element is omitted, then noAutofit or auto-fit off is implied` / `&lt;a:normAutofit fontScale="92.000%" lnSpcReduction="20.000%"/&gt;` / `a shape should be auto-fit to fully contain the text described within it` / `&lt;a:noAutofit/&gt;`；全库 `fontScale` 0 / `lnSpcReduction` 0 / `spAutoFit` 0 / `noAutofit` 0）
+
+- **★三个子元素、三种策略，都挂在 `bodyPr` 下**：`normAutofit`＝**缩字 + 压行距，框不动**；`spAutoFit`＝**框随文字长大**；`noAutofit`＝**都不动，文字可溢出**。
+- **★缩字幅度由两个属性给**：`fontScale`（示例 92.000%）与 `lnSpcReduction`（示例 20.000%），是“缩到多少”的落库值，不是让软件自己算的结果。
+- **★三者省略等于关闭**：三页都写“若省略则 noAutofit 或 auto-fit off 隐含”，所以“什么都没写”的效果是**溢出**，不是“自动适配”。→ 判据：**文字越写越小**＝`normAutofit`；**框自己变大把版面挤乱**＝`spAutoFit`；**文字跑出框**＝`noAutofit` 或根本没写。
+- **★固定版式模板应显式写 `noAutofit`**：靠“不写”得到的是不确定的默认，交付模板要写死。
+- **提升层**：工具（三态语义与两个缩放属性）/ 工作流（模板固定版式）/ 可复用 Skill（“文字溢出/变小/框变”三向归因）。触发词：bodyPr、normAutofit、spAutoFit、noAutofit、fontScale、lnSpcReduction、文字溢出。
+
+## r1365C-3 · 位置尺寸与翻转都在 `xfrm`，且形状/图表/表格的框架共用同一个元素（来源：Microsoft Learn《Transform2D 类》《ShapeProperties 类》《Shape 类》《TextBody 类》（引 ISO/IEC 29500-1 §20.1.7.6 / §20.1.7.3 / §20.1.7.4 / §20.1.2.2.18 / §20.1.2.2.35 / §20.1.2.2.33 / §19.3.1.51），2026-12-16 r1365C 实拉；逐串命中 `graphicFrame (§20.1.2.2.18); spPr (§21.2.2.197); spPr (§20.1.2.2.35)`（原文父元素清单） / `defines that the shape is flipped horizontally about the center of its bounding box` / `Shapes are the preferred mechanism for specifying text on a slide`；全库 `flipH` 0 / `graphicFrame` 0）
+
+- **★`xfrm` 是“位置+尺寸+翻转”的唯一条目**：子元素 `off`（§20.1.7.4）与 `ext`（§20.1.7.3）定位定尺，属性 `flipH`/`flipV` 定翻转；三者同挂一处，改尺寸就是改 `ext`，不用碰填充与线。
+- **★翻转绕包围盒中心**：原文明确“about the center of its bounding box”，所以翻转后位置不变、内容镜像；这与“绕左上角翻”是两种结果，判据：**翻转后形状整体跳位**＝按绕角理解了。
+- **★图表/表格与普通形状共用 `xfrm`**：父元素清单里同时有 `graphicFrame`（§20.1.2.2.18）与 `spPr`（§20.1.2.2.35）。→ 判据：**图片/表格/形状一起跑偏**，查是不是改了同一层 `xfrm` 或父容器尺寸。
+- **★`spPr` 只装视觉属性**：填充（`noFill`/`solidFill`/`gradFill`/`blipFill`/`pattFill`/`grpFill`）、`ln`、几何、效果与 `xfrm` 都在这里；文字在 `txBody`（`bodyPr`/`lstStyle`/`p`），原文注明“形状是幻灯片上放文字的首选机制”。→ 判据：**“改颜色把位置带歪了”**，多半是把 `xfrm` 与填充写进了不同容器或复制了整段 `spPr`。
+- **提升层**：工具（xfrm 三件套 + 翻转中心）/ 工作流（图文同框交付）/ 可复用 Skill（位置漂移归因）。触发词：xfrm、off、ext、flipH、flipV、graphicFrame、spPr、形状位移。
