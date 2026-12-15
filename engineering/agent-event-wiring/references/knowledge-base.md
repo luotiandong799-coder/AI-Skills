@@ -117,3 +117,10 @@
 - **★"一定会发一次结束"靠兜底而不是靠正常路径**：`pre_llm_call` 派发之后，即便早返回（含原生 Codex 运行时）或异常跳过了正常收尾，也要**补发一次 `on_session_end`**，并沿用 start 事件的 `session_id` / `task_id` / `turn_id`；`pre_llm_call` 之前的退出、以及"禁用持久化的内部 fork"，不造合成的回合结束事件；**进程被杀不保证送达**。
 - **★配对字段要能自证**：结束事件带 `completed` / `interrupted` / `reason` / `turn_exit_reason`（无具体结果原因时取 `early_return` / `exception` / `interrupted`），reset 事件带 `old_session_id` / `new_session_id`。
 - **判据**：遥测里"每回合都触发一次会话清理"或"崩溃后没有结束事件"⇒ 先查作用域档位与兜底路径，而不是加日志。**提升层**：工具（生命周期事件）／工作流（收尾保证）。触发词：run scoped、identity 边界、finalize/reset、兜底补发、turn_exit_reason、进程终止不保证。
+
+## r1349C-4 · 四类"状态型工具"越过注册表由 agent 执行器拦截，返回合成结果（来源：同上 `agent-loop.md` 实拉；逐串命中 `Some tools are intercepted by agent/tool_executor.py ... before reaching handle_function_call()` / `todo` / `memory` / `session_search` / `delegate_task` / `These tools modify agent state directly and return synthetic tool results without going through the registry`）
+
+- **★四件工具在"到达通用处理器之前"就被拦下**：`todo`（读写 agent 本地任务态）、`memory`（带字数上限写持久记忆文件）、`session_search`（查 agent 自己的会话库）、`delegate_task`（起隔离子上下文）。它们**直接改 agent 状态**，所以返回的是**合成工具结果**，不走注册表 handler。
+- **★为什么必须拦在注册表之前**：这些能力依赖"我是哪个 agent"（本地状态、自己的会话库、自己的记忆文件、自己的委派额度）；走通用 handler 就变成"谁都能调、调谁都不知道"，权限与作用域同时失守。
+- **★合成结果也要守消息协议**：仍然是标准 `{"role":"tool","content":...}` 追加进历史，模型侧看到的与真实工具无差别。
+- **判据**：凡是"读写本 agent 私有状态"的能力，**先问它该不该进注册表**——进了就等于把它降级成公共工具。**提升层**：工具（执行器分层）／工作流（私有状态工具的作用域）。触发词：agent-level tools、越过注册表、合成结果、私有状态工具、todo/memory/session_search/delegate_task。

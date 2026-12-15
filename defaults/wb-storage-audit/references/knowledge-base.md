@@ -30,3 +30,11 @@
 - **★不知道确切 scope 就别猜**：`do not guess a key, broaden to --all, or rewrite its recorded target to bypass validation`；范围化重建先选注册表条目再查后端，另一条 Podman 连接上的无关运行时不会阻塞 `--session/--agent`。→ 判据：**范围要精确到可验证的键**；猜键或放大到 all，会把"修一个"变成"改一片"。
 - **与 `wb-storage-audit` 的 r1291C-3「备份三真话」分工**：那条管备份/恢复/回滚；本条管**同步越限时的隔离式恢复、授权时效、可删性证明、重建的远端语义与所有权**，重叠约 20%、独有增量 >70%。
 - **提升层**：工作流（越限处置流程）／工具（sandbox recover / recreate 的语义）／可复用 Skill（存储处置检查单：先隔离 → 现场复核 → 判可删性 → 看后端语义 → 精确 scope → 独占所有权）。触发词：sandbox recover、64 MiB、768 MiB、stale error、not proof disposable、remote source of truth、do not guess a key、--force。
+
+## r1349C-2 · 压缩是"先落盘、再动历史、留谱系"：记忆先 flush、工具对不拆、生成子会话 lineage（来源：同上 `agent-loop.md` 实拉；逐串命中 `Memory is flushed to disk first (preventing data loss)` / `Tool call/result message pairs are kept together (never split)` / `A new session lineage ID is generated (compression creates a "child" session)` / `the last N messages are preserved intact`）
+
+- **★顺序固定：先 flush 记忆 → 再摘要中部 → 最后才切谱系**。先把持久记忆写盘，是因为压缩会覆盖"还没落盘的记忆增量"，顺序反了就是数据丢失。
+- **★工具调用与其结果成对保留，永不拆开**：拆开会出现"有 tool_call 无 tool 结果"或反向孤儿，provider 直接判非法；这是压缩切点优先级高于"按 token 数均分"的硬约束。
+- **★压缩产生新的会话 lineage ID（父会话 + 子会话）**：压缩不是"原地改写同一条历史"，而是在谱系上开一代；后续诊断/续跑/审计要能顺着 lineage 找到压缩前后两段，而不是在同一会话里猜哪段被换过。
+- **与既有条分工**：`wb-context-compressor` KB 已有 `threshold 0.50 / protect_last_n 20` 的一组参数（本条不重复），本条只补**执行顺序、工具对不拆的优先级、谱系代际**，与 r1348C-1 的"压缩两代 active=0/1"重叠约 35%（那条讲存储层归档行，本条讲会话谱系）。
+- **判据**：压缩后"记忆里少了一段本该记住的事"⇒ 查 flush 是否在压缩之后；"续跑接上了错的历史"⇒ 查有没有 lineage 代际可追。**提升层**：工作流（压缩执行序）／可复用 Skill（谱系与切点）。触发词：先 flush 再压、工具对不拆、lineage、child session、压缩代际。

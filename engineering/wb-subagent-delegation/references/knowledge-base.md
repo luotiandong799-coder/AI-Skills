@@ -2250,3 +2250,10 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★硬中断只扇到活动子**：轮次中断（停止按钮 / 打断消息）只及当前活动子；**后台单元在派发时已分离、按设计幸存**——后台子代理独立于发起它的对话。只有显式停止命令与会话关闭/重置才结束它们；深度 >0 的委派一律同步，所以停止会递归进子自己的活动子。
 - **★schema 失配不丢结果**：结构化输出重试一次仍不合 schema 时，状态保持完成、原文进摘要，附"不合 schema"与错误明细；**绝不因为格式不对就丢掉子代理干出来的东西**。
 - **★判据**：用户按停止后后台还在跑不是 bug；想让"停止"连后台一起收，用显式停止命令。**提升层**：工作流（并发与停止语义）+ 工具（池位/时钟/结构化输出）。与 r1346B-3 分工：那条管进程树，本条管委派单元。
+
+## r1349C-3 · 迭代预算按 agent 独立授予：子 agent 不吃父的额度，父子总量可超父帽（来源：同上 `agent-loop.md` 实拉；逐串命中 `Each agent gets its own budget` / `Subagents get independent budgets from delegation.max_iterations, parsed by the same resolve_turn_limit as agent.max_turns` / `default unlimited; a positive integer caps` / `total iterations across parent + subagents can exceed the parent's cap` / `At 100%, the agent stops and returns a summary of work done`）
+
+- **★预算不是一棵树上的总额度，而是每个 agent 各自一份**：父默认 **500**（`agent.max_turns`），子由 `delegation.max_iterations` 经**同一个 `resolve_turn_limit`** 解析（默认不限、正整数封顶）。因此父子合计**可以超过父上限**——这是设计而非漏洞。
+- **★同一解析器保证口径一致**：两个配置项共用一套解析规则，才不会出现"父按轮数、子按次数"的两套语义。
+- **★用尽即收尾并交工作总结**：到 100% 不是硬崩，而是停止并返回"做了什么"的总结，让人接手。
+- **判据**：委派出去的子任务"跑到一半无声消失"⇒ 先查子的独立预算与解析器，而不是扩大父预算；把子额度算进父额度⇒ 会误判父超支。**提升层**：工作流（多 agent 预算）／可复用 Skill（委派配额）。触发词：独立预算、resolve_turn_limit、父子可超帽、100% 交总结、delegation.max_iterations。

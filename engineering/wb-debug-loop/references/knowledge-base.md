@@ -5275,3 +5275,18 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★钩子边界三段要一致**：`pre_tool_call` 在 guardrail 放行之后、派发之前；`post_tool_call` 在派发/取消/拦截/出错之后；`transform_tool_result` 在 `post_tool_call` 之后、结果进模型上下文之前——**这是唯一允许改结果内容的窗口**，观察者不许在这里改。
 - **★身份字段贯穿**：`tool_call_id`（供应商给的 id，有才给）、`turn_id`、`api_request_id`、`session_id`、`task_id` 五个都要带上，才能和 provider 事件、回合事件对上。
 - **判据**：轨迹里工具调用"有开始没结束"⇒ 先查 blocked/cancelled 路径有没有发 post；想把"被策略拦下"记成"工具报错"⇒ 归因会错到工具侧。**提升层**：工具（工具遥测）／工作流（守卫与观测协同）。触发词：status 四态、blocked、cancelled、闭合跨度、transform_tool_result 窗口。
+
+## r1349C-1 · 「空转三连」是独立失败类 incomplete_response：先判不完整再切源，吃光预算只给一次有界 grace（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/agent-loop.md`，SHA `296e3da51e4e664c2240d06f0eac9c8fdde0abac`，2026-12-15 r1349C 经 GitHub MCP 实拉全文；逐串命中 `A Codex Responses turn that stalls on reasoning-only output (three consecutive continuations with no visible text or tool call) also fails over to the next fallback with reason incomplete_response` / `if the stall consumed the iteration budget, the fallback gets exactly one bounded grace call` / `On 401/403, attempt credential refresh before failing over`）
+
+- **★把"没有产出"单列成一类失败，而不是当成"还没说完"**：连续 **3 次**继续调用后，既没有可见文本也没有工具调用（只有 reasoning）⇒ 判 `incomplete_response`，切下一个 fallback。判据是**可见产出**（text 或 tool_calls），不是 token 数、也不是"还在想"。
+- **★空转吃光预算时，新源只给"一次有界宽限"**：已经耗尽迭代预算的空转不允许 fallback 无限续命，只放行一次 grace call；成功就继续，失败就收尾。
+- **★鉴权错误先刷凭据再切源**：401/403 走"credential refresh → 仍失败才 failover"，别把可修的令牌问题当模型故障。
+- **★辅助任务各有独立 fallback 链**：vision / compression / title 各自配 `auxiliary.*`，主链挂了不影响辅助路径。
+- **判据**：日志里"一直在推理、迟迟没有答案"却记成 `timeout` 或"成功" ⇒ 归因错档；判断"这轮算不算跑完"要先看有没有可见产出。**提升层**：工作流（失败分类与切源）／可复用 Skill（空转判据）。触发词：incomplete_response、空转三连、reasoning-only、一次 grace、401 先刷凭据。
+## r1349C-5 · 中断即弃响应、并发工具按「原始调用顺序」回插、交互型工具强制串行（来源：同上 `agent-loop.md` 实拉；逐串命中 `runs the actual HTTP call in a background thread while monitoring an interrupt event` / `The API thread is abandoned (response discarded)` / `No partial response is injected into conversation history` / `Results are reinserted in the original tool call order regardless of completion order` / `tools marked as interactive (e.g., clarify) force sequential execution`）
+
+- **★可中断调用是"主线程等、API 线程跑"**：主线程同时等三件事——响应就绪、中断事件、超时；用户发新消息、`/stop`、收到信号都算中断。
+- **★中断后丢弃整个响应，绝不把半截塞进历史**：API 线程被弃、响应作废；这样历史里不会出现"说到一半的 assistant 消息"，下一次请求的前缀仍然干净。
+- **★多个工具并发跑，但结果按原始调用顺序回插**：完成顺序 ≠ 回插顺序；按完成顺序写会打乱 id 与调用的一一对应，provider 侧直接对不上。
+- **★交互型工具（如 `clarify`）强制串行**：它们要等人，混在并发池里会卡住同批其它工具，也会让审批/提问顺序错乱。
+- **判据**：并发工具后历史里 `tool_call_id` 与结果错位 ⇒ 回插顺序错了；"用户打断后模型接着半句话往下说" ⇒ 半截响应被写进了历史。**提升层**：工作流（并发与中断语义）／工具（结果回插）。触发词：interruptible call、丢弃响应、原始调用顺序回插、交互型串行、半截不入历史。
