@@ -616,3 +616,29 @@
 - **★相邻 run 只要 `bdr` 属性集完全一致，就并成同一个边框组**：原文示例里，一个加粗、一个不加粗的两个 run，因为 `bdr` 的 `val/sz/space/color/themeColor/themeTint` 一模一样，被渲染成**一个**外框。
 - **判据**：想让每个词/每段各自成框 → 必须让相邻 run 的 `bdr` 属性**有差异**（哪怕只改 `space` 或 `themeTint`）；反过来“明明每个 run 都写了边框却连成一条”，就是属性集撞了。
 - **提升层**：工具（run 边框分组规则）/ 工作流（“高亮框词”的写法：要框住一句话就把 bdr 写在整句的 run 上）/ 可复用 Skill（边框连成一片或碎成多块的归因）。触发词：w:bdr、run 边框、边框连成一片、文字加框。
+
+## r1367A-1 · 奇偶页页眉的开关在 settings，且“默认值”原文自相矛盾（增量：r1362A-2 只讲了开关住在哪，这里补全语义）（来源：Microsoft Learn《evenAndOddHeaders 元素》，2026-12-16 r1367A 实拉；逐串命中 `each section in the document shall use an odd page header for all odd numbered pages in the section, and an even page header for all even numbered pages` / `counting each page in the section starting from one, regardless of the page numbering settings for the section` / `If this element is set to false and an even page header is specified, then it shall be ignored and only the odd page header shall be displayed` / `then a blank header shall be created as needed (another header type shall not be used in its place)` / `If this element is omitted, then its value shall be assumed to be false`；全库 `evenAndOddHeaders` 3 处均为 r1362A-2 语境的“住在 settings.xml”，无语义层）
+
+- **★奇偶计数从“本节第 1 页”起算，不跟页码编号走**：原文 “counting each page in the section starting from one, regardless of the page numbering settings”，页码设成从 0 或续前节都不影响谁是“奇数页”。
+- **★关掉后 even 页眉不是“被替换”而是“被忽略”**：`false` 时即使写了 even header 也不显示，只用 odd header —— 想“偶数页不要页眉”不能靠删 even 引用，要靠开关。
+- **★打开后缺一类就生成空白页眉，绝不借用另一类**：原文 “another header type shall not be used in its place” —— 常见故障“偶数页莫名出现奇数页内容”恰恰是开关关了。
+- **首页页眉是另一套（`titlePg`，节级）**：原文明确本设置“does not affect the presence of a first page header”，且设了首页页眉后“all subsequent pages shall have this setting applied, including the first page in the odd/even page count”。
+- **已知原文自相矛盾（留证不推断）**：正文写 “If this element is omitted, then its value shall be assumed to be false”，同页示例却写 “its default value is true”。按规范正文取**默认 false**，示例措辞判为笔误。
+- **提升层**：工具（settings 级版式开关）/ 工作流（论文/报告双面打印排版）/ 可复用 Skill（“偶数页出现奇数页内容”归因）。触发词：evenAndOddHeaders、奇偶页页眉、偶数页页眉、titlePg。
+
+## r1367A-2 · 默认制表位间隔来自 settings，超出所有自定义制表位后按它的倍数生成（顺带证伪 r1366A-1 的 `pos=108`）（来源：Microsoft Learn《defaultTabStop 元素》，2026-12-16 r1367A 实拉；逐串命中 `used as the multiplier to generate automatic tab stops in this document` / `occur after all custom tab stops in the current paragraph have been surpassed` / `automatic tab stops should be generated at 720 twentieths of a point (0.5") intervals` / `w:defaultTabStop w:val="360"` / `shall occur every 1/4th of an inch` / `If a custom tab stop was located at 2.28", then the next three automatic tab stops would be at 2.5", 2.75" and 3.0"`；全库 `defaultTabStop` 0）
+
+- **★自定义制表位之后才有“自动制表位”**：原文 “occur after all custom tab stops in the current paragraph have been surpassed”，且是**按默认间隔的整数倍**继续往后排，不是从自定义点继续按间隔累加。示例：自定义在 2.28"、默认 0.25" → 后续落在 2.5 / 2.75 / 3.0。
+- **★默认值 720 twips ＝ 0.5 英寸，省略即此值**：原文 “If this element is omitted, then automatic tab stops should be generated at 720 twentieths of a point (0.5")”；要更密的对齐点就在 `settings.xml` 里写 `<w:defaultTabStop w:val="360"/>`（0.25"），比逐段堆 `w:tabs` 省事。
+- **★单位铁证（补 r1366A-1 的坑）**：720 twips=0.5"、360 twips=0.25" → OOXML 长度值单位确为 twips（1/20 磅）。r1366A-1 里 `w:pos="108"` 配 “1.5 inch” 的示例因此确系笔误（1.5" 应为 2160），本批把它从“存疑”升级为“已证伪”。
+- **提升层**：工具（defaultTabStop 与自动制表位生成规则）/ 工作流（表单式对齐、目录式排版不逐段写 tabs）/ 可复用 Skill（“对齐点间距不对/数量不对”归因）。触发词：defaultTabStop、默认制表位、自动制表位、twips 单位。
+
+## r1367A-3 · 域是“三字符 + 可选分隔符”的结构，未闭合的域整段作废、结果退化成字面文本（来源：Microsoft Learn《fldChar 元素》，2026-12-16 r1367A 实拉；逐串命中 `a start character, which specifies the beginning of a complex field within the document content; and an end character` / `separated by the optional separator character, which defines the end of the field codes and the beginning of the field contents` / `The omission of this character shall be used to specify that the contents of the field are entirely field codes (i.e. the field has no result)` / `if a complex field is not closed before the end of a document story, then no field shall be generated and each individual run shall be processed as if the field characters did not exist` / `the contents of all field code run content shall not be displayed, and the field results shall be displayed as literal text` / `If a complex field character is located in an inappropriate location, then its presence shall be ignored`；全库 `fldChar` 3 处均为 r1361A-1 的 TOC 语境，无结构级规则）
+
+- **★三段结构：`begin` → 域代码 `instrText` → `separate` → 结果 → `end`**，`separate` 是**可选**的：省掉它就表示“这个域只有代码、没有结果”（如未计算的 TOC 占位）。
+- **★未闭合＝整段作废**：域在 story 结束前没关（无 `end`），结果不生成，**域代码内容一律不显示**，结果部分按普通文字原样显示 —— 所以“目录剩一堆裸文件名”多半是 `end` 丢了或跨了 story（正文→页眉）。
+- **★位置非法即忽略**：`fldChar` 放在不允许的位置（如段属性里）时该字符直接作废，不会补建域。
+- **★可嵌套**：多个域可以互相嵌入，靠 `begin/end` 成对匹配；生成端写域务必**配对计数**再落盘。
+- **属性层**：本页属性列表只给出 `w:dirty`（结果已失效）、`w:fldLock`（禁止重算）、`w:fldCharType`；**这三个属性的逐条语义页内未展开，不据常识补全**（与 r1361A-1 的 `dirty` 用法不冲突，那节讲的是 TOC 场景）。
+- **提升层**：工具（域结构校验）/ 工作流（生成含域文档时的配对与 story 边界检查）/ 可复用 Skill（“域没算出来/显示成裸文本”归因）。触发词：fldChar、fldCharType、域未闭合、域代码外露、instrText。
+
