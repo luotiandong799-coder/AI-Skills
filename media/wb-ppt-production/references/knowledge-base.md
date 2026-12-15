@@ -344,3 +344,29 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★判据**：复用别人的幻灯片后，**某天打开发现内容自己变了/被提示更新**，就是这套同步元数据在起作用；要彻底断开，应清掉同步数据部件与相应关系，而不是只改版式。
 - **提升层**：工具（sldSyncPr 三属性与外部关系配对）/ 工作流（跨文档复用页面的“断链”流程）/ 可复用 Skill（“页面内容自己变/被提示同步”归因）。触发词：sldSyncPr、幻灯片同步、serverSldId、复用页面被覆盖。
 
+## r1368C-1 · 隐藏幻灯片是页级 `@show="0"`（省略即显示），母版形状可用本页 `@showMasterSp` 单独掐掉（来源：Microsoft Learn《sld 元素》，2026-12-16 r1368C 实拉；逐串命中 `Specifies that the current slide should be shown in slide show` / `If this attribute is omitted then a value of true is assumed` / `Specifies if shapes on the master slide should be shown on slides or not`；全库 `slideLayout` 0，`showMasterSp` 本批首用，`showMasterPhAnim` 已被 r1366C 占用且分工不同）
+
+- **★“隐藏页”不是删页**：`p:sld/@show="0"` 只让放映跳过，幻灯片仍在 `sldIdLst` 与 rels 里 —— 页码顺序、超链接目标、母版继承全不变；备份页/内部附录页用它，别真删。
+- **★省略＝显示**：原文 “If this attribute is omitted then a value of true is assumed”，所以“看不见”只能是显式写了 `0`，不会是缺省。
+- **★母版形状可按页掐掉**：`@showMasterSp` 原文 “Specifies if shapes on the master slide should be shown on slides or not” —— 某页不想出现母版 logo/装饰条，就在这一页写 `0`，改母版会连带全篇，改单页才对。
+- **与 r1366C 分工**：那节的 `showMasterPhAnim` 管**母版占位符动画**是否播放，本节 `showMasterSp` 管**母版形状**是否显示，两个开关别混。
+- **不推断**：导出 PDF/打印是否包含隐藏页，MS 页未写，按“以导出工具实测为准”，不当结论用。
+- **提升层**：工具（页级显示开关而非删页）/ 工作流（附录、备份、内部页的处理方式）/ 可复用 Skill（“某页放映时消失/母版图标去不掉”归因）。触发词：sld show、隐藏幻灯片、showMasterSp、hide slide。
+
+## r1368C-2 · 放映行为住在 `presentationPr/showPr`：四个开关（循环/动画/旁白/计时）＋ 放映模式与范围各选其一（来源：Microsoft Learn《showPr 元素》，2026-12-16 r1368C 实拉；逐串命中 `Specifies whether the slide show should be set to loop at the end` / `Specifies whether slide show animation should be shown when presenting` / `Specifies whether slide show narration should be played when presenting` / `Specifies whether slide transition timings should be used to advance slides when presenting` / 子元素 `browse` / `kiosk` / `present` / `sldAll` / `sldRg` / `custShow`；全库 `showPr` 0）
+
+- **★四个开关一句话定位**：`loop`（放映末尾循环）、`showAnimation`（放映时是否播动画）、`showNarration`（是否放旁白）、`useTimings`（是否按切换计时自动翻页）。**“设了计时但不自动走”＝`useTimings` 没开**，不是计时写错。
+- **★放映模式三选一**：`browse`（浏览/窗口式）/ `kiosk`（展台，无观众操作）/ `present`（演讲者）—— 都是 `showPr` 的子元素。
+- **★放映范围三选一**：`sldAll`（全部）/ `sldRg`（区间）/ `custShow`（自定义放映，引用 `custShowLst` 里的条目）。
+- **★“展台自动循环播放”的组合**：`kiosk` + `loop="1"` + `useTimings="1"`，三样缺一就变成手动翻页或只放一遍；旁白要不要放由 `showNarration` 定。
+- **留证不推断**：MS 页只给各属性的单句定义与子元素名，**未写“多个模式/范围同时出现时的优先级”**，故不写“后者覆盖前者”这类结论。
+- **提升层**：工具（放映属性的四个布尔 + 两组单选）/ 工作流（展厅/汇报两种放映配置一次写对）/ 可复用 Skill（“动画没了/旁白不响/不自动翻页”归因）。触发词：showPr、useTimings、kiosk、loop、custShow、放映设置。
+
+## r1368C-3 · 背景是 `p:bg`：`bgPr` 直接给填充、`bgRef` 按 `@idx` 三分区引用主题填充样式（来源：Microsoft Learn《bg 元素》《bgRef 元素》，2026-12-16 r1368C 实拉；逐串命中 `The slide background covers the entire slide and is visible where no objects exist and as the background for transparent objects` / `This element specifies the slide background is to use a fill style defined in the style matrix` / `A value of 0 or 1000 indicates no background, values 1-999 refer to the index of a fill style within the fillStyleLst element, and values 1001 and above refer to the index of a background fill style within the bgFillStyleLst element` / `The value 1001 corresponds to the first background fill style, 1002 to the second` / `p:bgRef idx="2"` / `p:bgRef idx="1001"`；全库 `bgRef` 0、`bgPr` 0）
+
+- **★`bgRef/@idx` 三段区间，各有含义**：`0` 或 `1000`＝无背景；`1–999`＝`fillStyleLst` 里的第几号填充；`1001` 起＝`bgFillStyleLst` 里的背景填充，**1001 就是第一个**。
+- **★两种给法分工**：`bgPr` 是把填充直接写死（色/渐变/图），`bgRef` 是引用主题样式矩阵 + 一个 `schemeClr`（示例 `idx="2"` + `val="bg2"`）。→ 想换主题还跟着变就用 `bgRef`，想锁死就写 `bgPr`。
+- **★背景只在“没有对象的地方”和“透明对象身后”看得到**：原文 “visible where no objects exist and as the background for transparent objects” —— 满版白底图挡住背景、或“背景被盖住”，先看是不是铺了不透明大色块。
+- **★`bwMode` 是黑白渲染档**：原文说明只用纯黑纯白、**不许用灰**，做黑白打印版时可显式指定。
+- **留证不推断**：`bg` 下 `bgPr` 与 `bgRef` 并列，但 MS 页**未写同时出现时的优先级**，故不写“后者覆盖前者”。
+- **提升层**：工具（bgRef idx 三区间的取值表）/ 工作流（主题联动背景 vs 固定背景的选法）/ 可复用 Skill（“背景改了看不到/换主题背景跑了”归因）。触发词：bg、bgRef、bgPr、idx 1001、bwMode、幻灯片背景。
