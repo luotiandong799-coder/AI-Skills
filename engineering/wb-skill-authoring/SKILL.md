@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.515.2
+version: 1.516.0
 module: KI
 modules: KI
 ---
@@ -488,3 +488,11 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★别把静态不变式写进 skill**：本该由确定性路由保证的规则塞进 skill，等于把"必然执行"降级成"看模型心情"。
 - **★引入外部仓库=抄想法不抄依赖**：重包装成自有 rule/skill/脚本/MCP；功能被实质改造或重命名过就换名，避免和上游同名混淆；不写"先装一堆无关第三方包"的说明，除非该依赖被审计且是工作流核心。
 - **与既有条分工**：既有条管"技能怎么写、怎么切、怎么测"；本条管**写之前先定层、以及外部来的东西怎么改造成自有资产**，重叠 <25%。→ **提升层**：可复用 Skill（组织判据）／工作流（依赖治理）。
+
+## r1348B-5 · 技能索引要发"差量"而不是"重建"：按文件签名做缓存键，只在差异变化时发一次（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/prompt-assembly.md`，SHA `f51608d4bbb2a8a1c4693788bc52cc84df879c76`，2026-12-15 r1348B 经 GitHub MCP 实拉全文；逐串命中 `every turn compares it with the index the session would build now` / `a difference (new index rows, removed names) rides the same one-shot note channel, sent only when the difference changes` / `The in-process index cache is keyed on the skill files' signatures, so a change written by another process is seen too` / `The index itself converges at the next rebuild boundary (compaction)`；全库 `skills_index` 0、`索引增量` 0、`签名做键` 0）
+
+- **★索引不是"重建就整段换"**：每轮把已注入的索引与会话"此刻会构建"的索引比一遍，差异（新增行、被删名）走一次性注记通道。
+- **★只在差异变化时才发**：同一差异连续多轮不发第二遍——否则每轮都在提醒"技能有变"，等于噪声。
+- **★缓存键用文件签名而非进程自记时间**：别的进程（另一个客户端/CLI）写进来的技能也能被看见。
+- **★索引本身在下一个重建边界（压缩）收敛**：差量通知只是"临时可见"，不改写已发前缀。
+- **判据**：装了/改了技能模型却不知道 ⇒ 查差量通道；每轮都收到同一句"技能有变" ⇒ 差量缺"变化判定"。**提升层**：工具（索引增量）/工作流（长期会话的可见性）。触发词：skills index delta、one-shot note、sent only when the difference changes、signature-keyed cache、next rebuild boundary。

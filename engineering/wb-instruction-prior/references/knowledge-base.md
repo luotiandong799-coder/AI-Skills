@@ -63,3 +63,11 @@
 - **★超帽行为要可预期**：回合内追加的指令提示按**头+尾**截断（中段丢弃）到 32k，截断只记日志、不排队成聊天里的状态警告（不打断对话）；且这个 32k 帽**不被 `context_file_max_chars` 抬高**——两个帽管两件事。
 - **★判据**：审计一条"总是莫名其妙遵守某规则"的会话，先查它有没有从安装树或他人 home 读进指令文件，再查是否中途热加载过（缓存被反复打断的另一半症状）。
 - **★提升层**：工作流（指令来源治理）+ 工具（帽与截断策略）。与 r1345B-5 分工：那条管"根/局部怎么分层与 12k/30k 帽"，本条管**加载时点与来源白名单**，重叠约 40%。
+
+## r1348B-4 · 项目指令文件"首个命中胜"：只加载一种；注入前扫描、截断、剥 frontmatter（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/prompt-assembly.md`，SHA `f51608d4bbb2a8a1c4693788bc52cc84df879c76`，2026-12-15 r1348B 经 GitHub MCP 实拉全文；逐串命中 `only one project context type is loaded (first match wins)` / `.hermes.md` / `HERMES.md` (walks to git root)` / `AGENTS.md` (cwd only)` / `A hit replaces a project file with a [BLOCKED: …] marker; the user's own SOUL.md ... is warned about and loaded anyway` / `capped at context_file_max_chars characters using a 70/20 head/tail split with a truncation marker` / `The cap scales with the model's context window (20,000-char floor, 500K ceiling)` / `YAML frontmatter stripped`；全库 `70/20` 2 处均为预算比例，`首个命中` 3 处均为选择器语义）
+
+- **★优先级链只取一个**：`.hermes.md`/`HERMES.md`（走到 git 根）→ `AGENTS.md`（仅当前目录）→ `CLAUDE.md`（仅当前目录）→ `.cursorrules` / `.cursor/rules/*.mdc`；**首个命中即停**——四份叠加会互相打架，也会白付 token。
+- **★注入前必过三件**：安全扫描（隐形字符/"忽略前述指令"/凭据外传 ⇒ 该项目文件被替换成 `[BLOCKED: …]` 标记）；截断（头 70% + 尾 20% + 截断标记）；剥 YAML frontmatter（`.hermes.md` 的 frontmatter 留给未来配置用）。
+- **★信任类决定"警告还是拦"**：用户自己写的身份文件（在宿主配置根）**只警告、仍然加载**——它与配置文件同属"写入即人工批准"的信任类；来自项目目录的文件才可能被替换。
+- **★上限随模型窗口缩放**：下限 2 万字、上限 50 万字，显式配置永远优先——不要用固定字符数卡所有模型。
+- **判据**：指令"两套规则互相矛盾"⇒ 查是不是加载了不止一种；"某条规则莫名其妙"⇒ 查源文件有没有被 BLOCKED 或截断。**提升层**：工作流（指令优先级）/工具（注入前置处理）。触发词：first match wins、.hermes.md、AGENTS.md、CLAUDE.md、.cursorrules、BLOCKED marker、70/20 head/tail、context_file_max_chars、frontmatter stripped。

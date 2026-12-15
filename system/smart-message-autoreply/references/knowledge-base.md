@@ -34,3 +34,11 @@
 - **★镜像资格是白名单，且扩张不自动继承**：来源会话、无来源时的归属档回落、用户手写的裸平台归属、显式勾选的目标——这四类才可镜像；**"投给所有人"这类扩张不给镜像资格**，否则一条定时简报会泼进一堆会话。
 - **★镜像的写法有线格式**：作为"用户轮"追加在轮边界上并保持角色交替，不能当作助手自说自话插进中间；否则上下文角色错乱、后续解析全歪。
 - **判据**：定时输出"跑到别人对话里/记忆被定时任务写脏/角色交替报错" ⇒ 查准入名单与追加位置。
+
+## r1348B-3 · 平台提示 append/replace/裸串；坏配置静默回退且不跨平台；定时作业另带"投递渠道"提示（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/prompt-assembly.md`，SHA `f51608d4bbb2a8a1c4693788bc52cc84df879c76`，2026-12-15 r1348B 经 GitHub MCP 实拉全文；逐串命中 `append` / `replace` / `A bare string — shorthand for append` / `replace wins over append when both are present` / `A malformed entry is ignored defensively and falls back to the unmodified default, so a bad config value can never break prompt assembly or leak across platforms` / `their final response lands on the job's deliver channel, so a cron agent's prompt also carries that channel's hint under a Delivery destination (<channel>): line`；全库 `platform_hints` 0）
+
+- **★三种写法一次定清**：`append` 保留内置再加；`replace` 整体替换；**裸字符串等于 append**；两者同时存在时 replace 胜。
+- **★坏配置必须静默回退**：一条写错的条目只回退到未修改的默认，**绝不能弄坏提示装配、更不能把一个平台的话泄漏到另一个平台**。
+- **★定时作业有两个提示面**：cron 段落由 `platform_hints.cron` 管；最终响应落到哪个渠道，就再带上那个渠道的提示（`Delivery destination (<channel>)`）——所以给某渠道加的追加，对"定时投递到该渠道"同样生效。
+- **★覆盖只在建提示时解析**（会话开始 + 压缩重建）：固定配置下字节稳定，**不做会话中途热改**。
+- **判据**：同一 agent 多平台时，先问这段通知"跟平台还是跟会话"。**提升层**：工具（平台适配层）/工作流（多端投递）。触发词：platform_hints、append/replace、bare string、replace wins、malformed ignored、Delivery destination、cron 渠道提示。

@@ -22,3 +22,10 @@
 - **★与 `wb-tool-governance` 分工**：那边管工具调用的授权与审计（执行面），本条管**规则文本该落在哪一层（可信面）**，重叠约 30%。
 - **★提升层**：工具（可信来源分层）+ 可复用 Skill（规则归属判断）。触发词：third-party tool rules、harness-registered section、more trusted than descriptions。
 
+
+## r1348B-2 · 可变面（平台/界面）不进身份字段：切界面不改存储字节，指导以一次性注记走当轮用户消息（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/prompt-assembly.md`，SHA `f51608d4bbb2a8a1c4693788bc52cc84df879c76`，2026-12-15 r1348B 经 GitHub MCP 实拉全文；逐串命中 `Platform: is deliberately not an identity field` / `a surface switch (desktop ↔ TUI) keeps the stored bytes and delivers the current surface's guidance as a one-shot note on the per-turn user-message channel` / `so the cached prefix survives` / `the runtime boundary follows all project, operator, memory and plugin text, so examples in those blocks do not masquerade as the runtime cwd`；全库 `表面切换` 0）
+
+- **★平台/界面不是身份**：桌面↔终端切换时**存储的提示字节不变**，当前界面的指导作为**一次性注记**追加到当轮用户消息——缓存前缀因此存活。
+- **★"存储提示是否仍匹配运行时"要用显式边界解析**：读运行时边界后的第一段当主机信息，尾部用闭合标记区分新布局与旧散文布局；模型/提供商在读边界**之前**取，并排除嵌入器描述——**不要靠散文匹配**（示例块里出现同一标题就会被误判）。
+- **★运行时边界必须排在项目/操作者/记忆/插件文本之后**：否则那些块里的示例路径会被当成真实工作目录。
+- **判据**：提示里出现"当前目录/当前平台"这类每会话必变的字段 ⇒ 它属于 volatile 尾端，且**不参与身份判定**。**提升层**：工具（提示装配）/工作流（界面切换不打断上下文）。触发词：Platform not identity、surface switch、one-shot note、stored_prompt_matches_runtime、runtime boundary marker、闭合标记。
