@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.3.2
+version: 1.4.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -170,3 +170,22 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★两个停点归用户**：分镜与初稿各停一次；额度/价格/余额/已用量不主动播报，硬上限写进配置文件而不是逐个调用传参，续跑时先问这条上限是否仍然有效。
 - **★别被模板吞掉主题**：新主题要按系列语法重排，而不是把旧脚本换几个名词。
 - **分工**：`r1313A-2` 管版面构图阈值；`r1313A-3` 管介质规则；本条管**风格模板的复用纪律与用户停点**，重叠约 25%。→ **提升层**：工作流（模板复用 → 分镜 → 初稿的停点）／可复用 Skill（借语法不借身份）。触发词：style template、pull every time、never rebuild from memory、creator identity、storyboard/draft stops、credit limit file。
+## r1361C-1 · 版式默认是“用完即删”的：`preserve` 不写就等于 false（来源：Microsoft Learn《Working with slide layouts》3,166B（引 ISO/IEC 29500），2026-12-15 r1361C 实拉；逐串命中 `Specifies whether the corresponding slide layout is deleted when all the slides that follow that layout are deleted` / `If this attribute is not specified then a value of false should be assumed` / `This would mean that the slide would in fact be deleted if no slides within the presentation were related to it` / `userDrawn` / `matchingName`；全库 `preserve` 0 / `sldLayout` 0 / `matchingName` 0）
+
+- **★自建/复制的版式必须显式 `<p:sldLayout preserve="1">`**：默认 false，一旦再没有页引用它，下一次整理就被清掉；模板里的“备用版式”尤其容易被吞。→ 判据：**“我加的版式第二天没了”，先看 `preserve`，不是看页**。
+- **★`userDrawn="1"` 才是“人来保护”**：需要保留但暂无页引用的版式，两个开关一起给最稳；`preserve` 管“无引用是否删”，`userDrawn` 管“是否视为用户绘制、不该自动删”。
+- **★`matchingName` 管换模板时的对齐**：套用新模板按名字匹配版式，不按序号；版式名被改成“版式 1/2/3”这类默认名，换模板就会错配。→ 判据：**模板迁移前把版式名写成语义名**。
+- **提升层**：工具（sldLayout 属性）/ 工作流（模板迁移前检查）。触发词：preserve、userDrawn、matchingName、版式被删、换模板错配。
+
+## r1361C-2 · 母版元素上不上页，由 `showMasterSp` / `showMasterPhAnim` 两个开关决定（来源：同页 3,166B，2026-12-15 r1361C 实拉；逐串命中 `Specifies if shapes on the master slide should be shown on slides or not` / `showMasterPhAnim (Show Master Placeholder Animations)` / `Specifies whether or not to display animations on placeholders from the master slide` / `type (Slide Layout Type)`；全库 `showMasterSp` 0 / `showMasterPhAnim` 0）
+
+- **★底图/logo 放母版却“某几页不显示”，先查该版式的 `showMasterSp`**：它为 false 时母版上的形状不画到页上；不是图层被盖住。
+- **★母版占位符的动画要单独开**：`showMasterPhAnim` 控制“母版占位符上的动画是否显示”，翻页动画“在母版里设了却不生效”多半是这个开关。
+- **★`type` 是语义槽位（title/content/titleOnly…）**：自定义版式尽量对齐某个标准 `type`，否则某些客户端在“新建页”列表里不认它。
+- **提升层**：工具（母版可见性开关）/ 工作流（母版排查顺序：先开关、再层级）。触发词：showMasterSp、showMasterPhAnim、底图不显示、母版动画不生效。
+
+## r1361C-3 · 一张幻灯片必须同时挂到版式与母版两个必需部件，最小页也带占位符形状（来源：Microsoft Learn《Working with presentation slides》3,287B +《Working with slide layouts》3,166B（均引 ISO/IEC 29500），2026-12-15 r1361C 实拉；逐串命中 `Each instance of the Slide class must also be associated with instances of the SlideLayout and SlideMaster classes` / `All of these class instances ... are required to create the minimum number of XML elements necessary to represent a new slide` / `new PlaceholderShape()` / `new P.TextBody(new BodyProperties(), new ListStyle(); 全库 `SlideMasterPart` 0）
+
+- **★“新建一页只放一个文本框”不是合法最小页**：`<p:sld/>` 要指向 `<p:sldLayout>`，而版式又指向 `<p:sldMaster>`；部件关系断了，文件能打开但该页在部分客户端被判损坏。
+- **★最小页的骨架里本就有一个占位符 `<p:sp>`**：`NonVisualShapeProperties + PlaceholderShape + TextBody + Paragraph`，标题/正文都往占位符里写才能继承版式的字号与位置；另起文本框就绕开了继承链。→ 判据：**“字号/位置不跟模板走”，先看是不是没走占位符**。
+- **提升层**：工具（部件关系）/ 工作流（新建页顺序：先版式后内容）。触发词：sldLayout、sldMaster、PlaceholderShape、最小页、部件关系。

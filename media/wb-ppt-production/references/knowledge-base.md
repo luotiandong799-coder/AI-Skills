@@ -193,3 +193,22 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - 合格=系列老观众当成下一集：结构和观感对上，主题与声音换成使用者；不借创作者脸/声/素材/logo/节目名。
 - 模板每次（含续跑）现拉现校验、替换有差异副本；不许凭记忆/网上副本重建，不许用本次未拉过的模板跑工具。
 - 两个用户停点：分镜、初稿；额度与价格不主动播报，硬上限落配置文件，续跑先问是否仍有效。
+## r1361C-1 · 版式默认是“用完即删”的：`preserve` 不写就等于 false（来源：Microsoft Learn《Working with slide layouts》3,166B（引 ISO/IEC 29500），2026-12-15 r1361C 实拉；逐串命中 `Specifies whether the corresponding slide layout is deleted when all the slides that follow that layout are deleted` / `If this attribute is not specified then a value of false should be assumed` / `This would mean that the slide would in fact be deleted if no slides within the presentation were related to it` / `userDrawn` / `matchingName`；全库 `preserve` 0 / `sldLayout` 0 / `matchingName` 0）
+
+- **★自建/复制的版式必须显式 `<p:sldLayout preserve="1">`**：默认 false，一旦再没有页引用它，下一次整理就被清掉；模板里的“备用版式”尤其容易被吞。→ 判据：**“我加的版式第二天没了”，先看 `preserve`，不是看页**。
+- **★`userDrawn="1"` 才是“人来保护”**：需要保留但暂无页引用的版式，两个开关一起给最稳；`preserve` 管“无引用是否删”，`userDrawn` 管“是否视为用户绘制、不该自动删”。
+- **★`matchingName` 管换模板时的对齐**：套用新模板按名字匹配版式，不按序号；版式名被改成“版式 1/2/3”这类默认名，换模板就会错配。→ 判据：**模板迁移前把版式名写成语义名**。
+- **提升层**：工具（sldLayout 属性）/ 工作流（模板迁移前检查）。触发词：preserve、userDrawn、matchingName、版式被删、换模板错配。
+
+## r1361C-2 · 母版元素上不上页，由 `showMasterSp` / `showMasterPhAnim` 两个开关决定（来源：同页 3,166B，2026-12-15 r1361C 实拉；逐串命中 `Specifies if shapes on the master slide should be shown on slides or not` / `showMasterPhAnim (Show Master Placeholder Animations)` / `Specifies whether or not to display animations on placeholders from the master slide` / `type (Slide Layout Type)`；全库 `showMasterSp` 0 / `showMasterPhAnim` 0）
+
+- **★底图/logo 放母版却“某几页不显示”，先查该版式的 `showMasterSp`**：它为 false 时母版上的形状不画到页上；不是图层被盖住。
+- **★母版占位符的动画要单独开**：`showMasterPhAnim` 控制“母版占位符上的动画是否显示”，翻页动画“在母版里设了却不生效”多半是这个开关。
+- **★`type` 是语义槽位（title/content/titleOnly…）**：自定义版式尽量对齐某个标准 `type`，否则某些客户端在“新建页”列表里不认它。
+- **提升层**：工具（母版可见性开关）/ 工作流（母版排查顺序：先开关、再层级）。触发词：showMasterSp、showMasterPhAnim、底图不显示、母版动画不生效。
+
+## r1361C-3 · 一张幻灯片必须同时挂到版式与母版两个必需部件，最小页也带占位符形状（来源：Microsoft Learn《Working with presentation slides》3,287B +《Working with slide layouts》3,166B（均引 ISO/IEC 29500），2026-12-15 r1361C 实拉；逐串命中 `Each instance of the Slide class must also be associated with instances of the SlideLayout and SlideMaster classes` / `All of these class instances ... are required to create the minimum number of XML elements necessary to represent a new slide` / `new PlaceholderShape()` / `new P.TextBody(new BodyProperties(), new ListStyle(); 全库 `SlideMasterPart` 0）
+
+- **★“新建一页只放一个文本框”不是合法最小页**：`<p:sld/>` 要指向 `<p:sldLayout>`，而版式又指向 `<p:sldMaster>`；部件关系断了，文件能打开但该页在部分客户端被判损坏。
+- **★最小页的骨架里本就有一个占位符 `<p:sp>`**：`NonVisualShapeProperties + PlaceholderShape + TextBody + Paragraph`，标题/正文都往占位符里写才能继承版式的字号与位置；另起文本框就绕开了继承链。→ 判据：**“字号/位置不跟模板走”，先看是不是没走占位符**。
+- **提升层**：工具（部件关系）/ 工作流（新建页顺序：先版式后内容）。触发词：sldLayout、sldMaster、PlaceholderShape、最小页、部件关系。
