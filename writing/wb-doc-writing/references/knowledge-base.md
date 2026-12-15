@@ -522,3 +522,26 @@
 - **★`showingPlcHdr` 决定占位内容是“提示”还是“数据”**：置真后控件内默认文本是占位符，用户一点整块选中、直接覆盖；不置真则被视为真实内容，用户得先全选删除。前置一个空 `w:p` 可让控件独占一段（否则与前后文同段，边界不清）。→ 判据：**模板里提示语被当成正文交出去，是漏了 showingPlcHdr**。
 - **★与 customXml 的 XML 数据绑定是另一条链**：sdt 可绑定到文档属性/customXml 部件，值随数据源走；这与“加载项绑定到控件”是两套独立机制，别混为一谈。→ 判据：**改了 customXml 控件不更新，先确认绑定的是数据源而不是控件名**。
 - **提升层**：工具（sdt 三段结构与命名空间）/ 工作流（模板表单 → 程序回填）/ 可复用 Skill（控件身份三件与占位语义判据）。触发词：sdt、内容控件、sdtPr、alias、tag、showingPlcHdr、appearance hidden、customXml。
+## r1363A-1 · 脚注是「三处锚」：正文引用 run + footnotes 部件条目 + 条目内的自动编号标记（来源：Microsoft Learn《FootnoteReference Class》与《Footnote Class》9,5xxB（引 ISO/IEC 29500-1 §17.11.13）、ECMA-376 中文版 §17.11（80,165B），2026-12-16 r1363A 实拉；逐串命中 `a run of automatically numbered text which references a particular footnote` / `inherits the footnote reference mark's numbering` / `If an footnote reference is specified within a footnote or endnote, then the document shall be considered non-conformant` / `<w:footnoteReference w:id="2" />` / `<w:footnoteRef />` / `<w:rStyle w:val="FootnoteReference" />`；全库 `footnoteReference` 0 / `footnotes.xml` 0）
+
+- **★正文只放引用，不放数字**：脚注号在正文是一个 run（段落 run 内 `<w:footnoteReference w:id="N"/>`，通常带 `rStyle=FootnoteReference`），它自己按序号自动编号；手打“1”再配脚注，删一条就全乱。→ 判据：**“删了脚注编号不对/对不上”先查是不是手打数字**。
+- **★脚注内容里的编号也是标记，不是文字**：条目内首段先放 `<w:footnoteRef/>`（同样带 FootnoteReference 样式），渲染时才出现与正文一致的号；替换成文字则失去联动。→ 判据：**脚注区号与正文号不一致，查 footnoteRef 有没有被文字顶掉**。
+- **★id 必须全局唯一且成对**：`w:footnote w:id` 与正文 `w:footnoteReference w:id` 一一对应，重复 id 判文档不合规；`w:id` 是程序键，不是编号——改编号改 `numFmt/numStart`，别改 id。→ 判据：**“脚注错位/串行”先做 id 配对检查**。
+- **★脚注里不能再放脚注引用**：ISO 明写脚注/尾注内出现 footnoteReference 即不合规，嵌套注释只能当普通文字处理。→ 判据：**脚注文本里再插入脚注，是规范级错误不是 Word 脾气**。
+- **提升层**：工具（footnoteReference/footnoteRef 三处锚）/ 工作流（脚注增删后编号自洽）/ 可复用 Skill（编号错乱排查顺序）。触发词：脚注、尾注、footnoteReference、footnoteRef、FootnoteReference 样式、脚注编号错乱。
+
+## r1363A-2 · 分隔线是“特殊脚注”，在 footnotes 部件里是条目不是边框（来源：ECMA-376 中文版 §17.11.23 separator 与 §17.11.22（80,165B）、Microsoft Learn《Footnotes Class》（引 ISO/IEC 29500-1 §17.11.15）、Microsoft Support《删除脚注、尾注或分隔符》，2026-12-16 r1363A 实拉；逐串命中 `<w:footnote w:type="separator" w:id="0">` / `<w:separator />` / `<w:footnote w:type="continuationSeparator" w:id="1">` / `This indicates to the consumer that the ... with an id attribute value of 0 and 1 are special` / `双击文本正文中的任何脚注或尾注`；全库 `separator` 概念在脚注域 0 命中）
+
+- **★页脚那条横线是 `w:type="separator"` 的脚注**：它的内容就一个 `<w:r><w:separator/></w:r>`，靠这一条渲染出横线；连续页的“接下页”提示是 `continuationSeparator`。→ 判据：**“分隔线不见了”，去 footnotes 部件找 separator 条目，不用找段落边框**。
+- **★改分隔线样式＝改这两条的段落属性**：线宽、颜色、长度都随该脚注条目里 `w:pPr` 走；Word 里要在草稿视图的脚注窗格改，正常视图改不到。→ 判据：**页脚线改不动，是改错了层（正文段落 vs 分隔符条目）**。
+- **★特殊脚注的 id 要在属性里“声明”**：`footnotePr`/`endnotePr` 内可用 `<w:footnote w:id="0"/><w:endnote w:id="1"/>` 这类空条目指名哪些 id 属特殊用途，消费端据此特殊处理；漏声明时它们只是普通脚注、会被计入内容。→ 判据：**分隔符脚注被当成正文脚注导出，查属性里有没有声明 id**。
+- **★删分隔线 ≠ 删脚注**：删掉 separator 条目，页面上的线消失但正文引用不受影响；反过来删正文引用标记才会移除该脚注并触发重编号。→ 判据：**“只想不要那条线”只动 separator，别动引用**。
+- **提升层**：工具（separator/continuationSeparator + 属性声明）/ 工作流（页脚视觉定制）/ 可复用 Skill（线消失的定位顺序）。触发词：脚注分隔符、separator、continuationSeparator、页脚横线、草稿视图脚注窗格。
+
+## r1363A-3 · 脚注编号是「文档级属性 + 节级覆盖」两级，重启粒度只有连续/每节/每页（来源：ECMA-376 中文版 §17.11.4/§17.11.5/§17.11.19 与 Microsoft Learn《NumberingRestart 类》（引 ISO/IEC 29500-1 §17.11.19）、《Settings 类》，2026-12-16 r1363A 实拉；逐串命中 `这些属性可以通过章节范围的endnotePr元素为特定章节覆盖` / `<w:numRestart w:val="eachPage" />` / `如果省略此元素，则不应在 连续) (每页或每节之间重启自动编号` / `each footnote/endnote type is handled independently` / `w:footnotePr (Document-Wide Footnote Properties) | §17.11.12`；全库 `numRestart` 0 / `footnotePr` 0）
+
+- **★位置有两处，节级压过文档级**：`settings.xml` 里的 `w:footnotePr`/`w:endnotePr` 是全文默认；`sectPr` 里同名元素只对该节生效并覆盖默认。→ 判据：**“只有某一章编号不对”，改那一节的 sectPr，别改 settings**。
+- **★重启只有三个值**：`numRestart` 取 `continuous`/`eachSect`/`eachPage`，**省略等于 continuous**（跨页跨节都不重编）；`numStart` 管起始号，两者要配对设，只设 numStart 不设 numRestart 看不出效果。→ 判据：**“设了起始 1 但第二章还是接着编”，是漏了 numRestart=eachSect**。
+- **★脚注与尾注各算各的**：ISO 原文明确“每种脚注/尾注类型独立处理”，尾注重启设置不会波及脚注；一套文档里两套计数器可以不同起点。→ 判据：**脚注尾注号互相串，查是否把它们当同一个计数器在调**。
+- **★按章重编依赖真实分节**：Word 侧要“在每章末插入分节符 + 脚注编号选‘每节重新编号’并对本节应用”；没有分节符时选“每节重启”不产生任何效果。→ 判据：**“按章重编按钮点了没反应”，先数文档里有几个 sectPr**。
+- **提升层**：工具（footnotePr/endnotePr 两级 + numRestart 三值）/ 工作流（按章编号的落地路径）/ 可复用 Skill（编号不重启的排查链）。触发词：脚注编号重启、numRestart、eachSect、eachPage、numStart、分节符、footnotePr。
