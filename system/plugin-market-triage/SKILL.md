@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.11.0
+version: 1.12.0
 agent_created: true
 module: SI
 description: >-
@@ -295,3 +295,47 @@ node ...\triage.mjs localizable 25
 - **★"改代码生效"依赖两个支持插件**：日志导出（否则看不到 HMR 在说什么）与 timer（去抖，否则 HMR 自己 PENDING 静默）。
 - **★判据**：如果卸载不释放效果，热替换必然泄漏（旧监听器还在、旧定时器还在）；如果加载不看依赖，重启顺序会随机失败。
 - **提升层**：工作流（热替换条件）+ 工具（HMR 依赖清单）。**与既有条分工**：r1343C-2 讲停用与下游连带；本条讲**替换机制的前提与自身依赖**，重叠约 20%。触发词：unload releases effects、load follows dependencies、logger exporter、timer debounce。
+
+## r1344A-1 · 能力按"名"取用：服务名是接口，类型靠声明合并补，注册本身就是 effect（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/cordis-tutorial/03-services.md`，SHA `ebfc400dbbc701a3c164c7d30c371dec879d7d73`，2026-12-15 r1344A 经 GitHub MCP 实拉；逐串命中 `A consumer names the capability, such as 'tools', rather than importing its provider, so configuration can select a provider without changing the consumer` / `the declare module '@deepseek-ai/cordis' block is TypeScript declaration merging ... It generates no code` / `The registration is an effect — unloading the provider removes the service` / `without it the service still works at runtime, but consumers lose type safety`）
+
+- **★消费者只写能力名，不 import 提供者**：`ctx.tools`/`ctx.llm` 这类能力由"名字"暴露，消费者拿到的是接口位置；换实现只改配置里挂哪个 provider，消费方一行不动。
+- **★可读的名字要补一行声明合并**：`declare module` 把名字加进 `Context` 接口，纯编译期、零代码生成——不写也能跑，但消费处 `ctx.greeter` 失去类型检查；"能跑但没类型"是这类拼装最常见的隐性债。
+- **★注册即 effect，卸载即消失**：`super(ctx, 'greeter')` 这次注册挂在提供者的生命周期上，提供者一卸载服务就没了 ⇒ 别把服务注册当全局单例写。
+- **★判据**：把能力当 import 直连 ⇒ 想换实现必须改消费方；把注册写在模块顶层 ⇒ 卸载后残留一个指向已死实例的服务名。
+- **提升层**：工作流（能力按名装配）+ 可复用 Skill（接口名与实现解耦）。触发词：service by name、declaration merging、registration is an effect、provider swap。
+
+## r1344A-2 · `inject` 是硬依赖声明：启动顺序由依赖图决定，缺一个就"不崩、不半跑、静默不打印"（来源：同上；逐串命中 `Cordis holds the plugin in PENDING until every listed service exists, so inside apply, ctx.greeter is guaranteed ready` / `Load order in cordis.yml does not matter — dependencies, not file order, decide when plugins start` / `the consumer stays PENDING and prints nothing — no crash, no partial run` / `A PENDING fiber does not keep Node's event loop alive either, so a composition with nothing else running exits 0 silently`）
+
+- **★硬依赖写进 `inject` 列表**：列出即承诺——每个名字都存在之前插件停在 PENDING，`apply` 体内可以直接用，不需要"先判断有没有"。
+- **★顺序不由书写决定**：`cordis.yml` 里谁前谁后无关紧要，依赖关系本身就决定了谁先跑 ⇒ 靠"把文件按顺序排好"来保证初始化是无效控制。
+- **★缺依赖的失败形态是"安静"**：不崩、不半跑（不会先跑一半再断），就是一行都不打印；而且 PENDING 的 fiber 不占事件循环，整个组合没有别的东西在跑时直接 `exit 0`。
+- **★判据**：把"必需服务"写成 `ctx.get()` 探测 ⇒ 缺了就悄悄跑半截；把启动顺序写成文件顺序 ⇒ 一次插入新条目就可能把初始化打乱。
+- **★与 r1343C-4 分工**：那条讲 PENDING 是合法状态、怎么枚举诊断；本条讲**它是硬依赖的保证机制**（就绪保证 / 顺序无关 / 静默退 0 三种后果），重叠约 55%，只落增量。
+- **提升层**：工具（依赖声明面）+ 工作流（不靠文件顺序的启动）。触发词：inject is a hard requirement、order from dependencies、no partial run、PENDING keeps no event loop。
+
+## r1344A-3 · 依赖在加载之后仍被追踪：提供者消失或换掉，依赖方一起卸载、回来再重载（来源：同上；逐串命中 `inject is not a one-shot boot check` / `If a required service disappears while the app runs — its provider was unloaded or hot-replaced — every dependent plugin is unloaded too, and loads again when the service returns` / `This prevents a running consumer from retaining a reference to an unavailable service: its own registrations are unwound when the dependency disappears` / `unload the dsh-bash-local entry, mount a different shell provider, and every plugin injecting 'shell' cleanly restarts against the new implementation`）
+
+- **★`inject` 不是开机检查一次**：运行中提供者被卸载或被热替换，所有依赖它的插件被一起卸载，服务回来后重新加载 ⇒ 依赖图是**持续**约束，不是启动期快照。
+- **★这条的收益是"不会留住失效引用"**：依赖消失时消费者自己的注册也一起解开，所以不存在"还在跑、但手里攥着一个已卸载服务的引用"。
+- **★换 provider 因此变成纯配置动作**：卸掉旧的 `shell` 条目、挂上新的，所有注入 `'shell'` 的插件干净地按新实现重启——消费方零改动。
+- **★判据**：把依赖只在 `apply` 开头检查一次 ⇒ 提供者中途被替换后仍在用旧实例；手写"卸载时通知下家" ⇒ 漏一个就是幽灵引用。
+- **★与 r1343C-5 分工**：那条讲热替换的两个前提与 HMR 自身依赖；本条讲**依赖图在运行期的连带卸载/重载语义**，重叠约 45%。
+- **提升层**：工作流（热换实现不改消费方）+ 工具（失效引用防护）。触发词：dependencies tracked after load、dependent unloaded too、reload when service returns、no stale reference。
+
+## r1344A-4 · 硬依赖与可选能力必须用两种语法：`inject` vs 使用点 `ctx.get()` 探测（来源：同上；逐串命中 `inject is for hard requirements` / `For a capability the plugin can live without, skip inject and probe at the use site` / `undefined when no provider is loaded; the plugin still runs` / `const greeter = ctx.get('greeter')`）
+
+- **★"缺了就废"的能力进 `inject`，"缺了也能干"的能力不进**：后者在使用点探测——`ctx.get('greeter')` 拿不到就返回 `undefined`，插件照常运行，功能降级而不是插件瘫掉。
+- **★两种语法是两档语义，不是同一个检查的两种写法**：`inject` 换来"保证就绪 + 缺失即 PENDING"；`ctx.get()` 换来"尽力而为 + 明确可缺"。
+- **★判据**：把可选能力也写进 `inject` ⇒ 组合里没挂那个 provider 时整个插件静默消失，明明只少一个功能；把硬依赖写成 `ctx.get()` ⇒ 缺了不报错，跑到一半才炸。
+- **★与 r1343B-2 分工**：那条讲配置里的 `.get()` 取值必须每次现取、缺省返 `undefined` 不是配置错；本条讲**inject 与 get 的选型边界（硬/软依赖）**，重叠约 40%。
+- **提升层**：工具（依赖分级）+ 可复用 Skill（硬软依赖两条语法）。触发词：optional capability、probe at the use site、inject vs ctx.get、undefined means absent。
+
+## r1344A-5 · 清理器的顺序陷阱：撤按"逆注册序"启动，但多个 async disposer 是并发跑的（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/cordis-tutorial/02-lifecycle-and-effects.md`，SHA `8e75708eb0cba1aceb7fa3dae5ae334995eb113f`，2026-12-15 r1344A 经 GitHub MCP 实拉；逐串命中 `The effect body runs during load; the disposer it returns runs during unload. You never call the disposer yourself for a plugin-lifetime resource` / `fiber.dispose() resolves after all of the plugin's cleanup — including async disposers — has finished, and recursively unloads any child plugins it mounted` / `disposers start in reverse registration order, but multiple async disposers run concurrently. If teardown steps must run in sequence, keep them in one disposer and await them there` / `disposers start in reverse registration order`）
+
+- **★别把"逆序"当成串行**：清理器按逆注册序**启动**，但多个 async disposer 是**并发**跑的 ⇒ 两个都 `await` 外部释放的清理器，完成顺序不确定。
+- **★需要先后关系就合并**：必须"先停写、再断连、再删文件"的收尾，写进**同一个 disposer** 里逐个 `await`，而不是指望三个 disposer 的注册顺序。
+- **★资源的生命周期只有两个时点**：effect 体在加载时跑、返回的 disposer 在卸载时跑；插件生命期的资源**不要自己调 disposer**，交给卸载路径（含热重载）。
+- **★父句柄的完成语义**：`fiber.dispose()` 在**全部**清理（含异步）结束后才 resolve，并递归卸载它挂过的子插件 ⇒ 验收"真的清干净了"要等这个 promise，不是等一个 tick。
+- **★判据**：把有依赖的收尾拆成多个 async disposer ⇒ 随机顺序的偶发失败；在自己的代码里手动调 disposer ⇒ 卸载路径再调一次，双重释放。
+- **★与 r1343C-5 分工**：那条讲热替换前提（卸载释放效果）；本条讲**清理的顺序与并发语义**，重叠约 30%。
+- **提升层**：工具（清理语义）+ 工作流（有序收尾）。触发词：reverse registration order、async disposers run concurrently、keep them in one disposer、dispose resolves after cleanup。
