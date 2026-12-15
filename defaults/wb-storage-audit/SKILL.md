@@ -6,7 +6,7 @@ description: >-
   绿（可自动清理）/ 黄（需人工判断）/ 红（有决策但不建议手删）三级给处置路径，最后才在明确授权下清理。
   核心边界：扫描阶段绝不删除；只要求分析不等于授权删除；可释放空间一律标"估算"。
 agent_created: true
-version: 1.9.0
+version: 1.10.0
 ---
 
 # wb-storage-audit（存储只读审计与三灯分级）
@@ -148,3 +148,28 @@ version: 1.9.0
 - **★读取权限跟着"发起者"而不是"句柄"**：只有发起该进程的持久会话（或其压缩续体）能读留存的回执；光知道一个 handle 不足以授权读取。读接口还要保留生产者上下文，不做 PID 接管、不重发通知。
 - **★脱敏与保留是两条独立硬规则**：回执脱敏**强制**，不因"实时输出已关"而免除；保留同时受**年龄与数量**上限约束（双维，任一触顶即回收）。
 - **判据**：后台任务"跑完了但读不到输出/读到别人的输出"⇒ 查回执归属与写入时序；"历史回执无限膨胀"⇒ 缺数量维上限。**提升层**：工具（进程输出存储）／工作流（后台任务取证链）。触发词：process-results、atomic receipt、persist before completion event、commissioning session、retention by age and count。
+
+## r1352C-1 · 规范数据与派生索引分级：派生坏了只能"摘"，不能拿全量重建去救（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/state-db-recovery.md`，SHA `959081ca08c9754832e38e899aea508052a96d59`，2026-12-15 r1352C 经 GitHub MCP 实拉全文；逐字命中 `are the canonical transcript` / `are derived search indexes` / `records the durable fts_stale marker` / `removes the FTS sync triggers in the same transaction` / `serves searches from canonical rows through the LIKE fallback` / `never runs FTS5('rebuild')`）
+
+- **★先给每个表定级**：`sessions`/`messages` 是规范数据，FTS 表与同步触发器只是派生索引。故障处置的优先级顺序由这个分级决定，不然后面所有取舍都会做反。
+- **★派生索引报错时，一次事务内做四件事**：打持久标记（`fts_stale`）→ 摘掉同步触发器 → 规范写不再经过派生 sink 继续成功 → 搜索降级走 `LIKE` 扫规范行。四条缺一条，要么写被拖死，要么检索悄悄不可用。
+- **★出错的在线操作**绝不**跑全量重建**：重建属于"带跨进程准入锁与外部持有者守卫的打开路径"，是恢复流程的事，不是本次请求的事。在线路径一旦重建，等于把一次写/搜变成无界的全库扫描。
+- **★严禁为了消掉派生索引的报错去删规范行**：修复失败时保留活库与报告出的备份，行数不许减少；"错误消失"不等于"数据还在"。
+- **判据**：检索坏掉后写入也跟着失败 ⇒ 没摘触发器；报错后 CPU/IO 长时间飙 ⇒ 在线路径跑了重建；修复后行数变少 ⇒ 用删数据换干净。**提升层**：工作流（故障处置顺序）／可复用 Skill（规范 vs 派生分级）。触发词：canonical transcript、derived index、fts_stale、LIKE fallback、no online rebuild。
+
+## r1352C-2 · 结构性损坏先"停手"：隔离句柄、不重试、不重开、跳过关闭时 checkpoint（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/state-db-recovery.md`，SHA `959081ca08c9754832e38e899aea508052a96d59`，2026-12-15 r1352C 经 GitHub MCP 实拉全文；逐字命中 `quarantines that handle` / `nothing is retried` / `later writes on the handle fail immediately without touching the file` / `never reopens its connection after` / `close() skips its explicit WAL checkpoint` / `kept writing for ~50 minutes` / `15 pages under the wrong page numbers` / `turned a damaged-but-readable file into one that no longer opened at all`）
+
+- **★两类错误要分开处置**：带派生索引来源的损坏 → 可摘索引继续跑；裸 `SQLITE_CORRUPT`/`SQLITE_NOTADB`（"malformed"/"not a database"）无派生来源 ⇒ 伤在 B-tree/schema/freelist，属于结构性损坏，唯一正确的动作是**立刻停写**。
+- **★隔离句柄的四条硬语义**：失败写按类型错误原样抛出且**不重试**；后续写**立刻失败且不碰文件**；句柄 `close()` 后**永不重开**；`close()` **跳过显式 checkpoint**。最后一条是第二道防线——坏页号下的 checkpoint 会把"损坏但可读"变成"彻底打不开"。
+- **★现场反例值钱**：一次首报结构错误后仍继续写约 50 分钟、关停时把 15 页写到错误页号（page 1 被写成 FTS trigram 叶节点），文件从此不可打开。结论：**结构性错误后的每多一次写入都在扩大不可恢复面**。
+- **★保住取证材料**：Python 3.12+ 隔离同时关掉 SQLite 关闭时的最后一次 checkpoint（`SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE`），让 `-wal` 在 `close()` 后存活；3.11 没有这个开关，必须**把 `state.db`、`-wal`、`-shm` 三件套一起拷**再重启任何东西。
+- **★隔离是进程级的**：同一共享句柄对该进程内所有持有者一律毒化，重启（在修复/恢复后的文件上）才解除；**网关还活着时不要跑修复命令**。
+- **判据**：坏库"越修越打不开" ⇒ 损坏后仍在写或仍在 checkpoint；取证拿不到 wal ⇒ 单拷了主文件。**提升层**：工作流（损坏应急处置）／工具（SQLite 隔离与 checkpoint 配置）。触发词：StoreQuarantined、SQLITE_NOTADB、stop writing、skip checkpoint、copy the triple。
+
+## r1352C-3 · 恢复与修复要"带守卫地做"，收尾用四查验收（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/state-db-recovery.md`，SHA `959081ca08c9754832e38e899aea508052a96d59`，2026-12-15 r1352C 经 GitHub MCP 实拉全文；逐字命中 `cross-process admission lock and foreign-holder guard` / `creates a SQLite backup by default` / `Keep them stopped for the complete repair and verification window` / `the marker query should return no row` / `canonical row counts must not decrease`）
+
+- **★先停全部门再修**：凡是能打开该库的进程（网关、agent、脚本）都要停，并**在整个修复+验收窗口内保持停止**；一边跑一边修等于自己制造第二轮损坏。
+- **★修复走"快照-提升"受守卫路径**，默认先建 SQLite 备份；不要用 `cp` 分别拷 `state.db`/`-wal`/`-shm`——三个文件是**同一个活的 SQLite 镜像**。
+- **★验收四查，缺一不算修好**：① 健康探针（`repair --check-only`）通过；② `fts_stale` 标记查不到行；③ 三个 FTS 同步触发器齐在；④ 规范行数（sessions/messages）**不下降**。
+- **★先 `--inspect-only` 判可恢复性，再决定恢复还是回滚快照**：可恢复走 `recover --source … --output …` 另存新库，不可恢复才回退 `state-snapshots/` 里最新快照；两条路都不允许在坏库上原地"修一修试试"。
+- **判据**：修完检索仍不可用 ⇒ 触发器没回；行数对不上 ⇒ 恢复时丢了规范数据；修复窗口里还有进程连着 ⇒ 流程没闭环。**提升层**：工作流（恢复流程）／可复用 Skill（修复验收检查单）。触发词：admission lock、snapshot-and-promotion、--inspect-only、four checks、row counts must not decrease。
