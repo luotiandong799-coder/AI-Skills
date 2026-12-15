@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.441.16
+version: 1.441.17
 agent_created: true
 module: RI
 modules: RI,TI
@@ -312,3 +312,49 @@ modules: RI,TI
 - **★`message` 的用途是回喂模型自纠**（`suitable for feeding back to a model to self-correct`）：失败文案是给模型的输入，不是给日志的修辞——写清"哪条预算、哪个上限、哪个选项不被支持"。
 - **判据**：把"算太久"塞进异常通道 ⇒ 上层无法区分超时与算错、重试与降级都做错；把 `invalid-output` 当成功 ⇒ 下游拿渲染后的字符串冒充真值；只报"失败"不报 kind ⇒ 监控只能看总量。
 - **提升层**：工作流（重试/降级/告警决策）／工具（结果契约与异常边界）／可复用 Skill（失败通道划分判据）。
+
+## r1341C-1 · 插件五概念骨架：服务按 key 认领、依赖用 inject 声明、注册即可逆效果（来源：deepseek-harness docs/cordis-primer.md，SHA 2e5a48745cf9）
+
+- **★插件是“实现 Service 的对象”**：可以是有 `inject` 与 `apply(ctx)` 的函数，也可以是生命周期被 Cordis 挂进当前上下文的 `Service` 子类——形态不同，契约同一个。
+- **★上下文是服务仓库**：一个服务从上下文里认领稳定键 `ctx.<key>`（`ctx.tools`/`ctx.llm`/`ctx.sessions`），其他插件按 key 查找而不是 import 具体实现。→ 换实现、加装饰、跑测试都不动调用方。
+- **★依赖用 `inject` 声明，加载顺序由服务需求表达**：声明了必需服务的插件会一直等到那些服务存在，不靠手工 boot 序列。
+- **★注册是可逆效果**：prompt 分节、工具 schema、adapter、provider、listener 都经 `ctx.effect()` 或 `ctx.on()` 装入，使 reload 与 teardown 可预期地回卷。
+- **判据**：用手工排序“先起 A 再起 B” ⇒ 顺序一改就白屏；import 具体实现 ⇒ 该能力不可替换、测试必须带全依赖；注册不留 disposer ⇒ 重载后重复注册。
+- **提升层**：工作流（插件依赖与启动归因）／可复用 Skill（“按 key 查找、按需求排序、注册必可逆”）。
+
+## r1341C-2 · 五种派发模式是事件公开契约：await 与否、顺序、有无返回值三轴定死（来源：同上，SHA 2e5a48745cf9）
+
+- **★五模式逐项**：`emit` 不 await、按注册序观察、无返回值；`waterfall` 不 await、按注册序、有返回值；`parallel` await、全部并行观察、无返回值；`serial` await、按注册序、有返回值；`bail` 不 await、按注册序直到某个 listener 交出 bail 值、有返回值。
+- **★模式属于事件的公开契约**，新事件用 `@mode` 标注，生成目录据此校验“声明”与“派发点”一致——写错模式在文档层就被抓出来。
+- **★一个事件只能用与它契约一致的方法派发**：用 `emit` 求结果永远拿不到，用 `parallel` 表达“按序”纯属假设。
+- **判据**：靠 listener 注册顺序隐式表达优先级 ⇒ 后装插件永远垫底且不可见；把 `serial` 与 `waterfall` 混用 ⇒ 短路语义与顺序语义互相污染。
+- **分工**：`wb-harness-audit` 的多条讲的是“某个具体事件（如 `workspace/session-activity` 准入）怎么用 waterfall 组成可组合询问”，本条讲模式表本身与契约校验，重叠约 30%。
+- **提升层**：工具（事件契约与派发方法对应）／工作流（“事件没触发/返回值丢了”的排查第一问）／可复用 Skill。
+
+## r1341C-3 · waterfall 是 around-middleware：不调 next 即短路，只有“必须先跑”才用 prepend（来源：同上，SHA 2e5a48745cf9）
+
+- **★签名与传播**：listener 收 `(...args, next)`；调 `next()` 把可能被包裹的结果交给下一个服务，值经 `next()` 的返回值冒泡；不调 `next()` 直接 return 就是短路。
+- **★协作式 listener 的默认写法是“改共享的 request/decision 对象再委托”**；也可以整体替换结果，下游只看到替换后的值。
+- **★短路是单决策事件的设计**：拥有决策的 policy listener 可以不调 `next()`；只注解或只观察的 listener **必须委托**，否则后续策略全部消失。
+- **★`prepend: true` 只在“必须早于普通注册”时使用**，不是通用优先级手段。
+- **判据**：观察型 listener 忘了 `next()` ⇒ 表现为“某些策略时灵时不灵”，且日志里没有任何错误；用 `prepend` 到处插队 ⇒ 注册序语义失效、审计无法解释顺序。
+- **提升层**：工作流（策略链排查）／可复用 Skill（“拦截者负责委托、决策者负责短路”）。
+
+## r1341C-4 · Loader 配置插值有明确作用域与时点：config 对插件上下文、disabled 每次 mount 对 loader 上下文（来源：同上，SHA 2e5a48745cf9）
+
+- **★`!!js` 被解析成表达式节点**：只有声明为表达式的片段参与求值。
+- **★`config` 的求值时点**：在声明的注入激活之后、对**该插件自己的上下文**（`ctx.serviceName`）插值——所以它能读到刚注入的服务。
+- **★`disabled` 的求值时点**：在**每次 mount 决策**时、对 loader 上下文插值——环境变了就重新判定。
+- **★Include 保留嵌套 row 表达式直到目标激活**；其余 entry 元数据保持字面（不是模板）。
+- **★环境选择插件用 overlay**，不要把环境判断写进每个 entry 的 `disabled` 表达式。
+- **判据**：把 `config` 表达式当加载器上下文求值 ⇒ 注入还没激活、读到 undefined；只算一次 `disabled` ⇒ 热重载/换环境后仍然禁用。
+- **提升层**：工具（配置插值作用域）／工作流（“插件读不到配置/服务”的两问：作用域对不对、时点对不对）。
+
+## r1341C-5 · 能力按域归插件、拦截走事件、直调走方法；拆卸顺序靠“同一 effect 内”保证（来源：同上，SHA 2e5a48745cf9）
+
+- **★行为按域封装**：工具流水线事件归 `ctx.tools`、模型流归 `ctx.llm`、活体 agent 协同归 `ctx.agents`。
+- **★拦截与策略优先用事件，直接能力调用优先用服务方法**：反过来做，后装插件无法参与策略，策略也无法被审计。
+- **★每个注册都要 disposer**：从 `ctx.effect()` 返回，或用 Cordis 的 helper 自动给。
+- **★拆卸顺序重要时把相关工作放进同一个 effect**：同一 effect 的清理按预期顺序 unwind；散在多个 effect 里就变成“谁先卸载看运气”。
+- **判据**：拿服务方法做“策略” ⇒ 拦截点不可组合、不可枚举；用散装 `ctx.on()` 装一个整体功能 ⇒ 半卸载状态（监听还在、provider 已走）。
+- **提升层**：工作流（插件分层与拆卸）／可复用 Skill（“事件管拦截、方法管直调、生命周期同一 effect”）。
