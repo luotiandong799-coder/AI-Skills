@@ -106,3 +106,20 @@
 - 部分执行会改变 resumeWebhookUrl，下发 URL 的节点须与 Wait 同一次执行。
 - 入口需认证（Basic/Header/JWT/None）+ IP 白名单 + Ignore Bots + Limit Wait Time。
 - 判重说明：本 SKILL 与 KB 内 `Wait node`/`resumeUrl`/`Webhook Suffix` 均零命中；`事件源` 仅 r1354A 提"队列只服务事件源触发"，不涉共享生产者模型。
+## r1359C-1 · n8n 执行数据保留与剪枝（execution-data，2026-12-15 r1359C 实拉）
+
+- 四轴可切：ON_ERROR=all / ON_SUCCESS=none / ON_PROGRESS=false / MANUAL=false；默认全存是成本。
+- 剪枝=age（336h）或 count（10,000）任一触发，超量从最旧删；new/running/waiting 不剪，带标注永不剪。
+- 两段式删除 + 1h 硬删缓冲，缓冲期内可取回。
+
+## r1359C-2 · HITL 审批三设计位（human-in-the-loop-tools，2026-12-15 r1359C 实拉）
+
+- 粒度：全部工具或仅高风险单工具；通道可与交互通道分离，路由到具体责任人。
+- 批准按 AI 给的参数执行、人不改写；拒绝要回传模型，否则它当成功继续。
+- 默认档应为"审"，随信心提升逐步收窄（官方明确建议）。
+
+## r1359C-3 · Wait 表单模式（Wait 节点 On Form Submitted，2026-12-15 r1359C 实拉）
+
+- 字段类型六选 + Required Field；Respond When 三选；回显可提示语或跳转 URL。
+- 表单节点同样受 Webhook Suffix 规则约束（需手拼）。
+- 判重说明：本 SKILL 内 `form submitted` 仅 B-2 一句"恢复条件四种"列举，无字段/必填/响应时机细节；`EXECUTIONS_DATA` 全库零命中；审批粒度与通道分离在 wb-tool-governance 无同义节（该处管拒绝单调与 allowed-once）。

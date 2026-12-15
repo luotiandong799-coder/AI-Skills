@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.5.0
+version: 1.6.0
 module: AUTO
 modules: AUTO
 ---
@@ -171,3 +171,26 @@ modules: AUTO
 - **★"部分执行"会改变 `$resumeWebhookUrl`**：所以下发 URL 的节点必须和 Wait 在同一次执行里，别把地址当常量存配置。
 - **★入口要自己上锁**：认证四选（Basic / Header / JWT / None）、IP 白名单（越界 403）、`Ignore Bots`（挡预览爬虫）、`Limit Wait Time`（超时自动续跑，否则永久挂着）。→ 判据：**恢复 URL 就是一个公开入口**，默认不鉴权等于给流程开了后门。
 - **提升层**：工作流（回调入口治理）。触发词：resumeUrl、Webhook Suffix、partial execution、IP whitelist、Ignore Bots、Limit Wait Time。
+## r1359C-1 · 执行数据的"留什么/留多久"是可调的预算：默认只留失败也要主动设（来源：docs.n8n.io/hosting/scaling/execution-data，2026-12-15 r1359C 实拉；逐串命中 `EXECUTIONS_DATA_SAVE_ON_ERROR=all` / `EXECUTIONS_DATA_SAVE_ON_SUCCESS=none` / `EXECUTIONS_DATA_SAVE_ON_PROGRESS=false` / `EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS=false` / `EXECUTIONS_DATA_MAX_AGE` 336 hours / `EXECUTIONS_DATA_PRUNE_MAX_COUNT` 10,000 / `new`, `running`, or `waiting` status aren't eligible for pruning / Annotated executions ... are never pruned / `EXECUTIONS_DATA_HARD_DELETE_BUFFER` 1h）
+
+- **★"成功也全存"是默认成本，不是能力**：保留面可按四轴切开——失败执行（`ON_ERROR=all`）、成功执行（`ON_SUCCESS=none`）、节点级进度（`ON_PROGRESS=false`）、手动运行（`MANUAL=false`）。→ 判据：**排障靠失败样本，成功样本只用于统计**；量大时把成功执行关掉，需要再按需手动补。
+- **★剪枝是两个条件的"或"，不是"与"**：超过 `MAX_AGE`（默认 336h≈14 天）**或**总数超过 `PRUNE_MAX_COUNT`（默认 10,000）就触发，超量时**从最旧删起**。
+- **★三类执行免疫**：`new` / `running` / `waiting` 状态不参与剪枝；**带标注（标签、评分）的执行永不删**——这等于给你一支"永久留证的标记"。
+- **★删除是两段式且有 1 小时缓冲**：先标记待删、后永久移除，缓冲期内还能取回；不要在缓冲期里误判"数据丢了"。
+- **提升层**：工具（存储成本）/ 工作流（可观测取舍）。触发词：EXECUTIONS_DATA_*、pruning、MAX_AGE、PRUNE_MAX_COUNT、annotated executions、hard delete buffer。
+
+## r1359C-2 · 人工审批的三个设计位：粒度、通道、拒绝的回传（来源：docs.n8n.io/advanced-ai/human-in-the-loop-tools，2026-12-15 r1359C 实拉；逐串命中 `require human approval before an AI Agent executes a specific tool` / `Approve` executes with the input specified by the AI / `Deny` … the action is canceled / the AI is informed of the rejection / apply to all tools connected to an AI Agent node, or just selected individual tools / route approval requests to a specific person in Slack / start with human review enabled, then reduce oversight as confidence grows）
+
+- **★粒度：可全量、也可只挂高风险工具**——发消息、改记录、删数据这类不可逆动作单独开审，比给整个 agent 设一道输出闸更精准。
+- **★通道可与交互通道分离**：用户在主界面聊天，审批请求可以发到另一个通道里的**具体责任人**；审批人是"能负责的人"，不是"正在用的人"。
+- **★拒绝必须回传给模型**：批准时工具按 **AI 自己给的参数**执行（人不改写参数）；拒绝时动作取消，且 AI 要收到"被拒"，否则它会当作成功继续往下走。
+- **★信任是逐步收窄的**：官方建议先全开审、随信心提升再放开低风险工具。→ 判据：**上线的默认档应是"审"，不是"放开后出事再补审"**。
+- **提升层**：工作流（审批设计）/ 工具（风险分级）。触发词：human-in-the-loop、Approve/Deny、selected tools、approval channel、reduce oversight。
+
+## r1359C-3 · 表单是"不接第三方"的人工输入通道：字段即契约，回显即确认（来源：同上 Wait 节点 On Form Submitted 段，2026-12-15 r1359C 实拉；逐串命中 `On Form Submitted` / `Field Type` Date, Dropdown List, Number, Password, Text, Textarea / `Required Field` / `Respond When` Form Is Submitted, Workflow Finishes / `Form Submitted Text` / `Redirect URL`）
+
+- **★等人工填一个值，不必接 Slack/邮件**：Wait 自带表单模式，字段类型六选（日期/下拉含多选/数字/密码/文本/长文本），`Required Field` 控制能否空着提交。
+- **★字段就是输入契约**：表单填什么，下游就拿到什么；要少出错就少设字段、必填项只留真正阻塞的。
+- **★响应时机三选**：提交即回（`Form Is Submitted`）、整条流程跑完再回（`Workflow Finishes`）、或用 `Respond to Webhook` 节点自定义；回显方式二选（提示语 `Form Submitted Text` / 跳转 `Redirect URL`）。
+- **★表单同样受 Webhook Suffix 规则约束**：多个人工节点要各自加后缀并手工拼接，否则回调唤醒不到正确节点。
+- **提升层**：工作流（人工输入节点）。触发词：On Form Submitted、Field Type、Required Field、Respond When、Redirect URL。
