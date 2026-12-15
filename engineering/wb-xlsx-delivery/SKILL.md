@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -111,3 +111,25 @@ sources:
 - **★`sheetId` 不是索引**：它是包内唯一编号，与标签前后位置无关；删掉中间工作表后**不要回收她的 `sheetId`**，新建一律取当前最大值 +1。→ 判据：**按 `sheetId` 排序取“第几张表”会错，顺序只由 `<sheets>` 子元素顺序决定**。
 - **★重命名/移动只改 `name` 与排列**：`r:id` 指向的 sheet part 不变；直接改 part 文件名而不改关系，文件打不开。→ 判据：**“移动工作表后公式引用错乱”，查引用是名字型还是关系型**。
 - **提升层**：工具（workbook 双键）/ 工作流（增删表后的编号规则）。触发词：sheetId、r:id、sheetId 复用、标签顺序、关系 ID。
+## r1362B-1 · 条件格式是“工作表级规则 + 样式表里的 dxf”，不是给单元格刷色（来源：Microsoft Learn《Working with conditional formatting》9,946B（引 ISO/IEC 29500）与《cfRule 元素》7,465B，2026-12-16 r1362B 实拉；逐串命中 `All conditional formatting settings are stored at the worksheet level` / `The collection of cells on which the format is applied is defined using the sqref attribute` / `The @dxfId references the formatting (defined in the styles part)` / `the priority is global for all the conditional formats defined for that worksheet` / `Only rules with a type attribute value of expression support formula syntax` / `A data bar requires three settings` / `one for the start of the scale, one for the middle ... and one for the end` / `stopIfTrue`；全库 `cfRule` 0 / `dxfId` 0 / `conditionalFormatting` 0）
+
+- **★规则住在 worksheet，格式住在 styles**：`<conditionalFormatting sqref="C3:C8">` 只声明作用区域，真正的外观由 `cfRule/@dxfId` 指向 styles part 里的 `<dxf>`；改颜色要去改 dxf，不是改单元格样式。→ 判据：**“条件格式不显示颜色但单元格样式是对的”= dxf 没建或 dxfId 指错**。
+- **★`priority` 是全表共用的，不是本区域内的顺序**：多个 `<conditionalFormatting>` 区域可重叠，谁的 priority 小谁先判；配合 `stopIfTrue` 可让命中即停。→ 判据：**两条规则互相盖住，先查全表 priority，不要只看本区域的元素先后**。
+- **★只有 `type="expression"` 支持公式语法**：`cellIs`/`top10` 的 `<formula>` 是静态值或比较操作数（如 `>0.5`），想写 `AND(...)` 这类表达式必须换 `expression` 类型。→ 判据：**复杂条件写成 cellIs 不生效，是类型选错**。
+- **★三类内置可视化各有必需件**：dataBar 需两个 `cfvo`（最小/最大，可用 min/max）加一个 `color`；colorScale 是起点/中点/终点三点、中点可选；iconSet 用百分位 `cfvo` 阈值决定第几个图标。→ 判据：**数据条长度全一样，查 cfvo 是不是写成了固定值**。
+- **提升层**：工具（条件格式四件套结构）/ 工作流（交付前核对 dxf 与 priority）/ 可复用 Skill（规则不显色判据）。触发词：conditionalFormatting、cfRule、dxfId、priority、stopIfTrue、dataBar、colorScale、iconSet。
+
+## r1362B-2 · 数据验证的合法组合是硬约束；公式里不许用表结构化引用（来源：Microsoft Learn [MS-XLSX]《CT_DataValidation》5,731B 与《Validation.Add 方法》4,268B，2026-12-16 r1362B 实拉；逐串命中 `formula2 ... MUST exist` / `this formula MUST NOT exist` / `If type is "custom", "list", or "none", the value of the operator attribute is undefined and MUST be ignored` / `allowBlank ... treats empty or blank entries as valid` / `Formula1 and Formula2 can't contain a structured reference to a table` / `Passing a structured table reference causes runtime error 1004` / `refer to the column through a defined name` / `INDIRECT is also a volatile function`；全库 `dataValidation` 0 / `formula2` 0 / `1004` 0）
+
+- **★type 决定哪些属性“合法”**：`between/notBetween` 且非 custom/list/none 时 `formula2` 必须存在；其余情况 `formula2` 必须不存在；custom/list/none 下 `operator` 的值未定义、必须忽略。→ 判据：**“验证规则保存后行为变怪”，先按 type 对表查必填/禁填，不要照着别的 type 抄**。
+- **★`allowBlank` 是语义开关不是界面开关**：true 时空/白算合法；false 时空值也判非法。→ 判据：**必填列被“跳过”，多半是 allowBlank 留了 true**。
+- **★公式里不能放表结构化引用**：`=Table1[Category]`、`=COUNTIF(Table1[...],A2)>0`、`=MAX(Table1[Amount])` 在验证规则里直接报 1004；正确做法是定义名称（指向 `=Table1[Category]`）再传 `=CategoryList`，随表改名/加行自动跟随；用 `INDIRECT("Table1[Category]")` 能跑，但表一改名就全废且是易失函数。→ 判据：**下拉列表“引用了表却报错”，改成定义名称，不要改公式写法**。
+- **★验证只管“输入”，不管“粘贴”与“已存在值”**：区域是写死的 sqref，事后追加的行不在保护内。→ 判据：**交付带验证的表，要在说明里写“粘贴绕过验证 + 新行需扩区域”**。
+- **提升层**：工具（type/属性合法组合与引用限制）/ 工作流（列表源走定义名称 → 区域随行数扩）/ 可复用 Skill（1004 与绕过判据）。触发词：dataValidation、formula2、allowBlank、1004、Table1[Category]、定义名称、粘贴绕过。
+
+## r1362B-3 · 图表是独立部件：数据以“字面缓存”存进 chart part，源表只是可选的 externalData（来源：Microsoft Learn《How to: Insert a chart into a spreadsheet document》37,324B、《ChartSpace 类》26,961B 与 [MS-ODRAWXML]《CT_ChartData》1,556B，2026-12-16 r1362B 实拉；逐串命中 `adds a new DrawingsPart object ... appends it to the worksheet` / `adds a new ChartPart object, appends a new ChartSpace object` / `appends a NumberLiteral object to the Values collection` / `externalData: ... the data can be linked, pointing to a spreadsheet in another file` / `the data can be embedded, contained in a separate part within the same XML package` / `This element is not used by a spreadsheet application`；全库 `ChartPart` 0 / `NumberLiteral` 0 / `externalData` 0）
+
+- **★图表不在 sheet 里，是 worksheet → DrawingsPart → ChartPart → ChartSpace 四级**：少建 DrawingsPart，`<drawing r:id>` 就指不到东西，Excel 打开是“空白图区”。→ 判据：**“插了图但页面什么都没有”，先查 drawing 关系不是查系列数据**。
+- **★系列数据是字面量缓存，不是对单元格的活引用**：`NumberLiteral`/`StringLiteral` 把值抄进 chart part；所以图能脱离源表显示，但**源表改了图不会自己变**，要重写缓存或让 Excel 重算。→ 判据：**“改了数图表不动”不是图坏了，是缓存在旧值**。
+- **★externalData 有两种形态**：linked（指向外部工作簿）或 embedded（包内单独一个 Spreadsheet 部件）；且电子表格应用不读这个元素、自己维护对 sheet 的公式引用。→ 判据：**跨工具搬 xlsx 后图丢数，先看 externalData 是链外还是内嵌**。
+- **提升层**：工具（chart part 四级装配与缓存语义）/ 工作流（生成图后同步缓存或说明需重算）/ 可复用 Skill（图不刷新判据）。触发词：ChartPart、ChartSpace、NumberLiteral、externalData、图表不更新、空白图区。
