@@ -102,3 +102,27 @@
 - **★默认工作簿级，跨 sheet 通用**：原文“Names are available to any sheet”，某表定义的 `ProjectedSales` 在别的工作表里直接可用；要限定到某张表就用 `localSheetId`（旁证：POI 指出“name + sheet index 才唯一”、名字大小写不敏感）。→ 判据：**两张表要各自的 “Rate”，必须走表级作用域，否则后建的覆盖前一个**。
 - **★可跨工作簿引用**：`=SUM(Sales.xls!ProjectedSales)` 合法，但源簿改名/移动即断链。→ 判据：**跨簿名字断链，先查源文件路径而不是公式语法**。
 - **提升层**：工具（definedName 合法边界 + 两级作用域）/ 工作流（模板命名规范）/ 可复用 Skill（命名失败与串名排查）。触发词：definedNames、definedName、定义名称、localSheetId、名字大小写、跨簿引用。
+
+## r1365B-1 · 冻结与拆分共用 `xSplit`/`ySplit`，同一属性两套单位；多个 `sheetView` 只保留最后一个（来源：Microsoft Learn《Pane 类》《SheetView 类》（引 ISO/IEC 29500-1 §18.3.1.66 / §18.3.1.87 / §18.18.52 / §18.18.53），2026-12-16 r1365B 实拉；逐串命中 `Horizontal position of the split, in 1/20th of a point; 0 (zero) if none.  If the pane is frozen, this value indicates the number of columns visible in the top pane` / `Indicates whether the pane has horizontal / vertical splits, and whether those splits are frozen` / `Location of the top left visible cell in the bottom right pane` / `the last sheetView definition is loaded, and the others are discarded`；全库 `xSplit` 0 / `ySplit` 0 / `ST_PaneState` 0）
+
+- **★`xSplit`/`ySplit` 是双语义属性**：`state` 为拆分时是**位置坐标（1/20 点）**，`state` 为冻结时是**可见列数/行数计数**。原文两句写在同一属性下：“in 1/20th of a point; 0 if none”与“If the pane is frozen, this value indicates the number of columns visible”。
+- **★冻结按“列数”写、不按宽度写**：冻结前 2 列就是 `xSplit="2"`，写成按点算的 2 会得到一条“半列宽”的缝。→ 判据：**冻结线卡在半列中间**，是把冻结当拆分填了坐标。
+- **★`topLeftCell` 指右下窗格**：原文明确它是“bottom right pane 的左上可见单元格”（LTR 下），不是整个视图的左上角；`activePane` 决定光标落在哪个窗格。
+- **★多个 `sheetView` 只有一个活下来**：原文“打开工作簿时每个 sheetView 对应一个窗口……**最后一个 sheetView 被加载，其余被丢弃**”。→ 判据：**用脚本追加视图后用户原来的冻结/缩放没了**，是追加的第 N 个视图顶掉了旧的，要么改写已存在的那一个，要么别动。
+- **提升层**：工具（pane 双语义 + sheetView 覆盖规则）/ 工作流（批量处理时保用户视图）/ 可复用 Skill（冻结失效排查）。触发词：xSplit、ySplit、pane、frozen、冻结窗格、拆分窗格、sheetView。
+
+## r1365B-2 · 列宽是“字符数×数字宽+5 像素”换算出来的，不是像素也不是英寸（来源：Microsoft Learn《Column 类》（引 ISO/IEC 29500-1 §18.3.1.17 与 §A.2 内容模型），2026-12-16 r1365B 实拉；逐串命中 `Column width measured as the number of characters of the maximum digit width of the numbers 0, 1, 2, …, 9` / `width = Truncate([{Number of Characters} * {Maximum Digit Width} + {5 pixel padding}]/{Maximum Digit Width}*256)/256` / `the maximum digit width of 11 point font size is 7 pixels (at 96 dpi)` / `In best fit cases, column width must not be made smaller, only larger`；全库 `customWidth` 0 / `bestFit` 0 / 公式串 0）
+
+- **★`width` 的单位是“字符数”**：按**默认字体下 0–9 的最大数字宽**折算，另加 4 像素左右边距 + 1 像素网格线。原文公式：`width = Truncate([{Number of Characters}*{Maximum Digit Width} + {5 pixel padding}]/{Maximum Digit Width}*256)/256`。
+- **★原文给了可复算的样例**：Calibri 11pt、数字宽 7px、8 字符 → `Truncate([8*7+5]/7*256)/256 = 8.7109375`；反向换像素 `Truncate(((256*8.7109375+Truncate(128/7))/256)*7) = 61 px`；再换回字符 `Truncate((61-5)/7*100+0.5)/100 = 8`。
+- **★宽度随默认字体变**：公式的除数是最数字宽，同一 `width` 值换字体后实际像素宽度就变。→ 判据：**列宽在别人机器上略宽/略窄**，多是默认字体不同，不是文件坏了；照抄别家的 `width` 数值不可靠。
+- **★`customWidth` 是“被手动设过”的标记，`bestFit` 只增不减**：原文 note 明确“In best fit cases, column width must not be made smaller, only larger”。→ 判据：**设了 bestFit 后想收窄列宽没有反应**，是这条约束；要收窄就显式改 `width` 并落 `customWidth`（只改 width 不写 customWidth 时是否被消费方重置，实拉页未给规则，**待真机验证**）。
+- **提升层**：工具（width 换算三式）/ 工作流（模板列宽可复现）/ 可复用 Skill（列宽漂移归因）。触发词：col width、customWidth、bestFit、Maximum Digit Width、列宽 8.43、列宽换算。
+
+## r1365B-3 · 单元格格式是“两层索引 + 每组一个 apply 开关”，写了字体/填充不等于生效（来源：Microsoft Learn《CellFormat 类》《CellStyles 类》（引 ISO/IEC 29500-1 §18.8.39 与 §18.18.10），2026-12-16 r1365B 实拉；逐串命中 `For xf records contained in cellXfs this is the zero-based index of an xf record contained in cellStyleXfs corresponding to the cell style applied to the cell` / `Not present for xf records contained in cellStyleXfs` / `A boolean value indicating whether the number formatting specified for this xf should be applied` / `Id of the number format (numFmt) record used by this cell format`；全库 `cellStyleXfs` 0 / `applyFont` 0 / `applyFill` 0）
+
+- **★两层索引**：`cellXfs` 的每个 `xf` 用 `xfId` 指向 `cellStyleXfs` 里的**零基索引**（这一段就是“单元格样式”）；`cellStyleXfs` 里的 `xf` 反过来**不带 `xfId`**（原文“Not present”）。→ 判据：**单元格继承自哪个命名的“常规/标题”样式**，查它的 `xfId`，不是查 `s` 的数值。
+- **★每组属性各有一个 apply 开关**：`applyNumberFormat`/`applyFont`/`applyFill`/`applyBorder`/`applyAlignment`/`applyProtection`，原文统一句式“whether the … specified for this xf **should be applied**”。→ 判据：**写进 xf 的字体/底色不显示**，先看对应的 `applyFont`/`applyFill` 是否为真；格式“写了没反应”多属这一类，不是渲染 bug。
+- **★`numFmtId` 只是编号**：自定义格式要另有对应的 `numFmt` 记录，内建格式用保留编号；编号悬空时单元格显示的是常规格式。→ 判据：**数字格式变成 0.00 或整数**，先查 `numFmtId` 有没有落地的 `numFmt` 定义。
+- **★`s` 索引指向 `cellXfs`，不是样式名的索引**：一格一 `s`，样式名只是 `cellStyles` 里带 `xfId` 的标签；改样式名不影响已设 `s` 的格子。→ 判据：**改“样式名”后部分格子没跟着变**，是它们只记了 `s` 序号。
+- **提升层**：工具（xf 两层 + apply 开关 + numFmtId）/ 工作流（模板样式可复现）/ 可复用 Skill（“格式不生效”三步排查：apply → numFmt → s 悬空）。触发词：cellXfs、cellStyleXfs、xfId、applyFont、applyFill、numFmtId、格式不生效。
