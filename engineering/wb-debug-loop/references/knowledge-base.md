@@ -5304,3 +5304,18 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★与 fail-open 的分工**：r1349B-1 那条管"失败不能挡住主流程"，本条管"失败不能刷屏"——两条合起来才是可用的装饰层：既不中断，也不淹没。
 - **★签名容错规则顺带定下**：回调不带 `**kwargs` 就只收到签名点名的字段 ⇒ 载荷以后加字段不会破坏旧回调，但**加了字段而回调没改签名，就永远收不到**——这正是"同因失败"的来源。
 - **判据**：日志里同一条错误刷了几百行 ⇒ 缺"一次 WARNING + 降级"；改了签名仍收不到新字段 ⇒ 没写 `**kwargs`。**提升层**：工作流（日志降噪）／可复用 Skill（回调签名纪律）。触发词：reported once at WARNING、identical repeats to DEBUG、plugin reload resets、fields it does provide、**kwargs。
+
+## r1352A-3 · 压缩失败冷却按失败类分梯：超时停摆 60→300→900 秒，输出截断单独计数（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/context-compression-and-caching.md`，SHA `a338d3e786870e261693cf81d7c2d7c21f43a4c6`，2026-12-15 经 GitHub MCP 实拉全文）
+
+- **★冷却阶梯按同一类失败累计**：超时与停摆共用一个计数器，`60s → 300s → 900s`（且不短于配置的摘要超时）；`finish_reason=length`（输出撞上限、原文仍完整）**单独一个计数器**走同一组台阶——否则"后来才到的异步委派完成"会每 30 秒重发同一条注定被截断的请求。
+- **★其余失败类保持平频 30s**：JSON 解码失败、流被关、空内容属确定性／环境类，30 秒平冷却即可，不要跟着升梯。
+- **★冷却要落 `state.db`**：进程重启后仍然生效，避免"重启即重置重试节奏"。
+- **三条路可绕过冷却但各有边界**：手动 `/compress`（force，顺手清冷却）；同回合 `fallback_chain` 换路由重试（被取消的主路由自己的停摆冷却不得压住它）；provider 证明溢出（见下条）。
+- **判据**：日志里同一会话每 30 秒一条摘要失败 ⇒ 缺按类计数；重启后立刻又炸 ⇒ 冷却没落盘。**提升层**：工作流（重试节奏）／工具（冷却表）。
+
+## r1352A-4 · 反复停摆降到确定性摘要；持续过载三次后才允许有界丢中段（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/context-compression-and-caching.md`，SHA `a338d3e786870e261693cf81d7c2d7c21f43a4c6`，2026-12-15 经 GitHub MCP 实拉全文）
+
+- **★第二次停摆不再等 LLM**：同一轮里停摆类失败已 ≥1 时，重试阶梯最后一格是"跳过摘要 LLM、写静态兜底摘要"，仍走同一套 lease／fence／watermark 提交流水线——而不是"这轮先不压、下轮再撞一次静默流"。每次真正提交压缩会重置阶梯，所以每个压缩周期只给 LLM 路由一次停摆机会。
+- **★过载是"中止并保原文"**：摘要调用报 overloaded／at capacity／HTTP 529，且主模型一次性重试也失败 ⇒ 中止压缩、原文一字不动，`failure_class=summary_overload_failure`，等容量恢复后 `/compress` 再试；鉴权、配额、网络、空内容失败同样中止。
+- **★但持续过载要降级**：同一会话连续 3 次过载中止后，过载不再算终局，改为提交确定性兜底摘要（`summary_overload_degraded`）——用"有界丢中段"换掉"撑到 `compression_exhausted` 后网关整会话重置"。
+- **判据**："每次过载都保原文、最后整段会话被重置" ⇒ 缺持续过载降级；"一停摆就静默丢中段" ⇒ 少了第一次机会。**提升层**：工作流（降级阶梯）／可复用 Skill（失败处置表）。

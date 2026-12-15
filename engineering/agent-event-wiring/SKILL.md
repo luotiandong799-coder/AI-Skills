@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 module: EI
 description: >-
@@ -155,3 +155,10 @@ description: >-
 - **★返回的是"整份替换"不是"补丁片段"**：载荷当完整对象处理，只给差异部分会被当成整份覆盖掉其余字段（完整契约见 r1350B-5）。
 - **★与 r1349B-1 观察者只读分工**：那条管"只读遥测不动行为"，本条管"动了行为之后怎么留痕"，两条必须成对用——只有观察者没有 trace 字段，改动无从归因。
 - **判据**：线上表现与预期模型/路径不一致，却查不到任何"谁改的"记录 ⇒ 改写器缺 trace。**提升层**：工具（可审计改写）／工作流（变更取证）。触发词：middleware_trace、source reason、trace entries、complete replacement payload。
+
+## r1352A-5 · 压缩遥测要无内容可审计：只报决策字段，绝不带正文／摘要／错误原文（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/context-compression-and-caching.md`，SHA `a338d3e786870e261693cf81d7c2d7c21f43a4c6`，2026-12-15 经 GitHub MCP 实拉全文）
+
+- **★一条 INFO 行，字段全在决策面**：`trigger_source`（manual／idle／turn_start_threshold／engine_preflight／pre_api／post_tool／gateway_hygiene／overflow）、`commit_status`（committed／aborted／failed／skipped／blocked）、`method`（llm_summary／aux_fallback_main／deterministic_fallback／provider／none）、`messages_before/after`、`tokens_reclaimed`、`token_count_method`，外加 `attempt_id`／`session_id`。
+- **★被守卫拒绝也要留痕并点名守卫**：`blocked:cooldown`／`blocked:structural_backoff`／`blocked:ineffective`——只有"没压"这一条，无法区分"不需要压"与"被挡下"。
+- **★未提交／已回滚的尝试不得带 after 数字**：没进 transcript 的候选就没有 `messages_after`／`tokens_after`／`items_dropped`；提前退出记 `method: none` 且不带 token 数——绝不复用上一次尝试的数字。
+- **判据**：问"这轮为什么没压缩"却查不到触发源或守卫名 ⇒ 遥测缺字段；日志里出现摘要正文 ⇒ 违反无内容审计。**提升层**：工具（遥测契约）／工作流（压缩排障）。
