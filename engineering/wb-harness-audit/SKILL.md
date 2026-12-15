@@ -5,7 +5,7 @@ description: >-
   用于升级前后对比、判断“该用纯 CLI 还是 CLI+MCP”、发现配置漂移、给技能库做季度体检、找最接近的现有模板。
   触发词：harness 体检、Agent 配置审计、技能库体检、readiness 评分、配置漂移、升级回归、审计指纹、结构距离、模板相似度、该不该上 MCP、工具面安全扫描、harness-audit、prompt-audit、旧模型脚手架、循环上限、成本优化、延迟优化、usage 七天窗口、一次一变量。
   不适用：单次任务排障（走 wb-debug-loop）、生成物验收（走 wb-artifact-verification）、技能写法本身的诊断（走 wb-skill-authoring）。
-version: 1.19.0
+version: 1.20.0
 agent_created: true
 module: VI
 modules: VI,KI
@@ -492,3 +492,6 @@ modules: VI,KI
 - **★三类绝不驱逐**：正在回合中的（客户端与沙箱在用）、最近最常用的前 N 个（它们的**前缀缓存最值钱**）、**transcript 还没完全落盘的**（用"已刷盘索引 vs 当前消息数"对比，与 FTS 写损坏保护看的是同一个发散）。
 - **★预算可 `auto` 也可钉死**：`auto` 从 cgroup `memory.high`→`memory.max`→v1 依次取，无限制时退回物理内存；设数字钉死，`0/off` 关掉这一遍。
 - **判据**：长会话多了以后进程被 OOM/被 systemd 杀 ⇒ 只有条目数与 TTL、没有内存预算阀；驱逐后 RSS 不降 ⇒ 少了归还那一步。**提升层**：工具（运行时资源治理）／工作流（缓存预算三旋钮）。触发词：pins live transcript、entry cap and idle TTL blind、memory.stat anon、memory_high_mb auto、malloc_trim、protect_recent、transcript not finished reaching disk。
+
+## r1358A-2 · 元数据审计账本的六条边界：默认开、不回补、不覆盖插件直发（来源：docs.openclaw.ai/gateway/config-observability，2026-12-15 r1358A 实拉；全文见 references/knowledge-base.md 同编号节）
+- **★账本只存元数据**：身份/时间/工具名/归一化结果，绝不存 prompt、消息体、工具参数、结果、原始错误文本；30 天过期、10 万行封顶，是 best-effort 账本不是无损合规归档。

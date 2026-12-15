@@ -39,3 +39,12 @@
 ## r1354B-5 · 队列优先级与"假延迟"：测试运行插队且不占额度，轮询触发本身就慢 5 分钟
 
 来源：Activepieces 官方文档《Managing Queues》`https://www.activepieces.com/docs/flows/managing-queues`（2026-12-15 r1354B 实拉，213,498 字节）；逐串命中 `This number is the project's concurrency limit` / `All the workers are busy` / `Test runs ... High, and they don't count toward your limit` / `Only queued and paused runs can be cancelled` / `By default they check every 5 minutes`。全库 `worker` 与 `排队` 语境多为 Pipedream 队列，无"测试运行不计额度 + 轮询默认 5 分钟"口径。
+
+## r1358A-1 · Pipedream 执行控制三件套的真语义（来源：https://pipedream.com/docs/workflows/concurrency-and-throttling，2026-12-15 r1358A 实拉原文）
+逐串命中：`execution controls` / `fixed window throttling` / `This doesn't mean that executions will occur 5 seconds apart` / `The limit defines how many events (from 0-10000) to process in a given time period` / `The interval ... ranging from 1-10000` / `set the limit to 0` / `Up to 100 events will be queued per workflow` / `Users on paid tiers can increase their queue size up to 10,000` / `If the number of events emitted to a workflow exceeds the queue size, events will be lost` / `Event Queue Full` / `limit concurrency to 1 worker`
+
+- **固定窗口（fixed window）≠ 均匀间隔**：1 次/5 秒表示任意固定 5 秒时间盒内最多 1 次；相邻两次可贴着盒子边界出现，观感像"连发"。判据：要求节拍均匀必须自加等待/退避。
+- **limit=0 是软暂停**：限流开启且上限设 0 ⇒ 队列不再触发工作流；比重启/禁用触发器更可逆。
+- **队列满即丢事件**：免费层 100 条/工作流（付费可扩至 10,000），溢出报 `Event Queue Full` 并发错误邮件；串行（concurrency=1）时 200 条只保留前 100。
+- **并发与队列是同一个预算的两端**：调低 workers 会把并发压力转成排队/溢出压力，必须同时评估 queue size。
+- 判重说明：`wb-flow-automation` 旧节已覆盖 Activepieces 的排队/并发上限与轮询 5 分钟；本条只保留 Pipedream 的固定窗口语义、limit=0 与 100/10,000 队列容量增量（重叠 <60%，属增量落地）。

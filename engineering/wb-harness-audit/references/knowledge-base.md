@@ -402,3 +402,14 @@
 - **★三类绝不驱逐**：正在回合中的（客户端与沙箱在用）、最近最常用的前 N 个（它们的**前缀缓存最值钱**）、**transcript 还没完全落盘的**（用"已刷盘索引 vs 当前消息数"对比，与 FTS 写损坏保护看的是同一个发散）。
 - **★预算可 `auto` 也可钉死**：`auto` 从 cgroup `memory.high`→`memory.max`→v1 依次取，无限制时退回物理内存；设数字钉死，`0/off` 关掉这一遍。
 - **判据**：长会话多了以后进程被 OOM/被 systemd 杀 ⇒ 只有条目数与 TTL、没有内存预算阀；驱逐后 RSS 不降 ⇒ 少了归还那一步。**提升层**：工具（运行时资源治理）／工作流（缓存预算三旋钮）。触发词：pins live transcript、entry cap and idle TTL blind、memory.stat anon、memory_high_mb auto、malloc_trim、protect_recent、transcript not finished reaching disk。
+
+## r1358A-2 · 元数据审计账本的六条边界（来源：https://docs.openclaw.ai/gateway/config-observability，2026-12-15 r1358A 实拉原文）
+逐串命中：`metadata-only` / `never prompts, message bodies, tool arguments, results, or raw error text` / `Records expire after 30 days` / `capped at 100,000 rows` / `The ledger is on by default because an audit trail enabled only after an incident cannot explain the incident` / `the gap is not backfilled` / `executionIdentity ... default: false` / `There is no environment-variable alias` / `correlation aids rather than anonymization` / `A root-level audit block is retired` / `best-effort, not a lossless compliance archive`
+
+- **只存元数据**：身份、时间、工具名、归一化结果；prompt、消息体、工具参数、结果、原始错误文本一律不入账。判据：要复现内容层证据，得另建内容日志，别指望审计账本。
+- **默认开 + 关后再开不回补**：默认 `enabled: true`；关掉只停止新收集，已有记录可读到过期；重开从当下续记，缺口不回填。判据：事故后补开审计只能解释"之后"。
+- **保留期与容量是硬边界**：30 天过期、10 万行封顶；它是 best-effort 账本，不是无损合规归档。
+- **两个隐私旋钮默认都关**：`executionIdentity` 默认 false（且无环境变量别名，只能用 `openclaw config set` 打开，仅对新生效）；`messages` 默认 `"off"`，`direct`/`all` 也保持 content-free，用安装本地化的 keyed pseudonym 替换原始标识——这是关联辅助，不是匿名化（派生密钥存在状态库里，但 RPC/CLI 导出不带）。
+- **覆盖有明确盲区**：消息覆盖只含"进入 core dispatch 的入站消息"与"到达共享 durable delivery 的每条原始逻辑出站回复载荷"；绕过共享边界的插件本地/直发路径不在账内。
+- **配置路径已迁移**：根级 `audit` 块退役且会被严格 schema 拒绝，现行路径 `logging.audit`，旧配置用 `openclaw doctor --fix` 迁移。
+- 判重说明：库内已有"审计默认开/10 万行/仅元数据"零散记录；本节保留六条边界组合与 pseudonym≠匿名化、插件直发盲区、根级块退役三处增量。

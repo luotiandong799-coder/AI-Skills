@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.0.42
+version: 1.1.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -494,3 +494,6 @@ modules: EI,TI
 - **★核心是窄腰**：核心永不 import 某个具体插件，插件只用已发布的插件 API；越界由 lint 在测试套件里挡、存量进 baseline，不靠评审记性。
 - **★判据**：新能力先问三句——现成代码能不能扩？命令 + 技能够不够？已有入口是不是已经能做？三问中任一为"能"，就不许动核心。
 - **★提升层**：工作流（能力落位决策）+ 工具（越界机检）。触发词：footprint ladder、narrow waist、service-gated tool、boundary lint。
+
+## r1358A-3 · 审批类型必须端到端保留：exec 与 plugin 不得从 ID 反推（来源：docs.openclaw.ai/plugins/sdk-channel-plugins/approvals，2026-12-15 r1358A 实拉；全文见 references/knowledge-base.md 同编号节）
+- **★`approvalKind` 全程透传**：原生客户端不得猜或改写 exec/plugin 路由；不同 kind 可暴露不同原生面；resolver 返回"先答者"为记录赢家，旧 `resolveMethod` 不得用于新原生动作。

@@ -469,3 +469,12 @@ modules: EI,TI
 - **★核心是窄腰**：核心永不 import 某个具体插件，插件只用已发布的插件 API；越界由 lint 在测试套件里挡、存量进 baseline，不靠评审记性。
 - **★判据**：新能力先问三句——现成代码能不能扩？命令 + 技能够不够？已有入口是不是已经能做？三问中任一为"能"，就不许动核心。
 - **★提升层**：工作流（能力落位决策）+ 工具（越界机检）。触发词：footprint ladder、narrow waist、service-gated tool、boundary lint。
+
+## r1358A-3 · 审批类型（exec / plugin）必须端到端保留（来源：https://docs.openclaw.ai/plugins/sdk-channel-plugins/approvals，2026-12-15 r1358A 实拉原文）
+逐串命中：`approvalKind` / `Preserve the delivered approval id kind end-to-end` / `Native clients should not guess or rewrite exec vs plugin approval routing from channel-local state` / `Different approval kinds can intentionally expose different native surfaces` / `returns the recorded winner when another surface answers first` / `new native actions must not use it or infer kind from an ID` / `policy checks should use the nested request payload` / `createdAtMs` `expiresAtMs` `set to zero`
+
+- **类型是一等字段，不是可从 ID 反推的副产品**：原生客户端必须把 `accountId` 与 `approvalKind` 一路透传到共享审批服务；不得根据 ID 猜 exec/plugin。
+- **不同 kind 可有不同原生面**：例如 Matrix 对 exec 与 plugin 走同一套 DM/频道 + 反应式 UX，但认证可按 kind 分；Slack 两种 kind 都保留原生路由。判据：审批入口差异要显式按 kind 声明，不靠"大多数情况一样"。
+- **并发审批以先答者为记录赢家**：`resolveApprovalOverGateway` 返回已记录的赢家，另一个面后答不覆盖；新原生动作不用旧 `resolveMethod` 参数。
+- **重建立终态通知时策略校验读嵌套 payload**：无缓存 pending 时按已解决事件重建，`createdAtMs`/`expiresAtMs` 置 0，策略判断应读 `request` 载荷而不是外层时间字段。
+- 判重说明：库内 `approvalKind` 零命中（此前审批节只落过 allow once/always 与批准面），本条为纯新增。

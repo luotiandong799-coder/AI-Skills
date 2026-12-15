@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.1.0
+version: 1.2.0
 module: AUTO
 modules: AUTO
 ---
@@ -100,3 +100,10 @@ modules: AUTO
 3. 拆子流程时先写**输入契约**（字段型优先），子流程单独跑通后再挂父流程。
 4. 上线后做一次**受控失败**，验证告警真能到达；再确认平台退出路径（导出 + 凭据重建）。
 5. 要把流程暴露成 MCP 工具时，先查**Chat Output 前提**、逐流勾选暴露面、给对外配置换受限 key；平台改动用**草稿→发布**双轨，别在草稿里当已上线。
+
+## r1358A · Pipedream 限流的三个真语义：固定窗口不是等间隔、limit=0 是暂停、队列满了直接丢（来源：pipedream.com/docs/workflows/concurrency-and-throttling，2026-12-15 r1358A 实拉；逐串命中 `fixed window throttling` / `This doesn't mean that executions will occur 5 seconds apart` / `set the limit to 0` / `Up to 100 events will be queued per workflow` / `events will be lost` / `Event Queue Full` / `Users on paid tiers can increase their queue size up to 10,000` / `limit concurrency to 1 worker`）
+
+- **★固定窗口只保证"窗口内不超过 N 次"，不保证间隔均匀**：设 1 次/5 秒，含义是任意固定 5 秒盒子内最多执行 1 次；两次执行可能分别贴着前窗末尾与后窗开头，看起来像"连发两次"。→ 判据：要均匀节拍得自己在流程里加等待/退避，别把平台限流当节拍器。
+- **★limit=0 是"停队开关"**：打开限流并把上限设为 0，队列就不再触发工作流，等于软暂停，可逆；比禁用触发器再改回来更安全。
+- **★队列满不是排队，是丢事件**：免费层每工作流 100 条、付费可调至 10,000；超出即丢并报 `Event Queue Full` + 错误邮件。串行（concurrency=1）时来 200 条只留前 100。→ 判据：**调低并发 = 把并发压力转成队列溢出压力**，两者必须一起评估。
+- **提升层**：工作流（限流/队列容量判断）。触发词：fixed window throttling、limit 0、Event Queue Full、queue size 100、10,000、concurrency 1。
