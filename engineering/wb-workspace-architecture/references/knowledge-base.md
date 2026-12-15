@@ -275,3 +275,46 @@
 - **★`status()` 是不缓存的存在性探针**：缺目录不改记录；每次被接受的变更都会盖 `updatedAt` 并同步剪掉不再通过校验的候选。
 - **判据**：从 cwd 反推归属 ⇒ 目录挪一次全变"无主"；ENOENT 就删归属 ⇒ 临时挂载/移动后回来全丢；把探针结果写进记录 ⇒ 探活变破坏。
 - **提升层**：工具（归属判定）／工作流（离线目录恢复）／可复用 Skill（"记录账 vs 派生视图"判据）。
+
+## r1340A-1 · 标签页认领按“优先带→最长匹配→注册序”三级排序；一个 kind 可同时挂 builtin 与 extension，extension 撤下自动回位（来源：deepseek-harness `docs/subsystems/sidebar-right.md`，SHA `7ccdc928fbe4cb75f399010de7d47f51a1680c61`，2026-12-15 r1340A 经 GitHub 工具实拉全文；逐串命中 `Routing is a ranked claim` / `by band, then by the length of the longest matched pattern, then by registration order` / `when the extension unregisters, the builtin resumes` / `An address no type claims throws`）
+
+- **★认领是排序竞争，不是先到先得**：先按 `priority` 带（`extension` ＞ `builtin` ＞ `fallback`），再按**最长被匹配 pattern 的长度**，最后按注册顺序；`candidates()` 只列 pattern 命中且 `canOpen` 未否决者，`claim(address, kind?)` 取第一个候选，或点名 kind。
+- **★点名 kind 不是权限豁免**：它只是跳过 glob 匹配，同步否决 `canOpen` 仍要跑；无人认领的地址直接抛错——属接线错误，不该给用户看。
+- **★同名 kind 只允许 builtin + extension 各一份**：extension 在生效位（claim / `get(kind)` / `openTab(kind)` / guide 全覆盖），extension 注销后 builtin 自动回位，不经槽位优先级；其他 kind 碰撞与任何重复 `id` 都抛。
+- **判据**：先注册就赢 ⇒ 插件加载顺序决定谁能打开 PDF；pattern 长度不参与 ⇒ `*.md` 压过 `dsh-resource://file/**` 这类通配；把 extension 覆盖当永久替换 ⇒ 插件一卸载整类标签变空白。
+- **提升层**：工具（路由秩）／可复用 Skill（“可替换实现 + 保底回位”的注册模式）。
+
+## r1340A-2 · 打开是“认领→聚焦→落座→展开”一步一历史；四个选项各管一件事，`float` 吃掉其余四项（来源：同上，SHA `7ccdc928`；命中 `Both run four steps as one history entry` / `Content the user cannot see is not opened` / `a reveal of a tab already on screen makes the pane holding it glow once` / `'float' leaves the column's expansion unchanged`）
+
+- **★四步合并成一条历史记录**：认领 → 同 `(kind, address)` 已显示则聚焦并交 `params` → 否则落新标签 → 展开列；折叠列在**同一步**展开，判据是“用户看不见的内容不算被打开”。
+- **★选项边界**：`revealIfOpened` 默认 `true`（置 `false` 则不管已开、另开一个）；`replaceTab` 在同一历史步里换内容并关掉旧标签、**保留 paneId 与矩形**（reveal 场景仍保持打开）；`preferNewPane` 在 pane 预算或列宽不允许分栏时**回落目标 pane**，与 `replaceTab` 同用被忽略。
+- **★`destination: 'float'` 忽略以上四项**：已在那儿就 reveal，另一宿主里有副本就整 tab 连同 id 与 body 状态搬过去，都没有才新开；且**不改列的展开态**（新建与搬迁一律如此）。
+- **★反馈强度按可见性分档**：已在屏的 reveal 只让该 pane 闪一次，且仅当该会话在屏；会切标签或展开列的 reveal 不闪——不重复打扰。
+- **判据**：把展开当后置步骤 ⇒ 用户点了却没看到；`replaceTab` 不带矩形 ⇒ 浮动面板跳位；拿 `preferNewPane` 硬分 ⇒ 小窗口里开出零宽栏。
+- **提升层**：工具（导航语义）／工作流（打开动作的原子性）。
+
+## r1340A-3 · 标签身份是 `(kind, address)`，标题开页即定格；悬空动作靠 occurrence + revision 校验（来源：同上，SHA `7ccdc928`；命中 `Tab identity is the pair` / `the same address through two types is two tabs` / `captured into the layout record when the tab opens and never rewritten` / `isTargetCurrent(target)`）
+
+- **★身份取 `(kind, address)`**：注册表把地址原样写成记录 `contentId`——同地址同类型再开命中已有标签，**同地址经两个类型就是两个标签**，所以地址不能当全局去重键。
+- **★`title(address)` 只在开页时捕获一次进布局记录、永不重写**；要活标题必须另注册 `sidebar.right.pane.tab.title`，不注册就显示开页那一刻的文本（文件改名后标题陈旧是设计而非 bug）。
+- **★捕获的动作要带身份**：`SidebarRightTarget` 记 Session、pane、host、tab occurrence、navigation revision，执行前 `isTargetCurrent` 校验，**重开或导航即失效，绝不被重定向到另一页**。
+- **★`navigation.revision` 每次导航都 +1**（`params` 未变也算），body 可只凭“又被导航了一次”行动；按地址打开为 `1`，恢复/种子（没人按地址打开过）为 `0`——用它区分“用户主动来”与“系统还原”。
+- **判据**：拿地址当全局键 ⇒ 同一文件在文本预览与文件树里挤成一个标签；把标题写活 ⇒ 要么每次导航重算、要么显示旧名；不校验 revision ⇒ 撤销恢复后旧命令作用在新记录上。
+- **提升层**：工具（身份与失效判定）／可复用 Skill（“捕获即校验”的动作句柄模式）。
+
+## r1340A-4 · 文档渲染器注册表保留全部实现并可热切（与 kind 替换相反）；后缀匹配 extension 优先、长后缀优先，二进制后缀要压掉纯文本兜底（来源：同上，SHA `7ccdc928`；命中 `the registry keeps all implementations available` / `Case-insensitive suffix matching ranks` / `binaryExtensions` / `text-pages` / `bytes-complete` / `renderer` / `loaded(version)`）
+
+- **★两类注册策略相反**：kind 替换是“生效位唯一”（extension 顶掉 builtin），文档渲染器是“**全部留存**”——工具栏列出全部匹配项、按 tab 记忆选择。不矛盾：一个是“谁能接管”，一个是“用户可切换”。
+- **★匹配按后缀、大小写不敏感**，序为 extension 带 → builtin 带 → 更长后缀 → 注册顺序；`binaryExtensions` 里的后缀**必须压掉纯文本备选**，否则二进制被当文本刷出来。
+- **★`loading` 三态决定谁负责加载**：`text-pages`（父按页追加文本）、`bytes-complete`（HTML/PDF 收整份字节，**传 Worker 前先拷贝以保住 owner 的 buffer**）、`renderer`（渲染器自持，父给 `{revision, loaded, failed, reload}`）。
+- **★自持加载的失败出口是两个回调**：`loaded(version)` 报已展示版本、`failed()` 让下次文件变更可重试；父**忽略过期回报**并保留共享 reload 与源变更控件；`revision` 变或卸载即取消。
+- **判据**：把渲染器当 kind 替换 ⇒ 用户再也切不回内置视图；漏 `binaryExtensions` ⇒ 打开压缩包刷出一屏乱码；自持加载只判 error 不报 `failed()` ⇒ 文件改好也不再重试。
+- **提升层**：工具（注册表语义）／工作流（增量与整份两条加载路）／可复用 Skill（“全留存可切 vs 生效位唯一”的选型判据）。
+
+## r1340A-5 · 文件观察先给 ready 再给变化帧；`absolute` 裸地址没有授权会话就直接失败，绝不借用当前会话（来源：同上，SHA `7ccdc928`；命中 `It yields { kind: 'ready' } once subscribed` / `{ absolutePath, absent: true }` / `workspace-file/unknown-workspace` / `shares the observation for the same complete address`）
+
+- **★`changes(path)` 的帧协议**：订阅后先一条 `{kind:'ready'}`，随后 `{kind:'change', change}`，change 要么 `{absolutePath, version}` 要么 `{absolutePath, absent: true}`——删除用 absent 表示，不发空值也不发错误。
+- **★观察键是整条完整地址**：同一地址的观察在所有 UI 间共享（含全局组件），不是按路径共享。
+- **★授权跟着地址走**：`session/<id>` 地址自带授权会话、交给 Host 原样解析；`absolute/…` 裸地址**没有授权会话**，一律 `workspace-file/unknown-workspace` 失败，**不借用当前会话或标签会话**——地址里没写谁授权，就没有谁授权。
+- **判据**：把 ready 当变化 ⇒ 每次订阅都触发一次空刷新；用裸绝对路径读文件 ⇒ 换个会话就能读别人工作区；把删除当 error ⇒ 正常删除被当故障弹窗。
+- **提升层**：工具（观察协议与授权绑定）／可复用 Skill（“授权写进地址”的设计判据）。
