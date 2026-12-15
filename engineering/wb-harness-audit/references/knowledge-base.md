@@ -394,3 +394,11 @@
 - **★旧键清理与"不可读文件先 fail-closed"**：坏文件不许被顺手"修好"；裸 dump 由 CI lint 挡，不靠人记。
 - **★版本号只在需要迁移时 bump**：新增键靠深合并自动，动版本意味着要写迁移逻辑，否则是空升版。
 - **判据**：配置"莫名清空/注释没了/键丢了" ⇒ 查裸 dump 或"省略即删"。
+
+## r1350C-5 · 缓存淘汰的两个旋钮对"暖 transcript 占内存"是盲的：要按 cgroup anon 预算驱逐，且三类会话绝不驱逐（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/gateway-session-lifecycle.md`，SHA `e33b6c2c61440130d700938896b400ce2973720b`，2026-12-15 r1350C 经 GitHub MCP 实拉全文；逐串命中 `A cached agent pins _session_messages, the full live transcript including tool outputs — tens of MB on a session with 100+ tool calls` / `the entry cap and the idle TTL are both blind to that` / `compares anonymous memory against memory_high_mb — the cgroup's own memory.stat anon when the gateway runs under a cgroup limit` / `agents currently mid-turn ... the protect_recent most-recently-used sessions (their prompt cache is worth the most) ... any session whose live transcript has not finished reaching disk` / `runs malloc_trim so the freed arenas actually return to the OS` / `memory_high_mb: auto derives the budget from the cgroup limit`）
+
+- **★条目数与空闲 TTL 都管不住内存**：一个缓存 agent 钉着整段 transcript（含工具输出），100+ 次工具调用就是几十 MB；只要会话在 TTL 内被用过就不会被空闲扫掉，条目数上限也可能很高——**RSS 会一路涨到 cgroup 限流，最后连关停都来不及落盘**。
+- **★所以要有第三个旋钮：匿名内存预算**。每轮把 `anon` 与预算比较（跑在 cgroup 限下就用 cgroup 自己的 `memory.stat`，同单元子进程（如执行代码内核）计入；前台 terminal 只在未包裹时计入），超了按 LRU 走与条目上限**同一条软路径**驱逐，再 `malloc_trim` 把释放的 arena 真正还给 OS。
+- **★三类绝不驱逐**：正在回合中的（客户端与沙箱在用）、最近最常用的前 N 个（它们的**前缀缓存最值钱**）、**transcript 还没完全落盘的**（用"已刷盘索引 vs 当前消息数"对比，与 FTS 写损坏保护看的是同一个发散）。
+- **★预算可 `auto` 也可钉死**：`auto` 从 cgroup `memory.high`→`memory.max`→v1 依次取，无限制时退回物理内存；设数字钉死，`0/off` 关掉这一遍。
+- **判据**：长会话多了以后进程被 OOM/被 systemd 杀 ⇒ 只有条目数与 TTL、没有内存预算阀；驱逐后 RSS 不降 ⇒ 少了归还那一步。**提升层**：工具（运行时资源治理）／工作流（缓存预算三旋钮）。触发词：pins live transcript、entry cap and idle TTL blind、memory.stat anon、memory_high_mb auto、malloc_trim、protect_recent、transcript not finished reaching disk。

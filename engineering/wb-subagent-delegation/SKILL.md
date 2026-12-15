@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.71.0
+version: 2.72.0
 agent_created: true
 module: OI
 modules: OI
@@ -473,3 +473,11 @@ modules: OI
 - **★同一解析器保证口径一致**：两个配置项共用一套解析规则，才不会出现"父按轮数、子按次数"的两套语义。
 - **★用尽即收尾并交工作总结**：到 100% 不是硬崩，而是停止并返回"做了什么"的总结，让人接手。
 - **判据**：委派出去的子任务"跑到一半无声消失"⇒ 先查子的独立预算与解析器，而不是扩大父预算；把子额度算进父额度⇒ 会误判父超支。**提升层**：工作流（多 agent 预算）／可复用 Skill（委派配额）。触发词：独立预算、resolve_turn_limit、父子可超帽、100% 交总结、delegation.max_iterations。
+
+## r1350C-4 · 清会话/停止要扇出到"已摘出"的后台委托，而内部唤醒要在命令后存活并被提前排水（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/gateway-session-lifecycle.md`，SHA `e33b6c2c61440130d700938896b400ce2973720b`，2026-12-15 r1350C 经 GitHub MCP 实拉全文；逐串命中 `Both commands also end the session's background delegations ... selected by routing key and by the spawner's durable session id` / `they are detached from _active_children at dispatch — so without the fan-out they run to completion and wake the chat minutes later` / `Each stopped unit still finalizes normally and re-enters as its completion notice with status="interrupted" and the child's partial output` / `An internal wake parked in either store ... survives all three commands` / `promoting it out of the overflow when a discarded human follow-up held the slot` / `Whether a wake pinned to a session that /new just closed may still run is decided at processing time (fail-closed)`）
+
+- **★后台委托在派发时就从 `active_children` 摘出去了，所以"中断本回合"打不到它们**：`/new`、`/reset`、`/stop` 必须**主动扇出**停止该会话的后台委托（按路由键 + 生成者的持久会话 ID 双选），否则它们会跑到完成，几分钟后再把消息叫醒这个已经"结束"的会话。
+- **★被停的单元仍要走完收尾**：以 `status="interrupted"` + 子任务的**部分产出**作为完成通知回来——停不是删，产出与状态都要留痕。
+- **★内部唤醒（异步委托完成、定时任务 notify+wake）在三种清空命令后都要存活**，且若槽位被人发的新消息占着，要把它**提升出溢出队列**，命令结束后立刻排水，而不是闲置到用户下次说话。
+- **★但"钉在刚被 /new 关掉的会话上的唤醒能不能跑"要在处理时判定，并默认拒绝（fail-closed）**：会话已关，唤醒不该静默复活它。
+- **判据**：`/new` 之后几分钟又冒出上个任务的完成消息 ⇒ 缺扇出；清空后后台任务白跑完 ⇒ 同上；清空后"该跑的定时唤醒"没跑 ⇒ 内部唤醒被误当用户消息清掉了。**提升层**：工作流（会话边界与后台任务联动）／可复用 Skill（清空命令的扇出清单）。触发词：detached at dispatch、fan-out interrupt_for_session、status=interrupted partial output、internal wake survives、promote out of overflow、fail-closed。
