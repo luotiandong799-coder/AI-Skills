@@ -569,3 +569,28 @@
 - **★`tblStyle` 只是引用样式，`tblLook` 才决定启用哪些条件格式**：一个表样式最多含六类条件格式，`tblLook` 的 `firstRow`/`lastRow`/`firstColumn`/`lastColumn`/`noHBand`/`noVBand` 决定实际启用哪些；不写 `tblLook`，首行加粗、隔行底色常不出现。它可出现在 `tblPr`，也可出现在 `tblPrEx` 作行级例外。
 - **★`tblPr` 子元素是有序序列**：`tblStyle` → `tblpPr` → `tblOverlap` → `bidiVisual` → `tblW` → `jc` → `tblCellSpacing` → `tblInd` → `tblBorders` → `shd` → `tblLayout` → `tblCellMar` → `tblLook`（其后才是 2010 的 caption/description/prChange）。→ 判据：**手写 tblPr 后 Word 报“内容有问题”，先按这条顺序重排**。
 - **提升层**：工具（tblHeader 连续约束 + tblLook 六开关 + tblPr 顺序）/ 工作流（长表跨页表头交付）/ 可复用 Skill（表头不重复、样式不生效的排查顺序）。触发词：tblHeader、重复标题行、tblLook、tblStyle、条件格式、tblPr 顺序。
+
+## r1365A-1 · 分页三开关的默认值不对称：孤行控制默认开，与下段同页 / 段内不断默认关（来源：Microsoft Learn《WidowControl 类》《KeepNext 类》《KeepLines 类》（引 ISO/IEC 29500-1；实拉页只印父元素 §17.3.1.25/§17.3.1.26/§17.7.5.2/§17.7.6.1/§17.7.8.2/§17.9.23 与内容模型 §17.17.4，本节号未印），2026-12-16 r1365A 实拉；逐串命中 `shall prevent a single line of this paragraph from being displayed on a separate page` / `then this paragraph shall prevent a single line from being shown on a separate page whenever it would normally occur` / `at least partly rendered on the same page as the following paragraph whenever possible` / `then this property shall not be applied` / `the entire set of paragraphs that are grouped together using this property would exceed a single page`；全库 `widowControl` 0 / `keepNext` 0）
+
+- **★三个开关默认值不一样**：`widowControl` 省略时**默认生效**（原文“shall prevent… whenever it would normally occur”）；`keepNext`、`keepLines` 省略时**默认不生效**（原文“shall not be applied”）。三者的默认态不同，不能当成同一种“默认关”的开关。
+- **★`widowControl` 管的是“一两行”**：段首行会被甩到上一页末尾、或段末行落到下一页开头时，把它拽回本段其余部分所在页；这是孤行（widow/orphan）止血，不保证整段不断。
+- **★`keepNext` 管跨段、可链式**：要求本段“至少有一部分”与下一段同页（原文“at least partly”），连续多段都标即串成一组；**串起来超过一页时整组从新页开始**，不是放弃约束，所以标题连正文一起被推走是正常结果。
+- **★`keepLines` 管段内整块**：本段所有行同页，整段超一页才允许断。
+- **★关掉孤行控制要显式写 `w:val="off"`**：省略等于开启，靠“不写”关不掉。→ 判据：**某段首行还留在上一页**，先看它（或其样式）是不是显式 `widowControl off`；**标题孤零零落在页底、正文跑到下一页**，缺的是 `keepNext`；**一段被劈成两页且首尾都完整**，缺的是 `keepLines`。
+- **提升层**：工具（三开关与各自默认值）/ 工作流（长文档分页验收顺序：先保段内不断、再保标题不落单）/ 可复用 Skill（分页异常归因链）。触发词：widowControl、keepNext、keepLines、孤行、标题落单、段中断页。
+
+## r1365A-2 · 中西文与数字之间的“空隙”是自动间距，不是空格（`autoSpaceDE` / `autoSpaceDN` 默认 true）（来源：Microsoft Learn《AutoSpaceDE 类》《AutoSpaceDN 类》（引 ISO/IEC 29500-1，实拉页印父元素 §17.3.1.25/§17.3.1.26 等与内容模型 §17.17.4），2026-12-16 r1365A 实拉；逐串命中 `whether inter-character spacing shall automatically be adjusted between regions of Latin text and regions of East Asian text` / `whether inter-character spacing shall automatically be adjusted between regions of numbers and regions of East Asian text` / `These regions shall be determined by the Unicode character values of the text content within the paragraph` / `its value is assumed to be true`；全库 `autoSpaceDE` 0 / `autoSpaceDN` 0）
+
+- **★两条属性分工**：`autoSpaceDE` 管拉丁文与东亚文交界，`autoSpaceDN` 管数字与东亚文交界；分区依据是**段内文本的 Unicode 字符值**，不是字体名，也不是靠插入空格。
+- **★默认都是 true**：原文两句都写“若样式层级从未指定，则视为 true”，所以中文段落里“汉字与数字、汉字与英文之间的那点缝”默认就是属性给的。
+- **★关掉写 `w:val="false"`**，在段落 `pPr` 设一次即可，全段生效。→ 判据：**“删了空格还有缝”不是脏字符**，是这两条在起作用；**要做严格等距对齐（数字列、编号与正文混排）**，把对应的那条设为 false 再对齐。
+- **★实拉页有一处笔误，已记不据以推断**：`autoSpaceDN` 页示例说明句写作“this paragraph automatically adjusts…”，与前文 `val=false` 语境相反，缺否定词；按上下文判为该页笔误，语义以上面的定义段为准。
+- **提升层**：工具（两条间距属性与其默认值）/ 工作流（中文排版验收项：缝隙是否该留）/ 可复用 Skill（“缝隙来源”排查：空格 / 自动间距 / 字距 / 网格四选一）。触发词：autoSpaceDE、autoSpaceDN、中西文间距、数字与汉字缝隙、删空格还有缝。
+
+## r1365A-3 · 缩进是“逐属性继承”，中文首行两字符要用字符单位的 `firstLineChars`（来源：Microsoft Learn《Indentation 类》（引 ISO/IEC 29500-1 §17.3.1.25 等父元素与 CT_Ind 内容模型），2026-12-16 r1365A 实拉；逐串命中 `Indentation settings are overriden on an individual basis` / `if any single attribute on this element is omitted on a given paragraph, its value is determined by the setting previously set at any level of the style hierarchy` / `1080 twentieths of a point hanging indent (towards the text margin)` / `Additional First Line Indentation in Character Units` / `Represents the following attribute in the schema: w:firstLineChars`；全库 `firstLineChars` 0 / `首行缩进2字符` 0）
+
+- **★继承是逐属性、不是整块**：`w:ind` 上任意一个属性省略，该属性单独回到样式层取值——只写 `hanging` 而省 `left`，左缩进仍沿用样式层的值，不会归零。
+- **★`hanging` 与 `firstLine` 是一对反向量**：`hanging` 表示首行从“左缩进位置”往页边距方向回拉。原文示例 `w:left="1440" w:right="1440" w:hanging="1080"` 得到首行净 1/4 英寸（1440−1080＝360 twips）。
+- **★中文“首行缩进 2 字符”要写 `firstLineChars="200"`**：这是字符单位（百分之一字符），随字号自动缩放；写成 `firstLine="480"`（2×240 twips）只是“小四号下正好两字”，换字号即错位。页面上同一元素另有 `FirstLineChars`（Additional First Line Indentation in Character Units）与 `HangingChars` 一对字符单位属性。
+- **判据**：**换个字号缩进就不对**，是用了 twips 而非 chars；**左缩进莫名变小**，是只写了 `hanging` 而样式层 `left` 还在参与计算。
+- **提升层**：工具（逐属性继承语义 + 字符单位缩进）/ 工作流（论文版式“首行两字符”的写法与复核）/ 可复用 Skill（缩进异常归因）。触发词：firstLineChars、hangingChars、首行缩进2字符、悬挂缩进、w:ind、缩进继承。
