@@ -76,14 +76,14 @@ description: >-
 - **★拒绝要给"下一次还有机会"**：计划时刻不动 + 每轮只警告一次（不是每次刷屏），既保住槽位又不淹没日志。
 - **判据**：出现"卡住的会话把整条调度拖死" ⇒ 缺空闲看门狗；出现"外部定时器拉起了一堆野进程" ⇒ 拒绝路径里混了启动逻辑。
 
-## r1350A-5 · 模块清单与实现要双向对账，且启动不扫目录：漏列与空列都算失败（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/tools-runtime.md`，SHA `a0972d30064ecd98f1ed6cafe1e3f452ff56a57c`，2026-12-15 r1350A 经 GitHub MCP 实拉全文；逐串命中 `scripts/check_tool_discovery.py, part of just check, parses every tracked file under tools/ and fails when a module with a top-level registry.register() call is missing from the list, or a listed module registers nothing` / `Helper modules in tools/ are not listed and not imported` / `Nothing is scanned at startup`）
+## r1350A-5 · 模块清单与实现要双向对账，且启动不扫目录：漏列与空列都算失败（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/tools-runtime.md`，SHA `a0972d30064ecd98f1ed6cafe1e3f452ff56a57c`，2026-12-15 r1350A 经 GitHub MCP 实拉全文；逐串命中 `scripts/check_tool_discovery.py, part of just check, parses every tracked file under tools/ and fails when a module with a top-level registry.register() call is missing from the list, or a listed module registers nothing` / `Helper modules in tools/ are not listed and not imported` / `Nothing is scanned at startup`）
 
 - **★清单是显式的、启动不扫目录**：模块由手维护的 `_TOOL_MODULES` 逐条 import，不靠启动时遍历包自动发现——隐式发现让"这次到底装了什么"不可预测，也让加载顺序与副作用不可控。
 - **★门禁做双向：有注册但未列 → 失败；已列但一次注册都没有 → 也失败**。单向检查只能发现"忘了加"，发现不了"删了实现留了名"这类僵尸条目。
 - **★辅助模块按"有没有顶层注册"区分**：只放公共函数的 helper 不进清单、也就不被导入——判据是**顶层是否调用注册**，不是文件名。
 - **判据**：新增能力"本地能跑、别人那儿没有"⇒ 查清单漏列；清单里存在永远不生效的名字⇒ 缺反向那一半校验。**提升层**：可复用 Skill（注册清单门禁）／工具（显式加载）。触发词：check_tool_discovery、_TOOL_MODULES、missing from the list、registers nothing、nothing scanned at startup。
 
-## r1350B-5 · 改写器与门禁的输出契约：交整份不交补丁，叠层时每层都得自己给全（（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/middleware.md`，SHA `b4d4174acafaa82741c19791eed57c2b3466a2a4`，2026-12-15 r1350B 经 GitHub MCP 实拉全文；逐串命中 `Request middleware should return complete replacement payloads, not partial patches` / `If multiple plugins register the same execution middleware kind, Hermes runs them as a nested chain in registration order` / `Execution middleware may call next_call(modified_args) to pass a changed payload to later middleware and the base tool dispatcher`）
+## r1350B-5 · 改写器与门禁的输出契约：交整份不交补丁，叠层时每层都得自己给全（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/middleware.md`，SHA `b4d4174acafaa82741c19791eed57c2b3466a2a4`，2026-12-15 r1350B 经 GitHub MCP 实拉全文；逐串命中 `Request middleware should return complete replacement payloads, not partial patches` / `If multiple plugins register the same execution middleware kind, Hermes runs them as a nested chain in registration order` / `Execution middleware may call next_call(modified_args) to pass a changed payload to later middleware and the base tool dispatcher`）
 
 - **★"只改一处"也要返回整份**：载荷被当完整对象处理，返回差异片段等同于宣告其余字段为空；写改写器/门禁脚本时唯一安全形态是"取原值 → 改目标字段 → 整份交出"。
 - **★多层叠加时，每一层都必须产出完整结果**：同种改写/执行按注册顺序嵌套成链，第 N 层拿到的是第 N-1 层交出的整份；若某层交的是补丁，后面的层与基础执行都会按残缺输入跑。
