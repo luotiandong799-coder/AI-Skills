@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.3.1
+version: 1.4.0
 module: AUTO
 modules: AUTO
 ---
@@ -128,3 +128,24 @@ modules: AUTO
 - **★要能从两头点进去看**：父子执行可双向跳转 `View sub-execution`；排障必须能拿着一次失败直接下钻，而不是靠日志拼。
 - **判据**：同一段逻辑出现第三遍就抽子流程；子流程失败时先查"最后一节点有没有回传"，再查上游参数。
 - **提升层**：工作流（结构复用 + 可观测）。触发词：sub-workflow、Execute Sub-workflow Trigger、view sub-execution、不计入执行额度。
+## r1359A-1 · 画布是"持续校验态"：保存不等于发布，缺项就是 Publish 的硬闸门（来源：activepieces.com/docs/flows/building-flows，2026-12-15 r1359A 实拉；要点：每次改动自动保存 / 必填字段留空即标记 Incomplete / Publish 保持禁用直到补齐 / 顶部 Complete N steps 一键跳到第一个未完成步骤 / Copy→目标流程右键 Paste After 保留设置且名字自动加 Copy / 步骤可拖进 loop、router 分支内的 +）
+
+- **★每改一步就自动保存，所以"没保存"这个借口不存在**：画布不留未保存草稿，改动立即落库；问题只会在"改了但没发布"。
+- **★必填项留空 = 该步标 `Incomplete`，Publish 一直禁用**：发布按钮不是"点一下试试"的入口，而是完整性闸门；顶部 `Complete N steps` 直接跳到第一个未完成步骤。→ 判据：**发布不可点时不要去猜权限或连接器，先看步骤徽标和那条 Complete N steps 计数**。
+- **★跨流程复用靠 Copy / Paste After，不是重新搭**：在源流程复制步骤，到目标流程里右键某步选 `Paste After`，设置一并带过来，但步骤名会自动加 `Copy` 后缀。→ 判据：粘贴后先改名，否则日志里两个同名步骤无法区分。
+- **★步骤能拖进 loop/router 的分支内**：分支里那个 `+` 是可放置点，把已有步骤拖进去就改变归属，不必删除重建。
+- **提升层**：工作流（发布门与画布状态机）。触发词：Incomplete、Publish disabled、Complete N steps、Paste After、auto-save、branch drag。
+
+## r1359A-2 · Dify 插件六类按"代码被谁调用"选型，不按"功能像什么"（来源：docs.dify.ai Choose a Plugin Type 决策表，2026-12-15 r1359A 实拉；要点：出站调用=Tool / 入站被调=Extension(Endpoint) / 替换推理循环=Agent Strategy / 进知识库=Datasource / 上游事件驱动=Trigger / 占模型槽位=Model）
+
+- **★先答一句"这段代码被谁调用"**，类型就定了：**你的代码主动去调外部 → Tool；外部来调你 → Extension(Endpoint)；你要换掉 agent 怎么想 → Agent Strategy；数据被索引进知识库 → Datasource；外部事件推着你跑 → Trigger；占用模型槽位提供推理 → Model**。→ 判据：按"功能属于哪类"选型必错，按调用方向选型一次就对。
+- **★工具只是被调用的能力，不是 agent 本身**：除非要改"agent 如何思考/如何循环"，否则一律建 Tool；把编排逻辑塞进 Tool 只会得到一个自己转不动的黑盒。
+- **★Distinguishing 的常见混淆**：Datasource 与 Trigger 可以指向同一个外部系统，差别在**消费模式**——Datasource 是"被索引/被检索"，Trigger 是"事件到了就启动"。
+- **提升层**：工具（插件选型口径）/ 工作流（编排边界）。触发词：plugin type、Tool、Extension Endpoint、Agent Strategy、Datasource、Trigger、Model provider。
+
+## r1359A-3 · 捆绑规则不对称：Model 插件严格不能带货，Tool 插件可以兼做入口（来源：docs.dify.ai Choose a Plugin Type「Common Questions」，2026-12-15 r1359A 实拉；要点：Model 插件不得捆绑 Tool/Endpoint / Tool 插件可同时暴露 Endpoint，如 Discord 机器人既发消息又收回调）
+
+- **★Model 插件是"只提供推理"的窄口径**：不得同时捆绑 Tool 或 Endpoint；想既供模型又供工具，拆成两个插件。
+- **★Tool 插件允许"一进一出"**：同一个插件可以既暴露 Tool（被 LLM 调用，主动发消息）又暴露 Endpoint（接收外部回调），典型是聊天机器人——发消息与收回调本就是一对。→ 判据：**双向能力的服务优先按 Tool+Endpoint 建一个插件**，而不是硬拆成两个再互相找。
+- **★权限面随捆绑扩大**：每多暴露一种类型就多一组凭据与入口，拆包的理由是"最小权限"，不是"看起来整齐"。
+- **提升层**：工具（插件权限面设计）。触发词：Model plugin bundle、Tool plus Endpoint、Discord bot、least privilege plugin。

@@ -71,3 +71,22 @@
 - 接口固定：父→子 `Execute Sub-workflow Trigger`；子→父由最后一节点回传给 `Execute Sub-workflow`。
 - 双向 `View sub-execution` 下钻，排障不必靠日志拼。
 - 判重说明：库内 n8n 条目覆盖队列模式与错误处理；"子流程不烧配额"与"双向下钻"为零命中增量。
+## r1359A-1 · Activepieces 画布的完整性门（building-flows，2026-12-15 r1359A 实拉）
+
+逐串命中：`Incomplete` / `Publish` 保持禁用直到补齐 / `Complete` 步数提示 / Copy 后 `Paste After` / 名字自动加 `Copy`
+
+- 每步改动即时保存；必填留空即该步 `Incomplete`，Publish 一直禁用；顶部提示一键跳到第一个未完成步骤。
+- 跨流程复用＝复制步骤 + 目标流程右键 Paste After，设置随行、名字加 Copy 后缀，粘贴后应改名。
+- 步骤可拖入 loop/router 分支的 `+` 位置改变归属。
+
+## r1359A-2 · Dify 插件类型按调用方向选（Choose a Plugin Type，2026-12-15 r1359A 实拉）
+
+- 出站调用=Tool；入站被调=Extension(Endpoint)；替换推理循环=Agent Strategy；被索引=Datasource；事件驱动=Trigger；模型槽位=Model。
+- 工具是"被调用的能力"；不换推理方式就建 Tool，编排逻辑不进 Tool。
+- Datasource 与 Trigger 可指向同一系统，差别是索引消费 vs 事件消费。
+
+## r1359A-3 · 捆绑规则不对称（同上「Common Questions」，2026-12-15 r1359A 实拉）
+
+- Model 插件不得捆绑 Tool/Endpoint；Tool 插件可同时暴露 Endpoint（如聊天机器人发消息+收回调）。
+- 多暴露一类即多一组凭据与入口；拆包依据是最小权限而非整齐。
+- 判重说明：`Incomplete`/`必填` 在本 KB 与 SKILL 零命中；`agent strategy` 概念词全库仅泛化命中，无同义专节。
