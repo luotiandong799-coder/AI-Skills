@@ -146,3 +146,27 @@
 - **★`columnSort` 只在没有 AutoFilter 的区域可用**：原文限定 “Only applies to ranges that don’t have AutoFilter applied”；两者叠在同一区域时按 AutoFilter 走。
 - **`sortMethod` 是给中日文用的**：笔画/拼音排序只在这三种界面语言下可选；`caseSensitive` 才管大小写。
 - **提升层**：工具（`ref` 与 `sortCondition` 分工）/ 工作流（脚本排序前先算整块区域）/ 可复用 Skill（“排序后列错位”归因）。触发词：sortState、sortCondition、ref、columnSort、排序错列。
+
+## r1367B-1 · 单元格“锁定/隐藏”是单元格级属性，不保护工作表就一律不生效；`hidden` 只藏公式栏不藏值（来源：Microsoft Learn《Protection 元素》，2026-12-16 r1367B 实拉；逐串命中 `The cell protection properties do not take effect unless the sheet has been protected` / `the cell value is displayed in the cell grid location, but the contents of the cell will not be displayed in the formula bar` / `the cell should display the calculated result, but will not display the formula used to calculate the result` / `When cells are marked as "locked" and the sheet is protected, then the options specified in the Sheet Part's sheetProtection element are prohibited for these cells`；全库 `sheetProtection` 0）
+
+- **★锁了还能改＝根本没开工作表保护**：原文第一句就把因果说死——单元格的 `locked`/`hidden` 只是“意图”，必须工作表被保护（`sheetProtection`）才生效。→ 判据：`<protection locked="1"/>` 写了无效，缺的是 `<sheetProtection .../>`，不是权限。
+- **★`locked` 锁的不是“这一格”，是“对 Sheet Part 允许的操作”**：原文说受保护后“the options specified in the Sheet Part's sheetProtection element are prohibited for these cells”，即能不能选中/编辑/格式化由表级开关决定，单元格只提供 locked 标记。
+- **★`hidden` 不是隐藏单元格**：值照常显示在格子里，只是公式栏不显示内容；公式被隐藏时仍显示计算结果（示例 `=SUM(A1:A3)` 隐藏后只看到 `6`）。
+- **★要“部分可编辑”的正确写法**：全表默认 `locked`（省略即 true），只把允许填写的区域显式标 `locked="0"`，再开表保护 —— 否则整表可改或整表锁死，两头都不对。
+- **提升层**：工具（单元格 protection 与表级 sheetProtection 的关系）/ 工作流（模板“填表区可编辑”设计）/ 可复用 Skill（“锁了还能改 / 想锁的锁不住”归因）。触发词：cellProtection、locked、hidden 公式栏、sheetProtection、模板只让填几格。
+
+## r1367B-2 · 打印网格线要“两个开关同时为真”，默认不打印（来源：Microsoft Learn《printOptions 元素》，2026-12-16 r1367B 实拉；逐串命中 `Used in conjunction with gridLinesSet. If both gridLines and gridlinesSet are true, then grid lines shall print. Otherwise, they shall not (i.e., one or both have false values)` / `Print options for the sheet. Printer-specific settings are stored separately in the Printer Settings part`；全库 `printOptions` 0）
+
+- **★`gridLines` 与 `gridLinesSet` 是 AND 门**：原文两句都写 “If both ... are true ... Otherwise, they shall not”，写一个 true 另一个缺省＝不打印。→ 判据：**勾了“打印网格线”仍没有格线**，就是 `gridLinesSet` 没写。
+- **★表级设置 vs 打印机设置分家**：`printOptions` 只管表级（网格线/标题行列/居中），纸张与打印机参数在独立的 Printer Settings part；把“打印不出网格线”当打印机问题查是查错方向。
+- **★同类开关还有 `headings`（打印行列标题）与 `horizontalCentered`/`verticalCentered`（居中）**：三项都在这一处，不需要动页面设置。
+- **提升层**：工具（printOptions 双开关语义）/ 工作流（报表打印交付前的检查单）/ 可复用 Skill（“打印没格线/没标题”归因）。触发词：printOptions、gridLines、gridLinesSet、打印网格线、打印行列标题。
+
+## r1367B-3 · 手工分页符的 `brk/@id` 是“断在它下面那一行之前”，行号从 0 起（来源：Microsoft Learn《rowBreaks 元素》，2026-12-16 r1367B 实拉；逐串命中 `rowBreaks (Horizontal Page Breaks (Row))` / `This example shows a break inserted at cell B25` / `<rowBreaks count="1" manualBreakCount="1"> <brk id="24" max="16383" man="1"/>`；全库 `rowBreaks` 0）
+
+- **★`id="24"` 对应“在第 25 行上方断”**：原文示例明说 break inserted at cell B25，而 `id` 写 24 —— `id` 是 0 起的行索引，断点落在该行**上方**。→ 判据：**分页符整体偏移一行**，就是按 1 起算写了。
+- **★`count` 与 `manualBreakCount` 是两个计数**：前者是该集合条目总数，后者是其中手工插入的条数；只写一个会导致“分页符数对不上”。
+- **★`man="1"` 才是手工断**：省略/0 表示自动分页计算产生的断点，二者混在一处集合里。
+- **★`max="16383"` 是横向范围（列上限）**：表示该横断覆盖整行宽度，不是行号。
+- **提升层**：工具（rowBreaks/brk 语义）/ 工作流（长表格按模块手工分页）/ 可复用 Skill（“分页符错一行/打印多出一页”归因）。触发词：rowBreaks、brk id、manualBreakCount、手工分页符。
+
