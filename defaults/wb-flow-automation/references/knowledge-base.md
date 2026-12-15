@@ -19,3 +19,23 @@
 ## r1354A-5 · 平台会关停：先看生命周期条款，导出的是结构不是凭据
 
 来源：Pipedream 文档《Workflows and String Are Shutting Down on March 31, 2027》`https://pipedream.com/docs/workflows.md`（2026-12-15 r1354A 实拉，193,947 字节页面）；逐串命中 `will shut down on March 31, 2027` / `permanently deleted by April 30, 2027, including the credentials and OAuth tokens` / `download the structure of your workflows as JSON, one project at a time` / `issue a prorated refund` / `no longer accepting signups`。全库 `2027` 0、`platform shutdown` 0。
+
+## r1354B-1 · Langflow 新项目默认自动进 MCP：生成的客户端配置里内嵌着 owner 的 API key
+
+来源：Langflow 官方文档《Use Langflow as an MCP server》`https://docs.langflow.org/mcp-server`（2026-12-15 r1354B 实拉，86,740 字节）；逐串命中 `Langflow automatically adds the project to your MCP server's configuration and makes the project's flows available as MCP tools` / `including when LANGFLOW_AUTO_LOGIN=true` / `Generated client configurations include an API key belonging to the project owner` / `LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS` / `non-superusers can use existing MCP servers that are already configured, but they cannot configure MCP server connections`。全库 `LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS` 0、`MCP 配置锁定` 0。
+
+## r1354B-2 · flow 变 MCP 工具有两道闸：必须有 Chat Output，工具名与描述就是模型的路由面
+
+来源：同上页（`https://docs.langflow.org/mcp-server`，2026-12-15 r1354B 实拉）；逐串命中 `The Chat Output component is required to use a flow as an MCP tool` / `To prevent a flow from being used as a tool, clear the checkbox in the first column` / `Tool names and descriptions help MCP clients determine which actions your flows provide and when to use those actions`。全库 `Chat Output` 1 处（wb-agent-evaluation 评测硬前提，语境不同）；`Edit Tools` 0。
+
+## r1354B-3 · 传输默认 `/streamable`，老 SSE 可以整体 404 掉
+
+来源：同上页（`https://docs.langflow.org/mcp-server`，2026-12-15 r1354B 实拉）；逐串命中 `The default project MCP server configuration uses streamable HTTP transport at the URL path /streamable` / `to return 404 from the legacy SSE transport and its message endpoint. Streamable HTTP is unaffected` / `LANGFLOW_MCP_SSE_ENABLED=false` / `ngrok installed and an ngrok authtoken`。全库 `legacy SSE` 0；`streamable` 4 处均为百炼端点/协议面语境，无"默认路径 + legacy 可关"口径。
+
+## r1354B-4 · Activepieces 草稿/发布是双轨：published 锁死不可编辑，改一行就自动派生草稿
+
+来源：Activepieces 官方文档《Version History》`https://www.activepieces.com/docs/flows/versioning`（2026-12-15 r1354B 实拉，183,724 字节；正文 1,486 字符）；逐串命中 `The published version will be locked and uneditable` / `will create a new draft if there is none and copy the published version to the new version` / `Use as Draft` / `This cannot be undone` / `The live flow keeps running its published version` / `the yellow dot marks the draft and the green dot marks the published version`。全库 `Version History` 5 处均非发布双轨语义，`Use as Draft` 0。
+
+## r1354B-5 · 队列优先级与"假延迟"：测试运行插队且不占额度，轮询触发本身就慢 5 分钟
+
+来源：Activepieces 官方文档《Managing Queues》`https://www.activepieces.com/docs/flows/managing-queues`（2026-12-15 r1354B 实拉，213,498 字节）；逐串命中 `This number is the project's concurrency limit` / `All the workers are busy` / `Test runs ... High, and they don't count toward your limit` / `Only queued and paused runs can be cancelled` / `By default they check every 5 minutes`。全库 `worker` 与 `排队` 语境多为 Pipedream 队列，无"测试运行不计额度 + 轮询默认 5 分钟"口径。

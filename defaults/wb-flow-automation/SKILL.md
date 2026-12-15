@@ -3,9 +3,9 @@ name: wb-flow-automation
 description: >-
   低代码/事件驱动工作流平台的可靠用法（n8n / Make / Pipedream / Activepieces / Dify）。当任务涉及搭自动化、定时抓取、
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
-  告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出。触发词：n8n、Pipedream、Make、
+  告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.0.0
+version: 1.1.0
 module: AUTO
 modules: AUTO
 ---
@@ -57,9 +57,46 @@ modules: AUTO
 - **★选型时把"退出成本"写进决策**：无导出、无停机窗口、数据删除条款模糊的平台，只适合可丢弃的流程。→ 判据：**个人自动化也按"能否在一周内迁走"评估**，别把长期数据（表单、历史执行）只留在单一 SaaS。
 - **提升层**：工具选择（平台生命周期）／工作流（迁移演练）。触发词：平台关停、shutdown、export workflows、data deletion、迁移。
 
+## r1354B-1 · Langflow 新项目默认自动进 MCP：生成的客户端配置里内嵌着 owner 的 API key
+
+- **★默认动作是"自动暴露"，不是"手动开通"**：新建项目时 Langflow 自动把项目写进 MCP server 配置、把项目里的 flow 当工具发出去（`Langflow automatically adds the project to your MCP server's configuration and makes the project's flows available as MCP tools`）。
+- **★鉴权默认开，且配置里带 owner 的 key**：新项目默认用 API key 鉴权，**即使开了 `LANGFLOW_AUTO_LOGIN=true` 也一样**；**生成的客户端配置包含属于项目 owner 的 API key**（`including when LANGFLOW_AUTO_LOGIN=true` / `Generated client configurations include an API key belonging to the project owner`）。→ 判据：**这段 JSON 一旦贴进对话、写进笔记或提交进仓库，等于把 owner 权限交出去**；对外交付只给 endpoint + 一把单独新建的受限 key。
+- **★三个开关各自管一件事**：`LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS=false` 关掉自动注册；`LANGFLOW_MCP_SSE_ENABLED=false` 关掉老 SSE 传输；`LANGFLOW_MCP_SERVERS_LOCKED=true` 让普通用户只能用已配好的 server、不能改配置（`non-superusers can use existing MCP servers that are already configured, but they cannot configure MCP server connections`）。→ 判据：**"谁能改 MCP 配置"和"哪些 flow 被暴露"是两个独立权限面**，只关自动注册不等于收回了已暴露的流。
+- **提升层**：工具（MCP 暴露面与凭据边界）／可复用 Skill（配置交付纪律）。触发词：Langflow MCP、API key、AUTO_LOGIN、LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS、MCP 配置锁定。
+
+## r1354B-2 · flow 变 MCP 工具有两道闸：必须有 Chat Output，工具名与描述就是模型的路由面
+
+- **★Chat Output 是硬前提**：项目里至少要有一条带 Chat Output 组件的 flow，**没有 Chat Output 的流不能当 MCP 工具用**（`A Langflow project with at least one flow that has a Chat Output component` / `The Chat Output component is required to use a flow as an MCP tool`）。→ 判据：**"我建了流但工具列表里没有"**先查这条，不要去查 MCP 客户端。
+- **★逐流勾选才是真暴露面**：MCP Server 页（或编辑流时 Share → MCP Server）的 Flows/Tools 列出当前被服务的流，`Edit Tools` 里**取消第一个列的勾选即停止服务**（`To prevent a flow from being used as a tool, clear the checkbox in the first column`）。→ 判据：**调试用流、含写操作（发消息/写表）的流默认不该暴露**。
+- **★工具名与描述决定模型何时调用**：官方明说名字和描述帮助 MCP 客户端判断"这些 flow 提供什么动作、什么时候该用"（`Tool names and descriptions help MCP clients determine which actions your flows provide and when to use those actions`）。→ 判据：**描述写"做什么 + 何时用 + 输入什么 + 返回什么"**，不写内部节点与实现细节；名字用动词短语，别用 `flow_1`。
+- **提升层**：工作流（暴露面筛选）／可复用 Skill（工具描述模板）。触发词：Chat Output、MCP tool、Edit Tools、tool description。
+
+## r1354B-3 · 传输默认 `/streamable`，老 SSE 可以整体 404 掉
+
+- **★默认只该有一种传输**：项目级 MCP server 默认用 **streamable HTTP，路径 `/streamable`**；SSE 只是兼容回退（`The default project MCP server configuration uses streamable HTTP transport at the URL path /streamable`）。
+- **★关掉 legacy 是"返回 404"，不影响 streamable**：`LANGFLOW_MCP_SSE_ENABLED=false` 后**老 SSE 传输及其 message 端点直接 404**，streamable 不受影响（`to return 404 from the legacy SSE transport and its message endpoint. Streamable HTTP is unaffected`）。→ 判据：**自己用就关掉 SSE**，少一个长期暴露的兼容端点；给别人的客户端配置只写 `/streamable`。
+- **★公网暴露=多一层入口**：要把本地 Langflow 给远程客户端用，官方路径是 ngrok + authtoken（`ngrok installed and an ngrok authtoken if you want to deploy a public Langflow server`）。→ 判据：**隧道地址等于公网入口**，用完即关；别把带 key 的配置和隧道地址一起发出去。
+- **提升层**：工具（网络/协议暴露面收缩）。触发词：streamable HTTP、/streamable、legacy SSE、ngrok、MCP 公网暴露。
+
+## r1354B-4 · Activepieces 草稿/发布是双轨：published 锁死不可编辑，改一行就自动派生草稿
+
+- **★published 版本是冻结的**：草稿模式随便改，**一旦发布，该版本被锁定、不可编辑**（`The published version will be locked and uneditable`）；再去编辑已发布流程，系统**新建一个草稿并把已发布版本拷进去**（`will create a new draft if there is none and copy the published version to the new version`）。→ 判据：**"我改了但线上没变"不是 bug**，线上一直跑 published 版本，草稿不发布就不生效。
+- **★回滚是"覆盖草稿"，且不可撤销**：Versions 里选旧版 → `Use as Draft` → `Overwrite`，**旧版替换当前草稿且不可撤销**，线上仍跑原 published，直到你重新发布（`This cannot be undone` / `The live flow keeps running its published version`）。→ 判据：**回滚前先把当前草稿另存/导出**，Overwrite 没有后悔药。
+- **★版本状态看颜色不看名字**：版本列表里**黄点=草稿、绿点=已发布**（`the yellow dot marks the draft and the green dot marks the published version`）。→ 判据：**接手别人的流程先看绿点在哪一版**，再决定改哪一版。
+- **提升层**：工作流（变更与回滚纪律）／可复用 Skill（发布前检查项）。触发词：Activepieces、Version History、Use as Draft、publish、rollback。
+
+## r1354B-5 · 队列优先级与"假延迟"：测试运行插队且不占额度，轮询触发本身就慢 5 分钟
+
+- **★排队只有两种原因**：项目已达并发上限（新运行等前面跑完），或 worker 全忙（多为自建部署，worker 数由运维定）（`This number is the project's concurrency limit` / `All the workers are busy`）。→ 判据：**先分清是"并发上限"还是"worker 不够"**，两者的解法完全不同。
+- **★优先级是平台内置的三档**：**测试运行 High 且不计入并发额度**（让你构建时不排队）、**必须立刻应答的 webhook High**（另一端在等响应）、**其余（含流程调用流程）Normal**（`Test runs ... High, and they don't count toward your limit`）。→ 判据：**用测试运行验证时不会把生产额度占满**，但也别把"测试很顺"当成"生产也顺"。
+- **★能取消的只有两种状态**：`Queued` 与 `Paused` 可取消，`Running` 不行（`Only queued and paused runs can be cancelled`）。→ 判据：**卡住的任务先降级为可取消状态**，别指望直接掐掉正在跑的。
+- **★轮询触发不是实时的**：按定时器查新数据的触发器（新表格行、新邮件）**默认 5 分钟一次**，事件发生后最长 5 分钟才启动（`By default they check every 5 minutes`）。→ 判据：**"延迟几分钟才触发"先怪轮询间隔，不要怪队列**；要秒级就用 webhook 触发。
+- **提升层**：工作流（触发方式与容量判断）。触发词：Activepieces、Queued、concurrency limit、worker、polling trigger、webhook priority。
+
 ## 使用顺序
 
 1. 先定**幂等键**与**并发度**（写同一目标的流程并发=1）。
 2. 再定**错误工作流/通知**，并按"触发期失败 / 执行期失败 / 重试"三型检查证据字段。
 3. 拆子流程时先写**输入契约**（字段型优先），子流程单独跑通后再挂父流程。
 4. 上线后做一次**受控失败**，验证告警真能到达；再确认平台退出路径（导出 + 凭据重建）。
+5. 要把流程暴露成 MCP 工具时，先查**Chat Output 前提**、逐流勾选暴露面、给对外配置换受限 key；平台改动用**草稿→发布**双轨，别在草稿里当已上线。
