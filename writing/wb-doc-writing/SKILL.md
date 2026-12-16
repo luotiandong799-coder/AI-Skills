@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.55.0
+version: 1.56.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -327,13 +327,7 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★删分隔线 ≠ 删脚注**：删掉 separator 条目，页面上的线消失但正文引用不受影响；反过来删正文引用标记才会移除该脚注并触发重编号。→ 判据：**“只想不要那条线”只动 separator，别动引用**。
 - **提升层**：工具（separator/continuationSeparator + 属性声明）/ 工作流（页脚视觉定制）/ 可复用 Skill（线消失的定位顺序）。触发词：脚注分隔符、separator、continuationSeparator、页脚横线、草稿视图脚注窗格。
 
-## r1363A-3 · 脚注编号是「文档级属性 + 节级覆盖」两级，重启粒度只有连续/每节/每页（来源：ECMA-376 中文版 §17.11.4/§17.11.5/§17.11.19 与 Microsoft Learn《NumberingRestart 类》（引 ISO/IEC 29500-1 §17.11.19）、《Settings 类》，2026-12-16 r1363A 实拉；逐串命中 `这些属性可以通过章节范围的endnotePr元素为特定章节覆盖` / `<w:numRestart w:val="eachPage" />` / `如果省略此元素，则不应在 连续) (每页或每节之间重启自动编号` / `each footnote/endnote type is handled independently` / `w:footnotePr (Document-Wide Footnote Properties) | §17.11.12`；全库 `numRestart` 0 / `footnotePr` 0）
-
-- **★位置有两处，节级压过文档级**：`settings.xml` 里的 `w:footnotePr`/`w:endnotePr` 是全文默认；`sectPr` 里同名元素只对该节生效并覆盖默认。→ 判据：**“只有某一章编号不对”，改那一节的 sectPr，别改 settings**。
-- **★重启只有三个值**：`numRestart` 取 `continuous`/`eachSect`/`eachPage`，**省略等于 continuous**（跨页跨节都不重编）；`numStart` 管起始号，两者要配对设，只设 numStart 不设 numRestart 看不出效果。→ 判据：**“设了起始 1 但第二章还是接着编”，是漏了 numRestart=eachSect**。
-- **★脚注与尾注各算各的**：ISO 原文明确“每种脚注/尾注类型独立处理”，尾注重启设置不会波及脚注；一套文档里两套计数器可以不同起点。→ 判据：**脚注尾注号互相串，查是否把它们当同一个计数器在调**。
-- **★按章重编依赖真实分节**：Word 侧要“在每章末插入分节符 + 脚注编号选‘每节重新编号’并对本节应用”；没有分节符时选“每节重启”不产生任何效果。→ 判据：**“按章重编按钮点了没反应”，先数文档里有几个 sectPr**。
-- **提升层**：工具（footnotePr/endnotePr 两级 + numRestart 三值）/ 工作流（按章编号的落地路径）/ 可复用 Skill（编号不重启的排查链）。触发词：脚注编号重启、numRestart、eachSect、eachPage、numStart、分节符、footnotePr。
+## r1363A-3 · 脚注编号两级与重启三值（正文见 `references/knowledge-base.md` §r1363A-3；来源：ECMA-376 §17.11.19 与 Microsoft Learn《NumberingRestart》，2026-12-16 r1363A 实拉）
 
 ## r1364A-1 · 表格的“列”由 `tblGrid` 定义，合并只是格子的外观（来源：Microsoft Learn《TableGrid 类》《GridSpan 类》《TableWidth 类》（引 ISO/IEC 29500-1 §17.4.49 / §17.4.16 / §17.4.60），2026-12-16 r1364A 实拉；逐串命中 `a definition of the set of grid columns which define all of the shared vertical edges of the table, as well as default widths for each of these grid columns` / `the number of grid columns in the parent table's table grid which shall be spanned by the current cell` / `All widths in a table are considered preferred because` / `calculated relative to the text extents of the page (page width excluding margins)`；全库 `tblGrid` 仅 1 处旁证（tblLayout=fixed 段）、`gridSpan` 0）
 
@@ -497,3 +491,5 @@ Instead of: [被否掉的选项] - [为何不选]
 
 ## r1371A · Word 页码编号/行号/页边框三件套（3 点，正文见 `references/knowledge-base.md` §r1371A；来源：Microsoft Learn《pgNumType》《lnNumType》《pgBorders》三页，2026-12-16 r1371A 实拉）
 ## r1371C · Word 导入外部内容块 `w:altChunk`（1 点，正文见 `references/knowledge-base.md` §r1371C-3；来源：Microsoft Learn《altChunk》页，2026-12-16 r1371C 实拉）
+## r1372A · 断字与全角压缩三件套（3 点，正文见 `references/knowledge-base.md` §r1372A；来源：Microsoft Learn《autoHyphenation》《hyphenationZone》《CharacterSpacingControl》三页，2026-12-16 r1372A 实拉）
+

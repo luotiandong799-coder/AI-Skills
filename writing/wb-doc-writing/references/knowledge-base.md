@@ -736,3 +736,25 @@
 - **★读不了就跳过**：应用处理不了该内容类型时“应忽略该替代内容并继续处理文件”，最好提示未导入 → 交付物里“缺了一段”先查承载应用是否支持该部件类型，而不是怀疑锚点写错。
 - **提升层**：工具（关系三条件与父元素面）/ 工作流（HTML 内容块并入 docx 模板的拼装路径）/ 可复用 Skill（“docx 内容没进来”归因）。触发词：altChunk、afChunk、HTML 转 docx、内容块合并。
 
+## r1372A-1 · 自动断字 `autoHyphenation` 缺省是关，切点由应用自己的算法加断字区决定（来源：Microsoft Learn《AutoHyphenation 类（autoHyphenation）》wordprocessing.autohyphenation 134,181B，2026-12-16 r1372A 实拉；逐串命中 `should automatically be hyphenated by the hosting application before it is displayed` / `If this element is omitted, then hyphenation shall not automatically be performed` / `depending on the application's hyphenation algorithm and the hyphenation zone setting` / `<w:autoHyphenation w:val="true" />`；全库 `autoHyphenation` 0）
+
+- **★省略＝不断字**：原文 `If this element is omitted, then hyphenation shall not automatically be performed` —— 这是“默认关”的开关，和“行距/缩进不写就走样式”的惯性相反；英文长词整词跳到下一行、右边参差，先查这条，不要去调字号。
+- **★切点在显示时才定**：原文说断字由“承载应用在显示前”完成，切点取决于 `the application's hyphenation algorithm` 与断字区 → 同一 docx 在不同版本/不同阅读器里行数、分页可能不同；交付要求“逐页一模一样”时不要依赖自动断字。
+- **★示例给了两态写法**：`w:val="true"` 与 `off`，同属布尔属性定义（§17.17.4）；父元素只有 `settings`，全局生效，不是段落级属性。
+- **提升层**：工具（开关缺省与生效时机）/ 工作流（英文文档排版参数与跨版本一致性）/ 可复用 Skill（“长词被切开/行尾参差”归因）。触发词：autoHyphenation、自动断字、连字符、hyphenation、跨版本分页。
+
+## r1372A-2 · 断字区 `hyphenationZone` 是“允许多大空白才动断字”的阈值，缺省 360 twips（来源：Microsoft Learn《HyphenationZone 类（hyphenationZone）》wordprocessing.hyphenationzone 134,514B，2026-12-16 r1372A 实拉；逐串命中 `the amount of whitespace which can be left at the end of a line (or added to justified lines) before hyphenation should be attempted on the next word` / `a default hyphenation zone of 360 twentieths of a point (0.25")` / `A smaller hyphenation zone should reduce the raggedness of the right edge` / `<w:hyphenationZone w:val="720" />`；全库 `hyphenationZone` 0）
+
+- **★它是阈值，不是“最多断几个字”**：原文定义为“行末还留着多少空白才允许对下一个词尝试断字”；量纲 `CT_TwipsMeasure`，缺省 **360＝0.25″**，示例 720＝0.5″。
+- **★方向别反**：区间**小 → 断字多 → 右边缘更齐**；区间**大 → 断字少 → 右边更参差**（原文 `smaller ... should reduce the raggedness`）。想让两边更齐不是把 zone 调大。
+- **★开关关掉时本项无效**：原文把它挂在“自动或手动断字时”使用，而自动断字默认关（见 §r1372A-1）→ 只改 zone 不打开 `autoHyphenation`，文档不会有任何变化。
+- **提升层**：工具（阈值语义与量纲换算）/ 工作流（双栏与窄栏英文排版）/ 可复用 Skill（“改了断字区没反应”归因）。触发词：hyphenationZone、断字区、360、右边缘参差、齐边。
+
+## r1372A-3 · 全角压缩 `characterSpacingControl` 缺省不压缩，管的是标点与全角字符之间的空白（来源：Microsoft Learn《CharacterSpacingControl 类（characterSpacingControl）》wordprocessing.characterSpacingControl 133,722B，2026-12-16 r1372A 实拉；逐串命中 `how full-width characters in the current WordprocessingML document should be compressed to remove additional whitespace` / `functionally identical to the  text-justify-trim property` / `If this element is omitted, then the default value shall be dontCompress` / `<w:characterSpacingControl w:val="doNotCompress" />`；全库 `characterSpacingControl` 0、`dontCompress` 0）
+
+- **★缺省是“不压缩”**：省略时不压任何字符 → 中文文档里标点前后空白大、两端对齐后字间缝隙宽，先查这项有没有显式打开，而不是去动字间距（`w:spacing` 是字符间距，另一件事）。
+- **★它等价 CSS 的 `text-justify-trim`**：原文注“行为与该属性功能一致” → 处理标点挤压/避头尾留下的空白，属“字符级空白压缩”，不改变字形宽度。
+- **★拼法在规范页里不一致**：正文缺省写 `dontCompress`，示例值写 `doNotCompress` —— 两处拼法不同，枚举真值未核实；写文件时按应用实际接受的值校验，别只信正文那一句。
+- **★父元素 `settings`**：全局生效，不是段落属性；逐段控制要看段落级的其它开关（`kinsoku`/`topLinePunct`，见 r1370A-3）。
+- **提升层**：工具（缺省极性与量纲归属）/ 工作流（中文正文标点间距治理）/ 可复用 Skill（“标点空隙太大”归因）。触发词：characterSpacingControl、全角压缩、标点挤压、text-justify-trim、dontCompress。
+
