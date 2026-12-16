@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.13.0
+version: 1.14.0
 agent_created: true
 module: KI
 modules: KI
@@ -216,3 +216,25 @@ modules: KI
 - **★`vMerge` 与 `vMergeOrig` 分别是“改后/改前”**：`specify the original and revised vertical merge states` → 读修订文档要三态（原文 / 修订 / 接受后），`vMergeOrig` 是回滚依据，不是当前值。
 - **★它说明“这一格被合进来了”，不是“这一格是合并体”**：示例里被合并的下格写 `w:vMerge="cont"`、内容仍在 → 抽取时空格不等于空数据，内容藏在被并的下格里。
 - **提升层**：工具（修订态表格抽取）/ 工作流（接受/拒绝修订的差异比对）。触发词：cellMerge、vMergeOrig、tracked changes、修订、纵向合并。
+## r1379C-1 · 段落制表位是“逐层累加”而不是“上层覆盖下层”，悬挂缩进还会自动生成一个（来源：Microsoft Learn《Set of Custom Tab Stops》`wordprocessing.tabs` 200 / 136,880 B，2026-12-16 r1379C 实拉；逐串命中 `tabs (Set of Custom Tab Stops)` / `If this element is omitted on a given paragraph, its value is determined by the setting previously set at any level of the style hierarchy` / `this property is additive` / `tab stops at each level in the style hierarchy are added to each other to determine the full set of tab stops for the paragraph` / `A hanging indent specified via the hanging attribute on the ind element` / `shall also always implicitly create a custom tab stop at its location` / `w:tab w:val="left" w:pos="2160"`；全库 `tabStops` 0、`w:tabs` 0）
+
+- **★制表位是最反直觉的一类属性**：多数段落属性是“就近优先、后写覆盖”，`tabs` 原文写的是 `additive` + `added to each other` → **样式链上每一层的制表位叠加成全集**，不是下层替换上层。→ 判据：**某段列布局里多出几个对齐点，先查它吃了样式层的制表位**，别怪段落自己写了什么。
+- **★悬挂缩进会“凭空”加一个制表位**：`A hanging indent … shall also always implicitly create a custom tab stop at its location` → 段落没显式写 `tabs` 也可能有制表位；抽取段落版式时要先把 `ind@hanging` 折算进去。
+- **★没写不是“无制表位”而是“沿用链上已有”**：`that previous setting remains unchanged` → 只在该层压根没声明时才是空集，读成“缺省即无”会漏掉整条链的制表位。
+- **提升层**：工具（段落版式还原）/ 可复用 Skill（“制表位数量对不上”归因）。触发词：tabs、tab stop、additive、hanging indent、制表位。
+
+## r1379C-2 · `w:spacing` 是“同名两义”：`rPr` 里那份是**字距**、按 1/20 点计价、可为负（来源：Microsoft Learn《Character Spacing Adjustment》`wordprocessing.spacing` 200 / 134,004 B，2026-12-16 r1379C 实拉；逐串命中 `spacing (Character Spacing Adjustment)` / `the amount of character pitch which shall be added or removed after each character in this run` / `has an effect equivalent to the additional character pitched added by a document grid applied to the contents of a run` / `w:spacing w:val="200"` / `the contents of this run appear as if they have 10 additional points of spacing added between them` / `Specifies a positive or negative measurement in twentieths of a point (equivalent to 1/1440th of an inch)` / `ST_SignedTwipsMeasure` / `Parent Elements rPr`；全库 `w:spacing` 2 处均为段落行距语境）
+
+- **★同名不同义，先看父元素**：`Parent Elements rPr` → 这份 `spacing` 是**字距**（字符间加/减的空隙）；`pPr` 里那份才是行距（已见 r1128B 的 `line="276" lineRule="auto"` 1.15 倍）。→ 判据：**看到 `spacing` 先定位它在 `rPr` 还是 `pPr`**，判错就会把“字变稀”读成“行变高”。
+- **★换算记一个数：200 拆 20 得 10**：`val="200"` → `10 additional points`（twinps 除以 20 是点）。示例 200→10pt，可反推公式，不用另找表。
+- **★它允许负值，且是 SignedTwips**：`positive or negative measurement` / `ST_SignedTwipsMeasure` → 字距可以收紧（负值），不是只能加宽；按无符号解析会把负值当成巨大正数。
+- **★它和文档网格是“等效替代”关系**：`equivalent to the additional character pitched added by a document grid` → 网格给的额外字距与 `rPr/spacing` 效果同类，两者同时存在时不要重复相加（衔接 r1370A-4 的 `snapToGrid`）。
+- **提升层**：工具（字距/行距判读）/ 可复用 Skill（“字间距变稀/变紧”归因）。触发词：spacing、character pitch、SignedTwips、字距、rPr。
+
+## r1379C-3 · 表格的题注与说明是“表级可访问性文本”：正文里看不见，抽取要专门收（来源：Microsoft Learn《Table Caption》《Table Description》`wordprocessing.tablecaption` 200 / 133,020 B 与 `wordprocessing.tabledescription` 200 / 133,240 B，2026-12-16 r1379C 实拉；逐串命中 `tblCaption (Table Caption)` / `This element specifies the caption for the table` / `w:tblCaption w:val="Here is the caption of the table"` / `tblDescription (Table Description)` / `This element specifies the description for the table` / `w:tblDescription w:val="Here is the description of the table"`；全库 `tblCaption` 0、`tblDescription` 0）
+
+- **★它们是 `tblPr` 的成员，不在正文流里**：示例外壳是 `<w:tbl><w:tblPr>…` → 按“遍历 `w:p` 取文字”的抽取器永远拿不到它们；表格语义（这张表在说什么）会整块丢失。
+- **★两个字段分工不同**：`caption` 是“标题”（人读的短名），`description` 是“说明”（长一点的解释）→ 做文档摘要时把 `caption` 当表名、`description` 当补充，别合并成一个字段覆盖。
+- **★它们排在 `tblPr` 序列的尾部（2010+）**：与既有 `tblPr` 子元素顺序清单一致（`tblLook` 之后才是 2010 的 caption/description/prChange）→ 手写或重排 `tblPr` 时这两项必须放在末尾，否则 Word 报“内容有问题”。
+- **★可访问性检查的抓手**：缺失即“表没有替代文本”，属可批量统计的合规缺口；给文档做无障碍体检时按“每张 `w:tbl` 是否有 `tblCaption`/`tblDescription`”计数。
+- **提升层**：工具（表格语义抽取与无障碍体检）/ 工作流（文档交付前检查）。触发词：tblCaption、tblDescription、表题注、替代文本、可访问性。
