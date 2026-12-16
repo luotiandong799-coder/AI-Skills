@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.19.0
+version: 1.20.0
 agent_created: true
 module: KI
 modules: KI
@@ -358,3 +358,27 @@ modules: KI
 - **★能干什么**：做“粗略页数估计”“定位大致页码”，或给辅助软件一个起点；不能当“这一页有哪些内容”的权威边界。
 - **★与真分页的区别**：真分页靠 `w:br w:type="page"`、`pageBreakBefore`、节属性（`sectPr`）里的分页开关；这些是意图，`lastRenderedPageBreak` 是结果残留。
 - **提升层**：工具（分页信号分级）/ 可复用 Skill（快照≠结构）。触发词：lastRenderedPageBreak、分页标记、页码估算、版面漂移。
+
+## r1381C-1 · `w:vanish` 隐藏的是“显示”，不是数据：抽取要不要包含它是口径问题（来源：Microsoft Learn《Hidden Text》`wordprocessing.vanish` 200 / 133,367 B，2026-12-16 r1381C 实拉；逐串命中 `whether the contents of this run shall be hidden from display at display time` / `an application can have settings to force hidden text to be displayed` / `This formatting property is a toggle property` / `leave the formatting applied at previous level in the style hierarchy`；全库 `w:vanish` 0）
+
+- **★文字仍在 XML 里，只是不显示**：`vanish` 是显示开关，被隐藏的 run 照样带 `w:t` → 任何“只取 `w:t`”的抽取都会把隐藏文字当正文抓进来。
+- **★它还能被应用强制显示**：规范留了“强制显示隐藏文字”的应用设置 → 同一份文档在别人机器上可能是可见的；判断“这段到底该不该算正文”没有唯一答案。
+- **★三级状态同前**：省略＝沿样式链；链上从未出现＝不隐藏。所以“某段被隐藏”可能来自它套用的字符样式而不是它自己。
+- **★判据（口径先行）**：交付正文默认**排除** `vanish` 段并在说明写“已排除隐藏文字 N 段”；做比对/审计时反而要**包含**并标注来源，否则两版差异会被隐藏文字抹平。
+- **提升层**：工具（可见性过滤）/ 可复用 Skill（隐藏≠不存在）。触发词：vanish、隐藏文字、显示开关、正文口径。
+
+## r1381C-2 · `w:webHidden` 只影响网页视图：同一文档“网页版”和“打印版”正文可以不一样（来源：Microsoft Learn《Web Hidden Text》`wordprocessing.webhidden` 200 / 133,652 B，2026-12-16 r1381C 实拉；逐串命中 `when the document is being displayed in a web page view` / `this setting should not affect a normal paginated view of the document` / `w:webHidden`；全库 `webHidden` 0）
+
+- **★作用域被规范写死**：只在 web page view 隐藏，**明确要求不影响分页视图** → 打印/PDF 导出时它照常出现。
+- **★与 `vanish` 是两把钥匙**：`vanish` 管所有视图，`webHidden` 只管网页视图；同一段可能只带后者，于是“网页看不见、PDF 里却有”。
+- **★抽取判据**：做网页渲染/HTML 转换时排除 `webHidden`；做 PDF/打印抽取时**不能排除**，否则两路结果不自洽。
+- **★排查话术**：客户说“网页版没问题，导出的 PDF 多了一段”——先查 `webHidden`，不是模板错。
+- **提升层**：工具（视图相关过滤）/ 工作流（多路导出一致性核对）。触发词：webHidden、网页视图、打印视图、导出不一致。
+
+## r1381C-3 · `w:specVanish` 只对段落标记生效：拿它判“空段落”会判错（来源：Microsoft Learn《Paragraph Mark Is Always Hidden》`wordprocessing.specvanish` 200 / 134,147 B，2026-12-16 r1381C 实拉；逐串命中 `shall always behave as if it is hidden, even when hidden text is being displayed` / `This property shall only be used to specify that a paragraph mark shall never be used to break the end of a paragraph` / `If this element is applied to any other run, it can be ignored`；全库 `specVanish` 0）
+
+- **★合法用途只有一个**：让**段落标记**永远不显示，用途是让段落样式能作用在“段中的一部分”而不出现多余空段（老式目录排版手法）。
+- **★用在别的 run 上直接被忽略**：规范写明可忽略 → 在正文 run 上看到它不是“这段被隐藏”的信号，别据此过滤。
+- **★对结构判定的影响**：段落标记被隐藏后段落依然存在、依然是独立段 → 用“可见段落标记”数段会少算；判空段要看段内有无 `w:t`/`w:drawing` 等内容，而不是看标记是否可见。
+- **★与 `vanish` 的组合**：`specVanish` 是“永远隐藏”，`vanish` 是“按开关隐藏”；两者同时出现时前者压过后者。
+- **提升层**：工具（段落结构判定）/ 可复用 Skill（标记可见性≠结构存在）。触发词：specVanish、段落标记、空段落判定、目录排版。
