@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -440,4 +440,29 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★每行格数必须等于列数**：原文 `there is a table cell defined in this row for each grid column` —— 少写一格会让后续单元格左移，错位不是渲染 bug。
 - **★与位置尺寸分层**：`gridCol`/`tr@h` 定“表内部几何”，表格在页面上的位置与整体缩放仍在外层 `graphicFrame` 的 `xfrm`（见 r1365C-3）→ "整表跑位"查 xfrm，"列宽不对"查 gridCol。
 - **提升层**：工具（结构三件与量纲）/ 工作流（按字数生成行高的表格排版）/ 可复用 Skill（“表格错位/列宽改不动”归因）。触发词：tblGrid、gridCol、tr h、列宽、行高、错位。
+
+
+## r1373A-1 · 表格样式的“十四条 + 基准”：`wholeTbl` 是全关态，开关打开＝套用同名元素的格式，元素为空则开关白开（来源：Microsoft Learn《TableStyle 类（a:tblStyle）》drawing.tablestyle 155,202B，2026-12-16 r1373A 实拉；逐串命中 `Fourteen elements make up the styling information` / `The formatting associated with the wholeTbl element defines the table formatting when all options are off` / `do not define any formatting and therefore have no effect to the table when toggled` / `styleName="No Style, Table Grid"` / `Parent Elements tblPr`；全库 `wholeTbl` 0、`band1H` 0）
+
+- **★结构是“基准＋13 个开关位”**：`wholeTbl` 定义“所有开关都关”时的样子，`firstRow`/`lastRow`/`firstCol`/`lastCol`/`band1H`/`band2H`/`band1V`/`band2V`/`neCell`/`nwCell`/`seCell`/`swCell` 各自只在被打开时叠加。
+- **★开关不是“再加一层样式”，是“取同名元素里的格式”**：样式里 `band1H` 只写空壳 `<a:tcBdr/>` 时，`tblPr bandRow="1"` 打开后**看不出任何变化**——原文直说“没有定义格式的开关元素对表格无效果”。排查“开关开了没反应”先看样式文件里该元素是否为空。
+- **★`styleId` 与 `styleName` 同写**：示例 `styleId="{5940675A-…}"  styleName="No Style, Table Grid"`；`styleName` 是人类可读名（可含逗号），程序判等只认 `styleId`。
+- **★样式挂载点在 `tblPr`**：`a:tblStyle` 的父元素是 `tblPr`，即“样式定义随表走”（写在 `tableStyles` 部件里，再被 `tblPr/tableStyleId` 引用），与 Word 的 `w:style` 挂 `styles.xml` 不同层。
+- **提升层**：工具（十四元素与基准关系）/ 工作流（自建表格样式：先写 wholeTbl 再填需要的开关位）/ 可复用 Skill（“开关无效果”归因）。触发词：tblStyle、wholeTbl、band1H、band2H、styleName、开关无效果。
+
+## r1373A-2 · 四个角单元格是“开关的交叉产物”：`nwCell`/`neCell`/`swCell`/`seCell` 只在首尾行列开关同时打开时才生效（来源：Microsoft Learn《TableStyle 类》drawing.tablestyle 155,202B，2026-12-16 r1373A 实拉；逐串命中 `The four cell specific formatting options are enabled when overlapping options are toggled on` / `when the first row, and first column formatting options are enabled, any formatting within the northwest cell is also be applied` / `neCell, nwCell, seCell, swCell`；全库 `neCell` 0）
+
+- **★角格式没有独立开关**：`nwCell` 不对应任何 `tblPr` 布尔，它是“`firstRow` 与 `firstCol` 同时为真”的产物；只开 `firstRow` 时左上角吃的是 `firstRow` 的格式。
+- **★叠加顺序由具体到具体**：首行×首列的交叉格同时满足两套条件，规范要求把 `nwCell` 的格式也应用上去 → 想“表头第一格做特殊底色”，正解是写 `nwCell`，不是在该格里手动画填充。
+- **★角名与方位绑死**：`nw`=左上、`ne`=右上、`sw`=左下、`se`=右下（north/south 对应上下、west/east 对应左右），写错角等于永久不生效。
+- **★RTL 表格要重算方位**：表格阅读方向翻转后“首列”在右侧，`nwCell` 视觉上跑到右上 → 角格式要按逻辑方位而非视觉方位判。
+- **提升层**：工具（角元素与开关的依赖）/ 工作流（表头首格高亮）/ 可复用 Skill（“角格式不生效”归因）。触发词：nwCell、neCell、seCell、swCell、交叉格、表头首格。
+
+## r1373A-3 · 备注页文字样式只在 `notesMaster/notesStyle`，改幻灯片母版不影响备注；且规范页把 notesMaster 自述成“handout master”属笔误（来源：Microsoft Learn《NotesMaster 类（p:notesMaster）》presentation.notesmaster 146,602B，2026-12-16 r1373A 实拉；逐串命中 `This element specifies an instance of a handout master slide` / `notesStyle (Notes Text Style)` / `CT_NotesMaster` / `Parent Elements Root element of PresentationML Notes Master part`；全库 `notesStyle` 0，`notesMaster` 8 均为 r1362C-3 部件链语境）
+
+- **★两套母版各自管自己的文字**：放映页字体走 `sldMaster/txStyles`，**备注页**字体与段落走 `notesMaster/notesStyle` → “备注页字体跟幻灯片不一样”不是 bug，是没改 notesMaster。
+- **★备注母版只有五个子元素**：`clrMap`（配色映射）、`cSld`（形状与文本框）、`extLst`、`hf`（页眉页脚）、`notesStyle`（备注文字样式）；改备注版式就在这五个里找，没有第三个地方。
+- **★规范文本自身写错对象**：notesMaster 页开头写的是“an instance of a handout master slide”，而 `p:handoutMaster` 是另一个独立部件 → 以元素名 `notesMaster` 与部件 `notesMaster part` 为准，**别照这句话去改讲义母版**。
+- **★备注内容不在母版里**：母版只定样式，每页备注正文在 `notesSlide` 部件（见 r1362C-3 部件链）→ “备注文字丢了”查 notesSlide 有无生成，“备注字体不对”查 notesMaster。
+- **提升层**：工具（两个母版的职责边界）/ 工作流（备注页统一字号/导出讲义前调版）/ 可复用 Skill（“备注字体不对”归因）。触发词：notesMaster、notesStyle、备注页字体、handoutMaster、备注母版。
 
