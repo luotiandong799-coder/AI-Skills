@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 module: KI
 modules: KI
@@ -262,3 +262,28 @@ modules: KI
 - **★页面检索的坑：按类名建页，不按元素名**。`w:w` 的文档页在 `documentformat.openxml.wordprocessing.characterscale`（类名 `CharacterScale`）；拿元素名 `w` 去拼 URL 一定 404。本轮实测同样 404 的还有 `sectprchange` / `symbolem` / `proofingerror` —— 404 大概率是“页面名不对”，不要据此判“没有这个能力”。
 - **★比对两份稿的“字变宽”**：先判是字形缩放（`w`）还是间距（`spacing`）还是字距（`kern`，r1380A-1），三者结论完全不同（前者影响行内字宽、后两者影响占位）。
 - **提升层**：工具（字符级排版差异比对）/ 可复用 Skill（判“变宽”先分字形与间距）。触发词：w:w、字符缩放、膨胀字、CharacterScale、字宽。
+
+## r1380B-1 · 文本框不是“一段一个框”：相邻段属性全同才同框，锚定基准是其后第一个普通段（来源：Microsoft Learn《Text Frame Properties》`wordprocessing.frameproperties` 200 / 140,553 B，2026-12-16 r1380B 实拉；逐串命中 `framePr (Text Frame Properties)` / `specified simply by the presence of the framePr element` / `If the set of attribute values specified on two adjacent paragraphs is identical` / `are different text frames because of the differing h value` / `relative to the next paragraphs in the document which is itself not part of a text frame`；全库 `framePr` 0）
+
+- **★在场即入框**：段落 `pPr` 里出现 `framePr` ＝ 该段属于某个文本框；元素缺席＝不属于任何文本框。没有“框容器元素”可找，别去搜一个不存在的 `w:textbox`。
+- **★成框判据是“属性值集合完全相同”，不是相邻**：相邻两段属性全同＝同一个框；只要有一个属性不同就**拆成两个框**——官方示例两段只差 `w:h` 的 811 与 810，就被判为两个不同文本框。还原“一个框里的多段文字”要按属性指纹聚类，不能按“挨着就算一个”。
+- **★锚定基准是“其后第一个非框段落”**：框的位置相对该普通段落计算 → 那个普通段被删或挪走，整个框会跳位。改稿时先确认框后面有没有“锚段”。
+- **★抽取顺序陷阱**：`framePr` 段落仍在正文流里，但视觉上被搬到独立区域 → 按 XML 顺序读会插在错误的上下文中间；要还原版面就按 `w:x`/`w:hAnchor`/`w:vAnchor` 重算，别按阅读顺序当正文。
+- **★首字下沉共用同一个元素**：`CT_FramePr` 还带 `w:dropCap`（下沉/悬挂首字）→ 首字下沉不是“正文首字”，抽取时会被当成正常字符拼进正文。
+- **提升层**：工具（版面还原与正文净出）/ 工作流（改稿前查锚段）。触发词：framePr、文本框、首字下沉、版面还原。
+
+## r1380B-2 · `textDirection` 同名两宿主（段落 `pPr` / 单元格 `tcPr`），竖排文字的字符流方向要按流向重排（来源：Microsoft Learn《Paragraph Text Flow Direction》《Table Cell Text Flow Direction》同页 `wordprocessing.textdirection` 200 / 135,672 B，2026-12-16 r1380B 实拉；`textDirection (Paragraph Text Flow Direction)` / `textDirection (Table Cell Text Flow Direction)` / `inherit the text flow settings from the parent section` / `btLr`；全库 `textFlow` 0、`btLr` 0）
+
+- **★一个页面装了两个同名元素**：挂 `pPr` 的管段落文字流向，挂 `tcPr` 的管单元格文字流向；取值如 `btLr`（从下到上、从左到右）。此前按 `tablecelltextdirection` 取页 404，但该页两义俱全 → **404 只说明页面名不对，不说明元素不存在**（与 r1380A-3 同一现象）。
+- **★省略是三级回退**：先看样式链上有没有、没有则段落**继承父节（section）**的流向设置。所以“段落没写 `textDirection`”也未必是横排。
+- **★中文报表的竖排表头**：单元格竖排后字符流是自下而上；直接按 XML 文本转横排会得到“字都对、顺序倒”的结果 → 转置前先读流向，按流向重排字符。
+- **★判据是“宿主”不是“元素名”**：和 r1379C-2 的 `spacing` 一样，同名元素要凭父元素分辨语义；见到 `textDirection` 先确认它挂在 `pPr` 还是 `tcPr`。
+- **提升层**：工具（竖排表头/竖排标题还原）/ 工作流（中文版式文档抽取）。触发词：textDirection、textFlow、btLr、竖排、文字流向。
+
+## r1380B-3 · custom XML 的空元素会“显示”占位文字：抽到的是提示语不是数据（来源：Microsoft Learn《Custom XML Element Placeholder Text》`wordprocessing.customxmlplaceholder` 200 / 134,649 B，2026-12-16 r1380B 实拉；逐串命中 `placeholder (Custom XML Element Placeholder Text)` / `when the contents of this custom XML markup are empty` / `If this custom XML element does contain run content, then this text shall not be displayed` / `[Fill in your name]`；全库 `customXmlPr` 0）
+
+- **★触发条件是“没有 run”**：`customXmlPr/w:placeholder/@val` 只有在被包裹的 custom XML 元素里**一个 run 都没有**时才显示；有 run 内容就不显示。
+- **★抽取要先判空再看文字**：读到 customXml 里的字符串时，先检查其下有没有 `w:r`；没有就往“这是占位提示”处理，否则会把 `[Fill in your name]` 这类模板提示当真实值入库。
+- **★和内容控件的占位是两套机制**：`sdt` 用 `sdtPr` 里的 `showingPlcHdr` 标志位；custom XML 用独立的 `placeholder` 元素。两条都要排除，只堵一条仍会漏。
+- **★反向用法（交付前自查）**：给别人填的模板，占位语应放在这两处；如果占位语写成普通正文字符串，就既查不到也删不净 → 模板体检时统计“占位文字是否走了正规通道”。
+- **提升层**：工具（抽取防伪数据）/ 可复用 Skill（空值判定先看有无 run）。触发词：customXml、placeholder、占位文字、showingPlcHdr、模板空值。
