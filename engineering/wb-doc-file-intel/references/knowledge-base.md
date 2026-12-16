@@ -211,3 +211,26 @@
 - **★对校对流程的直接影响**：拿“Word 有没有报红”当错字验收指标，会被 `noProof` 段落整段骗过去（代码片段、术语表、外语引文常被这样设）。自建检查要么忽略 `noProof` 直接跑文本校验，要么在报告里标注“此段不参与”。
 - **★反向红线（合规）**：交付前用 `noProof` 把红线藏起来是掩盖不是修正 → 只允许用在代码/公式/专名段，且要在交付说明里写明哪些段未参与拼写校验。
 - **提升层**：工具（校对假阴性排查）/ 可复用 Skill（“没报错≠没错”）。触发词：noProof、拼写检查、语法检查、假阴性、压制结果。
+
+## r1381A-1 · 书签是“id 配对的区间”，不是名字标签：按 name 去认位置必然错（来源：Microsoft Learn《Bookmark Start》`wordprocessing.bookmarkstart` 200 / 136,391 B 与《Bookmark End》`wordprocessing.bookmarkend` 200 / 135,749 B，2026-12-16 r1381A 实拉；逐串命中 `matched with the appropriately paired end marker by matching the value of the id attribute` / `If no bookmarkEnd element exists subsequent to this element in document order with a matching id attribute value, then the document is non-conformant` / `w:bookmarkStart w:id="0" w:name="testing123"` / `w:bookmarkEnd w:id="0"`；全库 `bookmarkStart` 1 / `w:colFirst` 0）
+
+- **★配对键是 `w:id`，`w:name` 只是显示名**：起点与终点各自带 id，靠 id 相等配对；`name` 不参与配对，重名与否不影响区间判定。
+- **★区间是 DOM 序的，可跨段落**：官方例子起于第一段中部、止于第二段中部 → 抽取“这段属于哪个书签”必须按 XML 顺序扫开闭标记，按段落或单元格边界归并都会截断。
+- **★孤立标记＝不合规文档**：只有 start 而没有其后同 id 的 end（或只有 end 而没有其前同 id 的 start）时文档不合规 → 遇到这种文件先报“书签结构损坏”，不要静默把区间当成整段。
+- **★对抽取的实际影响**：`w:bookmarkStart`/`End` 是零宽标记，不产出任何文字；把它们当 run 处理会在正文里插入空字符或把标记本身输出。
+- **提升层**：工具（书签区间解析）/ 可复用 Skill（DOM 序配对判据）。触发词：bookmarkStart、bookmarkEnd、书签、id 配对、交叉引用锚点。
+
+## r1381A-2 · 表内书签能“只覆盖一列”：区间不是矩形，`colFirst`/`colLast` 才是裁剪依据（来源：Microsoft Learn《Bookmark Start》`wordprocessing.bookmarkstart` 200 / 136,391 B，2026-12-16 r1381A 实拉；逐串命中 `If a bookmark begins and ends within a single table, it is possible for that bookmark to cover discontiguous parts of that table which are logically related` / `a single column in a table` / `colFirst and colLast attributes on this element` / `Represents the following attribute in the schema: w:colFirst`；全库 `w:colFirst` 0）
+
+- **★一个书签可以覆盖表中“不连续的若干段”**：官方明确把“单独一列”列为合法用法 → 只按起止位置取连续区间会多拿相邻列的字。
+- **★裁剪依据是 `w:colFirst`/`w:colLast`**：这两个属性限定该标记涉及的列范围，是表格内书签的正确边界。
+- **★判据**：从表格里抽“书签覆盖的数据”时，先看 start/end 是否落在 `tc` 内，再看 colFirst/colLast；缺一就退化为“按 DOM 连续区间”，须在交付说明里点明可能多含列。
+- **提升层**：工具（表格内区间裁剪）/ 工作流（表格抽取边界核验）。触发词：colFirst、colLast、表内书签、不连续区域。
+
+## r1381A-3 · 超链接有两个目标字段：`r:id` 指外部、`w:anchor` 指本文书签，只读一个必漏（来源：Microsoft Learn《Hyperlink》`wordprocessing.hyperlink` 200 / 181,473 B，2026-12-16 r1381A 实拉；逐串命中 `whose target is specified by the relationship with an Id attribute value of rId10` / `Anchor` · `Hyperlink Anchor` · `Represents the following attribute in the schema: w:anchor`；全库 `w:anchor` 1 / `r:id` 22）
+
+- **★两个目标通道**：`r:id` 指向包内关系（rels）里的外部 URL/文件；`w:anchor` 指向本文档里的书签名（内部跳转）。同一元素可能只用其中一个。
+- **★抽取超链接必须先解 rels**：只读 `w:hyperlink` 会得到“Click here”这种人话，拿不到 URL；只读 `r:id` 而文档里没有对应 rels 条目时，该 id 悬空。
+- **★显示文本在子 run 里，可能被拆成多段**：子 run 拼起来才是完整显示文本；书签标记可能夹在中间（见 r1381A-1）。
+- **★判据**：做“链接清单”时输出三元组（显示文本 / r:id 解出的目标 / anchor 指向的书签名），外部与内部分开；只给 URL 会把内部跳转全标成空。
+- **提升层**：工具（超链接双通道解析）/ 可复用 Skill（链接清单三元组）。触发词：hyperlink、r:id、w:anchor、内部跳转、链接清单。
