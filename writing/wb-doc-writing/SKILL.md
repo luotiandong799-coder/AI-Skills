@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.52.0
+version: 1.53.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -481,3 +481,35 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★行级属性可被单元格级覆盖**：`trPr` 页原文 `can be overridden by individual cell-level properties` —— 行高/间距对不上时先看 `tcPr`。
 - **提升层**：工具（行级两属性的真实语义与缺省来源）/ 工作流（长表格防断行、固定行高表单）/ 可复用 Skill（“行还是被拆开”“行高设了没变”归因）。触发词：cantSplit、trHeight、hRule、行不跨页、固定行高。
 
+## r1370A-1 · 页面尺寸 `pgSz`：A4 在规范里是 11907×16839，不是你以为的 11906×16838（来源：Microsoft Learn《PageSize 类（pgSz）》，2026-12-16 r1370A 实拉；逐串命中 `This element specifies the properties (size and orientation) for all pages in the current section` / `must be 11907 twentieths of a point wide (11907 twentieths of a point = 8.269") and 16839 twentieths of a point high` / `Parent Elements sectPr (§17.6.17); sectPr (§17.6.18); sectPr (§17.6.19)`；全库 `pgSz` 1（仅 r1365A 留痕作背景提及、技能正文 0）、`11907` 1（同上）、`orient` 命中均为无关英文词）
+
+- **★A4 的官方示例是 `w:w="11907" w:h="16839"`**：换算 8.269″×11.694″。通行生成器多写 `11906×16838`，两者都落在 A4 的公差内但差 1 twip —— **尺寸校验器不能拿“等于 11906/16838”当判据**，要么按毫米换算取 ±2 twips 容差，要么只校验长宽比与方向。
+- **★原文自身有一处笔误**：同一段示例把高度二次写成 `16939 twentieths of a point`，与首现的 `16839` 不符。规范页笔误不当作新数值，只用首现值。
+- **★尺寸与方向同处一个元素**：`w:code`＝Printer Paper Code（打印机纸张代码）、`w:orient`＝Page Orientation；三者都在 `pgSz` 上，**换横向不等于只交换 w/h**，`orient` 是独立声明。
+- **★逐节独立**：父元素是 `sectPr`（三处 schema 变体），所以同一文档不同节可有不同纸张 —— “第一节横向、后面竖排”是正常的，不是文件损坏。
+- **提升层**：工具（尺寸判据与容差）/ 工作流（混合纸张文档的结构检查）/ 可复用 Skill（“页面尺寸校验误报”归因）。触发词：pgSz、页面尺寸、A4、11907、横向页、orient、paperSize。
+
+## r1370A-2 · 页边距六个值：`header`/`footer` 是“页眉到纸边”的距离，不是页边距的一员（来源：Microsoft Learn《PageMargin 类（pgMar）》，2026-12-16 r1370A 实拉；逐串命中 `This element specifies the page margins for all pages in this section` / `<w:pgMar w:header="720" w:bottom="1440" w:top="1440" w:right="1440" w:left="1440"/>` / `This section specifies page margins of 1,440 twentieths of a point (one inch) on all sides` / `Spacing to Top of Header` / `Spacing to Bottom of Footer` / `Page Gutter Spacing`；全库 `pgMar` 0、`gutter` 1（无关上下文））
+
+- **★示例自己就是反例**：它宣称“四边各 1 英寸”，却给出 `header="720"`（0.5″）。说明 `header` 不属于“四边”，而是**页眉顶端到纸张上边的距离**；`footer` 同理是页脚底端到纸张下边的距离。`header` 大于 `top` 时页眉会压进正文区，这正是“页眉盖住第一行”的成因。
+- **★六个值都必须给**：`top`/`bottom`/`left`/`right` + `header`/`footer`；只写四边会让页眉页脚按缺省距离落位，Word 里表现为“边距改了、页眉位置没动”。
+- **★`gutter` 是独立的第七个量**：原文 `Page Gutter Spacing`，装订线在四边之外另加，不占 `left`/`right` 的额度；与 `mirrorMargins`（对开页互换）配合才是书籍装订的完整写法。
+- **★逐节独立**：父元素同为 `sectPr`，页边距可逐节不同；“封面窄边距、正文宽边距”靠分节实现，不靠分页符。
+- **提升层**：工具（六值语义与 `header>top` 的表现）/ 工作流（装订/双面排版参数）/ 可复用 Skill（“页眉盖正文”“边距改了页眉没动”归因）。触发词：pgMar、页边距、header 720、装订线、gutter、页眉被压。
+
+## r1370A-3 · 行首标点两个开关默认相反：`kinsoku` 默认开、`topLinePunct` 默认关（来源：Microsoft Learn《kinsoku》《topLinePunct》，2026-12-16 r1370A 实拉；逐串命中 `determine which characters can begin and end each line` / `This property only applies to Simplified Chinese, Traditional Chinese, and Japanese text` / `If this setting is never specified in the style hierarchy, then this property shall be applied` / `applied to the all first and last characters in the paragraph except the first and last character in the paragraph` / `whether punctuation shall be compressed when it appears as the first character in a line` / `then punctuation shall not be compressed in this paragraph, even when it appears at the start of a line`；全库 `kinsoku` 2（r1128B 已落“默认生效”，本轮只并入增量）、`topLinePunct` 0）
+
+- **★增量一：段落的第一个字与最后一个字不受禁则约束**：原文 `except the first and last character in the paragraph`。禁则是**逐行断行时**判定哪些字符不能起行/不能收行，段落首末字由版面本身决定，故允许出现“段落开头就是句号”。
+- **★增量二：`kinsoku` 管“能不能起行”，`topLinePunct` 管“起行了之后压不压缩”**，两者阶段不同、不能互相替代；把 `topLinePunct` 打开治不了“句号跑到行首”，那要先查 `kinsoku` 是否被样式层级关掉。
+- **★增量三：默认不对称**：`kinsoku` 省略＝**生效**（原文 `then this property shall be applied`），`topLinePunct` 省略＝**不压缩**（原文 `then punctuation shall not be compressed`）。所以新建文档“行首标点有空白”是缺省行为，不是渲染 bug；中文稿要压行首标点须显式 `w:val="on"`。
+- **★禁则表是硬清单**：规范页给出简中/繁中/日文/韩文四套“Cannot start a line / Cannot end a line”字符表（如简中不行首 `！），。：；？` 等、不行尾 `（《「【` 等）。要判断某字符是否受约束只能查这些表，不能凭“标点都不该起行”推断 —— 半角 `!` 与全角 `！` 都在表里，但并非所有标点都在。
+- **★作用域限于简繁中与日文**：原文 `only applies to ... Simplified Chinese, Traditional Chinese, and Japanese text`；韩文在表里有，但元素描述正文只写了三种语言，落结论时按正文口径。
+- **提升层**：工具（两个开关的默认值与阶段分工）/ 工作流（中文排版行首行尾检查）/ 可复用 Skill（“句号跑到行首”“行首标点留白”归因）。触发词：kinsoku、禁则、避头尾、topLinePunct、行首标点、标点压缩。
+
+## r1370A-4 · 网格是节级的，但是否“吃网格”是段落级的：`snapToGrid w:val="off"`（来源：Microsoft Learn《SnapToGrid 类（snapToGrid）》，2026-12-16 r1370A 实拉；逐串命中 `whether the current paragraph should use the document grid lines per page settings defined in the docGrid element` / `If this setting is never specified in the style hierarchy, then the paragraph shall use the document grid to lay out text when a document grid is defined for this document` / `This document grid would effectively specifies that an additional line pitch of 45.6 points must be added to each line` / `zero lines of additional line pitch added` / `Use Document Grid Settings for Inter-Character Spacing`；全库 `snapToGrid` 0、`linePitch` 2（r1128B 节级网格语境，不重叠））
+
+- **★补上 r1128B 的缺口**：`docGrid` 是节级声明（每页多少行/每行多少字），但**每段可以选择不吃**：段落级 `snapToGrid` 为 `off` 时，该段不叠加网格带来的额外行距（原文示例：15 行/页 → 每行额外 45.6 pt；关掉的那段为 `zero`）。所以“同一节里某段行距莫名偏大”第一嫌疑是这个开关，不是段落行距写错。
+- **★默认吃网格**：省略且样式层级从未设置时，`use the document grid` —— 只要文档定义了网格，段落默认被网格拉行距。
+- **★两处 `snapToGrid` 语义不同**：`pPr` 里的管**行距**（lines per page），`rPr` 里的管**字距**（characters per line，原文 `Use Document Grid Settings for Inter-Character Spacing`）。同名元素不能按“一回事”处理，改行距要动 `pPr` 那个。
+- **★原文示例的段序有笔误**：示例文字把“关掉开关的那段”写成 paragraph two 加了 45.6、paragraph one 为 0，与代码块（第一段 `off`）相反；按代码块读，不按叙述读。
+- **提升层**：工具（段落级退网格开关与两处同名元素分工）/ 工作流（中文模板行距异常排查）/ 可复用 Skill（“网格行距只在某几段生效”归因）。触发词：snapToGrid、文档网格、每页行数、行距异常、docGrid。
