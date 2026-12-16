@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.12.0
+version: 1.13.0
 module: AUTO
 modules: AUTO
 ---
@@ -263,7 +263,7 @@ modules: AUTO
 
 - **来源**：n8n《Loop》（docs.n8n.io/build/flow-logic/loop.md，6,893 B，2026-12-17 r1391C 实拉；逐串命中 `Nodes usually run once for each item` / `This is how you can process multiple items without having to explicitly connect nodes in a loop` / `toggling the Execute Once parameter … you want to only process the first one` / `n8n typically handles the iteration for all incoming items` / `Loop Over Items node stops executing after all the incoming items get divided into batches … so it's not necessary to add an IF node to stop the loop` / `HTTP Request … you must handle pagination yourself` / `Code node in Run Once for All Items mode` / `Redis: Info operation executes only once`）。
 - **★默认逐条**：每个节点对每个 item 各执行一次，多条目天然被遍历，无需连线回环。
-- **★只有两类缺口要显式循环**：① 需要"循环到条件满足"（回连到前节点 + IF 判停）；② 遇到"单次语义"节点——Code 的 Run Once for All Items、Execute Workflow 的 Run Once、HTTP Request 的分页（须自建循环逐页取）、数据库 insert/update/delete 一次、Redis Info 一次、RSS 按 URL 一次。
+- **★只有两类缺口要显式循环**：① 需要"循环到条件满足"（回连到前节点 + IF 判停）；② 遇到"单次语义"节点——Code 的 Run Once for All Items、Execute Workflow 的 Run Once、HTTP Request 的分页（旧版本须自建循环；新版有内建 Pagination 选项，见 r1393B-1）、数据库 insert/update/delete 一次、Redis Info 一次、RSS 按 URL 一次。
 - **判据**：出现"只处理了第一条/后面几条没动"，先查两处——该节点是否开了 `Execute Once`（只处理首条），以及它是否属于单次语义节点（其余条目根本没进）。
 - **提升层**：工具（节点语义）+ 工作流（批处理设计）。
 
@@ -333,3 +333,29 @@ modules: AUTO
 - **★可见性三缺口**：批不出现在主运行列表（只能从父进）；批日志按各自"最后写入"计时，快照上批可能先过期（审批挂起时差到几天）；失败告警按 flow 版本**按天去重**，批与父共用版本 → 24 小时内只响第一条，还可能点名的是某个批而不是父。
 - **★嵌套只挡一步、挡不住深度**：批体里不能再放 Process in Batches，但可以调用一个内部含该步的 flow，深度无上限、10000 硬顶只按单步算 → 重试外层会把重跑量按深度×宽度放大。
 - **提升层**：工作流（扇出可观测性）+ 工具（运行查询路径）。
+
+## r1393B-1 · `.item` 三种失败形态：断链、一对多、跨分支；第三种只给 null 不报错
+
+- **来源**：n8n《Item linking errors》（build/work-with-data/reference-data/link-data-items/item-linking-errors.md，6,416 B，2026-12-17 r1393B 实拉；逐串命中 `The thread is broken` / `The thread points to more than one item in the previous node` / `The node you reference is on a different branch from the current item` / `Info for expression missing from previous node` / `Code nodes: make sure you return which input items the node used to produce each output item` / `Sometimes n8n uses multiple items to create a single item … Summarize, Aggregate, and Merge` / `The expression resolves to null and the node still succeeds, so the execution doesn't stop`）。
+- **★配对线程**：`.item` 靠一条"这个条目由上游哪几个条目生成"的线回溯；线断、线指向多条、或引用的节点不在当前条目的分支上，都会失败。
+- **★三形态**：① `Info for expression missing from previous node`——前节点没返回配对信息（Code 节点要自己返回用了哪些输入项，社区节点得作者改）；② `Multiple matching items`——Summarize/Aggregate/Merge 把多条输入合成一条，`.item` 分不清用哪条；③ `is on another branch`——Merge Append 里来自 Input1 的条目去引用 Input2 的节点，**解析成 `null`、节点照样成功、整条执行不停**。
+- **判据**：第三种最阴——表达式预览能看到错、运行却不报错；批量写外部系统时它就是"某些行字段空着"。绕法是改用 `.first()/.last()/.all()[index]`（按位置取，不需配对），或引用一个只有一条匹配的节点。
+- **提升层**：工具（表达式取值语义）+ 工作流（跨节点传值的静默缺口）。
+
+## r1393B-2 · HTTP Request 自带分页三模式，`$pageCount` 是零基，从 1 计页的 API 必须 `+1`
+
+- **来源**：n8n《Pagination》（build/code-in-n8n/cookbook/http-request-node/pagination.md，4,502 B，同轮实拉；逐串命中 `Add Option > Pagination` / `Response Contains Next URL` / `Update a Parameter in Each Request` / `$pageCount is the number of pages the HTTP Request node has fetched. It starts at zero` / `Most API pagination counts from one (the first page is page one)` / `If the API allows you to paginate through the body parameters` / `Enter limit to set page size`）。
+- **★三模式**：响应里给下一页 URL → `Response Contains Next URL` + 表达式取 `$response.body["next-page"]`；按页码翻 → `Update a Parameter in Each Request`（Query 或 Body，POST 也能翻）；页大小用主参数里的 query（如 `limit`）。
+- **★`$pageCount` 从 0 起**：多数 API 第一页是 1，所以值要写 `{{ $pageCount + 1 }}`；照文档抄成 `$pageCount` 会从第 0 页开始取、少一页或直接 400。
+- **★口径修正**：r1391C-1 把"HTTP Request 的分页"归入"必须自建循环"的单次语义节点——那是没有内建 Pagination 的旧版本口径；当前版本节点内有 Pagination 选项，能自己翻完（是否启用取决于版本，用前先看节点选项里有没有）。
+- **提升层**：工具（节点选项）+ 工作流（取数循环该不该自建）。
+
+## r1393B-3 · 幂等键是"给你留的窗口"，不是"永久去重"：12 小时、同请求字节级一致、失败不保存
+
+- **来源**：n8n《Idempotency》（connect/n8n-api/idempotency.md，4,784 B，同轮实拉；逐串命中 `n8n keeps the first successful response for 12 hours from when you send the key` / `After 12 hours, the same key runs the POST again and can create a duplicate` / `including the order of the JSON fields and any spaces` / `This Idempotency-Key was already used with a different request`（422）/ `A request with this Idempotency-Key is already in progress`（409）/ `If the POST fails, n8n doesn't keep that response` / `Keys belong to the user, not to one API key` / `A POST that returns a file isn't covered` / `applies only to public API endpoints at /api/v1` / `available from n8n 2.45.0`）。
+- **★三条硬边界**：① 只保首个**成功**响应 **12 小时**，过窗同键会再跑出重复；② 重试必须与首请求**字节级同**（路径、query、body 含 JSON 字段顺序与空格），不同即 `422` 且不执行；③ 首请求还在跑时同键回 `409`（不会双建），等它完再发。
+- **★失败不留档**：失败响应不存，同键重试是真重跑；`400` 是 body 不合法，改完 body 仍用同键重发即可。
+- **★作用域**：键属于**用户**（同一用户的两个 API key 共享存档）；返回文件的 POST 不覆盖；只在 `/api/v1` 生效（2.45.0 起，免费试用不含）。
+- **判据**：幂等键要**按业务意图生成并持久化**（如 v4 UUID 存在自己的表里），别拿"body 哈希"代替——body 里空格/字段序变一下，服务端就当新请求或回 422；也别指望它当"永久防重"，超 12 小时要另设业务侧去重。
+- **提升层**：工作流（重试设计）+ 工具（API 契约）。
+- 判重：`automation-delivery-contract` r1392B-1 讲"自己算幂等键用哪个字段"（trace_id），本条讲"服务端幂等键的窗口与匹配规则"，是键的下游语义，不重叠。
