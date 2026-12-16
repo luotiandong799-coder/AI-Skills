@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.59.0
+version: 1.60.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -409,14 +409,7 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★单位铁证（补 r1366A-1 的坑）**：720 twips=0.5"、360 twips=0.25" → OOXML 长度值单位确为 twips（1/20 磅）。r1366A-1 里 `w:pos="108"` 配 “1.5 inch” 的示例因此确系笔误（1.5" 应为 2160），本批把它从“存疑”升级为“已证伪”。
 - **提升层**：工具（defaultTabStop 与自动制表位生成规则）/ 工作流（表单式对齐、目录式排版不逐段写 tabs）/ 可复用 Skill（“对齐点间距不对/数量不对”归因）。触发词：defaultTabStop、默认制表位、自动制表位、twips 单位。
 
-## r1367A-3 · 域是“三字符 + 可选分隔符”的结构，未闭合的域整段作废、结果退化成字面文本（来源：Microsoft Learn《fldChar 元素》，2026-12-16 r1367A 实拉；逐串命中 `a start character, which specifies the beginning of a complex field within the document content; and an end character` / `separated by the optional separator character, which defines the end of the field codes and the beginning of the field contents` / `The omission of this character shall be used to specify that the contents of the field are entirely field codes (i.e. the field has no result)` / `if a complex field is not closed before the end of a document story, then no field shall be generated and each individual run shall be processed as if the field characters did not exist` / `the contents of all field code run content shall not be displayed, and the field results shall be displayed as literal text` / `If a complex field character is located in an inappropriate location, then its presence shall be ignored`；全库 `fldChar` 3 处均为 r1361A-1 的 TOC 语境，无结构级规则）
-
-- **★三段结构：`begin` → 域代码 `instrText` → `separate` → 结果 → `end`**，`separate` 是**可选**的：省掉它就表示“这个域只有代码、没有结果”（如未计算的 TOC 占位）。
-- **★未闭合＝整段作废**：域在 story 结束前没关（无 `end`），结果不生成，**域代码内容一律不显示**，结果部分按普通文字原样显示 —— 所以“目录剩一堆裸文件名”多半是 `end` 丢了或跨了 story（正文→页眉）。
-- **★位置非法即忽略**：`fldChar` 放在不允许的位置（如段属性里）时该字符直接作废，不会补建域。
-- **★可嵌套**：多个域可以互相嵌入，靠 `begin/end` 成对匹配；生成端写域务必**配对计数**再落盘。
-- **属性层**：本页属性列表只给出 `w:dirty`（结果已失效）、`w:fldLock`（禁止重算）、`w:fldCharType`；**这三个属性的逐条语义页内未展开，不据常识补全**（与 r1361A-1 的 `dirty` 用法不冲突，那节讲的是 TOC 场景）。
-- **提升层**：工具（域结构校验）/ 工作流（生成含域文档时的配对与 story 边界检查）/ 可复用 Skill（“域没算出来/显示成裸文本”归因）。触发词：fldChar、fldCharType、域未闭合、域代码外露、instrText。
+## r1367A-3 · 域是“三字符 + 可选分隔符”的结构，未闭合的域整段作废、结果退化成字面文本（正文见 `references/knowledge-base.md` §r1367A-3；来源：Microsoft Learn《fldChar 元素》，2026-12-16 r1367A 实拉；逐串命中 `a start character, which specifies the beginning of a complex field within the document content; and an end character` / `separated by the optional separator character, which defines the end of the field codes and the beginning of the field contents` / `The omission of this character shall be used to specify that the contents of the field are entirely field codes (i.e. the field has no result)` / `if a complex field is not closed before the end of a document story, then no field shall be generated and each individual run shall be processed as if the field characters did not exist` / `the contents of all field code run content shall not be displayed, and the field results shall be displayed as literal text` / `If a complex field character is located in an inappropriate location, then its presence shall be ignored`；全库 `fldChar` 3 处均为 r1361A-1 的 TOC 语境，无结构级规则）
 
 ## r1368A-1 · 节属性住在两个地方：末节在 body 末尾，前面每一节藏在“该节最后一段”的 pPr 里（来源：Microsoft Learn《sectPr 元素》，2026-12-16 r1368A 实拉；逐串命中 `This element defines the section properties for the final section of the document` / `For any other section the properties are stored as a child element of the paragraph element corresponding to the last paragraph in the given section` / `For all sections except the final section, the sectPr element is stored as a child element of the last paragraph in the section` / `For the final section, this information is stored as the last child element of the body element`；全库 `sectPr` 8 处均在留痕与附录的“手改 pPr 顺序”语境，无位置规则）
 
@@ -493,3 +486,9 @@ Instead of: [被否掉的选项] - [为何不选]
 ## r1375B-2 · `latentStyles` 只存行为属性不存格式属性：六个 `def*` 默认位 ＋ `lsdException` 逐条例外（正文见 `references/knowledge-base.md` §r1375B-2；来源：Microsoft Learn《Latent Style Information（w:latentStyles）》wordprocessing.latentstyles 141,358B，2026-12-16 r1375B 实拉；全库技能文件 `latentStyles` 0）
 
 ## r1375B-3 · 禁则表两层可替换：`strictFirstAndLastChars` 加严日文表、`noLineBreaksBefore/After` 按语言整表覆盖（正文见 `references/knowledge-base.md` §r1375B-3；来源：Microsoft Learn《kinsoku》wordprocessing.kinsoku 139,813B，2026-12-16 r1375B 实拉；全库 `noLineBreaksAfter` 0、`strictFirstAndLastChars` 0）
+
+## r1376B-1 · `w:tblLayout` 只选两种排布算法，属性名是 `type` 不是 `val`，省略即 `auto`（正文见 `references/knowledge-base.md` §r1376B-1；来源：Microsoft Learn《TableLayout 类（w:tblLayout）》wordprocessing.tablelayout 200/12,778 字，2026-12-16 r1376B 实拉；逐串命中 `it can either be displayed using a fixed width or autofit layout algorithm` / `If this element is omitted, then the value of this element shall be assumed to be` / `<w:tblLayout w:type="fixed"/>` / `Table Layout Exception` / `CT_TblLayoutType`；全库 `tblLayout` 2（均为附录/留痕，技能正文 0））
+
+## r1376B-2 · `w:tblHeader` 让表头跨页重复，但必须与首行“连续”才生效（正文见 `references/knowledge-base.md` §r1376B-2；来源：Microsoft Learn《TableHeader 类（w:tblHeader）》wordprocessing.tableheader 200/12,280 字，2026-12-16 r1376B 实拉；逐串命中 `shall be repeated at the top of each new page on which part of this table is displayed` / `generate multi-row table headers` / `then this property shall be ignored` / `Parent Elements trPr` / `common boolean property definition in §17.17.4`；全库 `tblHeader` 2（均为附录/留痕，技能正文 0））
+
+## r1376B-3 · `w:style` 分三段定义、支持六种样式类型，`styleId` 才是正文引用的键（正文见 `references/knowledge-base.md` §r1376B-3；来源：Microsoft Learn《Style 类（w:style）》wordprocessing.style 200/17,778 字，2026-12-16 r1376B 实拉；逐串命中 `can be divided into three segments` / `WordprocessingML supports six types of style definitions` / `a style ID (used by the document content to refer to the style)` / `<w:style w:type="table" w:default="1" w:styleId="TableNormal">` / `CT_Styles`；全库 `w:style` 1、`styleId` 3（均非本节语义））

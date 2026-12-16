@@ -842,3 +842,37 @@
 - **★这两页规范正文未取到**：`nolinebreaksbefore`／`nolinebreaksafter`／`themefontlang` 三个元素页 404，本节只落 kinsoku 页明写的引用关系，元素自身属性/取值域**未核证**，不据此写实现细节。
 
 - **提升层**：工具（三处设置的覆盖顺序）／工作流（中日文禁则统一配置）／可复用 Skill（“小假名起行”“自定义符号禁则无效”归因）。触发词：strictFirstAndLastChars、noLineBreaksBefore、noLineBreaksAfter、禁则表、日文小假名。
+
+## r1376B-1 · `w:tblLayout` 只选两种排布算法，属性名是 `type` 不是 `val`，省略即 `auto`（来源：Microsoft Learn《TableLayout 类（w:tblLayout）》wordprocessing.tablelayout 200/12,778 字，2026-12-16 r1376B 实拉；逐串命中 `it can either be displayed using a fixed width or autofit layout algorithm` / `If this element is omitted, then the value of this element shall be assumed to be` / `<w:tblLayout w:type="fixed"/>` / `Table Layout Exception` / `CT_TblLayoutType`；全库 `tblLayout` 2（均为附录/留痕，技能正文 0））
+
+- **★两个算法二选一**：原文 `it can either be displayed using a fixed width or autofit layout algorithm` → `fixed` 锁住 `tblGrid` 的列宽不随内容重算，`auto` 让排版器按内容重算列宽；“列宽怎么设都不生效”先查这里。
+
+- **★属性名容易写错**：规范示例是 `<w:tblLayout w:type="fixed"/>`，不是 `w:val`；`val` 写法在严格校验下不认。
+
+- **★省略时默认 `auto`**：原文 `If this element is omitted, then the value of this element shall be assumed to be auto` → 没写不等于固定，等于“随内容自适应”。
+
+- **★两个父位**：同名元素既是表格级 `tblPr` 的布局算法，也是“表格属性例外”（`tblPrEx`）版本，后者只作用于带该例外集的那些行 → 想只让局部行换布局，走行例外，不动整表。
+
+- **提升层**：工具（tblLayout 的属性名与默认值）/ 工作流（论文表格先锁 `fixed` 再排 `tblGrid`）/ 可复用 Skill（“列宽被自动重算”“写了 val 不生效”归因）。触发词：tblLayout、fixed、autofit、表格布局、列宽自适配。
+## r1376B-2 · `w:tblHeader` 让表头跨页重复，但必须与首行“连续”才生效（来源：Microsoft Learn《TableHeader 类（w:tblHeader）》wordprocessing.tableheader 200/12,280 字，2026-12-16 r1376B 实拉；逐串命中 `shall be repeated at the top of each new page on which part of this table is displayed` / `generate multi-row table headers` / `then this property shall be ignored` / `Parent Elements trPr` / `common boolean property definition in §17.17.4`；全库 `tblHeader` 2（均为附录/留痕，技能正文 0））
+
+- **★生效面写在原文**：`the current table row shall be repeated at the top of each new page on which part of this table is displayed` → 跨页续表自动带表头，不用手工复制。
+
+- **★多行表头靠“连续多行都标”**：`can be applied to any number of rows at the top of the table structure in order to generate multi-row table headers` → 两行表头就把两行都写 `<w:tblHeader/>`。
+
+- **★连续性是否决条件**：`if this row is not contiguously connected with the first row of the table ... then this property shall be ignored` → 只给第 3 行标表头、第 2 行没标，这一行不会被重复，且不报错。
+
+- **★父位是行属性 `trPr`**，取值走通用布尔属性（§17.17.4）→ 写 `<w:trPr><w:tblHeader/></w:trPr>`，不是段落属性。
+
+- **提升层**：工具（tblHeader 的连续性与父位）/ 工作流（长表格跨页表头一次设好）/ 可复用 Skill（“表头没重复”“多行表头只重复一行”归因）。触发词：tblHeader、表头重复、跨页续表、trPr。
+## r1376B-3 · `w:style` 分三段定义、支持六种样式类型，`styleId` 才是正文引用的键（来源：Microsoft Learn《Style 类（w:style）》wordprocessing.style 200/17,778 字，2026-12-16 r1376B 实拉；逐串命中 `can be divided into three segments` / `WordprocessingML supports six types of style definitions` / `a style ID (used by the document content to refer to the style)` / `<w:style w:type="table" w:default="1" w:styleId="TableNormal">` / `CT_Styles`；全库 `w:style` 1、`styleId` 3（均非本节语义））
+
+- **★三段结构**：通用属性（`name`/`aliases`/`styleId`/`hidden`/`locked` 等）、样式类型（`type` 属性）、类型专属载荷；原文 `The style definition for any style definition can be divided into three segments` → 改样式先判断缺的是哪一段，别一股脑往 `rPr` 里塞。
+
+- **★六种类型**：Paragraph / Character / Linked（段落+字符，靠 `link` 元素 §17.7.4.6 实现）/ Table / Numbering / Default paragraph + character properties → 同一份 `styles.xml` 里六类混排，`type` 写错等于样式不生效。
+
+- **★`styleId` 是引用键**：原文 `a style ID (used by the document content to refer to the style)`；示例 `w:type="paragraph" w:styleId="Heading1"` 带 `basedOn`/`next`/`link`/`uiPriority`/`qFormat`/`rsid` → 正文 `pStyle` 引的是 `styleId`，不是显示名 `name`（`name` 可本地化）。
+
+- **★表格样式另带默认位**：示例 `<w:style w:type="table" w:default="1" w:styleId="TableNormal">`，载荷写在 `tblPr`（`tblInd`/`tblCellMar`）→ 表样式“设了不生效”先看有没有 `w:default="1"` 与 `type="table"`。
+
+- **提升层**：工具（style 三段与六类型）/ 工作流（批量改样式只动对应段）/ 可复用 Skill（“样式名改了正文没变”“表样式不生效”归因）。触发词：w:style、styleId、style type、basedOn、tblStyle、样式类型。
