@@ -487,3 +487,24 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★备注内容不在母版里**：母版只定样式，每页备注正文在 `notesSlide` 部件（见 r1362C-3 部件链）→ “备注文字丢了”查 notesSlide 有无生成，“备注字体不对”查 notesMaster。
 - **提升层**：工具（两个母版的职责边界）/ 工作流（备注页统一字号/导出讲义前调版）/ 可复用 Skill（“备注字体不对”归因）。触发词：notesMaster、notesStyle、备注页字体、handoutMaster、备注母版。
 
+## r1374A-1 · 单元格边框是六条独立线段（四边＋两条对角线），只设一边也是合法边框（来源：Microsoft Learn《TableCellProperties 类（a:tcPr）》drawing.tablecellproperties 152,126B，2026-12-16 r1374A 实拉；逐串命中 `lnB (Bottom Border Line Properties)` / `lnBlToTr (Bottom-Left to Top-Right Border Line Properties)` / `lnTlToBr (Top-Left to Bottom-Right Border Line Properties)` / `lnL (Left Border Line Properties)` / `lnR (Right Border Line Properties)` / `lnT (Top Border Line Properties)` / `we have a solid line defined as the left border of the cell`；全库 `lnBlToTr` 0、`lnTlToBr` 0，r1372C-2 同页仅讲 `mar*` 边距未及边框线）
+
+- **★单元格边框不是“一个框”而是六条线**：`tcPr` 下 `lnL`/`lnR`/`lnT`/`lnB` 各管一边，另有 `lnTlToBr`（左上→右下）、`lnBlToTr`（左下→右上）两条对角线 → 只有对角线能画在单元格上，表格级没有这层。
+- **★每条线是完整线对象**：示例里 `lnL` 自带 `w`（线宽 EMU）、`cmpd`（复合线型）、`cap`、`algn`、`solidFill`、`prstDash`、`round`（连接型）、`headEnd`/`tailEnd` → 想改“边框粗细/虚实/颜色”改的是这条线的子元素，不是单元格属性。
+- **★示例只设左边即单边边框**：规范给出的样例 `tcPr` 只有 `lnL`，其余三边不写 → 不补齐四条不会“自动成框”，缺哪条就少哪条；`round` 是线接头样式，不是圆角矩形。
+- **提升层**：工具（tcPr 六条边框线的结构与每条线的子元素）/ 工作流（单元格描边、对角线斜线表头）/ 可复用 Skill（“只加了一条边却要有框”归因）。触发词：lnL、lnB、lnTlToBr、对角线边框、单元格描边。
+
+## r1374A-2 · 单元格填充与形状填充是两套：`blipFill/@dpi` 缺省或 0 时用图片自带 DPI，`@rotWithShape` 决定填充是否跟着转（来源：Microsoft Learn《BlipFill 类（a:blipFill）》drawing.blipfill 141,688B，2026-12-16 r1374A 实拉；逐串命中 `it is possible to have two fills specified for a picture object` / `dpi (DPI Setting)` / `If not present or zero, the DPI in the blip is used` / `the fill is transformed with the same rotation` / 子元素 `blip` / `srcRect` / `stretch` / `tile`；全库 `rotWithShape` 0）
+
+- **★`tcPr` 的填充自成一套**：`blipFill`/`gradFill`/`pattFill`/`solidFill`/`noFill`/`grpFill` 六个填充位在 `tcPr` 里，与形状的 `spPr` 填充相互独立 → 给某一格铺图/铺渐变，写在 `tcPr`，不动整张表。
+- **★图片填充会记录 DPI**：`blipFill/@dpi` 是“算 blip 尺寸用的 DPI”，**省略或 0 就用图片自身 DPI** → 换了像素密度不同的图，格子里的图会变大变小，补 `dpi` 才能锁视觉尺寸。
+- **★`@rotWithShape` 决定旋转时图跟不跟**：真=填充随形状一起转（默认行为），假=形状转、图不转 → 斜放格子里的底纹要“不跟转”就置 `0`。
+- **★铺法只能二选一**：子元素是 `stretch`（拉伸铺满，`fillRect` 定裁切）或 `tile`（平铺），加上 `srcRect`（从原图取哪块）→ 三件套组合决定“裁切/平铺/缩放”。
+- **提升层**：工具（单元格填充六位与 blipFill 三属性）/ 工作流（表格单元格铺图、底纹）/ 可复用 Skill（“格子里的图大小不对/跟着转”归因）。触发词：tcPr 填充、blipFill、dpi、rotWithShape、tile、srcRect。
+
+## r1374A-3 · `cell3D` 有两个父元素：逐格 `tcPr` 与样式 `tcStyle`，3D 效果按单元格生效（来源：Microsoft Learn《Cell3DProperties 类（a:cell3D）》drawing.cell3dproperties 138,674B，2026-12-16 r1374A 实拉；逐串命中 `This element specifies a set of properties which dictate the 3-D appearance of a given cell in a table` / `The application of these properties occurs on a per-cell basis in the table` / `Parent Elements tcPr (§21.1.3.17); tcStyle (§20.1.4.2.29)` / 子元素 `bevel` / `lightRig` / `prstMaterial (Preset Material)`；全库 `cell3D` 0、`tcStyle` 0、`prstMaterial` 0）
+
+- **★3D 有两个落点**：既能写进 `tcPr`（只对这一格生效），也能写进 `tcStyle`（表格样式定义里，被开关打开时才套用）→ “样式里定义了 3D 但没出现”先查样式开关，不是重画。
+- **★三件套定外观**：`prstMaterial`（材质）+ `bevel`（棱台）+ `lightRig`（光照）→ 缺 `lightRig` 就只有几何没有明暗，看起来像纸片。
+- **★3D 是逐格的**：规范明写 per-cell，不给整表统一加 → 要整表立体得逐格或走 `tcStyle` 样式层。
+- **提升层**：工具（cell3D 双父与三件套）/ 工作流（表头单元格做立体按钮感）/ 可复用 Skill（“样式里的 3D 不生效”归因）。触发词：cell3D、tcStyle、prstMaterial、lightRig、单元格立体。
