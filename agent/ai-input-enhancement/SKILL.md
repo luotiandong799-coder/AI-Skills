@@ -2,7 +2,7 @@
 name: ai-input-enhancement
 description: >-
   WB 统一 AI 信息入口的总架构原则与输入路由：外部信息如何归一进 AI、如何判断价值、如何路由到正确 Skill、隐私与记忆边界。当用户要梳理「统一输入/信息入口/输入增强/WeChatBridge/输入路由/价值判断/聊天增强/任务提取」或 WB 输入层架构，或要新增输入类能力时应用。本技能是编排/元层原则，不替代各引用 Skill 的执行细节，重叠>60% 一律引用不重复建。触发词：统一输入、信息入口、输入增强、WeChatBridge、输入路由、价值判断、聊天增强、任务提取、记忆管理、开源学习、Fast/Deep 执行。
-version: 1.2.1
+version: 1.2.2
 compatibility: WorkBuddy；引用 media/ engineering/ defaults/ agent/ system/ rules/ 下现有 skill（不重复建）
 module: TI
 modules: TI,CI
@@ -189,3 +189,11 @@ modules: TI,CI
 - **独点3 · ** 成本与边界：5–10 路径即饱和，代价 5–20× token；仅用于数学/逻辑/多步且单次不稳定的任务，单次已>90% 准确则不必；★单模型自集成只抓采样不稳定，多模型共识才抓模型特有偏差，二者互补。
 
 > 来源：arXiv:2203.11171（Wang et al. ICLR 2023，2026-12-16 检索） · promptquorum.com/prompt-engineering/self-consistency-prompting（2026-12-16） · huggingface.co/datasets/rl-llm-wiki sources/arxiv-2203.11171.md（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
+
+## §r1381A · 认知失调 Cognitive Dissonance（TI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1381A_认知失调.md`）
+
+- **独点1 · ** ★失调量 = 重要性 × 冲突强度 × 无法合理化度；当行为与自我形象冲突时最强（Festinger 1957）。三减失调路径：改变行为 / 改变冲突认知 / 增加新认知。已完成且不可逆的行为 → 逼迫改信念而非改行为。
+- **独点2 · ** 四类失调：决策后（二选一后）/ 强制服从（外力致反信念行为）/ 接触新信息 / 社会支持体系；失调耐受性有个体差异（外倾者写反态度报告后态度改变更少）。
+- **独点3 · ** ★对 agent 的判据：行为与自陈规则冲突时别默认「加解释」消解，要显式标注冲突；经典实验 Festinger-Carlsmith 1美元说谎比20美元更改变态度（外部理由充足反而无需改认知）；与自洽性采样（§r1378A）分工——那条管推理路径稳定性，本条管信念-行为冲突的动机性歪曲。
+
+> 来源：changingminds.org/explanations/theories/cognitive_dissonance（Festinger 1957/1959 一手综述） · baike.baidu.com 认知失调理论（科普中国审核） · kepuchina.cn 态度的转变/认知失调理论。判重：全库 0 命中，四态=增（加厚现有）。

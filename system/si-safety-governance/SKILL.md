@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。补齐 skills-security-check。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化·结构allow-list·禁手工转义·最小权限·ORM JPQL/HQL）；HTTP Host头攻击（密码重置投毒·X-Forwarded-Host覆盖·白名单）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·多栈取值分歧·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）LDAP注入/CWE-90（filter转义*()\NUL与DN转义两套相反规则·参数化{0}·绑定认证不防filter注入·盲注布尔外带）文件上传/CWE-434（存可执行位/签名重解析/webroot外/随机名禁执行）TOCTOU/CWE-367
-version: 4.71.1
+version: 4.71.2
 module: SI
 modules: SI,EI
 ---

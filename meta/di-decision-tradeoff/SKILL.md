@@ -4,7 +4,7 @@ description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥
   情景规划、scenario planning、2×2不确定性轴、深度不确定性；双曲贴现（偏好逆转/β-δ/承诺装置）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格/收益等价/显示原理）、多agent分歧裁决、中断态、审批面run-wide、恢复重跑、幂等副作用、fail-closed
 module: DI
 modules: DI,TI
-version: 1.34.1
+version: 1.34.2
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -101,3 +101,11 @@ version: 1.34.1
 - **独点3 · ** ★信息是可量化商品（VoI）：后验信念更新能改变最优行动时信息才有价值；效用函数唯一性只到正线性变换 aU+b(a>0)；比较决策规则用贝叶斯风险 r(π,δ)=∫∫L(θ,δ(x))f(x|θ)dxπ(θ)dθ，逐 x 最小化后验期望损失即得最小风险规则。
 
 > 来源：玻尔科学百科 scipedia.bohrium.com/.../bayesian_decision_theory（2026-12-16） · Warwick APT3 Statistical Decision Theory PDF（2026-12-16） · Oxford stats.ox.ac.uk/~reinert/chapter1007.pdf（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
+
+## §r1381B · 囚徒困境 Prisoner's Dilemma（DI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1381B_囚徒困境.md`）
+
+- **独点1 · ** 结构：T>R>P>S 且 2R>T+S，双方「背叛」是严格占优策略 → 唯一纳什均衡（都背叛），却非帕累托最优（都合作更优）；★证明非零和博弈里纳什均衡与集体最优可冲突。
+- **独点2 · ** ★有限重复 vs 无限重复结论反转：固定局数用逆向归纳（末局必背叛→倒推每局背叛），无限重复里合作可作均衡（触发策略/惩罚威胁），Nash 本人指出迭代版理性行为可不同于单次。
+- **独点3 · ** 决策启示：识别「个体理性致集体非理性」结构（价格战/军备竞赛/公地悲剧）；与合作机制设计（重复博弈、声誉、可惩罚）配套。与贝叶斯决策（§r1378B）分工——那条管单主体期望效用，本条管多主体策略互动与均衡选择。
+
+> 来源：ETH Zürich《Game Theory》讲义 disco.ethz.ch/courses/hs22/distsys/lnotes/chapter25.pdf（定义25.2-25.5 形式化） · Wikipedia Prisoner's dilemma（Flood & Dresher 1950 RAND、Tucker 命名） · 科普中国囚徒困境。判重：全库 1 命中在 Qoder 日志非技能落地，四态=增。

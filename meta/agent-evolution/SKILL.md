@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.28.1
+version: 2.28.2
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL逆强化学习（演示反推奖励·歧义消歧·MaxEnt/GAIL/CIRL·迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3≈TD3）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心（ICM前向误差+逆向模型滤噪·RND固定目标r_int=||z_pred−z_target||²解noisy-TV·NGU长短探索57 Atari超人类）；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）；Ape-X分布式优先经验回放（行动学习解耦·集中优先replay+actor算|TD|初优先级·double-Q+nstep·57游戏数据百倍）；R2D2循环回放DQN（Ape-X加LSTM·回放致循环状态陈旧·stored state+burn-in）SIL自我模仿（只学R>V正部·下界Q免重要性采样）EfficientZero（SimSiam时序一致）Rainbow DQN（六改进集成Double/PER/Dueling/多步/分布式C51/Noisy·消融回答哪些可叠加且贡献不均·数据效率与终值SOTA）MADDPG（CTDE·联合动作critic·只对自身a_i求梯度·非平稳性）ORPO比值比偏好优化（无参考模型）
 license: MIT
 metadata:

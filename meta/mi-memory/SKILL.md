@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.82.1
+version: 2.82.2
 module: MI
 modules: MI,AI
 ---
@@ -439,3 +439,11 @@ modules: MI,AI
 - **独点3 · ** 时间依赖：RIF 在短间隔（1min/4h）稳健、长间隔（24h/7d）消失——未练项虽初始受损但按幂函数拟合遗忘更慢，与 control 趋同（Taylor & Francis 2026 实验）。与 §r796F 测试效应/§r844A 检索练习分工：那些管『练习项的增益』，本条管『对相关未练项的抑制代价』。
 
 > 来源：Bäuml《Retrieval-induced forgetting》chapter 25 PDF（Univ. Regensburg，2026-12-16） · Nature Scientific Reports s41598-018-29686-y PDF（2018，2026-12-16） · Taylor & Francis《Items subject to RIF show slowed forgetting over time》DOI 10.1080/09658211.2026.2615993（2026）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
+
+## §r1381F · 变化盲视 Change Blindness（MI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1381F_变化盲视.md`）
+
+- **独点1 · ** ★显著变化在视觉中断（闪屏/眨眼/扫视/遮挡）掩盖下不被察觉（Simons & Rensink 2005）；经典篮球计数实验约 50% 未注意到大猩猩（Simons & Chabris 1999）——注意缺失而非眼睛看不见。
+- **独点2 · ** ★变化盲视盲（CBB, Levin et al. 2000）：人高估自己发现变化的能力，>70% 自称能发现实际无人发现的变化；元注意失准 = 对自身注意局限不敏感，即使被告知该倾向仍只部分改善。
+- **独点3 · ** 机制含工作记忆比较失败：变化前信息可达（约70%被提示后能回忆篮球）但未与变化后表征比对；事件边界（context shift）会降低跨事件信息可达。与 RIF（§r1378F）分工——那条管提取诱发遗忘的抑制代价，本条管注意/比较失败导致的变化漏检。
+
+> 来源：ScienceDirect  metaattentional spotlight（S1053810009001561，Simons & Chabris 1999/CBB 综述） · Implicit processing during inattentional blindness 系统综述（S0149763420306059） · change blindness blindness 实验（S1053810006000043）。判重：全库 0 命中，四态=增。

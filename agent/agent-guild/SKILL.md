@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.208.2
+version: 1.208.3
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -288,3 +288,11 @@ the CLI only adds atomicity and an audit trail.
 - **独点3 · ** 选型：需事后跟进或指定专家用 subagent（委派仅一层深、单会话≤25 子线程含空闲，顾问/工作流线程另计）；多部分并行/长任务/审计/迁移/深研用 dynamic workflow（程序化传上下文与结果、主会话腾出与用户沟通、运行结束即归档）。MAX_CONCURRENT 与 MAX_TOTAL_SUBTASKS 分开设，让它规划大量待办而不一次全启。
 
 > 来源：Anthropic《多智能体编排》platform.claude.com/docs/zh-CN/managed-agents/multi-agent（2026-12-16） · Anthropic Cookbook《Orchestrator pattern: big models for planning, small models for execution》（2026-12-16） · Anthropic《构建编排模式》platform.claude.com/.../mid-conversation-effort-example（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
+
+## §r1381H · Gossip 协议与 SWIM 故障检测（OI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1381H_Gossip协议.md`）
+
+- **独点1 · ** ★去中心化成员/状态传播：每轮每节点随机联系 k（常1-3）个对等节点，带宽 O(k) 与 N 无关，无单点故障；O(log N) 轮收敛（ epidemic 模型：阶段1感染倍增、阶段2未感染按 e 衰减）。代价=最终一致性而非立即一致。
+- **独点2 · ** 两种模式分工：Anti-entropy（反熵，周期比对摘要如 Merkle 树做修复、保证收敛，适合漏更新修复）vs Rumor-mongering（谣言传播，新消息热列表快速扩散+自然冷却，适合实时状态广播）。SWIM 故障检测用 indirect ping（A 探 B 失败请 C/D 代探）消除局部网络抖动误判——★超时不能证明节点死亡（丢包/过载/分区/暂停可同因）。
+- **独点3 · ** 与编排器-工人（§r1378H）分工——那条管任务拓扑与委派，本条管节点成员发现/故障检测/状态最终一致。应用于 Cassandra/Consul/Dynamo；UDP 优先（免握手开销）。
+
+> 来源：Cornell CS《Epidemic Protocols/Gossip is Good》讲义（Demers Xerox PARC 1987、抗熵数学推导） · bytedepth.cn Gossip与SWIM 深度解析 · Tencent Cloud Gossip协议详解（六度分隔/fan-out） · tinycto.tv Scuttlebutt 反熵收敛。判重：全库 0 命中，四态=增。

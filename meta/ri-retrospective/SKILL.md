@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则调用。Kolb循环CE/RO/AC/AE。可提议改Skills/提示词/规则/工作流·未授权不改系统核心·跨事故聚合。关闭≠修复（implemented→verified）·欣赏式探询（4D·先查成功核心）·复盘会门（准入·角色三分离·时间盒）·FRAM（成功失败同源·涌现·耦合放大阻尼）·AAR薄门（四问四步·follow-up才改进）·单双三环（动作/假设/机制）·NAT/HRO·偏差正常化（异常→常态）·FTA/ETA（演绎vs归纳）·FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障门）·变更分析IS/IS-NOT·HAZOP（引导词×参数=偏差）·鱼骨图（5M1E/6M·定性须数据验）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/soln）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不评）·sensemaking（合理≠准确）·STPA（STAMP·控制动作五问）·群体思维（沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败都查·归因非定论·Turner孵化（六阶段·孵化期不对称/盲点/忽视预警/监管漏洞·预警失败三机制·无量表KPT/SSC（Try回看·Problem成本·一start/stop+回看）·因果回路CLD（R/B环负链接奇偶·延迟）·决策日志（过程vs结果·事前写理由·延迟回填）·Bowtie领结图（FTA+ETA一图·顶事件=失控临界点·屏障owner+状态·无共因）·自利偏差（成功内归失败外归·双标）·8D（D0准入/发生+逃逸双根因/遏制D3）·力场分析FFA（驱动vs制约·解冻-移动-再冻结·减阻力优于助力·强度×杠杆）·SRK/GEMS（三层×slip/lapse/mistake·错层失误·人因≠不认真）·幸存者偏差（只看幸存样本·沉默证据·Wald战机·样本缺口≠归因歪≠事后改）
 module: RI
 modules: RI,EI
-version: 2.53.1
+version: 2.53.2
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -492,3 +492,5 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **独点3 · ** ★案例证伪『先得结论再找工具』：7 起蓝色硬塑投诉均结案『破损 HDPE 板条箱碎片+已检查+提醒操作员』，FTIR 检测却是 POM 缩醛（箱子是 HDPE），真源是 5 周前装的非原厂切片导板每次换班崩边。结论未经物证检验时，RCA 工具只会把错误结论装饰得更像分析。
 
 > 来源：TapRooT《Comparing Major Root Cause Analysis Techniques》（taproot.com/comparing-root-cause-analysis-techniques，2026-12-16） · TapRooT《How to find root causes》（taproot.com/root-cause-tip-how-to-find-root-causes/，2026-12-16） · ASC Food Safety《Root Cause Analysis Tools Compared: 5 Whys, Fishbone, Fault Tree, 8D》（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
+
+## §r1381E · 服务补救悖论 Service Recovery Paradox（2026-12-16 实拉，≥2 一手，3 独点；全文见 `references/r1381E_服务补救悖论.md`）

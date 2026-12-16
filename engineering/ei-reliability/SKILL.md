@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.83.9
+version: 3.84.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -496,3 +496,5 @@ version: 3.83.9
 - **分工**：r995C 管时区双入口与 `replace` 三态；本条管**锚点/停机补齐/日历边界与 cron 日匹配**，重叠约 25%。→ **提升层**：工具（锚点与 catch-up 判定、cron 拒绝时机）／工作流（改任务别顺手重算锚）／可复用 Skill（三问：锚从哪来、停机怎么补、日历边界谁跳谁取早）。触发词：anchor on interval change only、latest-only catch-up、committed floor、missing wall time skipped、overlap earlier instant、Vixie day OR/AND、cron never RRULE、refuse when armed。
 
 ## §r1378C · 熔断器 Circuit Breaker（EI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378C_熔断器.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
+
+## §r1381C · 蓝绿部署 Blue-Green Deployment（2026-12-16 实拉，≥2 一手，3 独点；全文见 `references/r1381C_蓝绿部署.md`）
