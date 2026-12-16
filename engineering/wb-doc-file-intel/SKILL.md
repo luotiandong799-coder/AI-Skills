@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.8.0
+version: 1.17.0
 agent_created: true
 module: KI
 modules: KI
@@ -114,3 +114,200 @@ modules: KI
 - **★抽完要做覆盖核对**：用“媒体数量 × 单元格数量 × 图表引用”三方对账，确认没有静默漏项（图被跳过时通常不报错）。
 - **与既有条分工**：既有 r1186C 管 PDF 逐页渲图阈值；本条管**表格文件的内嵌媒体抽取与锚点**，重叠约 20%，独有增量 >70%。
 - **提升层**：工具（xlsx 媒体导出）/ 工作流（抽取→锚点→对账）/ 可复用 Skill（表格抽取验收单）。触发词：embedded images、charts screenshots diagrams、not just cells、sheet anchor、cell anchor、media coverage check。
+
+## r1378A-1 · `w:noWrap` 不是“一律不换行”：只在 `tblLayout=auto` 下生效，含义随 `tcW@type` 分岔（来源：Microsoft Learn《Don't Wrap Cell Content》`wordprocessing.nowrap` 200 / 134,534 B，2026-12-16 r1378A 实拉；逐串命中 `noWrap (Don't Wrap Cell Content)` / `This setting only affects the behavior of the cell when the tblLayout for this row` / `is set to use the auto algorithm` / `shall never be smaller than that fixed value when other cells on the line are not at their absolute minimum width` / `shall be treated as though they have no breaking characters` / `a single contiguous non-breaking string` / `cell content shall be allowed to wrap` / `the cell can be shrunk as needed if it is a fixed preferred width value` / `Parent Elements tcPr`；全库 `noWrap` 0）
+
+- **★生效前提是自动排布**：原文 `This setting only affects the behavior of the cell when the tblLayout for this row … is set to use the auto algorithm` → 固定布局表里这个开关空转，调它不改渲染；排查“设了 noWrap 还是换行”先看 `tblLayout/@type`（对照 r1376B-1）。
+- **★两条分支语义不同**：`tcW@type=fixed` 时是**尺寸保底**——`shall never be smaller than that fixed value when other cells on the line are not at their absolute minimum width`；`pct` 或 `auto` 时是**断行删除**——`the contents … shall be treated as though they have no breaking characters (the contents should be treated as a single contiguous non-breaking string)`。同一元素两种含义，判据是 `tcW` 的类型而不是元素本身。
+- **★省略即允许换行且可被压缩**：`If this element is omitted, then cell content shall be allowed to wrap (the cell can be shrunk as needed if it is a fixed preferred width value …)` → 解析器在“某格被压窄”的归因里必须先判 noWrap 是否存在，否则会把正常压缩误判成渲染差异。
+- **提升层**：工具（docx 表格几何解析）/ 可复用 Skill（“这列为什么不换行/宽度不动”归因单）。触发词：noWrap、Don't Wrap Cell Content、tblLayout auto、non-breaking string、cell shrink。
+## r1378A-2 · `w:tcW` 是“期望宽”不是绝对宽：参与排布算法、`pct` 相对整表、省略即 `auto`（来源：Microsoft Learn《Preferred Table Cell Width》`wordprocessing.tablecellwidth` 200 / 135,978 B，2026-12-16 r1378A 实拉；逐串命中 `tcW (Preferred Table Cell Width)` / `this preferred width is used as part of the table layout algorithm specified by the tblLayout element` / `All widths in a table are considered preferred because` / `The table shall satisfy the shared columns as specified by the tblGrid element` / `Two or more widths can have conflicting values for the width of the same grid column` / `shall be calculated relative to the overall width of the table` / `If this element is omitted, then the cell width shall be of type auto` / `w:tcW w:type="pct" w:w="33.3%"` / `caused the table to reach the text margins on the page, and therefore to override the preferred widths on the empty cells`；全库 `tcW` 0）
+
+- **★“preferred”是三条理由的共同结论**：须满足 `tblGrid` 的共享列、多值可对同一 grid 列冲突、算法可要求覆盖 → 抽取时把 `tcW` 当**约束**而非**结果**；拿 `tcW` 直接当渲染宽度会系统性算错。
+- **★`pct` 的分母是整表宽，字面带百分号**：`Any width value of type pct … shall be calculated relative to the overall width of the table`，示例 `<w:tcW w:type="pct" w:w="33.3%"/>` 三列各 1/3 → 百分比不能按 `dxa/20` 折算，须单独解析字符串（`dxa` 才是 twip）。
+- **★省略＝auto，且会被内容反向撑破**：`If this element is omitted, then the cell width shall be of type auto`；示例里长串让表 `reach the text margins on the page, and therefore to override the preferred widths on the empty cells` → “表格超出页宽”归因优先查最长不可断字符串，不是查 `tcW`。
+- **提升层**：工具（表格宽解析）/ 工作流（抽取→复算列宽→对账）/ 可复用 Skill（宽窄异常归因）。触发词：tcW、Preferred Table Cell Width、pct 33.3%、tblGrid、auto。
+## r1378A-3 · `w:tcMar` 是四槽的单元格级覆盖，属 Exception 语义；文档示例还在用旧名 `left`（来源：Microsoft Learn《Single Table Cell Margins》`wordprocessing.tablecellmargin` 200 / 143,055 B，2026-12-16 r1378A 实拉；逐串命中 `tcMar (Single Table Cell Margins)` / `bottom (Table Cell Bottom Margin Exception)` / `end (Table Cell Trailing Margin Exception)` / `start (Table Cell Leading Margin Exception)` / `top (Table Cell Top Margin Exception)` / `720 twentieths of a point` / `as specified in the tcMar element, which overwrites the table level setting of 0 left table cell margin` / `Parent Elements tcPr` / `CT_TcMar`；全库 `tcMar` 0，`tblCellMar` 3 均为 `tblPr` 子元素顺序语境）
+
+- **★四槽只有上下＋前后缘**：子元素表列 `bottom / end / start / top`，`start`=`Table Cell Leading Margin Exception`、`end`=`Table Cell Trailing Margin Exception` → 没有独立 left/right 位；横排中文文档里“左内边距”落在 `start`。
+- **★Exception 是覆盖关系而非并列**：示例表级 `tblCellMar/left w:w="0"`、单元格 `tcMar/left w:w="720"`（`720 twentieths of a point` ＝ 半英寸）`overwrites the table level setting of 0 left table cell margin` → 单元格内边距优先表级，缺项才回落 `tblCellMar`。
+- **★文档自相矛盾时按“两套命名都接受”处理**：子元素表只给 `start/end`，示例仍写 `<w:left>`；解析器必须同时认 `left/right` 与 `start/end`（同 r1364A-1 对 `hMerge`/`gridSpan` 的处理），只认一套会漏读一半文档。
+- **与既有条分工**：既有 r1369A 只把 `tblCellMar` 作为 `tblPr` 有序序列中的一环（顺序错了报“内容有问题”）；本条管**单元格级覆盖语义与四槽寻址**，重叠 <20%。
+- **提升层**：工具（内边距解析）/ 可复用 Skill（“单元格文字贴边/留白不一致”归因）。触发词：tcMar、tblCellMar、start/end margin、twentieths of a point、左内边距。
+
+## r1378B-1 · 浮动表的位置有两套语义：绝对定位按左上角算、相对定位按整个框算，但**阅读顺序仍按文件里的逻辑位置**（来源：Microsoft Learn《Floating Table Positioning》`wordprocessing.tablepositionproperties` 200 / 138,239 B，2026-12-16 r1378B 实拉；逐串命中 `tblpPr (Floating Table Positioning)` / `tables … are instead absolutely positioned with a specific size and position relative to non-frame content` / `This information is specified simply by the presence of the tblpPr element` / `If the tblpPr element is omitted, the table shall not floating in the document` / `relative to its top-left corner position` / `For relative positioning (e.g. center), the positioning of the table is relative to its entire frame` / `the table still has a logical position in the file (its location within the block-level elements in the document)` / `using the next regular (non-table, non-frame) paragraph in the document` / `w:leftFromText="144" … w:tblpX="4320" w:tblpY="4320"`；全库 `tblpPr` 2 均为 `tblPr` 子元素顺序语境）
+
+- **★“是不是浮动表”只看元素在不在**：原文 `This information is specified simply by the presence of the tblpPr element`，省略即 `the table shall not floating in the document` → 抽取器判浮动不要找开关属性（没有 `val="1"` 之类），查 `tblPr/tblpPr` 是否存在。
+- **★两套坐标系不能混算**：绝对定位 `relative to its top-left corner position`；相对定位（如居中）`relative to its entire frame` → 拿 `tblpX/tblpY` 直接当页面坐标只在绝对定位下成立，`tblpXSpec/tblpYSpec` 一出现就是另一套基准。
+- **★阅读顺序不按坐标，按逻辑位置**：`the table still has a logical position in the file (its location within the block-level elements in the document)`，并 `using the next regular (non-table, non-frame) paragraph` 换算成段落位置 → **抽取文档正文必须按 XML 顺序取块，不能按 y 坐标排序**；坐标只用来还原版面，不用来定顺序。
+- **提升层**：工具（docx 版面还原）/ 可复用 Skill（“这篇的表格跑到了页边/正文里看不到表”归因单）。触发词：tblpPr、floating table、tblpX、tblpY、horzAnchor、vertAnchor、logical position。
+## r1378B-2 · `w:tblOverlap` 默认是“允许重叠”，且只在浮动表上有效；关掉它会让 Word 自行改动浮动属性（坐标不可信）（来源：Microsoft Learn《Floating Table Allows Other Tables to Overlap》`wordprocessing.tableoverlap` 200 / 133,673 B，2026-12-16 r1378B 实拉；逐串命中 `tblOverlap (Floating Table Allows Other Tables to Overlap)` / `no adjustment shall be made to prevent tables whose properties would normally cause them to overlap from overlapping when displayed` / `the tables shall be adjusted as needed to prevent them from overlapping when displayed by adjusting the floating table properties as needed` / `If this element is omitted on a given table, then this table shall allow other tables to overlap when displayed` / `If the parent table is not floating via the tblpPr element` / `then this element shall be ignored` / `CT_TblOverlap`；全库 `tblOverlap` 2 均为顺序清单语境）
+
+- **★默认值是“允许”，不是“禁止”**：`If this element is omitted on a given table, then this table shall allow other tables to overlap when displayed` → 解析时“没写＝会叠”，不能当“不会叠”；两张表压在一起是合法输出。
+- **★它是三态里的一态，且被浮动性门控**：`If the parent table is not floating via the tblpPr element … then this element shall be ignored` → 非浮动表上写这个值等于没写（可与 r1378B-1 的“存在即浮动”串起来判）。
+- **★关掉重叠会让坐标漂移**：`the tables shall be adjusted as needed to prevent them from overlapping … by adjusting the floating table properties as needed` → Word 会**改浮动属性**避免叠压，所以文档里存的 `tblpX/tblpY` 是“结果”不是“作者意图”；拿坐标做版式对比必须先确认 `tblOverlap` 状态。
+- **提升层**：工具（版式比对）/ 可复用 Skill（“同一份文档两次导出坐标不一致”归因）。触发词：tblOverlap、overlap、floating table properties、no adjustment。
+## r1378B-3 · `w:tblInd` 只认 `dxa`、只在 `jc=left` 时生效，省略则继承表样式、样式也没有才为 0（来源：Microsoft Learn《Table Indent from Leading Margin》`wordprocessing.tableindentation` 200 / 136,344 B，2026-12-16 r1378B 实拉；逐串命中 `tblInd (Table Indent from Leading Margin)` / `added before the leading edge of the current table in the document (the left edge in a left-to-right table, and the right edge in a right-to-left table)` / `Any width value of type pct or auto for this element shall be ignored` / `the table shall inherit the table indentation from the associated table style` / `If table indentation is never specified in the style hierarchy, no indentation shall be added` / `If the resulting justification on any table row is not left after applying the value of the jc element from the three levels of this property` / `then this property shall be ignored` / `common table measurement definition in §17.4.88`；全库 `tblInd` 2 均为顺序清单语境）
+
+- **★缩进贴的是“前缘”，不是“左边”**：`the left edge in a left-to-right table, and the right edge in a right-to-left table` → 从 RTL 文档抽 `tblInd` 当左缩进会整体错位；判 `bidiVisual`/`rtl` 再定方向。
+- **★`pct` 与 `auto` 被直接丢弃**：`Any width value of type pct or auto for this element shall be ignored` → 只有 `dxa`（twip）算数；解析到百分比就当 0 处理，别去折算。
+- **★生效有前置条件且缺省要沿样式链找**：`If the resulting justification on any table row is not left … then this property shall be ignored`（表被居中/右对齐时缩进无效）；省略时先查表样式，样式链里也没有才 `no indentation shall be added` → “缩进不生效”的排查顺序是 jc → 样式 → 值本身。
+- **提升层**：工具（缩进还原）/ 可复用 Skill（“表格明明设了缩进却没动”归因）。触发词：tblInd、leading edge、pct ignored、jc left、style hierarchy。
+
+## r1378C-1 · `w:tblCellSpacing` 是**行级**单元格间距：算上边框宽、加在文字边距之内、不撑宽整表（来源：Microsoft Learn《Table Row Cell Spacing》`wordprocessing.tablecellspacing` 200 / 140,363 B，2026-12-16 r1378C 实拉；逐串命中 `tblCellSpacing (Table Row Cell Spacing)` / `the spacing between adjacent cells and the edges of the table` / `for all cells in the parent row` / `the minimum amount of space which shall be left between all cells in the table including the width of the table borders in the calculation` / `row-level cell spacing shall be added inside of the text margins` / `Row-level cell spacing shall not increase the width of the overall table` / `Any width value of type pct or auto for this element shall be ignored` / `shall inherit the cell spacing from the associated table level prope` / `Parent Elements trPr`；全库 `tblCellSpacing` 3 均为 `tblPr` 子元素顺序语境）
+
+- **★挂点是行不是表**：`Parent Elements trPr`，作用域写死 `for all cells in the parent row` → 同一个 `tbl` 里各行可以有不同间距；按表级解析会丢掉“这张表逐行变宽”的现象。
+- **★间距把边框宽度吃进去，且不撑表宽**：`including the width of the table borders in the calculation`、`added inside of the text margins`、`shall not increase the width of the overall table` → 加间距后表总宽不变，单元格内容区变窄；还原列宽时必须先扣间距再分列。
+- **★`pct`/`auto` 同样被丢弃、缺省沿表级继承**：`Any width value of type pct or auto for this element shall be ignored`，省略则 `inherit the cell spacing from the associated table level` → 只有 `dxa` 算数（同 r1378B-3 的度量口径）。
+- **提升层**：工具（列宽还原）/ 可复用 Skill（“表格总宽对不上/单元格内容被挤窄”归因）。触发词：tblCellSpacing、row-level、inside text margins、not increase table width。
+## r1378C-2 · `w:tblLook` 是**表样式条件格式的开关组**：默认开行/列带状、关闭首末行与首末列，且只挂在 `tblPrEx` 上（来源：Microsoft Learn《Table Style Conditional Formatting Settings Exception》`wordprocessing.tablelook` 200 / 141,012 B，2026-12-16 r1378C 实拉；逐串命中 `tblLook (Table Style Conditional Formatting Settings Exception)` / `the components of the conditional formatting of the referenced table style` / `A table style can specify up to six different optional conditional formats` / `The default setting is to apply the row and column banding formatting, but not the first row, last row, first column, or last column formatting` / `firstColumn (First Column)` / `firstRow (First Row)` / `lastColumn` / `lastRow` / `ST_OnOff` / `Parent Elements tblPrEx`；全库 `tblLook` 0）
+
+- **★默认值是“开带状、关首末”**：`The default setting is to apply the row and column banding formatting, but not the first row, last row, first column, or last column formatting` → 一份“首行该加粗却没加粗”的文档，很可能只是 `tblLook@firstRow` 未开，不是样式缺失。
+- **★六个条件格式是“可开可关”的位，不是六个样式**：`up to six different optional conditional formats`，属性全为 `ST_OnOff`（`firstRow`/`lastRow`/`firstColumn`/`lastColumn`/`noHBand`/`noVBand`）→ 解析表观样式要“样式定义 × 这六个开关”双读。
+- **★它不在 `tblPr` 里**：`Parent Elements tblPrEx` → 只能出现在“表格级属性例外”上（配合 r1378C-3）；在 `tblPr` 下找不到它是正常的，不是文档坏了。
+- **提升层**：工具（表样式还原）/ 可复用 Skill（“表头没加粗/隔行底色丢了”归因）。触发词：tblLook、conditional formatting、banding、firstRow、ST_OnOff、tblPrEx。
+## r1378C-3 · `w:tblPrEx` 是**行级的整表属性替换**：合并两张表后，第二张表的外观靠它保住；`tblPr` 里找不到的属性要来这里找（来源：Microsoft Learn《Table-Level Property Exceptions》`wordprocessing.tablepropertyexceptions` 200 / 149,916 B，2026-12-16 r1378C 实拉；逐串命中 `tblPrEx (Table-Level Property Exceptions)` / `shall be applied to the contents of this row in place of the table properties specified in the tblPr element` / `typically used in cases involving legacy documents, as well as cases where two existing independent tables are merged (in order to prevent the look of the second table from being superseded by the first table)` / `Parent Elements tr` / `jc (Table Alignment Exception)` / `shd (Table Shading Exception)` / `tblBorders (Table Borders Exceptions)` / `tblCellMar (Table Cell Margin Exceptions)`；全库 `tblPrEx` 3 均为顺序/名称提及，无替换语义）
+
+- **★语义是“替换”不是“叠加”**：`in place of the table properties specified in the tblPr element` → 该行用例外里的属性取代表级属性；解析时“行属性未生效”要先判是否被 `tblEx` 覆盖。
+- **★它是“两张表被合并”的痕迹**：`two existing independent tables are merged (in order to prevent the look of the second table from being superseded by the first table)` → 一份文档里出现 `tblPrEx`，通常意味着**视觉上两张表、结构上一张表**；抽取要按 `tblPrEx` 分段，否则会把两张表当成一张表输出。
+- **★可替换的子元素是有名单的**：`jc / shd / tblBorders / tblCellMar / …`（含 `tblLook`，见 r1378C-2）→ 只在这个名单内的属性支持行级例外；名单外的属性仍归 `tblPr`。
+- **提升层**：工具（多表分段抽取）/ 工作流（合并表还原为两张）/ 可复用 Skill（“文档里两张表被合并成一张”归因）。触发词：tblPrEx、property exceptions、in place of、merged tables、tblBorders exception。
+## r1379A-1 · `w:gridBefore` 是“本行起点不贴第一列”：行可以少几格，但列总数不变（来源：Microsoft Learn《Grid Columns Before First Cell》`wordprocessing.gridbefore` 200 / 133,778 B，2026-12-16 r1379A 实拉；逐串命中 `gridBefore (Grid Columns Before First Cell)` / `the number of grid columns in the parent table's table grid` / `which must be skipped before the contents of this table row (its table cells) are added to the parent table` / `tables whose leading edge (left for left-to-right tables, right for right-to-left tables) does not start at the first grid column` / `If this element is omitted, then its value shall be assumed to be zero grid units` / `If this element's value is larger than the size of the table grid, then the value shall be ignored and the first cell in the row can span the full table grid` / `Parent Elements trPr`；全库 `gridBefore` 0）
+
+- **★行首留白由行声明，不由空格子表达**：`must be skipped before the contents of this table row` → 某行左侧空出一块，是 `trPr` 里的计数，`tc` 根本没写。按“tc 数推列号”的解析器会把该行所有内容整体左移 N 列。
+- **★它是 `trPr`（行级）不是 `tcPr`（格级）**：`Parent Elements trPr` → 想给“这一行少几格”做修正，写进 `trPr`；写进 `tcPr` Word 会忽略。
+- **★越界值不是报错而是整条忽略**：`larger than the size of the table grid … shall be ignored and the first cell in the row can span the full table grid` → 见到超界 `gridBefore`，正确推断是该行首格吃掉整个网格宽，而不是“表坏了”。
+- **★左右方向相反**：`left for left-to-right tables, right for right-to-left tables` → RTL 文档里这块留白在右侧，按左对齐硬读会把行内容错位到另一边。
+- **提升层**：工具（行列号还原）/ 可复用 Skill（“表格某行内容左移一列”归因）。触发词：gridBefore、trPr、行首跳过、RTL 表、列号错位。
+
+## r1379A-2 · `w:gridAfter` 是行尾退出网格：与行内剩余空间冲突就整条忽略（来源：Microsoft Learn《Grid Columns After Last Cell》`wordprocessing.gridafter` 200 / 133,484 B，2026-12-16 r1379A 实拉；逐串命中 `gridAfter (Grid Columns After Last Cell)` / `which shall be left after the last cell in the table row` / `If this element conflicts with the remaining size of the document grid after all table cells in this row have been added to the grid, then it shall be ignored` / `If this element is not specified, then its value shall be assumed to be zero grid units` / `Parent Elements trPr`；全库 `gridAfter` 0）
+
+- **★`gridBefore` + `gridAfter` + `gridSpan` 三者相加必须回到 `gridCol` 数**：`shall be left after the last cell` → 一行的占用 = 前跳 + Σ(各 tc 的 span) + 后留。哪一项缺记，整行就少算列。
+- **★冲突时“晚到者”被丢**：`conflicts with the remaining size of the document grid after all table cells in this row have been added to the grid, then it shall be ignored` → 先算格子、再放 `gridAfter`；所以“行尾空格宽度对不上”优先怀疑 `gridAfter` 被忽略，而不是列宽算错。
+- **★它不撑表：只是让该行提前收尾**：与 r1378C-1（`tblCellSpacing` 不撑宽整表）同一类“行级声明只影响本行”，别把 `gridAfter` 当“加宽最后一格”。
+- **提升层**：工具（行占用校验）/ 工作流（表格结构一致性检查：每行前跳+span+后留 == 列数）。触发词：gridAfter、行尾空列、gridCol 对不上、结构校验。
+
+## r1379A-3 · 带状底色是“每 N 行”不是“隔行”：`w:tblStyleRowBandSize` 定义带宽，且它属于表样式、不在表里（来源：Microsoft Learn《Number of Rows in Row Band》`wordprocessing.tablestylerowbandsize` 200 / 134,400 B，2026-12-16 r1379A 实拉；逐串命中 `tblStyleRowBandSize (Number of Rows in Row Band)` / `specifies the number of rows which shall comprise each a table style row band for this table style` / `allowing row band formatting to be applied to groups of rows (rather than just single alternating rows)` / `If this element is omitted, then the default number of rows in a single row band shall be assumed to be 1` / `band1Horiz row banding conditional formatting must be applied to row 1 through 3, 7 through 9` / `w:tblStyleRowBandSize w:val="3"` / `Parent Elements tblPr`；全库 `RowBandSize` / `band1Horiz` 均 0）
+
+- **★“隔行变色”只是 N=1 的默认情形**：`applied to groups of rows (rather than just single alternating rows)` → 看到 3 行同色再 3 行另一色，不是手工涂色，是 `w:val="3"` 的带状色。
+- **★它在表样式的 `w:tblPr` 里，不在文档表格的 `w:tblPr` 里**：示例外壳是 `<w:style w:type="table" …>` → 想改带宽要改样式定义（或该表的 `tblPrEx`），直接给表格加这个元素不生效。
+- **★省略即 1，不需要显式写**：`default … shall be assumed to be 1` → 解析器读不到该元素时按 1 处理，别把“缺失”当“无带状”。
+- **★该页 ISO 正文有一处行/列串台**：示例句写 `the width of each row band must be 3 columns`（应为 rows）→ 引用这条时以属性名与后半句 `row 1 through 3, 7 through 9` 为准，别照抄“columns”。
+- **★与 `tblLook` 配对读**：`tblLook`（r1378C-2）管“带状开不开”，`RowBandSize` 管“带多宽”，两者都缺一就读不出表观底色。
+- **提升层**：工具（表观样式还原）/ 可复用 Skill（“隔行底色错位/丢失”归因）。触发词：tblStyleRowBandSize、row band、band1Horiz、隔行变色、带状宽度。
+## r1379B-1 · 单元格边框冲突是“三步裁决”而不是“谁后写谁赢”：空格距才裁决、`nil/none` 让位、格边框压表边框（来源：Microsoft Learn《Table Cell Borders》`wordprocessing.tablecellborders` 200 / 152,189 B，2026-12-16 r1379B 实拉；逐串命中 `tcBorders (Table Cell Borders)` / `using the eight border types defined by its child elements` / `If the cell spacing for any row is non-zero` / `then there is never a border conflict` / `all table, table-level exception, and table cell borders shall be displayed` / `If the cell spacing is zero, then there can be a conflict between two adjacent cell borders` / `If either conflicting table cell border is nil or none (no border), then the opposing border shall be displayed` / `If a cell border conflicts with a table border, the cell border always wins`；全库 `border conflict` / `nil or none` / `cell border always wins` 均 0）
+
+- **★第一步就分流：有间距＝没有冲突**：`If the cell spacing for any row is non-zero … then there is never a border conflict` → 表上只要 `tblCellSpacing` 非零（r1378C-1），两条边框并存显示，所有“哪条边框盖住哪条”的推理都不适用。→ 判据：**调边框合并前先看有没有 `tblCellSpacing`**，有就先关掉它再谈冲突。
+- **★无边框是“让位”不是“胜出”**：`If either conflicting table cell border is nil or none (no border), then the opposing border shall be displayed` → `nil`/`none` 在裁决里等于零票，另一条直接显示；把 `none` 当“把边框擦掉”是反的。
+- **★层级胜负是固定的：格压表**：`If a cell border conflicts with a table border, the cell border always wins` → 单元格级永远大于表级（也大于 `tblPrEx` 级），不存在“后写覆盖”。想改一条边，改在真正生效的那一层才有效。
+- **提升层**：工具（边框渲染还原）/ 可复用 Skill（“某条边框不显示/多出一条”归因）。触发词：tcBorders、border conflict、nil、none、tblCellSpacing、格边框压表边框。
+
+## r1379B-2 · 同层边框按“线型编号”比大小、同权重再按固定优先级、还平才比亮度（来源：Microsoft Learn《Table Cell Borders》`wordprocessing.tablecellborders` 同一 ISO 段，2026-12-16 r1379B 实拉；逐串命中 `Each border shall then be assigned a weight using the following formula` / `The border number shall be determined by this list` / `If the borders have an equal weight, than the higher of the two on this precedence list shall win` / `If the borders have an identical brightness value above, then they are functionally identical` / `the first border in reading order should be displayed`；全库 0）
+
+- **★线型有内置权重序，不是视觉粗细**：ISO 给了一张 `single … inset` 的编号表（1→25 递增；`single=1`、`thick=2`、`double=3`、`dotted=4`、`dashed=5` … `inset=25`），**编号大的胜**。→ 判据：`dashed` 打不过 `dotted`，尽管看上去虚线更明显；别按“看起来更粗”猜。（清单只作实例，不要背表：记住“编号越大越优先 + 同号再走优先级表”这两条规则即可。）
+- **★同权重走第二张表（与编号表顺序不同）**：`the higher of the two on this precedence list shall win` → 第二层是独立的有序列表，顺序与权重编号表并不一一对应，两张表不能互相代入。
+- **★还平就比亮度，全程相同则按阅读顺序取先出现的**：`The color with the smaller brightness value shall win` → 最后兜底是 `the first border in reading order should be displayed`，即结果依赖“谁在前”，属于**顺序敏感的渲染结果**——抽取时不能假定“同一份表格边框必一致”。
+- **★所以“同一张表边框不一致”是合法输出**：三层裁决（权重→优先级→亮度/顺序）会挑出一条，另一条被丢弃；看到半条粗线半条细线，先按这三级解释，别急着判文档损坏。
+- **提升层**：工具（边框样式还原）/ 可复用 Skill（“边框粗细不一致”归因）。触发词：border weight、precedence list、brightness、reading order、边框不一致。
+
+## r1379B-3 · 修订态下的纵向合并另有独立元素 `w:cellMerge`：它是“改过”的记录，不是当前状态（来源：Microsoft Learn《Vertically Merged/Split Table Cells》`wordprocessing.cellmerge` 200 / 135,015 B，2026-12-16 r1379B 实拉；逐串命中 `cellMerge (Vertically Merged/Split Table Cells)` / `the vertical merge state of the parent table cell has been modified while revisions were being tracked for the document` / `The vmerge and vmergeOrig attributes on this element specify the original and revised vertical merge states` / `w:cellMerge w:id="0" w:vMerge="cont"` / `CT_CellMergeTrackChange` / `Parent Elements tcPr`；全库 `cellMerge` 0）
+
+- **★两套元素，两种语义**：静态合并是 `tcPr/w:vMerge`（r1364A-1 语境），修订记录是 `tcPr/w:cellMerge`（带 `w:id`）。→ 判据：**同一格里两个都出现＝“正在被改”，只按 `vMerge` 读会拿到旧状态**。
+- **★`vMerge` 与 `vMergeOrig` 分别是“改后/改前”**：`specify the original and revised vertical merge states` → 读修订文档要三态（原文 / 修订 / 接受后），`vMergeOrig` 是回滚依据，不是当前值。
+- **★它说明“这一格被合进来了”，不是“这一格是合并体”**：示例里被合并的下格写 `w:vMerge="cont"`、内容仍在 → 抽取时空格不等于空数据，内容藏在被并的下格里。
+- **提升层**：工具（修订态表格抽取）/ 工作流（接受/拒绝修订的差异比对）。触发词：cellMerge、vMergeOrig、tracked changes、修订、纵向合并。
+## r1379C-1 · 段落制表位是“逐层累加”而不是“上层覆盖下层”，悬挂缩进还会自动生成一个（来源：Microsoft Learn《Set of Custom Tab Stops》`wordprocessing.tabs` 200 / 136,880 B，2026-12-16 r1379C 实拉；逐串命中 `tabs (Set of Custom Tab Stops)` / `If this element is omitted on a given paragraph, its value is determined by the setting previously set at any level of the style hierarchy` / `this property is additive` / `tab stops at each level in the style hierarchy are added to each other to determine the full set of tab stops for the paragraph` / `A hanging indent specified via the hanging attribute on the ind element` / `shall also always implicitly create a custom tab stop at its location` / `w:tab w:val="left" w:pos="2160"`；全库 `tabStops` 0、`w:tabs` 0）
+
+- **★制表位是最反直觉的一类属性**：多数段落属性是“就近优先、后写覆盖”，`tabs` 原文写的是 `additive` + `added to each other` → **样式链上每一层的制表位叠加成全集**，不是下层替换上层。→ 判据：**某段列布局里多出几个对齐点，先查它吃了样式层的制表位**，别怪段落自己写了什么。
+- **★悬挂缩进会“凭空”加一个制表位**：`A hanging indent … shall also always implicitly create a custom tab stop at its location` → 段落没显式写 `tabs` 也可能有制表位；抽取段落版式时要先把 `ind@hanging` 折算进去。
+- **★没写不是“无制表位”而是“沿用链上已有”**：`that previous setting remains unchanged` → 只在该层压根没声明时才是空集，读成“缺省即无”会漏掉整条链的制表位。
+- **提升层**：工具（段落版式还原）/ 可复用 Skill（“制表位数量对不上”归因）。触发词：tabs、tab stop、additive、hanging indent、制表位。
+
+## r1379C-2 · `w:spacing` 是“同名两义”：`rPr` 里那份是**字距**、按 1/20 点计价、可为负（来源：Microsoft Learn《Character Spacing Adjustment》`wordprocessing.spacing` 200 / 134,004 B，2026-12-16 r1379C 实拉；逐串命中 `spacing (Character Spacing Adjustment)` / `the amount of character pitch which shall be added or removed after each character in this run` / `has an effect equivalent to the additional character pitched added by a document grid applied to the contents of a run` / `w:spacing w:val="200"` / `the contents of this run appear as if they have 10 additional points of spacing added between them` / `Specifies a positive or negative measurement in twentieths of a point (equivalent to 1/1440th of an inch)` / `ST_SignedTwipsMeasure` / `Parent Elements rPr`；全库 `w:spacing` 2 处均为段落行距语境）
+
+- **★同名不同义，先看父元素**：`Parent Elements rPr` → 这份 `spacing` 是**字距**（字符间加/减的空隙）；`pPr` 里那份才是行距（已见 r1128B 的 `line="276" lineRule="auto"` 1.15 倍）。→ 判据：**看到 `spacing` 先定位它在 `rPr` 还是 `pPr`**，判错就会把“字变稀”读成“行变高”。
+- **★换算记一个数：200 拆 20 得 10**：`val="200"` → `10 additional points`（twinps 除以 20 是点）。示例 200→10pt，可反推公式，不用另找表。
+- **★它允许负值，且是 SignedTwips**：`positive or negative measurement` / `ST_SignedTwipsMeasure` → 字距可以收紧（负值），不是只能加宽；按无符号解析会把负值当成巨大正数。
+- **★它和文档网格是“等效替代”关系**：`equivalent to the additional character pitched added by a document grid` → 网格给的额外字距与 `rPr/spacing` 效果同类，两者同时存在时不要重复相加（衔接 r1370A-4 的 `snapToGrid`）。
+- **提升层**：工具（字距/行距判读）/ 可复用 Skill（“字间距变稀/变紧”归因）。触发词：spacing、character pitch、SignedTwips、字距、rPr。
+
+## r1379C-3 · 表格的题注与说明是“表级可访问性文本”：正文里看不见，抽取要专门收（来源：Microsoft Learn《Table Caption》《Table Description》`wordprocessing.tablecaption` 200 / 133,020 B 与 `wordprocessing.tabledescription` 200 / 133,240 B，2026-12-16 r1379C 实拉；逐串命中 `tblCaption (Table Caption)` / `This element specifies the caption for the table` / `w:tblCaption w:val="Here is the caption of the table"` / `tblDescription (Table Description)` / `This element specifies the description for the table` / `w:tblDescription w:val="Here is the description of the table"`；全库 `tblCaption` 0、`tblDescription` 0）
+
+- **★它们是 `tblPr` 的成员，不在正文流里**：示例外壳是 `<w:tbl><w:tblPr>…` → 按“遍历 `w:p` 取文字”的抽取器永远拿不到它们；表格语义（这张表在说什么）会整块丢失。
+- **★两个字段分工不同**：`caption` 是“标题”（人读的短名），`description` 是“说明”（长一点的解释）→ 做文档摘要时把 `caption` 当表名、`description` 当补充，别合并成一个字段覆盖。
+- **★它们排在 `tblPr` 序列的尾部（2010+）**：与既有 `tblPr` 子元素顺序清单一致（`tblLook` 之后才是 2010 的 caption/description/prChange）→ 手写或重排 `tblPr` 时这两项必须放在末尾，否则 Word 报“内容有问题”。
+- **★可访问性检查的抓手**：缺失即“表没有替代文本”，属可批量统计的合规缺口；给文档做无障碍体检时按“每张 `w:tbl` 是否有 `tblCaption`/`tblDescription`”计数。
+- **提升层**：工具（表格语义抽取与无障碍体检）/ 工作流（文档交付前检查）。触发词：tblCaption、tblDescription、表题注、替代文本、可访问性。
+
+## r1380A-1 · `w:kern` 不是开关而是“最小字号阈值”：小于阈值就不做字距调整（来源：Microsoft Learn《Font Kerning》`wordprocessing.kern` 200 / 133,400 B，2026-12-16 r1380A 实拉；逐串命中 `kern (Font Kerning)` / `The val attribute specifies the smallest font size which shall have its kerning automatically adjusted` / `If the font size in the sz element` / `then no font kerning shall be performed`；全库 `w:kern` 0、`字距调整` 0）
+
+- **★val 是阈值，不是 true/false**：val＝“会被自动做字偶调整的最小字号”，单位半磅；`sz` 比它小就整段不 kern。官方示例：`kern val="28"`（14pt）配 `sz val="22"`（11pt）→ **不** kern，因为该设置只作用于 14pt 及以上；改成 `kern val="22"` 配 `sz val="22"` 就 kern（**小于等于**才算命中）。
+- **★三态而非两态**：省略＝沿用样式链上一层的设置；链上从未出现＝不做字距调整。所以“文档里搜不到 `w:kern`”既不能判为关闭、也不能判为开启。
+- **★与相邻两项互不替代**：`kern`＝字形对的自动收放（本项）、`rPr/w:spacing`＝人工字距（r1379C-2）、`rPr/w:w`＝字宽缩放（r1380A-3）。三者都能让一段字“变紧/变松”，混为一谈会把排版差异归错因。
+- **★改字号会让生效性翻转**：批量把 11pt 提到 14pt，本来被阈值挡住的字距会突然生效 → 交付前改字号要连带复核 kern。
+- **提升层**：工具（docx 字符级排版审计）/ 可复用 Skill（“改字号必查 kern”）。触发词：kern、字距、字偶、kerning、字号阈值。
+
+## r1380A-2 · 上下标有两条路：`vertAlign`（枚举，渲染器缩小字号）与 `position`（显式半磅偏移，字号不变）——只扫一条必漏（来源：Microsoft Learn《Subscript/Superscript Text》`wordprocessing.verticaltextalignment` 200 / 133,813 B 与《Vertically Raised or Lowered Text》`wordprocessing.position` 200 / 133,510 B，2026-12-16 r1380A 实拉；`vertAlign (Subscript/Superscript Text)` / `position (Vertically Raised or Lowered Text)` / `without altering the font size of the contents` / `rendered in a smaller size above the default baseline`；全库 `w:position` 0、`提升与下降` 0）
+
+- **★两条机制并列存在**：`vertAlign` 取枚举 `baseline|superscript|subscript`；`position` 取带符号半磅值，**正数抬高、负数降低**，`val="24"`＝抬高 12pt。同一份文档里两者可同时出现。
+- **★官方对 vertAlign 的表述自带张力**：一边说“不改变字号”，一边说“以更小的字号渲染在上方” → 实际实现是**缩小＋上移**；而 `position` 只移动基线、字形尺寸原样。判“这是上标还是只是抬高”要靠元素名，不能靠视觉。
+- **★抽取必扫两处**：脚注标记、单位（m²、cm³）、化学式常被 `position` 表示；只按 `vertAlign` 检索会整类漏掉。检测脚本同时读 `rPr/vertAlign/@val` 与 `rPr/position/@val`。
+- **★转成纯文本时差别会丢**：两种写法落地成一行字符后无法还原 → 需要保留上下标语义时，转换前先打标记（如上标用 `^` 包一层）。
+- **提升层**：工具（脚注/单位/化学式识别）/ 工作流（文档还原校验）。触发词：vertAlign、position、上标、下标、基线偏移。
+
+## r1380A-3 · `w:w`（字符缩放）改的是“字宽”，`spacing` 改的是“字距”；且文档页按类名建页，按元素名搜不到（来源：Microsoft Learn《Expanded/Compressed Text》`wordprocessing.characterscale` 200 / 133,504 B，2026-12-16 r1380A 实拉；`w (Expanded/Compressed Text)` / `as opposed to the spacing element` / `adding additional character pitch but not changing the width of the actual characters` / `100% of its normal width`；全库 `characterscale` 0、`字符缩放` 0）
+
+- **★官方把两者写在同一句里做对照**：`w` 是“拉伸或压缩每个字符本身”，`spacing` 是“靠增加字符间距来扩缩、但**不改变字符在行上的实际宽度**”。视觉上都像“变宽”，一个是字形被横向拉伸，一个只是多留白。
+- **★取值与缺省**：val 是百分比整数（`<w:w w:val="200"/>`＝200%），省略且链上从未设置＝100% 正常宽度。
+- **★页面检索的坑：按类名建页，不按元素名**。`w:w` 的文档页在 `documentformat.openxml.wordprocessing.characterscale`（类名 `CharacterScale`）；拿元素名 `w` 去拼 URL 一定 404。本轮实测同样 404 的还有 `sectprchange` / `symbolem` / `proofingerror` —— 404 大概率是“页面名不对”，不要据此判“没有这个能力”。
+- **★比对两份稿的“字变宽”**：先判是字形缩放（`w`）还是间距（`spacing`）还是字距（`kern`，r1380A-1），三者结论完全不同（前者影响行内字宽、后两者影响占位）。
+- **提升层**：工具（字符级排版差异比对）/ 可复用 Skill（判“变宽”先分字形与间距）。触发词：w:w、字符缩放、膨胀字、CharacterScale、字宽。
+
+## r1380B-1 · 文本框不是“一段一个框”：相邻段属性全同才同框，锚定基准是其后第一个普通段（来源：Microsoft Learn《Text Frame Properties》`wordprocessing.frameproperties` 200 / 140,553 B，2026-12-16 r1380B 实拉；逐串命中 `framePr (Text Frame Properties)` / `specified simply by the presence of the framePr element` / `If the set of attribute values specified on two adjacent paragraphs is identical` / `are different text frames because of the differing h value` / `relative to the next paragraphs in the document which is itself not part of a text frame`；全库 `framePr` 0）
+
+- **★在场即入框**：段落 `pPr` 里出现 `framePr` ＝ 该段属于某个文本框；元素缺席＝不属于任何文本框。没有“框容器元素”可找，别去搜一个不存在的 `w:textbox`。
+- **★成框判据是“属性值集合完全相同”，不是相邻**：相邻两段属性全同＝同一个框；只要有一个属性不同就**拆成两个框**——官方示例两段只差 `w:h` 的 811 与 810，就被判为两个不同文本框。还原“一个框里的多段文字”要按属性指纹聚类，不能按“挨着就算一个”。
+- **★锚定基准是“其后第一个非框段落”**：框的位置相对该普通段落计算 → 那个普通段被删或挪走，整个框会跳位。改稿时先确认框后面有没有“锚段”。
+- **★抽取顺序陷阱**：`framePr` 段落仍在正文流里，但视觉上被搬到独立区域 → 按 XML 顺序读会插在错误的上下文中间；要还原版面就按 `w:x`/`w:hAnchor`/`w:vAnchor` 重算，别按阅读顺序当正文。
+- **★首字下沉共用同一个元素**：`CT_FramePr` 还带 `w:dropCap`（下沉/悬挂首字）→ 首字下沉不是“正文首字”，抽取时会被当成正常字符拼进正文。
+- **提升层**：工具（版面还原与正文净出）/ 工作流（改稿前查锚段）。触发词：framePr、文本框、首字下沉、版面还原。
+
+## r1380B-2 · `textDirection` 同名两宿主（段落 `pPr` / 单元格 `tcPr`），竖排文字的字符流方向要按流向重排（来源：Microsoft Learn《Paragraph Text Flow Direction》《Table Cell Text Flow Direction》同页 `wordprocessing.textdirection` 200 / 135,672 B，2026-12-16 r1380B 实拉；`textDirection (Paragraph Text Flow Direction)` / `textDirection (Table Cell Text Flow Direction)` / `inherit the text flow settings from the parent section` / `btLr`；全库 `textFlow` 0、`btLr` 0）
+
+- **★一个页面装了两个同名元素**：挂 `pPr` 的管段落文字流向，挂 `tcPr` 的管单元格文字流向；取值如 `btLr`（从下到上、从左到右）。此前按 `tablecelltextdirection` 取页 404，但该页两义俱全 → **404 只说明页面名不对，不说明元素不存在**（与 r1380A-3 同一现象）。
+- **★省略是三级回退**：先看样式链上有没有、没有则段落**继承父节（section）**的流向设置。所以“段落没写 `textDirection`”也未必是横排。
+- **★中文报表的竖排表头**：单元格竖排后字符流是自下而上；直接按 XML 文本转横排会得到“字都对、顺序倒”的结果 → 转置前先读流向，按流向重排字符。
+- **★判据是“宿主”不是“元素名”**：和 r1379C-2 的 `spacing` 一样，同名元素要凭父元素分辨语义；见到 `textDirection` 先确认它挂在 `pPr` 还是 `tcPr`。
+- **提升层**：工具（竖排表头/竖排标题还原）/ 工作流（中文版式文档抽取）。触发词：textDirection、textFlow、btLr、竖排、文字流向。
+
+## r1380B-3 · custom XML 的空元素会“显示”占位文字：抽到的是提示语不是数据（来源：Microsoft Learn《Custom XML Element Placeholder Text》`wordprocessing.customxmlplaceholder` 200 / 134,649 B，2026-12-16 r1380B 实拉；逐串命中 `placeholder (Custom XML Element Placeholder Text)` / `when the contents of this custom XML markup are empty` / `If this custom XML element does contain run content, then this text shall not be displayed` / `[Fill in your name]`；全库 `customXmlPr` 0）
+
+- **★触发条件是“没有 run”**：`customXmlPr/w:placeholder/@val` 只有在被包裹的 custom XML 元素里**一个 run 都没有**时才显示；有 run 内容就不显示。
+- **★抽取要先判空再看文字**：读到 customXml 里的字符串时，先检查其下有没有 `w:r`；没有就往“这是占位提示”处理，否则会把 `[Fill in your name]` 这类模板提示当真实值入库。
+- **★和内容控件的占位是两套机制**：`sdt` 用 `sdtPr` 里的 `showingPlcHdr` 标志位；custom XML 用独立的 `placeholder` 元素。两条都要排除，只堵一条仍会漏。
+- **★反向用法（交付前自查）**：给别人填的模板，占位语应放在这两处；如果占位语写成普通正文字符串，就既查不到也删不净 → 模板体检时统计“占位文字是否走了正规通道”。
+- **提升层**：工具（抽取防伪数据）/ 可复用 Skill（空值判定先看有无 run）。触发词：customXml、placeholder、占位文字、showingPlcHdr、模板空值。
+
+## r1380C-1 · 中文强调有三条视觉路线：着重号（`w:em`）不是下划线、不是高亮——只认粗斜体就会漏掉整类强调（来源：Microsoft Learn《Emphasis Mark》`wordprocessing.emphasis` 200 / 133,026 B，2026-12-16 r1380C 实拉；逐串命中 `em (Emphasis Mark)` / `an additional character that is rendered above or below the main character glyph` / `displayed for each non-space character in this run` / `w:em w:val="dot"`；全库 `w:em` 0、`着重号` 0、`emphasis mark` 0）
+
+- **★它是“额外字符”不是线条**：着重号在**每个非空格字符**上方或下方叠印一个附加字符（`val="dot"` 即每字下方一点），空格不加。所以它既不是 `w:u` 的下划线，也不是 `w:highlight` 的底色。
+- **★中文文档的强调路线共三条**：加粗/斜体（字形）、下划线（线条）、着重号（附加字）＋高亮（底色，r1380C-2）→ 抽取“哪句话被强调过”时只扫 `b`/`i` 会漏掉中文稿里最常见的着重号。
+- **★它是字符级属性，必须挂在 `rPr` 上**：示例外壳 `<w:r><w:rPr><w:em w:val="dot"/>`；想标“整段强调”要逐 run 标，段落级没有对应开关。
+- **★页面名仍按类名**：`w:em` 的页在 `wordprocessing.emphasis`（类 `Emphasis`），按元素名 `em` 搜不到（第三次命中“类名建页”规律，见 r1380A-3 / r1380B-2）。
+- **提升层**：工具（强调语义抽取与改稿比对）/ 可复用 Skill（“找强调”三条路线一起扫）。触发词：w:em、着重号、强调标记、emphasis、dot。
+
+## r1380C-2 · `w:highlight` 会**压过** `w:shd` 底纹：屏幕上看到的颜色未必是底纹设的，改色要两处一起清（来源：Microsoft Learn《Text Highlighting》`wordprocessing.highlight` 200 / 133,340 B，2026-12-16 r1380C 实拉；逐串命中 `highlight (Text Highlighting)` / `the background shading shall be superseded by the highlighting color` / `w:highlight w:val="yellow"` / `w:shd w:themeFill="accent2"` / `the highlighting supersedes the shading`；全库 `w:highlight` 0）
+
+- **★优先级写死在规范里**：同一 run 同时有 `shd`（底纹）与 `highlight`（高亮）时，**显示的是高亮色，底纹被取代**。官方示例：`highlight val="yellow"` ＋ `shd themeFill="accent2"` → 屏幕上是黄底。
+- **★所以“读颜色”只读 `shd` 会读错**：抽取或比对批注底色时先看有无 `highlight`，有就以它为准；`shd` 只在对没有高亮的 run 生效。
+- **★两者的取值空间不同**：`highlight` 是**固定命名色枚举**（yellow/green/cyan…，不能自定义 RGB、不能主题色）；`shd` 才吃 `color`/`themeFill`/`pattern`。想要“品牌色高亮”只能用底纹，用了高亮就只能从 16 个名字里挑。
+- **★改版实操**：要把黄底改成品牌底色，必须**删 `highlight` 再设 `shd`**；只加 `shd` 不改观感（被压住），只删 `shd` 会让底色失踪（高亮还在）。
+- **提升层**：工具（底色归属判定）/ 工作流（改配色两步走）。触发词：highlight、高亮、底纹、shd、supersede。
+
+## r1380C-3 · `w:noProof` 是“别报错”不是“没错”：错字检查会在这里整段假阴性（来源：Microsoft Learn《Do Not Check Spelling or Grammar》`wordprocessing.noproof` 200 / 133,507 B，2026-12-16 r1380C 实拉；逐串命中 `noProof (Do Not Check Spelling or Grammar)` / `shall not report any errors when the document is scanned for spelling and grammar` / `suppressing the results` / `w:noProof w:val="true"`；全库 `w:noProof` 0）
+
+- **★语义是“不报错”，实现自由**：规范明确写“抽查还是仅压制结果”由实现自定 → 你在文档里看不到红线，可能只是**结果被压制**，字仍然是错的。
+- **★三级状态同前**：省略＝沿样式链；链上从未出现＝正常检查。所以“某段从没红过”要查它或它所在样式有没有 `noProof`。
+- **★对校对流程的直接影响**：拿“Word 有没有报红”当错字验收指标，会被 `noProof` 段落整段骗过去（代码片段、术语表、外语引文常被这样设）。自建检查要么忽略 `noProof` 直接跑文本校验，要么在报告里标注“此段不参与”。
+- **★反向红线（合规）**：交付前用 `noProof` 把红线藏起来是掩盖不是修正 → 只允许用在代码/公式/专名段，且要在交付说明里写明哪些段未参与拼写校验。
+- **提升层**：工具（校对假阴性排查）/ 可复用 Skill（“没报错≠没错”）。触发词：noProof、拼写检查、语法检查、假阴性、压制结果。

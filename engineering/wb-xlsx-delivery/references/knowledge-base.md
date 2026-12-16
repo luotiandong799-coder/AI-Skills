@@ -416,3 +416,27 @@
 - **★`customHeight` 是“默认行高被改过”的旗标**：原文 `True if defaultRowHeight value has been manually set, or is different from the default value`；规则是“多数行同高但非默认高 → 写进 `defaultRowHeight` 并置 `customHeight`，只有不同的行才逐行写 `ht`” → 设了 `defaultRowHeight` 忘带 `customHeight`，Excel 会按默认值重算。
 
 - **提升层**：工具（sheetFormatPr 的两套默认值与旗标）/ 工作流（整表定高再逐行微调）/ 可复用 Skill（“行高设了没用”“列宽差几像素”归因）。触发词：sheetFormatPr、defaultRowHeight、defaultColWidth、baseColWidth、customHeight。
+
+## r1377C-1 · `autoFilter` 用 `ref` 框住整个数据区，条件下挂在 `filterColumn`，父位四处（来源：Microsoft Learn《AutoFilter 类》spreadsheet.autoFilter 138,841B，2026-12-16 r1377C 实拉复核；逐串命中 `AutoFilter temporarily hides rows based on a filter criteria, which is applied column by column to a table of data in the worksheet` / `This collection expresses AutoFilter settings` / `ref (Cell or Range Reference)` / `Reference to the cell range to which the AutoFilter is applied` / `Parent Elements customSheetView (18.3.1.25); filter (18.10.1.33); table (18.5.1.2); worksheet (18.3.1.99)` / `CT_AutoFilter`）
+- **★`ref` 框的是“整个数据集”不是“某一列”**：示例 `ref="B3:E8"` 把表头与数据一起圈住；筛选条件不写在 `ref` 上，而是按列进子元素 `filterColumn`。
+- **★四个父位＝四种作用域**：`worksheet`（整表筛选）、`table`（表对象自带筛选）、`filter`（定义名称的高级筛选）、`customSheetView`（自定义视图里存的一份筛选）。同一套条件换个挂点就换作用范围。
+- **★`filterMode` 不是开关**（r1373C-2）：它只是“本表有筛选在开”的状态；要开筛选必须写 `autoFilter` 本体，清完筛选 `filterMode` 归零。
+- **子元素三件**：`filterColumn`（逐列条件）、`sortState`（筛选后排序）、`extLst`。
+- **提升层**：工具（ref／父位）／工作流（模板预置筛选、表对象筛选）／可复用 Skill（“筛选没生成”归因：只写了 filterMode）。触发词：autoFilter、ref、筛选、filterMode。
+
+## r1377C-2 · `filterColumn` 的 `colId` 是筛选区内零基列号；无条件列不写该元素；按钮可见性两旗标（来源：Microsoft Learn《FilterColumn 类》spreadsheet.filterColumn 148,471B，2026-12-16 r1377C 实拉复核；逐串命中 `The filterColumn collection identifies a particular column in the AutoFilter range` / `If a column in the AutoFilter range has no criteria specified, then there is no corresponding filterColumn collection expressed for that column` / `colId (Filter Column Data)` / `Zero-based index indicating the AutoFilter column to which this filter information applies` / `hiddenButton (Hidden AutoFilter Button)` / `showButton (Show Filter Button)` / `merged with another cell, the filter button can be hidden`）
+- **★`colId` 从 `autoFilter/@ref` 左边界起算**：`ref="B3:E8"` 时 `colId="1"` 指第二列（D 列），既不是工作表列号也不是绝对列号；照绝对列号写会筛错列。
+- **★“某列没有 `filterColumn`”≠“整表没筛选”**：原文“该列没条件就不为该列写条目”。所以缺席只说明该列未设条件，判有无筛选要看 `autoFilter` 是否存在。
+- **★按钮两旗标别同时写**：`hiddenButton`＝隐藏该列筛选按钮；`showButton`＝按钮是否可见，原文举例“按钮所在格与别的格合并时可隐藏、不绘制”。按意图选一个。
+- **★条件族五选一**：`colorFilter`／`customFilters`／`dynamicFilter`／`filters`／`iconFilter`／`top10`，同一列不要叠两种条件类型。
+- **提升层**：工具（colId 基准与缺席语义）／工作流（按列筛选模板一次写对）／可复用 Skill（“筛选筛错列”归因）。触发词：filterColumn、colId、hiddenButton、showButton。
+
+## r1377C-3 · `border` 的八方位子元素、两个对角线旗标与 `outline` 的区域外框语义（来源：Microsoft Learn《Border 类》spreadsheet.border 147,051B，引 ISO/IEC 29500-1 §18.8.6–18.8.44，2026-12-16 r1377C 实拉复核；逐串命中 `Expresses a single set of cell border formats (left, right, top, bottom, diagonal)` / `Color is optional. When missing, 'automatic' is implied` / `Parent Elements borders (§18.8.5); dxf (§18.8.14); ndxf (§18.11.1.4); odxf (§18.11.1.6)` / `bottom (Bottom Border) §18.8.6` / `end (Trailing Edge Border) §18.8.16` / `horizontal (Horizontal Inner Borders) §18.8.25` / `start (Leading Edge Border) §18.8.37` / `vertical (Vertical Inner Border) §18.8.44` / `diagonalDown` / `starting at the top left corner of the cell and moving down to the bottom right corner` / `diagonalUp` / `starting at the bottom left corner of the cell and moving up to the top right corner` / `applied only to outside borders of a cell range` / `CT_Border`）
+- **★与绘图侧的六线段不同**（对照 r1374A-1 的 `a:lnL/lnR/lnT/lnB/lnTlToBr/lnBlToTr`）：这里不是“每条边一个线对象”，而是一个 `CT_Border` 同时描述八个方位，多加的两个是区域内框 `horizontal`/`vertical` 与方向敏感的前后缘 `start`/`end`。
+- **★子元素是八个方位不是四个**：`left`/`right`/`top`/`bottom` 之外还有 `start`（前缘）/`end`（后缘）、`horizontal`（区域内横线）/`vertical`（区域内竖线）；只写四边框会漏掉区域内框，合并出来的表格看着“缺线”。
+- **★`start`/`end` 与 `left`/`right` 的区别是书写方向**：`start`＝Leading Edge、`end`＝Trailing Edge，随从左到右/从右到左翻转；需要“永远在物理左边”就用 `left`。
+- **★对角线是两个独立布尔**：`diagonalDown`＝左上→右下，`diagonalUp`＝左下→右上，两个都 true 就是交叉 X；它们依赖 `diagonal` 子元素给出线型，只写旗标不写 `diagonal` 不会画线。
+- **★`outline=true` 把四边框只应用到区域外框**：原文 `applied only to outside borders of a cell range`；想让一整块区域只有外圈有线，靠它，而不是逐格判断边缘。
+- **★颜色缺省＝automatic**：原文 `Color is optional. When missing, 'automatic' is implied`，别按“没颜色就是无色”理解。
+- **★父位含差分格式**：`borders`（样式表边框集合）、`dxf`／`ndxf`／`odxf`（条件格式与表样式的差分格式），同一段 XML 语义在三处复用。
+- **提升层**：工具（八方位/两旗标/outline）／工作流（区域外框、交叉删除线式表头）／可复用 Skill（“表格缺竖线”“外框加不上”归因）。触发词：border、diagonalUp、diagonalDown、outline、start、end、单元格边框。
