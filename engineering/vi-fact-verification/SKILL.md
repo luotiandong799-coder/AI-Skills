@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/AUPRC·precision随π·DeLong、conformal/split、模糊测试·SanitizerCoverage、成员推断MIA、对抗验证、训练服务偏斜、核验权分离、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（n/c定αβ·AQL/LTPD）·V&V（规格/产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin）·贝叶斯BF（不设阈）·GRADE（4级·5降/3升·SoF）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV10）·VIF（1/(1−R²)·Tolerance倒数·阈值随目标变·只膨胀系数方差·条件数补近奇异·BVA/EP（代表值+边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应）·MTMM（效度对角线最高·异trait低·方法变异·CFA3×3）·AIC/BIC/AICc（拟合+惩罚·最小者优·不可比陷阱·小样本AICc）·效标关联效度（三分正交·同时vs预测按效标时点·concurrent幸存偏差·r>0.7污染·信度封顶）
 module: VI
 modules: VI,EI
-version: 1.66.0
+version: 1.66.1
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -232,19 +232,7 @@ version: 1.66.0
 - **★交付三核分列**：「文件在某处」「宿主已上传附件」「用户原会话可取得」是三个独立事实，不能用路径/哈希/下载提示代替收件事实；「已交回」只是交付事实，不自动等于已验收。
 - 来源：GitHub `dabingfy-dot/solo-to-team-skills`（MIT，commit fedfd4e 2026-11-17，1091 stars）`skills/dispatch-accept-verify`+`evidence-before-done`+`ops-case-notes`+`beginner-ops-writing` 正文直读 + `alexzhu0/orchivane`（MIT，commit 5265857 2026-10-28）SKILL.md 全文直读；该包自述改写自 `obra/superpowers` verification-before-completion（MIT，commit 22f0b46）。2026-11-22 外部项目共学（EXT-S1），判重=四载体全库关键词 0 命中本体，判「增」。
 
-## 九、统计功效：没显著差异不等于没效果，事后功效不等于证据（r795D 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
-
-§八验「证据是否足够支持结论」，本章补一个高频误判：只报 `p` 不报效应量与区间，把样本不足造成的「没检出」写成「不存在」。
-
-**独点1** 三元组完整性：任何验证报告须同时出现功效、效应量、置信区间并给出 α；只有 `p<0.05/0.01` 而无 CI 判不合格。Giner-Sorolla 2024 逐字：四参数 α / population effect size / sample size / power 绑在一个设计上；「Once the study is analyzed, confidence intervals replace calculated power in describing results」。
-
-**独点2** 非显著措辞禁令：`p>α` 时正文禁止写「无效应/等效/证明无效」，只允许「未检出/证据不足」；要声称等效须给等效性界值并证明 CI 完全落在界内。Greenland 2016 逐字：除点估计恰好等于零外，「it is a mistake to conclude from P > 0.05 that a study found 'no association'」。
-
-**独点3** 事后功效禁令：效应量来自同一样本又用于回算该样本 power → 无效证据（Giner-Sorolla：no new information is gained）。只允许先验设计功效，或输入固定/外部效应量的 sensitivity analysis，其输出是 MDE（最小可检测效应）：「inputs the desired power and likely usable sample size, returns the minimum population effect size detectable at this power」。
-
-- **判重：`统计功效` 全库仅 agent-evolution 一句实验层交集流量不足；`power analysis` 0，本体 0 专节；与 §八 oracle/mutation、§九 Bland-Altman 分工不复用。豆包自留地 WB 0 落地。**
-- **来源与诚信**：https://pmc.ncbi.nlm.nih.gov/articles/PMC11193916/?report=classic（Giner-Sorolla 等，Personality and Social Psychology Review，2024，WebFetch 200 逐字：四参数 / MDE sensitivity / 事后功效循环 / CI 替代 power）；https://pmc.ncbi.nlm.nih.gov/articles/PMC4877414/?report=classic（Greenland/Senn/Rothman 等，Eur J Epidemiol，2016-05-21，WebFetch 200 逐字：power 的 pre-study 定义 / type-II / P>0.05 误读禁令 / 必看 CI）；https://pmc.ncbi.nlm.nih.gov/articles/PMC1771282/（Br J Ophthalmol 社论，WebFetch 逐字：1−β 定义与样本量/α/MDE/方差 关系）。EBI Europe PMC fullTextXML HTTP 500；PDF 仅返回下载页；改用 ?report=classic 成功。 逐字全文与判非见 `references/r795D_统计功效.md`。
-
+## 九、统计功效：没显著差异不等于没效果，事后功效不等于证据（r795D 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）（正文已下沉 `references/down_VI_r795D_正文下沉.md`，内容零丢失；摘要：旧节）
 ## 十、等效性检验 TOST：不显著不是等效，先定等效界才有权说「一样」（r796D 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
 
 §9 管「没检出不等于没有」（防误报无效应），本章补正向命题——想证明「两者确实等效」必须换一套检验，不能靠 p>α。
@@ -497,3 +485,11 @@ version: 1.66.0
 - **独点1 · 效标关联效度与内容/结构效度正交，不是同一件事的粗细版**：VerywellMind 四类效度——内容（§r1224A CVI，条目覆不覆盖构念）、结构（§r1324A EFA/CFA，分数结构对不对理论）、效标关联（本条，能否预测外部独立标准）、表面（看起来像，最弱）。原文「Validity isn't determined by a single statistic but by a body of research」。→ 判据：报「测评/指标准不准」先问「准在哪一类」——覆盖全不全/结构对不对/能否预测外部结果，三者证据不同不可互替；CVI=0.9 的问卷可能完全预测不了绩效。
 - **独点2 · ★同时 vs 预测是「效标测量时点」之分，concurrent 天然带幸存者偏差**：VerywellMind 逐字——concurrent 效标与分数「obtained at the same time」比现有金标准；predictive 效标「obtained at a time after the test」预测未来。frontstagehire 点破代价：predictive 镜像真实用途但慢，concurrent 快却「high-performing employees who might have scored low have already left. New hires who might have scored high are not yet in the sample」。→ 判据：能等用 predictive；用 concurrent 必须声明「现有员工样本≠申请者样本」，系数被幸存者筛选扭曲（与本批 RI r1360B 幸存者偏差互为佐证）；与 §r1353A MTMM/§r1327A 重测分工——那两条管构念交叉与时间稳定，本条管对外部标准的预测力。
 - **独点3 · 效标质量决定上限，系数有门槛更有污染陷阱**：门槛随场景变——招聘 r 0.30–0.40 可接受/>0.50 强（frontstagehire），临床 Cochrane/PLOS 要与金标准 r≥0.70 或 AUC≥0.70，不可跨场景挑高的报；★formlm「Correlations above .70 with a live outcome usually mean criterion contamination—the criterion absorbed the predictor」，r 异常高先怀疑效标污染非「效度特别好」；assessiq「a test cannot be more criterion-valid than it is reliable」测量误差压低系数；frontstagehire n≈150 下限，n=50 的 r=0.40 置信区间宽到含 0。→ 判据：以分数预测外部结果做结论先问四件事——效标是否独立于预测因子/同时还是预测且样本有无幸存筛选/阈值按哪场景事前声明/信度与样本量够不够，缺一只是「未校验效标下的观测相关」。
+
+## §r1378D · Lin 一致性相关系数 CCC（VI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378D_一致性相关系数CCC.md`）
+
+- **独点1 · ** CCC ρc=2σ12/(σ1²+σ2²+(μ1−μ2)²) 同时评准确度（偏离过原点 45° 一致线）与精密度（偏离拟合线），Pearson ρ 只测相关不测一致——两台秤之一恒显示两倍体重仍 r=1；CCC=ρ×准确因子 χa，ρc=0 iff ρ=0，且 −|ρ|≤CCC≤|ρ|≤1。
+- **独点2 · ** ★CCC≤|ρ| 是诊断钥匙：ρ 低=精密度差（点散），ρc/ρ 比小=系统偏倚（位置漂移 v 或尺度漂移 ω）；两者合看才知道该改精度还是改准确度。连续测量有自然尺度才用 CCC，无自然尺度（可任意重标为均值0方差1）时谈边缘矩之差无意义；二分类一致性用 kappa（r855B）。
+- **独点3 · ** 重复测量用 CCC 纵向扩展（King/Carrasco/Jover：混合效应+交互项）；CCC 基于线性混合模型，模型假设不成立则据它算的一致性指标同样不可信；样本量≥10 即可计算。与 §r788B Bland-Altman 分工——BA 给差值±LoA 图示，CCC 给单一 0–1 系数。
+
+> 来源：Statistics Canada《Estimating agreement coefficients from sample survey data》PDF（2012，2026-12-16） · NCSS PASS Chapter 812 Lin's Concordance Correlation Coefficient PDF（2026-12-16） · Springer BMC《Using multiple agreement methods for continuous repeated measures data》PDF（2020，2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。

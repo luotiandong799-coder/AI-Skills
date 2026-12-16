@@ -1,6 +1,6 @@
 ---
 name: agent-evolution
-version: 2.28.0
+version: 2.28.1
 description: 智能体持续进化引擎：将每次高价值任务自动沉淀为可复用 Skill、经验与规则，并统一调度已有 Skill 体系完成智能调用、持续优化、工作流记忆、安全检查与生命周期治理，杜绝重复造轮子。触发：完成复杂任务后需总结方法、发现可复用流程想生成 Skill、任务收尾想自动复盘、希望 Agent 少问多想自主进化时调用。IRL逆强化学习（演示反推奖励·歧义消歧·MaxEnt/GAIL/CIRL·迁移边界）；DDPG（连续动作确定性策略梯度·DQN trick+DPG·replay+target软更新tau·探索噪声·SB3≈TD3）；MAP-Elites质量多样性（网格存档·行为描述符·QD-score·CMA-ME/ME-MAP-Elites·PBT-MAP-ELITES）；内在动机与好奇心（ICM前向误差+逆向模型滤噪·RND固定目标r_int=||z_pred−z_target||²解noisy-TV·NGU长短探索57 Atari超人类）；Diffusion Policy 扩散策略（条件去噪·动作序列score梯度·receding horizon·多模态锁定·time-series diffusion transformer））；NoisyNet参数空间噪声探索（权重μ+σ⊙ε·尺度随梯度自调·因式分解f(x)=sgn(x)√|x|·替ε-greedy/熵奖励·跨步一致状态相关）；PER优先经验回放（TD误差优先级·比例式p=|δ|+ε与排序式1/rank·sum tree/堆分层采样·P(i)=p^α/Σp^α·IS权重(N·P(i))^{-β}·β退火·41/49游戏）；Ape-X分布式优先经验回放（行动学习解耦·集中优先replay+actor算|TD|初优先级·double-Q+nstep·57游戏数据百倍）；R2D2循环回放DQN（Ape-X加LSTM·回放致循环状态陈旧·stored state+burn-in）SIL自我模仿（只学R>V正部·下界Q免重要性采样）EfficientZero（SimSiam时序一致）Rainbow DQN（六改进集成Double/PER/Dueling/多步/分布式C51/Noisy·消融回答哪些可叠加且贡献不均·数据效率与终值SOTA）MADDPG（CTDE·联合动作critic·只对自身a_i求梯度·非平稳性）ORPO比值比偏好优化（无参考模型）
 license: MIT
 metadata:
@@ -495,3 +495,5 @@ mSPRT 不控制跨指标 family-wise error（Adobe 对两个以上处理用 Bonf
 - **★独点2 目标两件缺一不可**：`L_SimPO=−E[log σ(β/|y_w|·logπθ(y_w|x) − β/|y_l|·logπθ(y_l|x) − γ)]`；长度归一化是关键——去掉会**偏向生成长而低质序列**（消融证实）；`γ>0` 目标奖励边距来自 Bradley-Terry，过大质量反而退化（消融 γ=1.6 最佳、γ=0/0.8/1.6/2.4 测）；β=2.0（SimPO）vs DPO β=0.01 因缩放口径不同。判据：只有 margin 无长度归一化（或反之）不是 SimPO；IPO 也设 margin 但整体目标不如 SimPO。
 - **★独点3 实证/边界**：NeurIPS 2024，Mistral/Llama 3/Gemma 2 上 AlpacaEval 2 超 DPO 最多 6.4 分、Arena-Hard 最多 7.5 分，人工对比 78.6% vs 19.6%；训练快 17.8%（60 vs 73 分钟）、峰值显存少 10.4%（69 vs 77GB）；最佳 Gemma-2-9B-it AlpacaEval2 LC 72.4%/Arena-Hard 59.1%/<10B 第 1。边界=数学推理任务仍弱（偏好优化通病）。判据：引用带模型规模与基准名，不写成普适常数。
 - **分工**：vs §r1355B ORPO（SFT 内 monolithic odds 比、也无 ref）/§r808B DPO（需 ref+SFT 两阶段）/§r797C PPO（在线 RL 要 reward model）/§r1355B 已提 IPO 分工。触发词：SimPO、2405.14734、reference-free、length-normalized reward、average log probability、target reward margin、Bradley-Terry、AlpacaEval 2。来源=arXiv:2405.14734 v1 PDF+NeurIPS 2024 proceedings PDF(e099c1c9)+alphaXiv 中英+GitHub llm-casefile L2-27 多域逐字，2026-12-15。
+
+## §r1378K · OPRO 大语言模型作为优化器（AI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378K_OPRO大语言模型优化器.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）

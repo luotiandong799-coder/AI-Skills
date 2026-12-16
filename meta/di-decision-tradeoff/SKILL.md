@@ -4,7 +4,7 @@ description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥
   情景规划、scenario planning、2×2不确定性轴、深度不确定性；双曲贴现（偏好逆转/β-δ/承诺装置）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格/收益等价/显示原理）、多agent分歧裁决、中断态、审批面run-wide、恢复重跑、幂等副作用、fail-closed
 module: DI
 modules: DI,TI
-version: 1.34.0
+version: 1.34.1
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -93,3 +93,11 @@ version: 1.34.0
 - **★自动化程度越高，要审的越是「流水线本身」**：原文点明 `Designing a pipeline and working on a pipeline are two entirely different things.`——DevOps 解决的是「工程师看不见生产环境」，AI 时代的新问题是「整条流水线高度自动化后，怎么保证流水线设计正确」。→ 判据：当产出已经由 agent 批量生成，人的评审重心从「逐件检查产物」移到「检查分工、节点边界、反馈环是否设对」；仍在逐件抠产物，说明审错了层。
 - **与既有条分工**：`r1219B` Cynefin 管「这是哪类因果、该用最佳实践还是做实验」，`improve-codebase-architecture` 里的 ADR 条管「被否决候选怎么存档」；本条管**设计阶段的工作模式与判断成本结构**（多候选铺开、判断代替创作、上下文随产物走、审流水线而非审产物），重叠约 30%。全库 `创作成本`/`候选再选` 0 命中。
 - **提升层**：工作流（设计决策流程：多候选 → 判断 → 上下文随产物）／可复用 Skill（候选清单模板：候选/理由/否决原因/归宿）。触发词：three to five candidates、judging vs creating、cost of judgment、design decisions in codebase、context must not be lost、design the pipeline。
+
+## §r1378B · 贝叶斯决策与期望效用 Bayesian Decision Theory（DI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378B_贝叶斯决策与期望效用.md`）
+
+- **独点1 · ** 决策=后验信念×效用/损失函数→最大化期望效用（最小化期望损失）。损失函数把价值判断显式化可审视（假阴性损失 10 vs 假阳性 1），而非注入模糊主观性；MED 例：后验患病 27% 时『治疗』EU=P(患病)×U(治病人)+P(未患)×U(治健康人)，与不治疗比大小即最优——最优指在已知信息与既定价值下最好的赌注，不保证结果。
+- **独点2 · ** 三类统计推断只是决策空间不同：点估计 D=Θ、集估计 D=Θ 的子集族、假设检验 D={接受,拒绝}；平方损失 L(a,θ)=(a−θ)² 的后验期望损失最小者=后验均值；检验损失 ℓ01=II 类错、ℓ10=I 类错。
+- **独点3 · ** ★信息是可量化商品（VoI）：后验信念更新能改变最优行动时信息才有价值；效用函数唯一性只到正线性变换 aU+b(a>0)；比较决策规则用贝叶斯风险 r(π,δ)=∫∫L(θ,δ(x))f(x|θ)dxπ(θ)dθ，逐 x 最小化后验期望损失即得最小风险规则。
+
+> 来源：玻尔科学百科 scipedia.bohrium.com/.../bayesian_decision_theory（2026-12-16） · Warwick APT3 Statistical Decision Theory PDF（2026-12-16） · Oxford stats.ox.ac.uk/~reinert/chapter1007.pdf（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。

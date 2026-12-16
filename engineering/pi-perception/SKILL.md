@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.25.0
+version: 1.25.1
 module: PI
 modules: PI
 ---
@@ -284,3 +284,11 @@ modules: PI
 - **★过期规则要按时区算整日**：Slack 与 Mail 的线程条目在**线程最新消息之后 90 天**丢弃；**纯日期过期"过完所命名的这一天"**，时区取**传给 checkpoint 读写的那一个（IANA 名，缺省 UTC）**——scribe 会传 owner 配置的时区。判据：**跨时区不传 IANA 名，就会早/晚一天删条目**。
 - **★旧位置只迁移一次然后冻结**：早期版本把进度写在 vault 页 `Knowledge scribe checkpoint · <scribe>`；**升级后第一次运行导入该页一次，之后不再改动**，之后你可以自行归档。判据：**迁移要"读一次就放手"**，不能每轮回写旧页，否则两个真相源必然打架。
 - **提升层**：工作流（摄入进度与页面正文分离）／可复用 Skill（checkpoint 存储与过期口径）。触发词：scribe_checkpoint、state.sqlite、body budget、90 days、IANA zone、imports that page once
+
+## §r1378I · SIFT 尺度不变特征变换（PI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378I_SIFT尺度不变特征.md`）
+
+- **独点1 · ** 尺度空间极值用高斯差分 DoG 近似 LoG（LoG 计算贵）：图像与 σ 和 kσ 高斯核卷积相减，跨 octave 在 3D(x,y,σ) 空间与 26 邻域比极大极小取候选关键点。经验参数 octave=4/每 octave 尺度级=5/初始 σ=1.6/k=√2。
+- **独点2 · ** 关键点精修：尺度空间泰勒展开定位亚像素极值，对比度<0.03（contrastThreshold）弃低对比点，2×2 Hessian 主曲率比>10（edgeThreshold）弃边缘响应点（类 Harris）；方向分配=关键点邻域梯度方向 36 柱直方图取主方向→旋转不变性。
+- **独点3 · ** 描述子=4×4 子区×8 方向梯度直方图=128 维并归一化增强光照鲁棒；对尺度/旋转不变、对光照/噪声/微视角容忍，≥3 个匹配特征即可解算位姿；SURF 近似各步加速、PCA-SIFT 降维。与 §r811C 图像金字塔降采样联动——缩小先低通防混叠是 SIFT 尺度空间的前提。
+
+> 来源：百度百科『尺度不变特征转换』baike.baidu.com/view/2832304.htm（2026-12-16） · 科普中国『尺度不变特征转换』ar_id=214132（2026-12-16） · OpenCV 4.13 教程 docs.opencv.tw/.../tutorial_py_sift_intro.html（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。

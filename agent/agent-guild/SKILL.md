@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.208.1
+version: 1.208.2
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -280,3 +280,11 @@ the CLI only adds atomicity and an audit trail.
 - **★别机械地见定时器就判死刑**：调度器内部的定时器、活跃请求的超时、内存空缓冲检查，要按**真实的 SQL/网络/CPU/连接影响**评估，而不是看有没有 `setInterval`。→ 判据：**判据是副作用，不是语法**；反过来，长期"以防万一"的恢复扫描也不能借这条留下。
 - **分工**：r1226B-1 把唤醒放在模型外；`wb-context-compressor` 管上下文压缩的触发与预算；本条管**"安静/睡眠/省钱"三个断言的证据边界**，重叠约 25%。
 - **提升层**：工作流（睡眠与唤醒的验收口径）／工具（持久唤醒契约）／可复用 Skill（轮询例外五问）。触发词：worker quiet ≠ DB disconnect ≠ host suspended、进程内调度器、nextWakeAt 不是闹钟、义务保留成阻塞、例外五要素、按副作用不按语法。
+
+## §r1378H · 编排器-工人模式 Orchestrator-Workers（OI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378H_编排器工人模式.md`）
+
+- **独点1 · ** orchestrator 拆任务→并行委派 worker→收到全部回报才综合；worker 只给 web_search/web_fetch（读不可信网页=可控爆炸半径），orchestrator 自身不给工具只读报告——能力最小化即安全边界。★orchestrator 看不到 worker 的 system prompt，create_agent 只收名字+任务串，两者对 worker 行为的描述须人工保持一致（服务端不强制）。
+- **独点2 · ** predefined_agents 列表在 orchestrator 创建/更新时快照，改 worker 定义须同步重建 orchestrator；inline_agents/workflows 默认开，须显式 disabled 才让所有委派走指定 worker。orchestration mode 不是 API 参数——由 effort 值 + 对话中途 system message（提醒/退出）+ 工具描述里的持续同意组成，顶层 system 不变故缓存前缀完整。
+- **独点3 · ** 选型：需事后跟进或指定专家用 subagent（委派仅一层深、单会话≤25 子线程含空闲，顾问/工作流线程另计）；多部分并行/长任务/审计/迁移/深研用 dynamic workflow（程序化传上下文与结果、主会话腾出与用户沟通、运行结束即归档）。MAX_CONCURRENT 与 MAX_TOTAL_SUBTASKS 分开设，让它规划大量待办而不一次全启。
+
+> 来源：Anthropic《多智能体编排》platform.claude.com/docs/zh-CN/managed-agents/multi-agent（2026-12-16） · Anthropic Cookbook《Orchestrator pattern: big models for planning, small models for execution》（2026-12-16） · Anthropic《构建编排模式》platform.claude.com/.../mid-conversation-effort-example（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。

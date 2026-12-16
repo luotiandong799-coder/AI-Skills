@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1）；X05/X50/X95/Cooke；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（PDM bottom-up趋势/FMM求和）；Informer概率稀疏注意力(ProbSparse·O(LlogL)·蒸馏·AAAI2021)TiDE密集编码（MLP编解码·协变量高速公路·线性残差）Crossformer跨维度依赖（DSW·TSA router·HED）；TCN（因果·膨胀卷积·感受野·残差块）；DCRNN时空图预测（双向随机游走·DCGRU·排程采样）
 module: PDI
 modules: PDI,TI,DI
-version: 1.63.0
+version: 1.63.1
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -330,14 +330,7 @@ n=8 残差排序 {0.2,0.3,0.4,0.5,0.6,0.8,0.9,1.1}，α=0.125 时 k=⌈9×0.875�
 
 > `y(t)=g(t)+s(t)+h(t)+ε_t` 的 GAM 式曲线拟合、三组件与 Simulated Historical Forecasts 诊断，全文见 `references/r812C_Prophet分解预测.md`。本节仅留路由，以该 references 为准。
 
-## 三十二、GARCH 波动率预测：条件方差自己随时间变，先修均值方程再谈聚集（PDI · r815C 2026-11-27 实拉，2 独立域一手交叉，3 独点；全文见 `references/r815C_GARCH波动率预测.md`）
-
-§r812C Prophet 管可解释曲线拟合、§r803C ETS 管状态空间点预测+区间、§r758C 管加权评分是否保适当性；本章管**方差本身的时间动态**——条件方差递推决定了预测区间宽度与 VaR/ES，而非均值点预测。
-**独点1 先辨真伪再建模**：看起来像波动率聚集，可能只是均值方程漏了结构断点——均值跳变而模型仍假设恒定，跳后回报被当成一连串大冲击，平方后伪装成持续高波动。故**先把均值方程建到残差白噪声**，再对残差平方做 ARCH 效应检验。ARCH 对 ε_t² 拟合 AR、GARCH 拟合 ARMA；GARCH(1,1) `σ_t²=ω+α₁ε_{t−1}²+β₁σ_{t−1}²`（ω>0、α₁,β₁≥0、α₁+β₁<1 弱平稳），长期方差 `ω/(1−α−β)`，α+β 是波动率持久性，近 1 时冲击衰减极慢。β 项一参数承载对所有过去冲击的无限递减记忆，是 GARCH(1,1) 常胜高阶 ARCH 的简约性来源。
-**独点2 四道检验与估计定阶不可混**：①对 ε̂_t 做序列相关检验判均值方程充分；②对 ε̂_t² 做 Q 检验判 ARCH 效应（IBM 日收益 Q(12)=726.34/p≈0）；③估计后对标准化残差 v̂_t 做 Q 检验判均值方程；④对 v̂_t² 做 Q 检验判波动率方程。Engle LM：辅助回归 `ε̂_t²=α₀+Σαᵢε̂_{t−i}²`，`LM=T·R² ~ χ²(q)`，q 按 ε̂² 的 PACF 定。因非线性用 QMLE（正态似然即使 v_t 非正态仍大样本一致但不有效）；厚尾改 Student-t 并估自由度（IBM 案例峰度 7.98→t 分布 df≈5.8、AIC −5.542→−5.628）。定阶试 GARCH(2,1)/(1,2)，出现负 ARCH 系数或不显著高阶系数即退回 (1,1)——EViews 不自动施正性约束须人工查。
-**独点3 预测与不防**：一步 `σ_{t+1}²` 在信息集 F_t 内已知；多步递推 `E_t(σ_{t+j}²)=α₀+(α₁+β₁)E_t(σ_{t+j−1}²)` 收敛到无条件方差；区间 `ŷ_{t+1}±1.96σ̂_{t+1}`，标准化残差服从 t 时临界值按估出的自由度取分位。GARCH(1,1) 基于平方残差对冲击**符号不敏感**（+2% 与 −2% 同效），杠杆效应须 EGARCH（对 log σ² 建模自动保正，γz_{t−1} 项，γ<0 时负冲击推高未来波动）或 GJR；波动率建模改变的是区间与风险测度，不替代均值方向预测。与 §r754C 多步策略、§r762C 回测防泄漏分工。
-**来源与判非**：`https://aipm.ac/business/14-financial-econometrics/04-volatility-modeling-arch-and-garch`（WebFetch 200 全文逐字：波动率聚集/方差方程与约束/四检验/QMLE/模型诊断/定阶/一步与多步预测/EGARCH·GJR 扩展）· `https://scipedia.bohrium.com/sciencepedia/feynman/keyword/garch_model_estimation`（WebFetch 200 全文逐字：三成分/祖母比喻/持久性/长期方差 ω/(1−α−β)/EGARCH 方程/标准化残差验证/异常检测跨域）· 百度百科与 MBA 智库 WebSearch 逐字交叉（Engle 1982 ARCH / Bollerslev 1986 GARCH / GJR 1989 / EGARCH 1991）。判重：全库 SKILL.md 对 `GARCH`/`条件异方差`/`波动率聚集`/`ARCH 效应` 0 专节（仅 wb-context-compressor 波动率注入时机、vi-fact-verification Bland-Altman 异方差一句，均异命题），豆包自留地 WB 0 落地。
-
+## 三十二、GARCH 波动率预测：条件方差自己随时间变，先修均值方程再谈聚集（PDI · r815C 2026-11-27 实拉，2 独立域一手交叉，3 独点；全文见 `references/r815C_GARCH波动率预测.md`）（正文已下沉 `references/down_PDI_r815C_正文下沉.md`，内容零丢失；摘要：r815C 2026-11-27 实拉，2 独立域一手交叉，3 独点；全文见 `references/r815C_GAR）
 ## 三十三、CausalImpact 反事实预测：没有随机实验时，把「干预未发生」的响应拟出来再结算（PDI · r817C 2026-11-28 实拉，3 独立域一手交叉，3 独点；全文见 `references/r817C_CausalImpact反事实预测.md`）
 
 §r812C Prophet 管趋势/季节曲线拟合、§r815C GARCH 管条件方差与区间、§r762C 管回测防泄漏；本章管**观察数据里怎么做因果归因**——用未受干预的对照序列拟合结构时间序列，预测 post 期反事实，观测减预测得因果效应。
@@ -496,3 +489,11 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★独点2 FEB/FEA 五步 + MOE Decomp**：Frequency Enhanced Block/Attention 同流程=频域投影→采样→学习→频域补全→投影回时域；利用多数时序在傅里叶基上**稀疏表示**（保留极少频点即恢复大部分信息）。反复分解 MOE Decomp：编码器每层弃 trend 传 seasonal，解码器 seasonal 经 FEA 做编解码频域关联、trend 逐层累加回还原。傅里叶基全局/小波基局部，小波版复杂数据集更优但更慢。判据：频域采样是核心非普通 attention；报 FEDformer 必点"分解+频域"两支。
 - **★独点3 实证/边界**：ICML 2022（PMLR 162），6 基准多变量误差降 14.8%/单变量 22.6%（论文口径）；内存与运行时间比 Informer/Autoformer 更多；作者明说**无法理论证明**频域网络表征更强，是实证发现。判据：14.8%/22.6% 必须带"6 基准、相对当时 SOTA"口径，不写成普适。
 - **分工**：vs §r1277C Autoformer（自相关分解，同走分解但连接是时域周期 Roll）/§r1242C TimeMixer（多尺度双向混）/§r1325C Crossformer（跨维度 router）/§r1351C TCN（卷积归纳偏置）异命题。触发词：FEDformer、2201.12740、frequency enhanced、Fourier、wavelet、MOE Decomp、FEB、FEA、sparse representation、ICML2022。来源=arXiv:2201.12740 PDF 摘要/引言逐字+阿里云开发者社区+达摩院 CSDN 论文笔记+腾讯云 ICML2022 汇总 4 独立域逐字，2026-12-15。
+
+## §r1378L · LSTNet 长短期时序预测（PDI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378L_LSTNet长短期预测.md`）
+
+- **独点1 · ** LSTNet=CNN（无池化，抓短期局部依赖与变量间关系）+RNN（抓长期趋势）+Skip-RNN（按周期 p 跳步抓更长周期依赖，p=24 用于小时级电力/交通，非季节需调）+Temporal Attention（周期动态时替代固定 p，对输入窗口隐态学加权组合）。
+- **独点2 · ** ★AR 线性分量解决尺度不敏感：CNN/RNN 非线性使输出尺度不随输入尺度变，而真实序列尺度常非周期变化致精度下降；仿 highway 把最终预测拆『线性 AR 部分 h_t,i^L=Σ W_k^ar y_{t−k,i}+b（所有维共享参数）』+『非线性循环部分』相加，让输出响应输入尺度变化。
+- **独点3 · ** 应用验证：与 VMD 分解组合（VMD-LSTNet）处理长期短期混合信息，水质溶解氧 MAE 0.0931/准确率 95%、户用光伏预测，均优于 BPNN/SVR/TCN/GRU/LSTM-AT；局限=p 需预设或调、非季节序列 Skip-RNN 不利由 attention 缓解。与 §r1351C TCN/§r1355C DCRNN 分工——那些是纯卷积/图卷积，本条是卷积+循环+AR 混合加周期跳。
+
+> 来源：arXiv:1703.07015v3《Modeling Long- and Short-Term Temporal Patterns with Deep Neural Networks》（Lai et al.，2018，2026-12-16） · 《科学技术与工程》VMDLSTNet 水质预测模型（stae.com.cn/jsygc，2026-12-16） · 《双向数据扩充和 LSTNet 的户用光伏发电预测》castjournals.cast.org.cn（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。

@@ -3,7 +3,7 @@ name: ri-retrospective
 description: 经验复盘与持续改进（Reflection Intelligence）。完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则调用。Kolb循环CE/RO/AC/AE。可提议改Skills/提示词/规则/工作流·未授权不改系统核心·跨事故聚合。关闭≠修复（implemented→verified）·欣赏式探询（4D·先查成功核心）·复盘会门（准入·角色三分离·时间盒）·FRAM（成功失败同源·涌现·耦合放大阻尼）·AAR薄门（四问四步·follow-up才改进）·单双三环（动作/假设/机制）·NAT/HRO·偏差正常化（异常→常态）·FTA/ETA（演绎vs归纳）·FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障门）·变更分析IS/IS-NOT·HAZOP（引导词×参数=偏差）·鱼骨图（5M1E/6M·定性须数据验）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/soln）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不评）·sensemaking（合理≠准确）·STPA（STAMP·控制动作五问）·群体思维（沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败都查·归因非定论·Turner孵化（六阶段·孵化期不对称/盲点/忽视预警/监管漏洞·预警失败三机制·无量表KPT/SSC（Try回看·Problem成本·一start/stop+回看）·因果回路CLD（R/B环负链接奇偶·延迟）·决策日志（过程vs结果·事前写理由·延迟回填）·Bowtie领结图（FTA+ETA一图·顶事件=失控临界点·屏障owner+状态·无共因）·自利偏差（成功内归失败外归·双标）·8D（D0准入/发生+逃逸双根因/遏制D3）·力场分析FFA（驱动vs制约·解冻-移动-再冻结·减阻力优于助力·强度×杠杆）·SRK/GEMS（三层×slip/lapse/mistake·错层失误·人因≠不认真）·幸存者偏差（只看幸存样本·沉默证据·Wald战机·样本缺口≠归因歪≠事后改）
 module: RI
 modules: RI,EI
-version: 2.53.0
+version: 2.53.1
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）
@@ -307,19 +307,7 @@ DevOps AI Toolkit 逐字 prep 四条「**Assemble the timeline in advance.** Pul
 三独点速览：①每条改进记录四块结构末栏固定写「仍未解决的限制」，「方法已写进技能」≠「效果已验证」，缺口声明进行文结构而非收尾总声明；②证据四级分档（亲手运行/队内不可复核/推断/未验），承诺「方法可照做」不承诺「战绩可审计」，对他方状态断言须本回合实读否则标 unverified；③修正覆盖三分类：已更新／未变更（给理由）／不可核，不许沉默略过。
 来源：GitHub `dabingfy-dot/solo-to-team-skills`（MIT，commit fedfd4e 2026-11-17，1091 stars）`skills/ops-case-notes` 正文直读+Orchivane Close the turn 节；全文 references/EXT-S1_仍未证明栏.md。2026-11-22 外部项目共学（EXT-S1），判重=全库「仍未证明」0 命中，判「增」。
 
-## 事故复盘 AcciMap：六层因果映射，别把系统性因素压成一条线性根因链（r795E 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）
-
-§FRAM/§STAMP/§HFACS 各管一种系统视角，本章补**跨层因果映射**：把事件从工作台一路挂到监管与政府层，防止「根因=操作员」式收口。
-
-**独点1** 六层完备性：图中须显式出现 ≥6 层且每层 ≥1 因子；只有 staff/work 两层有节点判「未完成系统映射」。Wong 2025 逐字：AcciMap「generically formatted into six levels」，Step 4 用 ActorMap 找每层有安全责任的人与组织，Step 8 才按因果连箭头。
-
-**独点2** 非线性闭环：箭头须同时含「高层决策→低层实践」与「低层信息→高层反馈」两类跨层边；全图单一无分叉路径即线性根因链。Goode 2016 逐字：高层决策 reflected in lower-level practices，低层信息 informs higher-level decisions；并点名 root cause seduction 这一陷阱。
-
-**独点3** 方法选择而非排序：跨层因果与政策杠杆用 AcciMap、控制结构与约束失效用 STAMP/CAST、预定义失效分类与航空语境用 HFACS；报告须写选择理由，出现「A 优于 B」判违规（学界无定论）。六层命名在不同来源间不一致，按原文登记，不自造统一译名。
-
-- **判重**：`AcciMap` 本体仅在 §r759C / §r790A「未采纳」中作为「不做方法优劣排序」的相邻短语出现，无独立专节；按 rules/07 判「增」。该两处未采纳项声明的是「学界无定论、不做优劣排序」，与本轮 AcciMap 六层映射专节不冲突，按「改了就删」不删有效声明。豆包自留地 WB 0 落地。
-- **来源与诚信**：https://pmc.ncbi.nlm.nih.gov/articles/PMC11905254/?report=classic（Wong & Pawlicki，J Appl Clin Med Phys，2025，WebFetch 200 逐字：六层 / ActorMap Step 4 / Step 8 / root cause seduction）；https://pmc.ncbi.nlm.nih.gov/articles/PMC5179528/?report=classic（Goode 等，Front Psychol，2016，WebFetch 200 逐字：government→regulators→company→management→staff→work / 上下双向 / 图重建因）；https://sciencedirect.com/science/article/pii/S0950423019306552（Xing 等，J Loss Prev Process Ind，2020-03，WebFetch 逐字：六层枚举 / HFACS 受限于分类与航空域 / STAMP 控制结构）。Rasmussen 1997 与 Svedung & Rasmussen 2002 原文未获取；未在任何抓取来源找到「succession of layers」字面短语，未编造。 逐字全文与判非见 `references/r795E_AcciMap.md`。
-
+## 事故复盘 AcciMap：六层因果映射，别把系统性因素压成一条线性根因链（r795E 独立实拉 2026-11-22，≥2 独立域一手交叉，3 独点）（正文已下沉 `references/down_RI_r795E_正文下沉.md`，内容零丢失；摘要：旧节）
 ## r796E · 公正文化 Just Culture（全文下沉 references/r796E_公正文化.md）
 
 > 三独点（替换测试 substitution test 判 blameless/negligible-reckless-willful 四分类/报告激励链与「报告量下降=问责边界失败」）与 BMJ Reason2000 + GAIN Roadmap 两独立域一手逐字已下沉 `references/r796E_公正文化.md`，结论仍有效：只喊 blameless 会放过故意违规、只罚人会压掉报告量，须同时奖励报告并划清行为界线；与本轮 LOPA（保护层信用判定）分工不复用。
@@ -496,3 +484,11 @@ Trio 三要素（事件/对象/变更代理）AND 门串成树，从最后正常
 - **独点1 · 定义：统计只含「经过筛选后幸存」的样本，忽略被筛掉的，结论系统性偏离**：百度百科逐字「无意间将经过非特定筛选的样本作为研究重点，忽略了样本背后隐藏的关键信息，最终得出的结论与实际情况存在巨大差距」。Wald 战机案例（多源一致）：返航机翼弹孔多、驾驶舱少→军方要加固机翼；Wald 指出样本只含平安返航者，驾驶舱中弹的「安全返航概率微乎其微」，该加固的是无弹痕的致命部位；中国数字科技馆「死掉的数据不会开口讲话」。→ 判据：复盘看到「成功经验/高绩效共性」先问「被筛掉的失败者、退出者、未被观测者去哪了」——样本本身残缺，结论再精致也建立在缺口上。
 - **独点2 · ★与相邻偏差正交：样本缺块 ≠ 归因歪 ≠ 事后改**：三处高发——成功学（辍学创业成功忽略大量失败者；卡尼曼「把成功归一组找相似，唯一答案是运气」）、在用系统评估（只看还活着的流程/项目以为稳健）、concurrent 效度（只看在职员工，低分高绩效者已离职，与本批 VI r1360A 互为佐证）。分工：§r1324B 自利偏差管**归因方向**（样本全但解释偏）、§r1244B 决策日志管**时间顺序**（事后改写）、本条管**样本选择**（数据本身缺一块，归因和时间都对也无救）。→ 一处复盘可同时中三枪，分开记账分开修。
 - **独点3 · 三反制动作 + 一条诚实边界**：① 找沉默证据——刻意问「没被看到的失败者有什么特点」（Wald 翻转视角）；② 关注基数——不只看成功多少人，更看总共尝试多少人（100 明星背后 10000 演员；读书无用论忽略大专以上仅 8.9% 的分母）；③ 随机抽样——确保来自完整样本非筛选极端案例（机场问卷偏倚）。诚实边界（中国数字科技馆）：信息不足有「自己想不到」与「选择性报道」两源，获取完整信息极难，统计专家也做不到零误差→补了几个失败案例只算降低程度、不算消除。→ 判据：复盘开档加一问「本次样本是全部尝试的随机子集，还是只含幸存者？」只含幸存者则行动项必含「补采失败/退出样本」这一步。与 §r1244B/§r1324B/§r888B STPA 分工——本条专管**样本选择缺口**这一层。
+
+## §r1378E · RCA 根因分析工具选择（RI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378E_RCA根因分析工具选择.md`）
+
+- **独点1 · ** 『根本原因』无共识定义（Collins: fundamental / ASQ: highest-level / Busch: 最基本可修复），TapRooT 2006 重定义为『缺失的最佳实践或未能应用本可防问题的知识』→RCA=找到缺失最佳实践/知识的过程；定义不同直接决定调查会停在人错还是挖到系统层。
+- **独点2 · ** ★工具按事件因果结构选而非随手抓：5Why/why-tree 把单个经验证事实推到可控因并分『发生/逃逸/管理系统』三腿；鱼骨图把宽泛头脑风暴归入可检验类别（是排序工具非分析本身，头含糊则任何想法都能塞）；故障树 AND/OR 割集测『多道防线同时失效』；8D 用于产品已上市而原因未知；FMEA 用于前瞻评审。五种工具共同禁则：不以『人为错误』或人名作终点。
+- **独点3 · ** ★案例证伪『先得结论再找工具』：7 起蓝色硬塑投诉均结案『破损 HDPE 板条箱碎片+已检查+提醒操作员』，FTIR 检测却是 POM 缩醛（箱子是 HDPE），真源是 5 周前装的非原厂切片导板每次换班崩边。结论未经物证检验时，RCA 工具只会把错误结论装饰得更像分析。
+
+> 来源：TapRooT《Comparing Major Root Cause Analysis Techniques》（taproot.com/comparing-root-cause-analysis-techniques，2026-12-16） · TapRooT《How to find root causes》（taproot.com/root-cause-tip-how-to-find-root-causes/，2026-12-16） · ASC Food Safety《Root Cause Analysis Tools Compared: 5 Whys, Fishbone, Fault Tree, 8D》（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。

@@ -2,7 +2,7 @@
 name: ai-input-enhancement
 description: >-
   WB 统一 AI 信息入口的总架构原则与输入路由：外部信息如何归一进 AI、如何判断价值、如何路由到正确 Skill、隐私与记忆边界。当用户要梳理「统一输入/信息入口/输入增强/WeChatBridge/输入路由/价值判断/聊天增强/任务提取」或 WB 输入层架构，或要新增输入类能力时应用。本技能是编排/元层原则，不替代各引用 Skill 的执行细节，重叠>60% 一律引用不重复建。触发词：统一输入、信息入口、输入增强、WeChatBridge、输入路由、价值判断、聊天增强、任务提取、记忆管理、开源学习、Fast/Deep 执行。
-version: 1.2.0
+version: 1.2.1
 compatibility: WorkBuddy；引用 media/ engineering/ defaults/ agent/ system/ rules/ 下现有 skill（不重复建）
 module: TI
 modules: TI,CI
@@ -181,3 +181,11 @@ modules: TI,CI
 - **★Answer 节点在 Chatflow 里是非终态，可插在任意位置多次输出**：模板节点用 Jinja2 把多源变量拼成结构化文本（`{{ loop.index }}`、`default('N/A')`、`replace('\n','\n\n')` 等过滤器）。→ 判据：需要中途回显/确认时，别把流程拆成两个应用；在流程中段插 Answer 输出，后续节点继续跑。
 - **★表单只收"结构化且可校验"的槽位，敏感项不进表单**：password 类型只适合一次性口令，不该承载长期凭据；需要登录态时应走既有会话而不是让用户把密钥贴进对话。→ 判据：表单降低了收集成本，也放大了"用户被诱导输入密钥"的面；凭据类槽位一律走带外授权。
 - **提升层**：工作流（人机信息交换）/ 工具（结构化输入）。触发词：data-format=json、HTML 表单回填、select data-options、Answer 非终态、Jinja2 模板节点、槽位收集、多轮追问。
+
+## §r1378A · 自洽性多数投票 Self-Consistency（TI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378A_自洽性多数投票.md`）
+
+- **独点1 · ** ★同一问题在 T>0 采样多条推理路径取多数答案，而非贪心解码单条：原论文 Wang et al. ICLR 2023（arXiv 2203.11171）GSM8K 56.5%→74.4%（40 路径）、SVAMP 79.0→86.6、AQuA 35.8→48.3；temperature 必须>0（T≈0 输出雷同失去意义），论文取 T=0.5–0.7。
+- **独点2 · ** 机理=对潜在推理路径做边缘化：正确路径多样却答案趋同、错误路径分散，故多数投票比单条更可信；按长度归一化 logprob 加权反而更差（模型在正确/错误解上校准差），unweighted majority vote 已足够甚至更好。
+- **独点3 · ** 成本与边界：5–10 路径即饱和，代价 5–20× token；仅用于数学/逻辑/多步且单次不稳定的任务，单次已>90% 准确则不必；★单模型自集成只抓采样不稳定，多模型共识才抓模型特有偏差，二者互补。
+
+> 来源：arXiv:2203.11171（Wang et al. ICLR 2023，2026-12-16 检索） · promptquorum.com/prompt-engineering/self-consistency-prompting（2026-12-16） · huggingface.co/datasets/rl-llm-wiki sources/arxiv-2203.11171.md（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
