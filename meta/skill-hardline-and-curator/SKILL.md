@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.6.0
+version: 1.7.0
 agent_created: true
 module: META
 description: >-
@@ -120,3 +120,25 @@ description: >-
 - **★引用随技能一起存**：references 是"路径 + 内容"的成对清单（可含二进制），不是外链；因此引用也要算进同步与版本锚——改一个引用文件等于改整个技能。
 - **★与 60 字符索引描述的分工**：索引只显示很少一截（r1345C-1 的 60 字符），而 API 允许 1024——**上限是"存得下"，不是"该写"**；描述仍要一句话说完能力，余量留给触发词。
 - **★判据**：技能正文 4 万字还在往正文塞示例 ⇒ 拆 references；技能有 300 个引用文件 ⇒ 该按主题拆成多个技能。**提升层**：可复用 Skill（结构预算）/ 工作流（拆分阈值）。触发词：65536、maxItems 500、path 512、layered budget、references as content。
+
+## r1386C-1 · 判"是不是官方出品"靠四条归属证据的组合，单项都不算数（来源：n8n 官方文档 `docs.n8n.io/connect/create-nodes/build-your-node/reference/verification-guidelines.md`，6,794 B，2026-12-16 r1386C 独立重拉（与 B 轮同 md5 `3a9cc66b`，内容未变）；逐串命中 `Email domain: an email address connected to the node uses the service's domain` / `A personal address, such as a Gmail address, doesn't provide evidence of a connection to the service` / `npm scope: you publish your package under the service's official npm organization` / `Anyone can publish an unscoped package such as n8n-nodes-acme, so an unscoped name doesn't show who owns it` / `GitHub organization: the repository in your package's provenance statement belongs to the service's official GitHub organization, not a personal account` / `Listing by the service: the service lists your node on its own website or in its documentation` / `You don't need to match every point, but each one you match makes it easier to confirm`）
+
+- **★归属判定是"证据组合"，不是"有没有徽章"**：四条证据——① 联系邮箱域名属于服务方自有域；② 包发布在服务方官方 npm scope（`@acme/...`）；③ 溯源声明里的 GitHub 仓库属于服务方官方组织；④ 服务方自己网站/文档里列出该包。**四条不必全中，中得越多越容易确认**；反过来，中得越少越该按第三方处理。
+- **★三类"看起来像证据"的东西明确不算**：个人邮箱（`you@gmail.com`）不算与服务方有关联；不带 scope 的包名（`n8n-nodes-acme`）谁都能发，不证明归属；个人 GitHub 账号下的仓库不如官方组织下的仓库可信。
+- **★落地到我们装第三方技能/插件**：先按这四条打分（域名 / 命名空间 / 组织归属 / 官方列表页），**分数低就不进长期技能库**（临时试用可以，但要标来源与未核实）；这条与 r1384 类"签名优先"互补——签名证明"包没被改过"，归属证明"这包是谁发的"。
+- **★判据**：只凭 README 自称"official"就归档 ⇒ 判错；凭"下载量高"就信 ⇒ 判错（真实案例见 wb-context-compressor KB 供应链攻击条目）。**提升层**：工作流（入库前归属核验）/ 工具（来源可信度分级）。触发词：ownership evidence、official representative、npm scope、email domain、listing by the service。
+
+## r1386C-2 · 发布粒度：一个包只整合一个第三方服务；迭代既有节点提 PR 而不是发新包；同一包可混风格但触发器只能编程式（来源：同上；逐串命中 `Each package should integrate one third-party service` / `Most packages that wrap multiple unrelated APIs or act as a proxy layer for several services don't qualify for verification` / `The node MUST not be an existing node, If your node is an iteration on an existing node create a pull request instead` / `You can include a trigger node for the same service alongside the main node. Build the trigger node in the programmatic style, because the declarative style doesn't support triggers. A package can mix styles` / `n8n isn't accepting Logic or Flow control nodes at the moment`）
+
+- **★粒度是"一个服务一个包"，不是"一个供应商一个包"**：把多个不相关 API 包进一个包、或做成"多服务代理层"，直接不符合验收条件。→ 对我们的启示：**一个技能 = 一个能力域**；把"发邮件/传文件/查文档"塞进一个技能，等于把技能做成代理层，触发与授权都会糊掉。
+- **★改既有能力＝改既有件，不是新开一个**：迭代已有节点应提 PR；新开同名近义技能只会让"该用哪个"变成掷硬币。判据：新技能与旧技能有 >60% 行为重叠 ⇒ 应先合并/替换，再谈新开。
+- **★风格可以混，但触发器不能靠声明式**：声明式（routing 配置）不支持触发器，触发器必须编程式；同一包里"声明式动作 + 编程式触发器"是允许的。→ 对应我们：**流程性/事件性技能不要硬套模板式声明**，该写明确步骤就写步骤。
+- **★判据**：技能里出现"顺便也能做 X"的第二域 ⇒ 拆；出现"v2 重写版"与旧版并存 ⇒ 先废旧。**提升层**：工作流（拆并判据）/ 可复用 Skill（能力域边界）。触发词：one service per package、proxy layer、iteration via PR、declarative no triggers。
+
+## r1386C-3 · 发布门禁三件套：官方 lint 配置只读、发布走 CI 带溯源、上架前可被外部扫描（来源：同上 + `docs.n8n.io/connect/create-nodes/test-your-node/node-linter.md`，3,888 B，2026-12-16 r1386C 独立实拉；逐串命中 `Don't edit the configuration file` / `eslint.config.mjs contains the ESLint configuration provided by @n8n/node-cli. Don't edit this file` / `the linter runs automatically after installing dependencies and before publishing the package to npm` / `From May 1st 2026 you must publish ALL community nodes using a GitHub action and include a provenance statement` / `Make sure the linter passes (in other words, make sure running npx @n8n/scan-community-package n8n-nodes-PACKAGE passes)` / `Make sure your package license is MIT`）
+
+- **★供应商给的 lint 配置是只读件**：`eslint.config.mjs` 由官方 CLI 提供，"不要改这个文件"。→ 通用做法：**校验规则由下发方拥有，被校验方只读**；允许"就地改规则再宣布通过"的门禁等于没有门禁（对应我们 `_tools/` 下的审计脚本：改脚本即改门禁，改动必须单独审）。
+- **★lint 挂在发布前而不是评审时**：装完依赖后、发 npm 前自动跑；CI 里每次 PR 也跑。**门禁要卡在"产生产物的那一步"**，卡在"人工评审"就已经晚了。
+- **★发布必须可溯源**：2026-05-01 起所有社区节点必须用 GitHub Action 发布并附 provenance statement（把构建来源绑到仓库与提交）。→ 我们发技能包同理：**发布渠道与源码仓库要能对上**，手工上传的包无法证明"这个二进制来自那个提交"。
+- **★上架前三件事可外部复核**：`npx @n8n/scan-community-package` 能过、许可证是 MIT、npm 仓库 URL 与 GitHub 仓库一致且公开。**"可被第三方扫描"本身就是验收项**——只能内部跑的检查，说服不了别人。
+- **★判据**：门禁脚本可以被提交者顺手改 ⇒ 门禁失效；发布产物与仓库无绑定 ⇒ 溯源断链。**提升层**：工作流（发布门禁）/ 工具（只读校验配置 + 溯源）。触发词：read-only lint config、pre-publish lint、provenance statement、scan-community-package、MIT license。
