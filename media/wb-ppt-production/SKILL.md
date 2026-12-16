@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.18.0
+version: 1.19.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -442,54 +442,56 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **提升层**：工具（结构三件与量纲）/ 工作流（按字数生成行高的表格排版）/ 可复用 Skill（“表格错位/列宽改不动”归因）。触发词：tblGrid、gridCol、tr h、列宽、行高、错位。
 
 
-## r1373A-1 · 表格样式的“十四条 + 基准”：`wholeTbl` 是全关态，开关打开＝套用同名元素的格式，元素为空则开关白开（来源：Microsoft Learn《TableStyle 类（a:tblStyle）》drawing.tablestyle 155,202B，2026-12-16 r1373A 实拉；逐串命中 `Fourteen elements make up the styling information` / `The formatting associated with the wholeTbl element defines the table formatting when all options are off` / `do not define any formatting and therefore have no effect to the table when toggled` / `styleName="No Style, Table Grid"` / `Parent Elements tblPr`；全库 `wholeTbl` 0、`band1H` 0）
+## r1373A-1 · 表格样式的“十四条 + 基准”：`wholeTbl` 是全关态，开关打开＝套用同名元素的格式，元素为空则开关白开（正文见 `references/knowledge-base.md` §r1373A-1；来源：Microsoft Learn《TableStyle 类（a:tblStyle）》drawing.tablestyle 155,202B，2026-12-16 r1373A 实拉；逐串命中 `Fourteen elements make up the styling information` / `The formatting associated with the wholeTbl element defines the table formatting when all options are off` / `do not define any formatting and therefore have no effect to the table when toggled` / `styleName="No Style, Table Grid"` / `Parent Elements tblPr`；全库 `wholeTbl` 0、`band1H` 0）
 
-- **★结构是“基准＋13 个开关位”**：`wholeTbl` 定义“所有开关都关”时的样子，`firstRow`/`lastRow`/`firstCol`/`lastCol`/`band1H`/`band2H`/`band1V`/`band2V`/`neCell`/`nwCell`/`seCell`/`swCell` 各自只在被打开时叠加。
-- **★开关不是“再加一层样式”，是“取同名元素里的格式”**：样式里 `band1H` 只写空壳 `<a:tcBdr/>` 时，`tblPr bandRow="1"` 打开后**看不出任何变化**——原文直说“没有定义格式的开关元素对表格无效果”。排查“开关开了没反应”先看样式文件里该元素是否为空。
-- **★`styleId` 与 `styleName` 同写**：示例 `styleId="{5940675A-…}"  styleName="No Style, Table Grid"`；`styleName` 是人类可读名（可含逗号），程序判等只认 `styleId`。
-- **★样式挂载点在 `tblPr`**：`a:tblStyle` 的父元素是 `tblPr`，即“样式定义随表走”（写在 `tableStyles` 部件里，再被 `tblPr/tableStyleId` 引用），与 Word 的 `w:style` 挂 `styles.xml` 不同层。
-- **提升层**：工具（十四元素与基准关系）/ 工作流（自建表格样式：先写 wholeTbl 再填需要的开关位）/ 可复用 Skill（“开关无效果”归因）。触发词：tblStyle、wholeTbl、band1H、band2H、styleName、开关无效果。
+## r1373A-2 · 四个角单元格是“开关的交叉产物”：`nwCell`/`neCell`/`swCell`/`seCell` 只在首尾行列开关同时打开时才生效（正文见 `references/knowledge-base.md` §r1373A-2；来源：Microsoft Learn《TableStyle 类》drawing.tablestyle 155,202B，2026-12-16 r1373A 实拉；逐串命中 `The four cell specific formatting options are enabled when overlapping options are toggled on` / `when the first row, and first column formatting options are enabled, any formatting within the northwest cell is also be applied` / `neCell, nwCell, seCell, swCell`；全库 `neCell` 0）
 
-## r1373A-2 · 四个角单元格是“开关的交叉产物”：`nwCell`/`neCell`/`swCell`/`seCell` 只在首尾行列开关同时打开时才生效（来源：Microsoft Learn《TableStyle 类》drawing.tablestyle 155,202B，2026-12-16 r1373A 实拉；逐串命中 `The four cell specific formatting options are enabled when overlapping options are toggled on` / `when the first row, and first column formatting options are enabled, any formatting within the northwest cell is also be applied` / `neCell, nwCell, seCell, swCell`；全库 `neCell` 0）
+## r1373A-3 · 备注页文字样式只在 `notesMaster/notesStyle`，改幻灯片母版不影响备注；且规范页把 notesMaster 自述成“handout master”属笔误（正文见 `references/knowledge-base.md` §r1373A-3；来源：Microsoft Learn《NotesMaster 类（p:notesMaster）》presentation.notesmaster 146,602B，2026-12-16 r1373A 实拉；逐串命中 `This element specifies an instance of a handout master slide` / `notesStyle (Notes Text Style)` / `CT_NotesMaster` / `Parent Elements Root element of PresentationML Notes Master part`；全库 `notesStyle` 0，`notesMaster` 8 均为 r1362C-3 部件链语境）
 
-- **★角格式没有独立开关**：`nwCell` 不对应任何 `tblPr` 布尔，它是“`firstRow` 与 `firstCol` 同时为真”的产物；只开 `firstRow` 时左上角吃的是 `firstRow` 的格式。
-- **★叠加顺序由具体到具体**：首行×首列的交叉格同时满足两套条件，规范要求把 `nwCell` 的格式也应用上去 → 想“表头第一格做特殊底色”，正解是写 `nwCell`，不是在该格里手动画填充。
-- **★角名与方位绑死**：`nw`=左上、`ne`=右上、`sw`=左下、`se`=右下（north/south 对应上下、west/east 对应左右），写错角等于永久不生效。
-- **★RTL 表格要重算方位**：表格阅读方向翻转后“首列”在右侧，`nwCell` 视觉上跑到右上 → 角格式要按逻辑方位而非视觉方位判。
-- **提升层**：工具（角元素与开关的依赖）/ 工作流（表头首格高亮）/ 可复用 Skill（“角格式不生效”归因）。触发词：nwCell、neCell、seCell、swCell、交叉格、表头首格。
+## r1374A-1 · 单元格边框是六条独立线段（四边＋两条对角线），只设一边也是合法边框（正文见 `references/knowledge-base.md` §r1374A-1；来源：Microsoft Learn《TableCellProperties 类（a:tcPr）》drawing.tablecellproperties 152,126B，2026-12-16 r1374A 实拉；逐串命中 `lnB (Bottom Border Line Properties)` / `lnBlToTr (Bottom-Left to Top-Right Border Line Properties)` / `lnTlToBr (Top-Left to Bottom-Right Border Line Properties)` / `lnL (Left Border Line Properties)` / `lnR (Right Border Line Properties)` / `lnT (Top Border Line Properties)` / `we have a solid line defined as the left border of the cell`；全库 `lnBlToTr` 0、`lnTlToBr` 0，r1372C-2 同页仅讲 `mar*` 边距未及边框线）
 
-## r1373A-3 · 备注页文字样式只在 `notesMaster/notesStyle`，改幻灯片母版不影响备注；且规范页把 notesMaster 自述成“handout master”属笔误（来源：Microsoft Learn《NotesMaster 类（p:notesMaster）》presentation.notesmaster 146,602B，2026-12-16 r1373A 实拉；逐串命中 `This element specifies an instance of a handout master slide` / `notesStyle (Notes Text Style)` / `CT_NotesMaster` / `Parent Elements Root element of PresentationML Notes Master part`；全库 `notesStyle` 0，`notesMaster` 8 均为 r1362C-3 部件链语境）
+## r1374A-2 · 单元格填充与形状填充是两套：`blipFill/@dpi` 缺省或 0 时用图片自带 DPI，`@rotWithShape` 决定填充是否跟着转（正文见 `references/knowledge-base.md` §r1374A-2；来源：Microsoft Learn《BlipFill 类（a:blipFill）》drawing.blipfill 141,688B，2026-12-16 r1374A 实拉；逐串命中 `it is possible to have two fills specified for a picture object` / `dpi (DPI Setting)` / `If not present or zero, the DPI in the blip is used` / `the fill is transformed with the same rotation` / 子元素 `blip` / `srcRect` / `stretch` / `tile`；全库 `rotWithShape` 0）
 
-- **★两套母版各自管自己的文字**：放映页字体走 `sldMaster/txStyles`，**备注页**字体与段落走 `notesMaster/notesStyle` → “备注页字体跟幻灯片不一样”不是 bug，是没改 notesMaster。
-- **★备注母版只有五个子元素**：`clrMap`（配色映射）、`cSld`（形状与文本框）、`extLst`、`hf`（页眉页脚）、`notesStyle`（备注文字样式）；改备注版式就在这五个里找，没有第三个地方。
-- **★规范文本自身写错对象**：notesMaster 页开头写的是“an instance of a handout master slide”，而 `p:handoutMaster` 是另一个独立部件 → 以元素名 `notesMaster` 与部件 `notesMaster part` 为准，**别照这句话去改讲义母版**。
-- **★备注内容不在母版里**：母版只定样式，每页备注正文在 `notesSlide` 部件（见 r1362C-3 部件链）→ “备注文字丢了”查 notesSlide 有无生成，“备注字体不对”查 notesMaster。
-- **提升层**：工具（两个母版的职责边界）/ 工作流（备注页统一字号/导出讲义前调版）/ 可复用 Skill（“备注字体不对”归因）。触发词：notesMaster、notesStyle、备注页字体、handoutMaster、备注母版。
-
-## r1374A-1 · 单元格边框是六条独立线段（四边＋两条对角线），只设一边也是合法边框（来源：Microsoft Learn《TableCellProperties 类（a:tcPr）》drawing.tablecellproperties 152,126B，2026-12-16 r1374A 实拉；逐串命中 `lnB (Bottom Border Line Properties)` / `lnBlToTr (Bottom-Left to Top-Right Border Line Properties)` / `lnTlToBr (Top-Left to Bottom-Right Border Line Properties)` / `lnL (Left Border Line Properties)` / `lnR (Right Border Line Properties)` / `lnT (Top Border Line Properties)` / `we have a solid line defined as the left border of the cell`；全库 `lnBlToTr` 0、`lnTlToBr` 0，r1372C-2 同页仅讲 `mar*` 边距未及边框线）
-
-- **★单元格边框不是“一个框”而是六条线**：`tcPr` 下 `lnL`/`lnR`/`lnT`/`lnB` 各管一边，另有 `lnTlToBr`（左上→右下）、`lnBlToTr`（左下→右上）两条对角线 → 只有对角线能画在单元格上，表格级没有这层。
-- **★每条线是完整线对象**：示例里 `lnL` 自带 `w`（线宽 EMU）、`cmpd`（复合线型）、`cap`、`algn`、`solidFill`、`prstDash`、`round`（连接型）、`headEnd`/`tailEnd` → 想改“边框粗细/虚实/颜色”改的是这条线的子元素，不是单元格属性。
-- **★示例只设左边即单边边框**：规范给出的样例 `tcPr` 只有 `lnL`，其余三边不写 → 不补齐四条不会“自动成框”，缺哪条就少哪条；`round` 是线接头样式，不是圆角矩形。
-- **提升层**：工具（tcPr 六条边框线的结构与每条线的子元素）/ 工作流（单元格描边、对角线斜线表头）/ 可复用 Skill（“只加了一条边却要有框”归因）。触发词：lnL、lnB、lnTlToBr、对角线边框、单元格描边。
-
-## r1374A-2 · 单元格填充与形状填充是两套：`blipFill/@dpi` 缺省或 0 时用图片自带 DPI，`@rotWithShape` 决定填充是否跟着转（来源：Microsoft Learn《BlipFill 类（a:blipFill）》drawing.blipfill 141,688B，2026-12-16 r1374A 实拉；逐串命中 `it is possible to have two fills specified for a picture object` / `dpi (DPI Setting)` / `If not present or zero, the DPI in the blip is used` / `the fill is transformed with the same rotation` / 子元素 `blip` / `srcRect` / `stretch` / `tile`；全库 `rotWithShape` 0）
-
-- **★`tcPr` 的填充自成一套**：`blipFill`/`gradFill`/`pattFill`/`solidFill`/`noFill`/`grpFill` 六个填充位在 `tcPr` 里，与形状的 `spPr` 填充相互独立 → 给某一格铺图/铺渐变，写在 `tcPr`，不动整张表。
-- **★图片填充会记录 DPI**：`blipFill/@dpi` 是“算 blip 尺寸用的 DPI”，**省略或 0 就用图片自身 DPI** → 换了像素密度不同的图，格子里的图会变大变小，补 `dpi` 才能锁视觉尺寸。
-- **★`@rotWithShape` 决定旋转时图跟不跟**：真=填充随形状一起转（默认行为），假=形状转、图不转 → 斜放格子里的底纹要“不跟转”就置 `0`。
-- **★铺法只能二选一**：子元素是 `stretch`（拉伸铺满，`fillRect` 定裁切）或 `tile`（平铺），加上 `srcRect`（从原图取哪块）→ 三件套组合决定“裁切/平铺/缩放”。
-- **提升层**：工具（单元格填充六位与 blipFill 三属性）/ 工作流（表格单元格铺图、底纹）/ 可复用 Skill（“格子里的图大小不对/跟着转”归因）。触发词：tcPr 填充、blipFill、dpi、rotWithShape、tile、srcRect。
-
-## r1374A-3 · `cell3D` 有两个父元素：逐格 `tcPr` 与样式 `tcStyle`，3D 效果按单元格生效（来源：Microsoft Learn《Cell3DProperties 类（a:cell3D）》drawing.cell3dproperties 138,674B，2026-12-16 r1374A 实拉；逐串命中 `This element specifies a set of properties which dictate the 3-D appearance of a given cell in a table` / `The application of these properties occurs on a per-cell basis in the table` / `Parent Elements tcPr (§21.1.3.17); tcStyle (§20.1.4.2.29)` / 子元素 `bevel` / `lightRig` / `prstMaterial (Preset Material)`；全库 `cell3D` 0、`tcStyle` 0、`prstMaterial` 0）
-
-- **★3D 有两个落点**：既能写进 `tcPr`（只对这一格生效），也能写进 `tcStyle`（表格样式定义里，被开关打开时才套用）→ “样式里定义了 3D 但没出现”先查样式开关，不是重画。
-- **★三件套定外观**：`prstMaterial`（材质）+ `bevel`（棱台）+ `lightRig`（光照）→ 缺 `lightRig` 就只有几何没有明暗，看起来像纸片。
-- **★3D 是逐格的**：规范明写 per-cell，不给整表统一加 → 要整表立体得逐格或走 `tcStyle` 样式层。
-- **提升层**：工具（cell3D 双父与三件套）/ 工作流（表头单元格做立体按钮感）/ 可复用 Skill（“样式里的 3D 不生效”归因）。触发词：cell3D、tcStyle、prstMaterial、lightRig、单元格立体。
+## r1374A-3 · `cell3D` 有两个父元素：逐格 `tcPr` 与样式 `tcStyle`，3D 效果按单元格生效（正文见 `references/knowledge-base.md` §r1374A-3；来源：Microsoft Learn《Cell3DProperties 类（a:cell3D）》drawing.cell3dproperties 138,674B，2026-12-16 r1374A 实拉）
 
 ## r1375A-1 · `effectLst` 是六类位置共用的效果容器：八个效果子元素固定，渲染顺序由引擎决定（正文见 `references/knowledge-base.md` §r1375A-1；来源：Microsoft Learn《EffectList 类（a:effectLst）》drawing.effectlist 13,280 字，2026-12-16 r1375A 实拉；全库 `effectLst` 0、`effectDag` 0）
 
 ## r1375A-2 · `outerShdw` 的属性有作用次序：`algn` 先执行并设定缩放／斜切／偏移的原点（正文见 `references/knowledge-base.md` §r1375A-2；来源：Microsoft Learn《OuterShadow 类（a:outerShdw）》drawing.outerShadow 14,640 字，2026-12-16 r1375A 实拉；全库 `outerShadow` 0）
 
 ## r1375A-3 · `prstShdw` 只有 `prst`／`dir`／`dist`／颜色可调且 `rotateWithShape` 恒 false；`softEdge` 只羽化边缘不动填充（正文见 `references/knowledge-base.md` §r1375A-3；来源：Microsoft Learn《PresetShadow 类（a:prstShdw / a:softEdge）》drawing.presetShadow 13,226 字＋drawing.softedge 10,938 字，2026-12-16 r1375A 实拉；全库 `prstShdw` 0、`presetShadow` 0、`softEdge` 0）
+
+## r1376A-1 · `a:reflection` 是一条由四个百分比定型的 alpha 斜坡，`dir` 与 `fadeDir` 是两个互不替代的方向（来源：Microsoft Learn《ReflectionEffect 类（a:reflection）》drawing.reflection 200/14,674 字，2026-12-16 r1376A 实拉；逐串命中 `Specifies the direction of the alpha gradient ramp relative to the shape itself` / `Specifies the direction to offset the reflection` / `starting reflection opacity` / `ending reflection opacity` / `Parent Elements cont (§20.1.8.20); effectDag (§20.1.8.25); effectLst (§20.1.8.26)` / `CT_ReflectionEffect`；全库 `a:reflection` 0、`fadeDir` 0、`CT_ReflectionEffect` 0）
+
+- **★四个百分比定斜坡**：`stA` 起点不透明度、`endA` 终点不透明度、`stPos` 起点位置、`endPos` 终点位置，四者都为 `ST_PositiveFixedPercentage`（§20.1.10.45，0–100%）→ 要“上实下透明”的倒影，落差靠 `stA`/`endA` 定，不是靠 `blurRad` 糊出来。
+
+- **★两个方向各管一件事**：`dir` 原文是 `the direction of the alpha gradient ramp relative to the shape itself`（斜坡相对形状自身的方向）；`fadeDir` 是 `the direction to offset the reflection`（反射整体偏移方向）→ 倒影位置偏了调 `fadeDir`，淡化朝向不对调 `dir`。
+
+- **★几何三组类型别混用**：`sx`/`sy` 是 `ST_Percentage`（§20.1.10.40，可负，负值=翻面），`kx`/`ky` 是 `ST_FixedAngle`（§20.1.10.23，斜切），`algn` 是 `ST_RectAlignment`（§20.1.10.53，贴哪一侧），`dist`/`blurRad` 是 `ST_PositiveCoordinate`（非负 EMU）→ 负数只对缩放合法，拿去填 `dist` 会被判非法。
+
+- **★三个父位决定能不能改叠加序**：`cont`（§20.1.8.20）、`effectDag`（§20.1.8.25）、`effectLst`（§20.1.8.26）→ 要和阴影/发光调先后，只能挪进带显式输入的 `cont`，在 `effectLst` 里子元素次序不生效。
+
+- **提升层**：工具（reflection 十五个属性的类型与分工）/ 工作流（做倒影卡片先定 `stA`/`endA` 再调 `fadeDir`）/ 可复用 Skill（“倒影淡得太快”“倒影位置偏了”归因）。触发词：reflection、倒影、stA、endA、stPos、endPos、fadeDir、rotWithShape。
+
+## r1376A-2 · `p:defaultTextStyle` 是没有母版时的文字兜底层，只装在 `presentation` 里，按九级列表给样式（来源：Microsoft Learn《DefaultTextStyle 类（p:defaultTextStyle）》presentation.defaulttextstyle 200/13,956 字，2026-12-16 r1376A 实拉；逐串命中 `The text style defined here can be referenced when inserting a new slide if that slide is not associated with a master slide` / `defPPr (Default Paragraph Style)` / `lvl9pPr (List Level 9 Text Style)` / `Parent Elements presentation (§19.2.1.26)` / `CT_TextListStyle`；全库 `defaultTextStyle` 3（均为 r1369C-3 的子元素次序语境）、`defPPr` 0、`lvl1pPr` 0）
+
+- **★触发条件写在原文里**：`can be referenced when inserting a new slide if that slide is not associated with a master slide or if no styling information has been otherwise specified for the text within the presentation slide` → 新建页文字突然变样、又没有母版，先查 `presentation.xml` 的 `defaultTextStyle`。
+
+- **★结构是 `CT_TextListStyle`**：`defPPr`（默认段落样式 §21.1.2.2.2）＋ `lvl1pPr`…`lvl9pPr`（九级文字样式 §21.1.2.4.13–21）＋ `extLst`（§20.1.2.2.15）→ 只有九级，没有第十级；分级字号/缩进链在这一处定完。
+
+- **★父元素只有 `presentation`（§19.2.1.26）**：作用域是整个演示文稿，不能按单页覆盖 → 想只改某一页，只能改该页的版式或文本框，不在这层。
+
+- **★与 r1369C-3 的差别**：那节只讲 `presentation` 子元素的有序序列（`defaultTextStyle` 作为次序示例出现），本节讲它自己的结构与生效条件。
+
+- **提升层**：工具（兜底层的挂点与九级结构）/ 工作流（统一“无母版页”的字号）/ 可复用 Skill（“新插页字体不对”归因）。触发词：defaultTextStyle、defPPr、lvl1pPr、CT_TextListStyle、新页字体。
+
+## r1376A-3 · `a:gradFill` 用 `gsLst` 定色带、用 `lin` 或 `path` 定渐变样式，`tileRect` 可把色带缩成小片再铺满（来源：Microsoft Learn《GradientFill 类（a:gradFill）》drawing.gradientfill 200/14,192 字 ＋《GradientStop 类（a:gs）》drawing.gradientstop 200/12,874 字，2026-12-16 r1376A 实拉；逐串命中 `The desired transition colors and locations are defined in the gradient stop list (gsLst) child element` / `there are two styles-- a linear shade style as well as a path shade style` / `it is possible to define a "tile" rectangle which is smaller than the bounding box` / `the tile rectangle is tiled across the bounding box` / `This position is specified in the range [0%, 100%]`；全库 `gradFill` 2（仅作填充类型名出现）、`a:gsLst` 0、`tileRect` 0、`ST_TileFlipMode` 0）
+
+- **★两个子元素分工**：原文 `The desired transition colors and locations are defined in the gradient stop list (gsLst) child element`，剩下的子元素定渐变属性且“两种样式”——`lin`（线性 §20.1.8.41）与 `path`（路径 §20.1.8.46），另可加 `tileRect`（§20.1.8.59）→ 只有 `gsLst` 没有 `lin`/`path`，渐变方向无从谈起。
+
+- **★`gs` 的口径**：`pos` 取 `[0%, 100%]`，分别对应色带起点与终点；子元素只允许六种颜色模型（`hslClr`/`prstClr`/`schemeClr`/`scrgbClr`/`srgbClr`/`sysClr`），**没有 `solidFill`** → 写 `<a:gs><a:solidFill>` 是无效结构。
+
+- **★`tileRect` 是“小片铺贴”**：原文 `with the tileRect element, it is possible to define a "tile" rectangle which is smaller than the bounding box ... the tile rectangle is tiled across the bounding box to fill the entire area`；配 `flip`（`ST_TileFlipMode` §20.1.10.86）做镜像，`rotWithShape` 决定是否随形状旋转。
+
+- **★挂点三十处**：父元素含 `rPr`/`defRPr`/`endParaRPr`（文字渐变）、`tcPr`（单元格）、`ln`/`lnL`/`lnR`/`lnT`/`lnB`（边框）、`tblPr`、`bgPr`/`bg`、`fillOverlay` → 同一套 `gradFill` 能给字、线、格、底上渐变；效果不生效先查容器与颜色模型，不是重画。
+
+- **提升层**：工具（gradFill 的三子元素与三十个挂点）/ 工作流（文字与边框渐变一次套用）/ 可复用 Skill（“渐变写进去没效果”归因：容器或颜色模型错）。触发词：gradFill、gsLst、gs、tileRect、lin、path、渐变填充。

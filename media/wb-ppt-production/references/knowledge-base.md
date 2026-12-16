@@ -544,3 +544,37 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★`softEdge` 与 `blur` 不同层**：`softEdge` 只有一个 `rad`，作用是“边缘羽化，**填充不受影响**”；`blur` 模糊的是整体（或容器结果）→ 想“边虚但图案不变”用 `softEdge`，想“整块糊掉”用 `blur`。
 
 - **提升层**：工具（`prstShdw` 的四项可调面与 `softEdge` 单属性）／工作流（旋转元素的阴影改用 `outerShdw`）／可复用 Skill（“预置阴影方向不对”“羽化把图糊了”归因）。触发词：prstShdw、prst、ST_PresetShadowVal、softEdge、rad、羽化、预置阴影。
+
+## r1376A-1 · `a:reflection` 是一条由四个百分比定型的 alpha 斜坡，`dir` 与 `fadeDir` 是两个互不替代的方向（来源：Microsoft Learn《ReflectionEffect 类（a:reflection）》drawing.reflection 200/14,674 字，2026-12-16 r1376A 实拉；逐串命中 `Specifies the direction of the alpha gradient ramp relative to the shape itself` / `Specifies the direction to offset the reflection` / `starting reflection opacity` / `ending reflection opacity` / `Parent Elements cont (§20.1.8.20); effectDag (§20.1.8.25); effectLst (§20.1.8.26)` / `CT_ReflectionEffect`；全库 `a:reflection` 0、`fadeDir` 0、`CT_ReflectionEffect` 0）
+
+- **★四个百分比定斜坡**：`stA` 起点不透明度、`endA` 终点不透明度、`stPos` 起点位置、`endPos` 终点位置，四者都为 `ST_PositiveFixedPercentage`（§20.1.10.45，0–100%）→ 要“上实下透明”的倒影，落差靠 `stA`/`endA` 定，不是靠 `blurRad` 糊出来。
+
+- **★两个方向各管一件事**：`dir` 原文是 `the direction of the alpha gradient ramp relative to the shape itself`（斜坡相对形状自身的方向）；`fadeDir` 是 `the direction to offset the reflection`（反射整体偏移方向）→ 倒影位置偏了调 `fadeDir`，淡化朝向不对调 `dir`。
+
+- **★几何三组类型别混用**：`sx`/`sy` 是 `ST_Percentage`（§20.1.10.40，可负，负值=翻面），`kx`/`ky` 是 `ST_FixedAngle`（§20.1.10.23，斜切），`algn` 是 `ST_RectAlignment`（§20.1.10.53，贴哪一侧），`dist`/`blurRad` 是 `ST_PositiveCoordinate`（非负 EMU）→ 负数只对缩放合法，拿去填 `dist` 会被判非法。
+
+- **★三个父位决定能不能改叠加序**：`cont`（§20.1.8.20）、`effectDag`（§20.1.8.25）、`effectLst`（§20.1.8.26）→ 要和阴影/发光调先后，只能挪进带显式输入的 `cont`，在 `effectLst` 里子元素次序不生效。
+
+- **提升层**：工具（reflection 十五个属性的类型与分工）/ 工作流（做倒影卡片先定 `stA`/`endA` 再调 `fadeDir`）/ 可复用 Skill（“倒影淡得太快”“倒影位置偏了”归因）。触发词：reflection、倒影、stA、endA、stPos、endPos、fadeDir、rotWithShape。
+## r1376A-2 · `p:defaultTextStyle` 是没有母版时的文字兜底层，只装在 `presentation` 里，按九级列表给样式（来源：Microsoft Learn《DefaultTextStyle 类（p:defaultTextStyle）》presentation.defaulttextstyle 200/13,956 字，2026-12-16 r1376A 实拉；逐串命中 `The text style defined here can be referenced when inserting a new slide if that slide is not associated with a master slide` / `defPPr (Default Paragraph Style)` / `lvl9pPr (List Level 9 Text Style)` / `Parent Elements presentation (§19.2.1.26)` / `CT_TextListStyle`；全库 `defaultTextStyle` 3（均为 r1369C-3 的子元素次序语境）、`defPPr` 0、`lvl1pPr` 0）
+
+- **★触发条件写在原文里**：`can be referenced when inserting a new slide if that slide is not associated with a master slide or if no styling information has been otherwise specified for the text within the presentation slide` → 新建页文字突然变样、又没有母版，先查 `presentation.xml` 的 `defaultTextStyle`。
+
+- **★结构是 `CT_TextListStyle`**：`defPPr`（默认段落样式 §21.1.2.2.2）＋ `lvl1pPr`…`lvl9pPr`（九级文字样式 §21.1.2.4.13–21）＋ `extLst`（§20.1.2.2.15）→ 只有九级，没有第十级；分级字号/缩进链在这一处定完。
+
+- **★父元素只有 `presentation`（§19.2.1.26）**：作用域是整个演示文稿，不能按单页覆盖 → 想只改某一页，只能改该页的版式或文本框，不在这层。
+
+- **★与 r1369C-3 的差别**：那节只讲 `presentation` 子元素的有序序列（`defaultTextStyle` 作为次序示例出现），本节讲它自己的结构与生效条件。
+
+- **提升层**：工具（兜底层的挂点与九级结构）/ 工作流（统一“无母版页”的字号）/ 可复用 Skill（“新插页字体不对”归因）。触发词：defaultTextStyle、defPPr、lvl1pPr、CT_TextListStyle、新页字体。
+## r1376A-3 · `a:gradFill` 用 `gsLst` 定色带、用 `lin` 或 `path` 定渐变样式，`tileRect` 可把色带缩成小片再铺满（来源：Microsoft Learn《GradientFill 类（a:gradFill）》drawing.gradientfill 200/14,192 字 ＋《GradientStop 类（a:gs）》drawing.gradientstop 200/12,874 字，2026-12-16 r1376A 实拉；逐串命中 `The desired transition colors and locations are defined in the gradient stop list (gsLst) child element` / `there are two styles-- a linear shade style as well as a path shade style` / `it is possible to define a "tile" rectangle which is smaller than the bounding box` / `the tile rectangle is tiled across the bounding box` / `This position is specified in the range [0%, 100%]`；全库 `gradFill` 2（仅作填充类型名出现）、`a:gsLst` 0、`tileRect` 0、`ST_TileFlipMode` 0）
+
+- **★两个子元素分工**：原文 `The desired transition colors and locations are defined in the gradient stop list (gsLst) child element`，剩下的子元素定渐变属性且“两种样式”——`lin`（线性 §20.1.8.41）与 `path`（路径 §20.1.8.46），另可加 `tileRect`（§20.1.8.59）→ 只有 `gsLst` 没有 `lin`/`path`，渐变方向无从谈起。
+
+- **★`gs` 的口径**：`pos` 取 `[0%, 100%]`，分别对应色带起点与终点；子元素只允许六种颜色模型（`hslClr`/`prstClr`/`schemeClr`/`scrgbClr`/`srgbClr`/`sysClr`），**没有 `solidFill`** → 写 `<a:gs><a:solidFill>` 是无效结构。
+
+- **★`tileRect` 是“小片铺贴”**：原文 `with the tileRect element, it is possible to define a "tile" rectangle which is smaller than the bounding box ... the tile rectangle is tiled across the bounding box to fill the entire area`；配 `flip`（`ST_TileFlipMode` §20.1.10.86）做镜像，`rotWithShape` 决定是否随形状旋转。
+
+- **★挂点三十处**：父元素含 `rPr`/`defRPr`/`endParaRPr`（文字渐变）、`tcPr`（单元格）、`ln`/`lnL`/`lnR`/`lnT`/`lnB`（边框）、`tblPr`、`bgPr`/`bg`、`fillOverlay` → 同一套 `gradFill` 能给字、线、格、底上渐变；效果不生效先查容器与颜色模型，不是重画。
+
+- **提升层**：工具（gradFill 的三子元素与三十个挂点）/ 工作流（文字与边框渐变一次套用）/ 可复用 Skill（“渐变写进去没效果”归因：容器或颜色模型错）。触发词：gradFill、gsLst、gs、tileRect、lin、path、渐变填充。
