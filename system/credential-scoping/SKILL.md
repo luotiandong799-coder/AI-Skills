@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.6.0
+version: 1.7.0
 agent_created: true
 module: SI
 description: >-
@@ -134,3 +134,12 @@ description: >-
 - **★状态变化要连带回收**：某人被移除或改了角色，**他手上仍未兑现的邀请一并终止**。
 - **★链接类授权三条卫生**：重发＝**新链生效、旧链立刻作废**；重发间隔递增（1 分钟→5→30 分钟→2 小时→1 天）防刷邮箱；单工作区有硬上限（200 个邀请），并按管理员与工作区分别限流。
 - **★提升层：工作流（邀请与撤销的生命周期）／可复用 Skill（链接式授权的卫生清单）**。触发词：admit as the sender could、demoted gives at most their new role、resend stops the old one working、200 invites。
+
+## r1393C-3 · 定时任务的权限锚在"创作者"，改配置即失效：改投递账号不等于改创建者授权
+
+- **来源**：同上（逐串命中 `the job has no recorded creator channel` / `a later change to its prompt, tools, schedule, or other executable behavior was made without fresh creator authorization (for example, an operator edit from the CLI), which clears the recorded origin` / `The run fails before model/tool execution` / `the error does not show whether the account is still configured` / `status counts these jobs as reauthorizationRequired` / `Recovery: re-save the job's tool cap from the creator's authenticated turn in that conversation` / `the delivery --account does not change creator authority` / `plugin not loaded differs from account not listed, and no scope means there was no scoped registry to check`）。
+- **★授权按"创建者来源"记账**：任务记的是"谁在哪个会话里授权了这个工具上限"；后续任何改动（prompt/工具/调度/可执行行为，含 CLI 侧运维编辑）**清空该 origin**，任务进入 `reauthorizationRequired`，运行在调模型/工具**之前**就失败。
+- **★修法与误判**：恢复只能回到**原创建者会话**用其本人身份重存一次工具上限；改 `delivery --account` 只换投递账号，**不改创建者权限**。
+- **★三种"账号不可用"要分开**：`plugin not loaded`（插件没加载）/ `account not listed`（账号不在清单）/ `no scope`（压根没有作用域注册表可查）；只在作用域注册表里出现的账号**不构成**运行授权。
+- **判据**：定时任务突然"什么都没跑就失败"，先查是不是被改过配置导致 origin 被清；别拿换账号或换管理员会话去试。
+- **提升层**：安全（授权锚点）+ 工作流（定时任务运维）。
