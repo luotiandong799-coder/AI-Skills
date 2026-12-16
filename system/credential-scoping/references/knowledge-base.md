@@ -74,3 +74,27 @@
 - **★缺文件不是崩溃，是 `setup_needed`**：加载时探测存在性，缺就提示去跑设置脚本；不要把"凭据还没拿"当成错误。
 - **★"字符串还是文件"是选型问题**：简单 API key 走环境变量；OAuth/证书/服务账号走文件通道——把 JSON 塞进环境变量会同时丢掉轮换与最小权限。
 - **判据**：技能/插件要第三方账号 ⇒ 先问凭据形态，再问容器与远程沙箱怎么拿到它。**提升层**：工具（凭据通道）/ 工作流（跨后端供给）。触发词：required_credential_files、OAuth token 文件、read-only bind mount、before each command、setup_needed、凭据三类。
+## r1387B-1 · 令牌不透明且每请求解析：撤销即时生效、成员资格按请求判定，外发令牌一律不收（来源：Pipedream《How MCP Authorization Works》`https://pipedream.com/docs/conduit/use/mcp-authorization.md`（23,433 B，2026-12-17 r1387B 实拉；逐串命中 `its tokens are never given to MCP clients, and externally issued tokens are not accepted at` / `Opaque, not JWTs. A Conduit token carries no claims to inspect or mis-validate` / `a random 256-bit value that Conduit resolves on every request` / `every request re-validates the bearer and that the caller is still in the workspace` / `only a one-way hash is stored, so a database dump contains nothing replayable` / `The grant ends when its holder leaves the workspace` / `Joining another workspace later never extends a grant approved this way` / `Revoking a client or a user's sessions takes effect on the next request, because every request resolves the token`；全库 `Conduit token` 0、`resolves on every request` 0）
+
+- **★授权服务器自持令牌，身份提供方只负责"认证人"**：Conduit 是 OAuth 2.1 授权服务器本身（不是透传到 IdP），IdP 的令牌**永不交给 MCP 客户端**，**外部签发的令牌在 `/mcp` 一律不被接受**。判据：**"网关校验 JWT"与"授权服务器自己发令牌"是两种形态**——后者是"任何请求都回源解析"，前者要 trust 上游 issuer。
+- **★不透明令牌没有 claims 可误读**：随机 256-bit 值，每次请求由服务器解析；**权限判定不在客户端侧**。判据：拿到 JWT 就忍不住 decode 出来当授权依据，正是误用面。
+- **★撤销即时生效靠"每请求解析"**：撤客户端或撤用户会话**在下一次请求就生效**——不是等 token 过期。
+- **★成员资格是请求时判定，不是签发时快照**：授权**随持有人离开 workspace 即结束**；**后来加入另一个 workspace 不会扩展旧授权**；被移出 workspace 会在会话中途终止该端点访问。
+- **★库存储只存单向哈希**：数据库被拖走也没有可重放的凭据。
+- **★分工+提升层**：与既有 `wb-context-compressor` KB「MCP 授权工程」（OAuth 2.1 + DCR + issuer/audience/expiry 签名校验）分工——那条管 JWT 校验面，本条管**不透明令牌 + 每请求解析 + 成员资格判定**，重叠约 35%。**提升层：工具（授权服务器形态）／工作流（撤销与成员变更的生效路径）**。触发词：opaque not JWT、resolves on every request、externally issued tokens not accepted、grant ends when holder leaves、revoke next request。
+
+## r1387B-2 · 受众绑定是双向隔离、scope 只是上限：token 进不了管理面，Web 会话也重放不成 MCP bearer（来源：同上；逐串命中 `A token minted for MCP (RFC 8707 resource binding) is valid at /mcp and nowhere else — it cannot drive the management API or the web UI, and a web session cannot be replayed as an MCP bearer` / `Scopes are only a limit on the application` / `Conduit still checks your live role and access policies on every listing and direct call` / `so selecting a scope cannot grant a connector or admin action you could not otherwise use` / `The token works at that URL alone: it is refused at /mcp and at the workspace's URL` / `a token from any other authorization ... is refused at the toolkit's URL`；全库 `双向隔离` 0、`重放不成` 0）
+
+- **★受众绑定（RFC 8707）是双向的**：为 MCP 铸的令牌**只在 `/mcp` 有效**，驱动不了管理 API 与 Web UI；反过来，**Web 会话也不能当 MCP bearer 重放**。判据：只写"token 绑定资源 URI"不够——要同时断言**另一条通道不接受这类凭据**。
+- **★更细的绑定按 URL 落地**：toolkit 的 URL 只认该 toolkit 的令牌，`/mcp` 与 workspace URL 上的令牌到这里都被拒 → **拿到哪条 URL 就只走哪扇门**。
+- **★scope 只是"申请上限"，不是授权**：每次列举与直调仍查**实时角色与访问策略**，所以**选了 scope 也给不了你本来没有的连接器或管理动作**。判据：把 scope 当"能开就开" ⇒ 把上限误当权限；scope 扩张≠越权可行。
+- **★管理权限默认不勾选**：实例级管理员能力要显式 opt-in（默认未勾），工作区工具仍留在该授权的 workspace 内。
+- **★分工+提升层**：与 `system/credential-scoping` r1342C-1（按目的地释放）同向，本条给出**凭据受众的反向断言**；与 `si-safety-governance` 的权限分级重叠约 20%。**提升层：工具（凭据受众面）／可复用 Skill（授权检查双向清单）**。触发词：RFC 8707、audience-bound、web session replay、scope is only a limit、live role checked every call。
+
+## r1387B-3 · 轮换要留"在途请求"与"漏收响应"两条宽限：旧件多活几分钟、重放的刷新拿回同一份替换（来源：同上；逐串命中 `Access tokens last 24 hours; clients refresh silently with refresh tokens that are rotated on every use` / `A refresh replaces the access token as well as the refresh token: the access token it replaces keeps working for 5 more minutes, so requests already under way with it finish` / `A replaced refresh token keeps working for 30 seconds and returns the same replacement, so a client that missed a refresh response stays connected instead of being asked to sign in again` / `Authorization codes are single-use and expire in 10 minutes` / `expire after 90 days of disuse`；全库 `keeps working for 5 more minutes` 0、`same replacement` 0）
+
+- **★轮换不是"立刻掐旧的"，是"给在途请求一条尾巴"**：刷新同时换 access 与 refresh，**被换掉的 access 再活 5 分钟**，让已经在飞的请求跑完——否则每次刷新都在制造 401 尖峰。
+- **★漏收响应要能"重放拿回同一份替换"**：被替换的 refresh **再活 30 秒**，且**返回同一个替换件**——客户端丢了刷新响应不用重新登录；**多副本客户端同时刷新也不会互踢**。判据：轮换实现若"旧 refresh 立即失效"，就会把网络抖动升级成登录中断。
+- **★码一次性 + 闲置过期把"长期凭据"缩到最小**：授权码**用一次即废、10 分钟过期**；refresh **90 天不用即失效**。
+- **★判据三问**：刷新后旧件还能用多久？漏收响应能不能拿回同一份？长期不用的凭据会不会自己死？
+- **★分工+提升层**：与既有「短期 access token + 轮换」条目分工——那条只说"要轮换"，本条给出**两条宽限窗口的数值语义与顺序**，重叠约 30%。**提升层：工具（令牌生命周期）／工作流（刷新失败排障：先看宽限窗）**。触发词：5 more minutes、same replacement、30 seconds、single-use code、90 days of disuse。
