@@ -550,8 +550,7 @@
 
 - **★`tblGrid` 是列的真身**：每个 `gridCol` 定义一条共享竖边与该列默认宽度，布局算法（§17.4.53/§17.4.54）拿它算整表尺寸；表格有几列看 `gridCol` 数，不看某行有几个 `tc`。
 - **★横向合并＝少写格子**：`gridSpan` 写“跨几个 grid 列”，只在合并起点那格写；被跨过的格子在那一行根本不出现。→ 判据：**某行 tc 数少于列数不是坏表而是合并；同一行各 `gridSpan` 之和必须等于 `gridCol` 数**。
-- **★`tblW` 只是“首选宽度”**：ISO 原文逐条说明“表内所有宽度都算 preferred”，因为表必须满足 `tblGrid` 的共享列，两个宽度冲突时由算法取舍；`pct` 相对版心（页宽减页边距）算，省略 `tblW` 即 auto。
-- **★动 `gridCol` 等于动全表**：删列或改宽度会让所有行（含合并区）的列位整体平移，跨列单元格的 `gridSpan` 跟着错位。→ 判据：**改完列宽整表错位，先怀疑 gridCol 改了而 span 没跟**。
+- **★`tblW` 只是“首选宽度”**：ISO 原文逐条说明“表内所有宽度都算 preferred”，因为表必须满足 `tblGrid` 的共享列，两个宽度冲突时由算法取舍；`pct` 相对版心（页宽减页边距）算，省略 `tblW` 即 auto。动 `gridCol` 等于动全表：删列或改宽度会让所有行（含合并区）的列位整体平移，跨列单元格的 `gridSpan` 跟着错位。→ 判据：改完列宽整表错位，先怀疑 gridCol 改了而 span 没跟。
 - **提升层**：工具（tblGrid / gridSpan / tblW 三者关系）/ 工作流（列宽调整的安全顺序）/ 可复用 Skill（错位归因）。触发词：tblGrid、gridCol、gridSpan、tblW、合并单元格、列宽错位。
 
 ## r1364A-2 · 横向与纵向合并写法不对称：横向省格子，纵向每行都要占位（来源：Microsoft Learn《GridSpan 类》《VerticalMerge 类》（引 ISO/IEC 29500-1 §17.4.16 / §17.4.83），2026-12-16 r1364A 实拉；逐串命中 `<w:vmerge w:val="restart"/>` / `<w:vmerge w:val="continue"/>` / `whether this cell continues the vertical merge or starts a new merged group of cells`；全库 `vMerge` 0）
@@ -574,8 +573,7 @@
 
 - **★三个开关默认值不一样**：`widowControl` 省略时**默认生效**（原文“shall prevent… whenever it would normally occur”）；`keepNext`、`keepLines` 省略时**默认不生效**（原文“shall not be applied”）。三者的默认态不同，不能当成同一种“默认关”的开关。
 - **★`widowControl` 管的是“一两行”**：段首行会被甩到上一页末尾、或段末行落到下一页开头时，把它拽回本段其余部分所在页；这是孤行（widow/orphan）止血，不保证整段不断。
-- **★`keepNext` 管跨段、可链式**：要求本段“至少有一部分”与下一段同页（原文“at least partly”），连续多段都标即串成一组；**串起来超过一页时整组从新页开始**，不是放弃约束，所以标题连正文一起被推走是正常结果。
-- **★`keepLines` 管段内整块**：本段所有行同页，整段超一页才允许断。
+- **★`keepNext` 管跨段、可链式**：要求本段“至少有一部分”与下一段同页（原文“at least partly”），连续多段都标即串成一组；**串起来超过一页时整组从新页开始**，不是放弃约束，所以标题连正文一起被推走是正常结果。`keepLines` 管段内整块：本段所有行同页，整段超一页才允许断。
 - **★关掉孤行控制要显式写 `w:val="off"`**：省略等于开启，靠“不写”关不掉。→ 判据：**某段首行还留在上一页**，先看它（或其样式）是不是显式 `widowControl off`；**标题孤零零落在页底、正文跑到下一页**，缺的是 `keepNext`；**一段被劈成两页且首尾都完整**，缺的是 `keepLines`。
 - **提升层**：工具（三开关与各自默认值）/ 工作流（长文档分页验收顺序：先保段内不断、再保标题不落单）/ 可复用 Skill（分页异常归因链）。触发词：widowControl、keepNext、keepLines、孤行、标题落单、段中断页。
 
@@ -598,8 +596,7 @@
 ## r1366A-1 · 制表位是“逐层累加”，且悬挂缩进会隐式生成一个制表位（来源：Microsoft Learn《tabs 元素》136,880B 与《tab 元素》133,301B，均 2026-12-16 r1366A 实拉 openxml-3.0.1 页；逐串命中 `this property is additive - tab stops at each level in the style hierarchy are added to each other to determine the full set of tab stops for the paragraph` / `A hanging indent specified via the hanging attribute on the ind element (§17.3.1.12) shall also always implicitly create a custom tab stop at its location` / `A tab stop location shall always be measured relative to the leading edge of the paragraph` / `the right edge for a right-to-left paragraph` / `then no custom tab stops shall be used for this paragraph`；全库 `w:tabs` 0 / `制表位` 0 / `tabstop` 0）
 
 - **★样式层的制表位不会被段落“清掉”，只会叠上来**：`w:tabs` 原文写明 “this property is additive”，各级样式里设的制表位**相加**成该段的完整制表位集。→ 判据：**段落里少写一条并不能删掉样式带来的那一条**，要覆盖只能在目标位置重设同一位置（或改样式层）。
-- **★悬挂缩进的位置本身就是一个制表位**：原文规定 `w:ind/@w:hanging` “shall also always implicitly create a custom tab stop at its location”。编号列表“编号后正文对齐”那口对齐，靠的就是这个隐式制表位，不必再手写一条 `w:tab`。
-- **位置是相对“段落前缘”量出来的**：LTR 段落取左缘、RTL 段落取右缘，同一个 `pos` 值在 RTL 段落里等于从右侧起算。
+- **★悬挂缩进的位置本身就是一个制表位**：原文规定 `w:ind/@w:hanging` “shall also always implicitly create a custom tab stop at its location”。编号列表“编号后正文对齐”那口对齐，靠的就是这个隐式制表位，不必再手写一条 `w:tab`。位置是相对“段落前缘”量出来的：LTR 段落取左缘、RTL 段落取右缘，同一个 `pos` 值在 RTL 段落里等于从右侧起算。
 - **已知原文自相矛盾（留证不推断）**：`tab` 页示例说 “custom tab stops at 1.5””，却写 `w:pos="108"`；1.5 英寸按 2160 twips 才对，判为原文笔误，**不据此反推 `pos` 单位**。
 - **提升层**：工具（制表位累加语义 + 隐式制表位）/ 工作流（编号列表与表单式排版的对齐写法）/ 可复用 Skill（“制表位删不掉、对齐偏了”归因）。触发词：w:tabs、w:tab、hanging 隐式制表位、制表位删不掉、RTL 制表位。
 
@@ -619,9 +616,8 @@
 
 ## r1367A-1 · 奇偶页页眉的开关在 settings，且“默认值”原文自相矛盾（增量：r1362A-2 只讲了开关住在哪，这里补全语义）（来源：Microsoft Learn《evenAndOddHeaders 元素》，2026-12-16 r1367A 实拉；逐串命中 `each section in the document shall use an odd page header for all odd numbered pages in the section, and an even page header for all even numbered pages` / `counting each page in the section starting from one, regardless of the page numbering settings for the section` / `If this element is set to false and an even page header is specified, then it shall be ignored and only the odd page header shall be displayed` / `then a blank header shall be created as needed (another header type shall not be used in its place)` / `If this element is omitted, then its value shall be assumed to be false`；全库 `evenAndOddHeaders` 3 处均为 r1362A-2 语境的“住在 settings.xml”，无语义层）
 
-- **★奇偶计数从“本节第 1 页”起算，不跟页码编号走**：原文 “counting each page in the section starting from one, regardless of the page numbering settings”，页码设成从 0 或续前节都不影响谁是“奇数页”。
+- **★奇偶计数从“本节第 1 页”起算，不跟页码编号走**：原文 “counting each page in the section starting from one, regardless of the page numbering settings”，页码设成从 0 或续前节都不影响谁是“奇数页”。打开后缺一类就生成空白页眉，绝不借用另一类：原文 “another header type shall not be used in its place” —— 常见故障“偶数页莫名出现奇数页内容”恰恰是开关关了。
 - **★关掉后 even 页眉不是“被替换”而是“被忽略”**：`false` 时即使写了 even header 也不显示，只用 odd header —— 想“偶数页不要页眉”不能靠删 even 引用，要靠开关。
-- **★打开后缺一类就生成空白页眉，绝不借用另一类**：原文 “another header type shall not be used in its place” —— 常见故障“偶数页莫名出现奇数页内容”恰恰是开关关了。
 - **首页页眉是另一套（`titlePg`，节级）**：原文明确本设置“does not affect the presence of a first page header”，且设了首页页眉后“all subsequent pages shall have this setting applied, including the first page in the odd/even page count”。
 - **已知原文自相矛盾（留证不推断）**：正文写 “If this element is omitted, then its value shall be assumed to be false”，同页示例却写 “its default value is true”。按规范正文取**默认 false**，示例措辞判为笔误。
 - **提升层**：工具（settings 级版式开关）/ 工作流（论文/报告双面打印排版）/ 可复用 Skill（“偶数页出现奇数页内容”归因）。触发词：evenAndOddHeaders、奇偶页页眉、偶数页页眉、titlePg。
@@ -654,8 +650,7 @@
 
 - **★五种类型＋默认是“下一页”**：`nextPage`（省略 `type` 即此值）/ `oddPage` / `evenPage` / `continuous` / `column`。
 - **★`oddPage`/`evenPage` 是“凑到指定奇偶”而非“跳到下一页”**：下一节必须落在下一个奇数/偶数页，前节结束位置不对时会**自动补一张空白页** —— 论文“正文/参考文献从右页（奇数页）开始”靠它，凭空多出的空白页也常是它。
-- **★`continuous` 不分页，页级属性它说了不算**：原文 “continuous section breaks might not specify certain page-level section properties, since they shall be inherited from the following section” —— 页边距/纸张/页眉这类**从后一节继承**，所以“设了 continuous 分节，改页边距没反应”不是软件毛病，要改就得改它后面那一节的 `sectPr`。
-- **★`continuous` 仍能定的属性**：行号、脚注/尾注设置等非页级项照写；`column` 型则从“本页下一栏”起新节，是分栏版面切换的正解。
+- **★`continuous` 不分页，页级属性它说了不算**：原文 “continuous section breaks might not specify certain page-level section properties, since they shall be inherited from the following section” —— 页边距/纸张/页眉这类**从后一节继承**，所以“设了 continuous 分节，改页边距没反应”不是软件毛病，要改就得改它后面那一节的 `sectPr`。`continuous` 仍能定的属性：行号、脚注/尾注设置等非页级项照写；`column` 型则从“本页下一栏”起新节，是分栏版面切换的正解。
 - **判据**：栏数变了纸没换 → 用了 `continuous`；页面凭空多一张白页 → 用了 `oddPage`/`evenPage` 且前节收在错误奇偶。
 - **提升层**：工具（五种分节符 + 页级属性继承方向）/ 工作流（正文另起奇数页、摘要分栏）/ 可复用 Skill（“continuous 后页边距无效”“多出空白页”归因）。触发词：sectionType、分节符类型、continuous、oddPage、evenPage。
 
@@ -686,40 +681,29 @@
 ## r1369A-3 · 表格行级两件事：`cantSplit` 只保证“整行从新页开始”，`trHeight` 的高度要配 `hRule` 才定得住（来源：Microsoft Learn《cantSplit 元素》《trHeight 元素》《trPr 元素》，2026-12-16 r1369A 实拉；逐串命中 `all contents of a table row shall be rendered on the same page by moving the start of the current row to the start of a new page if necessary` / `If the contents of this table row cannot fit on a single page, then this row shall start on a new page and flow onto multiple pages as necessary` / `If this element is not present, the default behavior is dictated by the setting in the associated table style` / `the table row shall automatically resize its height to the height required by its contents (the equivalent of an hRule value of auto )` / `The resulting table row would be exactly 144 twentieths of a point high` / `can be overridden by individual cell-level properties`；全库 `cantSplit` 0、`trHeight` 0、`hRule` 0，`tblHeader` 3 处为 r1364A-3 的标题行语境、不重叠）
 
 - **★`cantSplit` 是“挪到新页”不是“压缩内容”**：原文 `moving the start of the current row to the start of a new page if necessary`，且内容仍装不下时 `shall start on a new page and flow onto multiple pages as necessary` —— 给超高一页的行加它，换来的是上一页一大块空白。
-- **★缺省值不在元素里、在样式里**：原文 `the default behavior is dictated by the setting in the associated table style`；样式层级都没写就“允许拆”。所以“加了 cantSplit 还拆”先查它是否真落进该 `tr` 的 `trPr`，再查表格样式是否把它关掉。
-- **★`trHeight` 省略＝按内容自适应**：原文 `automatically resize its height ... (the equivalent of an hRule value of auto)`；固定高度示例写作 `<w:trHeight w:val="144" w:hRule="exact"/>`，只给 `w:val` 不定死高度。
-- **★`atLeast` 等其余 `hRule` 取值本页未列**：只据原文落 `auto`/`exact` 两种，其余不补全（避免把“最小高度”写成未核实的枚举）。
-- **★行级属性可被单元格级覆盖**：`trPr` 页原文 `can be overridden by individual cell-level properties` —— 行高/间距对不上时先看 `tcPr`。
+- **★缺省值不在元素里、在样式里**：原文 `the default behavior is dictated by the setting in the associated table style`；样式层级都没写就“允许拆”。所以“加了 cantSplit 还拆”先查它是否真落进该 `tr` 的 `trPr`，再查表格样式是否把它关掉。行级属性可被单元格级覆盖：`trPr` 页原文 `can be overridden by individual cell-level properties` —— 行高/间距对不上时先看 `tcPr`。
+- **★`trHeight` 省略＝按内容自适应**：原文 `automatically resize its height ... (the equivalent of an hRule value of auto)`；固定高度示例写作 `<w:trHeight w:val="144" w:hRule="exact"/>`，只给 `w:val` 不定死高度。`atLeast` 等其余 `hRule` 取值本页未列：只据原文落 `auto`/`exact` 两种，其余不补全（避免把“最小高度”写成未核实的枚举）。
 - **提升层**：工具（行级两属性的真实语义与缺省来源）/ 工作流（长表格防断行、固定行高表单）/ 可复用 Skill（“行还是被拆开”“行高设了没变”归因）。触发词：cantSplit、trHeight、hRule、行不跨页、固定行高。
-## r1370A-1 · 页面尺寸 `pgSz`：A4 在规范里是 11907×16839，不是你以为的 11906×16838（来源：Microsoft Learn《PageSize 类（pgSz）》，2026-12-16 r1370A 实拉；逐串命中 `This element specifies the properties (size and orientation) for all pages in the current section` / `must be 11907 twentieths of a point wide (11907 twentieths of a point = 8.269") and 16839 twentieths of a point high` / `Parent Elements sectPr (§17.6.17); sectPr (§17.6.18); sectPr (§17.6.19)`；全库 `pgSz` 1（仅 r1365A 留痕作背景提及、技能正文 0）、`11907` 1（同上）、`orient` 命中均为无关英文词）
+## r1370A-1 · 页面尺寸 `pgSz`：A4 在规范里是 11907×16839，不是你以为的 11906×16838（来源：Microsoft Learn《PageSize 类（pgSz）》，2026-12-16 r1370A 实拉；逐串命中 `properties (size and orientation) for all pages in the current section` / `must be 11907 twentieths of a point wide (11907 twentieths of a point = 8.269") and 16839 twentieths of a point high` / `Parent Elements sectPr`；全库 `pgSz` 1 仅 r1365A 留痕作背景）
 
-- **★A4 的官方示例是 `w:w="11907" w:h="16839"`**：换算 8.269″×11.694″。通行生成器多写 `11906×16838`，两者都落在 A4 的公差内但差 1 twip —— **尺寸校验器不能拿“等于 11906/16838”当判据**，要么按毫米换算取 ±2 twips 容差，要么只校验长宽比与方向。
-- **★原文自身有一处笔误**：同一段示例把高度二次写成 `16939 twentieths of a point`，与首现的 `16839` 不符。规范页笔误不当作新数值，只用首现值。
-- **★尺寸与方向同处一个元素**：`w:code`＝Printer Paper Code（打印机纸张代码）、`w:orient`＝Page Orientation；三者都在 `pgSz` 上，**换横向不等于只交换 w/h**，`orient` 是独立声明。
-- **★逐节独立**：父元素是 `sectPr`（三处 schema 变体），所以同一文档不同节可有不同纸张 —— “第一节横向、后面竖排”是正常的，不是文件损坏。
-- **提升层**：工具（尺寸判据与容差）/ 工作流（混合纸张文档的结构检查）/ 可复用 Skill（“页面尺寸校验误报”归因）。触发词：pgSz、页面尺寸、A4、11907、横向页、orient、paperSize。
+- **★官方 A4 示例是 `w:w="11907" w:h="16839"`**（＝8.269″×11.694″），通行生成器多写 `11906×16838`，两者都在 A4 公差内但差 1 twip —— 尺寸校验不能拿“等于 11906/16838”当判据，按毫米换算取 ±2 twips 容差或只校验长宽比；同段原文把高度二次写成 16939 属规范页笔误，只采首现值。
+- **★`w:code`（打印机纸张代码）与 `w:orient`（页面方向）跟 w/h 同在一个元素**，换横向不等于只交换 w/h；父元素是 `sectPr`，逐节独立（“第一节横向、后面竖排”是正常的），横向是否自动交换 w/h 原文未断言。
+- **提升层**：工具（尺寸判据与容差）/ 工作流（混合纸张文档结构检查）/ 可复用 Skill（“页面尺寸校验误报”归因）。触发词：pgSz、页面尺寸、A4、11907、横向页、orient。
 
-## r1370A-2 · 页边距六个值：`header`/`footer` 是“页眉到纸边”的距离，不是页边距的一员（来源：Microsoft Learn《PageMargin 类（pgMar）》，2026-12-16 r1370A 实拉；逐串命中 `This element specifies the page margins for all pages in this section` / `<w:pgMar w:header="720" w:bottom="1440" w:top="1440" w:right="1440" w:left="1440"/>` / `This section specifies page margins of 1,440 twentieths of a point (one inch) on all sides` / `Spacing to Top of Header` / `Spacing to Bottom of Footer` / `Page Gutter Spacing`；全库 `pgMar` 0、`gutter` 1（无关上下文））
+## r1370A-2 · 页边距六个值：`header`/`footer` 是“页眉到纸边”的距离，不是页边距的一员（来源：Microsoft Learn《PageMargin 类（pgMar）》，2026-12-16 r1370A 实拉；逐串命中 `page margins for all pages in this section` / `<w:pgMar w:header="720" w:bottom="1440" w:top="1440" w:right="1440" w:left="1440"/>` / `page margins of 1,440 twentieths of a point (one inch) on all sides` / `Spacing to Top of Header` / `Page Gutter Spacing`；全库 `pgMar` 0）
 
-- **★示例自己就是反例**：它宣称“四边各 1 英寸”，却给出 `header="720"`（0.5″）。说明 `header` 不属于“四边”，而是**页眉顶端到纸张上边的距离**；`footer` 同理是页脚底端到纸张下边的距离。`header` 大于 `top` 时页眉会压进正文区，这正是“页眉盖住第一行”的成因。
-- **★六个值都必须给**：`top`/`bottom`/`left`/`right` + `header`/`footer`；只写四边会让页眉页脚按缺省距离落位，Word 里表现为“边距改了、页眉位置没动”。
-- **★`gutter` 是独立的第七个量**：原文 `Page Gutter Spacing`，装订线在四边之外另加，不占 `left`/`right` 的额度；与 `mirrorMargins`（对开页互换）配合才是书籍装订的完整写法。
-- **★逐节独立**：父元素同为 `sectPr`，页边距可逐节不同；“封面窄边距、正文宽边距”靠分节实现，不靠分页符。
-- **提升层**：工具（六值语义与 `header>top` 的表现）/ 工作流（装订/双面排版参数）/ 可复用 Skill（“页眉盖正文”“边距改了页眉没动”归因）。触发词：pgMar、页边距、header 720、装订线、gutter、页眉被压。
+- **★示例自己就是反例**：宣称四边各 1 英寸却给 `header="720"`（0.5″）—— `header`/`footer` 是页眉顶端/页脚底端到**纸张边缘**的距离，不是四边之一；`header` 大于 `top` 时页眉压进正文区（“页眉盖住第一行”的真因）。六项都显式给，只写四边则页眉页脚按缺省距离落位，表现为“边距改了、页眉没动”。
+- **★`gutter` 是四边之外另加的一笔**（原文 `Page Gutter Spacing`），不占 `left`/`right` 额度；与 `mirrorMargins` 配合才是书籍装订的完整写法。父元素同是 `sectPr`，页边距逐节独立 —— “封面窄边距、正文宽边距”靠分节，不靠分页符。
+- **提升层**：工具（六值语义与 `header>top` 的表现）/ 工作流（装订与双面排版参数）/ 可复用 Skill（“页眉盖正文”归因）。触发词：pgMar、页边距、header 720、装订线、gutter。
 
-## r1370A-3 · 行首标点两个开关默认相反：`kinsoku` 默认开、`topLinePunct` 默认关（来源：Microsoft Learn《kinsoku》《topLinePunct》，2026-12-16 r1370A 实拉；逐串命中 `determine which characters can begin and end each line` / `This property only applies to Simplified Chinese, Traditional Chinese, and Japanese text` / `If this setting is never specified in the style hierarchy, then this property shall be applied` / `applied to the all first and last characters in the paragraph except the first and last character in the paragraph` / `whether punctuation shall be compressed when it appears as the first character in a line` / `then punctuation shall not be compressed in this paragraph, even when it appears at the start of a line`；全库 `kinsoku` 2（r1128B 已落“默认生效”，本轮只并入增量）、`topLinePunct` 0）
+## r1370A-3 · 行首标点两个开关默认相反：`kinsoku` 默认开、`topLinePunct` 默认关（来源：Microsoft Learn《kinsoku》《topLinePunct》，2026-12-16 r1370A 实拉；逐串命中 `determine which characters can begin and end each line` / `If this setting is never specified in the style hierarchy, then this property shall be applied` / `except the first and last character in the paragraph` / `then punctuation shall not be compressed in this paragraph, even when it appears at the start of a line`；全库 `kinsoku` 2 为 r1128B“默认生效”，本轮只并入增量；`topLinePunct` 0）
 
-- **★增量一：段落的第一个字与最后一个字不受禁则约束**：原文 `except the first and last character in the paragraph`。禁则是**逐行断行时**判定哪些字符不能起行/不能收行，段落首末字由版面本身决定，故允许出现“段落开头就是句号”。
-- **★增量二：`kinsoku` 管“能不能起行”，`topLinePunct` 管“起行了之后压不压缩”**，两者阶段不同、不能互相替代；把 `topLinePunct` 打开治不了“句号跑到行首”，那要先查 `kinsoku` 是否被样式层级关掉。
-- **★增量三：默认不对称**：`kinsoku` 省略＝**生效**（原文 `then this property shall be applied`），`topLinePunct` 省略＝**不压缩**（原文 `then punctuation shall not be compressed`）。所以新建文档“行首标点有空白”是缺省行为，不是渲染 bug；中文稿要压行首标点须显式 `w:val="on"`。
-- **★禁则表是硬清单**：规范页给出简中/繁中/日文/韩文四套“Cannot start a line / Cannot end a line”字符表（如简中不行首 `！），。：；？` 等、不行尾 `（《「【` 等）。要判断某字符是否受约束只能查这些表，不能凭“标点都不该起行”推断 —— 半角 `!` 与全角 `！` 都在表里，但并非所有标点都在。
-- **★作用域限于简繁中与日文**：原文 `only applies to ... Simplified Chinese, Traditional Chinese, and Japanese text`；韩文在表里有，但元素描述正文只写了三种语言，落结论时按正文口径。
-- **提升层**：工具（两个开关的默认值与阶段分工）/ 工作流（中文排版行首行尾检查）/ 可复用 Skill（“句号跑到行首”“行首标点留白”归因）。触发词：kinsoku、禁则、避头尾、topLinePunct、行首标点、标点压缩。
+- **★增量：段落第一个字与最后一个字不受禁则约束**（原文 `except the first and last character in the paragraph`）—— 禁则只在逐行断行时判“哪些字符不能起行/收行”，故“段落开头就是句号”是允许的；禁则表是简中/繁中/日/韩四套硬清单（如简中不行首 `！），。：；？`、不行尾 `（《「【`），不能凭“标点都不该起行”推断，元素正文只声明简繁中与日文。
+- **★两个开关阶段不同、默认相反**：`kinsoku` 管“能否起行”且省略＝生效，`topLinePunct` 管“起行后压不压缩”且省略＝**不压缩**；所以“行首标点有空白”是缺省行为、要压须显式 `w:val="on"`；而“句号跑到行首”`topLinePunct` 治不了，先查 `kinsoku` 被样式层级关掉。
+- **提升层**：工具（两开关默认与阶段分工）/ 工作流（中文排版行首行尾检查）/ 可复用 Skill（“句号跑行首”“行首标点留白”归因）。触发词：kinsoku、禁则、避头尾、topLinePunct、行首标点。
 
-## r1370A-4 · 网格是节级的，但是否“吃网格”是段落级的：`snapToGrid w:val="off"`（来源：Microsoft Learn《SnapToGrid 类（snapToGrid）》，2026-12-16 r1370A 实拉；逐串命中 `whether the current paragraph should use the document grid lines per page settings defined in the docGrid element` / `If this setting is never specified in the style hierarchy, then the paragraph shall use the document grid to lay out text when a document grid is defined for this document` / `This document grid would effectively specifies that an additional line pitch of 45.6 points must be added to each line` / `zero lines of additional line pitch added` / `Use Document Grid Settings for Inter-Character Spacing`；全库 `snapToGrid` 0、`linePitch` 2（r1128B 节级网格语境，不重叠））
+## r1370A-4 · 网格是节级的，但“吃不吃网格”是段落级的：`snapToGrid w:val="off"`（来源：Microsoft Learn《SnapToGrid 类（snapToGrid）》，2026-12-16 r1370A 实拉；逐串命中 `whether the current paragraph should use the document grid lines per page settings` / `then the paragraph shall use the document grid to lay out text when a document grid is defined` / `additional line pitch of 45.6 points must be added to each line` / `Use Document Grid Settings for Inter-Character Spacing`；全库 `snapToGrid` 0、`linePitch` 2 为 r1128B 节级语境）
 
-- **★补上 r1128B 的缺口**：`docGrid` 是节级声明（每页多少行/每行多少字），但**每段可以选择不吃**：段落级 `snapToGrid` 为 `off` 时，该段不叠加网格带来的额外行距（原文示例：15 行/页 → 每行额外 45.6 pt；关掉的那段为 `zero`）。所以“同一节里某段行距莫名偏大”第一嫌疑是这个开关，不是段落行距写错。
-- **★默认吃网格**：省略且样式层级从未设置时，`use the document grid` —— 只要文档定义了网格，段落默认被网格拉行距。
-- **★两处 `snapToGrid` 语义不同**：`pPr` 里的管**行距**（lines per page），`rPr` 里的管**字距**（characters per line，原文 `Use Document Grid Settings for Inter-Character Spacing`）。同名元素不能按“一回事”处理，改行距要动 `pPr` 那个。
-- **★原文示例的段序有笔误**：示例文字把“关掉开关的那段”写成 paragraph two 加了 45.6、paragraph one 为 0，与代码块（第一段 `off`）相反；按代码块读，不按叙述读。
-- **提升层**：工具（段落级退网格开关与两处同名元素分工）/ 工作流（中文模板行距异常排查）/ 可复用 Skill（“网格行距只在某几段生效”归因）。触发词：snapToGrid、文档网格、每页行数、行距异常、docGrid。
+- **★补 r1128B 的缺口**：`docGrid` 是节级声明，但每段可选不吃 —— `pPr/snapToGrid` 为 `off` 时该段不叠加网格带来的额外行距（原文示例 15 行/页 → 每行 +45.6 pt，关掉的那段 `zero`）；样式层级从未设置时默认吃网格。判据：**同一节里某段行距莫名偏大，先查这个开关**，不是段落行距写错。
+- **★两处同名元素分工不同**：`pPr` 里的管行距（lines per page）、`rPr` 里的管字距（characters per line，原文 `Inter-Character Spacing`）；改行距要动 `pPr` 那个。原文示例的叙述把“关掉开关的段”序号写反，按代码块读。
+- **提升层**：工具（段落级退网格与两处同名分工）/ 工作流（中文模板行距异常排查）/ 可复用 Skill（“网格行距只在某几段生效”归因）。触发词：snapToGrid、文档网格、每页行数、行距异常。
