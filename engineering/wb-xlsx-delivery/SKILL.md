@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -415,3 +415,22 @@ sources:
 - **★跨机器交付时的处置**：要保证版式可复现，只依赖 `pageSetup`+`printOptions` 的显式值，别指望 devMode；把文件发给别人前最好清掉/重设打印区域。
 - **提升层**：工具（关系 ID 与分离存储）/ 工作流（打印模板跨机复现）/ 可复用 Skill（“换打印机版式漂移”归因）。触发词：pageSetup id、devMode、Printer Settings part、horizontalDpi、换打印机版式变了。
 
+## r1374C-1 · 外部引用的三个入口在同一个部件里：`externalBook`（外部工作簿）/ `ddeLink`（DDE 连接）/ `oleLink`（对象链接）（来源：Microsoft Learn《ExternalLink 类（externalLink）》spreadsheet.externallink 143,387B，2026-12-16 r1374C 实拉；逐串命中 `This element is a container for specific types of external links` / `externalBook (External Workbook)` / `ddeLink (DDE Connection)` / `oleLink (Generic Object Link Connection)` / `Root element of SpreadsheetML External Workbook References part`；全库 `externalLink` 0、`ddeLink` 0、`oleLink` 0）
+
+- **★三种“外链”不是三种文件机制**：工作簿引外部表、DDE 拉别的程序实时数据、OLE 链对象，全都落在同一个外部引用部件里，用一个 `externalLink` 容器分别装 `externalBook` / `ddeLink` / `oleLink` → 排查“为什么打开就弹更新链接”先看这个部件有几种入口。
+- **★每个入口对应一个部件文件**：外部引用部件是独立于 sheet/workbook 的 XML，容器元素是其根 → 删公式不等于删部件，链接提示还在。
+- **提升层**：工具（外部引用部件结构）/ 工作流（清链接/断外链）/ 可复用 Skill（“打开就提示更新链接”归因）。触发词：externalLink、externalBook、ddeLink、oleLink、更新链接。
+
+## r1374C-2 · `externalBook` 把“表名 / 命名链接 / 缓存数据”拆成三个子元素，缓存链是 `sheetDataSet → sheetData → row → cell`（来源：Microsoft Learn《ExternalBook 类（externalBook）》spreadsheet.externalbook 140,457B、《SheetDataSet 类》spreadsheet.sheetdataset 136,152B、《External Sheet Data Set》spreadsheet.externalsheetdata 137,875B，2026-12-16 r1374C 实拉；逐串命中 `represents an external workbook which is supplying data to the current workbook` / `sheetNames (Supporting Workbook Sheet Names)` / `definedNames (Named Links)` / `sheetDataSet (Cached Worksheet Data)` / `This element contains the cached worksheet data associated with a supporting workbook` / `Parent Elements sheetDataSet`；全库 `sheetDataSet` 1 为无关语境、`externalBook` 0）
+
+- **★缓存是文件里真实存着的一份数据**：`sheetData` 原文写明是“与支撑工作簿关联的缓存工作表数据”，逐行逐格存 → 源文件没改、缓存是旧的，打开看到的就是旧值；这也是“不打开源文件也能算公式”的原因。
+- **★三子元素各管一件事**：`sheetNames` 存支撑表的表名清单（供界面显示/索引）、`definedNames` 存指向外部名称的链接、`sheetDataSet` 存缓存值 → “表名对不上”查 sheetNames，“值旧了”查 sheetDataSet。
+- **★外部行必须有行号**：`sheetData/row/@r` 在外部结构里是 **required**（原文 `This attribute is required`），不是可选优化项。
+- **提升层**：工具（外链缓存结构）/ 工作流（判断“值旧了要不要刷新”）/ 可复用 Skill（“外部数据不更新”归因）。触发词：sheetDataSet、externalBook 缓存、sheetNames、definedNames。
+
+## r1374C-3 · `externalBook/@id` 是关系 ID，真实路径写在 rels 的 Target 里，不是 XML 里的路径字符串（来源：Microsoft Learn《ExternalBook 类（externalBook）》spreadsheet.externalbook 140,457B，2026-12-16 r1374C 实拉；逐串命中 `id (Relationship to supporting book file path)` / `Relationship ID that references a link in the relationships collection` / `The target attribute in the associated relationship will specify the worksheet XML file` / `ST_RelationshipId`；全库 `externalBook` 0）
+
+- **★换路径要改的是 rels**：`@id` 只是 `rIdN` 形式的引用，真正的外部文件地址由关系集合里的 `Target` 给出 → 改 XML 里的 `@id` 字符串不会换源文件，必须动 rels。
+- **★这也是“换电脑后外链断”的结构原因**：关系里的 Target 可以是相对/绝对路径，文件搬走后关系解析不到 → 外链失效表现为“值还在但刷新失败”，因为缓存仍在。
+- **★定位顺序**：先看 `externalLink` 里哪种入口 → 再看 `externalBook/@id` → 顺着 rels 找 Target → 最后看 `sheetDataSet` 缓存，四步定位外链问题。
+- **提升层**：工具（关系 ID 与 Target 的分工）/ 工作流（搬家后修外链）/ 可复用 Skill（“外链断了但值还在”归因）。触发词：externalBook@id、rels Target、外链路径、关系 ID。
