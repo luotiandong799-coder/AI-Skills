@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.57.0
+version: 1.58.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -484,12 +484,14 @@ Instead of: [被否掉的选项] - [为何不选]
 
 ## r1373B-1 · `consecutiveHyphenLimit` 的 `val=0` 是“不限”，不是“禁止断字”；它只在开自动断字时才有意义（来源：Microsoft Learn《ConsecutiveHyphenLimit 类（w:consecutiveHyphenLimit）》wordprocessing.consecutivehyphenlimit 134,085B，2026-12-16 r1373B 实拉；逐串命中 `maximum number of consecutive lines of text that can end with a hyphen` / `Once this limit has been reached, the following line shall not be hyphenated regardless of whether or not it meets the criteria needed for hyphenation` / `shall have no limit on the number of consecutive lines of text that can end with a hyphen` / `<w:consecutiveHyphenLimit w:val="2" />` / `Parent Elements settings`；全库 `consecutiveHyphenLimit` 0）
 
-- **★`0` 与“省略”是同一个意思：无限制**：原文写明省略或 `val=0` 都不限制连续断字行数；想“不许断字”得关 `autoHyphenation`（见 §r1372A-1），写 `consecutiveHyphenLimit=0` 只会更放任。
-- **★它管的是“连续几行能带连字符”**：达到上限后，下一行无论多适合断字都不再断 → 视觉上出现“断一断、整一段齐”的锯齿，设 2~3 是论文里的常见折中。
-- **★父元素只有 `settings`**，量纲是整型计数（`CT_DecimalNumber`），不是 twips；写成 `val="720"` 不会报错但等于把上限抬到无意义的大数。
-- **提升层**：工具（0 的语义反转）/ 工作流（论文两端对齐时的断字折中）/ 可复用 Skill（“断字太密/太疏”调参）。触发词：consecutiveHyphenLimit、连续断字、hyphenation、val=0。
+- 正文见 `references/knowledge-base.md` §r1373B-1（0 的语义反转、连续断字上限、父元素与量纲四点）。触发词：consecutiveHyphenLimit、断字上限。
 
 ## r1373B-2 · `bordersDoNotSurroundFooter` 会被 `pgBorders/@offsetFrom` 静默作废（2 点，正文见 `references/knowledge-base.md` §r1373B-2）
 
 ## r1373B-3 · `bookFoldPrintingSheets` 是“每个书帖页数”，且规范示例里混进了全角引号（2 点，正文见 `references/knowledge-base.md` §r1373B-3）
 
+## r1374B-1 · `doNotExpandShiftReturn`：两端对齐段落里“软换行结尾的行”默认也会被撑开，这个兼容开关才让它不撑（正文见 `references/knowledge-base.md` §r1374B-1；来源：Microsoft Learn《Don't Justify Lines Ending in Soft Line Break》wordprocessing.doNotExpandShiftReturn 134,285B，2026-12-16 r1374B 实拉；全库 `doNotExpandShiftReturn` 0、`soft line break` 0）
+
+## r1374B-2 · `autoSpaceLikeWord95`：全角字母数字被当成汉字加间距，全角假名反被当成非汉字（正文见 `references/knowledge-base.md` §r1374B-2；来源：Microsoft Learn《Incorrectly Adjust Text Spacing for Specific Unicode Ranges》wordprocessing.autoSpaceLikeWord95 135,966B，2026-12-16 r1374B 实拉；全库 `autoSpaceLikeWord95` 0，`autoSpaceDE` 4 均为开关本体语境）
+
+## r1374B-3 · `balanceSingleByteDoubleByteWidth`：固定宽字体下把半角空格与全角空格调成 1:2，中英混排才会对齐（正文见 `references/knowledge-base.md` §r1374B-3；来源：Microsoft Learn《Balance Single Byte and Double Byte Characters》wordprocessing.balanceSingleByteDoubleByteWidth 135,355B，2026-12-16 r1374B 实拉；全库 `balanceSingleByteDoubleByteWidth` 0）

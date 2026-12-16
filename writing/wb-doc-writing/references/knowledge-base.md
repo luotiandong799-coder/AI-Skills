@@ -781,3 +781,28 @@
 - **★父元素只有 `settings`**，量纲是整型计数（`CT_DecimalNumber`），不是 twips；写成 `val="720"` 不会报错但等于把上限抬到无意义的大数。
 - **提升层**：工具（0 的语义反转）/ 工作流（论文两端对齐时的断字折中）/ 可复用 Skill（“断字太密/太疏”调参）。触发词：consecutiveHyphenLimit、连续断字、hyphenation、val=0。
 
+## r1374B-1 · `doNotExpandShiftReturn`：软换行结尾的行不参与两端对齐
+
+（来源：Microsoft Learn《Don't Justify Lines Ending in Soft Line Break》wordprocessing.doNotExpandShiftReturn 134,285B，2026-12-16 r1374B 实拉；逐串命中 `whether applications should fully justify the contents of incomplete lines which end in a soft line break` / `any line which ends in a soft line break shall also not be fully justified when the paragraph specifies that setting` / `doNotExpandShiftReturn` / `Parent Elements compat`；全库 `doNotExpandShiftReturn` 0）
+
+- **★默认行为是“连软换行也撑开”**：段落设了两端对齐（`jc`）时，正常只有段末最后一行不拉伸；用 Shift+Enter 插的软换行仍算“未结束段落”，于是那一行也被拉满 → 中文公文/简历里“按 Shift+Enter 分行的那行字被拉散”正是缺这个开关。
+- **★开关位置在 `settings/compat`**：写成 `<w:compat><w:doNotExpandShiftReturn/></w:compat>`，`val` 省略即 true；它是文档级兼容位，不在段落属性里，所以逐段调 `jc` 改不掉。
+- **提升层**：工具（默认对齐规则的例外）/ 工作流（公文体分行排版）/ 可复用 Skill（“那一行字距被拉大”归因）。触发词：doNotExpandShiftReturn、软换行、Shift+Enter、两端对齐被拉散。
+
+## r1374B-2 · `autoSpaceLikeWord95`：全角字母数字被误判成汉字，凭空多出间距
+
+（来源：Microsoft Learn《Incorrectly Adjust Text Spacing for Specific Unicode Ranges》wordprocessing.autoSpaceLikeWord95 135,966B，2026-12-16 r1374B 实拉；逐串命中 `adjustments ... applied to the spacing between adjoining regions of non-ideographic and ideographic text` / `U+FF10–U+FF19, U+FF21–U+FF3A, and U+FF41–U+FF5A` / `This results in the unnecessary addition of space` / `U+FF66–U+FF9F`；全库 `autoSpaceLikeWord95` 0）
+
+- **★它只在 `autoSpaceDE`/`autoSpaceDN` 打开时才有意义**：这两个开关负责“汉字与西文之间自动加间距”，本元素改的是判定表——把全角数字（U+FF10–FF19）、全角大写字母（U+FF21–FF3A）、全角小写字母（U+FF41–FF5A）**当成汉字**，于是它们与相邻西文之间也被加间距。
+- **★反向也有一刀**：U+FF66–U+FF9F（半角片假名一类）被当成**非汉字**，反而不加间距 → 日文混排里“该加的地方没加、不该加的地方加了”同源于此。
+- **★这是 Word 95 行为，现代文档别开**：规范原文直接标注“results in the unnecessary addition of space”；遇到“全角数字前后莫名有空格”，先查 `compat` 里有没有这个残留开关，而不是去删空格。
+- **提升层**：工具（自动间距判定表的两处改写）/ 工作流（中日混排间距清理）/ 可复用 Skill（“全角数字旁多空格”归因）。触发词：autoSpaceLikeWord95、全角数字间距、autoSpaceDE、U+FF10。
+
+## r1374B-3 · `balanceSingleByteDoubleByteWidth`：半角空格与全角空格按 1:2 调平
+
+（来源：Microsoft Learn《Balance Single Byte and Double Byte Characters》wordprocessing.balanceSingleByteDoubleByteWidth 135,355B，2026-12-16 r1374B 实拉；逐串命中 `balance the width of Single Byte Character Set characters and Double Byte Character Set characters` / `adjust the fixed pitch fonts’ half-width space character and full-width space character to attain a 1 to 2 ratio` / `Typically, no adjustment is done on any character` / `Parent Elements compat`；全库 `balanceSingleByteDoubleByteWidth` 0）
+
+- **★它只动“固定宽（等宽）字体”的空格**：把半角空格与全角空格的宽度调到 1:2；默认不调整，字符按字体原生宽度显示 → 中英混排、制表对齐时半角空格比全角“窄得不成比例”，就是这个开关没开。
+- **★不开的后果是可复现的错位**：等宽字体里用半角空格凑位，遇到全角空格那一列就错半格；编号、目录、代码块对齐要“一格一格推”，靠它而不是靠多敲空格。
+- **★同族还有 `spaceForUL`（下划线东亚字在基线下留空间）与 `ulTrailSpace`（行尾空格也带下划线）**：都在 `compat` 里，页名 404 未取到正文，本文件只记元素名与作用，语义标**未核证**。
+- **提升层**：工具（等宽字体空格宽度规则）/ 工作流（目录/代码块对齐）/ 可复用 Skill（“中英混排对不齐”归因）。触发词：balanceSingleByteDoubleByteWidth、全角空格、等宽字体对齐。
