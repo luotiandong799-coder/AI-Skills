@@ -1,29 +1,23 @@
-# Agent 能力装配
 
-**一句话结论：能力面 = 指令（怎么做/何时查）+ 知识（什么是真的，按需检索）+ 工具（单个动作、参数三态、关键步骤做成可审计的 flow）；四样混在一起就是既贵又查不到、也留不下痕。**
 
-## r1390A-1 · 指令管行为、知识管事实：知识按需检索，常变数据进活表，检索触发句必须写进指令
+## r1391A-1 · 一段流程能不能抽成可复用单元：单入/单出边界 + 连续且含全部中间节点 + 无触发节点
 
-- **来源**：Activepieces《Agent Knowledge》（www.activepieces.com/docs/agents/knowledge.md，3,298 B，2026-12-17 r1390A 实拉；命中 `Everything in an agent's instructions has to fit the model's context window, and all of it is read on every single run` / `A file is split into chunks and indexed, and the agent searches it only when it needs something` / `Instructions are for how to behave. Knowledge is for what's true` / `If a flow already writes the data, use a table`）。
-- **★指令是"每一轮都读一遍"的固定成本**：贴在指令里的内容占满上下文、拖慢并加价每一次运行，与本次是否相关无关；知识是分块索引、只在被问到才召回，"三百页手册在没被触及时不花钱"。
-- **★选文件还是活表，看数据由谁改**：文档/政策/指南这类很少变 → 上传文件；由流程持续写入的数据 → 指向表，agent 读到的就是当前真相，不需要反复重传。贴进指令的清单一旦变了，就出现"两份真相、其中一份是错的"。
-- **★知识只告诉 agent"能查什么"，不会告诉它"何时该查"**：触发条件必须写进指令，例如"回答价格问题前先查价格表，凡不在表里的数字一律不报"——不写这句，知识区形同摆设。
-- **★硬前置不满足就整块不出现**：需要向量扩展与 embedding 能力（本平台是 Postgres `pgvector` + AI Center 配 embeddings）——缺了就整块知识区隐藏，不是降级成关键词搜索。
-- **判据**：同一条内容纠结放哪 ⇒ 问"它每轮都要读吗、它会变吗"：两者皆否进指令，否则进知识；进知识就必须补一句检索时机。**提升层**：工作流（个人知识库的装配与检索触发）。
+- **来源**：n8n《Convert to sub-workflows》（docs.n8n.io/build/flow-logic/convert-to-sub-workflows.md，5,560 B，2026-12-17 r1391A 实拉；逐串命中 `The selection must be continuous and must connect to the rest of the workflow from at most one start node and one end node` / `Must not include trigger nodes` / `Only a single node in the selection can have incoming connections from nodes outside of the selection … can't be a Merge node` / `Only a single node in the selection can have outgoing connections … (it can't be an If node for example)` / `The selection must include all nodes between the input and output nodes`；功能自 1.97.0 起提供）。
+- **★四条前置**：选区连续；不含触发节点；**只有 1 个节点接外部入边**（且不能是多路合并节点）；**只有 1 个节点接外部出边**（且不能是多分支节点）；输入到输出之间不得漏节点。
+- **判据**：想把某段流程固化成可复用工具前先跑这四条——有两条以上外部入边（多路合并）或分叉出口（If/Switch），说明这段还在做"分发/汇聚"，此时抽出来会把路由职责藏进工具内部，调用方再也看不到分支。
+- **提升层**：可复用 Skill（复用单元的可抽取性判据）+ 工作流（模块边界）。
 
-## r1390A-2 · 工具挂单个动作不挂整个应用；入参三态钉住必须精确的；必须每次一样的步骤做成 flow 当工具
+## r1391A-2 · 抽取后三样东西会悄悄失效：类型约束默认全放开、位置引用要改固定索引、执行序回到默认
 
-- **来源**：Activepieces《Agent Tools》（…/agents/tools.md，4,242 B，2026-12-17 r1390A 实拉；命中 `You attach individual actions, not whole apps. An agent given Send message can post to Slack and nothing else` / `Let agent decide … Set value myself … Leave empty` / `When part of a job has to happen the same way every time, build that part as a flow and hand it over` / `The agent chooses the moment. The flow guarantees the steps`）。
-- **★授权单位是动作不是应用**：挂"发消息"就只获得发消息的能力，拿不到整个 Slack 的其他动作——这比事后靠提示词约束更硬。
-- **★每个入参三态**：agent 自己写 / 我钉死 / 留空。示例用法是"频道钉死、正文交给 agent"——把不可协商的部分（目标频道、账号、路径）钉在配置里，别指望模型每次记得。
-- **★flow as tool 是最被低估的一档**：一段每次都必须一模一样执行的步骤（校验、归档、发版检查）做成 flow 交给 agent；agent 只决定"什么时候做"，步骤由 flow 保证。模型自由度与确定性在同一次调用里分工。
-- **★外接 MCP 先验后挂**：加服务器时平台会立刻列出它的工具，先确认能列出来再接给 agent 依赖——把"接上才发现不通"提前到装配阶段。
-- **判据**：出现"同一个动作每次做法都不一样"⇒ 抽成 flow；出现"某参数总被写错"⇒ 改成钉死；出现"给了太多权限"⇒ 拆成单个动作。**提升层**：工具（能力面与参数面）/ 工作流（确定性步骤下沉）。
+- **来源**：同上（逐串命中 `You must set type constraints for input and output manually: By default, sub-workflow input and output allow all types` / `Accessor functions like first(), last(), and all() require extra care` / `n8n adds suffixes like _firstItem, _lastItem, and _allItems` / `The itemMatching function requires a fixed index … You can't use expressions for the index value` / `Uses v1 execution ordering: New workflows use v1 execution ordering regardless of the parent workflow's settings`）。
+- **★三条漂移**：① 抽取后输入/输出**默认接受任意类型**，原流程里的隐式类型约定消失，必须在新单元入口/出口手动声明；② `first()/last()/all()` 靠加 `_firstItem`/`_lastItem`/`_allItems` 后缀"保意"，不保证语义等价，需实测；③ `itemMatching` 的索引**必须是固定数字**，不能写表达式；④ 新单元执行序回到默认 v1，与父流程设置无关。
+- **判据**：抽完必须做三件复核——声明输入/输出类型、逐个验位置型表达式（第几条/最后一条）在新上下文的结果、确认执行序。**"搬过去能跑"不等于"搬过去同义"**。
+- **提升层**：工作流（抽取后的契约复核）+ 工具（参数类型声明）。
 
-## r1390A-3 · 审计按"写动作"记账、不记读与入参值；未标记读写的工具是天然盲区
+## r1391A-3 · 失败载荷有两种形状，且字段会按条件缺失——错误入口不能假定 execution 一定在
 
-- **来源**：同上（命中 `Actions leave a record … Reads are left out, so the log stays about what changed rather than what was looked at, and the values the agent passed to the action are never stored` / `MCP server tools carry no read-or-write marking … If you need a trail for a step, use a piece action or a flow`）。
-- **★审计口径是"变了什么"不是"看了什么"**：每条记录含 agent、应用、动作、所用账号、以及来源（聊天/agent 页/流程步骤）；读操作整体不入账，入参值一律不落库——避免日志变成敏感数据的第二份副本。
-- **★失败的尝试也留痕**：成功与失败都有一行，报错的尝试不会从记录里消失（"没记"和"没做"必须分得开）。
-- **★盲区由工具类型决定**：单动作（非读）与 flow 有记录；MCP 工具、agent 自写自跑的代码、agent 发出的邮件都没有——因为 MCP 工具不带读写标记，全记会把日志淹在查询里。
-- **判据**：需要事后解释"这步谁做的"⇒ 把该步放进单动作或 flow，别放在 MCP/自写代码里；审计缺失先查工具类型，而不是怀疑日志坏了。**提升层**：工具（可审计原语的选择）/ 工作流（留痕点的设计）。
+- **来源**：n8n《Handle errors gracefully》（docs.n8n.io/build/flow-logic/handle-errors-gracefully.md，5,551 B，同轮实拉；逐串命中 `execution.id: requires the execution to be saved in the database. Not present if the error is in the trigger node of the main workflow, as the workflow doesn't execute` / `execution.retryOf: only present when the execution is a retry of a failed execution` / `If the error is caused by the trigger node of the main workflow … the data sent to the error workflow is different. There's less information in execution{} and more in trigger{}` / `WorkflowActivationError` / `You can use the same error workflow for multiple workflows` / `Stop And Error`）。
+- **★A 形（执行期失败）**：`execution{ id, url, retryOf?, error{message,stack}, lastNodeExecuted, mode }` + `workflow{id,name}`；`id`/`url` 仅当执行已落库才有，`retryOf` 仅重试时有。
+- **★B 形（触发期失败）**：主流程根本没跑，`execution{}` 信息更少、`trigger{ error{ name: WorkflowActivationError, node, timestamp } }` 承担主要信息。
+- **判据**：告警/自愈脚本必须先判"有没有 execution.id"再取字段，缺字段时降级用 `trigger.error.name` + `lastNodeExecuted`；按"必须有 execution ID 才算失败"写条件会漏掉整类触发期故障。一个处理器可供多条流程共用；需要演练时用 `Stop and Error` 节点主动制造失败。
+- **提升层**：工具（失败信号解析）+ 工作流（告警去重与演练）。
