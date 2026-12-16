@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩·KV分层·FlashAttention(tiling增量softmax·重计算换HBM)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6·扫描·有损压缩·SSD对偶)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝头数·带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle(U形)。多agent结果合并(两两排序·GenFuser·自一致性·G-Eval·RRF·refine/compact/tree_summarize/map-reduce)。
-version: 2.22.2
+version: 2.22.3
 module: CI
 modules: CI
 ---
@@ -59,3 +59,11 @@ modules: CI
 - **独点3 · ** ★与已有上下文技术分工：PagedAttention(r796H) 管显存分页、MQA/GQA(r802C) 管 KV 头共享、前缀缓存(r846A) 管复用；Ring Attention 管跨设备序列并行扩上下文，是正交维度。局限：需底层优化（Triton/Pallas）才能最优性能；块计算比块传输慢才无重叠开销。
 
 > 来源：arXiv:2310.01889 Ring Attention with Blockwise Transformers（v1/v3/v4 abs+HTML 一手） · arxiv.org/abs/2310.1889 交叉引用。判重：全库 0 命中，四态=增。
+
+## §r1382A · NSA 原生稀疏注意力（CI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1382A_NSA原生稀疏注意力.md`）
+
+- **独点1 · ** ★三分支门控混合 = 压缩(cmp)抓全局 + 选择(slc)保细粒度 + 滑动窗口(win)管近端，o*_t=Σ_c g_c^t·Attn(q_t,K̃_c^t,Ṽ_c^t)，门控由 MLP+sigmoid 出，靠 N_t≪t 保稀疏；最小样本式块化选择复用压缩分支中间分数避免额外开销。
+- **独点2 · ** 硬件对齐是分水岭：Triton kernel + Group-Centric Data Loading 把同 GQA 组所有 query head 载入 SRAM，消除 H2O(只解码稀疏)/MInference(只预填充)/Quest(GQA 访存仍高) 的理论-实测落差；端到端可训练使推理期稀疏不掉点。
+- **独点3 · ** 实证须带阶段与分母：64k 上解码 11.6×/训练前向 9.0×/反向 6.0×，非任意长度普适倍率；与 H2O/KIVI/前缀缓存正交，管的是原生可训练分层稀疏结构；MoBA 是同日另一路线不可混报。
+
+> 来源：arXiv:2502.11089（一手） · 腾讯云开发者逐字公式 · 百度百科 NSA · 腾讯网 2025-02-18。判重：全库 0 命中，四态=增。
