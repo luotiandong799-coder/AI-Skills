@@ -758,3 +758,19 @@
 - **★父元素 `settings`**：全局生效，不是段落属性；逐段控制要看段落级的其它开关（`kinsoku`/`topLinePunct`，见 r1370A-3）。
 - **提升层**：工具（缺省极性与量纲归属）/ 工作流（中文正文标点间距治理）/ 可复用 Skill（“标点空隙太大”归因）。触发词：characterSpacingControl、全角压缩、标点挤压、text-justify-trim、dontCompress。
 
+## r1373B-2 · `bordersDoNotSurroundFooter` 只在 `pgBorders/@offsetFrom=text` 时有效，`offsetFrom=page` 会被静默忽略（来源：Microsoft Learn《BordersDoNotSurroundFooter 类》wordprocessing.bordersdonotsurroundfooter 134,604B，2026-12-16 r1373B 实拉；逐串命中 `should not surround contents of the footer` / `If this element is omitted, then the page border shall not exclude the footer on the page` / `this element shall be ignored if the pgBorders element has an offsetFrom attribute which is not equal to text` / `<w:bordersDoNotSurroundFooter w:val="true"/>` / `Parent Elements settings`；全库 `bordersDoNotSurroundFooter` 0）
+
+- **★生效前提是“边框贴着文字”**：只有 `pgBorders/@offsetFrom="text"`（边框相对文字外扩）时，这个开关才能把页脚从边框里排除；`offsetFrom="page"`（相对纸边）时原文直接规定“忽略该元素”，勾了也不会有任何变化。
+- **★默认是“边框包住页脚”**：省略该元素＝不排除页脚；想要“正文边框到页脚上方就收边”，必须显式写 `val="true"`。
+- **★它只动“包围范围”，不动边框本身**：线型、磅数、颜色仍在 `pgBorders` 上；页脚文字本身是否显示由 `footerReference` 决定，二者不相关。
+- **★对称项存在**：另有 `bordersDoNotSurroundHeader` 管页眉，两者同样受 `offsetFrom` 约束（本页只给了 footer，header 侧未逐字核实）。
+- **提升层**：工具（开关与前提条件的耦合）/ 工作流（封面/附录的整页边框版式）/ 可复用 Skill（“页边框设置没反应”归因）。触发词：bordersDoNotSurroundFooter、pgBorders、offsetFrom、页边框、页脚。
+
+## r1373B-3 · `bookFoldPrintingSheets` 定“每个书帖页数”，省略即“单张纸”；规范示例里 `val=“true”` 用的是全角引号，照抄会得到非法 XML（来源：Microsoft Learn《BookFoldPrintingSheets 类》wordprocessing.bookfoldprintingsheets 134,876B，2026-12-16 r1373B 实拉；逐串命中 `shall be used in conjunction with the bookFoldPrinting` / `specify the number of pages to be included in each booklet when printing a series of signatures` / `If this element is omitted, then its default behavior shall be to print the contents of the content on a single sheet` / `<w:bookFoldPrinting w:val=“true” />` / `<w:bookFoldPrintingSheets w:val="4" />`；全库 `bookFoldPrintingSheets` 0）
+
+- **★三件套关系**：`bookFoldPrinting`（开启小册子折页）＋`bookFoldRevPrinting`（反向折页）＋`bookFoldPrintingSheets`（每个书帖几页）；只写页数不开折页 = 无效。
+- **★页数决定“叠几张贴在一起”**：4 页＝两个书帖（示例：每帖两页、正反面拼版）；省略＝按“一张纸”处理，长文档会变成一沓单帖。
+- **★打印相关设置不在文档正文里**：这一类都在 `settings` 部件（`word/settings.xml`），改正文 XML 永远改不到它。
+- **★规范示例自身有非法字符**：原文 `<w:bookFoldPrinting w:val=“true” />` 用的是中文全角引号（`“ ”`），直接复制会解析失败；凡从 Learn 页复制的示例，落盘前先替换成半角引号。
+- **提升层**：工具（三件套耦合与默认值）/ 工作流（A5 小册子/论文附录拼版）/ 可复用 Skill（“拼版没生效”“XML 解析失败”归因）。触发词：bookFoldPrinting、bookFoldPrintingSheets、书帖、拼版、全角引号。
+

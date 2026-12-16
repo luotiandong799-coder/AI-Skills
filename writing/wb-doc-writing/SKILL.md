@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.56.0
+version: 1.57.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -426,13 +426,7 @@ Instead of: [被否掉的选项] - [为何不选]
 - **判据**：改完只有一个节生效 → 改在了 body 末尾；节数与预期不符 → 段落级 `sectPr` 数量不对。
 - **提升层**：工具（节属性的两处存储位置）/ 工作流（多节文档统一版式的正确遍历路径）/ 可复用 Skill（“只改了一节”类故障归因）。触发词：sectPr、分节符、节属性、doc.sections。
 
-## r1368A-2 · 分节符有五种类型；`continuous` 的页级属性是从“后一节”继承来的，所以常“改了不生效”（来源：Microsoft Learn《type 元素（Section Type）》，2026-12-16 r1368A 实拉；逐串命中 `WordprocessingML supports five distinct types of section breaks` / `Next page section breaks (the default if type is not specified), which begin the new section on the following page` / `Odd page section breaks, which begin the new section on the next odd-numbered page` / `Continuous section breaks, which begin the new section on the following paragraph` / `continuous section breaks might not specify certain page-level section properties, since they shall be inherited from the following section` / `can specify other section properties, such as line numbering and footnote/endnote settings` / `Column section breaks, which begin the new section on the next column on the page`；全库 `分节符` 3 处只讲“每节重新编号”的 footnotePr 语境，`continuous`/`oddPage`/`nextPage` 0）
-
-- **★五种类型＋默认是“下一页”**：`nextPage`（省略 `type` 即此值）/ `oddPage` / `evenPage` / `continuous` / `column`。
-- **★`oddPage`/`evenPage` 是“凑到指定奇偶”而非“跳到下一页”**：下一节必须落在下一个奇数/偶数页，前节结束位置不对时会**自动补一张空白页** —— 论文“正文/参考文献从右页（奇数页）开始”靠它，凭空多出的空白页也常是它。
-- **★`continuous` 不分页，页级属性它说了不算**：原文 “continuous section breaks might not specify certain page-level section properties, since they shall be inherited from the following section” —— 页边距/纸张/页眉这类**从后一节继承**，所以“设了 continuous 分节，改页边距没反应”不是软件毛病，要改就得改它后面那一节的 `sectPr`。`continuous` 仍能定的属性：行号、脚注/尾注设置等非页级项照写；`column` 型则从“本页下一栏”起新节，是分栏版面切换的正解。
-- **判据**：栏数变了纸没换 → 用了 `continuous`；页面凭空多一张白页 → 用了 `oddPage`/`evenPage` 且前节收在错误奇偶。
-- **提升层**：工具（五种分节符 + 页级属性继承方向）/ 工作流（正文另起奇数页、摘要分栏）/ 可复用 Skill（“continuous 后页边距无效”“多出空白页”归因）。触发词：sectionType、分节符类型、continuous、oddPage、evenPage。
+## r1368A-2 · 五种分节符类型与 `continuous` 的页级属性继承（正文见 `references/knowledge-base.md` §r1368A-2）
 
 ## r1368A-3 · `multiLevelType` 只是给界面看的提示，不限制列表行为；真正决定层级的是 `numPr/ilvl`（来源：Microsoft Learn《multiLevelType 元素》《numPr 元素》《lvl 元素》，2026-12-16 r1368A 实拉；逐串命中 `This information shall only be used by a consumer to determine user interface behaviors for this numbering definition, and shall not be used to limit the behavior of the list` / `a list with multiple levels marked as singleLevel shall not be prevented from using levels 2 through 9` / `If this element is omitted, then the list shall be assumed to be of any numbering type desired by the consumer` / `then any numbering level defined using the ilvl element shall be ignored, and the pStyle element ... shall be used instead` / `prevents writing out redundant abstract numbering definitions`；全库 `multilevelType` 0、`ilvl` 在 wb-doc-writing 0）
 
@@ -450,13 +444,7 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★栏是节级属性**：`cols` 的父元素是 `sectPr`，所以栏数可以逐节不同（与 r1368A-1 的两处存储、r1368A-2 的 `column` 分节符配套用）。
 - **提升层**：工具（分栏两套写法的取值路径）/ 工作流（按节切分栏版面）/ 可复用 Skill（“改栏宽无效”归因）。触发词：cols、equalWidth、col/@w、栏宽、分栏。
 
-## r1369A-2 · `mirrorMargins` 在 settings 里，作用是把“对开页”的左右边距对调，不是左右相等（来源：Microsoft Learn《mirrorMargins 元素》，2026-12-16 r1369A 实拉；逐串命中 `the left and right margins defined in the section properties shall be swapped on facing pages` / `This setting is generally used when printing on both sides of pages and binding them like a book` / `Parent Elements settings (§17.15.1.78)` / `This element's content model is defined by the common boolean property definition`；全库 `mirrorMargins` 0，r1367A 只在实拉表里现过一次）
-
-- **★它是文档级布尔，不在 `sectPr` 里**：父元素是 `settings`，所以**不能只给某一节开镜像**、也不能给某一节关掉；要局部不镜像只能拆成两个文档。
-- **★语义是“对开页互换”而非“左右相同”**：原文 `swapped on facing pages`，配合双面打印 + 书籍装订使用；写成 left=right 只得到对称边距，得不到装订侧加宽的效果。
-- **★应用解读（非原文断言）**：开启后 `left`/`right` 应按“内侧（装订侧）/ 外侧”理解，正反页各自对调；它与 `evenAndOddHeaders`（管页眉奇偶）是两个独立开关，别把“奇偶页边距不同”寄望在页眉开关上。
-- **判据**：只改了某一节的边距、对开页却没换边 → 没开 `mirrorMargins`；开了却想单节取消 → 做不到。
-- **提升层**：工具（settings 级位置 + 对开页互换语义）/ 工作流（书装订双面排版）/ 可复用 Skill（“双面打印装订侧不对”归因）。触发词：mirrorMargins、镜像页边距、对开页、装订线。
+## r1369A-2 · `mirrorMargins`：对开页左右边距对调（正文见 `references/knowledge-base.md` §r1369A-2）
 
 ## r1369A-3 · 表格行级两件事：`cantSplit` 只保证“整行从新页开始”，`trHeight` 的高度要配 `hRule` 才定得住（来源：Microsoft Learn《cantSplit 元素》《trHeight 元素》《trPr 元素》，2026-12-16 r1369A 实拉；逐串命中 `all contents of a table row shall be rendered on the same page by moving the start of the current row to the start of a new page if necessary` / `If the contents of this table row cannot fit on a single page, then this row shall start on a new page and flow onto multiple pages as necessary` / `If this element is not present, the default behavior is dictated by the setting in the associated table style` / `the table row shall automatically resize its height to the height required by its contents (the equivalent of an hRule value of auto )` / `The resulting table row would be exactly 144 twentieths of a point high` / `can be overridden by individual cell-level properties`；全库 `cantSplit` 0、`trHeight` 0、`hRule` 0，`tblHeader` 3 处为 r1364A-3 的标题行语境、不重叠）
 
@@ -492,4 +480,16 @@ Instead of: [被否掉的选项] - [为何不选]
 ## r1371A · Word 页码编号/行号/页边框三件套（3 点，正文见 `references/knowledge-base.md` §r1371A；来源：Microsoft Learn《pgNumType》《lnNumType》《pgBorders》三页，2026-12-16 r1371A 实拉）
 ## r1371C · Word 导入外部内容块 `w:altChunk`（1 点，正文见 `references/knowledge-base.md` §r1371C-3；来源：Microsoft Learn《altChunk》页，2026-12-16 r1371C 实拉）
 ## r1372A · 断字与全角压缩三件套（3 点，正文见 `references/knowledge-base.md` §r1372A；来源：Microsoft Learn《autoHyphenation》《hyphenationZone》《CharacterSpacingControl》三页，2026-12-16 r1372A 实拉）
+
+
+## r1373B-1 · `consecutiveHyphenLimit` 的 `val=0` 是“不限”，不是“禁止断字”；它只在开自动断字时才有意义（来源：Microsoft Learn《ConsecutiveHyphenLimit 类（w:consecutiveHyphenLimit）》wordprocessing.consecutivehyphenlimit 134,085B，2026-12-16 r1373B 实拉；逐串命中 `maximum number of consecutive lines of text that can end with a hyphen` / `Once this limit has been reached, the following line shall not be hyphenated regardless of whether or not it meets the criteria needed for hyphenation` / `shall have no limit on the number of consecutive lines of text that can end with a hyphen` / `<w:consecutiveHyphenLimit w:val="2" />` / `Parent Elements settings`；全库 `consecutiveHyphenLimit` 0）
+
+- **★`0` 与“省略”是同一个意思：无限制**：原文写明省略或 `val=0` 都不限制连续断字行数；想“不许断字”得关 `autoHyphenation`（见 §r1372A-1），写 `consecutiveHyphenLimit=0` 只会更放任。
+- **★它管的是“连续几行能带连字符”**：达到上限后，下一行无论多适合断字都不再断 → 视觉上出现“断一断、整一段齐”的锯齿，设 2~3 是论文里的常见折中。
+- **★父元素只有 `settings`**，量纲是整型计数（`CT_DecimalNumber`），不是 twips；写成 `val="720"` 不会报错但等于把上限抬到无意义的大数。
+- **提升层**：工具（0 的语义反转）/ 工作流（论文两端对齐时的断字折中）/ 可复用 Skill（“断字太密/太疏”调参）。触发词：consecutiveHyphenLimit、连续断字、hyphenation、val=0。
+
+## r1373B-2 · `bordersDoNotSurroundFooter` 会被 `pgBorders/@offsetFrom` 静默作废（2 点，正文见 `references/knowledge-base.md` §r1373B-2）
+
+## r1373B-3 · `bookFoldPrintingSheets` 是“每个书帖页数”，且规范示例里混进了全角引号（2 点，正文见 `references/knowledge-base.md` §r1373B-3）
 
