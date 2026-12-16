@@ -370,3 +370,28 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★`bwMode` 是黑白渲染档**：原文说明只用纯黑纯白、**不许用灰**，做黑白打印版时可显式指定。
 - **留证不推断**：`bg` 下 `bgPr` 与 `bgRef` 并列，但 MS 页**未写同时出现时的优先级**，故不写“后者覆盖前者”。
 - **提升层**：工具（bgRef idx 三区间的取值表）/ 工作流（主题联动背景 vs 固定背景的选法）/ 可复用 Skill（“背景改了看不到/换主题背景跑了”归因）。触发词：bg、bgRef、bgPr、idx 1001、bwMode、幻灯片背景。
+
+## r1369C-1 · 一套幻灯片可以有多种播法：`custShow` 是独立的“放映顺序表”，不动 `sldIdLst`（来源：Microsoft Learn《custShow 元素》，2026-12-16 r1369C 实拉；逐串命中 `This element specifies a custom show that defines a specific slide sequence that the slides are displayed in` / `This allows for many variants of the same set of slides to be presented` / `This should be unique among all the custom shows within the corresponding presentation` / `slide 5 is shown first, then slide 2 and finally slide 4` / `Parent Elements custShowLst (§19.2.1.7)`；全库 `custShow` 3 处均为 r1368C-2 的 `showPr` 范围三选一，无结构级描述）
+
+- **★顺序就是 `sldLst` 里 `r:id` 的排列**：原文示例 `rId5 → rId2 → rId4` 即“第 5 页先放、再第 2 页、最后第 4 页”；顺序由这张表决定，不由幻灯片本身的先后决定。
+- **★它是一条“旁路”，不动原顺序**：条目挂在 `presentation/custShowLst` 下，各自带 `id`+`name`+`sldLst`；原 `sldIdLst`（本批 r1368C-1 用来数页码的那份）完全不变 —— 所以“同一份 deck 出 10 分钟版 / 3 分钟版”不必复制文件。
+- **★`id` 只需在自定义放映之间唯一**：原文 `should be unique among all the custom shows within the corresponding presentation`，与 `sldId` 的 256 起编号是两套独立编号。
+- **★放映时怎么用**：`showPr` 里把范围选成 `custShow` 指向它（见 r1368C-2），否则写了也没人用。
+- **提升层**：工具（自定义放映三段结构）/ 工作流（一份稿多时长版本）/ 可复用 Skill（“多版本 deck 靠复制”改为靠 custShow）。触发词：custShow、custShowLst、自定义放映、放映顺序。
+
+## r1369C-2 · 两个尺寸各管各的：`sldSz` 是放映画布，`notesSz` 是备注页，方向默认相反（来源：Microsoft Learn《sldSz 元素》《presentation 元素》，2026-12-16 r1369C 实拉；逐串命中 `This element specifies the size of the presentation slide surface` / `Objects within a presentation slide can be specified outside these extents, but this is the size of background surface that is shown when the slide is presented or printed` / `p:sldSz cx="9144000" cy="6858000" type="screen4x3"` / `p:notesSz cx="6858000" cy="9144000"`；全库 `sldSz` 3 处仅留痕、`notesSz` 0、`slideSize` 0）
+
+- **★`sldSz` 是“背景画布”不是“内容边界”**：原文明确对象可以落在 `cx`/`cy` 之外，只是放映/打印只显示这块底色 —— 元素溢出画布不是文件坏，是版式没归位。
+- **★单位是 EMU，示例给了可复算值**：`9144000 × 6858000` 即 10″ × 7.5″（4:3，914400 EMU/英寸）；16:9 的具体数值这份规范页**没给**，不据常识补。
+- **★`notesSz` 与 `sldSz` 是并列两套**：示例里备注页是 `6858000 × 9144000`（纵向，正好与 4:3 幻灯片的横纵对调），改幻灯片尺寸不会自动改备注页尺寸。
+- **★`type` 是枚举提示**：示例 `type="screen4x3"`；改了 `cx`/`cy` 却留旧 `type` 会自相矛盾，两处要一起改。
+- **提升层**：工具（两尺寸 + EMU 换算）/ 工作流（16:9 与 4:3 模板互转）/ 可复用 Skill（“元素跑到页面外”“备注页比例怪”归因）。触发词：sldSz、notesSz、slideSize、EMU、9144000、6858000。
+
+## r1369C-3 · `presentation` 的子元素是**有序**序列，四张 IdLst 各指一种母版部件；讲义长什么样在 handoutMaster 里（来源：Microsoft Learn《presentation 元素》《handoutMaster 元素》，2026-12-16 r1369C 实拉；逐串命中 `This element specifies within it fundamental presentation-wide properties` / `sldMasterIdLst`…`sldIdLst`…`sldSz`…`notesSz`…`defaultTextStyle`（示例中的实际出现次序）/ `Within a handout master slide are contained all elements that describe the objects and their corresponding formatting for within a handout slide` / `hf (Header/Footer information for a slide master)`；全库 `sldMasterIdLst` 0、`handoutMasterIdLst` 0、`notesMasterIdLst` 0、`handoutMaster` 1）
+
+- **★`presentation.xml` 的子元素按 schema 顺序排**：示例依次是 `sldMasterIdLst` → `sldIdLst` → `sldSz` → `notesSz` → `defaultTextStyle`；新插元素插到末尾（如 `custShowLst`）会破坏顺序，PowerPoint 可能直接报“需要修复”。
+- **★四张 IdLst 各自指向一种母版部件**：`sldMasterIdLst`（幻灯片母版）、`sldIdLst`（幻灯片）、`notesMasterIdLst`（备注母版）、`handoutMasterIdLst`（讲义母版）—— 四者是并列关系，不是从属关系；“改母版没生效”先确认改的是哪一张。
+- **★讲义母版只有三块**：`cSld`（形状与文本框）、`clrMap`（配色映射）、`hf`（页眉页脚信息），没有逐页排布；“讲义每页放几张幻灯片”不在这份部件里。
+- **★`clrMap` 的映射语义不重复**：颜色映射规则见 r1361C 的母版节，本节只记“讲义母版也带一份自己的 `clrMap`”。
+- **提升层**：工具（有序子元素 + 四 IdLst 并列）/ 工作流（生成 presentation.xml 的插入位置）/ 可复用 Skill（“打开要修复”“改母版没生效”归因）。触发词：sldMasterIdLst、sldIdLst、notesMasterIdLst、handoutMasterIdLst、handoutMaster、presentation.xml 顺序。
+
