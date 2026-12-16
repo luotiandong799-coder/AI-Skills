@@ -578,3 +578,27 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★挂点三十处**：父元素含 `rPr`/`defRPr`/`endParaRPr`（文字渐变）、`tcPr`（单元格）、`ln`/`lnL`/`lnR`/`lnT`/`lnB`（边框）、`tblPr`、`bgPr`/`bg`、`fillOverlay` → 同一套 `gradFill` 能给字、线、格、底上渐变；效果不生效先查容器与颜色模型，不是重画。
 
 - **提升层**：工具（gradFill 的三子元素与三十个挂点）/ 工作流（文字与边框渐变一次套用）/ 可复用 Skill（“渐变写进去没效果”归因：容器或颜色模型错）。触发词：gradFill、gsLst、gs、tileRect、lin、path、渐变填充。
+
+## r1377A-1 · `a:innerShdw` 只有三个旋钮（blurRad／dir／dist），没有对齐也没有缩放，阴影只画在边缘之内（来源：Microsoft Learn《InnerShadow 类（a:innerShdw）》drawing.innerShadow 200/21,275 字，2026-12-16 r1377A 实拉；逐串命中 `This element specifies an inner shadow effect` / `A shadow is applied within the edges of the object according to the parameters given by the attributes` / `blurRad (Blur Radius)` / `dir (Direction)` / `dist (Distance)` / `Parent Elements cont (§20.1.8.20); effectDag (§20.1.8.25); effectLst (§20.1.8.26)` / `CT_InnerShadowEffect`；全库 `innerShdw` 仅作 r1375A-1 子元素名出现、`CT_InnerShadowEffect` 0）
+- **★方向相反**：原文 `A shadow is applied within the edges of the object` → 内阴影是往形状内部画，不往外扩；要“影子飘在形状外”只能换 `outerShdw`，调 `dist` 调不出来。
+- **★只有三件套**：`blurRad`（`ST_PositiveCoordinate` §20.1.10.42）、`dir`（`ST_PositiveFixedAngle` §20.1.10.44）、`dist`（同 §20.1.10.42）。**没有 `algn`、没有 `sx`／`sy`、没有 `rotWithShape`** —— 对照 r1375A-2 的 `outerShdw`（`algn` 先定缩放/斜切/偏移原点、`sx`/`sy` 可负翻转），内阴影不能对齐、不能缩放斜切，只有“模糊＋角度＋距离”。照着 outerShdw 的属性表写 innerShdw 会写出无效属性。
+- **★颜色只认六种模型**：子元素 `hslClr`／`prstClr`／`schemeClr`／`scrgbClr`／`srgbClr`／`sysClr`，与 `gs` 同一套限制，不能套 `solidFill`。
+- **★父位三选一**：`cont`／`effectDag`／`effectLst`；`CT_InnerShadowEffect`。走 `effectLst` 时八种效果按引擎默认序渲染（r1375A-1），内阴影与发光叠加不靠书写顺序。
+- **用法**：按钮“压印”、文字凹陷用 `innerShdw`；做不出立体感先查是不是该用 `outerShdw`。
+- **提升层**：工具（innerShdw 三属性边界与六色模型）／工作流（凹陷质感一次写对）／可复用 Skill（“内阴影跑到外面去了”归因：元素选错）。触发词：innerShdw、内阴影、凹陷、压印。
+
+## r1377A-2 · `a:blur` 连 alpha 一起糊，`grow` 决定模糊结果能不能超出原边界，`blip` 是第四个挂点（来源：Microsoft Learn《Blur 类（a:blur）》drawing.blur 200/16,002 字，2026-12-16 r1377A 实拉；逐串命中 `applied to the entire shape, including its fill` / `All color channels, including alpha, are affected` / `grow (Grow Bounds)` / `True indicates the bounds are grown while false indicates that they are not` / `With grow set to false, the blur effect does not extend beyond the original bounds of the object` / `With grow set to true, the blur effect can extend beyond the original bounds` / `rad (Radius)` / `Parent Elements blip (§20.1.8.13); cont (§20.1.8.20); effectDag (§20.1.8.25); effectLst (§20.1.8.26)` / `CT_BlurEffect`；全库 `CT_BlurEffect` 0、`grow (Grow Bounds)` 0）
+- **★糊的是整个形状含填充**：原文 `applied to the entire shape, including its fill` ＋ `All color channels, including alpha, are affected` → 不是只糊边缘；半透明形状模糊后，alpha 也被平均，边缘会自然羽化。想要“边缘虚、里面清”得用 `softEdge`（r1375A-3 只说它不动填充，二者的差别正在这里）。
+- **★`grow` 是溢出开关**：true＝允许模糊结果超出原边界，false＝严格裁在原边界内（原文两句示例）。默认值文档未给 → **写时显式给值**，不靠默认。
+- **★`rad` 只收正值**：`ST_PositiveCoordinate` §20.1.10.42，负值无效。
+- **★第四个挂点是 `blip`**：除 `cont`／`effectDag`／`effectLst` 外，还可在 `a:blip` 上挂（图片自己的效果），即背景图虚化直接写在图片节点，不必另做一张模糊图再贴。
+- **增量**：r1375A-1 只落了“blur 的输出包含原形状”；本节补 alpha 语义、`grow` 边界规则与 `blip` 挂点。
+- **提升层**：工具（blur 两属性＋`blip` 挂点）／工作流（背景虚化零素材加工）／可复用 Skill（“虚化后边缘被切平”归因：`grow=false`）。触发词：blur、grow、虚化、背景模糊。
+
+## r1377A-3 · `a:fillOverlay` 是“第二层填充＋混合模式”，同一形状可叠两套填充并按 `blend` 合成（来源：Microsoft Learn《FillOverlay 类（a:fillOverlay）》drawing.fillOverlay 200/20,457 字，2026-12-16 r1377A 实拉；逐串命中 `This element specifies a fill overlay effect` / `A fill overlay can be used to specify an additional fill for an object and blend the two fills together` / `blend (Blend)` / `ST_BlendMode simple type (§20.1.10.11)` / 子元素 `blipFill` / `gradFill` / `grpFill` / `noFill` / `pattFill` / `solidFill` / `CT_FillOverlayEffect`；全库 `fillOverlay` 仅作子元素/挂点名出现、`CT_FillOverlayEffect` 0）
+- **★一层不够就叠第二层**：`fillOverlay` 不是填充类型，而是“在已有填充上再叠一层”，由 `blend` 决定两层怎么合。改 `spPr` 里的 `solidFill` 是替换，叠 `fillOverlay` 才是覆盖。
+- **★`blend` 是唯一属性**：类型 `ST_BlendMode` §20.1.10.11（枚举值本页未列全 → 只按类型名落地，具体值以 schema 为准，未核实的不写）。
+- **★子元素是完整填充族**：`blipFill`／`gradFill`／`grpFill`／`noFill`／`pattFill`／`solidFill` → 图片叠色、渐变叠图都成立；`noFill` 合法，语义等于“这一层不上色”。
+- **★父位四处**：`blip` §20.1.8.13、`cont`、`effectDag`、`effectLst`；挂 `blip` 时是对图片本身做覆盖。
+- **用法**：照片压品牌色、整图压暗不用做两张图——`fillOverlay`＋`solidFill`（半透明）＋`blend`；要“提亮”就换混合模式，不动底图。
+- **提升层**：工具（fillOverlay 的 `blend` 与六种子填充）／工作流（色罩/压暗一次成型）／可复用 Skill（“色罩做不出来”归因：缺 `fillOverlay` 而非缺图层）。触发词：fillOverlay、色罩、压暗、混合模式。
