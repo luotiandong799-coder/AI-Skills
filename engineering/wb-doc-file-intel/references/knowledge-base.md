@@ -95,3 +95,24 @@
 - **★该页 ISO 正文有一处行/列串台**：示例句写 `the width of each row band must be 3 columns`（应为 rows）→ 引用这条时以属性名与后半句 `row 1 through 3, 7 through 9` 为准，别照抄“columns”。
 - **★与 `tblLook` 配对读**：`tblLook`（r1378C-2）管“带状开不开”，`RowBandSize` 管“带多宽”，两者都缺一就读不出表观底色。
 - **提升层**：工具（表观样式还原）/ 可复用 Skill（“隔行底色错位/丢失”归因）。触发词：tblStyleRowBandSize、row band、band1Horiz、隔行变色、带状宽度。
+## r1379B-1 · 单元格边框冲突是“三步裁决”而不是“谁后写谁赢”：空格距才裁决、`nil/none` 让位、格边框压表边框（来源：Microsoft Learn《Table Cell Borders》`wordprocessing.tablecellborders` 200 / 152,189 B，2026-12-16 r1379B 实拉；逐串命中 `tcBorders (Table Cell Borders)` / `using the eight border types defined by its child elements` / `If the cell spacing for any row is non-zero` / `then there is never a border conflict` / `all table, table-level exception, and table cell borders shall be displayed` / `If the cell spacing is zero, then there can be a conflict between two adjacent cell borders` / `If either conflicting table cell border is nil or none (no border), then the opposing border shall be displayed` / `If a cell border conflicts with a table border, the cell border always wins`；全库 `border conflict` / `nil or none` / `cell border always wins` 均 0）
+
+- **★第一步就分流：有间距＝没有冲突**：`If the cell spacing for any row is non-zero … then there is never a border conflict` → 表上只要 `tblCellSpacing` 非零（r1378C-1），两条边框并存显示，所有“哪条边框盖住哪条”的推理都不适用。→ 判据：**调边框合并前先看有没有 `tblCellSpacing`**，有就先关掉它再谈冲突。
+- **★无边框是“让位”不是“胜出”**：`If either conflicting table cell border is nil or none (no border), then the opposing border shall be displayed` → `nil`/`none` 在裁决里等于零票，另一条直接显示；把 `none` 当“把边框擦掉”是反的。
+- **★层级胜负是固定的：格压表**：`If a cell border conflicts with a table border, the cell border always wins` → 单元格级永远大于表级（也大于 `tblPrEx` 级），不存在“后写覆盖”。想改一条边，改在真正生效的那一层才有效。
+- **提升层**：工具（边框渲染还原）/ 可复用 Skill（“某条边框不显示/多出一条”归因）。触发词：tcBorders、border conflict、nil、none、tblCellSpacing、格边框压表边框。
+
+## r1379B-2 · 同层边框按“线型编号”比大小、同权重再按固定优先级、还平才比亮度（来源：Microsoft Learn《Table Cell Borders》`wordprocessing.tablecellborders` 同一 ISO 段，2026-12-16 r1379B 实拉；逐串命中 `Each border shall then be assigned a weight using the following formula` / `The border number shall be determined by this list` / `If the borders have an equal weight, than the higher of the two on this precedence list shall win` / `If the borders have an identical brightness value above, then they are functionally identical` / `the first border in reading order should be displayed`；全库 0）
+
+- **★线型有内置权重序，不是视觉粗细**：ISO 给了一张 `single … inset` 的编号表（1→25 递增；`single=1`、`thick=2`、`double=3`、`dotted=4`、`dashed=5` … `inset=25`），**编号大的胜**。→ 判据：`dashed` 打不过 `dotted`，尽管看上去虚线更明显；别按“看起来更粗”猜。（清单只作实例，不要背表：记住“编号越大越优先 + 同号再走优先级表”这两条规则即可。）
+- **★同权重走第二张表（与编号表顺序不同）**：`the higher of the two on this precedence list shall win` → 第二层是独立的有序列表，顺序与权重编号表并不一一对应，两张表不能互相代入。
+- **★还平就比亮度，全程相同则按阅读顺序取先出现的**：`The color with the smaller brightness value shall win` → 最后兜底是 `the first border in reading order should be displayed`，即结果依赖“谁在前”，属于**顺序敏感的渲染结果**——抽取时不能假定“同一份表格边框必一致”。
+- **★所以“同一张表边框不一致”是合法输出**：三层裁决（权重→优先级→亮度/顺序）会挑出一条，另一条被丢弃；看到半条粗线半条细线，先按这三级解释，别急着判文档损坏。
+- **提升层**：工具（边框样式还原）/ 可复用 Skill（“边框粗细不一致”归因）。触发词：border weight、precedence list、brightness、reading order、边框不一致。
+
+## r1379B-3 · 修订态下的纵向合并另有独立元素 `w:cellMerge`：它是“改过”的记录，不是当前状态（来源：Microsoft Learn《Vertically Merged/Split Table Cells》`wordprocessing.cellmerge` 200 / 135,015 B，2026-12-16 r1379B 实拉；逐串命中 `cellMerge (Vertically Merged/Split Table Cells)` / `the vertical merge state of the parent table cell has been modified while revisions were being tracked for the document` / `The vmerge and vmergeOrig attributes on this element specify the original and revised vertical merge states` / `w:cellMerge w:id="0" w:vMerge="cont"` / `CT_CellMergeTrackChange` / `Parent Elements tcPr`；全库 `cellMerge` 0）
+
+- **★两套元素，两种语义**：静态合并是 `tcPr/w:vMerge`（r1364A-1 语境），修订记录是 `tcPr/w:cellMerge`（带 `w:id`）。→ 判据：**同一格里两个都出现＝“正在被改”，只按 `vMerge` 读会拿到旧状态**。
+- **★`vMerge` 与 `vMergeOrig` 分别是“改后/改前”**：`specify the original and revised vertical merge states` → 读修订文档要三态（原文 / 修订 / 接受后），`vMergeOrig` 是回滚依据，不是当前值。
+- **★它说明“这一格被合进来了”，不是“这一格是合并体”**：示例里被合并的下格写 `w:vMerge="cont"`、内容仍在 → 抽取时空格不等于空数据，内容藏在被并的下格里。
+- **提升层**：工具（修订态表格抽取）/ 工作流（接受/拒绝修订的差异比对）。触发词：cellMerge、vMergeOrig、tracked changes、修订、纵向合并。
