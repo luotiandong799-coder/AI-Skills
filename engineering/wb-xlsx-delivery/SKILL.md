@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.13.0
+version: 1.14.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -367,3 +367,27 @@ sources:
 - **★打开即落到第 N 个表由 `activeTab`/`firstSheet` 定**（缺省 0）；`tabRatio` 缺省 600 是“标签栏 : 水平滚动条”比例；`visibility` 缺省 `visible`、`minimized` 缺省 false —— “打开就是最小化/隐藏窗口”写在这里，不在 sheetView。
 - **★父元素是 `bookViews`，本元素只描述一个视图**：窗口=bookView、窗口内看哪张表=sheetView，与 B-1 的多份 sheetView 配对理解。
 - **提升层**：工具（twips 换算与打开态属性）/ 工作流（交付模板的初始窗口定位）/ 可复用 Skill（“窗口位置每次偏”“打开是隐藏窗口”归因）。触发词：workbookView、xWindow、windowWidth、tabRatio、activeTab、twips。
+
+## r1372B-1 · 工作簿级的图片自动压缩默认是开：`autoCompressPictures` 会把图压到 96dpi（打印 200dpi）并丢掉裁切掉的像素（来源：Microsoft Learn《WorkbookProperties 类（workbookPr）》spreadsheet.workbookproperties 150,991B，2026-12-16 r1372B 实拉；逐串命中 `Reduces resolution (to 96 dots per inch (dpi) for Web and 200 dpi for print)` / `Discards extra information` / `When a picture has been cropped or resized, the "hidden" parts of the picture are stored in the file` / `The default value for this attribute is true`；全库 `autoCompressPictures` 0）
+
+- **★缺省是压缩**：原文 `default value for this attribute is true` —— 不写这个属性就等于允许压缩；"贴进去的高清图导出后糊了"先查这里，不是导出设置。
+- **★压到什么程度写死了**：Web 96dpi、打印 200dpi，并且 `Discards extra information`；裁切/缩放后原图"看不见的部分"也在被丢的那一类 → 裁切后想恢复原图，存盘前就已经没料了。
+- **★要留原图必须显式关**：写 `<workbookPr autoCompressPictures="0"/>`，或走"另存为时保留原始分辨率"的界面开关；父元素 `workbook`，工作簿级一次生效。
+- **★同族还有两个默认值容易踩**：`allowRefreshQuery` 缺省 false（打开不自动刷新查询表）、`backupFile` 缺省 false（保存不建备份）——"数据没更新/没找到 .bak"都不是软件坏了，是缺省如此。
+- **提升层**：工具（一个属性决定全簿图片质量）/ 工作流（素材交付前的画质与裁切可逆性检查）/ 可复用 Skill（"图片糊/裁切不可恢复"归因）。触发词：autoCompressPictures、图片压缩、96dpi、200dpi、裁切丢像素、workbookPr。
+
+## r1372B-2 · 自定义视图 `customSheetView` 是一整套"预设状态包"，与当前视图 `sheetView` 分工不同（来源：Microsoft Learn《CustomSheetView 类》spreadsheet.customsheetview 160,247B，2026-12-16 r1372B 实拉；逐串命中 `A custom view is a collection of settings defining a particular view of the sheet` / `<customSheetView guid="{F3A061A9-D5FD-4F9C-A7CD-483AD476BA25}"  sizeWithWindow="0">` / `<pane xSplit="5" ySplit="6" topLeftCell="F7"/>` / `Page margin, print options, page setup, and header / footer information is also stored with this view`；全库 `customSheetView` 3 仅为 r1370B 的 pageMargins 旁证）
+
+- **★它存的不只是"看哪儿"，还有打印参数**：示例里同时带 `pane`（横竖分割与右下窗格左上角 `F7`）、`selection`、`pageMargins`、`printOptions`、`pageSetup`、`headerFooter` → 一个自定义视图＝冻结窗格位置＋选中区＋打印版式＋页眉页脚，切视图等于切整套。
+- **★与 `sheetView` 的分工**：`sheetView` 记"当前这次打开时是什么状态"（r1371B-1 已述其多份只认最后一份）；`customSheetView` 记"用户存下来的预设"，靠 `guid` 标识、可多份并存 → "保存的视图丢了"查 `customSheetViews` 集合，别去改 `sheetView`。
+- **★`sizeWithWindow` 是窗口自适应开关**：示例给 `sizeWithWindow="0"`，与 `sheetView` 的窗口几何（r1371B-4）是两套；视图里存了绝对窗格尺寸又开自适应，会出现"切视图后列宽跳动"。
+- **提升层**：工具（视图包内容清单与标识）/ 工作流（报表模板做多套打印版式）/ 可复用 Skill（"切视图版式变了"归因）。触发词：customSheetView、自定义视图、guid、sizeWithWindow、pane、预设视图。
+
+## r1372B-3 · 批注框跟不跟单元格走，由 `commentPr/anchor` 的两个布尔决定，不在单元格上（来源：Microsoft Learn《CommentProperties 类（commentPr）》spreadsheet.commentproperties 142,064B，2026-12-16 r1372B 实拉；逐串命中 `specifies the visual and positional properties of a comment` / `<commentPr autoFill="false">` / `<anchor moveWithCells="true" sizeWithCells="true">` / `Parent Elements comment`；全库 `commentPr` 0、`moveWithCells` 0、`sizeWithCells` 0）
+
+- **★两个布尔管两件事**：`moveWithCells`＝插删行列时批注框跟着挪，`sizeWithCells`＝列宽行高变化时框跟着变；两个都是 `anchor` 上的属性，写在 `commentPr` 里，不写在单元格上。
+- **★默认不跟最省事也最容易出事**：示例显式给了 `true`；不给时框固定在原坐标 → "插了一行，批注框跑到别处/压住数据"改这两个，不要去挪框。
+- **★`autoFill` 是外观开关**：示例 `<commentPr autoFill="false">`；其语义本页只给属性名未展开（未核实），不要凭名字推断"自动填充背景色"的作用范围。
+- **★父元素只有 `comment`**：`commentPr` 挂在单条批注下，与 r1364B 的"作者表按表分、批注按 0 基索引取作者"是两条独立轴线——一个是身份，一个是外观。
+- **提升层**：工具（两个布尔的归属与作用）/ 工作流（模板批注的排布稳定性）/ 可复用 Skill（"批注框错位"归因）。触发词：commentPr、anchor、moveWithCells、sizeWithCells、autoFill、批注框位置。
+
