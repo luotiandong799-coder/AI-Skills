@@ -229,3 +229,32 @@
 - **★居中两个方向独立**：`horizontalCentered` / `verticalCentered` 各管一轴，报表要“水平居中、垂直靠上”就只开前者。
 - **提升层**：工具（双开关与“与”语义、部件分工）/ 工作流（可打印报表定版）/ 可复用 Skill（“网格线不打”“换机版式变”归因）。触发词：printOptions、gridLines、gridLinesSet、headings、horizontalCentered。
 
+## r1370B-1 · Excel 页边距的单位是“英寸的小数”，不是 Word 的 twips —— 同一概念差 1440 倍（来源：Microsoft Learn《PageMargins 类（pageMargins）》，2026-12-16 r1370B 实拉；逐串命中 `Page margins for a sheet or a custom sheet view` / `<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>` / `Bottom Page Margin in inches. The possible values for this attribute are defined by the W3C XML Schema double datatype` / `Header Page Margin in inches` / `Parent Elements chartsheet …; customSheetView …; dialogsheet …; worksheet`；全库 `pageMargins` 1（仅 r1369B 留痕写“单位属常识不落”，技能正文 0））
+
+- **★纠上一轮的误判**：r1369B 探读时把 `pageMargins` 判为“四边单位属常识、与既有纸张节重叠”而撤下 —— 实拉原文是 `in inches ... double datatype`，即**小数英寸**（`left="0.7"`＝0.7 英寸），而 Word `pgMar` 是 **twips**（1 英寸＝1440）。两者是同一业务概念的两套量纲，写错一位就是 1440 倍偏差（0.7 被当 twips 读成 0.0005 英寸）。
+- **★六个值、两种身份**：`left`/`right`/`top`/`bottom` 是四边距，`header`/`footer` 是页眉页脚边距（原文逐条 `... in inches`）；示例给出 0.7/0.7/0.75/0.75 + 0.3/0.3，可作为“像样的默认值”起点，但不要当规范默认。
+- **★每个自定义视图可存一套**：父元素含 `customSheetView` —— 同一个工作表能保存多套打印版式（不同页边距/缩放），这与 Word 的“逐节不同”是两条路：Excel 走“同表多视图”，Word 走“分段”。
+- **★跨格式迁移的检查口径**：docx→xlsx 搬页边距时先按英寸换算（twips ÷ 1440），再写成小数；反向则 × 1440 取整。写成同数字就是最典型的“表格打印边距离谱”成因。
+- **提升层**：工具（单位量纲与 double 类型）/ 工作流（跨 Word/Excel 打印版式迁移）/ 可复用 Skill（“Excel 打印边距异常”归因）。触发词：pageMargins、页边距、英寸、twips、打印边距、customSheetView。
+
+## r1370B-2 · 分级显示的汇总行/列方向：`summaryBelow` / `summaryRight` 为真才是“明细在下/在右”（来源：Microsoft Learn《OutlineProperties 类（outlinePr）》，2026-12-16 r1370B 实拉；逐串命中 `Outline properties of the worksheet` / `When true a summary row is inserted below the detailed data being summarized and a new outline level is established on that row` / `When false a summary row is inserted above the detailed data being summarized` / `toggling this flag on existing outlines requires an update to cell table, specifically, putting the summary functions in the proper rows, and flagging these rows as new outline levels, and possibly resetting their collapsed state` / `Flag indicating whether to apply styles in an outline`；全库 `outlinePr` 1（仅 r1367B 留痕提“spreadsheet.outline 是字符描边”的名字陷阱，语义未占）、`summaryBelow` 0、`summaryRight` 0）
+
+- **★真值方向**：`summaryBelow=true` → 汇总行在明细**下方**并给该行建立新分级；`false` → 汇总行在明细**上方**。列同理 `summaryRight`：真＝汇总列在明细**右侧**。默认“汇总在下/在右”不是元素缺省，而是使用者惯例，开关本身必须显式给。
+- **★翻这个开关不是改一个布尔**：原文 `toggling this flag on existing outlines requires an update to cell table, specifically, putting the summary functions in the proper rows, and flagging these rows as new outline levels, and possibly resetting their collapsed state` —— 已有分级的表翻方向，要同时搬汇总公式、重标分级、**并可能丢失折叠状态**。所以“只想换个方向”在成品表上是破坏性操作，宁可在建模阶段定死。
+- **★`applyStyles` 管的是“分级要不要套样式”**：原文 `whether to apply styles in an outline, when outline is applied`，样式定义在 Styles（§18.8）；示例 `<outlinePr applyStyles="1"/>`。分级后行/列外观没变，先看这条，不是没生成分级。
+- **提升层**：工具（两个方向布尔与翻转副作用）/ 工作流（分类汇总表建模阶段定方向）/ 可复用 Skill（“分级方向反了/折叠全丢了”归因）。触发词：outlinePr、summaryBelow、summaryRight、分级显示、分类汇总、折叠。
+
+## r1370B-3 · 分级符号显不显示，以视图为准：`sheetView/@showOutlineSymbols` 恒覆盖 `outlinePr` 同名项（来源：Microsoft Learn《SheetView 类（sheetView）》《OutlineProperties 类（outlinePr）》，2026-12-16 r1370B 实拉；逐串命中 `This flag shall always override SheetPr element's outlinePr child element whose attribute is named showOutlineSymbols when there is a conflict` / `This flag shall always be overridden by the showOutlineSymbols attribute on sheetView when there is a conflict`；全库 `showOutlineSymbols` 0）
+
+- **★两页互相点名，优先级没有歧义**：表级（`sheetPr/outlinePr/@showOutlineSymbols`）写“shall always be overridden by ... sheetView”，视图级写“shall always override ... outlinePr”。同一件事两处都能写，**视图级永远赢**。
+- **★判据用法**：分级明明生成了、`+/-` 按钮却不显示 → 查 `sheetView` 那条，不是查 `outlinePr`；反过来想让所有视图都不显示符号，也改 `sheetView` 才生效。
+- **★这是可推广的优先级范式**：Excel 里“表级属性 vs 视图级属性”冲突时，**呈现类以视图为准、数据类以表为准**（本库 r1368C 的 PPT 隐藏页 `@show` 也属呈现层）。遇到“设置了没反应”，先问这条属性归哪一层。
+- **提升层**：工具（跨部件优先级）/ 工作流（分级报表显示排障）/ 可复用 Skill（“设置了没生效”先分层）。触发词：showOutlineSymbols、分级符号、sheetView、优先级、覆盖。
+
+## r1370B-4 · 列宽与分级的两条“只记汇总值”规则，加 `zeroHeight` 的隐藏默认（来源：Microsoft Learn《SheetFormatProperties 类（sheetFormatPr）》，2026-12-16 r1370B 实拉；逐串命中 `defaultColWidth = baseColumnWidth + {margin padding (2 pixels on each side, totalling 4 pixels)} + {gridline (1pixel)}` / `Specifies the number of characters of the maximum digit width of the normal style's font. This value does not include margin padding or extra padding for gridlines` / `Highest number of outline levels for columns in this sheet. These values shall be in synch with the actual sheet outline levels` / `'True' if rows are hidden by default ... instead of writing out every row and specifying hidden`；全库 `baseColWidth` 0、`defaultColWidth` 0、`outlineLevelRow` 0、`zeroHeight` 0，`sheetFormatPr`/`defaultRowHeight`/`customHeight` 3 处为 r1368B-1 行高档位语境、不重叠）
+
+- **★列宽换算有官方公式**：`defaultColWidth = baseColWidth + 4px(左右各 2px 内边距) + 1px(网格线)`。`baseColWidth` 的定义是“常规样式字体**最大数字宽度**的字符数，不含内边距与网格线”。所以“按 <w:col width> 换算成像素”必须先把这 5px 加回去，否则整表宽度系统性偏窄 —— 这是 r1365B-2 字符数换算的上游常量。
+- **★`outlineLevelRow` / `outlineLevelCol` 只记“最高层级数”，不是层级清单**：原文 `Highest number of outline levels ... These values shall be in synch with the actual sheet outline levels` —— 它们是汇总字段，改分级未同步 → 分级按钮层级显示错（比如只能展开 2 层，实际有 3 层）。
+- **★`zeroHeight` 是“默认隐藏”的省体积写法**：多数行被隐藏时，写 `zeroHeight="1"` 后只列**不隐藏**的行，而不必逐行 `hidden="1"`。判据：`hidden="1"` 铺满整表＝没用这条优化。
+- **★行高的三档与列宽同属一处**：`defaultRowHeight` 单位是**磅**（r1368B-1 已落），列宽是**字符数**，同一元素里两个量纲并存；写混就会得到“列宽 15 磅、行高 15 字符”的荒谬结果。
+- **提升层**：工具（列宽公式常量与汇总字段语义）/ 工作流（大表体积优化、分级同步检查）/ 可复用 Skill（“列宽换算偏窄”“分级层数不对”归因）。触发词：baseColWidth、defaultColWidth、outlineLevelRow、zeroHeight、列宽公式。
