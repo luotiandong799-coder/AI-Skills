@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.84.0
+version: 3.85.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -332,22 +332,7 @@ version: 3.84.0
 - **与既有条分工**：库里"重试预算"267 处（含 r524A 的"公式可算 + 档位可枚举 + 终态可断言"）、"replay-safe"21 处（r1211 系已落"502 禁重放创建类"）；本条补**重试与降级按 1/2 deadline 切分 + 三档窗口数值 + 按请求而非按流程**，重叠约 45%。
 - **提升层**：工作流（重试/降级预算分配）/ 工具（窗口与 jitter 参数）。触发词：half the bounded run timeout、16 attempts、15 秒窗内 2 次、90 秒 8 次、per-request retry、jitter 10%。
 
-## r1286B-1 · 备份的一致性写在「每库各自快照」而不是一个共同时刻：锚点不是数据，空清单不是恢复点（来源：OpenClaw《Backup》`docs.openclaw.ai/cli/backup` 426,043 字符，2026-12-13 r1286B 实拉；逐串命中 `Each PostgreSQL store is exported from one REPEATABLE READ READ ONLY snapshot` / `separate stores are captured one after another, not at one shared instant` / `Keep these artifacts together; copying only the anchor does not back up rows` / `An empty inventory means no current-layout databases were captured` / `keep a verified PostgreSQL backup made with the release you might roll back to` / `never imported or consumed` / `The manifest contains no DSN`；全库 `shared instant` 0）
-
-- **★一致性是「每库各自一致」，不是「全局一致」**：每个 PostgreSQL 库都从一个 `REPEATABLE READ READ ONLY` 快照导出，**与归档里的实时 SQLite 快照同一级一致性**；但**多个库是一个接一个抓的，不在同一个瞬间**（`separate stores are captured one after another, not at one shared instant`），某库快照之后提交的行属于下一次备份。→ 判据：**跨库引用完整性要自己再校验**，别把"备份成功"当"跨库一致"。
-
-- **★锚点≠数据：三件套必须同行**：一次 PostgreSQL 捕获包含**原始锚点 + 脱敏的 SQLite 导出镜像 + format-2 manifest**（记 profile、engine、store UUID、版本、分片、分配信息、大小与哈希，**manifest 不含 DSN**）；原文 `Keep these artifacts together; copying only the anchor does not back up rows`。→ 判据：**拷走目录前先确认镜像与 manifest 在**，只拷锚点等于只拷了指针。
-
-- **★未被清单登记的导出永远只是文件**：归档记录它生成的每个 PostgreSQL capsule 的路径与 manifest 哈希；**副本导出按普通文件保留，绝不自动导入**（`never imported or consumed`）；老归档没有这份清单时，只有声明过的 global/agent 快照可导入，其余留文件并警告"用本版本重跑一次备份"。→ 判据：**"文件在目录里"不等于"能被恢复"**，恢复面由清单决定。
-
-- **★空清单是"什么都没抓"，不是"全量恢复点"**：原文 `An empty inventory means no current-layout databases were captured (for example, a config-only export), not a full database recovery point`；老归档缺清单时验证会给 `sqliteInventoryVerified: false`，因为**无法证明覆盖完整**。→ 判据：**恢复演练先看清单覆盖**，`false` 就按"不完整"处理。
-
-- **★升级前要留"你打算回退到的那一版"做的已验备份**：`Before upgrading, keep a verified PostgreSQL backup made with the release you might roll back to`；较老的版本（如 2026.11.3）会在写库前**拒绝 typed-v1 导出**，回退到这类版本就得用升级前那份。→ 判据：**备份的可用性取决于恢复端版本**，不是备份端版本。
-
-- **★"本地伴随检查点"不是灾难恢复**：`--local-companion` 只归档本地文件、固定本机 SQLite 与 PostgreSQL 锚点，**不导出 PG 行**；它保持同一 store 身份与命名空间并重绑本地凭据，**不能与原安装同时用同一套凭据**，激活前要停网关、激活后跑 `doctor`。→ 判据：**回滚本地要同时保证库还在**，这种档案只救文件不救行。
-
-- **与 `r1240C-2`（持久面清单：进程会死状态不会）、`r1263A-2`（删除覆盖面）分工**：那两条管"什么该活下来/什么能删"；本条管**备份的一致性边界与可恢复性判据**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（备份-验证-回滚三段验收）／工具（清单与 manifest 语义）／可复用 Skill（备份三件套检查单）。触发词：REPEATABLE READ、per-store snapshot、anchor not data、manifest hash、DSN 不入 manifest、empty inventory、rollback release、local-companion。
-
+## r1286B-1 · 备份一致性（每库各自快照/锚点非数据/空清单非恢复点）（2026-12-13 实拉；全文见 `references/r1286B_备份一致性.md`，内容零丢失；本行仅留路由）
 ## r1287B-3 · 用 MCP 事件触发自动化：只开一条回调路由，鉴权用订阅级 HMAC，密钥不进指令（来源：OpenClaw《MCP events》`docs.openclaw.ai/automation/mcp-events` 262,961 字符，2026-12-13 r1287B 实拉；逐串命中 `Events do not introduce another scheduler` / `must have no credentials, path, query, or fragment` / `Route only /plugins/mcp-events/callback/` / `Public DNS validation is a prerequisite, not proof of reachability` / `MCP Events supplies its own per-subscription HMAC authentication` / `Do not place MCP bearer tokens or webhook signing secrets in the automation's instructions`；全库 `per-subscription HMAC` 0）
 
 - **★事件触发不新增调度器**：远端 MCP 服务按 OpenAI webhook profile 过滤变更并推**签名 webhook**，OpenClaw 持久接收后跑该自动化既有的指令、工具策略、投递与历史——`Events do not introduce another scheduler`，也**不需要 MCP App 界面开着**。→ 判据：**事件源只换"何时醒"，不另建一套定时体系**。
@@ -498,3 +483,10 @@ version: 3.84.0
 ## §r1378C · 熔断器 Circuit Breaker（EI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378C_熔断器.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
 
 ## §r1381C · 蓝绿部署 Blue-Green Deployment（2026-12-16 实拉，≥2 一手，3 独点；全文见 `references/r1381C_蓝绿部署.md`）
+
+
+## §r1384C · 流量镜像 / 影子流量：零用户风险预验证（EI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1384C_流量镜像.md`）
+- **★镜像是"复制一份"不是"分走一份"**：加权分流/金丝雀=1 份流量分给 N 目的地（用户感知新版本）；镜像=1 份复制给 N 目的地（主照常、用户不感知）。Envoy 明写 fire-and-forget、不等影子响应、影子响应丢弃、Host 追加 -shadow。判据：影子端故障/高延迟不影响主链路=零用户风险预验证，通常置于金丝雀之前（与 §r1381C 蓝绿/熔断分工：那些让用户或依赖看到变化，本条完全不影响在线用户）。边界：非免费——复制请求体占 sidecar 与影子端资源，须给 mirror cluster 独立连接池/超时/熔断。
+- **★副作用重复是硬约束：影子端必只读+幂等+排除不可幂等动作**：镜像请求带相同 body/头，Envoy/Istio 层不提供只读防护。硬规则：① 影子端只读/沙箱/独立资源（独立 DB 副本、只读凭据、mock 写返回 dry-run）；② 即便可写也带幂等键（§r854B 三件套）；③ 支付/审批/发通知不可幂等动作按 method/path/工具名 match 排除；④ 自定义头 x-shadow:true 让下游识别。判据：网关只保证复制、不保证安全，副作用隔离须在影子执行器内实现。
+- **★网关只复制不对比：离线 diff 才是产出物 + 四阶段放量**：镜像拿不到主响应、Istio/Envoy 不做主/影响应 diff，须两侧都记结构化轨迹（输入/步骤/工具/输出/时延/成本）离线比对输出分布/工具选择差异/失败率/延迟分位。四阶段：冒烟 1-5%（影子不崩）→校验 10%（错误率与主相当）→压测 50%（影子容量可承载）→全量 100%（连续观察后才切金丝雀）。判据：把对比当影子流量产出物，缺它=白费一倍吞吐（与 §r793B 错误预算分工：那条验线上 SLO、本条不暴露用户预验新版本）。边界：仅 HTTP/1.1/2/gRPC，队列型执行需影子消费者+独立队列；AWS VPC 镜像是报文级观测取证、非 HTTP 回放，勿混。
+- 来源：Envoy RequestMirrorPolicy API + sandbox + Istio Mirroring/VirtualService 官方 + AWS VPC Traffic Mirroring。判重五重锁全库 0，四态=增。

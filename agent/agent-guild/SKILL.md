@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.208.3
+version: 1.208.4
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -296,3 +296,10 @@ the CLI only adds atomicity and an audit trail.
 - **独点3 · ** 与编排器-工人（§r1378H）分工——那条管任务拓扑与委派，本条管节点成员发现/故障检测/状态最终一致。应用于 Cassandra/Consul/Dynamo；UDP 优先（免握手开销）。
 
 > 来源：Cornell CS《Epidemic Protocols/Gossip is Good》讲义（Demers Xerox PARC 1987、抗熵数学推导） · bytedepth.cn Gossip与SWIM 深度解析 · Tencent Cloud Gossip协议详解（六度分隔/fan-out） · tinycto.tv Scuttlebutt 反熵收敛。判重：全库 0 命中，四态=增。
+
+
+## §r1384B · 服务网格 Service Mesh：治理与业务解耦（OI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1384B_服务网格.md`）
+- **★治理能力与业务代码解耦：sidecar 拦截=横切关注点外置**：Envoy 以 sidecar 与业务同 Pod 调解所有入/出站流量，治理（发现/负载均衡/熔断/重试/故障注入/百分比分流/mTLS/遥测）全在代理层、业务零改动；控制面 Istiod 把高级路由编译成 Envoy 配置运行时下发，数据面只执行。判据：跨 Agent/工具的通用治理下沉统一代理/中间件层，不每个技能各自实现（与 §r1219H 竞争消费者、§r1378H 编排器-工人分工：那些管拓扑与队列并发，本条管横切治理解耦）。边界：sidecar 注入失败则全部治理静默失效，须把"是否被代理接管"列入体检项。
+- **★流量治理即编排：分流/金丝雀/故障注入是同一套路由规则**：VirtualService 的 route[].weight 表达加权分流、DestinationRule subsets 定版本，同一套路由 API 还能做超时/重试/熔断/故障注入来测服务间故障恢复兼容性。判据：把发布/降级/混沌统一建模为可声明可下发的路由规则而非散落代码 if（与 EI 熔断 r1378C/蓝绿 r1381C 分工：那些是单执行体可靠性，本条是跨服务治理规则统一编排下发）。
+- **★mTLS 零信任把身份绑到工作负载而非网络位置**：自动 mTLS + PeerAuthentication(STRICT) + AuthorizationPolicy 让"谁能访问谁"基于 ServiceAccount 身份而非易变 L3/L4 IP。判据：多 Agent/工具协作用工作负载身份授权、不靠 IP/网段。与 SI 的 OAuth PKCE(r1378)分工：那条管用户授权码流、本条管服务间最小权限与身份绑定。
+- 来源：Istio 官方架构(v1.17/v1.5) + 流量管理官方 + java-stackview mTLS零信任 + kubernetes-handbook。判重五重锁 SKILL 正文 0，四态=增。
