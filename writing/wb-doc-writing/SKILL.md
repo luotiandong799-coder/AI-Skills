@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.58.0
+version: 1.59.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -455,27 +455,19 @@ Instead of: [被否掉的选项] - [为何不选]
 
 ## r1370A-1 · 页面尺寸 `pgSz`：A4 在规范里是 11907×16839，不是你以为的 11906×16838（来源：Microsoft Learn《PageSize 类（pgSz）》，2026-12-16 r1370A 实拉；逐串命中 `properties (size and orientation) for all pages in the current section` / `must be 11907 twentieths of a point wide (11907 twentieths of a point = 8.269") and 16839 twentieths of a point high` / `Parent Elements sectPr`；全库 `pgSz` 1 仅 r1365A 留痕作背景）
 
-- **★官方 A4 示例是 `w:w="11907" w:h="16839"`**（＝8.269″×11.694″），通行生成器多写 `11906×16838`，两者都在 A4 公差内但差 1 twip —— 尺寸校验不能拿“等于 11906/16838”当判据，按毫米换算取 ±2 twips 容差或只校验长宽比；同段原文把高度二次写成 16939 属规范页笔误，只采首现值。
-- **★`w:code`（打印机纸张代码）与 `w:orient`（页面方向）跟 w/h 同在一个元素**，换横向不等于只交换 w/h；父元素是 `sectPr`，逐节独立（“第一节横向、后面竖排”是正常的），横向是否自动交换 w/h 原文未断言。
-- **提升层**：工具（尺寸判据与容差）/ 工作流（混合纸张文档结构检查）/ 可复用 Skill（“页面尺寸校验误报”归因）。触发词：pgSz、页面尺寸、A4、11907、横向页、orient。
+- 正文见 `references/knowledge-base.md` §r1370A-1（要点在该节）。触发词：pgSz、页面尺寸、A4、11907、横向页、orient。
 
 ## r1370A-2 · 页边距六个值：`header`/`footer` 是“页眉到纸边”的距离，不是页边距的一员（来源：Microsoft Learn《PageMargin 类（pgMar）》，2026-12-16 r1370A 实拉；逐串命中 `page margins for all pages in this section` / `<w:pgMar w:header="720" w:bottom="1440" w:top="1440" w:right="1440" w:left="1440"/>` / `page margins of 1,440 twentieths of a point (one inch) on all sides` / `Spacing to Top of Header` / `Page Gutter Spacing`；全库 `pgMar` 0）
 
-- **★示例自己就是反例**：宣称四边各 1 英寸却给 `header="720"`（0.5″）—— `header`/`footer` 是页眉顶端/页脚底端到**纸张边缘**的距离，不是四边之一；`header` 大于 `top` 时页眉压进正文区（“页眉盖住第一行”的真因）。六项都显式给，只写四边则页眉页脚按缺省距离落位，表现为“边距改了、页眉没动”。
-- **★`gutter` 是四边之外另加的一笔**（原文 `Page Gutter Spacing`），不占 `left`/`right` 额度；与 `mirrorMargins` 配合才是书籍装订的完整写法。父元素同是 `sectPr`，页边距逐节独立 —— “封面窄边距、正文宽边距”靠分节，不靠分页符。
-- **提升层**：工具（六值语义与 `header>top` 的表现）/ 工作流（装订与双面排版参数）/ 可复用 Skill（“页眉盖正文”归因）。触发词：pgMar、页边距、header 720、装订线、gutter。
+- 正文见 `references/knowledge-base.md` §r1370A-2（要点在该节）。触发词：pgMar、页边距、header 720、装订线、gutter。
 
 ## r1370A-3 · 行首标点两个开关默认相反：`kinsoku` 默认开、`topLinePunct` 默认关（来源：Microsoft Learn《kinsoku》《topLinePunct》，2026-12-16 r1370A 实拉；逐串命中 `determine which characters can begin and end each line` / `If this setting is never specified in the style hierarchy, then this property shall be applied` / `except the first and last character in the paragraph` / `then punctuation shall not be compressed in this paragraph, even when it appears at the start of a line`；全库 `kinsoku` 2 为 r1128B“默认生效”，本轮只并入增量；`topLinePunct` 0）
 
-- **★增量：段落第一个字与最后一个字不受禁则约束**（原文 `except the first and last character in the paragraph`）—— 禁则只在逐行断行时判“哪些字符不能起行/收行”，故“段落开头就是句号”是允许的；禁则表是简中/繁中/日/韩四套硬清单（如简中不行首 `！），。：；？`、不行尾 `（《「【`），不能凭“标点都不该起行”推断，元素正文只声明简繁中与日文。
-- **★两个开关阶段不同、默认相反**：`kinsoku` 管“能否起行”且省略＝生效，`topLinePunct` 管“起行后压不压缩”且省略＝**不压缩**；所以“行首标点有空白”是缺省行为、要压须显式 `w:val="on"`；而“句号跑到行首”`topLinePunct` 治不了，先查 `kinsoku` 被样式层级关掉。
-- **提升层**：工具（两开关默认与阶段分工）/ 工作流（中文排版行首行尾检查）/ 可复用 Skill（“句号跑行首”“行首标点留白”归因）。触发词：kinsoku、禁则、避头尾、topLinePunct、行首标点。
+- 正文见 `references/knowledge-base.md` §r1370A-3（段首段末豁免、两开关默认相反、四套禁则表三点）。触发词：kinsoku、禁则、避头尾、topLinePunct、行首标点。
 
 ## r1370A-4 · 网格是节级的，但“吃不吃网格”是段落级的：`snapToGrid w:val="off"`（来源：Microsoft Learn《SnapToGrid 类（snapToGrid）》，2026-12-16 r1370A 实拉；逐串命中 `whether the current paragraph should use the document grid lines per page settings` / `then the paragraph shall use the document grid to lay out text when a document grid is defined` / `additional line pitch of 45.6 points must be added to each line` / `Use Document Grid Settings for Inter-Character Spacing`；全库 `snapToGrid` 0、`linePitch` 2 为 r1128B 节级语境）
 
-- **★补 r1128B 的缺口**：`docGrid` 是节级声明，但每段可选不吃 —— `pPr/snapToGrid` 为 `off` 时该段不叠加网格带来的额外行距（原文示例 15 行/页 → 每行 +45.6 pt，关掉的那段 `zero`）；样式层级从未设置时默认吃网格。判据：**同一节里某段行距莫名偏大，先查这个开关**，不是段落行距写错。
-- **★两处同名元素分工不同**：`pPr` 里的管行距（lines per page）、`rPr` 里的管字距（characters per line，原文 `Inter-Character Spacing`）；改行距要动 `pPr` 那个。原文示例的叙述把“关掉开关的段”序号写反，按代码块读。
-- **提升层**：工具（段落级退网格与两处同名分工）/ 工作流（中文模板行距异常排查）/ 可复用 Skill（“网格行距只在某几段生效”归因）。触发词：snapToGrid、文档网格、每页行数、行距异常。
+- 正文见 `references/knowledge-base.md` §r1370A-4（要点在该节）。触发词：snapToGrid、文档网格、每页行数、行距异常。
 
 ## r1371A · Word 页码编号/行号/页边框三件套（3 点，正文见 `references/knowledge-base.md` §r1371A；来源：Microsoft Learn《pgNumType》《lnNumType》《pgBorders》三页，2026-12-16 r1371A 实拉）
 ## r1371C · Word 导入外部内容块 `w:altChunk`（1 点，正文见 `references/knowledge-base.md` §r1371C-3；来源：Microsoft Learn《altChunk》页，2026-12-16 r1371C 实拉）
@@ -495,3 +487,9 @@ Instead of: [被否掉的选项] - [为何不选]
 ## r1374B-2 · `autoSpaceLikeWord95`：全角字母数字被当成汉字加间距，全角假名反被当成非汉字（正文见 `references/knowledge-base.md` §r1374B-2；来源：Microsoft Learn《Incorrectly Adjust Text Spacing for Specific Unicode Ranges》wordprocessing.autoSpaceLikeWord95 135,966B，2026-12-16 r1374B 实拉；全库 `autoSpaceLikeWord95` 0，`autoSpaceDE` 4 均为开关本体语境）
 
 ## r1374B-3 · `balanceSingleByteDoubleByteWidth`：固定宽字体下把半角空格与全角空格调成 1:2，中英混排才会对齐（正文见 `references/knowledge-base.md` §r1374B-3；来源：Microsoft Learn《Balance Single Byte and Double Byte Characters》wordprocessing.balanceSingleByteDoubleByteWidth 135,355B，2026-12-16 r1374B 实拉；全库 `balanceSingleByteDoubleByteWidth` 0）
+
+## r1375B-1 · `docDefaults` 是样式层级最底一层：默认字体与默认段落属性在这里，不在 `Normal` 样式里（正文见 `references/knowledge-base.md` §r1375B-1；来源：Microsoft Learn《Document Default Paragraph and Run Properties（w:docDefaults）》wordprocessing.docdefaults 139,555B，2026-12-16 r1375B 实拉；全库 `docDefaults` 0）
+
+## r1375B-2 · `latentStyles` 只存行为属性不存格式属性：六个 `def*` 默认位 ＋ `lsdException` 逐条例外（正文见 `references/knowledge-base.md` §r1375B-2；来源：Microsoft Learn《Latent Style Information（w:latentStyles）》wordprocessing.latentstyles 141,358B，2026-12-16 r1375B 实拉；全库技能文件 `latentStyles` 0）
+
+## r1375B-3 · 禁则表两层可替换：`strictFirstAndLastChars` 加严日文表、`noLineBreaksBefore/After` 按语言整表覆盖（正文见 `references/knowledge-base.md` §r1375B-3；来源：Microsoft Learn《kinsoku》wordprocessing.kinsoku 139,813B，2026-12-16 r1375B 实拉；全库 `noLineBreaksAfter` 0、`strictFirstAndLastChars` 0）

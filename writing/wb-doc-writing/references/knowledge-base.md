@@ -806,3 +806,39 @@
 - **★不开的后果是可复现的错位**：等宽字体里用半角空格凑位，遇到全角空格那一列就错半格；编号、目录、代码块对齐要“一格一格推”，靠它而不是靠多敲空格。
 - **★同族还有 `spaceForUL`（下划线东亚字在基线下留空间）与 `ulTrailSpace`（行尾空格也带下划线）**：都在 `compat` 里，页名 404 未取到正文，本文件只记元素名与作用，语义标**未核证**。
 - **提升层**：工具（等宽字体空格宽度规则）/ 工作流（目录/代码块对齐）/ 可复用 Skill（“中英混排对不齐”归因）。触发词：balanceSingleByteDoubleByteWidth、全角空格、等宽字体对齐。
+
+## r1375B-1 · `docDefaults` 是样式层级最底的一层：默认字体与默认段落属性在这里，不在 `Normal` 样式里；省略则“由宿主应用自己定”（来源：Microsoft Learn《Document Default Paragraph and Run Properties（w:docDefaults）》wordprocessing.docdefaults 139,555B／13,418 字，2026-12-16 r1375B 实拉；逐串命中 `applied to every paragraph and run in the current WordprocessingML document` / `These properties are applied first in the style hierarchy; therefore they are superseded by any further conflicting formatting` / `If this element is omitted, then the document defaults shall be application-defined by the hosting application` / 父元素 `styles` / 子元素 `pPrDefault`§17.7.5.3 / `rPrDefault`§17.7.5.5；全库 `docDefaults` 0）
+
+- **★默认字体不在 `Normal` 上**：`docDefaults` 是 `styles.xml` 里 `styles` 的直接子元素，只含 `pPrDefault`（默认段落属性）与 `rPrDefault`（默认可运行属性）两块 → 一份没套任何样式的纯文本，字体/字号来自这里；`Normal` 是样式，反过来被 `docDefaults` 兜底。
+
+- **★层级最底、可被任何后续格式覆盖**：原文 `applied first in the style hierarchy` → 它只填“哪里都没写”的坑，改它不会盖掉已有样式；反过来，“样式里改不动、正文里处处是它”的格式，往往是从这一层漏下来的。
+
+- **★省略＝应用自定义**：不写 `docDefaults` 时默认值由宿主应用决定 → 同一份文档换应用/换版本字体就变了，“在别人电脑上打开字体不对”先查这一层在不在，而不是查字体是否嵌入。
+
+- **★示例证明无需经样式即可全篇生效**：规范示例只在 `pPrDefault/pPr` 写 `jc=center`、`rPrDefault/rPr` 写 `b`，正文段落 `<w:p><w:r><w:t>` 无任何格式，渲染结果就是“居中＋加粗”。
+
+- **提升层**：工具（`docDefaults` 的位置与两子元素）／工作流（统一默认字体/默认行距的改法）／可复用 Skill（“默认字体不对、样式改不动”归因）。触发词：docDefaults、pPrDefault、rPrDefault、默认字体、styles.xml。
+
+## r1375B-2 · `latentStyles` 只存“行为属性”不存“格式属性”：`def*` 六个默认位 + `lsdException` 逐条例外，与 `documentProtection`／`locked` 联动（来源：Microsoft Learn《Latent Style Information（w:latentStyles）》wordprocessing.latentstyles 141,358B／14,621 字，2026-12-16 r1375B 实拉；逐串命中 `style definitions known to an application which have not been included in the current document` / `it specifies two distinct groups of properties` / `Behavior properties` / `Formatting properties` / `without requiring the storage of the second group` / `w:defLockedState="true"` / `w:lsdException w:name="Heading 2" w:locked="false"` / 属性 `w:count` / `w:defLockedState` / `w:defQFormat` / `w:defSemiHidden` / `w:defUIPriority` / `w:defUnhideWhenUsed`；全库技能文件 `latentStyles` 0（仅 r1367A 留痕提及））
+
+- **★“潜在样式”是没写进文档的那批样式**：定义是“应用认识、但本文档没写入的样式定义” → 样式面板里列出来却改不了格式的，就是这批；文档只存 `Heading1`／`Normal` 这类真用到的样式格式，其余仅存行为位，用来压体积。
+
+- **★六个 `def*` 是整批默认，`lsdException` 是逐条例外**：`w:defLockedState`（锁定）、`w:defQFormat`（是否进“推荐/主样式”列表）、`w:defSemiHidden`（半隐藏）、`w:defUIPriority`（列表排序优先级）、`w:defUnhideWhenUsed`（用过才显示）、`w:count`（条目数）→ 改默认写 `def*`，改单个写 `<w:lsdException w:name="Heading 2" …/>`。
+
+- **★它和文档保护是一对**：`documentProtection` 禁止使用“`locked=false` 的样式”时，所有潜在样式的锁定态才有意义 → 规范示例正是 `latentStyles defLockedState=true` ＋ `lsdException name="Heading 2" locked=false`，表达“除 Heading 2 全锁”。
+
+- **★“样式在但格式丢了”是设计使然**：潜在样式只带行为属性、不带格式 → 想让某样式可改，必须把它真正写入 `styles.xml`，靠 `lsdException` 顶不开格式。
+
+- **提升层**：工具（`latentStyles` 六默认位与 `lsdException`）／工作流（只锁部分样式的保护配置）／可复用 Skill（“样式列在但改不动”归因）。触发词：latentStyles、lsdException、defLockedState、defQFormat、潜在样式。
+
+## r1375B-3 · 禁则表有两层可替换开关：`strictFirstAndLastChars` 把日文默认表加严，`noLineBreaksBefore`／`noLineBreaksAfter` 按语言整表覆盖（增量：r1370A-3 只讲默认开关与段首段末豁免；来源：Microsoft Learn《kinsoku》wordprocessing.kinsoku 139,813B／17,607 字，2026-12-16 r1375B 实拉；逐串命中 `If the strictFirstAndLastChars property (§17.15.1.82) is set in the Document Settings part, then the following settings supersede the defaults for Japanese` / `If the noLineBreaksBefore property (§17.15.1.59) is set in the Document Settings part, then the characters it specifies cannot begin a line for the specified language` / `If the noLineBreaksAfter property (§17.15.1.58) is set in the Document Settings part, then the characters it specifies cannot end a line` / `those settings shall supersede the defaults specified above`；`wordprocessing.nolinebreaksafter`／`nolinebreaksbefore`／`themefontlang` 元素页均 404，本轮只按 kinsoku 页的引用句落地，标注“元素页未取到”；全库 `noLineBreaksAfter` 0、`strictFirstAndLastChars` 0）
+
+- **★日文可加严到“小假名与长音”**：settings 里开 `strictFirstAndLastChars`（§17.15.1.82）后，日文默认禁则表被取代——`ぁぃぅぇぉっゃゅょゎ`、`ァィゥェォッャュョヮヵヶ`、`ー`、`ヽヾ` 追加为“不能起行” → “日文里小假名/长音跑到行首”查这个文档级开关，不是改段落。
+
+- **★自定义禁则改 settings，不改段落**：`noLineBreaksBefore`（§17.15.1.59，不能起行）与 `noLineBreaksAfter`（§17.15.1.58，不能收行）按语言给字符集，**覆盖**上表默认 → 公司特定符号（如 `§`、`※`）要禁则，落这两处；逐段调 `kinsoku` 只能整体开关，改不了表。
+
+- **★三处覆盖关系是“settings > 默认表”**：默认表（kinsoku 页内四套）→ 被 `strictFirstAndLastChars`（仅日文）覆盖 → 再被 `noLineBreaksBefore`／`after` 覆盖 → 排障顺序从下往上查。
+
+- **★这两页规范正文未取到**：`nolinebreaksbefore`／`nolinebreaksafter`／`themefontlang` 三个元素页 404，本节只落 kinsoku 页明写的引用关系，元素自身属性/取值域**未核证**，不据此写实现细节。
+
+- **提升层**：工具（三处设置的覆盖顺序）／工作流（中日文禁则统一配置）／可复用 Skill（“小假名起行”“自定义符号禁则无效”归因）。触发词：strictFirstAndLastChars、noLineBreaksBefore、noLineBreaksAfter、禁则表、日文小假名。
