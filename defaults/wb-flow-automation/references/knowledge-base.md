@@ -123,3 +123,41 @@
 - 字段类型六选 + Required Field；Respond When 三选；回显可提示语或跳转 URL。
 - 表单节点同样受 Webhook Suffix 规则约束（需手拼）。
 - 判重说明：本 SKILL 内 `form submitted` 仅 B-2 一句"恢复条件四种"列举，无字段/必填/响应时机细节；`EXECUTIONS_DATA` 全库零命中；审批粒度与通道分离在 wb-tool-governance 无同义节（该处管拒绝单调与 allowed-once）。
+
+## r1383A-1 Make 错误处理器五种事务立场（error-handlers 五页，2026-12-16 r1383A）
+- Skip=丢该 bundle 后续继续；Resume=替代值替换后继续；Retry=抽走失败 bundle 并存错误/映射/剩余流程；Commit=停止并提交；Rollback=停止并回滚。
+- 选型两问：错数据要不要留、要不要继续。Resume 的替代值要可辨认（官方示例 unknown@company.com）。
+- 判重说明：`Skip error`/`Resume error` 全库零命中；与 wb-execute-discipline 的 Make bundle 模型（r1193 段）无重叠。
+
+## r1383A-2 Rollback 的硬边界（rollback-error-handler，8,928 B）
+- 只回滚带 ACID 标签模块；Gmail/Dropbox 等外部副作用不可撤 → 外部写必须放在事务成功之后。
+- 定时场景中 rollback 不计连续错误上限并重置计数，场景不停用 → "没停用"≠"没出错"，要另设告警。
+
+## r1383A-3 操作按 bundle 计（operations，5,853 B）
+- 一次操作=一个模块处理/检查一次数据；5 邮件=5 次、3 文件=3 次、轮询一次检查=1 次（空轮询也算，与 n8n 相反）。
+- iterator 会把操作数按数组项放大：先算 项数×下游模块数。
+
+## r1383B-1 Dify 500 步是整次运行的节点执行预算（environments.md，209,427 B，2026-12-16 r1383B）
+- 计数单位=节点执行次数（循环每圈、下游每节点各计一次）；Tool 节点调起的 workflow-tool 内部节点同计入同一次 500。
+- 超限整条 workflow 被终止；与发布期树深 MAX_TREE_DEPTH=50（已在 wb-release-maintain KB）是两道不同的门。判重说明：`MAX_EXECUTION_STEPS` 零命中。
+
+## r1383B-2 Code/Template 401 = 两把沙箱密钥不同值
+- SANDBOX_API_KEY 与 CODE_EXECUTION_API_KEY 必须同值，否则 Code/Template 节点 HTTP 401；改端口须同步 CODE_EXECUTION_ENDPOINT（默认 8194）。
+- 超时三独立：connect 10s / read 60s / write 10s，读 60s 即代码实际时长天花板；连接池 100/20/5s。
+- 判重说明：SANDBOX_API_KEY 既有两处只在安全视角（默认凭据/端口暴露，skills-security-check KB），无"双 key 必须同值"的排障判据。
+
+## r1383B-3 多模态传参 base64 vs url
+- base64：兼容、离线、载荷大；url：签名链接更小更快，但模型须能访问 FILES_URL。
+- 自托管切 url 最易"半通"（能发链接、模型取不到）→ 表现为看不到图而非报错。判重说明：MULTIMODAL_SEND_FORMAT / FILES_URL 零命中。
+
+## r1383C-1 上传多闸取交集（environments.md 第 604 行，2026-12-16 r1383C 重拉）
+- FILE_TRANSFER_MAX_BYTES=32MiB 一值三用：单文件 / 文件夹解包总量 / 单请求总量；通过条件为"与该操作自身限额同时满足"，超限 413 upload_too_large。
+- 抬到 ~100MiB 以上须同时抬 NGINX_CLIENT_MAX_BODY_SIZE（默认 100M），否则 Nginx 先 413；每 API 进程内存 ≈ FILE_TRANSFER_MAX_ACTIVE×3×该值（默认约 192MiB）。判重说明：FILE_TRANSFER_MAX_BYTES 零命中。
+
+## r1383C-2 限额按入口+类型分账
+- UPLOAD_FILE_SIZE_LIMIT=15MB 只管文档，图/视频/音频各有限额；UPLOAD_FILE_BATCH_LIMIT=5；runs/node 测试/上传/人工表单均按文件类型套限额。判重说明：UPLOAD_FILE_BATCH_LIMIT 零命中。
+
+## r1383C-3 三种"看着失败"信号
+- 硬拒绝：413 upload_too_large / file_too_large / too_many_files（外部 Agent 5 个且再被批限收紧）。
+- 静默降级：回传文件 >50MiB（DIFY_AGENT_STUB_UPLOAD_FILE_SIZE_LIMIT）→ 换成 `Tool media unavailable` 注释，不报错。
+- 前端停摆：TEXT_GENERATION_TIMEOUT_MS=60000 仅暂停 UI 渲染，任务可能仍在跑。

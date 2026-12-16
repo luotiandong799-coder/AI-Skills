@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.6.0
+version: 1.9.0
 module: AUTO
 modules: AUTO
 ---
@@ -194,3 +194,67 @@ modules: AUTO
 - **★响应时机三选**：提交即回（`Form Is Submitted`）、整条流程跑完再回（`Workflow Finishes`）、或用 `Respond to Webhook` 节点自定义；回显方式二选（提示语 `Form Submitted Text` / 跳转 `Redirect URL`）。
 - **★表单同样受 Webhook Suffix 规则约束**：多个人工节点要各自加后缀并手工拼接，否则回调唤醒不到正确节点。
 - **提升层**：工作流（人工输入节点）。触发词：On Form Submitted、Field Type、Required Field、Respond When、Redirect URL。
+
+## r1383A-1 · Make 五种错误处理器是五种"事务立场"，不是重试开关（来源：help.make.com/error-handlers + skip/retry/resume/commit/rollback-error-handler 五页，2026-12-16 r1383A 实拉；3,239 B / 4,244 B / 5,980 B / 5,242 B / 7,134 B / 8,928 B；逐串命中 `skip the error or the failed bundle` / `substitute output that you define` / `pause a failed bundle, store the error message, mappings and the remaining scenario flow` / `Everything you did right before this error was intentional` / `reverts any changes made by modules that support transactions`）
+
+- **★五个处理器对应五个不同问题**：`Skip` 丢掉出错的那条 bundle、**其余 bundle 继续跑**（`The scenario run continues with the next bundle`）；`Resume` 用你定义的替代值换掉失败 bundle、后面照常；`Retry` 把失败 bundle 抽出暂停、**把错误消息/映射/剩余流程一并存下**，按设置自动或手动重试；`Commit` 停止并提交事务型模块已做的变更（失败 bundle 与其后 bundle 都不再跑）；`Rollback` 停止并回滚事务型模块的变更。
+- **★选型先问两句**：这条错数据**要不要留**（留→Commit/Rollback；不留→Skip）、**要不要继续**（继续→Skip/Resume；不继续→Commit/Rollback/Retry）。→ 判据：**"加个重试"只是五分之一**；把"丢一条不影响"的流程挂 Retry，会让队列里堆积无效重试。
+- **★Resume 兼作标记位**：官方示例就是把缺失邮箱替换成占位值（`unknown@company.com`）继续跑，靠占位值让下游能识别"这条是补的"。→ 判据：**替代值要可辨认**（前缀/特殊域/独立字段），否则事后分不清真值与补值。
+- **提升层**：工作流（错误策略选型）／工具（Make 五处理器语义）。触发词：Skip、Resume、Retry、Commit、Rollback、error handler 选型、占位值。
+
+## r1383A-2 · Rollback 有硬边界：只回滚 ACID 模块，非事务动作撤不回，且定时场景里回滚不计连续错误（来源：help.make.com/rollback-error-handler，8,928 B；逐串命中 `Modules that support transactions are labeled with the "ACID" label` / `Make cannot undo actions made by modules that don't support transactions, like Gmail > Send an email or Dropbox` / `a rollback doesn't count toward the consecutive errors limit and resets the counter` / `the scenario itself will not be disabled`）
+
+- **★"回滚"只覆盖带 ACID 标签的模块**：MySQL、Data Store 这类能撤；**Gmail 发信、Dropbox 上传这类外部副作用撤不回**（`Make cannot undo actions made by modules that don't support transactions`）。
+- **★所以回滚不是"撤销键"，是"事务边界"**：把不可撤销的写操作放在回滚段之前 = 一旦回滚，外部系统已经收到副作用而本地数据回退了。→ 判据：**要"要么全成要么全不成"，只能把外部副作用挪到事务成功之后**；否则改用 Commit（确认已做的）或 Retry（原地等重试）。
+- **★定时场景里 Rollback 反而不触发熔断**：它不计入"连续错误"上限并**重置计数器**（`doesn't count toward the consecutive errors limit and resets the counter`），场景不会被停用、只在历史里记为错误。→ 判据：**别拿"场景没被停用"当"没出错"**；回滚型错误要么靠错误历史统计，要么自己加告警，否则会一直"安静地失败"。
+- **提升层**：工作流（事务边界与告警口径）／工具（ACID 标签）。触发词：Rollback、ACID、不可撤销副作用、consecutive errors、回滚不熔断。
+
+## r1383A-3 · 操作按 bundle 计：一封邮件一次、一次轮询检查也算一次（与 n8n 空轮询不计相反）（来源：help.make.com/operations，5,853 B；逐串命中 `An operation is a single module run to process data or check for new data` / `A module's number of operations depends on the number of bundles it processes` / `5 emails = 5 operations` / `3 files = 3 operations` / `= 1 operation (one per check)`）
+
+- **★"一次操作"= 一个模块处理/检查一次数据**：模块的操作数=它处理的 bundle 数（5 封邮件=5 次、3 个文件=3 次）。
+- **★轮询检查本身就算数**：`Watch New Rows` 每次检查=1 次操作，**与是否发现新数据无关**。→ 与 n8n 口径正好相反（n8n 空轮询不计，见 `meta/knowledge-governance` 执行计数条）。→ 判据：**跨平台估预算必须逐平台按自己的计数定义算**，别把"A 平台不计的"当成"B 平台也不计"；高频轮询在该平台就是纯消耗。
+- **★iterator 是操作放大器**：数组拆成 N 个 bundle 后，下游每个模块各跑 N 次 → 操作数按项线性放大。→ 判据：**批量处理前先算 项数 × 下游模块数**；能在聚合态里一次算完的，不要拆开逐个跑。
+- **提升层**：工具（平台计费口径）／工作流（批量与轮询的成本设计）。触发词：operation、bundle、per check、Watch New Rows、iterator 放大。
+
+## r1383B-1 · 500 步是"整次运行"的节点执行预算，被 Tool 调用的子流程一起扣（来源：docs.dify.ai/en/self-host/deploy/configuration/environments.md，209,427 B，2026-12-16 r1383B 实拉；逐串命中 `WORKFLOW_MAX_EXECUTION_STEPS` `500` / `including nodes inside workflow tools that the run's Tool nodes call` / `Exceeding this terminates the workflow`）
+
+- **★计数单位是"节点执行次数"，不是"流程长度"**：`Maximum number of node executions per workflow run`——循环节点每转一圈、下游每个节点各自计一次，所以 500 步在带迭代的流程里消耗得极快。
+- **★子流程不独立预算**：主流程的 Tool 节点调起的 workflow-tool，其内部节点**同样计入同一次运行的 500**（`including nodes inside workflow tools that the run's Tool nodes call`）。→ 判据：**"主流程才 30 个节点"不等于安全**，要把被调子流程的节点数×调用次数一起算；超限结果是整条 workflow 被终止（`terminates the workflow`），不是跳过某步。
+- **★调参前先分清是"设计太长"还是"上限太低"**：默认 500 对个人场景够用；真正跑长链应拆成多次调用/子流程串接，而不是把上限调大——上限调大只是把失控成本推后。→ 与发布期树深上限（`MAX_TREE_DEPTH=50`，见 wb-release-maintain KB）是两个不同的门：**一个是运行期预算、一个是发布期结构**。
+- **提升层**：工作流（长链预算与子流程拆分）／工具（Dify 运行上限口径）。触发词：WORKFLOW_MAX_EXECUTION_STEPS、node executions、workflow tool、超步数、500 步。
+
+## r1383B-2 · Code/Template 节点 401 不是权限问题，是两个沙箱密钥不一致（来源：同上 environments.md 第 37 行与第 1394–1402 行；逐串命中 `set both to the same value; if they differ, Code and Template nodes fail with HTTP 401` / `CODE_EXECUTION_ENDPOINT` `http://sandbox:8194` / `CODE_EXECUTION_READ_TIMEOUT` `60`）
+
+- **★两把钥匙必须同值**：`SANDBOX_API_KEY`（沙箱侧认的）与 `CODE_EXECUTION_API_KEY`（Dify 侧出示的）设成同一个值；不同则 **Code 与 Template 节点直接 HTTP 401**。→ 判据：**改过其中一个、或只在一处 .env 改了，就会全平台 Code 节点 401**——先比对两值，别去查账号权限。
+- **★改端口要两头改**：沙箱端口默认 8194（`SANDBOX_PORT`），要动就得同步改 `CODE_EXECUTION_ENDPOINT`；只改一边 = 连不上。
+- **★超时三个各自独立**：连接 10s、读 60s、写 10s；**读 60s 是"沙箱里代码跑多久"的实际天花板**，长计算要在 60s 内完成或改走异步。连接池 100 并发、20 保活、5s 空闲回收——并发打满时表现为排队而非报错。
+- **提升层**：工具（沙箱排障判据）／工作流（Code 步骤时长设计）。触发词：CODE_EXECUTION_API_KEY、SANDBOX_API_KEY、401、sandbox 8194、read timeout 60。
+
+## r1383B-3 · 多模态传图默认内嵌 base64，切 url 的前提是"模型能访问你自己的 FILES_URL"（来源：同上 environments.md 第 1219 行；逐串命中 `MULTIMODAL_SEND_FORMAT` `base64` / `url sends a signed URL for the model to fetch` / `the model must be able to reach FILES_URL`）
+
+- **★两种传法是一组取舍**：`base64` 把文件数据塞进请求——兼容性最好、离线可用、**载荷大**；`url` 发签名链接让模型自己去取——请求小、更快，但**模型必须连得上 `FILES_URL`**。
+- **★所以 url 模式在内网/自托管最容易"半通"**：Dify 能发出链接，但外部模型服务根本访问不到你的域名 → 表现为"图看不到/回复胡编"，而不是报错。→ 判据：**换 url 前先确认 FILES_URL 对外可达**（尤其自托管）；否则保持默认 base64。
+- **★大图配 base64 会把 token 与请求体一起顶爆**：先压缩/裁尺寸再传，比切换格式更有效。
+- **提升层**：模型（多模态传参形态对成本与可达性的影响）／工作流（自托管网络前提）。触发词：MULTIMODAL_SEND_FORMAT、base64、signed URL、FILES_URL、多模态传图。
+
+## r1383C-1 · 上传是"多道闸取交集"：32 MiB 一值三用，抬上限要连 Nginx 与内存一起抬（来源：docs.dify.ai 同上 environments.md 第 604 行，2026-12-16 r1383C 重拉 209,427 B；逐串命中 `Largest file, in bytes, that one transfer can hold (32 MiB by default), and the largest unpacked size of a folder` / `It also caps the total size of the transfers one request uses` / `A file gets through only if it fits both this limit and the limit of the operation that uses it` / `413` `upload_too_large` / `NGINX_CLIENT_MAX_BODY_SIZE` / `FILE_TRANSFER_MAX_ACTIVE` × 3 × this value）
+
+- **★一个值管三件事**：`FILE_TRANSFER_MAX_BYTES=33554432`（32 MiB）同时是**单文件上限、文件夹解包后的总量上限、单请求传输总量上限**——文件夹塞满小文件也会被"总量"卡住，不是只有单文件大小要紧。
+- **★通过条件是"交集"不是"其一"**：`A file gets through only if it fits both this limit and the limit of the operation that uses it`——既要过 32 MiB，又要过该操作自己的类型限额（见 C-2）；超了直接 `413 upload_too_large`。
+- **★抬上限是两个系统的联动**：想超过约 100 MiB，必须同时抬 `NGINX_CLIENT_MAX_BODY_SIZE`（默认 `100M`），**否则 Nginx 先用自己的 413 拒掉，Dify 根本看不到请求**。→ 判据：只改 Dify 变量后"还是 413"，八成卡在 Nginx。
+- **★还有内存税**：每个 API 进程最多占用 `FILE_TRANSFER_MAX_ACTIVE × 3 × 该值` 内存（默认 32 MiB 时约 192 MiB）——把上限从 32 MiB 抬到 100 MiB，等于把每进程预留抬到约 600 MiB 级。
+- **提升层**：工具（上传链路排障）／工作流（大文件/文件夹导入设计）。触发词：FILE_TRANSFER_MAX_BYTES、413、upload_too_large、NGINX_CLIENT_MAX_BODY_SIZE、文件夹解包。
+
+## r1383C-2 · 限额按"入口+文件类型"分账，不按总大小：15 MB 只管文档，图/音/视频各有限额（来源：同上 environments.md 第 604 行尾段与第 1168–1170 行；逐串命中 `Does not apply to images, videos, or audio—they have separate limits below` / `UPLOAD_FILE_BATCH_LIMIT` `5` / `Maximum number of files the frontend allows per upload batch` / `apply the upload limit for the file's type`）
+
+- **★`UPLOAD_FILE_SIZE_LIMIT=15`（MB）只约束文档**（PDF、Word 等），**明确不适用于图片/视频/音频**——后者各有限额。→ 判据：**"14 MB 的 PDF 过了、8 MB 的图反而失败"不是矛盾**，是两套不同限额。
+- **★一次批量最多 5 个**：`UPLOAD_FILE_BATCH_LIMIT=5`，前端的每批上传数上限；批量导入要自己分批。
+- **★同一份文件在不同入口走不同限额**：runs、node 测试、文件上传、人工输入表单提交都"按文件类型套对应限额"（`apply the upload limit for the file's type`）。→ 判据：**A 入口能过、B 入口失败，先比对两处限额，别当 bug 查。**
+- **提升层**：工具（限额分账与批限）／工作流（多入口输入校验）。触发词：UPLOAD_FILE_SIZE_LIMIT、UPLOAD_FILE_BATCH_LIMIT、按类型限额、file too large。
+
+## r1383C-3 · 三种"看着失败其实不是失败"：硬拒绝、静默降级、前端停摆要分开判（来源：同上 environments.md 第 1687、1920–1921、1525 行；逐串命中 `the agent receives a Tool media unavailable note instead` / `rejected with too_many_files` / `rejected with file_too_large` / `If a stream stalls for longer than this, the UI pauses rendering`）
+
+- **★硬拒绝有明确 code**：`413 upload_too_large`（超传输上限）、`file_too_large`（文档超限）、`too_many_files`（外部 Agent 单任务文件超 5，且再被 `UPLOAD_FILE_BATCH_LIMIT` 收紧）——看到 code 就直接查对应限额。
+- **★静默降级没有 code**：沙箱 agent 回传/插件工具返回的文件超过 `DIFY_AGENT_STUB_UPLOAD_FILE_SIZE_LIMIT=50`（MiB）时，**不报错，而是把文件换成一句 `Tool media unavailable` 注释**塞给模型。→ 判据：**模型说"看不到附件"但链路没报错，先怀疑 50 MiB 降级**，别去查模型能力。
+- **★前端停摆也不是失败**：`TEXT_GENERATION_TIMEOUT_MS=60000` 只是**流式渲染 UI 的暂停阈值**——流停滞超过 60s，界面停止刷新渲染，**任务本身可能还在跑**。→ 判据：**先看执行日志/后端流，再判断是不是真死**；把它当成模型超时去调参是白费。
+- **提升层**：工作流（失败判据分级）／工具（Dify 限额与降级阈值）。触发词：upload_too_large、file_too_large、too_many_files、Tool media unavailable、TEXT_GENERATION_TIMEOUT_MS。
