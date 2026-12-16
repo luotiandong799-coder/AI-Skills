@@ -1,23 +1,23 @@
-## r1388A-1 · 分块键是 `##`/`###`，页面要"一次取完不截断"且不能过度拆分：太小的页会被并给无关邻居，切太碎会显著降低回答质量（来源：n8n 官方《Agent-friendly docs》`https://docs.n8n.io/contribute/contribution-guide-for-n8n-docs/agent-friendly-docs.md`（8,052 B，2026-12-17 r1388A 实拉；逐串命中 `Search and the docs assistant chunk content on ##/### headings, retrieving one section at a time` / `A page or section that's too small gets merged with unrelated neighbours instead` / `Over-splitting a topic across small pages measurably lowers answer quality` / `short enough for an agent to retrieve without truncation`；全库 `over-splitting` 0、`过度拆分` 1（为无关条目））
+## r1388A-1 · 分块键是 `##`/`###`，页面要"一次取完不截断"且不能过度拆分：太小的页会被并给无关邻居，切太碎会显著降低回答质量 · 来源：n8n 官方《Agent-friendly docs》`https://docs.n8n.io/contribute/contribution-guide-for-n8n-docs/agent-friendly-docs.md`（8,052 B，2026-12-17 r1388A 实拉；逐串命中 `Search and the docs assistant chunk content on ##/### headings, retrieving one section at a time` / `A page or section that's too small gets merged with unrelated neighbours instead` / `Over-splitting a topic across small pages measurably lowers answer quality` / `short enough for an agent to retrieve without truncation`；全库 `over-splitting` 0、`过度拆分` 1（为无关条目））
 
 - **★分块由标题层级决定，不由字数决定**：检索器按 `##`/`###` 切片、一次只取一节。所以"一节讲完一件事"是硬约束，不是文风偏好。
 - **★两端都有惩罚**：页面太长 → 截断，后半段拿不到；**页或节太小 → 被并到无关邻居里**，答案被串味；**同一主题拆成很多小页 → 回答质量可测量地下降**。判据：拆页的理由必须是"它是另一件事"，不是"页面太长"。
 - **★自包含替代"如上所述"**：每节必须自带前提，因为调用方可能**只拿到一节、甚至只拿到一个标题**。判据：把本节单独贴出去，读者还能不能照做。
 - **★分工+提升层**：与 `meta/knowledge-governance` 的分块条目同域但不同面——那条管知识库摄取，本条管**产出侧的切分与自包含**。**提升层：可复用 Skill（切分判据）／工作流（写文档即校验）**。触发词：chunk on ## headings、one section at a time、too small gets merged。
 
-## r1388A-2 · 版本/套餐这类"适用范围事实"必须放在它真正作用的那一层：整页提示、行内一句、或表格单元格——只看片段的读者才不会拿到错上下文（来源：同页；逐串命中 `A fact that depends on an n8n version or plan is placed at the scope it applies to: a hint for a whole page or section, an inline mention in passing, or a table cell for a table row` / `an agent that retrieves only a fragment of a page still sees the correct context`；全库 `feature availability` 0、`适用范围层级` 0）
+## r1388A-2 · 版本/套餐这类"适用范围事实"必须放在它真正作用的那一层：整页提示、行内一句、或表格单元格——只看片段的读者才不会拿到错上下文 · 同页；逐串命中 `A fact that depends on an n8n version or plan is placed at the scope it applies to: a hint for a whole page or section, an inline mention in passing, or a table cell for a table row` / `an agent that retrieves only a fragment of a page still sees the correct context`；全库 `feature availability` 0、`适用范围层级` 0
 
 - **★范围事实有三层落点**：整页/整节适用 → 节级提示块；顺带一句适用 → 行内括注；只对某一行适用 → 该行的单元格。**绝不统一堆在页首**。
 - **★判据是"取片段测试"**：假设读者只拿到这一节或这一行，他看到的范围声明必须仍然正确——这是把"免责声明"变成"结构属性"的唯一办法。
 - **★提升层：可复用 Skill（范围声明的落点选择表）／工作流（改文档时按范围逐条归位）**。触发词：feature availability、scope it applies to、only a fragment。
 
-## r1388A-3 · H1 后第一句就要给一句人话答案：引用面常常只取这一句；互链成主题簇比孤页更容易被引用（来源：同页；逐串命中 `Each page opens with a one-sentence plain-language answer directly after the H1` / `AI assistants and search surfaces often show just this line as the citation` / `a concrete opening increases both citation rate and answer accuracy` / `Interlinked pages also form a topic cluster that AI search reads as a signal of depth and cites far more than standalone pages`；全库 `答案先行` 0、`topic cluster` 0）
+## r1388A-3 · H1 后第一句就要给一句人话答案：引用面常常只取这一句；互链成主题簇比孤页更容易被引用 · 同页；逐串命中 `Each page opens with a one-sentence plain-language answer directly after the H1` / `AI assistants and search surfaces often show just this line as the citation` / `a concrete opening increases both citation rate and answer accuracy` / `Interlinked pages also form a topic cluster that AI search reads as a signal of depth and cites far more than standalone pages`；全库 `答案先行` 0、`topic cluster` 0
 
 - **★第一句是"可被单独引用"的完整答案**：不铺垫背景、不写"本文介绍…"。判据：这句话被剪下来贴到别处，仍然是正确的结论。
 - **★链接不是礼貌，是检索信号**：显式链到前置条件、下一步、相关主题，让 agent 顺着路径走而不是猜 URL；互链的页集被当作**主题深度信号**，引用率显著高于孤页。
 - **★提升层：模型（可被引用的首句写法）／可复用 Skill（文档骨架）**。触发词：one-sentence answer after H1、as the citation、guess a URL、topic cluster。
 
-## r1388A-4 · 图不能独立表意、示例必须含"会坏的 case"、tab 要少而短：agent 拿到的是 alt 与路径、会照抄示例、会读全部 tab（来源：同页；逐串命中 `Agents and screen readers receive only an image's alt text and file path, not the picture itself` / `Screenshots can only confirm what the reader already knows from the words on the page. They never carry meaning alone` / `agents copy examples directly and can't infer what isn't shown` / `Cover the common case and cases that break` / `a person sees one tab but an agent reads every one`；全库 `answered by image` 0）
+## r1388A-4 · 图不能独立表意、示例必须含"会坏的 case"、tab 要少而短：agent 拿到的是 alt 与路径、会照抄示例、会读全部 tab · 同页；逐串命中 `Agents and screen readers receive only an image's alt text and file path, not the picture itself` / `Screenshots can only confirm what the reader already knows from the words on the page. They never carry meaning alone` / `agents copy examples directly and can't infer what isn't shown` / `Cover the common case and cases that break` / `a person sees one tab but an agent reads every one`；全库 `answered by image` 0
 
 - **★操作步骤必须落在文字里**：截图只做"印证"，不能承担唯一含义；alt 与路径是 agent 能看到的全部。
 - **★示例要覆盖常规与"会坏"的两类**：agent 直接照抄示例、**不会推断你没展示的情形**——只给 happy path，等于把边界留成坑。
