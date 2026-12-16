@@ -4080,3 +4080,27 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★四张运行账本表一律不复制、只登记为"排除"**：所有者栅栏、输入队列、worker 执行记录、worker 回执——半套账本会**重放已开始的效果**或**收养别人的 worker**。
 - **★懒创建的表也要清点**：投递义务账本在源库存在时必须一起验行数，别因为"平时没有"就静默漏一表。
 - **★判据**：灾难恢复后出现"任务重复执行 / 结果串到别人的任务" ⇒ 查是不是把运行账本一起搬了过去。**提升层**：工作流（备份/恢复边界）/工具（账本清点）。触发词：sessions recover、row-bearing tables、runtime-ledger excluded、replay started effects、adopt another owner's workers、full backup restore。
+
+## r1388C-1 · 迁移的唯一回退点是"升级前备份"：新库已是新 schema 产物，救不回旧版
+
+- **来源**：Langflow《Upgrade Knowledge and Memory storage》（docs.langflow.org/knowledge-storage-upgrade，38,099 B，md5 `2f4264a4`，2026-12-17 r1388C 实拉；命中原句 `Langflow writes its own database file while the copy runs. That file is created after the 1.13 schema upgrade, so it cannot be used to return to 1.12`）。
+- **★拷贝一开始就不可逆**：新版首次启动即把旧本地向量库拷进新库（**沿用盘上已有向量、不调用 embedding provider**，所以不产生重算成本）；但新版自己写的库文件是**升级后 schema 生成的**，不能拿来回旧版。
+- **★备份要在首次启动新版之前做完、留到"验过"为止**：应用库 + 知识库目录（默认 `~/.langflow/knowledge_bases`，设了 `LANGFLOW_KNOWLEDGE_BASES_DIR` 就按该路径）一并备、放一处，**保留到逐库跑通一条用到它的 flow** 才可归档/删旧目录。
+- **★外部向量服务不走这条线**：OpenSearch / pgvector 继续用原 provider，无需迁；托管服务退役（如 Chroma Cloud）**不自动重连**，必须显式迁。
+- **判据**：升完才发现要退版、手上只有新版库 ⇒ 已不可逆；按"备份留在旁边"处理则随时可退。**提升层**：工作流（升级即改数据格式时的"备份—迁—验—再删旧"顺序与保留期）。
+
+## r1388C-2 · 原地迁移的前置是硬条件：单进程、本地盘、≈4 倍余量、平台有对应 wheel
+
+- **★单进程**：拷贝期间只允许一个 Langflow 进程，先停掉其他所有进程（含旧版 worker）。
+- **★本地盘**：知识库目录必须在本地盘——共享/网络文件系统不合格，Docker Desktop 报 `fuse.grpcfuse` 的 bind mount 也不合格（先搬到本地命名卷）；VirtioFS（含 `fakeowner`）合格。
+- **★留 ≈4 倍空间**：每个本地向量库按四倍预留；平台要能装 `sqlite-vec` wheel（如 Windows ARM64 + Python 3.14 装不了）。
+- **★多主机共享同一批库 ⇒ 跳过自动迁移**：改 pgvector/OpenSearch，并在启动前把 `LANGFLOW_KNOWLEDGE_BASE_AUTO_MIGRATE` 设 false；`LANGFLOW_KB_DISK_RECONCILE_ENABLED`（默认 false）只在"目录有数据、库里没记录"的遗留目录上才开。
+- **判据**：迁移跑到一半报空间/锁/挂载类型问题时，回查这四条前置，而不是加大超时。**提升层**：工具／工作流（迁移前置自检清单）。
+
+## r1388C-3 · 迁移要有可读状态机、升级中拒服务，并事先声明"检索语义会变"
+
+- **★状态逐库可见**：`Waiting to upgrade → Backing up your data → Reading existing vectors → Copying your data → Verifying the upgrade → Ready`；中途停进程，重启后**从断点继续**，不用重来。
+- **★升级中不返回半份数据**：仍在升级的库不可用，用到它的 flow 直接以明确错误停机（"This knowledge or memory base is upgrading automatically. Wait…"），而不是拿到残缺结果；失败态保留原文件、可 `Retry upgrade`；升级状态只有 superuser 能看。
+- **★验收要覆盖"非硬错误差异"**：拷贝后检索变**精确匹配**，原先并列的结果**顺序可能变**——这类差异不进错误日志，只能靠验收项主动发现。
+- **★退役组件连带**：用到被退役组件（Chroma / `Local DB`）的 flow 在替换组件前**根本跑不起来**，先换成知识库或受支持的远程库再跑。
+- **判据**：库显示 Ready 但 flow 跑出"找不到数据"或结果顺序突变 ⇒ 查是否在迁移窗口内跑过。**提升层**：工作流（长事务迁移的可观测性与验收口径）。
