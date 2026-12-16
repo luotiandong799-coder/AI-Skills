@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.12.0
+version: 1.13.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -340,3 +340,30 @@ sources:
 - **★`zeroHeight` 是“默认隐藏”的省体积写法**：多数行被隐藏时，写 `zeroHeight="1"` 后只列**不隐藏**的行，而不必逐行 `hidden="1"`。判据：`hidden="1"` 铺满整表＝没用这条优化。
 - **★行高的三档与列宽同属一处**：`defaultRowHeight` 单位是**磅**（r1368B-1 已落），列宽是**字符数**，同一元素里两个量纲并存；写混就会得到“列宽 15 磅、行高 15 字符”的荒谬结果。
 - **提升层**：工具（列宽公式常量与汇总字段语义）/ 工作流（大表体积优化、分级同步检查）/ 可复用 Skill（“列宽换算偏窄”“分级层数不对”归因）。触发词：baseColWidth、defaultColWidth、outlineLevelRow、zeroHeight、列宽公式。
+
+## r1371B-1 · 一个工作簿能存多份 `sheetView`，但打开时只加载最后一份，其余丢弃（来源：Microsoft Learn《WorksheetView 类（sheetView）》，2026-12-16 r1371B 实拉；逐串命中 `each sheet view corresponds to a separate window within the spreadsheet application` / `the last sheetView definition is loaded, and the others are discarded` / `When multiple windows are viewing the same sheet, multiple sheetView elements (with corresponding workbookView entries) are saved` / `In case of a conflict, the Start Part setting wins and sets the active sheet tab` / `Multiple sheets can be selected, but only one sheet shall be active at one time`；全库 `sheetView` 多节为冻结/视图覆盖语境，`tabSelected` 0、`workbookViewId` 0）
+
+- **★“多窗口布局存不住”有原文依据**：同一 sheet 的多个 `sheetView` 各带 `workbookViewId` 对应一个窗口；原文 `the last sheetView definition is loaded, and the others are discarded` —— 想靠多存几份 sheetView 保留多窗口视图做不到，打开只认最后一份。
+- **★选中态有两个来源，冲突时 Start Part 赢**：`tabSelected`（这页被选中）与 `workbookView/@activeTab`（哪个是活动表）冲突时，原文 `the Start Part setting wins and sets the active sheet tab`；可多页选中，但 `only one sheet shall be active at one time`。
+- **提升层**：工具（sheetView 多份语义与两处选中态）/ 工作流（打开即落到目标表页的交付配置）/ 可复用 Skill（“打开跳到别的表”“视图布局丢了”归因）。触发词：sheetView、tabSelected、activeTab、workbookViewId、多窗口。
+
+## r1371B-2 · 缩放两档语义不同：`zoomScale` 管当前视图，`zoomScaleNormal` 的 0 是“自动”（来源：同页；逐串命中 `Window zoom magnification for current view representing percent values` / `restricted to values ranging from 10 to 400` / `Horizontal & Vertical scale together` / `Current view can be Normal, Page Layout, or Page Break Preview` / `Applies for worksheets only; zero implies the automatic setting`；全库 `zoomScale` 0、`zoomScaleNormal` 0）
+
+- **★两档各管一类视图**：`zoomScale` 是“当前视图”的比例（视图可为 Normal / Page Layout / Page Break Preview 三态），`zoomScaleNormal` 只在 normal 视图生效且注明 `Applies for worksheets only` —— “改了比例只在某种视图有效”是设计如此，不是没写进去。
+- **★0 不是 0%**：`zoomScaleNormal` 的 `zero implies the automatic setting`，写 0 等于交给应用自适应；两档合法区间都是 10–400，横竖同比缩放（`Horizontal & Vertical scale together`）。
+- **提升层**：工具（两档缩放语义与 0 特例）/ 工作流（成品表打开即合适比例）/ 可复用 Skill（“缩放写 0 无效”“换视图缩放变回去”归因）。触发词：zoomScale、zoomScaleNormal、缩放比例、10–400、自动缩放。
+
+## r1371B-3 · 四个容易反着写的显示开关：`showZeros`、`showWhiteSpace`、`defaultGridColor` 压 `colorId`、`rightToLeft` 反转列序（来源：同页；逐串命中 `cells with zero value appear blank instead of showing the number zero` / `False means do not display left, right, top (header), and bottom (footer) margins (even when there is data in the header or footer)` / `Overrides any color specified in colorId` / `Column A is on the far right, Column B ;is one column left of Column A, and so on`；全库 `showZeros` 0、`rightToLeft` 0、`defaultGridColor` 0）
+
+- **★`showZeros=false` 是“0 显示成空白”**，不是删掉零值单元格：数字还在，只是不画，公式照常取 0 —— “报表里 0 那格是空的但合计对得上”就是它。
+- **★`showWhiteSpace` 管的是页面布局视图下的页边距显示**：false 时连“页眉页脚有内容”也不显示左右/上(页眉)/下(页脚)边距；只影响编辑视图留白，不影响打印。
+- **★网格线颜色两处并存时 `defaultGridColor` 赢**（`Overrides any color specified in colorId`）；`colorId` 是索引色 ICV、不是 RGB，写十六进制进去无效。
+- **★`rightToLeft` 是真反转列序**：A 列跑到最右、B 在其左；与 r1365B 的 `topLeftCell` 同属“坐标系级”开关，成品表别为排版随手打开。
+- **提升层**：工具（四个开关的极性与作用域）/ 工作流（报表显示规整）/ 可复用 Skill（“0 显示空白”“网格线颜色改了没变”“列左右颠倒”归因）。触发词：showZeros、showWhiteSpace、defaultGridColor、colorId、rightToLeft。
+
+## r1371B-4 · `workbookView` 的窗口尺寸全用 twips，并自带“像素→twips”公式；打开态也由它决定（来源：Microsoft Learn《WorkbookView 类（workbookView）》，2026-12-16 r1371B 实拉；逐串命中 `Units for window widths and other dimensions are expressed in twips` / `The formula is (screen pixels) * (20 * 72) / (logical device dpi)` / `The default value for this attribute is 600` / `The default value for this attribute is "visible."` / `index to the active sheet in this book view. The default value for this attribute is 0`；全库 `windowWidth` 0、`tabRatio` 0，`xWindow` 在 Excel 技能仅 r1366B 的 dataValidations 提示框语境）
+
+- **★窗口几何四项 `xWindow`/`yWindow`/`windowWidth`/`windowHeight` 都是 twips**（x/y 是 int 可为负，宽高 unsigned）；给像素必须换算：twips = px × 1440 ÷ 逻辑 DPI（原文 `(screen pixels) * (20 * 72) / (logical device dpi)`），96 DPI 即 ×15。
+- **★打开即落到第 N 个表由 `activeTab`/`firstSheet` 定**（缺省 0）；`tabRatio` 缺省 600 是“标签栏 : 水平滚动条”比例；`visibility` 缺省 `visible`、`minimized` 缺省 false —— “打开就是最小化/隐藏窗口”写在这里，不在 sheetView。
+- **★父元素是 `bookViews`，本元素只描述一个视图**：窗口=bookView、窗口内看哪张表=sheetView，与 B-1 的多份 sheetView 配对理解。
+- **提升层**：工具（twips 换算与打开态属性）/ 工作流（交付模板的初始窗口定位）/ 可复用 Skill（“窗口位置每次偏”“打开是隐藏窗口”归因）。触发词：workbookView、xWindow、windowWidth、tabRatio、activeTab、twips。
