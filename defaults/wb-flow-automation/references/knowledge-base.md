@@ -209,3 +209,30 @@
 - **★自动补键只限 Code/Function**：0.166.0 起这两个节点会自动补 `json` 键并把结果裹成数组；**自建节点不会**，必须自己补——否则下游整个 item 读空。
 - **★取值要带双索引**：`$input.all/first/last(branchIndex?, runIndex?)` 默认都取 0 号分支、0 次运行；多分支输出或节点跑过多次时，不给索引就拿错那一份。`$input.item` 只在"逐条处理"语境下有意义。
 - **提升层**：工具（数据契约）+ 工作流（跨节点传值）。
+
+## r1393A-1 · 扇出批的批大小有四个天花板，"切小点更快"并不成立
+
+- **来源**：Activepieces《Process in Batches》（www.activepieces.com/docs/flows/process-in-batches.md，10,853 B，2026-12-17 r1393A 实拉；逐串命中 `A list of 1,000 items at a batch size of 10 becomes 100 batches` / `Batches run as separate runs, in parallel` / `batch size ≈ list length ÷ how many runs your project can run at once` / `Below it, wall clock is flat — halving the batch size doubles the number of batches but they queue behind the same capacity` / `a single step may not dispatch more than 10 000 batches` / `Activepieces raises the batch size so the count fits and reports the size it actually used` / `It never silently drops items`）+ Langflow《Batch Run》（docs.langflow.org/batch-run，38,926 B，同轮实拉；逐串命中 `retries the affected rows with a smaller batch` / `using a numeric Retry-After value when available (capped at 300 seconds)` / `HTTP-date Retry-After values are not currently supported`）。
+- **★膝盖点公式**：实际并发 = `min(批数, 项目可同时跑的运行数)`；批大小 ≈ 列表长度 ÷ 可并发数。低于膝盖**墙钟平**（批多但排队，开销反涨），高于膝盖闲置容量。
+- **★四个天花板按顺序撞**：① 下游限流（宽扇出第一发就被限，加大批反而减压，因为批内逐条）；② 并发膝盖；③ 单批必须在 flow timeout 内跑完（跑不进就永远完不成）；④ 失败重跑半径随批变大。
+- **★硬顶 10000 批**：一把步最多扇 10 000 批，超了平台**自动抬批大小**并在汇总里报实际 `batchSize`，绝不丢 item——所以"我设了 5 条一批"不等于实际生效。
+- **★限流退避只认数字 `Retry-After`**（且 ≤300 s），HTTP-date 格式不支持、只能走指数退避：对接方回的是日期格式时，别指望它按约定等。
+- **提升层**：工作流（扇出调参）+ 工具（限流退避）。
+- 判重：r1391C-2 讲的是 n8n 循环内分批（同一 run 内串行切片），本条是独立 run 并行扇出，轴不同。
+
+## r1393A-2 · 扇出批的重跑与取消是"整批/整表"粒度：幂等要按条目做，不能按批做
+
+- **来源**：同上 Activepieces 页（逐串命中 `A failed batch re-runs all of its items` / `Retrying the run from the failed step re-runs the whole list, every batch, including the ones that already succeeded` / `99 batches of external side effects happen a second time` / `Cancelling the parent stops batches that are still queued or paused` / `A batch already running cannot be stopped` / `an approval nested inside one cannot be cancelled at all: it expires with the paused-run timeout` / `A batch cannot be retried or cancelled on its own from the batch list`）。
+- **★三级粒度**：单个批失败→只重跑该批的全部条目；"从失败步重试"→**整表重跑**（含已成功批，外部副作用再来一遍）；批自身不可单独重试或取消。
+- **★取消只及未开始**：取消父运行只停"还没创建/仍在排队或暂停"的批；**正在跑的批停不下来**（跑到完成或撞 flow timeout），批内嵌的审批**根本无法取消**，只能等到暂停运行超时（默认 30 天）。
+- **判据**：写外部系统的步骤必须按**条目级幂等键**去重（不能用"这批做过了"当护身符），因为重试以整表为单位；否则一次全量重试就是 N 倍重复写。
+- **提升层**：工作流（重试语义）+ 可复用 Skill（幂等设计）。
+
+## r1393A-3 · 扇出后的汇总形状决定能不能拿它做判定：成功批也在 signals 里，超时批没有 id
+
+- **来源**：同上 Activepieces 页（逐串命中 `"signals" | one entry per batch, in order` / `Unlike the old exceptions list, signals covers every batch, not only the ones that failed` / `present and true instead of signals when the step waited on more than 100 batches` / `The only trace is timedOut: true and a stillRunning count — the summary carries no ids for those batches` / `quote it when asking an administrator to look a run up`（`barrierId`）/ `A batch's logs can expire before its parent's` / `a batch's run is not listed anywhere on its own` / `Failure emails are deduplicated per flow version for a day` / `whichever fails first claims the alert and the other is silent for 24 hours` / `The parent's step count under-reports` / `A batch body cannot hold another Process in Batches, but it can call a flow that does`）。
+- **★signals 全覆盖但会饱和**：每批一条（`SUCCEEDED/FAILED/CANCELED/NOT_DISPATCHED/PENDING` + `runId` + `result`），**>100 批只剩 `signalsTruncated: true`**——拿它做"全成功了吗"的判定在宽扇出上直接失效，得改用 `succeeded/failed/total` 计数。
+- **★超时是"假成功"**：`Continue on Failure` + 等待超时 → 运行标成功、但仍有批在写；唯一痕迹是 `timedOut: true` + `stillRunning` 计数，**没有批 id**，只能凭 `barrierId` 让管理员查。
+- **★可见性三缺口**：批不出现在主运行列表（只能从父进）；批日志按各自"最后写入"计时，快照上批可能先过期（审批挂起时差到几天）；失败告警按 flow 版本**按天去重**，批与父共用版本 → 24 小时内只响第一条，还可能点名的是某个批而不是父。
+- **★嵌套只挡一步、挡不住深度**：批体里不能再放 Process in Batches，但可以调用一个内部含该步的 flow，深度无上限、10000 硬顶只按单步算 → 重试外层会把重跑量按深度×宽度放大。
+- **提升层**：工作流（扇出可观测性）+ 工具（运行查询路径）。
