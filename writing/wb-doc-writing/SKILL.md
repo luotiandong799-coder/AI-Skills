@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.53.0
+version: 1.54.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -337,10 +337,7 @@ Instead of: [被否掉的选项] - [为何不选]
 
 ## r1364A-1 · 表格的“列”由 `tblGrid` 定义，合并只是格子的外观（来源：Microsoft Learn《TableGrid 类》《GridSpan 类》《TableWidth 类》（引 ISO/IEC 29500-1 §17.4.49 / §17.4.16 / §17.4.60），2026-12-16 r1364A 实拉；逐串命中 `a definition of the set of grid columns which define all of the shared vertical edges of the table, as well as default widths for each of these grid columns` / `the number of grid columns in the parent table's table grid which shall be spanned by the current cell` / `All widths in a table are considered preferred because` / `calculated relative to the text extents of the page (page width excluding margins)`；全库 `tblGrid` 仅 1 处旁证（tblLayout=fixed 段）、`gridSpan` 0）
 
-- **★`tblGrid` 是列的真身**：每个 `gridCol` 定义一条共享竖边与该列默认宽度，布局算法（§17.4.53/§17.4.54）拿它算整表尺寸；表格有几列看 `gridCol` 数，不看某行有几个 `tc`。
-- **★横向合并＝少写格子**：`gridSpan` 写“跨几个 grid 列”，只在合并起点那格写；被跨过的格子在那一行根本不出现。→ 判据：**某行 tc 数少于列数不是坏表而是合并；同一行各 `gridSpan` 之和必须等于 `gridCol` 数**。
-- **★`tblW` 只是“首选宽度”**：ISO 原文逐条说明“表内所有宽度都算 preferred”，因为表必须满足 `tblGrid` 的共享列，两个宽度冲突时由算法取舍；`pct` 相对版心（页宽减页边距）算，省略 `tblW` 即 auto。动 `gridCol` 等于动全表：删列或改宽度会让所有行（含合并区）的列位整体平移，跨列单元格的 `gridSpan` 跟着错位。→ 判据：改完列宽整表错位，先怀疑 gridCol 改了而 span 没跟。
-- **提升层**：工具（tblGrid / gridSpan / tblW 三者关系）/ 工作流（列宽调整的安全顺序）/ 可复用 Skill（错位归因）。触发词：tblGrid、gridCol、gridSpan、tblW、合并单元格、列宽错位。
+> 本节（tblGrid/gridSpan/tblW 三点 + 提升层）已零删减下沉 `references/knowledge-base.md` §r1364A-1，需要时按标题检索。
 
 ## r1364A-2 · 横向与纵向合并写法不对称：横向省格子，纵向每行都要占位（来源：Microsoft Learn《GridSpan 类》《VerticalMerge 类》（引 ISO/IEC 29500-1 §17.4.16 / §17.4.83），2026-12-16 r1364A 实拉；逐串命中 `<w:vmerge w:val="restart"/>` / `<w:vmerge w:val="continue"/>` / `whether this cell continues the vertical merge or starts a new merged group of cells`；全库 `vMerge` 0）
 
@@ -497,3 +494,5 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★补 r1128B 的缺口**：`docGrid` 是节级声明，但每段可选不吃 —— `pPr/snapToGrid` 为 `off` 时该段不叠加网格带来的额外行距（原文示例 15 行/页 → 每行 +45.6 pt，关掉的那段 `zero`）；样式层级从未设置时默认吃网格。判据：**同一节里某段行距莫名偏大，先查这个开关**，不是段落行距写错。
 - **★两处同名元素分工不同**：`pPr` 里的管行距（lines per page）、`rPr` 里的管字距（characters per line，原文 `Inter-Character Spacing`）；改行距要动 `pPr` 那个。原文示例的叙述把“关掉开关的段”序号写反，按代码块读。
 - **提升层**：工具（段落级退网格与两处同名分工）/ 工作流（中文模板行距异常排查）/ 可复用 Skill（“网格行距只在某几段生效”归因）。触发词：snapToGrid、文档网格、每页行数、行距异常。
+
+## r1371A · Word 页码编号/行号/页边框三件套（3 点，正文见 `references/knowledge-base.md` §r1371A；来源：Microsoft Learn《pgNumType》《lnNumType》《pgBorders》三页，2026-12-16 r1371A 实拉）

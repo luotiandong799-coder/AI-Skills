@@ -707,3 +707,24 @@
 - **★补 r1128B 的缺口**：`docGrid` 是节级声明，但每段可选不吃 —— `pPr/snapToGrid` 为 `off` 时该段不叠加网格带来的额外行距（原文示例 15 行/页 → 每行 +45.6 pt，关掉的那段 `zero`）；样式层级从未设置时默认吃网格。判据：**同一节里某段行距莫名偏大，先查这个开关**，不是段落行距写错。
 - **★两处同名元素分工不同**：`pPr` 里的管行距（lines per page）、`rPr` 里的管字距（characters per line，原文 `Inter-Character Spacing`）；改行距要动 `pPr` 那个。原文示例的叙述把“关掉开关的段”序号写反，按代码块读。
 - **提升层**：工具（段落级退网格与两处同名分工）/ 工作流（中文模板行距异常排查）/ 可复用 Skill（“网格行距只在某几段生效”归因）。触发词：snapToGrid、文档网格、每页行数、行距异常。
+
+## r1371A-1 · 页码编号 `pgNumType` 是节级声明：`start` 只定本节起点，`chapSep`/`chapStyle` 才是“章号进页码”的开关（来源：Microsoft Learn《PageNumberType 类（pgNumType）》，2026-12-16 r1371A 实拉；逐串命中 `page numbering settings for all page numbers that appear in the contents of the current section` / `<w:pgNumType w:start="25"/>` / `numbering on this section must start from page number 25` / `Chapter Separator Character` / `Chapter Heading Style` / 属性 `w:start` `w:fmt` `w:chapSep` `w:chapStyle`；全库 `pgNumType` 0、`chapSep` 0）
+
+- **★页码起点是“这一节”的事**：父元素 `sectPr`，`start="25"` 只让本节首页显示 25；跨节要连续还是重来都得逐节声明 —— “封面不编、正文从 1 起”“附录另起”靠分节 + 本节 start，不靠分页符。
+- **★“1-3”这种带章号的页码不是手打**：`chapStyle` 指定拿哪个标题样式当“章”，`chapSep` 指定章号与页码之间的分隔符（原文标签 `Chapter Separator Character`），`fmt` 是页码本身的数字格式；三者未声明就按样式层级/缺省走（取值表本页未给，未核实）。
+- **★元素不出现＝沿用样式层级**；原文只声明它管“本节内所有页码”，`start` 的缺省值本页未给，别按“默认从 1”写校验。
+- **提升层**：工具（页码声明的正确位置与四属性分工）/ 工作流（目录-正文-附录分段编号）/ 可复用 Skill（“页码没从 1 重来”“页码后面多一串 -1”归因）。触发词：pgNumType、页码、页码起点、chapSep、chapStyle、章节页码。
+
+## r1371A-2 · 行号 `lnNumType` 一个属性就能全开：缺省＝每行编、每页重置、按文字自动定位（来源：Microsoft Learn《LineNumberType 类（lnNumType）》，2026-12-16 r1371A 实拉；逐串命中 `settings for line numbering to be displayed before each column of text in this section` / `<w:lnNumType w:countBy="1"/>` / `line numbers shall be included on each line, restart on each page (the default), be placed automatically based on the text (the default), and shall restart at one (the default)` / 属性 `w:countBy` `w:distance` `w:restart` `w:start`；全库 `lnNumType` 0、`countBy` 0）
+
+- **★`countBy="1"` 就是“全开”**：示例原文逐项点名四个缺省 —— 每行都编、每页重置、按文字自动定位、从 1 起；“每 5 行编一个”改 `countBy="5"`，“整篇连续编”动 `restart`。
+- **★分栏时行号按列出现**（原文 `before each column of text`）：双栏文档出现两组行号是规范行为，不是重复渲染。
+- **★行号是节级属性**：父元素 `sectPr`；`distance` 是文字到行号的间距，`restart` 的候选取值本页只给属性名未展开（未核实），`start` 定起始值。
+- **提升层**：工具（行号四属性与缺省）/ 工作流（审稿/法务文档固定行号）/ 可复用 Skill（“行号只在左栏出现”“行号每页重来”归因）。触发词：lnNumType、行号、countBy、每页重编、行号距离。
+
+## r1371A-3 · 页边框 `pgBorders`：四条边各写各的，三项全局设置挂在元素上，`offsetFrom` 决定 `space` 从哪儿量（来源：Microsoft Learn《PageBorders 类（pgBorders）》，2026-12-16 r1371A 实拉；逐串命中 `page borders for each page in this section` / `<w:pgBorders w:offsetFrom="page">` / `<w:top w:val="dashed" w:sz="4" w:space="24" w:color="auto" />` / `Global settings that define the placement of all page borders are stored on the pgBorders element directly` / `Pages to Display Page Borders` / 属性 `w:display` `w:offsetFrom` `w:zOrder`；全库 `pgBorders` 0、`offsetFrom` 0、`zOrder` 0）
+
+- **★边框是四条边、不是一个框**：`top`/`left`/`bottom`/`right` 各是独立边框元素，可以只给一条（下边框当分隔线），也可以四条不同线型；父元素 `sectPr`，逐节不同（封面有框、正文无框靠分节）。
+- **★三项全局设置住在 `pgBorders` 上、不在各条边上**：`display`（哪些页显示边框，原文标签 `Pages to Display Page Borders`）、`offsetFrom`（相对纸边还是文字区）、`zOrder`（边框在文字前还是后）。取值表本页未给（未核实）。
+- **★`space` 的量法跟着 `offsetFrom` 变**：示例 `offsetFrom="page"` 配 `w:space="24"`，是从纸边量 24；同一组数值换成相对文字区就贴到正文边界 —— “边框离纸边太远/边框压到正文”先查 `offsetFrom`，再查 `space`。
+- **提升层**：工具（边框结构与三项全局属性的位置）/ 工作流（封面边框、章节装饰线）/ 可复用 Skill（“边框压字”“只有首页有框”归因）。触发词：pgBorders、页边框、offsetFrom、zOrder、边框压字。
