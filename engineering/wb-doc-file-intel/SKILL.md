@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.14.0
+version: 1.15.0
 agent_created: true
 module: KI
 modules: KI
@@ -238,3 +238,27 @@ modules: KI
 - **★它们排在 `tblPr` 序列的尾部（2010+）**：与既有 `tblPr` 子元素顺序清单一致（`tblLook` 之后才是 2010 的 caption/description/prChange）→ 手写或重排 `tblPr` 时这两项必须放在末尾，否则 Word 报“内容有问题”。
 - **★可访问性检查的抓手**：缺失即“表没有替代文本”，属可批量统计的合规缺口；给文档做无障碍体检时按“每张 `w:tbl` 是否有 `tblCaption`/`tblDescription`”计数。
 - **提升层**：工具（表格语义抽取与无障碍体检）/ 工作流（文档交付前检查）。触发词：tblCaption、tblDescription、表题注、替代文本、可访问性。
+
+## r1380A-1 · `w:kern` 不是开关而是“最小字号阈值”：小于阈值就不做字距调整（来源：Microsoft Learn《Font Kerning》`wordprocessing.kern` 200 / 133,400 B，2026-12-16 r1380A 实拉；逐串命中 `kern (Font Kerning)` / `The val attribute specifies the smallest font size which shall have its kerning automatically adjusted` / `If the font size in the sz element` / `then no font kerning shall be performed`；全库 `w:kern` 0、`字距调整` 0）
+
+- **★val 是阈值，不是 true/false**：val＝“会被自动做字偶调整的最小字号”，单位半磅；`sz` 比它小就整段不 kern。官方示例：`kern val="28"`（14pt）配 `sz val="22"`（11pt）→ **不** kern，因为该设置只作用于 14pt 及以上；改成 `kern val="22"` 配 `sz val="22"` 就 kern（**小于等于**才算命中）。
+- **★三态而非两态**：省略＝沿用样式链上一层的设置；链上从未出现＝不做字距调整。所以“文档里搜不到 `w:kern`”既不能判为关闭、也不能判为开启。
+- **★与相邻两项互不替代**：`kern`＝字形对的自动收放（本项）、`rPr/w:spacing`＝人工字距（r1379C-2）、`rPr/w:w`＝字宽缩放（r1380A-3）。三者都能让一段字“变紧/变松”，混为一谈会把排版差异归错因。
+- **★改字号会让生效性翻转**：批量把 11pt 提到 14pt，本来被阈值挡住的字距会突然生效 → 交付前改字号要连带复核 kern。
+- **提升层**：工具（docx 字符级排版审计）/ 可复用 Skill（“改字号必查 kern”）。触发词：kern、字距、字偶、kerning、字号阈值。
+
+## r1380A-2 · 上下标有两条路：`vertAlign`（枚举，渲染器缩小字号）与 `position`（显式半磅偏移，字号不变）——只扫一条必漏（来源：Microsoft Learn《Subscript/Superscript Text》`wordprocessing.verticaltextalignment` 200 / 133,813 B 与《Vertically Raised or Lowered Text》`wordprocessing.position` 200 / 133,510 B，2026-12-16 r1380A 实拉；`vertAlign (Subscript/Superscript Text)` / `position (Vertically Raised or Lowered Text)` / `without altering the font size of the contents` / `rendered in a smaller size above the default baseline`；全库 `w:position` 0、`提升与下降` 0）
+
+- **★两条机制并列存在**：`vertAlign` 取枚举 `baseline|superscript|subscript`；`position` 取带符号半磅值，**正数抬高、负数降低**，`val="24"`＝抬高 12pt。同一份文档里两者可同时出现。
+- **★官方对 vertAlign 的表述自带张力**：一边说“不改变字号”，一边说“以更小的字号渲染在上方” → 实际实现是**缩小＋上移**；而 `position` 只移动基线、字形尺寸原样。判“这是上标还是只是抬高”要靠元素名，不能靠视觉。
+- **★抽取必扫两处**：脚注标记、单位（m²、cm³）、化学式常被 `position` 表示；只按 `vertAlign` 检索会整类漏掉。检测脚本同时读 `rPr/vertAlign/@val` 与 `rPr/position/@val`。
+- **★转成纯文本时差别会丢**：两种写法落地成一行字符后无法还原 → 需要保留上下标语义时，转换前先打标记（如上标用 `^` 包一层）。
+- **提升层**：工具（脚注/单位/化学式识别）/ 工作流（文档还原校验）。触发词：vertAlign、position、上标、下标、基线偏移。
+
+## r1380A-3 · `w:w`（字符缩放）改的是“字宽”，`spacing` 改的是“字距”；且文档页按类名建页，按元素名搜不到（来源：Microsoft Learn《Expanded/Compressed Text》`wordprocessing.characterscale` 200 / 133,504 B，2026-12-16 r1380A 实拉；`w (Expanded/Compressed Text)` / `as opposed to the spacing element` / `adding additional character pitch but not changing the width of the actual characters` / `100% of its normal width`；全库 `characterscale` 0、`字符缩放` 0）
+
+- **★官方把两者写在同一句里做对照**：`w` 是“拉伸或压缩每个字符本身”，`spacing` 是“靠增加字符间距来扩缩、但**不改变字符在行上的实际宽度**”。视觉上都像“变宽”，一个是字形被横向拉伸，一个只是多留白。
+- **★取值与缺省**：val 是百分比整数（`<w:w w:val="200"/>`＝200%），省略且链上从未设置＝100% 正常宽度。
+- **★页面检索的坑：按类名建页，不按元素名**。`w:w` 的文档页在 `documentformat.openxml.wordprocessing.characterscale`（类名 `CharacterScale`）；拿元素名 `w` 去拼 URL 一定 404。本轮实测同样 404 的还有 `sectprchange` / `symbolem` / `proofingerror` —— 404 大概率是“页面名不对”，不要据此判“没有这个能力”。
+- **★比对两份稿的“字变宽”**：先判是字形缩放（`w`）还是间距（`spacing`）还是字距（`kern`，r1380A-1），三者结论完全不同（前者影响行内字宽、后两者影响占位）。
+- **提升层**：工具（字符级排版差异比对）/ 可复用 Skill（判“变宽”先分字形与间距）。触发词：w:w、字符缩放、膨胀字、CharacterScale、字宽。
