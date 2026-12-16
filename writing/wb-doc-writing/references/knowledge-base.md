@@ -876,3 +876,24 @@
 - **★表格样式另带默认位**：示例 `<w:style w:type="table" w:default="1" w:styleId="TableNormal">`，载荷写在 `tblPr`（`tblInd`/`tblCellMar`）→ 表样式“设了不生效”先看有没有 `w:default="1"` 与 `type="table"`。
 
 - **提升层**：工具（style 三段与六类型）/ 工作流（批量改样式只动对应段）/ 可复用 Skill（“样式名改了正文没变”“表样式不生效”归因）。触发词：w:style、styleId、style type、basedOn、tblStyle、样式类型。
+
+## r1377B-1 · `w:hideMark` 把“单元格结束标记”从行高计算里摘出去，纯底色／图片行才能压到很薄（来源：Microsoft Learn《HideMark 类（w:hideMark）》wordprocessing.hideMark 200/17,155 字，2026-12-16 r1377B 实拉；逐串命中 `This element specifies whether the end of cell glyph shall influence the height of the given table row` / `If it is specified, then only printing characters in this cell shall be used to determine the row height` / `the height of a table row is determined by the height of all glyphs in all cells in that row, including the non-printing end of cell glyph characters` / `cannot ever be reduced below the size of the end of cell marker glyph without manually formatting each paragraph in that run` / `allowing it to collapse to the height of its contents` / `If this element is omitted, then the end of cell marker shall be included`；全库 `hideMark` 0）
+- **★行高的隐形下限来自“结束标记”**：原文说行高由该行**所有字形**决定，包括不打印的单元格结束标记；这些标记未格式化时按文档默认样式生成 → 因此不逐段格式化就压不到标记高度以下。
+- **★`hideMark` 只豁免本格**：写了它，该格只用打印字符算高；省略则仍计入标记。它是**逐格**属性（父位 `tcPr`），不是行级开关。
+- **★正常行为其实是有意的**：规范 rationale 明说“防止内容为空的行消失”；所以只在“把整行当边框用（底色条、图片条）”时才该开，普通空行不要开。
+- **用法**：做 2pt 色带行 → 行高 `trHeight` 给 exact，同时每个格加 `hideMark`；否则「设了行高却不生效」是结束标记在顶。
+- **提升层**：工具（`hideMark` 的逐格语义与父位）／工作流（色带/分隔条行高一次压到位）／可复用 Skill（“行高压不下去”归因到结束标记而非行距）。触发词：hideMark、行高、色带行、结束标记、单元格标记。
+
+## r1377B-2 · 竖排文字分三个作用域：段落 `w:textFlow`、单元格与节 `w:textDirection`，值族也不同（来源：Microsoft Learn《TextDirection 类》wordprocessing.textDirection 200/18,040 字，2026-12-16 r1377B 实拉；逐串命中 `textDirection (Paragraph Text Flow Direction)` / `<w:textFlow w:val="btLr" />` / `the text flow should go bottom to top, and left to right` / `textDirection (Table Cell Text Flow Direction)` / `<w:textDirection w:val="tbRl" />` / `the text flow should go top to bottom, then right to left` / `inherit the text flow settings from the parent section` / `CT_TextDirection`；全库 `textDirection` 0、`textFlow` 0）
+- **★三个作用域、两个标签**：段落方向写在 `w:pPr`，标签是 `w:textFlow`；表格单元格方向写在 `w:tcPr`，标签是 `w:textDirection`；节方向写在 `w:sectPr`，标签同样是 `w:textDirection`。**按“段落也用 textDirection”去写＝无效属性。**
+- **★值族不同**：段落示例 `btLr`＝bottom to top、left to right；单元格示例 `tbRl`＝top to bottom、then right to left。两套值不是同一个枚举的别名，照抄会转错 90°。
+- **★省略是“继承”不是“默认水平”**：单元格省略 → 取样式层次里的值；样式里也没有 → 继承父节（`sectPr`）。
+- **用法**：表头竖排（窄列表头）用 `tcPr/w:textDirection`；整节竖排（如信封/标签）用 `sectPr/w:textDirection`；正文段落竖排才用 `pPr/w:textFlow`。
+- **提升层**：工具（三作用域与两标签映射）／工作流（窄列表头竖排一次写对）／可复用 Skill（“设了竖排没反应”归因：标签或值族选错）。触发词：textDirection、textFlow、竖排、表头竖排、btLr、tbRl。
+
+## r1377B-3 · `w:hMerge` 是旧式水平合并，规范明确“能不用就不用”，读到就转 `gridSpan`（来源：Microsoft Learn《HorizontalMerge 类（hMerge）》wordprocessing.horizontalMerge 200/16,651 字，2026-12-16 r1377B 实拉；逐串命中 `This element specifies that this cell is part of a horizontally merged set of cells in a table` / `maintained for compatibility with legacy word processing documents which defined tables in this manner` / `this form or horizontal merges should not be produced` / `should be translated to the appropriate gridSpan (17.4.17) settings` / `<w:hmerge w:val="restart"/>` / `CT_HMerge`；全库 `hMerge` 0、`hmerge` 0）
+- **★旧写法，且有替代**：`hMerge` 用 `restart` 起组、后续格裸 `<w:hmerge/>` 续组；规范 note 原话是“为兼容旧文档而保留，能不产出就不产出，应翻译成 `gridSpan`”。
+- **★省略即关闭前组**：该格不写 `hMerge` → 它不属于任何水平合并组，且前面的组合在此关闭（与 `vMerge` 省略语义同构）。
+- **★双向都用得上**：读旧 docx 时把 `hMerge` 段折算成 `gridSpan`（起始格 val＝组内格数），否则会与同表已有的 `gridSpan` 重复计数；生成时统一只写 `gridSpan`。
+- **增量**：r1364A-1 讲 `gridSpan`＋`vMerge` 的正写法；本节补“旧写法识别与换算”，不重复合并几何。
+- **提升层**：工具（`hMerge` 识别与换算规则）／工作流（旧文档迁移一次转净）／可复用 Skill（“合并数对不上”归因：两套写法混用）。触发词：hMerge、hmerge、旧式合并、水平合并、gridSpan 换算。
