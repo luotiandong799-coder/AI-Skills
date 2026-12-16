@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.51.0
+version: 1.52.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -455,3 +455,29 @@ Instead of: [被否掉的选项] - [为何不选]
 - **★`numPr` 挂在样式上时 `ilvl` 被忽略**：原文 “any numbering level defined using the ilvl element shall be ignored”，改由 `abstractNum` 里的 `pStyle` 决定级别 —— 样式里写 `ilvl` 白写，这是“标题样式编号级别对不上”的根因。
 - **★`lvlOverride` 是为省重复定义的**：原文说它 “prevents writing out redundant abstract numbering definitions”，两套只差一级格式的列表可共用一个 `abstractNum`、各自在 `num` 里覆写那一级（覆写是**替换**该级，不是叠加）。
 - **提升层**：工具（类型声明与行为解耦、样式级 ilvl 失效）/ 工作流（多级列表按 lvlOverride 复用定义）/ 可复用 Skill（“单级锁不住”“标题编号级别错”归因）。触发词：multiLevelType、singleLevel、ilvl、lvlOverride、numPr。
+
+## r1369A-1 · 分栏是“两套写法”，`cols/@equalWidth` 决定到底按属性算还是按子元素算（来源：Microsoft Learn《cols 元素》，2026-12-16 r1369A 实拉；逐串命中 `If equalWidth is true , then the columns are defined using the data stored as attributes of the cols element` / `If equalWidth is false , then the columns are defined using the presence and data on each child col element` / `the first column is 2,640 twentieths of a point wide ... with one-half of an inch space after, and the second column is 6,000 twentieths of a point wide` / `This element specifies the set of columns defined for this section in the document`；全库 `equalWidth` 0、`分栏` 0，r1368A-2 只在“未落地候选”里点过名）
+
+- **★`equalWidth` 不是“栏宽相等”的开关，而是取值来源开关**：真 → 栏数/间距读 `cols` 上的属性（`w:num` 栏数、`w:space` 间距）；假 → 栏数由**子元素 `col` 的个数**决定、每栏宽度读各 `col` 的 `w:w`。所以“改了 `col/@w` 栏宽没反应”＝`equalWidth` 还是真值，写进去的 `col` 根本没被读。
+- **★两套写法的判据在原文示例里**：不等宽时必须显式 `w:equalWidth="0"` 再配若干 `w:col`；等宽则只写 `num` + `space`，不必铺 `col`。原文示例：`<w:cols w:equalWidth="0"><w:col w:w="2640" w:space="720"/><w:col w:w="6000"/></w:cols>`。
+- **★`col/@space` 是“该栏之后的间距”，不是两侧留白**：原文写第一栏“2,640 twips 宽，之后有半英寸间距”，第二栏就干脆不写 space；把间距摊到每栏两侧会算出双倍空隙。
+- **★栏是节级属性**：`cols` 的父元素是 `sectPr`，所以栏数可以逐节不同（与 r1368A-1 的两处存储、r1368A-2 的 `column` 分节符配套用）。
+- **提升层**：工具（分栏两套写法的取值路径）/ 工作流（按节切分栏版面）/ 可复用 Skill（“改栏宽无效”归因）。触发词：cols、equalWidth、col/@w、栏宽、分栏。
+
+## r1369A-2 · `mirrorMargins` 在 settings 里，作用是把“对开页”的左右边距对调，不是左右相等（来源：Microsoft Learn《mirrorMargins 元素》，2026-12-16 r1369A 实拉；逐串命中 `the left and right margins defined in the section properties shall be swapped on facing pages` / `This setting is generally used when printing on both sides of pages and binding them like a book` / `Parent Elements settings (§17.15.1.78)` / `This element's content model is defined by the common boolean property definition`；全库 `mirrorMargins` 0，r1367A 只在实拉表里现过一次）
+
+- **★它是文档级布尔，不在 `sectPr` 里**：父元素是 `settings`，所以**不能只给某一节开镜像**、也不能给某一节关掉；要局部不镜像只能拆成两个文档。
+- **★语义是“对开页互换”而非“左右相同”**：原文 `swapped on facing pages`，配合双面打印 + 书籍装订使用；写成 left=right 只得到对称边距，得不到装订侧加宽的效果。
+- **★应用解读（非原文断言）**：开启后 `left`/`right` 应按“内侧（装订侧）/ 外侧”理解，正反页各自对调；它与 `evenAndOddHeaders`（管页眉奇偶）是两个独立开关，别把“奇偶页边距不同”寄望在页眉开关上。
+- **判据**：只改了某一节的边距、对开页却没换边 → 没开 `mirrorMargins`；开了却想单节取消 → 做不到。
+- **提升层**：工具（settings 级位置 + 对开页互换语义）/ 工作流（书装订双面排版）/ 可复用 Skill（“双面打印装订侧不对”归因）。触发词：mirrorMargins、镜像页边距、对开页、装订线。
+
+## r1369A-3 · 表格行级两件事：`cantSplit` 只保证“整行从新页开始”，`trHeight` 的高度要配 `hRule` 才定得住（来源：Microsoft Learn《cantSplit 元素》《trHeight 元素》《trPr 元素》，2026-12-16 r1369A 实拉；逐串命中 `all contents of a table row shall be rendered on the same page by moving the start of the current row to the start of a new page if necessary` / `If the contents of this table row cannot fit on a single page, then this row shall start on a new page and flow onto multiple pages as necessary` / `If this element is not present, the default behavior is dictated by the setting in the associated table style` / `the table row shall automatically resize its height to the height required by its contents (the equivalent of an hRule value of auto )` / `The resulting table row would be exactly 144 twentieths of a point high` / `can be overridden by individual cell-level properties`；全库 `cantSplit` 0、`trHeight` 0、`hRule` 0，`tblHeader` 3 处为 r1364A-3 的标题行语境、不重叠）
+
+- **★`cantSplit` 是“挪到新页”不是“压缩内容”**：原文 `moving the start of the current row to the start of a new page if necessary`，且内容仍装不下时 `shall start on a new page and flow onto multiple pages as necessary` —— 给超高一页的行加它，换来的是上一页一大块空白。
+- **★缺省值不在元素里、在样式里**：原文 `the default behavior is dictated by the setting in the associated table style`；样式层级都没写就“允许拆”。所以“加了 cantSplit 还拆”先查它是否真落进该 `tr` 的 `trPr`，再查表格样式是否把它关掉。
+- **★`trHeight` 省略＝按内容自适应**：原文 `automatically resize its height ... (the equivalent of an hRule value of auto)`；固定高度示例写作 `<w:trHeight w:val="144" w:hRule="exact"/>`，只给 `w:val` 不定死高度。
+- **★`atLeast` 等其余 `hRule` 取值本页未列**：只据原文落 `auto`/`exact` 两种，其余不补全（避免把“最小高度”写成未核实的枚举）。
+- **★行级属性可被单元格级覆盖**：`trPr` 页原文 `can be overridden by individual cell-level properties` —— 行高/间距对不上时先看 `tcPr`。
+- **提升层**：工具（行级两属性的真实语义与缺省来源）/ 工作流（长表格防断行、固定行高表单）/ 可复用 Skill（“行还是被拆开”“行高设了没变”归因）。触发词：cantSplit、trHeight、hRule、行不跨页、固定行高。
+
