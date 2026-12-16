@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.82.2
+version: 2.83.0
 module: MI
 modules: MI,AI
 ---
@@ -447,3 +447,19 @@ modules: MI,AI
 - **独点3 · ** 机制含工作记忆比较失败：变化前信息可达（约70%被提示后能回忆篮球）但未与变化后表征比对；事件边界（context shift）会降低跨事件信息可达。与 RIF（§r1378F）分工——那条管提取诱发遗忘的抑制代价，本条管注意/比较失败导致的变化漏检。
 
 > 来源：ScienceDirect  metaattentional spotlight（S1053810009001561，Simons & Chabris 1999/CBB 综述） · Implicit processing during inattentional blindness 系统综述（S0149763420306059） · change blindness blindness 实验（S1053810006000043）。判重：全库 0 命中，四态=增。
+
+## r1387A-1 · 共享知识层与私有知识层分工：共享件无版本、不随对象迁移，每次变更必须外置留 diff（来源：n8n《Collections》`https://docs.n8n.io/build/agentic-context-management/collections.md`（12,435 B，2026-12-17 r1387A 实拉；逐串命中 `Use a collection for files that more than one agent needs` / `Use an agent's own knowledge base for files that only that agent needs` / `When you change the contents of a collection, every agent that uses it gets the change` / `reaches every agent that uses it on the agent's next run, including published agents` / `You don't need to publish the agents again` / `Collections have no versions. You can't go back to an earlier state of a collection` / `Duplicating an agent or exporting it as JSON doesn't carry its collections along` / `an agent can only use the collections of its own project` / `Moving the collection back doesn't automatically add it to those agents again` / `Deleting a project deletes its collections`；全库 `Collections have no versions` 0、`多个 agent 共用的集合` 0）
+
+- **★分工只有一问：这份文件是否多于一个 agent 要用**——要用 ⇒ 共享集合（改一次全体生效）；只有一个用 ⇒ 它自己的知识库。→ 判据：**单 agent 的临时资料塞进共享层=给所有 agent 加噪声**；共享规范放单 agent KB=逐份复制、改一处漏一处。
+- **★共享层"下次运行即达，连已发布 agent 也不用重发"**：好处是没有发布仪式，代价是**没有发布前的检查窗**——改错立刻污染全部使用者。
+- **★平台无版本、不能回到先前状态** ⇒ 共享层的状态必须外置（git/目录 diff），平台里只放"当前正确版"。判据：**任何一次共享层写入都要在外部留可回滚副本**，否则一次误传即不可撤销。
+- **★共享层不随对象迁移**：复制/导出 agent JSON 不带集合（要手工重挂）；集合跨项目移动 ⇒ 所有使用者立刻停用，且**移回不自动重加**；删项目即删其集合、删用户即删其个人项目集合（即使转移了工作流与凭据）。
+- **★分工+提升层**：与 `wb-context-compressor`（管"什么进上下文"）分工，本条管"知识放哪一层、共享件怎么变更与迁移"，重叠约 30%。**提升层：工作流（共享知识变更流程）／可复用 Skill（共享层准入与迁移检查清单）**。触发词：collection vs agent knowledge base、共享集合无版本、下次运行即达、不随导出迁移、删项目连删。
+
+## r1387A-2 · 知识被选中靠"名称+描述"路由、检索是字面匹配：描述写覆盖范围、文件名用用户词、PDF 只入文本层（来源：同上；逐串命中 `The agent gets the name and description of each collection when it looks through its knowledge, and uses them to pick the collection that a request needs` / `Agents search the files for matching text, not by meaning` / `Use the words your users use in file names and in the files` / `say what the files cover` / `Answer questions about refunds from the Customer support collection` / `n8n stores a PDF as its text. Agents search that text, without the layout and the images` / `n8n refuses a PDF that has no text to extract, such as a scan` / `a PDF and a TXT file with the same name count as one name`；全库 `search the files for matching text` 0、`按名称与描述选集合` 0）
+
+- **★集合的路由键是名字+描述，不是内容**：agent 浏览知识时**先拿到每个集合的名字与描述**再挑 → 描述要写"覆盖什么主题、什么词"（示例 `Customer support: refunds and pricing`），并在 agent 指令里点名"答退款问题用 Customer support 集合"。判据：描述写成"资料""文档"这类空话=没给路由键。
+- **★检索是字面匹配不是语义**：文件名与正文都用**用户会说的词**；同义词、缩写、别称必须写进正文——语义扩展指望不上。→ 判据：**召回不中先查"用户词有没有出现在文件里"**，而不是先怪检索器。
+- **★PDF 只存文本层**：布局与图不进检索；**扫描件（无可提取文本）被直接拒收** ⇒ 入库前先验"能选出文本"，扫描件必须先 OCR。
+- **★同名即同一件**：PDF 与 TXT 同名算一个名字，批量上传时同名件被跳过；替换必须**单独上传新件再 Replace file**。
+- **★分工+提升层**：与 r1283B-1（recall-eval"字面匹配测不出语义"）方向相反——那条讲评测别被字面匹配骗，本条讲**检索本来就按字面**、所以要反向把用户词写进文件，重叠 <25%。**提升层：工作流（入库命名与描述规范）／可复用 Skill（入库前文本层与同名校验）**。触发词：name and description route、matching text not by meaning、PDF text layer only、扫描件拒收、Replace file。

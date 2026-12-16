@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: SYS
 description: >-
@@ -56,3 +56,11 @@ description: >-
 - **★会"代调别的工具"的工具（执行代码、浏览器、派发子任务）其 schema 里列出的可调用清单要动态回填**：过滤完可用集之后，把它们描述里提到的工具名裁到**这次真的通过过滤的那些**，否则模型照描述去调一个本轮没暴露的工具，必然失败。
 - **★可用性探测语义两条：同一次构建里同一 `check_fn` 只跑一次（结果按次缓存）；探测抛异常一律判"不可用"**——失败朝安全侧倒，不能因为探测代码崩了就把工具放出去。
 - **判据**：出现"模型调用的工具压根不在本轮工具面里"⇒ 查派发型工具的描述有没有跟着可用集收缩；出现"没配的 key 也让工具露出来"⇒ 查 `check_fn` 异常分支是不是被判成可用。**提升层**：工具（工具面一致性）／可复用 Skill（派发型工具描述生成规则）。触发词：dynamic schema patching、passed filtering、hallucination of unavailable tools、check_fn 缓存、异常即不可用。
+
+## r1387A-3 · AI 可写的常驻规则要"三问齐全"：写入带复核表单、来源标到人、撤销权按写入者划分（来源：n8n《Preferences》`https://docs.n8n.io/build/agentic-context-management/preferences.md`（18,044 B，2026-12-17 r1387A 实拉；逐串命中 `If your MCP client supports MCP elicitation, n8n shows you a review form after save_user_preference saves a preference` / `Change the scope to Everyone on this n8n instance` / `Decline the form to remove the preference` / `Closing the form without answering keeps the preference as saved` / `followed by its origin in parentheses when an AI tool saved it, for example "Jane Doe (MCP)"` / `undo_user_preference can't remove a preference you wrote in settings` / `set Save preferences from chat to Allow or Block` / `Length of one preference 2,000 characters` / `Preferences in one scope 50` / `n8n refuses a preference whose text matches one already saved in the same scope`；全库 `save_user_preference` 0、`来源标注 (MCP)` 0）
+
+- **★常驻层是可写状态，不是只读配置**：会话里说一句"以后都这样"，工具就能把它写成偏好，作用域默认"只你·所有项目"——**一次会话能改以后每个任务的默认**。
+- **★三问齐全才算治理住**：**谁能写**（实例管理员可把"从聊天保存"设 Block，但已存的偏好照旧生效）／**写了算谁的**（`Created by` 带来源后缀 `(MCP)`、`(n8n assistant)`，人工建的无后缀）／**谁能撤**（AI 只能撤自己写的 `undo_user_preference`；人工在设置里建的在设置界面删，AI 撤不掉）。
+- **★写入必经复核表单，且"不说话≠撤销"**：支持 MCP elicitation 的客户端在保存后弹表单——可改文本、可提作用域（仅实例管理员能提到全员）、可拒绝（拒绝即删除）；**关掉表单不给答案＝按已保存保留**。
+- **★限额挡规则膨胀**：单条 2,000 字符／单作用域 50 条／同作用域重复文本拒收；满额先删再加。→ 判据：**常驻层不是记事本**，超限就是把本该进技能的东西堆成了偏好。
+- **★分工+提升层**：与 r1260C-3（`wb-max-token-saver` 偏好/技能/提示词三层）分工——那条管"什么该进常驻层"，本条管"常驻层可写时怎么不失控"，重叠约 35%。**提升层：工具（持久规则写入面）／工作流（写入→复核→来源登记）／可复用 Skill（常驻层三问检查表）**。触发词：preference elicitation、来源标注 (MCP)、undo 权限按写入者、Save preferences from chat Block、单作用域 50 条。

@@ -1221,3 +1221,23 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **独点1 · 两套分工系统，不是一个记忆的快慢档**：Kumaran/Hassabis/McClelland 2016（PubMed 27315762）逐字「two learning systems ... neocortex and hippocampus. The first gradually acquires structured knowledge representations while the second quickly learns the specifics of individual experiences」；UCI 讲座：MTL 支持「rapid learning of arbitrary new information」、新皮层「gradual discovery of structured representations」。海马=快速/在线/具体经验（容量有限易覆盖），新皮层=慢速/结构化/通用语义（稳定但慢）。→ 判据：记忆架构只有「一个越写越大的库」则要么写入快却互相覆盖（灾难性遗忘）、要么稳定却学不进；须分「快速写具体经验」与「慢速沉淀通用结构」两条路径。与 §r1320C 巩固=写侧重组互补——那条讲怎么重组，本条讲为何要两套系统。
 - **独点2 · ★replay 是搬运通道且被更新为「目标加权」；新皮层对结构一致信息可快学**：原始 CLS 靠 replay 把知识从海马搬新皮层；2016 更新逐字「replay allows goal-dependent weighting of experience statistics」，并扩「recurrent activation of hippocampal traces can support some forms of generalization」「neocortical learning can be rapid for information that is consistent with known structure」；UCI 仿真：与既有结构一致的新信息「can be learned rapidly without interfering with existing knowledge」。→ 判据：① 搬运非「有空搬一次」，replay 带目标权重（哪些经验/按什么权重被重放决定沉淀什么结构），实现要能指定「这次巩固为了什么目标」；② 别把新皮层一律当慢——符合既有图式的新条目可直接挂接无需全套重放（呼应 §r1353C 图式）；③ 与 §睡眠巩固/§r1320C 分工——那两条管何时怎么离线重组，本条管两套系统分工+replay 的目标加权语义。
 - **独点3 · 灾难性遗忘是这套分工要解的病，工程解法都不等于生物 replay**：alphaXiv 2104.04132 逐字以 CLS（海马快+新皮层慢）解释重放的生物学基础，批「简单基于缓冲区的重放」不够，提出生成性表征重放（生成抽象特征非原始数据）/反向重放/为 ANN 开发「睡眠阶段」无外部输入时内部重组；alphaXiv 2507.02103 列 EWC（弹性权重整合）为工程基准。→ **诚实边界**（rules/08 §五）：CLS 是神经科学理论，迁移到 agent 记忆治理属类比，不宣称「agent 记忆就是海马+新皮层」；工程对应（经验回放/生成式重放/EWC）是受启发方法非生物机制等价实现。→ 判据：设计长期记忆至少答三问——① 快慢两条分离路径有无；② replay/巩固是否带目标权重非无差别搬；③ 面对新覆盖旧用哪种缓解（隔离/重放/正则）及代价。与 §r1320C/§睡眠巩固/§r1353C 分工——本条专管**两套系统分工依据与 replay 语义**。
+
+## §r1387A-1 · 共享知识层与私有知识层分工（MI · 2026-12-17 实拉，n8n Collections 一手，全文 12,435 B）
+
+- **独点1 · ** ★分工只有一问：这份文件是否多于一个 agent 要用——要用 ⇒ 共享集合（改一次全体生效）；只有一个用 ⇒ 它自己的知识库。判据：单 agent 的临时资料塞进共享层=给所有 agent 加噪声；共享规范放单 agent KB=逐份复制、改一处漏一处。
+- **独点2 · ** ★共享层"下次运行即达，连已发布 agent 也不用重发"：没有发布仪式，代价是没有发布前的检查窗——改错立刻污染全部使用者。
+- **独点3 · ** ★平台无版本、不能回到先前状态 ⇒ 共享层状态必须外置（git/目录 diff），平台里只放"当前正确版"；任何一次写入都要在外部留可回滚副本。
+- **独点4 · ** ★共享层不随对象迁移：复制/导出 agent JSON 不带集合（要手工重挂）；集合跨项目移动 ⇒ 使用者立刻停用且移回不自动重加；删项目即删其集合、删用户即删其个人项目集合（即使转移了工作流与凭据）。
+- 提升层：工作流（共享知识变更流程）／可复用 Skill（共享层准入与迁移检查清单）。触发词：collection vs agent knowledge base、共享集合无版本、下次运行即达、不随导出迁移、删项目连删。
+
+> 来源：https://docs.n8n.io/build/agentic-context-management/collections.md（2026-12-17 r1387A 实拉 12,435 B）
+
+## §r1387A-2 · 知识被选中靠名称+描述路由、检索是字面匹配（MI · 2026-12-17 实拉，同上来源）
+
+- **独点1 · ** ★集合的路由键是名字+描述：agent 浏览知识时先拿到每个集合的名字与描述再挑；描述要写"覆盖什么主题、什么词"（示例 `Customer support: refunds and pricing`），并在 agent 指令里点名使用场景。
+- **独点2 · ** ★检索是字面匹配不是语义：文件名与正文都用用户会说的词，同义词/缩写/别称写进正文；召回不中先查"用户词有没有出现在文件里"。
+- **独点3 · ** ★PDF 只存文本层（布局与图不进检索），扫描件（无可提取文本）直接拒收——入库前先验"能选出文本"，扫描件先 OCR。
+- **独点4 · ** ★同名即同一件：PDF 与 TXT 同名算一个名字，批量上传跳过同名件；替换必须单独上传新件再 Replace file。
+- 提升层：工作流（入库命名与描述规范）／可复用 Skill（入库前文本层与同名校验）。触发词：name and description route、matching text not by meaning、PDF text layer only、扫描件拒收、Replace file。
+
+> 来源：https://docs.n8n.io/build/agentic-context-management/collections.md（2026-12-17 r1387A 实拉 12,435 B）
