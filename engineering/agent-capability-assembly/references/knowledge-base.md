@@ -49,3 +49,27 @@
 - **★B 形（触发期失败）**：主流程根本没跑，`execution{}` 信息更少、`trigger{ error{ name: WorkflowActivationError, node, timestamp } }` 承担主要信息。
 - **判据**：告警/自愈脚本必须先判"有没有 execution.id"再取字段，缺字段时降级用 `trigger.error.name` + `lastNodeExecuted`；按"必须有 execution ID 才算失败"写条件会漏掉整类触发期故障。一个处理器可供多条流程共用；需要演练时用 `Stop and Error` 节点主动制造失败。
 - **提升层**：工具（失败信号解析）+ 工作流（告警去重与演练）。
+
+## r1392C-1 · 护栏要挂在四个检查点上，只管"用户说的话"等于把工具返回值这一路放空
+
+- **来源**：n8n《Guardrails and approvals》（docs.n8n.io/build/build-and-manage-agents/guardrails-and-approvals.md，10,148 B，2026-12-17 r1392C 实拉；逐串命中 `Where it runs … User messages agent / Agent responds to user / Agent calls a tool / Tool responds to agent` / `n8n selects all four by default, and you must keep at least one` / `Use Run on all tools … This applies to the two tool events` / `If human review is off on the instance, the agent's guardrails don't run`）。
+- **★四检查点**：① 用户消息进 agent；② agent 回用户；③ agent 调工具（出方向）；④ 工具回 agent（入方向）。默认全开、至少留一个。
+- **★`Run on all tools` 只管③④两个工具事件**，改这个开关不影响①②。
+- **判据**：只配"用户输入检查"的 agent，被网页/文件/RAG 里的指令带跑时一路无阻——间接注入走的是④；要给"读外部内容"的 agent 加护栏，④必须开。
+- **提升层**：工作流（检查点清单）+ 工具（护栏挂载位置）。
+
+## r1392C-2 · 三档响应不是都能用：模式类可"涂掉继续"，模型类与自定义只能"拦"或"送审"
+
+- **来源**：同上（逐串命中 `Block execution` / `Redact the match` / `Send to review` / `Pattern-based types (keywords, PII, secret keys, URLs) support all three` / `Model-based types (jailbreak, NSFW, topical alignment) and custom workflow guardrails support Block execution or Send to review`）。
+- **★能力矩阵**：模式匹配类（关键词、PII、密钥、URL）三档全支持；模型判定类（越狱、NSFW、话题漂移）与自定义工作流只有 Block / Review，**没有"只抹掉命中片段就继续"**。
+- **★推论**：想要"脱敏后照常跑"（如日志里的邮箱抹掉继续），只能用模式类；用模型类判"话题漂移"就只能整条拦下或转人工。
+- **判据**：配置里选了 Redact 却只给模型类，等于选了个平台不会执行的响应——要么换类型，要么改 Block/Review。
+- **提升层**：工具（护栏能力边界）+ 工作流（响应档位选型）。
+
+## r1392C-3 · 护栏是 fail-open 的：人来不了就放行，实例关了人工审核就全不跑
+
+- **来源**：同上（逐串命中 `Agent guardrails and budgets are available from n8n 3.7.0` / `in Preview and may change in future releases. Avoid relying on them in production` / `If human review is off on the instance, the agent's guardrails don't run` / `If a review request can't reach a reviewer, the tool call continues` / `For an MCP server tool, set Require approval to Ask all or Ask selected`）。
+- **★两处静默失效**：实例级"人工审核"关闭时，**护栏压根不运行**（不是拦不住，是没跑）；审批找不到人时**工具调用继续**，即 fail-open。
+- **★还有版本门槛与成熟度**：3.7.0 起才有，且处 Preview、官方明说别在生产依赖。
+- **判据**：别把护栏当唯一闸门——硬边界要另配（工具白名单、只读凭据、出站 URL 白名单）；对 MCP 工具用 `Ask all` 保底而不是逐个挑。
+- **提升层**：工作流（纵深防御分层）+ 工具（审批路由）。
