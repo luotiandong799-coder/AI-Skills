@@ -187,3 +187,27 @@
 - **★和内容控件的占位是两套机制**：`sdt` 用 `sdtPr` 里的 `showingPlcHdr` 标志位；custom XML 用独立的 `placeholder` 元素。两条都要排除，只堵一条仍会漏。
 - **★反向用法（交付前自查）**：给别人填的模板，占位语应放在这两处；如果占位语写成普通正文字符串，就既查不到也删不净 → 模板体检时统计“占位文字是否走了正规通道”。
 - **提升层**：工具（抽取防伪数据）/ 可复用 Skill（空值判定先看有无 run）。触发词：customXml、placeholder、占位文字、showingPlcHdr、模板空值。
+
+## r1380C-1 · 中文强调有三条视觉路线：着重号（`w:em`）不是下划线、不是高亮——只认粗斜体就会漏掉整类强调（来源：Microsoft Learn《Emphasis Mark》`wordprocessing.emphasis` 200 / 133,026 B，2026-12-16 r1380C 实拉；逐串命中 `em (Emphasis Mark)` / `an additional character that is rendered above or below the main character glyph` / `displayed for each non-space character in this run` / `w:em w:val="dot"`；全库 `w:em` 0、`着重号` 0、`emphasis mark` 0）
+
+- **★它是“额外字符”不是线条**：着重号在**每个非空格字符**上方或下方叠印一个附加字符（`val="dot"` 即每字下方一点），空格不加。所以它既不是 `w:u` 的下划线，也不是 `w:highlight` 的底色。
+- **★中文文档的强调路线共三条**：加粗/斜体（字形）、下划线（线条）、着重号（附加字）＋高亮（底色，r1380C-2）→ 抽取“哪句话被强调过”时只扫 `b`/`i` 会漏掉中文稿里最常见的着重号。
+- **★它是字符级属性，必须挂在 `rPr` 上**：示例外壳 `<w:r><w:rPr><w:em w:val="dot"/>`；想标“整段强调”要逐 run 标，段落级没有对应开关。
+- **★页面名仍按类名**：`w:em` 的页在 `wordprocessing.emphasis`（类 `Emphasis`），按元素名 `em` 搜不到（第三次命中“类名建页”规律，见 r1380A-3 / r1380B-2）。
+- **提升层**：工具（强调语义抽取与改稿比对）/ 可复用 Skill（“找强调”三条路线一起扫）。触发词：w:em、着重号、强调标记、emphasis、dot。
+
+## r1380C-2 · `w:highlight` 会**压过** `w:shd` 底纹：屏幕上看到的颜色未必是底纹设的，改色要两处一起清（来源：Microsoft Learn《Text Highlighting》`wordprocessing.highlight` 200 / 133,340 B，2026-12-16 r1380C 实拉；逐串命中 `highlight (Text Highlighting)` / `the background shading shall be superseded by the highlighting color` / `w:highlight w:val="yellow"` / `w:shd w:themeFill="accent2"` / `the highlighting supersedes the shading`；全库 `w:highlight` 0）
+
+- **★优先级写死在规范里**：同一 run 同时有 `shd`（底纹）与 `highlight`（高亮）时，**显示的是高亮色，底纹被取代**。官方示例：`highlight val="yellow"` ＋ `shd themeFill="accent2"` → 屏幕上是黄底。
+- **★所以“读颜色”只读 `shd` 会读错**：抽取或比对批注底色时先看有无 `highlight`，有就以它为准；`shd` 只在对没有高亮的 run 生效。
+- **★两者的取值空间不同**：`highlight` 是**固定命名色枚举**（yellow/green/cyan…，不能自定义 RGB、不能主题色）；`shd` 才吃 `color`/`themeFill`/`pattern`。想要“品牌色高亮”只能用底纹，用了高亮就只能从 16 个名字里挑。
+- **★改版实操**：要把黄底改成品牌底色，必须**删 `highlight` 再设 `shd`**；只加 `shd` 不改观感（被压住），只删 `shd` 会让底色失踪（高亮还在）。
+- **提升层**：工具（底色归属判定）/ 工作流（改配色两步走）。触发词：highlight、高亮、底纹、shd、supersede。
+
+## r1380C-3 · `w:noProof` 是“别报错”不是“没错”：错字检查会在这里整段假阴性（来源：Microsoft Learn《Do Not Check Spelling or Grammar》`wordprocessing.noproof` 200 / 133,507 B，2026-12-16 r1380C 实拉；逐串命中 `noProof (Do Not Check Spelling or Grammar)` / `shall not report any errors when the document is scanned for spelling and grammar` / `suppressing the results` / `w:noProof w:val="true"`；全库 `w:noProof` 0）
+
+- **★语义是“不报错”，实现自由**：规范明确写“抽查还是仅压制结果”由实现自定 → 你在文档里看不到红线，可能只是**结果被压制**，字仍然是错的。
+- **★三级状态同前**：省略＝沿样式链；链上从未出现＝正常检查。所以“某段从没红过”要查它或它所在样式有没有 `noProof`。
+- **★对校对流程的直接影响**：拿“Word 有没有报红”当错字验收指标，会被 `noProof` 段落整段骗过去（代码片段、术语表、外语引文常被这样设）。自建检查要么忽略 `noProof` 直接跑文本校验，要么在报告里标注“此段不参与”。
+- **★反向红线（合规）**：交付前用 `noProof` 把红线藏起来是掩盖不是修正 → 只允许用在代码/公式/专名段，且要在交付说明里写明哪些段未参与拼写校验。
+- **提升层**：工具（校对假阴性排查）/ 可复用 Skill（“没报错≠没错”）。触发词：noProof、拼写检查、语法检查、假阴性、压制结果。
