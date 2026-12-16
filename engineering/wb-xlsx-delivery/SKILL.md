@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.10.0
+version: 1.11.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -275,3 +275,39 @@ sources:
 - **★`tooltip` 独立于 `display`**：示例 `tooltip="Search Page"`，悬停提示要单独设，不会自动继承显示文字。
 - **判据**：内链点了提示“无法打开引用” → `location` 少了表名或误用了 `r:id`；导出后文字对、链接错（或反之） → `display` 与共享字符串不同步。
 - **提升层**：工具（超链接三属性分工）/ 工作流（目录式内链、外链批量挂接）/ 可复用 Skill（“链接点了没反应/显示文字旧了”归因）。触发词：hyperlink、r:id、location、display、tooltip、超链接。
+
+## r1369B-1 · 一条 `col` 管一段列：`min`/`max` 是区间端点，`@style` 只对“还没被分配的单元格”生效（来源：Microsoft Learn《col 元素》《cols 元素》，2026-12-16 r1369B 实拉；逐串命中 `First column affected by this 'column info' record` / `Last column affected by this 'column info' record` / `Defines column width and column formatting for one or more columns of the worksheet` / `Default style for the affected column(s). Affects cells not yet allocated in the column(s). In other words, this style applies to new columns` / `column 5 (E) has width and style information applied` / `column 4 (D) has 'best fit' applied to it, which is also a custom width`；全库 `min-max` 13 处均非 col 语境、`col/@style` 0）
+
+- **★`min`/`max` 是闭区间端点、且列号从 1 起**：原文 `First/Last column affected by this 'column info' record`，示例 `col min="5" max="5"` 对应“column 5 (E)”（A=1），所以 1–16384 与 A–XFD 的换算直接可用。
+- **★区间批量是省体积的唯一正解**：要给 B:F 同宽同格式，写一条 `min="2" max="6"` 就够；逐列写 5 条等价但把 `cols` 撑大，且后续改一处容易漏列。
+- **★`@style` 不是“整列都套这个样式”**：原文 `Affects cells not yet allocated in the column(s). In other words, this style applies to new columns` —— 已写入的单元格保持自己的 `s` 索引；所以“列样式设了、老数据没变”是规范行为，不是渲染 bug。
+- **★`style` 是索引值**：原文只标 `unsignedInt`、描述为列默认样式；指向哪张表页内未写，**不据常识断定为 `cellXfs` 下标**（与 r1365B-3 的两层索引分开记）。
+- **★宽度换算不重复**：`width`/`customWidth`/`bestFit` 的字符数公式见 r1365B-2；本节只补区间与列级样式两件事。
+- **提升层**：工具（区间端点 + 列级样式的作用域）/ 工作流（模板批量列格式）/ 可复用 Skill（“列样式不生效”归因）。触发词：col min、col max、列区间、col style、列级样式。
+
+## r1369B-2 · `pageSetup` 里三组“谁压谁”：`fitTo*` 压 `scale`、`paperHeight/Width` 压 `paperSize`（来源：Microsoft Learn《pageSetup 元素》，2026-12-16 r1369B 实拉；逐串命中 `Print scaling. This attribute is restricted to values ranging from 10 to 400` / `This setting is overridden when fitToWidth and/or fitToHeight are in use` / `When paperHeight and paperWidth are specified, paperSize shall be ignored` / `When paperHeight, paperWidth, and paperUnits are specified, paperSize should be ignored` / `9 = A4 paper (210 mm by 297 mm)` / `Page number for first printed page. If no value is specified, then 'automatic' is assumed`；全库 `pageSetup` 0、`fitToHeight` 0、`fitToWidth` 1（仅留痕实拉表））
+
+- **★`scale` 与 `fitTo*` 互斥，`fitTo` 赢**：原文 `This setting is overridden when fitToWidth and/or fitToHeight are in use` —— “设了 80% 缩放还是被压成一页宽”＝开了 `fitToWidth`，要按比例就必须把两个 `fitTo` 都撤掉。
+- **★`scale` 只能 10–400**：原文限定取值区间，写 5 或 500 属越界，别当成任意百分比。
+- **★自定义纸张优先**：`paperHeight`+`paperWidth` 出现时 `paperSize` 被忽略；再加 `paperUnits`（如 `mm`/`in`）时同样以自定义尺寸为准 —— 两处都写了就只认自定义那对。
+- **★`paperSize` 是枚举号，A4=9、A3=8、A5=11、B4=12、B5=13**（原文逐条列出，取常用五个即可，不必背全 60 多个）。
+- **★首页页码两件套**：`firstPageNumber` 省略即 `automatic`；要真按它起算必须同时 `useFirstPageNumber`（原文 `Use firstPageNumber value for first page number, and do not auto number the pages`）。
+- **提升层**：工具（三组覆盖关系 + 纸张枚举）/ 工作流（打印到 A4 一页宽的稳定配置）/ 可复用 Skill（“缩放设了没生效”归因）。触发词：pageSetup、fitToWidth、fitToHeight、scale、paperSize、A4=9。
+
+## r1369B-3 · 表头页脚的四个开关里，两个是“布尔假就丢弃整个子元素”，不是“不显示”（来源：Microsoft Learn《headerFooter 元素》，2026-12-16 r1369B 实拉；逐串命中 `When true then firstHeader and firstFooter specify first page header and footer values. If false and firstHeader / firstFooter are present, they are ignored` / `When true then oddHeader / oddFooter and evenHeader / evenFooter specify page header and footer values for odd and even pages. If false then oddHeader / oddFooter is used, even when evenHeader / evenFooter are present` / `When true , as left/right margins grow and shrink, the header and footer edges stay aligned with the margins. When false , headers and footers are aligned on the paper edges, regardless of margins` / `Scale header and footer with document scaling`；全库 `headerFooter` 0、`alignWithMargins` 0、`scaleWithDoc` 0）
+
+- **★`differentFirst=false` 时 `firstHeader`/`firstFooter` 内容直接作废**：原文 `they are ignored` —— 写了首页页眉但不显示，先查这个开关而不是查文本。
+- **★`differentOddEven=false` 时 `evenHeader`/`evenFooter` 被忽略、一律用 odd**：原文 `If false then oddHeader / oddFooter is used, even when evenHeader / evenFooter are present` —— 与 Word 那边“缺 even 就继承上一节”是两套机制，别混。
+- **★`alignWithMargins` 决定页眉页脚贴哪条线**：真→随左右页边距走；假→贴纸张边缘、与边距无关 —— “页眉比正文宽出一截”就是它是假值。
+- **★`scaleWithDoc` 是“跟着文档缩放缩放”**：与 r1369B-2 的 `scale`/`fitTo*` 联动，页眉字号在缩放下是否等比由它决定。
+- **★页眉页脚文本用 `&` 代码串**：原文示例 `&CHeader`/`&CFooter`（`&C`＝居中），且明确“令牌可本地化、不支持的地区仍加载文本只丢格式” —— 生成端不要自带排版假设。
+- **提升层**：工具（四开关与 `&` 代码）/ 工作流（对开页报表页眉）/ 可复用 Skill（“首页页眉不显示”“页眉超宽”归因）。触发词：headerFooter、differentFirst、differentOddEven、alignWithMargins、oddHeader。
+
+## r1369B-4 · 打印网格线要两个开关同时为真；打印选项与打印机设置是两个部件（来源：Microsoft Learn《printOptions 元素》，2026-12-16 r1369B 实拉；逐串命中 `Used in conjunction with gridLinesSet. If both gridLines and gridlinesSet are true , then grid lines shall print. Otherwise, they shall not (i.e., one or both have false values)` / `Printer-specific settings are stored separately in the Printer Settings part as defined in §15.2.15` / `Print row and column headings` / `Center on page horizontally when printing`；全库 `printOptions` 0、`gridLinesSet` 0）
+
+- **★网格线是“与”关系**：`gridLines` 与 `gridLinesSet` 都必须为真才打印，任一为假都不打 —— 只勾了一个等于没勾，这是“明明设了却不打网格线”的唯一原因。
+- **★打印选项与打印机设置分家**：`printOptions` 只管页面呈现（网格线/行列表头/居中），纸张与 DPI 类在 Printer Settings 部件（`pageSetup/@id` 指向）—— 换机器打印版式变，多半是后者被换掉了。
+- **★`headings` 打的是行号列标（A/B/C、1/2/3）**，不是表格标题行；要对表头行做重复打印，走 `rowBreaks` + 冻结/重复标题行的表格能力，不是这个开关。
+- **★居中两个方向独立**：`horizontalCentered` / `verticalCentered` 各管一轴，报表要“水平居中、垂直靠上”就只开前者。
+- **提升层**：工具（双开关与“与”语义、部件分工）/ 工作流（可打印报表定版）/ 可复用 Skill（“网格线不打”“换机版式变”归因）。触发词：printOptions、gridLines、gridLinesSet、headings、horizontalCentered。
+
