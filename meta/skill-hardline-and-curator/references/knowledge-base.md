@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 module: META
 description: >-
@@ -98,3 +98,23 @@ description: >-
 - **★前置条件是手动技能时，改成一句给用户看的话**："先让用户运行 `/setup-…`"，而不是 `Call the Skill tool with "setup-…"`——后者在模型侧必然失败，还会被误判成"技能写错了"。
 - **★引用分三档，只有第三档算调用**：① 纯词表指针（"术语见 GLOSSARY"）——一行说明；② 主动纪律（挑战用词、补边界场景、写 ADR、就地更新词表）——这才是那个技能；③ 工具调用。把 ① 写成 ③ 会让技能链无谓变长，把 ② 当 ① 会让纪律失效。
 - **★判据**：技能里写了"调用某手动技能"⇒ 改成"提示用户运行"；写了"参考 X 技能的做法"却没有任何动作 ⇒ 要么删掉，要么写成明确的主动纪律。**提升层**：工作流（前置依赖与门控）/ 模型（不把引用误当调用）。触发词：reachability、user-invoked chain、tell the user to run、passive vs active、GLOSSARY pointer。
+## r1386B-1 · 技能是"带版本锚的整件工件"：整件替换 + 回传 `skillHash`，变了就 409，同步来的只读（来源：n8n 官方 API 文档 `docs.n8n.io/connect/n8n-api/build-and-run/skills.md`，22,119 B，2026-12-16 r1386B 全站重拉后逐页 `.md` 实拉；逐串命中 `Replace the skill and save it as the next version. Send the whole skill: the body of the retrieve endpoint is a valid body` / `Send back the skillHash you read: if the content, the place or the availability of the skill changed since then, the save fails with 409` / `The content of a synced skill is read-only: a change to it fails with 400` / `skillHash`；全库 `skillHash` 12 命中均非此语义）
+
+- **★技能不做局部补丁，做整件替换**：更新 = 把读出来的整份（instructions + references + scope + 两个曝光开关）改完整体写回，服务端保存为下一版本。**局部 diff 式更新在技能这种"多文件、多引用"的工件上必然漏字段**——漏一个引用就等于把技能改残。
+- **★写回必须带版本锚（`skillHash`）**：读时拿到的 hash 原样回传；内容、位置（scope/projectId）、可见性任一项在期间变了，保存 409 而不是静默覆盖。**这是"协作编辑技能库"的最小防覆盖机制**——比"改完再人工比对"可靠。
+- **★同步来的技能只读**：`source: github` 的同步件改内容直接 400，要改只能改上游仓库。→ 判据：本地对同步件动刀的改动，下次同步必被冲掉（与 r1383A-c 类"同步覆盖"同源，本条给 API 层证据）。
+- **★服务端忽略的字段要点明**：`id`/`source`/`latestVersion`/`createdAt`/`updatedAt` 由服务端说了算，客户端传了也不生效——技能管理脚本不要把这些当"可写状态"。**提升层**：工具（版本锚）/ 工作流（协作写回流程）。触发词：skillHash、409、whole skill、read-only synced、optimistic concurrency。
+
+## r1386B-2 · 曝光面是两个独立开关，删除有引用保护：`availableToAssistant` 与 `availableToMCP` 分开、被引用的技能不可删、同域同名 409（来源：同上；逐串命中 `availableToAssistant` / `availableToMCP` / `Delete a skill with all its versions. A skill that an agent uses cannot be deleted` / `A name that another skill in the same scope uses fails with 409` / `scope` `project` `instance`）
+
+- **★"谁能用"不是一个布尔**：同一份技能可以 `availableToAssistant: true` + `availableToMCP: false`（只给对话助手、不给 MCP 客户端），反之亦然。**默认全开是把只该给人用的能力暴露给自动化通道**——高危技能（发布、付款、批量删除）应只对助手开放，MCP 侧关掉。
+- **★删除不是单条命令，是一道引用检查**：被任何 agent 使用的技能删不掉；删 = 连同全部历史版本一起删，所以"先删再重建"不是回滚手段。
+- **★同名冲突按域判定**：同 scope（project / instance）内重名 409；跨 scope 允许同名——**"同名"的判据是作用域，不是全局字符串**。
+- **★判据**：技能表里只有"启用/停用"两态 ⇒ 缺曝光面；删除逻辑不查引用 ⇒ 会在别人流程中途抽掉技能。**提升层**：工具（曝光开关）/ 工作流（删除前引用核查）。触发词：availableToAssistant、availableToMCP、delete guard、scope 409。
+
+## r1386B-3 · 分层体量上限就是结构预算：名字 128 / 描述 1024 / 正文 65,536 字符 / 引用 500 条（来源：同上；逐串命中 `name` `maxLength: 128` / `description` `maxLength: 1024` / `instructions` `maxLength: 65536` / `references` `maxItems: 500` / `path` `maxLength: 512` / `isBinary`）
+
+- **★四层各有天花板，写之前先分配**：名字 128、描述 1024、正文（instructions）65,536 字符、引用 500 个文件（单路径 512 字符）。**超限不是"格式错误"，是设计没分层**：正文顶到 64K 说明细节该下沉到 references；引用顶到 500 说明该合并/拆技能。
+- **★引用随技能一起存**：references 是"路径 + 内容"的成对清单（可含二进制），不是外链；因此引用也要算进同步与版本锚——改一个引用文件等于改整个技能。
+- **★与 60 字符索引描述的分工**：索引只显示很少一截（r1345C-1 的 60 字符），而 API 允许 1024——**上限是"存得下"，不是"该写"**；描述仍要一句话说完能力，余量留给触发词。
+- **★判据**：技能正文 4 万字还在往正文塞示例 ⇒ 拆 references；技能有 300 个引用文件 ⇒ 该按主题拆成多个技能。**提升层**：可复用 Skill（结构预算）/ 工作流（拆分阈值）。触发词：65536、maxItems 500、path 512、layered budget、references as content。
