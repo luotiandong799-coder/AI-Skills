@@ -2,7 +2,7 @@
 name: wb-doc-writing
 description: >-
   技术文档写作与评审（写给人看的文档：设计文档 / RFC / 提案 / 迁移方案 / ADR 决策记录 / 决策日志 / 评审报告）。当用户要求"写设计文档""写方案/RFC""写 ADR""记录一下为什么这么决定""评审这份文档""帮我改/润色这段技术文字""这份文档交付前过一遍""找找文档里的问题"时应用。核心方法论：编辑即诊断（每次编辑必须点名它修的具名缺陷，最小编辑胜出；无缺陷就改写自然或已批准的语言，本身就是缺陷）；缺口标记法（事实无来源写 [source wanted]、主张缺失写 [input wanted]、未完成段写 [DRAFT - input wanted]，删除留洞优于编造）；控制三问（改写后问"哪句还像语言模型 / 增删了事实吗 / 是否以新修辞形式重建了被删模式"，增和删都算错）；不受理清单（禁用构造清单本身不证明任何东西，同一段落多个迹象同时出现才标记）；Why & What 决策框（替代方案必须带最强论点，否则是稻草人）；设计文档完备性五缺陷；ADR 的 Negative 强制非空 + 接受后不可编辑 + append-only 决策日志；评审报告的判决先行与命名空情况；交付前去名测试与冷读整读。触发词：设计文档、RFC、提案、ADR、决策记录、决策日志、superseded、评审文档、文档评审、改文档、润色、技术写作、语言模型味、AI 味、去名测试、source wanted、input wanted、稻草人、Why & What、Negative 不得为空。不适用：做事前的规约与验收标准（走 wb-spec-driven）；交互式教学课程（走 wb-teaching）；生成物的正确性验证（走 wb-artifact-verification）。、复制断言要重新取证、假移植比遗漏更糟、镜像结构可以镜像结论不行、逐字搬移、保住块形态、表格折成散文是编辑、真重复要上报
-version: 1.54.0
+version: 1.55.0
 agent_created: true
 module: KI
 modules: KI,TI
@@ -496,3 +496,4 @@ Instead of: [被否掉的选项] - [为何不选]
 - **提升层**：工具（段落级退网格与两处同名分工）/ 工作流（中文模板行距异常排查）/ 可复用 Skill（“网格行距只在某几段生效”归因）。触发词：snapToGrid、文档网格、每页行数、行距异常。
 
 ## r1371A · Word 页码编号/行号/页边框三件套（3 点，正文见 `references/knowledge-base.md` §r1371A；来源：Microsoft Learn《pgNumType》《lnNumType》《pgBorders》三页，2026-12-16 r1371A 实拉）
+## r1371C · Word 导入外部内容块 `w:altChunk`（1 点，正文见 `references/knowledge-base.md` §r1371C-3；来源：Microsoft Learn《altChunk》页，2026-12-16 r1371C 实拉）

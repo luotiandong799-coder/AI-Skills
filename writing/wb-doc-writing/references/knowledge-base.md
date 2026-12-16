@@ -728,3 +728,11 @@
 - **★三项全局设置住在 `pgBorders` 上、不在各条边上**：`display`（哪些页显示边框，原文标签 `Pages to Display Page Borders`）、`offsetFrom`（相对纸边还是文字区）、`zOrder`（边框在文字前还是后）。取值表本页未给（未核实）。
 - **★`space` 的量法跟着 `offsetFrom` 变**：示例 `offsetFrom="page"` 配 `w:space="24"`，是从纸边量 24；同一组数值换成相对文字区就贴到正文边界 —— “边框离纸边太远/边框压到正文”先查 `offsetFrom`，再查 `space`。
 - **提升层**：工具（边框结构与三项全局属性的位置）/ 工作流（封面边框、章节装饰线）/ 可复用 Skill（“边框压字”“只有首页有框”归因）。触发词：pgBorders、页边框、offsetFrom、zOrder、边框压字。
+## r1371C-3 · `w:altChunk`：把一段外部格式（HTML/RTF）整块“锚”进 docx，由打开的应用在打开时合并（来源：Microsoft Learn《AltChunk 类（altChunk）》wordprocessing.altchunk 142,308B，2026-12-16 r1371C 实拉；逐串命中 `a location within a document for the insertion of the contents of a specified file containing external content to be imported into the main WordprocessingML document` / `relationship type ... 2006/afChunk` / `TargetMode attribute value of Internal` / `should ignore the specified alternate content but continue to process the file`；全库 `altChunk` 0、`afChunk` 0）
+
+- **★它不是段落，是锚点**：`<w:altChunk r:id="altChunk1"/>` 指向关系里 `Type=".../2006/relationships/afChunk"`、`TargetMode="Internal"` 的那个部件（示例 `import.htm`）；类型不对、关系不存在、非 Internal 三者任一 → 文档判为 non-conformant。
+- **★合并发生在打开时，不是生成时**：原文说导入后“可以按普通 WordprocessingML 发出、不区分来源” → 生成侧只放锚点与部件，真正的 HTML→Word 转换由打开的应用完成；所以生成的 docx 用纯文本解析器读，锚点位置仍是空的。
+- **★父元素不止 body**：`body`/`tc`/`hdr`/`ftr`/`footnote`/`endnote`/`comment`/`docPartBody` 都能放 → 可把 HTML 片段塞进**表格单元格或页眉**，做“骨架用 docx、内容块用 HTML”的拼装。
+- **★读不了就跳过**：应用处理不了该内容类型时“应忽略该替代内容并继续处理文件”，最好提示未导入 → 交付物里“缺了一段”先查承载应用是否支持该部件类型，而不是怀疑锚点写错。
+- **提升层**：工具（关系三条件与父元素面）/ 工作流（HTML 内容块并入 docx 模板的拼装路径）/ 可复用 Skill（“docx 内容没进来”归因）。触发词：altChunk、afChunk、HTML 转 docx、内容块合并。
+
