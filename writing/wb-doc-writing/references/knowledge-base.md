@@ -774,3 +774,10 @@
 - **★规范示例自身有非法字符**：原文 `<w:bookFoldPrinting w:val=“true” />` 用的是中文全角引号（`“ ”`），直接复制会解析失败；凡从 Learn 页复制的示例，落盘前先替换成半角引号。
 - **提升层**：工具（三件套耦合与默认值）/ 工作流（A5 小册子/论文附录拼版）/ 可复用 Skill（“拼版没生效”“XML 解析失败”归因）。触发词：bookFoldPrinting、bookFoldPrintingSheets、书帖、拼版、全角引号。
 
+## r1373B-1 · `consecutiveHyphenLimit` 的 `val=0` 是“不限”，不是“禁止断字”；它只在开自动断字时才有意义（来源：Microsoft Learn《ConsecutiveHyphenLimit 类（w:consecutiveHyphenLimit）》wordprocessing.consecutivehyphenlimit 134,085B，2026-12-16 r1373B 实拉；逐串命中 `maximum number of consecutive lines of text that can end with a hyphen` / `Once this limit has been reached, the following line shall not be hyphenated regardless of whether or not it meets the criteria needed for hyphenation` / `shall have no limit on the number of consecutive lines of text that can end with a hyphen` / `<w:consecutiveHyphenLimit w:val="2" />` / `Parent Elements settings`；全库 `consecutiveHyphenLimit` 0）
+
+- **★`0` 与“省略”是同一个意思：无限制**：原文写明省略或 `val=0` 都不限制连续断字行数；想“不许断字”得关 `autoHyphenation`（见 §r1372A-1），写 `consecutiveHyphenLimit=0` 只会更放任。
+- **★它管的是“连续几行能带连字符”**：达到上限后，下一行无论多适合断字都不再断 → 视觉上出现“断一断、整一段齐”的锯齿，设 2~3 是论文里的常见折中。
+- **★父元素只有 `settings`**，量纲是整型计数（`CT_DecimalNumber`），不是 twips；写成 `val="720"` 不会报错但等于把上限抬到无意义的大数。
+- **提升层**：工具（0 的语义反转）/ 工作流（论文两端对齐时的断字折中）/ 可复用 Skill（“断字太密/太疏”调参）。触发词：consecutiveHyphenLimit、连续断字、hyphenation、val=0。
+
