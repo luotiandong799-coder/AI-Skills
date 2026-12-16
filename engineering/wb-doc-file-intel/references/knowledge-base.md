@@ -211,3 +211,74 @@
 - **★对校对流程的直接影响**：拿“Word 有没有报红”当错字验收指标，会被 `noProof` 段落整段骗过去（代码片段、术语表、外语引文常被这样设）。自建检查要么忽略 `noProof` 直接跑文本校验，要么在报告里标注“此段不参与”。
 - **★反向红线（合规）**：交付前用 `noProof` 把红线藏起来是掩盖不是修正 → 只允许用在代码/公式/专名段，且要在交付说明里写明哪些段未参与拼写校验。
 - **提升层**：工具（校对假阴性排查）/ 可复用 Skill（“没报错≠没错”）。触发词：noProof、拼写检查、语法检查、假阴性、压制结果。
+
+## r1381A-1 · 书签是“id 配对的区间”，不是名字标签：按 name 去认位置必然错（来源：Microsoft Learn《Bookmark Start》`wordprocessing.bookmarkstart` 200 / 136,391 B 与《Bookmark End》`wordprocessing.bookmarkend` 200 / 135,749 B，2026-12-16 r1381A 实拉；逐串命中 `matched with the appropriately paired end marker by matching the value of the id attribute` / `If no bookmarkEnd element exists subsequent to this element in document order with a matching id attribute value, then the document is non-conformant` / `w:bookmarkStart w:id="0" w:name="testing123"` / `w:bookmarkEnd w:id="0"`；全库 `bookmarkStart` 1 / `w:colFirst` 0）
+
+- **★配对键是 `w:id`，`w:name` 只是显示名**：起点与终点各自带 id，靠 id 相等配对；`name` 不参与配对，重名与否不影响区间判定。
+- **★区间是 DOM 序的，可跨段落**：官方例子起于第一段中部、止于第二段中部 → 抽取“这段属于哪个书签”必须按 XML 顺序扫开闭标记，按段落或单元格边界归并都会截断。
+- **★孤立标记＝不合规文档**：只有 start 而没有其后同 id 的 end（或只有 end 而没有其前同 id 的 start）时文档不合规 → 遇到这种文件先报“书签结构损坏”，不要静默把区间当成整段。
+- **★对抽取的实际影响**：`w:bookmarkStart`/`End` 是零宽标记，不产出任何文字；把它们当 run 处理会在正文里插入空字符或把标记本身输出。
+- **提升层**：工具（书签区间解析）/ 可复用 Skill（DOM 序配对判据）。触发词：bookmarkStart、bookmarkEnd、书签、id 配对、交叉引用锚点。
+
+## r1381A-2 · 表内书签能“只覆盖一列”：区间不是矩形，`colFirst`/`colLast` 才是裁剪依据（来源：Microsoft Learn《Bookmark Start》`wordprocessing.bookmarkstart` 200 / 136,391 B，2026-12-16 r1381A 实拉；逐串命中 `If a bookmark begins and ends within a single table, it is possible for that bookmark to cover discontiguous parts of that table which are logically related` / `a single column in a table` / `colFirst and colLast attributes on this element` / `Represents the following attribute in the schema: w:colFirst`；全库 `w:colFirst` 0）
+
+- **★一个书签可以覆盖表中“不连续的若干段”**：官方明确把“单独一列”列为合法用法 → 只按起止位置取连续区间会多拿相邻列的字。
+- **★裁剪依据是 `w:colFirst`/`w:colLast`**：这两个属性限定该标记涉及的列范围，是表格内书签的正确边界。
+- **★判据**：从表格里抽“书签覆盖的数据”时，先看 start/end 是否落在 `tc` 内，再看 colFirst/colLast；缺一就退化为“按 DOM 连续区间”，须在交付说明里点明可能多含列。
+- **提升层**：工具（表格内区间裁剪）/ 工作流（表格抽取边界核验）。触发词：colFirst、colLast、表内书签、不连续区域。
+
+## r1381A-3 · 超链接有两个目标字段：`r:id` 指外部、`w:anchor` 指本文书签，只读一个必漏（来源：Microsoft Learn《Hyperlink》`wordprocessing.hyperlink` 200 / 181,473 B，2026-12-16 r1381A 实拉；逐串命中 `whose target is specified by the relationship with an Id attribute value of rId10` / `Anchor` · `Hyperlink Anchor` · `Represents the following attribute in the schema: w:anchor`；全库 `w:anchor` 1 / `r:id` 22）
+
+- **★两个目标通道**：`r:id` 指向包内关系（rels）里的外部 URL/文件；`w:anchor` 指向本文档里的书签名（内部跳转）。同一元素可能只用其中一个。
+- **★抽取超链接必须先解 rels**：只读 `w:hyperlink` 会得到“Click here”这种人话，拿不到 URL；只读 `r:id` 而文档里没有对应 rels 条目时，该 id 悬空。
+- **★显示文本在子 run 里，可能被拆成多段**：子 run 拼起来才是完整显示文本；书签标记可能夹在中间（见 r1381A-1）。
+- **★判据**：做“链接清单”时输出三元组（显示文本 / r:id 解出的目标 / anchor 指向的书签名），外部与内部分开；只给 URL 会把内部跳转全标成空。
+- **提升层**：工具（超链接双通道解析）/ 可复用 Skill（链接清单三元组）。触发词：hyperlink、r:id、w:anchor、内部跳转、链接清单。
+
+## r1381B-1 · `w:noBreakHyphen` 是真连字符：抽取丢掉它会把复合词拼成一个错词（来源：Microsoft Learn《Non Breaking Hyphen Character》`wordprocessing.nobreakhyphen` 200 / 133,583 B，2026-12-16 r1381B 实拉；逐串命中 `shall be placed at the current location in the run content` / `the equivalent of Unicode character 002D (the hyphen-minus)` / `it shall not be used as a line breaking character` / `display using the same glyph as the hyphen-minus character`；全库 `noBreakHyphen` 0）
+
+- **★它是“字形等于连字符、但不许断行”的字符**：规范明写等价于 U+002D、同字形，唯一差别是不作换行点 → **文本层面它是真字符，必须保留为 `-`**。
+- **★丢了它会改词**：`s-entence` 这种被强制保留的连字符一旦被抽取器跳过，读出就是 `sentence`——复合词、型号（`AB-12`）、负号表达全变样。
+- **★与 `w:tab`/`w:br` 不同类**：那两个是排版分隔符，这个产出可读字符；把它们一并“清洗成空格”会把连字符变成词间隔。
+- **★计数口径**：它占一个字位（显示即一个 `-`），统计字数时计入；交付“字数核对”前先确认抽取器没有静默吞掉它。
+- **提升层**：工具（字符映射表）/ 可复用 Skill（不可见符分类纪律）。触发词：noBreakHyphen、不间断连字符、U+002D、复合词被吞。
+
+## r1381B-2 · `w:softHyphen` 是零宽可选连字符：抽取必须丢弃，且不得计字数（来源：Microsoft Learn《Optional Hyphen Character》`wordprocessing.softhyphen` 200 / 133,595 B，2026-12-16 r1381B 实拉；逐串命中 `An optional hyphen is a character which can be used as a line breaking character` / `it shall have zero width` / `it shall display using the hyphen-minus character` / `mark locations where a word can optionally be hyphenated`；全库 `softHyphen` 0）
+
+- **★平时是零宽、只在断行处显形**：规范两种态——未用于断行时 zero width，用于断行时才显示成 `-` → 屏幕上看到的连字符可能根本不在数据里。
+- **★抽取正确处理是“直接删”**：保留它在文本里会得到 `hyph-` 形式的伪连字符；转成空格则把词拆开。**唯一正确动作是丢弃且不产生任何替代字符**。
+- **★反面用法（生成端）**：要给长词做“可选断词”才写它；写了但没断行，外观与原文完全一致，肉眼查不出。
+- **★判据**：抽取后做“ASCII 抽查”——若文本里出现不该有的 `-`（尤其词中、词尾），先怀疑 `softHyphen` 没被清；反向核对时把两者分别计数（noBreakHyphen 计入、softHyphen 不计）。
+- **提升层**：工具（字符清洗）/ 工作流（抽取后 ASCII 抽查）。触发词：softHyphen、可选连字符、零宽、断词。
+
+## r1381B-3 · `w:lastRenderedPageBreak` 是“上次保存时的分页位置”，不是真分页：拿它切页会错（来源：Microsoft Learn《Position of Last Calculated Page Break》`wordprocessing.lastrenderedpagebreak` 200 / 133,149 B，2026-12-16 r1381B 实拉；逐串命中 `delimited the end of a page when this document was last saved by an application which paginates its content` / `allow other applications (e.g. assistive software) to utilize this information` / `w:lastRenderedPageBreak` / `occurred between the word end and the word of`；全库 `lastRenderedPageBreak` 2）
+
+- **★它是渲染快照，不是文档结构**：只在“上次保存它的应用做过排版”时存在，且只代表那次的版面。
+- **★换字体/纸张/版本就失效**：正文字体、页边距、默认样式任一变化，真实分页就会移动，而标记不会跟着变 → 据此切页会把段落切到错的页。
+- **★能干什么**：做“粗略页数估计”“定位大致页码”，或给辅助软件一个起点；不能当“这一页有哪些内容”的权威边界。
+- **★与真分页的区别**：真分页靠 `w:br w:type="page"`、`pageBreakBefore`、节属性（`sectPr`）里的分页开关；这些是意图，`lastRenderedPageBreak` 是结果残留。
+- **提升层**：工具（分页信号分级）/ 可复用 Skill（快照≠结构）。触发词：lastRenderedPageBreak、分页标记、页码估算、版面漂移。
+
+## r1381C-1 · `w:vanish` 隐藏的是“显示”，不是数据：抽取要不要包含它是口径问题（来源：Microsoft Learn《Hidden Text》`wordprocessing.vanish` 200 / 133,367 B，2026-12-16 r1381C 实拉；逐串命中 `whether the contents of this run shall be hidden from display at display time` / `an application can have settings to force hidden text to be displayed` / `This formatting property is a toggle property` / `leave the formatting applied at previous level in the style hierarchy`；全库 `w:vanish` 0）
+
+- **★文字仍在 XML 里，只是不显示**：`vanish` 是显示开关，被隐藏的 run 照样带 `w:t` → 任何“只取 `w:t`”的抽取都会把隐藏文字当正文抓进来。
+- **★它还能被应用强制显示**：规范留了“强制显示隐藏文字”的应用设置 → 同一份文档在别人机器上可能是可见的；判断“这段到底该不该算正文”没有唯一答案。
+- **★三级状态同前**：省略＝沿样式链；链上从未出现＝不隐藏。所以“某段被隐藏”可能来自它套用的字符样式而不是它自己。
+- **★判据（口径先行）**：交付正文默认**排除** `vanish` 段并在说明写“已排除隐藏文字 N 段”；做比对/审计时反而要**包含**并标注来源，否则两版差异会被隐藏文字抹平。
+- **提升层**：工具（可见性过滤）/ 可复用 Skill（隐藏≠不存在）。触发词：vanish、隐藏文字、显示开关、正文口径。
+
+## r1381C-2 · `w:webHidden` 只影响网页视图：同一文档“网页版”和“打印版”正文可以不一样（来源：Microsoft Learn《Web Hidden Text》`wordprocessing.webhidden` 200 / 133,652 B，2026-12-16 r1381C 实拉；逐串命中 `when the document is being displayed in a web page view` / `this setting should not affect a normal paginated view of the document` / `w:webHidden`；全库 `webHidden` 0）
+
+- **★作用域被规范写死**：只在 web page view 隐藏，**明确要求不影响分页视图** → 打印/PDF 导出时它照常出现。
+- **★与 `vanish` 是两把钥匙**：`vanish` 管所有视图，`webHidden` 只管网页视图；同一段可能只带后者，于是“网页看不见、PDF 里却有”。
+- **★抽取判据**：做网页渲染/HTML 转换时排除 `webHidden`；做 PDF/打印抽取时**不能排除**，否则两路结果不自洽。
+- **★排查话术**：客户说“网页版没问题，导出的 PDF 多了一段”——先查 `webHidden`，不是模板错。
+- **提升层**：工具（视图相关过滤）/ 工作流（多路导出一致性核对）。触发词：webHidden、网页视图、打印视图、导出不一致。
+
+## r1381C-3 · `w:specVanish` 只对段落标记生效：拿它判“空段落”会判错（来源：Microsoft Learn《Paragraph Mark Is Always Hidden》`wordprocessing.specvanish` 200 / 134,147 B，2026-12-16 r1381C 实拉；逐串命中 `shall always behave as if it is hidden, even when hidden text is being displayed` / `This property shall only be used to specify that a paragraph mark shall never be used to break the end of a paragraph` / `If this element is applied to any other run, it can be ignored`；全库 `specVanish` 0）
+
+- **★合法用途只有一个**：让**段落标记**永远不显示，用途是让段落样式能作用在“段中的一部分”而不出现多余空段（老式目录排版手法）。
+- **★用在别的 run 上直接被忽略**：规范写明可忽略 → 在正文 run 上看到它不是“这段被隐藏”的信号，别据此过滤。
+- **★对结构判定的影响**：段落标记被隐藏后段落依然存在、依然是独立段 → 用“可见段落标记”数段会少算；判空段要看段内有无 `w:t`/`w:drawing` 等内容，而不是看标记是否可见。
+- **★与 `vanish` 的组合**：`specVanish` 是“永远隐藏”，`vanish` 是“按开关隐藏”；两者同时出现时前者压过后者。
+- **提升层**：工具（段落结构判定）/ 可复用 Skill（标记可见性≠结构存在）。触发词：specVanish、段落标记、空段落判定、目录排版。
