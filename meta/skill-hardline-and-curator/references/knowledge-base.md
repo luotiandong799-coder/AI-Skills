@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.0.0
+version: 1.5.0
 agent_created: true
 module: META
 description: >-
@@ -77,3 +77,24 @@ description: >-
 - **★"包装外部 CLI/API"属于技能**：凡经 terminal/web_extract 能调到的，没有理由为它维护一套 Python 集成。
 - **★判据反过来也成立**：一个技能若反复要求模型自己写解析器、重试、鉴权，说明缺的是**脚本或工具**，不是更长的说明文字。
 - **判据**：新能力先问"照说明做能不能稳定复现"；不能 ⇒ 做工具，能 ⇒ 做技能。**提升层**：可复用 Skill（能力形态选择）/ 工具（实现形态）。触发词：Skill or Tool、instructions + shell、auth flows、must execute precisely every time、binary/streaming/real-time、包装外部 CLI。
+## r1386A-1 · 调用面是技能的第一属性：手动触发与模型触发两态必须显式声明，描述写法随调用面切换（来源：GitHub `mattpocock/skills`·`.agents/invocation.md`，SHA `4877b32cd55bf708be61d90b95b720003f0ffdb5`，2026-12-16 r1386A 经 GitHub MCP 实拉全文；逐串命中 `Set disable-model-invocation: true in the frontmatter (Claude Code) and policy.allow_implicit_invocation: false in agents/openai.yaml (Codex)` / `The description is human-facing: a one-line summary read by a person browsing slash-commands. Strip trigger lists` / `The description is model-facing and keeps rich trigger phrasing` / `could the model usefully reach for this autonomously? (Reuse is the reason to extract a skill, not the test.)` / `Keep the two in sync: a skill is user-invoked in both harnesses or neither`；全库 `allow_implicit_invocation` 0 命中）
+
+- **★两态要写在同一处、成对出现**：手动触发 = `disable-model-invocation: true` + `policy.allow_implicit_invocation: false`；模型触发 = 两个都不写。**只写一半就是两套 harness 里行为不一致**——一边能自动触发、一边不能，等于同一技能两份人格。
+- **★描述是写给"谁"看的，由调用面决定**：模型触发保留触发短语（"当用户要…/提到…/要求…"），因为是给模型做匹配用的；手动触发**删掉触发清单**，只留一句人能扫懂的能力摘要——手动技能的描述堆满"Use when…"，既不会被模型用、又让人读得累。
+- **★判定标准不是"有没有复用价值"，而是"模型能不能自己想到要用它"**：复用价值只解释"为什么值得抽成技能"，不解释"该不该自动触发"。高危/昂贵/需要人拍板的（发布、付款、删库、对外沟通）一律手动触发。
+- **★判据**：一个技能设了禁自动调用，描述里还写着 5 条 "Use when…" ⇒ 描述写错了面；一个技能默认自动触发，描述却是"这是一个用于…的工具" ⇒ 模型永远匹配不上。**提升层**：模型（自动触发命中率）/ 可复用 Skill（双清单模板）。触发词：invocation、user-invoked、model-invoked、disable-model-invocation、allow_implicit_invocation、human-facing description。
+
+## r1386A-2 · 跨技能依赖只认"点名 Skill 工具"，深链与裸 `/name` 都不算调用（来源：同上；逐串命中 `Call the Skill tool with "grilling"` / `not deep ../other-skill/FILE.md cross-references, and not a bare /skill-style mention left for the model to interpret` / `Naming the tool is what gets it fired: most harnesses expose skill invocation as a tool the model calls, and spelling that out gets a higher hit rate` / `Dropping the leading / also keeps this harness-neutral` / `The Skill tool takes one skill per call. A step that needs two skills is two calls, not one call with two names`）
+
+- **★依赖要写成一条指令，不是一条路径**：`Call the Skill tool with "X"` 是唯一可靠写法。写 `../other-skill/FILE.md` 让模型自己去读文件，绕过技能的加载与授权路径（换 harness 即失效）；写裸 `/name` 是把"命令"当成普通文本，模型可能只当名词读过去。
+- **★点名工具比点名技能命中率高**：多数 harness 把技能调用暴露成一个工具，把"调工具"这三个字写出来，触发率明显高于在正文里丢一个 `/name` 等人猜。
+- **★去掉前导 `/` 反而更稳**：`/` 绑定某一家 harness 的触发语法，纯技能名是中立写法，换宿主不用改。
+- **★一次只调一个，两个就写两次**：`Call the Skill tool twice, for "A" and "B"`；写成"用 A 和 B"会被读成一次调用塞两个参数，结果只跑到一个。
+- **★判据**：正文出现 `../` 跨技能文件引用 ⇒ 改成点名调用；出现"用 X 技能和 Y 技能"⇒ 拆成两句"twice, for"。**提升层**：工具（技能调用路径）/ 工作流（多技能串联写法）。触发词：Call the Skill tool、cross-reference、bare /name、harness-neutral、one skill per call。
+
+## r1386A-3 · 可达性不变量：手动技能永不可被其它技能调用，前置条件必须改写成"给人的指令"（来源：同上；逐串命中 `A user-invoked skill may invoke model-invoked skills, but it can never reach another user-invoked skill` / `Each harness excludes a user-invoked skill from the model's reach in its own way, so nothing but the human can fire it: no other skill can` / `phrase it as an instruction for the human to act on: "tell the user to run /setup-matt-pocock-skills", never as a Skill tool call` / `Merely reading GLOSSARY.md for vocabulary is a one-line prose pointer, not the domain-modeling skill`）
+
+- **★可达性是单向的**：手动技能可以调模型技能；模型技能永远调不到手动技能（点名也不行，宿主层面已经把它从模型可达集合里摘掉）。**所以"前置条件"不能写成调用。**
+- **★前置条件是手动技能时，改成一句给用户看的话**："先让用户运行 `/setup-…`"，而不是 `Call the Skill tool with "setup-…"`——后者在模型侧必然失败，还会被误判成"技能写错了"。
+- **★引用分三档，只有第三档算调用**：① 纯词表指针（"术语见 GLOSSARY"）——一行说明；② 主动纪律（挑战用词、补边界场景、写 ADR、就地更新词表）——这才是那个技能；③ 工具调用。把 ① 写成 ③ 会让技能链无谓变长，把 ② 当 ① 会让纪律失效。
+- **★判据**：技能里写了"调用某手动技能"⇒ 改成"提示用户运行"；写了"参考 X 技能的做法"却没有任何动作 ⇒ 要么删掉，要么写成明确的主动纪律。**提升层**：工作流（前置依赖与门控）/ 模型（不把引用误当调用）。触发词：reachability、user-invoked chain、tell the user to run、passive vs active、GLOSSARY pointer。
