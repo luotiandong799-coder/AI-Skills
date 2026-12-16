@@ -103,3 +103,32 @@
 - **★流式命令要"逐行一对象、含失败"**：`watch` 每行一个 JSON 对象，**前面已经报过的条目之后出现的失败也要照发**，不能因为流已开就吞掉尾部错误。
 - **★人读输出要清洗控制字符，机器输出保原值**：人类可读报告对数据值里的**终端控制与双向控制字符（bidi）**做清洗，内嵌换行显示为转义；**JSON 保留原值**。判据：把带 bidi 的不可信文本直接打到终端 ⇒ 显示顺序被改写、审计者看到的是假内容。
 - **★提升层：工具（CLI 输出契约）／工作流（失败归类与流式消费）／可复用 Skill（报告渲染两侧分离的检查表）**。与 r1350B-5（改写器与门禁交整份不交补丁）互补：那条管"交什么"，本条管"怎么交、失败怎么交"。
+
+## r1390C-1 · 护栏的作用域是"事件 × 工具"两维：四个检查点至少留一个，默认查全部工具
+
+- **来源**：n8n《Guardrails and approvals》（docs.n8n.io/build/build-and-manage-agents/guardrails-and-approvals.md，10,148 B，2026-12-17 r1390C 实拉；逐串命中 `n8n selects all four by default, and you must keep at least one` / `User messages agent` / `Agent responds to user` / `Agent calls a tool` / `Tool responds to agent` / `Use Run on all tools … It's on by default. Turn it off to select specific tools. This applies to the two tool events` / `Guardrails are rules you attach to an agent. They apply to the whole agent, so you set them up once instead of on each tool`）。
+- **★作用域两维**：检查点（用户→agent / agent→用户 / agent 调工具 / 工具回 agent）× 工具范围（全部工具 or 指定工具）；工具范围只作用于后两个工具事件。
+- **★规则挂在 agent 级一次配好**，不是逐工具配；逐工具配必然漏配。
+- **判据**：说"护栏没拦住"先查挂在哪一维——只挂"agent 回用户"拦不住入站注入与工具出站；只挂指定工具就查不到其他工具。**提升层**：工作流（检查点覆盖面）+ 工具（作用域配置）。
+
+## r1390C-2 · 三种响应里"脱敏后继续"只适用于确定性匹配类；模型判定类只能拦或送审
+
+- **来源**：同上（逐串命中 `Block execution` / `Redact the match` / `Send to review` / `Pattern-based types (keywords, PII, secret keys, URLs) support all three. Model-based types (jailbreak, NSFW, topical alignment) and custom workflow guardrails support Block execution or Send to review`）。
+- **★三档响应**：拦停（不执行）/ 脱敏（删掉命中片段继续）/ 送审（交审批后按结论继续）。
+- **★可用组合由检测方式决定**：模式匹配类（关键词/PII/密钥/URL）三档全支持；模型判定类（越狱/NSFW/话题对齐）与自定义工作流只支持拦停或送审——因为它们给不出精确可删的匹配片段。
+- **判据**：想"把敏感片段抹掉再放行"就只能用确定性匹配类；给模型判定类配脱敏＝无效配置（系统会挡掉或退化成拦停）。**提升层**：工作流（响应档位的选择）。
+
+## r1390C-3 · 审批的失效方向是"放行"：人工审核关掉则护栏不跑、审批送不到则工具照跑——关键动作必须另加确定性硬拒
+
+- **来源**：同上（逐串命中 `If human review is off on the instance, the agent's guardrails don't run` / `If a review request can't reach a reviewer, the tool call continues`）。
+- **★两条 fail-open**：实例上关掉人工审核 ⇒ 整个护栏层不执行；审批请求送不到评审人 ⇒ 调用继续执行（不是挂起、不是拒绝）。
+- **★所以"有审批"不等于"有拦截"**：只配 Send to review 的高风险动作，在通道故障/无人应答时等于无保护。
+- **判据**：不可逆/花钱/对外发送的动作，必须叠加一条可离线执行的 Block 规则（或工具侧硬限制），审批只作为"额外的人工确认"，不能当唯一防线。**提升层**：工作流（失效方向设计）/ 工具（硬拒兜底）。
+
+## r1390C-4 · 审批路由分权与预算口径：护栏审批只能走审批流、工具审批可走通道/会话/审批流；预算按会话与按月、含记忆与护栏成本
+
+- **来源**：同上（逐串命中 `Guardrail reviews always use an approval workflow, while tool approvals can route to a connected channel, the user in the chat, or an approval workflow` / `For an MCP server tool, set Require approval to Ask all or Ask selected` / `Budgets cover the estimated cost of the agent's model, including memory and guardrail checks` / `Cost cap per session … Monthly budget … Budget alert … Increase cap`）。
+- **★护栏审批只能走审批工作流**（不能发到聊天通道）；**工具审批三选一**：已连通道（Slack/Teams 等）、会话里的用户、审批工作流；MCP 工具还支持 `Ask all` / `Ask selected`。
+- **★路由到第二方**（经理/HR/管理员）可让终端用户无感、由有权者承担敏感动作；路由到工作流则可"清晰案例自动批、其余才找人"。
+- **★预算口径**：按会话上限与月度预算，估算成本**包含记忆与护栏检查**的开销；到限即停并提供"提高上限"入口，先设预算告警百分比。
+- **判据**：要"谁批、从哪批、批到什么程度"三件事都写清；预算按会话封顶防单次失控、按月封顶防累积失控。**提升层**：工作流（审批路由与预算治理）。
