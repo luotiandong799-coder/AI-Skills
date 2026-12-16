@@ -308,3 +308,26 @@
 - **★父元素只有 `comment`**：`commentPr` 挂在单条批注下，与 r1364B 的"作者表按表分、批注按 0 基索引取作者"是两条独立轴线——一个是身份，一个是外观。
 - **提升层**：工具（两个布尔的归属与作用）/ 工作流（模板批注的排布稳定性）/ 可复用 Skill（"批注框错位"归因）。触发词：commentPr、anchor、moveWithCells、sizeWithCells、autoFill、批注框位置。
 
+## r1373C-1 · “缩放到一页”是两层开关：`sheetPr/pageSetUpPr/@fitToPage` 是总闸，`pageSetup/fitToWidth|fitToHeight` 只是页数（来源：Microsoft Learn《PageSetupProperties 类（pageSetUpPr）》《PageSetup 类（pageSetup）》spreadsheet.pagesetupproperties 132,569B、spreadsheet.pagesetup 146,237B，2026-12-16 r1373C 实拉；逐串命中 `Flag indicating whether the Fit to Page print option is enabled` / `Number of horizontal pages to fit on` / `Number of vertical pages to fit on` / `Parent Elements sheetPr`；全库 `fitToPage` 0、`pageSetUpPr` 0，`fitToWidth` 5 均为 r1369B-2 的“fitTo 压 scale”语境）
+
+- **★两处在两个部件里**：总闸 `sheetPr/pageSetUpPr/@fitToPage` 在 `sheetPr`（工作簿工作表级），页数 `fitToWidth`/`fitToHeight` 在 `worksheet/pageSetup`；只改 `pageSetup` 写 `fitToWidth="1"` 而 `fitToPage` 没开 = 不缩放、按 `scale` 打。
+- **★先开总闸再给页数**：`fitToPage="1"` 与 `fitToWidth="1" fitToHeight="0"` 组合才是“宽压成一页、纵向不限”（0 在页数位表示不约束该方向，本页只给“unsignedInt 页数”，未给 0 的特殊语义 → 该细节标未核实）。
+- **★`fitToWidth` 数值不是比例**：它是“横向最多几页”，与 `scale`（百分比）互斥；既想 90% 又想“一页宽”时实际以 fitTo 为准（r1369B-2 已证）。
+- **★`firstPageNumber` 省略即自动**：原文 `If no value is specified, then 'automatic' is assumed` → 想让续编从 1 起要显式写值，省略拿到的是它自己推断的页码。
+- **提升层**：工具（总闸与页数分居两处）/ 工作流（打印模板“一页宽”可复现）/ 可复用 Skill（“设了一页宽还分页”归因）。触发词：fitToPage、pageSetUpPr、fitToWidth、fitToHeight、缩放到一页、firstPageNumber。
+
+## r1373C-2 · `sheetPr/@enableFormatConditionsCalculation=false` 会让色阶/数据条/Top N 的阈值“算不出来”；同层还有 `codeName` 与 `filterMode`（来源：Microsoft Learn《SheetProperties 类（sheetPr）》spreadsheet.sheetproperties 145,922B，2026-12-16 r1373C 实拉；逐串命中 `If set to false, then the min/max values of color scales or databars or threshold values in Top N rules shall not be updated` / `the conditional formatting "calc" is off` / `stable name of the sheet, which should not change over time` / `whether the worksheet has one or more autofilters or advanced filters on`；全库 `enableFormatConditionsCalculation` 0、`codeName` 0、`filterMode` 0）
+
+- **★关掉它条件格式就“不重算”而不是“不显示”**：格式化仍套用，但色阶的 min/max、数据条的端点、Top N 的阈值停留在写入时的旧值 → 批量生成报表后出现“色阶不对齐”多半是这项被置了 false。
+- **★它的正规用法是“批量写入期暂关”**：原文说明设 false 适合程序化连续设置条件格式、写完后统一重算；手工改表时不要动它。
+- **★`codeName` 是给代码用的稳定名**：不随用户改工作表标签变化（`name` 在 `workbook/sheets` 里），脚本按 `codeName` 找表比按中文标签找表稳。
+- **★`filterMode` 只是状态标记**：表示“本表有自动筛选/高级筛选在开”，不是开关；筛选状态本身在 `autoFilter` 上，清筛选后这位置零。
+- **提升层**：工具（三个属性各管什么）/ 工作流（脚本批量上条件格式的正确收尾）/ 可复用 Skill（“色阶不同步/找不到表”归因）。触发词：sheetPr、enableFormatConditionsCalculation、codeName、filterMode、条件格式不重算。
+
+## r1373C-3 · 打印设置分两半：`pageSetup` 上的分辨率/份数只是“本次打印参数”，设备专属设置另存 devMode 部件并由 `@id` 关系指向（来源：Microsoft Learn《PageSetup 类》spreadsheet.pagesetup 146,237B 与《PrintOptions 类》spreadsheet.printoptions 135,372B，2026-12-16 r1373C 实拉；逐串命中 `Relationship Id of the devMode printer settings part` / `Horizontal print resolution of the device` / `Printer-specific settings are stored separately in the Printer Settings part as defined in §15.2.15`；全库 `devMode` 0）
+
+- **★`pageSetup/@id` 不是普通编号，是关系 ID**：它指向包内 devMode（打印机设置）部件，形如 `rId1`；手改时缺关系会让打印参数整段失效。
+- **★两处的分工**：`horizontalDpi`/`verticalDpi`/`copies` 这类写在 `pageSetup` 上；纸张来源、双面、装订等设备级项在 devMode 部件里——所以“同一文件在别的打印机上版式变了”不是表格的问题，是 devMode 随机器变了。
+- **★跨机器交付时的处置**：要保证版式可复现，只依赖 `pageSetup`+`printOptions` 的显式值，别指望 devMode；把文件发给别人前最好清掉/重设打印区域。
+- **提升层**：工具（关系 ID 与分离存储）/ 工作流（打印模板跨机复现）/ 可复用 Skill（“换打印机版式漂移”归因）。触发词：pageSetup id、devMode、Printer Settings part、horizontalDpi、换打印机版式变了。
+
