@@ -185,3 +185,27 @@
 - **★编辑 pin 数据可直接造边界 case**，也可把历史执行里取到的 JSON 复制进来当样本——测试数据与真实数据同形但可控。
 - **判据**：pinned 样本让每次测试的输入完全一致，但**也意味着测不到上游真实波动**；上线前必须 unpin 跑一遍真实数据。
 - **提升层**：工作流（可复现测试）+ 工具（构建期取样）。
+
+## r1392A-1 · Code 节点不跑表达式引擎：`Custom n8n functionality` 标记的方法在代码里会静默给错值
+
+- **来源**：n8n《Use built-in shortcuts》（build/code-in-n8n/use-built-in-shortcuts.md，3,734 B，2026-12-17 r1392A 实拉；逐串命中 `The Code node runs plain JavaScript against native Luxon, not n8n's expression engine` / `any entry marked Source: Custom n8n functionality … may not exist, or may behave differently` / `use toFormat() instead of the n8n-only DateTime.format()` / `n8n's expression version accepts (amount, unit), while native Luxon's version only accepts a single Duration-like object` / `Using the expression-style signature in the Code node won't error, but won't produce the expected result either` / `All data transformation functions … are only available in the expressions editor, not the Code node`）。
+- **★两套环境**：表达式编辑器跑 n8n 自己的引擎；Code 节点跑原生 JS + 原生 Luxon，**同一方法名两边不等价**。
+- **★三类落差**：① 标记 `Custom n8n functionality` 的方法在 Code 里可能不存在（`DateTime.format()` → 换 `toFormat()`）；② 同名不同签名（`DateTime.plus()/minus()` 表达式收 `(amount, unit)`，Luxon 只收 `{days:7}` 这类 Duration 对象）；③ 顶层转换 helper（`$if()`、`$jmespath()` 等）只在表达式编辑器可用。
+- **判据**：Code 里报 `... is not a function` 或**不报错但结果不对**，先查该方法是否被标 Custom；后者更危险——签名不合不抛错，只算错。
+- **提升层**：工具（节点 API）+ 工作流（表达式/代码分界）。
+
+## r1392A-2 · Code 节点能力边界：默认整批跑一次、碰不到文件与网络、Cloud 只给 crypto/moment
+
+- **来源**：n8n《Using the Code node》（build/code-in-n8n/using-the-code-node.md，10,524 B，同轮实拉；逐串命中 `Run Once for All Items: this is the default` / `You can't access the file system or make HTTP requests` / `n8n Cloud, you can't import external npm modules … crypto … moment` / `Pyodide is removed from n8n 2.0` / `It doesn't include a Python executable` / `The Code node takes longer to process Python than JavaScript` / `Supports … Promises`）。
+- **★模式默认是"整批一次"**：`Run Once for All Items` 为默认，要逐条才算 `Run Once for Each Item`——与"节点逐 item 迭代"是两件事，别混。
+- **★能力三缺**：不能读文件系统、不能发 HTTP（改用 Read/Write File 与 HTTP Request 节点）；Cloud 版只能 import `crypto` 与 `moment`，引外部 npm 只有自托管可配。
+- **★Python 不可依赖**：Pyodide（WebAssembly 版，非真 Python 解释器，包仅限 Pyodide 自带）已在 2.0 移除；即便可用也比 JS 慢（多一层编译）。判据：脚本里 `require('axios')`、`import requests`、`fs.readFile` 一律不可能通。
+- **提升层**：工具（节点约束）+ 工作流（该用节点还是该写代码）。
+
+## r1392A-3 · 数据单元只有 `json` 与 `binary` 两个口袋；`$input` 取值要带分支号与运行序号
+
+- **来源**：n8n《Understand n8n's data structure》（build/work-with-data/understand-n8ns-data-structure.md，4,792 B）+《Nodeinputdata》（…/expression-reference/nodeinputdata.md，2,636 B），同轮实拉；逐串命中 `Wrap each item in another object, with the key 'json'` / `Base64 encoded binary data (required)` / `n8n automatically adds the json key if it's missing … only … Function or Code nodes` / `When building your own nodes, you must still make sure the node returns data with the json key` / `$input.all(branchIndex?, runIndex?)` / `The output branch index … Defaults to the first branch` / `Returns the input item currently being processed`。
+- **★两口袋**：每个 item 只装 `json` 与 `binary`（binary 内含 `data`(base64 必填)、`mimeType`、`fileExtension`、`fileName`）；二进制不进 json，表达式里摸不到。
+- **★自动补键只限 Code/Function**：0.166.0 起这两个节点会自动补 `json` 键并把结果裹成数组；**自建节点不会**，必须自己补——否则下游整个 item 读空。
+- **★取值要带双索引**：`$input.all/first/last(branchIndex?, runIndex?)` 默认都取 0 号分支、0 次运行；多分支输出或节点跑过多次时，不给索引就拿错那一份。`$input.item` 只在"逐条处理"语境下有意义。
+- **提升层**：工具（数据契约）+ 工作流（跨节点传值）。
