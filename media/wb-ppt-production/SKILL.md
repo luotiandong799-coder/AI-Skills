@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.12.0
+version: 1.13.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -372,3 +372,33 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★`clrMap` 的映射语义不重复**：颜色映射规则见 r1361C 的母版节，本节只记“讲义母版也带一份自己的 `clrMap`”。
 - **提升层**：工具（有序子元素 + 四 IdLst 并列）/ 工作流（生成 presentation.xml 的插入位置）/ 可复用 Skill（“打开要修复”“改母版没生效”归因）。触发词：sldMasterIdLst、sldIdLst、notesMasterIdLst、handoutMasterIdLst、handoutMaster、presentation.xml 顺序。
 
+## r1370C-1 · 幻灯片文字的默认格式在母版的 `txStyles` 里，三段各管一类（来源：Microsoft Learn《TextStyles 类（txStyles）》，2026-12-16 r1370C 实拉；逐串命中 `This element specifies the text styles within a slide master` / `Within this element is the styling information for title text, the body text and other slide text as well` / `This element is only for use within the Slide Master and thus sets the text styles for the corresponding presentation slides` / `<a:latin typeface="+mj-lt"/>` / `Parent Elements sldMaster (§19.3.1.42)`；全库 `txStyles` 0、`titleStyle` 0、`bodyStyle` 0、`otherStyle` 0）
+
+- **★三段分工**：`titleStyle`（标题）、`bodyStyle`（正文/内容占位符）、`otherStyle`（其余文本），三块都在 `txStyles` 下，父元素是 `sldMaster`。改“演示文稿默认字号/字体”改这里，不是逐页改。
+- **★只属于母版**：原文 `only for use within the Slide Master` —— 版式和幻灯片都不该带 `txStyles`；写在别处不生效，也不该指望它“全局生效”。
+- **★默认格式会被逐页显式格式盖掉**：`txStyles` 给的是继承起点（示例里是 `defRPr` 级别的默认），幻灯片占位符自己带了 `sz`/`b` 就赢。判据：**“母版字号改了，某几页没变”＝那几页占位符有显式字号**，去页面清，不是母版没保存。
+- **★字体走主题引用而不是写死字体名**：示例用 `typeface="+mj-lt"`（主题主字体·拉丁）/`+mj-ea`（东亚）/`+mj-cs`（复杂文种）三路。中文标题要跟主题走就写 `+mj-ea`，写死“微软雅黑”就与主题切换脱钩。
+- **提升层**：工具（母版文本样式位置与三段分工）/ 工作流（统一改字号/字体的正确入口）/ 可复用 Skill（“母版改了页面没变”归因）。触发词：txStyles、titleStyle、bodyStyle、otherStyle、母版字号、+mj-ea。
+
+## r1370C-2 · 纠正：`sldLayoutIdLst` 不在 `presentation` 里，而在 `sldMaster` 里 —— IdLst 是两层结构不是并列四张（来源：Microsoft Learn《SlideLayoutIdList 类（sldLayoutIdLst）》《SlideMasterIdList 类（sldMasterIdLst）》《NotesMasterIdList 类（notesMasterIdLst）》，2026-12-16 r1370C 实拉；逐串命中 `This list is contained within the slide master and is used to determine which layouts are being used within the slide master file` / `Each layout within the list of slide layouts has its own identification number and relationship identifier` / `Parent Elements sldMaster (§19.3.1.42)` / `Parent Elements presentation (§19.2.1.26)`（后两条分属 sldMasterIdLst 与 notesMasterIdLst）；全库 `sldLayoutIdLst` 0，r1369C-3 的“四张 IdLst 并列”表述为并列表，本轮据原文改正）
+
+- **★层级是三层，不是并列**：`presentation` 直接带 `sldMasterIdLst`（母版清单）/`notesMasterIdLst`（备注母版清单）/`handoutMasterIdLst`（讲义母版清单）/`sldIdLst`（幻灯片清单）；而 **`sldLayoutIdLst` 的父元素是 `sldMaster`** —— 版式清单挂在母版部件内部，一个母版一套版式。
+- **★这解释了“一个 pptx 为什么能有多套版式体系”**：多个母版各带自己的 `sldLayoutIdLst`，版式 id 只在“该母版内 + 整份文档内”唯一（原文 `uniquely identifies it within both the presentation document and the particular master slide within which it is used`），所以新增母版时不能沿用别的母版的版式 id。
+- **★改母版结构时要动两处**：加一个版式 → 版式部件自身 + 所属 `sldMaster/sldLayoutIdLst` 加一条（含 `r:id`）；只在母版里加而关系没建，PowerPoint 会报“需要修复”。
+- **★`notesMasterIdLst` 与 `sldMasterIdLst` 才是真并列**：两者都是 `presentation` 的直接子元素、各指一种母版部件；讲义母版清单同理。并列表述只对这四张成立，`sldLayoutIdLst` 不在其中。
+- **提升层**：工具（三层 IdLst 归属与 id 唯一域）/ 工作流（多母版模板的结构编辑）/ 可复用 Skill（“加了版式打不开/修复”归因）。触发词：sldLayoutIdLst、sldMasterIdLst、notesMasterIdLst、版式清单、母版。
+
+## r1370C-3 · `presentationPr` 是放映之外的“属性中枢”：`showPr`、`prnPr`、`clrMru` 三个同级子在同一个独立部件里（来源：Microsoft Learn《PresentationProperties 类（presentationPr）》，2026-12-16 r1370C 实拉；逐串命中 `This element functions as a parent element within which additional presentation-wide document properties are contained` / `Root element of PresentationML Presentation Properties part` / 子元素 `clrMru (Color MRU)` / `prnPr (Printing Properties)` / `showPr (Presentation-wide Show Properties)`；全库 `presentationPr` 3（r1368C-2 只讲 showPr 的四个开关与模式，未讲部件位置与同级子元素）、`clrMru` 1、`prnPr` 1）
+
+- **★增量：`showPr` 不是 `presentation.xml` 的子元素**，它和 `prnPr`（打印属性）、`clrMru`（最近使用颜色）、`extLst` 一起住在**独立部件**（Presentation Properties part）里。想改放映设置却去编辑 `ppt/presentation.xml`，改不到就是这个原因。
+- **★打印设置和放映设置同部件但互不影响**：`prnPr` 管打印（与 r1369B 的 `printOptions` 是两个 Excel/PPT 体系，别混），`showPr` 管放映；删 `showPr` 不丢打印配置。
+- **★`clrMru` 是“最近用过的颜色”**：改完主题后某些形状仍保留旧色，除了硬编码，还有这条 MRU 会把最近用色调回面板；交付前清色板要连它一起清。
+- **提升层**：工具（属性中枢部件的位置与四个同级子元素）/ 工作流（放映/打印/配色分部件改）/ 可复用 Skill（“改放映设置没生效”先找部件）。触发词：presentationPr、showPr、prnPr、clrMru、Presentation Properties part。
+
+## r1370C-4 · 还有第二个属性中枢 `viewPr`：七个视图偏好 + 网格间距 + “上次用哪个视图开”（来源：Microsoft Learn《ViewProperties 类（viewPr）》《GridSpacing 类（gridSpacing）》，2026-12-16 r1370C 实拉；逐串命中 `This element functions as a parent element within which all presentation-wide view properties are contained` / `Root element of PresentationML View Properties part` / 子元素 `gridSpacing (Grid Spacing)`/`normalViewPr`/`notesTextViewPr`/`notesViewPr`/`outlineViewPr`/`slideViewPr`/`sorterViewPr` / `This element specifies the grid spacing that should be used for the grid underlying the presentation document` / `The grid can be used to align objects on the slide and to display visual positioning cues`；全库 `viewPr` 命中均为无关英文词、`gridSpacing` 0）
+
+- **★第二个独立部件**：`viewPr` 是 **View Properties part 的根元素**，与 `presentationPr` 并列 —— 一份 pptx 的属性被拆进两个部件：一个管“放映/打印/用色”，一个管“编辑界面怎么显示”。
+- **★七个视图各有一份子元素**：`normalViewPr`（普通视图）/`slideViewPr`/`outlineViewPr`/`notesViewPr`/`notesTextViewPr`/`sorterViewPr` + `gridSpacing`；另有 `lastView` 属性记“上次用哪个视图打开”。所以“别人打开我这份 ppt 停在不同视图”是这份部件里的记录，不是文件损坏。
+- **★`gridSpacing` 是画布网格的间距（cx/cy 两个 EMU 长度）**，原文用途是 `align objects on the slide and to display visual positioning cues` —— 只影响编辑期对齐辅助，不进入放映与打印输出；排版“对齐全靠网格”的稿子，把网格关掉不会改变成品外观。
+- **★删除安全性判据**：`viewPr` 整块只承载编辑器偏好，删掉不丢内容（PowerPoint 会重建默认）；反过来，想清掉“别人的奇怪视图设置”，删这个部件比逐项改更干净。`presentationPr` 里则含放映与打印的实质配置，不能整体删。
+- **提升层**：工具（两个属性中枢部件的分工）/ 工作流（交付前清理“别人的编辑痕迹”）/ 可复用 Skill（“打开就是大纲视图/网格错位”归因）。触发词：viewPr、gridSpacing、lastView、视图属性、对齐网格。
