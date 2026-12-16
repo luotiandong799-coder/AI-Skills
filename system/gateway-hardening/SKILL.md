@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.0.0
+version: 1.1.0
 agent_created: true
 module: SI
 description: >-
@@ -47,3 +47,28 @@ description: >-
 - **★浏览器面四条头必发**：`nosniff`、`X-Frame-Options: DENY`、`X-Robots-Tag: noindex`（私有网关不该被索引）、CSP 绑自有资产（外部源逐指令列举，图片是唯一例外）；CSP 违规上报要**丢弃无关报告**（浏览器扩展注入的、以及不在 base URL 内的——未认证端点谁都能投）。
 - **★cookie 认证的 GET 只信精确 origin**：兄弟子域与"仅 CORS 允许"的源都不算；HSTS 只对本 host、不预加载。
 - **判据**：把"同公司子域"当可信源 ⇒ 一个子域被控即全站被读。**提升层**：工具（安全默认头与 cookie 属性）／可复用 Skill（评审清单）。
+
+## r1389C-1 · 出站走"单客户端 + DNS 后判定"：私网/回环/特殊地址一律拒、不跟随重定向
+
+- **来源**：Pipedream《Network Access》（pipedream.com/docs/conduit/deploy/network，212,841 B，2026-12-17 r1389C 实拉；命中 `goes through a single hardened client` / `checked after DNS resolution` / `never follows redirects` / `requires https` / `a reply over the cap is refused rather than truncated`）。
+- **★出站收敛到一个客户端**：所有 HTTP 出站（固定主机与管理员配置的）都过同一客户端，规则只在一处维护。
+- **★私网判定在 DNS 之后**：拒绝私网、回环、链路本地与其他特殊用途地址——**按解析结果判**，所以"域名解析到内网"同样被拦；NAT64（`64:ff9b::/96`）与 6to4（`2002::/16`）要取出它承载的 IPv4 再判，local-use NAT64 / IPv4-compatible / IPv4-translated / Teredo 无论带什么 IPv4 都拒。
+- **★另三条固定纪律**：不跟随重定向、必须 https、响应超上限直接拒收（不截断）。
+- **判据**：内网服务偶发被拦、报 `blocked: connection to special-use address …` ⇒ 这是 SSRF 防护在起作用，不是 bug。**提升层**：工具（出站客户端默认值）。
+
+## r1389C-2 · 私网放行是"精确主机名例外"，不是可调模式：非法即拒启动、改了要重启
+
+- **来源**：同上（命中 `CONDUIT_SAFEHTTP_ALLOWED_PRIVATE_HOSTS lists exact hostnames` / `Hostnames only. No URLs, ports, IP addresses, CIDR ranges, or wildcards` / `an invalid entry refuses to boot rather than silently weakening the protection` / `Subdomains are not covered` / `Read at boot` / `CONDUIT_SAFEHTTP_ALLOW_LOCALHOST is for development only`）。
+- **★白名单只收主机名**：不许 URL、端口、IP、CIDR、通配；**匹配精确、子域不自动覆盖**（要逐个列）。
+- **★非法条目拒绝启动**：宁可起不来，也不静默放宽——这是"配置错误必须响亮"的典型实现。
+- **★放行不等于降级**：仍必须 https 且证书须匹配该主机名（保留公网 DNS 名的私有端点天然满足）。
+- **★启动时读取**：改环境变量后必须重启容器；"重新保存连接器"不够。`ALLOW_LOCALHOST` 只用于开发（允许 http 到回环），生产永不开。
+- **判据**：放行后仍 404/证书错 ⇒ 查 https 与证书是否匹配该主机名，别去关校验。**提升层**：工作流（私网访问的申请与重启）。
+
+## r1389C-3 · 出站面要能枚举：固定主机 + 按功能触发；豁免必须逐项说明理由
+
+- **来源**：同上（命中 `Conduit needs no inbound access beyond the port it listens on` / `no phone-home, license check, or update poll` / `Each is contacted only when the feature next to it is in use` / `Three exemptions bypass this client` / `They are tenant-supplied, so they are not exempt`）。
+- **★能回答"它到底连谁"**：固定主机清单（各自用途 + 何时被联系）+ 管理员配置的主机（IdP、上游 MCP、OpenAPI/GraphQL、SMTP、遥测导出器、OAuth 客户端元数据）；不用该功能就永不解析该主机。
+- **★没有回连家**：无 phone-home、无 license check、无 update poll——出站面越小越可审计。
+- **★豁免要写清边界与理由**：SMTP 直连（非 HTTP）、实例级 OTLP collector（通常在内网私地址）、AWS SDK 固定端点；而**租户自供的 OTLP 端点不豁免**，照样过加固客户端——"谁能配这个地址"决定要不要加固。
+- **判据**：出口过滤配不出来 ⇒ 说明出站面没被枚举过。**提升层**：工作流（出站清单）／可复用 Skill（豁免审批表）。
