@@ -1,163 +1,25 @@
-# wb-flow-automation · 知识库镜像
 
-## r1354A-1 · 错误工作流的告警证据链是残缺的：触发节点出错时没有 execution.id/url，只有 retryOf 才带重试标记
 
-来源：n8n 官方文档《Handle errors gracefully》`https://docs.n8n.io/flow-logic/error-handling/`（2026-12-15 r1354A 实拉，519,347 字节，页面正文 4,446 字符）；逐串命中 `The error workflow must start with the Error Trigger` / `You can use the same error workflow for multiple workflows` / `requires the execution to be saved in the database` / `only present when the execution is a retry of a failed execution` / `There's less information in execution{} and more in trigger{}` / `force executions to fail under your chosen circumstances`。全库 `Error Trigger` 0、`retryOf` 仅 1 处（wb-execute-discipline 的重试语义，非载荷字段）。
+## r1391C-1 · 迭代是默认行为，不是要"加循环"：节点逐 item 跑，显式循环只补两类缺口
 
-## r1354A-2 · 子工作流的输入契约三选一：字段定义 / JSON 示例 / 全收；有错就调不动，构建期靠 pin data
+- **来源**：n8n《Loop》（docs.n8n.io/build/flow-logic/loop.md，6,893 B，2026-12-17 r1391C 实拉；逐串命中 `Nodes usually run once for each item` / `This is how you can process multiple items without having to explicitly connect nodes in a loop` / `toggling the Execute Once parameter … you want to only process the first one` / `n8n typically handles the iteration for all incoming items` / `Loop Over Items node stops executing after all the incoming items get divided into batches … so it's not necessary to add an IF node to stop the loop` / `HTTP Request … you must handle pagination yourself` / `Code node in Run Once for All Items mode` / `Redis: Info operation executes only once`）。
+- **★默认逐条**：每个节点对每个 item 各执行一次，多条目天然被遍历，无需连线回环。
+- **★只有两类缺口要显式循环**：① 需要"循环到条件满足"（回连到前节点 + IF 判停）；② 遇到"单次语义"节点——Code 的 Run Once for All Items、Execute Workflow 的 Run Once、HTTP Request 的分页（须自建循环逐页取）、数据库 insert/update/delete 一次、Redis Info 一次、RSS 按 URL 一次。
+- **判据**：出现"只处理了第一条/后面几条没动"，先查两处——该节点是否开了 `Execute Once`（只处理首条），以及它是否属于单次语义节点（其余条目根本没进）。
+- **提升层**：工具（节点语义）+ 工作流（批处理设计）。
 
-来源：n8n 官方文档《Break workflows into smaller parts》`https://docs.n8n.io/flow-logic/subworkflows/`（2026-12-15 r1354A 实拉，548,265 字节）；逐串命中 `Define using fields below` / `Define using JSON example` / `Accept all data` / `Sub-workflow mustn't contain errors ... the parent workflow can't trigger it` / `pin example data in the trigger node` / `Save successful production executions`。调用白名单已由 knowledge-governance r1262C-2 覆盖、子流不占额度已由 ei-reliability r1288A-3 覆盖，本条为输入契约与构建路径增量（重叠约 40%）。
+## r1391C-2 · 批处理三件套：Batch Size=1 逐条、分完批次自带终止、批量夹 Wait 降速；"循环到条件满足"才要 IF 判停
 
-## r1354A-3 · 错误通知按"错误 × 流程 × 24 小时"去重，且测试态一律不通知
+- **来源**：同上（逐串命中 `set Batch Size to 1` / `You can batch the data in groups and process these batches` / `useful for avoiding API rate limits` / `Combine batching with a Wait node between batches to slow down processing further` / `stops executing after all the incoming items get divided into batches … not necessary to add an IF node`）。
+- **★三要素**：① 要逐条处理就把 Batch Size 设 1；② 要分组处理就设 N，用于避开下游限流或分批返回；③ 批量之间夹 `Wait` 进一步降速。
+- **★终止语义**：Loop Over Items 在把所有条目切成批次并送出后自行结束，**不需要额外 IF 判停**；只有"循环到条件满足"这种才需回连 + IF。
+- **判据**：批处理里加 IF 判停却仍正常结束时，多了一个永不触发的节点——它掩盖了"其实靠自带终止"的事实，日后改动 Batch Size 会误判。
+- **提升层**：工作流（批处理与限速）。
 
-来源：Pipedream 文档《Handling Errors》`https://pipedream.com/docs/workflows/building-workflows/errors.md`（2026-12-15 r1354A 实拉，9,850 字节 markdown）；逐串命中 `Two types of errors are raised` / `at most one email, per error, per workflow, per 24 hour period` / `If a different workflow throws a TypeError, you will receive an email` / `will not raise errors as emails, nor are they forwarded to error listeners` / `Fetch errors asynchronously using the REST API`。全库 `duplicate errors` 0。
+## r1391C-3 · pin 住数据是开发期手段：生产不生效、只支持单主输出节点、含二进制不能 pin
 
-## r1354A-4 · 默认并发是无序并行：竞态覆盖不报错，队列溢出直接丢事件，限流是固定窗口
-
-来源：Pipedream 文档《Concurrency and Throttling》`https://pipedream.com/docs/workflows/building-workflows/settings/concurrency-and-throttling.md`（2026-12-15 r1354A 实拉，8,821 字节）；逐串命中 `no guarantee that they will execute in the order in which they were received` / `one event can overwrite data from another event` / `and no error will be thrown` / `limiting workflow concurrency to a single worker` / `fixed window throttling` / `doesn't mean that executions will occur 5 seconds apart` / `Up to 100 events will be queued` / `events will be lost` / `Event queues are not currently supported for native workflow triggers`。全库 `fixed window` 0、`events will be lost` 0；`竞态` 多处但均无"队列只服务事件源触发"与"溢出即丢"口径。
-
-## r1354A-5 · 平台会关停：先看生命周期条款，导出的是结构不是凭据
-
-来源：Pipedream 文档《Workflows and String Are Shutting Down on March 31, 2027》`https://pipedream.com/docs/workflows.md`（2026-12-15 r1354A 实拉，193,947 字节页面）；逐串命中 `will shut down on March 31, 2027` / `permanently deleted by April 30, 2027, including the credentials and OAuth tokens` / `download the structure of your workflows as JSON, one project at a time` / `issue a prorated refund` / `no longer accepting signups`。全库 `2027` 0、`platform shutdown` 0。
-
-## r1354B-1 · Langflow 新项目默认自动进 MCP：生成的客户端配置里内嵌着 owner 的 API key
-
-来源：Langflow 官方文档《Use Langflow as an MCP server》`https://docs.langflow.org/mcp-server`（2026-12-15 r1354B 实拉，86,740 字节）；逐串命中 `Langflow automatically adds the project to your MCP server's configuration and makes the project's flows available as MCP tools` / `including when LANGFLOW_AUTO_LOGIN=true` / `Generated client configurations include an API key belonging to the project owner` / `LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS` / `non-superusers can use existing MCP servers that are already configured, but they cannot configure MCP server connections`。全库 `LANGFLOW_ADD_PROJECTS_TO_MCP_SERVERS` 0、`MCP 配置锁定` 0。
-
-## r1354B-2 · flow 变 MCP 工具有两道闸：必须有 Chat Output，工具名与描述就是模型的路由面
-
-来源：同上页（`https://docs.langflow.org/mcp-server`，2026-12-15 r1354B 实拉）；逐串命中 `The Chat Output component is required to use a flow as an MCP tool` / `To prevent a flow from being used as a tool, clear the checkbox in the first column` / `Tool names and descriptions help MCP clients determine which actions your flows provide and when to use those actions`。全库 `Chat Output` 1 处（wb-agent-evaluation 评测硬前提，语境不同）；`Edit Tools` 0。
-
-## r1354B-3 · 传输默认 `/streamable`，老 SSE 可以整体 404 掉
-
-来源：同上页（`https://docs.langflow.org/mcp-server`，2026-12-15 r1354B 实拉）；逐串命中 `The default project MCP server configuration uses streamable HTTP transport at the URL path /streamable` / `to return 404 from the legacy SSE transport and its message endpoint. Streamable HTTP is unaffected` / `LANGFLOW_MCP_SSE_ENABLED=false` / `ngrok installed and an ngrok authtoken`。全库 `legacy SSE` 0；`streamable` 4 处均为百炼端点/协议面语境，无"默认路径 + legacy 可关"口径。
-
-## r1354B-4 · Activepieces 草稿/发布是双轨：published 锁死不可编辑，改一行就自动派生草稿
-
-来源：Activepieces 官方文档《Version History》`https://www.activepieces.com/docs/flows/versioning`（2026-12-15 r1354B 实拉，183,724 字节；正文 1,486 字符）；逐串命中 `The published version will be locked and uneditable` / `will create a new draft if there is none and copy the published version to the new version` / `Use as Draft` / `This cannot be undone` / `The live flow keeps running its published version` / `the yellow dot marks the draft and the green dot marks the published version`。全库 `Version History` 5 处均非发布双轨语义，`Use as Draft` 0。
-
-## r1354B-5 · 队列优先级与"假延迟"：测试运行插队且不占额度，轮询触发本身就慢 5 分钟
-
-来源：Activepieces 官方文档《Managing Queues》`https://www.activepieces.com/docs/flows/managing-queues`（2026-12-15 r1354B 实拉，213,498 字节）；逐串命中 `This number is the project's concurrency limit` / `All the workers are busy` / `Test runs ... High, and they don't count toward your limit` / `Only queued and paused runs can be cancelled` / `By default they check every 5 minutes`。全库 `worker` 与 `排队` 语境多为 Pipedream 队列，无"测试运行不计额度 + 轮询默认 5 分钟"口径。
-
-## r1358A-1 · Pipedream 执行控制三件套的真语义（来源：https://pipedream.com/docs/workflows/concurrency-and-throttling，2026-12-15 r1358A 实拉原文）
-逐串命中：`execution controls` / `fixed window throttling` / `This doesn't mean that executions will occur 5 seconds apart` / `The limit defines how many events (from 0-10000) to process in a given time period` / `The interval ... ranging from 1-10000` / `set the limit to 0` / `Up to 100 events will be queued per workflow` / `Users on paid tiers can increase their queue size up to 10,000` / `If the number of events emitted to a workflow exceeds the queue size, events will be lost` / `Event Queue Full` / `limit concurrency to 1 worker`
-
-- **固定窗口（fixed window）≠ 均匀间隔**：1 次/5 秒表示任意固定 5 秒时间盒内最多 1 次；相邻两次可贴着盒子边界出现，观感像"连发"。判据：要求节拍均匀必须自加等待/退避。
-- **limit=0 是软暂停**：限流开启且上限设 0 ⇒ 队列不再触发工作流；比重启/禁用触发器更可逆。
-- **队列满即丢事件**：免费层 100 条/工作流（付费可扩至 10,000），溢出报 `Event Queue Full` 并发错误邮件；串行（concurrency=1）时 200 条只保留前 100。
-- **并发与队列是同一个预算的两端**：调低 workers 会把并发压力转成排队/溢出压力，必须同时评估 queue size。
-- 判重说明：`wb-flow-automation` 旧节已覆盖 Activepieces 的排队/并发上限与轮询 5 分钟；本条只保留 Pipedream 的固定窗口语义、limit=0 与 100/10,000 队列容量增量（重叠 <60%，属增量落地）。
-## r1358B-1 · Activepieces：agent 作为流程步骤的四条网络判定（来源：https://www.activepieces.com/docs/agents/in-flows，2026-12-15 r1358B 实拉原文）
-逐串命中：`If you can write the rule in one sentence without saying "depends", it's a condition, not an agent` / `leave AI Model empty` / `An agent marked Not published yet is listed too, but a flow can only run it once it's published` / `Edits you make to the agent reach your flows once you publish them ... Until then, flows keep running the version that was live` / `While a published flow runs the agent, it can't be deleted or moved to another project` / `Ask for structured output` / `Prose is hard to branch on, because the phrasing drifts every run` / `Ask for the fewest fields the next step needs`
-
-- **规则 vs agent 的判据**：能用一句不含"depends"的话写清的，是条件；只有"每次要看情况"的部分才交给 agent。
-- **两态发布**：流程只跑"已发布"版本；未发布 agent 出现在选择列表但运行不了；改 agent 必须发布才进流程。
-- **引用保护**：已发布流程正在使用某 agent 时，该 agent 不可删除/移项目，需逐流程移除并重新发布。
-- **要结构化输出**：散文结果每次措辞都漂，分支不稳；字段按"下游要路由的那几个"给，多给一个就多一处出错面；`AI Model` 留空由 agent 自带。
-- 判重说明：`wb-flow-automation` 旧节覆盖 Activepieces 的排队/发布双轨；本节的"规则 vs agent 判据""未发布不可跑""引用阻止迁移""最小字段集"四处为增量（重叠 <60%）。
-## r1358B-2 · Make 场景设置的四个静默行为开关（来源：https://help.make.com/scenario-settings，2026-12-15 r1358B 实拉原文）
-逐串命中：`If there's an incomplete execution, no new runs are processed until all incomplete executions are resolved` / `By default, Make processes webhooks in parallel` / `Your logs will still show that a run happened, but without the actual payload` / `there are very limited options to solve errors` / `If your incomplete executions folder is full when an error occurs, Make discards the failed data` / `The data in this folder counts towards the storage limits` / `If a scenario starts with an instant trigger, the setting is ignored and the scenario is deactivated immediately` / `By default, Make commits data only when the entire scenario finishes successfully`
-
-- **顺序处理 = 可能回堵**：开启后逐次串行，且任一未解决 incomplete execution 都会挡住后续所有新运行；webhook 默认并行，只有开了该开关才排队。
-- **数据保密 = 放弃排错**：执行日志保留"跑过"但不留载荷，官方注明出错可用的手段非常有限。
-- **满盘即弃**：incomplete executions 目录占套餐存储；满了就丢失败数据，不可恢复。
-- **即时触发器绕过停用阈值**：webhook 类场景第一条错误即停用，"错误前停用"阈值被忽略；默认整场成功才提交，要部分提交需开 commit after each module。
-- 判重说明：库内已有 Make 空聚合与指数退避；本节的顺序处理回堵、保密开关代价、满盘丢弃、instant trigger 绕过阈值四处为零命中增量。
-## r1358C-3 · n8n 子流程：不烧配额的复用单元与双向追踪（来源：https://docs.n8n.io/flow-logic/subworkflows，2026-12-15 实拉原文）
-逐串命中：`Sub-workflow executions do not count towards your plan's monthly executions or active workflow limit` / `When executed by another node` / `passes data back to the Execute Sub-workflow node` / `View sub-execution` / `Execute Sub-workflow Trigger`
-
-- 子流程执行不计入月度执行额度与活跃工作流上限 ⇒ 抽子流程是纯收益。
-- 接口固定：父→子 `Execute Sub-workflow Trigger`；子→父由最后一节点回传给 `Execute Sub-workflow`。
-- 双向 `View sub-execution` 下钻，排障不必靠日志拼。
-- 判重说明：库内 n8n 条目覆盖队列模式与错误处理；"子流程不烧配额"与"双向下钻"为零命中增量。
-## r1359A-1 · Activepieces 画布的完整性门（building-flows，2026-12-15 r1359A 实拉）
-
-逐串命中：`Incomplete` / `Publish` 保持禁用直到补齐 / `Complete` 步数提示 / Copy 后 `Paste After` / 名字自动加 `Copy`
-
-- 每步改动即时保存；必填留空即该步 `Incomplete`，Publish 一直禁用；顶部提示一键跳到第一个未完成步骤。
-- 跨流程复用＝复制步骤 + 目标流程右键 Paste After，设置随行、名字加 Copy 后缀，粘贴后应改名。
-- 步骤可拖入 loop/router 分支的 `+` 位置改变归属。
-
-## r1359A-2 · Dify 插件类型按调用方向选（Choose a Plugin Type，2026-12-15 r1359A 实拉）
-
-- 出站调用=Tool；入站被调=Extension(Endpoint)；替换推理循环=Agent Strategy；被索引=Datasource；事件驱动=Trigger；模型槽位=Model。
-- 工具是"被调用的能力"；不换推理方式就建 Tool，编排逻辑不进 Tool。
-- Datasource 与 Trigger 可指向同一系统，差别是索引消费 vs 事件消费。
-
-## r1359A-3 · 捆绑规则不对称（同上「Common Questions」，2026-12-15 r1359A 实拉）
-
-- Model 插件不得捆绑 Tool/Endpoint；Tool 插件可同时暴露 Endpoint（如聊天机器人发消息+收回调）。
-- 多暴露一类即多一组凭据与入口；拆包依据是最小权限而非整齐。
-- 判重说明：`Incomplete`/`必填` 在本 KB 与 SKILL 零命中；`agent strategy` 概念词全库仅泛化命中，无同义专节。
-## r1359B-1 · Pipedream 事件源是独立生产者（sources.md，2026-12-15 r1359B 实拉）
-
-- 事件源独立于流程运行，一个 source 可触发多个流程；模型价值=生产与处理解耦。
-- 事件可经 SSE / REST API 被平台外消费；一个流程可挂多个触发器，事件形状随 source 变。
-
-## r1359B-2 · n8n Wait 是"挂起+卸载"（Wait 节点文档，2026-12-15 r1359B 实拉）
-
-- 暂停时执行数据落库、让出进程；恢复条件满足后重载并从断点续跑。
-- 四种恢复：固定时长 / 指定时刻 / HTTP 调用 / 表单提交；长等待不该用 sleep 或轮询。
-
-## r1359B-3 · 恢复 URL 逐次执行唯一（同上 On Webhook Call，2026-12-15 r1359B 实拉）
-
-- `$execution.resumeUrl` 运行时生成、每次唯一；多 Wait 靠 Webhook Suffix 区分，Suffix 需手工拼接。
-- 部分执行会改变 resumeWebhookUrl，下发 URL 的节点须与 Wait 同一次执行。
-- 入口需认证（Basic/Header/JWT/None）+ IP 白名单 + Ignore Bots + Limit Wait Time。
-- 判重说明：本 SKILL 与 KB 内 `Wait node`/`resumeUrl`/`Webhook Suffix` 均零命中；`事件源` 仅 r1354A 提"队列只服务事件源触发"，不涉共享生产者模型。
-## r1359C-1 · n8n 执行数据保留与剪枝（execution-data，2026-12-15 r1359C 实拉）
-
-- 四轴可切：ON_ERROR=all / ON_SUCCESS=none / ON_PROGRESS=false / MANUAL=false；默认全存是成本。
-- 剪枝=age（336h）或 count（10,000）任一触发，超量从最旧删；new/running/waiting 不剪，带标注永不剪。
-- 两段式删除 + 1h 硬删缓冲，缓冲期内可取回。
-
-## r1359C-2 · HITL 审批三设计位（human-in-the-loop-tools，2026-12-15 r1359C 实拉）
-
-- 粒度：全部工具或仅高风险单工具；通道可与交互通道分离，路由到具体责任人。
-- 批准按 AI 给的参数执行、人不改写；拒绝要回传模型，否则它当成功继续。
-- 默认档应为"审"，随信心提升逐步收窄（官方明确建议）。
-
-## r1359C-3 · Wait 表单模式（Wait 节点 On Form Submitted，2026-12-15 r1359C 实拉）
-
-- 字段类型六选 + Required Field；Respond When 三选；回显可提示语或跳转 URL。
-- 表单节点同样受 Webhook Suffix 规则约束（需手拼）。
-- 判重说明：本 SKILL 内 `form submitted` 仅 B-2 一句"恢复条件四种"列举，无字段/必填/响应时机细节；`EXECUTIONS_DATA` 全库零命中；审批粒度与通道分离在 wb-tool-governance 无同义节（该处管拒绝单调与 allowed-once）。
-
-## r1383A-1 Make 错误处理器五种事务立场（error-handlers 五页，2026-12-16 r1383A）
-- Skip=丢该 bundle 后续继续；Resume=替代值替换后继续；Retry=抽走失败 bundle 并存错误/映射/剩余流程；Commit=停止并提交；Rollback=停止并回滚。
-- 选型两问：错数据要不要留、要不要继续。Resume 的替代值要可辨认（官方示例 unknown@company.com）。
-- 判重说明：`Skip error`/`Resume error` 全库零命中；与 wb-execute-discipline 的 Make bundle 模型（r1193 段）无重叠。
-
-## r1383A-2 Rollback 的硬边界（rollback-error-handler，8,928 B）
-- 只回滚带 ACID 标签模块；Gmail/Dropbox 等外部副作用不可撤 → 外部写必须放在事务成功之后。
-- 定时场景中 rollback 不计连续错误上限并重置计数，场景不停用 → "没停用"≠"没出错"，要另设告警。
-
-## r1383A-3 操作按 bundle 计（operations，5,853 B）
-- 一次操作=一个模块处理/检查一次数据；5 邮件=5 次、3 文件=3 次、轮询一次检查=1 次（空轮询也算，与 n8n 相反）。
-- iterator 会把操作数按数组项放大：先算 项数×下游模块数。
-
-## r1383B-1 Dify 500 步是整次运行的节点执行预算（environments.md，209,427 B，2026-12-16 r1383B）
-- 计数单位=节点执行次数（循环每圈、下游每节点各计一次）；Tool 节点调起的 workflow-tool 内部节点同计入同一次 500。
-- 超限整条 workflow 被终止；与发布期树深 MAX_TREE_DEPTH=50（已在 wb-release-maintain KB）是两道不同的门。判重说明：`MAX_EXECUTION_STEPS` 零命中。
-
-## r1383B-2 Code/Template 401 = 两把沙箱密钥不同值
-- SANDBOX_API_KEY 与 CODE_EXECUTION_API_KEY 必须同值，否则 Code/Template 节点 HTTP 401；改端口须同步 CODE_EXECUTION_ENDPOINT（默认 8194）。
-- 超时三独立：connect 10s / read 60s / write 10s，读 60s 即代码实际时长天花板；连接池 100/20/5s。
-- 判重说明：SANDBOX_API_KEY 既有两处只在安全视角（默认凭据/端口暴露，skills-security-check KB），无"双 key 必须同值"的排障判据。
-
-## r1383B-3 多模态传参 base64 vs url
-- base64：兼容、离线、载荷大；url：签名链接更小更快，但模型须能访问 FILES_URL。
-- 自托管切 url 最易"半通"（能发链接、模型取不到）→ 表现为看不到图而非报错。判重说明：MULTIMODAL_SEND_FORMAT / FILES_URL 零命中。
-
-## r1383C-1 上传多闸取交集（environments.md 第 604 行，2026-12-16 r1383C 重拉）
-- FILE_TRANSFER_MAX_BYTES=32MiB 一值三用：单文件 / 文件夹解包总量 / 单请求总量；通过条件为"与该操作自身限额同时满足"，超限 413 upload_too_large。
-- 抬到 ~100MiB 以上须同时抬 NGINX_CLIENT_MAX_BODY_SIZE（默认 100M），否则 Nginx 先 413；每 API 进程内存 ≈ FILE_TRANSFER_MAX_ACTIVE×3×该值（默认约 192MiB）。判重说明：FILE_TRANSFER_MAX_BYTES 零命中。
-
-## r1383C-2 限额按入口+类型分账
-- UPLOAD_FILE_SIZE_LIMIT=15MB 只管文档，图/视频/音频各有限额；UPLOAD_FILE_BATCH_LIMIT=5；runs/node 测试/上传/人工表单均按文件类型套限额。判重说明：UPLOAD_FILE_BATCH_LIMIT 零命中。
-
-## r1383C-3 三种"看着失败"信号
-- 硬拒绝：413 upload_too_large / file_too_large / too_many_files（外部 Agent 5 个且再被批限收紧）。
-- 静默降级：回传文件 >50MiB（DIFY_AGENT_STUB_UPLOAD_FILE_SIZE_LIMIT）→ 换成 `Tool media unavailable` 注释，不报错。
-- 前端停摆：TEXT_GENERATION_TIMEOUT_MS=60000 仅暂停 UI 渲染，任务可能仍在跑。
+- **来源**：n8n《Pin and mock data》（build/work-with-data/pin-and-mock-data.md，9,779 B，同轮实拉；逐串命中 `Data pinning isn't available for production workflow executions` / `You can only pin data for nodes that have a single main output ("error" outputs don't count for this purpose)` / `You can't pin data if the output data includes binary data` / `you can edit pinned data` / `Data editing isn't available for production workflow executions`）。
+- **★三条硬限制**：生产执行里 pin 不生效（别把"我本地跑通了"当成生产行为）；只能给"单一主输出"的节点 pin（error 输出不算主输出）；输出含二进制不能 pin。
+- **★编辑 pin 数据可直接造边界 case**，也可把历史执行里取到的 JSON 复制进来当样本——测试数据与真实数据同形但可控。
+- **判据**：pinned 样本让每次测试的输入完全一致，但**也意味着测不到上游真实波动**；上线前必须 unpin 跑一遍真实数据。
+- **提升层**：工作流（可复现测试）+ 工具（构建期取样）。
