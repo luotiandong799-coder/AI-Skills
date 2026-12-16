@@ -234,3 +234,27 @@
 - **★显示文本在子 run 里，可能被拆成多段**：子 run 拼起来才是完整显示文本；书签标记可能夹在中间（见 r1381A-1）。
 - **★判据**：做“链接清单”时输出三元组（显示文本 / r:id 解出的目标 / anchor 指向的书签名），外部与内部分开；只给 URL 会把内部跳转全标成空。
 - **提升层**：工具（超链接双通道解析）/ 可复用 Skill（链接清单三元组）。触发词：hyperlink、r:id、w:anchor、内部跳转、链接清单。
+
+## r1381B-1 · `w:noBreakHyphen` 是真连字符：抽取丢掉它会把复合词拼成一个错词（来源：Microsoft Learn《Non Breaking Hyphen Character》`wordprocessing.nobreakhyphen` 200 / 133,583 B，2026-12-16 r1381B 实拉；逐串命中 `shall be placed at the current location in the run content` / `the equivalent of Unicode character 002D (the hyphen-minus)` / `it shall not be used as a line breaking character` / `display using the same glyph as the hyphen-minus character`；全库 `noBreakHyphen` 0）
+
+- **★它是“字形等于连字符、但不许断行”的字符**：规范明写等价于 U+002D、同字形，唯一差别是不作换行点 → **文本层面它是真字符，必须保留为 `-`**。
+- **★丢了它会改词**：`s-entence` 这种被强制保留的连字符一旦被抽取器跳过，读出就是 `sentence`——复合词、型号（`AB-12`）、负号表达全变样。
+- **★与 `w:tab`/`w:br` 不同类**：那两个是排版分隔符，这个产出可读字符；把它们一并“清洗成空格”会把连字符变成词间隔。
+- **★计数口径**：它占一个字位（显示即一个 `-`），统计字数时计入；交付“字数核对”前先确认抽取器没有静默吞掉它。
+- **提升层**：工具（字符映射表）/ 可复用 Skill（不可见符分类纪律）。触发词：noBreakHyphen、不间断连字符、U+002D、复合词被吞。
+
+## r1381B-2 · `w:softHyphen` 是零宽可选连字符：抽取必须丢弃，且不得计字数（来源：Microsoft Learn《Optional Hyphen Character》`wordprocessing.softhyphen` 200 / 133,595 B，2026-12-16 r1381B 实拉；逐串命中 `An optional hyphen is a character which can be used as a line breaking character` / `it shall have zero width` / `it shall display using the hyphen-minus character` / `mark locations where a word can optionally be hyphenated`；全库 `softHyphen` 0）
+
+- **★平时是零宽、只在断行处显形**：规范两种态——未用于断行时 zero width，用于断行时才显示成 `-` → 屏幕上看到的连字符可能根本不在数据里。
+- **★抽取正确处理是“直接删”**：保留它在文本里会得到 `hyph-` 形式的伪连字符；转成空格则把词拆开。**唯一正确动作是丢弃且不产生任何替代字符**。
+- **★反面用法（生成端）**：要给长词做“可选断词”才写它；写了但没断行，外观与原文完全一致，肉眼查不出。
+- **★判据**：抽取后做“ASCII 抽查”——若文本里出现不该有的 `-`（尤其词中、词尾），先怀疑 `softHyphen` 没被清；反向核对时把两者分别计数（noBreakHyphen 计入、softHyphen 不计）。
+- **提升层**：工具（字符清洗）/ 工作流（抽取后 ASCII 抽查）。触发词：softHyphen、可选连字符、零宽、断词。
+
+## r1381B-3 · `w:lastRenderedPageBreak` 是“上次保存时的分页位置”，不是真分页：拿它切页会错（来源：Microsoft Learn《Position of Last Calculated Page Break》`wordprocessing.lastrenderedpagebreak` 200 / 133,149 B，2026-12-16 r1381B 实拉；逐串命中 `delimited the end of a page when this document was last saved by an application which paginates its content` / `allow other applications (e.g. assistive software) to utilize this information` / `w:lastRenderedPageBreak` / `occurred between the word end and the word of`；全库 `lastRenderedPageBreak` 2）
+
+- **★它是渲染快照，不是文档结构**：只在“上次保存它的应用做过排版”时存在，且只代表那次的版面。
+- **★换字体/纸张/版本就失效**：正文字体、页边距、默认样式任一变化，真实分页就会移动，而标记不会跟着变 → 据此切页会把段落切到错的页。
+- **★能干什么**：做“粗略页数估计”“定位大致页码”，或给辅助软件一个起点；不能当“这一页有哪些内容”的权威边界。
+- **★与真分页的区别**：真分页靠 `w:br w:type="page"`、`pageBreakBefore`、节属性（`sectPr`）里的分页开关；这些是意图，`lastRenderedPageBreak` 是结果残留。
+- **提升层**：工具（分页信号分级）/ 可复用 Skill（快照≠结构）。触发词：lastRenderedPageBreak、分页标记、页码估算、版面漂移。
