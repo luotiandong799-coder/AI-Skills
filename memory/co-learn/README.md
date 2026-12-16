@@ -7,13 +7,13 @@
 - GitHub：`AI-Skills 仓库 memory/co-learn/`
 
 ## 目录
-- `doubao/` —— 豆包产出。用户粘贴或豆包自写，命名 `YYYY-MM-DD_主题.md`。
-- `workbuddy/` —— WorkBuddy 每日学习落点，命名 `YYYY-MM-DD_主题.md`。
+- `doubao/YYYY-MM-DD/` —— 豆包产出（及给豆包文件）。用户粘贴或豆包自写，文件命名 `YYYY-MM-DD_主题.md`，统一收在日期子目录里。
+- `workbuddy/YYYY-MM-DD/` —— WorkBuddy 每日学习落点，文件命名 `YYYY-MM-DD_主题.md`，统一收在日期子目录里。
 
 ## 同步模式（GitHub 整理模式）
 - WorkBuddy 每次收尾 `git commit` + SSH over 443 `push` 一次（不重试、不启 VPN、禁止强推）。
 - 豆包的 `.md` 由用户放进 `doubao/`，下一次 WorkBuddy 同步即进 GitHub。
-- 两边笔记**按 `日期_主题.md` 落盘，绝不共写同一文件**，避免互相覆盖。
+- 两边笔记**按 `YYYY-MM-DD/YYYY-MM-DD_主题.md` 落盘，绝不共写同一文件**，避免互相覆盖；全文只存一份，另一侧只写「给豆包」指针/摘要，不得复制全文副本（否则即重复，见 2026-12-16 去重）。
 - 引用对方结论时注明来源：`来源：doubao/2026-09-18_xxx.md` 或 `来源：workbuddy/2026-09-18_xxx.md`，便于追溯与去重。
 - 去重：落地前先 grep 对方目录，重叠 >60% 不重复写，只补对方没有的独有点。
 
