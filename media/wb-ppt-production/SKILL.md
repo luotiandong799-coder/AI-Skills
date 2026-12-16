@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.14.0
+version: 1.15.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -416,4 +416,28 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★类型判定只看 uri**：`a:graphic` 下唯一子元素是 `a:graphicData`，其 `@uri` 是“哪一方能处理这段数据”的标识，子元素允许任意命名空间的任意元素 → “这个框是表格还是图表”拆 xml 看 uri，不看外观。
 - **★渲染器不支持就不画，是规范允许的**：原文注“不是每个支持 OOXML 的应用都能渲染该图形对象” → 图表/OLE 换到别的软件（WPS/Keynote/网页预览）变空白不是文件坏了；对外交付把关键图表再存一份图片兜底。
 - **提升层**：工具（容器三层辨识）/ 工作流（跨软件交付兜底）/ 可复用 Skill（“图表变空白框”“这个框不能编辑”归因）。触发词：graphicFrame、graphicData、uri、图表空白、OLE。
+
+
+## r1372C-1 · 表格外观 = `tableStyleId` 定样式 + `tblPr` 上的布尔开关决定哪些格式生效（来源：Microsoft Learn《TableProperties 类（a:tblPr）》drawing.tableproperties 144,935B，2026-12-16 r1372C 实拉；逐串命中 `<a:tblPr firstRow="1" bandRow="1">` / `<a:tableStyleId>{5940675A-B579-460E-94D1-54222C63F5DA}</a:tableStyleId>` / `the first column formatting and banded row formatting has been enabled` / `The table style defines the formatting applied with the two formatting options enabled`；全库 `tableStyleId` 0、`bandRow` 0、`firstRow` 3 均 Word/Excel 语境）
+
+- **★两者是“定义”与“启用”的关系**：`tableStyleId`（GUID 形如 `{5940675A-…}`）指向样式定义，`firstRow`/`bandRow` 等布尔只是“把样式里的哪些条件格式打开” → 只换 id 不改开关，斑马纹不会出现；只改开关不换 id，斑马纹用的是默认样式配色。
+- **★规范页自己写错一处**：示例代码是 `firstRow="1"`，紧接的说明却写成 `the first column formatting`（首列 ≠ 首行）；照说明去做会把“表头行加粗”写成“首列加粗”。以属性名与实际渲染为准，页面叙述不可照抄。
+- **★表格外观只分两层**：单元格级（`tcPr` 的填充/边框，见 §r1372C-2）与表级开关；没有“行级样式”这层 → “只让第二行变色”要直接改该行单元格的填充，不是加开关。
+- **提升层**：工具（id 与开关的配对关系）/ 工作流（模板表格换肤：换 id 保留开关）/ 可复用 Skill（“斑马纹没出来”归因）。触发词：tblPr、tableStyleId、firstRow、bandRow、斑马纹、表头行。
+
+## r1372C-2 · 表格文字贴边不是文本框内边距：`tcPr` 四个 `mar*` 是单元格自己的 EMU 边距（来源：Microsoft Learn《TableCellProperties 类（a:tcPr）》drawing.tablecellproperties 152,126B，2026-12-16 r1372C 实拉；逐串命中 `<a:tcPr marL="45720" marR="45720">` / `left and right margin adjustments being made from the default margins` / `the formatting options which are available to be adjusted range from the line types used for the borders to the cell fill to the margins associated with the layout of the text in the cell` / `Parent Elements tc`；全库 `marL` 0、`tcPr` 2 仅 r1365C 的 xfrm 语境）
+
+- **★量纲是 EMU**：示例 `45720` ＝ 0.05″（45720/914400）；`marL`/`marR`/`marT`/`marB` 四个方向各自独立，改哪边写哪边，不写就走默认边距。
+- **★`tcPr` 只管这一格**：父元素只有 `tc`（单格），与 `tblPr`（整表开关）不同层；"只有某几格文字挤"改这几格的 `tcPr`，全表统一才考虑重设列宽。
+- **★调错层最常见的两个替身**：`bodyPr` 的 `lIns/tIns/rIns/bIns` 是**文本框**内边距（`txBody` 那层），`tcPr` 的 `mar*` 是**表格单元格**边距；表格里改 `bodyPr` 不生效或只影响个别形状。
+- **★`anchor` 也在 `tcPr` 上**：单元格垂直对齐由 `tcPr/@anchor` 承载；取值表本页未给（未核实），不要凭名字断言 `ctr`/`b` 的具体拼法。
+- **提升层**：工具（边距归属与量纲）/ 工作流（表格密度版式统一/逐格微调）/ 可复用 Skill（“表格文字贴边”归因）。触发词：tcPr、marL、marR、单元格边距、bodyPr、lIns、anchor。
+
+## r1372C-3 · 表格几何是“列宽逐列 + 行高逐行”：`gridCol/@w` 与 `tr/@h` 都按 EMU 记，每行格数必须等于列数（来源：Microsoft Learn《GridColumn 类》《TableRow 类（a:tr）》drawing.gridcolumn 137,159B 与 drawing.tablerow 137,596B，2026-12-16 r1372C 实拉；逐串命中 `there is an associated table grid column defining the width of the column` / `<a:gridCol w="1117600"/>` / `<a:tr h="774700">` / `there is a table cell defined in this row for each grid column`；全库 `gridCol` 2 仅为 Word `w:tblGrid` 语境）
+
+- **★列宽逐列声明，没有“百分比列”**：`a:tblGrid` 下每个 `a:gridCol` 一个 `@w`（EMU，示例 1117600≈1.22″）；表格总宽＝各 `gridCol` 之和，缩放整表要按比例改每列，不能只改外层框。
+- **★行高逐行声明**：`a:tr @h`（示例 774700≈0.85″），行高写死后内容超长会溢出/撑破版式；要让内容决定高度就得逐行估算字数再给 h。
+- **★每行格数必须等于列数**：原文 `there is a table cell defined in this row for each grid column` —— 少写一格会让后续单元格左移，错位不是渲染 bug。
+- **★与位置尺寸分层**：`gridCol`/`tr@h` 定“表内部几何”，表格在页面上的位置与整体缩放仍在外层 `graphicFrame` 的 `xfrm`（见 r1365C-3）→ "整表跑位"查 xfrm，"列宽不对"查 gridCol。
+- **提升层**：工具（结构三件与量纲）/ 工作流（按字数生成行高的表格排版）/ 可复用 Skill（“表格错位/列宽改不动”归因）。触发词：tblGrid、gridCol、tr h、列宽、行高、错位。
 
