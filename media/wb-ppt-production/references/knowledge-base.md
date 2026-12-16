@@ -508,3 +508,39 @@ fig, ax = plt.subplots(figsize=(7,3)); fig.patch.set_alpha(0)
 - **★三件套定外观**：`prstMaterial`（材质）+ `bevel`（棱台）+ `lightRig`（光照）→ 缺 `lightRig` 就只有几何没有明暗，看起来像纸片。
 - **★3D 是逐格的**：规范明写 per-cell，不给整表统一加 → 要整表立体得逐格或走 `tcStyle` 样式层。
 - **提升层**：工具（cell3D 双父与三件套）/ 工作流（表头单元格做立体按钮感）/ 可复用 Skill（“样式里的 3D 不生效”归因）。触发词：cell3D、tcStyle、prstMaterial、lightRig、单元格立体。
+
+## r1375A-1 · `effectLst` 是六类位置共用的效果容器：八个效果子元素固定，渲染顺序由引擎决定，不随 XML 书写顺序变（来源：Microsoft Learn《EffectList 类（a:effectLst）》drawing.effectlist 13,280 字，2026-12-16 r1375A 实拉；逐串命中 `This element specifies a list of effects` / `Effects in an effectLst are applied in the default order by the rendering engine` / `The output of many effects does not include the input shape` / `The result of blur contains the original shape, while the result of glow contains only the added glow` / `a container that groups the blur result with the glow result is used as the input to Outer Shadow` / 子元素 `blur` / `fillOverlay` / `glow` / `innerShdw` / `outerShdw` / `prstShdw` / `reflection` / `softEdge` / 父元素 `spPr` / `grpSpPr` / `rPr` / `defRPr` / `tblPr` / `bgPr` / `effectStyle`；全库 `effectLst` 0、`effectDag` 0）
+
+- **★效果只有八种**：`effectLst` 的合法子元素就是 `blur`§20.1.8.15、`fillOverlay`§20.1.8.29、`glow`§20.1.8.32、`innerShdw`§20.1.8.40、`outerShdw`§20.1.8.45、`prstShdw`§20.1.8.49、`reflection`§20.1.8.50、`softEdge`§20.1.8.53 这八个 → PPT 里“阴影／发光／柔化边缘／倒影／填充覆盖／模糊”全部在这张清单里，没有第九种写法。
+
+- **★同一个容器挂六类位置**：`spPr`（形状）、`grpSpPr`（组合形状，Drawing/Presentation/Chart/Word 四个库各一份）、`bgPr`／`bg`（背景）、`rPr`／`defRPr`／`endParaRPr`（文字 run 与段落级默认）、`tblPr`（表格）、`effectStyle`（主题效果样式）→ **文字阴影与文字发光写在 `rPr` 里，不是给文本框套形状效果**；整表阴影写在 `tblPr`，逐格效果才在 `tcPr`。
+
+- **★顺序不是自己排的**：原文写死 “applied in the default order by the rendering engine” → 在 `effectLst` 里调整子元素先后**不改变**渲染顺序；要改“先发光再投影”这类叠加关系，只能换成带显式输入的容器（`cont` 是 `outerShdw` 的合法父元素，§20.1.8.20）。
+
+- **★“阴影盖不住发光”的成因**：多数效果的输出**不含输入形状**——`blur` 的结果含原形状，`glow` 的结果只有新增那圈光 → 要让阴影同时作用于“形状＋发光”，必须用容器把两者结果打包再送进 `outerShdw`；把 `glow` 与 `outerShdw` 平铺在同一个 `effectLst` 里，阴影只压形状本身。
+
+- **提升层**：工具（`effectLst` 的八子元素与六挂点）／工作流（文字发光走 `rPr`、整表阴影走 `tblPr`）／可复用 Skill（“阴影盖不住发光”“效果顺序调不动”归因）。触发词：effectLst、glow、blur、fillOverlay、文字发光、效果顺序。
+
+## r1375A-2 · `outerShdw` 的属性是有作用次序的：`algn` 先执行并设定缩放／斜切／偏移的原点，`dist` 与 `dir` 各自取值域不许为负（来源：Microsoft Learn《OuterShadow 类（a:outerShdw）》drawing.outerShadow 14,640 字，2026-12-16 r1375A 实拉；逐串命中 `Specifies shadow alignment; alignment happens first, effectively setting the origin for scale, skew, and offset` / `negative scaling causes a flip` / `ST_RectAlignment` / `ST_PositiveFixedAngle` / `ST_PositiveCoordinate` / `Specifies whether the shadow rotates with the shape if the shape is rotated`；全库 `outerShadow` 0、`rotWithShape` 已见 r1374A-2 语境）
+
+- **★属性链按顺序算**：`algn`（对齐，先执行并**设定 sx/sy、kx/ky、dist+dir 的原点**）→ `sx`／`sy`（缩放，**负值即翻转**）→ `kx`／`ky`（水平／垂直斜切角）→ `dist`＋`dir`（偏移距离与方向）→ `blurRad`（模糊半径）；`rotWithShape` 决定形状旋转时阴影跟不跟。
+
+- **★`algn` 不是“摆一下位置”**：它是缩放、斜切、偏移三项的基准 → 只改 `algn` 会让阴影整体歪掉，这是“换了对齐阴影就对不上”的机制根因。
+
+- **★两个量纲锁死方向**：`dir` 用 `ST_PositiveFixedAngle`（固定角度，正值，60000＝1°），`dist` 用 `ST_PositiveCoordinate`（EMU 且非负）→ **想往上／往左投影只能靠 `dir` 的角度值，写负的 `dist` 不合法**。
+
+- **★颜色只能走六种颜色模型**：子元素仅 `hslClr`／`prstClr`／`schemeClr`／`scrgbClr`／`srgbClr`／`sysClr`，**没有 `solidFill`** → 阴影色要从主题色（`schemeClr`）或直接色写，套用形状填充的写法会失效。
+
+- **提升层**：工具（九个属性与四条作用次序）／工作流（统一版式的阴影参数：先定 `algn` 再调 `dist`/`dir`）／可复用 Skill（“阴影方向不对／改对齐就歪”归因）。触发词：outerShdw、algn、dist、dir、sx、sy、kx、ky、blurRad、阴影方向。
+
+## r1375A-3 · `prstShdw` 是“参数锁死在预置里”的阴影：只有 `prst`／`dir`／`dist`／颜色四项可调，`rotateWithShape` 恒为 false；同族的 `softEdge` 只模糊边缘不动填充（来源：Microsoft Learn《PresetShadow 类（a:prstShdw）》drawing.presetShadow 13,226 字＋《SoftEdge 类（a:softEdge）》drawing.softedge 10,938 字，2026-12-16 r1375A 实拉；逐串命中 `Each preset shadow is equivalent to a specific outer shadow effect` / `the rotateWithShape attribute of corresponding outer shadow is always false` / `Other non-default parameters of the outer shadow are dependent on the prst attribute` / `ST_PresetShadowVal` / `The edges of the shape are blurred, while the fill is not affected` / `rad (Radius)`；全库 `prstShdw` 0、`presetShadow` 0、`softEdge` 0）
+
+- **★预置＝某个 `outerShdw` 的别名**：颜色、`dir`、`dist` 三项与对应 `outerShdw` 同义，其余参数（模糊半径、缩放、斜切、对齐）**全由 `prst` 决定** → “用预置阴影调不了模糊/大小”是规范约束，要细调必须换 `outerShdw` 重写。
+
+- **★预置阴影永不随形状旋转**：原文写死 “the rotateWithShape attribute of corresponding outer shadow is always false” → 斜放／旋转过的卡片用预置阴影，会出现“光从奇怪方向来”，正解是换 `outerShdw` 并置 `rotWithShape=1`。
+
+- **★两族分工**：要“一键样式感”（PPT 里 24 种预设阴影）用 `prstShdw`；要同一套版式里按位置给不同偏移，用 `outerShdw`。两者同属 `effectLst` 子元素，可共存但会叠加渲染。
+
+- **★`softEdge` 与 `blur` 不同层**：`softEdge` 只有一个 `rad`，作用是“边缘羽化，**填充不受影响**”；`blur` 模糊的是整体（或容器结果）→ 想“边虚但图案不变”用 `softEdge`，想“整块糊掉”用 `blur`。
+
+- **提升层**：工具（`prstShdw` 的四项可调面与 `softEdge` 单属性）／工作流（旋转元素的阴影改用 `outerShdw`）／可复用 Skill（“预置阴影方向不对”“羽化把图糊了”归因）。触发词：prstShdw、prst、ST_PresetShadowVal、softEdge、rad、羽化、预置阴影。

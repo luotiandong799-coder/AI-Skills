@@ -2,7 +2,7 @@
 name: wb-ppt-production
 description: >-
   数据驱动型 PPT 的批量生产工作流（Windows + WPS/Office COM）。当用户要做汇报/答辩/院校介绍/机构展示类 PPT，要求"按模板批量生成""数据图表自动排版""JSON 驱动出 PPTX/PDF"，或已有模板底图想复用版式时使用。核心是母版底图 + 图表脚本 + 构建脚本三文件分离、960×540 坐标网格、元素类型路由、字号阶梯与一组 WPS COM 兼容坑；产出可编辑 PPTX 与 PDF。不适用于飞书幻灯片在线文档、纯 HTML 幻灯片、单页海报。触发词：做PPT、批量生成PPT、数据汇报PPT、答辩PPT、院校介绍PPT、模板复用、WPS COM、pptx 自动生成、AI做PPT流程、大纲出PPT。
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 sources:
   - GitHub `yb2460/harness-anything` · `WPS/README.md`（PPT 自动化架构、布局规范、图表规范）
@@ -487,3 +487,9 @@ H1 40–48（SimHei，品牌色）/ H2 24–26 / H3 20–22 / 正文 18–20（#
 - **★三件套定外观**：`prstMaterial`（材质）+ `bevel`（棱台）+ `lightRig`（光照）→ 缺 `lightRig` 就只有几何没有明暗，看起来像纸片。
 - **★3D 是逐格的**：规范明写 per-cell，不给整表统一加 → 要整表立体得逐格或走 `tcStyle` 样式层。
 - **提升层**：工具（cell3D 双父与三件套）/ 工作流（表头单元格做立体按钮感）/ 可复用 Skill（“样式里的 3D 不生效”归因）。触发词：cell3D、tcStyle、prstMaterial、lightRig、单元格立体。
+
+## r1375A-1 · `effectLst` 是六类位置共用的效果容器：八个效果子元素固定，渲染顺序由引擎决定（正文见 `references/knowledge-base.md` §r1375A-1；来源：Microsoft Learn《EffectList 类（a:effectLst）》drawing.effectlist 13,280 字，2026-12-16 r1375A 实拉；全库 `effectLst` 0、`effectDag` 0）
+
+## r1375A-2 · `outerShdw` 的属性有作用次序：`algn` 先执行并设定缩放／斜切／偏移的原点（正文见 `references/knowledge-base.md` §r1375A-2；来源：Microsoft Learn《OuterShadow 类（a:outerShdw）》drawing.outerShadow 14,640 字，2026-12-16 r1375A 实拉；全库 `outerShadow` 0）
+
+## r1375A-3 · `prstShdw` 只有 `prst`／`dir`／`dist`／颜色可调且 `rotateWithShape` 恒 false；`softEdge` 只羽化边缘不动填充（正文见 `references/knowledge-base.md` §r1375A-3；来源：Microsoft Learn《PresetShadow 类（a:prstShdw / a:softEdge）》drawing.presetShadow 13,226 字＋drawing.softedge 10,938 字，2026-12-16 r1375A 实拉；全库 `prstShdw` 0、`presetShadow` 0、`softEdge` 0）
