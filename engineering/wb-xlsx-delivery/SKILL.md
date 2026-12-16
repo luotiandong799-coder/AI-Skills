@@ -4,7 +4,7 @@ description: >-
   Excel 交付硬门（本地 .xlsx/.xlsm/.csv 的生成、改写与验收）。当用户要求"做张表/改这个 Excel/加公式/做财务模型/把 CSV 转 xlsx/核对表里的数"时使用。
   覆盖：公式必须真算（openpyxl 写出的是无缓存值的字符串）、recalc 退出码 0 不等于没问题、函数兼容白名单与 `_xlfn.` 前缀、禁用 XLOOKUP/SORT/FILTER 类溢出函数、外部链接会被抹掉、data_only 两遍读、合并单元格只写左上锚点、.xlsm 保留 VBA、财务模型四色与百分比存分数、假设单格引用不硬编码。引擎语义：跨特性改动要命令式撤销、局部改不整块覆盖、等引擎 Steady 再读写、模板复用复制原文件而非重建空白（快照≠XLSX 交换格式）。
   不适用：飞书在线表格（走 sheet）；纯数据分析不出表格文件（走 `engineering/data-insight-analysis`）。
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 sources:
   - anthropics/skills·skills/xlsx/SKILL.md（8,584B，2026-11-08 r715B 实拉逐字读）
@@ -470,3 +470,9 @@ sources:
 - **★与本节前两条的分工**：`sst` 管“本表文本串”，`externalCell` 管“外部缓存值”，两者不共用表 → 外链值不会进 `sharedStrings`，改 `count` 也救不回外部数据。
 
 - **提升层**：工具（`externalCell` 的取值限制）／工作流（外链断裂时的数据抢救路线）／可复用 Skill（“外链公式不重算/值还在”归因）。触发词：externalCell、externalRow、inlineStr、外链缓存、更新链接。
+
+## r1376C-1 · `definedNames` 是工作簿级名称集合：名字可跨表、可代表常量与公式，且不能与单元格地址撞名（正文见 `references/knowledge-base.md` §r1376C-1；来源：Microsoft Learn《DefinedNames 类》《DefinedName 类》spreadsheet.definednames 200/12,064 字＋spreadsheet.definedname 200/14,087 字，2026-12-16 r1376C 实拉；逐串命中 `This element defines the collection of defined names for this workbook` / `Names are available to any sheet` / `A compliant producer or consumer considers a defined name in the range A1-XFD1048576 to be an error` / `LOG10 is always a cell reference, LOG10() is always formula` / `localSheetId="2"`；全库 `definedNames` 2（均为附录/留痕，技能正文 0）、`localSheetId` 2）
+
+## r1376C-2 · `mergeCells` 里格式与内容一律存在左上格，合并只是区域声明（正文见 `references/knowledge-base.md` §r1376C-2；来源：Microsoft Learn《MergeCells 类（mergeCells）》spreadsheet.mergecells 200/12,023 字，2026-12-16 r1376C 实拉；逐串命中 `This collection expresses all the merged cells in the sheet` / `The formatting and content for the merged range is always stored in the top left cell` / `<mergeCell ref="C2:F2"/>` / `Parent Elements worksheet (§18.3.1.99)` / `CT_MergeCells`；全库 `mergeCell` 0）
+
+## r1376C-3 · `sheetFormatPr` 的默认列宽是算出来的，默认行高带 `customHeight` 开关（正文见 `references/knowledge-base.md` §r1376C-3；来源：Microsoft Learn《SheetFormatProperties 类（sheetFormatPr）》spreadsheet.sheetformatproperties 200/15,603 字，2026-12-16 r1376C 实拉；逐串命中 `defaultColWidth = baseColumnWidth + {margin padding (2 pixels on each side, totalling 4 pixels)} + {gridline (1pixel)}` / `Default row height measured in point size` / `Optimization so we don't have to write the height on all rows` / `True if defaultRowHeight value has been manually set`；全库 `sheetFormatPr` 2（附录/留痕）、`baseColWidth` 2、`defaultRowHeight` 2）

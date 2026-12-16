@@ -386,3 +386,33 @@
 - **★与本节前两条的分工**：`sst` 管“本表文本串”，`externalCell` 管“外部缓存值”，两者不共用表 → 外链值不会进 `sharedStrings`，改 `count` 也救不回外部数据。
 
 - **提升层**：工具（`externalCell` 的取值限制）／工作流（外链断裂时的数据抢救路线）／可复用 Skill（“外链公式不重算/值还在”归因）。触发词：externalCell、externalRow、inlineStr、外链缓存、更新链接。
+
+## r1376C-1 · `definedNames` 是工作簿级名称集合：名字可跨表、可代表常量与公式，且不能与单元格地址撞名（来源：Microsoft Learn《DefinedNames 类》《DefinedName 类》spreadsheet.definednames 200/12,064 字＋spreadsheet.definedname 200/14,087 字，2026-12-16 r1376C 实拉；逐串命中 `This element defines the collection of defined names for this workbook` / `Names are available to any sheet` / `A compliant producer or consumer considers a defined name in the range A1-XFD1048576 to be an error` / `LOG10 is always a cell reference, LOG10() is always formula` / `localSheetId="2"`；全库 `definedNames` 2（均为附录/留痕，技能正文 0）、`localSheetId` 2）
+
+- **★作用域是整本工作簿**：原文 `This element defines the collection of defined names for this workbook`，且 `Names are available to any sheet`（示例 `ProjectedSales` 在第一张表定义、其它表可直接引用）→ 名称写在 `workbook.xml`，不在表里。
+
+- **★名字可代表三类东西**：单元格/区域、公式、常量（示例 `SalesTax` 代表 6.2%）；还能跨簿引用（`=SUM(Sales.xls!ProjectedSales)`）→ 做“参数集中管理”就用名称代替散落常量。
+
+- **★不能拿单元格地址当名**：`A compliant producer or consumer considers a defined name in the range A1-XFD1048576 to be an error`；区域外的名字合法且可覆盖单元格引用（`LOG10` 恒为单元格引用，`LOG10()` 恒为公式，`LOGO1000` 可作名字）→ 起名别用 `A1`/`B2` 这种形态。
+
+- **★示例里的两个属性**：`localSheetId="2"` 把名字限定在某张表（0 基索引），`hidden="1"` 表示在名称框里隐藏；`comment` 可存说明 → “名字看不见/只在某表可用”先查这两个属性。
+
+- **提升层**：工具（definedNames 的三类载荷与命名禁忌）/ 工作流（把参数抽成工作簿级名称）/ 可复用 Skill（“名称冲突/名字只在某表生效”归因）。触发词：definedNames、definedName、localSheetId、命名区域、defined name。
+## r1376C-2 · `mergeCells` 里格式与内容一律存在左上格，合并只是区域声明（来源：Microsoft Learn《MergeCells 类（mergeCells）》spreadsheet.mergecells 200/12,023 字，2026-12-16 r1376C 实拉；逐串命中 `This collection expresses all the merged cells in the sheet` / `The formatting and content for the merged range is always stored in the top left cell` / `<mergeCell ref="C2:F2"/>` / `Parent Elements worksheet (§18.3.1.99)` / `CT_MergeCells`；全库 `mergeCell` 0）
+
+- **★原文写死落点**：`The formatting and content for the merged range is always stored in the top left cell` → 想改合并区外观，改左上格；改中/右格看起来“没反应”是正常的。
+
+- **★集合结构**：父元素 `worksheet`（§18.3.1.99），子元素只有 `mergeCell`（§18.3.1.54），`count` 是合并区个数（unsignedInt）→ 一个 `<mergeCell ref="C2:F2"/>` 就是一个矩形区，不能跨区写一条。
+
+- **★合并区可重叠检测从 ref 读**：`ref` 是 A1 记法的矩形；示例同一表里同时有 `C2:F2`、`B19:C20`、`E19:G19` 三块 → 排版错位先核对 `ref`，不是核对单元格里的值。
+
+- **提升层**：工具（mergeCells 的落点与结构）/ 工作流（合并表头只改左上格）/ 可复用 Skill（“合并后改字没用”“合并区显示不全”归因）。触发词：mergeCells、mergeCell、ref、合并单元格、左上格。
+## r1376C-3 · `sheetFormatPr` 的默认列宽是算出来的，默认行高带 `customHeight` 开关（来源：Microsoft Learn《SheetFormatProperties 类（sheetFormatPr）》spreadsheet.sheetformatproperties 200/15,603 字，2026-12-16 r1376C 实拉；逐串命中 `defaultColWidth = baseColumnWidth + {margin padding (2 pixels on each side, totalling 4 pixels)} + {gridline (1pixel)}` / `Default row height measured in point size` / `Optimization so we don't have to write the height on all rows` / `True if defaultRowHeight value has been manually set`；全库 `sheetFormatPr` 2（附录/留痕）、`baseColWidth` 2、`defaultRowHeight` 2）
+
+- **★默认列宽有公式**：`defaultColWidth = baseColumnWidth + {margin padding (2 pixels on each side, totalling 4 pixels)} + {gridline (1pixel)}`，且 `baseColWidth` 不含内边距与网格线；用户手工设过就没有这条计算 → “算出来的列宽和显示差 5 像素”就是这 4+1。
+
+- **★默认行高按磅存、是省写法**：`Default row height measured in point size. Optimization so we do not have to write the height on all rows` → 全表同高只写这一处，个别行用 `row/@ht` 覆盖。
+
+- **★`customHeight` 是“默认行高被改过”的旗标**：原文 `True if defaultRowHeight value has been manually set, or is different from the default value`；规则是“多数行同高但非默认高 → 写进 `defaultRowHeight` 并置 `customHeight`，只有不同的行才逐行写 `ht`” → 设了 `defaultRowHeight` 忘带 `customHeight`，Excel 会按默认值重算。
+
+- **提升层**：工具（sheetFormatPr 的两套默认值与旗标）/ 工作流（整表定高再逐行微调）/ 可复用 Skill（“行高设了没用”“列宽差几像素”归因）。触发词：sheetFormatPr、defaultRowHeight、defaultColWidth、baseColWidth、customHeight。
