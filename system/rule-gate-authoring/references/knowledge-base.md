@@ -82,3 +82,24 @@
 - **金句判据**：**emitted-but-not-declared 看起来像代码 bug，实际是词表登记 bug——不报任何错，信号永远不到达。**
 - **★验收要跑通整条链**：用真实导出探针驱动一遍，解码 payload 断言"新名字/新属性在"且"无内容泄漏"；前面挂了真 collector 时还要对后端再验，不能只验本地抓包。
 - **判据**：新指标"加完了没数据" ⇒ 先数这四道闸，别先怀疑采集代码。**提升层**：工具（登记闸清单）／工作流（新增信号 SOP）。
+## r1387C-1 · 策略对比是"单调收紧"的偏序：五类字段各自只能变严，按 selector+字段键而不按 scope 名（来源：OpenClaw《Running checks during authoring》`https://docs.openclaw.ai/cli/policy/running-checks`（248,385 B，2026-12-17 r1387C 实拉；逐串命中 `allowlists must stay equal or narrower, denylists must stay equal or broader, required booleans must keep their value, ordered strings may only move toward the stricter end of the configured order, and exact lists must match` / `The baseline can be an organization-authored policy; the checked policy may add stricter values or extra rules` / `A top-level checked rule can satisfy a scoped baseline rule when it is equally or more restrictive` / `Scope names do not need to match between files; comparison is keyed by selector (agentIds / channelIds) and field` / `every baseline check id must remain with the same route and expected agent` / `A checked policy may add checks or narrow matchedBy, but removing a check, changing its route or agent, or widening its accepted match kinds is weaker` / `it does not inspect runtime state, evidence, credentials, or secrets`；全库 `allowlist 只能` 0、`matchedBy` 0）
+
+- **★"比基线更严"不是感觉，是五条可机械判定的偏序**：allowlist **只能相等或更窄**；denylist **只能相等或更宽**；required 布尔**必须保值**；有序字符串**只能朝配置顺序更严的一端移动**；精确列表**必须完全一致**。判据：任何一条判不了，就说明这条策略不该进对比器。
+- **★对比键是 selector+字段，不是 scope 名**：`agentIds`／`channelIds` 这类选择器 + 字段 决定"这两条是不是同一条"；scope 名不同不构成差异，**改名不等于放宽**。"顶层规则可满足 scoped 基线"（只要同等或更严），所以别按"位置"判合规。
+- **★路由检查的"不更弱"也要定义**：每个基线 check id **必须留下同一 route 与同一 expected agent**；可以新增 check 或**收窄 `matchedBy`**，但**删一条、改 route/agent、放宽可接受匹配种类**都算更弱。
+- **★对比只比策略文件，不看运行时**：不读 runtime state、证据、凭据、秘密——因此它给的是**编辑期结论**，不能替代运行期审计。
+- **★分工+提升层**：与 `system/skills-security-check` r516A（作用域叠加的单调性：更弱的重复声明被拒）同族但不同面——那条管声明叠加，本条管**两个策略文件之间的偏序判定**，重叠约 30%。**提升层：可复用 Skill（能不能变严的判定表）／工作流（改策略前先跑 compare）**。触发词：equal or narrower、equal or broader、stricter end、exact lists must match、keyed by selector、matchedBy 收窄。
+
+## r1387C-2 · 多 agent 车队里 owner 必须显式传入，永不默认取第一个 agent；绝对路径不依赖 agent workspace（来源：同上；逐串命中 `In a multi-agent fleet with explicit ownership, pass --agent <id> so the command reads governed declarations and policy.jsonc from that agent's workspace` / `A sole-agent or retained legacy-owner configuration still resolves without the flag; OpenClaw never selects an arbitrary first agent` / `Absolute policy paths do not depend on an agent workspace` / `Explicit --baseline and --policy paths preserve filename whitespace`；全库 `never selects an arbitrary first agent` 0）
+
+- **★"该读谁的配置"必须由调用方指定，不许靠遍历猜**：多 agent 车队里显式传 `--agent <id>`；单一 agent 或保留旧 owner 的配置才允许省略；**系统绝不"随便挑第一个 agent"**。判据：默认挑第一个 ⇒ 同一条命令在不同机器上读不同的策略，结果不可复现。
+- **★路径类型决定依赖面**：**绝对策略路径不依赖 agent workspace**；**相对路径才按 `--agent` 解析**。判据：把相对路径当绝对用，会在换 owner 后静默读到另一份策略。
+- **★显式路径要保留原样**：显式给出的 `--baseline`/`--policy` 路径**保留文件名空白**，含空格的路径必须加引号——否则对比的是另一个文件。
+- **★提升层：工作流（多 agent 命令的 owner 约定）／工具（路径解析面）**。与 r1350A-5（模块清单双向对账、启动不扫目录）同向：都拒绝"靠扫描猜归属"。
+
+## r1387C-3 · CLI 的机器可读契约：解析后失败也输出 `ok:false`+`cli_error` 到 stdout、诊断留 stderr、退出码 2；人读报告要清 bidi（来源：同上；逐串命中 `Command-owned failures after option parsing emit ok: false and error: { type: "cli_error", message: "..." } on stdout` / `preserve the diagnostic on stderr, and exit with 2` / `watch emits one JSON object per line, including failures after any earlier reports` / `Human-readable reports sanitize terminal and bidirectional controls in data values` / `embedded line breaks are shown as escapes` / `JSON output retains the original values`；全库 `cli_error` 2；`双向控制` 既有条目为「入库前剥除不可见与 bidi 字符」（`wb-execute-discipline` KB 26772），与本条「渲染侧清洗、机器侧保原值」重叠约 25%）
+
+- **★失败也要"结构化"**：选项解析之后的失败**仍输出 JSON**（`ok:false` + `error.type="cli_error"`）到 stdout，**诊断原文留 stderr**，退出码固定 `2`。判据：只有成功路径有 JSON ⇒ 自动化只能靠退出码猜错误类型。
+- **★流式命令要"逐行一对象、含失败"**：`watch` 每行一个 JSON 对象，**前面已经报过的条目之后出现的失败也要照发**，不能因为流已开就吞掉尾部错误。
+- **★人读输出要清洗控制字符，机器输出保原值**：人类可读报告对数据值里的**终端控制与双向控制字符（bidi）**做清洗，内嵌换行显示为转义；**JSON 保留原值**。判据：把带 bidi 的不可信文本直接打到终端 ⇒ 显示顺序被改写、审计者看到的是假内容。
+- **★提升层：工具（CLI 输出契约）／工作流（失败归类与流式消费）／可复用 Skill（报告渲染两侧分离的检查表）**。与 r1350B-5（改写器与门禁交整份不交补丁）互补：那条管"交什么"，本条管"怎么交、失败怎么交"。
