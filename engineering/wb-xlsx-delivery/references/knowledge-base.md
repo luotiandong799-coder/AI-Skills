@@ -350,3 +350,39 @@
 - **★这也是“换电脑后外链断”的结构原因**：关系里的 Target 可以是相对/绝对路径，文件搬走后关系解析不到 → 外链失效表现为“值还在但刷新失败”，因为缓存仍在。
 - **★定位顺序**：先看 `externalLink` 里哪种入口 → 再看 `externalBook/@id` → 顺着 rels 找 Target → 最后看 `sheetDataSet` 缓存，四步定位外链问题。
 - **提升层**：工具（关系 ID 与 Target 的分工）/ 工作流（搬家后修外链）/ 可复用 Skill（“外链断了但值还在”归因）。触发词：externalBook@id、rels Target、外链路径、关系 ID。
+
+## r1375C-1 · `sst` 的两个计数必须成对出现，且 `uniqueCount` 的去重口径是“字符级格式”：整串加格式不算新条目（来源：Microsoft Learn《Shared String Table（sst）》spreadsheet.sharedstringtable 154,390B／14,200 字，2026-12-16 r1375C 实拉；逐串命中 `This element is the root of the Shared String Table` / `This count does not include any numbers, it counts only the total of text strings in the workbook` / `This attribute is optional unless uniqueCount is used, in which case it is required` / `A string is unique even if it is a copy of another string, but has different formatting applied at the character level` / `The count would be 3, and the uniqueCount would be 2` / `Parent Elements Root element of SpreadsheetML Shared String Table part`；全库 `sharedStrings` 3 均为 r1361B-1 的“索引表/下标”语境，本节只落计数与去重口径（增量））
+
+- **★`count` 只数文本、不数数字**：原文限定 `does not include any numbers` → 一张全是数值的表，`count` 可以是 0 而文件里 `si` 一条没有；拿“行数×列数”当 `count` 是错的。
+
+- **★两个计数是同生同死的**：`count` 与 `uniqueCount` 互为“optional unless … is used” → 只写一个即违反内容模型；重写 `sst` 时两个都写或都不写，别只补一个。
+
+- **★去重看“字符级格式”，不看整串格式**：规范示例 `World`／`World`（整串加粗）／`W|orld`（中间某字单独加格式），三个单元格 → `count=3`、`uniqueCount=2`：**整串套格式仍是同一条目，只有部分字符单独设格式才新增条目**。
+
+- **★由此推两条反常**：① 表格整列加粗/变红，`sst` 条目数不变（格式在单元格层）；② 同一句话“其中两个字变红”会额外多一条 `si` → “条目数对不上单元格数”是正常现象，不是损坏。
+
+- **提升层**：工具（`sst` 两计数与去重口径）／工作流（生成/校验共享串表：count 与引用总数对账）／可复用 Skill（“sst 条目数异常”归因）。触发词：sst、count、uniqueCount、共享字符串、字符级格式。
+
+## r1375C-2 · 注音提示 `rPh` 有三个父元素（`si`／`is`／`text`），用零基 `sb`/`eb` 指定基础文本的作用区间，且般要求连续 run 不重叠（来源：Microsoft Learn《Phonetic Run（rPh）》spreadsheet.phoneticrun 137,931B／13,406 字，2026-12-16 r1375C 实拉；逐串命中 `displays a phonetic hint for this String Item` / `Phonetic hints are used to give information about the pronunciation of an East Asian language` / `The hints are displayed as text within the spreadsheet cells across the top portion of the cell` / `Parent Elements is (§18.3.1.53); si (§18.4.8); text (§18.7.7)` / `zero-based index representing the starting offset into the base text` / `The following condition shall be true: sb < eb` / `sb1 < eb1 <= sb2 < eb2 to avoid overlapping phonetic runs`；全库 `rPh` 作为注音元素 0（6 条命中均为 `showMasterPhAnim` 子串））
+
+- **★注音挂在三个地方**：`si`（共享串条目）、`is`（内联字符串）、`text`（§18.7.7 的文本容器）→ 同一段注音，取决于文本存在哪条链上；单元格里“假名/拼音提示”显示在**格子顶部**，不是行内插入。
+
+- **★区间是零基字符偏移**：`sb` 是起点、`eb` 是终点，取值限定在 0 到基础文本总长之间，硬约束 `sb < eb` → 越界或反向的 run 直接非法；一个 `rPh` 只带一个 `t`，想给多个片段注音就写多个 `rPh`。
+
+- **★连续 run 要“首尾相接不重叠”**：规范建议满足 `sb1 < eb1 <= sb2 < eb2`（前一段的终点不得大于后一段的起点）→ 序号错位会造成注音盖字或空白。
+
+- **★注音不是文本内容**：`rPh` 只是提示，删掉不改变单元格显示的主文本 → “复制粘贴后注音丢了”先查 `si` 里还有没有 `rPh`；`phoneticPr`（文档级注音属性）元素页 404、属性未核证，不作依据。
+
+- **提升层**：工具（`rPh` 三父＋`sb`/`eb` 约束）／工作流（中日文表格注音导出/清洗）／可复用 Skill（“注音错位/丢失”归因）。触发词：rPh、phoneticRun、sb、eb、注音、假名提示。
+
+## r1375C-3 · 外链缓存里的单元格 `externalCell` 只存值：不存公式、不许 `inlineStr`、不支持富文本、唯一子元素是 `v`（来源：Microsoft Learn《External Cell Data（cell）》spreadsheet.externalcell 136,793B／12,185 字，2026-12-16 r1375C 实拉；逐串命中 `This element is used to store cached values from external sources such as other workbooks` / `Formulas from external cells are not stored in the consuming workbook` / `the attribute t cannot have a value of inlineStr` / `Rich text is not supported in this context either` / `Child Elements v (Cell Value) §18.3.1.96` / `Parent Elements row (§18.14.12)`；全库 `externalCell` 0）
+
+- **★缓存里只有值，没有公式**：原文写死 `Formulas from external cells are not stored` → 外链文件被删/改名后，公式重算不了但旧值还在，正是这份缓存；“打开提示更新链接但数字没变”就是这个机制。
+
+- **★缓存单元格的类型受限制**：`t` 不能是 `inlineStr`，也不支持富文本 → 外部参照过来的一律是纯值（数字/布尔/错误/普通文本）；想把外链内容当富文本用，只能先落成本表真实单元格（见 r1374C-2 的 `sheetDataSet` 链）。
+
+- **★结构极简**：父元素只有 `row`（§18.14.12），子元素只有 `v`，另有 `@r` 引用 → 排查外链只需四步：`externalLink` 部件 → `sheetDataSet→sheetData→row→cell` → 看 `v` 在不在 → 再看 rels 的 `Target`（r1374C-1/2/3 已立）。
+
+- **★与本节前两条的分工**：`sst` 管“本表文本串”，`externalCell` 管“外部缓存值”，两者不共用表 → 外链值不会进 `sharedStrings`，改 `count` 也救不回外部数据。
+
+- **提升层**：工具（`externalCell` 的取值限制）／工作流（外链断裂时的数据抢救路线）／可复用 Skill（“外链公式不重算/值还在”归因）。触发词：externalCell、externalRow、inlineStr、外链缓存、更新链接。
