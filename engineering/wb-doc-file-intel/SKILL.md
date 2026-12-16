@@ -2,7 +2,7 @@
 name: wb-doc-file-intel
 description: >-
   文档/文件智能路由（Document / File Intelligence）。自动识别 PDF/DOCX/XLSX/PPTX/CSV/TXT/JSON/网页/云文档等类型，按任务选择提取/分析/转换/整理/生成方式；优先提取结构化信息再分析；保留关键字段、表格、来源与上下文；多文件自动去重、合并、建立对应关系；输出前检查内容完整性与格式可用性。本技能是路由器，不重造各类型的处理能力，具体执行下沉到对应技能。触发词：处理这个文件、读这个pdf/docx/xlsx/pptx/csv/json、解析文档、提取内容、批量文档、多文件整理、文件类型、转成表格/文档、从文件里拿数据、合并文档、文档分析、识别文件。
-version: 1.11.0
+version: 1.12.0
 agent_created: true
 module: KI
 modules: KI
@@ -172,3 +172,26 @@ modules: KI
 - **★它是“两张表被合并”的痕迹**：`two existing independent tables are merged (in order to prevent the look of the second table from being superseded by the first table)` → 一份文档里出现 `tblPrEx`，通常意味着**视觉上两张表、结构上一张表**；抽取要按 `tblPrEx` 分段，否则会把两张表当成一张表输出。
 - **★可替换的子元素是有名单的**：`jc / shd / tblBorders / tblCellMar / …`（含 `tblLook`，见 r1378C-2）→ 只在这个名单内的属性支持行级例外；名单外的属性仍归 `tblPr`。
 - **提升层**：工具（多表分段抽取）/ 工作流（合并表还原为两张）/ 可复用 Skill（“文档里两张表被合并成一张”归因）。触发词：tblPrEx、property exceptions、in place of、merged tables、tblBorders exception。
+## r1379A-1 · `w:gridBefore` 是“本行起点不贴第一列”：行可以少几格，但列总数不变（来源：Microsoft Learn《Grid Columns Before First Cell》`wordprocessing.gridbefore` 200 / 133,778 B，2026-12-16 r1379A 实拉；逐串命中 `gridBefore (Grid Columns Before First Cell)` / `the number of grid columns in the parent table's table grid` / `which must be skipped before the contents of this table row (its table cells) are added to the parent table` / `tables whose leading edge (left for left-to-right tables, right for right-to-left tables) does not start at the first grid column` / `If this element is omitted, then its value shall be assumed to be zero grid units` / `If this element's value is larger than the size of the table grid, then the value shall be ignored and the first cell in the row can span the full table grid` / `Parent Elements trPr`；全库 `gridBefore` 0）
+
+- **★行首留白由行声明，不由空格子表达**：`must be skipped before the contents of this table row` → 某行左侧空出一块，是 `trPr` 里的计数，`tc` 根本没写。按“tc 数推列号”的解析器会把该行所有内容整体左移 N 列。
+- **★它是 `trPr`（行级）不是 `tcPr`（格级）**：`Parent Elements trPr` → 想给“这一行少几格”做修正，写进 `trPr`；写进 `tcPr` Word 会忽略。
+- **★越界值不是报错而是整条忽略**：`larger than the size of the table grid … shall be ignored and the first cell in the row can span the full table grid` → 见到超界 `gridBefore`，正确推断是该行首格吃掉整个网格宽，而不是“表坏了”。
+- **★左右方向相反**：`left for left-to-right tables, right for right-to-left tables` → RTL 文档里这块留白在右侧，按左对齐硬读会把行内容错位到另一边。
+- **提升层**：工具（行列号还原）/ 可复用 Skill（“表格某行内容左移一列”归因）。触发词：gridBefore、trPr、行首跳过、RTL 表、列号错位。
+
+## r1379A-2 · `w:gridAfter` 是行尾退出网格：与行内剩余空间冲突就整条忽略（来源：Microsoft Learn《Grid Columns After Last Cell》`wordprocessing.gridafter` 200 / 133,484 B，2026-12-16 r1379A 实拉；逐串命中 `gridAfter (Grid Columns After Last Cell)` / `which shall be left after the last cell in the table row` / `If this element conflicts with the remaining size of the document grid after all table cells in this row have been added to the grid, then it shall be ignored` / `If this element is not specified, then its value shall be assumed to be zero grid units` / `Parent Elements trPr`；全库 `gridAfter` 0）
+
+- **★`gridBefore` + `gridAfter` + `gridSpan` 三者相加必须回到 `gridCol` 数**：`shall be left after the last cell` → 一行的占用 = 前跳 + Σ(各 tc 的 span) + 后留。哪一项缺记，整行就少算列。
+- **★冲突时“晚到者”被丢**：`conflicts with the remaining size of the document grid after all table cells in this row have been added to the grid, then it shall be ignored` → 先算格子、再放 `gridAfter`；所以“行尾空格宽度对不上”优先怀疑 `gridAfter` 被忽略，而不是列宽算错。
+- **★它不撑表：只是让该行提前收尾**：与 r1378C-1（`tblCellSpacing` 不撑宽整表）同一类“行级声明只影响本行”，别把 `gridAfter` 当“加宽最后一格”。
+- **提升层**：工具（行占用校验）/ 工作流（表格结构一致性检查：每行前跳+span+后留 == 列数）。触发词：gridAfter、行尾空列、gridCol 对不上、结构校验。
+
+## r1379A-3 · 带状底色是“每 N 行”不是“隔行”：`w:tblStyleRowBandSize` 定义带宽，且它属于表样式、不在表里（来源：Microsoft Learn《Number of Rows in Row Band》`wordprocessing.tablestylerowbandsize` 200 / 134,400 B，2026-12-16 r1379A 实拉；逐串命中 `tblStyleRowBandSize (Number of Rows in Row Band)` / `specifies the number of rows which shall comprise each a table style row band for this table style` / `allowing row band formatting to be applied to groups of rows (rather than just single alternating rows)` / `If this element is omitted, then the default number of rows in a single row band shall be assumed to be 1` / `band1Horiz row banding conditional formatting must be applied to row 1 through 3, 7 through 9` / `w:tblStyleRowBandSize w:val="3"` / `Parent Elements tblPr`；全库 `RowBandSize` / `band1Horiz` 均 0）
+
+- **★“隔行变色”只是 N=1 的默认情形**：`applied to groups of rows (rather than just single alternating rows)` → 看到 3 行同色再 3 行另一色，不是手工涂色，是 `w:val="3"` 的带状色。
+- **★它在表样式的 `w:tblPr` 里，不在文档表格的 `w:tblPr` 里**：示例外壳是 `<w:style w:type="table" …>` → 想改带宽要改样式定义（或该表的 `tblPrEx`），直接给表格加这个元素不生效。
+- **★省略即 1，不需要显式写**：`default … shall be assumed to be 1` → 解析器读不到该元素时按 1 处理，别把“缺失”当“无带状”。
+- **★该页 ISO 正文有一处行/列串台**：示例句写 `the width of each row band must be 3 columns`（应为 rows）→ 引用这条时以属性名与后半句 `row 1 through 3, 7 through 9` 为准，别照抄“columns”。
+- **★与 `tblLook` 配对读**：`tblLook`（r1378C-2）管“带状开不开”，`RowBandSize` 管“带多宽”，两者都缺一就读不出表观底色。
+- **提升层**：工具（表观样式还原）/ 可复用 Skill（“隔行底色错位/丢失”归因）。触发词：tblStyleRowBandSize、row band、band1Horiz、隔行变色、带状宽度。
