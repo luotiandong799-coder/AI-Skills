@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 module: SI
 description: >-
@@ -114,3 +114,23 @@ description: >-
 - **★码一次性 + 闲置过期把"长期凭据"缩到最小**：授权码**用一次即废、10 分钟过期**；refresh **90 天不用即失效**。
 - **★判据三问**：刷新后旧件还能用多久？漏收响应能不能拿回同一份？长期不用的凭据会不会自己死？
 - **★分工+提升层**：与既有「短期 access token + 轮换」条目分工——那条只说"要轮换"，本条给出**两条宽限窗口的数值语义与顺序**，重叠约 30%。**提升层：工具（令牌生命周期）／工作流（刷新失败排障：先看宽限窗）**。触发词：5 more minutes、same replacement、30 seconds、single-use code、90 days of disuse。
+
+## r1388B-1 · 权限要分成两个互不重叠的面：角色管"谁管理控制台"，访问策略管"谁的 AI 客户端能用哪些工具"；同名组不跨面生效 · 来源：Pipedream《Access Control》`https://pipedream.com/docs/conduit/configure/access-control.md`（18,006 B，2026-12-17 r1388B 实拉；逐串命中 `Roles govern who administers Conduit; groups and policies govern which tools each person's AI client can use` / `Conduit has two separate permission systems, and keeping them apart answers most access questions before they're asked` / `The two never overlap` / `A group named "Admins" on the policies page is just a group — putting someone in it grants tools, not console access — and holding an admin role grants no tools beyond what policy allows`；全库 `角色与策略分离` 0、`管理面与使用面` 0）
+
+- **★管理面与使用面是两个系统，不是一个系统的两种视图**：角色决定"能不能改配置、管人、建连接器、读审计"；策略决定"这个人的 AI 客户端能调哪些连接器与工具"。**两者不互通**。
+- **★同名不等于同权**：策略页上的 `Admins` 组只是"一个组"，加入它＝拿到工具，不拿到控制台；反过来，管理员角色也不会额外送工具。判据：用户说"我被设成管理员却还是调不了这个工具"（或反向），答案就在这条。
+- **★提升层：可复用 Skill（权限问答的第一分诊）／工作流（排障按面定位）**。触发词：roles vs access policies、two separate permission systems、the two never overlap、管理员调不了工具。
+
+## r1388B-2 · 角色变更受"秩级不变式"约束：不能改/删更高秩者、不能授高于自己的角色、不能改自己、不能把工作区清到无 admin 或 owner；越权时"什么都不应用"（来源：同页；逐串命中 `An admin cannot change the role of, or remove, someone who outranks them, and cannot grant a role above their own` / `Nobody changes their own role` / `A change that would leave the workspace with no admin or owner is refused` / `is refused with nothing applied — including a SCIM push, which surfaces as a sync error` / `Instance admins cannot be renamed or removed from inside a workspace — not by an owner, not by a SCIM push` / `Offboarding someone who operates the instance means removing their instance role first`；全库 `不能授高于自己` 0、`秩级` 0）
+
+- **★四条硬不变式**：① 不能改/删**秩级更高**的人，也不能授**高于自己**的角色；② **没人能改自己的角色**；③ 任何会让工作区**没有 admin 或 owner** 的变更直接拒绝；④ **实例管理员在工作区内不可改名、不可被移除**（owner 也不行），要下线先摘实例角色。
+- **★拒绝必须是原子**：被拒的变更**什么都不应用**，连 SCIM 推送也一样，只表现为一次**同步错误**。判据：部分应用＝权限模型被半改，比不改更危险。
+- **★秩级落在每个写入口，不只 UI**：UI、API、内置管理工具、SCIM 推送都走同一套秩级检查。判据：只在界面上拦，就是留了 API 后门。
+- **★提升层：可复用 Skill（权限变更检查表）／工作流（下线与降级的顺序）**。触发词：outranks、cannot grant above their own、leave with no admin or owner、nothing applied、sync error。
+
+## r1388B-3 · 授权要随"最后一次授予者的当前权限"衰减：管理员被降级/被移除后，他发过的邀请按新权限封顶或失效；重发即作废旧链并退避（来源：同页；逐串命中 `Joining by invite gives the invite's role, but never more than the admin who last sent it could grant when it's accepted` / `an invite from an admin since demoted gives at most their new role, and one from an admin since removed no longer works until another admin resends it` / `Removing someone, or changing their role, ends any invite they still hold to the workspace` / `resending an invite sends a new link and stops the old one working` / `Each resend of the same invite waits longer after the last send (1 minute, then 5 and 30 minutes, 2 hours, and a day from then on)` / `A workspace holds at most 200 invites`；全库 `最后一次授予者` 0）
+
+- **★授权不是一个快照，而是"授予者当下权限"的函数**：邀请兑现时的上限＝**最后一次发送它的管理员此刻**能授的角色；发送者被降级→按新角色封顶；发送者被移除→**旧邀请失效**，要另一个管理员重发才可用。
+- **★状态变化要连带回收**：某人被移除或改了角色，**他手上仍未兑现的邀请一并终止**。
+- **★链接类授权三条卫生**：重发＝**新链生效、旧链立刻作废**；重发间隔递增（1 分钟→5→30 分钟→2 小时→1 天）防刷邮箱；单工作区有硬上限（200 个邀请），并按管理员与工作区分别限流。
+- **★提升层：工作流（邀请与撤销的生命周期）／可复用 Skill（链接式授权的卫生清单）**。触发词：admit as the sender could、demoted gives at most their new role、resend stops the old one working、200 invites。
