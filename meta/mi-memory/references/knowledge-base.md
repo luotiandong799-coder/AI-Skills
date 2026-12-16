@@ -1222,7 +1222,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **独点2 · ★replay 是搬运通道且被更新为「目标加权」；新皮层对结构一致信息可快学**：原始 CLS 靠 replay 把知识从海马搬新皮层；2016 更新逐字「replay allows goal-dependent weighting of experience statistics」，并扩「recurrent activation of hippocampal traces can support some forms of generalization」「neocortical learning can be rapid for information that is consistent with known structure」；UCI 仿真：与既有结构一致的新信息「can be learned rapidly without interfering with existing knowledge」。→ 判据：① 搬运非「有空搬一次」，replay 带目标权重（哪些经验/按什么权重被重放决定沉淀什么结构），实现要能指定「这次巩固为了什么目标」；② 别把新皮层一律当慢——符合既有图式的新条目可直接挂接无需全套重放（呼应 §r1353C 图式）；③ 与 §睡眠巩固/§r1320C 分工——那两条管何时怎么离线重组，本条管两套系统分工+replay 的目标加权语义。
 - **独点3 · 灾难性遗忘是这套分工要解的病，工程解法都不等于生物 replay**：alphaXiv 2104.04132 逐字以 CLS（海马快+新皮层慢）解释重放的生物学基础，批「简单基于缓冲区的重放」不够，提出生成性表征重放（生成抽象特征非原始数据）/反向重放/为 ANN 开发「睡眠阶段」无外部输入时内部重组；alphaXiv 2507.02103 列 EWC（弹性权重整合）为工程基准。→ **诚实边界**（rules/08 §五）：CLS 是神经科学理论，迁移到 agent 记忆治理属类比，不宣称「agent 记忆就是海马+新皮层」；工程对应（经验回放/生成式重放/EWC）是受启发方法非生物机制等价实现。→ 判据：设计长期记忆至少答三问——① 快慢两条分离路径有无；② replay/巩固是否带目标权重非无差别搬；③ 面对新覆盖旧用哪种缓解（隔离/重放/正则）及代价。与 §r1320C/§睡眠巩固/§r1353C 分工——本条专管**两套系统分工依据与 replay 语义**。
 
-## §r1387A-1 · 共享知识层与私有知识层分工（MI · 2026-12-17 实拉，n8n Collections 一手，全文 12,435 B）
+## r1387A-1 · 共享知识层与私有知识层分工（MI · 2026-12-17 实拉，n8n Collections 一手，全文 12,435 B）
 
 - **独点1 · ** ★分工只有一问：这份文件是否多于一个 agent 要用——要用 ⇒ 共享集合（改一次全体生效）；只有一个用 ⇒ 它自己的知识库。判据：单 agent 的临时资料塞进共享层=给所有 agent 加噪声；共享规范放单 agent KB=逐份复制、改一处漏一处。
 - **独点2 · ** ★共享层"下次运行即达，连已发布 agent 也不用重发"：没有发布仪式，代价是没有发布前的检查窗——改错立刻污染全部使用者。
@@ -1232,7 +1232,7 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 
 > 来源：https://docs.n8n.io/build/agentic-context-management/collections.md（2026-12-17 r1387A 实拉 12,435 B）
 
-## §r1387A-2 · 知识被选中靠名称+描述路由、检索是字面匹配（MI · 2026-12-17 实拉，同上来源）
+## r1387A-2 · 知识被选中靠名称+描述路由、检索是字面匹配（MI · 2026-12-17 实拉，同上来源）
 
 - **独点1 · ** ★集合的路由键是名字+描述：agent 浏览知识时先拿到每个集合的名字与描述再挑；描述要写"覆盖什么主题、什么词"（示例 `Customer support: refunds and pricing`），并在 agent 指令里点名使用场景。
 - **独点2 · ** ★检索是字面匹配不是语义：文件名与正文都用用户会说的词，同义词/缩写/别称写进正文；召回不中先查"用户词有没有出现在文件里"。
