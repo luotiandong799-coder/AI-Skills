@@ -414,3 +414,13 @@
 
 - 全文：`references/r1407A-1_外部调度包裹.md`（2026-12-17 r1407A 实拉，来源 docs.openclaw.ai 自动化文档）。
 - **包裹层必须有第二段终止**：`timeout -k 60 600`（`-k` 是排水兜底）、systemd `TimeoutStopSec`；复用 `--run-id` 在原运行活跃时返回 in-flight 而不启动第二个运行；调度层 deadline（60 分钟看门狗 / command 10 分钟 / script 5 分钟）与模型层 `timeoutSeconds`（48 小时）是两层，切 fallback 不重置前者。
+
+## r1412C-3 · 挂起、恢复与重跑的四条纪律：审批与撤销两把钥匙、挂起点在步骤末尾、超时即终态、跨次状态只走 context（来源：Pipedream《Pause, Resume, and Rerun a Workflow》`pipedream.com/docs/workflows/building-workflows/code/nodejs/rerun.md` 9,906B，2026-12-18 r1412C 本轮 `.md` 实拉）
+- **原文逐串**：`calling $.flow.suspend returns a cancel_url and resume_url that lets you cancel or resume paused executions` / `Since Pipedream pauses your workflow at the end of the step, you can pass these URLs to any external service before the workflow pauses` / `By default, $.flow.suspend will automatically cancel the workflow after 24 hours` / `$.flow.rerun(delay, context, maxRetries)`，`maxRetries` 默认 10 且 `When you exceed maxRetries, the workflow proceeds to the next step` / `$.context.run.runs starts at 1 and increments when the step is rerun`。
+- **① 审批与撤销是两把钥匙**：`resume_url` 继续、`cancel_url` 取消，两个独立链接。→ 判据：**一个链接不能既表示"同意"又表示"取消"**；批复入口做成一键，就没有真正的否决。
+- **② 挂起点在步骤末尾，凭据必须先发出去**：暂停发生在当前步骤结束时，所以两个链接要在挂起**之前**交给外部服务（邮件/回调）。→ 判据：**先发钥匙再锁门**，顺序反了就是永久挂起。
+- **③ 没等到人就到点作废**：`suspend` 默认 24 小时自动取消，超时是**终态**而不是继续等。→ 判据：任何"等人批"的环节都要写死超时后的去向（作废/升级/转人工），不能靠"他会来"。
+- **④ 重跑有上限，到上限默认继续往下走**：`maxRetries` 默认 10，超过后**不是失败而是进入下一步**；要当失败处理必须自己 `throw`。跨次传递的数据只能放 `context`（`$.context.run.context`），进程内变量不带过；`$.context.run.runs` 从 1 起递增，可用来判断第几次。
+- **与既有条目的边界**：仓库已有"上限到达不是成功"的判据（`wb-execute-discipline`）；本条补的是**平台默认行为的机制**（到上限即继续、计数从 1 起、跨次状态只走 context）与**审批双链接**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（人审挂起与重试跃迁）/ 工具（suspend/rerun 参数语义）。触发词：resume_url、cancel_url、步骤末尾挂起、24 小时自动取消、maxRetries 到达即继续、context 跨次传递、runs 计数。
+

@@ -5362,3 +5362,14 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★长调用不能只有“转圈”**：构建、测试、等停点的调试会话这类可合法长挂的调用，在 agent 主动问进度时**每 10 秒回一次“在做什么”**——进度是被问才报，不做无谓推送。
 - **★协议层要能复盘“等了谁、等了多久”**：打开 trace 后 `mcp.log` 逐次记录调用、等待对象与耗时，排“它到底卡在哪”时不必猜。
 - **判据**：agent 端只看到无响应 ⇒ 先看 trace 是“没回”还是“在等一个永远不会到的停点”。**提升层**：工具（MCP 可观测性）／工作流（长调用排障）。触发词：progress every 10 seconds、mcp.log、trace protocol messages。
+
+## r1412C-1 · 自动修复只能进「待审队列」：六条边界决定它能不能碰生产（来源：n8n《Self-healing workflows》`docs.n8n.io/build/manage-workflows/self-healing-workflows.md` 6,201B，2026-12-18 r1412C 本轮 `.md` 实拉）
+- **原文逐串**：`The Assistant reads the failed execution, investigates the cause, and proposes changes. You decide what to publish.` / `Self-healing skips failures while you have saved changes that you haven't published.` / `The Assistant investigates new production failures using the access of the person who enabled it.` / `Manual tests and retries don't trigger investigations.` / `Usage applies even when the Assistant can't produce a fix.` / `Avoid relying on self-healing for production recovery.`
+- **① 产物是建议，不是提交**：自动修复的终点是"待人审的改动"，发布动作必须留在人手里；把 AI 的修复直接写进生产，等于把评审环节删掉。
+- **② 只在"已发布态"上触发**：工作流有未发布的保存改动时，失败**根本不会被调查**——先让状态收敛（提交/发布）再谈自动修复，否则排查对象是一个不存在的版本。
+- **③ 调查用的是启用者的权限**：谁开的开关，AI 就以谁的可见范围去看数据；这既是便利也是审计点——查错范围要写清"以谁的权限查"。
+- **④ 只对生产失败触发**：手工测试与重试不触发调查。要复现就别指望自动修复参与，测试流量与生产流量必须分账。
+- **⑤ 花费与产出无关**：即使没产出修复，额度照扣。→ 判据：把"自动修复尝试次数"当成本项预算，不能默认"没修好就不花钱"。
+- **⑥ 标 Preview 的能力不进恢复路径**：官方自己写"别依赖它做生产恢复"。→ 判据：**自动修复是加速器，不是兜底**；兜底仍是可回滚的备份与人工处置。
+- **提升层**：工作流（失败→调查→建议→人审→发布的闭环边界）/ 工具（发布态门槛、权限主体、触发面）。触发词：自愈、自动修复待审、只在已发布触发、用启用者权限、测试不触发、额度照扣、Preview 不进恢复路径。
+

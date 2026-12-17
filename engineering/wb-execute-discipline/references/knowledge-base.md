@@ -27546,3 +27546,11 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **推论二**：**终态不可覆盖**——已停止/已完成的后端拒绝被 supersede；watchdog 到期要单独的收尾转移，别反复调用一个注定被拒的 stop。
 - **提升层**：工作流（权限时序）+ 工具（操作绑定）。触发词：入口判定、延迟操作重校验、标签不是授权、A 不能打到 B、终态不可覆盖。
 
+## r1412C-2 · 路由表四条：按具体度优先、省略≠通配、指错不回落、绑定不等于准入（来源：OpenClaw `concepts/agent-bindings.md` 5,734B，2026-12-18 r1412C 本轮 `.md` 实拉）
+- **原文逐串**：`Precedence is by specificity: concrete conversation and group-space matches win over account and channel fallbacks. Within the same tier, the first binding in config order wins` / `Omitting it matches only the channel's default account; "*" is an explicit channel-wide fallback` / `Do not rely on a missing target falling back to another agent`（路由报 `AGENT_SELECTION_REQUIRED`）/ `Treating bindings as access control` 列为常见错误 / `Bindings only pick the agent. They do not create channel accounts and they do not grant access`。
+- **① 具体度优先，同层按顺序**：具体会话/群空间匹配压过账号与渠道兜底；同一层内**先写的赢**——窄规则必须排在宽规则前面，否则宽规则吃掉全部流量。
+- **② 省略≠通配**：不写 `accountId` 只匹配该渠道的**默认账号**，要全渠道兜底得显式写 `"*"`。→ 判据：**默认值是"最小值"不是"全部值"**，把省略当通配是路由事故的头号来源。
+- **③ 指错不回落**：绑到一个不存在的 agent 不会自动退到别的 agent，而是报"需要选择"（`AGENT_SELECTION_REQUIRED`）。→ 判据：宁可显式失败，不要静默落到一个"看起来差不多"的执行者。
+- **④ 绑定/路由不是准入**：配对、私信策略、群策略、白名单是另一套开关，绑定**只决定"谁来答"**，不决定"能不能进"。→ 判据：**先鉴权后路由**——在入口已接受之后才查路由表；把路由当权限，等于给所有能发消息的人开了后门。
+- **提升层**：工作流（分派表设计）/ 工具（具体度与默认值语义）。触发词：绑定优先级、具体度优先、同层先写者赢、省略不是通配、AGENT_SELECTION_REQUIRED、路由不等于准入。
+
