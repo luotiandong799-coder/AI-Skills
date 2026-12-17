@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -374,3 +374,11 @@ modules: OI,PI
 - **★别拿退役开关修新问题**：不能靠恢复已退役的 `agents.defaults.heartbeat` 配置去修投递；空 scratch 会跳过不等于缺失 scratch 也跳过（两者判定不同）。
 - **判据**：用户说"机器人不理我" ⇒ 先按策略/权限/通道规则三查，而不是先重启；说"任务没跑" ⇒ 先看 `activeHours`/`idleOnly`/`skipIfScratchEmpty` 是否按设计挡掉了。与 r1252B-1（入站去重与防抖）分工：那条管**消息进来**，本条管**消息出去与准入后残留**，重叠约 25%。
 - **提升层**：工作流（投递排障顺序）／可复用 Skill（通道上线检查单）。触发词：connected but not flowing、directPolicy block、quiet success、missing owner route、admission rejected、durable delivery queue。
+
+## §r1403B-3 · 结果记账五态与"安静检查"的可见性配对（来源：https://docs.openclaw.ai/automation/cron-jobs/payloads.md 56,503B 一手，2026-12-17 r1403B 实拉；逐串命中 `needs_attention` / `quiet checks` / `not a delivery retry queue`）
+
+- **★一次运行只记一个结果，五态之一**：`no_change` / `progress` / `done` / `blocked` / `needs_attention`；**`no_change` 免摘要**，其余四种必须给 1–2000 字符的修剪摘要；重复提交同一结果会再回放，**第二个不同结果被拒**（记账是幂等的，不是追加日志）。
+- **★可见性与状态成对**：`blocked` / `needs_attention` 的摘要**穿过 quiet checks 一直可见**，`progress` / `done` 则**清除该提示**。判据：把"卡住"和"进展"记成同一态，用户就分不清是该等人还是该等完成。
+- **★安静检查与执行失败都不覆盖上次有效结果**：quiet check 通过、或本次运行失败，都**不覆盖**上次有意义的结果，也**不往会话追加结果样板**；上次有效结果随作业保存，作为下一次提示的有界上下文——**即使最终回复是静默的**。
+- **★它不是投递重试队列**：`no_change` 只是让 runner 投递静默，**不承担重投**；要重投得走投递契约那条路径，两者不能互相顶替。
+- 判重：`needs_attention` 全库 0；`skipIfScratchEmpty` 7/6 已在本技能既有小节，故不重复落地，只取"五态＋可见性配对＋不覆盖上次结果"。提升层：**工作流**（静默自动化的结果账本）＋**可复用 Skill**（消息自动回复的状态机）。触发词：五态结果、no_change 免摘要、needs_attention 保持可见、quiet check、上次有效结果、不是重试队列。

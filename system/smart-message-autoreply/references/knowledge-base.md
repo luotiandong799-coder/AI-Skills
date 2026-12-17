@@ -52,3 +52,11 @@
 - **★别拿退役开关修新问题**：不能靠恢复已退役的 `agents.defaults.heartbeat` 配置去修投递；空 scratch 会跳过不等于缺失 scratch 也跳过（两者判定不同）。
 - **判据**：用户说"机器人不理我" ⇒ 先按策略/权限/通道规则三查，而不是先重启；说"任务没跑" ⇒ 先看 `activeHours`/`idleOnly`/`skipIfScratchEmpty` 是否按设计挡掉了。与 r1252B-1（入站去重与防抖）分工：那条管**消息进来**，本条管**消息出去与准入后残留**，重叠约 25%。
 - **提升层**：工作流（投递排障顺序）／可复用 Skill（通道上线检查单）。触发词：connected but not flowing、directPolicy block、quiet success、missing owner route、admission rejected、durable delivery queue。
+
+## §r1403B-3 · 结果记账五态与"安静检查"的可见性配对（来源：https://docs.openclaw.ai/automation/cron-jobs/payloads.md 56,503B 一手，2026-12-17 r1403B 实拉；逐串命中 `needs_attention` / `quiet checks` / `not a delivery retry queue`）
+
+- **★一次运行只记一个结果，五态之一**：`no_change` / `progress` / `done` / `blocked` / `needs_attention`；**`no_change` 免摘要**，其余四种必须给 1–2000 字符的修剪摘要；重复提交同一结果会再回放，**第二个不同结果被拒**（记账是幂等的，不是追加日志）。
+- **★可见性与状态成对**：`blocked` / `needs_attention` 的摘要**穿过 quiet checks 一直可见**，`progress` / `done` 则**清除该提示**。判据：把"卡住"和"进展"记成同一态，用户就分不清是该等人还是该等完成。
+- **★安静检查与执行失败都不覆盖上次有效结果**：quiet check 通过、或本次运行失败，都**不覆盖**上次有意义的结果，也**不往会话追加结果样板**；上次有效结果随作业保存，作为下一次提示的有界上下文——**即使最终回复是静默的**。
+- **★它不是投递重试队列**：`no_change` 只是让 runner 投递静默，**不承担重投**；要重投得走投递契约那条路径，两者不能互相顶替。
+- 判重：`needs_attention` 全库 0；`skipIfScratchEmpty` 7/6 已在本技能既有小节，故不重复落地，只取"五态＋可见性配对＋不覆盖上次结果"。提升层：**工作流**（静默自动化的结果账本）＋**可复用 Skill**（消息自动回复的状态机）。触发词：五态结果、no_change 免摘要、needs_attention 保持可见、quiet check、上次有效结果、不是重试队列。

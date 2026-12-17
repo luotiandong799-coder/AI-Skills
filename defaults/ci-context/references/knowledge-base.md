@@ -654,3 +654,12 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★真测产出的 usage 日志要能直接回灌分析**：`benchmark` 写本地 JSONL → `analyze --observed-usage` 读回，形成闭环。→ 判据：测量工具不产出可复用数据＝每次都要重测。
 - **判重**：`observed-usage` / `estimated-static` / `estimate drift` 全库 0 命中；本技能既有节讲长上下文稀疏注意力（结构面），本条讲**成本测量的证据分档与闭环**，重叠 <20%。
 - **提升层**：工作流（测量证据分档）／工具（dry-run 与 usage 回灌）。
+
+## §r1403B-1 · 修剪后的"投影视图"要可重放，不是重算（来源：https://docs.openclaw.ai/concepts/session-pruning.md，11,278B，2026-12-17 r1403B 实拉；逐串命中 `openclaw.cache-ttl` / `31 deltas` / `64 KiB` / `hard-clear` / `nothing before the session's first user message is ever pruned`）
+
+- **★投影=稳定视图＋隐藏标记，原始条目不动**：客户端修剪把"投影后的字节"记进隐藏标记（`openclaw.cache-ttl`），**原始工具结果条目不被重写**，全量历史仍在 transcript；重启或空闲会话卸载后从 active transcript 恢复**同一投影字节**，工具循环续跑与后续回合复用同批字节。
+- **★TTL 只闸"新一轮修剪"，不闸旧投影重放**：TTL 未到期只是不产生新修剪，**已有投影照旧重放**；把 `mode` 设成 `"off"` 只停新修剪，旧投影**继续重放到压缩移除其结果或会话重置为止**。判据：以为"关掉修剪就回到原始上下文"是错的，缓存与成本仍按投影走。
+- **★双门控才动刀**：TTL 到期后先估上下文占窗比，**低于约 30% 直接跳过且 TTL 时钟继续跑**；soft-trim 只处理 >4,000 字符的结果（保留首尾各 1,500 加省略号）；**仍 ≥ 约 50% 且可修剪工具内容 ≥50,000 字符**才 hard-clear 成占位符（默认 `[Old tool result content cleared]`，可配 `hardClear.placeholder` / `enabled:false`）。阈值与窗口是内建行为，可配面只有 `mode/ttl/tools/hardClear`。
+- **★变更只记增量，但有落盘节奏**：只记增/改/删，**最多 31 个 delta 或累计 64 KiB 前落一次全量 checkpoint**；未变化不追加新标记；重启恢复"最新 checkpoint＋后续 delta"，**遇 reset 停**。反向兼容是单向的：**旧运行时装不了最后全量 checkpoint 之后的变更，跨此格式回滚前必须留备份**。
+- **★两条无条件安全规则（与阈值无关）**：最近 **3 个 assistant 回合**永不修剪；**会话首条 user 消息之前的任何内容**永不修剪（保护 `SOUL.md`/`USER.md` 这类 bootstrap 读取）。只有 `toolResult` 可修；普通对话文本不动；**图片块与附件引用不因年龄清理**（替换已发图片会改前缀、直接丢缓存），老图由压缩与显式 history-window 负责。
+- 判重：`projection marker` 全库 0；`hardClear` 27/10、`clear_at_least` 93/38、`clear_tool_inputs` 47/14 已被 r755B 与服务端 context editing 吃掉，故只落"**投影可重放＋增量 checkpoint＋两条安全规则**"这一独有增量。提升层：**工作流**（修剪的可重放性与回滚边界）＋**可复用 Skill**（ci-context 的上下文账本）。触发词：投影重放、cache-ttl 标记、增量 checkpoint、31 delta、64 KiB、hard-clear 占位、首条 user 之前不修剪。

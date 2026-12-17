@@ -29,3 +29,12 @@ description: >-
 - **★多文件补丁先给汇总卡**：总 `+N/-N`、逐文件计数、added/deleted/renamed 徽标、锚点跳转到单文件；`expandUnchanged` 仅在存在可展开上下文时生效（统一补丁常无上下文属正常，不是 bug）。
 - **★静态渲染丢掉交互开关**：导出 PNG/PDF 时保留逐文件头计数，但折叠/展开按钮是死控件，必须移除而不是留着骗点击。
 - 来源：`https://docs.openclaw.ai/tools/diffs.md`（16,210B，200）。判重：`fileScale` / `fileMaxWidth` / `pixel-budget` 全库 0；`changed=false` 1 处（workbuddy r628，语义不同）。
+
+## §r1403B-2 · 工具失败的"已恢复"是判出来的，不是感觉出来的（来源：https://docs.openclaw.ai/automation/cron-jobs/payloads.md 56,503B 一手，2026-12-17 r1403B 实拉；逐串命中 `recovered once the same tool later succeeds` / `The notice names the called tool, not the Tool Search dispatcher`）
+
+- **★恢复判据＝同一工具后续成功**：一个失败的调用，**只有在同一个工具后来成功执行**时才记为"已恢复"；换个工具成功不算。判据：按"之后有任意成功"就勾掉失败，会把真故障洗白。
+- **★不存在的工具从未执行**：调用一个本回合不具备的工具根本不会运行，所以"它失败了"不成立，**下一次真正执行并成功的调用才算恢复**；一次运行**只做了这次调用就静默结束，仍判失败**。
+- **★告警点名被调用的工具，不点名分发器**：通知里写的是实际被调的工具，而不是 Tool Search 之类的派发层——按分发器名去查日志会查空。
+- **★作者署名结果优先于通用告警**：run 以 `progress` / `done` / `blocked` / `needs_attention` 摘要收尾时，**先前已越过的工具失败不再追加通用 `⚠️ <tool> failed` 提示**；失败仍留在 transcript 与 progress lane 可见。反之 `no_change` 只让投递静默，**不隐藏执行失败**。
+- 用法：验收一份自动化产出时，先看"失败是否被同工具成功抵消"，再看署名结果是否覆盖了旧告警，两者都对才算干净；只有"最终答案好看"不足以判过。
+- 判重：`recovered once the same tool later succeeds` 全库 0；`record_result` 6/3（r1233C 在"脚本化判据"语境），与此处"恢复记账"语义不同。提升层：**工具**（失败记账口径）＋**工作流**（评审门的通过判据）。触发词：已恢复、同工具成功、不存在工具、Tool Search dispatcher、⚠️ tool failed、no_change 不隐藏失败。
