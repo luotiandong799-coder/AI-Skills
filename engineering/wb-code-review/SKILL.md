@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.10.6
+version: 1.11.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true

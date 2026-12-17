@@ -12808,3 +12808,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★替换已发送图片=改前缀=丢缓存**：把一张已经发出去的图换成"已清理"标记会改变提示前缀并**丢弃 provider 已缓存上下文**（`Replacing an already-sent image with a cleanup marker changes the prompt prefix and discards the provider's cached context`）。→ 判据：**"删掉旧截图"是想省 token，实际是先付一次全额重算**；要么就别发，要么等压缩时一起走。
 - **★原始附件留在 transcript 给历史查看器**：清理只作用于模型视图，**原始转写保留原附件**（`The raw transcript keeps the original attachments for history viewers`）。→ 判据：用户回看历史时图片还在，模型端省了，两边不冲突。
 - **提升层**：工具（多模态上下文治理）／可复用 Skill（"什么时候不该发图"的判断）。触发词：image history、attachment、prompt prefix、cache 丢弃、压缩移除图片。
+
+## r1411C-2 · 指令文件三级加载：祖先启动即载、子孙按需懒载、兄弟永不载（来源：GitHub `shanraisshan/claude-code-best-practice` `best-practice/claude-memory.md`，SHA `a14765dc5bb92387fab3ac854e8eff4b418c30e7`，2026-12-17 r1411C 经 GitHub MCP 实拉；命中 `walks upward ... loads every CLAUDE.md ... immediately at startup` / `Descendant ... only included when Claude reads files in those subdirectories` / `Siblings never load`）
+- **★三级规则**：启动时**向上遍历目录树**，沿途每一份指令文件**立即进上下文**；**下层子目录的指令文件不在启动时加载**，只有真的读写该目录下文件时才懒加载；**同级的兄弟目录永不加载**。
+- **由此得到的分层写法**：**仓库级共享约定**（编码规范、提交格式、通用禁忌）放根；**组件专属约定**放各自目录；**个人偏好**单独一份且不进版本库。把组件专属内容塞进根文件，等于让每次会话都为不相关的模块付上下文成本。
+- **判据**：**"放哪一层"由"谁需要它"决定，不由"写起来方便"决定**——根文件只留所有人都要遵守的。
+- **提升层**：工作流（指令文件分层）/ 可复用 Skill（写在哪一层）。触发词：指令文件分层、祖先加载、懒加载、兄弟不加载、根文件只放共享约定、个人偏好单独文件。

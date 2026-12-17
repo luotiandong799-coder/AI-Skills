@@ -82,3 +82,9 @@
 - **★正文是唯一源，工具配置只同步作用域**：评审器清单里再抄一份策略，两处必然漂移；清单只重复 globs（映射成 scope 数组），策略细节留在规则文件里。→ 判据：**同一规则两处措辞不同 = 以哪份为准说不清**。
 - **★新增规则=同时改受审面**：规则文件与其清单条目同一次提交，改完核对“覆盖代表文件、排除无关目录”；只写文件不登记，托管评审器根本看不到。→ 判据：**本地有规则、评审时没生效 = 等于没有**。
 - **分工**：r1317C-2 管搬代码保持六样（改面=审面在代码层）；本条管**规则文本本身的可执行性与登记同步**，重叠约 25%。→ **提升层**：工作流（写规则按五问模板、新增即登记）／工具（glob→scope 同步点）／可复用 Skill（三问：判据是什么、谁批例外、评审器看得到吗）。触发词：rule anatomy、what must hold、who approves exception、one-sentence description、globs scope sync、single source of truth、review criteria。
+
+## r1411C-3 · 审查技能用"自己踩过的 bug"回测，再把漏检项写回审查规则（来源：GitHub `shanraisshan/claude-code-best-practice` `best-practice/claude-skills.md`，SHA `e037661478833ed2d90d98024af9e819ac154b9e`，2026-12-17 r1411C 经 GitHub MCP 实拉；命中 `Test /code-review on your repository's past bugs and tune REVIEW.md from the results`）
+- **★做法**：把仓库**历史上真实出过的 bug**逐个当输入喂给审查技能，看它能不能在改动里认出来；**认不出的**才是规则缺口，据此改**审查规则文件**，再回测一轮。
+- **为什么用历史 bug 当标尺**：风格偏好类规则永远"看起来都对"，无法证伪；**真踩过的坑是可判定的**——要么抓到，要么没抓到。
+- **判据**：**审查规则的收益用"能不能抓住我们真踩过的坑"计量**；一条规则若从未在任何历史 bug 上起过作用，它更可能只是噪音，应当删而不是留。
+- **提升层**：可复用 Skill（评审规则回归集）/ 工作流（回测→改规则→再回测）。触发词：用历史 bug 回测、审查规则回归集、REVIEW.md、漏检项、规则收益可证伪。
