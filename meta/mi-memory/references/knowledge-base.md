@@ -1241,3 +1241,13 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - 提升层：工作流（入库命名与描述规范）／可复用 Skill（入库前文本层与同名校验）。触发词：name and description route、matching text not by meaning、PDF text layer only、扫描件拒收、Replace file。
 
 > 来源：https://docs.n8n.io/build/agentic-context-management/collections.md（2026-12-17 r1387A 实拉 12,435 B）
+
+## r1395C-3 · 记忆巩固的落盘面：报告不进索引、符号链接停晋升、晋升条目自带元数据（MI · 2026-12-17 实拉；全文见 `references/r1395C-3_记忆巩固落盘面.md`）
+
+- **来源**：`docs.openclaw.ai/concepts/dreaming`（20,973 B，r1395C 实拉；逐串命中 `would otherwise outrank their sources` / `must be a regular file` / `trigger:` / `importance:` / `byte-for-byte` / `does not complete a new workspace's first-run setup`）
+- **独点1 · ★派生物不进检索池**：`memory/dreaming/` 下阶段报告一律不被 memory search 索引——它们由已索引记忆生成，进索引会排在自己的来源之上。判据：检索池只收一手来源；派生报告只在人工阅读面。
+- **独点2 · ★`MEMORY.md` 必须是常规文件**：被换成符号链接时晋升立即停止、链接与目标原样不动（不跟随写）。判据：想用软链指到别盘＝写路径静默失效。
+- **独点3 · ★晋升条目自带检索把手**：新晋升条目带 ≤3 个概念标签（`<!-- trigger: 短语1, 短语2 -->`）与 1–10 的 `<!-- importance: N -->`。判据：无 trigger 短语的条目只能靠全文匹配捞。
+- **独点4 · ★合并逐字节、空扫描不算初始化**：巩固只对显式 merge/supersede 条目生效，其余逐字节不动；本轮无候选时只记状态、不建文件，故新工作区首跑设置未完成。
+- **提升层**：工作流（记忆巩固写入/检索分离）＋可复用 Skill（派生层不进检索池的自检）。
+- **判重**：`meta/agent-evolution` r945B 讲 dreaming 三段职责与前置像回滚；本条只管落盘位置与可检索性，轴不同。
