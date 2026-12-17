@@ -491,3 +491,9 @@ modules: EI,TI
 
 - 全文：`references/r1407A-2_启动级硬闸.md`（2026-12-17 r1407A 实拉，来源 docs.openclaw.ai 自动化文档）。
 - 写配置的人能顺手改掉的限制只是默认值；硬闸要落在**启动环境**（`OPENCLAW_DISABLE_CRON_HOST_EXECUTION=1`，网关配置改不了，须改启动环境并重启），挡在能力装配处而非运行时报错；它拒 command/script payload、condition trigger、`on-exit`、网关托管 `stream`，但**不治理 agent turn 工具、不做文件系统隔离**——关掉≠隔离。
+## r1413A-3 · 归属/命名冲突走"自办优先→专道申索→公开单据脱敏"三级阶梯（来源：https://docs.openclaw.ai/clawhub/namespace-claims.md，4,167B，2026-12-18 r1413A 实拉；逐串命中 `First confirm that you are publishing with the owner that matches the namespace` / `If you can manage the current owner, fix the namespace directly` / `Do not put secrets or private proof in a public GitHub issue`；全库 `举报通道` 1）
+- **★阶梯**：① 先自查是不是自己**用错了归属者**（scoped 名必须由匹配 owner 发布）——多数冲突在这一步就消失；② **能自己改就自己改**（改名/转移/隐藏/删除），不要开单；③ 只有"管不到当前 owner"或"需第三方裁决"才升级到专用申索通道；④ 未知归属的紧急漏洞走披露通道，不走申索，也不走普通举报。
+- **★举证规则**：只用公开可核证据（GitHub 组织/仓库/维护者历史、官方文档点名、域名或官方邮箱、包注册表 scope 控制、商标/更名公告），并**逐条说明这条链接证明了什么**——裁决者不该需要任何私密凭据才能看懂。
+- **★脱敏红线**：公开单据里禁放 API token、签名密钥、DNS challenge token、合同、身份证件、私有安全报告、客户数据；确有敏感证据走私密通道。
+- **提升层**：工作流（把"命名/归属冲突"变成可复用处置路径，避免一遇重名就升级成争吵）。
+- 触发词：重名技能、归属争议、命名空间、申索、商标、公开举证、脱敏。

@@ -2164,3 +2164,9 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **自查三问**：被注入后它能碰到的最大东西是什么（答不出"什么都碰不到"=没隔离）？原文有没有进有写/执行权限的上下文？新加渠道的绑定补齐了吗？
 - **提升层**：可复用 Skill（隔离读取者配置模板）／工作流（外部内容入系统前的物理隔离）。触发词：restricted reader、workspaceAccess none、group:fs deny、allowedAgentIds、session key prefix、fleet bindings。
 - **判重**：`workspaceAccess` 全库 53 次但集中在执行纪律与 agent-guild，`隔离式读取者/restricted reader 四件套`组合全库 0 命中；与既有"提示注入检测"条目互补——那些讲检测与过滤，本条讲即使检测全漏也能限死爆炸半径；与 Dual-LLM 原则互补——原则不变，本条给出可抄的配置形状。
+## r1413A-1 · 自动处置要留一个"警告期 + 下一次合格复查"的窗口，低置信信号不进自动执行（来源：https://docs.openclaw.ai/clawhub/moderation.md，5,207B，2026-12-18 r1413A 实拉；逐串命中 `Signals that reach ClawHub's potential-ban threshold can trigger an automatic warning` / `If the next eligible scan after the warning deadline still places the publisher in the potential-ban threshold` / `Lower-confidence and bounded temporal review signals stay out of automatic enforcement`；全库 `自动处罚` 0 / `低置信` 106 但无此三段式）
+- **★三段式**：① 信号越阈值 → 只发**自动警告**并给出答复期限，不动权限；② 期限后**下一次合格扫描**仍越阈值 → 才执行账号动作（封禁/撤 token/隐藏内容）；③ **低置信与有界时间窗信号**在结构上就不进自动执行通道，只进人工复核队列。
+- **判据**：任何"自动降级/自动停用/自动回滚"都要能回答三问——谁给警告、给多久、复查在哪一次判定上做；答不出就还在"一次判死"。
+- **提升层**：工作流（把"检测→处置"拆成检测→警告→复查→处置四步，中间插入人类可纠正窗口）。
+- **与既有条分工**：`低置信要有兜底出口`（wb-context-compressor）讲单次决策兜底；本条讲**跨轮次处置节流**，重叠约 25%。
+- 触发词：自动禁用、自动回滚、阈值触发、封禁、警告期、二次复核、低置信不进自动。
