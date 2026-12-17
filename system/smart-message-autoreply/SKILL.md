@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -392,3 +392,14 @@ modules: OI,PI
 - **★状态标签三分**：`ok (suppressed)`（有意抑制，附 `empty`/`silent`/`heartbeat`/`channel_transform` 原因）≠ `ok (not delivered)`（执行成功但真投递失败）≠ `delivery unknown`（未确认，含等不到响应头的 webhook 超时；**不宣称失败**，JSON 执行状态仍 ok）。
 - **判重**：`ok (suppressed)`、`pending-descendant`、`strips that one control line` 均 0 命中；`deliverySuppressionReason` 库内 35 处（`ei-reliability`）只讲"有原因码"，本条补**逐字判定与三种状态标签的分界**，独有增量 ≥40%，合并保留。与 r1403B-3 五态分工：那条管**结果记什么**，本条管**终态怎样才算交付/静默**。
 - **提升层**：工作流（静默自动化收尾）／可复用 Skill（终态判定检查单）。触发词：final deliverable、pending-descendant、trim 全等大写、leading control line、ok (suppressed)、delivery unknown。
+
+## r1404C-2 · "刷新进度"是控制请求不是写入：accepted 只证受理，确认要等更新的卡；超时不取消工作、也不授权复工（来源：同上批次实拉 `tools/progress-card.md`，23,507 B，2026-12-17 r1404C；逐串命中 `it does not mean the card was updated` / `Clients confirm a newer card through the existing change event and read path` / `Retries with the same idempotencyKey preserve the original revision baseline and compare completed work with the latest saved card` / `a timeout does not cancel running work` / `An active agent receives the request at its next supported steering boundary without interrupting a running tool or answering a pending question` / `refreshing does not authorize it to resume stopped work or change the task goal` / `The control request and standalone refresh output remain hidden from chat, including reloaded history` / `If the parent has yielded while subagents continue working, refresh uses a separate status-only turn in the parent session`）
+
+- **★受理 ≠ 已更新**：`progressCard.refresh` 返回 `{runId, status:"accepted", revision}` 只是**收下请求并给出基线修订**；客户端要靠**变更事件 + 读路径拿到更新后的卡**才算确认。
+- **★同键重试保基线**：同一 `idempotencyKey` 重试**保留原修订基线**，并把已完成工作与**最新已存卡**比对；换键重试会丢基线、可能把已对账的步再算一遍。
+- **★超时不取消工作**：刷新请求失败或超时**不停正在跑的任务**；要停得走停止/取消路径。
+- **★只在边界注入，不打断**：活动中的 agent 在**下一个支持的转向边界**收到请求，**不打断正在运行的工具、也不代答待批问题**；无法转向时**等一个只做状态的轮次**。
+- **★刷新的权限边界**：空闲 agent 只能用**只读上下文工具 + `progress_card`** 更新卡；**刷新不授权恢复已停的工作或改目标**；用的是该会话既有写权限，仪表盘/悬浮卡位置只读。
+- **★对账要隐藏、父已让位要单开**：控制请求与独立刷新输出**不进聊天记录（含重载历史）**；父回合已让位给子代理时，刷新在父会话里**单起一个只做状态的轮次**。
+- **判重**：`it does not mean the card was updated` 0 命中；`idempotencyKey` 库内 25 处讲通用幂等键，本条补**刷新特有的基线/事件确认/不授权语义**，独有增量 ≥40%，合并保留。
+- **提升层**：工具（refresh 三返回语义）／工作流（进度对账）。触发词：accepted ≠ updated、revision baseline、same idempotencyKey、timeout doesn't cancel、status-only turn、hidden control request。

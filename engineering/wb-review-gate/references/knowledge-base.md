@@ -38,3 +38,13 @@ description: >-
 - **★作者署名结果优先于通用告警**：run 以 `progress` / `done` / `blocked` / `needs_attention` 摘要收尾时，**先前已越过的工具失败不再追加通用 `⚠️ <tool> failed` 提示**；失败仍留在 transcript 与 progress lane 可见。反之 `no_change` 只让投递静默，**不隐藏执行失败**。
 - 用法：验收一份自动化产出时，先看"失败是否被同工具成功抵消"，再看署名结果是否覆盖了旧告警，两者都对才算干净；只有"最终答案好看"不足以判过。
 - 判重：`recovered once the same tool later succeeds` 全库 0；`record_result` 6/3（r1233C 在"脚本化判据"语境），与此处"恢复记账"语义不同。提升层：**工具**（失败记账口径）＋**工作流**（评审门的通过判据）。触发词：已恢复、同工具成功、不存在工具、Tool Search dispatcher、⚠️ tool failed、no_change 不隐藏失败。
+
+## r1404C-1 · 目标"完成/阻塞"的判定门：授权限制当轮即判，其他阻塞要连续三轮；预算将尽不构成完成理由（来源：docs.openclaw.ai `tools/goal.md`，27,919 B，2026-12-17 r1404C 实拉；逐串命中 `mark a goal complete only when the objective is verified against the full objective with no required work remaining` / `A nearly exhausted budget does not justify marking unfinished work complete` / `If the goal changes while a turn runs ... that turn cannot complete or block it` / `A failed capability check alone leaves authorization for the required action unknown` / `the same condition must recur for at least three consecutive goal turns, with no meaningful progress possible without user input or an external change` / `Resuming starts a fresh count for these blockers` / `passes the ID from get_goal as goal_id with status: "resume" or status: "clear", so it cannot change a replacement goal by mistake` / `Pursuit continues in the current turn, not a second concurrent run` / `An ordinary reply or approval of another task does not authorize restarting or discarding a goal`）
+
+- **★"完成"只能按全量目标逐项核过**：目标里**没有任何必需工作剩**才算 `complete`；**预算快用尽不是完成理由**（不许把没做完的活标完成换新窗口）。
+- **★阻塞分两档，判据不同**：**已确认的授权限制**挡住了必需动作且**再无可推进的授权工作** ⇒ **当轮**即可标 `blocked`；**其他阻塞**必须**连续三个目标轮**同一条件复现、且无用户输入或外部变化就无法推进，才可标；`resume` 后计数**清零**重来。普通难度要继续做，不许早退。
+- **★"能力检查失败"不等于没授权**：一次失败的 capability check 只说明**权限未知**，不能当"已确认限制"用；待批的审批走正常流程。
+- **★改目标会废掉当轮的判定权**：目标在某轮运行中被编辑/替换 ⇒ **该轮不能 complete 也不能 block**，下一轮按当前目标继续。
+- **★工具要带 `goal_id`**：`update_goal` 的 `resume`/`clear` 必须带 `get_goal` 拿到的 ID，避免误改一个"替换后的新目标"；`create_goal` 只在你明确要求时建，**替换已完成目标**，有未完成目标时**失败**；恢复在同一轮内继续，**不开第二条并发运行**；普通回复或对别的任务的批准**不构成重启/丢弃目标的授权**，意图不清就**问一句并保持目标不变**。
+- **判重**：`3 consecutive turns`、`A failed capability check alone`、`resume keeps the same objective` 均 0 命中；与 r1186A（进度卡暂停不勾完成）分工：那条管**卡片**，本条管**目标状态机的判定门**，重叠约 25%。
+- **提升层**：可复用 Skill（完成/阻塞判定清单）／工作流（长任务收尾判定）。触发词：verified against the full objective、three consecutive goal turns、capability check ≠ no authorization、goal_id、create_goal fails if unfinished。

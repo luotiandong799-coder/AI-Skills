@@ -170,3 +170,12 @@
 - **★未知 sentinel 形状值在出网前把请求挡下**：宁可拒发，也不把未解析的 sentinel 转给上游。
 - **判重**：r1401B-1 讲替换点/精确主机/失败朝向（重叠约 40%）；本条讲**校验面、降级粒度与重载原子性**，并补"sentinel 不是隔离"的边界声明。
 - **提升层**：工作流（凭据上线检查单加"生效面判定"）／工具（超时与降级语义）。触发词：active surface、configured-unavailable、SECRETS_REF_IGNORED_INACTIVE_SURFACE、not process isolation。
+
+## r1404C-3 · 技能环境的注入是"运行内、宿主机、用后即弃"：沙箱收不到，Docker env 还会被元数据看见（来源：docs.openclaw.ai `tools/skills.md` 55,039 B 与 `tools/skills-config.md` 19,856 B，2026-12-17 r1404C 实拉；逐串命中 `skills.entries.<key>.env` and `skills.entries.<key>.apiKey` are added to the environment of commands and CLI backends the run starts` / `The Gateway's own process.env is not changed` / `After the run ends, child processes started later no longer receive them` / `Env injection is scoped to the host agent run, not the sandbox` / `a skill that depends on GEMINI_API_KEY will fail with apiKey not configured unless the sandbox is given the variable separately` / `Users with Docker daemon access can inspect sandbox.docker.env values through Docker metadata` / `Use a mounted secret file, a custom image, or another delivery path when that exposure is not acceptable`）
+
+- **★注入对象是"该轮起的子进程"，不是网关自己**：`env`/`apiKey` 只加进本轮命令与 CLI 后端的环境，**网关 `process.env` 不变**；**轮次结束即撤**，之后起的子进程拿不到——判据：靠"启动时导出一次"实现注入，会让后续所有子进程长期持有密钥。
+- **★作用域是宿主运行，不是沙箱**：沙箱里这两个字段**完全无效**，依赖 `GEMINI_API_KEY` 的技能会报 `apiKey not configured`；沙箱必须**另行给变量**（如 `sandbox.docker.env`）。
+- **★沙箱 env 有旁路暴露**：能访问 Docker daemon 的人可通过 **Docker 元数据**读到 `sandbox.docker.env` 的值；不可接受时改用**挂载密钥文件 / 自定义镜像 / 其它投递路径**。
+- **★CLI 后端两种物料形态**：无库选择时会话把合格技能**物化成临时 Claude Code 插件**经 `--plugin-dir` 传入；有库选择时改用提示目录 + **固定修订路径**，并**省略 `--plugin-dir`** 以免 Claude 原生别名与库命令身份冲突。
+- **判重**：`process.env is not changed` 0 命中；与 `credential-scoping` 既有"凭据作用域"条款重叠约 35%（那条讲凭据归属，本条讲**注入生命周期、沙箱盲区与 Docker 暴露面**），独有增量 ≥40%，合并保留。
+- **提升层**：工具（技能 env/apiKey 注入点）／工作流（沙箱密钥投递选型）。触发词：host run only、process.env unchanged、dropped after run、apiKey not configured、docker metadata leak、--plugin-dir。
