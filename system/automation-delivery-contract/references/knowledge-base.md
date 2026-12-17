@@ -135,3 +135,11 @@
 - 恢复解析行数封顶（防损坏文件吃内存）。
 - 策略拦住解密日志目的地自身凭据时，该事件不往外发（防递归），服务端日志仍记。
 - 带 package 的两组审计事件互不相关，订阅按事件名精确枚举。
+
+## r1398C-2 · 队列的项目隔离与 Redis 持久性（Activepieces）
+
+- 排队两因：项目并发额度 / worker 全忙；排队不丢，有位置即开始。
+- `AP_PROJECT_RATE_LIMITER_ENABLED=false` 默认：全项目共享 worker；开启后默认每项目 5 并发。→ 默认状态下"吵闹邻居"可饿死其他项目。
+- 子流运行计入项目并发，优先级 Normal。
+- `Redis ... Required`，`If Redis loses its data, runs that were waiting stay in Queued and never start`——队列寿命＝Redis 持久性。
+- 只有 queued / paused 可取消，运行中不能撤。

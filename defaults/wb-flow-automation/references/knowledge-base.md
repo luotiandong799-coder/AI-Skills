@@ -401,3 +401,11 @@
 - **★import 面由镜像与 allowlist 决定**，不是代码里写不写；报 ModuleNotFound 要改 runner 镜像。
 - **分工**：与 r1392A-2（模式默认整批、无文件/HTTP、Cloud 只给 crypto/moment）同一节点、不同实现层，重叠约 40%，增量在"native Python 的能力面与依赖治理"。
 - **提升层**：工具（节点约束）／工作流（该用节点还是写代码）。
+
+## r1398C-1 / r1398C-3 · 内存预算与表达式空值三态（Activepieces）
+
+- 内存里同时压五样：触发数据、每步输出（跑完才释放）、循环每轮输出、文件、Code 数据。
+- 三种状态要分清：Memory Limit Exceeded（1 GB）／Log Size Exceeded（云 25 MB、自托管默认 50 MB）／Timeout（10 分钟）；Code 步骤另有 ~128 MB。
+- Cloud 硬限：单步文件 10 MB、webhook 5 MB、Storage 单值 512 KB。
+- 修法顺序：先限取数（后面选字段无效）→ 分批（Group Size 记位点）→ 重循环拆子流（Callable Flow 需已发布且开启，子流计入项目并发）→ CSV 流式（Rows per batch 默认 100）→ 传文件不转文本 → 大结构进 Tables → 整段拆流。
+- 表达式：参数用分号分隔；空串必须写 `""`（否则报 missing value，回退走不到）；单个空格写 `" "`；`if_empty` 对空串、`if_null` 对 null。

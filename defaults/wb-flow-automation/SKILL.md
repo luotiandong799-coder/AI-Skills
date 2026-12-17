@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.22.0
+version: 1.23.0
 module: AUTO
 modules: AUTO
 ---
@@ -494,3 +494,6 @@ modules: AUTO
 - **判重**：`wb-flow-automation` r1359A-1（画布自动保存 + Publish 门）、r1395C-2（发布状态迁移）管的是**同一环境内的发布态**；本条管**环境间提升与凭据失活**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（环境迁移检查单）／工具（Activepieces Releases）。触发词：Project Releases、Environment、placeholder connection、push to git、rollback release。
 
 ## §r1397C · 平台执行面三节（静态数据的提交时机与作用域 / 执行配额的计数与后果 / 数据表字段语义）——全文见 `references/r1397C_执行状态与配额.md`（本行仅留路由）
+## §r1398C · 运行内存预算与表达式空值三态
+
+- 五样东西同时占内存（步骤输出跑完才释放、循环每轮都留）、三种失败要分清（内存/日志体积/超时）、修法有优先级（先限取数再分批后拆流）；表达式里空串必须写 `""`，`if_empty` 与 `if_null` 是两种回退。全文见 `references/r1398C_内存预算与表达式三态.md`。
