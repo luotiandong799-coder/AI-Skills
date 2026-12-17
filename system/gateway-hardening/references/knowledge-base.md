@@ -58,3 +58,24 @@
 - **★没有回连家**：无 phone-home、无 license check、无 update poll——出站面越小越可审计。
 - **★豁免要写清边界与理由**：SMTP 直连（非 HTTP）、实例级 OTLP collector（通常在内网私地址）、AWS SDK 固定端点；而**租户自供的 OTLP 端点不豁免**，照样过加固客户端——"谁能配这个地址"决定要不要加固。
 - **判据**：出口过滤配不出来 ⇒ 说明出站面没被枚举过。**提升层**：工作流（出站清单）／可复用 Skill（豁免审批表）。
+
+## r1394C-1 · 重建沙箱是"删数据"动作：远端工作区被删后按本地重播种，--force 也不绕所有权检查
+
+- **来源**：docs.openclaw.ai/cli/sandbox（270,917 B，2026-12-17 r1394C 独立重拉；逐串命中 `For ssh and OpenShell remote, recreate matters more than with Docker: the remote workspace becomes the source of truth after the initial seed, recreate deletes that remote workspace for the selected scope, and the next run reseeds it from the current local workspace` / `Recreation requires exclusive offline ownership of the selected state directory` / `If its Gateway is running, the command refuses before inspecting or removing runtimes` / `--force does not bypass this ownership check` / `Pass exactly one of --all, --session, or --agent` / `If you do not know the exact scope, keep the registry intact; do not guess a key, broaden to --all, or rewrite its recorded target to bypass validation` / `An unrelated runtime on another Podman connection or an unavailable backend does not block --session or --agent`）。
+- **★recreate 在 ssh / OpenShell 远端上是破坏性操作**：首次播种后**远端工作区才是真相**；recreate 会**删掉该作用域的远端工作区**，下一次运行再从当前本地工作区重新播种——远端做过的工作直接丢。
+- **★`--force` 只跳过确认，不跳所有权**：必须独占离线持有状态目录；**Gateway 还在跑就直接拒绝**（连检查都不做）。正确顺序是：由服务所有者停掉 Gateway → 等所有权释放 → 再跑。
+- **★作用域必须三选一且不许猜**：`--all` / `--session <精确 key>` / `--agent <id>`（后者含 `agent:<id>:*` 子会话）。不知道确切 scope 时**保持注册表不动**，别猜 key、别扩到 `--all`、别改记录的 target 去绕过校验。
+- **★列不出不等于坏**：`sandbox list` 不带作用域时，若记录里的 Podman 目标连接已变，列表本身会 fail；先用精确 scope key + `--session` 单独处理。
+- **判据**：agent 在远端沙箱里跑过东西（生成文件、装包、改配置）后要"重建环境"，先确认远端有没有需要带回的产物，再决定是否 recreate。
+- **提升层**：安全（破坏性操作边界）+ 工具（CLI 语义）。
+
+## r1394C-2 · 审批三档 + 宿主策略才是最终真相：保存用快照哈希 CAS，不确定回复不回落本地写
+
+- **来源**：docs.openclaw.ai/cli/approvals（299,306 B，同轮实拉；逐串命中 `openclaw approvals pending` / `resolve < id > <allow-once|allow-always|deny>` / `The host approvals document is the enforceable source of truth` / `Requested tools.exec policy can narrow or broaden intent, but the effective result is derived from host rules` / `Saves retain their snapshot-hash compare-and-set check; a stale hash requires reloading and reapplying the edit` / `Missing credentials, an older Gateway, or an uncertain reply never falls back to a direct local write` / `After an uncertain save, inspect openclaw approvals get --json before retrying` / `If a supplied id64_ value matches both a literal raw id and the decoded display token for another approval, the CLI rejects it as ambiguous`）。
+- **★批准只有三档，没有"永久默认放行"这回事之外的中间态**：`allow-once` / `allow-always` / `deny`（可带 `--reason`）；`pending` 里能看到请求年龄、到期时间、命令摘要与 id。
+- **★"我设的策略"不等于"实际执行的策略"**：宿主审批文档是**可执行的最终真相**；上层 `tools.exec` 只是收窄/放宽意图，最终结果从宿主规则推导。→ 判据：改完审批以为生效却没变，去读 `approvals get` 的合并视图，别只看上层配置。
+- **★并发改审批用快照哈希 CAS**：保存带 compare-and-set，**哈希过期必须重新加载再改**，硬覆盖会被拒。
+- **★"不确定"一律不回落**：凭据缺失、Gateway 版本旧、RPC 回复不明确时，**绝不降级成直接写本地文件**；不确定是否保存成功，先 `approvals get --json` 核对再重试。
+- **★有歧义的 id 宁可拒绝**：同一个 `id64_` 既能匹配原始 id 又能匹配另一个审批的解码 token 时，CLI 直接判为 ambiguous 拒解，不赌。
+- **提升层**：安全（审批与策略优先级）+ 工具（CAS 与幂等重试）。
+- 判重：`engineering/agent-capability-assembly` r1392C 讲护栏 fail-open（审批没人接就放行）；本条讲**审批如何落地与如何确认落地**（三档/宿主真相/CAS/不回落），分工在"写入正确性"而非"失效模式"。

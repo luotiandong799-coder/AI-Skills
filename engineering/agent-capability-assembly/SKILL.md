@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: EN
 description: >-
@@ -87,3 +87,13 @@ description: >-
 - **★还有版本门槛与成熟度**：3.7.0 起才有，且处 Preview、官方明说别在生产依赖。
 - **判据**：别把护栏当唯一闸门——硬边界要另配（工具白名单、只读凭据、出站 URL 白名单）；对 MCP 工具用 `Ask all` 保底而不是逐个挑。
 - **提升层**：工作流（纵深防御分层）+ 工具（审批路由）。
+
+## r1394C-3 · 记忆注入只在"有人对话的持久会话"里发生：无头跑、心跳、子代理一律不注入
+
+- **来源**：docs.openclaw.ai/concepts/active-memory/how-it-works（243,344 B，同轮实拉；逐串命中 `Surface / Runs active memory?` 表中 `Headless one-shot runs No` / `Heartbeat/background runs No` / `Sub-agent/internal helper execution No` / `Inter-session messages and child completion deliveries do not run Active Memory ... uses their typed delivery origin to skip recall` / `If the connection between the query and available memory is weak, it returns NONE and the main reply proceeds without extra context` / `Intentional no-intent skips and unavailable recall add only a fixed, bounded outcome note` / `escalate Default. Run only for recall intent when lane 1 has no strong hit` / `off Disable deep recall ... The rule-based trusted-trigger lane remains available in off mode` / `It cannot widen Remember across conversations: that product setting remains private-only even when advanced Active Memory is allowed in groups or channels`）。
+- **★两段式触发**：先走**规则式可信触发**，命中强匹配就直接注入**有界隐藏上下文**；弱匹配才问"是否有回忆意图"，有意图才起**深度回忆子代理**（只能调配置好的回忆工具），无相关就返回 `NONE`，主回复照常进行。
+- **★注入面是有白名单的**：持久 UI/网页会话、同一持久会话上的其它交互渠道才跑；**无头一次性、心跳/后台、通用内部 agent 命令、子代理/内部 helper** 全都不跑；**跨会话消息与子完成投递**即使出现在可见会话里也不跑（靠 typed delivery origin 跳过），之后的人工消息才恢复资格。
+- **★"没注入"不等于"忘了"**：弱匹配/无可回忆时只加一条**固定长度**的结果注记，不是错误也不是降级。
+- **★开关只暂停不卸载**：`/active-memory off` 只暂停该会话两条路径；`config.mode=off` 关深度回忆但**规则式触发仍在**；`allowedChatTypes` 可以放开高级路径到群聊，**但不能放宽**"跨会话记忆仅限私聊"这条产品边界。
+- **判据**：给自动化/定时任务写提示词时别假设有记忆注入——这条路径按设计不跑；需要跨轮上下文就显式带进 payload。
+- **提升层**：模型（上下文注入面）+ 可复用 Skill（记忆可用性判定）。
