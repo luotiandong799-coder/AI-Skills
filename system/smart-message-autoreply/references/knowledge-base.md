@@ -81,3 +81,9 @@
 - **★对账要隐藏、父已让位要单开**：控制请求与独立刷新输出**不进聊天记录（含重载历史）**；父回合已让位给子代理时，刷新在父会话里**单起一个只做状态的轮次**。
 - **判重**：`it does not mean the card was updated` 0 命中；`idempotencyKey` 库内 25 处讲通用幂等键，本条补**刷新特有的基线/事件确认/不授权语义**，独有增量 ≥40%，合并保留。
 - **提升层**：工具（refresh 三返回语义）／工作流（进度对账）。触发词：accepted ≠ updated、revision baseline、same idempotencyKey、timeout doesn't cancel、status-only turn、hidden control request。
+## r1414C-3 · 提及识别要"原生标记 + 正则兜底"双路，且正则必须过 safe-regex 护栏（来源：https://docs.openclaw.ai/channels/group-messages.md，7,925B，2026-12-18 r1414C 实拉；逐串命中 `a real WhatsApp @-mention (mentionedJids), a configured regex pattern, a delimited @<number> or @+<number> token` / `WhatsApp still sends explicit mentions via mentionedJids when someone taps the contact, so the text fallback is rarely needed` / `Bare phone numbers, longer numbers, email addresses, and digits scattered across the message do not trigger it` / `invalid patterns and unsafe nested repetition are ignored`；全库 `safe-regex` 1 处非同义）
+- **★三条触发通道**：结构化原生提及（`mentionedJids`，点了联系人就有）／配置的正则模式／带分隔符的 `@号码`（号码须是机器人完整号码数字）。文本兜底只是补位，不能当主路。
+- **★误触要挡**：裸号码、更长的号码、邮箱地址、散落在句子里的数字**都不算提及**——否则群里说个价格就把机器人叫醒。
+- **★正则上生产前必须过滤**：非法模式与**危险嵌套重复**直接忽略（不回退成"匹配一切"），否则一条群消息就能把匹配引擎拖死。
+- **判据**：群里"该醒没醒/不该醒老醒"先看三通道谁在生效；给正则化触发条件前先问有没有 safe-regex 闸。
+- **提升层**：工具（触发条件配置）／可复用 Skill（触发面三通道检查表）。

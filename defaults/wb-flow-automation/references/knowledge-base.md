@@ -430,3 +430,8 @@
 - **★启动期也是判定点**：无法解析 owner 的账户可能在启动时直接被拒，因此"补绑定"只能救还在队列里且账户仍在运行的消息——修配置要趁早。
 - **判据**：设计任何"兜底接收者"前先问——这个兜底会不会把本该人工/后续处理的消息吞掉；设计死信前先问——只看次数会不会把慢但可恢复的消息判死。
 - **提升层**：工作流（消息分发与失败处置的默认安全姿态：宁可挂起，不可错投）。
+## r1414C-1 · 群聊上下文只注入"未触发运行的 pending 消息"，并用两块标签分开"闲聊背景"与"当前要回的那句"（来源：https://docs.openclaw.ai/channels/group-messages.md，7,925B，2026-12-18 r1414C 实拉；逐串命中 `pending-only group messages (default 50) that did not trigger a run are prefixed under [Chat messages since your last reply - for context], with the triggering line under [Current message - respond to this]` / `After an agent run, the messages it received are not included again` / `A built-in reply such as /help, or a mention rejected because the queue is full, leaves those messages for the next admitted mention`；全库 `自上次回复` 0）
+- **★两条注入规则**：① 只注入**没有触发过运行**的 pending 消息（默认窗口 50 条）；② 用它作背景时归到"自上次回复以来的消息（仅作上下文）"块，把真正触发本次运行的那句单独放"当前消息（回这条）"块。
+- **★消费语义**：一次运行读过的消息**不再重复注入**；但"没真跑起来"的触发（内置命令如 /help、因队列满被拒的提及）**不消费**，留到下一次被唤醒。
+- **★判据**：群聊里答错人，多半是这两块混在一起；上下文预算被闲聊吃光，多半是把已消费消息又塞了一遍。
+- **提升层**：工作流（群聊上下文装配）／工具（pending 窗口与标签化）。

@@ -27554,3 +27554,9 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **④ 绑定/路由不是准入**：配对、私信策略、群策略、白名单是另一套开关，绑定**只决定"谁来答"**，不决定"能不能进"。→ 判据：**先鉴权后路由**——在入口已接受之后才查路由表；把路由当权限，等于给所有能发消息的人开了后门。
 - **提升层**：工作流（分派表设计）/ 工具（具体度与默认值语义）。触发词：绑定优先级、具体度优先、同层先写者赢、省略不是通配、AGENT_SELECTION_REQUIRED、路由不等于准入。
 
+## r1414C-2 · 回声抑制按"组合提示"记忆：自己发出去的内容不重新触发，完全相同的重复批次可按回声跳过（来源：https://docs.openclaw.ai/channels/group-messages.md，7,925B，2026-12-18 r1414C 实拉；逐串命中 `Echo suppression remembers the combined prompt (history + current message) per session so the bot's own delivered messages do not retrigger it` / `an identical repeated batch can be skipped as an echo`；全库 `echo suppression` 0）
+- **★记忆键是"组合提示"**（历史 + 当前消息），不是单条文本——同一条消息在不同历史背景下不算回声，避免误杀正常的重复提问。
+- **★判定用"同一会话内完全相同的重复批次"**：逐字相同的批次可判回声跳过；只是相似的不跳（否则用户复述问题会被吞）。
+- **★作用**：机器人自己发出的话回到输入面时不引发自激；也能挡住"投递镜像"造成的双份触发。
+- **判据**：出现"越答越乱、同一句被回两遍"⇒ 先查回声抑制是按单条还是按组合提示记账。
+- **提升层**：工作流（自触发防护）／工具（按会话记账）。
