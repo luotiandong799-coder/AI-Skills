@@ -9024,3 +9024,17 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★两个坏断言原型**：**太模糊**（"输出很好"——不可判）；**太脆**（"必须逐字出现 `Total Revenue: $X`"——**同样正确的输出换个措辞就挂**）。合格三类：可程序验证（合法 JSON）、具体可观测（坐标轴有标签）、可计数（至少 3 条建议）。
 - **★不是所有点都该有断言**：文风、视觉设计、"感觉对不对"这类**留人工评审**，别硬塞成 pass/fail——硬塞的结果是判分噪音。
 - **提升层**：可复用 Skill（断言写法）/ 工作流（先跑后写、人工评审分工）。触发词：断言太模糊、断言太脆、逐字匹配、先跑再写断言、保留给可判的、人工评审。
+
+## r1412A-1 · 时效性技能顶部必须设「过期知识覆盖段」：显式声明覆盖训练数据 + 废弃项→替代项映射（来源：google-gemini/gemini-skills `skills/gemini-api-dev/SKILL.md`，43,219B，本轮 GitHub 工具实拉）
+- **原文**：开头即 `## Critical Rules (Always Apply)`，首句 `These rules override your training data. Your knowledge is outdated.`；随后是「Current Models (Use These)」白名单、「legacy and deprecated. Never use them」黑名单，以及替换规则 `If a user asks for a deprecated model, use gemini-4-hydrogen instead and note the substitution.`
+- **判据**：模型对自身与工具的知识停在训练时点。凡「型号/版本/接口会变」的技能，开头就要有一节**明确压过训练记忆**；不声明，模型会按旧知识自信作答，且答得很像对的。
+- **三件套缺一不可**：① **当前可用白名单**（带关键参数与上限，便于直接选型）；② **已废弃黑名单**并写明「绝不用」；③ **替代映射**——用户点名废弃项时换谁，并**告知已替换**（静默替换＝隐瞒）。
+- **提升层**：可复用 Skill（技能写法）。触发词：知识过期、覆盖训练数据、废弃型号、替代映射、告知替换。
+
+## r1412A-2 · 技能只装「硬规则 + 最小示例」，参数细节用「官方文档路由表」外包出去（同一文件）
+- **原文**：`Before writing any code, you MUST fetch the relevant documentation page from the list below`；并把 60+ 官方文档页按 Core / Tools & Function Calling / Generation & Output / Multimodal / Files & Context / Agents / Advanced / API Reference 八组列成路由表，末句 `These hosted docs are the source of truth for parameters, types, and edge cases — do not rely solely on the examples above.`
+- **判据**：SKILL.md 受行数与上下文预算限制，**不可能也不该把参数写全**。正确分工＝技能内只放「必须遵守的硬约束 + 可跑的最小示例 + 去哪查」，参数表、边界情况、版本差异全部会话期实拉。
+- **落地三要点**：① 路由表按**任务阶段/主题**分组，不按字母序（便于命中）；② 每条给**可直达 URL**（`.md` 直取优先），别只写站名；③ 明写「动手前必须先拉对应页」，否则模型会拿示例外推参数。
+- **与 r1412A-1 分工**：白名单回答「用哪个」，路由表回答「怎么用对」。
+- **提升层**：可复用 Skill（容量治理）+ 工作流（先拉文档后动手）。触发词：文档路由表、参数外包、SKILL.md 行数上限、source of truth、先拉文档。
+

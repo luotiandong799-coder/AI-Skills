@@ -2461,3 +2461,10 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 
 - 全文：`references/r1407A-3_自动化自评审.md`（2026-12-17 r1407A 实拉，来源 docs.openclaw.ai 自动化文档）。
 - 触发要五条同时满足（enabled + every/cron + 自上次评审 ≥5 次运行 + 无待批提议 + 当前版本未评审），每 agent 24 小时一次、**失败也算**；评审是刚结束运行的**隐藏 fork**，用 agent 默认模型而非作业 pin 的模型，权限只读 + 作业允许的 `exec`，不发消息、不改作业；结论只有**转脚本**（附平均 token 与 6 条准入）或**改指令**（完整替换），都不成立就不提议；任何定义变更丢弃待批提议。
+
+## r1412A-3 · 技能价值要用「任务通过率」证明，触发率只证明被调用（来源：google-gemini/gemini-skills README，本轮 GitHub 工具实拉）
+- **原文**：`adding this skill improved an agent's ability to generate correct API code following best practices to 87% with Gemini 3 Flash and 96% with Gemini 3.1 Pro`。
+- **判据**：触发率测「该不该载入」，**通过率测「载入后有没有做对」**；缺后者，技能只是被调用了，没有证据说它有用。
+- **与既有二维差分（r1215B-1）配套**：二维格子回答「技能是否增值」（方向），通过率给出「增值多少」的绝对读数（水平）；两者都要，只有二维会知道变好却不知道好到什么程度。
+- **提升层**：工作流（评估口径）。触发词：通过率、技能ROI、触发率≠通过率、增值多少。
+
