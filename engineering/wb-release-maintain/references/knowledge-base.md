@@ -4134,3 +4134,20 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **提升层**：工作流（授权顺序）／工具（锁与复验四件）。
 - 触发词：来源不等于授权、审批顺序、写前复验、取消不能发。
 
+## r1416C-2 · 提升闸按"项目×目标环境"单开：同一项目有未合并评审就不能再提，但整实例提升绕过这道闸（来源：https://docs.n8n.io/administer/environments/promotion-reviews.md，7,029B，2026-12-18 r1416C 实拉；逐串命中 `Each promote then opens a review instead of changing the environment's branch directly` / `You can't add changes to an open review` / `shows **A review is open** instead of the changes` / `If you close the review in n8n, close its merge request on GitLab too, so it doesn't compete with the next promote` / `Promoting the whole instance doesn't check for open reviews`；全库 `A review is open` 0）
+- **★提升默认不再直改分支，而是开评审**：每次提升推一个 feature 分支 + 开 MR，评审里给"前/后"可视化 diff；**开着的评审不能追加变更**——同一项目在同一目标环境有未合并评审时，界面直接显示 `A review is open` 取代变更列表，必须合并或关闭后才能再提。
+- **★关闭是"两侧动作"**：在平台里关评审只关平台侧，GitLab 的 MR 仍在，会和下一次提升抢同一个目标分支；两边都关才算真关。
+- **★整实例提升不查未合并评审**：单项目提升有并发闸，批量/整实例路径**绕过**这道闸——批量操作要自己补一次"目标环境是否已有开着的评审"的检查，别指望底层拦。
+- **判据**：出现"两次提升打架/目标分支被别的 MR 占着"时，先查是否有未合并评审（且只关了一侧）；批量提升前先跑一遍单项目级的并发检查。
+- **提升层**：工作流（提升并发闸）／可复用 Skill（提升前检查单）。
+- 触发词：评审没合又提一次、A review is open、MR 竞争、整实例提升、批量绕过。
+
+## r1416C-3 · 机器往仓库里写的三条边界：只碰自己的目录、永不强推、应用端只读目标分支（来源：https://docs.n8n.io/administer/environments/git-based-promotion.md，6,216B，2026-12-18 r1416C 实拉；逐串命中 `n8n doesn't change anything outside that folder` / `n8n-promotion/<timestamp>` / `n8n never force-pushes` / `the environment's branch must already exist on the Git host` / `they see changes from a feature branch only after someone merges it`；全库 `feature branch` 0）
+- **★写域固定**：提升内容只写仓库根的 `n8n/` 目录（导出为 n8n package），**目录外一个字节都不动**——仓库里可以同时放 CI 配置等别的东西，机器提交不会污染它们。
+- **★分支约定**：feature 分支名固定为 `n8n-promotion/<timestamp>`，基于环境分支创建；**永不 force-push**；且目标环境分支必须先在 Git 宿主上存在（不存在就失败，不自动建）。
+- **★"推上去"不等于"生效"**：应用端只读环境分支，feature 分支上的变更**要等有人合并**才被看见——这条把"机器提交"与"人工放行"分成两个动作。
+- **判据**：给自动化开写权限前，先定三件事——它只能写哪些路径？分支怎么命名？会不会强推？三件没定就别给写权。
+- **与既有条分工**：r1416C-2 讲提升闸的开合；本条讲**机器提交的写域与分支纪律**，重叠约 20%。
+- **提升层**：工作流（自动化写入边界）／工具（分支与推送策略）。
+- 触发词：自动提交范围、机器写仓库、force push、feature 分支、合了才生效。
+

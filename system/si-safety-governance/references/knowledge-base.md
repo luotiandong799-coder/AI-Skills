@@ -2170,3 +2170,12 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 - **提升层**：工作流（把"检测→处置"拆成检测→警告→复查→处置四步，中间插入人类可纠正窗口）。
 - **与既有条分工**：`低置信要有兜底出口`（wb-context-compressor）讲单次决策兜底；本条讲**跨轮次处置节流**，重叠约 25%。
 - 触发词：自动禁用、自动回滚、阈值触发、封禁、警告期、二次复核、低置信不进自动。
+## r1416C-1 · 机器代操作时"批准人"会被服务账号吞掉：作者自批规则反而挡住合并，真人只留在附注里（来源：https://docs.n8n.io/administer/environments/promotion-reviews.md，7,029B，2026-12-18 r1416C 实拉；逐串命中 `n8n opens, approves, and merges merge requests as the GitLab user of the provider's access token, not as the n8n user who selects` / `n8n adds a note to the merge request with the name of the n8n user who approved it` / `GitLab approval rules that stop authors from approving their own merge requests block`；全库 `自我审批` 0、`self-approve` 0）
+- **★开单、批准、合并三步都是同一个服务账号**：n8n 用 provider access token 对应的 GitLab 用户去开 MR、approve、merge，**不是**点 "Approve and merge" 的那个 n8n 用户；真人身份只体现在 n8n 在 MR 上加的一条附注里。
+- **★后果一：作者自批规则直接卡死合并**。因为开单与批准是同一个 GitLab 账号，"阻止作者批准自己 MR"的审批规则命中，按钮被禁用（要么改规则，要么去 GitLab 手合）。
+- **★后果二：审计链断在"谁真的批了"**。平台审计只看到服务账号；要回答"谁批准的"必须依赖附注/外部日志——所以代操作场景下，审批记录必须**双写**（服务账号动作 + 真人身份附注），只留一边就查不出人。
+- **判据**：凡"机器人替你提 PR/发版/合并"的链路，先问三句——动作以谁的身份发生？审批规则会不会把机器人当作者？"谁批的"记在哪？三问答不全，审计就是空的。
+- **与既有条分工**：A-2 讲"来源标识不等于授权"；本条讲**代操作把审批人身份抹成服务账号**，重叠约 25%。
+- **提升层**：安全（审批人身份保真）／工作流（机器人代操作的审批设计）。
+- 触发词：机器人提 PR、服务账号审批、自己批自己、审批人是谁、附注即审计。
+
