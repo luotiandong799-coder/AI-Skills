@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/AUPRC·precision随π·DeLong、conformal/split、模糊测试·SanitizerCoverage、成员推断MIA、对抗验证、训练服务偏斜、核验权分离、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（n/c定αβ·AQL/LTPD）·V&V（规格/产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin）·贝叶斯BF（不设阈）·GRADE（4级·5降/3升·SoF）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV10）·VIF（1/(1−R²)·Tolerance倒数·阈值随目标变·只膨胀系数方差·条件数补近奇异·BVA/EP（代表值+边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应）·MTMM（效度对角线最高·异trait低·方法变异·CFA3×3）·AIC/BIC/AICc（拟合+惩罚·最小者优·不可比陷阱·小样本AICc）·效标关联效度（三分正交·同时vs预测按效标时点·concurrent幸存偏差·r>0.7污染·信度封顶）
 module: VI
 modules: VI,EI
-version: 1.66.2
+version: 1.67.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -480,11 +480,7 @@ version: 1.66.2
 
 ## §r1356A · AIC / BIC / AICc 信息准则（全文下沉 `references/r1356A_AIC与BIC信息准则.md`：拟合+惩罚·最小者优·★似然事件集不同不可比·小样本 AICc·BIC 偏简洁；内容零丢失）
 
-## §r1360A · 效标关联效度：分数准不准，先问「准在哪一类」+效标是否独立（VI · 2026-12-15 实拉，≥4 独立域一手，3 独点；全文见 `references/r1360A_效标关联效度.md`）
-
-- **独点1 · 效标关联效度与内容/结构效度正交，不是同一件事的粗细版**：VerywellMind 四类效度——内容（§r1224A CVI，条目覆不覆盖构念）、结构（§r1324A EFA/CFA，分数结构对不对理论）、效标关联（本条，能否预测外部独立标准）、表面（看起来像，最弱）。原文「Validity isn't determined by a single statistic but by a body of research」。→ 判据：报「测评/指标准不准」先问「准在哪一类」——覆盖全不全/结构对不对/能否预测外部结果，三者证据不同不可互替；CVI=0.9 的问卷可能完全预测不了绩效。
-- **独点2 · ★同时 vs 预测是「效标测量时点」之分，concurrent 天然带幸存者偏差**：VerywellMind 逐字——concurrent 效标与分数「obtained at the same time」比现有金标准；predictive 效标「obtained at a time after the test」预测未来。frontstagehire 点破代价：predictive 镜像真实用途但慢，concurrent 快却「high-performing employees who might have scored low have already left. New hires who might have scored high are not yet in the sample」。→ 判据：能等用 predictive；用 concurrent 必须声明「现有员工样本≠申请者样本」，系数被幸存者筛选扭曲（与本批 RI r1360B 幸存者偏差互为佐证）；与 §r1353A MTMM/§r1327A 重测分工——那两条管构念交叉与时间稳定，本条管对外部标准的预测力。
-- **独点3 · 效标质量决定上限，系数有门槛更有污染陷阱**：门槛随场景变——招聘 r 0.30–0.40 可接受/>0.50 强（frontstagehire），临床 Cochrane/PLOS 要与金标准 r≥0.70 或 AUC≥0.70，不可跨场景挑高的报；★formlm「Correlations above .70 with a live outcome usually mean criterion contamination—the criterion absorbed the predictor」，r 异常高先怀疑效标污染非「效度特别好」；assessiq「a test cannot be more criterion-valid than it is reliable」测量误差压低系数；frontstagehire n≈150 下限，n=50 的 r=0.40 置信区间宽到含 0。→ 判据：以分数预测外部结果做结论先问四件事——效标是否独立于预测因子/同时还是预测且样本有无幸存筛选/阈值按哪场景事前声明/信度与样本量够不够，缺一只是「未校验效标下的观测相关」。
+## §r1360A · 效标关联效度（全文下沉 `references/r1360A_效标关联效度.md`，摘要：四类效度正交·同时vs预测幸存偏差·r>0.7污染+信度封顶；内容零丢失）
 
 ## §r1378D · Lin 一致性相关系数 CCC（VI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378D_一致性相关系数CCC.md`）
 
@@ -494,4 +490,11 @@ version: 1.66.2
 
 > 来源：Statistics Canada《Estimating agreement coefficients from sample survey data》PDF（2012，2026-12-16） · NCSS PASS Chapter 812 Lin's Concordance Correlation Coefficient PDF（2026-12-16） · Springer BMC《Using multiple agreement methods for continuous repeated measures data》PDF（2020，2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
 
-## §r1381D · 不确定度传播 Law of Propagation of Uncertainty（2026-12-16 实拉，≥2 一手，3 独点；全文见 `references/r1381D_不确定度传播.md`）
+## §r1381D · 不确定度传播 Law of Propagation of Uncertainty（全文下沉 `references/r1381D_不确定度传播.md`，摘要：偏导=灵敏系数·uc²平方和开方·max/min阈值静默失效用MCM；内容零丢失）
+
+## §r1410A · Passing-Bablok 回归：两种方法比对，回归模型要看误差结构选（VI · 2026-12-17 实拉，≥4 独立域一手，3 独点；全文见 `references/r1410A_PassingBablok回归.md`）
+
+- **独点1 · ★先画偏差图定误差结构，再选回归模型，不能固定 OLR**：CLSI EP09（第三版）要求散点图+差值/百分比/排序偏差图+柱状图联合看，判差值随浓度是恒定 SD / 恒定 CV / 混合 SD+CV / 线性 / 非线性。恒定 SD 且 R²≥0.95 才 OLR；恒定 CV 用 WLS 或恒定 CV Deming/P-B；混合用 Deming/P-B（高值差异变化大时 Deming 仍可能残留、P-B 更适合）；非线性不回归改偏差图。R² 只说明线性密切度、检不出恒定/比例偏倚，固定一个模型是 EP9-A2 旧做法的片面性。
+- **独点2 · ★P-B 是非参数、边界与 OLR/WLS/Deming 不同**：P-B 基于两两斜率中位数，不要求正态、容忍较多异常值，前提=两法测量误差同分布+方差比恒定+任意样本分布；Deming 是考虑 X 方向误差的参数回归须给方差比 λ，WLS 假定恒定 CV。数据非正态/异常值多→P-B；误差分布不同或方差比随浓度变→P-B 前提不成立须换模型或改偏差图。
+- **独点3 · ★偏移置信区间算法绑模型，不可跨模型套**：OLR/WLS 的斜率/截距/医学决定水平偏移 95%CI 公式直接算，Deming 推荐 Jackknife，P-B 推荐 bootstrap；EP09 第三版专门更正 P-B 描述并新增 bootstrap 迭代详述+ESD（extreme studentized deviate）离群值检验。报「斜率95%CI」必须写模型+CI 算法，套错口径即错。
+> 来源：CLSI EP09 Ed3 官方页（clsi.org/shop/standards/ep09，2018） · 中华医学期刊网 CLSI EP9-A3 应用（cs.medjournals.cn，2015） · 医学界 CLSI EP9-A3 生化比对（yxj.org.cn） · 医谷网 EP9-A3（rs.yiigle.com） · 国家学术搜索肌酐酶法/苦味酸法可比性（napstic.cn）。判重：Passing-Bablok/约登全库 0，四态=增。与 §r1378D CCC/§r788B BA/§r1381D 误差传播分工。
