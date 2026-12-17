@@ -317,3 +317,12 @@
 - **★字符数不等于字节数**：tracing 记的是**编码前 JSON 字符数**，与"编码后 UTF-8 字节数"是两个口径，不能互相替换来算成本或限流。
 - **★缺省不等于 0**：TTL 缓存桶**报了就按原值记（含 0）**，**没报就留空**；把缺失填成 0 会让下游以为"确实没写过缓存"。
 - 判据：做用量/成本看板先问五句——哪些维度进了 label、外部 id 有没有出原值、内容字段是不是只有尺寸、谁在付计算成本、缺失值怎么表示；与 r1318C-3（用量三段不相交）分工：那条管账目结构，本条管**导出面的维度、标识与缺失语义**，重叠约 30%。**提升层**：工具（观测导出契约）／工作流（看板与告警设计）。触发词：span-only attribution、unbounded cardinality、hashed request id、sizes not text、includePromptStats、chars vs bytes、unreported stays absent。
+
+## r1402A-2 · 观测导出的两条硬规矩：身份与内容同门、截断先脱敏后截断（来源：同上 `privacy-and-trace-context.md`，7,550 B，同轮实拉；逐串命中 `Raw model/tool content is not exported by default` / `Run-scoped spans ... carry gen_ai.conversation.id` / `the durable identifier OpenClaw assigns at session creation, not the session key` / `A /new reset clears history but preserves the durable session id` / `The raw session key ... is never exported` / `Metric attributes never carry session identifiers` / `a SHA-256 fingerprint of the instructions actually delivered` / `it is not anonymization` / `Every retained string is still redacted before truncation` / `Serialized JSON over 512 KiB goes directly through bounded truncation` / `Inline image data longer than 128 KiB ... is dropped ... the image part and its MIME type remain` / `System prompts remain excluded`）
+
+- **★身份不是独立开关，和内容共用同一道门**：`captureContent` 未开时默认脱敏连会话属性一起去掉；开启后**只有 run 级 span**才带 `gen_ai.conversation.id` 与同名原生键。
+- **★导出耐久会话 id，永不导出会话 key**：key 会嵌频道 peer id、并在共用 collector 的多个网关间撞车；`/new` 只清历史、**不改会话 id**，所以续接仍归同一后台会话；**指标属性永不携带会话标识**。
+- **★"指纹"只做相关性，不是匿名化**：禁内容时仍可出**实际下发指令正文的 SHA-256**，用于比对同一份指令；但**不哈希未读的支撑文件与目录**、不出正文与路径——把它当脱敏是误读。
+- **★截断次序固定**：先脱敏、后截断；序列化 JSON 超 512 KiB **直接走有界截断**（不做"先塞进再截"）；内联图片超 128 KiB **只留部件与 MIME**；系统提示、`thinking`/`redacted_thinking` **永不导出**。
+- **判据**：审"这份 trace 会不会泄密"按四问——身份跟内容同门了吗、出的是 id 还是 key、指纹被当成匿名化了吗、截断在脱敏前还是后。与 r1401C-1（维度/哈希/尺寸/成本/缺省语义，重叠约 35%）分工：那条管**导出面维度**，本条管**身份的放行门与保留链次序**。
+- **提升层**：可复用 Skill（观测导出审查四问）／工具（采集器配置）。

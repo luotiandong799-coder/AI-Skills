@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.6.0
+version: 1.7.0
 agent_created: true
 module: SI
 description: >-
@@ -141,3 +141,12 @@ description: >-
 - **★批量批准是 agent 主动申请、人可一次性覆盖全部工具；选 Deny 就回到“每个工具都问”**——批量不是默认态。
 - **★两分钟没人答，就以“无人应答”回给 agent**，不静默挂起：agent 拿到明确结论才能改路，而不是无限等待。
 - **判据**：agent 说“改完了”却从未经过任何确认 ⇒ 查它走的是不是 `--mcp FOLDER`（那一档本来就不问）；人不在场却把 attach 档当后台任务用 ⇒ 必然卡在待批。**提升层**：工作流（MCP 接入的形态与授权矩阵）／可复用 Skill（接入前四问：挂谁的窗口、要不要问、问到什么粒度、无人答怎么办）。触发词：mcp-attach、mcp FOLDER、Allow Once、Allow for This Session、Always for this folder、无人应答。
+
+## r1402A-1 · trace 上下文按"请求"绑定而不是按"连接"：长连接上每帧自带，调用方伪造的出网头一律移除（来源：docs.openclaw.ai `gateway/opentelemetry/privacy-and-trace-context.md`，7,550 B，2026-12-17 r1402A 实拉；逐串命中 `Trace context is request-scoped, not connection-scoped` / `generate or inject the appropriate traceparent independently for every RPC` / `Concurrent requests remain isolated even when their work interleaves` / `A traceparent on the initial connect frame is ignored` / `Missing or syntactically malformed values within the 128-character field limit silently fall back to a fresh request trace; longer values make the request frame invalid` / `tracestate and baggage are not accepted by the Gateway WebSocket protocol` / `spans recorded after their parent run has already finished` / `Existing caller-supplied traceparent headers are removed or replaced, so plugins or custom provider options cannot spoof cross-service trace ancestry` / `If the exporter cannot resolve a real span context, OpenClaw omits the header instead of naming an unexported parent`）
+
+- **★作用域是请求，不是连接**：每条 RPC 帧各带一个 `traceparent`；同一长连接上并发、交错的请求互不串 trace。→ 判据：按"建连时注入一次"实现的长连接埋点，多请求会共用一条 trace，数据集按条目分账时全糊在一起。
+- **★帧级处置分两档，不是一律拒**：128 字符以内的缺失/畸形值**静默回落成新 trace**（请求照收）；**超过 128 字符的字段直接让整帧非法**；`tracestate`/`baggage` 这一层协议**不接收**。只认鉴权握手之后的值，且**不影响**鉴权与方法授权。
+- **★出网头只能来自"真实存在的 span"**：诊断 trace id 只做事件关联，**不得充当对外 OTel 身份**；解析不到真实 span 上下文就**省略头**，而不是署名一个没导出的父。调用方自带的 `traceparent` **移除或替换**——否则插件可以伪造跨服务血缘。
+- **★晚到的 span 仍归原 trace**：父 run 结束后才记的 span 仍挂在该请求的 trace 上，一次数据集条目 = 一条 trace。
+- **判重**：`system/mcp-builder` 的 W3C 条款讲 `traceparent` 四段格式、全零 ID 丢弃与"forwarding ≠ participating"（重叠约 45%）；本条讲**长连接上的请求级作用域、越界处置与出网防伪造**，是其上位实现口径。
+- **提升层**：工具（trace 注入点与越界语义）／工作流（按请求分账的埋点方案）。触发词：request-scoped trace、128-character limit、connect frame ignored、spoof trace ancestry。
