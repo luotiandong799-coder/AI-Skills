@@ -2185,3 +2185,8 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **判据**：任何路由表都要能回答"同层冲突谁赢、多字段是且还是或、留空是通配还是默认"；三问答不清就会在生产里出现静默错发。
 - **提升层**：可复用 Skill（路由表设计四问，可用于多 agent 派发、工单分派、消息分流）。
 - 触发词：路由绑定、最具体匹配、同层冲突、AND 语义、通配、默认账户。
+## r1414B-3 · 线程继承要拆四维：配置继承、转录默认不复制、模型仅作回退、起始消息默认注入（来源：https://docs.openclaw.ai/channels/discord/threads-and-sessions.md，9,699B，2026-12-18 r1414B 实拉；逐串命中 `Discord threads route as channel sessions and inherit parent channel config unless overridden` / `Thread sessions inherit the parent channel's session-level /model selection as a model-only fallback; thread-local /model selections take precedence, and parent transcript history is not copied unless transcript inheritance is enabled` / `thread.inheritParent (default false)` / `includeThreadStarter (default true)`；全库 `inheritParent` 0）
+- **★四种"继承"语义完全不同**：配置（history limit、requireMention、autoThread）默认继承父频道；**转录默认不继承**（`inheritParent: false`）；**模型选择**只作为回退、线程本地设定优先；**线程起始消息**默认注入（可关）。
+- **★默认值方向相反各有理由**：不复制父转录＝省上下文；注入起始消息＝保语境。两者都写死为默认，说明"继承"不是一刀切开关。
+- **★判据**：新建子会话/子线程时逐项表态——配置、转录、模型、起始消息各继承还是重取；不表态就是让实现默认值替你决定，事后极难察觉。
+- **提升层**：工作流（会话继承四问）。

@@ -7478,3 +7478,8 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - `npx -y <pkg>@<tag> --version` 必须回正确版本：证"装得上、跑得起来"，单测绿不覆盖包缺文件/入口错/二进制缺。
 - 高影响变更提前 72 小时组织集中试错，只对 Tier 1/2 适用——按影响分级配验证强度。触发词：post-deploy smoke、installable。
 
+## r1414B-1 · 外部平台已有权威记录时不要建影子副本：缺失就记缺省，不回填旧数据、不改写历史（来源：https://docs.openclaw.ai/channels/discord/threads-and-sessions.md，9,699B，2026-12-18 r1414B 实拉；逐串命中 `Discord owns the history: fresh reads reflect its current message content, deletions, permissions, and availability` / `No separate durable message archive is created` / `If automatic recovery fails, OpenClaw logs the omission and continues the addressed turn` / `Historical attachments without reusable local media are marked unavailable instead of restoring stale media` / `Recovery does not rewrite prior agent transcripts`；全库 `第二份归档` 1 处非此义）
+- **★所有权先定**：历史归外部平台所有，读到的就是它**此刻**的内容（删除、权限、可见性都跟着变）；本方**不另建持久消息归档**，否则立刻出现第二份真相。
+- **★三条"不修补"纪律**：恢复自动失败 → 记一条省略日志并**继续处理当前这条**（不阻塞）；附件没有可复用的本地媒体 → 标"不可用"，**不拿旧媒体顶替**；补数据动作**不得改写既有转录**。
+- **★判据**：出现"我们库里还有一份"的念头时先问——它的权威源是谁、两份不一致时听谁的；答不出就是影子副本，正在酝酿对账地狱。
+- **提升层**：工作流（外部权威源的单副本原则）。
