@@ -347,3 +347,23 @@
 - **判据**：画布上绿勾旁边出现黄三角=**这份输出可能已过期**；拿它当"已验证"会把旧数据当证据；做局部执行前先确认起点是否脏，别把旧输出喂给新逻辑。
 - **提升层**：工作流（数据新鲜度判定）＋可复用 Skill（调试期"这份输出还可信吗"的检查动作）。
 - 判重：`wb-flow-automation` r1394A-1 讲分支执行顺序、r1394A-3 讲小样本回填比对；本条讲「节点输出是否过期」的可视化标记与传播规则，轴在数据新鲜度。
+
+## r1395B-1 · n8n 流式响应是"两端契约"：触发器设 Streaming，还得有节点真在流
+
+- **来源**：docs.n8n.io/build/understand-workflows/understand-executions/stream-real-time-responses.md（3,201 B，2026-12-17 r1395B 实拉；逐串命中 `set the node's Response Mode to Streaming` / `you need to add nodes to the workflow that support streaming output` / `Not all nodes support this feature` / `You can disable streaming in the options of these nodes` / `Even with streaming enabled on the trigger, you need at least one node configured to stream data. Otherwise, your workflow will send no data`）
+- **★只设触发器不够**：`Chat Trigger` 或 `Webhook` 的 **Response Mode 改成 Streaming** 只是放行；链路里还必须**至少有一个支持流式的节点**（如 AI agent、Respond to Webhook），否则"什么都不发"——不是发空串，是没有任何数据。
+- **★节点默认随触发器流式，但可以单独关**：流式是节点选项，不是全局开关；关掉后整条链路按 Response Mode 的普通设置走。
+- **★不是所有节点都能流**：结构性节点、普通动作节点不具备流式输出能力，把它们排在流式节点之后就断了流。
+- **判据**：搭"逐字回复"的 chatbot 时按两端检查单——① 触发器 Response Mode=Streaming？② 链路上有 ≥1 个流式节点且未被关闭？③ 流式节点后面没接不支持的节点？三项缺一项的表现都是"静默无数据"，不是报错。
+- **提升层**：工作流（流式响应装配）＋可复用 Skill（流式链路检查单）。
+- 判重：`wb-flow-automation` r1394B-3 讲 Langflow 流式的「完成判据是 `end` 事件」；`automation-delivery-contract` r1390B 系列讲投递状态；本条讲「流式要两端都配、缺一即零数据」的装配契约，轴在装配面不重叠。
+
+## r1395B-2 · 数据操作函数的分隔符是分号，空槽必须显式引号才不算"缺值"
+
+- **来源**：activepieces.com/docs/flows/using-formulas（7,819 B，同轮实拉；逐串命中 `Arguments are separated by semicolons (;) , not commas` / `Empty or whitespace-only values are the one case where quotes are required` / `the editor treats an empty or blank slot as a missing value` / `combine() is missing value 3 — fill in all values` / `Unquoted text keeps any spaces you type around it` / `If the function has a type problem ... the panel shows the error`）
+- **★分隔符是分号不是逗号**：`combine(John;Smith;-)`；文本参数可加可不加引号，但**不加引号时你打的空格会原样进结果**——`;` 后别顺手打空格。
+- **★空值必须用引号显式表达，这是唯一强制加引号的情形**：空串写 `""`（`coalesce("";John)` → `John`），空格分隔符写 `" "`；**裸空槽会被判"缺值"并报 `missing value 3`**，而不是当成空串。
+- **★编辑期就有校验**：输入框下方预览面板实时算结果，类型不符（该给数字给了文本）当场报错，不必等运行。
+- **判据**：凡"要么是空、要么是缺"的语义要写清楚——**用 `""` 表达"我有值但为空"，别留空槽**；一个输入里混排纯文本、上一步引用与函数时，先看预览面板再保存。
+- **提升层**：工具（平台函数语法）＋工作流（输入拼装的可预测性）。
+- 判重：`meta/agent-evolution` r940B-4 讲数据语义层「空与缺要分开」；本条讲**表单/函数语法层怎么把"空"写出来、裸空槽为何报错**，是同一原则在工具语法上的落点，轴不同。

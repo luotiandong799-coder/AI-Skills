@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 module: SI
 description: >-
@@ -143,3 +143,14 @@ description: >-
 - **★三种"账号不可用"要分开**：`plugin not loaded`（插件没加载）/ `account not listed`（账号不在清单）/ `no scope`（压根没有作用域注册表可查）；只在作用域注册表里出现的账号**不构成**运行授权。
 - **判据**：定时任务突然"什么都没跑就失败"，先查是不是被改过配置导致 origin 被清；别拿换账号或换管理员会话去试。
 - **提升层**：安全（授权锚点）+ 工作流（定时任务运维）。
+
+## r1395B-3 · 项目变量：加密+只能轮换、输入面脱敏但输出面不脱敏、删除不级联
+
+- **来源**：activepieces.com/docs/flows/project-variables（4,367 B，同轮实拉；逐串命中 `A variable's value is encrypted at rest and never displayed in the variables list or the edit dialog` / `Rotate value` / `Run details show REDACTED in place of the value in a step's input` / `If a step returns the value in its output, the run details show that output in plain text` / `Deleting a variable doesn't touch the flows that reference it` / `will fail at runtime the next time it runs` / `Names can only contain letters, numbers, and underscores` / `You can't rename a variable later` / `API keys cannot reveal a value` / `VARIABLE_VALUE_REVEALED`）
+- **★值不可见、只能轮换**：变量值静态加密，列表与编辑框都不显示；要换值只能 `Rotate value`（改名=删+建，名字只允许字母数字下划线）。→ 判据：**密钥类值靠"轮换"而不是"编辑"来换**，这也让"谁改过值"天然留痕。
+- **★脱敏只覆盖输入面**：运行详情里**步骤输入**显示 `REDACTED`，但**某步把值 return 到输出，输出就是明文**。→ 判据：变量一旦被某步原样返回（日志、通知、HTTP 响应），脱敏即刻失效；排查时要沿"输出面"再查一遍，别只看输入面板。
+- **★删除变量不级联**：删掉后引用它的流程原样保留，**下一次运行才失败**。→ 判据：删前先搜 `{{variables['NAME']}}` 全量引用并替换，否则故障延迟到下一个触发周期才炸。
+- **★谁能读明文**：仅 Editor/Admin 用登录会话调 reveal 端点可取；**API key 不能 reveal**；开了审计的平台每次 reveal 记 `VARIABLE_VALUE_REVEALED`。
+- **★凭据走 connection，变量只装普通值**：API key/webhook URL/渠道 id/开关这类"要复用的普通值"才进变量，件的鉴权走该件的 connection。
+- **提升层**：工具（平台密钥面与审计）＋工作流（轮换与删除的安全顺序）。
+- 判重：`system/skills-security-check` r1229A-2 讲「受保护值在出口边界替换、agent 读取时省略」；本条讲平台变量**输入面脱敏但输出面明文**这半个缺口，以及轮换/删除的级联语义，轴在"同一平台内脱敏覆盖面"。
