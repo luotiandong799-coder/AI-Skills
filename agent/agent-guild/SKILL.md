@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.208.4
+version: 1.208.5
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -303,3 +303,10 @@ the CLI only adds atomicity and an audit trail.
 - **★流量治理即编排：分流/金丝雀/故障注入是同一套路由规则**：VirtualService 的 route[].weight 表达加权分流、DestinationRule subsets 定版本，同一套路由 API 还能做超时/重试/熔断/故障注入来测服务间故障恢复兼容性。判据：把发布/降级/混沌统一建模为可声明可下发的路由规则而非散落代码 if（与 EI 熔断 r1378C/蓝绿 r1381C 分工：那些是单执行体可靠性，本条是跨服务治理规则统一编排下发）。
 - **★mTLS 零信任把身份绑到工作负载而非网络位置**：自动 mTLS + PeerAuthentication(STRICT) + AuthorizationPolicy 让"谁能访问谁"基于 ServiceAccount 身份而非易变 L3/L4 IP。判据：多 Agent/工具协作用工作负载身份授权、不靠 IP/网段。与 SI 的 OAuth PKCE(r1378)分工：那条管用户授权码流、本条管服务间最小权限与身份绑定。
 - 来源：Istio 官方架构(v1.17/v1.5) + 流量管理官方 + java-stackview mTLS零信任 + kubernetes-handbook。判重五重锁 SKILL 正文 0，四态=增。
+
+## §r1398A · 领导者选举与脑裂防护（OI · 2026-12-17 实拉，≥2 独立域一手，3 独点；全文见 `references/r1398A_领导者选举与脑裂.md`）
+
+- **独点1 · ** ★选主正确性是三件套不是一招：多数派投票（任意两多数派必重叠→同 term 至多一主）+ 单调递增 epoch（旧主重现时过时编号暴露其已失权）+ 共享资源 fencing token（拒绝旧 epoch 命令写入）。Bully(Garcia-Molina1982) 按最高 ID 自宣，网络分区时每子集各选一主、高 ID 不稳致选举震荡——是教学工具非生产选择。
+- **独点2 · ** Raft 选主：超时→term+1→candidate→投自己+并行 RequestVote；同 term 获**全集群多数票**才胜出；★随机化超时(150–300ms)是防 split vote 核心（论文曾试 rank 排名因可用性边角案例放弃）；voter 响应前持久化 term/vote、查日志新鲜度，candidate 只统计当前 term 不同票——「投票计数器本身不是 Raft」。
+- **独点3 · ** 判据：单实例任务（定时/migration/全局清理）用选主+租约授权，旧主复活后靠 fencing 写不进共享资源；★超时不能证明节点死亡（分区/过载/暂停同因，与 §r1381H 同源）；与 §r1378H 分工——那条管任务拓扑、本条管「谁有资格做唯一写者」，与 §r1384B 分工——那条管治理下发、本条管权威单点选主。
+- 来源：Raft 官方 raft.github.io + Raft 论文 PDF(§5) + UIUC CS425 讲义(Bully/2T/4T) + 玻尔百科(脑裂/epoch/fencing/租约) + ScaleWiki +百度百科霸道算法 + Wikiwand Raft 中英（2026-12-17 逐字）。判重五重锁全库 0 专节，四态=增。

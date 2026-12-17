@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
 description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传工具变量/三假设F>10·G⊥U·α=0/水平多效/IVW·MR-Egger·Weighted median/群体平均边界）；证伪主义（证伪逻辑不对称/单个反例即证伪/证据只corroboration/冒险预测/Duhem-Quine整体论失败只判一组至少一处错/Neptune成功Vulcan失败/仅逃避证伪才ad hoc/Popper晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真）；锚定效应（首个数字牵引判断/不充分调整·选择性可及性·尺度扭曲三机制/专家不免疫/判断锚定可重复而估值锚定有争议/考虑相反面去偏）；双加工CRT（System1/2·三题双答案·抵制首个答案）；可得性启发（易想起≠易发生·K字母69.1%/Schwarz提取难易元认知/死因扭曲/可得性层叠/生态理性反论述）。
-version: 2.17.0
+version: 2.17.1
 module: TI
 modules: TI,EI
 ---
@@ -475,3 +475,10 @@ Barrios 三条 takeaway 逐字：①「The bias is arithmetic」——TWFE 是�
 - **★精度加权=注意力=信源权重（最可落地）**：Feldman & Friston 逐字——不只预测要优化、预测的精度也要优化，precision=方差倒数。weighted_error=(observed−predicted)/σ；高置信(小σ)预测被推翻=强学习信号须触发信念修正，低置信(大σ)不准=正常噪声不触发重规划/不浪费预算。把用户断言/RAG/工具返回/模型先验各标 σ，把"信不信这条来源"变成可调数值。边界：σ 无公认标定法多为启发式；Agent 自报置信度不是误差度量（须从真实工具输出测 surprise）。与 §r797A 阴性对照分工：那条验偏倚、本条分配信源权重。
 - **★期望自由能驱动规划 + FEP 不可证伪的诚实边界**：EFE=认知价值(信息增益/探索/只读探查)+实用性(偏好满足)，给出 ReAct"何时继续探索何时收手"判据（变分自由能≈世界模型学习、EFE≈探索-利用）。但 FEP 本身不可证伪（学界公开质疑），可检验的是预测编码/主动推理等过程理论，须标"设计语法+目标函数"非"保证正确的算法"；探查只读、不得靠删失败用例/关检查让结果符合预测、单次失败最多 5 次修正后升级人。与 §r1219A 推论阶梯分工：那条摊开哪级推理跳了、本条给误差往哪走按什么权重走。
 - 来源：Friston 2010 Nat Rev Neurosci(nrn2787) + Feldman&Friston 2010 Front Hum Neurosci(PMC3001758) + 集智俱乐部中文 + 《预测心智》Hohwy2022 + 《主动推理》Parr等2024 + PreAct(arXiv2402.11534) + GABBE active-inference skill。判重五重锁全库 0，四态=增。
+
+## §r1398B · 心智模型理论 Mental Models（TI · 2026-12-17 实拉，≥2 独立域一手，3 独点；全文见 `references/r1398B_心智模型理论.md`）
+
+- **独点1 · ** ★推理=构造与前提一致的可能性模型、结论须在**所有**模型中成立才下必然判断，能构造一个前提真结论假的模型就是反例（Peirce1896 diagram→Craik1943 小规模模型→Johnson-Laird1983 推理即模拟）；语义信息随断言排除的可能性数增加，演绎不增/归纳增/溯因引入新概念。
+- **独点2 · ** ★真值原则是漏可能性的根因：模型只表征「真」的一支（牺牲假降低工作记忆负荷）→ 推断依赖否定时产生系统谬误；需替代模型越多越难（互斥析取2模型<内含析取3模型，双重析取最难），事件关键位越靠后推断越慢。
+- **独点3 · ** 双系统按**计算能力**分非快慢：System1 无权访问工作记忆、一次一模型不能递归（连计数都不行、概率直觉可出负概率），System2 可搜替代模型+反例（已实现 mReasoner）。判据：Agent 只给一次直觉结论=只看了首模型，须强制枚举+找反例；跨域类比映射关系结构（水流→电流）生成新模型。边界：基于成人、神经证据弱、WM/LTM 定位存争议。与 §r839A/§r1219A/§r887A 分工见全文。
+- 来源：modeltheory.org What are mental models + Johnson-Laird 2017 handbook/2010 PNAS/2013 cognitive change/2014 unified theory PDF + 生态学会 interdisciplinary synthesis + 中科院心理所演绎推理心理模型（2026-12-17 逐字）。判重五重锁全库 0 专节，四态=增。
