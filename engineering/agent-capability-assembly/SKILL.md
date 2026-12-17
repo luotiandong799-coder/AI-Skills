@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.9.0
+version: 1.10.0
 agent_created: true
 module: EN
 description: >-
@@ -154,3 +154,13 @@ description: >-
 - **★密钥用引用不是明文**：`env` 用 `${API_KEY}` 形式引用；远程 MCP 只声明 `headerInputs` 要求哪些头，Add 后**留空待填**。
 - **判重**：`CLAW.md`、`headerInputs` 0 命中；`bootstrapFiles` 库内 29 处属引导文件概念，本条独有增量是**声明式依赖与"缺即暂停"**（独有 ≥45%），合并保留。
 - **提升层**：可复用 Skill（能力包清单规范）／工作流（可复制 agent 的交付）。触发词：CLAW.md、sole configuration entry point、path vs ref、conflict without replacing、start paused、headerInputs、$ {API_KEY}。
+
+## r1405C-1 保留 ID 冲突与"保全历史"的迁移判据
+
+来源：docs.openclaw.ai 的 `cli/agents.md`（保留 agent ID 与 setup 恢复段）。
+
+**保留 ID 是不可改名的系统位**：`openclaw`、`crestodian` 为保留系统 agent ID（大小写不敏感）。显示名可以叫 `OpenClaw`，但 ID 不能是。已配置的 agent 若占了保留 ID，会与受管 setup 冲突；`openclaw` 这一个还会让 setup 助手被省略，以免递归自委派。**Full Access 与工具白名单都不能解决这个冲突**——役权问题只报 conflict，不报 approval。
+
+**迁移的唯一合格判据是"历史是否保全"**：换 ID 必须同时保住工作区、会话、数据库归属、渠道绑定与凭据。只改配置键、或者删了重建，都不算迁移，因为历史随之丢失；这条恢复路径没有自动重命名，动之前先备份受影响状态。
+
+**setup 工具的作用域**：它管的是承载当前对话的那个 Gateway，不按节点或主机去选别的 Gateway。要在另一台机器上执行已授权任务，先核实目的地，走可用的远程执行工具与其常规审批；本地 agent-ID 迁移不是那个远程任务的先决条件。`/openclaw` rescue 只接支持的子命令，不接受任意 setup 指令，也无法用一段自然语言打开缺失的工具。

@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.10.0
+version: 1.11.0
 agent_created: true
 module: SI
 description: >-
@@ -178,3 +178,15 @@ description: >-
 - **★审核后改字节=拒装**：Build 与 Add **保留可执行位**，并**拒绝审核后对源字节、可执行位或目录成员的改动**；其余权限位在打包/安装时归一化。
 - **判重**：`refuses to overwrite` 库内 10 处（安装器不覆盖语义），本条独有增量是**确定性产物 + 六条边界顶 + 审核后不可变**三项组合（独有 ≥50%）；判为合并保留。
 - **提升层**：工具（打包器参数）／工作流（分发前体检）。触发词：regular files only、20 MiB、4,096 entries、16 directory levels、deterministic tgz、post-review drift、lifecycle hooks rejected。
+
+## r1405C-3 身份文件导入的三道硬边界
+
+来源：docs.openclaw.ai 的 `cli/agents.md` 身份文件与 set-identity 段。
+
+**编码是原子门**：身份文件必须是合法 UTF-8，编码非法时导入直接失败，**已保存的身份一点不动**——不写半份、不覆盖。
+
+**头像路径不得逃出工作区**：头像按工作区根解析，即使绕符号链接也不能越界；本地工作区内的头像文件限 2 MB，而 `http(s)` URL 与 `data:` URI 不吃这条本地体积限制（别拿它当绕过体积上限的正当手段，只是口径不同）。
+
+**参数只选目标，不改持久配置**：`--workspace` 与 `--identity-file` 只用来选 agent 或身份文件，**不会**写 `agents.entries.*.workspace`；要真正搬家得改配置项再按重启提示确认。同一个工作区命中多个 agent 时命令直接失败、要求改传 `--agent`，不替你挑。显式空值或纯空白被拒；非空源路径会保留首尾空格，需要精确选中就得在 shell 里加引号。
+
+**JSON 输出两个字段别混**：`workspace` 是本次解析出的身份目录（来自 `--workspace`、身份文件的父目录，或 agent 自身工作区），只有在完全靠命令行标志提供身份、没有身份目录时才为 null；`storedWorkspace` 才是该 agent 持久化的工作区。

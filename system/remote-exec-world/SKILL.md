@@ -1,7 +1,7 @@
 ---
 name: remote-exec-world
 display_name: 跨执行世界作业纪律
-version: 1.9.0
+version: 1.10.0
 agent_created: true
 module: SI
 description: >-
@@ -132,3 +132,15 @@ description: >-
 - **★派发循环六步定序**：把依赖就绪的子卡提为 `ready` → 清理过期 claim 与超时 worker → 选小批未 claim 的 ready 卡 → **workspace 与 target-worker 策略检查**后再 claim → 用有界卡上下文 + claim token 起 subagent → 把 run id、session key、执行状态与 worker 日志写回卡。
 - **判重**：`maxActivePerOwner`、`at most three workers`、`startFailures`、`stranded_ready` 全库 0 命中，判为真独有（既有并发池纪律讲"池容量"，未涉及**逐卡内存量 + 跨板计数**）。
 - **提升层**：工作流（多 worker 派发）／工具（dispatch 参数）。触发词：at most three workers、maxActivePerOwner、across boards、claim、max-starts 不覆盖 per-owner。
+
+## r1405C-2 通道绑定的具体度阶梯与就地升级
+
+来源：docs.openclaw.ai 的 `cli/agents.md` 路由绑定段。
+
+**三层具体度，从宽到窄**：`channel:*` 匹配该通道全部账号；`channel:account` 只匹配单个账号；只写 `channel` 只匹配默认账号（除非 CLI 能安全解析出插件专属账号范围）。存储层还有一条易错规则：**没有 accountId 的绑定只匹配字面上叫 `default` 的账号**，而 `accountId: "*"` 才是通道级兜底，且它比显式账号绑定更不具体。
+
+**比较按规范化账号 ID，不按大小写**：冲突检测、去重与移除都走规范化后的 ID，账号 ID 大小写不产生两条不同路由。
+
+**升级而不是叠加**：同一 agent 已有不带 accountId 的通道绑定，之后再绑显式或可解析的 accountId 时，系统**就地升级那条已有绑定**，不新增重复。升级后该绑定只作用于新账号，默认账号需要时得显式再绑一条 `channel:default`。省略 `--agent` 时 `bind`/`unbind` 落在当前默认 agent 上——批量改绑前先确认默认 agent 是谁。
+
+**用途**：把入站流量钉到指定 agent；若要每个 agent 暴露不同技能，另配默认技能与按 agent 技能两条配置项。
