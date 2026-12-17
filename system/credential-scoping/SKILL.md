@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.10.0
+version: 1.11.0
 agent_created: true
 module: SI
 description: >-
@@ -173,3 +173,14 @@ description: >-
 - **★换环境靠"库环境"而不是换凭据**：多环境（dev/prod）由密钥库自己的 project/environment + 每环境一个 token 提供，而不是在每个实例里维护两套凭据。
 - **判重**：本节 r1347A-2（秘密只进 .env）、r1348A-3（文件类凭据按后端挂载）讲"秘密放哪"；本条讲**外部库的解析面与身份作用域**（表达式不可用、库/项目/身份三档隔离），轴不同。
 - **提升层**：工具（密钥库语义）／安全（身份隔离）／可复用 Skill（密钥库接入检查单：解析面、库作用域、身份数）。
+
+
+## r1401B-1 · 秘密只在出网那一刻存在：子进程拿 sentinel、放行按精确主机、撤销先栅栏再关连接（来源：docs.openclaw.ai `gateway/secrets/secret-store-and-egress.md`，30,323 B，2026-12-17 r1401B 实拉；逐串命中 `puts the existing authenticated sentinel in the subprocess environment, then a Gateway-owned loopback proxy replaces it in request URLs, headers, and streamed bodies immediately before egress` / `a protected value is inert until a supported config field references it with a SecretRef` / `A secret with no allowed hosts is never substituted` / `Hostnames are stored lowercase in ASCII/punycode form and matched exactly; wildcards, suffix matching, and ports are not supported` / `Revocation immediately fences the grant before its connections are closed` / `A failed Worker closes protected egress and requires a Gateway restart` / `an oversized snapshot fails visibly instead of injecting a partial environment` / `Gateway-hosted exec captures the store snapshot on its first execution in a run`；全库 `写后不可读` 0 · `partial environment` 0 · `sentinel 替换` 0）
+
+- **★明文只活在一个点上**：子进程环境里只有 sentinel，由宿主侧回环代理在**URL、header、流式 body 出网前一刻**换成真值——进程里没有明文可漏，日志/堆栈/转写都抓不到。
+- **★放行按精确主机**：主机名小写 + ASCII/punycode 归一、**精确匹配**，不支持通配、后缀匹配、端口；**没绑主机就永不替换**（宁可不给，也不给到错的域）。
+- **★写后不可读**：protected 类值存进去后 list/get/界面都不再返回，也没有 reveal 接口；只有在被配置字段以 SecretRef 引用前它是**惰性**的。
+- **★失败必须朝更严倒**：代理 worker 挂掉＝**关闭受保护出网**并要求重启；快照超预算＝**整包失败**，绝不注入"部分环境"（半套环境比没有更能骗人）。
+- **★撤销是"先栅栏（fence grant）再关连接"**：反序会让在途请求带着尚未撤销的授权跑完。
+- **★快照按首次执行捕获**：同一轮里后加的凭据要下一轮才生效——改完值别在同一轮验证。
+- 判据：审计"密钥会不会漏"只问三处——**替换点在不在出网前、主机白名单写没写、失败是 fail-open 还是 fail-closed**；与 r1342C-1（按目的地释放）分工：那条管"谁拿到头"，本条管"明文活在哪一刻"，重叠约 35%。**提升层**：工具（出口代理形态）／工作流（凭据接入检查单）／可复用 Skill（fail-closed 清单）。触发词：sentinel、egress proxy、allowed hosts exact match、write-only secret、fence before close、fail closed egress、partial environment。

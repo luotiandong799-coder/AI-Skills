@@ -297,3 +297,12 @@
 - **★系统提示在保存时按模板重生成，不抄会话里那份**：模板负责 preamble、`<tools>` 工具定义、`FunctionCall` schema、调用示例；会话里的 system 是运行时产物（可能被临时改写），写进数据集就污染了。
 - **★工具调用与结果按"一轮一组"归一**：同一 assistant 轮的多条调用合成多个 `<tool_call>` 块；其后所有结果按**位置**对应父轮 `tool_calls` 顺序，合并进**单条** `tool` 轮，内容像 JSON 就解析成对象而不是塞字符串。
 - **判据**：某轮没有 think 块导致切分错位 ⇒ 没插空块；结果与调用对不上号 ⇒ 按名字而非位置匹配；数据集 system 里混着临时提示 ⇒ 直接抄了会话。**提升层**：工具（导出转换器）／可复用 Skill（归一化规则表）。触发词：think block guaranteed、system regenerated at save、grouped tool turn、positional match。
+
+
+## r1401B-2 · 会话事件编码一次就记账：留编码字节与字节长度，解码只给要字段的消费者；编码不等于授权（来源：docs.openclaw.ai `refactor/transcript-event-bytes.md`，8,334 B，2026-12-17 r1401B 实拉；逐串命中 `Encode the canonical event once, preserving property order, text, and existing storage semantics` / `Keep a small record with session identity, sequence, parent, kind, encoded JSON, and byte length` / `Decode only for consumers that need message fields` / `Do not eagerly build both object and byte graphs for forwarding` / `Authorize each history page or subscriber using current owner-held facts before sending` / `Encoded content never certifies disclosure authority` / `A complete frame can be shared only when audience, sequence and recipient stamps match` / `A transfer detaches the sender’s buffer: do not transfer the actor’s retained buffer` / `There is no independent cache, freshness probe, or second transcript authority`；全库 `encode once` 0 · `按字节长度` 0 · `重复序列化` 0）
+
+- **★记账单位是"编码后字节 + 长度"**：入站归一化后只编码一次，保留 (session, seq, parent, kind, bytes, byteLength)；消费者要字段才解码——"再 stringify 一次量大小"等于把同一事件序列化两遍。
+- **★编码完成不等于已授权**：每页历史、每个订阅者在发送前都用**当前所有者事实**判权；同一帧只有在"受众、序号、收件戳"全同才可共享，否则按受众拼元数据。
+- **★不并建两套图**：为转发提前同时构造对象图与字节图是纯浪费；跨 worker 只在**放弃所有权**时转 ArrayBuffer，**绝不转交 actor 保留的缓冲**（transfer 会 detach 源），多读者要么显式只读共享、要么由传输方自己复制——"transfer 就等于零拷贝"是错觉。
+- **★不设第二权威**：replica 复用同一份不可变编码，**不另建缓存、不做新鲜度探测**；要编辑重放/上下文的消费者在编辑点上自己物化。
+- 判据：查"上下文为什么越跑越大"先问**同一事件被序列化了多少次、字节长度是不是现成的**；查"越权看到别人内容"先问**有没有把编码完成当成已授权**。与 r1318A-2（紧凑流记录）分工：那条管折叠后的记录形态，本条管**编码次数、记账单位与授权时点**，重叠约 30%。**提升层**：工具（字节记账）／工作流（转写管线审计）。触发词：encode once、byte length record、decode only for fields、encoded never certifies authority、audience+sequence+stamp、detached buffer、no second authority。

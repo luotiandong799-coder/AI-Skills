@@ -1,7 +1,7 @@
 ---
 name: improve-codebase-architecture
 description: 扫描代码库找出「深化机会」（把浅模块做深的重构），生成可视化 HTML 报告（Tailwind+Mermaid），再与用户逐个过选定的候选。用于提升可测试性与 AI 可导航性，而非堆接口。
-version: 1.11.2
+version: 1.12.0
 display_name: 架构深化
 display_name_en: Improve Codebase Architecture
 agent_created: true
@@ -223,3 +223,12 @@ modules: EI,TI
 - **★先写"范围外"，再开工**：不做视觉重设计、不加新颜色字体、不重排布局、不引新依赖（快照工具除外）；组件合并在本轮只做"审计+建议"不真合并，文案改名另开一轮。→ 判据：**「简化＝零件更少、产品不变」**；一旦顺手换了字体，本轮的全部基线比对作废。
 - **与 `r1312C-1`（改名四件套）分工**：那条管改名要生成映射表并后置断言；本条管**"零视觉改动"如何被证明、机械改写必须脚本化、范围外先声明**，重叠约 30%，独有增量（快照基线、基线范围上限、codemod 提交纪律、range-out 清单）>60%。
 - **提升层**：工作流（重构前置基线）／工具（快照比对 + codemod 脚本）。触发词：proven not promised、visual snapshot baseline、human-approved render change、committed codemod、baseline scope、out of scope list、fewer parts same product。
+
+
+## r1401B-3 · 性能要用"基线对照协议"证明：milestone 分冷/暖 cohort 出 p50/p90/p95、缺回执判失败、阶段耗时是重叠聚合不可相加（来源：docs.openclaw.ai `reference/session-start-measurement.md`，5,543 B，2026-12-17 r1401B 实拉；逐串命中 `with count, p50, p90, p95, and maximum milliseconds, split into fresh and warm cohorts` / `Missing receipts fail the run rather than silently shrinking the sample count` / `These are overlapping stage duration totals, not ordered per-turn spans` / `Do not add their durations or use their timestamps to invent a per-run critical path` / `Run baseline and candidate builds with the same tooling checkout, options, sandbox mode, and fresh fixtures; counterbalance their order` / `use matched A/A controls before attributing adverse changes to a candidate` / `Small-sample tails are descriptive` / `capture one fresh epoch-millisecond timestamp and pass it to both arms`；全库 `分阶段埋点` 0 · `阶段计时` 0）
+
+- **★指标按 cohort 分报**：fresh（新会话）与 warm（复用会话）**分开统计** count/p50/p90/p95/max；混在一起等于把两种工作量平均掉，看不出真回归。
+- **★缺回执＝本次失败，不许悄悄缩样本**：ACK、首 provider 请求、首段文本、首工具启动、完成任一米碑没收全，本次判失败并重跑——"样本变少但看着成功"是这类测量最常见的自欺。
+- **★阶段耗时是重叠的聚合，不可相加**：`chat.send.preparation` 这类 span 没有 run id，只能按并发轮归组，**相加或按时间戳拼关键路径都是编数据**；要关键路径就用每轮 waterfall。
+- **★对照纪律**：baseline 与候选用**同一套 tooling/选项/sandbox/全新 fixture** 且顺序交叉平衡；归因前先跑 **A/A 对照**；小样本尾部只作描述；两条臂传**同一个新鲜 epoch-ms** 作 fixture 时钟（旧时钟会让预热群体提前过期，工作量就变了）。
+- 判据：有人拿"平均启动时间"或"把各阶段加起来"汇报，先问 cohort、缺失样本与 A/A；与 r1313C-3（零视觉改动要被证明）分工：那条管 UI 基线，本条管**延迟类指标的对照协议**，重叠约 25%。**提升层**：工具（基准测量）／工作流（改动前后对比）／可复用 Skill（性能验收清单）。触发词：fresh vs warm cohort、p50/p90/p95、missing receipts fail、overlapping totals、A/A control、same epoch-ms。
