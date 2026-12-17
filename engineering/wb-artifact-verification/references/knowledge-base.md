@@ -7497,3 +7497,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **与既有条分工**：既有 r604A 的"归属标记"讲**长任务重派的运行归属**；本条讲**文件系统的保留区认领**，靠双证而非名字。
 - **提升层**：工具（保留区判定）／工作流（交付路径）。
 - 触发词：附件没进提交、输入保留、临时副本、项目路径。
+## r1416A-3 · 门禁要能区分"按政策延后"与"没跑成"：显式 false 选标 + 预期缺失白名单（来源：https://docs.openclaw.ai/ci/scope-and-routing/selection.md，60,497B，2026-12-18 r1416A 实拉；逐串命中 `the preflight manifest emits false selection flags and omits check-matrix rows, so \`openclaw/ci-gate\` accepts their expected absence` / `Deleted, unknown, malformed, or capped diff inputs retain both proofs` / `Changed-scope detection includes both sides of renames` / `This checks that opt-in tests have an explicit full-suite owner or exclusion`；全库 `expected absence` 0）
+- **★延后不是跳过**：被政策延后的作业，preflight 清单要**显式发 false 选标并省略检查矩阵行**，门禁据此认"预期缺失"。不做这一步，门禁只剩两种错法——把缺行当通过，或把缺行当失败。
+- **★输入拿不准就"都跑"，不是"都不跑"**：删除的路径、未知/畸形/被截断的 diff 输入一律 `retain both proofs`；重命名两侧都计为变更（`both sides of renames`）。删路径仍保留有界清单覆盖，不因"文件没了"就无覆盖。
+- **★新增件必须显式挂 owner 或豁免**：套件根外新增的测试文件由一条元检查盯住——要么有明确的全量 owner，要么被显式排除。只加文件不声明归属，等于给自己埋一次静默漏跑。
+- **判据**：门禁报"少了 N 项"时先分清：这 N 项是被 policy 延后的（应显式标记）还是真没跑；两种处置完全不同。
+- **与既有条分工**：r1415B-3 讲保留区认领；本条讲**门禁如何表达"预期缺失"**，重叠约 15%。
+- **提升层**：工作流（验证分层）／工具（清单选标）／可复用 Skill（新增件归属检查）。
+- 触发词：延后不等于跳过、预期缺失、diff 拿不准、新文件没挂 owner、静默漏跑。
+

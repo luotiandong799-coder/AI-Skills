@@ -4117,3 +4117,20 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **判据**：迁移方案里若只有一句"预留足够空间"，等于没写；要写成"三份＋两个卷＋按实测放大系数"。
 - **提升层**：工具（容量核算）／工作流（迁移前评估）。
 - 触发词：迁移空间、库变大、够不够、要多久。
+## r1416A-1 · 发布要绑三段身份：候选/资格/准入分开，"有发布权"不等于"能补测试"（来源：https://docs.openclaw.ai/ci/release-validation/full-release-validation.md，16,551B，2026-12-18 r1416A 实拉；逐串命中 `Bind candidate **C**, qualification **Q**, and admission/publication **P**. \`expected_sha\` mismatch fails before child dispatch` / `P owns authority/verification, not substitute tests` / `Validation SHA means Code SHA for product validation or Release SHA for changelog-only validation—not another identity`；全库 `expected_sha` 0）
+- **★三段身份各归各位**：C=要发的那份候选、Q=跑出证据的那份、P=有发布权的那个流程。默认 Q=C；允许"候选路由"把已 review 的 main 祖先 Q 配到未变的 C 上，但**不许把 P 当补测通道**——原文 `P owns authority/verification, not substitute tests`。
+- **★SHA 不匹配在派发子任务之前就失败**：`expected_sha` 校验放在最前，不让"先跑一轮再说"发生；且 SHA 只有两种语义——产品验证看 Code SHA、仅改发布日志的验证看 Release SHA，**都不是第三种身份**。
+- **判据**：动手前问三句——要发的是哪个 SHA？证据是哪个 SHA 跑出来的？谁有权按下发布？三者不指向同一提交就停。
+- **与既有条分工**：r1415C-1 讲停机维护的准入四门槛；本条讲**发布身份的三段绑定与前置校验**，重叠约 20%。
+- **提升层**：工作流（发布准入）／可复用 Skill（发布前身份核对单）。
+- 触发词：发布绑定、expected_sha、证据是谁跑的、发布者补测。
+
+## r1416A-2 · "产物来源标识"不等于授权：审批在锁之前，写之前再复验四件（来源：https://docs.openclaw.ai/ci/release-validation/full-release-validation.md，16,551B，2026-12-18 r1416A 实拉；逐串命中 `producer ID alone is not authorization` / `Only the approved publisher enters the global \`docker-release-publish\` registry/alias lock, then revalidates source, artifacts, attestations, and aliases before writes` / `Failed preparation, denied approval, or cancellation cannot publish`；全库 `producer ID` 0）
+- **★封条只证明"谁产的"，不证明"这次准发"**：`publicationArtifacts` 这类 sealed 描述符指向独立的产物生产者，但原文明确 `producer ID alone is not authorization`——构建号、签名、白名单都只是身份，不是许可。
+- **★顺序写死：审批 → 进锁 → 复验 → 写**：独立环境审批通过后，**只有被批准的发布者**才能拿到全局 registry/alias 锁；进锁后再复验 source / artifacts / attestations / aliases 四件，才允许写。锁不是靠"我记得审过了"绕过的。
+- **★负面路径要封死而不是"暂缓"**：准备失败、审批被拒、任务取消，三种状态都 `cannot publish`。
+- **判据**：任何"我有构建号/我有签名/我在白名单"的说法都不构成发布许可；要看**本次**审批记录＋进锁后的复验结果。
+- **与既有条分工**：r1416A-1 管"绑定哪份证据"，本条管"谁有权写、写前再验什么"，重叠约 25%。
+- **提升层**：工作流（授权顺序）／工具（锁与复验四件）。
+- 触发词：来源不等于授权、审批顺序、写前复验、取消不能发。
+

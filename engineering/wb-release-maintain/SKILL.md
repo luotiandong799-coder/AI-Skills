@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.216.0
+version: 1.217.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -490,3 +490,9 @@ modules: EI
 - **★验收要覆盖"非硬错误差异"**：拷贝后检索变**精确匹配**，原先并列的结果**顺序可能变**——这类差异不进错误日志，只能靠验收项主动发现。
 - **★退役组件连带**：用到被退役组件（Chroma / `Local DB`）的 flow 在替换组件前**根本跑不起来**，先换成知识库或受支持的远程库再跑。
 - **判据**：库显示 Ready 但 flow 跑出"找不到数据"或结果顺序突变 ⇒ 查是否在迁移窗口内跑过。**提升层**：工作流（长事务迁移的可观测性与验收口径）。
+
+## r1416A-1 · 发布绑三段身份：候选／资格／准入分开，有发布权不等于能补测
+
+- **★** C（候选）／Q（资格证据）／P（准入发布）三者分离，`expected_sha` 不匹配在派发子任务**之前**就失败；P 只有授权与验证权，不能替代测试。
+- **★** SHA 只有两种语义：产品验证＝Code SHA、仅改发布日志＝Release SHA，不存在"第三种身份"。
+- **判据**：要发的 SHA、证据的 SHA、谁有权发，三者必须同一提交，否则停。**提升层**：工作流／可复用 Skill。
