@@ -663,3 +663,11 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★变更只记增量，但有落盘节奏**：只记增/改/删，**最多 31 个 delta 或累计 64 KiB 前落一次全量 checkpoint**；未变化不追加新标记；重启恢复"最新 checkpoint＋后续 delta"，**遇 reset 停**。反向兼容是单向的：**旧运行时装不了最后全量 checkpoint 之后的变更，跨此格式回滚前必须留备份**。
 - **★两条无条件安全规则（与阈值无关）**：最近 **3 个 assistant 回合**永不修剪；**会话首条 user 消息之前的任何内容**永不修剪（保护 `SOUL.md`/`USER.md` 这类 bootstrap 读取）。只有 `toolResult` 可修；普通对话文本不动；**图片块与附件引用不因年龄清理**（替换已发图片会改前缀、直接丢缓存），老图由压缩与显式 history-window 负责。
 - 判重：`projection marker` 全库 0；`hardClear` 27/10、`clear_at_least` 93/38、`clear_tool_inputs` 47/14 已被 r755B 与服务端 context editing 吃掉，故只落"**投影可重放＋增量 checkpoint＋两条安全规则**"这一独有增量。提升层：**工作流**（修剪的可重放性与回滚边界）＋**可复用 Skill**（ci-context 的上下文账本）。触发词：投影重放、cache-ttl 标记、增量 checkpoint、31 delta、64 KiB、hard-clear 占位、首条 user 之前不修剪。
+
+## §r1403C-3 · 空块清理要分"保前缀"与"保形状"两条路（来源：https://docs.openclaw.ai/reference/transcript-hygiene.md，25,430B，2026-12-17 r1403C 实拉；逐串命中 `opaque provider replay state` / `omitted-content placeholder` / `openclawDelivery.tts.text`）
+
+- **★带签名的空文本逐字节保留，不带签名的才删**：**无签名**的空 user/assistant 文本块在重放时删除；**带提供方重放签名的空 assistant 文本要原样逐字节保留（含纯空白）**——它的作用是让后续推理仍落在原请求前缀与 item 顺序上，删了就掉缓存、错位。
+- **★变空的回合分角色处理**：变空的 assistant 回合**直接丢弃，除非它持有不透明的提供方重放状态**；变空的 user 回合**补一条非空的 omitted-content 占位**保住形状；**工具结果文本（包括空块）一律保留**，交给各提供方传输层统一编码。
+- **★只有推理的回合要剔，但先判成因**：只含 thinking/redacted-thinking 的回合，在「输出上限把回合截断」或「静默清理删掉了唯一的 NO_REPLY 文本」之后，才从内存重放副本里省略——目的是**防止隐藏推理并入后续 assistant 工具回合**；有可见文本、工具调用或未知内容块的回合不动，存储 transcript 不改。
+- **★无可见输出的语音回合按语音文本重放**：一个既无可见文本也无工具调用、但记录了语音（`openclawDelivery.tts.text`）的 assistant 回合，把这段语音当作它的文本重放，后续回合才看得到答案。
+- 判据：清理空块时必须先问"这条空块有没有签名/有没有不透明重放状态/是不是语音回合"，三个问题决定删、留、还是替换成占位。提升层：**模型**（前缀稳定性与推理边界）＋**工作流**（重放清理的判定顺序）。触发词：空块清理、byte-for-byte、opaque replay state、omitted-content 占位、NO_REPLY 静默清理、tts.text 语音回合。

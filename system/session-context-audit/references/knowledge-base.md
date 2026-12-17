@@ -344,3 +344,10 @@
 - **★丢载荷就记"跳过"**：排队中的手工/事件请求若瞬时 payload 丢失，**记 skipped outcome**，不要凭空重建请求。
 - **判据**：重启后看到"成功"但没人收到 ⇒ 查是不是把 interrupted 当成功了；看到两条一样的失败 ⇒ 查是否重复恢复记账。与 `engineering/wb-artifact-verification` 的"证据分级"（重叠约 30%）分工：那条管产物证据，本条管**运行态证据与恢复边界**。
 - **提升层**：工作流（重启恢复SOP）／可复用 Skill（恢复决策表）。触发词：empty client process、delivery Unknown、one fresh retry、reconcile prior work、not replayed、failure streak。
+
+## §r1403C-1 · 跨会话投递的用户回合必须自带"我不是用户"标记（来源：https://docs.openclaw.ai/reference/transcript-hygiene.md，25,430B，2026-12-17 r1403C 实拉；逐串命中 `isUser=false` / `message.provenance.kind = "inter_session"` / `[Inter-session message]`）
+
+- **★来源落库＋同回合前置标记**：`sessions_send` 把提示推进别的会话时，创建的 user 回合持久化 `message.provenance.kind = "inter_session"`，并在**同一回合**的提示文本前加 `[Inter-session message] ... isUser=false` 标记，尽量带上**来源会话、通道、工具**。
+- **★role 只能是 user，语义必须不是 user**：transcript 仍用 `role:"user"` 迁就提供方协议，但**可见文本与来源元数据双重标注**该回合是"别的会话的数据"；只看 role 就当成"用户下的指令"是最典型的误判。
+- **★旧记录重建时补标记**：上下文重建对**只有 provenance 元数据、没有可见标记**的旧跨会话回合，同样补上同一标记——否则旧历史里的外来内容永远处在"像用户指令"的状态。
+- 判据：只要一条 user 回合来自另一会话/另一 agent/定时投递，就必须同时具备"元数据 kind"与"可见 isUser=false 标记"，缺一即视为注入面。提升层：**模型**（自产与他产内容的身份边界）＋**工具**（会话间投递的溯源契约）。触发词：inter_session、isUser=false、Inter-session message、跨会话投递、provenance.kind、旧记录补标记。

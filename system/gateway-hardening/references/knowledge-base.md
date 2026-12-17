@@ -127,3 +127,11 @@
 - **★晚到的 span 仍归原 trace**：父 run 结束后才记的 span 仍挂在该请求的 trace 上，一次数据集条目 = 一条 trace。
 - **判重**：`system/mcp-builder` 的 W3C 条款讲 `traceparent` 四段格式、全零 ID 丢弃与"forwarding ≠ participating"（重叠约 45%）；本条讲**长连接上的请求级作用域、越界处置与出网防伪造**，是其上位实现口径。
 - **提升层**：工具（trace 注入点与越界语义）／工作流（按请求分账的埋点方案）。触发词：request-scoped trace、128-character limit、connect frame ignored、spoof trace ancestry。
+
+## §r1403C-2 · 工具结果配对的三种结局：移动、丢弃、补合成错误（来源：https://docs.openclaw.ai/reference/transcript-hygiene.md，25,430B，2026-12-17 r1403C 实拉；逐串命中 `synthetic error results` / `ambiguous extras are dropped` / `Neither placeholder proves that the tool did not run`）
+
+- **★先按"回合内出现序"配对，再改提供方 ID**：结果先绑到**每个 assistant 回合内的调用出现序**，然后才改写提供方 call ID；提供方 ID 在后续回合可能重复，所以**紧邻重复调用的结果必须跟着那次出现**，不能按 ID 全局匹配。
+- **★位移只在唯一归属时发生**：一个被错位的结果，**只有恰好一个未解决出现能拥有它**才移动；**歧义的多余结果直接丢弃**，**缺失的出现补一条合成错误结果**——宁可显式缺口，不做猜测性拼接。
+- **★合成结果的语义是"结果未知"**：它要求模型**只重试只读或可安全重复的操作**，可能已产生副作用的先核实现状再动；Responses 系保留自己的 `aborted` 占位；**两种占位都不能证明工具没运行过**。判据：把占位当"未执行"就会重跑有副作用的动作。
+- **★换模型时先归位再删元数据**：异步工具结果在切模型重放时**先移回原调用旁**，再删旧模型的 async 元数据；匹配前 trim 两端的 ID 空白，否则真结果会被当成缺失、错补成合成错误。
+- 提升层：**工具**（重放协议的配对规则）＋**工作流**（失败恢复时的重试边界）。触发词：synthetic error results、ambiguous extras dropped、occurrence-based pairing、aborted 占位不等于未运行、trim ID、异步结果归位。
