@@ -393,3 +393,11 @@
 - **★三种发布来源**：Git（从仓库拉）、Project（从另一个环境项目拷）、Rollback（回到某个历史发布）；Git 方式要求先开 Environments 功能。
 - **★只能把已发布的 flow 推到 Git**：`You can only push published flows to git`，草稿不随同步走；可整库 Push Everything，也可单条 flow/table 推。
 - **判重**：`wb-flow-automation` r1359A-1（画布自动保存 + Publish 门）、r1395C-2（发布状态迁移）管的是**同一环境内的发布态**；本条管**环境间提升与凭据失活**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（环境迁移检查单）／工具（Activepieces Releases）。触发词：Project Releases、Environment、placeholder connection、push to git、rollback release。
+
+## r1398A-2 · Code 节点 Python：native 解释器只剩两个内置、能否 import 看镜像
+
+- **来源**：n8n《Using the Code node》（615,394 B 页面，2026-12-17 r1398A 实拉）。逐串：`Native Python support using task runners is available from n8n 1.111.0` / `stable as of n8n 2` / `Native Python supports only _items in all-items mode and _item in per-item mode. It doesn't support other n8n built-in methods and variables` / `native Python only accepts bracket access notation ... item["json"]["my_new_field"]` / `if the n8nio/runners image includes them and explicitly allowlists them` / `Native Python denies insecure built-ins by default` / `On n8n cloud, the Python option ... doesn't allow users to import any Python libraries`。
+- **★语义被砍**：只有 `_items`/`_item`，其余内置方法/变量没有；点号取值会挂。→ Pyodide 脚本不能直搬。
+- **★import 面由镜像与 allowlist 决定**，不是代码里写不写；报 ModuleNotFound 要改 runner 镜像。
+- **分工**：与 r1392A-2（模式默认整批、无文件/HTTP、Cloud 只给 crypto/moment）同一节点、不同实现层，重叠约 40%，增量在"native Python 的能力面与依赖治理"。
+- **提升层**：工具（节点约束）／工作流（该用节点还是写代码）。
