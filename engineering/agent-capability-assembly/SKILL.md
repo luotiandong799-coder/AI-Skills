@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 module: EN
 description: >-
@@ -106,3 +106,13 @@ description: >-
 - **★"知识告诉它能查什么，指令告诉它什么时候查"**：把"何时去检索"写进指令/提示，别指望检索层自己判断时机。
 - **判重**：本节 r1394C-3 讲记忆注入面白名单，`knowledge-governance` 讲检索与分块；本条讲**工具目录的发现面**（语义检索/阈值不补齐/关键词回退/索引同步）。
 - **提升层**：工具（工具发现接口）／工作流（"先检索再装配"的顺序）／可复用 Skill（工具多时的装配流程）。
+
+## r1400B-2 · 提问工具的可得面与降级：只有 primary 会话能问，没有提问面的通道退回普通文本（来源：docs.openclaw.ai `tools/ask-user.md`，16,147 B，2026-12-17 r1400B 实拉；逐串命中 `ask the human one to three structured questions` / `It is for decisions that genuinely belong to the user, not routine confirmation or information the agent can derive` / `Hidden subagents, ACP sessions, and other non-primary runs do not receive it, and an explicit tool denial still takes precedence` / `the agent asks in ordinary plain text instead of calling ask_user` / `Skipped or expired questions keep their wording alongside the outcome` / `A pending question from a direct child session also docks in the parent chat, marked Asked by` / `Answering a question does not grant the agent additional permissions` / `The agent must not add an Other option to the authored option list` / `Never answer ask_user with a credential`）
+
+- **★只问“真属于用户”的决策，最多 1–3 个结构化问题**；例行确认、以及能从请求/代码/默认推出的信息不许占用提问位。
+- **★可得面是硬边界**：只有 primary 会话（含可见子会话）在支持提问的表面上才有；**隐藏子 agent、ACP 会话与其他非 primary 运行拿不到**，显式工具禁用优先。
+- **★没有提问面的通道要降级**：ACP 桥、iMessage、Mattermost、Signal、WhatsApp 等改**用普通文本提问**（审批反应是另一套，仍然可用）。
+- **★跳过与过期保留原措辞**（不静默消失）；子会话的待答问题会停靠父会话并标 `Asked by` 链到子会话，收起面板不等于取消，两个会话答的是同一个问题。
+- **★答一个问题不等于给权限**：答案归属“正在等的那一回合”，无关新回合、分支变更、撤销授权都会让旧回合无法追加；**凭据绝不走提问**，走掩码 secrets。
+- **★自由文本 `Other` 由平台自带，作者不许在选项里再加一个 Other**。
+- **判据**：子 agent 里调提问工具没反应 ⇒ 它在非 primary 运行，改用文本或交回主会话；人答了但 agent 没继续 ⇒ 查那一回合是否已被新消息或授权变更顶掉。**判重**：`r1263B-2`／`r1282C-3` 讲“首答即闭、按钮即分支”的交互结局，本条讲**谁有权问、在哪问、没有提问面时怎么退**，重叠 <40%。**提升层**：工具（提问工具可得面）／工作流（交互降级预案）。

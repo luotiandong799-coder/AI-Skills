@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.8.0
+version: 1.9.0
 agent_created: true
 module: SI
 description: >-
@@ -171,3 +171,12 @@ description: >-
 - **★闭环固定五步**：评估 → 看排序后的检查与预算 → 出改进简报 → 按简报重构 → **重跑并 compare**。→ 判据：改进简报是流程产物，不是聊天总结。
 - **判重**：`extensions[]` / `improvementBrief` / `evaluation-result` 全库 0 命中；与 `wb-artifact-verification` 的"产物级验证"不同轴（那条验产物，本条定**结果契约与算分权归属**），重叠约 25%。
 - **提升层**：工作流（评估结果契约）／可复用 Skill（多表面共用一份结果的写法）。
+
+## r1400B-3 · 定时作业按“谁请求的”授权：请求者在场用现权、无请求者按所有者角色封顶、所有者不存在就不跑（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works.md`，18,133 B，2026-12-17 r1400B 实拉；逐串命中 `Automations run inside the Gateway process, not inside the model` / `A run-now request is authorized when it is queued` / `If it targets the requesting conversation, it starts after that turn ends, using the job's current scheduled authority` / `Removing or disabling the job before launch still stops it` / `Skipped runs and failures before agent execution add a notice to the owning conversation with the reason and the next step` / `A scheduled job targeting session:<key> waits for that conversation to be idle` / `An automation with a recorded requester uses that person's current Gateway access. With named roles, an older automation without one is capped by its owner's current role. Without named roles, it keeps its existing behavior. An automation whose owner no longer exists does not run` / `A restart before adoption records one interrupted failure; it does not report success or replay the reminder`）
+
+- **★调度跑在 Gateway 进程里、不在模型里**；作业定义、运行态与历史进共享 SQLite，重启不丢日程。
+- **★“run-now”在入队时授权、并不当场跑**：目标是当前会话时要等这一回合结束，用**作业当时的调度授权**；启动前被删除/禁用仍然停。
+- **★按谁的身份授权**：有记录请求者的作业用**该人当前的权限**；没有请求者的旧作业在有命名角色时按其**所有者当前角色封顶**；所有者已不存在则**不跑**。
+- **★跳过与“执行前失败”也要留话**：向所属会话补一条带**原因与下一步**的通知——静默跳过等于假装没排过。
+- **★定向 `session:<key>` 的作业等该会话空闲才起**；重启若发生在“未采纳”阶段，只记**一次 interrupted failure**：不报成功、也不重放。
+- **判据**：作业“到点却没动”先分是跳过还是提前失败（两者都该有通知）；人已离职或权限被撤的旧作业还在跑 ⇒ 授权归属没按当前身份算。**判重**：`ei-reliability` 已有“配置快照 + 最多重准入两次”，本条管**授权归属与跳过/预失败通知**（用谁的身份、留什么话），重叠 <40%。**提升层**：工作流（定时作业的授权与告警）／可复用 Skill（“作业没动”三问：授权还成立吗、跳过了有没有人知道、重启算成功还是失败）。

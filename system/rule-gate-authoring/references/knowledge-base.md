@@ -137,3 +137,13 @@
 - 发布即生成审批请求，流程保持下线直到批准。
 - 绕过面：管理员直发自批；API key 既跳门又能审批（同一钥匙两角色）；自定义角色不可被授予豁免。
 - 审批对象＝被申请的那个版本快照，拒绝可带理由，提交方从原处继续。
+
+## r1400B-1 · 工具重复守卫是“阶梯”不是单阈值：第 3 次附注、第 20 次只拦本批并收尾（来源：docs.openclaw.ai `tools/loop-detection.md`，4,500 B，2026-12-17 r1400B 独立重拉；逐串命中 `It matches the tool name and the arguments the model supplied, ignoring key order` / `It doesn't compare results, so repeated calls count the same whether they succeed or fail` / `3rd identical call in a row` / `20th identical call in a row: block only matching calls in the batch` / `If all are blocked, end the turn with tool_repeat_limit` / `A different call resets the count. New user input also resets it` / `A call to an unavailable tool counts by name only` / `changing only the display title or an otherwise unused description string doesn't reset the count` / `Tools that repeat by design` / `sessions_yield is not exempt`）
+
+- **★比较的是“调用本身”**：同名 + 同参（忽略键序），**不看结果**——成功重复与失败重试同等计数，别指望“报错了再试一次”能豁免。
+- **★阶梯两格**：第 3 次仍执行，但在结果里附一条系统提示（点名工具、要求换办法）；第 20 次**只拦该批内匹配的调用**，全被拦则以 `tool_repeat_limit` 结束本回合（明确告诉人“发新消息继续”）。
+- **★重置只有两条**：出现不同调用、来新用户输入。
+- **★“换个拼法试不存在的工具”也拦**：工具不可用时**只按名字计数**。
+- **★改显示标题、改无用 description 不算新调用**；但只要钩子或策略可能据此决定跑什么，就按全参数比较——防“改标签骗过守卫”。
+- **★只有声明 `repeatable` 的轮询类豁免**（wait、process 的 poll/log/list、agents_wait 与 subagents 的 list、computer 的 screenshot/wait）；`sessions_yield` **不豁免**（重复返回 nothing_pending 照样计数），正常 yield 结束本 attempt、重开新守卫。
+- **判据**：同一调用刷屏却没有任何提示 ⇒ 守卫被关或该工具被标 repeatable；agent“改个名字再试”越过限制 ⇒ 比较口径用了名字而非全参。**判重**：`r1184A` 只在留痕里提过守卫三档，全库 SKILL.md 无 `tool_repeat_limit` 条目；本条首次把**计数口径（不看结果/不可用按名/标题不重置）＋两格阶梯＋repeatable 白名单**写进技能；与 `wb-execute-discipline` 的“失败换路”分工——那条讲策略，本条讲守卫怎么计、何时收尾。**提升层**：工具（守卫口径）／工作流（卡死排障）／可复用 Skill（“循环三问”：同参了吗、结果看没看、该不该收尾）。
