@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: WB
 modules: WB,SI
@@ -48,3 +48,12 @@ description: >-
 - **★工具要带 `goal_id`**：`update_goal` 的 `resume`/`clear` 必须带 `get_goal` 拿到的 ID，避免误改一个"替换后的新目标"；`create_goal` 只在你明确要求时建，**替换已完成目标**，有未完成目标时**失败**；恢复在同一轮内继续，**不开第二条并发运行**；普通回复或对别的任务的批准**不构成重启/丢弃目标的授权**，意图不清就**问一句并保持目标不变**。
 - **判重**：`3 consecutive turns`、`A failed capability check alone`、`resume keeps the same objective` 均 0 命中；与 r1186A（进度卡暂停不勾完成）分工：那条管**卡片**，本条管**目标状态机的判定门**，重叠约 25%。
 - **提升层**：可复用 Skill（完成/阻塞判定清单）／工作流（长任务收尾判定）。触发词：verified against the full objective、three consecutive goal turns、capability check ≠ no authorization、goal_id、create_goal fails if unfinished。
+
+## r1405B-2 · 三类"起不来"要分开记账：拒绝不扣重试预算，claim 后失败要清 claim，会话归档要指名恢复（来源：同上批次实拉 `cli/workboard.md`；逐串命中 `the card stays ready and unclaimed, with its retry budget unchanged and no worker-log entry for the refusal` / `it clears the claim and saves the reason in the card comments` / `dispatch refuses before claiming the card, leaves its retry budget unchanged, and records recovery guidance in the card worker log and dispatch result` / `does not include the refusal reason`）
+
+- **★策略拒绝（claim 前）**：workspace 或 target-worker 策略拒绝 ⇒ 卡**保持 ready、未 claim、重试预算不变、不写 worker 日志**；原因只在本次输出的文本或 JSON `startFailures` 里，UI 只显示失败数与第一条原因；后续趟次在排序与容量允许时可再试。
+- **★claim 后启动失败**：清掉 claim，把原因**写进卡评论**，**不另加 worker-log 条目**——避免把"启动失败"混进 worker 执行日志。
+- **★固定 worker 会话被归档**：dispatch **在 claim 之前**就拒绝，重试预算不变，在 worker 日志与派发结果里写恢复指引与**精确的 worker key**；**不自动改会话**，人要么删该 key 让下次起新 worker，要么恢复会话。
+- **★通用诊断不含原因**：未归档且有指派的卡在 `ready` 停超一小时会出 `stranded_ready`，它**不携带拒绝原因**——要原因得回看那一趟的 `startFailures`，别拿通用状态当根因。
+- **判重**：`startFailures`、`stranded_ready` 0 命中；与 ei-reliability 的失败三态区分：本条讲**同一派发器的三种失败位点与记账归属**（独有 ≥50%），合并保留。
+- **提升层**：工作流（失败归因）／工具（dispatch 输出字段）。触发词：before claim、retry budget unchanged、no worker log entry、card comments、worker key、stranded_ready。

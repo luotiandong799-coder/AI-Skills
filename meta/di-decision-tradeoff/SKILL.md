@@ -4,7 +4,7 @@ description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥
   情景规划、scenario planning、2×2不确定性轴、深度不确定性；双曲贴现（偏好逆转/β-δ/承诺装置）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格/收益等价/显示原理）、多agent分歧裁决、中断态、审批面run-wide、恢复重跑、幂等副作用、fail-closed
 module: DI
 modules: DI,TI
-version: 1.34.4
+version: 1.35.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -124,3 +124,13 @@ version: 1.34.4
 - **独点2 · ** ★分数凯利是实务默认（1/4–1/2）：Thorp 连续近似——c×Kelly 保留 c(2−c) 增长、曾经腰斩概率 (1/2)^(2/c−1)；c=1 保留100%增长但1/2腰斩、c=0.5 保留75%仅1/8、c=2 零增长；减仓四因=概率估计误差（3 个百分点可致超押8×）/回撤心理/有限时间/交易摩擦。组合 n 个独立注波动 √n×，四注同时满 Kelly 须减半。
 - **独点3 · ** 判据：把「下注比例」换成资源投入比例，按 edge÷赔率定投入，无 edge 不投；★超押比欠押危险得多，宁可 fractional 留估计误差安全边际；与 §r853B 前景理论分工（那条描述人怎么扭曲概率、本条给理性分配公式）、§r887B 多臂分工（那条学 edge、本条 edge 已知后定投入）、§r866C 沉没成本分工（只按前瞻 edge、过去不进公式）；★自报置信度不是误差度量（同 §r1384A），须真实输出校准后再进公式。
 - 来源：Kelly1956 原文 + Wikipedia + Wikiwand 中英 + Wizard of Odds 两页 + Trader Maths + Expected Value(Thorp 近似) + thortradecopier（2026-12-17 逐字）。判重五重锁全库 0，四态=增。
+
+## r1405B-3 · 卡的"已通过"只是执行者自评；人工移动可绕 claim token，但依赖与排期门不放行（来源：同上批次实拉 `cli/workboard.md`；逐串命中 `Proof statuses in JSON are worker-reported outcomes` / `It is not an independent verification result` / `Operators may move a claimed card without its agent claim token` / `Active dependency and schedule holds still apply` / `JSON output redacts them` / `An invalid --status exits with an error listing the allowed values instead of returning an empty list`）
+
+- **★proof 的 `passed` 不是验收结论**：它只记录 worker 对附着命令/检查的**自我评估**，**不是独立核验结果**；要真结论得另跑验证者（评审/复检），别把卡上的绿勾当证据。
+- **★人工越权只越一层**：操作员移动已被 claim 的卡**可以不带该 agent 的 claim token**，但**活跃的依赖 hold 与排期 hold 仍然生效**——绕的是身份，不是门。
+- **★claim token 的作用域与脱敏**：token **仅限 agent 工具的变更**使用，JSON 输出**一律脱敏**；人工路径不消耗、不回显 token。
+- **★非法过滤值要炸不要空**：--status 给非法值时**报错并列出允许值**，而不是返回空列表——空结果会被读成"没数据"，是典型的假阴性来源。
+- **★输出面要分层**：紧凑文本默认**隐藏归档卡**（与 `/workboard list` 一致），JSON 恒含全量（含归档）以兼容既有自动化；要归档进文本得显式加 `--include-archived`。
+- **判重**：`self-assessment` 库内 3 处属评分语境，本条独有增量为**卡证明语义 + 人工越权边界 + 非法过滤值不许静默为空**（独有 ≥55%），合并保留。
+- **提升层**：可复用 Skill（验收判定清单）／工具（CLI 输出契约）。触发词：worker-reported、not an independent verification、claim token 脱敏、holds still apply、invalid status lists allowed values。

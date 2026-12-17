@@ -619,3 +619,13 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - **★自动化程度越高，要审的越是「流水线本身」**：原文点明 `Designing a pipeline and working on a pipeline are two entirely different things.`——DevOps 解决的是「工程师看不见生产环境」，AI 时代的新问题是「整条流水线高度自动化后，怎么保证流水线设计正确」。→ 判据：当产出已经由 agent 批量生成，人的评审重心从「逐件检查产物」移到「检查分工、节点边界、反馈环是否设对」；仍在逐件抠产物，说明审错了层。
 - **与既有条分工**：`r1219B` Cynefin 管「这是哪类因果、该用最佳实践还是做实验」，`improve-codebase-architecture` 里的 ADR 条管「被否决候选怎么存档」；本条管**设计阶段的工作模式与判断成本结构**（多候选铺开、判断代替创作、上下文随产物走、审流水线而非审产物），重叠约 30%。全库 `创作成本`/`候选再选` 0 命中。
 - **提升层**：工作流（设计决策流程：多候选 → 判断 → 上下文随产物）／可复用 Skill（候选清单模板：候选/理由/否决原因/归宿）。触发词：three to five candidates、judging vs creating、cost of judgment、design decisions in codebase、context must not be lost、design the pipeline。
+
+## r1405B-3 · 卡的"已通过"只是执行者自评；人工移动可绕 claim token，但依赖与排期门不放行（来源：同上批次实拉 `cli/workboard.md`；逐串命中 `Proof statuses in JSON are worker-reported outcomes` / `It is not an independent verification result` / `Operators may move a claimed card without its agent claim token` / `Active dependency and schedule holds still apply` / `JSON output redacts them` / `An invalid --status exits with an error listing the allowed values instead of returning an empty list`）
+
+- **★proof 的 `passed` 不是验收结论**：它只记录 worker 对附着命令/检查的**自我评估**，**不是独立核验结果**；要真结论得另跑验证者（评审/复检），别把卡上的绿勾当证据。
+- **★人工越权只越一层**：操作员移动已被 claim 的卡**可以不带该 agent 的 claim token**，但**活跃的依赖 hold 与排期 hold 仍然生效**——绕的是身份，不是门。
+- **★claim token 的作用域与脱敏**：token **仅限 agent 工具的变更**使用，JSON 输出**一律脱敏**；人工路径不消耗、不回显 token。
+- **★非法过滤值要炸不要空**：--status 给非法值时**报错并列出允许值**，而不是返回空列表——空结果会被读成"没数据"，是典型的假阴性来源。
+- **★输出面要分层**：紧凑文本默认**隐藏归档卡**（与 `/workboard list` 一致），JSON 恒含全量（含归档）以兼容既有自动化；要归档进文本得显式加 `--include-archived`。
+- **判重**：`self-assessment` 库内 3 处属评分语境，本条独有增量为**卡证明语义 + 人工越权边界 + 非法过滤值不许静默为空**（独有 ≥55%），合并保留。
+- **提升层**：可复用 Skill（验收判定清单）／工具（CLI 输出契约）。触发词：worker-reported、not an independent verification、claim token 脱敏、holds still apply、invalid status lists allowed values。

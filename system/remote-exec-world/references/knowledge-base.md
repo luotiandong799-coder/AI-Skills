@@ -108,3 +108,12 @@
 - **★换 provider 就换账**：某个额外运行降级到另一 provider 后，此后**记在新 provider 头上**——不是跟着原作业走。
 - **判据**：排队突然变长先看是地板打满还是额外槽被暂停；把"限流"当"系统崩溃"而重启，只会清掉 backoff 并把压力重新打回去。与 `system/remote-exec-world` 既有派发条款（重叠约 25%）分工：那条管"派给谁"，本条管"同时能跑几个"。
 - **提升层**：工作流（容量排障）／可复用 Skill（并发池参数表）。触发词：eight default slots、1 GiB、up to 16、extra slot、quiet minute、backoff clears on restart。
+
+## r1405B-1 · 工单派发默认"小步保守"：单趟最多三个 worker，每个执行者同时只准一张活跃卡（来源：docs.openclaw.ai `cli/workboard.md`，14,171 B，2026-12-17 r1405B 实拉；逐串命中 `One dispatch starts at most three workers by default` / `Each owner or agent may hold one active (running or claimed) card at a time, counted across boards` / `a board's maxActivePerOwner orchestration setting raises that limit` / `The per-owner limit still applies, so the effective number of starts can be lower`）
+
+- **★两道上限叠加**：单趟 `dispatch` 默认**最多启动 3 个 worker**；每个 owner/agent **同时只能持一张 running 或 claimed 的卡，且跨 board 计算**；board 级的 `maxActivePerOwner` 可以抬高该板的上限。
+- **★两层上限不互相替代**：`--max-starts` 只改单趟条数，**per-owner 限制照旧生效**，所以实际上车数可能更少；超限的卡**留给后续派发**，不排队、不抢占。
+- **★跳过而非重排**：archived 与已被 claim 的卡直接跳过；空闲扫描**不改 ready 卡的历史**，既有计数与时间戳保留为历史值，新的启动用卡的 launch/attempt/execution 历史记账。
+- **★派发循环六步定序**：把依赖就绪的子卡提为 `ready` → 清理过期 claim 与超时 worker → 选小批未 claim 的 ready 卡 → **workspace 与 target-worker 策略检查**后再 claim → 用有界卡上下文 + claim token 起 subagent → 把 run id、session key、执行状态与 worker 日志写回卡。
+- **判重**：`maxActivePerOwner`、`at most three workers`、`startFailures`、`stranded_ready` 全库 0 命中，判为真独有（既有并发池纪律讲"池容量"，未涉及**逐卡内存量 + 跨板计数**）。
+- **提升层**：工作流（多 worker 派发）／工具（dispatch 参数）。触发词：at most three workers、maxActivePerOwner、across boards、claim、max-starts 不覆盖 per-owner。
