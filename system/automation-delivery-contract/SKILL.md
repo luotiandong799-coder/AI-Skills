@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 module: SI
 description: >-
@@ -121,3 +121,24 @@ description: >-
 - **★发现顺序固定**：`handler.ts` → `handler.js` → `index.ts` → `index.js`，取第一个存在的；同名多份不会都加载。
 - **提升层**：工作流（事件钩子的投递与触发自检）／可复用 Skill（"必然执行机制"的真实边界）。
 - 判重：`agent/agent-guild` 与 `system/rule-gate-authoring` 既有条目管 hook 的信任面、质量门禁与"能脚本查就落门禁"；本条管**hook 自身的执行与投递语义**（不拦截、投递面分裂、晚推丢失、旧块失效、发现顺序），轴在机制边界不在治理策略。
+
+## r1396C-1 · 转发的内容永不当作转发者的命令执行：可执行指令的来源是白名单（来源：docs.openclaw.ai《Feishu message types》`https://docs.openclaw.ai/channels/feishu/messaging`，252,694 字节，2026-12-17 r1396C 实拉；逐串命中 `Only text and rich-text ( post ) messages a user writes, voice messages, and cards sent by bots are read for slash commands and directives` / `Cards a user forwards, shared chats, and merged forwards reach the agent as ordinary content and are never run as the forwarding user's commands` / `Name lookups are limited to the first 50 children in chronological order`）
+
+- **★能被当指令执行的只有四种来源**：本人写的文本、本人写的富文本、语音消息、**机器人发的卡片**；用户转发的卡片、分享的群聊、合并转发，一律按普通内容送进上下文，**绝不按转发者的身份执行**。→ 判据：这是**间接注入的物理隔断**——不靠"提示词里叮嘱别听转发内容"，而是从来源就不进指令通道。
+- **★合并转发只有前 50 个孩子能查到发送人名字**：子消息带原始发送者与 UTC 时间戳，但名字解析只覆盖按时间序前 50 个；解析不到就保留发送者 ID。→ 判据：把"名字都补全了"当默认，会在长合并转发里静默退回一串 ID。
+- **★语音消息是转写后的文本，不是文件**：配了音频转写就先把语音笔记下载并转写再进回合；飞书载荷里自带转写文本则不再调 ASR；没配转写商，agent 拿到的是 `<media:audio>` 占位 + 已保存附件，不是原始 file_key JSON。表情则相反，只保留可复用的 `file_key`（飞书不支持下载表情资源）。
+- **判重**：全库 `转发` 命中仅 agent-guild 的"接收人身份校验挡转发"（管审批表单代签），不同轴；`slash`/`UUID` 0 命中。→ **提升层**：模型（指令来源白名单）／工作流（消息准入）／可复用 Skill（来源准入检查：谁写的→哪种类型→是否机器人）。
+
+## r1396C-2 · 发送侧重试是分级的：文本重试两次靠同 UUID 防重，上传与流式卡片对"不明失败"不重试（来源：同上页 `https://docs.openclaw.ai/channels/feishu/messaging`；逐串命中 `Message creation and replies retry transient network and server failures up to twice, reusing the same UUID to prevent duplicate messages` / `Uploads and streaming-card entity creation do not retry ambiguous failures` / `Only media identified as Ogg Opus from its bytes is sent directly as native audio`）
+
+- **★重试只给幂等动作**：消息创建与回复遇瞬时网络/服务错误最多重试 **2 次**，且**复用同一个 UUID** 以免发重；而**上传**与**流式卡片的实体创建**遇到"结果不明"的失败**不重试**。→ 判据：**"失败就重发"在非幂等面上会造重复卡片/重复附件**；这类失败要人工确认后再补发，别写成自动重试。
+- **★语音气泡按字节判定，不按扩展名**：只有字节被识别为 Ogg/Opus 才直接发原生语音气泡；Ogg Vorbis、MP3/WAV/M4A 只在**回复明确要求语音交付**时才用 ffmpeg 转 48kHz Ogg/Opus，普通附件不改；ffmpeg 缺失或转换失败则退回文件附件并记录原因。
+- **★封面失败不阻塞视频**：能抽帧且飞书接受图片上传才带预览封面，抽帧失败/超时就按文件发。
+- **判重**：与 `wb-flow-automation` r1394B-2（重跑锁版本）同属"重放安全"，本条是**通道级幂等面分级**，重叠 <30%。→ **提升层**：工作流（发送失败处置）／工具（飞书发送面）。触发词：UUID 防重、retry twice、ambiguous failure、Ogg Opus、voice note、cover fallback。
+
+## r1396C-3 · 账号级 `actions` 是整块替换不是合并：想保留的开关必须逐项重写（来源：同上页 `https://docs.openclaw.ai/channels/feishu/messaging`；逐串命中 `An account-level actions object replaces , rather than merges with, the channel-level object` / `Repeat any action gates you want to preserve` / `32 bot sets, 256 stickers per set, and 1–8 keywords per sticker` / `changing an account to a different bot does not reuse the previous bot's set`）
+
+- **★给一个账号加一项权限，会把其它权限一起抹掉**：`accounts.<id>.actions` 覆盖 channel 级 `actions`，不继承——给 work 账号开表情包，必须同时把 `reactions: false` 之类原样再写一遍，否则静默变成默认值。→ 判据：**配置改完要回读"最终生效集合"，不是看"我改了哪一项"**。
+- **★表情检索是本地策展集合，不是飞书商店**：只能发该 bot 曾收到的表情（`file_key` 原样复用），不能上传新表情、不能下载资源、不能搜商店；搜索是**关键词子串匹配**（含中文与 emoji，大小写不敏感），不做语义推断。
+- **★上限与共享面**：32 个 bot 集合、每集 256 个表情、每个表情 1–8 个关键词（关键词 ≤64 字符、file_key ≤512 字符、查询 ≤128 字符）；`limit` 默认 5、范围 1–10，结果 JSON 上限 3 KiB，`truncated: true` 表示被截断需收窄查询；同一 bot 的多账号共享同一集合，换 bot 不会复用旧集合。
+- **判重**：`credential-scoping` r1395B-3 管项目变量三缺口、`rule-gate-authoring` 管策略单调收紧；本条是**账号级配置的替换语义**，全库 `replaces , rather than merges` 0 命中。→ **提升层**：工具（飞书账号配置）／工作流（配置回读验证）。
