@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.13.0
+version: 1.14.0
 agent_created: true
 module: SI
 description: >-
@@ -203,3 +203,15 @@ description: >-
 - **★CLI 后端两种物料形态**：无库选择时会话把合格技能**物化成临时 Claude Code 插件**经 `--plugin-dir` 传入；有库选择时改用提示目录 + **固定修订路径**，并**省略 `--plugin-dir`** 以免 Claude 原生别名与库命令身份冲突。
 - **判重**：`process.env is not changed` 0 命中；与 `credential-scoping` 既有"凭据作用域"条款重叠约 35%（那条讲凭据归属，本条讲**注入生命周期、沙箱盲区与 Docker 暴露面**），独有增量 ≥40%，合并保留。
 - **提升层**：工具（技能 env/apiKey 注入点）／工作流（沙箱密钥投递选型）。触发词：host run only、process.env unchanged、dropped after run、apiKey not configured、docker metadata leak、--plugin-dir。
+
+## r1406C-2 显式目标不借凭据，窄例外必须"逐字节同源"
+
+来源：docs.openclaw.ai 的 `cli/resume.md` 目标与认证段。
+
+**默认规则**：显式给目标时，通常必须显式给 token 或密码；**不跨目标借用凭据，也不借用 TLS pin**。
+
+**唯一例外，四个条件缺一不可**：从控制台复制的交接载荷，其 Gateway URL 与**当前 profile 某个已配置目标逐字节一致**时才可复用——① 该 profile 的交互认证与 SecretRef；② 该 profile 已存的**同源**设备认证；③ TLS pin 只在"精确本地目标"或"精确 `gateway.remote.url`"时复用；④ 公共 origin **永远不继承**本地监听器的 pin，需要就显式传指纹。
+
+**不一致就按显式策略拒**：host、port、path、profile、query、fragment 任一不符即拒绝；**从不扫描其他 profile** 去找匹配。
+
+**环境变量不跨界**：交接连接会忽略 `OPENCLAW_GATEWAY_TOKEN`/`OPENCLAW_GATEWAY_PASSWORD` 这类环境回退，避免 shell 里为另一个 Gateway 准备的凭据流进被选目标。判据：**凭据跟着 origin 走，不跟着人走**；"同一台机器"不等于"同一个信任域"。
