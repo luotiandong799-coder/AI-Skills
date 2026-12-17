@@ -71,3 +71,13 @@
 - **★验收四查，缺一不算修好**：① 健康探针（`repair --check-only`）通过；② `fts_stale` 标记查不到行；③ 三个 FTS 同步触发器齐在；④ 规范行数（sessions/messages）**不下降**。
 - **★先 `--inspect-only` 判可恢复性，再决定恢复还是回滚快照**：可恢复走 `recover --source … --output …` 另存新库，不可恢复才回退 `state-snapshots/` 里最新快照；两条路都不允许在坏库上原地"修一修试试"。
 - **判据**：修完检索仍不可用 ⇒ 触发器没回；行数对不上 ⇒ 恢复时丢了规范数据；修复窗口里还有进程连着 ⇒ 流程没闭环。**提升层**：工作流（恢复流程）／可复用 Skill（修复验收检查单）。触发词：admission lock、snapshot-and-promotion、--inspect-only、four checks、row counts must not decrease。
+
+
+## r1401C-3 · 状态修复要可重入：先报因再报路径、有界批+游标完成后推进、中断可对同一状态重跑、移植前 preflight 直接拒（来源：docs.openclaw.ai `gateway/doctor/state-and-sessions.md`，50,328 B，2026-12-17 r1401C 实拉；逐串命中 `Doctor reports the cause before the database location so path redaction preserves the diagnosis` / `preserve the database and its SQLite sidecars, resolve the reported cause, then rerun openclaw doctor --fix against the same state and configuration` / `repair scans compressed events without retaining the whole scan in the JavaScript heap` / `Repairs commit bounded batches and advance the existing resume cursor only after a session finishes` / `An interrupted repair can be rerun against the same state` / `adds no schema change and needs no larger Node heap` / `Port preflight names any pending declared legacy migrations and refuses until they are complete` / `Doctor records an intentional non-outcome for these SQLite-only migrations and leaves the engine anchor alone`；全库 `可重入修复` 0 · `resume cursor` 0 · `先报因再报路径` 0）
+
+- **★诊断信息顺序也是设计**：报错**先说原因再给数据库路径**，这样路径被脱敏（出于隐私）时诊断仍然成立——"路径打码把病因一起打掉"是常见自伤。
+- **★修复必须可重入**：扫描不把整段历史读进内存、**分有界批提交**，游标**只在一个会话真正完成之后才推进**；被打断的修复**可以对同一份状态重跑**（不是"再修一遍就得从头来"）。
+- **★修复不升级形态**：这类历史修复**不加 schema 变更、不需要更大的运行时堆**——要扩堆才能跑完，说明修复设计错了。
+- **★先停服务、保留副文件、再重跑**：停网关、保留数据库与它的 SQLite sidecar 文件、解决报出的原因，然后对**同一状态与配置**重跑 `doctor --fix`；先删 sidecar 或换目录，等于把可修变成不可修。
+- **★移植前 preflight 只做一件事：拒绝**：有未完成的声明式历史迁移时，移植预检**直接拒绝**并点名那些迁移；对已迁到新引擎的家族则记一条**有意为之的 non-outcome**，不动引擎锚点。
+- 判据：任何"修复脚本"先问四句——**失败时先说的是原因还是路径、批有没有界、游标何时推进、能不能对同一状态重跑**；与 r1352C-3（恢复带守卫+四查验收）分工：那条管修复前后守卫与验收，本条管**修复过程本身的可重入性与诊断顺序**，重叠约 30%。**提升层**：工具（修复执行器）／工作流（故障处置顺序）／可复用 Skill（可重入修复清单）。触发词：cause before path、bounded batches、resume cursor after a session、rerun same state、no schema change、preflight refuses、intentional non-outcome。

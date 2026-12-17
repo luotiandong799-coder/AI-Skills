@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.14.0
+version: 1.15.0
 agent_created: true
 module: SI
 description: >-
@@ -359,3 +359,11 @@ node ...\triage.mjs localizable 25
 - **★清单条目可覆盖展示名**：条目加 `interface.displayName` 即换对外名字（同仓条目 `CrowdStrike Falcon Foundry` 这类）。→ 判据：上架名与仓内名解耦，改文案不动包。
 - **判重**：全库 `ON_INSTALL` / `ON_USE` / `git-subdir` 在 SKILL 层 **0 命中**；`marketplace.json` 仅出现在 `.research/orchivane` 研究笔记（非 SKILL），与本条不重叠。
 - **提升层**：工作流（插件分发与授权时机）／工具（清单字段语义）／可复用 Skill（"上架前四问"：授权在何时、对哪个产品、源在哪、能力声明写了没）。
+
+
+## r1401C-2 · 无凭据通道永远不会被自动选中：抓页面型免费后端只作兜底，生产走 API 版（来源：docs.openclaw.ai `tools/duckduckgo-search.md`，3,287 B，2026-12-17 r1401C 实拉；逐串命中 `OpenClaw supports DuckDuckGo as a key-free web_search provider. No API key or account is required` / `DuckDuckGo is never auto-selected, since auto-detection only considers providers with usable credentials. Set it explicitly` / `scrapes DuckDuckGo's non-JavaScript HTML search pages -- not an official API. Expect occasional breakage from bot-challenge pages or HTML changes` / `OpenClaw's auto-detect only considers providers with usable credentials, so a key-free provider like DuckDuckGo is never chosen automatically` / `region and safeSearch tool parameters override the plugin config values above on a per-query basis` / `SafeSearch defaults to moderate when not configured` / `For production use, consider Brave Search (free tier available) or another API-backed provider`；全库 `bot-challenge` 0 · `免密钥提供方` 0）
+
+- **★"零配置可用"和"会被默认启用"是两件事**：自动探测**只认有可用凭据的提供方**，所以免密钥通道（DuckDuckGo 这类）**永远要人显式选**——好处是不会在你不知情时启一个爬页面后端，代价是"装了却没生效"要显式配。
+- **★抓 HTML 的后端是实验路径，不是生产路径**：它抓的是无 JS 的 HTML 搜索页、不是官方 API，会遇到 bot 挑战页与结构变更；**生产建议换带 API 的提供方**（有免费额度也算），把免费件留在"没凭据也能先跑通"的场景。
+- **★安全默认写死在通道侧**：SafeSearch 未配时默认 `moderate`；每次查询的 `region`/`safeSearch` 参数**覆盖**插件配置——按查询分级比全局关掉更可控。
+- 判据：选搜索/抓取类插件先问三句——**它有没有凭据面（决定会不会被自动选中）、它是不是抓页面（决定能不能进生产）、默认安全档是多少**；与 r1346A-5/C-3（作用域与回落）分工：那两条管"读到不该读的"，本条管**无凭据通道的选型与启用边界**，重叠约 25%。**提升层**：工具（提供方选型）／工作流（上线前能力核对）。触发词：key-free provider、never auto-selected、usable credentials、scrapes HTML pages、bot-challenge、production use API-backed、safeSearch default moderate。

@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 module: SI
 description: >-
@@ -363,3 +363,14 @@ node ...\audit.mjs --json
 - **★不并建两套图**：为转发提前同时构造对象图与字节图是纯浪费；跨 worker 只在**放弃所有权**时转 ArrayBuffer，**绝不转交 actor 保留的缓冲**（transfer 会 detach 源），多读者要么显式只读共享、要么由传输方自己复制——"transfer 就等于零拷贝"是错觉。
 - **★不设第二权威**：replica 复用同一份不可变编码，**不另建缓存、不做新鲜度探测**；要编辑重放/上下文的消费者在编辑点上自己物化。
 - 判据：查"上下文为什么越跑越大"先问**同一事件被序列化了多少次、字节长度是不是现成的**；查"越权看到别人内容"先问**有没有把编码完成当成已授权**。与 r1318A-2（紧凑流记录）分工：那条管折叠后的记录形态，本条管**编码次数、记账单位与授权时点**，重叠约 30%。**提升层**：工具（字节记账）／工作流（转写管线审计）。触发词：encode once、byte length record、decode only for fields、encoded never certifies authority、audience+sequence+stamp、detached buffer、no second authority。
+
+
+## r1401C-1 · 观测面五条硬约束：高基数标签禁入、原始 id 只出哈希、内容只给尺寸、成本归订阅方、缺省不等于 0（来源：docs.openclaw.ai `gateway/opentelemetry/spans-and-events.md`，20,131 B，2026-12-17 r1401C 实拉；逐串命中 `Plugin attribution is span-only. It does not add a plugin dimension to shared OpenTelemetry metrics or change Prometheus metric labels` / `never attached to aggregate usage or turn spans, used for OpenClaw pricing, or exported as a metric label (unbounded cardinality)` / `openclaw.upstreamRequestIdHash (bounded, hash-based) when the upstream provider result exposes a request id; raw ids are never exported` / `safe component sizes only, no prompt text` / `compute prompt component sizes only when a diagnostic subscriber requests them` / `can set includePromptStats: false in their event filter to avoid requesting this work` / `Tracing retains the same pre-provider JSON character counts; these are distinct from the encoded request’s UTF-8 byte count` / `including zero; unreported buckets stay absent`；全库 `upstreamRequestIdHash` 0 · `includePromptStats` 0 · `span-only` 0 · `字符数不等于字节` 0 · `缺省不等于0` 0）
+
+- **★高基数维度只进 span，不进 metric label**：插件归属、实际服务模型（`gen_ai.response.model`）这类"取值可以无限多"的字段**只挂在 span 上**，绝不成为共享指标/告警的标签——否则一条标签就把聚合面打爆。
+- **★外部标识只出哈希，不出原值**：上游 request id 只导出**有界哈希** `upstreamRequestIdHash`，原始 id 永不导出；哈希够做关联，原值是泄露面。
+- **★内容只给"安全尺寸"，不落文本**：prompt/系统提示/工具定义的字符数可以记，**原文不进 span**；要给内容必须走显式的 `captureContent` 并做有界脱敏。
+- **★成本归订阅方**：prompt 分量尺寸只在**有诊断订阅者要**时才计算，默认路径（活动跟踪、稳定性记录、Prometheus、纯指标 OTel）都不请求；不需要的订阅者设 `includePromptStats: false` 省掉这笔活。
+- **★字符数不等于字节数**：tracing 记的是**编码前 JSON 字符数**，与"编码后 UTF-8 字节数"是两个口径，不能互相替换来算成本或限流。
+- **★缺省不等于 0**：TTL 缓存桶**报了就按原值记（含 0）**，**没报就留空**；把缺失填成 0 会让下游以为"确实没写过缓存"。
+- 判据：做用量/成本看板先问五句——哪些维度进了 label、外部 id 有没有出原值、内容字段是不是只有尺寸、谁在付计算成本、缺失值怎么表示；与 r1318C-3（用量三段不相交）分工：那条管账目结构，本条管**导出面的维度、标识与缺失语义**，重叠约 30%。**提升层**：工具（观测导出契约）／工作流（看板与告警设计）。触发词：span-only attribution、unbounded cardinality、hashed request id、sizes not text、includePromptStats、chars vs bytes、unreported stays absent。
