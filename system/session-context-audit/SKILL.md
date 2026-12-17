@@ -1,7 +1,7 @@
 ---
 name: session-context-audit
 display_name: 会话上下文体检
-version: 1.9.0
+version: 1.10.0
 agent_created: true
 module: SI
 description: >-
@@ -383,3 +383,11 @@ node ...\audit.mjs --json
 - **★截断次序固定**：先脱敏、后截断；序列化 JSON 超 512 KiB **直接走有界截断**（不做"先塞进再截"）；内联图片超 128 KiB **只留部件与 MIME**；系统提示、`thinking`/`redacted_thinking` **永不导出**。
 - **判据**：审"这份 trace 会不会泄密"按四问——身份跟内容同门了吗、出的是 id 还是 key、指纹被当成匿名化了吗、截断在脱敏前还是后。与 r1401C-1（维度/哈希/尺寸/成本/缺省语义，重叠约 35%）分工：那条管**导出面维度**，本条管**身份的放行门与保留链次序**。
 - **提升层**：可复用 Skill（观测导出审查四问）／工具（采集器配置）。
+
+## r1402B-2 · 会话读取是"连接绑定"的观测：断连即取消、快照带采样时间、授权只准备被请求的那几行（来源：docs.openclaw.ai `gateway/protocol/rpc-session-control.md`，77,445 B，2026-12-17 r1402B 实拉；逐串命中 `sessions.describe and sessions.get are connection-bound observations` / `Disconnecting cancels further row-preparation retries, including preparation during authorization, after in-flight preparation settles` / `Accepted session mutations retain their existing completion lifetime` / `Session rows include snapshotAt, the Gateway's sampling time in milliseconds since the Unix epoch` / `Clients use it to order read snapshots, including runtime-only changes that do not advance persisted updatedAt; request order breaks equal-time ties` / `This read timestamp does not replace event ordering or session-identity checks` / `authorization for direct session targets prepares only the requested rows` / `A dirty target must pass stored-data validation before authorization; unrelated rows continue validating in the background`）
+
+- **★读是观测不是承诺**：`describe`/`get` 与连接绑定，**断连就取消后续行准备重试**（含授权阶段的准备），只有已接受的**变更**保留原完成生命周期。→ 判据：把断线前的读当"还在跑"，结果永远不回来；正确动作是**重连后重读**。
+- **★快照必须带采样时间**：`snapshotAt` 是网关采样时刻（epoch ms），缓存行保留原采样时间；用它排序读快照，能纳入"只改运行时、不推进 `updatedAt`"的变化；**同一时刻按请求顺序破平**。它**不替代**事件顺序，也不替代会话身份校验。
+- **★授权只准备被点名的那几行**：直接会话目标的授权只准备请求行；**脏行先过存储校验再授权**，无关行在后台继续校验。→ 判据：列表与详情口径不一致（列表能看到、详情被拒），先查"授权前是否已过脏行校验"，再看是否把后台校验当成了前台结论。
+- **判重**：r1401B-2（编码一次记账、逐页/逐订阅者按当前所有者事实判权，重叠约 30%）管**发送前的授权**；本条管**读路径的连接寿命、快照时序与准备粒度**。
+- **提升层**：工具（读接口语义）／可复用 Skill（快照对账检查单）。触发词：connection-bound observations、snapshotAt、request order breaks ties、prepare only requested rows。

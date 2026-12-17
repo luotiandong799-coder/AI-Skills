@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.9.0
+version: 1.10.0
 agent_created: true
 module: SI
 description: >-
@@ -180,3 +180,21 @@ description: >-
 - **★跳过与“执行前失败”也要留话**：向所属会话补一条带**原因与下一步**的通知——静默跳过等于假装没排过。
 - **★定向 `session:<key>` 的作业等该会话空闲才起**；重启若发生在“未采纳”阶段，只记**一次 interrupted failure**：不报成功、也不重放。
 - **判据**：作业“到点却没动”先分是跳过还是提前失败（两者都该有通知）；人已离职或权限被撤的旧作业还在跑 ⇒ 授权归属没按当前身份算。**判重**：`ei-reliability` 已有“配置快照 + 最多重准入两次”，本条管**授权归属与跳过/预失败通知**（用谁的身份、留什么话），重叠 <40%。**提升层**：工作流（定时作业的授权与告警）／可复用 Skill（“作业没动”三问：授权还成立吗、跳过了有没有人知道、重启算成功还是失败）。
+
+## r1402B-1 · 幂等账本要"跨重启可查"，且 `status:ok` 只证接收不证完成、不确定的提交不许自动换 ID（来源：docs.openclaw.ai `gateway/protocol/rpc-session-control.md`，77,445 B，2026-12-17 r1402B 实拉；逐串命中 `Retry the same content with the original key after a lost acknowledgment` / `checks the recorded user message (<key>:user) or durable input receipt through an indexed submission lookup, not a history scan` / `A recorded submission cannot dispatch another turn or append another row, even after the in-memory deduplication cache expires or the Gateway restarts` / `Reusing a recorded key with different content returns INVALID_REQUEST with details.reason: "chat-request-conflict"` / `Other recorded submissions return { runId, status: "ok" } ... This confirms acceptance only. It does not guarantee completion or automatic restart recovery` / `a saved failure returns UNAVAILABLE ... error.details.reason: "chat-input-failed"` / `they must not automatically replace an uncertain submission's ID` / `Retain the original sessionId when replaying a submission; a missing or different current physical session rejects that retry` / `Duplicate protection lasts while the user row or input receipt remains in that session. It ends if the session is deleted or replaced`）
+
+- **★账本落在持久记录上，不落内存在缓存里**：判重查的是 `<key>:user` 这条已记录的用户消息或**耐久 input receipt**，走索引，不做历史扫描；**内存去重缓存过期、网关重启**都不能让同一条提交再派发一轮、再追加一行。
+- **★同键异内容就是冲突，不是"以新为准"**：复用已记录的 key 但内容变了 → `INVALID_REQUEST` + `details.reason: "chat-request-conflict"`，不静默覆盖。
+- **★返回值要分清"接收 / 在飞 / 已失败"**：重复提交有缓存响应就给缓存；排队中或已有 owner 在跑给 `{runId, status:"in_flight"}`；**已记录但无 owner 且存有终态错误**才给 `UNAVAILABLE` + `chat-input-failed`（这个 reason 只指那一条已失败的提交，不是最新一轮的错）；其余已记录提交给 `status:"ok"`——**只证接收，不证完成，也不代表崩溃后会自动续跑**。
+- **★"不确定"时冻结 ID**：ack 丢了就带**原 key** 重试；不得由客户端自动给不确定提交换新 ID，必须用户明确决定再发才可换。
+- **★重放锚在原会话**：重放要带原 `sessionId`，物理会话已缺失或被替换即拒；去重保护随该会话的 user row / receipt 存续，会话被删或替换即失效。
+- **判据**：接入方说"重试了两次却跑了两轮" ⇒ 账本没落持久记录；说"重试后状态 ok 就算成功" ⇒ 把接收当完成。与库内通用幂等条款（`wb-execute-discipline` KB 有 123 处提及幂等键，重叠约 55%）分工：那条讲键怎么造，本条讲**账本落点、三态返回与 freeze-ID 纪律**，独有增量约 45%。
+- **提升层**：工作流（提交-确认分层）/ 工具（错误码语义）。触发词：idempotencyKey、chat-request-conflict、chat-input-failed、status ok ≠ completion、freeze submission ID。
+
+## r1402B-2 · 会话读取是"连接绑定"的观测：断连即取消、快照带采样时间、授权只准备被请求的那几行（来源：同上页，同轮实拉；逐串命中 `sessions.describe and sessions.get are connection-bound observations` / `Disconnecting cancels further row-preparation retries, including preparation during authorization, after in-flight preparation settles` / `Accepted session mutations retain their existing completion lifetime` / `Session rows include snapshotAt, the Gateway's sampling time in milliseconds since the Unix epoch` / `Clients use it to order read snapshots, including runtime-only changes that do not advance persisted updatedAt; request order breaks equal-time ties` / `This read timestamp does not replace event ordering or session-identity checks` / `authorization for direct session targets prepares only the requested rows` / `A dirty target must pass stored-data validation before authorization; unrelated rows continue validating in the background`）
+
+- **★读是观测不是承诺**：`describe`/`get` 与连接绑定，**断连就取消后续行准备重试**（含授权阶段的准备），已接受**变更**才保留原完成生命周期。→ 判据：把断线前的读请求当仍在跑，会拿到"永远不回来"的结果；正确做法是**重连后重读**。
+- **★快照要带采样时间**：`snapshotAt` 是网关采样时刻（epoch ms），缓存行保留原采样时间；用它排序读快照，能纳入"只改运行时、不推进 `updatedAt`"的变化；**同一时刻按请求顺序破平**。它**不替代**事件顺序，也不替代会话身份校验。
+- **★授权只准备被点名的那几行**：直接会话目标的授权只准备请求行；**脏行先过存储校验再授权**，无关行在后台继续校验；`sessions.list` 则先按调用方作用域授权、把行有效性与可见性交给会话读取器。
+- **判据**：列表与详情口径不一致（列表有、详情拒）⇒ 先查"授权前是否已过脏行校验"，再看是否把后台校验当成了前台结论。与 r1401B-2（编码一次记账、逐页按当前所有者判权，重叠约 30%）分工：那条管**发送前的授权**，本条管**读路径的连接寿命与快照时序**。
+- **提升层**：工具（读接口语义）/ 可复用 Skill（快照对账检查单）。

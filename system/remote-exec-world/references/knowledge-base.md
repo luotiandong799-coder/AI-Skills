@@ -89,3 +89,13 @@
 - **★推论一：接管的顺序是"先拿锁，再 bump"**——反了就是把活着的写者踢出局。
 - **★推论二："写失败但版本号很新"要查是不是别人在你不知情时 bump 过**。
 - **判据**：多进程共享一个状态库时，先问"谁是唯一写者、栅栏在哪、谁有权抬栅栏"。**提升层**：工具（并发写控制）/工作流（多客户端架构）。触发词：single writer、RuntimeSessionStore RPC、runtime_epoch、owner fence、begin_runtime_epoch、stale_epoch、takeover。
+
+## r1402B-3 · 搬迁的"放弃源"只有一种合法情形；派发是单向的，自动选机只重试"准备前"的失败（来源：同上页，同轮实拉；逐串命中 `Only a Gateway target may add abandonSource: true, and only when the exact source is a currently offline paired-device placement` / `That durable decision force-fences and destroys the remote owner, skips remote workspace reconciliation, and continues from the last Gateway-synced state without replay; unsynced files and in-flight work may be lost` / `Available, unknown, profile, and other-worker sources reject explicit abandonment` / `Dispatch is one-way; worker-to-local pull-back is not part of this RPC` / `Automatic selection first ranks worker-slot runtimes by admitted work relative to worker capacity, then by free slots after accounting for pending dispatches, and finally by device ID` / `Only host eligibility failures detected before workspace preparation begins are retried, after any failed allocation is cleaned up, with up to three ranked candidates total` / `A missing origin, unmatched mapping, or mapping to an unconfigured profile returns a typed INVALID_REQUEST without provisioning or falling back to another target` / `The caller supplies the exact observed generation, environment, and owner epoch; session authorization and those source facts are revalidated before the move commits`）
+
+- **★"放弃源"是唯一可跳对账的通道**：只有**目标是网关**、且**精确源是当前离线配对设备**时才能 `abandonSource:true`；这一决定是**耐久**的——force-fence 并销毁远端 owner、跳过远端工作区对账、从最后一次网关同步态继续且**不重放**，**未同步文件与在途工作可能丢**。可用/未知/profile/其他 worker 来源一律拒绝显式放弃。
+- **★派发单向**：`sessions.dispatch` 只负责"搬过去"，**worker→local 的拉回不在该 RPC 里**；别在同一个调用里假设有回流。
+- **★自动选机有明确排序与重试边界**：先按"已接收工作量 / worker 容量"排，再按扣掉在途派发后的空闲槽位，最后按设备 ID；**只重试工作区准备开始前**的宿主资格失败（清理失败分配后，最多 3 个候选），其他错误立即返回、**已开始的工作不重放**。
+- **★映射缺失不回落别处**：origin 缺失、映射未命中、映到未配置 profile → 类型化 `INVALID_REQUEST`，**不做供给、也不改投其他目标**（静默改投比报错危险）。
+- **★搬迁提交前要复核源事实**：调用方须给精确的 generation / environment / owner epoch，**提交前重新校验会话授权与这些源事实**，否则并发的旧快照会把活着的会话搬走。
+- **判据**：搬迁后"文件少了、在途任务丢了" ⇒ 是不是走了 abandonSource；"自动选机试了七八次" ⇒ 重试越过了准备前边界。与 `system/remote-exec-world` 既有 r1348C-3（唯一写者 + epoch 栅栏，重叠约 30%）分工：那条管**写权归属**，本条管**搬迁的目标约束与重试边界**。
+- **提升层**：工作流（迁移预案）/ 工具（RPC 语义）。触发词：abandonSource、one-way dispatch、host eligibility、owner epoch。

@@ -99,3 +99,13 @@
 - **★答一个问题不等于给权限**：答案归属“正在等的那一回合”，无关新回合、分支变更、撤销授权都会让旧回合无法追加；**凭据绝不走提问**，走掩码 secrets。
 - **★自由文本 `Other` 由平台自带，作者不许在选项里再加一个 Other**。
 - **判据**：子 agent 里调提问工具没反应 ⇒ 它在非 primary 运行，改用文本或交回主会话；人答了但 agent 没继续 ⇒ 查那一回合是否已被新消息或授权变更顶掉。**判重**：`r1263B-2`／`r1282C-3` 讲“首答即闭、按钮即分支”的交互结局，本条讲**谁有权问、在哪问、没有提问面时怎么退**，重叠 <40%。**提升层**：工具（提问工具可得面）／工作流（交互降级预案）。
+
+## r1402B-4 · 审批订阅是"逐次 opt-in"的临时面：重订阅不带即撤、准备期变化整段回滚、重放有界且过期先对账（来源：同上页，同轮实拉；逐串命中 `Pass includeApprovals: true to also receive sanitized session.approval lifecycle events` / `The subscribe response then includes a bounded pending approvalReplay; it is authoritative when truncated is false` / `Reconnect requests for the same session and reviewer share a bounded, revision-checked replay` / `The opt-in is per subscribe call, not sticky: re-subscribing to the same session without includeApprovals: true removes an existing approval subscription` / `this opt-in requires operator.admin, or operator.approvals on a paired device` / `If visible approval state changes during preparation, the Gateway returns UNAVAILABLE and rolls back the provisional subscription so the client can retry` / `Expired approvals are reconciled before selecting the pending replay` / `Approval activity outside that session and reviewer does not invalidate the replay`）
+
+- **★审批事件是"订阅时才存在"的临时面**：不传 `includeApprovals: true` 就收不到；**它不是粘性状态**——同一会话重订阅时漏掉该参数，等于**主动撤掉**已有审批订阅。
+- **★权限比读会话高一档**：该 opt-in 除了会话读权，还要 `operator.admin`，或在配对设备上具备 `operator.approvals`。
+- **★重放要"有界 + 带修订校验"**：订阅回包里带一批待批 `approvalReplay`，`truncated:false` 才算权威；同会话同审阅者的重连共享有界重放，按修订校验取用。
+- **★准备期状态一变就整段回滚**：准备过程中可见审批状态变化 → 返回 `UNAVAILABLE` 并**回滚临时订阅**，让客户端重试；不许"半订阅"留在那里。
+- **★过期审批先对账再选重放**：到期项由审批写者先结清，再挑待批；**该会话与该审阅者之外的审批活动不会让重放失效**（别把别的会话的动静当成本会话失效）。
+- **判据**：客户端"重连后收不到审批了" ⇒ 先查重订阅是否漏了 opt-in；"重放里混了已过期的" ⇒ 查对账在前还是在后。与 `system/rule-gate-authoring` r1397B-4（审批门的绕过面，重叠约 25%）分工：那条管**谁能绕过审批**，本条管**审批事件的订阅面与重放一致性**。
+- **提升层**：工作流（人机审批接入）/ 可复用 Skill（订阅式审批检查单）。触发词：includeApprovals、approvalReplay、revision-checked、not sticky、operator.approvals。
