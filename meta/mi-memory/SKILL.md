@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.83.0
+version: 2.84.0
 module: MI
 modules: MI,AI
 ---
@@ -463,3 +463,14 @@ modules: MI,AI
 - **★PDF 只存文本层**：布局与图不进检索；**扫描件（无可提取文本）被直接拒收** ⇒ 入库前先验"能选出文本"，扫描件必须先 OCR。
 - **★同名即同一件**：PDF 与 TXT 同名算一个名字，批量上传时同名件被跳过；替换必须**单独上传新件再 Replace file**。
 - **★分工+提升层**：与 r1283B-1（recall-eval"字面匹配测不出语义"）方向相反——那条讲评测别被字面匹配骗，本条讲**检索本来就按字面**、所以要反向把用户词写进文件，重叠 <25%。**提升层：工作流（入库命名与描述规范）／可复用 Skill（入库前文本层与同名校验）**。触发词：name and description route、matching text not by meaning、PDF text layer only、扫描件拒收、Replace file。
+
+## r1395C-3 · 记忆巩固的落盘面：报告不建索引、符号链接阻止晋升、晋升条目自带元数据
+
+- **来源**：docs.openclaw.ai/concepts/dreaming（20,973 B，同轮实拉；逐串命中 `Memory search does not index anything under memory/dreaming/ : the reports are generated from indexed memory and would otherwise outrank their sources` / `MEMORY.md must be a regular file. If it is a symbolic link, promotion stops and leaves the link and its target unchanged` / `Each newly promoted entry carries trailing recall metadata derived from the candidate: up to three concept tags in <!-- trigger: phrase one, phrase two --> and a bounded <!-- importance: N --> value from 1 to 10` / `Consolidation keeps existing annotated entries byte-for-byte unless it explicitly merges or supersedes them` / `An empty sweep records completion in plugin state without creating memory or dreaming files, so it does not complete a new workspace's first-run setup` / `Missing output directories are created with mode 0700`）
+- **★自产的报告不能进检索索引**：`memory/dreaming/` 下的阶段报告**一律不被 memory search 索引**——它们是从已索引记忆生成的摘要，进索引就会**排在自己的来源之上**，把一手证据挤下去。→ 判据：**派生物不进检索池**，检索只收一手来源；派生报告只在人工阅读面提供。
+- **★长期晋升只认常规文件**：`MEMORY.md` 必须是常规文件；若被换成符号链接，**晋升立即停止并原样保留链接与目标**（不跟随写）。→ 判据：想用软链把 `MEMORY.md` 指到别处（如 D 盘实体）时，写路径会静默失效；正确做法是保留目标内容后换回常规文件。
+- **★晋升条目自带可检索元数据**：每条新晋升条目末尾带派生自候选的 note——**最多 3 个概念标签**（`<!-- trigger: 短语1, 短语2 -->`）与 **1–10 的 importance 有界值**。→ 判据：**元数据决定日后能不能被想起来**，等于给记忆写"检索把手"；没有 trigger 短语的条目只能靠全文匹配捞。
+- **★合并是逐字节保留，不是重写**：巩固只对**显式声明 merge/supersede** 的条目生效，其余已标注条目逐字节不动。→ 判据：自动整理要"只在点名的条目上动刀"，否则每轮巩固都会静默改写旧结论。
+- **★空扫描不算初始化完成**：本轮没有任何候选时只记一个完成状态、**不创建 memory/dreaming 文件**，所以新工作区的"首跑设置"并没有因此完成。→ 判据：**"跑了但没产出"不等于"跑通了"**，初始化判定要看有没有真的落盘。
+- **提升层**：工作流（记忆巩固的写入与检索分离）＋可复用 Skill（派生层不进检索池的检查）。
+- 判重：`meta/agent-evolution` r945B 讲 dreaming 的**三段职责**（light/REM/deep 唯一写出口）、前置像回滚与拒绝计数；本条讲**落盘位置与可检索性**（报告不索引、软链停晋升、元数据、逐字节合并、空扫描不算初始化），轴在落盘面不重叠。

@@ -1764,3 +1764,13 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 ### 独点3 · 适用边界与选型：慢但无需训练，短文本/单文档占优
 - 边界：①依赖共现窗口与词性过滤，中文需先分词（分词质量直接决定共现边质量，分错词则图结构失真）；②图构建+迭代比 TF-IDF 计算慢，长文档节点多时开销上升；③纯共现不含语义——同义但不同形词不共现则互不增权（无词向量/语义相似能力，需先做同义归一或改用嵌入式关键短语抽取）；④关键词只能是文中原词（抽取式），不能生成文中没有的概括词（这是与生成式关键短语的本质差别）。
 - 选型：无标注/单文档/要可解释词图 → TextRank；大规模有语料要快 → TF-IDF；要语义泛化/生成式短语 → KeyBERT(嵌入式)。三者是不同工作不可混报分数。
+
+## r1395C-1 · 换检索模型成本不对称：换推理模型免费、换向量模型全量重算
+
+- **来源**：docs.dify.ai/en/cloud/use-dify/knowledge-base/retrieval-settings（2,936 B，2026-12-17 r1395C 实拉；逐串命中 `Changing it costs no tokens: documents already indexed keep what the previous model built` / `To rebuild a document with the new model, click Re-index on it` / `Changing it regenerates vectors for every document and costs tokens` / `Ranks the retrieved chunks by relevance and assigns each a score` / `Higher values give more context but more noise` / `Higher cutoffs keep only close matches and risk returning nothing` / `Adjust one setting at a time and retest`）
+- **★推理模型与向量模型的换法完全不同**：推理模型（索引期切块/分节/写摘要/建知识图谱）**换了不花 token**，已索引文档保留旧模型产物；要让新模型生效必须**逐文档 `Re-index`**。向量（embedding）模型一换**全部文档向量重算并计费**——这是唯一"换了就要付钱"的设置。
+- **★三档检索深度是成本梯度，不是质量档位**：`Fast`＝语义＋关键词匹配，最快，多数直问够用，**从它起步**；`Deep`＝网撒更宽并沿知识图谱跳到相关主题，慢；`Research`＝拆子问题、分别广搜、再用小节标题与摘要挑该读哪节，最慢最贵，只给"要搜好几次才能答"的问题。
+- **★两个旋钮的方向相反**：`TOP K` 越大上下文越多但噪声越多；`Score Threshold` 越高越只留近似命中、但可能一条都不返回。→ 判据：**调参一次只动一个再复测**，否则"变好/变坏"分不清是谁的功劳。
+- **★rerank 与检索深度是两层**：rerank 只负责给已召回的块打分排序，不扩大召回面；召回面由深度决定。
+- **提升层**：工具（知识库参数面与计费口径）＋工作流（检索质量调优顺序）。
+- 判重：`meta/knowledge-governance` r1288C-1/2 讲分块模式锁死与 overlap 复制；本条讲**换模型的不对称成本**与三档深度/两个旋钮，轴在检索参数面。

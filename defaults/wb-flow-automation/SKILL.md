@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.17.0
+version: 1.18.0
 module: AUTO
 modules: AUTO
 ---
@@ -464,3 +464,13 @@ modules: AUTO
 - **判据**：凡"要么是空、要么是缺"的语义要写清楚——**用 `""` 表达"我有值但为空"，别留空槽**；一个输入里混排纯文本、上一步引用与函数时，先看预览面板再保存。
 - **提升层**：工具（平台函数语法）＋工作流（输入拼装的可预测性）。
 - 判重：`meta/agent-evolution` r940B-4 讲数据语义层「空与缺要分开」；本条讲**表单/函数语法层怎么把"空"写出来、裸空槽为何报错**，是同一原则在工具语法上的落点，轴不同。
+
+## r1395C-2 · 发布是状态迁移：默认顺手开启，发布失败连旧版一起停
+
+- **来源**：activepieces.com/docs/flows/publishing-flows（2,608 B，同轮实拉；逐串命中 `By default, publishing also turns the flow on` / `the new version replaces the old one on the same trigger, so a webhook flow keeps its URL` / `AP_ENABLE_FLOW_ON_PUBLISH` / `publishing turns the flow off instead` / `A flow that is off ignores its trigger: a call to its webhook answers 404 and starts no run` / `A flow that was never published has no version to run, so its switch stays disabled until you publish it` / `the builder shows Publish failed with the reason the app reported. The flow stays off until a publish succeeds, also when an older version was live before`）
+- **★发布默认同时开启**：点 Publish 不是"存草稿"，是"上线并启用"；自建实例把 `AP_ENABLE_FLOW_ON_PUBLISH` 设成 `false` 后，**发布反而会把流程关掉**，要再手动开。
+- **★上线版本原地替换**：已有流程在线时，新版本**替换同一触发器上的旧版**，webhook 流程**URL 不变**——所以对外暴露的地址不必重发。
+- **★关掉就是"没有这个流程"**：`off` 的流程忽略触发器，打到 webhook **返回 404 且不启动任何运行**；从未发布过的流程没有版本可跑，开关一直是禁用的。
+- **★发布失败会把旧版一起打掉**：触发器拒绝自己的设置（例如非法 cron）时显示 `Publish failed` 并给出原因，**流程保持关闭——即使之前有旧版在跑**。→ 判据：**改触发器配置要先在草稿里验证 cron/参数，再发布**；把"发布"当安全动作，会在一次失败发布里把线上服务下线。
+- **提升层**：工作流（发布/启停状态机与对外地址稳定性）。
+- 判重：`wb-flow-automation` r1359A-1 讲画布的「自动保存 + 必填项使 Publish 禁用」；本条讲发布**之后**的状态迁移（默认开启、原地替换、失败回落到关闭、off=404），轴在发布后果而非发布门槛。
