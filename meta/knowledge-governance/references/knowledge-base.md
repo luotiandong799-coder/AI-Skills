@@ -1774,3 +1774,10 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **★rerank 与检索深度是两层**：rerank 只负责给已召回的块打分排序，不扩大召回面；召回面由深度决定。
 - **提升层**：工具（知识库参数面与计费口径）＋工作流（检索质量调优顺序）。
 - 判重：`meta/knowledge-governance` r1288C-1/2 讲分块模式锁死与 overlap 复制；本条讲**换模型的不对称成本**与三档深度/两个旋钮，轴在检索参数面。
+## r1415C-2 · 迁移的中间态是"一次性脚手架"：用完即删、中断不续跑、重试回到原始源＋已提交数据（来源：https://docs.openclaw.ai/cli/doctor/sqlite-maintenance.md，41,788B，2026-12-18 r1415C 实拉；逐串命中 `Staging is removed when the operation finishes and is never used as a runtime store or resumed after an interruption; retries use the original sources and committed session data` / `keeps the raw transcript untouched until archiving it through an exclusive same-filesystem move` / `avoiding both an extra full \`.pre-doctor\` raw copy and a rewritten intermediate file`；全库 `暂存库` 0、`排他移动` 0）
+- **★暂存库（spool）三条铁律**：做完即删；**从不作为运行时存储**；**中断后不续跑**。重试一律回到"原始源 + 已提交数据"，不猜半成品。
+- **★原始文件在归档前一个字节都不动**，归档用**同文件系统的排他 rename**：既省一份整拷，也不产生"重写过的中间文件"（后者最容易在审计时分不清原文与改过版）。
+- **★为什么禁止续跑**：脚手架没有"部分正确"的状态；续跑等于把不完整的中间态当输入，错误会被固化进结果。
+- **与既有条分工**：r1397C-4 的 spool 是**投递事件日志**（要跨重启保留、要续），本条是**迁移暂存**（必须一次性），两者语义相反，别互相套用。
+- **提升层**：工作流（迁移协议）／可复用 Skill（"脚手架不可续跑"判据）。
+- 触发词：迁移中断、能不能接着跑、暂存文件、rename 归档。

@@ -4104,3 +4104,16 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★验收要覆盖"非硬错误差异"**：拷贝后检索变**精确匹配**，原先并列的结果**顺序可能变**——这类差异不进错误日志，只能靠验收项主动发现。
 - **★退役组件连带**：用到被退役组件（Chroma / `Local DB`）的 flow 在替换组件前**根本跑不起来**，先换成知识库或受支持的远程库再跑。
 - **判据**：库显示 Ready 但 flow 跑出"找不到数据"或结果顺序突变 ⇒ 查是否在迁移窗口内跑过。**提升层**：工作流（长事务迁移的可观测性与验收口径）。
+## r1415C-1 · 破坏性维护的门槛是四件事，不是一条命令："服务停了"不等于"进程退了"（来源：https://docs.openclaw.ai/cli/doctor/sqlite-maintenance.md，41,788B，2026-12-18 r1415C 实拉；逐串命中 `a stopped Gateway service can still have child processes in its systemd cgroup` / `Doctor and update maintenance remain blocked until those processes exit` / `The command acquires the same state ownership lock as Gateway startup` / `It does not accept an arbitrary database path, is never invoked by normal Gateway operation, and is not part of \`openclaw doctor --fix\``；全库 `state-sqlite` 0）
+- **★四道门槛缺一不可**：① 停服务并确认**其 cgroup 内子进程已退**（Linux 上 systemd 服务停了子进程可能还在，root 拥有的子进程还要管理员处理）；② `backup create --verify`（备份必须验证过才算有备份）；③ 命令自己拿**和启动同一把状态独占锁**（不靠"我记得停了"）；④ **只认标准路径**——不接受任意库路径、不被常规运行触发、**不在 `--fix` 自动修复链里**。
+- **★"维护命令不属于修复链"是设计而不是遗漏**：破坏性操作必须是"人显式点名"的一次性动作，不能被"顺手修一下"带上。
+- **★判据**：任何要停机动的操作，问四句：进程真退了吗？备份验过吗？锁是谁拿的？它会不会被自动流程顺手触发？
+- **提升层**：工作流（停机维护的准入）／可复用 Skill（破坏性操作检查单）。
+- 触发词：停机维护、锁、备份验证、子进程没退。
+## r1415C-3 · 迁移容量要按"三份同时在"算，且不能用源文件大小估主机（来源：https://docs.openclaw.ai/cli/doctor/sqlite-maintenance.md，41,788B，2026-12-18 r1415C 实拉；逐串命中 `plan space for the original JSON/JSONL files, the temporary SQLite spool, and the destination database and WAL at the same time` / `Do not size a host from the JSONL byte count or JavaScript heap limit alone; there is no fixed disk, RAM, or migration-time guarantee` / `the resulting SQLite database can be larger than the original JSONL`；全库 `三份同时` 0）
+- **★同一时刻要装下三份**：原始 JSON/JSONL ＋ 临时 SQLite 暂存 ＋ 目标库与 WAL，而且**系统和 state 两个卷都要留量**（暂存常落在系统临时卷）。
+- **★源大小不是容量依据**：结果库可能比源 JSONL 更大；流式只降低整段内存压力，**单条记录仍要进内存**，SQLite 自己也吃原生内存。别拿"源文件 20MB 所以给 40MB"这种线性估算定主机。
+- **★没有固定保证就写"没有保证"**：磁盘、内存、迁移耗时都不承诺——报工期与容量时给范围与前提，不给单点数字。
+- **判据**：迁移方案里若只有一句"预留足够空间"，等于没写；要写成"三份＋两个卷＋按实测放大系数"。
+- **提升层**：工具（容量核算）／工作流（迁移前评估）。
+- 触发词：迁移空间、库变大、够不够、要多久。
