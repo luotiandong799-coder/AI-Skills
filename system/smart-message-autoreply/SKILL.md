@@ -1,7 +1,7 @@
 ---
 name: smart-message-autoreply
 display_name: 智能消息自动回复
-version: 1.4.0
+version: 1.5.0
 agent_created: true
 description: >-
   智能消息自动回复 + 自学习 + 优化复盘。监听微信/QQ/企业微信/钉钉/飞书/Telegram/Slack/Teams 新消息，识别联系人与群聊、消息类型与重要度、场景与连续上下文，判断是否回复，按联系人/群聊独立风格生成回复，并从真实结果做自学习、错误学习、效果学习与复盘，持续进化经验。只做"消息大脑"（识别/判断/风格/经验/复盘/发送前九步检查）；读发消息的驱动走 win-native-app-automation，Windows 操作方式择优走 windows-ops-experience，权限/停止条件/清理走 personal-ai-os，通用记忆治理走 meta/knowledge-governance。触发词：自动回复、消息自动回复、智能回复、帮我回消息、监听微信消息、回微信、回QQ、回复风格、联系人风格学习、消息分类、该不该回、自动回复边界、防重复发送、防回环、回复复盘、回复经验、消息大脑、群消息处理。
@@ -364,3 +364,13 @@ modules: OI,PI
 - **★定时作业有两个提示面**：cron 段落由 `platform_hints.cron` 管；最终响应落到哪个渠道，就再带上那个渠道的提示（`Delivery destination (<channel>)`）——所以给某渠道加的追加，对"定时投递到该渠道"同样生效。
 - **★覆盖只在建提示时解析**（会话开始 + 压缩重建）：固定配置下字节稳定，**不做会话中途热改**。
 - **判据**：同一 agent 多平台时，先问这段通知"跟平台还是跟会话"。**提升层**：工具（平台适配层）/工作流（多端投递）。触发词：platform_hints、append/replace、bare string、replace wins、malformed ignored、Delivery destination、cron 渠道提示。
+
+## r1402C-3 · "连上"不等于"投得出去"：三种"看着像失败其实正常"要先排除，被准入拒掉的回合可能已经做过工（来源：docs.openclaw.ai `gateway/troubleshooting/channel-delivery-and-tools.md`，8,604 B，2026-12-17 r1402C 实拉；逐串命中 `If channel state is connected but message flow is dead, focus on policy, permissions, and channel specific delivery rules` / `DM policy (pairing, allowlist, open, disabled)` / `mention required` / `missing_scope, not_in_channel, Forbidden, 401/403` / `delivery.directPolicy: "block" intentionally suppresses DM delivery; a successful quiet result is also distinct from a delivery failure` / `A missing owner DM no longer skips execution: ordinary automation delivery records the unavailable route` / `A session event rejected by ordinary admission reports the reason. Resolve it before submitting another event, since a failed turn may already have performed work` / `Outbound messages already held by the durable delivery queue retain their own recovery policy` / `missing scratch does not skip the run` / `Do not restore retired agents.defaults.heartbeat settings to repair the job`）
+
+- **★通道"已连接"只证连得上，不证投得出**：连上但没消息，查三处——**DM 策略（pairing/allowlist/open/disabled）、群白名单与 @ 要求、通道 API 权限/scope**；签名分别是 `mention required`、pending pairing、`missing_scope`/`not_in_channel`/`401/403`。
+- **★三种"看起来失败、其实正常"必须先排除**：①`delivery.directPolicy:"block"` 是**有意抑制 DM**；②**安静成功 ≠ 投递失败**（成功但安静的结果与失败要分开记）；③缺 owner 的 DM **不再跳过执行**，只把路由记为不可达。→ 判据：先分清"没发"与"发了但没人看"，再动重试。
+- **★被准入拒绝的回合可能已经做过工**：入站事件被普通准入拒掉会给出原因，**再提交前必须先把这一轮结清**（失败的一轮也可能已执行过部分动作），否则重复提交会把已发生的副作用再做一遍。
+- **★已有耐久队列的消息走自己的恢复策略**：外发已进 durable delivery queue 的消息不归本次重试管；别用"重发"覆盖队列里的恢复。
+- **★别拿退役开关修新问题**：不能靠恢复已退役的 `agents.defaults.heartbeat` 配置去修投递；空 scratch 会跳过不等于缺失 scratch 也跳过（两者判定不同）。
+- **判据**：用户说"机器人不理我" ⇒ 先按策略/权限/通道规则三查，而不是先重启；说"任务没跑" ⇒ 先看 `activeHours`/`idleOnly`/`skipIfScratchEmpty` 是否按设计挡掉了。与 r1252B-1（入站去重与防抖）分工：那条管**消息进来**，本条管**消息出去与准入后残留**，重叠约 25%。
+- **提升层**：工作流（投递排障顺序）／可复用 Skill（通道上线检查单）。触发词：connected but not flowing、directPolicy block、quiet success、missing owner route、admission rejected、durable delivery queue。

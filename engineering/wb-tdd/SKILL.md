@@ -1,7 +1,7 @@
 ---
 name: wb-tdd
 description: 测试先行的红-绿循环：先与用户确认测试缝（seam），只在公开接口上写行为测试，拒绝实现耦合、同义反复与"先写全部测试再写实现"的横切；一次一个垂直切片，重构留给评审阶段。用于新功能、修 bug 要先有失败测试、或用户提到 TDD / 红绿重构 / 集成测试时。
-version: 1.4.7
+version: 1.5.0
 display_name: 测试先行
 display_name_en: Test-Driven Development
 agent_created: true
@@ -169,3 +169,14 @@ TDD 是 **红 → 绿** 的循环。本技能不重复"先写测试"这句口号
 - **★相关要求未验证时不得宣布验收完成**：改记"剩余缺口 + 下一次有区分力的检查"，**不要反复重试到绿**。
 - **★边界**：只约束与改动行为/验收标准相关的失败；独立确认的基础设施故障可单列跟踪，但**被它挡住的检查仍标 `blocked` 或 `not run`**，不并入"通过"。
 - **分工**：r1315C-1 管"绿测试的三个前提"；本条管**验证记录里失败证据的保留与归因纪律**，重叠约 30%。→ **提升层**：工作流（验证记录四字段：失败项/日志/重试前改动/缺口）／可复用 Skill（一问：这条绿是"后来成了"还是"本来就行"）。触发词：preserve failures、material failure retained、passing retry is not attribution、recovery vs resolution、blocked not run、retry until green。
+
+## r1402C-1 · 付费副作用的证明契约：四态必须分清、被拒的结果也算"已买"、本地错误不许静默再买一次（来源：docs.openclaw.ai `help/testing/boundary-scenarios.md`，3,855 B，2026-12-17 r1402C 实拉；逐串命中 `Keep a paid provider result or never request it` / `Preflight predictable failures before calling` / `Distinguish not sent, uncertain, completed, and persisted; reconcile uncertainty` / `Exactly-once claims need proof retries cannot duplicate effects` / `Inject relevant failures and assert physical requests/usage, including rejected results` / `Local processing errors must not silently buy another call` / `preserve valid results without bypassing redaction, cancellation, or authority` / `A regression must fail on the original defect, not fixture setup; report unavailable baseline proof` / `Support cost/performance claims with comparable request counts, input/cached/output tokens, and latency; name model, route, and conditions` / `Live cache or billing claims need live evidence; label estimates`）
+
+- **★付费结果要么留下、要么根本别发**：可预判的失败先在前置检查里挡掉，别拿真钱去试错。
+- **★四态必须分开记：未发送 / 不确定 / 已完成 / 已持久化**；**不确定必须对账**，不能含糊地当成功或当失败。→ 判据：日志里只有"成功/失败"两态的系统，一定在重复计费或静默丢结果。
+- **★"被拒绝的结果"也算买过**：断言物理请求与用量时**必须包含被拒响应**；只统计"成功次数"的账单是自欺。
+- **★exactly-once 需要证明"重试不会重复副作用"**，不是声明一遍就成立；**本地处理错误绝不允许静默再买一次调用**，也不许为了"保住结果"绕过脱敏、取消与授权。
+- **★证明要写清限界**：回归必须先在**原缺陷**上失败（不是 fixture 设置失败）；拿不到基线证明就如实写"不可得"，不要拿旁证顶替。
+- **★成本/性能声明要可比的请求数、输入/缓存/输出 token 与延迟，并点名模型、路由与条件**；线上缓存或账单结论要线上证据，估算必须标注。
+- **判据**：有人说"加了重试，成功率上去了" ⇒ 查四态里"不确定"有没有被吞；有人说"缓存命中率提升" ⇒ 查有没有同等口径的请求数与 token 分项。与库内 `wb-execute-discipline` 的幂等/重试条款（重叠约 35%）分工：那条管**请求侧不重复**，本条管**账单侧四态与证明限界**。
+- **提升层**：工作流（付费调用的验收清单）／可复用 Skill（成本声明模板）。触发词：paid result、not sent/uncertain/completed/persisted、rejected results、exactly-once proof、baseline proof unavailable、label estimates。

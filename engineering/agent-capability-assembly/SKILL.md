@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.6.0
+version: 1.7.0
 agent_created: true
 module: EN
 description: >-
@@ -126,3 +126,12 @@ description: >-
 - **★过期审批先对账再选重放**：到期项由审批写者先结清，再挑待批；**该会话与该审阅者之外的审批活动不会让重放失效**（别把别的会话的动静当成本会话失效）。
 - **判据**：客户端"重连后收不到审批了" ⇒ 先查重订阅是否漏了 opt-in；"重放里混了已过期的" ⇒ 查对账在前还是在后。与 `system/rule-gate-authoring` r1397B-4（审批门的绕过面，重叠约 25%）分工：那条管**谁能绕过审批**，本条管**审批事件的订阅面与重放一致性**。
 - **提升层**：工作流（人机审批接入）/ 可复用 Skill（订阅式审批检查单）。触发词：includeApprovals、approvalReplay、revision-checked、not sticky、operator.approvals。
+
+## r1402C-2 · 能力装配的所有权分割：核心管编排/回退/配置/凭据，插件只管厂商行为；扩展必须"类型化可选"（来源：docs.openclaw.ai `plugins/architecture-internals/runtime-helpers.md`，8,341 B，2026-12-17 r1402C 实拉；逐串命中 `Keep TTS policy, fallback, and reply delivery in core` / `Use speech providers for vendor-owned synthesis behavior` / `Keep orchestration, fallback, config, and channel wiring in core` / `Keep vendor behavior in the provider plugin` / `register one typed media-understanding provider instead of a generic key/value bag` / `Additive expansion should stay typed: new optional methods, new optional result fields, new optional capabilities` / `toolsAlsoAllow accepts exact, uniquely owned tool names registered by the calling plugin. Core and ambiguous names are rejected` / `It is additive to the normal profile, but operator allowlists and denies remain authoritative` / `OpenClaw only honors those override fields for trusted callers` / `Untrusted plugin subagent runs still work, but override requests are rejected instead of silently falling back` / `Plugin-created subagent sessions are tagged with the creating plugin id ... may delete those owned sessions only; arbitrary session deletion still requires an admin-scoped Gateway request`）
+
+- **★一条分界线切两类代码**：**策略/回退/配置/凭据/通道编排留在核心**，**厂商特有行为留在插件**。→ 判据：同一个回退逻辑在核心和一个插件里各写一遍 ⇒ 早晚两套口径；插件里出现凭据解析 ⇒ 越界。
+- **★扩展只能"类型化可选"**：加能力用**新的可选方法 / 可选返回字段 / 可选能力**，不要塞进**泛型 key/value 包**；媒体理解要"一个带 capabilities 的类型化 provider"，不是一个万能字典。
+- **★覆盖权限只对可信调用者生效，且失败方向是"拒绝"**：不可信插件的 `provider`/`model` 覆盖请求**被拒而不是静默回落**；`toolsAlsoAllow` 只接受**调用方插件自己唯一拥有**的精确工具名，**核心工具与歧义名一律拒**，可加性之上 **operator 白名单/禁用仍最高**。
+- **★子会话的删除权按"谁创建"**：插件创建的子会话打上创建者 id，**只能删自己拥有的**；删任意会话仍需管理员级网关请求。
+- **判据**：插件"能改模型但改了没生效" ⇒ 查是否走了静默回落（应该是显式拒绝）；"加了个能力结果 schema 炸了" ⇒ 查扩展是不是塞进了非类型化包。与 `system/mcp-builder` 的工具契约条款（重叠约 30%）分工：那条管**对外暴露什么**，本条管**核与插件谁拥有哪一段**。
+- **提升层**：工作流（插件评审清单）／可复用 Skill（所有权分割表）。触发词：core owns orchestration、vendor-owned behavior、typed provider、toolsAlsoAllow、untrusted override rejected、owned sessions only。
