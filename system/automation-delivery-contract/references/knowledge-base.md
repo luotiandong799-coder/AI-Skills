@@ -187,3 +187,13 @@
 - **★"在等"要不要计费要分两类**：显式等待会话或执行槽容量时**暂停预算**，准入后**恢复剩余时间**；而 preflight 记忆检查点与压缩属于**在干活**，不按"准备卡住"处理，仍计入同一墙钟。
 - **判据**：日志里出现"模型尝试超时"与"作业超时"两个不同数字时必须能说清各管哪段；若某作业每次失败后从零开始计时到 48h，说明墙钟被降级重置了。与 `system/automation-delivery-contract` 既有投递条款（重叠约 20%）分工：那条管"投没投到"，本条管"时间账怎么记"。
 - **提升层**：工作流（超时排障顺序）／可复用 Skill（作业超时预算表）。触发词：60-minute watchdog、independent deadline、fallback resets、pause the budget、setup timeout、preflight compaction counts。
+
+## r1404A-1 · 公告投递的去重凭证：只有"已验证的同内容发送"能顶替终态，重试与重置都不改写归属（来源：docs.openclaw.ai `cli/cron.md`，47,043 B，2026-12-17 r1404A 实拉；逐串命中 `announce sends the final result unless a verified matching send already did so (progress sends with final: false don't count), then adds confirmed delivery to the destination chat's transcript` / `Retries do not duplicate results` / `Resetting an explicitly configured external destination does not stop delivery: the result enters its current session` / `Implicit agent-turn announcements and routeless WebChat results follow the creating conversation through message edits, branch switches, and resets; they fail visibly if it was deleted` / `Command and script announcements retain an already resolved route without a source-generation check` / `A confirmed external send remains delivered, with a warning if the conversation write fails` / `--delivery-target owner` resolves a positively identified owner DM dynamically instead of following the last group conversation`）
+
+- **★"发过了"必须有凭证**：announce 发终态，**除非**已有内容匹配且已验证的发送；中途 progress 的 `final:false` **不算**凭证。判据：把"中途发过一条"当已投递 → 终态就丢了。
+- **★去重靠凭证不靠频控**：重试不产生重复结果；确认成功的外部发送即使会话写入失败也仍算已投递，只给告警。
+- **★归属跟着"当前会话"走**：显式外部目的地被重置**不阻断**投递，结果进其当前会话；隐式 announce 与无路由 WebChat 结果跟随创建会话穿越消息编辑/分支切换/重置，**会话被删则可见失败**，不静默吞掉。
+- **★命令/脚本的路由解析一次沿用到底**：已解析路由不再做 source-generation 校验（无创建会话的旧作业也能投）。
+- **★owner 定向是动态解析**：`--delivery-target owner` 只解析"确证过的 owner DM"，不跟最后一个群聊；不能与 `--to`/`--thread-id`/`--webhook` 并用；设显式收件人即覆盖 owner 定向。
+- **判重**：`verified matching send` 全库 0 命中；与 r1403C-1（跨会话溯源）、r1402C-3（投递排障三查）分工：本条管**终态去重的凭证与归属演进**，重叠约 25%。
+- **提升层**：工作流（投递对账）／可复用 Skill（公告去重检查单）。触发词：verified matching send、final:false 不算、retries do not duplicate、route reset、delivery-target owner。

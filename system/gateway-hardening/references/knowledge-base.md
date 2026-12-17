@@ -135,3 +135,14 @@
 - **★合成结果的语义是"结果未知"**：它要求模型**只重试只读或可安全重复的操作**，可能已产生副作用的先核实现状再动；Responses 系保留自己的 `aborted` 占位；**两种占位都不能证明工具没运行过**。判据：把占位当"未执行"就会重跑有副作用的动作。
 - **★换模型时先归位再删元数据**：异步工具结果在切模型重放时**先移回原调用旁**，再删旧模型的 async 元数据；匹配前 trim 两端的 ID 空白，否则真结果会被当成缺失、错补成合成错误。
 - 提升层：**工具**（重放协议的配对规则）＋**工作流**（失败恢复时的重试边界）。触发词：synthetic error results、ambiguous extras dropped、occurrence-based pairing、aborted 占位不等于未运行、trim ID、异步结果归位。
+
+## r1404A-2 · 失败告警的三层解析与事件归并：恢复只在成功完成时成立，跳过与投递未知都不算（来源：同上页 `cli/cron.md`，47,043 B，同轮实拉；逐串命中 `Failure notifications resolve in this order` / `with a 1-hour cooldown; the same unresolved failure repeats at most daily` / `Repeated failures with the same cause stay grouped into one incident across Gateway restarts` / `Successful completion clears the incident silently; the recovery stays in automation history` / `Skipped runs and unknown delivery outcomes do not count as recovery` / `delivery.bestEffort: true suppresses inherited/default execution alerts, but not an explicit per-job policy` / `Terminal one-shot failures bypass after` / `Operator cancellations and runs retired by a Gateway restart stay quiet` / `A failed run never disables a job` / `status: "ok" with completionStatus: "failed" does not increment the execution streak or backoff` / `An alert never retries the primary route that just failed`）
+
+- **★解析顺序固定三层**：作业 `failureAlert` → 作业 `delivery.failureDestination` 覆盖全局 `cron.failureAlert`（mode/channel/to/accountId）→ 作业主 announce 目标；三层都不落地才算"无路由"。
+- **★告警节流按"事件"不按"运行"**：首个失败即告警、1 小时冷却；同一未解决原因**最多每日一次**；跨 Gateway 重启同因**合并为一个 incident**，只有原因或目的地变了才可在冷却后另报。判据：同一故障刷屏 ⇒ 按运行次数计数了，没按 incident。
+- **★"恢复"的唯一证据是成功完成**：成功完成静默清除 incident，但恢复记录留在 automation history；**跳过运行、投递结果未知都不算恢复**——否则故障被一次"跳过"抹掉，人以为好了。
+- **★投递失败与执行失败分账**：`status:"ok"` + `completionStatus:"failed"` **不增执行 streak 与 backoff**；投递告警走备用目的地、不设 after 阈值，且**永不重试刚失败的主路由**。
+- **★抑制层级要分清**：`delivery.bestEffort:true` 只压继承/默认执行告警，压不住显式每作业策略；`failureAlert:false` 关执行与必需投递告警；全局 `enabled:false` 只在作业无自有对象时断继承；改 `failure-alert-to` 会清旧 topic，除非同一次编辑给 `failure-alert-thread-id`。
+- **★三种不该告警**：人工取消、被 Gateway 重启退役的运行、瞬时失败的调度器修复回 `NO_REPLY`（公共消息不能自称 cron 来源骗取该豁免）；一次性作业终态失败绕过 after 阈值，直接走修复回合或告警路由。
+- **判重**：`do not count as recovery` 与 `failure-alert-to` 均 0 命中；与 r1403A-3（重启对账）分工：那条管**运行能不能重跑**，本条管**故障怎样归并、何时算好**，重叠约 30%。
+- **提升层**：工作流（故障告警运营）／工具（failureDestination 配置面）。触发词：failureAlert 三层、incident 归并、1-hour cooldown、skipped ≠ recovery、bestEffort、never retries failed route。

@@ -60,3 +60,13 @@
 - **★安静检查与执行失败都不覆盖上次有效结果**：quiet check 通过、或本次运行失败，都**不覆盖**上次有意义的结果，也**不往会话追加结果样板**；上次有效结果随作业保存，作为下一次提示的有界上下文——**即使最终回复是静默的**。
 - **★它不是投递重试队列**：`no_change` 只是让 runner 投递静默，**不承担重投**；要重投得走投递契约那条路径，两者不能互相顶替。
 - 判重：`needs_attention` 全库 0；`skipIfScratchEmpty` 7/6 已在本技能既有小节，故不重复落地，只取"五态＋可见性配对＋不覆盖上次结果"。提升层：**工作流**（静默自动化的结果账本）＋**可复用 Skill**（消息自动回复的状态机）。触发词：五态结果、no_change 免摘要、needs_attention 保持可见、quiet check、上次有效结果、不是重试队列。
+
+## r1404A-3 · 终态是"交付物"不是"状态更新"：静默令牌逐字判定，待决后代保留归属（来源：同上页 `cli/cron.md`，47,043 B，同轮实拉；逐串命中 `Isolated automation turns require a final deliverable rather than an interim status update` / `Recorded pending-descendant work retains ownership of the eventual answer; the scheduler does not infer completion or pending work from acknowledgment prose` / `only a completed final whose entire text trims to uppercase NO_REPLY` / `Reasoning the model closes with a tag such as </think> before that exact token counts as the same silent final` / `The terminal producer records this decision; delivery does not reparse the reply` / `A literal leading NO_REPLY\n strips that one control line and delivers the rest unchanged` / `Lowercase no_reply, NO_REPLY., quoted or JSON forms, and a trailing NO_REPLY after a report are visible text` / `ok (suppressed)` / `empty`, `silent`, `heartbeat`, or `channel_transform`）
+
+- **★"我收到了 / 正在处理"不算交付**：隔离自动化回合必须有**终态交付物**；调度器**不从致谢散文推断完成**，也不从它推断还有待决工作。
+- **★待决后代保留终态归属**：已登记的下游工作仍拥有最终答案的所有权，上游不能替它宣告完成。
+- **★静默只有一个逐字开关**：整段文本 trim 后**全等于大写 `NO_REPLY`** 才抑制直发与兜底摘要；模型以 `</think>` 之类标签收尾后接同一 token 也算；**由终态生产者记录该判定，投递端不二次解析**。
+- **★控制行与正文要分清**：字面**行首** `NO_REPLY\n` 只剥离这一行控制指令，其余原样投递；小写、带标点、引号/JSON 包裹、或报告末尾再出现 `NO_REPLY` 都属于**可见正文**。
+- **★状态标签三分**：`ok (suppressed)`（有意抑制，附 `empty`/`silent`/`heartbeat`/`channel_transform` 原因）≠ `ok (not delivered)`（执行成功但真投递失败）≠ `delivery unknown`（未确认，含等不到响应头的 webhook 超时；**不宣称失败**，JSON 执行状态仍 ok）。
+- **判重**：`ok (suppressed)`、`pending-descendant`、`strips that one control line` 均 0 命中；`deliverySuppressionReason` 库内 35 处（`ei-reliability`）只讲"有原因码"，本条补**逐字判定与三种状态标签的分界**，独有增量 ≥40%，合并保留。与 r1403B-3 五态分工：那条管**结果记什么**，本条管**终态怎样才算交付/静默**。
+- **提升层**：工作流（静默自动化收尾）／可复用 Skill（终态判定检查单）。触发词：final deliverable、pending-descendant、trim 全等大写、leading control line、ok (suppressed)、delivery unknown。
