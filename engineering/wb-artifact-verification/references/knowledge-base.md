@@ -7483,3 +7483,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★三条"不修补"纪律**：恢复自动失败 → 记一条省略日志并**继续处理当前这条**（不阻塞）；附件没有可复用的本地媒体 → 标"不可用"，**不拿旧媒体顶替**；补数据动作**不得改写既有转录**。
 - **★判据**：出现"我们库里还有一份"的念头时先问——它的权威源是谁、两份不一致时听谁的；答不出就是影子副本，正在酝酿对账地狱。
 - **提升层**：工作流（外部权威源的单副本原则）。
+## r1415A-3 · 审核通过的是"包"，不是"包连着的服务"，更不是它以后会调的工具（来源：https://docs.openclaw.ai/clawhub/managed-mcp.md，8,197B，2026-12-18 r1415A 实拉；逐串命中 `Scanning covers the published files and configuration; it does not certify the remote provider or its future tools` / `--dry-run checks definition fields only. Icon decoding, endpoint compatibility, and security scans run during publication` / `Publication does not provision hosting, register a client, verify domain control, prove callback/runtime compatibility, establish account eligibility, complete consent, or execute an authenticated tool call`；全库 `does not certify the remote provider` 0、`checks definition fields only` 0）
+- **★审核范围要写清边界**：扫描覆盖**已发布文件与配置**；**不认证远端服务方，也不认证它以后上架的工具**——今天这个包干净，不代表下周这个服务加的工具还干净。
+- **★dry-run 只验字段**：图标解码、端点可达/兼容、安全扫描都在**真正发布时**才跑 ⇒ dry-run 全绿不等于能发布，别拿它当发布前验收。
+- **★发布不代做的一串事**：不建托管、不注册客户端、不验域名归属、不证回调与运行时兼容、不确认账号资格与用户同意、不替跑一次带认证的工具调用。这些都得人办。
+- **判据**：验收一个第三方集成，把结论写成三段——"包本身过了什么"／"服务方谁审的"／"账号与授权谁验的"；三段缺一段就不能写"可用"。
+- **提升层**：输出校验（验收结论的适用边界）／可复用 Skill（第三方集成评估模板）。
+- 触发词：第三方插件、审核通过、dry-run、能不能用。

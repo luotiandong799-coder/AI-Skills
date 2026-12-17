@@ -9038,3 +9038,11 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **与 r1412A-1 分工**：白名单回答「用哪个」，路由表回答「怎么用对」。
 - **提升层**：可复用 Skill（容量治理）+ 工作流（先拉文档后动手）。触发词：文档路由表、参数外包、SKILL.md 行数上限、source of truth、先拉文档。
 
+## r1415A-2 · 分发有两个不对称：发布不会替已装副本升级，下架也不会卸载已装副本（来源：https://docs.openclaw.ai/clawhub/managed-mcp.md，8,197B，2026-12-18 r1415A 实拉；逐串命中 `Installed copies retain their existing files and settings until the user updates the plugin through OpenClaw's normal update flow` / `Publishing does not remotely force a reinstall on gateways` / `Unpublishing stops new availability through normal package policy; it does not uninstall existing copies` / `A changed icon cannot replace an existing version's bytes`；全库 `does not uninstall existing copies` 0、`retain their existing files` 0）
+- **★发布≠推送**：发新版本只让"新安装"拿到新版；**已装副本保留原文件与设置，直到用户按常规更新流程自己更新**。所以"我发了补丁"和"用户用上了补丁"是两件事，版本号变了不等于问题消失。
+- **★下架≠卸载**：unpublish 只停新分发，**已装副本继续在跑**。要收回必须另走卸载/禁用路径；把"已下架"当成"已止血"是常见误判。
+- **★同一版本字节不可换**：连换个图标都算新版本——想"原地改一下"是不行的。要改就得升版本，历史版本留着。
+- **判据**：宣布"已修复/已下线"前先问两句：目标机器上是新装还是旧副本？收回走的是下架还是卸载？两句答不齐就别宣布。
+- **与既有条分工**：既有"版本不可变/immutable"（多批）只讲**发布侧不可改写**；本条补的是**消费侧两个不对称**（不自动升级、下架不卸载）。
+- **提升层**：工作流（发布—生效—收回全链路）／可复用 Skill（发布公告口径）。
+- 触发词：已发布、已下架、用户还是旧版、怎么强制更新。
