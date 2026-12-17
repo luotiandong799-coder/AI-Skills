@@ -27531,3 +27531,18 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★原文口径**：个人库发布后**不替换当前会话已选中的技能版本**，要**显式 attach / refresh** 才在**下一轮**生效；发布响应只告诉你"哪个 skill、哪个 revision、何时可用"。
 - **★同构到本地文件式技能库**：改完 `SKILL.md` **不等于当前会话已用上新版**——会话里已加载的是读入时的副本，想立刻用新规必须**重读文件**；跨轮/跨会话才自动吃新版。→ 判据：**"已保存/已提交"与"本轮生效"是两件事**，报告里要分开写，别把刚写的规则当成已遵守的规则。
 - **提升层**：工作流（改完→重读→再用）/ 可复用 Skill（生效确认清单）。触发词：发布不等于生效、attach/refresh、下一轮生效、改完重读、revision 可用时间。
+
+## r1412B-2 · 停止不是一个动作，是一张「来源 × 对象」矩阵（来源：OpenClaw `concepts/session-controller.md` 29,677B，2026-12-18 r1412B 本轮 `.md` 实拉，`## Stop semantics` 表）
+- **原文**：九类来源各自成行——`channel-user`(`/stop`)、`client-session`(`chat.abort`/`sessions.abort`/`/acp cancel`)、`client-run`(单 run ID)、`talk`、`mutation`、`interrupt`、`restart`、`operator-revocation`、`watchdog`/`supersede`；列是三样东西：**运行中的 run / 会话里排队的输入 / 受控子代理**。
+- **差异举例**（原文可核）：`/stop`＝中止运行＋取消全部排队＋停子代理；**单 run 的 abort 只取消那一条排队输入**；talk 的语音取消**保留排队**；`interrupt`/`restart`/`watchdog` **保留排队与子代理**（restart 只是"安静地停"子代理、保留已接受的用户输入）。
+- **判据**：笼统写一个"取消"会两头出错——连排队输入和子代理一起误杀，或只停了当前 run 而让排队任务继续在后台跑。**先列矩阵（来源 × 三列对象），再实现停止**。
+- **补一条边界**：被停掉的回复**保留已流出的文本**；保存只做一次，重启/超时走各自结局，避免同一段出现两次。
+- **提升层**：工作流（取消语义设计）。触发词：停止矩阵、取消排队输入、子代理级联、/stop 语义、部分输出保留。
+
+## r1412B-3 · 授权在入口判定，但必须随延迟效果带走并在「动手前」重校验：来源标签、run ID、标志位都不是授权
+- **原文**：`Authorization policy belongs at ingress, but its live host-owned assertion travels with delayed effects. A source label, run ID, or clearWaiting flag is not authorization. Revalidate after waits and immediately before cancellation.` / `Delayed active cancellation of operation A cannot retarget its successor B.`
+- **判据**：等待（异步准备、排队、人审）期间权限可能已变，入口通过≠执行时仍有权限；**标签与 ID 是来源说明，不是凭证**——它们可伪造、可过期。
+- **推论一**：延迟操作绑定"捕获时的实例"，不得落到后继实例上（A 的取消不能打到 B）；选择待处理输入的时点是一次性的边界，边界之后到达的属于下一次操作。
+- **推论二**：**终态不可覆盖**——已停止/已完成的后端拒绝被 supersede；watchdog 到期要单独的收尾转移，别反复调用一个注定被拒的 stop。
+- **提升层**：工作流（权限时序）+ 工具（操作绑定）。触发词：入口判定、延迟操作重校验、标签不是授权、A 不能打到 B、终态不可覆盖。
+

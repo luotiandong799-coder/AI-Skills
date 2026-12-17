@@ -12814,3 +12814,12 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **由此得到的分层写法**：**仓库级共享约定**（编码规范、提交格式、通用禁忌）放根；**组件专属约定**放各自目录；**个人偏好**单独一份且不进版本库。把组件专属内容塞进根文件，等于让每次会话都为不相关的模块付上下文成本。
 - **判据**：**"放哪一层"由"谁需要它"决定，不由"写起来方便"决定**——根文件只留所有人都要遵守的。
 - **提升层**：工作流（指令文件分层）/ 可复用 Skill（写在哪一层）。触发词：指令文件分层、祖先加载、懒加载、兄弟不加载、根文件只放共享约定、个人偏好单独文件。
+
+## r1412B-1 · 共享知识集 vs 私有知识：集中「改一次全员生效」换来的是「不可回退」（来源：n8n《Collections》`docs.n8n.io/build/agentic-context-management/collections.md` 12,435B，2026-12-18 r1412B 本轮 .md 实拉）
+- **原文**：`Use a collection for files that more than one agent needs` / `Use an agent's own knowledge base for files that only that agent needs` / `A change to a collection reaches every agent that uses it on the agent's next run, including published agents. You don't need to publish the agents again` / `Collections have no versions. You can't go back to an earlier state of a collection` / `The agent gets the name and description of each collection when it looks through its knowledge, and uses them to pick the collection that a request needs` / `Agents search the files for matching text, not by meaning. Use the words your users use in file names and in the files`。
+- **① 归属按受众分**：多个 agent 都要用 → 集中集合；只有一个用 → 它自己的知识库。别把专属资料塞进共享池，也别让每个 agent 各存一份要同步的副本。
+- **② 集中的代价是不可回退**：改一次全员下次运行生效、无需重发布，但**没有版本、回不到旧态**。→ 需要能回滚的资料就不要放集合；放进去了就等于接受"只能向前"。
+- **③ 描述即路由键**：agent 只凭集合的**名称与描述**挑集合，描述含糊＝选错池子；这跟技能 description 决定触发是一回事。
+- **④ 关键词匹配不是语义匹配**：文件名与正文要用**用户会说的词**，否则搜不到；语义检索的直觉在这里会害人。
+- **提升层**：工作流（知识归属与变更代价）。触发词：共享知识集、集合无版本、描述即路由、关键词非语义。
+
