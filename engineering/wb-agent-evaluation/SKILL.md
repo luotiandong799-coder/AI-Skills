@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.244.1
+version: 1.245.0
 module: VI
 modules: VI
 ---
@@ -490,4 +490,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★分层边界**：只写文件、不校验真实提示的，属集成测试，不进行为评测套件——混进来会把"接线通了"记成"模型会了"。
 - **判据**：一条用例如果把断言删掉、只留提示词，仍然"通过"——它测的是运气。
 - **提升层**：工作流（评测断言口径）／可复用 Skill（用例自检清单）。触发词：断言行为不判散文、waitForToolCall、positive assertion、workspace files、integration-only。
+## r1399B-2 · 技能评估先静态后动态，且必须能 compare 前后（来源：GitHub `openai/plugins`·`plugins/plugin-eval/README.md`，8,271 B，SHA `052a1761`，2026-12-17 r1399B 经 GitHub MCP 实拉；逐串命中 `analyze, explain-budget, and measurement-plan are deterministic local workflows` / `benchmark runs real codex exec sessions in isolated temp workspaces` / `compare <before.json> <after.json>` / `Review the generated benchmark configuration before running it, especially when the target project or prompts did not come from you` / `Keep generated .plugin-eval/ artifacts and local node_modules/ directories out of commits`）
 
+- **★四段顺序固定：静态 → 预算 → 计划 → 真跑**：`analyze`（只读文件出报告）→ `explain-budget`（**真跑之前先算成本**）→ `measurement-plan`（出测量方案，可改）→ `benchmark`（在隔离临时工作区跑真实会话，产物落 `.plugin-eval/runs/`）。→ 判据：先静态后动态、先算钱再跑；跳过前三段直接跑基准＝拿钱换一个不知道要看什么的结果。
+- **★跑别人给的基准配置前先审**：目标项目或提示词不是你写的，必须先看配置再执行（那是别人的指令在跑你的会话）。→ 判据：任何"外部提供的测试脚本/提示"都按不可信输入处理。
+- **★改动有效性靠 before/after `compare`，产物不入库**：只说"改完感觉更好"不算，要有两份结果与差异报告；`.plugin-eval/` 与本地 `node_modules/` 默认排除。
+- **判重与层**：`wb-agent-evaluation` 讲评估方法论（轨迹/判据/消融），本条讲**评估工具链四段时序与产物治理**，重叠约 30%；提升层＝工具（评估 CLI 四命令）／工作流（成本前置 + 前后对比）。

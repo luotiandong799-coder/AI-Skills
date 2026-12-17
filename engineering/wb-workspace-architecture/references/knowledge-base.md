@@ -377,3 +377,11 @@
 - 插入是拷贝，双向不联动——"统一升级"不成立。
 - 权限：Normal 看不到列表、删除限 Owner/Admin，但任何能编辑目标流的人都能插入已发布片段。
 - **提升层**：可复用 Skill（接缝设计）／工作流（片段库治理）。
+
+## r1399B-3 · 同一份清单文本，用户级与工作区级解析到两个不同目录（来源：GitHub `openai/plugins`·`plugins/plugin-eval/README.md` 8,271 B，SHA `052a1761`，2026-12-17 r1399B 经 GitHub MCP 实拉；逐串命中 `in ~/.agents/plugins/marketplace.json, ./plugins/plugin-eval resolves to ~/plugins/plugin-eval` / `in <workspace>/.agents/plugins/marketplace.json, ./plugins/plugin-eval resolves to <workspace>/plugins/plugin-eval` / `This makes the plugin available across workspaces` / `Restart Codex so it reloads the local marketplace` / `make sure ./plugins/plugin-eval exists relative to the workspace root, or update the source.path accordingly`）
+
+- **★`source.path` 是相对"清单所在层的父目录"，不是相对仓根**：`~/.agents/plugins/marketplace.json` 里的 `./plugins/x` → `~/plugins/x`；`<workspace>/.agents/plugins/marketplace.json` 里的**同一字符串** → `<workspace>/plugins/x`。→ 判据：**同一段清单文本换位置就变义**；搬清单必须同步改 `source.path`，否则装完指向空目录。
+- **★只有两档作用域**：用户级（`~/plugins` + `~/.agents/plugins`，跨工作区可用）与工作区级（`<workspace>/plugins` + `<workspace>/.agents/plugins`，只在该仓）。→ 判据：先定"给谁用"再选目录，不存在第三档折中。
+- **★装的是符号链接，不是副本**：把包目录 symlink 进 `~/plugins` 或 `<workspace>/plugins`，改一处全端生效；改完要**重启客户端**才重载清单。→ 判据：复制安装＝以后每次升级都要逐处同步。
+- **判重**：`~/plugins` 全库 0 命中；`00_总目录` 里的用户级/工作区级条目讲的是**技能仓库层**（`D:\腾讯AI\skills` 与工作区），与本条讲的**插件清单解析层**不同轴，重叠约 30%。
+- **提升层**：工具（安装位置与路径解析）／工作流（分发作用域选择）。

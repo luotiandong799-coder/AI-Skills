@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.14.0
+version: 1.15.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -475,3 +475,11 @@ modules: EI,TI
 - **★插入是拷贝，双向不联动**：改原片段不影响已用它的流，改流也不回写片段。→ 判据：把"统一升级"当卖点就会翻车；要统一就得重新插入或另建版本。
 - **★可见性 ≠ 可编辑**：Normal 角色看不到片段列表，删除仅 Owner/Admin，但**任何能编辑目标工作流的人都能插入已发布片段**。→ 判据：片段等于"组织级已审代码"，谁能编辑流谁就能把它搬进自己的流。
 - **提升层**：可复用 Skill（复用单元的接缝设计）／工作流（片段库治理：发布、版本、拷贝语义）。
+
+## r1399B-3 · 同一份清单文本，用户级与工作区级解析到两个不同目录（来源：GitHub `openai/plugins`·`plugins/plugin-eval/README.md` 8,271 B，SHA `052a1761`，2026-12-17 r1399B 经 GitHub MCP 实拉；逐串命中 `in ~/.agents/plugins/marketplace.json, ./plugins/plugin-eval resolves to ~/plugins/plugin-eval` / `in <workspace>/.agents/plugins/marketplace.json, ./plugins/plugin-eval resolves to <workspace>/plugins/plugin-eval` / `This makes the plugin available across workspaces` / `Restart Codex so it reloads the local marketplace` / `make sure ./plugins/plugin-eval exists relative to the workspace root, or update the source.path accordingly`）
+
+- **★`source.path` 是相对"清单所在层的父目录"，不是相对仓根**：`~/.agents/plugins/marketplace.json` 里的 `./plugins/x` → `~/plugins/x`；`<workspace>/.agents/plugins/marketplace.json` 里的**同一字符串** → `<workspace>/plugins/x`。→ 判据：**同一段清单文本换位置就变义**；搬清单必须同步改 `source.path`，否则装完指向空目录。
+- **★只有两档作用域**：用户级（`~/plugins` + `~/.agents/plugins`，跨工作区可用）与工作区级（`<workspace>/plugins` + `<workspace>/.agents/plugins`，只在该仓）。→ 判据：先定"给谁用"再选目录，不存在第三档折中。
+- **★装的是符号链接，不是副本**：把包目录 symlink 进 `~/plugins` 或 `<workspace>/plugins`，改一处全端生效；改完要**重启客户端**才重载清单。→ 判据：复制安装＝以后每次升级都要逐处同步。
+- **判重**：`~/plugins` 全库 0 命中；`00_总目录` 里的用户级/工作区级条目讲的是**技能仓库层**（`D:\腾讯AI\skills` 与工作区），与本条讲的**插件清单解析层**不同轴，重叠约 30%。
+- **提升层**：工具（安装位置与路径解析）／工作流（分发作用域选择）。

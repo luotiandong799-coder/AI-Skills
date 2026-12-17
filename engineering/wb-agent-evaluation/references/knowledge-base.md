@@ -2450,4 +2450,9 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - 校验规则 `positive-assertion`（error 级）：每条用例至少断言一次工具调用（`waitForToolCall`）或工具参数，否则不算行为评测。
 - `workspace-setup`：涉及读写文件必须在 `files` 元数据声明；`Integration-only testing`（只写文件不校验真实提示）属集成测试，不进行为评测。
 - 判据：删掉断言只留提示词仍"通过"的用例，测的是运气。触发词：assert behavior not prose、waitForToolCall、positive assertion。
+## r1399B-2 · 技能评估先静态后动态，且必须能 compare 前后（来源：GitHub `openai/plugins`·`plugins/plugin-eval/README.md`，8,271 B，SHA `052a1761`，2026-12-17 r1399B 经 GitHub MCP 实拉；逐串命中 `analyze, explain-budget, and measurement-plan are deterministic local workflows` / `benchmark runs real codex exec sessions in isolated temp workspaces` / `compare <before.json> <after.json>` / `Review the generated benchmark configuration before running it, especially when the target project or prompts did not come from you` / `Keep generated .plugin-eval/ artifacts and local node_modules/ directories out of commits`）
 
+- **★四段顺序固定：静态 → 预算 → 计划 → 真跑**：`analyze`（只读文件出报告）→ `explain-budget`（**真跑之前先算成本**）→ `measurement-plan`（出测量方案，可改）→ `benchmark`（在隔离临时工作区跑真实会话，产物落 `.plugin-eval/runs/`）。→ 判据：先静态后动态、先算钱再跑；跳过前三段直接跑基准＝拿钱换一个不知道要看什么的结果。
+- **★跑别人给的基准配置前先审**：目标项目或提示词不是你写的，必须先看配置再执行（那是别人的指令在跑你的会话）。→ 判据：任何"外部提供的测试脚本/提示"都按不可信输入处理。
+- **★改动有效性靠 before/after `compare`，产物不入库**：只说"改完感觉更好"不算，要有两份结果与差异报告；`.plugin-eval/` 与本地 `node_modules/` 默认排除。
+- **判重与层**：`wb-agent-evaluation` 讲评估方法论（轨迹/判据/消融），本条讲**评估工具链四段时序与产物治理**，重叠约 30%；提升层＝工具（评估 CLI 四命令）／工作流（成本前置 + 前后对比）。

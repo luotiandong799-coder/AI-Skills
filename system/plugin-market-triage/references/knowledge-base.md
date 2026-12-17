@@ -243,3 +243,13 @@
 - **★判据**：问"部署/用户能不能在不碰别人的情况下加、换、删这一个"——能，就必须一行一条；"是不是同一个设置的若干值"——是，才留在 `config` 里。
 - **★与 r1343A-3 分工**：那条讲共享层不许按业务来源分支（实现面）；本条讲**装配单元与注册表 ownership**（配置面），重叠约 40%。
 - **提升层**：工作流（增量 patch 与逐条诊断）+ 可复用 Skill（独立条目三例外）。触发词：bundle patch restates whole list、no per-entry disabled、one invalid fails all、registry.register returns disposer、Service.init。
+
+## r1399B-1 · 插件清单的三个策略位、三种来源、两套清单（来源：GitHub `openai/plugins`·`README.md`（SHA `e901b40b`）与 `.agents/plugins/marketplace.json`，2026-12-17 r1399B 经 GitHub MCP 实拉；逐串命中 `The default marketplace lives at .agents/plugins/marketplace.json` / `API key login users have a separate marketplace at .agents/plugins/api_marketplace.json` / `"authentication": "ON_INSTALL"` 与 `"authentication": "ON_USE"` / `"products": ["CODEX"]` / `"source": "git-subdir"` + `"path": "codex-packages/qodo"` / `required .codex-plugin/plugin.json manifest and optional companion surfaces such as skills/, .app.json, .mcp.json`）
+
+- **★策略位三件写进清单而不是写进说明**：`policy.installation`（如 `AVAILABLE`）、`policy.authentication`（**两档**：`ON_INSTALL` 装时授权 / `ON_USE` 首次调用才授权）、`policy.products`（如 `["CODEX"]`）——后者让同一条目对其它产品不可见。→ 判据：**授权时机是分发决策**：装上就能用选前者，怕空占权限选后者；同一批插件按产品门控制可见性，不必另建清单。
+- **★来源三型，后两型直接把第三方仓纳管**：`local`（仓内相对路径）、`url`（整仓 git 地址）、`git-subdir`（整仓 + 子目录 `path`）。→ 判据：能不 fork 就不 fork——`url`/`git-subdir` 指向上游仓，上游更新即生效。
+- **★按身份分清单，不是一套清单加开关**：默认清单 + `api_marketplace.json`（**API key 登录用户走另一套**）。→ 判据：不同登录方式的能力面不同，清单本身就要分叉，靠条目里的条件字段补不干净。
+- **★清单只做指针，能力自己声明**：`plugin.json` 以 `apps: "./.app.json"`、`mcpServers: "./.mcp.json"` 引外部文件，`interface.capabilities` 显式列出（示例含 `Write`）、`defaultPrompt` 一条、图标与品牌色给相对路径。→ 判据：**写权限不声明就不该有**；清单内联一切会让"同一插件复用给另一产品"变成整段复制。
+- **★清单条目可覆盖展示名**：条目加 `interface.displayName` 即换对外名字（同仓条目 `CrowdStrike Falcon Foundry` 这类）。→ 判据：上架名与仓内名解耦，改文案不动包。
+- **判重**：全库 `ON_INSTALL` / `ON_USE` / `git-subdir` 在 SKILL 层 **0 命中**；`marketplace.json` 仅出现在 `.research/orchivane` 研究笔记（非 SKILL），与本条不重叠。
+- **提升层**：工作流（插件分发与授权时机）／工具（清单字段语义）／可复用 Skill（"上架前四问"：授权在何时、对哪个产品、源在哪、能力声明写了没）。
