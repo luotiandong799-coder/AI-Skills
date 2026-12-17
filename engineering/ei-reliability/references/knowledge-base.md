@@ -2807,3 +2807,10 @@
 - **判据**：告警要等"快速重试也失败"才发，否则每次网络抖动都发一遍告警，人会自动忽略；反过来，把作业超时当 provider 故障处理，会让真正的性能问题被三次快重试掩盖。
 - **提升层**：工作流（重试与告警分层）／可复用 Skill（重试曲线选择）。
 - 触发词：指数退避、30s 1m 5m、告警压噪、provider 瞬时故障、跳过不计退避。
+
+## r1418C-2 · 触发型作业的终点规则：on-exit 遇任何错误即终结，at 走完重试才终结（来源：https://docs.openclaw.ai/cli/cron.md，47,043B，2026-12-18 r1418C 实拉；逐串命中 `ends on any execution error, including a transient one, because retrying would rerun the watched command` / `ends after a permanent error or exhausted retries` / `The job records no auto-disable reason`；全库 `on-exit` 仅削峰条目顺带提及）
+- **★on-exit 作业不做重试**：被监视命令退出即触发一次；**一旦这次执行出错（哪怕瞬时错误）作业就结束**——因为重试会把被监视的命令再跑一遍。这是"重试语义与副作用冲突"的典型：重试单位不是作业，而是它依赖的外部命令。
+- **★at 作业走完重试才结束**：永久错误或重试耗尽后才终结；owner 会收到这次最终失败的通知；**作业不记录 auto-disable 原因**（别去 auto-disable 表里找）。
+- **★判据**：给 on-exit 配"失败重试"是设计错误——要么让被监视命令自己幂等可重跑，要么把重试放在命令内部；对 at 作业，则要分清"永久错误"与"可重试错误"，否则会白等一轮重试。
+- **提升层**：工作流（触发型作业的终点判定）／可复用 Skill（重试单位选择）。
+- 触发词：on-exit、at 作业、瞬时错误也终结、auto-disable、重试单位。
