@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.18.0
+version: 1.19.0
 agent_created: true
 module: SI
 description: >-
@@ -279,3 +279,13 @@ description: >-
 - **提升层**：工作流（重启后状态判定）／工具（后台进程生命周期）。
 - 触发词：重启后命令还在吗、疑似丢失、后台进程通知、macOS 残留、沙箱观察不到。
 
+
+## r1418A-1 · "跳过"是独立第三态：本地模型没起来不算失败，也不吃退避额度
+
+- **★跳过与失败分开记账**：作业指向的本地 provider（base URL 在 loopback、私网或 `.local`）时，isolated 作业在起 agent turn 前先做轻量 preflight——对 `api: "ollama"` / `"openai-completions"` 只探端点连通、不发模型请求；连不上就把这次 run 记成 `skipped`，留到后续排期重试。
+- **★跳过不推进退避、默认也不告警**：`Skipped runs are tracked separately from execution errors. They do not affect retry backoff`；要让失败告警也收到反复跳过，必须显式 `--failure-alert-include-skipped`。
+- **★预检结论有 5 分钟共享期**：排期运行共享同一结论；刚把服务拉起来要立刻验证，用 `openclaw automations run <job-id>` 强制跑一次，别干等下一轮排期。
+- **★`--wait` 只有一种算成功**：退出码 0 仅当 `completionStatus: "succeeded"`；`failed`、`unknown`、执行错误、被跳过、缺 `runId`、超时全部非零。JSON 里 `status` 是载荷执行结果、`completionStatus` 是整次运行，看的是两个字段。
+- **判据**：模型没起来导致没跑，报"跳过"不报"失败"；更不要把它算进"连续失败次数"，否则退避会越拉越长，服务恢复后反而要等更久。
+- **提升层**：工作流（调度失败分诊）／可复用 Skill（定时任务失败三分类：跳过／执行错误／投递未确认）。
+- 触发词：模型没起来、skipped 算不算失败、预检、退避被拉长、--wait 退出码。

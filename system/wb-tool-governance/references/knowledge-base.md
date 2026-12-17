@@ -507,3 +507,11 @@ modules: EI,TI
 - **提升层**：工具（模型级权限上限）／工作流（弱模型加审）。
 - 触发词：exec ceiling、按模型限权、per-run 覆盖、full 权限会话、profile 不等于权限。
 
+
+## r1418A-2 · 定时任务里的"命令作业"在网关里跑，不走 agent 的 exec 审批（来源：https://docs.openclaw.ai/cli/cron.md，47,043B，2026-12-18 r1418A 实拉；逐串命中 `Command jobs run in the Gateway, not through agent` / `Creation and managing other jobs require` / `CLI scratch commands still request`；全库 `命令作业` 0）
+- **★原文**：`Command jobs run in the Gateway, not through agent tools.exec or its approvals.` → 命令类定时作业是一条**绕开工具审批链**的执行通道：能建命令作业的人，等于拿到了直接执行权。
+- **★权限两档**：`operator.write` 的 owner 可以 run / edit / pause / resume / remove **自己**的作业；**创建作业**与**管理他人作业**要 `operator.admin`。CLI 的 scratch 命令仍要 `operator.admin`，而 owner 直接写 scratch 只要 `operator.write`。
+- **★判据**：审"谁能在这台机器上执行命令"时，必须把**定时作业创建权**算进执行面；只审 agent 工具白名单会漏掉这条旁路。
+- **与既有条分工**：既有条讲 agent 侧 exec 天花板与 toolsBySender 交集；本条讲**网关侧的执行旁路**，重叠约 15%。
+- **提升层**：工具（治理面枚举）／工作流（权限评审清单）。
+- 触发词：命令作业绕过审批、operator.write、operator.admin、谁能执行命令、定时作业权限。

@@ -2799,3 +2799,11 @@
 - **★±8–14% 是系统噪声下限**（GPT-4 ±10–12%、Claude ±8–11%、Gemini ±9–14%；越狱抵抗力同模型同测试可 77%→63%）；推论：**证明 <5% 提升必须跨日多次取分布**，单日对比不可判。多日下滑→快速回升往往是**服务事故+回滚**：Anthropic 三起（1M 窗口误路由且粘住、TPU 输出污染混入中文字符、XLA approximate top-k 返错值），最坏小时影响 16% 请求，自家评测漏检因"孤立错误常被自愈"。
 - **★同会话变笨第一主因是上下文污染**（模型看见自己早先错误并延续）→ 连错 2–3 轮即 compact/重开，别加提示词硬撑；配套五条：pin 快照不用浮动别名、记录 model id/参数/延迟、固定任务集每日 canary、长会话失败后重置、模型质量与服务可靠性分栏。
 - 来源：`claude-code-best-practice/reports/llm-day-to-day-degradation.md`（SHA d60bc85e，转引 Anthropic 2025-09 复盘、Scale AI、arXiv 2307.09009）。判重：`8-14%`/`日间波动`/`daily canary` 全库 0。
+
+## r1418A-3 · 定时任务有两套重试曲线：连续错误走 5 档指数退避，provider 瞬时故障先快速重跑再告警（来源：https://docs.openclaw.ai/cli/cron.md，47,043B，2026-12-18 r1418A 实拉；逐串命中 `Recurring jobs use exponential retry backoff after consecutive errors` / `holds failure alerts and owner repair requests until those re-runs also fail` / `Skipped runs are tracked separately from execution errors`；全库 `60m` 退避档 0）
+- **★连续错误**：周期作业连续报错按 `30s, 1m, 5m, 15m, 60m` 指数退避，**下一次成功就恢复正常排期**（不是回到第 1 档再爬）。
+- **★provider 类故障走另一条快路**：网络失败、请求超时、过载、限流、5xx（**不含作业自身的执行超时**）先按 `30s, 1m, 5m` 重跑（若下次排期更早就直接用排期），并且**在"这些重跑也失败"之前压住失败告警与 owner 修复请求**。
+- **★跳过不进退避**：skipped 与执行错误分开追踪，不影响退避档位。
+- **判据**：告警要等"快速重试也失败"才发，否则每次网络抖动都发一遍告警，人会自动忽略；反过来，把作业超时当 provider 故障处理，会让真正的性能问题被三次快重试掩盖。
+- **提升层**：工作流（重试与告警分层）／可复用 Skill（重试曲线选择）。
+- 触发词：指数退避、30s 1m 5m、告警压噪、provider 瞬时故障、跳过不计退避。

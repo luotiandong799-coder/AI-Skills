@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.13.0
+version: 1.14.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -154,3 +154,12 @@ modules: EI
 **预检不等于全量校验**：预检会逐个核对 key 并用 Gateway 事实判定（例如受保护的主会话报失败，哪怕本地配置不同），但**不跑全部生命周期检查**——某些预览结论可能与实际准入不一致，别把预检当保证。
 
 **半完成态要能单独补**：删除已提交但 transcript 归档导出失败时，重跑同一命令**只补该 key 的待导出归档**，报 `archive_recovered` 而不是二次删除；它**不能删掉查找之后新建的会话**，且需要 Gateway 支持缺失会话守卫，老版本会直接拒绝且不删任何东西。
+
+## r1418A-4 · 手动触发有两种语义：强制跑绕过条件门，"到期跑"尊重条件门；入队不等于执行
+
+- **★默认的 `run` 是强制跑**：`openclaw automations run <job-id>` 会**跳过作业的 `trigger.script` 条件门**，直接执行载荷——`agentTurn` 载荷即使门会返回 `fire: false` 也会把模型叫起来。工具侧等价写法是 `action: "run", runMode: "force"`，而默认 `runMode` 是 `"due"`。
+- **★要验条件门就改用 `--due`**：它尊重 `trigger.script`，也**不会让任务提前到期**；`--due --wait` 没入队就按普通"未运行"返回，被门跳过则以非零退出。
+- **★`run` 成功只代表入队**：响应是 `{ ok: true, enqueued: true, runId }`——网关只是持久化预留、接进执行通道，作业可能还在等槽位；网关在派发前退出时，启动只记一条 interrupted receipt（该请求的中断收据），**不进已执行历史**。
+- **★判据**：要拿 `automations runs <job-id> --run-id <id>` 看到结果才算"跑过"；"命令返回成功"≠"作业执行了"。
+- **提升层**：工具（触发语义）／工作流（手动重跑与门禁验证的正确用法）。
+- 触发词：force 还是 due、跳过条件门、enqueued、interrupted receipt、runId 查结果。
