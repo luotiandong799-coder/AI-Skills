@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.208.5
+version: 1.208.6
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -310,3 +310,14 @@ the CLI only adds atomicity and an audit trail.
 - **独点2 · ** Raft 选主：超时→term+1→candidate→投自己+并行 RequestVote；同 term 获**全集群多数票**才胜出；★随机化超时(150–300ms)是防 split vote 核心（论文曾试 rank 排名因可用性边角案例放弃）；voter 响应前持久化 term/vote、查日志新鲜度，candidate 只统计当前 term 不同票——「投票计数器本身不是 Raft」。
 - **独点3 · ** 判据：单实例任务（定时/migration/全局清理）用选主+租约授权，旧主复活后靠 fencing 写不进共享资源；★超时不能证明节点死亡（分区/过载/暂停同因，与 §r1381H 同源）；与 §r1378H 分工——那条管任务拓扑、本条管「谁有资格做唯一写者」，与 §r1384B 分工——那条管治理下发、本条管权威单点选主。
 - 来源：Raft 官方 raft.github.io + Raft 论文 PDF(§5) + UIUC CS425 讲义(Bully/2T/4T) + 玻尔百科(脑裂/epoch/fencing/租约) + ScaleWiki +百度百科霸道算法 + Wikiwand Raft 中英（2026-12-17 逐字）。判重五重锁全库 0 专节，四态=增。
+
+## r1400C-1 · 递归派发有硬顶：深度 5 是叶子、单 agent 5 个活子、结果逐级上报不许轮询（来源：docs.openclaw.ai `tools/subagents/nesting.md`，8,799 B，2026-12-17 r1400C 独立实拉；逐串命中 `By default, sub-agents can recursively delegate through depth 5` / `maxSpawnDepth: 2` / `maxChildrenPerAgent: 5, // max active children per agent session` / `maxConcurrent: 8` / `runTimeoutSeconds: 900` / `Results flow back one level at a time` / `Each level only sees announces from its direct children` / `start child work once and wait for completion events instead of building poll loops around sessions_list, sessions_history, /subagents list, or exec sleep` / `stale store-only child links are ignored after their freshness window` / `The current depth policy is authoritative` / `Sub-agent auth is resolved by agent id, not by session type` / `Providers must consume that prepared audience and must not walk session lineage`）
+
+- **★递归有四个硬顶**：`maxSpawnDepth` 默认 5（1–5，深度 5 是叶子、不能再 spawn）；`maxChildrenPerAgent` 默认 5（1–100）**按 agent 会话计活子**，防单点扇出；`maxConcurrent` 默认 8 管普通子运行；`runTimeoutSeconds` 默认 900。
+- **★结果逐级上报，不跨层**：子级完成只 announce 给直接父级，父级先综合自己的子级再向上，主 agent 拿最终 announce 才交付；**每层只看直接子级的 announce**。
+- **★禁止用轮询等子级**：起一次子任务，等完成事件；别用 `sessions_list`／`sessions_history`／`/subagents list`／`exec` 睡等去建轮询环。
+- **★死链有保鲜期**：只保留活子 + 短窗口内结束的子，过期的 `spawnedBy`／`parentSessionKey` 链接被忽略——防止重启后旧元数据复活幽灵子；**迟到的完成事件**要在已发最终答复后复核并继续，但不重复已交付内容。
+- **★工具策略按深度给**：orchestrator 只拿编排四件（spawn／subagents／list／history），其他 session/system 工具仍拒；leaf 没有编排工具；**当前深度策略是权威**——调上限会让既有会话获得或失去编排能力。
+- **★鉴权按 agent id 解析**，不按会话类型：子用该 agent 的 `agentDir` 私有配置，共享 profile 只作 fallback 且无法隔离；**子不继承父选定的账号**。
+- **★记忆受众是宿主铸造的**：记 `spawnedBy`／`spawnedBySessionId`／父生命周期 revision／owner 标志；provider 必须消费准备好的受众，**不得自己沿会话血缘推断权限**；父被 reset 或移除会让已捕获受众失效，下一次受保护操作直接失败。
+- **判据**：子 agent 里再 spawn 不报错却不再产出 ⇒ 已到深度顶；主 agent 反复 list 查子 ⇒ 该换成等 announce。**判重**：与 `r1397B` 的“批量派发四天花板”分工——那条讲派发吞吐与并发额度，本条讲**递归深度、逐级上报与受众失效**，重叠 <40%。**提升层**：工作流（编排拓扑）／可复用 Skill（“派发五问”：多深、几个活子、谁上报、怎么等、权限从哪来）。

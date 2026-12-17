@@ -2,7 +2,7 @@
 name: wb-instruction-prior
 description: >-
   指令先验·不空转。收到转发指令/模板/备忘/规则条文时，先审计输入本身再决定是否动手：① 核对是否附「被处理正文」，缺则不编造、不报完成、列待输入；② 审指令本身（空占位符、自相矛盾、重复条款、角色冲突、绝对化动词、不可验证目标），目标收窄为可验证项；③ 与既有规则/技能冲突时先停、给证据、等确认。触发词：指令先验、不空转、转发指令、模板处理、先验审计、先审再动、收到一段规则/备忘、缺正文不空转、多agent任务书、交接包、能力边界声明、单写者、组聊上限、委派环。
-version: 1.11.0
+version: 1.12.0
 author: 本地整理（吸收 SkillMD.ai req-to-executable-prompt 要点 + 收敛 rules/07 §九 + wb-spec-driven §三·十 + wb-execute-discipline）
 license: MIT
 type: 指令审计 / 输入层治理
@@ -238,3 +238,11 @@ OpenAI Agents SDK 的 `handoff()` 明确：有多个可能去向时，**每个�
 - **★必须先承认"估算就是估算"**：本地按文件内容算、确定性可重复、分档对着已发布技能语料标定，标签写明 `estimated-static` / `estimated-static-policy-aware`。→ 判据：没有宿主级遥测就别假装有；标签漏写＝把估算当实测。
 - **判重**：`trigger_cost` / `invoke_cost` / `deferred_cost` / `explicit_only` 全库 **0 命中**；`allow_implicit_invocation` 仅在本技能 r1386A-1 讲"调用面两态"，那条讲**声明与描述写法**，本条讲**成本分桶与是否计分**，重叠 <35%。
 - **提升层**：工作流（成本记账口径）／可复用 Skill（技能包预算三问：常驻多少、调用多少、延迟多少）。
+
+## r1400C-2 · `/steer` 改当前这轮、`/followup` 另起一轮：投不进去就退回普通 prompt，绝不丢消息（来源：docs.openclaw.ai `tools/steer.md`，5,082 B，2026-12-17 r1400C 实拉；逐串命中 `It is for "adjust this run while it is still working" moments` / `If the current runtime cannot accept steering, OpenClaw sends the message as a normal prompt instead of dropping it` / `Works independently of the session's /queue mode` / `Starts a normal turn with the same message when the session is idle` / `queues quietly as a separate turn under the sender's identity and current policy` / `Set messages.queue.collaborativeSteeringFallback: "reject" to refuse instead and offer /followup` / `It does not answer a pending question, join a collect batch, or change the saved /queue mode` / `A queued notice means the message entered the queue, not that it changed the active run`）
+
+- **★`/steer`（=`/tell`）只改“正在跑的那一轮”**：与 `/queue` 模式无关，空闲时以同一条消息起普通回合；runtime 不支持 steer 时**退回普通 prompt 而不是丢弃**——用户的话永远有落地。
+- **★替别人 steer 有两种收口**：协作 steer 关闭时按**发送者身份与当前策略**静默排队成独立回合；或设 `collaborativeSteeringFallback: "reject"` 直接拒并引导用 `/followup`。
+- **★`/followup` 是另起一轮，不是改动当前**：排在当前与已排队工作之后；空闲且无排队立即准入；**不回答待答问题、不加入 collect 批、不改已存的 `/queue` 模式**；提交者与策略按准入时算。
+- **★系统只回报 queued／started／rejected**：`queued` 只代表进队，**不代表改了正在跑的那一轮**——把回执照当“已生效”是典型误读。
+- **判据**：想改当前任务却把消息排到下一轮 ⇒ 该用 `/steer`；想让旧回合顺带回答等待中的问题 ⇒ 用错工具（`/followup` 不管待答）。**判重**：`r1263B-2`／`r1282C-3` 讲人工提问的首答与分支结局，本条讲**输入以何种身份进入运行（steer 当前／followup 后一轮）**，重叠 <40%。**提升层**：工具（会话输入通道语义）／工作流（“改这轮还是下一轮”的二选一）。

@@ -2168,3 +2168,14 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★增改删三态**：上传同名文件是**新增第二份不是一个替换**（要更新就先删旧）；临时过期用 **disable**（退出检索、可恢复），永久不要才 delete；**删源不删文档**（文档留下但停止刷新，要单独删）。
 - 判重：`meta/knowledge-governance` r1395C-1 管"换模型成本与三档深度"；`wb-context-compressor` 的 golden dataset 是"CI 防回归的通用做法"；本条管**上线后的运维面**（弱信号处置、坏例归因二分、黄金题失效三态、chunk/图片/同名/禁用这些平台机制），轴在运维动作不在参数选择。全库 `Low confidence` / `Stale` / `1,200 characters` 0 命中。
 - **提升层**：工作流（知识库运维 SOP）／工具（失败分型看板）／可复用 Skill（黄金题失效态自检）。
+
+## r1400C-1 · 递归派发有硬顶：深度 5 是叶子、单 agent 5 个活子、结果逐级上报不许轮询（来源：docs.openclaw.ai `tools/subagents/nesting.md`，8,799 B，2026-12-17 r1400C 独立实拉；逐串命中 `By default, sub-agents can recursively delegate through depth 5` / `maxSpawnDepth: 2` / `maxChildrenPerAgent: 5, // max active children per agent session` / `maxConcurrent: 8` / `runTimeoutSeconds: 900` / `Results flow back one level at a time` / `Each level only sees announces from its direct children` / `start child work once and wait for completion events instead of building poll loops around sessions_list, sessions_history, /subagents list, or exec sleep` / `stale store-only child links are ignored after their freshness window` / `The current depth policy is authoritative` / `Sub-agent auth is resolved by agent id, not by session type` / `Providers must consume that prepared audience and must not walk session lineage`）
+
+- **★递归有四个硬顶**：`maxSpawnDepth` 默认 5（1–5，深度 5 是叶子、不能再 spawn）；`maxChildrenPerAgent` 默认 5（1–100）**按 agent 会话计活子**，防单点扇出；`maxConcurrent` 默认 8 管普通子运行；`runTimeoutSeconds` 默认 900。
+- **★结果逐级上报，不跨层**：子级完成只 announce 给直接父级，父级先综合自己的子级再向上，主 agent 拿最终 announce 才交付；**每层只看直接子级的 announce**。
+- **★禁止用轮询等子级**：起一次子任务，等完成事件；别用 `sessions_list`／`sessions_history`／`/subagents list`／`exec` 睡等去建轮询环。
+- **★死链有保鲜期**：只保留活子 + 短窗口内结束的子，过期的 `spawnedBy`／`parentSessionKey` 链接被忽略——防止重启后旧元数据复活幽灵子；**迟到的完成事件**要在已发最终答复后复核并继续，但不重复已交付内容。
+- **★工具策略按深度给**：orchestrator 只拿编排四件（spawn／subagents／list／history），其他 session/system 工具仍拒；leaf 没有编排工具；**当前深度策略是权威**——调上限会让既有会话获得或失去编排能力。
+- **★鉴权按 agent id 解析**，不按会话类型：子用该 agent 的 `agentDir` 私有配置，共享 profile 只作 fallback 且无法隔离；**子不继承父选定的账号**。
+- **★记忆受众是宿主铸造的**：记 `spawnedBy`／`spawnedBySessionId`／父生命周期 revision／owner 标志；provider 必须消费准备好的受众，**不得自己沿会话血缘推断权限**；父被 reset 或移除会让已捕获受众失效，下一次受保护操作直接失败。
+- **判据**：子 agent 里再 spawn 不报错却不再产出 ⇒ 已到深度顶；主 agent 反复 list 查子 ⇒ 该换成等 announce。**判重**：与 `r1397B` 的“批量派发四天花板”分工——那条讲派发吞吐与并发额度，本条讲**递归深度、逐级上报与受众失效**，重叠 <40%。**提升层**：工作流（编排拓扑）／可复用 Skill（“派发五问”：多深、几个活子、谁上报、怎么等、权限从哪来）。

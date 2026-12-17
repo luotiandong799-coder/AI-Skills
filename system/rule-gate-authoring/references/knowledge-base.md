@@ -147,3 +147,10 @@
 - **★改显示标题、改无用 description 不算新调用**；但只要钩子或策略可能据此决定跑什么，就按全参数比较——防“改标签骗过守卫”。
 - **★只有声明 `repeatable` 的轮询类豁免**（wait、process 的 poll/log/list、agents_wait 与 subagents 的 list、computer 的 screenshot/wait）；`sessions_yield` **不豁免**（重复返回 nothing_pending 照样计数），正常 yield 结束本 attempt、重开新守卫。
 - **判据**：同一调用刷屏却没有任何提示 ⇒ 守卫被关或该工具被标 repeatable；agent“改个名字再试”越过限制 ⇒ 比较口径用了名字而非全参。**判重**：`r1184A` 只在留痕里提过守卫三档，全库 SKILL.md 无 `tool_repeat_limit` 条目；本条首次把**计数口径（不看结果/不可用按名/标题不重置）＋两格阶梯＋repeatable 白名单**写进技能；与 `wb-execute-discipline` 的“失败换路”分工——那条讲策略，本条讲守卫怎么计、何时收尾。**提升层**：工具（守卫口径）／工作流（卡死排障）／可复用 Skill（“循环三问”：同参了吗、结果看没看、该不该收尾）。
+
+## r1400C-3 · 批准门禁有四种、各控不同的东西：可见性、运行时批准、宿主命令、MCP 请求，互不替代（来源：docs.openclaw.ai `plugins/plugin-permission-requests.md`，14,451 B，2026-12-17 r1400C 实拉；逐串命中 `Use plugin permission requests for plugin/app permissions` / `They do not replace host exec approvals, optional tool allowlists, or Codex's native permission review` / `A tool should not be visible to the model until the user opts in` / `Tool exposure through tools.allow` / `Runtime approval through plugin.approval.*` / `Host exec policy and durable exec allowlists` / `Codex asks before native shell, file, MCP, or app-server actions` / `An MCP server requests approval for a tool call`）
+
+- **★先问“我要控的是哪一点”，再选门禁**：①可见性 —— optional tools，`tools.allow` 决定**模型看不看得见**；②运行时批准 —— plugin permission，`plugin.approval.*` 管**某一次副作用前要不要问**；③宿主命令 —— exec approvals，管宿主 exec 策略与**持久白名单**；④别人的原生批准 —— Codex native / MCP approval elicitation，管它自己的 shell/文件/MCP 请求。
+- **★四种互不替代**：装了 plugin approval **不等于**有了 exec 批准；配了 `tools.allow` **不等于**运行时有人把关——用错档位就是“该拦的没拦”。
+- **★但它们共用同一套批准 UI 与 `/approve`**：对用户是同一处按钮，对系统是四条不同的判定链——所以“按钮点了没生效”要先分清是哪条链的批准。
+- **判据**：插件说“我要权限”却只改了 `tools.allow` ⇒ 只解决了可见性，运行时仍无批准；反过来只加运行时批准却让工具一直可见 ⇒ 模型会反复触发无人想批的调用。**判重**：`r1394C-2` 管“审批三档怎么落地与确认落地”，`r1392C` 管“护栏 fail-open”，本条是**门禁选型矩阵**（控哪一点→用哪一条链），重叠 <35%。**提升层**：工具（批准链语义）／工作流（上线前“门禁选型四问”）／可复用 Skill（权限矩阵表）。
