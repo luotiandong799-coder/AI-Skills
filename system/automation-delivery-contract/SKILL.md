@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.5.0
+version: 1.6.0
 agent_created: true
 module: SI
 description: >-
@@ -142,3 +142,13 @@ description: >-
 - **★表情检索是本地策展集合，不是飞书商店**：只能发该 bot 曾收到的表情（`file_key` 原样复用），不能上传新表情、不能下载资源、不能搜商店；搜索是**关键词子串匹配**（含中文与 emoji，大小写不敏感），不做语义推断。
 - **★上限与共享面**：32 个 bot 集合、每集 256 个表情、每个表情 1–8 个关键词（关键词 ≤64 字符、file_key ≤512 字符、查询 ≤128 字符）；`limit` 默认 5、范围 1–10，结果 JSON 上限 3 KiB，`truncated: true` 表示被截断需收窄查询；同一 bot 的多账号共享同一集合，换 bot 不会复用旧集合。
 - **判重**：`credential-scoping` r1395B-3 管项目变量三缺口、`rule-gate-authoring` 管策略单调收紧；本条是**账号级配置的替换语义**，全库 `replaces , rather than merges` 0 命中。→ **提升层**：工具（飞书账号配置）／工作流（配置回读验证）。
+
+## r1397C-4 · 事件投递先落本地 spool 再转发：多 worker 不许共写一个文件，自指的投递故障要静默（来源：docs.n8n.io《Stream logs to external systems》`https://docs.n8n.io/administer/observe-and-log/stream-logs-to-external-systems`，1,281,351 B，2026-12-17 r1397C 实拉；逐串命中 `n8n persists each emitted event to a local log file before forwarding it to streaming destinations. The file survives restarts and lets n8n re-emit events that weren't yet delivered` / `workers backed by a shared persistent volume on NFS or EFS, they must not write to the same event log file. Concurrent appends from multiple processes can interleave or corrupt the file, leading to recovery failures and lost events` / `N8N_EVENTBUS_LOGWRITER_MAXTOTALMESSAGESPERFILE bounds how many lines n8n parses from a single event log file during recovery, so a corrupted file can't exhaust process memory` / `n8n doesn't send this event when a policy blocks decrypting a log streaming destination's own credential, to avoid recursive delivery failures. n8n still records those blocks in the server logs` / `Two sets of audit events mention packages, and they're unrelated`）
+
+- **★"先落盘、再转发"是投递可靠性的底座**：每个事件先写**本地事件日志**，再往外部目的地推；文件**跨重启存续**，没投递成功的事件可**重发**。→ 判据：没有本地 spool 的"直推"在目的地抖动时只能丢事件。
+- **★多 worker 共享卷上必须一进程一个文件**：同一事件日志文件被多进程并发 append 会**交错或损坏**，恢复失败、事件丢失。→ 判据：spool 文件名的粒度是"进程/worker"，不是"服务"。
+- **★恢复读取要有行数上限**：损坏文件可能极大，解析行数必须封顶（否则一次恢复就能吃光内存）。
+- **★自指故障要静默**：当策略拦住了"解密日志目的地自身凭据"时，**这条事件不再往外发**（否则投递失败→再发事件→再失败递归），但**服务端日志仍记**。→ 判据：监控链路自身的故障不能走它监控的那条链路。
+- **★命名相似的两组事件要分开订阅**：带 package 字样的审计事件有两套、互不相关；订阅时按**事件名精确枚举**，别按前缀猜。
+- **判重**：本节 r1390B-1~4 讲投递四态/空结果抑制/重启打断，r1396C-2 讲发送重试分级；本条讲**spool 与自指抑制**（可靠性底座 + 文件粒度 + 恢复上限），轴在"事件源如何保证不丢"。
+- **提升层**：工作流（投递可靠性与故障隔离）／工具（事件总线语义）／可复用 Skill（投递面检查单：有没有 spool、文件粒度、恢复上限、自指抑制）。
