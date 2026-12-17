@@ -2154,3 +2154,13 @@ r1141A 本地解释器四道闸仍挡不住资源耗尽 · r1141B 权限 deny→
 
 ## r1357A · 暴力破解 / 撞库 / CWE-307（全文见 `references/r1357A_暴力破解撞库CWE307.md`）
 - 一句话：认证面可被廉价重试不等于"密码不够强"，防御重心在限制尝试速率与多因子，而非只加长口令；三条独点与来源见该明细文件。
+
+## r1409B-3 · 读不可信内容的 agent 单独建：隔离式读取者四件套（SI · 2026-12-17 实拉 docs.openclaw.ai `automation/cron-jobs/gmail.md` 13,429 B）
+
+- **★先隔离再谈检测**：邮件/网页/外部 issue/群消息都是"陌生人写的字"。把它们直接喂给有文件、命令、网络权限的主力 agent，等于把注入的爆炸半径交给运气。正确形状是**一个只读 agent 专门读不可信内容**，产出纯数据摘要交回主 agent；有权限的那个永不直接接触原文（Dual-LLM 的配置层落地）。
+- **★四件套最小配置**：`tools.profile: minimal` + `allow: ["session_status"]`（只留自报状态）+ 显式 `deny: ["group:fs","group:runtime","group:web","browser","cron","gateway","nodes"]`（白名单与黑名单双写）+ `sandbox: {mode:"all", scope:"session", workspaceAccess:"none"}`。
+- **★入口侧也要收窄**：hook 用 `allowedAgentIds` 限定只这个隔离 agent 能被唤起，用 `allowedSessionKeyPrefixes`（如 `hook:gmail:`）挡住外部自造会话键污染别的上下文。
+- **★加 agent 就是"建舰队"**：所有权改成 explicit 后，必须为仍归主 agent 的**每个渠道各补一条绑定**，没有跨渠道通配符；漏补的渠道静默丢消息、不报错。
+- **自查三问**：被注入后它能碰到的最大东西是什么（答不出"什么都碰不到"=没隔离）？原文有没有进有写/执行权限的上下文？新加渠道的绑定补齐了吗？
+- **提升层**：可复用 Skill（隔离读取者配置模板）／工作流（外部内容入系统前的物理隔离）。触发词：restricted reader、workspaceAccess none、group:fs deny、allowedAgentIds、session key prefix、fleet bindings。
+- **判重**：`workspaceAccess` 全库 53 次但集中在执行纪律与 agent-guild，`隔离式读取者/restricted reader 四件套`组合全库 0 命中；与既有"提示注入检测"条目互补——那些讲检测与过滤，本条讲即使检测全漏也能限死爆炸半径；与 Dual-LLM 原则互补——原则不变，本条给出可抄的配置形状。

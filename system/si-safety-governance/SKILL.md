@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: 全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路。扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与"可否安装/执行"门禁。补齐 skills-security-check。XSS 跨站脚本（三类型·上下文输出编码·CSP backup·框架默认边界）；SQL注入/CWE-89（参数化·结构allow-list·禁手工转义·最小权限·ORM JPQL/HQL）；HTTP Host头攻击（密码重置投毒·X-Forwarded-Host覆盖·白名单）；SameSite 与 Cookie 安全前缀（Strict 全跨站不发/Lax 顶级导航GET发挡多数CSRF/None 全发须配Secure否则被拒·__Secure-=HTTPS·__Host-=再禁Domain且Path=/·HttpOnly挡JS读·Partitioned须Secure·Domain省略=host-only；Web缓存欺骗/WCD（缓存静态规则vs源站动态路由·扩展名/目录/文件名三类解析差异·no-store与Cache Deception Armor））；postMessage双向origin锁（发送targetOrigin精确匹配非*·接收event.origin全等+source+消息形状·isTrusted非授权·trusted relay绕过）；DOM Clobbering（HTML-only命名属性遮蔽·id/name抢在内置API前解析·redirectTo/script.src覆写·DOMPurify SANITIZE_NAMED_PROPS·Sanitizer API默认不防·Object.freeze浅层）；HTTP参数污染HPP（CWE-235·同名参数多值解析分歧·多栈取值分歧·校验读A业务读B·WAF绕过与权限绕过·接入层统一解析规则）XSSI跨站脚本包含（script标签同源豁免·JSON劫持五载体·nosniff+不可执行前缀）LDAP注入/CWE-90（filter转义*()\NUL与DN转义两套相反规则·参数化{0}·绑定认证不防filter注入·盲注布尔外带）文件上传/CWE-434（存可执行位/签名重解析/webroot外/随机名禁执行）TOCTOU/CWE-367
-version: 4.71.2
+version: 4.71.3
 module: SI
 modules: SI,EI
 ---
@@ -497,3 +497,4 @@ modules: SI,EI
 - **★独点3 CAPTCHA 是纵深非预防 + 日志告警**：OWASP 逐字 CAPTCHA 应视为 `defense-in-depth ... make brute-force attacks more time-consuming and expensive, rather than as a preventative`（多数实现可被自动化/众包破解）；少量失败后才要求比首次就要更友好；所有认证失败/密码失败/账户锁定都要日志 + 实时 review + 检测撞库时告警。判据：**"有验证码"≠已防**；无失败日志告警则撞库发生了也发现不了。；**分工**：vs §r832A 会话固定（会话 ID 不轮换）/§r889A WebAuthn 无密码/§r795K JWT 混淆异命题。触发词：CWE-307、brute force、credential stuffing、password spraying、password oracle、lockout threshold、observation window、rate limiting、CAPTCHA、A07。来源=CWE 官方 307 页+OWASP Authentication Cheat Sheet+A07:2021+GitCode A07 深度解读+PenScan+NHI glossary，6 独立域逐字，2026-12-15。
 
 ## §r1378J · OAuth 授权码注入与 PKCE（SI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378J_OAuth授权码注入与PKCE.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
+## §r1409B-3 · 读不可信内容的 agent 单独建：工具 minimal + 显式 deny 组 + 会话级沙箱 + 入口白名单（SI · 2026-12-17 实拉 docs.openclaw.ai `automation/cron-jobs/gmail`，13,429 B；3 独点，全文见 `references/r1409B-3_隔离式读取者.md`）（本行仅留路由）
