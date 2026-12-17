@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 module: SI
 description: >-
@@ -221,3 +221,12 @@ description: >-
 - **★** 覆盖＝平台值接管字段，用户看不见但自动生效；父凭据参数下发所有子凭据（`googleSheetsOAuth2Api` 继承 `googleOAuth2Api`）。
 - **★** `CREDENTIALS_OVERWRITE_DATA`（env）官方明示会在 n8n 内泄漏给用户、不推荐；端点无 `..._AUTH_TOKEN` 时**只能调一次**；`CREDENTIALS_OVERWRITE_PERSISTENCE` 默认关 ⇒ 只在内存、不广播 worker、重启即失。
 - **判据**：接管前问清通道、token、持久化三件事。**提升层**：工具／工作流。
+
+## r1418B-2 · 会话级永久许可只有宿主能发；审批策略快照用哈希做乐观并发
+
+- **★`participant-session-grant` 作用域只能由网关发放**：`plugin.approval.request` 与 `exec.approval.request` **都拒绝**携带该作用域——插件不能给自己发"本会话永久允许"。没有这项能力时，待审请求只给 **Allow once** 与 **Deny** 两个选项；已记录的会话授权会显示成 `allow-always` 决定但不带作用域。
+- **★新字段按需下发，不破坏旧解码器**：`hasReviewEvidence`、`canDecide` 与证据字段只在客户端显式请求（`includeParticipation` / `includeReviewEvidence`）或声明 `approval-review-evidence` 能力时出现；普通投影、事件、列表与历史形状不变。
+- **★审批策略快照是乐观并发**：`exec.approvals.set` 带 `baseHash`；**已有快照必须提供 `get` 返回的那个哈希**，过期或缺失一律拒存；只在快照不存在时允许省略哈希。默认本地 CLI 总是带上自己观测到的哈希。
+- **判据**：插件文档里写"可以申请会话级允许"就是错的——那条作用域不归插件；改写审批策略前先 `get`，拿哈希再 `set`，否则并发覆盖会被拒（这是保护，不是故障）。
+- **提升层**：工具（作用域发放权、并发写保护）／工作流（审批策略变更流程）。
+- 触发词：会话级允许、allow-always 作用域、插件自批、baseHash、审批策略并发。

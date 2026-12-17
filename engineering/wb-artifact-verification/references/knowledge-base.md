@@ -7516,3 +7516,12 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **提升层**：工作流（门禁复用策略）／工具（diff 比对与证据台账）。
 - 触发词：复用上次结果、跳过不算过、取消被接受、证据过期、diff 变了。
 
+
+## r1418B-3 · 配对码交付有第三态：凭据已作废但"送没送到"未确认，必须用 state 接口对账（来源：https://docs.openclaw.ai/gateway/protocol/rpc-devices-nodes-and-approvals.md，2026-12-18 r1418B 实拉；逐串命中 `If the response closes before delivery can be confirmed, the gateway keeps the bearer retired and emits` / `A client that displayed a setup code must therefore call` / `Outcomes are retained past the credential's own expiry`；全库 `deliveryUncertain` 0）
+- **★两段式：先消费凭据，再确认送达**：配对码里嵌着一次性引导凭据；网关**先消费（作废）bearer**，只有响应成功送达后才把结果升级为 completed。响应在确认前断开 → **bearer 保持作废**，事件发 `deliveryUncertain` 而**不是成功**。
+- **★展示方必须自己回查**：显示过配对码的客户端要调 `device.pair.setupStatus`，再决定"过期/失败"；**不能只看"没收到成功事件"就宣告码已过期**。结果**保留时间超过凭据自身有效期**。
+- **★删除即永久失联**：`device.pair.setup.completed` 只在精确的 setup 交接送达后才发，payload 里**永远不含引导凭据或 token 派生标识**——所以别把凭据写进日志或持久化到配对流程之外。
+- **判据**：一次性凭据 + 需要送达确认 = 必然存在"已作废但未确认"的中间态；缺这一态的系统只能二选一（谎报成功或谎报失败）。
+- **与既有条分工**：既有条讲 webhook 投递的 Delivered/Not delivered/Unknown；本条讲**凭据交接的中间态与对账接口**，重叠约 25%。
+- **提升层**：工作流（一次性凭据的交付协议）／工具（对账接口优先于本地推断）。
+- 触发词：配对码过期、deliveryUncertain、setupStatus、一次性凭据、交付未确认。
