@@ -253,3 +253,23 @@
 - **★失败不连坐**：单个任务失败只记日志，后续任务照跑；启动脚本本身要"短且可反复安全执行"（每次重启都会跑，带模型/工具调用就会带来对外副作用）。
 - **判据**：任何"每次启动都跑"的自动化都要回答：会话是否隔离、输出投给谁、共享资源会不会重复执行、第 2 个任务会不会被第 1 个失败拖死。
 - **提升层**：工作流（启动期自动化的四问）。
+## r1417B-1 · 重启后"后台命令丢了"有三种真相，通知只能分档说，且存储行里没有命令正文（来源：https://docs.openclaw.ai/gateway/background-process.md，59,672B，2026-12-18 r1417B 实拉；逐串命中 `The notice runs as the requester who started the command, admitted again against current access` / `The stored row carries no command text or output` / `On macOS, a killed Gateway can leave a command running` / `because the Gateway cannot observe the container`；全库 `存储行` 1 处弱相关）
+- **★三档真相，别混成一句"已中断"**：正常停止/重启 → 命令确实被停（说"已停止"）；Linux 崩溃/被杀 → 进程随网关一起没了（也说"已停止"）；**macOS 被杀 → 命令可能还在跑，但结果不会再唤醒会话**（只能谨慎表述）；跑在沙箱容器里的 → 网关**观察不到容器**，同样只能"可能仍在跑"。
+- **★通知是"以发起者身份重新准入"的一次新轮**：通知按最初发起该命令的人的身份发起、并按**当前**访问权限重新准入；reset/归档/隐藏子代理/已结束的定时会话**不发**通知，incognito 会话**从不记录**。
+- **★存储行不含命令正文与输出**：只有进程句柄与启动时间，靠它去 transcript 里回找；**记不下来这一行时命令照常运行，只是少了重启通知**——所以"没收到通知"不等于"没跑过"。
+- **★要活过重启必须显式 `background: true`**：普通后台命令重启后一律算丢。
+- **判据**：报"后台任务中断"前先分平台/沙箱；"没收到通知"只能推出"没通知"，推不出"没执行"。
+- **与既有条分工**：既有四态条讲投递状态；本条讲**进程侧真相分档与通知的可信边界**，重叠约 20%。
+- **提升层**：工作流（重启后状态判定）／工具（后台进程生命周期）。
+- 触发词：重启后命令还在吗、疑似丢失、后台进程通知、macOS 残留、沙箱观察不到。
+
+## r1417B-3 · durable 运行有前置条件，不满足就静默降级 —— 只有重启那天才会发现（来源：https://docs.openclaw.ai/gateway/background-process.md，59,672B，2026-12-18 r1417B 实拉；逐串命中 `This requires either Linux, systemd 250 or newer` / `reports Aqua; an SSH-only session does not qualify` / `When it does not hold, the service runs as an ordinary background process with no error, and a restart reports it as` / `a failed or unreadable listing is retried, never treated as a finished or missing job`）
+- **★前置条件是硬的**：Linux 需 systemd ≥250 且有可达的 user manager（`XDG_RUNTIME_DIR` 或 `DBUS_SESSION_BUS_ADDRESS`）；macOS 需网关运行在已登录用户的 GUI 会话（`launchctl managername` 报 `Aqua`），**SSH-only 会话不算**。每次启动都重新检查。
+- **★不满足时静默降级**：按普通后台进程跑，**不报错**，等到重启才以"lost"的形式暴露——所以"durable 已开"不能靠配置声明，要靠重启验证。
+- **★明确不支持 durable 的场景**：sandbox、remote `host=node`、worker、Windows、无 user manager 的系统服务账号、incognito、`pty: true`，以及启用 secret-egress proxy 期间的全部服务；`yieldMs`/超时让出的命令永远是普通后台。
+- **★读取失败 ≠ 已完成**：`launchctl list` 失败或读不出来时**重试**，绝不能当成"作业已完成"或"作业不存在"。
+- **★durable 只保住根命令**：命令用 `cmd &`/`nohup` 留下的子进程变成普通后台会话，网关重启后不存活；`process kill` 与 `timeoutSeconds` 仍会停整棵树；会话 reset/new/delete/archive 会停掉 durable 服务。
+- **判据**：声称"重启不丢"之前，先看平台与 user manager 是否满足；验收方式是重启一次看通知，而不是看配置项。
+- **提升层**：工作流（长期任务的前置校验与验收）／工具（进程托管边界）。
+- 触发词：durable、重启存活、systemd 250、Aqua、静默降级、launchctl 读取失败。
+

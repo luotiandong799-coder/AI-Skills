@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 module: SI
 description: >-
@@ -269,3 +269,13 @@ description: >-
 - **★每渠道一份有序片段表 + 一份 `default` 兜底**：无专属配置的渠道落到 default，避免每加一个渠道就漏配。
 - **★模板带 schema 版本号**（如 `openclaw.usageBar.v1`）：片段键名与契约路径会演进，带版本才能在改契约时识别旧模板而不是静默错渲染。
 - **判据**：渲染结果里出现的每个分隔符都应由"确实有两个非空片段"解释；出现孤立分隔符 = 空片没有被丢弃。**提升层**：工作流（多端一致输出）／可复用 Skill（模板契约写法）。触发词：piece、drop empties、sep、has_split_tokens、surface fallback、schema version。
+## r1417B-1 · 重启后"后台命令丢了"有三种真相，通知只能分档说，且存储行里没有命令正文（来源：https://docs.openclaw.ai/gateway/background-process.md，59,672B，2026-12-18 r1417B 实拉；逐串命中 `The notice runs as the requester who started the command, admitted again against current access` / `The stored row carries no command text or output` / `On macOS, a killed Gateway can leave a command running` / `because the Gateway cannot observe the container`；全库 `存储行` 1 处弱相关）
+- **★三档真相，别混成一句"已中断"**：正常停止/重启 → 命令确实被停（说"已停止"）；Linux 崩溃/被杀 → 进程随网关一起没了（也说"已停止"）；**macOS 被杀 → 命令可能还在跑，但结果不会再唤醒会话**（只能谨慎表述）；跑在沙箱容器里的 → 网关**观察不到容器**，同样只能"可能仍在跑"。
+- **★通知是"以发起者身份重新准入"的一次新轮**：通知按最初发起该命令的人的身份发起、并按**当前**访问权限重新准入；reset/归档/隐藏子代理/已结束的定时会话**不发**通知，incognito 会话**从不记录**。
+- **★存储行不含命令正文与输出**：只有进程句柄与启动时间，靠它去 transcript 里回找；**记不下来这一行时命令照常运行，只是少了重启通知**——所以"没收到通知"不等于"没跑过"。
+- **★要活过重启必须显式 `background: true`**：普通后台命令重启后一律算丢。
+- **判据**：报"后台任务中断"前先分平台/沙箱；"没收到通知"只能推出"没通知"，推不出"没执行"。
+- **与既有条分工**：既有四态条讲投递状态；本条讲**进程侧真相分档与通知的可信边界**，重叠约 20%。
+- **提升层**：工作流（重启后状态判定）／工具（后台进程生命周期）。
+- 触发词：重启后命令还在吗、疑似丢失、后台进程通知、macOS 残留、沙箱观察不到。
+

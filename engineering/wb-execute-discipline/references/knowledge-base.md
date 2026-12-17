@@ -27576,3 +27576,12 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **提升层**：工具（身份来源）／安全（可变属性当身份）。
 - 触发词：sender 身份来自哪里、username 可变、空策略覆盖、toolsBySender {}。
 
+## r1417B-2 · 关掉"完成回叫"关的是事件与那次模型调用，不关后台执行，也不关采集工具（来源：https://docs.openclaw.ai/gateway/background-process.md，59,672B，2026-12-18 r1417B 实拉；逐串命中 `disabling notifications suppresses any pending durable completion or lost-process wake` / `A periodic schedule does not own completion follow-ups` / `commands already running retain the setting they started with`；全库 `完成回叫` 0）
+- **★三个开关是分开的**：`notifyOnExit: false` 只关"完成事件 + 随之自动触发的那一次模型轮"，**不关 `background: true`，也不关 `process` 工具**；结果改由 `process poll` / `process log` 按需取。
+- **★关掉也拦住已排队的那次唤醒**：关掉通知会同时压掉待发的 durable 完成唤醒与丢失进程唤醒——不是只对新命令生效。
+- **★设置按"启动时快照"生效**：新命令用新设置，**已在跑的命令保留它启动时的设置**——所以"我改了配置为什么它还在叫我"要先看那条命令是什么时候起的。
+- **★周期调度不拥有完成后续**：即使周期自动化任务被禁用，后台完成仍可能起一次模型轮——"我关了 cron 就不会有自主动作"是错的。
+- **判据**：要"后台继续跑、但不许自动叫醒模型"，得同时确认三件事：`notifyOnExit=false`、该 agent 的覆盖项也置 false 或删掉、以及在跑的命令是改配置之后起的。
+- **提升层**：工具（开关边界）／工作流（后台与唤醒解耦）。
+- 触发词：notifyOnExit、完成回叫、静默后台、process poll、配置改了还在叫。
+
