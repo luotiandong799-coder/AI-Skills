@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -483,3 +483,12 @@ modules: EI,TI
 - **★装的是符号链接，不是副本**：把包目录 symlink 进 `~/plugins` 或 `<workspace>/plugins`，改一处全端生效；改完要**重启客户端**才重载清单。→ 判据：复制安装＝以后每次升级都要逐处同步。
 - **判重**：`~/plugins` 全库 0 命中；`00_总目录` 里的用户级/工作区级条目讲的是**技能仓库层**（`D:\腾讯AI\skills` 与工作区），与本条讲的**插件清单解析层**不同轴，重叠约 30%。
 - **提升层**：工具（安装位置与路径解析）／工作流（分发作用域选择）。
+
+## r1404B-2 · 技能加载是"会话快照"：默认复用、显式才刷、同摘要静默；30 分钟安全重扫兜底（来源：同上页 `tools/skills.md`，55,039 B，同轮实拉；逐串命中 `snapshots eligible skills when a session starts and reuses that list until a refresh trigger below applies` / `Existing snapshots keep their selected skill sources: a newly eligible skill with the same name does not replace another source's implementation during hydration` / `A safety rescan every 30 minutes catches missed events, including on filesystems without reliable native notifications` / `Sessions share immutable parsed skill facts for unchanged files while retaining their own eligibility, allowlists, and prompt selections` / `Supporting-file changes refresh sandbox copies without changing the skill catalog` / `refreshes with the same aggregate digest stay silent` / `The warning cache retains up to 1,024 paths` / `Existing sessions pick up changed file-backed skills on their next agent turn` / `Explicit OpenClaw actions request an immediate rescan`）
+
+- **★会话起步即冻结目录，默认不追新**：启动时快照，之后复用直到触发刷新；**同名新技能不会在 hydration 时顶替另一来源的实现**（来源归属先于名字）。判据：改完技能当场没生效 ⇒ 先看会话是否还没到下一轮/没显式刷新。
+- **★刷新的触发只认显式动作**：安装/更新/卸载/编辑技能、改技能相关配置、启动或重启 Gateway、新远程节点上线；`skills.load.watch` 的文件事件与 **30 分钟一次的安全重扫**兜底（无可靠原生通知的文件系统也不会漏）。`watch:false` 只是关被动重扫，显式动作与启动仍立即刷。
+- **★共享"解析事实"，不共享"资格"**：未变文件会话间共享不可变解析事实；**eligibility、allowlist、prompt 选择仍各自持有**；支持文件变化只刷新沙箱副本，不改目录本身。
+- **★重复刷新要静默**：同名/同配置/同来源/同优先级赢家/同 `SKILL.md` 内容 ⇒ 快照版本不变、不通知消费方；同内容副本不产优先级冲突日志；同聚合摘要的刷新在整个 Gateway 进程内保持静默，只有真正改内容或改冲突技能名才更新摘要；**转义路径告警每进程每路径只报一次（缓存 1,024 条）**，审计诊断照常每扫必报。
+- **判重**：`immutable parsed skill facts`、`safety rescan every 30 minutes`、`1,024 paths` 均 0 命中；与 r1404B-1 分工：那条管**三态判定**，本条管**快照何时失效**。
+- **提升层**：工作流（技能生效排障顺序）／可复用 Skill（刷新触发清单）。触发词：session snapshot、hydration 来源优先、30-minute safety rescan、shared parsed facts、silent same-digest、1,024 warning cache。

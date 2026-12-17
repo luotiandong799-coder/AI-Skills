@@ -150,3 +150,13 @@ description: >-
 - **★判定不了的请求有退出时限**：给**一轮**提问 + `needs-info` 标签，**14 天**无回即关。→ 判据：模糊请求不许无限挂在待办里。
 - **判重**：`meta/knowledge-governance` 讲索引重建、行数预算、缺口审计；本条讲**入池与拒绝的判据**（门票、拒绝档案、组合优先、冻结、退出时限），重叠约 25%。
 - **提升层**：工作流（技能库入池与否决流程）／可复用 Skill（"改技能前的四问"：现场是什么、现有组合够不够、有没被拒过、改动是不是配置项）。
+
+## r1404B-3 · 能力包体积超限的降级顺序：先丢支持文件、指令绝不半套、单技能可显式判不可用（来源：同上页 `tools/skills.md`，55,039 B，同轮实拉；逐串命中 `A managed bundle is limited to 256 files, 1 MiB per file, and 8 MiB total` / `Worker resource delivery also has an 8 MiB aggregate limit` / `delivery omits supporting files and adds a notice to the delivered instructions` / `Complete instructions are retained when they fit; otherwise that skill receives an explicit unavailability notice, never partial instructions` / `The turn can continue with available tools` / `Gateway logs identify each reduced skill, its size, and its largest file` / `A new session selects up to 64 enabled library skills, with personal skills first and stable ID ordering within each group` / `16 unfinished uploads per Gateway profile and 32 across the Gateway`）
+
+- **★配额是三层，不是一层**：单文件 1 MiB、单包 256 文件、总 8 MiB；worker 资源投递另有 **8 MiB 聚合上限**（多技能叠加也会撞）。
+- **★超限的降级有固定顺序**：①先**省略支持文件**并在投递的指令里加通知；②**指令本身装不下**才把该技能判**显式不可用**（`never partial instructions`），回合仍可用现有工具继续——宁可说"这个技能现在用不了"，也不给半套流程。
+- **★容量事件要可定位**：日志点名每个被削减的技能、其大小与最大单文件；否则用户只会看到"技能时灵时不灵"。
+- **★选择面有可预期上界**：新会话最多选 64 个启用技能，**个人技能优先**、组内按稳定 ID 排序（顺序可预测、不随库变动乱跳）；超限时 UI 说明如何摘一个再挂一个。
+- **★导入侧也有并发配额**：未完成 ZIP 上传每 profile 16、整 Gateway 32，开始后 1 小时过期；已完成的导入不占额；profile 合并/升级后超额允许把已有未过期传完，但不许再开新的。
+- **判重**：`256 files, 1 MiB`、`64 enabled library skills`、`16 unfinished uploads`、`never partial instructions` 均 0 命中；与 `wb-artifact-verification` 的产物校验不同面（那条验产物，本条管**投递配额与降级顺序**）。
+- **提升层**：可复用 Skill（能力包预算表）／工作流（超限时的降级决策）。触发词：256 files / 1 MiB / 8 MiB aggregate、omit supporting files、never partial instructions、64 skills cap、16/32 uploads。

@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 module: EN
 description: >-
@@ -135,3 +135,12 @@ description: >-
 - **★子会话的删除权按"谁创建"**：插件创建的子会话打上创建者 id，**只能删自己拥有的**；删任意会话仍需管理员级网关请求。
 - **判据**：插件"能改模型但改了没生效" ⇒ 查是否走了静默回落（应该是显式拒绝）；"加了个能力结果 schema 炸了" ⇒ 查扩展是不是塞进了非类型化包。与 `system/mcp-builder` 的工具契约条款（重叠约 30%）分工：那条管**对外暴露什么**，本条管**核与插件谁拥有哪一段**。
 - **提升层**：工作流（插件评审清单）／可复用 Skill（所有权分割表）。触发词：core owns orchestration、vendor-owned behavior、typed provider、toolsAlsoAllow、untrusted override rejected、owned sessions only。
+
+## r1404B-1 · 技能的三态要分开查：库存、就绪、可见；`always` 越过依赖门但越不过 OS 硬过滤（来源：docs.openclaw.ai `tools/skills.md`，55,039 B，2026-12-17 r1404B 实拉；逐串命中 `Skill inventory, skill readiness, and skill visibility are related but different` / `Inventory answers whether OpenClaw discovered the skill in a configured root or bundled source` / `Readiness answers whether the current runtime can satisfy the skill's declared requirements, such as binaries, environment variables, config paths, operating system constraints, or reachable node-hosted capabilities` / `Visibility answers whether a ready, eligible skill is exposed to the selected agent after agent allowlists, invocation flags, and session snapshot rules are applied` / `A skill can be present in inventory but still not ready or visible` / `bypassing requires.bins, requires.anyBins, requires.env, and requires.config` / `always does not override this filter` / `Fresh dependency checks detect binaries installed into directories already on PATH. This does not refresh an existing session's skill snapshot`）
+
+- **★三态是三个独立问题，不能用"有没有这个技能"一句回答**：**inventory**＝有没有被某个根/内置源发现；**readiness**＝当前运行时能否满足声明的二进制、环境变量、配置路径、OS、可达的节点能力；**visibility**＝通过 agent 白名单、调用标志、会话快照规则后**是否暴露给这个 agent**。判据：配置里有、agent 里没有 ⇒ 先定位是哪一态被挡。
+- **★`always` 只越依赖门，不越平台门**：`always: true` 会跳过 `requires.bins`/`anyBins`/`env`/`config`，但 `os` 是硬过滤，`always` 不覆盖；缺 `metadata.openclaw` 的技能默认恒可用（除非显式禁用）。
+- **★依赖检查有"新鲜度差"**：新会话会重查前置，能发现装进**既有 PATH 目录**的二进制；但**不会刷新已存在会话的快照**——同一会话里"刚装完却仍看不见"是预期行为，换新会话或显式刷新才对。
+- **★调试入口只有一个**：技能出现在配置却不出现给 agent、或缺工具/凭据/宿主能力时，用 `openclaw skills check` 按三态逐层判，不靠翻日志猜。
+- **判重**：`does not override this filter` 仅 2 处（workbuddy r321A 讲修订），说明"三态分离 + 新鲜度差"未落地；与 `wb-skill-authoring` 的前置声明条款重叠约 30%（那条讲怎么写 requires，本条讲**运行时如何逐层判**）。
+- **提升层**：工具（`skills check` 三态判读）／工作流（能力装配前的可用性核查）。触发词：inventory vs readiness vs visibility、always 不越 os、fresh check 不刷旧快照、metadata.openclaw。
