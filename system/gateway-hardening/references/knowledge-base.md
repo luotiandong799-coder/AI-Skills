@@ -109,3 +109,12 @@
 - **★返回只含"最后一次工具调用之后写的文本"**：调工具前说的中间话不进返回体。→ 判据：不能拿返回体当过程说明；要过程就自己落审计。
 - **判重**：r1398B-1 讲人工审批节点的默认结局与通道限制，本条讲**接入自有系统后能力面被砍的清单 + 挂起取消与 ID 发放语义**，重叠 <40%；与 `r1395C-2` 的发布状态迁移不同轴。
 - **提升层**：工具（通道能力面与错误码语义）／工作流（对外接口能力清单）／可复用 Skill（"把 agent 接出去前的七问"）。
+
+## r1400A-1 · MCP 接入两形态：挂人的窗口 vs 自起无窗口；授权按“变更类工具”逐次问、可会话级批量（来源：GitHub `Zaneris/passenger`·`README.md`，SHA `b4727aa72a1a4ed75fb0c106b9841a7e946f9861`，2026-12-17 r1400A 经 GitHub MCP 实拉；逐串命中 `--mcp-attach` / `--mcp FOLDER` / `joins the window you have open over the folder the agent works in` / `it never joins a window on another folder` / `asks you before it lets an agent in (Allow, Don't allow, or Always for this folder)` / `asks again before each call of a tool that changes anything` / `Allow Once for that call, or Allow for This Session` / `An agent about to make several changes can ask once for every tool` / `Deny keeps each tool asking` / `A question not answered within two minutes comes back to the agent as nobody having answered` / `It asks nothing, so it suits an agent you leave to work while you are away`）
+
+- **★两种接入形态，选哪个等于“要不要共享人的现场”**：`--mcp-attach` 加入你已开的那个窗口（agent 的断点与停点显示在你的编辑器里、运行出现在你的 Run 窗口），首次调用会打开该文件夹；`--mcp FOLDER` 起一个属于 agent 自己的无窗口实例，什么都不问、适合你离开时让它单独干活。
+- **★加入是同目录强绑定**：从不加入别的文件夹上的窗口；多个窗口时用 `--mcp-attach PID` 指定其中一个。
+- **★授权分两层，粒度不同**：窗口级是“要不要让 agent 进来”（Allow / Don't allow / Always for this folder）；工具级**只在改动类工具上逐次问**（Allow Once 本次 / Allow for This Session 本会话直到断开）。
+- **★批量批准是 agent 主动申请、人可一次性覆盖全部工具；选 Deny 就回到“每个工具都问”**——批量不是默认态。
+- **★两分钟没人答，就以“无人应答”回给 agent**，不静默挂起：agent 拿到明确结论才能改路，而不是无限等待。
+- **判据**：agent 说“改完了”却从未经过任何确认 ⇒ 查它走的是不是 `--mcp FOLDER`（那一档本来就不问）；人不在场却把 attach 档当后台任务用 ⇒ 必然卡在待批。**提升层**：工作流（MCP 接入的形态与授权矩阵）／可复用 Skill（接入前四问：挂谁的窗口、要不要问、问到什么粒度、无人答怎么办）。触发词：mcp-attach、mcp FOLDER、Allow Once、Allow for This Session、Always for this folder、无人应答。

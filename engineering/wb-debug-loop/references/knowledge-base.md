@@ -5346,3 +5346,19 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - owner 保留组件级 traceback 与 provider 细节；delegated/public 只回稳定通用错误；原文进服务端日志与遥测。
 - 无权限与不存在回同一 not-found（防枚举）；排查靠服务端日志区分。
 - 唯一可信入参改写＝服务端生成的 webhook 数据，只映射已发布 Webhook 组件。
+
+## r1400A-3 · 录制式调试：默认每跑即录、任意停点双向步进、按值判定“哪段不会再执行”（来源：GitHub `Zaneris/passenger`·`README.md`，SHA `b4727aa72a1a4ed75fb0c106b9841a7e946f9861`，2026-12-17 r1400A 经 GitHub MCP 实拉；逐串命中 `Every program you debug records as it runs, with nothing to turn on` / `Step Back and Step Forward walk the calls your code made, with their arguments, return values and exceptions` / `async methods followed across threads` / `about 0.27 µs a recorded call` / `a snapshot point captures a running program's stack and values at a line without stopping it` / `the editor grays the code ahead that the values say won't run` / `with the values its locals will take`）
+
+- **★录制是默认态，不是开关**：一旦在调试器下运行就全程记录每次调用（参数、返回值、异常，async 跨线程照样跟），所以“事后想回看”不需要事先埋点。
+- **★回退是双向的**：任意停点都能 Step Back 看“怎么走到这里”，也能 Step Forward 回去——不是重跑一遍，是读已记录的轨迹。
+- **★能用值证明的“不会执行”要直接标出来**：按当前局部值把后续不可能走到的代码灰显，并列出各变量将取的值——把“猜分支”换成“算分支”。
+- **★不打断的采样点**：`snapshot point` 在某行抓栈与值但不暂停程序，适合高频路径上看现场。
+- **★开销要可核**：录制约 0.27 µs/调用，所以可以默认开；只有敏感到这一档才关。
+- **判据**：靠“再加一行日志再跑一次”定位 ⇒ 缺的是录制不是日志；复盘时说不清“当时参数是什么” ⇒ 现场没被记下来。**提升层**：工具（录制式调试）／工作流（排障从“埋点”转向“回看”）。触发词：step back、snapshot point、recorded calls、按值灰显、不可达代码。
+- **判重**：`wb-artifact-verification` 的“失败瞬间快照/重放判据”管失败现场与重放，本条管**运行期全程记录 + 双向步进 + 按值判定不可达**，重叠 <40%。
+
+## r1400A-4 · 长调用要会“报进度”，协议轨迹要能追到“在等什么”（来源：同上 README；逐串命中 `A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress` / `Trace protocol messages on, mcp.log in the logs folder has each agent's call, what it waited on and for how long`）
+
+- **★长调用不能只有“转圈”**：构建、测试、等停点的调试会话这类可合法长挂的调用，在 agent 主动问进度时**每 10 秒回一次“在做什么”**——进度是被问才报，不做无谓推送。
+- **★协议层要能复盘“等了谁、等了多久”**：打开 trace 后 `mcp.log` 逐次记录调用、等待对象与耗时，排“它到底卡在哪”时不必猜。
+- **判据**：agent 端只看到无响应 ⇒ 先看 trace 是“没回”还是“在等一个永远不会到的停点”。**提升层**：工具（MCP 可观测性）／工作流（长调用排障）。触发词：progress every 10 seconds、mcp.log、trace protocol messages。

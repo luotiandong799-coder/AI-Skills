@@ -1,7 +1,7 @@
 ---
 name: agent-event-wiring
 display_name: Agent 事件接线
-version: 1.10.0
+version: 1.11.0
 agent_created: true
 module: EI
 description: >-
@@ -178,3 +178,11 @@ description: >-
 - **★同逻辑键串行到完成，固定键会撞准入超时**：共享一个 normalized logical key 的请求依次跑完；把 `defaultSessionKey` 钉死能保证顺序，但前一件还在跑时后来的单请求可能直接撞准入超时。→ 判据：要顺序就别指望并发，要并发就别钉同一个键。
 - **★hook token 只买"能进来"，不买"是谁"**：令牌授予的是入口访问权，不是已认证的发送者身份；载荷必须当不可信数据处理，并另行限制目标 agent 的工具与工作区。
 - **提升层**：工作流（入口路由）+ 工具（身份边界）。触发词：mappings before presets、first match owns、204 no receipt、normalized logical key、defaultSessionKey、hook token。
+
+## r1400A-2 · 事件订阅的回放上限：null/truncated 两态、游标只作水位线、对账优于补偿（来源：docs.openclaw.ai `automation/mcp-events.md`，11,328 B，2026-12-17 r1400A 实拉；逐串命中 `does not guarantee end-to-end exactly-once effects or that every upstream event arrives` / `Servers can exhaust their retry budget` / `Event delivery can be out of order` / `A null cursor means the source offers no replay` / `truncated: true means requested history is no longer available` / `Cursors are opaque watermarks, not values to sort or compare numerically` / `The draft permits a watermark to pass events abandoned by the server` / `reconcile against authoritative source state and make write actions idempotent` / `A durable local queue protects accepted events; it cannot recover changes the source never delivered and no longer retains`）
+
+- **★订阅不等于保证**：端到端“恰好一次”与“每个上游事件都到达”两条都不承诺——服务端可能耗尽重试预算，投递可以乱序。
+- **★回放能力要读成两态而不是“有没有”**：`cursor = null` ⇒ 源根本不提供回放；`truncated: true` ⇒ 你要的那段历史已经不存在。
+- **★游标是“不透明水位线”，不是可排序比较的数**；规范还允许水位线**跳过被服务端放弃的事件**——拿它当事件计数会算错。
+- **★关键流程的正确姿势是“对账 + 幂等”**：与权威源状态比对，写动作做成可重复执行；本地持久队列只保护“已接受”的事件，**救不回源从未交付、且已不再保留的变更**。
+- **判据**：靠本地队列“补齐”缺失事件 ⇒ 补的是自己的接受记录，不是上游事实；把游标转成整数比先后 ⇒ 乱序与跳过都会误判。**提升层**：工作流（订阅接入的可靠性边界）／可复用 Skill（接入 checklist：两态、乱序、对账口径、写幂等）。触发词：null cursor、truncated、opaque watermark、out of order、reconcile、exactly-once 不保证。
