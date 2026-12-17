@@ -160,3 +160,12 @@ description: >-
 - **★导入侧也有并发配额**：未完成 ZIP 上传每 profile 16、整 Gateway 32，开始后 1 小时过期；已完成的导入不占额；profile 合并/升级后超额允许把已有未过期传完，但不许再开新的。
 - **判重**：`256 files, 1 MiB`、`64 enabled library skills`、`16 unfinished uploads`、`never partial instructions` 均 0 命中；与 `wb-artifact-verification` 的产物校验不同面（那条验产物，本条管**投递配额与降级顺序**）。
 - **提升层**：可复用 Skill（能力包预算表）／工作流（超限时的降级决策）。触发词：256 files / 1 MiB / 8 MiB aggregate、omit supporting files、never partial instructions、64 skills cap、16/32 uploads。
+
+## r1405A-1 · 模板里的脚本要"先隔离、再显式开启"：发布即搬进隔离目录、默认不装、点开后才复制且不执行（来源：docs.openclaw.ai `cli/templates.md`，41,710 B，2026-12-17 r1405A 实拉；逐串命中 `template-scripts/` / `Review script` / `Turn on script` / `Inspect and Add`）
+
+- **★发布即搬离原位**：发布公开模板时，工作区与内置技能里的脚本被移到包内 `template-scripts/`，**其余路径就是它在新工作区该落的位置**（包内隔离目录 `template-scripts` 下的相对路径，收件方开启后才落到工作区同一相对位置）；且必须放在 `CLAW.md` 声明的目录与工作区文件之外，避免被当成普通文件静默带过去。
+- **★默认不装**：Add 阶段**跳过全部可选脚本**；收件方在 Settings → Agents → Files → Optional scripts 里 **Review script** 读代码，再 **Turn on script**。
+- **★开启只复制、不执行、不覆盖**：点击后只把文件复制过去，**不运行**，也不替换已存在的同名文件；旧客户端可以只装 agent、忽略脚本。
+- **★私有草稿与本地项目保留原文件**：隔离搬迁只发生在"发布公开模板"这一路径，私有草稿/本地项目不动——判据是发布动作，不是打包动作。
+- **判重**：`template-scripts`、`Turn on script`、`CLAW.md` 全库 0 命中，判为真独有；与 r1191A（安装防覆盖）互补：那条讲安装器不覆盖，本条讲**脚本从默认关闭到显式开启的三道闸**。
+- **提升层**：工作流（可分享 agent 包的分发安全）／可复用 Skill（脚本隔离清单）。触发词：template-scripts、Review script、Turn on script、optional scripts、不执行只复制。

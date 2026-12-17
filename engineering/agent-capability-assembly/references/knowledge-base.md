@@ -127,3 +127,13 @@
 - **★调试入口只有一个**：技能出现在配置却不出现给 agent、或缺工具/凭据/宿主能力时，用 `openclaw skills check` 按三态逐层判，不靠翻日志猜。
 - **判重**：`does not override this filter` 仅 2 处（workbuddy r321A 讲修订），说明"三态分离 + 新鲜度差"未落地；与 `wb-skill-authoring` 的前置声明条款重叠约 30%（那条讲怎么写 requires，本条讲**运行时如何逐层判**）。
 - **提升层**：工具（`skills check` 三态判读）／工作流（能力装配前的可用性核查）。触发词：inventory vs readiness vs visibility、always 不越 os、fresh check 不刷旧快照、metadata.openclaw。
+
+## r1405A-3 · 能力包用一份清单声明全部依赖：技能二选一、共享件必须精确匹配、缺依赖的定时任务默认暂停（来源：同上批次实拉 `cli/templates.md`；逐串命中 `CLAW.md is the sole configuration entry point` / `Each entry selects either a bundled package-relative folder with `path`, or an exact ClawHub release with `ref` and `version`; do not combine those forms` / `Shared plugins and MCP servers must match existing declarations exactly or Add reports the conflict without replacing them` / `Automations start paused if a plugin needs setup or a required environment variable, HTTP header or MCP OAuth authorization is missing` / `An `every: 0m` declaration stays disabled`）
+
+- **★单一入口、分区声明**：`CLAW.md`（前置 YAML + 正文=新 agent 的 `SOUL.md`）是**唯一配置入口**：`agent` 放本体设置，`skills`/`plugins`/`mcpServers`/`automations` 分层声明；退役键（`packages`/`profiles`/`metadata.openclaw.config`/`cronJobs`）**直接拒并给迁移指引**，不做静默兼容。
+- **★技能条目二选一**：要么 `path:` 指向包内相对目录，要么 `ref` + `version` 指向精确发布版，**不可混用**；未声明的技能目录不安装、也不计入依赖。
+- **★共享件冲突不替换**：共享插件与 MCP 服务器必须与既有声明**逐字匹配**，否则 Add **报冲突并原样保留**，让用户自己决定。
+- **★缺依赖就暂停，不降级**：自动化在插件未配置、必需环境变量/HTTP 头缺失或 MCP OAuth 未授权时**以暂停状态落地**，勾选与提示词保留；已声明的投递（delivery）被接受但**不自动生效**，需装完后到设置里开；`every: 0m` 保持禁用；`HEARTBEAT.md` 转成区间自动化且要求 UTF-8、≤256 KiB。
+- **★密钥用引用不是明文**：`env` 用 `${API_KEY}` 形式引用；远程 MCP 只声明 `headerInputs` 要求哪些头，Add 后**留空待填**。
+- **判重**：`CLAW.md`、`headerInputs` 0 命中；`bootstrapFiles` 库内 29 处属引导文件概念，本条独有增量是**声明式依赖与"缺即暂停"**（独有 ≥45%），合并保留。
+- **提升层**：可复用 Skill（能力包清单规范）／工作流（可复制 agent 的交付）。触发词：CLAW.md、sole configuration entry point、path vs ref、conflict without replacing、start paused、headerInputs、$ {API_KEY}。

@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.9.0
+version: 1.10.0
 agent_created: true
 module: SI
 description: >-
@@ -169,3 +169,12 @@ description: >-
 - **★三种不该告警**：人工取消、被 Gateway 重启退役的运行、瞬时失败的调度器修复回 `NO_REPLY`（公共消息不能自称 cron 来源骗取该豁免）；一次性作业终态失败绕过 after 阈值，直接走修复回合或告警路由。
 - **判重**：`do not count as recovery` 与 `failure-alert-to` 均 0 命中；与 r1403A-3（重启对账）分工：那条管**运行能不能重跑**，本条管**故障怎样归并、何时算好**，重叠约 30%。
 - **提升层**：工作流（故障告警运营）／工具（failureDestination 配置面）。触发词：failureAlert 三层、incident 归并、1-hour cooldown、skipped ≠ recovery、bestEffort、never retries failed route。
+
+## r1405A-2 · 打包边界是硬约束：只准常规文件、限大小层数条目、确定性产物拒覆盖、包脚本与生命周期钩子一律拒（来源：同上批次实拉 `cli/templates.md`；逐串命中 `regular files only` / `at most 1 MiB per file, 20 MiB across bundled dependencies, 4,096 entries per folder, 4,096 selected bundled files in total, and 16 directory levels` / `Links, nonregular files, unsafe portable paths, overlapping bundled directories` / `Project validation rejects package scripts and lifecycle hooks` / `build` creates a deterministic `.tgz` and refuses to overwrite an existing file`）
+
+- **★依赖选择有六条硬顶**：只用**常规文件**、单文件 ≤1 MiB、内置依赖合计 ≤20 MiB、单目录 ≤4,096 条目、全局选中文件 ≤4,096、目录深度 ≤16 层；`.git` 与 `node_modules` 一律排除（大小写不敏感）；**链接、非常规文件、不安全可移植路径、重叠打包目录、技能身份或落地路径冲突**直接拒。
+- **★构建可控**：`create` **拒绝合并进非空目录**；`build` 产出**确定性 .tgz** 并**拒绝覆盖已有文件**；`validate` 与 `build` 接受项目目录符号链接但先解析到真实根。
+- **★包脚本是攻击面，校验期就拒**：项目校验**拒绝 package scripts 与生命周期钩子**——打包物不该在收件方机器上"装的时候自动跑"。
+- **★审核后改字节=拒装**：Build 与 Add **保留可执行位**，并**拒绝审核后对源字节、可执行位或目录成员的改动**；其余权限位在打包/安装时归一化。
+- **判重**：`refuses to overwrite` 库内 10 处（安装器不覆盖语义），本条独有增量是**确定性产物 + 六条边界顶 + 审核后不可变**三项组合（独有 ≥50%）；判为合并保留。
+- **提升层**：工具（打包器参数）／工作流（分发前体检）。触发词：regular files only、20 MiB、4,096 entries、16 directory levels、deterministic tgz、post-review drift、lifecycle hooks rejected。
