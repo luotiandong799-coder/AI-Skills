@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.1.1
+version: 1.2.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -497,3 +497,4 @@ modules: EI,TI
 - **★`approvalKind` 全程透传**：原生客户端不得猜或改写 exec/plugin 路由；不同 kind 可暴露不同原生面；resolver 返回"先答者"为记录赢家，旧 `resolveMethod` 不得用于新原生动作。
 ## r1358C · flow 暴露成 MCP 工具时的四个环境开关（来源：docs.langflow.org/mcp-server，2026-12-15 r1358C 实拉；全文与逐串命中见 KB `r1358C-2`）
 - **★`MCP_SSE_ENABLED=false` 只关旧 SSE（message 端点返 404，streamable 不受影响）**；**★`MCP_SERVERS_LOCKED=true` 只锁非超管改连接，不影响内置 flow-as-MCP**；**★`ADD_PROJECTS_TO_MCP_SERVERS=false` 阻止工具面随项目数膨胀**；**★stdio 环境变量走 `ENV_ALLOWLIST` 白名单**。**提升层**：工具（MCP 暴露面治理）。触发词：legacy SSE 404、MCP_SERVERS_LOCKED、ENV_ALLOWLIST。
+## r1407A-2 · 启动级硬闸：读配置的人能改回去的限制不是闸门（全文见 `references/r1407A-2_启动级硬闸.md`，本行仅留路由）

@@ -486,3 +486,8 @@ modules: EI,TI
 - 关自动生成：新项目不再自动配 MCP server，工具面不随项目数膨胀。
 - stdio 环境变量白名单：逗号分隔名单，多租户必收紧。
 - 判重说明：库内 MCP 治理条目覆盖"工具白名单/审计/审批"；本节四条环境级开关为工具面治理的具体档位，零命中。
+
+## r1407A-2 · 启动级硬闸：读配置的人能改回去的限制不是闸门
+
+- 全文：`references/r1407A-2_启动级硬闸.md`（2026-12-17 r1407A 实拉，来源 docs.openclaw.ai 自动化文档）。
+- 写配置的人能顺手改掉的限制只是默认值；硬闸要落在**启动环境**（`OPENCLAW_DISABLE_CRON_HOST_EXECUTION=1`，网关配置改不了，须改启动环境并重启），挡在能力装配处而非运行时报错；它拒 command/script payload、condition trigger、`on-exit`、网关托管 `stream`，但**不治理 agent turn 工具、不做文件系统隔离**——关掉≠隔离。

@@ -409,3 +409,8 @@
 - Cloud 硬限：单步文件 10 MB、webhook 5 MB、Storage 单值 512 KB。
 - 修法顺序：先限取数（后面选字段无效）→ 分批（Group Size 记位点）→ 重循环拆子流（Callable Flow 需已发布且开启，子流计入项目并发）→ CSV 流式（Rows per batch 默认 100）→ 传文件不转文本 → 大结构进 Tables → 整段拆流。
 - 表达式：参数用分号分隔；空串必须写 `""`（否则报 missing value，回退走不到）；单个空格写 `" "`；`if_empty` 对空串、`if_null` 对 null。
+
+## r1407A-1 · 外部调度器包裹：CLI 自己会收信号，仍要包一层硬杀升级
+
+- 全文：`references/r1407A-1_外部调度包裹.md`（2026-12-17 r1407A 实拉，来源 docs.openclaw.ai 自动化文档）。
+- **包裹层必须有第二段终止**：`timeout -k 60 600`（`-k` 是排水兜底）、systemd `TimeoutStopSec`；复用 `--run-id` 在原运行活跃时返回 in-flight 而不启动第二个运行；调度层 deadline（60 分钟看门狗 / command 10 分钟 / script 5 分钟）与模型层 `timeoutSeconds`（48 小时）是两层，切 fallback 不重置前者。
