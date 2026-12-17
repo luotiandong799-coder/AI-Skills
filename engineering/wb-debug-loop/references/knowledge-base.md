@@ -5373,3 +5373,9 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **⑥ 标 Preview 的能力不进恢复路径**：官方自己写"别依赖它做生产恢复"。→ 判据：**自动修复是加速器，不是兜底**；兜底仍是可回滚的备份与人工处置。
 - **提升层**：工作流（失败→调查→建议→人审→发布的闭环边界）/ 工具（发布态门槛、权限主体、触发面）。触发词：自愈、自动修复待审、只在已发布触发、用启用者权限、测试不触发、额度照扣、Preview 不进恢复路径。
 
+## r1413C-3 · 能力边界要用小探针实测；"崩溃开关没炸"不能当全清信号（来源：https://docs.openclaw.ai/concepts/runtime-profiles.md，5,634B，2026-12-18 r1413C 实拉；逐串命中 `Qualification should compile small probes of the actual execution/loading boundaries` / `Do not use the experimental interpreter crash flag as an all-clear signal` / `An execution profile is a compatibility contract, not a sandbox or a new grant of authority`；全库 `expectationMet` 0 / `all-clear` 1）
+- **★实测替代推断**：判断"某个执行/加载边界是否被禁"要**编小探针**去撞真实边界（真跑一次、真加载一次），不能用"文档说会禁"或"某个实验性开关打开着"来推断结果；文档明确记录该实验崩溃开关在正控里**放过了**被解释执行的源码，因此它不是全清信号。
+- **★档位不是安全边界**：执行档位/运行模式只是**兼容契约**——权限、审批、插件信任、取消与生命周期在两档都照旧生效；把"切成受限档"当成"获得隔离"是常见的错误等价。
+- **★档位由产物不可变事实决定，且是进程稳定的**：用户设置、文件后缀、操作系统、试跑一次 eval 都不能选档；worker 继承产物档位；换产物必须**重启进程**，改清单不影响运行中进程。
+- **判据**：任何"我们已经是安全模式/已经禁掉了"的结论，必须有探针输出支撑；没有探针就只是配置声明。
+- **提升层**：工作流（能力边界验证四步：定边界→编探针→看真实拒/放→记录证伪）。

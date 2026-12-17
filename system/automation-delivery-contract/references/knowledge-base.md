@@ -241,3 +241,8 @@
 - **★模板带 schema 版本号**（`openclaw.usageBar.v1`）：片段键与契约路径会演进，带版本才能在改契约时识别旧模板，而不是静默错渲染。
 - **判据**：输出里每个分隔符都应能由"确实有两个非空片段"解释；出现孤立分隔符＝空片没丢干净。**提升层**：工作流（多端一致输出）／可复用 Skill（模板契约写法）。触发词：piece、drop empties、sep、has_split_tokens、surface default、schema version。
 - **判重**：`has_split_tokens`、`drop empties`、`空片` 全库 0 命中，判为真独有；与 r1409A-3（分块在 IR 上切）分工：那条讲**切块边界**，本条讲**空位如何消失**。
+## r1413C-1 · 漏洞"公开还是不公开"看用户是否必须行动，不看严重程度等级（来源：https://docs.openclaw.ai/clawhub/security.md，1,947B，2026-12-18 r1413C 实拉；逐串命中 `are not publicly disclosed by default` / `publicly disclosed when there is evidence of real user impact or when users need to take action` / `Vulnerabilities in user-installed software are publicly disclosed`；全库 `披露` 命中多为法律/合规语境，无此判据）
+- **★三分法**：① 托管服务侧漏洞**默认不公开**（修完再说）；② 出现**真实用户影响**（确认被利用、用户数据或密钥暴露、因平台失效让恶意内容到达用户）→ 公开；③ **用户必须行动**（轮换凭据、升级本地软件、改配置）→ 必须公开。用户自行安装的软件类漏洞**默认公开**。
+- **★判据一句话**：公开的目的不是"告知真相"，而是"触发用户动作"或"证明已发生损害"；两者都不成立时，公开只增加攻击面。
+- **提升层**：工作流（对外通报的取舍规则，可用于向用户/团队汇报事故时的口径决定）。
+- 触发词：漏洞披露、事故通报、要不要告知用户、轮换凭据、静默修复。

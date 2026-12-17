@@ -2468,3 +2468,9 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **与既有二维差分（r1215B-1）配套**：二维格子回答「技能是否增值」（方向），通过率给出「增值多少」的绝对读数（水平）；两者都要，只有二维会知道变好却不知道好到什么程度。
 - **提升层**：工作流（评估口径）。触发词：通过率、技能ROI、触发率≠通过率、增值多少。
 
+## r1413C-2 · 证据包要自带 `expectationMet`、要声明"它证不了什么"、并把夹具失败与产品回归分开（来源：https://docs.openclaw.ai/concepts/mantis.md，31,888B，2026-12-18 r1413C 实拉；逐串命中 `Each included lane must declare expectationMet; the publisher downgrades a claimed pass when a lane's expectation was not met` / `This manifest is a presentation contract, not an authenticated proof receipt` / `Harness failure: environment setup, credentials, transport API, browser, or provider failed before the oracle was meaningful`；全库 `expectationMet` 0 / `呈现契约` 0 / `夹具失败` 0）
+- **★pass 由"预期是否达成"决定，不由"跑完没报错"决定**：每条证据通道都要显式声明 `expected`（预期字符串）与 `expectationMet`；发布器在 `expectationMet=false` 时会把外宣的"通过"**自动降级**。只报 status=pass 的证据不可信。
+- **★证据包要自己说清边界**：清单只是**呈现契约**，不独立证明归属（谁的仓库/谁的 PR）、不证明是当前 head、不证明执行授权、不证明断言为真——这些都得另附。凡"截图/视频就是真相"的说法都要在这一条上被打回。
+- **★三态结局**：bug 复现（基线按预期失败）／**夹具失败**（环境、凭据、传输 API、浏览器、provider 在 oracle 生效前就挂了）／仅候选通过（不声称基线复现）。夹具失败**不得**读成产品回归。
+- **判据**：交付任何"证明"时问三句——预期写死了吗、它证不了什么写明了吗、失败是环境还是产品分得清吗。
+- **提升层**：可复用 Skill（评测/验收证据的最小结构）。
