@@ -9007,3 +9007,20 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★人读/机读分流**：人类元数据中和终端控制序列、把制表符与换行显示成可见转义；JSON 保留原值；`library read` 原样输出。
 - **判重**：既有条目管"读的可见性（search 返回 name/description、精确读 256 KiB 上限）"，本条管写的更新语义与版本一致性，重叠 <15%。
 - **提升层**：工具／工作流（读-改-写三步）。
+
+## r1411B-1 · 技能粒度按"内聚工作单元"划，不按知识点划（来源：agentskills.io `skill-creation/best-practices.md` 15,434B，2026-12-17 r1411B 本轮实拉；逐串命中 `like deciding what a function should do: you want it to encapsulate a coherent unit of work that composes well with other skills` / `Skills scoped too narrowly force multiple skills to load for a single task, risking overhead and conflicting instructions` / `Skills scoped too broadly become hard to activate precisely`）
+- **★原文两难**：**切太窄** → 一个任务要同时加载好几个技能，带来**开销与指令冲突**；**切太宽** → **难以被精确激活**（描述必然模糊）。
+- **划法**：把技能当函数——**封装一段"可以独立完成、又能与别的技能组合"的工作**；判据是"做完这件事所需的知识是否自洽闭合"，不是"这个知识点叫什么"。（原文例：查数据库 + 把结果排版成表，可算同一个内聚单元。）
+- **落地到本库**：新增技能前先问"这件工作会不会总要求另外两个技能同时在场"——会就合，不会就分；已存在**同一任务必然连带加载**的 2–3 个技能时，优先合并而不是继续加路由说明。
+- **提升层**：可复用 Skill（粒度判据）/ 工作流（加载组合成本）。触发词：技能粒度、内聚单元、切太窄、切太宽、精确激活、多技能同时加载、指令冲突、coherent unit。
+
+## r1411B-2 · 触发率评测缺的四个参数：3 次取率、0.5 阈值、近错过负例、按验证集选版（来源：agentskills.io `skill-creation/optimizing-descriptions.md` 13,777B，本轮实拉；逐串命中 `Run each query multiple times (3 is a reasonable starting point)` / `above a threshold (0.5 is a reasonable default)` / `The most valuable negative test cases are near-misses` / `Select the best iteration by its validation pass rate` / `an earlier iteration might have a higher validation pass rate`）
+- **★本条只补 r584B"三信号评估"缺的参数**（该条已有 5–10 条 fresh queries、hold out 40%、5 次迭代、禁加失败 query 关键词）：① **每条 query 跑 3 次算 trigger rate**（模型不确定，单次不算）；② **应触发判据 = trigger rate > 0.5**，应不触发则 < 0.5；③ **负例必须是"近错过"**——共享关键词但真要别的能力（"改 Excel 里的公式"对 CSV 分析技能），明显无关的负例（"写个斐波那契"）**测不出精度**；④ **选版按验证集通过率**，**最优版常常不是最后一版**（后几版过拟合训练集）。20 条 query × 3 次 ≈ 60 次调用，必须脚本化。
+- **★写负例的顺序**：先问"哪些请求会撞上同一个词但要另一项能力"，再写；正例则要覆盖口语/错别字/只说需求不点名领域。
+- **提升层**：可复用 Skill（描述校准协议）/ 工作流（脚本化评测）。触发词：trigger rate 0.5、跑三次、near-miss 负例、近错过、验证集选版、最优不是最后一版。
+
+## r1411B-3 · 断言先跑后写，且只写"可判"的：太模糊与太脆都是坏断言（来源：agentskills.io `skill-creation/evaluating-skills.md` 17,347B，本轮实拉；逐串命中 `you often don't know what "good" looks like until the skill has run` / `"The output is good" — too vague to grade` / `"The output uses exactly the phrase 'Total Revenue: $X'" — too brittle; correct output with different wording would fail` / `Reserve assertions for things that can be checked objectively`）
+- **★顺序**：**先跑一轮看输出，再写断言**——没跑之前写不出"什么叫好"，容易写出一堆恒过的空断言（恒过断言已由 r1285B-3 要求删）。
+- **★两个坏断言原型**：**太模糊**（"输出很好"——不可判）；**太脆**（"必须逐字出现 `Total Revenue: $X`"——**同样正确的输出换个措辞就挂**）。合格三类：可程序验证（合法 JSON）、具体可观测（坐标轴有标签）、可计数（至少 3 条建议）。
+- **★不是所有点都该有断言**：文风、视觉设计、"感觉对不对"这类**留人工评审**，别硬塞成 pass/fail——硬塞的结果是判分噪音。
+- **提升层**：可复用 Skill（断言写法）/ 工作流（先跑后写、人工评审分工）。触发词：断言太模糊、断言太脆、逐字匹配、先跑再写断言、保留给可判的、人工评审。
