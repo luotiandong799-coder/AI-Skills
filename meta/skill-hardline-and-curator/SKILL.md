@@ -1,7 +1,7 @@
 ---
 name: skill-hardline-and-curator
 display_name: 技能硬线与生命周期
-version: 1.7.0
+version: 1.10.0
 agent_created: true
 module: META
 description: >-
@@ -142,3 +142,14 @@ description: >-
 - **★发布必须可溯源**：2026-05-01 起所有社区节点必须用 GitHub Action 发布并附 provenance statement（把构建来源绑到仓库与提交）。→ 我们发技能包同理：**发布渠道与源码仓库要能对上**，手工上传的包无法证明"这个二进制来自那个提交"。
 - **★上架前三件事可外部复核**：`npx @n8n/scan-community-package` 能过、许可证是 MIT、npm 仓库 URL 与 GitHub 仓库一致且公开。**"可被第三方扫描"本身就是验收项**——只能内部跑的检查，说服不了别人。
 - **★判据**：门禁脚本可以被提交者顺手改 ⇒ 门禁失效；发布产物与仓库无绑定 ⇒ 溯源断链。**提升层**：工作流（发布门禁）/ 工具（只读校验配置 + 溯源）。触发词：read-only lint config、pre-publish lint、provenance statement、scan-community-package、MIT license。
+
+## r1399A-2 · 技能库入池只认"观察到真实失败"，被拒的概念要留档、能组合的不新开（来源：GitHub `mattpocock/skills`·`SCOPE.md` 2,348 B + `README.md`，2026-12-17 r1399A 经 GitHub MCP 实拉，SHA `2f09e43ee39df11557aea4f23e613b163ec5f628`；逐串命中 `It describes something that went wrong in a real session: what you ran, what the skill did, what you expected` / `A hypothetical improvement ("it would be better if...") does not clear this part` / `Size is irrelevant: a one-word fix and a rewrite face the same bar` / `Each file in .out-of-scope/ records one rejected concept and why. Read them before filing` / `If the behaviour composes from existing skills, it does not get a new one` / `misc/: frozen and unmaintained. Every issue is closed` / `An issue that can't be judged against the bar gets one round of questions and the needs-info label. With no reply from the reporter in 14 days, it is closed`）
+
+- **★入池唯一门票是"观察到真实失败"**：要写清"你跑了什么、技能做了什么、你期待什么"；**假设式改进**（"如果能……会更好"）不算证据。→ 判据：给技能提改动前先复述一次现场，复述不出来就还只是想法。
+- **★尺寸不设快车道**：一词修正与整段重写**同一门槛**——改得小不 therefore 免审。→ 判据：别用"改动很小"当免检理由。
+- **★拒绝档案（out-of-scope）是资产不是垃圾桶**：每个被否概念单独一文件记"否了什么、为什么"，提新建议前**先读**，同一概念不再重复讨论。→ 判据：重复出现的建议＝拒绝档案没被读；把否决理由写进可检索位置。
+- **★组合优先于新增**：**能由现有技能组合出来的行为，不再新开技能**——新增默认关闭。→ 判据：先问"三段现有技能能不能拼出来"，拼得出就不升新号；这也是本库"可组合模块"主张的上位规则。
+- **★分区治理要有"冻结区"**：冻结分区**不维护、所有请求一律关闭**；治理动作只发生在活跃分区。→ 判据：长期没人用的技能不迁就维护，明确标冻结比"半死不活"省事。
+- **★判定不了的请求有退出时限**：给**一轮**提问 + `needs-info` 标签，**14 天**无回即关。→ 判据：模糊请求不许无限挂在待办里。
+- **判重**：`meta/knowledge-governance` 讲索引重建、行数预算、缺口审计；本条讲**入池与拒绝的判据**（门票、拒绝档案、组合优先、冻结、退出时限），重叠约 25%。
+- **提升层**：工作流（技能库入池与否决流程）／可复用 Skill（"改技能前的四问"：现场是什么、现有组合够不够、有没被拒过、改动是不是配置项）。

@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.85.0
+version: 2.86.0
 module: MI
 modules: MI,AI
 ---
@@ -482,3 +482,13 @@ modules: MI,AI
 - **★数字有算术模式、对象要固定结构**：Number 支持 `Arithmetic`（加减乘除当前值，适合计数器/进度），Object 的 `Set` 需手动定义结构。→ 判据：计数类状态别用字符串自增，用 Number + Arithmetic。
 - **★持久化不等于可靠**：会话变量挂在 session 上，session 换 ID（或调用方没带）就是新状态，配合 `execution-intelligence` r1398A-3（会话 ID 由调用方填）要一起看。
 - **提升层**：工作流（记忆状态机设计：写前去重、容量上限、清空时机）／模型（"记忆"应存结构化事实而非原始对话片段）。
+
+## r1399A-1 · 记忆晋升的三道量化门槛与"写前重读"：默认只预览、来源先剔除、排名六信号（来源：docs.openclaw.ai/cli/memory.md，42,518 B，2026-12-17 r1399A 实拉；逐串命中 `--min-score <n>` 默认 `0.75` / `--min-recall-count <n>` 默认 `3` / `--min-unique-queries <n>` 默认 `3` / `--apply` preview only / `Entries with untrusted or system provenance are excluded before ranking, so they do not occupy preview limits or appear in promote-explain` / `Before writing, promotion re-reads the live daily note, so edits or deletions to short-term snippets since ranking are respected instead of promoting from a stale snapshot` / `recall frequency, retrieval relevance, query diversity, temporal recency, cross-day consolidation, and derived concept richness`）
+
+- **★晋升不是"写过就算"，要过三个数**：加权得分 ≥ `0.75`、**被检索到 ≥ 3 次**（`min-recall-count`）、**来自 ≥ 3 个不同查询**（`min-unique-queries`）。→ 判据：一条只被问过一次的记忆不该进长期层；"记下来"与"值得长期留"是两道门。
+- **★默认只预览，`--apply` 才写**：命令本身只输出候选，加 `--apply` 才追加到 `MEMORY.md` 并标记已晋升；`--include-promoted` 才把上几轮已晋升的再看一遍。→ 判据：自动整理默认"只出清单不动文件"，人工确认一次再落盘。
+- **★排名看六项信号**：召回频次、检索相关度、查询多样性、时间新旧、跨天巩固次数、派生概念丰富度。→ 判据：判"值不值得留"不要只看重要不重要，要看**被用到的方式是否多样**——只在同一问法下被翻出来的条目，价值有限。
+- **★先剔来源，再排名**：`untrusted` / `system` 来源的条目在排名前就被排除，因此**不占预览配额、也不出现在溯源解释里**；写入前再复核一次当前来源。→ 判据：不可信来源不许"挤掉"可信候选的位置；配额只给可信条目。
+- **★写前重读当日笔记**：排名结束后、真正写入前，重读一遍当日短记——期间被改过或删掉的片段按最新内容处理，不从陈旧快照晋升。→ 判据：任何"先排名、后写入"的流程都要在写前重读一次源，否则会把已撤回的结论写进长期层。
+- **判重**：本技能 r1395C-3 讲**落盘面**（报告不进索引、软链停晋升、条目自带 trigger/importance 元数据、逐字节合并、空扫描不算初始化）；本条讲**门槛与排名时序**（三个数值、预览/应用分离、来源先剔、写前重读），重叠 <35%，不重复 r945B 的三段职责。
+- **提升层**：工作流（短期→长期的晋升判据与写入时序）／可复用 Skill（"记忆要不要晋升"的三问：被用过几次、问法是否多样、源还在不在）。

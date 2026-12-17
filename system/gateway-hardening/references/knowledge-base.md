@@ -99,3 +99,13 @@
 - **★拒绝全有或全无**：`A refused tweak fails the run with 422 ... The extra keys are not applied`，`fields` 列出被拒项。
 - **★升级不改默认**：`Existing servers keep the default permissive behavior until you set this variable`。
 - **提升层**：工具（参数覆盖语义）／工作流（上线钉档 + 标满字段 + 拒一次）／Skill（API 暴露面检查单）。
+
+## r1399A-3 · 接自有系统＝能力被静默砍掉六项；挂起动作被新消息作废（来源：docs.n8n.io/build/build-and-manage-agents/api.md，15,460 B，2026-12-17 r1399A 实拉；逐串命中 `Streaming isn't supported` / `Requests only accept text in input. You can't send files or images` / `Browser apps can't call the endpoint yet` / `If your app closes the connection before the agent finishes, n8n stops the run` / `Each agent has one API connection and one endpoint URL` / `Episodic memory doesn't apply to API conversations` / `The agent can't start background tasks that report back later` / `Approvals only support approve or deny. A tool that asks for other input stops the run with a 500 error and the code input_not_supported` / `A conversation handles one message at a time ... 409 ... conversation_busy` / `You can't choose your own conversation IDs: an ID that n8n didn't create gets a 404 error with the code conversation_not_found` / `If you send a new message to the conversation instead of a decision, the waiting action doesn't run ... approval_not_found` / `Text the agent wrote before calling tools isn't included`）
+
+- **★接一条通道＝砍掉一串能力，必须逐条报**：①无流式（要等它跑完）；②**只收文本**，发不了文件/图片；③浏览器端调不了，只能后端/服务端调用；④**客户端断连即终止本次运行**（不是后台继续跑）；⑤每个 agent 只有一条通道、一个端点；⑥**跨会话的 episodic memory 不适用于这条通道**（只记得同一会话内的对话）；⑦起不了"稍后回报"的后台任务。→ 判据：对外承诺能力前，先把这七项按本通道的实际形态逐条核一遍，别拿"平台内能跑通"当对外接口的能力。
+- **★并发与身份都由服务端说了算**：同一会话**一次只许一条在飞**（第二条 409 `conversation_busy`），不同会话可并行；**会话 ID 只能由服务端发放**，自造 ID 一律 404 `conversation_not_found`。→ 判据：客户端不许本地生成 ID；并发要靠"多会话"而不是"挤一个会话"。
+- **★挂起即作废**：有待批动作时**不发决定、改发新消息**，那个等待的动作**不会执行**，旧审批地址立即 404 `approval_not_found`；多条待批要**逐条决定**直到返回里不再有待批项。→ 判据：挂起态不是队列，是"必须当场结清否则作废"；界面上要能列出所有待批项。
+- **★审批只支持"批/拒"**：需要其他输入（表单、补参数）的工具在这类通道上**直接 500 `input_not_supported`**。→ 判据：要把"需要人填东西"的工具放到通道上，等于必然失败；这类动作留在平台内处理。
+- **★返回只含"最后一次工具调用之后写的文本"**：调工具前说的中间话不进返回体。→ 判据：不能拿返回体当过程说明；要过程就自己落审计。
+- **判重**：r1398B-1 讲人工审批节点的默认结局与通道限制，本条讲**接入自有系统后能力面被砍的清单 + 挂起取消与 ID 发放语义**，重叠 <40%；与 `r1395C-2` 的发布状态迁移不同轴。
+- **提升层**：工具（通道能力面与错误码语义）／工作流（对外接口能力清单）／可复用 Skill（"把 agent 接出去前的七问"）。
