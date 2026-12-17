@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.8.0
+version: 1.9.0
 agent_created: true
 module: SI
 description: >-
@@ -154,3 +154,12 @@ description: >-
 - **★凭据走 connection，变量只装普通值**：API key/webhook URL/渠道 id/开关这类"要复用的普通值"才进变量，件的鉴权走该件的 connection。
 - **提升层**：工具（平台密钥面与审计）＋工作流（轮换与删除的安全顺序）。
 - 判重：`system/skills-security-check` r1229A-2 讲「受保护值在出口边界替换、agent 读取时省略」；本条讲平台变量**输入面脱敏但输出面明文**这半个缺口，以及轮换/删除的级联语义，轴在"同一平台内脱敏覆盖面"。
+
+## r1397A-3 · 分享只委派"动作"不委派"身份"：执行主体是调用者，依赖必须调用者自己拥有（来源：docs.langflow.org/authorization，52,400 B，2026-12-17 r1397A 实拉；逐串命中 `A share delegates an action on a resource; it does not delegate the owner's identity or credentials` / `the authenticated caller is the execution principal` / `Variables, files, nested flows, messages, jobs, and other dependencies resolve in that caller's namespace. A dependency must therefore be owned by the caller or shared with the caller separately` / `Revoking a share prevents new runs and rechecked continuations, including HITL resume. It does not change the principal of work that is already running or terminate that work` / `entry points execute with a stable, non-persisted anonymous principal under visitor-isolated session and storage namespaces. They never inherit the published flow owner's credentials, variables, files, or Memory Bases` / `An A2A HITL resume requires the stored checkpoint's principal to match the principal the current request was admitted under` / `There is no compatibility read for these rows on purpose` / `Drain or cancel paused public A2A tasks before upgrading`）
+
+- **★共享流程不是"借 owner 的身份跑"**：被授权的调用者才是执行主体，**变量、文件、嵌套流程、消息、任务都在调用者命名空间里解析**——所以每个依赖都必须由调用者拥有、或单独共享给调用者。→ 判据：共享出去跑起来报"找不到变量/文件"，先查依赖归属，别查权限。
+- **★撤销分享只拦"新跑 + 需要重检的续跑"（含 HITL 恢复），不改变在跑工作的主体、也不终止它**：撤销之后仍在跑的实例，依旧代表撤销前的那个调用者。
+- **★公开入口是"匿名主体"**：稳定、不持久化，访问者隔离会话与存储命名空间，**永不继承发布者（owner）的凭据、变量、文件、Memory Base**；公开请求也不能提交图数据或组件参数微调。
+- **★人工介入（HITL）检查点绑主体**：恢复要求**存储检查点的主体 ＝ 当前请求准入的主体**；平台连"兼容读"都故意没有（读旧行就等于放行"受保护→公开"的跨越）。→ 上线顺序：升级前先把暂停中的公开任务**排空或取消**，升完再重新发起。
+- **判重**：`system/skills-security-check` r1265B-1 讲外部应用授权上限不超过当前角色；本条讲**分享的委派边界**（动作 vs 身份、依赖解析归属、匿名主体、检查点主体绑定）。
+- **提升层**：安全（委派与撤销）／工作流（公开入口上线清单）／可复用 Skill（"共享一个流程前要问的五件事"）。

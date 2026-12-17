@@ -5341,3 +5341,8 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★策略不是全局开关，按节点类型才有**：现成错误处理只覆盖 `LLM / HTTP / Code / Tool` 四类节点；循环/迭代里**子节点失败有自己的那套错误行为**（父节点的策略不接管）。→ 判据：把"根节点设了兜底"当成"整条链都兜住了"，是评估范围错误；批处理失败要单独看迭代节点的口径。
 - **判重**：与 `wb-flow-automation` r1394B-1「Make 五处理器选型（Skip/Resume/Retry/Commit/Rollback）」重叠约 45%（同属策略选型），独有增量 >55%（本条是"证据可见性 + 类型同型 + 按节点/子流作用域"三轴）。与本节「兜底不是修复/静默降级」分工：那两条给判据，本条给**平台里兜底落到哪一行、什么时候算没记账**。
 - **提升层**：工作流（错误面评审）／工具（Dify 三档语义）。触发词：Fail Branch、Default Value、error handling、兜底值静默、Loop 子节点错误、输出类型同型。
+
+## r1397A-4 · 错误细节按执行主体分档（来源：docs.langflow.org/authorization，52,400 B）
+- owner 保留组件级 traceback 与 provider 细节；delegated/public 只回稳定通用错误；原文进服务端日志与遥测。
+- 无权限与不存在回同一 not-found（防枚举）；排查靠服务端日志区分。
+- 唯一可信入参改写＝服务端生成的 webhook 数据，只映射已发布 Webhook 组件。

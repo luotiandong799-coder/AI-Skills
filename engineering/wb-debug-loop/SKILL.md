@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.451.0
+version: 1.452.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -470,3 +470,11 @@ modules: RI,TI
 - **★策略不是全局开关，按节点类型才有**：现成错误处理只覆盖 `LLM / HTTP / Code / Tool` 四类节点；循环/迭代里**子节点失败有自己的那套错误行为**（父节点的策略不接管）。→ 判据：把"根节点设了兜底"当成"整条链都兜住了"，是评估范围错误；批处理失败要单独看迭代节点的口径。
 - **判重**：与 `wb-flow-automation` r1394B-1「Make 五处理器选型（Skip/Resume/Retry/Commit/Rollback）」重叠约 45%（同属策略选型），独有增量 >55%（本条是"证据可见性 + 类型同型 + 按节点/子流作用域"三轴）。与本节「兜底不是修复/静默降级」分工：那两条给判据，本条给**平台里兜底落到哪一行、什么时候算没记账**。
 - **提升层**：工作流（错误面评审）／工具（Dify 三档语义）。触发词：Fail Branch、Default Value、error handling、兜底值静默、Loop 子节点错误、输出类型同型。
+
+## r1397A-4 · 错误细节按执行主体分档：自家人看堆栈、外人看固定文案，"无权限"与"不存在"回同一句（来源：docs.langflow.org/authorization，52,400 B，2026-12-17 r1397A 实拉；逐串命中 `Only the flow owner can submit graph data or component-parameter tweaks. A non-owner receives the same not-found response as a caller without access` / `Owner-only execution retains detailed component errors for debugging. Delegated and public execution returns a stable generic workflow error without a component traceback or provider detail` / `Server logs and telemetry keep the original exception` / `Webhook request data is the one trusted server-generated tweak and is mapped only to the published Webhook Component`）
+
+- **★同一个失败要有三张脸**：owner 执行留**组件级 traceback 与 provider 细节**；delegated / public 只回**稳定的通用错误**（不含栈、不含供应商信息）；**原文只进服务端日志与遥测**。→ 判据：对外错误必须是"可复现的固定文案"，识别信息全走日志，别把内部实现透给外部主体。
+- **★"不存在"与"无权限"回同一个 not-found**：拒答不确认资源是否存在（防枚举/探测）；代价是排查时只能靠服务端日志分辨这两类。
+- **★唯一可信的入参改写是服务端自己生成的**（webhook 请求数据），且只映射到已发布的那一个 Webhook 组件；公开方不能提交图数据或参数微调。→ 判据：凡"调用方能自己写进来的参数"都不许当可信输入。
+- **判重**：本节 r1396B-1 讲兜底值把失败**隐去**（错误没了）；本条讲错误**分级可见**（对内留全、对外收窄）＋存在性不泄露，重叠约 40%、独有增量 60%。
+- **提升层**：工作流（对外错误面）／可复用 Skill（错误对外口径三档：自用全量、协作通用、公开固定）。

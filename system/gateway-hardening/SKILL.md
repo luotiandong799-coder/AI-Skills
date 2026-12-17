@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 module: SI
 description: >-
@@ -93,3 +93,22 @@ description: >-
 - **★有歧义的 id 宁可拒绝**：同一个 `id64_` 既能匹配原始 id 又能匹配另一个审批的解码 token 时，CLI 直接判为 ambiguous 拒解，不赌。
 - **提升层**：安全（审批与策略优先级）+ 工具（CAS 与幂等重试）。
 - 判重：`engineering/agent-capability-assembly` r1392C 讲护栏 fail-open（审批没人接就放行）；本条讲**审批如何落地与如何确认落地**（三档/宿主真相/CAS/不回落），分工在"写入正确性"而非"失效模式"。
+
+## r1397A-1 · 声明式权限不等于生效：RBAC 表在、API 照样 200，但没有执行插件就全放行（来源：docs.langflow.org/authorization，52,400 B，2026-12-17 r1397A 实拉；逐串命中 `Role-based access control on this page requires a plugin` / `without that plugin, all requests pass regardless of roles or shares` / `Langflow seeds three built-in system roles ... These roles cannot be deleted` / `Role assignments take effect only after an enforcement plugin is registered` / `Without a plugin, API responses succeed but access is not restricted` / `Write an audit log row for every authorization decision and share-administration action`）
+
+- **★权限被拆成两层：角色/赋值/分享是数据模型，判定靠执行插件**。平台把表建好、接口给你调，但"谁来判"是插件——两层可以只装上面那层。
+- **★缺执行器时是"无声 fail-open"**：所有请求照常通过，创建角色、分配角色、查分享全部返回成功，**唯独访问没被限制**。→ 判据：配完 RBAC 必须拿一个**应当被拒**的账号实测一次 403/拒答，测不到拒绝就等于没配；平台的成功响应不是验收证据。
+- **★系统角色是策略同步的起点、不可删**：三个内置角色供插件对齐用，删它们等于改基线。
+- **★审计要覆盖"判定"与"授权管理动作"**：每次授权决策、每次分享管理都写一行——只记业务操作会漏掉"谁在什么时候放开了谁"。
+- **判重**：`engineering/agent-capability-assembly` r1392C-3 讲护栏 fail-open（审批没人接就放行）；本条讲**声明面与执行面分离**——声明本身完全正常、缺的是执行器，而且平台不报错。
+- **提升层**：工具（平台 RBAC 语义）／工作流（上线验收必含"拒一次"）／可复用 Skill（权限上线检查单）。
+
+## r1397A-2 · 审计与变更同一事务：事件写不进就回滚；删资源不删事件，排除清单只改未来（来源：docs.langflow.org/audit-logging，56,361 B，同轮实拉；逐串命中 `records an append-only history of flow and project changes: who made the change, which resource it was, when it happened, and whether it succeeded` / `saves a flow or project change and its event in the same database transaction. If the event cannot be saved, the change is rolled back` / `By default, events are stored for 90 days` / `Cleanup deletes according to the event's time` / `Deleting a flow, project, user, or API key does not delete its associated events` / `LANGFLOW_AUDIT_EXCLUDE_EVENTS=project:delete,flow:*,*:delete` / `The setting does not delete events that were already stored` / `Another user can view events for flows they own and events they made themselves`）
+
+- **★审计不是异步旁路，是变更的一部分**：事件与变更**同一事务**，事件写不进就**回滚变更**。→ 判据：审计表写失败时业务是否还能提交；能提交的"审计"只是日志，不是留痕。
+- **★一条事件记四件事**：谁、哪个资源、什么时候、**成功与否**；同一 HTTP 请求的多条事件共享一个请求 id，成功事件还列出被写入的字段名——回滚要能按请求 id 聚合。
+- **★保留与清理按"事件时间"算，默认 90 天**；改保留天数只影响将来的清理，不追溯。
+- **★实体删除不级联删事件**：删流程/项目/用户/API key 都不删它的事件——留痕的价值就在实体已经不在时。
+- **★排除清单只影响未来事件，且不删历史**（`flow:*`、`*:delete` 这种通配可整类关掉）。
+- **★可见性按"拥有或本人"**：别人只能看到自己拥有的流程的事件、以及自己做过的事件；流程删除后又没装执行插件时，前所有者只能看自己做过的那部分。→ 判据：**审计可见性 ≠ 审计完整性**，安全事件取证要找平台侧而不是问前 owner。
+- **提升层**：工作流（留痕设计四问：同事务吗、记成败吗、删实体留痕吗、谁能看）／可复用 Skill（审计制度检查单）。
