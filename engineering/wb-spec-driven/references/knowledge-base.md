@@ -1707,3 +1707,11 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - ★映射实例：premium→2% 颗粒+0.55 接触阴影；modern→30 帧推镜+字占画面高 9%、字距−2%；clean→12 栏+96px 边距+强调色只落一词；dynamic→踩拍切+每 4 拍换版；playful→阻尼 0.45–0.6 只给位置缩放；cinematic→35mm+左上主光+6% 暗角。
 - ★首渲后把仍冒出的默认补进 BANNED 并修掉；BANNED 只增不减。
 - 提升层：模型（审美词→可判数字）/ 可复用 Skill（SPEC 九段 + BANNED 累积）。
+
+## r1396B-2 · 草稿/最新版/历史版三段：恢复版本是整篇替换草稿，头尾两版删不掉（来源：docs.dify.ai《Version Control》`https://docs.dify.ai/en/cloud/use-dify/build/version-control.md`，6,455 字节，2026-12-17 r1396B 实拉；逐串命中 `This replaces your current draft completely` / `You can't delete the Current Draft or Latest Version` / `Version exports never include the values of Secret-type environment variables` / `run a specific published version through the Service API`）
+
+- **★"回滚"在这里是覆盖草稿，不是回退线上**：Restore 把旧版**整篇塞进当前草稿**（`replaces your current draft completely`），线上仍跑最新版，必须再 Publish 才生效；未保存的草稿改动直接没了。
+- **★两头版本不可删**：`Current Draft` 与 `Latest Version` 都不能删——删历史版本只能删中间那些。
+- **★导出版本不带密钥值**：导出 app 包时 Secret 类型的环境变量**只导结构不导值**，换个环境导入要重填。
+- **★按版本跑、按版本导出是付费档**：Professional/Team 才能在 Service API 指定某已发布版本运行，个人档只能跑最新版。
+- **判重**：与 `automation-delivery-contract`/`wb-release-maintain` 的"提交-发布两态"同轴但不同面；本库 `Version Control` 概念词此前 0 命中。→ **提升层**：工作流（版本面回滚流程）／工具（Dify 版本控制边界）。触发词：Current Draft、Latest Version、restore、版本导出 Secret、run specific version。

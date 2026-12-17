@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段。其余 8 条见正文「触发词（全量）」节（全量清单已随正文保留，无删减）。
-version: 1.170.2
+version: 1.171.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -488,3 +488,11 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★BANNED 是累积清单，不是一次性黑名单**：首次渲完后，把**仍然擅自出现**的每个默认逐一点名补进该片的 BANNED 行并修掉，清单随作品增长。→ 判据：**BANNED 只增不减**；删条目等于允许同一个默认下次重犯。
 - **与 `r703C` 分工**：那条管验收标准里禁无证据形容词；本条管设计规约里形容词→数字的可执行化，重叠 <20%。
 - **提升层**：模型（把审美词变成可判数字）／可复用 Skill（SPEC 九段 + BANNED 累积机制）。触发词：adjectives are defaults、SPEC.md、GOAL/LOOK/OBJECTS/MOTION/SHOTS/QA、premium→2% grain、BANNED 累积。
+
+## r1396B-2 · 草稿/最新版/历史版三段：恢复版本是整篇替换草稿，头尾两版删不掉（来源：docs.dify.ai《Version Control》`https://docs.dify.ai/en/cloud/use-dify/build/version-control.md`，6,455 字节，2026-12-17 r1396B 实拉；逐串命中 `This replaces your current draft completely` / `You can't delete the Current Draft or Latest Version` / `Version exports never include the values of Secret-type environment variables` / `run a specific published version through the Service API`）
+
+- **★"回滚"在这里是覆盖草稿，不是回退线上**：Restore 把旧版**整篇塞进当前草稿**（`replaces your current draft completely`），线上仍跑最新版，必须再 Publish 才生效；未保存的草稿改动直接没了。
+- **★两头版本不可删**：`Current Draft` 与 `Latest Version` 都不能删——删历史版本只能删中间那些。
+- **★导出版本不带密钥值**：导出 app 包时 Secret 类型的环境变量**只导结构不导值**，换个环境导入要重填。
+- **★按版本跑、按版本导出是付费档**：Professional/Team 才能在 Service API 指定某已发布版本运行，个人档只能跑最新版。
+- **判重**：与 `automation-delivery-contract`/`wb-release-maintain` 的"提交-发布两态"同轴但不同面；本库 `Version Control` 概念词此前 0 命中。→ **提升层**：工作流（版本面回滚流程）／工具（Dify 版本控制边界）。触发词：Current Draft、Latest Version、restore、版本导出 Secret、run specific version。

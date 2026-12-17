@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.450.0
+version: 1.451.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -462,3 +462,11 @@ modules: RI,TI
 - **★过期证据要降级为 unknown**：心跳超过 150 秒没更新，内存压力一律 `unknown`，不能沿用上一次的 `ok`。
 - **★看门狗触发当刻不上报，由下一次启动携带**：进程硬退 + emitter 异步，那一瞬的记录发不出去；所以要查"上一次死因"就去下一次启动的 `previous_exit` 里找，而不是等一条永远不会来的告警。
 - **判据**：把"没收到告警"当"没出事" ⇒ 硬退类故障全漏；把 stale 指标当当前值 ⇒ 压力判断滞后一整个心跳周期。**提升层**：模型（证据链归因）／工具（生命周期台账）。
+
+## r1396B-1 · 平台的"兜底值"把失败变成不可见：三档策略里只有 Fail Branch 留证据（来源：docs.dify.ai《Handle Errors》`https://docs.dify.ai/en/cloud/use-dify/build/predefined-error-handling-logic.md`，4,400 字节，2026-12-17 r1396B 实拉；逐串命中 `The default behavior. When a node fails, the whole workflow stops` / `The default value must match the node's output type` / `When a node fails, trigger a separate flow to handle the error` / `LLM, HTTP, Code, and Tool` / `When child nodes fail inside loops and iterations, these control flow nodes have their own error behaviors`）
+
+- **★三档的差别不是"停或不停"，是"失败还在不在账上"**：`None`＝整个流程停、拿到原始错误；`Default Value`＝塞备用值、流程继续跑；`Fail Branch`＝拉出一条橙色支路专门处理错误（发通知、换方案、记日志、调备份服务）。→ 判据：**选了 Default Value 就等于把错误对调用方隐去**——用户只看到"稍后再试"，日志里什么都没有；这类节点必须外部再写一条错误记录，否则故障量永远估不出来。
+- **★备用值必须与节点输出类型同型**：官方硬要求 `must match the node's output type`（输出字符串就得给字符串）。给错类型不是"更保险"，而是又一个失败点。
+- **★策略不是全局开关，按节点类型才有**：现成错误处理只覆盖 `LLM / HTTP / Code / Tool` 四类节点；循环/迭代里**子节点失败有自己的那套错误行为**（父节点的策略不接管）。→ 判据：把"根节点设了兜底"当成"整条链都兜住了"，是评估范围错误；批处理失败要单独看迭代节点的口径。
+- **判重**：与 `wb-flow-automation` r1394B-1「Make 五处理器选型（Skip/Resume/Retry/Commit/Rollback）」重叠约 45%（同属策略选型），独有增量 >55%（本条是"证据可见性 + 类型同型 + 按节点/子流作用域"三轴）。与本节「兜底不是修复/静默降级」分工：那两条给判据，本条给**平台里兜底落到哪一行、什么时候算没记账**。
+- **提升层**：工作流（错误面评审）／工具（Dify 三档语义）。触发词：Fail Branch、Default Value、error handling、兜底值静默、Loop 子节点错误、输出类型同型。

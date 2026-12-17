@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.19.0
+version: 1.20.0
 module: AUTO
 modules: AUTO
 ---
@@ -483,3 +483,10 @@ modules: AUTO
 - **★另一面：只重跑下游＝用假输入验真逻辑**，改的值一旦忘了 revert，后续调试会拿脏缓存继续跑，出错时先怀疑 Inspector 里残留的编辑值。
 - **提升层**：工作流（调试态与审计态分离）／工具（变量检查器的缓存语义）。
 - 判重：`wb-flow-automation` 既有条目管运行记录留存、重跑半径、脏节点传播；本条管**调试注入值的有效期与不落账**，是"假输入真跑"的边界，与 r1395A-3 脏标记条目互补（那条讲什么时候结果会过期，本条讲手改的值只活在缓存里）。
+
+## r1396B-3 · 跨项目发布把连接降成占位：发布成功 ≠ 可用（来源：activepieces.com《Project Releases》`https://www.activepieces.com/docs/admin-guide/guides/project-releases.md`，9,589 字节，2026-12-17 r1396B 实拉；逐串命中 `New connections created during a release are placeholders and need to be reconnected with valid credentials after the release is applied` / `You can only push published flows to git` / `Pull changes from a connected Git repository` / `enable Environments`）
+
+- **★发布=把 flows+connections+tables 三样一起搬，但新连接只是占位**：`placeholders and need to be reconnected with valid credentials`。→ 判据：**发布完必须逐条重连再跑一次探活**，"迁移完成"的验收点是能真连上，不是看到成功横幅。
+- **★三种发布来源**：Git（从仓库拉）、Project（从另一个环境项目拷）、Rollback（回到某个历史发布）；Git 方式要求先开 Environments 功能。
+- **★只能把已发布的 flow 推到 Git**：`You can only push published flows to git`，草稿不随同步走；可整库 Push Everything，也可单条 flow/table 推。
+- **判重**：`wb-flow-automation` r1359A-1（画布自动保存 + Publish 门）、r1395C-2（发布状态迁移）管的是**同一环境内的发布态**；本条管**环境间提升与凭据失活**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（环境迁移检查单）／工具（Activepieces Releases）。触发词：Project Releases、Environment、placeholder connection、push to git、rollback release。
