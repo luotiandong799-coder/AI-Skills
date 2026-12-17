@@ -2179,3 +2179,9 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★鉴权按 agent id 解析**，不按会话类型：子用该 agent 的 `agentDir` 私有配置，共享 profile 只作 fallback 且无法隔离；**子不继承父选定的账号**。
 - **★记忆受众是宿主铸造的**：记 `spawnedBy`／`spawnedBySessionId`／父生命周期 revision／owner 标志；provider 必须消费准备好的受众，**不得自己沿会话血缘推断权限**；父被 reset 或移除会让已捕获受众失效，下一次受保护操作直接失败。
 - **判据**：子 agent 里再 spawn 不报错却不再产出 ⇒ 已到深度顶；主 agent 反复 list 查子 ⇒ 该换成等 announce。**判重**：与 `r1397B` 的“批量派发四天花板”分工——那条讲派发吞吐与并发额度，本条讲**递归深度、逐级上报与受众失效**，重叠 <40%。**提升层**：工作流（编排拓扑）／可复用 Skill（“派发五问”：多深、几个活子、谁上报、怎么等、权限从哪来）。
+## r1413B-1 · 多 agent 分发=固定分层匹配 + 同层首个胜 + 多字段 AND + 省略账户=只匹配默认账户（来源：https://docs.openclaw.ai/concepts/multi-agent.md，33,638B，2026-12-18 r1413B 实拉；逐串命中 `Bindings follow a fixed order, and the most-specific match wins` / `If multiple bindings match within the same tier, the first one in config order wins` / `all specified fields must match (AND semantics)` / `A binding that omits accountId matches only the default account, not every account`；全库 `最具体匹配` 0 / `未命中绑定` 0）
+- **★四条匹配语义**：① 先按**固定层级**（精确 peer → 父 peer → peer 通配 → 公会+角色 → 公会 → 团队 → 账户 → 渠道 → 兜底 owner），最具体者胜；② 同层多条命中取**配置顺序第一个**（顺序即优先级，不能随机）；③ 一条绑定里写多个字段必须**全部满足**（AND，不是 OR）；④ **省略账户字段 ≠ 通配**——只匹配默认账户，要覆盖全渠道必须显式写通配。
+- **★新增绑定是"升级"不是"追加"**：同一绑定补上显式账户 id 时，应就地升级原渠道级绑定，避免出现两条互相打架的规则。
+- **判据**：任何路由表都要能回答"同层冲突谁赢、多字段是且还是或、留空是通配还是默认"；三问答不清就会在生产里出现静默错发。
+- **提升层**：可复用 Skill（路由表设计四问，可用于多 agent 派发、工单分派、消息分流）。
+- 触发词：路由绑定、最具体匹配、同层冲突、AND 语义、通配、默认账户。

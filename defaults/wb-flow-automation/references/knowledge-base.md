@@ -424,3 +424,9 @@
 - **与既有条目的边界**：仓库已有"上限到达不是成功"的判据（`wb-execute-discipline`）；本条补的是**平台默认行为的机制**（到上限即继续、计数从 1 起、跨次状态只走 context）与**审批双链接**，重叠约 35%，独有增量 >60%。
 - **提升层**：工作流（人审挂起与重试跃迁）/ 工具（suspend/rerun 参数语义）。触发词：resume_url、cancel_url、步骤末尾挂起、24 小时自动取消、maxRetries 到达即继续、context 跨次传递、runs 计数。
 
+## r1413B-2 · 路由未命中时"宁可不派发"，死信=尝试次数 AND 最小存活期双阈值（来源：https://docs.openclaw.ai/concepts/multi-agent.md，33,638B，2026-12-18 r1413B 实拉；逐串命中 `a message that matches no binding is not given to an arbitrary first-listed agent` / `is left undispatched` / `dead-lettered once it reaches both the attempt limit and the minimum age (24 hours by default)`；全库 `最小年龄` 0 / `无主消息` 2 但无此双阈值）
+- **★无主消息不猜**：多 agent 环境下，匹配不到任何绑定的消息**不能丢给"列表第一个"**；只有在配置了 systemAgent / 保留 owner / 调用方指定 owner 时才有人接，否则消息**保持未派发**（可重试通道先排队，等绑定补上 owner 再投）。
+- **★死信是"双阈值"不是"次数到了就扔"**：必须**同时**达到尝试上限与最小存活期（默认 24h）才进死信——只满足其一会继续排队，避免"5 分钟重试 3 次就判死"把可恢复消息误杀。
+- **★启动期也是判定点**：无法解析 owner 的账户可能在启动时直接被拒，因此"补绑定"只能救还在队列里且账户仍在运行的消息——修配置要趁早。
+- **判据**：设计任何"兜底接收者"前先问——这个兜底会不会把本该人工/后续处理的消息吞掉；设计死信前先问——只看次数会不会把慢但可恢复的消息判死。
+- **提升层**：工作流（消息分发与失败处置的默认安全姿态：宁可挂起，不可错投）。

@@ -12823,3 +12823,9 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **④ 关键词匹配不是语义匹配**：文件名与正文要用**用户会说的词**，否则搜不到；语义检索的直觉在这里会害人。
 - **提升层**：工作流（知识归属与变更代价）。触发词：共享知识集、集合无版本、描述即路由、关键词非语义。
 
+## r1413B-3 · 跨 agent 记忆默认不互搜；共享靠"显式挂载目录"，隔离靠"作用域化 vault 路径"（来源：https://docs.openclaw.ai/concepts/multi-agent.md，33,638B，2026-12-18 r1413B 实拉；逐串命中 `Builtin memory does not search another agent's transcript corpus` / `Put intentionally shared Markdown in an explicit shared memory.search.extraPaths directory` / `The configured path is the parent directory. OpenClaw appends the normalized agent id`；全库 `跨 agent` 165 但无此"默认不互搜+显式挂载"表述）
+- **★默认隔离**：每个 agent **只搜自己的**记忆与同一 agent 的会话来源；跨 agent 互搜通道在某版本被**移除**而非做成开关——"想共享"不是放开互搜，而是**把要共享的 Markdown 放进显式共享目录**（`memory.search.extraPaths`）。
+- **★目录按 agent 分片**：设 vault 作用域为 agent 时，配置里写的是**父目录**，运行时自动拼上规范化 agent id（`…/wiki/support`、`…/wiki/marketing`）——不要自己手拼 id，否则规范化差异会开出第二份库。
+- **判据**：多 agent 共享知识先分类——**必须共享的**进显式共享目录；**各自积累的**留私有库；想靠"允许互搜"图省事的，等于让每个 agent 都能读到别人的全过程轨迹。
+- **提升层**：工作流（知识共享的显式挂载模型，替代全局共享目录）。
+- **与既有条分工**：`extraPaths 扫描语义`（wb-execute-discipline r803B）讲单库加路径后"扫什么跳什么"；本条讲**多 agent 之间该不该共享、共享走哪条路**，重叠约 30%。
