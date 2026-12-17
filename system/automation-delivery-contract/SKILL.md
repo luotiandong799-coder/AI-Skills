@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.13.0
+version: 1.14.0
 agent_created: true
 module: SI
 description: >-
@@ -233,3 +233,21 @@ description: >-
 - **★三套预算别混**：条件门 30 s / 5 次工具调用；脚本 payload 默认 300 s / 50 次调用，上限 900 s / 200 次；作业 `timeoutSeconds` 又是外层。→ 判据：脚本超时先看是哪一层的额度先用完。
 - **判重**：`previous state is kept`、`persisted only after a successful run` 全库 0 命中；r1403B 管"结果五态"（`record_result`），本条管**状态持久化的前置条件与重放后果**，重叠 <30%。
 - **提升层**：模型（幂等推理）／可复用 Skill（观察-动作分离）。触发词：state persisted、trigger.state、delivery unconfirmed、script payload budget。
+
+## r1409A-2 · 表格与折叠块要按渠道选形态：四种表格模式，折叠块不支持就展平（来源：docs.openclaw.ai `concepts/markdown-formatting.md`，9,993 B，2026-12-17 r1409A 实拉；逐串命中 `markdown.tables controls how a channel converts Markdown tables, per channel and optionally per account` / `code | Render as an aligned ASCII table inside a code block (fallback default)` / `bullets | Convert each row into label: value bullet points` / `block | Keep native tables where the transport supports them; falls back to code otherwise` / `off | Disable table parsing; raw table text passes through unchanged` / `Matrix defaults to block (native tables); Mattermost defaults to off; Signal and WhatsApp default to bullets; Telegram defaults to block (which resolves to code unless the account has richMessages enabled)` / `Other channels, including Telegram accounts without rich messages, flatten each disclosure to **Summary** followed by the visible body so no content is hidden or lost` / `Spoiler markers (||spoiler||) are parsed for Signal ... and Telegram ... Other channels treat ||...|| as plain text`）
+
+- **★表格四模式**：`code`（对齐 ASCII 表塞进代码块，通用兜底）／`bullets`（每行转 `label: value` 子弹）／`block`（保留原生表，传输层不支持则退 `code`）／`off`（不解析，原样透传）。渠道默认不同：Matrix `block`、Mattermost `off`、Signal 与 WhatsApp `bullets`、Telegram `block`（无 richtext 时实为 `code`）、其余一律 `code`。
+- **★判据**：往不渲染富文本的渠道（飞书群、微信、SMS、多数 IM）发三列以上参数表，**要么 `bullets`、要么 `code`**；直接贴 Markdown 表会变成一堆竖线混排，可读性比子弹列表更差。两列以内的对照优先 `label: value` 一行一条。
+- **★折叠块只在支持处原生**：`<details><summary>` 仅在 Control UI 与开启 rich messages 的 Telegram 原生折叠；**其他渠道一律展平成"加粗摘要 + 可见正文"，内容不丢也不藏**。→ 判据：**别把关键结论塞进折叠块**——在多数渠道它根本折不起来，反而多出一行摘要噪声。
+- **★`||spoiler||` 只在 Signal/Telegram 生效**，其他渠道当普通文本原样露出。→ 判据：涉及隐私就别用 spoiler 语法，改用"另发一条/另发文件"。
+- **判重**：`tables: bullets` 全库 0 命中；本技能既有条目管投递凭证与寻址，本条管**输出形态选择**，重叠 <15%。
+- **提升层**：工具（渠道渲染能力矩阵）／模型（同一内容按承载渠道改写形态）。
+
+## r1409A-3 · 分块在 IR 上切：样式不跨块、前缀不断句、代码块整块保留（来源：同上页）
+
+- **★三段流水线**：Markdown → IR（纯文本 + 样式/链接 span）→ 按渠道渲染。**分块作用在 IR 上**，样式与链接随文本一起切片；**内联样式永不跨块**，渲染器在下一块开头**重新打开**该样式。
+- **★列表与引用前缀属于 IR 文本**：所以不会在 `- ` 或 `> ` 中间断开；引用前缀每行都加，计入渠道长度上限但不改 span 偏移；围栏代码块**整块保留并带尾换行**，否则闭合栅栏渲染错。
+- **★体积按渲染后计量**：分块上限测的是最终负载（含转义与链接重写），不是源字符数——同一个 4,000 字符上限，链接多的消息实际更短。
+- **判据**：长答案里代码块/表格/列表混排时，按"整块不可分"来规划长度；被切开的代码块会渲染成裸文本，比截断更糟。
+- **判重**：`chunkMarkdownIR` 在 wb-max-token-saver 已有（管 token 侧），本条管**投递侧的分块边界语义**，重叠约 30%，独有增量在"样式重开 / 前缀不断句 / 代码块整块 / 按渲染后计量"四点。
+- **提升层**：工具（分块算法契约）／工作流（长消息排版的预算）。

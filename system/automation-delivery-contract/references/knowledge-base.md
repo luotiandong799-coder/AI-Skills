@@ -207,3 +207,17 @@
 - **判重**：`provider selector`、`previous state is kept`、`persisted only after a successful run` 全库 0 命中；与 r1404A-1（去重凭证）分工：本条管**寻址语法**与**状态落盘前置条件**。
 - **提升层**：工具／工作流／模型（重复触发的幂等推理）。
 
+## r1409A-2 · 表格与折叠块按渠道选形态（2026-12-17 r1409A 实拉 `concepts/markdown-formatting.md` 9,993 B）
+
+- **★表格四模式**：`code`（ASCII 表进代码块，通用兜底）／`bullets`（每行 `label: value`）／`block`（原生表，不支持退 `code`）／`off`（原样透传）。默认：Matrix `block`、Mattermost `off`、Signal/WhatsApp `bullets`、Telegram `block`（无 rich messages 时实为 `code`）、其余 `code`。
+- **★判据**：飞书群/微信/SMS 这类不渲染富文本的渠道，三列以上表格用 `bullets` 或 `code`；两列以内用 `label: value` 一行一条。
+- **★折叠块不支持就展平**：`<details>` 仅 Control UI 与开启 rich messages 的 Telegram 原生折叠，其他渠道展平成"加粗摘要＋可见正文"，内容不丢——所以别把关键结论塞进折叠块。`||spoiler||` 仅 Signal/Telegram 生效，其余渠道原样露出。
+- **提升层**：工具（渠道渲染矩阵）／模型（按渠道改写形态）。
+
+## r1409A-3 · 分块在 IR 上切：样式不跨块、前缀不断句、代码块整块（2026-12-17 r1409A 实拉同上页）
+
+- **★流水线**：Markdown → IR（纯文本＋样式/链接 span）→ 渠道渲染；分块作用在 IR 上，**内联样式永不跨块**（下一块开头重开），列表/引用前缀属 IR 文本故不会断在 `- ` 中间，围栏代码块整块保留并带尾换行。
+- **★按渲染后体积计量**：分块上限测最终负载（含转义与链接重写），不是源字符数。
+- **判据**：代码块/表格/列表混排的长答案按"整块不可分"规划长度；被切开的代码块会渲染成裸文本。
+- **判重**：`chunkMarkdownIR` 在 wb-max-token-saver 已有（token 侧），本条管投递侧边界语义，独有增量=样式重开/前缀不断句/代码块整块/渲染后计量。
+- **提升层**：工具／工作流。

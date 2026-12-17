@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.516.0
+version: 1.517.0
 module: KI
 modules: KI
 ---
@@ -496,3 +496,5 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★缓存键用文件签名而非进程自记时间**：别的进程（另一个客户端/CLI）写进来的技能也能被看见。
 - **★索引本身在下一个重建边界（压缩）收敛**：差量通知只是"临时可见"，不改写已发前缀。
 - **判据**：装了/改了技能模型却不知道 ⇒ 查差量通道；每轮都收到同一句"技能有变" ⇒ 差量缺"变化判定"。**提升层**：工具（索引增量）/工作流（长期会话的可见性）。触发词：skills index delta、one-shot note、sent only when the difference changes、signature-keyed cache、next rebuild boundary。
+
+## r1409A-1 · 技能库更新：单文件保留支撑文件、目录整体替换、支撑文件计入版本（全文见 `references/r1409A-1_技能库部分更新与版本校验.md`，本行仅留路由）
