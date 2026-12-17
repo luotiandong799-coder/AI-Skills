@@ -27567,3 +27567,12 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据**：判断一段取消逻辑是否合格，问三句：谁触发？停了什么？动了别人的文件没有？
 - **提升层**：工作流（取消语义）／可复用 Skill（取消检查单）。
 - 触发词：取消、中断、撤回、残留文件。
+## r1417A-2 · sender 键只能来自渠道适配器，且 per-agent 空策略 `{}` 会顶掉全局（来源：https://docs.openclaw.ai/gateway/config-tools/tool-policy.md，28,235B，2026-12-18 r1417A 实拉；逐串命中 `sender values must come from the channel adapter, not message text` / `Prefer `id:` or `channel:` keys when granting extra tools because `username:` and `name:` match mutable sender attributes` / `overrides the global sender match when it matches, even with an empty `{}` policy`；全库 `空 {}` 0）
+- **★sender 身份不许从正文来**：`toolsBySender` 的键值必须由渠道适配器给出，不能取消息文本里自称的身份——否则"我是管理员"就是一句可写进消息的话。
+- **★授额外工具只用 `id:` / `channel:`**：`username:` 与 `name:` 匹配的是可变属性（改名即换身份）；匹配顺序 channel+id → id → e164 → username → name → 通配。
+- **★空策略是"清空"不是"继承"**：per-agent `tools.toolsBySender` 一旦匹配上，就连空 `{}` 也覆盖全局匹配——写个空对象本意是"不特殊处理"，实际效果是把该发送者的全局策略全部作废。
+- **判据**：配完问三句——键是谁给的？用的是可变的 username 吗？per-agent 层是不是留了个 `{}`？
+- **与既有条分工**：`wb-execute-discipline` 既有条讲 DM/direct 的替换与交集语义；本条讲**身份来源可信性**与**空策略的覆盖陷阱**，重叠约 35%。
+- **提升层**：工具（身份来源）／安全（可变属性当身份）。
+- 触发词：sender 身份来自哪里、username 可变、空策略覆盖、toolsBySender {}。
+

@@ -2443,3 +2443,13 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★压缩插件挂在中间件契约上，不是改全局配置**：其接入点是 `agentToolResultMiddleware` 契约（`Contracts: agentToolResultMiddleware`）。→ 判据：**"在哪一层改"决定影响面**；中间件只作用于经过它的结果，比全局开关安全。
 - **★推论（本技能落地口径）**：凡"要做结果压缩"，先列三行——来源面（谁产出）/ 契约点（在哪拦）/ 例外（哪些结果必须保留原文，如需要逐字引用的检索结果、需要复现的报错全文）。→ 判据：**例外先写，再开压缩**，否则复现链先被自己压断。
 - **分工 + 提升层**：与 r1183C-2（soft-trim/hard-clear）、r1259B-1（出站投影省略标记）都不同——那两条管"怎么压"，本条管**压哪些来源面、以及例外白名单**（重叠约 30%）。**提升层：工具（中间件接入点）／工作流（例外清单先行）／可复用 Skill（压缩范围三行表）**。触发词：tokenjuice、agentToolResultMiddleware、compaction scope、codex-rs 原样保留、例外清单。
+## r1417A-3 · 工具结果压缩的安全清单：只改结果不改执行，读内容保持原样，压不动就原样放行（来源：https://docs.openclaw.ai/tools/tokenjuice.md，5,119B，2026-12-18 r1417A 实拉；逐串命中 `Applies a safe-inventory policy: exact file-content reads stay raw, standalone repository-inventory commands can compact, and unsafe mixed command sequences stay raw` / `Keeps timeout and spilled-output results unchanged` / `Keeps the original result if Tokenjuice fails to compact it` / `It changes the returned `tool_result`, not the command itself` / `128 distinct selected working directories`；全库 `压缩失败原样` 0）
+- **★压缩的作用面只有 tool_result**：不改写 shell 输入、不重跑命令、不改退出码——所以"压缩后行为变了"这类怀疑可以直接排除，压缩只影响模型看到什么。
+- **★三档安全清单**：纯文件内容读取**保持原样**（precise 内容不能被摘要）；独立的仓库清单类命令**可压**；**混合/不安全**的命令序列一律原样。判据是"这条命令的输出会不会被当成事实来源"。
+- **★四类豁免**：超时输出、溢出到磁盘的输出、超大输出、空白密集输出（含只用终端转义分隔的空白）都不动——因为这几类正是"重试指引"和"全文链接"的载体。
+- **★失败即原样（fail-open）**：规则文件畸形等导致压不动时保留原始结果，绝不返回空或半截。
+- **★缓存要有界**：规则缓存按"已用过的不同工作目录数"释放（原文取 128），避免旧 worktree 的规则集无限堆积；规则选择仍按命令的 cwd。
+- **判据**：给"自动摘要工具输出"设边界时，先划这三刀——哪些必须逐字、哪些可摘要、哪些出错就原样；再补一条"压不动不许丢"。
+- **提升层**：工具（结果压缩边界）／可复用 Skill（安全清单写法）。
+- 触发词：tool_result 压缩、保持原样、fail-open、超时输出不动、规则缓存上限。
+

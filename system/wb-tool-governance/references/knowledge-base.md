@@ -497,3 +497,13 @@ modules: EI,TI
 - **★脱敏红线**：公开单据里禁放 API token、签名密钥、DNS challenge token、合同、身份证件、私有安全报告、客户数据；确有敏感证据走私密通道。
 - **提升层**：工作流（把"命名/归属冲突"变成可复用处置路径，避免一遇重名就升级成争吵）。
 - 触发词：重名技能、归属争议、命名空间、申索、商标、公开举证、脱敏。
+## r1417A-1 · 按模型压 exec 天花板：只收紧不放开，能压过 per-run 覆盖与 full 权限会话（来源：https://docs.openclaw.ai/gateway/config-tools/tool-policy.md，28,235B，2026-12-18 r1417A 实拉；逐串命中 `The ceiling only restricts: the lower security level applies, allowlist misses stay denied when either side denies them, a human ` / `It caps per-run `/exec` overrides and full-permission sessions too` / `Full selects tools; it does not grant`；全库 `只收紧` 2 处均为弱相关）
+- **★ceiling 是"取低不取高"**：给某 provider 或 `provider/model` 配 `exec.mode`，是给这一路模型的行为**加盖上限**——安全级更低者生效；任一侧 deny 的 allowlist 项一律仍 deny；人类的 `ask` 压过 reviewer 的 `auto`；配了 `ask:"always"` 就每条命令都问。
+- **★它能压过的两类"绕过"**：per-run `/exec` 覆盖指令、以及 full 权限会话。也就是说"我这次手动提权"和"这个会话本来是 full"都不能突破模型级上限。
+- **★典型用法是"只给弱模型上审查"**：全局 `exec.mode:"full"`，仅对 `local-llm/small-model` 配 `exec.mode:"auto"`，让这一路走 exec reviewer（reviewer 模型取 `tools.exec.reviewer.model`，未设则用该 agent 主模型）。
+- **★profile 是选工具不是给权限**：`full` 只是不做核心过滤，不等于获得 Full access 执行权；目录里有这个条目也不等于它已配置/已连接/已授权。
+- **判据**：说"这个模型权限和那个一样"之前先看有没有按 provider 配的 ceiling；说"我提权了所以能跑"之前先看有没有模型级上限压着。
+- **与既有条分工**：既有 toolsBySender 三条讲"按人交集"，本条讲**按模型盖天花板**，重叠约 20%。
+- **提升层**：工具（模型级权限上限）／工作流（弱模型加审）。
+- 触发词：exec ceiling、按模型限权、per-run 覆盖、full 权限会话、profile 不等于权限。
+
