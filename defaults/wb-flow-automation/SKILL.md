@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.18.0
+version: 1.19.0
 module: AUTO
 modules: AUTO
 ---
@@ -474,3 +474,12 @@ modules: AUTO
 - **★发布失败会把旧版一起打掉**：触发器拒绝自己的设置（例如非法 cron）时显示 `Publish failed` 并给出原因，**流程保持关闭——即使之前有旧版在跑**。→ 判据：**改触发器配置要先在草稿里验证 cron/参数，再发布**；把"发布"当安全动作，会在一次失败发布里把线上服务下线。
 - **提升层**：工作流（发布/启停状态机与对外地址稳定性）。
 - 判重：`wb-flow-automation` r1359A-1 讲画布的「自动保存 + 必填项使 Publish 禁用」；本条讲发布**之后**的状态迁移（默认开启、原地替换、失败回落到关闭、off=404），轴在发布后果而非发布门槛。
+
+## r1396A-2 · 调试期改中间值只作用于下游重跑，不改该节点的 Last run 记录
+
+- **来源**：docs.dify.ai `use-dify/debug/variable-inspect`（2,643 B，2026-12-17 r1396A 实拉；逐串命中 `When you run downstream nodes, they'll use your edited values instead of the original ones` / `Editing variables here doesn't change the "Last run" record for the node that originally created them` / `Click the revert icon next to any variable to restore its original value, or click "Reset all"`）
+- **★可改、可重置、但不改历史**：Variable Inspector 允许直接改每个节点的输出变量再只重跑下游（省掉整条重跑）；改动**不写回**原节点的 `Last run` 记录，单项 revert 与 `Reset all` 只是清缓存。
+- **★判据：调试缓存与运行记录是两本账**——事后读 `Last run` 看到的是原始值，不是你手改的值；所以"我改过参数验证通过了"不能当作该次运行的证据，要落证据必须重跑整条链。
+- **★另一面：只重跑下游＝用假输入验真逻辑**，改的值一旦忘了 revert，后续调试会拿脏缓存继续跑，出错时先怀疑 Inspector 里残留的编辑值。
+- **提升层**：工作流（调试态与审计态分离）／工具（变量检查器的缓存语义）。
+- 判重：`wb-flow-automation` 既有条目管运行记录留存、重跑半径、脏节点传播；本条管**调试注入值的有效期与不落账**，是"假输入真跑"的边界，与 r1395A-3 脏标记条目互补（那条讲什么时候结果会过期，本条讲手改的值只活在缓存里）。

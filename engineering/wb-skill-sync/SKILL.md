@@ -1,7 +1,7 @@
 ---
 name: wb-skill-sync
 display_name: 技能同步运营
-version: 1.0.0
+version: 1.1.0
 agent_created: true
 module: EN
 description: >-
@@ -56,3 +56,14 @@ description: >-
 - **★故障时行为固定**：技能保持最后接受版本、代理继续可用——同步是增强，不是运行前置依赖。
 - **★无状态的源＝健康**：正常源不显示状态文字，悬停才看上次检查时间；"没报错"不等于"刚检查过"。
 - **判据**：同步挂了但线上照跑 ⇒ 正常；此时不要"为了修复"去删源或重装技能。**提升层**：工作流（降级路径）／工具（状态语义）。
+
+## r1396A-3 · 技能包的依赖声明是契约：可选变量不许写进必填、声明与实现不一致会被判 mismatch
+
+- **来源**：docs.openclaw.ai `clawhub/skill-format`（8,160 B 正文，2026-12-17 r1396A 实拉；逐串命中 `Use requires.env for environment variables that must be present before the skill can run` / `Do not add optional entries to requires.env, because requires.env means the skill cannot run without them` / `If your code references TODOIST_API_KEY but your frontmatter doesn't declare it ... the analysis will flag a metadata mismatch` / `It only discovers SKILL.md or legacy skills.md files in public, non-fork repositories owned by the signed-in GitHub account` / `Total bundle size: 50MB` / `Embedding text includes SKILL.md + up to ~40 bounded UTF-8 files` / `name should match the parent directory and use 1–64 lowercase letters, numbers, or hyphens` / `All skills published on ClawHub are licensed under MIT-0`）
+- **★必填与可选分两个字段**：`requires.env` = 缺了就跑不起来的硬门槛；可选变量只能进 `envVars` 并标 `required: false`——**把可选项写进 requires.env 等于把它变成装不上的前置条件**。
+- **★声明要跟代码对得上**：安全分析拿"frontmatter 声明"逐项比对"代码实际引用的变量"，漏声明即 `metadata mismatch`。→ 判据：**加一个 env 就同时改声明**，两处不同步等于给自己埋一个过审失败。
+- **★三个上传口的规则不一致**：网页端 GitHub 导入只收"登录账号自己名下、public、非 fork、非归档"仓库里的 `SKILL.md`；本地发布宽松得多。跨账号/第三方仓库走导入必失败，只能本地发。
+- **★"文件多"不等于"能被搜到"**：单包上限 50 MB，但用于检索的 embedding 文本只含 `SKILL.md` + **最多约 40 个 UTF-8 文件**——其余文件能下载、不进检索面。判据：要被人搜到的方法，必须落在 SKILL.md 或它明确指向的工作文件里。
+- **★命名与授权是平台定死的**：`name` 与父目录同名、1–64 位小写字母/数字/连字符；全站 MIT-0，**不能在 SKILL.md 里加冲突条款，也不支持付费技能**（接第三方付费服务只能在正文写清外部成本）。
+- **提升层**：工具（发布前声明自检）／可复用 Skill（技能包目录与声明规范）。
+- 判重：`wb-skill-sync` r1389A-1~5 管 n8n 侧的"接受即升版/作用域冲突/限额 8 层 200 个/失败降级"；本条管 **ClawHub 侧的声明契约与上传口差异**，轴在"包内元数据与代码一致性"，不重叠。

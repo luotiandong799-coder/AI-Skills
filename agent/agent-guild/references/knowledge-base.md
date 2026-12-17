@@ -2157,3 +2157,14 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - 不支持的义务保留为阻塞；业务截止不能因被检查过而改；未完成工作不能为宣布安静而丢。
 - 轮询例外五要素：为何事件/截止不够、活动范围、节奏退避、停止条件、睡眠影响；外部源未配置必须停；必需周期对账仍走共享调度器。
 - 判据按副作用（SQL/网络/CPU/连接）不按语法。触发词：三断言、nextWakeAt 不是闹钟、例外五问。
+
+## r1396A-1 · 知识库上线后的运维闭环：四类弱信号、黄金题三态、坏例两因
+
+- **来源**：docs.dify.ai `use-dify/knowledge-base/maintain-knowledge-base`（3,602 B）、`test-and-tune`（4,953 B）、`review-indexed-documents`（3,630 B），2026-12-17 r1396A 实拉；逐串命中 `its last successful sync was more than 7 days ago` / `If an earlier version was indexed, retrieval keeps serving it until the update goes through` / `Low confidence means chunks came back, but every one fell below the score threshold` / `It appears only while Score Threshold is on` / `Evaluations skip golden questions with these statuses` / `chunks are capped at 1,200 characters` / `A table with many rows, like a price list, gets one chunk per row by design` / `only an image's caption or alt text is kept` / `Uploading a file with the same name adds a second document instead of replacing the first` / `disable the document instead of deleting it` / `Removing a source doesn't delete its documents`。
+- **★弱信号四分，处置不同**：源失效＝从未成功同步或**上次成功已超 7 天**（Sync now，报错先修再 Retry）；文档处理失败＝**旧版本继续被检索服务**直到更新通过（先看原因，内容问题回源头改）；查询质量＝检索测试/API 里证据弱或没有（重跑 → 转坏例）；模型配置不全＝缺模型或尚无文档可校验。→ 判据：**"处理失败"不等于"下线"**，去查它是不是还在用旧版顶着。
+- **★检索失败按"有没有回来"二分归因**：`Retrieval miss`（根本没回来）→ 先查分块质量，再放宽搜索（更深 depth / 更高 TOP K / 更低阈值，放宽也会带回无关块）；`Low score`（回来了但排太低）→ 归 rerank 模型，换模型可能把同一块排上去。`No evidence` / `Low confidence`（每块都低于阈值，**只有开了 Score Threshold 才出现**）/ `Answered` 三分看板是唯一的"检索失手率"口径。→ 判据：**别用"没命中"一个词盖住两种病**。
+- **★黄金题是回归契约，但有三种失效态**：每条黄金题绑"必须回来的块"并选 all/any 通过规则；改设置或换模型后跑一次评估，全部通过才算没退化。评估会**静默跳过** 三种题：`Draft`（还没选期望块）、`Stale`（期望块随重传/同步消失）、`Paused`（期望块的文档被禁用）。→ 判据：**评估"全绿"要先看跳过几条**，否则契约已经空了还在报通过。
+- **★内容侧三条硬约束**：chunk 上限 **1,200 字符**（长代码块会被硬切）；表格按行成块（价格表一行一块）；纯文本模型下**图片只剩 caption/alt 可检索**（要有图搜图必须换视觉 embedding 并 Re-index）。
+- **★增改删三态**：上传同名文件是**新增第二份不是一个替换**（要更新就先删旧）；临时过期用 **disable**（退出检索、可恢复），永久不要才 delete；**删源不删文档**（文档留下但停止刷新，要单独删）。
+- 判重：`meta/knowledge-governance` r1395C-1 管"换模型成本与三档深度"；`wb-context-compressor` 的 golden dataset 是"CI 防回归的通用做法"；本条管**上线后的运维面**（弱信号处置、坏例归因二分、黄金题失效三态、chunk/图片/同名/禁用这些平台机制），轴在运维动作不在参数选择。全库 `Low confidence` / `Stale` / `1,200 characters` 0 命中。
+- **提升层**：工作流（知识库运维 SOP）／工具（失败分型看板）／可复用 Skill（黄金题失效态自检）。

@@ -96,3 +96,14 @@
 - **★"恢复"会覆盖警告**：后续回答成功解决时，陈旧的 shell 警告被顶掉；未恢复的失败或"类型化执行拒绝"仍算错误——所以只看最后一次警告会漏。
 - **判据**：定时任务"跑成功了但结果不对"，别信 status，去读 `automations show` 的 `diagnostic:` 与 run history 的 `diagnostics`。
 - **提升层**：工作流（成败判定）+ 工具（诊断读取）。
+
+## r1396A-4 · hook 的 messages 不是通用发送面：只被少数生产者当回复，晚推即丢；旧 metadata 块静默失效
+
+- **来源**：docs.openclaw.ai `automation/hooks/writing-hooks`（7,839 B 正文，2026-12-17 r1396A 实拉；逐串命中 `Returned values do not block, cancel, or rewrite the operation` / `Pushing to event.messages is not a general send-message API` / `Awaits handlers, joins strings with blank lines, and attempts a reply to the originating channel/recipient` / `Handlers run, but messages are not routed as chat replies` / `Ignored as replies, including /stop, automatic reset, message events, bootstrap, patch, and Gateway lifecycle events` / `Append messages before the handler's promise settles; detached work that pushes later can miss the producer's delivery step` / `The pre-July 2026 metadata.clawdbot format is no longer read` / `event declarations and requirements in the old block are ignored`）
+- **★返回值不拦截**：handler 返回 void/Promise<void>，返回值与抛错都**不会阻塞、取消或改写**被观测的那个操作——hook 是旁听者不是闸门，要拦必须用审批类接口。
+- **★投递面按生产者分裂**：只有 `/new` `/reset` 这类聊天命令处理会等 handler 结束、把 messages 用空行拼接后发回原会话（保留账号与线程）；Gateway 侧的 session create/reset RPC 触发同事件但**不投递**；compact before/after 交给调用方的通知回调；**其余全部忽略**（`/stop`、自动 reset、message 事件、bootstrap、patch、生命周期）。→ 判据：**"我 push 了消息但用户没收到"先查是谁产生的这个事件**。
+- **★晚推即丢**：必须在 handler 的 promise settle 之前 push；fire-and-forget 的异步任务晚一步推，就错过生产者的投递步骤。
+- **★旧元数据块静默失效**：2026-07 前的 `metadata.clawdbot` 不再被读取，该块里的 `events` 与 `requires` **被忽略且文件不会被重写**——表现是"hook 装着但永不触发"，改法是把它改名成 `metadata.openclaw`。
+- **★发现顺序固定**：`handler.ts` → `handler.js` → `index.ts` → `index.js`，取第一个存在的；同名多份不会都加载。
+- **提升层**：工作流（事件钩子的投递与触发自检）／可复用 Skill（"必然执行机制"的真实边界）。
+- 判重：`agent/agent-guild` 与 `system/rule-gate-authoring` 既有条目管 hook 的信任面、质量门禁与"能脚本查就落门禁"；本条管**hook 自身的执行与投递语义**（不拦截、投递面分裂、晚推丢失、旧块失效、发现顺序），轴在机制边界不在治理策略。
