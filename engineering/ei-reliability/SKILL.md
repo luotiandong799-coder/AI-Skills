@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.86.0
+version: 3.87.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -492,3 +492,9 @@ version: 3.86.0
 - 来源：Envoy RequestMirrorPolicy API + sandbox + Istio Mirroring/VirtualService 官方 + AWS VPC Traffic Mirroring。判重五重锁全库 0，四态=增。
 
 ## §r1397B-1 · 批量派发的四个天花板与重跑半径（2026-12-17 实拉，Activepieces 一手；全文见 `references/r1397B-1_批量派发.md`）（本行仅留路由，内容零丢失）
+
+## §r1401A-3 · 模型日间波动：方差下限、污染第一因、事故窗口恢复（2026-12-17 实拉，Anthropic 复盘 + Scale AI 一手）
+- **★冻结权重≠冻结行为，九个上层任一变化都改输出**：会话上下文 / 系统提示 / 后训练(RLHF) / 采样参数 / 投机解码 / MoE 批内路由 / 硬件路由 / 量化档位 / 编译器运行时。判据：质量下滑先按层排查，别一句"模型变笨"收场。
+- **★±8–14% 是系统噪声下限**（GPT-4 ±10–12%、Claude ±8–11%、Gemini ±9–14%；越狱抵抗力同模型同测试可 77%→63%）；推论：**证明 <5% 提升必须跨日多次取分布**，单日对比不可判。多日下滑→快速回升往往是**服务事故+回滚**：Anthropic 三起（1M 窗口误路由且粘住、TPU 输出污染混入中文字符、XLA approximate top-k 返错值），最坏小时影响 16% 请求，自家评测漏检因"孤立错误常被自愈"。
+- **★同会话变笨第一主因是上下文污染**（模型看见自己早先错误并延续）→ 连错 2–3 轮即 compact/重开，别加提示词硬撑；配套五条：pin 快照不用浮动别名、记录 model id/参数/延迟、固定任务集每日 canary、长会话失败后重置、模型质量与服务可靠性分栏。
+- 来源：`claude-code-best-practice/reports/llm-day-to-day-degradation.md`（SHA d60bc85e，转引 Anthropic 2025-09 复盘、Scale AI、arXiv 2307.09009）。判重：`8-14%`/`日间波动`/`daily canary` 全库 0。
