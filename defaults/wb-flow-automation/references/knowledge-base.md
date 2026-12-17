@@ -316,3 +316,34 @@
 - **★完成标志是 `end`**：流里先有两类 `add_message`（用户消息回显、然后是 `sender=Machine` 且 `text` 为空的占位），再是逐 `token` 的 `chunk`，**最后由 `end` 事件关闭连接**。→ 判据：把"最后一个 token 到了"或"连接断了"当成功，会在中途断流时误判成完整答案；正确收尾条件是收到 `end`。
 - **★占位的空 `Machine` 消息不是空结果**：它先占位再被 token 填满，收到它不代表模型返回了空串。
 - **提升层**：工作流（流式完成判定）+ 可复用 Skill（对接任意 SSE/流式接口时的收尾判据）。
+
+## r1395A-1 · 运行失败有三种"账"：内存、日志、超时各自一本，别用一个阈值去调
+
+- **来源**：activepieces.com/docs/flows/managing-memory（16,654 B，2026-12-17 r1395A 实拉；逐串命中 `Memory Limit Exceeded` / `Log Size Exceeded` / `Run failed due to exceeding the memory limit of 1024 MB` / `Run history size | 25 MB` / `File size per step | 10 MB` / `Run time | 10 minutes` / `Webhook size | 5 MB` / `Storage value | 512 KB` / `about 128 MB` / `AP_MAX_FLOW_RUN_LOG_SIZE_MB`）
+- **★内存装的是"全程还在用的一切"**：触发数据、**每一步的输出（一直留到流程结束）**、**循环每一轮的结果（不只最后一轮）**、下载或生成的文件、Code 步的数据。→ 循环 100 轮就是 100 份输出同时在内存里，轮数是内存的乘数。
+- **★三种失败对应三个阈值、三种修法**：`Memory Limit Exceeded`（工作空间不够）、`Log Size Exceeded`（产出多于运行历史能存，Cloud 25 MB／自建默认 50 MB）、`Timeout`（Cloud 10 分钟）。日志超限与内存超限诱因高度重合，但一个是"存不下"、一个是"跑不下"，改法也不同。
+- **★Cloud 限值表（不可改）**：内存 1 GB/次、单步文件 10 MB、运行历史 25 MB、运行 10 分钟、webhook 5 MB、Storage 单值 512 KB；**Code 步另有约 128 MB 的独立上限**，会先于主流程崩。
+- **★大列表不进 Storage，进 Tables**：Storage 只放跨运行的小值（游标、计数器、上次处理到的 id）。
+- **判据**：先在运行历史读**状态名**定位是哪本账，再按账调法（限流取数／分页／拆子流程／传文件不传内容／精简 Code 返回），不要一律"加内存"。
+- **提升层**：工具（平台失败面分类与定位）＋工作流（拆分与分页设计）。
+- 判重：`wb-flow-automation` r1394B-1 是 Pipedream 的 body/QPS/内存档位价目；本条是 Activepieces「三种失败状态各一本账 + 日志随循环轮数线性增长」的分类与定位法，轴在失败归因，不重叠。
+
+## r1395A-2 · 超时只算"流内干活的时间"，排队与等审批不算
+
+- **来源**：同上 managing-memory（同轮实拉；逐串命中 `Only the time the flow spends working counts` / `Time in the queue, time waiting for an approval, and time in a Delay step don't count` / `a Delay For of 10 seconds or less, or a Delay Until a minute or less away, runs inside the flow, so that time counts` / `If the main flow waits for a response, the waiting doesn't count toward its limit`）
+- **★队列、等审批、长 Delay 都不计时**：流程"跑了三天"不等于超时，超时只量真正在执行的秒数。
+- **★短等待是例外，它内联在流程里**：`Delay For ≤ 10 秒` 或 `Delay Until ≤ 1 分钟`会计时——**短等待内联、长等待才挂起**，这是唯一的边界。
+- **★子流程各得一份预算**：循环里每项跑在独立子流程里，各自有 10 分钟；主流程等子流程响应的时间不计入主流程。
+- **判据**：撞 Timeout 先看运行历史里**每步耗时**（慢步多是外部应用慢或取数过量），别先怀疑总时长；要跨天长等就改成真 Delay／Wait，而不是循环轮询（轮询既计时又烧额度）。
+- **提升层**：工作流（超时预算与拆批）。
+- 判重：`wb-flow-automation` r1393A-3 讲扇出批"等待超时=假成功"；本条讲「哪些时间被计入 10 分钟配额」的计时口径，不重叠。
+
+## r1395A-3 · n8n 脏节点：绿色勾是"上次跑过"，不是"这次的数据"
+
+- **来源**：docs.n8n.io/build/understand-workflows/understand-executions/understand-dirty-nodes.md（5,675 B，同轮实拉；逐串命中 `A dirty node is a node that executed successfully in the past, but whose output n8n now considers stale or unreliable` / `Inserting or deleting a node: labels the first node that follows the inserted node dirty` / `Modifying node parameters: labels the modified node dirty` / `Adding a connector: labels the destination node of the new connector dirty` / `Deactivating a node: labels the first node that follows the deactivated node dirty` / `when any node within the loop is dirty, the initial node of the loop is also considered dirty`）
+- **★脏标记按"影响下游"传播，但落点各不相同**：改参数→只标自己；插/删节点、停用节点→标**它后面的第一个**；加连线→标**连线目的地**；取消 pin→标被取消的节点，改 pin 数据→标 pin 之后的节点。
+- **★循环与子节点是"整段上抬"**：循环内任一节点变脏→**循环首节点也变脏**；子节点被编辑/增删/停用/启用→**所有执行过的父节点一路上到根**全部变脏。
+- **★重跑才清脏**：整流程触发，或对脏节点及其后续节点 `Execute step` 做局部执行；脏节点也是"局部执行从哪起跑"的建议起点。
+- **判据**：画布上绿勾旁边出现黄三角=**这份输出可能已过期**；拿它当"已验证"会把旧数据当证据；做局部执行前先确认起点是否脏，别把旧输出喂给新逻辑。
+- **提升层**：工作流（数据新鲜度判定）＋可复用 Skill（调试期"这份输出还可信吗"的检查动作）。
+- 判重：`wb-flow-automation` r1394A-1 讲分支执行顺序、r1394A-3 讲小样本回填比对；本条讲「节点输出是否过期」的可视化标记与传播规则，轴在数据新鲜度。
