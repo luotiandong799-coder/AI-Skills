@@ -27515,3 +27515,19 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★不可用工具只按名字计数，`repeatable` 才是正式豁免**：对不存在工具的调用按名字计（参数一直变也会走到提示与终止）；轮询类工具（`wait`、`process` 的 poll/log/list、`agents_wait`、`computer` 的 screenshot/wait 等）声明 `repeatable` 后跳过护栏。`sessions_yield` **不豁免**。→ 判据：**豁免清单要显式声明**，不能靠"这个工具看起来是轮询的"。
 - **★不同调用或新的用户输入才重置计数**。→ 判据：**护栏是会话内连击检测**，不是全局调用配额。
 - **分工 + 提升层**：`wb-execute-discipline` r1304C-2 管"hook 拦停的 3/12 上限与 exhausted 记账"，本条管**模型侧工具重复调用的连击护栏**（重叠约 25%）。**提升层：模型（重复调用行为约束）／工具（护栏计数口径）／工作流（失败重试必须改参数）**。触发词：tool repeat guard、3rd identical call、20 times in a row、tool_repeat_limit、repeatable、sessions_yield。
+
+## r1411A-1 · 进度卡 `in_progress` 上限更正：并行工作允许多个，旧"至多一个"作废（来源：docs.openclaw.ai `tools/progress-card` 23,507B，2026-12-17 r1411A 本轮实拉；逐串命中 `parallel work can have several` / `Views that show a single current step use the first in_progress step`）
+- **★旧值已过时**：本条更正 r758A「`plan` 至多一个 `in_progress`」——现行原文是**正在跑的所有步骤都标 `in_progress`，并行工作可以有多个**；只显示单个当前步的视图**取第一个 `in_progress`**。→ 判据：**别为了"看起来整齐"把并行任务压成一个当前步**，那会让人误判真实并发度。
+- **配套语义不变**：每次调用**整张替换**（省略 `plan` 即删掉清单、省略 `markdown` 即删掉说明），所以替换时必须把仍在进行的步骤重写进去，否则等于宣告它不存在。
+- **提升层**：工具（契约更正）/ 可复用 Skill（状态卡的"整表替换 vs 增量补丁"写法）。触发词：in_progress 多个、并行步骤、单当前步视图、整张替换、progress_card 更正。
+
+## r1411A-2 · 未完成清单驱动的"一次性跟进轮"：收尾后只对账一次，绝不递归（来源：同上 `tools/progress-card`；逐串命中 `queues one follow-up turn in the same session` / `A follow-up turn never queues another one` / `Old cards do not restart idle work`）
+- **★触发条件**：一轮**成功存下"未完成"清单**并照常给出最终回答后，运行时在**同会话排一个跟进轮**；该轮读现成转录与已完成工具结果，**重查用户最新指令与自身权限**，然后三选一：继续**已授权的、可行的**工作 / **对账**已完成的步骤 / 说明**具体为什么不能继续**。
+- **★边界（照抄不解释就会翻车）**：跟进轮**不重放旧动作、不重启原请求**；**绝不排第二个**；用户先发新消息、停止或重置会话、存在活跃 Goal、定时与 cron 轮、会话 fork、子代理轮、Talk、显式让位等子结果时**都不排**；**note-only 卡片不请求跟进**；**旧卡片不会重启闲置工作**；重存未完成清单会在后续普通轮**再请求一次**跟进，即使阻塞点没变。
+- **判据**：**"留了未完成项"要主动对账一次，而不是静默收尾，也不是无限自转**——收尾句里必须能回答"哪些已对账、哪些卡在谁身上"。
+- **提升层**：工作流（跨轮接续的触发器与豁免表）/ 可复用 Skill（收尾三选一模板）。触发词：跟进轮、未完成清单、对账、只排一次、旧卡不重启、note-only。
+
+## r1411A-3 · 发布≠生效：写入成功只是"远端有了"，本轮用的是旧版（来源：docs.openclaw.ai `tools/skill-workshop/personal-library` 2,923B，2026-12-17 r1411A 本轮实拉；逐串命中 `Publication does not replace the current session's selection` / `ask to attach or refresh it explicitly for the next turn`）
+- **★原文口径**：个人库发布后**不替换当前会话已选中的技能版本**，要**显式 attach / refresh** 才在**下一轮**生效；发布响应只告诉你"哪个 skill、哪个 revision、何时可用"。
+- **★同构到本地文件式技能库**：改完 `SKILL.md` **不等于当前会话已用上新版**——会话里已加载的是读入时的副本，想立刻用新规必须**重读文件**；跨轮/跨会话才自动吃新版。→ 判据：**"已保存/已提交"与"本轮生效"是两件事**，报告里要分开写，别把刚写的规则当成已遵守的规则。
+- **提升层**：工作流（改完→重读→再用）/ 可复用 Skill（生效确认清单）。触发词：发布不等于生效、attach/refresh、下一轮生效、改完重读、revision 可用时间。
