@@ -3,7 +3,7 @@ name: execution-intelligence
 description: 执行智能主动调用治理规范（方案 A）。当任务属于多步骤/依赖/批量改动/部署/条件分支/验收类，或需要明确风险边界与执行证明时，按本规范主动调用 _tools/execution_intelligence.py 做 EDG 规划、Guard 判定、GDR 复用与 CCS 验收。不注册 Hook、不接管宿主工具调用、不改模型路由/权限。契约测试、contract testing、Pact、consumer driven contract、消费者驱动契约、provider verification、Pact Broker、can-i-deploy、provider states、contract by example。Property-based testing、property testing、QuickCheck、基于属性测试、generator、shrink、收缩反例、不变式、invariant、耐久三档、节点重放、心跳超时、interrupt 单次语义、outbox 交接
 module: EI
 modules: EI
-version: 1.11.27
+version: 1.11.28
 ---
 
 # execution-intelligence · 执行智能主动调用治理规范（方案 A）
@@ -259,6 +259,8 @@ python execution_intelligence.py selftest                                  # 8 �
 - **★官方明说"别把整个响应回给用户"**：`you most likely need to extract the relevant content from the response, rather than pass the entire response back to the user`。→ 判据：**响应是程序契约不是展示文本**——整段回吐既灌脏上下文又暴露 `flow_id`/`session_id`/组件 id。
 - **★`stream=true` 是"批执行 + 可选 token 流"，不是把作业改成流式**：`the flow is executed as a batch with optional LLM token response streaming`。→ 判据：**要流式只影响首 token 观感，执行仍是整批**；把它当"后台异步作业"会误判超时与失败语义。
 - **★会话续接要显式带 `session_id`，响应给的不代表下轮自动用**：`The snippets do not include session_id with the request, but the response includes one`；不带就是新会话。→ 判据：**"上下文断了"先查请求有没有带 session_id**，别去查模型记忆。
+- **★（r1398A）会话 ID 是调用方随便填的主键，不是只读凭证**：`Custom session IDs can be set as part of the payload in API calls` / `The my_custom_session_value value is used in components ... the stored messages from this flow are stored in langflow.db with their respective session_id values` / `Messages can be retrieved by session_id from the Langflow API at GET /v1/monitor/messages` / `This differentiation between users per session is helpful in managing client/server connections`。→ 判据：**把用户可控的 session_id 当上下文主键，等于把历史交给猜得中 ID 的人**——要服务端派生不可猜 ID（或按调用方身份隔离）并给历史设过期，别指望"没人会猜"。
+- **★（r1398A）关参数关不住会话串档**：`off` 策略下 `input_value` 与 `session_id` 仍可传（见 gateway-hardening `r1398A-1`）。→ 判据：会话隔离要单独做，不能算在"限制 API 可改字段"里。
 - **与 `r1288A-2/A-3` 分工**：那两条管幂等与并发配额；本条管**读结果的锚点、回吐边界、流式语义与会话续接**，重叠 <20%。→ **提升层**：工具（API 调用契约）／工作流（解析与续聊检查单）。触发词：output_component、outputs 嵌套抽取、别整段回吐、stream=true 仍是批执行、session_id 不自动沿用、flow_id 别外泄。
 
 

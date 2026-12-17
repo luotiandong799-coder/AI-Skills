@@ -263,3 +263,10 @@
 - **★续跑轮次归属进事件**：每轮被接纳的用户消息写 `GoalMessageSource{goalId, revision, round}`（正整数），**只有这些被接纳的 `user/message` 推进 `roundsStarted`**；inbox 变更不影响目标状态。
 - **判据**：把 activation 落盘 ⇒ 重启后自动续跑、绕过人的确认；把"卸驱动"写成 pause ⇒ 恢复要靠人手改相位，而不是靠一次 resume。
 - **提升层**：工作流（长任务续跑权）／工具（状态分层）。
+
+## r1398A-3 · 会话 ID 是调用方自填的主键：可猜即串档、历史无自动过期
+
+- **来源**：Langflow《Session ID》（33,876 B，2026-12-17 r1398A 实拉）。逐串：`Custom session IDs can be set as part of the payload in API calls, or as advanced settings in individual components` / `the stored messages from this flow are stored in langflow.db with their respective session_id values` / `Messages can be retrieved by session_id from the Langflow API at GET /v1/monitor/messages` / `This differentiation between users per session is helpful in managing client/server connections`。
+- **★判据**：用户可控 session_id 当上下文主键 = 把历史交给猜得中 ID 的人；服务端派生不可猜 ID 或按调用方身份隔离，并给历史设过期。
+- **★与 r1398A-1 分工**：`off` 档仍放行 `input_value`/`session_id`，会话隔离不能算在"限制 API 字段"里。
+- **提升层**：工作流（多租户上下文隔离）／工具（会话 API 契约）。

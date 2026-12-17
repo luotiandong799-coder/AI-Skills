@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.21.0
+version: 1.23.0
 module: AUTO
 modules: AUTO
 ---
@@ -297,6 +297,8 @@ modules: AUTO
 - **★模式默认是"整批一次"**：`Run Once for All Items` 为默认，要逐条才算 `Run Once for Each Item`——与"节点逐 item 迭代"是两件事，别混。
 - **★能力三缺**：不能读文件系统、不能发 HTTP（改用 Read/Write File 与 HTTP Request 节点）；Cloud 版只能 import `crypto` 与 `moment`，引外部 npm 只有自托管可配。
 - **★Python 不可依赖**：Pyodide（WebAssembly 版，非真 Python 解释器，包仅限 Pyodide 自带）已在 2.0 移除；即便可用也比 JS 慢（多一层编译）。判据：脚本里 `require('axios')`、`import requests`、`fs.readFile` 一律不可能通。
+- **★（r1398A）Python 现走 task runners 的原生解释器，但语义被砍到只剩两项**：`Native Python support using task runners is available from n8n 1.111.0` / `stable as of n8n 2`，只支持 `_items`（全项模式）与 `_item`（逐项模式），**其它内置方法与变量一律没有**；且只认方括号取值 `item["json"]["my_new_field"]`，点号写法会挂。→ 判据：从 Pyodide 迁过来的脚本不能直接搬，先改取值写法和内置方法。
+- **★（r1398A）能 import 什么由镜像决定、不是由代码决定**：自托管要 `n8nio/runners` 镜像里装好并显式 allowlist 才有三方包，原生 Python 还默认禁不安全 builtins；Cloud 版则一个库都不许 import。→ 判据：报 `ModuleNotFoundError` 时改代码没用，要改 runner 镜像与 allowlist。
 - **提升层**：工具（节点约束）+ 工作流（该用节点还是该写代码）。
 
 ## r1392A-3 · 数据单元只有 `json` 与 `binary` 两个口袋；`$input` 取值要带分支号与运行序号
@@ -492,3 +494,6 @@ modules: AUTO
 - **判重**：`wb-flow-automation` r1359A-1（画布自动保存 + Publish 门）、r1395C-2（发布状态迁移）管的是**同一环境内的发布态**；本条管**环境间提升与凭据失活**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（环境迁移检查单）／工具（Activepieces Releases）。触发词：Project Releases、Environment、placeholder connection、push to git、rollback release。
 
 ## §r1397C · 平台执行面三节（静态数据的提交时机与作用域 / 执行配额的计数与后果 / 数据表字段语义）——全文见 `references/r1397C_执行状态与配额.md`（本行仅留路由）
+## §r1398C · 运行内存预算与表达式空值三态
+
+- 五样东西同时占内存（步骤输出跑完才释放、循环每轮都留）、三种失败要分清（内存/日志体积/超时）、修法有优先级（先限取数再分批后拆流）；表达式里空串必须写 `""`，`if_empty` 与 `if_null` 是两种回退。全文见 `references/r1398C_内存预算与表达式三态.md`。

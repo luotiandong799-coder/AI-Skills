@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.6.0
+version: 1.7.0
 agent_created: true
 module: SI
 description: >-
@@ -152,3 +152,13 @@ description: >-
 - **★命名相似的两组事件要分开订阅**：带 package 字样的审计事件有两套、互不相关；订阅时按**事件名精确枚举**，别按前缀猜。
 - **判重**：本节 r1390B-1~4 讲投递四态/空结果抑制/重启打断，r1396C-2 讲发送重试分级；本条讲**spool 与自指抑制**（可靠性底座 + 文件粒度 + 恢复上限），轴在"事件源如何保证不丢"。
 - **提升层**：工作流（投递可靠性与故障隔离）／工具（事件总线语义）／可复用 Skill（投递面检查单：有没有 spool、文件粒度、恢复上限、自指抑制）。
+
+## r1398C-2 · 队列默认不做项目隔离，且整条队列的寿命挂在 Redis 上（来源：www.activepieces.com/docs/flows/managing-queues.md，8,731 B，2026-12-17 r1398C 实拉；逐串命中 `Your project is already running as many flows as it's allowed to at once` / `AP_PROJECT_RATE_LIMITER_ENABLED` `false` / `While it's off, every project shares all the workers` / `AP_DEFAULT_CONCURRENT_JOBS_LIMIT` `5` / `Only queued and paused runs can be cancelled` / `Redis` `Required` `If Redis loses its data, runs that were waiting stay in Queued and never start` / `Use a Redis setup that keeps its data on disk` / `runs that another flow starts` `Normal`）
+
+- **★排队只有两个原因**：项目并发额度已满，或 worker 全忙；排队不是丢失，有位置就开始。→ 判据：看到 `Queued` 先分清是**自己的额度**还是**整个安装的 worker**，两者扩容动作不同。
+- **★默认是"大锅饭"**：`AP_PROJECT_RATE_LIMITER_ENABLED` 默认 `false`，关着时所有项目共享全部 worker；开了以后每项目默认 5 个并发（可被管理员单项目改）。→ 判据：自托管没开这个开关，**一个大项目就能把别人的运行饿住**；阈值要按"最吵的邻居"定，不是按平均值。
+- **★子流运行也计入项目并发额度**，优先级只到 `Normal`——大循环拆子流会把后续运行排到队里（与 `defaults/wb-flow-automation` r1398C-1 的拆流修法要一起算）。
+- **★队列的持久性等于 Redis 的持久性**：官方明确 Redis 必须开落盘，否则 Redis 一丢数据，**排队的运行永远停在 Queued 再也不启动**（不是失败、不是重跑，是静默消失）。→ 判据：投递可靠性检查单里要加一条"队列后端是否持久化"，并把 `Queued` 超时当作独立告警项。
+- **★只有排队中与暂停中的运行能取消**：已在跑的取消不了。→ 判据：想"撤单"必须在运行启动前做，界面上给的是排队窗口，不是随时刹车。
+- **判重**：`r1354B-5` 已有队列三档优先级与轮询 5 分钟；本条补**项目隔离默认关闭**与**Redis 持久性即队列寿命**两个新事实，重叠约 35%。
+- **提升层**：工具（队列后端配置）／工作流（并发额度分配与排队告警）／可复用 Skill（投递可靠性检查单加"队列后端持久化 + Queued 超时"）。

@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.73.0
+version: 2.74.0
 agent_created: true
 module: OI
 modules: OI
@@ -216,6 +216,9 @@ modules: OI
 - **★交付方式决定"决策者是不是本人"**：Web App 在前台当场答复，适合自己盖章（发布前审稿）；Email 发给别人，适合操作者与决策者分离（敏感数据要主管签字）；可自定义主题正文并加工作区成员或外部地址。
 - **★表单可预填上游草稿**：内容区支持 Markdown 并可引用上游变量，输入框能预填 LLM 草稿让人就地改；留空则由人从零写。判据：预填把"审"变成"改"，比空白表单省一轮返工。
 - **★超时两选一**：要么设等待时长到点自动结束流程，要么配**专用超时分支**（发提醒、转派他人）。判据：超时无人处理必须落到一个明确结局，不能悬空。
+- **★（r1398B）超时的默认结局是"流程直接结束"，不是报错也不是挂起**：`The default is 3 days` / `If no timeout branch is connected, the workflow ends`。→ 判据：人工门不接超时分支＝**没人答就当成功走完**，看起来一切正常；审批类节点必须显式接 timeout 分支并落一条"超时未决"记录。
+- **★（r1398B）通道受启动方式与分发范围限制**：`Webapp ... Not available in workflows started by a Trigger`；Email 是 `Anyone with the link can respond, no Dify account required`。→ 判据：**邮件审批的授权面＝链接转发范围**，不能当"仅收件人可见"；定时/触发器启动的流只能用邮件通道。
+- **★（r1398B）校验发生在提交前，且渲染文本不是数据本体**：只有 Paragraph 可选，`Select, Single File, and File List are mandatory`、`action buttons stay disabled until all mandatory fields are filled`；回填后整表以 `__rendered_content` 进下游，文件字段只渲染 `[file]` / `[N files]` 占位。→ 判据：要文件本体必须另行引用文件变量，从渲染文本里取只能拿到占位符。
 - **★提升层**：工作流（人机分工与审批分支设计）／可复用 Skill（审批表单四要素：交付方式·按钮分支·预填·超时）。触发词：Human Input、first response、button maps to a branch、Web App vs Email、pre-filled、timeout branch
 
 ## r1269B-1 · 通知≠已读、入队≠取走：唤醒只算“去看一眼”，回执只在取件时写（来源：GitHub `avivsinai/agent-message-queue`·`README.md`，SHA `37603e61c42636c8263f135ec9e7a3b2e3d39a26`，2026-12-12 r1269B 经 GitHub contents API 实拉；逐串命中 `Receipts distinguish a queued message from one the recipient drained` / `A wake notification asks an agent to check its inbox; it is not evidence that the agent read or completed the request` / `Messages that arrive before a recipient's wake starts remain unread but do not trigger that new wake` / `drain` 把消息移出 new 收件箱并写回执）

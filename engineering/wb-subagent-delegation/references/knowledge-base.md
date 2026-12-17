@@ -2273,3 +2273,11 @@ WSO2 逐字："Every delegation is a full agent run with its own prompt, its own
 - **★`background_delegations` = 异步委派单位，按批次算 1**：一次 dispatch 记 1、一批批量也只记 1，与异步池容量口径对齐；池饱和度只看它对比 `max_concurrent_children`。
 - **用法**：单实例活总量 = `active_agents + background_work`；池压力 = `background_delegations` 对上限。两列不可互换。
 - **判据**：只看子 agent 数 ⇒ 批量一开就误报过载；只看派发单位 ⇒ "一个单位里跑了十个"看不见。**提升层**：工具（指标口径）／工作流（并发治理）。
+
+## r1398B-1 · 人工门的三个静默点（Dify Human Input 官方页）
+
+- **★超时默认 3 天，未接分支即流程结束**：`The default is 3 days` / `If no timeout branch is connected, the workflow ends`——"没人答"被当成成功走完。
+- **★通道限制**：`Webapp ... Not available in workflows started by a Trigger`；Email `Anyone with the link can respond, no Dify account required`＝授权面是转发范围。
+- **★校验在提交前**：仅 Paragraph 可选，`Select, Single File, and File List are mandatory`，未填满按钮禁用。
+- **★渲染文本不是数据**：整表以 `__rendered_content` 进下游，文件字段只给 `[file]` / `[N files]` 占位。
+- **分工**：与 r1263B-2（首答即闭/按钮即分支/预填/超时两选一）同节，增量在默认结局、通道限制、校验时机与文件占位，重叠约 45%。

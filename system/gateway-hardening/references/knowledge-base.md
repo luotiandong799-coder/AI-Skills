@@ -90,3 +90,12 @@
 - 事件写不进即回滚变更；一条事件记 谁/资源/时间/成败，同请求共享 id，成功事件列写入字段。
 - 默认保留 90 天、按事件时间清理；删实体不删事件；排除清单只影响未来、不删历史。
 - 可见性＝拥有或本人；审计可见性 ≠ 完整性。
+
+## r1398A-1 · 请求级参数覆盖默认全开（Langflow Restrict API tweaks）
+
+- **★API 标记只管示例代码**：`By default, a caller can change almost any field, not only the fields marked API`；`The API button adds marked fields to the generated code snippets, but it does not stop the server from accepting other tweaks`。
+- **★三档**：`permissive (default)` / `declared` / `off`；`declared` 下一个字段都没标时**退回 permissive**（`If a flow marks none, it behaves like permissive`）——白名单空集必须按拒绝处理。
+- **★off 不关输入**：`Callers can still send the chat input (input_value) and session_id`；但 `Additional MCP fields are tweaks, so they are refused`，带附加字段的 MCP 工具在 off 下 422。
+- **★拒绝全有或全无**：`A refused tweak fails the run with 422 ... The extra keys are not applied`，`fields` 列出被拒项。
+- **★升级不改默认**：`Existing servers keep the default permissive behavior until you set this variable`。
+- **提升层**：工具（参数覆盖语义）／工作流（上线钉档 + 标满字段 + 拒一次）／Skill（API 暴露面检查单）。

@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.84.0
+version: 2.85.0
 module: MI
 modules: MI,AI
 ---
@@ -474,3 +474,11 @@ modules: MI,AI
 - **★空扫描不算初始化完成**：本轮没有任何候选时只记一个完成状态、**不创建 memory/dreaming 文件**，所以新工作区的"首跑设置"并没有因此完成。→ 判据：**"跑了但没产出"不等于"跑通了"**，初始化判定要看有没有真的落盘。
 - **提升层**：工作流（记忆巩固的写入与检索分离）＋可复用 Skill（派生层不进检索池的检查）。
 - 判重：`meta/agent-evolution` r945B 讲 dreaming 的**三段职责**（light/REM/deep 唯一写出口）、前置像回滚与拒绝计数；本条讲**落盘位置与可检索性**（报告不索引、软链停晋升、元数据、逐字节合并、空扫描不算初始化），轴在落盘面不重叠。
+
+## r1398B-3 · 会话变量是"跨轮持久层"，但它只给追加不给去重（来源：docs.dify.ai/en/cloud/use-dify/nodes/variable-assigner.md，5,612 B，2026-12-17 r1398B 实拉；逐串命中 `Workflow Variables exist only during a single workflow execution and reset when the workflow completes` / `Conversation Variables persist across multiple conversation turns within the same chat session` / `Operation Mode ... (overwrite, append, clear, etc.)` / `Append - Add a single element to the end of the array` / `Extend - Add all elements from another array of the same type` / `Remove First/Last - Remove the first or last element from the array` / `Array operations are particularly powerful for building memory systems, checklists, and conversation histories that grow over time`）
+
+- **★两层状态要分清**：工作流变量只在一次执行内有效、跑完即重置；会话变量在同一 chat session 内跨轮存活。→ 判据：**"上一轮说的话这轮没了"先查写的是哪一层**，别怪模型记性。
+- **★数组能力只有 追加/整段并入/删首删尾/清空**：`Append`、`Extend`、`Remove First/Last`、`Clear`，**没有按值删除、没有去重、没有按索引删**。→ 判据：官方把它推荐给"记忆系统/清单/对话历史"，但**追加型记忆必然重复堆积**；要在写入前用 LLM 抽结构化事实并按去重键判重，或保留 Clear + 定期重建。
+- **★数字有算术模式、对象要固定结构**：Number 支持 `Arithmetic`（加减乘除当前值，适合计数器/进度），Object 的 `Set` 需手动定义结构。→ 判据：计数类状态别用字符串自增，用 Number + Arithmetic。
+- **★持久化不等于可靠**：会话变量挂在 session 上，session 换 ID（或调用方没带）就是新状态，配合 `execution-intelligence` r1398A-3（会话 ID 由调用方填）要一起看。
+- **提升层**：工作流（记忆状态机设计：写前去重、容量上限、清空时机）／模型（"记忆"应存结构化事实而非原始对话片段）。

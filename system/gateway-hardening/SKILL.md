@@ -1,7 +1,7 @@
 ---
 name: gateway-hardening
 display_name: 网关与本地服务加固
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 module: SI
 description: >-
@@ -112,3 +112,13 @@ description: >-
 - **★排除清单只影响未来事件，且不删历史**（`flow:*`、`*:delete` 这种通配可整类关掉）。
 - **★可见性按"拥有或本人"**：别人只能看到自己拥有的流程的事件、以及自己做过的事件；流程删除后又没装执行插件时，前所有者只能看自己做过的那部分。→ 判据：**审计可见性 ≠ 审计完整性**，安全事件取证要找平台侧而不是问前 owner。
 - **提升层**：工作流（留痕设计四问：同事务吗、记成败吗、删实体留痕吗、谁能看）／可复用 Skill（审计制度检查单）。
+
+## r1398A-1 · 请求级参数覆盖默认全开：UI 上的"API"标记只是生成示例，服务端照样收别的字段（来源：docs.langflow.org/deployment-tweaks-policy，35,411 B，2026-12-17 r1398A 实拉；逐串命中 `By default, a caller can change almost any field, not only the fields marked API` / `The API button adds marked fields to the generated code snippets, but it does not stop the server from accepting other tweaks` / `permissive (default)` `declared` `off` / `If a flow marks none, it behaves like permissive` / `Callers can still send the chat input (input_value) and session_id` / `Additional MCP fields are tweaks, so they are refused` / `A refused tweak fails the run with 422 ... The extra keys are not applied` / `Existing servers keep the default permissive behavior until you set this variable`）
+
+- **★"标了 API"不等于"只收 API 字段"**：编辑器里的 API 按钮只把字段写进示例代码，**不阻止服务端接受其他参数**；默认 permissive 下"几乎所有组件字段"都能被调用方改。→ 判据：交付 API 前先问"调用方还能改哪些没标的字段"，答不出来就是没设策略。
+- **★三档策略：permissive（默认）/ declared / off**；`declared` 只放行标了 API 的字段——但**某个流一个字段都没标时会退回 permissive**。→ 判据：**白名单的空集必须当拒绝处理**，否则"声明式"在没标字段的流上等于全开，是比不配更危险的假安全。
+- **★off 只关 tweaks，不关输入**：`input_value` 与 `session_id` 不算 tweak，仍可传；但**带附加字段的 MCP 工具在 off 下会被 422 拒**。→ 判据：按调用形态选档（纯提示词工具可用 off，带附加字段的只能 declared/permissive），别一刀切关死。
+- **★拒绝是"全有或全无 + 指名"**：422 `TWEAKS_REFUSED` 列出被拒字段，且"extra keys are not applied"——不会部分生效。→ 判据：看到 422 先按 `fields` 逐项剔，别以为"改小一点就能过"。
+- **★升级不改默认**：老部署不设变量一直是宽松档——安全基线要显式写进部署清单，别指望版本升级自动收紧。
+- **判重**：`r1397A-1` 讲"权限表在、执行插件不在"，本条讲**同一层的参数覆盖面**——权限放行之后的"能改什么"仍默认全开，重叠 <30%。
+- **提升层**：工具（API 覆盖语义）／工作流（上线清单加"钉策略档 + 标满 API 字段 + 拒一次验证"）／可复用 Skill（API 暴露面检查单）。

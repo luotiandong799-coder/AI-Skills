@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.13.0
+version: 1.14.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -465,3 +465,13 @@ modules: EI,TI
 - **★没有真实消费者的缝不要提前开**：先有第二个使用者再抽象；投机设施会被拒收。同一原则也适用于"内部移动后就加回旧导入路径"——别为兼容预留空壳。
 - **★公布的扩展面=对所有人的承诺**：把某名字列进公共 API（或插件白名单）等于宣布"此后不许随便改"；**绝不为过 lint/过检而列名**，需要新缝先单独 PR、写明哪个使用者在等。
 - **判据**：主模块里出现"版本/厂商/角色名"分支 ⇒ 该逻辑属于子能力；出现"为了兼容而保留的空导出" ⇒ 该删。
+
+## r1398B-2 · 可复用片段的契约：没有进出点、外部变量要声明、只有发布版被引用、插入即拷贝（来源：docs.dify.ai/en/cloud/use-dify/build/snippet.md，4,234 B，2026-12-17 r1398B 实拉；逐串命中 `it has no Start node (User Input or Triggers) and no end node (Output for Workflows, Answer for Chatflows)` / `Knowledge Retrieval and Human Input aren't supported yet either` / `Any external variables they reference ... become the snippet's Input Variables` / `an LLM node that takes its model from an environment variable keeps that model configuration as a fixed setting` / `A workflow always uses the published version, never a draft` / `The snippet is added to your canvas as a copy` / `Editing the original snippet later won't change workflows that already use it` / `Members with the Normal role don't see the snippet list`）
+
+- **★片段是"没有进出点的中间段"**：无 Start（用户输入/触发器）、无 End（Output/Answer），Knowledge Retrieval 与 Human Input 暂不支持。→ 判据：**能被复用的恰是"纯中间逻辑"**；带入口、带检索、带人工停点的段不要抽成片段，抽了也用不上。
+- **★边界靠"输入变量"显式声明，不靠上下文**：被选节点之外引用的所有东西（上游节点输出、环境变量）自动提升为片段的 Input Variables，插入后逐个接到本工作流的对应变量。→ 判据：片段里出现"隐式依赖某个全局配置"，插到别的流就会静默取空——依赖必须显式化成入参。
+- **★唯一不跟随的例外是"模型"**：LLM 节点若从环境变量取模型，该配置随片段**冻结为固定值**。→ 判据：想让人换模型就别让它从环境变量取；想钉死模型就反过来利用这条。
+- **★只认发布版，草稿永不生效**：编辑自动存草稿，`Publish` 后才可用，插入菜单只列已发布片段；每次发布进版本历史可回滚。→ 判据：改完忘了发布＝以为改了其实没改，排障先看目标用的是哪个发布版本。
+- **★插入是拷贝，双向不联动**：改原片段不影响已用它的流，改流也不回写片段。→ 判据：把"统一升级"当卖点就会翻车；要统一就得重新插入或另建版本。
+- **★可见性 ≠ 可编辑**：Normal 角色看不到片段列表，删除仅 Owner/Admin，但**任何能编辑目标工作流的人都能插入已发布片段**。→ 判据：片段等于"组织级已审代码"，谁能编辑流谁就能把它搬进自己的流。
+- **提升层**：可复用 Skill（复用单元的接缝设计）／工作流（片段库治理：发布、版本、拷贝语义）。
