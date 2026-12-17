@@ -289,3 +289,30 @@
 - **★升级时机写在文档里**：样本"超过一小把"才值得上指标化评估；先回填对照，别一上来搭评分体系。
 - **判据**：改提示词/换模型后要验证"有没有变差"，用 5–10 行数据集回填跑一遍，比每次手工造输入可靠。
 - **提升层**：工作流（输出校验），可迁移到任何"跑一次写一列再对照"的场景。
+
+## r1394B-1 · 平台限额是一道"先撞墙再想办法"的线：512KB 是默认，绕过口是两个固定标记
+
+- **来源**：pipedream.com/docs/workflows/limits.md（9,028 B，2026-12-17 r1394B 独立重拉；逐串命中 `the body of HTTP requests sent to a source or workflow is limited to 512KB` / `Your endpoint will issue a 413 Payload Too Large` / `passing the pipedream_upload_body=1 query string or an x-pd-upload-body: 1 HTTP header` / `Both of these interfaces support uploading data up to 5TB` / `You can send an average of 10 requests per second to your HTTP trigger` / `We'll also accept short bursts of traffic, as long as you remain close to an average of 10 QPS` / `workflows run with 256MB of memory ... up to 10GB` / `Increasing your workflow's memory gives you a proportional increase in CPU` / `Free plan are limited to 750 of test runtime per day`）。
+- **★大包不是"传不动"，是 `413` + 换个标记**：默认 body 上限 **512KB**，超了回 `413 Payload Too Large`；要传大包加 query `pipedream_upload_body=1` 或 header `x-pd-upload-body: 1`，两种口都支持到 **5TB**（但仍受平台其它限额）。判据：webhook 收图片/PDF 报 413，先加标记，不是改压缩。
+- **★QPS 是"平均值"不是硬闸**：平均 10 请求/秒，允许短突发（如每 30 秒 50 个）；超阈回 `429`，发送方应指数退避。付费可申请提额。
+- **★加内存等于按比例加 CPU**：默认 256MB，最高 10GB；文档明确"内存涨，CPU 同比例涨"，所以内存受限与算力受限是同一根杠杆，调它比拆步骤更快。
+- **★免费层测试另有一本账**：测试运行不吃 credits，但免费工作区每天限 **750 分钟**测试时长，超了报 `Runtime Quota Exceeded`——"调不完"可能不是流程慢，是配额到顶。
+- **提升层**：工具（平台限额与参数）+ 工作流（大包/限流的处理位置）。
+
+## r1394B-2 · 运行数据留存期就是"能复盘、能重跑"的窗口，过期后连输入输出都没有
+
+- **来源**：activepieces.com/docs/flows/debugging-runs.md（3,338 B，同轮实拉；逐串命中 `Run data, files included, is kept for the execution data retention of your project. After that, the run shows no input or output` / `A run older than the execution data retention of the project cannot be retried` / `A retry needs permission to edit runs. A viewer cannot retry` / `The steps before it keep their output and do not run again. It runs on the flow version that the run started on, so a change to the flow does not apply` / `A new run starts on the latest published version of the flow, with the same trigger data. Every step runs again` / `An output too large to show in the panel shows Download output`）。
+- **★两种重跑语义相反，选错就白修**：`From failed step`——从失败步续跑，**前序步骤保留输出且不再执行**，并且**锁在该次运行启动时的流程版本**（之后改流程不生效）；`On latest version`——用同一份触发数据在**最新已发布版本**上从头全跑。→ 判据：原因在流程外（凭据过期、服务挂了、数据已修）用前者；原因在流程里（改了节点/提示词）先发布，再用后者。
+- **★留存期是硬边界**：超过项目的 execution data retention，该次运行**不再显示任何输入/输出**，也**不能重跑**——不是权限问题，是数据没了。
+- **★重跑要 edit 权限**：只读(viewer)看不到重跑入口；可多选批量重跑。
+- **★大输出不显示但要能取**：面板放不下的输出给 `Download output`，文件类输出给 `Download File`——排查时先下载原文，别凭截断的预览判断。
+- **提升层**：工作流（重跑策略与留存窗口）+ 工具（排障取数位置）。
+- 判重：`wb-flow-automation` r1393A-2 讲 n8n 扇出批的"重跑半径"（批级 vs 整表级）；本条讲**重跑锁版本**与**留存期决定能不能重跑**，轴在"版本冻结与数据寿命"，不重叠。
+
+## r1394B-3 · 流式"跑完了吗"要看 `end` 事件，不是最后一个 token 或连接断开
+
+- **来源**：docs.langflow.org/api-flows-run（205,689 B，同轮实拉；逐串命中 `With /v1/run/$FLOW_ID, the flow is executed as a batch with optional LLM token response streaming` / `append the ?stream=true query parameter` / `LLM chat responses are streamed back as token events, culminating in a final end event that closes the connection` / 事件序列 `{"event": "add_message" ... "sender": "User"}` → `{"event": "add_message" ... "sender": "Machine" ... "text": ""}` → 多个 `{"event": "token", "data": {"chunk": ...}}`）。
+- **★默认是"整批跑完再回"**：不带 `?stream=true` 就是批执行（一次拿全量结果）；要逐字出才加参数。
+- **★完成标志是 `end`**：流里先有两类 `add_message`（用户消息回显、然后是 `sender=Machine` 且 `text` 为空的占位），再是逐 `token` 的 `chunk`，**最后由 `end` 事件关闭连接**。→ 判据：把"最后一个 token 到了"或"连接断了"当成功，会在中途断流时误判成完整答案；正确收尾条件是收到 `end`。
+- **★占位的空 `Machine` 消息不是空结果**：它先占位再被 token 填满，收到它不代表模型返回了空串。
+- **提升层**：工作流（流式完成判定）+ 可复用 Skill（对接任意 SSE/流式接口时的收尾判据）。
