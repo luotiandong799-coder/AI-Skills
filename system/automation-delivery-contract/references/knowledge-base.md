@@ -179,3 +179,11 @@
 - **★授权只准备被点名的那几行**：直接会话目标的授权只准备请求行；**脏行先过存储校验再授权**，无关行在后台继续校验；`sessions.list` 则先按调用方作用域授权、把行有效性与可见性交给会话读取器。
 - **判据**：列表与详情口径不一致（列表有、详情拒）⇒ 先查"授权前是否已过脏行校验"，再看是否把后台校验当成了前台结论。与 r1401B-2（编码一次记账、逐页按当前所有者判权，重叠约 30%）分工：那条管**发送前的授权**，本条管**读路径的连接寿命与快照时序**。
 - **提升层**：工具（读接口语义）/ 可复用 Skill（快照对账检查单）。
+
+## r1403A-1 · 定时作业的预算是"墙钟总账"：降级不重置、等待暂停、准备与压缩都算工时（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works.md`，18,133 B，2026-12-17 r1403A 实拉；逐串命中 `Per-run runtime budget: --timeout-seconds when set. Otherwise, isolated/detached agent-turn jobs are bounded by the scheduler's own 60-minute watchdog; command jobs default to 10 minutes, and script payloads default to 5 minutes` / `This scheduler deadline is independent of the per-model-attempt budget (agents.defaults.timeoutSeconds, default 48 hours): starting a fallback does not reset it` / `Setup, execution, and delivery count toward this deadline, including stalls that never report runner startup` / `Explicit waits for session or execution lane capacity pause the budget; admission resumes the remaining time` / `Required preflight memory checkpoints and compaction count as active work, not stalled runner setup. They keep the same per-run wall-clock deadline` / `a shorter job timeout still wins`）
+
+- **★两层预算必须分开记**：**调度器墙钟 deadline**（`--timeout-seconds`，缺省时 isolated/detached agent-turn 60 分钟看门狗、命令作业 10 分钟、脚本 5 分钟）与**单次模型尝试预算**（默认 48 小时）独立；**降级到 fallback 不重置墙钟**——否则一次连环降级可以把作业拖到第二天。
+- **★计时覆盖全链路**：准备、执行、投递都算进同一个 deadline，**连"runner 从没报启动"的卡住也算**；作业自身更短的超时优先。
+- **★"在等"要不要计费要分两类**：显式等待会话或执行槽容量时**暂停预算**，准入后**恢复剩余时间**；而 preflight 记忆检查点与压缩属于**在干活**，不按"准备卡住"处理，仍计入同一墙钟。
+- **判据**：日志里出现"模型尝试超时"与"作业超时"两个不同数字时必须能说清各管哪段；若某作业每次失败后从零开始计时到 48h，说明墙钟被降级重置了。与 `system/automation-delivery-contract` 既有投递条款（重叠约 20%）分工：那条管"投没投到"，本条管"时间账怎么记"。
+- **提升层**：工作流（超时排障顺序）／可复用 Skill（作业超时预算表）。触发词：60-minute watchdog、independent deadline、fallback resets、pause the budget、setup timeout、preflight compaction counts。

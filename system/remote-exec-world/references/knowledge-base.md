@@ -99,3 +99,12 @@
 - **★搬迁提交前要复核源事实**：调用方须给精确的 generation / environment / owner epoch，**提交前重新校验会话授权与这些源事实**，否则并发的旧快照会把活着的会话搬走。
 - **判据**：搬迁后"文件少了、在途任务丢了" ⇒ 是不是走了 abandonSource；"自动选机试了七八次" ⇒ 重试越过了准备前边界。与 `system/remote-exec-world` 既有 r1348C-3（唯一写者 + epoch 栅栏，重叠约 30%）分工：那条管**写权归属**，本条管**搬迁的目标约束与重试边界**。
 - **提升层**：工作流（迁移预案）/ 工具（RPC 语义）。触发词：abandonSource、one-way dispatch、host eligibility、owner epoch。
+
+## r1403A-2 · 运行槽是"有下限的弹性池"：默认 8 槽永不因限流而减，多出来的槽按内存与安静分钟恢复（来源：同上 `how-it-works.md`；逐串命中 `Up to eight jobs run at once. While all eight are busy and more are due, each time the queue is drained ... it starts one more job if at least 1 GiB of memory is free, up to 16` / `Running jobs are never stopped, and condition checks do not use these slots` / `A provider rate limit or overload can pause extra runs for that provider when automation and hook turns sharing its budget hold more than eight agent sessions. The eight default slots stay available` / `its occurrence waits without holding a slot or repeating a completed condition check` / `Each quiet minute restores one extra slot for the provider at the next queue drain` / `A Gateway warning records each reduction, and a restart clears the backoff` / `Running jobs fill freed default slots first, so only work above that floor uses extra slots`）
+
+- **★扩容是"排空时 +1"而不是一次性拉满**：默认 8 并发，队列每排空一次（有作业结束或到期）且**至少 1 GiB 空闲内存**才多起一个，上限 16；内存读数取 Node 可用内存（**容器内存上限也算在内**）。
+- **★限流只减"多出来的槽"，不碰地板**：provider 限流/过载时，若共享该预算的 automation 与 hook 回合已占 **>8 个 agent 会话**，可暂停该 provider 的额外运行；**默认 8 槽始终可用**；backoff 中的作业**等待时不占槽、也不重复已完成的条件检查**；缺省槽的释放优先被运行中的作业占回，只有超过地板的部分才用额外槽。
+- **★恢复是时间函数**：每安静一分钟在下次排空时恢复**一个**额外槽；每次削减都写 Gateway 警告；**重启清 backoff**。**运行中的作业永不因降容被停**，条件检查不占槽。
+- **★换 provider 就换账**：某个额外运行降级到另一 provider 后，此后**记在新 provider 头上**——不是跟着原作业走。
+- **判据**：排队突然变长先看是地板打满还是额外槽被暂停；把"限流"当"系统崩溃"而重启，只会清掉 backoff 并把压力重新打回去。与 `system/remote-exec-world` 既有派发条款（重叠约 25%）分工：那条管"派给谁"，本条管"同时能跑几个"。
+- **提升层**：工作流（容量排障）／可复用 Skill（并发池参数表）。触发词：eight default slots、1 GiB、up to 16、extra slot、quiet minute、backoff clears on restart。

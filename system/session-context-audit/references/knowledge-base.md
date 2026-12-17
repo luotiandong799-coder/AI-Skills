@@ -334,3 +334,13 @@
 - **★授权只准备被点名的那几行**：直接会话目标的授权只准备请求行；**脏行先过存储校验再授权**，无关行在后台继续校验。→ 判据：列表与详情口径不一致（列表能看到、详情被拒），先查"授权前是否已过脏行校验"，再看是否把后台校验当成了前台结论。
 - **判重**：r1401B-2（编码一次记账、逐页/逐订阅者按当前所有者事实判权，重叠约 30%）管**发送前的授权**；本条管**读路径的连接寿命、快照时序与准备粒度**。
 - **提升层**：工具（读接口语义）／可复用 Skill（快照对账检查单）。触发词：connection-bound observations、snapshotAt、request order breaks ties、prepare only requested rows。
+
+## r1403A-3 · 重启对账要"凭终态记录"，空客户端进程不是证据；只有按时 agent-turn 作业给一次带对账的重试（来源：同上 `how-it-works.md`；逐串命中 `Cron owns recovery and history for its own runs; an empty client process is not evidence that a Gateway run has stopped` / `Restart recovery matches a recorded terminal result to the exact run identity and restores it without running the payload or delivery again` / `Without a recorded terminal result, an active run becomes interrupted with delivery Unknown` / `An enabled, unchanged, time-scheduled agent-turn job interrupted before delivery gets one fresh retry ... The retry restores current job authority and asks the agent to reconcile prior work before continuing; arbitrary interrupted tool effects are not guaranteed exactly once` / `Possible prior delivery, command/script payloads, and event or process-exit schedules are not automatically replayed` / `The interruption does not increase the failure streak` / `Recovering the same interruption again does not add another history entry` / `an early manual run preserves its separate scheduled occurrence ... The interrupted manual run is still failed and is not retried`）
+
+- **★"没有进程"≠"没在跑"**：运行归属在调度器（含历史与恢复），**一个空的客户端进程不能作为 Gateway 运行停止的证据**；要判状态只能读 run identity 与终态记录。
+- **★有终态就原样恢复**：按精确 run identity 匹配已记录的终态结果并恢复，**不再执行 payload、不再重复投递**；没有终态记录的活动运行一律标 **interrupted + delivery Unknown**（"可能已投递"必须显式表达，不能猜成成功或失败）。
+- **★只给一种作业一次新重试**：**启用、未被改动、按时触发的 agent-turn 作业**在投递前中断可得一次全新重试；重试恢复**当前**作业权限，并要求 agent **先对账前次工作**再继续——但**任意被中断的工具副作用不保证 exactly-once**。命令/脚本 payload、可能已发生的投递、事件或进程退出类调度**一律不自动重放**，需人工看历史与收件人后再决定。
+- **★中断不涨失败连击、重复恢复不重复记账**：中断不计入 failure streak；同一次中断被再次恢复**不新增历史条目**；早到的手工运行保留**独立的计划occurrence**，但该手工运行本身仍记失败且不重试。
+- **★丢载荷就记"跳过"**：排队中的手工/事件请求若瞬时 payload 丢失，**记 skipped outcome**，不要凭空重建请求。
+- **判据**：重启后看到"成功"但没人收到 ⇒ 查是不是把 interrupted 当成功了；看到两条一样的失败 ⇒ 查是否重复恢复记账。与 `engineering/wb-artifact-verification` 的"证据分级"（重叠约 30%）分工：那条管产物证据，本条管**运行态证据与恢复边界**。
+- **提升层**：工作流（重启恢复SOP）／可复用 Skill（恢复决策表）。触发词：empty client process、delivery Unknown、one fresh retry、reconcile prior work、not replayed、failure streak。
