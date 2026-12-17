@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.12.0
+version: 1.13.0
 agent_created: true
 module: SI
 description: >-
@@ -216,3 +216,20 @@ description: >-
 - **★owner 定向是动态解析**：`--delivery-target owner` 只解析"确证过的 owner DM"，不跟最后一个群聊；不能与 `--to`/`--thread-id`/`--webhook` 并用；设显式收件人即覆盖 owner 定向。
 - **判重**：`verified matching send` 全库 0 命中；与 r1403C-1（跨会话溯源）、r1402C-3（投递排障三查）分工：本条管**终态去重的凭证与归属演进**，重叠约 25%。
 - **提升层**：工作流（投递对账）／可复用 Skill（公告去重检查单）。触发词：verified matching send、final:false 不算、retries do not duplicate、route reset、delivery-target owner。
+
+## r1407B-1 · 跨渠道"目标串"不是通用地址：provider 前缀与目标类型前缀是两套语法（来源：docs.openclaw.ai `automation/cron-jobs/delivery.md`，45,742 B，2026-12-17 r1407B 实拉；逐串命中 `Only prefixes advertised by the loaded plugin are provider selectors` / `If delivery.channel is explicit, the target prefix must name the same provider` / `channel: "whatsapp" with to: "telegram:123" is rejected instead of letting WhatsApp interpret the Telegram ID as a phone number` / `Target-kind and service prefixes (channel:<id>, user:<id>, imessage:<handle>, sms:<number>) stay channel-owned target syntax, not provider selectors` / `An inferred bare channel ID, alias, or target prefix is not a destination` / `this denial does not fall back to the first allowlisted recipient`）
+
+- **★两套前缀**：`telegram:123` 这类**只有插件广告过**才作 provider 选择器；`channel:<id>`、`user:<id>`、`imessage:<handle>`、`sms:<number>` 是**渠道自有目标语法**，不参与选渠道。
+- **★显式渠道必须同源 `to`**：`channel:"whatsapp"` + `to:"telegram:123"` 直接拒，不让 WhatsApp 把 Telegram ID 当手机号发出去。→ 判据：**换渠道时 `to` 必须一起改**，"串号"是静默错发的高发点。
+- **★推断出来的裸 ID/别名不是目的地**：即使通讯录有同名条目；这种拒绝**不回退到第一个白名单收件人**（别指望兜底）。要发就显式写 `delivery.channel` 或把 `to` 限定到渠道。
+- **判重**：`provider selector` 全库 0 命中；r1404A-1 管公告去重凭证、r1403C-1 管跨会话溯源，均未涉前缀归属。重叠 <20%。
+- **提升层**：工具（渠道寻址语法）／工作流（多渠道消息的地址校验）。触发词：provider selector、channel:<id>、target prefix、rejected、bare channel ID。
+
+## r1407B-2 · 状态只在"跑成功 + 必需投递确认"后落盘，否则下一轮拿旧状态重放（来源：同上页）
+
+- **★两步都过才持久化**：脚本返回的 `state` 仅在运行成功**且**必需投递确认后被保存；投递失败或无法确认 → **保留上一份 state**，下一轮收到的还是旧的 `trigger.state`。→ 同一个变化会被**再判一次**，可能重复通知或重复动作。
+- **★所以脚本要只读、动作放 payload**：把"写文件/发消息"留在 payload 里，脚本只做观察与判断；state 更新必须幂等，否则"投递抖动"会变成"重复执行"。
+- **★state 槽位唯一**：脚本 payload 与条件门共用同一个持久槽位，同一作业两者并存会被拒；上限 16 KB。
+- **★三套预算别混**：条件门 30 s / 5 次工具调用；脚本 payload 默认 300 s / 50 次调用，上限 900 s / 200 次；作业 `timeoutSeconds` 又是外层。→ 判据：脚本超时先看是哪一层的额度先用完。
+- **判重**：`previous state is kept`、`persisted only after a successful run` 全库 0 命中；r1403B 管"结果五态"（`record_result`），本条管**状态持久化的前置条件与重放后果**，重叠 <30%。
+- **提升层**：模型（幂等推理）／可复用 Skill（观察-动作分离）。触发词：state persisted、trigger.state、delivery unconfirmed、script payload budget。

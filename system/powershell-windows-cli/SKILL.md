@@ -1,7 +1,7 @@
 ---
 name: powershell-windows-cli
 display_name: Windows命令行执行
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 description: >-
   Windows 命令行执行能力（手·命令行）：自动选 PowerShell/CMD/Windows Terminal 处理文件、进程、服务、网络与系统操作，优先用命令行减少 GUI 点击。覆盖文件增删改查、进程查杀、服务启停、网络诊断（Test-Connection/Resolve-DnsName）、注册表只读查询、系统信息获取。破坏性命令（删/改/停服务）遵循 personal-ai-os 三级权限与安全规则；删除优先回收站。触发词：PowerShell、CMD、命令行、批处理、进程管理、服务管理、网络诊断、文件命令行、系统命令、脚本执行。
@@ -55,3 +55,12 @@ modules: OI
 判非：原技能只有"常用原语 + 沙箱坑 + 删除权限"，未涉及退出码语义、参数传递模式、重定向字节流、编码默认值与 cmdlet 的静默空结果，重叠 <20%。
 
 触发词：`$LASTEXITCODE`、`$?`、`$PSNativeCommandUseErrorActionPreference`、robocopy 退出码、`$PSNativeCommandArgumentPassing`、Windows 模式、空字符串参数、`--%`、停止解析、`2>&1` 二进制、utf8BOM、Add-Content 编码、`-Include` 空结果、`-LiteralPath -Recurse`、`-PassThru`、`-Wait` 进程树。
+
+## r1407B-3 · Windows 上 `--command` 走 `cmd.exe` 语法：从 Linux 迁来的作业会 `spawn sh ENOENT`（来源：docs.openclaw.ai `automation/cron-jobs/payloads.md`，56,503 B，2026-12-17 r1407B 实拉；逐串命中 `argv: ["sh", "-lc", <shell>] on macOS and Linux, or argv: ["cmd.exe", "/d", "/s", "/c", <shell>] on Windows, where the command uses cmd.exe syntax such as %VAR%` / `Jobs created before this rule on a Windows Gateway keep their stored sh -lc argv and fail with spawn sh ENOENT` / `rerun openclaw cron edit <job-id> --command <shell> to store the Windows shell` / `Use --command-argv '["node","scripts/report.mjs"]' for exact argv execution without shell parsing` / `On automations edit, --command-env replaces all stored environment overrides; repeat every variable you want to keep` / `the CLI warns on stderr with the dropped key names, never their values`）
+
+- **★命令字符串的语义由平台决定**：Linux/macOS 存 `["sh","-lc",cmd]`，Windows 存 `["cmd.exe","/d","/s","/c",cmd]`。→ Windows 作业里要写 **cmd 语法**：`%VAR%` 不是 `$env:VAR`，`&&` 与重定向沿用 cmd 规则；想跑 PowerShell 就得显式 `powershell -NoProfile -Command "..."`。
+- **★旧作业不会自动迁移**：Windows 网关上存着 `sh -lc` 的作业会直接 `spawn sh ENOENT`（不是"命令写错"，是解释器不存在）。→ 修法：`edit <job-id> --command <shell>` 重存一次。
+- **★要免 shell 解析就传 argv**：`--command-argv '["node","scripts/report.mjs"]'`，参数按数组原样传，不经 shell 引号规则。
+- **★`--command-env` 编辑是整体替换**：只给要改的那个变量 = 其余全部被删；成功编辑后 CLI 在 stderr 只报被丢弃的**键名**（从不回显值），且存储读不出时该警告是 best effort（可能没有）。→ 判据：改一个环境变量时，先把现有变量全列出来再整组重发。
+- **判重**：`spawn sh ENOENT`、`command-env replaces` 全库 0 命中；本技能既有条目管 PowerShell 原语（退出码、参数传递、重定向、编码），本条管**跨平台命令串的解释器归属**，重叠 <20%。
+- **提升层**：工具（跨平台命令契约）／工作流（迁移作业的排查顺序）。触发词：cmd.exe、%VAR%、spawn sh ENOENT、--command-argv、--command-env、整体替换。
