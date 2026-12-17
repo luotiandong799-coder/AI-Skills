@@ -143,3 +143,12 @@
 - 子流运行计入项目并发，优先级 Normal。
 - `Redis ... Required`，`If Redis loses its data, runs that were waiting stay in Queued and never start`——队列寿命＝Redis 持久性。
 - 只有 queued / paused 可取消，运行中不能撤。
+
+## r1399C-2 · 评分只能有一个真源：引擎出结论、渲染器只呈现、扩展指标包只能追加（来源：GitHub `openai/plugins`·`plugins/plugin-eval/references/technical-design.md`，SHA `73495568`，2026-12-17 r1399C 经 GitHub MCP 实拉；逐串命中 `The engine is the source of truth. Other surfaces must not invent their own scoring logic` / `The report output is deliberately thin. It should present the existing result cleanly, not compute new conclusions` / `Extension metric packs are stored under extensions[] and do not overwrite the core summary` / `The core engine stores the result under extensions[] without allowing packs to rewrite the main summary`）
+
+- **★一个结果文档，一个算分的人**：核心引擎产出规范化 `evaluation-result`（`target`/`summary`/`budgets`/`checks[]`/`metrics[]`/`artifacts[]`/`extensions[]`/`improvementBrief`）；**渲染器（JSON/Markdown/HTML）只呈现，不许自己算结论**；路由/向导也不许发明评分。→ 判据：同一份报告在三种格式里数字必须一致；不一致就是有人在渲染层偷偷算了一遍。
+- **★扩展只能追加到自己的段，改不动主摘要**：第三方指标包输出 `checks[]`/`metrics[]`/`artifacts[]`，落在 `extensions[]`，**`summary` 只由内置检查算**。→ 判据：允许插件改总分＝谁装得多谁分高；扩展的价值是"补充证据"，不是"改判"。
+- **★每条检查/指标字段固定**：check＝`id`/`category`/`severity`/`status`/`message`/`evidence[]`/`remediation[]`/`source`；metric＝`id`/`category`/`value`/`unit`/`band`/`source`。→ 判据：没有 `evidence` 与 `remediation` 的告警等于情绪；没有 `source` 的指标不可追溯。
+- **★闭环固定五步**：评估 → 看排序后的检查与预算 → 出改进简报 → 按简报重构 → **重跑并 compare**。→ 判据：改进简报是流程产物，不是聊天总结。
+- **判重**：`extensions[]` / `improvementBrief` / `evaluation-result` 全库 0 命中；与 `wb-artifact-verification` 的"产物级验证"不同轴（那条验产物，本条定**结果契约与算分权归属**），重叠约 25%。
+- **提升层**：工作流（评估结果契约）／可复用 Skill（多表面共用一份结果的写法）。

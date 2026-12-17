@@ -645,3 +645,12 @@ GitHub 一手整合逐字：「**Clearing invalidates the cached prefix from the
 - **★计数器按"轮"推进，不按"成功趟"推进**：没有可吸收内容的空轮也推进 cadence，所以节奏不会被卡死。
 - **★默认 opt-in（`micro_compact: false`）**：因为缓存账是真实成本且并非人人划算——前缀大、供应商缓存折扣深时，每轮失效可能比它消除的停顿更贵。判据是**自己量会话**（占用率 + 批量触发次数 + 单趟耗时），不是照抄别人的开关。
 - **判据**：想开逐轮压缩前先算三件事：前缀多大、缓存折扣多深、会话多长；算不出就别开。**提升层**：工作流（成本分布）／可复用 Skill（压缩开关决策）。触发词：micro_compact_every_n_turns、每轮破缓存、频率旋钮、opt-in、回收量门槛不存在。
+
+## r1399C-3 · 成本测量三档：本地估算 → 观测回灌校准 → 真测，且三者并列不互相替代（来源：同上 `technical-design.md`，SHA `73495568`，2026-12-17 r1399C 实拉；逐串命中 `estimated-static` / `estimated-static-policy-aware` / `users can pass one or more --observed-usage files ... the result stores an observedUsage summary with averages, min/max values, cached tokens, and estimate drift` / `benchmark <path> --dry-run previews the exact Requests API payload shape before any network call` / `records measured results beside static estimates instead of replacing them` / `measured mode: explicit opt-in, requires API credentials and a harness config`）
+
+- **★三档按"证据强度"排，不是按版本排**：① `estimated-static`（本地按文件内容算，确定性、零网络）；② `observed-usage`（把真实会话/接口的 usage 文件喂回分析，产出均值/极值/缓存命中/**估算漂移**）；③ `measured`（显式 opt-in、要凭据与配置的真跑）。→ 判据：先估算→再拿真实数据校准→最后才真测；跳档＝先花钱后算账。
+- **★真测前必须 `--dry-run` 打出完整请求体**：把"将要发什么"先看一眼，再决定发不发。→ 判据：任何要花钱/花额度的调用都先 dry-run；看不到请求体就不许发。
+- **★真测结果与估算并列，不覆盖**：`budgets.method` 标 `estimated-static` 或 `measured`，原始 usage 落 `artifacts[]`，两边**并排展示**。→ 判据：覆盖估算就再也看不出"估算偏了多少"，校准能力随之消失。
+- **★真测产出的 usage 日志要能直接回灌分析**：`benchmark` 写本地 JSONL → `analyze --observed-usage` 读回，形成闭环。→ 判据：测量工具不产出可复用数据＝每次都要重测。
+- **判重**：`observed-usage` / `estimated-static` / `estimate drift` 全库 0 命中；本技能既有节讲长上下文稀疏注意力（结构面），本条讲**成本测量的证据分档与闭环**，重叠 <20%。
+- **提升层**：工作流（测量证据分档）／工具（dry-run 与 usage 回灌）。

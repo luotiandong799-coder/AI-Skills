@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩·KV分层·FlashAttention(tiling增量softmax·重计算换HBM)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6·扫描·有损压缩·SSD对偶)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝头数·带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle(U形)。多agent结果合并(两两排序·GenFuser·自一致性·G-Eval·RRF·refine/compact/tree_summarize/map-reduce)。
-version: 2.22.4
+version: 2.23.0
 module: CI
 modules: CI
 ---
@@ -75,3 +75,11 @@ modules: CI
 - **独点3 · 与已有节分工**：vs FlashAttention=IO-aware 精确注意力分块实现(改计算方式/不掉点)，本条改连接结构；vs NSA(r1382A)=原生可训练动态分层稀疏(压缩+选择+滑窗三分支)，本条是固定/规则稀疏静态路线；vs Ring Attention(r1381G)=跨设备序列并行扩上下文，本条是序列内连接稀疏化。报"支持长上下文"须带稀疏模式/复杂度/是否保表达力/能否自回归解码四项。
 - 来源：arXiv:2004.05150(Longformer)+arXiv:2007.14062(BigBird)一手；腾讯新闻/网易/澎湃/百度百科逐字。判重：SKILL/MM/CO 全库 0 命中，四态=增。
 
+## r1399C-3 · 成本测量三档：本地估算 → 观测回灌校准 → 真测，且三者并列不互相替代（来源：同上 `technical-design.md`，SHA `73495568`，2026-12-17 r1399C 实拉；逐串命中 `estimated-static` / `estimated-static-policy-aware` / `users can pass one or more --observed-usage files ... the result stores an observedUsage summary with averages, min/max values, cached tokens, and estimate drift` / `benchmark <path> --dry-run previews the exact Requests API payload shape before any network call` / `records measured results beside static estimates instead of replacing them` / `measured mode: explicit opt-in, requires API credentials and a harness config`）
+
+- **★三档按"证据强度"排，不是按版本排**：① `estimated-static`（本地按文件内容算，确定性、零网络）；② `observed-usage`（把真实会话/接口的 usage 文件喂回分析，产出均值/极值/缓存命中/**估算漂移**）；③ `measured`（显式 opt-in、要凭据与配置的真跑）。→ 判据：先估算→再拿真实数据校准→最后才真测；跳档＝先花钱后算账。
+- **★真测前必须 `--dry-run` 打出完整请求体**：把"将要发什么"先看一眼，再决定发不发。→ 判据：任何要花钱/花额度的调用都先 dry-run；看不到请求体就不许发。
+- **★真测结果与估算并列，不覆盖**：`budgets.method` 标 `estimated-static` 或 `measured`，原始 usage 落 `artifacts[]`，两边**并排展示**。→ 判据：覆盖估算就再也看不出"估算偏了多少"，校准能力随之消失。
+- **★真测产出的 usage 日志要能直接回灌分析**：`benchmark` 写本地 JSONL → `analyze --observed-usage` 读回，形成闭环。→ 判据：测量工具不产出可复用数据＝每次都要重测。
+- **判重**：`observed-usage` / `estimated-static` / `estimate drift` 全库 0 命中；本技能既有节讲长上下文稀疏注意力（结构面），本条讲**成本测量的证据分档与闭环**，重叠 <20%。
+- **提升层**：工作流（测量证据分档）／工具（dry-run 与 usage 回灌）。

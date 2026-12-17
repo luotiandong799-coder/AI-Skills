@@ -71,3 +71,11 @@
 - **★信任类决定"警告还是拦"**：用户自己写的身份文件（在宿主配置根）**只警告、仍然加载**——它与配置文件同属"写入即人工批准"的信任类；来自项目目录的文件才可能被替换。
 - **★上限随模型窗口缩放**：下限 2 万字、上限 50 万字，显式配置永远优先——不要用固定字符数卡所有模型。
 - **判据**：指令"两套规则互相矛盾"⇒ 查是不是加载了不止一种；"某条规则莫名其妙"⇒ 查源文件有没有被 BLOCKED 或截断。**提升层**：工作流（指令优先级）/工具（注入前置处理）。触发词：first match wins、.hermes.md、AGENTS.md、CLAUDE.md、.cursorrules、BLOCKED marker、70/20 head/tail、context_file_max_chars、frontmatter stripped。
+
+## r1399C-1 · 技能包的 token 记成三个桶，禁自动调用的单独一桶且不计分（来源：GitHub `openai/plugins`·`plugins/plugin-eval/references/technical-design.md`，SHA `73495568`，2026-12-17 r1399C 经 GitHub MCP 实拉；逐串命中 `trigger_cost_tokens` / `invoke_cost_tokens` / `deferred_cost_tokens` / `explicit_only_invoke_cost_tokens` / `skill payloads marked policy.allow_implicit_invocation: false in agents/openai.yaml; these remain visible as explicit load ceilings but are excluded from implicit trigger/invoke scoring`）
+
+- **★三桶按"什么时候进上下文"分**：`trigger`＝名字/描述/起始提示（**调用前就占**，每个技能都在付）、`invoke`＝调用时加载的核心指令正文、`deferred`＝references/脚本（**后续才拉**）。→ 判据：想省常驻成本就先砍 trigger（描述别堆触发清单），想省单次成本就砍 invoke（正文别塞清单），references 再大也不算常驻。
+- **★禁自动调用的是"可见上限"不算计分成本**：`policy.allow_implicit_invocation: false` 的技能单列一桶，**只作为显式加载的上限展示，不参与隐式触发/调用计分**。→ 判据：把手动技能混进常驻开销里算，会把"永远不自动加载"的东西误判为贵；两类要分开记账。
+- **★必须先承认"估算就是估算"**：本地按文件内容算、确定性可重复、分档对着已发布技能语料标定，标签写明 `estimated-static` / `estimated-static-policy-aware`。→ 判据：没有宿主级遥测就别假装有；标签漏写＝把估算当实测。
+- **判重**：`trigger_cost` / `invoke_cost` / `deferred_cost` / `explicit_only` 全库 **0 命中**；`allow_implicit_invocation` 仅在本技能 r1386A-1 讲"调用面两态"，那条讲**声明与描述写法**，本条讲**成本分桶与是否计分**，重叠 <35%。
+- **提升层**：工作流（成本记账口径）／可复用 Skill（技能包预算三问：常驻多少、调用多少、延迟多少）。
