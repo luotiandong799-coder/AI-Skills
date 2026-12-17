@@ -1251,3 +1251,11 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **独点4 · ★合并逐字节、空扫描不算初始化**：巩固只对显式 merge/supersede 条目生效，其余逐字节不动；本轮无候选时只记状态、不建文件，故新工作区首跑设置未完成。
 - **提升层**：工作流（记忆巩固写入/检索分离）＋可复用 Skill（派生层不进检索池的自检）。
 - **判重**：`meta/agent-evolution` r945B 讲 dreaming 三段职责与前置像回滚；本条只管落盘位置与可检索性，轴不同。
+
+## r1398B-3 · 会话变量：跨轮持久但只给追加（Dify Variable Assigner）
+
+- 工作流变量单次执行内有效、结束重置；会话变量整段 chat session 跨轮存活。
+- 数组只有 Append / Extend / Remove First|Last / Clear——**无按值删除、无去重、无按下标删**；官方推荐用于记忆系统，但追加型记忆必然重复堆积。
+- Number 支持 Arithmetic（计数器），Object 的 Set 需固定结构。
+- 会话变量挂在 session 上，换 ID 即新状态（与 execution-intelligence r1398A-3 联看）。
+- **提升层**：工作流（写前去重、容量上限、清空时机）／模型（存结构化事实而非原始片段）。
