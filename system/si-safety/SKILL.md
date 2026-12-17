@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: 全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具（WorkBuddy/Qoder/豆包）同守安全规则时使用。是 13 模块中 SI 的载体。触发词：项目配置白名单、agent-browser.json、initScripts 忽略、$schema、--config 信任通道、caCert 作用域、NSS 数据库、CDP attach 不支持证书、provider 远端信任、SSL_CERT_FILE、Chrome 版本告警、CVE warning 不阻塞、auth login 来源校验、字段替换不提交。XS-Leaks 跨站泄漏（1-bit oracle/Error Events/Frame Counting/Cache Probing/XS-Search 逐字符爆破/Fetch Metadata+COOP+CORP+COEP+SameSite+缓存token防御）。
-version: 1.58.0
+version: 1.59.0
 module: SI
 modules: SI
 ---
@@ -496,3 +496,5 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★.git 覆盖整个 vault，包括每个会话分区，插件级访问检查不过滤它**：所以不能把 .git 当"只含某分区"的东西共享出去。→ 判据：**仓库粒度大于权限粒度时，共享=越权**；把整库 .git 发给别人等于泄露全部分区。
 - **分工 + 提升层**：与库内既有"备份三份/异地备份"条目重叠约 25%，独有增量 >70%——本条给的是**内容历史≠备份**、**仓库异常与对象缺失的分类**、**陈旧锁不自动清**、**单实例锁**、**.git 粒度越权**。→ **提升层：工具（备份/恢复判据）／工作流（并发写纪律）。**
 - 触发词：content history not backup、.git 不是恢复、pending checkpoint、stale lock 不自动删、one Gateway per vault、.git 覆盖全部分区。
+
+## r1407C · 审批授权的作用域与策略优先级（3 独点：歧义拒绝的 id 令牌、allow-always 绑参数+目录、主机审批文档是真相；全文见 `references/r1407C_审批授权作用域与策略优先级.md`，本行仅留路由）
