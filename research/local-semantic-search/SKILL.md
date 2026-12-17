@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.9.0
+version: 1.10.0
 module: KI
 modules: KI
 ---
@@ -221,3 +221,9 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **独点3 · LSA vs LDA 与关键词抽取选型**：LSA 实值正交向量(可负/无概率/不可解释/一词多义无解) vs LDA 非负概率分布(主题出 top 词可标注/天然多义/可推新文档)。★LDA 关键词三法=P(w|主题)top-N / P(主题|文档)占优主题代表词 / 主题相似度排序(θ_d×φ_k 两层乘积)；局限=偏宽泛话题化、需足量语料、短文本稀疏。★选型：主题模型管文档聚类/主题标签/语义检索，关键词用 LDA 主题词+TF-IDF/TextRank 统计抽取混合，不单用 LDA；落库存 θ_d 稀疏主题分布，词级召回留 BM25/嵌入兜底，★LSA 因子向量不可当主题比例(负值实数≠概率)。
 - 来源：JMLR 原文 PDF + JASIS1990 全文 + Blei&Lafferty2009 综述 + Griffiths&Steyvers2004 PNAS + Dredze IUI'08 + 腾讯云/郭震AI 逐字。判重：SKILL/MM/CO 全库 0 命中，四态=增。
 
+
+## §r1408B · word2vec 词嵌入：方向、加速、与 GloVe/LSA 分工（来源：D2L/OpenDeepWiki + 百度智能云 + 广东工业大学 NLP 讲义 + 腾讯云 Mikolov 三作解析 + papernotes + X-MOL，2026-12-17 r1408B 实拉；全文 `references/r1408B_word2vec词嵌入.md`）
+
+- **独点1 · Skip-gram↔CBOW 是方向相反的两目标非档位**：CBOW(上下文词求和/平均→预测中心词，快、syntactic+semantic 都好) vs Skip-gram(中心词→预测窗口内上下文词，慢、稀有词/语义类比更强)，皆浅层三层无隐藏激活、稠密向量 d≪|V|、自监督标签来自天然上下文。说"word2vec 就是 CBOW"或当超参档位错。
+- **独点2 · 负采样/层次 softmax 是把 |V| 分类降到常数或 log 的两条独立近似**：NEG 采样 K 个负词(5–20)变 K 分类二元交叉熵；HS 按词频建 Huffman 树高频浅层。复杂度 Q_NNLM=ND+ND·H+HV / Q_CBOW=ND+D·log₂V / Q_SG=C(D+D·log₂V)——"用数据规模补模型容量"。报"快"须挂加速路径与目标口径；库内"负采样"6 命中均分词器语境非词嵌入，不占用。
+- **独点3 · GloVe 用全局共现补局部窗口，三者皆静态向量**：GloVe 对共现 x_ij 取对数免显式 softmax + 双偏置 + 权重函数 h(x_ij) 抑稀有共现 + 距离权重 1/d，加权平方损失只在非零 x_ij 采样；FastText 拆字符 n-gram 解 OOV。★三者静态一词多义无解→BERT/ELMo 切入点；中文须先分词。与 r1385B LSA(count-based SVD 权重一致)/LDA(贝叶斯生成主题)分工：word2vec predict-based、GloVe 全局+局部、LSA 全局 SVD。判重：全库 0 命中，四态=增。

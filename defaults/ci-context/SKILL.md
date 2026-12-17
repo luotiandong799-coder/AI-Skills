@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩·KV分层·FlashAttention(tiling增量softmax·重计算换HBM)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6·扫描·有损压缩·SSD对偶)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝头数·带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle(U形)。多agent结果合并(两两排序·GenFuser·自一致性·G-Eval·RRF·refine/compact/tree_summarize/map-reduce)。
-version: 2.25.0
+version: 2.25.1
 module: CI
 modules: CI
 ---
@@ -100,3 +100,9 @@ modules: CI
 - **★只有推理的回合要剔，但先判成因**：只含 thinking/redacted-thinking 的回合，在「输出上限把回合截断」或「静默清理删掉了唯一的 NO_REPLY 文本」之后，才从内存重放副本里省略——目的是**防止隐藏推理并入后续 assistant 工具回合**；有可见文本、工具调用或未知内容块的回合不动，存储 transcript 不改。
 - **★无可见输出的语音回合按语音文本重放**：一个既无可见文本也无工具调用、但记录了语音（`openclawDelivery.tts.text`）的 assistant 回合，把这段语音当作它的文本重放，后续回合才看得到答案。
 - 判据：清理空块时必须先问"这条空块有没有签名/有没有不透明重放状态/是不是语音回合"，三个问题决定删、留、还是替换成占位。提升层：**模型**（前缀稳定性与推理边界）＋**工作流**（重放清理的判定顺序）。触发词：空块清理、byte-for-byte、opaque replay state、omitted-content 占位、NO_REPLY 静默清理、tts.text 语音回合。
+
+## §r1408A · YOCO 跨层 KV 共享：只缓存一次是架构替换不是压缩每份（来源：arXiv:2405.05254 官方 abs+HTML v1+PDF 全文 + Microsoft Research 官方中文解读 + 领研网，2026-12-17 r1408A 实拉；全文 `references/r1408A_YOCO跨层KV共享.md`）
+
+- **独点1 · 架构层共享 vs 压缩层改每份**：YOCO(decoder-decoder)前 L/2 层自解码器用高效自注意力(滑窗/gated retention)编码出**一份全局 KV K̂,V̂**，后 L/2 层交叉解码器用**全局交叉注意力复用这份共享 KV**；两部分皆因果掩码，对外表现如 decoder-only。自解码器缓存因高效注意力被界为常量可忽略。判据：YOCO 动的是"KV 在层间怎么共享"，与 KIVI 位宽/H2O-SnapKV token 去留/MQA-GQA 头数/MLA 低秩 latent/vLLM 前缀跨请求复用/投机解码每步出几 token **正交可叠加**，归入任何一条都是 category error。
+- **独点2 · prefill 可早退且保全局注意力**：计算流允许 prefill 在进入自解码器前 early exit 而不改最终输出（交叉解码器只消费全局 KV，prompt 这份 KV 生成后无需重跑完整 prefill）。逐字数字必带分母：65B KV cache 约降 **80×**（基线 GQA+8bit KV）、3B 在 32K 总推理内存降 2×/1M 降 9×、prefill 1M **71.8×** / 32K 2.87×（512K 从 180s→<6s）、1M near-perfect needle。报倍率挂模型规模+上下文长度+基线配置三项，与 r742B 标称窗口非能力证据同族。
+- **独点3 · gated retention 是需从头训练的架构位**：自解码器用 gated retention(retention+数据控制门控)，含 pre-RMSNorm/SwiGLU/GQA；160M–13B scaling 曲线与 3B 万亿 token 训至与 StableLM 相当 ⇒ **架构替换需按 YOCO 从头训练，非现成 decoder-only 的免训练推理技巧**，与 prompt 缓存/量化/驱逐分属不同位。判重：YOCO/跨层 KV 共享全库 0 命中，四态=增。
