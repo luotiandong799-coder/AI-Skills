@@ -246,3 +246,10 @@
 - **★判据一句话**：公开的目的不是"告知真相"，而是"触发用户动作"或"证明已发生损害"；两者都不成立时，公开只增加攻击面。
 - **提升层**：工作流（对外通报的取舍规则，可用于向用户/团队汇报事故时的口径决定）。
 - 触发词：漏洞披露、事故通报、要不要告知用户、轮换凭据、静默修复。
+## r1414A-3 · 启动自检指令要"临时会话隔离执行 + 禁常规回复投递 + 共享工作区只跑一次 + 失败不阻断"（来源：https://docs.openclaw.ai/automation/hooks/bundled-hooks.md，9,033B，2026-12-18 r1414A 实拉；逐串命中 `Each run uses a fresh temporary agent:<id>:boot:<run-id> session, cleaned up after success or failure` / `Normal final-response delivery is disabled` / `Workspaces shared by multiple agents run only once` / `a failed task is logged and does not prevent later tasks` / `Keep boot instructions short and safe to repeat on every restart`；全库 `开机自检` 表述 0）
+- **★隔离**：启动指令在**一次性临时会话**里跑，成功后失败后都清理——不污染主会话历史，也不被主会话历史污染。
+- **★关掉默认投递**：常规最终回复不发；要通知必须**显式给 channel + target**，否则"说了但没人看见"。
+- **★共享工作区只跑一次**：多个 agent 共用一个工作区时，只由被选中的**第一个**执行——避免同一份启动任务被 N 个 agent 各跑一遍。
+- **★失败不连坐**：单个任务失败只记日志，后续任务照跑；启动脚本本身要"短且可反复安全执行"（每次重启都会跑，带模型/工具调用就会带来对外副作用）。
+- **判据**：任何"每次启动都跑"的自动化都要回答：会话是否隔离、输出投给谁、共享资源会不会重复执行、第 2 个任务会不会被第 1 个失败拖死。
+- **提升层**：工作流（启动期自动化的四问）。

@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.16.0
+version: 1.17.0
 agent_created: true
 module: SI
 description: >-

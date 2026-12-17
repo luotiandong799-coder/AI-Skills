@@ -1,7 +1,7 @@
 ---
 name: prompt-surface
 display_name: 模型可见文本分配
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 module: SYS
 description: >-
@@ -64,3 +64,12 @@ description: >-
 - **★写入必经复核表单，且"不说话≠撤销"**：支持 MCP elicitation 的客户端在保存后弹表单——可改文本、可提作用域（仅实例管理员能提到全员）、可拒绝（拒绝即删除）；**关掉表单不给答案＝按已保存保留**。
 - **★限额挡规则膨胀**：单条 2,000 字符／单作用域 50 条／同作用域重复文本拒收；满额先删再加。→ 判据：**常驻层不是记事本**，超限就是把本该进技能的东西堆成了偏好。
 - **★分工+提升层**：与 r1260C-3（`wb-max-token-saver` 偏好/技能/提示词三层）分工——那条管"什么该进常驻层"，本条管"常驻层可写时怎么不失控"，重叠约 35%。**提升层：工具（持久规则写入面）／工作流（写入→复核→来源登记）／可复用 Skill（常驻层三问检查表）**。触发词：preference elicitation、来源标注 (MCP)、undo 权限按写入者、Save preferences from chat Block、单作用域 50 条。
+## r1414A-1 · 指令文件装入口径是"白名单 + 工作区内 + 三档体积上限 + 子代理最小集"（来源：https://docs.openclaw.ai/automation/hooks/bundled-hooks.md，9,033B，2026-12-18 r1414A 实拉；逐串命中 `Only these basenames load` / `Paths resolve relative to the event's workspace and must remain inside it, including after symlink resolution` / `Injection defaults to 20,000 characters per file and 60,000 total` / `USER.md` has a separate 4,000-character cap / `Subagents retain only AGENTS.md` / `` `paths` is preferred. If it is empty, the handler tries `patterns`, then `files` ``；全库 `basename` 白名单式表述 0）
+- **★只认白名单文件名**：`AGENTS.md / SOUL.md / IDENTITY.md / USER.md / BOOTSTRAP.md / MEMORY.md`，其余名字（如 `TOOLS.md`）**不是运行期入口**，会被静默跳过（每个进程只告警一次），需要时合并进 `AGENTS.md`。
+- **★路径必须落在工作区内（含符号链接解析后）**：越界即跳过，避免"用软链把外部文件塞进提示"。
+- **★三档预算**：单文件读取 ≤2 MiB、单文件注入 ≤20,000 字符、总量 ≤60,000 字符；`USER.md` 另有 4,000 字符独立上限。重复路径先去重。
+- **★按角色收缩可见面**：子代理**只保留 `AGENTS.md`**；定时任务与非私密会话再叠隐私/上下文过滤。
+- **★三种配置键互斥且有优先级**：`paths` 优先，为空才看 `patterns`，再退到 `files`——**不合并**；两者都没配等于该钩子不做任何事。
+- **判据**：往提示里塞文件前先答四问——名字在不在白名单、路径是不是真在工作区、撞哪个上限、这个角色该不该看见。
+- **提升层**：工具（提示装配面）／可复用 Skill（指令文件装载检查表）。
+- 触发词：指令文件、AGENTS.md、bootstrap 文件、注入上限、子代理最小集、软链越界。

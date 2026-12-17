@@ -12829,3 +12829,10 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **判据**：多 agent 共享知识先分类——**必须共享的**进显式共享目录；**各自积累的**留私有库；想靠"允许互搜"图省事的，等于让每个 agent 都能读到别人的全过程轨迹。
 - **提升层**：工作流（知识共享的显式挂载模型，替代全局共享目录）。
 - **与既有条分工**：`extraPaths 扫描语义`（wb-execute-discipline r803B）讲单库加路径后"扫什么跳什么"；本条讲**多 agent 之间该不该共享、共享走哪条路**，重叠约 30%。
+## r1414A-2 · 同一段对话被两路记忆源各收一份＝重复召回 + 双份 embedding，"只关来源"关不住（来源：https://docs.openclaw.ai/automation/hooks/bundled-hooks.md，9,033B，2026-12-18 r1414A 实拉；逐串命中 `one conversation can be represented by both memory and sessions, adding overlapping results and embedding work` / `sources alone does not stop cross-conversation recall from adding sessions` / `These search settings do not disable the hook's file writes`；全库 `双份 embedding` 0）
+- **★症状**：会话结束快照（写 `memory/`）与全文转录索引（写 `sessions/`）同时开启时，**同一轮对话在两处各有一份表示**，召回时既重复又多做一遍嵌入计算。
+- **★处置要成对关**：只想靠"钩子快照"召回，就**同时**设 `sources: ["memory"]` **且**关掉跨会话召回（`rememberAcrossConversations: false`）——**只改 `sources` 不够**，跨会话召回仍会把 `sessions` 加回来。
+- **★反向选择同理会咬人**：想要全文召回就直接关掉快照钩子；两者都不许"都开着试试"。
+- **★别把"检索设置"当"写入开关"**：上述检索参数不停止钩子写文件、也不停止普通转录持久化——改配置只能改召回面，改不了已经落盘的东西。
+- **判据**：召回结果里出现同一句话的两个近似副本 ⇒ 先去查是不是两路记忆源同时在供料。
+- **提升层**：工具（记忆源配置）／工作流（去重前置判断）。
