@@ -7506,3 +7506,13 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **提升层**：工作流（验证分层）／工具（清单选标）／可复用 Skill（新增件归属检查）。
 - 触发词：延后不等于跳过、预期缺失、diff 拿不准、新文件没挂 owner、静默漏跑。
 
+## r1416B-3 · 证据复用要四个前置同时成立，跳过的作业不能当基线，每次复用都要报原因（来源：https://docs.openclaw.ai/ci/scheduled-workflows.md，74,431B，2026-12-18 r1416B 实拉；逐串命中 `reuse proof only when the required jobs passed on the same branch within 24 hours and the complete input diff is unchanged` / `Skipped jobs cannot advance the comparison base` / `Missing proof, incomplete diffs, or API errors request fresh validation. Each decision reports its reason` / `A passing gate with this notice delegates iOS proof to a later scheduled job; it does not validate iOS at the canceled revision` / `refresh proof daily for dependency drift`；全库 `proof reuse` 0、`comparison base` 0）
+- **★复用的四前置，缺一即重跑**：① 必需作业**真的通过**；② 同一分支；③ 24 小时内；④ **输入 diff 完整且未变**。原文一句打包：`reuse proof only when the required jobs passed on the same branch within 24 hours and the complete input diff is unchanged`。
+- **★跳过的作业不能推进比较基线**：`Skipped jobs cannot advance the comparison base`——"它上次没跑"不能当成"它上次过了"，否则基线会一路被跳过项悄悄拉低。缺证据、diff 不全、接口报错，一律走**重新验证**，并且每次决策都要落一句原因。
+- **★"接受取消"必须同时承认没验证**：门禁只在"定时跑 + 主分支 + 该 lane 被合并"时才接受 `cancelled`，并显式发通知；原文紧跟一句 `it does not validate iOS at the canceled revision`——接受≠已验证，证据由后续那一次补，不在本次结论里算通过。
+- **★证据本身有保质期**：两套流程都按日刷新证据防依赖漂移（`refresh proof daily for dependency drift`），一次通过的结论不能无限期复用。
+- **判据**：拿旧结论当通过之前，四问——同分支吗？24 小时内吗？那次真跑过吗？输入 diff 和现在一样吗？四问有一问答不上，就重跑。
+- **与既有条分工**：r1416A-3 讲"延后作业如何显式标注缺失"；本条讲**复用旧证据的准入与取消的语义**，重叠约 35%。
+- **提升层**：工作流（门禁复用策略）／工具（diff 比对与证据台账）。
+- 触发词：复用上次结果、跳过不算过、取消被接受、证据过期、diff 变了。
+

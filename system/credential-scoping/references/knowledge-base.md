@@ -193,3 +193,21 @@
 **不一致就按显式策略拒**：host、port、path、profile、query、fragment 任一不符即拒绝；**从不扫描其他 profile** 去找匹配。
 
 **环境变量不跨界**：交接连接会忽略 `OPENCLAW_GATEWAY_TOKEN`/`OPENCLAW_GATEWAY_PASSWORD` 这类环境回退，避免 shell 里为另一个 Gateway 准备的凭据流进被选目标。判据：**凭据跟着 origin 走，不跟着人走**；"同一台机器"不等于"同一个信任域"。
+## r1416B-1 · 全局覆盖凭据的三处默认：环境变量方式官方不推荐、无 token 端点只能调一次、持久化默认关（来源：https://docs.n8n.io/administer/manage-credentials/credential-overwrites.md，5,435B，2026-12-18 r1416B 实拉；逐串命中 `This approach isn't recommended. Environment variables aren't protected in n8n, so the data can leak to users.` / `Without an auth token, the endpoint can only be called once for security reasons.` / `When disabled, overwrites remain in memory on the process that loaded them and n8n doesn't propagate them to workers or preserve them across restarts.` / `Credentials can extend other credentials.`；全库 `credential overwrite` 1 文件且仅一句，本条为增量补全）
+- **★覆盖 = 字段被平台值接管，用户看不到却自动生效**：`CREDENTIALS_OVERWRITE_DATA` 全局下发，Editor 默认隐藏被覆盖字段，用户点 "Connect" 走 OAuth 即可——client secret 不进用户视野。
+- **★三条默认各有代价**：① **环境变量方式官方明示不推荐**（`Environment variables aren't protected in n8n`，可泄漏给用户）；② 走 REST 端点时**若没配 `CREDENTIALS_OVERWRITE_ENDPOINT_AUTH_TOKEN`，端点只能被调用一次**（安全默认，二次调用被拒，要重复下发就必须带 token）；③ `CREDENTIALS_OVERWRITE_PERSISTENCE` 默认关——覆盖只活在**加载它的那个进程内存**里，不广播给 worker、重启即失，多实例必须显式打开并靠 `reload-overwrite-credentials` 事件下发。
+- **★父凭据一处配、子凭据全继承**：`googleSheetsOAuth2Api` extends `googleOAuth2Api`，在父上写参数，所有子凭据自动用。
+- **判据**：接管凭据前先问三句——用哪条通道下发（env 还是端点）？端点有没有 token？重启/多 worker 后还在吗？三问答不清就先别宣称"已集中管理"。
+- **与既有条分工**：既有 n8n 凭据条只有一句"全局设、用户不可见"；本条补**通道安全默认、一次性调用、持久化边界与继承**，重叠约 20%。
+- **提升层**：工具（凭据下发通道）／工作流（多实例一致性）。
+- 触发词：凭据覆盖、CREDENTIALS_OVERWRITE、端点只能调一次、重启就没了。
+
+## r1416B-2 · 跑的人是谁：触发跑＝最后发布者；个人凭据进团队项目别人只能看名字，项目凭据才不受发布者变动影响（来源：https://docs.n8n.io/administer/manage-credentials/use-personal-credentials-in-projects.md，6,922B，2026-12-18 r1416B 实拉；逐串命中 `For a triggered run (schedule, webhook, app event, and so on), it's the person who last published the workflow.` / `They keep working on a schedule even if the publisher's own access changes later.` / `n8n disables **Execute** and **Publish** for them` / `Agents use project credentials only`；全库 `acting user` 0、`最后发布者` 0）
+- **★两种跑的"人"不一样**：手工跑＝点执行的那个人；**定时/Webhook/应用事件跑＝最后一次发布这个流程的人**。所以"发布者换岗/权限被收"会连带定时任务失效。
+- **★项目凭据与个人凭据的寿命不同**：项目持有的凭据对该项目每一次运行都有效，**发布者本人权限后来变了也照跑**；个人凭据带进团队项目"只有你和被直接分享的人能跑"，别人在节点上只看到名字与归属（`Jane's Slack account`），且 `Execute` / `Publish` 被禁用。
+- **★Agent 只用项目凭据**：AI agent 与 Slack/Teams 集成还不能用个人凭据——把定时任务挂在个人凭据上等于给它埋一个"换人即断"的定时炸弹。
+- **判据**：交接或离职前，先查有没有"定时任务正跑在某个人的个人凭据上"；有就改成项目凭据，别等它某天静默失败。
+- **与既有条分工**：r1393C-3 讲"授权锚在创建者、改配置清空 origin"；本条讲**运行身份＝最后发布者**与凭据归属决定可见性，重叠约 30%。
+- **提升层**：安全（运行身份归属）／工作流（交接检查）。
+- 触发词：谁在跑、最后发布者、定时任务断了、个人凭据、项目凭据。
+

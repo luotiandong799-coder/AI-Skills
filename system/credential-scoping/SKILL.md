@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.14.0
+version: 1.15.0
 agent_created: true
 module: SI
 description: >-
@@ -215,3 +215,9 @@ description: >-
 **不一致就按显式策略拒**：host、port、path、profile、query、fragment 任一不符即拒绝；**从不扫描其他 profile** 去找匹配。
 
 **环境变量不跨界**：交接连接会忽略 `OPENCLAW_GATEWAY_TOKEN`/`OPENCLAW_GATEWAY_PASSWORD` 这类环境回退，避免 shell 里为另一个 Gateway 准备的凭据流进被选目标。判据：**凭据跟着 origin 走，不跟着人走**；"同一台机器"不等于"同一个信任域"。
+
+## r1416B-1 · 全局覆盖凭据三默认：env 方式不推荐、无 token 端点只能调一次、持久化默认关
+
+- **★** 覆盖＝平台值接管字段，用户看不见但自动生效；父凭据参数下发所有子凭据（`googleSheetsOAuth2Api` 继承 `googleOAuth2Api`）。
+- **★** `CREDENTIALS_OVERWRITE_DATA`（env）官方明示会在 n8n 内泄漏给用户、不推荐；端点无 `..._AUTH_TOKEN` 时**只能调一次**；`CREDENTIALS_OVERWRITE_PERSISTENCE` 默认关 ⇒ 只在内存、不广播 worker、重启即失。
+- **判据**：接管前问清通道、token、持久化三件事。**提升层**：工具／工作流。
