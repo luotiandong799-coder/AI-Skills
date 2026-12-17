@@ -75,3 +75,13 @@
 - **判据**：把「这轮没有浏览器」写成**可见的能力降级**并告知用户；静默重试或偷偷换实例，会让后续点击落在错的状态上。
 - **提升层**：工作流（降级可见、不重试）／可复用 Skill（会话隔离清单）。
 
+## r1417C-3 · 浏览器动作的"归属即失败域"，以及 allowProfiles 留空等于"全部可达"（来源：https://docs.openclaw.ai/tools/browser/remote.md，11,952B，2026-12-18 r1417C 实拉；逐串命中 `Once an action reaches the node, its follow-up snapshot or settings stay on that node instead of switching browsers` / `Automatic host fallback from a selected node is allowed only before the selected node handles a request` / `The proxy command never allows persistent profile mutations` / `Leave it empty for the legacy/default behavior: all configured profiles remain reachable through the proxy`；全库 `allowProfiles` 1 处为节点工具语境，非本义）
+- **★归属一旦确定就不迁移**：动作到达某个节点后，后续快照与设置都留在该节点，**不在另一台机器重放**；只有在"选中节点还没处理任何请求"之前，才允许回退到主机；`target="host"` 永远留在主机。
+- **★失败也算归属**：启动失败、可执行路径无效、权限错误、页面动作失败都留在归属方，**不换机器重试**——"换一台再试"是人的决定，不是路由的自动行为。
+- **★代理不改持久状态**：节点浏览器代理**一律不允许** `create-profile`/`delete-profile`/`reset-profile`，无论 `allowProfiles` 怎么配；这些必须去节点本机做。
+- **★空 `allowProfiles` 是"全部可达"不是"全禁"**：默认遗留行为是所有已配置 profile 都可经代理访问；**只有显式给出名单时它才变成最小权限边界**——想要最小权限必须写名单，别留空。
+- **★停止语义按模式分**：本地托管 profile 的 stop 会杀进程；attach-only 与远程 CDP 的 stop 只是关控制会话并释放视口/配色/时区等模拟覆盖，不会关浏览器进程。
+- **判据**：多机浏览器场景先定"谁拥有这次动作"，再谈重试；给代理配权限时先问"空值意味着什么"。
+- **提升层**：工具（多机浏览器路由）／安全（默认放开 vs 最小权限）。
+- 触发词：浏览器节点、失败重放、target=host、allowProfiles、attachOnly、remote CDP、stop 语义。
+
