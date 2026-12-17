@@ -7490,3 +7490,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **判据**：验收一个第三方集成，把结论写成三段——"包本身过了什么"／"服务方谁审的"／"账号与授权谁验的"；三段缺一段就不能写"可用"。
 - **提升层**：输出校验（验收结论的适用边界）／可复用 Skill（第三方集成评估模板）。
 - 触发词：第三方插件、审核通过、dry-run、能不能用。
+## r1415B-3 · 自动保留的输入必须有"生产者签名"，同名目录不算数；要交付就显式复制到项目路径（来源：https://docs.openclaw.ai/gateway/cloud-sessions.md，25,243B，2026-12-18 r1415B 实拉；逐串命中 `Automatic input retention requires a producer-generated directory name and its intact regular \`.gitignore\` ownership marker; similarly named ignored project directories are not selected merely by their name` / `To publish an image or document as part of the project, explicitly copy it to an ordinary project path first` / `Existing tracked files stay project-owned`）
+- **★认领靠"名 + 标记"双证**：自动保留只认**生产者生成的目录名**加上**完整的常规 `.gitignore` 归属标记**；只是"名字看起来像"的被忽略目录，不会因为它被忽略就自动归到保留区。
+- **★保留 ≠ 交付**：保留区里的输入副本不随常规 Git 发布走；**要把图或文档作为项目产物交付，必须先显式复制到普通项目路径**。反过来，已跟踪文件仍归项目，保留区不接管。
+- **★判据**：出现"我明明传了但提交里没有"⇒ 查它落在保留区还是项目路径；出现"清理脚本删了项目文件"⇒ 查有没有只按名字认领。
+- **与既有条分工**：既有 r604A 的"归属标记"讲**长任务重派的运行归属**；本条讲**文件系统的保留区认领**，靠双证而非名字。
+- **提升层**：工具（保留区判定）／工作流（交付路径）。
+- 触发词：附件没进提交、输入保留、临时副本、项目路径。

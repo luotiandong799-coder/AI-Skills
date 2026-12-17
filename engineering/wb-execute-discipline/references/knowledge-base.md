@@ -27560,3 +27560,10 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★作用**：机器人自己发出的话回到输入面时不引发自激；也能挡住"投递镜像"造成的双份触发。
 - **判据**：出现"越答越乱、同一句被回两遍"⇒ 先查回声抑制是按单条还是按组合提示记账。
 - **提升层**：工作流（自触发防护）／工具（按会话记账）。
+## r1415B-2 · 取消的三个触发都要立刻断传输，但"取消不按路径删文件"（来源：https://docs.openclaw.ai/gateway/cloud-sessions.md，25,243B，2026-12-18 r1415B 实拉；逐串命中 `Turn cancellation, admitted-run closure, or loss of the exact placement claim cancels attachment streaming and the node transfer invocation, and prevents the abandoned turn from launching` / `cancellation does not unlink files by path` / `Previously completed copies and worker edits remain intact` / `There is a bounded final-write limitation with \`fs-safe\` 0.7.0`；全库 `does not unlink files by path` 0）
+- **★三个触发同一个动作**：回合取消／准入的 run 被关闭／**本次放置的占用声明丢失**——三者任一发生，立刻取消附件流与节点侧传输调用，并**阻止被放弃的回合再启动**。第三种最容易被忽略：没取消、只是"这台机器不再归这次任务"，也必须停。
+- **★取消 ≠ 删文件**：取消**不按路径 unlink**；已完成的副本与 worker 侧的编辑**原样保留**。清理语义要落在"不再继续写"，不是"把痕迹抹掉"。
+- **★残余窗口要写出来**：排他创建一旦进入，可能在窗口内落一份私有副本（`fs-safe` 0.7.0 的已知边界），传输侧仍会拒绝。把它记为已知窗口，不要写"绝无残留"。
+- **判据**：判断一段取消逻辑是否合格，问三句：谁触发？停了什么？动了别人的文件没有？
+- **提升层**：工作流（取消语义）／可复用 Skill（取消检查单）。
+- 触发词：取消、中断、撤回、残留文件。

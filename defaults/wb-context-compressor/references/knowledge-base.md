@@ -12842,3 +12842,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★挡住两种病**：同一问在上下文里被反复引用（浪费预算、诱导重复作答）；把改动过的新版本当旧版本处理。
 - **判据**：去重键不能用文本相似度，必须"稳定消息 ID + 变更检测 + 已完成确认"三件套；仅靠语义相似去重必然误杀编辑后的新请求。
 - **提升层**：工作流（多轮去重判定）／工具（消息 ID 追踪）。
+## r1415B-1 · 输入缺失要分两档：当前这轮的输入缺了是硬错，历史轮次的输入过期了是软省略＋告警（来源：https://docs.openclaw.ai/gateway/cloud-sessions.md，25,243B，2026-12-18 r1415B 实拉；逐串命中 `an unavailable or oversized current attachment produces an error instead of silently dropping the image` / `Unavailable historical sources, including originals expired by configured attachment retention, are omitted from replay staging with a warning so they do not block a new turn` / `Stored transcript references and existing private copies remain unchanged`；全库 `soft omit`/`软省略` 0）
+- **★当前档=硬错**：本轮要用的附件不可用或超限，**直接报错**，不允许"少一张图照样跑"——静默丢图是最难查的一类失真。
+- **★历史档=软省略**：回放历史时源已过期（附件保留策略到期），**从回放暂存里省掉并给告警**，不得因此阻塞新一轮对话。两档判据只看"这次要不要用它"，不看新旧。
+- **★省略不等于删除**：省略的是"回放暂存"，**转录里存的引用与已有私有副本保持不变**——省略是显示层决定，不是数据清理。
+- **判据**：报"附件丢了"先问哪一档：当前用的丢了要修；历史回放的丢了是设计内行为，别当故障。
+- **与既有条分工**：既有"整份省略并告警"（r1178C/r191）讲的是**超预算配置文件的准入**；本条讲**输入附件的两档缺失口径**，多了"当前硬错/历史软省略"和"省略不动存储"。
+- **提升层**：工作流（输入装配）／可复用 Skill（缺失处置口径）。
+- 触发词：附件丢了、历史图片没了、缺图、静默丢。
