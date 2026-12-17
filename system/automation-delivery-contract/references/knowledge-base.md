@@ -197,3 +197,13 @@
 - **★owner 定向是动态解析**：`--delivery-target owner` 只解析"确证过的 owner DM"，不跟最后一个群聊；不能与 `--to`/`--thread-id`/`--webhook` 并用；设显式收件人即覆盖 owner 定向。
 - **判重**：`verified matching send` 全库 0 命中；与 r1403C-1（跨会话溯源）、r1402C-3（投递排障三查）分工：本条管**终态去重的凭证与归属演进**，重叠约 25%。
 - **提升层**：工作流（投递对账）／可复用 Skill（公告去重检查单）。触发词：verified matching send、final:false 不算、retries do not duplicate、route reset、delivery-target owner。
+
+## r1407B-1 · 跨渠道前缀两套语法：provider 前缀与渠道自有目标语法不能混用（2026-12-17 r1407B 实拉 `automation/cron-jobs/delivery.md` 45,742 B）
+
+- **★两套前缀**：provider 前缀（`telegram:123`）只有插件广告过才作选择器；`channel:<id>`/`user:<id>`/`imessage:<handle>`/`sms:<number>` 是渠道自有目标语法，不参与选渠道。显式 `channel` 时 `to` 前缀必须同源，`channel:"whatsapp"` + `to:"telegram:123"` 直接拒绝；推断出的裸 ID/别名不是目的地，且不回退到第一个白名单收件人。
+## r1407B-2 · 状态只在"成功 + 必需投递确认"后落盘，否则下轮拿旧 state 重判同一变化（2026-12-17 r1407B 实拉 `automation/cron-jobs/payloads.md` 56,503 B）
+
+- **★状态只在"成功 + 必需投递确认"后落盘**：投递失败或无法确认 → 保留上一份 state，下轮拿旧 `trigger.state` 重判同一变化。脚本应只读、动作放 payload、state 更新幂等；脚本 payload 与条件门共用唯一 state 槽（16 KB）；三套预算分开：条件门 30 s/5 次，脚本默认 300 s/50 次（上限 900 s/200 次），作业 `timeoutSeconds` 在外层。
+- **判重**：`provider selector`、`previous state is kept`、`persisted only after a successful run` 全库 0 命中；与 r1404A-1（去重凭证）分工：本条管**寻址语法**与**状态落盘前置条件**。
+- **提升层**：工具／工作流／模型（重复触发的幂等推理）。
+
