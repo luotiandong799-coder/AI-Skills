@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.7.0
+version: 1.8.0
 agent_created: true
 module: SYS
 description: >-
@@ -148,3 +148,13 @@ description: >-
 - **★路由到第二方**（经理/HR/管理员）可让终端用户无感、由有权者承担敏感动作；路由到工作流则可"清晰案例自动批、其余才找人"。
 - **★预算口径**：按会话上限与月度预算，估算成本**包含记忆与护栏检查**的开销；到限即停并提供"提高上限"入口，先设预算告警百分比。
 - **判据**：要"谁批、从哪批、批到什么程度"三件事都写清；预算按会话封顶防单次失控、按月封顶防累积失控。**提升层**：工作流（审批路由与预算治理）。
+
+## r1397B-4 · 审批门先画"绕过面"：管理员直发、API key 既能发布又能审批、自定义角色无权自授（来源：Activepieces《Flow Approvals》`https://www.activepieces.com/docs/flows/flow-approvals`，185,863 B，2026-12-17 r1397B 实拉；逐串命中 `publishing a flow creates an approval request and the flow stays offline until an approver reviews it` / `Admins publish directly and approve requests — the gate is skipped for them. The role editor can't give this right to a custom role. A publish made with an API key skips the gate, and an API key can also approve or reject a request` / `on a row opens the requested version of the flow, so the approver can see exactly what's changing` / `the request is marked rejected, with an optional reason` / `Flow Approvals is an Enterprise / Cloud feature and requires the Environments plan`）
+
+- **★门的形状是"发布时闸门 + 保持下线"**：启用审批的项目里，发布即生成审批请求，流程**保持 offline 直到有人批准**——不是"发布后警告"，而是"没批就不上线"。
+- **★绕过面必须逐条列出来，否则等于没门**：①**管理员直发并自批**（门对管理员整体跳过）；②**API key 发布跳过门，且 API key 也能批准/拒绝**——同一把钥匙同时是发起者和审批人，审批就退化成"同一主体两次点击"。→ 判据：设计门时先问"谁能不改代码就绕过去"，把角色豁免与机器身份列成清单；机器身份不得同时具备"提交"与"批准"两种权限。
+- **★豁免权不可下放给自定义角色**：角色编辑器不能把"绕过门"这个权利授给自定义角色（只能由内置管理员持有）。
+- **★审批要看"确切要变的那个版本"**：审批行打开的是**被申请的版本**（可对照现状），拒绝可带理由，提交方从原处继续——审批对象是版本快照，不是"当前草稿"。
+- **（企业版功能，只取语义；个人场景等价物＝发布前自审清单 + 机器身份与审批身份分离。）**
+- **判重**：`system/gateway-hardening` r1394C-2 讲审批三档与宿主真相（审批怎么落地）；本条讲**门本身的绕过面与身份分离**，重叠约 35%、独有增量 65%。
+- **提升层**：安全（门禁设计）／工作流（发布门评审清单）／可复用 Skill（"绕过面五问"）。

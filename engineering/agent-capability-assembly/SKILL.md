@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 module: EN
 description: >-
@@ -97,3 +97,12 @@ description: >-
 - **★开关只暂停不卸载**：`/active-memory off` 只暂停该会话两条路径；`config.mode=off` 关深度回忆但**规则式触发仍在**；`allowedChatTypes` 可以放开高级路径到群聊，**但不能放宽**"跨会话记忆仅限私聊"这条产品边界。
 - **判据**：给自动化/定时任务写提示词时别假设有记忆注入——这条路径按设计不跑；需要跨轮上下文就显式带进 payload。
 - **提升层**：模型（上下文注入面）+ 可复用 Skill（记忆可用性判定）。
+
+## r1397B-3 · 工具发现面：语义检索胜过翻目录，命中不够就返回空，不许凑（来源：Activepieces《Tool search》`https://www.activepieces.com/docs/mcp/tool-search`，180,493 B，2026-12-17 r1397B 实拉；逐串命中 `Tool search lets an AI agent find the right piece action or trigger by describing the task in plain language. Instead of paging through a catalog of hundreds of pieces, the agent calls` / `descriptions written specifically for agents. At query time the task description is embedded and compared against that index, and matches below a relevance threshold are dropped rather than padded` / `an empty result genuinely means nothing in the catalog fits, so the agent can say` / `Lexical catalog search — the tools stay available, but matches are keyword-based` / `If either is missing, tool search serves keyword mode instead of failing` / `The search index is built automatically on startup and kept in sync with the piece catalog`）
+
+- **★工具多了不靠"全量挂载"，靠"按任务描述检索"**：目录上百个件时不翻页，agent 用**自然语言描述任务**检索动作/触发器；索引是**专为 agent 写的描述**的嵌入，查询与索引比相似度。
+- **★阈值以下直接丢弃、绝不补齐**：低于相关度门槛的匹配被丢掉而不是"凑几条"，**空结果是真的没有**——agent 可以据此回答"目录里没有能干这事的件"，而不是硬用一个相似件。→ 判据：给 agent 的工具检索接口，宁可空也不许填充 Top-K。
+- **★检索失败降级为关键词，不是报错**：向量扩展缺失时**保留工具可用性、切关键词模式**（先保证能干活），索引在启动时自动建并与件目录同步，无需手工维护。
+- **★"知识告诉它能查什么，指令告诉它什么时候查"**：把"何时去检索"写进指令/提示，别指望检索层自己判断时机。
+- **判重**：本节 r1394C-3 讲记忆注入面白名单，`knowledge-governance` 讲检索与分块；本条讲**工具目录的发现面**（语义检索/阈值不补齐/关键词回退/索引同步）。
+- **提升层**：工具（工具发现接口）／工作流（"先检索再装配"的顺序）／可复用 Skill（工具多时的装配流程）。

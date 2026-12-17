@@ -1,7 +1,7 @@
 ---
 name: credential-scoping
 display_name: 凭据按目的释放
-version: 1.9.0
+version: 1.10.0
 agent_created: true
 module: SI
 description: >-
@@ -163,3 +163,13 @@ description: >-
 - **★人工介入（HITL）检查点绑主体**：恢复要求**存储检查点的主体 ＝ 当前请求准入的主体**；平台连"兼容读"都故意没有（读旧行就等于放行"受保护→公开"的跨越）。→ 上线顺序：升级前先把暂停中的公开任务**排空或取消**，升完再重新发起。
 - **判重**：`system/skills-security-check` r1265B-1 讲外部应用授权上限不超过当前角色；本条讲**分享的委派边界**（动作 vs 身份、依赖解析归属、匿名主体、检查点主体绑定）。
 - **提升层**：安全（委派与撤销）／工作流（公开入口上线清单）／可复用 Skill（"共享一个流程前要问的五件事"）。
+
+## r1397B-2 · 外部密钥库的三条边界：只在凭据字段解析、库按项目分级、自动探测共用一个身份（来源：docs.n8n.io《External secrets》`https://docs.n8n.io/administer/manage-credentials/use-external-secret-stores`，782,100 B，2026-12-17 r1397B 实拉；逐串命中 `Credentials stored in an external secrets store only resolve in credential fields, not in any other fields supporting expressions` / `Once you assign a vault to a project, only that project's credentials can reference its secrets` / `In personal projects, only instance owners and admins can use secrets from global vaults in credentials` / `it resolves whatever identity is available in its runtime environment. That means every vault you configure with Auto Detect on the same n8n instance shares one IAM identity and one set of permissions` / `If you need to scope secret access per vault, per project, or per team, use IAM User instead: create a separate IAM user and access key per vault` / `From n8n 2.10.0 you can connect multiple vaults per secret provider` / `From n8n 2.13.0 ... project editors can use external secrets within their projects, and project admins can also manage project vaults`）
+
+- **★解析面只有"凭据字段"这一处**：外部库里的值**不能**出现在任何支持表达式的普通字段里——想在内联表达式里用，就得把值落到普通字段（等于脱离密钥库保护）。→ 判据：迁移到密钥库前先全库搜"引用那段值的表达式字段"，它们会静默解析成空。
+- **★库有作用域：全局库 vs 项目库**：项目库绑定后**只有该项目自己的凭据能引用**；全局库在个人项目里**仅实例所有者/管理员可用**。→ 判据：跨项目共用一把库＝所有项目共享一份权限，隔离要靠"项目库 + 各自 IAM 身份"。
+- **★"自动探测"把多个库合并成一个身份**：同一实例上所有用 Auto Detect 的库**共用一个 IAM 身份与一套权限**，无法按库区分。→ 判据：要按库/项目/团队分级，只能**每个库一个 IAM 用户 + 各自 ARN 限定策略**；自动探测只适合"全都允许"的场景。
+- **★能力是逐步放开的**：多库同供应商（2.10.0+）、项目库（2.11.0+）、项目编辑可用外部密钥（2.13.0+）——升级前先确认版本，否则界面上根本没有那一栏。
+- **★换环境靠"库环境"而不是换凭据**：多环境（dev/prod）由密钥库自己的 project/environment + 每环境一个 token 提供，而不是在每个实例里维护两套凭据。
+- **判重**：本节 r1347A-2（秘密只进 .env）、r1348A-3（文件类凭据按后端挂载）讲"秘密放哪"；本条讲**外部库的解析面与身份作用域**（表达式不可用、库/项目/身份三档隔离），轴不同。
+- **提升层**：工具（密钥库语义）／安全（身份隔离）／可复用 Skill（密钥库接入检查单：解析面、库作用域、身份数）。

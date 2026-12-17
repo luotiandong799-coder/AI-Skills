@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.85.0
+version: 3.86.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -490,3 +490,5 @@ version: 3.85.0
 - **★副作用重复是硬约束：影子端必只读+幂等+排除不可幂等动作**：镜像请求带相同 body/头，Envoy/Istio 层不提供只读防护。硬规则：① 影子端只读/沙箱/独立资源（独立 DB 副本、只读凭据、mock 写返回 dry-run）；② 即便可写也带幂等键（§r854B 三件套）；③ 支付/审批/发通知不可幂等动作按 method/path/工具名 match 排除；④ 自定义头 x-shadow:true 让下游识别。判据：网关只保证复制、不保证安全，副作用隔离须在影子执行器内实现。
 - **★网关只复制不对比：离线 diff 才是产出物 + 四阶段放量**：镜像拿不到主响应、Istio/Envoy 不做主/影响应 diff，须两侧都记结构化轨迹（输入/步骤/工具/输出/时延/成本）离线比对输出分布/工具选择差异/失败率/延迟分位。四阶段：冒烟 1-5%（影子不崩）→校验 10%（错误率与主相当）→压测 50%（影子容量可承载）→全量 100%（连续观察后才切金丝雀）。判据：把对比当影子流量产出物，缺它=白费一倍吞吐（与 §r793B 错误预算分工：那条验线上 SLO、本条不暴露用户预验新版本）。边界：仅 HTTP/1.1/2/gRPC，队列型执行需影子消费者+独立队列；AWS VPC 镜像是报文级观测取证、非 HTTP 回放，勿混。
 - 来源：Envoy RequestMirrorPolicy API + sandbox + Istio Mirroring/VirtualService 官方 + AWS VPC Traffic Mirroring。判重五重锁全库 0，四态=增。
+
+## §r1397B-1 · 批量派发的四个天花板与重跑半径（2026-12-17 实拉，Activepieces 一手；全文见 `references/r1397B-1_批量派发.md`）（本行仅留路由，内容零丢失）
