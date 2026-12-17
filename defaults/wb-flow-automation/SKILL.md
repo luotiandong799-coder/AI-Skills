@@ -5,7 +5,7 @@ description: >-
   webhook 触发、跨应用串联、工作流报错排查、队列与并发/限流配置、子流程拆分、平台迁移或平台关停时使用。覆盖错误工作流与
   告警证据链、错误通知去重、并发与队列语义、子工作流输入契约、平台生命周期与数据导出、低代码平台把流程暴露成 MCP 工具的默认风险面、草稿/发布双轨与队列优先级。触发词：n8n、Pipedream、Make、
   Activepieces、Dify、自动化流程、workflow、webhook、子工作流、并发上限、队列溢出、限流、错误工作流、平台关停。
-version: 1.13.0
+version: 1.14.0
 module: AUTO
 modules: AUTO
 ---
@@ -359,3 +359,30 @@ modules: AUTO
 - **判据**：幂等键要**按业务意图生成并持久化**（如 v4 UUID 存在自己的表里），别拿"body 哈希"代替——body 里空格/字段序变一下，服务端就当新请求或回 422；也别指望它当"永久防重"，超 12 小时要另设业务侧去重。
 - **提升层**：工作流（重试设计）+ 工具（API 契约）。
 - 判重：`automation-delivery-contract` r1392B-1 讲"自己算幂等键用哪个字段"（trace_id），本条讲"服务端幂等键的窗口与匹配规则"，是键的下游语义，不重叠。
+
+## r1394A-1 · 多分支"谁先跑"由画布位置决定，不是连线顺序（n8n v1）
+
+- **来源**：docs.n8n.io/build/manage-workflows/configure-workflow-settings.md（6,762 B，2026-12-17 r1394A 实拉；逐串命中 `v1 (recommended) executes each branch in turn, completing one branch before starting another` / `n8n orders the branches based on their position on the canvas, from topmost to bottommost. If two branches are at the same height, the leftmost branch executes first` / `v0 (legacy) executes the first node of each branch, then the second node of each branch`）。
+- **★v1 是"整条分支跑完再下一条"，次序=画布纵坐标**：自上而下，同高取最左；**与连线先后、节点创建先后都无关**。把一条分支往画布上边拖一格，副作用顺序就变了。
+- **★v0 是逐节点轮转**：所有分支的第 1 个节点依次跑完，再跑各自第 2 个节点——两个分支的写操作会交错。
+- **判据**：两条分支都要写同一个地方（同一表格行、同一文件、同一 API 资源）时，先确认执行序是 v1 还是 v0，再看画布上下位置；v0 下的"交错"是竞态来源，不是偶发。
+- **提升层**：工作流（分支副作用次序）。
+- 判重：`wb-flow-automation` r1359A-1 讲 Activepieces 画布"自动保存+Publish 门"，本条讲画布**纵坐标决定执行序**，是布局的第二重语义。
+
+## r1394A-2 · 能不能事后复盘，取决于四个存档开关而不是"有没有报错"
+
+- **来源**：同上（逐串命中 `Save failed production executions` / `Save successful production executions` / `Save manual executions` / `If set to Save, the workflow resumes from where it stopped in case of an error. This may increase latency` / `Redact production execution data` / `If your instance admin enforces data redaction instance-wide, n8n locks the settings covered by the enforced scope to Redact. You can't turn them off here`）。
+- **★三档分开存**：失败的生产执行、成功的生产执行、手动执行各一个开关；关掉"成功的生产执行"后，跑通了也没有档可查。
+- **★`Save execution progress` 是"断点续跑"而不是"多存日志"**：开启后出错可从停下的节点继续，代价是延迟上升；关着则出错只能整条重跑。
+- **★脱敏两级且不归你管**：生产/手动各一个 Redact 开关；实例管理员做了全局强制时，这些开关被**锁死为 Redact**，本地改不动。
+- **判据**：说"这条流程上周明明跑过、结果找不到"——先看三个存档开关与 Redact，而不是怀疑平台丢数据。
+- **提升层**：工作流（可复盘性）+ 工具（开关语义）。
+
+## r1394A-3 · 小样本回归：数据集回填法比"逐个手点"快，且不需要先建指标
+
+- **来源**：docs.n8n.io/build/integrate-ai/test-and-improve-ai-workflows/run-quick-evaluations.md（7,803 B，同轮实拉；逐串命中 `run the examples in a test dataset through your workflow one-by-one, writing the outputs back to your dataset` / `Your dataset should contain columns for: The workflow input / (Optional) The expected or correct workflow output / The actual output` / `Leave the actual output column or columns blank` / `Clicking the 'Evaluate all' button ... will run your workflow multiple times in sequence, once for each row` / `Setting the trigger's 'Max rows to process' to 1` / `Clicking on the 'Execute node' button on the trigger (rather than the 'Evaluate all' button)` / `Once your dataset grows past a handful of examples, consider metric-based evaluation`）。
+- **★做法四步**：建数据集（输入列 + 可选期望输出列 + **留空的**实际输出列）→ 接评估触发器（一次吐一行）→ 在产出点接 `Set outputs` 回写实际输出列 → 跑；随后**并排看**输出与期望。
+- **★"跑一行"和"跑全部"是两个按钮**：触发器的 `Execute node` 只跑当前一行（也可用 `Max rows to process=1` 限行），`Evaluate all` 才按行逐条串行重跑整条流程。
+- **★升级时机写在文档里**：样本"超过一小把"才值得上指标化评估；先回填对照，别一上来搭评分体系。
+- **判据**：改提示词/换模型后要验证"有没有变差"，用 5–10 行数据集回填跑一遍，比每次手工造输入可靠。
+- **提升层**：工作流（输出校验），可迁移到任何"跑一次写一列再对照"的场景。
