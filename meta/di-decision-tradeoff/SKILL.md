@@ -4,7 +4,7 @@ description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥
   情景规划、scenario planning、2×2不确定性轴、深度不确定性；双曲贴现（偏好逆转/β-δ/承诺装置）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格/收益等价/显示原理）、多agent分歧裁决、中断态、审批面run-wide、恢复重跑、幂等副作用、fail-closed
 module: DI
 modules: DI,TI
-version: 1.35.0
+version: 1.36.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -124,6 +124,13 @@ version: 1.35.0
 - **独点2 · ** ★分数凯利是实务默认（1/4–1/2）：Thorp 连续近似——c×Kelly 保留 c(2−c) 增长、曾经腰斩概率 (1/2)^(2/c−1)；c=1 保留100%增长但1/2腰斩、c=0.5 保留75%仅1/8、c=2 零增长；减仓四因=概率估计误差（3 个百分点可致超押8×）/回撤心理/有限时间/交易摩擦。组合 n 个独立注波动 √n×，四注同时满 Kelly 须减半。
 - **独点3 · ** 判据：把「下注比例」换成资源投入比例，按 edge÷赔率定投入，无 edge 不投；★超押比欠押危险得多，宁可 fractional 留估计误差安全边际；与 §r853B 前景理论分工（那条描述人怎么扭曲概率、本条给理性分配公式）、§r887B 多臂分工（那条学 edge、本条 edge 已知后定投入）、§r866C 沉没成本分工（只按前瞻 edge、过去不进公式）；★自报置信度不是误差度量（同 §r1384A），须真实输出校准后再进公式。
 - 来源：Kelly1956 原文 + Wikipedia + Wikiwand 中英 + Wizard of Odds 两页 + Trader Maths + Expected Value(Thorp 近似) + thortradecopier（2026-12-17 逐字）。判重五重锁全库 0，四态=增。
+
+## r1412A · D-S 证据理论：信任区间 + Dempster 组合 + 冲突陷阱（DI · 2026-12-18 实拉，自动化学报 + Wikibooks + Weisberg 讲义 + Mercier PFIA2022 + MDPI Symmetry + PMC + Taylor&Francis + Number Analytics ≥6 独立域逐字，3 独点；全文见 `references/r1412A_D-S证据理论.md`）
+
+- **★独点1 信任区间而非点概率**：BPA(mass) m:2^Θ→[0,1]、m(∅)=0、Σm(A)=1，m(A) 只承诺给集合整体不分子集；Bel(A)=Σ_{B⊆A}m(B)、Pl(A)=1−Bel(Ā)，`Bel≤P≤Pl` 夹住真概率、区间宽度=不精确度。能表达"既不相信 A 也不相信非 A"的未承诺态——贝叶斯做不到（不能在不给否命题信任时对命题保留信任）。当概率本身不确定/多源冲突时用 DST，各命题有可信概率时仍用 §r1378B 贝叶斯/EU。
+- **★独点2 Dempster 组合规则 + 冲突陷阱**：`m(A)=(1/(1−k))Σ_{B∩C=A}m1(B)m2(C)`，`k=Σ_{B∩C=∅}m1m2` 为冲突度；满足交换/结合律可串行或并行组合，对相同证据组合有"聚焦"效应（少元素焦元 mass 增、多元素减）。**k→1 或 Zadeh 悖论（两专家都判 b 极不可能、组合后 m(b)=1）时归一化丢冲突会反直觉**——先查 k 与源可靠性，改用 Yager（冲突并入 Θ）/Murphy 平均/Dubois-Prade/PCR5-6，或 Shafer 折扣 `m_λ(A)=λm(A)(A⊂Θ), m_λ(Θ)=λm(Θ)+1−λ` 把不可靠转成"完全未知"。
+- **★独点3 决策判据与边界**：多源组合后输出信任区间 [Bel,Pl] 而非硬点概率；DST 是主观概率的推广非替代（深不确定无 mass 依据时仍无效）；"组合顺序无关"仅对可交换/结合的 CRC/DRC/PCR 成立。分工 vs §r768C minimax regret（无概率换准则）/§r760C 影响图（可视化结构）/§一 RDM：本条管有证据要合成的信任融合算子。
+- 来源：自动化学报 aas.net.cn/article/id/18921 + Wikibooks DST(两页) + Weisberg 讲义 jonathanweisberg.org/pdf/NIP-DST.pdf + Mercier PFIA2022 + MDPI 1999-4893/19/7/511 + PMC10212963 + Taylor&Francis 10.1080/19479832.2018.1513957（2026-12-18 逐字）。判重五重锁全库 0 专节，四态=增（加厚现有）。
 
 ## r1405B-3 · 卡的"已通过"只是执行者自评；人工移动可绕 claim token，但依赖与排期门不放行（来源：同上批次实拉 `cli/workboard.md`；逐串命中 `Proof statuses in JSON are worker-reported outcomes` / `It is not an independent verification result` / `Operators may move a claimed card without its agent claim token` / `Active dependency and schedule holds still apply` / `JSON output redacts them` / `An invalid --status exits with an error listing the allowed values instead of returning an empty list`）
 
