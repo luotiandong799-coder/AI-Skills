@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、证据保留、gold set、压缩验收、摘要造名字、token 省了但答错。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.579.0
+version: 2.580.0
 agent_created: true
 module: VI
 modules: VI
