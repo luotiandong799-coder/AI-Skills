@@ -5422,3 +5422,21 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★判据**：每条错误双日期/双版本字段——`Updated`（最后验证日）+ `Affected`（版本下界）；两者都缺就标"未核实"，不许写成"这是通病"。
 - **判重**：`受影响版本` 5 命中（均为泛化表述，未落到错误条目必填字段）、`All versions` 0 命中。重叠 <20%。
 - **提升层**：工作流（错误库字段规范）。触发词：受影响版本下界、All versions、Updated 字段、升级后复现。
+
+## r1433A-1 · 结算层失败不得吞掉已完成的答案，也不得把超时升级为成功（来源：docs.openclaw.ai `plugins/codex-harness-reference/timeouts.md`，2026-12-18 r1433A 一手 `.md` 直连 200/10,650B；逐串命中 `turn.settlement_warning` / `turn.settlement_persistence_unavailable` / `absolute two-minute local-settlement budget` / `expiry preserves that answer as a degraded success` / `retires unfinished projection and stale writes`）
+
+- **实证**：收到精确原生终态事件（`turn/completed` 且 thread/turn 身份匹配）后，宿主再开一个**绝对 2 分钟**的本地结算预算，覆盖 transcript 与 media 投影；**后续通知不重置它**。若原生轮次已成功且有完整最终答案，预算到期仍**以"降级成功"保住该答案**，并退役未完成投影与陈旧写入；持久化仍不可用时记 `turn.settlement_persistence_unavailable`，照样交付已完成文本、不留陈旧写。没有"完成答案"的到期则仍算超时。
+- **★判据一：三层状态必须分开**——「原生完成」「投影/持久化完成」「交付完成」是三个独立事实。结算层失败只能降级第三层，不能回退第一层；反过来，超时或客户端断连也**不得升级为成功**（原文："does not upgrade a timeout or lost client into success"）。
+- **★判据二：结算阶段必须自报"卡在哪"**——`turn.settlement_warning` 同时记录未完成的阶段（presentation callback / transcript-checkpoint write / media projection）+ 已耗时 + 预算。没有阶段名的"超时"无法排障，也无法判断该重跑哪一段。
+- **★判据三：重试前先看状态**——Stop 未确认时的四态（请求未发出 / 被拒 / 已确认 / 未确认）要在日志里分清；"已确认中断"仍不等于"该轮已结束"，有副作用的工具重跑前先核实当前状态。
+- **判重**：`settlement_warning`、`本地结算`、`降级成功`（本义）全库 0 命中；`turn/completed` 2 处（`ei-reliability` r946A-3 只讲"只认带身份的终态事件"，未涉结算层与降级成功）。重叠约 30%，按增量合并。
+- **提升层**：工作流（完成判定与收尾）/ 工具（结算事件与降级语义）。触发词：结算预算、降级成功、settlement_warning、投影失败保答案。
+
+## r1433A-2 · 只读目录读失败的三件降级：陈旧可用、失败隔离、延迟重试（来源：同上 `timeouts.md` 的 *Session catalog reads* 段）
+
+- **实证**：目录读超时后，**后来的轮询可以在同一条打开连接上共享那条 pending 原生请求**，但条件严格——目录源与查询仍匹配；**旧调用者保持失败**；新调用者带**自己的请求预算与当前鉴权**；没有当前等待者的回复直接丢弃。刷新进行中**陈旧缓存页仍可读**。连续**两次**本地源失败后才启用有界退避：5 秒起翻倍、上限 60 秒；成功恢复或配置重载即清零；退避既不取消原生工作，也不改单次请求预算。连接关闭使当前等待者失败，之后独立轮询可正常重连。
+- **★判据一：读失败 ≠ 原生工作已停**。原文直说 timeout 与 lost connection 都不证明 native work stopped。把读侧超时写成"远端失败"会连带误判写侧与去重状态。
+- **★判据二：共享要在"同源同查询"这一层做，不要跨失败方继承结果**——复用的是**在途请求**，不是**失败结论**；鉴权与预算必须按新调用者重算，否则等于把旧会话的权限借给新调用者。
+- **★判据三：退避要有启动门槛与清除条件**。单次失败就退避会把偶发抖动放大成停摆；不退避又会在源持续故障时空转。门槛（连续 2 次）+ 上限（60s）+ 清除（恢复/配置重载）三件齐全才算可运维。
+- **判重**：`陈旧页` 仅 `knowledge-governance` 的 lint 语境 1 处，语义无关；`结果共享` 2 处（`wb-execute-discipline` r847C 讲共享 key 要覆盖依赖，属"可共享性判据"）——本条独有增量是**失败隔离 + 三次退避要素 + 读失败不证写失败**（独有 ≥55%），合并保留。
+- **提升层**：工具（只读接口降级契约）/ 工作流（缓存与退避编排）。触发词：陈旧页可读、pending 共享、失败隔离、5s→60s 退避、读失败不等于原生停止。

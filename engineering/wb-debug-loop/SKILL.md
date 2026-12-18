@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.458.0
+version: 1.459.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -494,3 +494,7 @@ modules: RI,TI
 - **★长调用不能只有“转圈”**：构建、测试、等停点的调试会话这类可合法长挂的调用，在 agent 主动问进度时**每 10 秒回一次“在做什么”**——进度是被问才报，不做无谓推送。
 - **★协议层要能复盘“等了谁、等了多久”**：打开 trace 后 `mcp.log` 逐次记录调用、等待对象与耗时，排“它到底卡在哪”时不必猜。
 - **判据**：agent 端只看到无响应 ⇒ 先看 trace 是“没回”还是“在等一个永远不会到的停点”。**提升层**：工具（MCP 可观测性）／工作流（长调用排障）。触发词：progress every 10 seconds、mcp.log、trace protocol messages。
+
+## r1433A-1·2 · 结算层失败不吞答案、读失败不证写失败（来源：docs.openclaw.ai `codex-harness-reference/timeouts.md` 一手 10,650B；全文见 references/knowledge-base.md 同名节）
+- **★三层完成分开**：原生完成／投影持久化／交付是三件事；有完整最终答案就按“降级成功”保住它并退役陈旧写，超时或断连永不升级为成功；结算事件必须报“卡在哪一阶段+耗时+预算”（`turn.settlement_warning`）。
+- **★读侧三件降级**：陈旧页可读、失败按调用者隔离（新调用者自带预算与鉴权，旧调用者保持失败）、连续 2 次源失败才起 5s→60s 有界退避；**超时或断连都不证明原生工作已停**。提升层：工作流（完成判定）／工具（只读降级契约）。

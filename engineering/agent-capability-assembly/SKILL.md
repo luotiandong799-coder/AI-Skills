@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.16.0
+version: 1.17.0
 agent_created: true
 module: EN
 description: >-
@@ -174,3 +174,16 @@ description: >-
 - **★包结构＝指针 + 清单 + 正文**：`package.json` 里 `openclaw.template: "CLAW.md"` 指向清单文件；`CLAW.md` 的 YAML frontmatter 是声明（`agent.id/name/description`、`categories`、`workspace.files`、`skills[{ref,version}]`、`mcpServers`、`automations`），**正文原样**作为新 agent 的 `SOUL.md`（逐字节应用 UTF-8）。→ 判据：清单管"装什么"，正文管"是谁"，两者不混写。
 - **与既有条分工**：r1405A-3 讲 `CLAW.md` 作为唯一配置入口与"缺依赖即暂停"，本条讲**发布/分发侧的三态与官方源失效语义**；`publisher/slug`、`Official badge`、`Template 包` 全库 0 命中，重叠约 25%。
 - **提升层**：可复用 Skill（分发与命名规范）/ 工作流（上架与失效处置）。触发词：Template 包、发布不等于可装、@publisher/slug、scope 一致性、Official feed、fail closed 503、SOUL.md exact UTF-8。
+
+## r1433A-3 · 宽作用域不许放大：`all` 也要先派生显式有效集合，派生为空就保持空（来源：docs.openclaw.ai `plugins/architecture-internals/load-pipeline.md` 一手 20,727B；逐串命中 `resolveEffectivePluginIds` / `keeps the scope empty instead of widening` / `path-safety warning instead of an unrelated "unknown plugin" error`）
+
+- **★"全都要"是最危险的作用域默认值**：宽作用域要按全部派生规则（配置启用/启动规划/渠道/槽位/自动启用）算一遍，算不出就空着，绝不实现为"跳过筛选"；规划器只靠 `activation.*` 与清单所有权排序去重，**不许 import 运行模块**。
+- **★被拒候选必须带身份出诊断**：拒绝后仍输 plugin id（含从被拒目录清单解析出的 id），让配置方看到"该 id 被拒 + 路径安全告警"，而不是无关的 `unknown plugin`；全部被拒时安装/检查面须暴露告警与不安全路径。
+- **判重**：`effective-plugin` / `unknown plugin` 0 命中；`activation` 137 处均属 hooks/激活词语境。**提升层**：工具（加载与作用域契约）／工作流（安装→规划→加载三段分工）。
+
+## r1433A-4 · 安全门先于运行、清单只是控制面（来源：同上 *Safety gates* / *Manifest-first* 两段）
+
+- **★门在打开入口之前**：三条拒因——解析后入口逃出插件根、路径或根目录世界可写、非内置插件属主与当前 uid/root 不符；世界可写的内置目录先 `chmod` 修复再复检，属主检查对内置来源整体跳过（不做提权式修复）。
+- **★目录联接按身份验根**：Windows 下插件根可在 junction（含 Node 版本管理器前缀）之下，必须按目录身份解析并校验别名后才打开入口，文件仍须留在该根内。
+- **★清单可读 ≠ 可运行**：manifest 是控制面（识别/声明/配置校验/UI/安装元数据），运行模块是数据面；`activation`/`setup` 仅元数据，不能替代 `register(...)` 或 `setupEntry`。
+- **判重**：`manifest-first`、`世界可写` 0 命中；与 r1432B-3（加载后不生效）互补——本条讲执行前的门。**提升层**：工具（加载安全契约）／可复用 Skill（能力装配检查清单）。
