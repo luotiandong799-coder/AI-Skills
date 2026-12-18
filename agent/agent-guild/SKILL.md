@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.212.0
+version: 1.213.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -336,3 +336,9 @@ the CLI only adds atomicity and an audit trail.
 - **★同等 test-time compute 下，多 agent 没有额外红利**：把预算对齐后"同一工作流放进一个上下文"不输任何多 agent 结构；SWE-bench Lite / WideSearch / ADRS / SkyDiscover 上单 agent 也打平或超过已发表的人类设计多 agent（含自称 SOTA 的系统）。
 - **★多 agent 只在"弱骨干"上真赢**：仅 Sonnet 4.6 与 Qwen3-235B 这类较旧/较弱模型上，多 agent 靠"新鲜子上下文"抵消长轨迹里的早停与精度平台期才占优。→ 判据：**收益来自"换新上下文"而不是"多角色"**；要拆子上下文，先试一次上下文重置/清空，再决定是否真上多 agent。
 - **判据**：报多 agent 方案必须附"同预算单 agent 基线"；说不出多出来那部分买到了什么（更便宜/更准/更低延迟），就不加 agent。**提升层**：工作流（架构选择）/ 模型（骨干相关结论）。触发词：SAS vs MAS、受控对比、换新上下文、3 倍便宜、先单后多。
+## r1442B-1 · 多 agent 讨论先把"谁手里有什么"广播出来：共享事实会被回声放大，加人只会更差（来源：arXiv 2612.24280《More Agents, More Echo: Why LLM Multi-Agent Systems Overlook What Only One Agent Knows》，2026-12-16 提交，2026-12-19 r1442B 实拉；逐串判重 `hidden-profile` 0 · `back-channel` 0 · `指纹广播` 0 · `echo` 61 处均为旧文泛称）
+- **★失败有名字：隐藏轮廓陷阱（hidden-profile trap）**。正确事实分散在各 agent 手里、而大家共享的事实指向别处时，系统跟共享事实走；**加 agent 不是加信息，是给共享事实再加一遍权重**。
+- **★根因是"回声"，且是系统自己制造的**：agent 把消息花在"接收方已经知道的事"上，每加一个 agent 就把每条共享事实再复述一次，共享事实的权重随规模线性增长——信源之间的相关性由系统结构产生，不是数据本身的偏差。
+- **★补救不需要训练，只需要一条回信道**：各 agent **广播自己持有事实的 8 字节指纹**，只转发"某个接收方没有"的事实，每个事实在决策里只出现一次；可插入任何协议（文本或潜空间），也适用于 orchestrator-worker。
+- **数字**：Gemma 30.0%→**93.8%**（超十个基线），Qwen3.6-Plus 20.7%→**96.6%** 且 token 更少；17 个 Gemma agent 时仍 >91%，默认协议已跌到 **10.2%**。
+- **判据**：多 agent 汇总前先建"持仓清单"（谁有什么），只传缺的；要论证"加 agent 更强"之前先排除回声——否则规模只是在放大重复。**提升层**：工作流（多 agent 汇总协议）／可复用 Skill（持仓清单＋指纹转发）。触发词：hidden profile、echo、back-channel、shared facts。
