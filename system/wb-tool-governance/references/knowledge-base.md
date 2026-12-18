@@ -515,3 +515,12 @@ modules: EI,TI
 - **与既有条分工**：既有条讲 agent 侧 exec 天花板与 toolsBySender 交集；本条讲**网关侧的执行旁路**，重叠约 15%。
 - **提升层**：工具（治理面枚举）／工作流（权限评审清单）。
 - 触发词：命令作业绕过审批、operator.write、operator.admin、谁能执行命令、定时作业权限。
+
+## r1421B-2 · 策略检查只管"配置一致性"，四条边界必须写在结论里（来源：docs.openclaw.ai `plugins/reference/policy` 3,972 B，2026-12-18 r1421B 实拉；逐串命中 `Policy stores authored requirements in` / `reports drift through` / `The evidence records additive` / `These checks observe config conformance only; they do not read runtime approval state or add runtime enforcement` / `Runtime agent ids that are not explicitly listed in` / `checked against inherited global/default posture rather than silently passing with no evidence` / `it uses policy rule metadata to verify that the checked policy is not missing or weaker than the authored baseline`）
+- **★它做的是"声明 vs 配置"的比对，不是运行态审计**：不读运行期审批状态、不看活容器、不检查原始日志/转录/记忆文件/密钥/个人数据，**也不提供运行时强制**。→ 判据：**"策略检查通过"只能写"配置合规"，不能写"系统安全"**；把配置合规当运行态保证是这类工具最常见的误读。
+- **★加白要按"放宽"记账**：证据里单独记录 `alsoAllow` 的**新增项**，因为它会扩大有效工具面；审计清单必须区分"收紧项"与"放宽项"，否则一次加白会把整份策略的松紧比改掉而没人发现。
+- **★未列名的 agent 不许静默通过**：运行期存在但没写进 `agents.entries.*` 的 agent，按**继承的全局/默认口径**检查并出证据，而不是因为没有专属规则就判通过。
+- **★基线比较只比"没变弱"**：策略文件对基线的比较是配置级比对——检查被检策略**没有缺项、没有比基线更弱**，不检查运行时、凭据与密钥值；干净检查会产出 policy/evidence/findings/attestation 四类哈希供留档。
+- **与既有条分工**：既有条讲工具白名单、exec 天花板与网关旁路；本条讲**策略引擎自身的断言边界**，重叠约 25%。
+- **提升层**：工具（治理证据口径）/ 工作流（审计结论措辞）/ 可复用 Skill（"合规≠安全"的表述模板）。
+- 触发词：配置合规不等于运行态、alsoAllow 记放宽、未列名 agent 不静默通过、基线只比不变弱、attestation 哈希。
