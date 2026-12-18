@@ -360,3 +360,12 @@
 - **★启动时配置管整轮**，reload 只管下一轮。
 - **★作业可自删并回完最终消息**；被他人删除或停止则取消。
 - **提升层**：工作流 / 工具。触发词：run-now 排轮末、等空闲不占槽、启动配置管整轮。
+
+## r1422B-3 · 交付物的缓存策略按"有没有内容指纹"分档：版本化资源可 immutable 一年、入口 HTML 必须 no-store/no-cache、静态资源不按请求重压缩（来源：docs.openclaw.ai `web/control-ui/asset-delivery.md`，14,532 B，2026-12-18 r1422B 实拉全文；逐串命中 `public, max-age=31536000, immutable` / `private, no-store` / `no-cache` / `static assets are never recompressed per request` / `Vary: Accept-Encoding` / `preloading every route trades one navigation's latency for unnecessary downloads on every other navigation`）
+
+- **★缓存档位由"URL 是否随内容变"决定**：文件名带构建哈希/版本号的资源 → `public, max-age=31536000, immutable`（一年、不再询问）；**内嵌请求级数据的入口 HTML → `private, no-store`**；普通单页 HTML → `no-cache`；**未版本化的公共资源、自定义根资源与服务脚本 → `no-cache`**。→ 判据：**"这个文件会不会原地变"决定它能不能长缓存**——会原地变的给 immutable，用户就会长期看到旧版，且改完还不生效。
+- **★内容协商必须回 `Vary`**：按 `Accept-Encoding` 选表示、回 `Vary: Accept-Encoding` 与选中的 `Content-Encoding`，identity 响应省略该头。→ 判据：压缩版与原文版共用 URL 却不说 `Vary`，中间缓存会把压缩版喂给不支持的客户端。
+- **★压缩只在构建期做，不在请求期重压**：静态资源**每个请求都不重压缩**；表示缓存未命中时用低档压缩兜底。→ 判据：**请求期重压缩是把 CPU 换成延迟**，热路径上等着变慢。
+- **★预加载按路由切分，不要全量预载**：`preloading every route trades one navigation's latency for unnecessary downloads on every other navigation`——只激活当前路由的预载清单。→ 判据：**"都预载好"等于把一次导航的延迟摊到每次导航**。
+- **判重**：全库 `immutable`/`max-age` 多处，但"档位与内容指纹绑定 + `Vary` 义务 + 禁止按请求重压缩 + 按路由预载"这一组合 0 命中；r1419A-2 讲官方源 `503 + no-store`（失效语义），本条讲**交付物自身的缓存分档**，重叠 <25%。**提升层**：工具（响应头三件套）/ 工作流（构建期压缩、按路由预载）/ 可复用 Skill（交付链接命名规则：带哈希才敢长缓存）。
+- 触发词：缓存策略、改完不生效、旧版本、Cache-Control、immutable、no-store、Vary、preload。

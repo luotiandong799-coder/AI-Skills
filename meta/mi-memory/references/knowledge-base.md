@@ -1269,3 +1269,14 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★写前重读当日笔记**：排名结束后、真正写入前，重读一遍当日短记——期间被改过或删掉的片段按最新内容处理，不从陈旧快照晋升。→ 判据：任何"先排名、后写入"的流程都要在写前重读一次源，否则会把已撤回的结论写进长期层。
 - **判重**：本技能 r1395C-3 讲**落盘面**（报告不进索引、软链停晋升、条目自带 trigger/importance 元数据、逐字节合并、空扫描不算初始化）；本条讲**门槛与排名时序**（三个数值、预览/应用分离、来源先剔、写前重读），重叠 <35%，不重复 r945B 的三段职责。
 - **提升层**：工作流（短期→长期的晋升判据与写入时序）／可复用 Skill（"记忆要不要晋升"的三问：被用过几次、问法是否多样、源还在不在）。
+
+## r1422B-1 · 记忆召回的"上限不是授权"与逐级降级：显式名单 > provider 能力 > 内置兜底，部分可用就部分召回，全不可用则跳过召回但主答照常（来源：docs.openclaw.ai `concepts/active-memory/memory-tools.md`，5,831 B，2026-12-18 r1422B 实拉全文；逐串命中 `is a limit, not a permission grant` / `filters these names through the parent agent's finalized tool policy` / `A plugin can register a tool that the parent agent's selected profile excludes` / `they are not recall-only permissions` / `recall can still run with that smaller set` / `active memory skips recall for that turn and the main reply continues without memory context` / `entries, and core agent tools` / `non-empty model-visible tool output counts as recall evidence unless structured result fields explicitly report an empty result or failure` / `Return NONE if the retrieved context is not clearly useful`）
+
+- **★三级解析顺序固定**：① 显式 `toolsAllow` 非空就用它；② 否则用所选 provider 声明的召回工具能力；③ 再否则用内置兜底（内置记忆 `memory_search`/`memory_get`，LanceDB 用 `memory_recall`）。→ 判据：**"我配了名单"不等于"名单能生效"**——下一步必须过父 agent 的最终工具策略。
+- **★名单是上限不是授权**：原文 `is a limit, not a permission grant`；名单里的每个名字都要被父 agent 的最终策略过滤。**插件能注册一个父 agent 侧被排除的工具**，所以"名单里有"但"策略里没有"= 调不到；要加就走显式 `alsoAllow`，且原文点明**这些授权同时把工具给了父 agent，不是召回专用权限**。→ 判据：**给检索子代理开工具，等于给主 agent 开工具**，别当"只读小号"。
+- **★名单只收具体记忆工具名**：通配符、`group:*`、核心工具（`read`/`exec`/`message`/`web_search` 类）在子代理启动前被**静默过滤**——不报错、直接消失。→ 判据：配完名单先看"实际剩下几个"，别假设写进去就生效。
+- **★降级是三级阶梯，不是全有或全无**：部分工具可用 → 用更小的集合照常召回；**全部不可用或子代理跑挂 → 本轮跳过召回，主回答继续且不带记忆上下文**。→ 判据：**召回是增强项，不得成为回复的前置失败点**；宁可少给背景，不可因召回失败不答。
+- **★"检索到东西"的判定按可见输出算**：自定义召回工具**模型可见的非空输出**即视为召回证据，除非结构化结果字段显式报空或报失败。→ 判据：**空字段比"看起来像空的文本"更可信**；有结构字段时以字段为准。
+- **★召回指令要写"分级用法 + 无则返回 NONE"**：官方示例把 `promptAppend` 写成"先用 `lcm_grep` 找压缩过的对话、用 `lcm_describe` 看某条摘要、只有最新提问需要被压缩掉的确切细节才用 `lcm_expand_query`，检索不明确有用就返回 `NONE`"。→ 判据：**没有 `NONE` 出口的检索指令一定会硬凑**；分级顺序写清才不会一上来就展开全文。
+- **判重**：全库 `recallToolNames` 仅 4 文件命中且均为其他语境；`toolsAllow` 命中 32 文件但从"上限非授权 + 三级降级 + NONE 出口"这一组合 0 命中。**提升层**：工具（名单与策略两层过滤）/ 工作流（降级不阻答）/ 可复用 Skill（检索子代理指令模板：分级 + NONE）。
+- 触发词：记忆召回、召回工具、toolsAllow、检索子代理、召回没结果、记忆没起作用、NONE 出口。
