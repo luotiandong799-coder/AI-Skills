@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.253.0
+version: 1.254.0
 module: VI
 modules: VI
 ---
@@ -170,14 +170,8 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **与既有 trace 条目的分工**：已有条目管 run record 十段、三层观测、技术完成≠任务成功；本条补**嵌套调用的“第几次”维度、步骤级输入/输出/用量、OTel 标准外送与业务阶段分组、观测后端端点迁移的兼容契约**，重叠约 40%，独有增量 >60%。
 - **提升层**：工具（OTel 导出与分组）/ 工作流（嵌套调用追踪）/ 可复用 Skill（子流程追踪检查单）。触发词：nested workflow tracing、every pass in order、which invocation、step-level input output usage、OpenTelemetry、business function grouping、Langfuse v4 endpoint retirement、no rebuild dashboards。
 
-## r1216C-3 · AI 生成测试用例：schema 只证形状，需求核对才证正确；通过后再转可执行脚本（来源：n8n《AI Test Case Generation for Production QA Pipelines》2026-11-26，12,915 字，2026-12-10 r1216C 本轮实拉；逐串命中 `Validating the outputs for format, completeness, and correctness` / `Converting to executable scripts translates the validated, structured test steps into actual automation code (such as PyTest, Jest, or Playwright)` / `A JSON schema can check whether generated output has required fields and whether those fields contain the expected data types` / `A separate requirements-based validation check evaluates whether the generated steps and expected results match the application's requirements` / `Ambiguous acceptance criteria can cause the model to invent assumptions` / `test_name, precondition, steps, and expected_result` / `Some AI tools can prioritize tests based on what was changed`）
-- **★生成测试用例是五段流水线，不是“让模型写几条”**：喂应用信息（提示词/需求/源码/用户流程）→ 生成场景（步骤/条件/预期）→ 校验格式与正确性 → 转成可执行脚本（PyTest/Jest/Playwright）→ 跑测试并汇总报告。→ 判据：**没转成可执行脚本、没真跑过的，只是测试想法**；生成物必须能进 runner 才算用例。
-- **★两道校验必须分开：schema 证形状，需求核对证语义**：JSON schema 只查必填字段与数据类型；`requirements-based validation` 另查步骤与预期结果是否匹配应用需求，并可能需人工复核。原文明确 `Ambiguous acceptance criteria can cause the model to invent assumptions`。→ 判据：**schema 全绿不等于用例正确**；需求含糊时先补验收标准，不然模型会自己编假设。
-- **★用例要落成四字段结构，才能被校验与执行**：`test_name`、`precondition`、`steps`、`expected_result`；四字段稳定，才能做 schema 校验、转脚本、算覆盖。→ 判据：**没有前置条件与预期结果的“步骤”，无法判定通过还是失败**。
-- **★回归要按“改了什么”排优先级，不是平均跑全量**：用变更组件、需求描述、现有测试覆盖、历史缺陷与历史结果四类输入，优先跑受影响区域。→ 判据：**改动驱动回归**；全量重跑成本高，随机抽样又会漏掉刚改的那块。
-- **★覆盖矩阵要显式列边界，别只写 happy path**：API 至少覆盖合法请求、缺必填、类型错、鉴权无效、边界值；端到端至少覆盖表单校验、导航、错误提示、流程中断、多步事务。→ 判据：**每条主流程配至少一条失败/边界路径**；只测成功路径的套件会在真实输入下集体失灵。
-- **与既有评估条目的分工**：已有条目管 schema 有效性与语义质量分离、技术完成≠任务成功；本条补**测试用例生成五段流水线、schema/需求两段校验、四字段用例结构、变更驱动回归优先级、API 与 E2E 覆盖矩阵**，重叠约 45%，独有增量 >55%。
-- **提升层**：工作流（生成→双校验→转脚本→跑回归）/ 可复用 Skill（测试用例生成检查单与覆盖矩阵）/ 工具（PyTest/Jest/Playwright 执行）。触发词：test case generation、test_name precondition steps expected_result、JSON schema validation、requirements-based validation、ambiguous acceptance criteria、executable scripts、changed components、regression prioritization、boundary values、multi-step transactions。
+## r1216C-3 · AI 生成测试用例：schema 只证形状，需求核对才证正确（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
+
 ## r1218C-3 · 测一个数之前先写“哪个结果会改变决定”，测完把运行次数/波动/上限一起带走（来源：GitHub `backnotprop/pstack`·`skills/principle-explain-the-number/SKILL.md`（SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`），2026-12-10 r1218C 本轮实拉；逐串命中 `Write the decision before you run` / `Name the result that would change it, and the noise floor` / `Stop when the run-to-run spread is larger than the effect` / `Ask "why not double?"` / `Name the resource or code path that bounds the result, from a profile or counters taken during a run` / `List what else the number could be measuring` / `Keep the run count, the spread, and the limiter with the number`）
 - **★跑之前先写下“哪个结果会改变决定”和噪声底**：没有预设判定线的测量，跑完只会围着数字找解释；当运行间波动大于待测效应时直接停，不要继续加样本硬凑显著。→ 判据：**先有决定，才有测量**；否则测的是“能不能讲出一个故事”。
 - **★问一句“为什么没有翻倍”**：结果受哪个资源或代码路径限制，必须来自运行期 profile/计数器，不能靠读代码猜。→ 判据：**说不出上限的数，不能用来比较优劣**；上限也解释了“继续优化还值不值”。
@@ -493,3 +487,8 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★A[hazard] 三同配对**：每题只留到首个错误，且只与"同语料、同位置、同长度"的正确步骤比。由语料+位置+长度拼出的打分器必然 **0.5**，两个真 verifier 留 **0.7723 / 0.7304**；换标签口径头条数不变。
 - **判据**：出分前先跑**零文本基线**——只用元数据（来源、位置、长度、时间）能拿高分，即指标在奖励捷径；下游校验用预先登记的 best-of-8（只看最终答案），头条指标 18/19 一致，pooled AUROC 仅 13/19、按语料平均 11/19。
 - **提升层**：工作流（评测口径）／可复用 Skill（捷径检验）。触发词：吸收标签、位置捷径、语料捷径、A[hazard]、零文本基线、三同配对。
+## r1439C-1 · 长跑评测要先"锁配置、隔答案、存双态"：否则中断重跑既贵又不可比（来源：arXiv 2612.28044《Ageval: Composable and Durable Framework for Evaluating Long-Running Agents》，2026-12-17 提交，2026-12-19 r1439C 实拉；逐串判重 `Ageval` 0 · `参考材料隔离` 0 · `同进度分支` 0）
+- **★组件契约 + 执行前锁配置**：任务逻辑 / harness / 执行环境 / 模型配置四层拆开（可编程任务脚本 + 声明式插件槽），跑前校验组件契约并**把配置锁死**——不锁就会出现"同题不同配置"的伪对比。
+- **★解题期隔离参考材料**：评测题自带的参考产物在作答阶段不可见，否则测的是"能不能抄"。
+- **★双态持久化**：活动日志 + 文件快照成对存，才能做中断恢复、**同进度分支**、终态动作重放。数字：请求故障率 10% 时完成率 **75.6%**，从零重跑两个基线只有 **33.3% / 37.8%**；固定崩溃深度下配对 token 少 **14.6%–42.8%**。
+- **判据**：报"某模型更强"前先答三问——配置是否锁死、答案是否隔离、失败重跑是否从断点续而不是从零；另注意排名与成本效率按任务类型显著分化，跨类型平均会抹掉结论。**提升层**：工作流（长跑评测）/ 工具（快照+日志）。触发词：锁配置、参考材料隔离、同进度分支、终态重放、断点续跑。

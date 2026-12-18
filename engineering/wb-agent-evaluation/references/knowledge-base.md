@@ -2520,3 +2520,13 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **三态结论**：一致 / 不一致 / 判不准；证据不足不许硬给名字。
 - **新模型看新颖度**：库内 0.01–0.03、新模型 0.16/0.24，阈值 0.10；但小版本静默更新看“得分差/标志短语出现率的时间变化点”，6–8 份样本九成以上检出，单看新颖度约三成。
 - **提升层**：模型（版本识别）/ 工作流（探针建库→检测→三态归因）/ 可复用 Skill（指纹协议）。触发词：模型指纹、主动探针、十道题、四份样本、[[1]]、按词平均对数似然、词对频率、softmax、判不准、新颖度 0.10、静默小版本、变化点。
+
+## §r1216C-3 AI 生成测试用例：schema 只证形状（下沉自 SKILL.md，2026-12-19 r1439C 为腾行数）
+
+- **★生成测试用例是五段流水线，不是“让模型写几条”**：喂应用信息（提示词/需求/源码/用户流程）→ 生成场景（步骤/条件/预期）→ 校验格式与正确性 → 转成可执行脚本（PyTest/Jest/Playwright）→ 跑测试并汇总报告。→ 判据：**没转成可执行脚本、没真跑过的，只是测试想法**；生成物必须能进 runner 才算用例。
+- **★两道校验必须分开：schema 证形状，需求核对证语义**：JSON schema 只查必填字段与数据类型；`requirements-based validation` 另查步骤与预期结果是否匹配应用需求，并可能需人工复核。原文明确 `Ambiguous acceptance criteria can cause the model to invent assumptions`。→ 判据：**schema 全绿不等于用例正确**；需求含糊时先补验收标准，不然模型会自己编假设。
+- **★用例要落成四字段结构，才能被校验与执行**：`test_name`、`precondition`、`steps`、`expected_result`；四字段稳定，才能做 schema 校验、转脚本、算覆盖。→ 判据：**没有前置条件与预期结果的“步骤”，无法判定通过还是失败**。
+- **★回归要按“改了什么”排优先级，不是平均跑全量**：用变更组件、需求描述、现有测试覆盖、历史缺陷与历史结果四类输入，优先跑受影响区域。→ 判据：**改动驱动回归**；全量重跑成本高，随机抽样又会漏掉刚改的那块。
+- **★覆盖矩阵要显式列边界，别只写 happy path**：API 至少覆盖合法请求、缺必填、类型错、鉴权无效、边界值；端到端至少覆盖表单校验、导航、错误提示、流程中断、多步事务。→ 判据：**每条主流程配至少一条失败/边界路径**；只测成功路径的套件会在真实输入下集体失灵。
+- **与既有评估条目的分工**：已有条目管 schema 有效性与语义质量分离、技术完成≠任务成功；本条补**测试用例生成五段流水线、schema/需求两段校验、四字段用例结构、变更驱动回归优先级、API 与 E2E 覆盖矩阵**，重叠约 45%，独有增量 >55%。
+- **提升层**：工作流（生成→双校验→转脚本→跑回归）/ 可复用 Skill（测试用例生成检查单与覆盖矩阵）/ 工具（PyTest/Jest/Playwright 执行）。触发词：test case generation、test_name precondition steps expected_result、JSON schema validation、requirements-based validation、ambiguous acceptance criteria、executable scripts、changed components、regression prioritization、boundary values、multi-step transactions。

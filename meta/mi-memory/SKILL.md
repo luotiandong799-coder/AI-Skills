@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.92.0
+version: 2.93.0
 module: MI
 modules: MI,AI
 ---
@@ -444,13 +444,7 @@ modules: MI,AI
 - **提升层**：工作流（记忆巩固的写入与检索分离）＋可复用 Skill（派生层不进检索池的检查）。
 - 判重：`meta/agent-evolution` r945B 讲 dreaming 的**三段职责**（light/REM/deep 唯一写出口）、前置像回滚与拒绝计数；本条讲**落盘位置与可检索性**（报告不索引、软链停晋升、元数据、逐字节合并、空扫描不算初始化），轴在落盘面不重叠。
 
-## r1398B-3 · 会话变量是"跨轮持久层"，但它只给追加不给去重（来源：docs.dify.ai/en/cloud/use-dify/nodes/variable-assigner.md，5,612 B，2026-12-17 r1398B 实拉；逐串命中 `Workflow Variables exist only during a single workflow execution and reset when the workflow completes` / `Conversation Variables persist across multiple conversation turns within the same chat session` / `Operation Mode ... (overwrite, append, clear, etc.)` / `Append - Add a single element to the end of the array` / `Extend - Add all elements from another array of the same type` / `Remove First/Last - Remove the first or last element from the array` / `Array operations are particularly powerful for building memory systems, checklists, and conversation histories that grow over time`）
-
-- **★两层状态要分清**：工作流变量只在一次执行内有效、跑完即重置；会话变量在同一 chat session 内跨轮存活。→ 判据：**"上一轮说的话这轮没了"先查写的是哪一层**，别怪模型记性。
-- **★数组能力只有 追加/整段并入/删首删尾/清空**：`Append`、`Extend`、`Remove First/Last`、`Clear`，**没有按值删除、没有去重、没有按索引删**。→ 判据：官方把它推荐给"记忆系统/清单/对话历史"，但**追加型记忆必然重复堆积**；要在写入前用 LLM 抽结构化事实并按去重键判重，或保留 Clear + 定期重建。
-- **★数字有算术模式、对象要固定结构**：Number 支持 `Arithmetic`（加减乘除当前值，适合计数器/进度），Object 的 `Set` 需手动定义结构。→ 判据：计数类状态别用字符串自增，用 Number + Arithmetic。
-- **★持久化不等于可靠**：会话变量挂在 session 上，session 换 ID（或调用方没带）就是新状态，配合 `execution-intelligence` r1398A-3（会话 ID 由调用方填）要一起看。
-- **提升层**：工作流（记忆状态机设计：写前去重、容量上限、清空时机）／模型（"记忆"应存结构化事实而非原始对话片段）。
+## r1398B-3 · 会话变量是"跨轮持久层"，但只给追加不给去重（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
 ## r1399A-1 · 记忆晋升的三道量化门槛与"写前重读"：默认只预览、来源先剔除、排名六信号（来源：docs.openclaw.ai/cli/memory.md，42,518 B，2026-12-17 r1399A 实拉；逐串命中 `--min-score <n>` 默认 `0.75` / `--min-recall-count <n>` 默认 `3` / `--min-unique-queries <n>` 默认 `3` / `--apply` preview only / `Entries with untrusted or system provenance are excluded before ranking, so they do not occupy preview limits or appear in promote-explain` / `Before writing, promotion re-reads the live daily note, so edits or deletions to short-term snippets since ranking are respected instead of promoting from a stale snapshot` / `recall frequency, retrieval relevance, query diversity, temporal recency, cross-day consolidation, and derived concept richness`）
 
@@ -494,3 +488,9 @@ modules: MI,AI
 - **★重复观测有三种含义，合并策略必须分开处理**：纯冗余（删）、更新（覆盖时间线）、周期复现（保留为行为模式）；用同一套合并规则会把"复发习惯"当噪声删掉。
 - **★压缩目标是"够检索 + 随时间不膨胀"**：不是把轨迹原样存下来。
 - **判据**：搭个人记忆摄取时先做模态消融，再谈合并；每条合并规则必须标明它处理的是冗余、更新还是周期。**提升层**：可复用 Skill（个人记忆摄取）／工作流（消融优先）。触发词：桌面记忆、模态消融、proposition merging、周期行为、记忆膨胀。
+
+## r1439C-4 · 记忆四型分层 + 原样留证：摘要不是提升，判官换人就是另一个结论（来源：arXiv 2612.28614《Substrate Before Synthesis: Facts, Abstractions, Perspectives, and Goals as a Provenance-Typed Memory for Agent Continuity》(Proxiima/FAP+G)，2026-12-17 提交，15 组预登记问答 LME-S / LoCoMo，2026-12-19 r1439C 实拉；逐串判重 `FAP+G` 0 · `Proxiima` 0 · `摘要定位` 1 处为此前无定论记录）
+- **★记忆分四型再谈综合**：Fact（原样记录）/ Abstraction（推导出的结论）/ Perspective（谁的看法）/ Goal（目标）。每条结论要链回它的证据；先保底"原样可检索"，再谈抽象。
+- **★两个反直觉数字**：仅换判官（Codex → Sonnet）准确率就差 **2.0–8.4pp**；26 条检索上限内，**用会话摘要只做定位并不比直接搜 Fact 更准**——摘要的价值是省预算，不是提准。
+- **★删除验收要用探针**：撤销一个 Fact 连同 **165** 个后代全部回收后，两个判官仍分别探到 **28 / 23** 条"被遗忘信息"的泄露式披露；"表里删了"不等于"答得出来的时候不说"。
+- **判据**：① 报告记忆效果必须写判官是谁；② 摘要/摘要定位当作预算手段，不许当质量手段去宣称提升；③ 删除后跑一组"提及该事实"的提问探针，比查表更能判定删干净。**提升层**：工作流（记忆评测）/ 工具（分型存储）。触发词：FAP+G、四型记忆、原样留证、判官敏感性、摘要不退、删除探针。

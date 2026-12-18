@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.12.0
+version: 1.13.0
 module: KI
 modules: KI
 ---
@@ -244,3 +244,8 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **独点2 · 两损失 + 乘法更新：非负自动保持、MM 保证单调不增**：Frobenius `‖V−WH‖_F²` → `H_kj←H_kj(WᵀV)_kj/(WᵀWH)_kj`、`W_ik←W_ik(VHᵀ)_ik/(WHHᵀ)_ik`；KL/散度 `D(V‖WH)` → 对应两式；β-散度统一族（β=2 Euclid/1 KL/0 Itakura-Saito 音频）。Lee&Seung 2001 证明目标单调不增，本质是 MM（辅助 G≥F、最小化得闭式解即上式），非启发式；目标非凸但双凸 ⇒ 局部极小、初始化敏感 ⇒ 多次重启或 NNDSVD 播种。判据：乘法步长构造才保非负免调参，但须报收敛慢 + **零锁死**（归零救不回、初始化严格正）；工程有 HALS/投影梯度 ALS 更快变体。
 - **独点3 · 解不唯一，稀疏约束/可识别性假设才钉住**：任意可逆 A 使 (WA,A⁻¹H)≥0 即等价分解，即使精确 X=WH 也不唯一（对照 SVD 正交唯一）⇒ 无约束时"主题是什么"无唯一答案；稀疏 NMF 加 ℓ1 固定解、提升可解释（每词主要属一主题）；separability 假设（Donoho-Stodden 2003 / Arora 等 2012：W 含正定对角子矩阵）给唯一性理论保证非默认成立。谱系：pLSA 任一 ML 解 = KL-NMF 解（Gaussier 2005）、LDA 在 pLSA 上加 Dirichlet ⇒ LSA(SVD)→pLSA→LDA 与 NMF(KL) 是线性代数 vs 概率生成两支，与 r1385B 分工。判据：报"NMF 替代 LDA"须带"无概率语义+解不唯一+靠稀疏/NNDSVD 稳定"三边界。
 - 来源：Lee&Seung Nature1999/NIPS2001 原论文（TU Dortmund 课件逐条两式+pLSA=NMF(KL)、Columbia COMS4772 讲义 MM 分解/NP-hard(Vavasis2007)/separability）· 百度智能云+Alex_McAvoy 数学笔记+周舒畅《第13章 NMF》（β-散度/泊松假设/HALS/零锁死）· R 包 NMF 官方 nmf.r-forge.r-project.org（eps 稳定化/brunet）· GitHub nmf-forge（SVD 基 32.4% 负实测/KKT 投影梯度）。均 2026-12-18 检索。
+
+## r1439C-3 · 检索排序目标从"相关性"换成"下游能不能用"：同一份 rubric 同时定义单条与整组（来源：arXiv 2612.29115《From Relevance to Utility: Yuanbao Search for LLM Agents》，2026-12-17 提交，线上端到端答案质量 +11.30%，2026-12-19 r1439C 实拉；逐串判重 `utility rubric` 0 · `下游可用性` 0）
+- **★两套目标不是一回事**：人类浏览优化的是相关性与点击信号，生成要的是"这条材料能不能支撑答案"。用一条 **Query-Specific Rubric** 同时定义单文档 utility 与文档集合 utility（粗到细流水线批量产出），检索、排序、选集三处共用同一把尺。
+- **★排序靠可复用表示而不是现场重算**：文档压缩成段级摘要记忆（离线算、多任务预训练后冻结、跨查询复用），选集器先读紧凑候选池再决定要哪几篇；收益不只是准，是**能把长文档排序塞进服务预算**。
+- **判据**：调检索时先问"我的目标是相关还是可用"——按相关排出来的 Top-K 常常整组信息重复；rubric 要能同时判单条与整组，否则选集阶段没有依据。**提升层**：工具（检索重排）/ 工作流（选集预算）。触发词：utility、下游可用性、Query-Specific Rubric、整组打分、gist 记忆。
