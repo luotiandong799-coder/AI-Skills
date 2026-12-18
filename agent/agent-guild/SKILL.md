@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.211.0
+version: 1.212.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -331,3 +331,8 @@ the CLI only adds atomicity and an audit trail.
 
 ## r1413B-1 · 多 agent 分发四语义：分层最优、同层首个、多字段 AND、省略账户≠通配（来源：docs.openclaw.ai/concepts/multi-agent；全文见 references/knowledge-base.md 同编号节）
 ## r1414B-3 · 线程继承四问：配置继承／转录默认不复制／模型仅回退／起始消息默认注入（来源：docs.openclaw.ai/channels/discord/threads-and-sessions；全文见 references/knowledge-base.md 同编号节）
+## r1440B-1 · 多 agent 的收益要在"受控对比"里证：新骨干上单 agent 常打平还更便宜（来源：arXiv 2612.28759《What Do Additional Agents Buy?》，2026-12-17 提交，4 类任务 × 4 骨干（Sonnet 4.6/5、Gemini 3.8 Flash、Qwen3-235B），2026-12-19 r1440B 实拉；逐串判重 `受控对比` 命中 3 处旧条目但均为"评测方法论"，`单 agent 先优化` 0 · `up to three times cheaper` 0）
+- **★默认先优化单 agent，除非有受控对比证明多 agent 更值**：在最新骨干（Sonnet 5 / Gemini 3.8 Flash）上，**单 agent 打平或超过所有多 agent 系统**，且最多便宜 **3 倍**、中位延迟低 **3 倍**；优化器同时搜两种结构时，通常返回单 agent。
+- **★同等 test-time compute 下，多 agent 没有额外红利**：把预算对齐后"同一工作流放进一个上下文"不输任何多 agent 结构；SWE-bench Lite / WideSearch / ADRS / SkyDiscover 上单 agent 也打平或超过已发表的人类设计多 agent（含自称 SOTA 的系统）。
+- **★多 agent 只在"弱骨干"上真赢**：仅 Sonnet 4.6 与 Qwen3-235B 这类较旧/较弱模型上，多 agent 靠"新鲜子上下文"抵消长轨迹里的早停与精度平台期才占优。→ 判据：**收益来自"换新上下文"而不是"多角色"**；要拆子上下文，先试一次上下文重置/清空，再决定是否真上多 agent。
+- **判据**：报多 agent 方案必须附"同预算单 agent 基线"；说不出多出来那部分买到了什么（更便宜/更准/更低延迟），就不加 agent。**提升层**：工作流（架构选择）/ 模型（骨干相关结论）。触发词：SAS vs MAS、受控对比、换新上下文、3 倍便宜、先单后多。

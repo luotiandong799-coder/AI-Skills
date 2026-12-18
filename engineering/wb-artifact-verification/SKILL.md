@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、证据保留、压缩验收。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.581.0
+version: 2.582.0
 agent_created: true
 module: VI
 modules: VI
@@ -487,14 +487,13 @@ modules: VI
 - **★只判代码不判字符串**：文档/示例里出现这些名字不算（字符串里的代码样例不是探测），避免把教学材料误杀；"UA 里查 headless""批量剥掉 aria-hidden"这类间接规避降级为可豁免的嫌疑项，但要写明理由。
 - **提升层**：工具（检查器可信度）／工作流（反作弊判据）。触发词：checker-gaming、被测物反测、webdriver 探测、不可豁免项。
 
-## r1310B-3 · 可安装性要单独证：从仓库真实拉最新包跑最小命令，单测全绿不等于用户能装上（来源：同上 `docs/release-confidence.md`，SHA `7b6bd06249049075c3ddc7f0a7026f9c77ec8431`，2026-12-14 r1310B 实拉；逐串命中 `Post-deployment smoke tests` / `must pass to confirm the package is installable and the binary is executable` / `must be scheduled at least 72 hours in advance of any Tier 1 or Tier 2 launch`）
-
-- **★发布后 smoke 是独立一级**：`npx -y <pkg>@<tag> --version` 必须回正确版本——证的是"装得上、跑得起来"，与单测覆盖的是两件事。
-- **★验证对象是产物，不是源码**：源码绿、包坏（缺文件、入口错、平台二进制缺）都只在这步暴露。
-- **★高影响变更要提前 72 小时组织集中试错，且只对 Tier 1/2**：按影响分级配不同的验证强度，别让每次小修都拖一轮大验收。
-- **与既有条分工**：`wb-tdd` 管测试诚实性；本条管**产物级可安装性与验证强度分级**，重叠约 25%。→ **提升层**：工作流（发布后验证）／工具（registry 安装探针）。触发词：post-deploy smoke、installable、72 hours bug bash、Tier 1/2。
+## r1310B-3 · 可安装性要单独证（全文已下沉 `references/knowledge-base.md` 同名小节）
 ## r1437B-2 · 规则是状态的函数，不是静态文本：同一动作的裁定会从"满足"翻成"违反"再翻成"不生效"，项级准确率 >80% 的 judge 配对准确率只有 18.6%（来源：arXiv 2612.25888 C-Bench，2026-12-16 提交，2026-12-19 r1437B 实拉；逐串判重 `C-Bench` 0 · `2612.25888` 0 · `state-conditional` 0）
 - **★静态 rubric 必错**：授权过期、订单发货、退款完成——表层动作没变，正确裁定却在 satisfied / violated / **inactive** 三值间翻转。把 rubric 当"写一次套每一步"的判据，等于把状态机压成常量。
 - **★可审计谓词四件套**：每条规则必须显式带 **trigger / prerequisite / scope / expiry**，judge 逐步先解"哪条在生效、作用域到哪、何时失效"，再给三值裁定。
 - **★验收要用最小对照对**：两条轨迹只差**一个决定性状态**，只有两侧都判对才计分（pair-exact）。四域（银行/临床/网购/代码）实测最佳 judge 平均 **18.6%**，而同一批 judge 的项级准确率 **>80%**——项级分严重高估审计能力。
 - **判据**：审轨迹时先问"这一步受哪条规则管、它还生效吗"；报分数必须报配对指标，不报项级。**提升层**：工具（规则谓词化）／工作流（配对验收）／可复用 Skill（状态条件 rubric 模板）。
+## r1440B-2 · 批量产出的评审意见要先过"可采纳性"闸门，别按条数发（来源：arXiv 2612.24188《Actionability Prediction for Agentic Code Reviews》，2026-12-17 提交，开源 1 万条 + Atlassian 1.2 万条评论，2026-12-19 r1440B 实拉；逐串判重 `可采纳率` 0 · `actionability prediction` 0 · `95.2%` 0）
+- **★先认清基率**：有确定标签的评审意见里只有 **32.8%–52.2%** 真被采纳，且采纳后的改动**常常落在被评代码位置之外**——所以"评论定位准"不等于"会被做"。
+- **★可采纳性可预测、可当闸门**：微调模型的预测力与强零样本 LLM 相当但误报更少；按 95% 验证召回策略做的闸门，平均保留 **95.2%** 会被采纳的意见、过滤掉 **22.3%** 不会被采纳的。
+- **判据**：① 批量产出评审/建议时先设**条数上限**再排序，不按生成量交付；② 闸门指标看"漏掉该做的"（召回）不看准确率；③ 采纳与否以**事后是否真改**为准，不用作者回复当证据。**提升层**：工作流（评审交付）/ 工具（可采纳性打分）。触发词：actionability、32.8–52.2%、95% 召回闸门、改动落在原处之外。
