@@ -12858,3 +12858,8 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★长期会话的历史损坏有特征症状**：provider 报 `tool_use.input` 字段缺失一类校验错，通常是历史陈旧或工具 schema 变更留下的残骸，正解是开新会话，而不是反复重试同一轮。
 - **与既有条分工**：既有条管"何时压、压什么、怎么记账"，本条管**会话生命周期与重置口径**（含 idle 计时的排除项），重叠约 30%。
 - **提升层**：工作流（会话治理）/ 工具（重置与压缩的开关）。触发词：会话不会自动重置、idleMinutes 不算心跳、/compact 带指令、tool_use input 缺字段、历史损坏。
+
+## r1423C-1 · 回退是"移指针"、分叉是"复制"：成本按导航形状算，回退不撤销外部动作，超预算就整次失败（来源：docs.openclaw.ai `web/control-ui`，96,409 B，2026-12-18 r1423C 实拉全文；逐串命中 `Rewinding does not undo external actions` / `move only its active branch, so neither copies the transcript` / `their cost follows the shape and size of that navigation rather than the stored message bytes` / `Forking a conversation copies its history incrementally` / `that rewind or fork fails without changing the conversation`）
+- **★两个操作在存储层的动作不同，代价也就不同**：**回退（rewind）与切分支只移动"活动分支"指针，不复制转录**——成本随**历史导航的形状与大小**走，**不随已存消息的字节数**走（远处分支的选择要由后台对账重新发布）；**分叉（fork）则是增量复制历史**，成本跟着被复制的历史量涨。判据：**"想要另一条路"先用 rewind 试，确定要留存才 fork**——用 fork 做探索会让存储与成本一起膨胀。
+- **★回退只回填输入框，不回滚世界**：rewind 把该条消息与其附件装回 composer（**覆盖已有草稿**），并**不撤销任何外部动作**——已经发出去的消息、已经改过的文件、已经调过的工具都在。判据：**改失败消息之前先问"外部副作用能不能回收"**；不能回收就先补一步补偿动作，再回退重发，否则会重复执行。
+- **★超预算就整次失败，不半改**：若被选消息、单个事件或导航元数据**超出安全内存预算**，这次 rewind/fork **直接失败且不改动会话**（其他会话仍可用）；官方给的处置是**导出转录再检查**，而不是"再试一次"。→ 判据：**结构操作要么完成要么原样**——半完成的分支比没有分支更难排查。**提升层**：工作流（探索用 rewind、留存用 fork）/ 工具（预算失败后的导出复核）/ 可复用 Skill（"回退不等于撤销"）。触发词：Rewind to here、active branch、copies history incrementally、does not undo external actions、safe memory budget、Export the transcript。

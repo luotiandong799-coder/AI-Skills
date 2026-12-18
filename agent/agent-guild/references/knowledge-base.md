@@ -2190,3 +2190,10 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★默认值方向相反各有理由**：不复制父转录＝省上下文；注入起始消息＝保语境。两者都写死为默认，说明"继承"不是一刀切开关。
 - **★判据**：新建子会话/子线程时逐项表态——配置、转录、模型、起始消息各继承还是重取；不表态就是让实现默认值替你决定，事后极难察觉。
 - **提升层**：工作流（会话继承四问）。
+
+## r1423C-2 · 入站消息队列的四种模式与三个门槛：能合并的前提是"同路由同授权同执行设置"，丢消息的三种代价不同（来源：docs.openclaw.ai `concepts/queue`，35,536 B，2026-12-18 r1423C 实拉全文；逐串命中 `Messages must share routing, authorization, and execution settings` / `Messages from channels using durable ingress admission` / `The cap decides how many turns a backlog gets, never which text the model reads` / `The notice contains no message text and is lost if the Gateway restarts` / `reject the newest message when the queue is already full` / `A parallel batch that launched before the steer arrived is never skipped`）
+- **★四种模式回答的是"我忙着的时候新消息怎么办"**：`steer`＝插进正在跑的 run（含工具执行中）；`followup`＝不插，排成后续 turn；`collect`＝不插，**在静默窗口后把兼容的消息合并成一**个后续 turn；`interrupt`＝中止当前 run 再跑最新消息（**这次取消不会被重启恢复续上**）。
+- **★能合并的三个门槛，缺一不可**：消息必须**共享 routing、authorization 与 execution settings**，且**不得各有独占的准入生命周期**——所以走持久入站准入的渠道（Discord、Telegram 这类）`collect` 会**退化成 `followup`**：一条消息一个准入生命周期，不能让一个来源先提交、另一个后拒绝。判据：**"看起来同类"不等于"可以合并"**——合并前先问这三项是否真的相同。
+- **★cap 与 drop 是两件事：cap 限轮数，drop 决定丢什么**：`cap` 只限制"积压能占几轮"，**不决定模型读到哪些文字**；`drop: summarize`（默认）把超出 cap 的最旧消息**并成一轮**、每条保留全文与各自的发送者/会话上下文；`drop: old` 直接丢最旧、模型读不到其正文，只收到一句**不含消息文本**的系统通知（**Gateway 重启即丢**）；`drop: new` 拒绝最新那条。判据：**"限流不能悄悄吞掉内容"**——要可读就 summarize，要省 token 才用 old，且必须知道 old 的通知是易失的。
+- **★steer 的边界是"批"而不是"条"**：已经在跑的并行批次**永不被跳过**；steer 已在等待时新起的批次改为顺序执行、只跑第一个可执行调用；每条批结束、stop hook 之前检查 steer，并在**工具结果之后、下一次模型决策之前**可见。→ 判据：**别承诺"插话立刻中断工具"**——真要打断当前 run 用 `interrupt`，要中止个别工具用发送侧的显式中断。
+- **判重**：`agent/agent-guild` Cap35 已覆盖"改向 vs 中止""可见≠已消费"；本条补**四模式的语义差异、collect 的三门槛与退化、cap/drop 三策略的代价、steer 的批边界**，重叠约 40%，独有增量约 60%。**提升层**：工具（queue 配置与优先级：会话覆盖 > 渠道 > 全局 > 默认 steer）/ 工作流（积压治理）/ 可复用 Skill（"合并前验三同"）。触发词：/queue steer、followup、collect、interrupt、quiet window、cap、drop summarize/old/new、durable ingress、exclusive admission lifecycle、parallel batch。

@@ -27605,3 +27605,8 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★成本是"额外一次模型调用"，命中不了前缀缓存就要重算整段对话**：默认 `everyToolCalls: 0` 时约每个 `everyMinutes` 触发一次；打开 `everyToolCalls` 等于加第二个触发器、审阅更早更密；而 `A review that misses the provider cache processes the whole conversation again`——**长会话上一次未命中就是几十万 token**。→ 判据：**自审阅的性价比取决于"审阅请求能不能复用主对话的前缀缓存"**；缓存打不中就变成每 N 分钟重读一遍全文。
 - **判重**：`Advisor` 插件本体、五形态清单、`fork` 式审阅、纠正沿用 run 权限、缓存未命中重算，全库 0 命中（既有 r1420B"自审阅"讲的是交付前自查清单，本条讲**运行中第三方插话式纠偏的机制与成本**，重叠约 15%）。**提升层**：工作流（运行中纠偏）/ 可复用 Skill（五形态检查表）。
 - 触发词：自审阅、运行中纠偏、跑偏五形态、一句纠正、下一步之前、run 结束丢弃、审阅成本、everyMinutes、缓存未命中重算。
+
+## r1423C-3 · 答复待答问题是独立通道：按"提问者权限＋当次 run"校验，可能已提交但没收到确认就绝不重发（来源：docs.openclaw.ai `concepts/queue` 35,536 B / `web/control-ui` 96,409 B，2026-12-18 r1423C 实拉全文；逐串命中 `goes to that question before ordinary queue handling` / `checks the answer against the question creator's permissions and active run` / `Changed permissions or a closed creator produce an explicit refusal` / `OpenClaw reports that uncertainty and does not resend it as steering or a followup`）
+- **★答复先于排队规则被投递**：纯文本答复**先进那条待答问题**，再走普通队列处理——即使原生 CLI 不支持 steer 也一样。所以"我在忙的时候回了一句"不会变成排队消息，而是被当作对该问题的回答。判据：**界面上有未答问题时，先答问题再发言**，否则你的补充会被当成答复吃掉。
+- **★校验的是"提问创建者的权限＋那条活动 run"，不是你下一轮选的模型**：权限已变更、或提问的创建者已关闭 → **显式拒绝**，不会悄悄开新轮。反过来也成立：**回答一个问题不授予 agent 任何新权限，也不延长显式 run 预算**（既有条目已证）。判据：**答复通道的授权主体是"谁问的、当时那次 run"**，不是"我此刻的身份"。
+- **★"可能已提交但确认丢了"只报不确定，不重投**：若答复可能已提交而确认丢失，系统报告这一不确定性，**不会把它当 steer 或 followup 重发**；稍后的投递失败或来源清理失败也**不使答复变成可重放**，而不确定性本身**不取消**原来的 agent run。→ 判据：**带副作用的答复只能靠"查会话"而不是"再发一次"来确认**——重发会把一次操作变成两次。**提升层**：工作流（确认丢失的处置路径）/ 可复用 Skill（"答复=一次性提交，不重放"）。触发词：pending question、answer before ordinary queue handling、question creator's permissions、closed creator、explicit refusal、confirmation lost、does not resend、no replay。
