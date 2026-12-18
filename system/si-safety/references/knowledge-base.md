@@ -415,3 +415,12 @@
 - **★策略三层与真相归属**：请求的 `tools.exec`（意图）→ 主机审批文档（**可执行的唯一真相**）→ 合并结果；节点与网关是"与"关系；网关配置不可读时明说"最终运行时策略无法计算"，不假设。改策略是**整体替换 + hash 乐观锁**（并发编辑被拒而非覆盖）、`rules` 必填、畸形 UTF-8 在替换前拒收。关掉 `allowAlways` 只拦新审批，存量授权保留；网关与执行主机需同步升级，老网关漏字段会导致连 `Allow once` 都被拒。
 - **判重**：`id64_`、`always allow here`、`enforceable source of truth`、`spawn boundary`、`grantExpiryDays` 全库 0 命中；与 wb-tool-governance r1407A-2（启动级硬闸）分工：那条讲能力被砍，本条讲能力如何被批准。重叠约 20%。
 - **提升层**：工具（审批 CLI 语义）／工作流（权限排查顺序：意图→真相→合并）／可复用 Skill（授权粒度判据）。
+
+## r1422C-2 · 读写凭据分离：读走 App 安装令牌、写留个人登录（来源：docs.openclaw.ai `help/scripts`，3,700 B，2026-12-18 r1422C 实拉全文；逐串命中 `to use a GitHub App installation token for repo-scoped read calls` / `as a comma-separated override for the read permission subset to request` / `This leaves normal`）
+
+- **★同一台机器上准备两套凭据，而不是一套万能凭据**：读类调用走 GitHub App 的 **installation token**，只授 `repo-scoped read calls`；个人登录保持原样、专门留给写操作。→ 判据：让 agent 做的只读检索（读仓库/读 Issue/读文件）与人类做的写（提 PR、改设置）用不同身份，泄露面就被压到"只读"。
+- **★权限按子集申请，别按 App 全量**：可用 `OPENCLAW_GH_READ_PERMISSIONS` 以逗号分隔覆盖"要申请的读权限子集"。→ 判据：令牌能力 = 需要的那几项，不是 App 声明的那一堆。
+- **★仓库解析有确定顺序**：显式 `-R owner/repo` > 环境变量 `GH_REPO` > 当前仓库的 `git remote origin`。→ 判据：脚本里跨仓读要显式写 `-R`，别依赖"当前目录恰好是哪个仓"。
+- **★凭据以文件路径注入**：私钥走 `..._PRIVATE_KEY_FILE` 指向文件，不内联进配置或命令行；安装 ID 可显式给以跳过"按仓库反查安装"。→ 判据：密钥的唯一载体是文件 + 环境变量指针。
+- **判重**：`installation token`、`gh-read`、`OPENCLAW_GH_READ_PERMISSIONS` 全库 0 命中；与既有"最小权限/只读账号"条重叠约 30%，本条增量是**同一工具内读写分身份 + 权限子集覆盖 + 仓库解析三层顺序**这套具体做法。
+- **提升层**：工具（凭据分离）／工作流（agent 只读检索的接法）。触发词：installation token、gh-read、读写分离、仓库级只读、权限子集、GH_REPO、-R 指定仓库。

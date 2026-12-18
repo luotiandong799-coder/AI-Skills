@@ -524,3 +524,12 @@ modules: EI,TI
 - **与既有条分工**：既有条讲工具白名单、exec 天花板与网关旁路；本条讲**策略引擎自身的断言边界**，重叠约 25%。
 - **提升层**：工具（治理证据口径）/ 工作流（审计结论措辞）/ 可复用 Skill（"合规≠安全"的表述模板）。
 - 触发词：配置合规不等于运行态、alsoAllow 记放宽、未列名 agent 不静默通过、基线只比不变弱、attestation 哈希。
+
+## r1422C-1 · 操作终端是不受限宿主壳：开关能热关、旧会话不复活、与 agent 沙箱互斥（来源：docs.openclaw.ai `web/control-ui/panels`，39,046 B，2026-12-18 r1422C 实拉全文；逐串命中 `an unconfined host shell that inherits the Gateway process environment` / `closed sessions do not return` / `cannot change it; change the launch environment and restart the Gateway to change it` / `OpenClaw refuses terminal sessions for agents with`）
+
+- **★终端是宿主权限本身，不是"一个方便的工具"**：`an unconfined host shell that inherits the Gateway process environment`——网关能读的凭据它都能读、网关能写的配置它都能写，而且**直接写文件绕过 `OPENCLAW_CONFIG_READONLY` 这类配置级只读**。→ 判据：给"人工接管壳"定级时按**宿主权限**定，不按聊天工具定；能开终端的人 = 能改这台机器的人。
+- **★关是热生效、且是"取消"不是"挂起"**：关闭开关立即关闭已附着、已分离、会话持有的终端并**取消待开**；重新开启只允许新会话，`closed sessions do not return`；UI 要重载才拿到更新后的内容安全策略。→ 判据：把终端当"会被随时收回的租约"，不要当可恢复的持久会话；脚本别假设自己跨开关存活。
+- **★部署级一票否决只认启动环境**：`OPENCLAW_DISABLE_GATEWAY_LOCAL_TERMINALS=1` 在进程环境里设，`cannot change it; change the launch environment and restart the Gateway to change it`；它只挡网关本地终端，**保留已连接节点上的授权终端**。→ 判据：真正不想让人拿到宿主 shell 的场景，靠启动环境而不是配置项；"挡住网关本地"≠"挡住所有节点"。
+- **★与 agent 沙箱模式互斥**：`OpenClaw refuses terminal sessions for agents with` `sandbox.mode: "all"`，且把活跃 agent 改成该模式的瞬间会关闭它已有的与在飞的终端会话。→ 判据：加强隔离的动作要预期"手头那台终端会断"，先保存再改。
+- **判重**：`OPENCLAW_DISABLE_GATEWAY_LOCAL_TERMINALS`、`closed sessions do not return` 全库 0 命中；与 wb-tool-governance `r1407A-2 启动级硬闸` 同族（都讲"配置改不了的闸"），重叠约 45%，本条增量是**交互式终端这一执行面的开关语义**（热关即取消、旧会话不复活、UI 需重载）与**和沙箱模式的互斥**。
+- **提升层**：工具（终端执行面治理）／可复用 Skill（宿主壳定级与租约心态）。触发词：operator terminal、宿主 shell、gateway.terminal.enabled、热关闭、旧会话不复活、sandbox all 拒开、配置只读可被绕过。

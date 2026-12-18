@@ -369,3 +369,12 @@
 - **★预加载按路由切分，不要全量预载**：`preloading every route trades one navigation's latency for unnecessary downloads on every other navigation`——只激活当前路由的预载清单。→ 判据：**"都预载好"等于把一次导航的延迟摊到每次导航**。
 - **判重**：全库 `immutable`/`max-age` 多处，但"档位与内容指纹绑定 + `Vary` 义务 + 禁止按请求重压缩 + 按路由预载"这一组合 0 命中；r1419A-2 讲官方源 `503 + no-store`（失效语义），本条讲**交付物自身的缓存分档**，重叠 <25%。**提升层**：工具（响应头三件套）/ 工作流（构建期压缩、按路由预载）/ 可复用 Skill（交付链接命名规则：带哈希才敢长缓存）。
 - 触发词：缓存策略、改完不生效、旧版本、Cache-Control、immutable、no-store、Vary、preload。
+
+## r1422C-3 · 完成投递的路由回退链：先是"发到哪"，再谈"发没发"（来源：docs.openclaw.ai `help/faq/skills-and-automation`，14,492 B，2026-12-18 r1422C 实拉全文；逐串命中 `Completion-mode subagent delivery prefers a bound thread or conversation route when one exists` / `the result falls back to queued session delivery instead of posting immediately` / `Lowercase, wrapped forms, and trailing tokens remain visible` / `passed to the parent as`）
+
+- **★子代理完成投递按三层路由回退**：① 有绑定的 thread/会话路由就用它；② 完成来源只带渠道时，回退到**发起方会话存下的路由**（`lastChannel`/`lastTo`/`lastAccountId`）；③ 既无绑定路由也无可用存储路由 → 直投可能失败，结果 `falls back to queued session delivery` 而不是当场发。→ 判据：**"没收到"先查路由解析到了哪一层**，再查发送；失效/过期目标同样强制走队列或最终失败。
+- **★"不可投递"只认整段大写 `NO_REPLY`**：隔离任务的最终文本 trim 后**整段是 `NO_REPLY`（全大写）**才被判为不可投递，且连队列兜底投递一起抑制；`Lowercase, wrapped forms, and trailing tokens remain visible`。→ 判据：抑制投递的判定要"整段精确匹配"，任何包裹、小写、带尾词都当正文发出去——宁可多发一条，不可静默吞掉。
+- **★必需完成的子任务，空输出也是交付物**：`NO_REPLY` 或空输出会以 `(no output)` 上抛父级，让父级可见地处理或重试；已记录的完成事实与来源投递事实会**抑制重复投递**；满足义务的是**最终结果**，不是过期进度。→ 判据：空不等于无；"完成"与"已送达"是两条账。
+- **★执行完成 ≠ 投递完成**：完成通知没送到时，用 `/subagents list` → `info` → `log` 顺着查，别重跑任务；网关日志才是投递失败的真凭据。
+- **判重**：`lastChannel`、`queued session delivery`、`(no output)` 全库 0 命中；与 r1422B/A 既有 `NO_REPLY` 条（"只有显式 NO_REPLY 才算成功/抑制"）重叠约 35%，本条增量是**大小写与整段匹配口径** + **三层路由回退链** + **队列兜底语义**。
+- **提升层**：工作流（投递排障顺序：路由→口径→证据）／可复用 Skill（状态机两账分离）。触发词：完成没收到、路由回退、queued session delivery、(no output)、NO_REPLY 大写、执行完成不等于投递。
