@@ -5397,3 +5397,13 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **与既有条分工**：既有条讲日志分层与复现最小化；本条讲**性能类问题取证顺序与分段口径**，重叠约 25%。
 - **提升层**：工具（cpuprofile / sync-io trace / 分段计时）/ 工作流（先取证后改码）/ 可复用 Skill（"慢"的三类归因清单）。
 - 触发词：先测后插桩、四段计时、loadAndRegisterMs 不含校验、trace 走 stderr、remain-on-exit、同步 IO 阻塞。
+
+## r1426B-3 · 内存问题先按"涨 / 不还"二分：合成层与堆外分配器页是两个正交成因（来源：GitHub `ycnaFancy/dsh-renderer-memory-guard` README，2026-12-18 r1426B 实拉）
+
+- **★二分法先于手段**：长会话 JS 堆约 300 MB，renderer 私有内存可到 1.6 GB+。两个独立来源——① **合成层 texture**：`overflow-y:auto` 让 Chromium 为整段消息建一张撑满全高的贴图（69 条消息 ≈ 43000px ≈ 259 MB，极长会话 1.15 GB）；② **堆外分配器页**：Blink/PartitionAlloc/Skia 的页只在有人主动要回时才归还 OS。前者治"涨"、后者治"涨了不还"，互不替代。
+- **★治涨＝改布局不改程序**：把滚动容器 `overflow-y` 钉成 `hidden !important`，自己补回 wheel/PageUp/PageDown/Home/End/方向键滚动（先放行宿主滚动，`setTimeout` 检查 `scrollTop` 未变才自己滚）。实测合成层像素 9163 万→969 万（约 350 MB→37 MB），视觉与交互不变，卸载即恢复。
+- **★治不还＝主动要回**：一次 `Memory.simulatePressureNotification{critical}` + `HeapProfiler.collectGarbage`，1665.6 MB→1122.7 MB（-542.9 MB），30 秒内不回升。
+- **★回收脚本自身要有增长门控**：`--min-growth` 30 MB / `--force-every` 3 分钟，避免对平坦堆空转（连跑两轮 171.4→171.1 MB）。
+- **★"恢复"手段选错会放大故障**：对 browser-level `Page.reload` 实测 renderer 一秒内崩溃，正确做法是关 `dsh-app` target 由宿主重建页面，故 `--auto-revive` 默认关闭；单实例锁要能接管已死 PID 的陈旧锁（与 r1259C 互补：那条讲别把锁当存活证据，本条讲可安全接管）。
+- **判重**：`合成层`/`堆外分配器`/`增长门控` 在桌面渲染内存语境 0 命中；与既有"上下文压缩"分工——那条减 token，本条减进程内存。**提升层**：工具 / 模型（长会话可用窗口）/ 工作流（两分法排查）。
+- 触发词：长会话内存暴涨、合成层 texture、350MB 降到 37MB、堆外页不归还、压力通知回收、增长门控、Page.reload 崩 renderer、陈旧锁接管。
