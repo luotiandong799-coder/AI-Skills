@@ -2,7 +2,7 @@
 name: wb-agent-native-cli
 description: >-
   把"只有图形界面、只能靠截图点击"的软件包成一层 CLI，让它变成 agent 可直接调用、可组合、可验证的原生工具。当任务要反复操作某个桌面应用、视觉自动化又慢又脆，或需要给某个服务/软件做一层 agent 友好入口时使用。方法：先判"是否值得包壳"、7 阶段 harness 流水线、真软件真产物验收、零配置安装并同源生成 SKILL.md。不适用：一次性点两下的操作（直接 GUI 更快）、已有官方 API/CLI 的软件（直接用）。
-version: 1.15.0
+version: 1.16.0
 display_name: 把软件变成 Agent 原生 CLI
 display_name_en: Agent-Native CLI Harness
 agent_created: true
@@ -173,3 +173,11 @@ modules: EI
 - **判据**：报"任务没跑"前先算窗口——落在半开区间的右端点、写成了等端点的空窗口、或窗口时区被当成排程时区，是三种最常见的"静默不跑"。
 - **提升层**：工具（窗口参数语义）／工作流（跨时区排班核对）。
 - 触发词：执行窗口、半开区间、24:00、空窗口、窗口时区、active-hours。
+
+## r1419C-1 · CLI 的三条硬语义：非交互≠只读、只读有专属姿态、退出码编码"有没有动过状态"（来源：docs.openclaw.ai `cli/doctor/running` 38,078 B，2026-12-18 r1419C 实拉；逐串命中 `suppresses prompts, not writes` / `For read-only diagnosis, use` / `and names the blocker; no state migrations ran` / `left deferred at final validation exit` / `pending work can still exit` / `Scripted callers must still check the process exit status`）
+
+- **★给 CLI 封壳时必须把"交互性"与"写权限"拆成两个正交维度**：`--non-interactive` 只压提示（prompts），**不阻止写**；真正的只读要走专属姿态（`--lint` / `--json` 之类），且官方明说"普通的非交互运行也可能复制旧配置、迁移状态"。→ 判据：**把 --non-interactive 当只读用，是整个封壳里最容易踩的坑**；agent 侧要默认走只读姿态，写必须是显式请求。
+- **★退出码要编码"有没有动过状态"，不是只编码"成不成功"**：`2` = 无法解析配置/定位数据库目标，**一次迁移都没跑**，并点名阻塞项；`1` = 配置非法或有必需的迁移被延后到最终校验；`0` = 跑完且没有待办。→ 判据：**同一个 `1` 里混着"检查没通过"与"该做的没做"**，封壳层要按码分流：`2` 直接停手不再重试，`1` 读完报告错再决定。
+- **★"打印完成"不等于成功**：进程退出状态必须单独查，因为检查完成后仍可能崩在收尾阶段。→ 判据：**日志里的完成行与退出码是两份证据**，只读日志抓不到尾部崩溃。
+- **判重**：`非交互不等于只读`、`句柄泄漏` 全库 0 命中；与既有"超时≠同意"同向，本条补 CLI 姿态维度与退出码语义。
+- **提升层**：工具（CLI 封壳契约）/ 可复用Skill。触发词：非交互≠只读、只读姿态、退出码 0/1/2、阻塞项点名、完成行不等于成功。

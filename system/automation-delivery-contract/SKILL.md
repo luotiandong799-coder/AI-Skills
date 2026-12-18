@@ -308,3 +308,11 @@ description: >-
 - **★游标分表，不许互换**：report 游标与 preview 游标属于不同表。→ 判据：同一作业的多种"位置"要显式命名，混用会跳行或重读。
 - **★不可接受的条目单独处理**：兜底（fallback）行不允许被 accept；分类失败要**换新 run ID 重试**，不在旧 run 里硬塞。→ 判据：**审阅通道只接受"有证据的分类"**，兜底值走重试而不是走审批。
 - **提升层**：工作流（分批上线的三段式）/ 工具（审阅哈希设计）。触发词：preview/accept/apply、前 10 行事务回滚、单波 100 行、reviewHash 只绑不可变、游标分表、fallback 不可 accept。
+
+## r1419C-2 · 写文件前再核一次"提案依据是否还是当前状态"：变了就不写、保留新文件并报错（同来源 `cli/doctor/running` 38,078 B，SHA 同上；逐串命中 `it checks that the selected root config file still matches the source of that proposal` / `If its contents or selected path changed before the write, Doctor preserves the newer file` / `leaves the pending config fixes unwritten, and exits with an error` / `names the file that was written, and reports whether the write was rolled back`）
+
+- **★写前一致性校验（提案新鲜度）**：在真正落盘前，重新确认目标文件仍等于当初生成提案时读到的那一份——**内容变了、连路径被换了都算失效**。失效时：**保留更新后的文件、把待写的修复留在未写状态、以错误退出**，要求人重跑以审阅新提案。
+- **★不覆盖别人的新改动优先于"把这次任务做完"**：并发编辑下，正确行为是**作废自己的提案**，而不是把旧提案盖上去。
+- **★写后失败必须回报三件事**：写到了哪个文件、有没有回滚、恢复是否已确认。→ 判据：**"保存成功但后续处理失败"是最难排查的一半状态**，只报"失败"等于把烂摊子留给下一个人。
+- **判重**：与 `wb-execute-discipline` KB 的"写前再核对 session revision"（r875B，会话写入）内核同源，本条是**文件写入 + 提案作废 + 回滚回报**的应用面，重叠约 45%，独有增量在"不覆盖、作废并报错"与"回滚与否必须明说"。
+- **提升层**：工作流（写前校验）/ 工具（提案新鲜度）。触发词：写前再核、提案失效就不写、不覆盖新文件、回滚要明说。

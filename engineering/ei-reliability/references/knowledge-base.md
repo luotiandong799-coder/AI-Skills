@@ -2814,3 +2814,12 @@
 - **★判据**：给 on-exit 配"失败重试"是设计错误——要么让被监视命令自己幂等可重跑，要么把重试放在命令内部；对 at 作业，则要分清"永久错误"与"可重试错误"，否则会白等一轮重试。
 - **提升层**：工作流（触发型作业的终点判定）／可复用 Skill（重试单位选择）。
 - 触发词：on-exit、at 作业、瞬时错误也终结、auto-disable、重试单位。
+
+## r1419C-3 · 维护型命令的取消与退出语义：信号只取消"准备"，已受理的活要收尾，被停的服务要复原（来源：docs.openclaw.ai `cli/doctor/running` 38,078 B，2026-12-18 r1419C 实拉；逐串命中 `SIGINT and SIGTERM cancel Doctor's preparation before it stops a Gateway or starts repairs` / `If repair already owns state, Doctor settles its admitted work and restores any service it stopped before exiting` / `stderr names the active resources 10 seconds later` / `exit status 143` / `That line means the command's work finished` / `each have a 60-second asynchronous wait limit`）
+
+- **★取消分两个阶段，语义不同**：**修复尚未开始**时，信号取消的是"准备阶段"，不留下半改状态；**修复已经持有状态**时，取消不再打断，而是**把手上的工作做完（settle admitted work）、把停掉的服务恢复、再退出**。→ 判据：**"按了 Ctrl-C 就等于什么都没发生"是错的**——中断的语义取决于已经越过了哪条线，设计时要显式划这条线。
+- **★句柄泄漏要能被点名**：工作已结束但仍有未关闭句柄把进程吊住时，**10 秒后 stderr 报出活跃资源名**，随后在 Linux/macOS 上以 SIGTERM 结束（退出码 143）；官方明说**这一行意味着命令的活已经干完了**，应写进缺陷报告而不是当失败重试。
+- **★每个前置阶段要有异步等待上限并点名阶段**：包根发现、配置加载、依赖探测各 **60 秒**上限；超时回报**是哪个阶段**，并建议用调试开关 + 只读自检 + 进程诊断报告复现。→ 判据：**卡住不给阶段名，等于把排障成本全丢给下一次**。
+- **★"延迟检查"不能替代一次成功巡检**：可选检查延后时，底层快照失败仍要以错误退出——**延后不等于通过**。
+- **判重**：`句柄泄漏` 全库 0 命中；`取消语义` 既有条目讲的是批次 steering 与并行 settle（r948C-3），本条是**维护命令的信号阶段划分 + 泄漏点名 + 阶段超时**，重叠约 35%。
+- **提升层**：工作流（取消协议）/ 工具（退出码 143 的含义）。触发词：取消只取消准备、settle admitted work、10 秒句柄点名、143 等于完成、阶段 60 秒上限。

@@ -307,3 +307,8 @@
 - **★reviewHash 绑 release/source hash/分类/类别，排除 journal 状态**，全程有效。
 - **★游标分表不互换；fallback 行不可 accept，失败分类换新 run ID 重试**。
 - **提升层**：工作流 / 工具。触发词：三段式上线、事务预演回滚、reviewHash、游标分表。
+
+## r1419C-2 · 写前提案新鲜度与回滚回报（同来源，38,078 B；逐串命中 `preserves the newer file` / `reports whether the write was rolled back`）
+- **★落盘前重核目标文件是否仍等于提案依据**（内容与路径都算），变了就作废提案、保留新文件、报错退出。
+- **★写后失败须回报：写了哪个文件 / 是否回滚 / 恢复是否确认**。
+- **提升层**：工作流 / 工具。触发词：提案新鲜度、不覆盖新改动、回滚回报。
