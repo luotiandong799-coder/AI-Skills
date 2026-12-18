@@ -2453,3 +2453,13 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **提升层**：工具（结果压缩边界）／可复用 Skill（安全清单写法）。
 - 触发词：tool_result 压缩、保持原样、fail-open、超时输出不动、规则缓存上限。
 
+
+## r1428A-5 · 输出侧省下的 token 是「反事实」：只能报带区间的估计；要实测必须留 10% 不干预对照组（来源：GitHub `headroomlabs-ai/headroom`·README.md SHA `7cba3333` 37,427B，2026-12-18 r1428A 经 GitHub MCP 实拉；逐串命中 `Verbosity steering` / `Output savings are counterfactual` / `95% CI 27.7%` / `HEADROOM_OUTPUT_HOLDOUT=0.1` / `headroom learn --verbosity` / `HEADROOM_OUTPUT_SHAPER=1`）
+- **★verbosity steering 追加在 system prompt 末尾**（"be terse, don't restate context"），这样 **prompt cache 仍命中**；默认关，`HEADROOM_OUTPUT_SHAPER=1` 开；覆盖 Anthropic `/v1/messages` 与 OpenAI 兼容 `/v1/chat/completions`、`/v1/responses`，统一 `output_shaper:*` 标签。→ 判据：要改输出长度，提示加**末尾**——加在开头＝打掉前缀缓存。
+- **★输出侧省的是"反事实"**：看不到模型"本来会写什么"——只能报**估计＋置信区间**并标注：`Reduction: 31.7% (95% CI 27.7% … 35.7%) [estimated]`。
+- **★要实测就留对照组**：`HEADROOM_OUTPUT_HOLDOUT=0.1` 留 10% 会话**不施 shaping** 作对照 → 面板那栏从 estimated 变 `measured`（带区间）。
+- **★免配置的"简洁度"**：`headroom learn --verbosity` 读过往会话学用户耐心档位（先 dry run，`--apply` 才保存并应用到运行中的代理）；cache 模式（默认）**从不重读**学到的档位（中途改＝打爆缓存），`--apply` 用 `HEADROOM_VERBOSITY_LEVEL` 钉住。
+- **★热同步的边界**：wrap 复用已运行的代理时，其环境在启动时已快照——之后再 export 不生效；wrap 经 loopback `POST /admin/runtime-env` 热同步当前设置（共享代理的覆盖是全局的，最后一次显式设置为准）。
+- **与既有条分工**：本技能既有条管"输出侧怎么短"；本条补**输出侧收益的度量口径（反事实→估计＋CI→10% 对照）＋提示追加位置保缓存**，重叠约 20%。
+- **提升层**：工作流（输出侧收益度量）／工具（verbosity 档位）／可复用 Skill（反事实指标的报告模板）。
+- 触发词：反事实、counterfactual、output savings、HEADROOM_OUTPUT_SHAPER、OUTPUT_HOLDOUT、estimated vs measured、verbosity steering、HEADROOM_VERBOSITY_LEVEL、system prompt 末尾。

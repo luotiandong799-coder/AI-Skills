@@ -12871,3 +12871,41 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **★限流只降读，不降写**：阈值命中后只对下一次读类工具调用生效，写盘/命令执行/状态查询不受影响。→ 判据：降级按影响面限域，别做全局刹车。
 - **判重**：`只降读`/`静默条件`（后者仅命中安全告警静默，语义不同）；与既有「压缩阈值触发」分工——那条管**压缩**，本条管**提示与读类限流**。**提升层**：模型（每步运行态）/ 工具（成本闸）/ 工作流。
 - 触发词：每步重算、空闲即消失、dispatchThreshold 20、costThreshold 80000、每轮一次、派子 agent 静默、只降读类。
+
+## r1428A-1 · 缓存优先的活区压缩：只压新增字节、冻结前缀逐字节不动；冷前缀才是唯一可重写时刻（来源：GitHub `headroomlabs-ai/headroom`·README.md SHA `7cba3333` 37,427B + `docs/content/docs/cache-optimization.mdx` SHA `0d5ffb6b` 5,775B，2026-12-18 r1428A 经 GitHub MCP 实拉；逐串命中 `Live-zone compression` / `only new bytes are compressed` / `The frozen prefix stays byte-identical` / `never rewrites prompts` / `skips automatic --memory context injection` / `Cold-prefix recompaction` / `A proxy in cache mode (the default) never re-reads the learned level`）
+- **★活区压缩（Live-zone）**：只压**新增字节**（fresh tool output、latest turn），**冻结前缀逐字节一致** → provider 的 KV-cache 存活，**历史永不丢弃**。→ 判据：**要压的是"活区"不是"全部上下文"**——改写已缓存的前缀＝省一点 input、丢掉 0.1× 的缓存读折扣，净亏。
+- **★CacheAligner 只报不改**：默认关、proxy 内硬禁用（detector-only）；只输出 `warnings` / `stable_prefix_bytes`·`stable_prefix_tokens_est`·`stable_prefix_hash` / `prefix_changed` / `markers`，**从不重写消息**；前缀逐字节一致才复用 provider 缓存。折扣口径：Anthropic 缓存读 0.1×（省 90%，写 +25%，TTL 5 分钟）·OpenAI 前缀缓存省 50%（≥1024 tokens）·Google CachedContent 省 75%（≥32,768 tokens）。
+- **★cache 模式（默认）vs token 模式**：`--mode cache` 只压最新增量、其余原字节转发；Anthropic 路径的 cache 模式**跳过自动 `--memory` 注入**（注入会动前缀），要自动 memory 才用 `--mode token`；cache 模式**不重读学到的 verbosity 档**（中途改档＝打爆 prompt 缓存），`--apply` 用 `HEADROOM_VERBOSITY_LEVEL` 钉住。
+- **★冷前缀重压缩：唯一可重写前缀的时刻**：逐字节转发只在缓存**还热**时划算；空闲超过 provider 缓存 TTL 后缓存已死、原样重发毫无收益——**confirmed-cold** 回合才触发 cold-prefix hook 重压整段前缀（跨轮去重＋丢弃被取代的读＋无损折叠）再重新缓存；warm 回合误判会打爆暖缓存，所以读真实 TTL（Claude Code 从 cache-control 环境变量取精确值，其他 provider 学习得来）。对每轮把 reasoning 当纯文本重发的模型（Kimi/GLM/DeepSeek）：热轮压 reasoning、冷轮丢弃。二者默认关。
+- **与既有条分工**：r1180A-1 管「同一结果只折叠一次、之后逐字节相同」；r1240A-1 管「哪些动作会打散前缀」；本条补**活区/冻结前缀的分界（只压新增字节）＋CacheAligner 探测不改写＋cache/token 模式＋冷前缀唯一重写窗**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（只动活区的压缩纪律）／工具（前缀稳定性探测）／可复用 Skill（缓存账：压前先算折扣）。
+- 触发词：live-zone compression、活区压缩、frozen prefix、冻结前缀、CacheAligner、stable_prefix_hash、prefix_changed、mode cache、mode token、cold-prefix recompaction、冷前缀、confirmed-cold、HEADROOM_VERBOSITY_LEVEL。
+
+## r1428A-2 · 压缩收益按「内容类型×重复度」报区间：四场景 21–57%、重复 JSON/日志 90%+、散文几乎不压；短对话与纯散文直接跳过（来源：同上 README + `docs/content/docs/how-compression-works.mdx` SHA `ea7472bb` 9,238B + `savings.mdx` SHA `02ed3eda` 3,425B，2026-12-18 r1428A 实拉；逐串命中 `Savings scale with how repetitive the payload is` / `prose and already-dense output compress very little` / `blocks under the Kompress` / `come back byte-identical` / `0.21 ms p50 on a 10K-token JSON` / `append-only, file-locked event ledger`）
+- **★四场景实测（seeded·offline 可复现，`--seed 20260902`）**：Code search（100 results）**17,199→13,597（21%）**·SRE incident debugging **55,957→24,340（57%）**·Codebase exploration **58,801→33,895（42%）**·GitHub issue triage **46,067→32,429（30%）**。→ 判据：**引用收益必须带场景**；单说"省 90%"是把重复数组的特例当普适。
+- **★按内容类型的实测区间（方向性，非承诺）**：搜索结果 80–95%（合成 ~91%）·构建/测试日志 85–95%（~93%）·diff 60–80%（~70%）·HTML 70–90%（~81%）·config 40–70%（~50%）·JSON 数组（非重复、100–10,000 项）26–54%，**越重复越高**；**源码默认原样通过**（library `enable_code_aware=False`，proxy 才默认开；源码永不进 Kompress）；git status 逐字节保留。原文自陈 `no single number that holds across workloads`。
+- **★何时直接跳过**：短对话/散文（几乎没得压）；**低于 Kompress `min_input_words` 门槛的块原样返回（byte-identical）**；provider 原生 compaction 已覆盖、又不需要可逆或跨 agent 记忆时——**可能根本不需要它**。
+- **★压缩开销**：0.21 ms p50（10K-token JSON 搜索结果）·1.4 ms（100K tokens），"well under a millisecond"，不进 agent 延迟。
+- **★收益账本**：每次压缩追加一行到 append-only、文件锁的 `~/.headroom/savings_events.jsonl`，30 天保留，`headroom savings [--json] [--days 1-30]` 聚合；MCP 工具路径不知上游模型 → 记 model=`unknown` 按混合单价算，不报 $0。
+- **与既有条分工**：r1231A-2 管"沙箱节省率按任务类型分层报"（同族口径）；本条补**内容类型×重复度的区间表＋何时跳过＋账本落盘**，重叠约 30%。
+- **提升层**：工作流（何时开压缩）／可复用 Skill（收益口径：场景＋类型＋重复度三者齐报）。
+- 触发词：按重复度算、repetitive payload、散文不压、prose compress very little、min_input_words、byte-identical、skip headroom、0.21 ms、savings_events.jsonl、headroom savings。
+
+## r1428A-3 · 压缩后精度验收：delta 落在置信区间内只能说「没测出差异」，不能算提升（来源：同上 README · `python -m headroom.evals suite --tier 1` 表，2026-12-18 r1428A 实拉；逐串命中 `At N=100 a delta of ±0.03 falls inside the confidence interval` / `shows no detectable difference rather than an improvement` / `at 19% compression` / `at 32% compression`）
+- **★四组数（N 均为 100）**：GSM8K 0.870→0.870（±0.000）·TruthfulQA 0.530→0.560（+0.030）·SQuAD v2 **97% @ 19% 压缩**·BFCL **97% @ 32% 压缩**。
+- **★原文的自我否定句**：`At N=100 a delta of ±0.03 falls inside the confidence interval, so TruthfulQA shows no detectable difference rather than an improvement`——**+0.03 落在 CI 内，不许写成"提升"**。
+- **★判据**：压缩前后对比必须同报 **N / baseline / 实测值 / delta / 置信区间**；delta 在 CI 内 → 写"未测出差异"（no detectable difference）；写"持平/提升"都是过度解读。SQuAD/BFCL 用**保真度门槛**（97% at 19–32% 压缩）而不是均值差来承诺。
+- **与既有条分工**：既有「置信区间/ECE」类条目管评测统计口径；本条补**压缩场景的验收样例＋"no detectable difference"写法**，重叠约 25%。
+- **提升层**：工作流（压缩上线前验收）／可复用 Skill（delta-in-CI 判读模板）。
+- 触发词：no detectable difference、delta 落进置信区间、TruthfulQA +0.030、BFCL 97%、SQuAD v2、压缩精度验收。
+
+## r1428A-4 · 可逆 CCR、统计式保留与调用纪律：原文可回取；保留「错误项/离群值/首尾边界」按字段方差算不按关键词；user 消息默认不压（来源：同上 README + `how-compression-works.mdx` + `skills/headroom/SKILL.md` SHA `3cf18ee5` 3,421B，2026-12-18 r1428A 实拉；逐串命中 `SmartCrusher` / `field-variance statistics rather than a keyword list` / `user messages are left alone unless you pass compress_user_messages=True` / `Do not claim a savings percentage` / `HEADROOM_OFFLINE=1`）
+- **★可逆（CCR）**：原件存本地，模型按需调 `headroom_retrieve` 取回；TTL 可配（retrievable through CCR for the configured TTL）。→ 判据：**压完必须能回头拿原文**，不可回取的压缩＝丢证。
+- **★SmartCrusher 的保留规则是算出来的**：JSON 数组里保留**错误项＋统计范围外的离群值＋首尾边界**——按**字段方差统计**选，不是关键词表；CodeCompressor 按 AST 覆盖 8 种语言；Kompress-v2-base 管散文本。→ 判据：保什么要按字段分布统计定，关键词表永远会漏。
+- **★调用参数三件**：`compress(messages, model)` 只压 tool/assistant 消息，**user 消息默认不动**（要压才 `compress_user_messages=True`）→ 抓来的日志/搜索结果要放 tool 消息里；`model_limit=N` 报窗口（越近压越狠，**从不截断历史**）；`protect_recent=K` 最近 K 条里的源码不压；`HEADROOM_OFFLINE=1` 零网络跑。
+- **★它自家 SKILL 的三条 Do not**：不宣称节省百分比——打 `tokens_before`/`tokens_after`；除非明确要求别装 `[all]`/`[ml]`（基础包就够）；`CompressionMiddleware` 只给"对外提供 `/v1/chat/completions` 路由"的 app，不是给调 provider 的 app。
+- **★代理三个坑**：第三方 OpenAI 兼容 provider 必须传 `--openai-api-url`（或 `OPENAI_TARGET_API_URL`），否则 key 被发去 OpenAI → `401 Incorrect API key provided`；`headroom wrap` 起的代理是**会话级**——无 wrapped agent、且无 HTTP/WS 流量超过 grace（默认 15 分钟，最小 60s，`HEADROOM_WRAP_ORPHAN_GRACE_SECONDS`）后自停，要常驻用 `headroom deploy`；wrap 把当前设置经 loopback `POST /admin/runtime-env` 热同步给已运行的代理（**共享代理上是全局覆盖，最后一次显式设置为准**）。
+- **★遥测默认开＋无 AVX2 不崩**：匿名 beacon 默认开（只报比例/计数/provider 与 model ID/OS/arch，不报 prompt、completion、代码、文件路径）→ 关：`HEADROOM_BEACON=off` / `HEADROOM_TELEMETRY=off` / `DO_NOT_TRACK=1` / `HEADROOM_OFFLINE=1`；x86 无 AVX2 时 ONNX 特征回退非 ONNX 路径（BM25 相关性、启发式检测），不崩。
+- **与既有条分工**：r595A 的"输出压缩层"只点了 headroom 的定位；本条补**可逆回取、统计式保留、调用参数与代理坑**，重叠约 20%。
+- **提升层**：工具（库/代理接线）／可复用 Skill（调用纪律清单）／工作流。
+- 触发词：CCR、headroom_retrieve、可逆压缩、field-variance、离群值保留、首尾边界、compress_user_messages、model_limit、protect_recent、HEADROOM_OFFLINE、openai-api-url 401、orphan grace、runtime-env、AVX2、beacon。
