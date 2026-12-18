@@ -4176,3 +4176,21 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★校验对象要区分**：「清单被签名」防的是清单篡改；「包摘要匹配」防的是包篡改；只做其中一个等于只挡住一半。
 - **判重**：`清单签名` 0 命中、`插队码` 0；与 r1426C-3「加载目录接管」分工——那条讲**加载源切换可回滚**，本条讲**更新包的信任链与替换时机**。**提升层**：工具（更新器）/ 工作流（发布纪律）。
 - 触发词：自更新、清单 RSA 签名、按摘要校验包、独立脚本替换、不能自我覆盖、半新半旧。
+
+## r1431B-2 · 多宿主分发用"薄适配器 + 单一实现"：每个 target 只写一层转派，不为每家重写一遍逻辑（来源：`affaan-m/ECC` README §Cross-tool capability map，119,483B，2026-12-18 r1431B 实拉；逐串命中 `DRY adapter pattern lets Cursor reuse Claude Code's hook scripts without duplication` / `Thin Node.js event dispatchers delegating to scripts/hooks/ via shared adapter` / `Hook Events 15 / Hook Entrypoints 15`）
+
+- **★结构**：共享实现在 `scripts/hooks/` 里写一次；每个宿主只放**15 个薄事件分派器**（事件名 → 调共享脚本），数量等于该宿主的事件数，逻辑为零。
+- **★判据**：`事件数 15 = 入口数 15` 是健康信号——说明入口只做映射；一旦某个入口开始写业务判断，就开始分叉，后续每改一次要改 N 份。
+- **★可迁移到本地技能分发**：同一套 skill 要跑在豆包/WorkBuddy/DSH 三处时，正文与脚本只维护一份，各端只放"入口声明 + 路径映射"；差异写在适配层，不写进方法层。
+- **★反面**：为每家复制一份脚本再各自打补丁——短期快，半年后无法回答"三份里哪份是最新的"。
+- **★判重**：`DRY adapter` 0、`薄 dispatcher` 0、`dispatcher` 29（均为其他域的调度器语义）。
+- **★提升层**：工作流（多端分发）/ 可复用 Skill（适配层约定）。
+
+## r1431B-3 · 退役入口不删但移出默认发现：新流程只进 `skills/`，旧别名沉到"仅显式启用"目录（来源：同上 README §Key Concepts 与 §Find the right components；逐串命中 `ECC still ships maintained commands/ during migration, while retired short-name shims live under legacy-command-shims/ for explicit opt-in only` / `New workflow development should land in skills/ first` / `Copy individual files from there only if you still need old names such as /tdd`）
+
+- **★迁移三态**：**在役**（`skills/`，默认可见）→ **兼容**（`commands/`，仍随机发布但不再加新功能）→ **封存**（`legacy-command-shims/`，只有显式拷贝才生效）。
+- **★收口规则**："新工作流一律先进 `skills/`"，防止旧入口继续长新功能——这是迁移能收敛的唯一硬约束。
+- **★不删的理由**：直接删旧名会让依赖它的脚本/肌肉记忆静默失败（"命令不存在"比"命令还能用但已弃用"更难排查）。
+- **★判据**：任何改名/重构，先建三层目录并写清"哪层默认可发现"；给旧名留一条"显式启用"的路，比留一堆别名在默认路径里安全。
+- **★判重**：`legacy-command-shims` 0、`shim` 26（多为 shell shim / 兼容层，非技能入口退役）、与 r1430A-2「覆盖三清单」不同（那条讲替换/禁用/注入，本条讲**入口退役的三态生命周期**）。
+- **★提升层**：工作流（重构迁移）/ 可复用 Skill（生命周期约定）。

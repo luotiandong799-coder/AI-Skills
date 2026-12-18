@@ -1,7 +1,7 @@
 ---
 name: plugin-market-triage
 display_name: 插件市场选品
-version: 1.16.0
+version: 1.16.1
 agent_created: true
 module: SI
 description: >-

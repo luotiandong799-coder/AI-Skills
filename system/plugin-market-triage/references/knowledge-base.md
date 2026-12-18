@@ -279,3 +279,11 @@
 - **★同一原理的镜像形式**：凡是"约定文件名"（`SKILL.md`、`hooks/hooks.json`、`agents/*.md`）已被自动扫描，清单里再声明就是重复来源，宁可不写。
 - **判重**：`Duplicate hooks` 0 命中、`duplicate detection` 0 命中；与 r1430A-2「三类覆盖清单」不同（那条讲覆盖能力的替换/禁用/注入，本条讲**加载机制的重复登记**）。重叠 <25%。
 - **提升层**：工具（插件清单编写）/ 可复用 Skill（回归钉住语义）。
+
+## r1431B-1 · hooks 脚本、MCP 服务器、项目指令是"三类可执行配置"，一视同仁；且"运行期开关"与"安装期过滤器"不是一回事（来源：`affaan-m/ECC` README §Security，119,483B，2026-12-18 r1431B 实拉；逐串命中 `Hooks can run shell commands, MCP servers can hold credentials, and project instructions can enter an agent's context. Treat all three as executable configuration` / `Do not copy raw hooks/hooks.json into ~/.claude/settings.json after a plugin install ... a second copy can make them fire twice` / `Use /mcp for Claude Code runtime disables; Claude Code persists those choices in ~/.claude.json` / `ECC_DISABLED_MCPS is an ECC install/sync filter, not a live Claude Code toggle`）
+
+- **★三兄弟一起审**：hook 能执行任意 shell、MCP 握着凭据、项目指令能直接进上下文——三者都是**可执行配置**，审视标准应与代码相同（来源可信、内容可读、最小权限）。
+- **★同一份 hooks 别装两次**：插件安装后自动加载 `hooks/hooks.json`，再把原文件拷进 `settings.json` 会**双触发**（每条 hook 跑两遍：重复写日志、重复拦命令、重复扣费）。
+- **★两套开关别混用**：**运行期开关**（如 `/mcp` 停用服务器，选择持久化在用户配置里）管"这次会话用不用"；**安装期过滤器**（如 `ECC_DISABLED_MCPS`）只在安装/同步时决定写不写配置，**不改运行时行为**。→ 判据：**"我关了它"要先分清关的是装载还是运行**；以为关了实际只是不再生成配置，是典型的假安全。
+- **★判重**：`ECC_DISABLED_MCPS` 0、`安装期过滤` 0、`二次复制` 0、`可执行配置` 2（非专节）。
+- **★提升层**：工具（配置审计）/ 工作流（装后自检）。
