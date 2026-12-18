@@ -312,3 +312,17 @@
 - **★落盘前重核目标文件是否仍等于提案依据**（内容与路径都算），变了就作废提案、保留新文件、报错退出。
 - **★写后失败须回报：写了哪个文件 / 是否回滚 / 恢复是否确认**。
 - **提升层**：工作流 / 工具。触发词：提案新鲜度、不覆盖新改动、回滚回报。
+
+## r1420A-1 · 告警按事故聚合 + 投递失败≠执行失败（来源：docs.openclaw.ai `automation/cron-jobs/delivery` 31,033 B，2026-12-18 r1420A 实拉；逐串命中 `form one incident and alert once` / `do not count as recovery` / `is not an execution failure` / `The hold covers at most three re-runs`）
+- **★告警单位是事故**：同因聚合、跨冷却与重启同一事故；异因/换目的地才再告警。
+- **★两级节流**：异因冷却 1 小时；同一未解决失败一天最多一次。
+- **★恢复只认成功**：skipped 与 unknown 不算恢复。
+- **★必达投递失败**：`status: ok` + `completionStatus: failed`，不改退避，单独成事故。
+- **★瞬时故障先重跑三次（30s/1min/5min）再告警**；执行超时与脚本失败不豁免。
+- **提升层**：工作流 / 工具。触发词：incident、一天一次、unknown 不算恢复、三次重跑。
+
+## r1420A-2 · 投递目的地按可证实身份选（同来源；逐串命中 `It never follows the last group conversation` / `does not skip execution` / `cannot combine with`）
+- **★owner 定向不猜**：身份模糊不发、不跟随上个群；与 to/thread/webhook 互斥。
+- **★缺路由不跳过执行**，记录不可用目的地，不回落上次会话。
+- **★directPolicy 显式化**（默认 allow，可 block）。
+- **提升层**：工作流 / 工具。触发词：owner 定向、身份模糊、缺路由。

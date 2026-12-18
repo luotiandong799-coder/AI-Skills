@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.21.0
+version: 1.24.0
 agent_created: true
 module: SI
 description: >-
@@ -316,3 +316,22 @@ description: >-
 - **★写后失败必须回报三件事**：写到了哪个文件、有没有回滚、恢复是否已确认。→ 判据：**"保存成功但后续处理失败"是最难排查的一半状态**，只报"失败"等于把烂摊子留给下一个人。
 - **判重**：与 `wb-execute-discipline` KB 的"写前再核对 session revision"（r875B，会话写入）内核同源，本条是**文件写入 + 提案作废 + 回滚回报**的应用面，重叠约 45%，独有增量在"不覆盖、作废并报错"与"回滚与否必须明说"。
 - **提升层**：工作流（写前校验）/ 工具（提案新鲜度）。触发词：写前再核、提案失效就不写、不覆盖新文件、回滚要明说。
+
+## r1420A-1 · 失败告警按"事故"聚合而非按次刷屏，且"必达投递失败"不算执行失败（来源：docs.openclaw.ai `automation/cron-jobs/delivery` 31,033 B，2026-12-18 r1420A 实拉；逐串命中 `A job with a failure route is alerted from its first failure, with a 1-hour cooldown between different failures` / `the same unresolved failure repeats at most once a day` / `Repeated failures with the same cause form one incident and alert once, across cooldowns and restarts` / `Skipped runs and unknown delivery outcomes do not count as recovery` / `A successful run clears the incident silently` / `A required delivery failure is not an execution failure` / `A model run that finishes with a reply saying the task is blocked is a successful run` / `The hold covers at most three re-runs`）
+
+- **★告警单位是"事故"（incident），不是"失败次数"**：同因重复失败聚成一个事故、只告警一次，**跨冷却与重启都算同一个**；异因或换目的地才可再告警。→ 判据：**"又失败了再发一条"是噪声源**，重复告警会让人把告警全部静音。
+- **★两级节流**：不同失败之间冷却 1 小时；**同一个未解决失败一天最多一次**。→ 判据：紧急度靠"事故"分层，不靠刷频次。
+- **★恢复只认成功**：**跳过与"投递结果未知"都不算恢复**；成功才静默清事故。→ 判据：**unknown 是未知，不是好结果**；用它清事故等于把问题藏起来。
+- **★执行成功 ≠ 投递成功，两者分开记**：必达投递失败时，运行仍记 `status: ok`，而整轮 `completionStatus: failed`；**它不改退避计数、形成自己的事故、只用成功清除**。→ 判据：报"任务成功"要看是哪一个成功；把投递失败算成执行失败会让重试策略跑偏。
+- **★"说任务被阻塞"是成功运行**：模型回一句"被阻塞"属于正常完成（`NO_REPLY` 可抑制），**provider 故障与执行超时才计失败**。→ 判据：别让"诚实地报告做不了"被当成系统错误。
+- **★瞬时故障先自己重跑，告警等一下**：provider 网络错误/超时/过载/限流/5xx 先按 30 秒、1 分钟、5 分钟重跑（或赶上下次排程），**最多三次**；期间告警与修复都等；全失败再按完整次数告警。作业自身的执行超时、脚本失败、命令超时**不在这个豁免里**。
+- **判重**：`completionStatus` 虽有 r870B 条目（两套状态并存），但"必达投递失败记为整轮 failed 且不进退避"与事故聚合未覆盖，重叠约 40%。`incident` 在库中仅见权限吊销与回归套件语境。
+- **提升层**：工作流（告警聚合）/ 工具（事故与状态字段）。触发词：incident 聚合、一天最多一次、unknown 不算恢复、必达投递失败、阻塞回复算成功、三次快速重跑。
+
+## r1420A-2 · 投递对象要"可证实的身份"，缺路由不猜也不跳过执行（同来源 31,033 B，SHA 同上；逐串命中 `It never follows the last group conversation` / `guesses when owner identity is ambiguous` / `A missing owner route does not skip execution` / `records the unavailable destination without falling back to the last conversation` / `Owner targeting cannot combine with` / `blocks direct/DM delivery for the job`）
+
+- **★owner 定向只在"能确证是谁"时才发**：绝不跟随上一个群会话、绝不在 owner 身份模糊时猜；显式设了 owner 定向后，**再设 `--to` / thread / webhook 是非法组合**。
+- **★缺路由不跳过执行**：owner 路由缺失时任务照跑，**记录"该目的地不可用"，不回落到上次会话**。→ 判据：**"没找到人就当没发生"会毁掉任务本身的完成度**；执行与投递是两件事。
+- **★反向开关要显式**：`directPolicy: block` 用于禁止私聊投递（默认放行）。→ 判据：**默认值写在契约里**，不要靠"没人会私聊我"。
+- **判重**：与 r1390B 投递四态（状态语义）互补，本条管**目的地选择与身份确定性**，`owner 投递` 全库 0 命中，重叠约 25%。
+- **提升层**：工作流 / 工具。触发词：owner 定向、不跟随上个群、身份模糊不猜、缺路由不跳过、directPolicy block。
