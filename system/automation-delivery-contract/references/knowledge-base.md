@@ -340,3 +340,23 @@
 - **★最近有意义结果随作业保存并进下次提示**；静默与失败不覆盖。
 - **★空模型输出≠静默，记失败；只失败一次调用后静默结束也算失败**。
 - **提升层**：工作流 / 工具。触发词：结果五态、账本持久化、空输出不是静默。
+
+## r1420C-1 · 重启对账三分类（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works` 9,894 B，2026-12-18 r1420C 实拉；逐串命中 `restored without rerunning` / `gets one automatic retry` / `are not replayed` / `not guaranteed exactly once`）
+- **★进程空≠运行停**，只认已记录终态。
+- **★终态**：直接恢复，不重跑不重投；**未终态**：interrupted + 投递 Unknown，启用未改动的定时 agent-turn 作业只自动重试一次；**可能已投递/脚本/事件型**：不复演。
+- **★优雅重启续跑一次（同记录/授权/剩余超时），会话不可用即结束；崩溃才全新重试**；续跑先对账，效果不保证恰好一次。
+- **★这些重试不增失败连击**。
+- **提升层**：工作流 / 工具。触发词：重启对账、只重试一次、脚本不复演。
+
+## r1420C-2 · 重复工作升格为定时（同来源；逐串命中 `so it does not duplicate one` / `Confirm that sentence, not a cron expression` / `Removes the job and tells you if the test fails`）
+- **★先有产出样本再排期**；提议前查重；工具集不全不提议。
+- **★用人话句子确认**，不给用户看 cron。
+- **★创建→force 跑一次可见测试→失败即删并告知**；创建即启用（禁用会隐身且不解释）。
+- **提升层**：工作流 / 可复用Skill。触发词：升格定时、人话确认、测试失败即撤。
+
+## r1420C-3 · 排期排队与生效边界（同来源；逐串命中 `starts after that turn ends` / `holds no run slot or condition check` / `reloads apply to the next run`）
+- **★run-now 排在当前轮之后**，轮内等不到。
+- **★绑会话作业等空闲，等待不占槽**。
+- **★启动时配置管整轮**，reload 只管下一轮。
+- **★作业可自删并回完最终消息**；被他人删除或停止则取消。
+- **提升层**：工作流 / 工具。触发词：run-now 排轮末、等空闲不占槽、启动配置管整轮。

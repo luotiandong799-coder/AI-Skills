@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.25.0
+version: 1.27.0
 agent_created: true
 module: SI
 description: >-
@@ -353,3 +353,32 @@ description: >-
 - **★三种"看起来没事"其实是失败**：只失败一次工具调用然后静默结束 = 失败；模型最终输出为空 ≠ 静默（记失败）；只有显式 `NO_REPLY` 才是静默。
 - **判重**：`needs_attention` 在 `wb-review-gate` 已覆盖"署名结果优先于通用告警"，本条独有增量是**结果持久化 + 注入下次提示 + 空输出≠静默**，重叠约 40%。
 - **提升层**：工作流（无人值守账本）/ 工具（结果字段）。触发词：五态结果、blocked 持续可见、最近有意义结果、空输出不是静默。
+
+## r1420C-1 · 重启对账三分类：终态结果直接恢复、投递前的定时作业只重试一次、可能已投递/脚本/事件型一律不复演（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works` 9,894 B，2026-12-18 r1420C 实拉；逐串命中 `An empty client process is not evidence that a Gateway run has stopped` / `a recorded terminal result is restored without rerunning the payload or delivery` / `the run becomes interrupted with delivery` / `gets one automatic retry (one-shots too)` / `resumes its recorded session once, with the same run record, authority, and remaining timeout` / `Abrupt crashes get a fresh retry` / `tool effects are not guaranteed exactly once` / `are not replayed` / `Neither increases the failure streak`）
+
+- **★"进程没了"不是"运行停了"**：客户端进程空掉不能证明服务端运行已终止——判断只能看已记录的终态。→ 判据：**拿本地进程当运行状态，是重启后重复执行的根因**。
+- **★三分类处理**：① **已记录终态** → 直接恢复结果，**不重跑 payload 也不重投**；② **未记录终态** → 标 interrupted、投递记 `Unknown`；其中"启用 + 未改动 + 时间调度的 agent-turn 作业且尚未投递"**只自动重试一次（一次性作业同样适用）**；③ **可能已投递 / command、script 载荷 / 事件或进程退出型调度** → **一律不复演**，先查历史与收件人再人工决定。
+- **★优雅重启的断连运行：原样续跑一次**——同一 run 记录、同一授权、剩余超时；**会话不可用就结束，而不是从头再开**。**崩溃（非优雅）才走全新重试**。
+- **★续跑时要先对账再动手，且明说"工具效果不保证恰好一次"**。→ 判据：**幂等要在业务侧补**，别指望调度层给 exactly-once。
+- **★这些重试不增加失败连击数**：重启恢复的续跑与"定时作业投递前中断"的自动重试都不算失败一次。→ 判据：重启不该把作业推向自动禁用。
+- **判重**：`恢复不重跑` 在 `wb-debug-loop` KB 有过相近表述（调试上下文），本条独有增量是**三分类边界、只重试一次、脚本与事件型不复演、不增连击**，重叠约 40%。
+- **提升层**：工作流（重启恢复协议）/ 工具（run 记录的终态字段）。触发词：重启对账、终态直接恢复、只重试一次、脚本不复演、不保证恰好一次。
+
+## r1420C-2 · 把"重复做的同一件事"升格为定时任务：先查重、用人话确认、跑一次可见测试，失败即撤（同来源 9,894 B，SHA 同上；逐串命中 `Most automations should start as work the agent already did` / `so it does not duplicate one` / `It offers promotion only when` / `The confirmation restates the schedule and task in plain words` / `Confirm that sentence, not a cron expression` / `Runs it once with `run` in `force` mode as a visible test in that conversation` / `Removes the job and tells you if the test fails` / `The job is created` / `never fire or explain itself`）
+
+- **★来源是"已经做过的工作"，不是"用户提到要做的事"**：同一件事被要求若干次后再提议定时化——**先有产出样本，再谈排期**。→ 判据：**没跑过的流程不值得排期**，排出来的只是每天准点的失败。
+- **★提议前先查重**：先在自动化列表里查有没有同类作业，避免造重复。且只在工具集包含"列表/新增/运行/删除"四项时才提议（否则提议了也执行不了）。
+- **★确认用"人话句子"，不用 cron 表达式**："每周工作日 07:00（Europe/Vienna），我把隔夜更新汇总后发到这里"——用户确认这句话，而不是确认 `0 7 * * 1-5`。→ 判据：**让用户确认他能判断的东西**。
+- **★三步落地**：创建（投递回原会话）→ 用 `force` 跑一次作为**可见测试** → 测试失败就**删掉作业并告知**。
+- **★创建即启用**：禁用的作业会从默认列表里消失、既不触发也不解释自己。→ 判据：**别把"待确认"做成一个看不见的作业**。
+- **判重**：`turned into a schedule`、`restates the schedule` 全库 0 命中；`standing orders`（r1420A 语境）讲"常驻授权四要素"，本条讲**从历史行为上升为调度的确认流程**，重叠约 20%。
+- **提升层**：工作流 / 可复用Skill。触发词：升格为定时、先查重、人话确认、force 测试、失败即撤、创建即启用。
+
+## r1420C-3 · 排期运行的排队纪律：手动运行排在当前轮之后、绑会话的作业等会话空闲且不占槽、启动时的配置管整轮（同来源 9,894 B，SHA 同上；逐串命中 `A run-now request that targets the requesting conversation starts after that turn ends` / `waits for that conversation to be idle before it starts` / `While waiting it holds no run slot or condition check` / `A started run finishes under the configuration it started with` / `reloads apply to the next run` / `A running automation can remove itself and still finish its final reply`）
+
+- **★"现在就跑"不是插队**：针对当前会话的 run-now **在当前轮结束之后**才开始。→ 判据：**在轮内等它返回必然等不到**；要么等轮末，要么改由调度器产出。
+- **★绑会话的作业等空闲，但等待不占槽**：目标 `session:<key>` 的作业要等该会话空闲才启动，**等待期间不占运行槽、也不做条件检查**。→ 判据：等待不计成本，但也不能指望它"顺便帮我检查一下"。
+- **★一轮运行只认启动时的配置**：中途 reload 只对下一轮生效。→ 判据：**改配置别指望救正在跑的那一轮**。
+- **★作业可以在运行中删掉自己，并仍把最终回复发完**；但被**别的轮次**删除或点了停止就会取消。→ 判据：自我清理是允许的，别人中途掐断才是取消。
+- **判重**：`run-now 等`、`重排而非立即` 均 0 命中；与 r975A2-2（重启后槽位补跑取舍）分工：那条管错过槽位，本条管**运行排队与配置生效边界**，重叠约 30%。
+- **提升层**：工作流 / 工具。触发词：run-now 排轮末、等会话空闲不占槽、启动配置管整轮、自删仍能回完。
