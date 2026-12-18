@@ -287,3 +287,30 @@
 - **★两套开关别混用**：**运行期开关**（如 `/mcp` 停用服务器，选择持久化在用户配置里）管"这次会话用不用"；**安装期过滤器**（如 `ECC_DISABLED_MCPS`）只在安装/同步时决定写不写配置，**不改运行时行为**。→ 判据：**"我关了它"要先分清关的是装载还是运行**；以为关了实际只是不再生成配置，是典型的假安全。
 - **★判重**：`ECC_DISABLED_MCPS` 0、`安装期过滤` 0、`二次复制` 0、`可执行配置` 2（非专节）。
 - **★提升层**：工具（配置审计）/ 工作流（装后自检）。
+
+## r1432A-1 · 目录/市场的"证据分"要能机器复算：0–5 分由 8 个可核查信号合成，而不是人工判断或星级（来源：deepseek-plugin.org `/about/methodology` 47,032B，2026-12-18 r1432A 一手 curl 直连实拉；逐串命中 `5-Dimension Plugin Evidence & 168h Freshness` / `a 5-dimension aggregate score (0–5) derived from 8 machine-checkable signals` / 五维信号定义 Source Integrity（README + GitHub mirror + `dsh-plugin` topic 三者齐备）/ Executable Install（安装命令逐字提取且**不剥参数**）/ Maintenance & License（生成双语文档 + 仓库声明**可识别的 SPDX 许可证**）/ DSH Compatibility（compatibility 元数据中**显式声明宿主版本**）/ Risk Pattern Scan（扫安装命令与 README 的 `curl|bash`、`eval`、`base64 -d`）/ `Ruleset Version`）
+
+- **★把"值不值得装"拆成可逐项打勾的五维，而不是一个字的总评**：① **来源完整**——README 抓得到 + 有 GitHub 镜像同步 + 打了生态 topic，三者齐备才算；② **可执行安装**——能从上游 registry 或 README **逐字**取出一条完整安装命令，且**不剥掉参数**（剥参数＝装出来的不是作者要的形态）；③ **维护与许可**——有生成的分析文档 + 仓库声明**可识别的 SPDX 许可证**；④ **兼容声明**——元数据里**显式写宿主兼容目标**，不是"应该能用"；⑤ **风险模式扫描**——安装与运行命令里无 `curl|bash`、`eval`、`base64 -d` 这类即时执行形态。
+- **★为什么是五维而不是总分**：单一总分可以被一条强项拉平（星多就能掩掉没许可证）；**五维各自二值**才能定位"差在哪一维"，也才能在装完出问题后回指是哪个信号当时就没满足。
+- **★星级不是证据**：目录页把 `77.8k` 星与安全评分并列展示，但星级不进五个维度之一——**星数衡量的是流行度，不是"这份工件是否可核查"**；把星当通过条件等于把流行度当安全性。
+- **判据（落到我方选品）**：给候选插件打分时五项逐条写"是/否 + 证据位置"，**不写"整体不错"**；任一项为否就写明后果（如"无 SPDX 许可证"→ 分发与二次修改边界不明，只能自用不能进技能库）。
+- **判重**：`5-dimension` 1 命中（非本主题）、`evidence score` 0、`SPDX` 8（均为许可证识别泛述，无评分口径）。
+- **提升层**：工作流（选品评分卡）/ 工具（可复算的评分脚本）。
+
+## r1432A-2 · 证据带保鲜期：168 小时后徽章自动失效，且必须显式写出"验证边界"——自动证据≠运行时安全（来源：同上 `/about/methodology`；逐串命中 `168-hour freshness window` / `168-hour freshness expiry` / `Verification Boundary` / `Automated evidence proves what public artifacts declare at the last verification timestamp. It does not guarantee runtime safety, quality, or official DeepSeek endorsement.` / `Always review upstream repositories before installing plugins`）
+
+- **★"Verified" 必须带时间戳与过期规则**：目录把徽章绑在 **168 小时（7 天）** 窗口上，超窗即失效——**证据会腐坏**，一个三个月前的"已核验"等于没核验。
+- **★验证边界要写在页面上，不是藏在条款里**：原文明确"自动化证据只证明**公开工件在最后核验时刻的声明**"，**不保证运行时安全、质量或官方背书**，并要求安装前回看上游仓库。
+- **★据此改写我方"可信"口径**：任何"已核验/已通过"的结论都必须写成三件套——**核验对象（哪个工件）+ 核验时刻 + 有效期**；无时间戳的"通过"不得进入选品结论。
+- **判据**：过期的通过结论按"未知"处理，重新跑一遍五维；对**运行时行为**（装上去会不会做事）另设一道验证，不能拿静态证据顶。
+- **判重**：`verification boundary` 0、`徽章有效期` 0；与 r1430B-4「审计徽章逐家读」互补——那条管**多vendor 结论不一致**，本条管**同一结论的时间衰减与适用范围**。
+- **提升层**：工作流（证据生命周期）/ 工具（带时间戳的选品记录）。
+
+## r1432A-3 · 门禁规则集自身要版本化+带生效日期，才能重判旧结论（来源：同上 `/about/methodology`；逐串命中 `Ruleset Version` / `Current ruleset v2.0 (2026-12-10): combines automated official-source verification with 5-dimension plugin evidence and 168-hour freshness expiry`）
+
+- **★评分规则本身是版本化对象**：目录公布 `ruleset v2.0 (2026-12-10)`——**同一工件在 v1 与 v2 下可以得出不同结论**，所以"当时通过"必须能追溯到"当时用的是哪版规则"。
+- **★为什么必须版本化**：规则一改（新增一维、换阈值、缩窗口），历史结论**自动失真**；不标版本就只能整体重跑或整体作废，两者都浪费。
+- **★落地写法**：我方门禁脚本/评分卡在输出里带 `ruleset=<版本> <生效日期>` 一行；规则变更时**只重判受影响的条目**（按版本区间筛选），而不是全量重跑。
+- **判据**：结论记录缺 ruleset 版本＝不可复算；改了阈值却不升 ruleset 版本＝历史结论与新结论混在同一口径里，事后无法解释"为什么上周能过这周不过"。
+- **判重**：`ruleset` 8 命中均为 GitHub branch rulesets（仓库治理），`规则集版本` 3 命中不含门禁自版本化；本案首次把"规则集版本+生效日期"用于插件选品门禁。
+- **提升层**：工作流（门禁治理）/ 可复用 Skill（评分卡模板带版本行）。
