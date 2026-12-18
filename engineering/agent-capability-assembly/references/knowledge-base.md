@@ -300,3 +300,16 @@
 - **★判据**：绑定类配置的正确失败方式是"停"，不是"换一条能跑的"。回退会静默改变数据归属与登录上下文。
 - **判重**：`allowRawTranscripts`、`allowWriteControls`、`无其他运行者`、`不是新会话目的地` 均 0 命中；`连接漂移` 3 处为既有网关类条目，未涉"禁回退"语义。
 - **提升层**：工具（绑定不变式）／工作流（配置漂移的处置）。
+
+## r1434C-2 · 禁用或未配置的通道只加载 `setupEntry`，不加载完整插件：启动成本靠"惰性入口"而不是拆包（来源：docs.openclaw.ai `plugins/architecture-internals/packaging.md` 11,846B，逐串命中 `it loads setupEntry instead of the full plugin entry` / `This keeps startup and setup lighter` / `promotion surface is loaded only on first use instead of re-entering bundled channel startup on module import`）
+
+- **原文事实**：`openclaw.setupEntry` 可指向轻量 setup-only 模块；当需要禁用通道的 setup 面、或通道已启用但尚未配置时，加载 setup 入口**而不是**完整入口。内置通道还能发布 setup-only 契约面（`singleAccountKeysToMove` / `namedAccountPromotionKeys` / `resolveSingleAccountPromotionTarget`），且这些适配器**首次使用才加载**，导入时保持轻。
+- **★判据**：一个插件里既有"配置/配对面"又有"工具、hook、运行时"，就该拆成 setup 入口与完整入口；否则每次启动和每次配置页都要为用不到的运行时付费。
+- **提升层**：工具（入口分层）／工作流（启动成本优化）／可复用 Skill（惰性入口写法）。
+
+## r1434C-3 · 外部依赖只许走窄契约子路径：root barrel 与别的包 `src/*` 都不是契约，内置插件在用的子路径也不自动是长期契约（来源：同上 `Use narrow SDK subpaths instead of the monolithic ... root barrel` / `Never import another plugin package's src/*` / `They are not automatically long-term frozen external contracts`）
+
+- **原文事实**：新插件用窄子路径（`plugin-entry` / `channel-core` / `core`）而非根 barrel；被移除的宽 barrel（`channel-lifecycle`、`config-runtime`、`infra-runtime` 等）有明确退役动作且**替代路径不导出全部旧 helper 与类型**；`image-generation` / `media-understanding` / `speech` 这类能力子路径**因为内置插件在用而存在**，不自动是长期冻结的对外契约。外部插件不得导入其他插件包的 `src/*`。
+- **★判据**：判断一个依赖面稳不稳，看它是"为外部使用而承诺"还是"为内部使用而存在"；后者迟早随实现改动。
+- **判重**：`root barrel`、`窄子路径` 0 命中；与既有"依赖只在安装期处理"互补——那条讲时机，本条讲**面的大小与稳定性**。
+- **提升层**：可复用 Skill（依赖治理判据）／工具（导入面约定）。

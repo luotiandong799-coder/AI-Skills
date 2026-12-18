@@ -184,3 +184,11 @@
 - **★判据**：想收窄能力用 profile；把一个显式空 allowlist 当"什么都别用"会顺带把整面降级——这是形态副作用，不是意图。
 - **判重**：`safe-deny`、`ring zero` 全库 0 命中，`项目文档预算` 0 命中；与既有"最小权限/白名单"类条目互补——那类讲给不给，本条讲**给的方式改变面**。
 - **提升层**：工具（策略形态语义）／工作流（权限设计取舍）。
+
+## r1434C-1 · 保留命名空间不吃插件声明的窄 scope：`config.*`/`exec.approvals.*`/`wizard.*`/`update.*` 永远解析为 `operator.admin`（来源：docs.openclaw.ai `plugins/architecture-internals/packaging.md` 一手 11,846B，逐串命中 `Core admin namespaces ... remain reserved and always resolve to operator.admin, even if a plugin requests a narrower scope` / `keep them on a plugin-specific prefix`）
+
+- **原文事实**：插件自己的 setup 面若暴露 gateway RPC，必须挂在**插件专属前缀**下；core 管理命名空间是保留的，**即使插件请求更窄的 scope 也仍解析为 `operator.admin`**。
+- **★判据**：命名空间级的权限是"按前缀判"的，不是"按调用方声明的 scope 判"的。插件请求 `operator.read` 落在 `config.*` 上不会降权，只会失败或按 admin 执行——两种结果都不是插件作者想要的。
+- **★落地**：自带管理动作的插件，先挑一个不会撞上保留前缀的名字，再谈 scope。
+- **判重**：`保留命名空间` 2 处均为旧条目泛指，无"窄 scope 无效"语义；`root barrel` 0 命中。
+- **提升层**：工具（命名空间权限模型）／可复用 Skill（RPC 命名约定）。

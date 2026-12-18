@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.20.0
+version: 1.21.0
 agent_created: true
 module: EN
 description: >-
@@ -206,3 +206,8 @@ description: >-
 - **三把锁分开**：目录开关（人看的）、`supervision.enabled`（agent 能用，默认关）、`allowRawTranscripts` / `allowWriteControls`（读内容 / 动手，各自默认关）。开一层不等于开全。
 - **查不清就不做**：归档前必须确认无其他运行者；枚举出错、成环、超安全上限一律拒绝，且要覆盖未知客户端与状态竞态。
 - **漂移只许停**：绑定每轮固定用同一条连接；禁用或连接/生命周期变化时阻断执行，**不回退**默认 harness——回退会静默改变数据归属与登录上下文。附加 home 只是发现/续跑来源，不是新会话目的地。
+
+## r1434C-2·3 · 惰性入口省启动成本，窄契约面才是可依赖面
+
+- **入口分层**：`setupEntry` 只放配置/配对面；禁用或未配置的通道只加载它，不加载完整插件。配置页的 promotion 契约（`singleAccountKeysToMove` 等）首次使用才加载。
+- **依赖面判据**：只用窄 SDK 子路径，不碰 root barrel，不导入其他包的 `src/*`；内置插件在用的能力子路径（`image-generation` 等）**不自动是长期契约**——"为内部而存在"的面迟早会动。

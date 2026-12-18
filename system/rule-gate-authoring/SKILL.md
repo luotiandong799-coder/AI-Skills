@@ -1,7 +1,7 @@
 ---
 name: rule-gate-authoring
 display_name: 规则与门禁编写
-version: 1.12.0
+version: 1.13.0
 agent_created: true
 module: SYS
 description: >-
@@ -191,3 +191,9 @@ description: >-
 - **先查白名单**：deny 全落在审计过的 safe-deny 集合内才"只挡该工具"；未知名/通配符/含不安全项的工具组会把这**整轮**切到受限面（无 Code Mode、无原生委派、MCP 全禁）。加 deny 前先核名字。
 - **按轮快照**：策略在每轮开始时评估，改配置只对**下一轮**生效，不撤回进行中的轮次。要即时止损只能中止该轮，不能靠改权限。
 - **形态而非宽严**：默认工具档收窄不触发受限模式；显式空 allowlist（`disableTools`）反而触发。收窄请用 profile，别用空 allowlist。
+
+## r1434C-1 · 保留命名空间压过插件声明的 scope：管理前缀永远是 admin
+
+- `config.*`、`exec.approvals.*`、`wizard.*`、`update.*` 是 core 保留面，**即使插件请求更窄的 scope 也解析为 `operator.admin`**。
+- 插件自己的 setup RPC 必须挂在**插件专属前缀**下；撞保留前缀时，"声明只读"不构成降权。
+- 判据：权限看前缀归属，不看调用方自报的 scope。
