@@ -1,7 +1,7 @@
 ---
 name: pi-perception
 description: 环境感知与多模态（Perception Intelligence）。当任务需要先"看清当前真实环境再动手"——读取/操作真实桌面与文件系统、屏幕截图理解、图像/音频/视频多模态生成与处理、说话人分离与音频转写指标评测、Windows 原生应用自动化与 GUI 操控、计算机视觉理解时使用。是 13 模块中 PI 的载体。
-version: 1.26.0
+version: 1.27.0
 module: PI
 modules: PI
 ---
@@ -331,3 +331,11 @@ modules: PI
 
 - 来源：Open Source Robotics《Bundle Adjustment》术语页（联合最小二乘/Huber-Cauchy/Schur 消点/规范自由度/全局-局部-滑窗/位姿图区别）· 玻尔 Sciencepedia《光束法平差》（LM 标准求解器/稀疏与 Schur/块对角逐块求逆）· GitHub kaiyo655《bundle-adjustment》卡片（6 步求解流程/O(d³)/鲁棒核阈值与像素尺度/工程选型表/Triggs 2000 来源）· Spatial-Intelligence-Handbook《bundle_adjustment》（N 位姿 M 点公式/(6N+3M)² 朴素规模/两块对角加细桥/时间线）· 腾讯云开发者《非线性优化与 Bundle Adjustment》（块矩阵 [U W;WᵀV]/S=U−WV⁻¹Wᵀ/先算相机再算点）· 地瓜机器人 CSDN（LM 方程/100 相机 1000 点=3600 参数/失效面）· JOVANA / jiaming.im 机器人101（7 维规范自由度/高斯噪声下 MLE/COLMAP-ORB-SLAM-NeRF 用途）。均 2026-12-18 检索。
 - 判重：`光束法平差`/`Bundle Adjustment`/`Schur 补`/`重投影误差` 在 engineering pi-perception 正文+refs 0 命中（PDI 的粒子滤波/卡尔曼是时间序列状态估计异命题）；co-learn 无 BA 专节 ⇒ 净新，四态=增。豆包自留地 0 落地。
+
+
+## §r1414C · EPnP 位姿估计：4 虚拟控制点 + 12×12 矩阵零空间 + 二次约束定权（PI · 2026-12-18 实拉；全文 `references/r1414C_EPnP位姿估计.md`）
+
+- **独点1 · 重心参数化把 n 个深度未知降到 12 个数**：PnP = 已知 n 个 3D 点+2D 投影+内参 K 求 R,t（点已知求相机，与三角化/BA/极线分工）。EPnP（Lepetit 等 IJCV2009）选 4 个非共面虚拟控制点 c_j，每点写重心加权和 `p_i^w=Σα_ij c_j^w`、`Σα=1`；★刚体变换保重心组合 ⇒ 相机系同权重 `p_i^c=Σα_ij c_j^c`，未知只剩 4 控制点相机坐标（12 标量），非 n 个深度——O(n) 关键。控制点取法：质心+协方差主轴（非共面良态）；平面情形 3 点 9 标量。判据：报 O(n) 须带"非迭代闭式+GN 可选"，不说成"绝不用优化"。
+- **独点2 · M·X=0 零空间 + 二次约束定权才完整**：针孔投影代入内参得每对点两线性方程，n 点堆成 **M(2n×12)·X(12×1)=0**（X=四控制点相机坐标串接）。解在 M 右零空间 `X=Σβ_k v_k`（v_k 为 MᵀM 零/小特征值右奇异向量，一般 4 维）；★正确 β 由"控制点间已知距离不变"的二次方程组定解 + 正深度筛选，特征向量只给方向组合不给系数，只说"取零空间向量"是残缺方案。最贵一步 MᵀM 随 n 线性、n≳15 其余可忽略。
+- **独点3 · R,t 由 SVD 得，精度边界与分工**：控制点相机坐标出来后 SVD 刚体对齐 `R=UVᵀ`、`t=c₁^c−Rc₁^w`。闭式因忽略部分非线性约束、噪声下略逊 Lu 迭代（当迭代找到正确极小值），但更快更稳不陷错局部极小，闭式作 GN 初值则追平精度、耗时几乎不增；DLT 忽略已知内参故噪声下不稳。失效面：控制点近共面退化⇒零空间异常/β 病态、误匹配需 RANSAC 外套、内参不准直接毁线性方程。与张正友(内参)/极线(两相机相对位姿)/BA(联合精调)逐级分工——EPnP 是给定内参与 3D-2D 对应的快速闭式位姿初值。判重：EPnP 全库 0，PnP 仅 r1411C BA 节词面"各解一半"（异命题），四态=增。
+- 来源：Lepetit/Moreno-Noguer/Fua IJCV2009 原论文 PDF（upcommons.upc.edu 全文 M 2n×12/重心参数化/零空间+二次约束/DLT-Lu 对照/GN 精修）+ OpenReview+EPFL Graph Search 官方 · 同济大学学报《路侧多传感器融合中的联合标定优化设计》tjxb.ijournals.cn（逐式 M 2n×12/零奇异向量 β 加权）· GitHub cvlab-epfl/EPnP 官方+Gitee EPnP-Native（质心+主轴取点/SVD 求 Rt/RANSAC）。均 2026-12-18 检索。

@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.11.0
+version: 1.12.0
 module: KI
 modules: KI
 ---
@@ -236,3 +236,11 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 
 - 来源：Milvus《HNSW Explorer / learn-milvus/hnsw》（分层图/M 8–64/ef/O(log N)/HNSW_PQ 变体）· apxml《HNSW internals》（efSearch≥k/逐层候选堆/构建-查询双旋钮）· lakehouse-wiki《HNSW》（p^(L) 分层/启发式邻居选择/双向连接/小世界不惧高维）· 软件学报《向量数据库中近似最近邻搜索关键技术综述》jos.org.cn/html/7516.htm（MRNG/τ-MG/NG 对比、LSH p-stable、IVFADC）· 华为云/阿里云《乘积量化论文阅读》（Jégou PQ 切分子码本/ADC/残差量化/MSE 分解）· 墨天轮《向量数据库关键技术》（IVFADC 三步/nlist≈√N/nprobe/IVF_FLAT-SQ8-PQ 变体）· ICCV2015 PQTable（精确 ADC 哈希表对照）。均 2026-12-18 检索。
 - 判重：`HNSW` 只在 r1116C 作 Qdrant 多租户配置词面（`m=0`/`payload_m`，讲的是租户索引不是分层图算法）；`乘积量化`/`PQ`/`IVF`/`倒排文件`/`ADC` 在 KI 本体 SKILL+refs 0 专节，co-learn 大量 RAG 命中均为检索管线词面非索引结构方法论 ⇒ 净新，取「增＝加厚现有」。豆包自留地 0 落地。
+
+
+## §r1414B · NMF 非负矩阵分解：非负加法给出 parts-based 可解释主题（KI · 2026-12-18 实拉；全文 `references/r1414B_NMF非负矩阵分解.md`）
+
+- **独点1 · 非负约束产生"部件"解释，不是带约束的 SVD**：V≈WH（V 非负、W 基矩阵、H 系数矩阵），禁止减法 ⇒ W 列成为可解释"部件"（人脸=眼睛/鼻子/嘴巴基）、H 是每样本部件份额；SVD 基向量约 32% 为负拿不出此解释。适用前提数据本身非负（词频/TF-IDF/像素/光谱/幅度谱）；中心化实数须平移但破坏解释（PCA 才直接可用）。主题模型落点：文档-词 TF-IDF 上 W 列=主题词分布、H=文档-主题份额，是 LDA 的确定性更简单替代（无生成故事、量是重构系数非概率）。判据：见"非负+可解释加法"选 NMF，"任意实数+主方差"选 PCA。
+- **独点2 · 两损失 + 乘法更新：非负自动保持、MM 保证单调不增**：Frobenius `‖V−WH‖_F²` → `H_kj←H_kj(WᵀV)_kj/(WᵀWH)_kj`、`W_ik←W_ik(VHᵀ)_ik/(WHHᵀ)_ik`；KL/散度 `D(V‖WH)` → 对应两式；β-散度统一族（β=2 Euclid/1 KL/0 Itakura-Saito 音频）。Lee&Seung 2001 证明目标单调不增，本质是 MM（辅助 G≥F、最小化得闭式解即上式），非启发式；目标非凸但双凸 ⇒ 局部极小、初始化敏感 ⇒ 多次重启或 NNDSVD 播种。判据：乘法步长构造才保非负免调参，但须报收敛慢 + **零锁死**（归零救不回、初始化严格正）；工程有 HALS/投影梯度 ALS 更快变体。
+- **独点3 · 解不唯一，稀疏约束/可识别性假设才钉住**：任意可逆 A 使 (WA,A⁻¹H)≥0 即等价分解，即使精确 X=WH 也不唯一（对照 SVD 正交唯一）⇒ 无约束时"主题是什么"无唯一答案；稀疏 NMF 加 ℓ1 固定解、提升可解释（每词主要属一主题）；separability 假设（Donoho-Stodden 2003 / Arora 等 2012：W 含正定对角子矩阵）给唯一性理论保证非默认成立。谱系：pLSA 任一 ML 解 = KL-NMF 解（Gaussier 2005）、LDA 在 pLSA 上加 Dirichlet ⇒ LSA(SVD)→pLSA→LDA 与 NMF(KL) 是线性代数 vs 概率生成两支，与 r1385B 分工。判据：报"NMF 替代 LDA"须带"无概率语义+解不唯一+靠稀疏/NNDSVD 稳定"三边界。
+- 来源：Lee&Seung Nature1999/NIPS2001 原论文（TU Dortmund 课件逐条两式+pLSA=NMF(KL)、Columbia COMS4772 讲义 MM 分解/NP-hard(Vavasis2007)/separability）· 百度智能云+Alex_McAvoy 数学笔记+周舒畅《第13章 NMF》（β-散度/泊松假设/HALS/零锁死）· R 包 NMF 官方 nmf.r-forge.r-project.org（eps 稳定化/brunet）· GitHub nmf-forge（SVD 基 32.4% 负实测/KKT 投影梯度）。均 2026-12-18 检索。
