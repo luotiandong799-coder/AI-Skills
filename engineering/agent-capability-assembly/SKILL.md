@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.17.0
+version: 1.18.0
 agent_created: true
 module: EN
 description: >-
@@ -187,3 +187,10 @@ description: >-
 - **★目录联接按身份验根**：Windows 下插件根可在 junction（含 Node 版本管理器前缀）之下，必须按目录身份解析并校验别名后才打开入口，文件仍须留在该根内。
 - **★清单可读 ≠ 可运行**：manifest 是控制面（识别/声明/配置校验/UI/安装元数据），运行模块是数据面；`activation`/`setup` 仅元数据，不能替代 `register(...)` 或 `setupEntry`。
 - **判重**：`manifest-first`、`世界可写` 0 命中；与 r1432B-3（加载后不生效）互补——本条讲执行前的门。**提升层**：工具（加载安全契约）／可复用 Skill（能力装配检查清单）。
+
+## r1433B-5 · 安装根是持久安装态，不是缓存；`npm-pack:` 只证明安装形状（来源：docs.openclaw.ai `plugins/dependency-resolution.md` 一手 20,159B；逐串命中 `durable install state, not caches` / `deployment cleanup scripts must leave them in place` / `not, by itself, proof that the plugin is catalog-linked official content`）
+
+- **★命名决定清理行为**：`~/.openclaw/npm/projects/<pkg>`、`~/.openclaw/git` 删掉即删掉**所有已装外部插件**，部署清理脚本必须原样保留；判断依据不是目录长相，而是"删后是否要重装"。
+- **★证据三阶**：raw archive/path 安装（本地调试）< `npm-pack:`（证明受管包安装形状、校验 lockfile 元数据）< catalog-linked 官方安装（证明官方身份）。特权辅助、可信官方范围这类行为必须在可信安装路径验证，不能从本地 tarball 推断。
+- **★手工 `npm install` 只算临时解封**：下次 install/update 会按包元数据重建项目，故不构成包验收证据。
+- **判重**：`持久安装态` 0 命中；`npm-pack` 5 处仅"走同一受管根"（r863B），未涉证据分级。**提升层**：工具（安装根语义）／工作流（发布前验收三阶证据）。

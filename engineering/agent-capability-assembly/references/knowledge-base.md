@@ -245,3 +245,12 @@
 - **★判据四：清单可读 ≠ 可运行**。把"清单里声明了某能力"当成"运行时已具备"，是插件体系最常见的误判；能力检查必须落到注册表。
 - **判重**：`world-writable` 3 处均属日志/凭据语境，`世界可写` 0 命中，`manifest-first` 0 命中；与 r1432B-3（profile 隔离致"装成功≠被加载"）互补——那条讲**加载后不生效**，本条讲**执行前的门**。
 - **提升层**：工具（插件加载安全契约）/ 可复用 Skill（能力装配检查清单）。触发词：安全门先于运行、入口逃出根、世界可写、属主不符、junction 按身份、清单控制面。
+
+## r1433B-5 · 安装根是"持久安装态"不是缓存，`npm-pack:` 只证明安装形状不证明官方身份（来源：docs.openclaw.ai `plugins/dependency-resolution.md`，2026-12-18 r1433B 一手 `.md` 直连 200/20,159B；逐串命中 `These roots are durable install state, not caches` / `deployment cleanup scripts must leave them in place` / `Proves the managed package install shape; it is not, by itself, proof that the plugin is catalog-linked official content`）
+
+- **实证**：`~/.openclaw/npm/projects/<encoded-package>`、`~/.openclaw/git` 是**持久安装态**，明确写着"不是缓存"：删掉 `~/.openclaw/npm` 或 `~/.openclaw/git` 等于删掉**所有已装外部插件**，**部署清理脚本必须原样保留**；被取代的旧代由 Gateway 自己退役。`npm-pack:<path.tgz>` 复用同一 per-plugin 项目根，把 tarball 作为复制的 `file:` 依赖装进去并**校验安装后的 lockfile 元数据**再信任，用途是"让本地 pack 产物表现得像它模拟的 registry 产物"。
+- **★判据一：缓存与安装态必须分开命名、分开清理**。"清理磁盘"类脚本按"缓存"处理安装根，后果是静默卸载；判断依据不是目录长相，而是**删掉后是否需要重装**。
+- **★判据二：证据要分级，不是"装上了就算通过"**。raw archive/path 安装只适合本地调试、不证明与已发布包同一条依赖路径；`npm-pack:` 证明**受管包安装形状**；依赖"官方目录关联/可信官方范围/特权辅助能力"的行为，必须另在可信安装路径上验证，**不能从本地 tarball 推断**。
+- **★判据三：手工修只能当临时解封，不能当验收**。在受管项目里手工 `npm install` 能让当下跑通，但下一次 install/update 会按包元数据重建项目，所以它不构成包验收证据。
+- **判重**：`持久安装态` 0 命中；`npm-pack` 5 处均为此前 r863B 讲"走同一受管根"，未涉**证据分级**；`安装根` 6 处属审计/路径语境。本条独有增量：安装根与缓存的区分 + 三阶证据边界（≥55% 独有）。
+- **提升层**：工具（安装根语义与清理边界）/ 工作流（发布前验收的三阶证据）。触发词：持久安装态、清理脚本保留、npm-pack 证据边界、catalog-linked、临时解封非验收。
