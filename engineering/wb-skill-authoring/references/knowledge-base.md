@@ -9179,3 +9179,31 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★判据（可复用）**：给任何能力加"仅手动"标签时，列一张入口清单——模型自主、其他 agent 继承/预载、计划任务、webhook/事件触发、CLI 直呼，逐条打勾确认被同一开关拦住。
 - **判重**：`disable-model-invocation` 全库 84 命中，`wb-context-compressor` 两处已讲"不进系统提示词 / 模型不自动触发 / 仍可斜杠运行"三开关，**但均未涉及"子代理预载"与"定时任务触发"两条旁路**。本条为增量：三入口全覆盖 + 入口清单自查法。重叠约 45%，增量 ≥40% 故保留。
 - **提升层**：可复用 Skill（能力开关语义）/ 工作流（自动入口盘点）。触发词：仅手动、disable-model-invocation、子代理预载、定时任务当 prompt、自动入口清单。
+
+## r1430C-1 · 技能字段的作用域分三型：只在这一回合 / 只在显式调用 / 一直到会话结束（来源：`shanraisshan/claude-code-best-practice` `best-practice/claude-commands.md` 41,131B，2026-12-18 r1430C 实拉；逐串命中 `Effort level for this skill's turn. Applies for the rest of the current turn only. Does not override the CLAUDE_CODE_EFFORT_LEVEL environment variable` / `Applies when you invoke it with /name — when Claude runs the skill automatically, the session keeps its current model` / `The session model resumes on your next message` / `A value excluded by your organization's availableModels allowlist, or unsupported in auto mode, is ignored and the session keeps its current model` / `Hooks that Claude Code registers when the skill is invoked and keeps running for the rest of the session`）
+
+- **★同一份 frontmatter 里，字段的有效期完全不同，必须分三型记账**：
+  - **回合型**（`effort`、`allowed-tools`、`disallowed-tools`）：只在被触发的这一回合剩余时间里有效，下一条消息即恢复原状。
+  - **调用路径型**（`model`）：**只有用户 `/name` 显式调用时才切模型**；模型自动运行时沿会话当前模型，"下一条消息"再切回。
+  - **会话型**（`hooks`）：被调用时注册，**一直跑到会话结束**才撤。
+- **★配置写了不等于生效，还要过三道否决**：`effort` 不覆盖 `CLAUDE_CODE_EFFORT_LEVEL` 环境变量（环境优先）；`model` 若被组织 `availableModels` 白名单排除或该模型在自动模式下不支持，**静默忽略、不报错**，仍用会话模型。
+- **★判据**：给技能写"我希望它用什么模型/多大努力"之前，先问"这条设置能活多久、走哪条调用路径、有没有更高优先级的覆盖"。**静默忽略是最贵的一类失败**——配置看起来生效了，实际什么都没变。
+- **判重**：`不覆盖环境变量` 0 命中、`仅显式调用` 0 命中、`只在显式调用` 1 命中（留痕内概述，非专节）；`effort` 271 命中多为"努力/用力"等自然语义，无字段作用域专节。重叠 <25%。
+- **提升层**：可复用 Skill（字段有效期契约）/ 工作流（排障先查作用域与优先级）。触发词：字段生效域、回合型、调用路径型、会话型、静默忽略、availableModels 排除。
+
+## r1430C-2 · 自定义元数据字段要避让保留键名，且只在值是映射时才被保留（来源：同上 `best-practice/claude-commands.md` 逐串命中 `Free-form YAML map for your own key-value data read from SKILL.md by your own tooling` / `Claude Code doesn't act on its contents and drops a value that isn't a map` / `Do not reuse reserved field names such as paths as keys`）
+
+- **★`metadata` 是留给自有工具的自由字段**：宿主动且仅当它是个映射（map）才收下，**给个字符串/列表就被静默丢弃**；宿主本身不解释里面任何内容。
+- **★不许拿保留字段名当键**：原文点名 `paths`——一旦复用，宿主会把你的自定义键当语义字段处理，行为被劫持且难查。
+- **★判据**：往元数据里塞东西前先列"宿主已占用的键名清单"（name/description/paths/tools/hooks/model…），自定义键统一加前缀（如 `x_owner_key`）；且**只放结构化 map，不放裸值**。
+- **判重**：`非 map` 0 命中、`保留字段名` 1 命中（非专节）；与本库 §r1430B-2 同源文件但不同字段。重叠 <20%。
+- **提升层**：可复用 Skill（元数据契约）/ 工具（自有读取脚本的类型校验）。触发词：metadata 自由字段、只收 map、保留键名、自定义键前缀、静默丢弃。
+
+## r1430C-3 · `paths` 是"触发域"而不是"加载目录"：域外文件不匹配，相对 cwd 解析（来源：同上 `best-practice/claude-commands.md` 逐串命中 `Glob patterns that limit when this skill is activated` / `Claude loads the skill automatically only when working with files matching the patterns` / `Patterns are relative to Claude's current working directory, and files outside that directory don't match`）
+
+- **★语义是"何时激活"不是"去哪找文件"**：`paths` 给的是 glob 域，只有当下在动匹配的文件时技能才自动加载。
+- **★相对当前工作目录解析 ⇒ 换目录即失效**：从仓库根启动和从子目录启动，同一份 `paths: ["src/**/*.ts"]` 命中范围不同；**工作目录之外的文件一律不匹配**，写 `../` 也无效。
+- **★判据**：把 `paths` 当"省 token 的开关"用（域外不加载），但**不要当权限/安全边界**——它只影响自动激活，不影响显式调用；跨目录工作时宁可写宽一些或改用显式触发。
+- **★与压缩的关系**：带 `paths` 的按需规则在压缩后会随消息历史被摘要掉（见 `wb-context-compressor` §r1237B），所以"必须长期生效的规则别挂在 `paths` 上"。
+- **判重**：`paths:` 在 `wb-context-compressor` 已讲"压缩后按需重载/易被摘要"，本条增量是**触发域语义 + cwd 相对 + 域外不匹配**三个新事实。重叠约 40%，增量 ≥40% 故保留。
+- **提升层**：可复用 Skill（触发域设计）/ 工作流（省常驻上下文）。触发词：paths 触发域、cwd 相对、域外不匹配、不是权限边界。
