@@ -1715,3 +1715,11 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★导出版本不带密钥值**：导出 app 包时 Secret 类型的环境变量**只导结构不导值**，换个环境导入要重填。
 - **★按版本跑、按版本导出是付费档**：Professional/Team 才能在 Service API 指定某已发布版本运行，个人档只能跑最新版。
 - **判重**：与 `automation-delivery-contract`/`wb-release-maintain` 的"提交-发布两态"同轴但不同面；本库 `Version Control` 概念词此前 0 命中。→ **提升层**：工作流（版本面回滚流程）／工具（Dify 版本控制边界）。触发词：Current Draft、Latest Version、restore、版本导出 Secret、run specific version。
+
+## §r1243A-3 原型是回答一个问题的丢弃代码（下沉自 SKILL.md，2026-12-19 r1439B 为腾行数）
+
+- **★先判问题类型再动手，选错分支整份原型作废**：逻辑/状态模型是否顺手 → 走 LOGIC 分支；该长什么样 → 走 UI 分支；两者产物完全不同。原文 `The question decides the shape`。判据：动手前写一句「这份原型回答的问题是____」，答不出就别写代码。
+- **★默认不持久化、不做抽象、不写测试**：原文 `No persistence by default`——持久化本身往往正是要被验证的问题，不该成为前提；只保留「能跑起来」的最小错误处理。判据：原型里出现迁移脚本、DAO、单测，说明已经跑偏成生产代码。
+- **★一键能跑，状态要外显**：UI 原型一条命令启动，逻辑原型一个双击可开的 HTML；每次动作/每个变体切换后把完整相关状态打出来，让人看见「变了什么」。
+- **★收尾两件事：结论进主线，原型进丢弃分支**：原文要求把验证过的决定折进正式代码，同时把原型本身作为 primary source 提交到 main 之外的 throwaway branch，并在实现 issue 上留 context pointer——`The main branch keeps only the validated decision`。判据：主线只留结论，弃件可追溯，别把原型代码直接演进成产品。
+- **提升层**：工作流（先原型后规约）/ 可复用 Skill（问题分支 + 收尾归档两步）。

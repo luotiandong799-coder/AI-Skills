@@ -2,7 +2,7 @@
 name: wb-spec-driven
 description: >-
   规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务、或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清长任务、按计划执行、自己跑完、交付给我、实现方案、重构、改造、批量修改、跨会话任务、交接、handoff、接手、新会话继续、陌生代码、先看全局、设计一页纸、可点地图、决策控件、不预选、先锁后计划、页面长胖、spec、验收标准、需求不明确、先澄清、防静默跳过、设计防呆、防错、执行前评审、评审计划、失败封闭、执行简报、失败处置、回滚还是提交、跳过还是重试、任务准入、交给 AI 多少自主权、实习生判据、错误代价、敏感数据、预算校验、中途提权、无人值守、人工关卡、HITL、不可逆操作、人在环中、可以拒绝、范围治理、静默缩水、分解不缩水、架构不变量、约束漂移、规划包络不等于 SLA、路线图别说成已交付、任务要自包含、委派失败、响应对不上号、并发等待、派活还是提问、谁能派活、委派死循环、问太多、角色重叠、验收写 golden 还是 rubric、一次通过算改进吗、评审带宽、diff 按逻辑分组、发现要分置信度、状态先声明后使用、运行期不许新建键、状态 schema、单次执行状态、随机键、默认不可复用、键的确定性、模板键、键函数被静默忽略、多来源谁生效、模糊度闸门、欠规格请求、提问的锅还是模型的锅、进生产前 triage、分流澄清还是升级模型、只打分不分流、状态容器、执行上下文、1MB 上限、序列化开销、大产物留引用、子执行隔离、可独立重跑、上层配置语义、继承还是触发、静态动态语义不同、管线级不跑、被忽略的参数、声明位置决定语义、该不该问、重要假设、多解并存、静默假设、问的成本、轮数平方、澄清策略、平均轮数、累计惩罚、先查再问、并发汇聚释放下界、barrier 无 PENDING 即释放、策略只许提前不许推后、stillRunning/timedOut/notDispatched 分账、signalsTruncated 明示、恢复形状八字段。其余 8 条见正文「触发词（全量）」节（全量清单已随正文保留，无删减）。
-version: 1.172.0
+version: 1.173.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -434,12 +434,7 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 - **判据**：① 评审顺序按单位成本排：先跑零成本机械检查（编译/测试/schema/链接），失败就停，绝不先烧语义评审或多模型共识。② “稳定了”必须落到可比的结构指标：字段名重叠、类型一致、描述全同，三项加权；只报“感觉不再变”不算收敛。③ 收敛判据之外必须同时识别停滞、振荡、重复提问与代际硬顶，否则循环会把“卡住”误报成“收敛”。④ 长循环的每一步都要无状态、可由事件账本重建世系；靠进程内记忆续跑，一重启就断。
 - **与既有分工**：`wb-agent-evaluation` 已有机械验证优先与 LLM judge 校准；本条补的是**成本分段升级顺序、结构相似度公式、四类病理信号与事件账本重放**，不重复 judge 打分口径。
 - 提升层：工作流（评估编排）/ 工具（可重放事件账本）。触发词：3-stage gate、Mechanical $0、Multi-Model Consensus、ontology similarity 0.95、name/type/exact 权重、stagnation/oscillation/repetitive、30 代硬顶、EventStore lineage、ralph。
-## r1243A-3 · 原型是「回答一个问题的丢弃代码」：先选问题分支，收尾把结论折进正式代码、原型进丢弃分支（来源：GitHub `mattpocock/skills` `skills/engineering/prototype/SKILL.md` SHA `ef68f24204c3`，2026-12-11 实拉全文；逐串命中 `A prototype is throwaway code that answers a question. The question decides the shape.` / `No persistence by default` / `Capture it when done.` / `commit it to a throwaway branch, out of main, and leave a context pointer to that branch on the implementation issue` / `The main branch keeps only the validated decision`）
-- **★先判问题类型再动手，选错分支整份原型作废**：逻辑/状态模型是否顺手 → 走 LOGIC 分支；该长什么样 → 走 UI 分支；两者产物完全不同。原文 `The question decides the shape`。判据：动手前写一句「这份原型回答的问题是____」，答不出就别写代码。
-- **★默认不持久化、不做抽象、不写测试**：原文 `No persistence by default`——持久化本身往往正是要被验证的问题，不该成为前提；只保留「能跑起来」的最小错误处理。判据：原型里出现迁移脚本、DAO、单测，说明已经跑偏成生产代码。
-- **★一键能跑，状态要外显**：UI 原型一条命令启动，逻辑原型一个双击可开的 HTML；每次动作/每个变体切换后把完整相关状态打出来，让人看见「变了什么」。
-- **★收尾两件事：结论进主线，原型进丢弃分支**：原文要求把验证过的决定折进正式代码，同时把原型本身作为 primary source 提交到 main 之外的 throwaway branch，并在实现 issue 上留 context pointer——`The main branch keeps only the validated decision`。判据：主线只留结论，弃件可追溯，别把原型代码直接演进成产品。
-- **提升层**：工作流（先原型后规约）/ 可复用 Skill（问题分支 + 收尾归档两步）。
+## r1243A-3 · 原型是"回答一个问题的丢弃代码"：先选问题分支，收尾把结论折进正式代码（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
 ## r1244B-1 视觉需求文档（VRD）：一功能一页、按角色演流程、改动全折叠（2026-12-11 实拉）
 来源：`https://github.com/getdiby/agent-skills`（README，2026-12-11 抓取，MIT；示例页 `examples/lunchbell/docs/vrd/group-order.html`）。落地层：**可复用 Skill**（需求表达）。
@@ -496,3 +491,8 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★增量再生成要保住 agent 写的代码**：需求变更时只重新生成模型覆盖的部分，agent 补的部分原地保留。
 - **★重复的 agentic 解法回灌成生成器**：同一类需求第三次靠 agent 手写，就该固化成生成器（与"每周 3+ 次才固化"同轴）。
 - **判据**：先问"这段能否由模板/脚本确定性产出"，能则不交模型；交模型的部分必须被 gap 分析圈定范围，而不是整篇自由生成。**提升层**：工作流（确定性优先的混合生成）／工具（生成请求元模型）。触发词：低代码、gap analysis、增量再生成、生成器回灌。
+## r1439B-1 · 仓库级收尾要过三个闭包：运行闭包 / 同步闭包 / 交付闭包，局部改对不算完成（来源：arXiv 2612.28517《From Local Edits to Repository Closure: A Benchmark and Evolved Skills for LaTeX Authoring Agents》(TexAgentBench 750 例 6 族 21 子类)，2026-12-17 提交，2026-12-19 r1439B 实拉；逐串判重 `同步闭包` 0 · `交付闭包` 0）
+- **★三个闭包各管一类不一致**：**运行闭包**＝改完能编译能跑通；**同步闭包**＝全文所有引用同一事实的地方一起改（编号、交叉引用、术语、图表序号）；**交付闭包**＝产物按交付形态还能用（导出/打印/提交格式不打折）。只做第一个就是把局部正确当整体完成。
+- **★闭环验证写进流程而不是靠自觉**：每次改动后按"验证→发现→再修"走循环，失败样本回灌成技能条目，技能随失败进化（No skill 0.614 → 有技能 0.856 平均完成度，三种 agent–模型组合均提升）。
+- **判据**：交付前对三个闭包各报一句"过了/没过"；同步闭包要给出"同一事实在全文出现的所有位置"清单，改几处就核几处。
+- **提升层**：工作流（收尾验收）/ 可复用 Skill（三闭包清单）。触发词：运行闭包、同步闭包、交付闭包、仓库级一致性、局部改对不等于完成。
