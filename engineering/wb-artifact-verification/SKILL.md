@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、证据保留、压缩验收。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.584.0
+version: 2.585.0
 agent_created: true
 module: VI
 modules: VI
@@ -377,17 +377,7 @@ modules: VI
 - **提升层**：工具（受控渲染）／工作流（组件发布闸）／可复用 Skill（三态回查清单）。
 - **触发词**：components instead of prose、exists/published/withheld、per component grant、playground publish、组件三态、渲染形态。
 
-## r1274C-1 · 沙箱产物晋升：按预登记清单逐文件、持目录描述符 no-follow、fstat 三验、独占创建（来源：GitHub `cloudflare/security-audit-skill`·`skills/security-audit/SKILL.md`，SHA `89cb93dab31ea15a87e178056bfc1885b59272b6`，2026-12-12 r1274C 经 GitHub contents API 实拉；逐串命中 `Walk each parent component from the retained scratch-root descriptor with no-follow directory-relative operations; never reopen by path` / `Verify with fstat that it is a regular file with link count exactly one and within the recorded per-file and cumulative byte limits` / `Create the leaf exclusively without following links` / `Never recursively copy or glob scratch, extract an archive into artifacts` / `If any check is unavailable, cannot be enforced, or fails, discard the scratch entry`；全库 `no-follow` 2、`递归拷贝` 1、`逐文件` 59 均为泛义）
-
-- **★晋升是“点名搬运”，不是“把目录搬出来”**：允许清单先登记（哪些文件、单文件与累计字节上限），之后逐文件晋升；`Never recursively copy or glob scratch`。→ 判据：**递归拷贝等于把沙箱里所有意外产物（含攻击者写的）一起带出来**；清单外的一律不带。
-- **★全程用持有的描述符相对走，不按路径重开**：`no-follow directory-relative operations; never reopen by path`。→ 判据：**按路径重开 = 给替换攻击留窗口**（检查时是文件、读时已被换成链接）；描述符持有的是那个 inode，换不掉。
-- **★fstat 三验 + 读时再验**：常规文件、`link count exactly one`、大小在上限内；读的过程中再校验一次。→ 判据：**link count=1 是最便宜的反硬链/反别名检查**；只验类型不验链接数，攻击者用硬链就能让“一个文件”变成两个入口。
-- **★目标侧独占创建，绝不跟随链接**：`Create the leaf exclusively without following links`。→ 判据：**先查后建之间有竞态**，独占创建（O_EXCL）才是原子动作。
-- **★任一步做不到就丢弃并标 needs_validation**：`discard the scratch entry`。→ 判据：**不能降级执行**——“这次先直接拷贝吧”就是整条隔离的破口。
-- **与既有条分工**：`wb-artifact-verification` 已有交付通道保真、重压缩、审计凭证；本条管**从不可信沙箱往可信区搬运的路径**，重叠约 30%，独有增量 >65%。
-- **提升层**：工具（文件搬运原语）／安全边界（沙箱出口）／可复用 Skill（晋升 6 步清单）。
-- **触发词**：promotion procedure、no-follow、never reopen by path、link count exactly one、exclusive create、discard the scratch entry、递归拷贝禁令。
-
+## r1274C-1 · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443A 正文预算下沉）
 ## r1276B-2 · 交付物自带证据行（PR receipt）：正文列 commit SHA + 跑了哪些测试 + 二审结论，可核不可辩（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-12 r1276B 经 GitHub contents API 实拉（旧版 SHA `e7aee22106da` 为 r1093B 已采）；逐串命中 `a PR that carries its own evidence` / `opens a PR whose body shows what was checked` / `for a commit-bound check line` / `pr_receipt_footer` / `Shipped check record from PR 4923 with commit SHA, tests, and second-model review`）
 - **证据行写进交付物本身，不写进对话**：PR/交付说明正文里固定三格——绑定到哪个 commit（SHA）、跑过哪些测试（数量与前后变化）、谁做过第二遍审查（模型或人）。
 - **可切换的收据脚注**：`pr_receipt_footer` 打开后每条提交带一行 check record；关掉就没有，说明这是**默认关闭的可追溯增强**，不是强制门禁。
@@ -498,3 +488,8 @@ modules: VI
 - **★输出三件套，不是单标量**：判一个中间态时同时给**结论（verdict）+ 理由（rationale）+ 与修复相关的行区域（line regions）**。只回"不合格/0.3 分"，下一步该动哪里全靠猜；给出区域，返工才可执行。
 - **★两个字段要分开监督**：执行结果只告诉我们"这状态成不成"；**成功修复**才告诉我们"失败状态必须改哪里"。把这两类证据分别投影成结构化目标、对 verdict 与 regions 用**字段级信号**优化，比合成一个损失更有效。
 - **★早期反馈能替代一部分最终测试**：LiveCodeBench 残余错误上，**一次 9B 判官判断 ≈ 8 个额外测试**；TACO 最难切片上，同等召回的执行要慢 **6.5×**（即使 64 路并行）。9B 版本反超 397B 教师，比同规模 prompt 判官高 **3.2 点**、比近规模标量奖励模型高 **12+ 点**。→ 判据：写校验器/评审器时固定三问——结论外是否给了可修区域、区域是否有证据来源（失败→修好前后的 diff）、能不能在最终验收前跑一次当早期反馈。**提升层**：工具（校验器输出契约）／工作流（早期反馈替代重测）。触发词：verdict+regions、early feedback、字段级监督、替代测试。
+## r1443A-1 · 验收套件按"有效约束数"计，不按用例条数：同质用例只是同一条约束的副本（来源：arXiv 2612.29096《Count the constraints, not the tests》，2026-12-17 提交，2026-12-19 r1443A 实拉；逐串判重 `约束多样性` 0 · `effective constraint` 0 · `distinct column` 0）
+- **★先量"套件真正能区分什么"**：把每条测试对 20 个固定程序的通过/失败列拿出来归类，列相同＝同一约束；"有效约束数"＝去重后的不同列数，常常远小于用例数。
+- **★同质比例惊人**：在一套 5 条测试里，能过其中一条的生成中约 **3/4 全过五条**，三个模型都一样——多出来的四条没多给信息。
+- **★抽检要跨簇才涨分**：任务/提示/测试数全固定、只换"奖励读哪三条"，9,535 题（1,907 留出）上，三条同簇 pass@1 **9.5%**，三条跨三簇 **11.0%**，pass@20 只动 **0.4 点**——收益在"一次就对"，不在多试。
+- **判据**：验收器交付时同时报两个数——用例条数 + 有效约束数（去重失败列数）；抽样自检必须跨簇，同簇抽样只能证明"同一件事又过了一遍"。**提升层**：工作流（验收设计）／可复用 Skill（套件去重与跨簇抽样）。触发词：effective constraint、distinct column、用例同质、跨簇抽样。
