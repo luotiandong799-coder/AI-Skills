@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、证据保留、压缩验收。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.580.0
+version: 2.581.0
 agent_created: true
 module: VI
 modules: VI
@@ -220,7 +220,6 @@ modules: VI
 - **原文事实**（Claude Code《Get structured output from agents》`https://code.claude.com/docs/en/agent-sdk/structured-outputs.md` 2,698 词，2026-12-11 r1238B 实拉；逐串命中 `The SDK validates schemas with JSON Schema draft-07, so schemas that declare a newer version are rejected` / `Zod targets draft 2020-12 by default, so pass target: "draft-7" when converting your schema` / `A schema that isn't valid JSON Schema fails the run at startup with an error naming the problem` / `Before v2.1.205, an invalid schema was silently ignored and the agent returned unstructured text` / `The format keyword … is accepted as an annotation and isn't enforced by the SDK's validator` / `your message stream carries a tool call named StructuredOutput that you never defined` / `skip the ones named StructuredOutput` / `A success subtype doesn't by itself mean the run produced an answer` / `structured_output is absent` / `a model fallback can retract an already-completed output mid-stream` / `error_max_structured_output_retries`）
 - **判据**：① **方言必须先对齐**：SDK 按 draft-07 校验，带更新版本的 schema 会被**拒绝**；Zod 默认产出 2020-12，转 schema 时必须 `target: "draft-7"`。这与既有 r627C 的“方言要显式声明”是同一条规律在输出侧的应用：**消费者是哪一版，生产者就必须产出哪一版**。② **非法 schema 的失败模式分两代**：新版本启动即报错并点名问题；旧版本**静默忽略**、退回自由文本——所以“看起来跑通了但拿不到结构化数据”先查 schema 合法性。③ **`format` 只是注解不校验**（`email`/`date` 这类不会拦），格式约束必须自己写正则或用 `enum`/`const`。④ 收到结果流里会出现**你没定义过的合成工具调用** `StructuredOutput`：校验失败会 `is_error: true` 并重试，因此一次查询可能有多条调用；要展示或记录工具调用时**跳过它**，并用 `tool_use_id` 对应被跳过的调用。⑤ **验收三条件**：`subtype == success` **且** `is_error == false` **且** `structured_output` 存在；缺一即失败。⑥ 还有一条非校验失败路径：**模型回退会把已完成的输出中途撤回**，若没重试补上，同样以 `error_max_structured_output_retries` 结束——排障时先看 `errors` 列表分清“schema 太难”与“回退撤回”。⑦ 降低重试的写法：schema 别过度嵌套、信息可能缺失的字段设为可选、提示词别含糊。
 
-
 ## r1240C-1 · 发布态产物是"一张自包含页 + 浏览器侧运行时能力"，不是静态文件（来源：Claude Code《Share session output as artifacts》 https://code.claude.com/docs/en/artifacts ，2026-12-11 r1240C 本轮实拉 27,550 词；逐串命中 `one self-contained page with no backend, so it can't serve multiple routes` / `File downloads are a runtime capability that claude.ai enables per account` / `the call uses the account of the person viewing the page, not the account of the person who published it` / `claude.ai asks each viewer for permission before the page's first connector call` / `the artifact viewer on claude.ai blocks any download the page starts itself` / `At most 4,080 published files and 256 MiB in total`）
 
 - **★产物形态先定：单页、无后端、不能多路由**：artifact 是"一次工作的快照"，一个自包含页面；需要多路由/后端能力的内部工具不属于这一形态，应部署到自己的基础设施。→ 判据：**先问"它要不要服务端"**，要就不是发布型产物，别硬塞进单页。
@@ -389,7 +388,6 @@ modules: VI
 - **提升层**：工具（文件搬运原语）／安全边界（沙箱出口）／可复用 Skill（晋升 6 步清单）。
 - **触发词**：promotion procedure、no-follow、never reopen by path、link count exactly one、exclusive create、discard the scratch entry、递归拷贝禁令。
 
-
 ## r1276B-2 · 交付物自带证据行（PR receipt）：正文列 commit SHA + 跑了哪些测试 + 二审结论，可核不可辩（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-12 r1276B 经 GitHub contents API 实拉（旧版 SHA `e7aee22106da` 为 r1093B 已采）；逐串命中 `a PR that carries its own evidence` / `opens a PR whose body shows what was checked` / `for a commit-bound check line` / `pr_receipt_footer` / `Shipped check record from PR 4923 with commit SHA, tests, and second-model review`）
 - **证据行写进交付物本身，不写进对话**：PR/交付说明正文里固定三格——绑定到哪个 commit（SHA）、跑过哪些测试（数量与前后变化）、谁做过第二遍审查（模型或人）。
 - **可切换的收据脚注**：`pr_receipt_footer` 打开后每条提交带一行 check record；关掉就没有，说明这是**默认关闭的可追溯增强**，不是强制门禁。
@@ -397,7 +395,6 @@ modules: VI
 - **落地**：任何交付（PR、报告、脚本产物）末尾加 `证据：<commit/文件哈希> · 测试 <N→M> · 复核 <谁/方式>` 一行；没有第二遍复核就写「单遍」，不写「已验证」。
 - **提升层**：工作流（交付格式）/ 可复用 Skill（三格证据行模板）。
 - **触发词**：PR receipt、check record、commit-bound、测试前后数、二审结论、证据行。
-
 
 ## r1278C-2 · 解析器猜错语言不报错：图里有内容、真符号全缺——歧义扩展名必须显式声明（来源：GitHub `Graphify-Labs/graphify`·`README.md`，SHA `c4ff173c91421d2f38a4cbf859de3cc9a2c4991d`，2026-12-12 r1278C 经 GitHub contents API 实拉；逐串命中 `Some extensions mean different languages in different projects: .inc is PHP on pfSense, Pascal in a Delphi tree, SQL or assembly elsewhere; .h is C or C++, .m is Objective-C or MATLAB.` / `when it picks wrong the file does not fail: it parses as the wrong language and yields a handful of incidental nodes, so the graph looks populated while the real symbols are missing.` / `Declare what the extension means in your repo` / `A typo is reported once on stderr and the scan continues with the defaults.` / `a file re-parsed under a different language never reuses the old entry`）
 - **假成功的一种典型形态**：`.inc` 在 A 项目是 PHP、B 项目是 Pascal、C 项目是 SQL；`.h` 可能是 C 或 C++；`.m` 可能是 Objective-C 或 MATLAB。解析器只能选一个全局默认，**选错不会报错**——文件按错误语言解析出零星几个无关节点，索引看着是满的，真正的符号却一个都没进来。
@@ -496,3 +493,8 @@ modules: VI
 - **★验证对象是产物，不是源码**：源码绿、包坏（缺文件、入口错、平台二进制缺）都只在这步暴露。
 - **★高影响变更要提前 72 小时组织集中试错，且只对 Tier 1/2**：按影响分级配不同的验证强度，别让每次小修都拖一轮大验收。
 - **与既有条分工**：`wb-tdd` 管测试诚实性；本条管**产物级可安装性与验证强度分级**，重叠约 25%。→ **提升层**：工作流（发布后验证）／工具（registry 安装探针）。触发词：post-deploy smoke、installable、72 hours bug bash、Tier 1/2。
+## r1437B-2 · 规则是状态的函数，不是静态文本：同一动作的裁定会从"满足"翻成"违反"再翻成"不生效"，项级准确率 >80% 的 judge 配对准确率只有 18.6%（来源：arXiv 2612.25888 C-Bench，2026-12-16 提交，2026-12-19 r1437B 实拉；逐串判重 `C-Bench` 0 · `2612.25888` 0 · `state-conditional` 0）
+- **★静态 rubric 必错**：授权过期、订单发货、退款完成——表层动作没变，正确裁定却在 satisfied / violated / **inactive** 三值间翻转。把 rubric 当"写一次套每一步"的判据，等于把状态机压成常量。
+- **★可审计谓词四件套**：每条规则必须显式带 **trigger / prerequisite / scope / expiry**，judge 逐步先解"哪条在生效、作用域到哪、何时失效"，再给三值裁定。
+- **★验收要用最小对照对**：两条轨迹只差**一个决定性状态**，只有两侧都判对才计分（pair-exact）。四域（银行/临床/网购/代码）实测最佳 judge 平均 **18.6%**，而同一批 judge 的项级准确率 **>80%**——项级分严重高估审计能力。
+- **判据**：审轨迹时先问"这一步受哪条规则管、它还生效吗"；报分数必须报配对指标，不报项级。**提升层**：工具（规则谓词化）／工作流（配对验收）／可复用 Skill（状态条件 rubric 模板）。
