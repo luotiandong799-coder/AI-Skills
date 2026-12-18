@@ -10,7 +10,7 @@ description: >-
   社区热度榜、官方自研榜、创建者域名标注、匿名统一标签、纯 UI 信源不学、审计盲区、只记写不记读、传参值不入库、失败也留痕、跨面不同步、surface 能力面、按面降级、导航四信号、签名强度、
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
-  预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、技能库没效果、三条件诊断、adherence、验证覆盖面、scope 优先、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
+  预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、三条件诊断、scope 优先、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
 version: 1.529.0
 module: KI
 modules: KI
