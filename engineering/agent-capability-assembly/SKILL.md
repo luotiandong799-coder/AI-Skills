@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.18.0
+version: 1.19.0
 agent_created: true
 module: EN
 description: >-
@@ -194,3 +194,9 @@ description: >-
 - **★证据三阶**：raw archive/path 安装（本地调试）< `npm-pack:`（证明受管包安装形状、校验 lockfile 元数据）< catalog-linked 官方安装（证明官方身份）。特权辅助、可信官方范围这类行为必须在可信安装路径验证，不能从本地 tarball 推断。
 - **★手工 `npm install` 只算临时解封**：下次 install/update 会按包元数据重建项目，故不构成包验收证据。
 - **判重**：`持久安装态` 0 命中；`npm-pack` 5 处仅"走同一受管根"（r863B），未涉证据分级。**提升层**：工具（安装根语义）／工作流（发布前验收三阶证据）。
+
+## r1433C-1·2·3 · 撤下能力要"显示可滞后、执行必拒"，合并呈现不许压掉策略粒度，订阅靠事件不靠轮询
+
+- **撤下即拒**：`isToolAvailable` 返回 false 就不构建该工具，但会话可能仍显示**先前钉住的旧定义**——那个定义不能执行已不可用的工具。撤能力的验收看"直接调用被拒"，不看"列表已刷新"。
+- **粒度保留**：用 `toolRoutes` 把多个操作合成一个工具时，必须用 `toolMetadata.<tool>.policyOperations` 显式列出额外 operation id（如 `knowledge_history` 带 `["revision"]` 保住 `knowledge_revision` 独立策略名）。能合并 ≠ 可合并权限。
+- **订阅语义**：`feature.watch(query,input,opts)` 只在首次订阅、命名事件、重连时取快照；`onChange`/`onError` 必填、返回 disposer、新刷新或视图销毁后**拒过期结果**、**不轮询**。

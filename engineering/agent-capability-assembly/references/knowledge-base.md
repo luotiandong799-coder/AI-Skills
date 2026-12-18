@@ -254,3 +254,24 @@
 - **★判据三：手工修只能当临时解封，不能当验收**。在受管项目里手工 `npm install` 能让当下跑通，但下一次 install/update 会按包元数据重建项目，所以它不构成包验收证据。
 - **判重**：`持久安装态` 0 命中；`npm-pack` 5 处均为此前 r863B 讲"走同一受管根"，未涉**证据分级**；`安装根` 6 处属审计/路径语境。本条独有增量：安装根与缓存的区分 + 三阶证据边界（≥55% 独有）。
 - **提升层**：工具（安装根语义与清理边界）/ 工作流（发布前验收的三阶证据）。触发词：持久安装态、清理脚本保留、npm-pack 证据边界、catalog-linked、临时解封非验收。
+
+## r1433C-1 · 撤下一个工具要"显示可滞后、执行必拒"：钉住的旧定义不许跑不可用的能力（来源：docs.openclaw.ai `plugins/feature-plugins.md` 一手 61,211B 的 `Define operations once` / `isToolAvailable` / `A session can still show a previously pinned definition`）
+
+- **原文事实**：operation 带 `tool` 声明即注册成 agent 工具；`isToolAvailable(operation, toolContext)` 返回 `false` 时工厂**不构建**它。
+- **★会话可能仍显示"先前钉住的定义"，但该钉住定义无法执行一个已不可用的工具；session actions 与 grants 都不随之改变**。
+- **★判据**：能力撤下的验收点是"执行被拒"，不是"列表已刷新"。只验证列表消失的测试，会漏掉"钉住定义还能跑"的真事故。
+- **提升层**：工具（能力撤下的双端判据）／工作流（撤能力时的验收脚本加一条直接调用）。
+
+## r1433C-2 · 多操作并成一个工具时，策略名要逐个保留：`toolRoutes` 管呈现，`policyOperations` 管粒度（来源：同上 `toolRoutes[operation]` / `toolMetadata.<tool>.policyOperations` / `["revision"] on knowledge_history keeps knowledge_revision as an independent policy name`）
+
+- **原文事实**：用 `toolRoutes[operation]` 把若干既有操作合成一个工具对外；路由只做输入映射，不做适用性判断时返回 `undefined` 让该路由不生效。
+- **★合并呈现会压掉策略粒度**：必须在 `toolMetadata.<tool>.policyOperations` 里显式声明额外 operation id，例如 `knowledge_history` 带 `["revision"]` 才让 `knowledge_revision` 继续是独立策略名。
+- **★判据**：一个工具背后的每个操作都要能单独被策略命中；"能合并"不等于"可以合并权限"。
+- **提升层**：可复用 Skill（工具面设计约定）／工具（权限粒度不塌陷）。
+
+## r1433C-3 · 客户端订阅是"事件驱动 + 拒过期"，不是轮询：`watch` 必须给 onChange/onError 并返回 disposer（来源：同上 `feature.watch(query, input, options)` / `rejects stale results after a newer refresh or view disposal` / `It does not poll.`）
+
+- **原文事实**：`watch(query, input, options)` 在**首次订阅、命名事件发生后、重连后**各取一次新鲜快照；`onChange` 与 `onError` 都是必需参数；返回 disposer；在更新的刷新或视图销毁之后**拒绝过期结果**；**不轮询**。
+- **★判据**：订阅型界面的正确性靠"过期结果被丢弃"，不靠"调用方自己比时间戳"。
+- **判重**：`isToolAvailable`、`toolRoutes`、`policyOperations` 全库 0 命中，`独立策略名` 0 命中；r838C 已覆盖"一次契约三入口 / 操作数≠工具数 / 告警阈值非容量 / 错误按调用方裁剪 / 浏览器只带路由描述符"，本三条均为其未涉的执行面（撤下即拒、粒度保留、订阅语义）。
+- **提升层**：工具（订阅与撤下的执行语义）／工作流（前端订阅不写轮询）。
