@@ -4229,3 +4229,11 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **两个危险选项**：`--freeze` 在预热后 `gc.freeze()`，让 fork 共享 copy-on-write 堆；`--unsafe-run-may-leak-connections` 完整执行每个 flow 换取最大热度，但会**留下活连接、不是 fork-safe**；`--skip-run` 只导包不跑小流程。
 - → 判据：**先问"这个进程会不会复用"**——一次性命令别预热；要 fork 就别用会留连接的选项。
 - **提升层**：工具（预热命令）/ 工作流（部署冷启动预算）。
+
+## §r1388C-3 · 迁移要有可读状态机、升级中拒服务，并事先声明"检索语义会变"（下沉自 SKILL.md，2026-12-19 r1441 批；原因：行数上限腾位，新增 r1441C-3）
+
+- **★状态逐库可见**：`Waiting to upgrade → Backing up your data → Reading existing vectors → Copying your data → Verifying the upgrade → Ready`；中途停进程，重启后**从断点继续**，不用重来。
+- **★升级中不返回半份数据**：仍在升级的库不可用，用到它的 flow 直接以明确错误停机（"This knowledge or memory base is upgrading automatically. Wait…"），而不是拿到残缺结果；失败态保留原文件、可 `Retry upgrade`；升级状态只有 superuser 能看。
+- **★验收要覆盖"非硬错误差异"**：拷贝后检索变**精确匹配**，原先并列的结果**顺序可能变**——这类差异不进错误日志，只能靠验收项主动发现。
+- **★退役组件连带**：用到被退役组件（Chroma / `Local DB`）的 flow 在替换组件前**根本跑不起来**，先换成知识库或受支持的远程库再跑。
+- **判据**：库显示 Ready 但 flow 跑出"找不到数据"或结果顺序突变 ⇒ 查是否在迁移窗口内跑过。**提升层**：工作流（长事务迁移的可观测性与验收口径）。
