@@ -1280,3 +1280,11 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **★召回指令要写"分级用法 + 无则返回 NONE"**：官方示例把 `promptAppend` 写成"先用 `lcm_grep` 找压缩过的对话、用 `lcm_describe` 看某条摘要、只有最新提问需要被压缩掉的确切细节才用 `lcm_expand_query`，检索不明确有用就返回 `NONE`"。→ 判据：**没有 `NONE` 出口的检索指令一定会硬凑**；分级顺序写清才不会一上来就展开全文。
 - **判重**：全库 `recallToolNames` 仅 4 文件命中且均为其他语境；`toolsAllow` 命中 32 文件但从"上限非授权 + 三级降级 + NONE 出口"这一组合 0 命中。**提升层**：工具（名单与策略两层过滤）/ 工作流（降级不阻答）/ 可复用 Skill（检索子代理指令模板：分级 + NONE）。
 - 触发词：记忆召回、召回工具、toolsAllow、检索子代理、召回没结果、记忆没起作用、NONE 出口。
+
+## r1435C-3 · 记忆的价值是"对下游任务的贡献"，并要给估值配可靠性评级（来源：arXiv 2612.29081《From Relevance to Decision Value: Low-Overhead Trajectory-Grounded Memory Valuation and Selection for LLM Agents》，2026-12-17 提交，2026-12-18 r1435C 实拉；逐串判重 `2612.29081` 0 · `Valuation Reliability` 1 处为预测语境 · `decision value` 3 处为预测/复盘语境）
+
+- **★换定义**：记忆单元的价值 = **查询条件下对下游任务效用的贡献**（decision-centric），不是相关性、也不是新颖性；生成式选择器/学习型记忆策略要额外训练与交互，代价高。
+- **★低开销估值**：利用"很多 agent 在有界工作流域内反复运行、天然积累执行历史"这一点，做**轨迹接地（trajectory-grounded）的值估计（VAM）**，直接诱导出 Top-K 选择，**不需要额外学习的选择器、也不需要 rollout**；理论上对应"平均边际贡献"的解释。
+- **★必须配"估值可不可信"**：**Valuation Reliability Assessment（VRA）**量化"现有轨迹证据在多大程度上支持这个估值"——证据薄时估值只能降权。
+- **★迁移**：只用**训练任务**轨迹估出的值，在**结构匹配但未见**的任务上仍能有效选记忆（测试任务轨迹不参与估值）；执行历史越长，下游效用越好（HotpotQA / ALFWorld / ToolBench 上呈有利的性能-成本权衡）。
+- **判据**：记忆检索/淘汰规则写两栏——"对下游效用贡献"与"证据充分度"；证据不足只降权不直接删；禁止拿相关性当价值。**提升层**：模型（价值定义）／工作流（选择-评估配对）。**触发词**：decision value、轨迹接地、VRA、证据充分度、记忆估值、Top-K 记忆选择。
