@@ -275,3 +275,28 @@
 - **★判据**：订阅型界面的正确性靠"过期结果被丢弃"，不靠"调用方自己比时间戳"。
 - **判重**：`isToolAvailable`、`toolRoutes`、`policyOperations` 全库 0 命中，`独立策略名` 0 命中；r838C 已覆盖"一次契约三入口 / 操作数≠工具数 / 告警阈值非容量 / 错误按调用方裁剪 / 浏览器只带路由描述符"，本三条均为其未涉的执行面（撤下即拒、粒度保留、订阅语义）。
 - **提升层**：工具（订阅与撤下的执行语义）／工作流（前端订阅不写轮询）。
+
+## r1434B-1 · "人看的目录"和"agent 能用的工具"是两把开关，默认都是关的（来源：docs.openclaw.ai `plugins/codex-harness-reference/supervision.md` 一手 9,234B，逐串命中 `sessionCatalog: { enabled: false }` / `supervision separately controls agent-facing tools` / `enabled` 默认 `false` / `This does not control the authenticated operator session catalog`）
+
+- **原文事实**：`sessionCatalog.enabled` 只管操作员侧会话目录；`supervision.enabled` 才开 agent 面向工具，且**默认 false**；两者互不代管。
+- **★判据**：要问"agent 能不能自己翻别人的会话"，看的是 supervision，不是目录开关；把目录关掉不等于收回了 agent 的能力。
+- **提升层**：工具（授权开关归属）／可复用 Skill（能力面清点表）。
+
+## r1434B-2 · 开工具 ≠ 开转录 ≠ 开写操作：三层默认全关，写控制必须单独放行（来源：同上 `allowRawTranscripts` 默认 `false` / `allowWriteControls` 默认 `false` / `codex_threads metadata-only reads remain available`）
+
+- **原文事实**：supervision 打开后，`allowRawTranscripts=false` 仍禁自主读取原始转录与转录派生的列表字段（元数据读仍可用）；`allowWriteControls=false` 仍禁 fork / rename / archive / unarchive 与 send / steer / interrupt。
+- **★判据**：授"监督"只授了元数据面；要读内容、要动手，各自再开一层。三层授权别合并成一个总开关。
+- **提升层**：可复用 Skill（能力分级授权）／工作流。
+
+## r1434B-3 · 归档这类高风险操作按"无其他运行者"fail-closed：枚举出错、成环、超安全上限一律拒（来源：同上 `archived after no-other-runner confirmation` / `refuses archival on enumeration errors, cycles, or safety-limit exhaustion` / `Confirmation still covers unknown native clients and the status-to-archive race`）
+
+- **原文事实**：仅当确认没有其他 active 绑定拥有该目标或其非归档后代时才可归档；枚举异常三种情形（错误／成环／触安全上限）**拒绝**而不是尽力猜；确认还必须覆盖"未知原生客户端"与"状态→归档"的竞态。
+- **★判据**：破坏性操作的前置检查，查不清就不做；"查不全"必须等同于"不允许"，不能等同于"应该没有"。
+- **提升层**：工作流（删除/归档前的前置证实）／可复用 Skill。
+
+## r1434B-4 · 绑定漂移要阻断而不是回退：禁用或连接/生命周期变化时，不悄悄换到默认 harness（来源：同上 `disabled supervision or connection/lifecycle drift blocks execution instead of falling back to the agent-home harness` / `retain that connection for every turn`）
+
+- **原文事实**：待定与已提交的监督绑定每一轮都固定用那条连接；一旦 supervision 被禁用或连接/生命周期漂移，**阻断执行**，不回退到 agent-home harness。附加 home 只是"发现与续跑来源"，不是新会话目的地（新终端会话只用主本地 profile）。
+- **★判据**：绑定类配置的正确失败方式是"停"，不是"换一条能跑的"。回退会静默改变数据归属与登录上下文。
+- **判重**：`allowRawTranscripts`、`allowWriteControls`、`无其他运行者`、`不是新会话目的地` 均 0 命中；`连接漂移` 3 处为既有网关类条目，未涉"禁回退"语义。
+- **提升层**：工具（绑定不变式）／工作流（配置漂移的处置）。

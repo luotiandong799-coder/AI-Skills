@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.19.0
+version: 1.20.0
 agent_created: true
 module: EN
 description: >-
@@ -200,3 +200,9 @@ description: >-
 - **撤下即拒**：`isToolAvailable` 返回 false 就不构建该工具，但会话可能仍显示**先前钉住的旧定义**——那个定义不能执行已不可用的工具。撤能力的验收看"直接调用被拒"，不看"列表已刷新"。
 - **粒度保留**：用 `toolRoutes` 把多个操作合成一个工具时，必须用 `toolMetadata.<tool>.policyOperations` 显式列出额外 operation id（如 `knowledge_history` 带 `["revision"]` 保住 `knowledge_revision` 独立策略名）。能合并 ≠ 可合并权限。
 - **订阅语义**：`feature.watch(query,input,opts)` 只在首次订阅、命名事件、重连时取快照；`onChange`/`onError` 必填、返回 disposer、新刷新或视图销毁后**拒过期结果**、**不轮询**。
+
+## r1434B-1·2·3·4 · 授权分三把锁、破坏性操作查不清就拒、绑定漂移只许阻断不许回退
+
+- **三把锁分开**：目录开关（人看的）、`supervision.enabled`（agent 能用，默认关）、`allowRawTranscripts` / `allowWriteControls`（读内容 / 动手，各自默认关）。开一层不等于开全。
+- **查不清就不做**：归档前必须确认无其他运行者；枚举出错、成环、超安全上限一律拒绝，且要覆盖未知客户端与状态竞态。
+- **漂移只许停**：绑定每轮固定用同一条连接；禁用或连接/生命周期变化时阻断执行，**不回退**默认 harness——回退会静默改变数据归属与登录上下文。附加 home 只是发现/续跑来源，不是新会话目的地。
