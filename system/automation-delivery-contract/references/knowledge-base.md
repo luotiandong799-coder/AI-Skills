@@ -292,3 +292,18 @@
 - **判据**：长驻进程的输出不是"日志"，而是**事件流**——按行全量喂给模型等于把 token 预算交给对方的日志级别；先设静默窗口再设字节上限，让它按"事一段"而不是"行一行"进来。
 - **提升层**：工作流（事件流接入）／工具（批处理参数语义）／可复用 Skill（把日志当事件流的取舍）。
 - 触发词：长驻命令、stream-command、静默窗口、批字节上限、line 与 match。
+
+## r1419B-1 · 批量作业 journal 幂等与收尾对账（来源：docs.openclaw.ai `clawhub/plugin-category-refresh` 8,814 B，2026-12-18 r1419B 实拉；逐串命中 `existing journal rows are skipped, never replaced` / `cursor stops before the first incomplete page` / `wait for it to settle before retrying` / `Run one final traversal from the beginning with the same run ID`）
+- **★进度真源＝journal**：同 run ID 已存在的行跳过不替换；幂等键＝作业 ID + 行身份。
+- **★失败游标保守**：停在首个未完成页之前，即便后续页已成功——宁可重做，不留缺口。
+- **★响应丢失先等落定**：可能已在服务端完成，直接重发是重复写入主因。
+- **★收尾再全量走一遍**：接住枚举期间的新变更。
+- **★限额写死**：20 页 × 10 行/批、≤4 并发。
+- **提升层**：工作流 / 工具。触发词：journal 幂等、保守游标、settle before retry、final reconcile pass。
+
+## r1419B-2 · 三段式批量上线与 reviewHash 只绑不可变字段（同来源，8,814 B；逐串命中 `rehearses the first ten through a transaction that rolls back` / `Category state stays unchanged` / `excludes mutable journal status` / `Report cursors and preview cursors belong to different tables`）
+- **★preview→accept→apply**：预演只写 journal；accept 标审阅并用前 10 行做事务回滚预演；apply 才落库。
+- **★单波 ≤100 行，先 pilot**。
+- **★reviewHash 绑 release/source hash/分类/类别，排除 journal 状态**，全程有效。
+- **★游标分表不互换；fallback 行不可 accept，失败分类换新 run ID 重试**。
+- **提升层**：工作流 / 工具。触发词：三段式上线、事务预演回滚、reviewHash、游标分表。

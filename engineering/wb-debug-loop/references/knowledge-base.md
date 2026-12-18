@@ -5379,3 +5379,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★档位由产物不可变事实决定，且是进程稳定的**：用户设置、文件后缀、操作系统、试跑一次 eval 都不能选档；worker 继承产物档位；换产物必须**重启进程**，改清单不影响运行中进程。
 - **判据**：任何"我们已经是安全模式/已经禁掉了"的结论，必须有探针输出支撑；没有探针就只是配置声明。
 - **提升层**：工作流（能力边界验证四步：定边界→编探针→看真实拒/放→记录证伪）。
+
+## r1419B-3 · 诊断输出的分级与口径：修现在 / 建议改分开，"观察到"不等于"归因于"，只读模式绝不迁移（来源：docs.openclaw.ai `cli/doctor/checks` 35,600 B，2026-12-18 r1419B 实拉；逐串命中 `The final Doctor summary separates current problems from optional improvements` / `A pending request alone does not mean existing Gateway access is broken` / `This observation does not prove those clients caused the pressure` / `Successful repair removes the resolved finding from the final summary. A repair that was skipped or failed keeps its next step visible` / `--lint is stricter than --non-interactive: always read-only, never prompts, never applies safe migrations`）
+- **★摘要只分两类：当前问题（Fix now）与可选改进（Recommended improvement）**，严重度另存给 lint 与自动化用。→ 判据：**"诊断严重"与"必须现在动手"是两件事**，混在一起会让健康系统被无谓停机。
+- **★观察到 ≠ 归因**：压力/波动类观测明确写着"不能证明这些客户端造成了压力"，先导出诊断再决定动作。→ 判据：**相关不是因果**，把观测当结论就是制造假因。
+- **★待批请求不等于现有访问坏了**：pending approval 只说明有请求待审，不说明现网断了；未识别的请求应拒绝，而不是推断系统异常。
+- **★修复状态要能被摘要反映**：成功修复的项从摘要消失；**跳过或失败的修复保留其下一步**。→ 判据：让"还没处理"的东西自己浮在面上，别靠人记。
+- **★只读模式不能顺手改**：`--lint` 恒只读、不提示、不执行安全迁移；要改必须显式用 `--fix` / `--repair`。→ 判据：**"检查"与"修"是两个命令**，检查路径里出现写操作就是越权。
+- **判重**：`Fix now`、`只读不迁移` 全库 0 命中；与既有"超时≠同意"同向，本条补**分级口径与修复状态回显**。
+- **提升层**：工作流（诊断分级）/ 工具（只读与修复分离）。触发词：Fix now vs optional、观察不等于归因、pending≠broken、修复状态回显、--lint 只读。

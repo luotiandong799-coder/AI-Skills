@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.20.0
+version: 1.21.0
 agent_created: true
 module: SI
 description: >-
@@ -289,3 +289,22 @@ description: >-
 - **判据**：模型没起来导致没跑，报"跳过"不报"失败"；更不要把它算进"连续失败次数"，否则退避会越拉越长，服务恢复后反而要等更久。
 - **提升层**：工作流（调度失败分诊）／可复用 Skill（定时任务失败三分类：跳过／执行错误／投递未确认）。
 - 触发词：模型没起来、skipped 算不算失败、预检、退避被拉长、--wait 退出码。
+
+## r1419B-1 · 可续跑的批量作业靠 journal：同 run ID 幂等、失败游标停在首个坏页前、收尾必须从头再对账一遍（来源：docs.openclaw.ai `clawhub/plugin-category-refresh` 8,814 B，2026-12-18 r1419B 实拉；逐串命中 `Use the same run ID: existing journal rows are skipped, never replaced` / `that cursor stops before the first incomplete page, even if later pages completed` / `A request that lost its response might still finish on the server; wait for it to settle before retrying` / `Run one final traversal from the beginning with the same run ID to reconcile changes during enumeration` / `Each preview handles at most twenty pages of ten package rows, with at most four simultaneous actions`）
+
+- **★进度真相在 journal，不在游标**：每处理一行写一条 journal 记录；重跑时**同 run ID 已存在的行直接跳过、绝不替换**。→ 判据：**幂等键是"作业 ID + 行身份"，不是"跑到第几页"**——只有游标没有 journal，重跑必然重复写入。
+- **★失败游标取保守端：停在首个未完成页之前，哪怕后面的页已经成功**。→ 判据：**宁可重做已完成的部分，也不留一个缺口**；"跳过坏页继续"在多页批量里等于给自己埋一个永远查不到的空洞。
+- **★响应丢失 ≠ 失败**：请求可能已在服务端跑完，**先等它落定再重试**。→ 判据：把"没收到响应"与"没执行"分开；直接重发是最常见的重复写入来源。
+- **★收尾要再全量走一遍对账**：从头、同 run ID 再遍历一次，把枚举期间新产生的变更接住。→ 判据：**一次性遍历永远不是完整的**——分页期间数据会变，最后一趟是补账，不是重复劳动。
+- **★并发与页大小同时设上限**：每批最多 20 页 × 10 行、最多 4 个并发动作。→ 判据：限额写在作业定义里，不靠操作者自觉。
+- **判重**：`resumeCursor`、`对账一遍` 全库 0 命中；与 `wb-flow-automation` 的"断点续跑"（流程级）分工：本条管**批量数据作业的 journal / 游标 / 重试语义**，重叠约 30%。
+- **提升层**：工作流（可续跑批量作业）/ 工具（journal 表与幂等键）。触发词：run ID 幂等、journal rows skipped、失败游标保守、响应丢失先等落定、收尾再全量对账、每批并发上限。
+
+## r1419B-2 · 批量改动走 preview → accept（前 10 行事务预演后回滚）→ apply 三段，审阅哈希只绑不可变字段（同来源，SHA 同上；逐串命中 `Choose at most 100 rows for a wave, starting with a small pilot` / `Accept marks reviewed rows accepted and rehearses the first ten through a transaction that rolls back` / `Category state stays unchanged` / `The hash binds the release, source hash, classification, and category assignment` / `It intentionally excludes mutable journal status` / `Report cursors and preview cursors belong to different tables` / `Fallback rows cannot be accepted`）
+
+- **★三段式：预演不改可见状态 → 审阅 → 分波执行**。preview 只写 journal，不改用户看到的东西；accept 把行标为已审（accepted）并**拿前 10 行真跑一次事务然后回滚**；apply 才落库。→ 判据：**"预演成功但状态没变"才是对的**，预演就改数据等于没有预演。
+- **★分波，先小规模 pilot**：单波 ≤100 行，第一波从极小批量起，跑通再放大。→ 判据：批量改动的风险与单批规模成正比，而收益不随规模线性增长。
+- **★审阅哈希只绑不可变字段**：`reviewHash` 绑定 release、source hash、分类结果、类别归属，**故意排除可变的 journal 状态**——所以同一哈希在 preview→accepted→applied 全程有效。→ 判据：**哈希要跨状态可用，就不能把状态本身写进去**；否则每推进一态就要重新审阅一次。
+- **★游标分表，不许互换**：report 游标与 preview 游标属于不同表。→ 判据：同一作业的多种"位置"要显式命名，混用会跳行或重读。
+- **★不可接受的条目单独处理**：兜底（fallback）行不允许被 accept；分类失败要**换新 run ID 重试**，不在旧 run 里硬塞。→ 判据：**审阅通道只接受"有证据的分类"**，兜底值走重试而不是走审批。
+- **提升层**：工作流（分批上线的三段式）/ 工具（审阅哈希设计）。触发词：preview/accept/apply、前 10 行事务回滚、单波 100 行、reviewHash 只绑不可变、游标分表、fallback 不可 accept。
