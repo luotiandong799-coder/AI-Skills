@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: 事实与结果验证（Verification Intelligence）。事实/来源/数据/验收核对·独立性+来源分级+真/误导/夸大/缺证据/假评级。EI验执行过/VI验对不对，互补。变异测试（算子/存活/等价）、Youden J（Se+Sp−1·ROC垂直距）、多重检验（FWER/FDR/Bonferroni/BH·family）、AUC-PR/AUPRC·precision随π·DeLong、conformal/split、模糊测试·SanitizerCoverage、成员推断MIA、对抗验证、训练服务偏斜、核验权分离、Bland-Altman（相关非一致·平均差·Δ）·IRR、量具GR&R/MSA（EV/AV·%GRR10/30·ndc≥5）、生存分析（KM·删失·log-rank·Cox HR·PH检验）·Brier（严格适当评分·Murphy分解）·Grubbs（掩蔽禁迭代）·校准斜率/H-L（大样本假显著）·Egger漏斗图（截距≠偏倚·k≥10）·竞争风险/Fine-Gray·决策曲线DCA·验收抽样（n/c定αβ·AQL/LTPD）·V&V（规格/产品·四法·独立性三维）·NRI/IDI（分类vs连续·非proper·净获益）·嵌套CV（内层选参·外层估泛化·winner's curse·各类泄漏）·多重插补（MCAR/MAR/MNAR·Rubin）·贝叶斯BF（不设阈）·GRADE（4级·5降/3升·SoF）、Bootstrap乐观偏差（apparent·Harrell/.632·EPV10）·VIF（1/(1−R²)·Tolerance倒数·阈值随目标变·只膨胀系数方差·条件数补近奇异·BVA/EP（代表值+边界）·信号检测论d′/判据c/β（辨别力vs倾向·H/FA）·Kendallτ（τa/b/c校正·小样本优先）·ICC（1/2/3,1·绝对vs一致·平移仍=1·KooLi95CI）·EFA/CFA（全载荷vs钉死交叉·分样本避循环）·重测信度（ICC双向混合绝对一致·Pearson盲系统平移·间隔/练习效应）·MTMM（效度对角线最高·异trait低·方法变异·CFA3×3）·AIC/BIC/AICc（拟合+惩罚·最小者优·不可比陷阱·小样本AICc）·效标关联效度（三分正交·同时vs预测按效标时点·concurrent幸存偏差·r>0.7污染·信度封顶）
 module: VI
 modules: VI,EI
-version: 1.67.0
+version: 1.68.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -492,9 +492,9 @@ version: 1.67.0
 
 ## §r1381D · 不确定度传播 Law of Propagation of Uncertainty（全文下沉 `references/r1381D_不确定度传播.md`，摘要：偏导=灵敏系数·uc²平方和开方·max/min阈值静默失效用MCM；内容零丢失）
 
-## §r1410A · Passing-Bablok 回归：两种方法比对，回归模型要看误差结构选（VI · 2026-12-17 实拉，≥4 独立域一手，3 独点；全文见 `references/r1410A_PassingBablok回归.md`）
-
-- **独点1 · ★先画偏差图定误差结构，再选回归模型，不能固定 OLR**：CLSI EP09（第三版）要求散点图+差值/百分比/排序偏差图+柱状图联合看，判差值随浓度是恒定 SD / 恒定 CV / 混合 SD+CV / 线性 / 非线性。恒定 SD 且 R²≥0.95 才 OLR；恒定 CV 用 WLS 或恒定 CV Deming/P-B；混合用 Deming/P-B（高值差异变化大时 Deming 仍可能残留、P-B 更适合）；非线性不回归改偏差图。R² 只说明线性密切度、检不出恒定/比例偏倚，固定一个模型是 EP9-A2 旧做法的片面性。
-- **独点2 · ★P-B 是非参数、边界与 OLR/WLS/Deming 不同**：P-B 基于两两斜率中位数，不要求正态、容忍较多异常值，前提=两法测量误差同分布+方差比恒定+任意样本分布；Deming 是考虑 X 方向误差的参数回归须给方差比 λ，WLS 假定恒定 CV。数据非正态/异常值多→P-B；误差分布不同或方差比随浓度变→P-B 前提不成立须换模型或改偏差图。
-- **独点3 · ★偏移置信区间算法绑模型，不可跨模型套**：OLR/WLS 的斜率/截距/医学决定水平偏移 95%CI 公式直接算，Deming 推荐 Jackknife，P-B 推荐 bootstrap；EP09 第三版专门更正 P-B 描述并新增 bootstrap 迭代详述+ESD（extreme studentized deviate）离群值检验。报「斜率95%CI」必须写模型+CI 算法，套错口径即错。
-> 来源：CLSI EP09 Ed3 官方页（clsi.org/shop/standards/ep09，2018） · 中华医学期刊网 CLSI EP9-A3 应用（cs.medjournals.cn，2015） · 医学界 CLSI EP9-A3 生化比对（yxj.org.cn） · 医谷网 EP9-A3（rs.yiigle.com） · 国家学术搜索肌酐酶法/苦味酸法可比性（napstic.cn）。判重：Passing-Bablok/约登全库 0，四态=增。与 §r1378D CCC/§r788B BA/§r1381D 误差传播分工。
+## §r1410A · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443B 正文预算下沉）
+## r1443B-1 · 工具"看着正常但没关系"时 agent 不会停：静默失败要单列一档（来源：arXiv 2612.26750《Silent Failures in Tool-Using LLM Agents》，150 题 × 6 条件 × 8 配置 = 7,199 集，2026-12-19 r1443B 实拉；逐串判重 `silent failure` 18 处均旧文泛称，无"格式正常但无证据"这一档）
+- **★失败可见就会停，失败隐形就不停**：工具报错后只有 **1.2%** 继续作答、返回空结果后 **1.8%**；但把金标证据删掉、仍返回像样的段落，**33.9%** 的集照答，其中 **78%** 是错的（宽松口径 61%）。
+- **★换大模型没用，开思考有用**：Qwen3.5 2B→9B 无单调改善；开思考把这类静默失败从 **52.0%→12.7%**，且 96.9% 的集会跑满 3 次检索预算（不开思考 2.4%）。
+- **★事后核实只补一半**：换模型复核召回 43.4% > 自检 38.5%；开思考时自检只抓到 **8.5%**，交叉复核 27.7%；字符串匹配式支持检查放过了 **42%**——因为答案逐字出现在干扰段里。
+- **判据**：工具输出分三档（错误 / 成功 / **格式正常但无相关信息**），第三档必须触发"补检索或声明未查到"；检索型任务强制用满检索预算；支持性检查禁用纯字符串匹配，改换模型或换证据源复核。**提升层**：工作流（工具结果分档）／可复用 Skill（静默失败清单）。

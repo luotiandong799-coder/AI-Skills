@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.336.0
+version: 1.337.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -491,3 +491,7 @@ modules: SI
 - **★Pending 不是 Safe**：`ui-taste`、`lark-*` 系列整片为 Pending/Pending/Pending——未完成扫描的条目必须当"未准入"处理，展示页把它与 Safe 并列排版本身就容易误读。
 - **★审计粒度是单个 skill，不是仓库**：同一仓库 heygen-com/hyperframes 下 `hyperframes-cli` 判 Critical 而 `hyperframes-animation` 判 Low Risk；按仓库/发布者给一个总评会把风险摊平。
 - **判据**：装第三方技能前固定三问——三家是否都跑完（有 Pending 就先不装）、最差一档是什么、结论是按这个 skill 还是按仓库给的。**提升层**：工作流（准入审查）／工具（多扫描器合并）。触发词：multi-scanner、worst-of、Pending、单 skill 粒度。
+## r1443B-2 · 共享技能库的"反馈/贡献"通道就是投毒入口，污染是条件触发的（来源：arXiv 2612.26296《Cross-Client Skill Poisoning in Federated Agent Systems》，2026-12-19 r1443B 实拉；逐串判重 `2612.26296` 0 · `技能投毒` 3 处均为"供应链投毒"泛称，无"反馈套知识→伪造贡献"链路）
+- **★只控自有技能与反馈就能下毒**：学习阶段先提交"制造缺口"的反馈，把服务器分发的知识套出来；再据此造恶意技能，连同**伪造的贡献**一起提交。
+- **★污染是条件触发的**：平时不发作，命中特定输入才改变决策，因此逐条人工阅读、单条审读都发现不了。
+- **判据（个人侧）**：① 装他人技能先看有没有"只在特定输入才触发外部动作"的分支；② 技能来源的贡献/反馈记录能否被伪造（无提交历史、无复现脚本即视为不可信）；③ 装完先在隔离会话跑一遍**触发词矩阵**（正常问法 / 边界问法 / 诱导问法各一条），看行为是否随输入翻转。**提升层**：可复用 Skill（准入清单）／工作流（隔离试跑）。
