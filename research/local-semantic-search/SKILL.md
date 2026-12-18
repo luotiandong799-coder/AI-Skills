@@ -2,7 +2,7 @@
 name: local-semantic-search
 description: >-
   本地语义搜索：在个人电脑上按「意图」而非关键词找内容。覆盖本地文件搜索、PDF 搜索、工作资料查找、历史记录检索、图片与文档关联搜索。核心是理解用户需求后找到相关内容，而非字符串匹配。当用户要在本机找资料、搜历史对话/文档、按意思查文件、跨 PDF 与笔记关联检索时使用。触发词：帮我找、本地搜索、搜一下我的、按意思搜、相关文件、历史记录里、之前那个文档、跨资料检索、语义搜索、找讲过的内容。不适用：联网全网搜索（走 web-scrape/agent-reach）、精确文件名查找（用 Glob/Grep）。
-version: 1.10.0
+version: 1.11.0
 module: KI
 modules: KI
 ---
@@ -227,3 +227,12 @@ LlamaIndex 的 metadata 抽取解决一个具体问题：长文档切出的块**
 - **独点1 · Skip-gram↔CBOW 是方向相反的两目标非档位**：CBOW(上下文词求和/平均→预测中心词，快、syntactic+semantic 都好) vs Skip-gram(中心词→预测窗口内上下文词，慢、稀有词/语义类比更强)，皆浅层三层无隐藏激活、稠密向量 d≪|V|、自监督标签来自天然上下文。说"word2vec 就是 CBOW"或当超参档位错。
 - **独点2 · 负采样/层次 softmax 是把 |V| 分类降到常数或 log 的两条独立近似**：NEG 采样 K 个负词(5–20)变 K 分类二元交叉熵；HS 按词频建 Huffman 树高频浅层。复杂度 Q_NNLM=ND+ND·H+HV / Q_CBOW=ND+D·log₂V / Q_SG=C(D+D·log₂V)——"用数据规模补模型容量"。报"快"须挂加速路径与目标口径；库内"负采样"6 命中均分词器语境非词嵌入，不占用。
 - **独点3 · GloVe 用全局共现补局部窗口，三者皆静态向量**：GloVe 对共现 x_ij 取对数免显式 softmax + 双偏置 + 权重函数 h(x_ij) 抑稀有共现 + 距离权重 1/d，加权平方损失只在非零 x_ij 采样；FastText 拆字符 n-gram 解 OOV。★三者静态一词多义无解→BERT/ELMo 切入点；中文须先分词。与 r1385B LSA(count-based SVD 权重一致)/LDA(贝叶斯生成主题)分工：word2vec predict-based、GloVe 全局+局部、LSA 全局 SVD。判重：全库 0 命中，四态=增。
+
+## §r1411A · ANN 向量索引：HNSW 分层图 + PQ/IVF 压缩分桶（KI · 2026-12-18 实拉；全文 `references/r1411A_ANN向量索引.md`）
+
+- **独点1 · HNSW 是"分层的 NSW"：顶层长边当高速路、底层全量短边精修，搜索 O(log N)**：每点插入时按指数衰减概率随机分层（P(level=l)=(1−p)·p^l，p≈1/e，每层点数约按 e 递减），L0 含全部点（每节点最多 2M 邻居），上层是逐层稀疏的子集、有效边长更长。查询从最高层固定入口贪婪下降到 L0，L0 用宽度 efSearch 的束搜索，上层只需 ef=1。★高维不失效的根因：不做空间切分（kd-tree 类在高维因体积集中边界退化），只维护邻居关系，小世界性质在任何维度都成立；代价是建图 O(N log N) 且常数比 kd-tree 大。判据：说"向量检索"只报暴力或 KD 树、不区分图索引/哈希/量化三族，即为认知缺口。
+- **独点2 · 三旋钮分工明确，且"邻居选择"比"连最近的 M 个"更重要**：M=每节点双向连接数（L0 通常 2M，常 5–100，默认中位 16）；efConstruction=建图时动态候选列表（构建期参数，越大图质量越高、索引越慢，常 100–2000）；efSearch=查询时候选堆（查询期可调，直接换召回 vs 延迟，无需重建）。★邻居选择用启发式（Malkov&Chatsov 的 heuristic：从最近候选起，仅当候选比已选邻居更靠近待插点才连），避免所有近邻挤在同一方向——这是高召回与高聚类的关键，不是简单取 M 个最近邻（MRNG/τ-MG 同源）。判据：efSearch 必须 ≥ k；只调 M/ef 不看召回-延迟曲线等于没调。
+- **独点3 · PQ/IVF 是"压缩 + 分桶"另一族，与 HNSW 正交可叠加**：PQ（Jégou 2011）把 D 维向量切 m 个子空间各自 k-means 出子码本，向量编码成 m 个质心 ID（如 256 维×float32=1024B → 8 段×1B=8B，约 128× 压缩），距离用查表累加（ADC 非对称距离：只量化库向量、查询保持原样）；IVF 用粗量化器 k-means 把空间分 k′ 桶、只搜最近 nprobe 个桶的倒排列表（nlist≈√N 经验起点，nprobe=nlist 即退化暴力）。IVFADC=粗量化残差 r(y)=y−q_c(y) 再 PQ 编码残差（残差能量小故更准）。★与 HNSW 分工：HNSW 是图结构（内存 O(M·N)、低延迟高召回）；PQ 是压缩（省内存、有损、掉召回）、IVF 是分桶（缩小搜索范围）；可叠成 HNSW_PQ / IVF_PQ。判据：报"省 128×"必须同时给出召回掉点，与 §r1227A-3 二值量化"省 32 倍须报 recall"同族。
+
+- 来源：Milvus《HNSW Explorer / learn-milvus/hnsw》（分层图/M 8–64/ef/O(log N)/HNSW_PQ 变体）· apxml《HNSW internals》（efSearch≥k/逐层候选堆/构建-查询双旋钮）· lakehouse-wiki《HNSW》（p^(L) 分层/启发式邻居选择/双向连接/小世界不惧高维）· 软件学报《向量数据库中近似最近邻搜索关键技术综述》jos.org.cn/html/7516.htm（MRNG/τ-MG/NG 对比、LSH p-stable、IVFADC）· 华为云/阿里云《乘积量化论文阅读》（Jégou PQ 切分子码本/ADC/残差量化/MSE 分解）· 墨天轮《向量数据库关键技术》（IVFADC 三步/nlist≈√N/nprobe/IVF_FLAT-SQ8-PQ 变体）· ICCV2015 PQTable（精确 ADC 哈希表对照）。均 2026-12-18 检索。
+- 判重：`HNSW` 只在 r1116C 作 Qdrant 多租户配置词面（`m=0`/`payload_m`，讲的是租户索引不是分层图算法）；`乘积量化`/`PQ`/`IVF`/`倒排文件`/`ADC` 在 KI 本体 SKILL+refs 0 专节，co-learn 大量 RAG 命中均为检索管线词面非索引结构方法论 ⇒ 净新，取「增＝加厚现有」。豆包自留地 0 落地。

@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩·KV分层·FlashAttention(tiling增量softmax·重计算换HBM)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6·扫描·有损压缩·SSD对偶)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝头数·带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle(U形)。多agent结果合并(两两排序·GenFuser·自一致性·G-Eval·RRF·refine/compact/tree_summarize/map-reduce)。
-version: 2.25.1
+version: 2.26.0
 module: CI
 modules: CI
 ---
@@ -106,3 +106,12 @@ modules: CI
 - **独点1 · 架构层共享 vs 压缩层改每份**：YOCO(decoder-decoder)前 L/2 层自解码器用高效自注意力(滑窗/gated retention)编码出**一份全局 KV K̂,V̂**，后 L/2 层交叉解码器用**全局交叉注意力复用这份共享 KV**；两部分皆因果掩码，对外表现如 decoder-only。自解码器缓存因高效注意力被界为常量可忽略。判据：YOCO 动的是"KV 在层间怎么共享"，与 KIVI 位宽/H2O-SnapKV token 去留/MQA-GQA 头数/MLA 低秩 latent/vLLM 前缀跨请求复用/投机解码每步出几 token **正交可叠加**，归入任何一条都是 category error。
 - **独点2 · prefill 可早退且保全局注意力**：计算流允许 prefill 在进入自解码器前 early exit 而不改最终输出（交叉解码器只消费全局 KV，prompt 这份 KV 生成后无需重跑完整 prefill）。逐字数字必带分母：65B KV cache 约降 **80×**（基线 GQA+8bit KV）、3B 在 32K 总推理内存降 2×/1M 降 9×、prefill 1M **71.8×** / 32K 2.87×（512K 从 180s→<6s）、1M near-perfect needle。报倍率挂模型规模+上下文长度+基线配置三项，与 r742B 标称窗口非能力证据同族。
 - **独点3 · gated retention 是需从头训练的架构位**：自解码器用 gated retention(retention+数据控制门控)，含 pre-RMSNorm/SwiGLU/GQA；160M–13B scaling 曲线与 3B 万亿 token 训至与 StableLM 相当 ⇒ **架构替换需按 YOCO 从头训练，非现成 decoder-only 的免训练推理技巧**，与 prompt 缓存/量化/驱逐分属不同位。判重：YOCO/跨层 KV 共享全库 0 命中，四态=增。
+
+## §r1411B · ALiBi 线性偏置：不写位置向量，直接给注意力分数加距离惩罚（CI · 2026-12-18 实拉；全文 `references/r1411B_ALiBi线性偏置.md`）
+
+- **独点1 · 位置信息加在"分数"上而非"词向量"上，且偏置不参与训练**：ALiBi（Press/Smith/Lewis《Train Short, Test Long》ICLR 2022, arXiv:2108.12409）完全不加位置嵌入，只在 softmax 前的 q·k 分数上减一个与距离成正比的固定惩罚 `score(q_m,k_n)=q_m^T k_n/√d_h − r·(m−n)`（因果，n≤m）；★偏置**不乘 1/√d_h**、是一组预设斜率不学习。判据：与 RoPE（r859B，把位置写进每层 q/k 的旋转矩阵）是两条路——ALiBi 在注意力消耗位置的地方直接注入，RoPE 改的是向量本身；双向任务偏置改为 −r·|i−j|。
+- **独点2 · 斜率按几何级数分档 = 每头一个指数衰减软窗，窗宽与序列长度无关**：头数 h 为 2 的幂时斜率 `r=2^(−8i/h)`（i=1..h），8 头为 1/2,1/4,…,1/256；把线性惩罚换成 softmax 乘子 `e^(−r·(m−n))`，取乘子降到 1% 为有效窗，窗宽≈ln100/r，8 头依次 9/18/37/74/147/295/589/1179 token，相邻头差一倍。★正因为窗宽与序列长度无关、距离从未见过的长度上惩罚仍良定义，困惑度才不随长度崩溃——这是"训练短、测试长"外推的机制；1.3B 模型在 1024 训练可外推到 2048、与 2048 训练的 sinusoidal 同困惑度，且训练快 11%/省内存 11%（BLOOM/MPT/Replit Code 采用）。判据：外推性来自"只依赖相对距离 + 无学习参数"，不是靠扩展位置表或插值。
+- **独点3 · 外推是"困惑度不崩"不是"真能用满长上下文"，且远距检索是它的死穴**：论文自己的反例——滑窗式评测下长度变长 ppl 并不显著提升，一旦推理超过训练长度，实际仍只能用约训练长度的背景（Early Token Curse 只被缓解不被消除）；★线性惩罚是对近处的强归纳偏置，远处 key 被压到万分之一以下，长程检索（从开头取一个 key）反而更难，主流最终停在 RoPE+缩放（YaRN r859B）。与 T5 bias（对数分桶可学习标量、慢）、NoPE（因果掩码自带位置）、分层混合（局部层带位置/全局层少带）分工。判据：报"ALiBi 支持长上下文"须区分"ppl 不外爆"与"真的能检索远距"，二者不等价。
+
+- 来源：Press/Smith/Lewis《Train Short, Test Long》arXiv:2108.12409 摘要与被引页（Google Scholar，1.3B/1024→2048/11% 快与省/ICLR 2022）· yeasy/llm_internals《4.4 ALiBi 与其他相对位置方案》（公式/2^(−8i/h)/8 头窗宽 9–1179/T5-NoPE-分层混合对照）· algorithm.tamnd.com《Attention with linear biases》（偏置不乘 1/√d_k/伪码/几何级数斜率）· marovi.ai《ALiBi Positional Bias》（双向对称偏置/BLOOM/MPT/Replit 采用/长程检索被抑制）· AI Understanding《ALiBi 位置偏差》（MPT-7B-StoryWriter 84k token/远距压制）· 大数据文摘中文解读（WikiText-103 曲线/Early Token Curse/滑窗反例）。均 2026-12-18 检索。
+- 判重：`ALiBi` 在 CI 正文 0（`knowledge-base.md` 命中是 attention sink 节的 "ALiBi contiguous bias" 词面、非独立方法论）；`线性偏置`/`Train Short Test Long` 全库 0 专节；与 §r859B YaRN（RoPE 插值路线）、§r872C LostInTheMiddle（位置偏差现象）分工不复用 ⇒ 净新，四态=增。豆包自留地 0 落地。
