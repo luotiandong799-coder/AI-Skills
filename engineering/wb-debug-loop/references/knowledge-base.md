@@ -5388,3 +5388,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★只读模式不能顺手改**：`--lint` 恒只读、不提示、不执行安全迁移；要改必须显式用 `--fix` / `--repair`。→ 判据：**"检查"与"修"是两个命令**，检查路径里出现写操作就是越权。
 - **判重**：`Fix now`、`只读不迁移` 全库 0 命中；与既有"超时≠同意"同向，本条补**分级口径与修复状态回显**。
 - **提升层**：工作流（诊断分级）/ 工具（只读与修复分离）。触发词：Fix now vs optional、观察不等于归因、pending≠broken、修复状态回显、--lint 只读。
+
+## r1421C-1 · 先测后插桩：分段计时进门，临时插桩最后用（来源：docs.openclaw.ai `help/debugging` 16,000 B，2026-12-18 r1421C 实拉；逐串命中 `Use this before adding temporary instrumentation to command code` / `loadAndRegisterMs` / `Writes to stderr, so JSON command output stays parseable`）
+- **★"慢"先分类再动手**：启动慢分三种证据——CPU 采样（`*.cpuprofile`，按进程/线程命名、进程退出时落盘、可限量轮转）、同步 I/O trace（怀疑同步文件系统或模块加载器阻塞时开）、启动分阶段计时（`OPENCLAW_GATEWAY_STARTUP_TRACE=1` 打各阶段毫秒数）。**先拿这三样再决定改不改代码**，别拿临时 `print` 去猜。
+- **★插件加载拆四段计时**：配置校验（`configValidationMs`）/ 产物选择与入口检查（`artifactPreparationMs`）/ 源码捕获与模块求值（`loadMs`）/ 注册（`registerMs`）；聚合值 `loadAndRegisterMs` **只含后两段**，不含校验与产物准备——**报"加载 800ms"必须说清是四段里的哪一段**，否则优化打偏。**失败也发这些明细**（连加载/注册失败的尝试一起计时）。
+- **★trace 走 stderr，命令输出保持 JSON 可解析**：生命周期 trace 打到 stderr，所以 `--json` 的输出仍可被程序解析——**诊断信息不能污染机器可读通道**，这条对任何 CLI 都成立。
+- **★watch 模式的"服务让位"**：源码热重启前先停掉已安装的服务实例，把端口整段让给 watcher（否则服务会把它换掉）；会话用 `remain-on-exit` 保留，**启动失败也留在原地可 attach/capture 回看**，而不是进程一死窗口就没了。
+- **与既有条分工**：既有条讲日志分层与复现最小化；本条讲**性能类问题取证顺序与分段口径**，重叠约 25%。
+- **提升层**：工具（cpuprofile / sync-io trace / 分段计时）/ 工作流（先取证后改码）/ 可复用 Skill（"慢"的三类归因清单）。
+- 触发词：先测后插桩、四段计时、loadAndRegisterMs 不含校验、trace 走 stderr、remain-on-exit、同步 IO 阻塞。

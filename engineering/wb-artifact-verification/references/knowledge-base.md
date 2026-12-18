@@ -7533,3 +7533,10 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **★它不是秘密扫描器**：压缩包成员不会被查密钥，`secret.txt`、`config.json` 只要类型校验通过就能被当附件发出——敏感文件必须移出可读路径，或把本地路径发送收窄到 `workspaceOnly=true`（只允许工作区、temp/media-store 与沙箱校验过的文件）。
 - **与既有条分工**：既有"远程附件只认公开 https / 本地路径要过读策略"讲入口，本条讲**发送前的四道实际闸与一个假防线**，重叠约 45%。
 - **提升层**：工具（投递通道）/ 工作流（交付前自检）/ 可复用 Skill（敏感件不外发的判据）。触发词：结构化媒体字段、2048、按字节判压缩包、不是秘密扫描器、workspaceOnly。
+
+## r1421C-2 · 判断"推理泄漏"要看不经过滤的原始流，且原始流本身是敏感件（来源：同上 `help/debugging` 16,000 B，逐串命中 `before any filtering/formatting` / `reasoning is arriving as plain text deltas` / `Raw stream logs can include full prompts, tool output, and user data` / `Keep logs local and delete them after debugging` / `crub secrets and PII first`）
+- **★查"思考混进正文"只能看过滤前的流**：把**任何过滤/格式化之前**的原始助手流落成 JSONL（`--raw-stream` 或 `*_RAW_STREAM=1` + 路径），才能分清推理是**以纯文本 delta 混在正文里**，还是作为**独立 thinking 块**返回。看渲染后的输出永远分不清——渲染层已经把两种来源压成一个字串。→ 判据：**"看起来像在解释过程"不等于"推理泄漏"，要拿原始流定性**。
+- **★原始流是最高敏感度的调试物**：它会包含**完整提示词、工具输出与用户数据**；三条硬律——**只落本机、调试完即删、对外分享先脱敏**（密钥与 PII 都要洗）。→ 判据：**调试产物的保存期要写死**，别让 `raw-stream.jsonl` 长期躺在日志目录里变成一份未纳管的会话全量副本。
+- **与既有条分工**：既有条讲交付体类型校验与压缩包按字节判型；本条讲**输出侧取证与取证物本身的卫生**，重叠约 20%。
+- **提升层**：工具（原始流开关与落盘路径）/ 工作流（取证—定性—清理三步）/ 可复用 Skill（敏感调试物处置清单）。
+- 触发词：推理泄漏、原始流、raw-stream、过滤前、thinking 块、调试日志即敏感件。
