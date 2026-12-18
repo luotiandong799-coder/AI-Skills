@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.24.0
+version: 1.25.0
 agent_created: true
 module: SI
 description: >-
@@ -335,3 +335,21 @@ description: >-
 - **★反向开关要显式**：`directPolicy: block` 用于禁止私聊投递（默认放行）。→ 判据：**默认值写在契约里**，不要靠"没人会私聊我"。
 - **判重**：与 r1390B 投递四态（状态语义）互补，本条管**目的地选择与身份确定性**，`owner 投递` 全库 0 命中，重叠约 25%。
 - **提升层**：工作流 / 工具。触发词：owner 定向、不跟随上个群、身份模糊不猜、缺路由不跳过、directPolicy block。
+
+## r1420B-1 · 作业私有便签（scratch）的三条工程约束：有上限、进提示但不进清单、写入必须带 revision（来源：docs.openclaw.ai `automation/cron-jobs/payloads` 35,379 B，2026-12-18 r1420B 实拉；逐串命中 `capped at 256 KiB` / `omitted from job lists, job definitions, and run history` / `It becomes model prompt context even though it is omitted from job-list and history responses` / `Writes are revision-checked` / `retry the same offset and revision with a smaller` / `If the revision changes, discard the pages and start again` / `Scratch is context, not a scheduler`）
+
+- **★"不在清单里"不等于"模型看不到"**：scratch 会注入运行上下文、却不进作业列表/定义/历史——所以**绝不能放密钥或令牌**（官方原文直接警告）。→ 判据：**脱敏看的是"进不进提示"，不是"显不显示在界面"**。
+- **★写入是 revision 校验的**：带 `expectedRevision` 写，冲突就重读对账，不盲目覆盖。→ 判据：并发写入（人 + 定时任务）时，后写者必须先看版本。
+- **★分页读有长度恒等式，页坏了要用更小的 maxChars 同 offset 重试，revision 变了整批作废**：每页长度必须等于 `(nextOffset ?? totalChars) - offset`（UTF-16 单位）；页不可解析/截断/长度不符 → 同 offset 同 revision 减小 maxChars 重试；**revision 一变就丢弃已读页从头再来**。→ 判据：分页读不能"凑着拼"，长度对不上就是数据不可信。
+- **★scratch 是上下文不是调度器**：`tasks:` 块与 `HEARTBEAT.md` 不会被读；别把待办写进便签指望它驱动执行。
+- **判重**：`scratch_get` 全库 0 命中；与既有"作业 scratch 空则跳过"条目（监控策略）分工：那条讲跳过判据，本条讲**存储契约与读取协议**，重叠约 30%。
+- **提升层**：工具（状态存储契约）/ 工作流。触发词：scratch 256KiB、不放密钥、expectedRevision、分页长度恒等式、revision 变了重来。
+
+## r1420B-2 · 无人值守作业要有"结果账本"：五态结果 + 最近有意义结果随作业保存并进下次提示（同来源 35,379 B + `managing-jobs` 24,522 B，SHA 同上；逐串命中 `Every outcome except \`no_change\` needs a 1–2000 character summary` / `It records the result without sending a notification` / `a different second result is rejected` / `stay visible in Automations until a later \`progress\` or \`done\`` / `included in the next prompt, even when the reply is silent` / `quiet checks and failures do not overwrite it` / `a run that only failed a call and then ended silently is still a failure` / `An empty model final is not silence and records a failed run`）
+
+- **★结果五态**：`no_change` / `progress` / `done` / `blocked` / `needs_attention`；**除 `no_change` 外必须写 1–2000 字摘要**；只记账不发通知（通知走投递通道）；**同一次运行里第二个不同的结果会被拒**。→ 判据：**"跑完了"与"有变化"必须分开表达**，否则每次运行都像有产出。
+- **★未解决态要自己浮着**：`blocked` / `needs_attention` 会一直显示，直到后续 `progress` / `done` 覆盖。→ 判据：让人看见"卡住"，别靠人回忆上次哪条没做完。
+- **★最近一次有意义结果随作业持久化，并注入下一次提示**——即使当次回复是静默；**静默检查与失败不会覆盖它**。→ 判据：**无人值守任务的连续性靠这份账本，不靠上下文长度**。
+- **★三种"看起来没事"其实是失败**：只失败一次工具调用然后静默结束 = 失败；模型最终输出为空 ≠ 静默（记失败）；只有显式 `NO_REPLY` 才是静默。
+- **判重**：`needs_attention` 在 `wb-review-gate` 已覆盖"署名结果优先于通用告警"，本条独有增量是**结果持久化 + 注入下次提示 + 空输出≠静默**，重叠约 40%。
+- **提升层**：工作流（无人值守账本）/ 工具（结果字段）。触发词：五态结果、blocked 持续可见、最近有意义结果、空输出不是静默。

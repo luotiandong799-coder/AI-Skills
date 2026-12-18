@@ -326,3 +326,17 @@
 - **★缺路由不跳过执行**，记录不可用目的地，不回落上次会话。
 - **★directPolicy 显式化**（默认 allow，可 block）。
 - **提升层**：工作流 / 工具。触发词：owner 定向、身份模糊、缺路由。
+
+## r1420B-1 · scratch 存储契约（来源：docs.openclaw.ai `automation/cron-jobs/payloads` 35,379 B，2026-12-18 r1420B 实拉；逐串命中 `capped at 256 KiB` / `Writes are revision-checked` / `discard the pages and start again`）
+- **★in-context 但不 in-list**：scratch 进提示不出现在列表/定义/历史 → 禁放密钥。
+- **★写带 expectedRevision**，冲突重读对账。
+- **★分页读长度恒等式**：`(nextOffset ?? totalChars) - offset`；页坏用更小 maxChars 同 offset 重试；revision 变则全部重读。
+- **★scratch 不是调度器**：`tasks:` 与 `HEARTBEAT.md` 不读。
+- **提升层**：工具 / 工作流。触发词：scratch 256KiB、expectedRevision、分页长度、revision 重来。
+
+## r1420B-2 · 结果账本五态与持久化（同来源两页；逐串命中 `a different second result is rejected` / `do not overwrite it` / `is still a failure`）
+- **★五态**：no_change/progress/done/blocked/needs_attention，除 no_change 都要 1–2000 字摘要，同轮第二个不同结果被拒。
+- **★blocked/needs_attention 持续可见**直到 progress/done。
+- **★最近有意义结果随作业保存并进下次提示**；静默与失败不覆盖。
+- **★空模型输出≠静默，记失败；只失败一次调用后静默结束也算失败**。
+- **提升层**：工作流 / 工具。触发词：结果五态、账本持久化、空输出不是静默。
