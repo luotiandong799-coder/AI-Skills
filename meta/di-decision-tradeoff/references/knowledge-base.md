@@ -629,3 +629,10 @@ Google《Design Docs》逐字：设计文档的价值在权衡——「The desig
 - **★输出面要分层**：紧凑文本默认**隐藏归档卡**（与 `/workboard list` 一致），JSON 恒含全量（含归档）以兼容既有自动化；要归档进文本得显式加 `--include-archived`。
 - **判重**：`self-assessment` 库内 3 处属评分语境，本条独有增量为**卡证明语义 + 人工越权边界 + 非法过滤值不许静默为空**（独有 ≥55%），合并保留。
 - **提升层**：可复用 Skill（验收判定清单）／工具（CLI 输出契约）。触发词：worker-reported、not an independent verification、claim token 脱敏、holds still apply、invalid status lists allowed values。
+
+## r1412A · D-S 证据理论：信任区间 + Dempster 组合 + 冲突陷阱（DI · 2026-12-18 实拉，自动化学报 + Wikibooks + Weisberg 讲义 + Mercier PFIA2022 + MDPI Symmetry + PMC + Taylor&Francis + Number Analytics ≥6 独立域逐字，3 独点；全文见 `references/r1412A_D-S证据理论.md`）
+
+- **★独点1 信任区间而非点概率**：BPA(mass) m:2^Θ→[0,1]、m(∅)=0、Σm(A)=1，m(A) 只承诺给集合整体不分子集；Bel(A)=Σ_{B⊆A}m(B)、Pl(A)=1−Bel(Ā)，`Bel≤P≤Pl` 夹住真概率、区间宽度=不精确度。能表达"既不相信 A 也不相信非 A"的未承诺态——贝叶斯做不到（不能在不给否命题信任时对命题保留信任）。当概率本身不确定/多源冲突时用 DST，各命题有可信概率时仍用 §r1378B 贝叶斯/EU。
+- **★独点2 Dempster 组合规则 + 冲突陷阱**：`m(A)=(1/(1−k))Σ_{B∩C=A}m1(B)m2(C)`，`k=Σ_{B∩C=∅}m1m2` 为冲突度；满足交换/结合律可串行或并行组合，对相同证据组合有"聚焦"效应（少元素焦元 mass 增、多元素减）。**k→1 或 Zadeh 悖论（两专家都判 b 极不可能、组合后 m(b)=1）时归一化丢冲突会反直觉**——先查 k 与源可靠性，改用 Yager（冲突并入 Θ）/Murphy 平均/Dubois-Prade/PCR5-6，或 Shafer 折扣 `m_λ(A)=λm(A)(A⊂Θ), m_λ(Θ)=λm(Θ)+1−λ` 把不可靠转成"完全未知"。
+- **★独点3 决策判据与边界**：多源组合后输出信任区间 [Bel,Pl] 而非硬点概率；DST 是主观概率的推广非替代（深不确定无 mass 依据时仍无效）；"组合顺序无关"仅对可交换/结合的 CRC/DRC/PCR 成立。分工 vs §r768C minimax regret（无概率换准则）/§r760C 影响图（可视化结构）/§一 RDM：本条管有证据要合成的信任融合算子。
+- 来源：自动化学报 aas.net.cn/article/id/18921 + Wikibooks DST(两页) + Weisberg 讲义 jonathanweisberg.org/pdf/NIP-DST.pdf + Mercier PFIA2022 + MDPI 1999-4893/19/7/511 + PMC10212963 + Taylor&Francis 10.1080/19479832.2018.1513957（2026-12-18 逐字）。判重五重锁全库 0 专节，四态=增（加厚现有）。
