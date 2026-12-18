@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品，Skill安全审查工具。对用户指定的skill.md文件及其配套的文档、程序、脚本等进行全面安全审计，确保引用安全、秘密引用解析三覆盖、$var: 头部引用字面外泄、variables:read:<path> scope、日志不回显解密值、名称解析宽容度按读写分面、不进轮换不可 pin、tool-free turn 激活、失败保持非激活、个人账户存储隔离、会话级单选、故障转移不拿他人个人账户兜底、OAuth 验证钩子时机枚举、validateOAuthCredential、terminally fenced、计划后执行前重验、TOCTOU 面、隐式选择精确匹配、prefix alone never selects a harness、明文 HTTP 端点硬拒、legacy alias 归一、roleMapping 三模式、applyResolvedRoles 独立事务、claim-match 只评不写、跨会话组合攻击、Instruction Propagation、Data Boundary Violation、Evidence Poisoning、SkillRelayBench、SkillRelayGuard、工件来源上下文恢复、执行前 advisory、恶意产能按发布者聚合熔断、判定器与判定对象同面受审、扫描判级三原则、门控资格与分诊资格两档、滥用门 denylist、未来公共 provider 默认受检、PLATFORM_CONTROLLED_PROVIDERS、email_verified 证明范围、domain 级 invalid 拒绝 mailbox 级允许、mailbox 存在性 oracle、拒绝响应防泄漏、缓存按信号稳定性、资格退场按操作分面创建编辑关删除保留、门禁服务端路由强制 UI 锁不是门禁、删除级联语义显式、空 tier 删除旗标迁移第一剩余 tier、社区版误伤验证、维护态放行按副作用判、GET 也会写 token、路由分类枚举测试未分类即构建失败、读仍写什么台账、信任源自举未检查、sandbox 缺省沿用、job 身份为默认、viewer 显式 opt-in、publisher 模式读取他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、无法执行≠无意见、Git Bash 缺失放行"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.335.0
+version: 1.336.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -469,16 +469,7 @@ modules: SI
 - **提升层**：工具（标记分流与退出码）／工作流（可审计且不污染上下文的门禁）。触发词：systemMessage marker、hook_system_message、expect armed、GATE_NOT_ARMED exit 2、7-day session dirs。
 
 
-## r1316B-1 · 读写公司数据的路由三要件 + 两条反误判：用既有 authz、写审计、状态码按语义判（来源：GitHub `paperclipai/paperclip`·`rules/api-route-expectations.mdc`，SHA `7c2306f39b0d8f09daacf41167ae900af503ae1c`，2026-12-14 r1316B 经 GitHub 工具实拉全文；逐串命中 `Use the helpers in server/src/routes/authz.ts, such as assertCompanyAccess, instead of a new check` / `Agent keys must not access other companies` / `Write an activity log entry for each mutation` / `an error that hides a failure behind a success status` / `Do not flag a correct status code only because it is not in the common list` / `Instance-level routes such as health.ts, liveness.ts, ready.ts, public-mcp.ts, and org-chart-svg.ts have no company to check`；全库 `assertCompanyAccess` 0 · `activity log` 0 · `成功码` 0）
-- **★隔离检查用既有的那一套**：读写公司数据的路由必须过公司访问检查，且**复用既有 authz helper**（如 `assertCompanyAccess`），不新造一套。→ 判据：**第二套检查会与既有 helper 漂移**，绕过口子往往从新检查的漏项开出来。
-- **★actor 权限分档断言**：board 视为全控操作上下文；agent 走 bearer API key（落库哈希）；**agent key 不许跨公司**；破坏性动作显式选 `assertBoard` 或 `assertBoardOrAgent`，不靠默认放行。
-- **★每个 mutation 写一条 activity log**：没有审计的写操作，事后**无法区分"谁改的"**；审计是写路径的一部分，不是可选装饰。
-- **★状态码按语义判，不按清单判**：常用 `400/401/403/404/409/422/500`，`429`（限流）与 `503`（启动/排空期）同样是正确状态；**禁止用 2xx 掩盖失败**——"看起来成功"的错误比报错更难查。
-- **★反误判一**：不要因为状态码不在"常用清单"里就判错；判的是"这个状态是否如实描述了发生的事"。
-- **★反误判二**：实例级路由（`health`/`liveness`/`ready`/`public-mcp`/`org-chart-svg`）**没有公司数据**，既不要求、也不该加公司检查——给不存在的数据加门是噪音。
-- **★公共端点变了同步 API 参考**：调用方文档与实现同一次改动更新，否则文档成为第二份会漂的契约。
-- **分工**：r1265B-1 管"外部应用授权不超过当前角色"；本条管**本公司数据路由的三要件与两条反向判据**。→ **提升层**：工具（authz helper 单一入口 + 审计写入点）／工作流（新增路由的评审清单）／可复用 Skill（三问：谁的数据、谁在写、状态码说实话没）。触发词：assertCompanyAccess、assertBoardOrAgent、activity log、success status hides failure、instance-level routes、429/503。
-
+## r1316B-1 · （全文已下沉 `references/knowledge-base.md` 同名小节，r1442A 正文预算下沉）
 ## r1348A-2 · 内联可执行片段的准入：默认关、按来源展开、被拒不得重新武装、锁不可读就整树 fail closed（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `This is off by default — any snippet in a SKILL.md runs on the host without approval` / `community hub installs never auto-execute snippets, even with the flag on` / `a --force install (or one from before the scanner caught the pattern) must not re-arm what the gate refused` / `if a skills tree's hub lock (.hub/lock.json) is unreadable, nothing in that tree expands until it is repaired` / `output is capped at 4000 characters`；全库 `inline_shell` 0、`inline shell` 0、`!\`` DSL 0）
 
 - **★"技能正文里能跑命令"是最危险的一类扩展**：SKILL.md 里写 `` !`cmd` `` 会在 agent 读到之前就在宿主上执行、且无审批——所以开关必须**默认关**，只有可信来源才允许展开。
@@ -494,3 +485,9 @@ modules: SI
 - **★成本闸是 `has_hook()`**：昂贵的请求/响应载荷构造**只在至少一个插件注册了相关钩子时才做**；没注册就走零成本的空路径。
 - **★插件侧三条自律**：只注册真正消费的钩子；**不深拷贝、不对已脱敏载荷再脱敏**；回调保持快且 fail-open，网络导出/批量写盘**离载**。
 - **判据**：开了遥测后主循环变慢 ⇒ 先查是不是每回合都在无条件构造全量载荷、或对同一载荷反复脱敏；"日志里出现密钥"⇒ 查是否绕过了 sanitized 字段去读原始对象。**提升层**：工具（脱敏与惰性构造）／工作流（遥测成本治理）。触发词：has_hook、sanitized payload、限长、敏感键脱敏、二次脱敏、离载导出。
+## r1442A-1 · 第三方技能准入不能看单家 Safe：三家扫描器取最差、Pending 不算通过、粒度按单个 skill（来源：skills.sh/audits 实拉，2026-12-19 r1442A，HTTP 200 / 394,339B，逐行核 50 条记录；逐串判重 `Snyk` 0 · `worst-of` 0 · `取最差` 0 · `扫描判级三原则` 仅 description 关键词无同名小节）
+- **★三家结论会正面冲突**：同一页并列 Gen Agent Trust Hub（信任/语义面）、Socket（依赖供应链，给 alerts 计数）、Snyk（漏洞库风险档）。例：`find-skills`（vercel-labs/skills）Gen=Safe、Socket=0 alerts、**Snyk=Critical**；`design-mobile-apps` Safe/0/**High Risk**；`triage`（mattpocock/skills）**Med Risk**/0/**Med Risk**——Snyk 判 Critical 的条目 Gen 仍给 Safe。
+- **★合并口径是取最差，不是取多数、更不是取好看的那家**：三家覆盖的能力面不同（语义行为 vs 依赖树 vs 已知漏洞），任一家报高危即视为高危；两家 Safe 一家 Critical ≠ 低风险。
+- **★Pending 不是 Safe**：`ui-taste`、`lark-*` 系列整片为 Pending/Pending/Pending——未完成扫描的条目必须当"未准入"处理，展示页把它与 Safe 并列排版本身就容易误读。
+- **★审计粒度是单个 skill，不是仓库**：同一仓库 heygen-com/hyperframes 下 `hyperframes-cli` 判 Critical 而 `hyperframes-animation` 判 Low Risk；按仓库/发布者给一个总评会把风险摊平。
+- **判据**：装第三方技能前固定三问——三家是否都跑完（有 Pending 就先不装）、最差一档是什么、结论是按这个 skill 还是按仓库给的。**提升层**：工作流（准入审查）／工具（多扫描器合并）。触发词：multi-scanner、worst-of、Pending、单 skill 粒度。
