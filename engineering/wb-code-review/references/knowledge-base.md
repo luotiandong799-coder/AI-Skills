@@ -88,3 +88,13 @@
 - **为什么用历史 bug 当标尺**：风格偏好类规则永远"看起来都对"，无法证伪；**真踩过的坑是可判定的**——要么抓到，要么没抓到。
 - **判据**：**审查规则的收益用"能不能抓住我们真踩过的坑"计量**；一条规则若从未在任何历史 bug 上起过作用，它更可能只是噪音，应当删而不是留。
 - **提升层**：可复用 Skill（评审规则回归集）/ 工作流（回测→改规则→再回测）。触发词：用历史 bug 回测、审查规则回归集、REVIEW.md、漏检项、规则收益可证伪。
+
+## r1419A-1 · 双轴评审（Standards × Spec）分离与"不跨轴选冠军"（来源：GitHub `mattpocock/skills` `skills/engineering/code-review/SKILL.md`，SHA `fff8fcd6ef95b61c3d7deaa2b6d65b5be1a71ef5`，2026-12-18 r1419A 经 GitHub MCP 实拉；逐串命中 `Two-axis review of the changes since a fixed point` / `Don't pick a single winner across axes` / `The repo overrides` / `A bad ref or empty diff should fail here, not inside two parallel sub-agents`）
+
+- **★两轴刻意分离**：规范过/规格挂、规格过/规范挂是两种独立的失败；合成一份评分会让强轴替弱轴背书。
+- **★聚合纪律**：两个全新上下文的子代理并行跑；报告并列两节，不合并、不重排、不跨轴选"全场最严重"；结尾只给每轴条数与每轴内最严重项。
+- **★基线两条约束**：仓库文档规范压过 Fowler 坏味道基线；基线永远是判断项，不是硬违规；工具已强制的跳过。
+- **★锚点先验**：固定点先 rev-parse、diff 非空（含未跟踪），坏 ref/空 diff 在主上下文就失败。
+- **★Spec 来源四级**：提交里的 issue 引用 → 用户给的路径 → docs/specs/.scratch 匹配文件 → 问；没有就跳过并注明 no spec available，不编。
+- **判重**：`two axes` 全库 0 命中；与 r1087C（审什么/优先级/推定阻断）分工明确，本条只管分轴与聚合。
+- **提升层**：工作流 / 可复用 Skill。触发词：two axes、不 rerank、跨轴冠军、smell baseline、bad ref fail early。

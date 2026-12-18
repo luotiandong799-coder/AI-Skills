@@ -155,3 +155,11 @@
 - **两条硬约束**：① **只收只读**（查看/查询/列目录/读文件），写入、删除、推送、改配置一律不进免确认名单；② **按实测频次排序**，凭想象列一堆"可能会用"的命令只会把权限面做大而不减少打扰。
 - **判据**：**免确认名单是"统计产物"不是"偏好清单"**——每次扩充前先问"它在转录里出现过几次、是否只要读"；出现频次低又非只读的，宁可留着确认。
 - **提升层**：工具（权限面按频次治理）/ 工作流（转录→统计→收窄）。触发词：免确认清单、allowlist、只读白名单、扫转录、减少打断、权限面最小化。
+
+## r1419A-2 · 模板包三态与官方源 fail-closed（来源：docs.openclaw.ai `clawhub/templates`，15,659 B，2026-12-18 r1419A 实拉；逐串命中 `Hosting a Template does not enable local preview or installation` / `responses keep the stored package name` / `must remain active and match its scope` / `fails closed with 503`）
+- **★发布 / 读取 / 安装是三件事**：发布与精确名读取默认开放；安装是本地动作（检查→规划→同意→加入），托管不带来可装。
+- **★引用归一、存储名不改**：`release-brief`(maker) 按 `@maker/release-brief` 读，响应仍回存储名——别名是地址，不是重命名。
+- **★scope 是责任编码**：scope 的当前发布者必须有效且一致，失活即不可解析；转让要改 scope。
+- **★官方源 fail-closed**：撤认定不自动下架，但非空 feed 以 503 + no-store 关闭，须发布新快照才恢复。
+- **★包结构**：`package.json.openclaw.template → CLAW.md`；frontmatter 声明 + 正文原样作 `SOUL.md`。
+- **提升层**：可复用 Skill / 工作流。触发词：Template、发布≠可装、@publisher/slug、Official feed、503 no-store。

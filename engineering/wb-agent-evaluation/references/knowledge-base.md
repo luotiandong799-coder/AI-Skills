@@ -2474,3 +2474,12 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★三态结局**：bug 复现（基线按预期失败）／**夹具失败**（环境、凭据、传输 API、浏览器、provider 在 oracle 生效前就挂了）／仅候选通过（不声称基线复现）。夹具失败**不得**读成产品回归。
 - **判据**：交付任何"证明"时问三句——预期写死了吗、它证不了什么写明了吗、失败是环境还是产品分得清吗。
 - **提升层**：可复用 Skill（评测/验收证据的最小结构）。
+
+## r1419A-3 · 评测装置的并发纪律：配置不合法就拒跑，运行期 409，关闭期排空不取消并 503（来源：docs.openclaw.ai `concepts/qa-e2e-automation/operator-flow` 17,686 B，2026-12-18 r1419A 实拉；逐串命中 `are rejected instead of being replaced by a default suite` / `new suite, self-check, and reset requests return HTTP 409` / `Shutdown drains the accepted run before closing its bus and capture store, using its existing execution deadlines. It does not cancel that run.` / `return HTTP 503` / `Provider/model, runtime, and channel-driver choices remain independent`）
+- **★非法选择一律拒绝，不许用"默认套件"顶上**：未知项、空但显式指定、与 profile 不兼容、与 lane 不兼容——四种都**直接拒跑**。→ 判据：**默认值只补"没说"，绝不补"说错了"**；把错配置静默换成默认套件，跑出来的是另一件事的分数，比失败更坏。
+- **★同一装置只跑一件：运行中 409**：suite 与 self-check 互斥，任一在跑时新的 suite / self-check / reset 一律 `409 Conflict`。→ 判据：**并发不是靠排队无限吸收，而是明确拒绝**，否则两次运行共享缓存与采集目录，结果互相污染。
+- **★关闭是排空不是取消：drain 期 503**：关闭先**排空已接受的运行**（沿用其既有执行截止时间），**不取消**它；HTTP 仍在时新请求返回 `503`；未被接受的请求可能随关闭超时断开。→ 判据：**已承诺的工作要跑完，未承诺的工作直接拒绝**——中途取消会让"部分执行"污染证据链。
+- **★维度正交，才敢自由组合**：provider/model、runtime、channel-driver 三者**互相独立**（真实前沿模型可搭合成通道，mock 可跑真实通道）；runtime-pair 另有 `core / extended / soak` 三档 lane。→ 判据：**先证维度正交再开放组合**，否则组合空间里全是未定义行为。
+- **★profile 与显式勾选是两种意图**：Profile 走 taxonomy 的服务端解析结果；手动勾选＝显式覆盖；再点 Profile 回到服务端解析。→ 判据：**把"按目录跑"和"我就要这几个"分成两条路径**，不要用一个开关猜意图。
+- **判重**：`409` / `503` 在评测语境下全库 0 命中（`drain` 仅有唤醒对账语义，与装置排空不同）；与既有"评估触发器每流只能一个"同向但本条给出**拒绝码与关闭期语义**，重叠约 20%。
+- **提升层**：工作流（评测装置运维）/ 工具（并发与关闭协议）。触发词：409、503、排空不取消、默认套件不许顶、维度正交、lane core/extended/soak、profile 覆盖。

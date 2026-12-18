@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.11.0
+version: 1.12.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -147,3 +147,15 @@ modules: EN
 - **★正文是唯一源，工具配置只同步作用域**：评审器清单里再抄一份策略，两处必然漂移；清单只重复 globs（映射成 scope 数组），策略细节留在规则文件里。→ 判据：**同一规则两处措辞不同 = 以哪份为准说不清**。
 - **★新增规则=同时改受审面**：规则文件与其清单条目同一次提交，改完核对“覆盖代表文件、排除无关目录”；只写文件不登记，托管评审器根本看不到。→ 判据：**本地有规则、评审时没生效 = 等于没有**。
 - **分工**：r1317C-2 管搬代码保持六样（改面=审面在代码层）；本条管**规则文本本身的可执行性与登记同步**，重叠约 25%。→ **提升层**：工作流（写规则按五问模板、新增即登记）／工具（glob→scope 同步点）／可复用 Skill（三问：判据是什么、谁批例外、评审器看得到吗）。触发词：rule anatomy、what must hold、who approves exception、one-sentence description、globs scope sync、single source of truth、review criteria。
+
+## r1419A-1 · 双轴评审：Standards 与 Spec 分两个并行子代理，两份报告并列不合并不跨轴选冠军（来源：GitHub `mattpocock/skills` `skills/engineering/code-review/SKILL.md`（SHA `fff8fcd6ef95b61c3d7deaa2b6d65b5be1a71ef5`），2026-12-18 r1419A 经 GitHub MCP 实拉；逐串命中 `Two-axis review of the changes since a fixed point` / `so they don't pollute each other's context` / 归一空白后命中 `Do not merge or rerank findings` / `Don't pick a single winner across axes: that's the reranking the separation exists to prevent` / `The repo overrides` / `Always a judgement call` / `A bad ref or empty diff should fail here, not inside two parallel sub-agents` / `no spec available`）
+
+- **★两轴刻意分离，因为一轴会掩盖另一轴**：全程按规范写但做错了事 → **Standards 过、Spec 挂**；忠实地实现了 issue 但违了项目约定 → **Spec 过、Standards 挂**。两轴合成一份"综合评分"，等于允许强的那个轴替弱的那个轴背书。
+- **★分派与聚合都有硬约束**：两轴各起一个**全新上下文**的子代理（互不污染），聚合时**只并列**（`## Standards` / `## Spec` 两节），**不合并、不重排、不跨轴选"全场最严重的一条"**；结尾只允许给"每轴条数 + 每轴内最严重的一条"。
+- **★Standards 轴 = 仓库文档规范 + 一份兜底基线，且两条约束绑定**：`CODING_STANDARDS.md` / `CONTRIBUTING.md` 这类"仓库怎么写代码"的文件必须在源清单里；再加一份固定的坏味道基线（Fowler 12 味道：神秘命名 / 重复代码 / Feature Envy / Data Clumps / Primitive Obsession / Repeated Switches / Shotgun Surgery / Divergent Change / Speculative Generality / Message Chains / Middle Man / Refused Bequest）。约束一：**仓库规范永远压过基线**（仓库明说可以的味道，抑制）。约束二：**基线一律是判断项**（"可能有 Feature Envy"），永远不是硬违规；工具已强制的部分跳过。
+- **★硬违规与判断项要在报告里分开标注**：文档化规范的违背可判硬，基线味道只能是判断——混在一起写，作者无法区分"必须改"和"我觉得"。
+- **★锚点必须在主上下文先验，不能留给子代理**：固定点（commit / branch / tag / merge-base）先 `rev-parse` 解析、diff 非空（含未跟踪文件 `ls-files --others --exclude-standard`）；**坏 ref 或空 diff 必须在这里失败**，否则两个子代理各自失败、还要人去做三角定位。
+- **★Spec 来源按四级找，找不到就问，问不到就明说没有**：提交信息里的 issue 引用 → 用户显式传的路径 → `docs/` `specs/` `.scratch/` 下与分支/特性匹配的 spec → 问用户；确实没有则 Spec 子代理**跳过**并在报告注明"no spec available"，**不编 spec**（编出来等于把评审变成对着幻觉打分）。
+- **判据**：想合成一份"总分/总排名"时停手——先问"这个结论是哪个轴给的、另一个轴说什么"；两轴结论冲突不是要调和，而是要同时呈现。
+- **与既有条分工**：`wb-code-review` r1087C 管"审什么、按什么优先级排序、什么算推定阻断"，本条管**分工与聚合纪律**；与 `wb-spec-driven` 重叠约 25%（那条管实现跟随 spec，本条管评审是否忠实 spec）。
+- **提升层**：工作流（分轴评审与防掩盖）/ 可复用 Skill（评审模板）。触发词：two axes、Standards 与 Spec、不 rerank、不跨轴选冠军、Fowler 坏味道基线、repo overrides、judgement call、bad ref 先失败、no spec available。
