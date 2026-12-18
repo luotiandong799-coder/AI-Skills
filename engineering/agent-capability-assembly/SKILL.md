@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.10.0
+version: 1.13.0
 agent_created: true
 module: EN
 description: >-
@@ -164,3 +164,13 @@ description: >-
 **迁移的唯一合格判据是"历史是否保全"**：换 ID 必须同时保住工作区、会话、数据库归属、渠道绑定与凭据。只改配置键、或者删了重建，都不算迁移，因为历史随之丢失；这条恢复路径没有自动重命名，动之前先备份受影响状态。
 
 **setup 工具的作用域**：它管的是承载当前对话的那个 Gateway，不按节点或主机去选别的 Gateway。要在另一台机器上执行已授权任务，先核实目的地，走可用的远程执行工具与其常规审批；本地 agent-ID 迁移不是那个远程任务的先决条件。`/openclaw` rescue 只接支持的子命令，不接受任意 setup 指令，也无法用一段自然语言打开缺失的工具。
+
+## r1419A-2 · 模板包：发布 ≠ 可装，官方源 fail-closed，引用一律 `@publisher/slug`（来源：docs.openclaw.ai `clawhub/templates` 15,659 B，2026-12-18 r1419A 实拉；逐串命中 `Template publication and exact-name reads are available by default` / `Hosting a Template does not enable local preview or installation in OpenClaw` / `is also read as ` + "`@maker/release-brief`" + `; responses keep the stored package name` / `A scoped package's current publisher must remain active and match its scope` / `Revoking that designation does not by itself withdraw published artifacts` / `fails closed with ` + "`503`" + ` and ` + "`Cache-Control: no-store`" + ` / `applies its exact UTF-8 contents as the managed ` + "`SOUL.md`"）
+
+- **★三件事必须分开：能发布 / 能读到 / 能装**。发布与按精确名读取**默认开放**，但"托管一个 Template 不等于在本机可预览或可安装"——**上架不等于启用**，启用是本地动作（检查、规划、同意、加入）。→ 判据：任何"我发布了所以别人就能用"的假设都错，要把**发布权**与**安装开关**写成两个独立状态。
+- **★引用归一、存储名不变**：安装用发布者限定名 `@publisher/slug`（与 skill 同形）；未加 scope 存储的包（`release-brief` by `maker`）**也按 `@maker/release-brief` 读**，但响应里仍返回**存储名**。→ 判据：**引用是可解析地址，不负责改数据**；把归一后的名字写回存储会造成"同一包两个身份"，检索和去重全乱。
+- **★scope 是活约束，不是命名糖**：带 scope 的包，其**当前发布者必须仍然有效并与 scope 一致**；发布者失活，包即不可解析。→ 判据：scope 等于把"谁负责"编码进名字，交接/转让必须改 scope，不能只改署名。
+- **★官方源 fail-closed，且撤标不自动下架**：Official feed 只收当前被认定、且属于活跃官方发布组织的 `@openclaw/*`；**撤销认定本身不撤已发布物**，但现有非空 feed 会以 `503` + `Cache-Control: no-store` **关闭**，必须先发布一份当前空/新授权的快照才恢复服务。→ 判据：**身份失效时宁可整源不可用，也不继续供旧数据**；同时"撤标"与"下架"是两个动作，别指望前者替后者。
+- **★包结构＝指针 + 清单 + 正文**：`package.json` 里 `openclaw.template: "CLAW.md"` 指向清单文件；`CLAW.md` 的 YAML frontmatter 是声明（`agent.id/name/description`、`categories`、`workspace.files`、`skills[{ref,version}]`、`mcpServers`、`automations`），**正文原样**作为新 agent 的 `SOUL.md`（逐字节应用 UTF-8）。→ 判据：清单管"装什么"，正文管"是谁"，两者不混写。
+- **与既有条分工**：r1405A-3 讲 `CLAW.md` 作为唯一配置入口与"缺依赖即暂停"，本条讲**发布/分发侧的三态与官方源失效语义**；`publisher/slug`、`Official badge`、`Template 包` 全库 0 命中，重叠约 25%。
+- **提升层**：可复用 Skill（分发与命名规范）/ 工作流（上架与失效处置）。触发词：Template 包、发布不等于可装、@publisher/slug、scope 一致性、Official feed、fail closed 503、SOUL.md exact UTF-8。

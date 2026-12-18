@@ -2461,3 +2461,36 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 
 - 全文：`references/r1407A-3_自动化自评审.md`（2026-12-17 r1407A 实拉，来源 docs.openclaw.ai 自动化文档）。
 - 触发要五条同时满足（enabled + every/cron + 自上次评审 ≥5 次运行 + 无待批提议 + 当前版本未评审），每 agent 24 小时一次、**失败也算**；评审是刚结束运行的**隐藏 fork**，用 agent 默认模型而非作业 pin 的模型，权限只读 + 作业允许的 `exec`，不发消息、不改作业；结论只有**转脚本**（附平均 token 与 6 条准入）或**改指令**（完整替换），都不成立就不提议；任何定义变更丢弃待批提议。
+
+## r1412A-3 · 技能价值要用「任务通过率」证明，触发率只证明被调用（来源：google-gemini/gemini-skills README，本轮 GitHub 工具实拉）
+- **原文**：`adding this skill improved an agent's ability to generate correct API code following best practices to 87% with Gemini 3 Flash and 96% with Gemini 3.1 Pro`。
+- **判据**：触发率测「该不该载入」，**通过率测「载入后有没有做对」**；缺后者，技能只是被调用了，没有证据说它有用。
+- **与既有二维差分（r1215B-1）配套**：二维格子回答「技能是否增值」（方向），通过率给出「增值多少」的绝对读数（水平）；两者都要，只有二维会知道变好却不知道好到什么程度。
+- **提升层**：工作流（评估口径）。触发词：通过率、技能ROI、触发率≠通过率、增值多少。
+
+## r1413C-2 · 证据包要自带 `expectationMet`、要声明"它证不了什么"、并把夹具失败与产品回归分开（来源：https://docs.openclaw.ai/concepts/mantis.md，31,888B，2026-12-18 r1413C 实拉；逐串命中 `Each included lane must declare expectationMet; the publisher downgrades a claimed pass when a lane's expectation was not met` / `This manifest is a presentation contract, not an authenticated proof receipt` / `Harness failure: environment setup, credentials, transport API, browser, or provider failed before the oracle was meaningful`；全库 `expectationMet` 0 / `呈现契约` 0 / `夹具失败` 0）
+- **★pass 由"预期是否达成"决定，不由"跑完没报错"决定**：每条证据通道都要显式声明 `expected`（预期字符串）与 `expectationMet`；发布器在 `expectationMet=false` 时会把外宣的"通过"**自动降级**。只报 status=pass 的证据不可信。
+- **★证据包要自己说清边界**：清单只是**呈现契约**，不独立证明归属（谁的仓库/谁的 PR）、不证明是当前 head、不证明执行授权、不证明断言为真——这些都得另附。凡"截图/视频就是真相"的说法都要在这一条上被打回。
+- **★三态结局**：bug 复现（基线按预期失败）／**夹具失败**（环境、凭据、传输 API、浏览器、provider 在 oracle 生效前就挂了）／仅候选通过（不声称基线复现）。夹具失败**不得**读成产品回归。
+- **判据**：交付任何"证明"时问三句——预期写死了吗、它证不了什么写明了吗、失败是环境还是产品分得清吗。
+- **提升层**：可复用 Skill（评测/验收证据的最小结构）。
+
+## r1419A-3 · 评测装置的并发纪律：配置不合法就拒跑，运行期 409，关闭期排空不取消并 503（来源：docs.openclaw.ai `concepts/qa-e2e-automation/operator-flow` 17,686 B，2026-12-18 r1419A 实拉；逐串命中 `are rejected instead of being replaced by a default suite` / `new suite, self-check, and reset requests return HTTP 409` / `Shutdown drains the accepted run before closing its bus and capture store, using its existing execution deadlines. It does not cancel that run.` / `return HTTP 503` / `Provider/model, runtime, and channel-driver choices remain independent`）
+- **★非法选择一律拒绝，不许用"默认套件"顶上**：未知项、空但显式指定、与 profile 不兼容、与 lane 不兼容——四种都**直接拒跑**。→ 判据：**默认值只补"没说"，绝不补"说错了"**；把错配置静默换成默认套件，跑出来的是另一件事的分数，比失败更坏。
+- **★同一装置只跑一件：运行中 409**：suite 与 self-check 互斥，任一在跑时新的 suite / self-check / reset 一律 `409 Conflict`。→ 判据：**并发不是靠排队无限吸收，而是明确拒绝**，否则两次运行共享缓存与采集目录，结果互相污染。
+- **★关闭是排空不是取消：drain 期 503**：关闭先**排空已接受的运行**（沿用其既有执行截止时间），**不取消**它；HTTP 仍在时新请求返回 `503`；未被接受的请求可能随关闭超时断开。→ 判据：**已承诺的工作要跑完，未承诺的工作直接拒绝**——中途取消会让"部分执行"污染证据链。
+- **★维度正交，才敢自由组合**：provider/model、runtime、channel-driver 三者**互相独立**（真实前沿模型可搭合成通道，mock 可跑真实通道）；runtime-pair 另有 `core / extended / soak` 三档 lane。→ 判据：**先证维度正交再开放组合**，否则组合空间里全是未定义行为。
+- **★profile 与显式勾选是两种意图**：Profile 走 taxonomy 的服务端解析结果；手动勾选＝显式覆盖；再点 Profile 回到服务端解析。→ 判据：**把"按目录跑"和"我就要这几个"分成两条路径**，不要用一个开关猜意图。
+- **判重**：`409` / `503` 在评测语境下全库 0 命中（`drain` 仅有唤醒对账语义，与装置排空不同）；与既有"评估触发器每流只能一个"同向但本条给出**拒绝码与关闭期语义**，重叠约 20%。
+- **提升层**：工作流（评测装置运维）/ 工具（并发与关闭协议）。触发词：409、503、排空不取消、默认套件不许顶、维度正交、lane core/extended/soak、profile 覆盖。
+
+## r1422B-2 · 验收报告的"证据优先级"：错误旗标压过文本关键词、受控工具错误仍算通过、已知缺口 skip 只在配对通过时算通过但保留 skip 标签、缺失采集单列 missing（来源：docs.openclaw.ai `concepts/qa-e2e-automation/qa-reporting.md`，12,155 B，2026-12-18 r1422B 实拉全文；逐串命中 `What worked` / `What failed` / `What stayed blocked` / `What follow-up scenarios are worth adding` / `Explicit tool-result error flags take precedence over keywords in returned text; error result blocks remain failures` / `Results without an error flag retain text-based error detection` / `Runtime and transport failures override passing or skipped outcomes; controlled tool errors remain passable` / `the skipped cell stays labeled` / `Unexpected skips and pairs with both runtimes skipped still fail the parity gate` / `Missing captures are labeled` / `the failed step's details also list the Gateway log sentinel findings recorded during that scenario` / `Scenario-level details stay unchanged, so parity classification never depends on that log text`）
+
+- **★报告固定四问**：什么成了、什么败了、什么还卡着、哪些后续场景值得补（`What worked` / `What failed` / `What stayed blocked` / `What follow-up scenarios are worth adding`）。→ 判据：只有"通过/失败"两栏的报告，丢掉"卡着"和"该补什么"，下一轮仍会重复同一批盲区。
+- **★错误判定以显式旗标为准，文本关键词只是兜底**：`Explicit tool-result error flags take precedence over keywords in returned text`，且**错误结果块始终算失败**；没有旗标才退回文本检测——所以"一次成功读取的内容里出现 failed 字样"不会被打成失败。→ 判据：**用关键词判错会导致两个方向的误判**（成功内容被误判、真错误被措辞掩盖）；有结构旗标就必须用旗标。
+- **★"受控工具错误"仍然算通过**：运行时与传输失败会覆盖 pass/skip，但**受控的工具错误（预期内的失败返回）保持可判 pass**。→ 判据：**失败要分层**——传输/环境崩了是失败，工具按契约返回错误是正常路径；把后者记成失败会逼出"为了绿而改断言"的假绿。
+- **★已知缺口 skip 的"借道通过"有严格条件**：`known-harness-gap` 的 skip 只有在**配对运行时通过**时才能让场景整体算通过，**且该格仍标 `skip`**；**意外 skip 与两侧都 skip 仍然判失败**。→ 判据：**豁免必须留痕**——"带标签通过"和"通过"是两个状态，混掉之后就再也查不出豁免被滥用。
+- **★缺失采集单列 `missing`，不并入失败也不并入通过**：`Missing captures are labeled`。→ 判据：**没采到 ≠ 没通过**，第三态必须存在，否则丢数据会被读成"没问题"。
+- **★日志线索只挂到失败步骤，不改场景级判定**：失败步骤的详情里附带该场景期间抓到的日志哨兵（如等待超时背后的 `final reply failed`），但 `Scenario-level details stay unchanged`，**所以一致性判定永远不依赖日志文本**。→ 判据：**证据分层**——步骤级带线索方便定位，场景级保持稳定口径，别让日志措辞影响验收结论。
+- **判重**：r1182C-3 已落"覆盖 ID—场景—证据三层分离 + 静态映射不算证明"；本条补**判定优先级（旗标>文本）、受控错误可 pass、豁免留标签、missing 第三态、日志只挂步骤**，重叠约 40%，增量为主。**提升层**：工作流（验收判定的优先级链）/ 可复用 Skill（报告四问 + 三态结果）。
+- 触发词：验收报告、证据优先级、误判失败、豁免、skip、missing、日志线索、绿了但不对。

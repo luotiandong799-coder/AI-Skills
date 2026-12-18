@@ -2443,3 +2443,23 @@ agentic loop（每轮循环读上下文）是账单黑洞：单轮 12k token 的
 - **★压缩插件挂在中间件契约上，不是改全局配置**：其接入点是 `agentToolResultMiddleware` 契约（`Contracts: agentToolResultMiddleware`）。→ 判据：**"在哪一层改"决定影响面**；中间件只作用于经过它的结果，比全局开关安全。
 - **★推论（本技能落地口径）**：凡"要做结果压缩"，先列三行——来源面（谁产出）/ 契约点（在哪拦）/ 例外（哪些结果必须保留原文，如需要逐字引用的检索结果、需要复现的报错全文）。→ 判据：**例外先写，再开压缩**，否则复现链先被自己压断。
 - **分工 + 提升层**：与 r1183C-2（soft-trim/hard-clear）、r1259B-1（出站投影省略标记）都不同——那两条管"怎么压"，本条管**压哪些来源面、以及例外白名单**（重叠约 30%）。**提升层：工具（中间件接入点）／工作流（例外清单先行）／可复用 Skill（压缩范围三行表）**。触发词：tokenjuice、agentToolResultMiddleware、compaction scope、codex-rs 原样保留、例外清单。
+## r1417A-3 · 工具结果压缩的安全清单：只改结果不改执行，读内容保持原样，压不动就原样放行（来源：https://docs.openclaw.ai/tools/tokenjuice.md，5,119B，2026-12-18 r1417A 实拉；逐串命中 `Applies a safe-inventory policy: exact file-content reads stay raw, standalone repository-inventory commands can compact, and unsafe mixed command sequences stay raw` / `Keeps timeout and spilled-output results unchanged` / `Keeps the original result if Tokenjuice fails to compact it` / `It changes the returned `tool_result`, not the command itself` / `128 distinct selected working directories`；全库 `压缩失败原样` 0）
+- **★压缩的作用面只有 tool_result**：不改写 shell 输入、不重跑命令、不改退出码——所以"压缩后行为变了"这类怀疑可以直接排除，压缩只影响模型看到什么。
+- **★三档安全清单**：纯文件内容读取**保持原样**（precise 内容不能被摘要）；独立的仓库清单类命令**可压**；**混合/不安全**的命令序列一律原样。判据是"这条命令的输出会不会被当成事实来源"。
+- **★四类豁免**：超时输出、溢出到磁盘的输出、超大输出、空白密集输出（含只用终端转义分隔的空白）都不动——因为这几类正是"重试指引"和"全文链接"的载体。
+- **★失败即原样（fail-open）**：规则文件畸形等导致压不动时保留原始结果，绝不返回空或半截。
+- **★缓存要有界**：规则缓存按"已用过的不同工作目录数"释放（原文取 128），避免旧 worktree 的规则集无限堆积；规则选择仍按命令的 cwd。
+- **判据**：给"自动摘要工具输出"设边界时，先划这三刀——哪些必须逐字、哪些可摘要、哪些出错就原样；再补一条"压不动不许丢"。
+- **提升层**：工具（结果压缩边界）／可复用 Skill（安全清单写法）。
+- 触发词：tool_result 压缩、保持原样、fail-open、超时输出不动、规则缓存上限。
+
+
+## r1428A-5 · 输出侧省下的 token 是「反事实」：只能报带区间的估计；要实测必须留 10% 不干预对照组（来源：GitHub `headroomlabs-ai/headroom`·README.md SHA `7cba3333` 37,427B，2026-12-18 r1428A 经 GitHub MCP 实拉；逐串命中 `Verbosity steering` / `Output savings are counterfactual` / `95% CI 27.7%` / `HEADROOM_OUTPUT_HOLDOUT=0.1` / `headroom learn --verbosity` / `HEADROOM_OUTPUT_SHAPER=1`）
+- **★verbosity steering 追加在 system prompt 末尾**（"be terse, don't restate context"），这样 **prompt cache 仍命中**；默认关，`HEADROOM_OUTPUT_SHAPER=1` 开；覆盖 Anthropic `/v1/messages` 与 OpenAI 兼容 `/v1/chat/completions`、`/v1/responses`，统一 `output_shaper:*` 标签。→ 判据：要改输出长度，提示加**末尾**——加在开头＝打掉前缀缓存。
+- **★输出侧省的是"反事实"**：看不到模型"本来会写什么"——只能报**估计＋置信区间**并标注：`Reduction: 31.7% (95% CI 27.7% … 35.7%) [estimated]`。
+- **★要实测就留对照组**：`HEADROOM_OUTPUT_HOLDOUT=0.1` 留 10% 会话**不施 shaping** 作对照 → 面板那栏从 estimated 变 `measured`（带区间）。
+- **★免配置的"简洁度"**：`headroom learn --verbosity` 读过往会话学用户耐心档位（先 dry run，`--apply` 才保存并应用到运行中的代理）；cache 模式（默认）**从不重读**学到的档位（中途改＝打爆缓存），`--apply` 用 `HEADROOM_VERBOSITY_LEVEL` 钉住。
+- **★热同步的边界**：wrap 复用已运行的代理时，其环境在启动时已快照——之后再 export 不生效；wrap 经 loopback `POST /admin/runtime-env` 热同步当前设置（共享代理的覆盖是全局的，最后一次显式设置为准）。
+- **与既有条分工**：本技能既有条管"输出侧怎么短"；本条补**输出侧收益的度量口径（反事实→估计＋CI→10% 对照）＋提示追加位置保缓存**，重叠约 20%。
+- **提升层**：工作流（输出侧收益度量）／工具（verbosity 档位）／可复用 Skill（反事实指标的报告模板）。
+- 触发词：反事实、counterfactual、output savings、HEADROOM_OUTPUT_SHAPER、OUTPUT_HOLDOUT、estimated vs measured、verbosity steering、HEADROOM_VERBOSITY_LEVEL、system prompt 末尾。

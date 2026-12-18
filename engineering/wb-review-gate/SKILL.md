@@ -1,7 +1,7 @@
 ---
 name: wb-review-gate
 display_name: 独立评审门与改动视图
-version: 1.3.0
+version: 1.4.0
 agent_created: true
 module: WB
 modules: WB,SI
@@ -57,3 +57,13 @@ description: >-
 - **★通用诊断不含原因**：未归档且有指派的卡在 `ready` 停超一小时会出 `stranded_ready`，它**不携带拒绝原因**——要原因得回看那一趟的 `startFailures`，别拿通用状态当根因。
 - **判重**：`startFailures`、`stranded_ready` 0 命中；与 ei-reliability 的失败三态区分：本条讲**同一派发器的三种失败位点与记账归属**（独有 ≥50%），合并保留。
 - **提升层**：工作流（失败归因）／工具（dispatch 输出字段）。触发词：before claim、retry budget unchanged、no worker log entry、card comments、worker key、stranded_ready。
+
+## r1420B-3 · 让系统"自己提改进"的四道闸：每日一次、满 5 次跑才审、隐藏分叉只读、定义一改就作废（来源：docs.openclaw.ai `automation/cron-jobs/managing-jobs` 24,522 B，2026-12-18 r1420B 实拉；逐串命中 `Once a day per agent` / `at most once per agent every 24 hours` / `has at least five runs since its last review` / `The review is a hidden fork of the run that just finished` / `read-only tools plus \`exec\` when the automation's tools allow it, never more than the automation could use` / `It can't send messages or change the automation` / `Any change to the automation's definition, including pausing it, drops a pending offer` / `The review itself isn't repeated until the definition changes again`）
+
+- **★频率闸**：每个 agent **每天最多一次**（失败也算一次），**频繁任务不能把审阅成本乘起来**。→ 判据：自我改进必须先有预算上限，否则越勤快的任务越烧钱。
+- **★样本闸**：只审"启用中、every/cron、自上次审阅以来 ≥5 次运行、当前版本未被审过、且没有待处理提议"的任务。→ 判据：**样本不足就下改进结论 = 拿一次偶然当规律**。
+- **★权限闸（隐藏分叉）**：审阅是刚那次运行的隐藏分叉，只看该次 transcript + 定义 + 近期摘要；用 agent 默认模型；权限**不超过该自动化本身**（只读工具 + 在允许时加 exec）；**不能发消息、不能改配置、不出现在聊天里**。→ 判据：**"评估者"的权限必须 ≤ 被评估者**，否则评审本身成了新风险面。
+- **★失效闸**：**任何定义改动（含暂停）都丢弃待处理提议**，且审阅不重复直到定义再次变化。→ 判据：提议绑定版本；改了定义还留着旧建议等于让人按旧地图开车。
+- **★产出三选一**：改成脚本（仅当网关真能接受该脚本：工具允许 exec、无条件触发器与父绑定、不因空 scratch 跳过、triggers 未关、允许宿主执行、超时合规）/ 整段替换指令 / 不提。→ 判据：**提议给"可执行的那一种"，不给"理论上更好"的那一种**。
+- **判重**：`自动化审阅`、`每日审阅` 全库 0 命中；`wb-max-token-saver` r1233C-1 讲的是"能否固化成脚本的判据"，本条讲**审阅机制的准入、权限与失效条件**，重叠约 35%。
+- **提升层**：工作流（自优化回路）/ 可复用Skill。触发词：每日一次审阅、5 次运行门槛、隐藏分叉只读、定义一改作废、三选一产出。

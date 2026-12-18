@@ -57,3 +57,11 @@ description: >-
 - **★通用诊断不含原因**：未归档且有指派的卡在 `ready` 停超一小时会出 `stranded_ready`，它**不携带拒绝原因**——要原因得回看那一趟的 `startFailures`，别拿通用状态当根因。
 - **判重**：`startFailures`、`stranded_ready` 0 命中；与 ei-reliability 的失败三态区分：本条讲**同一派发器的三种失败位点与记账归属**（独有 ≥50%），合并保留。
 - **提升层**：工作流（失败归因）／工具（dispatch 输出字段）。触发词：before claim、retry budget unchanged、no worker log entry、card comments、worker key、stranded_ready。
+
+## r1420B-3 · 自动化自审阅的四道闸（来源：docs.openclaw.ai `automation/cron-jobs/managing-jobs` 24,522 B，2026-12-18 r1420B 实拉；逐串命中 `Once a day per agent` / `has at least five runs since its last review` / `hidden fork of the run that just finished` / `drops a pending offer`）
+- **★频率闸**：每 agent 每日一次（失败也计），防成本乘数。
+- **★样本闸**：启用 + every/cron + ≥5 次运行 + 无待处理提议 + 本版本未审。
+- **★权限闸**：隐藏分叉、权限 ≤ 自动化本身、只读+可选 exec、不发消息不改配置。
+- **★失效闸**：任何定义变更丢弃提议，审阅不重复直到定义再变。
+- **★产出**：改脚本（须满足六项可接受条件）/ 换指令 / 不提。
+- **提升层**：工作流 / 可复用Skill。触发词：每日审阅、5 次门槛、隐藏分叉、提议随版本作废。

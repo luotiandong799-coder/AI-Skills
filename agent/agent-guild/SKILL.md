@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.208.7
+version: 1.211.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -328,3 +328,6 @@ the CLI only adds atomicity and an audit trail.
 - **★可证明界 E[Tp]=T1/P+O(T∞)**：偷取期望 O(P·T∞)、空间 S1·P；work law + span law 给下界，随机化补非贪心损失到期望最优常数因子。判用条件=并行松弛 T1/(P·T∞)≫1，此时偷取罕见、加速比近 P；粒度 <1μs 开销超有效工作、>10ms 负载迟钝，用 sequential cutoff。
 - **★deque 谱系与边界**：ABP 无锁固定数组可溢出→Chase-Lev 可增长；THE owner 常路径少量内存操作；child stealing 易做库但丢串行序与空间界；steal half / locality-aware 各解一类偏斜。无中心队列、调度在线分布式，两次偷取间按程序串行序。
 - 来源判重：Cilk-5 官方论文 + algorithm.tamnd + MIT2025 + LNCS8806 Lace + Edgepedia + chipfoundry 术语页，全库「工作窃取」0 专节。与 r1398A 选主/r1378H 编排器工人/r1400C 递归派发分工。
+
+## r1413B-1 · 多 agent 分发四语义：分层最优、同层首个、多字段 AND、省略账户≠通配（来源：docs.openclaw.ai/concepts/multi-agent；全文见 references/knowledge-base.md 同编号节）
+## r1414B-3 · 线程继承四问：配置继承／转录默认不复制／模型仅回退／起始消息默认注入（来源：docs.openclaw.ai/channels/discord/threads-and-sessions；全文见 references/knowledge-base.md 同编号节）

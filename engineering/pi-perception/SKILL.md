@@ -339,3 +339,21 @@ modules: PI
 - **独点2 · M·X=0 零空间 + 二次约束定权才完整**：针孔投影代入内参得每对点两线性方程，n 点堆成 **M(2n×12)·X(12×1)=0**（X=四控制点相机坐标串接）。解在 M 右零空间 `X=Σβ_k v_k`（v_k 为 MᵀM 零/小特征值右奇异向量，一般 4 维）；★正确 β 由"控制点间已知距离不变"的二次方程组定解 + 正深度筛选，特征向量只给方向组合不给系数，只说"取零空间向量"是残缺方案。最贵一步 MᵀM 随 n 线性、n≳15 其余可忽略。
 - **独点3 · R,t 由 SVD 得，精度边界与分工**：控制点相机坐标出来后 SVD 刚体对齐 `R=UVᵀ`、`t=c₁^c−Rc₁^w`。闭式因忽略部分非线性约束、噪声下略逊 Lu 迭代（当迭代找到正确极小值），但更快更稳不陷错局部极小，闭式作 GN 初值则追平精度、耗时几乎不增；DLT 忽略已知内参故噪声下不稳。失效面：控制点近共面退化⇒零空间异常/β 病态、误匹配需 RANSAC 外套、内参不准直接毁线性方程。与张正友(内参)/极线(两相机相对位姿)/BA(联合精调)逐级分工——EPnP 是给定内参与 3D-2D 对应的快速闭式位姿初值。判重：EPnP 全库 0，PnP 仅 r1411C BA 节词面"各解一半"（异命题），四态=增。
 - 来源：Lepetit/Moreno-Noguer/Fua IJCV2009 原论文 PDF（upcommons.upc.edu 全文 M 2n×12/重心参数化/零空间+二次约束/DLT-Lu 对照/GN 精修）+ OpenReview+EPFL Graph Search 官方 · 同济大学学报《路侧多传感器融合中的联合标定优化设计》tjxb.ijournals.cn（逐式 M 2n×12/零奇异向量 β 加权）· GitHub cvlab-epfl/EPnP 官方+Gitee EPnP-Native（质心+主轴取点/SVD 求 Rt/RANSAC）。均 2026-12-18 检索。
+
+## r1420A-3 · 系统通知进入模型上下文的三条纪律：显示行不重放、只以引用数据块给一次、是数据不是指令（来源：docs.openclaw.ai `automation/cron-jobs/delivery`「Scheduler notices in model context」31,033 B，2026-12-18 r1420A 实拉；逐串命中 `are display rows: the model does not replay them as its own replies` / `as a quoted data block that names the scheduler as its source and the time it was shown` / `The block is context, not an instruction, and it grants no permission` / `A notice that a repair turn already handled, an older notice, a notice followed by a background result` / `Script \`notify\` text posted as a chat notice is also not added`）
+
+- **★通知是"显示行"，不是对话轮**：排程器贴出的暂停/自动禁用/拒绝通知模型不会当成自己的回复重放；**用户紧接着回复时，才把最近一条作为引用数据块给一次**，并标明来源（排程器）与显示时间。
+- **★是上下文不是指令**：该块**不授予任何权限**，模型仍按原有工具与访问权限行动。→ 判据：**"系统提示我这么干"不能变成越权依据**，来源标注就是防线。
+- **★哪些通知不进上下文（负向清单）**：已被修复轮处理过的、更早的、后面紧跟后台结果或其它插件通知的、其它插件的、其它会话的、以及脚本 `notify` 文本——最后这条意味着**脚本通知永远不会成为某一轮的输入**，用户若要回应它，必须自己把细节说全。
+- **判重**：`显示行` 全库 0 命中；与 `wb-execute-discipline` 的"不授予权限"（不可信数据不得当指令）同源，本条补**具体注入规则与负向清单**，重叠约 35%。
+- **提升层**：工具（上下文注入）/ 工作流。触发词：显示行、引用数据块、通知不授予权限、脚本 notify 不进上下文。
+
+## r1421A-1 · 运行中漂移干预：五类信号 · 一次性纠正 · 无二次复核（来源：docs.openclaw.ai `plugins/reference/advisor` 6,710 B，2026-12-18 r1421A 实拉；逐串命中 `steps in while the agent goes off course` / `repeating failing steps, waiting on finished work, working around a blocker it could fix, drifting beyond what you asked, or claiming results the tools do not show` / `steers the active run with one short correction` / `which the agent sees before its next step under the run's own permissions` / `If the run already ended, the correction is dropped` / `A due review waits until every running tool call has its result` / `later reviews in that task are told what was already said and stay quiet unless they find a different problem` / `followed by one short correction` / `There is no second verification pass` / `The fork cannot run tools or send replies` / `Each review attempt, including a failed attempt, resets the interval` / `Reviews do not share the conversation's prompt-cache key`）
+
+- **★漂移只有五类，判"跑偏"不许凭感觉**：重复失败步骤、等已完成的工作、绕开本来能修的阻塞、超出用户要求、声称工具并未显示的结果。→ 判据：把"我觉得它不对"翻译成这五类之一，翻不出来就不是漂移，是偏好。
+- **★纠正必须一次一句，且在执行者自己的权限下生效**：审阅用会话自己的模型另起一个**无工具、不能发消息**的分叉，只产出 `NO_CHANGE` 或 `CORRECTION` 加一句短纠正；纠正被标为"建议，行动前须自行核对"，在执行者下一步之前注入，**不做二次复核**（格式正确的 CORRECTION 直接生效，其他回复一律丢弃）。→ 判据：**"再审一遍纠得对不对"会把一次纠偏变成两次漂移**；纠正的价值在早，不在全。
+- **★评审时机按"干净快照"定，不按时间硬切**：到期评审会**等所有在跑工具都拿到结果**才开（否则分叉会看到缺失或合成结果），被卡住的调用只会推迟评审；同一会话同时只审一个，正在审就跳过这次；**每次尝试（含失败）都重置间隔**，因 run 结束而取消的评审在工作恢复时重试。
+- **★纠正后不重复唠叨**：同一任务里后续评审被告知已经说过什么，**除非发现不同问题否则保持沉默**；run 已结束的纠正直接丢弃。→ 判据：**"说过一次"要成为状态**，否则每 20 分钟重复同一句，用户只会学会忽略它。
+- **成本护栏**：评审不复用会话的 prompt-cache key，长会话上一次可能重算几十万 token；间隔按任务（一条用户消息 + 其后所有续跑）计，会话重置/中止/网关重启即结束任务。
+- **判重**：`Advisor`/`NO_CHANGE`/`CORRECTION` 全库 0 命中；与既有"自审阅四道闸"（r1420B-3，自动化定义改后审）分工——那条审的是**作业定义**，本条审的是**正在跑的这一轮**，重叠约 20%。
+- **提升层**：工作流（漂移识别与一次性纠偏）/ 工具（无工具分叉与注入时机）/ 可复用 Skill（纠正输出契约）。触发词：Advisor、跑偏五类、一次一句纠正、NO_CHANGE、CORRECTION、无工具分叉、等工具结果再审。

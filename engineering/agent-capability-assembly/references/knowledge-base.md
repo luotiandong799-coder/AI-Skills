@@ -149,3 +149,26 @@
 **迁移的唯一合格判据是"历史是否保全"**：换 ID 必须同时保住工作区、会话、数据库归属、渠道绑定与凭据。只改配置键、或者删了重建，都不算迁移，因为历史随之丢失；这条恢复路径没有自动重命名，动之前先备份受影响状态。
 
 **setup 工具的作用域**：它管的是承载当前对话的那个 Gateway，不按节点或主机去选别的 Gateway。要在另一台机器上执行已授权任务，先核实目的地，走可用的远程执行工具与其常规审批；本地 agent-ID 迁移不是那个远程任务的先决条件。`/openclaw` rescue 只接支持的子命令，不接受任意 setup 指令，也无法用一段自然语言打开缺失的工具。
+
+## r1411C-1 · 免确认清单靠"统计高频只读调用"生成，不靠凭印象授权（来源：GitHub `shanraisshan/claude-code-best-practice` `best-practice/claude-skills.md`，SHA `e037661478833ed2d90d98024af9e819ac154b9e`，2026-12-17 r1411C 经 GitHub MCP 实拉；命中 `Scan transcripts for common read-only Bash/MCP calls and add a prioritized allowlist to .claude/settings.json to reduce permission prompts`）
+- **★做法**：**扫历史转录**，统计真正被反复调用、且**只读**的 Bash / MCP 调用，按频次排优先级，写成 allowlist；目标是**减少打断**，不是放宽权限面。
+- **两条硬约束**：① **只收只读**（查看/查询/列目录/读文件），写入、删除、推送、改配置一律不进免确认名单；② **按实测频次排序**，凭想象列一堆"可能会用"的命令只会把权限面做大而不减少打扰。
+- **判据**：**免确认名单是"统计产物"不是"偏好清单"**——每次扩充前先问"它在转录里出现过几次、是否只要读"；出现频次低又非只读的，宁可留着确认。
+- **提升层**：工具（权限面按频次治理）/ 工作流（转录→统计→收窄）。触发词：免确认清单、allowlist、只读白名单、扫转录、减少打断、权限面最小化。
+
+## r1419A-2 · 模板包三态与官方源 fail-closed（来源：docs.openclaw.ai `clawhub/templates`，15,659 B，2026-12-18 r1419A 实拉；逐串命中 `Hosting a Template does not enable local preview or installation` / `responses keep the stored package name` / `must remain active and match its scope` / `fails closed with 503`）
+- **★发布 / 读取 / 安装是三件事**：发布与精确名读取默认开放；安装是本地动作（检查→规划→同意→加入），托管不带来可装。
+- **★引用归一、存储名不改**：`release-brief`(maker) 按 `@maker/release-brief` 读，响应仍回存储名——别名是地址，不是重命名。
+- **★scope 是责任编码**：scope 的当前发布者必须有效且一致，失活即不可解析；转让要改 scope。
+- **★官方源 fail-closed**：撤认定不自动下架，但非空 feed 以 503 + no-store 关闭，须发布新快照才恢复。
+- **★包结构**：`package.json.openclaw.template → CLAW.md`；frontmatter 声明 + 正文原样作 `SOUL.md`。
+- **提升层**：可复用 Skill / 工作流。触发词：Template、发布≠可装、@publisher/slug、Official feed、503 no-store。
+
+## r1422A-2 · 能力包 = 一份技能目录 + 每宿主一份薄清单：清单只声明"挂哪些面"，不为每个宿主复制技能；市场索引按登录类型分（来源：github.com/openai/plugins `README.md` + `plugins/figma/.codex-plugin/plugin.json`，github.com/google-gemini/gemini-skills `README.md` 与根目录清单，2026-12-18 r1422A 经 GitHub 接口实拉全文；逐串命中 `Each plugin lives under` / `with a required` / `manifest and optional companion surfaces such as` / `plugin-level` / `and other supporting files` / `The default marketplace lives at` / `API key login users have a separate marketplace at` / `"skills": "./skills/"` / `"apps": "./.app.json"` / `"capabilities"` / `"defaultPrompt"` / `--list` / `--skill`）
+
+- **★包结构是"一个目录 + 一份清单 + 若干挂载面"**：每个包在自己的目录下必带清单（`plugins/<name>/.codex-plugin/plugin.json`），可选挂载面固定这几类——`skills/`（方法）、`.app.json`（应用/UI 入口）、`.mcp.json`（外部服务）、包级 `agents/`（预置子代理）、`commands/`（固定指令）、`hooks.json`（生命周期钩子）、`assets/`。**清单不给实现，只给指针**：`"skills": "./skills/"`、`"apps": "./.app.json"`——**方法、服务、钩子各自独立成面，谁坏谁下**。→ 判据：把"方法"和"外部服务"和"必然执行的钩子"混在一个大文件里，等于一处失效全包失效。
+- **★多宿主靠薄清单分叉，技能本体不复制**：同一套技能在 `.claude-plugin/`、`.codex-plugin/`、`.cursor-plugin/`、根 `plugin.json` 各放一份**薄清单**，技能内容只留一份 `skills/`。→ 判据：**发现自己在为第二家宿主复制技能正文，就是分层错了**——复制的那份必然漂移。
+- **★清单要写"用户会怎么说"，不只是"这是什么"**：`interface` 里除 `displayName`/`shortDescription`/`longDescription` 外还有 `defaultPrompt`（2–3 条可直接点用的整句）、`capabilities`（`Read`/`Write`/`Interactive` 显式声明）、`category`、法务三链（website/privacy/terms）、`brandColor` 与图标。**`defaultPrompt` 是整句而不是关键词表**——它决定"第一次怎么被用起来"；`capabilities` 是**能力面声明**，比描述文字更适合做权限对照。→ 判据：技能/包的元数据里只写抽象描述、没有一句"用户会原样说出口的话"，触发召回就靠运气。
+- **★市场索引与凭据类型分开**：默认市场 `.agents/plugins/marketplace.json` 指向 `plugins/`，**API-key 登录用户另有一份 `api_marketplace.json`**——同一批包按**获取方式**分市场，而不是按内容分。安装侧配套 `--list`（先看有什么）与 `--skill <name>`（精确装一个），**先列后装**。
+- **判重**：全库 `plugin.json`/`marketplace`/`defaultPrompt` 组合 0 命中；既有"包结构 `openclaw.template → CLAW.md`"讲**单技能发布物**，本条讲**多面能力包与多宿主薄清单**，重叠 <35%。**提升层**：工具（清单字段与挂载面）/ 工作流（先列后装、按凭据分市场）/ 可复用 Skill（技能库分层：方法/服务/钩子三面分离）。
+- 触发词：能力包、插件包、manifest、marketplace、多宿主、skills 目录、hooks.json、defaultPrompt、精确安装。

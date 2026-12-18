@@ -491,3 +491,180 @@ modules: EI,TI
 
 - 全文：`references/r1407A-2_启动级硬闸.md`（2026-12-17 r1407A 实拉，来源 docs.openclaw.ai 自动化文档）。
 - 写配置的人能顺手改掉的限制只是默认值；硬闸要落在**启动环境**（`OPENCLAW_DISABLE_CRON_HOST_EXECUTION=1`，网关配置改不了，须改启动环境并重启），挡在能力装配处而非运行时报错；它拒 command/script payload、condition trigger、`on-exit`、网关托管 `stream`，但**不治理 agent turn 工具、不做文件系统隔离**——关掉≠隔离。
+## r1413A-3 · 归属/命名冲突走"自办优先→专道申索→公开单据脱敏"三级阶梯（来源：https://docs.openclaw.ai/clawhub/namespace-claims.md，4,167B，2026-12-18 r1413A 实拉；逐串命中 `First confirm that you are publishing with the owner that matches the namespace` / `If you can manage the current owner, fix the namespace directly` / `Do not put secrets or private proof in a public GitHub issue`；全库 `举报通道` 1）
+- **★阶梯**：① 先自查是不是自己**用错了归属者**（scoped 名必须由匹配 owner 发布）——多数冲突在这一步就消失；② **能自己改就自己改**（改名/转移/隐藏/删除），不要开单；③ 只有"管不到当前 owner"或"需第三方裁决"才升级到专用申索通道；④ 未知归属的紧急漏洞走披露通道，不走申索，也不走普通举报。
+- **★举证规则**：只用公开可核证据（GitHub 组织/仓库/维护者历史、官方文档点名、域名或官方邮箱、包注册表 scope 控制、商标/更名公告），并**逐条说明这条链接证明了什么**——裁决者不该需要任何私密凭据才能看懂。
+- **★脱敏红线**：公开单据里禁放 API token、签名密钥、DNS challenge token、合同、身份证件、私有安全报告、客户数据；确有敏感证据走私密通道。
+- **提升层**：工作流（把"命名/归属冲突"变成可复用处置路径，避免一遇重名就升级成争吵）。
+- 触发词：重名技能、归属争议、命名空间、申索、商标、公开举证、脱敏。
+## r1417A-1 · 按模型压 exec 天花板：只收紧不放开，能压过 per-run 覆盖与 full 权限会话（来源：https://docs.openclaw.ai/gateway/config-tools/tool-policy.md，28,235B，2026-12-18 r1417A 实拉；逐串命中 `The ceiling only restricts: the lower security level applies, allowlist misses stay denied when either side denies them, a human ` / `It caps per-run `/exec` overrides and full-permission sessions too` / `Full selects tools; it does not grant`；全库 `只收紧` 2 处均为弱相关）
+- **★ceiling 是"取低不取高"**：给某 provider 或 `provider/model` 配 `exec.mode`，是给这一路模型的行为**加盖上限**——安全级更低者生效；任一侧 deny 的 allowlist 项一律仍 deny；人类的 `ask` 压过 reviewer 的 `auto`；配了 `ask:"always"` 就每条命令都问。
+- **★它能压过的两类"绕过"**：per-run `/exec` 覆盖指令、以及 full 权限会话。也就是说"我这次手动提权"和"这个会话本来是 full"都不能突破模型级上限。
+- **★典型用法是"只给弱模型上审查"**：全局 `exec.mode:"full"`，仅对 `local-llm/small-model` 配 `exec.mode:"auto"`，让这一路走 exec reviewer（reviewer 模型取 `tools.exec.reviewer.model`，未设则用该 agent 主模型）。
+- **★profile 是选工具不是给权限**：`full` 只是不做核心过滤，不等于获得 Full access 执行权；目录里有这个条目也不等于它已配置/已连接/已授权。
+- **判据**：说"这个模型权限和那个一样"之前先看有没有按 provider 配的 ceiling；说"我提权了所以能跑"之前先看有没有模型级上限压着。
+- **与既有条分工**：既有 toolsBySender 三条讲"按人交集"，本条讲**按模型盖天花板**，重叠约 20%。
+- **提升层**：工具（模型级权限上限）／工作流（弱模型加审）。
+- 触发词：exec ceiling、按模型限权、per-run 覆盖、full 权限会话、profile 不等于权限。
+
+
+## r1418A-2 · 定时任务里的"命令作业"在网关里跑，不走 agent 的 exec 审批（来源：https://docs.openclaw.ai/cli/cron.md，47,043B，2026-12-18 r1418A 实拉；逐串命中 `Command jobs run in the Gateway, not through agent` / `Creation and managing other jobs require` / `CLI scratch commands still request`；全库 `命令作业` 0）
+- **★原文**：`Command jobs run in the Gateway, not through agent tools.exec or its approvals.` → 命令类定时作业是一条**绕开工具审批链**的执行通道：能建命令作业的人，等于拿到了直接执行权。
+- **★权限两档**：`operator.write` 的 owner 可以 run / edit / pause / resume / remove **自己**的作业；**创建作业**与**管理他人作业**要 `operator.admin`。CLI 的 scratch 命令仍要 `operator.admin`，而 owner 直接写 scratch 只要 `operator.write`。
+- **★判据**：审"谁能在这台机器上执行命令"时，必须把**定时作业创建权**算进执行面；只审 agent 工具白名单会漏掉这条旁路。
+- **与既有条分工**：既有条讲 agent 侧 exec 天花板与 toolsBySender 交集；本条讲**网关侧的执行旁路**，重叠约 15%。
+- **提升层**：工具（治理面枚举）／工作流（权限评审清单）。
+- 触发词：命令作业绕过审批、operator.write、operator.admin、谁能执行命令、定时作业权限。
+
+## r1421B-2 · 策略检查只管"配置一致性"，四条边界必须写在结论里（来源：docs.openclaw.ai `plugins/reference/policy` 3,972 B，2026-12-18 r1421B 实拉；逐串命中 `Policy stores authored requirements in` / `reports drift through` / `The evidence records additive` / `These checks observe config conformance only; they do not read runtime approval state or add runtime enforcement` / `Runtime agent ids that are not explicitly listed in` / `checked against inherited global/default posture rather than silently passing with no evidence` / `it uses policy rule metadata to verify that the checked policy is not missing or weaker than the authored baseline`）
+- **★它做的是"声明 vs 配置"的比对，不是运行态审计**：不读运行期审批状态、不看活容器、不检查原始日志/转录/记忆文件/密钥/个人数据，**也不提供运行时强制**。→ 判据：**"策略检查通过"只能写"配置合规"，不能写"系统安全"**；把配置合规当运行态保证是这类工具最常见的误读。
+- **★加白要按"放宽"记账**：证据里单独记录 `alsoAllow` 的**新增项**，因为它会扩大有效工具面；审计清单必须区分"收紧项"与"放宽项"，否则一次加白会把整份策略的松紧比改掉而没人发现。
+- **★未列名的 agent 不许静默通过**：运行期存在但没写进 `agents.entries.*` 的 agent，按**继承的全局/默认口径**检查并出证据，而不是因为没有专属规则就判通过。
+- **★基线比较只比"没变弱"**：策略文件对基线的比较是配置级比对——检查被检策略**没有缺项、没有比基线更弱**，不检查运行时、凭据与密钥值；干净检查会产出 policy/evidence/findings/attestation 四类哈希供留档。
+- **与既有条分工**：既有条讲工具白名单、exec 天花板与网关旁路；本条讲**策略引擎自身的断言边界**，重叠约 25%。
+- **提升层**：工具（治理证据口径）/ 工作流（审计结论措辞）/ 可复用 Skill（"合规≠安全"的表述模板）。
+- 触发词：配置合规不等于运行态、alsoAllow 记放宽、未列名 agent 不静默通过、基线只比不变弱、attestation 哈希。
+
+## r1422C-1 · 操作终端是不受限宿主壳：开关能热关、旧会话不复活、与 agent 沙箱互斥（来源：docs.openclaw.ai `web/control-ui/panels`，39,046 B，2026-12-18 r1422C 实拉全文；逐串命中 `an unconfined host shell that inherits the Gateway process environment` / `closed sessions do not return` / `cannot change it; change the launch environment and restart the Gateway to change it` / `OpenClaw refuses terminal sessions for agents with`）
+
+- **★终端是宿主权限本身，不是"一个方便的工具"**：`an unconfined host shell that inherits the Gateway process environment`——网关能读的凭据它都能读、网关能写的配置它都能写，而且**直接写文件绕过 `OPENCLAW_CONFIG_READONLY` 这类配置级只读**。→ 判据：给"人工接管壳"定级时按**宿主权限**定，不按聊天工具定；能开终端的人 = 能改这台机器的人。
+- **★关是热生效、且是"取消"不是"挂起"**：关闭开关立即关闭已附着、已分离、会话持有的终端并**取消待开**；重新开启只允许新会话，`closed sessions do not return`；UI 要重载才拿到更新后的内容安全策略。→ 判据：把终端当"会被随时收回的租约"，不要当可恢复的持久会话；脚本别假设自己跨开关存活。
+- **★部署级一票否决只认启动环境**：`OPENCLAW_DISABLE_GATEWAY_LOCAL_TERMINALS=1` 在进程环境里设，`cannot change it; change the launch environment and restart the Gateway to change it`；它只挡网关本地终端，**保留已连接节点上的授权终端**。→ 判据：真正不想让人拿到宿主 shell 的场景，靠启动环境而不是配置项；"挡住网关本地"≠"挡住所有节点"。
+- **★与 agent 沙箱模式互斥**：`OpenClaw refuses terminal sessions for agents with` `sandbox.mode: "all"`，且把活跃 agent 改成该模式的瞬间会关闭它已有的与在飞的终端会话。→ 判据：加强隔离的动作要预期"手头那台终端会断"，先保存再改。
+- **判重**：`OPENCLAW_DISABLE_GATEWAY_LOCAL_TERMINALS`、`closed sessions do not return` 全库 0 命中；与 wb-tool-governance `r1407A-2 启动级硬闸` 同族（都讲"配置改不了的闸"），重叠约 45%，本条增量是**交互式终端这一执行面的开关语义**（热关即取消、旧会话不复活、UI 需重载）与**和沙箱模式的互斥**。
+- **提升层**：工具（终端执行面治理）／可复用 Skill（宿主壳定级与租约心态）。触发词：operator terminal、宿主 shell、gateway.terminal.enabled、热关闭、旧会话不复活、sandbox all 拒开、配置只读可被绕过。
+
+
+## r1423A-3 · 配置来源按"离工作目录越近越不可信"分级：优先级链 + 命名空间剥夺 + 不展开（来源：docs.openclaw.ai `help/environment` 34,666 B，2026-12-18 r1423A 实拉全文；逐串命中 `It does not override. OpenClaw ignores provider credentials and protected runtime controls from this file` / `because it is untrusted input` / `OpenClaw's dotenv loader does not expand environment variable values` / `and emits a warning` / `These children do not inherit provider credentials, application tokens, proxies, runtime injection variables, or arbitrary application settings`）
+
+- **★优先级是五层，且"低层不覆盖高层"是设计而不是巧合**：进程环境 > 当前工作目录 `.env` > 全局 `.env`（`~/.openclaw/.env`，推荐放 provider key）> 配置里的 `env` 块（仅在缺失时填）> 可选的登录 shell 导入（只补缺失的键）。→ 判据：**排障时先问"这个值是从哪一层来的"**，因为同名变量在五层里可能只有一个生效；"我明明写进 .env 了"通常意味着被更高层盖住。
+- **★工作目录 `.env` 是"半信任"：它不能覆盖，还必须放弃整个命名空间**：该文件不覆盖已有值，且**provider 凭证与受保护的运行时开关会被忽略**；更硬的一条是工作区内的 `.env` 会**整段丢弃 `OPENCLAW_*` 命名空间，因为它是不可信输入**。→ 判据：**把"项目本地配置"当成可能被仓库内容污染的攻击面**——能改运行时行为的开关，只允许放在受信位置（全局 `.env` / 配置）。
+- **★dotenv 不做变量展开，路径要给"已解析的绝对路径"**：`OPENCLAW_WORKSPACE_DIR=${XDG_CONFIG_HOME}/workspace` 在运行时 `.env` 里会保持字面；`OPENCLAW_WORKSPACE_DIR` 也不展开前导 `~`（直接走 `path.resolve`），而 `OPENCLAW_STATE_DIR` 与 `OPENCLAW_CONFIG_PATH` 会展开 `~`。→ 判据：**同名族变量的展开规则可以不统一**，写路径前先确认这一个变量是否展开。
+- **★缺失变量保留字面并告警，不是静默变空**：缺失或空值时配置里仍显示 `${VAR_NAME}` 并发出警告，需要值的使用方按"不可用"处理；要字面量就写 `$${VAR_NAME}`。→ 判据：**"配置里看着有值"与"运行时真的有值"是两件事**，占位符残留必须在启动日志里被看见。
+- **★宿主自己拉起的子进程拿最小环境**：诊断/锁身份检查用的原生工具只带可执行路径、系统引导目录、临时目录与 locale/时区，**不继承 provider 凭证、应用 token、代理、运行时注入变量**。→ 判据：**降权要从"给子进程什么环境"开始**，而不是只在文档里写"请勿泄露"。
+- **判重**：`OPENCLAW_LOAD_SHELL_ENV`、`shellEnv` 全库 0 命中；五层优先级链与"工作区 `.env` 剥夺命名空间"全库 0 命中；与既有"只读配置/不可变配置"（Nix 模式）不同轴——那条管**能不能写**，本条管**从哪读、谁的读优先、读不到怎么办**，重叠约 15%。**提升层**：工具（配置加载契约）/ 工作流（排障顺序）。
+- 触发词：配置优先级、五层环境、工作目录 .env 不可信、命名空间剥夺、dotenv 不展开、绝对路径、占位符残留告警、子进程最小环境。
+
+## r1423B-1 · 权限模型换代时"新权限先停用＋逐条精确重批"：旧护栏不下线，复核没跑完就不放行（来源：docs.openclaw.ai `cli/file-transfer`，3,785 B，2026-12-18 r1423B 实拉全文；逐串命中 `Older positive permissions stay inactive until this review finishes` / `Require exact reapproval` / `records the exact node, command, requested path`）
+- **★要点**：迁移不是"把旧授权顺手翻译成新格式"，而是**旧的正向权限在复核完成前一律保持 inactive**——宁可暂时不能做，也不让模糊授权继续生效（fail-closed）。与此同时 **deny 规则、大小限制、symlink 设置全程继续生效**：换权限模型**不等于既有的负向护栏跟着停摆**，两道一起打补丁会留下空档。
+- **★三个操作面各有用途**：`--dry-run` **只走一遍提示、打印计划、不写配置**（先看会问什么）；`--json` **只列未复核的权限然后退出**（可脚本化做"还剩几条待复核"的门禁）；交互式逐条给结果，选 `Require exact reapproval` 会**移除那条模糊权限**，下次真正用到时**只提示一次**，并记录**精确的 node、command、请求路径与解析后的目标**。
+- **★命令自己的运行前提也要 fail-closed**：`gateway.mode` 为 `remote`、或 OpenClaw 配置非法时，命令**拒绝运行**——不跨机、不在坏配置上改权限表。
+- **判重**：全库 `approvals migrate` / `exact reapproval` **0 命中**；与既有"最小权限/工具白名单/高风险操作人工审批"不同层——那些管**授予什么**，这条管**换模型时存量授权怎么迁**。**提升层**：工具（`--dry-run`/`--json` 门禁）/ 可复用 Skill（"迁移期默认停用＋逐条精确重批"）。触发词：approvals migrate、inactive until review finishes、Require exact reapproval、dry-run only prints the plan、gateway.mode remote 拒绝、deny 规则继续生效。
+## r1425C-1 · 技能上架前的准入是"三线并行 + 任一不通即拒"，不是一条 AI 审核
+
+- **★上架准入是三条独立流水线，必须全过**：内容合规过滤 · **深度漏洞扫描** · **模型安全评估**，**全通过才自动上架，任一不通即刻拒绝**。→ 判据：只做"内容合规+AI 语义审核"是把安全外包给了一个模型；漏洞扫描与模型安全评估是两条不同的失败面，缺一条就等于没准入。
+- **★发布者身份先实名，且发布通道不止网页**：实名（人脸核身、加密存储、仅用于身份核实）后才可发布；**网页 / CLI / Agent 自动化**三条通道等价，**全程版本可追溯、可随时回滚**。→ 判据：能回滚才敢自动化发布。
+- **判重**：`三线并行`/`科恩`/`云鼎` 全库 0 命中；本条落"上架准入的分线判据"，与既有"技能编写规范"不同层。**提升层**：工具（技能入库/分发检查单）/ 工作流（发布前三关）。
+- 触发词：三线并行准入、漏洞扫描、模型安全评估、实名发布、CLI/Agent 发布通道、版本可追溯可回滚、SkillHub。
+
+## r1425C-2 · 插件加固落在两个作用点：渲染层隔离与宿主依赖底限
+
+- **★插件生态的加固方向是"隔离 + 依赖检查"两条**：新的 alpha 版本收紧 **Web 插件的 JS/CSS 隔离**，并在 **内核层加依赖检查**，同时抬高了宿主运行时底限（Node 24.9+）。→ 判据：装第三方插件前要问两件事——它跑在什么隔离里、宿主版本是否满足它的依赖底限；**隔离没收紧的宿主上，插件等同全权代码**。
+- **★风险口径要区分"发布者声明的兼容性"与"宿主强制的最低版本"**：底限是宿主侧拒绝启动的条件，声明是发布者自述；两者不一致时以宿主判据为准。
+- **判重**：`CSS 隔离`/`Cordis` 全库 0 命中；本条只落"加固作用点与安装前两问"。**提升层**：工具（插件评估项）/ 工作流（安装前检查）。
+- 触发词：插件隔离、JS/CSS 隔离、内核依赖检查、Node 版本底限、宿主兼容判据。
+
+## r1426A-1 · 开关类状态守四条：真布尔 · 先落盘再动内存 · 串行一次一个 · 损坏状态不当"没记录"（来源：GitHub `ycnaFancy/dsh-mcp-switch` README SHA `55cd0651`，2026-12-18 r1426A 实拉）
+
+- **★`enabled` 必须是真布尔，类型宽容就是事故**：缺失、`"false"`、`0`、`null`、拼错的 `enable` 全部 400。原文自述曾因缺键被当成"开"，**207 个工具一次性塞回上下文**。→ 判据：布尔开关只接受 `true`/`false`，其余一律拒绝并报错，不做"猜方向"。
+- **★先落盘，再动内存**：写 `state.json` 失败时请求失败并回滚内存 entry，不允许出现"200 ok 但其实没记下来"。→ 判据：持久化是前置条件，不是后置步骤。
+- **★一次只切一个，且所有碰状态文件的路径（含启动恢复）走同一条串行队列**：两路 toggle 并发各自读同一份旧快照，会让内存与磁盘分叉，重启按磁盘恢复就变成"自己又开了"。
+- **★损坏的状态文件绝不当"没记录"**：解析失败先试 `.bak`，仍失败则带 `warning` 上报并让 `reconcile()` 直接跳过——否则空记录会把用户关掉的 server 全部挂回。
+- **判重**：`幽灵挂载`/`真布尔` 全库 0 命中；与 r1421 系「配置缺失 fail-closed」分工——那条讲缺配置不猜默认值，本条讲**状态文件读坏不猜"空"**。**提升层**：工具（开关实现）/ 工作流（重启对账）。
+- 触发词：enabled 真布尔、先落盘再动内存、serialize 队列、状态分叉、state.json 损坏、空记录全挂回、207 个工具。
+
+## r1426A-2 · 等"握手结算"不等固定秒数；幽灵挂载要 remount 后重测；关掉只省 schema 不保证进程不跑（来源同上）
+
+- **★等待用结算信号，不用固定超时**：冷启动列 207 个工具实测 3.8s，旧的 3s 预算让每次 ON 都记成 `0/0`。→ 判据：有历史度量给 12s、从未测过给 8s，且以 settled 为终点，不以秒数为终点。
+- **★幽灵挂载自愈**：fiber 在、工具数却是 0 时，摘干净 → 等 fiber 落地 → 挂回，再测一次，而不是直接报失败。
+- **★边界必须写明**：关掉只保证省 schema，**不保证进程不跑**（自带懒加载的插件被调用时会把 server 拉起来）；开启的代价是一次真实握手 1–3s，冷启动更久。
+- **判重**：`幽灵挂载` 0、`增长门控` 0。**提升层**：工具（开关语义）/ 工作流（度量口径）。
+- 触发词：等握手、settled 预算、3.8s、幽灵挂载 remount、关掉只省 schema、懒加载拉活。
+
+## r1426A-3 · 运行上下文"每步重算、空闲即消失"；成本提示自带静默条件；降级只降读类（来源：GitHub `ycnaFancy/dsh-remember-agents` SHA `4ad88cc2`，2026-12-18 r1426A 实拉）
+
+- **★上下文片段按每步重算注册，空闲时返回空文本**，该段自动从上下文消失、不占常规 token；有活着的子 agent/后台任务才出现（每组上限 12 条）。→ 判据：常驻提示必须为"无内容"留一个空返回，否则它自己变成固定开销。
+- **★成本提示的两个阈值与一个静默条件**：每轮工具调度次数 ≥20 **或** 进入上下文字符 ≥80,000，先到即触发，**每轮最多一次**；**已经派发过子 agent 则全程静默**（此时再提示只是噪音）。
+- **★降级只降读**：达到阈值后只对**下一次读类工具调用**生效，写盘、命令执行、状态查询不受影响。→ 判据：限流要按影响面限域，不做全局刹车。
+- **★提示的注入方式**：以用户角色消息注入但带单独来源标记，客户端按上下文行过滤，不打断会话；排障时才让它出现在聊天区。
+- **判重**：`只降读`/`静默条件`（后者仅 r1058C 的安全告警静默，语义不同）。**提升层**：模型（每步可见运行态）/ 工具（成本闸门）/ 工作流。
+- 触发词：每步重算上下文、空闲即消失、dispatchThreshold 20、costThreshold 80000、每轮一次、派子 agent 就静默、只降读类。
+
+## r1426A-4 · 找本机程序用四级降级、按角色不写死路径、工具默认只挂最小面（来源：GitHub `ycnaFancy/dsh-local-apps` SHA `b9b3d28a`，2026-12-18 r1426A 实拉）
+
+- **★依赖/程序解析是四级降级**：缓存 → 本机索引（Everything IPC）→ 限定目录扫描 → **只读**卸载项表；命中即用，不重复安装。反例就是"AI 最爱干的事：给你装第三份 ffmpeg"。→ 判据：任何"装一个工具"之前先走完这四级。
+- **★按角色/别名定位，不硬编码绝对路径**：`app_find` 支持角色、别名、可执行名三种找法。
+- **★工具面默认最小**：默认只挂 `find_files`，其余按配置显式开启；状态查询要报"已探测程序数 / 索引可用性 / 下载器 RPC / 缓存路径与年龄"。
+- **★副作用边界**：程序缓存写插件自有目录，不动系统注册表、不改第三方程序配置。
+- **判重**：`四级降级` 仅命中上下文多分辨率（不同域）；`apps-cache`/角色定位全库 0 命中。**提升层**：工具（本机程序解析）/ 工作流（先查再用）。
+- 触发词：不重复装 ffmpeg、先查本机索引、Everything IPC、app_find 角色、工具默认最小面、缓存年龄。
+
+## r1426B-1 · 卡在"截止时间"上的交互，根因常是每次重启进程；常驻 worker + 三层降级 + 兜底预算（来源：GitHub `ycnaFancy/dsh-file-apps-cache` README，2026-12-18 r1426B 实拉）
+
+- **★先算"冷启动成本 vs 宿主给的截止时间"**：Windows Shell 关联查询每次右键都新建临时目录 + `Add-Type` 编译一小段 C#，单次 950–1250 ms，**超过上下文菜单提供者 1000 ms 的截止**，于是列表空/出提示。行为本身没错，错在**把冷启动放进了一个有截止的同步路径**。→ 判据：任何"点了菜单才跑"的查询，先量冷启动耗时，再对照调用方截止。
+- **★解法是常驻 worker 复用进程**：首次 45–161 ms、热查询 43–59 ms，量级差 20 倍。
+- **★三层降级必须同时写死**：worker 不可用→退回原慢路径；并发慢查询→允许被抢跑的结果填补；按扩展名缓存最近结果。
+- **★兜底预算**：worker 超过 800 ms 无响应即降级，**绝不让降级本身把菜单拖死**。
+- **★卸载要还权**：恢复宿主原有 `fileApplications` 行为并关闭 worker，插件不该留一个常驻进程在后台。
+- **判重**：`兜底预算`/`右键菜单` 全库 0；`常驻 worker` 仅命中停机排空（不同域）。**提升层**：工具（进程复用）/ 工作流（延迟预算表）。
+- 触发词：右键打开方式空白、Add-Type 编译慢、1000ms 截止、常驻 worker、抢跑结果、800ms 兜底、卸载还原宿主。
+
+## r1426B-2 · 补丁式配置会被"整体替换"吞掉；写盘冷却保留最后一次；加载标记与日志分开排障（来源：GitHub `ycnaFancy/dsh-active-workspace-pin` README，2026-12-18 r1426B 实拉）
+
+- **★patch loader 整体替换 config**：新增键必须**显式写进 patch 文件**，否则默认值也一起消失。→ 判据：给配置打补丁前确认语义是"合并"还是"替换"；替换语义下必须写全量。
+- **★配置容错要有三档、且要能说明档次**：未知键忽略、无效数值钳到下限、字符串形式的布尔规范化——而不是整个配置报废。
+- **★写盘要冷却，且只保留最后一次**：全局 `cooldownMs` 2.5s、同一目标 8s，短时间多次请求合并为最后一次。→ 判据：排序类副作用（置顶/重排）必须节流，否则日志与磁盘被自己刷爆。
+- **★"模块加载了"≠"配置读到了"≠"事件挂上了"**：三者独立，排障先看 `*-loaded.json` 加载标记，再看日志里的 `config-invalid` 与事件行。
+- **★事件监听要全局模式**：普通监听收不到宿主广播的会话事件，只能靠轮询兜底；委托产生的事件要显式跳过，否则自己被自己的动作再触发一次。
+- **判重**：`加载标记` 0 命中；与既有「配置文件恢复优先级」不同层——那条讲读哪份，本条讲**补丁语义与排障三分**。**提升层**：工具（配置加载）/ 工作流（排障顺序）。
+- 触发词：整体替换 config、新增键必须显式写、未知键忽略、数值钳下限、写盘冷却 2.5s、只保留最后一次、loaded.json、事件全局模式。
+
+## r1426B-3 · 内存涨与不还是两个正交成因，要分开治；回收脚本自身要设增长门控（来源：GitHub `ycnaFancy/dsh-renderer-memory-guard` README，2026-12-18 r1426B 实拉）
+
+- **★先把"涨"和"不还"分开**：长会话 JS 堆约 300 MB，renderer 私有内存可到 1.6 GB+；其中**合成层 texture**（`overflow-y:auto` 让 Chromium 为整段消息建一张撑满全高的贴图，69 条消息 ≈ 43000px ≈ 259 MB，极长会话 1.15 GB）与**堆外分配器页**（Blink/PartitionAlloc/Skia 的页只在有人主动要回时才归还 OS）是两个独立来源。→ 判据：内存问题先按"分配侧 / 归还侧"二分，再各配一种手段。
+- **★治涨：钉住滚动容器样式**（`overflow-y:hidden !important` + 自己补 wheel/PageUp/PageDown/Home/End/方向键滚动，先放行宿主滚动、`setTimeout` 检查 `scrollTop` 未变才自己滚）。实测合成层像素 9163 万→969 万（约 350 MB→37 MB），视觉与交互不变，卸载即恢复。
+- **★治不还：主动触发一次压力通知 + GC**（`Memory.simulatePressureNotification{critical}` + `HeapProfiler.collectGarbage`），实测 1665.6 MB→1122.7 MB（-542.9 MB），30 秒未回升。
+- **★回收脚本必须设增长门控**：`--min-growth` 默认 30 MB、`--force-every` 默认 3 分钟，避免对已经平坦的堆空转（连跑两轮 171.4→171.1 MB）。
+- **★"恢复页面"用错手段会制造更大的故障**：对 browser-level `Page.reload` 实测让 renderer 一秒内崩溃，正确做法是关掉 `dsh-app` target 由宿主重建页面，`--auto-revive` 因此默认关闭；单实例锁要能接管**已死 PID 的陈旧锁**（与 r1259C「陈旧锁不是存活证据」互补：那条讲别把锁当活着，本条讲可安全接管）。
+- **判重**：`合成层`/`增长门控`/`堆外分配器` 在"桌面渲染内存"语境 0 命中。**提升层**：工具（内存治理件）/ 模型（长会话可用窗口）/ 工作流（泄漏排查两分法）。
+- 触发词：长会话内存暴涨、overflow-y auto 合成层、350MB 降到 37MB、堆外页不归还、压力通知 GC、增长门控 30MB、Page.reload 崩 renderer、接管陈旧锁。
+
+## r1426B-4 · 界面操作"做成了"要用像素指纹证明；三项直觉判据全被实测证伪（来源：GitHub `ycnaFancy/douyin-auto-publish` README，2026-12-18 r1426B 实拉）
+
+- **★状态校验换成像素指纹**：本地 png 与平台槽位缩略图各算 64 位 dHash，**汉明距离 ≤8 才算同图**。被实测证伪的三种"看起来成功"：弹窗关了、按钮亮了、尺寸对了。→ 判据：判断"图/封面/附件真的上去了"，要比内容，不比界面征候。
+- **★输入通道要按控件类型选，选错就静默失败**：React + Ace 这类 SPA 里 `el.value = x` 写不进去、`execCommand` 也不认，必须走真实输入通道。
+- **★点击通道同理**：点封面块要用**页内合成 click**，点弹窗里的「完成」必须用**真鼠标**；反过来就"点了没反应"。
+- **★同构元素靠结构定位，不靠选择器**：横竖两个封面槽位 className 完全一样，按选择器取必然错位。
+- **★默认停在不可逆动作之前**：填完标题/简介/封面/合集后停在发布按钮，用户当轮明确说"发"才点，并核对结果——与"高熵/不可逆操作人工确认"同一条纪律。
+- **★运行态与凭据不入库**：专用 profile（约 1 GB）、含明文 `sessionid` 的 cookie 备份、闸门计数，全部首跑生成、`.gitignore` 排除；doctor 的登录态检查会给**假阴性**，以"能读到内容管理页正文"为准。
+- **判重**：`像素指纹`/`汉明距离`/`合成 click`/`execCommand` 全库 0；`感知哈希` 既有 7 处均为缓存/前缀哈希语境，非图像等价校验。**提升层**：工具（浏览器自动化校验）/ 工作流（不可逆动作停手）/ 可复用 Skill（判据表写法）。
+- 触发词：像素指纹、64 位 dHash、汉明距离 8、弹窗关了不算成功、execCommand 不认、合成 click vs 真鼠标、同 className 两槽位、停在发布前、doctor 假阴性。
+
+## r1426C-4 · loopback 会被系统代理例外规则吃掉；调试端口只绑本机、只读自己拉起的进程（来源：GitHub `ycnaFancy/dshlauncher` README「启动参数」，2026-12-18 r1426C 实拉）
+
+- **★本机回环也可能走代理**：系统代理的 `ProxyOverride` 里含 `<-loopback>` 时，**loopback 例外被取消**，应用连不上自己的本地端口。→ 判据：拉起本机进程做自检时显式带 `--no-proxy-server`，不要假设 127.0.0.1 一定直连。
+- **★调试端口的三条纪律**：只 `127.0.0.1` 监听、只用于读**本进程刚拉起的那个实例**的页面状态、不扫描网段不探测其他主机不连接不属于自己的进程。
+- **★必须以子进程方式拉起、带独立 `--user-data-dir`**：否则 Electron 落到 `%APPDATA%` 下另开一份，配置与会话全跑偏。
+- **★清掉继承来的环境变量**：`ELECTRON_RUN_AS_NODE`、`ELECTRON_NO_ATTACH_CONSOLE` 会让子进程行为完全变样，启动前必须剔除。
+- **★窗口句柄不能当就绪信号**：骨架屏也有句柄，靠句柄判断必然误判（就绪判据见 r1426C-1）。
+- **判重**：`<-loopback>`/`--no-proxy-server` 全库 0 命中。**提升层**：工具（进程拉起参数）/ 工作流（自检可达性）。
+- 触发词：本地端口连不上、ProxyOverride loopback、no-proxy-server、调试端口只绑 127.0.0.1、独立 user-data-dir、ELECTRON_RUN_AS_NODE、句柄不等于就绪。
+
+## r1427C-2 · 人工排队要"三段确认 + 响应窗口"，且叫号权在服务端（来源同上 README「远程排队」）
+
+- **★状态机是三段，不是一段**：排到 → **已响应**（用户点了"立即响应"）→ **已确认·等待接入**（管理员点"确认接入"二次响应）→ 接入。中间任何一段都不能省：用户响应只说明"人在"，管理员确认才说明"可以进来"。
+- **★响应窗口 60 秒，超时自动顺延下一位**：占位必须有上限，否则一个不动的窗口能堵死整队。
+- **★叫号权归服务端**：管理员可随时关闭叫号（休息），关闭后不叫下一位；插队票由服务端签发/作废，客户端只持有票据。
+- **★匿名可排、付费可插队要用不同凭证**：匿名排队无需登录，插队码单独签发并可作废——两种权益不能共用一个身份。
+- **★服务端默认值必须上线前改**：`ADMIN_TOKEN` 之类的默认值等于公开后门。
+- **判重**：`插队码` 0 命中，`二次确认` 26 处均为"操作二次确认"语境，无"排队状态机"语义。**提升层**：工作流（人工接管/排队协议）/ 工具（状态机与超时）。
+- 触发词：排队三段确认、已响应不等于可接入、60 秒响应窗口、超时顺延、叫号权在服务端、休息模式、插队码签发作废、ADMIN_TOKEN 默认值。
+
+## r1427C-3 · 版本公告类提示要"每版本一次 + 双静默标记"，别做成每次启动都弹（来源同上 README `launcher.ini`）
+
+- **★节流按版本号，不按时间**：每个新版本首次启动弹一次，**版本变化就重新出现，同版本重启静默**。
+- **★两个独立静默标记，不能合成一个**：`welcome_noremind`（选过"不再提示"）与 `welcome_starred`（标记已 Star）分开记；把"我点过 Star"当成"别再提示我"会把两种意图混成一笔账。
+- **★公告要可随时重看，但不能挡启动**：底部留入口随时打开，弹出时不抢焦点、不阻断启动流程。
+- **★配置缺失要有默认**：没有这些键就按"首次启动弹一次"处理，删掉配置文件等于全部恢复默认。
+- **判重**：`不再提示` 0 命中、`清单签名` 0；与 r1426B-2「配置补丁整体替换」分工——那讲写入语义，本条讲**告知频次的账本设计**。**提升层**：工作流（用户告知节流）/ 工具（配置项设计）。
+- 触发词：每版本弹一次、版本变化重弹、同版本静默、不再提示与已 Star 分开记、公告不挡启动、缺键按首次。

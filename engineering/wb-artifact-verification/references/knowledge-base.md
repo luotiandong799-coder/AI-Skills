@@ -7478,3 +7478,65 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - `npx -y <pkg>@<tag> --version` 必须回正确版本：证"装得上、跑得起来"，单测绿不覆盖包缺文件/入口错/二进制缺。
 - 高影响变更提前 72 小时组织集中试错，只对 Tier 1/2 适用——按影响分级配验证强度。触发词：post-deploy smoke、installable。
 
+## r1414B-1 · 外部平台已有权威记录时不要建影子副本：缺失就记缺省，不回填旧数据、不改写历史（来源：https://docs.openclaw.ai/channels/discord/threads-and-sessions.md，9,699B，2026-12-18 r1414B 实拉；逐串命中 `Discord owns the history: fresh reads reflect its current message content, deletions, permissions, and availability` / `No separate durable message archive is created` / `If automatic recovery fails, OpenClaw logs the omission and continues the addressed turn` / `Historical attachments without reusable local media are marked unavailable instead of restoring stale media` / `Recovery does not rewrite prior agent transcripts`；全库 `第二份归档` 1 处非此义）
+- **★所有权先定**：历史归外部平台所有，读到的就是它**此刻**的内容（删除、权限、可见性都跟着变）；本方**不另建持久消息归档**，否则立刻出现第二份真相。
+- **★三条"不修补"纪律**：恢复自动失败 → 记一条省略日志并**继续处理当前这条**（不阻塞）；附件没有可复用的本地媒体 → 标"不可用"，**不拿旧媒体顶替**；补数据动作**不得改写既有转录**。
+- **★判据**：出现"我们库里还有一份"的念头时先问——它的权威源是谁、两份不一致时听谁的；答不出就是影子副本，正在酝酿对账地狱。
+- **提升层**：工作流（外部权威源的单副本原则）。
+## r1415A-3 · 审核通过的是"包"，不是"包连着的服务"，更不是它以后会调的工具（来源：https://docs.openclaw.ai/clawhub/managed-mcp.md，8,197B，2026-12-18 r1415A 实拉；逐串命中 `Scanning covers the published files and configuration; it does not certify the remote provider or its future tools` / `--dry-run checks definition fields only. Icon decoding, endpoint compatibility, and security scans run during publication` / `Publication does not provision hosting, register a client, verify domain control, prove callback/runtime compatibility, establish account eligibility, complete consent, or execute an authenticated tool call`；全库 `does not certify the remote provider` 0、`checks definition fields only` 0）
+- **★审核范围要写清边界**：扫描覆盖**已发布文件与配置**；**不认证远端服务方，也不认证它以后上架的工具**——今天这个包干净，不代表下周这个服务加的工具还干净。
+- **★dry-run 只验字段**：图标解码、端点可达/兼容、安全扫描都在**真正发布时**才跑 ⇒ dry-run 全绿不等于能发布，别拿它当发布前验收。
+- **★发布不代做的一串事**：不建托管、不注册客户端、不验域名归属、不证回调与运行时兼容、不确认账号资格与用户同意、不替跑一次带认证的工具调用。这些都得人办。
+- **判据**：验收一个第三方集成，把结论写成三段——"包本身过了什么"／"服务方谁审的"／"账号与授权谁验的"；三段缺一段就不能写"可用"。
+- **提升层**：输出校验（验收结论的适用边界）／可复用 Skill（第三方集成评估模板）。
+- 触发词：第三方插件、审核通过、dry-run、能不能用。
+## r1415B-3 · 自动保留的输入必须有"生产者签名"，同名目录不算数；要交付就显式复制到项目路径（来源：https://docs.openclaw.ai/gateway/cloud-sessions.md，25,243B，2026-12-18 r1415B 实拉；逐串命中 `Automatic input retention requires a producer-generated directory name and its intact regular \`.gitignore\` ownership marker; similarly named ignored project directories are not selected merely by their name` / `To publish an image or document as part of the project, explicitly copy it to an ordinary project path first` / `Existing tracked files stay project-owned`）
+- **★认领靠"名 + 标记"双证**：自动保留只认**生产者生成的目录名**加上**完整的常规 `.gitignore` 归属标记**；只是"名字看起来像"的被忽略目录，不会因为它被忽略就自动归到保留区。
+- **★保留 ≠ 交付**：保留区里的输入副本不随常规 Git 发布走；**要把图或文档作为项目产物交付，必须先显式复制到普通项目路径**。反过来，已跟踪文件仍归项目，保留区不接管。
+- **★判据**：出现"我明明传了但提交里没有"⇒ 查它落在保留区还是项目路径；出现"清理脚本删了项目文件"⇒ 查有没有只按名字认领。
+- **与既有条分工**：既有 r604A 的"归属标记"讲**长任务重派的运行归属**；本条讲**文件系统的保留区认领**，靠双证而非名字。
+- **提升层**：工具（保留区判定）／工作流（交付路径）。
+- 触发词：附件没进提交、输入保留、临时副本、项目路径。
+## r1416A-3 · 门禁要能区分"按政策延后"与"没跑成"：显式 false 选标 + 预期缺失白名单（来源：https://docs.openclaw.ai/ci/scope-and-routing/selection.md，60,497B，2026-12-18 r1416A 实拉；逐串命中 `the preflight manifest emits false selection flags and omits check-matrix rows, so \`openclaw/ci-gate\` accepts their expected absence` / `Deleted, unknown, malformed, or capped diff inputs retain both proofs` / `Changed-scope detection includes both sides of renames` / `This checks that opt-in tests have an explicit full-suite owner or exclusion`；全库 `expected absence` 0）
+- **★延后不是跳过**：被政策延后的作业，preflight 清单要**显式发 false 选标并省略检查矩阵行**，门禁据此认"预期缺失"。不做这一步，门禁只剩两种错法——把缺行当通过，或把缺行当失败。
+- **★输入拿不准就"都跑"，不是"都不跑"**：删除的路径、未知/畸形/被截断的 diff 输入一律 `retain both proofs`；重命名两侧都计为变更（`both sides of renames`）。删路径仍保留有界清单覆盖，不因"文件没了"就无覆盖。
+- **★新增件必须显式挂 owner 或豁免**：套件根外新增的测试文件由一条元检查盯住——要么有明确的全量 owner，要么被显式排除。只加文件不声明归属，等于给自己埋一次静默漏跑。
+- **判据**：门禁报"少了 N 项"时先分清：这 N 项是被 policy 延后的（应显式标记）还是真没跑；两种处置完全不同。
+- **与既有条分工**：r1415B-3 讲保留区认领；本条讲**门禁如何表达"预期缺失"**，重叠约 15%。
+- **提升层**：工作流（验证分层）／工具（清单选标）／可复用 Skill（新增件归属检查）。
+- 触发词：延后不等于跳过、预期缺失、diff 拿不准、新文件没挂 owner、静默漏跑。
+
+## r1416B-3 · 证据复用要四个前置同时成立，跳过的作业不能当基线，每次复用都要报原因（来源：https://docs.openclaw.ai/ci/scheduled-workflows.md，74,431B，2026-12-18 r1416B 实拉；逐串命中 `reuse proof only when the required jobs passed on the same branch within 24 hours and the complete input diff is unchanged` / `Skipped jobs cannot advance the comparison base` / `Missing proof, incomplete diffs, or API errors request fresh validation. Each decision reports its reason` / `A passing gate with this notice delegates iOS proof to a later scheduled job; it does not validate iOS at the canceled revision` / `refresh proof daily for dependency drift`；全库 `proof reuse` 0、`comparison base` 0）
+- **★复用的四前置，缺一即重跑**：① 必需作业**真的通过**；② 同一分支；③ 24 小时内；④ **输入 diff 完整且未变**。原文一句打包：`reuse proof only when the required jobs passed on the same branch within 24 hours and the complete input diff is unchanged`。
+- **★跳过的作业不能推进比较基线**：`Skipped jobs cannot advance the comparison base`——"它上次没跑"不能当成"它上次过了"，否则基线会一路被跳过项悄悄拉低。缺证据、diff 不全、接口报错，一律走**重新验证**，并且每次决策都要落一句原因。
+- **★"接受取消"必须同时承认没验证**：门禁只在"定时跑 + 主分支 + 该 lane 被合并"时才接受 `cancelled`，并显式发通知；原文紧跟一句 `it does not validate iOS at the canceled revision`——接受≠已验证，证据由后续那一次补，不在本次结论里算通过。
+- **★证据本身有保质期**：两套流程都按日刷新证据防依赖漂移（`refresh proof daily for dependency drift`），一次通过的结论不能无限期复用。
+- **判据**：拿旧结论当通过之前，四问——同分支吗？24 小时内吗？那次真跑过吗？输入 diff 和现在一样吗？四问有一问答不上，就重跑。
+- **与既有条分工**：r1416A-3 讲"延后作业如何显式标注缺失"；本条讲**复用旧证据的准入与取消的语义**，重叠约 35%。
+- **提升层**：工作流（门禁复用策略）／工具（diff 比对与证据台账）。
+- 触发词：复用上次结果、跳过不算过、取消被接受、证据过期、diff 变了。
+
+
+## r1418B-3 · 配对码交付有第三态：凭据已作废但"送没送到"未确认，必须用 state 接口对账（来源：https://docs.openclaw.ai/gateway/protocol/rpc-devices-nodes-and-approvals.md，2026-12-18 r1418B 实拉；逐串命中 `If the response closes before delivery can be confirmed, the gateway keeps the bearer retired and emits` / `A client that displayed a setup code must therefore call` / `Outcomes are retained past the credential's own expiry`；全库 `deliveryUncertain` 0）
+- **★两段式：先消费凭据，再确认送达**：配对码里嵌着一次性引导凭据；网关**先消费（作废）bearer**，只有响应成功送达后才把结果升级为 completed。响应在确认前断开 → **bearer 保持作废**，事件发 `deliveryUncertain` 而**不是成功**。
+- **★展示方必须自己回查**：显示过配对码的客户端要调 `device.pair.setupStatus`，再决定"过期/失败"；**不能只看"没收到成功事件"就宣告码已过期**。结果**保留时间超过凭据自身有效期**。
+- **★删除即永久失联**：`device.pair.setup.completed` 只在精确的 setup 交接送达后才发，payload 里**永远不含引导凭据或 token 派生标识**——所以别把凭据写进日志或持久化到配对流程之外。
+- **判据**：一次性凭据 + 需要送达确认 = 必然存在"已作废但未确认"的中间态；缺这一态的系统只能二选一（谎报成功或谎报失败）。
+- **与既有条分工**：既有条讲 webhook 投递的 Delivered/Not delivered/Unknown；本条讲**凭据交接的中间态与对账接口**，重叠约 25%。
+- **提升层**：工作流（一次性凭据的交付协议）／工具（对账接口优先于本地推断）。
+- 触发词：配对码过期、deliveryUncertain、setupStatus、一次性凭据、交付未确认。
+
+## r1421A-2 · "文件已生成"到"文件已送达"之间有四道实际闸（来源：docs.openclaw.ai `help/faq/media-and-attachments` 1,826 B，2026-12-18 r1421A 实拉；逐串命中 `Outbound attachments from the agent must use structured media fields` / `images resize to a max side of 2048px` / `detects archive formats from file bytes, not from the filename extension alone` / `This is not a secret scanner` / `limits local-path sends to workspace, temp/media-store, and sandbox-validated files`）
+- **★交付体必须走结构化媒体字段**：`media`/`mediaUrl`/`path`/`filePath` 之一；正文里写一句"图在 /x/y.png"不算送达。→ 判据：**回执看结构化字段，不看叙述**。
+- **★图片会被重采样到最长边 2048px**：交付前按这个上界决定要不要另给原图路径；像素级验收（小字、细线）必须走文件而不是聊天预览。
+- **★压缩包按字节判类型，不按扩展名**：gzip/zip/tar/7z 由文件内容识别，改后缀骗不过，也意味着"看起来是 png 的 7z"会被当压缩包放行。
+- **★它不是秘密扫描器**：压缩包成员不会被查密钥，`secret.txt`、`config.json` 只要类型校验通过就能被当附件发出——敏感文件必须移出可读路径，或把本地路径发送收窄到 `workspaceOnly=true`（只允许工作区、temp/media-store 与沙箱校验过的文件）。
+- **与既有条分工**：既有"远程附件只认公开 https / 本地路径要过读策略"讲入口，本条讲**发送前的四道实际闸与一个假防线**，重叠约 45%。
+- **提升层**：工具（投递通道）/ 工作流（交付前自检）/ 可复用 Skill（敏感件不外发的判据）。触发词：结构化媒体字段、2048、按字节判压缩包、不是秘密扫描器、workspaceOnly。
+
+## r1421C-2 · 判断"推理泄漏"要看不经过滤的原始流，且原始流本身是敏感件（来源：同上 `help/debugging` 16,000 B，逐串命中 `before any filtering/formatting` / `reasoning is arriving as plain text deltas` / `Raw stream logs can include full prompts, tool output, and user data` / `Keep logs local and delete them after debugging` / `crub secrets and PII first`）
+- **★查"思考混进正文"只能看过滤前的流**：把**任何过滤/格式化之前**的原始助手流落成 JSONL（`--raw-stream` 或 `*_RAW_STREAM=1` + 路径），才能分清推理是**以纯文本 delta 混在正文里**，还是作为**独立 thinking 块**返回。看渲染后的输出永远分不清——渲染层已经把两种来源压成一个字串。→ 判据：**"看起来像在解释过程"不等于"推理泄漏"，要拿原始流定性**。
+- **★原始流是最高敏感度的调试物**：它会包含**完整提示词、工具输出与用户数据**；三条硬律——**只落本机、调试完即删、对外分享先脱敏**（密钥与 PII 都要洗）。→ 判据：**调试产物的保存期要写死**，别让 `raw-stream.jsonl` 长期躺在日志目录里变成一份未纳管的会话全量副本。
+- **与既有条分工**：既有条讲交付体类型校验与压缩包按字节判型；本条讲**输出侧取证与取证物本身的卫生**，重叠约 20%。
+- **提升层**：工具（原始流开关与落盘路径）/ 工作流（取证—定性—清理三步）/ 可复用 Skill（敏感调试物处置清单）。
+- 触发词：推理泄漏、原始流、raw-stream、过滤前、thinking 块、调试日志即敏感件。

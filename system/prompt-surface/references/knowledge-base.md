@@ -49,3 +49,13 @@
 - **★写入必经复核表单，"不说话≠撤销"**：可改文本、可提作用域、可拒绝（拒绝即删）；关掉表单＝按已保存保留。
 - **★限额**：单条 2,000 字符／单作用域 50 条／同作用域重复文本拒收。
 - 来源：https://docs.n8n.io/build/agentic-context-management/preferences.md（18,044 B，2026-12-17 r1387A 实拉）
+
+## r1414A-1 · 指令文件装入口径是"白名单 + 工作区内 + 三档体积上限 + 子代理最小集"（来源：https://docs.openclaw.ai/automation/hooks/bundled-hooks.md，9,033B，2026-12-18 r1414A 实拉；逐串命中 `Only these basenames load` / `Paths resolve relative to the event's workspace and must remain inside it, including after symlink resolution` / `Injection defaults to 20,000 characters per file and 60,000 total` / `USER.md` has a separate 4,000-character cap / `Subagents retain only AGENTS.md` / `` `paths` is preferred. If it is empty, the handler tries `patterns`, then `files` ``；全库 `basename` 白名单式表述 0）
+- **★只认白名单文件名**：`AGENTS.md / SOUL.md / IDENTITY.md / USER.md / BOOTSTRAP.md / MEMORY.md`，其余名字（如 `TOOLS.md`）**不是运行期入口**，会被静默跳过（每个进程只告警一次），需要时合并进 `AGENTS.md`。
+- **★路径必须落在工作区内（含符号链接解析后）**：越界即跳过，避免"用软链把外部文件塞进提示"。
+- **★三档预算**：单文件读取 ≤2 MiB、单文件注入 ≤20,000 字符、总量 ≤60,000 字符；`USER.md` 另有 4,000 字符独立上限。重复路径先去重。
+- **★按角色收缩可见面**：子代理**只保留 `AGENTS.md`**；定时任务与非私密会话再叠隐私/上下文过滤。
+- **★三种配置键互斥且有优先级**：`paths` 优先，为空才看 `patterns`，再退到 `files`——**不合并**；两者都没配等于该钩子不做任何事。
+- **判据**：往提示里塞文件前先答四问——名字在不在白名单、路径是不是真在工作区、撞哪个上限、这个角色该不该看见。
+- **提升层**：工具（提示装配面）／可复用 Skill（指令文件装载检查表）。
+- 触发词：指令文件、AGENTS.md、bootstrap 文件、注入上限、子代理最小集、软链越界。

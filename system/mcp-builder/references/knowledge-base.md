@@ -974,3 +974,11 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★一个工具的描述只写一处，写进 schema**：注册接口另有一个 `description=` 字段，但它只填注册表自身的元数据；构建模型可见定义时**不会**把它拷进 schema。于是"只写了 `description=`"= 模型侧零描述，工具照发、说明为空。
 - **★两处都写且不一致时，模型只看到 schema 那条**：第二份不是补充而是**隐性失效**——维护者以为改了描述、模型实际没变。要元数据就写元数据字段，别再指望它影响模型。
 - **判据**：工具在模型侧"行为对但不会用/用错参数"⇒ 先查 schema.description 是否真写了字，而不是查模型能力。**提升层**：工具（schema 描述单一权威源）／可复用 Skill（工具编写单点描述纪律）。触发词：schema description authoritative、description= 不进定义、两处不一致看 schema。
+## r1415A-1 · 对外分发的集成包里，凭据只能以环境占位符出现；且"包校验过"不等于"消费端装得上"（来源：https://docs.openclaw.ai/clawhub/managed-mcp.md，8,197B，2026-12-18 r1415A 实拉；逐串命中 `api-key with a header and an environment placeholder such as \`Bearer ${SERVICE_TOKEN}\`` / `Never put credentials in the definition, endpoint, icon, or setup text` / `API-key integrations require the named credential in a consumer that supports their environment placeholders` / `Account-level testing is separate from package validation`；全库 `Never put credentials` 0、`Bearer ${SERVICE_TOKEN}` 0）
+- **★三处都算"定义面"**：凭据不能写进定义文件的 auth 段、不能拼进 endpoint URL、不能塞进图标资源或安装说明文字——四处任一泄出，包一发布就是永久凭据泄漏（版本不可变，撤不回历史）。
+- **★只写占位符还不够，要写清"谁来解析"**：`Bearer ${SERVICE_TOKEN}` 这种写法要求**消费端支持环境占位符**；消费端不支持时包能装、账号连不上。发布说明里必须点名"需要哪类消费端 + 环境变量名"。
+- **★两条校验线互不替代**：包校验（字段、端点、图标、安全扫描）过了，不代表**账号层**能连——"装上了但没登录/没授权"是账号侧问题，不是包的问题；报障时先分清是哪条线。
+- **判据**：任何要发出去的技能/插件/MCP 包，收尾前扫一遍"凭据字面量 × 四处（配置/URL/资源/文案）"，命中最少一处就是阻断项。
+- **与既有条分工**：既有"凡进版本库的那层配置只能放引用"（r259/r1180 系）讲的是**自己仓库里的配置文件**；本条讲**对外分发的包**，多了"消费端必须支持解析"与"包校验≠账号可用"两条。
+- **提升层**：工具（包发布前的凭据扫描）／可复用 Skill（分发前检查单）。
+- 触发词：环境占位符、包内凭据、API key 写哪、装完连不上。

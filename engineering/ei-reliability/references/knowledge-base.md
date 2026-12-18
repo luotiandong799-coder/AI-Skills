@@ -2799,3 +2799,27 @@
 - **★±8–14% 是系统噪声下限**（GPT-4 ±10–12%、Claude ±8–11%、Gemini ±9–14%；越狱抵抗力同模型同测试可 77%→63%）；推论：**证明 <5% 提升必须跨日多次取分布**，单日对比不可判。多日下滑→快速回升往往是**服务事故+回滚**：Anthropic 三起（1M 窗口误路由且粘住、TPU 输出污染混入中文字符、XLA approximate top-k 返错值），最坏小时影响 16% 请求，自家评测漏检因"孤立错误常被自愈"。
 - **★同会话变笨第一主因是上下文污染**（模型看见自己早先错误并延续）→ 连错 2–3 轮即 compact/重开，别加提示词硬撑；配套五条：pin 快照不用浮动别名、记录 model id/参数/延迟、固定任务集每日 canary、长会话失败后重置、模型质量与服务可靠性分栏。
 - 来源：`claude-code-best-practice/reports/llm-day-to-day-degradation.md`（SHA d60bc85e，转引 Anthropic 2025-09 复盘、Scale AI、arXiv 2307.09009）。判重：`8-14%`/`日间波动`/`daily canary` 全库 0。
+
+## r1418A-3 · 定时任务有两套重试曲线：连续错误走 5 档指数退避，provider 瞬时故障先快速重跑再告警（来源：https://docs.openclaw.ai/cli/cron.md，47,043B，2026-12-18 r1418A 实拉；逐串命中 `Recurring jobs use exponential retry backoff after consecutive errors` / `holds failure alerts and owner repair requests until those re-runs also fail` / `Skipped runs are tracked separately from execution errors`；全库 `60m` 退避档 0）
+- **★连续错误**：周期作业连续报错按 `30s, 1m, 5m, 15m, 60m` 指数退避，**下一次成功就恢复正常排期**（不是回到第 1 档再爬）。
+- **★provider 类故障走另一条快路**：网络失败、请求超时、过载、限流、5xx（**不含作业自身的执行超时**）先按 `30s, 1m, 5m` 重跑（若下次排期更早就直接用排期），并且**在"这些重跑也失败"之前压住失败告警与 owner 修复请求**。
+- **★跳过不进退避**：skipped 与执行错误分开追踪，不影响退避档位。
+- **判据**：告警要等"快速重试也失败"才发，否则每次网络抖动都发一遍告警，人会自动忽略；反过来，把作业超时当 provider 故障处理，会让真正的性能问题被三次快重试掩盖。
+- **提升层**：工作流（重试与告警分层）／可复用 Skill（重试曲线选择）。
+- 触发词：指数退避、30s 1m 5m、告警压噪、provider 瞬时故障、跳过不计退避。
+
+## r1418C-2 · 触发型作业的终点规则：on-exit 遇任何错误即终结，at 走完重试才终结（来源：https://docs.openclaw.ai/cli/cron.md，47,043B，2026-12-18 r1418C 实拉；逐串命中 `ends on any execution error, including a transient one, because retrying would rerun the watched command` / `ends after a permanent error or exhausted retries` / `The job records no auto-disable reason`；全库 `on-exit` 仅削峰条目顺带提及）
+- **★on-exit 作业不做重试**：被监视命令退出即触发一次；**一旦这次执行出错（哪怕瞬时错误）作业就结束**——因为重试会把被监视的命令再跑一遍。这是"重试语义与副作用冲突"的典型：重试单位不是作业，而是它依赖的外部命令。
+- **★at 作业走完重试才结束**：永久错误或重试耗尽后才终结；owner 会收到这次最终失败的通知；**作业不记录 auto-disable 原因**（别去 auto-disable 表里找）。
+- **★判据**：给 on-exit 配"失败重试"是设计错误——要么让被监视命令自己幂等可重跑，要么把重试放在命令内部；对 at 作业，则要分清"永久错误"与"可重试错误"，否则会白等一轮重试。
+- **提升层**：工作流（触发型作业的终点判定）／可复用 Skill（重试单位选择）。
+- 触发词：on-exit、at 作业、瞬时错误也终结、auto-disable、重试单位。
+
+## r1419C-3 · 维护型命令的取消与退出语义：信号只取消"准备"，已受理的活要收尾，被停的服务要复原（来源：docs.openclaw.ai `cli/doctor/running` 38,078 B，2026-12-18 r1419C 实拉；逐串命中 `SIGINT and SIGTERM cancel Doctor's preparation before it stops a Gateway or starts repairs` / `If repair already owns state, Doctor settles its admitted work and restores any service it stopped before exiting` / `stderr names the active resources 10 seconds later` / `exit status 143` / `That line means the command's work finished` / `each have a 60-second asynchronous wait limit`）
+
+- **★取消分两个阶段，语义不同**：**修复尚未开始**时，信号取消的是"准备阶段"，不留下半改状态；**修复已经持有状态**时，取消不再打断，而是**把手上的工作做完（settle admitted work）、把停掉的服务恢复、再退出**。→ 判据：**"按了 Ctrl-C 就等于什么都没发生"是错的**——中断的语义取决于已经越过了哪条线，设计时要显式划这条线。
+- **★句柄泄漏要能被点名**：工作已结束但仍有未关闭句柄把进程吊住时，**10 秒后 stderr 报出活跃资源名**，随后在 Linux/macOS 上以 SIGTERM 结束（退出码 143）；官方明说**这一行意味着命令的活已经干完了**，应写进缺陷报告而不是当失败重试。
+- **★每个前置阶段要有异步等待上限并点名阶段**：包根发现、配置加载、依赖探测各 **60 秒**上限；超时回报**是哪个阶段**，并建议用调试开关 + 只读自检 + 进程诊断报告复现。→ 判据：**卡住不给阶段名，等于把排障成本全丢给下一次**。
+- **★"延迟检查"不能替代一次成功巡检**：可选检查延后时，底层快照失败仍要以错误退出——**延后不等于通过**。
+- **判重**：`句柄泄漏` 全库 0 命中；`取消语义` 既有条目讲的是批次 steering 与并行 settle（r948C-3），本条是**维护命令的信号阶段划分 + 泄漏点名 + 阶段超时**，重叠约 35%。
+- **提升层**：工作流（取消协议）/ 工具（退出码 143 的含义）。触发词：取消只取消准备、settle admitted work、10 秒句柄点名、143 等于完成、阶段 60 秒上限。

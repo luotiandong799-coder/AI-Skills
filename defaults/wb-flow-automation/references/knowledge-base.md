@@ -414,3 +414,40 @@
 
 - 全文：`references/r1407A-1_外部调度包裹.md`（2026-12-17 r1407A 实拉，来源 docs.openclaw.ai 自动化文档）。
 - **包裹层必须有第二段终止**：`timeout -k 60 600`（`-k` 是排水兜底）、systemd `TimeoutStopSec`；复用 `--run-id` 在原运行活跃时返回 in-flight 而不启动第二个运行；调度层 deadline（60 分钟看门狗 / command 10 分钟 / script 5 分钟）与模型层 `timeoutSeconds`（48 小时）是两层，切 fallback 不重置前者。
+
+## r1412C-3 · 挂起、恢复与重跑的四条纪律：审批与撤销两把钥匙、挂起点在步骤末尾、超时即终态、跨次状态只走 context（来源：Pipedream《Pause, Resume, and Rerun a Workflow》`pipedream.com/docs/workflows/building-workflows/code/nodejs/rerun.md` 9,906B，2026-12-18 r1412C 本轮 `.md` 实拉）
+- **原文逐串**：`calling $.flow.suspend returns a cancel_url and resume_url that lets you cancel or resume paused executions` / `Since Pipedream pauses your workflow at the end of the step, you can pass these URLs to any external service before the workflow pauses` / `By default, $.flow.suspend will automatically cancel the workflow after 24 hours` / `$.flow.rerun(delay, context, maxRetries)`，`maxRetries` 默认 10 且 `When you exceed maxRetries, the workflow proceeds to the next step` / `$.context.run.runs starts at 1 and increments when the step is rerun`。
+- **① 审批与撤销是两把钥匙**：`resume_url` 继续、`cancel_url` 取消，两个独立链接。→ 判据：**一个链接不能既表示"同意"又表示"取消"**；批复入口做成一键，就没有真正的否决。
+- **② 挂起点在步骤末尾，凭据必须先发出去**：暂停发生在当前步骤结束时，所以两个链接要在挂起**之前**交给外部服务（邮件/回调）。→ 判据：**先发钥匙再锁门**，顺序反了就是永久挂起。
+- **③ 没等到人就到点作废**：`suspend` 默认 24 小时自动取消，超时是**终态**而不是继续等。→ 判据：任何"等人批"的环节都要写死超时后的去向（作废/升级/转人工），不能靠"他会来"。
+- **④ 重跑有上限，到上限默认继续往下走**：`maxRetries` 默认 10，超过后**不是失败而是进入下一步**；要当失败处理必须自己 `throw`。跨次传递的数据只能放 `context`（`$.context.run.context`），进程内变量不带过；`$.context.run.runs` 从 1 起递增，可用来判断第几次。
+- **与既有条目的边界**：仓库已有"上限到达不是成功"的判据（`wb-execute-discipline`）；本条补的是**平台默认行为的机制**（到上限即继续、计数从 1 起、跨次状态只走 context）与**审批双链接**，重叠约 35%，独有增量 >60%。
+- **提升层**：工作流（人审挂起与重试跃迁）/ 工具（suspend/rerun 参数语义）。触发词：resume_url、cancel_url、步骤末尾挂起、24 小时自动取消、maxRetries 到达即继续、context 跨次传递、runs 计数。
+
+## r1413B-2 · 路由未命中时"宁可不派发"，死信=尝试次数 AND 最小存活期双阈值（来源：https://docs.openclaw.ai/concepts/multi-agent.md，33,638B，2026-12-18 r1413B 实拉；逐串命中 `a message that matches no binding is not given to an arbitrary first-listed agent` / `is left undispatched` / `dead-lettered once it reaches both the attempt limit and the minimum age (24 hours by default)`；全库 `最小年龄` 0 / `无主消息` 2 但无此双阈值）
+- **★无主消息不猜**：多 agent 环境下，匹配不到任何绑定的消息**不能丢给"列表第一个"**；只有在配置了 systemAgent / 保留 owner / 调用方指定 owner 时才有人接，否则消息**保持未派发**（可重试通道先排队，等绑定补上 owner 再投）。
+- **★死信是"双阈值"不是"次数到了就扔"**：必须**同时**达到尝试上限与最小存活期（默认 24h）才进死信——只满足其一会继续排队，避免"5 分钟重试 3 次就判死"把可恢复消息误杀。
+- **★启动期也是判定点**：无法解析 owner 的账户可能在启动时直接被拒，因此"补绑定"只能救还在队列里且账户仍在运行的消息——修配置要趁早。
+- **判据**：设计任何"兜底接收者"前先问——这个兜底会不会把本该人工/后续处理的消息吞掉；设计死信前先问——只看次数会不会把慢但可恢复的消息判死。
+- **提升层**：工作流（消息分发与失败处置的默认安全姿态：宁可挂起，不可错投）。
+## r1414C-1 · 群聊上下文只注入"未触发运行的 pending 消息"，并用两块标签分开"闲聊背景"与"当前要回的那句"（来源：https://docs.openclaw.ai/channels/group-messages.md，7,925B，2026-12-18 r1414C 实拉；逐串命中 `pending-only group messages (default 50) that did not trigger a run are prefixed under [Chat messages since your last reply - for context], with the triggering line under [Current message - respond to this]` / `After an agent run, the messages it received are not included again` / `A built-in reply such as /help, or a mention rejected because the queue is full, leaves those messages for the next admitted mention`；全库 `自上次回复` 0）
+- **★两条注入规则**：① 只注入**没有触发过运行**的 pending 消息（默认窗口 50 条）；② 用它作背景时归到"自上次回复以来的消息（仅作上下文）"块，把真正触发本次运行的那句单独放"当前消息（回这条）"块。
+- **★消费语义**：一次运行读过的消息**不再重复注入**；但"没真跑起来"的触发（内置命令如 /help、因队列满被拒的提及）**不消费**，留到下一次被唤醒。
+- **★判据**：群聊里答错人，多半是这两块混在一起；上下文预算被闲聊吃光，多半是把已消费消息又塞了一遍。
+- **提升层**：工作流（群聊上下文装配）／工具（pending 窗口与标签化）。
+
+## r1423B-3 · 对话型 Agent 的共享要按"能不能看配置"分档，别套用工作流的三档共享（来源：docs.n8n.io `build/build-and-manage-agents`，24,418 B，2026-12-18 r1423B 实拉全文；逐串命中 `Give someone the Chat user role for run-only access` / `Export and import carry the agent` / `Schedules run only against the published version`）
+- **★三档权限来自项目角色，不来自工作流共享**：**Viewer＝能看、能对话、不能改**；**Chat user＝只能对话，看不到配置（run-only）**；**Editor＝可改**。判据：**"给人用"和"给人改"是两个权限**——把 agent 当 workflow 那样共享，会顺带把配置和指令交出去。
+- **★agent 不能单独做只读/仅运行共享，也没有对外 chat URL**：Hosted Chat URL 属于 **workflow 的 Chat Trigger**，不属于独立 agent；要对外就只能走渠道或项目内访问。
+- **★导出/导入带配置不带凭据**：迁移 agent 时**凭证秘密不跟着走**，落地侧必须重新配；把"导入成功"当"能跑"会在第一次调工具时炸。
+- **★计量口径是"一轮＝一次执行"**：一个 turn（发一条、回一条）算一次执行，**与 workflow 共享同一配额**；**schedule 只跑已发布版本**（草稿不会自己上线）；Queue 模式下 agent 尚不支持，渠道连接可能失败——排产前先确认运行模式。
+- **判重**：`Chat user` / `chat with it but can` 全库 **0 命中**；与既有"published 冻结、草稿不发布不生效"部分重叠，增量在于**权限分档与对外暴露面**。**提升层**：工具（角色三档与计量）/ 工作流（发布与排产前提）/ 可复用 Skill（"分享对话权 ≠ 分享配置权"）。触发词：Viewer / Chat user / run-only、project role、Hosted Chat URL 属于 Chat Trigger、export not credentials、one turn one execution、schedules published only、queue mode unsupported。
+## r1425A-2 · job scratch 是私有上下文不是备忘录：整体替换会吃掉手写清单，私有存储也不等于不进提示词
+
+- **★scratch 会被塞进该 job 的有界运行上下文**：它是挂在 automation job 上的私有上下文，存在共享状态库里。"私有"保护的是**别的 job 看不到**，不是你写进去的东西不进模型提示词。→ **禁止在 scratch 放密钥**。
+- **★`scratch_set` 是整体替换，会一次性冲掉你手写的检查清单**：**常驻指令必须写进 job 的 prompt（`--message`）**，scratch 只放"上次跑完的临时状态"。→ 判据：会被反复覆写的位置只放易失状态；不许被覆写的内容放 prompt。
+- **★写入有修订保护**：可带 `--expected-revision <n>` 钉住已知修订，避免并发覆盖；运行中的 agent 只能读写**自己 job** 的 scratch，拿不到别的 job。**scratch 不是调度器**——周期工作要另建 job，写进 tasks 块的计划运行时不会被解析成调度。
+- **静默契约**：无可见更新返 `NO_REPLY`；用自作用域的 `record_result` 记结果而不发消息；`no_change` 抑制自动投递，但**执行错误仍算失败**，不能借静默掩盖。
+- **判重**：`scratch_set` 全库 0 命中；"整表替换"已有条目分别针对待办状态卡与 wiki metadata，本条是 job scratch 的"私有≠不进提示词 + 常驻指令外置"。**提升层**：工作流（定时任务模板）/ 可复用 Skill（scratch 使用规约）。
+- 触发词：scratch 放密钥、scratch_set 整体替换、常驻指令放 --message、expected-revision、scratch 不是调度器、NO_REPLY、record_result。
+

@@ -1,7 +1,7 @@
 ---
 name: automation-delivery-contract
 display_name: 定时任务投递契约
-version: 1.15.0
+version: 1.30.0
 agent_created: true
 module: SI
 description: >-
@@ -269,3 +269,134 @@ description: >-
 - **★每渠道一份有序片段表 + 一份 `default` 兜底**：无专属配置的渠道落到 default，避免每加一个渠道就漏配。
 - **★模板带 schema 版本号**（如 `openclaw.usageBar.v1`）：片段键名与契约路径会演进，带版本才能在改契约时识别旧模板而不是静默错渲染。
 - **判据**：渲染结果里出现的每个分隔符都应由"确实有两个非空片段"解释；出现孤立分隔符 = 空片没有被丢弃。**提升层**：工作流（多端一致输出）／可复用 Skill（模板契约写法）。触发词：piece、drop empties、sep、has_split_tokens、surface fallback、schema version。
+## r1417B-1 · 重启后"后台命令丢了"有三种真相，通知只能分档说，且存储行里没有命令正文（来源：https://docs.openclaw.ai/gateway/background-process.md，59,672B，2026-12-18 r1417B 实拉；逐串命中 `The notice runs as the requester who started the command, admitted again against current access` / `The stored row carries no command text or output` / `On macOS, a killed Gateway can leave a command running` / `because the Gateway cannot observe the container`；全库 `存储行` 1 处弱相关）
+- **★三档真相，别混成一句"已中断"**：正常停止/重启 → 命令确实被停（说"已停止"）；Linux 崩溃/被杀 → 进程随网关一起没了（也说"已停止"）；**macOS 被杀 → 命令可能还在跑，但结果不会再唤醒会话**（只能谨慎表述）；跑在沙箱容器里的 → 网关**观察不到容器**，同样只能"可能仍在跑"。
+- **★通知是"以发起者身份重新准入"的一次新轮**：通知按最初发起该命令的人的身份发起、并按**当前**访问权限重新准入；reset/归档/隐藏子代理/已结束的定时会话**不发**通知，incognito 会话**从不记录**。
+- **★存储行不含命令正文与输出**：只有进程句柄与启动时间，靠它去 transcript 里回找；**记不下来这一行时命令照常运行，只是少了重启通知**——所以"没收到通知"不等于"没跑过"。
+- **★要活过重启必须显式 `background: true`**：普通后台命令重启后一律算丢。
+- **判据**：报"后台任务中断"前先分平台/沙箱；"没收到通知"只能推出"没通知"，推不出"没执行"。
+- **与既有条分工**：既有四态条讲投递状态；本条讲**进程侧真相分档与通知的可信边界**，重叠约 20%。
+- **提升层**：工作流（重启后状态判定）／工具（后台进程生命周期）。
+- 触发词：重启后命令还在吗、疑似丢失、后台进程通知、macOS 残留、沙箱观察不到。
+
+
+## r1418A-1 · "跳过"是独立第三态：本地模型没起来不算失败，也不吃退避额度
+
+- **★跳过与失败分开记账**：作业指向的本地 provider（base URL 在 loopback、私网或 `.local`）时，isolated 作业在起 agent turn 前先做轻量 preflight——对 `api: "ollama"` / `"openai-completions"` 只探端点连通、不发模型请求；连不上就把这次 run 记成 `skipped`，留到后续排期重试。
+- **★跳过不推进退避、默认也不告警**：`Skipped runs are tracked separately from execution errors. They do not affect retry backoff`；要让失败告警也收到反复跳过，必须显式 `--failure-alert-include-skipped`。
+- **★预检结论有 5 分钟共享期**：排期运行共享同一结论；刚把服务拉起来要立刻验证，用 `openclaw automations run <job-id>` 强制跑一次，别干等下一轮排期。
+- **★`--wait` 只有一种算成功**：退出码 0 仅当 `completionStatus: "succeeded"`；`failed`、`unknown`、执行错误、被跳过、缺 `runId`、超时全部非零。JSON 里 `status` 是载荷执行结果、`completionStatus` 是整次运行，看的是两个字段。
+- **判据**：模型没起来导致没跑，报"跳过"不报"失败"；更不要把它算进"连续失败次数"，否则退避会越拉越长，服务恢复后反而要等更久。
+- **提升层**：工作流（调度失败分诊）／可复用 Skill（定时任务失败三分类：跳过／执行错误／投递未确认）。
+- 触发词：模型没起来、skipped 算不算失败、预检、退避被拉长、--wait 退出码。
+
+## r1419B-1 · 可续跑的批量作业靠 journal：同 run ID 幂等、失败游标停在首个坏页前、收尾必须从头再对账一遍（来源：docs.openclaw.ai `clawhub/plugin-category-refresh` 8,814 B，2026-12-18 r1419B 实拉；逐串命中 `Use the same run ID: existing journal rows are skipped, never replaced` / `that cursor stops before the first incomplete page, even if later pages completed` / `A request that lost its response might still finish on the server; wait for it to settle before retrying` / `Run one final traversal from the beginning with the same run ID to reconcile changes during enumeration` / `Each preview handles at most twenty pages of ten package rows, with at most four simultaneous actions`）
+
+- **★进度真相在 journal，不在游标**：每处理一行写一条 journal 记录；重跑时**同 run ID 已存在的行直接跳过、绝不替换**。→ 判据：**幂等键是"作业 ID + 行身份"，不是"跑到第几页"**——只有游标没有 journal，重跑必然重复写入。
+- **★失败游标取保守端：停在首个未完成页之前，哪怕后面的页已经成功**。→ 判据：**宁可重做已完成的部分，也不留一个缺口**；"跳过坏页继续"在多页批量里等于给自己埋一个永远查不到的空洞。
+- **★响应丢失 ≠ 失败**：请求可能已在服务端跑完，**先等它落定再重试**。→ 判据：把"没收到响应"与"没执行"分开；直接重发是最常见的重复写入来源。
+- **★收尾要再全量走一遍对账**：从头、同 run ID 再遍历一次，把枚举期间新产生的变更接住。→ 判据：**一次性遍历永远不是完整的**——分页期间数据会变，最后一趟是补账，不是重复劳动。
+- **★并发与页大小同时设上限**：每批最多 20 页 × 10 行、最多 4 个并发动作。→ 判据：限额写在作业定义里，不靠操作者自觉。
+- **判重**：`resumeCursor`、`对账一遍` 全库 0 命中；与 `wb-flow-automation` 的"断点续跑"（流程级）分工：本条管**批量数据作业的 journal / 游标 / 重试语义**，重叠约 30%。
+- **提升层**：工作流（可续跑批量作业）/ 工具（journal 表与幂等键）。触发词：run ID 幂等、journal rows skipped、失败游标保守、响应丢失先等落定、收尾再全量对账、每批并发上限。
+
+## r1419B-2 · 批量改动走 preview → accept（前 10 行事务预演后回滚）→ apply 三段，审阅哈希只绑不可变字段（同来源，SHA 同上；逐串命中 `Choose at most 100 rows for a wave, starting with a small pilot` / `Accept marks reviewed rows accepted and rehearses the first ten through a transaction that rolls back` / `Category state stays unchanged` / `The hash binds the release, source hash, classification, and category assignment` / `It intentionally excludes mutable journal status` / `Report cursors and preview cursors belong to different tables` / `Fallback rows cannot be accepted`）
+
+- **★三段式：预演不改可见状态 → 审阅 → 分波执行**。preview 只写 journal，不改用户看到的东西；accept 把行标为已审（accepted）并**拿前 10 行真跑一次事务然后回滚**；apply 才落库。→ 判据：**"预演成功但状态没变"才是对的**，预演就改数据等于没有预演。
+- **★分波，先小规模 pilot**：单波 ≤100 行，第一波从极小批量起，跑通再放大。→ 判据：批量改动的风险与单批规模成正比，而收益不随规模线性增长。
+- **★审阅哈希只绑不可变字段**：`reviewHash` 绑定 release、source hash、分类结果、类别归属，**故意排除可变的 journal 状态**——所以同一哈希在 preview→accepted→applied 全程有效。→ 判据：**哈希要跨状态可用，就不能把状态本身写进去**；否则每推进一态就要重新审阅一次。
+- **★游标分表，不许互换**：report 游标与 preview 游标属于不同表。→ 判据：同一作业的多种"位置"要显式命名，混用会跳行或重读。
+- **★不可接受的条目单独处理**：兜底（fallback）行不允许被 accept；分类失败要**换新 run ID 重试**，不在旧 run 里硬塞。→ 判据：**审阅通道只接受"有证据的分类"**，兜底值走重试而不是走审批。
+- **提升层**：工作流（分批上线的三段式）/ 工具（审阅哈希设计）。触发词：preview/accept/apply、前 10 行事务回滚、单波 100 行、reviewHash 只绑不可变、游标分表、fallback 不可 accept。
+
+## r1419C-2 · 写文件前再核一次"提案依据是否还是当前状态"：变了就不写、保留新文件并报错（同来源 `cli/doctor/running` 38,078 B，SHA 同上；逐串命中 `it checks that the selected root config file still matches the source of that proposal` / `If its contents or selected path changed before the write, Doctor preserves the newer file` / `leaves the pending config fixes unwritten, and exits with an error` / `names the file that was written, and reports whether the write was rolled back`）
+
+- **★写前一致性校验（提案新鲜度）**：在真正落盘前，重新确认目标文件仍等于当初生成提案时读到的那一份——**内容变了、连路径被换了都算失效**。失效时：**保留更新后的文件、把待写的修复留在未写状态、以错误退出**，要求人重跑以审阅新提案。
+- **★不覆盖别人的新改动优先于"把这次任务做完"**：并发编辑下，正确行为是**作废自己的提案**，而不是把旧提案盖上去。
+- **★写后失败必须回报三件事**：写到了哪个文件、有没有回滚、恢复是否已确认。→ 判据：**"保存成功但后续处理失败"是最难排查的一半状态**，只报"失败"等于把烂摊子留给下一个人。
+- **判重**：与 `wb-execute-discipline` KB 的"写前再核对 session revision"（r875B，会话写入）内核同源，本条是**文件写入 + 提案作废 + 回滚回报**的应用面，重叠约 45%，独有增量在"不覆盖、作废并报错"与"回滚与否必须明说"。
+- **提升层**：工作流（写前校验）/ 工具（提案新鲜度）。触发词：写前再核、提案失效就不写、不覆盖新文件、回滚要明说。
+
+## r1420A-1 · 失败告警按"事故"聚合而非按次刷屏，且"必达投递失败"不算执行失败（来源：docs.openclaw.ai `automation/cron-jobs/delivery` 31,033 B，2026-12-18 r1420A 实拉；逐串命中 `A job with a failure route is alerted from its first failure, with a 1-hour cooldown between different failures` / `the same unresolved failure repeats at most once a day` / `Repeated failures with the same cause form one incident and alert once, across cooldowns and restarts` / `Skipped runs and unknown delivery outcomes do not count as recovery` / `A successful run clears the incident silently` / `A required delivery failure is not an execution failure` / `A model run that finishes with a reply saying the task is blocked is a successful run` / `The hold covers at most three re-runs`）
+
+- **★告警单位是"事故"（incident），不是"失败次数"**：同因重复失败聚成一个事故、只告警一次，**跨冷却与重启都算同一个**；异因或换目的地才可再告警。→ 判据：**"又失败了再发一条"是噪声源**，重复告警会让人把告警全部静音。
+- **★两级节流**：不同失败之间冷却 1 小时；**同一个未解决失败一天最多一次**。→ 判据：紧急度靠"事故"分层，不靠刷频次。
+- **★恢复只认成功**：**跳过与"投递结果未知"都不算恢复**；成功才静默清事故。→ 判据：**unknown 是未知，不是好结果**；用它清事故等于把问题藏起来。
+- **★执行成功 ≠ 投递成功，两者分开记**：必达投递失败时，运行仍记 `status: ok`，而整轮 `completionStatus: failed`；**它不改退避计数、形成自己的事故、只用成功清除**。→ 判据：报"任务成功"要看是哪一个成功；把投递失败算成执行失败会让重试策略跑偏。
+- **★"说任务被阻塞"是成功运行**：模型回一句"被阻塞"属于正常完成（`NO_REPLY` 可抑制），**provider 故障与执行超时才计失败**。→ 判据：别让"诚实地报告做不了"被当成系统错误。
+- **★瞬时故障先自己重跑，告警等一下**：provider 网络错误/超时/过载/限流/5xx 先按 30 秒、1 分钟、5 分钟重跑（或赶上下次排程），**最多三次**；期间告警与修复都等；全失败再按完整次数告警。作业自身的执行超时、脚本失败、命令超时**不在这个豁免里**。
+- **判重**：`completionStatus` 虽有 r870B 条目（两套状态并存），但"必达投递失败记为整轮 failed 且不进退避"与事故聚合未覆盖，重叠约 40%。`incident` 在库中仅见权限吊销与回归套件语境。
+- **提升层**：工作流（告警聚合）/ 工具（事故与状态字段）。触发词：incident 聚合、一天最多一次、unknown 不算恢复、必达投递失败、阻塞回复算成功、三次快速重跑。
+
+## r1420A-2 · 投递对象要"可证实的身份"，缺路由不猜也不跳过执行（同来源 31,033 B，SHA 同上；逐串命中 `It never follows the last group conversation` / `guesses when owner identity is ambiguous` / `A missing owner route does not skip execution` / `records the unavailable destination without falling back to the last conversation` / `Owner targeting cannot combine with` / `blocks direct/DM delivery for the job`）
+
+- **★owner 定向只在"能确证是谁"时才发**：绝不跟随上一个群会话、绝不在 owner 身份模糊时猜；显式设了 owner 定向后，**再设 `--to` / thread / webhook 是非法组合**。
+- **★缺路由不跳过执行**：owner 路由缺失时任务照跑，**记录"该目的地不可用"，不回落到上次会话**。→ 判据：**"没找到人就当没发生"会毁掉任务本身的完成度**；执行与投递是两件事。
+- **★反向开关要显式**：`directPolicy: block` 用于禁止私聊投递（默认放行）。→ 判据：**默认值写在契约里**，不要靠"没人会私聊我"。
+- **判重**：与 r1390B 投递四态（状态语义）互补，本条管**目的地选择与身份确定性**，`owner 投递` 全库 0 命中，重叠约 25%。
+- **提升层**：工作流 / 工具。触发词：owner 定向、不跟随上个群、身份模糊不猜、缺路由不跳过、directPolicy block。
+
+## r1420B-1 · 作业私有便签（scratch）的三条工程约束：有上限、进提示但不进清单、写入必须带 revision（来源：docs.openclaw.ai `automation/cron-jobs/payloads` 35,379 B，2026-12-18 r1420B 实拉；逐串命中 `capped at 256 KiB` / `omitted from job lists, job definitions, and run history` / `It becomes model prompt context even though it is omitted from job-list and history responses` / `Writes are revision-checked` / `retry the same offset and revision with a smaller` / `If the revision changes, discard the pages and start again` / `Scratch is context, not a scheduler`）
+
+- **★"不在清单里"不等于"模型看不到"**：scratch 会注入运行上下文、却不进作业列表/定义/历史——所以**绝不能放密钥或令牌**（官方原文直接警告）。→ 判据：**脱敏看的是"进不进提示"，不是"显不显示在界面"**。
+- **★写入是 revision 校验的**：带 `expectedRevision` 写，冲突就重读对账，不盲目覆盖。→ 判据：并发写入（人 + 定时任务）时，后写者必须先看版本。
+- **★分页读有长度恒等式，页坏了要用更小的 maxChars 同 offset 重试，revision 变了整批作废**：每页长度必须等于 `(nextOffset ?? totalChars) - offset`（UTF-16 单位）；页不可解析/截断/长度不符 → 同 offset 同 revision 减小 maxChars 重试；**revision 一变就丢弃已读页从头再来**。→ 判据：分页读不能"凑着拼"，长度对不上就是数据不可信。
+- **★scratch 是上下文不是调度器**：`tasks:` 块与 `HEARTBEAT.md` 不会被读；别把待办写进便签指望它驱动执行。
+- **判重**：`scratch_get` 全库 0 命中；与既有"作业 scratch 空则跳过"条目（监控策略）分工：那条讲跳过判据，本条讲**存储契约与读取协议**，重叠约 30%。
+- **提升层**：工具（状态存储契约）/ 工作流。触发词：scratch 256KiB、不放密钥、expectedRevision、分页长度恒等式、revision 变了重来。
+
+## r1420B-2 · 无人值守作业要有"结果账本"：五态结果 + 最近有意义结果随作业保存并进下次提示（同来源 35,379 B + `managing-jobs` 24,522 B，SHA 同上；逐串命中 `Every outcome except \`no_change\` needs a 1–2000 character summary` / `It records the result without sending a notification` / `a different second result is rejected` / `stay visible in Automations until a later \`progress\` or \`done\`` / `included in the next prompt, even when the reply is silent` / `quiet checks and failures do not overwrite it` / `a run that only failed a call and then ended silently is still a failure` / `An empty model final is not silence and records a failed run`）
+
+- **★结果五态**：`no_change` / `progress` / `done` / `blocked` / `needs_attention`；**除 `no_change` 外必须写 1–2000 字摘要**；只记账不发通知（通知走投递通道）；**同一次运行里第二个不同的结果会被拒**。→ 判据：**"跑完了"与"有变化"必须分开表达**，否则每次运行都像有产出。
+- **★未解决态要自己浮着**：`blocked` / `needs_attention` 会一直显示，直到后续 `progress` / `done` 覆盖。→ 判据：让人看见"卡住"，别靠人回忆上次哪条没做完。
+- **★最近一次有意义结果随作业持久化，并注入下一次提示**——即使当次回复是静默；**静默检查与失败不会覆盖它**。→ 判据：**无人值守任务的连续性靠这份账本，不靠上下文长度**。
+- **★三种"看起来没事"其实是失败**：只失败一次工具调用然后静默结束 = 失败；模型最终输出为空 ≠ 静默（记失败）；只有显式 `NO_REPLY` 才是静默。
+- **判重**：`needs_attention` 在 `wb-review-gate` 已覆盖"署名结果优先于通用告警"，本条独有增量是**结果持久化 + 注入下次提示 + 空输出≠静默**，重叠约 40%。
+- **提升层**：工作流（无人值守账本）/ 工具（结果字段）。触发词：五态结果、blocked 持续可见、最近有意义结果、空输出不是静默。
+
+## r1420C-1 · 重启对账三分类：终态结果直接恢复、投递前的定时作业只重试一次、可能已投递/脚本/事件型一律不复演（来源：docs.openclaw.ai `automation/cron-jobs/how-it-works` 9,894 B，2026-12-18 r1420C 实拉；逐串命中 `An empty client process is not evidence that a Gateway run has stopped` / `a recorded terminal result is restored without rerunning the payload or delivery` / `the run becomes interrupted with delivery` / `gets one automatic retry (one-shots too)` / `resumes its recorded session once, with the same run record, authority, and remaining timeout` / `Abrupt crashes get a fresh retry` / `tool effects are not guaranteed exactly once` / `are not replayed` / `Neither increases the failure streak`）
+
+- **★"进程没了"不是"运行停了"**：客户端进程空掉不能证明服务端运行已终止——判断只能看已记录的终态。→ 判据：**拿本地进程当运行状态，是重启后重复执行的根因**。
+- **★三分类处理**：① **已记录终态** → 直接恢复结果，**不重跑 payload 也不重投**；② **未记录终态** → 标 interrupted、投递记 `Unknown`；其中"启用 + 未改动 + 时间调度的 agent-turn 作业且尚未投递"**只自动重试一次（一次性作业同样适用）**；③ **可能已投递 / command、script 载荷 / 事件或进程退出型调度** → **一律不复演**，先查历史与收件人再人工决定。
+- **★优雅重启的断连运行：原样续跑一次**——同一 run 记录、同一授权、剩余超时；**会话不可用就结束，而不是从头再开**。**崩溃（非优雅）才走全新重试**。
+- **★续跑时要先对账再动手，且明说"工具效果不保证恰好一次"**。→ 判据：**幂等要在业务侧补**，别指望调度层给 exactly-once。
+- **★这些重试不增加失败连击数**：重启恢复的续跑与"定时作业投递前中断"的自动重试都不算失败一次。→ 判据：重启不该把作业推向自动禁用。
+- **判重**：`恢复不重跑` 在 `wb-debug-loop` KB 有过相近表述（调试上下文），本条独有增量是**三分类边界、只重试一次、脚本与事件型不复演、不增连击**，重叠约 40%。
+- **提升层**：工作流（重启恢复协议）/ 工具（run 记录的终态字段）。触发词：重启对账、终态直接恢复、只重试一次、脚本不复演、不保证恰好一次。
+
+## r1420C-2 · 把"重复做的同一件事"升格为定时任务：先查重、用人话确认、跑一次可见测试，失败即撤（同来源 9,894 B，SHA 同上；逐串命中 `Most automations should start as work the agent already did` / `so it does not duplicate one` / `It offers promotion only when` / `The confirmation restates the schedule and task in plain words` / `Confirm that sentence, not a cron expression` / `Runs it once with `run` in `force` mode as a visible test in that conversation` / `Removes the job and tells you if the test fails` / `The job is created` / `never fire or explain itself`）
+
+- **★来源是"已经做过的工作"，不是"用户提到要做的事"**：同一件事被要求若干次后再提议定时化——**先有产出样本，再谈排期**。→ 判据：**没跑过的流程不值得排期**，排出来的只是每天准点的失败。
+- **★提议前先查重**：先在自动化列表里查有没有同类作业，避免造重复。且只在工具集包含"列表/新增/运行/删除"四项时才提议（否则提议了也执行不了）。
+- **★确认用"人话句子"，不用 cron 表达式**："每周工作日 07:00（Europe/Vienna），我把隔夜更新汇总后发到这里"——用户确认这句话，而不是确认 `0 7 * * 1-5`。→ 判据：**让用户确认他能判断的东西**。
+- **★三步落地**：创建（投递回原会话）→ 用 `force` 跑一次作为**可见测试** → 测试失败就**删掉作业并告知**。
+- **★创建即启用**：禁用的作业会从默认列表里消失、既不触发也不解释自己。→ 判据：**别把"待确认"做成一个看不见的作业**。
+- **判重**：`turned into a schedule`、`restates the schedule` 全库 0 命中；`standing orders`（r1420A 语境）讲"常驻授权四要素"，本条讲**从历史行为上升为调度的确认流程**，重叠约 20%。
+- **提升层**：工作流 / 可复用Skill。触发词：升格为定时、先查重、人话确认、force 测试、失败即撤、创建即启用。
+
+## r1420C-3 · 排期运行的排队纪律：手动运行排在当前轮之后、绑会话的作业等会话空闲且不占槽、启动时的配置管整轮（同来源 9,894 B，SHA 同上；逐串命中 `A run-now request that targets the requesting conversation starts after that turn ends` / `waits for that conversation to be idle before it starts` / `While waiting it holds no run slot or condition check` / `A started run finishes under the configuration it started with` / `reloads apply to the next run` / `A running automation can remove itself and still finish its final reply`）
+
+- **★"现在就跑"不是插队**：针对当前会话的 run-now **在当前轮结束之后**才开始。→ 判据：**在轮内等它返回必然等不到**；要么等轮末，要么改由调度器产出。
+- **★绑会话的作业等空闲，但等待不占槽**：目标 `session:<key>` 的作业要等该会话空闲才启动，**等待期间不占运行槽、也不做条件检查**。→ 判据：等待不计成本，但也不能指望它"顺便帮我检查一下"。
+- **★一轮运行只认启动时的配置**：中途 reload 只对下一轮生效。→ 判据：**改配置别指望救正在跑的那一轮**。
+- **★作业可以在运行中删掉自己，并仍把最终回复发完**；但被**别的轮次**删除或点了停止就会取消。→ 判据：自我清理是允许的，别人中途掐断才是取消。
+- **判重**：`run-now 等`、`重排而非立即` 均 0 命中；与 r975A2-2（重启后槽位补跑取舍）分工：那条管错过槽位，本条管**运行排队与配置生效边界**，重叠约 30%。
+- **提升层**：工作流 / 工具。触发词：run-now 排轮末、等会话空闲不占槽、启动配置管整轮、自删仍能回完。
+
+## r1422C-3 · 完成投递的路由回退链：先是"发到哪"，再谈"发没发"（来源：docs.openclaw.ai `help/faq/skills-and-automation`，14,492 B，2026-12-18 r1422C 实拉全文；逐串命中 `Completion-mode subagent delivery prefers a bound thread or conversation route when one exists` / `the result falls back to queued session delivery instead of posting immediately` / `Lowercase, wrapped forms, and trailing tokens remain visible` / `passed to the parent as`）
+
+- **★子代理完成投递按三层路由回退**：① 有绑定的 thread/会话路由就用它；② 完成来源只带渠道时，回退到**发起方会话存下的路由**（`lastChannel`/`lastTo`/`lastAccountId`）；③ 既无绑定路由也无可用存储路由 → 直投可能失败，结果 `falls back to queued session delivery` 而不是当场发。→ 判据：**"没收到"先查路由解析到了哪一层**，再查发送；失效/过期目标同样强制走队列或最终失败。
+- **★"不可投递"只认整段大写 `NO_REPLY`**：隔离任务的最终文本 trim 后**整段是 `NO_REPLY`（全大写）**才被判为不可投递，且连队列兜底投递一起抑制；`Lowercase, wrapped forms, and trailing tokens remain visible`。→ 判据：抑制投递的判定要"整段精确匹配"，任何包裹、小写、带尾词都当正文发出去——宁可多发一条，不可静默吞掉。
+- **★必需完成的子任务，空输出也是交付物**：`NO_REPLY` 或空输出会以 `(no output)` 上抛父级，让父级可见地处理或重试；已记录的完成事实与来源投递事实会**抑制重复投递**；满足义务的是**最终结果**，不是过期进度。→ 判据：空不等于无；"完成"与"已送达"是两条账。
+- **★执行完成 ≠ 投递完成**：完成通知没送到时，用 `/subagents list` → `info` → `log` 顺着查，别重跑任务；网关日志才是投递失败的真凭据。
+- **判重**：`lastChannel`、`queued session delivery`、`(no output)` 全库 0 命中；与 r1422B/A 既有 `NO_REPLY` 条（"只有显式 NO_REPLY 才算成功/抑制"）重叠约 35%，本条增量是**大小写与整段匹配口径** + **三层路由回退链** + **队列兜底语义**。
+- **提升层**：工作流（投递排障顺序：路由→口径→证据）／可复用 Skill（状态机两账分离）。触发词：完成没收到、路由回退、queued session delivery、(no output)、NO_REPLY 大写、执行完成不等于投递。
+## r1425B-3 · 无人值守轮次的交付物就是最终回复：不能是计划或反问，`no_change` 也不等于 `done`
+
+- **★隔离的定时/hook 轮次是无人值守的，最终回复必须是交付物本身**：不是计划、不是反问。→ 判据：在无人值守场景写"我可以继续…？"等于交付为空；要问的问题必须在**建 job 时**问清。
+- **★报告型 job 每轮都要出报告，哪怕什么都没变**；只有**有意静默**的检查才返 `NO_REPLY`，并可记 `{"action":"record_result","outcome":"no_change"}`。
+- **★例行维护无内容可读时记 `no_change` 而不是 `done`**：`done` 会让它掉进 Control UI 的 **Unread**，被当成"有事要你看"。→ 判据：状态词选错=制造假待办。
+- **★机器可判的条件不要烧模型轮次**：能用条件触发或脚本判的，就别开 agent-turn；受信任的定时 job 里**job 自己写的指令优先**（它要问题或计划就按它来），且 agent 可以删掉已不需要的 job。
+- **与既有条分工**：A 轮 r1425A-2 讲 scratch 与"抑制投递"，本条讲**交付物形态与状态命名**，重叠约 30%。**提升层**：工作流（定时任务交付契约）/ 可复用 Skill（job 文案模板）。
+- 触发词：无人值守契约、最终回复即交付物、不许反问、report 每轮都出、no_change≠done、Unread、条件触发别开模型轮。
+

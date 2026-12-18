@@ -9007,3 +9007,95 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★人读/机读分流**：人类元数据中和终端控制序列、把制表符与换行显示成可见转义；JSON 保留原值；`library read` 原样输出。
 - **判重**：既有条目管"读的可见性（search 返回 name/description、精确读 256 KiB 上限）"，本条管写的更新语义与版本一致性，重叠 <15%。
 - **提升层**：工具／工作流（读-改-写三步）。
+
+## r1411B-1 · 技能粒度按"内聚工作单元"划，不按知识点划（来源：agentskills.io `skill-creation/best-practices.md` 15,434B，2026-12-17 r1411B 本轮实拉；逐串命中 `like deciding what a function should do: you want it to encapsulate a coherent unit of work that composes well with other skills` / `Skills scoped too narrowly force multiple skills to load for a single task, risking overhead and conflicting instructions` / `Skills scoped too broadly become hard to activate precisely`）
+- **★原文两难**：**切太窄** → 一个任务要同时加载好几个技能，带来**开销与指令冲突**；**切太宽** → **难以被精确激活**（描述必然模糊）。
+- **划法**：把技能当函数——**封装一段"可以独立完成、又能与别的技能组合"的工作**；判据是"做完这件事所需的知识是否自洽闭合"，不是"这个知识点叫什么"。（原文例：查数据库 + 把结果排版成表，可算同一个内聚单元。）
+- **落地到本库**：新增技能前先问"这件工作会不会总要求另外两个技能同时在场"——会就合，不会就分；已存在**同一任务必然连带加载**的 2–3 个技能时，优先合并而不是继续加路由说明。
+- **提升层**：可复用 Skill（粒度判据）/ 工作流（加载组合成本）。触发词：技能粒度、内聚单元、切太窄、切太宽、精确激活、多技能同时加载、指令冲突、coherent unit。
+
+## r1411B-2 · 触发率评测缺的四个参数：3 次取率、0.5 阈值、近错过负例、按验证集选版（来源：agentskills.io `skill-creation/optimizing-descriptions.md` 13,777B，本轮实拉；逐串命中 `Run each query multiple times (3 is a reasonable starting point)` / `above a threshold (0.5 is a reasonable default)` / `The most valuable negative test cases are near-misses` / `Select the best iteration by its validation pass rate` / `an earlier iteration might have a higher validation pass rate`）
+- **★本条只补 r584B"三信号评估"缺的参数**（该条已有 5–10 条 fresh queries、hold out 40%、5 次迭代、禁加失败 query 关键词）：① **每条 query 跑 3 次算 trigger rate**（模型不确定，单次不算）；② **应触发判据 = trigger rate > 0.5**，应不触发则 < 0.5；③ **负例必须是"近错过"**——共享关键词但真要别的能力（"改 Excel 里的公式"对 CSV 分析技能），明显无关的负例（"写个斐波那契"）**测不出精度**；④ **选版按验证集通过率**，**最优版常常不是最后一版**（后几版过拟合训练集）。20 条 query × 3 次 ≈ 60 次调用，必须脚本化。
+- **★写负例的顺序**：先问"哪些请求会撞上同一个词但要另一项能力"，再写；正例则要覆盖口语/错别字/只说需求不点名领域。
+- **提升层**：可复用 Skill（描述校准协议）/ 工作流（脚本化评测）。触发词：trigger rate 0.5、跑三次、near-miss 负例、近错过、验证集选版、最优不是最后一版。
+
+## r1411B-3 · 断言先跑后写，且只写"可判"的：太模糊与太脆都是坏断言（来源：agentskills.io `skill-creation/evaluating-skills.md` 17,347B，本轮实拉；逐串命中 `you often don't know what "good" looks like until the skill has run` / `"The output is good" — too vague to grade` / `"The output uses exactly the phrase 'Total Revenue: $X'" — too brittle; correct output with different wording would fail` / `Reserve assertions for things that can be checked objectively`）
+- **★顺序**：**先跑一轮看输出，再写断言**——没跑之前写不出"什么叫好"，容易写出一堆恒过的空断言（恒过断言已由 r1285B-3 要求删）。
+- **★两个坏断言原型**：**太模糊**（"输出很好"——不可判）；**太脆**（"必须逐字出现 `Total Revenue: $X`"——**同样正确的输出换个措辞就挂**）。合格三类：可程序验证（合法 JSON）、具体可观测（坐标轴有标签）、可计数（至少 3 条建议）。
+- **★不是所有点都该有断言**：文风、视觉设计、"感觉对不对"这类**留人工评审**，别硬塞成 pass/fail——硬塞的结果是判分噪音。
+- **提升层**：可复用 Skill（断言写法）/ 工作流（先跑后写、人工评审分工）。触发词：断言太模糊、断言太脆、逐字匹配、先跑再写断言、保留给可判的、人工评审。
+
+## r1412A-1 · 时效性技能顶部必须设「过期知识覆盖段」：显式声明覆盖训练数据 + 废弃项→替代项映射（来源：google-gemini/gemini-skills `skills/gemini-api-dev/SKILL.md`，43,219B，本轮 GitHub 工具实拉）
+- **原文**：开头即 `## Critical Rules (Always Apply)`，首句 `These rules override your training data. Your knowledge is outdated.`；随后是「Current Models (Use These)」白名单、「legacy and deprecated. Never use them」黑名单，以及替换规则 `If a user asks for a deprecated model, use gemini-4-hydrogen instead and note the substitution.`
+- **判据**：模型对自身与工具的知识停在训练时点。凡「型号/版本/接口会变」的技能，开头就要有一节**明确压过训练记忆**；不声明，模型会按旧知识自信作答，且答得很像对的。
+- **三件套缺一不可**：① **当前可用白名单**（带关键参数与上限，便于直接选型）；② **已废弃黑名单**并写明「绝不用」；③ **替代映射**——用户点名废弃项时换谁，并**告知已替换**（静默替换＝隐瞒）。
+- **提升层**：可复用 Skill（技能写法）。触发词：知识过期、覆盖训练数据、废弃型号、替代映射、告知替换。
+
+## r1412A-2 · 技能只装「硬规则 + 最小示例」，参数细节用「官方文档路由表」外包出去（同一文件）
+- **原文**：`Before writing any code, you MUST fetch the relevant documentation page from the list below`；并把 60+ 官方文档页按 Core / Tools & Function Calling / Generation & Output / Multimodal / Files & Context / Agents / Advanced / API Reference 八组列成路由表，末句 `These hosted docs are the source of truth for parameters, types, and edge cases — do not rely solely on the examples above.`
+- **判据**：SKILL.md 受行数与上下文预算限制，**不可能也不该把参数写全**。正确分工＝技能内只放「必须遵守的硬约束 + 可跑的最小示例 + 去哪查」，参数表、边界情况、版本差异全部会话期实拉。
+- **落地三要点**：① 路由表按**任务阶段/主题**分组，不按字母序（便于命中）；② 每条给**可直达 URL**（`.md` 直取优先），别只写站名；③ 明写「动手前必须先拉对应页」，否则模型会拿示例外推参数。
+- **与 r1412A-1 分工**：白名单回答「用哪个」，路由表回答「怎么用对」。
+- **提升层**：可复用 Skill（容量治理）+ 工作流（先拉文档后动手）。触发词：文档路由表、参数外包、SKILL.md 行数上限、source of truth、先拉文档。
+
+## r1415A-2 · 分发有两个不对称：发布不会替已装副本升级，下架也不会卸载已装副本（来源：https://docs.openclaw.ai/clawhub/managed-mcp.md，8,197B，2026-12-18 r1415A 实拉；逐串命中 `Installed copies retain their existing files and settings until the user updates the plugin through OpenClaw's normal update flow` / `Publishing does not remotely force a reinstall on gateways` / `Unpublishing stops new availability through normal package policy; it does not uninstall existing copies` / `A changed icon cannot replace an existing version's bytes`；全库 `does not uninstall existing copies` 0、`retain their existing files` 0）
+- **★发布≠推送**：发新版本只让"新安装"拿到新版；**已装副本保留原文件与设置，直到用户按常规更新流程自己更新**。所以"我发了补丁"和"用户用上了补丁"是两件事，版本号变了不等于问题消失。
+- **★下架≠卸载**：unpublish 只停新分发，**已装副本继续在跑**。要收回必须另走卸载/禁用路径；把"已下架"当成"已止血"是常见误判。
+- **★同一版本字节不可换**：连换个图标都算新版本——想"原地改一下"是不行的。要改就得升版本，历史版本留着。
+- **判据**：宣布"已修复/已下线"前先问两句：目标机器上是新装还是旧副本？收回走的是下架还是卸载？两句答不齐就别宣布。
+- **与既有条分工**：既有"版本不可变/immutable"（多批）只讲**发布侧不可改写**；本条补的是**消费侧两个不对称**（不自动升级、下架不卸载）。
+- **提升层**：工作流（发布—生效—收回全链路）／可复用 Skill（发布公告口径）。
+- 触发词：已发布、已下架、用户还是旧版、怎么强制更新。
+
+## r1422A-1 · 技能变更准入只看"观察到的失败"：假设性改进、配置项、单宿主分支、个人习惯一律不进主线；能由既有技能组合出的行为不新增技能（来源：github.com/mattpocock/skills `SCOPE.md`，2026-12-18 r1422A 经 GitHub 接口实拉，SHA 2f09e43e；逐串命中 `It describes something that went wrong in a real session: what you ran, what the skill did, what you expected` / `A hypothetical improvement` / `does not clear this part` / `it is not a config option, a harness-specific branch, or a tweak to suit one person's workflow` / `Those belong in your own` / `or in a fork` / `If the behaviour composes from existing skills, it does not get a new one` / `Each file in` / `records one rejected concept and why. Read them before filing` / `With no reply from the reporter in 14 days, it is closed` / `Size is irrelevant: a one-word fix and a rewrite face the same bar` / `Reactions and +1 comments do not count towards it`）
+
+- **★一条反馈要同时过两道门，缺一不收**：① **观察到的失败**——必须写清"你跑了什么、技能做了什么、你期望什么"，这三段是缺一不可的最小案情；② **符合定位**——不落在"已否清单"里，也不是配置项、不是某个 harness 的分支、不是为一个人工作流做的微调。原文对第②类的去向说得很直白：`Those belong in your own CLAUDE.md / AGENTS.md, or in a fork`——**个性化属于本地层，不属于主线技能**。
+- **★"更好的写法"不是需求**：原文把 `A hypothetical improvement` 明确判为不过第一道门；同样 `Reactions and +1 comments do not count`——**点赞数不是证据**。→ 判据：接到"这样写会更好"的反馈，先问"哪一次真跑挂了、当时输入是什么、期望是什么"，答不上来就转成待观察项而不是改指令。
+- **★能组合出来的不新增技能**：`If the behaviour composes from existing skills, it does not get a new one`——**新增是最后手段**，先看能否由既有技能编排达成；这与"单技能按需安装"同源（防膨胀），但管的是**作者侧**（我这边要不要开新文件），不是装侧。
+- **★每个被否概念留一条档案**：`.out-of-scope/<concept>.md` 一篇记一个被拒概念与理由，`Read them before filing`——**否决要沉淀成可查的先例**，否则同一提议每季度重来一次；配套时效规则：无法判定的一次提问后打 `needs-info`，**14 天无回复即关闭**（`With no reply from the reporter in 14 days, it is closed`），不留悬空 issue。
+- **★大小不豁免**：`Size is irrelevant: a one-word fix and a rewrite face the same bar`——**一词修正与重写同一门槛**，避免"改动小所以直接进"。
+- **判重**：全库 `观察到的失败`/`observed failure`/`防膨胀` 三词组合 0 命中；既有"按需单技能安装避免囤积"管**装侧**、本条管**作者侧准入与被否档案**，重叠 <30%。**提升层**：工作流（反馈→准入→档案 三段）/ 可复用 Skill（受理反馈时的三问：跑挂了吗、能组合吗、属于谁）。
+- 触发词：改技能、加一句、这样更好、要不要新增技能、提案被拒、重复提案、准入标准、out-of-scope。
+
+## r1427B-1 · 指令强度按"脆弱度"校准，且逐段独立校准；给默认不要给菜单（来源：agentskills.io `skill-creation/best-practices.md` 15,434B，2026-12-18 r1427B 实拉）
+
+- **★同一份技能里，控制强度要分开标定**：任务容许多种做法时**给自由**（说清"为什么"，agent 才能按上下文判断）；操作脆弱、必须固定顺序时**写死**（"按这个顺序执行，不要改命令、不要加参数"）。→ 判据：**一个技能里"自由/死板"应逐段判定，不是整篇一个调门**。
+- **★给默认，不给菜单**：多个方案并列会让 agent 反复比较；正确写法是"用 A（给代码），B 只在 C 条件下用"。→ 判据：**并列 4 个库名 = 没做决定**；一个默认 + 一句逃生口才是指令。
+- **★"内聚单元"像函数划分**：范围过窄 → 一个任务要加载多个技能，开销与指令冲突都上来；过宽 → 激活不准、抓不住重点。判据：**这一个技能是否对应一件可独立完成的工作**。
+- **★过详反而更差**：面面俱到的技能会让 agent 抓不出相关内容、被不适用的指令带偏；"简明分步 + 一个能跑的例子"优于穷举文档。→ 判据：**写每条边界前先问"这条大多数时候会不会用不上"**。
+- **判重**：`默认而非菜单`/`校准控制`/`过程而非声明` 全库 0 命中；与既有"渐进披露/500 行预算"分工——那两条管**体量与结构**，本条管**同一篇里控制强度的分配**。**提升层**：可复用 Skill（写作判据）/ 模型（减少犹豫）。
+- 触发词：指令写多死、自由还是写死、给默认别给菜单、内聚单元、范围过宽过窄、过详反而更差。
+
+## r1427B-2 · 写"过程"不写"答案"，并用"删句测试"砍内容（来源同上）
+
+- **★技能要教"怎么approach这一类问题"，不是"这一题的答案"**：反例是直接把某次 SQL（join orders/customers、region='EMEA'、sum amount）写进技能；正例是"读 schema → 按 `_id` 约定连接 → 把用户条件变 WHERE → 聚合后格式化成表"。
+- **★细节仍可具体**：输出格式模板、"绝不输出 PII"这类硬约束、具体工具用法，都该保留——要泛化的是**方法**，不是细节。
+- **★删句测试**：对每段内容问一句"**没有这条指令，agent 会不会做错？**"。答"不会"就删；拿不准就去跑一次验证。→ 判据：技能的价值 = 它补上了 agent 本来不知道的**项目约定、领域流程、非显然边界**。
+- **★"agent 不加技能也能做好"本身就是结论**：那说明这个技能没在创造价值，该删该并。
+- **判重**：`不用这条指令会做错` 0 命中；与既有"只写模型猜不到的"同源但本条给**可执行的自检句**与"细节可具体、方法须泛化"的边界。**提升层**：可复用 Skill（内容取舍）/ 工作流（写稿自检）。
+- 触发词：教方法不教答案、删句测试、没有这句会做错吗、细节可具体方法要泛化、加了技能也没变好。
+
+## r1427B-3 · 用执行轨迹诊断"浪费"，把每轮重造的逻辑固化成脚本（来源同上）
+
+- **★读轨迹，不只读结果**：只看最终输出会漏掉 agent 走了多少弯路。三类典型浪费——① **指令太模糊**（agent 连试几种做法才碰到对的）；② **指令不适用却照做**（触发条件没写清）；③ **选项太多没有默认**（在并列方案里反复比较）。
+- **★"每轮都在重造同一段逻辑"就是打包信号**：做图表、解析某格式、校验输出——同一段逻辑反复出现，就把它写成**跑通过的脚本**放 `scripts/`，技能里只留调用。
+- **★配套模式（可直接抄骨架）**：`plan-validate-execute`——先产出结构化计划文件，再用**校验脚本对照事实源**校验（报错要能自我纠正，例："字段 signature_date 不存在，可用：customer_name / order_total / signature_date_signed"），通过后才执行；`validation loop`——改完就跑校验器，失败按报错修，直到通过再往下。
+- **判重**：`计划-校验-执行` 0 命中（`plan-validate` 9 处为旧开放平台命名，非本模式）；`重复实现同一逻辑` 0。**提升层**：工作流（批量/破坏性操作先出计划再校验）/ 工具（scripts 沉淀）。
+- 触发词：读轨迹不读结果、试了几种才做对、指令不适用照做、选项太多、每轮重造同一逻辑、plan-validate-execute、校验脚本自我纠正、validation loop。
+
+## r1427B-4 · gotchas 章节价值最高，且必须待在 SKILL.md 里（来源同上）
+
+- **★gotchas 的定义**：不是"妥善处理错误"这类空话，而是**违背常识的环境事实**——例：`users` 表是软删除，查询必须带 `WHERE deleted_at IS NULL`；同一个 id 在库里叫 `user_id`、在 auth 服务叫 `uid`、在计费 API 叫 `accountId`；`/health` 只要 web server 活着就返回 200，即使数据库连不上，健康检查要看 `/ready`。
+- **★放哪儿有讲究**：gotchas 要留在 `SKILL.md`，因为 agent 在**遇到该情形之前**就会读到它；挪进 `references/` 后，agent 常常**认不出触发点**，压根不会去加载。
+- **★迭代方式**：每次你不得不纠正 agent 一次，就把这条纠正追加到 gotchas——这是最直接的技能改进回路。
+- **判重**：`gotcha` 全库 75 处但均在"事故复盘/坑清单"语境，**没有一条给出"必须放 SKILL.md 而非 references"的位置判据**。**提升层**：可复用 Skill（结构）/ 模型（避免重复踩坑）。
+- 触发词：gotchas 章节、违背常识的环境事实、软删除 deleted_at、同值不同字段名、/health 200 不等于就绪、别挪进 references、纠正一次就写一条。
+
+## r1427B-5 · 从真实素材里长出技能，而不是让模型凭空编（来源同上 + 规范页 `specification.md` 8,059B）
+
+- **★两条取材路径**：① **从一次真实任务里抽**——记录"奏效的步骤 / 你做过的纠正 / 输入输出长什么样 / 你补充的项目背景"四类；② **从已有项目材料合成**——内部文档与 runbook、API 规范与 schema、代码评审意见与 issue、版本历史里的补丁（看"实际改了什么"最能暴露模式）、真实故障与处置。
+- **★凭空生成的具体病症**：得到"妥善处理错误""按最佳实践认证"这种通用空话，缺的正是 API 模式、边界与项目约定。
+- **★首稿必跑一次真任务再改**：把**全部结果（不只失败）**回灌——"什么触发了误报 / 漏了什么 / 哪段可以砍"；复杂领域多跑几轮。
+- **★规范页的硬约束（写技能时照抄）**：`name` ≤64 字符、仅小写字母数字与连字符、不以连字符开头结尾、禁止连续连字符、**必须与父目录同名**；`description` ≤1024 非空、写清"做什么 + 何时用 + 关键词"；`compatibility` ≤500 字符（环境要求）；`allowed-tools` 为空格分隔的预批准工具串（实验性）。
+- **判重**：`从真实任务抽取四要素` 与 `name 必须与父目录` 在规范语境 0 命中（`name 必须与父目录` 3 处为旧草稿引用）。**提升层**：可复用 Skill（取材与命名/描述硬约束）。
+- 触发词：凭空编技能、通用空话、真实任务抽取、项目材料合成、版本历史看补丁、首稿必跑、name 64 字符与父目录同名、description 1024、compatibility 500、allowed-tools。

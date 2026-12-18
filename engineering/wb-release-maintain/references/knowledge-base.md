@@ -4104,3 +4104,75 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★验收要覆盖"非硬错误差异"**：拷贝后检索变**精确匹配**，原先并列的结果**顺序可能变**——这类差异不进错误日志，只能靠验收项主动发现。
 - **★退役组件连带**：用到被退役组件（Chroma / `Local DB`）的 flow 在替换组件前**根本跑不起来**，先换成知识库或受支持的远程库再跑。
 - **判据**：库显示 Ready 但 flow 跑出"找不到数据"或结果顺序突变 ⇒ 查是否在迁移窗口内跑过。**提升层**：工作流（长事务迁移的可观测性与验收口径）。
+## r1415C-1 · 破坏性维护的门槛是四件事，不是一条命令："服务停了"不等于"进程退了"（来源：https://docs.openclaw.ai/cli/doctor/sqlite-maintenance.md，41,788B，2026-12-18 r1415C 实拉；逐串命中 `a stopped Gateway service can still have child processes in its systemd cgroup` / `Doctor and update maintenance remain blocked until those processes exit` / `The command acquires the same state ownership lock as Gateway startup` / `It does not accept an arbitrary database path, is never invoked by normal Gateway operation, and is not part of \`openclaw doctor --fix\``；全库 `state-sqlite` 0）
+- **★四道门槛缺一不可**：① 停服务并确认**其 cgroup 内子进程已退**（Linux 上 systemd 服务停了子进程可能还在，root 拥有的子进程还要管理员处理）；② `backup create --verify`（备份必须验证过才算有备份）；③ 命令自己拿**和启动同一把状态独占锁**（不靠"我记得停了"）；④ **只认标准路径**——不接受任意库路径、不被常规运行触发、**不在 `--fix` 自动修复链里**。
+- **★"维护命令不属于修复链"是设计而不是遗漏**：破坏性操作必须是"人显式点名"的一次性动作，不能被"顺手修一下"带上。
+- **★判据**：任何要停机动的操作，问四句：进程真退了吗？备份验过吗？锁是谁拿的？它会不会被自动流程顺手触发？
+- **提升层**：工作流（停机维护的准入）／可复用 Skill（破坏性操作检查单）。
+- 触发词：停机维护、锁、备份验证、子进程没退。
+## r1415C-3 · 迁移容量要按"三份同时在"算，且不能用源文件大小估主机（来源：https://docs.openclaw.ai/cli/doctor/sqlite-maintenance.md，41,788B，2026-12-18 r1415C 实拉；逐串命中 `plan space for the original JSON/JSONL files, the temporary SQLite spool, and the destination database and WAL at the same time` / `Do not size a host from the JSONL byte count or JavaScript heap limit alone; there is no fixed disk, RAM, or migration-time guarantee` / `the resulting SQLite database can be larger than the original JSONL`；全库 `三份同时` 0）
+- **★同一时刻要装下三份**：原始 JSON/JSONL ＋ 临时 SQLite 暂存 ＋ 目标库与 WAL，而且**系统和 state 两个卷都要留量**（暂存常落在系统临时卷）。
+- **★源大小不是容量依据**：结果库可能比源 JSONL 更大；流式只降低整段内存压力，**单条记录仍要进内存**，SQLite 自己也吃原生内存。别拿"源文件 20MB 所以给 40MB"这种线性估算定主机。
+- **★没有固定保证就写"没有保证"**：磁盘、内存、迁移耗时都不承诺——报工期与容量时给范围与前提，不给单点数字。
+- **判据**：迁移方案里若只有一句"预留足够空间"，等于没写；要写成"三份＋两个卷＋按实测放大系数"。
+- **提升层**：工具（容量核算）／工作流（迁移前评估）。
+- 触发词：迁移空间、库变大、够不够、要多久。
+## r1416A-1 · 发布要绑三段身份：候选/资格/准入分开，"有发布权"不等于"能补测试"（来源：https://docs.openclaw.ai/ci/release-validation/full-release-validation.md，16,551B，2026-12-18 r1416A 实拉；逐串命中 `Bind candidate **C**, qualification **Q**, and admission/publication **P**. \`expected_sha\` mismatch fails before child dispatch` / `P owns authority/verification, not substitute tests` / `Validation SHA means Code SHA for product validation or Release SHA for changelog-only validation—not another identity`；全库 `expected_sha` 0）
+- **★三段身份各归各位**：C=要发的那份候选、Q=跑出证据的那份、P=有发布权的那个流程。默认 Q=C；允许"候选路由"把已 review 的 main 祖先 Q 配到未变的 C 上，但**不许把 P 当补测通道**——原文 `P owns authority/verification, not substitute tests`。
+- **★SHA 不匹配在派发子任务之前就失败**：`expected_sha` 校验放在最前，不让"先跑一轮再说"发生；且 SHA 只有两种语义——产品验证看 Code SHA、仅改发布日志的验证看 Release SHA，**都不是第三种身份**。
+- **判据**：动手前问三句——要发的是哪个 SHA？证据是哪个 SHA 跑出来的？谁有权按下发布？三者不指向同一提交就停。
+- **与既有条分工**：r1415C-1 讲停机维护的准入四门槛；本条讲**发布身份的三段绑定与前置校验**，重叠约 20%。
+- **提升层**：工作流（发布准入）／可复用 Skill（发布前身份核对单）。
+- 触发词：发布绑定、expected_sha、证据是谁跑的、发布者补测。
+
+## r1416A-2 · "产物来源标识"不等于授权：审批在锁之前，写之前再复验四件（来源：https://docs.openclaw.ai/ci/release-validation/full-release-validation.md，16,551B，2026-12-18 r1416A 实拉；逐串命中 `producer ID alone is not authorization` / `Only the approved publisher enters the global \`docker-release-publish\` registry/alias lock, then revalidates source, artifacts, attestations, and aliases before writes` / `Failed preparation, denied approval, or cancellation cannot publish`；全库 `producer ID` 0）
+- **★封条只证明"谁产的"，不证明"这次准发"**：`publicationArtifacts` 这类 sealed 描述符指向独立的产物生产者，但原文明确 `producer ID alone is not authorization`——构建号、签名、白名单都只是身份，不是许可。
+- **★顺序写死：审批 → 进锁 → 复验 → 写**：独立环境审批通过后，**只有被批准的发布者**才能拿到全局 registry/alias 锁；进锁后再复验 source / artifacts / attestations / aliases 四件，才允许写。锁不是靠"我记得审过了"绕过的。
+- **★负面路径要封死而不是"暂缓"**：准备失败、审批被拒、任务取消，三种状态都 `cannot publish`。
+- **判据**：任何"我有构建号/我有签名/我在白名单"的说法都不构成发布许可；要看**本次**审批记录＋进锁后的复验结果。
+- **与既有条分工**：r1416A-1 管"绑定哪份证据"，本条管"谁有权写、写前再验什么"，重叠约 25%。
+- **提升层**：工作流（授权顺序）／工具（锁与复验四件）。
+- 触发词：来源不等于授权、审批顺序、写前复验、取消不能发。
+
+## r1416C-2 · 提升闸按"项目×目标环境"单开：同一项目有未合并评审就不能再提，但整实例提升绕过这道闸（来源：https://docs.n8n.io/administer/environments/promotion-reviews.md，7,029B，2026-12-18 r1416C 实拉；逐串命中 `Each promote then opens a review instead of changing the environment's branch directly` / `You can't add changes to an open review` / `shows **A review is open** instead of the changes` / `If you close the review in n8n, close its merge request on GitLab too, so it doesn't compete with the next promote` / `Promoting the whole instance doesn't check for open reviews`；全库 `A review is open` 0）
+- **★提升默认不再直改分支，而是开评审**：每次提升推一个 feature 分支 + 开 MR，评审里给"前/后"可视化 diff；**开着的评审不能追加变更**——同一项目在同一目标环境有未合并评审时，界面直接显示 `A review is open` 取代变更列表，必须合并或关闭后才能再提。
+- **★关闭是"两侧动作"**：在平台里关评审只关平台侧，GitLab 的 MR 仍在，会和下一次提升抢同一个目标分支；两边都关才算真关。
+- **★整实例提升不查未合并评审**：单项目提升有并发闸，批量/整实例路径**绕过**这道闸——批量操作要自己补一次"目标环境是否已有开着的评审"的检查，别指望底层拦。
+- **判据**：出现"两次提升打架/目标分支被别的 MR 占着"时，先查是否有未合并评审（且只关了一侧）；批量提升前先跑一遍单项目级的并发检查。
+- **提升层**：工作流（提升并发闸）／可复用 Skill（提升前检查单）。
+- 触发词：评审没合又提一次、A review is open、MR 竞争、整实例提升、批量绕过。
+
+## r1416C-3 · 机器往仓库里写的三条边界：只碰自己的目录、永不强推、应用端只读目标分支（来源：https://docs.n8n.io/administer/environments/git-based-promotion.md，6,216B，2026-12-18 r1416C 实拉；逐串命中 `n8n doesn't change anything outside that folder` / `n8n-promotion/<timestamp>` / `n8n never force-pushes` / `the environment's branch must already exist on the Git host` / `they see changes from a feature branch only after someone merges it`；全库 `feature branch` 0）
+- **★写域固定**：提升内容只写仓库根的 `n8n/` 目录（导出为 n8n package），**目录外一个字节都不动**——仓库里可以同时放 CI 配置等别的东西，机器提交不会污染它们。
+- **★分支约定**：feature 分支名固定为 `n8n-promotion/<timestamp>`，基于环境分支创建；**永不 force-push**；且目标环境分支必须先在 Git 宿主上存在（不存在就失败，不自动建）。
+- **★"推上去"不等于"生效"**：应用端只读环境分支，feature 分支上的变更**要等有人合并**才被看见——这条把"机器提交"与"人工放行"分成两个动作。
+- **判据**：给自动化开写权限前，先定三件事——它只能写哪些路径？分支怎么命名？会不会强推？三件没定就别给写权。
+- **与既有条分工**：r1416C-2 讲提升闸的开合；本条讲**机器提交的写域与分支纪律**，重叠约 20%。
+- **提升层**：工作流（自动化写入边界）／工具（分支与推送策略）。
+- 触发词：自动提交范围、机器写仓库、force push、feature 分支、合了才生效。
+
+
+## r1423B-2 · 自愈的授权边界：只修"安装归属可验证"的那部分，验不了就留着停并写清原因（来源：docs.openclaw.ai `cli/doctor/recovery`，19,028 B，2026-12-18 r1423B 实拉全文；逐串命中 `Doctor can automatically refresh installation-only drift in a` / `records the reason and leaves the service stopped` / `leaves ownership uncertain`）
+- **★自动修复权来自"归属可验证"，不是来自"命令能跑"**：`doctor --fix` 会自动刷新**installation-only drift**，前提是受管服务是**可验证、可写的 packaged service**；**源码检出（source checkout）、部署方自有覆盖（deployment-owned overrides）、原生检查不可用**这三种情况**不授予自动安装修复权**——只报告不匹配与下一步动作。反过来，可修的东西很具体：**缺失的 `KillMode=mixed`、Scheduled Task 重启次数为 0** 这类已识别的陈旧原生策略，走更新器的**备份事务**再恢复服务；**未知的操作者改动与不确定的定义保留给人工复核**。
+- **★启动前先验归属＋离线态，"验不了就不启动"**：本地模式下独立修复会启动受管 Gateway，**但只在服务指向当前安装、且终检正面确认其归属与离线状态时才启动**；**检查失败、超时、或归属不明 → 记录原因、保持停止**，让操作者先 `gateway status --deep` 再决定。**不猜"大概是我的服务"就拉起来**。
+- **★中途丢权要停手并说明"定义现在是哪种状态"**：维护所有权在安装过程中丢失时，**停止后续安装或激活**，并在能验证替换件归属时恢复先前捕获的服务定义；警告里必须说明定义是**未变、已恢复、还是待查**；**未验证的恢复保持 recovery pending，不得声称"已安全重启"**。
+- **★两种修复时机权责不同**：**更新期的 Doctor 只报漂移，把发布交给 finalization**；**独立 `doctor --fix` 才动手**；remote profile 下**已停的本地 Gateway 保持停止**（不因为跑了一次修复就偷偷拉起来）。跨安装时用报出的 profile-aware `gateway install --force` 从**目标安装**侧和解，而不是就地改定义。
+- **判重**：既有 r1039A 系列只到"native service authority 丢失留 recovery pending"一句话；本条补**修复授权矩阵**（谁可自动修 / 谁只能报 / 什么条件下才启动 / 丢权后状态怎么表述），属增量合并。**提升层**：工作流（修复前先验归属）/ 工具（`status --deep`、`install --force` 的适用面）/ 可复用 Skill（"自愈只在归属可验证时发生"）。触发词：installation-only drift、packaged service、source checkout、deployment-owned overrides、ownership uncertain、leaves the service stopped、recovery pending、update-time vs standalone fix、profile-aware install --force。
+
+## r1426C-3 · 换掉被加载的代码只有一条路：先让归档让路；改名的接管必须可一键退回（来源：GitHub `ycnaFancy/dshlauncher` README「加载目录接管」，2026-12-18 r1426C 实拉）
+
+- **★先搞清楚"进程读的是哪个目录"**：Electron 找应用代码是**先 `resources\app.asar`，没有再退 `resources\app` 目录**；所以直接改解包目录里的文件看不见效果——进程读的根本不是它。→ 判据：改不动生效，先确认加载源，别改内容。
+- **★接管只动名字、不动内容**：把 `app.asar` 改名成 `app.asar.disabled-yyyyMMdd-HHmmss`（同秒撞名加 `-1`/`-2`），失败重试 6 次 × 300ms，仍失败记日志并**照旧从归档启动**。恢复＝把任意一个 `.disabled-*` 改回 `app.asar`。
+- **★前提三条必须全满足才动手**：开关没关、归档存在、解包目录里 `package.json` 与 `lib/main.js` 都在（不完整就别接管，否则拿到的是起不来的壳）。
+- **★失败要能退回旧行为**：拉起后 3 秒内秒退且退出码 9 → **先把归档改回原名再原样重跑一次，第二次不接管**，最坏情况等于回到接之前的状态，不留下起不来的环境。
+- **★每次启动都留一份新备份、旧的不自动删**：可回滚性优先于整洁，清理交给用户。
+- **判重**：`加载目录接管`/`app.asar.disabled` 全库 0（`asar` 仅命中 electron 依赖与 TextRank 论文，语境无关）。与 r1037 系「替换运行中前台进程」分工：那条讲进程与包替换，本条讲**加载源切换与一键退回**。**提升层**：工具（启动前接管）/ 工作流（可回滚变更）。
+- 触发词：改了代码不生效、Electron 先 asar 后目录、app.asar 改名让路、只动名字不动内容、解包目录不完整别接管、秒退就先改回再重跑、备份不自动删。
+
+## r1427C-1 · 自更新链四步：清单签名 → 摘要校验 → 独立脚本替换（不在运行中自我覆盖）（来源：GitHub `ycnaFancy/dshlauncher` README「检查更新」36,066B，2026-12-18 r1427C 实拉）
+
+- **★更新是四段流水线，缺一段就等于没验**：① 拉取**清单**（版本 + 包摘要 + 地址）；② **验 RSA 签名**（确认清单没被换过）；③ 下载后**按清单里的摘要校验安装包**（确认包没被换过）；④ 交给**一个独立脚本**完成版本替换。
+- **★替换必须发生在主程序之外**：正在运行的程序不能覆盖自己（文件锁 + 半新半旧），交付给独立进程/脚本做替换，主程序只负责"下载 + 校验 + 交接"。
+- **★校验对象要区分**：「清单被签名」防的是清单篡改；「包摘要匹配」防的是包篡改；只做其中一个等于只挡住一半。
+- **判重**：`清单签名` 0 命中、`插队码` 0；与 r1426C-3「加载目录接管」分工——那条讲**加载源切换可回滚**，本条讲**更新包的信任链与替换时机**。**提升层**：工具（更新器）/ 工作流（发布纪律）。
+- 触发词：自更新、清单 RSA 签名、按摘要校验包、独立脚本替换、不能自我覆盖、半新半旧。

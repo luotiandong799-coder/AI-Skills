@@ -5362,3 +5362,48 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★长调用不能只有“转圈”**：构建、测试、等停点的调试会话这类可合法长挂的调用，在 agent 主动问进度时**每 10 秒回一次“在做什么”**——进度是被问才报，不做无谓推送。
 - **★协议层要能复盘“等了谁、等了多久”**：打开 trace 后 `mcp.log` 逐次记录调用、等待对象与耗时，排“它到底卡在哪”时不必猜。
 - **判据**：agent 端只看到无响应 ⇒ 先看 trace 是“没回”还是“在等一个永远不会到的停点”。**提升层**：工具（MCP 可观测性）／工作流（长调用排障）。触发词：progress every 10 seconds、mcp.log、trace protocol messages。
+
+## r1412C-1 · 自动修复只能进「待审队列」：六条边界决定它能不能碰生产（来源：n8n《Self-healing workflows》`docs.n8n.io/build/manage-workflows/self-healing-workflows.md` 6,201B，2026-12-18 r1412C 本轮 `.md` 实拉）
+- **原文逐串**：`The Assistant reads the failed execution, investigates the cause, and proposes changes. You decide what to publish.` / `Self-healing skips failures while you have saved changes that you haven't published.` / `The Assistant investigates new production failures using the access of the person who enabled it.` / `Manual tests and retries don't trigger investigations.` / `Usage applies even when the Assistant can't produce a fix.` / `Avoid relying on self-healing for production recovery.`
+- **① 产物是建议，不是提交**：自动修复的终点是"待人审的改动"，发布动作必须留在人手里；把 AI 的修复直接写进生产，等于把评审环节删掉。
+- **② 只在"已发布态"上触发**：工作流有未发布的保存改动时，失败**根本不会被调查**——先让状态收敛（提交/发布）再谈自动修复，否则排查对象是一个不存在的版本。
+- **③ 调查用的是启用者的权限**：谁开的开关，AI 就以谁的可见范围去看数据；这既是便利也是审计点——查错范围要写清"以谁的权限查"。
+- **④ 只对生产失败触发**：手工测试与重试不触发调查。要复现就别指望自动修复参与，测试流量与生产流量必须分账。
+- **⑤ 花费与产出无关**：即使没产出修复，额度照扣。→ 判据：把"自动修复尝试次数"当成本项预算，不能默认"没修好就不花钱"。
+- **⑥ 标 Preview 的能力不进恢复路径**：官方自己写"别依赖它做生产恢复"。→ 判据：**自动修复是加速器，不是兜底**；兜底仍是可回滚的备份与人工处置。
+- **提升层**：工作流（失败→调查→建议→人审→发布的闭环边界）/ 工具（发布态门槛、权限主体、触发面）。触发词：自愈、自动修复待审、只在已发布触发、用启用者权限、测试不触发、额度照扣、Preview 不进恢复路径。
+
+## r1413C-3 · 能力边界要用小探针实测；"崩溃开关没炸"不能当全清信号（来源：https://docs.openclaw.ai/concepts/runtime-profiles.md，5,634B，2026-12-18 r1413C 实拉；逐串命中 `Qualification should compile small probes of the actual execution/loading boundaries` / `Do not use the experimental interpreter crash flag as an all-clear signal` / `An execution profile is a compatibility contract, not a sandbox or a new grant of authority`；全库 `expectationMet` 0 / `all-clear` 1）
+- **★实测替代推断**：判断"某个执行/加载边界是否被禁"要**编小探针**去撞真实边界（真跑一次、真加载一次），不能用"文档说会禁"或"某个实验性开关打开着"来推断结果；文档明确记录该实验崩溃开关在正控里**放过了**被解释执行的源码，因此它不是全清信号。
+- **★档位不是安全边界**：执行档位/运行模式只是**兼容契约**——权限、审批、插件信任、取消与生命周期在两档都照旧生效；把"切成受限档"当成"获得隔离"是常见的错误等价。
+- **★档位由产物不可变事实决定，且是进程稳定的**：用户设置、文件后缀、操作系统、试跑一次 eval 都不能选档；worker 继承产物档位；换产物必须**重启进程**，改清单不影响运行中进程。
+- **判据**：任何"我们已经是安全模式/已经禁掉了"的结论，必须有探针输出支撑；没有探针就只是配置声明。
+- **提升层**：工作流（能力边界验证四步：定边界→编探针→看真实拒/放→记录证伪）。
+
+## r1419B-3 · 诊断输出的分级与口径：修现在 / 建议改分开，"观察到"不等于"归因于"，只读模式绝不迁移（来源：docs.openclaw.ai `cli/doctor/checks` 35,600 B，2026-12-18 r1419B 实拉；逐串命中 `The final Doctor summary separates current problems from optional improvements` / `A pending request alone does not mean existing Gateway access is broken` / `This observation does not prove those clients caused the pressure` / `Successful repair removes the resolved finding from the final summary. A repair that was skipped or failed keeps its next step visible` / `--lint is stricter than --non-interactive: always read-only, never prompts, never applies safe migrations`）
+- **★摘要只分两类：当前问题（Fix now）与可选改进（Recommended improvement）**，严重度另存给 lint 与自动化用。→ 判据：**"诊断严重"与"必须现在动手"是两件事**，混在一起会让健康系统被无谓停机。
+- **★观察到 ≠ 归因**：压力/波动类观测明确写着"不能证明这些客户端造成了压力"，先导出诊断再决定动作。→ 判据：**相关不是因果**，把观测当结论就是制造假因。
+- **★待批请求不等于现有访问坏了**：pending approval 只说明有请求待审，不说明现网断了；未识别的请求应拒绝，而不是推断系统异常。
+- **★修复状态要能被摘要反映**：成功修复的项从摘要消失；**跳过或失败的修复保留其下一步**。→ 判据：让"还没处理"的东西自己浮在面上，别靠人记。
+- **★只读模式不能顺手改**：`--lint` 恒只读、不提示、不执行安全迁移；要改必须显式用 `--fix` / `--repair`。→ 判据：**"检查"与"修"是两个命令**，检查路径里出现写操作就是越权。
+- **判重**：`Fix now`、`只读不迁移` 全库 0 命中；与既有"超时≠同意"同向，本条补**分级口径与修复状态回显**。
+- **提升层**：工作流（诊断分级）/ 工具（只读与修复分离）。触发词：Fix now vs optional、观察不等于归因、pending≠broken、修复状态回显、--lint 只读。
+
+## r1421C-1 · 先测后插桩：分段计时进门，临时插桩最后用（来源：docs.openclaw.ai `help/debugging` 16,000 B，2026-12-18 r1421C 实拉；逐串命中 `Use this before adding temporary instrumentation to command code` / `loadAndRegisterMs` / `Writes to stderr, so JSON command output stays parseable`）
+- **★"慢"先分类再动手**：启动慢分三种证据——CPU 采样（`*.cpuprofile`，按进程/线程命名、进程退出时落盘、可限量轮转）、同步 I/O trace（怀疑同步文件系统或模块加载器阻塞时开）、启动分阶段计时（`OPENCLAW_GATEWAY_STARTUP_TRACE=1` 打各阶段毫秒数）。**先拿这三样再决定改不改代码**，别拿临时 `print` 去猜。
+- **★插件加载拆四段计时**：配置校验（`configValidationMs`）/ 产物选择与入口检查（`artifactPreparationMs`）/ 源码捕获与模块求值（`loadMs`）/ 注册（`registerMs`）；聚合值 `loadAndRegisterMs` **只含后两段**，不含校验与产物准备——**报"加载 800ms"必须说清是四段里的哪一段**，否则优化打偏。**失败也发这些明细**（连加载/注册失败的尝试一起计时）。
+- **★trace 走 stderr，命令输出保持 JSON 可解析**：生命周期 trace 打到 stderr，所以 `--json` 的输出仍可被程序解析——**诊断信息不能污染机器可读通道**，这条对任何 CLI 都成立。
+- **★watch 模式的"服务让位"**：源码热重启前先停掉已安装的服务实例，把端口整段让给 watcher（否则服务会把它换掉）；会话用 `remain-on-exit` 保留，**启动失败也留在原地可 attach/capture 回看**，而不是进程一死窗口就没了。
+- **与既有条分工**：既有条讲日志分层与复现最小化；本条讲**性能类问题取证顺序与分段口径**，重叠约 25%。
+- **提升层**：工具（cpuprofile / sync-io trace / 分段计时）/ 工作流（先取证后改码）/ 可复用 Skill（"慢"的三类归因清单）。
+- 触发词：先测后插桩、四段计时、loadAndRegisterMs 不含校验、trace 走 stderr、remain-on-exit、同步 IO 阻塞。
+
+## r1426B-3 · 内存问题先按"涨 / 不还"二分：合成层与堆外分配器页是两个正交成因（来源：GitHub `ycnaFancy/dsh-renderer-memory-guard` README，2026-12-18 r1426B 实拉）
+
+- **★二分法先于手段**：长会话 JS 堆约 300 MB，renderer 私有内存可到 1.6 GB+。两个独立来源——① **合成层 texture**：`overflow-y:auto` 让 Chromium 为整段消息建一张撑满全高的贴图（69 条消息 ≈ 43000px ≈ 259 MB，极长会话 1.15 GB）；② **堆外分配器页**：Blink/PartitionAlloc/Skia 的页只在有人主动要回时才归还 OS。前者治"涨"、后者治"涨了不还"，互不替代。
+- **★治涨＝改布局不改程序**：把滚动容器 `overflow-y` 钉成 `hidden !important`，自己补回 wheel/PageUp/PageDown/Home/End/方向键滚动（先放行宿主滚动，`setTimeout` 检查 `scrollTop` 未变才自己滚）。实测合成层像素 9163 万→969 万（约 350 MB→37 MB），视觉与交互不变，卸载即恢复。
+- **★治不还＝主动要回**：一次 `Memory.simulatePressureNotification{critical}` + `HeapProfiler.collectGarbage`，1665.6 MB→1122.7 MB（-542.9 MB），30 秒内不回升。
+- **★回收脚本自身要有增长门控**：`--min-growth` 30 MB / `--force-every` 3 分钟，避免对平坦堆空转（连跑两轮 171.4→171.1 MB）。
+- **★"恢复"手段选错会放大故障**：对 browser-level `Page.reload` 实测 renderer 一秒内崩溃，正确做法是关 `dsh-app` target 由宿主重建页面，故 `--auto-revive` 默认关闭；单实例锁要能接管已死 PID 的陈旧锁（与 r1259C 互补：那条讲别把锁当存活证据，本条讲可安全接管）。
+- **判重**：`合成层`/`堆外分配器`/`增长门控` 在桌面渲染内存语境 0 命中；与既有"上下文压缩"分工——那条减 token，本条减进程内存。**提升层**：工具 / 模型（长会话可用窗口）/ 工作流（两分法排查）。
+- 触发词：长会话内存暴涨、合成层 texture、350MB 降到 37MB、堆外页不归还、压力通知回收、增长门控、Page.reload 崩 renderer、陈旧锁接管。

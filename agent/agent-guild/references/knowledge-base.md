@@ -2179,3 +2179,21 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★鉴权按 agent id 解析**，不按会话类型：子用该 agent 的 `agentDir` 私有配置，共享 profile 只作 fallback 且无法隔离；**子不继承父选定的账号**。
 - **★记忆受众是宿主铸造的**：记 `spawnedBy`／`spawnedBySessionId`／父生命周期 revision／owner 标志；provider 必须消费准备好的受众，**不得自己沿会话血缘推断权限**；父被 reset 或移除会让已捕获受众失效，下一次受保护操作直接失败。
 - **判据**：子 agent 里再 spawn 不报错却不再产出 ⇒ 已到深度顶；主 agent 反复 list 查子 ⇒ 该换成等 announce。**判重**：与 `r1397B` 的“批量派发四天花板”分工——那条讲派发吞吐与并发额度，本条讲**递归深度、逐级上报与受众失效**，重叠 <40%。**提升层**：工作流（编排拓扑）／可复用 Skill（“派发五问”：多深、几个活子、谁上报、怎么等、权限从哪来）。
+## r1413B-1 · 多 agent 分发=固定分层匹配 + 同层首个胜 + 多字段 AND + 省略账户=只匹配默认账户（来源：https://docs.openclaw.ai/concepts/multi-agent.md，33,638B，2026-12-18 r1413B 实拉；逐串命中 `Bindings follow a fixed order, and the most-specific match wins` / `If multiple bindings match within the same tier, the first one in config order wins` / `all specified fields must match (AND semantics)` / `A binding that omits accountId matches only the default account, not every account`；全库 `最具体匹配` 0 / `未命中绑定` 0）
+- **★四条匹配语义**：① 先按**固定层级**（精确 peer → 父 peer → peer 通配 → 公会+角色 → 公会 → 团队 → 账户 → 渠道 → 兜底 owner），最具体者胜；② 同层多条命中取**配置顺序第一个**（顺序即优先级，不能随机）；③ 一条绑定里写多个字段必须**全部满足**（AND，不是 OR）；④ **省略账户字段 ≠ 通配**——只匹配默认账户，要覆盖全渠道必须显式写通配。
+- **★新增绑定是"升级"不是"追加"**：同一绑定补上显式账户 id 时，应就地升级原渠道级绑定，避免出现两条互相打架的规则。
+- **判据**：任何路由表都要能回答"同层冲突谁赢、多字段是且还是或、留空是通配还是默认"；三问答不清就会在生产里出现静默错发。
+- **提升层**：可复用 Skill（路由表设计四问，可用于多 agent 派发、工单分派、消息分流）。
+- 触发词：路由绑定、最具体匹配、同层冲突、AND 语义、通配、默认账户。
+## r1414B-3 · 线程继承要拆四维：配置继承、转录默认不复制、模型仅作回退、起始消息默认注入（来源：https://docs.openclaw.ai/channels/discord/threads-and-sessions.md，9,699B，2026-12-18 r1414B 实拉；逐串命中 `Discord threads route as channel sessions and inherit parent channel config unless overridden` / `Thread sessions inherit the parent channel's session-level /model selection as a model-only fallback; thread-local /model selections take precedence, and parent transcript history is not copied unless transcript inheritance is enabled` / `thread.inheritParent (default false)` / `includeThreadStarter (default true)`；全库 `inheritParent` 0）
+- **★四种"继承"语义完全不同**：配置（history limit、requireMention、autoThread）默认继承父频道；**转录默认不继承**（`inheritParent: false`）；**模型选择**只作为回退、线程本地设定优先；**线程起始消息**默认注入（可关）。
+- **★默认值方向相反各有理由**：不复制父转录＝省上下文；注入起始消息＝保语境。两者都写死为默认，说明"继承"不是一刀切开关。
+- **★判据**：新建子会话/子线程时逐项表态——配置、转录、模型、起始消息各继承还是重取；不表态就是让实现默认值替你决定，事后极难察觉。
+- **提升层**：工作流（会话继承四问）。
+
+## r1423C-2 · 入站消息队列的四种模式与三个门槛：能合并的前提是"同路由同授权同执行设置"，丢消息的三种代价不同（来源：docs.openclaw.ai `concepts/queue`，35,536 B，2026-12-18 r1423C 实拉全文；逐串命中 `Messages must share routing, authorization, and execution settings` / `Messages from channels using durable ingress admission` / `The cap decides how many turns a backlog gets, never which text the model reads` / `The notice contains no message text and is lost if the Gateway restarts` / `reject the newest message when the queue is already full` / `A parallel batch that launched before the steer arrived is never skipped`）
+- **★四种模式回答的是"我忙着的时候新消息怎么办"**：`steer`＝插进正在跑的 run（含工具执行中）；`followup`＝不插，排成后续 turn；`collect`＝不插，**在静默窗口后把兼容的消息合并成一**个后续 turn；`interrupt`＝中止当前 run 再跑最新消息（**这次取消不会被重启恢复续上**）。
+- **★能合并的三个门槛，缺一不可**：消息必须**共享 routing、authorization 与 execution settings**，且**不得各有独占的准入生命周期**——所以走持久入站准入的渠道（Discord、Telegram 这类）`collect` 会**退化成 `followup`**：一条消息一个准入生命周期，不能让一个来源先提交、另一个后拒绝。判据：**"看起来同类"不等于"可以合并"**——合并前先问这三项是否真的相同。
+- **★cap 与 drop 是两件事：cap 限轮数，drop 决定丢什么**：`cap` 只限制"积压能占几轮"，**不决定模型读到哪些文字**；`drop: summarize`（默认）把超出 cap 的最旧消息**并成一轮**、每条保留全文与各自的发送者/会话上下文；`drop: old` 直接丢最旧、模型读不到其正文，只收到一句**不含消息文本**的系统通知（**Gateway 重启即丢**）；`drop: new` 拒绝最新那条。判据：**"限流不能悄悄吞掉内容"**——要可读就 summarize，要省 token 才用 old，且必须知道 old 的通知是易失的。
+- **★steer 的边界是"批"而不是"条"**：已经在跑的并行批次**永不被跳过**；steer 已在等待时新起的批次改为顺序执行、只跑第一个可执行调用；每条批结束、stop hook 之前检查 steer，并在**工具结果之后、下一次模型决策之前**可见。→ 判据：**别承诺"插话立刻中断工具"**——真要打断当前 run 用 `interrupt`，要中止个别工具用发送侧的显式中断。
+- **判重**：`agent/agent-guild` Cap35 已覆盖"改向 vs 中止""可见≠已消费"；本条补**四模式的语义差异、collect 的三门槛与退化、cap/drop 三策略的代价、steer 的批边界**，重叠约 40%，独有增量约 60%。**提升层**：工具（queue 配置与优先级：会话覆盖 > 渠道 > 全局 > 默认 steer）/ 工作流（积压治理）/ 可复用 Skill（"合并前验三同"）。触发词：/queue steer、followup、collect、interrupt、quiet window、cap、drop summarize/old/new、durable ingress、exclusive admission lifecycle、parallel batch。

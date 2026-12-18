@@ -21195,7 +21195,7 @@ Agent 治理先回答"什么时候需要人管"：四因素判据；单 agent �
 - **★滚动窗口只记 agent-run 的调用，不记操作员轮询**：`tools.invoke` / HTTP `/tools/invoke` 这类**人工轮询不进滚窗**，它们**照常走自己的授权、工具策略与 hooks**。→ 判据：**循环判定只针对"agent 自己在打转"**——把人的重复查询算进去会误杀正常运维。
 - **★会话间通信是两个方向的独立三态**：`session.communication.send` 与 `.receive` 各取 `always` / `ask` / `never`，**缺省都是 `always`**；`ask` 要**人在发/收之前做决定**（收方也要人批准才作为新的 peer 输入）；`always` **仍受既有访问限制约束**。→ 判据：**"能发≠该发"**——默认宽松，收紧要显式写。
 - **★通信偏好的作用域与降级纪律**：改动**只对新准入生效，已接受的消息不回滚**；默认值变化**不覆盖已存在的显式 override**，要回默认必须 `Reset`（清掉 override）；`Reset` 保留会话其余设置，新建的显式子会话与 fork 继承它，**被委派的工作仍受父级限制，接管既有会话不会替换其设置**。这些偏好**不替代 `tools.sessions.visibility`、人工共享与渠道侧 `sendPolicy`**；**降级到不支持该键的旧版前必须先删掉新配置并恢复旧限制**。→ 判据：**配置降级是有顺序的**：先撤键、再回落，否则旧版静默不执行这些偏好。
-- **★进度卡的写入契约有硬上限**：`plan` **最多 50 个有序步骤**，每步 `step` 非空、状态取 `pending`/`in_progress`/`completed`，**至多一个 `in_progress`**；`markdown` 是简短叙事（发生了什么/卡在哪/下一步），**不要在 markdown 里重复 plan**。→ 判据：**"两个都写"要分工**——步骤给结构，叙事给判断，重复就是噪音。
+- **★进度卡的写入契约有硬上限**：`plan` **最多 50 个有序步骤**，每步 `step` 非空、状态取 `pending`/`in_progress`/`completed`，**并行工作可有多个 `in_progress`（单步视图取第一个）**（r1421B 更正：旧记录写的“至多一个”与原文 `parallel work can have several` 冲突，以原文为准）；`markdown` 是简短叙事（发生了什么/卡在哪/下一步），**不要在 markdown 里重复 plan**。→ 判据：**"两个都写"要分工**——步骤给结构，叙事给判断，重复就是噪音。
 - **★进度必须可核，绝不编百分比**：批量且总数已知时用**带 `aria-label` 的前导进度条**（写明测的是什么、已观测的 completed/total），**不得凭空给百分比**；纯顺序工作才用清单。进度卡提醒**只加在非 main、非子代理会话**，且要求**已配 web/iOS/Android/macOS 渲染器、且该 run 不是用 utility model**；**纯渠道部署（如只有 WhatsApp）不会收到提醒**。→ 判据：**进度是观测量不是估计量**——写 `12/30` 而不是 "40%"。
 - **★提醒不覆盖工具策略**：`tools.updatePlan: false` 或匹配的 `tools.deny` 条目会**把 `progress_card` 整个从该 run 移除**——有提醒也不会因此获得工具。→ 判据：**策略是硬边界，提示只是建议**；发现"提醒在但调用失败"先查 deny。
 - **提升层**：工具（三层守卫的开关关系、滚窗排除操作员、progress_card 上限与移除）/ 模型（进度用观测量而非估计量、markdown 与 plan 分工）/ 工作流（session.communication 三态与只对新准入生效）/ 可复用 Skill（配置降级先撤键）。触发词：loopDetection、post-compaction guard、session.communication、progress_card、updatePlan。
@@ -27515,3 +27515,123 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★不可用工具只按名字计数，`repeatable` 才是正式豁免**：对不存在工具的调用按名字计（参数一直变也会走到提示与终止）；轮询类工具（`wait`、`process` 的 poll/log/list、`agents_wait`、`computer` 的 screenshot/wait 等）声明 `repeatable` 后跳过护栏。`sessions_yield` **不豁免**。→ 判据：**豁免清单要显式声明**，不能靠"这个工具看起来是轮询的"。
 - **★不同调用或新的用户输入才重置计数**。→ 判据：**护栏是会话内连击检测**，不是全局调用配额。
 - **分工 + 提升层**：`wb-execute-discipline` r1304C-2 管"hook 拦停的 3/12 上限与 exhausted 记账"，本条管**模型侧工具重复调用的连击护栏**（重叠约 25%）。**提升层：模型（重复调用行为约束）／工具（护栏计数口径）／工作流（失败重试必须改参数）**。触发词：tool repeat guard、3rd identical call、20 times in a row、tool_repeat_limit、repeatable、sessions_yield。
+
+## r1411A-1 · 进度卡 `in_progress` 上限更正：并行工作允许多个，旧"至多一个"作废（来源：docs.openclaw.ai `tools/progress-card` 23,507B，2026-12-17 r1411A 本轮实拉；逐串命中 `parallel work can have several` / `Views that show a single current step use the first in_progress step`）
+- **★旧值已过时**：本条更正 r758A「`plan` 至多一个 `in_progress`」——现行原文是**正在跑的所有步骤都标 `in_progress`，并行工作可以有多个**；只显示单个当前步的视图**取第一个 `in_progress`**。→ 判据：**别为了"看起来整齐"把并行任务压成一个当前步**，那会让人误判真实并发度。
+- **配套语义不变**：每次调用**整张替换**（省略 `plan` 即删掉清单、省略 `markdown` 即删掉说明），所以替换时必须把仍在进行的步骤重写进去，否则等于宣告它不存在。
+- **提升层**：工具（契约更正）/ 可复用 Skill（状态卡的"整表替换 vs 增量补丁"写法）。触发词：in_progress 多个、并行步骤、单当前步视图、整张替换、progress_card 更正。
+
+## r1411A-2 · 未完成清单驱动的"一次性跟进轮"：收尾后只对账一次，绝不递归（来源：同上 `tools/progress-card`；逐串命中 `queues one follow-up turn in the same session` / `A follow-up turn never queues another one` / `Old cards do not restart idle work`）
+- **★触发条件**：一轮**成功存下"未完成"清单**并照常给出最终回答后，运行时在**同会话排一个跟进轮**；该轮读现成转录与已完成工具结果，**重查用户最新指令与自身权限**，然后三选一：继续**已授权的、可行的**工作 / **对账**已完成的步骤 / 说明**具体为什么不能继续**。
+- **★边界（照抄不解释就会翻车）**：跟进轮**不重放旧动作、不重启原请求**；**绝不排第二个**；用户先发新消息、停止或重置会话、存在活跃 Goal、定时与 cron 轮、会话 fork、子代理轮、Talk、显式让位等子结果时**都不排**；**note-only 卡片不请求跟进**；**旧卡片不会重启闲置工作**；重存未完成清单会在后续普通轮**再请求一次**跟进，即使阻塞点没变。
+- **判据**：**"留了未完成项"要主动对账一次，而不是静默收尾，也不是无限自转**——收尾句里必须能回答"哪些已对账、哪些卡在谁身上"。
+- **提升层**：工作流（跨轮接续的触发器与豁免表）/ 可复用 Skill（收尾三选一模板）。触发词：跟进轮、未完成清单、对账、只排一次、旧卡不重启、note-only。
+
+## r1411A-3 · 发布≠生效：写入成功只是"远端有了"，本轮用的是旧版（来源：docs.openclaw.ai `tools/skill-workshop/personal-library` 2,923B，2026-12-17 r1411A 本轮实拉；逐串命中 `Publication does not replace the current session's selection` / `ask to attach or refresh it explicitly for the next turn`）
+- **★原文口径**：个人库发布后**不替换当前会话已选中的技能版本**，要**显式 attach / refresh** 才在**下一轮**生效；发布响应只告诉你"哪个 skill、哪个 revision、何时可用"。
+- **★同构到本地文件式技能库**：改完 `SKILL.md` **不等于当前会话已用上新版**——会话里已加载的是读入时的副本，想立刻用新规必须**重读文件**；跨轮/跨会话才自动吃新版。→ 判据：**"已保存/已提交"与"本轮生效"是两件事**，报告里要分开写，别把刚写的规则当成已遵守的规则。
+- **提升层**：工作流（改完→重读→再用）/ 可复用 Skill（生效确认清单）。触发词：发布不等于生效、attach/refresh、下一轮生效、改完重读、revision 可用时间。
+
+## r1412B-2 · 停止不是一个动作，是一张「来源 × 对象」矩阵（来源：OpenClaw `concepts/session-controller.md` 29,677B，2026-12-18 r1412B 本轮 `.md` 实拉，`## Stop semantics` 表）
+- **原文**：九类来源各自成行——`channel-user`(`/stop`)、`client-session`(`chat.abort`/`sessions.abort`/`/acp cancel`)、`client-run`(单 run ID)、`talk`、`mutation`、`interrupt`、`restart`、`operator-revocation`、`watchdog`/`supersede`；列是三样东西：**运行中的 run / 会话里排队的输入 / 受控子代理**。
+- **差异举例**（原文可核）：`/stop`＝中止运行＋取消全部排队＋停子代理；**单 run 的 abort 只取消那一条排队输入**；talk 的语音取消**保留排队**；`interrupt`/`restart`/`watchdog` **保留排队与子代理**（restart 只是"安静地停"子代理、保留已接受的用户输入）。
+- **判据**：笼统写一个"取消"会两头出错——连排队输入和子代理一起误杀，或只停了当前 run 而让排队任务继续在后台跑。**先列矩阵（来源 × 三列对象），再实现停止**。
+- **补一条边界**：被停掉的回复**保留已流出的文本**；保存只做一次，重启/超时走各自结局，避免同一段出现两次。
+- **提升层**：工作流（取消语义设计）。触发词：停止矩阵、取消排队输入、子代理级联、/stop 语义、部分输出保留。
+
+## r1412B-3 · 授权在入口判定，但必须随延迟效果带走并在「动手前」重校验：来源标签、run ID、标志位都不是授权
+- **原文**：`Authorization policy belongs at ingress, but its live host-owned assertion travels with delayed effects. A source label, run ID, or clearWaiting flag is not authorization. Revalidate after waits and immediately before cancellation.` / `Delayed active cancellation of operation A cannot retarget its successor B.`
+- **判据**：等待（异步准备、排队、人审）期间权限可能已变，入口通过≠执行时仍有权限；**标签与 ID 是来源说明，不是凭证**——它们可伪造、可过期。
+- **推论一**：延迟操作绑定"捕获时的实例"，不得落到后继实例上（A 的取消不能打到 B）；选择待处理输入的时点是一次性的边界，边界之后到达的属于下一次操作。
+- **推论二**：**终态不可覆盖**——已停止/已完成的后端拒绝被 supersede；watchdog 到期要单独的收尾转移，别反复调用一个注定被拒的 stop。
+- **提升层**：工作流（权限时序）+ 工具（操作绑定）。触发词：入口判定、延迟操作重校验、标签不是授权、A 不能打到 B、终态不可覆盖。
+
+## r1412C-2 · 路由表四条：按具体度优先、省略≠通配、指错不回落、绑定不等于准入（来源：OpenClaw `concepts/agent-bindings.md` 5,734B，2026-12-18 r1412C 本轮 `.md` 实拉）
+- **原文逐串**：`Precedence is by specificity: concrete conversation and group-space matches win over account and channel fallbacks. Within the same tier, the first binding in config order wins` / `Omitting it matches only the channel's default account; "*" is an explicit channel-wide fallback` / `Do not rely on a missing target falling back to another agent`（路由报 `AGENT_SELECTION_REQUIRED`）/ `Treating bindings as access control` 列为常见错误 / `Bindings only pick the agent. They do not create channel accounts and they do not grant access`。
+- **① 具体度优先，同层按顺序**：具体会话/群空间匹配压过账号与渠道兜底；同一层内**先写的赢**——窄规则必须排在宽规则前面，否则宽规则吃掉全部流量。
+- **② 省略≠通配**：不写 `accountId` 只匹配该渠道的**默认账号**，要全渠道兜底得显式写 `"*"`。→ 判据：**默认值是"最小值"不是"全部值"**，把省略当通配是路由事故的头号来源。
+- **③ 指错不回落**：绑到一个不存在的 agent 不会自动退到别的 agent，而是报"需要选择"（`AGENT_SELECTION_REQUIRED`）。→ 判据：宁可显式失败，不要静默落到一个"看起来差不多"的执行者。
+- **④ 绑定/路由不是准入**：配对、私信策略、群策略、白名单是另一套开关，绑定**只决定"谁来答"**，不决定"能不能进"。→ 判据：**先鉴权后路由**——在入口已接受之后才查路由表；把路由当权限，等于给所有能发消息的人开了后门。
+- **提升层**：工作流（分派表设计）/ 工具（具体度与默认值语义）。触发词：绑定优先级、具体度优先、同层先写者赢、省略不是通配、AGENT_SELECTION_REQUIRED、路由不等于准入。
+
+## r1414C-2 · 回声抑制按"组合提示"记忆：自己发出去的内容不重新触发，完全相同的重复批次可按回声跳过（来源：https://docs.openclaw.ai/channels/group-messages.md，7,925B，2026-12-18 r1414C 实拉；逐串命中 `Echo suppression remembers the combined prompt (history + current message) per session so the bot's own delivered messages do not retrigger it` / `an identical repeated batch can be skipped as an echo`；全库 `echo suppression` 0）
+- **★记忆键是"组合提示"**（历史 + 当前消息），不是单条文本——同一条消息在不同历史背景下不算回声，避免误杀正常的重复提问。
+- **★判定用"同一会话内完全相同的重复批次"**：逐字相同的批次可判回声跳过；只是相似的不跳（否则用户复述问题会被吞）。
+- **★作用**：机器人自己发出的话回到输入面时不引发自激；也能挡住"投递镜像"造成的双份触发。
+- **判据**：出现"越答越乱、同一句被回两遍"⇒ 先查回声抑制是按单条还是按组合提示记账。
+- **提升层**：工作流（自触发防护）／工具（按会话记账）。
+## r1415B-2 · 取消的三个触发都要立刻断传输，但"取消不按路径删文件"（来源：https://docs.openclaw.ai/gateway/cloud-sessions.md，25,243B，2026-12-18 r1415B 实拉；逐串命中 `Turn cancellation, admitted-run closure, or loss of the exact placement claim cancels attachment streaming and the node transfer invocation, and prevents the abandoned turn from launching` / `cancellation does not unlink files by path` / `Previously completed copies and worker edits remain intact` / `There is a bounded final-write limitation with \`fs-safe\` 0.7.0`；全库 `does not unlink files by path` 0）
+- **★三个触发同一个动作**：回合取消／准入的 run 被关闭／**本次放置的占用声明丢失**——三者任一发生，立刻取消附件流与节点侧传输调用，并**阻止被放弃的回合再启动**。第三种最容易被忽略：没取消、只是"这台机器不再归这次任务"，也必须停。
+- **★取消 ≠ 删文件**：取消**不按路径 unlink**；已完成的副本与 worker 侧的编辑**原样保留**。清理语义要落在"不再继续写"，不是"把痕迹抹掉"。
+- **★残余窗口要写出来**：排他创建一旦进入，可能在窗口内落一份私有副本（`fs-safe` 0.7.0 的已知边界），传输侧仍会拒绝。把它记为已知窗口，不要写"绝无残留"。
+- **判据**：判断一段取消逻辑是否合格，问三句：谁触发？停了什么？动了别人的文件没有？
+- **提升层**：工作流（取消语义）／可复用 Skill（取消检查单）。
+- 触发词：取消、中断、撤回、残留文件。
+## r1417A-2 · sender 键只能来自渠道适配器，且 per-agent 空策略 `{}` 会顶掉全局（来源：https://docs.openclaw.ai/gateway/config-tools/tool-policy.md，28,235B，2026-12-18 r1417A 实拉；逐串命中 `sender values must come from the channel adapter, not message text` / `Prefer `id:` or `channel:` keys when granting extra tools because `username:` and `name:` match mutable sender attributes` / `overrides the global sender match when it matches, even with an empty `{}` policy`；全库 `空 {}` 0）
+- **★sender 身份不许从正文来**：`toolsBySender` 的键值必须由渠道适配器给出，不能取消息文本里自称的身份——否则"我是管理员"就是一句可写进消息的话。
+- **★授额外工具只用 `id:` / `channel:`**：`username:` 与 `name:` 匹配的是可变属性（改名即换身份）；匹配顺序 channel+id → id → e164 → username → name → 通配。
+- **★空策略是"清空"不是"继承"**：per-agent `tools.toolsBySender` 一旦匹配上，就连空 `{}` 也覆盖全局匹配——写个空对象本意是"不特殊处理"，实际效果是把该发送者的全局策略全部作废。
+- **判据**：配完问三句——键是谁给的？用的是可变的 username 吗？per-agent 层是不是留了个 `{}`？
+- **与既有条分工**：`wb-execute-discipline` 既有条讲 DM/direct 的替换与交集语义；本条讲**身份来源可信性**与**空策略的覆盖陷阱**，重叠约 35%。
+- **提升层**：工具（身份来源）／安全（可变属性当身份）。
+- 触发词：sender 身份来自哪里、username 可变、空策略覆盖、toolsBySender {}。
+
+## r1417B-2 · 关掉"完成回叫"关的是事件与那次模型调用，不关后台执行，也不关采集工具（来源：https://docs.openclaw.ai/gateway/background-process.md，59,672B，2026-12-18 r1417B 实拉；逐串命中 `disabling notifications suppresses any pending durable completion or lost-process wake` / `A periodic schedule does not own completion follow-ups` / `commands already running retain the setting they started with`；全库 `完成回叫` 0）
+- **★三个开关是分开的**：`notifyOnExit: false` 只关"完成事件 + 随之自动触发的那一次模型轮"，**不关 `background: true`，也不关 `process` 工具**；结果改由 `process poll` / `process log` 按需取。
+- **★关掉也拦住已排队的那次唤醒**：关掉通知会同时压掉待发的 durable 完成唤醒与丢失进程唤醒——不是只对新命令生效。
+- **★设置按"启动时快照"生效**：新命令用新设置，**已在跑的命令保留它启动时的设置**——所以"我改了配置为什么它还在叫我"要先看那条命令是什么时候起的。
+- **★周期调度不拥有完成后续**：即使周期自动化任务被禁用，后台完成仍可能起一次模型轮——"我关了 cron 就不会有自主动作"是错的。
+- **判据**：要"后台继续跑、但不许自动叫醒模型"，得同时确认三件事：`notifyOnExit=false`、该 agent 的覆盖项也置 false 或删掉、以及在跑的命令是改配置之后起的。
+- **提升层**：工具（开关边界）／工作流（后台与唤醒解耦）。
+- 触发词：notifyOnExit、完成回叫、静默后台、process poll、配置改了还在叫。
+
+
+## r1422A-3 · 断连期的"缓存不授权"与待发队列五条：重发带原幂等键、丢弃只删本地副本、崩溃转"已取消+保留正文"（来源：docs.openclaw.ai `web/control-ui/offline-and-reconnect.md`，16,015 B，2026-12-18 r1422A 实拉全文；逐串命中 `Cached data never authorizes Gateway actions` / `Sending and synchronization wait` / `until the Gateway revalidates the account` / `The Gateway recognizes a recorded submission in the same session, so a resend does not start a second turn` / `Reusing a key with different content is rejected` / `removes only this browser's copy. It does not cancel work the Gateway already accepted` / `After a crash, queued input becomes a cancelled send with its text intact so you can resend it` / `After a graceful Gateway restart, running conversations resume and accepted queued messages follow in order` / `The queue is memory-only`）
+
+- **★缓存只用来"能看能写"，不用来"能动手"**：断连后仍可读、可起草、可排队，但 `Cached data never authorizes Gateway actions`——选择器、共享菜单、**停止**、子会话跳转都等活数据；发送与同步等网关**重新校验账号**（`until the Gateway revalidates the account`）。→ 判据：**离线态能做的一切都必须可回滚**；凡是"已经生效"的动作（停任务、分享、改权限）不得由缓存背书。
+- **★重发必须带原 runId + 幂等键，同键不同内容一律拒**：网关认得同一会话里已记录的提交，`a resend does not start a second turn`；而 `Reusing a key with different content is rejected`。→ 判据：**"重试"与"改一版再发"是两种操作**——改内容必须换键，否则被拒；想续跑同一件事就复用原键，别新建。
+- **★"丢弃"只删本地副本，不撤销已被接受的工作**：`removes only this browser's copy. It does not cancel work the Gateway already accepted`。→ 判据：**本地队列清空 ≠ 远端停止**；要停必须发停止动作，且**会话级停止不排队**（只能对具体 run 排队）。
+- **★崩溃与优雅重启是两种语义**：崩溃后待发项**转成"已取消发送"但正文完整保留**（`a cancelled send with its text intact so you can resend it`）；优雅重启则**运行中的会话续跑、已接受的排队消息按序续投**。→ 判据：**重启后先分清"是崩了还是正常重启"**——崩了要人工重发、别当已投递；正常重启按序补投、别重复发。
+- **★队列是内存态、按标签页隔离，且不跨账号**：`The queue is memory-only`，关页/刷新即失，所以离开前必须问；缓存按网关与账号分区，**切账号不能把上一个账号的输入发出去**；设置面板的未保存编辑**重连后保留但不落盘**，关页会丢（含已填凭据）。
+- **判重**：既有幂等口径（`idempotencyKeyTTL`、失败清键/成功留键）管**服务端键生命周期**，本条管**客户端断连期的队列语义与崩溃/重启两分**，重叠约 35%。**提升层**：工作流（断连—重发—丢弃—重启四态）/ 可复用 Skill（"重发三问"：还是同一件事吗、键换了没、远端是否已接受）。
+- 触发词：断线重试、离线排队、重复发送、丢弃没取消、崩溃后重发、重启续投、缓存能不能用。
+
+
+## r1423A-1 · 自审阅看的是"可观察行为"不是模型自述：五种跑偏形态 + 一句短纠正 + run 结束即丢弃（来源：docs.openclaw.ai `plugins/reference/advisor` 6,710 B，2026-12-18 r1423A 实拉全文；逐串命中 `repeating failing steps, waiting on finished work, working around a blocker it could fix, drifting beyond what you asked, or claiming results the tools do not show` / `A review forks the conversation on the session's own model` / `If the run already ended, the correction is dropped` / `A review that misses the provider cache processes the whole conversation again`）
+
+- **★跑偏有五张固定面孔，逐条都能落到"看得见的动作"上**：重复失败的步骤 / 在已经完成的工作上等 / 绕开一个其实自己能修的阻塞 / 漂出被要求的范围 / 声称工具并未显示的结果。→ 判据：**自审阅不要问"你做得对吗"，要问"这一步是不是在重复失败、在等死的东西、在绕行、在越界、在无据声称"**——五条都是行为断言，可被日志证伪；"我感觉没问题"不能当证据。
+- **★审阅是"在本会话模型上分叉一次对话"，纠正是"一句短语"，且必须在下一步之前到达**：审阅不复用主对话的上下文指针，而是在同一模型上 fork 出来判一次是否在轨；不轨时**用一句短纠正去 steer 正在跑的 run**，agent 在它的下一步之前看到这句，且**沿用该 run 自己的权限**（纠正不扩权）。→ 判据：**纠正要短、要落在下一步之前**；事后总结式的长点评不改变行为。
+- **★时机决定有效性：run 已结束纠正就丢弃，被取消的审阅在工作恢复时重试**：`If the run already ended, the correction is dropped`；因 run 结束而取消的审阅会在工作恢复后重试，于是**全是短 run 的任务可能连续触发多次审阅**。→ 判据：**"审阅窗口"要绑在 run 生命周期上**——给已经收工的 run 补纠正等于写日记。
+- **★成本是"额外一次模型调用"，命中不了前缀缓存就要重算整段对话**：默认 `everyToolCalls: 0` 时约每个 `everyMinutes` 触发一次；打开 `everyToolCalls` 等于加第二个触发器、审阅更早更密；而 `A review that misses the provider cache processes the whole conversation again`——**长会话上一次未命中就是几十万 token**。→ 判据：**自审阅的性价比取决于"审阅请求能不能复用主对话的前缀缓存"**；缓存打不中就变成每 N 分钟重读一遍全文。
+- **判重**：`Advisor` 插件本体、五形态清单、`fork` 式审阅、纠正沿用 run 权限、缓存未命中重算，全库 0 命中（既有 r1420B"自审阅"讲的是交付前自查清单，本条讲**运行中第三方插话式纠偏的机制与成本**，重叠约 15%）。**提升层**：工作流（运行中纠偏）/ 可复用 Skill（五形态检查表）。
+- 触发词：自审阅、运行中纠偏、跑偏五形态、一句纠正、下一步之前、run 结束丢弃、审阅成本、everyMinutes、缓存未命中重算。
+
+## r1423C-3 · 答复待答问题是独立通道：按"提问者权限＋当次 run"校验，可能已提交但没收到确认就绝不重发（来源：docs.openclaw.ai `concepts/queue` 35,536 B / `web/control-ui` 96,409 B，2026-12-18 r1423C 实拉全文；逐串命中 `goes to that question before ordinary queue handling` / `checks the answer against the question creator's permissions and active run` / `Changed permissions or a closed creator produce an explicit refusal` / `OpenClaw reports that uncertainty and does not resend it as steering or a followup`）
+- **★答复先于排队规则被投递**：纯文本答复**先进那条待答问题**，再走普通队列处理——即使原生 CLI 不支持 steer 也一样。所以"我在忙的时候回了一句"不会变成排队消息，而是被当作对该问题的回答。判据：**界面上有未答问题时，先答问题再发言**，否则你的补充会被当成答复吃掉。
+- **★校验的是"提问创建者的权限＋那条活动 run"，不是你下一轮选的模型**：权限已变更、或提问的创建者已关闭 → **显式拒绝**，不会悄悄开新轮。反过来也成立：**回答一个问题不授予 agent 任何新权限，也不延长显式 run 预算**（既有条目已证）。判据：**答复通道的授权主体是"谁问的、当时那次 run"**，不是"我此刻的身份"。
+- **★"可能已提交但确认丢了"只报不确定，不重投**：若答复可能已提交而确认丢失，系统报告这一不确定性，**不会把它当 steer 或 followup 重发**；稍后的投递失败或来源清理失败也**不使答复变成可重放**，而不确定性本身**不取消**原来的 agent run。→ 判据：**带副作用的答复只能靠"查会话"而不是"再发一次"来确认**——重发会把一次操作变成两次。**提升层**：工作流（确认丢失的处置路径）/ 可复用 Skill（"答复=一次性提交，不重放"）。触发词：pending question、answer before ordinary queue handling、question creator's permissions、closed creator、explicit refusal、confirmation lost、does not resend、no replay。
+## r1425A-1 · 会话行不是连通证据：判活要走探针命令，且"总量"有三种口径
+
+- **★`sessions.list` 读的是已存储的会话状态，不是 socket 存活证据**：`openclaw sessions`、Gateway `sessions.list`、agent `sessions_list` 读的都是**已存储的会话状态**；provider 可以先重连成功、渠道状态已显示健康，而新会话行尚未落盘。→ 判实时连通只能用 `openclaw health`、`status --deep`（`health` 带 `probe:true`）或渠道状态命令。**"列表里没有"是存储滞后，"探针不通"才是链路不通**。
+- **★三种"总量"不能混着报**：per-agent 会话计数**只含该 agent**（即使共享同一个 session store）；status 聚合对**每个物理 store 只计一次**；顶层 health 的会话摘要**只代表默认 agent**（无默认时取第一个配置的 agent），**不是全 fleet 总量**。→ 报"共 N 个会话"必须先说清是哪一层的 N。
+- **★启动只为最近 100 条未归档会话预热完整展示行，`connect` 不等待这一页**：连上后列表不全属预热未完成，不是数据丢失。
+- **判重**：`socket liveness`、`session rows are not`、`fleet total`、`probe:true` 全库 0 命中；r826C 讲三对探针各测一层与 ingress 故障域，本条讲"存储态 vs 连通态"与计数口径，分层不同。**提升层**：工具（健康判定命令选择）/ 工作流（排障顺序：先探针后列表）。
+- 触发词：会话行不是存活、sessions.list 读存储、health probe、status --deep、fleet 总量、默认 agent 摘要、100 条预热。
+## r1426A-5 · 路径迁移是事务：先扫、再算、只读计划、备份原始字节、原子替换、失败按目标回滚、台账续跑（来源：GitHub `ycnaFancy/dsh-workspace-repair` SHA `b7d68175`，2026-12-18 r1426A 实拉）
+
+- **★改目录名会让注册表里的旧路径全部失效；修复要四者一致**：工作区记账、会话目录、`header.cwd`、会话归属。只改一处等于把坏状态挪了个地方。
+- **★扫描后打分推荐目标**：按目录名、所在位置、项目特征给候选路径打分；**分差小就标"需人工选择"**，不替用户拍板。
+- **★执行前备份原始字节**：工作区表与被迁移会话日志的**原始字节**一起备份到独立目录；写注册表用乐观锁 + 原子替换，**事务期间宿主改动直接中止，不做猜测合并**。
+- **★失败按目标状态回滚**：搬回目录的同时还原日志原始字节与记账记录；事务台账记录每次变更，中断后可用续跑参数**幂等**恢复。
+- **★阻断条件要前置**：在线模式遇到目标会话正被加载则**整批拒绝**；路径被占用、目录不存在、会话 ID 重复、存在未完成事务，一律阻断。目录已不存在时只**摘除记账**，会话日志原样保留。
+- **判重**：`摘除记账`/`原始字节备份`/`猜测合并` 全库 0 命中。**提升层**：工作流（迁移/修复事务）/ 工具（只读 `plan` 与 `integrity` 体检）。
+- 触发词：目录改名后工作区失效、注册表旧路径、四者一致、候选打分、人工选择、原始字节备份、乐观锁原子替换、猜测合并、按目标回滚、台账续跑幂等、摘除记账。
+
+## r1426C-2 · 程序定位用"多级命中即写回"，自检只报事实不改行为（来源：GitHub `ycnaFancy/dshlauncher` README 36,066B，2026-12-18 r1426C 实拉）
+
+- **★定位顺序按"证据强度"排，命中即停并写回缓存**：① 环境变量 `DSH_EXE`（用户显式指定）→ ② 配置里上次记住的路径（**先校验存在，失效就继续往下找而不是直接放弃**）→ ③ 正在运行的进程 `.Path`（最强证据）→ ④ 卸载表 `InstallLocation`/`DisplayIcon`（装到别的盘靠这条捞回）→ ⑤ 开始菜单快捷方式 `TargetPath`（`%APPDATA%` 与 `%ProgramData%` 两处）→ ⑥ 默认候选目录 × 各固定盘。任何一级命中都写回配置，**找到过一次以后就不用再找**；全落空才弹窗让用户选，选完校验文件名再写回。
+- **★"上次记住的路径"是缓存不是权威**：必须校验存在，失效则继续降级，而不是报"找不到"。
+- **★环境自检只报事实、不改行为**：窗口一出现先打印四段（程序路径 / profile 状态 / node / 归档状态），**任何一条失败仍继续启动**，它只回答"换机之后会发生什么"。
+- **★跨机搬运要有明确告警**：profile 里缺 `Local State` 就标"像是从别的机器拷来的，可能重置会话"——Chromium profile 跨机后 DPAPI 加密的 Cookies 解不开，会被当成损坏；**分发时删掉 profile 让对方首跑生成**。
+- **判重**：`命中即写回`/`自检只报事实` 全库 0 命中；与 r1426A-4「四级降级」分工——那条讲**查程序内部依赖**，本条讲**定位一个已安装应用的六条证据源**。**提升层**：工具（定位器）/ 工作流（环境自检）。
+- 触发词：程序装哪了、六级定位、命中即写回、缓存路径失效继续往下找、卸载表 InstallLocation、快捷方式 TargetPath、自检不阻断、Local State 缺失、DPAPI cookie 解不开。

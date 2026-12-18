@@ -1,7 +1,7 @@
 ---
 name: powershell-windows-cli
 display_name: Windows命令行执行
-version: 1.2.0
+version: 1.3.0
 agent_created: true
 description: >-
   Windows 命令行执行能力（手·命令行）：自动选 PowerShell/CMD/Windows Terminal 处理文件、进程、服务、网络与系统操作，优先用命令行减少 GUI 点击。覆盖文件增删改查、进程查杀、服务启停、网络诊断（Test-Connection/Resolve-DnsName）、注册表只读查询、系统信息获取。破坏性命令（删/改/停服务）遵循 personal-ai-os 三级权限与安全规则；删除优先回收站。触发词：PowerShell、CMD、命令行、批处理、进程管理、服务管理、网络诊断、文件命令行、系统命令、脚本执行。
@@ -64,3 +64,13 @@ modules: OI
 - **★`--command-env` 编辑是整体替换**：只给要改的那个变量 = 其余全部被删；成功编辑后 CLI 在 stderr 只报被丢弃的**键名**（从不回显值），且存储读不出时该警告是 best effort（可能没有）。→ 判据：改一个环境变量时，先把现有变量全列出来再整组重发。
 - **判重**：`spawn sh ENOENT`、`command-env replaces` 全库 0 命中；本技能既有条目管 PowerShell 原语（退出码、参数传递、重定向、编码），本条管**跨平台命令串的解释器归属**，重叠 <20%。
 - **提升层**：工具（跨平台命令契约）／工作流（迁移作业的排查顺序）。触发词：cmd.exe、%VAR%、spawn sh ENOENT、--command-argv、--command-env、整体替换。
+## r1417C-1 · 执行策略挡住 npm 的 .ps1 shim 时，不动策略、改调同目录的 .cmd（来源：https://docs.openclaw.ai/platforms/windows.md，34,257B，2026-12-18 r1417C 实拉；逐串命中 `resolves a bare openclaw command to npm's openclaw.ps1 shim` / `Leave the execution policy unchanged` / `The install also includes openclaw.cmd in that same directory`；全库 `openclaw.ps1` 0）
+- **★故障形态**：执行策略为 Restricted 的 Windows PowerShell 会把裸命令 `openclaw` 解析到 npm 的 `openclaw.ps1` shim，在真正启动前就被拦。
+- **★正解是换入口，不是改策略**：原文明写"保持执行策略不变"，同一 npm 前缀目录里另有 `openclaw.cmd`，直接调它即可。
+- **★可复用两行定位法**：先用 `(Get-Command openclaw.ps1).Source` 拿到 shim 的真实路径，再 `Join-Path (Split-Path $shim) "openclaw.cmd"` 调兄弟文件——这样不必知道 npm 前缀落在哪。
+- **★别把 `%USERPROFILE%\.openclaw\bin\openclaw.cmd` 当成同一个东西**：那是桌面应用启动器，npm 全局 shim 在 npm 前缀目录下。
+- **判据**：报"命令被策略拦截/无法加载脚本"时，先判断是解析到了 `.ps1`；能用 `.cmd` 解决就不要动执行策略（改策略会影响全机）。
+- **与既有条分工**：既有条讲 PowerShell 参数与编码；本条讲**入口解析被策略拦截时的最小改法**，重叠约 15%。
+- **提升层**：工具（Windows 命令入口选择）。
+- 触发词：无法加载脚本、执行策略、Restricted、openclaw.ps1、openclaw.cmd、npm 全局 shim。
+

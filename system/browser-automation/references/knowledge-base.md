@@ -75,3 +75,32 @@
 - **判据**：把「这轮没有浏览器」写成**可见的能力降级**并告知用户；静默重试或偷偷换实例，会让后续点击落在错的状态上。
 - **提升层**：工作流（降级可见、不重试）／可复用 Skill（会话隔离清单）。
 
+## r1417C-3 · 浏览器动作的"归属即失败域"，以及 allowProfiles 留空等于"全部可达"（来源：https://docs.openclaw.ai/tools/browser/remote.md，11,952B，2026-12-18 r1417C 实拉；逐串命中 `Once an action reaches the node, its follow-up snapshot or settings stay on that node instead of switching browsers` / `Automatic host fallback from a selected node is allowed only before the selected node handles a request` / `The proxy command never allows persistent profile mutations` / `Leave it empty for the legacy/default behavior: all configured profiles remain reachable through the proxy`；全库 `allowProfiles` 1 处为节点工具语境，非本义）
+- **★归属一旦确定就不迁移**：动作到达某个节点后，后续快照与设置都留在该节点，**不在另一台机器重放**；只有在"选中节点还没处理任何请求"之前，才允许回退到主机；`target="host"` 永远留在主机。
+- **★失败也算归属**：启动失败、可执行路径无效、权限错误、页面动作失败都留在归属方，**不换机器重试**——"换一台再试"是人的决定，不是路由的自动行为。
+- **★代理不改持久状态**：节点浏览器代理**一律不允许** `create-profile`/`delete-profile`/`reset-profile`，无论 `allowProfiles` 怎么配；这些必须去节点本机做。
+- **★空 `allowProfiles` 是"全部可达"不是"全禁"**：默认遗留行为是所有已配置 profile 都可经代理访问；**只有显式给出名单时它才变成最小权限边界**——想要最小权限必须写名单，别留空。
+- **★停止语义按模式分**：本地托管 profile 的 stop 会杀进程；attach-only 与远程 CDP 的 stop 只是关控制会话并释放视口/配色/时区等模拟覆盖，不会关浏览器进程。
+- **判据**：多机浏览器场景先定"谁拥有这次动作"，再谈重试；给代理配权限时先问"空值意味着什么"。
+- **提升层**：工具（多机浏览器路由）／安全（默认放开 vs 最小权限）。
+- 触发词：浏览器节点、失败重放、target=host、allowProfiles、attachOnly、remote CDP、stop 语义。
+
+
+## r1426B-4 · "操作成了"要用内容指纹证明，不用界面征候（来源：GitHub `ycnaFancy/douyin-auto-publish` README，2026-12-18 r1426B 实拉）
+
+- **★图像类结果校验＝64 位 dHash + 汉明距离 ≤8**：本地 png 与平台槽位缩略图各算一次 dHash，距离 ≤8 才算同图。被实测证伪的三种"看起来成功"：**弹窗关了 / 按钮亮了 / 尺寸对了**。→ 判据：凡是"上传了图/换了封面/贴了附件"，比内容，不比界面。
+- **★输入通道按控件类型选，错了就是静默失败**：React + Ace 这类 SPA 里 `el.value = x` 写不进去、`execCommand` 也不认，必须走真实输入通道（逐键/合成事件）。
+- **★点击通道按目标选**：点封面块用**页内合成 click**，点弹窗「完成」必须用**真鼠标**；反过来就"点了没反应"。
+- **★同构元素靠结构定位**：横竖两个封面槽 className 完全相同，按选择器必错位，要按位置/结构取。
+- **★默认停在不可逆动作前**：填完标题/简介/封面/合集后停在发布按钮，用户当轮明说"发"才点，点完核对结果。
+- **★凭据与运行态不入库**：专用 profile、含明文 `sessionid` 的 cookie 备份、闸门计数都首跑生成并 gitignore；doctor 的登录态检查会给**假阴性**，以"能读到内容管理页正文/作品数"为准。
+- **判重**：`像素指纹`/`汉明距离`/`合成 click`/`execCommand` 全库 0；`感知哈希` 既有 7 处是缓存/前缀哈希语境。**提升层**：工具（校验手法）/ 工作流（不可逆前停手）/ 可复用 Skill（判据表）。
+- 触发词：像素指纹、64 位 dHash、汉明距离 8、弹窗关了不算成功、execCommand 不认、合成 click vs 真鼠标、同 className 两槽位、停在发布前、doctor 假阴性。
+
+## r1426C-1 · "界面画完了"的判据是锚点 + 平台期，节点数只当空白页挡板（来源：GitHub `ycnaFancy/dshlauncher` README 36,066B，2026-12-18 r1426C 实拉）
+
+- **★锚点是输入框，不是节点数**：一次读回五个量（`readyState` / DOM 节点数 / `contenteditable` 数 / body 高度 / 标题）。就绪要 `readyState==='complete'`、`contenteditable>=1` **或** `textarea>=1`、节点数 `>=200`、body 高度 `>=200` 四条同时成立。实测：骨架屏 243–2208 节点且 `contenteditable=0`；主界面 7742–8058 节点、`contenteditable=1`、283 个 button。→ 判据：找"只有真界面才有、骨架屏没有"的元素当锚点。
+- **★节点数阈值只用来挡空白页，别当主判据**：门槛曾按本机 12,137 节点标成 5,000，换到 752 高的小屏机真实界面只有 2,134 节点，判据直接把正常页面报成"渲染超时"。→ 判据：绝对数量阈值必须按目标机器标定或压到极低，否则是过拟合。
+- **★四条命中只是"够得上"，还要等平台期**：命中后每 400ms 复核一次，**连续 2 轮节点数不再增长**才判就绪。实测后段是 2610 → 2619 → 10094 → 10358 → 12137 这种跳变，只复核一次会正好采到涨势中的稳定间隙（v2.4 因此在 2617 节点误判完成）。代价约 2–3 秒。
+- **判重**：`平台期` 既有 23 处均在上下文/路由语境；r1037A 讲服务级"多探针共享总预算"，本条讲**页面级锚点与增长平台**，分工不同。**提升层**：工具（就绪探针）/ 工作流（自动化启动串行）。
+- 触发词：界面画完没有、contenteditable 锚点、节点数阈值过拟合、连续两轮不增长、2610 到 12137 跳变、骨架屏有句柄、等平台期。

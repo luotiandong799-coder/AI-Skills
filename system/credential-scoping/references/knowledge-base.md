@@ -193,3 +193,49 @@
 **不一致就按显式策略拒**：host、port、path、profile、query、fragment 任一不符即拒绝；**从不扫描其他 profile** 去找匹配。
 
 **环境变量不跨界**：交接连接会忽略 `OPENCLAW_GATEWAY_TOKEN`/`OPENCLAW_GATEWAY_PASSWORD` 这类环境回退，避免 shell 里为另一个 Gateway 准备的凭据流进被选目标。判据：**凭据跟着 origin 走，不跟着人走**；"同一台机器"不等于"同一个信任域"。
+## r1416B-1 · 全局覆盖凭据的三处默认：环境变量方式官方不推荐、无 token 端点只能调一次、持久化默认关（来源：https://docs.n8n.io/administer/manage-credentials/credential-overwrites.md，5,435B，2026-12-18 r1416B 实拉；逐串命中 `This approach isn't recommended. Environment variables aren't protected in n8n, so the data can leak to users.` / `Without an auth token, the endpoint can only be called once for security reasons.` / `When disabled, overwrites remain in memory on the process that loaded them and n8n doesn't propagate them to workers or preserve them across restarts.` / `Credentials can extend other credentials.`；全库 `credential overwrite` 1 文件且仅一句，本条为增量补全）
+- **★覆盖 = 字段被平台值接管，用户看不到却自动生效**：`CREDENTIALS_OVERWRITE_DATA` 全局下发，Editor 默认隐藏被覆盖字段，用户点 "Connect" 走 OAuth 即可——client secret 不进用户视野。
+- **★三条默认各有代价**：① **环境变量方式官方明示不推荐**（`Environment variables aren't protected in n8n`，可泄漏给用户）；② 走 REST 端点时**若没配 `CREDENTIALS_OVERWRITE_ENDPOINT_AUTH_TOKEN`，端点只能被调用一次**（安全默认，二次调用被拒，要重复下发就必须带 token）；③ `CREDENTIALS_OVERWRITE_PERSISTENCE` 默认关——覆盖只活在**加载它的那个进程内存**里，不广播给 worker、重启即失，多实例必须显式打开并靠 `reload-overwrite-credentials` 事件下发。
+- **★父凭据一处配、子凭据全继承**：`googleSheetsOAuth2Api` extends `googleOAuth2Api`，在父上写参数，所有子凭据自动用。
+- **判据**：接管凭据前先问三句——用哪条通道下发（env 还是端点）？端点有没有 token？重启/多 worker 后还在吗？三问答不清就先别宣称"已集中管理"。
+- **与既有条分工**：既有 n8n 凭据条只有一句"全局设、用户不可见"；本条补**通道安全默认、一次性调用、持久化边界与继承**，重叠约 20%。
+- **提升层**：工具（凭据下发通道）／工作流（多实例一致性）。
+- 触发词：凭据覆盖、CREDENTIALS_OVERWRITE、端点只能调一次、重启就没了。
+
+## r1416B-2 · 跑的人是谁：触发跑＝最后发布者；个人凭据进团队项目别人只能看名字，项目凭据才不受发布者变动影响（来源：https://docs.n8n.io/administer/manage-credentials/use-personal-credentials-in-projects.md，6,922B，2026-12-18 r1416B 实拉；逐串命中 `For a triggered run (schedule, webhook, app event, and so on), it's the person who last published the workflow.` / `They keep working on a schedule even if the publisher's own access changes later.` / `n8n disables **Execute** and **Publish** for them` / `Agents use project credentials only`；全库 `acting user` 0、`最后发布者` 0）
+- **★两种跑的"人"不一样**：手工跑＝点执行的那个人；**定时/Webhook/应用事件跑＝最后一次发布这个流程的人**。所以"发布者换岗/权限被收"会连带定时任务失效。
+- **★项目凭据与个人凭据的寿命不同**：项目持有的凭据对该项目每一次运行都有效，**发布者本人权限后来变了也照跑**；个人凭据带进团队项目"只有你和被直接分享的人能跑"，别人在节点上只看到名字与归属（`Jane's Slack account`），且 `Execute` / `Publish` 被禁用。
+- **★Agent 只用项目凭据**：AI agent 与 Slack/Teams 集成还不能用个人凭据——把定时任务挂在个人凭据上等于给它埋一个"换人即断"的定时炸弹。
+- **判据**：交接或离职前，先查有没有"定时任务正跑在某个人的个人凭据上"；有就改成项目凭据，别等它某天静默失败。
+- **与既有条分工**：r1393C-3 讲"授权锚在创建者、改配置清空 origin"；本条讲**运行身份＝最后发布者**与凭据归属决定可见性，重叠约 30%。
+- **提升层**：安全（运行身份归属）／工作流（交接检查）。
+- 触发词：谁在跑、最后发布者、定时任务断了、个人凭据、项目凭据。
+
+
+## r1418B-2 · 会话级永久许可只有宿主能发；审批策略快照用哈希做乐观并发
+
+- **★`participant-session-grant` 作用域只能由网关发放**：`plugin.approval.request` 与 `exec.approval.request` **都拒绝**携带该作用域——插件不能给自己发"本会话永久允许"。没有这项能力时，待审请求只给 **Allow once** 与 **Deny** 两个选项；已记录的会话授权会显示成 `allow-always` 决定但不带作用域。
+- **★新字段按需下发，不破坏旧解码器**：`hasReviewEvidence`、`canDecide` 与证据字段只在客户端显式请求（`includeParticipation` / `includeReviewEvidence`）或声明 `approval-review-evidence` 能力时出现；普通投影、事件、列表与历史形状不变。
+- **★审批策略快照是乐观并发**：`exec.approvals.set` 带 `baseHash`；**已有快照必须提供 `get` 返回的那个哈希**，过期或缺失一律拒存；只在快照不存在时允许省略哈希。默认本地 CLI 总是带上自己观测到的哈希。
+- **判据**：插件文档里写"可以申请会话级允许"就是错的——那条作用域不归插件；改写审批策略前先 `get`，拿哈希再 `set`，否则并发覆盖会被拒（这是保护，不是故障）。
+- **提升层**：工具（作用域发放权、并发写保护）／工作流（审批策略变更流程）。
+- 触发词：会话级允许、allow-always 作用域、插件自批、baseHash、审批策略并发。
+
+## r1421B-1 · 审批与提醒的投递纪律：内容最小化 · 每发必校 · 静默而非排队
+
+- **★锁屏文本只给"有事要批"，不给细节**：审批推送用通用文案，**命令、工作目录、提示词、插件细节一律不进推送载荷**；点开跳到需要登录的 `/approve/<id>` 页面。→ 判据：**通知是"喊人"，不是"传话"**；把命令原文塞进锁屏，等于把执行面暴露给任何一个路过屏幕的人。
+- **★每次发送前重校一次授权，撤销即停投**：发送前复查配对设备的当前审批作用域、操作员角色、用户档案与审批可见性；**被撤销或降级的浏览器不用退订就停止收到审批推送**。→ 判据：**订阅不是授权**——订阅只说明"这个设备想收"，能不能收要按发送那一刻的权限算。
+- **★偏好从不授予权限**：通知偏好只决定"要不要打扰"，每次投递仍重查设备、角色、档案与会话可见性；**没有权威会话归属的多用户事件宁可抑制，也不广播给所有 operator**。
+- **★安静时段是丢弃不是攒着**：`quiet hours` 抑制匹配的发送，**不排队等时段结束再补发**——过期提醒比没提醒更坏。同类去重：自动化失败只算"定时任务失败"一条，**不再为同一 run 另发一条后台任务失败**；"Agent 完成"要等真正完成，**父任务等子任务不算完成**，且当前正在看该会话的设备不收这条推送（切走或隐藏后恢复）。
+- **与既有条分工**：r1418B-2 讲审批作用域归宿主、策略快照用哈希并发；本条讲**推送侧的载荷最小化与逐次重校**，重叠约 20%。
+- **提升层**：工具（投递前校验）/ 工作流（通知分级与去重）/ 可复用 Skill（敏感操作通知模板）。
+- 触发词：锁屏通用文案、载荷不含命令、发送前重校、撤销即停投、偏好不授权、安静时段不补发、同 run 只报一次。
+## r1425A-3 · 出口哨兵：真值不进日志，但未知哨兵形状必须拒发
+
+- **★凭据在解析时铸成进程内不透明哨兵，只有出程那一刻才换成真值**：模型 provider 凭据（SecretRef 支撑）在 model-auth 解析时铸成 `oc-sent-v2.<authenticated-ciphertext>.end` 形态的进程内哨兵；**auth storage、stream options、SDK 配置、日志、错误对象与多数运行期内省看到的都是它**；只有受保护的 model fetch 与本地 provider 健康检查在**每个请求离开进程前**把已知哨兵替换进 URL 与 header 值。
+- **★未知哨兵形状的值在发网络前直接拒绝请求**：宁可不发，也不把未解析的哨兵转给 provider；同时把已解析真值登记为**精确值日志脱敏**（纵深防御）。
+- **★哨兵不是进程隔离**：真值仍在同进程内存、并在最终适配层边界出现；未走 SecretRef 的明文环境变量完全不在该机制内。关闭开关（`OPENCLAW_SECRET_SENTINELS=off`/`0`/`false`）**只停铸造，不停精确值脱敏与受保护子进程的存储封印**。
+- **★同一引用后面轮换了值，保存偏好不会重读**：只改显示或 agent 偏好时可复用活动快照；在同一个 SecretRef 背后换了真值，必须显式触发一次 reload 才生效。
+- **判重**：`oc-sent-v2` 全库 0 命中；r1402A-3 讲"只在生效面校验 + owner 类降级三态"，本条讲**出口注入点与拒发**，重叠约 20%。**提升层**：工具（凭据注入时机）/ 工作流（密钥卫生检查单）。
+- 触发词：出口哨兵、oc-sent-v2、未知哨兵拒发、精确值日志脱敏、哨兵不是进程隔离、OPENCLAW_SECRET_SENTINELS、轮换后 reload。
+
