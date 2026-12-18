@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.15.0
+version: 1.16.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -487,14 +487,13 @@ modules: EI,TI
 - **判据**：把并发授权"合并成一次" ⇒ 第二个用户被静默当成第一个人的答复；只在成功时发 settled ⇒ 失败后界面永远停在"进行中"。
 - **提升层**：工作流（授权编排）／工具（并发与事件契约）。
 
-## r1345B-2 · 能力放置六级阶梯：先扩现成代码，新核心工具是最后一格（来源：同上；逐串命中 `Footprint ladder (take the highest rung that solves it): extend existing code → CLI command + skill → service-gated tool (check_fn answers reachability/opt-in, never per-session surface) → plugin → MCP server in the catalog → new core tool (fundamental, broadly useful, unreachable otherwise)` / `The core is a narrow waist; capability lives at the edges` / `Don't add core/plugin crossings: core never imports a specific bundled plugin, and plugins use only the published plugin API ... scripts/boundary_lint.py fails the test suite (not scripts/check) on new ones`）
-- **★阶梯从轻到重，取"能解决的最高一格"**：扩现成代码 → 命令 + 技能 → 服务门控工具 → 插件 → 目录里的 MCP server → 新核心工具；只有"基础、普遍有用、别无他法"才落最后一格。
-- **★门控工具只判"可达 / 是否授权"，不判"本会话该不该出现"**：把每会话裁剪塞进 `check_fn`，等于在工具面上加一个测不准的开关——工具集合随之抖动，缓存前缀也跟着碎。
-- **★核心是窄腰**：核心永不 import 某个具体插件，插件只用已发布的插件 API；越界由 lint 在测试套件里挡、存量进 baseline，不靠评审记性。
-- **★判据**：新能力先问三句——现成代码能不能扩？命令 + 技能够不够？已有入口是不是已经能做？三问中任一为"能"，就不许动核心。
-- **★提升层**：工作流（能力落位决策）+ 工具（越界机检）。触发词：footprint ladder、narrow waist、service-gated tool、boundary lint。
+## r1345B-2 · 能力放置六级阶梯：先扩现成代码，新核心工具是最后一格（全文见 `references/r1345B-2_能力放置六级阶梯.md`，本行仅留路由）
 ## r1358A-3 · 审批类型必须端到端保留：exec 与 plugin 不得从 ID 反推（来源：docs.openclaw.ai/plugins/sdk-channel-plugins/approvals，2026-12-15 r1358A 实拉；全文见 references/knowledge-base.md 同编号节）
 - **★`approvalKind` 全程透传**：原生客户端不得猜或改写 exec/plugin 路由；不同 kind 可暴露不同原生面；resolver 返回"先答者"为记录赢家，旧 `resolveMethod` 不得用于新原生动作。
 ## r1358C · flow 暴露成 MCP 工具时的四个环境开关（来源：docs.langflow.org/mcp-server，2026-12-15 r1358C 实拉；全文与逐串命中见 KB `r1358C-2`）
 - **★`MCP_SSE_ENABLED=false` 只关旧 SSE（message 端点返 404，streamable 不受影响）**；**★`MCP_SERVERS_LOCKED=true` 只锁非超管改连接，不影响内置 flow-as-MCP**；**★`ADD_PROJECTS_TO_MCP_SERVERS=false` 阻止工具面随项目数膨胀**；**★stdio 环境变量走 `ENV_ALLOWLIST` 白名单**。**提升层**：工具（MCP 暴露面治理）。触发词：legacy SSE 404、MCP_SERVERS_LOCKED、ENV_ALLOWLIST。
 ## r1407A-2 · 启动级硬闸：读配置的人能改回去的限制不是闸门（全文见 `references/r1407A-2_启动级硬闸.md`，本行仅留路由）
+## r1438B-1 · 权限洗白：文档、工具输出、记忆、委派元数据被当成"还能继续用的许可"（来源：arXiv 2612.28569《CapProof》，2026-12-17 提交，2026-12-19 r1438B 实拉；逐串判重 `ExecutionLease` 0 · `CapProof` 0 · `authority laundering` 2 处均为攻击面清单里的一句名词（r323C 记忆投毒），无防御机制）
+- **★授权链只能从结构化 grant 长出来**：文档/工具返回/记忆/委派元数据都不是许可，只是"动作的证据"；跨主体转移必须类型化**只收窄不扩张**，并绑定规范动作，换参数即失效。
+- **★能力可消费、一次性**：ledger 先预留 capability 再签发 sink-checked 的 ExecutionLease——副作用在出水口校验，而非在入口信任；agent 与证明合成器一律不可信，只有确定性 verifier 是信任根。崩溃/重试用例最坏只发一个 lease、不自动重试，未知外部效果状态须人工确认。
+- **量级**：400 例两轮确定性复现，200 攻击中 185 达安全终态、其余 15 个最多一 lease；200 良性对照全提交；封存 50 攻击零未授权效果。**判据**：凡"读了这段内容就去执行"的路径都要过授权链。**提升层**：可复用 Skill（授权链设计）／工具（lease 校验）。触发词：权限洗白、capability 衰减、ExecutionLease。
