@@ -5407,3 +5407,18 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★"恢复"手段选错会放大故障**：对 browser-level `Page.reload` 实测 renderer 一秒内崩溃，正确做法是关 `dsh-app` target 由宿主重建页面，故 `--auto-revive` 默认关闭；单实例锁要能接管已死 PID 的陈旧锁（与 r1259C 互补：那条讲别把锁当存活证据，本条讲可安全接管）。
 - **判重**：`合成层`/`堆外分配器`/`增长门控` 在桌面渲染内存语境 0 命中；与既有"上下文压缩"分工——那条减 token，本条减进程内存。**提升层**：工具 / 模型（长会话可用窗口）/ 工作流（两分法排查）。
 - 触发词：长会话内存暴涨、合成层 texture、350MB 降到 37MB、堆外页不归还、压力通知回收、增长门控、Page.reload 崩 renderer、陈旧锁接管。
+
+## r1432B-1 · 排障库的检索面要等于"用户手里那份报错原文"：条目五段固定，分类只做二级过滤（来源：deepseek-plugin.org `/errors` 134,060B 与 `/errors/<slug>` 单品页，2026-12-18 r1432B 直连实拉；逐串命中 `Paste any status code or error message to jump straight to root cause`、`01 · Symptom`、`02 · Root Cause`、`03 · 30-Second Diagnostic Command`、`04 · Verified Fix`、`Related Errors`）
+
+- **★索引键＝可粘贴的错误字面值**：条目标题首字段就是错误码原文（`UNKNOWN_MODEL`、`HTTP 429`、`EADDRINUSE :3080`、`PSSecurityException`、`FIM_THINKING_CONFLICT`），页面入口是"粘贴任意状态码或报错跳转"，而不是先选分类再翻页。分类（api / dsh / plugin）与严重度（critical / high / medium）只作**二级过滤字段**。
+- **★五段固定骨架**：①Symptom 一行现象 ②Root Cause 根因 ③**30 秒诊断命令（单条可复制）** ④Verified Fix（编号步骤 + Copyable Fix）⑤Related Errors 互链相近错误。缺③＝只讲道理不能定位；缺⑤＝同族错误被反复搜到。
+- **★判据**：写 runbook 前先问"用户手里能粘贴什么"，把那串原文做成一等检索键；每条必须能用一条命令把范围缩到一类。
+- **判重**：`Related Errors` 1 命中（非同域）、`错误百科` 0、`错误库` 0；与 r646C「诊断命令取生效面」互补——那条讲命令**取什么值**，本条讲条目**怎么组织、按什么检索**。重叠 <25%。
+- **提升层**：工作流（排障库结构）/ 可复用 Skill（错误条目模板）。触发词：错误百科、粘贴报错直达、Symptom/Root Cause/Diagnostic/Fix、Related Errors 互链、错误串作索引。
+
+## r1432B-2 · 错误条目必须带"受影响版本下界"，跨版本修法显式写 All versions（来源：同上 `/errors` 列表 + `/errors/plugin-installed-wrong-profile`「Updated 2026-12-11 / DeepSeek Harness Profiles」）
+
+- **★版本字段三态**：`>= v0.2.2-rc.5`（`ERR_NODE_VERSION` 只在升级后才出现）、`v0.2.2+`（移动端 UI、历史导入）、`All versions`（`MISSING_CREDENTIAL`）。没有版本锚的条目，宿主一升级就会把"早已修好的老问题"重新翻出来查。
+- **★判据**：每条错误双日期/双版本字段——`Updated`（最后验证日）+ `Affected`（版本下界）；两者都缺就标"未核实"，不许写成"这是通病"。
+- **判重**：`受影响版本` 5 命中（均为泛化表述，未落到错误条目必填字段）、`All versions` 0 命中。重叠 <20%。
+- **提升层**：工作流（错误库字段规范）。触发词：受影响版本下界、All versions、Updated 字段、升级后复现。

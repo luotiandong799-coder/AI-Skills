@@ -209,3 +209,20 @@
 - **★知识层不进代码**：把"怎么取数、取哪个字段、返回什么结构"写在 Skill 里，改知识不用改 agent。
 - **判重**：`Command → Agent` 0 命中；`三层分工` 15 命中但指其他域（文档/项目分工）；与 §r1430A-2（覆盖清单）分工：那条讲改既有系统，本条讲从零分层的职责边界。重叠 <20%。
 - **提升层**：工作流（入口/执行/知识分层）/ 可复用 Skill（agent 定义模板）。触发词：Command→Agent→Skill、入口只分发、Skill 工具位、maxTurns 示例、知识层不进代码。
+
+## r1432B-3 · "装成功"不等于"被加载"：插件可见性由当前 profile 决定，安装与启动必须同 profile（来源：deepseek-plugin.org `/errors/plugin-installed-wrong-profile`、`/glossary`，2026-12-18 r1432B 实拉；逐串命中 `omitting --profile web during installation`、`dsh plugin list --profile web && ls ~/.dsh/profiles/`、`dsh plugin --profile web add <plugin-spec>`）
+
+- **★profile 是隔离的配置集**（`~/.dsh/profiles/` 下分 web / tui / headless）：插件装进 A profile，在 B profile 里根本不存在——CLI 报 success、UI 无面板，不是安装失败，而是装错了面。
+- **★固定排障顺序**：①`dsh plugin list --profile web && ls ~/.dsh/profiles/` 一次看清"装哪儿了 + 有哪些 profile" ②重装写全 `dsh plugin --profile web add <spec>` ③**重启宿主 + 浏览器硬刷新**（只刷页面不重启无效）。
+- **★同族还有两种"装了不生效"，必须分开报**：build-allowance 拦截（需 build scripts 的 GitHub 包被 fail-closed）；重叠 bundle 导致重复服务注册（`Cannot read properties of undefined (reading 'prepare')`）。混成"插件坏了"会走错修法。
+- **判重**：`PLUGIN_NOT_LOADED` 0、`装到哪个 profile` 0；`--profile` 21 命中均为 CLI 参数泛用，未涉及"安装面≠加载面"这条因果。重叠 <20%。
+- **提升层**：工具（宿主插件管理）/ 工作流（装配后可见性核验）。触发词：装了不生效、装成功无面板、profile 隔离、dsh plugin list、build allowance 拦截、重复服务注册。
+
+## r1432B-4 · 工具挂死按"永不返回"治理：三根因清单 + AbortSignal 超时 + 结构化错误返回（来源：同上 `/errors/plugin-tool-call-hangs-timeout`）
+
+- **★症状形态**：模型调用第三方插件工具后**整轮永久 hang**，既无结果也无错误——不是慢，是**没有失败通道**。
+- **★三根因**：①未处理的 rejected promise ②子进程在等交互式 stdin ③插件内部缺 HTTP 超时。三者都不会自己抛错，"等结果"就变成无限等待。
+- **★运行侧四步**：取消挂死轮次 → 读终端日志定位**具体工具名**（不猜） → 禁用/移除该插件恢复工作区 → 上游提 issue。作者侧修法：加 `AbortSignal` 超时并返回**结构化错误**，不要 reject 后沉默。
+- **★判据**：外部工具接入前先问"它超时会不会返回"，把"无返回＝失败"写进调用契约；装配清单里每个工具都要有超时预算。
+- **判重**：`AbortSignal` 12 命中均为浏览器/网络请求语境，未用于"工具调用契约"；`TOOL_CALL_TIMEOUT` 0。重叠 <25%。
+- **提升层**：工具（调用契约）/ 可复用 Skill（插件接入自检）。触发词：工具挂死、整轮 hang、无返回、等 stdin、AbortSignal 超时、结构化错误返回。
