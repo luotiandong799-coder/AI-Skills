@@ -7525,3 +7525,11 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **与既有条分工**：既有条讲 webhook 投递的 Delivered/Not delivered/Unknown；本条讲**凭据交接的中间态与对账接口**，重叠约 25%。
 - **提升层**：工作流（一次性凭据的交付协议）／工具（对账接口优先于本地推断）。
 - 触发词：配对码过期、deliveryUncertain、setupStatus、一次性凭据、交付未确认。
+
+## r1421A-2 · "文件已生成"到"文件已送达"之间有四道实际闸（来源：docs.openclaw.ai `help/faq/media-and-attachments` 1,826 B，2026-12-18 r1421A 实拉；逐串命中 `Outbound attachments from the agent must use structured media fields` / `images resize to a max side of 2048px` / `detects archive formats from file bytes, not from the filename extension alone` / `This is not a secret scanner` / `limits local-path sends to workspace, temp/media-store, and sandbox-validated files`）
+- **★交付体必须走结构化媒体字段**：`media`/`mediaUrl`/`path`/`filePath` 之一；正文里写一句"图在 /x/y.png"不算送达。→ 判据：**回执看结构化字段，不看叙述**。
+- **★图片会被重采样到最长边 2048px**：交付前按这个上界决定要不要另给原图路径；像素级验收（小字、细线）必须走文件而不是聊天预览。
+- **★压缩包按字节判类型，不按扩展名**：gzip/zip/tar/7z 由文件内容识别，改后缀骗不过，也意味着"看起来是 png 的 7z"会被当压缩包放行。
+- **★它不是秘密扫描器**：压缩包成员不会被查密钥，`secret.txt`、`config.json` 只要类型校验通过就能被当附件发出——敏感文件必须移出可读路径，或把本地路径发送收窄到 `workspaceOnly=true`（只允许工作区、temp/media-store 与沙箱校验过的文件）。
+- **与既有条分工**：既有"远程附件只认公开 https / 本地路径要过读策略"讲入口，本条讲**发送前的四道实际闸与一个假防线**，重叠约 45%。
+- **提升层**：工具（投递通道）/ 工作流（交付前自检）/ 可复用 Skill（敏感件不外发的判据）。触发词：结构化媒体字段、2048、按字节判压缩包、不是秘密扫描器、workspaceOnly。

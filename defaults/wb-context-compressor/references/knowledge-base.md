@@ -12850,3 +12850,11 @@ r541A–末轮全部沉淀区章节已下沉 `references/knowledge-base.md` 末�
 - **与既有条分工**：既有"整份省略并告警"（r1178C/r191）讲的是**超预算配置文件的准入**；本条讲**输入附件的两档缺失口径**，多了"当前硬错/历史软省略"和"省略不动存储"。
 - **提升层**：工作流（输入装配）／可复用 Skill（缺失处置口径）。
 - 触发词：附件丢了、历史图片没了、缺图、静默丢。
+
+## r1421A-3 · 会话不会自己换：压缩、重置、空闲轮换三件事必须分开说（来源：docs.openclaw.ai `help/faq/sessions-and-chats` 9,093 B，2026-12-18 r1421A 实拉；逐串命中 `and compaction bounds the active model context as conversations grow` / `since the last real interaction, not heartbeat/cron/exec system events` / `to guide the summary` / `Usually means the session history is stale or corrupted`）
+- **★默认不自动换会话**：`sessionId` 保持不变，压缩只约束"进模型的上下文"，不改会话身份；要换必须显式 `/new`、`/reset`，或显式开 `daily`（在 `atHour` 按网关主机时间轮换）/`idle` 自动重置。
+- **★空闲计时只认"真实交互"**：`idleMinutes` 从最后一次真实交互起算，**heartbeat/cron/exec 这类系统事件不算交互**。→ 判据：**用后台活动驱动重置的系统永远不会重置**，看着有配置其实没生效。
+- **★上下文过大分两档处置**：要保留对话就 `/compact <instructions>`（指令用来引导摘要方向），要彻底重来才 `/new`；两者不是同一件事，混用会把"压缩没做好"误判成"会话坏了"。
+- **★长期会话的历史损坏有特征症状**：provider 报 `tool_use.input` 字段缺失一类校验错，通常是历史陈旧或工具 schema 变更留下的残骸，正解是开新会话，而不是反复重试同一轮。
+- **与既有条分工**：既有条管"何时压、压什么、怎么记账"，本条管**会话生命周期与重置口径**（含 idle 计时的排除项），重叠约 30%。
+- **提升层**：工作流（会话治理）/ 工具（重置与压缩的开关）。触发词：会话不会自动重置、idleMinutes 不算心跳、/compact 带指令、tool_use input 缺字段、历史损坏。
