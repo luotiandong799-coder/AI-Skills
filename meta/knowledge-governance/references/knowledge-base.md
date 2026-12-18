@@ -1781,3 +1781,18 @@ d 为阻尼系数（PageRank 惯用 0.85），迭代至收敛。★与 TF-IDF �
 - **与既有条分工**：r1397C-4 的 spool 是**投递事件日志**（要跨重启保留、要续），本条是**迁移暂存**（必须一次性），两者语义相反，别互相套用。
 - **提升层**：工作流（迁移协议）／可复用 Skill（"脚手架不可续跑"判据）。
 - 触发词：迁移中断、能不能接着跑、暂存文件、rename 归档。
+## r1425B-1 · 知识库里"谁能问什么"要写成双向路由元数据，不是标签云
+
+- **★实体页带稳定身份 + 双向路由提示**：`entityType`（person/team/system/project）· **`canonicalId` 是跨别名与导入的稳定身份键** · `aliases`（名字、handle、标签都归一到同一页）· **`bestUsedFor`（适合问什么）与 `notEnoughFor`（不足以支撑什么）成对声明** · `lastRefreshedAt` **与页面编辑时间分开记**（来源刷新 ≠ 你改过字）。→ 判据：只写"擅长 X"是标签；写出"不足以支撑 Y"才是路由。
+- **★`personCard` 显式写"该问"与"别问"**：`handles/socials/emails/timezone/lane/askFor/avoidAskingFor/confidence/privacyTier` 一组字段，把"这个人适合问什么、不要拿什么去烦他"变成可检索字段而不是口碑。
+- **★关系是带权重的类型化边**：`relationships[]` 每条含 `targetId/targetTitle/kind/confidence/evidenceKind/privacyTier/note`——**边要能说明它凭什么成立（evidenceKind）与有多可信**，否则关系图会退化成链接列表。
+- **判重**：`bestUsedFor`/`notEnoughFor`/`askFor`/`personCard` 全库 ≤1 命中；r1177A 已落"claim 带状态/置信/证据权重"的信念层，本条只落**实体路由元数据与关系边**，重叠约 15%。**提升层**：工作流（人物/项目知识库结构）/ 可复用 Skill（实体页模板）。
+- 触发词：canonicalId、aliases 归一、bestUsedFor、notEnoughFor、lastRefreshedAt、personCard、askFor/avoidAskingFor、关系边权重。
+
+## r1425B-2 · 隐私分层是"非 public 一律进复核清单"，且用联系方式前必须先过目录与单页
+
+- **★`privacyTier` 的判定是黑名单式**：只有 `public` 视为无需复核；**任何其他值（`local-private`/`sensitive`/`confirm-before-use`）都会在 `reports/privacy-review.md` 里被标出来**。→ 判据：默认不是"可公开"，加一个新枚举值等于自动进入待复核队列，而不是被静默放行。
+- **★取用顺序是先目录、再单页、后用**：人物 wiki 先读 `reports/person-agent-directory.md`，**再 `wiki_get` 打开该页**，之后才使用联系方式或"推断出的事实"。→ 判据：目录只用来定位，**结论与联系方式必须回到单页确认**，防止把索引摘要当事实。
+- **与既有条分工**：本条只落"隐私分层的默认拒绝 + 取用三段顺序"；claims 的置信与证据权重见 r1177A。**提升层**：工具（取用路径）/ 工作流（涉隐私问答前的三步）。
+- 触发词：privacyTier、privacy-review.md、非 public 即复核、先目录后单页、联系方式取用闸。
+
