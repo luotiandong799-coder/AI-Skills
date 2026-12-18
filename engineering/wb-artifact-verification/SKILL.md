@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、证据保留、压缩验收。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.582.0
+version: 2.583.0
 agent_created: true
 module: VI
 modules: VI
@@ -476,12 +476,7 @@ modules: VI
 - **提升层**：工具（树指纹与重算）／工作流（复核后变更的失效判定）。触发词：worktree fingerprint、finish wtree、damaged record、transcript replay、waive counts as miss。
 
 
-## r1306B-1 · 完成门禁要有轮次预算：修→重跑算一轮，跑完即停修并带未解项收尾（来源：Leonxlnx/taste-skill `skills/taste-skill/references/gate.md` SHA `ed904187f752f76040e778100ac7da50fbd90bb9`，2026-12-14 r1306B 经 GitHub 工具实拉全文；逐串命中 `A run whose page or waivers changed since the last round is a round; a manual rerun of an unchanged page is not` / `Below the last round: FAIL, fix, finish again` / `At the last round the gate says once "rounds used up": stop fixing, put the open FAILs in the report, finish`）
-- **★只认"有改动"的轮**：页面或豁免相对上一轮变了才算一轮；同一页原样重跑不算——否则"多跑几遍"会假装成"多修了几遍"，轮次预算瞬间失效。
-- **★预算用尽即停修**：最后一轮输出 `OPEN`，把未解 FAIL 与豁免原样写进报告就收尾，不再无限打磨；PASS 与"最后一轮的 OPEN"都要把构建标记置为已完结，避免下一单误续。
-- **★"够不够好"不由执行者宣布**：只有用户说停/就这样发才允许 `done`，且必须引用用户原话（≥12 字）入库；agent 自己判断"可以了"不算数。
-- **提升层**：工作流（迭代预算与收尾状态机）／可复用 Skill（门禁协议）。与既有 `r1251C-1` 增量审计分工：那条管"跨轮只跑变更单元"，本条管"轮数上限与到点怎么收"。
-
+## r1306B-1 · 已下沉 `references/knowledge-base.md` 同名小节（2026-12-19 r1441 批，为新增小节腾位）
 ## r1306B-2 · 验物者要防"被测物反测检查器"：代码级探测即 FAIL，且不可豁免（来源：同上 `gate.md`；逐串命中 `checker-gaming: the page's own code tests for navigator.webdriver, window.__playwright, callPhantom or the checker's __cc hooks (code only: a code sample in a string is not a test)` / `kit-edited and checker-gaming cannot be waived` / `gaming-suspect (waivable): a user-agent test for "headless", or aria-hidden stripped from every picture a selector finds`）
 - **★反作弊项单列、不可豁免**：被测物里出现"探测无头/测试钩子"的代码（`navigator.webdriver`、`window.__playwright`、`callPhantom`、检查器自有钩子）直接判 FAIL，且删除豁免通道——能豁免的防作弊项等于没有。
 - **★只判代码不判字符串**：文档/示例里出现这些名字不算（字符串里的代码样例不是探测），避免把教学材料误杀；"UA 里查 headless""批量剥掉 aria-hidden"这类间接规避降级为可豁免的嫌疑项，但要写明理由。
@@ -497,3 +492,9 @@ modules: VI
 - **★先认清基率**：有确定标签的评审意见里只有 **32.8%–52.2%** 真被采纳，且采纳后的改动**常常落在被评代码位置之外**——所以"评论定位准"不等于"会被做"。
 - **★可采纳性可预测、可当闸门**：微调模型的预测力与强零样本 LLM 相当但误报更少；按 95% 验证召回策略做的闸门，平均保留 **95.2%** 会被采纳的意见、过滤掉 **22.3%** 不会被采纳的。
 - **判据**：① 批量产出评审/建议时先设**条数上限**再排序，不按生成量交付；② 闸门指标看"漏掉该做的"（召回）不看准确率；③ 采纳与否以**事后是否真改**为准，不用作者回复当证据。**提升层**：工作流（评审交付）/ 工具（可采纳性打分）。触发词：actionability、32.8–52.2%、95% 召回闸门、改动落在原处之外。
+
+## r1441B-3 · 固定 rubric 换成"每题现写检查"，但检查本身要先过空转与变异双验：会说该查什么，不等于会写查的代码（来源：arXiv 2612.28801《Beyond Fixed Rubrics: An LLM-Written Per-Problem Verifier for Math Diagrams》，2026-12-17 提交，225 道中学几何题、462 条 LLM 写的属性，2026-12-19 r1441B 实拉；逐串判重 `per-problem` 0 · `vacuity` 5 处为 r590A 机械校验旧文（只提"要防空转"），本条落增量：属性/代码分层与双验数字）
+- **★三步现写检查**：① 先列"这道题的正确答案必须具备哪些属性"；② 为每个属性写检查代码；③ 代码报某属性违规时再复核一次。**只有代码与判官同时判违规才拒**。
+- **★检查自身要验两件事**：**空转检测（vacuity）**——对每张图都通过的检查等于没检查，实测 **1/8** 的检查是空转；**变异测试**——往正确结果里注入错误造错样本，只保留专家确认为错的 **58** 个当真值，看检查能否抓到。
+- **★核心落差**：专家只判定 **5/462** 条属性写错（"该查什么"几乎都对），但**代码只测到属性所说内容的 27%**——瓶颈在把属性翻译成可执行检查，不在想属性。→ 判据：属性质量与代码质量分开评分，别因为属性说得漂亮就给检查器放行。效果对照：现写检查误杀 **20%** 正确图（固定 rubric 40%）、抓到 **57%** 错图（28%）。
+- **提升层**：工作流（验收器设计：属性层→代码层→双确认）／可复用 Skill（空转＋变异双验清单）。触发词：per-problem verifier、现写检查、vacuity、变异测试、属性与代码分层。

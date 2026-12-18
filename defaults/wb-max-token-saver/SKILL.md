@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.225.0
+version: 1.226.0
 module: CI
 modules: CI
 ---
@@ -470,14 +470,7 @@ modules: CI
 - **★字面文本要关插值**：`interpolate: false` 保原文（例如形如变量的目录名）；否则路径里的 `{{...}}` 会被误当变量替换。
 - **分工**：r1259B-2 / r1240A-1 管"稳定前缀 vs 易变后缀、哪些动作破缓存"；本条管**每步装配时只允许刷新哪一层**，重叠约 50%，独有增量约 50%（分层刷新白名单 + 快照仅在变更时落历史）。→ **提升层**：工具（装配层白名单）／工作流（提示改动先问"这层要不要每步重算"）／可复用 Skill（三问：这事实每步都变吗、它进的是分节还是上下文、刷新会不会带全量重跑）。触发词：cache-safe counterpart、runtime context snapshot、providers do not rerun、required context、interpolate false。
 
-## r1319B-1 · 溢出落盘是降级不是失败：保头保尾、存不下就退回内联、别把成功调用变成错误（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/spill.md`，SHA `5a6eb91c8dc3932ab56bd7afc4a4cc60b509180d`，2026-12-14 r1319B 经 GitHub 工具实拉全文；逐串命中 `replaces an over-maxInlineTokens text/image result with ordered head/tail content and a spill address` / `best-effort: a save failure keeps the original inline result rather than turning a successful call into an isError` / `The seam owns storage only: no retention policy, no tool-result replacement, no retrieval/search API`；全库 `落盘` 0 · `best-effort` 0 · `isError` 0 · `头尾` 0）
-
-- **★超限替换成“有序头尾 + 地址”，不是砍中间了事**：超过 `maxInlineTokens` 的文本/图片结果换成按顺序保留的头段与尾段，同时附上落盘地址；正文中间被省掉但两头在场的推理链不断。→ 判据：**只留开头不带地址 = 上下文省了，信息永久丢了**。
-- **★存不下就退回内联，绝不报错**：保存失败（权限、磁盘满、后端不可用）时**保留原内联结果**；把一次成功的工具调用改成 `isError`，是拿可用性换成本，亏本买卖。→ 判据：**为了省 token 让调用失败 = 优化变成了故障源**。
-- **★存储只管存**：这一层不做保留策略、不做结果替换、不做检索 API；替换与否归消费方决策。→ 判据：**存储层顺手删旧件 = 别人还在引用的地址被清掉**。
-- **★两套口径分开记**：预算按 token（`maxInlineTokens`），账按字节（落盘返回精确字节数）；别拿字节当预算、也别拿 token 当存储量。→ 判据：**口径混用 = 该落的没落、该留的被落**。
-- **分工**：本技能既有节管节省率与装配刷新；`wb-tool-governance` r1319A-3 管就地裁剪；本条管**超限外置**，重叠约 20%。→ **提升层**：工具（落盘降级分支）／工作流（大输出先截后存）／可复用 Skill（三问：超没超、存不下退回了吗、地址带了吗）。触发词：spill policy、ordered head/tail、best-effort save、inline fallback、storage-only seam。
-
+## r1319B-1 · 已下沉 `references/knowledge-base.md` 同名小节（2026-12-19 r1441 批，为新增小节腾位）
 ## r1319C-2 · 状态条投影不是定价：三个字段来自三个时刻，只作展示、不作门控或计费（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/subsystems/token-meter.md`，SHA `1aa56a8d2412ee44f1c2cd30123ec0693d54bc7d`，2026-12-14 r1319C 经 GitHub 工具实拉全文；逐串命中 `deliberately NOT one atomic request observation: each is a last-wins record of a different moment` / `Switching models can therefore pair a fresh capacity with the previous route's pressure until the next request reports usage` / `the value is a user-facing reference, not a billing or gating input` / `Response output is excluded, so this does not grow as the current turn streams` / `compaction reports no usage of its own`；全库 `投影` 0 · `projectedTokens` 0 · `last-wins` 0 · `原子观测` 0 · `门控` 0）
 
 - **★三个字段是三次采样，不是一次观测**：压力、预测、窗口各是不同时刻的 last-wins 记录；切模型时**新的容量会与旧路由的压力配在一起**，直到下一次请求上报用量。→ 判据：**拿它当计费依据或压缩阈值 = 用一个根本不存在的观测下判断**。
@@ -498,3 +491,10 @@ modules: CI
 ## r1437A-4 · 把"要不要调用 LLM"当成本问题：确定性规划器跑常规、LLM 只解释偏离，事后把结论固化成模型修订，token 降一个数量级（来源：arXiv 2612.20708，2026-12-13 提交，2026-12-19 r1437A 实拉；逐串判重 `reasoning as a cost` 0 · `2612.20708` 0）
 - **★两种省法的分工**：**在线选择性重规划**（偏差揭示出即时可用的替代路径时）只救当前这一轮；**episode 后收敛成模型修订**才能利用反复出现的潜在结构，把推理成本摊销到后续同类任务。已知的数值量优先走统计自适应，不必调 LLM。
 - **量级**：选择性推理 + 持久模型修订，在多个域把 LLM token 支出降**一个数量级或更多**且任务表现保持；修订要配**统计验证闸**，防止瞬时/非平稳效应被固化成永久规则。
+
+## r1441B-2 · 少 token 不等于少计费：压缩要按"缓存复用 + 建文件成本"算总账（来源：arXiv 2612.28833《SkillZip Pro Max: Bridging the Last Gap from Skill Compression to Real Billing Cost Savings for Self-Evolving Agents》，2026-12-17 提交，2026-12-19 r1441B 实拉；逐串判重 `SkillZip` 6 处为 Pro 版旧文（只压 token），本条只落增量：缓存感知计价、公共前缀、重压缩阈值）
+- **★压缩必须保留"推理缓存能复用的输入"**：把重复指令压掉、却打乱了稳定前缀，token 降了而计费不降甚至上升。
+- **★按选项算总账，缓存/未缓存分开计价**：对每个"仍满足技能要求"的压缩方案，tokenize **完整请求**，分别算缓存 token 与未缓存 token，再叠加"重建文件的成本"与"处理输入的成本"。
+- **★私有分支共享的指令提到公共前缀**：不同分支的请求因此能命中同一段缓存，而不是各自带一份。
+- **★重压缩要过阈值**：技能演进时更新立即生效，但只在"预期节省 > 重压缩成本 + 重处理已缓存 token 的成本"时才整体重压。
+- **判据**：报"省了多少 token"没有意义，要报"省了多少钱"；做技能/提示压缩时先画稳定前缀（系统提示＋工具定义＋不变段），把易变段放后面。**提升层**：工具（计费感知压缩器）／工作流（压缩后的计费回归）。
