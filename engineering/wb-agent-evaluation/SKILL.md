@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.252.0
+version: 1.253.0
 module: VI
 modules: VI
 ---
@@ -83,15 +83,7 @@ modules: VI
 - **错误判定优先级**：工具结果里显式的 error 标志优先于返回文本里的关键词；显式 error 块一律算失败；无 error 标志时才做文本错误检测（避免一次成功读取因为正文含 “failed” 被误判）。
 - **提升层**：模型（证据判定）/ 工作流（重试与验收）。
 
-## 十、模型指纹：主动开放题 + 词对似然，能认模型也能认小版本漂移（r1212B-2）
-来源：WaytoAGI 转载《如何判断一个大模型是哪个模型》（全文见 `references/knowledge-base.md`）。
-
-- **指纹靠主动探针**：在同一组开放题上让候选模型各答一遍，建“模型×题×多份回答”参考库；不要拿历史流量当样本（prompt 分布与采样参数不可控）。
-- **十题同框**：30 道候选题、每题 4 份，按“模型间差异 ÷ 自身不稳定”排序选 10 道；一次请求装十题，用 `[[1]]…[[10]]` 切分，确保同一采样上下文；换批新样本复核规则，防止第一轮 AUC 0.92、第二轮掉到 0.48 的过拟合。
-- **打分**：统计参考回答的词频与相邻词对频率并平滑 → 待测回答逐词打分 → 按词数取平均 → 十题相加 softmax；相近模型加两两对决，至少两次请求再看结论。
-- **三态结论**：一致 / 不一致 / 判不准；证据不足不许硬给名字。
-- **新模型看新颖度**：库内 0.01–0.03、新模型 0.16/0.24，阈值 0.10；但小版本静默更新看“得分差/标志短语出现率的时间变化点”，6–8 份样本九成以上检出，单看新颖度约三成。
-- **提升层**：模型（版本识别）/ 工作流（探针建库→检测→三态归因）/ 可复用 Skill（指纹协议）。触发词：模型指纹、主动探针、十道题、四份样本、[[1]]、按词平均对数似然、词对频率、softmax、判不准、新颖度 0.10、静默小版本、变化点。
+## 十、模型指纹：主动开放题 + 词对似然，能认模型也能认小版本漂移（r1212B-2）（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
 ## r1217B-1 · 性能数字先过“可比性”再谈快慢：两侧同生产配置、微基准要报端到端占比、说不清 limiter 就判 inconclusive（来源：GitHub `backnotprop/pstack`·`skills/benchmark-checklist/SKILL.md`（SHA `88546fa684c003625a13d61b975ced97b8fcb90e`）+ `skills/principle-explain-the-number/SKILL.md`（SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`），2026-12-10 r1217B 本轮实拉；逐串命中 `Run every side the way production runs it` / `If one side runs on defaults, you compared configurations, not implementations` / `A limiter that is a setting ... means that side is untuned` / `If you cannot tune it, do not pick a winner from that run` / `narrowing the claim to the code as it ships today does not fix this, because they adopt the option, not today's settings` / `measure the end-to-end path a user waits on` / `A helper that takes 1% of a request can make the request at most 1% faster` / `Call the verdict inconclusive when you claim a difference but cannot name the limiter, when a side ran untuned, or when you could not check questions 4 and 7` / `Keep a PR body to one primary number`）
 - **★“两侧同生产配置”是可比性的前置条件，不是细枝末节**：每一侧都要按生产环境跑——release 构建、生产 flag 与环境、批处理与事务设置、连接池、缓存冷热、同版本同数据；**只有一侧跑默认值，比较的是配置而不是实现**。→ 判据：**若 limiter 本身是一个设置（逐行提交、debug 构建、缺索引），那一侧就是未调优**；先调优再复测，调不了就不许从这次跑里选赢家。**把结论缩窄成“按今天上线配置”也救不了**——用户采用的是那个选项，不是今天的设置。
@@ -496,3 +488,8 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★用世界模拟器替代可执行环境**：让 LLM 直接模拟工具交互的观测，省掉昂贵真实环境，才跑得起定向合成。
 - **★只做 SFT 也够**：合成目标轨迹 + 历史数据混合，Qwen3-8B 在 MCP-Universe **+26.80%**、MCP-Atlas **+34.31%**、Claw-Eval **+17.24%**、Toolathlon **+5.91%**，超过同规模 agent 训练基线。
 - **判据**：补强前先把"错在哪类子能力"写成树上的节点；写不出子节点＝还没定位，直接加数据只是赌。**提升层**：工作流（诊断驱动补强）／可复用 Skill（能力树拆解）。触发词：能力诊断、子能力节点、定向合成、世界模拟器。
+## r1439A-1 · 步骤级打分先过"捷径检验"：只用语料/位置/长度就能拿高分，指标测的不是推理（来源：arXiv 2612.29403《Curse of Corpus: Do Models Reason Beyond Counting and Composition?》，2026-12-17 提交，2026-12-19 r1439A 实拉；逐串判重 `A[hazard]` 0 · `吸收标签` 0 · `位置捷径` 0）
+- **★吸收标签放大捷径**：把首个错误之后每步都标错（absorbing labels）后，只读"这一步排第几"的打分器 pooled AUROC **0.9228**，高于微调 31B verifier 的 **0.9151**；跨语料池化还奖励"认出这段来自哪个语料"。仅施加吸收标签就能把纯位置分抬 **0.3124**。
+- **★A[hazard] 三同配对**：每题只留到首个错误，且只与"同语料、同位置、同长度"的正确步骤比。由语料+位置+长度拼出的打分器必然 **0.5**，两个真 verifier 留 **0.7723 / 0.7304**；换标签口径头条数不变。
+- **判据**：出分前先跑**零文本基线**——只用元数据（来源、位置、长度、时间）能拿高分，即指标在奖励捷径；下游校验用预先登记的 best-of-8（只看最终答案），头条指标 18/19 一致，pooled AUROC 仅 13/19、按语料平均 11/19。
+- **提升层**：工作流（评测口径）／可复用 Skill（捷径检验）。触发词：吸收标签、位置捷径、语料捷径、A[hazard]、零文本基线、三同配对。

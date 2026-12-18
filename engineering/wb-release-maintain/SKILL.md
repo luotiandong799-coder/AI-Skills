@@ -11,7 +11,7 @@ description: >-
   aes-256-gcm、MAX_BYTES_OVERHEAD、CBC fallback、多段推送第二段被拒、stable vs beta tag、renovate 只取稳定、apiKeyId
   计数键、轮换不重置预算、ms_outlook 重命名、回调 URI 变化、required_mcp_variables、默认租约载体、重启丢租约、active_slots 不释放、os.path.exists
   对远端恒假、python_version.txt unknown、加入与移除判据不对称、发布提交重解析锁、release 夹带依赖升级、缓存失效、先删叶子再删父。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.223.0
+version: 1.224.0
 agent_created: true
 sources:
   - Claude Code 自动化 Skill 清单（Changelog Miner + Release Notes + Dependency Guard，用户提供文章 2026-09-17）
@@ -90,14 +90,7 @@ modules: EI
 - **★导出落地依赖 File Store，迁移计划必须把它算进去**：归档写到项目 File Store，所以套餐必须包含 File Stores；不含则导不出来。判据：**迁移前置不只查权限，还要查存储能力**——否则到最后一步才发现没有落盘位置。
 - **提升层**：工作流（迁移配额与重导顺序）/ 工具（File Store 依赖前置）。
 
-## r1200B-1 · 冷启动预热只省"导入与建图"，不省单次运行：先判断进程是否长命（来源：docs.langflow.org `lfx-prewarm` 32,074B，2026-12-09 r1200B 实拉；逐串命中 `pre-warms core component imports` / `no benefit for single-shot` / `--freeze` / `not fork-safe` / `--skip-run`）
-
-- **两层预热**：① 核心导入——导入内置组件类，并跑一个**无网络、无线程**的小流程来预热图执行机制；② 流程预热——构建或完整执行指定 flow JSON，把该 flow 的热度拉到最大。
-- **实测拆开看**：冷启动总耗时 4,709ms → 预热 66ms（约 71×），但分阶段是 import 4,448→5.6ms（约 790×）、build 260→58ms（约 4×）、run 2.6→1.9ms（约 1×）——**预热几乎不改变单次运行时间，只砍导入与建图**。
-- **适用边界**：只对**长命进程**有意义（准备 fork worker、抓 warm snapshot）；`lfx prewarm` 对**单次 `lfx run` 调用无收益**。
-- **两个危险选项**：`--freeze` 在预热后 `gc.freeze()`，让 fork 共享 copy-on-write 堆；`--unsafe-run-may-leak-connections` 完整执行每个 flow 换取最大热度，但会**留下活连接、不是 fork-safe**；`--skip-run` 只导包不跑小流程。
-- → 判据：**先问"这个进程会不会复用"**——一次性命令别预热；要 fork 就别用会留连接的选项。
-- **提升层**：工具（预热命令）/ 工作流（部署冷启动预算）。
+## r1200B-1 · 冷启动预热只省"导入与建图"，不省单次运行（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
 ## r1200C-1 · 升级检查六状态：只有 SAFE 能自动写，CUSTOMIZED/RETIRED 必须人工决策（来源：docs.langflow.org `lfx-compatibility` 37,355B，2026-12-09 r1200C 实拉；逐串命中 `[OK]` / `[SAFE]` / `[BREAKING]` / `[BLOCKED]` / `[CUSTOMIZED]` / `[RETIRED]` / LFX 发布包内的 `component_index.json`（位于其 `_assets` 目录） / `langflow upgrade-check`）
 
@@ -496,3 +489,9 @@ modules: EI
 - **★** C（候选）／Q（资格证据）／P（准入发布）三者分离，`expected_sha` 不匹配在派发子任务**之前**就失败；P 只有授权与验证权，不能替代测试。
 - **★** SHA 只有两种语义：产品验证＝Code SHA、仅改发布日志＝Release SHA，不存在"第三种身份"。
 - **判据**：要发的 SHA、证据的 SHA、谁有权发，三者必须同一提交，否则停。**提升层**：工作流／可复用 Skill。
+
+## r1439A-4 · 归档≠能力保留：端点通过≠谱系连续，必须逐次交接门禁（来源：arXiv 2612.29296《Executable contracts and version selection govern capability retention in artificial intelligence agents》(TENET/OmniForge)，2026-12-17 提交，1,753 个冻结程序 / 1,358,528 次重放，2026-12-19 r1439A 实拉；与 r1222B-1「双向版本门」分工：那条管"新库不被旧版本打开"，本条管"跨代际每一次交接都不掉能力"；逐串判重 `交接门禁` 0 · `谱系连续` 0 · `端点通过` 0）
+- **★两个端点都过，中间全断**：只按目录清单筛，1,824 个目标里跨五代全程不中断的只剩 **1 个**——尽管有 **246 个**在首尾两端都能通过。
+- **★改按"每次交接"判连续性**：逐次交接门禁把 3,770 个端点可过任务的中途掉线数从 **419 压到 7**。
+- **★计算身份与资格授权分开**：程序内容哈希与"它被谁认证过"用两套正交哈希，换版本不会顺手继承旧资格；部署按"再次验证过的组合"选择，并保留回滚门。
+- **判据**：技能/程序升级只测"改前改后都能跑"是端点验收；要保留能力，得把谱系上每个相邻版本对都跑一遍，并记录丢在哪一次交接。**提升层**：工作流（代际验收）/ 工具（交接回归集）。触发词：谱系连续、逐次交接门禁、端点通过不等于连续、资格与内容分离。
