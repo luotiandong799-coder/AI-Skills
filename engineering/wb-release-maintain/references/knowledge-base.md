@@ -4151,3 +4151,10 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **提升层**：工作流（自动化写入边界）／工具（分支与推送策略）。
 - 触发词：自动提交范围、机器写仓库、force push、feature 分支、合了才生效。
 
+
+## r1423B-2 · 自愈的授权边界：只修"安装归属可验证"的那部分，验不了就留着停并写清原因（来源：docs.openclaw.ai `cli/doctor/recovery`，19,028 B，2026-12-18 r1423B 实拉全文；逐串命中 `Doctor can automatically refresh installation-only drift in a` / `records the reason and leaves the service stopped` / `leaves ownership uncertain`）
+- **★自动修复权来自"归属可验证"，不是来自"命令能跑"**：`doctor --fix` 会自动刷新**installation-only drift**，前提是受管服务是**可验证、可写的 packaged service**；**源码检出（source checkout）、部署方自有覆盖（deployment-owned overrides）、原生检查不可用**这三种情况**不授予自动安装修复权**——只报告不匹配与下一步动作。反过来，可修的东西很具体：**缺失的 `KillMode=mixed`、Scheduled Task 重启次数为 0** 这类已识别的陈旧原生策略，走更新器的**备份事务**再恢复服务；**未知的操作者改动与不确定的定义保留给人工复核**。
+- **★启动前先验归属＋离线态，"验不了就不启动"**：本地模式下独立修复会启动受管 Gateway，**但只在服务指向当前安装、且终检正面确认其归属与离线状态时才启动**；**检查失败、超时、或归属不明 → 记录原因、保持停止**，让操作者先 `gateway status --deep` 再决定。**不猜"大概是我的服务"就拉起来**。
+- **★中途丢权要停手并说明"定义现在是哪种状态"**：维护所有权在安装过程中丢失时，**停止后续安装或激活**，并在能验证替换件归属时恢复先前捕获的服务定义；警告里必须说明定义是**未变、已恢复、还是待查**；**未验证的恢复保持 recovery pending，不得声称"已安全重启"**。
+- **★两种修复时机权责不同**：**更新期的 Doctor 只报漂移，把发布交给 finalization**；**独立 `doctor --fix` 才动手**；remote profile 下**已停的本地 Gateway 保持停止**（不因为跑了一次修复就偷偷拉起来）。跨安装时用报出的 profile-aware `gateway install --force` 从**目标安装**侧和解，而不是就地改定义。
+- **判重**：既有 r1039A 系列只到"native service authority 丢失留 recovery pending"一句话；本条补**修复授权矩阵**（谁可自动修 / 谁只能报 / 什么条件下才启动 / 丢权后状态怎么表述），属增量合并。**提升层**：工作流（修复前先验归属）/ 工具（`status --deep`、`install --force` 的适用面）/ 可复用 Skill（"自愈只在归属可验证时发生"）。触发词：installation-only drift、packaged service、source checkout、deployment-owned overrides、ownership uncertain、leaves the service stopped、recovery pending、update-time vs standalone fix、profile-aware install --force。

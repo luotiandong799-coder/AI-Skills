@@ -544,3 +544,9 @@ modules: EI,TI
 - **★宿主自己拉起的子进程拿最小环境**：诊断/锁身份检查用的原生工具只带可执行路径、系统引导目录、临时目录与 locale/时区，**不继承 provider 凭证、应用 token、代理、运行时注入变量**。→ 判据：**降权要从"给子进程什么环境"开始**，而不是只在文档里写"请勿泄露"。
 - **判重**：`OPENCLAW_LOAD_SHELL_ENV`、`shellEnv` 全库 0 命中；五层优先级链与"工作区 `.env` 剥夺命名空间"全库 0 命中；与既有"只读配置/不可变配置"（Nix 模式）不同轴——那条管**能不能写**，本条管**从哪读、谁的读优先、读不到怎么办**，重叠约 15%。**提升层**：工具（配置加载契约）/ 工作流（排障顺序）。
 - 触发词：配置优先级、五层环境、工作目录 .env 不可信、命名空间剥夺、dotenv 不展开、绝对路径、占位符残留告警、子进程最小环境。
+
+## r1423B-1 · 权限模型换代时"新权限先停用＋逐条精确重批"：旧护栏不下线，复核没跑完就不放行（来源：docs.openclaw.ai `cli/file-transfer`，3,785 B，2026-12-18 r1423B 实拉全文；逐串命中 `Older positive permissions stay inactive until this review finishes` / `Require exact reapproval` / `records the exact node, command, requested path`）
+- **★要点**：迁移不是"把旧授权顺手翻译成新格式"，而是**旧的正向权限在复核完成前一律保持 inactive**——宁可暂时不能做，也不让模糊授权继续生效（fail-closed）。与此同时 **deny 规则、大小限制、symlink 设置全程继续生效**：换权限模型**不等于既有的负向护栏跟着停摆**，两道一起打补丁会留下空档。
+- **★三个操作面各有用途**：`--dry-run` **只走一遍提示、打印计划、不写配置**（先看会问什么）；`--json` **只列未复核的权限然后退出**（可脚本化做"还剩几条待复核"的门禁）；交互式逐条给结果，选 `Require exact reapproval` 会**移除那条模糊权限**，下次真正用到时**只提示一次**，并记录**精确的 node、command、请求路径与解析后的目标**。
+- **★命令自己的运行前提也要 fail-closed**：`gateway.mode` 为 `remote`、或 OpenClaw 配置非法时，命令**拒绝运行**——不跨机、不在坏配置上改权限表。
+- **判重**：全库 `approvals migrate` / `exact reapproval` **0 命中**；与既有"最小权限/工具白名单/高风险操作人工审批"不同层——那些管**授予什么**，这条管**换模型时存量授权怎么迁**。**提升层**：工具（`--dry-run`/`--json` 门禁）/ 可复用 Skill（"迁移期默认停用＋逐条精确重批"）。触发词：approvals migrate、inactive until review finishes、Require exact reapproval、dry-run only prints the plan、gateway.mode remote 拒绝、deny 规则继续生效。

@@ -435,3 +435,10 @@
 - **★消费语义**：一次运行读过的消息**不再重复注入**；但"没真跑起来"的触发（内置命令如 /help、因队列满被拒的提及）**不消费**，留到下一次被唤醒。
 - **★判据**：群聊里答错人，多半是这两块混在一起；上下文预算被闲聊吃光，多半是把已消费消息又塞了一遍。
 - **提升层**：工作流（群聊上下文装配）／工具（pending 窗口与标签化）。
+
+## r1423B-3 · 对话型 Agent 的共享要按"能不能看配置"分档，别套用工作流的三档共享（来源：docs.n8n.io `build/build-and-manage-agents`，24,418 B，2026-12-18 r1423B 实拉全文；逐串命中 `Give someone the Chat user role for run-only access` / `Export and import carry the agent` / `Schedules run only against the published version`）
+- **★三档权限来自项目角色，不来自工作流共享**：**Viewer＝能看、能对话、不能改**；**Chat user＝只能对话，看不到配置（run-only）**；**Editor＝可改**。判据：**"给人用"和"给人改"是两个权限**——把 agent 当 workflow 那样共享，会顺带把配置和指令交出去。
+- **★agent 不能单独做只读/仅运行共享，也没有对外 chat URL**：Hosted Chat URL 属于 **workflow 的 Chat Trigger**，不属于独立 agent；要对外就只能走渠道或项目内访问。
+- **★导出/导入带配置不带凭据**：迁移 agent 时**凭证秘密不跟着走**，落地侧必须重新配；把"导入成功"当"能跑"会在第一次调工具时炸。
+- **★计量口径是"一轮＝一次执行"**：一个 turn（发一条、回一条）算一次执行，**与 workflow 共享同一配额**；**schedule 只跑已发布版本**（草稿不会自己上线）；Queue 模式下 agent 尚不支持，渠道连接可能失败——排产前先确认运行模式。
+- **判重**：`Chat user` / `chat with it but can` 全库 **0 命中**；与既有"published 冻结、草稿不发布不生效"部分重叠，增量在于**权限分档与对外暴露面**。**提升层**：工具（角色三档与计量）/ 工作流（发布与排产前提）/ 可复用 Skill（"分享对话权 ≠ 分享配置权"）。触发词：Viewer / Chat user / run-only、project role、Hosted Chat URL 属于 Chat Trigger、export not credentials、one turn one execution、schedules published only、queue mode unsupported。
