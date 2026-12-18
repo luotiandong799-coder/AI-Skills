@@ -533,3 +533,14 @@ modules: EI,TI
 - **★与 agent 沙箱模式互斥**：`OpenClaw refuses terminal sessions for agents with` `sandbox.mode: "all"`，且把活跃 agent 改成该模式的瞬间会关闭它已有的与在飞的终端会话。→ 判据：加强隔离的动作要预期"手头那台终端会断"，先保存再改。
 - **判重**：`OPENCLAW_DISABLE_GATEWAY_LOCAL_TERMINALS`、`closed sessions do not return` 全库 0 命中；与 wb-tool-governance `r1407A-2 启动级硬闸` 同族（都讲"配置改不了的闸"），重叠约 45%，本条增量是**交互式终端这一执行面的开关语义**（热关即取消、旧会话不复活、UI 需重载）与**和沙箱模式的互斥**。
 - **提升层**：工具（终端执行面治理）／可复用 Skill（宿主壳定级与租约心态）。触发词：operator terminal、宿主 shell、gateway.terminal.enabled、热关闭、旧会话不复活、sandbox all 拒开、配置只读可被绕过。
+
+
+## r1423A-3 · 配置来源按"离工作目录越近越不可信"分级：优先级链 + 命名空间剥夺 + 不展开（来源：docs.openclaw.ai `help/environment` 34,666 B，2026-12-18 r1423A 实拉全文；逐串命中 `It does not override. OpenClaw ignores provider credentials and protected runtime controls from this file` / `because it is untrusted input` / `OpenClaw's dotenv loader does not expand environment variable values` / `and emits a warning` / `These children do not inherit provider credentials, application tokens, proxies, runtime injection variables, or arbitrary application settings`）
+
+- **★优先级是五层，且"低层不覆盖高层"是设计而不是巧合**：进程环境 > 当前工作目录 `.env` > 全局 `.env`（`~/.openclaw/.env`，推荐放 provider key）> 配置里的 `env` 块（仅在缺失时填）> 可选的登录 shell 导入（只补缺失的键）。→ 判据：**排障时先问"这个值是从哪一层来的"**，因为同名变量在五层里可能只有一个生效；"我明明写进 .env 了"通常意味着被更高层盖住。
+- **★工作目录 `.env` 是"半信任"：它不能覆盖，还必须放弃整个命名空间**：该文件不覆盖已有值，且**provider 凭证与受保护的运行时开关会被忽略**；更硬的一条是工作区内的 `.env` 会**整段丢弃 `OPENCLAW_*` 命名空间，因为它是不可信输入**。→ 判据：**把"项目本地配置"当成可能被仓库内容污染的攻击面**——能改运行时行为的开关，只允许放在受信位置（全局 `.env` / 配置）。
+- **★dotenv 不做变量展开，路径要给"已解析的绝对路径"**：`OPENCLAW_WORKSPACE_DIR=${XDG_CONFIG_HOME}/workspace` 在运行时 `.env` 里会保持字面；`OPENCLAW_WORKSPACE_DIR` 也不展开前导 `~`（直接走 `path.resolve`），而 `OPENCLAW_STATE_DIR` 与 `OPENCLAW_CONFIG_PATH` 会展开 `~`。→ 判据：**同名族变量的展开规则可以不统一**，写路径前先确认这一个变量是否展开。
+- **★缺失变量保留字面并告警，不是静默变空**：缺失或空值时配置里仍显示 `${VAR_NAME}` 并发出警告，需要值的使用方按"不可用"处理；要字面量就写 `$${VAR_NAME}`。→ 判据：**"配置里看着有值"与"运行时真的有值"是两件事**，占位符残留必须在启动日志里被看见。
+- **★宿主自己拉起的子进程拿最小环境**：诊断/锁身份检查用的原生工具只带可执行路径、系统引导目录、临时目录与 locale/时区，**不继承 provider 凭证、应用 token、代理、运行时注入变量**。→ 判据：**降权要从"给子进程什么环境"开始**，而不是只在文档里写"请勿泄露"。
+- **判重**：`OPENCLAW_LOAD_SHELL_ENV`、`shellEnv` 全库 0 命中；五层优先级链与"工作区 `.env` 剥夺命名空间"全库 0 命中；与既有"只读配置/不可变配置"（Nix 模式）不同轴——那条管**能不能写**，本条管**从哪读、谁的读优先、读不到怎么办**，重叠约 15%。**提升层**：工具（配置加载契约）/ 工作流（排障顺序）。
+- 触发词：配置优先级、五层环境、工作目录 .env 不可信、命名空间剥夺、dotenv 不展开、绝对路径、占位符残留告警、子进程最小环境。

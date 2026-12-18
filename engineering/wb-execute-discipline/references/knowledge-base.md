@@ -27595,3 +27595,13 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★队列是内存态、按标签页隔离，且不跨账号**：`The queue is memory-only`，关页/刷新即失，所以离开前必须问；缓存按网关与账号分区，**切账号不能把上一个账号的输入发出去**；设置面板的未保存编辑**重连后保留但不落盘**，关页会丢（含已填凭据）。
 - **判重**：既有幂等口径（`idempotencyKeyTTL`、失败清键/成功留键）管**服务端键生命周期**，本条管**客户端断连期的队列语义与崩溃/重启两分**，重叠约 35%。**提升层**：工作流（断连—重发—丢弃—重启四态）/ 可复用 Skill（"重发三问"：还是同一件事吗、键换了没、远端是否已接受）。
 - 触发词：断线重试、离线排队、重复发送、丢弃没取消、崩溃后重发、重启续投、缓存能不能用。
+
+
+## r1423A-1 · 自审阅看的是"可观察行为"不是模型自述：五种跑偏形态 + 一句短纠正 + run 结束即丢弃（来源：docs.openclaw.ai `plugins/reference/advisor` 6,710 B，2026-12-18 r1423A 实拉全文；逐串命中 `repeating failing steps, waiting on finished work, working around a blocker it could fix, drifting beyond what you asked, or claiming results the tools do not show` / `A review forks the conversation on the session's own model` / `If the run already ended, the correction is dropped` / `A review that misses the provider cache processes the whole conversation again`）
+
+- **★跑偏有五张固定面孔，逐条都能落到"看得见的动作"上**：重复失败的步骤 / 在已经完成的工作上等 / 绕开一个其实自己能修的阻塞 / 漂出被要求的范围 / 声称工具并未显示的结果。→ 判据：**自审阅不要问"你做得对吗"，要问"这一步是不是在重复失败、在等死的东西、在绕行、在越界、在无据声称"**——五条都是行为断言，可被日志证伪；"我感觉没问题"不能当证据。
+- **★审阅是"在本会话模型上分叉一次对话"，纠正是"一句短语"，且必须在下一步之前到达**：审阅不复用主对话的上下文指针，而是在同一模型上 fork 出来判一次是否在轨；不轨时**用一句短纠正去 steer 正在跑的 run**，agent 在它的下一步之前看到这句，且**沿用该 run 自己的权限**（纠正不扩权）。→ 判据：**纠正要短、要落在下一步之前**；事后总结式的长点评不改变行为。
+- **★时机决定有效性：run 已结束纠正就丢弃，被取消的审阅在工作恢复时重试**：`If the run already ended, the correction is dropped`；因 run 结束而取消的审阅会在工作恢复后重试，于是**全是短 run 的任务可能连续触发多次审阅**。→ 判据：**"审阅窗口"要绑在 run 生命周期上**——给已经收工的 run 补纠正等于写日记。
+- **★成本是"额外一次模型调用"，命中不了前缀缓存就要重算整段对话**：默认 `everyToolCalls: 0` 时约每个 `everyMinutes` 触发一次；打开 `everyToolCalls` 等于加第二个触发器、审阅更早更密；而 `A review that misses the provider cache processes the whole conversation again`——**长会话上一次未命中就是几十万 token**。→ 判据：**自审阅的性价比取决于"审阅请求能不能复用主对话的前缀缓存"**；缓存打不中就变成每 N 分钟重读一遍全文。
+- **判重**：`Advisor` 插件本体、五形态清单、`fork` 式审阅、纠正沿用 run 权限、缓存未命中重算，全库 0 命中（既有 r1420B"自审阅"讲的是交付前自查清单，本条讲**运行中第三方插话式纠偏的机制与成本**，重叠约 15%）。**提升层**：工作流（运行中纠偏）/ 可复用 Skill（五形态检查表）。
+- 触发词：自审阅、运行中纠偏、跑偏五形态、一句纠正、下一步之前、run 结束丢弃、审阅成本、everyMinutes、缓存未命中重算。

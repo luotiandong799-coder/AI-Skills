@@ -424,3 +424,13 @@
 - **★凭据以文件路径注入**：私钥走 `..._PRIVATE_KEY_FILE` 指向文件，不内联进配置或命令行；安装 ID 可显式给以跳过"按仓库反查安装"。→ 判据：密钥的唯一载体是文件 + 环境变量指针。
 - **判重**：`installation token`、`gh-read`、`OPENCLAW_GH_READ_PERMISSIONS` 全库 0 命中；与既有"最小权限/只读账号"条重叠约 30%，本条增量是**同一工具内读写分身份 + 权限子集覆盖 + 仓库解析三层顺序**这套具体做法。
 - **提升层**：工具（凭据分离）／工作流（agent 只读检索的接法）。触发词：installation token、gh-read、读写分离、仓库级只读、权限子集、GH_REPO、-R 指定仓库。
+
+
+## r1423A-2 · 公开分享是"白名单投影"而不是原页复制：工具结果不公开、附件降为文件名、发布即不可逆（来源：docs.openclaw.ai `web/urls` 51,859 B，2026-12-18 r1423A 实拉全文；逐串命中 `The public reader does not open a Gateway WebSocket, subscribe to the session roster, send messages, invoke tools, or open private dashboards` / `tool result text stays private` / `Other attachments appear as filename chips without download links` / `Included text is not secret-masked` / `future messages become public too`）
+
+- **★公开读取器是一个"只读投影"，不是把会话原样搬出去**：它`不建 Gateway WebSocket、不订阅会话名单、不能发消息、不能调工具、不能开私有看板`；工具调用只以折叠步骤出现，带工具名与命令/路径/查询的短摘要，而**工具结果正文保持私有**；推理、内部元数据、隐藏消息一律不出现。→ 判据：**"分享出去的东西"要按白名单投影去设计**（哪些字段允许出现在只读视图里），而不是先全量渲染再想办法遮。
+- **★附件与嵌入是降级而不是代理**：其它附件只显示**文件名 chip 且没有下载链接**；`[embed ...]`（YouTube、外部页）**只变成纯链接**，读取器不加载页面/播放器/缩略图；只有"该内联 widget 结果本身在共享会话里公开可见"时才在沙箱框里渲染（允许脚本、限制网络、无网关访问，链接只能读该 widget 文档）。→ 判据：**嵌入类内容默认降级为链接**；代理加载外链等于把第三方行为拉进你的公开面。
+- **★发布前必须按"未脱敏"假设人读一遍，因为文本不做秘密掩码、且未来消息同样公开**：原文写明 `Included text is not secret-masked`、`future messages become public too`。→ 判据：**发布不是"分享这一刻的快照"，是把这个线程之后的对话都放到同一可见级别**；密钥、客户名、内网地址必须在开启前清掉，事后撤回只是补救。
+- **★权限与所有权是两件事，公开可见也不等于可编辑**：把会话转给他人**不转移公开分享的授权**；公开读者与"队友可见 / 编辑权限"是相互独立的三层。→ 判据：判断"谁能看"要分三层问：公开读取者 / 有私有访问的成员 / 能改的人。
+- **判重**：`public reader`、`tool result text stays private`、`future messages become public` 全库 0 命中；与既有"会话链接短 id 语法""只读态 UI"两条相邻但不重叠（那两条管地址身份与配置只读，本条管**公开投影的内容边界**），重叠约 20%。**提升层**：工作流（发布前自查）/ 工具（投影字段白名单）。
+- 触发词：公开分享、会话外链、只读投影、工具结果不公开、附件变文件名、embed 降级为链接、未做秘密掩码、未来消息也公开。
