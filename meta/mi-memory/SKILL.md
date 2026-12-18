@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.87.0
+version: 2.88.0
 module: MI
 modules: MI,AI
 ---
@@ -469,3 +469,11 @@ modules: MI,AI
 - **独点2 · TAP 与加工水平/编码特异性三者的关系不是互斥**：Craik 2002 明说 TAP 是 LoP 的补充——初始加工决定所编码痕迹的质，深编码提供更大可用线索范围（Lockhart&Craik 1990 "robust encoding"），故匹配成立时深编码仍整体更优；TAP 与 Tulving&Thomson 1973 编码特异性同源（线索有效性=编码进痕迹的信息重叠量）。判据：深编码 + 匹配提取是最优组合，不可因 TAP 否定深度，也不可因深度忽略匹配。
 - **独点3 · ★"匹配就够"是神话，线索过载与诊断性才是真门槛**：Nairne 2002 指出匹配本身不充分，线索须能把目标从竞争者中区分出来；Watkins&Watkins 1975 线索过载——一个线索关联项目越多，对任一项越无效。判据：给记忆/检索加线索先验"该线索是否只对目标唯一命中"，共享类别线索在小名单有效、名单变长即失效；教育含义——考什么就怎么学（应用题考应用就练应用而非背定义）。
 > 来源：Morris, Bransford & Franks 1977 doi:10.1016/S0022-5371(77)80016-9（Loterre SKOSMOS 词条引文） · Wikipedia Transfer-appropriate processing（Morris1977 语义/押韵交叉、Schendan&Kutas ERP、deWinstanley&Bjork 生成效应） · HSM University《Encoding and retrieval》课程讲义（Morris1977 交叉、Nairne2002 神话、Watkins1975 线索过载、与编码特异性关系） · Redalyc《Levels of processing: the evolution of a framework》PDF（Craik 2002 补充论、robust encoding） · 科普中国《对应加工迁移理论》（Roediger&Blaxton 1987、内隐/外显分离、概念驱动vs材料驱动）。判重：迁移适当加工全库 0，四态=增。与编码特异性 r1275C/加工层次/生成效应分工。
+
+## §r1413C · 单纯曝光效应 Mere Exposure（MI · 2026-12-18 实拉，≥6 独立域一手，4 独点；全文见 references/r1413C_单纯曝光效应.md）
+
+- **★无强化也改好感、认得出非必要**：Zajonc1968 仅感知即提升态度；Kunst-Wilson1980 多边形闪 1ms 再认失败仍偏好熟悉侧；Bornstein1989 元分析 208 效应量 r≈0.26，未被认出刺激效应量 r≈.528 > 清楚认出 .140，再认准确率与效应强度负相关。
+- **★倒 U 不是越多越好**：峰值约 10–20 次（Bornstein 均值 20.95），Montoya2017 268 估计确认先升后降；加工深度定曲线——5ms/浅加工单调上升，深加工转下行（中科院心理所），下行是习惯化+对照失新异。频次不是工程常数。
+- **★复制危机是真边界**：Chow2022 四实验对面孔无效应、VanDessel2019 N=3623 只在 3 内隐指标中 2 项有、deZilva2013 连续闪光抑制隔离意识后效应消失（与 Bornstein1992 阈下更强冲突）；BE Lab 标 Mixed，无大样本预注册复制。结论=可见重复稳、不可见重复不可当定律。
+- **★落点 Agent 记忆**：重复曝光改情感/熟悉通道（可无再认发生），不等于改事实记忆；反复出现的来源措辞抬主观可信度→事实核查须独立于熟悉感；初始厌恶者重复可能更厌恶。与启动效应/来源监控/CIE 同属熟悉绕过事实校准家族，本条补频次-偏好曲线与复制边界。
+- 来源判重：Zajonc1968/Bornstein&D'Agostino1992/BE Lab 五 DOI/中科院心理所/Wikipedia/格致/京都大学。全库「单纯曝光」0 专节；与 r903C/r905C/r1410C 及豆包 r819C 闪光灯记忆异命题分工。

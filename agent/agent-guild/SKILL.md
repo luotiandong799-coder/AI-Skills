@@ -22,7 +22,7 @@ description: |
   未加入？先跑 docs/ONBOARDING.md。、审批模式、分层授权、只读免审、gated actions、Manual/Auto/YOLO、Auto≠沙箱、越权复核、goal、验收标准、定义完成、粘滞质量门、amend/pause/resume、逐轮评分、记忆与技能、AGENTS.md、按需加载、全局vs项目、自改进回滚路径、不可恢复污染、冻结难解锁、transcript 乱序、撤回须传播到派生副本、事件名与实现语义不一致、Agent Card 发现与验签、中断态留在同一任务、单父规则、上下文两层分离
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.208.6
+version: 1.208.7
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -321,3 +321,10 @@ the CLI only adds atomicity and an audit trail.
 - **★鉴权按 agent id 解析**，不按会话类型：子用该 agent 的 `agentDir` 私有配置，共享 profile 只作 fallback 且无法隔离；**子不继承父选定的账号**。
 - **★记忆受众是宿主铸造的**：记 `spawnedBy`／`spawnedBySessionId`／父生命周期 revision／owner 标志；provider 必须消费准备好的受众，**不得自己沿会话血缘推断权限**；父被 reset 或移除会让已捕获受众失效，下一次受保护操作直接失败。
 - **判据**：子 agent 里再 spawn 不报错却不再产出 ⇒ 已到深度顶；主 agent 反复 list 查子 ⇒ 该换成等 announce。**判重**：与 `r1397B` 的“批量派发四天花板”分工——那条讲派发吞吐与并发额度，本条讲**递归深度、逐级上报与受众失效**，重叠 <40%。**提升层**：工作流（编排拓扑）／可复用 Skill（“派发五问”：多深、几个活子、谁上报、怎么等、权限从哪来）。
+
+## §r1413A · 工作窃取调度 Work Stealing（OI · 2026-12-18 实拉，≥5 独立域一手，4 独点；全文见 references/r1413A_工作窃取调度.md）
+
+- **★LIFO 本地 + FIFO 偷取**：每 worker 自有 deque，spawn 把 continuation 压底部、自己跑子任务（busy-leaves）；owner 底部 pop 无锁，thief 随机选受害者从顶部 steal。Cilk-5 THE 协议：owner 乐观 pop、仅近空冲突才加锁，同步成本转到 thief 关键路径。方向相反且都必要：本地 LIFO 保缓存局部性，偷取 FIFO 一次搬最多工作。
+- **★可证明界 E[Tp]=T1/P+O(T∞)**：偷取期望 O(P·T∞)、空间 S1·P；work law + span law 给下界，随机化补非贪心损失到期望最优常数因子。判用条件=并行松弛 T1/(P·T∞)≫1，此时偷取罕见、加速比近 P；粒度 <1μs 开销超有效工作、>10ms 负载迟钝，用 sequential cutoff。
+- **★deque 谱系与边界**：ABP 无锁固定数组可溢出→Chase-Lev 可增长；THE owner 常路径少量内存操作；child stealing 易做库但丢串行序与空间界；steal half / locality-aware 各解一类偏斜。无中心队列、调度在线分布式，两次偷取间按程序串行序。
+- 来源判重：Cilk-5 官方论文 + algorithm.tamnd + MIT2025 + LNCS8806 Lace + Edgepedia + chipfoundry 术语页，全库「工作窃取」0 专节。与 r1398A 选主/r1378H 编排器工人/r1400C 递归派发分工。

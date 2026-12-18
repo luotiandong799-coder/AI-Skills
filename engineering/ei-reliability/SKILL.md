@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.87.0
+version: 3.88.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -485,16 +485,16 @@ version: 3.87.0
 ## §r1381C · 蓝绿部署 Blue-Green Deployment（2026-12-16 实拉，≥2 一手，3 独点；全文见 `references/r1381C_蓝绿部署.md`）
 
 
-## §r1384C · 流量镜像 / 影子流量：零用户风险预验证（EI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1384C_流量镜像.md`）
-- **★镜像是"复制一份"不是"分走一份"**：加权分流/金丝雀=1 份流量分给 N 目的地（用户感知新版本）；镜像=1 份复制给 N 目的地（主照常、用户不感知）。Envoy 明写 fire-and-forget、不等影子响应、影子响应丢弃、Host 追加 -shadow。判据：影子端故障/高延迟不影响主链路=零用户风险预验证，通常置于金丝雀之前（与 §r1381C 蓝绿/熔断分工：那些让用户或依赖看到变化，本条完全不影响在线用户）。边界：非免费——复制请求体占 sidecar 与影子端资源，须给 mirror cluster 独立连接池/超时/熔断。
-- **★副作用重复是硬约束：影子端必只读+幂等+排除不可幂等动作**：镜像请求带相同 body/头，Envoy/Istio 层不提供只读防护。硬规则：① 影子端只读/沙箱/独立资源（独立 DB 副本、只读凭据、mock 写返回 dry-run）；② 即便可写也带幂等键（§r854B 三件套）；③ 支付/审批/发通知不可幂等动作按 method/path/工具名 match 排除；④ 自定义头 x-shadow:true 让下游识别。判据：网关只保证复制、不保证安全，副作用隔离须在影子执行器内实现。
-- **★网关只复制不对比：离线 diff 才是产出物 + 四阶段放量**：镜像拿不到主响应、Istio/Envoy 不做主/影响应 diff，须两侧都记结构化轨迹（输入/步骤/工具/输出/时延/成本）离线比对输出分布/工具选择差异/失败率/延迟分位。四阶段：冒烟 1-5%（影子不崩）→校验 10%（错误率与主相当）→压测 50%（影子容量可承载）→全量 100%（连续观察后才切金丝雀）。判据：把对比当影子流量产出物，缺它=白费一倍吞吐（与 §r793B 错误预算分工：那条验线上 SLO、本条不暴露用户预验新版本）。边界：仅 HTTP/1.1/2/gRPC，队列型执行需影子消费者+独立队列；AWS VPC 镜像是报文级观测取证、非 HTTP 回放，勿混。
-- 来源：Envoy RequestMirrorPolicy API + sandbox + Istio Mirroring/VirtualService 官方 + AWS VPC Traffic Mirroring。判重五重锁全库 0，四态=增。
+## §r1384C · 流量镜像 / 影子流量：零用户风险预验证（EI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1384C_流量镜像.md`）（本行仅留路由，内容零丢失）
 
 ## §r1397B-1 · 批量派发的四个天花板与重跑半径（2026-12-17 实拉，Activepieces 一手；全文见 `references/r1397B-1_批量派发.md`）（本行仅留路由，内容零丢失）
 
-## §r1401A-3 · 模型日间波动：方差下限、污染第一因、事故窗口恢复（2026-12-17 实拉，Anthropic 复盘 + Scale AI 一手）
-- **★冻结权重≠冻结行为，九个上层任一变化都改输出**：会话上下文 / 系统提示 / 后训练(RLHF) / 采样参数 / 投机解码 / MoE 批内路由 / 硬件路由 / 量化档位 / 编译器运行时。判据：质量下滑先按层排查，别一句"模型变笨"收场。
-- **★±8–14% 是系统噪声下限**（GPT-4 ±10–12%、Claude ±8–11%、Gemini ±9–14%；越狱抵抗力同模型同测试可 77%→63%）；推论：**证明 <5% 提升必须跨日多次取分布**，单日对比不可判。多日下滑→快速回升往往是**服务事故+回滚**：Anthropic 三起（1M 窗口误路由且粘住、TPU 输出污染混入中文字符、XLA approximate top-k 返错值），最坏小时影响 16% 请求，自家评测漏检因"孤立错误常被自愈"。
-- **★同会话变笨第一主因是上下文污染**（模型看见自己早先错误并延续）→ 连错 2–3 轮即 compact/重开，别加提示词硬撑；配套五条：pin 快照不用浮动别名、记录 model id/参数/延迟、固定任务集每日 canary、长会话失败后重置、模型质量与服务可靠性分栏。
-- 来源：`claude-code-best-practice/reports/llm-day-to-day-degradation.md`（SHA d60bc85e，转引 Anthropic 2025-09 复盘、Scale AI、arXiv 2307.09009）。判重：`8-14%`/`日间波动`/`daily canary` 全库 0。
+## §r1401A-3 · 模型日间波动：方差下限、污染第一因、事故窗口恢复（2026-12-17 实拉，Anthropic 复盘 + Scale AI 一手，3 独点；全文见 `references/r1401A-3_模型日间波动.md`）（本行仅留路由，内容零丢失）
+
+## §r1413B · 负载卸载 Load Shedding（EI · 2026-12-18 实拉，≥5 独立域一手，4 独点；全文见 references/r1413B_负载卸载.md）
+
+- **★并发上限用 Little's law L=λW 定、latency-gradient 自适应**：上限=延迟劣化前最大在途（并发+队列）；队列无上限→延迟涨/超时/OOM/级联。Netflix gradient=RTT_noload/RTT_actual，newLimit=currentLimit×gradient+queueSize（默认 √limit）；静态值遇拓扑/扩缩/代码变即过期。Vegas 用 L(1−minRTT/sampleRTT)、Gradient2 用长短期 RTT 比。
+- **★按优先级丢别平等丢**：CRITICAL（完全失败前不丢）/DEGRADED（渐进丢）/BEST_EFFORT/BULK 四级仿 Linux tc-prio；只在超过 CPU target 后才 shed（保扩缩信号），DRR 保加权份额、P0 独立 worker/连接池。实测预取注入 2s 延迟：无优先级用户同掉，有优先级用户 100%；12× spike 时丢弃 >50% 而用户仍 >99.4%。429+Retry-After 必须 jitter 防同步重试风暴。
+- **★限流≠卸载≠背压**：令牌桶按客户端合同固定速率、空闲也限；卸载无合同、只过载时触发、可丢已 admitted 工作；背压减速生产者不丢工作但要求能等（互联网开放客户端不能等）。admission control 是入口接不接的通用决策。
+- **★丢点与优雅降级**：server/LB/client 三层；信号首选队列中等待时间（不依赖请求大小/worker 数），单看 CPU 在锁或下游瓶颈时反应迟；adaptive LIFO/CoDel；deadline 传播只给下游剩余时间；优雅降级=丢工作不丢请求（缓存/少结果/去个性化）。
+- 来源判重：Netflix 两篇官方 + algorithm.tamnd + passkeybridge + 中文限流一手 + go-adaptive-limiter ADR0009。EI 本体 load shedding 0 专节；与 r793B 错误预算/r1381C 熔断/r773B fencing 正交。
