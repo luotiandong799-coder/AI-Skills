@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.226.0
+version: 1.227.0
 module: CI
 modules: CI
 ---
@@ -258,15 +258,7 @@ modules: CI
 - 缓存范围：同机同目录才共享；并行同目录会话可互读；顺序会话还需启动时 git 快照一致；fork 继承父前缀，subagent 不继承（首请求不读父缓存）。
 - 提升层：工具（成本预算）/ 工作流（会话编排）。触发词：前缀缓存、cache_creation、ephemeral_1h、rewind vs compact、整工具 deny、TTL 桶、tool definitions changed。
 
-## r1245A-2 · 命令感知的工具输出过滤，以及“节省率必须在目标模型上实测”（来源：GitHub `JayPokale/Chisle` README 14,018 B，2026-12-11 r1245A 实拉；MIT；过滤比与三模型对照均为仓库已提交 benchmark）
-
-- **★按命令类型定制过滤器，不搞通用压缩**：同一套规则对 `npm test` 与 `git log` 该保留的东西完全不同。官方过滤器的五个动作：去 ANSI 颜色码、折叠重复行、**省略中段但把全文落盘可回查**、**保留失败用例与其错误行**、按命令选模板。实测（原始字符 → 模型实际读到）：`npm test` 19,374 → 445（−98%）、失败的 `npm test` 16,107 → 309（−98%）、`git status` 485 → 92（−81%）、`git log -n 15` 6,561 → 3,784（−42%）；37 条真实命令合计只读到原始输出的 **28%**。→ 判据：**“失败原因”是唯一不能省的字段**——省掉通过行可以，省掉那一条 fail + error 等于把调试成本转嫁回下一轮。
-- **★省略中段必须落盘，否则是截断不是压缩**：被省略的部分写进文件并给出指针，模型需要时再取。→ 判据：**能回查的省略才安全**；无法回查的省略会让模型在信息缺失时编造。
-- **★节省率是模型相关的，弱模型上可能为负**：同一规则集、同一 13 prompts × 3 runs、以 billed output tokens 占“无规则集”基线的百分比计——Opus 5.5 上 **51%**、Sonnet 5.5 上 **61%**，但 Haiku 4.5 上同类规则集（ponytail）读到 **115%**，即比不加规则更贵，原因是规则触发的**隐藏思考**吃掉了省下的输出；accuracy 均以 156/156 为护栏。→ 判据：**别拿强模型上的节省率外推到弱模型**；换模型必须重测，且要看 billed tokens 而不是答案字数。
-- **★计分口径要写死，否则数字不可比**：分子 = billed output tokens（不是可见答案 token、不是字符），分母 = 同一模型同 prompt 的无规则集基线，缓存命中不计入规则集自身成本，原始 transcript 全部入库（含失败场次）。→ 判据：**“省了 40%”必须能说清省的是哪个计数**。
-- **★还有一笔账单：从不调用但每轮都付费的 tool schema**：`chisle tools` 直接列出“你付了 schema 费用却从没用过”的工具，据此下线或延迟暴露。→ 判据：**工具数量不是能力，是每轮固定成本**；先按真实调用统计再删，别按印象删。
-- **与既有条分工**：已有条管 answer-first、大输出外置进本地索引、工具目录降可见度、每步重放历史的 O(n²) 账单；本条补**按命令类型的过滤器动作与四条实测比值**、**省略中段落盘可回查**、**弱模型上节省率为负的对照**、**billed tokens 计分口径**、**按调用统计审计 schema 成本**。重叠约 30%，独有增量 >65%。→ **提升层**：工具（命令感知过滤器与 schema 审计）/ 工作流（换模型必重测）/ 可复用 Skill（过滤五动作 + 计分口径）。触发词：Chisle、command-aware filter、npm test 19,374、隐藏思考、billed output tokens、chisle tools。
-
+## r1245A-2 · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443C 正文预算下沉）
 ## r1247C-1 · 工具输出外置要按“字节阈值 + 固定拦截序 + 检索回流”三层落地，参数级阈值可照抄（来源：GitHub `mksglu/context-mode`·`README.md`（ELv2，36,294★，2026-12-11 r1247C 一手实拉 49,621 字符；同日 GitHub Trending 第 1，469 stars today）；逐串命中 `checks the call in a fixed order: the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over OUTPUT_CAP (16,384 B) and one-file shell dumps such as cat or tail` / `A Read with a line range runs as usual` / `its reply names the exact ctx_* call to use` / `Output over REPLACE_TRIGGER_BYTES (4,096 B) goes into the index whole, and the agent gets the best-matching chunks and one ctx_search line for the rest` / `chunks of at most MAX_CHUNK_BYTES (4,096 B)` / `A Markdown chunk stays inside one heading section, and a code block that fits stays whole` / `a Porter-stemmed table for words and a trigram table for paths, names and parts of words` / `ranks each table with BM25 and joins the two lists with Reciprocal Rank Fusion ... RRF_K = 60` / `it tries a spelling fix from the indexed words` / `SNIPPET_MAX_BYTES (800 B)` / `STATE_BUDGET (2,048 B)` / `ctx_resume(seq) pointer` / `median reply is 99.4% smaller` / `The data is 1,039,898 B; the agent gets 254 B`）
 
 - **★拦截不是“看到大就拦”，而是一张有序表 + 行范围豁免**：先用户 deny list，再 WebFetch，再 curl/wget，再内联 HTTP 与构建命令，最后才是整文件 Read 超过 `OUTPUT_CAP`(16,384 B) 与单文件 shell dump（cat/tail）。**带行范围的 Read 明确放行**（精确读本来就便宜），别把“分页读大文件”也赶进沙箱，否则只是把成本换了个地方。
@@ -498,3 +490,7 @@ modules: CI
 - **★私有分支共享的指令提到公共前缀**：不同分支的请求因此能命中同一段缓存，而不是各自带一份。
 - **★重压缩要过阈值**：技能演进时更新立即生效，但只在"预期节省 > 重压缩成本 + 重处理已缓存 token 的成本"时才整体重压。
 - **判据**：报"省了多少 token"没有意义，要报"省了多少钱"；做技能/提示压缩时先画稳定前缀（系统提示＋工具定义＋不变段），把易变段放后面。**提升层**：工具（计费感知压缩器）／工作流（压缩后的计费回归）。
+## r1443C-2 · harness 决定大半账单：优化是固定规则、决策用小模型，两类分开算（来源：arXiv 2612.11850《Where the Tokens Go》，504 场计分多轮会话 + 五家对照，2026-12-19 r1443C 实拉；逐串判重 `2612.11850` 0 · `puq` 0）
+- **★两类杠杆别混**：**优化**＝固定规则（缓存布局、工具输出摘要）；**决策**＝小决策模型选工具/搜索结果/effort/模型。十二轮会话上优化省 **51%（Opus 5.5）/ 28%（Sonnet 5.5）**；effort 高→中省 **17–40%**；全部决策开销 **<0.1%** 会话成本。
+- **★预算按"上次输出 + 0.4×工具输出字符"估**：每次调用 prompt 增长＝上一次输出（含 thinking）+ 每字符工具输出 **0.39–0.49 token**。
+- **★四类 harness 缺陷会重复计费已付上下文**，且能在 usage report 的两个数字上看出来——先查账单结构再谈换模型。**判据**：报"省了多少"先分类别（固定规则 / 决策 / 缺陷），固定规则先上，再让小决策模型选档位。**提升层**：工作流（成本分账）／可复用 Skill（预算估算式）。
