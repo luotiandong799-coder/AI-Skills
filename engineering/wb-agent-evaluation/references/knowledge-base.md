@@ -2530,3 +2530,12 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★覆盖矩阵要显式列边界，别只写 happy path**：API 至少覆盖合法请求、缺必填、类型错、鉴权无效、边界值；端到端至少覆盖表单校验、导航、错误提示、流程中断、多步事务。→ 判据：**每条主流程配至少一条失败/边界路径**；只测成功路径的套件会在真实输入下集体失灵。
 - **与既有评估条目的分工**：已有条目管 schema 有效性与语义质量分离、技术完成≠任务成功；本条补**测试用例生成五段流水线、schema/需求两段校验、四字段用例结构、变更驱动回归优先级、API 与 E2E 覆盖矩阵**，重叠约 45%，独有增量 >55%。
 - **提升层**：工作流（生成→双校验→转脚本→跑回归）/ 可复用 Skill（测试用例生成检查单与覆盖矩阵）/ 工具（PyTest/Jest/Playwright 执行）。触发词：test case generation、test_name precondition steps expected_result、JSON schema validation、requirements-based validation、ambiguous acceptance criteria、executable scripts、changed components、regression prioritization、boundary values、multi-step transactions。
+
+## §r1438A-1 · 干预式忠实度先过两道有效性关，否则数字不可解释（下沉自 SKILL.md，2026-12-19 r1441 批；原因：行数上限腾位，新增 r1441A-2）
+
+- **★replay validity**：把模型未改动的推理链 teacher-forced 重放，必须复现它自由生成时的答案；复现不了，"改链导致答案变"根本无从归因。
+- **★intervention validity**：扰动必须真的降低评估者的答案可恢复度；扰动无效时下降为 0 不代表忠实。
+- **★对照同长度同风格**：同一生成器写"语义保持对照"与"定向扰动"，用"下降量／对照高于随机量"作比值，天然参照点 0 与 1，不需要基线模型。
+- **量级**：15 模型 × 9 基准、答案预算 128 token 时，135 对里 30 对过不了 replay、再 26 对过不了 intervention；预算提到 4,096 重解，失败那 22 对全部通过 replay——"不可解释"其实是答案预算太小造成的截断。
+- **成本**：每被检项 1 次 teacher-forced + 3 次评估调用，换"这组数字可解释"的资格。
+- **判据**：引用任何"改推理链→答案变化"的结论前先报两项有效性通过率，不报＝不知道在量什么。**提升层**：可复用 Skill（忠实度评测口径）／工作流（预算先验）。触发词：CoT 忠实度、teacher-forced replay、扰动对照、答案预算截断。
