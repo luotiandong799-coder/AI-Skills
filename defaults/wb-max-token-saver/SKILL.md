@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.224.0
+version: 1.225.0
 module: CI
 modules: CI
 ---
@@ -165,7 +165,6 @@ modules: CI
 ## 成本与基础设施簇（细则已下沉）
 - 完整细则见 references/knowledge-base.md「成本与基础设施簇」；正文只保留触发线索与结论：成本四层、Relocation Trick、路由阈值学习、Q4_K_M 量化、KV 亲和性、Batch 50% 折扣、两阶段模型路由。
 
-
 ## §"90% 视觉 + 10% 文字"：文字是元素，不是段落
 来源：GitHub `anthropics/skills`·`skills/canvas-design/SKILL.md`（2026-11-18 实拉）
 
@@ -247,7 +246,6 @@ modules: CI
 
 - **原文事实**（Claude Code《Scale to many tools with tool search》`https://code.claude.com/docs/en/agent-sdk/tool-search.md` 1,528 词，2026-12-11 r1238A 实拉；逐串命中 `50 tools can use 10-20K tokens` / `Tool selection accuracy degrades with more than 30-50 tools loaded at once` / `Up to five of the most relevant tools are loaded into context by default` / `After that compaction, the agent searches for those tools again when it next needs them` / `Tool search adds one extra round-trip each time Claude searches for tools` / `With fewer than ~10 tools whose definitions fit comfortably in the context window, loading everything upfront is typically faster` / `until the definitions it can defer reach 10% of the model's context window` / `auto:5 activates when those definitions reach 5% of the context window` / `The SDK loads core built-in tools such as Bash, Read, and Edit upfront and doesn't count them toward the threshold` / `Maximum tools: 10,000 tools in your catalog` / `Names like search_slack_messages surface for a wider range of requests than query_slack`）
 - **判据**：① 工具定义是**独立于对话的压力源**：50 个工具就吃 10–20K token，且超过 30–50 个后“选哪个工具”本身开始失准——所以工具多不是能力多，是两项成本同时上升。② **开启阈值按占比算而非按个数**：`auto` 在可延迟定义达到上下文 10% 时自动打开，`auto:N` 可调（5% 更早）。核心工具（Bash/Read/Edit）不计入阈值，别把它们算进预算。③ **每次只装 5 个**是最相关的上限，装进来的会一直可用，直到**消息压缩**把“发现它们的那段对话”压掉——压缩后工具缓存也失效，需要重新搜，这会额外多一次往返。④ 少于 ~10 个工具时预装更快：小工具面别硬上检索。⑤ **可检索性靠命名与描述**：`search_slack_messages` 比 `query_slack` 命中面更宽，描述里写“按关键词、频道、日期范围搜索”比“查询 Slack”更容易被搜到；工具目录上限 10,000，`alwaysLoad` 只留给高频小 server。
-
 
 ## r1240A-1 · 前缀缓存只认“前缀”：失效面与保缓存面必须分开记（来源：Claude Code《How Claude Code uses prompt caching》 https://code.claude.com/docs/en/prompt-caching ，2026-12-11 r1240A 实拉 6,743 词；逐串命中 `no per-file or per-segment caching` / `Denying an entire tool` / `Rewinding truncates back to a prefix that is already cached` / `ephemeral_1h_input_tokens`）
 
@@ -336,7 +334,6 @@ modules: CI
 - **★读失败就省略，不能阻塞回合**：索引取不到时**只是不加这段**，回合照常跑；**授予/撤销读权限在会话下一轮生效**——权限是数据，但它改的是下一轮的前缀，不是当轮。
 - **★预算用满就继续填未归档项**：整份索引 ≤4,000 字符；**所有页都放得下时，剩余空间继续列未归档 claim**（不浪费前缀预算）；无授权会话、沙箱会话、无宿主记忆权限的 agent、未配 store 的 agent **一律不给索引**。
 - **提升层**：模型（前缀缓存与提示稳定性）／工作流（注入时机 SOP）／可复用 Skill（常驻索引的冻结规则）。触发词：first retained message、byte-identical across turns、refreshes after a new session、read failures omit、appendSystemContext
-
 
 ## r1267C-3 · 字符预算按 UTF-16 码元算：代理对必须整对处理，切在代理对内部的偏移直接拒绝（来源：同页《Knowledge tools》offsets 小节，2026-12-12 r1267C 实拉；逐串命中 `Source text offsets count UTF-16 code units` / `Pages preserve surrogate pairs and may stop one unit before the cap` / `An offset inside a surrogate pair is refused` / `A preview may stop one unit before its cap; later source lines do not fill that gap` / `maxChars 256–65,536`；全库 `surrogate pair` 仅命中第三方库噪声、`code unit` 与本义无关）
 - **★预算单位是 UTF-16 码元，不是"字符"也不是字节**：源文本偏移按 **UTF-16 code units** 计（`maxChars` 256–65,536）；**切片必须保住代理对（surrogate pair）**——**可以比上限少停一个码元**，但**不能把一个 emoji / 补充平面字符切成半个**；**落在代理对内部的偏移一律拒绝**。→ 判据：**按"码元"算预算时，"字符"是不均匀的**——emoji 占 2 个码元，按字符数估预算必然超。
@@ -498,3 +495,6 @@ modules: CI
 
 ## r1354C-5 · 压缩要绑"结果来源面"，不要全局一刀切：同一次运行里有的工具结果能压、有的必须原样保留（已下沉 `references/knowledge-base.md` §r1354C-5）
 - 见 KB §r1354C-5：压缩范围按来源面、中间件契约点、例外白名单
+## r1437A-4 · 把"要不要调用 LLM"当成本问题：确定性规划器跑常规、LLM 只解释偏离，事后把结论固化成模型修订，token 降一个数量级（来源：arXiv 2612.20708，2026-12-13 提交，2026-12-19 r1437A 实拉；逐串判重 `reasoning as a cost` 0 · `2612.20708` 0）
+- **★两种省法的分工**：**在线选择性重规划**（偏差揭示出即时可用的替代路径时）只救当前这一轮；**episode 后收敛成模型修订**才能利用反复出现的潜在结构，把推理成本摊销到后续同类任务。已知的数值量优先走统计自适应，不必调 LLM。
+- **量级**：选择性推理 + 持久模型修订，在多个域把 LLM token 支出降**一个数量级或更多**且任务表现保持；修订要配**统计验证闸**，防止瞬时/非平稳效应被固化成永久规则。
