@@ -27635,3 +27635,12 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★跨机搬运要有明确告警**：profile 里缺 `Local State` 就标"像是从别的机器拷来的，可能重置会话"——Chromium profile 跨机后 DPAPI 加密的 Cookies 解不开，会被当成损坏；**分发时删掉 profile 让对方首跑生成**。
 - **判重**：`命中即写回`/`自检只报事实` 全库 0 命中；与 r1426A-4「四级降级」分工——那条讲**查程序内部依赖**，本条讲**定位一个已安装应用的六条证据源**。**提升层**：工具（定位器）/ 工作流（环境自检）。
 - 触发词：程序装哪了、六级定位、命中即写回、缓存路径失效继续往下找、卸载表 InstallLocation、快捷方式 TargetPath、自检不阻断、Local State 缺失、DPAPI cookie 解不开。
+
+## r1429A-4 · 权限白名单从真实轨迹反向生成：扫会话记录统计只读调用，按频次排序入 allowlist（来源：GitHub `shanraisshan/claude-code-best-practice` `best-practice/claude-skills.md` 11,655B，2026-12-18 本轮 raw 实拉；逐串命中 `fewer-permission-prompts` / `Scan transcripts for common read-only Bash/MCP calls and add a prioritized allowlist to .claude/settings.json to reduce permission prompts`）
+
+- **★白名单的来源是轨迹，不是想象**：官方内置技能的做法是**扫历史会话记录**，统计哪些 Bash/MCP 调用是"常用的只读调用"，**按频次排序**写进允许列表——不是凭"我觉得以后会常用"预先放权。
+- **★只收只读**：能进白名单的是只读调用（看状态、查版本、列目录这类）；写/删/推这类永远留在每次确认里。频次高不等于可以免确认。
+- **★排序即优先级**：白名单要按真实频次排，因为审阅时人力只会看前几条；把"每天用 50 次"排在"半年用 1 次"前面，等于让审阅成本花在回报最高的位置。
+- **判据**：权限噪音（每轮都被打断）的解药不是"全部放行"，而是**跑一段真实工作→统计→只把高频只读项加入白名单→再审一遍这份增量**；没有轨迹统计就写白名单，等于把自己的猜测固化成长期授权。
+- **判重**：`fewer-permission-prompts` 全库 0 命中；与 §审批门/最小权限（工具白名单 + 高风险人工审批）分工——那些条管**白名单的边界原则**，本条管**白名单条目的产生方法**（从轨迹反向统计），重叠约 25%。
+- **提升层**：工具（权限配置生成）/ 工作流（噪音治理闭环）。触发词：权限打断、fewer-permission-prompts、扫 transcript、只读调用、按频次排序、allowlist 生成、不要凭想象放权。
