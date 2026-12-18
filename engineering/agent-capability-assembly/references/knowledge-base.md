@@ -172,3 +172,30 @@
 - **★市场索引与凭据类型分开**：默认市场 `.agents/plugins/marketplace.json` 指向 `plugins/`，**API-key 登录用户另有一份 `api_marketplace.json`**——同一批包按**获取方式**分市场，而不是按内容分。安装侧配套 `--list`（先看有什么）与 `--skill <name>`（精确装一个），**先列后装**。
 - **判重**：全库 `plugin.json`/`marketplace`/`defaultPrompt` 组合 0 命中；既有"包结构 `openclaw.template → CLAW.md`"讲**单技能发布物**，本条讲**多面能力包与多宿主薄清单**，重叠 <35%。**提升层**：工具（清单字段与挂载面）/ 工作流（先列后装、按凭据分市场）/ 可复用 Skill（技能库分层：方法/服务/钩子三面分离）。
 - 触发词：能力包、插件包、manifest、marketplace、多宿主、skills 目录、hooks.json、defaultPrompt、精确安装。
+
+## r1430A-1 · 扩展点对未知输入要报错，不许静默回落到"空栈"（来源：GitHub `BitterSecurity/Decepticon` `docs/library-usage.md` 16,178B，2026-12-18 实拉；逐串命中 `without it, build_middleware raises KeyError for unknown roles`、`Silent fallback to an empty stack would mask real bugs in plugin code`、`the factory raises KeyError for roles not in AGENT_TIERS`）
+
+- **★"能跑但什么都没装"是最坏的失败形态**：自定义角色未声明 `slots` 时，官方实现直接 `KeyError`，理由写得很直白——**静默回落到空栈会把插件里的真 bug 掩盖掉**。空栈能跑通、能出答案，只是没有中间件：限流、审计、缓存、模型兜底全部消失，且没有任何报错。
+- **★三处扩展点统一 fail-fast**：`slots=`（角色→中间件集合）、`default_role=`（模型档位继承）、`skill_sources=`（技能来源路径）。三处都是"不传就猜"，官方全部改成"不传就报错"，并各自写明"猜错的后果是什么"。
+- **★判据**：自建扩展点/装配器时，凡"缺参数就按默认推导"的分支，问一句"猜错时会不会看起来一切正常？"——会，就改成抛错，并在错误信息里写"你没传 X，猜成 Y 会导致 Z 失效"。
+- **★与"给默认值"的区别**：**有明确唯一合理默认**（如超时 30s）可以默认；**装配结构**（装哪些能力、走哪套模型档、从哪读技能）没有合理默认，必须显式。
+- **判重**：`空栈` 全库 0 命中；`fail-fast` 36 命中但多指校验/门禁的快速失败，未涉"装配结构缺参回落"；与 §r1429B-3 关闭代价互补（那条讲"关掉失去什么"，本条讲"缺参静默什么都装不上"）。重叠约 20%。
+- **提升层**：工具（装配器 API 契约）/ 可复用 Skill（扩展点设计）。触发词：空栈、KeyError、装配缺参、静默回落、slots、default_role、skill_sources。
+
+## r1430A-2 · 覆盖现成能力用"三类操作 + 作用域"声明清单，不 fork 源码（来源：同上 `docs/library-usage.md` 的 `PluginBundle` 段；逐串命中 `replaced_tools={"ask_user_question": vendor_slack_ask}`、`disabled_tools=("complete_engagement_planning",)`、`replaced_middleware={"skills": vendor_skills_factory}`、`disabled_middleware=("prompt-caching",)`、`prompts={"soundwave": {"append": ...}, "recon": {"prepend": ...}}`、`replaced_subagents={"recon": ...}`、`roles=("soundwave","recon")`）
+
+- **★改造既有系统只有三类动作，写成三张清单**：**替换**（tool / middleware / subagent 一对一名单）、**禁用**（tool / middleware 名单）、**注入**（prompt 按角色 append 或 prepend）。三类之外的动作（要改逻辑）才需要写代码。
+- **★注入要分位置**：`append`（补规则在末尾）与 `prepend`（放最前，抢优先级）语义不同——**同一段文本放错位置，效果完全不同**；给"插入"提供位置参数，而不是提供"覆写整个 prompt"。
+- **★粒度越细，冲突越少**：能替换一个 tool 就不要替换整个工具集；能禁用一项中间件就不要重排整条链。判据：**改一份能力=改一行清单，不是改一批源码**——这样升级上游时不产生 diff 战争。
+- **★清单本身是审计对象**：`replaced/disabled/injected` 三列能直接回答"这个部署跟官方差在哪"，比读 diff 快一个数量级。
+- **判重**：`replaced_tools` 0 命中；`disabled_tools` 2 命中（`wb-context-compressor` 的 MCP per-server 工具禁用以防 tool-chaining），语义是安全隔离而非"覆盖装配"；`整段替换` 5 命中但指配置整体重写（r1426B）。重叠约 30%，增量=三动作分类 + 位置参数 + 一对一粒度。
+- **提升层**：工作流（定制与升级解耦）/ 可复用 Skill（插件覆盖清单模板）。触发词：PluginBundle、替换与禁用清单、prompt append/prepend、改一行清单、不 fork 源码、部署差异审计。
+
+## r1430A-3 · 空作用域不是"无作用域"：`roles=()` 被当成"对所有角色生效"（来源：同上 `docs/library-usage.md`；逐串命中 `# Optional role scoping (empty tuple = applies to every role)`）
+
+- **★空集合在作用域语义里是"全部"，不是"没有"**：`roles=()` 意味着这条覆盖**对每个角色都生效**——最容易出的错是"我没填 roles，应该只影响默认角色吧"，实际是全量铺开。
+- **★这是"省略即最大"的一类默认值**：与"省略即最小"（不传就不启用）相反。判据：**任何作用域参数上线前必须回答"空值代表全部还是代表没有"**，并在文档里写死；两者都合理，但不能靠猜。
+- **★安全写法**：要么强制必填（缺省报错，接 §r1430A-1），要么把"全部"写成显式常量（`("all",)` / `"*"`），让空集合回归"无"。
+- **★配套检查**：装配清单渲染时打印"这条规则实际命中 N 个角色"，空集合导致的 N=全量会立刻暴露。
+- **判重**：`空元组` / `空集合等于全部` 全库 0 命中；`空作用域` 0 命中；与既有"缺省值三层"类条目不同轴——本条专指**集合型作用域参数的空值语义**。重叠 <15%。
+- **提升层**：工具（作用域参数设计）/ 可复用 Skill（装配清单自检）。触发词：roles=()、空元组、空作用域、省略即最大、命中 N 个角色、显式 all。
