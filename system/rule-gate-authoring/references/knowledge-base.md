@@ -164,3 +164,23 @@
 - **判据**：把"审批没回音"当成"还在审"之前先分清三种状态：没人答（pending）、答复被撤权挡在提交前（仍 pending，可换人）、已入账（换人不改）。也别指望断线能"撤回"一个已受理的请求。
 - **提升层**：工具（审批账本语义）／工作流（多复核人分诊与撤权时机）。
 - 触发词：先答先赢、断线撤销、撤权时机、审批回执、pending 三种状态。
+
+## r1434A-1 · "拒绝"有两种代价：命中审计白名单只挡那一个工具，未审计的 deny 会把整轮能力面降级（来源：docs.openclaw.ai `plugins/codex-harness-reference/restricted-turns.md` 一手 8,609B，逐串命中 `audited safe-deny` / `A policy containing only those denies stays on the normal Codex native surface` / `Any other deny uses the restricted surface`）
+
+- **原文机制**：每轮开始评估有效工具策略；只要存在一条显式策略会把某个原生能力留在策略边界之外，这一轮就标记为 policy-restricted，切到 restricted native surface（无 Code Mode、无原生委派、禁用继承与配置的 MCP 并自证其仍禁用）。
+- **★两种拒绝**：deny 全部落在审计过的 safe-deny 集合内 → 只按名直接拒绝该工具，仍在正常面；出现未知名、通配符、含不安全项的工具组 → 整轮降级。
+- **★判据**：写 deny 前先查目标名是否在被审集合内；不确定就别用"精准拒绝"的说法，实际代价是整轮能力塌缩。
+- **提升层**：工作流（权限变更前的检查）／可复用 Skill（拒绝形态清单）。
+
+## r1434A-2 · 策略在"每轮开始"快照：改配置不追溯正在进行的轮次，下一轮才生效（来源：同上 `evaluates the effective tool policy when each turn starts` / `Changes apply when the next turn starts, including in an existing conversation; they do not revoke the policy of a turn already in progress`）
+
+- **原文事实**：变更对下一轮生效，同一会话里也如此；**不撤回已经开始那一轮**的策略。
+- **★判据**：改了权限却发现"当前回答还在用旧权限"不是 bug；反过来，别指望收紧权限能立刻拦住正在跑的一轮——要即时止损只能中止该轮。
+- **提升层**：工作流（权限变更的生效时刻与止损手段）。
+
+## r1434A-3 · 决定是否降级的是"策略形态"而不是"宽严"：默认收窄不算限制，空 allowlist 算（来源：同上 `Default tool-profile narrowing is not an explicit restriction and does not activate this mode` / `disableTools becomes an empty per-run allowlist and therefore also restricts the native surface`）
+
+- **原文事实**：默认工具档收窄不激活 restricted 模式；`disableTools` 被当成"空的 per-run allowlist"，因此也触发降级。
+- **★判据**：想收窄能力用 profile；把一个显式空 allowlist 当"什么都别用"会顺带把整面降级——这是形态副作用，不是意图。
+- **判重**：`safe-deny`、`ring zero` 全库 0 命中，`项目文档预算` 0 命中；与既有"最小权限/白名单"类条目互补——那类讲给不给，本条讲**给的方式改变面**。
+- **提升层**：工具（策略形态语义）／工作流（权限设计取舍）。

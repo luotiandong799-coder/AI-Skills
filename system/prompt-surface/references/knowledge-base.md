@@ -59,3 +59,11 @@
 - **判据**：往提示里塞文件前先答四问——名字在不在白名单、路径是不是真在工作区、撞哪个上限、这个角色该不该看见。
 - **提升层**：工具（提示装配面）／可复用 Skill（指令文件装载检查表）。
 - 触发词：指令文件、AGENTS.md、bootstrap 文件、注入上限、子代理最小集、软链越界。
+
+## r1434A-4 · 系统修复轮要能"关掉环境指令"：零项目文档预算 + 抑制 AGENTS.md 载体 + 单工具白名单（来源：docs.openclaw.ai `plugins/codex-harness-reference/restricted-turns.md` 8,609B，逐串命中 `Ring zero is not a configurable policy profile` / `zero project-document budget` / `suppresses ... AGENTS.md developer-instruction carrier` / `ambient workspace instructions cannot enter the setup/repair turn`）
+
+- **原文事实**：ring zero 不是可配置策略档，而是宿主作用域的系统代理路径：宿主必须激活系统代理权限并给出精确单工具 allowlist `["openclaw"]`；它叠加受限工具面、宿主自撰的基础指令、**零项目文档预算**，并抑制 `AGENTS.md` 开发者指令载体。
+- **★要点**：让环境里的工作区指令（AGENTS.md、项目文档）无法进入安装/修复轮——否则一个被改坏的环境会把自己的坏指令带进修复流程。
+- **★判据**：凡是"修环境"的轮次，指令来源必须是宿主自撰且可审计的，项目内文本一律不参与。
+- **判重**：`项目文档预算`、`零项目` 0 命中；`AGENTS.md` 既有条目讲"写成指令非文档"，本条讲**修复轮如何把项目指令整体隔离**。
+- **提升层**：工具（修复轮的指令隔离）／可复用 Skill（自举修复流程的入口条件）。
