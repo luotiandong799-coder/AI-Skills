@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.251.0
+version: 1.252.0
 module: VI
 modules: VI
 ---
@@ -468,14 +468,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★豁免仍要进报告**：被豁免的 FAIL 打印为 WAIVED 并列进报告，不因豁免而从记录里消失。
 - **提升层**：可复用 Skill（验收纪律）／工作流（缺陷预算）。与 `r1098B` 过期豁免分工：那条管"失效豁免要自己变红"，本条管"豁免粒度与总量"。
 
-## r1310A-1 · 行为评测断言的是"调了哪个工具、按什么顺序"，不是模型写的字（来源：GitHub `google-gemini/gemini-cli`·`docs/behavioral-evals.md`，SHA `823be20bf9372dce9ecb28aaf4739de6b701b409`，2026-12-14 r1310A 经 GitHub MCP 实拉；逐串命中 `assert on the behavior of the ... agent ... rather than checking the final prose output` / `Model responses are non-deterministic, making exact prose matching highly fragile` / `Evaluation cases must assert on at least one tool call` / `Avoid expect(result).toContain('something')` / `Evals that only write files without checking realistic model prompts are integration tests`）
-
-- **★断言对象只能是可枚举的行为**：调了哪个工具、调用顺序、有没有避开破坏性命令。散文匹配被官方直接列为反模式，理由只有一个——模型措辞不确定，`toContain` 型断言把随机性当回归。
-- **★每条用例必须有"正向断言"**：校验规则 `positive-assertion` 是 error 级——至少断言一次工具调用（`waitForToolCall`）或显式断言工具参数；没断到行为的用例不算评测。
-- **★用例要自带工作区**：凡涉及读写文件，必须在 `files` 元数据里声明，否则同一用例在不同机器上不可复现（规则 `workspace-setup`）。
-- **★分层边界**：只写文件、不校验真实提示的，属集成测试，不进行为评测套件——混进来会把"接线通了"记成"模型会了"。
-- **判据**：一条用例如果把断言删掉、只留提示词，仍然"通过"——它测的是运气。
-- **提升层**：工作流（评测断言口径）／可复用 Skill（用例自检清单）。触发词：断言行为不判散文、waitForToolCall、positive assertion、workspace files、integration-only。
+## r1310A-1 · 行为评测断言的是"调了哪个工具、按什么顺序"，不是模型写的字（全文见 `references/r1310A-1_行为评测断言.md`，本行仅留路由）
 ## r1399B-2 · 技能评估先静态后动态，且必须能 compare 前后（来源：GitHub `openai/plugins`·`plugins/plugin-eval/README.md`，8,271 B，SHA `052a1761`，2026-12-17 r1399B 经 GitHub MCP 实拉；逐串命中 `analyze, explain-budget, and measurement-plan are deterministic local workflows` / `benchmark runs real codex exec sessions in isolated temp workspaces` / `compare <before.json> <after.json>` / `Review the generated benchmark configuration before running it, especially when the target project or prompts did not come from you` / `Keep generated .plugin-eval/ artifacts and local node_modules/ directories out of commits`）
 
 - **★四段顺序固定：静态 → 预算 → 计划 → 真跑**：`analyze`（只读文件出报告）→ `explain-budget`（**真跑之前先算成本**）→ `measurement-plan`（出测量方案，可改）→ `benchmark`（在隔离临时工作区跑真实会话，产物落 `.plugin-eval/runs/`）。→ 判据：先静态后动态、先算钱再跑；跳过前三段直接跑基准＝拿钱换一个不知道要看什么的结果。
@@ -498,3 +491,8 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★L3 开放创作**：只用证据锚定 rubric，且 rubric 必须先与人类评分校准再上线。
 - **量级**：225 题 9 类、13 个 agent，无一到 60/100；阵营各专精一层（叙事剪辑 / 精确修复与合成 / 均衡跨层）——单层高分不能推整体能力。
 - **判据**：L1/L2/L3 混报一个总分，会把"擅长确定性重活"和"擅长开放创作"压成一个数；报分必须分 tier 并注明每层判分方式。**提升层**：可复用 Skill（分级评测设计）／工作流。触发词：分级 rubric、开放任务评分、agent 视频编辑、端到端创作评测。
+## r1438C-2 · 补能力先补"最小能力节点"，不是加更多同类数据（来源：arXiv 2612.29131《EvoSynth》，2026-12-17 提交，2026-12-19 r1438C 实拉；逐串判重 `HCET` 0 · `能力进化树` 0 · `EvoSynth` 0）
+- **★失败驱动的能力树**：把评测失败往上归到"广义能力节点"，再往下细分成更具体的子节点，用子节点定向合成数据——不是整体加量。
+- **★用世界模拟器替代可执行环境**：让 LLM 直接模拟工具交互的观测，省掉昂贵真实环境，才跑得起定向合成。
+- **★只做 SFT 也够**：合成目标轨迹 + 历史数据混合，Qwen3-8B 在 MCP-Universe **+26.80%**、MCP-Atlas **+34.31%**、Claw-Eval **+17.24%**、Toolathlon **+5.91%**，超过同规模 agent 训练基线。
+- **判据**：补强前先把"错在哪类子能力"写成树上的节点；写不出子节点＝还没定位，直接加数据只是赌。**提升层**：工作流（诊断驱动补强）／可复用 Skill（能力树拆解）。触发词：能力诊断、子能力节点、定向合成、世界模拟器。
