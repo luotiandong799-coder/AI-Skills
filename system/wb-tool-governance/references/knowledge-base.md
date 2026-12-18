@@ -668,3 +668,13 @@ modules: EI,TI
 - **★配置缺失要有默认**：没有这些键就按"首次启动弹一次"处理，删掉配置文件等于全部恢复默认。
 - **判重**：`不再提示` 0 命中、`清单签名` 0；与 r1426B-2「配置补丁整体替换」分工——那讲写入语义，本条讲**告知频次的账本设计**。**提升层**：工作流（用户告知节流）/ 工具（配置项设计）。
 - 触发词：每版本弹一次、版本变化重弹、同版本静默、不再提示与已 Star 分开记、公告不挡启动、缺键按首次。
+
+## r1430B-1 · 工具授权是"回合租约"，不是持久授权；且不许把逃生舱摘掉（来源：`shanraisshan/claude-code-best-practice` `best-practice/claude-commands.md` 41,131B，2026-12-18 实拉；逐串命中 `Tools Claude can use without asking permission during the turn that invokes this skill. The grant clears when you send your next message`、`Tools removed from Claude's available pool while this command is active ... The restriction clears when you send your next message`、`Can't remove EndConversation while any other tool remains`）
+
+- **★授权有租期**：`allowed-tools` 的授权**只在触发该技能的那一轮有效，发下一条消息即清空**；`disallowed-tools` 的禁用在同一条消息结束后同样解除。**授权与禁用都是"回合作用域"，不是"装一次永久生效"**。
+- **★这个设计解决的问题**：长期授权会累积成"越用越宽"的权限面；回合租约让每次调用都要重新声明它需要什么，等于**把权限面按需即时计算**。
+- **★禁不掉的那一个：逃生舱**：`EndConversation` **只要池里还有别的工具就不能被摘除**——否则一个"全禁"的命令会把自己锁在没有出口的房间里。判据：**任何"可禁用清单"里必须留一个不可禁的最小出口**（结束/返回/求助之一）。
+- **★判据（可复用）**：设计工具授权时写三句话——① 授权有效期到哪（本轮/本会话/永久）；② 被拒后怎么办（重试会怎样）；③ 哪个工具无论怎么配都不能禁。
+- **★落地自查**：自己写"允许清单"时，先确认宿主是否本来就是回合级；若是会话级而你以为回合级，就会出现"上一条授权了、这一条为什么又问"的错觉。
+- **判重**：`本轮租约` 0 命中；`EndConversation` 4 命中但均为命令清单介绍；`逃生舱` 19 命中多指沙箱提权通道（elevated exec-only），语义不同。与既有"最小权限/人工审批"分工：那些讲边界原则，本条讲**授权的时域**与**不可禁出口**。重叠约 25%。
+- **提升层**：工具（权限模型）/ 可复用 Skill（授权声明写法）。触发词：回合租约、allowed-tools、下一条消息失效、disallowed-tools、不可禁出口、EndConversation。

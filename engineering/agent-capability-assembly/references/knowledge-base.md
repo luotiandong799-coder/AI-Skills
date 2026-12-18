@@ -199,3 +199,13 @@
 - **★配套检查**：装配清单渲染时打印"这条规则实际命中 N 个角色"，空集合导致的 N=全量会立刻暴露。
 - **判重**：`空元组` / `空集合等于全部` 全库 0 命中；`空作用域` 0 命中；与既有"缺省值三层"类条目不同轴——本条专指**集合型作用域参数的空值语义**。重叠 <15%。
 - **提升层**：工具（作用域参数设计）/ 可复用 Skill（装配清单自检）。触发词：roles=()、空元组、空作用域、省略即最大、命中 N 个角色、显式 all。
+
+## r1430B-3 · Command → Agent → Skill 三层分工：入口只分发、Agent 只编排、Skill 只装知识（来源：`shanraisshan/claude-code-best-practice` `implementation/claude-subagents-implementation.md` 3,280B，2026-12-18 实拉；逐串命中 `the Command → Agent → Skill architecture pattern`、`allowedTools: ["Read", "Skill"]`、`maxTurns: 5`、`skills: ["weather-fetcher"]`）
+
+- **★三层各管一件事**：**Command** 是用户入口（一句话触发、参数提示 `argument-hint`）；**Agent** 是执行体（带 `tools`/`model`/`maxTurns`/`memory`，负责编排与返回结果）；**Skill** 是知识（被预载进 Agent 上下文，提供"怎么做"的指令）。官方示例 Agent 只有两个工具：`Read` 与 **`Skill`**。
+- **★要预载技能，必须显式授予 `Skill` 工具**：技能不是"自动可读"，而是"需要一个能用技能的工具位"。判据：一个 agent 声明了 `skills: [...]` 却没给 `Skill` 工具，等于装了手册没给手。
+- **★入口层不要写业务逻辑**：命令只负责"取参数→选 agent→转交"；把流程写进命令，会让同一逻辑在子代理/定时任务路径上缺失。
+- **★Agent 层要带轮数上限**：`maxTurns: 5` 这种小值出现在官方示例里——**示例本身就在示范"给执行体设上限"**，而不是留给运行环境兜底。
+- **★知识层不进代码**：把"怎么取数、取哪个字段、返回什么结构"写在 Skill 里，改知识不用改 agent。
+- **判重**：`Command → Agent` 0 命中；`三层分工` 15 命中但指其他域（文档/项目分工）；与 §r1430A-2（覆盖清单）分工：那条讲改既有系统，本条讲从零分层的职责边界。重叠 <20%。
+- **提升层**：工作流（入口/执行/知识分层）/ 可复用 Skill（agent 定义模板）。触发词：Command→Agent→Skill、入口只分发、Skill 工具位、maxTurns 示例、知识层不进代码。

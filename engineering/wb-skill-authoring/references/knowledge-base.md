@@ -9170,3 +9170,12 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★判据**：写流式消费代码/技能时，先建"步骤索引 → 缓冲"的映射，`step.stop` 才定稿；**不要把 delta 当字符串流直接拼**。收尾事件要按 `interaction.completed` 取最终 `usage`，不要中途累加估算。
 - **判重**：`流式事件` 10 命中（多为产品描述），`step.delta`/`thought_summary` 组合 0 命中；本条讲的是"事件层次 + 父步骤路由"，与既有多 agent 汇合状态分列（§r733A 邻域）无交集。重叠 <15%。
 - **提升层**：工具（流式解析实现）/ 可复用 Skill（流式消费写法）。触发词：step.delta、父步骤路由、thought_summary 混入正文、step.stop 定稿、usage 取 completed。
+
+## r1430B-2 · "禁止模型自动调用"必须一次封三个入口：自动触发 / 被预载进子代理 / 被定时任务当 prompt（来源：同上 `best-practice/claude-commands.md` 41,131B；逐串命中 `Set true to prevent Claude from automatically invoking this command. Also prevents preloading into subagents and from running when a session-scoped scheduled task fires with the skill as its prompt`）
+
+- **★手动专用开关要覆盖全部自动入口，漏一条等于没关**：`disable-model-invocation: true` 明写同时挡住三件事——① 模型自动调用；② **被预载进子代理**；③ **会话级定时任务把该技能当 prompt 触发**。三条里任何一条漏掉，危险动作仍会在无人看管时发生。
+- **★三条旁路的隐蔽程度递增**：自动触发好理解；"预载进子代理"是别人替你加载；"定时任务"是**未来某个时刻**在无人值守下执行——最容易被漏掉，也最危险。
+- **★配套一致性**：同一开关还要决定"它能否被用户在列表里切换可见性"（该实现里带此标记的技能在 `/skills` 中不可被循环切换），否则用户以为自己关掉了自动，其实只是隐藏了入口。
+- **★判据（可复用）**：给任何能力加"仅手动"标签时，列一张入口清单——模型自主、其他 agent 继承/预载、计划任务、webhook/事件触发、CLI 直呼，逐条打勾确认被同一开关拦住。
+- **判重**：`disable-model-invocation` 全库 84 命中，`wb-context-compressor` 两处已讲"不进系统提示词 / 模型不自动触发 / 仍可斜杠运行"三开关，**但均未涉及"子代理预载"与"定时任务触发"两条旁路**。本条为增量：三入口全覆盖 + 入口清单自查法。重叠约 45%，增量 ≥40% 故保留。
+- **提升层**：可复用 Skill（能力开关语义）/ 工作流（自动入口盘点）。触发词：仅手动、disable-model-invocation、子代理预载、定时任务当 prompt、自动入口清单。
