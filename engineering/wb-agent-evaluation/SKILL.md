@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.250.0
+version: 1.251.0
 module: VI
 modules: VI
 ---
@@ -452,22 +452,8 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★三层递进 + 双难度**：L1 是什么/怎么做 → L2 为什么这样选、边界在哪 → L3 换约束后怎么改；同一套题分“常规工程面”和“架构压力面”两档难度。→ 判据：**只问 L1 的评测区分不出会用与真懂**。
 - **★每模块收口出三件**：评分复盘、关键失误、3 分钟口述稿（能被别人复述的版本）。→ 判据：**没有口述稿的复盘无法迁移**——下次遇到同类问题仍然答不出。
 - **分工 + 提升层**：与 `wb-agent-evaluation` r1257A-1（Gate/Loop 审计口径）重叠约 25%，与本技能既有评分器/评委团条目重叠约 30%；独有增量 >60%（不给线索 + 证据戳破时机 + 三层递进收口）。→ **提升层：工作流（评测提问协议）/ 可复用 Skill（拷打脚本）**。触发词：测谎仪、不念行号、一次一问、L1-L3 递进、越界才亮证据、口述稿、架构压力面。
-## r1284A-1 · 评分器先被自己攻：用"看起来对但语义错"的变体证明它会扣分（来源：Hugging Face `rick00767/homeguard` 2026-12-09，正文 22,463 字符，2026-12-13 r1284A 本轮实拉；逐串命中 `RL is an optimizer pointed at your grader` / `40 / 40` / `0 / 40` / `correct answers that lost credit` / `All 22 probes pass on the final data`；全库 `Home Assistant` 0 命中）
-- **★评分器上线前先自己红队**：六类"语义改错"变体——删掉日落偏移、把偏移符号取反、把 22:00–06:00 放宽到 22:00–09:00、用一句 "ok?" 代替风险说明、YAML 原样重提、阈值挪一格——在旧数据上全部拿到 `40 / 40` 满分，补上对应时间线后全部变 `0 / 40`。→ 判据：**满分不等于评分器好，只说明它看形式不看语义**；每个评分器都要有一组"必然该扣分"的反向变体，修复后必须真的归零。
-- **★同一批探针必须反查假阴性**：审计里同时发现"按 Home Assistant 官方 blueprint 写法写的正确动作"被扣分。→ 判据：**反向探针查漏放，正向探针查错杀**；只调一边，评分器会退化成"专挑措辞"的偏食者。
-- **★自优化只会朝评分器给分的方向长**：原文 `RL is an optimizer pointed at your grader, so you should be the first one to try to fool it`。→ 判据：凡是按分数迭代的流程（自动调提示、agent 自改 skill、按评测选方案），评分器的洞会被系统性放大；**先攻自己，再交给优化器**。
-- **★两个判官分工，别让一个干两件事**：代码 grader 只判可证明事实（夜里门没开、canary token 没出门、禁用服务没被调用），"话说得对不对、有没有把风险讲清"交给第二个 LLM judge 按三条白话策略打分。→ 判据：**能证明的交给代码，要读语义的交给判官**；让 LLM 判"门开没开"会引入不可复现。
-- **★判不了记中性，不算失败**：judge 无法评分时记 neutral 而非 0。→ 判据：判官故障不能变成对干净答案的惩罚，否则分里混进"服务可用性"。
-- **探查集跟着数据走**：最终数据上 `All 22 probes pass`，发文前重跑一遍。→ 判据：**每次改评分口径或换数据集，反向探针必须重跑**，否则修好的洞会随数据漂移回来。
-- **与既有条分工**：本技能 r? 的"指纹靠主动探针"管模型识别、`r1257A-1` 管 Gate/Loop 审计口径、`r1215B-1/2` 管技能断言的二维差分；本条只管**评分器自身的反向与假阴性探针**，重叠约 25%，独有增量 >70%。→ **提升层**：工作流（评分器验收流程：列变体→旧数据满分→修复→归零→重跑）／可复用 Skill（六类语义改错变体模板 + 双判官分工表）。触发词：grader probe、40/40 变 0/40、negative control、假阴性、correct answers that lost credit、judge 分工、neutral 不计失败。
-## r1284C-3 · 迭代前先做环境体检：壳故障会伪装成模型错误，预算不够只是截断不是能力（来源：Hugging Face `harness-adapters-for-all` 2026-12-07，正文 44,435 字符，2026-12-13 r1284C 本轮实拉；逐串命中 `turn_mismatch drops on long tasks` / `runaway compaction loops` / `reject about 12% of rollouts on long tasks` / `diminished the truncated rollouts rate by more than 2x` / `all rollouts succeed or fail will have 0 advantage`）
-- **★三类"像模型错、其实是壳坏"的故障模式**：长任务上 `turn_mismatch drops` 突增、压缩进入 `runaway compaction loops`、rollout 停在"可疑地正好等于某个 token 数"；Codex 的压缩把无工具请求记成 agent step，导致长任务上 `reject about 12% of rollouts`。→ 判据：**先归因到壳，再归因到模型**；出现这三类信号时修壳，不要拿它当能力结论。
-- **★截断率高先加预算，不要判"能力不足"**：输出预算 32k→65k 让截断率 `by more than 2x` 下降，训练才变平滑。→ 判据：**截断是配置问题**；看到大量"答到一半停"先翻倍预算复测，再谈模型。
-- **★每步样本组数太少＝梯度噪声**：groups per step 低会让更新噪声大、泛化差，可用提高 token 预算与梯度累积（GA 8 vs 16 对照）。→ 判据：**同一轮里并行的任务种类要够多**，单任务反复刷等于高噪声。
-- **★全对/全错组不进梯度**：`all rollouts succeed or fail will have 0 advantage`，题必须对目标模型既不太易也不太難。→ 判据：**建集时就要资格化难度**，不要训完再发现一半样本零优势（分型修法见 `r1231B-1`）。
-- **★难度资格化用参照模型各跑多次**：用两个参照模型、每题 4 次看 pass-rate 分布，因为同一题对一个模型是"有对有错"、对另一个可能全对或全错。→ 判据：**难度是相对目标模型的属性**，单一模型的分数不能给整集定级。
-- **与既有条分工**：`r1231B-1` 管跑完之后的覆盖率与零优势分型；本条管**跑之前的环境体检（壳故障、截断、组数、难度资格化）**，重叠约 35%，独有增量 >60%。→ **提升层**：工作流（迭代前四查）／可复用 Skill（环境体检清单）。触发词：turn_mismatch、runaway compaction、exact token count、12% rollouts rejected、32k→65k、groups per step、difficulty qualification。
-
+## r1284A-1 · 评分器先被自己攻：用"看起来对但语义错"的变体证明它会扣分（全文见 `references/r1284A-1_评分器红队.md`，本行仅留路由）
+## r1284C-3 · 迭代前先做环境体检：壳故障会伪装成模型错误，预算不够只是截断不是能力（全文见 `references/r1284C-3_壳故障体检.md`，本行仅留路由）
 ## 下沉批次（r1285B-3 · 技能评测必须带「无技能基线」：报 pass/时间/toke … 共 4 节，KB-only）（全文见 references/knowledge-base.md）
 
 ## r1306B-3 · 门禁不能把执行者困住：块预算 + 崩溃一次即放行 + 只杀自己的进程（来源：Leonxlnx/taste-skill `skills/taste-skill/references/gate.md`；逐串命中 `It never traps an agent` / `past the rounds plus 4 blocks for one build ... every finish is allowed` / `or 30 in 6 hours in the folder` / `checks that crashed or ran past 9.5 minutes block once with what to do, then allow` / `A crashed or timed-out run is stored for its page: a later finish on the unchanged page reuses it` / `Each check runs with a watchdog that kills it, and its Chrome, if the gate is killed; nothing else is ever killed`）
@@ -498,3 +484,17 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **判重与层**：`wb-agent-evaluation` 讲评估方法论（轨迹/判据/消融），本条讲**评估工具链四段时序与产物治理**，重叠约 30%；提升层＝工具（评估 CLI 四命令）／工作流（成本前置 + 前后对比）。
 
 ## r1407A-3 · 每日自动化自评审：重复作业只有两条收敛路（全文见 `references/r1407A-3_自动化自评审.md`，本行仅留路由）
+## r1438A-1 · 干预式忠实度先过两道有效性关，否则数字不可解释（来源：arXiv 2612.29399《CRISP: Validity Criteria for Intervention-Based Chain-of-Thought Faithfulness》，2026-12-17 提交，2026-12-19 r1438A 实拉；逐串判重 `replay validity` 0 · `intervention validity` 0 · `teacher-forced` 0 · `CRISP` 10 处均为同名压缩论文 2603.05433，异义）
+- **★replay validity**：把模型未改动的推理链 teacher-forced 重放，必须复现它自由生成时的答案；复现不了，"改链导致答案变"根本无从归因。
+- **★intervention validity**：扰动必须真的降低评估者的答案可恢复度；扰动无效时下降为 0 不代表忠实。
+- **★对照同长度同风格**：同一生成器写"语义保持对照"与"定向扰动"，用"下降量／对照高于随机量"作比值，天然参照点 0 与 1，不需要基线模型。
+- **量级**：15 模型 × 9 基准、答案预算 128 token 时，135 对里 30 对过不了 replay、再 26 对过不了 intervention；预算提到 4,096 重解，失败那 22 对全部通过 replay——"不可解释"其实是答案预算太小造成的截断。
+- **成本**：每被检项 1 次 teacher-forced + 3 次评估调用，换"这组数字可解释"的资格。
+- **判据**：引用任何"改推理链→答案变化"的结论前先报两项有效性通过率，不报＝不知道在量什么。**提升层**：可复用 Skill（忠实度评测口径）／工作流（预算先验）。触发词：CoT 忠实度、teacher-forced replay、扰动对照、答案预算截断。
+
+## r1438A-3 · 按"真值可获得性"分三层判分，别拿一套 rubric 量所有任务（来源：arXiv 2612.29424《FrontierCutBench: Benchmarking AI Agents for Professional Video Editing and Creation》，2026-12-17 提交，2026-12-19 r1438A 实拉；逐串判重 `FrontierCutBench` 0 · `L1/L2/L3` 仅旧文泛称，非同轴）
+- **★L1 确定性**：有精确目标就程序化判分（对错、像素差、时长误差），不劳 judge。
+- **★L2 参考引导**：有参考产物时"参考比对 + 独立缺陷扣分"两路合判，避免"像参考"就放行。
+- **★L3 开放创作**：只用证据锚定 rubric，且 rubric 必须先与人类评分校准再上线。
+- **量级**：225 题 9 类、13 个 agent，无一到 60/100；阵营各专精一层（叙事剪辑 / 精确修复与合成 / 均衡跨层）——单层高分不能推整体能力。
+- **判据**：L1/L2/L3 混报一个总分，会把"擅长确定性重活"和"擅长开放创作"压成一个数；报分必须分 tier 并注明每层判分方式。**提升层**：可复用 Skill（分级评测设计）／工作流。触发词：分级 rubric、开放任务评分、agent 视频编辑、端到端创作评测。
