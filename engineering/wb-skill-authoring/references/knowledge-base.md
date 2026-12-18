@@ -9046,3 +9046,13 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **与既有条分工**：既有"版本不可变/immutable"（多批）只讲**发布侧不可改写**；本条补的是**消费侧两个不对称**（不自动升级、下架不卸载）。
 - **提升层**：工作流（发布—生效—收回全链路）／可复用 Skill（发布公告口径）。
 - 触发词：已发布、已下架、用户还是旧版、怎么强制更新。
+
+## r1422A-1 · 技能变更准入只看"观察到的失败"：假设性改进、配置项、单宿主分支、个人习惯一律不进主线；能由既有技能组合出的行为不新增技能（来源：github.com/mattpocock/skills `SCOPE.md`，2026-12-18 r1422A 经 GitHub 接口实拉，SHA 2f09e43e；逐串命中 `It describes something that went wrong in a real session: what you ran, what the skill did, what you expected` / `A hypothetical improvement` / `does not clear this part` / `it is not a config option, a harness-specific branch, or a tweak to suit one person's workflow` / `Those belong in your own` / `or in a fork` / `If the behaviour composes from existing skills, it does not get a new one` / `Each file in` / `records one rejected concept and why. Read them before filing` / `With no reply from the reporter in 14 days, it is closed` / `Size is irrelevant: a one-word fix and a rewrite face the same bar` / `Reactions and +1 comments do not count towards it`）
+
+- **★一条反馈要同时过两道门，缺一不收**：① **观察到的失败**——必须写清"你跑了什么、技能做了什么、你期望什么"，这三段是缺一不可的最小案情；② **符合定位**——不落在"已否清单"里，也不是配置项、不是某个 harness 的分支、不是为一个人工作流做的微调。原文对第②类的去向说得很直白：`Those belong in your own CLAUDE.md / AGENTS.md, or in a fork`——**个性化属于本地层，不属于主线技能**。
+- **★"更好的写法"不是需求**：原文把 `A hypothetical improvement` 明确判为不过第一道门；同样 `Reactions and +1 comments do not count`——**点赞数不是证据**。→ 判据：接到"这样写会更好"的反馈，先问"哪一次真跑挂了、当时输入是什么、期望是什么"，答不上来就转成待观察项而不是改指令。
+- **★能组合出来的不新增技能**：`If the behaviour composes from existing skills, it does not get a new one`——**新增是最后手段**，先看能否由既有技能编排达成；这与"单技能按需安装"同源（防膨胀），但管的是**作者侧**（我这边要不要开新文件），不是装侧。
+- **★每个被否概念留一条档案**：`.out-of-scope/<concept>.md` 一篇记一个被拒概念与理由，`Read them before filing`——**否决要沉淀成可查的先例**，否则同一提议每季度重来一次；配套时效规则：无法判定的一次提问后打 `needs-info`，**14 天无回复即关闭**（`With no reply from the reporter in 14 days, it is closed`），不留悬空 issue。
+- **★大小不豁免**：`Size is irrelevant: a one-word fix and a rewrite face the same bar`——**一词修正与重写同一门槛**，避免"改动小所以直接进"。
+- **判重**：全库 `观察到的失败`/`observed failure`/`防膨胀` 三词组合 0 命中；既有"按需单技能安装避免囤积"管**装侧**、本条管**作者侧准入与被否档案**，重叠 <30%。**提升层**：工作流（反馈→准入→档案 三段）/ 可复用 Skill（受理反馈时的三问：跑挂了吗、能组合吗、属于谁）。
+- 触发词：改技能、加一句、这样更好、要不要新增技能、提案被拒、重复提案、准入标准、out-of-scope。

@@ -1,7 +1,7 @@
 ---
 name: agent-capability-assembly
 display_name: Agent 能力装配
-version: 1.12.0
+version: 1.13.0
 agent_created: true
 module: EN
 description: >-

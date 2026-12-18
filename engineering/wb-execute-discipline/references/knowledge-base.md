@@ -27585,3 +27585,13 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **提升层**：工具（开关边界）／工作流（后台与唤醒解耦）。
 - 触发词：notifyOnExit、完成回叫、静默后台、process poll、配置改了还在叫。
 
+
+## r1422A-3 · 断连期的"缓存不授权"与待发队列五条：重发带原幂等键、丢弃只删本地副本、崩溃转"已取消+保留正文"（来源：docs.openclaw.ai `web/control-ui/offline-and-reconnect.md`，16,015 B，2026-12-18 r1422A 实拉全文；逐串命中 `Cached data never authorizes Gateway actions` / `Sending and synchronization wait` / `until the Gateway revalidates the account` / `The Gateway recognizes a recorded submission in the same session, so a resend does not start a second turn` / `Reusing a key with different content is rejected` / `removes only this browser's copy. It does not cancel work the Gateway already accepted` / `After a crash, queued input becomes a cancelled send with its text intact so you can resend it` / `After a graceful Gateway restart, running conversations resume and accepted queued messages follow in order` / `The queue is memory-only`）
+
+- **★缓存只用来"能看能写"，不用来"能动手"**：断连后仍可读、可起草、可排队，但 `Cached data never authorizes Gateway actions`——选择器、共享菜单、**停止**、子会话跳转都等活数据；发送与同步等网关**重新校验账号**（`until the Gateway revalidates the account`）。→ 判据：**离线态能做的一切都必须可回滚**；凡是"已经生效"的动作（停任务、分享、改权限）不得由缓存背书。
+- **★重发必须带原 runId + 幂等键，同键不同内容一律拒**：网关认得同一会话里已记录的提交，`a resend does not start a second turn`；而 `Reusing a key with different content is rejected`。→ 判据：**"重试"与"改一版再发"是两种操作**——改内容必须换键，否则被拒；想续跑同一件事就复用原键，别新建。
+- **★"丢弃"只删本地副本，不撤销已被接受的工作**：`removes only this browser's copy. It does not cancel work the Gateway already accepted`。→ 判据：**本地队列清空 ≠ 远端停止**；要停必须发停止动作，且**会话级停止不排队**（只能对具体 run 排队）。
+- **★崩溃与优雅重启是两种语义**：崩溃后待发项**转成"已取消发送"但正文完整保留**（`a cancelled send with its text intact so you can resend it`）；优雅重启则**运行中的会话续跑、已接受的排队消息按序续投**。→ 判据：**重启后先分清"是崩了还是正常重启"**——崩了要人工重发、别当已投递；正常重启按序补投、别重复发。
+- **★队列是内存态、按标签页隔离，且不跨账号**：`The queue is memory-only`，关页/刷新即失，所以离开前必须问；缓存按网关与账号分区，**切账号不能把上一个账号的输入发出去**；设置面板的未保存编辑**重连后保留但不落盘**，关页会丢（含已填凭据）。
+- **判重**：既有幂等口径（`idempotencyKeyTTL`、失败清键/成功留键）管**服务端键生命周期**，本条管**客户端断连期的队列语义与崩溃/重启两分**，重叠约 35%。**提升层**：工作流（断连—重发—丢弃—重启四态）/ 可复用 Skill（"重发三问"：还是同一件事吗、键换了没、远端是否已接受）。
+- 触发词：断线重试、离线排队、重复发送、丢弃没取消、崩溃后重发、重启续投、缓存能不能用。

@@ -163,3 +163,12 @@
 - **★官方源 fail-closed**：撤认定不自动下架，但非空 feed 以 503 + no-store 关闭，须发布新快照才恢复。
 - **★包结构**：`package.json.openclaw.template → CLAW.md`；frontmatter 声明 + 正文原样作 `SOUL.md`。
 - **提升层**：可复用 Skill / 工作流。触发词：Template、发布≠可装、@publisher/slug、Official feed、503 no-store。
+
+## r1422A-2 · 能力包 = 一份技能目录 + 每宿主一份薄清单：清单只声明"挂哪些面"，不为每个宿主复制技能；市场索引按登录类型分（来源：github.com/openai/plugins `README.md` + `plugins/figma/.codex-plugin/plugin.json`，github.com/google-gemini/gemini-skills `README.md` 与根目录清单，2026-12-18 r1422A 经 GitHub 接口实拉全文；逐串命中 `Each plugin lives under` / `with a required` / `manifest and optional companion surfaces such as` / `plugin-level` / `and other supporting files` / `The default marketplace lives at` / `API key login users have a separate marketplace at` / `"skills": "./skills/"` / `"apps": "./.app.json"` / `"capabilities"` / `"defaultPrompt"` / `--list` / `--skill`）
+
+- **★包结构是"一个目录 + 一份清单 + 若干挂载面"**：每个包在自己的目录下必带清单（`plugins/<name>/.codex-plugin/plugin.json`），可选挂载面固定这几类——`skills/`（方法）、`.app.json`（应用/UI 入口）、`.mcp.json`（外部服务）、包级 `agents/`（预置子代理）、`commands/`（固定指令）、`hooks.json`（生命周期钩子）、`assets/`。**清单不给实现，只给指针**：`"skills": "./skills/"`、`"apps": "./.app.json"`——**方法、服务、钩子各自独立成面，谁坏谁下**。→ 判据：把"方法"和"外部服务"和"必然执行的钩子"混在一个大文件里，等于一处失效全包失效。
+- **★多宿主靠薄清单分叉，技能本体不复制**：同一套技能在 `.claude-plugin/`、`.codex-plugin/`、`.cursor-plugin/`、根 `plugin.json` 各放一份**薄清单**，技能内容只留一份 `skills/`。→ 判据：**发现自己在为第二家宿主复制技能正文，就是分层错了**——复制的那份必然漂移。
+- **★清单要写"用户会怎么说"，不只是"这是什么"**：`interface` 里除 `displayName`/`shortDescription`/`longDescription` 外还有 `defaultPrompt`（2–3 条可直接点用的整句）、`capabilities`（`Read`/`Write`/`Interactive` 显式声明）、`category`、法务三链（website/privacy/terms）、`brandColor` 与图标。**`defaultPrompt` 是整句而不是关键词表**——它决定"第一次怎么被用起来"；`capabilities` 是**能力面声明**，比描述文字更适合做权限对照。→ 判据：技能/包的元数据里只写抽象描述、没有一句"用户会原样说出口的话"，触发召回就靠运气。
+- **★市场索引与凭据类型分开**：默认市场 `.agents/plugins/marketplace.json` 指向 `plugins/`，**API-key 登录用户另有一份 `api_marketplace.json`**——同一批包按**获取方式**分市场，而不是按内容分。安装侧配套 `--list`（先看有什么）与 `--skill <name>`（精确装一个），**先列后装**。
+- **判重**：全库 `plugin.json`/`marketplace`/`defaultPrompt` 组合 0 命中；既有"包结构 `openclaw.template → CLAW.md`"讲**单技能发布物**，本条讲**多面能力包与多宿主薄清单**，重叠 <35%。**提升层**：工具（清单字段与挂载面）/ 工作流（先列后装、按凭据分市场）/ 可复用 Skill（技能库分层：方法/服务/钩子三面分离）。
+- 触发词：能力包、插件包、manifest、marketplace、多宿主、skills 目录、hooks.json、defaultPrompt、精确安装。
