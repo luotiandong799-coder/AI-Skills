@@ -639,3 +639,13 @@ modules: EI,TI
 - **★运行态与凭据不入库**：专用 profile（约 1 GB）、含明文 `sessionid` 的 cookie 备份、闸门计数，全部首跑生成、`.gitignore` 排除；doctor 的登录态检查会给**假阴性**，以"能读到内容管理页正文"为准。
 - **判重**：`像素指纹`/`汉明距离`/`合成 click`/`execCommand` 全库 0；`感知哈希` 既有 7 处均为缓存/前缀哈希语境，非图像等价校验。**提升层**：工具（浏览器自动化校验）/ 工作流（不可逆动作停手）/ 可复用 Skill（判据表写法）。
 - 触发词：像素指纹、64 位 dHash、汉明距离 8、弹窗关了不算成功、execCommand 不认、合成 click vs 真鼠标、同 className 两槽位、停在发布前、doctor 假阴性。
+
+## r1426C-4 · loopback 会被系统代理例外规则吃掉；调试端口只绑本机、只读自己拉起的进程（来源：GitHub `ycnaFancy/dshlauncher` README「启动参数」，2026-12-18 r1426C 实拉）
+
+- **★本机回环也可能走代理**：系统代理的 `ProxyOverride` 里含 `<-loopback>` 时，**loopback 例外被取消**，应用连不上自己的本地端口。→ 判据：拉起本机进程做自检时显式带 `--no-proxy-server`，不要假设 127.0.0.1 一定直连。
+- **★调试端口的三条纪律**：只 `127.0.0.1` 监听、只用于读**本进程刚拉起的那个实例**的页面状态、不扫描网段不探测其他主机不连接不属于自己的进程。
+- **★必须以子进程方式拉起、带独立 `--user-data-dir`**：否则 Electron 落到 `%APPDATA%` 下另开一份，配置与会话全跑偏。
+- **★清掉继承来的环境变量**：`ELECTRON_RUN_AS_NODE`、`ELECTRON_NO_ATTACH_CONSOLE` 会让子进程行为完全变样，启动前必须剔除。
+- **★窗口句柄不能当就绪信号**：骨架屏也有句柄，靠句柄判断必然误判（就绪判据见 r1426C-1）。
+- **判重**：`<-loopback>`/`--no-proxy-server` 全库 0 命中。**提升层**：工具（进程拉起参数）/ 工作流（自检可达性）。
+- 触发词：本地端口连不上、ProxyOverride loopback、no-proxy-server、调试端口只绑 127.0.0.1、独立 user-data-dir、ELECTRON_RUN_AS_NODE、句柄不等于就绪。

@@ -4158,3 +4158,13 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★中途丢权要停手并说明"定义现在是哪种状态"**：维护所有权在安装过程中丢失时，**停止后续安装或激活**，并在能验证替换件归属时恢复先前捕获的服务定义；警告里必须说明定义是**未变、已恢复、还是待查**；**未验证的恢复保持 recovery pending，不得声称"已安全重启"**。
 - **★两种修复时机权责不同**：**更新期的 Doctor 只报漂移，把发布交给 finalization**；**独立 `doctor --fix` 才动手**；remote profile 下**已停的本地 Gateway 保持停止**（不因为跑了一次修复就偷偷拉起来）。跨安装时用报出的 profile-aware `gateway install --force` 从**目标安装**侧和解，而不是就地改定义。
 - **判重**：既有 r1039A 系列只到"native service authority 丢失留 recovery pending"一句话；本条补**修复授权矩阵**（谁可自动修 / 谁只能报 / 什么条件下才启动 / 丢权后状态怎么表述），属增量合并。**提升层**：工作流（修复前先验归属）/ 工具（`status --deep`、`install --force` 的适用面）/ 可复用 Skill（"自愈只在归属可验证时发生"）。触发词：installation-only drift、packaged service、source checkout、deployment-owned overrides、ownership uncertain、leaves the service stopped、recovery pending、update-time vs standalone fix、profile-aware install --force。
+
+## r1426C-3 · 换掉被加载的代码只有一条路：先让归档让路；改名的接管必须可一键退回（来源：GitHub `ycnaFancy/dshlauncher` README「加载目录接管」，2026-12-18 r1426C 实拉）
+
+- **★先搞清楚"进程读的是哪个目录"**：Electron 找应用代码是**先 `resources\app.asar`，没有再退 `resources\app` 目录**；所以直接改解包目录里的文件看不见效果——进程读的根本不是它。→ 判据：改不动生效，先确认加载源，别改内容。
+- **★接管只动名字、不动内容**：把 `app.asar` 改名成 `app.asar.disabled-yyyyMMdd-HHmmss`（同秒撞名加 `-1`/`-2`），失败重试 6 次 × 300ms，仍失败记日志并**照旧从归档启动**。恢复＝把任意一个 `.disabled-*` 改回 `app.asar`。
+- **★前提三条必须全满足才动手**：开关没关、归档存在、解包目录里 `package.json` 与 `lib/main.js` 都在（不完整就别接管，否则拿到的是起不来的壳）。
+- **★失败要能退回旧行为**：拉起后 3 秒内秒退且退出码 9 → **先把归档改回原名再原样重跑一次，第二次不接管**，最坏情况等于回到接之前的状态，不留下起不来的环境。
+- **★每次启动都留一份新备份、旧的不自动删**：可回滚性优先于整洁，清理交给用户。
+- **判重**：`加载目录接管`/`app.asar.disabled` 全库 0（`asar` 仅命中 electron 依赖与 TextRank 论文，语境无关）。与 r1037 系「替换运行中前台进程」分工：那条讲进程与包替换，本条讲**加载源切换与一键退回**。**提升层**：工具（启动前接管）/ 工作流（可回滚变更）。
+- 触发词：改了代码不生效、Electron 先 asar 后目录、app.asar 改名让路、只动名字不动内容、解包目录不完整别接管、秒退就先改回再重跑、备份不自动删。
