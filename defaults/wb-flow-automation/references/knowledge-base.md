@@ -451,3 +451,23 @@
 - **判重**：`scratch_set` 全库 0 命中；"整表替换"已有条目分别针对待办状态卡与 wiki metadata，本条是 job scratch 的"私有≠不进提示词 + 常驻指令外置"。**提升层**：工作流（定时任务模板）/ 可复用 Skill（scratch 使用规约）。
 - 触发词：scratch 放密钥、scratch_set 整体替换、常驻指令放 --message、expected-revision、scratch 不是调度器、NO_REPLY、record_result。
 
+
+## r1429C-1 · 审批门要写"三个闸口"：谁被挡 / 谁绕过 / 谁能批——绕过者若也能批，门等于不存在（来源：`activepieces.com/docs/flows/flow-approvals`，2026-12-18 本轮实拉剥标签 52,791B；逐串命中 `Approval is required only when the project is marked Sensitive and a user without the project Admin role publishes`、`Admins publish directly and approve requests — the gate is skipped for them`、`A publish made with an API key skips the gate, and an API key can also approve or reject a request`、`The role editor can't give this right to a custom role`）
+
+- **★任何审批门都必须在文档里同时声明三件事**：① **谁被挡**（此处：敏感项目里没有 Admin 角色的发布者）；② **谁绕过**（项目 Admin 直接发布、API key 发布）；③ **谁能批**（Admin、**以及 API key 也能批准/驳回**）。三者缺一项，读者就会把门当成"全覆盖"，而它其实是"部分覆盖"。
+- **★最狠的一条：API key 既能跳过审批发布，又能审批别人的请求** → **机器凭据可以自审自批，门对自动化等于不存在**。判据：**同一个凭据不能既在"被审"通道上又握有"审批"权**；设计门的时候把凭据按"发布方/审批方"二选一，别默认它两头都行。
+- **★角色编辑器改不了的才是硬门**：文档明说"自定义角色无法被授予这条权限"——**真正的治理边界在角色系统的上限里，不在勾选框里**；做权限设计时要先问"这个边界是不是可被自定义角色扩写"。
+- **★开关的作用域决定门的价值**：敏感模式是**逐项目**开关、默认关；门只对被打上标记的项目生效 ⇒ 门的效果取决于"谁有权打这个标记"（此处是 Write Project 权限，默认 Admin）。
+- **判据（可复用）**：写任何审批/发布门，先画三条线（挡/绕/批），再检查三线是否有交集；有交集就写明"这是已知缺口"，不要假装没有。
+- **判重**：`自审自批` 全库 0 命中；`API key` 285 命中但均非"同一凭据既绕过又审批"语义；本技能既有条目只讲 Version History 的"回滚覆盖草稿"，未涉审批门闸口。重叠约 20%。
+- **提升层**：工作流（发布治理）/ 可复用 Skill（审批门写法）。触发词：审批门、敏感项目、绕过审批、API key 自批、角色上限、逐项目开关。
+
+## r1429C-2 · 待审期的四个交互要素：线上不冻结 / 新请求替换旧请求 / 双向撤回 / 驳回转草稿（来源：同上页；逐串命中 `The previously published version keeps running while the request is being reviewed`、`A new request for the same flow replaces the pending one`、`Editors can click Withdraw request`、`Use as Draft on the rejected version`、`badge showing the count (capped at "10+")`）
+
+- **★待审不等于停跑**：提交审批后**线上仍跑上一次已发布的版本**——审批阻塞的是"变更上线"，不是"服务可用"。判据：任何"发布前审批"设计都要明确"审批期间旧版是否继续服务"，默认应是继续。
+- **★新请求替换旧请求，不排队**：同一对象重复提交只保留最新一条待审请求。判据：**审批队列按对象去重**；允许堆积会让审批人面对同一对象的 N 个版本，只能瞎选。
+- **★双向撤回**：提交者本人和其他编辑者都能撤回；撤回后改动回到草稿可继续编辑。判据：审批链要允许"发起方反悔"，否则一次误提交就只能等驳回。
+- **★驳回不能毁掉工作**：驳回时带可选理由，且**被驳回的版本能一键转回草稿继续改**（`Use as Draft`），不逼人从零重做。判据：驳回动作的产物必须是"可继续的草稿 + 一句理由"，不是"作废"。
+- **★待办计数要封顶显示**：徽章最多显示 `10+`——**精确数字在超过阈值后没有决策价值，反而拖慢界面**。
+- **判重**：`待审` 70 命中、`撤回` 183 命中、`驳回` 39 命中，但均为零散语义（多在他域），"四要素成套 + 线上不冻结 + 按对象去重"组合 0 命中；与本技能既有"回滚覆盖草稿"条互补（那条讲已发布版本的替换，本条讲未发布变更的审批期行为）。重叠约 25%。
+- **提升层**：工作流（审批交互设计）/ 可复用 Skill。触发词：Flow Approvals、待审期、旧版继续跑、替换待审请求、Withdraw、驳回转草稿、10+ 徽章。
