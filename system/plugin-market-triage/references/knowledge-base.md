@@ -261,3 +261,21 @@
 - **★抓 HTML 的后端是实验路径，不是生产路径**：它抓的是无 JS 的 HTML 搜索页、不是官方 API，会遇到 bot 挑战页与结构变更；**生产建议换带 API 的提供方**（有免费额度也算），把免费件留在"没凭据也能先跑通"的场景。
 - **★安全默认写死在通道侧**：SafeSearch 未配时默认 `moderate`；每次查询的 `region`/`safeSearch` 参数**覆盖**插件配置——按查询分级比全局关掉更可控。
 - 判据：选搜索/抓取类插件先问三句——**它有没有凭据面（决定会不会被自动选中）、它是不是抓页面（决定能不能进生产）、默认安全档是多少**；与 r1346A-5/C-3（作用域与回落）分工：那两条管"读到不该读的"，本条管**无凭据通道的选型与启用边界**，重叠约 25%。**提升层**：工具（提供方选型）／工作流（上线前能力核对）。触发词：key-free provider、never auto-selected、usable credentials、scrapes HTML pages、bot-challenge、production use API-backed、safeSearch default moderate。
+
+## r1431A-1 · 会带来运行时副作用的可选模块，安装器必须"停下来要求人拍板"，不许按 profile 默认带上（来源：`affaan-m/ECC` README 119,483B，2026-12-18 r1431A 实拉；逐串命中 `Any install whose profile or modules would materialize the hook runtime requires an explicit decision` / `Without --enable-hooks or --no-hooks, the installer prints what the hooks can do and stops before writing anything`）
+
+- **★判据写法**：只要某个 profile 会"物化"出带运行时副作用的模块（hooks 运行器、后台服务、常驻进程），安装器就不能凭 profile 名字默认装上——必须先**打印这个模块能做什么**，然后**在写入前停下**，等人给 `--enable-hooks` 或 `--no-hooks` 二选一。
+- **★为什么不是"默认关"就够**：默认关只是让人少看见；打印能力清单再停，人是在**知道后果**的前提下选的。两者差别在事后追责与误装率。
+- **★配套**：可选模块要能"后补"（先装 core，再 `--modules hooks-runtime --enable-hooks` 单独加），这样决定不必在第一次安装时一次做对。
+- **★迁移到本地 skill 体系**：安装任何带 hook/常驻进程/定时任务的能力包时，同样三件——能力清单打印、显式开关、可后补；不要用"profile 里默认包含"当默认同意。
+- **判重**：`enable-hooks` 0 命中、`explicit decision` 0 命中；与既有"高风险操作人工审批"同族但对象不同（那条管工具调用，本条管**安装期能力选择**）。重叠 <20%。
+- **提升层**：工具（安装器交互契约）/ 工作流（安装评审）。
+
+## r1431A-2 · 约定式自动发现与显式声明会打架：能自动加载的配置，一旦在清单里再写一遍就变"重复"，且版本变更会反复翻转（来源：同上 README 逐串命中 `Claude Code v2.1+ automatically loads hooks/hooks.json from any installed plugin by convention` / `Explicitly declaring it in plugin.json causes a duplicate detection error` / `Duplicate hooks file detected: ./hooks/hooks.json resolves to already-loaded file` / `There is now a regression test to prevent this from being reintroduced`）
+
+- **★两种加载模型互斥**：**约定式**（按固定路径自动发现 `hooks/hooks.json`）与**声明式**（在 `plugin.json` 里写 `hooks` 字段）。宿主一旦采用约定式，再写声明就变成"同一份文件被加载两次"，直接报错。
+- **★这是版本漂移型故障**：README 自述该行为**随 Claude Code 版本变过**，导致反复 fix/revert（issue #29/#52/#103）。→ 判据：**跨版本会变的加载语义，必须用回归测试钉住**，光写文档会被下一次升级推翻。
+- **★可复用判据（写插件/能力包清单时）**：先确认宿主是"按路径自动发现"还是"按清单字段加载"——**二选一，不要两套都写**；不确定就查宿主版本 + 保留一条最小回归用例（装上去看是否报 duplicate）。
+- **★同一原理的镜像形式**：凡是"约定文件名"（`SKILL.md`、`hooks/hooks.json`、`agents/*.md`）已被自动扫描，清单里再声明就是重复来源，宁可不写。
+- **判重**：`Duplicate hooks` 0 命中、`duplicate detection` 0 命中；与 r1430A-2「三类覆盖清单」不同（那条讲覆盖能力的替换/禁用/注入，本条讲**加载机制的重复登记**）。重叠 <25%。
+- **提升层**：工具（插件清单编写）/ 可复用 Skill（回归钉住语义）。
