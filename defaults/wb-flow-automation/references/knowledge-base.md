@@ -442,3 +442,12 @@
 - **★导出/导入带配置不带凭据**：迁移 agent 时**凭证秘密不跟着走**，落地侧必须重新配；把"导入成功"当"能跑"会在第一次调工具时炸。
 - **★计量口径是"一轮＝一次执行"**：一个 turn（发一条、回一条）算一次执行，**与 workflow 共享同一配额**；**schedule 只跑已发布版本**（草稿不会自己上线）；Queue 模式下 agent 尚不支持，渠道连接可能失败——排产前先确认运行模式。
 - **判重**：`Chat user` / `chat with it but can` 全库 **0 命中**；与既有"published 冻结、草稿不发布不生效"部分重叠，增量在于**权限分档与对外暴露面**。**提升层**：工具（角色三档与计量）/ 工作流（发布与排产前提）/ 可复用 Skill（"分享对话权 ≠ 分享配置权"）。触发词：Viewer / Chat user / run-only、project role、Hosted Chat URL 属于 Chat Trigger、export not credentials、one turn one execution、schedules published only、queue mode unsupported。
+## r1425A-2 · job scratch 是私有上下文不是备忘录：整体替换会吃掉手写清单，私有存储也不等于不进提示词
+
+- **★scratch 会被塞进该 job 的有界运行上下文**：它是挂在 automation job 上的私有上下文，存在共享状态库里。"私有"保护的是**别的 job 看不到**，不是你写进去的东西不进模型提示词。→ **禁止在 scratch 放密钥**。
+- **★`scratch_set` 是整体替换，会一次性冲掉你手写的检查清单**：**常驻指令必须写进 job 的 prompt（`--message`）**，scratch 只放"上次跑完的临时状态"。→ 判据：会被反复覆写的位置只放易失状态；不许被覆写的内容放 prompt。
+- **★写入有修订保护**：可带 `--expected-revision <n>` 钉住已知修订，避免并发覆盖；运行中的 agent 只能读写**自己 job** 的 scratch，拿不到别的 job。**scratch 不是调度器**——周期工作要另建 job，写进 tasks 块的计划运行时不会被解析成调度。
+- **静默契约**：无可见更新返 `NO_REPLY`；用自作用域的 `record_result` 记结果而不发消息；`no_change` 抑制自动投递，但**执行错误仍算失败**，不能借静默掩盖。
+- **判重**：`scratch_set` 全库 0 命中；"整表替换"已有条目分别针对待办状态卡与 wiki metadata，本条是 job scratch 的"私有≠不进提示词 + 常驻指令外置"。**提升层**：工作流（定时任务模板）/ 可复用 Skill（scratch 使用规约）。
+- 触发词：scratch 放密钥、scratch_set 整体替换、常驻指令放 --message、expected-revision、scratch 不是调度器、NO_REPLY、record_result。
+

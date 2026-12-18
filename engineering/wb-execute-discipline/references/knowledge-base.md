@@ -27610,3 +27610,10 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **★答复先于排队规则被投递**：纯文本答复**先进那条待答问题**，再走普通队列处理——即使原生 CLI 不支持 steer 也一样。所以"我在忙的时候回了一句"不会变成排队消息，而是被当作对该问题的回答。判据：**界面上有未答问题时，先答问题再发言**，否则你的补充会被当成答复吃掉。
 - **★校验的是"提问创建者的权限＋那条活动 run"，不是你下一轮选的模型**：权限已变更、或提问的创建者已关闭 → **显式拒绝**，不会悄悄开新轮。反过来也成立：**回答一个问题不授予 agent 任何新权限，也不延长显式 run 预算**（既有条目已证）。判据：**答复通道的授权主体是"谁问的、当时那次 run"**，不是"我此刻的身份"。
 - **★"可能已提交但确认丢了"只报不确定，不重投**：若答复可能已提交而确认丢失，系统报告这一不确定性，**不会把它当 steer 或 followup 重发**；稍后的投递失败或来源清理失败也**不使答复变成可重放**，而不确定性本身**不取消**原来的 agent run。→ 判据：**带副作用的答复只能靠"查会话"而不是"再发一次"来确认**——重发会把一次操作变成两次。**提升层**：工作流（确认丢失的处置路径）/ 可复用 Skill（"答复=一次性提交，不重放"）。触发词：pending question、answer before ordinary queue handling、question creator's permissions、closed creator、explicit refusal、confirmation lost、does not resend、no replay。
+## r1425A-1 · 会话行不是连通证据：判活要走探针命令，且"总量"有三种口径
+
+- **★`sessions.list` 读的是已存储的会话状态，不是 socket 存活证据**：`openclaw sessions`、Gateway `sessions.list`、agent `sessions_list` 读的都是**已存储的会话状态**；provider 可以先重连成功、渠道状态已显示健康，而新会话行尚未落盘。→ 判实时连通只能用 `openclaw health`、`status --deep`（`health` 带 `probe:true`）或渠道状态命令。**"列表里没有"是存储滞后，"探针不通"才是链路不通**。
+- **★三种"总量"不能混着报**：per-agent 会话计数**只含该 agent**（即使共享同一个 session store）；status 聚合对**每个物理 store 只计一次**；顶层 health 的会话摘要**只代表默认 agent**（无默认时取第一个配置的 agent），**不是全 fleet 总量**。→ 报"共 N 个会话"必须先说清是哪一层的 N。
+- **★启动只为最近 100 条未归档会话预热完整展示行，`connect` 不等待这一页**：连上后列表不全属预热未完成，不是数据丢失。
+- **判重**：`socket liveness`、`session rows are not`、`fleet total`、`probe:true` 全库 0 命中；r826C 讲三对探针各测一层与 ingress 故障域，本条讲"存储态 vs 连通态"与计数口径，分层不同。**提升层**：工具（健康判定命令选择）/ 工作流（排障顺序：先探针后列表）。
+- 触发词：会话行不是存活、sessions.list 读存储、health probe、status --deep、fleet 总量、默认 agent 摘要、100 条预热。
