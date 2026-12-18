@@ -4194,3 +4194,29 @@ openai/skills#131：技能装上之后就丢了来源（repo URL、ref/branch、
 - **★判据**：任何改名/重构，先建三层目录并写清"哪层默认可发现"；给旧名留一条"显式启用"的路，比留一堆别名在默认路径里安全。
 - **★判重**：`legacy-command-shims` 0、`shim` 26（多为 shell shim / 兼容层，非技能入口退役）、与 r1430A-2「覆盖三清单」不同（那条讲替换/禁用/注入，本条讲**入口退役的三态生命周期**）。
 - **★提升层**：工作流（重构迁移）/ 可复用 Skill（生命周期约定）。
+
+## r1431C-1 · 可逆安装契约：只认领自己登记过的文件，且必须带"体检四件套"（来源：`affaan-m/ECC` README §Reset / Uninstall，119,483B，2026-12-18 r1431C 实拉；逐串命中 `ECC only removes files recorded in its install-state. It does not claim unrelated files in your harness directories` / `list-installed` / `doctor` / `repair` / `uninstall --dry-run`）
+
+- **★删除边界由**安装时写下的清单**决定**，不由"装过的目录"推断：只删 install-state 里记录过的路径，**不认领同目录下的其他文件**。→ 这是"可逆安装"的核心：能精确回答"我装了什么"，才敢回答"我删了什么"。
+- **★四件套齐全才算可维护**：`list-installed`（现在装了什么）/ `doctor`（环境是否健康）/ `repair`（坏了能不能自愈）/ `uninstall --dry-run`（删之前先看清单）。
+- **★判据**：任何安装器/同步脚本，若不能输出"我登记了哪些文件"，就不要提供一键卸载——那等于按目录名盲删。
+- **★本地迁移**：往 `~/.doubao`/`D:\腾讯AI\skills` 装能力包时，先落一份 `install-state`（路径+哈希+时间），卸载/回滚只按它执行。
+- **判重**：`install-state` 0、`list-installed` 0、`不留残` 3（非安装器契约专节）。
+- **★提升层**：工具（安装器契约）/ 工作流（回滚）。
+
+## r1431C-2 · 叠装一定要按序拆，且最后"只走一条路径重装一次"——多路径叠加是残留的根因（来源：同上 README 逐串命中 `If you stacked methods, clean up in this order` / `Remove the Claude Code plugin install` / `Delete any extra rule folders you copied manually` / `Reinstall once, using a single path`）
+
+- **★规定顺序**：先卸插件层 → 再跑带 install-state 的 uninstall → 再删自己手工拷贝的目录 → **最后只重装一次、只选一条路径**。
+- **★为什么顺序不能乱**：插件层与手工拷贝层共用同一批目标路径；先删目录会让插件卸载找不到它登记的条目，留下"幽灵记录"，下次安装误判为已装。
+- **★"只走一条路径"是硬约束**：插件装 + 手工拷 + npm 全局装三管齐下，必然出现同名文件多来源，之后无法判断哪份在生效。
+- **★判据（可复用）**：同一能力**只允许一种安装方式**；迁移/重装前先 `list-installed`，多于一种来源就先按序降到一种。
+- **判重**：`叠装` 0、`single path` 0；与 r1431A-1（安装期显式决策）分工：那条管**装不装**，本条管**卸的次序**。
+- **★提升层**：工作流（重装纪律）/ 工具（安装器）。
+
+## r1431C-3 · 卸载出口不得以"反馈/诊断"换用户自由：可选、公开、不阻断、不上传（来源：同上 README 逐串命中 `the uninstall command prints an optional 20-second feedback form` / `It is a public GitHub issue, never blocks uninstall, and ECC does not upload diagnostics`）
+
+- **★四条底线**：**可选**（可跳过）、**公开**（落到公开 issue，用户看得见去向）、**不阻断**（不填也能卸完）、**不上传**（不做后台诊断上报）。
+- **★判据**：任何"离开流程"（卸载、退订、关闭账号、停用技能）若要求先回答问题/先联网/先登录，就等于把用户的退出权当筹码。
+- **★可复用**：给自建脚本/tool 设计 teardown 时，反馈入口只打印链接，不内嵌表单、不阻塞主流程、不在退出路径上做网络请求。
+- **判重**：`diagnostics` 61（多为日志/诊断域），无"离开流程四底线"专节；与既有"卸载不留残"角度不同（那条管文件，本条管交互）。
+- **★提升层**：工作流（产品/脚本交互伦理）。
