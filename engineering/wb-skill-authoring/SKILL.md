@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.534.0
+version: 1.535.0
 module: KI
 modules: KI
 ---
@@ -21,21 +21,9 @@ modules: KI
 ## 撤销与审核分层：吊销只阻断后续发布、不推翻既有审核结论；恢复走 successor 重跑检查并保留失败尝试为审计史…（原文已下沉 references/knowledge-base.md §L495）
 ## 技能正文的「呈现格式」本身是自变量：「完整指南」与「最小提示」两种交付格式对成功率与成本均有影响（全文见 references/knowledge-base.md §下沉·呈现格式自变量；触发词：SkillAlign、完整指南 vs 最小提示、呈现格式自变量）
 ## 技能库成本要分两笔账：常驻目录占比（线性可算）与「引用文件全载」的最坏溢出（全文见 references/knowledge-base.md §下沉·技能库成本两笔账；触发词：7.1% of a 200,000-token reference window、112.7%、29 of the 46、一层深引用）
-## r1199A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1458A-2 正文预算下沉）
-## r1201B-3 · 清理内置技能的安全删除边界：只删“字节一致且未改动”，改过/装的/自写的一律留（来源：Hermes Agent 官方 Skills 文档 691,367B，2026-12-09 r1201B 实拉；逐串命中 `deletes bundled skills only when they are unmodified (byte-identical to the version Hermes installed)` / `Skills you have edited, skills installed from the hub, and skills you wrote yourself are always kept` / `only stops future seeding — it never deletes anything already on disk`）
-- **删除判据不是“它在内置目录里”，而是“它与安装版本字节完全一致且从未改动”**：`--remove` 只删 byte-identical 的内置件；改过一个字的、从 hub 装的、自己写的，永远保留。
-- **停播种 ≠ 删盘**：`opt-out` 只阻止以后再把内置技能铺进来，不动磁盘上已有文件；要清才显式加 `--remove`，且先确认。
-- → 判据：**清理技能库前先做“来源+改动”双判**——来源是 bundled、且哈希等于安装基线，才可删；其余按用户产物处理。用“目录归属”当删除依据，早晚误删用户改过的技能。
-- **提升层**：工具（技能库清理）/ 可复用 Skill（删除前双判检查单）。
-
-## r1201C-1 · 技能库自动清理分两档：先标 stale 再归档，零使用先给完整宽限期（来源：Hermes Agent 官方 Curator 文档 376,328B，2026-12-09 r1201C 实拉；逐串命中 `stale_after_days` 14 / `archive_after_days` 30 / `Zero uses is absence of evidence, not proof the skill is disposable` / `skills referenced by any cron job` / `never auto-deletes`）
-- **两档节奏**：闲置 14 天只标 `stale`，30 天才移入 `.archive/`；首次安装先空跑一个完整周期（首个 tick 只记 `last_run_at`，不立刻动库），留出复核窗口；可 `--dry-run` 先看报告。
-- **零使用 ≠ 可弃**：`use_count == 0` 的技能有宽限地板——至少存在满 `stale_after_days` 才可能归档，因为“没用过”是证据缺失，不是“没用”。
-- **pin 与 cron 引用一律跳过**：被任何定时任务引用的技能（含暂停/禁用的任务）视同 pin，自动清理不动它；合并时还要改写 cron 里的技能引用。
-- **永不自动删**：最坏只是归档，可恢复；hub 安装的技能永远不归 curator 管。
-- → 判据：**清理动作要可逆、要有观察期、要把“被依赖”当 pin**；拿“零使用”直接删，是最容易删掉刚需技能的做法。
-- **提升层**：工具（技能库生命周期）/ 可复用 Skill（清理分级单）。
-
+## r1199A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-1 正文预算下沉）
+## r1201B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-1 正文预算下沉）
+## r1201C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-1 正文预算下沉）
 ## r1204A-3 · “零遥测/零外发”要由源码级哨兵测试守住，不能只写在 README（来源：GitHub `mksglu/context-mode`·`README.md` SHA `eba4e62f1c1240156790558ffa814233b3066307`，2026-12-10 r1204A 实拉；逐串命中 `The guard test D-PRIVACY-NET-1 ... scans the source for HTTP clients, sockets, DNS lookups, git network calls and gh or npm spawns` / `It flags each new call site, so this table stays true` / `Doctor and the debug report remove secrets by their structure before they print`）
 - 声明“零遥测/本地运行”很容易，**难的是让这句话可被证伪**。该项目的做法是加一条静态哨兵测试：扫描源码里的 HTTP 客户端、socket、DNS 查询、git 网络调用、`gh`/`npm` 子进程，**每出现一个新调用点就标红**，直到维护者把它登记进“何时、传什么、失败怎么办”的外发表。
 - 外发表不是装饰：每一行要有**触发条件 + 发往哪里 + 发什么字段 + 失败姿势**；新增网络点未经登记就过不了测试。这样“网络调用只有四条”从口号变成可执行断言。
@@ -497,3 +485,12 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★来源差异值得记住**：**懂规范的技能缺陷更少**；**AI 标记生成的技能在安全性与可移植性上问题更多**——AI 批量产技能要额外过安全与移植检查，别把"能跑"当"能用"。
 - **★可用工作流（作者实测的四段）**：**规范感知提示 → 轻量 lint → 自动修复 → 安全闸门**。落地到本仓：新增/改动技能后跑一次自检——① description 是否写清"何时用/何时不用"；② 正文每条是否可直接执行（删背景铺垫）；③ 引用资源是否分 `references/`、`scripts/`、`assets/` 摆放；④ 是否有可被外部内容触发的执行路径。
 - **提升层：可复用 Skill（技能包四查）/ 工作流（生成后 lint → 修复 → 安全闸门）**。触发词：SKILL.md 缺陷、路由元数据、可复用性、打包质量、AI 生成技能。
+
+## r1463C-1 · 技能"可用"不等于"被用"：只有 44.5% 会去翻资源、9.2% 会真跑，验收要量发现-理解-执行三段（来源：arXiv 2612.01715《From Availability to Utility: Auditing Skill Uptake and Conversion in LLM Agents》，2026-12-01，87 任务 × 4 个模型家族，348 组配对（2,088 次主跑）+ 1,044 次诊断跑；2026-12-19 r1463C 实拉 abs；逐串判重 `2612.01715` 0 · `skill uptake` 0 · `技能采用` 0）
+
+- **★主数字**：技能从"不在"到"在"，通过率 **32.2% → 42.0%**（+9.8），但 **77.0%** 的配对毫无变化；有 57 次 fail→pass，也有 **23 次回归**；分模型增益 **3.4–21.8 个百分点**，只有 Claude 的模型特异提升达到统计显著。
+- **★瓶颈在采用，不在供给**：带技能单元里只有 **44.5%** 去查看技能资源、**43.4%** 真的读了文档、**9.2%** 执行了其中代码。发现（找得到）与转换（读懂并落成动作）**两段都卡**。
+- **用法**：技能验收别只看"加载成功/命中率"，要三段计数——① 发现：模型有没有主动看这条技能；② 阅读：有没有读到关键段（不是只读描述）；③ 执行：有没有按里面的步骤/代码做。三段任一为 0，改的都是技能入口与措辞，不是能力。
+- **边界**：87 任务偏短程、单技能；组合场景的采用率只会更低，别把这里的 +9.8 当上限。
+
+**提升层：可复用 Skill（技能验收三段计数）+ 工作流（技能改动前后各测一次采用率）**｜触发词：技能采用率、发现-阅读-执行、技能验收、uptake

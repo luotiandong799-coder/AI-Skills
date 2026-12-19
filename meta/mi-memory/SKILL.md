@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.104.0
+version: 2.105.0
 module: MI
 modules: MI,AI
 ---
@@ -48,25 +48,16 @@ modules: MI,AI
 
 ## r1219F · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
 
-## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1220C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1222C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1224C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1235A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1235B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1236B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
-## r1240B-1 · 自动记忆的三道预算反馈：临近提醒、超限报错、越界丢弃——不是"静默截断"（来源：Claude Code《How Claude remembers your project》 https://code.claude.com/docs/en/memory ，2026-12-11 r1240B 本轮实拉 8,498 词；逐串命中 `the first 200 lines or 25KB of MEMORY.md, whichever comes first` / `If the file is near a limit, Claude Code reminds Claude to shorten it` / `the write still succeeds, but Claude Code returns an error telling Claude to rewrite the index` / `everything past the limit is dropped on the next load` / `Claude Code records the write time in a modified frontmatter field` / `isn't loaded into subagents` / `excludes the memory files ... from that retention sweep`）
-
-- **★索引预算有三道反馈，不是一道**：`MEMORY.md` 启动只加载前 200 行或 25KB（先到者为准）；写后系统立刻量测——**接近上限**时提醒"一条一行、细节挪 topic 文件、合并或删陈旧"；**超过上限**时写入仍成功，但返回错误要求重写索引，因为**下一次加载时越界部分全部被丢弃**。→ 判据：把"超了会静默截断"当默认，就会以为文件里有=模型看得到；实际是"越界即不存在"，而且这一次写入会被打回。
-- **topic 文件不参与启动注入**：细节按需用普通文件工具读，索引只放一行指针。索引与细节的边界要写进落盘规范：**入口薄、细节按需**。
-- **★记忆目录豁免保留清扫**：`cleanupPeriodDays` 到期删的是会话 transcript，记忆目录内的 `MEMORY.md` 与 topic 文件被明确排除，只有人或 Claude 改动/删除才消失。→ 判据：**"会自动过期"只对 transcript 成立**；把长期记忆和 transcript 混为一谈，会做出错误的备份策略。
-- **★写入即打时间戳**：带 YAML frontmatter 的记忆文件，写入时系统自动补 `modified`（ISO 8601）——这是"这条事实有多新"的唯一机器可读信号，比正文里的相对时间可靠。判据：**记忆要能自证新鲜度**；靠"上周""最近"这类词，跨会话就无法排序。
-- **★主记忆不进子代理，fork 是例外**：主对话的 auto memory 不加载到子代理；`fork` 继承父对话与 system prompt 故带上；子代理自己的 `memory` 字段指向独立目录。→ 判据：**派子代理前要显式把相关记忆写进任务说明**，别假设它继承了你脑中的上下文。
-- **两处硬数字**：`CLAUDE.md` 超 4 MiB 直接跳过；按需加载的子目录 `CLAUDE.md`/路径规则有每文件字符上限——200K 窗口 40,000 字符、1M 窗口 Opus 4.6/Sonnet 4.6 为 200,000、后续模型 150,000，超限只注入开头并提示用 Read 读剩余。HTML 块注释在注入前被剥离（代码块内保留），维护者笔记放注释里不花上下文 token。
-- 提升层：模型（记忆预算与新鲜度）/ 工具（索引量测与错误反馈）/ 工作流（写入前先删陈旧再新增）。触发词：MEMORY.md 200 行/25KB、near a limit 提醒、rewrite the index、memory 豁免 cleanupPeriodDays、modified 时间戳、subagent 不继承、4 MiB、40,000 字符。
-
+## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1220C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1222C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1224C · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1235A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1235B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1236B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
+## r1240B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1463C-2 正文预算下沉）
 ## r1244C · 语义饱和：重复让字形↔语义的联结暂时断开，不是字变了也不是语义神经元坏了（MI · 2026-12-11 实拉，≥5 独立域一手，3 独点）
 
 来源：科普中国《盯着一个字看久了，突然觉得它陌生得"不像字"？》+ 科普中国《细思极恐！为何长时间看同一个字会越看越陌生？》（田兴 & Huber 2010 三实验内隐法逐字）+ 百度百科《语义饱和》词条 + Wikiwand《语义饱和/完形崩溃》+ 上游新闻（中科院神经所王珏），2026-12-11 WebSearch 五域逐字片段交叉（WebFetch 本地回退禁用如实登记）。
@@ -493,3 +484,13 @@ modules: MI,AI
 - **边界**：切块是字节边界，中文按 UTF-8 会切在字符中间，落地时要对齐到字符边界再切；Cat5（多跳/推理型）只有 65%，纯日志不解决推理。
 
 **提升层：工具（确定性写路径）+ 工作流（取代链读侧判定）**｜触发词：零 LLM 写入、取代链、定长切块、可回放记忆
+
+## r1463C-2 · "幽灵记忆"是状态协调失败：旧值/新值/过渡值混在一个库里检索，答案层根本分不清现在是什么（来源：arXiv 2607.01935《A-TMA: Decoupling State-Aware Memory Failures in Long-Term Agent Memory》，2026-07-02 提交 / 07-08 v2，LTP（LoCoMo Temporal Plus）冲突密集基准 + LoCoMo；2026-12-19 r1463C 实拉 abs；逐串判重 `2607.01935` 0 · `A-TMA` 0 · `ghost memory` 0 · `幽灵记忆` 0）
+
+- **★失败形态**：记忆库里同时留着**旧事实、当前事实、过渡事实**，检索时混着返回，答题模型无法判断哪个是"现在"。作者称之为 ghost memory——不是检索不到，是**状态没协调**。
+- **★三层拆开看**：**库维护**（是否保留被取代记录与过渡记录）、**检索**（是否按查询要求的状态视图取）、**答题**（是否把 current/historical/transition 标签交给模型）。最终 QA 准确率会把这三层的失败混成一个数。
+- **★做法与数字**：在现有记忆系统上叠状态层——保留被取代/过渡记录、为查询构建"证据包"、把三种状态标签暴露给答题；Graphiti+ATMA 在 LTP 上冲突准确率 **+0.240 绝对值**。
+- **用法**：个人记忆库加两个字段就够——`状态`（current/superseded/transition）与 `生效时间`；检索时按问题需要选视图（问"现在"只给 current，问"之前"给 superseded），而不是全部混排后靠模型猜。
+- **边界**：需要可靠的时间戳或取代关系；纯追加日志没有取代链时，只能靠抽取补，成本会上升（可先只对高频实体做）。
+
+**提升层：工作流（状态视图检索）+ 工具（状态/生效时间字段）**｜触发词：幽灵记忆、状态视图、superseded、冲突准确率
