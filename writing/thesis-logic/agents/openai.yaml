@@ -1,0 +1,4 @@
+interface:
+  display_name: "Graduate Skills"
+  short_description: "Thesis logic, chapter continuity and concrete academic prose"
+  default_prompt: "Use $graduate-skills to improve this thesis's logic, chapter connections and concrete expression, using the supplied evidence and my degree, discipline, language and format requirements."

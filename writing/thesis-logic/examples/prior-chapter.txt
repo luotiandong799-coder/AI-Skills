@@ -1,0 +1,6 @@
+Previous synthetic section
+
+This synthetic passage has already described the same substrate, organism, treatment and quantitative result in an earlier chapter. Repeating its explanation with a different citation would not create a new mechanistic contribution.
+
+References
+[1] Synthetic repeated reference. This is a fixture, not a real publication.

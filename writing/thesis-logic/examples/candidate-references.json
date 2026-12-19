@@ -1,0 +1,30 @@
+[
+  {
+    "id": "synthetic-A",
+    "number": 1,
+    "title": "Synthetic repeated reference",
+    "doi": null,
+    "journal": "Synthetic example; not a journal",
+    "authors": ["Example contributor"],
+    "year": 2026,
+    "language": "en",
+    "source_type": "synthetic_fixture",
+    "reading_level": "metadata_only",
+    "reading_source": "examples/README.md",
+    "eligibility": {"status": "unverified"}
+  },
+  {
+    "id": "synthetic-B",
+    "number": 2,
+    "title": "Synthetic new reference",
+    "doi": null,
+    "journal": "Synthetic example; not a journal",
+    "authors": ["Example contributor"],
+    "year": 2026,
+    "language": "en",
+    "source_type": "synthetic_fixture",
+    "reading_level": "abstract",
+    "reading_source": "examples/README.md",
+    "eligibility": {"status": "unverified", "route": "jcr_q1"}
+  }
+]

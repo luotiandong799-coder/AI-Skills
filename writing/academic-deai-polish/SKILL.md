@@ -10,16 +10,21 @@ description: >-
   automated before/after fidelity verification. Use when the user asks to reduce
   AI flavor ("降AI味", "去AI感"), lower AIGC rates ("降AIGC率", "标红段落改写"),
   audit a thesis draft for AI patterns, or polish machine-sounding academic Chinese.
-version: 2.1.0
+version: 2.2.0
 license: MIT
 module: KI
 modules: KI
 sources:
   - GitHub `S1eeeeeep/zh-thesis-anti-aigc`（MIT，4★，commit d5322fa，2026-12-18 实拉；上游标 v2.1，SKILL.md + references×3 + scripts×2 原样装入）
   - 维普/知网/万方 AIGC 降率 skill 检索命中（2026-12-18）
+  - GitHub `redbaronyyyyy-eng/humanizer-zh-academic`（422★，MIT，commit 50e11af，2026-12-19 实拉）→ 独点并入 §2026-12-19 增补
+  - GitHub `DawnJson/zh-paper-polish`（6★，CC-BY-NC-SA-4.0，commit 04ca316，2026-12-19 实拉）→ 独点并入 §2026-12-19 增补
+  - GitHub `xiaofenggan01/aigc-reduce`（902★，MIT，commit 40e0d2d，2026-12-19 实拉；本地已另装 `writing/aigc-reduce`）→ 独点并入 §2026-12-19 增补
+  - GitHub `LifelongLazyLearner/qu-ai-wei`（1161★，MIT，commit 1e74d53，2026-12-19 实拉）→ 保留原则并入 §2026-12-19 增补
+  - GitHub `YongxuJin/graduate-skills`（3★，MIT，commit 1ae5dcf，2026-12-19 实拉；本地已另装 `writing/thesis-logic`）→ 逻辑四查并入 §2026-12-19 增补
 ---
 
-# Academic De-AI Polish v2.1（中文学术论文降 AI 味与降 AIGC 工作流）
+# Academic De-AI Polish v2.2（中文学术论文降 AI 味与降 AIGC 工作流）
 
 本 Skill 用于系统化诊断并消除中文学位论文、开题报告、文献综述与科研文档中的大语言模型风格指纹，降低知网 / 维普 / 万方等 AIGC 检测工具的疑似度，同时严格守住**事实准确、数据零丢失、引用闭合、术语统一与书面学术语体**。
 
@@ -104,3 +109,48 @@ python "<SKILL_DIR>/scripts/ai_flavor_audit.py" --diff-check "<改前文件>" "<
 - `writing/academic-humanizer-zh`＝双轨评分补充（表层 S1–S9 脚本分 + 语义 C1–C3 带证据），适合出检测报告与前后对照。
 - `writing/cnki-aigc-rewrite`＝知网红色显著段快速改写（五种语言模式 + 自检 5 项 + 段长 ±15%）。
 - `writing/thesis-aigc-rewrite`＝生成阶段防线（写的时候先守）；`writing/humanizer-zh`＝通用中文去 AI 味（非论文文本）；`writing/defensive-writing-audit`＝防御性写作审计。
+
+## 2026-12-19 GitHub 大搜增补：逻辑深度与语言复杂度（v2.2.0）
+
+> 来源均为 2026-12-19 实拉，只取独点并入、不整包搬运。论文逻辑专章另见 `writing/thesis-logic`，中英双轨扫描另见 `writing/aigc-reduce`。
+
+### 1. 逻辑复杂度四查（改写前、改写后各做一次）
+
+- **段内论证链**：段内「分述几点 → 结论」之间不得插入图表引述或突然的实例；分述里列出的每个并列项，后文都要回应（**并列悬空**＝提了不接）。
+- **对比维度一致**：出现「前者……后者……」必须同类同比，不可比比较改写成同维度，或明说口径差异。
+- **先总后分骨架禁写**：不写「本节将从三方面分析」这类预告 + 路标 + 「一是二是三是」；删掉骨架后必须补**内容型承接**（承接靠内容/因果，不靠连接词）。
+- **数值自洽**：正文与表中数字、百分比、合计要真算一遍；断言强度三档与证据匹配（证据充分：表明/证明；提示/说明；推测：可能/或许反映）；原文有保留语，不得改强。
+
+### 2. 可读性四项（zh-paper-polish 独点）
+
+- **压缩简称还原**：前文未交代的缩写在首次出现时写全称；
+- **术语首现交代**：术语第一次出现给一句界定或动作；
+- **主干还原**：长定语压住主干时，还原成「谁 + 做什么」；
+- **读者层次**：按「同专业但没读过本文的读者」检验。
+
+### 3. 节奏与句长
+
+- 句长变异系数（CV）低于 **0.40** 提示节奏偏匀（aigc-reduce 目标约 **0.45**；zh-paper-polish 用 **<0.25** 提示均匀化）；相邻 ≥3 句同一句式结构判同构。
+- **双侧阈值**：人写 baseline 有 p10–p95 区间，改得比人写还整齐同样会被提示——不要「清零式」过清洁。
+
+### 4. 配额式硬约束（humanizer-zh-academic 经验口径，非检测器官方）
+
+| 项目 | 上限 |
+|---|---|
+| AI 高频词（每段） | ≤2 个 |
+| 段末总结套句（全文） | ≤1 处 |
+| 整齐三元并列（每段） | ≤1 处 |
+| 「依据/基于 XX 理论」起笔段 | ≤20% 段落 |
+| 正文加粗（全文） | ≤5 处 |
+| 泛化结尾 / 模糊归因 | 0 处 |
+
+- **噪声预算**：每千字保留 2–3 处轻微特征（两项并列、「值得注意的是」≤1 处），禁止过度清洁；权重高的「此案例印证了」「具有重要意义」不留作噪声。
+
+### 5. 改稿观（aigc-reduce / qu-ai-wei）
+
+- **禁 AI 全量重写**：全量重写＝叠加 AI 指纹，只做确定性替换 + 句子级重构 + 段落调整；
+- **修改率不是硬目标，语体优先**：「>40% 修改率」只是作者经验；语体崩了宁可不改；
+- **qu-ai-wei 保留原则**：原稿里自然的句子先留着；只改「读者卡住的地方」，不是满篇动刀；数字 / 引用 / 断言强度逐条回查。
+
+> ⚠ 以上阈值（CV、40%、配额）均为上游作者经验或自建语料统计，本地未独立复现；引用时标来源，不与学校 / 维普官方口径混写。
+- `writing/aigc-reduce`＝中英双轨扫描 + 三轮协议 + 英文轨（2026-12-19 新增）；`writing/thesis-logic`＝论文逻辑链 / 章节衔接 / 精确表达（2026-12-19 新增，上游 graduate-skills）。

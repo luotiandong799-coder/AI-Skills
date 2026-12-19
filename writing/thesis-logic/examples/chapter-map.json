@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "project_id": "synthetic-humanities-thesis",
+  "available_inputs": ["author-question", "authorized-archive-corpus"],
+  "chapters": [
+    {
+      "id": "context",
+      "title": "Historical context and sources",
+      "question": "Which institutional setting and source boundaries define the inquiry?",
+      "purpose": "Establish the context and the limits of the source corpus.",
+      "requires": ["author-question", "authorized-archive-corpus"],
+      "provides": ["bounded-context", "source-interpretation-criteria"],
+      "depends_on": [],
+      "handoff_to": ["interpretation"]
+    },
+    {
+      "id": "interpretation",
+      "title": "Comparative interpretation",
+      "question": "How do the documented institutional arrangements differ?",
+      "purpose": "Develop an interpretation using the declared context and source criteria.",
+      "requires": ["bounded-context", "source-interpretation-criteria"],
+      "provides": ["bounded-comparative-argument"],
+      "depends_on": ["context"],
+      "handoff_to": ["conclusion"]
+    },
+    {
+      "id": "conclusion",
+      "title": "Conclusion and interpretive limits",
+      "question": "What does the comparison establish and where does the explanation stop?",
+      "purpose": "Answer the author question at the scope supported by the argument.",
+      "requires": ["bounded-comparative-argument", "author-question"],
+      "provides": ["thesis-answer-and-boundaries"],
+      "depends_on": ["interpretation"],
+      "handoff_to": []
+    }
+  ]
+}

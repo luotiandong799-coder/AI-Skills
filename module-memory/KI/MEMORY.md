@@ -15,6 +15,17 @@
 > - `writing/resume-ai-help`
 > - `writing/supply-chain-thesis-master`
 > - `writing/wb-doc-writing`
+> - `writing/academic-deai-polish`
+> - `writing/academic-humanizer-zh`
+> - `writing/aigc-reduce`
+> - `writing/career-ops-resume`
+> - `writing/cnki-aigc-rewrite`
+> - `writing/defensive-writing-audit`
+> - `writing/thesis-aigc-rewrite`
+> - `writing/thesis-logic`
+> - `writing/visual-report-html`
+> - `writing/workplace-expression`
+> - `research/bailian-mcp`
 > 收录范围：只存 **KI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
@@ -128,3 +139,4 @@
 - ｜2026-12-18｜research/local-semantic-search（r1414B）｜NMF(Lee&Seung Nature1999/NIPS2001)解 V≈WH(V 非负)：禁减法⇒W 列成可解释「部件」(人脸=眼/鼻/嘴基)、H 是每样本部件份额；SVD 基约32%为负拿不出此解释。前提数据非负(TF-IDF/像素/光谱/幅度谱)，中心化实数须平移但破坏解释(PCA 才直接用)。主题落点：文档-词 TF-IDF 上 W 列=主题词分布、H=文档-主题份额，是 LDA 的确定性更简单替代(无生成故事、量是重构系数非概率)。判据：非负+可解释加法选 NMF、任意实数+主方差选 PCA。｜Lee&Seung 原论文+TU Dortmund 课件+百度智能云+GitHub nmf-forge 32.4%负实测；落 SKILL §r1414B→1.12.0 + refs/r1414B_NMF非负矩阵分解.md
 - ｜2026-12-18｜research/local-semantic-search（r1414B）｜NMF 两损失+乘法更新：Frobenius ‖V−WH‖_F²→H_kj←H_kj(WᵀV)_kj/(WᵀWH)_kj、W_ik←W_ik(VHᵀ)_ik/(WHHᵀ)_ik；KL/散度 D(V‖WH)→对应两式；β-散度统一族(β=2 Euclid/1 KL/0 Itakura-Saito 音频)。Lee&Seung2001 证目标单调不增、本质 MM(辅助 G≥F 最小化得闭式解即上式)非启发式；目标非凸但双凸⇒局部极小/初始化敏感⇒多次重启或 NNDSVD 播种。判据：乘法步长保非负免调参，但须报收敛慢+零锁死(归零救不回、初始化严格正)，工程有 HALS/投影梯度 ALS 更快变体。｜Columbia COMS4772 讲义 MM 分解+R 包 NMF 官方 eps 稳定+周舒畅第13章；落 §r1414B 独点2
 - ｜2026-12-18｜research/local-semantic-search（r1414B）｜NMF 解不唯一(任意可逆 A 使(WA,A⁻¹H)≥0 即等价、精确 X=WH 也不唯一)⇒无约束「主题是什么」无唯一答案；稀疏 NMF 加 ℓ1 钉住解、提升可解释；separability 假设(Donoho-Stodden2003/Arora2012 W 含正定对角子矩阵)给唯一性理论保证非默认成立。谱系 pLSA 任一 ML 解=KL-NMF 解(Gaussier2005)、LDA 加 Dirichlet 先验⇒LSA(SVD)→pLSA→LDA 与 NMF(KL)是线性代数 vs 概率生成两支，与 r1385B 分工。判据：报「NMF 替代 LDA」须带无概率语义+解不唯一+靠稀疏/NNDSVD 稳定三边界。｜TU Dortmund pLSA=NMF 谱系+Columbia separability+MetricGate；落 §r1414B 独点3
+- ｜2026-12-19｜writing/aigc-reduce · writing/thesis-logic · writing/academic-deai-polish｜GitHub 大搜去AI味/论文逻辑后落地：① 禁 AI 全量重写（全量重写＝叠 AI 指纹）+ 修改率>40% 是作者经验非硬目标、语体优先 + 句子级重构/确定性替换；② 逻辑复杂度四查（段内论证链不得插图表引述、并列悬空、对比维度一致、先总后分骨架禁写）；③ 配额式硬约束（AI高频词每段≤2、段末套句全文≤1、三元并列每段≤1、理论起笔段≤20%、正文加粗≤5、泛化结尾/模糊归因 0）+ 噪声预算每千字 2–3 处；④ 句长 CV<0.40 提示均匀（目标 0.45）+ 双侧阈值 p10–p95 勿过清洁。均标「上游经验未复现」。｜2026-12-19 实拉 xiaofenggan01/aigc-reduce 902★ MIT + YongxuJin/graduate-skills 3★ MIT + DawnJson/zh-paper-polish CC-BY-NC-SA + redbaronyyyyy-eng/humanizer-zh-academic 422★ MIT；落 academic-deai-polish 2.2.0 §2026-12-19 增补

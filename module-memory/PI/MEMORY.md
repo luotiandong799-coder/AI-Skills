@@ -11,6 +11,9 @@
 > - `system/win-native-app-automation`
 > - `system/winapp-ui-automation`
 > - `engineering/pi-perception`（2026-11-08 新增：PI 模块载体，自动命中路由）
+> - `media/visio-image-rebuilder`（2026-12-19 新增）
+> - `media/auto-visio-helper`（2026-12-19 新增）
+> - `media/image-to-editable-pptx`（2026-12-19 新增）
 > 收录范围：只存 **PI 模块** 的经验与规则；条目必须写明「来源技能」。跨模块重复按 rules/07 去重铁律拍板（优/删/增/合），不并存。
 > 写入格式：`- ｜日期｜来源技能｜结论｜证据/落点`
 
@@ -133,3 +136,4 @@
 - ｜2026-12-18｜engineering/pi-perception（r1414C）｜EPnP(Lepetit 等 IJCV2009)解 PnP(已知 n 个 3D 点+2D 投影+内参 K 求 R,t)：选 4 个非共面虚拟控制点 c_j，每点写重心加权 p_i^w=Σα_ij c_j^w、Σα=1；★刚体保重心组合⇒相机系同权重 p_i^c=Σα_ij c_j^c，未知只剩 4 控制点相机坐标(12 标量)非 n 个深度——O(n)关键。控制点取质心+协方差主轴(非共面良态)，平面情形 3 点 9 标量。判据报 O(n) 须带非迭代闭式+GN 可选，不说成绝不用优化。｜Lepetit IJCV2009 原论文PDF+OpenReview+EPFL 官方+同济大学学报；落 SKILL §r1414C→1.27.0 + refs/r1414C_EPnP位姿估计.md
 - ｜2026-12-18｜engineering/pi-perception（r1414C）｜EPnP 线性系 M(2n×12)·X(12×1)=0(X=四控制点相机坐标串接)，由针孔投影 w_i[u,v,1]ᵀ=KΣα c^c 展开每对点两式堆成。解在 M 右零空间 X=Σβ_k v_k(v_k 为 MᵀM 零/小特征值右奇异向量、一般4维)；★正确 β 由「控制点间已知距离不变」的二次方程定解+正深度筛选，特征向量只给方向组合不给系数——只说取零空间向量是残缺方案。最贵一步 MᵀM 随 n 线性、n≳15 其余可忽略。｜同济大学学报逐式 M 2n×12/零奇异向量 β 加权+原论文；落 §r1414C 独点2
 - ｜2026-12-18｜engineering/pi-perception（r1414C）｜EPnP 控制点相机坐标出后 SVD 刚体对齐 R=UVᵀ、t=c₁^c−Rc₁^w。闭式因忽略部分非线性约束、噪声下略逊 Lu 迭代(当迭代找到正确极小值)，但更快更稳不陷错局部极小，闭式作 GN 初值追平精度耗时几乎不增；DLT 忽略已知内参噪声下不稳。失效面：控制点近共面退化⇒零空间异常/β 病态、误匹配需 RANSAC 外套、内参不准直接毁线性方程。与张正友(内参)/极线(相对位姿)/BA(联合精调)逐级分工——EPnP 是给定内参与 3D-2D 对应的快速闭式位姿初值。｜GitHub cvlab-epfl/EPnP 官方+Gitee EPnP-Native+原论文 DLT/Lu 对照；落 §r1414C 独点3
+- ｜2026-12-19｜media/visio-image-rebuilder · media/auto-visio-helper · media/image-to-editable-pptx｜论文绘图三件套分工：参考图/已有 .vsdx 复刻→visio-image-rebuilder（要 Visio COM，1403★ MIT）；自然语言→JSON drawing spec→.vsdx→auto-visio-helper（263★，仓库无 LICENSE，无 Visio 时 --dry-run 只校 spec）；没有 Visio 要可编辑图→image-to-editable-pptx（184★ MIT，图片→元素级可编辑 PPTX）。本机实测无 Visio.Application COM，不能宣称「装好直接画」；本机也没装 python-pptx/Pillow，用前先 pip。｜2026-12-19 实拉 GitHub + 本机注册表实测；落 3 个 SKILL.md「本地入库注」

@@ -1,6 +1,12 @@
 ---
 name: visio-image-rebuilder
 description: Rebuild or restyle editable Microsoft Visio diagrams from reference images and existing .vsdx files, then export deliverables as .vsdx, PNG, SVG, PDF, or PPTX. Use when the user asks Codex to open Visio, recreate a diagram from a PNG/JPG/screenshot/reference image, match a scientific model figure, update colors/typography/layout in a .vsdx, calibrate panel coordinates to avoid shifted or overlapping submodules, or make publication/presentation outputs while preserving Visio native editable shapes rather than embedding the reference image as a flat picture.
+version: 1.1.1
+license: MIT
+module: PI
+modules: PI
+sources:
+  - GitHub `pengjunchi0/codex-visio-paper-figure-skill`（MIT，1403★，commit bd6e7d2，2026-12-19 实拉；用户原写 pengjunchiO，实际是数字 0；SKILL.md/LICENSE/agents/references/scripts 原样装入，仅补 frontmatter 与本注）
 ---
 
 # Visio Image Rebuilder
@@ -125,3 +131,10 @@ A Visio rebuild is acceptable only when:
 ## Useful Resource
 
 Use `scripts/visio_page_tools.ps1` for common inspection, backup, preview export, multi-format export, and package checks. Use `scripts/visio_export_formats.ps1` when a custom task script needs reusable export helpers. Use `scripts/visio_rebuild_scaffold.ps1` as the starting point for native-shape drawing scripts; it includes both global top-left helpers and panel-local calibrated helpers. Read `references/rebuild-guidelines.md` when a task requires a full figure reconstruction or careful one-to-one scientific diagram matching.
+
+## 本地入库注（2026-12-19）
+
+- 上游：GitHub `pengjunchi0/codex-visio-paper-figure-skill`（注意是数字 0，不是字母 O），README 标 v1.1.1，MIT，commit `bd6e7d2`。
+- 定位：**从参考图 / 已有 .vsdx 复刻**，或对现有 Visio 图做样式迁移，再导出 .vsdx/PNG/SVG/PDF/PPTX（以 .vsdx 为母版，禁止整图嵌入冒充）。不是「自然语言→图」。
+- 同族分工：自然语言→流程图用 `media/auto-visio-helper`；没有 Visio 时图片/截图→可编辑 PPTX 用 `media/image-to-editable-pptx`。
+- 本机实测（2026-12-19）：这台 Windows 没装 Microsoft Visio（无 Visio.Application COM），COM 脚本不能真渲染；只能做 `.vsdx` 包结构检查或 dry-run 级校验。

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "project_id": "synthetic-humanities-thesis",
+  "scope": "project",
+  "feedback": [
+    {
+      "id": "L001",
+      "issue": "A draft described a policy as important without naming the institutional relationship.",
+      "lesson": "Name the policy actor, the changed institutional relationship and the relevant document location when those details are available.",
+      "applies_when": "The chapter interprets policy documents and the source supports those details.",
+      "source": "Synthetic author feedback fixture; not a real author decision.",
+      "author_accepted": false
+    }
+  ]
+}
