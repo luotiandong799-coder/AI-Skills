@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.599.0
+version: 2.600.0
 agent_created: true
 module: VI
 modules: VI
@@ -155,27 +155,11 @@ modules: VI
 ## r1230A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
 
 ## r1234B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1461A-3 正文预算下沉）
-## r1238B-1 · 结构化输出的验收要过四道：方言 draft-07、合成工具调用、success 不等于有答案、模型回退会撤回已完成输出
+## r1238B-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-- **原文事实**（Claude Code《Get structured output from agents》`https://code.claude.com/docs/en/agent-sdk/structured-outputs.md` 2,698 词，2026-12-11 r1238B 实拉；逐串命中 `The SDK validates schemas with JSON Schema draft-07, so schemas that declare a newer version are rejected` / `Zod targets draft 2020-12 by default, so pass target: "draft-7" when converting your schema` / `A schema that isn't valid JSON Schema fails the run at startup with an error naming the problem` / `Before v2.1.205, an invalid schema was silently ignored and the agent returned unstructured text` / `The format keyword … is accepted as an annotation and isn't enforced by the SDK's validator` / `your message stream carries a tool call named StructuredOutput that you never defined` / `skip the ones named StructuredOutput` / `A success subtype doesn't by itself mean the run produced an answer` / `structured_output is absent` / `a model fallback can retract an already-completed output mid-stream` / `error_max_structured_output_retries`）
-- **判据**：① **方言必须先对齐**：SDK 按 draft-07 校验，带更新版本的 schema 会被**拒绝**；Zod 默认产出 2020-12，转 schema 时必须 `target: "draft-7"`。这与既有 r627C 的“方言要显式声明”是同一条规律在输出侧的应用：**消费者是哪一版，生产者就必须产出哪一版**。② **非法 schema 的失败模式分两代**：新版本启动即报错并点名问题；旧版本**静默忽略**、退回自由文本——所以“看起来跑通了但拿不到结构化数据”先查 schema 合法性。③ **`format` 只是注解不校验**（`email`/`date` 这类不会拦），格式约束必须自己写正则或用 `enum`/`const`。④ 收到结果流里会出现**你没定义过的合成工具调用** `StructuredOutput`：校验失败会 `is_error: true` 并重试，因此一次查询可能有多条调用；要展示或记录工具调用时**跳过它**，并用 `tool_use_id` 对应被跳过的调用。⑤ **验收三条件**：`subtype == success` **且** `is_error == false` **且** `structured_output` 存在；缺一即失败。⑥ 还有一条非校验失败路径：**模型回退会把已完成的输出中途撤回**，若没重试补上，同样以 `error_max_structured_output_retries` 结束——排障时先看 `errors` 列表分清“schema 太难”与“回退撤回”。⑦ 降低重试的写法：schema 别过度嵌套、信息可能缺失的字段设为可选、提示词别含糊。
+## r1240C-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1240C-1 · 发布态产物是"一张自包含页 + 浏览器侧运行时能力"，不是静态文件（来源：Claude Code《Share session output as artifacts》 https://code.claude.com/docs/en/artifacts ，2026-12-11 r1240C 本轮实拉 27,550 词；逐串命中 `one self-contained page with no backend, so it can't serve multiple routes` / `File downloads are a runtime capability that claude.ai enables per account` / `the call uses the account of the person viewing the page, not the account of the person who published it` / `claude.ai asks each viewer for permission before the page's first connector call` / `the artifact viewer on claude.ai blocks any download the page starts itself` / `At most 4,080 published files and 256 MiB in total`）
-
-- **★产物形态先定：单页、无后端、不能多路由**：artifact 是"一次工作的快照"，一个自包含页面；需要多路由/后端能力的内部工具不属于这一形态，应部署到自己的基础设施。→ 判据：**先问"它要不要服务端"**，要就不是发布型产物，别硬塞进单页。
-- **★运行时能力要在发布时声明，新增能力会再问一次**：页面要调 MCP connector 或提供文件下载，都算 runtime capability，发布前会单独征求同意；**页面自己发起的下载（含 `data:`/`blob:` 链接）会被查看器拦截**，只有走声明的下载能力才能落盘。
-- **★connector 调用用"看的人"的账号，不是发布者的**：默认每次打开页面都用查看者自己的连接器与权限，两个人打开同一看板可能看到不同数据；首次调用前逐人授权，拒绝只影响那一次加载（刷新会重新询问）；页面上的写操作也走查看者账号。**公开链接的未登录查看者不会触发 connector 调用**。
-- **★构建期能用的数据源 ≠ 发布后能用的**：Claude Code 里配置的本地 MCP server（如 `.mcp.json`）只能在构建时供数，发布后的页面调不到；要活数据必须用 claude.ai 账号里的 connector。
-- **容量护栏**：发布树最多 4,080 个文件、总计 256 MiB；超限要在构建阶段就拆页或裁资源，别等发布报错。
-- 提升层：工具（发布协议与运行时能力）/ 工作流（交付前先定形态与数据来源）。触发词：artifact、self-contained page、no backend、runtime capability、viewer's account、public link 不调 connector、4,080 files、256 MiB。
-
-## r1241C-2 · 用前必拉、拉完必校：模板只能来自权威源，本地副本不一致就替换（来源：GitHub `heygen-com/hyperframes` `skills/style-sampling/SKILL.md`（SHA `3da521aa6904`），2026-12-11 r1241C 一手实拉；逐串命中 `Pull every time, resuming included, before using templates/<slug>/` / `checks a copy already there, a received one too, against HeyGen's verified files and replaces any that differs` / `Never rebuild a template from memory, the web or a copy found elsewhere`）
-
-- **★每次使用前重拉，不用缓存凑**：连"已有副本"也要与上游已校验文件比对，不一致直接替换。→ 判据：**模板是会变的资产，不是一次性下载**；"上次拉过"不构成可用理由。
-- **★禁止凭记忆/网上搜到的副本重建**：重建的模板看似一样，细节（字体、时长、转场）已漂移，产出不可复现。→ 判据：**来源不可追溯的模板等于没有模板**。
-- **失败要停**：拉取被拒或失败，说明原因并停，不降级用旧件、不自己拼一个替代品。→ 判据：**"凑一个能跑的"会把权威性问题变成质量问题**。
-- **与"产物存在性校验"分工**：那条查交付物有没有、格式对不对；本条查**生成它的输入资产是否与权威源一致**，重叠约 25%，独有增量 >70%。
-- **提升层**：工具（拉取与比对）/ 工作流（用前校验）。触发词：pull before use、verified files、replaces any that differs、never rebuild from memory、权威源。
+## r1241C-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1245C-3 · 证据门槛的三态语义与覆盖率报告：满足要求 ≠ 结论为真（来源：GitHub `HiveForensics-AI/knolo-core` README 28,825 B，Apache-2.0，199★，2026-12-11 实拉）
 
@@ -496,3 +480,15 @@ modules: VI
 - **★两条硬事实**：保留交互历史**稳定优于**无记忆重试；但 agent **极少恢复已被撤销的子目标**（undo 掉的东西不会补回来），且常把细微异常**合理化成"已完成"**——与假完成同源。
 - **★做法**：`LEAF-Lite` 这种纯提示 harness 在受控比较里首试/三次成功率最高且 **token 更少**——不加重试次数，改在提示里加三步：先归因 → 再列出被撤销的子目标 → 最后才报完成。
 - **提升层：工作流（失败恢复与完成判定）**。触发词：retry、recovery、false completion、假完成、撤销子目标、交互历史。
+
+## r1465B-4 · 证据要在一个版本戳内读完：跨读拼接会混合版本（来源：arXiv 2611.19264）
+
+（来源：arXiv 2611.19264《Read Boundaries in Agent Memory: Consistency, Completeness, and Repair》，v2 2026-12-02，Cognee 600 次运行 + 160 次故障注入 + Hindsight 10 组对照；2026-12-20 r1465B 实拉 abs；逐串判重 `2611.19264` 0 · `read boundary` 0）
+
+- **★失败形态**：记忆服务靠**多次读**拼证据，两次读之间发生更新，就会把**旧断言和新版本正文**拼在一起——单看每条都对，合起来是错版本。这类错误不会报错。
+- **★数字**：默认增量更新下，12,010 次召回里出现 **199 条冲突响应**（间隔写入）/**284 条**（突发写入）；加读锁或乐观 epoch 校验后，**24,020 次召回全部一致**。epoch 校验比加锁**更新 p95 快 109ms**，代价是**召回 p95 慢 290ms**。
+- **★故障后要拒服务**：160 次增量失败里，"混合版本"和"派生内容已新但源记录仍旧"两类都必须**先拒绝服务再修**；首次默认重试通过**原生全量重建**把 80 次故障全部恢复。
+- **用法**：跨文件/跨表汇总证据时，先取一个**版本戳（epoch）**再读，读完校验版本没变；变了就重读，不要用"两次读拼出来的证据"下结论。产物被上游改动后，把它标过期而不是继续引用。
+- **边界**：需要存储层支持版本戳或快照；纯文件系统场景用"文件 mtime+大小"做弱版本戳，能挡住大部分拼接错误。
+
+**提升层：工作流（一致性读边界）**｜触发词：读边界、版本戳、拼接错误、过期产物
