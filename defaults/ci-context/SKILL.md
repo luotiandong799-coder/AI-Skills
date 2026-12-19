@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: 上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token预算与窗口退化、提示缓存命中率、把约束放进确定性hook而非advisory context、标称窗口与有效长度区分、评估顺序误判时使用。13模块CI载体。前缀缓存块级链式哈希/三级驱逐/隔离维度。context editing(removal≠summarization·applied_edits回执+count_tokens破缓存)。注意力汇聚与流式无限上下文(softmax残余压首token·驱逐sink困惑度悬崖·4 sink+滚动窗·sink量化脆弱性)。注意力两时间窗(H2O累积淘汰+近端双保·SnapKV预填充前投票·静态剪枝随指令错位)。RoPE外推(PI线性插值/NTK改base/YaRN按波长混合加温度·保真注意力模式与entropy才是成败真因)。KV低比特量化(KIVI非对称2bit·key逐通道outlier·value逐token)。软token压缩·KV分层·FlashAttention(tiling增量softmax·重计算换HBM)·MemGPT虚拟上下文(RAM↔外存分页·70%水位·递归摘要失真)。Mamba(S6·扫描·有损压缩·SSD对偶)。长上下文退化根因(n²注意力·位置偏倚U型·有效长度<标称)·MQA/GQA共享KV头(KV∝头数·带宽瓶颈)·投机解码(draft提k候选·接受率min(1,p/q)+残差保分布·拒绝丢后缀·每目标趟承诺token才是速度量·Medusa/EAGLE去独立drafter)。PD分离prefill/decode(Prefill-Decode Disaggregation·prefill吃算力decode吃带宽·DistServe goodput·chunked prefill的O(N²) KV重载·KV按chunk流水只露最后一块·异构TP descriptors暴涨staging压回·D侧准入512预留队头阻塞·P:D配比·early vs prefill_complete·KVPoll取MIN·MLA须DP attention)。LostInTheMiddle(U形)。多agent结果合并(两两排序·GenFuser·自一致性·G-Eval·RRF·refine/compact/tree_summarize/map-reduce)。
-version: 2.28.0
+version: 2.29.0
 module: CI
 modules: CI
 ---
@@ -129,3 +129,10 @@ modules: CI
 - **数**：DL19/DL23 nDCG@10 = 0.759 / 0.481；相比逐块独立打分，请求数 **−97.4%**、输入 token **−57.3%**，效果不降反升。消融显示**外层列表式比较**贡献大于内层选择；证据选择用期望相关（ER）优于"取最可能档位（MLG）"。
 - **判据**：现有 RAG 若"每个块打一个分再加总"，改成"文档内联合选证据 → 文档间比证据"；只有单文档、块数很少时才保留逐块打分。
 - **提升层**：工具（重排器结构）/ 工作流（RAG 检索链）。触发词：two-level rerank、listwise、evidence selection、ER、MLG。
+
+## §r1454A · 信息瓶颈 Information Bottleneck：压缩输入与保留目标信息的理论标尺（CI · 2026-12-19 实拉，≥4 独立域一手，3 独点；全文 `references/r1454A_信息瓶颈.md`）
+- **★IB 是「好表示」的定义，不是某个压缩算法**：对 `(X,Y)` 求 `P(T|X)` 使 Markov 链 `Y↔X↔T`，最小化 `L_β=I(X;T)−β·I(T;Y)`；β→0 偏压缩、β→∞ 保预测。它是最小充分统计量（MSS）的信息论松弛——允许随机化映射 + α-近似充分；可视为率失真推广（失真由 X,Y 联合统计决定而非手工设定）。判据：问「压缩有没有丢该留的」= 问「T 对下游任务 Y 是否仍充分」，不是「字面是否更短」。
+- **★最优信号的三条自洽方程 + 信息曲线**：`p(t|x)∝p(t)·exp(−β·D_KL[p(y|x)‖p(y|t)])` 等三式由 Blahut-Arimoto 迭代收敛求解；信息平面 `(I(X;T),I(T;Y))` 上严格凹的信息曲线分隔可达/不可达区，每点斜率 β⁻¹。高斯 IB 有解析解：T 是到 CCA 基的噪声线性投影，β 决定投影秩且维数**不连续跳变**。
+- **★「压缩驱动泛化」是未证断言，别当因果用**：原主张（Shwartz-Ziv&Tishby 2017）信息平面两条阶段（拟合→压缩）；Goldfeld&Polyanskiy 综述三层反驳——① 确定性网络 MI 空洞（双 Lipschitz 激活下 `I(X;T_ℓ)=∞`，离散时是与参数无关的常数）；② 分箱代理 `H(Q_m[T_ℓ])` 强依赖任意分辨率 m；③ Saxe 反例（ReLU 无压缩相、泛化好却无压缩、过拟合却压缩）。噪声网络下「压缩」被还原为**潜表示聚类**。判据：报「压缩提升泛化」必须附同预算对照 + 可测 MI 估计法，否则是立场非证据。
+- **与既有 CI 条目分工**：LLMLingua(§r763B) 是提示侧硬删、KIVI/H2O-SnapKV 是 KV 侧量化剪枝、gisting(§r779B) 是软 token 学习表征——IB 是统一理论目标，前几者是实现手段；PagedAttention/FlashAttention 管 KV 存储计算不管留哪些信息。触发词：information bottleneck、IB 曲线、信息平面、VIB、concavity、DPI、Blahut-Arimoto、高斯 IB、压缩泛化之争。
+- 来源：Tishby/Pereira/Bialek 1999 原论文（physics/0004057）· Goldfeld&Polyanskiy 2020 tutorial（arXiv:2004.14941）· Alemi Deep VIB（vib.pdf）· Shwartz-Ziv&Tishby 2017（1703.00810）· 科普中国/百度百科/Edgepedia/Wikipedia。均 2026-12-19。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。

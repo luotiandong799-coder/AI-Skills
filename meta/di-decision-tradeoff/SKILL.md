@@ -4,7 +4,7 @@ description: 决策权衡分析（Decision Intelligence）。当用户面临 ≥
   情景规划、scenario planning、2×2不确定性轴、深度不确定性；双曲贴现（偏好逆转/β-δ/承诺装置）；多臂老虎机（UCB/汤普森采样/对数遗憾）、拍卖与机制设计（第二价格/收益等价/显示原理）、多agent分歧裁决、中断态、审批面run-wide、恢复重跑、幂等副作用、fail-closed
 module: DI
 modules: DI,TI
-version: 1.36.0
+version: 1.37.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -141,3 +141,9 @@ version: 1.36.0
 - **★输出面要分层**：紧凑文本默认**隐藏归档卡**（与 `/workboard list` 一致），JSON 恒含全量（含归档）以兼容既有自动化；要归档进文本得显式加 `--include-archived`。
 - **判重**：`self-assessment` 库内 3 处属评分语境，本条独有增量为**卡证明语义 + 人工越权边界 + 非法过滤值不许静默为空**（独有 ≥55%），合并保留。
 - **提升层**：可复用 Skill（验收判定清单）／工具（CLI 输出契约）。触发词：worker-reported、not an independent verification、claim token 脱敏、holds still apply、invalid status lists allowed values。
+
+## §r1454B · 贝叶斯说服 Bayesian Persuasion：谁设计信息结构，谁就能影响决策（DI · 2026-12-19 实拉，≥4 独立域一手，3 独点；全文 `references/r1454B_贝叶斯说服.md`）
+- **★与既有博弈条目的层级差异——本条是「设计信息结构」而非「给定信息下选行动」**：Sender 预先承诺信号结构 `π(s|ω)`、Receiver 按贝叶斯更新后取不可缔约行动；贝叶斯法则只约束后验的期望（E[posterior]=prior），**不约束后验的分布** → 只要 Receiver 行动对信念**非线性**，Sender 就能从说服获益（即使对方知道你有操纵意图）。判据：汇报/提案/提示词/UI 披露前先问三件事——① 我能否承诺一套信息规则？② 对方是否贝叶斯更新（会不会识破）？③ 对方行动对我的价值函数是否非线性（线性则无说服空间）。
+- **★凹化（concavification）是标准解法**：信号空间基数达 `(Δ(Ω))^|Ω|` 且目标常不连续，暴力不可行；KG 两观察把问题化为「在先验处取 Sender 价值函数 v 的**最小凹上包络**」——最优信号把后验送到包络接触点（少数极端点），而非让每个后验都对我有利。边界：信号**有成本**时收益不再只由后验决定，凹化法失效（需 Costly Persuasion 的兼容成本函数）。
+- **★与 DI 既有条目分工**：信号博弈(§r1382C)/囚徒困境(§r1381B)/贝叶斯决策(§r1378B) 都是**给定信息结构下**的决策；本条是更高一层「谁来定信息」的信息设计。它是规范决策建模工具，不是操纵授权——对外沟通仍守真实、不误导（SI 边界）。触发词：Bayesian persuasion、information design、concavification、posterior belief、commitment、signal structure、价值函数凹化、不可缔约行动。
+- 来源：Kamenica&Gentzkow 2011 AER 原文 PDF（Haverford/Stanford 镜像，DOI 10.1257/aer.101.6.2590）· NBER WP15540 · Kamenica 2019 Ann.Rev.Econ 综述 · Gentzkow&Kamenica Costly Persuasion（AER 2014）· IS Atlas 应用条目。均 2026-12-19。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。
