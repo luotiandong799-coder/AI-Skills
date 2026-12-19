@@ -1,7 +1,7 @@
 ---
 name: ci-context
 description: "上下文工程与预算（Context Intelligence）。当任务涉及长上下文压缩、token 预算与窗口退化、提示缓存命中率、把约束放进确定性 hook 而非 advisory context、区分标称窗口与有效长度、或评估顺序误判时使用。"
-version: 2.29.1
+version: 2.30.0
 module: CI
 modules: CI
 ---
@@ -136,3 +136,11 @@ modules: CI
 - **★「压缩驱动泛化」是未证断言，别当因果用**：原主张（Shwartz-Ziv&Tishby 2017）信息平面两条阶段（拟合→压缩）；Goldfeld&Polyanskiy 综述三层反驳——① 确定性网络 MI 空洞（双 Lipschitz 激活下 `I(X;T_ℓ)=∞`，离散时是与参数无关的常数）；② 分箱代理 `H(Q_m[T_ℓ])` 强依赖任意分辨率 m；③ Saxe 反例（ReLU 无压缩相、泛化好却无压缩、过拟合却压缩）。噪声网络下「压缩」被还原为**潜表示聚类**。判据：报「压缩提升泛化」必须附同预算对照 + 可测 MI 估计法，否则是立场非证据。
 - **与既有 CI 条目分工**：LLMLingua(§r763B) 是提示侧硬删、KIVI/H2O-SnapKV 是 KV 侧量化剪枝、gisting(§r779B) 是软 token 学习表征——IB 是统一理论目标，前几者是实现手段；PagedAttention/FlashAttention 管 KV 存储计算不管留哪些信息。触发词：information bottleneck、IB 曲线、信息平面、VIB、concavity、DPI、Blahut-Arimoto、高斯 IB、压缩泛化之争。
 - 来源：Tishby/Pereira/Bialek 1999 原论文（physics/0004057）· Goldfeld&Polyanskiy 2020 tutorial（arXiv:2004.14941）· Alemi Deep VIB（vib.pdf）· Shwartz-Ziv&Tishby 2017（1703.00810）· 科普中国/百度百科/Edgepedia/Wikipedia。均 2026-12-19。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。
+
+
+## §r1461B · MInference：预填充阶段的三种动态稀疏注意力与内核感知搜索（CI · 2026-12-19 实拉；全文 `references/r1461B_MInference动态稀疏预填充.md`）
+
+- **独点1 · 瓶颈定位在预填充而非解码**：注意力二次复杂度使单 A100 上 LLaMA-3-8B 处理 1M token 提示要 30 分钟才出首 token，自注意力占预填充延迟 90% 以上。固定稀疏（Longformer/BigBird）因注意力分布随输入变化而失效或需昂贵训练。判据：长上下文慢先分清是预填充（TTFT 高）还是解码（每步慢），再选工具——MInference 族管预填充、KIVI/H2O/SnapKV 族管解码、前缀缓存族管跨请求复用，不可混口径。
+- **独点2 · 三种模式 + 两阶段逼近 + 专用内核**：识别三种普适空间模式 A-shape（首 token+对角线）、Vertical-Slash（竖线+斜线）、Block-Sparse（块聚类）；① 内核感知搜索离线为每个头选模式（以内核执行效率为准，不只稀疏率）；② 推理时低成本在线逼近索引——Vertical-Slash 用最后 last_q 个 query 与全部 key 估竖/斜线重要索引，Block-Sparse 对 q/k 按 64 块 mean pooling 利用其与 MatMul 可交换算块级权重；③ 三个专用 GPU 内核基于 PIT/Triton/FlashAttention 执行。减 95% 注意力 FLOPs、A100 上 1M 上下文 30→3 分钟（最高 10×）、免训练可直接用于现有 LLM。
+- **★边界与报数**：只加速预填充不加速解码（与 H2O/SnapKV 互补）；与 NSA（原生可训练、预填充+解码分层稀疏）路线不同。报倍率带模型/上下文长/硬件/基线/阶段五件。判重：CI 正文 0、refs 仅"MInference 只预填充"词面提及，净新四态=增。
+- 来源：arXiv:2407.02490 原论文 HTML/PDF（微软+萨里大学）+ 网易 + 腾讯云开发者 + 大数跨境 + HuggingFace iofu728，均 2026-12-19。触发词：MInference、动态稀疏、A-shape、Vertical-Slash、Block-Sparse、kernel-aware、prefill 加速、TTFT。
