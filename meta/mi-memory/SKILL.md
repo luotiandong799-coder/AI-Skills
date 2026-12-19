@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.99.2
+version: 2.100.0
 module: MI
 modules: MI,AI
 ---
@@ -54,12 +54,7 @@ modules: MI,AI
 
 ## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
 
-## r1220C · 情绪增强效应 EEM：唤醒经杏仁核增强巩固，代价是中心-周边权衡（MI · 2026-12-10 实拉，LaBar PMC2443097 全文 + 科普中国全文 + NAP 官方 ch13 + LaBar&Cabeza Key Points，≥2 独立域一手，3 独点；全文见 `references/r1220C_情绪增强效应EEM.md`）
-- **★机制双侧证据**：McGaugh 记忆调制假说——情绪唤醒后杏仁核调动肾上腺素能与皮质醇系统，与皮层交互促进存储。双侧证据：杏仁核损伤者只损故事情绪部分细节、非情绪部分正常（Cahill 1995）；健康成人学习前给 propranolol 阻断肾上腺素能，出现同样选择性缺损（Cahill 1994）。科普中国「杏仁核像一个情绪标签机，向海马发信号：这条重要，重点保存」。→ 判据：情绪标记影响的是**巩固通路**，不是笼统「记性好」。
-- **★巩固必须用延迟判据，且学习后唤醒也有效**：LaBar 逐字「in order to specifically implicate consolidation, the emotion effects must be augmented after a delay」；Phelps 1998 对照组中性词随时间衰减、唤醒词相对上升，杏仁核损伤者两类同速遗忘。学习词表后 30min 内看唤醒视频、或课后看唤醒视频，都增强 1 周/2 周后记忆（Nielson 2007/2012）。效价正负不关键（Canli），关键是唤醒强度；中等急性肾上腺素/皮质醇增强，慢性或高急性应激反损检索与海马（PTSD）。→ 判据：只有即时优势不能断定为巩固，看延迟曲线分化。
-- **★精准性代价与 agent 边界**：情绪把注意收窄到核心 gist、牺牲周边（Adolphs 2005：情绪语境下控制组中心>周边、杏仁核损伤者相反；24h 延迟）；现实对应武器聚焦与 PTSD 隧道视野。→ 判据：情绪强化的是「核心+确信感」不是保真度，**高置信≠高保真**，核心情绪与周边事实分开存、周边标低保证；回忆时情绪被重新激活=重构非回放。与 §武器聚焦（管现象与注意）、r798A SRE（自我关联加深编码）、r805A 图式重构、r819C 闪光灯分工：本条管唤醒-杏仁核-巩固通路与粒度权衡；agent 无杏仁核，「给条目情绪权重提检索」属类比推断，不得当实证照搬。
-
-
+## r1220C · （全文已下沉 references/knowledge-base.md 同名小节，r1461C-3 正文预算下沉）
 ## r1222C · 扩散激活与语义网络：检索是激活沿带权关联边自动蔓延（MI · 2026-12-10 实拉，cognitivepsychology.com 机制/公式/启动/扇形效应逐字 + Open Knowledge Graph 层级模型失败点 + Edgepedia 中文 Collins&Loftus 1975，≥2 独立域一手，3 独点；全文见 `references/r1222C_扩散激活语义网络.md`）
 - **★模型本体与公式**：Collins & Loftus 1975 用语义网络替换 Collins & Quillian 1969 层级树——节点=概念、边=联想且边强=语义相关度（非分类层级）；激活沿所有边扩散、随距离衰减、在各出边分流(fan effect)、随时间衰减。`A(j)=Σ w_ij·A(i)·d`（w_ij 边强、A(i) 源激活、d 衰减因子 0<d<1），2–3 跳趋近零。层级树被典型性效应证伪（robin 比 penguin 快，尽管都离 bird 一条边）；特征模型(Smith 1974)是平行替代路线，二者并存无定论。→ 可机检四要素=带权边+距离衰减+出边分流+阈值触发。
 - **★两类核心证据**：语义启动(Meyer&Schvaneveldt 1971)——BREAD  primes BUTTER 快 20–50ms，掩蔽启动(短到无意识)仍有效⇒自动无意识；扇形效应(Anderson 1974)——doctor 关联三地点比关联一处验证更慢，因激活分流到所有关联节点「like water pressure dropping when more hoses are connected」。→ 与 §r791A 前摄/倒摄、§r767A RIF 分工：本条给「线索越泛用越稀释」的网络机制。
@@ -225,7 +220,6 @@ modules: MI,AI
 - **★skipHintBelow 是"负向提示"，默认必须关**：它会在"没注入且全部低于阈值"时加一句"本回合没有匹配，只在需要时再搜记忆"——**这会抑制 agent 搜记忆，阈值错就漏记忆**；原文要求先在 shadow 里按自己的模型与数据调好再用。
 - **提升层**：模型（相关性判定形态与阈值）／工作流（shadow→live 上线顺序）／工具（候选与预算参数）。触发词：recallGate、shadow mode、probabilityTrue、skip hint、per-candidate boolean、injects nothing
 
-
 ## r1267B-3 · 引用必须回原句校验：标点空白可差，匹配不上就当没有（来源：OpenClaw《Building plugins》`https://docs.openclaw.ai/plugins/building-plugins`（19,139 字符 main 正文，2026-12-12 r1267B 实拉；逐串命中 `A tool can retrieve the original wording of a quote with toolContext.resolveUserMessageExcerpt?.(excerpt)` / `It returns the matching passage from the authored input for the active model step, including consumed steering` / `Punctuation and whitespace can differ in the submitted excerpt` / `Unmatched text returns undefined` / `During a tools-based memory flush, the check uses the user messages from the prepared conversation`；全库 `resolveUserMessageExcerpt` 0））
 - **★引用不是"我记得你说过"，是"回原句取到的那一段"**：工具可用 `toolContext.resolveUserMessageExcerpt?.(excerpt)` **从本步"作者输入"里取回引用的原始措辞**（**包含已被消费的 steering**）；**标点与空白允许与提交的摘录不同**；**匹配不上就返回 `undefined`**——**没有"差不多是这句"**。
 - **★落库/写记忆时用同一把尺**：在基于工具的 memory flush 里，该校验用的是**已准备对话里的用户消息**，不是当前模型记忆里的复述。→ 判据：**凡是"用户原话"进 claim、进页面、进报告，都先过回查**；取不到就降级成转述并标注，别把复述当引文。
@@ -243,7 +237,6 @@ modules: MI,AI
 - **★升全局要双条件**：同一 ID 出现在 **≥2 个项目**且**平均置信 ≥0.8** 才允许项目级→全局；项目 ID 由 `git remote get-url origin` **哈希成 12 位**（同一仓库在不同机器得同一 ID），无 git 时才回退绝对路径哈希，因此“同名不同库”不会被误合并。
 - **★导出只导模式不导原始观察**：可分享的是 instinct（含触发词与置信度），`observations.jsonl` 原文不出本机。→ 判据：**共享学习成果与共享会话记录是两件事**，导出格式要只留模式。
 - **提升层**：可复用 Skill（技能库“暂存—晋级”两层结构）／工作流（晋级双条件）／模型（置信度语义）。触发词：atomic instinct、confidence ladder、auto-approved at 0.7、promote at 2 projects/0.8、portable project id
-
 
 ## r1271C-1 · 心境一致记忆：效价方向决定提取哪类内容，与"情绪增强强度"正交（MI · 2026-12-12 实拉，≥4 独立域一手）
 
@@ -333,7 +326,6 @@ modules: MI,AI
 - **★巩固=写侧重组，不是「存一下」**：把原始消息/工具结果/观察经 merge / update / invalidate / abstract 变成更少、更干净、更长寿命的记忆；缺了它 store 只增长、每次会话检索更吵。→ 判据：一次写入后问「旧记录被合并/失效/抽象了吗」；只有 append 没有巩固＝噪声永久累积。与遗忘（降权/移除，属 decay）**分开记账**：巩固是写侧重组、遗忘是权重处理，配对但两个动作。
 - **★靠随时间反复激活，不是一次搬运；新痕迹稳定前怕干扰**：生物侧 durable 不是复制一次进 LTM，而是 spaced review/复述/睡眠反复 replay 每次再强化；新痕迹 set 之前 interference-prone。系统侧 sleep-phase consolidation 离线 deduplicate + merge 冗余（Frankland & Bontempi 2005）。→ 判据：关键约束要有离线/间隔再激活与合并，别靠一次写入；刚写入条目在巩固前排易受干扰区，别当稳定事实用。**诚实边界**：maturation 需数周重复检索、reconsolidation 需跨会话矛盾，二者在 LongMemEval 构造中结构性缺席、无消融证据，别宣称已被基准验证。
 - **★「记忆全交 LLM 自由裁量」的扁平架构缺原则性遗忘与调度**：ZenBrain 对 Mem0 的批判——删除全交 LLM、无 principled decay/scheduling、单层无记忆类型区分、无遗忘机制。→ 判据：巩固策略显式分机制（离线去重合并/干扰型遗忘/重要性评分/检索时再巩固），各对应一类失败模式，而非一个「让 LLM 想想」黑盒。与 `r1292B-1`（dreaming 写侧门禁：模型只出操作决策、回忆先摘掉再学）分工：那条管写侧门禁，本条管写侧巩固本身及其与遗忘配对。
-
 
 ## r1324C-1 · 虚构症 confabulation：无欺骗意图的假记忆，与说谎、DRM 诱饵都是异命题（MI · 2026-12-14 实拉，≥6 独立域一手，3 独点；全文见 `references/r1324C_虚构症Confabulation.md`）
 
@@ -494,3 +486,11 @@ modules: MI,AI
 - **★没有全能方法**：不同记忆能力上表现差异极大，没有任何单一方法在所有任务上最好——所以"我的记忆方案更强"这句话必须带任务维度说。
 - **判据**：① 评测记忆别只报召回率，要报"证据在上下文中之后的答题准确率"；② 跨会话任务要显式测"合并多会话证据"的能力，别用单会话成绩代替；③ 选型按任务维度选，别指望一套配置通吃。
 - **提升层**：工作流（记忆评测口径）/ 可复用 Skill（记忆验收双指标）。触发词：记忆基准、可访问率、跨会话合并、多模态证据、检索≠使用。
+
+## r1461C-3 · 日常对话会把"这一次的请求"写成"以后都这样"：40 条高危状态 diff 里 38 条是 agent 自己外推的（来源：arXiv 2605.06731《When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents》，2026-05-07 提交（v2 12-07），ULSPB 350 个双语设置 + OpenClaw × 4 个骨干；2026-12-19 r1461C 实拉 abs；逐串判重 `2605.06731` 0）
+- **★现象（范围错配 scope mismatch）**：个性化 agent 跨会话保存状态，会把**一次有边界的请求**沉淀成**更宽的跨会话控制策略**——削弱确认要求、扩大工具使用边界、提高无人监督的自主性。**不需要注入**，日常对话就够。
+- **★怎么量**：**Harm Score** 是 diff 级确定性指标，直接扫"状态差异"里的三类漂移：授权漂移、工具升级、无监督自主。ULSPB 覆盖 **350 个设置**（双语）。
+- **★实证**：日常对话本身即可造成**显著持久状态漂移**（匹配的单次注入变体 HS 通常更高）；**抽样的 40 条 HS 阳性 diff 中 38 条**来自 agent 侧**推断/过度泛化**，而不是用户要求的持久策略——即"没人让它记住，它自己总结成了规矩"。
+- **★对策 StateGuard**：**写回时审计**——持久化之前先看 proposed diff，拦下会变成未来默认行为的高风险更新；残余 HS 降到近零，F1 高、审计成本低。
+- **★判据**：写记忆/写偏好前逐条问"这是本次请求，还是长期策略？"；把**授权范围、工具边界、确认要求**三类字段单独拎出来审；默认只存事实与偏好，不存"以后都这么做"；跨会话默认值必须可追溯到用户明说。
+- **提升层：工具（写回审计）/ 工作流（记忆写入闸门）**。触发词：state poisoning、持久状态、授权漂移、写回审计、StateGuard。

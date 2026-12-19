@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.229.0
+version: 1.230.0
 module: CI
 modules: CI
 ---
@@ -55,16 +55,7 @@ modules: CI
 
 ## r1201A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1456A-1 正文预算下沉）
 
-## r1201C-2 · 工具目录分级披露：预算按上下文百分比给，超载服务器单独降级（来源：Hermes Agent 官方 Tool Search 文档 227,845B，2026-12-09 r1201C 实拉；逐串命中 `listing_max_tokens` / `threshold_pct` 5 / `Tier` 0-2 / `Degradation is per server` / `available_sources` / `each entry gets its own scope check`）
-
-- **预算公式**：目录清单可用额度 = `min(threshold_pct% × 上下文长度, listing_max_tokens)`（默认 5% / 4,000 tokens）；不是固定字数，而是随模型窗口缩放。
-- **三档披露**：0 档无延迟工具→全部直载；1 档桥接 + 全部延迟工具的“名称+短描述”清单（超预算退化为仅名称）；2 档只留“桥接 + 每服务器一行（名称+工具数）”，具体工具靠检索发现。
-- **按服务器降级，不搞一刀切**：一个超大服务器（如 3,300 个工具、名字就 32K tokens）折叠成摘要行时，小服务器仍保留逐工具清单。
-- **检索空结果要给“可达域”摘要**：每个无命中 query 附带 `available_sources`，避免词面没命中被误判成“没有这个能力”。
-- **调用仍走真身检查**：批量里本地工具逐条拆开，每条各自过 scope/schema/hook/审批；模型用真名调延迟工具时先改写成桥接调用，不能绕过检查。
-- → 判据：**“工具太多”先降目录可见度，不要删工具**——工具留着可检索，只是不常驻 schema。
-- **提升层**：工具（目录披露）/ 工作流（按档降级）/ 可复用 Skill（工具预算配置单）。
-
+## r1201C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1461C-1 正文预算下沉）
 ## r1203A-2 · 把反复要回答的问题预编译成“心智模型页”：读它是一次数据库读，不再检索不再调模型（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `A mental model is a standing answer to a question about a bank` / `rewrites it in the background` / `Reading one is a database read — no retrieval, no LLM call` / `boot with a page of settled knowledge`）
 
 - 对每次会话都要重新查一遍的稳定问题（用户偏好、项目架构、约定），先定义成一个 **standing question**，把答案写成可读页并后台随新证据重写。
@@ -320,14 +311,12 @@ modules: CI
 - **★一致性要求覆盖所有预览面**：时间线摘要、claim 卡、相关陈述、证据摘录**都保代理对**，规则要统一，不能只有正文守。
 - **提升层**：工具（偏移与切片契约）／模型（"字符≠码元"的估算直觉）／可复用 Skill（预算切片检查项）。触发词：UTF-16 code units、surrogate pairs、stop one unit before the cap、offset inside a surrogate pair is refused
 
-
 ## r1268A-1 · 失败批不自动重试：只由"人明确点一下"触发，退避另算（来源：OpenClaw 官方《Logbook plugin》`https://docs.openclaw.ai/plugins/logbook`（12,911 字符 main 正文，2026-12-12 r1268A 实拉；逐串命中 `Failed batches are retried only on that explicit action to avoid repeated model spend` / `If the request fails, the reason stays visible until a retry starts successfully or you leave and reopen` / `After three consecutive failures, Logbook backs off for ten capture ticks and then retries` / `Pending changes show Pausing capture or Resuming capture, rather than claiming the change is complete`；全库 `retried only on that explicit action` 0））
 - **★失败批的重试权交给显式动作**：模型批处理失败后**不会自动重试**（原文理由：**avoid repeated model spend**——避免同一份失败反复烧钱）；只有用户按下 `Analyze now` 这类**明确动作**才重试。→ 判据：**"自动重试"是最贵的默认**；失败结果可以先留、不主动再花一次。
 - **★失败原因要一直可见**：请求失败的原因**保持显示**，直到**重试成功**或**用户离开并重新打开**——不让"看起来在等"掩盖"已经失败"。
 - **★退避不是重试**：同一动作**连败三次**才进入**10 个采集周期的退避**再自动恢复；退避只发生在"采集"这一层，**不等于给失败的模型批开自动重试**。→ 两层策略分开：**采集层可自动退避，模型层只能人工重试**。
 - **★状态要说"正在做"而不是"已完成"**：暂停/恢复期间状态显示 **Pausing capture / Resuming capture**，**不提前宣称变更完成**。
 - **提升层**：工作流（失败处理策略）／工具（重试入口设计）／可复用 Skill（"昂贵失败不自动重试"检查项）。触发词：retried only on explicit action、repeated model spend、reason stays visible、ten capture ticks、Pausing/Resuming
-
 
 ## r1268A-2 · 采样先去"零信息样本"：连续相同帧标 idle，不进模型批（来源：同页《Logbook plugin》捕获/排障两节，2026-12-12 r1268A 实拉；逐串命中 `Consecutive identical frames are marked idle and excluded from analysis` / `Consecutive identical frames are idle evidence and do not enter analysis batches` / `Change the visible screen before testing`；全库 `Consecutive identical frames` 0）
 - **★同一画面重复采样 = 零新增信息**：周期性截图时**连续相同的帧被标为 idle 并从分析批排除**——省的是"送进模型的样本数"，不是"存不存本地"。
@@ -344,14 +333,12 @@ modules: CI
 - **提升层**：工作流（回合设计）／工具（RPC 调工具）／可复用 Skill（判断式：中间态无人读→下沉）。
 - **触发词**：zero-context-cost、RPC 调工具、多步压一回合、中间态无人读、脚本化流水线、错误摘要回传。
 
-
 ## r1276B-1 · 被动开销账单：装进去的每个技能都在每次会话开头收费（Core-10 ≈2,180 tokens，比全量 65 个省 75%）（来源：GitHub `garrytan/gstack`·`README.md`，SHA `12bdc2bb4fc865b0ee49cb368ed095fd77578d16`，2026-12-12 r1276B 经 GitHub contents API 实拉（旧版 SHA `e7aee22106da` 为 r1093B 已采）；逐串命中 `Light footprint` / `Core-10 currently loads ~2,180 tokens of passive frontmatter at session start` / `~2,251 tokens including /gstack-upgrade` / `cutting passive overhead by 75% compared with all 65 shipped top-level skills` / `live CI-checked table in docs/context-bill.md`）
 - **先分清两种成本**：激活成本（技能被读进上下文才付）与**被动成本**（每次会话开始就付的 frontmatter）——后者与用不用无关，装了就收。
 - **实测口径**：只装 Core-10 十个技能时，会话启动的被动 frontmatter ≈**2,180 tokens**（含升级技能 ≈2,251）；全部 65 个顶层技能时是它的 4 倍（**省 75%**）。这张账由 CI 守护（`docs/context-bill.md`），不是估的。
 - **落地**：技能库/插件清单要有一行「被动账单」——`估算 = 技能数 × 单条 frontmatter tokens`；新增技能先问「它值不值每次会话都付这笔钱」；活动技能与常驻技能分开存放，别把全量打包进默认安装。
 - **提升层**：工具（上下文账本）/ 工作流（默认安装集分级 Core / opt-in pack）。
 - **触发词**：passive overhead、frontmatter 账单、Core-10、2,180、装多有代价、默认安装集。
-
 
 ## r1278C-3 · 「先查索引再读文件」的门禁要有预算：一次拒绝、定向后放行、索引过期即不拦（来源：GitHub `Graphify-Labs/graphify`·`README.md`，SHA `c4ff173c91421d2f38a4cbf859de3cc9a2c4991d`，2026-12-12 r1278C 经 GitHub contents API 实拉；逐串命中 `makes Read and dedicated Grep share one denial per session unless a recent graph query has oriented the agent (default 30 minutes)` / `A graph marked needs_update never triggers a Grep denial.` / `Soft nudges are capped per session (GRAPHIFY_HOOK_NUDGE_CAP, default 5).` / `After a context compaction, a SessionStart hook (matcher compact) resets that budget, the subagents' budgets and the strict denial, since the compacted context no longer holds the earlier nudges.`）
 - **索引优先的门禁不能变成「永远拦」**：Read 与专用 Grep 每会话**共享一次**拒绝额度——被拦一次后，要么去查索引，要么走全文读取，不会反复弹同一句。判据：**门禁的目标是改变路径，不是阻断工作**。
@@ -497,3 +484,10 @@ modules: CI
 - **★策略改动先"回放计价"再上线**：拿录制下来的真实流量重跑一遍改动前后的前缀，比价再决定；不要在线上试。
 - **判据**：① 任何"我优化了缓存"的结论必须同时给写占比与重置次数，只给命中率视为未验证；② 改系统提示/技能加载顺序/工具清单后，视为缓存失效，按重开会话处理；③ 长会话里周期性的"重置"要记进成本账，别当成偶发。
 - **提升层**：工具（前缀布局与账本）／工作流（改动前回放计价）。触发词：缓存命中率、写占比、前缀稳定、缓存重置、replay 计价。
+
+## r1461C-1 · 复核不该每步都调：按"动作歧义"门控，ALFWorld 24.6%→78.4%，token 只与 ReAct 相当（来源：arXiv 2610.07335《Selective Critique for Cost-Aware LLM Agents in Long-Horizon Decision Making》，2026-10-05，三个长时程交互基准 + 多骨干；2026-12-19 r1461C 实拉 abs；逐串判重 `2610.07335` 0 · `gated critique` 0 · `选择性批评` 0）
+- **★问题**：长时程里早期错误会级联；但**每步都调外部批评/复核**会让 token 与延迟暴涨，实际部署不了。要么不调（错下去），要么全调（贵死）。
+- **★做法（SAG）**：把"要不要请批评者"当成**逐步决策**——用动作级歧义信号（**全局熵 + top-2 margin**）估计批评的**信息价值（VoI）**，只在预期收益大于成本时调用；再用在线自举让 actor **内化**批评过的行为，逐步减少依赖。
+- **★数字**：ALFWorld 成功率 **24.6%→78.4%**，token 预算与 ReAct 相当，归一化 token 效率 **3.1×**；**7B actor + 3B critic ≈ 14B actor 无批评**的水平；三个基准、多骨干上同时优于"从不批评"与"每步都批评"。
+- **★判据**：每步先看"有几个候选动作、前两名差多少"——差距大就直接做；**差距小或熵高才调复核**。别用固定频率（每 N 步）做门控，用歧义度。
+- **提升层：工作流（成本感知门控）/ 工具（critic 调用策略）**。触发词：selective critique、复核门控、entropy、top-2 margin、token 效率。
