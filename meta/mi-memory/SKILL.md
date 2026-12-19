@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.102.0
+version: 2.104.0
 module: MI
 modules: MI,AI
 ---
@@ -48,35 +48,15 @@ modules: MI,AI
 
 ## r1219F · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
 
-## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
-
-## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
-
-## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
-
-## r1220C · （全文已下沉 references/knowledge-base.md 同名小节，r1461C-3 正文预算下沉）
-## r1222C · （全文已下沉 references/knowledge-base.md 同名小节，r1462A-1 正文预算下沉）
-## r1224C · （全文已下沉 references/knowledge-base.md 同名小节，r1462B-2 正文预算下沉）
-## r1235A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1462B-2 正文预算下沉）
-## r1235B-3 · 常驻用户文件的字符上限只能调低不能调高，且按纯文本计：标题、空行、注释、已废弃条目全都吃额度
-
-来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `USER.md has a fixed 4,000-character bootstrap cap, smaller than the general per-file budget.` / `The agents.defaults.bootstrapMaxChars and agents.entries.*.bootstrapMaxChars settings can only lower this cap for USER.md; they cannot raise it.` / `The loader treats this file as plain text: headings, whitespace, HTML comments, and superseded entries all count toward the cap.` / `It does not parse observed dates or filter status: superseded.`
-
-- **上限是硬天花板**：常驻用户文件固定 4,000 字符，配置项只能往下调、不能往上加——别指望“调大参数就能多写”。
-- **按纯文本计数**：标题、空行、HTML 注释、已废弃条目都算字符；加载器既不解析观察日期，也不按状态过滤旧条目，所以“留着以后清”实际是持续占额度。
-- **配额优先给指令**：4,000 字符是共享提示预算里的一块，先保当前行为指令，再考虑其他描述，避免把项目规则和长期事实挤出去。
-- **提升层**：工具（常驻文件配额校验）/ 工作流（写入前先删废弃条目再新增）。触发词：4,000-character、bootstrap cap、cannot raise、plain text、superseded。
-
-## r1236B-3 · 不可信来源的解除要“实质改动”：保存相同内容不算恢复；日记级记忆一旦被标记永久不晋升
-
-来源：docs.openclaw.ai `concepts/memory-provenance` 6,604 词，2026-12-11 r1236B 本轮实拉；逐串命中 `Saving identical content does not restore it; a one-character change does.` / `Daily memory/*.md files stay quarantined: once a memory flush records a daily file as untrusted, its lines stay out of promotion even after an edit.` / `The record names only the latest tracked write, not necessarily the write that quarantined the file.`
-
-- **恢复要“看得见的改动”**：被标 untrusted 的 `MEMORY.md` / `USER.md` 不会自动回到上下文；要恢复必须人工复核后真正编辑一次——重新保存一模一样的内容不算，改一个字符才算。
-- **日记文件是永久隔离**：`memory/*.md` 一旦被记为 untrusted，其内容此后不参与晋升，即便之后编辑也不解除。要重新纳入，只能新建内容重写，而不是在原文件上修补。
-- **审计记录只记“最近一次被跟踪的写入”**：它未必是造成隔离的那次写入——查因时不能把日志里那条当作元凶，要看文件来源类别与会话。
-- **落地口径**：隔离标记 + 恢复动作（实质编辑）+ 日记与常驻文件两类处置分开写进记忆治理流程。
-- **提升层**：工作流（记忆隔离与恢复）/ 可复用 Skill（来源追踪清单）。触发词：memory provenance、untrusted、quarantined daily file、identical content。
-
+## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
+## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
+## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
+## r1220C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
+## r1222C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
+## r1224C · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
+## r1235A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
+## r1235B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
+## r1236B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-3 正文预算下沉）
 ## r1240B-1 · 自动记忆的三道预算反馈：临近提醒、超限报错、越界丢弃——不是"静默截断"（来源：Claude Code《How Claude remembers your project》 https://code.claude.com/docs/en/memory ，2026-12-11 r1240B 本轮实拉 8,498 词；逐串命中 `the first 200 lines or 25KB of MEMORY.md, whichever comes first` / `If the file is near a limit, Claude Code reminds Claude to shorten it` / `the write still succeeds, but Claude Code returns an error telling Claude to rewrite the index` / `everything past the limit is dropped on the next load` / `Claude Code records the write time in a modified frontmatter field` / `isn't loaded into subagents` / `excludes the memory files ... from that retention sweep`）
 
 - **★索引预算有三道反馈，不是一道**：`MEMORY.md` 启动只加载前 200 行或 25KB（先到者为准）；写后系统立刻量测——**接近上限**时提醒"一条一行、细节挪 topic 文件、合并或删陈旧"；**超过上限**时写入仍成功，但返回错误要求重写索引，因为**下一次加载时越界部分全部被丢弃**。→ 判据：把"超了会静默截断"当默认，就会以为文件里有=模型看得到；实际是"越界即不存在"，而且这一次写入会被打回。
@@ -494,3 +474,22 @@ modules: MI,AI
 - **★成本**：推理时只在选中视图上执行，**一次 LLM 调用**；LoCoMo 上比最强固定变换平均 **+2.05 F1**。
 - **★落地写法**：记忆库同时存原文与 1–2 种派生视图；先用小探针（几次检索即可）估"这次该看哪种"，再只加载那一种；不要把所有视图都读进上下文。
 **提升层：工作流（记忆读取路径）/ 可复用 Skill（视图路由）**。触发词：MemRx、记忆视图、变换路由、探针、LoCoMo。
+
+## r1463A-2 · 选记忆按"决策效用"不按"语义相关"：相关性只做高召回候选，效用裁决固定预算内谁留下（来源：arXiv 2611.15600《MemCredit: From Relevance to Utility for Decision-Time Memory in Long-Horizon Web Agents》，2026-11-11 提交 / 12-15 v2，ALFWorld + WebShop；2026-12-19 r1463A 实拉 abs；逐串判重 `2611.15600` 0 · `MemCredit` 0 · `决策效用` 0）
+
+- **★机制**：用受控反事实干预估每条记忆的**边际贡献**（同时以状态、参考上下文、策略为条件），再把干预得到的 credit 蒸馏成轻量效用估计器；推理时语义相关性只负责**高召回候选生成**，效用分在**固定 token 预算**内裁决保留谁，不改底层策略、不额外与环境交互。
+- **★数字**：ALFWorld 在 **500 token** 历史记忆预算下 **86.57 SR@50**，BM25 检索 **65.67%**；反事实分析显示记忆效用**稀疏、强状态依赖**，语义相关性解释不了。
+- **用法**：记忆条数上百后，别再加"相似度阈值"调参；改成一次性离线标注几十条"这条在当时有没有改变动作"，训一个小判别（或直接规则打分：动作相关字段优先），线上按分数截断。
+- **边界**：效用需要"决策点"标签，纯问答场景没有动作可标；此时候选生成 + 去重仍优于效用排序。
+
+**提升层：工作流（记忆保留从相似度切到效用）+ 工具（效用估计器）**｜触发词：记忆选择、决策效用、反事实 credit、固定记忆预算
+
+## r1463A-3 · 写入路径零 LLM：定长切块 + 单调序号 + 哈希校验 + 取代链，冲突留给异步整合（来源：arXiv 2612.04831《LongMemOS: Zero-LLM-Write Deterministic Long-Term Memory for Enterprise AI Agents》，2026-12-03，6 组基准 10,957 次评估；2026-12-19 r1463A 实拉 abs；逐串判重 `2612.04831` 0 · `LongMemOS` 0 · `supersedes` 21 处均为普通"取代"用词，无"取代链+有效性判定"口径；与 r1462A-1 GrepMem 重叠约 45%，本条只落增量：取代链、定长切块边界、可校验回放）
+
+- **★写路径**：原文按 **32 KiB UTF-8 边界**切块追加进本地加密日志，服务端给**单调序号**，块级 **SHA-256** 校验；写入时**不调 LLM、不用学习型嵌入**，所以单价为 0、可离线、可回放（同一二进制 SHA-256 固定）。
+- **★冲突处理与写解耦**：用显式 **supersedes 链**记录"新值取代旧值"，有效性判定与多路检索都在读侧做；整合（抽取、摘要）走**可选异步**，不阻塞当轮。
+- **★数字**：LongMemEval-S **95.40%**（477/500）、LongMemEval-M **92.40%**、LoCoMo Cat1-4 **92.86%**（Cat5 65.02%）、BEAM 1M/10M 通过率 **71.22%**；冷启动 **167 ms**、典型 RSS ~75 MB、写入模型费用 **$0**。
+- **用法**：记忆库先当"不可变日志 + 取代链"用——每条新事实记 `supersedes: <旧条 id>`，读时只认链尾；摘要/画像都是链上派生物，坏了可重算。
+- **边界**：切块是字节边界，中文按 UTF-8 会切在字符中间，落地时要对齐到字符边界再切；Cat5（多跳/推理型）只有 65%，纯日志不解决推理。
+
+**提升层：工具（确定性写路径）+ 工作流（取代链读侧判定）**｜触发词：零 LLM 写入、取代链、定长切块、可回放记忆
