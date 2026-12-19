@@ -3,7 +3,7 @@ name: vi-fact-verification
 description: "事实与结果验证（Verification Intelligence）。核对事实、来源、数据与验收结论：独立性与来源分级、真/误导/夸大/缺证据/假评级判定。当需要核实结论是否成立、来源是否可靠、数据是否支持结论、执行结果是否通过验收时使用；EI 验执行过，VI 验对不对，互补。"
 module: VI
 modules: VI,EI
-version: 1.69.1
+version: 1.70.0
 ---
 
 # VI · 事实与结果验证（Verification Intelligence）
@@ -461,13 +461,8 @@ version: 1.69.1
 
 ## §r1360A · 效标关联效度（全文下沉 `references/r1360A_效标关联效度.md`，摘要：四类效度正交·同时vs预测幸存偏差·r>0.7污染+信度封顶；内容零丢失）
 
-## §r1378D · Lin 一致性相关系数 CCC（VI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378D_一致性相关系数CCC.md`）
+## §r1378D · Lin 一致性相关系数 CCC（全文下沉 `references/r1378D_一致性相关系数CCC.md`：ρc=2σ12/(σ1²+σ2²+(μ1−μ2)²) 同评准确+精密·★CCC≤|ρ| 诊断·ρ低精密度差/ρc/ρ小系统偏倚·二分类用kappa；内容零丢失）
 
-- **独点1 · ** CCC ρc=2σ12/(σ1²+σ2²+(μ1−μ2)²) 同时评准确度（偏离过原点 45° 一致线）与精密度（偏离拟合线），Pearson ρ 只测相关不测一致——两台秤之一恒显示两倍体重仍 r=1；CCC=ρ×准确因子 χa，ρc=0 iff ρ=0，且 −|ρ|≤CCC≤|ρ|≤1。
-- **独点2 · ** ★CCC≤|ρ| 是诊断钥匙：ρ 低=精密度差（点散），ρc/ρ 比小=系统偏倚（位置漂移 v 或尺度漂移 ω）；两者合看才知道该改精度还是改准确度。连续测量有自然尺度才用 CCC，无自然尺度（可任意重标为均值0方差1）时谈边缘矩之差无意义；二分类一致性用 kappa（r855B）。
-- **独点3 · ** 重复测量用 CCC 纵向扩展（King/Carrasco/Jover：混合效应+交互项）；CCC 基于线性混合模型，模型假设不成立则据它算的一致性指标同样不可信；样本量≥10 即可计算。与 §r788B Bland-Altman 分工——BA 给差值±LoA 图示，CCC 给单一 0–1 系数。
-
-> 来源：Statistics Canada《Estimating agreement coefficients from sample survey data》PDF（2012，2026-12-16） · NCSS PASS Chapter 812 Lin's Concordance Correlation Coefficient PDF（2026-12-16） · Springer BMC《Using multiple agreement methods for continuous repeated measures data》PDF（2020，2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
 
 ## §r1381D · 不确定度传播 Law of Propagation of Uncertainty（全文下沉 `references/r1381D_不确定度传播.md`，摘要：偏导=灵敏系数·uc²平方和开方·max/min阈值静默失效用MCM；内容零丢失）
 
@@ -485,3 +480,11 @@ version: 1.69.1
 - **判据**：任何基于多来源的结论留一行——"来源冲突检查：有/无｜冲突项=…｜处置=采用谁/并列/挂起"；只写"已核对"按未检查算。
 - **判重**：库内既有条目管"跨源冲突先对齐口径再比、不对冲突数字取平均"（数值口径层）；本条管"识别与行动之间的落差"（决策动作层），重叠约 40%，独有增量 60%。
 - **提升层**：工作流（决策前置检查）/ 可复用 Skill（冲突检查三栏）。触发词：SOIN、source inconsistency、识别—行为落差、决策时冲突、来源承诺。
+
+
+## §r1459A · Bootstrap BCa 置信区间：偏差校正 + 加速（VI · 2026-12-19 实拉，≥5 独立域一手，3 独点；全文 `references/r1459A_BCa置信区间.md`）
+
+- **★独点1 · BCa 在百分位之上加两个从数据估的校正**：偏差校正 `z0=Φ⁻¹(#{θ*b<θ̂}/B)`（bootstrap 分布相对 θ̂ 的中位偏移）与加速 `a=Σd_i³/(6(Σd_i²)^{3/2})`（jackknife leave-one-out 影响值 `d_i=θ̂_(·)−θ̂_(i)` 的偏度，反映 SE 随真值变化）；端点 `α₁=Φ(z0+(z0+z_(α/2))/(1−a(z0+z_(α/2))))`，BCa 区间=`[G⁻¹(α₁),G⁻¹(α₂)]`；`z0=0 且 a=0` 时退化成百分位区间——口决「z0 管偏斜、a 管弯曲」。
+- **★独点2 · 四法分工与选型**：percentile（直接取 G⁻¹ 分位，不纠偏不纠偏斜）/ basic（`[2θ̂−θ*_(1−α/2), 2θ̂−θ*_(α/2)]`，反射纠位置偏但不纠偏斜）/ studentized bootstrap-t（`t*b=(θ*b−θ̂)/SE*b`，二阶精确但要嵌套 bootstrap B×B 或解析 SE，最贵）/ BCa（一般用途标准推荐，纠偏+纠偏斜、二阶精确且只需一层 bootstrap+jackknife）。B≥1000 做 95% CI（估 SE 只需 ≥500），端点本身有 Monte Carlo 误差，须固定随机种子保可复现。
+- **★独点3 · 边界与审计**：`0<c<B`（所有 bootstrap 值都大于或小于 θ̂ 时 z0 公式失效）；类别不均/群相关必须分层或分群重抽，异方差回归用 wild bootstrap；评估模型泛化用训练集 bootstrap+OOB，测试集只评一次不重抽；对 AUC/F1/损失做 CI 而非凭"差 0.3% 宣称 SOTA"。与 §r895A Bootstrap 乐观偏差分工：那条用 bootstrap 把 apparent 性能校正到真实（校正估计），本条用 bootstrap 构造区间量化不确定性（区间估计），同一重抽样工具两种用途。
+- 来源：MetricGate BCa 信赖区间(Efron, boot::boot.ci) · healtheconomics.wiki Bootstrapping（Efron&Tibshirani 三法与退化条件） · master-statistics.com Bootstrap confidence intervals（四法对比/studentized 二阶精确/BCa 标准推荐） · algorithm.tamnd.com BCa bootstrap interval（算法伪码与 0<c<B 约束） · GitHub yuanmomoya/ml-llm-math Bootstrap 方法（z0/a 直觉/B 选择/分层/wild/测试集只评一次）。均 2026-12-19。判重五重锁：VI SKILL 正文 0、refs 仅 r895A 乐观偏差（异命题）、module-memory VI 仅 r895A、co-learn 0 → 净新，四态=增。

@@ -3,7 +3,7 @@ name: di-decision-tradeoff
 description: "决策权衡分析（Decision Intelligence）。当用户面临 ≥2 个可行方案、需要在成本/收益/风险/可行性之间权衡，或要求“帮我选/对比/排优先级”时调用：提供加权矩阵、Pros&Cons、Pre-Mortem、机会成本、ICE/RICE 等结构化对比与推荐；不替用户做需授权的重大决定。"
 module: DI
 modules: DI,TI
-version: 1.37.1
+version: 1.38.0
 ---
 
 # DI · 决策权衡分析（Decision Intelligence）
@@ -146,3 +146,11 @@ version: 1.37.1
 - **★凹化（concavification）是标准解法**：信号空间基数达 `(Δ(Ω))^|Ω|` 且目标常不连续，暴力不可行；KG 两观察把问题化为「在先验处取 Sender 价值函数 v 的**最小凹上包络**」——最优信号把后验送到包络接触点（少数极端点），而非让每个后验都对我有利。边界：信号**有成本**时收益不再只由后验决定，凹化法失效（需 Costly Persuasion 的兼容成本函数）。
 - **★与 DI 既有条目分工**：信号博弈(§r1382C)/囚徒困境(§r1381B)/贝叶斯决策(§r1378B) 都是**给定信息结构下**的决策；本条是更高一层「谁来定信息」的信息设计。它是规范决策建模工具，不是操纵授权——对外沟通仍守真实、不误导（SI 边界）。触发词：Bayesian persuasion、information design、concavification、posterior belief、commitment、signal structure、价值函数凹化、不可缔约行动。
 - 来源：Kamenica&Gentzkow 2011 AER 原文 PDF（Haverford/Stanford 镜像，DOI 10.1257/aer.101.6.2590）· NBER WP15540 · Kamenica 2019 Ann.Rev.Econ 综述 · Gentzkow&Kamenica Costly Persuasion（AER 2014）· IS Atlas 应用条目。均 2026-12-19。判重五重锁全库 0 专节，四态=增，豆包自留地 0 落地。
+
+
+## §r1459B · Ellsberg 悖论与模糊厌恶：确凿原则违反 + 非期望效用模型族（DI · 2026-12-19 实拉，≥5 独立域一手，3 独点；全文 `references/r1459B_Ellsberg悖论.md`）
+
+- **★独点1 · 悖论打的是 Savage 主观期望效用(SEUT)的确凿原则**：三色瓮（90 球，30 红确定、60 黑/黄比例未知）——多数人选「赌红得$100」胜「赌黑」、却选「赌黑或黄」胜「赌红或黄」；若有单一主观概率 p，第一对蕴含 p(红)>p(黑)、第二对蕴含 p(红)<p(黑)，矛盾⇒不存在单一可加主观概率能解释该偏好。两瓮悖论（瓮I 比例未知 vs 瓮II 精确 50/50）同样显示对「已知概率」的系统偏好＝模糊厌恶。判据：选项概率来自「不知道分布」而非「知道分布」时，标 EU 偏离风险，不要硬套单一后验概率。
+- **★独点2 · 风险与模糊是两种不确定**：风险(risk，概率已知，Knight 1917) vs 模糊(ambiguity，概率未知)——「模糊」指「关于相对可能性所掌握信息的性质」（数量/类型/可靠性/一致性，Ellsberg 1961 p.657），不是「分布更宽」。非 EU 模型族各放松一条：Choquet 期望效用(Schmeidler 1989，非加性容量 capacity)、maxmin EU(Gilboa-Schmeidler 1989，先验集合取最小期望)、α-maxmin、variational preferences、平滑模糊偏好(Klibanoff 2005)、累积前景理论(Tversky-Kahneman 1992)。判据：模糊厌恶场景别报单个 EU 数，报先验集合上的期望区间 `[min,max]` 或说明用哪一族模型。
+- **★独点3 · 与 DI 既有条目分工 + 边界**：贝叶斯决策(r1378B)/D-S(r1412A)/minimax regret(r768C) 都给定不确定表征再算；本条判「该用哪种表征」：概率本身可信→贝叶斯；多源证据要合成→D-ST；连概率是否存在都争→模糊厌恶模型。Allais/Ellsberg 表明 EU 是规范基准非描述模型（KB 有词面注脚，本条是系统建模落地）。边界：模糊厌恶是描述性发现不提供规范性「应该怎么选」，且 Machina 50/51 与 reflection 例子对 Choquet 的 tail-separability 提出新挑战，非 EU 模型族仍在演进。触发词：Ellsberg、ambiguity aversion、sure-thing principle、maxmin EU、Choquet、模糊厌恶、已知概率偏好。
+- 来源：百度百科/科普中国《埃尔斯伯格悖论》 · ScienceDirect Ch13《Ambiguity and Ambiguity Aversion》(Handbook) · ScienceDirect S0304406817301404（量子框架下 Ellsberg/Machina 实验检验） · ScienceDirect S030440680300140X（Choquet 公理） · PMC8667021（60 年文献计量，Ellsberg1961 被引 9411）。均 2026-12-19。判重五重锁：DI SKILL 正文 0 专节、KB 仅 EU 基准词面注脚、module-memory DI 0、co-learn 0（r700A EVPI 异命题）→ 净新，四态=增，豆包自留地 0 落地。
