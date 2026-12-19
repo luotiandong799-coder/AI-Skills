@@ -54,3 +54,9 @@
 ## 六、待办（同步）
 
 vm commit → bundle → 本地 Windows `D:\腾讯AI\skills` fetch/ff + push origin main → vm 回 fetch 同基；结果见本轮最终汇报与 git 记录。
+
+## 七、十三模块登记（2026-12-19 追加）
+
+- 技能标签：`module: OI`（主）/ `modules: OI,SI`（次）。
+- 仓库：`00_总目录_所有AI入口.md` §3.6 OI 代表技能补 `system/windows-agent-workstation`；十三模块计数按盘面 `module:` 实测重算（TI6/DI1/EI16/VI7/RI3/MI3/KI21/CI4/OI20/PI10/SI12/AI1/PDI1 = 105；全库 135 个中 30 个未标或沿用旧标签，已注明）。顺带纠正旧快照：MI 不再含 `meta/doc-for-agents`（现为 `module: META`）、KI 的 writing/* 由 5 改 13。§3.6 表不归 `verify_skill_index.py` 维护，手工改。
+- D 盘记忆（实体在 `D:\腾讯AI\WorkBuddy数据\module-memory`，非 git）：`OI/MEMORY.md` 所属技能清单刷成当前 20 个实测 OI 技能并加新技能 + 在「规则与经验」加 1 条 2026-12-19 条目；`00_总索引.md` 13 行主技能数全部按实测刷新并注明 105/135 口径。
