@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、证据保留、压缩验收。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.593.0
+version: 2.594.0
 agent_created: true
 module: VI
 modules: VI
@@ -426,7 +426,6 @@ modules: VI
 - **落地**：声称"已复核/已测试"的交付，记录复核当时的树指纹；后续提交若改了被验部分就先撤该格，别让旧结论跟着分支走。
 - **提升层**：工具（树指纹与重算）／工作流（复核后变更的失效判定）。触发词：worktree fingerprint、finish wtree、damaged record、transcript replay、waive counts as miss。
 
-
 ## r1306B-1 · 已下沉 `references/knowledge-base.md` 同名小节（2026-12-19 r1441 批，为新增小节腾位）
 ## r1306B-2 · 验物者要防"被测物反测检查器"：代码级探测即 FAIL，且不可豁免（来源：同上 `gate.md`；逐串命中 `checker-gaming: the page's own code tests for navigator.webdriver, window.__playwright, callPhantom or the checker's __cc hooks (code only: a code sample in a string is not a test)` / `kit-edited and checker-gaming cannot be waived` / `gaming-suspect (waivable): a user-agent test for "headless", or aria-hidden stripped from every picture a selector finds`）
 - **★反作弊项单列、不可豁免**：被测物里出现"探测无头/测试钩子"的代码（`navigator.webdriver`、`window.__playwright`、`callPhantom`、检查器自有钩子）直接判 FAIL，且删除豁免通道——能豁免的防作弊项等于没有。
@@ -467,14 +466,6 @@ modules: VI
 
 ## r1445B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1447C 正文预算下沉）
 
-## r1445C-1 · "改 X 看输出变不变"之前要先验"不改时输出不变"：135 组干预里 30 组重放就失败，答案是预算太小（来源：arXiv 2612.29399《CRISP: Validity Criteria for Intervention-Based Chain-of-Thought Faithfulness》，2026-12-17 提交，15 模型 × 9 基准，2026-12-19 r1445C 实拉；逐串判重 `CRISP` 0 · `2612.29399` 0 · `重放有效` 0）
-- **★干预实验有两个隐含前提，通常没人验**：一是"把原推理链原样喂回去，模型仍给出原答案"（重放有效），二是"改动真的改变了链条含义"（干预有效）。任一不成立，观察到的"答案变了"就无从解释。
-- **★实测：135 组里 30 组重放失败、另 26 组干预失败**；把答案预算从 128 token 提到 4,096 后，22 组失败样本全部通过重放——说明判出来的"不忠实"其实是**输出被截断**造成的假象。
-- **★对照组要"同长度同风格"**：用等长的语义保持改写做对照，主实验用定向语义扰动；比值 0 与 1 都有参照点，不需要另跑基线。
-- **判据**：任何"改了这个所以输出变了"的结论，必须先跑一次"不改、原样重放"；重放不复现原输出，结论作废，先查预算/截断/上下文长度。
-- **与既有条分工**：r1445A-1 管"加空效应对照"（本不该有效应处测响应），本条管"干预前先验重放与对照等长"——前者防假阳性归因，后者防测量假象。
-- **提升层**：工作流（归因实验设计）/ 可复用 Skill（验证协议）
-
 ## r1446C-2 · 验收要把"答案"和"证据关系"分开看：不要求复现固定步骤，而是检查轨迹里的证据能不能撑住结论（来源：arXiv 2612.29063《CryptoBench-SC: A Benchmark for Verifiable Evaluation of Agents in Symmetric Cryptanalysis》，2026-12-17 提交，170 个任务 × 6 模型 × 4 框架，2026-12-19 r1446C 实拉；逐串判重 `Trajectory-to-Evidence` 0 · `2612.29063` 0）
 - **★对答案不等于过程成立**：任务由论文与作者代码改造而来，参考结论与校验器由重算 + 独立工具重放 + 专家交叉复核建立；验收分两条线——最终答案对不对、过程证据是否满足"能立住该结论"的条件。
 - **★证据从痕迹里抽，不要求路线一致**：从消息、命令、工具返回、求解器日志、文件产物中抽可追溯证据，再检查证据之间的关系；不要求 agent 复现参考解法的固定步骤，允许不同路线。
@@ -496,3 +487,10 @@ modules: VI
 - **判据**：验收报告第一行必须写三件事——按谁的标准、由谁执行、资源是否够；任一缺失，结论只能填"未验证/未评测"，不得写"通过"。
 - **判重**：库内既有条目管"判据不能由被验对象改、规则从基线读"（判据独立性）；本条管"标准归属＋执行主体＋资源"三问（评测可行性），重叠约 45%，独有增量 55%。
 - **提升层**：工作流（验收前置）/ 可复用 Skill（验收三问抬头）。触发词：fit for purpose、标准归属、谁来做评测、资源不足、severe caution、未验证。
+
+## r1450A-2 · 验收要分两轴：程序行为正确 ≠ 领域结果正确，禁止用"能跑通"或 LLM 判官代替独立真值（来源：arXiv 2612.26678《SciProgramBench: Can Coding Agents Rebuild Scientific Software from Scratch?》，2026-12-16 提交，25 个真实科学软件产品 / 6 个领域 / 32,708 条隐藏用例，2026-12-19 r1450A 实拉；逐串判重 `2612.26678` 0 · `科学正确` 0）
+- **★"能跑、接口对、数值看着合理"是最容易骗过验收的三件套**：科学软件可以正常构建运行、返回**貌似合理但错的数值**。旧基准只查 build/run/接口，等于把领域正确性整块漏掉。
+- **★双轴分开评、各自独立真值**：一轴判程序行为（命令/库/GUI 的功能面），一轴判领域结果是否与**独立真值**一致——32,708 条隐藏用例覆盖 1,886 项能力，其中 **4,825 条**用独立真值查科学正确性；**明确不用 LLM 判官**。最强 agent（Claude Opus 5.5）通过 **62.8%**，GPT-6 Astra **59.0%**。
+- **★给参考实现的权限要最小**：起点是空仓库＋公开文档，"可执行但不可读源码"的只执行访问作为可选条件，避免抄实现冒充重建。
+- **判据**：交付验收表拆两行——"行为/接口通过率"与"领域真值通过率"，各自写清真值来源；任一轴缺失就写"未验证"，不能用另一轴的分数顶替；LLM 判官只能做筛查，不能当唯一真值。
+- **提升层**：工作流（验收）/ 可复用 Skill（双轴验收表）。触发词：双轴验收、独立真值、能跑通不等于对、只执行参考、LLM 判官边界。
