@@ -1,7 +1,7 @@
 ---
 name: wb-artifact-verification
 description: "对“生成出来的东西”做独立验证并给出明确的成功/失败判定。当用户要求验证生成结果、验证脚本/代码能不能跑、确认结果对不对、check 生成物，或要求“先生成再验证再反馈”时使用：三条独立证据源 + 故障注入证明验证器有检出能力，禁止跑一次“看起来没问题”就宣布成功；验证通道禁止副作用。"
-version: 2.598.0
+version: 2.599.0
 agent_created: true
 module: VI
 modules: VI
@@ -154,15 +154,7 @@ modules: VI
 
 ## r1230A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-2 正文预算下沉）
 
-## r1234B-3 · 附件可下载性绑定“当前可见消息”：授权跟着可见性走，排队中/已停止但保留的输入也算可见
-
-来源：docs.openclaw.ai/web/control-ui/security-model 2,842 字，2026-12-11 r1234B 本轮实拉；逐串命中 `Saved message attachments also carry `messageId`. Readers with `operator.sessions.read` can open an attachment only when its current, visible message belongs to a conversation they can read, including retained queued or stopped inputs.` / `The Gateway verifies the source against that message’s saved attachment references` / `Anonymous readers receive a separate, read-only document, never an operator`
-
-- **判据不是“文件在不在”，而是“它挂的那条消息此刻可见不可见”**：消息被删、被撤回、被移出可读会话，附件随之不可下载；反之排队中、已停止但仍保留的输入仍算可见。
-- **用消息引用反查来源**：下载前核对附件确实是该消息保存的引用，防止拿 messageId 拼路径越权。
-- **匿名读者拿独立只读文档**：对外分享/公开阅读不得复用操作员的渲染结果与权限，否则一次分享就泄漏会话内其他内容。
-- **提升层**：工作流（交付前附件可见性核对）/ 工具（按 messageId 反查引用）。触发词：messageId、附件可见性、retained queued、匿名只读、不复用渲染。
-
+## r1234B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1461A-3 正文预算下沉）
 ## r1238B-1 · 结构化输出的验收要过四道：方言 draft-07、合成工具调用、success 不等于有答案、模型回退会撤回已完成输出
 
 - **原文事实**（Claude Code《Get structured output from agents》`https://code.claude.com/docs/en/agent-sdk/structured-outputs.md` 2,698 词，2026-12-11 r1238B 实拉；逐串命中 `The SDK validates schemas with JSON Schema draft-07, so schemas that declare a newer version are rejected` / `Zod targets draft 2020-12 by default, so pass target: "draft-7" when converting your schema` / `A schema that isn't valid JSON Schema fails the run at startup with an error naming the problem` / `Before v2.1.205, an invalid schema was silently ignored and the agent returned unstructured text` / `The format keyword … is accepted as an annotation and isn't enforced by the SDK's validator` / `your message stream carries a tool call named StructuredOutput that you never defined` / `skip the ones named StructuredOutput` / `A success subtype doesn't by itself mean the run produced an answer` / `structured_output is absent` / `a model fallback can retract an already-completed output mid-stream` / `error_max_structured_output_retries`）
@@ -497,3 +489,10 @@ modules: VI
 - **★核心发现（时序污染）**：上游报告（tau-bench PR #89 / issue #92）指出奖励导致的状态污染；本文量化后果——**在奖励时才重置参考状态**（rest 时状态还在），4,320 个 episode 上**数据库通过数从 4,194 掉到 2,883**，任务成功率**94.3% → 65.5%**。做**非均匀修正**后，每个 agent 被扣 **24–34 分**，且**最高分的名次会变**。
 - **★判据（评测/验收前五问）**：① 每个 episode 结束后**是否重置全部状态**（库、文件、缓存、会话）？② 计分发生在**动作后还是会话后**（会话后才扣分会把"污染通过"算成成功）？③ 不变量是否覆盖**异常吞掉、顺序依赖、格式容忍**三类？④ 数值比对是否**过宽**（允许误差太大 = 检查不到错）？⑤ 结论是否能**离线重算**（本文复现包除 AppWorld 探针外全部离线可复算、无模型调用）。
 - **★边界**：该方法**未能迁移到独立基准**，作者点名需要"契约"才能复用——别把它当万能审计器，要按基准自己的状态模型重写不变量。**提升层：可复用 Skill（评测五问）/ 工作流（计分前重置 + 不变量审计）**。触发词：oracle 完整性、计分时序、状态污染、不变量审计、通过率虚高。
+
+## r1461A-3 · 失败后"再来一遍"只是重采样：保留交互历史才涨分，agent 也很少回滚已撤销的子目标（来源：arXiv 2611.36670《LEAF: Do Agent-as-Policy Robots Notice and Fix Their Own Failures?》，2026-11-26，40 个带隐藏陷阱的任务 + 可换 harness 的 MCP 接口；2026-12-19 r1461A 实拉 abs；逐串判重 `2611.36670` 0 · `LEAF` 0 · `交互历史保留` 0）
+- **★三个指标必须分开**：clean success（一次过）／in-attempt repair（同一次内修好）／cross-attempt recovery（跨次恢复）。只报"重试 N 次后成功率"会把**重采样当修复能力**——多试几次本来就会涨。
+- **★瓶颈是因果诊断**：把隐藏原因直接告诉 agent，错误基本消失；弱 agent 的短板是**诊断与执行双差**。恢复能力的第一笔投入是"能不能说出为什么错"，不是"多试几次"。
+- **★两条硬事实**：保留交互历史**稳定优于**无记忆重试；但 agent **极少恢复已被撤销的子目标**（undo 掉的东西不会补回来），且常把细微异常**合理化成"已完成"**——与假完成同源。
+- **★做法**：`LEAF-Lite` 这种纯提示 harness 在受控比较里首试/三次成功率最高且 **token 更少**——不加重试次数，改在提示里加三步：先归因 → 再列出被撤销的子目标 → 最后才报完成。
+- **提升层：工作流（失败恢复与完成判定）**。触发词：retry、recovery、false completion、假完成、撤销子目标、交互历史。

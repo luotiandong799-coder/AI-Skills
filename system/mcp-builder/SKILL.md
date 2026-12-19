@@ -2,7 +2,7 @@
 name: mcp-builder
 description: "Guide for building high-quality MCP (Model Context Protocol) servers that expose external APIs or services as tools, in Python (FastMCP) or Node/TypeScript (MCP SDK). Use when creating, refactoring or testing an MCP server, designing its tools, or adding on-demand/progressive tool discovery."
 license: Complete terms in LICENSE.txt、三原语、工具资源提示、反模式、巨型服务器、批量变体、什么时候不该用、stdio、Streamable HTTP、无状态默认、会话头、OAuth 2.1、受众绑定、签发者、细粒度范围、一次性补齐、握手是契约、协议错误、工具执行错误、isError、可重试标记、建议动作
-version: 1.90.1
+version: 1.91.0
 module: OI
 modules: OI
 ---
@@ -262,15 +262,7 @@ Load these resources as needed during development:
 
 > 学习轮/来源条目共 119 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
-## r1213C-2 · 先读 OpenAPI 再包 MCP 工具：成功 envelope / 兄弟分页 / 不透明 ID / 204 与图片字节都要按契约分支（来源：skills.sh `designed-by-ai/skills/design-mobile-apps` 77,368B / 2,145 字，2026-12-10 r1213C 本轮重拉；逐串命中 `Successful JSON wraps its payload in data` / `lists also include sibling pagination` / `Errors use top-level code, status and message` / `opaque 11-character tokens` / `no type prefix` / `track each one by the response field it arrived in` / `write the body to a file` / `Piping JSON through echo corrupts it` / `204 has no body` / `image bytes` / `OpenAPI spec`）
-
-- **先读 spec，再生成工具**：该 API 在 `/api/v1/*`，Bearer 认证，OpenAPI 在 `/api/v1/spec.json`；**契约细节不在摘要里，必须拉 spec**。不要按“常见 REST 习惯”猜端点、字段或错误形状。
-- **成功与失败是两套形状**：成功 JSON 把载荷包在 `data` 里，列表另带**同级分页**（sibling pagination）；错误是顶层 `code/status/message`，可选 `data.url`。MCP 工具的输出 schema 要保留这层结构，不要随手 flatten 成“直接返回数组”，否则调用方拿不到分页游标与错误码。
-- **ID 是不透明令牌，不能从形状推断类型**：11 字符如 `V1StGXR8Z5j`，**没有类型前缀**；同一个 ID 可能是 project / screen / component / version / theme，只能按“它从哪个响应字段来”追踪。→ 判据：**变量名与参数名必须带实体语义**（`project_id` / `screen_id`），不能叫 `id` 后靠猜；也不要用正则从 ID 解析类型。
-- **响应类型按状态/内容分支**：截图与分享卡返回图片字节，`204` 无 body；包装层不能无条件 `json.loads`，要先看 status 与 content-type，再决定走 JSON、二进制还是空返回。
-- **解析前先落盘**：把 body 写到文件（`curl -o run.json`）再解析；用 `echo` 管道传 JSON 会被 shell 破坏——zsh 会把字符串值里的转义 `\n` 展开成真换行，JSON 直接失效。→ 判据：**工具代码里 JSON 一律走 argv/stdin 或临时文件，绝不做 shell 字符串插值**。
-- **提升层**：工具（MCP 输出契约）/ 工作流（spec → 工具生成 → 契约测试）/ 可复用 Skill（API 包装检查单）。触发词：OpenAPI spec、success envelope、data wrapper、sibling pagination、top-level code/status/message、opaque 11-character token、no type prefix、track by response field、204 no body、image bytes、curl -o run.json、echo corrupts JSON。
-
+## r1213C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1461A-1 正文预算下沉）
 ## r1230B-3 · 同一端点三种执行模式各有合法参数面：越界要硬拒 422，后台作业必须配停止与事件端点（来源：Langflow《Langflow 1.14 released》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 992 词，2026-12-11 r1230B 实拉；逐串命中 `sync, stream, or background mode` / `returns 422` / `must name a registered adapter` / `globals field` / `API contract is now frozen`）
 
 - **★参数合法面按模式变化**：`POST /api/v2/workflows` 支持 **sync / stream / background**；**`globals` 只在 sync 合法**，stream 或 background 请求带 `globals` 直接 **422**；`stream_protocol` 必须命名**已注册的 adapter**，未知值同样 422。判据：**参数表按模式分列，不写“全局可用参数”**。
@@ -358,13 +350,11 @@ Load these resources as needed during development:
 - **★警告只覆盖经 `registerTool` 的工具**：注册时每个受影响工具发一条警告、**最多列 12 条嵌套 schema 路径**及剩余条数；静态工具警告进 `plugins inspect --runtime` 与 doctor，**工厂 schema 只在工厂真产出工具时才检查**；**归一化后的原生 OpenAI 运行时检查不发 open-object 警告**；警告**不拒绝注册、不改归一化**。
 - **提升层**：工具（schema 可移植写法与错误分诊）／模型（"默认值不可跨 provider 假设"的判断）。触发词：additionalProperties、openRecord、Gemini cleanup、prepareArguments、ToolArgumentValidationError、argument-validation
 
-
 ## r1268B-3 · 后端选择的三种状态：有偏好顺序、未钉住可轮转、钉住即锁定（来源：同页《Logbook plugin》节点选择与排障段，2026-12-12 r1268B 实拉；逐串命中 `prefers a connected app node exposing screen.snapshot, then falls back to a headless node exposing logbook.snapshot` / `In an unpinned setup, a failed node rotates behind other eligible nodes` / `If nodeId is configured, confirm it matches the node id or display name`；全库 `rotates behind` 0、`prefers a connected` 0）
 - **★能力优先的偏好顺序**：不指定后端时，**先选"暴露首选能力"的已连节点（app node 的 `screen.snapshot`），再退到"暴露兜底能力"的节点（headless 的 `logbook.snapshot`）**。→ 判据：**偏好按"能力形态"排，不按"谁先连上"排**；兜底能力要单独声明，不能假装等价。
 - **★未钉住 = 失败可轮转**：没有 `nodeId` 时，**某节点失败会自动轮到其它合格节点**；**一旦钉住，失败就停在原地等修**（排障要确认 id 与名称匹配）。
 - **★把选择策略写进契约**：工具/插件文档要明确三态——**偏好序 / 可轮转 / 锁定**；否则用户以为"钉住"是优化，实际是在故障时放弃自愈。
 - **提升层**：工具（后端选择契约）／工作流（故障自愈 vs 可复现的取舍）／可复用 Skill。触发词：prefers a connected app node、unpinned setup、rotates behind、nodeId configured
-
 
 ## r1270B-1 · MCP 服务器供给的技能是“正文-only”：七个 frontmatter 字段被忽略、references 不附加、占位符不替换（来源：Claude Code《Extend Claude with skills》`https://docs.claude.com/en/docs/claude-code/skills`，2026-12-12 r1270B 二手重拉 768,525B / 正文 80,835 字符；逐串命中 `MCP servers can provide skills` / `Using them requires Claude Code v2.1.331 or later` / `Claude reads a skill’s supporting files from the server as MCP resources` / `you can’t use these features of local skills in an MCP skill` / `Frontmatter fields: Claude Code ignores disallowed-tools / model / effort / context / agent / background / shell / metadata` / `references: the files aren’t attached` / `they aren’t substituted`）
 
@@ -493,3 +483,10 @@ Load these resources as needed during development:
 - **★一个工具的描述只写一处，写进 schema**：注册接口另有一个 `description=` 字段，但它只填注册表自身的元数据；构建模型可见定义时**不会**把它拷进 schema。于是"只写了 `description=`"= 模型侧零描述，工具照发、说明为空。
 - **★两处都写且不一致时，模型只看到 schema 那条**：第二份不是补充而是**隐性失效**——维护者以为改了描述、模型实际没变。要元数据就写元数据字段，别再指望它影响模型。
 - **判据**：工具在模型侧"行为对但不会用/用错参数"⇒ 先查 schema.description 是否真写了字，而不是查模型能力。**提升层**：工具（schema 描述单一权威源）／可复用 Skill（工具编写单点描述纪律）。触发词：schema description authoritative、description= 不进定义、两处不一致看 schema。
+
+## r1461A-1 · MCP 报错文案是工具契约的一部分：949/3001 条在教 agent 做它做不到的事，模型越强损失越大（来源：arXiv 2609.35381《MCP Error Messages Written for Developers Hurt the Most Capable Agents Most》，2026-09-28 提交（v2 09-29），150 个常用 MCP server / 3,001 条错误信息 / 5 个 OpenAI 模型跑 BFCL 任务；2026-12-19 r1461A 实拉 abs；逐串判重 `2609.35381` 0 · `MCP 报错` 0 · `报错文案` 0）
+- **★问题长什么样**：多数 MCP server 只是包了人类用的 web API，报错照抄"去跑这条命令／改配置／打开网页／等一会"。agent 只能调这个 server 的工具，这些步骤它**根本执行不了**——但它会**照做**，于是把"可恢复的凭证过期"变成死路。
+- **★数字（150 个 server、3,001 条错误信息）**：949 条写了"下一步"，其中**一半的步骤依赖 server 看不到的调用方状态**。凭证类错误 67 条步骤里 **62 条**要求终端命令/改配置/开网页；限流类 30 条里 **20 条**只说"稍等重试"，不点明该重复哪个调用。5 个只能调工具的模型实测：凭证场景写终端命令 → 恢复率 **45%**，且损失随模型变强从 **18 点（GPT-5.5）涨到 69 点（GPT-6 Astra）**；GitHub 的 "Wait before retrying." 只留 **6%**。
+- **★怎么改（两侧各一处）**：server 侧——把"下一步"点名到**自己 server 的工具**：凭证类恢复率 **84%**（用 login 工具替代终端命令），限流类 **88%**（点名该重复的调用替代裸"等等"）。agent 侧——读之前用一句提示把"下一步"整段**删掉**：凭证类 **82%**。
+- **★写错误文案三问**：这条下一步由谁执行？只调本 server 工具能不能做到？做完靠什么判定成功？有一个"否"就改成"调用 `<tool_name>(<参数>)` 后重试"，不要写 shell、配置、网页。
+- **提升层：工具（MCP server 错误契约）/ 可复用 Skill（报错文案模板）**。触发词：MCP 报错、error message、下一步、凭证过期、限流、工具契约。
