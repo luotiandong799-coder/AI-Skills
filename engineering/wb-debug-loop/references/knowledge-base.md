@@ -5440,3 +5440,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★判据三：退避要有启动门槛与清除条件**。单次失败就退避会把偶发抖动放大成停摆；不退避又会在源持续故障时空转。门槛（连续 2 次）+ 上限（60s）+ 清除（恢复/配置重载）三件齐全才算可运维。
 - **判重**：`陈旧页` 仅 `knowledge-governance` 的 lint 语境 1 处，语义无关；`结果共享` 2 处（`wb-execute-discipline` r847C 讲共享 key 要覆盖依赖，属"可共享性判据"）——本条独有增量是**失败隔离 + 三次退避要素 + 读失败不证写失败**（独有 ≥55%），合并保留。
 - **提升层**：工具（只读接口降级契约）/ 工作流（缓存与退避编排）。触发词：陈旧页可读、pending 共享、失败隔离、5s→60s 退避、读失败不等于原生停止。
+
+
+## §r1400A-4（下沉自 SKILL.md，2026-12-19 r1444A，原因：正文达 500 行预算）
+
+## r1400A-4 · 长调用要会“报进度”，协议轨迹要能追到“在等什么”（来源：同上 README；逐串命中 `A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress` / `Trace protocol messages on, mcp.log in the logs folder has each agent's call, what it waited on and for how long`）
+
+- **★长调用不能只有“转圈”**：构建、测试、等停点的调试会话这类可合法长挂的调用，在 agent 主动问进度时**每 10 秒回一次“在做什么”**——进度是被问才报，不做无谓推送。
+- **★协议层要能复盘“等了谁、等了多久”**：打开 trace 后 `mcp.log` 逐次记录调用、等待对象与耗时，排“它到底卡在哪”时不必猜。
+- **判据**：agent 端只看到无响应 ⇒ 先看 trace 是“没回”还是“在等一个永远不会到的停点”。**提升层**：工具（MCP 可观测性）／工作流（长调用排障）。触发词：progress every 10 seconds、mcp.log、trace protocol messages。

@@ -11,7 +11,7 @@ description: >-
   显式调用跳过路由、@标识调用、语义检索、诚实无匹配、skillContentHash、baseSkillHash、保存缺基准 400、基准过期 409、publish pins refs、delete
   refused names agents、scope inheritance、flag off 全路由 404、reviewability debt、accountable contribution、
   预烘技能包、baked bundle、manifest hash 不命中、分发面与可见面、load_skill 不服务、三条件诊断、scope 优先、全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.530.0
+version: 1.531.0
 module: KI
 modules: KI
 ---
@@ -482,13 +482,7 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **三条 linter 阈值**：`incident-log-shape`（正文堆 PR/issue 号）、`references-sprawl`（引用文件 >60）、`oversized-body`（SKILL 正文 >~24k 字符，因为 `skill_view` 载入全文后会驻留整段会话）。只告警不阻断——阈值用来提醒，不是用来卡发布。
 - **与既有条分工**：既有条管“技能四类测法、切分判据、描述与命名”；本条管**正文素材取舍与三条体积/形态阈值**，重叠 <25%。→ **提升层**：可复用 Skill（写作判据）／模型（上下文驻留成本）。
 
-## r1306A-3 · 能力面选择：先问"该落在哪一层"，再问"怎么写"；引入外部仓库只抄想法不抄依赖（来源：affaan-m/ECC `docs/capability-surface-selection.md` SHA `6a96a37428f7fcbd495f933409a198b33ad771f6`，2026-12-14 r1306A 经 GitHub 工具实拉全文；逐串命中 `the narrowest surface that preserves correctness, keeps token cost under control, and does not create unnecessary runtime or supply-chain drag` / `Should this happen every time a path or event matches, with no model judgment involved?` / `start smaller` / `promote to MCP only when the structured server boundary is clearly paying for itself` / `copy the underlying idea, not the external dependency` / `rename it if the functionality has been materially expanded or reshaped`）
-- **★五层决策序（按序问，命中即停）**：① 每次路径/事件命中且不需模型判断 → **rule/常驻约束**；② 主要是操作手册、只在相关时加载 → **skill**；③ 需要跨客户端反复调用的结构化工具/资源面 → **MCP**；④ 确定性的一次性本地动作 → **CLI/脚本**；⑤ 大流程里一次窄远端调用 → **skill 内直连 API**。
-- **★先小后升**：不确定就从更小的一层起步；晋升信号只有一个——这个集成变中心化、变重复、变多客户端调用，结构化服务边界开始"自己付得起成本"。两者皆可时选运行时更小、token 更低、外部件更少的那条。
-- **★别把静态不变式写进 skill**：本该由确定性路由保证的规则塞进 skill，等于把"必然执行"降级成"看模型心情"。
-- **★引入外部仓库=抄想法不抄依赖**：重包装成自有 rule/skill/脚本/MCP；功能被实质改造或重命名过就换名，避免和上游同名混淆；不写"先装一堆无关第三方包"的说明，除非该依赖被审计且是工作流核心。
-- **与既有条分工**：既有条管"技能怎么写、怎么切、怎么测"；本条管**写之前先定层、以及外部来的东西怎么改造成自有资产**，重叠 <25%。→ **提升层**：可复用 Skill（组织判据）／工作流（依赖治理）。
-
+## r1306A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1444A 正文预算下沉）
 ## r1348B-5 · 技能索引发差量不发重建（全文已下沉 `references/knowledge-base.md` 同名小节）
 
 ## r1409A-1 · 技能库更新：单文件保留支撑文件、目录整体替换、支撑文件计入版本（全文见 `references/r1409A-1_技能库部分更新与版本校验.md`，本行仅留路由）
@@ -496,3 +490,8 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★最常见的"技能无效"其实是没被加载**：客户端一个选项把该技能从每次请求里静默移除，前面所有评测都在测"没装技能"。→ 判据：技能上线前先打一条**加载断言**（日志/回执里能看到它被选中），再谈效果。
 - **★配对实测可以是"零增益、更贵"**：同一提示、开/关技能各 18 次，检出与定位两边都到顶，结构化诊断反而 15/18 < 18/18，单次 API 成本 **+25.2%**、耗时 **+14.0%**。作者据此判定"继续优化不值得"——**技能不是越多越好，先证增益再迭代**。
 - **★评测系统本身要独立造**：真值 oracle 独立实现、评分器做变异测试、沙箱设预算上限；分上下文复核 + 模拟运行资格认证各抓到过前一层漏掉的缺陷。**提升层**：工作流（技能验收）/ 工具（加载断言与独立 oracle）。触发词：加载断言、零增益更贵、变异测试评分器、13 阶段协议。
+
+## r1444A-3 · 自改进要"双层嵌套 + 可见反馈/封存留出分离"，改进阈值必须显著高于测量噪声（来源：arXiv 2612.29132《Recurva: Explicit Recursive Self-Improvement via Nested Loops》，2026-12-17 提交，Harness² 双层案例，2026-12-19 r1444A 实拉；逐串判重 `Recurva` 0 · `封存留出` 0 · `2612.29132` 0）
+- **协议**：内层跑一个自足的自改进环，外层优化"改进机制本身"，且内层只能用可见反馈 X、评估只用封存留出 Y——两者物理隔离，否则"改得更快"与"变得更好"分不开。
+- **可诊断的负结果**：CyberGym 复现率 28.47%→42.87%，但在无客观在线反馈、基线余量小的 Harvey LAB 上无显著增益；A/B 显示筛选阈值落在测量噪声内、内层更新过拟合可见反馈而不泛化——**阈值落在噪声里就等于没设阈值**。
+- **落到技能库**：每次改 SKILL.md 的"改进"要先声明阈值与噪声带（同内容重跑 3 次的波动幅度），提升小于噪声带即记为"未证明改进"；留出集（历史真实任务）不得参与改写决策。

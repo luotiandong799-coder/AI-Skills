@@ -9231,3 +9231,13 @@ Pydantic 把下划线开头的名字当成私有属性，于是 `_tenant` 这类
 - **★缓存键用文件签名而非进程自记时间**：别的进程（另一个客户端/CLI）写进来的技能也能被看见。
 - **★索引本身在下一个重建边界（压缩）收敛**：差量通知只是"临时可见"，不改写已发前缀。
 - **判据**：装了/改了技能模型却不知道 ⇒ 查差量通道；每轮都收到同一句"技能有变" ⇒ 差量缺"变化判定"。**提升层**：工具（索引增量）/工作流（长期会话的可见性）。触发词：skills index delta、one-shot note、sent only when the difference changes、signature-keyed cache、next rebuild boundary。
+
+
+## §r1306A-3（下沉自 SKILL.md，2026-12-19 r1444A，原因：正文达 500 行预算）
+
+## r1306A-3 · 能力面选择：先问"该落在哪一层"，再问"怎么写"；引入外部仓库只抄想法不抄依赖（来源：affaan-m/ECC `docs/capability-surface-selection.md` SHA `6a96a37428f7fcbd495f933409a198b33ad771f6`，2026-12-14 r1306A 经 GitHub 工具实拉全文；逐串命中 `the narrowest surface that preserves correctness, keeps token cost under control, and does not create unnecessary runtime or supply-chain drag` / `Should this happen every time a path or event matches, with no model judgment involved?` / `start smaller` / `promote to MCP only when the structured server boundary is clearly paying for itself` / `copy the underlying idea, not the external dependency` / `rename it if the functionality has been materially expanded or reshaped`）
+- **★五层决策序（按序问，命中即停）**：① 每次路径/事件命中且不需模型判断 → **rule/常驻约束**；② 主要是操作手册、只在相关时加载 → **skill**；③ 需要跨客户端反复调用的结构化工具/资源面 → **MCP**；④ 确定性的一次性本地动作 → **CLI/脚本**；⑤ 大流程里一次窄远端调用 → **skill 内直连 API**。
+- **★先小后升**：不确定就从更小的一层起步；晋升信号只有一个——这个集成变中心化、变重复、变多客户端调用，结构化服务边界开始"自己付得起成本"。两者皆可时选运行时更小、token 更低、外部件更少的那条。
+- **★别把静态不变式写进 skill**：本该由确定性路由保证的规则塞进 skill，等于把"必然执行"降级成"看模型心情"。
+- **★引入外部仓库=抄想法不抄依赖**：重包装成自有 rule/skill/脚本/MCP；功能被实质改造或重命名过就换名，避免和上游同名混淆；不写"先装一堆无关第三方包"的说明，除非该依赖被审计且是工作流核心。
+- **与既有条分工**：既有条管"技能怎么写、怎么切、怎么测"；本条管**写之前先定层、以及外部来的东西怎么改造成自有资产**，重叠 <25%。→ **提升层**：可复用 Skill（组织判据）／工作流（依赖治理）。

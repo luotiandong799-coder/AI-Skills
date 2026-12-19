@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.459.0
+version: 1.460.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -489,12 +489,12 @@ modules: RI,TI
 - **判据**：靠“再加一行日志再跑一次”定位 ⇒ 缺的是录制不是日志；复盘时说不清“当时参数是什么” ⇒ 现场没被记下来。**提升层**：工具（录制式调试）／工作流（排障从“埋点”转向“回看”）。触发词：step back、snapshot point、recorded calls、按值灰显、不可达代码。
 - **判重**：`wb-artifact-verification` 的“失败瞬间快照/重放判据”管失败现场与重放，本条管**运行期全程记录 + 双向步进 + 按值判定不可达**，重叠 <40%。
 
-## r1400A-4 · 长调用要会“报进度”，协议轨迹要能追到“在等什么”（来源：同上 README；逐串命中 `A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress` / `Trace protocol messages on, mcp.log in the logs folder has each agent's call, what it waited on and for how long`）
-
-- **★长调用不能只有“转圈”**：构建、测试、等停点的调试会话这类可合法长挂的调用，在 agent 主动问进度时**每 10 秒回一次“在做什么”**——进度是被问才报，不做无谓推送。
-- **★协议层要能复盘“等了谁、等了多久”**：打开 trace 后 `mcp.log` 逐次记录调用、等待对象与耗时，排“它到底卡在哪”时不必猜。
-- **判据**：agent 端只看到无响应 ⇒ 先看 trace 是“没回”还是“在等一个永远不会到的停点”。**提升层**：工具（MCP 可观测性）／工作流（长调用排障）。触发词：progress every 10 seconds、mcp.log、trace protocol messages。
-
+## r1400A-4 · （全文已下沉 references/knowledge-base.md 同名小节，r1444A 正文预算下沉）
 ## r1433A-1·2 · 结算层失败不吞答案、读失败不证写失败（来源：docs.openclaw.ai `codex-harness-reference/timeouts.md` 一手 10,650B；全文见 references/knowledge-base.md 同名节）
 - **★三层完成分开**：原生完成／投影持久化／交付是三件事；有完整最终答案就按“降级成功”保住它并退役陈旧写，超时或断连永不升级为成功；结算事件必须报“卡在哪一阶段+耗时+预算”（`turn.settlement_warning`）。
 - **★读侧三件降级**：陈旧页可读、失败按调用者隔离（新调用者自带预算与鉴权，旧调用者保持失败）、连续 2 次源失败才起 5s→60s 有界退避；**超时或断连都不证明原生工作已停**。提升层：工作流（完成判定）／工具（只读降级契约）。
+
+## r1444A-1 · 归因结论必须配"空效应对照"：在"该变量不该起作用"的条件下同样强烈，就不是定位而是通用扰动（来源：arXiv 2612.29082《Specific or Generic? Localising Order Effects in LLM Judgements Across Two Cognitive Paradigms》，2026-12-17 提交，4 个开源权重模型 × 2 个认知范式，2026-12-19 r1444A 实拉；逐串判重 `空效应` 0 · `null effect` 0 · `2612.29082` 0）
+- **两个范式各配一个理论预测"无效应"的对照**：相似性判断（交换被比较两项）与陪审团判断（辩方证据接在控方陈述之后）；**加了对照，全部结论翻案**——单独看像"干净定位"的干预，在"本不该有效应"处响应同样强；多数"类人陪审团反转"被判定为测量假象（从模型自身评分分布直接读，再用 logit lens/activation patching）。
+- **规则**：任何"是 X 导致了这次失败/偏差"的归因，必须附一个空效应对照（把 X 换到不适用场景/去掉 X 的等价输入），对照响应强度 ≥ 主实验的 50% 即判"通用扰动"，归因作废、只能写"与该变量同现"。
+- **反例提醒**：只报主实验的"定位成功"最有欺骗性——干预在应无效应处也响应，说明抓到的是全局噪声（采样波动、格式变化），不是机制。
