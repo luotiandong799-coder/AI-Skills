@@ -7613,3 +7613,13 @@ design-it-twice 的多个子智能体都指向同一份预先收集的事实简�
 - **风险与清除分两栏**：每条风险给"怎么坏、`file:line`、可能性、代价、怎么查"；**查过并排除的单独列，不混进风险栏**；`a search that finds nothing is still an answer`，但不得编造调用方或 API。
 - **大范围变更才值得多模型同题**：原文 `Ask more than one model the same question and merge the answers. Different models catch different real bugs.` 判据：**窄 diff 单模型足够，宽变更才用 `arena`**，别把"多问几个模型"当默认流程。
 - **提升层**：工作流（变更影响验收）/ 工具（会大声失败的真实代码脚本）/ 可复用 Skill（承重事实+证据等级的报告格式）。触发词：blast radius、what could this break、one safety fact、prove the one、step 4、fails loud、checked and cleared、unproven、grep won't show。
+
+## 长输出断点续写（下沉自 SKILL.md，2026-12-19 r1445B，原因：正文达 500 行预算）
+
+来源：同上 `full-output-enforcement` 页面。
+
+- **先估体量再选断点**：注定超限就按函数结束、文件结束、章节结束、表格行结束分片，绝不在函数/句子/JSON 字符串中间硬切。
+- **断点留锚**：写 `[CONTINUE]` 或 `<!-- CONTINUE: part 2/3 -->`，并写清下一片从哪个函数/章节/行开始。
+- **续写不重述**：用户说“继续”就从标记处写，不重复摘要、背景、目录。
+- **每片结构闭合**：括号闭合、表格表头重复、章节标题完整；不交半个 JSON 让用户拼。
+- **提升层**：工作流（预估→选断点→分片→续写）/ 工具（续写标记）/ 可复用 Skill（长输出分片协议）。触发词：logical breakpoint、resumption marker、continue without recap、半截 JSON、分片闭合。

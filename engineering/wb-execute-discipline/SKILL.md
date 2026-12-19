@@ -11,7 +11,7 @@ description: >-
   工具里叫停、工具内重试、停止是完成不是取消、兄弟调用、调用次数上限、上限会重置、批次截断、上限算谁的、工具钩子、改参数再调、钩子顺序、顶替返回值、暂停不是失败、熔断状态、错误回调收不到暂停、步骤级定位、
   span 过滤、保数据不保性能、按类型粗筛、过滤顺序、我不处理、责任链、待处理请求、挂起、拦截被吞、拒答当正常输出、审批门、执行前一刻阻断、暂停落盘、批准过期、动态阈值、三级分类、置信不是授权、
   可逆性、能不能撤销、可重试标记、首个响应即终局、广播不等于会签、超时分支、没人回、挂起双出口、取消链接。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.547.0
+version: 1.548.0
 agent_created: true
 module: EI
 modules: EI
@@ -468,11 +468,7 @@ modules: EI
 
 ## 下沉批次（r1225C-2 · 自学习触发要按“哪些轮算工作量”记账：报错轮不计、被打断轮 … 共 23 节，KB-only）（全文见 references/knowledge-base.md）
 
-## r1303A-3 · 安全边界在“模型与动作之间”的策略层，授权按最小能动而非最小权限（来源：GitHub `affaan-m/ECC`·`the-security-guide.md`（SHA `6111f82367bf90314a6b9582bf7b1e41ff768494`），2026-12-13 r1303A 经 GitHub MCP 实拉；逐串命中 `They think the safety boundary is the system prompt. It is not` / `The safety boundary is the policy that sits BETWEEN the model and the action` / `least agency. Only give the agent the minimum room to maneuver that the task actually needs` / `require approval before unsandboxed shell commands` / `before network egress` / `before reading secret-bearing paths` / `before writes outside the repo` / `before workflow dispatch or deployment` / `only users with write access can assign work to the agent` / `lower-privilege comments are excluded` / `agent pushes are constrained` / `workflows still require human approval`）
-- **五类必审动作**：非沙箱 shell、出网、读密钥路径、仓外写、workflow dispatch/部署；任一项 auto-approve 就等于“没有自主权，只是拆了自己的刹车”。
-- **授权尺度**：按“这个任务实际需要多大活动空间”给，不按角色给满；GitHub 编码代理的模板可照抄——只有写权限者能派活、低权评论对 agent 不可见、推送受限、网络 allowlist、流程仍需人工点击。
-- **与既有条分工**：既有 hook 条管“卡在真正调用工具那一刻”，本条管**审批清单与授权尺度**，重叠约 40%。→ **提升层**：工作流（审批边界）／可复用 Skill（审仓检查单）。
-
+## r1303A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445B 正文预算下沉）
 ## r1304C-1 · 完成判据落在"文件长什么样"，不落在"模型说完了"（来源：GitHub `garrytan/gstack`·`docs/skill-gates.md`（SHA `dfbb9036fd1ddb4b49e36109815daa0d06716aed`，2026-12-13 r1304C 经 GitHub MCP 实拉） §The /plan-ceo-review gate；逐串命中 `A bullet list, a list starting at 2, a list under the next same-level heading, or a section of placeholders does not count` / `Bash commands are never parsed` / `its mtime is later than the load record`）
 
 - **★"做完"要写成可检的形状**：评审必须产出一个**在加载之后被改过**的文件（mtime 晚于加载记录），内含文字含 `Findings` 或 `Top risks` 的标题（任意层级、任意大小写），**该节内**跟一个**从 1 开始**的有序列表，且至少一项不是占位（`[risk]`、`TBD`、`...`）。四类近似的都不算：项目符号列表、从 2 起编号、列表跑到下一个同级标题下、整节占位。→ 判据：**判据越像格式校验越好使，越像语义判断越不可靠**。
@@ -495,3 +491,10 @@ modules: EI
 - **★两种错都真实**：每小块都停（vanilla CodeAct）＝白付一轮模型推理；不管依赖全并＝在没看见的证据上行动（over-fusion）。
 - **量级**：AppWorld / MCP-Universe 四骨干，步数比 vanilla 少 **27–78%**，多数设置单任务成本降 **≤50%**，精度小幅损失；相对无脑融合的过融合少 **86%**。
 - **判据**：写多步执行时先标"这一步输出会不会改变下一步写法"；会→停，不会→并。**提升层**：工作流（执行步构造）／工具（prompt-only 扩展）。触发词：观测依赖、步融合、CodeAct、过融合。
+
+## r1445B-2 · 一次改多个文件要当"事务"办：先列全依赖再动手、失败整批回滚、一致性检查放事务内（来源：arXiv 2612.28108《A Framework for Transactional Processing of Edits in Multi-Model Environments with Consistency》，2026-12-17 提交，2PL 的保守变体（预取全部锁、免死锁）与严格变体在汽车案例冲突并发下均终止且留一致状态，2026-12-19 r1445B 实拉；逐串判重 `两阶段锁` 0 · `2612.28108` 0 · `事务化编辑` 0）
+- **★"先取全部锁"＝先列全清单**：改之前把所有会被牵动的文件与相互约束列出来（版本号、索引表、总目录、留痕引用），一次确认再动手；边改边发现依赖，等于在死锁里打转。
+- **★失败整批回滚，不留半成品**：动手前先落一个可回退基线（git 提交或备份），中途任一步失败就整批退回到基线，不做"改一半先放着"。
+- **★一致性检查放进事务内**：一致性不是事后审计——改完立刻跑门禁/索引校验，不通过即回滚，而不是留到批末才发现。
+- **判据**：一次改动触碰 ≥2 个文件且存在相互约束 ⇒ 必须一次提交；出现"分批提交、每批各自看起来都对"就是半提交风险。
+- **提升层**：工作流（批量改动的原子性与回滚）
