@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.138.0
+version: 1.139.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -216,14 +216,7 @@ modules: MI,KI
 ## r1235B-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1249C-2 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-## r1251B-3 · 文档三区 + 学习图：一个事实一个家，五道机器检查替代人眼（来源：GitHub `mattpocock/skills`·`skills/in-progress/perfect-docs/SKILL.md`，2026-12-12 实拉 4,892 字符；逐串命中 `learning graph`=0 / `forward mention`=0 / `quick start`=0）
-- **★ 三区各管一类事实，事实只有一个 home**：Learn 管"概念是什么、为什么存在、按什么顺序学"；Guides 管"一个任务的步骤与选择"；Reference 管"每个公开导出做什么"。同一个事实只活在一处，别处最多一行 gloss + 链接——于是**改一次行为只改一处**，站点不可能自相矛盾。
-- **★ learning graph：概念排成无环有向图**：节点是概念，B 只有在 A 之后才讲得通就连 A→B；图必须**无环**。"还没讲到它的 home 就先提到它"＝ **forward mention** ＝ 图上多出一条回边，这是要修的缺陷，不是文风偏好。
-- **★ quick start 按 mode 各一份，排在导航最前，且不教概念**：每种使用方式（CLI / 库 API / 某个框架）都有一条"从安装到跑通"的最短路径，结尾是可运行且已校验的代码，概念一律链回 Learn 的 home、导出链回 Reference 条目。quick start、Learn、Reference 三件必须完整，Guides 是可加的（缺 Guides 不算残）。
-- **★ 五道机器检查取代人读**：① 每个代码块交给项目自己的编译器/类型检查器**对着当前源码**跑；② **双向覆盖**——每个公开导出都有条目，且每个条目都指向真实存在的导出；③ 交叉链接——Learn/Guides 每次提到导出都链到条目，条目回链 Learn；④ 内部链接与锚点全部可解析；⑤ 每个离开 URL 清单的页面或锚点都有重定向或别名。
-- **★ 机器判不了的单独列出来交给人**：阅读顺序、每节开头的问题、文字风格 → 归 style review。把"能自动判的"与"必须人判的"分开列，检查清单才不会退化成口号；混在一起的结果是机器检查没人跑、人判项没人做。
-
-**分工**：本条管"文档/知识库的结构判据与自动检查"，不重复 `knowledge-governance` 的分层判据与五类处置动作。**提升层**：工作流层（文档治理流程）+ 工具层（CI 检查脚本）。**触发词**：文档站、知识库结构、概念顺序、覆盖检查、README 分区、锚点重定向。
+## r1251B-3 · （全文已下沉 `references/knowledge-base.md` 同名小节，内容零丢失）
 
 ## r1253C-1 · 知识分三层加载：有什么 / 本项目怎么用 / 这项技术本身怎么运作（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 ## r1254C-2 · 告警基线只认“文件 + 错误码 + 消息”不认行号；只在新告警上失败（来源：同上 `ratchet` README·`Keep it green in CI` 段；逐串命中 `A baseline entry is a file, a code and a message, with no line number` / `baseline --prune` / `a baseline that grew without a --reason` / `lint --strict` / `.ratchet/ignore`）
@@ -496,3 +489,10 @@ modules: MI,KI
 - **★skills 目录里"说明文件"和"脚本"是耦合演化的**：多数组件类型各自独立演化，但 skills 目录内的自然语言指令文件与实现脚本**共变率高于随机**，其中 **78%** 的共变在功能上确实耦合——这是传统软件里没有的维护依赖。
 - **判据**：① 改 SKILL.md 的判断口径时，必须同步检查同目录脚本/脚本参数，否则会出现"说明改了、实现还按老口径跑"；② 季度体检按"说明-脚本"成对扫描，而不是只数条目；③ 插件/技能的提交类型（docs/perf/style/refactor）在插件仓里含义与传统软件不同，别用 OSS 的提交分类去评估维护活跃度。
 - **提升层**：工作流（技能库维护）/ 可复用 Skill（成对体检）。触发词：插件市场、共变率、指令-脚本耦合、功能驱动提交、78% 功能耦合、维护依赖。
+
+## r1469B-2 · 引用核验第三步：实体归属
+
+- **★引用全真、实体全错：所有"忠实性/幻觉/引用"检查都过，答案却在讲另一个实体**。论文给出这一定义（deceptive grounding）：临床 RAG 可以把药 Y 的证据当作药 X 的证据交付，而每一条断言都来自真实文档、引用也都真实存在——`every claim is sourced from a real document, about the wrong entity`。→ 判据：核引用不能只核"这条引文存不存在、说的对不对"，必须再核一次"这条证据说的是不是**被问的那个实体/那个对象**"。
+- **★两个数字定严重度**：13 个模型在对抗峰值下 DG 率 **8%–87%**；**医疗/生物领域微调模型最高 86.7%——领域专精放大而不是缓解这个失败**。生产侧 740 个药病对上总体 DG **7.8%**，**新批准药物升到 13.6%**（知识更新的地方最容易错配）。→ 判据：越是"专业微调/垂直知识库"，越要单独做实体归属核验；新近变更的对象是高风险区。
+- **★实体归属核验是可实现的：97.0% 精确率 / 98.7% DG 召回**（IPW 校正人工金标准），且论文指出**现有框架没有一个实现它**（`no existing framework implements it`）。机制对照：把文档里"实体专属证据"删掉后，实体归属失败**完全消失**，全部转成普通编造——说明这是两条不同通路，不能靠降幻觉解决。
+- **判重**：`2607.09349` 0 · `Deceptive Grounding` 0 · `实体归属` 0；与 `vi-fact-verification` 的来源分级不同轴（那条判"源可不可信"，本条判"源讲的是不是这个对象"）。**提升层**：工作流（引用核验三步：存在→内容对→实体对）／可复用 Skill（实体归属核验清单）。**触发词**：欺骗性接地、实体错配、引用真实但对象错、领域专精放大、13.6%。
