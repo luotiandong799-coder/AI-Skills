@@ -2694,3 +2694,15 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **判据**：任何"更省又更好"的结论，必须给①按题分档后两集合的规模与各自指标、②独立于分档依据的基线锚点、③预算改变后的方向复测。三项缺一，只报净分不算证据。
 - **提升层**：工作流（评测口径）/ 可复用 Skill（增益分解表）。触发词：增益分解、省 token、预算上限、基线内项、符号翻转。
 （下沉自 SKILL.md，2026-12-19 r1451C，原因：正文达 500 行预算）
+
+
+## r1226C-1 · 性能回归门按“配对预算”判真回归：相对+绝对双阈值、4/5 一致、极端样本单侧剔除，inconclusive 不是通过（来源：GitHub `MiniMax-AI/minimax-code`·`docs/performance-ci.md`（SHA `d815fb0d62dc955a171590e1b997b71ddf16704e`），2026-12-11 r1226C 本轮实拉；逐串命中 `REGRESSION` / `INCONCLUSIVE` / `exceeds its base by more than both 25% and 1 second` / `exceeds its base by more than both 20% and 0.5 core-seconds` / `exceeds its base by more than both 20% and 32 MiB` / `at least four of the five pairs` / `one sample corrupted by the runner can neither create nor veto it` / `Range exceeds 30% of median` / `discarding one extreme sample per side` / `Missing samples, wrong sampler, bad metrics, incomplete runs or changed fixture: fail` / `convert exit 2 for the basic suite into a passing performance check with a warning annotation` / `the full suite keeps exit 2 as a failed check`）
+- **★结论只留三态：`PASS` / `REGRESSION` / `INCONCLUSIVE`，且三态各有自己的准入门**：`PASS` 要求中位数在预算内、两侧波动都在噪声限内（剔除每侧一个最极端样本后）；`REGRESSION` 要求候选在至少 4/5 个配对里同时超过相对与绝对预算；其余一律 `INCONCLUSIVE`。→ 判据：**“没测出回归”不等于“通过”**；把不确定折成通过，等于让噪声替你做发布决定。
+- **★回归要“相对+绝对”双阈值同时超，单看百分比会把小基数放大成假回归**：原文初始门是 duration `>25%` 且 `>1s`、CPU `>20%` 且 `>0.5 core-seconds`、peak RSS `>20%` 且 `>32 MiB`。→ 判据：**小数值上的 30% 可能只是抖动**；绝对下限是给百分比上的噪声刹车。
+- **★配对要交替 base/head，先跑一轮不计入的 warmup，再用 3 个测量配对 + 最多 2 个确认配对**：原文 `one excluded warmup per revision/scenario, three measured pairs, alternating base/head order; up to two more alternating confirmation pairs when the first three are not conclusively clean`。→ 判据：**同一侧连续跑会把机器漂移记到版本差异上**；交替顺序让漂移同时作用于两侧。
+- **★4/5 一致是为了让单个坏样本既不能制造回归、也不能否决回归**：原文 `a single sample corrupted by the runner can neither create nor veto it`；反过来，若 5 个配对一致超预算，即使单侧样本离散很大也要判回归。→ 判据：**看一致性，不看单次最差**；一次异常高/低不足以改变结论。
+- **★噪声限先判“这次能不能读”，再判快慢**：任一侧 range 超过中位数 30% 就是噪声过大；跑满 5 个配对后，每侧丢掉一个最极端样本再算 range。→ 判据：**先看测量装置稳不稳，再看被测对象快不快**；装置在抖时比较两个版本没有意义。
+- **★证据无效要单独判失败，不能混进“回归”**：缺样本、采样器不对、指标坏了、run 不完整、fixture 被改，原文一律 `fail`。→ 判据：**测量证据不完整时，结论不是“没回归”，是“这次测量作废”**；把作废数据拿去签字，比没测更危险。
+- **★正确性检查必须独立于性能数字**：同一套跑批要同时验 `N+1` 个请求、完整 wire history、`N` 条命令与结果匹配、预期 echo/pwd/listing、完整存储 body、最终回复；性能再快，正确性不过就是无效优化。→ 判据：**性能门与正确性门并列，不互相替代**。
+- **★CI 可以对“不确定”分级处理，但不能把它伪装成确定**：basic 套件的 exit 2 可转成带 warning 的通过，labeled full 套件仍保持失败；报告、annotation、job summary 都必须写明 inconclusive。→ 判据：**降级的是阻塞强度，不是结论语义**；不能让读者以为“绿了就是通过了”。
+- **与 r1101B / r1217B 的分工**：既有条目已管“先写主张、物理上界、5 轮交替、生产配置对齐、端到端占比、limiter 缺失即 inconclusive”；本条补**三态各自的准入门、相对+绝对双预算、4/5 确认规则、极端样本单侧剔除、证据无效即失败、CI 分级策略**，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（性能回归判定）/ 工具（配对采样与预算门）/ 可复用 Skill（性能门报告模板）。触发词：performance CI、PASS REGRESSION INCONCLUSIVE、relative and absolute budget、4 of 5 pairs、one sample can neither create nor veto、noise limit 30% of median、discard one extreme sample、invalid evidence、exit 2 warning annotation。

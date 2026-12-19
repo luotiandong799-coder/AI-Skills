@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1）；X05/X50/X95/Cooke；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（PDM bottom-up趋势/FMM求和）；Informer概率稀疏注意力(ProbSparse·O(LlogL)·蒸馏·AAAI2021)TiDE密集编码（MLP编解码·协变量高速公路·线性残差）Crossformer跨维度依赖（DSW·TSA router·HED）；TCN（因果·膨胀卷积·感受野·残差块）；DCRNN时空图预测（双向随机游走·DCGRU·排程采样）
 module: PDI
 modules: PDI,TI,DI
-version: 1.65.0
+version: 1.66.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -404,14 +404,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★边界与分工**：样本需求随显著性水平/幅度/方差变（某研究 power0.9 时方差0.08 约50、方差1.7 约400）；确定趋势去趋势、随机趋势差分，用错有偏；不替代变点（Bayesian change point/CUSUM）与季节分解（STL）。报四件=lag-1 自相关与预白化 / 季节与同值修正 / 斜率+CI+实际变化百分比 / 与变点·STL·平稳性分栏。与 §r889C 临界慢化、§r896C GM(1,1)、§r892C STL 异命题。
 - 来源：MetricGate《Climate Trend Analysis》官方全文逐字（公式与 R 代码）+ Copernicus AMT amt-2020-178 与法国科学院 Comptes Rendus 两独立域交叉，2026-12-07；Copernicus PDF 直链本地回退禁用如实登记。（全文下沉 `meta/pdi-forecasting/references/r908C_down_capacity.md`，零丢失）
 
-## r902C · 小波多分辨率分析预测：把序列拆成近似与细节，各级独立预测再重构（PDI · 2026-12-07 实拉，2 独立域一手交叉，3 独点；全文见 `references/r902C_小波多分辨率预测.md`）
-- **★分解机制=逐级高通/低通，末级近似 + 全级细节**：《计算机研究与发展》WDMPM 逐字「每级分解都将上一级得到的近似系数进一步分解为新的近似系数与细节系数，以实现对时序数据更深层次的表征分析」，D(Xᵀ,ψ,m)={X^(m)_A, X^(m)_D, X^(m−1)_D, …, X^(1)_D}；关键取舍「仅保留最终级 m 的近似系数序列，所有级别的细节系数序列均被保留用于后续建模」——低级近似是高级近似的冗余中间态。每条系数序列走**独立分支**，「共有 m 个细节系数序列和 1 个近似系数序列，共构建 m+1 个多元系数序列分支」；重构「采用与分解阶段相同的母小波基函数 ψ，通过逆离散小波变换将上述多尺度预测系数融合，生成统一长度的重构序列」，末了实例反归一化恢复原尺度，形成分解→预测→重构闭环。
-- **★为什么要分解=时频紧支撑 vs 傅里叶全局压缩**：海南大学 UniWave（IEEE TII）官方逐字「传统的频域分析方法（如傅里叶变换）虽能提取周期性信息，却会丢失关键的时序定位信息，难以适应非平稳的工业动态」「小波变换在时域和频域均具有紧支撑特性，能够在保留频率信息的同时精确定位时序位置，从而有效适应工业流数据中频漂、突变等非平稳行为」；WDMPM 中文侧「将趋势与细节显式解耦，从而克服了 CNN 建模尺度固定以及 Transformer 类方法对多尺度结构隐式学习的局限」「解决了频域方法因全局压缩导致局部细节分辨率下降的问题」。分解前做逐样本可逆实例归一化（UniWave 的 RevIN）缓解分布偏移，各尺度分量滑窗切 Patch 聚焦短时波动/骤升等局部事件（Wavelet Patch），避免局部信息在全局聚合中被稀释。
-- **★边界与常见错法**：WDMPM 贡献逐字批评「现有基于小波变换时序预测方法将小波系数简单拼接或仅保留近似分量的做法」——只留近似或拼接各系数丢掉尺度解耦意义，必须完整保留各级细节并分别处理、用可学习融合强调最有信息量的时频尺度。分解级数 m 与母小波 ψ 是必报超参（WDMPM 原文仅以符号给出、未在参数设置节披露具体取值，如实登记；WT 滤波器设计取决于所选小波基）。报四件=分解级数 m 与小波基 ψ/近似与细节的保留策略/各分支模型与融合方式/是否用同一 ψ 逆变换重构并反归一化。不防什么=不给有限样本覆盖保证（§r794C conformal）、不替趋势（§r898C）、变点（§r808C/§r851A）与临界慢化（§r889C）判定、频域全局压缩仍损局部。
-- 判非：TFT 节（r838C）判重逐字对 `N-BEATS`/`Informer`/`Autoformer` 0 命中，小波此前仅在 r889C 作去趋势配套词出现、PDI 本体无专节；与 §r892C STL（加法分解工具、非预测）、§r894C TBATS（傅里叶谐波季节）、§r838C TFT（隐式学多尺度）、§r820C ARIMA（同频自相关）分工。豆包自留地 WB 0 落地。
-- 来源：《计算机研究与发展》《基于小波分解与多尺度分块混合的多元时序预测》（WDMPM，crad.ict.ac.cn 官方页）WebFetch 200 全文逐字（§2.3 小波分解/§2.5 小波重构/摘要/引言/贡献/参数设置）+ 海南大学计算机学院官方新闻《UniWave: A Multi-Scale Wavelet Model for Long-Term Time Series Forecasting》(IEEE TII) WebFetch 200 全文逐字（多尺度分解/时频紧支撑/RevIN/Wavelet Patch/TME/七数据集实证），2026-12-07；IEEE Xplore 原文直链未取如实登记。
-
-
+## r902C · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r904C · PatchTST 分块时序 Transformer：把单点变 patch token，让 Transformer 重新赢过线性模型（PDI · 2026-12-08 实拉，3 独立域一手交叉，3 独点；全文见 `references/r904C_PatchTST分块时序预测.md`）
 - **★两关键设计（摘要逐字）**："(i) segmentation of time series into subseries-level patches which are served as input tokens to Transformer; (ii) channel-independence where each channel contains a single univariate time series that shares the same embedding and Transformer weights across all the series." 动机="a single time step does not have semantic meaning like a word in a sentence"故抽局部语义。Nie/Nguyen/Sinthong/Kalagnanam（Princeton+IBM），arXiv:2211.14730，ICLR 2023。
 - **★patching 三重收益 + 对线性模型挑战的回应**：逐字"local semantic information is retained ... attention maps are quadratically reduced given the same look-back window ... model can attend longer history"；引言点出 Zeng et al.2022"a very simple linear model can outperform all of the previous models"挑战 Transformer 有用性，PatchTST 即回应。官方 README：PatchTST/64 比最佳 Transformer 基线 MSE 降 21.0%/MAE 降 16.7%，优于 DLinear；Traffic 案例带 patch L=96 用 40s vs 不带 patch L=336 用 100s（40×）。自监督 masked 预训练微调超监督、跨数据集迁移 SOTA。
@@ -446,14 +439,7 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - 来源：arXiv:2205.13504v2 HTML/PDF 全文逐字 + AAAI 2023 官方著录（DOI 10.1609/aaai.v37i9.26317）+ CSDN 中文解读。均 2026-12-10。
 
 
-## r1242C · TimeMixer：多尺度混合——季节自下而上聚合细节、趋势自上而下借粗尺度引导，各尺度独立出预测再求和（PDI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1242C_TimeMixer多尺度混合.md`）
-
-- **★多尺度混合视角替代「单一尺度分解/多周期」**：摘要逐字「time series present distinct patterns in different sampling scales. The microscopic and the macroscopic information are reflected in fine and coarse scales respectively, and thereby complex variations can be inherently disentangled」；做法=平均池化下采样成 x₀..x_M（x₀ 最细含微观季节、x_M 最粗含宏观趋势），投射嵌入后堆叠，全 MLP 只有 PDM + FMM 两块。→ 判据：**细尺度看季节、粗尺度看趋势是设计假设不是数据自动给出**；与 §r906C N-BEATS / §r1223C DLinear（都在单尺度做分解+线性）分工，不并存。
-- **★PDM 两分量反向混合，方向由「微观/宏观分别聚合」定**：每尺度先移动平均分解（借 Autoformer）得季节 S/趋势 T；季节 fine→coarse 逐字 `S_i^mixed=MLP(S_i, Upsample(S_{i+1}^mixed))`（把细粒度季节细节往上聚），趋势 coarse→fine 逐字 `T_i^mixed=MLP(T_i, Downsample(T_{i−1}^mixed))`（拿粗尺度稳定宏观趋势往下引）。消融逐字：分解后分开混优于不分解直接混，且季节 bottom-up + 趋势 top-down 双向最优、反转方向变差。→ 判据：**分解后按分量走相反方向是消融验证的设计，不是随便拼接**；方向是作者设计理由非独立因果证明。
-- **★FMM 每尺度独立预测器求和 + 效率边界口径**：摘要逐字「FMM further ensembles multiple predictors to utilize complementary forecasting capabilities in multiscale observations」——每个尺度一个 predictor 映到未来长度后相加，不是混完特征只出一个预测；消融 PEMS04（in96/out12）去掉 FMM 只用最细尺度 MAE 19.21→21.67。实证=18 个基准子集/15 基线，Weather 长期 MSE 0.240 vs PatchTST 0.265（−9.4%，四种预测长度平均、3 run 统一超参）；效率 ETTh1 长 3072 batch16：0.016s/iter·1411MiB vs PatchTST 0.094s·16119MiB（训练时间与显存，非推理速度）。边界=全面调参后对 PatchTST 优势缩小（headline margin 属统一设置）、参数随输入长度增长不利移动端；SCINet/Pyraformer 也提取多尺度但不在未来预测同时使用。与 §r904C PatchTST / §r1219L iTransformer / §r1221C TimesNet / §r908C Chronos 分工。
-- 来源：arXiv:2405.14616《TimeMixer》官方摘要 + alphaXiv 英文全文 WebFetch200 逐字（摘要/PDM 双向公式/FMM 消融/效率表/边界）+ 腾讯云开发者 ICLR2024 论文精读全文（PDM/FMM 结构、下采样、各尺度预测相加）+ CSDN 清华蚂蚁解读（分解后分向混消融、效率近 DLinear）。均 2026-12-11；arXiv 官方 PDF 直链本地回退禁用如实登记，改以 alphaXiv / 腾讯云全文为逐字依据。
-
-
+## r1242C · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1246C · Informer / ProbSparse Attention：不是「所有 query 都看所有 key」，按查询稀疏性挑重要对把 LSTF 从 O(L²) 压到 O(L log L)（PDI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1246C_Informer概率稀疏注意力.md`）
 
 - **三大特征与 LSTF 问题定义**（AAAI 2021 官方 PDF 摘要逐字，周号益等，AAAI最佳论文）：LSTF 要 `capture precise long-range dependency coupling between output and input efficiently`，Transformer 直接用于 LSTF 有三障碍 `quadratic time complexity, high memory usage, and inherent limitation of the encoder-decoder architecture`；Informer 三特征逐字 ① `ProbSparse self-attention ... achieves O(L log L) in time complexity and memory usage, and has comparable performance on sequences' dependency alignment` ② `self-attention distilling highlights dominating attention by halving cascading layer input` ③ `generative style decoder ... predicts the long time-series sequences at one forward operation rather than a step-by-step way`。`Extensive experiments on four large-scale datasets demonstrate that Informer significantly outperforms existing methods`。→ 判据：**LSTF 的瓶颈是「长程依赖 + 效率」双约束**，只堆更深的注意力不看复杂度与解码方式不算解决。
@@ -496,3 +482,11 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★它不是又一个指标**：不提出新度量，卖点是"保住结构"；模型无关，统计模型与机器学习模型都适用。代价是要多维护一条分层估计路径。
 - **判据**：给预测区间必须分两层报（两层可分别估：参数/集成离散度 vs 残差噪声），并注明"只给一个总区间＝放弃分层"；决策建议要指到层——补数据/改模型（epistemic）还是接受波动、改流程容差（aleatoric）。
 - **提升层**：工作流（预测报告）/ 可复用 Skill（不确定性分层表）。触发词：不确定性分层、epistemic、aleatoric、边缘化、预测区间、补数据还是接受波动。
+
+## r1452C-2 · 标定集被"见过"就把区间注水：同一批题既训练又标定，90% 名义覆盖率实际掉到 59.1%
+
+- **★覆盖率是按标定集的无偏性换来的**：在 8 个模型-基准设置、48 个微调 checkpoint 上固定模型与测试题、只换标定池——标定样本若在微调时见过，名义 90% 的覆盖率实测只剩 **59.1%**（保留未见标定样本时为 90.0%）。
+- **★注水表现为预测集变窄**：平均预测集大小从 **2.28** 缩到 **0.98**，**8.2%** 的预测集直接为空——区间看起来更"精确"，实际是把不确定性压掉了；只暴露一半标定样本时覆盖率平均 **81.1%**，仍低于名义值。
+- **★缓解不是免费的**：改用累计得分（cumulative score）可把暴露场景覆盖率拉回 **85.3%**，但预测集平均大小涨到 **2.54**；退化幅度随模型、监督方式、非一致性分数、随机种子变化，不能拿一个设置的结果外推。
+- **判据**：凡给"精确度/区间/置信"类结论，必须报告"标定样本与训练样本是否重叠、重叠比例"；同一数据既训又标时，覆盖率数字不能当作有效区间，只能写"名义覆盖率 + 已知泄漏方向"。
+- **提升层**：工具（不确定性估计口径）/ 工作流（评测数据切分）。触发词：conformal prediction、标定泄漏、覆盖率 59.1%、预测集为空、cumulative score、名义覆盖率。

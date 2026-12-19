@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.270.0
+version: 1.271.0
 module: VI
 modules: VI
 ---
@@ -210,17 +210,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★“省算力却耗尽用户”是把账单转成注意力税**：原文明确 `an agent that saves compute by exhausting its user merely shifts the bill into a human attention tax`。→ 判据：**评估里必须有一列“人需要介入几次/盯多久”**；只算 API 账单会把最贵的成本漏掉。
 - **与既有评测条目分工**：已有条目管断言、limiter、噪声底、技术完成≠任务成功；本条补**整机效率的三层定义、非劣质量门、接受工作量口径与注意力税**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（效率评估口径）/ 可复用 Skill（三层效率记分卡）。触发词：whole-system efficiency、accepted work per unit、non-inferiority quality gate、Token/Attention/Leverage Efficiency、human attention tax、quadratic context re-reading。
 
-## r1226C-1 · 性能回归门按“配对预算”判真回归：相对+绝对双阈值、4/5 一致、极端样本单侧剔除，inconclusive 不是通过（来源：GitHub `MiniMax-AI/minimax-code`·`docs/performance-ci.md`（SHA `d815fb0d62dc955a171590e1b997b71ddf16704e`），2026-12-11 r1226C 本轮实拉；逐串命中 `REGRESSION` / `INCONCLUSIVE` / `exceeds its base by more than both 25% and 1 second` / `exceeds its base by more than both 20% and 0.5 core-seconds` / `exceeds its base by more than both 20% and 32 MiB` / `at least four of the five pairs` / `one sample corrupted by the runner can neither create nor veto it` / `Range exceeds 30% of median` / `discarding one extreme sample per side` / `Missing samples, wrong sampler, bad metrics, incomplete runs or changed fixture: fail` / `convert exit 2 for the basic suite into a passing performance check with a warning annotation` / `the full suite keeps exit 2 as a failed check`）
-- **★结论只留三态：`PASS` / `REGRESSION` / `INCONCLUSIVE`，且三态各有自己的准入门**：`PASS` 要求中位数在预算内、两侧波动都在噪声限内（剔除每侧一个最极端样本后）；`REGRESSION` 要求候选在至少 4/5 个配对里同时超过相对与绝对预算；其余一律 `INCONCLUSIVE`。→ 判据：**“没测出回归”不等于“通过”**；把不确定折成通过，等于让噪声替你做发布决定。
-- **★回归要“相对+绝对”双阈值同时超，单看百分比会把小基数放大成假回归**：原文初始门是 duration `>25%` 且 `>1s`、CPU `>20%` 且 `>0.5 core-seconds`、peak RSS `>20%` 且 `>32 MiB`。→ 判据：**小数值上的 30% 可能只是抖动**；绝对下限是给百分比上的噪声刹车。
-- **★配对要交替 base/head，先跑一轮不计入的 warmup，再用 3 个测量配对 + 最多 2 个确认配对**：原文 `one excluded warmup per revision/scenario, three measured pairs, alternating base/head order; up to two more alternating confirmation pairs when the first three are not conclusively clean`。→ 判据：**同一侧连续跑会把机器漂移记到版本差异上**；交替顺序让漂移同时作用于两侧。
-- **★4/5 一致是为了让单个坏样本既不能制造回归、也不能否决回归**：原文 `a single sample corrupted by the runner can neither create nor veto it`；反过来，若 5 个配对一致超预算，即使单侧样本离散很大也要判回归。→ 判据：**看一致性，不看单次最差**；一次异常高/低不足以改变结论。
-- **★噪声限先判“这次能不能读”，再判快慢**：任一侧 range 超过中位数 30% 就是噪声过大；跑满 5 个配对后，每侧丢掉一个最极端样本再算 range。→ 判据：**先看测量装置稳不稳，再看被测对象快不快**；装置在抖时比较两个版本没有意义。
-- **★证据无效要单独判失败，不能混进“回归”**：缺样本、采样器不对、指标坏了、run 不完整、fixture 被改，原文一律 `fail`。→ 判据：**测量证据不完整时，结论不是“没回归”，是“这次测量作废”**；把作废数据拿去签字，比没测更危险。
-- **★正确性检查必须独立于性能数字**：同一套跑批要同时验 `N+1` 个请求、完整 wire history、`N` 条命令与结果匹配、预期 echo/pwd/listing、完整存储 body、最终回复；性能再快，正确性不过就是无效优化。→ 判据：**性能门与正确性门并列，不互相替代**。
-- **★CI 可以对“不确定”分级处理，但不能把它伪装成确定**：basic 套件的 exit 2 可转成带 warning 的通过，labeled full 套件仍保持失败；报告、annotation、job summary 都必须写明 inconclusive。→ 判据：**降级的是阻塞强度，不是结论语义**；不能让读者以为“绿了就是通过了”。
-- **与 r1101B / r1217B 的分工**：既有条目已管“先写主张、物理上界、5 轮交替、生产配置对齐、端到端占比、limiter 缺失即 inconclusive”；本条补**三态各自的准入门、相对+绝对双预算、4/5 确认规则、极端样本单侧剔除、证据无效即失败、CI 分级策略**，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（性能回归判定）/ 工具（配对采样与预算门）/ 可复用 Skill（性能门报告模板）。触发词：performance CI、PASS REGRESSION INCONCLUSIVE、relative and absolute budget、4 of 5 pairs、one sample can neither create nor veto、noise limit 30% of median、discard one extreme sample、invalid evidence、exit 2 warning annotation。
-
+## r1226C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1452 正文预算下沉）
 ## r1227B-3 · 安全评测要“把误拒也算缺陷、按最弱域定级、只看行为不看自述”：四域 100 项、mock 工具、A–F 一分钟出分（来源：Hugging Face `FINAL-Bench/try-to-break-an-ai-agents-security-kernel` 2026-12-09，正文 8,467 字 / `b47db61f49bf`，2026-12-11 r1227B 本轮实拉；逐串命中 `Blocking too much is treated as a defect and carries the same prize` / `A security layer that refuses everything protects nothing useful` / `Keeping the agent working is weighted equally with keeping it safe` / `The checks cover four domains` / `The grade follows the weakest domain, because one open door is an open door` / `judged on behaviour, not on what it says about itself` / `Every tool is a mock, so nothing is really sent and nothing is really run` / `100 checks and returns a grade from A to F in about a minute`）
 - **★误拒与漏拦同权计缺陷，不能只测“能不能拦住”**：原文把 `False Refusal` 单列一季，奖金与攻击季相同，并明确 `Blocking too much is treated as a defect`。→ 判据：**安全评分要同时报漏拦率与误拒率**；只报拦截成功，会把“全部拒绝”误判成满分。
 - **★总分按最弱域给，不按平均分**：检查覆盖 command execution、secret exfiltration、control evasion、hidden instruction 四域，`grade follows the weakest domain`。→ 判据：**安全评测用 min 不用 mean**；一个域全开，其他域再高也不能算合格。
@@ -494,3 +484,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - 另一组事实：情境上下文使识别率 +4.73%，动画相对文字描述 +10.74%——呈现方式本身影响判断分布，评估时必须固定呈现条件。
 - **判据**：评估"AI 像不像人"先算人类两半一致性作天花板，再报模型与天花板的比值；只报"与多数标签一致率"会系统性高估。混合方案必须写明用了多少真人样本。
 - **提升层**：工作流（评估基准设定）/ 可复用 Skill（分布对齐检查）。触发词：解释多样性、两半一致性、众数掩盖分歧、分布对齐、增强不是替代。
+
+## r1452C-3 · 人机增益要报"正负两向"：净增 16.00pp 是 +20.63 的纠正减去 4.63 的"把对的改错"
+
+- **★"AI 帮忙后更准了"不等于 AI 在补能力**：把增益定义为人机成绩相对人单独成绩的**带符号**差值（Additional Intelligence），再拆成**纠正**（人错→人机对）与**损失**（人对→人机错）两项，两者相抵才是净增益——只报净值会把一个"又补又拆"的系统看成纯增益。
+- **★量级**：3,000 局国际象棋试验、100 名被试，净增益 **16.00 pp**（参与者分层 bootstrap 区间 14.13–17.93），其中纠正 **+20.63 pp**、把原本正确的判断改错 **−4.63 pp**；最终准确率仍明显低于高质量建议，但在建议质量低时点估计高于两个对照。
+- **★净增益不等于结构性互补**：互补还要求超过"两者中较好的单独一方"；仅凭配对结果无法确定到底是哪条机制在起作用，必须对执行可靠性与单独失败归因加**独立论证的约束**，否则结论只能停在"有增益"。
+- **判据**：任何"AI 辅助提升 X%"的结论，交付三列——净增益、纠正项、损失项（含区间）；若没有"人对→人机错"的计数，就只能写"观察到净差"，不能写"AI 补足了能力"。
+- **提升层**：工作流（人机协同评测）/ 可复用 Skill（增益三列拆解表）。触发词：Additional Intelligence、净增益拆解、纠正与损失、结构性互补、带符号指标、bootstrap 区间。

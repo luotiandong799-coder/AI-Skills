@@ -253,3 +253,19 @@ Split conformal：k=⌈(n+1)(1−α)⌉ 取第 k 小不一致性分数，n+1 是
 
 > 来源：arXiv:1703.07015v3《Modeling Long- and Short-Term Temporal Patterns with Deep Neural Networks》（Lai et al.，2018，2026-12-16） · 《科学技术与工程》VMDLSTNet 水质预测模型（stae.com.cn/jsygc，2026-12-16） · 《双向数据扩充和 LSTNet 的户用光伏发电预测》castjournals.cast.org.cn（2026-12-16）。判重：标题/定位/refs/module-memory/co-learn 五重锁真空，四态=增（加厚现有）。
 （下沉自 SKILL.md，2026-12-19 r1451B，原因：正文达 500 行预算）
+
+
+## r902C · 小波多分辨率分析预测：把序列拆成近似与细节，各级独立预测再重构（PDI · 2026-12-07 实拉，2 独立域一手交叉，3 独点；全文见 `references/r902C_小波多分辨率预测.md`）
+- **★分解机制=逐级高通/低通，末级近似 + 全级细节**：《计算机研究与发展》WDMPM 逐字「每级分解都将上一级得到的近似系数进一步分解为新的近似系数与细节系数，以实现对时序数据更深层次的表征分析」，D(Xᵀ,ψ,m)={X^(m)_A, X^(m)_D, X^(m−1)_D, …, X^(1)_D}；关键取舍「仅保留最终级 m 的近似系数序列，所有级别的细节系数序列均被保留用于后续建模」——低级近似是高级近似的冗余中间态。每条系数序列走**独立分支**，「共有 m 个细节系数序列和 1 个近似系数序列，共构建 m+1 个多元系数序列分支」；重构「采用与分解阶段相同的母小波基函数 ψ，通过逆离散小波变换将上述多尺度预测系数融合，生成统一长度的重构序列」，末了实例反归一化恢复原尺度，形成分解→预测→重构闭环。
+- **★为什么要分解=时频紧支撑 vs 傅里叶全局压缩**：海南大学 UniWave（IEEE TII）官方逐字「传统的频域分析方法（如傅里叶变换）虽能提取周期性信息，却会丢失关键的时序定位信息，难以适应非平稳的工业动态」「小波变换在时域和频域均具有紧支撑特性，能够在保留频率信息的同时精确定位时序位置，从而有效适应工业流数据中频漂、突变等非平稳行为」；WDMPM 中文侧「将趋势与细节显式解耦，从而克服了 CNN 建模尺度固定以及 Transformer 类方法对多尺度结构隐式学习的局限」「解决了频域方法因全局压缩导致局部细节分辨率下降的问题」。分解前做逐样本可逆实例归一化（UniWave 的 RevIN）缓解分布偏移，各尺度分量滑窗切 Patch 聚焦短时波动/骤升等局部事件（Wavelet Patch），避免局部信息在全局聚合中被稀释。
+- **★边界与常见错法**：WDMPM 贡献逐字批评「现有基于小波变换时序预测方法将小波系数简单拼接或仅保留近似分量的做法」——只留近似或拼接各系数丢掉尺度解耦意义，必须完整保留各级细节并分别处理、用可学习融合强调最有信息量的时频尺度。分解级数 m 与母小波 ψ 是必报超参（WDMPM 原文仅以符号给出、未在参数设置节披露具体取值，如实登记；WT 滤波器设计取决于所选小波基）。报四件=分解级数 m 与小波基 ψ/近似与细节的保留策略/各分支模型与融合方式/是否用同一 ψ 逆变换重构并反归一化。不防什么=不给有限样本覆盖保证（§r794C conformal）、不替趋势（§r898C）、变点（§r808C/§r851A）与临界慢化（§r889C）判定、频域全局压缩仍损局部。
+- 判非：TFT 节（r838C）判重逐字对 `N-BEATS`/`Informer`/`Autoformer` 0 命中，小波此前仅在 r889C 作去趋势配套词出现、PDI 本体无专节；与 §r892C STL（加法分解工具、非预测）、§r894C TBATS（傅里叶谐波季节）、§r838C TFT（隐式学多尺度）、§r820C ARIMA（同频自相关）分工。豆包自留地 WB 0 落地。
+- 来源：《计算机研究与发展》《基于小波分解与多尺度分块混合的多元时序预测》（WDMPM，crad.ict.ac.cn 官方页）WebFetch 200 全文逐字（§2.3 小波分解/§2.5 小波重构/摘要/引言/贡献/参数设置）+ 海南大学计算机学院官方新闻《UniWave: A Multi-Scale Wavelet Model for Long-Term Time Series Forecasting》(IEEE TII) WebFetch 200 全文逐字（多尺度分解/时频紧支撑/RevIN/Wavelet Patch/TME/七数据集实证），2026-12-07；IEEE Xplore 原文直链未取如实登记。
+
+
+## r1242C · TimeMixer：多尺度混合——季节自下而上聚合细节、趋势自上而下借粗尺度引导，各尺度独立出预测再求和（PDI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1242C_TimeMixer多尺度混合.md`）
+
+- **★多尺度混合视角替代「单一尺度分解/多周期」**：摘要逐字「time series present distinct patterns in different sampling scales. The microscopic and the macroscopic information are reflected in fine and coarse scales respectively, and thereby complex variations can be inherently disentangled」；做法=平均池化下采样成 x₀..x_M（x₀ 最细含微观季节、x_M 最粗含宏观趋势），投射嵌入后堆叠，全 MLP 只有 PDM + FMM 两块。→ 判据：**细尺度看季节、粗尺度看趋势是设计假设不是数据自动给出**；与 §r906C N-BEATS / §r1223C DLinear（都在单尺度做分解+线性）分工，不并存。
+- **★PDM 两分量反向混合，方向由「微观/宏观分别聚合」定**：每尺度先移动平均分解（借 Autoformer）得季节 S/趋势 T；季节 fine→coarse 逐字 `S_i^mixed=MLP(S_i, Upsample(S_{i+1}^mixed))`（把细粒度季节细节往上聚），趋势 coarse→fine 逐字 `T_i^mixed=MLP(T_i, Downsample(T_{i−1}^mixed))`（拿粗尺度稳定宏观趋势往下引）。消融逐字：分解后分开混优于不分解直接混，且季节 bottom-up + 趋势 top-down 双向最优、反转方向变差。→ 判据：**分解后按分量走相反方向是消融验证的设计，不是随便拼接**；方向是作者设计理由非独立因果证明。
+- **★FMM 每尺度独立预测器求和 + 效率边界口径**：摘要逐字「FMM further ensembles multiple predictors to utilize complementary forecasting capabilities in multiscale observations」——每个尺度一个 predictor 映到未来长度后相加，不是混完特征只出一个预测；消融 PEMS04（in96/out12）去掉 FMM 只用最细尺度 MAE 19.21→21.67。实证=18 个基准子集/15 基线，Weather 长期 MSE 0.240 vs PatchTST 0.265（−9.4%，四种预测长度平均、3 run 统一超参）；效率 ETTh1 长 3072 batch16：0.016s/iter·1411MiB vs PatchTST 0.094s·16119MiB（训练时间与显存，非推理速度）。边界=全面调参后对 PatchTST 优势缩小（headline margin 属统一设置）、参数随输入长度增长不利移动端；SCINet/Pyraformer 也提取多尺度但不在未来预测同时使用。与 §r904C PatchTST / §r1219L iTransformer / §r1221C TimesNet / §r908C Chronos 分工。
+- 来源：arXiv:2405.14616《TimeMixer》官方摘要 + alphaXiv 英文全文 WebFetch200 逐字（摘要/PDM 双向公式/FMM 消融/效率表/边界）+ 腾讯云开发者 ICLR2024 论文精读全文（PDM/FMM 结构、下采样、各尺度预测相加）+ CSDN 清华蚂蚁解读（分解后分向混消融、效率近 DLinear）。均 2026-12-11；arXiv 官方 PDF 直链本地回退禁用如实登记，改以 alphaXiv / 腾讯云全文为逐字依据。
