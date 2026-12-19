@@ -1,7 +1,7 @@
 ---
 name: data-insight-analysis
 display_name: 数据洞察分析
-version: 1.0.0
+version: 1.1.0
 agent_created: true
 description: >-
   数据分析板块主线技能：输入原始数据（CSV/TSV/JSON 文件、粘贴表格、SQL 查询结果、SQLite/DuckDB）→
@@ -183,3 +183,10 @@ tags: [data-analysis, csv, sql, sqlite, duckdb, markdown-report, charts, pandas]
 - `docs/chart-spec.md`：三通道图表规范与代码示例。
 - `docs/report-template.md`：报告骨架与严谨性检查清单。
 - `scripts/csv-profile.mjs`：零依赖 CSV 探查脚本。
+
+## r1449A-1 · 流程跑通不等于结论有支撑：阶段 2 后加一道"结论支撑链"复核（来源：arXiv 2612.26972《StatValidBench: Benchmarking Statistical Conclusion Support in Data Analysis Agents》，2026-12-17 提交，72 个受控模拟任务 × 6 类统计设定 + 20 个公开数据任务（专家确认答案键），6 模型，2026-12-19 r1449A 实拉；逐串判重 `2612.26972` 0 · `结论支撑` 0 · `operational success` 0 · `可执行分析` 0）
+- **★"跑完了"和"结论成立"是两件事**：数据分析 agent 的常规评测只看是否执行了代码、走完了工作流；操作成功**不保证**最终统计结论在既定研究条件下能从数据里推出来。
+- **★支撑链是四步而不是一步**：①**重建统计目标**（研究条件→目标量/比较组/假设）→②执行一次预设分析（答案键由同一套预设分析重算，不靠事后挑结果）→③记录"决策相关"证据（哪个数支撑哪个判断）→④**定稿前验证证据→答案这条链**。
+- **★实测**：模拟任务 432 题上，答案支撑率 **320/432（74.1%）→369/432（85.4%）**，六个模型、六类统计设定**全部正增益**；对三种对照脚手架、四个模型，在模拟与公开数据两类任务上均为该模型最高支撑率。
+- **判据**：报告里每条统计结论都写四栏——目标量 / 分析方式 / 决策证据 / 支撑判定；缺"支撑判定"就只能写"已执行"，不能写"结论成立"。跑通脚本、图表能出，都不构成支撑证据。
+- **提升层**：工作流（分析收尾复核）/ 可复用 Skill（结论支撑四栏表）。触发词：结论支撑、operational success、预设分析、证据到答案、StatValidBench。
