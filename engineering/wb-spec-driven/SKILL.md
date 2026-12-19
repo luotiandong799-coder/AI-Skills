@@ -1,7 +1,7 @@
 ---
 name: wb-spec-driven
 description: "规约驱动的多步实现（Spec-Driven Development）。当用户要求做 3 步以上的实现任务、跨会话长任务，或需要自主跑到交付的编码/改造任务时自动应用：先立规约（constitution + 本次变更 spec，含验收标准与范围外）→ 信息不足先澄清 → 按计划执行到交付；含任务准入、HITL 人工关卡、防静默跳过与范围治理纪律。"
-version: 1.177.1
+version: 1.178.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -405,12 +405,7 @@ spec 里写了成本上限 / 时间上限 / 重试上限 / 文件范围就必须
 ## r1148B · 计划的任务右尺寸（可独立测试且值得一个评审门；配置/脚手架/文档折进交付物）与步骤粒度（一动作一可检查结果）；计划=实施者无法独自决定的那部分决定，比代码长即转录（来源：obra/superpowers《writing-plans》2026-12-07 实拉）（全文见 references/knowledge-base.md）
 ## r1148B · spec 只归纳不访谈：六段模板（Problem/Solution/长编号 User Stories/Implementation Decisions/Testing Decisions/Out of Scope）+ 最高缝且缝越少越好（理想 1 个）+ 不写文件路径与代码，除非片段本身就是决策（来源：mattpocock/skills `to-spec` 2026-12-07 实拉）（全文见 references/knowledge-base.md）
 ## r1181B-1 · 模糊度不是一个形容词：加权清晰度公式 + ≤0.2 硬闸门 + 显式 force（来源：deepseek-plugin.org `Q00/ouroboros` 插件页 README，2026-12-08 r1181B 实拉，逐串命中原文）
-- **原文事实（公式与权重）**：`Ambiguity = 1 - Sum(clarity_i * weight_i)`。每个维度由 LLM 打 0.0–1.0（`temperature 0.1 for reproducibility`）。绿地权重：Goal Clarity 40% / Constraint Clarity 30% / Success Criteria 30%；棕地追加 Context Clarity 15%，其余为 35%/25%/25%。示例：`0.9*0.4 + 0.8*0.3 + 0.7*0.3 = 0.81`，故 `Ambiguity = 0.19`。
-- **原文事实（硬闸门）**：`Threshold: Ambiguity <= 0.2. A score above that blocks Seed generation.` 越过必须显式 `force`；原文把它定位成 `The gate is a default worth arguing with, not a lock.` 为什么是 0.2：`at 80% weighted clarity, the remaining unknowns are small enough that code-level decisions can resolve them`；再高就是在猜架构。
-- **判据**：① 不要用“我觉得够清楚了”当准入；把清晰度拆成可加权维度、打分并记账，才可复核、可比较、可回归。② 闸门拦的是 **Seed 生成**而不是“禁止提问”——分数不够时继续访谈，不是硬写。③ `force` 必须留痕：它是“我知道还模糊、我承担”，不是静默绕过。④ 棕地必须单列 Context Clarity，否则“旧代码没看懂”会被目标清晰掩盖。
-- **与既有分工**：r758 的模糊度闸门管“欠规格请求三路分流（澄清/升级/进生产）”；本条补的是**可计算准入公式、权重、阈值与 force 留痕**——前者是路由，后者是门禁读数。
-- 提升层：工作流（spec 准入门禁）/ 可复用 Skill（澄清评分表）。触发词：Ambiguity Score、加权清晰度、0.2 阈值、force、Goal/Constraint/Success/Context 权重、temperature 0.1。
-
+（全文已下沉 references/knowledge-base.md 同名小节，r1470C-3 正文预算下沉）
 ## r1181B-2 · 评审按成本三段升级，收敛用本体相似度与病理模式判定（来源：同上，2026-12-08 r1181B 实拉）
 - **原文事实（三段闸）**：`3-stage gate: Mechanical ($0) -> Semantic -> Multi-Model Consensus`。机械层明确标 `$0`（可脚本判定、零模型成本），不过不进语义层，更不进多模型共识。
 - **原文事实（收敛公式）**：`Similarity = 0.5 * name_overlap + 0.3 * type_match + 0.2 * exact_match`；`Threshold: Similarity >= 0.95 -- the loop converges and stops evolving.` 其中 exact_match 要求 name、type、description 三者全同，不是只看字段名。
@@ -495,3 +490,9 @@ VRD 是一页无构建步骤的 HTML，跑不了 React/SwiftUI/Compose，所以*
 - **★度量化：不报"已优化"，报"利用了几条假设"**。TPC-H × 5 个模型，ACES 正确利用 **67.9%–85.8%** 的假设，既有方法最多 **26.8%**；几何平均加速 2.1–5.9×，对 DuckDB 最高 23.9×。会报假设利用率的，才知道自己是靠假设拿的速度。
 - **判据**：任何"按场景特化/开优化开关/加缓存"的交付，必须给三样——假设清单（每条写成可检谓词）、每条假设的验证方式、实际利用了 k/n 条；只写"已针对场景优化"不算交付。
 - **提升层**：工作流（特化契约）/ 可复用 Skill（假设清单模板）。触发词：假设即规格、assumption contract、可检谓词、过度特化、欠特化、假设利用率。
+
+## r1470C-3 · 用解读分歧定位澄清点
+- **★该澄清什么，由"多种可行解读之间的分歧"决定，不由"句子看起来含糊"决定**：DisGuAD 的核心是把**若干条都说得通的解读之间的差异**当作"这个不确定性是否影响结果"的直接证据——先建查询要素清单，用互补的探针族引出**对照性解读**，比较它们在关键组件上的规范化差异，把**反复出现的差异**归因为面向用户的澄清目标。→ 判据：需求含糊时，先自己写出 2–3 个"都能成立但结果不同"的版本，再看它们在哪一处不同；那一处才值得问，其余不问。
+- **★问一次只问一个高影响且未解决的点**：框架用轻量优先级 + 对话状态机，在有限交互预算下**每次只选一个**高影响未决目标提问，避免"冗余或发散的问题"。→ 判据：一次只问一个能改变结果的问题；把已问过与已答过的记在状态里，不重复问、不群发问题清单。
+- **★硬数字**：在 BIRD-Interact Lite/Full、两种 LLM 骨干上，归一化 Reward **+4.40–8.97 点**；**关键歧义覆盖率 48.62%→82.75%、45.76%→85.14%**；把澄清信号接到两个独立静态 text-to-SQL 框架上，在**生成器不动**的前提下最高再涨 **13.97 Reward**。→ 判据："问对问题"本身就是独立收益项，不必靠换更强的模型；澄清质量可直接用"关键歧义覆盖率"衡量。
+- **判重**：`2611.21645` 0 · `DisGuAD` 0 · `关键歧义` 0；与 `wb-spec-driven` 既有"先定规格再动手"重叠约 40%，独有增量是**用解读分歧定位澄清点 + 单点提问 + 覆盖率指标**。**提升层**：工作流（澄清点选择）／可复用 Skill（对照解读三版法）。**触发词**：解读分歧、关键歧义覆盖率、一次一问、48.62→82.75。

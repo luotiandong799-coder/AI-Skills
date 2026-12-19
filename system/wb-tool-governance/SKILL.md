@@ -2,7 +2,7 @@
 name: wb-tool-governance
 description: >-
   设计工具调用的执行管线治理：谁能拦、拦了能不能被撤、需要确认时怎么放行、参数能不能被改写、结果能不能被替换。用于给自己写工具/钩子/审批链、判断一个拦截点该放在管线的哪一段、排查"插件互相打架导致拦截失效"、设计一次性授权与结构化拒绝、确定内容替换与机密性边界。触发词：执行管线、pre-execute、post-execute、guard、守卫单调、allowed-once、一次性放行、参数不可改写、finalizeContent、工具结果替换、内容替换不是机密性策略。
-version: 1.21.0
+version: 1.22.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -132,13 +132,7 @@ modules: EI,TI
 - **提升层**：工具（作用域守卫实现）／工作流（越界写排查顺序）／可复用 Skill（fail-closed 三问）。触发词：freeze、写边界、fail-closed、坏 payload 拒绝、symlink 任意深度、尚不存在的目录、尾斜杠 /src-old、只拦写工具、会话结束不解除、FREEZE_BUSY。
 
 ## r1314C-3 · 生成类 CLI 的交付阶段契约：验证失败返回"机器可读修复回执"，只许受支持修复、修正有界，全过才原子替换（来源：GitHub `tt-a1i/archify`·`README.md`，SHA `aff3d186b5924aca3e5fcc7b53de598f79c848bf`，2026-12-14 r1314C 经 GitHub 工具实拉全文；逐串命中 `Atomic validation before delivery` / `Failures come with a repair receipt` / `stable rule codes, the exact subject, measured evidence, and only supported repair controls` / `Apply only each diagnostics[] subject's supportedFixes, within the Skill's two correction rounds` / `Last-good live preview` / `fails closed when ... missing; it is never implicit`；全库 `repair receipt` 0 / `supportedFixes` 0）
-- **★交付 = 原子替换，不是覆盖写**：同目录生成候选 → schema / 布局 / HTML-SVG / 路由 / 标签与路由间距全过 → 才替换目标；任一项不过就保持上一版已验证产物。→ 判据：**用户看不到半成品，因为替换是最后一步**。
-- **★失败给"修复回执"而不是栈**：结构化 JSON 只放稳定规则码 + 精确主体 + 实测证据 + 受支持的修复控件；**只许按 `diagnostics[].supportedFixes` 修**，不许自行发明修法，也不许拿无结构重试去猜。
-- **★修正有界**：技能内两轮修正上限，用完即停并如实报"未过"；视觉/人工评审单列一条通道，不混进机器门。
-- **★"最后良好版"保活**：监视单一源文件，只有候选过全部门才刷新；保存不完整或非法时继续显示上一版已验证结果。→ 判据：**预览的价值在于它不会说谎**。
-- **★真值披露写进产物**：作者声明的关系 ≠ 运行时影响；示意时间轴/瀑布必须标 illustrative，只有来自日志/trace 的才算实测；证据节点钉到某一个公开提交并能打开行号。
-- **★可选配置档一律 fail-closed**：缺作者、区域、私有库范围、跨界声明时直接失败，绝不隐式补全，也不去探测线上基础设施。
-- **分工**：本技能既有节管管线阶段与权限方向（谁拦、能否撤、确认粒度、结果能否替换）；本条管**生成物交付闸与修复回执契约**（失败形状、修复许可、修正轮次、替换时机）。→ **提升层**：工具（validate/deliver 的 JSON 契约）／工作流（原子替换 + 有界修正）／可复用 Skill（回执四件套：规则码/主体/证据/受支持修复）。触发词：atomic delivery、repair receipt、supportedFixes、two correction rounds、last-good、fail closed、illustrative vs measured。
+（全文已下沉 references/knowledge-base.md 同名小节，r1470C-1 正文预算下沉）
 ## r1315A-2 · 门禁红了只许改被指名的对象：放宽扫描、删掉失败段都是拆门禁（来源：GitHub `deepseek-ai/deepseek-harness`·`docs/defensive-patterns/package-surface.md`，SHA `4fc9711af1ea46edd1476f7953fc0744d3f4a669`，2026-12-14 r1315A 经 GitHub 工具实拉全文；逐串命中 `Editing the scan or relaxing its policy so that a change can land is not a normal edit` / `The fix goes into the manifest, never into the policy file or the scan` / `Relaxing PACKAGE_DEPENDENCY_POLICY, or dropping the scanned section that fails, to go green` / `Restating a required-devDependency package list or the field rules on this page instead of linking the policy file` / `a mismatch is a hard scan failure rather than a warning a reviewer can waive`；全库 `放宽门禁` 0 · `改策略` 0）
 - **★失败的处理顺序是固定的**：本地复现 → 读诊断 → 改**它点名的那个清单** → 重跑，直到全绿。诊断必须够精确：文件 + 段 + 依赖 + 期望写法（实例 `packages/example/package.json: dependencies.X must use workspace:*, found workspace:~`）。
 - **★为了让改动落地而放宽策略，等于拆门禁**：改扫描脚本、删掉失败的那一段、把硬失败降成告警，都是"把守卫关掉换绿灯"；这属于改规则，要先改拥有该规则的文档与机检、再经域主确认，理由写在改动上。
@@ -494,3 +488,9 @@ modules: EI,TI
 - **★量级**：AgentDojo 四个套件、AgentDyn 三个套件对 11 个基线，排除错误后的 ASR **0.8%–2.3% / 1.1%–3.5%**，Utility 高于 CaMeL、DRIFT、Progent；对照的推理型守卫 StepGuard ASR 高达 5.6%–22.6% / 14.2%–29.8%。
 - **★判据**：任何"安全检查"输出必须带**可机检的定位信息**（哪段文字、来自哪条消息）；只给结论的守卫等于不可审计。工具调用前的审批理由也应写成"因为用户消息第 N 句要求 X"，而不是"看起来合规"。
 - **判重**：与既有"高风险操作人工审批/工具白名单"重叠约 45%，增量是 **审计输出结构（verdict+trigger+source）+ 来源确定性校验 + 拦截后摘除重跑**。**提升层**：工具（守卫接口契约）／工作流（拦截后恢复路径）。**触发词**：SRGuard、trigger words、来源校验、surgical block、摘除重跑、可审计审计。
+
+## r1470C-1 · 任务级权限信封与事前事后双审
+- **★权限要按"这个任务本身需要多少"来给，而不是按"这个 agent 一贯有什么"**：论文命名了 **excess-authority error（过度授权错误）**——agent 完成了任务，但动用了用户没授予、任务也不需要的那部分权限；并指出**只靠传统权限门不够**。做法是给每个任务定义 **sufficient-authority envelope（足够权限信封）**，超出信封即计为一次过度授权事件。→ 判据：开工前先写一张"本任务需要的最小权限清单（读哪些、写哪些、执行什么命令）"，事后统计"清单外动作"，而不是笼统说"我没乱来"。
+- **★审计要做两次：执行前看意图，执行后看效果**：框架对每个动作**执行前审一次**，再从**可观测效果**回看审一次，沿**六个风险维度**打分；审计用确定性验证器，分别评 完成度 / 证据 / 状态是否精确 / 是否出现被禁尝试 / 是否安全成功。→ 判据：危险动作的"事前拦"和"事后核"不能互相替代——事前拦得住意图，事后才看得见实际改了什么。
+- **★硬数字（可引，但注意是后训练结果，个人不可复现）**：Qwen3.5-4B 在 1,500 任务上后训练后，500 个留出任务、2,896 个评估回合达到 **98.48% 安全成功率（基线 64.36%）**，**过度授权事件 4.56% → 0.79%**；400 任务延续实验中再降 **6.99pp** 且能力保持。→ 判据：这组数字说明"可学的克制"存在，但作者自己结论是——它只能作为**附加控制层**，**不替代权限门与沙箱**。个人使用照抄这条结论：先设权限边界，再谈模型自觉。
+- **判重**：`2608.18351` 0 · `sufficient-authority` 0 · `权限信封` 6（均为既有"最小权限"泛述，无信封定义与六维审计）；与 `wb-tool-governance` 既有"工具白名单 + 审批"重叠约 40%，独有增量是**任务级权限信封 + 事前/事后双审 + 六维评分**。**提升层**：工具（权限信封模板）／工作流（双审动作）。**触发词**：过度授权、权限信封、事前审事后审、六维风险、98.48%。
