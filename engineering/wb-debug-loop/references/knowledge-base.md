@@ -5449,3 +5449,10 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **★长调用不能只有“转圈”**：构建、测试、等停点的调试会话这类可合法长挂的调用，在 agent 主动问进度时**每 10 秒回一次“在做什么”**——进度是被问才报，不做无谓推送。
 - **★协议层要能复盘“等了谁、等了多久”**：打开 trace 后 `mcp.log` 逐次记录调用、等待对象与耗时，排“它到底卡在哪”时不必猜。
 - **判据**：agent 端只看到无响应 ⇒ 先看 trace 是“没回”还是“在等一个永远不会到的停点”。**提升层**：工具（MCP 可观测性）／工作流（长调用排障）。触发词：progress every 10 seconds、mcp.log、trace protocol messages。
+
+## r1229C-3（下沉自 SKILL.md，2026-12-19 r1445A，原因：正文达 500 行预算）
+
+- **★workflow 层 trace 必须能看到 path / inputs / outputs / timing / failure state 五样**：少了任一，就只能看见“最后那个答案不对”，看不见它从哪一步开始不对。→ 判据：**没有分步输入输出的记录，agent 就成了唯一的嫌疑人**。
+- **★三处 agent 外的故障源按顺序排查**：① 上游节点传了残缺数据（下游 Agent 拿到的是不完整输入，不是它判断错）；② 分支路由走错（该走的没走、不该走的走了）；③ 校验器放行了本该拒的输出（门太宽）。→ 判据：**同一个坏结果，先证明这三处干净，再谈改提示词**；否则改的是接收端，坏的是发射端。
+- **★“校验器放行”是一类独立 bug，不是 agent 的幻觉**：原文点名 `a validator may accept an output it should reject`。→ 判据：**发现坏输出绕过了校验，修校验规则（或收紧断言），不是加一句“请不要输出错的内容”**；靠提示词堵门，门等于没装。
+- **与 `r1214B-3` 的分工**：那条管 agent 内部五组件（knowledge/instructions/skill/tools/permissions）的归属判定；本条管**agent 之外的上下游与校验门**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（分步证据定位）/ 可复用 Skill（三处外因排查单）。触发词：root cause may sit outside the agent、upstream node、incomplete data、branch route incorrectly、validator accept output、workflow-level trace、path inputs outputs timing failure state。

@@ -2,7 +2,7 @@
 name: wb-context-compressor
 description: >-
   上下文聚焦（**只管输入侧：源材料 → 我**）。处理长命令输出 / 大日志 / 长文档 / 历史上下文时自动应用：只注入与当前任务相关的信息，不重复搬运无关上下文；摘要不得丢失关键错误、关键数据、关键步骤；用户明确指定要保留 / 参考的内容（偏好、约束、历史产物）不得丢弃；长期指令文件（AGENTS.md / skill）失效时按其被忽略的原因排查而不是重复粘贴；**压缩时机按任务状态定、不按 token 数定（子任务完成才压，半途/卡住禁止压）**；放进来的材料要过准入、暴露面要最小化；**窗口撑满时按四步降级（大输入转检索 → 砍工具/MCP 数量 → 限历史轮数 → 才换大模型）**；**记忆要持续裁剪而非只存**；验证、测试、安全检查等必要步骤一步不省。**重产物生成（YAML/HTML/多轮 lint）下沉子上下文，主会话只收"路径+待决项+未通过项"（实测 15k 进 0.2k 出），无子 agent 时要显式声明内联降级**。**输出侧的废话压缩不归本技能，走 `wb-max-token-saver`。** 触发词：上下文太长、撑满了、超限、被截断、摘要、保留哪些、别丢关键信息、记忆膨胀、记忆太长、检索不到、找不到以前说的、只给相关的、工具输出太长、MCP 挂太多、历史轮数、换大模型、降级、忘记前面、信息被挤掉、静默截断、裁了就变义、注入文件、条件注入、前缀缓存、恢复注入、压缩预算、总账、脱敏。、dirty 节点、陈旧产物、缓存失效、失效传播、复用旧结果、底座开关、持久化默认关、缓存不命中、配了不生效、三级默认、全局覆盖父级、存储可达性、跨运行复用、知识保留、记忆生效了吗、最后一轮还带着前面的事实吗、对话退化、重复短语、低熵、滑窗评测、无标注监控、轻量启发式指标、原生压缩、provider 压缩、压缩不生效、压缩要落盘、摘要可携带、compactUIMessages、HTTP 200 不等于读到、登录墙、JS 壳、正文空检测、可见文本词数、大 HTML 落盘要先校验、GPT Store 需登录、工具结果缓存、缓存落临时目录、脱敏按字段名、忽略分隔符、字段清单是替换、默认脱敏在后、保留关联性、首尾字符、脱敏三档、加工是替换、保留系统提示、加工顺序、加工层不能短路、历史没有系统提示、系统提示静默失效、覆写开关、权威归属、命中直返、既读又改、按输入定预算、伤害上限、校准回退、退回全文、压缩策略
-version: 4.97.0
+version: 4.98.0
 module: CI
 modules: CI
 ---
@@ -420,14 +420,7 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **★不可变账本靠权限实现，不靠提示词叮嘱**：原文点名 `Asking the LLM "pls never update ledger pls" is not software engineering`；写入权、读权、禁改禁删由开发者在存储层定义。→ 判据：**凡是“请勿修改”的约束，都要能在存储/接口层被拒绝**；只写在系统提示里等于没有约束。
 - **与既有「压缩即记忆提取」条目分工**：r1245B-2 管压缩时把决策与约束抬进记忆、关闭双重压缩；本条管**压缩的决策权归谁、何时整段重置、重置后用什么重建、以及不可变账本的权限实现**，重叠约 45%，独有增量 >55%。→ **提升层**：工作流（压缩-重置-重建三段）/ 工具（harness 调度与存储权限）/ 可复用 Skill（长会话恢复单）。触发词：context rot、harness-scheduled compaction、full context reset、durable artifacts、plan as context、step 3 of 7、append-only ledger、permissions not prompts。
 
-## r1251A-2 · 上下文只有四个合法操作，每个操作对应一个显式参数；隔离靠"只继承最近几条 + 工具交集"而不是整段转述（来源：同上 PraisonAI README 72,843 字符同轮实拉；逐串命中 `Write, select, compress, isolate` / `the four context operations, one parameter each` / `memory={"user_id": "u-42"}` / `knowledge=["docs/"]` / `context="summarize"` / `Isolate is handoffs=[specialist]` / `a sub-agent inherits the last few messages and the intersection of your tools, not your whole transcript`）
-- **★把"上下文管理"收敛成四个动作，先认动作再选手段**：**写（write）**——跨轮要留下的进持久记忆（需 `user_id` 之类归属键）；**选（select）**——只检索相关材料进窗口；**压（compress）**——接近上限前自动摘要；**隔（isolate）**——换一个干净的子上下文。判据：**说"上下文不够用"之前，必须先指认是哪个动作缺失**；四种之外的动作（如"把整段历史贴给子代理"）都不是合法操作。
-- **★一个操作一个参数，不要把开关做成大杂烩**：写=记忆参数、选=知识/检索参数、压=压缩策略参数、隔=交接/子代理参数。判据：**"一个 general context 开关"会让四个动作互相干扰**——压得太狠把该检索的东西也压掉，隔得太宽等于没隔。
-- **★隔离的继承面是两条：最近几条消息 + 工具交集**：子代理拿到的是"最近的几条对话"和"你与它都有权限的工具"，**不是整段 transcript**。判据：**把全量历史塞给子代理是最常见的越权入口**——它既带了无关信息，也可能带上它无权使用的工具。
-- **★写与选要分开记口径**：写决定"以后还能不能召回"，选决定"这一次给不给它看"。判据：**把临时材料写进长期记忆，等于把一次性上下文永久化**；反过来，把长期事实只靠"这次检索"给，下一次就丢。
-- 落地动作：上下文出问题时先做四问——该写没写、该选没选、该压没压、该隔没隔；子代理交接固定只传"最近 N 条 + 工具白名单交集"。
-- 提升层：工作流（上下文四操作诊断）/ 可复用 Skill（交接继承面契约）。触发词：write select compress isolate、上下文四操作、memory user_id、knowledge 检索、context summarize、handoff 只继承最近几条、工具交集、不是整段 transcript。
-
+## r1251A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1445A 正文预算下沉）
 ## r1252A-3 · 召回子代理的上下文预算：当前消息优先、头尾保留＋中段省略标记、只裁召回不看主模型（来源：docs.openclaw.ai/concepts/active-memory/tuning.md 5,155 字符，2026-12-12 r1252A 一手 `.md` 实拉；逐串命中 `All modes share a 4,000-character budget (UTF-16 code units) for the assembled conversation context` / `The current message takes priority: when it fits, it is kept intact, and the remaining space holds the newest eligible history` / `Older history is omitted first, with an explicit marker when only part of the history fits` / `its beginning and end are kept with a middle-omission marker` / `This only limits the recall sub-agent; the answering model still receives the original request`）
 - **★裁剪顺序是固定的三步，不是"截到够为止"**：① 当前消息整段优先（放得下就一字不裁）；② 剩余额度给**最新**的合格历史；③ 更早的先丢，并在只装进一部分时留显式标记。→ 判据：**预算分配顺序决定召回质量**——先裁当前消息会让子代理答错问题，后裁历史会让它看不到刚发生的事。
 - **★单条超预算时保头＋保尾、中段插省略标记**：原文对被裁对象是"保留开头与结尾，中间用 middle-omission marker"。→ 判据：**只截尾部会丢掉最新结论，只截头部会丢掉问题本身**；中间省略标记让子代理知道"这里断过"，不会把断点当成完整语义。
@@ -496,3 +489,11 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 ## r1444C-1 · 历史不要按"最近 N 轮"截断，要按当前问题做条件选择：64 token 的选择版能救回七成排名损失（来源：arXiv 2612.28417《Selecting Conversational History for Retrieval under Tight Context Budgets with ROCC》，TopiOCQA/QReCC 两数据集、冻结检索后端，2026-12-19 r1444C 实拉；逐串判重 `ROCC` 0（旧命中为无关缩写）· `2612.28417` 0 · `查询条件选择` 0）
 - **对照**：64 token 的"按时间倒序截断"丢掉上下文；换成**按当前查询条件选择历史片段并改写**，在 TopiOCQA 上找回被截断损失的 **>70% MRR**；选择+改写把单查询平均处理时间比 512-token IterCQR 降 **34.8%**；QReCC 上"直接检索"更强，融合策略在各 cutoff 都提升召回。
 - **落法**：压缩历史时先问"这一轮要检索/回答什么"，用问题去选片段，选中的片段**保留原措辞**、另给一条改写成独立问句；三种视图（选择/改写/原文）一起给，不靠"最近几轮"这种时间规则。
+
+## r1445A-1 · 长文档"问题放最后"不是最佳实践，是基准布局的产物：问题后面还有文本时，靠"最后几个 query"选 token 的选择器掉到 68%（来源：arXiv 2612.28503《On the Bias of Sparse Attention Prefilling: Where the Question Sits Decides the Score》，2026-12-17 提交，两个 1M 上下文模型、数据与问题固定后追加至多 4k token，2026-12-19 r1445A 实拉；逐串判重 `last-query prior` 0 · `2612.28503` 0 · `positional prior` 2 处均为旧文泛称）
+- **★基准永远把问题放末尾，于是"选哪些 token"的规则偷偷变成了"最后几个 query 优先"**：主流稀疏注意力在长上下文榜上接近全注意力，一旦问题之后还跟文本，靠 last-query 估计选择的方法只保住 68% / 92% 的稠密精度；去掉位置先验的选择器保住 94% / 102%。
+- **★自查只要一步：把同一个问题插到材料中段再问一遍**：答不上来或答案质量骤降，说明当前"长文档问答"靠的是位置便利，而不是真的能定位证据。
+- **★选择错误只集中在承载问题/证据的那几行，且只在前半网络生效**：所以按比例均匀裁剪/抽样是错的，必须优先保住"问题句 + 证据句"所在行。
+- **判据**：长材料复检＝原位置问一次 + 中段插入再问一次；两次答案不一致即判"位置依赖"，改为显式锚定证据段后再压缩。
+- **与既有条分工**：既有条管压缩时机、折叠粒度、按条件选历史（r1444C-1）；本条补**布局偏差**——压缩/检索前的输入排布本身会决定选到哪几行。
+- **提升层**：工作流（长文档 QA 布局与复检）/ 工具（选择器选型：优先无位置先验）

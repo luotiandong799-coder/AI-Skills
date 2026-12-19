@@ -11,7 +11,7 @@ description: >-
   接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403
   不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、
   audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.460.0
+version: 1.461.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -65,13 +65,7 @@ modules: RI,TI
 - **★设计容错工作流先定“允许做什么、怎么验成功”**：执行有界（步骤序列/显式停止条件/工具调用、时长、花费上限）；工具契约精确（名称、目的、必填输入、期望输出、敏感参数不由模型控制、最小权限）；结果先验业务规则（合法 JSON 不等于客户 ID 存在、退款金额合规）；在恢复边界保存已验证状态、动作 ID、确认结果，不确定的结果先对账再重放；测试超时/畸形响应/部分成功，fallback 模型必须过同一验收标准，并定义人工升级点。→ 判据：**没验过恢复路径的容错只是纸面设计**。
 - **与既有重试/熔断/持久执行条目的分工**：既有条目散落讲 retry/backoff、熔断三态、checkpoint；本条把它们收成**按故障层选模式 + 静默成功验证 + fallback 同验收**的一页判据，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（容错架构选择）/ 可复用 Skill（故障分层与恢复检查单）。触发词：fault tolerance vs redundancy、bounded retry、jitter、circuit breaker open response、checkpoint next safe step、bulkhead、silent success、partial success、valid JSON not business validity、fallback same acceptance criteria。
 
-## r1229C-3 · 坏结果先查 agent 之外的三处：上游节点传了残缺输入、分支路由走错、校验器放行了本该拒的输出；盯住 agent 改提示会修错层（来源：Dify《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation` 118,960B / 14,255 字，2026-12-11 r1229C 本轮实拉；逐串命中 `At the workflow level, tracing should expose the relevant path, inputs, outputs, timing, and failure state` / `The root cause may sit outside the agent` / `an upstream node may pass incomplete data` / `a branch may route incorrectly` / `or a validator may accept an output it should reject`）
-
-- **★workflow 层 trace 必须能看到 path / inputs / outputs / timing / failure state 五样**：少了任一，就只能看见“最后那个答案不对”，看不见它从哪一步开始不对。→ 判据：**没有分步输入输出的记录，agent 就成了唯一的嫌疑人**。
-- **★三处 agent 外的故障源按顺序排查**：① 上游节点传了残缺数据（下游 Agent 拿到的是不完整输入，不是它判断错）；② 分支路由走错（该走的没走、不该走的走了）；③ 校验器放行了本该拒的输出（门太宽）。→ 判据：**同一个坏结果，先证明这三处干净，再谈改提示词**；否则改的是接收端，坏的是发射端。
-- **★“校验器放行”是一类独立 bug，不是 agent 的幻觉**：原文点名 `a validator may accept an output it should reject`。→ 判据：**发现坏输出绕过了校验，修校验规则（或收紧断言），不是加一句“请不要输出错的内容”**；靠提示词堵门，门等于没装。
-- **与 `r1214B-3` 的分工**：那条管 agent 内部五组件（knowledge/instructions/skill/tools/permissions）的归属判定；本条管**agent 之外的上下游与校验门**，重叠约 40%，独有增量 >60%。→ **提升层**：工作流（分步证据定位）/ 可复用 Skill（三处外因排查单）。触发词：root cause may sit outside the agent、upstream node、incomplete data、branch route incorrectly、validator accept output、workflow-level trace、path inputs outputs timing failure state。
-
+## r1229C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445A 正文预算下沉）
 ## r1230B-2 · 两种“假成功”：空返回让工具失败在 trace 里消失，传输层 200 不代表执行成功（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，`https://blog.n8n.io/production-ai-playbook-audit-trace-for-ai-agents/` 3,886 词，2026-12-11 r1230B 独立重拉；逐串命中 `an empty string gives the agent nothing to report` / `can still report success` / `empty HTTP 200` / `Check the execution status`）
 
 - **★空返回是“静默失败”的源头**：查不到订单的工具返回空字符串时，**执行记录与 span 仍可报成功**；agent 拿不到可陈述的事实，只能猜或沉默。原文要求让工具返回明确文本 **`"No order found"`**。判据：**空结果 / 未命中 / 无权限都要有可读文本**，不能让“没东西”长得像“成功了”。
@@ -498,3 +492,9 @@ modules: RI,TI
 - **两个范式各配一个理论预测"无效应"的对照**：相似性判断（交换被比较两项）与陪审团判断（辩方证据接在控方陈述之后）；**加了对照，全部结论翻案**——单独看像"干净定位"的干预，在"本不该有效应"处响应同样强；多数"类人陪审团反转"被判定为测量假象（从模型自身评分分布直接读，再用 logit lens/activation patching）。
 - **规则**：任何"是 X 导致了这次失败/偏差"的归因，必须附一个空效应对照（把 X 换到不适用场景/去掉 X 的等价输入），对照响应强度 ≥ 主实验的 50% 即判"通用扰动"，归因作废、只能写"与该变量同现"。
 - **反例提醒**：只报主实验的"定位成功"最有欺骗性——干预在应无效应处也响应，说明抓到的是全局噪声（采样波动、格式变化），不是机制。
+
+## r1445A-2 · 超时是"同一种静默终止"，掩盖着不同故障类：给每次请求一个 UID + 分阶段进度打点，才能首现即定位（来源：arXiv 2612.27919《A Transaction-Identity Framework for Deterministic Timeout Root-Cause Isolation》，2026-12-17 提交，3 类 AMBA 协议 DUT、9 个注入故障全首次命中、零重跑，2026-12-19 r1445A 实拉；逐串判重 `超时根因` 0 · `transaction identity` 0 · `2612.27919` 0）
+- **★超时不要当"一个故障"处理**：无响应至少分三类——静默死锁（有进度但永远到不了终点）、进度停滞（某阶段不再推进）、请求丢失（根本没进链路）。三类里只有最后一类靠重试能好。
+- **★把"等了多久"换成"卡在哪一段"**：每次调用在入口分配一个唯一 ID，沿链路透传；每个阶段打一条"进入/完成"进度记录。超时时直接看最后一条进度，落点是阶段而不是总时长。
+- **★首现即诊，不重启复现**：9 个故障全部在第一次发生时就分类完成，无需重跑；凭"再跑一遍看还超不超"定位，等于把一次可诊断的失败换成多次不可诊断的等待。
+- **判据**：超时报告必须带三项——UID、最后完成的阶段、下一阶段第一条日志；缺一项只算"知道它超时了"。- **提升层**：工作流（排障）/ 工具（进度监视器、请求 ID）
