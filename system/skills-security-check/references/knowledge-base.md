@@ -3700,3 +3700,28 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★反误判二**：实例级路由（`health`/`liveness`/`ready`/`public-mcp`/`org-chart-svg`）**没有公司数据**，既不要求、也不该加公司检查——给不存在的数据加门是噪音。
 - **★公共端点变了同步 API 参考**：调用方文档与实现同一次改动更新，否则文档成为第二份会漂的契约。
 - **分工**：r1265B-1 管"外部应用授权不超过当前角色"；本条管**本公司数据路由的三要件与两条反向判据**。→ **提升层**：工具（authz helper 单一入口 + 审计写入点）／工作流（新增路由的评审清单）／可复用 Skill（三问：谁的数据、谁在写、状态码说实话没）。触发词：assertCompanyAccess、assertBoardOrAgent、activity log、success status hides failure、instance-level routes、429/503。
+
+## r1211B-2 · 审计要看 README 权限表里的 `never` 承诺；凭据三不（来源：deepseek-plugin.org《Defensive patterns: structured result, cleanup, credentials》6,118 字符，2026-12-10 r1211B 实拉；逐串命中 `Writing "never" in those cells is the strongest defensive commitment you can make — written promises beat silence` / `API keys / tokens only via ctx.config.get('plugin.xxx.token')` / `Pass debug output through redact(obj)` / `Credential files must land with 0600 permissions` / `never strings with error codes that force the model to parse`）
+
+- **权限表要有四列且把不用的能力写死为 `never`**：`Type / Scope / Required / Source`，逐行写“这类操作、具体范围、是否必需、来源”。例：`Shell | bash -c '<inline cmd>' | never`。原文明确 `Writing "never" in those cells is the strongest defensive commitment you can make — written promises beat silence`——沉默不是“没有权限”，而是“没人审过”。
+- **审计判据**：权限表缺失或通篇只有“需要”没有“不需要”，归 `待确认` 并要求补 `never` 行；把“未声明 shell”当成“无 shell”是误判。`never` 行与代码实际行为矛盾（README 说 never 却出现 `child_process`）直接升 `Suspicious`。
+- **凭据三不**：只经 `ctx.config.get('plugin.xxx.token')` 取，不硬编码、不写进 README/示例/命令行；调试输出必须过 `redact(obj)`，错误栈里的 token 要替换成 `***`；落盘凭据文件权限 `0600`，且不进版本控制。
+- **为什么这是审计项而不是风格项**：凭据出现在日志/示例里会随截图、issue、聊天记录二次扩散；`0600` 缺失让同机其他账户直接读走。两者都是可验证的检查点，不靠“作者说会注意”。
+- → 判据：**先看它敢不敢写 `never`，再看代码有没有违背**；没有权限表的插件，风险不是“未知”，而是“未审”。
+- **提升层**：工具（权限表模板与审计清单）/ 可复用 Skill（第三方插件安全审查）。触发词：权限表四列、never 承诺、written promises beat silence、凭据只走 config、redact、0600、未声明不等于无权限。
+
+## r1211C-3 · agent 自己的确认信号不能当人的审批（来源：OpenClaw `releases/2026.12.5`，2026-12-10 r1211C 实拉；逐串命中 `WhatsApp approval requests being settled when OpenClaw’s own reaction is mistaken for a person’s decision` / `Authorized people can still decide requests from their phones` / `Ordinary messages received with the reaction can still be delivered`）
+
+- **审批事实必须由“谁做的”决定，不由“出现了同意符号”决定**：agent 自己加的确认 emoji 被当成人类决议，会让审批自闭环。审批 resolver 要同时校验 actor 身份（人类/授权人）与决议类型（reply/reaction），排除 agent 自身产生的信号。
+- **不能误伤同一消息里的普通内容**：带 reaction 的普通消息仍要正常投递；只拒“把该 reaction 当决议”，不拒消息本身。
+- **判据**：**审批通道与被审批方共用时，任何自发信号都要打来源标签**；没有 actor 身份的“同意”一律不算同意。
+- **提升层**：工具（审批 resolver）/ 可复用 Skill（审批信号来源检查）。
+
+## r1456A-2 · 审技能/SOP 别逐条读：把自然语言指令编译成一张控制流图，再跑污点分析与切片（来源：arXiv 2612.28485《AgentDiVer: Auditing LLM Agent Execution from a Program-Analysis Perspective》，2026-12-17 提交，2026-12-19 r1456A 实拉 abs；逐串判重 `2612.28485` 0 · `ACFG` 0 · `控制流图` 0 · `程序切片` 0）
+- **★视角转换**：把 SOP / 技能 / 安全策略当**程序**，把 agent 当**解释器**——它会随机地跳过前置、误用约束、执行"伪装成正常步骤"的恶意行为。审计因此变成程序分析问题，而不是"通读一遍看有没有坏词"。
+- **★一次性编译成共享 IR**：所有指令先编译成 **ACFG（Agent Control-Flow Graph，控制流图）**，后续所有分析都在同一张图上做，不必每条规则各扫一遍全文。
+- **★三种分析直接对应三类失效**：**控制流分析**查"跳过前置 / 顺序颠倒"；**污点分析**查"外部来源（网页、工具返回、记忆）→ 写入/外发/授权"的可疑数据流；**程序切片**查"这段指令到底依赖哪些上下文"，用来定位伪装行为。
+- **★支撑静态 / 运行时 / 事后三种审计**：静态＝安装前看指令图；运行时＝按图拦截越界步骤；事后＝拿轨迹回放到图上归因。
+- **实测**：四类 agent 审计任务上 SOTA；一次性编译后下游审计**延迟 −74.7%、token −51.8%**——图建一次，反复用。
+- **判据**：① 审技能先画节点（步骤）与边（前置/回退/并发），画不出边说明规则本身不可执行；② 污点只从"外部可控来源"起算，终点是写盘、外发、授权、付费四类；③ 报告要落到"哪条边被跳过/哪条污点路径成立"，不写"存在风险"。
+- **提升层**：工具（审计 IR）／工作流（三类分析分工）。触发词：技能审计、控制流图、污点分析、跳过前置、伪装行为。

@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品的 Skill 安全审查工具。对用户指定的 skill.md 文件及其配套文档、程序、脚本进行安全审计：引用安全、秘密引用解析、变量作用域与日志不回显、权限与账户隔离、OAuth 与 TOCTOU 风险、提示注入与数据外泄等。当需要安装前审查一个 skill/技能包、或对某个 skill 目录做安全体检时使用。"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.338.1
+version: 1.339.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -93,21 +93,9 @@ modules: SI
 
 ## ✅ 审计结论（全文见 references/knowledge-base.md）
 
-## r1211B-2 · 审计要看 README 权限表里的 `never` 承诺；凭据三不（来源：deepseek-plugin.org《Defensive patterns: structured result, cleanup, credentials》6,118 字符，2026-12-10 r1211B 实拉；逐串命中 `Writing "never" in those cells is the strongest defensive commitment you can make — written promises beat silence` / `API keys / tokens only via ctx.config.get('plugin.xxx.token')` / `Pass debug output through redact(obj)` / `Credential files must land with 0600 permissions` / `never strings with error codes that force the model to parse`）
+## r1211B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1456A-2 正文预算下沉）
 
-- **权限表要有四列且把不用的能力写死为 `never`**：`Type / Scope / Required / Source`，逐行写“这类操作、具体范围、是否必需、来源”。例：`Shell | bash -c '<inline cmd>' | never`。原文明确 `Writing "never" in those cells is the strongest defensive commitment you can make — written promises beat silence`——沉默不是“没有权限”，而是“没人审过”。
-- **审计判据**：权限表缺失或通篇只有“需要”没有“不需要”，归 `待确认` 并要求补 `never` 行；把“未声明 shell”当成“无 shell”是误判。`never` 行与代码实际行为矛盾（README 说 never 却出现 `child_process`）直接升 `Suspicious`。
-- **凭据三不**：只经 `ctx.config.get('plugin.xxx.token')` 取，不硬编码、不写进 README/示例/命令行；调试输出必须过 `redact(obj)`，错误栈里的 token 要替换成 `***`；落盘凭据文件权限 `0600`，且不进版本控制。
-- **为什么这是审计项而不是风格项**：凭据出现在日志/示例里会随截图、issue、聊天记录二次扩散；`0600` 缺失让同机其他账户直接读走。两者都是可验证的检查点，不靠“作者说会注意”。
-- → 判据：**先看它敢不敢写 `never`，再看代码有没有违背**；没有权限表的插件，风险不是“未知”，而是“未审”。
-- **提升层**：工具（权限表模板与审计清单）/ 可复用 Skill（第三方插件安全审查）。触发词：权限表四列、never 承诺、written promises beat silence、凭据只走 config、redact、0600、未声明不等于无权限。
-
-## r1211C-3 · agent 自己的确认信号不能当人的审批（来源：OpenClaw `releases/2026.12.5`，2026-12-10 r1211C 实拉；逐串命中 `WhatsApp approval requests being settled when OpenClaw’s own reaction is mistaken for a person’s decision` / `Authorized people can still decide requests from their phones` / `Ordinary messages received with the reaction can still be delivered`）
-
-- **审批事实必须由“谁做的”决定，不由“出现了同意符号”决定**：agent 自己加的确认 emoji 被当成人类决议，会让审批自闭环。审批 resolver 要同时校验 actor 身份（人类/授权人）与决议类型（reply/reaction），排除 agent 自身产生的信号。
-- **不能误伤同一消息里的普通内容**：带 reaction 的普通消息仍要正常投递；只拒“把该 reaction 当决议”，不拒消息本身。
-- **判据**：**审批通道与被审批方共用时，任何自发信号都要打来源标签**；没有 actor 身份的“同意”一律不算同意。
-- **提升层**：工具（审批 resolver）/ 可复用 Skill（审批信号来源检查）。
+## r1211C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1456A-2 正文预算下沉）
 
 ## r1212B-1 · Agent 沙箱是“实时边界”不是“后悔药”：六项边界 + 失败即拒绝（全文见 references/knowledge-base.md）
 
@@ -498,3 +486,12 @@ modules: SI
 
 ## r1444A-2 · 对外部服务 agent 的"谈判式套取"：打包锚定→被质疑即让→临完成回取，轮次越长越危险（来源：arXiv 2612.29325《Negotiation-Based Attacks on Language Model Agents》，CI-Challenge 1,600+ 真实 Reddit 任务、标注"任务必需/受保护"信息，2026-12-19 r1444A 实拉；逐串判重 `锚定请求` 0 · `最小披露` 1 处为旧文泛称 · `2612.29325` 0）
 - **威胁是"合法服务里夹带"，1→16 轮攻击成功率近 4 倍**：服务方 agent 正常交付同时收集任务不需要的信息，效用优先者 1/4 会话拿到受保护数据只付 <4 点效用；剧本固定为打包请求锚定 → 被质疑即让 → 快完成时回头补取，故"它是来帮我干活的"不构成安全证据。护栏：委派前写"任务必需信息清单"，清单外不答；对"临完成前新增索取"单列复核；外部 agent 设轮次预算（>8 轮降级为清单内应答）。
+
+## r1456A-2 · 审技能/SOP 别逐条读：把自然语言指令编译成一张控制流图，再跑污点分析与切片（来源：arXiv 2612.28485《AgentDiVer: Auditing LLM Agent Execution from a Program-Analysis Perspective》，2026-12-17 提交，2026-12-19 r1456A 实拉 abs；逐串判重 `2612.28485` 0 · `ACFG` 0 · `控制流图` 0 · `程序切片` 0）
+- **★视角转换**：把 SOP / 技能 / 安全策略当**程序**，把 agent 当**解释器**——它会随机地跳过前置、误用约束、执行"伪装成正常步骤"的恶意行为。审计因此变成程序分析问题，而不是"通读一遍看有没有坏词"。
+- **★一次性编译成共享 IR**：所有指令先编译成 **ACFG（Agent Control-Flow Graph，控制流图）**，后续所有分析都在同一张图上做，不必每条规则各扫一遍全文。
+- **★三种分析直接对应三类失效**：**控制流分析**查"跳过前置 / 顺序颠倒"；**污点分析**查"外部来源（网页、工具返回、记忆）→ 写入/外发/授权"的可疑数据流；**程序切片**查"这段指令到底依赖哪些上下文"，用来定位伪装行为。
+- **★支撑静态 / 运行时 / 事后三种审计**：静态＝安装前看指令图；运行时＝按图拦截越界步骤；事后＝拿轨迹回放到图上归因。
+- **实测**：四类 agent 审计任务上 SOTA；一次性编译后下游审计**延迟 −74.7%、token −51.8%**——图建一次，反复用。
+- **判据**：① 审技能先画节点（步骤）与边（前置/回退/并发），画不出边说明规则本身不可执行；② 污点只从"外部可控来源"起算，终点是写盘、外发、授权、付费四类；③ 报告要落到"哪条边被跳过/哪条污点路径成立"，不写"存在风险"。
+- **提升层**：工具（审计 IR）／工作流（三类分析分工）。触发词：技能审计、控制流图、污点分析、跳过前置、伪装行为。
