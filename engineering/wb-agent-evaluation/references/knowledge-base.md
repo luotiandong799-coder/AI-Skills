@@ -2615,3 +2615,17 @@ ChipMEM 指出：在同一批任务上反复接触基准反馈，会奖励「针
 - **★单向判定的结构性盲点**：传统归因/忠实度判断依赖词面匹配（语义距离、词重叠），逐步让位给 NLI 与大模型微调；大微调模型在 AttributionBench 这类专用基准上最好，**换分布（OOD）就掉**。根因不是模型不够大，而是**蕴含关系本身有方向**：只问"证据能否推出断言"，永远查不出"断言比证据说得多"。
 - **★做法是把双向性固化进打分器**：claim→evidence 与 evidence→claim 各算一次，双向 cross-encoder 打分。好处是轻量可扩展——不需要每次调大模型当裁判，却能和使用 LLM 的 SOTA 方法竞争。
 - **★顺带解释了"人类判断为何更像 LLM 而不像词面蕴含"**：人评的是"这断言是否被证据完整支撑"，含覆盖方向；词面重叠只测"提到没提到"。→ 判据：任何引用/归因类评估，检查表固定两列——支持度（证据→断言）、覆盖度（断言→证据是否越界）；两列分开报，别合成一个总分；跨域使用时优先轻量双向模型而不是加大判官。**提升层**：工具（归因打分器）／工作流（引用核查）。触发词：attribution、faithfulness、bidirectional、OOD、覆盖度。
+
+
+## r1213B-1 · 审计缺口要按五个证据面补：执行记录答“输入是什么”，trace 答“跨服务怎么走”，audit events 答“人做了什么”（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213B 实拉；逐串命中 `audit gap` / `custom executions data` / `workflow.execute span` / `node.execute` / `audit events` / `version history`）（下沉自 SKILL.md，2026-12-19 r1448B，原因：正文预算）
+- **审计缺口的定义**：今天打开工作流解释不了一个月前的决定——prompt 已改两次、订单记录已变、没人记下是哪次运行做的决定。**不可重建的决定，只能靠记忆辩护**；补缺口靠“保留决定背后的证据”，不是把当前工作流再读一遍。
+- **五类证据面各答一个不同问题，不能互相替代**：
+  1. **saved execution**：单次运行的节点输入/输出与模型日志，回答“它当时看到了什么、回了什么”。成功状态也可能藏着不被数据支持的回复——要拿 lookup 结果与回复对照。
+  2. **custom execution data**：给每次运行打 `caseId` / `decision` 等检索标签（`$execution.customData.set(...)`，`getAll()` 读回）；键 ≤50 字符、值 ≤255、每次运行 ≤10 条，写前要校验，超限走 Stop and Error 而不是静默截断。
+  3. **OpenTelemetry traces**：`workflow.execute` span 记工作流版本、execution ID、mode、status；`node.execute` 记节点名/类型/item 数；失败带异常与栈。回答“时间花在哪、哪步失败、跨服务/子工作流怎么串”。
+  4. **audit events**：工作流创建/更新/发布/下线、登录成功失败、凭据变更；AI 节点另记工具调用、模型响应、模型错误。回答“人做了什么”。
+  5. **version history**：保存或恢复产生版本；设置变更不产生版本；Starter 24h / Pro 5d / Enterprise 全量；命名版本不自动清理；**不覆盖 settings / credentials / variables / data tables / sub-workflows**。
+- **取数要按用途分流**：查载荷用 execution；查耗时、失败点、跨系统调用链用 trace（它有自己的保留期，execution 被清理后仍可查）；查“谁改的、谁批的”用 audit events；查“当时跑的是哪版代码”用 version history。**只有一层证据就下结论，等于把审计做成猜测。**
+- **item count 是会骗人的**：一个 item 可以装空数组，AI 子节点成功调用后也可能报 0 items；要判断实际内容必须回 execution 看 payload。
+- → 判据：**问“这个决定一个月后还能不能重建”**；答不出“输入、版本、调用链、人的动作”四件事，就还没过审计线。
+- **提升层**：工具（证据字段与检索键）/ 工作流（按用途选证据面）/ 可复用 Skill（审计证据面清单）。触发词：audit gap、saved execution、custom executions data、caseId、decision tag、workflow.execute、node.execute、traceparent、audit events、version history、item counts。

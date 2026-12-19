@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.263.0
+version: 1.264.0
 module: VI
 modules: VI
 ---
@@ -98,18 +98,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 > 学习轮/来源条目共 100 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
-## r1213B-1 · 审计缺口要按五个证据面补：执行记录答“输入是什么”，trace 答“跨服务怎么走”，audit events 答“人做了什么”（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213B 实拉；逐串命中 `audit gap` / `custom executions data` / `workflow.execute span` / `node.execute` / `audit events` / `version history`）
-- **审计缺口的定义**：今天打开工作流解释不了一个月前的决定——prompt 已改两次、订单记录已变、没人记下是哪次运行做的决定。**不可重建的决定，只能靠记忆辩护**；补缺口靠“保留决定背后的证据”，不是把当前工作流再读一遍。
-- **五类证据面各答一个不同问题，不能互相替代**：
-  1. **saved execution**：单次运行的节点输入/输出与模型日志，回答“它当时看到了什么、回了什么”。成功状态也可能藏着不被数据支持的回复——要拿 lookup 结果与回复对照。
-  2. **custom execution data**：给每次运行打 `caseId` / `decision` 等检索标签（`$execution.customData.set(...)`，`getAll()` 读回）；键 ≤50 字符、值 ≤255、每次运行 ≤10 条，写前要校验，超限走 Stop and Error 而不是静默截断。
-  3. **OpenTelemetry traces**：`workflow.execute` span 记工作流版本、execution ID、mode、status；`node.execute` 记节点名/类型/item 数；失败带异常与栈。回答“时间花在哪、哪步失败、跨服务/子工作流怎么串”。
-  4. **audit events**：工作流创建/更新/发布/下线、登录成功失败、凭据变更；AI 节点另记工具调用、模型响应、模型错误。回答“人做了什么”。
-  5. **version history**：保存或恢复产生版本；设置变更不产生版本；Starter 24h / Pro 5d / Enterprise 全量；命名版本不自动清理；**不覆盖 settings / credentials / variables / data tables / sub-workflows**。
-- **取数要按用途分流**：查载荷用 execution；查耗时、失败点、跨系统调用链用 trace（它有自己的保留期，execution 被清理后仍可查）；查“谁改的、谁批的”用 audit events；查“当时跑的是哪版代码”用 version history。**只有一层证据就下结论，等于把审计做成猜测。**
-- **item count 是会骗人的**：一个 item 可以装空数组，AI 子节点成功调用后也可能报 0 items；要判断实际内容必须回 execution 看 payload。
-- → 判据：**问“这个决定一个月后还能不能重建”**；答不出“输入、版本、调用链、人的动作”四件事，就还没过审计线。
-- **提升层**：工具（证据字段与检索键）/ 工作流（按用途选证据面）/ 可复用 Skill（审计证据面清单）。触发词：audit gap、saved execution、custom executions data、caseId、decision tag、workflow.execute、node.execute、traceparent、audit events、version history、item counts。
+## r1213B-1 · 审计缺口要按五个证据面补：执行记录答“输入是什么”，trace 答“跨服务怎么走”，audit events 答“人做了什么”（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213B 实拉；逐串命中 `audit gap` / `custom executions data` / `workflow.execute span` / `node.execute` / `audit events` / `version history`） · （全文已下沉 references/knowledge-base.md 同名小节，r1448B 正文预算下沉）
 
 ## r1213C-3 · 跨服务 trace 要“接得上、等得回、抽得整”：traceparent 继承、Wait 新 trace link 回旧 span、按 trace ID 整条采样（来源：n8n《Production AI Playbook: Audit & trace for AI agents》2026-11-24，80,956B，2026-12-10 r1213C 本轮重拉；逐串命中 `the workflow joins the caller's trace` / `forwards the same trace ID with a new span ID` / `resumed workflow can start a new trace with a link back to the earlier span` / `Search by n8n.execution.id` / `n8n samples by trace ID` / `keeps a trace in full or drops it entirely` / `Treat it as a secret` / `take the reviewer’s identity from an authenticated login`）
 - **接得上**：入站请求带有效 `traceparent` 时，用它的 trace ID 与 parent span ID，工作流直接加入调用方 trace；出站开启注入后，HTTP 节点转发**同一 trace ID、新的 span ID**，下游被埋点的服务把工作记进同一条 trace；子工作流 span 挂在父工作流 span 下。→ 判据：**跨系统只对时间不够，必须能从一个入口追到下游**。
@@ -496,3 +485,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★日志要人工审**：5,500+ 条执行日志逐条过，才能分开"真做到"与"看起来做到"；自动指标只给方向，不给结论。
 - **判据**：能力汇报固定四行——三条设计轴各一行、基线阶梯得分一行；缺基线阶梯的结论降级为"未验算"。
 - **提升层**：工作流（评测基线）/ 可复用 Skill（能力声明四行模板）。触发词：基线阶梯、能力声明、评测床、执行日志审计、可比性。
+
+## r1448B-2 · "觉得被理解"不能当准度：个性化/记忆增强要过"无信息基线 + 同群体均值基线"两道，586 名用户六国实测两关都过不了（来源：arXiv 2612.29329《Across Six Countries, Many People Feel Understood by AI, Even Though It Misjudges Their Moral Values》，2026-12-17 提交，埃及/印度/哈萨克/墨西哥/尼日利亚/美国 586 名聊天机器人用户，2026-12-19 r1448B 实拉；逐串判重 `2612.29329` 0 · `群体均值` 0 · `被理解` 10 处均指理解语义/意图，非同轴）
+- **★主观贴合度与实测准度脱钩**：39–79% 曾向 chatbot 求个人建议，25–56% 说过从未告诉他人的私事；越常倾诉越觉得"被理解"、越觉得建议贴合自己的文化，但**"觉得被理解"与披露频率都不能可靠预测模型把用户信念测得多准**。
+- **★自己那台机器人的个性化不如"同群体均值"**：参与者自己的 chatbot 对其道德判断的预测**不比无信息基线更好**，且**不如同国其他参与者对同一问题的平均答案**；启用记忆、用得更久、用得更频繁都不带来可靠提升。
+- **★"更像私人定制"是观感**：同一问题在不同人的 chatbot 上差异大于同一模型重复问的差异，独立读者也认为更个性化——差异不等于准。
+- **判据**：任何"个性化/记忆增强"声称，必须同时给两个基线——无信息基线、同群体均值基线；过不了均值基线就不算提升。满意度、被理解度只能当体验指标，不能写进准度结论。
+- **提升层**：工作流（个性化验收）/ 可复用 Skill（双基线对照表）。触发词：perceived understanding、群体均值基线、无信息基线、记忆开启无增益、个性化观感。
