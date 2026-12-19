@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.277.0
+version: 1.278.0
 module: VI
 modules: VI
 ---
@@ -100,13 +100,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 ## r1218C-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1221A-1 · 长跑/无人值守任务留一份可审计决策台账：一行一决策、证据用指针、追加不改写（来源：GitHub `backnotprop/pstack`·`skills/show-me-your-work/SKILL.md`（SHA `81f9dc16b7964f00d0044b99bef5259af9db7584`），2026-12-10 r1221A 本轮实拉；逐串命中 `one row per decision` / `Evidence is a pointer, not prose` / `Append-only. A wrong call gets a new row that supersedes it` / `Audit the log against the transcript` / `Cross-model review of the trail`）
-- **★台账固定六列，一行只记一个决策**：`ts / phase / decision / why / evidence / result`；evidence 只放能解析的指针（commit SHA、PR 号、`file:line`、artifact/trace/screenshot 路径），不写段落；result 必须是谓词态（`tests green`、`reverted`、`pixel-diff 0`、`INCONCLUSIVE`、`open`）。→ 判据：**点不开、对不上的证据，等于把结论写成传闻**。
-- **★只记决策点与检查点，不记每个动作**：选定的分叉、带验证结果的单元完成、转向/回滚及其触发、暴露的阻塞、修好的闸门；循环任务按迭代各一行；琐碎自明动作跳过。新 run 接旧台账时首行 `phase=start`，并写明它没写的那段 `ts` 范围。→ 判据：**流水账会淹没真正需要复核的转折点**。
-- **★追加不改写；错判用新行覆盖**：错误调用只能新增一行说明“原行作废 + 实际发生了什么 + 可解析指针”，历史行永久保留。→ 判据：**能改历史就能伪造一致性**；审计要看的正是“当时为什么那么想、后来怎么纠偏”。
-- **★交付前拿台账对 transcript 逐段审计，再做跨模型复核**：每个 run 从其 `start` 行到下一个他 run 的 `start` 行为止；逐行核对是否真发生、evidence 是否能解析到所声称的内容；漏记的分叉/回滚/放弃要补行。然后让另一厂商模型的子代理只读台账与 transcript，标出弱证据、未证明的验证、事后看冒险的选择、用户会漏看的缺口；结尾用 `Attention` + `reviewed by <model>` 呈现，`No flags` 合法但模型名不能省。→ 判据：**自审不算复核**；没有独立读者，台账只会重复作者的盲区。
-- **与既有 trace/observability 条目的分工**：已有条目管工具调用、时序、输入输出与指标；本条补**决策/理由/证据指针/谓词结果、追加式纠偏、对 transcript 的审计与跨模型复核**，重叠约 30%，独有增量 >70%。→ **提升层**：工作流（长跑任务的可审计交接）/ 可复用 Skill（决策台账模板与复核清单）。触发词：decisions.tsv、one row per decision、evidence pointer、result predicate、append-only、supersede、audit against transcript、reviewed by、Attention。
-
+## r1221A-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1221C-2 · 指标必须绑定决策，评估分四维，修错先定位层级（来源：Dify《How to Monitor and Evaluate AI Agents in Production》`https://dify.ai/blog/ai-agent-monitoring-and-evaluation`，2026-12-10 r1221C 本轮实拉；逐串命中 `Choose Metrics That Lead to Decisions` / `Each metric should inform a decision` / `Technical completion and task success must remain separate` / `Outcome evaluation` / `Trajectory evaluation` / `Policy evaluation` / `Operational evaluation` / `Where should the fix live`）
 - **★六组指标各绑一个决策，没决策的指标不建**：可靠性（success / timeout / tool failure / retries→执行路径是否可靠）、性能（端到端时延 / 节点耗时→用户在哪等）、质量（完成度 / grounding / 相关性 / 规则遵守→是否达到任务标准）、行为与安全（被拒动作 / 异常工具使用 / 审批变化→是否越界）、成本（token / 模型花费 / 工具费→成本为何变）、业务结果（解决率 / 采纳 / 周期→是否创造有用结果）。→ 判据：**没有绑定决策的指标是仪表盘装饰**；先问“这个数变了我要做什么”，答不出就删。
 - **★评估四维分开：outcome / trajectory / policy / operational**：结果对不对、路径是否用了对的工具且步骤可接受、是否守住数据与审批边界、是否满足时延/成本/可靠性/升级限制；离线用代表任务+难题+历史失败+高风险场景，线上用生产交互+抽样复核+用户反馈+下游结果，自动 evaluator 必须用领域专家校准。→ 判据：**只看最终答案流畅度，会把“走错路径但碰巧答对”当成成功**。
@@ -496,3 +490,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★放开过滤后仍测不到**：Bias-Lexicon 把拒答判成"干净"，纳入后**反而缩小**它报的差距；HurtLex 看似捕捉到差距，追下去是词表里 "can" 命中了 "I can't"；LLM judge 大多把拒答判成"无偏"。**没有任何一个工具识别出"拒答率本身的差距"**。
 - **★判据**：① 报告任何"差距/通过率"时，先报**拒答率与丢弃率**（按组分别报），别只报打分结果；② 拒答率差距要单列成指标，不要指望偏见词表或 judge 顺带发现；③ 换词表/换 judge 提示词治不了覆盖缺口——缺口在打分之前。
 - **判重**：与既有"judge 校准/评分表缺陷"重叠约 45%（都属评测口径），增量是 **过滤即覆盖决策 + 拒答率按组单列 + 词表把拒答判干净的伪影**。**提升层**：工作流（评测报告必报项）／可复用 Skill（评测清单加"丢弃清单"）。**触发词**：refusal 不算分、覆盖缺口、拒答率差距、丢弃清单、Bias-Lexicon 伪影。
+
+## r1467A-1 · 过程闸只到结构为止：三档召回 50.6→75.0→93.7%，剩余漏检只能靠独立校验（来源：arXiv 2612.08011《TraceGate》，2026-12-20 实拉 abs 摘要）
+- **★过程闸只能证明"路径完整"，不能证明"结果正确"，且三档召回差距是量出来的**：TraceGate 在 235 条本地 trace（15,153 事件 / 3 种来源格式）上，用 192 条结构干净 trace 生成 1,242 个确定性故障用例并保留每条的非目标上下文；只看任务终态（outcome-only）召回 **50.6%**，加平铺事件序检查到 **75.0%**，上到 typed trace 图结构完整性 **93.7%**（F1 **0.968**，95% 分组 bootstrap **0.962–0.972**）。→ 判据：**先分层再谈分数**——终态绿是最弱的一档，事件序是中间档，图结构才是可用档；把"任务成功"当评测结论等于漏掉一半故障。
+- **★剩下的 6.3% 漏检全是"结构与 success 标志都合法的静默工具输出篡改"**：这是结构检查的天花板，不是调参能补的洞。→ 判据：**凡涉及语义正确性或副作用声明，必须挂独立校验器或显式弃答（abstention）**；结构通过只能写"路径完整"，不能写"结果正确"。
+- **评测集先修四类脏数据再谈分数**：遗留的来源标签、从 metadata 反推的生命周期事件、未配对的工具调用、"任务已完成但内部含失败信号"。→ 判据：**先列出这四类在自家 trace 里的出现次数**；未清理的语料上比分数，比的是标注噪音。
+- **提升层**：工作流（三段式过程闸）/ 可复用 Skill（trace 图检查清单）。触发词：outcome-only 假绿、事件序检查、trace 图完整性、静默工具输出篡改、结构通过≠语义正确、弃答兜底。

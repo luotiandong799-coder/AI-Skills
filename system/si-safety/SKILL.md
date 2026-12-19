@@ -1,7 +1,7 @@
 ---
 name: si-safety
 description: "全局安全治理（Safety/Security Intelligence）。当任务涉及个人文件安全（删除/清理/扫描高危目录）、技能入库合规门禁、git 强推与 push 红线、私密信息不入公开仓、AI-native 威胁建模（STRIDE/ATLAS/OWASP）、模型权重与 pickle 供应链安全、本地文件去重与 Windows 迁移到 D 盘 junction、跨 AI 工具同守安全规则时使用。是 13 模块中 SI 的载体。"
-version: 1.64.0
+version: 1.65.0
 module: SI
 modules: SI
 ---
@@ -92,14 +92,7 @@ modules: SI
 ## 下沉批次（r1052B 三节：自动发现配置只给无害子集 / 凭据不进模型上下文 / 防护自报 best-effort，共 3 节，KB-only；全文见 references/knowledge-base.md）
 ## r1054B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1054C · 外部扩展的错误按"出口"分级脱敏：对外一条 ≤240 字符的干净消息，对内保留原文（来源：agent-browser.dev/plugins.md 14,198B / `6008e10ffd46`；逐串命中 `reads one JSON request from stdin and writes one JSON response to stdout` / `omits plugin response error text and unsupported protocol values from diagnostics` / `at most 240 characters with no control, bidi, or line-separator characters` / `Raw \`error\` text and plugin stderr stay redacted` / `does not sandbox them`）
-
-- **★插件是"单请求单响应"的本地可执行文件，能力必须自报**：stdin 读一个 JSON 请求、stdout 写一个 JSON 响应；manifest 声明 capabilities，没有 manifest 时必须显式 `--capability`，**不按 README 猜它能干什么**。→ 判据：**引入外部扩展先让它自报能力面，再决定给不给它位置**；"装上了"不等于"知道它能碰什么"。
-- **★什么放核心、什么做成插件，分界线是"变更速度 + 依赖面"**：验证码、云浏览器、vault、厂商登录这类带第三方 API/凭据/快速变化对抗的，放插件；浏览器驱动这类稳定原语留核心。→ 判据：**每加一个依赖就问"它多久变一次、坏了会不会拖垮核心"**；答案越不稳定，越该隔离在进程边界外。
-- **★错误脱敏按出口分级，不是一刀切**：凭据解析、浏览器启动与 launch mutation 的错误，**省略插件返回的错误文本与不支持的协议值**；插件可 opt-in 一条 `userMessage`（trim 后非空、≤240 字符、无控制符/bidi/行分隔符）；原始 `error` 与 stderr **始终 redacted**；而 manifest 发现与 `plugin run` **保留细节**。→ 判据：**面向用户/进日志的出口要脱敏，开发者排障出口要保真**——一个出口全脱敏就查不出，全保真就泄密。
-- **★脱敏不是隔离，配置不是保险箱**：插件仍是受信任的本地可执行文件，redaction 不提供沙箱；API token、vault token、密码不要写进插件 `args`，走厂商 CLI 登录、keychain、环境或会话机制。
-- **提升层**：工具（插件契约与脱敏）/ 工作流（扩展信任面分级）/ 可复用 Skill（"按出口分级脱敏"）。触发词：stdin one JSON request、manifest capabilities、--capability no-manifest、error text omitted、userMessage 240 characters、stderr redacted、plugin run keeps details、does not sandbox。
-
+## r1054C · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1055A · 回放文件不是第二个凭据库：只存占位符，秘密值一律打码（来源：agent-browser.dev/network 30,752B / `5c9b0d2051d8`，2026-12-03 r1055A 实拉；逐串命中 `It never saves cookies, authorization, or token and CSRF headers. Each run reads cookies from the live session` / `A value typed into a secret field is stored as {{secret}} and listed in redactedSteps` / `Values shorter than three characters are still params but are not replaced inside request URLs and bodies` / `Any request that carried the value ... is dropped from the flow` / `a credential query parameter, such as token, access_token, csrf, auth, apikey, signature or password` / `pagination cursors like pageToken are kept`）
 - **★认证材料不进回放文件，只从活会话取**：保存的流程**从不写 cookie、`authorization`、token 与 CSRF 头**，每次运行读当前浏览器的 cookie。→ 判据：**回放文件能否被单独拿走复用**——能，就说明它把凭据复制了一份；"为了方便离线跑"而存 auth 头是红线。
 - **★输入值只有两种归宿：参数占位符或打码**：`fill/type/inserttext` 的每个值要么变成命名 param（文件里只留 `{{name}}`，运行时 `--param` 传入），要么进 `redactedSteps`；密钥字段判定不只看 `type=password`，还包括 `autocomplete` 的 `current-password/new-password/one-time-code/cc-*`，以及 name/id/label/placeholder/aria-label 含 `pass/secret/otp/pin/cvv/card`。→ 判据：**"字段没标 password 就不算密码"是漏判**——按语义信号多路判定。
@@ -491,3 +484,11 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★运行期三道**：① 要求编译（读数据前）；② 信任传播（按工具 spec 推断输出各部分的信任级别，只让可信部分改要求）；③ 安全 harness 在**每个改状态调用前**对照当前要求校验，违规就回反馈让 agent 改，而不是静默放行或整单终止。判定环节**没有任何模型读不可信内容**。
 - **★判据**：给工具输出分级时按"写入方"分层（用户/系统/第三方站点），不要让模型读一遍再"感觉是否安全"；数据依赖的参数不要提前锁死，锁"前置条件"和"允许的写入面"。
 - **判重**：与既有"工具输出视为数据非指令"重叠约 40%（都属于间接注入防御），增量是 **信任随写入方 + 读数据前编译要求 + 只让可信部分细化要求 + 调用前 harness 校验回环**。**提升层**：工作流（防御顺序）／可复用 Skill（要求 DSL 骨架）。**触发词**：trust follows writer、requirement compilation、trust propagation、state-changing call 校验、间接注入。
+
+## r1467A-2 · 工具回执出进程、事后叙述按回执核：三缺口与 96.15% 实盘检出（来源：arXiv 2611.27095《Epistemic Guard》，2026-12-20 实拉 abs 摘要）
+- **★三个运行时缺口各有名字，别再统称"幻觉"**：① **动作虚构**（action fabrication）——工具失败/超时/根本没跑，事后叙述却写成了副作用；② **来源坍缩**（provenance collapse）——未验证的模型叙述或网页文本与真实工具输出混进同一条持久记忆；③ **镜像回声放大**（syndicated echo amplification）——同一原文的多份镜像满足了"多源互证"。
+- **机制（可借的最小集）**：回执代理放到**进程外**（stdio MCP 代理），Ed25519 私钥完全出进程；写 RFC 6962 Merkle 日志并做 AER-1 回执转换；事后叙述在 CPU 上用小编码器逐条对回执（4 个模型共 279.48 MB，监管路径仅 82.67 MB，**0 GPU**）；记忆写入按 **7 个来源域**设闸；镜像按逐字/轻改相似度折叠。→ 判据：**"动作是否发生"只认回执，不认叙述**；密钥与校验器都不该和被测模型同进程。
+- **数字（防自欺用）**：200 个 Merkle 叶篡改回执 **100%** 拒；AER-1 摄入 58/58、导出 50/50；40 次注入故障 wire call **100%** 验出、100 并发 append **0** 密钥泄露；**100%** 未授权记忆写入被拦；N=250 冻结 trace 准确率 **93.2%**、热中位 **17.9 ms**（单句 8.62 ms、冷启 921.8 ms），比 12–14B GPU judge 高 **6.4–6.8** 点且快 **4.26–4.5×**；N=60 实盘危险检出 **96.15%** / 准确 **76.67%** / FPR **38.24%**（较仅 Stage-1 **+18.34** 点，p=0.001）。
+- **★FPR 38% 是明码标价的代价**：误报高的场合不能"全拦"，要分级——高置信才阻断，中置信标注后放行，低置信只记录。→ 判据：**先定误拦成本再定阈值**，别把研究里的 96% 检出直接当生产可用。
+- **豆包环境的最低可行版**：无自建代理时，每次工具调用留可核对回执（时间、参数摘要、返回码、产物路径），事后陈述逐条对回执；同一事实的多条"独立来源"先查是否同源改写。
+- **提升层**：工具（回执核对）/ 工作流（记忆写入闸、镜像折叠）/ 可复用 Skill（三缺口 checklist）。触发词：动作虚构、事后叙述、来源坍缩、镜像回声、回执出进程、记忆写入闸、按域 gate。
