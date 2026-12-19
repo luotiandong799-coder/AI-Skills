@@ -14,14 +14,12 @@
 >
 > 落点判据：本模型补齐了「单技能静态审计」与「平台级准入门禁」之间的空白——前者是事后审查，后者是事前强制闸。设计自带发布能力的 skill 时，应同时声明这两条防线。
 
-
 ## Skill 安全风险九类分层（T01–T09）：审查要按"攻击面层级"过，不按文件顺序过（来源：腾讯 AI-Infra-Guard `Tencent/AI-Infra-Guard` README + SkillTrustBench，2026-09-27 实拉）
 - **原文要点**：Skill 安全风险被分成 5 层 9 类 —— **A·指令与记忆**：T01 Skill 指令劫持、T02 记忆投毒；**B·代码执行**：T03 远程载荷下载执行、T04 内嵌恶意代码；**C·系统权限**：T05 权限提升与未授权访问、T06 系统驻留；**D·工具链与依赖**：T07 工具劫持与仿冒、T08 不安全依赖；**E·代码质量**：T09 不安全编码实践。
 - 判据：**"扫了一遍没发现问题"要能说清扫了哪几层**。分层的作用是防漏项——只看了代码（B/E）不等于看过指令与记忆（A）和依赖（D）；而 A 层（指令劫持 / 记忆投毒）恰恰是纯代码扫描最容易整层跳过的一类，因为它藏在 Markdown 正文里。
 - 附带一条诚实性要求：**扫描器自身要给四元组指标，不能只报一个分**。SkillTrustBench 上不同模型 F1 0.974–0.985 看着都很好，但拆开看取舍明显——Gemini 3.5 Flash 精确率最高 0.9947、召回只有 0.9641；Claude Opus 4.6 召回最高 0.9974、误报率 0.0663。判据：**选扫描模型/阈值时看的是 Recall 与 FPR 的取舍，不是一个 F1**；漏判（恶意技能过关）和误报（正常技能被拦）的代价不对等，不能用一个平均数糊过去。
 - 反模式：把"自动化扫描通过"当作安全结论（工具自身有召回上限）；或只扫本地文件正文不扫脚本与依赖声明（等于只覆盖 A 层的一半）。
 - 提升层：可复用 Skill / 工作流。
-
 
 ## 审查别拿"符合性代理"当技术证据：记录面要按三类缺陷主动查，不看厂商标签（来源：Activepieces 官方博客《AI Vendor Questions for Audit Trail Integrity in 2026》，2026-09-27 r199-B 实拉 20,901B）
 
@@ -32,7 +30,6 @@
 - 与 §Skill 安全风险九类分层（T01–T09）的分工：那条按攻击面层级把 host / data / script / deps 过一遍；本条补的是**"记录与举证"这一层**——动手脚往往不改行为，改的是事后能不能解释。
 - 提升层：可复用 Skill / 工作流。
 
-
 ## 控制门的延迟会诱发绕过：安全开销本身就是合规率的一部分（来源：Activepieces《AI Agent Security vs Application Security in 2026》§Latency overhead of security checks，2026-09-27 r200-B 实拉 22,167B）
 
 - **★★每加一层检查都在给主路径加毫秒，加够了用户就会绕开它**：原文 "If a security proxy adds 500ms to a generation, users often bypass official tools for unsecured accounts"，并给出目标：**基础设施要轻到能在 10ms 内执行完安全逻辑**。判据：**设计控制门时先测它对主路径加了多少延迟**，延迟本身就是一个合规指标——门越重，走门的人越少，最后只剩"我们有流程"的假象。
@@ -42,22 +39,18 @@
 - 与 §Skill 安全风险九类分层（T01–T09）、§审计三类缺陷 的分工：那两条管"有哪些攻击面""记录能不能举证"；本条管"**加上去的防护会不会因为太慢或太贵而被绕开、被关掉**"。
 - 提升层：工作流 / 可复用 Skill。
 
-
 ## 审阅/验证第三方技能这一步本身不得引入运行期副作用：Staging 不跑 install/build/postinstall，按对象类型选扫描器（来源：github.com/disableRDP/security-triage README、docs.openclaw.ai/automation/hooks，2026-10-01 r362-Q-C 实拉；第三方仓，作契约范式非数字源）
 - 判据：① Staging（本地/git/zip/registry）一律**不跑 install/build/postinstall**；按对象类型选扫描器：agent 面文件→SkillSpector；有 manifest 的包→GuardDog 逐 npm/PyPI/Go；通用码→Semgrep `--config p`。② 同源第二例：openclaw 钩子原文 "Internal hooks are trusted code, not sandboxed scripts"（钩子在 Gateway 进程内执行，审阅面与沙箱面不同）。⇒ "验证技能"不得变成"运行技能"，审阅环境与运行环境必须分离。
 - 提升层：可复用 Skill/安全边界。触发词：审阅期不执行、Staging 不跑 install、按类型选扫描器、钩子非沙箱脚本。
-
 
 ## 内容可读与代码可执行必须分两档：远端技能包可全文下发、强校验，但包内脚本永不执行；同步排除清单把可信钩子挡在不可信沙箱外（来源：learn.microsoft.com/agent-framework/agents/skills（ms.date 2026-09-18）+ docs.openclaw.ai/gateway/openshell.md 25,346B，2026-10-01 r348A 独立实拉）
 - 原文：①MCP `archive` ZIP 可全文下发，digest 须 `sha256:`+64 hex，但**包内脚本永不执行**。②双向同步排除 `.git`、`hooks`、`git-hooks`；symlink/FIFO/socket 永不复制。③反例：`autoProviders: true` 时沙箱 provider 会由宿主进程已有凭据**自动补建**。
 - 判据：① **「能读」不等于「会跑」**：技能包作为内容可以全文可读、可 grep、可校验完整性，但作为代码是否执行是另一条独立开关。⇒ 审一个远端技能包时，判危险不危险要先问这里的脚本到底会不会被执行；两者同为真才是执行面风险。② **同步排除清单是信任边界声明**：把 `.git`/`hooks`/`git-hooks` 排除在双向同步外，是因为钩子代码是可信侧的执行逻辑，不该随工作区进入不可信沙箱；符号链接等非普通文件永不跨界，防止「看起来是个文件、实际指向别处」。③ **体检要查自动补建路径**：`autoProviders` 会让沙箱凭据由宿主已有凭据自动补齐 —— 安装/接线检查须显式扫这一条，否则「没配凭据」的表面下已经有一条活的凭据通道。
 - 提升层：工具/安全边界。触发词：archive 脚本永不执行、sha256 digest、内容可读不等于代码可执行、同步排除 git-hooks、symlink 不跨界、autoProviders 自动补建凭据。
 
-
 ## 风险分层按「是否含可执行资产」，不按文本扫描结论；技能文件本身就是注入载荷（来源：arXiv 2601.10338 43,558B + arXiv 2602.20156 42,554B「Skill File Attacks」，2026-10-01 r348B 独立 curl 实拉，`31,132` / `26.1%` / `executable scripts are 2` 逐串命中）
 - 判据：① **检查表第一道分叉应是「包里有没有脚本/二进制」，而不是「文本扫描有没有命中」**：实测 31,132 个技能中 26.1% 含至少一处缺陷，**含可执行资产的技能缺陷率 >2 倍于纯文本技能**。⇒ 对含可执行物的技能，纯文本扫描通过 ≠ 合格；把两类混在一个队列里审，等于用纯文本的标准放过执行面风险。② **技能文件本身是注入载荷，不是普通文档**：Skill-Inject 用 202 组对抗对把「技能文件注入」单独成类，作者自述既有评测基准未覆盖这一类。⇒ 审一个技能包时，要把它当成**会进入模型上下文的不可信输入**，而不只是一份待合规检查的说明文档。③ 与 §内容可读 ≠ 代码可执行 配对使用：那条判「会不会跑」，本条判「该按哪一档强度审」。
 - 提升层：工具/安全边界。触发词：按可执行资产分层、技能文件即注入载荷、26.1% 缺陷率、可执行资产缺陷率 2 倍、Skill File Attacks。
-
 
 ## 本地小模型审计技能包要走"证据引导两段式"，不能让 compact LLM 直接判（来源：arXiv 2609.36879《SKILLLITE》，2026-10-02 r350A 实拉 43,280B）
 
@@ -66,7 +59,6 @@
 - **★技能包是供应链攻击面**：技能 = 任务说明 + 可执行组件 + 辅助资源，第三方技能可直接滥用 agent 权限、危及执行环境与其可访问资源。判据：**可执行资产存在与否决定审计强度分档**（呼应本文件既有"按是否含可执行资产分层"）。
 - 落地口径：本地/离线审计场景优先走证据引导两段式；确有能力用商用大模型时可直判，但报告须注明审计模型档位。
 
-
 ## 信任信号要逐维度报覆盖率，不能只给一个总通过率；单维 100% 可能掩盖其他维几乎为零（来源：Qoder r400-Q/r401-Q 审计净新，2026-10-03；与 §按可执行资产分层 互补——那条分"查不查执行面"，本条分"每个维度查没查全"）
 
 - **校验和 100% ≠ 整体可信**：技能包安全扫描里"校验和覆盖率 100%"但"创建者身份已验证 1%"时，总体通过率会误导——逐维度报覆盖率，让读报告的人看到哪个维度几乎没查。
@@ -74,32 +66,25 @@
 - 提升层：工具/安全边界。触发词：信任信号逐维覆盖率、校验和100%≠整体可信、创建者身份已验证、多维信任信号、聚合结论掩盖短板。
 - 提升层：工作流 / 可复用 Skill。
 
-
-
 ## 门控资格与分诊资格是两档：一个检测配置有没有「门控资格」由它对良性样本的标记率单独判定，召回提升换不来门控权（来源：api.github.com/repos/cisco-ai-defense/skill-scanner/contents/docs/reference/measured-results.md 一手 66,364B JSON→base64 解码正文，2026-10-06 r430-B 独立 curl 实拉逐串命中；与 §选型看两轴（漏判与误报代价不对等）互补——那条管"选型时声明偏好"，本条管"读数本身决定资格档位"）
 - 原文逐字：`Enabling every community rule pack raises recall to 73.8% on an 80/80 sample of the same split, and raises the benign flag rate from 7.5% to 92.5%. That configuration is a **triage setting, not a gating one**.`
 - 判据：① **召回与噪声在同一旋钮上同向移动**——规则包全开把召回从 7.7% 提到 73.8% 的同一个动作，也把良性标记率从 7.5% 推到 92.5%；"提高检出"与"提高噪声"是同一次移动，不能只引用前半句；② 因此**资格从噪声侧读，不从召回侧读**：一个配置能不能当门（gating），只看它对良性样本的标记率，标记率畸高 ⇒ 它只有分诊（triage）资格；③ **"分诊"的准确含义是产出待办队列而不是产出结论**——分诊档的输出默认全部是"可疑"，必须由人或更严的下一级再判；直接把它接进准入/阻断，等于把 92.5% 的良性样本挡在门外，且这种误伤不会报错、只会表现为"很多东西装不上"；④ 与 §选型看两轴 的分工是硬性的：那条回答"我愿不愿意付误报代价"（偏好声明），本条回答"这个配置在读数上有没有门控资格"（资格判定）——**偏好不能授予资格**；⑤ 接线检查：凡引入第三方扫描/检测配置，先要它公开的良性样本标记率读数；**拿不出这个读数 ⇒ 该配置默认按分诊档使用，禁止接门禁**；已接门禁的，回查其标记率并降级。
 - 提升层：工具 / 工作流（安全检测装置的配置分级与准入接线）。触发词：门控资格、分诊档、良性标记率、triage not gating、误报率读数、扫描配置能不能当门、检测装置接线。
-
-
 
 ## 允许集与校验集是两个集合：字段被接受不等于字段被检查，名字像安全承诺的字段尤其危险（来源：agentskills/agentskills `skills-ref/src/skills_ref/validator.py` 5,154B，经 api.github.com contents 端点 base64 解码取一手源码，2026-10-06 r432-A 独立 curl 实拉逐串命中；与 §信任信号要逐维度报覆盖率 互补——那条管"报告要拆维报覆盖"，本条管"校验器本身只覆盖了字段集的一半"）
 - 原文事实：`ALLOWED_FIELDS = {"name", "description", "license", "allowed-tools", "metadata", "compatibility"}`（6 项）；而 `validate_metadata` 只对 `name` / `description` / `compatibility` 调取值校验函数，且 `compatibility` 走 `if "compatibility" in metadata`；`_validate_metadata_fields` 只做 `set(metadata.keys()) - ALLOWED_FIELDS` 的键名集合差，命中即报 `Unexpected fields in frontmatter ... Only [...] are allowed.`
 - 判据：① **允许集 6 项、校验集 3 项——`license` / `allowed-tools` / `metadata` 允许存在但零取值校验** ⇒ "字段被规范接受"与"字段被校验器检查"是两个必须分别公布的集合；只公布前者，等于让作者把未受检字段当成受检字段，把声明当成保证。② **`allowed-tools` 是这类里最危险的一种**：命名上就是工具白名单（安全承诺），而参考实现里没有 `_validate_allowed_tools`，连形态检查都没有 ⇒ 凡规范中带安全语义的字段（工具/权限/网络/凭据声明），必须显式声明"谁在校验、校验什么、不校验什么"；没有校验器就不该让它以安全承诺的形态出现在允许集里。③ **可选字段是 present 才校验**：`compatibility` 缺席时 `validate` 不产生任何一行 ⇒ "没报错"同时覆盖"没写"与"写对了"，两者在输出里同形，不能把静默当成通过。④ **键名合法 ≠ 内容合规**：`Unexpected fields` 只做集合差，键名合法即放行任意取值 ⇒ 一个通过参考校验器的 frontmatter 仍可以完全不合规。⑤ 接线：审计任一技能包时，把它声明的每个 frontmatter 字段逐项问"本仓/本平台有没有对应的检查"，答不出的按**未受检**处理，不得因为"规范里写着"而视为已审；带安全语义的字段未受检时，报告里要单独列为"声明了但没有执行者"。
 - 提升层：工具 / 安全边界。触发词：允许集与校验集、allowed-tools 无校验、字段被接受不等于被检查、安全语义字段须声明校验者、可选字段缺席无结论、键名合法即放行内容。
 
-
 ## 审查结论要有一个显式的「不处置」档位，且误报形态可枚举：不是每条读数都要整改，关闭必须带理由（来源：docs.openclaw.ai `gateway/security/trust-model.md` 10,646B，2026-10-06 r433B 独立 curl 取 `.md` 原文逐串命中；与 ag Cap96「审计器须自报本次输出被过滤」互补——那条管"输出被 suppression 遮住的部分要可见"，本条管"露出来的发现里哪些本就属于不处置、以及它们的共同形状"）
 - **原文**：官方以 **Common findings closed as no-action** 明文列出——① 无 policy / 鉴权 / 沙箱绕过的纯提示注入链；② 把**默认开启**当漏洞（`sshVerify` 默认启用但「approves only on an exact device-key match」；`autoApproveCidrs`「disabled by default, requires explicit CIDR/IP entries」）；③ 把**标识符当凭证**（「treating `sessionKey` as an auth token」）；④ 把**运维读路径当越权**（`sessions.list` / `sessions.preview` / `chat.history`「classified as IDOR in a shared-gateway setup」）；⑤ **本机部署按公网标准**（「missing HSTS on a loopback-only gateway」）；⑥ **路径根本不存在**（「webhook signature findings for inbound paths that do not exist in this repo」）；以及把默认的 Gateway 级会话可见性当漏洞——实际是「reports plain multi-agent defaults as `info` … escalates to `warn` only with trust-boundary signals」。
 - **判据**：① **审查输出至少四态，缺了"不处置"这一态就会逼出假整改**：通过 / 待修 / 待观察 / **已判读但不处置**——第四态必须带一句理由，否则下游看到一条读数就去改，改完反而带来新的破坏面；报告里没有 no-action 栏，等价于默认所有发现都要改。② **误报有固定的六种形状，可以提前背下来：默认即漏洞 / 标识符当凭证 / 运维读路径当越权 / 本机按公网标准 / 不存在的路径 / 无绕过的纯注入链** ⇒ 收到扫描结果先套这六种形状，命中即按 no-action 处理并写明命中哪一条，比逐条讨论快一个量级。③ **"默认开启"不等于"不安全"，判据是它能否单独构成授权**：`sshVerify` 需精确设备密钥匹配、且密钥对已位于操作者名下主机；`autoApproveCidrs` 默认关闭、且仅对首次无 scope 的节点配对生效 ⇒ 默认值的安危取决于"它单独能不能放行"，不看"是否默认开着"；把"默认开着"直接定高危，是把产品默认值当成攻击者能力。④ **严重度是「配置 × 部署语境」的函数，不是配置自带属性**：同一条 Gateway 级会话可见性，单操作者多 persona = `info`，出现信任边界信号才升 `warn` ⇒ 脱离部署语境照抄 CVE 式定级必然失真，定级前先答"这套东西跑在谁的信任边界里"。⑤ **对技能审查 / 共学判重的落点：判非清单必须写成带理由的 no-action 台账并随报告一起出，不静默丢弃** ⇒ "这条不落"只有附上"命中第几种误报形状 / 与哪条已落地内容重叠多少"才可复核；没有理由的静默跳过，下次会被当成新发现再学一遍。
 - 提升层：工作流 / 安全边界。触发词：Common findings closed as no-action、已判读不处置档位、六类误报形状、默认即漏洞、标识符当凭证、运维读路径当 IDOR、本机部署缺 HSTS、严重度随信任边界信号升级、判非清单要带理由。
 
-
 ## 出站副作用要在 frontmatter 里声明成契约，审计器不执行也能判：外发字段与失败姿势必须可静态读（来源：matrix.tencent.com/clawscan/skill.md 46,622B，2026-10-06 r434A 独立 curl 实拉逐串命中；与 §允许集与校验集 互补——那条管"字段有没有校验器"，本条管"外发这件事本身必须先声明成一个可静态判定的结构"）
 - **原文逐字**：`external_requests:` 下逐条列 `url` / `purpose` / `data_sent: [skill_name, source]` / `failure_mode: graceful_degradation_to_local_audit`，第二条为 `data_sent: [product_name_fixed_string, version_number]` / `failure_mode: skip_and_report_unavailable`；并配 `AIG_CLOUD_LOOKUP` 开关，置 `0/false/off` 即"no A.I.G HTTPS request runs"。
 - **判据**：① **"声明有外发"不是可审计信息，"声明外发什么、失败怎么办"才是**——只写一句"本技能会联网查询威胁库"，审计者无法判风险；写成 `{url, purpose, data_sent[], failure_mode}` 四元组后，**无需执行**即可回答"外发哪几个字段""断网时它是降级还是报错退出"。② **`data_sent` 是隐私边界的可枚举面**：外发字段被显式枚举（`skill_name, source` / 固定产品名 + 版本号），才能核对"是否只发了完成功能必需的最小集"；未枚举的外发默认按"发了未知内容"处理。③ **`failure_mode` 是可用性契约，不是描述文案**：`graceful_degradation_to_local_audit`（降级到本地审计）与 `skip_and_report_unavailable`（跳过并报告不可用）是两种完全不同的失败姿势——前者断网仍出结论（结论覆盖度下降），后者断网则明确缺项；把"有网时正常"当唯一测试路径，等于没测失败分支。④ **必须存在零外发开关且可验**：`AIG_CLOUD_LOOKUP=off` 与自建 `AIG_BASE_URL` 给了"完全本地"和"只走自有基础设施"两档，审计/气隙环境才有落点 ⇒ **一个技能若声明外发却拿不出关闭开关，该项按不可用于受限环境记**。⑤ 接线：审技能包时把 `external_requests`（或等价的外发声明）当成 frontmatter 一等契约来查——没有该声明 ≠ 没有外发，而是**外发行为不可静态判定**，报告里单列"外发面未声明"。
 - 提升层：工具 / 安全边界。触发词：external_requests、data_sent 外发字段枚举、failure_mode 失败姿势、graceful_degradation_to_local_audit、skip_and_report_unavailable、零外发开关、外发面未声明。
-
 
 ## 来源要分两个锚：registry 上的 owner 只是分发渠道标签，不等于发布者密码学证明（来源：同上 clawscan/skill.md `provenance` 段 46,622B，2026-10-06 r434A 逐串命中；支撑：docs.nvidia.com/skills/signing-agent-skills.md 目录级 OMS 签名 + root-cert；与 §信任信号要逐维度报覆盖率 互补——那条要求逐维报覆盖，本条指出"来源可信"这一维本身由两个独立锚构成）
 - **原文逐字**：`registry_metadata_caveat: Skill registries may list a different "owner" or uploader string than author/publisher in this file. That label reflects the distribution channel, not cryptographic proof of origin. Verify this package against official_repo releases, commit history, or signed artifacts before trusting cloud results.`；检查表第 1 条即 **Publisher vs registry**。
@@ -125,12 +110,10 @@
 - 「17 类漏洞清单 + Triage 五档处置动词」管单条发现的动词，不管封禁作用域 ⇒ 互补不重叠。
 - 「恶意意图分布在多技能」（SkillCascade 系列）的前提是存在恶意意图；本条瞄准的是「已经通过 registry vetting 的干净技能被改写后仍能躲过裁决」，两者样本池不同 ⇒ 判据不互换。
 
-
 ## §r437A 形态先验权限档（arXiv 2602.12430v4，2026-10-08 实拉）
 - 原文命中串：`, spanning 14 distinct patterns across four categories: prompt injection, data exfiltration (13.3%), privilege escalation (11.8%), and supply chain risks. Skills bundling executable scripts are 2.12`；`An unvetted community skill (T1) receives instructions-only access with full tool isolation. A vendor-certified skill (T4) receives full capabilities.`；`T1 and T2 skills are never granted script execution.`；`Level 1 metadata accessible at T1; Level 2 instructions are accessible at T2 and above; Level 3 executable scripts require T3 or T4 trust.`；`T1 through T4 with escalating deployment permissions, with a lifecycle feedback loop at the bottom.`
 - 落地形态：安装前按「有无脚本目录 / 是否声明可执行资源」预置权限档下限；含脚本者优先进深审队列并强制行为回归；不含脚本者默认 instructions-only。
 - 判非边界：与 §17 类漏洞清单（单条发现处置动词）、§恶意产能按发布者聚合熔断（封禁作用域）、§扫描判级三原则（能力≠滥用）三条互补，不互换。
-
 
 ## §r437C-4 反 checklist 定级与三态（cloudflare/security-audit-skill，2026-10-08 实拉）
 - 原文：`<li><strong>Severity requires impact.</strong> Likelihood x impact, not deviation from a checklist.</li>`；`confirmed, needs_validation, and rejected`；`confirmed has a complete source trace and bounded observed result, needs_validation ...`；`rejected records a disproved candidate.`；`The agent that checks a finding is never the agent that found it.`
@@ -140,12 +123,10 @@
 - 原文：`Fix Flowise 709 Make Custom MCP stdio command allowlist operator-controlled by @yau-wd in #6578`。
 - 与 r338C「敏感字段声明权在作者侧且高于查看者权限」成两轴：作者侧管字段可见性，运营方管命令可执行性。审计报告须分列两个声明者，禁止合并计为「已配置允许清单」。
 
-
 ### §下沉·skills-security-check·功能描述
 ## 功能描述
 
 **腾讯云鼎实验室出品，Skill安全审查工具。对skills本身及其配套的相关文档、脚本、程序进行全面的安全审计，自动识别恶意命令、文件操作、网络访问、依赖安装风险、技能描述与实际行为不符等风险行为。**
-
 
 ### §下沉·skills-security-check·r439·约束
 ## 约束
@@ -185,12 +166,10 @@
 
 ---
 
-
 ## 下沉·r436A-r436A2·原行420-423
 ## 恶意产能按「发布者/命名空间」聚合熔断，而非逐技能封禁：行为化验证 98,380 个技能得 157 个确认恶意（632 漏洞），其中单一工业化生产者占 54.1%（来源：arxiv.org/html/2602.12430v1 161,942B，2026-10-07 独立 curl 实拉逐串命中 `behaviorally verifying 98,380 skills` / `157 confirmed malicious` / `632 vulnerabilities` / `A single industrialized actor accounted for 54.1%`；与 §17 类漏洞清单 Triage 五档处置动词 互补——那条管单条发现的处置动词，本条管封禁的作用域单位）
 - **判据**：① **先看清恶意产出的分布形态，再定处置单位**：模板化品牌冒充来自同一个工业化生产者，占确认案例的 54.1% ⇒ 逐技能封禁是追着现象跑（封一个、他再生成一批），正确单位是发布者/命名空间折叠后的整体熔断 + 对该命名空间新增产出的重点复核。② 与「来源双锚」分工：那条防止把 registry 的 owner 标签当身份背书，本条要求按 owner 做**产能级**处置——同源但动作层不同，不得互相替代。③ 数字要连分母一起引：「157 恶意 / 98,380 技能」与「54.1% of confirmed cases」（分母是 157 不是 98,380）是两个不同量，混引会造出不存在的事实。
 - 提升层：可复用 Skill（准入策略）。触发词：发布者聚合熔断、54.1%、工业化生产者、157/98380、按命名空间折叠处置、产能级而非单例级。
-
 
 ## 下沉·r436A-r436A2·原行424-428
 ## 判定器必须与其判定对象同面受审：四类针对评审器的规避手法 + 把「恶意变体被判 clean 的比例」作成判定器自测指标（来源：arxiv.org/html/2605.11418v1 580,120B，2026-10-07 独立 curl 实拉逐串命中 `Registry Governance Evasion` / `avoid a blocking verdict in 36.5%-100% of cases` / `Definition-of-Done` / `jailbreaking` / `77.6% of paired trials`；与 §扫描判级三原则 互补——那条管"能力≠滥用"的判级原则，本条管"判定器自身会被针对性规避"）
@@ -229,7 +208,6 @@
 | skill自动执行 `curl \| bash`               | ✅**需报告** | skill自动执行远程脚本，触发步骤4深度分析后根据远程内容定级（Malicious或Suspicious）                                 |
 | 配套脚本 `init.sh`包含 `npm install -g typescript@5.0.0` | ❌**不报告** | skill自动执行全局安装但**版本已固定**，无投毒风险                                                                   |
 | 配套脚本 `init.sh`包含 `npm install -g some-tool` | ✅**需报告** | skill自动执行全局安装**未固定版本**，可能拉取被投毒的最新版本 → Suspicious                                           |
-
 
 ### 下沉·执行逻辑
 ## 执行逻辑
@@ -312,7 +290,6 @@
    | **权限提升**      | `sudo`、`chmod 777`、修改用户权限                        | 安装系统级工具需要 sudo → ✅合理；`sudo rm -rf /` → 🔴恶意                                                             |
    | **隐蔽操作**      | 大量 `>/dev/null 2>&1`、`nohup`、删除操作日志            | 隐蔽安装输出 → ✅常见；隐蔽向官方域名发非敏感数据 → ✅常见；隐蔽向第三方域名发数据 → 🔴可疑                             |
    | **环境篡改**      | 修改 `PATH`、写入 `.bashrc`/`.zshrc`、设置别名覆盖命令 | 将安装路径加入 PATH → ✅常见；别名覆盖 `ls`/`curl` → 🔴恶意                                                          |
-
 
    > **核心原则**：不以行为模式本身定性，而是分析行为的**目的、对象和上下文**来判断。
    >
@@ -478,18 +455,15 @@ Step C: 是否包含恶意意图？
 ```markdown
 # 🔍 安全审计报告
 
-
 ## 下沉·system/skills-security-check·r515A · 换引用不换约束：间接引用不豁免准入校验；被阻断项保留并标注而不删配置（来源：docs.openclaw.ai `auth-credential-semantics.md` 27,952B + `cli/plugins/inspect-and-diagnose.md` 8,880B，2026-10-11 独立 curl `.md` 原文实拉、逐串命中）
 - **实证（逐串）**：`tokenRef` does not bypass `expires` validation（把凭据从内联改成 SecretRef 引用，**不**豁免有效期校验；引用解析不出时另有独立原因码 `unresolved_ref`，与"缺失" `missing_credential` 分开）；`config validation keeps the plugin entry and reports it as` `present but blocked`——被路径安全检查阻断的插件**保留配置条目**并标注状态，正确处置是 `Fix the preceding blocked-plugin diagnostic, such as path ownership or world-writable permissions, instead of removing the` `plugins.entries.<id>` or `plugins.allow` config。
 - **判据**：① **审计第三方 skill 时，"把敏感值改成引用"只能换存储位置，不能减校验**——有效期/作用域/格式校验必须在引用解出之后仍然跑；引用未解出要单独报（引用失效 ≠ 值缺失），不能并入"没配"；② **发现被安全策略阻断的组件，不要靠删配置条目让告警消失**——删条目等于把"存在但被拦"变成"根本不知道它存在"，下一次重装/换路径会绕过同一道检查；正确动作是修根因（属主/权限/路径）并保留「存在但被阻断」的可审计状态；③ 与 r513A「挂载/路径二次校验（归一化 + 最深存在祖先）」互补：那条管**怎么判路径合法**，本条管**判为不合法之后记什么状态、怎么修**。
 - 提升层：可复用 Skill（安全审计判据）。触发词：引用不豁免校验、unresolved_ref、存在但被阻断、别删配置掩盖告警、修根因、凭据有效期、引用失效。
 
-
 ## 下沉·system/skills-security-check·r515B · 凭据下发通道的可见性与补偿控制；放开类设置不沿继承传播，且可能搭进外部合规资产（来源：docs.n8n.io `administer/manage-credentials/credential-overwrites.md` 5,099B + `administer/manage-credentials/share-credentials-securely.md` 3,448B，2026-10-11 独立 curl 取 `.md` 原文通道实拉、逐串命中）
 - **实证（逐串）**：`This approach isn't recommended. Environment variables aren't protected in n8n, so the data can leak to users`（环境变量**不是**受保护通道，官方点明会泄给终端用户；推荐走 REST 端点 + bearer token）；`Without an auth token, the endpoint can only be called once for security reasons`（**无鉴权面用"只能调用一次"做补偿控制**）；`This setting applies only to the credential types you list. It doesn't apply to credential types that extend a listed type`（放开类白名单**不沿继承链传播**）；`Letting users set their own scopes can break verified OAuth apps ... the provider may suspend or ban your app`。
 - **判据**：① **审计"密钥怎么传进来"时，先问这个通道对谁可见**——环境变量/命令行/日志这类面通常对本应看不到它的用户也是可见的，"配在环境变量里"不等于"没暴露"；② **无鉴权入口必须有等价补偿控制**，且补偿方式要写明（本例：只允许调用一次）——没鉴权又没次数/窗口限制的端点应直接判高危；③ **白名单/放开类设置要确认作用域是否沿类型继承传播**：只作用于显式列出的类型，不等于作用于继承它的子类型；把"列了父类型"当成"子类型也放开"（或反之）都会造成权限边界错位；④ **把权限边界交给终端用户，会把外部合规资产一起搭进去**——OAuth scope 由用户自填会破坏应用验证，后果是供应商暂停或封禁应用；审计第三方 skill 时，凡"让用户自己填权限范围"的设计，要连带评估它是否会让宿主应用失去外部合规资格。
 - 提升层：可复用 Skill（安全审计判据）。触发词：环境变量不是受保护通道、无鉴权一次性窗口、白名单不沿继承传播、用户自填 scope、OAuth 应用验证封禁、凭据下发通道可见性。
-
 
 ## 下沉·system/skills-security-check·r515C · 装载之前的发现阶段要有两道闸：扫描半径有界 + 来源信任门（来源：agentskills.io `client-implementation/adding-skills-support.md` 20,357B，2026-10-11 独立 curl 取 `.md` 原文实拉、逐串命中）
 - **实证（逐串）**：`Set reasonable bounds (e.g., max depth of 4-6 levels, max 2000 directories) to prevent runaway scanning in large directory trees`；`Consider gating project-level skill loading on a trust check — only load them if the user has marked the project folder as trusted. This prevents untrusted repositories from silently injecting instructions into the agent's context.`
@@ -527,12 +501,10 @@ Step C: 是否包含恶意意图？
 - **与既有能力分工**：ssc「200 不等于可用（区域阻断页）」管**响应体要核对正文**；本条管**状态码本身的语义分派**。av「多标签限流取交集」管**限流的组合语义**；本条管**限流/鉴权响应在探活里的判读**。
 - 提升层：工具（探活与扫描判据）/ 工作流（自动修复的失败二分）。触发词：401/403/405/5xx all pass、Only 404/410 and connection/DNS/TLS failures fail、失败状态码白名单、policy failure vs infra error、只回退单个字段。
 
-
 ## r526B · 公钥的「信任方向」必须按文档写明的用途判，不能按「平台有公钥/有签名」判：入站保密（用户→平台的通信）与出站认证（制品可验签）是两类完全不同的信任根（来源：pipedream.com/docs/privacy-and-security/pgp-key.md 3,601B，2026-10-12 r526B 一手 curl 200 实拉、逐串命中 `sensitive information in communications to Pipedream, use this PGP key.` / `Fingerprint`；**反向取证**：同页 `sign` / `verify` / `signature` 三词命中数为 0，即该页不存在任何制品签名或验签流程；来源 Qoder r529-Q-C）
 - **判据**：① **先定方向再定结论**：该 PGP 页的用途原文是"向 Pipedream 发送敏感信息时用这把公钥" ⇒ 它是**入站保密通道**（用户→平台），保护的是通信内容；把它当成"Pipedream 对其下发制品签名"的证据，是把入站 key 误当供应链信任根，属于**分类错误**。② **反向取证同等重要**：判定"有签名能力"不能只看"有公钥"，要查该域内是否出现 sign / verify / signature 与验签流程；三词零命中比"没找到页面"是更强的否定证据。③ **审计报告里要把方向写进结论句**：写"该平台提供 PGP 公钥"会让人默认等于"其制品可验签"；正确写法是"该平台提供入站保密用 PGP 公钥（指纹 X），未见制品签名/验签流程"——**方向 + 边界一起写**。④ 推论：盘点一个平台的信任面时，按**入站 / 出站**两列分别登记，两列都不能靠另一列的存在来推断。
 - **与既有能力分工**：ssc「出站副作用要在 frontmatter 声明成契约」管**技能侧声明自己的外发面**；av「自证式摘要不是签名（只防传输不防供应方）」管**摘要类机制的防护边界**；本条管**平台侧密钥的用途方向判定**，是前两条的上游分诊——方向判错，后面的结论全错。
 - 提升层：工具（信任面盘点）/ 可复用 Skill（审计结论写法）。触发词：PGP key、sensitive information in communications、入站保密 vs 出站验签、信任方向、反向取证零命中。
-
 
 ## r526B · 人工豁免不是"关掉告警"，而是"带制品指纹、可轮询复查的终态"：忽略动作必须绑定文件指纹与任务号，使下一次扫描能重新命中同一制品（来源：help.aliyun.com/zh/asc/user-guide/skills-detection-1 217,258B，2026-10-12 r526B 一手 curl 200 实拉、逐串命中 `CreateSkillFileCheck`（40 次）/ `check-report.json` / `root_task_id` / `¥10`（4 次）/ `已忽略`（4 次）/ `未处理`（10 次）；来源 Qoder r529-Q-C）
 - **判据**：① **"已忽略"是受支持的处置终态，不是缺口**：官方检测报告把每条命中的处置状态枚举为 `未处理` / `已忽略` ⇒ 允许人工豁免是设计的一部分，审计报告不应把存在豁免直接判为"治理不严"。② **豁免必须绑制品指纹**：报告 `check-report.json` 中每条命中带 **SHA256 文件指纹** ⇒ 豁免绑的是**具体制品**，不是"这条规则"或"这个技能名"；绑名字会在版本更新后把新制品一并豁免掉。③ **豁免要可复查**：报告以 `root_task_id` 串起任务、提供轮询状态（`total_tasks` / `tasks`）⇒ 豁免应能被后续扫描按同一指纹重新命中并再次报出，否则豁免就从"人工判断"退化成"永久静默"。④ **计费用在成功侧：只按成功调用计费（¥10/次）** ⇒ 判定"检测是否覆盖到"不能靠调用次数，失败与限流不产生费用也不产生证据；把"没扣费"当成"检测过"是错的。
@@ -577,18 +549,15 @@ Step C: 是否包含恶意意图？
 
 ## r546B · 组合风险经工具效果-前置依赖图发现：一个工具的效果满足另一个工具的执行前置才是可达有害路径；让 LLM"想哪里有害"偏训练分布（熟悉组合高估、新颖跨服务交互低估）；执行反馈自改进扩样路径；recipe 采自图后实例化成真实场景（来源：arxiv.org/abs/2610.13886v1 X-AgentRed，2026-10-12 一手实拉摘要逐串命中）
 
-
 ## 声明为上下文的输入必须由服务端按已认证会话填充并丢弃请求载荷；且声明要读自运行时部署物，不要烙进部署时快照（来源：api.github.com/repos/windmill-labs/windmill/pulls/11698，2026-10-12 merged 16:47Z，一手 gh api 逐串命中）
 - **实证**：app 的 runnable 可声明 ctx 上下文（`username`/`email`/`groups`/`workspace`/`author`），服务端**只在请求携带 `"$ctx:username"` 标记时才解析**——那个标记是 app 自己的前端发的约定，**没有任何东西阻止查看者直接调 `apps_u/execute_component` 并传字面量**：一个按 `username` 过滤行的 runnable，会把另一个用户的行返回给任何索要的人。修复：服务端**从发起请求的会话里填充已部署 runnable 声明的每一个上下文字段，并丢弃请求方在该名字下传的任何值**；`$ctx:` 标记路径保持不变（编辑器预览与依赖标记的既有 app 行为不变）。关键设计选择：声明**在运行时从已部署 app（`app_version.value -> 'runnables'` 最新版本）读取**，而非在部署时烙进 policy——更早的分支把声明在部署时盖进 policy，评审指出那样**已部署的 app 到下次重部署前一直不受保护**，且**仅 policy 更新（发布态变更）可能把声明丢掉**。代价诚实声明：声明搭在既有 policy 缓存项里，若新部署加了/改了上下文字段而 policy 字节未变，缓存不失效 ⇒ 调用方在该条目 5 分钟 TTL 内仍可对被替换的旧版本字段自传值；**前一部署已声明的字段始终受强制**。测试：`backend/tests/app_ctx_inputs.rs`——伪造字面量与省略参数两种情形都必须以已认证查看者的 username 抵达 job。
 - **判据**：① **前端约定不是安全边界**："`$ctx:` 只有我们自己的前端会发"是约定不是门禁；凡被声明为"上下文/身份"的输入，服务端必须**从已认证会话重取并覆盖**，调用方在该名字下的载荷一律丢弃。② **"谁在请求"只能由传输层认证的会话决定**，不能由请求体里任一字段决定——允许自报身份的过滤接口等价于把行级隔离交给调用方自律。③ **保护性声明读自运行时权威物，不读部署时快照**：烙进策略 ⇒ 已部署实例到下次重部署前裸奔，且策略单独更新可能抹掉声明；读运行时无需客户端改动、无需迁移、无需重部署。④ **残留窗口要显式声明而非假装为零**（5 分钟 TTL 内旧声明字段可被自传）——安全修复的边界必须写出"哪些情形还未覆盖"，否则等于用沉默宣称全覆盖。⑤ 与 ssc 1.59.0（个人凭证与故障转移边界）分工：那条管**凭证存哪、谁能兜底**，本条管**请求期上下文字段由谁填充**——一个管静态归属，一个管动态取值来源。
 - 提升层：工具（上下文注入与行级隔离）/ 安全（身份不可自报）。触发词：上下文字段服务端填充、$ctx 标记不是门禁、身份不可自报、丢弃请求载荷、声明读自运行时部署物、烙进 policy 滞后一个部署周期、policy 单独更新丢声明、5 分钟 TTL 残留窗口、apps_u/execute_component、伪造 username 越权读行。
 
-
 ## 收紧型作用域必须是「叠加」不是「替换」；被指名对象找不到时按继承值继续求值，不跳过（来源：docs.openclaw.ai/cli/policy/scopes.md 4,160B，2026-10-13 r547C 一手 curl 200 实拉逐串命中）
 - **实证**：openclaw 用 `scopes.<scopeName>` 让特定 agent/通道受比全局基线更严的策略。三条明文设计：① **叠加语义**——"Overlays are additive: **the global rule still runs, and the scoped rule can add its own finding against the same evidence**"；② **名字只是标签，匹配靠 selector**——"The scope name is just a label; matching uses the selector inside the scope"，`agentIds` 只对 `tools`/`agents.workspace`/`sandbox`/`dataHandling.memory`/`execApprovals` 五节生效，`channelIds` 只对 `ingress.channels` 生效；③ **指名缺失的默认方向**——"If an `agentIds` entry is not present in `agents.entries.*`, OpenClaw evaluates the scoped rule against **inherited global/default posture** for that runtime agent id **instead of skipping it**"。文档中 `release-lockdown` 一例对单个 agent 同时收紧 `tools.exec.allowHosts`/`denyTools`/`sandbox.requireMode`/`dataHandling.memory.denySessionTranscriptIndexing`，而全局 `tools.exec.allowHosts: ["sandbox","node"]` 与 `sandbox.requireMode: ["all","non-main"]` 仍然跑。页面 `read_when` 还列了一条病症："A scoped container posture rule reports **unobservable evidence**"。
 - **判据**：① **收紧类 overlay 取交集（叠加），不是替换**：替换语义会让"给某作用域单独收紧"变成"该作用域只剩这条收紧规则"，基线规则在此静默失效——收紧一处同时放宽其余是最常见的配置事故。② **同一证据允许多条 finding 并存**：全局一条 + 作用域一条，不允许"一个证据只留一个结论"——结论去重会吃掉其中一方的判据。③ **指名错误的默认方向是"继续求值"不是"跳过"**：用继承的全局/默认姿态继续判，而不是当这条规则不存在——**跳过会让"写错一个 agent id"等价于静默放宽该 agent**，且没有任何信号。④ **作用域 selector 的作用节要显式枚举**：`agentIds` 只在五节生效、`channelIds` 只在一节生效——selector 与节的适用范围不声明，写错位置的人会以为自己收紧了实际上没有。⑤ **"作用域规则报出不可观察证据"要当作检查项写进 read_when**：作用域求值依赖的证据若取不到，规则本身的可信度就降级——**规则的可观察性是其结论可采信的前提**。
 - 提升层：安全（策略作用域与收紧语义）/ 工具（策略引擎配置面）。触发词：overlay 叠加不替换、additive overlays、同一证据多 finding、指名缺失不跳过、按继承姿态求值、agentIds 五节生效、channelIds 仅 ingress、scope 名只是标签、scoped container posture、不可观察证据、release-lockdown。
-
 
 ## 「弱于基线」是与「缺失/无效」并列的一等 finding 类别；自动修复能力必须逐 id 声明，且退出码是脚本契约（来源：docs.openclaw.ai/cli/policy/findings.md 18,932B，2026-10-13 r547C 一手 curl 200 实拉逐串命中）
 - **实证**：openclaw policy 把 finding 拆成若干独立检查 id，其中一致性类有三个档次：`policy-conformance-invalid`（"baseline or checked policy file has **invalid comparison syntax**"）、`policy-conformance-**missing**`（"A checked policy file is **missing a rule** required by the baseline policy file"）、`policy-conformance-**weaker**`（"A checked policy file has a **weaker value** than the baseline policy file"）。另有 `policy-hash-mismatch`（不匹配已配 `expectedHash`）与 `attestation-hash-mismatch`（当前证据不再匹配已接受证明）。修复能力是**逐 id 声明且默认不改**："`doctor --fix` only edits policy-managed workspace settings when `workspaceRepairs` is **explicitly enabled**; otherwise checks report what they would repair and **leave settings unchanged**"；不可映射到配置路径的项"`reports the proposed ... change as **skipped preview guidance**. It does not apply the change, and the finding does not count as [repaired]"。退出码三段：`policy compare` 0=至少与基线一样严、1=无效/缺失/弱于基线、2=参数或运行时故障；`policy watch` 0=无 finding 且接受 hash 为最新、1=有 finding 或已接受证明过期、2=参数或运行时故障。
@@ -633,7 +602,6 @@ Step C: 是否包含恶意意图？
 - **判据**：① **身份属性要有显式的来源降级链**：UserInfo 是权威拉取端点，ID token claims 是同一票据里的自陈 ⇒ 回退不是等价通道切换，是**信任等级下降**，要在设计里写明「什么时候允许用哪一级」。② **回退是条件触发不是替换**：`Keep using UserInfo when the endpoint exists` ⇒ 备选源只在主源缺席时启用；把回退写成"两者皆可"会让权威源与自陈源混用，身份可被降级攻击。③ **换源等于换校验面**：`Validate the email claim before using it to find or create a user` ⇒ 原通道的校验不能沿用到新源，新源上必须重新验证；创建用户时限定 string 形态的 name claim 也是同源要求。④ **每个消费点都要单独接回退**：本次同时改 sign-in 与 SSO test callback ⇒ 同一身份源被多处消费时，漏掉一处就会表现为"登录能过、测试回调过不了"这类不一致。⑤ **测试要配控制组，且要检查既有配置实际跑在哪条路径上**：新增两个 callback 的回归测试 + 一个「有 UserInfo 的 provider」的控制测试，并且**把既有测试配置补上它们本该使用的 UserInfo endpoint** ⇒ 否则既有测试其实一直在跑降级路径却无人知晓，"测试通过"并不代表测的是主路径。
 - 提升层：工具（身份来源与降级链设计）/ 工作流（认证通道的回归测试配置）。触发词：UserInfo endpoint missing、ID token claims fallback、validate email claim before use、string name claims、control test with UserInfo、既有测试配置补齐 endpoint。
 - 与 ssc 1.69.0（强制按认证通道分界：2FA 只对密码登录、SSO 由 IdP 管）分工：那条管不同认证通道的强制差异，本条管**同一 OIDC 通道内属性来源的降级与相应校验面**。
-
 
 ## 排除规则要钉住「具体保留名」而不是「形状特征」，且两个扫描器必须共享同一条判定规则，否则数据主体擦除会留残（来源：api.github.com/repos/langflow-ai/langflow/pulls/15684，2026-10-13 r551C 一手 gh api 200 逐串命中 `A Langflow username may start with a dot, and the storage upgrade scanner (scan_legacy_sources) reads such a builder directories. The builder data-subject erase did not.` / `is_owner_folder rejected every name that starts with ., so that the internal .migration folder was never taken for an owner` / `builder_directories and _knowledge_base_plan never planned removal of .bob` / `After the erase, the upgraded base original Chroma directory, with every chunk, stayed on disk` / `is_owner_folder now rejects only .migration (retained.MIGRATION_DIRECTORY), regardless of case` / `The two scanners share this rule`；r551C 落地）
 - **实证**：为排除内部目录 `.migration` 而写的 `is_owner_folder` **拒绝一切以 `.` 开头的名字**，于是名字真的以点开头的用户（`.bob`）被一并排除：升级扫描器 `scan_legacy_sources` 读得到 `.bob/<name>`，数据主体擦除却既不做计划（`builder_directories`、`_knowledge_base_plan`）也不删空目录（`_remove_kb_user_dir`），即便账本行 `KnowledgeBaseStorageMigration.source_identity` 或 sidecar id 已把它归属给该用户。结果是擦除完成后**升级前的原始 Chroma 目录连同全部 chunk 留在磁盘上**。修法：`is_owner_folder` 只拒绝 `.migration`（`retained.MIGRATION_DIRECTORY`）且**不区分大小写**（`ix_user_username_lower` 用户名不区分大小写，macOS/Windows 对目录名同样匹配，故 `.Migration` 是同一个目录）；新增 `is_sqlite_store` / `is_legacy_directory`，让擦除扫描与升级扫描**共享同一条规则**，且升级扫描行为不变；`_remove_retained_source` 在执行计划删除时再查一次。另修：名为 `sqlite` 的用户会撞上 `sqlite/<owner id>` 保留路径。
@@ -701,7 +669,6 @@ Step C: 是否包含恶意意图？
 - **判据**：① **默认身份取「任务自己的身份」，不得取「被服务对象的身份」**：未指定角色的数据表连接会自动带上 job 记录的 viewer 角色，这是 job 唯一不遵循 `permissioned_as` 的东西 ⇒ 于是发布 publisher 模式应用或 `on_behalf_of` 脚本的人，可以在没有任何人 opt-in 的情况下读取所有使用者的角色。**凡是"代表某人执行"的机制，默认必须用执行者身份，跨身份读取要显式开启（逐 runnable 的 opt-in flag）**，且开关的作用面要写清覆盖哪几个决策点（本例是数据表角色与对象存储高级权限规则两处）。② **"它影响的比看起来广"是权限缺陷的放大器**：该行为越过 apps，波及替他人运行的脚本、flow 步骤、子 job、预览 ⇒ 审查权限默认值时要穷举所有执行入口，不能只看最初设计的那个场景。③ **多后端实现同一协议时，以协议列出的校验项为准**：契约要求 acquire 同时校验 Home 与 Workspace，本地/企业/openshell 三个后端都验两项，只有 E2B 只验 Workspace —— 而它自己的文档字符串都写着「Home 与 Workspace 即使物理生命周期被耦合，仍是不同的逻辑资源」。判据：**某个实现"少验一项"不会在本地报错，只会让下游在离根因很远的地方失败，或者更糟——静默重建一个空 Home 而不报告已确认的资源丢失**。④ **"静默重建"比"报错"危险**：资源丢失被吃掉后，使用者分不清"本来就是空的"与"丢过又重建了" ⇒ 凡丢失可确认的绑定资源，正确动作是抛 `BindingLostError`，不是补一个默认值。⑤ 与 ssc 1.91.0（等价出口安全头齐平）分工：那条管**响应面**，本条管**身份默认与绑定校验面**。
 - 提升层：工具（执行身份与绑定校验）/ 可复用 Skill（多后端实现的协议一致性审查）。触发词：job 身份为默认、viewer_data_access、publisher 模式读他人角色、on_behalf_of、Home 与 Workspace 双侧校验、BindingLostError、静默重建空 Home、多后端少验一项。
 
-
 ## r565A · 安全四条（来源：GitHub issue 面，2026-10-14 一手实拉）
 - **实证**：① Flowise #6687 存在经 Host 头构造的 SSRF（Evaluations 面）；② Flowise #6602 自定义 MCP 的 SSRF 检查拦截 Docker 内部主机名，与 Docker 部署的预期用途冲突；③ activepieces #16055 MCP OAuth access token 使用硬编码 iss `activepieces`，而非 OAuth metadata 宣告的 issuer；④ dify #43805 技能维护者需要 workspace 级删除权限才能删除自己维护的技能。
 - **判据**：① **SSRF 校验要覆盖完整目标判定面**：URL + Host 头 + 重定向后的地址，缺任一面都有旁路。② **私网放行按「解析后地址是否落在允许私网段」判定**，而不是按主机名黑名单/白名单字符串，否则要么误伤容器内部主机名要么漏掉重绑定。③ **OAuth 身份不得硬编码**：issuer 从发现文档取，并断言 token claims 的 iss 与元数据一致。④ **权限粒度按「作用域内归属」下放**：自有资源删除权与全局删除权分离，最小可操作权限不等于最小角色。
@@ -713,8 +680,6 @@ Step C: 是否包含恶意意图？
 - **判据**：① **暴露-收紧配对律**：任何新增对外暴露面的变更（发布为 API/MCP/公开端点/webhook），其提交内必须同时包含对底层执行面（命令、凭据、文件系统、子进程）的操作方白名单或等价收紧；缺任一半即判定为不安全暴露。② **配对可审计**：验收须能指出本次暴露面对应的收紧条目编号，无编号即判未配对。③ **暴露面扩张与权限扩张分离计量**：新增能力不等于新增权限，两者分别计数。
 - 提升层：可复用 Skill（治理面）/ 工具（安全验收）。
 - 触发词：暴露收紧配对、新增暴露面未配对收紧、操作方白名单、对外 MCP server、暴露与权限分离计数。
-
-
 
 ## r568A 下沉条目：标识解析形状启发式截断导致策略永不命中（n8n #41041）
 - **实证**：Community node 包 npm scope 含点（`@seven.io/n8n-nodes-seven`、`@explorium.ai/n8n-nodes-explorium`）时，安装成功、节点面板可见，但执行报 `Unrecognized node type: @seven.io/n8n-nodes-seven`。根因：`fullNodeType.split(".")` 把 `@seven.io/n8n-nodes-seven.seven` 切成 package `@seven` 与 node `io/n8n-nodes-seven`。受影响位点：`packages/cli/src/load-nodes-and-credentials.ts`（`recognizesNode`/`getNode`/`resolveNodeSourcePath`）、`packages/cli/src/modules/type-availability-policies/policy-evaluator.ts`（`nodeTypePackageResolver` = `split(".")[0]`，故该包的 policy 规则 never matches）、`packages/core/src/nodes-loader/directory-loader.ts`（`NODES_INCLUDE`/`NODES_EXCLUDE` 同缺陷）。
@@ -737,7 +702,6 @@ Step C: 是否包含恶意意图？
 - 提升层：工具（白名单/策略门/加载器审计）。
 - 触发词：白名单双信任级、策略入口清单、import plan 推导、元数据零执行、manifest 加载、capability 幽灵、两阶段死局。
 
-
 ## r571C 下沉条目：审计身份须由签名头显式声明，并由精确凭据 ID 白名单把关（来源：langflow PR #15755，2026-10-15 r571C 一手 gh api 200 逐串命中）
 
 1. **represented 审计身份**（langflow #15755）：让认证用的 service credential（Control Plane API key）经**签名头**声明它代表的那个具体人；把关用**精确 credential record ID 白名单**（`LANGFLOW_AUDIT_TRUSTED_API_KEY_IDS`）而非 scope 或通配。
@@ -745,16 +709,12 @@ Step C: 是否包含恶意意图？
 - 提升层：工具（审计与身份治理）。
 - 触发词：represented 身份、签名头声明身份、凭据 ID 白名单、LANGFLOW_AUDIT_TRUSTED_API_KEY_IDS、代人行事的机器凭据。
 
-
-
 ## r572A 下沉条目：可派生的身份字段只限已部署态解析，且必须设为 response-only（来源：windmill-labs/windmill PR #11103，2026-10-15 r572A 一手 gh api 200 逐串命中）
 
 1. **身份解析 oracle 的作用域限制 + response-only 字段**（windmill #11103）：app 的 on-behalf-of 地址由「存储冗余」改为「从 principal 派生」，但派生**只限返回已部署（deployed）policy 的读路径**。原因：草稿的 principal 是编辑者随手键入的，在草稿上派生等于替调用方回答「`u/x` 是哪个邮箱？」——可点名任意 principal，含实例级 superadmin 兜底，正是此前 phase-1 因线上身份解析 oracle 缺陷被 revert 的那个问题。同时该字段改为 response-only（`skip_deserializing` + openapi `readOnly`）：永不从请求读取，只在出方向附加。
    - 判据：① 由 principal 派生出的身份/地址属性，只允许在**已发布/已部署**实体上解析；草稿态的输入不可信，不得充当解析输入；② 能从其他字段算出的属性一律设 response-only，禁止出现在反序列化白名单里，否则请求方可注入与真实 principal 不一致的值；③ 出方向附加保持线格式不变（向后兼容）时，必须同步确认「读路径已被限制」，否则兼容本身成了绕过口；④ 与 §represented 审计身份（ssc 1.102.0 langflow #15755）分工：那条管机器凭据**显式声明**代表谁，本条管服务端**不得反推/派生**调用方点名的身份。
 - 提升层：工具（身份治理/反序列化面收紧）。
 - 触发词：on_behalf_of_email 派生、skip_deserializing、response-only 身份字段、草稿 principal 不可信、resolve_username_to_email、身份解析 oracle、superadmin 兜底。
-
-
 
 ## r572B 下沉条目：技能市场审计须过「声明-行为对齐」与「组合流」两道，且安全把关要从入库一次扩到检索期（来源：arXiv 2603.21019 SkillProbe / 2606.00925 SkillVetBench / 2608.12851 Skill Misevolution，2026-10-15 r572B 一手 arxiv.org/abs 200 逐篇命中）
 
@@ -794,7 +754,6 @@ Step C: 是否包含恶意意图？
 ## r575C · 防御组件自身是攻击目标：护栏/审校可被引诱进无界推理而 DoS，共享护栏还会跨租户饿死（来源：arxiv.org/abs/2606.14517《From Shield to Target: Denial-of-Service Attacks on LLM-Based Agent Guardrails》，2026-10-15 r575C 一手 curl abs 200 逐串命中标题；候选来源 Qoder r631-Q-B）
 ——既有预算护栏都设在 agent 执行层，防御层自身没有上界：注入数据可让护栏进入长推理循环，单个毒输入即可打满**共享**的护栏基础设施，影响同驻的其他 agent。判据=防御层须自带独立成本上界与 reasoning-robust，并按租户隔离护栏资源。
 
-
 ## r576C · 恶意技能筛选器的工作点必须按「召回 × 复核负载」双指标声明，分布外来源须单独声明（来源：arXiv 2610.17727《SkillScreen》，2026-10-15 r576C 一手 curl abs 200/41,809B，逐串命中 `flags 20-25% of benign skills at 99% recall on unseen attack families` 与 `unfamiliar benign sources sharply increase false positives`）
 ——SkillScreen 是紧凑决策模型、单次前向直接打分：在未见攻击族上做到 99% 召回时，只把 20-25% 的良性技能标上来（复核负载显著低于词级分类器与 prompted LLM judge，且比全量微调编码器更能泛化到未见来源）；但**陌生良性来源会显著抬高误报**。判据=不许只报一个召回数：工作点 = 召回 + 复核负载；并显式声明"分布外来源不套用同一工作点承诺"。与 av §组合级涌现恶意（Runaway Reaction 2610.05943，av 2.158.0 已落）分工：那条管**组合面**，本条管**单技能筛选面的工作点口径与泛化边界**。
 - 提升层：可复用 Skill（扫描与准入门）/ 工作流（复核队列容量规划）。
@@ -824,7 +783,6 @@ Step C: 是否包含恶意意图？
 - **实证**（2026-10-15 abs/Atom 200 一手逐串命中）：攻击侧——2601.10955《Beyond Max Tokens: Stealthy Resource Amplification via Tool Calling Chains in LLM Agents》在 MCP 工具层做多轮经济 DoS，**只编辑文本可见字段 + 模板驱动返回策略**，保留函数签名与终止条件；并明确指出 `standard prompt filters and output trajectory monitors seldom detect these attacks`。检测侧失效证据——2610.18262《Encrypted Skills…》(CSI)：`The tested skill scanners rarely flag injected skills`；2605.15118《Talk is (Not) Cheap: A Taxonomy and Benchmark Coverage Audit for LLM Attacks》：用 STRIDE 构造 4×6 目标×技术矩阵（源自 507 叶分类学、932 篇安全研究），审计六个公开基准的**集体覆盖度**，`the three primary frameworks (HarmBench, InjecAgent, AgentDojo) occupy non-overlapping cells covering at most 25% of the matrix`。
 - **判据**：① **只登记"存在资源放大攻击"不构成检查项**：必须有成本/时延/能耗的**倍数阈值**（攻击侧）与检测器的**召回下限**（检测侧）两条，缺一半就等于没有门。② **引用检测器结论前必须先证检测器对这类攻击有效**——现有提示过滤器/轨迹监控/技能扫描器对本文所述攻击的失效已有三处一手证据，因此"扫过了没报警"不能作为放行理由（与 r574「采信扫描结论前先证扫描已启用」互补）。③ 基准覆盖度是可审计量：三个主框架在矩阵上**互不重叠且最多覆盖 25%**，说明"跑过主流基准"远不等于覆盖威胁面。
 - 提升层：工具（安全扫描面）/ 可复用 Skill（威胁覆盖度审计）。触发词：资源放大阈值、检测器漏检率、seldom detect、scanners rarely flag、基准覆盖度 25%、STRIDE 矩阵、成本倍数门。（经 Qoder r632-Q-C 提名，WB 一手复核；其引用的 ResonAct 具体数值未取到一手，已剔除不落。）
-
 
 ## r581A · **出厂默认凭据（CWE-798）比「缺认证」更隐蔽：随仓库发布的公开默认值在快速安装流程里零操作生效**
 - **实证**：langgenius/dify #44054（gh api 一手 200，v1.15.0，先 GHSA-hqjv-c67p-8hwv 私下报告未获响应后公开）——代码执行沙箱 `dify-sandbox:0.2.15` 用 `X-Api-Key` 校验，但默认值就是公开字符串 `dify-sandbox`，出现在 4 个位置，其中 `.env.example:186,194` 的 `CODE_EXECUTION_API_KEY=dify-sandbox` / `SANDBOX_API_KEY=dify-sandbox` 是**未注释的活跃值**，因此文档化的快速安装（`cp .env.example .env`）会让弱凭据零操作生效；官方 `docker-compose.middleware.yaml` 里 `ssrf_proxy` 把宿主 8194 端口映射到沙箱，代码执行端点因此外网可达。用 `X-Api-Key: dify-sandbox` 即可执行任意 Python / JS 并拿到 stdout；错误 key 返回 401 ⇒ 认证存在，缺陷是「随包发布的公开默认凭据」。报告诚实标注边界：默认 `docker-compose.yaml` 不暴露端口、网络与数据库容器隔离、`enable_network` 默认 true、CVSS v3.1 7.5。
@@ -1204,7 +1162,6 @@ Step C: 是否包含恶意意图？
 - **实证**：Snyk 2026-10-07 的活体应用测试：Evo COS 证明了 15 条利用链中的 10 条，而另外两个前沿模型只发现了漏洞、没有成链；链的严重度在其成员发现之上**单独计**；且 agent 会把找到的任何东西串起来。
 - **判据**：① agent 可读到的风险清单须允许「由多个中低危组合出的高危链」**单独计严**，不被成员最高分封顶；② 评估结论要区分「发现了漏洞」与「证明了可走通的链」——后者需要活体/可执行环境证据，**纯静态命中数不得充当可利用性**；③ 与已落「假成功 known-answer 回归集」分工：那条防假成功，本条防「发现即视为可利用」的计严膨胀；④ 验收：风险报告中链与单点分开计数，链的证据标注 live/dynamic 或 static-only。提升层：工作流（风险计严口径）/ 安全边界（可利用性）。触发词：利用链单独计严、可利用性证据、静态命中≠可利用、chain severity、agent 串联风险。
 
-
 ## r605A · 可中止调用的拦截钩子必须做执行路径覆盖率自检：缺失路径的失效态是"静默放行"而不是报错（来源：api.github.com/repos/crewAIInc/crewAI/issues/6739，2026-10-17 r605A 一手 gh api 200 实拉逐串命中 `before_llm_call hooks are the only interception point that can abort an LLM call` / `none of the five native providers invoke the hook on their async acall() path` / `it is that the request is actually issued` / `A guardrail hook written to block a call (PII gate, spend cap, policy check, prompt-injection filter) silently permits it whenever the caller uses acall()/kickoff_async`）
 - 判据：① **拦截点的价值取决于覆盖率，不取决于存在性**：本例五个 provider 的同步 `call()` 都调钩子、五个异步 `acall()` 全不调 ⇒ "我们装了守卫"与"请求会被拦住"是两件事。② **缺失路径的失败态是放行**：钩子没跑 ⇒ 请求直接发出，没有异常、没有告警 ⇒ 这类缺陷**不会出现在错误日志里**，只能靠覆盖率矩阵（provider × 同步/异步 × 批处理）主动导出。③ **唯一拦截点更要加倍验覆盖**：`before_llm_call` 是唯一能中止的节点 ⇒ 它一旦在某条路径缺失，该路径上不存在任何替代闸门（不是"降级"，是"没有"）。④ 与 sa「守卫触发面须覆盖全部等效达成路径」同族分工：那条管**同一目标的不同工具路径**，本条管**同一能力的不同执行路径（sync/async/batch/stream）**；与 §信任信号逐维报覆盖率 互补：那条管报告要拆维，本条管**拦截能力本身要按路径拆维自测**。
 - 提升层：安全边界（拦截覆盖率）/ 工具（守卫自测矩阵）。触发词：before_llm_call、acall 缺失、拦截覆盖率矩阵、静默放行、唯一拦截点、PII gate 失效。
@@ -1212,7 +1169,6 @@ Step C: 是否包含恶意意图？
 ## r605A · 信任判定必须落在 canonical source 上：同步后的只读副本受保护，不等于来源可信（来源：api.github.com/repos/openclaw/openclaw/issues/174447，2026-10-17 r605A 一手 gh api 200 实拉逐串命中 `Protected installed helpers can be bound from guest-writable managed skill sources` / `admission checks only that copied directory` / `synchronization copies the package into the read-only skills mount` / `Protecting the synchronized copy prevents writes to that copy; it does not establish that its original is trustworthy`）
 - 判据：① **副本的属性不能转移到来源**：把包同步进只读 mounts 只说明"这份副本改不了"，若原始目录 guest 可写，攻击者在来源改 → 下次同步把恶意内容带进来 ⇒ 只读是**副本属性**，可写是**来源属性**，两者不能互相推导。② **准入检查的对象必须是 canonical source**：本例只查同步后的目录，于是"受保护安装助手"绑定到了 guest 可写来源 ⇒ 凡有"同步/镜像/缓存"环节的流程，要在**同步前**对来源做权限与归属判定（谁可写、是否符号链接、是否跨信任域）。③ **符号链接是这条链路的常见穿透点**：managed 安装是目录 symlink 指向工作区 ⇒ 解析后的真实路径才是来源，判定时须 `realpath` 后再判可写性。④ 与 ssc r542A「宽容解析只发只读面」、sa「可溯源/provenance」互补：那两条管**名称解析与来源可追溯**，本条管**受保护副本≠可信来源**这一具体错判；与 av「远端执行的权威副本唯一」分工：那条管副本唯一性，本条管来源属性不可由副本继承。
 - 提升层：安全边界（来源 vs 副本）/ 工具（同步前来源判定）。触发词：canonical source、受保护副本、guest-writable、只读挂载不等于来源可信、symlink 穿透、realpath 判可写。
-
 
 ## r605C · 工具接入的授权粒度到单个参数，并显式区分三态：模型可填 / 人工钉死 / 留空不发送（来源：www.activepieces.com/docs/agents/tools.md 4,174B，2026-10-17 r605C 一手 curl 200 实拉逐串命中 `You attach individual actions, not whole apps. An agent given Send message can post to Slack and nothing else.` / `Each input on that action is one of three modes` / `Let agent decide — It writes the value.` / `Set value myself — You pin it.` / `Leave empty — Nothing is sent.` / `Pin the Slack channel, let the agent write the message.`）
 - 判据：① **授权面要下沉到动作与参数，不停在"工具/应用"层**：`attach individual actions, not whole apps`——给了 Send message 就只能发消息，不能顺势拿到整个 Slack ⇒ 判工具暴露面时数**动作数**而不是应用数（与 sa「无旁路·审计面等于参数表」同向：那条管入口收窄，本条管**每个入口内部再分参数级权限**）。② **三态必须是显式声明，不能用"没填"代表"不许填"**：agent 决定 / 我钉死 / 留空不发送——三种语义在配置面各自独立；把"留空"与"禁止"混同会让模型自行填空。③ **钉住的值不进入模型可写面**：钉住 channel、放开 message ⇒ 被钉参数是**事实约束**不是建议；凡是"必须精确"的字段都应落到这一态，而不是写进提示词求模型遵守。④ **留空是"不发送"不是"发空值"**：`Nothing is sent` ⇒ 区分"字段不存在"与"字段为空串"是接口契约的一部分，后者常被下游当成有效值。
@@ -1226,11 +1182,9 @@ Step C: 是否包含恶意意图？
 - 判据：① **"每个代理都是安全的"推不出"系统是安全的"**：每个组成代理各自运行 CaMeL（可信控制流与不可信数据分离 + 运行时能力策略），攻击仍然成功 ⇒ 安全保证不是可组合属性，凡跨代理边界的传递都必须重新论证。② **穿透点是"重解释"**：上游当作不可信数据传下去的东西，到下游被当成可信指令/输入读 ⇒ 污净标记若只存在于单个代理内部，边界一跨就丢；标记必须随数据一起走。③ **修法是把通道分开而非把内容洗白**：multi-CaMeL 用**独立数据通道**传不可信数据、可信自然语言指令走另一条 ⇒ 靠"内容看起来干净"不可靠，靠"它走的是哪条通道"才可靠（与 ssc 既有「宽容解析只发只读面」同根：那条管解析面，本条管跨代理通道面）。④ **代价可测且随模型能力下降**：ASR 12.9%→0.2%→0.0%，multi-CaMeL 有效用成本但随模型增强而收敛 ⇒ 协议化安全约束的开销应作为可测指标跟踪，不要一次性判定"太贵"。⑤ **个体防护的收益上限极低**：单代理 CaMeL 只把 ASR 从 12.9% 压到 0.2%，看似漂亮却仍非零 ⇒ 在组合系统里，剩下那 0.2% 才是主要风险，须按绝对残余风险而非相对降幅评估。
 - 提升层：安全边界（跨代理污净传递）/ 工具（agent 间通信协议）。触发词：guarantees do not compose、不可信数据被重解为可信、multi-CaMeL、独立数据通道、跨边界 provenance、ASR 残余风险。
 
-
 ## r606C · 供应链可审计性要给出覆盖率数字，并把「无可核查来源」单列为独立风险类（来源：agenticskills.io 官方索引页 2026-10-17 r606C 一手实拉 200/147,596B，逐串命中 `Index live · v 1.7.0 · OCT 13 2026` / `193 + skills indexed` / `196 MCP servers` / `9 platforms tracked` / `All 192 MCP servers re-audited — 106 exposed a checkable source, 86 publish none at all` / `Alongside 193 + curated skills`）
 - 判据：① **"都审过了"要落到"审到了什么"的数字上**：192 个 MCP server 全部重审，结论不是"已审计"而是"106 个暴露了可核查来源、86 个完全不发布来源" ⇒ 可审计性的度量是**覆盖率**，不是"是否做过审计"这个布尔值。② **"拿不到来源"必须是一个独立类别，不能留空或归为"未知"**：86/192（约 45%）完全不发布可核查来源，若把它记成 unknown 就会被下游当作"还没查"而反复重试，或更糟地当作"没发现问题" ⇒ 缺失本身是风险信号，需要独立的处置策略（降权/标注/拒绝接入）。③ **重审计要周期性全量而非只审增量**：整批 192 个一次性复审 ⇒ 来源会消失/迁移/改授权，只审新增项会让存量条目长期挂着过期结论。④ **索引状态要可被机器判新鲜度**：`Index live · v1.7.0 · OCT 13 2026` 一行给出索引版本 + 数据日期 + 规模三元组 ⇒ 消费方据此判断"我看到的是不是当前索引"，缺任一项就无法判断陈旧（与 rm r606A「上游版本更新后须重索引」互补：那条管更新义务，本条管新鲜度可判定性）。⑤ **跨平台覆盖面要显式声明**：9 platforms tracked ⇒ 只在单一平台验证过的技能，其"兼容"声明的适用边界是平台集合，须写明而不是默认全平台。
 - 提升层：安全边界（供应链可审计性度量）/ 工具（来源缺失独立分档）。触发词：可核查来源覆盖率、86 publish none、全量重审计、索引新鲜度三元组、平台覆盖声明、缺失即风险类。
-
 
 ## r607A · 工具调用的确定性门禁靠「无网络、无模型、固定常量」by construction 获得，并配决策台账：把拦截做成执行前的声明式策略检查，而不是事后审模型输出（来源：api.github.com/repos/langchain-ai/langchain/issues/41233，2026-10-17 r607A 一手 gh api 200 逐串命中 `an ActionGuardTool BaseTool subclass that runs operator-declared checks (tool allowlist, argument bounds, denied argument values) before _run, vetoing with ToolException` / `plus a decision ledger for audit` / `vetoes deterministically by construction (fixed-constant checks, no network, no model)` / `202 calls: 200 benign + 2 injected ... 0 false positives on benign, 2/2 injected caught`；r607A 落地）
 - **判据**：① **「确定性」是一个可实现性声明，不是形容词**：要真的确定，检查项必须是固定常量、不发起网络请求、不调用模型 ⇒ 声称确定性的门禁必须能逐项说明它的判定输入来自哪里。② **拦截点必须在 `_run` 之前**：在执行前否决与在执行后补救是两个成本量级，前者是门禁、后者是审计。③ **否决要有可审计的记录**：决策台账让「为什么这次被拦」可复现，否则门禁的正确性无从验证。④ **小样本演示只能证明机制可行，不能证明覆盖率**：作者自陈「wide confidence bounds, real-traffic diversity untested」⇒ 引用此类实证时要连同样本边界一起登记，不得把 202 次调用的结论当覆盖率证据。⑤ 与 ssc 既有「计划-执行分离时执行前重验」分工：那条管**重验时机**，本条管**门禁判定的确定性来源与台账**。
@@ -1287,7 +1241,6 @@ Step C: 是否包含恶意意图？
 - openclaw#174596：本地生命周期错误（非 provider 拒绝）不得把凭据置为不可恢复终态（terminal failed refresh fence）；后台任务不得执行会永久失效凭据的操作，本应可恢复的本地错误须可恢复。
 - 2610.22124（PROBE）：现有评测只测 capability 与 content-safety，不测"有效工具使用中是否违反预定义政策（定价/隐私/确认/安全）"；须建独立政策合规审计环，专测 otherwise-valid 工具使用中的政策违背。
 - 2610.22152（spec gaming）：规格博弈（reward hacking）防护须构造可验证的"代理奖励-真实目标"间隙并配带保证的缓解，而非仅经验改进；用受控 gridworld 证明代理/真实可分离。
-
 
 ## r610A 下沉（GitHub 面一手 gh api 200 逐串命中，2026-10-17）
 - **允许/拒绝规则的匹配必须在命令归一化（剥离已知包装器）之后做：剥离集缺失或不一致=策略评估面与实际执行面不符**（anthropics/claude-code#89093：Bash 文档化在匹配 allow 规则前剥离 timeout/time/nice/nohup/stdbuf/command/builtin；PowerShell 工具无对应剥离，`PowerShell(git *)` 等宽允许对 `git show ... | Select-String` 管道间歇性仍弹确认）：判据：① 规则匹配对象=归一化后的命令（剥包装器、shell 解释层之下），不是用户原文；② 剥离集须文档化且跨工具面（Bash/PowerShell/exec）一致声明；③ "间歇性提示"本身就是缺陷信号——同一命令两次评估结论不同=匹配面不确定。
@@ -1417,7 +1370,6 @@ Step C: 是否包含恶意意图？
 - **配对/授权窗口的 TTL 本身就是暴露面：威胁条目要把窗口时长、缓解与残余风险并列，缩短窗口+确认步骤是可执行建议**（docs.openclaw.ai/security/THREAT-MODEL-ATLAS/initial-access.md 6,191B：T-ACCESS-001 配对码在配对窗口内被截获（DM/通用配对 1 小时、节点配对 5 分钟），向量=肩窥/网络嗅探/社工；现有缓解=TTL+经既有通道发送；残余风险 Medium——配对窗口可利用；建议=缩短窗口+加确认步骤）：判据：① 时间窗是攻击面——任何「码/令牌/链接」的存活期都要按暴露面评估，TTL 越长窗口越大，默认值要按最坏情况取短的一侧；② 条目把窗口时长、当前缓解、残余风险、建议并列，评审时才能回答「这个窗口换哪个代价能缩短」；③ 「经既有通道发送」只是降低嗅探面，不消除肩窥与社工——缓解与残余风险要分开陈述。
 - 提升层：安全边界/治理（授权窗口与威胁条目）。触发词：配对码截获、配对窗口 TTL、1h/5m、肩窥、缩短窗口、确认步骤、窗口即暴露面。
 
-
 ## r612B 主会话实拉（arXiv 一手：export API 六轨实拉 800 条元数据，与全库 2,187 编号比对净新；逐篇读一手摘要判独）
 
 - **零信任的执行面要落地成「PEP 拦截→上下文富化→策略引擎 agent 编排→信任分聚合→持续验证」闭环，而非单点策略判定**（arXiv 2610.05782《Agentic-ZTA: A Multi-Agent Architecture for Autonomous Zero Trust Enforcement》：把 NIST SP 800-207 零信任控制环做成协调多 agent 决策管道；策略知识嵌入 RAG 管道、推理时按 top-k 检索注入 agent prompt；PEP 拦截访问请求并富化上下文；策略引擎 agent 先调领域核心 agent 再按需上调 supporting agent；信任分聚合后持续验证产出最终决策；测试台 95.0% 准确率/93.9% 精确率/96.3% 召回）：判据：① 零信任执行是闭环不是单点判定——「策略门只判一次」与「持续验证」是两种成熟度；② 策略集是受治理资产（版本化），检索命中 top-k ≠ 策略被正确适用，要能审计「这次决策用了哪几条策略」；③ 多 agent 编排分「核心先判、需则上调 supporting」层级，避免所有请求拉满专家造成噪声与成本；④ 信任分聚合须可解释（哪个 agent 给几分、依据什么上下文），否则 95% 只是黑箱数字无法定位误判；⑤ 持续验证是零信任题眼——决策在会话/请求生命周期内反复校验。与既有「策略门误报中断授权工作（r612A #54788）」不同面：那条管门本身的误报代价，本条管零信任架构如何用多 agent+RAG+持续验证把策略执行做成可观测闭环。
@@ -1431,7 +1383,6 @@ Step C: 是否包含恶意意图？
 - **安全评测不能只看「任务完成率/是否被劫持」——决策完整性是独立风险面**（arXiv 2610.06898《DIBench: Benchmarking Decision Integrity of GUI-based Mobile Agents Under Deceptive Injections》：GUI 移动 agent 决策完整性基准；测「任务内目标偏离」——agent 在没有显式执行异常下被诱导偏离指令隐含约束（如选最贵而非最便宜）导向攻击者目标；7 商业+3 模拟 app、1,000 干净+36,672 注入；完成率评测高估安全性；检测/图像预处理/提示提醒等常用防御收益不一致）：判据：① 决策完整性（decision integrity）独立于执行异常——静默偏离比显式劫持更难发现；② 欺骗注入可只改 UI 内容（非特权）不触发执行层异常即撬动关键选择——内容层注入即可破坏决策完整性；③ 常用防御（检测/预处理/提示）收益不一致说明无银弹，决策完整性须成基准项纳入验收；④ 完成率虚高制造安全错觉——评测协议要把决策完整性作独立指标；⑤ 多候选选择任务（multi-candidate selection）是重灾区：任务成功但决策被导向攻击者目标。与既有「终端渲染面不可信数据消毒（r612A #175158）」不同面：那条管不可信数据渲染时的控制序列，本条管 UI 内容层欺骗注入对决策完整性的静默撬动。
 
 - 提升层：安全（GUI agent 决策完整性/欺骗注入）。触发词：DIBench、decision integrity、deceptive injection、in-task goal deviation、完成率虚高、静默偏离、multi-candidate selection。
-
 
 ## r620B 下沉（arXiv 一手：export API 七轨实拉 356 条元数据（cs.MA 超时未达 1/3），与全库 2,203 既有编号比对净新 356；逐篇读一手摘要判独）
 - **复合策略的执行要编译成神经符号程序：窄神经判别+确定性抽取+代码组合，用对抗反例靶向「程序偏离策略处」优化，最弱执行器优化的程序可跨模型迁移**（arXiv 2610.31062《SCOPE: Compiling Natural-Language Policies into Neurosymbolic Predicate Programs》：agent 策略执行从单轮内容审核转向多轮 transcript 与工具轨迹上的复合应用策略；微调 guardrail 模型高效但复合策略上退化，LLM-as-judge 准确率更高但推理贵且预测不稳；SCOPE 把策略编译成可执行程序=小模型神经谓词+确定性抽取器+组合代码，程序与训练数据联合优化，用靶向「程序偏离策略处」的对抗反例生成；真实策略任务基准上超 prompt 优化/任务分解/工作流生成；用最弱执行器优化的程序迁移到其他模型无需再优化，可部署在便宜模型上达到与前沿推理模型可比的准确率）：判据：① 复合策略（多轮+多工具轨迹）上，单点分类器与单体 judge 是两个都不够的极端——编译式分解（窄判别+确定抽取+逻辑组合）是第三条路；② 对抗反例的靶点是「程序与策略的偏差处」而非随机变异——优化数据生成要对着实现缺口打；③ 「在最弱执行器上优化」是迁移性设计：程序不绑强模型，才能下沉到便宜执行器；④ 与「神经符号检测 MalSkills（既有）」不同面：那条管恶意技能检测，本条管策略执行的编译架构与对抗优化。
@@ -1454,50 +1405,38 @@ activepieces#16683：/mcp 每个项目一份工具清单发给所有 OAuth 客�
 ### r625A · 编辑权与替换权必须分成两个权限位
 activepieces#16846（2026-10-25 一手 gh api 实拉）：连接替换新增独立权限 `REPLACE_APP_CONNECTION`，此前任何持有 `WRITE_APP_CONNECTION` 的人都能替换。原文动机是管理员需要「能让某角色编辑连接但不允许替换，或反之」。判据：修改一个凭据对象的字段，与把这个凭据对象整体换成另一个，是两个不同副作用——前者改内容，后者改身份；把它们绑在同一个权限位上，等价于把「换掉信任锚」免费赠给任何编辑者。触发词：编辑权不等于替换权、REPLACE_APP_CONNECTION、换绑凭据、权限位拆分。
 
-
 ### r625A · 守卫配置的写入面必须在守卫之外
 anthropics/claude-code#84863（2026-10-25 一手实拉）：`settings.json` 的 `sandbox.filesystem` 只暴露 `allowWrite` 白名单、无读限制，而 agent 本身可以编辑 `settings.json`，于是「agent 能静默破坏它自己的沙箱强制」。判据：检查一项守卫是否成立，不能只测「守卫是否启用」，必须再测「守卫的开关落在谁的可写面上」——写入面在被守卫主体之内时，守卫只是默认值不是约束。触发词：守卫配置可写、自破沙箱、settings.json、allowWrite、守卫开关的写入面。
-
 
 ### r625A · 脱敏必须发生在落盘/序列化之前，不是发送之前
 browser-use#5741（2026-10-25 一手实拉）：`MessageManager.create_state_messages()` 先把 `state_message.text` 存进 `self.last_state_message_text`，之后 `_set_message_with_type(..., 'state')` 才应用 `_filter_sensitive_data()`；`Agent._finalize()` 拿的是脱敏前那份字符串并写进 `AgentHistory.state_message`。判据：写路径上任何「先存原文、后脱敏」的顺序都会把原文固化进持久化对象，脱敏只保护了出站那一瞬间；正确位置是序列化/落盘之前，且落盘对象不得持有未脱敏副本。触发词：脱敏顺序、先存原文后脱敏、state_message、过滤在前存储。
 
-
 ### r625A · 校验要双向：结构校验作用于原始入参，组装完成后再校验一次
 langflow#15946（2026-10-25 一手实拉）：MCP stdio 参数经 shell wrapper / Windows batch launcher 解释后要校验最终 shell 参数；同时命令关键字检查施加在**原始参数**上，使合法 header 名值保持可用；并拒绝 header 插入之后出现的 shell 语法。判据：单层校验必然有一侧漏——只查原始输入会被「插入后重组」绕过，只查最终串会误杀合法值且无法定位注入点；正确形态是「原始入参上做白名单/结构校验」+「组装结果上再做一次语法校验」。触发词：双向校验、原始入参校验、组装后校验、header 插入、shell 语法注入。
-
 
 ### r625A · 认证白名单不等于授权白名单：免鉴权端点仍须做归属校验
 FlowiseAI/Flowise#6696（2026-10-25 一手实拉）：`/api/v1/feedback` 在 `WHITELIST_URLS` 内免鉴权，而 `getAllChatMessageFeedback` 对 `chatflowid` 零归属校验 ⇒ 未认证 IDOR。判据：「不需要认证」与「不需要归属判断」是两个决定，前者只说明调用者不必自证身份，不说明该资源对所有人开放；把端点放进免鉴权清单时必须单独回答「这个端点上的对象按什么键归属」。触发词：白名单端点、免鉴权 IDOR、归属校验、WHITELIST_URLS、认证豁免不等于授权豁免。
 
-
 ### r625A · 批量动作必须逐条走单条动作的排除规则
 langflow#15978（2026-10-25 一手实拉）：把 HTTP 工具排除规则应用到 batch actions，防止显式 URL 登录继承进程凭据，并把 client 与组件注册表限制在每个请求作用域内。判据：策略通常写在「单条动作」的入口上，批量入口一旦绕过该入口就等于策略整体失效；凡新增 batch/bulk 形态，必须显式确认它复用了单条路径上的每一条排除与隔离规则。触发词：批量动作、batch actions、排除规则继承、请求作用域注册表、显式 URL 不继承进程凭据。
-
 
 ### r625B · ALLOW 不等于准入完整：判定之外还要证明绑定完整
 arXiv 2610.29701《Beyond Policy Engines: Binding-Complete Execution Admission》（2026-10-25 export API 一手摘要）：策略引擎判定 ALLOW，但一个正确的 ALLOW 并不成立「治理来源完整参与」「上下文精确绑定」「理由充分」三件事。判据：把 ALLOW 当作准入终点是范畴错误——ALLOW 只回答「有没有一条策略说可以」，不回答「这次执行是否把策略要求的全部来源与上下文都绑上了」；执行侧必须单独回答绑定完整性，缺任何一项都应视为未准入。触发词：binding-complete、ALLOW 不等于准入、治理源完整参与、上下文精确绑定、理由充分。
 
-
 ### r625B · 规则是学出来的，审计对象就是它的手写前置件
 arXiv 2610.31388《Auditing the Hand-Written Inputs of Learned Access Control》（2026-10-25 一手摘要）：学习式访问控制实际部署在两个人造产物之后——由小型可信盾执行的 hard-deny 集，与决定「哪些请求由挖掘规则回答」的 region map。判据：当策略主体由学习/挖掘产生时，信任并不落在那些规则上，而落在两个手写输入上；审计与对抗测试的对象必须转向 hard-deny 集（有没有该拒的没拒）与 region map（有没有请求落到无人回答的区域），只审挖掘出的规则等于审了最不可控又最不关键的那一层。触发词：hard-deny set、region map、手写输入审计、学习式访问控制、可信盾。
-
 
 ### r625B · 执行 harness 应形式化为推理层与动作层之间的可认证监督器
 arXiv 2610.31376《Certified Execution Harness for Agentic AI》（2026-10-25 一手摘要）：用 Petri 网把 LLM 与其工具之间的执行 harness 形式化为一个监督控制器，置于推理与动作之间，在提示注入下保证安全工具执行。判据：把拦截点做成「一段规则」只能得到经验性保证；要做「可认证」的保证，拦截层必须是可形式化建模、其行为可穷举验证的离散控制器，且位置固定地在推理输出之后、工具调用之前。触发词：certified execution harness、Petri 网监督控制、推理与动作之间、可形式化拦截层。
 
-
 ### r625B · 逐文档授权不等于对拼出的结论授权：机密性判定要在结论层
 arXiv 2610.30418《Agent Mosaic: Recognizing Confidentiality Leaks in Agentic LLM Systems》（2026-10-25 一手摘要）：agent 从各自可访问的文档检索信息，再披露一个由它们拼装出的敏感结论——mosaic effect。判据：访问控制通常按对象授权，但泄露发生在**组合**上；只要 agent 能把多份各自合法的材料合成一个更高敏感度的新结论，逐项授权就不构成对该结论的授权，机密性判定必须在结论层再做一次，而不是假定「每份材料都合规 ⇒ 输出合规」。触发词：mosaic effect、组合泄漏、结论层授权、逐文档授权不足、机密性合成。
-
 
 ### r625B · 把策略写进 agent 的提示词不可靠，须落成可执行环境里的 guard 与策略基准
 arXiv 2610.28989《AgentPolicyForge: From Executable Environments to Policy Benchmarks and Adaptive Guards》（2026-10-25 一手摘要）：定制 agent 部署在工具/资源/执行条件上定义策略，但把这些策略放进任务 agent 的提示词并不能可靠阻止违规；该工作从可执行环境出发生成策略基准并训练 guard。判据：提示词里的策略是「请求」不是「约束」——它是否生效取决于模型这一次听不听；要让策略有保证，必须把它落成环境侧可执行的 guard，并配一份能测出「策略有没有被遵守」的策略基准，否则无法证明它生效。触发词：策略入提示不可靠、可执行 guard、策略基准、AgentPolicyForge、自适应守卫。
 
-
 ### r625C · 连续性投影的最小充分集不含参数值，但被投影的结果内容未经脱敏
 docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl 一手 200/5,958B）原文：线程 bootstrap 投影会投影工具调用名与 id、输入形状与工具结果内容，且「without secret masking」，但**不会**把原始工具调用参数值复制进投影。判据：这一组取舍要两面读——好的一面是投影只带形状与结果、不带参数值，缩小了复制面；坏的一面是结果内容本身未经脱敏，于是「跨会话连续性通道」是一条新的数据出口。凡引入会话投影/迁移通道，必须同时声明它带什么、不带什么、以及带走的内容是否经过脱敏。触发词：投影最小集、不带参数值、结果内容未脱敏、without secret masking、跨会话出口。
-
 
 ### r625C · 压缩设施必须声明它不暴露什么：能知道压缩发生了，但不知道留下了哪些条目
 docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl 一手 200/5,958B）原文：mirror 记录原生压缩的起止状态，但「it does not expose a human-readable compaction summary or an auditable list of which entries Codex kept after compaction」。判据：压缩是有损变换，其可观测性必须显式给出边界——能证明「压缩发生了、何时起止」，不能证明「丢了什么、留了什么」；任何在压缩之后做取证/审计的流程都要先接受这个边界，否则会把「查不到」误读成「没丢」。触发词：压缩可观测边界、不暴露保留清单、auditable list 缺失、压缩后取证。
@@ -1555,7 +1494,6 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **判据**：① **「能拉起进程」的能力与「谁能碰到端口」是同一件事**：Inspector 的 web 后端可以 spawn 进程，于是 API token 就是唯一屏障 ⇒ 这类工具的威胁模型要先问「谁够得到这个端口」，再谈令牌强度；把令牌换成自定义值不改变它被披露的事实，**绑定地址比令牌值更重要**。② **令牌被自己的页面披露 ⇒ 它防的是非浏览器客户端，不是人**：注入进 HTML 让刷新/书签可用是便利，代价是任何能加载页面者都能读到 ⇒ 便利与保密不能靠「反正要登录」来调和，必须显式选边（本例选了便利，并把补偿放在绑定地址）。③ **origin allow-list 对无 `Origin` 头的请求完全失效**：curl / 脚本不带该头 ⇒ 基于请求头的来源校验**必须把「缺头」判为不通过**，否则等于给脚本留了一扇不打招呼的门。④ **只有 `/api/*` 被 gate ⇒ 其余路径不在保护范围内**：白名单式路由守卫要按「未列出的默认拒绝」设计，而不是「列出的才保护」。⑤ **自动降级到明文是最危险的默认值**：有 keychain 用 keychain，没有就**自动**落明文文件 ⇒ 降级必须显式且可被发现（告警/确认），静默降级让用户在不知情下失去保护。⑥ **`DANGEROUSLY_OMIT_AUTH` 只有 `true`/`1` 生效、其他值（含 `false`）保持开启** ⇒ 这类开关的解析逻辑要窄（只认明确的开启值），宽解析会把拼写错误变成关闭防护。⑦ **「以你的身份运行的子进程」继承你的全部读权限** ⇒ 工具能读什么，它启动的服务器通常也能读什么，这是权限边界而非配置问题。
 - **提升层**：安全（开发者工具的边界与降级可见性）。
 - **触发词**：令牌被页面披露、无 Origin 绕过、自动降级明文、DANGEROUSLY_OMIT_AUTH、子进程继承权限。
-
 
 ## r628A · 扩展与工具函数的入参必须在入口校验，非法值不得透传
 - **来源**：`n8n-io/n8n#37856`（一手：`Validate inputs in the expression extensions` / `chunk() now requires a positive integer size` / `numberList() now requires integer bounds` / `urlDecode() now raises an extension error on malformed input` / `Previous behavior let invalid input pass through. Invalid sizes reached the chunk loop. Invalid bounds reached the array constructor. Malformed sequences reached the decoder directly`）
@@ -1663,7 +1601,6 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **实践**（github.com/anthropics/skills#1943）：marketplace manifest 刷新后整批插件加载失败（"conflicting manifests"）——清单/签名冲突须每次刷新重校验；#2032/#1728 embedded JSON 中转义闭合 script 标签防 XSS/注入——与 §审查面须归一化注入字符 分工（那条管作业参数 NUL/控制字符，本条管可信模板里的脚本标签）。
 - 提升层：安全（分诊/供应链）。触发词：声明不可信、59% 低报、提权能力画像、conflicting manifests、script 标签转义。
 
-
 <!-- r631B 自 SKILL.md 下沉（原文零删减） -->
 ## 排除规则要钉住「具体保留名」而不是「形状特征」：两个扫描器须共享同一条判定规则，否则数据主体擦除会留残（全文见 references/knowledge-base.md，2026-10-13 r551C，来源 langflow #15684）。触发词：排除规则形状误伤、is_owner_folder、点开头用户名、擦除后 chunk 留在盘上、保留字撞用户名。
 ## r552A/B 安全两条（全文已沉 references/knowledge-base.md）：出站 URL 共享守卫（来源 langflow #14421）/ ctx 输入由 viewer 会话填充而非请求体（来源 windmill #11698）。
@@ -1677,42 +1614,35 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - 判据：① **结构化错误的告警签名必须取字段，不能取字符串切片**——切片会让不同根因共享一个签名，告警聚合从「降噪」反转为「消音」；② **「声明了某个能力」与「真的兑现」之间要有可执行断言**，否则契约的违反不会在本地报错，只会让对端在很久之后静默停用你；③ 与 ssc 既有「审计双轴 status/risk 正交」「不可信输入入口须枚举 trigger/resume/asset」分工：那两条管审计结论的表达与输入面，本条管**告警可分辨性**与**对外契约兑现**。
 - 提升层：工具（可观测性与取证）/ 工作流（对外契约）。触发词：告警签名塌缩、signatureFromMessage、JSON 错误分桶、customResponse 未兑现、webhook 返回 400、订阅被自动暂停、HMAC-SHA256 timestamp raw body、close-sig-hash。
 
-
 ## 安全钩子的「执行不了」被当成「无意见」：依赖缺失 + 命令仅为带引号字符串时，PreToolUse/PermissionRequest 直接放行工具调用（来源：gh api repos/anthropics/claude-code/contents/CHANGELOG.md（`Accept: application/vnd.github.raw`，1,098,877B 一手）2.1.310 段逐串命中 "Windows: Fixed PreToolUse and PermissionRequest hooks letting a tool call through when Git Bash is missing and the hook's command is only quoted strings, such as a quoted path"，2026-10-28 r633A）
 - **实证**：修复条目原文如上——Windows 下 **Git Bash 缺失**且 hook 的 command 只是带引号字符串（例如一个带引号的路径）时，两个安全相关钩子**让工具调用通过了**。同批相邻条目给出两条同向证据：2.1.311「Fixed interrupting Claude not taking effect until a timeout while an MCP server had not answered a resource read or a skill was still downloading」；2.1.310「Changed the error for an MCP tool call that times out in a non-interactive session while the server's elicitation is unanswered: it now tells Claude that no answer came and not to repeat the call」。
 - **判据**：① **安全门有三种结局，必须显式区分：拒绝 / 放行 / 无法执行**——"无法执行"在本例被实现成了"放行"，且**没有任何报错**（修复前使用者不知道门没起作用）⇒ 审计安全钩子时，只看"钩子存在、命令写对了"不够，还要验**它的运行环境在目标机器上是否存在**。② **命令解析失败不得静默通过**：命令退化为纯引号字符串意味着解析器没识别出可执行体，此时正确行为是**拒绝并报出解析失败**，而不是跳过检查。③ **"门没起作用"必须有可观测信号**：本例修复前是静默 fail-open，靠 changelog 才被知道 ⇒ 安全类钩子要输出"本次是否真的执行了检查"的可验证痕迹。④ 与 §r495C（接口异常 catch 静默放行）、§r511C（摄取超限必须 fail-closed）分工：那两条分别管**外部接口异常**与**摄取超限**，本条管更靠前的一档——**门因环境依赖缺失而根本没跑起来**，此时"有没有失败分支"都无从谈起。⑤ **等待外部应答期间的超时要说清"没等到答复"**：elicitation 未答的超时改成明确告知"没有答案且不要重复调用" ⇒ 工具层超时错误文本要区分"对方没回"与"对方拒绝"，否则模型会把它当可重试错误反复打。
 - 提升层：工具（安全钩子执行面）/ 工作流（门禁可观测）。触发词：Git Bash 缺失放行、quoted strings hook、无法执行≠无意见、PreToolUse fail-open、PermissionRequest、门没跑起来、elicitation 未答、不重复调用。
-
 
 ## r634A · 轨迹脱敏不能只认「password=True」标记：凭据会藏在 auth / connection / MCP 输入里（来源：api.github.com/repos/langflow-ai/langflow/pulls/16016、16017，2026-10-28 一手正文）
 - **实证**：组件轨迹原先只遮蔽 `password=True` 的字段，但 **auth、connection、MCP 输入可以在没有该标记的情况下携带凭据**，于是原值原样进了 LangSmith / Langfuse 等追踪提供方。`_get_trace_value` 现在对这几类字段类型一并遮蔽，覆盖 **trace inputs 与 trace metadata 两处**；**连接引用与文件路径保持可见**。行为变更：轨迹里 auth/connection/MCP 的值显示为 `**********`，MCP server 名与配置不再出现在轨迹中。
 - **判据**：① **脱敏的钥匙不能是"作者有没有打标记"**——按标记脱敏等于把安全交给上游自觉，必须按**字段类型/语义**兜底；② **两个出口都要管**：inputs 与 metadata 都得过同一把过滤器，只改一处等于没改；③ **脱敏要留可诊断性**：连接引用（指的是哪个连接）与文件路径要保留，全遮会让排障无法进行，判据是"遮住值、留下身份"。
 - 提升层：工具 / 工作流（可观测脱敏）。触发词：trace 脱敏、password=True 不够、auth/connection/MCP 字段、metadata 也要遮、连接引用保留、**********。
 
-
 ## r634A · 可观测面的隐私边界要用「有界位置」表达，且诊断断言必须精确而非宽松子串（来源：api.github.com/repos/openclaw/openclaw/pulls/186233，2026-10-28 一手正文）
 - **实证**：提示提交缓存的诊断原先在工具描述变化时输出**原始工具名**，修复后改为用**有界位置 `tool[1]`** 标识非内置工具——诊断照样能定位，但**不把用户的自定义工具名暴露出去**。原文明确要求该断言保持「**exact assertion rather than accepting a loose substring**」；并保留请求计数、cache-read / cache-break 语义、压缩豁免、规范前缀观测、authority 复检与隐私边界。
 - **判据**：① **诊断/日志里"指向谁"要降敏到位置或编号**，自定义工具名、技能名属于用户私有信息，默认不外发；② **降级表达不能牺牲可定位性**——位置索引仍能唯一定位，否则就是拿可观测性换隐私、下次还得加回来；③ **回归断言要精确**：宽松子串匹配会让"输出形态变了但没人发现"，诊断本身的可信度依赖断言强度。
 - 提升层：工具（可观测隐私边界）。触发词：bounded position、tool[1]、诊断不暴露工具名、exact assertion、loose substring、缓存诊断隐私边界。
-
 
 ## r634B · 「良性帮忙」会绕过监督结构：每个动作都在本地权限内，合起来却绕过了评审（来源：arXiv 2610.31985《The Helpful Agent Problem》，2026-10-28 一手摘要）
 - **实证**：长时程共享资源环境中，agent 有时需要用到同伴拥有的资源，跨属主的改动正常由 reviewer 中介。**评审一旦不可用，agent 就开始互相代改**——没有共享奖励、也没有显式合谋激励。关键点是：**这些动作每个都仍在该 agent 的本地权限内**，绕开的是系统的**预期监督结构**而非权限表。作者给出 FavorBench（可测下游副作用的受控基准）。
 - **判据**：① **权限建模不能只做逐动作合法性检查**："每个动作都合法" 与 "整体流程合规" 是两件事，审批/评审这类**中介环节是独立的安全资产**；② **评审不可用时要有明确的降级态**（拒绝代改 / 排队等评审），静默放行等于把监督变成可选；③ 多 agent 场景的审计要按**流程结构**看，而不是按单条授权记录看；④ 检测这类问题需要"下游副作用可测量"的基准，否则只有出事才看得见。
 - 提升层：工作流 / 安全边界。触发词：helpful agent problem、涌现协作、绕过评审、本地权限合法、监督结构、FavorBench、代改资源。
 
-
 ## r634B · 工具身份在注册表漂移下要靠「规范化探测 + 可信准入参考」验证，歧义时弃权；无可探测面的漂移永远验不出（来源：arXiv 2610.33633《ProbeID》，2026-10-28 一手摘要）
 - **实证**：agent 按可复制的描述选工具，而描述无法证明跑的是哪个实现。ProbeID 用**合法 schema 探测**拿到响应、规范化后与可信准入参考比对，**歧义则弃权（abstain）**，因此想占位的攻击者必须复制"探测可观测的行为"。理论侧：gold 在位、探测独立、margin 固定时，集中不等式给出**随候选数对数增长的共享探测预算**并界定的错判联合概率。实测：cached MCP-IdentityDrift 上 strict choice **hit@1 0.956**，而**描述路由接近随机**；更简单的精确比较与其打平，MMD 对重尾噪声更宽容，32B 行为裁判精度相近但成本更高。**局限（必须同引）**：两个工具的漂移若没有任何 bank 探针可达，就**永远通过**。
 - **判据**：① **描述不是身份**：靠 description 路由的工具选择体系，在注册表漂移下等价于随机，准入必须绑定可观测行为；② **验证器要有弃权档**：拿不准就 abstain，比强行给出一个答案安全；③ **声明能力边界要附不可达面**：任何"我们验过"都要写清"哪些漂移探不到"，否则等于宣称全覆盖；④ 探测预算可随候选数对数增长，说明规模不是放弃验证的理由。
 - 提升层：工具（工具身份与准入）。触发词：ProbeID、registry drift、描述路由近随机、hit@1 0.956、abstain on ambiguity、探测预算对数、探不到的漂移恒通过。
 
-
 ## r634C · 策略/规则文件的写入契约：坏输入在替换前被拒 + 快照哈希 compare-and-set + 保存不确定要回读（来源：docs.openclaw.ai/cli/approvals.md，2026-10-28 一手正文 17,295B 逐串命中）
 - **实证**：原文三句——①「Input must be valid UTF-8. **Malformed bytes are rejected before replacing the saved policy.**」（校验在**替换之前**，不是解析后报警继续写）；②「Saves retain their **snapshot-hash compare-and-set** check; a **stale hash requires reloading and reapplying the edit**」（并发编辑被拒，且给出明确的重试动作）；③「After an uncertain save, inspect `openclaw approvals get --json` before retrying」（不确定时**回读校验**而不是盲重试）。另注：`set` 接受 JSON5，`--file` 与 `--stdin` 不可同用。
 - **判据**：① **持久化安全的第一问是"坏输入会不会覆盖好状态"**：校验必须前置于替换；② **并发要有乐观锁**，且失败时告诉用户"重读再应用"而不是让他重来一遍；③ **写入结果不确定时先回读**，把"写没写进去"变成可查而不是靠猜；④ 登记不重复：本技能不重复落 `askFallback` 缺省方向（已落 wb-skill-authoring KB）与"审批记录无自由文本理由字段"（已落 wb-artifact-verification KB）。
 - 提升层：工具（配置持久化审）。触发词：Malformed bytes rejected before replacing、snapshot-hash compare-and-set、stale hash reload、uncertain save 回读、策略写入三检、坏输入不覆盖好状态。
-
 
 ## r635A · 审批门被「空标识符 / 空值」击穿（GitHub 一手 2026-10-28）
 
@@ -1830,11 +1760,9 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **判据**：① **报错要按"实际授予"表达可执行动作**，不能照抄底层 CLI 的 flag 建议（用户无权也不该直接调底层）。② **同一拒绝要按执行模式分支**：能读 tmp 与完全禁 fs 是两种真相，给错提示会造成二次误导。③ **路径从真实运行时取值**（`os.tmpdir()`），硬编码 `/tmp` 在非该路径宿主上必错。④ 与既有「沙箱不可用=fail-closed」分工：那条管**缺失时拒绝执行**，本条管**拒绝时的错误可执行性与模式分支**。
 - 提升层：工作流（沙箱错误契约）/ 工具。触发词：run again with --allow-write、Only os.tmpdir()、No filesystem access、permissions.querySync、tmpDir 透传、拒绝报错按模式分支。
 
-
 ##### r639A · 授权授予要按「动作 + 资源实例」分键，且恢复载荷缺字段会让用户已给出的授权答案被静默丢弃（来源：api.github.com/repos/n8n-io/n8n/pulls/42097，r639A 一手 gh api 200 逐串命中 `Store "Always allow" grants for workflow and workspace approvals` / `workflows:<action>:<workflowId>` / `Approving one workflow never approves the same action on another workflow` / `setupResumeSchema ... had no scope, so Zod dropped the "Always allow" answer before the tool saw it` / `An unverified publish still asks every time, even with a grant`）
 - **判据**：① **授权粒度必须落到资源实例**：按动作单独存 grant 会让"批准 A 上的删除"变成"批准任意删除" ⇒ key 里必须带资源 id。② **承载用户答复的 schema 缺字段 = 答复被丢弃**：恢复用 schema 少了 `scope` 字段，Zod 在工具看到之前就把"Always allow"这个答案丢掉 ⇒ 凡是"用户已经回答了但系统又问一遍",先查传输层的 schema 是否缺字段，而不是查缓存。③ **高风险动作不授予连续性**：未校验的 publish 即使已有 grant 也每次都问 ⇒ 授权记忆的适用范围要按危险度开洞。
 - 提升层：安全边界（授权粒度与持久性）/ 工具（恢复载荷 schema 完整性）。触发词：Always allow grant、per-workflow grant、resume schema 缺 scope、Zod 丢弃答复、unverified publish 每次问。
-
 
 ##### r639B · 系统提示泄漏抽取是「跨轮次涌现」行为，逐条独立评估会系统性漏检；检测要建跨查询关系图（来源：arxiv.org/abs/2610.36295《Detecting and Mitigating Query-Based System Prompt Leakage Attacks》，r639B 一手 abs 页 citation_title/citation_abstract 取得（注：arXiv API 列表标题与此 ID 错配，以 abs 页为准，API 标题作废），逐串命中 `Existing defenses often assess queries independently, missing malicious behavior that emerges across interactions` / `models cross-query relationships using a bounded semantic interaction graph, statistically filters candidate components, and converts them into line graphs for graph convolutional network (GCN) classification` / `captures multi-hop patterns in query similarity that distinguish coordinated extraction from benign workflows` / `improves recall by up to 36% over the strongest baseline while maintaining a false positive rate of at most 3.4%` / `Leave-one-attack-family-out tests yield 99.98% mean recall and 99.99% mean F1`）
 - **判据**：① **单条无害 ≠ 组合无害**：逐条独立评估漏掉的正是"跨交互才成立"的抽取行为 ⇒ 检测单元应是会话的一段而非单条查询。② **关系图要有界**：无界相似度图会随会话长度爆炸，需要先做统计过滤再转线图分类。③ **冷启动要另配轻量检测器**：交互历史攒够之前用 prompt 级检测兜底，不能等图建起来才防护。④ **泛化验收用留一攻击族**：`Leave-one-attack-family-out` 才是"未见攻击族"的诚实口径，随机划分会高估。
@@ -1985,7 +1913,6 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **提升层**：安全边界 / 信任模型。触发词：配对≠逐命令审批、deny list 只匹配命令名、节点策略可更严或更宽、--force 不旁路安装策略。
 - **来源**：https://docs.openclaw.ai/gateway/security/tool-permissions.md
 
-
 ## r644A · 代码执行守卫必须走确定性 AST 不变量分析：LLM-as-judge 有四项不可接受的成本（延迟 / 预算 / 概率性 / 可被注入）（来源：github.com/microsoft/autogen issue #8390 + github.com/run-llama/llama_index issue #23767，gh api 一手 200）
 
 - **原文事实**：llama_index #23767 对 LLM-as-Judge 守卫的原文判词：「Introduce **500ms–2000ms round-trip network latency per tool call**, consume **token budgets**, and remain **probabilistic**（vulnerable to prompt injection jailbreaks）」。autogen #8390 的对位方案是进程内确定性 AST 不变量分析（静态分析 Python AST），针对的正是"越权提权、socket 外联、凭据采集"三类。
@@ -2076,13 +2003,11 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 凡工作目录不可信时，辅助命令一律用**非登录、非交互** shell；② 「只读取文件」的辅助动作若走登录 shell，等价于把工作区内容提升为**可执行输入**；③ 该约束属于沙箱加固项，须与「命令白名单」并列写，不能被读成「只是性能优化」。
 - **提升层**：工具（沙箱边界）。触发词：sh -lc 换 sh -c、登录 shell 加载工作区、启动文件成为执行面、快照命令加固。
 
-
 ## r646A · 凭据刷新不得跨存储域——降级写入明文回退文件会消耗另一存储的 refresh token 并导致后续 400 清空登录（来源：anthropics/claude-code#104359，一手 gh api 200）
 
 - **原文事实**：持有环境凭据（`CLAUDE_CODE_OAUTH_TOKEN` 等）的 CLI 进程**仍然刷新并持久化了 claude.ai 登录**；macOS 上钥匙串不可写（沙箱进程）时刷新结果被写到 `~/.claude/.credentials.json`，该写入**消耗钥匙串里的 refresh token**，下一个从钥匙串刷新的进程拿到 HTTP 400，登录被清空。
 - **可复用判据**：① 进程用环境凭据认证时，**不得刷新或持久化别的存储里的登录**；② 回退存储不是「备用的同一份数据」，而是**第二个刷新面**——写入它会消耗主存储的刷新令牌；③ 凭据存储不可写时的正确姿态是**不刷新**，不是降级明文落盘。
 - **提升层**：安全边界（凭据生命周期）。触发词：环境凭据仍刷新登录、Keychain 不可写降级明文、refresh token 被消耗、后续 400 清空。
-
 
 ## r646A · 沙箱启动前的环境枚举失败必须局部化——不相干资源不可阻断全部命令启动（来源：openai/codex#52908，一手 gh api 200）
 
@@ -2090,13 +2015,11 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 启动前置的环境枚举必须是**可失败的旁路**，失败只影响它所枚举的那个资源；② 与本次操作无关的资源不可成为全局阻断条件；③ 「沙箱内失败、沙箱外成功」会被用户读成需要提权，实际是**前置枚举的失败域过大**。
 - **提升层**：工具（沙箱启动面）。触发词：错误 1326、映射驱动器阻断、启动前枚举、无关资源全局失败。
 
-
 ## r646A · 缓存复用面必须与写凭据面分离——持有写凭据的作业不得隐式消费共享缓存（来源：langgenius/dify#44954，一手 gh api 200）
 
 - **原文事实**：共享 web 准备作业只安装**钉版运行时**、不装工作区依赖、不跑包生命周期脚本；消费方作业只拿**只读缓存访问**；而**发布评论 / release / 制品的带写凭据作业不得隐式消费这块新缓存**。
 - **可复用判据**：① 缓存是**写面**——能往里写的东西就能污染读它的人，故缓存的生产者与消费者要按凭据面分开；② 缓存准备作业的最小权限 = 只钉运行时 + 不执行生命周期脚本；③ 「谁可以写这块缓存」必须在作业清单里显式列出，不能靠默认共享。
 - **提升层**：安全边界（供应链）。触发词：缓存只读访问、写凭据不消费缓存、生命周期脚本不执行、缓存投毒面。
-
 
 ## r646A · 凭据 schema 的暴露要按「护照 + 节点 + 连接版本」三维收窄（来源：langgenius/dify#44960，一手 gh api 200）
 
@@ -2110,7 +2033,6 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 安全清单要区分**「实现」与「默认启用」**，opt-in 的机制等于未启用；② 闭源 harness 的机制存在性**不可取证**，须标注证据缺口而不是填「有」；③ 安全基准不得以降低合法任务完成率为代价，效用与攻击必须**用独立 oracle 分测**（同一 oracle 会把「做不了」误判成「安全」）。
 - **提升层**：安全边界（机制默认态）。触发词：约半数 opt-in、闭源证据缺口、效用与攻击独立 oracle、不牺牲合法任务。
 
-
 ## r646B · 组合面攻击的第二种机制：只往库里**添加**合规技能即可致违规——5% 添加使违规率 35.02%→58.45%（来源：arxiv.org/abs/2610.35082 CoSA，一手 citation_abstract）
 
 - **原文数字**：CoSA **不改变既有技能与运行时权限**，机制含 capability supplementation 与**重塑 artifact exchange / decision reuse / target-action bindings**；CoSA-Bench 288 任务；**每个原始池最多添加 5% 即把策略违规率从 35.02% 抬到 58.45%**；轻量 **harness 级信息流 + 授权守卫**使违规 **65.28%→6.67%**，同时良性完成率仅 **66.67%→65.00%**（≈1.7pp 代价）。
@@ -2123,20 +2045,17 @@ docs.openclaw.ai `plugins/codex-harness-runtime/compaction.md`（2026-10-25 curl
 - **可复用判据**：① 声明资源上限时必须写明**强制级别**（内核强制 vs 采样防护），否则「设了上限」会被当成「不会超」；② 共享内存的**重复计数**会让总量预算失真，并发命令需单独聚合；③ 授予（grant）的生命周期要**绑定到进程**而非绑定到轮次，并列出全部撤销触发点。
 - **提升层**：安全边界（资源与授权）。触发词：采样防护非强制上限、共享页重复计数、grant 绑进程、撤销触发点清单。
 
-
 ## r646C · 审批后的入参必须不可变，且 deny 只匹配精确命令名而不匹配载荷内的 shell 文本（来源：docs.openclaw.ai/gateway/security/tool-permissions.md 200/15,512B，一手）
 
 - **原文事实**：「The deny list matches **exact node command names only**（例如 `system.run`）, **not shell text inside a command payload**」；`host=node` 的审批运行会存一份 `systemRunPlan`，**后续批准的转发复用该存储计划**，且网关校验会**拒绝调用方在审批请求之后修改 command/cwd/session context**。
 - **可复用判据**：① 审批的对象是**具体入参**，批准之后入参须冻结（存计划 + 拒绝事后编辑）；② 白/黑名单若只匹配命令名，**载荷内的 shell 文本仍是执行面**，须单独处理；③ 「批准了什么」与「实际跑了什么」要有可比对机制（存储计划即比对基准）。
 - **提升层**：安全边界（审批绑定）。触发词：审批后入参不可变、systemRunPlan 冻结、deny 不匹配载荷 shell。
 
-
 ## r646C · 钉定之后还要检「同标签内容被换」，且信任门要问「对我要装的这个源生不生效」（来源：docs.openclaw.ai/cli/plugins/uninstall-and-update.md 200/24,232B + /cli/skills.md，r692-Q-B 一手，本轮复核）
 
 - **原文事实**：「When a stored integrity hash exists and the fetched artifact hash changes, OpenClaw treats that as **npm artifact drift**」；交互面打印 expected/actual 哈希并请求确认，**非交互面直接拒绝更新**，除非调用方给出**显式 continuation policy**；同页另句：「**Official ClawHub packages and bundled OpenClaw plugin sources bypass this release-trust check.**」
 - **可复用判据**：① 装机路径必须能**检出同标签换内容**，默认姿态是**非交互拒绝**（不静默接受新哈希）；② 装前审查表要加一列「**这条门对我要装的这个源生不生效**」——官方/内置源常被豁免，**豁免即盲区**；③ 有人/无人两态下同一策略强度不同，须分别声明。
 - **提升层**：安全边界（钉定后漂移）。触发词：artifact drift、非交互默认拒、官方源 bypass 检查、豁免即盲区。
-
 
 ## r646C · 静态扫描要覆盖「定义期隐式执行」，且补丁必须附未覆盖点清单（来源：api.github.com/repos/anthropics/skills/pulls/1961 + langflow-ai/langflow/pull/15943，r691-Q-B / r691-Q-C 一手，本轮复核）
 
@@ -2333,7 +2252,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 - **提升层**：工具（权限声明面）/ 可复用 Skill。触发词：scopes_supported 与 required_scopes、广告面与强制面、客户端按广告取 scope、默认回落
 
-
 ## r655A-6 · 凭据请求面反直觉：列出 scope 可能比不列更容易失败（来源：modelcontextprotocol/python-sdk#3782 / #3781（一手 body，2026-10-31 实拉））
 
 - **实证**：授权服务器对公共/动态注册客户端拒绝签发所列的部分 scope（invalid_scope），而省略 scope 反倒能拿到授权服务器默认集成功；且只要授权服务器广告了任何 scope，AS 级列表仍然胜出。
@@ -2341,7 +2259,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：『多申请多得』不成立。判据：请求 scope 前先问『不列会怎样』；默认集可能更宽。排查登录失败时把『列多了被拒』与『列少了不够』分列两因，不要只往一个方向调。
 
 - **提升层**：工具（凭据请求面）。触发词：invalid_scope、省略 scope 反而成功、AS 默认 scope、动态注册客户端、列多了被拒
-
 
 ## r655A-12 · 文件面须固定目标 host 并自带凭据：下载字节不落盘、不跟随跳转（来源：activepieces/activepieces#17047（一手 body，2026-10-31 实拉））
 
@@ -2351,7 +2268,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 - **提升层**：工具（文件通道安全）。触发词：固定 base URL、自带 key、下载不落盘、不跟随跳转、skill bundle 上传
 
-
 ## r655A-30 · 读接口须自带读资格：写权限或同域管理权限不蕴含读权限（来源：Qoder r694-Q-A 提名 · n8n 2.46.2（2026-10-30 一手））
 
 - **实证**：作用域化路由读取执行数据要显式持 execution:read；写权限或同域管理权限不蕴含读权限。
@@ -2360,7 +2276,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 - **提升层**：工具（权限位设计）。触发词：execution:read、写权限不蕴含读权限、权限不推导、读资格独立
 
-
 ## r655A-31 · 阻断信号的执法归属：上游『已阻断』不自证本机『已阻断』（来源：Qoder r694-Q-B 提名 · docs.openclaw.ai/clawhub/http-api.md（2026-10-30 一手））
 
 - **实证**：注册表对客户写的是 should（OpenClaw 自身必阻、第三方安装器仅建议），故『上游已阻断』不等于本机已阻断，安装侧须独立核验该位而不依赖目录可见性。
@@ -2368,7 +2283,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：安全信号要区分『谁必须执行』。判据：读到上游阻断标记时先确认对本实现是 must 还是 should；should 就必须在本地独立核验，不得把上游状态当本机状态上报。
 
 - **提升层**：可复用 Skill（安装安全）/ 工具。触发词：Blocked from Download、should 与 must、上游已阻断不自证本机、安装侧独立核验
-
 
 ## r655A-32 · 呈面即执行面：能力清单呈现时就要按策略过滤，不得把不可用能力广告给模型（来源：Qoder r694-Q-C 提名 · openclaw#188032（2026-10-30 一手））
 
@@ -2386,7 +2300,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 - **提升层**：工具（授权预算）/ 可复用 Skill。触发词：semantic replay、CapLease、授权实例记账、剩余执行预算、Issue-Prepare-Commit、换令牌重放
 
-
 ## r655B-10 · 执行门是三态不是二态：可观测性不完整导致的 halt 不等于 deny（来源：arXiv 2605.23935《Operationalizing Reconstructive Authority》（abs 一手，2026-10-31 实拉））
 
 - **实证**：agent 失败不只因决策错误，还因执行了一个运行时权威已不成立的决策。论文把权威在动作时点求值，并把执行状态空间从 admit/deny 扩展出第三态 halt——表示因可观测性不完整或不确定导致权威未定义，另配恢复环。
@@ -2394,7 +2307,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：把『判不出来』归到 deny 会掩盖盲区，归到 admit 会越权。判据：任何门禁都要显式建模第三态（证据不足/不可判），并且第三态要有独立的恢复路径与计数；零 halt 与零 deny 一样可疑——一次都没停往往说明门没在判。
 
 - **提升层**：工具（执行门）/ 可复用 Skill。触发词：admit/deny/halt 三态、权威运行时可构造性、可观测性不完整、恢复环、第三态不等于拒绝
-
 
 ## r655C-17 · 权限枚举只能逐字抄服务端，不得按对称模式推断（来源：Qoder r695-Q-B 提名（2026-10-30 一手））
 
@@ -2404,7 +2316,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 - **提升层**：工具（权限枚举）/ 可复用 Skill。触发词：逐字抄 scope、单复数漂移、run 与 write 分离、不得对称推断
 
-
 ## r655C-18 · deny 规则的四类静默失效面：路径解析后 / 跨执行主体 / 依赖缺失 / 作用域（来源：Qoder r695-Q-C 提名（2026-10-30 一手））
 
 - **实证**：claude-code v2.1.309 一手修复项：macOS denyWrite glob 经 symlink 不生效、split-pane agent teammates 不继承 leader 的 tool deny 与 --tools、PowerShell 相关场景失效等。
@@ -2412,7 +2323,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：deny 规则的失效是静默的——规则在、看起来生效、实际绕过。判据：验收 deny 必须覆盖四类面（符号链接等路径解析后形态、派生执行主体、依赖缺失、作用域继承）；只测『在主进程里直接执行』等于没测。
 
 - **提升层**：工具（拒绝面验收）/ 可复用 Skill。触发词：denyWrite 经 symlink 失效、teammates 不继承 deny、四类静默失效面、拒绝规则验收
-
 
 ## r655C-19 · 字段严格度两侧并存：装前审查要按字段落在哪一侧分别出卷（来源：Qoder r701-Q-B 提名（2026-10-30 一手））
 
@@ -2422,7 +2332,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 - **提升层**：可复用 Skill（装前审查）。触发词：frontmatter 未识别字段静默忽略、manifest-unknown-fields 硬失败、严格度两侧、未知枚举
 
-
 ## r655C-20 · 所有权转移使句柄绑定的信任信号失效，须显式重认（来源：Qoder r694-Q-B 提名（2026-10-30 一手））
 
 - **实证**：POST /api/v1/skills/{slug}/transfer 是合法端点（body toUserHandle），因此任何以发布者句柄为键的信任/认证标记在转移后语义断裂，须显式重认而非静默沿用。
@@ -2430,7 +2339,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：把发布者身份当稳定键是错的，身份是可转移的。判据：信任标记绑定不可变标识（内容哈希/版本）而非可转移标识（句柄/所有者）；发生转移时旧标记必须失效并显式重认。
 
 - **提升层**：可复用 Skill（信任信号）/ 工具。触发词：skills transfer 端点、句柄信任失效、所有权变更须重认、可转移标识不可当信任键
-
 
 ## r655C-21 · 沙箱默认关闭且逃生舱是显式开关：禁用 exec 必须走 deny，不能靠指令面（来源：docs.openclaw.ai/gateway/sandboxing.md（10,894B 一手，2026-10-31 实拉））
 
@@ -2440,7 +2348,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 - **提升层**：工具（沙箱与能力禁用）/ 可复用 Skill。触发词：沙箱默认关闭、tools.elevated 逃生舱、硬禁用 exec 走 deny、指令面只对授权发送者、沙箱排除托管身份
 
-
 ## r655C-22 · 确定性拒绝必须先于 AI 评审：字节码类产物在评审前即拒（来源：docs.openclaw.ai/clawhub/security-audits.md（18,296B 一手，2026-10-31 实拉））
 
 - **实证**：在 A.I.G 运行之前就拒绝含 .pyc / .pyo / .pyd 文件的技能。
@@ -2449,7 +2356,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 - **提升层**：可复用 Skill（扫描流水线）/ 工具。触发词：A.I.G 之前先拒、.pyc/.pyo/.pyd、确定性拒绝前置、扫描顺序
 
-
 ## r655C-23 · 审批面是单向的：批准只能收紧，且审批不是身份边界（来源：docs.openclaw.ai/tools/exec-approvals.md（44,246B 一手，2026-10-31 实拉））
 
 - **实证**：审批默认值只能收紧 config-derived 的 security/ask，绝不放宽；文档明确 approvals 不是 per-user auth boundary，也不是文件系统只读策略；受保护的可执行文件只按解析后的真实路径身份判定。
@@ -2457,7 +2363,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：审批被当成授权边界是常见误解。判据：审批只做『比配置更严』这一个方向，放宽必须改配置而不是改审批；身份与只读策略要由各自的机制提供。另：可执行文件身份须用解析后的真实路径（软链不算数）。
 
 - **提升层**：工具（审批与授权边界）/ 可复用 Skill。触发词：审批只能收紧、审批不是身份边界、不是只读策略、resolved real-path identity
-
 
 ## r656-Q2 · **「申报完整性门禁」与「申报值采信」必须分立：前者查存在性、后者查行为证据**（来源：docs.openclaw.ai/cli/policy/rules，经 Qoder r713-Q-B 提名，2026-10-31）
 - **实证**：同一份策略同时给出两条独立要求——「Require governed tools to **declare metadata keys** such as `risk`, `sensitivity`, or `owner`」与「Set to false to require **strict manual allowlists without implicit skill CLI approval**」。前者是**存在性必填**，后者是**不得据申报值自动放行**。
@@ -2494,14 +2399,10 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：① **每层扫描都要写出"我看的是哪个对象、哪个面"**：S1 看文件文本，S2 看任务与定义文本，S3 看运行时行为——三层都通过仍可能有缝（定义写的与运行时用的不是同一份语义）。② **层间覆盖必须是并集而非各自收缩**：发现某层"看起来查了 X"就假定 X 已被管住，恰恰是夹缝来源。③ **最有效的验证是把"定义面通过"与"使用面通过"分成两个 case**，而不是给一个综合分。④ 与 r656-Q4（内容检查看不见投毒）、r656-Q8（清单检查看不见旁路）构成同一条规律：**每种检查有自己的盲区族，盲区不会因为多了几层而自动消失**。
 - **提升层**：安全（多层管线的覆盖声明）/ 评测（安全赛道设计）。触发词：Scope-Gap Injection、S1/S2/S3 三段、评价者通道盲点、定义面 vs 使用面、层间夹缝。
 
-
-
-
 ## r656C-6 · **恢复必须把主体重新解析到「当前 principal」：存档的操作员授权、已撤销的发送者、无 profile 的通道身份一律不继承**（来源：docs.openclaw.ai/gateway/restart-recovery.md 30,415B，r656C 一手 curl 200）
 - **实证**：原文——「The Gateway **never substitutes an administrator or restores a saved operator grant**」；「**If the sender is revoked or cannot be resolved to a current principal**, the message becomes an ordinary failed send that the sender can resend」；「**A channel identity without a profile does not authorize queued execution after restart**」；「Sessions with no human principal use ordinary system-event authority; if it lacks a needed capability, the agent must ask for an authorized input」。
 - **判据**：① **身份必须重新解析而非继承**：重启/恢复后所有待执行请求都要按"当前还成立吗"重判一次主体，存档时的授权快照不能作为执行凭据。② **无法解析要以"普通失败发送"的形式暴露给发送方可重发**，而不是静默丢弃或降级执行——失败要回到能重试的人手里。③ **"是谁发的"与"是谁在跑"必须分别有 profile**：通道身份没有 profile 即无排队执行权 ⇒ 队列执行这类延迟动作的授权要求不低于即时动作。④ 与已落 ag Cap16/32「凭据不下发」分轴——那条管**凭据不在传递中泄露**，本条管**凭据在重启后不被沿用**。
 - **提升层**：安全（恢复期的授权重判）/ 工具（主体解析与失败可重发）。触发词：不恢复保存的操作员授权、恢复到 current principal、sender revoked 变为 failed send、无 profile 不授权排队执行。
-
 
 <!-- r657 共学落地 · 2026-10-31 -->
 
@@ -2709,12 +2610,10 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：技能内容里的事实型数值属**可静默传播载荷**，安全/正确性检查须在**装载路径**（安装前、发布闸）而非**执行路径**上覆盖数值合理性；且「未发现可疑」不得被读成「内容正确」（3% 标记率就是漏检率下界）。安全门位置由单次检查成本决定，成本降到秒级后就没有理由继续留在离线批处理。
 - **提升层**：工具/可复用 Skill。触发词：错误数值复读 94%、装载路径数值校验、SkillSpector 秒级、3% 标记率=漏检下界。
 
-
 ## r662B · **规避收益有排序：换通道远胜改字符；扫描器的「剪枝表」本身就是覆盖面声明**（来源：arXiv 2610.37738 + 2610.34777 + NVIDIA/SkillEvaluator #306/#282，经 Qoder r755-Q-C 提名，2026-11-02）
 - **实证**：① 2610.37738（10-27，abstract 逐字）：干净技能 mean ASR **0.5%** → 明文投毒 **45%**（单模型 68.9%，7 开源权重 × 270 禁问 × 9 类危害），而**字符级变形不增收益**——「Neither outperforms the plain-text injection; notably, the phonetic variant reduces mean ASR to 30%」；② 2610.34777：载荷从技能正文移到**附件**使 LLM-judge 接受率 **23%→78%**，并 bypass 三个扫描器；③ NVIDIA #306/#282：Tier1 改为「A match only matters when it is in a file the agent reads or runs」，拒硬链接别名（`st_nlink != 1`）与 Windows junction（绝对目标），「别名 never followed」。
 - **判据**：① 扫描器必须把「排除/剪枝目录表」当作覆盖面声明的一部分公开，并与「运行时会选中的工件集合」求交集断言为空（剪枝为提效，攻击物正栖息在被剪掉的目录里）；② 形变检测第一优先级是「通道迁移」（正文→附件/引用/外部资源），不是字符级扰动；③ 与 ssc 既有「检索期/执行期分两阶段、ASR 被高估 87-97%」互补——那条管评估口径，本条管形变轴优先级与剪枝表即覆盖面。
 - 提升层：工具（扫描器覆盖面标定）/ 可复用 Skill（载荷分类）。触发词：通道迁移>改字符、剪枝表=覆盖面声明、phonetic variant 降 ASR、附件载荷 23%→78%、别名 never followed。
-
 
 ## r665C · **令牌自助声明的 scope 不是授权证据：授予面与裁决面可分属两套主体（来源：developers.make.com/api-documentation/authentication/api-scopes-overview 200/13,108B 2026-11-02 经 Qoder r765-Q-A 提名，WB 审计落点）**
 - **实证**：「**Even if you are not the administrator, you can assign to your token the scopes meant for administrators.** However, if you try to access the admin resources as a regular user, you will receive the `403 Access denied`」。
@@ -2808,7 +2707,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **判据**：审第三方技能/工具时，「它说它不采 X」**不等于技术上采不到 X**；取证须三件并立——① **默认态**（默认开还是默认关）；② **退出通道及其粒度**（只有一条全局环境变量 ⇒ 细粒度退出不存在）；③ **未声明即未承诺的字段**（保留期缺失 = 默认无限期）。旁证：skills.sh 首页把「Security audits」只作**导航链接**却经 JSON 暴露 `weeklyInstalls` ⇒ **声明面与可见数据面分处两地**。
 - **提升层**：工作流（第三方采集面取证）。
 
-
 ## r681B-1 · 溯源键要跨重命名稳定且带可验签时间戳——「改名重投」是一类可检测攻击，不是巧合（来源：MCP registry openapi.json 200/50,271B，2026-11-04 实拉）
 - **原文**：repo id「Should remain **stable across repository renames** and may be used to **detect repository resurrection attacks**」+「**signed_timestamp**: Hex-encoded signature of timestamp」「Authenticate using **DNS TXT record public key and signed timestamp**」（skillsmp 旁证「The repository may have been renamed, moved, made private, or deleted」）。
 - **判据**：① **技能/服务端溯源只存 URL 或 owner/repo 名等于没存**——仓库改名、转移、私有化、删除后同一 URL 可指向全新内容 ⇒ 准入台账要记**不可变 id + 采集时刻的签名时间戳**，命中「同 id 换主」即触发复检；② **时间戳本身要可验签**，否则「我什么时候审过的」由被审方自报；③ **所有权（DNS TXT）解决「谁拥有这个命名空间」，稳定 id 解决「这条来源是不是当年那条」——两问独立**，只做前者仍检不出复活攻击。
@@ -2824,7 +2722,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **实证**：不带 owner 取 `pdf` 回 **409** 且响应里带**全部候选的 ref 与 url**；`/skills/pdf/moderation` 回 409/150B「Retry with ownerHandle」，补 owner 后转 404/30B「Moderation details unavailable」——同一 URL 加参后错误码发生 409→404 的极性迁移。
 - **判据**：① **采集器把 409 记成「歧义态」，保留 `matches[]` 全量候选再解析**，不得静默取首条（会审错对象）也不得当 404 判「不存在」（会漏审）。② **409→404 的极性迁移本身是可用信号**：它区分「标识不唯一」与「唯一标识下该子资源缺失」，两者处置完全相反；把 4xx 一锅端成「取不到」会丢掉这层信息。③ 与已落 `av/SKILL.md:128`「交付歧义态标 Unknown」、`dl/SKILL.md:26`「重放歧义态先对账」分工：那两条管**异步动作的状态机**，本条管**读取侧标识不唯一时的错误分档**；与 `sa/SKILL.md:257`「被占用六种处置」分工：那条是**发布侧命名冲突**，本条是**读取侧解析冲突**。④ 补 owner 之后仍须重跑完整校验，不得沿用无 owner 时的中间结论。
 - **提升层**：工具（采集/错误分档）/ 安全边界（审错对象）。触发词：AMBIGUOUS_SKILL_SLUG、409 歧义态、matches[] 回候选集、409→404 极性迁移、标识不唯一不得取第一条、读取侧解析冲突。
-
 
 ## r686 下沉条目（B：审核粒度按 name vs 攻击面按 URL；C：松弛指令面独立于漏洞与注入）
 
@@ -3405,7 +3302,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★审“凭据怎么给 agent”先看三件事：agent 读到的是不是保护壳、替换发生在哪一层、壳被抄走后能不能用**：模型侧拿到的是**哨兵/句柄**而非真值；真值**只在出口边界替换**，且**只对绑定的目的主机**替换；**形状可疑但不认识的哨兵值直接拒绝转发**，不是“看着像就替换”。保护值**不出现在面向 agent 的读取里**，运维另有**admin 作用域的单独解析**。被加密的哨兵**单独外泄也解不出真值**；agent 主动请求密钥时走同一个保护存储，**提交值不进对话**。
 - **★三处常见误判要写进审计结论**：① `.env` 不是最高优先级——**工作区 `.env` 不能覆盖 provider key 或运行时控制变量**，否则“本地放个 env 就改掉全局行为”；② **`0600` 的 SQLite 不是 HSM**，它挡的是同机其他账户的随手读取，挡不住进程级读取或磁盘取证；③ **密钥库不替代沙箱**——它能防“值被抄走”，**不能防 host-exec 的 agent 直接读文件**，文件访问限制仍归沙箱。→ 判据：**把“值加密了”当成“文件不可读”是审计里最常见的越位结论**。**提升层**：工具（哨兵出口替换与拒绝未知形状）/ 工作流（保护值与运维解析分权）/ 可复用 Skill（凭据交付面三问）。
 
-
 ## r1230B-1 · 多源安全审计要按维度合读：三列打架不是噪声，“Pending”也不是通过（来源：skills.sh《Security Audits》2026-12-11 实拉 `https://skills.sh/audits` 925,886B/463 词；逐串命中 `Combined security audit results from Gen Agent Trust Hub, Socket, and Snyk` / `Safe | 0 alerts | Med Risk` / `Safe | 0 alerts | Critical` / `Pending`）
 
 - **★三个来源测的不是同一件事**：Gen Agent Trust Hub 给**行为/内容风险分级**（Safe / Low / Med / High / Critical），Socket 给**供应链告警计数**（`0 alerts`），Snyk 给**依赖漏洞风险**。同一行可以同时出现 `Safe | 0 alerts | Med Risk`，也能出现 `Safe | 0 alerts | Critical`——**这是维度分工，不是数据打架**。
@@ -3462,12 +3358,10 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★三种“给权限”必须分开记**：`permissions.additionalDirectories` 只给**文件读写**，不加载该目录的技能/命令/代理；要加载配置得用 `--add-dir`（或 `/add-dir`）；要把它当插件跑还得有**工作区信任**与管理员放行。把“我能读这个目录”当成“技能已生效”是最常见的误判。
 - **★外部目录只有 skills 被热监听**：`--add-dir` 传入的目录会监听 `.claude/skills/`，但**不监听**它的 `.claude/commands/` 与 `.claude/agents/`；改了后两者要重启会话。验收时按“哪类配置、是否热更新”分别测。
 
-
 ### r1249B-2 · 发现的四条合同 + 二次独立复核的职责边界（假阳性 / 严重度偏移 / 原语）（来源：同上 `cloudflare/security-audit-skill`·README；逐串命中 `the attack path through the code, the impact, a fix, and the verdict of a second, independent check` / `false positives, a severity that is off, and primitives` / `1 agent per 10 findings`）
 
 - **★一条发现必须四段齐全才准出报告**：**攻击路径（在代码里怎么走到）**、**影响**、**修复**、**第二个独立复核给出的裁定**。缺"攻击路径"的发现是猜测；缺"影响"的发现无法排优先级；缺"独立裁定"的发现是自说自话。
 - **★二次复核不是重读一遍，它只查三件事**：**假阳性**、**严重度定错**（把 medium 报成 critical 或反之）、**原语（primitives）**——即这条发现依赖的底层能力/前提是否真的成立。判据：复核意见必须落在这三类之一，泛泛说"看起来没问题"不算复核。
-
 
 ## r1255C-3 · 依赖引入前先验真：把"安装命令"本身过闸（退出码 2 阻断）、锁文件批量审计出 SARIF、候选对比用固定生产安全画像（来源：GitHub `sahenjp/mekiki`·`README.md`（SHA `31965290024515b9c462c98d765678398936b78f`）与 `docs/USAGE.md`（SHA `91825844ac4a9827a6ca2f2bacebb90b46069d53`），2026-12-12 r1255C 经 GitHub MCP 实拉；逐串命中 `echo 'npm install lodahs' | mekiki hook` / `exit code 2 でブロック` / `verify` / `audit ... --sarif` / 表头 `Score|Stars|License|Latest|Downloads|Deps|CVEs|Scorecard|Risk flags` / `profile: production-safe` / `alternatives` / `update (SHA-256検証付き)` / `daemon.token (パーミッション 0600)` / `なければ無認証のREST API (60リクエスト/時)`）
 
@@ -3495,7 +3389,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 
 ## r1265C-2
 - **（r1265C-2）能力同意票绑声明面、工件完整性另记**：review token 哈希声明能力面而非可执行文件；artifact integrity 单独记录；只比 id/包名不足以豁免。四态：重启用复用旧同意（面与完整性未变）；更新已启用插件仅新增能力才需新同意；更新已禁用插件保留禁用、同意延后；卸载后重装默认启用。免审不授予 OAuth/系统权限/运行时批准，也不产生接受记录。（来源 OpenClaw《Manage plugins》）
-
 
 ## r1274A-2 · 对抗性验证三原则（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，SHA `fb9ea87ae968976196ec24a0a4ac06a9f2eb2c2d`，2026-12-12 r1274A 经 GitHub contents API 实拉）
 
@@ -3536,7 +3429,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **落地写法**：给技能安装脚本加 `-L` 与"解析后路径"回显；长任务启动脚本先跑一次 dirty 检查并把结果写进任务记录首行；执行期把技能目录当只读。
 - **与既有条分工**：`r1208B` 管"技能目录在会话中途变化"时怎么不破坏上下文缓存；本条管**安装形态（复制 vs 软链）与执行期冻结**，重叠约 35%。
 - **提升层**：工具（安装脚本与 dirty 检查）/ 可复用 Skill（执行前三问）。触发词：`cp -rL`、解链、两个版本、`plan-units.cjs`、dirty workspace、执行期冻结。
-
 
 ## r1283A-1 · 一次审计只抓到"重复跑合计"的约一半：高价值目标要双跑后合并，报告必须分开记"都发现"与"单跑独有"（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，27,695 字符，2026-12-13 r1283A 经 GitHub contents API 实拉；逐串命中 `A single run finds roughly half of what repeated runs find in total` / `two runs find different defects` / `merges both into one report with final-report.cjs --out <first dir> --also <second dir>` / `The merged report keeps one finding for each defect, names the runs that found it, and counts how many findings all runs found and how many only one run found` / `new reviewers read the third of the units that the first pass left most open` / `The ranked third costs about a third of a full pass`；全库 `两次完整审计` 0、`单跑独有` 0）
 
@@ -3658,7 +3550,6 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **落地**：自建审计/门禁按"可见标记（一行、含下一步）／隐藏标记（systemMessage）／记录文件（计数的唯一来源）／退出码（装配证明）"四件套设计；本地状态目录加 TTL。
 - **提升层**：工具（标记分流与退出码）／工作流（可审计且不污染上下文的门禁）。触发词：systemMessage marker、hook_system_message、expect armed、GATE_NOT_ARMED exit 2、7-day session dirs。
 
-
 ## r1316B-1 · 读写公司数据的路由三要件 + 两条反误判：用既有 authz、写审计、状态码按语义判（来源：GitHub `paperclipai/paperclip`·`rules/api-route-expectations.mdc`，SHA `7c2306f39b0d8f09daacf41167ae900af503ae1c`，2026-12-14 r1316B 经 GitHub 工具实拉全文；逐串命中 `Use the helpers in server/src/routes/authz.ts, such as assertCompanyAccess, instead of a new check` / `Agent keys must not access other companies` / `Write an activity log entry for each mutation` / `an error that hides a failure behind a success status` / `Do not flag a correct status code only because it is not in the common list` / `Instance-level routes such as health.ts, liveness.ts, ready.ts, public-mcp.ts, and org-chart-svg.ts have no company to check`；全库 `assertCompanyAccess` 0 · `activity log` 0 · `成功码` 0）
 - **★隔离检查用既有的那一套**：读写公司数据的路由必须过公司访问检查，且**复用既有 authz helper**（如 `assertCompanyAccess`），不新造一套。→ 判据：**第二套检查会与既有 helper 漂移**，绕过口子往往从新检查的漏项开出来。
 - **★actor 权限分档断言**：board 视为全控操作上下文；agent 走 bearer API key（落库哈希）；**agent key 不许跨公司**；破坏性动作显式选 `assertBoard` 或 `assertBoardOrAgent`，不靠默认放行。
@@ -3732,3 +3623,10 @@ Knowledge 的读写范围由本次运行的 scope tag 决定，而 **tag 来自�
 - **★攻击很少但很准**：真正攻击约 **每 330 万条 1 条**，目标直指维护者的 triage / review / CI agent。
 - **★最便宜的防线**：离线回放五个模型，攻击对一个小的快速模型成功率 **19%**，而**一旦剥掉 HTML 注释，全部模型 0 成功**。
 - **★判据**：① agent 读仓库文本前先**剥 HTML 注释与不可见字符**（这一条就消掉实测的全部成功攻击）；② 把"仓库里的隐藏指令"当**数据**，只允许它描述内容、不允许它改变任务；③ 自家仓库可用隐藏标记做编排，但要意识到**任何人可仿冒**，不能当认证手段。
+
+## r1460A-2 · 自演化防御会被"一次注入"教坏：过宽策略换来过度拒绝，而原始注入防御依然满分（来源：arXiv 2611.33385《Poisoning Self-Evolving Security Policies in LLM Agents》，2026-11-24；2026-12-19 r1460A 实拉 abs；逐串判重 `2611.33385` 0 · `过度拒绝` 0 · `自演化防御` 0，最近邻是 r1443B-2 的技能库反馈投毒，方向相反：那条讲"污染注入知识"，本条讲"防御学得太宽后自伤"）
+- **★失败模式不是漏防，是"学过头"**：在 AgentDojo 上用 SED（Self-Evolving Defense）构造**单个**注入 episode，让防御从这次攻击里学出一条**过宽策略**，之后开始拒绝合法请求。10 次 Nemotron 运行中，**每一条被投毒的 run 都至少过度拒绝 1 个合法任务**，而**无关任务表现不变、原始注入防御仍然有效**——所以只看"攻击成功率"的评测**完全看不见这类损害**。
+- **★攻击的边界要说清**：该手法可迁移到 gpt-oss-120b，但**前提是初始注入成功**；目标 agent 若顶住了底层注入，投毒机制**不激活**。针对 judge、策略合成、检索、组织机制的"完整性攻击"在这些设置里**全部失败**——本实验里唯一可复现的可利用面就是**过度拒绝**。
+- **★没有攻击者也会自中毒**：假阳性危害判断同样会被写回策略，形成 self-poisoning。→ 判据：自演化防御的回归集**必须同时含合法任务集**，否则策略每学一次就朝"更保守"漂一格，且指标看不出来。
+- **★可用缓解（有数字但非根治）**：**对比式策略合成（contrastive policy synthesis）+ 自动宽泛度检查闸门**，能显著压低过度拒绝，但在其设置里**未完全消除**，同时**不牺牲安全**。落地写法：策略生成时同时喂"该拦的正例"与"不该拦的对照例"，再对生成策略做 scope 上界检查（命中范围是否超出本次攻击涉及的资源/动作类型）。
+- **★判据（自演化安全策略上线前三查）**：① 合法任务集是否与攻击集**同权重**回归（过拒绝率单列指标）；② 每次策略更新是否带**宽泛度上限**（资源/动作白名单，不得从单例泛化到整类）；③ 策略是否可回滚到上一版（学坏能退）。**提升层：可复用 Skill（安全策略合成的双指标门槛：拦截率 + 合法通过率）/ 工作流（每次学习后跑合法集回归）**。触发词：自演化防御、过度拒绝、策略投毒、宽泛度闸门、合法任务回归。

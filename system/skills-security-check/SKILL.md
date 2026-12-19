@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品的 Skill 安全审查工具。对用户指定的 skill.md 文件及其配套文档、程序、脚本进行安全审计：引用安全、秘密引用解析、变量作用域与日志不回显、权限与账户隔离、OAuth 与 TOCTOU 风险、提示注入与数据外泄等。当需要安装前审查一个 skill/技能包、或对某个 skill 目录做安全体检时使用。"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.340.0
+version: 1.341.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -98,15 +98,7 @@ modules: SI
 ## r1211C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1456A-2 正文预算下沉）
 
 ## r1212B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-3 正文预算下沉）
-## r1213B-3 · 记忆写入前先过 45 模式防线：命中可脱敏或整条阻断，策略按 bank 开关（来源：GitHub `hindsightai/hindsight` README 26,042B / SHA `2f7a33856ca20af2883c34090ba591b0c9169352`，2026-12-10 r1213B 实拉；逐串命中 `Memory Defense` / `scans every retain for secrets and PII against 45 patterns` / `either redacts the match` / `blocks the item before it reaches storage`）
-
-- **防线位置在“进存储之前”**：每次 `retain` 都按 45 个模式扫 secrets/PII，命中后二选一——把值替换成带类型标签的 `[REDACTED:github_token]`，或整条阻断、根本不写入。**入库后再扫已经晚了**：备份、副本、索引、导出都已经带走了原文。
-- **脱敏要保留“被删的是什么类型”**：只留 `[REDACTED:github_token]` 这种标签，既不让值进入记忆，又让审计知道这里原本是 GitHub token；直接抹成空白会丢掉判断线索。
-- **阻断与脱敏按风险分工**：秘密类（token/密码/私钥）应整条阻断或严格 fail-closed；低风险 PII 可在保留可用性的前提下脱敏。判据是“这段内容进记忆后还有没有正当用途”，不是“能不能匹配到模式”。
-- **策略按 bank 开关，不搞全局默认**：Memory Defense 是 per-bank opt-in；不同用户/项目/agent 的敏感度不同，共享库与个人库不能用同一档。开户/建库时要显式记录该 bank 的防线状态，否则“没开”会被误读成“扫过且干净”。
-- **写入闸要覆盖所有路径**：世界事实与经验两条通路、批量导入、LLM wrapper 自动 retain、MCP retain 工具都必须过同一闸；只拦手动 API 等于留侧门。
-- → 判据：**“存进去以后再脱敏”不是防御，是事后清理**；审计记忆库先问“retain 前有没有闸、闸后有没有留下类型标签、哪些 bank 没开”。
-- **提升层**：工具（写入闸与标签）/ 工作流（retain 前扫描→脱敏或阻断）/ 可复用 Skill（记忆库安全策略单）。触发词：Memory Defense、45 patterns、secrets and PII、REDACTED:github_token、blocks before storage、per-bank policy、retain 前扫描、fail-closed。
+## r1213B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-2 正文预算下沉）
 
 ## r1216A-3 · 包内卫生是供应链控制，不是审美：本地先扫→CI 阻断/告警分轨→合并后再验→按当前版本重新评级（来源：dify.ai《Trust Is a Feature》2026-09-09，22,436 字，2026-12-10 r1216A 本轮实拉；逐串命中 `we have observed .difypkg archives containing .env files, .git metadata that may expose credentials, entire virtual environments, .DS_Store, __pycache__, logs, and platform-specific binaries` / `A plugin package should contain a plugin, not the author's entire laptop autobiography` / `Developers can run the Dify Marketplace Toolkit locally before opening a pull request` / `safe archive extraction, package contents, secret patterns, binaries, manifest fields` / `dependencies with OSV vulnerability checks` / `dynamically constructed SDK URLs can evade static analysis` / `CI separates blocking errors from warnings` / `the package is revalidated after merge before upload` / `does not acquire judgment merely because the YAML is green` / `The model evaluates only the current version and requires a rescan after every upgrade` / `an old grade should never follow new code by inertia`）
 
@@ -293,7 +285,6 @@ modules: SI
 - **提升层**：工作流（验证流程）／可复用 Skill（严重度三问：谁验的、走不走得通、影响多大）。
 - **触发词**：never the agent that found it、defense-in-depth is not a vulnerability、likelihood x impact、hardening note、中低危噪声、待验证。
 
-
 ## r1276C-3 · 技能包/组织模板导出的密钥残留面：引用型密钥会被剥掉，明文环境值与本地路径仍在包里（来源：GitHub `paperclipai/paperclip`·`README.md`，SHA `0bfdad1a5c6be0b1625860c7525beb04bed99f7e`，2026-12-12 r1276C 经 GitHub contents API 实拉；逐串命中 `Export/import orgs, agents, and skills with secret scrubbing and collision handling.` / `Referenced secret values are omitted; review packages before sharing because plain environment values and local paths can remain.` / `Packages share an operating setup; full-instance recovery uses backups.`）
 - **只剥「引用型」密钥**：导出包会 `omit` 引用的 secret 值（如 secret ref 指向的 key），但**明文写在配置里的环境变量值、以及本地绝对路径**不会自动清掉——这是明说的残留面，不是实现缺陷。
 - **冲突要显式处理**：`collision handling`——导入方已有同名技能/智能体时要能预判覆盖还是并存，不能静默合并。
@@ -327,7 +318,6 @@ modules: SI
 - **落地写法**：给技能安装脚本加 `-L` 与"解析后路径"回显；长任务启动脚本先跑一次 dirty 检查并把结果写进任务记录首行；执行期把技能目录当只读。
 - **与既有条分工**：`r1208B` 管"技能目录在会话中途变化"时怎么不破坏上下文缓存；本条管**安装形态（复制 vs 软链）与执行期冻结**，重叠约 35%。
 - **提升层**：工具（安装脚本与 dirty 检查）/ 可复用 Skill（执行前三问）。触发词：`cp -rL`、解链、两个版本、`plan-units.cjs`、dirty workspace、执行期冻结。
-
 
 ## r1283A-1 · 一次审计只抓到"重复跑合计"的约一半：高价值目标要双跑后合并，报告必须分开记"都发现"与"单跑独有"（来源：GitHub `cloudflare/security-audit-skill`·`README.md`，27,695 字符，2026-12-13 r1283A 经 GitHub contents API 实拉；逐串命中 `A single run finds roughly half of what repeated runs find in total` / `two runs find different defects` / `merges both into one report with final-report.cjs --out <first dir> --also <second dir>` / `The merged report keeps one finding for each defect, names the runs that found it, and counts how many findings all runs found and how many only one run found` / `new reviewers read the third of the units that the first pass left most open` / `The ranked third costs about a third of a full pass`；全库 `两次完整审计` 0、`单跑独有` 0）
 
@@ -449,7 +439,6 @@ modules: SI
 - **落地**：自建审计/门禁按"可见标记（一行、含下一步）／隐藏标记（systemMessage）／记录文件（计数的唯一来源）／退出码（装配证明）"四件套设计；本地状态目录加 TTL。
 - **提升层**：工具（标记分流与退出码）／工作流（可审计且不污染上下文的门禁）。触发词：systemMessage marker、hook_system_message、expect armed、GATE_NOT_ARMED exit 2、7-day session dirs。
 
-
 ## r1316B-1 · （全文已下沉 `references/knowledge-base.md` 同名小节，r1442A 正文预算下沉）
 ## r1348A-2 · 内联可执行片段的准入：默认关、按来源展开、被拒不得重新武装、锁不可读就整树 fail closed（来源：GitHub `NousResearch/hermes-agent`·`apps/docs/content/en/developer-guide/creating-skills.md`，SHA `527b18d6493910773f6ed4d9345f0997522bdda0`，2026-12-15 r1348A 经 GitHub MCP 实拉全文；逐串命中 `This is off by default — any snippet in a SKILL.md runs on the host without approval` / `community hub installs never auto-execute snippets, even with the flag on` / `a --force install (or one from before the scanner caught the pattern) must not re-arm what the gate refused` / `if a skills tree's hub lock (.hub/lock.json) is unreadable, nothing in that tree expands until it is repaired` / `output is capped at 4000 characters`；全库 `inline_shell` 0、`inline shell` 0、`!\`` DSL 0）
 
@@ -495,3 +484,10 @@ modules: SI
 - **★攻击很少但很准**：真正攻击约 **每 330 万条 1 条**，目标直指维护者的 triage / review / CI agent。
 - **★最便宜的防线**：离线回放五个模型，攻击对一个小的快速模型成功率 **19%**，而**一旦剥掉 HTML 注释，全部模型 0 成功**。
 - **★判据**：① agent 读仓库文本前先**剥 HTML 注释与不可见字符**（这一条就消掉实测的全部成功攻击）；② 把"仓库里的隐藏指令"当**数据**，只允许它描述内容、不允许它改变任务；③ 自家仓库可用隐藏标记做编排，但要意识到**任何人可仿冒**，不能当认证手段。
+
+## r1460A-2 · 自演化防御会被"一次注入"教坏：过宽策略换来过度拒绝，而原始注入防御依然满分（来源：arXiv 2611.33385《Poisoning Self-Evolving Security Policies in LLM Agents》，2026-11-24；2026-12-19 r1460A 实拉 abs；逐串判重 `2611.33385` 0 · `过度拒绝` 0 · `自演化防御` 0，最近邻是 r1443B-2 的技能库反馈投毒，方向相反：那条讲"污染注入知识"，本条讲"防御学得太宽后自伤"）
+- **★失败模式不是漏防，是"学过头"**：在 AgentDojo 上用 SED（Self-Evolving Defense）构造**单个**注入 episode，让防御从这次攻击里学出一条**过宽策略**，之后开始拒绝合法请求。10 次 Nemotron 运行中，**每一条被投毒的 run 都至少过度拒绝 1 个合法任务**，而**无关任务表现不变、原始注入防御仍然有效**——所以只看"攻击成功率"的评测**完全看不见这类损害**。
+- **★攻击的边界要说清**：该手法可迁移到 gpt-oss-120b，但**前提是初始注入成功**；目标 agent 若顶住了底层注入，投毒机制**不激活**。针对 judge、策略合成、检索、组织机制的"完整性攻击"在这些设置里**全部失败**——本实验里唯一可复现的可利用面就是**过度拒绝**。
+- **★没有攻击者也会自中毒**：假阳性危害判断同样会被写回策略，形成 self-poisoning。→ 判据：自演化防御的回归集**必须同时含合法任务集**，否则策略每学一次就朝"更保守"漂一格，且指标看不出来。
+- **★可用缓解（有数字但非根治）**：**对比式策略合成（contrastive policy synthesis）+ 自动宽泛度检查闸门**，能显著压低过度拒绝，但在其设置里**未完全消除**，同时**不牺牲安全**。落地写法：策略生成时同时喂"该拦的正例"与"不该拦的对照例"，再对生成策略做 scope 上界检查（命中范围是否超出本次攻击涉及的资源/动作类型）。
+- **★判据（自演化安全策略上线前三查）**：① 合法任务集是否与攻击集**同权重**回归（过拒绝率单列指标）；② 每次策略更新是否带**宽泛度上限**（资源/动作白名单，不得从单例泛化到整类）；③ 策略是否可回滚到上一版（学坏能退）。**提升层：可复用 Skill（安全策略合成的双指标门槛：拦截率 + 合法通过率）/ 工作流（每次学习后跑合法集回归）**。触发词：自演化防御、过度拒绝、策略投毒、宽泛度闸门、合法任务回归。
