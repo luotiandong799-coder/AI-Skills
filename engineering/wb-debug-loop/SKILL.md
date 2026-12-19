@@ -1,7 +1,7 @@
 ---
 name: wb-debug-loop
 description: "有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、查不出原因、复现、回归、性能变慢、卡顿、内存泄漏、超时、debug、stack trace、静默失败等情况时使用。不适用于写不写这段代码的取舍（走 wb-ponytail）、多步实现规划（走 wb-spec-driven）、任务级全量攻坚纪律（走 wb-execute-discipline）。"
-version: 1.467.0
+version: 1.468.0
 agent_created: true
 module: RI
 modules: RI,TI
@@ -26,16 +26,7 @@ modules: RI,TI
 
 有纪律的排障循环（诊断 bug / 报错 / 性能回归的根因）。当出现报错、崩溃、白屏、500、失败、失败原因、找不到原因、查不出、定位、排查、排障、根因、复现、回归、性能变慢、卡顿、内存泄漏、超时、内存溢出、debug、troubleshooting、root cause、stack trace、崩溃日志、模型行为、幻觉、选型、补丁、修复验证、patch、变体、这算 bug 吗、加固算修复吗、兜底不是修复、重试掩盖、静默降级、缓解不是修复、改指令算修了吗、装了不生效、静默失败、幻影字段、声明但未写入。不适用：只是"该不该写这段代码"的取舍（走 wb-ponytail）、多步实现任务的规划与交付（走 wb-spec-driven）、任务级"点名目标全量覆盖 / 失败换路攻坚"纪律（走 wb-execute-discipline）、卡住运行恢复、同标识嵌套事件开合计数、completion event replaced、stayed in Running、partial success 映射、NodeStart 优先级、僵尸运行、重放安全按操作分面、502 禁重放创建类、Retry-After 不是重放许可、custom retry 重置耗尽预算、进程级共享态清理归属、cleanup 越界清 startup 态、concurrent invocations race、跳过非本职钩子、overlapping invocations 回归测试、过期注释 thread-local、失败汇总逐项带原因、理由与标记同检查器产出、validateProps 同源、不怪 schema 接受的引用、每步 invalid 理由、误导性原因比没原因更贵、原因清单逐条可达、把读者引向没坏的东西、原因按目标形态裁剪、错误文案是契约、词面回归测试、按 ID watch 改名不触发、403 不进 404 分支、TTL seconds*1000、absolute deletion date、valid date in the future、7-day minimum、alreadyDeleted、audience human、AI 孪生动作、消费者退出生产者仍跑、关闭要传播到下层流、shield 异步关闭、后台清理任务只跑在 leader 内存定时器、durable system task、跨进程取消、幽灵取消、调度冲突三档、控制台缓冲上限、8MiB 淘汰、64KiB 截断、跨域 iframe 日志、console --json、console --clear、对话框自动接受、confirm 需显式、no-auto-dialog、dialog warning
 
-## r1214B-3 · 修错组件比改措辞重要：先定位 knowledge / instructions / skill / tools / permissions 哪一层，再发布重测（来源：Dify《AI agent lifecycle management》`dify.ai/blog/ai-agent-lifecycle-management` 111,209B / 11,064 字，2026-12-10 r1214B 独立实拉；逐串命中 `identify the affected requests and the source of the problem` / `Update the relevant knowledge, instructions, or tool, then retest before publishing` / `A run that completes without an error may still give the wrong answer or take an unhelpful step` / `revise its prompt, skill, knowledge, or tools`）
-
-- **报错消失不等于修好**：原文 `A run that completes without an error may still give the wrong answer or take an unhelpful step`；先按计划期定的验收标准核对“代表性结果”，再谈修复。
-- **先定位“哪个组件造成了这个行为”**：同一症状可能来自知识过期、指令含糊、技能边界、工具返回错、权限过大五类；原文要求 `identify the affected requests and the source of the problem`，再 `Update the relevant knowledge, instructions, or tool, then retest before publishing`。判据：**不许把所有坏行为都归因成“prompt 不够好”**——改错层会让问题换个地方复发。
-- **修复要按组件改，不按措辞改**：Dify 给的动作面是 `revise its prompt, skill, knowledge, or tools`，并在 Preview 里看草稿、再发布新版本；发布前必须重测同一批代表性用例。
-- **有时最优解是收窄而不是加强**：原文 `Sometimes the best improvement is to narrow the agent's scope or hand more requests to a person.` 判据：**当失败集中在超出能力边界的请求上，缩范围比加提示更可靠**。
-- **与既有“修因不修症 / 四层上下文”的分工**：那些条管“别用兜底掩盖”和“上下文的哪一层变了”；本条管**行为组件的归属判定与发布前重测**，重叠约 40%，独有增量 >60%。
-- **提升层**：工作流（缺陷分诊到组件）/ 可复用 Skill（五组件分诊表+发布前重测清单）。触发词：source of the problem、knowledge/instructions/skill/tools/permissions、no error but wrong answer、retest before publishing、narrow scope or hand to human。
-
-> 学习轮/来源条目共 208 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
+## r1214B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1460B-1 正文预算下沉）
 
 ## r1222B-2 · 容错不是重试：先分四层故障，再选重试/熔断/检查点/隔离（来源：n8n《How Fault Tolerance Supports Reliable AI Workflows》`https://blog.n8n.io/fault-tolerance/`，2026-11-27，2026-12-10 r1222B 实拉；逐串命中 `what if the component reports success` / `Retrying may produce another plausible mistake` / `Valid JSON doesn't prove that a customer ID exists` / `checkpoints can preserve earlier mistakes` / `fallback models meet the same acceptance criteria` / `Monitor incorrect outcomes alongside execution errors`）
 
@@ -492,3 +483,10 @@ modules: RI,TI
 - **★替代做法（不靠语言化）**：① 在**冻结策略的隐藏态上做探针**，只用**回合结果**做监督，提前**拦掉会毁掉整回合的动作**（连手写 guard 漏掉的也能拦）；② 把失败**归因到具体过程步骤**（credit assignment），按信用排序生成编辑；③ **编辑只有在重跑确认有效后才保留**。
 - **★实测**：Qwen2.5-7B 在四个 AgentGym 环境上超过全部 prompting 基线，**LLM 调用次数远少**，且**不训练策略**就追平"8.6k 专家轨迹微调"的模型；结论跨五个模型家族成立。
 - **★判据**：① 排修复优先级时不要采信模型的自我诊断排序，改用**结果监督 + 重跑验证**；② 每条修复必须附"重跑证据"，没复现通过的编辑直接丢；③ 先做"拦截已知致命动作"的白名单/黑名单，再谈让模型自由发挥；④ 修完要能说清"改的是哪一步"，说不清就是没定位到。
+
+## r1460B-1 · 模型"自己说出矛盾还照做"是轨迹级提前失败信号：被标记轨迹 94% 失败，未标记 46%（来源：arXiv 2606.07889《Strained Coherence: A Pre-Failure Signal in Coding Agent Execution Trajectories》，2026-06；2026-12-19 r1460B 实拉 abs；逐串判重 `2606.07889` 0 · `strained coherence` 0 · `自相矛盾` 仅泛论，增量＝可操作定义 + 判官实测 + 83% 时间点）
+- **★什么叫 strained coherence**：agent 已经拿到了**本该改变行为的信息**、也**把这信息说了出来**，然后**照旧执行**。它与"口头化奖励黑客"重叠（说出了任务代理指标与真实目标的张力，仍优化代理指标）。这不是"没想到"，是**想到了却没改**。
+- **★数字（44 条 Terminal-bench-2 轨迹，Qwen3.5-35B-A3B 为被测体，Claude Sonnet 4.6 当判官读全轨迹）**：**被标记轨迹失败率 94% vs 未标记 46%**（差 47 点，Fisher 精确检验 p=0.003；去掉 3 条提示内嵌示例后仍差 46 点，p=0.006）。同选择率下判官**精确率 94% vs 词面连接词基线 88%**；两法同时命中的 10 条轨迹**失败率 100%**（Clopper-Pearson 95% CI [69%,100%]）。
+- **★信号有多早／什么时候失效**：首次标记出现在**已用轨迹时间的中位 83–84%**——所以它是**止损信号，不是预防信号**；把显式冲突措辞改写得柔和后，标记**8/8 存活**（不是关键词匹配）。换 Gemma4-31B 复现（43 条）方向一致但**不显著**（差 20 点，p=0.31），衰减主要来自 **13 条 think 内容为空的轨迹**——**没有思考文本就没有可分析的基底**。
+- **★判据（怎么用）**：跑飞后先做"引用式复盘"——把 agent **承认问题的原话**与**随后执行的动作**并排摘出，标注冲突类型；出现"我知道 X 有问题，但先这样做"即**硬停重规划**，不要等验证阶段。同时注意：无 think 输出的模型/模式上此信号无效，别把"没报"当"没问题"。
+- **提升层：工作流（失败止损点）/ 可复用 Skill（轨迹引用式复盘模板）**。触发词：strained coherence、自认矛盾、pre-failure、引用式复盘、think 内容。
