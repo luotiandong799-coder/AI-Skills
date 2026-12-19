@@ -5491,3 +5491,12 @@ Functional API 在 resume 时会重新执行一个「其异常已被入口点捕
 - **看失败分布，不只看失败多大**：原文 `Look at how the failures are distributed, not only at how large they are.` 判据：**同一部分总落在输的一侧 = 结构性错位**；此时 `change what puts it there instead of adding a mechanism that cleans up after it`——改"是什么把它放那儿"的机制，别再加一层清理补丁。
 - **前提未写下并测过，不许开下一个修**：原文 `Do not start the next fix before the premise is written down and tested.` 判据：**这是门，不是建议**。
 - **提升层**：模型（根因层从"修法"上移到"假设"）/ 工作流（重复失败的分诊门）/ 可复用 Skill（前提证伪记录）。触发词：attack the premise、same premise、failed the same gate、write the premise down、falsifying observation、failure distribution、losing side、next fix。
+
+
+## §r1445A-2 · 超时是"同一种静默终止"，掩盖着不同故障类：给每次请求一个 UID + 分阶段进度打点，才能首现即定位（来源：arXiv 2612.27919《A Transaction-Identity Framework for Deterministic Timeout Root-Cause Isolation》，2026-12-17 提交，3 类 AMBA 协议 DUT、9 个注入故障全首次命中、零重跑，2026-12-19 r1445A 实拉；逐串判重 `超时根因` 0 · `transaction identity` 0 · `2612.27919` 0）
+- **★超时不要当"一个故障"处理**：无响应至少分三类——静默死锁（有进度但永远到不了终点）、进度停滞（某阶段不再推进）、请求丢失（根本没进链路）。三类里只有最后一类靠重试能好。
+- **★把"等了多久"换成"卡在哪一段"**：每次调用在入口分配一个唯一 ID，沿链路透传；每个阶段打一条"进入/完成"进度记录。超时时直接看最后一条进度，落点是阶段而不是总时长。
+- **★首现即诊，不重启复现**：9 个故障全部在第一次发生时就分类完成，无需重跑；凭"再跑一遍看还超不超"定位，等于把一次可诊断的失败换成多次不可诊断的等待。
+- **判据**：超时报告必须带三项——UID、最后完成的阶段、下一阶段第一条日志；缺一项只算"知道它超时了"。- **提升层**：工作流（排障）/ 工具（进度监视器、请求 ID）
+
+> 下沉自 SKILL.md，2026-12-19 r1449A，原因：正文预算
