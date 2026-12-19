@@ -11,7 +11,7 @@ description: >-
   测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、
   explicit failure states、truncation levels、read-only 假设要实测、并列时间戳分页、游标缺 tie-breaker、
   模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、证据保留、压缩验收。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 2.586.0
+version: 2.587.0
 agent_created: true
 module: VI
 modules: VI
@@ -159,16 +159,7 @@ modules: VI
 - **每片结构闭合**：括号闭合、表格表头重复、章节标题完整；不交半个 JSON 让用户拼。
 - **提升层**：工作流（预估→选断点→分片→续写）/ 工具（续写标记）/ 可复用 Skill（长输出分片协议）。触发词：logical breakpoint、resumption marker、continue without recap、半截 JSON、分片闭合。
 
-## r1217A-1 · 变更影响评估只证"安全所依赖的那一个事实"：五级证据阶梯，第 4 级跑真实代码；"已确认"与"已排查清除"分两栏（来源：GitHub `backnotprop/pstack`·`skills/blast-radius/SKILL.md` SHA `1f5c95140597b8aa42fadf165e1aa0bca01639ff`，2026-12-10 r1217A 实拉）
-
-- **列调用方不是这件事**：原文 `Listing the callers is not the job. The agent can grep those in a second. The job is the breakage grep won't show you.` 判据：**grep 一秒能得到的东西不构成影响评估**——要查库源码与钉住的版本/本地补丁、微任务与卸载时序、API 返回的 JSON、DB 列、线格式、另一语言读同一批字节、feature flag、三跳下游。
-- **先找"整个变更之所以安全"的那一个事实**：原文 `Find the one fact it's safe because of.` 例：`this call only drops already-dead cache entries and does nothing else`。若它成立，大多数吓人的场景一次清空。判据：**找不到这一个事实，说明还没看懂变更，不要开始罗列"可能有问题"**。
-- **每个承重事实按五级阶梯尽量往下走，并写明停在哪一级**：① `You said so. Worthless on its own.` ② 指到真实 `file:line` 或库源码；③ 逐步走失败路径证明不可达；④ **`You ran it. A script or test that calls the real code and fails loud if you're wrong.`**；⑤ 在运行中的应用复现。判据：**第 4 级是分水岭**——通常就是一小段 `import` 应用同款库并调用你担心的那个函数；第 1 级单独不算证据。
-- **写出来"听起来对"等于没做**：原文 `A blast-radius writeup that sounds right is worthless. It reads as convincing whether or not it's true.` 判据：**必须贴脚本与真实输出；证不出就写 `unproven`，不许用措辞补齐**。
-- **风险与清除分两栏**：每条风险给"怎么坏、`file:line`、可能性、代价、怎么查"；**查过并排除的单独列，不混进风险栏**；`a search that finds nothing is still an answer`，但不得编造调用方或 API。
-- **大范围变更才值得多模型同题**：原文 `Ask more than one model the same question and merge the answers. Different models catch different real bugs.` 判据：**窄 diff 单模型足够，宽变更才用 `arena`**，别把"多问几个模型"当默认流程。
-- **提升层**：工作流（变更影响验收）/ 工具（会大声失败的真实代码脚本）/ 可复用 Skill（承重事实+证据等级的报告格式）。触发词：blast radius、what could this break、one safety fact、prove the one、step 4、fails loud、checked and cleared、unproven、grep won't show。
-
+## r1217A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1444B 正文预算下沉）
 ## 触发词与适用场景（全量）
 
 对"生成出来的东西"做独立验证并给出明确的成功/失败判定。当用户要求"验证生成结果""验证这个脚本/代码能不能跑""验证是否成功""帮我确认结果对不对""check 一下生成物""验证执行结果"，或给出"先生成再验证再反馈"这类任务时使用。核心是三条互相独立的证据源（独立算法 oracle / 外部已知常数 / 随机差分模糊测试）+ 故障注入（变异测试）证明验证器本身有检出能力，禁止只跑一次"看起来没问题"就宣布成功。另含"证明检查真的跑到了"：非零退出不等于检出（import 报错/构建失败也非零），须打到达标记；被测方须侧盲；判不出结果时"不确定"是一等判定，不得默认通过、不得伪造因果。另含"验证通道禁止副作用"：验证命令不得借检查之名做发布/部署/推送/外发。触发词：验证、能不能跑、接受态绑定单报告、harness 塑形信念、belief-rollout 诊断、终端成功看不见分叉、BIWM、证据被 harness 压缩、attestationHash 排除 checkedAt、同状态同哈希、审计四元组、启用新规则域须复审刷新、间隔截顶防计时器溢出、缺席折叠成空集合、校验两端同源自证恒真、压缩切点避开 tool 对、缺口标注禁止猜测、被调用方 commit 调用方 session、flush vs commit、transaction already closed、expire_on_commit、extract_class_name、first Component subclass、run2 not found in First、data.type 优先于 vertex_type、fault-enforcing tests、测试通过不等于正确、counterfactual monitor、recoverable checkpoint、false-alarm 2.0-3.3%、cross-provider review、explicit failure states、truncation levels、read-only 假设要实测、projectId、optInAvailable、并列时间戳分页、游标缺 tie-breaker、模型产出作观测记录、准入策略按假阳性上限、分隔符被硬编码、序列化往返不对称、夹具必须封闭、MockTransport、example.invalid、外部依赖版本假设、rule pack 快照、规则集时效、STALE 判定、readiness 文件、检查项三态、n/a 需理由、证据过期 30 天、不可判定类目、总截止、三态可用性、未审计≠干净、mock 失败不算应用失败、按请求源序、disposable checkout、检查不得改树、策略先入提交、验证不造钥、答案+来源、sources、agent 检索来源、markerVerified、承重标记、漂移不等于回归、每平台出证。
@@ -497,3 +488,7 @@ modules: VI
 - **★决策模型直接返回答案概率**，不做自回归生成：一条判断一次前向，成本与延迟都跟生成长度脱钩。
 - **★量级**：零样本版在总体忠实度上超过所有基线，API 成本约为 G-Eval 的 **1/70**；微调 2B 本地版每条一次前向，超过所有本地基线，在 LLM 生成摘要的独立基准上与人判断一致性最强。
 - **判据**：验收/评审里凡是"通过不通过、够不够格"的判定，先用决策模型取概率定阈值；只有需要**可读理由**给返工用时才上生成式判官，两者分开计成本。**提升层**：工具（低成本判分器）／工作流（判定与解释分离）。
+
+## r1444B-2 · "读得到"不等于"用得上"：判"是否真用了某信息"要改值看输出是否跟随，不是探测它存在（来源：arXiv 2612.28565《SightLine: What a Vision-Language Model Reads From an Image Is Not What It Answers From》，3 个模型族、图例查表与真实图表任务，2026-12-19 r1444B 实拉；逐串判重 `SightLine` 0 · `2612.28565` 0）
+- **现象**：把符号的标签从内部状态里探测出来准确率 100%，但模型仍按别处读到的标签作答——中间层会**覆写**；在每层重新植入该值也改不动答案，答案走的是另外 8 个注意力头的通路。结论句：**覆写才是"用"的检验，读取不是**。
+- **落法**：验收"它是否用了这份证据/这个字段/这条记忆"时，做**改值实验**——把该值替换成一个明显不同的值，若答案不跟随变化，就判"未被使用"；只在日志/激活里"能看到"不算证据。反向同理：报告"模型注意到了 X"之前，先过这一关。
