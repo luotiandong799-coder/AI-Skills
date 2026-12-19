@@ -1,7 +1,7 @@
 ---
 name: wb-context-compressor
 description: "上下文聚焦（只管输入侧：源材料→我）。处理长命令输出、大日志、长文档或历史上下文时自动应用：只注入与当前任务相关的信息，摘要不丢关键错误/数据/步骤；按任务状态而非 token 数决定压缩时机；窗口撑满时按四步降级（转检索→砍工具/MCP→限历史轮数→换大模型）；输出侧压缩走 `wb-max-token-saver`。"
-version: 4.105.0
+version: 4.106.0
 module: CI
 modules: CI
 ---
@@ -211,22 +211,11 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 > 学习轮/来源条目共 836 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1208B · （全文已下沉 references/knowledge-base.md 同名小节，r1463A-1 正文预算下沉）
-## r1209A · 压缩后的状态块是“预算内的确定性贪心选择”，不是让模型再写一遍摘要（来源：GitHub `mksglu/context-mode`·`docs/architecture/adr/0009-compaction-and-memory.md`（SHA `0d707255c6f1887de8831b3fd31b8eccba3a3d84`），2026-12-10 r1209A 实拉；逐串命中 `whole items are selected, or an item becomes a pointer` / `Budget B = 2,048 UTF-8 bytes` / `w = open error 900 · prompt 500 · edit 400 · index 200` / `decay = 0.25 + 0.75 · 2^(−age/4)` / `ratio = score · 0.7^k / bytes` / `over 640 B is never cut` / `Same rows → same bytes` / `byte-identical across every request within a turn` / `resolved structurally, when the same command or input later succeeds`）
-- **★状态块是 journal rows 的确定性函数：不调 LLM、不跑正则、绝不截断文本，整项入选或整项变指针**：固定预算 **B = 2,048 UTF-8 bytes**；候选按 last request / open errors / changed files / earlier requests / indexed sources 分段，每段最多 85 个候选。→ 判据：**压缩要可复算**——同一批输入必须得到同一段字节，才能解释“为什么这条进了、那条没进”；让模型自由摘要，等于每次压缩都换一个版本，无法回归也无法缓存。
-- **★打分用整数权重 + 年龄半衰期 + 重复次数，选品按“分数×0.7^k/字节”**：`w = open error 900 · prompt 500 · edit 400 · index 200`；年龄衰减 `0.25 + 0.75 · 2^(−age/4)`（半衰期 4 轮）；重复次数加成 `1 + ⌊log2(repeat count)⌋`；按 `ratio = score · 0.7^k / bytes` 从高到低装，`k` 是同一来源已入选次数。单项超过 **640B** 不切半，直接变 `#<seq> (<bytes> B) ctx_resume(seq:<seq>)` 指针。→ 判据：**先保未修复错误与当前请求，再保改动与索引**；按“每字节买到的分”排序，才不会让一条长日志挤掉五条关键事实。
-- **★未修复错误要结构化消解，不要靠语义猜**：只有当“同一命令/同一输入后来成功”时，才把先前错误标为已消解（`resolved structurally, when the same command or input later succeeds`）；渲染不带时钟、不带用户角色、用裸工具名、按固定段序与 seq 序。→ 判据：**同一批 rows 必须字节相同，同一 turn 内每次请求注入的状态块也必须完全一致**，否则前缀缓存每轮失效。
-- **与 §r1200B-2 分工**：那条讲“三闸 + 索引 + 指针”（多大的输出怎么外置、怎么用 `ctx_resume` 取回）；本条讲**状态块怎么选、怎么打分、怎么保证字节稳定**。→ **提升层**：工作流（压缩产物可复算）/ 工具（预算与指针）/ 可复用 Skill（状态块选择算法）。
+## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-1 正文预算下沉）
 
-## r1209B · 会话中途新增/删除技能不改系统提示：下一条消息只发一次“变更便条”，等下次压缩再并入（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`，2026-12-10 r1209B 实拉 692,518B；逐串命中 `The list of skills the agent picks from is part of the conversation's system prompt, which stays fixed so the provider's prompt cache keeps working` / `your next message to the agent carries a short note naming the new skills with their descriptions and the removed ones` / `The note is sent once per change` / `the system prompt itself picks up the change at the next compaction`）
-- **★技能清单留在系统提示里不动，才能保住前缀缓存**：可加载的技能列表属于系统提示，系统提示一改，整段前缀缓存就失效。中途安装/创建/删除技能时，不要立刻重写系统提示。→ 判据：**“新技能马上可见”与“前缀缓存不掉”要同时成立**，靠的不是刷新系统提示，而是旁路通知。
-- **★变更用“一次性便条”送到下一条用户消息**：下一条消息附带一条短注，点名新增技能及其描述、以及被移除的技能；`The note is sent once per change`，同一变更只发一次，不重复刷。系统提示本身等到**下一次压缩**时才吸收变更。→ 判据：**通知走消息、状态走压缩**——两者分开，既让模型当轮知道新能力，又不破坏缓存块。
-- **与 §r1208B 文件完成账分工**：那条管外部资料的增量摄取；本条管**技能目录这类系统级上下文在会话中途变化**时，怎么在不破坏缓存的前提下让模型知情。→ **提升层**：模型（变更可见性）/ 工作流（一次性便条 + 压缩时并入）/ 可复用 Skill（会话中技能变更检查单）。
+## r1209B · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-1 正文预算下沉）
 
-## r1211C-1 · 中途压缩只能在工具步之间请求，装配失败要出声（来源：OpenClaw `releases/2026.12.5`，2026-12-10 r1211C 实拉 295,441B；逐串命中 `request it at a safe point between tool steps` / `allowing the current turn to continue` / `receive runtime context and an estimated budget` / `mid-turn assembly failures now produce a warning` / `shorten tool results from the current turn` / `allowance can reflect prior provider measurements`）
-- **压缩请求要有“安全点”，不是随时可插**：自管压缩的 context engine 只能在工具步之间请求压缩，让当前轮继续；不能在工具调用中途把上下文换掉——半截工具结果与压缩后的状态拼在一起，模型会拿旧参数配新上下文。
-- **中途装配失败要显式告警**：压缩片段装配失败不得静默降级为“没压缩/少压缩”，必须产生 warning；否则后续轮次以为上下文完整，实际缺块。
-- **当前轮工具结果可缩短，但额度要有依据**：允许只缩短本轮 tool results；可用额度参考此前 provider 的实测值，不凭固定比例拍脑袋。超过额度的大请求仍走既有恢复路径，不在压缩层硬吞。
-- 与 r732B“预算由宿主自估”分工：那条管预算归属，本条管**请求时机（工具步之间）+ 失败可见性 + 当前轮缩短的证据额度**。→ **提升层**：工作流（安全点与告警）/ 工具（缩短额度）。
+## r1211C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-1 正文预算下沉）
 
 ## r1213A-1 · 工具输出入口四道闸：16,384B 拒整文件读、4,096B 替换/分块、2,048B 状态块；命中后必须回精确 `ctx_*` 调用（来源：GitHub `mksglu/context-mode`·`README.md` SHA `6acebb7a998bc9d2f4259aa9c6152ee1127237f1`，2026-12-10 r1213A 实拉；逐串命中 `the user's deny list, WebFetch, curl and wget, inline HTTP and build commands, then a full-file Read over` / `OUTPUT_CAP` (16,384 B) / `the hook stops the call and its reply names the exact` / `ctx_*` call to use / `line range runs as usual` / `only what it prints comes back` / `EXEC_TIMEOUT_MS` (600,000 ms, default and maximum) / `taskkill /F /T` / `PostToolUse` / `REPLACE_TRIGGER_BYTES` (4,096 B) / `HOOK_TIMEOUT_MS` (5,000 ms) / `A hook always ends with exit 0`）
 - **★入口闸按固定顺序逐类拦，不做“大就拦”的一刀切**：`用户 deny list → WebFetch → curl/wget → inline HTTP/build → 整文件 Read 超过 OUTPUT_CAP=16,384B → cat/tail 单文件 dump`；**带行范围的 Read 正常放行**。→ 判据：真正该外置的是“整份无目标读”，不是所有长内容；按行读本来就只取需要的段。
@@ -497,3 +486,13 @@ Agent 应用安全与对抗评测 2026：注入类型决定防御/防御提示�
 - **边界**：PCS 需要成对构造样本，日常任务没有现成反事实对时，用"同任务换一个关键事实"手工造 2–3 对即可，别追求规模。
 
 **提升层：可复用 Skill（压缩路线的验收协议）+ 工作流（改压缩前后各跑一次三关）**｜触发词：压缩验收、上下文路线选型、PCS、可及性/回读/可执行
+
+## r1464B-1 · 等预算下应买整文件逐字给出，而非压缩或检索片段：压缩保留文件却改文字，补丁打不上（来源：arXiv 2610.21073《Skip the Compressor: Coding Agents Fix More Issues When They Pick Whole Files》，2026-10-15，300 条 SWE-rebench issue × 两模型；2026-12-20 r1464B 实拉 abs；逐串判重 `2610.21073` 0 · `CQ2-CARE` 0 · `整文件选择` 0)
+
+- **★结论**：等 token 预算下，改代码任务的预算应该花在"**挑哪几个整文件、逐字给出**"，而不是花在压缩或检索片段上。300 条 SWE-rebench 新 issue、同一每条预算：整文件选择法 CQ2-CARE 在 GPT-5.6 上解 **43.7%**、Claude Opus 5 上 **46.7%**，比三种压缩器里最好的高 **6.3pp**，比三种检索器里最好的高 **9.3 / 12.7pp**；还高于两个为 issue 解析训练的专用方法（SweRank +0.7/+1.7，SWE-Pruner +2.0/+7.3）。
+- **★失败机理**：检索器按"与 issue 的相似度"排序，常**漏掉必须改的文件**；压缩器**保留了文件却改了文字**，模型没法逐字复现要改的行，补丁打不上。整文件选择不需要压缩模型，仓库里怎么写就怎么给，模型能直接引用。
+- **用法**：改代码类任务先做"文件级三选"——必改文件（整篇给）、必读文件（整篇给）、其余只给路径；预算不够就砍"其余"，不要砍必改文件的完整性。压缩只用于**阅读型**任务（总结、答疑），不用于**产出型**任务（打补丁、改配置）。
+- **边界**：文件极大（单文件超预算）时才回到片段+行号；纯问答/摘要场景压缩仍有价值，本节不否定压缩本身。
+
+**提升层：工作流（预算分配：整文件优先）+ 工具（文件级三选清单）**｜触发词：整文件选择、跳过压缩、补丁打不上、等预算
+

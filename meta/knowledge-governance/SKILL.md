@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.132.0
+version: 1.133.0
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -201,22 +201,9 @@ modules: MI,KI
 ## r1214A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1462C-3 正文预算下沉）
 ## r1214C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464A-3 正文预算下沉）
 
-## r1230C-1 · 状态 ≠ 数据：记录要带四属性，数据库字段只是“被压缩过的状态痕迹”（来源：Dify《The Missing Infrastructure for Real-World State》2026-03-31 / 07-08 更新，`https://dify.ai/blog/the-missing-infrastructure-for-real-world-state` 3,424 词，2026-12-11 r1230C 实拉；逐串命中 `State ≠ Data` / `Temporality` / `Subjectivity` / `Confidence` / `Relational context` / `compressed traces of state`）
-- **★数据是“记录下来的值”，状态是“某实体在某时点的真实处境”**：`status: approved` 是数据；它是不是真的批了、谁判的、几时判的、还依赖谁，才是状态。判据：**只存字段值不叫掌握状态**。
-- **★状态有数据没有的四个属性**：① **时间性**（状态随时间变，现实与数字反映之间的滞后正是摩擦来源）；② **主观性**（“完成 80%”取决于谁在判断，不能压成布尔）；③ **置信度**（一手更新 ≠ 二手传闻，数据库却一视同仁）；④ **关系上下文**（一个状态缠着别的状态，要顺着关系网才读得懂）。
-- **★数据库存的是“压缩后的痕迹”，不是状态本身**：原文 `compressed traces of state`——不确定性、歧义、来源冲突被压掉之后留下的最后快照。这是有意的取舍（换来一致性与可查询），代价是**语义损失**；用到这条记录做判断时要问“被压掉了什么”。
-- **★落地写法**：任何状态记录至少并列 `as-of 时点 / 判断者 / 置信度或来源等级 / 关联依赖`；缺两项以上就标“状态未确认”，不要用字段值冒充事实。
-- **与既有条分工**：既有条目管“活文档的状态段要素更新”“跨源口径对齐”；本条补**状态与数据的本体区分与四属性字段**，重叠约 35%，独有增量 >55%。
-- **提升层**：工作流（状态记录字段）/ 可复用 Skill（状态确认检查单）。触发词：state ≠ data、temporality、subjectivity、confidence、relational context、compressed traces、as-of、有数据不等于有状态。
+## r1230C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-2 正文预算下沉）
 
-## r1232A-2 · 知识冷藏：事实从权重搬到“可检索证据”，三可（可更新/可审计/可删除）与四条落地判据（来源：Hugging Face `SeaWolf-AI/stop-baking-facts-into-weights-coldweight-takes-a` 2026-12-05，`https://huggingface.co/blog/SeaWolf-AI/stop-baking-facts-into-weights-coldweight-takes-a` 1,497 词，2026-12-11 r1232A 本轮实拉；逐串命中 `It goes stale` / `It cannot be audited` / `It cannot be removed` / `There is no delete key` / `the model's weights stay "hot"` / `Knowledge stays "cold"` / `A fact in a store can be added, corrected, or deleted with a data edit` / `a small amount of well-targeted evidence, with room left for the model to think, beat long multi-passage context` / `Retrieve in the language of the question` / `The benchmark's answer key was never placed in the store or the prompt` / `from 20.0 to 56.0`）
-- **★权重记事实的三笔税，加参数都补不平**：过时（世界变了权重不变，更新只能再训练）、不可审计（说出一条事实无法追溯出处）、不可删除（错的/私密的/撤回的事实没有删除键）。判据：**任何“会被世界改掉”的知识都不该只活在权重或常驻指令里**，要落在能改、能引、能删的外置层。
-- **★知识与推理分离的度量证据**：同一 35B MoE（约 3B 激活）权重不动，仅把答案所需证据在提问时前置，MultiLoKo 精确匹配 20.0 → 56.0，贪心解码、答案键从不入库也不进 prompt。判据：**改“知识放哪”能拿到的分，比再加一轮训练便宜得多**；同时答案键必须挡在检索库之外，否则分数是泄漏出来的。
-- **★精准证据胜过大段上下文**：少量对症证据 + 留给模型思考的空间，胜过堆多段长文。判据：**检索的 KPI 是“命中且短”，不是“召回多”**；把 top-k 加大当提分手段，多半在稀释注意力。
-- **★检索要按提问的语言走**：库与问题的语言错配会在英语之外静默毁掉召回。判据：**多语场景先对齐检索语言，再谈 rerank**，否则调参调的是错误层。
-- **★落地动作**：把常驻指令里的易变事实（价格、版本号、人名、政策口径）逐条搬到可检索条目，正文只留“去哪查、查不到怎么答”；按变更频率月度复核，删掉已失效条目。
-- **★反例**：把“最新版本号”“当前价格”直接写进 SKILL 正文——世界一变就全错，且事后无法从答案追溯是哪条过期；与“时效信息放文件不放指令”同向但更硬：连文件条目也要能单独删除。
-- **提升层**：模型（知识外置而非重训）/ 工作流（检索注入与证据前置）/ 可复用 Skill（知识条目三可检查单）。触发词：memorization tax、cold knowledge、delete key、evidence not bulk、retrieve in question language、answer key never in store。
+## r1232A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-2 正文预算下沉）
 
 ## r1232B-2 · 删除边界与审计“非声称”：forget 清可归属条目并挡再摄取，但不是物理擦除；账本只存身份/顺序/动作/结果码（来源：docs.openclaw.ai《Provenance》`https://docs.openclaw.ai/start/why-openclaw/provenance.md` 867 词，2026-12-11 r1232B 本轮实拉；逐串命中 `purges attributable entries, exact diary quotations, index rows, vectors, embedding caches, and rewrite backups` / `blocks reingestion of the selected sessions with durable forgotten-session records` / `They do not establish physical or cryptographic erasure of underlying storage` / `The audit ledger stores identity, ordering, action, and outcome codes. It never stores prompts, bodies, arguments, or filenames` / `absence of a row proves nothing` / `Decision receipts use a closed vocabulary where `enforced` marks decisions from a gate that actually governed the action` / `A bare success is never upgraded into authorization proof`）
 - **★“删除”要按覆盖清单写，不按一个动词写**：`memory forget` 清的是可归属条目、日记原句、索引行、向量、embedding 缓存、改写备份，并用持久 `forgotten-session` 记录挡住这些会话再被摄取。判据：**验收删除要逐类清点，且明确“这不等于物理/密码学擦除”**——底层存储、导出副本、别的 agent 的库、后续对话或直接写文件都不在覆盖内。
@@ -496,4 +483,13 @@ modules: MI,KI
 - **边界**：结论来自英文学术/开放域五基准，中文长文档、表格密集语料的切块交互可能更强，需自测；全因子成本高，个人场景可按"检索器固定→切块二选一→重排必开"降维。
 
 **提升层：工作流（交互式评估而非单组件排名）**｜触发词：RAG组件交互、重排优先、切块依赖检索器
+
+## r1464B-2 · 召回涨而解决率掉：上下文打包要按任务成功率 A/B，紧预算下别按文件硬去重（来源：arXiv 2608.14838《The Recall Trap: A Recall-Maximizing Retriever Configuration Reduces Issue Resolution in Fixed-Budget Code Context》，2026-08-14，SWE-bench Verified 12 槽固定包 + 开源复现；2026-12-20 r1464B 实拉 abs；逐串判重 `2608.14838` 0 · `Recall Trap` 0 · `召回陷阱` 0)
+
+- **★结论**：检索指标涨，**任务成功率可能反而掉**。在 SWE-bench Verified 上把检索命中做成固定 12 槽上下文包、只切一个开关（每文件只留一个 chunk 去重）：开去重后 gold 文件命中率 **0.878 vs 0.806**（召回更高），但关掉去重、用文件覆盖面换文件内深度的**单次解决率更高**——gpt-5.6-sol **39.2%→46.8%（+7.6pp，n=500，McNemar p=0.0003）**，开源权重复现 **+3.6pp（n=499，p=0.0133）**。
+- **★边界很明确**：换成词法 BM25 检索器时**方向反转（−3.2pp）**；在"可自由 Read 整仓"的 agent 下**检测不到差异**（功效不足的零结果）；SWE-PolyBench 四语言 +2.6pp 但**不显著（p=0.056）**——是划出的边界，不是确认的普适推广。
+- **用法**：上下文打包策略要拿**任务成功率**做 A/B，不能拿 recall@k 做决策依据；紧预算下不要按文件强制去重（宁可在同一文件里多给几段），但前提是检索器为语义/嵌入类。
+- **边界**：收益来自"文件内锚点剂量"，文件本身很短或语料以关键词匹配为主时，去重仍是对的。
+
+**提升层：工作流（按任务成功率而非召回做 A/B）**｜触发词：召回陷阱、固定预算打包、按文件去重、召回@k
 

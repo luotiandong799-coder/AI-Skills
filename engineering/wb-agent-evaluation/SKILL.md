@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.272.0
+version: 1.274.0
 module: VI
 modules: VI
 ---
@@ -86,23 +86,9 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 ## r1213C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1454C-3 正文预算下沉）
 
-## r1214C-1 · 成本要按“成功任务”结账：六本账、一条公式、三种证据层级（来源：Dify《Beyond the Token Bill》2026，122,033B / 18,197 字，2026-12-10 r1214C 本轮实拉；逐串命中 `measure cost per successful task` / `Cost per successful task = Total cost of all attempts ÷ Number of successful tasks` / `a workflow can be marked as successful while still producing an inaccurate or unusable answer` / `your total cost per completed task actually goes up` / `Always match the same task cohort, time period, and cost scope` / `label it estimated model cost per successful task`）
-- **六本账，不是一张 token 单**：完整成本视图覆盖 Models（路由/多步推理/回退/LLM 评审）、Knowledge and retrieval（解析/索引/向量存储/检索/Agentic RAG 迭代）、Tools and APIs（付费搜索/CRM/订单/支付/沙箱代码）、Infrastructure and runtime（平台/算力/数据库/日志留存/外部 tracing）、Retries and failures（重复调用/超时/废弃运行/恢复路径）、Evaluation and human review（质检/审批/升级/人工返修）。→ 判据：**只看 prompt+completion token，等于把最贵的返工与人工漏在账外**。
-- **公式的分母只算“达标”的任务**：`Cost per successful task = Total cost of all attempts ÷ Number of successful tasks`；分子含该任务批次内所有尝试（失败、重试、必要人工复核），分母只数达到约定业务标准的任务（如已入账的凭证、已解决的工单）。→ 判据：**“跑完没报错”不能进分母**；无错误但答案不可用，仍是失败。
-- **便宜模型可能更贵**：换成低价模型后若重试变多、参数传错、员工要手工改写，`total cost per completed task` 反而上升。→ 判据：**比价要比“完成一个任务的总成本”，不是单价表**；先查低价配置是否制造了额外重试与复核。
-- **三层证据分开记**：System activity（runs/messages/tokens/tool calls/latency）→ Task outcomes（检索准不准、工具是否有效执行、输出可不可用）→ Business outcomes（周转更快、处理量更大、单次服务成本更低）。→ 判据：**活跃度高不等于 ROI 高**，它也可能只是反复试错；三层要能逐层对上。
-- **比较必须同批次、同周期、同成本范围**：只把模型成本估算与已验证的业务结果配对时，指标名要写成 `estimated model cost per successful task`；把基础设施与人工也算进去后，才能叫全成本。→ 判据：**口径不写清，就会把“把活转给人”当成“成本下降”**。
-- **与既有 cost-per-success 条目的分工**：已有条目给公式与分布报告；本条补**六类成本边界、分母的业务达标定义、低价模型的反向陷阱、三层证据与口径标签**，重叠约 40%，独有增量 >60%。
-- **提升层**：工作流（成本口径与批次对照）/ 工具（逐次归因与人工复核记录）/ 可复用 Skill（成本复盘表）。触发词：cost per successful task、six cost areas、task cohort、verified business outcome、estimated model cost、cheaper model retries、system activity / task outcome / business outcome。
+## r1214C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-3 正文预算下沉）
 
-## r1215A-1 · 一次可重建运行：以 run record 为最小观测单元，而不是“翻日志”（来源：Dify《AI agent monitoring and evaluation》2026-11-13 / 11-18 更新，119,322B / 15,692 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Start With One Reconstructable Run` / `A useful run record connects the request to the agent and release, trigger source, workflow, user or system context, model and knowledge operations, tool calls, approvals, timing, usage, and final outcome` / `The objective is not to capture private chain-of-thought. It is to retain inspectable inputs, outputs, actions, dependencies, and workflow decisions` / `collection, redaction, access, sampling, and retention` / `Technical completion and task success must remain separate`）
-- **最小观测单元是“一次可重建运行”，不是一张日志表**：一条 run record 要连接 **request → agent 与 release 版本 → 触发源 → 工作流 → 用户/系统上下文 → 模型与知识操作 → 工具调用 → 审批 → 时序与用量 → 最终结果** 十段。→ 判据：**换一个人，只拿这条记录，能不能在不问执行者的情况下重建这次运行**；缺任何一段都不算完整。
-- **不抓私有思维链，只留可检查的痕迹**：保留输入、输出、动作、依赖、工作流分支决定即可；不要为了“看懂”去存模型内部推理。→ 判据：**记录里应能回答“它做了什么、依据哪份输入、走了哪条分支”，而不是“它当时在想什么”**。
-- **三层观测各答一问**：run 层看单次任务、来源、模型、知识、工具、审批、时序与结果；workflow 层看路径、节点输入输出、失败态；agent/portfolio 层看跨运行的稳定性与退化。→ 判据：**只有 run 层会漏掉系统性退化，只有总分则找不到单次根因**。
-- **成功状态 ≠ 任务成功**：`Technical completion and task success must remain separate`——流程跑完只证明技术完成；答案是否可用、是否被人工返修，要另设业务判据。→ 判据：**监控面板上“成功率 100%”必须能和“人工返修率”对上**，对不上就是口径错。
-- **采集、脱敏、访问、采样、保留是监控设计的一部分**：prompt、检索文档、工具参数、用户消息都可能含机密；设计阶段就要定谁可看、看多久、怎么脱敏、采样多少。→ 判据：**先写保留与访问规则，再开采集**；事后补脱敏通常已经泄露。
-- **与既有 trace / audit 条目的分工**：已有条目管跨服务 trace 接续、采样完整性与审计字段；本条管**run record 的十段内容边界、三层观测分工、技术完成与任务成功的分离、以及采集治理前置**，重叠约 30%，独有增量 >70%。
-- **提升层**：工作流（观测设计与排障入口）/ 工具（run record 字段与检索键）/ 可复用 Skill（运行重建检查单）。触发词：reconstructable run、run record、trigger source、agent and release、approvals、timing and usage、technical completion、task success、redaction、retention。
+## r1215A-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1464B-4 正文预算下沉）
 
 ## r1215B-1 · 断言要按“带/不带技能”的二维结果做差分，不按总分：双过删、双败查、只带技能过才是增值、反被拖累是回归（来源：agentskills.io《Evaluating skill output quality》2026-12-10 r1215B 本轮实拉 248,480B / 96,294 字；逐串命中 `Remove or replace assertions that always pass in both configurations` / `These don't tell you anything useful` / `They inflate the with-skill pass rate without reflecting actual skill value` / `Investigate assertions that always fail in both configurations` / `Study assertions that pass with the skill but fail without` / `This is where the skill is clearly adding value` / `Understand why — which instructions or scripts made the difference?`）
 - **把每条断言放进二维格子，而不是只看总分**：横轴是“带技能是否通过”，纵轴是“不带技能是否通过”。四个格子各有处置：**双过**（带也过、不带也过）→ 删或换，它对技能价值零信息，只会把带技能的通过率抬高；**双败**（两边都失败）→ 先查断言本身，常见是断言写坏、用例太难、或检查对象错了；**带过不带败**→ 这才是技能真正增值处，要追是哪条指令、哪个脚本、哪个示例起了作用；**带败不带过**（本条按二维逻辑推出的第四格）→ 视为回归，先回滚或定位新增指令的副作用，不能当“模型随机”放过。
@@ -493,3 +479,23 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★报四件事（four-part reporting floor）**：判一个 agent 是否安全，报告至少要给：轨迹快照与前置状态、授权/策略依据、干预后的恢复证据、以及这个结论在哪个 horizon 上成立。缺任一项，结论只在"单次调用"层面有效。
 - **判据**：① 不接受"某基准得分高"作为安全结论，先问它是否覆盖上下文与 horizon；② 自评安全时先写清"我的判断基于哪几步轨迹"，单步不算；③ 跨基准比较排名无效（W=0.10），只能比同一套件内的相对变化。
 - **提升层**：工作流（安全评测口径）/ 可复用 Skill（报告四要素模板）。触发词：护栏评测、guardrail、长时程安全、轨迹评测、部署证据。
+
+## r1464B-3 · 轻量轨迹评测：离线规则档+启发式失败信号+固定预算序列化+单次 judge，成本 1/6、定位对齐 +20~35pp（来源：arXiv 2610.03315《Lightweight, Rubric-Guided Trajectory Evaluation for Production AI Agents》，2026-10-02，Magentic-One 与 τ-bench 轨迹；2026-12-20 r1464B 实拉 abs；逐串判重 `2610.03315` 0 · `LiteTrajEval` 0)
+
+- **★做法**：轨迹评测贵在"每次都要重跑长 trace"。轻量路线四步——① **离线**为每个领域产出一份精简规则档（rubric profile）；② 在线对轨迹做**预处理**并打**启发式失败信号**（重试、空观察、工具报错、循环）；③ 按**固定全局预算**序列化（只留有信号的部分）；④ 只调**一次** rubric 引导的 judge，出结构化诊断报告。
+- **★数字**：相对 AgentRx，失败定位与人工标注的对齐率在 Magentic-One 类轨迹上 **+20～35pp**、τ-retail 上最高 **+23pp**；成本降到约 **1/6**，评测耗时降到 **1/8 以下**。
+- **用法**：不要把整条 trace 原样喂给 judge；先用规则把"出事那几段"挑出来（失败信号前后各留一小段），再让 judge 定点判。规则档离线写一次、可复用，比每次让模型自己找强。
+- **边界**：规则档是领域相关的，换任务族要重写；启发式信号漏掉的"静默错误"（无报错但结果错）仍需端到端检查兜底。
+
+**提升层：工具（离线规则档 + 信号裁剪）+ 工作流（单次 judge 定点诊断）**｜触发词：轨迹评测、失败信号、预算序列化、定位对齐
+
+## r1464B-4 · 单次施测的信度系数无法隔离 judge：KR-20 在 judge 与无错 gold 上几乎同值（来源：arXiv 2609.29709《Three Ways Classical Test Theory Can Mislead About LLM Judges》，2026-09-30 v2，Claude Haiku 4.5 × 210 条判定；2026-12-20 r1464B 实拉 abs；逐串判重 `2609.29709` 0 · `KR-20` 0 · 既有 `Kuder` 2 处仅在 VI 折半信度节讲 Spearman-Brown，无 judge 口径)
+
+- **★核心**：KR-20、Φ(λ)（dependability）、Livingston-Lewis 这三个"一次施测、不要人工标注"的信度统计，**都无法把 judge 单独隔离出来**——一个 judge 配一个 prompt，本身不提供方差成分，统计量量到的是**评分表的分散度**而不是 judge 好坏。
+- **★数字（可直接引用作反例）**：同一批判定，KR-20 在 judge 判定上 **0.5223**，在**无错 gold 判定**上 **0.5231**（几乎相同）；模拟里只改评分表设计，KR-20 就能在 judge 实测错误率 **4.72%** 时从 **0.01 漂到 0.68**。Φ(λ) 比 judge 对 gold 的准确率低 **0.22～0.38**，在无错 gold 上仍给 0.54～0.68；Livingston-Lewis 在 5 元素及格线下给无错 gold 打 **0.78**，judge 是 **0.81**。
+- **★两条规约**：任何"这个 judge 可靠/不可靠"的结论必须有 **gold 标签**或**多个评分者面（scorer facet）**；报信度系数时必须**并报评分表的分散度**，否则读者无法判断数值来自 judge 还是来自题目难度分布。
+- **用法**：自己验 judge 时，最低成本是拿 50～100 条人工判过的样本算"对 gold 的准确率 + 混淆矩阵"，别用 KR-20 这类单次施测系数下结论；看到别人报 0.7 以下就断言"模型不能当 judge"，先问样本分散度。
+- **边界**：有 gold 且样本分散度可控时，CTT 系数作辅助仍可用；本节否的是"无 gold 单次施测推断 judge 能力"。
+
+**提升层：工作流（judge 验证要有 gold 或评分者面）+ 工具（信度并报分散度）**｜触发词：judge 信度、KR-20、dependability、评分表分散度
+
