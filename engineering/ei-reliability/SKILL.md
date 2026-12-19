@@ -3,7 +3,7 @@ name: ei-reliability
 description: 执行可靠性工程（Execution Intelligence · Reliability）。当任务涉及长流程、多步骤、可失败/可重试的写操作、跨系统动作、需要崩溃续跑或补偿回滚时调用。提供 Saga 编排、补偿事务、幂等键、断点续跑（持久化步骤状态）、有界重试+抖动、死信队列、超时。与 execution_intelligence.py 互补：本技能管"失败后怎么不丢状态、能续、能回"，EI 管"规划/门禁/证书"。；错误预算与多窗口多燃烧率告警（燃烧率=错误率÷(1−SLO)·BR=1 恰好耗尽·阈值=budget share×窗口÷告警窗·2%×720h÷1h=14.4·长短窗 AND 且短窗=长窗1/12·Page 14.4×/6× Ticket 1×·分母须对齐 SLI·四性 precision/recall/detection/reset）
 module: EI
 modules: EI,VI
-version: 3.89.0
+version: 3.90.0
 ---
 
 # EI · 执行可靠性（Reliability Engineering）
@@ -57,16 +57,7 @@ version: 3.89.0
 - **用 Saga**：单一业务操作要更新多个"各自拥有数据"的服务，且要一致性又不要分布式锁（下单 / 支付 / 预订 / 开通）。
 - **不用**：操作落在单一服务库内 → 本地 ACID 事务即可；若疯狂写 8 步跨 6 服务的 saga → 设计异味，数据本该在一起。
 
-## r1216B-2 · 外置密钥是“引用”不是“搬家”：只在凭据字段解析、vault 默认全局、三处最小权限（来源：blog.n8n.io《The key in the screenshot: one pasted credential, one very long week》2026-12-09，39,240B / 11,377 字，2026-12-10 r1216B 本轮实拉；逐串命中 `The key was sitting in the HTTP Request node's header, in plain text, so it went into the export` / `One key was copied into four workflows` / `Secrets resolve only in credential fields, not in other node fields, and values must be plain text` / `a vault is global by default, so credentials across the instance can reference it` / `only credentials in that project can reference its secrets` / `The identity n8n uses to read your vault should only see the secrets it needs` / `Per-vault scoping needs the IAM User option, because vaults set to Auto Detect share one identity` / `Custom project roles separate two permissions. Secrets vaults controls who can manage vaults, and Secrets controls who can use secrets` / `The moment a key is shared between workflows, projects, or people, someone has to decide where it lives and who can use it`）
-
-- **泄露点在“值住在哪”，不在“谁不小心”**：key 被直接敲进 HTTP Request 节点 header，导出工作流就把明文 key 一起导出；同一 key 复制进四条工作流，轮换要逐条翻；还是 admin 权限 key；任何能打开工作流的人都能读到。→ 判据：先问“这个值现在住在哪、谁能打开它”，再谈员工意识。
-- **第一层：vault + 凭据字段里的引用**：值放外部 vault（AWS Secrets Manager / Azure Key Vault / Google Secret Manager / HashiCorp Vault），凭据 value 字段写 `{{ $secrets.finance.invoices_api_key }}`；导出件里只剩凭据名，不含 key。原文明确 `Secrets resolve only in credential fields, not in other node fields, and values must be plain text`——引用放在 node header/body 不解析，这正好逼你把值搬进 credential。→ 判据：导出件应只出现 credential 名称；出现 `$secrets` 之外的明文即失败。
-- **第二层：vault 默认是全局的，必须显式收窄到项目**：默认任何项目的凭据都能引用该 vault 的 secret；Share→Scope=Project 后，只有该项目里的凭据能引用（v2.11.0+）。项目角色要显式打开 external secrets（v2.13.0+）：project editor 可用，project admin 才可建改删 vault。→ 判据：“放进 vault”只解决“值不在工作流里”，没解决“谁能用”；默认全局是第二个洞。
-- **第三层：最小权限要同时落在三处**：① 供应商侧 key 只给最小 scope（如只读 invoices）；② n8n 读 vault 的身份只能看见它需要的 secrets（AWS 要按 vault 收窄就得用 IAM User，Auto Detect 会让多个 vault 共用同一身份）；③ 人这边用自定义项目角色把 `Secrets vaults`（管 vault）与 `Secrets`（用 secret，靠 List 勾选）拆开——多数 editor 只给后者，不给前者。→ 判据：只做一层最小权限，泄露后仍能横向扩散。
-- **迁移顺序不能反**：先按最小 scope 建 secret → 加 vault → 凭据填引用 → 可选项目 scope → 从工作流里删掉旧值 → 再轮换旧 key。先把旧 key 轮换掉、旧值还留在工作流里，等于换了锁没拆旧门。→ 判据：“删旧值”必须发生在“轮换旧 key”之前。
-- **何时才值得上**：自己一个人、少量工作流、key 没人共享，内置凭据够用；一旦 key 被多条工作流、多个项目或多人共享，就必须决定它住哪、谁能用。第一步先把最敏感的 key 搬进 vault，再收项目 scope，再收紧角色。→ 判据：共享是触发器，不是规模；等泄露后再搬，成本是“一周清理”。
-- **与既有凭据条目的分工**：已有条目管“API key 不进 traces/export”“凭据只写不读”“代理值/身份键不可变”；本条补外置 vault 的引用只解析于凭据字段、vault 默认全局与项目 scope、三处最小权限（key/身份/人）、删旧值先于轮换、共享即迁移阈值。重叠约 45%，独有增量 >55%。
-- **提升层**：工具（vault 与项目 scope）/ 工作流（迁移顺序与轮换）/ 可复用 Skill（密钥共享检查单）。触发词：external secrets、$secrets、credential field only、vault global by default、project-scoped vault、IAM User vs Auto Detect、Secrets vaults vs Secrets、delete old value before rotate。
+## r1216B-2 · 外置密钥是“引用”不是“搬家”（2026-12-10 实拉；全文见 `references/knowledge-base.md` 下沉区，内容零丢失；本行仅留路由）
 
 ## r1219C · 错误预算与多窗口燃烧率：告警按「预算烧得多快」，不按「错误率过了哪条线」（EI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219C_错误预算与多窗口燃烧率告警.md`）
 - **★燃烧率定义与阈值推导，14.4 不是魔法数**：`burn rate = error rate ÷ (1 − SLO)`；BR=1 恰好在窗口末耗尽预算，14.4 表示 30 天预算约 2 天烧完。阈值来自 `budget share × SLO window ÷ alert window`——`0.02 × 720h ÷ 1h = 14.4`（Google SRE Workbook 第 5 章，sreference 逐字）。→ 判据：换 SLO 周期/窗口必须重算阈值，照抄 14.4 是错的（28 天窗口为 13.44/5.6/0.93）。
@@ -491,10 +482,13 @@ version: 3.89.0
 
 ## §r1401A-3 · 模型日间波动：方差下限、污染第一因、事故窗口恢复（2026-12-17 实拉，Anthropic 复盘 + Scale AI 一手，3 独点；全文见 `references/r1401A-3_模型日间波动.md`）（本行仅留路由，内容零丢失）
 
-## §r1413B · 负载卸载 Load Shedding（EI · 2026-12-18 实拉，≥5 独立域一手，4 独点；全文见 references/r1413B_负载卸载.md）
+## §r1413B · 负载卸载 Load Shedding（EI · 2026-12-18 实拉，≥5 独立域一手，4 独点；全文见 `references/r1413B_负载卸载.md`）（本行仅留路由，内容零丢失）
 
-- **★并发上限用 Little's law L=λW 定、latency-gradient 自适应**：上限=延迟劣化前最大在途（并发+队列）；队列无上限→延迟涨/超时/OOM/级联。Netflix gradient=RTT_noload/RTT_actual，newLimit=currentLimit×gradient+queueSize（默认 √limit）；静态值遇拓扑/扩缩/代码变即过期。Vegas 用 L(1−minRTT/sampleRTT)、Gradient2 用长短期 RTT 比。
-- **★按优先级丢别平等丢**：CRITICAL（完全失败前不丢）/DEGRADED（渐进丢）/BEST_EFFORT/BULK 四级仿 Linux tc-prio；只在超过 CPU target 后才 shed（保扩缩信号），DRR 保加权份额、P0 独立 worker/连接池。实测预取注入 2s 延迟：无优先级用户同掉，有优先级用户 100%；12× spike 时丢弃 >50% 而用户仍 >99.4%。429+Retry-After 必须 jitter 防同步重试风暴。
-- **★限流≠卸载≠背压**：令牌桶按客户端合同固定速率、空闲也限；卸载无合同、只过载时触发、可丢已 admitted 工作；背压减速生产者不丢工作但要求能等（互联网开放客户端不能等）。admission control 是入口接不接的通用决策。
-- **★丢点与优雅降级**：server/LB/client 三层；信号首选队列中等待时间（不依赖请求大小/worker 数），单看 CPU 在锁或下游瓶颈时反应迟；adaptive LIFO/CoDel；deadline 传播只给下游剩余时间；优雅降级=丢工作不丢请求（缓存/少结果/去个性化）。
-- 来源判重：Netflix 两篇官方 + algorithm.tamnd + passkeybridge + 中文限流一手 + go-adaptive-limiter ADR0009。EI 本体 load shedding 0 专节；与 r793B 错误预算/r1381C 熔断/r773B fencing 正交。
+
+## §r1457C · 公平队列调度：WFQ/GPS 虚拟完成时刻 vs DRR 赤字轮询（EI · 2026-12-19 实拉，≥6 独立域一手，4 独点；全文见 `references/r1457C_公平队列调度WFQ与DRR.md`）
+
+- **★GPS 是理想参考、WFQ/PGPS 是逐包近似**：GPS 流体模型按权重连续共享、完美公平但要求无限小包不可实现；WFQ 并行模拟参考 GPS 给每包算虚拟完成时刻 `virFinish=virStart+size/R_i`（R_i=w_i/Σw·R），选最小者发送，保证每包相对 GPS 至多晚一个最大包发送时间、leaky-bucket 流有端到端延迟界。★WF²Q 加虚拟开始时刻修 WFQ"可超前 GPS"的不公平，代价是维护参考服务器 O(N)。
+- **★DRR 用赤字计数器压到 O(1)、代价是短期粗粒度**：每队列量子 Qi+赤字 DCi，轮询 `DCi+=Qi`，只要 DCi≥队头包长就发并减，队空 DCi=0。长期最小速率 `Qi/ΣQ·R`；按**字节**公平不受包长差异影响（WRR 按包个数，包长可变时拿不到配置比例带宽）。若 Qi≥最大包 M 则每轮至少发一包→每包 O(1)；延迟随"流数×量子"增长比 WFQ 差、空队清零不攒信用、须 PQ+DRR 补时延敏感业务短板。
+- **★选型：紧延迟界上 WFQ/WF²Q(O(log n))，线速简单上 DRR/FQ-CoDel(O(1))**：FQ-CoDel(RFC8290)=hash 流队列上 DRR+新流优先+每队列 CoDel，是 Linux 默认队列规则；SIGCOMM2003 下界=复杂度低于 O(log N) 必有 ∝N 的 GPS 相对延迟，"简单"与"紧延迟界"不可兼得。
+- **分工**：§r841A 限流定单客户端合同速率、§r1413B 负载卸载定过载丢谁、本条定多流之间怎么分带宽，三者正交；r769B 舱壁切资源池后按本条规则分份额；与 OI 竞争消费者/加权分流/工作窃取异命题（那些是分发拓扑，本条是队列调度算法）。
+- 来源：Wikipedia WFQ/DRR + 华为拥塞管理 + Emory CS + 波士顿大学 + algorithm.tamnd + SIGCOMM2003。EI 本体 0 专节，四态=增。

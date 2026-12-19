@@ -2,7 +2,7 @@
 name: wb-workspace-architecture
 description: >-
   把重复性知识工作设计成“文件夹即架构”的可解释工作区，或把已有目录重构成这种结构。用于做第二大脑、团队大脑、上下文地图、把访谈/研究/转录整理成知识包、把仓库或资料库梳理给 Agent 接手、判断一个流程该不该搭工作区、目录迁移前的引用审计与冷启动走查。触发词：ICM、工作区架构、文件夹即架构、第二大脑、团队大脑、上下文地图、知识包、重建目录、目录重构、walk test、冷启动走查、检查点、契约文件、工厂与产品分离、目录迁移、引用审计、大小写碰撞、复制验证再删除。
-version: 1.16.0
+version: 1.17.0
 agent_created: true
 module: EI
 modules: EI,TI
@@ -81,16 +81,7 @@ modules: EI,TI
 
 **提升层**：工作流（目录级编排与检查点）/ 可复用 Skill（第二大脑、知识包、目录重构）/ 工具（链接检查、索引生成、引用回源脚本）。触发词：ICM、folder structure as agent architecture、sequence/shelf/catalog、AGENTS.md 路由、CONTEXT.md 四段、check.md、factory vs product、8,000 tokens、walk test、five roles、case-fold collision、copy-verify-remove。
 
-## r1236C-1 · 浅克隆边界是共享的：链接工作树跟着基库一起浅；修浅只能在维护窗口里做，且未修完不能撤边界
-
-来源：docs.openclaw.ai `concepts/managed-worktrees` 27,442 词，2026-12-11 r1236C 本轮实拉；逐串命中 `Linked worktrees share the base's shallow boundary.` / `Do not run git fetch or git pull with --depth, --shallow-since, or --shallow-exclude in a managed base or its linked worktrees.` / `Git has no repository setting that prevents an explicit depth fetch, so an already-running agent can still make the shared clone shallow until an operator repairs it.` / `The shallow boundary is removed only after complete history arrives, with Git's shallow lock held for the maintenance operation.`
-
-- **一个基库一套历史边界**：所有链接工作树共享基库的浅边界——基库被弄浅，所有工作树跟着浅，工作树里“历史不全”不是它自己的问题。
-- **禁止在受管基库/工作树里带深度拉取**：不要用 `--depth`、`--shallow-since`、`--shallow-exclude`；要某个 ref 就整取，blob 过滤器照样生效。
-- **Git 拦不住**：没有仓库级设置能阻止显式深度拉取，所以“已经跑起来的 agent”仍可能把共享克隆弄浅，只能靠人工修。
-- **修浅是维护窗口操作**：整史拉取可能耗时数分钟并一直持有 checkout 生命周期租约，失败会留浅（含认证失败）；只有完整历史到齐、且持有 Git shallow 锁时，才移除浅边界；上游本身是浅的，原边界保持不变。
-- **落地口径**：工作区“历史不全”先看基库边界，不要在工作树里反复 fetch 补历史；要修就停下来做一次整史维护，不要边跑边补。
-- **提升层**：工具（clone/worktree 配置）/ 工作流（维护窗口与租约）。触发词：shallow boundary、linked worktree、--depth、checkout lifecycle lease。
+## r1236C-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1456B-1 正文预算下沉）
 
 ## r1237A-2 · shell 沙箱默认继承全部环境变量（含密钥），且它对文件工具/网络工具/钩子/MCP 一律无效，默认还是 fail-open
 - **原文事实**（Claude Code《Configure the sandboxed Bash tool》`https://code.claude.com/docs/en/sandboxing.md`，2026-12-11 r1237A 本轮实拉 15,406 词；逐串命中 `Environment variables | Inherited from Claude Code, including any secrets in its environment` / `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` / `The sandbox covers shell commands only` / `command hooks, local MCP servers, plugin monitors, LSP servers, and helper commands such as your status line command and apiKeyHelper run with your full access` / `By default, when the platform doesn't support the sandbox or the dependency check at startup fails, Claude Code runs commands without sandboxing` / `sandbox.failIfUnavailable` / `Network | No direct route out. Connections go through a proxy on your machine ... which start empty`）
@@ -492,3 +483,11 @@ modules: EI,TI
 - **★重复刷新要静默**：同名/同配置/同来源/同优先级赢家/同 `SKILL.md` 内容 ⇒ 快照版本不变、不通知消费方；同内容副本不产优先级冲突日志；同聚合摘要的刷新在整个 Gateway 进程内保持静默，只有真正改内容或改冲突技能名才更新摘要；**转义路径告警每进程每路径只报一次（缓存 1,024 条）**，审计诊断照常每扫必报。
 - **判重**：`immutable parsed skill facts`、`safety rescan every 30 minutes`、`1,024 paths` 均 0 命中；与 r1404B-1 分工：那条管**三态判定**，本条管**快照何时失效**。
 - **提升层**：工作流（技能生效排障顺序）／可复用 Skill（刷新触发清单）。触发词：session snapshot、hydration 来源优先、30-minute safety rescan、shared parsed facts、silent same-digest、1,024 warning cache。
+
+## r1456B-1 · 快照只存"不可重生成"的文件：可重建的产物留在版本外，回滚时重跑生成（来源：arXiv 2612.26545《PruneFS: Regeneration-Aware Filesystem Checkpointing for Coding Agents》，2026-12-16 提交，2026-12-19 r1456B 实拉 abs；逐串判重 `2612.26545` 0 · `可重生成` 0 · `PruneFS` 0）
+- **★现状的浪费**：工具每改写一次文件就存一份新副本，长任务里存储迅速膨胀；但其中大量是 **build 产物、缓存、下载件、生成图**——回滚时重跑一次就能有，根本不必进版本。
+- **★两类分区，一个命名空间**：被快照的文件进 checkpoint 栈；**可重生成的文件放"侧车（Sidecar）"**——仍然可读写、对工具透明，只是不参与快照与回滚。判断依据不是文件名，而是**写入来源（write provenance）**：由已注册工具链产生的才算可重建。
+- **★路由要记成本**：每条"绕过快照"的路由都带来查找开销，路由表要设上限并按**被改写频率**做替换——常改的文件才值得走侧车。
+- **实测**：保留空间平均 **−77.1%**，checkpoint 等待**仅占运行时长 1.2%**，回滚额外重生成**不足 1%** 任务时长。
+- **判据**：① 建快照前先分两栏："删了能不能重跑出来"；能 → 侧车，不能 → 版本化；② 生成物、依赖目录、下载缓存一律不进版本库；③ 回滚脚本要包含重生成步骤，否则回滚后状态不完整。
+- **提升层**：工具（工作区分区策略）/ 工作流（快照—回滚流程）。触发词：快照、checkpoint、可重生成、侧车、回滚、工作区膨胀。

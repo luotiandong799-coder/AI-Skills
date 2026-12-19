@@ -2823,3 +2823,18 @@
 - **★"延迟检查"不能替代一次成功巡检**：可选检查延后时，底层快照失败仍要以错误退出——**延后不等于通过**。
 - **判重**：`句柄泄漏` 全库 0 命中；`取消语义` 既有条目讲的是批次 steering 与并行 settle（r948C-3），本条是**维护命令的信号阶段划分 + 泄漏点名 + 阶段超时**，重叠约 35%。
 - **提升层**：工作流（取消协议）/ 工具（退出码 143 的含义）。触发词：取消只取消准备、settle admitted work、10 秒句柄点名、143 等于完成、阶段 60 秒上限。
+
+---
+
+## r1216B-2 · 外置密钥是引用不是搬家（下沉区 · 2026-12-19 自 SKILL 正文移入，内容零丢失）
+
+## r1216B-2 · 外置密钥是“引用”不是“搬家”：只在凭据字段解析、vault 默认全局、三处最小权限（来源：blog.n8n.io《The key in the screenshot: one pasted credential, one very long week》2026-12-09，39,240B / 11,377 字，2026-12-10 r1216B 本轮实拉；逐串命中 `The key was sitting in the HTTP Request node's header, in plain text, so it went into the export` / `One key was copied into four workflows` / `Secrets resolve only in credential fields, not in other node fields, and values must be plain text` / `a vault is global by default, so credentials across the instance can reference it` / `only credentials in that project can reference its secrets` / `The identity n8n uses to read your vault should only see the secrets it needs` / `Per-vault scoping needs the IAM User option, because vaults set to Auto Detect share one identity` / `Custom project roles separate two permissions. Secrets vaults controls who can manage vaults, and Secrets controls who can use secrets` / `The moment a key is shared between workflows, projects, or people, someone has to decide where it lives and who can use it`）
+
+- **泄露点在“值住在哪”，不在“谁不小心”**：key 被直接敲进 HTTP Request 节点 header，导出工作流就把明文 key 一起导出；同一 key 复制进四条工作流，轮换要逐条翻；还是 admin 权限 key；任何能打开工作流的人都能读到。→ 判据：先问“这个值现在住在哪、谁能打开它”，再谈员工意识。
+- **第一层：vault + 凭据字段里的引用**：值放外部 vault（AWS Secrets Manager / Azure Key Vault / Google Secret Manager / HashiCorp Vault），凭据 value 字段写 `{{ $secrets.finance.invoices_api_key }}`；导出件里只剩凭据名，不含 key。原文明确 `Secrets resolve only in credential fields, not in other node fields, and values must be plain text`——引用放在 node header/body 不解析，这正好逼你把值搬进 credential。→ 判据：导出件应只出现 credential 名称；出现 `$secrets` 之外的明文即失败。
+- **第二层：vault 默认是全局的，必须显式收窄到项目**：默认任何项目的凭据都能引用该 vault 的 secret；Share→Scope=Project 后，只有该项目里的凭据能引用（v2.11.0+）。项目角色要显式打开 external secrets（v2.13.0+）：project editor 可用，project admin 才可建改删 vault。→ 判据：“放进 vault”只解决“值不在工作流里”，没解决“谁能用”；默认全局是第二个洞。
+- **第三层：最小权限要同时落在三处**：① 供应商侧 key 只给最小 scope（如只读 invoices）；② n8n 读 vault 的身份只能看见它需要的 secrets（AWS 要按 vault 收窄就得用 IAM User，Auto Detect 会让多个 vault 共用同一身份）；③ 人这边用自定义项目角色把 `Secrets vaults`（管 vault）与 `Secrets`（用 secret，靠 List 勾选）拆开——多数 editor 只给后者，不给前者。→ 判据：只做一层最小权限，泄露后仍能横向扩散。
+- **迁移顺序不能反**：先按最小 scope 建 secret → 加 vault → 凭据填引用 → 可选项目 scope → 从工作流里删掉旧值 → 再轮换旧 key。先把旧 key 轮换掉、旧值还留在工作流里，等于换了锁没拆旧门。→ 判据：“删旧值”必须发生在“轮换旧 key”之前。
+- **何时才值得上**：自己一个人、少量工作流、key 没人共享，内置凭据够用；一旦 key 被多条工作流、多个项目或多人共享，就必须决定它住哪、谁能用。第一步先把最敏感的 key 搬进 vault，再收项目 scope，再收紧角色。→ 判据：共享是触发器，不是规模；等泄露后再搬，成本是“一周清理”。
+- **与既有凭据条目的分工**：已有条目管“API key 不进 traces/export”“凭据只写不读”“代理值/身份键不可变”；本条补外置 vault 的引用只解析于凭据字段、vault 默认全局与项目 scope、三处最小权限（key/身份/人）、删旧值先于轮换、共享即迁移阈值。重叠约 45%，独有增量 >55%。
+- **提升层**：工具（vault 与项目 scope）/ 工作流（迁移顺序与轮换）/ 可复用 Skill（密钥共享检查单）。触发词：external secrets、$secrets、credential field only、vault global by default、project-scoped vault、IAM User vs Auto Detect、Secrets vaults vs Secrets、delete old value before rotate。

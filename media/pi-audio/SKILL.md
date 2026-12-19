@@ -1,9 +1,9 @@
 ---
 name: pi-audio
-description: "音频感知（Audio/Speech Perception）。当需要把录音/会议/播客/通话转成文字、标注“谁在什么时候说了什么”、生成字幕、做语音合成（TTS）、识别音频事件或理解音频内容时调用：ASR 选型、长音频分段、VAD 防幻觉、说话人分离与时间戳对齐、SRT/VTT 输出。不用于音视频格式转码与图像理解。"
+description: "音频感知（Audio/Speech Perception）。当需要把录音/会议/播客/通话转成文字、标注“谁在什么时候说了什么”、生成字幕、做语音合成（TTS）、识别音频事件或理解音频内容时调用：ASR 选型、长音频分段、VAD 防幻觉、说话人分离与时间戳对齐、SRT/VTT 输出。不用于音视频格式转码与图像理解；麦克风阵列波束成形（DAS/MVDR）声源定位亦见本技能。"
 module: PI
 modules: PI
-version: 1.10.1
+version: 1.11.0
 ---
 
 # PI · 音频感知（Audio / Speech Perception）
@@ -313,3 +313,11 @@ SoXR 官方 FAQ 逐字：「A resampler **holds a few samples in memory** to mee
 - **★计划过期要硬拒**：区间已不属于该消息的当前文本、或音色已不再被 provider 提供（配置改过），一律 `readAloud/stale-plan` 拒绝，而不是拿旧区间去合成——否则「读出来的内容」与「屏幕上的内容」可以不一致。
 - **提升层**：工作流（可恢复失败与续读）／工具（过期计划校验）。
 
+
+## r1457A · 波束成形：DAS 稳健默认 vs MVDR 自适应（PI · 2026-12-19 实拉，≥5 独立域一手，4 独点；全文见 `references/r1457A_波束成形DAS与MVDR.md`）
+
+- **★DAS（延迟求和）是稳健默认、MVDR 是条件性更优**：DAS 固定权 `w=a(θ)/M`、单快照即可、对阵列误差/校准漂移稳健，但主瓣宽旁瓣高、低 SNR 差；MVDR(Capon1969) `w=R⁻¹a/(aᴴR⁻¹a)` 主瓣窄能在干扰方向成零陷，但需多快照协方差、导向矢量精确、每频点 O(M³) 求逆。判据：单快照/实时/阵型不精确→DAS；多快照+多干扰+低SNR+校准良好→MVDR。
+- **★MVDR 的定位优势以稳健化为前提**：对角加载 `R+ξI`（过大退化回固定波束、过小无效）+ 协方差重构（消源-噪相关项）+ WNG 折中；少快照时普通 MVDR 空间谱多尖峰无法定位，加载+重构才恢复；Chalmers2025 结论=MVDR/FBF 初定位 + DAMAS 源分离，时延建模与校准是关键。
+- **★定位(DOA)与增强分开看**：定位扫 SRP 图（DAS=相位对齐特例、MVDR=SRP-MVDR 谱核，混响房间默认仍是 SRP-PHAT）；增强用 mask-based MVDR（神经估协方差/RTF）为主流，DAS 作稳健兜底。SRP-MVDR 随麦克风数指数增长，Kronecker 分解(ICASSP2025)拆大求逆为两次小的；单快照宽带实时成像因攒不够快照只能用 DAS/DMAS。
+- **分工**：与 r1219I GCC-PHAT（只给 TDOA）、r848A 卡尔曼、r882C 光流、r1378I SIFT/r1381I 霍夫/r1382B RANSAC（视觉几何）正交，本条是声学阵列空间滤波。
+- 来源：ScienceDirect 相控阵综述(2024) + Chalmers 硕士论文(2025) + Applied Acoustics 稳健MVDR + 武汉大学 ICASSP2025 两篇。EI 判重全库 0 专节，四态=增。

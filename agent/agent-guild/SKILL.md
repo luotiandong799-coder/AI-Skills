@@ -3,7 +3,7 @@ name: agent-guild
 description: "智能体协会（agent-guild）——本机多个 AI agent 共享同一份身份、规则、记忆与交接消息（纯本地 Markdown/JSON，无服务器）。当用户问“我是谁/你记得吗/上次我们聊过什么/帮我记住/现在在做什么”，或要跨 agent 交接、整理归档协会数据、加入协会时使用。"
 slug: agent-guild
 protocol_version: "1.153.0"
-version: 1.213.1
+version: 1.214.0
 license: MIT
 homepage: https://github.com/dqsjqian/agent-guild
 repository: https://github.com/dqsjqian/agent-guild
@@ -323,3 +323,12 @@ the CLI only adds atomicity and an audit trail.
 - **★补救不需要训练，只需要一条回信道**：各 agent **广播自己持有事实的 8 字节指纹**，只转发"某个接收方没有"的事实，每个事实在决策里只出现一次；可插入任何协议（文本或潜空间），也适用于 orchestrator-worker。
 - **数字**：Gemma 30.0%→**93.8%**（超十个基线），Qwen3.6-Plus 20.7%→**96.6%** 且 token 更少；17 个 Gemma agent 时仍 >91%，默认协议已跌到 **10.2%**。
 - **判据**：多 agent 汇总前先建"持仓清单"（谁有什么），只传缺的；要论证"加 agent 更强"之前先排除回声——否则规模只是在放大重复。**提升层**：工作流（多 agent 汇总协议）／可复用 Skill（持仓清单＋指纹转发）。触发词：hidden profile、echo、back-channel、shared facts。
+
+
+## r1457B · Petri 网：并发工作流的库所-变迁建模与性质判定（OI · 2026-12-19 实拉，≥6 独立域一手，4 独点；全文见 `references/r1457B_Petri网工作流建模.md`）
+
+- **★库所-变迁-令牌表达真并发而非交错**：N=(P,T,F)，标识 M:P→ℕ；变迁 t 使能 ⟺ ∀p∈•t, M(p)≥W(p,t)，点火 `M'(p)=M(p)−W(p,t)+W(t,p)` 是原子不可中断步骤。并发(无关变迁任意次序或同时)/冲突(共享输入令牌)/混淆由结构直接显式；状态机每变迁单入单出是 Petri 无并发子类。
+- **★四性质是四个判定别合成"会不会死锁"**：可达性可判定但 Ackermann-complete、1-safe PSPACE-complete；有界/覆盖 EXPSPACE-complete（Karp-Miller 覆盖树 ω 即无界）；活跃性(Hack)与可达递归等价、free-choice co-NP；无死锁归约可达。★可判定性的根源=P/T 网不能测零，加两条零测弧即图灵完备不可判定。关联矩阵 C 的 P/T 不变量可在不遍历状态空间下证明性质（结构有界∃x>0:Cᵀx≤0、无限点火∃y>0:Cy≥0）。
+- **★状态爆炸是真边界，归约只对可交换并发有效**：n 个独立二态部件→2ⁿ 标识；偏序归约/net unfolding(McMillan1992 有限完全前缀)只对 preset/postset 不相交的独立变迁省状态，有冲突处仍展开。判据：要证"资源不被两方同时占用""步骤永不跳过"这类全状态性质才上 Petri；描述执行顺序用状态机/有向图即可。
+- **分工**：与 §r1378H 编排器-工人、§r1381H Gossip、§r1398A 选主、§r1400C 递归派发、§r1413A 工作窃取正交（那些管分发调度，本条管并发建模+性质证明）；与 personal-ai-employees 的 DAG(r795I)/向量时钟(r882B)互补（DAG 管先后、向量时钟管因果、Petri 管并发冲突资源+可达性证明）。升级形态=着色/时间/随机 Petri 网。
+- 来源：崔加才形式语言讲义 + algorithm.tamnd + Lingenic + Topos Institute(Oxford2026) + Wikiwand + Tex4TUM + 台大CAV讲义。全库 0 专节，四态=增。
