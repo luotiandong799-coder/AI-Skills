@@ -2,7 +2,7 @@
 name: wb-max-token-saver
 description: >-
   动作与 token 压缩、答案优先（已合并原 caveman 技能，**管输出侧：我 → 用户**；输入侧"读进来怎么取舍"不归本技能，走 `wb-context-compressor`）。每轮回复默认应用：先给结论（answer-first）、无空泛套话、无 AI 味填充、无重复开场白；工具输出 / 日志 / 长文本只保留与问题相关的要点，不原样堆砌；做长任务时控制上下文与工具调用的消耗（少读、按需读、不重复读）；完整文档 / 报告 / 分析任务按完整交付、不因"简短"缩水；结论必须基于已核实证据；安全警告 / 不可逆确认 / 多步顺序 / 用户要求澄清时临时恢复完整句式，之后立刻恢复压缩。触发词："caveman mode" / "use caveman" / "less tokens" / "省 token" / "降低调用成本" / "换便宜模型" / "模型降档" / "先强后弱" / "一次性成本" / "边际成本" / "减少轮数" / "换挡信号" / "热路径" / "别唠叨" / "正常模式" / "off"。关闭："stop caveman" / "normal mode" / "正常模式"。、裁剪保序、部分保留超预算、请求级开销双计、复合内容漏计、超大工具结果延迟注入、延迟加载命名空间封装
-version: 1.228.0
+version: 1.228.1
 module: CI
 modules: CI
 ---
@@ -52,13 +52,7 @@ modules: CI
 
 ## 输入侧省 token（输出侧之外的另一半）（细则已下沉 KB）
 - 完整论证见 [references/knowledge-base.md](references/knowledge-base.md) §输入侧省 token（输出侧之外的另一半）。
-## r1200B-2 · 工具输出外置：大结果不进上下文，只进本地索引，模型按需取片段（来源：GitHub `mksglu/context-mode` README 50,105B，2026-12-09 r1200B 实拉；逐串命中 `OUTPUT_CAP` 16,384 B / `REPLACE_TRIGGER_BYTES` 4,096 B / `STATE_BUDGET` 2,048 B / `Porter-stemmed` / `trigram` / `RRF_K` 60 / `ctx_resume`）
-
-- **三道闸**：① PreToolUse 拦整文件 Read > **16,384B** 与 `cat`/`tail` 单文件倾倒；**带行范围的 Read 照常放行**；拦截时直接给出精确的 `ctx_execute` 替代调用。② PostToolUse 对 > **4,096B** 的输出整体入索引，只回最佳匹配块 + 一行 `ctx_search` 指针。③ 压缩后状态块 ≤ **2,048B**，每条长行变成 `ctx_resume(seq)` 指针，单次 resume 回复也 ≤2,048B。
-- **索引契约**：按 ≤ **4,096B** 分块，Markdown 块不跨标题；SQLite FTS5 **双表**——Porter 词干表（词）+ trigram 表（路径、名称、词片段）；检索各表 BM25 后做 RRF 融合（`RRF_K`=60），snippet ≤ **800B**；返回空列表前先用索引词做拼写纠正。
-- **Code Mode**：让 agent 写短脚本在沙箱里读数据，**只有脚本 print 的内容进上下文**（上限同样 16,384B）；超时 600s，超时杀整个进程组。
-- → 判据：**别把"截断"当"外置"**——截断丢信息且不可回查；外置必须保留全量索引 + 稳定指针 + 可检索。
-- **提升层**：工具（输出闸与索引）/ 工作流（大输出先脚本后上下文）。
+## r1200B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-1 正文预算下沉）
 
 ## r1201A-3 · 先跑零模型信号，再谈付费调用；每一段都能停（来源：GitHub `ethanplusai/sellbird` README 17,720B，2026-12-09 r1201A 实拉；逐串命中 `three HTTP requests each, no model call` / `Every paid search shows its cost before it runs` / `stop at any step`）
 
@@ -495,3 +489,10 @@ modules: CI
 - **★把分词器版本当接口契约**：换版本视为破坏性变更，需重建缓存键并重算计费口径，不能在旧缓存上继续跑。
 - **判据**：任何"按 token 记账/按前缀缓存"的链条，记录分词器名称与版本；对比两条链路的缓存命中率前先确认分词一致，否则数字无意义。
 - **提升层**：工具（分词与缓存键）/ 工作流（版本契约）。触发词：位精确、分词版本、缓存键、前缀缓存、计费口径。
+
+## r1454B-1 · 省 token 要三个旋钮一起搜：系统提示、工具调用预算、工具返回量，单点调优会漏掉大半空间（来源：arXiv 2612.02484《Search-Based Context Engineering for AI Agents: Optimizing Token Usage and Task Performance》，2026-11-25；2026-12-19 r1454B 实拉摘要；逐串判重 `NSGA` 0 · `多目标搜索` 仅见于 `_candidate_pool` 待落清单、技能正文 0）
+- **★三个可调旋钮**：① 系统提示（写多细、写多长）②**工具调用预算**（最多调几次）③**工具返回内容的参数**（每次返回多少条、多少字）。三者共同决定 token，单改提示最多省一部分。
+- **★当成多目标搜索问题**：用 NSGA-II，以**准确率 + token 用量**双目标同时优化三个旋钮，而不是手调一个再试另一个。
+- **实测**：事实核查任务 **token 降 8%–27% 且准确率无显著损失**；问答任务最多 **降 23%**，多数配置同样不掉分。
+- **判据**：① 降 token 前先列全旋钮，别只改提示词；② 调参要成组记录（提示版本 + 调用预算 + 返回量），只记提示等于没法复现；③ 验收看"准确率不变 + token 下降"两条同时成立，只报降幅不报质量是自欺。
+- **提升层**：工作流（成本调优流程）/ 工具（工具返回量参数）。触发词：token 优化、三旋钮、双目标、工具返回量、调用预算。

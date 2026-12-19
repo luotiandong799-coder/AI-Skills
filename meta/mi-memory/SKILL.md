@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.99.1
+version: 2.99.2
 module: MI
 modules: MI,AI
 ---
@@ -46,24 +46,13 @@ modules: MI,AI
 - **判据**：单条记忆当“一页”而不是“一库”；超 100KB 先拆主题页。可恢复版本是审计资产，不能拿“覆盖省空间”换掉。不可信输入下可写 store 会被提示注入写毒，参考资料/共享知识应挂只读。
 - **提升层**：工具（存储约束）/ 工作流（记忆分页与审计）。触发词：100KB、1 万条、8 个 store、不可变版本、按时间点恢复、只读挂载。
 
-## r1219F · （全文已下沉 references/knowledge-base.md 同名小节，r1454A-2 正文预算下沉）
+## r1219F · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
 
-## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1454A-2 正文预算下沉）
+## r1208C · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
 
-## r1209A · 决策捕获只认两种结构信号：问题应答与选项回显，禁用标记词表（来源：GitHub `mksglu/context-mode`·`README.md`（SHA `eba4e62f1c1240156790558ffa814233b3066307`，50,105B），2026-12-10 r1209A 实拉；逐串命中 `Tool answer` / `PostToolUse` for `AskUserQuestion` with a JSON `tool_response.answers` / `Q: <question> → A: <label>` / `Option echo` / `Plain string compare, no regex` / `No marker-word list` / `a casual phrase frozen as a standing directive` / `#856` / `decision (user)`）
+## r1209A · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
 
-- **★只写两种决策记录**：① **Tool answer**——`AskUserQuestion` 的 `PostToolUse` 返回 JSON `tool_response.answers` 时，写成 `Q: <question> → A: <label>`，多选用 ` | ` 连接；返回不是 JSON 就不写（fail-safe，宁缺勿错）。② **Option echo**——用户下一条 prompt 去空白、case-fold 后，逐字等于上一轮某个选项标签，或等于上一轮助手的编号/字母选项（行首 `1.` `2.` `A)` `B)`），写成 `A: <label>` 并附 `ref: #<seq>`。比较是 `Plain string compare, no regex`。→ 判据：**只有“用户明确点了某个选项”才算决策**。
-- **★不用标记词表**：不要用 `"decision:"`、`"let's go with"` 之类词表判定。理由有两条：词表只覆盖一种语言，换语言就漏；更严重的是会把随口一句冻结成常设指令（源文件点名 `#856` 的生产事故：`a casual phrase frozen as a standing directive`）。→ 判据：**错标一条决策的代价，远高于漏召回一句闲聊**；自由散文里像决策的话仍只当普通 prompt。
-- **保留标签与改名规则**：`decision` 是保留 source label；用户若已有同名索引页，写入时改名为 `decision (user)`，不覆盖系统决策流。→ **提升层**：模型（判定边界）/ 工具（结构化写入）/ 可复用 Skill（决策捕获检查单）。
-
-## r1209C · 记忆写入闸门只管“工具口”，不是文件锁；关掉一个 store 要把工具和提示一起摘掉（来源：Hermes Agent 官方 Memory 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/memory`，2026-12-10 r1209C 实拉 366,504B；逐串命中 `memory.write_approval: true` / `staged for review with /memory pending` / `The gate covers writes made through the memory tool` / `It is not a file-system lock` / `its tool whitelist denies those write tools` / `the memory tool is dropped from the schema and its guidance block is dropped from the system prompt` / `so the model is never told about a tool it cannot use` / `rejects USER.md writes`）
-
-- **★写入闸门要标清作用面：管工具，不管文件系统**：`memory.write_approval: true` 时，前台写入可就地弹确认；消息平台/脚本/后台自改进复核的写入 `staged for review with /memory pending`，再 `/memory approve <id>` 或 `/memory reject <id>`。但 `The gate covers writes made through the memory tool`，`It is not a file-system lock`——同一轮里 `write_file` / `patch` / 终端仍能直接改 `MEMORY.md`。→ 判据：**开了闸不等于封死**；要真封，得同时收掉通用写文件工具或加路径权限，不能只靠 memory 工具这一个口。
-- **★后台复核不能自己给自己放行**：后台自改进复核的工具白名单 `denies those write tools`，所以它的保存只能走闸门进待审队列。→ 判据：**自动写入越“自动”，越要让它无路可绕**；白名单是闸门成立的前提，否则后台进程一条 `write_file` 就把审批绕过去了。
-- **★关掉一个 store，要把工具与提示一并摘掉**：`memory_enabled` 与 `user_profile_enabled` 都关时，`the memory tool is dropped from the schema and its guidance block is dropped from the system prompt`，`so the model is never told about a tool it cannot use`；只关一半时，工具仍在但系统提示换成窄版，schema 只宣告剩下的 target，并 `rejects USER.md writes`。→ 判据：**能力不可用就别在提示里露脸**——只删执行、不删说明书，模型会反复调用一个注定失败的工具。
-- **与 §九 store 硬边界分工**：§九 管容量、版本、只读挂载；本条管**写入审批的作用面，以及禁用后 schema/提示的同步收缩**。→ **提升层**：工具（写入闸门与 schema 收缩）/ 工作流（待审-批准-拒绝）/ 可复用 Skill（记忆开关检查单）。
-
-
+## r1209C · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-3 正文预算下沉）
 
 ## r1220C · 情绪增强效应 EEM：唤醒经杏仁核增强巩固，代价是中心-周边权衡（MI · 2026-12-10 实拉，LaBar PMC2443097 全文 + 科普中国全文 + NAP 官方 ch13 + LaBar&Cabeza Key Points，≥2 独立域一手，3 独点；全文见 `references/r1220C_情绪增强效应EEM.md`）
 - **★机制双侧证据**：McGaugh 记忆调制假说——情绪唤醒后杏仁核调动肾上腺素能与皮质醇系统，与皮层交互促进存储。双侧证据：杏仁核损伤者只损故事情绪部分细节、非情绪部分正常（Cahill 1995）；健康成人学习前给 propranolol 阻断肾上腺素能，出现同样选择性缺损（Cahill 1994）。科普中国「杏仁核像一个情绪标签机，向海马发信号：这条重要，重点保存」。→ 判据：情绪标记影响的是**巩固通路**，不是笼统「记性好」。
@@ -497,3 +486,11 @@ modules: MI,AI
 - **实测**：7B 模型在 LoCoMo 上比最强基线 **+4.84 F1 / +2.76 准确率**，学到的策略**零样本迁移**到 LongMemEval。
 - **判据**：① 检索不是"一次 query 一次答案"，要允许"查到不够就换角度再查"，并给一个明确的停手条件；② 同一个位置反复查要记账（重复即扣分）；③ 记忆层保留原文，压缩只发生在"当前视图"，不在存储层。
 - **提升层**：工作流（多轮检索决策）/ 可复用 Skill（停手条件与冗余记账）。触发词：自适应检索、搜索深度、冗余惩罚、弃答、分层情节记忆。
+
+## r1454B-3 · 记忆的缺口在"用得上"不在"取得到"：完整证据可访问率 70.0%，答案准确率只有 40.7%（来源：arXiv 2612.18117《Beyond Recall: A Fine-Grained Multimodal Benchmark for Agent Memory across Images, Videos, and Documents》，2026-12-11；2026-12-19 r1454B 实拉摘要；逐串判重 `2612.18117` 0 · `Beyond Recall` 0 · `取到` 命中共 621 处但均为普通用词，无"可访问率 vs 准确率"口径）
+- **★证据分布要跨会话**：现有记忆基准考"单轮/短上下文里的事实回忆"，真实场景是**同一主题的证据分散在不同时间的多个会话**里——基准必须按这个前提造。
+- **★11 任务三维度**：检索 / 推理 / 管理；共 1,865 图、85 份多页 PDF、314 视频、1,163 条长期对话轨迹、1,269 问答对、23,775 个带时间戳会话。
+- **★关键落差**：**完整证据可访问率平均 70.0%，而同一批案例的答案准确率只有 40.7%**——取到了不等于用上了；错误分析指向多模态证据利用不足与跨会话信息合并失败。
+- **★没有全能方法**：不同记忆能力上表现差异极大，没有任何单一方法在所有任务上最好——所以"我的记忆方案更强"这句话必须带任务维度说。
+- **判据**：① 评测记忆别只报召回率，要报"证据在上下文中之后的答题准确率"；② 跨会话任务要显式测"合并多会话证据"的能力，别用单会话成绩代替；③ 选型按任务维度选，别指望一套配置通吃。
+- **提升层**：工作流（记忆评测口径）/ 可复用 Skill（记忆验收双指标）。触发词：记忆基准、可访问率、跨会话合并、多模态证据、检索≠使用。

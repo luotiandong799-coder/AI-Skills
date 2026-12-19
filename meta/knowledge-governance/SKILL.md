@@ -5,7 +5,7 @@ display_name_en: "AI Memory & Skill Governance"
 description: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发。"
 description_zh: "AI 智能体记忆与技能统一治理：解决记忆无限膨胀、身份/事实/偏好混层、技能内容重叠重复三大问题。分层判据（身份层/记忆层/画像层/技能层/外部记忆）+ 五类处置动作（保留/合并/压缩/外置技能/归档）+ 安全护栏，零信息丢失防膨胀。部署为定时任务后全自动巡检执行，无需人工触发；技能库冲突先查触发面重叠、单层单 owner、别名桩转发、按业务面升级、可拒绝硬门；多安装并存时同名先消歧到路径、定向更新不越 scope、只动归属可证明的副本、账本歧义保留原状、锁与回滚。"
 description_en: "Unified governance for AI agent memory and skills: solves memory bloat, mixed identity/fact/preference layers, and overlapping or duplicated skills. Layered rules (identity/memory/profile/skill/external) + five disposal actions (keep/merge/compress/move-to-skill/archive) + safety guardrails with zero information loss. Runs as a scheduled auto-inspection task; no manual trigger needed."
-version: 1.129.0
+version: 1.129.1
 author: 武汉弈枢科技有限公司
 category: 效率工具
 metadata:
@@ -96,29 +96,15 @@ modules: MI,KI
 只输出 JSON 数组：{"id","action","reason","merged_with","output_text"}。无任何额外内容。
 ```
 
-## r1204B-1 · 记忆归属按“说话人”判，不按第一人称代词判：用户说“我买了”是世界事实，不是 agent 经历（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-## r1204B-2 · “零事实”也是成功返回：过滤太紧会把原文变成不可召回的黑洞，必须查 count=0 并可重提取（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
-## r1204B-3 · 受控词表标签只做精确匹配，不参与实体模糊合并：分类词是标识，不是人名（来源：同上 `retain.md`；逐串命中 `entity_labels` / `key:value` / `label entities never merge by name similarity` / `distinct label values must stay distinct` / `resolve by exact match only` / `excluded from fuzzy name matching altogether` / `pedagogy:scaffolding` / `engagement:active`）
-- 分类标签（如 `pedagogy:scaffolding`、`engagement:active`）是**受控词表的标识符**，不是自然语言里的人名/机构名；写入时按 `key:value` 精确存储。
-- 标签实体**永不按名称相似度合并**，也不进入模糊实体匹配：值再像也必须保持独立，只按精确匹配解析。
-- 理由：模糊匹配会把相近但语义不同的分类（如 `active` 与 `actively`、`scaffolding` 与 `scaffold`）并成一个，之后按标签过滤/统计就会串类。
-- → 判据：**人名可以模糊归并，分类词不行**——实体消解和受控词表是两套身份规则；标签要独立命名空间、精确匹配、改值走版本而不是靠相似度吸收。
-- **提升层**：模型（标识 vs 提及的身份语义）/ 工作流（标签治理）/ 可复用 Skill（受控词表注册表）。
+## r1204B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-2 正文预算下沉）
 
-## r1203A-3 · 多语言记忆保真：事实留在原语言，实体保留原书写，不做拉丁化归一（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `Input language is detected and preserved end to end` / `facts stay in their original language` / `entities keep their native script` / `张伟 stays 张伟, not "Zhang Wei"`）
-- 多语言记忆写入时检测输入语言并端到端保留：事实原文是什么语言就存什么语言，不要先翻译成英文再入库。
-- 实体名保留 native script：`张伟` 仍是 `张伟`，不归一成 `Zhang Wei`；别名/音译另存为 alias，不替换主名。
-- 检索时查询语言与记忆语言可以不同，但匹配应走多语言嵌入/别名表，而不是靠翻译后的单一英文键。
-- → 判据：**统一成英文不是“规范化”，是实体丢失**——翻译会切断原话证据、音译会产生一对多映射；主名保原书写，别名做旁路。
-- **提升层**：工作流（多语言写入/检索）/ 可复用 Skill（实体别名表）。
+## r1204B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-2 正文预算下沉）
 
-## r1203B-2 · 近重复观察的自动和解：0.97 余弦只是候选门，数字/否定/实体/语言差异必须保住（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `HINDSIGHT_API_CONSOLIDATION_DEDUP_THRESHOLD` / `0.97` / `a number, a negation, a named entity or language` / `within the same tag scope` / `observation_scopes: "shared"`）
-- 观察创建或更新时，与最相似的既有观察做一次**定向比较**：高度相似才进入“合并 or 分开”的二选一，不是全库聚类。
-- 阈值是余弦相似度，默认 **0.97**；调低更激进、`1.0` 关闭。合并要把两边的支持证据一起折叠，不能只留新文本。
-- 比较必须读全文：**数字、否定、命名实体、语言不同**的观察要正确分开——`0.97` 只说明“像”，不说明“同义”。
-- 和解只在**同一 tag scope** 内发生。每次用唯一 `session-id` 打标签会让每个会话各自成 scope、永远不去重；要跨会话合并用 `observation_scopes: "shared"`，把会话标签留在源事实供召回过滤。
-- → 判据：**“相似度高”是候选条件，不是合并许可**——先看差异维度，再看 scope 是否同一；合并错一条，召回就会把两个不同事实当同一个。
-- **提升层**：工作流（候选→定向比较→合并/分开）/ 可复用 Skill（近重复和解清单）。
+## r1204B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-2 正文预算下沉）
+
+## r1203A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-2 正文预算下沉）
+
+## r1203B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1454B-2 正文预算下沉）
 
 ## r1209B · 大资料来源做“知识库技能”：瘦 SKILL.md 带核心心智模型 + 索引，按章一文件下沉 references，重学折入旧技能不另起（来源：Hermes Agent 官方 Skills 文档 `https://hermes-agent.nousresearch.com/docs/user-guide/features/skills`，2026-12-10 r1209B 实拉 692,518B；逐串命中 `expansive knowledge-base skill` / `a lean SKILL.md carrying the source's core mental models plus an index` / `one distilled file per chapter or topic under references/` / `plus a glossary or cheatsheet when the source earns them` / `Reference files cost nothing until a question needs one` / `Re-running /learn with new material on the same topic folds it into the existing skill rather than creating a duplicate` / `synthesizes structure` / `never reproduces passages of the source text`）
 - **★一本书/一叠论文不压成一个文件，而是做成“知识库技能”**：`SKILL.md` 保持瘦，只放源材料的核心心智模型 + 一份索引；`references/` 下按章或按主题**一章一文件**，必要时再加术语表/速查表。→ 判据：**索引常驻、正文按需**——参考文件在被问到之前不占上下文，查询成本跟答案大小走，不跟原书厚度走。
@@ -498,3 +484,11 @@ modules: MI,KI
 - **★File 还是 Table 看"谁在写"**：文档少变靠重传 → File；行数据常变且已由流程写 → Table。**★指令管行为、知识管事实**：资料塞指令每次运行全读且只容几页；知识分块按需检索，且必须在指令里写"何时去查"的触发句。**★知识区不显示=前置缺失**：缺 `pgvector` 或 embeddings。**提升层**：工作流（RAG 分工）。触发词：File Source、Table Source、instructions vs knowledge、pgvector。
 
 ## r1395C-1 · 换检索模型成本不对称、三档深度与两个反向旋钮（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
+
+## r1454B-2 · 规则库要"规则级进化"：每条规则当个体估效用、只留有增益的编辑——整本重写会蚀掉领域知识，纯追加会稀释重点（来源：arXiv 2612.03366《RACE: Rule-evolving Agentic Context Engineering》，2026-12-02；2026-12-19 r1454B 实拉摘要；逐串判重 `规则级进化` 0 · `RACE` 0 · `UCB` 见旧文但未用于规则治理）
+- **★两种坏法**：**整本重写**（monolithic playbook rewrite）会侵蚀已积累的领域知识；**只追加不改**（append-only）会让上下文膨胀、把真正相关的指导稀释掉。
+- **★把规则当个体**：每条规则有**经验估计的效用**，规则库通过"变异 → 评估 → 选择"进化；编辑以**单条规则**为单位，而不是整篇重写或整篇追加。
+- **★证据从分支来**：树状 rollout 在不同执行分支上产生**对比行为证据**，用来抽"哪条规则在什么情境下有用"；效用用 **UCB 引导的留一验证**（leave-out）估计，避免自我评价自嗨。
+- **★带门控**：只有被判定为有益的编辑才存活，其余回滚——规则库不是只增不减的日志。
+- **判据**：① 每条规则写清"适用情境 + 证据"两栏；② 增删改一次只动一条，并留旧版对照；③ 定期做留一验证：去掉这条规则，任务是否真的变差？不变差就该删。
+- **提升层**：工作流（规则库维护）/ 可复用 Skill（规则效用评估）。触发词：规则级进化、playbook 维护、留一验证、增益门控、规则稀释。
