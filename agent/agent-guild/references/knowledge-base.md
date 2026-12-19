@@ -2197,3 +2197,11 @@ arXiv 2610.31303《The Value of Memory in Language Agents》（2026-10-25 一手
 - **★cap 与 drop 是两件事：cap 限轮数，drop 决定丢什么**：`cap` 只限制"积压能占几轮"，**不决定模型读到哪些文字**；`drop: summarize`（默认）把超出 cap 的最旧消息**并成一轮**、每条保留全文与各自的发送者/会话上下文；`drop: old` 直接丢最旧、模型读不到其正文，只收到一句**不含消息文本**的系统通知（**Gateway 重启即丢**）；`drop: new` 拒绝最新那条。判据：**"限流不能悄悄吞掉内容"**——要可读就 summarize，要省 token 才用 old，且必须知道 old 的通知是易失的。
 - **★steer 的边界是"批"而不是"条"**：已经在跑的并行批次**永不被跳过**；steer 已在等待时新起的批次改为顺序执行、只跑第一个可执行调用；每条批结束、stop hook 之前检查 steer，并在**工具结果之后、下一次模型决策之前**可见。→ 判据：**别承诺"插话立刻中断工具"**——真要打断当前 run 用 `interrupt`，要中止个别工具用发送侧的显式中断。
 - **判重**：`agent/agent-guild` Cap35 已覆盖"改向 vs 中止""可见≠已消费"；本条补**四模式的语义差异、collect 的三门槛与退化、cap/drop 三策略的代价、steer 的批边界**，重叠约 40%，独有增量约 60%。**提升层**：工具（queue 配置与优先级：会话覆盖 > 渠道 > 全局 > 默认 steer）/ 工作流（积压治理）/ 可复用 Skill（"合并前验三同"）。触发词：/queue steer、followup、collect、interrupt、quiet window、cap、drop summarize/old/new、durable ingress、exclusive admission lifecycle、parallel batch。
+
+## r1457B · Petri 网：并发工作流的库所-变迁建模与性质判定（OI · 2026-12-19 实拉，≥6 独立域一手，4 独点；全文见 `references/r1457B_Petri网工作流建模.md`）
+
+- **★库所-变迁-令牌表达真并发而非交错**：N=(P,T,F)，标识 M:P→ℕ；变迁 t 使能 ⟺ ∀p∈•t, M(p)≥W(p,t)，点火 `M'(p)=M(p)−W(p,t)+W(t,p)` 是原子不可中断步骤。并发(无关变迁任意次序或同时)/冲突(共享输入令牌)/混淆由结构直接显式；状态机每变迁单入单出是 Petri 无并发子类。
+- **★四性质是四个判定别合成"会不会死锁"**：可达性可判定但 Ackermann-complete、1-safe PSPACE-complete；有界/覆盖 EXPSPACE-complete（Karp-Miller 覆盖树 ω 即无界）；活跃性(Hack)与可达递归等价、free-choice co-NP；无死锁归约可达。★可判定性的根源=P/T 网不能测零，加两条零测弧即图灵完备不可判定。关联矩阵 C 的 P/T 不变量可在不遍历状态空间下证明性质（结构有界∃x>0:Cᵀx≤0、无限点火∃y>0:Cy≥0）。
+- **★状态爆炸是真边界，归约只对可交换并发有效**：n 个独立二态部件→2ⁿ 标识；偏序归约/net unfolding(McMillan1992 有限完全前缀)只对 preset/postset 不相交的独立变迁省状态，有冲突处仍展开。判据：要证"资源不被两方同时占用""步骤永不跳过"这类全状态性质才上 Petri；描述执行顺序用状态机/有向图即可。
+- **分工**：与 §r1378H 编排器-工人、§r1381H Gossip、§r1398A 选主、§r1400C 递归派发、§r1413A 工作窃取正交（那些管分发调度，本条管并发建模+性质证明）；与 personal-ai-employees 的 DAG(r795I)/向量时钟(r882B)互补（DAG 管先后、向量时钟管因果、Petri 管并发冲突资源+可达性证明）。升级形态=着色/时间/随机 Petri 网。
+- 来源：崔加才形式语言讲义 + algorithm.tamnd + Lingenic + Topos Institute(Oxford2026) + Wikiwand + Tex4TUM + 台大CAV讲义。全库 0 专节，四态=增。
