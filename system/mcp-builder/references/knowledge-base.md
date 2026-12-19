@@ -989,3 +989,21 @@ r1109C 解决了“要不要暴露、用谁的凭据”，这一节解决“暴�
 - **★怎么改（两侧各一处）**：server 侧——把"下一步"点名到**自己 server 的工具**：凭证类恢复率 **84%**（用 login 工具替代终端命令），限流类 **88%**（点名该重复的调用替代裸"等等"）。agent 侧——读之前用一句提示把"下一步"整段**删掉**：凭证类 **82%**。
 - **★写错误文案三问**：这条下一步由谁执行？只调本 server 工具能不能做到？做完靠什么判定成功？有一个"否"就改成"调用 `<tool_name>(<参数>)` 后重试"，不要写 shell、配置、网页。
 - **提升层：工具（MCP server 错误契约）/ 可复用 Skill（报错文案模板）**。触发词：MCP 报错、error message、下一步、凭证过期、限流、工具契约。
+
+## r1462B-1 · 工具调用与 JSON Schema 同时开会把工具"锁死"：约束语法掩码让工具 token 不可达，TIR 100%→0%，改两遍执行 0%→100%（来源：arXiv 2606.25605《Constraint Tax in Open-Weight LLMs: An Empirical Study of Tool Calling Suppression Under Structured Output Constraints》，2026-06-24，生产 Agent 系统复现 + 多模型族/多部署；2026-12-19 r1462B 实拉 abs 与 html 表格；逐串判重 `2606.25605` 0 · `Tool Suppression` 0 · `约束税` 0）
+- **★现象**：同时开启 Tool Calling 与 JSON Schema 约束后，多个开源权重模型**完全不调用工具**，但单独测工具调用正常、单独测 schema 合规也正常——各自都 100%，合在一起 TIR 归零。
+- **★机制（实现层解释）**：JSON Schema 被编译成**语法驱动的 token 掩码**，解码时把所有工具调用 token 掩蔽成**不可达**；不是模型"不想调"，是**采样空间里没有这条路**。
+- **★消融（三组都压不住）**：schema 复杂度 1–3 / 5–10 / 20+ 字段，T2 下 TIR 全 **0%**；约束强度可选 / 用户提示要求 / 系统提示要求 / `tool_choice="required"`，全 **0%**；微调 Tool Mandatory 200 样本、Schema Injection 200、GRPO 200、SFT 6000 样本，T2 下仍 **0%**——**这不是提示词能修的，也不是训一遍能解的**。
+- **★解法：Transparent Two-Pass（两遍执行）**：第一遍只做工具选择与调用（不加 schema 约束），第二遍把结果按 schema 生成结构化输出；工具执行与约束生成**在解码层解耦**。
+- **★实测**：两遍后工具调用率 **0%→100%**、JSON 合规 **100%**、端到端成功率 **0%→100%**，每会话 5–8 次工具调用。
+- **★落地判据**：只要"要工具 + 要严格 JSON"同时存在，就别指望一次生成；先规划调用、再格式化。评测也要**联合测**——分开测会漏掉这个 0%。
+**提升层：工具（工具契约设计）/ 工作流（两遍执行）**。触发词：Tool Suppression、约束税、结构化输出、tool_choice、两遍执行。
+
+## r1230B-3 · 同一端点三种执行模式各有合法参数面：越界要硬拒 422，后台作业必须配停止与事件端点（来源：Langflow《Langflow 1.14 released》2026-12-08，`https://www.langflow.org/blog/langflow-1-14` 992 词，2026-12-11 r1230B 实拉；逐串命中 `sync, stream, or background mode` / `returns 422` / `must name a registered adapter` / `globals field` / `API contract is now frozen`）
+
+- **★参数合法面按模式变化**：`POST /api/v2/workflows` 支持 **sync / stream / background**；**`globals` 只在 sync 合法**，stream 或 background 请求带 `globals` 直接 **422**；`stream_protocol` 必须命名**已注册的 adapter**，未知值同样 422。判据：**参数表按模式分列，不写“全局可用参数”**。
+- **★越界要硬拒，不要静默忽略**：未知 adapter、模式不支持该字段都返回 422；静默丢弃会让调用方以为参数生效，实际跑的是默认行为。
+- **★后台模式必须给三个端点**：提交返回 `job_id`；用 `GET ?job_id` 读结果、`POST /stop` 停止、`GET /{job_id}/events` 读事件。缺停止与事件端点，调用方只剩轮询终态一条路。判据：**异步接口的“可停、可查、可订阅”三件要同时存在**。
+- **★转 GA 时把契约冻结写进文档**：原文 `The API contract is now frozen.`——冻结的是**形状**（模式、字段、错误码），后续只能加不能改语义；同时要注意破坏性变更（如不再接受 `X-LANGFLOW-*-*` 头）必须显式迁移到 body 字段。
+- **与既有“配置校验全匹配否则不启动”分工**：那条管**启动期配置**的严格校验；本条管**运行期请求参数**按模式分面与 422 硬拒，重叠约 30%，独有增量 >60%。
+- **提升层**：工具（请求契约分模式）/ 可复用 Skill（异步接口三端点清单）。触发词：sync stream background、globals only in sync、422 on unknown adapter、job_id、stop endpoint、events endpoint、contract frozen。

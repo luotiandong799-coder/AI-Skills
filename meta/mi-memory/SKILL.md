@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: "长期记忆治理（Memory Intelligence）。治理用户级 MEMORY.md 与模块记忆的分层、容量与检索权衡、隐私不入、按来源删除级联与记忆评测；覆盖记忆写入/检索/矛盾解决/遗忘/巩固等机制。当需要写入、整理、检索、清理或评估长期记忆（记忆膨胀、该不该记、怎么删、记错了怎么办）时使用。"
-version: 2.101.0
+version: 2.102.0
 module: MI
 modules: MI,AI
 ---
@@ -56,21 +56,8 @@ modules: MI,AI
 
 ## r1220C · （全文已下沉 references/knowledge-base.md 同名小节，r1461C-3 正文预算下沉）
 ## r1222C · （全文已下沉 references/knowledge-base.md 同名小节，r1462A-1 正文预算下沉）
-## r1224C · 内隐学习 SRT 序列反应时：用「随机段 RT 反跳」分离无意识序列习得与练习效应（MI · 2026-12-10 实拉，三百科 SRT 词条 + ScienceDirect 帕金森 SRT 论文 + 华东师大《内隐学习及其特征研究》PDF，≥2 独立域一手，3 独点；全文见 `references/r1224C_内隐学习SRT序列反应时.md`）
-- **★定义与操作化指标**：implicit learning（Cleeremans 1998）逐字「acquiring new information without intending to do so, and in such a way that the resulting knowledge is hard to express」——无意图习得 + 知识难言说两条同时满足。SRT（Nissen&Bullemer 1987《Cognitive Psychology》19:1–32）4 位置对应 4 键，亮点按固定但不明显序列（原实验 4-2-3-1-3-2-4-3-2-1、循环 6–10 次成组段、共 8–12 组段）呈现，中段插随机段再恢复；被试只知反应时测试。**学习量=随机序列 RT − 固定序列 RT**（减数法：两条件同样刺激同样选择反应，RT 差只能来自固定序列心理过程被易化）。
-- **★练习效应是竞争解释，必须随机段反跳做判据**：逐字「RT 随固定序列重复下降……并不一定代表学会规则，因为反应动作的练习效应也是可能解释」→ 判据：**只有插随机段后 RT 显著上升（random>fixed）才说明序列学习发生**，只看 RT 下降不够。生成任务测外显知识：**RT 差与外显知识准确度低相关才确认内隐**；视觉/听觉均可内隐习得与任务无关的知觉序列。关键分离——练习效应(随机段也快) vs 序列特异学习(仅固定段快、随机段反跳)，反跳是唯一干净分界。
-- **★范式分工 + agent 边界**：华东师大列内隐学习四大程式——Reber 人工语法 / Broadbent 复杂系统控制(糖生产线/MAX) / SRT 序列学习 / Lewicki 共变学习(人脸类别)；SRT 专管序列规则无意识习得不替代其余。与 §r891C 程序性记忆分工：SRT 给「无意识习得」的实验分离法、程序性记忆给记忆类型本体。agent 边界：无 RT/无意识属类比不可实证照搬，可机检两条——① 设「随机/打乱」对照段，打乱段同样好则所谓「学会规律」可能只是通用能力提升(练习效应)、真序列学习须在打乱段退化；② 外显报告与行为低相关才算内隐，能清楚说出规则的按外显归类不混入内隐证据。
-
-## r1235A-3 · 一个 agent 只认一个解析后的工作区：旧目录并存不会合并人格与记忆，切回旧目录要按“停→配→诊→启”四步
-
-来源：docs.openclaw.ai `concepts/agent-workspace.md` 2,303 字，2026-12-11 r1235A 本轮实拉；逐串命中 `Each agent uses one resolved workspace; keeping extra directories does not merge their persona or memory files into the active workspace.` / `Before switching back to an older workspace, stop the Gateway, configure the intended path, run openclaw doctor --fix to migrate retired setup state, and restart.` / `Archive unused folders only after verifying which files you want to retain.`
-
-- **记忆归属由“解析后的那一个路径”决定**：多个旧工作区同时存在时，只有被解析的那个生效，其他人格/记忆文件不会自动并入——别以为“目录都在就能读全”。
-- **切换旧工作区的固定次序**：先停服务 → 改配置到目标路径 → 跑 `doctor --fix` 迁移退役状态 → 再启动；顺序反了会把旧状态当新状态继续跑。
-- **诊断会顺带扫默认根**：即使当前没有 agent 直接用默认根，诊断也应在该根下发现遗留的 setup 文件，避免“隐形的第二套配置”。
-- **归档前先核对留存清单**：确认要保留哪些文件再归档，不先删。
-- **提升层**：工作流（工作区迁移次序）/ 可复用 Skill（记忆归属判据）。触发词：resolved workspace、extra directories、persona、doctor --fix、stop Gateway、archive。
-
+## r1224C · （全文已下沉 references/knowledge-base.md 同名小节，r1462B-2 正文预算下沉）
+## r1235A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1462B-2 正文预算下沉）
 ## r1235B-3 · 常驻用户文件的字符上限只能调低不能调高，且按纯文本计：标题、空行、注释、已废弃条目全都吃额度
 
 来源：docs.openclaw.ai `concepts/user-model.md` 10,940 字，2026-12-11 r1235B 本轮实拉；逐串命中 `USER.md has a fixed 4,000-character bootstrap cap, smaller than the general per-file budget.` / `The agents.defaults.bootstrapMaxChars and agents.entries.*.bootstrapMaxChars settings can only lower this cap for USER.md; they cannot raise it.` / `The loader treats this file as plain text: headings, whitespace, HTML comments, and superseded entries all count toward the cap.` / `It does not parse observed dates or filter status: superseded.`
@@ -498,3 +485,12 @@ modules: MI,AI
 - **★落地写法**：历史按行落盘，每行带 `时间 | 来源 | 类型 | 原文`；压缩只压**送进模型的渲染上下文**，日志永不删（只做分片/轮转）；回捞用可枚举的关键词或正则，先宽后窄。
 - **★代价与边界**：日志会膨胀（需轮转/分片），回捞质量取决于关键词能否枚举；语义模糊的"我记得大概意思"类召回不适用，仍需结构化索引。
 **提升层：工作流（记忆存储形态与召回方式）/ 可复用 Skill（原文日志 + grep 回捞流程）**。触发词：GrepMem、无损记忆、grep 回捞、append-only、上下文丢失。
+
+## r1462B-2 · 记忆变换没有通吃项：按查询路由 raw/摘要/关系视图，LoCoMo 上比最强固定变换 +2.05 F1，且推理只多一次调用（来源：arXiv 2612.10320《Different Strokes for Different Folks: Memory Transformation Routing for LLM Agents》，2026-12-07，LoCoMo + PerLTQA；2026-12-19 r1462B 实拉 abs；逐串判重 `2612.10320` 0 · `MemRx` 0 · `记忆变换路由` 0）
+- **★反常识起点**：consolidation（摘要）、augmentation（扩写）、relational structuring（关系化）**各有胜负**——每种变换都在改善一部分查询的同时**拖累另一部分**，没有一种能稳定占优。所以"选一种最好的记忆形态"这个问法本身就错了。
+- **★做法**：保留 raw 与多种变换后的**多个记忆视图**，按查询选一个视图执行；不是把多种视图拼在一起塞进上下文（那样既贵又互相干扰）。
+- **★路由信号不能只看查询**：查询本身看不出"相关证据在记忆里是怎么组织的"，只看答案分数又会忽略证据质量、且被措辞带偏。MemRx 用**轻量检索探针**抽出记忆状态信号，与查询表示一起估每个视图的效用（Probe-Conditioned Routing）。
+- **★监督信号**：双层效用（Dual-Level Utility Supervision）——LLM 判"证据是否充分"＋"答案是否正确"，再与 gold-answer F1 融合；当 F1 分不开候选视图时**提高判官权重**。
+- **★成本**：推理时只在选中视图上执行，**一次 LLM 调用**；LoCoMo 上比最强固定变换平均 **+2.05 F1**。
+- **★落地写法**：记忆库同时存原文与 1–2 种派生视图；先用小探针（几次检索即可）估"这次该看哪种"，再只加载那一种；不要把所有视图都读进上下文。
+**提升层：工作流（记忆读取路径）/ 可复用 Skill（视图路由）**。触发词：MemRx、记忆视图、变换路由、探针、LoCoMo。

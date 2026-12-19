@@ -1,7 +1,7 @@
 ---
 name: wb-max-token-saver
 description: "动作与 token 压缩、答案优先（管输出侧：我→用户；输入侧走 `wb-context-compressor`）。每轮回复默认应用：先给结论、无套话、工具输出只留要点、长任务控消耗但完整交付不缩水；安全警告、不可逆确认或用户要求澄清时临时恢复完整句式。触发词：caveman mode、省 token、别唠叨、normal mode。"
-version: 1.230.0
+version: 1.231.0
 module: CI
 modules: CI
 ---
@@ -56,14 +56,7 @@ modules: CI
 ## r1201A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1456A-1 正文预算下沉）
 
 ## r1201C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1461C-1 正文预算下沉）
-## r1203A-2 · 把反复要回答的问题预编译成“心智模型页”：读它是一次数据库读，不再检索不再调模型（来源：GitHub `hindsightai/hindsight` README 26,042B，2026-12-10 r1203A 实拉；逐串命中 `A mental model is a standing answer to a question about a bank` / `rewrites it in the background` / `Reading one is a database read — no retrieval, no LLM call` / `boot with a page of settled knowledge`）
-
-- 对每次会话都要重新查一遍的稳定问题（用户偏好、项目架构、约定），先定义成一个 **standing question**，把答案写成可读页并后台随新证据重写。
-- 读取该页是 **DB read**：不走向量检索、不调 LLM；agent 启动直接拿“已定知识”，避免每轮重新发现。
-- 页面可投影成普通 Markdown 存放，便于审阅与版本化；后台重写要有触发条件，不能每轮全量重算。
-- → 判据：**“每次都搜一遍”与“先读已定结论”**是两种成本结构；高频稳定问题应预编译，长尾问题才走检索。
-- **提升层**：工具（预编译页）/ 工作流（启动读页→例外才检索）/ 可复用 Skill（standing question 模板）。
-
+## r1203A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1462B-3 正文预算下沉）
 ## r1203B-3 · 观察树先给“可 ls/grep 的目录”，再决定要不要问：按实体分组、无 LLM、路径确定（来源：GitHub `hindsightai/hindsight`·`hindsight-docs/docs/developer/observations.mdx` 27,314B，2026-12-10 r1203B 实拉；逐串命中 `Observation Tree` / `one file per topic` / `an agent can \`ls\` and \`grep\` it` / `grouped by the entities the observations mention, with no LLM call` / `the same bank always gives the same paths` / `Open Knowledge Format`）
 
 - 把观察导出成**文件夹式 Markdown 树**：一个主题一个文件，每个文件夹一个 `index.md` 说明里面有什么。
@@ -491,3 +484,11 @@ modules: CI
 - **★数字**：ALFWorld 成功率 **24.6%→78.4%**，token 预算与 ReAct 相当，归一化 token 效率 **3.1×**；**7B actor + 3B critic ≈ 14B actor 无批评**的水平；三个基准、多骨干上同时优于"从不批评"与"每步都批评"。
 - **★判据**：每步先看"有几个候选动作、前两名差多少"——差距大就直接做；**差距小或熵高才调复核**。别用固定频率（每 N 步）做门控，用歧义度。
 - **提升层：工作流（成本感知门控）/ 工具（critic 调用策略）**。触发词：selective critique、复核门控、entropy、top-2 margin、token 效率。
+
+## r1462B-3 · 前缀缓存会"坍塌"：200 会话突发把命中率打到 0 且不自愈，加会话上限 30/30 次防住、9/9 次救回（来源：arXiv 2611.08902《Inside the Trap: A Renewal Law for Prefix-Cache Collapse in LLM Agent Serving》，2026-11-06，2 引擎 × 2 GPU × 2 模型、10 档负载的注册配对实验 + 57 条卡死运行回溯；2026-12-19 r1462B 实拉 abs；逐串判重 `2611.08902` 0 · `前缀缓存坍塌` 0 · `prefix-cache collapse` 0）
+- **★现象**：前缀缓存在**突发并发**下会掉进"陷阱"——之后每一轮都 miss，积压排不空，而同样的负载在突发前是服务得住的。不是慢慢变差，是**一步跨过阈值后不再自愈**。
+- **★数字**：200 会话突发后，**30/30 次运行到结束都是 0 命中**；每一组匹配的无突发对照运行都正常；**加了会话上限的运行 30/30 全部防住**。已进入陷阱的 9 个案例里，会话上限在**同样负载下救回 9/9**，且放开后引擎保持正常。
+- **★为什么难恢复**：全 miss 状态下积压增长速度是**超额负载的 0.6–0.8 倍**，而"被服务的轮次"偏年轻偏短——吞吐指标会**高估**恢复阈值，看吞吐以为还行，实际已经卡死。
+- **★另一条出口更差**：拒绝新请求（shedding）能脱困但会丢会话；**限并发（session cap）不丢会话还能恢复复用**。
+- **★落地判据**：并发不是越多越好——给并行会话/子代理设**硬上限**（按缓存容量与平均前缀长度估），把"突发"挡在门外；监控要看**缓存命中率**而不是只看吞吐，命中率归零就是进陷阱的信号。
+**提升层：工作流（并发治理）/ 工具（会话上限）**。触发词：prefix cache、缓存坍塌、会话上限、并发突发、命中率。
