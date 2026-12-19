@@ -92,8 +92,6 @@ modules: SI
 ## 下沉批次（r1052B 三节：自动发现配置只给无害子集 / 凭据不进模型上下文 / 防护自报 best-effort，共 3 节，KB-only；全文见 references/knowledge-base.md）
 ## r1054B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1054B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1054C · 外部扩展的错误按"出口"分级脱敏：对外一条 ≤240 字符的干净消息，对内保留原文（来源：agent-browser.dev/plugins.md 14,198B / `6008e10ffd46`；逐串命中 `reads one JSON request from stdin and writes one JSON response to stdout` / `omits plugin response error text and unsupported protocol values from diagnostics` / `at most 240 characters with no control, bidi, or line-separator characters` / `Raw \`error\` text and plugin stderr stay redacted` / `does not sandbox them`）
 
 - **★插件是"单请求单响应"的本地可执行文件，能力必须自报**：stdin 读一个 JSON 请求、stdout 写一个 JSON 响应；manifest 声明 capabilities，没有 manifest 时必须显式 `--capability`，**不按 README 猜它能干什么**。→ 判据：**引入外部扩展先让它自报能力面，再决定给不给它位置**；"装上了"不等于"知道它能碰什么"。
@@ -416,7 +414,6 @@ OAuth 里最容易埋雷的不是 scope，而是"这个 client 凭据到底是�
 - **★审批权会顺着同一个白名单外溢：能通过 channel 回话的人，就能批准或拒绝你这场会话里的工具调用**：声明了 permission relay 能力的 channel 会把权限提示转发给对方，于是「谁在白名单里」等价于「谁握有工具审批权」。iMessage 的自聊默认直接绕过访问控制，其余联系人要 `/imessage:access allow` 手工加。**（原文）Anyone who can reply through the channel can approve or deny tool use in your session, so only allowlist senders you trust with that authority**。→ 判据：**「加个同事进白名单只是让他能发消息」**：不是，他同时拿到了「能不能执行这条命令」的票；**「自聊最安全」**：自聊是默认全通，不是最严。
 - **★两级托管开关的失效方向不一样：`channelsEnabled` 是总闸，`allowedChannelPlugins` 只替换插件清单**：总闸关掉时连开发标志都挡；清单设成空数组只挡住官方清单里的插件，`--dangerously-load-development-channels` 仍能本地测试绕过——**要连开发标志一起挡，就别设 `channelsEnabled`**（不设即默认封禁）。用户在场次层面用 `--channels` 逐个 opt-in，两者都不能代替对方。**（原文）If you set an empty array, you block all channel plugins from the allowlist, but --dangerously-load-development-channels can still bypass that block... leave channelsEnabled unset instead**。→ 判据：**「白名单清空就彻底封死了」**：只封了清单这条路径；**「总闸开了就等于允许某个插件」**：总闸只是必要条件。
 - **★非交互模式会主动砍掉要人操作的工具，避免整场卡死**：用 `-p` 跑 channel 时，需要终端输入的工具（多选提问、计划模式批准）被禁用，所以会话不会停在那儿等一个永远不会来的按键；另外 v2 MCP 运行时下，协商 `2026-07-28` 协议版本的 channel 服务器不会被注册。**（原文）When you run channels in non-interactive mode with -p, tools that need terminal input … are disabled so the session never stalls**。→ 判据：**「无人值守时模型会弹个选择框问我」**：在这条链路上它不会弹，而是直接不具备该工具；**「channel 配好了却没反应」**：先查协议版本协商，不是先查 token。
-
 
 ## r1246A · XS-Leaks 跨站泄漏：同源策略挡住「读内容」，没挡住「观察行为差异」——把跨域接口变成 1-bit oracle 逐字符拼出用户数据（SI · 2026-12-11 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1246A_XSLeaks跨站泄漏.md`）
 

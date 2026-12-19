@@ -363,10 +363,6 @@ version: 1.72.0
 ## r954A · 审查证据五条：审查器必须在同一沙箱且自身只读 · 审查者不拿宿主上下文 · findings 即完成且不许换引擎 · 补丁要写成可判定前置条件 · 本地检查≠线上健康（来源：OpenClaw 官方《Auto Review》`docs.openclaw.ai/tools/autoreview.md` 5,954 B / `65b745f8159f`、《apply_patch tool》4,785 B / `d57de7c8f067`、《Inspect and diagnose plugins》11,107 B / `3fb180e7262b`，2026-11-19 实拉）（全文见 references/knowledge-base.md）
 ## r1051B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1051B · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
-## r1081A · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-
 ## r1081A · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1101C · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
@@ -411,7 +407,6 @@ version: 1.72.0
 
 ## r1230A-3 · 同一生态五个合法数字（全文下沉 `references/r1230A_down_同生态五个数字.md`，摘要：数字须问数谁+并列日期/定义/局限·安装≠调用≠可靠·已知低估只做相对比较；内容零丢失）
 
-
 ## r1234C / r1235C · 授权粒度与就绪边界（全文下沉 `references/r1234C_r1235C_down_授权与就绪粒度.md`，摘要：仓库级授权不覆盖具名查询·网络来源授权不产生身份权·单次投影有上限；"就绪"只证准入与来源不证写权限/凭据/目的地/CI/评审/合并，缓存目标要标注；内容零丢失）
 
 ## r1236A · 事实核查三件套（全文下沉 `references/r1236A_down_事实核查三件套.md`，摘要：每条结论直链一手源 + 页面标最后核验时间 + 传闻另建台账；内容零丢失）
@@ -423,9 +418,7 @@ version: 1.72.0
 
 ## r1249C-3 · 来源关系分级（全文下沉 `references/r1249C_down_来源关系分级.md`，摘要：一手/二手/当事方自述分级+编号回溯+三类不干净结论显式标+按类型选用措辞；内容零丢失）
 
-
 ## r1255A-2 · 证据状态有序档位与独立组去重（全文下沉 `references/r1255A_down_证据状态有序档位.md`，摘要：主张给离散状态非置信度%·副本归同一 independence_group·互证需两个独立组·同名个体先隔离；内容零丢失）
-
 
 ## r1264C-1 · 源身份是"描述符内容的哈希"：同字节不同来源算两个源，摘要不是访问凭证（来源：OpenClaw 官方《Knowledge evidence》`https://docs.openclaw.ai/plugins/knowledge/evidence`（6,212 字符清洗正文，2026-12-12 r1264C 实拉；逐串命中 `The ID is the SHA-256 of the canonical descriptor JSON. Path, content hash, and origin attribution all contribute, so equal bytes from different origins stay separate sources` / `Changed or redacted bytes need a new descriptor` / `a digest is an identity, not an access credential` / `Copying a record alone does not copy its source` / `Removing a citation never deletes a descriptor or original` / `Back up descriptor sidecars together with originals and record history`；全库 `不复制源` 0 命中））
 - **★身份算法**：描述符 id = **canonical descriptor JSON 的 SHA-256**，而描述符里含 **路径、内容哈希、来源归属**三样——所以**同样字节来自不同来源，就是两个不同的源**（去重不能只看内容 hash）。
@@ -434,7 +427,6 @@ version: 1.72.0
 - **★字节变了就换身份**：内容被改动或脱敏后必须**新描述符**，不能沿用旧 id。
 - **★备份三件套**：描述符 sidecar、原件、记录历史必须一起备份；只备份其中一项就恢复不出可校验的引用链。
 - **提升层**：工具（证据身份模型）／工作流（证据迁移与备份）。触发词：descriptor JSON SHA-256、equal bytes different origins、digest is identity not credential、copy record not source
-
 
 ## §r1271A · 项目反应理论 IRT（全文下沉 `references/r1271A_项目反应理论IRT.md`，摘要：精度是 θ 的函数·参数不变性支撑 CAT·四假设门槛；内容零丢失）
 
@@ -456,7 +448,6 @@ version: 1.72.0
 
 ## §r1378D · Lin 一致性相关系数 CCC（全文下沉 `references/r1378D_一致性相关系数CCC.md`：ρc=2σ12/(σ1²+σ2²+(μ1−μ2)²) 同评准确+精密·★CCC≤|ρ| 诊断·ρ低精密度差/ρc/ρ小系统偏倚·二分类用kappa；内容零丢失）
 
-
 ## §r1381D · 不确定度传播 Law of Propagation of Uncertainty（全文下沉 `references/r1381D_不确定度传播.md`，摘要：偏导=灵敏系数·uc²平方和开方·max/min阈值静默失效用MCM；内容零丢失）
 
 ## §r1410A · （全文已下沉 `references/knowledge-base.md` 同名小节，r1443B 正文预算下沉）
@@ -473,7 +464,6 @@ version: 1.72.0
 - **判据**：任何基于多来源的结论留一行——"来源冲突检查：有/无｜冲突项=…｜处置=采用谁/并列/挂起"；只写"已核对"按未检查算。
 - **判重**：库内既有条目管"跨源冲突先对齐口径再比、不对冲突数字取平均"（数值口径层）；本条管"识别与行动之间的落差"（决策动作层），重叠约 40%，独有增量 60%。
 - **提升层**：工作流（决策前置检查）/ 可复用 Skill（冲突检查三栏）。触发词：SOIN、source inconsistency、识别—行为落差、决策时冲突、来源承诺。
-
 
 ## §r1459A · Bootstrap BCa 置信区间：偏差校正 + 加速（VI · 2026-12-19 实拉，≥5 独立域一手，3 独点；全文 `references/r1459A_BCa置信区间.md`）
 
