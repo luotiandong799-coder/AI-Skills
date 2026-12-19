@@ -2,7 +2,7 @@
 name: wb-code-review
 description: >-
   对一段改动做"严厉但有优先级"的代码审查：找结构性简化（code judo）、拦住文件膨胀与临时分支扩散、盯住抽象/边界/类型契约，并给出可执行的"推定阻断项"审批门槛。当用户要求审查 PR/diff、做深度代码质量审计、判断这段改动能不能合、或说"这代码结构有问题"时使用。不用于生成发布说明（走 wb-release-maintain）、不用于验证生成物能否跑（走 wb-artifact-verification）。
-version: 1.12.0
+version: 1.13.0
 display_name: 严厉代码审查
 display_name_en: Harsh Maintainability Review
 agent_created: true
@@ -159,3 +159,9 @@ modules: EN
 - **判据**：想合成一份"总分/总排名"时停手——先问"这个结论是哪个轴给的、另一个轴说什么"；两轴结论冲突不是要调和，而是要同时呈现。
 - **与既有条分工**：`wb-code-review` r1087C 管"审什么、按什么优先级排序、什么算推定阻断"，本条管**分工与聚合纪律**；与 `wb-spec-driven` 重叠约 25%（那条管实现跟随 spec，本条管评审是否忠实 spec）。
 - **提升层**：工作流（分轴评审与防掩盖）/ 可复用 Skill（评审模板）。触发词：two axes、Standards 与 Spec、不 rerank、不跨轴选冠军、Fowler 坏味道基线、repo overrides、judgement call、bad ref 先失败、no spec available。
+
+## r1446C-3 · 注释审查按"会不会让人形成错误心智模型"分类：文件头注释不是唯一盲区，行内语义错配更隐蔽（来源：arXiv 2612.28332《A Semantic Taxonomy of Code-Comment Inconsistencies in Smart Contracts》，2026-12-17 提交，开放卡片分类 + 饱和校验 + 16 名从业者评估，2026-12-19 r1446C 实拉；逐串判重 `注释与代码` 0 · `2612.28332` 0）
+- **★判"注释—代码不一致"的标准是误导而非措辞**：定义落在"注释是否让人对可执行代码形成错误心智模型"，四维 10 类 14 子类；同一句注释事实没错但让人预期错，也算不一致。
+- **★文件头与行内分布不同**：现有检测工具基本只盯文件头注释，行内注释的语义错配是主要盲区。
+- **判据**：审代码时反读——先按注释写出"我预期这行会做什么"，再读代码实际做什么，两者不一致即记一条；行内注释优先于文件头；审查报告分开写"事实错"与"预期错"。
+- **提升层**：工作流（代码评审）/ 可复用 Skill（注释审查清单）。触发词：comment-code inconsistency、误导性注释、行内注释。
