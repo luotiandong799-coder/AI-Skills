@@ -1,9 +1,9 @@
 ---
 name: ri-retrospective
-description: 经验复盘与持续改进（Reflection Intelligence）。完成/失败后沉淀经验·比较预期与实际·根因分析·总结规则调用。Kolb循环CE/RO/AC/AE。可提议改Skills/提示词/规则/工作流·未授权不改系统核心·跨事故聚合。关闭≠修复（implemented→verified）·欣赏式探询（4D·先查成功核心）·复盘会门（准入·角色三分离·时间盒）·FRAM（成功失败同源·涌现·耦合放大阻尼）·AAR薄门（四问四步·follow-up才改进）·单双三环（动作/假设/机制）·NAT/HRO·偏差正常化（异常→常态）·FTA/ETA（演绎vs归纳）·FMEA/FMECA（RPN伪精度）·HFACS（四层）·bowtie（屏障门）·变更分析IS/IS-NOT·HAZOP（引导词×参数=偏差）·鱼骨图（5M1E/6M·定性须数据验）·premortem（倒推死因·死因配指标）·瑞士奶酪SCM（孔洞对齐·主动vs潜在）·LOPA（IPL五属性·f=f₀×∏PFD·共因）·5Whys（倒读验证）·SA（Endsley三层）·GSN（goal/strategy/soln）·CDM（回溯访谈·决策表）·CIT（问事件不问习惯）·PIR（结项数月·效益兑现·无baseline不评）·sensemaking（合理≠准确）·STPA（STAMP·控制动作五问）·群体思维（沉默=赞成）·海因里希（多米诺M/P/H/D/A）·24Model（2层×4阶段·三层责任）·多agent失败14模式·成败都查·归因非定论·Turner孵化（六阶段·孵化期不对称/盲点/忽视预警/监管漏洞·预警失败三机制·无量表KPT/SSC（Try回看·Problem成本·一start/stop+回看）·因果回路CLD（R/B环负链接奇偶·延迟）·决策日志（过程vs结果·事前写理由·延迟回填）·Bowtie领结图（FTA+ETA一图·顶事件=失控临界点·屏障owner+状态·无共因）·自利偏差（成功内归失败外归·双标）·8D（D0准入/发生+逃逸双根因/遏制D3）·力场分析FFA（驱动vs制约·解冻-移动-再冻结·减阻力优于助力·强度×杠杆）·SRK/GEMS（三层×slip/lapse/mistake·错层失误·人因≠不认真）·幸存者偏差（只看幸存样本·沉默证据·Wald战机·样本缺口≠归因歪≠事后改）
+description: "经验复盘与持续改进（Reflection Intelligence）。完成或失败后沉淀经验：比较预期与实际、根因分析、总结可复用规则；可提议修改 Skills/提示词/规则/工作流（未授权不改系统核心），支持跨事故聚合。当任务结束需要复盘、写事后总结、做根因分析，或把教训沉淀成规则/Skill 时使用。"
 module: RI
 modules: RI,EI
-version: 2.55.1
+version: 2.55.2
 ---
 
 # RI · 经验复盘与持续改进（Reflection Intelligence）

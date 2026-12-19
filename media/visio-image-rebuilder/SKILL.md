@@ -1,7 +1,7 @@
 ---
 name: visio-image-rebuilder
-description: Rebuild or restyle editable Microsoft Visio diagrams from reference images and existing .vsdx files, then export deliverables as .vsdx, PNG, SVG, PDF, or PPTX. Use when the user asks Codex to open Visio, recreate a diagram from a PNG/JPG/screenshot/reference image, match a scientific model figure, update colors/typography/layout in a .vsdx, calibrate panel coordinates to avoid shifted or overlapping submodules, or make publication/presentation outputs while preserving Visio native editable shapes rather than embedding the reference image as a flat picture.
-version: 1.1.1
+description: "Rebuild or restyle editable Microsoft Visio diagrams from reference images or existing .vsdx files, then export .vsdx, PNG, SVG, PDF or PPTX. Use when the user asks to open Visio, recreate a diagram from a PNG/JPG/screenshot, match a scientific model figure, or update colors/typography/layout while keeping native editable Visio shapes."
+version: 1.1.2
 license: MIT
 module: PI
 modules: PI

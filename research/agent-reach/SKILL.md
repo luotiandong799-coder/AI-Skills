@@ -1,17 +1,7 @@
 ---
 name: agent-reach
-version: 1.6.1
-description: >
-  MUST USE when user wants to 调研/research/搜索/search/查/找/look up anything
-  on the internet — e.g. 全网调研 X / 帮我调研一下 X / 查一下 X / 搜搜 X /
-  看看大家怎么评价 X / X 上有什么讨论 / research this topic。
-
-  Also MUST USE for content ON a specific platform:
-  小红书/xiaohongshu/xhs, Twitter/推特/X, B站/bilibili, Reddit, Facebook,
-  Instagram, V2EX, LinkedIn/领英/招聘/求职/jobs, YouTube, GitHub code search, 小宇宙播客,
-  雪球/股票行情, RSS feeds.
-  【边界】普通 URL 无平台特征 → `web-scrape`；需打开页面/点选/登录态 → `browser-automation`。
-  NOT for 内容加工/写操作/已有专门 skill 的平台（走 web-scrape 或 browser-automation）。
+version: 1.6.2
+description: "MUST USE when user wants to 调研/搜索/查/找 any topic on the internet（全网调研 X、查一下 X、看看大家怎么评价 X、X 上有什么讨论）。Also MUST USE for content on a specific platform: 小红书, Twitter/推特/X, B站/bilibili, Reddit, Facebook, Instagram, V2EX, LinkedIn/领英, YouTube, GitHub code search, 小宇宙播客, 雪球, RSS feeds. 边界：普通 URL → web-scrape；需打开页面/登录态 → browser-automation。"
 metadata:
   homepage: https://github.com/Panniantong/Agent-Reach
 module: OI

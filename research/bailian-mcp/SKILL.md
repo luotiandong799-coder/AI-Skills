@@ -1,13 +1,7 @@
 ---
 name: bailian-mcp
-description: >-
-  阿里云百炼（Bailian / DashScope）托管 MCP 的直连调用与额度排障。当需要「联网搜索增强版 / 网页解析 / 代码解释器 / 图像生成 / 语音合成」这类百炼侧 MCP 工具，
-  或内置搜索不可用（DeepSeek 搜索报 402 Insufficient Balance、需要换联网通道）、要批量打满 MCP 次数额度、要把 MCP 服务接进本地 agent 配置时使用。
-  触发词：百炼MCP、bailian、dashscope、bl CLI、联网搜索增强版、网页解析、WebFetch MCP、EnhancedSearch、VerticalSearch、代码解释器MCP、Harness权益、
-  套餐附赠MCP、token plan MCP、sk-sp 401、InvalidApiKey、MCP额度、搜索次数用尽、批量抓正文、把网页解析成markdown、bl auth login、bl mcp call、bl config agent、
-  内置搜索没钱了、搜索换通道、11200044、11200051、MCP_SESSION_NOT_FOUND。
-  不适用：本地自建 MCP 服务器的写法与测试（走 `mcp-builder`）；需要登录态/点击的网页（走 `browser-automation`）；平台内容（小红书/推特/B站/Reddit 等）走 `agent-reach`。
-version: 1.1.0
+description: "阿里云百炼（Bailian / DashScope）托管 MCP 的直连调用与额度排障。当需要「联网搜索增强版/网页解析/代码解释器/图像生成/语音合成」这类百炼侧 MCP 工具，或内置搜索不可用（DeepSeek 搜索报 402 Insufficient Balance、需换联网通道）、要批量打满 MCP 次数额度、把 MCP 接进本地 agent 配置时使用。触发词：百炼MCP、bailian、dashscope、bl CLI。不适用：本地自建 MCP 服务器（走 mcp-builder）、需登录态的网页（走 browser-automation）。"
+version: 1.1.1
 module: KI
 modules: KI,OI
 agent_created: true

@@ -1,7 +1,7 @@
 ---
 name: ti-critical-reasoning
-description: 因果推理与批判性思考（Thinking Intelligence）：区分相关与因果、评估真实贡献、反事实推演、识别 LLM 关联误判因果时调用。基于 Pearl 因果阶梯/do-calculus/SCM/DAG/后门前门调整。；图尔敏论证图式（六要素/隐含 warrant/证成与反驳）；认知接种与预驳斥；因果发现（CPDAG 等价类/PC·GES/LiNGAM 非高斯定向）；面板准实验（DiD 平行趋势只能事前诊断/SCM·SDID 加权反事实）；IV 与 LATE（识别 complier/排除限制不可检验/多工具失效）；RDD（阈值局部效应/带宽与 CCT 偏差修正）；目标试验仿真 TTE（七组件协议先写/设计缺陷比统计更致命/永生时间偏倚 time-zero 对齐/clone-censor-weight+IPCW）；E-value 未测混杂阈值；G 方法（g-computation 前向模拟/与 IPTW-MSM 对称差异/g-null 悖论/双重稳健）；TWFE 偏误与稳健 DiD（异质效应负权重/CS·SA·stacked）；中介分析（estimand 先行 CDE/NDE/IDE）；倾向得分（estimand 先行/PS 非结局模型）；阴性对照 NCO/NCE 偏倚探针；贝叶斯因子 BF₁₀/BF₀₁（似然比更新赔率/可量化支持零假设/Jeffreys 与 Kass-Raftery 标度/BIC≈-2lnBF）；孟德尔随机化 MR（遗传工具变量/三假设F>10·G⊥U·α=0/水平多效/IVW·MR-Egger·Weighted median/群体平均边界）；证伪主义（证伪逻辑不对称/单个反例即证伪/证据只corroboration/冒险预测/Duhem-Quine整体论失败只判一组至少一处错/Neptune成功Vulcan失败/仅逃避证伪才ad hoc/Popper晚期收缩争议）；最小描述长度MDL（min{L(H)+L(D|H)}两部编码/NML/简约不等于真）；锚定效应（首个数字牵引判断/不充分调整·选择性可及性·尺度扭曲三机制/专家不免疫/判断锚定可重复而估值锚定有争议/考虑相反面去偏）；双加工CRT（System1/2·三题双答案·抵制首个答案）；可得性启发（易想起≠易发生·K字母69.1%/Schwarz提取难易元认知/死因扭曲/可得性层叠/生态理性反论述）。
-version: 2.19.0
+description: "因果推理与批判性思考（Thinking Intelligence）。当需要区分相关与因果、评估真实贡献、做反事实推演、识别 LLM 的关联误判，或评估论证与证据强度时调用：Pearl 因果阶梯与 do-calculus、DAG/后门前门、因果发现、DiD/RDD/IV/中介、贝叶斯因子、证伪主义、锚定与启发式偏差等。"
+version: 2.19.1
 module: TI
 modules: TI,EI
 ---
