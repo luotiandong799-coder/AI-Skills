@@ -1,7 +1,7 @@
 ---
 name: wb-agent-evaluation
 description: "Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖执行轨迹（Trace）、可观测性、过程评估、结果评估、LLM-as-a-Judge 与指标设计。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。"
-version: 1.276.0
+version: 1.277.0
 module: VI
 modules: VI
 ---
@@ -98,12 +98,7 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 
 ## r1216B-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
-## r1218C-3 · 测一个数之前先写“哪个结果会改变决定”，测完把运行次数/波动/上限一起带走（来源：GitHub `backnotprop/pstack`·`skills/principle-explain-the-number/SKILL.md`（SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`），2026-12-10 r1218C 本轮实拉；逐串命中 `Write the decision before you run` / `Name the result that would change it, and the noise floor` / `Stop when the run-to-run spread is larger than the effect` / `Ask "why not double?"` / `Name the resource or code path that bounds the result, from a profile or counters taken during a run` / `List what else the number could be measuring` / `Keep the run count, the spread, and the limiter with the number`）
-- **★跑之前先写下“哪个结果会改变决定”和噪声底**：没有预设判定线的测量，跑完只会围着数字找解释；当运行间波动大于待测效应时直接停，不要继续加样本硬凑显著。→ 判据：**先有决定，才有测量**；否则测的是“能不能讲出一个故事”。
-- **★问一句“为什么没有翻倍”**：结果受哪个资源或代码路径限制，必须来自运行期 profile/计数器，不能靠读代码猜。→ 判据：**说不出上限的数，不能用来比较优劣**；上限也解释了“继续优化还值不值”。
-- **★列出这个数还可能在测什么，并逐条用证据排除**：报错、被跳过/被缓存的工作、根本没跑到的代码、只调了一侧、噪声、小到可忽略的片段。→ 判据：**“变快了”可能只是“少干了”**；不排除替代解释，速度提升就是误归因。
-- **★数字必须和运行次数、波动范围、limiter 一起保存**：单个均值不可复核，也不能判断下次变化是否超出噪声。→ 判据：**只留一个数等于把测量变成传闻**；三件套齐了，别人才能重跑与质疑。
-- **与 `wb-agent-evaluation` 既有条目的分工**：既有条目已管 limiter 必须来自运行期、噪声底、三态结论；本条补**跑前预注册判定线与效应量、`why not double` 的上限追问、替代解释清单、数字三件套**，重叠约 50%，独有增量 >50%。→ **提升层**：工作流（测量前置与归因）/ 可复用 Skill（数字说明模板）。触发词：explain the number、write the decision first、noise floor、why not double、limiter、what else it could be measuring、run count and spread。
+## r1218C-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 
 ## r1221A-1 · 长跑/无人值守任务留一份可审计决策台账：一行一决策、证据用指针、追加不改写（来源：GitHub `backnotprop/pstack`·`skills/show-me-your-work/SKILL.md`（SHA `81f9dc16b7964f00d0044b99bef5259af9db7584`），2026-12-10 r1221A 本轮实拉；逐串命中 `one row per decision` / `Evidence is a pointer, not prose` / `Append-only. A wrong call gets a new row that supersedes it` / `Audit the log against the transcript` / `Cross-model review of the trail`）
 - **★台账固定六列，一行只记一个决策**：`ts / phase / decision / why / evidence / result`；evidence 只放能解析的指针（commit SHA、PR 号、`file:line`、artifact/trace/screenshot 路径），不写段落；result 必须是谓词态（`tests green`、`reverted`、`pixel-diff 0`、`INCONCLUSIVE`、`open`）。→ 判据：**点不开、对不上的证据，等于把结论写成传闻**。
@@ -493,3 +488,11 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **边界**：结论来自中文开放式任务的评分表，代码/数学等有确定答案的评测不完全适用。
 
 **提升层：可复用 Skill（评分表写法）+ 工作流（判官误差估计）**｜触发词：rubric 改写、judge 相关错误、五人投票、评分表缺陷
+
+## r1466B-2 · 评测先报丢弃率与拒答率：覆盖缺口在打分之前（来源：arXiv 2611.33690《Refusal Is Not Scored》，2026-11-25 提交，2026-12-20 r1466B 实拉；双键判重 `2611.33690` 0 · `Refusal Is Not Scored` 0 · `coverage limit` 0）
+
+- **★评测前先问"被过滤掉了谁"**：偏见/安全审计常把拒答（"我不能协助"）整类丢掉再打分——这一步决定了审计**能评到什么**，是覆盖问题而不是打分问题。
+- **★实测**：两个各 360 条生成响应的交叉数据集、7 种工具（3 字典 + 4 LLM judge）下，过滤器丢掉的是一批**人口统计上偏斜**的响应，且全部来自三个应答模型中的一个（对朝鲜相关提示的拒答率是美国的 **2.15 倍**（陈述类）/ **1.76 倍**（操作类））。
+- **★放开过滤后仍测不到**：Bias-Lexicon 把拒答判成"干净"，纳入后**反而缩小**它报的差距；HurtLex 看似捕捉到差距，追下去是词表里 "can" 命中了 "I can't"；LLM judge 大多把拒答判成"无偏"。**没有任何一个工具识别出"拒答率本身的差距"**。
+- **★判据**：① 报告任何"差距/通过率"时，先报**拒答率与丢弃率**（按组分别报），别只报打分结果；② 拒答率差距要单列成指标，不要指望偏见词表或 judge 顺带发现；③ 换词表/换 judge 提示词治不了覆盖缺口——缺口在打分之前。
+- **判重**：与既有"judge 校准/评分表缺陷"重叠约 45%（都属评测口径），增量是 **过滤即覆盖决策 + 拒答率按组单列 + 词表把拒答判干净的伪影**。**提升层**：工作流（评测报告必报项）／可复用 Skill（评测清单加"丢弃清单"）。**触发词**：refusal 不算分、覆盖缺口、拒答率差距、丢弃清单、Bias-Lexicon 伪影。
