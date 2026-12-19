@@ -85,14 +85,7 @@ modules: OI
 - → 判据：**难度估计是暂定值，实际吞吐才是调度依据**；检查点看“事实增量/完成速率”，而不是看早期可行性投票。若 agent 集体想停，先复核是不是低估，再决定缩范围。
 - **提升层**：工作流（动态重排与人类鼓励节点）/ 可复用 Skill（难度复核与停摆检查单）。
 
-## r1214B-2 · 托管工作树：删前先快照 tracked+非忽略 untracked；快照失败就不许回收（来源：OpenClaw `docs.openclaw.ai/concepts/managed-worktrees` 617,780B / 193,528 字，2026-12-10 r1214B 独立实拉；逐串命中 `snapshots their tracked and non-ignored untracked contents before ordinary removal` / `Capacity eviction also preserves the checkout if its recovery snapshot cannot be completed.` / `Keep disposable builds and temporary clones in the session's .openclaw/tmp/` / `Do not create task worktrees inside a shared`）
-
-- **一个 agent 任务一个分支与检出，但不建在源仓库里**：托管工作树由共享状态库登记，任务结束/回收时才删；它的价值是隔离，不是把临时目录塞进源仓库。
-- **删除前必须先快照，快照范围=tracked + 非忽略的 untracked**：原文只保证这两类；被 `.gitignore` 排除的产物不在快照里，别把“有快照”当成“什么都不会丢”。判据：**回收 agent 工作树前先确认快照完成**，否则未提交的草稿、临时脚本、生成的中间物会直接消失。
-- **快照失败时宁可保留检出**：容量回收（capacity eviction）在恢复快照做不完时会保留该检出；这是“删除动作可以失败、数据不能失败”的方向。判据：**清理脚本遇到快照报错必须停在保留态**，不许继续 rm。
-- **临时构建放会话的 `.openclaw/tmp/`，任务工作树不要建在共享检出内部**；要离开共享 checkout 就新开一个项目会话。判据：**“临时”与“任务隔离”分两个目录**，混用会把垃圾写进别人的分支。
-- **与既有 worktree 条目的边界**：已有“子代理从默认分支拉 worktree、嵌套 3 层”；本条补**回收前的数据保全与失败方向**，重叠约 35%，独有增量 >60%。
-- **提升层**：工作流（工作树生命周期与回收）/ 工具（快照与容量回退）/ 可复用 Skill（删前快照检查单）。触发词：managed worktree、tracked + non-ignored untracked、snapshot before removal、eviction preserves checkout、.openclaw/tmp、不要建在 shared checkout。
+## r1214B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1460A-1 正文预算下沉）
 
 ## r1214C-3 · 控制事件要有“超车道”：中断先同步占位，再取消；停止不得排在被停的工作后面（来源：OpenClaw《Session controller》2026，290,445B / 54,072 字，2026-12-10 r1214C 本轮实拉；逐串命中 `Stop and lifecycle requests are control events. They must not wait behind the work they are supposed to cancel, or be dropped by ordinary mailbox overflow` / `An interrupt reserves its priority synchronously before cancellation or any settlement wait can wake an older drain` / `Priority belongs to that exact input; retiring an older interrupt cannot remove a newer reservation`）
 
@@ -237,7 +230,6 @@ modules: OI
 - **提升层**：工具（子代理路由）／工作流（派活前整条应用+小任务验证）／可复用 Skill（派活说明三要素：路由、限额、隔离范围）。
 - **触发词**：Apply the complete route、provider/model/limits 一条路由、半旧路由、isolated subagents、limits 是成本闸。
 
-
 ## r1276A-2 · 事件驱动派活：图一变就唤醒、多数唤醒派 0 个即收工、todolist 跨唤醒保留、worker 可互查轨迹（来源：GitHub `BaaRai/ARTEX`·`README.md`，SHA `24d499c575526e23939e5c47afabca907a2bebb1`，2026-12-12 r1276A 经 GitHub contents API 实拉；逐串命中 `any graph change wakes the planner` / `most wake-ups dispatch 0 (no new direction means done)` / `todolist retained per task across wake-ups` / `dispatches the next step only when its prerequisites are satisfied by facts` / `search each other's execution traces` / `each worker remains confined to the intent it claimed`）
 - **触发源是状态变更，不是轮询**：`any graph change wakes the planner`，planner 醒来先读局面（图概览 + 覆盖/范围），再决定派 0..N 个 intent。
 - **「派 0 个」是正常收工信号**：`most wake-ups dispatch 0 (no new direction means done)`——把「没新方向」当成完成判据，而不是继续试探；避免为了显得在干活而空转。
@@ -245,7 +237,6 @@ modules: OI
 - **子代理只认自己的 intent，但可检索彼此轨迹**：`each worker remains confined to the intent it claimed`，同时允许 `search each other's execution traces`——没升格成事实的报错片段、隐藏参数仍可复用；边界是「不改别人领的活，只读别人的现场」。
 - **提升层**：工作流（派活循环）/ 可复用 Skill（唤醒—判方向—派 0/派 N—回写的固定回路）。
 - **触发词**：事件驱动唤醒、dispatch 0、无新方向即完成、跨唤醒 todolist、前置事实放行、worker 互查轨迹。
-
 
 ## r1276C-1 · 原子取件 + 执行锁 + 「仅提及不算派活」：并发派活的三条硬规则（来源：GitHub `paperclipai/paperclip`·`README.md`，SHA `0bfdad1a5c6be0b1625860c7525beb04bed99f7e`，2026-12-12 r1276C 经 GitHub contents API 实拉；逐串命中 `Atomic task checkout.` / `A single assignee and execution locks prevent competing runs from claiming the same task.` / `first-class blocker dependencies` / `A mention alone does not assign work or wake another agent.` / `Agents wake for assigned work, follow-up messages, or configured schedules.`）
 - **取件必须原子**：一个任务同时只有一个承担者，靠 `execution locks` 让并发的两个 run 不会都认为自己领到了活——「先到先领」要靠锁，不靠约定。
