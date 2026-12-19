@@ -3,7 +3,7 @@ name: pdi-forecasting
 description: 预测与概率判断（PDI）：估计事件/量级、配概率。含超预测五步法、费米拆解、Pre-Mortem；只出可结算判断。回测（purge+embargo/CPCV/PBO+DS）；事件预警（point-adjustment虚高F1）；X05/X50/X95/Cooke；预测组合（adaptation/improvement/mAFTER）；MCMC收敛（R-hat/ESS）；ES/VS·DM 检验；pinball分位评分（min=τ分位/coverage gap>5pp）；分位交叉（q90<q80·单调）；split conformal（qhat·set size是信号）；CUSUM变点（累积偏差·k/h双侧·ARL）；Prophet分解预测；GARCH波动率（聚集·α+β<1）；CausalImpact。ARIMA/Box-Jenkins（p/d/q·ACF/PACF·AICc）。MIDAS混频预测。Theta（SES+半斜率漂移）。EVT（GEV/GPD·尾部外推非有限覆盖）。Holt-Winters（level·trend·seasonal·季节m）。协整与VECM（Π=αβ′·Johansen定秩）。DeepAR（全局·自回归LSTM·采样）。GPR（核分解·函数/观测后验·边际似然）。粒子滤波SMC（bootstrap·重采样）。TFT（多视界分位）。卡尔曼KF（线性高斯·五方程）。临界慢化。STL季节分解（LoESS·robust）TBATS（傅里叶谐波·非整数周期）。灰色GM(1,1)（AGO·白化）。ARFIMA（分数差分d·|d|<0.5·ACF拖尾）；小波多分辨率（cA/cD·重构）；PatchTST分块时序Transformer（patch token·通道独立·自监督迁移）；N-BEATS/N-HiTS（双残差MLP·基函数展开·多速率插值）；Chronos（量化token+T5）；TimeMixer多尺度混合预测（PDM bottom-up趋势/FMM求和）；Informer概率稀疏注意力(ProbSparse·O(LlogL)·蒸馏·AAAI2021)TiDE密集编码（MLP编解码·协变量高速公路·线性残差）Crossformer跨维度依赖（DSW·TSA router·HED）；TCN（因果·膨胀卷积·感受野·残差块）；DCRNN时空图预测（双向随机游走·DCGRU·排程采样）
 module: PDI
 modules: PDI,TI,DI
-version: 1.66.0
+version: 1.67.0
 ---
 # PDI · 预测与概率判断（Predictive Intelligence）
 > 本技能是 Personal AI OS 13 模块中 **PDI（预测智能）** 的唯一载体。TI 想明白因果、DI 在多方案中选择、PDI 负责"给未来事件配一个可结算的概率并持续校准"。
@@ -490,3 +490,8 @@ level+trend+seasonal 三式递推；加乘判据看季节波动是否随水平�
 - **★缓解不是免费的**：改用累计得分（cumulative score）可把暴露场景覆盖率拉回 **85.3%**，但预测集平均大小涨到 **2.54**；退化幅度随模型、监督方式、非一致性分数、随机种子变化，不能拿一个设置的结果外推。
 - **判据**：凡给"精确度/区间/置信"类结论，必须报告"标定样本与训练样本是否重叠、重叠比例"；同一数据既训又标时，覆盖率数字不能当作有效区间，只能写"名义覆盖率 + 已知泄漏方向"。
 - **提升层**：工具（不确定性估计口径）/ 工作流（评测数据切分）。触发词：conformal prediction、标定泄漏、覆盖率 59.1%、预测集为空、cumulative score、名义覆盖率。
+
+## r1455C · Markov 区制转换（Hamilton Regime Switching）：把固定参数改成隐状态驱动的多套参数（PDI · 2026-12-19 实拉，javiermeseguer 概念页+MS-AR 页+halo 两篇+financetoolkit 官方+SCIRP 论文 ≥4 独立域一手，3 独点；全文见 `references/r1455C_Markov区制转换预测.md`）
+- **独点1** 隐离散状态 S_t∈{1..K}+转移矩阵 P=[p_ij]+**期望持续期 1/(1−p_jj)**；可切均值/方差/AR 任一子集（Hamilton1989 切均值、McConnell-Perez-Quiros2000 切方差）。报区制必写切哪块+K+转移概率/持续期，只说"捕捉牛熊"不够。
+- **独点2** ★Hamilton 滤波给 `Pr(S_t|F_t)`（只用到 t、可交易）、Kim 平滑给 `Pr(S_t|F_T)`（全样本、仅描述）；halo 2400 天真值模拟：滤波择时 Sharpe −0.154→**0.195**、平滑择时虚高 **0.412**=偷看未来。MLE via EM+quasi-Newton，statsmodels 多随机起点治多局部最优。报参数必写滤波/平滑口径+随机起点数+log-lik 收敛值。
+- **独点3** 标签可交换须加排序/符号约束；★单区制零下转移概率不可识别（Davies1977/Hansen1992），LR 不服从标准 χ²，不能普通报 p 值。vs CUSUM（一次性变点）/GARCH（连续波动率）/粒子滤波（通用状态空间）分工：MSM 是可反复进出的循环离散区制。判重五重锁真空，四态=增。触发词：Markov switching、区制转换、Hamilton filter、Kim smoother、期望持续期、label switching。
