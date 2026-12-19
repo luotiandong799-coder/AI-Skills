@@ -426,13 +426,7 @@ modules: EI
 > 学习轮/来源条目共 149 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
 
 ## r1213B-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1453A 正文预算下沉）
-## r1214A-2 · 检查点只存“已校验的结果”，否则恢复会把旧错误当进度继续推进（来源：n8n《How fault tolerance supports reliable AI workflows》2026-11-27，2026-12-10 r1214A 实拉；逐串命中 `checkpoints can preserve earlier mistakes unless the saved state is validated` / `record enough state to identify completed work and the next safe step` / `The checkpoint needs to survive the failure it’s meant to protect against.`）
-- **检查点不是“存了就算数”**：保存的状态必须已经通过结构校验与业务校验；未校验的输出一旦写进检查点，恢复时会被当成“已完成”，后续步骤继续在错误基础上推进，比从头重跑更难发现。
-- **检查点至少记录两样**：① 哪些工作已完成且**有确认结果**（动作 ID、返回码、目标系统回查结果）；② 下一个安全起点。只记“跑到第几步”不够，步骤号不能证明副作用真的发生了。
-- **未知结果不得标完成**：超时、连接中断、只拿到半截响应时，状态写“未知/待核对”，恢复先去目标系统查，再决定重发还是跳过；不能默认成功，也不能默认失败重跑。
-- **检查点要能活过它所防的故障**：存在同一个进程内存里、或和待保护数据在同一块盘上，宿主一挂就一起没了，等于没有检查点。恢复边界还要能跨进程重启读取。
-- → 判据：**从检查点恢复后，第一步是不是“核对上一次的副作用”而不是“直接做下一步”**；不是就还没校验。
-- **提升层**：工作流（校验后落点、未知态核对）/ 工具（动作 ID 与回查）/ 可复用 Skill（断点恢复检查单）。
+## r1214A-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1460B-2 正文预算下沉）
 
 ## r1215A-2 · 并行要按依赖形态选四类拓扑，不是“多开几条分支”（来源：Dify《Accelerating workflow processing with parallel branch》2024-09-10 / 2026-07-08 更新，115,649B / 9,305 字，2026-12-10 r1215A 本轮实拉；逐串命中 `Simple parallelism` / `Nested parallelism allows for multi-level parallel structures` / `Iterative parallelism` / `Conditional branch parallelism runs different parallel task branches based on conditions` / `The branches will execute in parallel and combine their outputs`）
 - **简单并行**：同一个固定节点后扇出多条同类子任务，各支互不依赖，最后合并。适合“同一份输入要多个视角/多个模型/多个检索源”的一次性展开。
