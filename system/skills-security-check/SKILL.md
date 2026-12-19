@@ -3,7 +3,7 @@ name: skills-security-check
 description: "腾讯云鼎实验室出品的 Skill 安全审查工具。对用户指定的 skill.md 文件及其配套文档、程序、脚本进行安全审计：引用安全、秘密引用解析、变量作用域与日志不回显、权限与账户隔离、OAuth 与 TOCTOU 风险、提示注入与数据外泄等。当需要安装前审查一个 skill/技能包、或对某个 skill 目录做安全体检时使用。"
 description_zh: "腾讯云鼎出品，Skill 安全审计工具"
 description_en: "Scan a third-party skill for security risks before enabling it"
-version: 1.339.0
+version: 1.340.0
 allowed-tools: Read, Grep, Glob, Bash
 display_name: "system/skills-security-check"
 display_name_en: "system/skills-security-check"
@@ -97,14 +97,7 @@ modules: SI
 
 ## r1211C-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1456A-2 正文预算下沉）
 
-## r1212B-1 · Agent 沙箱是“实时边界”不是“后悔药”：六项边界 + 失败即拒绝（全文见 references/knowledge-base.md）
-
-- **事后快照不等于执行时挡得住**：密钥外发、宿主文件被删都发生在命令执行那一刻，回滚再干净也没用。审“给 AI 用的命令执行器”，先看执行时越不越得过边界。
-- **逐条查六项**：① 统一命令入口并拿 stdout/stderr/退出码；② 文件 `read-only` 与 `workspace-write`（只写工作区+临时目录，敏感目录不可见）；③ 进程与资源（孙子进程、超时连根杀、主退子亡、CPU/内存上限）；④ 环境变量与密钥隔离（宿主密钥不进，只给 PATH 类基础变量）；⑤ 网络默认断或白名单代理注入鉴权头；⑥ 失败兜底且 **Fail-Closed**（不可用报 `SANDBOX_UNAVAILABLE`，绝不静默裸跑）。
-- **进程树别只 `child.kill()`**：`sleep 100 &` 会成孤儿被 init/launchd 收养。POSIX 用 `detached:true` 单独成组 → `process.kill(-pid,'SIGTERM')` → 500ms → `SIGKILL`，捕 `ESRCH`；Windows 用 Job Object 或 `taskkill /T /F`。
-- **判据**：六项缺一即不是沙箱；“失败自动降级裸跑”直接判不安全。
-- **提升层**：工具（进程组/Job Object/代理注入）/ 工作流（六项验收）/ 可复用 Skill（执行器安全清单）。触发词：实时边界、六项边界、read-only、workspace-write、SANDBOX_UNAVAILABLE、fail-closed、孤儿进程、负 PID、Job Object、taskkill /T、密钥隔离。
-
+## r1212B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-3 正文预算下沉）
 ## r1213B-3 · 记忆写入前先过 45 模式防线：命中可脱敏或整条阻断，策略按 bank 开关（来源：GitHub `hindsightai/hindsight` README 26,042B / SHA `2f7a33856ca20af2883c34090ba591b0c9169352`，2026-12-10 r1213B 实拉；逐串命中 `Memory Defense` / `scans every retain for secrets and PII against 45 patterns` / `either redacts the match` / `blocks the item before it reaches storage`）
 
 - **防线位置在“进存储之前”**：每次 `retain` 都按 45 个模式扫 secrets/PII，命中后二选一——把值替换成带类型标签的 `[REDACTED:github_token]`，或整条阻断、根本不写入。**入库后再扫已经晚了**：备份、副本、索引、导出都已经带走了原文。
@@ -495,3 +488,10 @@ modules: SI
 - **实测**：四类 agent 审计任务上 SOTA；一次性编译后下游审计**延迟 −74.7%、token −51.8%**——图建一次，反复用。
 - **判据**：① 审技能先画节点（步骤）与边（前置/回退/并发），画不出边说明规则本身不可执行；② 污点只从"外部可控来源"起算，终点是写盘、外发、授权、付费四类；③ 报告要落到"哪条边被跳过/哪条污点路径成立"，不写"存在风险"。
 - **提升层**：工具（审计 IR）／工作流（三类分析分工）。触发词：技能审计、控制流图、污点分析、跳过前置、伪装行为。
+
+## r1458C-3 · GitHub 上的"隐藏文本"是真实注入面：1.45 亿条里 2,281 条已证实，剥掉 HTML 注释后攻击全灭（来源：arXiv 2611.28763《Who Is Prompt-Injecting Coding Agents? An Empirical Study of Hidden AI-Directed Text on GitHub》2026-11-21；2026-12-19 r1458C 实拉 abs；逐串判重 `2611.28763` 0 · `隐藏文本` 仅命中旧泛论；增量＝规模实测 + 四类用途分布 + 去注释即可清零）
+- **★规模与检出**：分析约 **1.45 亿**条 issue / PR / 评论 / README，专门找"**人看不见、agent 全文收到**"的文本（HTML 注释、折叠块等），用两阶段 LLM 分类 + 模板溯源 + 全量人工复核，确认 **2,281 条**（每百万条 **16 条**）藏在 issue/PR/评论里，另有 **107 个仓库**的 README 含面向 AI 的隐藏文本。
+- **★四类用途**（不是只有攻击）：攻击他人 agent、**防御性文本**（限制 agent 行为）、**内容改写**（引导 agent 写什么）、**第一方编排**（项目用隐藏标记指挥自家 agent）。**编排占 issue/PR/评论命中三分之二，四个月增长 5 倍**——它本质是一条"谁能评论谁就能伪造"的控制通道。
+- **★攻击很少但很准**：真正攻击约 **每 330 万条 1 条**，目标直指维护者的 triage / review / CI agent。
+- **★最便宜的防线**：离线回放五个模型，攻击对一个小的快速模型成功率 **19%**，而**一旦剥掉 HTML 注释，全部模型 0 成功**。
+- **★判据**：① agent 读仓库文本前先**剥 HTML 注释与不可见字符**（这一条就消掉实测的全部成功攻击）；② 把"仓库里的隐藏指令"当**数据**，只允许它描述内容、不允许它改变任务；③ 自家仓库可用隐藏标记做编排，但要意识到**任何人可仿冒**，不能当认证手段。

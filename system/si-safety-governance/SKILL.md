@@ -1,7 +1,7 @@
 ---
 name: si-safety-governance
 description: "全局安全治理（Security Intelligence）。在对外/写/删/权限/部署/工具调用/输出动作前后调用，覆盖全链路：扫描提示注入、数据外泄、权限边界、工具中毒、危险代码、供应链、过度代理、记忆中毒等风险，给出风险评分与“可否安装/执行”门禁；补齐 skills-security-check。当涉及 XSS/SQLi/CSRF/HPP/DOM Clobbering/LDAP/文件上传/TOCTOU 等 Web 与安全评估时使用。"
-version: 4.73.1
+version: 4.74.0
 module: SI
 modules: SI,EI
 ---
@@ -191,20 +191,8 @@ modules: SI,EI
 - 安装新 Skill/MCP 前 → SI 扫描（不执行被扫对象，仅静态+可选 LLM）。
 - 扫描结论 → **MI** 留痕；反复出现的中危 → **RI** 复盘。
 
-## r1219J · SameSite 与 Cookie 前缀：跨站带不带、谁能设、发给谁，三件事分层锁（SI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1219J_SameSite与Cookie前缀.md`）
-- **★SameSite 三值 = CSRF 第一道闸**：MDN 逐字——Strict「仅同站请求发送，跨站链接进来也不发」；Lax「跨站子资源不发，但从外站点链接进源站会发」，是未设置时的现代默认，「足以用户跟踪但挡掉许多 CSRF」；None「跨站同站都发」，必须同时 `Secure`，否则浏览器拒绝（逐字报错 `rejected because it has the "SameSite=None" attribute but is missing the "secure" attribute`）。→ 判据：会话 cookie 默认 Lax；确需跨站（嵌入/单点）用 None+Secure 并另配 CSRF token。
-- **★site 的定义会反直觉**：web.dev 逐字「The 'site' is the combination of domain suffix and the part of domain immediately preceding it」，由 Public Suffix List 决定——`www.web.dev` 请求 `static.web.dev` 是同站；但 `your-project.github.io` 与 `my-project.github.io` 因 github.io 是公共后缀，算**跨站**。→ 判据：判断同站/跨站查 PSL，别按「看起来同一个域」猜；多租户共享后缀平台尤其要验。
-- **★前缀把来源锁成安全边界**：MDN 逐字——`__Secure-` 必须由安全页(HTTPS)设置且带 `Secure`；`__Host-` 额外禁 `Domain` 且 `Path=/`，「guarantees such cookies are only sent to the host that set them」，是最接近「来源即安全边界」的 cookie。`HttpOnly` 挡 JS 读（缓解 XSS，但 XSS 发起的请求仍会带 cookie）；`Partitioned`(CHIPS) 须配 `Secure`；省略 `Domain` 即 host-only 更严；`Path` 逐字「not intended as a security measure」。→ 报四件：SameSite 取值、是否 Secure/HttpOnly、前缀与 Domain/Path、site 判定依据。与 §CSRF/§XSS 分工：那些是攻击类型，本条是 cookie 侧的最小权限配置。
-- 来源：MDN《Set-Cookie header》英文全文（Domain/Expires/HttpOnly/Partitioned/Path/SameSite/Cookie prefixes 全属性）；web.dev《SameSite cookies explained》简繁双页（site 定义/PSL/github.io 例/Strict-Lax 语义/RFC6265bis）；MDN 中文《Set-Cookie》（None+Secure 报错原文）；MDN《Document.cookie》（__Secure-/__Host- 前缀约束）。均 2026-12-10 逐字。
-
-## r1221A · Web 缓存欺骗：缓存按静态规则存、源站按动态路由回，一个后缀就把私密页存成公共资源（SI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1221A_Web缓存欺骗.md`）
-- **★根因是两套解析器的差异，不是投毒**：PortSwigger 逐字「trick a web cache into storing sensitive, dynamic content ... caused by discrepancies between how the cache server and origin server handle requests」。受害者带会话访问「动态路径+静态后缀」，源站仍返回私密体、缓存按静态规则存下，攻击者无凭证取回。→ 判据：authenticated store + unauthenticated read 才算成立；与 §r834A 缓存投毒（unkeyed 输入诱导恶意响应再分发）分工——那条投毒内容，本条欺骗缓存误分类。
-- **★三类缓存规则方向相反，不可混用**：静态扩展名（`.css`/`.js`，多数 CDN 默认，让 cache 见后缀而 origin 忽略，测 `%00`/`%0A`/`%09` 截断）；静态目录（`/static` 前缀，规范化差异 `/static/..%2fprofile` → origin 归 `/profile`、cache 按前缀存，**每个点段须编码**否则浏览器先解析）；精确文件名（`index.html`/`favicon.ico`，官方逐字「only exploit a discrepancy where the cache server resolves encoded dot-segments, but the origin server doesn't」——与目录规则方向相反）。→ 探测 origin 用不可缓存资源+`POST` 加 `/aaa/..%2f`；探测 cache 用已缓存静态资源加 traversal 看 MISS→HIT 翻转。
-- **★防御四件 + 升级链**：官方五条——动态资源 `Cache-Control: no-store, private`；CDN 规则不得覆盖 `Cache-Control`；启用 CDN 防护（Cloudflare Cache Deception Armor 校验 Content-Type 与 URL 扩展名匹配）；消除 origin/cache 路径解析差异；应用层 `Vary: Cookie/Authorization` + 路由锚定结尾 + 敏感路径绕过缓存。头号危害=泄露 CSRF/session/reset token→账户接管。→ 报四件：no-store/private、CDN 是否覆盖、Content-Type 校验、解析差异是否消除；不防请求走私/源站鉴权缺失/缓存投毒。
-- 来源：PortSwigger Web Security Academy《Web cache deception》官方全文 WebFetch200 逐字 + payloadplayground/hacking-notes.jord4n.pro 两 cheat sheet + hacktricks.wiki 中文（SPA 令牌泄露链）+ 77169.net/CSDN 中文一手。均 2026-12-10。
-
-> 学习轮/来源条目共 184 节，原文已整段下沉 `references/knowledge-base.md`（按 `rXXXX` 或关键词检索）；正文只保留常驻操作手册。
-
+## r1219J · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-2 正文预算下沉）
+## r1221A · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-2 正文预算下沉）
 ## r1223A · IDOR / BOLA 对象级授权：持有合法凭证也能改 ID 读到别人的对象（SI · 2026-12-10 实拉，≥2 独立域一手交叉，3 独点；全文见 `references/r1223A_IDOR对象级授权.md`）
 - **★定义与判据（OWASP API1:2023 逐字）**："manipulating the ID of an object that is sent within the request"，ID 可为顺序整数/UUID/字符串、位于 path/query/header/body 任一处；服务端不跟踪客户端状态、依赖客户端 ID 决定访问对象，响应即告知成败。IDOR=可篡改引用、BOLA=漏掉的对象级授权，同一 bug 两面。→ **BOLA vs BFLA 判据**：BOLA=有权访问该端点但改 ID 越权到他人对象；BFLA=根本无权访问该功能/端点（OWASP 逐字，会话 user_id 与 ID 参数简单比对只覆盖很小子集，不是解）。CWE-639 主项 → CWE-284/285，SQL 实现 CWE-566。
 - **★随机 UUID 不是修复，只是加固**："Random UUIDs make record IDs harder to guess ... but they do not fix broken object level authorization ... The ownership check is the control."（Safeguard 逐字）。三态=顺序整数无校验→枚举读全部／随机 UUID 无校验→拿到一个有效 ID 即读／随机 UUID 有校验→他人 ID 被拒；ID 常从列表接口/分享链接/日志/前员工泄露。OWASP 三场景：改 shopName 遍历店铺营收、VIN 未校验归属操控他人车、GraphQL deleteReports 删他人文档。
@@ -497,3 +485,9 @@ modules: SI,EI
 - **★独点3 CAPTCHA 是纵深非预防 + 日志告警**：OWASP 逐字 CAPTCHA 应视为 `defense-in-depth ... make brute-force attacks more time-consuming and expensive, rather than as a preventative`（多数实现可被自动化/众包破解）；少量失败后才要求比首次就要更友好；所有认证失败/密码失败/账户锁定都要日志 + 实时 review + 检测撞库时告警。判据：**"有验证码"≠已防**；无失败日志告警则撞库发生了也发现不了。；**分工**：vs §r832A 会话固定（会话 ID 不轮换）/§r889A WebAuthn 无密码/§r795K JWT 混淆异命题。触发词：CWE-307、brute force、credential stuffing、password spraying、password oracle、lockout threshold、observation window、rate limiting、CAPTCHA、A07。来源=CWE 官方 307 页+OWASP Authentication Cheat Sheet+A07:2021+GitCode A07 深度解读+PenScan+NHI glossary，6 独立域逐字，2026-12-15。
 ## §r1378J · OAuth 授权码注入与 PKCE（SI · 2026-12-16 实拉，≥2 独立域一手，3 独点；全文见 `references/r1378J_OAuth授权码注入与PKCE.md`）（3 独点全文见上方 ref，内容零丢失；本行仅留路由）
 ## §r1409B-3 · 读不可信内容的 agent 单独建：工具 minimal + 显式 deny 组 + 会话级沙箱 + 入口白名单（SI · 2026-12-17 实拉 docs.openclaw.ai `automation/cron-jobs/gmail`，13,429 B；3 独点，全文见 `references/r1409B-3_隔离式读取者.md`）（本行仅留路由）
+
+## r1458C-2 · 权限要"逐步授予、跨步清零"：整任务持久权限就是把跨步漏洞串起来（来源：arXiv 2612.16134《SnapClaw: Enforcing Stepwise Least Privilege via Permission-Flow Control for Tool-Using LLM Agents》2026-12-10；2026-12-19 r1458C 实拉 abs；逐串判重 `2612.16134` 0 · `步进最小权限` 0 · `权限流` 仅命中旧泛论，增量＝评审器编译不可变计划 + 跨步清零 + 数字）
+- **★病根是"持久全任务权限"**：平台一次授权、全程有效，间接注入就能**把第 3 步的权限串到第 7 步**，做跨步复合利用（越权读 + 外发）。
+- **★机制**：把**不可信的 agent 推理**与**权限治理**解耦（沙箱隔离 + 外部可信控制器）；用专用**评审 LLM** 把多步流程翻译成**逐步的资源权限流**；权限规格**静态校验后编译成不可变的运行时计划**（防运行时改策略）；执行时**只激活当前步的权限，跨步切换前全部撤销**。
+- **★实测（140 个对抗任务 + 120 个良性任务）**：防御成功率 **43.6%→96.4%**，良性任务成功率 **97.5%**，P95 延迟 **1.41×**，token 用量 **0.88×**。
+- **★判据**：① 授权粒度按"步"不按"任务"，每步结束即撤销；② 权限计划必须**先编译成不可变计划再执行**，不能让模型运行时现改；③ 评审用独立模型/独立上下文，与执行侧隔离；④ 验收同时看防御成功率与良性成功率，只看前者会做出"什么都拒绝"的假安全。

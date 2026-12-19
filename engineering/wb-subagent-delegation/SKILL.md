@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.75.2
+version: 2.76.0
 agent_created: true
 module: OI
 modules: OI
@@ -44,13 +44,7 @@ modules: OI
 | 子任务需规约驱动实现 | `wb-spec-driven` | 每个子任务落地可交给它的计划-实现-验证循环 |
 | 子任务内部失败根因 | `wb-debug-loop` | 子Agent内部排障走它，本技能不管具体排障 |
 
-## r1202B-3 · 专线合同五段式：Owns / Does not own / Chat budget / Handoff / Tool posture（来源：OpenClaw `concepts/parallel-specialist-lanes` 249,669B，2026-12-09 r1202B 实拉；逐串命中 `## Does not own` / `Chat budget` / `exact next action` / `Tool posture` / `Use the smallest tool surface that can complete the task`）
-
-- **五段写进常驻 AGENTS.md**：① Owns（这条专线负责什么）；② Does not own（明确交给谁，避免重复调查）；③ Chat budget（快问快答留在聊天；多步/慢/重工具先简短确认，再转后台或子代理，完成回结果）；④ Handoff（目标专线、目标、相关上下文、**精确下一步动作**）；⑤ Tool posture（用能完成任务的最小工具面，不越界跑宽 shell/网络）。
-- **判据**：没有 “Does not own” 的专线一定会重复干活；Handoff 缺“精确下一步”只是转发问题不是交接；Tool posture 写不出最小面就说明边界没定。
-- **顺序**：先写合同再谈并发/协调器；没有合同的协调器只是把混乱集中起来。
-- **提升层**：工作流（多专线分工）/ 可复用 Skill（AGENTS.md 专线模板）。
-
+## r1202B-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1458C-1 正文预算下沉）
 ## 失败处理
 - 子Agent失败 / 超时：主Agent先**重试一次并收紧范围 / 澄清输入**；仍失败则主Agent**自己补做该块**或明确标注"未覆盖 + 原因 + 可继续位置"。
 - **严禁**：为"继续执行"掩盖子Agent真实失败；把未完成的块伪装成已完成；把冲突块擅自选边不报。
@@ -495,3 +489,11 @@ modules: OI
 - **★版本坑**：v2.1.295 之前，后台运行时调用方**不等待**，技能结果回的是**主对话而不是发起它的 agent**——看结果要去错地方。
 - **判据**：启用后台/分叉技能前写三行：① 它会改哪些路径；② 这些路径在不在回滚范围内（不在就先 `git commit`）；③ 它需要的工具是否都在后台工具集内（不在就关后台）。只含"风格约定"的技能不要分叉。
 - **提升层**：工具（后台执行配置）/ 可复用 Skill（委派前检查三行）。触发词：后台技能、context fork、回滚范围、checkpoint、background false、子代理工具集。
+
+## r1458C-1 · 并行子代理多数时候不划算：贵 3.8 倍只换 1–5 个点，且三种"便宜替代"就能拿走大半收益（来源：arXiv 2611.33893《When Are Parallel Subagents Effective for Coding? An Empirical Study on Repository Construction》2026-11-25；2026-12-19 r1458C 实拉 abs；逐串判重 `2611.33893` 0 · `并行子代理` 仅命中既有定性条目，本文增量＝等时/等成本的量化对照 + 三机制可替代）
+- **★量化底牌**：在 NL2Repo / ProgramBench 仓库构建任务上随机抽题，并行子代理只把隐藏测试通过率抬高 **约 1–5 个百分点**，代价最高 **3.8 倍**单代理成本。**按同等时间、同等花费对齐比**之后，多数场景不划算。
+- **★收益只出现在难任务上，且来自三个可拆的机制**：
+  - **自检不足**：单代理"提前停止自查"时子代理才有用；实测只要给单代理**一句话——先探测参考程序**，就能以极小成本拿回大部分收益。模型越新一代（GPT-5.6 Sol→GPT-6.1 Sol）自己查得越勤，子代理增益越小。
+  - **上下文陈旧**：长跑时单代理**周期性开新会话（空对话）**，在每一次对比里都比"继续续写同一会话"早期进展更快——所谓"多开几个代理"很多需求本质是"该换干净上下文"。
+  - **模块化**：多代理产出的代码文件更多、函数更短，更接近上游源码结构；只有任务本身吃模块化时，这笔钱才值。
+- **★判据（派单前三问）**：① 单代理是否已经**不再自检**（那就先加自检指令，别加代理）；② 会话是否**长时间改不动**（那就开新会话，别加代理）；③ 任务是否**吃模块化结构**。三条都不成立 → 子代理主要是加成本。**提升层：工作流（委派决策）/ 可复用 Skill（派单前自检清单）**。
