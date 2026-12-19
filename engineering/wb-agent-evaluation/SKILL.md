@@ -11,7 +11,7 @@ description: >-
   过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、
   凭据有效≠连接可用、 版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、
   readiness≠完成、 fake-provider 单列。全量触发词与适用场景见正文末节「触发词与适用场景（全量）」
-version: 1.271.0
+version: 1.271.1
 module: VI
 modules: VI
 ---
@@ -85,14 +85,7 @@ modules: VI
 
 ## 十、模型指纹：主动开放题 + 词对似然，能认模型也能认小版本漂移（r1212B-2）（全文已下沉 KB，见 `references/knowledge-base.md` 同名小节）
 
-## r1217B-1 · 性能数字先过“可比性”再谈快慢：两侧同生产配置、微基准要报端到端占比、说不清 limiter 就判 inconclusive（来源：GitHub `backnotprop/pstack`·`skills/benchmark-checklist/SKILL.md`（SHA `88546fa684c003625a13d61b975ced97b8fcb90e`）+ `skills/principle-explain-the-number/SKILL.md`（SHA `7ff00fcf8805872cfb500308ed2bdf5fdd5d6b8b`），2026-12-10 r1217B 本轮实拉；逐串命中 `Run every side the way production runs it` / `If one side runs on defaults, you compared configurations, not implementations` / `A limiter that is a setting ... means that side is untuned` / `If you cannot tune it, do not pick a winner from that run` / `narrowing the claim to the code as it ships today does not fix this, because they adopt the option, not today's settings` / `measure the end-to-end path a user waits on` / `A helper that takes 1% of a request can make the request at most 1% faster` / `Call the verdict inconclusive when you claim a difference but cannot name the limiter, when a side ran untuned, or when you could not check questions 4 and 7` / `Keep a PR body to one primary number`）
-- **★“两侧同生产配置”是可比性的前置条件，不是细枝末节**：每一侧都要按生产环境跑——release 构建、生产 flag 与环境、批处理与事务设置、连接池、缓存冷热、同版本同数据；**只有一侧跑默认值，比较的是配置而不是实现**。→ 判据：**若 limiter 本身是一个设置（逐行提交、debug 构建、缺索引），那一侧就是未调优**；先调优再复测，调不了就不许从这次跑里选赢家。**把结论缩窄成“按今天上线配置”也救不了**——用户采用的是那个选项，不是今天的设置。
-- **★微基准必须报“占端到端多少”**：任何局部提速都要在旁边测用户真正等待的端到端路径（真实数据规模与并发），并给出微结果占整体的比例。→ 判据：**一个只占请求 1% 的 helper，无论它快多少倍，整个请求最多快 1%**；不报占比的“提速 N 倍”没有决策价值。
-- **★三种情况必须判 `inconclusive` 并点名缺口**：声称有差异但说不清 limiter；任一侧未调优；无法核对“有没有报错/工作是否真在计时区内发生”。→ 判据：**“说不清为什么快”就不是可信的差异**——limiter 要来自运行期 profile 或计数器，读代码猜的不算；缺口要写出来，不许用模糊的“大致更好”糊过去。
-- **★PR 正文只放一个主数字，跑次/范围/limiter 放链接产物**：主结论先写 faster / slower / no measurable difference / inconclusive，再给单位、跑次、范围与 limiter。→ 判据：**正文堆五个数字等于没有结论**；把支撑证据放 notes 或 artifact，评审者才能复核而不被淹没。
-- **与 r1101B 的分工**：r1101B 已覆盖“先写主张、物理上界、5 轮交替、计时区内工作真发生”；本条补**生产配置对齐、端到端占比、limiter 缺失即 inconclusive、单主数字**，重叠约 45%，独有增量 >55%。
-- **提升层**：工作流（性能声明的可比性门）/ 可复用 Skill（性能报告模板）。触发词：was it tuned、production parity、compared configurations、untuned side、cannot tune no winner、end-to-end share、1% helper、inconclusive、cannot name the limiter、one primary number。
-
+## r1217B-1 · （全文已下沉 references/knowledge-base.md 同名小节，r1453C 正文预算下沉）
 ## 触发词与适用场景（全量）
 Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得好不好。覆盖 Agent Trace（执行轨迹）、Observability（可观测性）、过程评估、结果评估、LLM-as-a-Judge、指标设计。核心产出：对真实 WB 任务复盘，区分「结果问题」与「执行过程问题」，并证明优化有效。当用户要求复盘一次 Agent 执行、评估某个技能/工具选择是否正确、检查是否存在无效步骤或未验证结论、设计评估指标时使用。触发词：复盘、评估这次执行、做得好不好、过程评估、结果评估、执行轨迹、LLM 评委、LLM-as-a-Judge、指标设计、trace 分析、无效步骤、未验证结论、优化有效吗、评测口径。不适用：单次任务的排障（走 wb-debug-loop）、生成物验证（走 wb-artifact-verification）。、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、online perturbations、execution failures、task interruptions、mission updates、skill-level interface、干净回合基线、适配收益随长度递减、framework_issue、foreign workflow read、harness 泄漏不算 agent 失败、仍计入 pass rate、failed calls do not count、超时优先、harnessFault、过度自信失败、不确定性不是正确性代理、accepted-set 准确率、预算对照、可比预算下报告、架构结论依赖预算、机械验证优先、LLM judge 替代路径、授权动作降级为交互即验收失败、凭据有效≠连接可用、版本漂移、三态归因、决策规则先于结果、等价性误推、执行态与解释态、同实验判定、读回校验、stale pass、错因通过、改动行未覆盖、--changed、--baseline、readiness≠完成、fake-provider 单列、联合回归原码红候选绿、最强替代基线、no-worse bar、预注册主检验未过、成本增益同格、置信区间跨零、第二模型评审、性价比拐点、冲突证据两条都留、哪个构建、留 pending、trace 里读到 SKILL.md、输出像不算用了。多 agent trace、span 层级、handoff span、trace_include_sensitive_data、脱敏先于导出、flush_traces、group_id。、pass^k、MAST 十四类失败、三类失配、里程碑 KPI、拓扑对比、agent-as-a-judge、协调开销预算、委派环
 
@@ -492,3 +485,10 @@ Agent 评估能力：让 Agent 不仅完成任务，还能判断自己完成得�
 - **★净增益不等于结构性互补**：互补还要求超过"两者中较好的单独一方"；仅凭配对结果无法确定到底是哪条机制在起作用，必须对执行可靠性与单独失败归因加**独立论证的约束**，否则结论只能停在"有增益"。
 - **判据**：任何"AI 辅助提升 X%"的结论，交付三列——净增益、纠正项、损失项（含区间）；若没有"人对→人机错"的计数，就只能写"观察到净差"，不能写"AI 补足了能力"。
 - **提升层**：工作流（人机协同评测）/ 可复用 Skill（增益三列拆解表）。触发词：Additional Intelligence、净增益拆解、纠正与损失、结构性互补、带符号指标、bootstrap 区间。
+
+## r1453C-2 · 模型的排名会随"角色设定"翻转：独立执行 vs 当专家指导固定执行器，是两场考试（来源：arXiv 2612.29408《AutoCV-Bench: Can Frontier Models Autonomously Solve Computer Vision Problems?》，2026-12-17 提交，46 个应用级 CV 问题 / 6 域 / 人类专家参照 + 算力预算，2026-12-19 r1453C 实拉；逐串判重 `2612.29408` 0 · `AutoCV` 0 · `角色设定` 6 处均指人物设定，非"独立 vs 专家"对照）
+- **★两种角色**：把同一批前沿模型分别当作 **Independent CV Agent**（端到端自己建系统）与 **CV Expert**（指导一个固定的编码 agent）——总体都超过编码 agent 基线、平均达到人类参照水平，但**排名翻转**：Claude Fable 5.2 在独立角色领先，Gemini 4 Neon 在专家角色最好。
+- **★委派是省钱的**：专家+固定执行器把分数从 **68.9 → 69.5**，同时 token 成本**低 59%**。
+- **★瓶颈不在"选错专家"**：表现差的运行里 **75%** 也选对了专业族；真正决定质量的是**问题表述、视觉表征、空间分解与适配**——即"怎么把任务说清楚、怎么切分空间"，不是"调哪个专家"。
+- **判据**：评测一个模型/agent 前先声明角色（自己干 / 当教练），两种角色的排名不可互换引用；要省 token 又不想掉分，优先"强模型当专家 + 固定执行器"，但必须先把任务表述与分解写清，否则省下的是 token、赔上的是通过率。
+- **提升层**：工作流（角色分工与评测口径）/ 可复用 Skill（评测卡必填"角色"栏）。触发词：独立执行、专家指导、委派经济性、角色翻转、任务表述、空间分解。

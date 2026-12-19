@@ -2,7 +2,7 @@
 name: wb-subagent-delegation
 description: >-
   子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子Agent；主Agent负责目标、任务拆分、分工、结果汇总；子Agent只处理明确范围，不重复调查他人已负责内容；子Agent返回结构化结果；主Agent统一去重、冲突检查与最终整合；简单任务禁止为"看起来高级"而调用多个Agent。触发词：子Agent、子代理、委派、并行处理、分给几个Agent、多Agent、并行跑、delegate、能不能并行、分工、派活、同时跑、并发、聚合结果、去重整合、等不等子代理、A2A、Agent2Agent、任务终态、contextId、referenceTaskIds、artifact 版本、Agent Card 签名、Agent Card 规范化、推送通知验签、handoff 授权、is_enabled、on_handoff、input_filter、remove_all_tools、nest_handoff_history、多 agent 拓扑、subagents 调用次数、handoffs 成本、AgentWorkflow、Orchestrator agent、Custom planner、五模式编排、manager_llm、ExternalTermination、CancellationToken、ParallelAgent、session.state 写冲突、HandoffMessage、parallel_tool_calls、allow_repeated_speaker、selector_func、candidate_func、Task Ledger、Progress Ledger、MAST、context rot、上下文腐化、compaction、结构化笔记、执行图、消息图、MessageFilterAgent、activation_group、agents as tools、allow_delegation。
-version: 2.75.0
+version: 2.75.1
 agent_created: true
 module: OI
 modules: OI
@@ -488,3 +488,11 @@ modules: OI
 - **★续跑测试要能区分三种失败**：真正错配 / 输入顺序变了但关联正确 / 重复执行。只看"最终有输出"会把三种混成一种。
 - **判据**：任何带 checkpoint 的续跑，验收必须包含"打乱派发顺序 + 部分完成"组合用例，并断言"结果主题 == 请求主题"；只断言 ID 存在/合法视为未验证。
 - **提升层**：工作流（可恢复编排）/ 可复用 Skill（续跑归属校验三步：取主题→校验→再挂 ID）。触发词：checkpoint、断点续跑、结果错配、tool-call ID、按主题组装、部分完成恢复。
+
+## r1453C-3 · 后台/分叉技能不享用会话回滚：改到哪些文件、能不能用到的工具都要事先交代（来源：Anthropic Claude Code Skills 文档 https://code.claude.com/docs/en/skills.md，2026-12-19 r1453C 实拉，原文 109,746 字节 / 去标签 109,694；逐串判重 `checkpoint` 相关表述未成条 · `context: fork` 0 · `background: false` 0 · `回滚范围` 0）
+- **★回滚边界**：**后台运行的分叉技能，其编辑落在会话 checkpoint 之外**——`/rewind` 只恢复"会话里已经编辑过的文件"，技能改的**其他文件会留着**，官方明确要"用 git 回退"。
+- **★工具面变窄**：后台分叉运行使用**后台子代理那套更窄的工具集**，且"技能的子代理是常规 agent 类型"，**不享受分叉豁免**；若步骤依赖该集合之外的工具，必须显式设 `background: false`。
+- **★分叉只适合有明确指令的技能**：只写"遵循这些 API 约定"这类准则、没有具体任务的技能，分叉出去后子代理**只收到准则、没有可执行提示**，跑完返回但什么也没做。
+- **★版本坑**：v2.1.295 之前，后台运行时调用方**不等待**，技能结果回的是**主对话而不是发起它的 agent**——看结果要去错地方。
+- **判据**：启用后台/分叉技能前写三行：① 它会改哪些路径；② 这些路径在不在回滚范围内（不在就先 `git commit`）；③ 它需要的工具是否都在后台工具集内（不在就关后台）。只含"风格约定"的技能不要分叉。
+- **提升层**：工具（后台执行配置）/ 可复用 Skill（委派前检查三行）。触发词：后台技能、context fork、回滚范围、checkpoint、background false、子代理工具集。
