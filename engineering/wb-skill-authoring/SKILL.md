@@ -1,7 +1,7 @@
 ---
 name: wb-skill-authoring
 description: "Skill 的写法与体检：触发词设计、description 质量、文件拆分、跨工具迁移、安装前安全审查、安装后接线、触发评测（盲测/诱饵用例/no-skill 对照）、误触发与技能抢触发、负向边界、技能去重与查重、技能过期与失效工具名、规则该写多少。当用户要新建、改写、审计、评测或排查一个 skill 时使用。"
-version: 1.538.0
+version: 1.539.0
 module: KI
 modules: KI
 ---
@@ -54,13 +54,7 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **与 §r1201C-1 分工**：那条管“什么时候标 stale、什么时候归档、零使用给宽限”；本条管**真要合并时怎么搬资产、怎么改写路径、怎么留吸收指针**。→ **提升层**：工具（整包迁移）/ 工作流（合并三条出路）/ 可复用 Skill（技能合并检查单）。
 
 ## r1213C-1 · 审计规则要随包冻结在固定上游 commit：运行时不得联网拉规则，摘要不能当行为契约（来源：skills.sh `vercel-labs/agent-skills/web-design-guidelines` 76,405B / 2,623 字，2026-12-10 r1213C 本轮重拉；逐串命中 `Fetches the latest guidelines from a remote source before each review` / `Read the bundled guidelines at the references rule file` / `Do not fetch rules from the network` / `The snapshot is pinned to a specific upstream commit` / `434b7f91364665f2f733b310ec54809bf8f37937`）
-- **同一页面的摘要与 SKILL 正文互相矛盾**：Summary 写“每次评审前从远端拉最新规则，保证规则不过时”；正文却写“读包内 references 目录里的规则文件，**不要从网络拉规则**”，并把快照钉在固定上游 commit `434b7f9…`。**市场页摘要不是行为契约，正文才是**；评审技能前先读 SKILL.md，不能拿摘要当实现说明。
-- **规则集是依赖，不是文案**：审计/评审规则若运行时联网取，同一份代码今天和明天可能得到不同结论，离线直接失效，上游改一条规则会静默改变判定；随包冻结 + 钉 commit 才能“同输入同结论”，也才能对规则 diff 做评审与回滚。
-- **升级要显式 bump，不要自动追新**：规则包更新应改 pin 的 commit、审 diff、重跑基线；把“拉最新”放进每次执行，等于把评审结果交给上游发布时间。
-- **输出契约要固定**：以 `file:line` 的短格式报发现，让人能直接扫到位置；发现与修复分开，评审技能只负责“指出来”，不要一边审一边改。
-- → 判据：**这份评审明年还能复现同一结论吗**；不能就说明规则是活的、不可审计。摘要与正文冲突时，以正文为准并修摘要。
-- **提升层**：可复用 Skill（规则包作为版本化依赖）/ 工作流（审 diff→重跑基线）/ 工具（离线 bundle 与 pin）。触发词：bundled guidelines、Do not fetch rules from the network、pinned to a specific upstream commit、rule pack、terse file:line、summary contradicts SKILL。
-
+（全文已下沉 references/knowledge-base.md 同名小节，r1470A-2 正文预算下沉）
 ## r1214A-3 · 80/20 分配：八成精力写清 task，两成再写 persona；专才 agent 胜过通才 agent（来源：DeepLearning.AI《Engineering multi-agent systems: a path from prototype to production》2026-12-10 r1214A 实拉；逐串命中 `80% of your effort should go into defining well-structured tasks, and 20% into defining agent personas` / `Specialist agents outperform generalist agents` / `personas are just the seasoning`）
 - **先写任务，再写角色**：80% 的构建精力放在 task 的输入、输出、边界条件、失败处理与验收标准；20% 放在 persona 的角色、目标、背景故事。**persona 只是调味，不是主菜**；persona 写到超过两成，通常说明任务本身还没定义清楚。
 - **任务描述要具体到“交付什么”**：expected output 写形状与示例，而不是“帮我分析一下”。判据：**换一个没参与设计的人，能否按这段 task 独立做出可验收的结果**。
@@ -492,3 +486,10 @@ Skill 的写法与体检：触发词设计、description 质量、文件拆分�
 - **★复用前先判"够不够格固化"**：①同一任务类型重复 **≥3 次**才值得；②产物必须是槽位化流程 + 经轨迹校验的规则，不是自然语言教程；③选中成本必须低于重新编译成本（能一句话命中）；④规则凭空写会把错误固化——没被轨迹验证过的规则不进 prefab。
 - **反例**：一次性任务、跨类型混合任务不要预制，否则预制件退化成误配模板；把"上次怎么做的"直接抄成固定流程，等于把偶然步骤制度化。
 - **提升层**：可复用 Skill（预制件结构）/ 工作流（归纳期编译 + 测试期填充）/ 模型（prefab 跨模型迁移，不动主干）。触发词：预制件 prefab、槽位化流程、归纳期编译、技能级自改进、强到弱蒸馏、够不够格固化。
+
+## r1470A-2 · 技能即服务单元：元数据与预算打包
+- **★技能不是"文档"，是带运行约束的"服务单元"**：SkillSelect-Serve 主张把技能画像成结构化 `Skill Service`——除功能外必须暴露 **input-output 假设、工具依赖、上下文成本（context cost）、风险元数据（risk metadata）**；任务侧则转成结构化需求对象，再做匹配。→ 判据：每个技能头部除了"能干什么"，至少补三行：`需要什么工具` / `大概吃多少上下文` / `出错代价多大`；缺这三项的技能无法被负责任地自动选择。
+- **★固定 Top-k 会撞墙，而且撞得很早**：在 **35,353** 个技能的注册表上，**未加约束的 Top-5 推荐只有 9.1% 的任务能塞进现实的 4,000 token 上下文**。→ 判据：按相关性取前 k 个再拼上下文，是"必然超预算"的做法；必须先算预算再选，不是选完再截断。
+- **★加约束后几乎不损失命中，却修好交付性**：约束投影（token 预算 + 聚合风险 + 工具可用性）把**可交付率恢复到 100%**，命中率只掉 **1.14 个点**；同时把风险暴露**减半**，并**消除工具无关推荐带来的 44–81% 工具违规率**；在同样"三个服务"的预算下命中率由 **0.8864 提升到 0.9091**（对比固定 Top-3）。→ 判据：选技能的正确顺序是"先过三道硬约束（预算/风险/工具），再在可行集里排相关性"；反过来做再截断，会把"能用的"截掉、留下"违规的"。
+- **★只需部署可观测特征**：整套排序与打包只用运行时可观测的特征，不依赖训练标签。→ 判据：个人使用可以直接用"技能体积 + 声明工具 + 风险等级"三列手算预算，不必建模。
+- **判重**：`2607.00011` 0 · `SkillSelect` 仅 1 处（Strands 的选择准确性评测，讲"判选得对不对"，本条讲**元数据字段与预算打包算法**，增量 >60%）；`risk metadata` 0。**提升层**：工具（技能元数据 schema）／可复用 Skill（预算打包清单）。**触发词**：技能服务单元、上下文成本、风险元数据、预算投影、9.1%、44–81% 工具违规。

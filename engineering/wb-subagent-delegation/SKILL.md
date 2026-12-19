@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.84.0
+version: 2.85.0
 agent_created: true
 module: OI
 modules: OI
@@ -97,15 +97,7 @@ modules: OI
 ## r1238C-2 · 全文已下沉至 references/knowledge-base.md
 ## r1239A-1 · 全文已下沉至 references/knowledge-base.md
 ## r1239C-1 · 动态工作流把「计划」移进脚本：与子代理/技能/团队的五行分工表，`ultracode` 只认人类输入，保存位置有就近与符号链接规则（来源：Claude Code《Orchestrate subagents at scale with dynamic workflows》`https://code.claude.com/docs/en/workflows.md` 6,761 词，2026-12-11 r1239C 本轮实拉；逐串命中 `A dynamic workflow is a JavaScript script that orchestrates many subagents at once` / `the orchestration itself` / `Script variables` / `Resumable in the same session` / `The keyword is an opt-in only in a prompt you type yourself` / `Workflow(<name>)` / `the project one runs` / `or the target file is a symlink` / `a global named args`）
-
-- **★谁持有计划，决定中间结果放哪、能不能续跑**：官方给的五行对照——子代理＝Claude 逐回合派工，中间结果在**上下文窗口**；技能＝Claude 按提示执行，结果也在上下文；agent team＝lead 逐回合调度，结果在**共享任务列表**；工作流＝**脚本**决定下一步，中间结果在**脚本变量**，可**同会话恢复（resumable）**，规模到**每次数十到数百个代理**。判据：要「读得懂、可重跑、可续」的编排选工作流；只需几个代理、要 Claude 临场判断的仍用子代理/团队。**这纠正了旧认知（「单 orchestrator prompt + 模型推理识别可并行」）——工作流的计划在代码里，不在逐回合判断里。**
-- **★`ultracode` 是「人类输入专用开关」**：提示里写 `ultracode`（或明说「用工作流」）才触发；`-p` 传入的提示、Agent SDK 未标记为人类输入的提示、定时任务提示、webhook / PR 评论转述**一律不触发**。要临时关掉：把词放**反引号**里（`ultracode`），或高亮后按退格 / `Alt+W`（macOS `Option+W`）；要永久关：`/config` 的 Ultracode keyword trigger。`/effort ultracode` 则对**本会话每个实质任务**都自动编排，且会跳过「大工作流」警告、并发子代理上限与 auto 模式首次审批。
-- **★审批按权限模式分档，且 `-p` 不等于免审批**：auto＝仅首次（Yes 记入用户设置后续不再问，ultracode 开启时完全跳过）；Manual / accept edits＝**每次**都问，除非选「Yes, and don't ask again」；bypass＝不问直接跑；`claude -p` 与 Agent SDK＝不弹窗，但 `Workflow` 调用仍走权限评估（deny 规则、ask 规则、`dontAsk` 都生效）。要预先放行用规则 `Workflow`（全部）或 `Workflow(<name>)`（按名），或在 `PreToolUse` 钩子里返回 `allow`。
-- **★保存与覆盖规则比「存哪」更关键**：`/workflows` 里选中运行按 `s` 保存，`Tab` 在**项目** `.claude/workflows/`（随仓库共享）与**个人** `~/.claude/workflows/`（跨项目）之间切换；**同名时项目版优先**；monorepo 写项目版会写到「工作目录到仓库根之间最近的已存在 `.claude/workflows/`」。符号链接会被拒绝写入：项目位置连 `.claude`、`.claude/workflows`、目标文件三层都查，个人位置只查目标文件本身（所以 dotfiles 管理的 `~/.claude` 仍可用）。工作流参数通过 `args` 全局读取，省略时为 `undefined`。
-- **边界**：工作流脚本由 Claude 写、运行时在后台执行，会话保持可交互；但脚本里的分支与循环一旦写错，重跑仍是错的——保存前先看 `View raw script`（`Ctrl+G` 可开编辑器）。插件里分发的工作流按插件名命名空间（`/acme-tools:release-audit`）。
-- **提升层**：工作流（编排选型与可重复性）/ 可复用 Skill（把一次性编排固化为命令）。
-- **判非**：既有条目讲「数百并行代理的通用编排模式」与热更新 DSL，本条讲官方运行时的计划归属、触发面、审批档位与保存/覆盖规则，重叠 <50%（且纠正了计划归属）。
-- **触发词**：dynamic workflow、ultracode、Workflow(<name>)、脚本变量、resumable、args、.claude/workflows。
+（全文已下沉 references/knowledge-base.md 同名小节，r1470A-3 正文预算下沉）
 ## r1243B-2 · 被停的子代理不再自报完成，改由父收一条系统通知（来源：同上 `tools/subagents/operations` 3,539 词；逐串命中 `Stopped children never deliver their own completion` / `queues one system notice for the parent session` / `It does not start a turn`）
 
 - **停止会切断自报链路**：被显式 Stop 取消的子代理**永远不再投递自己的完成结果**；系统改为向父会话队列里排**一条系统通知**，点名被取消的子代理和结束它们的 Stop 类型，但**不启动新回合**——父在下一回合才读到它。判据：父必须把“这条通知”当成子代理的终态凭据，读到后先去查它们的会话，再决定补做还是收尾。
@@ -496,3 +488,10 @@ modules: OI
 - **判据**：任务可被验证器打分、又能容忍延迟时，先分 3–5 支小队各做完整方案再择优；不要把所有预算堆进一支队做单一路线深挖。小队内部保留独立上下文，队间不共享中间结论，避免同一错误被放大成共识。
 - **边界**：收益依赖"有验证器能评分"；没有评分口径时小队结果无法择优，只会变成三倍成本。
 - **提升层**：工作流（测试时扩展）/ 可复用 Skill（小队并行编排）。触发词：并行小队、Best-of-N 饱和、大队不涨、equal dollar、择优、验证器打分。
+
+## r1470A-3 · prompt-harness 边界与输出中介
+- **★先划"prompt–harness 边界"，再谈编排**：XFlow 认为多 agent 不可靠的核心原因是这条边界**没被定义**——哪些工作流承诺该留在提示里（靠模型自觉），哪些必须搬进 harness 结构（可检查、可保存、可强制）。它的做法是保留"非正式的语义工作"在 actor 内，只把**选定的承诺外化成结构**。→ 判据：写下每条流程要求时问一句"它要不要被强制？"；要强制的（顺序、必填证据、格式、审批）就搬出提示，写进脚本/校验器/状态机；只有风格与判断类留在提示。
+- **★状态单元要有生命周期，不是散在转录里的文本**：XPF 用具名、带类型的**状态单元（typed state cells）**承载不确定性，每个单元有 **validation 与 commit 状态**——先校验通过才允许提交为共享状态。→ 判据：多步任务的中间结论不要靠"上一段话里说过"传递；为每个关键中间产物建一个具名单元，标注"已校验/已提交"，未提交的不许被下游引用。
+- **★actor 输出必须先经中介再进共享状态**：论文明确反对让输出"通过提示、转录或隐式记忆扩散"；actor 产出要经过中介层（检查/归并）才成为共享状态。→ 判据：子 agent 返回后先做三件事——格式校验、与既有状态冲突检查、写入指定字段；直接把它的话粘进主上下文，等于放弃控制。
+- **★读数**：在 Constrained Interaction、Long-Context Reasoning、Agentic Software Engineering 三类设置上，作者报告合规性提升、任务成功率保持可比（Retail 略降、Airline 升、Telecom 持平），结论是"显式协议约束能在不牺牲正确性的前提下提升可靠性"——注意这组是**定性/方向性**结果，未见统一的大幅百分比。→ 判据：把"约束外化"当稳定性投资，而不是当涨点手段。
+- **判重**：`2606.14790` 0 · `XFlow` 0 · `prompt-harness` 0；与 `wb-subagent-delegation` 既有"任务包要自包含、回传要结构化"重叠约 35%，独有增量是**边界决策法 + 状态单元提交态 + 输出中介三层**。**提升层**：工作流（边界划分）／工具（状态单元校验）／可复用 Skill（中介三查）。**触发词**：prompt-harness 边界、状态单元、commit 状态、输出中介、承诺外化。
