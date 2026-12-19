@@ -1,7 +1,7 @@
 ---
 name: mi-memory
 description: 长期记忆治理（Memory Intelligence）。用户级MEMORY.md与模块记忆分层·容量/检索权衡·隐私不入·按来源删除级联·记忆评测五能力。13模块MI载体；LoP加工层次（深度决定持久·维持复述不进LTM）、生成效应、检索即改写（再巩固窗口·可及性≠保真）；矛盾解决位置（写入vs检索侧）·遗忘双机制（decay降权vs eviction真删）·前瞻记忆（事件/时间线索）·交互记忆TMS（who-knows-what元目录）·RIF检索诱发遗忘（Rp+/Rp−/control）·睡眠巩固（SO-spindle-ripple·TMR倒U）·错误记忆与来源监控（DRM·verbatim/gist·高置信≠真）·定向遗忘（accessibility≠availability·换线索验真删）·编码特异性（线索来自编码语境）·前摄/倒摄干扰·自我参照SRE·工作记忆（Baddeley四成分·中央执行=注意）·记忆宫殿（熟悉路线·两阶段）·蔡加尼克（优势不成立·写计划闭合）·TOT（语义到位语音断链）·间隔/遗忘曲线（24h丢50-70%）·记忆七宗罪·元记忆（FOK/JOL·测量反应性）·预测试效应（先猜后学·失败提取腾位·须正解对齐·只对被测材料有效）·图式重构（Bartlett·削平/同化/锐化）·启动效应与内隐记忆（无意回想也改行为·排外显污染）·CIE（撤回后仍依赖错误信息·因果缺口）·武器聚焦（唤醒窄化·中心-周边）·EFT（过去元素重组·鲜活≠准）·程序性记忆（know-how≠know-what·Fitts三阶）·冯雷斯托夫（独特性关系属性·鲜明≠重要）·潜隐记忆（来源监控错误·高确信·3-9%误归）·边界扩展（多记边界外·合理预测）·部分线索（反损召回·抑制/竞争）·感觉记忆/Sperling（报告量≠存储量）。扩散激活/扇形效应。·语义饱和（重复断联结）·巩固=写侧重组（merge/update/invalidate/abstract·与遗忘分开）·虚构症confabulation（无欺骗意图·触发×内容两轴）·认知地图（allocentric关系图·位置/网格细胞·结构内容分离）·CLT（内/外/相关·修正=内+外·图式自动化）·系列位置效应（首因/近因·U形·逆运算消近因铁证·中间双抑制）·互补学习系统CLS（海马快/新皮层慢·replay目标加权·灾难性遗忘）
-version: 2.97.0
+version: 2.98.0
 module: MI
 modules: MI,AI
 ---
@@ -295,20 +295,7 @@ modules: MI,AI
 - **与既有条分工**：`r1271C` 心境一致性、`r1275C` 编码特异性讲「为什么取不出」，本条讲「怎么把取不出量出来并定位在召回还是排序」；与 `r1248C` TNT 的抑制性遗忘无关。全库检索 `recall-eval` / `能力简报` 0 命中，`BM25` 提法仅评测语境偶见，重叠 <20%。
 - **提升层**：工作流（记忆工具评测流程：真实轨迹→禁词面出题→top-k 判分→召回/重排分账）／可复用 Skill（评测脚本四件套：出题校验、答案多副本键、分块类型检索、交换框组装）。触发词：recall-eval、goldfish memory、676 questions、first 8 hits、BM25 top 30、block-type hybrid、exchange framing、tuned on this dataset。
 
-## r1287A-3 · 记忆复用前先做三问体检，并把「涨了多少」与「退化多少」分开计（来源：The Batch《An Agent's Memories Are Its Choices》/ WikiTrace，`charonhub.deeplearning.ai/an-agents-memories-are-its-choices/` 32,758 字符，2026-12-13 r1287A 实拉；逐串命中 `can degrade performance if the memories retrieved are mistaken or misinterpreted` / `whether it contradicted another insight` / `whether it described a run in which the model had failed` / `whether it contained sufficient detail to be actionable` / `Counting gains and regressions separately exposed failures that were hidden in average scores`；全库 `regressions separately` 0）
-
-- **★先承认记忆会让表现变差**：`memory systems generally improve performance, but can degrade performance if the memories retrieved are mistaken or misinterpreted`；实测中"有记忆不如没记忆"出现过，因为**写入推导与检索两处都可能错**（归因错了动作、选错记忆、把旧记忆错配到新情境）。→ 判据：**记忆不是只涨不跌的加成**，上线前要留"关掉记忆"的对照。
-
-- **★复用前跑三问，任一不过就回落到原始轨迹**：对每条被判定相关的 insight 依次问——① 是否**与另一条 insight 相矛盾**；② 是否**来自一次失败的运行**；③ 是否**细节足够到能照做**（`sufficient detail to be actionable`）；全过才用，否则去读"关键决策摘要 + 前置轨迹"，据此**重新解释**这条 insight，还是不行就**直接忽略**。→ 判据：**失败经验不能当正面教材原样复用**，要么改写要么弃用。
-
-- **★记忆分两类写，别混成一段**：每次任务最多写 4 条——① 关键决策摘要 + 成败原因自述；② 最多 3 条 insight（一条流程 + 何时用）。→ 判据：**"发生了什么"与"以后怎么做"分开存**，前者可回溯、后者可校验。
-
-- **★双指标替代平均分**：`gain`＝原本失败、靠记忆成功的比例；`regression`＝原本成功、有记忆后失败的比例；平均分把两者抵消，**分开计才暴露退化**（WikiTrace 平均 65% gain / 5% regression，仅 insight 为 58% / 7%）。→ 判据：**评估记忆要同时报涨与跌**，只看平均值等于掩盖回退。
-
-- **★存记忆的时机在任务之后**：任务做完再写记忆，而不是边做边写——避免把未验证的中间判断固化成"经验"。→ 判据：**先验收再记忆**，写库前确认任务结果已定。
-
-- **与 `r1263A-2`（provenance 删除）、`wb-context-compressor`（上下文折叠）分工**：那两条管**删什么、怎么压缩当下上下文**；本条管**跨任务记忆的写入结构与复用校验**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（记忆的可靠性假设）/ 工作流（写两类→三问校验→回落轨迹）/ 可复用 Skill（记忆评估双指标）。触发词：WikiTrace、insight、three checks、contradiction、failed run、actionable detail、gain/regression、memory can hurt。
-
+## r1287A-3 · （全文已下沉 references/knowledge-base.md 同名小节，r1445C 正文预算下沉）
 ## r1292B-1 · 记忆写入的三道闸：模型只出“操作决策”、报告不进索引、回忆先摘掉再学（来源：OpenClaw `concepts/dreaming` 正文 15,986 字符，2026-12-13 r1292B 重拉；逐串命中 `The model returns operation decisions, not replacement memory prose` / `would otherwise outrank their sources` / `Runtime-marked recalled context is removed so recalled snippets cannot be learned again as new memory` / `An empty sweep records completion in plugin state without creating memory or dreaming files`；全库 上述四条均 0）
 
 - **★模型只许出“操作决策”，不许出替换正文**：`The model returns operation decisions, not replacement memory prose`；写盘器再拿每条候选**自带、带出处**的 bounded entry 去执行 add / merge / supersede。→ 判据：**让模型决定"改哪条、怎么改"，不让它顺手重写整篇**；一旦允许它输出全文，无关条目会被静默改写而没人发现。
@@ -496,3 +483,10 @@ modules: MI,AI
 - **两类忠实度要分开测**：静态描述忠实（claim 有历史支撑）与动态时间忠实（演变方向对）；现成忠实度评估器迁到这一场景**明显退化**，时间错误几乎测不出来。
 - **CTF 诊断法**：把同一段用户历史按时间**反转**再生成一份画像，比对动态 claim 的行为顺序是否一致地跟着反转；不跟着变 = 趋势是编的。
 - **落法**：写"用户最近转向 X / 越来越偏好 Y"这类演变结论前，先问"若把记录倒过来，这句话还成立吗"；成立就降级为静态描述。
+
+## r1445C-2 · 复盘要按"当时手上有什么证据"对齐，不按事后完整信息：1,464 例、84,044 个原子推理步的时间对齐轨迹（来源：arXiv 2612.29148《ClinTRACE: Benchmarking Clinical Reasoning as Evidence Accumulates》，2026-12-17 提交，11 个通用与医学模型，2026-12-19 r1445C 实拉；逐串判重 `ClinTRACE` 0 · `2612.29148` 0 · `证据累积` 1 处旧文泛称）
+- **★事后理由不是推理过程**：拿最终结论倒推"当时应该怎么想"，会把运气写成方法。要评的是"在只有这些证据时，假设怎么更新"。
+- **★记录单位是"原子步"而不是段落**：每步只含四件——当时可见的证据、由此得出的解释、假设怎么变（新增/加强/推翻）、准备做什么。1,464 例拆出 84,044 步，平均每例 57 步。
+- **★证据—假设关系要显式标注**：哪个证据支持/削弱哪个假设，单独记一条；只记结论会让复盘变成讲故事。
+- **判据**：任何复盘/记忆条目若引用了当时尚未出现的信息，标为"事后补充"并从决策链里剔除；判断"当时对不对"只看当时可得证据。
+- **提升层**：工作流（决策日志格式）/ 可复用 Skill（复盘模板）

@@ -1339,3 +1339,17 @@ Mem0 官方《Memory eviction and forgetting in AI agents》（Updated 2026-07-3
 - **独点2 · TAP 与加工水平/编码特异性三者的关系不是互斥**：Craik 2002 明说 TAP 是 LoP 的补充——初始加工决定所编码痕迹的质，深编码提供更大可用线索范围（Lockhart&Craik 1990 "robust encoding"），故匹配成立时深编码仍整体更优；TAP 与 Tulving&Thomson 1973 编码特异性同源（线索有效性=编码进痕迹的信息重叠量）。判据：深编码 + 匹配提取是最优组合，不可因 TAP 否定深度，也不可因深度忽略匹配。
 - **独点3 · ★"匹配就够"是神话，线索过载与诊断性才是真门槛**：Nairne 2002 指出匹配本身不充分，线索须能把目标从竞争者中区分出来；Watkins&Watkins 1975 线索过载——一个线索关联项目越多，对任一项越无效。判据：给记忆/检索加线索先验"该线索是否只对目标唯一命中"，共享类别线索在小名单有效、名单变长即失效；教育含义——考什么就怎么学（应用题考应用就练应用而非背定义）。
 > 来源：Morris, Bransford & Franks 1977 doi:10.1016/S0022-5371(77)80016-9（Loterre SKOSMOS 词条引文） · Wikipedia Transfer-appropriate processing（Morris1977 语义/押韵交叉、Schendan&Kutas ERP、deWinstanley&Bjork 生成效应） · HSM University《Encoding and retrieval》课程讲义（Morris1977 交叉、Nairne2002 神话、Watkins1975 线索过载、与编码特异性关系） · Redalyc《Levels of processing: the evolution of a framework》PDF（Craik 2002 补充论、robust encoding） · 科普中国《对应加工迁移理论》（Roediger&Blaxton 1987、内隐/外显分离、概念驱动vs材料驱动）。判重：迁移适当加工全库 0，四态=增。与编码特异性 r1275C/加工层次/生成效应分工。
+
+## r1287A-3（下沉自 SKILL.md，2026-12-19 r1445C，原因：正文达 500 行预算）
+
+- **★先承认记忆会让表现变差**：`memory systems generally improve performance, but can degrade performance if the memories retrieved are mistaken or misinterpreted`；实测中"有记忆不如没记忆"出现过，因为**写入推导与检索两处都可能错**（归因错了动作、选错记忆、把旧记忆错配到新情境）。→ 判据：**记忆不是只涨不跌的加成**，上线前要留"关掉记忆"的对照。
+
+- **★复用前跑三问，任一不过就回落到原始轨迹**：对每条被判定相关的 insight 依次问——① 是否**与另一条 insight 相矛盾**；② 是否**来自一次失败的运行**；③ 是否**细节足够到能照做**（`sufficient detail to be actionable`）；全过才用，否则去读"关键决策摘要 + 前置轨迹"，据此**重新解释**这条 insight，还是不行就**直接忽略**。→ 判据：**失败经验不能当正面教材原样复用**，要么改写要么弃用。
+
+- **★记忆分两类写，别混成一段**：每次任务最多写 4 条——① 关键决策摘要 + 成败原因自述；② 最多 3 条 insight（一条流程 + 何时用）。→ 判据：**"发生了什么"与"以后怎么做"分开存**，前者可回溯、后者可校验。
+
+- **★双指标替代平均分**：`gain`＝原本失败、靠记忆成功的比例；`regression`＝原本成功、有记忆后失败的比例；平均分把两者抵消，**分开计才暴露退化**（WikiTrace 平均 65% gain / 5% regression，仅 insight 为 58% / 7%）。→ 判据：**评估记忆要同时报涨与跌**，只看平均值等于掩盖回退。
+
+- **★存记忆的时机在任务之后**：任务做完再写记忆，而不是边做边写——避免把未验证的中间判断固化成"经验"。→ 判据：**先验收再记忆**，写库前确认任务结果已定。
+
+- **与 `r1263A-2`（provenance 删除）、`wb-context-compressor`（上下文折叠）分工**：那两条管**删什么、怎么压缩当下上下文**；本条管**跨任务记忆的写入结构与复用校验**，重叠约 25%，独有增量 >70%。→ **提升层**：模型（记忆的可靠性假设）/ 工作流（写两类→三问校验→回落轨迹）/ 可复用 Skill（记忆评估双指标）。触发词：WikiTrace、insight、three checks、contradiction、failed run、actionable detail、gain/regression、memory can hurt。
