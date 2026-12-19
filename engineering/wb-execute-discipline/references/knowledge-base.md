@@ -27708,3 +27708,16 @@ DoD 每条都有对应命令且能被 CI 复跑｜accept 会话与 build 会话�
 - **判据**：任何"换个默认实现更快/更省"的改动，先跑 A/A（同版本重复）量噪声，再要求 A/B 差异大于噪声；分不出胜负的样本记"未定"并保留默认，不许把未定算成收益。
 - **提升层**：工作流（变更采纳判据）/ 工具（回放与对照）。触发词：双侧回放、A/A 对照、波动门限、默认实现、未定。
 （下沉自 SKILL.md，2026-12-19 r1451C，原因：正文达 500 行预算）
+
+
+## r1211C-2 · （全文已下沉 references/knowledge-base.md 同名小节，r1453A 正文预算下沉）
+
+
+## r1213B-2 · 三问决定“提示词 / 工作流 / Agent”：重复 × 步骤已知 × 可靠要求（来源：n8n《Easy today, costly tomorrow》2026-12-07，42,318B，2026-12-10 r1213B 实拉；逐串命中 `Does it repeat?` / `Do you know the steps in advance?` / `Does it need to be reliable?` / `It reasons through every step, every time` / `a log only covers the run that already happened`）
+- **任务形态先做三问，不要默认上 Agent**：① 会不会重复？② 步骤是否事先已知？③ 是否需要可靠？一次性 → 提示词就够；重复 + 步骤已知 + 要可靠 → 代码或可视化工作流，**AI 只放在真正需要判断的步骤**；重复但步骤无法预先映射（如客服）→ 才用 Agent，且 Agent 的每个动作仍应做成 workflow/code。
+- **Agent 的成本结构是“每次从零推理”**：即使上次做过同一步，这次仍重新评估；遇阻不会停，会继续找绕路——原文案例里为一个拿不到的信息花了半小时与 20 美元 token，而不是说“没有连 X 系统，我做不到”。
+- **工具有 I/O 契约，但不定义工作**：单个工具调用可预测，**用哪些工具、什么顺序、失败/空结果怎么办**仍由 Agent 每次自决；所以“已经用了工具”不等于“可重复、可靠”。
+- **日志只覆盖已发生的那次运行**：prompt 一改，下一次仍是从头解释；5–10% 才出现的上下文型错误几乎无法复现，改提示词不能保证修好。
+- **英文不是好的“编程语言”**：多步骤 + 分支 + 异常的长提示词仍留大量解释空间；这类工作应把路径与规则写进工作流，把判断留给模型。
+- → 判据：**“重复 + 步骤已知 + 要可靠”三条同时成立时还让 Agent 自由编排，就是在为每次运行重复付推理费与维护费。**
+- **提升层**：工作流（任务形态选型）/ 模型（减少无谓推理）/ 可复用 Skill（三问路由卡）。触发词：Does it repeat、steps in advance、need reliability、one-off prompt、visual workflow、agent only for judgment、reasons every step、log only covers past run、Day 2 problem。
