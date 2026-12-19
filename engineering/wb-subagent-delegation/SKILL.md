@@ -1,7 +1,7 @@
 ---
 name: wb-subagent-delegation
 description: "子Agent委派纪律（Subagent Delegation Workflow）。只有当任务能真正并行或明显提升效率时才调用子 Agent；主 Agent 负责目标、拆分、分工、汇总，子 Agent 只处理明确范围并返回结构化结果，主 Agent 统一去重、冲突检查与整合。当用户提到子 Agent、委派、并行处理、多 Agent、delegate、A2A 时使用。"
-version: 2.82.0
+version: 2.83.0
 agent_created: true
 module: OI
 modules: OI
@@ -94,14 +94,7 @@ modules: OI
 
 ## r1221C-1 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
 ## r1237A-3 · （全文已下沉 references/knowledge-base.md 同名小节，预算下沉）
-## r1238C-2 · 四种多步编排按「计划归谁」选型：把计划搬进脚本，中间结果就不再挤上下文（来源：code.claude.com/docs/en/workflows.md 6,761 词，2026-12-11 r1238C 本轮实拉；KB 4851 行旧条把 dynamic workflow 描述为「模型推理识别可并行子任务、代码不管理并发」，与本轮官方原文冲突，此处按官方口径更正并补选型表；`script variables`/`计划归谁` 全 0 命中）
-
-- **★同一件多步任务有四种跑法，差别只在「谁决定下一步」和「中间结果放哪」**：子代理＝Claude 逐轮派一个工人，中间结果进上下文；技能＝Claude 按指令走；agent team＝一个 lead agent 逐轮分派同伴，中间结果进共享任务清单；workflow＝脚本决定，中间结果进脚本变量。**（原文）Subagents: Claude, turn by turn / Skills: Claude, following the prompt / Agent teams: The lead agent, turn by turn / Workflows: The script；Where intermediate results live: Claude's context window / … / Script variables**。→ 判据：**「多步任务一律上子代理」**：子代理不改变「结果落回上下文」这件事，步数一多就爆；**「要可重复的是那个工人」**：子代理可重复的是 worker 定义，workflow 可重复的是编排本身。
-- **★工作流是 Claude 写的一段 JS，由运行时在后台执行**：脚本自己持有循环、分支与中间结果，所以 Claude 的上下文里只剩最终答案；会话保持可响应，中断后可在同一会话里续跑。**（原文）A dynamic workflow is a JavaScript script that orchestrates many subagents at once... a runtime executes it in the background while your session stays responsive；A workflow script holds the loop, the branching, and the intermediate results itself, so Claude's context holds only the final answer**。→ 判据：**「工作流＝更聪明的子代理调度」**：不是同一类东西，差别是控制权从模型挪到了代码；**「几百个 agent 并行只能靠模型自己数」**：脚本才是那个循环。
-- **★规模与中断的代价要一起看**：子代理一轮几个任务、团队几个长跑同伴、工作流一次几十到几百个 agent；中断时子代理与技能是「重跑这一轮」，团队是「同伴继续跑」，工作流是「同会话可续」。选型时把「重跑成本」当成和规模同等的一列，而不是只看能并行多少。**（原文）Scale: A few delegated tasks per turn / … / Dozens to hundreds of agents per run；Interruption: Restarts the turn / … / Resumable in the same session**。→ 判据：**「能并行就并行」**：重跑一次几十个 agent 的代价要在选型时先算；**「断了就从头再来」**：工作流这条路径本来是可续的。
-- **★把计划搬进代码换来的不只是数量，还有可复用的质量模式**：工作流可以让相互独立的 agent 在汇报前互相对抗式复核彼此的发现，或从多个角度各起草一版再互相权衡，得到比单遍更可信的结果——这种「对抗复核」是编排层的能力，不是提示词层的叮嘱。**（原文）it can have independent agents adversarially review each other's findings before they're reported, or draft a plan from several angles and weigh them against each other**。→ 判据：**「想更准就多跑几遍取多数」**：独立起草+互审比重复同一遍更有信息量；**「复核写进提示词就行」**：要保证每次都发生，得由编排结构保证。
-- **★旧认知更正**：KB 原记「模型推理识别可并行子任务 spawn subagents…代码不管理并发」；本轮官方口径是编排由脚本承担（循环/分支/中间结果都在脚本里），`/deep-research` 这类内置工作流就是按阶段扇出搜索再交叉核对。**（原文）Run /deep-research … It fans out web searches across several angles, fetches and cross-checks the sources it finds, and synthesizes a cited report**。→ 判据：引用旧条目讲「dynamic workflow」时要按脚本编排说，不要再讲成模型实时调度。
-
+## r1238C-2 · 全文已下沉至 references/knowledge-base.md
 ## r1239A-1 · 子代理配置的三处静默失败：未知字段不报错、后台工具面被悄悄裁掉、到限输出只标 partial（来源：code.claude.com/docs/en/sub-agents.md 15,089 词，2026-12-11 r1239A 本轮实拉；此前本技能只覆盖 OpenClaw 侧 spawn/嵌套/投递契约，`does not recognize or apply`/`SubagentHandback`/`propose_skills` 全 0 命中）
 
 - **★未知 frontmatter 字段被静默忽略，配置写了等于没写**：多词字段必须 camelCase 且与官方表逐字一致；Claude Code 对不认识的字段**不报错直接忽略**。要定位拼错的字段，在启动时加 `--debug`，然后去 `~/.claude/debug/<session-id>.txt` 里搜 `does not recognize or apply`（需 v2.1.296+）。**（原文）Claude Code ignores a field it doesn't recognize without reporting an error... search the debug log ... for `does not recognize or apply`**。→ 判据：**「我配了但没生效」先怀疑字段名**，别先怀疑运行时；**「没报错就是配上了」**：恰恰相反，没报错才是危险信号。
@@ -494,3 +487,11 @@ modules: OI
 - **★验证证据要来自与请求无关的来源**：五个 PR 走到版本绑定的测试锁，其中 **3 个**凭"与部署请求不同来源"的运行时证据进入测试发布，**2 个**在合并前停住。→ 判据：**自我声明不算证据**，验收取独立来源（日志、生产指标、第三方复跑）。
 - **诚实的边界**：这是 26 个 GitHub 工作项、50 条持久标记记录的**设计与经验研究**，非受控基准，不能当因果结论用。
 - **提升层**：工作流（六要素循环）/ 可复用 Skill（版本绑定审批）。触发词：异步循环、上下文投影、权限边界、停止条件、写回规则、版本绑定审批、独立来源证据、fail-closed。
+
+## r1468A-1 · 上级 agent 的职责要单独测：只看最终答案会漏掉「按多数票走」和「丢局限」（来源：arXiv 2611.27139《RI-Bench》，2026-12-20 实拉 abs 摘要）
+
+- **★只看最终答案会掩盖"上级 agent 没干活"**：RI-Bench 用"下级材料受控变化时，上级输出是否跟着变"来测职责，而不是核对答案对不对；8 个模型 / 12,000+ 个 agent 片段，评分用规则检查 + 用人工标注校准的 rubric judge。
+- **三种失职的实测率**：植入的程序性错误只被采纳 **2.9%**（说明"明显错误"不是主要风险）；但**跟着泛泛的多数意见走高达 71%** 的裁决，**丢掉来源方声明的局限高达 65%** 的引用声明。
+- **提醒义务只能缓解、不能消除**：加"你的职责是权衡/核验/转述"的提示能降低失败率，但同时**让对照条件的行为也漂移**——所以别把"提醒"当机制。
+- **落地判据**：汇总/审查类任务单列三项机械检查——① 是否逐条权衡而不是按多数票；② 是否回查过原始来源；③ 是否原样转述了下级的限定与局限。三项任一缺失即不许交付。
+- **提升层**：工作流（上级-下级材料处理）/ 可复用 Skill（职责完整性检查表）。触发词：角色诚信、上级 agent、下级报告、多数票、丢局限、义务提示。

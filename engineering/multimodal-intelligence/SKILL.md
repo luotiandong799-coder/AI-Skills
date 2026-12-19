@@ -1,7 +1,7 @@
 ---
 name: multimodal-intelligence
 description: "多模态理解：让 Agent 看懂图片、读出文字。Vision 管画面语义（界面/故障图/流程图/商品图），OCR 管图片与 PDF 文字表格的结构化提取。当用户发来截图、照片、扫描件或带图文档并要求理解内容、识别界面、判断故障、提取文字或表格时使用；不用于生图/改图、纯代码或纯文本任务。"
-version: 2.6.1
+version: 2.7.0
 module: PI
 modules: PI
 ---
@@ -374,7 +374,6 @@ alphaXiv 逐字：四种措辞下 POPE 报告平均 F1 67.43、标准差 0.78；
 
 **来源与诚信**（≥2 独立域一手 WebFetch 200 逐字）：https://pillowpython.com/guides/resampling-filters/（Pillow 13.0.0 实测页 Updated 2026-11-22：八滤波器枚举值与编号／残留假图案与真实细节标准差／缩小放大速度 ms／reducing_gap=3 167.6→55.1ms 最大差 3／ANTIALIAS=LANCZOS 旧名 Pillow 10 移除／MKS2013-2021／按用途选型表含 ML 预处理与 mask 用 NEAREST）——第一独立域·可复现实测一手；https://jovanaeducation.com/zh/glossary/image-sampling（影像取樣 glossary 逐字：奈奎斯特–香农 2·f_max／欠采样高频伪装低频=混叠／先 band-limit 面积平均或光学低通／「要正確縮小影像…絕不能只是丟掉像素」／最近邻缩小=欠采样／SIFT/CNN 图像金字塔）——第二独立域·术语一手；TrueSight tsight.io 两篇（插值算法对比表、色度抽样 4:2:0，WebSearch 二手立场登记，不冒充一手）。数字挂可复拉 URL；逐字全文与判非见 `references/r811C_重采样与抗锯齿.md`。
 
-
 ## 多目标跟踪（MOT）评测：MOTA 检测偏科 / IDF1 关联偏科 / HOTA 几何平均平衡 + 五类错误分解（PI · r816C 独立实拉 2026-11-27，≥2 独立域一手交叉，3 独点）
 
 §r766B 评单帧检测/分割、§r790B 评文图对齐、§r794B 评幻觉——本节补「跨帧身份关联」这一维度：MOT 分数为何必须三指标分报、HOTA 怎么平衡、分数掉了怎么定位错误类型。
@@ -390,3 +389,11 @@ alphaXiv 逐字：四种措辞下 POPE 报告平均 F1 67.43、标准差 0.78；
 **来源与诚信**（≥2 独立域一手）：https://arxiv.org/html/2009.07736v2（Luiten et al. IJCV，WebFetch 200 全文逐字：Fig1 三跟踪器偏科／式2 MOTA／式4-6 IDF1／式13-16 HOTA double Jaccard+跨阈值积分／式18-21 DetA·AssA 几何平均／式22-27 DetRe·DetPr·AssRe·AssPr／五基本错误分类／「combine before integrating, not afterwards」）——第一独立域·原论文一手；https://motchallenge.net/method/MOT=2950&chl=5&vidSeq=MOT16-12（MOTChallenge 官方归档 WebFetch 200 全文逐字：19 项指标全称表／MOT16 MOTA 61.9 IDF1 56.2 HOTA 46.2 ID Sw.1003(14.6%) Frag 2776(40.5%)／页面标 evaluation service closed、Archive 2026-04-16 如实登记）——第二独立域·官方一手；docsaid.org 中文解读 + qubittool 词条 + CSDN（WebSearch 逐字：DeepSORT 45%/1.6 转述／CSDN 调和平均公式错误已按一手纠正）——第三～五域交叉（立场登记）。诚信：`arXiv:2009.13713` 号错配（实为数学论文《Chaos and frequent hypercyclicity…》）WebFetch 检出后整篇弃用，改用正确号 2009.07736，不虚构；逐字全文与判非见 `references/r816C_MOT评测MOTA-IDF1-HOTA.md`。
 
 ## 下沉批次（r1283C-2，共 1 节，KB-only）（全文见 references/knowledge-base.md）
+
+## r1468A-3 · 不可重开的视觉项要存截图而非文字转述：caption 更贵仍低约 20 点（来源：arXiv 2612.16433《Screenshot or Text Memory for GUI Agents?》，2026-12-20 实拉 abs 摘要）
+
+- **★"看过的东西"要用截图留证，文字描述会输约 20 分**：审计 **5,152** 个任务 / **14** 个公开 GUI 基准发现，几乎没有一个测"不可重开的视觉项"——大多数题里的视觉元素都能重新打开，所以榜分根本测不出截图与文字谁更强。
+- **在真正不可恢复的项上差距很大**：在配对构造的"画出来/拍下来、无法重开"的视觉项上，**截图显著优于 OCR 与前沿 caption**；12 个外观相近商品的屏幕上，专门为区分而写的 caption **更贵仍低约 20 点**，换前沿或开源读图模型都救不回来。
+- **判据**：需要事后复用的界面/图片，存**截图 + 可定位坐标（或屏幕区域）**；只写"我看到某按钮是灰色"这类文字记录，在无法重开时等于失效。
+- **边界**：能一键重开的页面截图是浪费；只有"不可重开 + 当时没有可检索文字"时截图才值钱。
+- **提升层**：工具（视觉取证）/ 工作流（截图优先于转述）。触发词：像素记忆、不可重开、截图 vs OCR、caption 差 20 点、视觉取证。
